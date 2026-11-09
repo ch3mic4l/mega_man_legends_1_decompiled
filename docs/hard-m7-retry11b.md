@@ -20,7 +20,7 @@ separate naming commit. No other source form is retained.
 - `func_80030D30`: original frame 0x40; position work at +0x10..0x1B, saves +0x28..0x3F,
   entire unused gap +0x1C..0x27. Original `func_8003EEC0` alone leaves +0x10..0x3F unused:
   frame 0x50, saves +0x40..0x4F only, no formed stack address, calls of at most four
-  arguments. This reopens maintenth1's formerly refused 8-byte local (plus alignment).
+  arguments. This reopens maintenth1's formerly refused 8-byte local (plus alignment). **Superseded 2026-11-08 (m7-sibdemote1 r1):** the user ruled on 2026-11-07 that a frame-gap sibling must be in the same source file; `func_8003EEC0` is in `game_8003BE40.c`, so this function is FUNCTIONAL again (`docs/hard-m7-sibdemote1.md`).
   Baseline: 68 lines, score 3449, 412/440 B. An unsigned one-expression vertical
   correction with the array/shared gap gives 10 lines, score 205, 436/440 B.
   Computing the low-word scaled vertical component in its work slot before the
@@ -122,7 +122,7 @@ Every unpromoted row is unchanged FUNCTIONAL; its previous forms are not retried
 | `main/game_800485E4` | `func_80051F08` | 66 lines, score 939, 1568/1568 B | Unchanged FUNCTIONAL; no single original sibling found for full +0xC0..0xCF gap. |
 | `main/game_800485E4` | `func_8004E490` | 67 lines, score 2150, 704/704 B | Unchanged FUNCTIONAL: clip-edge registers; excluded: regalloc dead end. |
 | `main/game_8002D004` | `func_8002EA50` | 67 lines, score 2240, 1096/1088 B | Unchanged FUNCTIONAL: regalloc, over 1000 B; excluded: regalloc/size. |
-| `main/game_8002D004` | `func_80030D30` | 68 lines, score 3449, 412/440 B | MATCHING, 440 B normal-link MATCH after new original-sibling proof and defined work-array form; see probes above. |
+| `main/game_8002D004` | `func_80030D30` | 68 lines, score 3449, 412/440 B | MATCHING, 440 B normal-link MATCH after new original-sibling proof and defined work-array form; see probes above. FUNCTIONAL again since m7-sibdemote1 (sibling in another file, user 2026-11-07). |
 | `main/game_800485E4` | `func_8004AF28` | 69 lines, score 1701, 720/696 B | Unchanged FUNCTIONAL: loop, callee and coordinate registers; excluded: regalloc dead end. |
 | `main/game_800485E4` | `Moji_cmd_B8_answer_list_build` | 69 lines, score 2518, 928/928 B | Unchanged FUNCTIONAL: extra callee-saved register s6; excluded: regalloc dead end. |
 | `main/game_800485E4` | `func_8004E750` | 71 lines, score 2195, 704/704 B | Unchanged FUNCTIONAL: clip-edge registers; excluded: regalloc dead end. |

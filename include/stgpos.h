@@ -31,4 +31,8 @@ STATIC_ASSERT((long)&((StgPosArr *)0)->values == 0, stgposarr_values);
 STATIC_ASSERT((long)&((StgPos32Arr *)0)->values == 0, stgpos32arr_values);
 #endif
 
+/* The original rewrites these position halfwords unchanged after its velocity step (lhu/sh of one field). Allowed by the user's 2026-11-08 ruling for the
+ * func_800D935C family only (a bare `x = x;` stays refused, devicelint D2): use it in no other function. */
+#define STG_REWRITE_HALF(field) ((field) = (field))
+
 #endif

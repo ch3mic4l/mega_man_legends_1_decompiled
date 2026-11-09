@@ -699,6 +699,7 @@ extern u8 D_80116188[];
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 /* The same function as st0c's func_80106478 (identical asm: tools/families.py). */
+/* FUNCTIONAL: the original tests Game_stage and the entry byte beside it with one lhu against 0xA; the two byte tests give two lb (cast halfword reads refused 2026-11-03). */
 #ifdef NON_MATCHING
 void func_801094F8(u8 *h) {
     u32 kind; /* the kind byte f03, read once */
@@ -710,14 +711,13 @@ void func_801094F8(u8 *h) {
     rec->f58 = 0;
     rec->f00 |= 2;
     sub = (StgTalkSub *)((u8 *)rec + 0x2E8); /* PS1-layout */
-    if (*(u16 *)Game_stage == 0xA) {
+    if (Game_stage[0] == 0xA && Game_stage[1] == 0) {
         func_8002F9EC((u8 *)rec, 0);
     } else {
         func_8002F9C4((u8 *)rec, NULL);
     }
     rec->f158 = 0x03000300;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x300; /* PS1-layout: a word over f15C/f15E; matching: one word store over f15C/f15E (separate halfword stores change four listing lines and add 4 bytes) */
+    STG_SET_SCALEZ_COLOUR(rec, 0x300, 0);
     sub->f4A = 8;
     sub->f28 = 2;
     sub->f2A = 9;
@@ -752,7 +752,7 @@ void func_801094F8(u8 *h) {
     rec->f6E = heightRaw;
     rec->fB0 = heightRaw;
     rec->fB2 = heightRaw;
-    func_80032304((u8 *)rec, *(u8 *)&rec->fAC, 0); /* the unsigned byte reloaded after the store */
+    func_80032304((u8 *)rec, (u8)rec->fAC, 0);
     func_8003346C((u8 *)rec);
 }
 #else
@@ -1837,33 +1837,36 @@ s32 func_80048E6C(u8 *arg0);
 /* Setup of a record: f54, f56 and f58 = 0, f64 = 0x80, mask 0x02 set in f00, f66 = (rand() & 0xF) - 8, func_8002F9C4(rec, NULL), f158 = 0x01800180, the
  * word at 0x15C = 0x180, f15E = 0x4210, f78 = 0. pos.y = func_80048E6C(rec) - 0x64 (f20 gets it shifted left by 16) and pos is copied to 0x364. f6E, fB0,
  * fB2 = 0, f44 = 0x10, f46 and f48 = 0, the halfword at 0x34C = (rand() & 0x7F) | 1, then func_800322A8(rec, 0, 0), f08 = 1, f0B = 0. */
+/* FUNCTIONAL: the original copies pos to +0x364 with two lw/sw pairs; the field copies give lh/sh (cast struct copy over typed fields refused 2026-11-04). */
 #ifdef NON_MATCHING
 void func_8010B938(StgRec *r) {
-    s16 new_y;
+    s32 new_y;
 
     r->f54 = 0;
     r->f56 = 0;
     r->f58 = 0;
     r->f64 = 0x80;
     r->f00 |= 2;
-    r->f66 = (s16) ((rand() & 0xF) - 8);
+    r->f66 = (rand() & 0xF) - 8;
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x01800180;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x180; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(r, 0x180, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
     new_y = func_80048E6C((u8 *)r) - 0x64;
     r->pos.y = new_y;
     r->f20 = (u32)(s32)new_y << 0x10;
-    *(StgPos *)((u8 *)r + 0x364) = r->pos; /* PS1-layout */
+    r->f364 = r->pos.x;
+    r->f366 = r->pos.y;
+    r->f368 = r->pos.z;
+    r->f36A = r->pos.w;
     r->f6E = 0;
     r->fB0 = 0;
     r->fB2 = 0;
     r->f44 = 0x10;
     r->f46 = 0;
     r->f48 = 0;
-    *(s16 *)((u8 *)r + 0x34C) = (s16) ((rand() & 0x7F) | 1); /* PS1-layout */
+    r->sub.f4 = (rand() & 0x7F) | 1;
     func_800322A8((u8 *)r, 0, 0);
     r->f08 = 1;
     r->f0B = 0;
@@ -1968,18 +1971,17 @@ void func_8010BC6C(StgRec *r) {
 }
 
 /* Per-frame entry of a record: copies pos, fix and rot to pos2, fix2 and rot2, fAD = fAC, then by f08: 0 sets mask 0x42 of f00, calls
- * func_8002F9C4(rec, NULL), f158 = 0x02800280, the word at 0x15C = 0x280, f15E = 0x4210, f78 = 0, fAC = 0, fAD = 0xFF, the halfword at 0x500 = 0 and
- * f08++; 1 sets fAD = 0xFF; 2 does nothing; 3, while the halfword at 0x500 is below 0x40, moves pos.x left by 4 (f1C follows, shifted left by 16) and adds
- * 0x20 to f56; the halfword at 0x500 is then incremented in every state-3 pass (also when it was not below 0x40). Finally, when fAC differs from fAD it calls func_800322A8(rec, fAC, 0), else func_80032488(rec). */
-#ifdef NON_MATCHING
+ * func_8002F9C4(rec, NULL), f158 = 0x02800280, the word at 0x15C = 0x280, f15E = 0x4210, f78 = 0, fAC = 0, fAD = 0xFF, f500 = 0 and
+ * f08++; 1 sets fAD = 0xFF; 2 does nothing; 3, while f500 is below 0x40, moves pos.x left by 4 (f1C follows, shifted left by 16) and adds
+ * 0x20 to f56; f500 is then incremented in every state-3 pass (also when it was not below 0x40). Finally, when fAC differs from fAD it calls func_800322A8(rec, fAC, 0), else func_80032488(rec). */
 void func_8010BCC0(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
-    u8 cur;
+    u32 cur;
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    rec->fAD = *(u8 *)&rec->fAC;
+    rec->fAD = rec->fAC;
     switch (rec->f08) {
     case 2:
         break;
@@ -1987,39 +1989,35 @@ void func_8010BCC0(ObjHdr *h) {
         rec->f00 |= 0x42;
         func_8002F9C4((u8 *)rec, NULL);
         rec->f158 = 0x02800280;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)rec + 0x15C) = 0x280; /* PS1-layout: a word over f15C and f15E */
+        STG_SET_SCALEZ_COLOUR(rec, 0x280, 0);
         rec->f15E = 0x4210;
         rec->f78 = 0;
         rec->fAC = 0;
         rec->fAD = 0xFF;
-        *(s16 *)((u8 *)rec + 0x500) = 0; /* PS1-layout */
+        rec->f500 = 0;
         rec->f08++;
         break;
     case 1:
         rec->fAD = 0xFF;
         break;
     case 3:
-        if (*(s16 *)((u8 *)rec + 0x500) < 0x40) { /* PS1-layout */
-            u16 x = rec->pos.x - 4;
+        if (rec->f500 < 0x40) {
+            u16 x = rec->pos.x - 4; /* NEEDED (formlint): local x: u16 -> u32 or s32: 1 differing line each. */
 
             rec->pos.x = x;
             rec->f1C = (u32)x << 16;
             rec->f56 += 0x20;
         }
-        *(u16 *)((u8 *)rec + 0x500) += 1; /* PS1-layout */
+        rec->f500++;
         break;
     }
-    cur = *(u8 *)&rec->fAC;
+    cur = (u8)rec->fAC; /* NEEDED (formlint): without (u8): 1 differing line. */
     if (cur != rec->fAD) {
         func_800322A8((u8 *)rec, cur, 0);
         return;
     }
     func_80032488(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010BCC0);
-#endif
 
 extern u32 D_80116208[];
 
@@ -2049,6 +2047,7 @@ extern u32 D_8009884C;
 /* Initialiser of a multi-part record: sets bits 0x42 of f00, the 0x4210 brightness of the 15 entries from +0x186, f64/f66/f56, clears
  * most of the +0x440 block and takes shades from the descriptor D_8009884C[f02] (bytes 0xE and 8, << 5). Then f08 = 1, f09 = 0,
  * animation 0 starts (func_800322A8) and func_8010C0A0 runs. */
+/* FUNCTIONAL: the original clears +0x44, +0x48 and +0x64 with one sw each and state/f0B with one sh; the field stores give sh/sb (cast word stores refused 2026-11-04). */
 #ifdef NON_MATCHING
 void func_8010BECC(StgRec *rec) {
     u8 *blk = (u8 *)rec + 0x440; /* PS1-layout: the second block of the record, words and halfwords through byte views */
@@ -2060,8 +2059,7 @@ void func_8010BECC(StgRec *rec) {
     rec->f00 |= 0x42;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02800280;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x280; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x280, 0);
     rec->f15E = 0;
     {
         u32 bright = 0x4210; /* the fill brightness (0x4210: 16,16,16 in 5:5:5); not const: const breaks the match */
@@ -2069,15 +2067,18 @@ void func_8010BECC(StgRec *rec) {
             *PS1_P(u16, PS1_A(rec) + 0x186 + i * 8) = bright; /* PS1-layout: the pad halfword of the 8-byte entries from 0x186 */
         }
     }
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout; matching form: the word clear is kept before the halfword store, as the original does */
+    rec->f64 = 0;
+    rec->f66 = 0;
     rec->f64 = 0xC;
     rec->f66 = 0x400;
     rec->f56 = 0xC00;
     rec->f54 = 0;
     rec->f58 = 0;
-    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
-    *(u16 *)blk = 0x180C; /* PS1-layout */
+    rec->f44 = 0;
+    rec->f46 = 0;
+    rec->f48 = 0;
+    rec->f4A = 0;
+    rec->f440 = 0x180C;
     *(u16 *)(blk + 0xF2) = 0; /* PS1-layout */
     *(u32 *)(blk + 0x4) = 0; /* PS1-layout */
     *(u32 *)(blk + 0x8) = 0; /* PS1-layout */
@@ -2116,7 +2117,8 @@ void func_8010BECC(StgRec *rec) {
     *(u16 *)(blk + 0xF8) = rec->f6E; /* PS1-layout */
     rec->f08 = 1;
     rec->f09 = 0;
-    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: halfword over state and f0B */
+    rec->state = 0;
+    rec->f0B = 0;
     func_800322A8((u8 *)rec, 0, 0);
     func_8010C0A0(rec);
 }

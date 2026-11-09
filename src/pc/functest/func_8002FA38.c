@@ -123,6 +123,7 @@ static u8 *src_ptr(Img *m, u32 addr) {
 
 /* the effect of a hit entry on the record image, by class */
 static void effect(Img *m, u32 cls, const u8 *e) {
+    /* PS1-layout: the entry's words at +4, +8 and +0xC */
     u32 p4 = get32(e + 4), p8 = get32(e + 8), pc = get32(e + 12);
 
     switch (cls) {
@@ -157,7 +158,7 @@ static int by_construction(Img *m, s32 n, int has_key, u8 keyval) {
     for (i = 0; i < n; i++) {
         const u8 *e = ENT(m, (u32)i);
 
-        if (e[0] == cls && e[1] == m->rec[2] && (!has_key || e[2] == keyval)) {
+        if (e[0] == cls && e[1] == m->rec[2] && (!has_key || e[2] == keyval)) { /* PS1-layout: the 16-byte table entry */
             effect(m, cls, e);
             return 1;
         }
@@ -188,11 +189,11 @@ static int asm_model(Img *m, s32 n, int has_key, u8 keyval) {
     for (a2 = 0; a2 < n; a2++, a1 += 0x10) {
         const u8 *e = m->tb + 4 + a1;
 
-        if (a0 != e[0])
+        if (a0 != e[0]) /* PS1-layout: the 16-byte table entry */
             continue;
-        if (m->rec[2] != e[1])
+        if (m->rec[2] != e[1]) /* PS1-layout: the 16-byte table entry */
             continue;
-        if (has_key && keyval != e[2])
+        if (has_key && keyval != e[2]) /* PS1-layout: the 16-byte table entry */
             continue;
         /* the dispatch: compare chain as in the asm */
         v0 = 0x40;
@@ -216,18 +217,18 @@ static int asm_model(Img *m, s32 n, int has_key, u8 keyval) {
             goto set14;
         return 1;
     copy:
-        memcpy(m->rec + 0xF8, src_ptr(m, get32(e + 4) + 0x10), 0x60);
-        v1 = get32(src_ptr(m, get32(e + 8)));
+        memcpy(m->rec + 0xF8, src_ptr(m, get32(e + 4) + 0x10), 0x60); /* PS1-layout: the 16-byte table entry */
+        v1 = get32(src_ptr(m, get32(e + 8))); /* PS1-layout: the 16-byte table entry */
         put32(m->rec + 0x9C, v1);
-        put32(m->rec + 0xA0, get32(e + 8) + 4);
-        put32(m->rec + 0x88, get32(e + 4));
-        put32(m->rec + 0x90, get32(e + 12));
+        put32(m->rec + 0xA0, get32(e + 8) + 4); /* PS1-layout: the 16-byte table entry */
+        put32(m->rec + 0x88, get32(e + 4)); /* PS1-layout: the 16-byte table entry */
+        put32(m->rec + 0x90, get32(e + 12)); /* PS1-layout: the 16-byte table entry */
         return 1;
     set88:
-        put32(m->rec + 0x88, get32(e + 4));
+        put32(m->rec + 0x88, get32(e + 4)); /* PS1-layout: the 16-byte table entry */
         return 1;
     set14:
-        put32(m->rec + 0x14, get32(e + 4));
+        put32(m->rec + 0x14, get32(e + 4)); /* PS1-layout: the 16-byte table entry */
         return 1;
     }
 notfound:
@@ -282,15 +283,15 @@ static void run_case(s32 nword, u32 nent, u32 rec1, u32 rec2, int keymode /* 0 n
     for (i = 0; i < nent; i++) {
         u8 *e = ENT(m, i);
 
-        e[0] = (u8)CLS[rng() & 7];
-        e[1] = (u8)rng();
-        e[2] = (u8)rng();
-        put32(e + 4, PS1_KSEG0_BASE + SRC_OFF + 0x100u * (rng() % NSRC));
-        put32(e + 8, PS1_KSEG0_BASE + P8_OFF + 0x10u * (rng() % NP8));
-        put32(e + 12, rng());
-        if (e[0] != 0x20 && e[0] != 0x40) { /* p4 and p8 are plain words for the other classes: stored or ignored, never followed */
-            put32(e + 4, rng());
-            put32(e + 8, rng());
+        e[0] = (u8)CLS[rng() & 7]; /* PS1-layout: the 16-byte table entry */
+        e[1] = (u8)rng(); /* PS1-layout: the 16-byte table entry */
+        e[2] = (u8)rng(); /* PS1-layout: the 16-byte table entry */
+        put32(e + 4, PS1_KSEG0_BASE + SRC_OFF + 0x100u * (rng() % NSRC)); /* PS1-layout: the 16-byte table entry */
+        put32(e + 8, PS1_KSEG0_BASE + P8_OFF + 0x10u * (rng() % NP8)); /* PS1-layout: the 16-byte table entry */
+        put32(e + 12, rng()); /* PS1-layout: the 16-byte table entry */
+        if (e[0] != 0x20 && e[0] != 0x40) { /* p4 and p8 are plain words for the other classes: stored or ignored, never followed */ /* PS1-layout: the 16-byte table entry */
+            put32(e + 4, rng()); /* PS1-layout: the 16-byte table entry */
+            put32(e + 8, rng()); /* PS1-layout: the 16-byte table entry */
         }
     }
     cls = class_of[rec1];
@@ -301,32 +302,32 @@ static void run_case(s32 nword, u32 nent, u32 rec1, u32 rec2, int keymode /* 0 n
         u8 *e = ENT(m, i);
 
         if (i == target) {
-            e[0] = (u8)cls;
-            e[1] = (u8)rec2;
+            e[0] = (u8)cls; /* PS1-layout: the 16-byte table entry */
+            e[1] = (u8)rec2; /* PS1-layout: the 16-byte table entry */
             if (keymode)
-                e[2] = (u8)keyval;
+                e[2] = (u8)keyval; /* PS1-layout: the 16-byte table entry */
             if (cls == 0x20 || cls == 0x40) {
-                put32(e + 4, PS1_KSEG0_BASE + SRC_OFF + 0x100u * (rng() % NSRC));
-                put32(e + 8, PS1_KSEG0_BASE + P8_OFF + 0x10u * (rng() % NP8));
+                put32(e + 4, PS1_KSEG0_BASE + SRC_OFF + 0x100u * (rng() % NSRC)); /* PS1-layout: the 16-byte table entry */
+                put32(e + 8, PS1_KSEG0_BASE + P8_OFF + 0x10u * (rng() % NP8)); /* PS1-layout: the 16-byte table entry */
             }
         } else if (i < target && variant != 0) {
             /* an entry before the target that nearly matches: one of the three tests fails */
             k = variant % 3u;
-            e[0] = (u8)cls;
-            e[1] = (u8)rec2;
+            e[0] = (u8)cls; /* PS1-layout: the 16-byte table entry */
+            e[1] = (u8)rec2; /* PS1-layout: the 16-byte table entry */
             if (keymode)
-                e[2] = (u8)keyval;
+                e[2] = (u8)keyval; /* PS1-layout: the 16-byte table entry */
             if (k == 0)
-                e[0] = (u8)(cls ^ 0x10u);
+                e[0] = (u8)(cls ^ 0x10u); /* PS1-layout: the 16-byte table entry */
             else if (k == 1)
-                e[1] = (u8)(rec2 + 1u + (rng() & 0x7Eu));
+                e[1] = (u8)(rec2 + 1u + (rng() & 0x7Eu)); /* PS1-layout: the 16-byte table entry */
             else if (keymode)
-                e[2] = (u8)(keyval + 1u + (rng() & 0x7Eu));
+                e[2] = (u8)(keyval + 1u + (rng() & 0x7Eu)); /* PS1-layout: the 16-byte table entry */
             else
-                e[1] = (u8)(rec2 ^ 0x80u);
-            if (e[0] == 0x20 || e[0] == 0x40) {
-                put32(e + 4, PS1_KSEG0_BASE + SRC_OFF + 0x100u * (rng() % NSRC));
-                put32(e + 8, PS1_KSEG0_BASE + P8_OFF + 0x10u * (rng() % NP8));
+                e[1] = (u8)(rec2 ^ 0x80u); /* PS1-layout: the 16-byte table entry */
+            if (e[0] == 0x20 || e[0] == 0x40) { /* PS1-layout: the 16-byte table entry */
+                put32(e + 4, PS1_KSEG0_BASE + SRC_OFF + 0x100u * (rng() % NSRC)); /* PS1-layout: the 16-byte table entry */
+                put32(e + 8, PS1_KSEG0_BASE + P8_OFF + 0x10u * (rng() % NP8)); /* PS1-layout: the 16-byte table entry */
             }
         }
     }

@@ -21,10 +21,10 @@ void func_8011352C(StgRec *);
 void func_80113410(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
-void func_801033C8(void *, u8 *, s32);
-void func_80102D90(void *, u8 *, s32);
-void func_80103BC8(void *, u8 *, s32);
-void func_80104404();
+void func_801033C8(void *, StgTabRec *, s32);
+void func_80102D90(void *, StgTabRec *, s32);
+void func_80103BC8(void *, StgTabRec *, s32);
+void func_80104404(void *, StgTabRec *, s32);
 s16 func_80109BB8(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -132,7 +132,7 @@ extern u8 D_800C4C51;
 void func_80102CB4(StgRec *arg0);
 extern u32 D_8011A520[];
 extern u32 D_8011A548[];
-void func_80102D90(void *arg0, u8 *arg1, s32 arg2);
+void func_80102D90(void *arg0, StgTabRec *arg1, s32 arg2);
 void func_80103410(void *, void *);
 extern u32 D_8011A570[];
 void func_80102F24(ObjHdr *h);
@@ -142,7 +142,7 @@ void func_80103238(StgRec *arg0);
 void func_80103240(StgRec *arg0);
 extern u32 D_8011A6E4[];
 extern u32 D_8011A720[];
-void func_801033C8(void *arg0, u8 *arg1, s32 arg2);
+void func_801033C8(void *arg0, StgTabRec *arg1, s32 arg2);
 void func_80103C10(void *, void *);
 extern u32 D_8011A75C[];
 void func_8010355C(ObjHdr *h);
@@ -153,7 +153,7 @@ void func_80103A1C(StgRec *arg0);
 void func_80103BC0(StgRec *arg0);
 extern s32 D_8011A8D0[];
 extern s32 D_8011A904[];
-void func_80103BC8(void *arg0, u8 *arg1, s32 arg2);
+void func_80103BC8(void *arg0, StgTabRec *arg1, s32 arg2);
 void func_8010444C(void *, void *);
 extern u8 D_800C4C4F;
 extern u32 D_8011A938[];
@@ -171,7 +171,7 @@ void func_8002F9EC(u8 *, s32);
 void func_80104364(StgRec *arg0);
 extern s32 D_8011AA90[];
 extern s32 D_8011AAC0[];
-void func_80104404(void *arg0, u8 *arg1, s32 arg2);
+void func_80104404(void *arg0, StgTabRec *arg1, s32 arg2);
 void func_801053E4(StgRec *arg0);
 void func_80106958(StgRec *arg0);
 void func_801069E4(StgRec *arg0);
@@ -1453,22 +1453,17 @@ void func_801185D4(ObjHdr *arg0) {
 }
 
 extern s8 Game_stage[];
-/* D_800C356C = -1, D_800C356D = 0, D_800C356E = *Game_stage, D_800C356F = arg0, D_800C3570 = D_800C3571 = 0xFF. */
-#ifdef NON_MATCHING
-void func_801186E8(s32 arg0) {
-    /* device: carry temp across a store, refused 2026-11-02 */
-    u8 stage = *Game_stage; /* u8: a full-width local (u32 or s32) differs by 1 line, same size (score 200) */
-
+/* Resets the six bytes at D_800C356C: D_800C356C = -1, D_800C356D = 0, D_800C356E = the current
+ * stage, D_800C356F = mode, D_800C3570 = D_800C3571 = 0xFF. func_801188B4 calls it with mode 2
+ * on stage 0xB and 0 elsewhere. */
+void func_801186E8(s32 mode) {
+    D_800C356E = *Game_stage;
     D_800C356C = -1;
-    D_800C356F = arg0;
+    D_800C356F = mode;
     D_800C356D = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
-    D_800C356E = stage;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_801186E8);
-#endif
 
 /* When f0D is 0: the byte at 0x448 = 0, f0D++. */
 void func_80118730(StgRec *rec) {

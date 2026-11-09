@@ -581,9 +581,45 @@ void func_8010D8FC(StgRec *rec) {
     func_8001A050(0x193, &((StgMove *)rec)->pos);
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010D984);
+/* fx = func_80031618(); when it is not NULL: kind = 5, f2 = 0x17, f3 = 0, f0C = arg, f38.x = 0 when
+ * bit 1 of arg is set (else -0x400), f38.y = pos.y - 0x80, f38.z = pos.z. Always, after that:
+ * func_8001A050(0x195 when bit 0 of arg is set, else 0x192, &pos). The asm body runs on into
+ * func_8010D9F8 (its first word stores f38.z), so on the PS1 side both symbols stay asm. */
+#ifdef NON_MATCHING
+void func_8010D984(StgRec *rec, s32 arg) {
+    StgFx *fx;
 
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x17;
+        fx->f3 = 0;
+        fx->f0C = arg;
+        if (arg & 2) {
+            fx->f38.x = 0;
+        } else {
+            fx->f38.x = -0x400;
+        }
+        fx->f38.y = (u16)rec->pos.y - 0x80;
+        fx->f38.z = rec->pos.z;
+    }
+    func_8001A050((arg & 1) ? 0x195 : 0x192, &rec->pos);
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010D984);
+#endif
+
+#ifdef NON_MATCHING
+/* Not a function: the PS1 symbol is the tail of func_8010D984 (whose C above covers it), code that runs on that
+ * function's s0/s1 and pops its frame. Its only callers are the 16 calls func_8010D9F8(0, k, 1, &p) in func_80102F6C
+ * (text_801011D4.c), a stale copy of st0e code meant for st0e's spark ring at the same address. 1.0 is the unchanged game, so the
+ * PC build stops here with the missing-function report (pc_hooks.h, pc_hook_stale_tail). */
+void func_8010D9F8(s32 zero, s32 kind, s32 count, void *pos) {
+    PC_HOOK(stale_tail, "st14:func_8010D9F8");
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010D9F8);
+#endif
 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 
@@ -2228,10 +2264,8 @@ s32 func_80110510(StgRec *rec) {
     return ret;
 }
 
-/* Velocity step: adds f4C/f4E/f50 to f44/f46/f48, clamps each to +-0x6000, adds each shifted left 8 to the fixed-point words
- * f1C/f20/f24 and stores pos back to itself. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 3098d7978 is the equivalence proof (no functest). */
+/* Velocity step: adds the accelerations f4C/f4E/f50 to the speeds f44/f46/f48, clamps each to +-0x6000 and adds each << 8 to the fixed-point position
+ * f1C/f20/f24. The original then rewrites pos unchanged (STG_REWRITE_HALF). */
 void func_801107AC(StgRec *rec) {
     rec->f44 += rec->f4C;
     rec->f46 += rec->f4E;
@@ -2254,13 +2288,10 @@ void func_801107AC(StgRec *rec) {
     rec->f1C += (u32)rec->f44 << 8;
     rec->f20 += (u32)rec->f46 << 8;
     rec->f24 += (u32)rec->f48 << 8;
-    rec->pos.x = rec->pos.x;
-    rec->pos.y = rec->pos.y;
-    rec->pos.z = rec->pos.z;
+    STG_REWRITE_HALF(rec->pos.x);
+    STG_REWRITE_HALF(rec->pos.y);
+    STG_REWRITE_HALF(rec->pos.z);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_801107AC);
-#endif
 
 /* fx: kind = 5, f2 = 0x80, f3 = 0x42 when rec state == 0, else 2, f38 = rec pos. */
 void func_801108A0(StgRec *rec, StgFx *effect) {

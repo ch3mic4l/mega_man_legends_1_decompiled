@@ -23,6 +23,10 @@ Ps1FatalHook ps1_set_fatal_hook(Ps1FatalHook hook) {
     return old;
 }
 
+Ps1FatalHook ps1_fatal_hook(void) {
+    return fatal_hook;
+}
+
 void ps1_fatal(const char *fmt, ...) {
     char msg[320];
     va_list ap;

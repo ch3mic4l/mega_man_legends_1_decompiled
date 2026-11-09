@@ -164,6 +164,12 @@ P_PAIRS = [
     Pair("srav_word",  # PS1_SRAV with a signed word on both sides (srav)
          "s32 f_srav_word(s32 x, s32 n) { return PS1_SRAV(x, n); }\n",
          "s32 f_srav_word(s32 x, s32 n) { return x >> n; }\n"),
+    Pair("sp_below",  # PS1_SP_BELOW (func_80017820): the stack pointer compared with a limit, the asm written out
+         "u32 f_sp_below(u32 limit) { return PS1_SP_BELOW(limit); }\n",
+         "u32 f_sp_below(u32 limit) { u32 r; __asm__ volatile(\"sltu\\t%0,$sp,%1\" : \"=r\"(r) : \"r\"(limit)); return r; }\n"),
+    Pair("break_word",  # PS1_BREAK (func_80017860): the encoded instruction against the word `break 1, 6` assembles to
+         "void f_break_word(void) { PS1_BREAK(1, 6); }\n",
+         "void f_break_word(void) { __asm__ volatile(\".word 0x0001018D\"); }\n"),
     # STG_SET_SCALEZ_COLOUR (include/ovl/stgrec.h, ruling 2026-11-07) against the cast word store it replaces: a
     # constant pair folded into one word, a word from a variable z with colour 0 (Stg_near_actor_init), both variable
     Pair("scalez_const",
@@ -674,4 +680,5 @@ def test_the_pairs_are_unique_and_cover_every_link_macro():
     p_text = " ".join(p.a for p in P_PAIRS)
     assert re.search(r"\bPS1_P\(", p_text) and re.search(r"\bPS1_A\(", p_text) and re.search(r"\bPS1_FN\(", p_text)
     assert re.search(r"\bPS1_SLLV\(", p_text) and re.search(r"\bPS1_SRAV\(", p_text)
+    assert re.search(r"\bPS1_SP_BELOW\(", p_text) and re.search(r"\bPS1_BREAK\(", p_text)
     assert re.search(r"\bSTG_SET_SCALEZ_COLOUR\(", p_text)

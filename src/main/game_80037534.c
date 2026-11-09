@@ -133,7 +133,7 @@ void Stage_idx_damage(u16 rec_no, s32 damage) {
     }
 }
 
-void Stage_idx_debris(s32 arg0, s32 arg1, s32 rec);
+void Stage_idx_debris(s32 bits1, s32 bits2, s32 rec);
 
 /* Clears the count halfword (+6) of IDX record `rec` and hands its old shift (the top four bits) on to Stage_idx_debris with the record: 4 when the shift is not 0, else 0, then 4. */
 void func_80037818(s32 rec) {
@@ -342,8 +342,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037CD8);
 #endif
 
 extern u16 D_8009A376[]; /* the entry stack; [] for the NON_MATCHING link (outside the gp window) */
-void func_80037CD8(u16 arg0);
+void func_80037CD8(u16 cell);
 
+/* Runs the flood fill to the end: while the entry count D_80097D24 is non-zero, calls func_80037CD8 with the top entry
+ * D_8009A376[D_80097D24] (the last one pushed on D_8009A378). Called from func_80015DB4. */
 void func_80037F60(void) {
     while (D_80097D24 != 0) {
         func_80037CD8(D_8009A376[D_80097D24]);
@@ -611,7 +613,7 @@ void func_8001E550(void);
 void func_80039A60(void);
 void func_800392CC(void);
 s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step);
-s32 Camera_yaw_distance(s32 arg0); /* reads the camera block's word D_800A3968 itself */
+s32 Camera_yaw_distance(s32 yaw); /* reads the camera block's word D_800A3968 itself */
 
 #define CAMW(off) (*(s32 *)(cam + (off))) /* PS1-layout: through the block pointer `cam` */
 #define CAMB(off) (*(cam + (off)))
@@ -936,9 +938,11 @@ void func_800392CC(void) {
 #undef CAMW4
 #undef CAMB4
 
+/* Empty: returns at once (no caller found in the main EXE or the overlays). */
 void func_8003949C(void) {
 }
 
+/* Empty: returns at once (no caller found in the main EXE or the overlays). */
 void func_800394A4(void) {
 }
 
@@ -1112,6 +1116,9 @@ void func_800398E0(s32 power) {
     }
 }
 
+/* When `power` is positive and `pos` (three s16) is at most `far` from the scratchpad point at 0x28 (distance by SquareRoot0),
+ * sets the byte D_800A395F from `power`, falling linearly with the distance (`power` at `near`, 0 at `far`); otherwise it is left alone.
+ * Called by Stage_idx_debris and by many overlays. */
 void func_800398F8(s32 power, u32 near, u32 far, s16 *pos) {
     VECTOR d;
     u32 dist;
@@ -1304,6 +1311,8 @@ extern s8 D_800C4C49[];
 extern s32 D_80098670, D_80098674;
 extern u8 D_800C4C48[];
 
+/* Sets D_80097D2C, clears the byte D_800B55FD and restores the scene bytes that Camera_move_start_scene_hold saved, like
+ * Camera_move_end_scene_restore. No caller found in the main EXE or the overlays. */
 void func_80039DE8(void) {
     D_80097D2C = 0x200;
     D_800B55FD[0] = 0;
@@ -1535,7 +1544,7 @@ s32 Camera_yaw_distance(s32 yaw) {
  * Aims yaw opposite the player heading using the strict shorter arc;
  * exact half-turn ties keep the yaw values. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 28 differing lines, 336 / 336 B; global loads and copy/compare registers differ.
+/* FUNCTIONAL: 24 differing lines, 336 / 336 B; only the D_80098688 load is scheduled above li 0x200 (f24 stored early).
  * Equivalence test: src/pc/functest/func_8003A264.c. */
 void func_8003A264(void) {
     CameraWork *camera = (CameraWork *)D_800A3958;
@@ -1559,10 +1568,10 @@ void func_8003A264(void) {
     goal = (D_800B5206[0] + 0x800) & 0xFFF;
     camera->goal = goal;
     if (goal < current) {
-        if (current - goal > 0x1000 - (current - goal))
+        if (current - goal > goal + 0x1000 - current)
             camera->goal = goal + 0x1000;
     } else {
-        if (goal - current > 0x1000 - (goal - current))
+        if (goal - current > current + 0x1000 - goal)
             camera->yaw = current + 0x1000;
     }
 }

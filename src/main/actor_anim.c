@@ -247,11 +247,11 @@ PS1_LAYOUT(ActAnimStep, 0x108);
 
 /* Steps the animation's hold count (cur.b.hold) down by one and, at zero, moves to the next entry (control byte >= 0), reloads the hold
  * count (-1), or jumps to entry (control & 0x7F) of the animation (other negative values); the new entry's first word becomes the
- * record's +0x100. arg1 is stored in +0x106. Same logic as func_80032488, for the record's second set of animation fields (+0xF8..+0x106).
+ * record's +0x100. `val` is stored in +0x106 (the incoming `ctl` is unused). Same logic as func_80032488, for the record's second set of animation fields (+0xF8..+0x106).
  * MATCHING (m7-farmperm3: a farm permuter hit, reduced to two locals). Two things matter, both measured: a copy of the entry word (first) is taken before the hold
  * test, and the original u32 (ent) is then reused for the test's result; with a local of its own for the result the registers of the entry pointer, the control byte
  * and its copy come out rotated (7 differing lines). The copy is followed (PS1_P) only inside the test: the entry word of a finished animation need not be an address. */
-void func_800323FC(void *rec, s32 arg1, s32 arg2) {
+void func_800323FC(void *rec, s32 val, s32 ctl) {
     ActAnimStep *r = rec;
     AnimEntry *e;
     u32 first;
@@ -260,19 +260,19 @@ void func_800323FC(void *rec, s32 arg1, s32 arg2) {
     u8 pad[8];
 
     ent = r->entry;
-    r->h106 = arg1;
+    r->h106 = val;
     r->cur.b.hold--;
     first = ent;
     ent = r->cur.b.hold == 0;
     if (ent) {
         e = PS1_P(AnimEntry, first); /* only here: the address is followed only when the hold count reaches 0 (a stale entry word must not be translated before) */
-        arg2 = e->b.b3;
-        arg1 = arg2;
-        if (arg2 < 0) {
-            if (arg2 == -1) {
+        ctl = e->b.b3;
+        val = ctl;
+        if (ctl < 0) {
+            if (ctl == -1) {
                 r->cur.b.hold = e->b.b1;
             } else {
-                r->entry = r->anim + (arg1 & 0x7F) * 8;
+                r->entry = r->anim + (val & 0x7F) * 8;
                 r->cur.w = PS1_P(AnimEntry, r->entry)->w;
             }
         } else {

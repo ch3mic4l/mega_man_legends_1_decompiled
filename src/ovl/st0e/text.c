@@ -391,7 +391,7 @@ void func_80100AE8(StgRec *rec) {
     }
 }
 
-/* Calls D_80110150[f09](arg0); when f0D is 0: func_80032488(arg0); then, always, func_801010D8(arg0, the record at 0x500). */
+/* Calls D_80110150[f09](h); when f0D is 0: func_80032488(h); then, always, func_801010D8(h, the record at 0x500). */
 void func_80100B38(ObjHdr *h) {
     u8 *p = (u8 *)(StgRec *)h + 0x500; /* PS1-layout: the sub-record at 0x500, past the named fields of StgRec */
 
@@ -474,13 +474,13 @@ void func_80100D88(StgRec *rec) {
     }
 }
 
-/* When state is 0: func_800322A8(arg0, 0x11, 0); the bytes at 0x10B and 0x117 = -1; the bytes at 0x143 and 0x147 = 0; state++.
- * Then a switch on D_800C4C58, each case calling func_80101090(arg0, the record at 0x500, n):
+/* When state is 0: func_800322A8(r, 0x11, 0); the bytes at 0x10B and 0x117 = -1; the bytes at 0x143 and 0x147 = 0; state++.
+ * Then a switch on D_800C4C58, each case calling func_80101090(r, the record at 0x500, n):
  * 0xBF: n = 2. 0xC9: n = 3. 0xCD: n = 4, and the bytes at 0x14B and 0x14F = 0. */
 void func_80100E00(StgRec *r) {
-    StgRec *temp_s1;
+    StgRec *tab;
 
-    temp_s1 = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */
+    tab = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x11, 0);
         *(s8 *)((u8 *)r + 0x10B) = -1; /* PS1-layout */
@@ -491,13 +491,13 @@ void func_80100E00(StgRec *r) {
     }
     switch (D_800C4C58) {
     case 0xBF:
-        func_80101090((s32)PS1_A(r), (StgTabRec *)temp_s1, 2);
+        func_80101090((s32)PS1_A(r), (StgTabRec *)tab, 2);
         return;
     case 0xC9:
-        func_80101090((s32)PS1_A(r), (StgTabRec *)temp_s1, 3);
+        func_80101090((s32)PS1_A(r), (StgTabRec *)tab, 3);
         return;
     case 0xCD:
-        func_80101090((s32)PS1_A(r), (StgTabRec *)temp_s1, 4);
+        func_80101090((s32)PS1_A(r), (StgTabRec *)tab, 4);
         *(u8 *)((u8 *)r + 0x14B) = 0; /* PS1-layout */
         *(u8 *)((u8 *)r + 0x14F) = 0; /* PS1-layout */
         return;

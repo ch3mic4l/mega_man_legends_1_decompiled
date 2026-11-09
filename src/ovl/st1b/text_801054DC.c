@@ -423,19 +423,14 @@ void func_80105FC4(StgRec *r) {
 }
 
 /* f00 |= 2, func_8002F9C4(rec, 0), f158 = 0x02000200, the word at +0x15C = 0x42100200, func_800322A8(rec, 0, 0), f08++. */
-#ifdef NON_MATCHING
 void func_8010603C(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: a word over two halfwords */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     func_800322A8((u8 *)obj, 0, 0);
     obj->f08 = obj->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801054DC", func_8010603C);
-#endif
 
 /* If state == 0: func_800322A8(rec, 1, 0), state++. */
 void func_801060AC(StgRec *obj) {
@@ -481,18 +476,13 @@ void func_801061E4(ObjHdr *h) {
 }
 
 /* f00 |= 2, func_8002F9C4(rec, 0), f158 = 0x02000200, the word at +0x15C = 0x42100200, f08++. */
-#ifdef NON_MATCHING
 void func_80106228(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: a word over two halfwords */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f08 = obj->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801054DC", func_80106228);
-#endif
 
 /* If state == 0: func_800322A8(rec, 0x15, 0), state++. */
 void func_80106284(StgRec *obj) {
@@ -604,7 +594,6 @@ void func_80106604(ObjHdr *h) {
 }
 
 /* Init: f54, f58 = 0; f00 |= 2. d = (s16)func_80031BEC(rec pos, D_800B51C4, f56, 0x800); f64 = |d| >> 3. func_8002F9C4(rec, 0); f158 = 0x02000200; the word at +0x15C = 0x200; f15E = 0x4210; f78 = 0; pos.y = func_80048E6C(rec); f20 = pos.y << 16; f6E, fB0, fB2 = 0; func_800322A8(rec, 0, 0); f08 = 1, f09 = 0. */
-#ifdef NON_MATCHING
 void func_801066F4(u8 *h) {
     StgRec *obj = (StgRec *)h;
 
@@ -616,8 +605,7 @@ void func_801066F4(u8 *h) {
                                                               : ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3);
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = 0;
     obj->pos.y = func_80048E6C((u8 *)obj);
@@ -629,6 +617,3 @@ void func_801066F4(u8 *h) {
     obj->f08 = 1;
     obj->f09 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801054DC", func_801066F4);
-#endif

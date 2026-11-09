@@ -406,7 +406,6 @@ void Stg_near_actor_step(StgRec *);
  * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
  * of the table whose handler is Stg_near_actor_step), state = 0, f0B = 0 and f09 = f0D & 7 (the mode), starts animation 0 (func_800322A8) and runs
  * Stg_near_actor_step once. Argument: the actor record. Returns nothing. */
-#ifdef NON_MATCHING
 void Stg_near_actor_init(StgRec *actor) {
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;
@@ -432,8 +431,7 @@ void Stg_near_actor_init(StgRec *actor) {
         actor->f158 = 0x2000200;
         size_b = 0x200;
     }
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)actor + 0x15C) = size_b; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, size_b, 0);
     actor->f15E = 0x4210;
     sub->flags = 2;
     sub->f8 = 0;
@@ -461,9 +459,6 @@ void Stg_near_actor_init(StgRec *actor) {
     func_800322A8((u8 *)actor, 0, 0);
     Stg_near_actor_step(actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", Stg_near_actor_init);
-#endif
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
@@ -1807,8 +1802,7 @@ void func_801039B8(u8 *obj) {
     rec->f00 |= 0x42;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
     rec->f70 = 0;
     *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
@@ -2672,8 +2666,7 @@ void func_8010556C(u8 *h) {
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x02000200;
     /* Matching forms: the +0x15C and +0x64 words stay combined stores (named halfword stores change five listing lines and the size). */
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
@@ -3694,8 +3687,7 @@ void func_80107724(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     *(u8 *)&sub->f14 = 0;
     sub->f16 = 0;

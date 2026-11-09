@@ -176,7 +176,7 @@ void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern u32 D_8009884C;
 
 /* Initialises record h. f54 = f58 = 0, f00 |= 2, func_8002F9C4(h, NULL), f158 = 0x02000200,
- * the word over f15C/f15E = 0x200, f08 = 1, fAC = 0, func_800322A8(h, 0, 0), then
+ * f15C = 0x200 with f15E = 0 (one word store), f08 = 1, fAC = 0, func_800322A8(h, 0, 0), then
  * f15E = 0x4210 and f78 = 0. m = (byte 8 of the descriptor at word f02 of the table D_8009884C) << 6,
  * plus (byte 8 of the descriptor at word 0x48 of D_80098844) << 7, goes to f6E, fB0 and fB2;
  * byte +0x73 = byte 0xA of the first descriptor. Then f0C |= 2, f0D = f0E = -1, halfword
@@ -196,8 +196,7 @@ void func_80100720(StgRec *h) {
     h->f00 |= 2;
     func_8002F9C4((u8 *)h, NULL);
     h->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)h + 0x15C) = 0x200; /* PS1-layout: a word store over f15C and f15E (f15E is set below) */
+    STG_SET_SCALEZ_COLOUR(h, 0x200, 0); /* f15E is set again below */
     h->f08 = 1;
     h->fAC = 0;
     func_800322A8((u8 *)h, 0, 0);
@@ -1575,8 +1574,7 @@ void Stg_obj_init_links(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is set again below */
     obj->f328 = 0x26;
     *(u32 *)((u8 *)obj + 0x32C) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x330) = 0; /* PS1-layout */

@@ -634,45 +634,37 @@ void *func_8010D5B4(void *arg0, s32 arg1, s16 arg2, s16 arg3, s32 arg4) {
     return arg0;
 }
 
-/* Takes a record m from func_80031518(); when it is non-NULL: flag = 3, kind = 6, byte 3 = 0,
- * func_8002FEA4(rec, 0x6E, 0, 0), rec pos.y -= 0x3C, m pos = rec pos and m fix = pos << 16; the
- * words at m+0x9C = 0x20 and m+0xA0 = 0x10 and the halfword at m+0x64 = rec f56, then rec pos
- * and fix are restored from pos2 and fix2 and func_8001A050(0xB2, &pos) is called. Returns
- * whether m was non-NULL. */
-#ifdef NON_MATCHING
+/* Takes a record from func_80031518 and, when there is one, sets it up as kind 6 (flag 3) at
+ * rec's position raised by 0x3C (fix = pos << 16), with f64 = rec's f56, f9C = 0x20 and
+ * fA0 = 0x10. rec's pos and fix are then restored from pos2/fix2 before
+ * func_8001A050(0xB2, &rec->pos). Returns 1 when a record was taken, else 0. */
 s32 func_8010D694(StgRec *rec) {
-    u8 *temp_v0;
-    StgMove *r;
-    StgMove *m;
-    u16 f56;
+    StgRec *spawned;
+    StgMove *rec_move;
+    StgMove *spawned_move;
 
-    temp_v0 = func_80031518();
-    if (temp_v0 != NULL) {
-        m = (StgMove *)temp_v0;
-        r = (StgMove *)rec;
-        ((ObjHdr *)temp_v0)->flag = 3;
-        ((ObjHdr *)temp_v0)->kind = 6;
-        temp_v0[3] = 0; /* PS1-layout: pad3 of the pool header (ObjHdr) */
+    spawned = (StgRec *)func_80031518();
+    if (spawned != NULL) {
+        spawned_move = (StgMove *)spawned;
+        rec_move = (StgMove *)rec;
+        spawned->f00 = 3;
+        spawned->f02 = 6;
+        spawned->f03 = 0;
         func_8002FEA4((u8 *)rec, 0x6E, 0, 0);
-        r->pos.y -= 0x3C;
-        m->pos = r->pos;
-        m->fix.x = (s32)((u32)m->pos.x << 0x10);
-        m->fix.y = (s32)((u32)m->pos.y << 0x10);
-        m->fix.z = (s32)((u32)m->pos.z << 0x10);
-        /* device: carry temp across a store, refused 2026-11-02 */
-        f56 = (u16)rec->f56;
-        *(u32 *)(temp_v0 + 0x9C) = 0x20; /* PS1-layout */
-        *(u32 *)(temp_v0 + 0xA0) = 0x10; /* PS1-layout */
-        *(u16 *)(temp_v0 + 0x64) = f56; /* PS1-layout */
-        r->pos = r->pos2;
-        r->fix = r->fix2;
-        func_8001A050(0xB2, &r->pos);
+        rec_move->pos.y -= 0x3C;
+        spawned_move->pos = rec_move->pos;
+        spawned_move->fix.x = (s32)((u32)spawned_move->pos.x << 0x10);
+        spawned_move->fix.y = (s32)((u32)spawned_move->pos.y << 0x10);
+        spawned_move->fix.z = (s32)((u32)spawned_move->pos.z << 0x10);
+        spawned->f64 = rec->f56;
+        spawned->f9C = 0x20;
+        spawned->fA0 = 0x10;
+        rec_move->pos = rec_move->pos2;
+        rec_move->fix = rec_move->fix2;
+        func_8001A050(0xB2, &rec_move->pos);
     }
-    return temp_v0 != NULL;
+    return spawned != NULL;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D694);
-#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80131E44 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_8010D7AC(ObjHdr *hdr) {

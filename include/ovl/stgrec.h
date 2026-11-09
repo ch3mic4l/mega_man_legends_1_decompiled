@@ -311,7 +311,9 @@ typedef struct StgRec {
     u16 f440;       /* 0x440 */
     u8 pad442[0x9E];
     u8 f4E0[0x14];  /* 0x4E0, a sub-record the overlays view as StgTabRec (st06), a script cursor (st07) ...: cast its address */
-    u8 pad4F4[0x74];
+    u8 pad4F4[0xC];
+    s16 f500;       /* 0x500, a halfword counter (st0a func_8010BCC0: cleared, compared with 0x40, incremented) */
+    u8 pad502[0x66];
     s16 f568;       /* 0x568 */
     s16 f56A;       /* 0x56A */
     u8 pad56C[0x4];
@@ -479,6 +481,7 @@ STATIC_ASSERT(STG_OFF(StgRec, f395) == 0x395, stgrec_off_f395);
 STATIC_ASSERT(STG_OFF(StgRec, f3B2) == 0x3B2, stgrec_off_f3B2);
 STATIC_ASSERT(STG_OFF(StgRec, f440) == 0x440, stgrec_off_f440);
 STATIC_ASSERT(STG_OFF(StgRec, f4E0) == 0x4E0, stgrec_off_f4E0);
+STATIC_ASSERT(STG_OFF(StgRec, f500) == 0x500, stgrec_off_f500);
 STATIC_ASSERT(STG_OFF(StgRec, f568) == 0x568, stgrec_off_f568);
 STATIC_ASSERT(STG_OFF(StgRec, f56A) == 0x56A, stgrec_off_f56A);
 STATIC_ASSERT(STG_OFF(StgRec, f570) == 0x570, stgrec_off_f570);

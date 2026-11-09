@@ -422,16 +422,12 @@ s32 Shl05_resolve_shot_contact(StgRec *rec) {
     return settled;
 }
 
-/* Velocity step: adds f4C/f4E/f50 to f44/f46/f48, clamps each to +-0x6000, then adds each shifted left 8 to the fixed-point words. */
-/* Adds acceleration to the shot velocity, clamps each component and advances fixed-point position.
- * Called by the flying and landed states.
- * Proposed Stg_integrate_clamped_velocity; FUNCTIONAL. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the position self-stores in the original have no observable effect; see the assembly-derived functest. */
+/* Velocity step: adds the accelerations f4C/f4E/f50 to the speeds f44/f46/f48, clamps each to +-0x6000 and adds each << 8 to the fixed-point position
+ * f1C/f20/f24. The original then rewrites pos unchanged (STG_REWRITE_HALF). Called by the flying and landed states. */
 void func_800D935C(StgRec *rec) {
-    rec->f44 = (s16)((u16)rec->f44 + (u16)rec->f4C);
-    rec->f46 = (s16)((u16)rec->f46 + (u16)rec->f4E);
-    rec->f48 = (s16)((u16)rec->f48 + (u16)rec->f50);
+    rec->f44 += rec->f4C;
+    rec->f46 += rec->f4E;
+    rec->f48 += rec->f50;
     if (rec->f44 < -0x6000) {
         rec->f44 = -0x6000;
     } else if (rec->f44 > 0x6000) {
@@ -450,10 +446,10 @@ void func_800D935C(StgRec *rec) {
     rec->f1C += (u32)rec->f44 << 8;
     rec->f20 += (u32)rec->f46 << 8;
     rec->f24 += (u32)rec->f48 << 8;
+    STG_REWRITE_HALF(rec->pos.x);
+    STG_REWRITE_HALF(rec->pos.y);
+    STG_REWRITE_HALF(rec->pos.z);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D935C);
-#endif
 
 extern s8 D_800B56CC;
 

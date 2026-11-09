@@ -1674,21 +1674,21 @@ void func_801270D4(StgFx *fx) {
 /* Copies f08, f0E and f40 from the record whose address is the word at +0x44; then when (s8)f0E ==
  * 0, f00 &= 0xFD, otherwise f00 |= 2. */
 void func_801272A4(StgFx *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *rec = (StgRec *)h;
 
-    u8 var_v0;
-    StgRec *temp_v1;
+    u8 f00_val;
+    StgRec *src;
 
-    temp_v1 = PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x44)); /* PS1-layout: a word over f44 and f46 */
-    arg0->f08 = temp_v1->f08;
-    arg0->f0E = temp_v1->f0E;
-    arg0->f40 = temp_v1->f40;
-    if ((s8)arg0->f0E == 0) {
-        var_v0 = arg0->f00 & 0xFD;
+    src = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x44)); /* PS1-layout: a word over f44 and f46 */
+    rec->f08 = src->f08;
+    rec->f0E = src->f0E;
+    rec->f40 = src->f40;
+    if ((s8)rec->f0E == 0) {
+        f00_val = rec->f00 & 0xFD;
     } else {
-        var_v0 = arg0->f00 | 2;
+        f00_val = rec->f00 | 2;
     }
-    arg0->f00 = var_v0;
+    rec->f00 = f00_val;
 }
 
 /* State handler of a stage object (indexed by f09 through a table; caller not visible

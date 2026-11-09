@@ -4752,7 +4752,17 @@ void func_8010D928(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010D928);
 #endif
 
+#ifdef NON_MATCHING
+/* Not a function: the PS1 symbol is the tail of func_8010D928 (whose C above covers it), code that runs on that
+ * function's s0/s1 and pops its frame. Its only callers are the 16 calls func_8010D9F8(0, k, 1, &p) in func_80106A9C
+ * (this file), a stale copy of st0e code meant for st0e's spark ring at the same address. 1.0 is the unchanged game, so the
+ * PC build stops here with the missing-function report (pc_hooks.h, pc_hook_stale_tail). */
+void func_8010D9F8(s32 zero, s32 kind, s32 count, void *pos) {
+    PC_HOOK(stale_tail, "st13:func_8010D9F8");
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010D9F8);
+#endif
 
 extern u32 D_801184D0[];
 

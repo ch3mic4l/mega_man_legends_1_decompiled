@@ -80,8 +80,8 @@ void func_80117C8C(StgRec *record, StgRec *owner) {
 
 /* Switch on f09. Case 0: func_800322A8(rec, 0x14, 0), f09++. Cases 1 and 3: func_80032488(rec).
  * Case 2: func_800322A8(rec, 0, 0), f09++. Then switches on D_800C4C58: 0 calls
- * func_80117910(arg1, 2) and func_80117930(arg1, 5); 0x96 calls func_80117930(arg1, 2). */
-void func_80117D98(StgRec *rec, StgRec *arg1) {
+ * func_80117910(other, 2) and func_80117930(other, 5); 0x96 calls func_80117930(other, 2). */
+void func_80117D98(StgRec *rec, StgRec *other) {
     switch (rec->f09) {
     case 0:
         func_800322A8((u8 *) rec, 0x14, 0);
@@ -98,11 +98,11 @@ void func_80117D98(StgRec *rec, StgRec *arg1) {
     }
     switch (D_800C4C58) {
     case 0x0:
-        func_80117910(arg1, 2);
-        func_80117930(arg1, 5);
+        func_80117910(other, 2);
+        func_80117930(other, 5);
         break;
     case 0x96:
-        func_80117930(arg1, 2);
+        func_80117930(other, 2);
         break;
     }
 }
@@ -2145,24 +2145,24 @@ typedef struct {
     u32 eff[14];    /* 0x68, up to the sub-record at 0x4E0 */
 } StgRecEffs;
 
-/* Stores the func_80031518() slot's PS1 address in the sub-record's eff[arg1] (even when it is
- * NULL). When non-NULL it sets byte 0 = 1, f02 = 0x30, f04 = f03 = 0, fC = byte +1 of entry arg1
- * (stride 0x10C) of the f4A0 table, fD = arg1, fE = fF = 0 and returns 1; otherwise returns 0. */
-s32 func_8011BD08(StgRec *rec, s32 arg1) {
+/* Stores the func_80031518() slot's PS1 address in the sub-record's eff[index] (even when it is
+ * NULL). When non-NULL it sets byte 0 = 1, f02 = 0x30, f04 = f03 = 0, fC = byte +1 of entry index
+ * (stride 0x10C) of the f4A0 table, fD = index, fE = fF = 0 and returns 1; otherwise returns 0. */
+s32 func_8011BD08(StgRec *rec, s32 index) {
     StgRecEffs *slot = (StgRecEffs *)((u8 *)rec + 0x440); /* PS1-layout */
     u8 *eff;
 
     eff = func_80031518();
-    slot->eff[arg1] = PS1_A(eff);
+    slot->eff[index] = PS1_A(eff);
     if (eff != NULL) {
         *eff = 1;
-        PS1_P(StgEffSlot, slot->eff[arg1])->f02 = 0x30;
-        PS1_P(StgEffSlot, slot->eff[arg1])->f04 = 0;
-        PS1_P(StgEffSlot, slot->eff[arg1])->f03 = 0;
-        PS1_P(StgEffSlot, slot->eff[arg1])->fC = PS1_P(u8, ((StgRecSlots *)rec)->f4A0)[arg1 * 0x10C + 1];
-        PS1_P(StgEffSlot, slot->eff[arg1])->fD = arg1;
-        PS1_P(StgEffSlot, slot->eff[arg1])->fE = 0;
-        PS1_P(StgEffSlot, slot->eff[arg1])->fF = 0;
+        PS1_P(StgEffSlot, slot->eff[index])->f02 = 0x30;
+        PS1_P(StgEffSlot, slot->eff[index])->f04 = 0;
+        PS1_P(StgEffSlot, slot->eff[index])->f03 = 0;
+        PS1_P(StgEffSlot, slot->eff[index])->fC = PS1_P(u8, ((StgRecSlots *)rec)->f4A0)[index * 0x10C + 1];
+        PS1_P(StgEffSlot, slot->eff[index])->fD = index;
+        PS1_P(StgEffSlot, slot->eff[index])->fE = 0;
+        PS1_P(StgEffSlot, slot->eff[index])->fF = 0;
         return 1;
     }
     return 0;

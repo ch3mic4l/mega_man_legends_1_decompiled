@@ -1428,18 +1428,21 @@ typedef struct { u8 b[4]; } St05Hit4;
 PS1_LAYOUT(St05Hit4, 4);
 extern const St05Hit4 D_801004E0; /* four zero bytes of .rodata, also copied by func_801160F8 */
 
+/* Picks one of the record's eligible exit directions (open, not excluded, not blocked). Depending on its
+ * mode it takes the direction toward the player when that one is eligible, or avoids it while others remain;
+ * returns the no-direction value 4 when none is eligible. */
 s16 func_80115E98(StgRec *r) {
     St05Hit4 hit4 = D_801004E0;
-    u8 *s2 = (u8 *)r + 0x308; /* PS1-layout: sub-record at +0x308 */
-    s16 n; /* n, i and m stay s16: widening any of them to s32 changes the code (25, 39 and 10 listing lines) */
+    u8 *sub = (u8 *)r + 0x308; /* PS1-layout: sub-record at +0x308 */
+    s16 n; /* n, i and mod stay s16: widening any of them to s32 changes the code (25, 39 and 10 listing lines) */
     s16 i; /* asm: `sll v1,a1,16; sra a0,v1,16` narrows the counter (a1/a0) that an addiu steps */
-    s16 m;
-    s32 e;
+    s16 mod;
+    s32 exit_id;
 
     if (r->f03 == 1) {
         u32 k = (u32)((func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA;
-        e = (PS1_P(s8, r->f340) + k)[0xC]; /* PS1-layout: byte +0xC of the descriptor */
-        if (e != -1 && *(s8 *)((u8 *)r + 0x351) != e && !(*(u16 *)((u8 *)r + 0x358) & (0x8000 >> k))) { /* PS1-layout */
+        exit_id = (PS1_P(s8, r->f340) + k)[0xC]; /* PS1-layout: byte +0xC of the descriptor */
+        if (exit_id != -1 && *(s8 *)((u8 *)r + 0x351) != exit_id && !(*(u16 *)((u8 *)r + 0x358) & (0x8000 >> k))) { /* PS1-layout */
             hit4.b[k] = 1;
             n = 1;
             goto clear_flags; /* the shared tail: skip the scan */
@@ -1448,10 +1451,10 @@ s16 func_80115E98(StgRec *r) {
     n = 0;
     i = 0;
     do { /* a do-while with i++ at the end: the for form puts the skip branch on a different target */
-        e = (PS1_P(s8, *(u32 *)(s2 + 0x38)) + i)[0xC]; /* PS1-layout */
-        if (e != -1) {
-            if ((s8)s2[0x49] != e) { /* PS1-layout */
-                if (!(*(u16 *)(s2 + 0x50) & (0x8000 >> i))) { /* PS1-layout */
+        exit_id = (PS1_P(s8, *(u32 *)(sub + 0x38)) + i)[0xC]; /* PS1-layout */
+        if (exit_id != -1) {
+            if ((s8)sub[0x49] != exit_id) { /* PS1-layout */
+                if (!(*(u16 *)(sub + 0x50) & (0x8000 >> i))) { /* PS1-layout */
                     hit4.b[i] = 1;
                     n++;
                 }
@@ -1467,15 +1470,15 @@ s16 func_80115E98(StgRec *r) {
         }
     }
 clear_flags:
-    *(u16 *)(s2 + 0x50) = 0; /* PS1-layout */
+    *(u16 *)(sub + 0x50) = 0; /* PS1-layout */
     if (n == 0) {
         return 4;
     }
-    m = (s32)(*(u16 *)(s2 + 2) & 3) % n; /* PS1-layout */
+    mod = (s32)(*(u16 *)(sub + 2) & 3) % n; /* PS1-layout */
     n = 0;
     for (i = 0; i < 4; i++) {
         n += hit4.b[i];
-        if (m < n) {
+        if (mod < n) {
             break;
         }
     }
@@ -1675,21 +1678,20 @@ void func_80116668(StgRec *obj) {
     obj->f66 = (rand() & 0xF) - 8;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x01800180;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x180; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(obj, 0x180, 0);
     obj->f15E = 0x4210;
     obj->f78 = 0;
     initial_y = func_80048E6C((u8 *)obj) - 0x64;
     obj->pos.y = initial_y;
     obj->f20 = (u32)(s32)initial_y << 0x10;
-    *(StgPos *)((u8 *)obj + 0x364) = obj->pos; /* PS1-layout */
+    *(StgPos *)((u8 *)obj + 0x364) = obj->pos; /* PS1-layout: an unaligned word-pair copy over f364..f36A; field stores miss (scalez2e) */
     obj->f6E = 0;
     obj->fB0 = 0;
     obj->fB2 = 0;
     obj->f44 = 0x10;
     obj->f46 = 0;
     obj->f48 = 0;
-    *(s16 *)((u8 *)obj + 0x34C) = (rand() & 0x7F) | 1; /* PS1-layout */
+    obj->sub.f4 = (rand() & 0x7F) | 1;
     func_800322A8((u8 *)obj, 0, 0);
     obj->f08 = 1;
     obj->f0B = 0;
@@ -1814,7 +1816,7 @@ void func_80116A2C(StgRec *rec) {
         func_8002F9C4((u8 *)rec, 0);
     }
     rec->f158 = 0x021A021A;
-    *(u32 *)((u8 *)rec + 0x15C) = 0x21A; /* PS1-layout: the word over f15C/f15E, formed from the record */
+    STG_SET_SCALEZ_COLOUR(rec, 0x21A, 0);
     rec->f15E = 0x4210;
     *(u16 *)support = 0;
     *(u32 *)(support + 4) /* PS1-layout */ = 0;

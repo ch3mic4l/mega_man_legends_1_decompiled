@@ -466,58 +466,66 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80100CA0);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 
-/* Only when f0D is nonzero. When the scratchpad halfword at 0x2 has mask 0x03 clear and fB2 is nonzero, fB2 -= 1.
- * d = the word at +0x500 & 0xFFFFFF; when d is nonzero: if f09 == 6, func_8001A050(0xA3, &pos) and return.
- * Otherwise f6E -= d, fB2 += d, func_8001A050(0xA0, &pos), f15E = 0x7FFF; "dead" is set when (s16)f6E <= 0 (then
- * f6E = 0) or when fB2 >= (byte +9 of the entry-f02 record of D_8009884C) * 0x10. When dead: func_800322A8(rec,
- * 0xB, 0), fB2 = 0, word at +0x510 = 0, r = func_80031F84(&pos, rec + 0x508, f56, 0); f56 = r when r has bits in
- * mask 0xFFFF0000, else (r + 0x800) & 0xFFF; f44 = -0x400, f46 = -0x100, f4E = 0x40, f74 = 1, func_8002FEA4(rec,
- * f44, f46, f48), f09 = 6, state = 0, f46 += f4E.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
-#ifdef NON_MATCHING
-void func_80100DDC(StgRec *rec) {
-    /* device: early address held across calls (D7), refused */
-    s16 t;
-    s32 r2;
-    s32 a2;
-    s32 s1;
-    u8 *s2;
+/* Actor sub-record at +0x4E0 (PS1-layout), through the pursuit counters at +0x518. */
+typedef struct {
+    u8 pad0[0x10];
+    u32 f10;             /* 0x10 */
+    u8 pad14[0xC];
+    u32 f20;             /* 0x20, the low 24 bits are the damage taken */
+    u8 pad24[4];
+    SVECTOR bearing_pos; /* 0x28 */
+    u32 f30;             /* 0x30 */
+    u16 f34;             /* 0x34 */
+    u16 f36;             /* 0x36 */
+    u16 f38;             /* 0x38 */
+    u8 pad3A[2];
+} StgActorTail4E0;
+PS1_LAYOUT(StgActorTail4E0, 0x3C);
 
-    s2 = (u8 *)rec + 0x4E0; /* PS1-layout */
+/* Hit response of a stage actor. When f0D is nonzero, fB2 cools down; the damage in the low 24 bits of tail f20 lowers f6E, plays
+ * a sound and whitens f15E. At zero health or a full meter it starts recoil: animation 0xB, a heading from func_80031F84,
+ * knock-back and f09 = 6. No other caller is read, so the name stays func_. */
+void func_80100DDC(StgRec *rec) {
+    s16 hit_meter;
+    s32 bearing;
+    s32 damage;
+    s32 start_recoil;
+    StgActorTail4E0 *tail;
+
+    tail = (StgActorTail4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout: view from the enclosing actor; f20, f30 and bearing_pos are distinct fields */
     if (rec->f0D != 0) {
         if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3)) {
-            t = rec->fB2;
-            if (t != 0) {
-                rec->fB2 = t - 1;
+            hit_meter = rec->fB2;
+            if (hit_meter != 0) {
+                rec->fB2 = hit_meter - 1;
             }
         }
-        a2 = *(u32 *)(s2 + 0x20) & ((1u << 24) - 1); /* PS1-layout */
-        if (a2 != 0) {
-            s1 = 0;
+        damage = tail->f20 & ((1u << 24) - 1);
+        if (damage != 0) {
+            start_recoil = 0;
             if (rec->f09 == 6) {
                 func_8001A050(0xA3, (StgPos *)((u8 *)rec + 0x14)); /* PS1-layout */
                 return;
             }
-            rec->f6E -= a2;
-            rec->fB2 += a2;
+            rec->f6E -= damage;
+            rec->fB2 += damage;
             func_8001A050(0xA0, (StgPos *)((u8 *)rec + 0x14)); /* PS1-layout */
             rec->f15E = 0x7FFF;
             if (rec->f6E <= 0) {
                 rec->f6E = 0;
-                s1 = 1;
+                start_recoil = 1;
             } else if (rec->fB2 >= (PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[9] * 0x10)) {
-                s1 = 1;
+                start_recoil = 1;
             }
-            if (s1 != 0) {
+            if (start_recoil != 0) {
                 func_800322A8((u8 *)rec, 0xB, 0);
                 rec->fB2 = 0;
-                *(u32 *)(s2 + 0x30) = 0; /* PS1-layout */
-                r2 = func_80031F84((StgPos *)((u8 *)rec + 0x14 /* PS1-layout */), s2 + 0x28 /* PS1-layout */, rec->f56, 0);
-                if (r2 & 0xFFFF0000) {
-                    rec->f56 = r2;
+                tail->f30 = 0;
+                bearing = func_80031F84((StgPos *)((u8 *)rec + 0x14 /* PS1-layout */), (u8 *)&tail->bearing_pos, rec->f56, 0);
+                if (bearing & 0xFFFF0000) {
+                    rec->f56 = bearing;
                 } else {
-                    rec->f56 = (r2 + 0x800) & 0xFFF;
+                    rec->f56 = (bearing + 0x800) & 0xFFF;
                 }
                 rec->f44 = -0x400;
                 rec->f46 = -0x100;
@@ -531,9 +539,6 @@ void func_80100DDC(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80100DDC);
-#endif
 
 /* When f0D is nonzero: word at +0x500 = 0; copies pos to the StgPos at +0x4F8 and subtracts 0x80 from its y; calls
  * func_800341BC(rec + 0x4F8, 0x80, 0, 0x8000, f01, rec + 0x500, (word at +0x510) | 0x04080000, 0x800000, 0). */
@@ -656,46 +661,38 @@ void func_80101B28(StgRec *arg0, s32 arg1);
 void func_80101BF8(StgRec *arg0);
 void func_80101C94(StgRec *r);
 
-/* f56 = (f56 + func_80031BEC(&pos, &pl->pos, f56, 0x20)) & 0xFFF; near = func_80031DCC(rec + 0x1C, f56, 0x400,
- * &pl->fix, D_800B5206[0], 0x800). Sub-record at +0x4E0: when f06 has mask 0x80, its halfword +0x38 counts up
- * to 0x1E, else it is set to 0. Halfword +0x36: when nonzero it is decremented; otherwise when +0x38 >= 0x1E,
- * (u32)f80 <= 0x9C400 and near is nonzero: func_80101C4C if (rand() & 0xF) < 7, else func_80101C94, and return.
- * Then halfword +0x34 -= 1; when it reaches 0: if the word at +0x10 is 0, func_80101BF8, func_8002FEA4 and return,
- * else it is reset to 0x3C. Then |f56 - f5E| < 0x11 gives func_80101B28(rec, 2), else (s16)f56 > (s16)f5E gives 7,
- * else 8; func_8002FEA4; when fA4 == 2, func_8001A050(0x1B8, &pos).
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
-#ifdef NON_MATCHING
+/* Pursuit step of a stage actor: turns toward the player and tests the player against a window (func_80031DCC). Counters in the
+ * +0x4E0 tail time the attack: when ready and in range it runs func_80101C4C or func_80101C94 at random and returns. Otherwise
+ * picks turn animation 2, 7 or 8 from f56 against f5E and moves. Same code as st1a func_80116EBC; the name stays func_. */
 void func_801012E8(StgRec *rec) {
-    /* device: early address held across calls (D7), refused */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *e = (u8 *)rec + 0x4E0; /* PS1-layout: the sub-record at +0x4E0 */
-    s32 ang;
-    s32 hit;
-    u32 w36;
-    u32 w38;
-    u32 w34;
-    u32 a56;
-    u32 a5E;
-    /* matching form: s16 `diff` (as s32: 16 differing lines, 548 -> 544 B); s16 `adiff` (as s32: 21 differing lines, 548 -> 544 B) */
-    s16 diff;
-    s16 adiff;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgActorTail4E0 *tail = (StgActorTail4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout: view from the enclosing actor; f10, f34, f36 and f38 are distinct fields */
+    s32 new_heading;
+    s32 in_window;
+    u32 action_wait;
+    u32 flagged_frames;
+    u32 step_wait;
+    u32 heading_bits;
+    u32 reference_bits;
+    /* matching form: s16 `heading_delta` (as s32: 16 differing lines, 548 -> 544 B); s16 `delta_magnitude` (as s32: 21 differing lines, 548 -> 544 B) */
+    s16 heading_delta;
+    s16 delta_magnitude;
 
-    ang = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x20)) & 0xFFF;
-    rec->f56 = ang;
-    hit = func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), (s32)ang, 0x400, (VECTOR *)&pl->fix, (s32)D_800B5206[0], 0x800);
+    new_heading = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, 0x20)) & 0xFFF;
+    rec->f56 = new_heading;
+    in_window = func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), (s32)new_heading, 0x400, (VECTOR *)&player->fix, (s32)D_800B5206[0], 0x800);
     if (rec->f06 & 0x80) {
-        w38 = *(u16 *)(e + 0x38);
-        if (w38 < 0x1EU) {
-            *(u16 *)(e + 0x38 /* PS1-layout */) = w38 + 1;
+        flagged_frames = tail->f38;
+        if (flagged_frames < 0x1EU) {
+            tail->f38 = flagged_frames + 1;
         }
     } else {
-        *(u16 *)(e + 0x38) = 0U;
+        tail->f38 = 0U;
     }
-    w36 = *(u16 *)(e + 0x36);
-    if (w36 != 0) {
-        *(u16 *)(e + 0x36 /* PS1-layout */) = w36 - 1;
-    } else if ((*(u16 *)(e + 0x38 /* PS1-layout */) >= 0x1EU) && ((u32)rec->f80 <= 0x9C400U) && (hit != 0)) {
+    action_wait = tail->f36;
+    if (action_wait != 0) {
+        tail->f36 = action_wait - 1;
+    } else if ((tail->f38 >= 0x1EU) && ((u32)rec->f80 <= 0x9C400U) && (in_window != 0)) {
         if ((rand() & 0xF) < 7) {
             func_80101C4C(rec);
             return;
@@ -703,27 +700,27 @@ void func_801012E8(StgRec *rec) {
         func_80101C94(rec);
         return;
     }
-    w34 = *(u16 *)(e + 0x34) - 1;
-    *(u16 *)(e + 0x34) = w34;
-    if (!(w34 & 0xFFFF)) {
-        if (*(u32 *)(e + 0x10) == 0) {
+    step_wait = tail->f34 - 1;
+    tail->f34 = step_wait;
+    if (!(step_wait & 0xFFFF)) {
+        if (tail->f10 == 0) {
             func_80101BF8(rec);
             func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
             return;
         }
-        *(u16 *)(e + 0x34) = 0x3CU;
+        tail->f34 = 0x3CU;
     }
     /* matching form: the two `(u16)` casts (without one: 21 differing lines, 548 -> 540 B) */
-    a56 = (u16)rec->f56;
-    a5E = (u16)rec->f5E;
-    diff = a56 - a5E;
-    adiff = diff;
-    if (diff < 0) {
-        adiff = -diff;
+    heading_bits = (u16)rec->f56;
+    reference_bits = (u16)rec->f5E;
+    heading_delta = heading_bits - reference_bits;
+    delta_magnitude = heading_delta;
+    if (heading_delta < 0) {
+        delta_magnitude = -heading_delta;
     }
-    if (adiff < 0x11) {
+    if (delta_magnitude < 0x11) {
         func_80101B28(rec, 2);
-    } else if ((s16)a56 > (s16)a5E) {
+    } else if ((s16)heading_bits > (s16)reference_bits) {
         func_80101B28(rec, 7);
     } else {
         func_80101B28(rec, 8);
@@ -733,9 +730,6 @@ void func_801012E8(StgRec *rec) {
         func_8001A050(0x1B8, &rec->pos);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_801012E8);
-#endif
 
 /* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x40)) & 0xFFF. When the word at +0x4F0 is nonzero and f06 has
  * mask 0x80: func_80101C4C if rand() & 1 (then return), else func_80101BD8 and func_8002FEA4 (then return).

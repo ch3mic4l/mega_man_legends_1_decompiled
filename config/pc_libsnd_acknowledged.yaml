@@ -17,3 +17,21 @@ functions:
     count: 85
     ours: 0
     redux: [1, 3]
+
+# bank:  the bank replay (D9 S12, pc_sndtest --replay --bank): differences between the native sequencer on the recorded bank and the
+#   library's key writes in the recording, per recording stem and kind (tick, se, voice, eos). An entry permits exactly `count`
+#   differences whose identities hash to `digest` (libsnd_check.bank_digest). An identity is the whole difference line: the position
+#   (`tick N`, `call #N`, `tick N voice V`, `end A S by call N`) and both sides' values (native and recorded off/on masks, the SE's
+#   on/address/start/pitch, start and pitch, the EOS answer or end ticks), so any other, lost or moved difference, or another value at
+#   an acknowledged position, fails. `make pc-libsnd` prints each kind's count and digest.
+bank:
+  libsnd:
+    tick:
+      reason: "the plain boot plays no score: the library's tick handler keys off voices 16-23 (0xFF0000) in tick 1 and all 24 (0xFFFFFF) in tick 4, the native tick writes no key-off while no sequence plays; no voice is keyed on then, so nothing sounds different. Why the library writes them is not known (no frame-numbered capture, format 2); not the [A] phase of P1-3"
+      count: 2
+      digest: 52845e510bc2e451
+  libsnd-sep:
+    tick:
+      reason: "open (r1 review P1-3): the same first-event phase over the menu and stage music; 81 key ons pair in order, the native one 1 tick early x79 and 2 ticks early x2, the 50 native-only ticks are those early keys; a first-hook hold cut it to 69 ticks but broke 203 pc_sndtest checks, so the rule stays until a game-over capture (S13) or a frame-numbered capture (format 2) settles it"
+      count: 161
+      digest: ee5d1660ce364cf0

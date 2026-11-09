@@ -130,55 +130,30 @@ u8 *func_8002D2DC(u32 model, u32 index) {
 void func_8002D318(void) {
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8002D320.c (pc_functest: record indices at their edges, counts, list layouts, the wrapping sum; all four list addresses are loaded before loop A, as in the asm, and a list is translated only when its count is not 0); the title-rung RAM compare (M7) is pending. Not
- * attempted for a match (stored addresses, translated at use). */
-/* Blends two keyframes of a model's vertex animation. model_addr is the model's address as a word (the callers pass a record's word, C1): the
- * table whose address is stored at +0x70 of the model has 0x14-byte records; keys names two of them (low half: the target, high half: the
- * source). The target's count word (+0x14: byte 0 and byte 1 are the numbers of 12-byte entries of its two vertex lists, whose addresses
- * are at +0x18 and +0x1C) tells how many entries to rewrite: the first two words of each entry become the source's plus delta. */
+/* Offsets one vertex record of a model by another: in the table of 0x14-byte records at model+0x70, keys picks the target
+ * (low half) and the source (high half). The target's word +0x14 holds two entry counts (bytes 0 and 1) for its lists at
+ * +0x18 and +0x1C (12-byte entries); words 0 and 1 of each target entry become the source's plus delta. */
 void func_8002D320(u32 model_addr, u32 keys, s32 delta) {
-    u8 *tab = PS1_P(u8, *(u32 *)(PS1_P(u8, model_addr) + 0x70)); /* PS1-layout */
-    u8 *dst = tab + (keys & 0xFFFF) * 0x14;
-    u8 *src = tab + (keys >> 16) * 0x14;
-    u32 counts = *(u32 *)(dst + 0x14);
-    u32 na = (counts & 0xFF) * 3;
-    u32 nb = ((counts >> 8) & 0xFF) * 3;
-    u32 oaw = *(u32 *)(dst + 0x18); /* PS1-layout: all four list addresses are loaded before loop A, as in the asm (A's stores may land on them) */
-    u32 iaw = *(u32 *)(src + 0x18);
-    u32 obw = *(u32 *)(dst + 0x1C);
-    u32 ibw = *(u32 *)(src + 0x1C);
-    u32 i;
-    s32 *out, *in;
+    u32 *tab = PS1_P(u32, *(u32 *)(PS1_P(u8, model_addr) + 0x70)); /* PS1-layout */
+    u32 dst = keys & 0xFFFF; /* the target record: the low half alone (unmasked, the source index in the high half would add in) */
+    u32 src = keys >> 16;
+    u32 i = tab[dst * 5 + 5]; /* the count word; its variable then counts the loops (dead-variable reuse, 10-23) */
+    u32 n_a = (i & 0xFF) * 3;
+    u32 n_b = ((i >> 8) & 0xFF) * 3;
+    u32 dst_a = tab[dst * 5 + 6]; /* the list addresses stay words (C1): a zero count only loads them, so each is translated only where the loop follows it */
+    u32 src_a = tab[src * 5 + 6];
+    u32 dst_b = tab[dst * 5 + 7];
+    u32 src_b = tab[src * 5 + 7];
 
-    if (na != 0) {
-        out = PS1_P(s32, oaw);
-        in = PS1_P(s32, iaw);
-        i = 0;
-        do {
-            i += 3;
-            out[0] = in[0] + delta;
-            out[1] = in[1] + delta;
-            in += 3;
-            out += 3;
-        } while (i < na);
+    for (i = 0; i < n_a; i += 3) {
+        PS1_P(s32, dst_a)[i] = PS1_P(s32, src_a)[i] + delta;
+        PS1_P(s32, dst_a)[i + 1] = PS1_P(s32, src_a)[i + 1] + delta;
     }
-    if (nb != 0) {
-        out = PS1_P(s32, obw);
-        in = PS1_P(s32, ibw);
-        i = 0;
-        do {
-            i += 3;
-            out[0] = in[0] + delta;
-            out[1] = in[1] + delta;
-            in += 3;
-            out += 3;
-        } while (i < nb);
+    for (i = 0; i < n_b; i += 3) {
+        PS1_P(s32, dst_b)[i] = PS1_P(s32, src_b)[i] + delta;
+        PS1_P(s32, dst_b)[i + 1] = PS1_P(s32, src_b)[i + 1] + delta;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D320);
-#endif
 
 /* Packs a mixed-radix split of arg0 (value) by arg3 (divisor) into a colour-like word: q = arg0 / arg3 scaled by arg2 (qscale) goes to bytes 3 and 1,
  * r = arg0 % arg3 scaled by arg1 (rscale) to bytes 2 and 0. */
@@ -534,19 +509,19 @@ Bytes4 *func_8002DD68(Bytes4 *dst, Row16 *tbl, s32 i) {
 typedef struct { u8 b[12]; } Bytes12; /* byte-aligned: three lwl/lwr/swl/swr pairs */
 typedef struct { u32 w[4]; } Row16x4;
 
-/* Copies words 1..3 of row `i` of the 16-byte-row table `tbl` to `dst` (which need not be word-aligned) and returns `dst`: func_8002DD68's twin for the last three words of the row. */
+/* Copies words 1..3 of row `i` of the 16-byte-row table `tbl` to `dst` (which need not be word-aligned) and returns `dst`: func_8002DD68's twin for the last three words of the row.
+ * The words go through a stack temporary as in func_8002DD68. */
 #ifdef NON_MATCHING
+/* FUNCTIONAL: native test src/pc/functest/func_8002DDA0.c. This C matches, but only because t0 carries word 1 across the t.b store and the word 3 read, the carry temp refused 2026-11-02;
+ * the two temp-free forms miss (a 12-byte struct assignment 8 lines, score 283; the plain three stores 7 lines, score 435). docs/hard-m7-retry19c.md. */
 Bytes12 *func_8002DDA0(Bytes12 *dst, Row16x4 *tbl, s32 i) {
-    u32 t1 = tbl[i].w[2];
     u32 t0 = tbl[i].w[1];
+    u32 t1 = tbl[i].w[2];
     struct { u32 a, b, c; } t;
-    u32 t2;
 
     t.b = t1;
-    /* device: carry temp across a store, refused 2026-11-02 */
-    t2 = tbl[i].w[3];
+    t.c = tbl[i].w[3];
     t.a = t0;
-    t.c = t2;
     *dst = *(Bytes12 *)&t;
     return dst;
 }
@@ -1451,7 +1426,7 @@ void func_8002FA10(void *rec, void *key) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002FA38.c (pc_functest); the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: native test src/pc/functest/func_8002FA38.c. This C matches, but two of its forms wait for a ruling: `table += 4;` advanced before the call and used after it, and the store through MEMMAP_PTR(ENTRY_NOT_FOUND_TRAP). */
 void func_80017684(s32 *src, s32 *dst, s32 count);
 
 typedef struct {
@@ -1472,23 +1447,25 @@ PS1_LAYOUT(EntryRec, 16);
  * address + 4); 0x10 and 0x60 set +0x88; 0x80 and 0xE0 set +0x14; any other class only counts as found. Returns 1 for a hit; no hit
  * stores 0 to the trap address (the PS1 faults there) and returns 0. */
 s32 func_8002FA38(u8 *rec, u32 table, u8 *key) {
-    u32 *tbl = PS1_P(u32, table);
-    s32 n = tbl[0];
+    s32 n = *PS1_P(u32, table);
     EntryRec *e;
-    s32 cls = func_8002FE74(rec[1]);
+    s32 cls;
     s32 i;
 
-    e = (EntryRec *)(tbl + 1);
+    table += 4;
+    /* PS1-layout: rec's bytes +1 (kind) and +2 (sub-key), its words +0x14, +0x88, +0x90, +0x9C, +0xA0 and the 0x18 words at +0xF8 */
+    cls = func_8002FE74(rec[1]);
     if (cls == 0x60 && rec[2] >= 0x80) {
         cls = 0x10;
     }
-    for (i = 0; i < n; i++, e++) {
+    for (e = PS1_P(EntryRec, table), i = 0; i < n; i++, e++) {
         if (cls != e->cls || rec[2] != e->b1 || (key != 0 && *key != e->b2)) {
             continue;
         }
         switch (cls) {
         case 0x20:
         case 0x40:
+            /* e->p4 and e->p8 are reread: cached in locals they miss (42 and 14 lines, 444 -> 424 / 432 B; formlint) */
             func_80017684(PS1_P(s32, e->p4 + 0x10), (s32 *)(rec + 0xF8), 0x18);
             *(u32 *)(rec + 0x9C) = *PS1_P(u32, e->p8); /* PS1-layout */
             *(u32 *)(rec + 0xA0) = e->p8 + 4;
@@ -2016,13 +1993,15 @@ s16 func_80030CF0(u8 *obj, u8 *pl, s16 a, s16 b, s16 c) {
     return func_80030D30((s16 *)(obj + 0x14) /* PS1-layout */, (s16 *)(pl + 0xC4) /* PS1-layout */, a, b, c);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence test src/pc/functest/func_80030D30.c. Without an unused 8 B frame slot
+ * (sp+0x1C..0x27) this C differs only in the frame size; the only sibling covering the slot,
+ * func_8003EEC0, is in another file (user 2026-11-07), so the PS1 build keeps the asm. */
 /* Computes launch pitch between two signed-halfword positions with speed, gravity
  * and a horizontal distance cap. Calls SquareRoot0 and ratan2; leaves both inputs unchanged.
  * Used by func_80030CF0 and stage aiming code. */
 s16 func_80030D30(s16 *from, s16 *to, s16 speed, s16 cap, s16 gravity) {
     s32 work[3];
-    s32 frame_gap[2]; /* Original sibling func_8003EEC0 leaves sp+0x10..0x3F unused,
-                      * covering this frame's entire sp+0x1C..0x27 gap. */
     s32 distance, result;
     work[0] = to[0] - from[0];
     work[1] = to[1] - from[1];
@@ -2044,6 +2023,9 @@ s16 func_80030D30(s16 *from, s16 *to, s16 speed, s16 cap, s16 gravity) {
     }
     return result;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030D30);
+#endif
 
 /* Aims the effect record `obj` at the point `to` (a StgPos: three halfwords; the record's own position is the halfwords at +0x14..+0x18): the velocity halfwords +0x44..+0x48 are the difference scaled to `spd`
  * (the 16-bit speed times the difference << 8, over the 3D distance), +0x4A the number of steps (distance / speed); a distance of 0 clears all four. +0x4C..+0x50 are cleared either way. */

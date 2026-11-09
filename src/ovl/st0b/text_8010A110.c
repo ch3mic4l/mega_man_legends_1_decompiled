@@ -23,10 +23,10 @@ void func_8011352C(StgRec *arg0);
 void func_80113410(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
-void func_801033C8(void *, u8 *, s32);
-void func_80102D90(void *, u8 *, s32);
-void func_80103BC8(void *, u8 *, s32);
-void func_80104404();
+void func_801033C8(void *, StgTabRec *, s32);
+void func_80102D90(void *, StgTabRec *, s32);
+void func_80103BC8(void *, StgTabRec *, s32);
+void func_80104404(void *, StgTabRec *, s32);
 s16 func_80109BB8(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -134,7 +134,7 @@ extern u8 D_800C4C51;
 void func_80102CB4(StgRec *arg0);
 extern u32 D_8011A520[];
 extern u32 D_8011A548[];
-void func_80102D90(void *arg0, u8 *arg1, s32 arg2);
+void func_80102D90(void *arg0, StgTabRec *arg1, s32 arg2);
 void func_80103410(void *, void *);
 extern u32 D_8011A570[];
 void func_80102F24(ObjHdr *h);
@@ -144,7 +144,7 @@ void func_80103238(StgRec *arg0);
 void func_80103240(StgRec *arg0);
 extern u32 D_8011A6E4[];
 extern u32 D_8011A720[];
-void func_801033C8(void *arg0, u8 *arg1, s32 arg2);
+void func_801033C8(void *arg0, StgTabRec *arg1, s32 arg2);
 void func_80103C10(void *, void *);
 extern u32 D_8011A75C[];
 void func_8010355C(ObjHdr *h);
@@ -155,7 +155,7 @@ void func_80103A1C(StgRec *arg0);
 void func_80103BC0(StgRec *arg0);
 extern s32 D_8011A8D0[];
 extern s32 D_8011A904[];
-void func_80103BC8(void *arg0, u8 *arg1, s32 arg2);
+void func_80103BC8(void *arg0, StgTabRec *arg1, s32 arg2);
 void func_8010444C(void *, void *);
 extern u8 D_800C4C4F;
 extern u32 D_8011A938[];
@@ -173,7 +173,7 @@ void func_8002F9EC(u8 *, s32);
 void func_80104364(StgRec *arg0);
 extern s32 D_8011AA90[];
 extern s32 D_8011AAC0[];
-void func_80104404(void *arg0, u8 *arg1, s32 arg2);
+void func_80104404(void *arg0, StgTabRec *arg1, s32 arg2);
 void func_801053E4(StgRec *arg0);
 void func_80106958(StgRec *arg0);
 void func_801069E4(StgRec *arg0);
@@ -2898,31 +2898,28 @@ void func_8010F34C(void *rec) {
     }
 }
 
-extern u8 D_8011B608[];
+typedef struct { u8 u, v; } St0bTexUV;
+PS1_LAYOUT(St0bTexUV, 2);
+extern St0bTexUV D_8011B608[];
+typedef struct { u8 pad[0xD4]; struct { u32 xy0, xy1; } quad[4]; } St0bQuadRec; /* PS1-layout, partial */
+PS1_LAYOUT(St0bQuadRec, 0xF4);
 
-/* Fills four packets taken from func_8002D464, one per entry i = 0..3: fixed word +0x04 0x2E808080 and +0x18 0x14, the words at obj + 0xD4 + 8*i and
- * +0xD8 + 8*i copied to +0x08 and +0x10, and the coordinate pair (u, v) = (D_8011B608[2*i], D_8011B608[2*i + 1]) packed as u/v and u+0x1F/v+0x1F into
- * +0x0C, +0x14, +0x1C and +0x24 (a textured quad whose corners are 0x1F apart; word +0x20 is left alone). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 8 lines off the asm, same size: only the s2/s3 allocation of the table index and the record
- * pointer differs (the 224 B family, docs/hard-m7-stagefam6.md). */
-void func_8010F3B8(u8 *obj) {
+/* Fills four textured-quad packets: the screen words come from the record's four quads at 0xD4,
+ * the texture corners from the overlay's u/v table (a 0x1F-texel square per quad). Same as st19 func_80109A38. */
+void func_8010F3B8(u8 *rec) {
     u32 *packet;
+    St0bQuadRec *obj = (St0bQuadRec *)rec;
     s32 count;
-    u32 idx;
     u32 u;
     u32 v;
-    u32 entry;
 
-    for (count = 0, idx = 0; count < 4; count++) {
-        u = D_8011B608[idx];
-        v = D_8011B608[idx + 1];
-        idx += 2;
-        packet = (u32 *)func_8002D464();
+    for (count = 0; count < 4; count++) {
+        u = D_8011B608[count].u;
+        v = D_8011B608[count].v;
+        packet = func_8002D464();
         packet[1] = 0x2E808080;
-        entry = PS1_A(obj) + count * 8; /* PS1-layout: four two-word entries from record offset 0xD4, stride 8 */
-        packet[2] = *PS1_P(u32, entry + 0xD4);
-        packet[4] = *PS1_P(u32, entry + 0xD8);
+        packet[2] = obj->quad[count].xy0;
+        packet[4] = obj->quad[count].xy1;
         packet[3] = 0x3D480000 | (v << 8) | u;
         packet[5] = 0x2E0000 | (v << 8) | (u + 0x1F);
         packet[7] = ((v + 0x1F) << 8) | u;
@@ -2930,9 +2927,6 @@ void func_8010F3B8(u8 *obj) {
         packet[6] = 0x14;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010F3B8);
-#endif
 
 extern u32 D_8011B634[];
 /* Copies pos, fix, rot to pos2, fix2, rot2, then calls D_8011B634[f08](rec). */
@@ -3859,10 +3853,8 @@ s32 func_801112BC(StgRec *rec) {
     return ret;
 }
 
-/* Velocity step: adds f4C/f4E/f50 to f44/f46/f48, clamps each to +-0x6000, adds each shifted left 8 to the words
- * f1C/f20/f24 and stores pos back to itself. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 3098d7978 is the equivalence proof (no functest). */
+/* Velocity step: adds the accelerations f4C/f4E/f50 to the speeds f44/f46/f48, clamps each to +-0x6000 and adds each << 8 to the fixed-point position
+ * f1C/f20/f24. The original then rewrites pos unchanged (STG_REWRITE_HALF). */
 void func_80111558(StgRec *rec) {
     rec->f44 += rec->f4C;
     rec->f46 += rec->f4E;
@@ -3885,13 +3877,10 @@ void func_80111558(StgRec *rec) {
     rec->f1C += (u32)rec->f44 << 8;
     rec->f20 += (u32)rec->f46 << 8;
     rec->f24 += (u32)rec->f48 << 8;
-    rec->pos.x = rec->pos.x;
-    rec->pos.y = rec->pos.y;
-    rec->pos.z = rec->pos.z;
+    STG_REWRITE_HALF(rec->pos.x);
+    STG_REWRITE_HALF(rec->pos.y);
+    STG_REWRITE_HALF(rec->pos.z);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80111558);
-#endif
 
 /* Fills the effect: kind = 5, f2 = 0x80, f3 = 0x42 when state is 0 else 2, f38 = the record's
  * pos. */

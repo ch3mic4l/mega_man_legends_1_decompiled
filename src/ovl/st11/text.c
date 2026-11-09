@@ -223,6 +223,7 @@ void func_801007CC(u8 *obj);
  * of the table entry of the object's type (D_80098844 by the byte +2), and the word +0x78 to D_80109C3C. The byte +3 then picks the mode (+8 = 1 and +9) and the animation (func_800322A8, 0): 0 mode 0, 1 mode 2
  * (and bit 8 of the flags cleared), 2 mode 3; any other value (the throw makes 0x42) keeps +8 and +9 and starts no animation. The next set-up step func_801007CC runs at the end.
  * The same function as st05's func_8010A860 (identical asm: tools/families.py). */
+/* FUNCTIONAL: the original clears +0x44, +0x48, +0x64, +0x34C, +0x350, +0x35C and +0x360 with one sw each and state/f0B with one sh; the field stores give sh/sb (cast word stores refused 2026-11-04). */
 #ifdef NON_MATCHING
 void func_80100640(u8 *h) {
     StgRec *obj = (StgRec *)h;
@@ -231,20 +232,26 @@ void func_80100640(u8 *h) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f54 = 0;
     obj->f58 = 0;
-    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
-    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
-    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
+    obj->f64 = 0;
+    obj->f66 = 0;
+    obj->f44 = 0;
+    obj->f46 = 0;
+    obj->f48 = 0;
+    obj->f4A = 0;
     sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     sub->flags = 0x10E;
-    *(u32 *)((u8 *)sub + 4) = 0;       /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x350) = 0;  /* PS1-layout: a word over f350 and f352 */
-    *(u32 *)((u8 *)obj + 0x35C) = 0;  /* PS1-layout: a word over f35C and f35E */
-    *(u32 *)((u8 *)obj + 0x360) = 0;  /* PS1-layout: a word over f360 and f362 */
+    obj->sub.f4 = 0;
+    obj->sub.f6 = 0;
+    obj->f350 = 0;
+    obj->f352 = 0;
+    obj->f35C = 0;
+    obj->f35E = 0;
+    obj->f360 = 0;
+    obj->f362 = 0;
     obj->f37C = 0;
     func_80036478((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
     obj->f37E = 0x12C;
@@ -260,20 +267,23 @@ void func_80100640(u8 *h) {
     case 0:
         obj->f08 = 1;
         obj->f09 = 0;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        obj->state = 0;
+        obj->f0B = 0;
         func_800322A8((u8 *)obj, 0, 0);
         break;
     case 1:
         obj->f08 = 1;
         obj->f09 = 2;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        obj->state = 0;
+        obj->f0B = 0;
         func_800322A8((u8 *)obj, 0, 0);
         sub->flags = sub->flags & 0xFEFF;
         break;
     case 2:
         obj->f08 = 1;
         obj->f09 = 3;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        obj->state = 0;
+        obj->f0B = 0;
         func_800322A8((u8 *)obj, 0, 0);
         break;
     }
@@ -808,7 +818,6 @@ void Stg_near_actor_step(StgRec *);
  * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
  * of the table whose handler is Stg_near_actor_step), state = 0, f0B = 0 and f09 = f0D & 7 (the mode), starts animation 0 (func_800322A8) and runs
  * Stg_near_actor_step once. Argument: the actor record. Returns nothing. */
-#ifdef NON_MATCHING
 void Stg_near_actor_init(StgRec *actor) {
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;
@@ -834,8 +843,7 @@ void Stg_near_actor_init(StgRec *actor) {
         actor->f158 = 0x2000200;
         size_b = 0x200;
     }
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)actor + 0x15C) = size_b; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, size_b, 0);
     actor->f15E = 0x4210;
     sub->flags = 2;
     sub->f8 = 0;
@@ -863,9 +871,6 @@ void Stg_near_actor_init(StgRec *actor) {
     func_800322A8((u8 *)actor, 0, 0);
     Stg_near_actor_step(actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", Stg_near_actor_init);
-#endif
 
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 u8 func_80103F5C(StgRec *, s32, s32);
@@ -2250,6 +2255,7 @@ extern u8 D_8010A404[];
  * func_80048E6C(record) and f20 to h shifted left by 16, sets f360 to 0xA and f44 to 0x80, and
  * zeroes f6E, fB0, fB2, f10, f362, f364, f74, f46, f48, f09 and f0C, the words at +0x348, +0x34C
  * and +0x350, and sets the word at +0x354 to 0x80. */
+/* FUNCTIONAL: the original clears the words at +0x348, +0x34C, +0x350 and f354 with one sw each; the field stores give sh/sb (cast word stores refused 2026-11-04). */
 #ifdef NON_MATCHING
 void func_801040D0(StgRec *obj) {
     s32 h;
@@ -2260,8 +2266,7 @@ void func_801040D0(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = PS1_A(D_8010A404);
     h = func_80048E6C((u8 *)obj);
@@ -2276,12 +2281,17 @@ void func_801040D0(StgRec *obj) {
     obj->f362 = 0;
     obj->f364 = 0;
     obj->f74 = 0;
-    *(u32 *)&obj->sub = 0;
-    *(u32 *)&obj->sub.f4 = 0;
+    obj->sub.flags = 0;
+    obj->sub.f2 = 0;
+    obj->sub.cnt = 0;
+    obj->sub.f4 = 0;
+    obj->sub.f6 = 0;
     obj->f46 = 0;
     obj->f48 = 0;
-    *(u32 *)((u8 *)obj + 0x350) = 0; /* PS1-layout */
-    *(u32 *)&obj->f354 = 0x80;
+    obj->f350 = 0;
+    obj->f352 = 0;
+    obj->f354.x = 0x80;
+    obj->f354.y = 0;
     obj->f09 = 0;
     obj->f0C = 0;
 }

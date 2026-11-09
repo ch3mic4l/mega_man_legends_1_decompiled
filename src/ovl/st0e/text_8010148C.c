@@ -421,43 +421,37 @@ void *func_80101E6C(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
     return dst;
 }
 
-/* When func_80031518() returns a record: its flag = 3, kind = 6, byte 3 = 0; func_8002FEA4(rec, 0x6E, 0, 0); rec's pos.y -= 0x3C; the record's pos = rec's pos, its fix = pos << 16 per axis; its words at 0x9C = 0x20 and 0xA0 = 0x10; its halfword at 0x64 = rec's f56;
- * then rec's pos = pos2 and fix = fix2; func_8001A050(0xB2, &pos). Returns 1 when a record was returned, else 0. */
-#ifdef NON_MATCHING
+/* Takes a record from func_80031518 and, when there is one, sets it up as kind 6 (flag 3) at
+ * rec's position raised by 0x3C (fix = pos << 16), with f64 = rec's f56, f9C = 0x20 and
+ * fA0 = 0x10. rec's pos and fix are then restored from pos2/fix2 before
+ * func_8001A050(0xB2, &rec->pos). Returns 1 when a record was taken, else 0. */
 s32 func_80101F4C(StgRec *rec) {
-    u8 *temp_v0;
-    StgMove *r;
-    StgMove *m;
-    u32 f56;
+    StgRec *spawned;
+    StgMove *rec_move;
+    StgMove *spawned_move;
 
-    temp_v0 = func_80031518();
-    if (temp_v0 != NULL) {
-        m = (StgMove *)temp_v0;
-        r = (StgMove *)rec;
-        ((ObjHdr *)temp_v0)->flag = 3;
-        ((ObjHdr *)temp_v0)->kind = 6;
-        temp_v0[3] = 0; /* PS1-layout: pad3 of the pool header (ObjHdr) */
+    spawned = (StgRec *)func_80031518();
+    if (spawned != NULL) {
+        spawned_move = (StgMove *)spawned;
+        rec_move = (StgMove *)rec;
+        spawned->f00 = 3;
+        spawned->f02 = 6;
+        spawned->f03 = 0;
         func_8002FEA4((u8 *)rec, 0x6E, 0, 0);
-        r->pos.y -= 0x3C;
-        m->pos = r->pos;
-        m->fix.x = (s32)((u32)m->pos.x << 0x10);
-        m->fix.y = (s32)((u32)m->pos.y << 0x10);
-        m->fix.z = (s32)((u32)m->pos.z << 0x10);
-        /* matching form: the `(u16)` cast (without it: 1 differing line) */
-        /* device: carry temp across a store, refused 2026-11-02 */
-        f56 = (u16)rec->f56;
-        *(u32 *)(temp_v0 + 0x9C) = 0x20; /* PS1-layout */
-        *(u32 *)(temp_v0 + 0xA0) = 0x10; /* PS1-layout */
-        *(u16 *)(temp_v0 + 0x64) = f56; /* PS1-layout */
-        r->pos = r->pos2;
-        r->fix = r->fix2;
-        func_8001A050(0xB2, &r->pos);
+        rec_move->pos.y -= 0x3C;
+        spawned_move->pos = rec_move->pos;
+        spawned_move->fix.x = (s32)((u32)spawned_move->pos.x << 0x10);
+        spawned_move->fix.y = (s32)((u32)spawned_move->pos.y << 0x10);
+        spawned_move->fix.z = (s32)((u32)spawned_move->pos.z << 0x10);
+        spawned->f64 = rec->f56;
+        spawned->f9C = 0x20;
+        spawned->fA0 = 0x10;
+        rec_move->pos = rec_move->pos2;
+        rec_move->fix = rec_move->fix2;
+        func_8001A050(0xB2, &rec_move->pos);
     }
-    return temp_v0 != NULL;
+    return spawned != NULL;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80101F4C);
-#endif
 
 /* Copies pos to pos2, f1C to f34, f20 to fix2.y, f24 to fix2.z, f28 to f40 and rot to rot2; f15E = 0x4200; calls D_801102E0[f08](arg0, f24, f28). */
 void func_80102064(ObjHdr *h) {
@@ -2042,14 +2036,14 @@ void func_801051B0(StgRec *rec) {
                   *(u32 *)((u8 *)rec + 0x370) /* PS1-layout */ | 0x04000000, 0, 0);
 }
 
-/* Starts the active motion: the sound branch enters state 0; other modes use the descriptor kind.
- * Both paths reset the motion timer and enter mode 3; the object identity is unknown. */
-#ifdef NON_MATCHING
+/* When the motion block at +0x348 is active: with f09 == 1, sets fAC = 1, f44/f46 = 0x180/-0xF0,
+ * plays sound 0x158 at pos and enters state 0; otherwise f44 = 0x180, f46 = 0, the motion kind
+ * comes from byte 0xA of the D_80098844 descriptor for f02, and state 1. Both paths then start
+ * the 0x3C motion timer and set f09 = 3. */
 void func_80105228(StgRec *object) {
     u32 *descriptors;
     u8 *descriptor;
     St0eMotionBlock *motion;
-    s32 kind;
     u32 index;
 
     motion = (St0eMotionBlock *)((u8 *)object + 0x348); /* PS1-layout: the sub-record at +0x348 */
@@ -2068,18 +2062,13 @@ void func_80105228(StgRec *object) {
             object->f46 = 0;
             object->f4E = 0;
             descriptor = PS1_P(u8, descriptors[index]);
-            /* device: carry temp across a store, refused 2026-11-02 */
-            kind = descriptor[0xA]; /* PS1-layout: a byte of an entry of the D_80098844 table: no record type */
+            motion->kind = descriptor[0xA]; /* PS1-layout: a byte of an entry of the D_80098844 table: no record type */
             object->state = 1;
-            motion->kind = kind;
         }
         motion->timer = 0x3C; /* subrecord timer */
         object->f09 = 3;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80105228);
-#endif
 
 /* func_8002FEA4(rec, f44, f46, f48) and func_8010576C(rec); func_8010571C(rec) when fA7 is nonzero. */
 void func_801052EC(StgRec *rec) {

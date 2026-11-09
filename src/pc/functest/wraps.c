@@ -5,6 +5,7 @@
 #include "bearing.h"
 #include "stgmove.h"
 #include "actorhit.h"
+#include "ovl/stgrec.h"
 #include "stgqueue.h"
 #include "stgturn.h"
 #include "stgmodel.h"
@@ -1934,8 +1935,6 @@ FTG_D(FTG_ST1E_028C, st1e__func_8010028C, (void), (), 0, 0, 0)
 FTG_D(FTG_ST07_OPTANIM, st07__Stg_step_optional_actor_animation, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST07_3080, st07__func_80103080, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST07_2CCC, st07__func_80102CCC, (StgRec * a), (a), a, 0, 0)
-/* st02_func_801028C8.c: the tail handler of that init step */
-FTG_D(FTG_ST02_2914, st02__func_80102914, (StgRec * a), (a), a, 0, 0)
 /* st16_func_8010163C.c: the tail callees of the 116 B pair */
 FTG_D(FTG_ST16_16B0, st16__func_801016B0, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST16_2190, st16__func_80102190, (u8 * a), (a), a, 0, 0)
@@ -2476,13 +2475,13 @@ _Static_assert(FT_SAME_TYPE(__wrap_ratan2, ratan2), "ratan2 wrapper type");
 
 _Static_assert(FT_SAME_TYPE(__wrap_RotMatrixX, RotMatrixX), "RotMatrixX wrapper type");
 
-FTG_D(FTG_ST0B_3BC8, st0b__func_80103BC8, (void *a, u8 *b, s32 c), (a,b,c), a,b,c)
+FTG_D(FTG_ST0B_3BC8, st0b__func_80103BC8, (void *a, StgTabRec *b, s32 c), (a,b,c), a,b,c)
 
-FTG_D(FTG_ST0B_2D90, st0b__func_80102D90, (void *a, u8 *b, s32 c), (a,b,c), a,b,c)
+FTG_D(FTG_ST0B_2D90, st0b__func_80102D90, (void *a, StgTabRec *b, s32 c), (a,b,c), a,b,c)
 
-FTG_D(FTG_ST0B_4404, st0b__func_80104404, (void *a, u8 *b, s32 c), (a,b,c), a,b,c)
+FTG_D(FTG_ST0B_4404, st0b__func_80104404, (void *a, StgTabRec *b, s32 c), (a,b,c), a,b,c)
 
-FTG_D(FTG_ST0B_33C8, st0b__func_801033C8, (void *a, u8 *b, s32 c), (a,b,c), a,b,c)
+FTG_D(FTG_ST0B_33C8, st0b__func_801033C8, (void *a, StgTabRec *b, s32 c), (a,b,c), a,b,c)
 
 FTG_D(FTG_ST0B_2DD8, st0b__func_80102DD8, (void *a, void *b), (a,b), a,b,0)
 
@@ -2780,8 +2779,6 @@ void shl_0a__func_800D8BE8(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook) ft_
 void __real_shl_0a__func_800D8E48(StgRec *a);
 void shl_0a__func_800D8E48(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_SHL_REGISTER, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_shl_0a__func_800D8E48(a); }
 
-void __real_st0b__Stg_near_actor_step(StgRec *a);
-void st0b__Stg_near_actor_step(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_ST0B_NEAR, FTG_ARG(a), 0, 0); else __real_st0b__Stg_near_actor_step(a); }
 
 void __real_st19__Stg_near_actor_step(StgRec *a);
 void st19__Stg_near_actor_step(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_ST19_NEAR, FTG_ARG(a), 0, 0); else __real_st19__Stg_near_actor_step(a); }
@@ -2954,7 +2951,6 @@ FTG_D(FTG_ST11_801007CC, st11__func_801007CC, (u8 *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST10_4EC4, st10__func_80104EC4, (StgRec *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST10_NEAR_STEP, st10__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST11_NEAR_STEP, st11__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 

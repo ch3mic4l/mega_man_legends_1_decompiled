@@ -54,4 +54,14 @@ void pc_hook_stage_entry_register(void *rec);
  * alone), through an unprototyped declaration so the PS1 build keeps the original call; the PC build makes the typed one-argument call here. `rec` is the stage record (`StgRec *`). */
 int pc_hook_st06_ray_hit(void *rec);
 
+/* The R3000 `break` trap (PS1_BREAK in include/ps1ops.h; func_80017860's `break 1, 6`): on the PS1 the exception stops the game in the
+ * BIOS handler. The PC side stops the program through ps1_fatal with the code's two parts in the message, never silently. */
+void pc_hook_break_trap(int hi, int lo) __attribute__((noreturn));
+
+/* func_8010D9F8 of the stage-13 and stage-14 overlays (src/ovl/st13/text_80104F90.c, src/ovl/st14/text_8010CB98.c): the PS1 symbol is the tail of the function
+ * before it (st13 func_8010D928, st14 func_8010D984), code that runs on that function's s0/s1 and frame, and the 16 calls in each of func_80106A9C (st13) and
+ * func_80102F6C (st14) are stale copies of st0e's calls to its spark ring. The PC build has no such tail, so entering the symbol stops with the missing-function report (`sym` is "<unit>:func_8010D9F8";
+ * src/pc/runtime/missing.c, pc_missing_stop). */
+void pc_hook_stale_tail(const char *sym) __attribute__((noreturn));
+
 #endif /* PC_HOOKS_H */

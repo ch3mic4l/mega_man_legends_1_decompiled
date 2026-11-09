@@ -276,42 +276,6 @@ void func_8010976C(u8 *h, StgTabRec *cur) {
     cursor->f10 = cursor->fF;
 }
 
-extern s32 D_8011BACC[];
-
-/* Reset the first text cursor and delay, and select its script from D_8011BACC.
- * The script contents are not identified. */
-#ifdef NON_MATCHING
-void func_801098B4(u8 *record_bytes, s32 script_index) {
-    s32 v;
-
-    *(u8 *)(record_bytes + 0x4) = 0; /* PS1-layout */
-    /* device: carry temp across a store, refused 2026-11-02 */
-    v = D_8011BACC[script_index]; /* PS1-layout */
-    *(u8 *)(record_bytes + 0x5) = 0; /* PS1-layout */
-    *(s32 *)(record_bytes + 0x8) = v; /* PS1-layout */
-}
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_801098B4);
-#endif
-
-extern s32 D_8011BAEC[];
-
-/* Reset the second text cursor and delay, and select its script from D_8011BAEC.
- * The script contents are not identified. */
-#ifdef NON_MATCHING
-void func_801098D4(u8 *record_bytes, s32 script_index) {
-    s32 v;
-
-    *(u8 *)(record_bytes + 0x6) = 0; /* PS1-layout */
-    /* device: carry temp across a store, refused 2026-11-02 */
-    v = D_8011BAEC[script_index]; /* PS1-layout */
-    *(u8 *)(record_bytes + 0x7) = 0; /* PS1-layout */
-    *(s32 *)(record_bytes + 0xC) = v; /* PS1-layout */
-}
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_801098D4);
-#endif
-
 /* A two-line text cursor (PS1-layout): per line a byte index into the string at f08 / f0C, and a delay; 0x7E ends a line's text, 0x7F wraps it. */
 typedef struct {
     u8 pad00[4];
@@ -323,6 +287,30 @@ typedef struct {
     u32 f0C;    /* 0x0C, address of the second text */
 } St17TextCur;
 PS1_LAYOUT(St17TextCur, 0x10);
+
+extern s32 D_8011BACC[];
+
+/* Reset the first text cursor and delay, and select its script from D_8011BACC.
+ * The script contents are not identified. */
+void func_801098B4(u8 *record_bytes, s32 script_index) {
+    St17TextCur *cur = (St17TextCur *)record_bytes;
+
+    cur->f04 = 0;
+    cur->f08 = D_8011BACC[script_index];
+    cur->f05 = 0;
+}
+
+extern s32 D_8011BAEC[];
+
+/* Reset the second text cursor and delay, and select its script from D_8011BAEC.
+ * The script contents are not identified. */
+void func_801098D4(u8 *record_bytes, s32 script_index) {
+    St17TextCur *cur = (St17TextCur *)record_bytes;
+
+    cur->f06 = 0;
+    cur->f0C = D_8011BAEC[script_index];
+    cur->f07 = 0;
+}
 
 /* Step two delayed byte-script cursors, passing their current bytes through
  * func_8002D404 and func_8002D320 with the owner f88. Values 0x7E/0x7F are script

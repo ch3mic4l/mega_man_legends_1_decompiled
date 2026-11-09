@@ -19,9 +19,25 @@
 #include "ovl/titlectl.h"
 
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_80017618.c. The original saves the
+ * stack pointer in D_80098B68 and moves the stack to 0x80280800, copying the live stack around it there with func_800176DC (the whole
+ * scratchpad when the stack is on it, else 0x1000 bytes around the old $sp); its partner func_80017668 reloads $sp. C cannot move $sp, so the
+ * native build stays on its own stack: both are empty here (no other code reads D_80098B68, and neither has a caller). */
+void func_80017618(void) {
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017618);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked by hand and by src/pc/functest/func_80017618.c. The original reloads $sp from D_80098B68 (no copy back);
+ * see func_80017618: the stack switch is not done natively. */
+void func_80017668(void) {
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017668);
+#endif
 
 /* Copies `count` words from `src` to `dst` (a do-while: at least one). */
 void func_80017684(s32 *src, s32 *dst, s32 count) {
@@ -170,7 +186,9 @@ s32 func_800177F8(s32 *first, s32 *last) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177F8);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017820);
+u32 func_80017820(u32 limit) {
+    return PS1_SP_BELOW(limit);
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001782C.c
@@ -195,7 +213,9 @@ void func_8001782C(s32 *src, s32 *dst) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001782C);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017860);
+void func_80017860(void) {
+    PS1_BREAK(1, 6);
+}
 
 void func_800176A4(void *src, void *dst, s32 count);
 

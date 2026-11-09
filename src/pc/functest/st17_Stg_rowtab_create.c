@@ -14,6 +14,10 @@
 #include <stdlib.h>
 #include <string.h>
 u8 *st17__Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
+/* st0d's copy is wrapped behind the generic hook in wraps.c: call the real one. */
+u8 *__real_st0d__Stg_rowtab_create(u8 *owner, s8 count, s32 first);
+typedef u8 *RowtabFn(StgRec *owner, s8 count, s32 first);
+static u8 *st0d_rowtab(StgRec *owner, s8 count, s32 first) { return __real_st0d__Stg_rowtab_create((u8 *)owner, count, first); }
 #define POOL 0x9F108u
 #define SLOT 0x3C0u
 #define INUSE 0x987E8u
@@ -24,7 +28,7 @@ static u8 *freed;
 static void p32(u8 *p, unsigned o, u32 v) { memcpy(p + o, &v, 4); }
 static u32 g32(const u8 *p, unsigned o) { u32 v; memcpy(&v, p + o, 4); return v; }
 static void free_hook(u8 *rec) { nfree++; freed = rec; }
-void functest_st17_Stg_rowtab_create(void) {
+static void run_case(RowtabFn *fn) {
     static const unsigned slots[] = {0, 3, 15, 16};
     static const u8 counts[] = {0, 1, 2, 5, 6, 7, 0x80, 0xFF};
     static const u32 firsts[] = {0, 0x12345678u, 0x7FFFFFFCu, 0xFFFFFFF8u};
@@ -78,7 +82,7 @@ void functest_st17_Stg_rowtab_create(void) {
                             }
                         }
                     }
-                    ret = st17__Stg_rowtab_create((StgRec *)owner, (s8)counts[c], (s32)firsts[w]);
+                    ret = fn((StgRec *)owner, (s8)counts[c], (s32)firsts[w]);
                     FT_CHECK(ret == (k < 16 && !want_free ? rec : NULL));
                     FT_CHECK(nfree == want_free && freed == (want_free ? rec : NULL));
                     FT_CHECK(g32(ps1ram, INUSE) == ewant);
@@ -91,3 +95,6 @@ void functest_st17_Stg_rowtab_create(void) {
     p32(ps1ram, INUSE, inuse_saved);
     free(pool_saved);
 }
+void functest_st17_Stg_rowtab_create(void) { run_case(st17__Stg_rowtab_create); }
+/* st0d Stg_rowtab_create (text_80104C9C.c): its 81 instructions equal st17's but for the two local `j` targets. */
+void functest_st0d_Stg_rowtab_create(void) { run_case(st0d_rowtab); }

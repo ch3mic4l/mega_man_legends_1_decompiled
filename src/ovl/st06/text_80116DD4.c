@@ -132,8 +132,7 @@ void func_80117160(u8 *rec) {
     r->f00 |= 2;
     func_8002F9C4(rec, NULL);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f54 = 0;
     r->f58 = 0;

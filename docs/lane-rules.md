@@ -211,6 +211,15 @@ when a function your lane's own range changed conflicts with master, and name th
     - A frame gap may cite a sibling only when the sibling is in the same source file (11-01/11-02 rulings narrowed). Kept MATCHING:
       `Contact_move_target` (sibling `func_8004BDC8`, same file game_800485E4.c). Demoted to FUNCTIONAL: `func_800433FC`
       (game_800426F8.c) and `func_80030D30` (game_8002D004.c), whose sibling `func_8003EEC0` is in game_8003BE40.c.
+  - User 2026-11-08 (retry18/pairstudy1/retry20c questions; the orchestrator's recommendations, user-approved):
+    - Allowed: a typed sub-record pointer computed once and passed unchanged to **at least two** calls. The pointer has a real type and
+      goes without a cast to a parameter of that type. A single call stays refused (FUNCTIONAL), and so does any field access through it
+      that the other rulings do not cover.
+    - Allowed: the named macros `STG_SET_HALF_PAIR` and `STG_SET_BYTE_PAIR` (`include/ovl/stgrec.h`), built like
+      `STG_SET_SCALEZ_COLOUR`: one store on PS1 with the cast only in the macro, two plain stores on PC. Both fields on the same base,
+      adjacent, the pair aligned, no negative low half. Refused: a `STG_CLEAR_WORD` macro, and every hand-written cast store (devicelint D14).
+    - Allowed, for the `func_800D935C` family only (9 copies, 244 B): one named macro for the original's three halfword self-stores of
+      `pos.x/y/z`. The bare `x = x;` stays refused (devicelint D2).
   - 2026-11-08, retry16b questions (orchestrator calls from the user's 11-07 "all to C" and earlier rulings):
     - The st13/st14 `func_8010D9F8` tails (entered only through stale jals in copies of st0e spark-ring code): a FUNCTIONAL
       `#ifdef NON_MATCHING` body per symbol that stops on PC through the existing stop path; the PS1 side keeps `INCLUDE_ASM`.

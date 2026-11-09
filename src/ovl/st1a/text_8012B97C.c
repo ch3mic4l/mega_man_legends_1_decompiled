@@ -293,12 +293,12 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8012B97C", func_8012C1C0);
  * 0x5A, otherwise resets state to 0. After the switch f1C is always incremented; returns the
  * result (0 unless set above). */
 s32 func_8012C228(StgRec *rec) {
-    s32 var_s1;
-    u8 temp_v1;
+    s32 result;
+    u8 cur_state;
 
-    temp_v1 = rec->state;
-    var_s1 = 0;
-    switch (temp_v1) {
+    cur_state = rec->state;
+    result = 0;
+    switch (cur_state) {
     case 0:
         func_800398F8(4, 0x200, 0x400, (s16 *)D_800B51C4);
         rec->state = (u8)(rec->state + 1);
@@ -306,7 +306,7 @@ s32 func_8012C228(StgRec *rec) {
     case 1:
         if (D_800A395F == 0) {
             if ((u32)rec->f1C >= 0x5AU) {
-                var_s1 = 1;
+                result = 1;
             } else {
                 rec->state = 0;
             }
@@ -314,7 +314,7 @@ s32 func_8012C228(StgRec *rec) {
         break;
     }
     rec->f1C = rec->f1C + 1;
-    return var_s1;
+    return result;
 }
 
 /* Walks i from 0x1F down to 0 calling func_800317AC(i); for the first non-NULL result sets its

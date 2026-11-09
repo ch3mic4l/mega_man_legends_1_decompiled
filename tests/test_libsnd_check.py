@@ -4,6 +4,7 @@ import json
 import shutil
 import subprocess
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -229,11 +230,35 @@ def test_write_new_replaces_a_plain_file_and_refuses_a_link(tmp_path):
         lc.write_new(hard, "x")
 
 
-def test_main_refuses_paths_outside_build_and_a_missing_recording(capsys, tmp_path):
+def test_main_refuses_paths_outside_build_and_skips_a_missing_recording(capsys, tmp_path):
     assert lc.main(["--out", str(tmp_path / "elsewhere"), "--no-build"]) == 2
     assert "not under" in capsys.readouterr().out
-    assert lc.main(["--json", str(ROOT / "build" / "pc" / "libsnd-no-such" / "libsnd.json"), "--no-build"]) == 2
-    assert "is missing" in capsys.readouterr().out
+    # an absent capture is a missing local prerequisite: SKIP and exit 0, before any build (no program exists at this path)
+    assert lc.main(["--json", str(ROOT / "build" / "pc" / "libsnd-no-such" / "libsnd.json"), "--no-build",
+                    "--program", str(ROOT / "build" / "pc" / "libsnd-no-such" / "prog")]) == 0
+    out = capsys.readouterr().out
+    assert "pc-libsnd: SKIP (" in out and "is missing" in out and "FAIL" not in out
+
+
+def test_main_skips_a_missing_extract_when_the_recording_needs_it(capsys, tmp_path, monkeypatch):
+    work = ROOT / "build" / "pc" / "libsnd-pytest"
+    work.mkdir(parents=True, exist_ok=True)
+    j = work / "libsnd.json"
+    j.write_text(json.dumps(doc([c(1, "SsUtGetVagAddr", (0, 0, 0, 0), v0=0x1010)])))
+    monkeypatch.setattr(lc, "dat_dir", lambda: tmp_path / "no-extract")
+    rc = lc.main(["--json", str(j), "--out", str(work), "--no-build", "--program", str(work / "no-such-prog")])
+    out = capsys.readouterr().out
+    assert rc == 0 and "pc-libsnd: SKIP (no extracted DAT archives" in out
+
+
+def test_main_keeps_a_malformed_recording_a_setup_error(capsys):
+    work = ROOT / "build" / "pc" / "libsnd-pytest"
+    work.mkdir(parents=True, exist_ok=True)
+    j = work / "libsnd.json"
+    j.write_text("{ not json")
+    rc = lc.main(["--json", str(j), "--out", str(work), "--no-build", "--program", str(work / "no-such-prog")])
+    out = capsys.readouterr().out
+    assert rc == 2 and "setup error" in out and "SKIP" not in out
 
 
 needs_program = pytest.mark.skipif(not PROGRAM.is_file(), reason="build/pc/pc_sndtest is not built (make pc)")
@@ -402,3 +427,254 @@ def test_replay_applies_sample_sizes_before_open(tmp_path):
     r = subprocess.run([str(PROGRAM), "--replay", str(replay_in), str(replay_out)], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     assert lc.parse_results(replay_out.read_text()) == {1: 3, 2: 0x28C00}
+
+
+# The bank replay (D9 S12) on a built-in bank and score, as pc_sndtest's own test_replay_synthetic builds them: one tone (VAG 1,
+# 64 bytes), one SEP record that keys note 60 on at delta 0, off 2 ticks later, and ends 2 ticks after that. Natively voice 0 keys
+# on in tick 1 and off in tick 2, and the sequence ends in tick 4.
+def put(b, off, v, n):
+    b[off:off + n] = v.to_bytes(n, "little")
+
+
+def bank_vh():
+    vh = bytearray(0xC20)
+    vh[0:4] = b"pBAV"
+    put(vh, 12, 0xC20 + 64, 4)
+    put(vh, 18, 1, 2)
+    put(vh, 22, 1, 2)
+    vh[24], vh[25], vh[0x20], vh[0x21], vh[0x24] = 127, 64, 1, 127, 64
+    t = 0x820
+    vh[t + 2], vh[t + 3], vh[t + 4], vh[t + 7], vh[t + 12], vh[t + 13] = 127, 64, 60, 127, 2, 12
+    put(vh, t + 22, 1, 2)
+    put(vh, 0xA22, 8, 2)
+    return bytes(vh)
+
+
+def bank_sep():
+    events = bytes([0, 0x90, 60, 127, 2, 60, 0, 2, 0xFF, 0x2F, 0])
+    r = bytearray(13)
+    r[3], r[4], r[5], r[6], r[7], r[8], r[12] = 60, 0x0F, 0x42, 0x40, 4, 2, len(events)
+    return b"pQES\0\0" + bytes(r) + events
+
+
+BANK_VAB = {"seq": 1, "id": 0, "head": 0x80100000, "form_ok": True, "ver": 7, "fsize": 0xC20 + 64, "ps": 1, "ts": 1, "vs": 1,
+            "vagtab": 0xA20, "vagsum8": 64, "vagn": 1, "hsize": 0xC20, "changed": 0, "ranges": []}
+
+
+def key(seq, ra, mask):
+    k = c(seq, "SpuSetKey", (1 if ra != lc.SEP_RA_TICK_OFF else 0, mask, 0, 0), side="lib")
+    k["ra"] = ra
+    return k
+
+
+def bank_doc(off2=1, eos=(1, 1, 1, 0)):
+    """The recording the native replay reproduces: tick N is the pair (key off, key on) of library SpuSetKey calls, a game SsIsEos
+    poll after each tick (`eos` its answers); `off2` the recorded key-off mask of tick 2. Tick 4, the end of the score, keys off
+    voice 0 again: rule K, every voice the score keyed (docs/sound-d9-alloc.md)."""
+    calls = [c(1, "SsVabOpenHeadSticky", (0x80100000, 0, 0x2000, 0), v0=0),
+             c(2, "SsSetTableSize", (0, 4, 4, 0)),
+             c(3, "SsSetReservedVoice", (3, 0, 0, 0), v0=3),
+             c(4, "SsSepOpen", (0x80150000, 0, 1, 0), v0=0),
+             c(6, "SsSepPlay", (0, 0, 1, 1))]
+    offs, ons = (0, off2, 0, 1), (1, 0, 0, 0)
+    seq = 10
+    for i in range(4):
+        calls += [key(seq, lc.SEP_RA_TICK_OFF, offs[i]), key(seq + 1, lc.SEP_RA_TICK_ON, ons[i]),
+                  c(seq + 2, "SsIsEos", (0, 0, 0, 0), v0=eos[i])]
+        seq += 3
+    return {"schema": 1, "calls": calls, "vabs": [dict(BANK_VAB)]}
+
+
+def run_bank(monkeypatch, capsys, tmp_path, document, ack=None, *extra):
+    work = ROOT / "build" / "pc" / "libsnd-pytest"
+    work.mkdir(parents=True, exist_ok=True)
+    (work / "libsnd.json").write_text(json.dumps(document))
+    a = tmp_path / "ack.yaml"
+    # The returns replay has no ticks, so its last SsIsEos still answers 1 (playing); the bank replay is the one that judges it.
+    a.write_text(yaml.safe_dump(dict(ack or {}, functions={"SsIsEos": {"reason": "t", "count": 1, "ours": 1, "redux": [0]}})))
+    files = {lc.bank_name(BANK_VAB): bank_vh(), lc.score_name(document["calls"][3]): bank_sep()}
+    monkeypatch.setattr(lc, "bank_files", lambda d: (files, ""))
+    rc = lc.main(["--no-build", "--json", str(work / "libsnd.json"), "--out", str(work), "--acknowledged", str(a), *extra])
+    return rc, capsys.readouterr().out
+
+
+TICK2_DROPPED = "tick 2: native off 000001 on 000000, recorded off 000000 on 000000"
+
+
+@needs_program
+def test_the_bank_replay_passes_a_recording_it_reproduces(monkeypatch, capsys, tmp_path):
+    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc())
+    assert rc == 0 and "pc-libsnd: PASS" in out and "DIFF" not in out, out
+    assert "natural ends recorded: 1" in out
+
+
+@needs_program
+def test_a_dropped_key_off_fails_the_command(monkeypatch, capsys, tmp_path):
+    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(off2=0))
+    assert rc == 1 and "pc-libsnd: FAIL" in out and "DIFF   bank libsnd tick: 1 difference(s)" in out, out
+
+
+@pytest.mark.parametrize("eos", [(1, 0, 0, 0), (1, 1, 0, 0), (1, 1, 1, 1)])
+@needs_program
+def test_an_eos_one_tick_off_fails_the_command(monkeypatch, capsys, tmp_path, eos):
+    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(eos=eos))
+    assert rc == 1 and "pc-libsnd: FAIL" in out and "DIFF   bank libsnd eos:" in out, out
+
+
+@needs_program
+def test_the_bank_diagnostic_reports_and_passes(monkeypatch, capsys, tmp_path):
+    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(off2=0), None, "--bank-diagnostic")
+    assert rc == 0 and "INFO   bank libsnd tick: 1 difference(s)" in out and "DIFF" not in out, out
+
+
+@needs_program
+def test_a_bank_entry_acknowledges_its_exact_identities_only(monkeypatch, capsys, tmp_path):
+    # The identity is the whole line: tick 2's native key-off mask 1 against the recorded mask 0.
+    good = {"count": 1, "digest": lc.bank_digest([TICK2_DROPPED]), "reason": "test"}
+    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(off2=0), {"bank": {"libsnd": {"tick": good}}})
+    assert rc == 0 and "ACK    bank libsnd tick: 1" in out, out
+    bad = dict(good, digest=lc.bank_digest(["tick 3: native off 000000 on 000000, recorded off 000000 on 000000"]))
+    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(off2=0), {"bank": {"libsnd": {"tick": bad}}})
+    assert rc == 1 and "DIFF   bank libsnd tick" in out, out
+    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(), {"bank": {"libsnd": {"tick": good}}})
+    assert rc == 0 and "no longer differs" in out, out
+
+
+@needs_program
+def test_another_mask_at_an_acknowledged_tick_fails_the_command(monkeypatch, capsys, tmp_path):
+    """r2 P1: the acknowledgment of tick 2 with the recorded key-off mask 0 does not admit tick 2 with the recorded mask 2: same
+    position, another value, so the identity (and the digest) differ and the difference is not acknowledged."""
+    good = {"count": 1, "digest": lc.bank_digest([TICK2_DROPPED]), "reason": "test"}
+    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(off2=2), {"bank": {"libsnd": {"tick": good}}})
+    assert rc == 1 and "DIFF   bank libsnd tick: 1 difference(s)" in out and "ACK    bank libsnd tick" not in out, out
+    other = lc.bank_digest(["tick 2: native off 000001 on 000000, recorded off 000002 on 000000"])
+    assert f"digest {other} (listed as 1 digest {good['digest']})" in out, out
+
+
+def trace_of(voices=(), attrs=(), plays=()):
+    return {"ticks": [], "voices": list(voices), "attrs": list(attrs), "plays": list(plays), "eos_wants": [], "summary": None}
+
+
+def voice_doc(addr=0x1010, pitch=0x1000):
+    d = {"schema": 2, "calls": [key(1, lc.SEP_RA_TICK_OFF, 0), key(2, lc.SEP_RA_TICK_ON, 1)],
+         "keys": [{"frame": 5, "on": True, "mask": 1, "inner": 2, "pc": 0}],
+         "voices": [{"frame": 5, "voice": 0, "key": 0, "vl": 0x3FFF, "vr": 0x3FFF, "pitch": pitch, "addr": addr, "adsr1": 0x80FF,
+                     "adsr2": 0x1FC0, "repeat": 0}]}
+    return d
+
+
+NATIVE_VOICE = (1, 0, 0x1010, 0x1000, 0x80FF, 0x1FC0, 0x3FFF, 0x3FFF)
+
+
+@pytest.mark.parametrize("addr,pitch,n", [(0x1010, 0x1000, 0), (0x1020, 0x1000, 1), (0x1010, 0x0800, 1)])
+def test_a_sequencer_voice_differing_only_in_address_or_pitch_is_a_diff(addr, pitch, n):
+    diffs, notes = lc.bank_diffs(voice_doc(addr, pitch), trace_of([NATIVE_VOICE]), {})
+    assert [d[0] for d in diffs] == ["voice"] * n and all(d[1] == d[2] and d[1].startswith("tick 1 voice 0: ") for d in diffs)
+    assert all(f"recorded start {addr:x} pitch {pitch:x}" in d[1] for d in diffs)
+    assert "sequencer voices compared: 1" in notes[0]
+
+
+def test_an_se_whose_programmed_start_differs_from_the_requested_address_is_a_diff():
+    x = {"seq": 7, "on": 1, "addr": 0x1010, "start": 0x1010, "pitch": 0x1000, "adsr1": 0x80FF, "adsr2": 0x1FC0, "vl": 0x3FFF,
+         "vr": 0x3FFF, "want_on": 1, "want_addr": 0x1010, "want_start": 0x1000, "want_pitch": 0x1000, "want_adsr1": 0x80FF,
+         "want_adsr2": 0x1FC0, "want_vl": 0x3FFF, "want_vr": 0x3FFF, "bad": True}
+    diffs, _ = lc.bank_diffs({"calls": []}, trace_of(attrs=[x]), {})
+    assert [d[0] for d in diffs] == ["se"] and diffs[0][1] == diffs[0][2] and diffs[0][1].startswith("call #7: ")
+    assert "start 1010" in diffs[0][1] and "start 1000" in diffs[0][1]
+
+
+SE_VAG = 0x2000  # the native SsUtGetVagAddr(0, 1) of BANK_VAB: the first sample's SPU address
+
+
+def se_doc(start=SE_VAG, pitch=0x1000):
+    """bank_doc with one game SE: SsUtGetVagAddr (recorded = native), SpuSetKeyOnWithAttr in frame 3, the library's key on of voice 4
+    (SEP_RA_SE_ON), and the voice record of that frame: the programmed start `start` and pitch `pitch` the replay expects."""
+    d = bank_doc()
+    d["schema"] = 2
+    attr = c(8, "SpuSetKeyOnWithAttr", (0x801F0000, 0, 0, 0))
+    attr["frame"] = 3
+    d["calls"][5:5] = [c(7, "SsUtGetVagAddr", (0, 1, 0, 0), v0=SE_VAG), attr, key(9, lc.SEP_RA_SE_ON, 1 << 4)]
+    d["voices"] = [{"frame": 3, "voice": 4, "key": -1, "vl": 0x3FFF, "vr": 0x3FFF, "pitch": pitch, "addr": start,
+                    "adsr1": 0x80FF, "adsr2": 0x1FC0, "repeat": 0}]
+    return d
+
+
+def run_se(monkeypatch, capsys, tmp_path, document):
+    # The returns replay sizes the VAB's one sample from the VH table (in 8-byte units, entry 0 unused); no extract needed.
+    monkeypatch.setattr(lc, "sample_sizes", lambda v: (0, 8))
+    return run_bank(monkeypatch, capsys, tmp_path, document)
+
+
+@needs_program
+def test_the_c_replay_passes_an_se_programmed_where_it_was_requested(monkeypatch, capsys, tmp_path):
+    rc, out = run_se(monkeypatch, capsys, tmp_path, se_doc())
+    assert rc == 0 and "pc-libsnd: PASS" in out and "DIFF" not in out, out
+    assert "1 SE key ons (0 differ)" in out and "SE key ons 1: 1 same voice and address, 0 differ" in out, out
+
+
+@needs_program
+def test_the_c_replay_fails_an_se_whose_recorded_start_differs_from_the_requested_address(monkeypatch, capsys, tmp_path):
+    """The requested address (SsUtGetVagAddr, recorded = native) and the programmed start the recording expects (0x10 later) are
+    independent: the C driver programs the requested one, compares it with the expected start, and the command fails."""
+    rc, out = run_se(monkeypatch, capsys, tmp_path, se_doc(start=SE_VAG + 0x10))
+    assert rc == 1 and "pc-libsnd: FAIL" in out and "DIFF   bank libsnd se: 1 difference(s)" in out, out
+    assert "1 SE key ons (1 differ)" in out, out
+
+
+@needs_program
+def test_the_c_replay_fails_an_se_whose_pitch_alone_differs(monkeypatch, capsys, tmp_path):
+    """Same voice, address and start; only the expected pitch (the attr line's WANTPITCH) differs from the one the C driver
+    programs from the record."""
+    orig = lc.bank_text
+
+    def other_pitch(doc, files):
+        lines = orig(doc, files).split("\n")
+        assert sum(ln.startswith("attr ") and ln.endswith(" 2000 1000") for ln in lines) == 1, lines
+        return "\n".join(ln[:-len("1000")] + "2000" if ln.startswith("attr ") else ln for ln in lines)
+
+    monkeypatch.setattr(lc, "bank_text", other_pitch)
+    rc, out = run_se(monkeypatch, capsys, tmp_path, se_doc())
+    assert rc == 1 and "pc-libsnd: FAIL" in out and "DIFF   bank libsnd se: 1 difference(s)" in out, out
+    assert "1 SE key ons (1 differ)" in out, out
+    log = (ROOT / "build" / "pc" / "libsnd-pytest" / "bank-libsnd.trace").read_text()
+    assert " mismatch want on 000010 addr 2000 start 2000 pitch 2000 " in log and "start 2000 pitch 1000 adsr1" in log, log
+
+
+def test_a_stop_between_polls_is_not_a_natural_end():
+    calls = [c(1, "SsSepPlay", (0, 0, 1, 1)), key(2, lc.SEP_RA_TICK_ON, 0), c(3, "SsIsEos", v0=1),
+             key(4, lc.SEP_RA_TICK_ON, 0), c(5, "SsIsEos", v0=0)]
+    assert lc.eos_transitions({"calls": calls}) == [(0, 0, 1, 2, 5)]
+    stopped = calls[:4] + [c(4, "SsSepStop", (0, 0, 0, 0))] + calls[4:]
+    stopped[4]["seq"] = 4.5
+    assert lc.eos_transitions({"calls": stopped}) == []
+
+
+def test_sep_records_counts_whole_records_only():
+    one = bank_sep()
+    assert lc.sep_records(one) == 1
+    two = one + one[6:]
+    assert lc.sep_records(two) == 2
+    assert lc.sep_records(one[:-1]) is None and lc.sep_records(one + b"\0") is None
+
+
+def test_score_key_is_address_bank_and_count(monkeypatch, tmp_path):
+    """SsSepOpen(addr, vab_id, seq_num): the same address and bank with another count is another score (m_op01b, m_gover)."""
+    import mmlarc
+
+    assert {k[2] for k in lc.KNOWN_SCORES if k[:2] == (0x8013B000, 4)} == {1, 2}
+    body = bank_sep()
+    chunk = types.SimpleNamespace(header=types.SimpleNamespace(type=8, size=len(body), path="..\\sound\\x\\m_t.sep"), payload=body)
+    (tmp_path / "T.BIN").write_bytes(b"")
+    monkeypatch.setattr(lc, "dat_dir", lambda: tmp_path)
+    monkeypatch.setattr(mmlarc, "walk_archive", lambda data: [chunk])
+    monkeypatch.setattr(lc, "KNOWN_SCORES", {(0x80150000, 0, 1): ("T.BIN", 0, len(body), "m_t.sep"),
+                                             (0x80150000, 0, 2): ("T.BIN", 0, len(body), "m_t.sep")})
+    assert lc.score_payload(0x80150000, 0, 1) == body
+    assert lc.score_payload(0x80150000, 1, 1) is None
+    with pytest.raises(lc.SetupError, match="2 sequences"):
+        lc.score_payload(0x80150000, 0, 2)
+
+
+def test_score_names_differ_per_open():
+    a, b = c(5, "SsSepOpen", (0x8013B000, 4, 2, 0), v0=0), c(9, "SsSepOpen", (0x8013B000, 4, 1, 0), v0=0)
+    assert lc.score_name(a) != lc.score_name(b)

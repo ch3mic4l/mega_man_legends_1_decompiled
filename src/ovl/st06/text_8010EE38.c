@@ -65,15 +65,13 @@ void func_8010EE38(StgRec *actor) {
 /* Initialises the record: ORs 2 into f00, func_8002F9C4(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200,
  * f15E = 0x4210, f78 = 0, pos.y = func_80048E6C(record) with f20 (+0x20) = pos.y << 16, f10 (+0x10) = &D_801251F8, f6E, fB0,
  * fB2 and fAC = 0, fAD = 0xFF. */
-#ifdef NON_MATCHING
 void func_8010EF94(StgRec *r) {
-    s16 ypos;
+    s32 ypos;
 
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: a word store into the halfword pair at 0x15C */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
     ypos = func_80048E6C((u8 *)r);
@@ -86,9 +84,6 @@ void func_8010EF94(StgRec *r) {
     r->fAC = 0;
     r->fAD = 0xFF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010EF94);
-#endif
 
 extern s32 D_8012BA40[4];
 /* Returns 1 when D_800B5334 equals the record's address, else 0. On 1: f64 (+0x64) = |func_80031BEC(pos, Player_work pos,
@@ -191,8 +186,7 @@ void func_8010F35C(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, (u8 *)r + 3); /* PS1-layout: the address of f03 */
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) /* PS1-layout: a word store over two halfwords */ = 0x200;
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f32C = 0x5E;
     *(u32 *)((u8 *)r + 0x330) /* PS1-layout: a word store over two halfwords */ = 0;
     *(u32 *)((u8 *)r + 0x334) /* PS1-layout: a word store over two halfwords */ = 0;

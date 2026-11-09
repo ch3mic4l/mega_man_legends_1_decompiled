@@ -166,7 +166,68 @@ extern u8 Logo_fade_hold;
 extern LogoPoly D_80059C78[];
 extern u8 D_8005A8F8[];
 
+extern u8 D_8001DFA4[];
+
+#ifdef NON_MATCHING
+/* Sets up the logo fade: scene 2 at step 0 with level and hold 0, loads two images from D_8001DFA4 into VRAM, then builds
+ * both buffers' 80 sprites (5 rows of 4x4 cells of 32x64) and 5 draw-mode packets each (D_8005A8F8, tpages 10..14).
+ * Not matching: the original sets the four state bytes with two word stores (2 and 0 over Logo_scene..+3 and
+ * Logo_fade_level..+3, whose other bytes nothing reads); these are four byte stores (docs/hard.md, func_80011DA8). */
+void func_80011DA8(void) {
+    RECT rect;
+    LogoPoly *front;
+    LogoPoly *back;
+    s32 row;
+    s32 col;
+    s32 cell;
+    s32 mode;
+
+    Logo_scene = 2;
+    Logo_scene_step = 0;
+    Logo_fade_level = 0;
+    Logo_fade_hold = 0;
+    rect.x = 0;
+    rect.y = 0xF0;
+    rect.w = 0x100;
+    rect.h = 1;
+    LoadImage(&rect, D_8001DFA4 + 0x14);
+    rect.x = 0x280;
+    rect.y = 0;
+    rect.w = 0x140;
+    rect.h = 0x100;
+    LoadImage(&rect, D_8001DFA4 + 0x220);
+    front = D_80059C78;
+    back = D_80059C78 + 80;
+    for (row = 0; row < 5; row++) {
+        for (col = 0; col < 4; col++) {
+            for (cell = 0; cell < 4; cell++) {
+                setlen(front, 4);
+                setcode(front, 0x64);
+                setlen(back, 4);
+                setcode(back, 0x64);
+                back->x0 = front->x0 = row * 128 + col * 32;
+                back->y0 = front->y0 = cell * 64;
+                back->u0 = front->u0 = col * 32;
+                back->v0 = front->v0 = cell * 64;
+                back->clut = front->clut = 0x3C00;
+                back->r0 = front->r0 = 0;
+                back->g0 = front->g0 = 0;
+                back->b0 = front->b0 = 0;
+                back->w = front->w = 32;
+                back->h = front->h = 64;
+                front++;
+                back++;
+            }
+        }
+    }
+    for (mode = 0; mode < 5; mode++) {
+        SetDrawMode(D_8005A8F8 + mode * 0xC, 0, 0, (mode + 10) | 0x80, NULL);
+        SetDrawMode(D_8005A8F8 + 0x3C + mode * 0xC, 0, 0, (mode + 10) | 0x80, NULL);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/logo/nonmatchings/main_80011A64", func_80011DA8);
+#endif
 
 /* Draws the logo with every polygon at grey level `val`: for the current buffer's set of 5 rows, adds 16 polygons (D_80059C78, 80 per
  * buffer) after setting their colour, then the row's draw-mode packet (D_8005A8F8, 12 bytes each), to the first ordering table entry. */
