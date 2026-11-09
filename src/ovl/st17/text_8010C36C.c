@@ -289,7 +289,7 @@ void func_8010C880(StgRec *obj, s32 *sub_words) {
     } else {
         func_80032488(obj);
     }
-    *(u16 *)((u8 *)sub_words + 0x142) = (u16)(*(u16 *)((u8 *)sub_words + 0x142) + 1); /* PS1-layout */
+    *(u16 *)((u8 *)sub_words + 0x142) = *(u16 *)((u8 *)sub_words + 0x142) + 1; /* PS1-layout */
 }
 
 /* The buffer the function fills (PS1-layout): a flag halfword at 0x14, a counter byte at 0x1F, 16 points (a StgPos each) from 0x20 and twelve

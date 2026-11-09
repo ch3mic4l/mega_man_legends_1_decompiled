@@ -420,7 +420,7 @@ void func_80115A0C(StgRec *r) {
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
     r->fB4 = 0x808080;
     *(s16 *)((u8 *)r + 0xCE) = (s16)rand(); /* PS1-layout: halfword over the upper half of fCC */
-    if (*(u32 *)&r->fBC & 0x39000000) { /* PS1-layout: word over fBC and fBE */
+    if (*(u32 *)((u8 *)r + 0xBC) & 0x39000000) { /* PS1-layout: word over fBC and fBE */
         func_8001A050(0xA3, pos);
     }
     PS1_FN(StgFn, D_8011E310[r->f09])(r);
