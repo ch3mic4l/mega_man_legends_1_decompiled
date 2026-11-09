@@ -775,7 +775,6 @@ void Hud_row_take(u8 *, s32, s32, s32, s32);
  * descriptor byte +0xF of the table D_8009884C (by the bytes +2 and +3, entries of 0x10 bytes), the draw words, the state handler row at +0x78, the halfwords +0x6E, +0xB0 and
  * +0xB2 = the descriptor byte +8 * 0x20 and the ground height (func_80048E6C). With byte +3 non-zero: +0x107 = -1, mode +8 = 1, animation 0 and the HUD row (Hud_row_take 0x51,
  * 0x203050); else mode +8 = 4, +9 = 0xE and animation 1. The colour halfword +0x15E = 0x4210. */
-#ifdef NON_MATCHING
 void func_801078B8(StgRec *obj) {
     Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)obj + 0x4E0); /* PS1-layout */
     u8 *c;
@@ -815,7 +814,7 @@ void func_801078B8(StgRec *obj) {
     }
     obj->f54 = 0;
     obj->f58 = 0;
-    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
@@ -830,30 +829,27 @@ void func_801078B8(StgRec *obj) {
     life = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f03 * 0x10 + 8] << 5;
     obj->f78 = PS1_A(D_8011C0A4);
     obj->f10 = 0;
-    *(u16 *)((u8 *)obj + 0x6E) = life; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0xB0) = life; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0xB2) = life; /* PS1-layout */
+    obj->f6E = life;
+    obj->fB0 = life;
+    obj->fB2 = life;
     height = func_80048E6C((u8 *)obj);
     ((StgMove *)obj)->pos.y = height;
     ((StgMove *)obj)->fix.y = (u32)(s32)height << 16;
     if (obj->f03 != 0) {
-        *(s8 *)((u8 *)obj + 0x107) = -1; /* PS1-layout */
+        *(s8 *)&obj->pad101[6] = -1; /* +0x107 */
         obj->f08 = 1;
         obj->f09 = 0;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+        ((StgStateHw *)obj)->state_f0B = 0; /* PS1-layout: state and f0B together */
         func_800322A8((u8 *)obj, 0, 0);
         Hud_row_take((u8 *)obj, 0, 0, 0x51, 0x203050);
     } else {
         obj->f08 = 4;
         obj->f09 = 0xE;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+        ((StgStateHw *)obj)->state_f0B = 0; /* PS1-layout: state and f0B together */
         func_800322A8((u8 *)obj, 1, 0);
     }
     obj->f15E = 0x4210;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801078B8);
-#endif
 
 s32 func_8010A448(StgRec *);
 extern u32 D_8011C068[];
