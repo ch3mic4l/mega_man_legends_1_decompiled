@@ -423,24 +423,17 @@ void Shl09_register_flying_collision(StgRec *rec) {
 /* Allocates a flying-mode child carrying the source effect type and owner.
  * Called at timer 9 of the attached effect when D_800B56EE enables it. */
 /* Proposed Shl09_spawn_flying_child; deferred because the rename selects lint that needs a body edit. */
-#ifdef NON_MATCHING
 void func_800D942C(ShlSrc *src) {
     StgFx *fx;
-    u8 b;
 
     fx = (StgFx *)func_80031598();
     if (fx != NULL) {
         fx->kind = 1;
-        /* device: carry temp across a store, refused 2026-11-02 */
-        b = src->b2;
+        fx->f2 = src->b2;
         fx->f3 = 1;
-        fx->f2 = b;
         fx->f0C = src->b1;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D942C);
-#endif
 
 typedef struct {
     u8 b[8];
