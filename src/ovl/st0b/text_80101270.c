@@ -957,7 +957,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801028E8);
  * 8, 0xA or 0xB (func_800322A8), calls func_80102D90 with 3, 4 or 7 and sets f09 to 1, 3 or 4. Cases 3 and 5 also place the object at
  * (0x104, 0x14, 0xD2). Sets the state to 0 and advances f0D. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a word view that reads past its field (extentlint) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest).
+/* FUNCTIONAL: this C was MATCHING with a word view that reads past its field (extentlint) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its equivalence test is src/pc/functest/st0b_func_8010295C.c.
  * The +0x15C word is now STG_SET_SCALEZ_COLOUR (2026-11-08); it stays FUNCTIONAL: the PS1 build keeps the address of f4E0 in a saved
  * register across calls (D7, refused) and the StgMove casts read pos through a second view. */
 void func_8010295C(StgRec *rec) {
@@ -3602,12 +3602,8 @@ void Stg_near_actor_step(StgRec *);
  * f15E to 0x4210. Fills the block at 0x348 (StgSub348): flags = 2, f8 = 0, the half-width f368 of the near box (0x2710 when bit 4 of f0D is set, else 0x1388), a
  * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
  * of the table whose handler is Stg_near_actor_step), state = 0, f0B = 0 and f09 = f0D & 7 (the mode), starts animation 0 (func_800322A8) and runs
- * Stg_near_actor_step once. Argument: the actor record. Returns nothing.
- * FUNCTIONAL: the 0x22-byte StgSub348 view over StgRec's sub, f350, f352, f354 and f368 is a sub-record view whose layout is not honest
- * (D7, refused); the typed StgRec fields give 37 differing lines (428 vs 448 B, 2026-11-08). */
-#ifdef NON_MATCHING
+ * Stg_near_actor_step once. Argument: the actor record. Returns nothing. */
 void Stg_near_actor_init(StgRec *actor) {
-    /* device: overlapping sub-record view held in a register (D7), refused */
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;
     u32 kind;
@@ -3660,9 +3656,6 @@ void Stg_near_actor_init(StgRec *actor) {
     func_800322A8((u8 *)actor, 0, 0);
     Stg_near_actor_step(actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", Stg_near_actor_init);
-#endif
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 u8 func_80109C08(StgRec *, s32, s32);

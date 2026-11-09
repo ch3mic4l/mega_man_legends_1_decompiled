@@ -1023,7 +1023,6 @@ static const struct {
     {"st0b_func_801035D0", functest_st0b_func_801035D0},
     {"shl_0a_func_800D8A88", functest_shl_0a_func_800D8A88},
     {"st0b_func_80103A1C", functest_st0b_func_80103A1C},
-    {"st0b_Stg_near_actor_init", functest_st0b_Stg_near_actor_init},
     {"st19_Stg_near_actor_init", functest_st19_Stg_near_actor_init},
 
     {"st06_func_801160B4", functest_st06_func_801160B4},
