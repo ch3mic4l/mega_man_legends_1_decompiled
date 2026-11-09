@@ -1445,6 +1445,7 @@ s32 func_8002FA38(u8 *rec, u32 table, u8 *key) {
     s32 i;
 
     table += 4;
+    /* PS1-layout: rec's bytes +1 (kind) and +2 (sub-key), its words +0x14, +0x88, +0x90, +0x9C, +0xA0 and the 0x18 words at +0xF8 */
     cls = func_8002FE74(rec[1]);
     if (cls == 0x60 && rec[2] >= 0x80) {
         cls = 0x10;
