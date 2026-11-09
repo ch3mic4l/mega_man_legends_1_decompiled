@@ -9689,7 +9689,7 @@ void func_8005DBB4(s32 mode) {
 extern u8 D_8008D19C[]; /* a table of 64 rows of 12 bytes, ended early by a stage byte of 0xFF: +0 the stage, */
 extern u8 D_8008D19D[]; /* +1 its sub-number (this symbol and the next are the same table, entered at those offsets), */
 extern s32 D_8008D1A0[]; /* +4 a word */
-extern s32 D_80098004[1], D_8009878C, D_80098794, D_8009882C; /* D_80098004 is one word ([1], not []: this unit reaches it by $gp at -G32, an unsized array would be absolute) */
+extern s32 D_80098004, D_8009878C, D_80098794, D_8009882C;
 
 /* MATCHING (m7-retry19b): the row offset is computed from the index at the top of each pass (`off = row * 12`), so cc1's
  * strength reduction makes it the induction register whose zero lands after the loop invariants; a running offset in the for
@@ -9700,7 +9700,7 @@ void func_8005DC10(s32 arg0) {
     s32 row;
     s32 off;
 
-    D_80098004[0] = 0;
+    D_80098004 = 0;
     if (arg0 == 0) {
         return;
     }
@@ -9711,7 +9711,7 @@ void func_8005DC10(s32 arg0) {
         }
         if (D_8008D19C[off] == Game_stage[0] && D_8008D19D[off] == Game_stage[1]) {
             D_8009882C = *(s32 *)((u8 *)D_8008D1A0 + off); /* PS1-layout */
-            D_80098004[0] = 3;
+            D_80098004 = 3;
             D_8009878C = arg0;
             D_80098794 = row;
             return;
@@ -9761,7 +9761,7 @@ void Map_clear_near_bits(void) {
 
     dx = *(Offs9 *)D_80098038;
     dy = *(Offs9 *)D_80098044;
-    if (D_80098004[0] & 1) {
+    if (D_80098004 & 1) {
         row = D_80098794;
         /* PS1-layout: the stage table rows are 12 bytes, so the halfword fields D_8008D1A4/6 step by 6 */
         w = D_8008D19E[row * 12];
@@ -9799,7 +9799,7 @@ void func_8005DE28(void) {
     if (D_800C1B69[0] != 0) {
         return;
     }
-    if ((D_80098004[0] & 2) == 0) {
+    if ((D_80098004 & 2) == 0) {
         return;
     }
     if (D_8009801C == 0) {
@@ -9842,7 +9842,7 @@ void Map_view_update(void) {
     u32 pad;
     u32 w, h, ox, oy;
 
-    if (D_80098004[0] & 2) {
+    if (D_80098004 & 2) {
         pad = D_800C0C26[0];
         if (pad & 0x10) {
             Map_pan_y -= 2;
