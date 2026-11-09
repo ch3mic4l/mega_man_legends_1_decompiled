@@ -17,3 +17,5 @@ Shl09_attachment_radii = 0x800D9778;
 Shl09_attachment_scales = 0x800D9798;
 Shl09_flying_contact_values = 0x800D9704;
 Shl09_forward_radii = 0x800D97D8;
+Shl09_spawn_flying_child = 0x800D942C; // type:func
+Shl09_spawn_forward_effect = 0x800D947C; // type:func
