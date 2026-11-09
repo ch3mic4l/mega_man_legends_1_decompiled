@@ -1254,19 +1254,27 @@ void func_8010EFF8(StgRec *);
 extern u32 D_80115DC8[];
 extern u32 D_80115DE4[];
 
-/* Per frame. pos2, fix2 and rot2 = pos, fix and rot; f15E = 0x4210; fAD = fAC; pad75[0] = f74;
- * func_8010ED0C(rec); the halfword at +0x56C = 0. For each of 6 entries, when (u32)f80
- * >= D_80115DE4[i]: the halfword at sub + 0x8C += 1 (sub = rec + 0x4E0). The word at sub + 0x84 =
- * func_800302E4(&pos, sub + 4); D_80115DC8[f09](rec). When f08 != 2: anim = fAC; if anim != fAD,
- * func_800322A8(rec, anim, 0), else func_80032488(rec); then func_8010EFF8(rec),
- * func_8010EE98(rec), and, when mask 0x02 of f00 is set, func_8002C8CC(rec, 0x138, 0x200, 0).
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
-#ifdef NON_MATCHING
+/* The area at +0x4E0 of this boss record as its per-frame code uses it (PS1-layout). */
+typedef struct {
+    u8 pad0[4];
+    u8 target_pos[0x80]; /* 0x04, the position handed to func_800302E4 */
+    s32 distance;        /* 0x84, func_800302E4's result */
+    u16 timer;           /* 0x88 */
+    u16 count;           /* 0x8A */
+    u16 threshold_hits;  /* 0x8C, how many of D_80115DE4's six thresholds f80 reached this frame */
+    u8 pad8E[6];
+    u32 gate;            /* 0x94 */
+} St14Countdown;
+PS1_LAYOUT(St14Countdown, 0x98);
+STATIC_ASSERT(STG_OFF(St14Countdown, distance) == 0x84, countdown_distance);
+STATIC_ASSERT(STG_OFF(St14Countdown, threshold_hits) == 0x8C, countdown_threshold_hits);
+
+/* Per frame. Copies pos, fix and rot to their previous-frame slots, counts how many of D_80115DE4's six
+ * thresholds f80 reached and stores the distance from pos to the target, then runs the state handler
+ * D_80115DC8[f09]. Unless f08 == 2: changes or steps the animation, runs func_8010EFF8 and func_8010EE98,
+ * and when mask 0x02 of f00 is set calls func_8002C8CC(rec, 0x138, 0x200, 0). */
 void func_8010EB70(StgRec *rec) {
-    /* device: early address held across calls (D7), refused */
-    /* PS1-layout: sub is the record at +0x4E0; +4 and +0x84 are a position and a result of func_800302E4, +0x8C a counter */
-    u8 *sub = (u8 *)rec + 0x4E0;
+    St14Countdown *body = (St14Countdown *)((u8 *)rec + 0x4E0); /* PS1-layout */
     u32 i;
     u8 anim;
 
@@ -1277,16 +1285,16 @@ void func_8010EB70(StgRec *rec) {
     rec->fAD = rec->fAC;
     rec->pad75[0] = rec->f74;
     func_8010ED0C(rec);
-    *(u16 *)((u8 *)rec + 0x56C) = 0; /* PS1-layout */
+    body->threshold_hits = 0;
     for (i = 0; i < 6; i++) {
         if ((u32)rec->f80 >= D_80115DE4[i]) {
-            *(u16 *)(sub + 0x8C) = *(u16 *)(sub + 0x8C) + 1; /* PS1-layout */
+            body->threshold_hits = body->threshold_hits + 1;
         }
     }
-    *(s32 *)(sub + 0x84) /* PS1-layout */ = func_800302E4((u8 *)&rec->pos, sub + 4 /* PS1-layout */);
+    body->distance = func_800302E4((u8 *)&rec->pos, body->target_pos);
     PS1_FN(StgFn, D_80115DC8[rec->f09])(rec);
     if (rec->f08 != 2) {
-        anim = rec->fAC; /* unsigned byte copy, kept for the match (lbu, no sign extension) */
+        anim = rec->fAC;
         if (anim != rec->fAD) {
             func_800322A8((u8 *)rec, anim, 0);
         } else {
@@ -1299,9 +1307,6 @@ void func_8010EB70(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010EB70);
-#endif
 
 s32 func_80053A08(s32, s32);
 
@@ -1697,14 +1702,6 @@ void func_8010F6C8(StgRec *rec) {
 extern s16 D_80115E20[];
 extern u16 D_80115E28[];
 
-typedef struct {
-    u8 pad0[0x88];
-    u16 timer;
-    u16 count;
-    u8 pad8C[8];
-    u32 gate;
-} St14Countdown;
-PS1_LAYOUT(St14Countdown, 0x98);
 STATIC_ASSERT(STG_OFF(St14Countdown, timer) == 0x88, countdown_timer);
 STATIC_ASSERT(STG_OFF(St14Countdown, count) == 0x8A, countdown_count);
 STATIC_ASSERT(STG_OFF(St14Countdown, gate) == 0x94, countdown_gate);
