@@ -1,6 +1,6 @@
 # m7-retry20c r1: match retry, stage FUNCTIONALs (lane1)
 
-Ten of the pool's 23 functions went MATCHING: each held the carry temp refused 2026-11-02, and the plain assignment placed
+Eight of the pool's 23 functions went MATCHING (two more, st1d `func_80111C1C` and shl_09 `Shl09_spawn_forward_effect`, went back to FUNCTIONAL in r2): each held the carry temp refused 2026-11-02, and the plain assignment placed
 ahead of the independent stores needs no temporary (store order ruling 2026-11-01). The functions below stay FUNCTIONAL.
 
 | Function | Figures (lines, score, built/expected B) | Form tried this round | Why it stays |
@@ -18,6 +18,8 @@ ahead of the independent stores needs no temporary (store order ruling 2026-11-0
 | shl_04 `func_800D8AE4` | 37, 793 | none new | Frame gap whose sibling is in another overlay (refused 2026-11-04) |
 | st08 `func_8010F6C4` | 22, 340 | not retried | Register allocation and two load orders; three earlier farm searches and families12 (hard-m7-stageasmfam1.md) |
 | shl_06 `func_800D8854` | 50, 2836, 544/536 | not retried | Far from a match, no new form to try in the time box |
+| st1d `func_80111C1C` | 24, 1225, 308/304 with the typed row; 0 with the byte-offset casts | r2: `extern Row D_80115258[]`, a 10-byte `PS1_LAYOUT` row of four `u16`, a `u8` and pad, fitting the 0x3C table (6 rows): `s32 row` after the two constant stores, no local at all, `s8 row`, `u16 h[4]` in the row, swapped constant stores: all 24 lines, 308/304. Initializer at the declaration 27 lines, 300/304; `(D_80115258 + row)->f0` 27 lines, 276/304 | Only the byte-offset cast reads of `extern u8 []` tables match (refused 2026-11-03, restated 2026-11-08). With the row the scheduler puts the two constant stores after the first loads. The temp-free body stays |
+| shl_09 `Shl09_spawn_forward_effect` | 0 | none new | Identical only with a local word/halfword union for the 16.16 sums and the one-use `hw`. No ruling covers it (the +0x15C union, refused 2026-11-04, is the nearest); put to the user in the r2 report. The temp-free body stays |
 
 ## Family copies not ported
 
