@@ -5,9 +5,9 @@ functions from the hard-doc triage (tables (b)): 7 in st1d, 5 in st0b. In
 every one the hand-written cast word store at +0x15C is now
 `STG_SET_SCALEZ_COLOUR(rec, z, colour)` (z low half, colour high half,
 checked against the asm). All 12 still match with the macro
-(`tools/diff.py --nonmatching`), and the functest of each passes. None
-became MATCHING: every body holds a second blocker the brief does not let
-the macro clear. No function was skipped: no other lane branch changes
+(`tools/diff.py --nonmatching`), and the functest of each passes. r1 result:
+none became MATCHING (r2 changed that for one, see below): every body
+holds a second blocker the brief does not let the macro clear. No function was skipped: no other lane branch changes
 these files.
 
 Where the asm stores f15E again after the word store, the C does too
@@ -32,7 +32,7 @@ only change made here.
 | `func_80105724` | text_801033E4.c | f64 as a word, StgGrp328 view at +0x328 with word stores at +4/+8 |
 | `func_8011309C` | text_80112BB0.c | StgPos store at +0x310, halfwords at +0x318/+0x31A, word at +0x30C |
 
-## st0b text_80101270.c (5, all FUNCTIONAL with the macro)
+## st0b text_80101270.c (5: 4 FUNCTIONAL with the macro, `Stg_near_actor_init` MATCHING since r2)
 
 | Function | Result |
 |---|---|
