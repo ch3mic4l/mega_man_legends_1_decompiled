@@ -566,7 +566,7 @@ void func_8010B1C0(StgRec *obj) {
                 *(s32 *)(o + 0x1C) = (u32)*(s16 *)(o + 0x14) << 16; /* PS1-layout */
                 *(s32 *)(o + 0x24) = (u32)*(s16 *)(o + 0x18) << 16; /* PS1-layout */
                 *(s32 *)(o + 0x20) = (u32)*(s16 *)(o + 0x16) << 16; /* PS1-layout */
-                *(u16 *)(o + 0x64) = sub->f02 & 0xFFF;
+                *(u16 *)(o + 0x64) = sub->f02 & 0xFFF; /* PS1-layout */
                 *(s32 *)(o + 0x9C) = 0; /* PS1-layout */
                 *(s32 *)(o + 0xA0) = 0; /* PS1-layout */
                 func_8001A050(0xB2, &obj->pos);
