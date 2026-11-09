@@ -2546,7 +2546,8 @@ s32 func_80048E6C(u8 *);
 /* Init of the group actor: clears its motion words, sets the group at +0x328 (f03 mask 0x20 and f0C mask 0x10 pick its values) and the life
  * (f6E, fB0, fB2) from the descriptor table D_80098844. With f03 mask 0x40 it starts raised by 0x20 with f09 = 8, animation 0xC; else on the
  * ground (func_80048E6C) with f09 = 0, animation 0. */
-void func_80105FC4(StgRec *rec) {
+void func_80105FC4(u8 *h) {
+    StgRec *rec = (StgRec *)h; /* PS1-layout: D_80115A80 calls its handlers with a u8 * */
     StgGrp328 *group;
     s32 life;
     s32 height;

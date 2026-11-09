@@ -6010,4 +6010,4 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | `func_80122764` | `st05/text_8011A194.c` | family's short form | none | none |
 | `func_80112638` | `st0a/text_8010F1F0.c` | family's short form | none | none |
 | `func_80102C7C` | `st13/text.c` | family's short form | none | none |
-| `func_80105FC4` | `st14/text_801011D4.c` | shortened, as st1d `func_80105724` | `h` to `rec`, `s` to `group`, `v` to `life`, `y` to `height` | none |
+| `func_80105FC4` | `st14/text_801011D4.c` | shortened, as st1d `func_80105724` | `s` to `group`, `v` to `life`, `y` to `height` | none |
