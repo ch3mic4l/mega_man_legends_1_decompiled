@@ -62,16 +62,17 @@ int main(int argc, char **argv) {
 
 
 def build(tmp_path, prim_size=256, extra_ld=None):
-    """Compile ps1ram.c and the driver, link with arena.ld; returns (path or None, CompletedProcess of the link)."""
+    """Compile ps1ram.c, finalizer.c (ps1_fatal calls it since c80372700) and the driver, link with arena.ld; returns
+    (path or None, CompletedProcess of the link)."""
     flags = ["-m64", "-O2", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-funsigned-char", "-fno-pie",
              "-fcommon", "-fdata-sections", "-ffunction-sections", f"-DPRIM_A_SIZE={prim_size}",
              f"-I{ROOT / 'include'}", f"-I{RUNTIME}"]
     (tmp_path / "driver.c").write_text(DRIVER)
-    for src, obj in ((RUNTIME / "ps1ram.c", "ps1ram.o"), (tmp_path / "driver.c", "driver.o")):
+    for src, obj in ((RUNTIME / "ps1ram.c", "ps1ram.o"), (RUNTIME / "finalizer.c", "finalizer.o"), (tmp_path / "driver.c", "driver.o")):
         subprocess.run(["gcc", *flags, "-c", str(src), "-o", str(tmp_path / obj)], check=True)
     exe = tmp_path / "driver"
     link = subprocess.run(["gcc", "-m64", "-no-pie", "-o", str(exe), str(tmp_path / "driver.o"),
-                           str(tmp_path / "ps1ram.o"), "-T", str(RUNTIME / "arena.ld"), *(extra_ld or [])],
+                           str(tmp_path / "ps1ram.o"), str(tmp_path / "finalizer.o"), "-T", str(RUNTIME / "arena.ld"), *(extra_ld or [])],
                           capture_output=True, text=True)
     return (exe if link.returncode == 0 else None), link
 
@@ -178,6 +179,6 @@ def test_ps1ram_must_be_first(tmp_path):
     assert exe is not None
     (tmp_path / "second").mkdir()
     r = subprocess.run(["gcc", "-m64", "-no-pie", "-o", str(tmp_path / "second" / "d"), str(tmp_path / "pre.o"),
-                        str(tmp_path / "driver.o"), str(tmp_path / "ps1ram.o"), "-T", str(RUNTIME / "arena.ld")],
+                        str(tmp_path / "driver.o"), str(tmp_path / "ps1ram.o"), str(tmp_path / "finalizer.o"), "-T", str(RUNTIME / "arena.ld")],
                        capture_output=True, text=True)
     assert r.returncode != 0 and "ps1ram is not at the start of the arena" in r.stderr
