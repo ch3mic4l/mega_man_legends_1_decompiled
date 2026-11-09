@@ -5580,7 +5580,7 @@ void func_8010EFD4(ObjHdr *h) {
     rec->pad75[0] = rec->f74;
     *(s16 *)&rec->sub.f2 = rand(); /* the halfword over sub.f2 and sub.cnt (device, see above) */
     PS1_FN(StgFn, D_8011852C[rec->f08])(rec);
-    tail = (StgFxTail *)&rec->sub;
+    tail = (StgFxTail *)((u8 *)rec + 0x348); /* PS1-layout */
     /* the fixed-point position from the 16-bit one; stored x, y, z (z first: differing lines) */
     ((StgMove *)rec)->fix.x = (u32)(s32)rec->pos.x << 16;
     ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 16;
