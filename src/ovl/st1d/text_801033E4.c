@@ -1169,7 +1169,6 @@ void func_80105580(ObjHdr *h) {
 }
 
 /* Init: clears f54, f58, f64 (as a word), ang.x and ang.y, sets mask 2 in f00, calls func_8002F9C4(rec, 0), sets f158 = 0x02000200, f15C = 0x200 with f15E = 0 (one word store). In the group at +0x328: f00 = 0 if f03 has mask 0x20, else 0xE; f04 and f06 cleared, then f06 = 1 if f0C has mask 0x10; f08/f0A, f14 and f18 cleared; func_80036478(+0x34C, descriptor byte [f06 * 16 + 0xF], -0x60); f34, f36 cleared; f38 = 4; f3A = pos.w; f40, f44, f48 cleared. Sets f6E, fB0 and fB2 to (descriptor byte [f06 * 16 + 8] << 4) * ((f0F & 0x7F) + 1), f10 = 0 and f78 = D_80114C40. If f03 has mask 0x40: f08 = 1, f09 = 8, clears the state/f0B halfword, raises pos.y by 0x20 (fix.y = pos.y << 16), func_800322A8(rec, 0xC, 0). Else pos.y = func_80048E6C(rec) (fix.y = pos.y << 16), f08 = 1, f09 = 0, clears the state/f0B halfword, func_800322A8(rec, 0, 0). Ends with f15E = 0x4210. */
-#ifdef NON_MATCHING
 void func_80105724(StgRec *rec) {
     StgGrp328 *s;
     s32 v;
@@ -1177,7 +1176,7 @@ void func_80105724(StgRec *rec) {
 
     rec->f54 = 0;
     rec->f58 = 0;
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: f64 as u32 */
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     ((StgMove *)rec)->ang.x = 0;
     ((StgMove *)rec)->ang.y = 0;
     rec->f00 |= 2;
@@ -1190,11 +1189,11 @@ void func_80105724(StgRec *rec) {
     } else {
         s->f00 = 0xE;
     }
-    *(u32 *)((u8 *)s + 4) = 0; /* PS1-layout: a word over f04 and f06 */
+    STG_SET_HALF_PAIR(s->f04, s->f06, 0, 0);
     if (rec->f0C & 0x10) {
         s->f06 = 1;
     }
-    *(u32 *)((u8 *)s + 8) = 0; /* PS1-layout: a word over f08 and f0A */
+    STG_SET_HALF_PAIR(s->f08, s->f0A, 0, 0);
     s->f14 = 0;
     s->f18 = 0;
     func_80036478((u8 *)s + 0x24 /* PS1-layout: the address of +0x24 of the sub-record at +0x328 passed to func_80036478 as a byte pointer */, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[s->f06 * 16 + 0xF], -0x60);
@@ -1229,9 +1228,6 @@ void func_80105724(StgRec *rec) {
     }
     rec->f15E = 0x4210;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80105724);
-#endif
 
 /* Per-frame update. Flags are the halfword at +0x328. When f03 lacks mask 0x20 and func_8003648C(+0x34C, rec) is nonzero, sets flags mask 0x10, else clears it. Flags mask 2: calls func_801074C4(rec). Calls D_80114C14[f09](rec). Flags mask 1: switch on f09. 1: f09 = f0E. 6: f09 = 5 when f6E < 0x33, else 9 when flags mask 0x10 is set, else func_801072C0(rec). Others: f09 = 9 when mask 0x10 is set, else func_801072C0(rec). Then clears the state/f0B halfword, mask 0x40 of f03 and flags mask 1. Decrements f34, f36 and f0A (group at +0x328) when nonzero. Flags mask 0x40: decrements f38, and once it is negative gets a node from func_80031618 into f40; when non-null sets its kind 5, f2 0x80, f3 0x41 and f38 = the position of rec; then, whether or not it was non-null, func_80031824(rec), func_80047228(rec, f180, f06) and sound 0xA1 at f180. */
 void func_80105914(StgRec *rec) {
