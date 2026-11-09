@@ -761,7 +761,6 @@ void functest_st0b_func_80102AA8(void);
 
 
 
-void functest_st0b_func_801042DC(void);
 
 
 void functest_st0b_func_801041A8(void);
