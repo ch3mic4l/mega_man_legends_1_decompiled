@@ -3,7 +3,7 @@
  *     pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]
  *             [--window [--scale N]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
  *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]
- *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state]
+ *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]
  *             [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]]
  *             [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]
  *             [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...] [--save-entry N ...]] [--state-at MOMENT STATE SUB]
@@ -50,7 +50,13 @@
  * --press-file FILE (repeatable) adds the presses of a press script (tools/pc/pressscript.py: one `MOMENT BUTTON[+BUTTON...][,HOLD]` a line, `#`
  * comments), each line through the same parser as --press; the presses of --press and --press-file are numbered in the order of the arguments.
  * --trace-state prints a `pc_game: state ...` line at every top of the loop where Game_stage or the stage window's word changed (the run
- * to a menu).
+ * to a menu), a `pc_game: main state S step N ...` line where the game record's state or sub byte (D_800C1B10[0], [1]) changed, and a
+ * `pc_game: seq 0/0 playing V ...` line where sequence 0 of access 0 started or stopped playing (what SsIsEos(0, 0) answers; D9 S13).
+ * --trace-sound prints the sound library's calls and the SPU's key events (D9 S13, the live side of tools/pc/libsnd_live.py): a
+ * `pc_game: snd call vblank=V tick=T in=I FN A B C D` line at every recorded libsnd/libspu call (src/pc/runtime/snd.h, the arguments as
+ * recorded), a `pc_game: snd key vblank=V tick=T in=I on|off mask=0x..` line at every SPU key on or off, and for each voice a key on
+ * starts a `pc_game: snd voice vblank=V tick=T v=N start=0x.. pitch=0x.. adsr1=0x.. adsr2=0x.. vl=0x.. vr=0x..` line with the
+ * registers it starts from. T is the sound tick (pc_snd_seq_now), I 1 inside the sound tick (the sequencer and the queued keys).
  *
  * --jev-log FILE (src/pc/game/jev_link.h; docs/emulator.md, "The PC backend"; under build/) logs the Jev probe's state line (`S pass=.. cd=..
  * stage=.. win=.. x=.. ...`) at every --jev-step-th top of the frame loop from --jev-from (defaults 6 and 0) and ends the run at the top of
@@ -123,7 +129,9 @@
 #include "pad_script.h"
 #include "ramhash.h"
 #include "runtime.h"
+#include "snd.h"
 #include "sound_clock.h"
+#include "spu.h"
 #include "state_at.h"
 #include "support_at.h"
 #include "wav_out.h"
@@ -171,7 +179,7 @@ static int usage(const char *why) {
     fprintf(stderr, "usage: pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
                     "                [--window [--scale N]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]\n"
-                    "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state]\n"
+                    "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
                     "                           [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
@@ -242,6 +250,7 @@ static void on_cd_finish(void) {
 }
 
 static int trace_state;                  /* --trace-state */
+static int trace_sound;                  /* --trace-sound */
 static PcJevOptions jev;                 /* --jev-* */
 static int have_jev;
 
@@ -329,6 +338,28 @@ static void print_state(const char *what, const PcPassEvent *ev) {
     fflush(stdout);
 }
 
+/* --trace-sound: the library's calls and the SPU's key events, one line each (the doc comment at the top) */
+static void on_sound_call(PcSndFn fn, s32 a, s32 b, s32 c, s32 d) {
+    printf("pc_game: snd call vblank=%u tick=%u in=%d %s %d %d %d %d\n", pc_clock_vblanks(), pc_snd_seq_now(), pc_snd_seq_in_tick(),
+           pc_snd_name(fn), (int)a, (int)b, (int)c, (int)d);
+}
+
+static void on_sound_key(int on, u32 mask) {
+    int v;
+
+    printf("pc_game: snd key vblank=%u tick=%u in=%d %s mask=0x%06x\n", pc_clock_vblanks(), pc_snd_seq_now(), pc_snd_seq_in_tick(),
+           on ? "on" : "off", (unsigned)mask);
+    for (v = 0; on && v < PC_SPU_VOICES; v++) {
+        PcSpuVoice p;
+
+        if ((mask & (1u << v)) != 0 && pc_spu_voice_regs(v, &p) == 0) {
+            printf("pc_game: snd voice vblank=%u tick=%u v=%d start=0x%05x pitch=0x%04x adsr1=0x%04x adsr2=0x%04x vl=0x%04x vr=0x%04x\n",
+                   pc_clock_vblanks(), pc_snd_seq_now(), v, (unsigned)p.start, (unsigned)p.pitch, (unsigned)p.adsr1, (unsigned)p.adsr2,
+                   (unsigned)p.vol_l, (unsigned)p.vol_r);
+        }
+    }
+}
+
 /* the input observer, once per top of the frame loop, before the frontend's: the scripted presses and the state trace */
 static void on_input_pass(const PcPassEvent *ev) {
     static s8 last_stage = 127;
@@ -369,12 +400,29 @@ static void on_input_pass(const PcPassEvent *ev) {
         }
     }
     if (trace_state) {
+        static int last_main = -1, last_step = -1, last_playing = -1;
         u32 window = *PS1_P(const u32, PS1_STAGE_WINDOW);
+        int playing = pc_snd_seq_playing(0, 0);
 
         if (Game_stage != last_stage || window != last_window) {
             last_stage = Game_stage;
             last_window = window;
             print_state("state", ev);
+        }
+        if (D_800C1B10[0] != last_main || D_800C1B10[1] != last_step) {
+            char what[40];
+
+            last_main = D_800C1B10[0];
+            last_step = D_800C1B10[1];
+            snprintf(what, sizeof(what), "main state %d step %d", last_main, last_step);
+            print_state(what, ev);
+        }
+        if (playing != last_playing) {   /* what SsIsEos(0, 0) answers: 1 while sequence 0 of access 0 plays */
+            char what[40];
+
+            last_playing = playing;
+            snprintf(what, sizeof(what), "seq 0/0 playing %d", playing);
+            print_state(what, ev);
         }
     }
 }
@@ -510,6 +558,8 @@ int main(int argc, char **argv) {
             i += 1;
         } else if (strcmp(argv[i], "--trace-state") == 0) {
             trace_state = 1;
+        } else if (strcmp(argv[i], "--trace-sound") == 0) {
+            trace_sound = 1;
         } else if (strcmp(argv[i], "--audio-wav") == 0 && i + 1 < argc) {
             audio_wav = argv[++i];
         } else if (strcmp(argv[i], "--no-audio") == 0) {
@@ -786,6 +836,10 @@ int main(int argc, char **argv) {
     }
     if (pc_pad_script_count() != 0 || trace_state || nsaves != 0 || have_state_at || have_support_at || have_jev) {
         pc_hooks_set_input_observer(on_input_pass);
+    }
+    if (trace_sound) {
+        pc_snd_observe_calls(on_sound_call);
+        pc_spu_observe_keys(on_sound_key);
     }
     pc_hooks_set_frame_limit(frame_limit, on_frames_reached);
     pc_r4_install(&pc_r4_main);

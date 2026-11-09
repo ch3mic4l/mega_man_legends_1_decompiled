@@ -1307,19 +1307,14 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80101CC0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 
 /* func_8002F9C4(rec, NULL); the words at 0x158 = 0x02000200, 0x15C = 0x21080200 and 0x78 = 0; func_800322A8(rec, 0, 0); f08++. */
-#ifdef NON_MATCHING
 void func_80101FD8(StgRec *rec) {
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x21080200; /* PS1-layout: a word over f15C (0x200) and f15E (0x2108) */
-    *(s32 *)((u8 *)rec + 0x78) = 0;
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x2108);
+    rec->f78 = 0;
     func_800322A8((u8 *)rec, 0, 0);
     rec->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80101FD8);
-#endif
 
 void func_80030150(s32 *, s16 *);
 void func_800334C4(s32);
@@ -1786,8 +1781,7 @@ void func_80102D54(StgRec *rec) {
     func_8002F9C4((u8 *)rec, NULL);
     func_800322A8((u8 *)rec, 0x10, 0);
     *(u32 *)((u8 *)rec + 0x158) = 0x02000200; /* PS1-layout: f158 through a byte offset (the field store moves: 6 differing lines) */
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     D_8010A608 = PS1_A(D_80107644);
     D_8010A60C = PS1_A(D_80107688);
     rec->f56 = 0x800;
@@ -2110,8 +2104,7 @@ void func_80103704(StgRec *h) {
     PS1_FN(RegisterFn3, PS1_FN_ADDR(func_8002F9C4))((u8 *)h, NULL, 0);
 #endif
     *(u32 *)((u8 *)h + 0x158) = 0x02000200; /* PS1-layout: f158 through a byte offset: the field store (h->f158) moves after the cursor stores, 6 differing lines, 132 -> 128 B */
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)h + 0x15C) = 0x42100200; /* PS1-layout: one word store over f15C (0x200) and f15E (0x4210) */
+    STG_SET_SCALEZ_COLOUR(h, 0x200, 0x4210);
     *(s8 *)((u8 *)h + 0x147) = -1; /* PS1-layout: a byte of pad115 */
     *(s8 *)((u8 *)h + 0x143) = -1; /* PS1-layout: a byte of pad115 */
     D_8010A620 = PS1_A(D_80107868);

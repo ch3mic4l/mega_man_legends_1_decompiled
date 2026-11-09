@@ -168,18 +168,18 @@ void func_8010374C(StgRec *r) {
  * table at fA4 (+0xA4); when func_8001DE84() is non-zero or state (+0x0A) is 1, func_80017C30(8), f05 = 0 and f04 steps.
  * Ends with func_8001EC0C() and func_8001F070(). */
 void func_80103904(StgRec *r) {
-    u32 var_a0;
+    u32 code;
 
     if (r->f08 == 0xFF) {
-        var_a0 = 0x14;
+        code = 0x14;
     } else {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])((StgHdlRec *)r);
         if (func_8001DE84() == 0 && r->state != 1) {
             goto skip_reset;
         }
-        var_a0 = 8;
+        code = 8;
     }
-    func_80017C30(var_a0);
+    func_80017C30(code);
     r->f05 = 0;
     r->f04 = (u8) (r->f04 + 1);
 skip_reset:
@@ -189,14 +189,14 @@ skip_reset:
 
 /* While D_80098A72 is zero, switches on f05 (+0x05). Step 0: Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80),
  * func_8003697C(), D_800A395C = 1, func_80039820(), func_80103ED0(2), D_800C356C = 2 and f05 += 1. Step 1: ORs 3 into
- * D_800BBA90[0] and sets arg0->f00 = 0. Regardless of D_80098A72, when state (+0x0A) is non-zero calls func_8001EC0C()
+ * D_800BBA90[0] and sets f00 = 0. Regardless of D_80098A72, when state (+0x0A) is non-zero calls func_8001EC0C()
  * and func_8001F070(). */
 void func_80103998(StgRec *r) {
-    u8 temp_v1;
+    u8 step;
 
     if (D_80098A72 == 0) {
-        temp_v1 = r->f05;
-        switch (temp_v1) {
+        step = r->f05;
+        switch (step) {
         case 0:
             Cd_enqueue_2(0, 1, 0);
             func_8002EE90(0x7E, 0x80);
@@ -406,33 +406,33 @@ void func_80103DF4(StgHdlRec *h) {
 /* Timed script on f10 (+0x10): at 0x00, 0x168, 0x190 and 0x1E0 sets f09 of the record at f28 (+0x28) to 0xE, 0xF, 0x10
  * and 0x11 and clears its state and f0D. */
 void func_80103E20(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s8 var_v0;
-    StgRec *temp_a0;
+    StgRec *stg = (StgRec *)h;
+    s8 mode;
+    StgRec *obj;
 
-    switch (arg0->f10) {
+    switch (stg->f10) {
     case 0x0:
-        temp_a0 = PS1_P(StgRec, arg0->f28);
-        var_v0 = 0xE;
+        obj = PS1_P(StgRec, stg->f28);
+        mode = 0xE;
         break;
     case 0x168:
-        temp_a0 = PS1_P(StgRec, arg0->f28);
-        var_v0 = 0xF;
+        obj = PS1_P(StgRec, stg->f28);
+        mode = 0xF;
         break;
     case 0x190:
-        temp_a0 = PS1_P(StgRec, arg0->f28);
-        var_v0 = 0x10;
+        obj = PS1_P(StgRec, stg->f28);
+        mode = 0x10;
         break;
     case 0x1E0:
-        temp_a0 = PS1_P(StgRec, arg0->f28);
-        var_v0 = 0x11;
+        obj = PS1_P(StgRec, stg->f28);
+        mode = 0x11;
         break;
     default:
         return;
     }
-    temp_a0->f09 = var_v0;
-    temp_a0->state = 0;
-    temp_a0->f0D = 0;
+    obj->f09 = mode;
+    obj->state = 0;
+    obj->f0D = 0;
 }
 
 /* At f10 (+0x10) == 0x50: on the record at f28 (+0x28) sets f09 = 0x12, state = 0, f0D = 0. */
@@ -693,11 +693,11 @@ void func_80104654(StgHdlRec *h) {
  * on that record and calls func_80053A08(0, 0x38); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls
  * func_8001F158(). */
 void func_801046DC(StgHdlRec *h) {
-    StgRec *temp_v1;
+    StgRec *obj;
 
     if (((StgRec *)h)->f10 == 1) {
-        temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f24);
-        temp_v1->f00 = (u8) (temp_v1->f00 | 2);
+        obj = PS1_P(StgRec, ((StgRec *)h)->f24);
+        obj->f00 = (u8) (obj->f00 | 2);
     }
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 8;
@@ -1103,11 +1103,11 @@ void func_80105548(StgHdlRec *h) {
  * that record and calls func_80053A08(0, 0x38); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls
  * func_8001F158(). */
 void func_801055D0(StgHdlRec *h) {
-    StgRec *temp_v1;
+    StgRec *obj;
 
     if (((StgRec *)h)->f10 == 1) {
-        temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f24);
-        temp_v1->f00 = (u8) (temp_v1->f00 | 2);
+        obj = PS1_P(StgRec, ((StgRec *)h)->f24);
+        obj->f00 = (u8) (obj->f00 | 2);
     }
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 8;

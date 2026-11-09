@@ -160,35 +160,38 @@ void func_80100778(StgRec *obj) {
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
+/* Per-frame update: saves the transform as the previous-frame copy and, on the first frame (f08 is 0),
+ * initialises the record (func_8002F9C4) and advances f08. Then calls func_800322A8 when the byte fAC
+ * differs from fAD, else func_80032488. */
 #ifdef NON_MATCHING
-void func_80100828(ObjHdr *arg0) {
-    u8 temp_a1;
+void func_80100828(ObjHdr *obj) {
+    u8 cur;
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgRec *)arg0)->f34 = (u32)((StgRec *)arg0)->f1C;
-    *(u32 *)&((StgRec *)arg0)->f38 = ((StgRec *)arg0)->f20;
-    *(u32 *)((u8 *)arg0 + 0x3C) /* PS1-layout */ = ((StgRec *)arg0)->f24;
-    ((StgRec *)arg0)->f40 = ((StgRec *)arg0)->f28;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    ((StgRec *)arg0)->fAD = (u8)((StgRec *)arg0)->fAC;
-    if (((StgRec *)arg0)->f08 == 0) {
-        ((StgRec *)arg0)->f00 |= 2;
-        func_8002F9C4((u8 *)arg0, 0);
-        ((StgRec *)arg0)->f158 = 0x02000200;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgRec *)obj)->f34 = (u32)((StgRec *)obj)->f1C;
+    *(u32 *)&((StgRec *)obj)->f38 = ((StgRec *)obj)->f20;
+    *(u32 *)((u8 *)obj + 0x3C) /* PS1-layout */ = ((StgRec *)obj)->f24;
+    ((StgRec *)obj)->f40 = ((StgRec *)obj)->f28;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    ((StgRec *)obj)->fAD = (u8)((StgRec *)obj)->fAC;
+    if (((StgRec *)obj)->f08 == 0) {
+        ((StgRec *)obj)->f00 |= 2;
+        func_8002F9C4((u8 *)obj, 0);
+        ((StgRec *)obj)->f158 = 0x02000200;
         /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
-        ((StgRec *)arg0)->f15E = 0x4210;
-        ((StgRec *)arg0)->f78 = 0;
-        ((StgRec *)arg0)->fAC = 0;
-        ((StgRec *)arg0)->fAD = 0xFF;
-        ((StgRec *)arg0)->f08++;
+        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout */
+        ((StgRec *)obj)->f15E = 0x4210;
+        ((StgRec *)obj)->f78 = 0;
+        ((StgRec *)obj)->fAC = 0;
+        ((StgRec *)obj)->fAD = 0xFF;
+        ((StgRec *)obj)->f08++;
     }
-    temp_a1 = (u8)((StgRec *)arg0)->fAC;
-    if (temp_a1 != ((StgRec *)arg0)->fAD) {
-        func_800322A8((u8 *)arg0, temp_a1, 0);
+    cur = (u8)((StgRec *)obj)->fAC;
+    if (cur != ((StgRec *)obj)->fAD) {
+        func_800322A8((u8 *)obj, cur, 0);
         return;
     }
-    func_80032488(arg0);
+    func_80032488(obj);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80100828);
@@ -270,38 +273,38 @@ void func_80100ACC(ObjHdr *hdr) {
 void func_8002F9EC(u8 *rec, u8 *key);
 u8 *Stg_row_table_alloc(StgRec *arg0, s8 arg1, u8 *arg2);
 
-/* Set-up of a stage object and its three-entry block in arg1 (entries 8 bytes apart): flags 0x42, the 0x200 size words and
+/* Set-up of a stage object and its three-entry block in blk (entries 8 bytes apart): flags 0x42, the 0x200 size words and
  * colour, then for entry i the halfwords x, y, 0x200 at +0xC, 0, y - 200, (i - 1) * 400 - 200 at +0x24 and two cleared words
  * at +0x3C; entry 0's x moves 0x100 left and entry 1's 0x100 right before Stg_row_table_alloc builds from +0xC. Counts byte +8. */
 #ifdef NON_MATCHING
-void func_80100BD0(StgRec *arg0, u8 *arg1) {
+void func_80100BD0(StgRec *obj, u8 *blk) {
     u8 *p;
     s8 i; /* stays s8: the asm sign-extends it each pass; s32 changes 26 lines and shrinks the function from 284 to 248 B */
 
-    arg0->f00 |= 0x42;
-    func_8002F9EC((u8 *)arg0, NULL);
-    arg0->f158 = 0x02000200;
+    obj->f00 |= 0x42;
+    func_8002F9EC((u8 *)obj, NULL);
+    obj->f158 = 0x02000200;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
-    arg0->f78 = 0;
-    *(u16 *)(arg1 + 4) = 1; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout */
+    obj->f78 = 0;
+    *(u16 *)(blk + 4) = 1; /* PS1-layout */
     i = 0;
     do {
-        p = arg1 + i * 8;
-        *(s16 *)(p + 0xC) = arg0->pos.x; /* PS1-layout */
-        *(s16 *)(p + 0xE) = arg0->pos.y; /* PS1-layout */
+        p = blk + i * 8;
+        *(s16 *)(p + 0xC) = obj->pos.x; /* PS1-layout */
+        *(s16 *)(p + 0xE) = obj->pos.y; /* PS1-layout */
         *(s16 *)(p + 0x10) = 0x200; /* PS1-layout */
         *(s16 *)(p + 0x24) = 0; /* PS1-layout */
         /* pos.y read again (the asm reloads it after the stores): caching it in a local changes 18 lines, 284 -> 280 B */
-        *(s16 *)(p + 0x26) = arg0->pos.y - 200; /* PS1-layout */
+        *(s16 *)(p + 0x26) = obj->pos.y - 200; /* PS1-layout */
         *(s16 *)(p + 0x28) = (i - 1) * 400 - 200; /* PS1-layout */
         *(s32 *)(p + 0x3C) = *(s32 *)(p + 0x40) = 0; /* PS1-layout */
         i++;
     } while (i < 3);
-    *(s16 *)(arg1 + 0xC) -= 0x100; /* PS1-layout */
-    *(s16 *)(arg1 + 0x14) += 0x100; /* PS1-layout */
-    Stg_row_table_alloc(arg0, 0, arg1 + 0xC); /* PS1-layout */
-    arg0->f08++;
+    *(s16 *)(blk + 0xC) -= 0x100; /* PS1-layout */
+    *(s16 *)(blk + 0x14) += 0x100; /* PS1-layout */
+    Stg_row_table_alloc(obj, 0, blk + 0xC); /* PS1-layout */
+    obj->f08++;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80100BD0);

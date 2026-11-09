@@ -2657,9 +2657,9 @@ extern u32 D_80130AAC[];
 
 /* Calls the code address D_80130AAC[f08] with the record, then clears the word at +0x35C. */
 void func_8010A814(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80130AAC[arg0->f08])(arg0);
-    *(u32 *)&arg0->f35C = 0;
+    StgRec *obj = (StgRec *)h;
+    PS1_FN(StgFn, D_80130AAC[obj->f08])(obj);
+    *(u32 *)&obj->f35C = 0;
 }
 
 extern u8 D_80130ACC[]; /* data whose address goes to +0x78 */

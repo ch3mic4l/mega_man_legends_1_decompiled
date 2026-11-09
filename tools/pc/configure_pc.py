@@ -283,6 +283,8 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
                         "func_80061224", "func_80060F84", "func_80061064", "func_80061144",
                         # st05's func_80116A2C: the position rounding (src/pc/functest/st05_func_80116A2C.c; ft_hook_func_8002FFC4)
                         "func_8002FFC4",
+                        # st00 func_80119580's image copy (st00 calls game_80017618.c: cross-object; src/pc/functest/st00_func_80119580.c; ft_hook_func_800176DC)
+                        "func_800176DC",
                         # Full-angle pose builder used by st06_func_80114DC4.
                         "func_800334C4",
                         # st05's func_8011B534: the player probe (src/pc/functest/st05_func_8011B534.c; ft_hook_func_80030418)
@@ -565,7 +567,9 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "Stg_near_actor_step",
                                     "func_8010CD90",
                                     "func_8010B8D4",
-                                    "func_801048FC"]),
+                                    "func_801048FC",
+                                    # st03_func_8010885C.c: func_80107F78's speed/walk/idle helpers, recorded in call order
+                                    "func_80109BB8", "func_80109B78", "func_80109B68"]),
                         ("st14", ["func_80108C70", "func_8011130C", "func_8010E5DC", "func_8010F888", "func_8010DDD0", "func_8010E594", "func_801091D8", "func_80103B10", "func_801080F4", "func_80108B70", "func_8010B98C", "func_8010BCD8", "func_8010BC50",
                                   "func_8010F934",
                                   "func_8010F900",

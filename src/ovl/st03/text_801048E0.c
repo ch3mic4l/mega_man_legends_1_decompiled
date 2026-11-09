@@ -77,12 +77,12 @@ s32 func_801018F8(TitleCtl *h);
 extern u32 D_8011CA70[];
 void func_80101B2C(void);
 extern u32 D_80115370[];
-void func_80101D18(StgRec *arg0);
-void func_80103A88(StgHdlRec *arg0);
+void func_80101D18(StgRec *obj);
+void func_80103A88(StgHdlRec *scene);
 extern u32 D_801166A8[];
-void func_80104328(StgRec *arg0);
+void func_80104328(StgRec *obj);
 extern u32 D_801166B4[];
-void func_8010489C(StgRec *arg0);
+void func_8010489C(StgRec *obj);
 void func_801048D8(StgHdlRec *arg0);
 extern u8 D_800C4C48[];
 extern SVECTOR D_80100108;
@@ -484,8 +484,7 @@ void func_80105360(StgRec *obj) {
     obj->f0C = obj->f0C & 0xF0;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     sub->flags = 0xE;
     *(u32 *)((u8 *)sub + 4) = 0;       /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x350) = 0;  /* PS1-layout: a word over f350 and f352 */
@@ -1965,8 +1964,7 @@ void Stg_near_actor_init(StgRec *actor) {
         actor->f158 = 0x2000200;
         size_b = 0x200;
     }
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)actor + 0x15C) = size_b; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, size_b, 0);
     actor->f15E = 0x4210;
     sub->flags = 2;
     sub->f8 = 0;
@@ -2141,26 +2139,26 @@ extern u8 D_80116ED4[];
 s32 func_8010A45C(u8);
 extern u8 D_80116F34[];
 /* Picks s = D_80116ED4[(f0D & 0x30) + (rand() & 0xF)]. Case 0 sets fAC = func_8010A45C(f02) and
- * f44 = func_8010A49C(arg0, 1) (row D_80116F14[0]); case 1 sets fAC = func_8010A44C(f02) (row
+ * f44 = func_8010A49C(rec, 1) (row D_80116F14[0]); case 1 sets fAC = func_8010A44C(f02) (row
  * D_80116F14[1]); otherwise, when tail f16 equals (s16) tail f1E, s = 0xFF; else sets fAC =
  * func_8010A45C(f02), f64 from tail fA (plus 0x800, mod 0x1000, when tail f14 is 0) and row
  * D_80116F34. Then always sets tail f8 = row[rand() & 0xF] and, unless s is 0xFF, adds s + 1 to
  * state. */
-void func_80108194(StgRec *arg0) {
+void func_80108194(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_80116F14[0];
-    u8 *idx = D_80116ED4 + ((u8)arg0->f0D & 0x30);
+    u8 *idx = D_80116ED4 + ((u8)rec->f0D & 0x30);
     u8 s;
 
     s = idx[rand() & 0xF];
-    t = (StgSubTail *)&arg0->sub;
+    t = (StgSubTail *)&rec->sub;
     switch (s) {
     case 0:
-        arg0->fAC = func_8010A45C(arg0->f02);
-        arg0->f44 = func_8010A49C(arg0, 1);
+        rec->fAC = func_8010A45C(rec->f02);
+        rec->f44 = func_8010A49C(rec, 1);
         break;
     case 1:
-        arg0->fAC = func_8010A44C(arg0->f02);
+        rec->fAC = func_8010A44C(rec->f02);
         row = D_80116F14[1];
         break;
     default:
@@ -2168,16 +2166,16 @@ void func_80108194(StgRec *arg0) {
             s = 0xFF;
             break;
         }
-        arg0->fAC = func_8010A45C(arg0->f02);
-        arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        rec->fAC = func_8010A45C(rec->f02);
+        rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
         row = D_80116F34;
         break;
     }
     t->f8 = row[rand() & 0xF];
     if (s != 0xFF) {
-        s32 st = arg0->state + 1;
+        s32 st = rec->state + 1;
 
-        arg0->state = s + st;
+        rec->state = s + st;
     }
 }
 
@@ -2255,21 +2253,21 @@ s32 func_8010A45C(u8);
  * if f02 == 0x49 sets fAC = 9 and state = 10, else fAC = func_8010A45C(f02) and increments
  * state; then in both cases f64 = tail fA (plus 0x800, mod 0x1000, when tail f14 is 0) and tail
  * f16 = tail f1E. */
-void func_80108560(StgRec *arg0) {
-    StgSubTail *t = (StgSubTail *)&arg0->sub;
+void func_80108560(StgRec *rec) {
+    StgSubTail *t = (StgSubTail *)&rec->sub;
 
-    if (arg0->fA7 < 0 && arg0->f02 != 0x49) {
-        arg0->fAC = func_8010A44C(arg0->f02);
+    if (rec->fA7 < 0 && rec->f02 != 0x49) {
+        rec->fAC = func_8010A44C(rec->f02);
     }
     if (--t->f8 == 0) {
-        if (arg0->f02 == 0x49) {
-            arg0->fAC = 9;
-            arg0->state = 10;
+        if (rec->f02 == 0x49) {
+            rec->fAC = 9;
+            rec->state = 10;
         } else {
-            arg0->fAC = func_8010A45C(arg0->f02);
-            arg0->state++;
+            rec->fAC = func_8010A45C(rec->f02);
+            rec->state++;
         }
-        arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
         t->f16 = t->f1E;
     }
 }
@@ -2973,36 +2971,36 @@ void func_80109AB4(StgRec *obj) {
     PS1_FN(StgFn, D_80117028[obj->sub.cnt])(obj);
 }
 
-/* Saves f56 in sub.f4 and fAC in sub.f2, then r = func_8010A4EC(arg0, 0xFA, 0xC8). When r is
+/* Saves f56 in sub.f4 and fAC in sub.f2, then r = func_8010A4EC(rec, 0xFA, 0xC8). When r is
  * nonzero it sets fAC = func_8010A44C(f02), sub.f6 = the absolute value of the (s16) turn
  * func_80031BEC(pos, player pos at +0x14, f56, 0x800) >> 3, sub.cnt++, k = f0C. Otherwise sub.f6
  * = whether the turn from func_80031BEC(..., 0x20) is positive, fAC = 3 or 4 from that, sub.cnt
  * = 4, k = f0C + 1. Then calls func_80063BC8(&pos, 0, 0, k). */
-void func_80109AF0(StgRec *arg0) {
+void func_80109AF0(StgRec *rec) {
     StgSub *sub;
     u8 r;
     u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
     s32 k;
 
-    arg0->sub.f4 = arg0->f56;
-    arg0->sub.f2 = arg0->fAC;
-    r = func_8010A4EC(arg0, 0xFA, 0xC8);
-    sub = &arg0->sub;
+    rec->sub.f4 = rec->f56;
+    rec->sub.f2 = rec->fAC;
+    r = func_8010A4EC(rec, 0xFA, 0xC8);
+    sub = &rec->sub;
     if (r) {
-        arg0->fAC = func_8010A44C(arg0->f02);
-        sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3)
-                                                                      : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3);
+        rec->fAC = func_8010A44C(rec->f02);
+        sub->f6 = ((s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl[0x14], rec->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl[0x14], rec->f56, 0x800) >> 3)
+                                                                      : ((s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl[0x14], rec->f56, 0x800) >> 3);
         sub->cnt++;
-        k = (u8)arg0->f0C;
+        k = (u8)rec->f0C;
     } else {
-        s32 g = (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x20) > 0;
+        s32 g = (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl[0x14], rec->f56, 0x20) > 0;
 
         sub->f6 = g;
-        arg0->fAC = g ? 3 : 4;
+        rec->fAC = g ? 3 : 4;
         sub->cnt = 4;
-        k = (u8)arg0->f0C + 1;
+        k = (u8)rec->f0C + 1;
     }
-    func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)k);
+    func_80063BC8((s32)PS1_A(&rec->pos), 0, 0, (u8)k);
 }
 
 extern s8 D_800987B0[];
@@ -3082,14 +3080,14 @@ void func_80063BC8(s32, s32, s32, s32);
 /* When func_8003A13C() is 0: calls func_80063BC8(&pos, 0xD, 0, f0C) and increments sub.cnt. In
  * every case then turns f56 toward the player (+0x14 of D_800B51B0) with func_80031BEC(pos, ...,
  * f56, sub.f6) (mod 0x1000). */
-void func_80109E94(StgRec *arg0) {
+void func_80109E94(StgRec *rec) {
     u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
 
     if (func_8003A13C() == 0) {
-        func_80063BC8((s32)PS1_A(&arg0->pos), 0xD, 0, (u8)arg0->f0C);
-        arg0->sub.cnt++;
+        func_80063BC8((s32)PS1_A(&rec->pos), 0xD, 0, (u8)rec->f0C);
+        rec->sub.cnt++;
     }
-    arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, arg0->sub.f6)) & 0xFFF;
+    rec->f56 = (rec->f56 + (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl[0x14], rec->f56, rec->sub.f6)) & 0xFFF;
 }
 
 s32 Camera_move_end_scene_restore(void);

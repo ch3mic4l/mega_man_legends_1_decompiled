@@ -312,18 +312,18 @@ void func_80100844(StgRec *rec) {
 /* When f08 is 0xFF: func_80017C30(0x14), f05 = 0, f04++. Else it calls the handler at fA4[1]; when func_8001DE84() is not 0 or state is 1: func_80017C30(8), f05 = 0, f04++.
  * Ends with func_8001EC0C() and func_8001F070(). */
 void func_80100A64(StgRec *r) {
-    u32 var_a0;
+    u32 code;
 
     if (r->f08 == 0xFF) {
-        var_a0 = 0x14;
+        code = 0x14;
     } else {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])((StgHdlRec *)r);
         if (func_8001DE84() == 0 && r->state != 1) {
             goto skip_reset;
         }
-        var_a0 = 8;
+        code = 8;
     }
-    func_80017C30(var_a0);
+    func_80017C30(code);
     r->f05 = 0;
     r->f04 = (u8) (r->f04 + 1);
 skip_reset:
@@ -341,9 +341,9 @@ extern u8 D_800B5226;
 /* While D_80098A72 is 0, steps by f05. 0: Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80), Cd_enqueue_6(0x7E), f05++. 1: when Cd_is_busy() is 0: func_8003697C(), f05++.
  * 2: D_800A395C = 1, func_80039820(), func_80042314(D_800B51B0), D_800B5226 = 0, mask 3 of the player's byte 0 set, f05++. 3: func_80101070(1, 2) and f00 = 0.
  * When state is not 0 it ends with func_8001EC0C() and func_8001F070(). */
-void func_80100AF8(StgRec *arg0) {
+void func_80100AF8(StgRec *rec) {
     if (D_80098A72 == 0) {
-        switch (arg0->f05) {
+        switch (rec->f05) {
         case 0:
             Cd_enqueue_2(0, 1, 0);
             func_8002EE90(0x7E, 0x80);
@@ -362,15 +362,15 @@ void func_80100AF8(StgRec *arg0) {
             D_800B5226 = 0;
             D_800B51B0[0] |= 3;
         advance:
-            arg0->f05 = (u8)(arg0->f05 + 1);
+            rec->f05 = (u8)(rec->f05 + 1);
             break;
         case 3:
             func_80101070(1, 2);
-            arg0->f00 = 0;
+            rec->f00 = 0;
             break;
         }
     }
-    if (arg0->state != 0) {
+    if (rec->state != 0) {
         func_8001EC0C();
         func_8001F070();
     }
@@ -522,22 +522,22 @@ void func_80100FA8(StgHdlRec *h) {
 
 /* The record at f24 gets state = 0 and f09 = 6 when f10 is 0, 7 when f10 is 0x50, 8 when f10 is 0x104. */
 void func_80100FDC(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *rec = (StgRec *)h;
     StgRec *obj;
 
-    switch (arg0->f10) {
+    switch (rec->f10) {
     case 0:
-        obj = PS1_P(StgRec, arg0->f24);
+        obj = PS1_P(StgRec, rec->f24);
         obj->f09 = 6;
         obj->state = 0;
         break;
     case 0x50:
-        obj = PS1_P(StgRec, arg0->f24);
+        obj = PS1_P(StgRec, rec->f24);
         obj->f09 = 7;
         obj->state = 0;
         break;
     case 0x104:
-        obj = PS1_P(StgRec, arg0->f24);
+        obj = PS1_P(StgRec, rec->f24);
         obj->f09 = 8;
         obj->state = 0;
         break;

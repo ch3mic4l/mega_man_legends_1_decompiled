@@ -196,13 +196,13 @@ void func_8010214C(s32 which) {
 
 /* Calls func_80102288(i) for i = 0, 1, 2, ... for as long as D_801228A4 is non-zero (the condition is re-read after every call). */
 void func_80102238(void) {
-    s8 var_s0;
+    s8 i;
 
-    var_s0 = 0;
+    i = 0;
     if (D_801228A4 != 0) {
         do {
-            func_80102288(var_s0);
-            var_s0 += 1;
+            func_80102288(i);
+            i += 1;
         } while (D_801228A4 != 0);
     }
 }

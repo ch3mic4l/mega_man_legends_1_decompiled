@@ -1238,8 +1238,7 @@ void Stg_init_actor_companion(StgRec *obj) {
     obj->f15E = 0x4210;
     func_8002F9C4((u8 *)obj, (u8 *)obj + 3);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     *(u32 *)((u8 *)sub + 4) = 0;  /* PS1-layout */
     *(u32 *)((u8 *)sub + 8) = 0;  /* PS1-layout: a word over f8 and fA */
     sub->f14 = 0;

@@ -285,11 +285,11 @@ void func_801007A8(StgRec *ctl) {
  * case 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x528); func_8001E3F0(0xD); func_8001D974(); func_8001D854(0x20); f00 = 0; func_80017C30(2).
  * Then, whether or not D_80098A72 was 0, when state is non-zero: func_8001EC0C(); func_8001F070(). */
 void func_80100870(StgRec *rec) {
-    s32 temp_v1;
+    s32 step;
 
     if (D_80098A72 == 0) {
-        temp_v1 = rec->f05;
-        switch (temp_v1) {
+        step = rec->f05;
+        switch (step) {
         case 0:
             func_8003187C(PS1_P(u8, rec->f24));
             goto advance_state;
@@ -360,7 +360,8 @@ void func_801009AC(StgRec *rec) {
     }
 }
 
-void func_80100AB8(StgRec *arg0) {}
+/* Empty handler; the argument is unused. */
+void func_80100AB8(StgRec *unused) {}
 
 /* When f10 is 0x1E: the record at f24 gets f09 = 4 and state = 0. */
 void func_80100AC0(StgRec *rec) {
@@ -390,7 +391,7 @@ void func_80100AE8(StgRec *rec) {
     }
 }
 
-/* Calls D_80110150[f09](arg0); when f0D is 0: func_80032488(arg0); then, always, func_801010D8(arg0, the record at 0x500). */
+/* Calls D_80110150[f09](h); when f0D is 0: func_80032488(h); then, always, func_801010D8(h, the record at 0x500). */
 void func_80100B38(ObjHdr *h) {
     u8 *p = (u8 *)(StgRec *)h + 0x500; /* PS1-layout: the sub-record at 0x500, past the named fields of StgRec */
 
@@ -462,24 +463,24 @@ void func_80100CA8(StgRec *rec) {
 
 /* When state is 0: func_800322A8(rec, 0x10, 0), state++. When D_800C4C58 is 0x4B: func_80101090(rec, the record at 0x500, 1). */
 void func_80100D88(StgRec *rec) {
-    StgRec *temp_s1 = (StgRec *)((u8 *)rec + 0x500); /* PS1-layout */
+    StgRec *sub = (StgRec *)((u8 *)rec + 0x500); /* PS1-layout */
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x10, 0);
         rec->state++;
     }
     if (D_800C4C58 == 0x4B) {
-        func_80101090((s32)PS1_A(rec), (void *)temp_s1, 1);
+        func_80101090((s32)PS1_A(rec), (void *)sub, 1);
     }
 }
 
-/* When state is 0: func_800322A8(arg0, 0x11, 0); the bytes at 0x10B and 0x117 = -1; the bytes at 0x143 and 0x147 = 0; state++.
- * Then a switch on D_800C4C58, each case calling func_80101090(arg0, the record at 0x500, n):
+/* When state is 0: func_800322A8(r, 0x11, 0); the bytes at 0x10B and 0x117 = -1; the bytes at 0x143 and 0x147 = 0; state++.
+ * Then a switch on D_800C4C58, each case calling func_80101090(r, the record at 0x500, n):
  * 0xBF: n = 2. 0xC9: n = 3. 0xCD: n = 4, and the bytes at 0x14B and 0x14F = 0. */
 void func_80100E00(StgRec *r) {
-    StgRec *temp_s1;
+    StgRec *tab;
 
-    temp_s1 = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */
+    tab = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x11, 0);
         *(s8 *)((u8 *)r + 0x10B) = -1; /* PS1-layout */
@@ -490,13 +491,13 @@ void func_80100E00(StgRec *r) {
     }
     switch (D_800C4C58) {
     case 0xBF:
-        func_80101090((s32)PS1_A(r), (StgTabRec *)temp_s1, 2);
+        func_80101090((s32)PS1_A(r), (StgTabRec *)tab, 2);
         return;
     case 0xC9:
-        func_80101090((s32)PS1_A(r), (StgTabRec *)temp_s1, 3);
+        func_80101090((s32)PS1_A(r), (StgTabRec *)tab, 3);
         return;
     case 0xCD:
-        func_80101090((s32)PS1_A(r), (StgTabRec *)temp_s1, 4);
+        func_80101090((s32)PS1_A(r), (StgTabRec *)tab, 4);
         *(u8 *)((u8 *)r + 0x14B) = 0; /* PS1-layout */
         *(u8 *)((u8 *)r + 0x14F) = 0; /* PS1-layout */
         return;
@@ -554,16 +555,16 @@ void func_80100F50(StgRec *r) {
     }
 }
 
-/* Resets the record arg1: f00, f04, f06, f0A = 0; f02 and f08 = -1; f0C = D_8011024C[arg2]; f10 = D_80110270[arg2]. */
-void func_80101090(s32 arg0, StgTabRec *arg1, s32 arg2) {
-    arg1->f04 = 0;
-    arg1->f00 = 0;
-    arg1->f0A = 0;
-    arg1->f06 = 0;
-    arg1->f08 = -1;
-    arg1->f02 = -1;
-    arg1->f0C = D_8011024C[arg2];
-    arg1->f10 = D_80110270[arg2];
+/* Resets the record tab: f00, f04, f06, f0A = 0; f02 and f08 = -1; f0C = D_8011024C[idx]; f10 = D_80110270[idx]. */
+void func_80101090(s32 owner, StgTabRec *tab, s32 idx) {
+    tab->f04 = 0;
+    tab->f00 = 0;
+    tab->f0A = 0;
+    tab->f06 = 0;
+    tab->f08 = -1;
+    tab->f02 = -1;
+    tab->f0C = D_8011024C[idx];
+    tab->f10 = D_80110270[idx];
 }
 
 typedef struct {
@@ -579,11 +580,11 @@ typedef struct {
 PS1_LAYOUT(StgSelPair, 0x14);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
-/* Steps two s16 sequences of the record arg1, one pointed to by fC (index f4, current value f0, previous f2) and one by f10 (index fA, current f6, previous f8).
+/* Steps two s16 sequences of the record blk, one pointed to by fC (index f4, current value f0, previous f2) and one by f10 (index fA, current f6, previous f8).
  * For each: unless the next entry is 0x3FFF, the index is reset to 0 when the next entry is 0x7FFF and increments otherwise; the current value is the entry at the index.
- * When the current value differs from the previous one: func_8002D320(the word at arg0 + 0x88, 0x110010 (first sequence) or 0x130012 (second), func_8002D404(value, 0x2A, 0x33, 6)). The previous value is then set to the current one, whether or not they differed. */
-void func_801010D8(void *arg0, void *arg1) {
-    StgSelPair *r = arg1;
+ * When the current value differs from the previous one: func_8002D320(the word at obj + 0x88, 0x110010 (first sequence) or 0x130012 (second), func_8002D404(value, 0x2A, 0x33, 6)). The previous value is then set to the current one, whether or not they differed. */
+void func_801010D8(void *obj, void *blk) {
+    StgSelPair *r = blk;
 
     if (PS1_P(s16, r->fC)[r->f4 + 1] != 0x3FFF) {
         if (PS1_P(s16, r->fC)[r->f4 + 1] == 0x7FFF) {
@@ -594,7 +595,7 @@ void func_801010D8(void *arg0, void *arg1) {
     }
     r->f0 = PS1_P(s16, r->fC)[r->f4];
     if (r->f0 != r->f2) {
-        func_8002D320(*(u32 *)((u8 *)arg0 + 0x88) /* PS1-layout */, 0x110010, func_8002D404(r->f0, 0x2A, 0x33, 6));
+        func_8002D320(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x110010, func_8002D404(r->f0, 0x2A, 0x33, 6));
     }
     r->f2 = r->f0;
     if (PS1_P(s16, r->f10)[r->fA + 1] != 0x3FFF) {
@@ -606,32 +607,32 @@ void func_801010D8(void *arg0, void *arg1) {
     }
     r->f6 = PS1_P(s16, r->f10)[r->fA];
     if (r->f6 != r->f8) {
-        func_8002D320(*(u32 *)((u8 *)arg0 + 0x88) /* PS1-layout */, 0x130012, func_8002D404(r->f6, 0x2A, 0x33, 6));
+        func_8002D320(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x130012, func_8002D404(r->f6, 0x2A, 0x33, 6));
     }
     r->f8 = r->f6;
 }
 
-/* Copies pos to pos2, f1C to f34, f20 to fix2.y, f24 to fix2.z, f28 to f40 and rot to rot2; calls D_80110294[f03](arg0, f28); when the byte at 0 has mask 2: func_8002C8CC(arg0, 0xC, 0x200, 0). */
+/* Copies pos to pos2, f1C to f34, f20 to fix2.y, f24 to fix2.z, f28 to f40 and rot to rot2; calls D_80110294[f03](rec, f28); when the byte at 0 has mask 2: func_8002C8CC(rec, 0xC, 0x200, 0). */
 void func_80101224(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 temp_v0;
-    s32 temp_v1;
-    s32 temp_a0;
-    s32 temp_a1;
+    StgRec *rec = (StgRec *)h;
+    s32 w1C;
+    s32 w20;
+    s32 w24;
+    s32 w28;
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    temp_v0 = arg0->f1C;
-    temp_v1 = (s32)arg0->f20;
-    temp_a0 = (s32)arg0->f24;
-    temp_a1 = (s32)arg0->f28;
-    arg0->f34 = temp_v0;
-    ((StgMove *)arg0)->fix2.y = temp_v1;
-    ((StgMove *)arg0)->fix2.z = temp_a0;
-    arg0->f40 = temp_a1;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    PS1_FN(StgFnV1, D_80110294[arg0->f03])(arg0, temp_a1);
-    if (*((u8 *)arg0) & 2) {
-        func_8002C8CC((u8 *)arg0, 0xC, 0x200, 0);
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    w1C = rec->f1C;
+    w20 = (s32)rec->f20;
+    w24 = (s32)rec->f24;
+    w28 = (s32)rec->f28;
+    rec->f34 = w1C;
+    ((StgMove *)rec)->fix2.y = w20;
+    ((StgMove *)rec)->fix2.z = w24;
+    rec->f40 = w28;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    PS1_FN(StgFnV1, D_80110294[rec->f03])(rec, w28);
+    if (*((u8 *)rec) & 2) {
+        func_8002C8CC((u8 *)rec, 0xC, 0x200, 0);
     }
 }
 
@@ -641,7 +642,7 @@ void func_80101224(ObjHdr *h) {
  * rotated via func_80101E6C(&tmp, f56, f318, f31A, f31C) and offset by pos. Finally, with t = byte 8 of the record whose address is D_80098844[f02]: f09 = 0, and f6E, fB0 and fB2 = t. */
 #ifdef NON_MATCHING
 void func_801012F0(StgRec *rec) {
-    StgPos sp18;
+    StgPos tmp;
     s32 h;
     s32 t;
 
@@ -672,8 +673,8 @@ void func_801012F0(StgRec *rec) {
     *(u32 *)((u8 *)rec + 0x30C) = 0x08880000; /* PS1-layout: a word over f30C and f30E */
     rec->f30A = 0;
     func_80036478((u8 *)rec + 0x328, 0, -0x60); /* PS1-layout: the address of f328 passed to func_80036478 as a byte pointer */
-    func_80101E6C(&sp18, rec->f56, *(s16 *)((u8 *)rec + 0x318) /* PS1-layout: the halfword at the start of f318 */, *(s16 *)((u8 *)rec + 0x31A) /* PS1-layout: the upper halfword of f318 */, (s16)rec->f31C);
-    *(StgPos *)((u8 *)rec + 0x310) = sp18; /* PS1-layout */
+    func_80101E6C(&tmp, rec->f56, *(s16 *)((u8 *)rec + 0x318) /* PS1-layout: the halfword at the start of f318 */, *(s16 *)((u8 *)rec + 0x31A) /* PS1-layout: the upper halfword of f318 */, (s16)rec->f31C);
+    *(StgPos *)((u8 *)rec + 0x310) = tmp; /* PS1-layout */
     rec->f310 += rec->pos.x;
     rec->f312 += rec->pos.y;
     *(u16 *)((u8 *)rec + 0x314) += rec->pos.z; /* PS1-layout */

@@ -275,7 +275,7 @@ void func_80111AFC(StgRec *r) {
 }
 
 /* Takes an (x, y, z) vector. When func_80031618() returns a record: kind = 5, f2 = 0x80, f3 = 0x42, f38 = the vector. */
-void func_80111BE0(StgPos *arg0) {
+void func_80111BE0(StgPos *vec) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -283,9 +283,9 @@ void func_80111BE0(StgPos *arg0) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 0x42;
-        fx->f38.x = (u16)arg0->x;
-        fx->f38.y = (u16)arg0->y;
-        fx->f38.z = (u16)arg0->z;
+        fx->f38.x = (u16)vec->x;
+        fx->f38.y = (u16)vec->y;
+        fx->f38.z = (u16)vec->z;
     }
 }
 
@@ -352,21 +352,21 @@ s32 func_80111D54(StgRec *r) {
  * f6E -= dmg, func_8001A050(0xA0, &pos). When f6E is 0 or below: in f32C clears mask 2 and ORs 4, f09 = 3, state and f0B = 0,
  * ORs 4 into f0C. */
 s32 func_80111DF0(StgRec *r) {
-    s32 temp_a0;
-    s32 temp_a1;
-    StgGrp328 *temp_s1;
+    s32 hit;
+    s32 dmg;
+    StgGrp328 *grp;
 
-    temp_s1 = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the sub-record at 0x328 (temp_s1->f04 is f32C; the record's own f32C is not used: it changes the code) */
-    temp_a0 = r->f340;
-    temp_a1 = temp_a0 & ((1 << 24) - 1);
+    grp = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the sub-record at 0x328 (grp->f04 is f32C; the record's own f32C is not used: it changes the code) */
+    hit = r->f340;
+    dmg = hit & ((1 << 24) - 1);
     r->fB2 = r->f6E;
-    if ((temp_a1 != 0) && (temp_a0 & 0x18000000)) {
+    if ((dmg != 0) && (hit & 0x18000000)) {
         r->f15E = 0x7FFF;
-        r->f6E = (s16)(r->f6E - temp_a1);
+        r->f6E = (s16)(r->f6E - dmg);
         func_8001A050(0xA0, &((StgMove *)r)->pos);
     }
     if (r->f6E <= 0) {
-        temp_s1->f04 = (u16)(((u16)temp_s1->f04 & 0xFFFD) | 4);
+        grp->f04 = (u16)(((u16)grp->f04 & 0xFFFD) | 4);
         r->f09 = 3;
         ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: state and f0B as one halfword */
         r->f0C = (s8)(r->f0C | 4);
@@ -507,28 +507,28 @@ void func_801121E8(StgRec *r) {
 /* State 0: state = 1, fAC = 0, f64 = 0x20, then as state 1; states 2 and up return. State 1: t = func_80031BEC(pos, &D_801253AC,
  * (f56 + f352) & 0xFFF, f64); f352 = (f352 + t) & 0xFFF; once the low halfword of t is 0: fAC = 0, state += 1, func_8001DA8C(0x609). */
 void func_8011227C(StgRec *r) {
-    s32 temp_v0;
-    s32 temp_v1;
+    s32 t;
+    s32 st;
     s32 base;
-    u8 temp_a0;
+    u8 cur;
 
-    temp_a0 = r->state;
-    temp_v1 = temp_a0 & 0xFF;
-    if (temp_v1 != 1) {
-        if (temp_v1 >= 2) {
+    cur = r->state;
+    st = cur & 0xFF;
+    if (st != 1) {
+        if (st >= 2) {
             return;
         }
-        if (temp_v1 != 0) {
+        if (st != 0) {
             return;
         }
-        r->state = (u8)(temp_a0 + 1);
+        r->state = (u8)(cur + 1);
         r->fAC = 0;
         r->f64 = 0x20;
     }
     base = (s32)r->f56 + (s16)r->f352;
-    temp_v0 = func_80031BEC((SVECTOR *)&r->pos, &D_801253AC, base & 0xFFF, r->f64);
-    r->f352 = (r->f352 + temp_v0) & 0xFFF;
-    if ((s32)((u32)temp_v0 << 16) == 0) {
+    t = func_80031BEC((SVECTOR *)&r->pos, &D_801253AC, base & 0xFFF, r->f64);
+    r->f352 = (r->f352 + t) & 0xFFF;
+    if ((s32)((u32)t << 16) == 0) {
         r->fAC = 0;
         r->state = (u8)(r->state + 1);
         func_8001DA8C(0x609);
@@ -792,6 +792,9 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_801129A4);
 #endif
 
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+/* When this record is the player's target (D_800B5334), sets f64 from its turn toward the player, clears the player's f184 and
+ * f00 mask 0x02, sets its fBD mask 0x40 and starts a scene-hold camera move (Camera_move_start_scene_hold) aimed just above
+ * f180[0]. Returns 1, else 0. */
 s32 func_80112A60(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
@@ -985,11 +988,11 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_80112F34);
  * func_8003A13C() is 0: func_80063BC8(record pos, 3, 0, f0C), func_800322A8(record, 8, 0), f09 =
  * 1, f08 += 1. Otherwise func_80032488(record). */
 void func_8011304C(StgRec *r) {
-    s16 temp_v0;
+    s16 delta;
 
-    temp_v0 = func_80031D5C((s32)D_8012BA70, (s32)r->f56, (s32)r->f64);
-    r->f56 = (s16)(((u16)r->f56 + temp_v0) & 0xFFF);
-    if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
+    delta = func_80031D5C((s32)D_8012BA70, (s32)r->f56, (s32)r->f64);
+    r->f56 = (s16)(((u16)r->f56 + delta) & 0xFFF);
+    if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_80063BC8((s32)PS1_A(&r->pos), 3, 0, (s32)r->f0C);
         func_800322A8((u8 *)r, 8, 0);
         r->f09 = 1;
@@ -1013,13 +1016,13 @@ void func_801130F4(StgRec *r) {
 /* t = func_80031D5C(f5E, f56, f64); f56 = (f56 + t) & 0xFFF. When t is 0 and func_8003A13C() is 0: func_800322A8(record, 0, 0),
  * f09 = 0, D_800B526D &= 0x7F, Player_work f00 |= 2, f08 = 1. Else func_80032488(record). */
 void func_80113158(StgRec *r) {
-    s16 temp_v0;
+    s16 delta;
     PL_WORK *pl;
 
-    temp_v0 = func_80031D5C(r->f5E, r->f56, r->f64);
-    r->f56 = (s16)(((u16)r->f56 + temp_v0) & 0xFFF);
+    delta = func_80031D5C(r->f5E, r->f56, r->f64);
+    r->f56 = (s16)(((u16)r->f56 + delta) & 0xFFF);
     pl = (PL_WORK *)D_800B51B0;
-    if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
+    if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_800322A8((u8 *)r, 0, 0);
         r->f09 = 0;
         D_800B526D &= 0x7F;

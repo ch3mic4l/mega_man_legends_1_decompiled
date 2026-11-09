@@ -842,9 +842,6 @@ extern u32 D_801378A0[];
 void func_8012B078(ObjHdr *arg0);
 void func_8012B298(StgRec *arg0);
 void func_8012B44C(StgRec *arg0);
-extern u8 D_80137A10[];
-extern u8 D_80137A12[];
-extern u8 D_80137A14[];
 void func_8012B680(StgRec *arg0);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_8012B8FC(StgRec *arg0);
@@ -1296,9 +1293,9 @@ void func_8005C230(s32);
 extern u32 D_80137A98[];
 
 /* Calls the function in D_80137A98 at index f09 with the record, then func_8005C230 with the word at f48. */
-void func_8012C9EC(StgRec *arg0) {
-    PS1_FN(StgFn, D_80137A98[arg0->f09])(arg0);
-    func_8005C230(*(s32 *)&arg0->f48); /* PS1-layout */
+void func_8012C9EC(StgRec *obj) {
+    PS1_FN(StgFn, D_80137A98[obj->f09])(obj);
+    func_8005C230(*(s32 *)&obj->f48); /* PS1-layout */
 }
 
 extern s8 D_800C1B88;

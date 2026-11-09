@@ -37,7 +37,7 @@ status 1 (`pc-game: FAIL (--dump-frame N: the run ended at vblank M)`); after a 
 Scripted input (docs/pc-port.md, "Clock and pad", "Scripted input"): `--press MOMENT BUTTON[+BUTTON...][,HOLD]` (repeatable) is the
 program's own option, passed on: the button goes down at a game moment (`pass:P` or `cd:N+K`, never a vblank number) and up HOLD passes
 of the frame loop later (default 6), through the pad core; `--trace-state` makes the program print a `pc_game: state ...` line whenever
-`Game_stage` or the stage window's word changes. `make pc-game PRESS="cd:9+400 START" TRACE=1` finds the New Game menu this way. Both
+`Game_stage` or the stage window's word changes (and `main state S step N` / `seq 0/0 playing V` lines, D9 S13). `make pc-game PRESS="cd:9+400 START" TRACE=1` finds the New Game menu this way. Both
 are headless-only (`--press` is refused with `--window`). A run with presses and no `--frames` of its own gets the bound that reaches
 its latest press (`press_bound`: `pass:P` -> P + hold + 600, a `cd:` moment -> 6000 passes; pictures asked for still mean no bound);
 afterwards `pc-game: presses: all N went down` or which never did (a press the bound cut off is a FAIL, exit 1).
@@ -409,7 +409,7 @@ def main(argv=None):
                     help="the program's own --press-file FILE: a press script (tools/pc/pressscript.py: one `MOMENT BUTTON[+BUTTON...][,HOLD]` a "
                          "line, `#` comments), repeatable; numbered with --press in the order given")
     ap.add_argument("--trace-state", action="store_true",
-                    help="the program's own --trace-state (a line at every change of Game_stage / window word)")
+                    help="the program's own --trace-state (a line at every change of Game_stage / window word, main state/step, seq 0/0 playing)")
     ap.add_argument("--card1", metavar="PATH", help="the program's own --card1 PATH: card 1 is that file, a real card that is created and saved "
                     "(default: build/pc/cards/game_run.mcd from memory, --card1-scratch)")
     ap.add_argument("--card2", metavar="PATH", help="the program's own --card2 PATH (card 2 is empty without it)")

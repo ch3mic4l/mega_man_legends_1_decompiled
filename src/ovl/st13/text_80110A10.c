@@ -4,6 +4,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/stgnear.h"
 #include "objhdr.h"
 #include "ovl/stgsteer.h"
 #include "ovl/titlectl.h"
@@ -682,22 +683,22 @@ extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 /* Returns 1 when the word at +0x350 is >= 0x64. Otherwise copies the StgPos at +0x180 to +0xC4,
  * D_800B5274 = the player position at D_800B51C4, calls func_80030418(record, Player_work, {2, 9,
- * 4}, sp10); when mask 0x10 of its result is set returns 1. Else: pos = pos2, copies the 16 bytes
+ * 4}, out); when mask 0x10 of its result is set returns 1. Else: pos = pos2, copies the 16 bytes
  * at +0x34 to +0x1C; with the byte at +0xAC nonzero func_800322A8(record, 0, 0) and f0B = 0; else
  * f0B += 1 and, at f0B >= 0x3D, func_800322A8(record, 1, 0), f09 = 0x14, the halfword at +0x34A =
  * (f56 + 0x800) & 0xFFF. Returns 0. */
 s32 func_801116A4(StgRec *r) {
-    s32 sp10[4];
-    s16 sp20[3];
+    s32 out[4];
+    s16 params[3];
     u8 n;
 
     if (*(u32 *)((u8 *)r + 0x350) /* PS1-layout */ < 0x64) {
         *(StgPos *)((u8 *)r + 0xC4) = *(StgPos *)((u8 *)r + 0x180); /* PS1-layout */
         D_800B5274 = *(StgPos *)D_800B51C4;
-        sp20[0] = 2;
-        sp20[1] = 9;
-        sp20[2] = 4;
-        if (!(func_80030418((u8 *)r, D_800B51B0, sp20, sp10) & 0x10)) {
+        params[0] = 2;
+        params[1] = 9;
+        params[2] = 4;
+        if (!(func_80030418((u8 *)r, D_800B51B0, params, out) & 0x10)) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
             *(StgWords4 *)((u8 *)r + 0x1C) = *(StgWords4 *)((u8 *)r + 0x34); /* PS1-layout: a 16-byte block move, four words */
             if (*(u8 *)((u8 *)r + 0xAC) != 0) { /* PS1-layout */
@@ -726,47 +727,39 @@ void func_8003346C(u8 *);
 s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 extern u32 D_801185D0[];
 
-/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): copies fAC to fAD, saves the previous position,
- * fixed-point position and rotation, sets f15E to 0x4210 and a random halfword at +0x4E2, runs the state handler
- * D_801185D0[f08], restarts the animation when fAC changed (func_80032304) or steps it (func_80032538), copies the extension's
- * halfword +0x38 to scratchpad+0x13C, calls func_8003346C, calls func_8002C8CC with 0x80 when f00 bit 1 is set, and with f00
- * bit 0 and extension flag 8 fires func_800341BC (0x50) from the extension. The extension word +0x14 is cleared every frame.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
-#ifdef NON_MATCHING
+/* Per-frame step of a stage object: saves the previous animation, position and rotation, runs the state handler D_801185D0[f08],
+ * restarts or steps the animation, then the common tail (func_8003346C, func_8002C8CC). With f00 bit 0 and the near-object
+ * flag it appends a near-object record from the object's position. The st00 copy is func_8010A68C; the +0x4E0 area is the typed
+ * StgNear4E0 (D7 typed sub-record ruling, 2026-10-26). */
 void func_80111814(ObjHdr *h) {
-    /* device: early address held across calls (D7), refused */
     StgRec *obj = (StgRec *)h;
-    u8 *ext;
-    StgMove *m = (StgMove *)obj;
+    StgNear4E0 *near;
+    StgMove *mv = (StgMove *)obj;
 
     obj->fAD = obj->fAC;
-    m->pos2 = m->pos;
-    m->fix2 = m->fix;
-    m->rot2 = m->rot;
+    mv->pos2 = mv->pos;
+    mv->fix2 = mv->fix;
+    mv->rot2 = mv->rot;
     obj->f15E = 0x4210;
-    *(u16 *)((u8 *)obj + 0x4E2) = rand(); /* PS1-layout */
+    ((StgNear4E0 *)((u8 *)obj + 0x4E0))->f02 = rand(); /* PS1-layout */
     PS1_FN(StgFn, D_801185D0[obj->f08])(obj);
-    ext = (u8 *)obj + 0x4E0; /* PS1-layout */
+    near = (StgNear4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     if (obj->fAD != (u8)obj->fAC) {
         func_80032304((u8 *)obj, (u8)obj->fAC, 0);
     } else {
         func_80032538(obj);
     }
-    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13C)) = *(u16 *)(ext + 0x38); /* PS1-layout */
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13C)) = near->f38;
     func_8003346C((u8 *)obj);
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x80, 0x200, 0);
     }
-    if ((obj->f00 & 1) && (*(u16 *)ext & 8)) { /* PS1-layout */
-        *(StgPos *)(ext + 0xC) = *(StgPos *)&obj->f180[0]; /* PS1-layout */
-        func_800341BC(ext + 0xC /* PS1-layout */, 0x50, 0, 0x8000, obj->f01, ext + 0x14 /* PS1-layout */, *(u16 *)(ext + 8) /* PS1-layout */ | 0x05880000, 0x800000, 0);
+    if ((obj->f00 & 1) && (near->flags & 8)) {
+        near->pos = obj->f180[0];
+        func_800341BC((u8 *)&near->pos, 0x50, 0, 0x8000, obj->f01, (u8 *)near + 0x14 /* PS1-layout */, near->attr | 0x05880000, 0x800000, 0);
     }
-    *(s32 *)(ext + 0x14) = 0; /* PS1-layout */
+    near->f14 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80110A10", func_80111814);
-#endif
 
 void func_8002F9C4(u8 *, u8 *);
 extern u32 D_8009884C;

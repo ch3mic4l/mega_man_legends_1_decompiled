@@ -521,8 +521,7 @@ void Stg_obj_init_links(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f328 = 0x26;
     *(u32 *)((u8 *)obj + 0x32C) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x330) = 0; /* PS1-layout */
@@ -1772,8 +1771,7 @@ void func_801035F4(u8 *h) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, 0);
     arg0->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    STG_SET_SCALEZ_COLOUR(arg0, 0x200, 0);
     s = (u8 *)arg0 + 0x328;
     if (arg0->f03 & 0x20) {
         *(u16 *)s = 0;

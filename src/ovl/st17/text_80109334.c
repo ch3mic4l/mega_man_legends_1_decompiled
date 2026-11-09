@@ -276,42 +276,6 @@ void func_8010976C(u8 *h, StgTabRec *cur) {
     cursor->f10 = cursor->fF;
 }
 
-extern s32 D_8011BACC[];
-
-/* Reset the first text cursor and delay, and select its script from D_8011BACC.
- * The script contents are not identified. */
-#ifdef NON_MATCHING
-void func_801098B4(u8 *record_bytes, s32 script_index) {
-    s32 v;
-
-    *(u8 *)(record_bytes + 0x4) = 0; /* PS1-layout */
-    /* device: carry temp across a store, refused 2026-11-02 */
-    v = D_8011BACC[script_index]; /* PS1-layout */
-    *(u8 *)(record_bytes + 0x5) = 0; /* PS1-layout */
-    *(s32 *)(record_bytes + 0x8) = v; /* PS1-layout */
-}
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_801098B4);
-#endif
-
-extern s32 D_8011BAEC[];
-
-/* Reset the second text cursor and delay, and select its script from D_8011BAEC.
- * The script contents are not identified. */
-#ifdef NON_MATCHING
-void func_801098D4(u8 *record_bytes, s32 script_index) {
-    s32 v;
-
-    *(u8 *)(record_bytes + 0x6) = 0; /* PS1-layout */
-    /* device: carry temp across a store, refused 2026-11-02 */
-    v = D_8011BAEC[script_index]; /* PS1-layout */
-    *(u8 *)(record_bytes + 0x7) = 0; /* PS1-layout */
-    *(s32 *)(record_bytes + 0xC) = v; /* PS1-layout */
-}
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_801098D4);
-#endif
-
 /* A two-line text cursor (PS1-layout): per line a byte index into the string at f08 / f0C, and a delay; 0x7E ends a line's text, 0x7F wraps it. */
 typedef struct {
     u8 pad00[4];
@@ -323,6 +287,30 @@ typedef struct {
     u32 f0C;    /* 0x0C, address of the second text */
 } St17TextCur;
 PS1_LAYOUT(St17TextCur, 0x10);
+
+extern s32 D_8011BACC[];
+
+/* Reset the first text cursor and delay, and select its script from D_8011BACC.
+ * The script contents are not identified. */
+void func_801098B4(u8 *record_bytes, s32 script_index) {
+    St17TextCur *cur = (St17TextCur *)record_bytes;
+
+    cur->f04 = 0;
+    cur->f08 = D_8011BACC[script_index];
+    cur->f05 = 0;
+}
+
+extern s32 D_8011BAEC[];
+
+/* Reset the second text cursor and delay, and select its script from D_8011BAEC.
+ * The script contents are not identified. */
+void func_801098D4(u8 *record_bytes, s32 script_index) {
+    St17TextCur *cur = (St17TextCur *)record_bytes;
+
+    cur->f06 = 0;
+    cur->f0C = D_8011BAEC[script_index];
+    cur->f07 = 0;
+}
 
 /* Step two delayed byte-script cursors, passing their current bytes through
  * func_8002D404 and func_8002D320 with the owner f88. Values 0x7E/0x7F are script
@@ -824,23 +812,27 @@ void St17_apply_first_hit(StgRec *);
 void func_8010A884(StgRec *);
 extern u32 D_8011BCE0[];
 
-void func_8010A6D0(StgRec *arg0) {
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->f15E = 0x4210;
-    arg0->fAD = arg0->fAC;
-    St17_apply_first_hit(arg0);
-    PS1_FN(StgFn, D_8011BCE0[arg0->f09])(arg0);
+/* Per-frame update: saves the transform as the previous-frame copy, applies a pending hit
+ * (St17_apply_first_hit) and runs the D_8011BCE0 handler for state f09. Then calls
+ * func_800322A8 when the handler changed the byte fAC, else func_80032488, and
+ * func_8010A884 unless f08 is 2 or f09 is 3. */
+void func_8010A6D0(StgRec *obj) {
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->f15E = 0x4210;
+    obj->fAD = obj->fAC;
+    St17_apply_first_hit(obj);
+    PS1_FN(StgFn, D_8011BCE0[obj->f09])(obj);
     /* NEEDED: no first cast: 14 lines, 284 vs 276 B; no call-argument cast:
      * 5 lines, 284 vs 276 B (the fAC view is signed, the asm reads it with lbu). */
-    if ((u8)arg0->fAC != arg0->fAD) {
-        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+    if ((u8)obj->fAC != obj->fAD) {
+        func_800322A8((u8 *)obj, (u8)obj->fAC, 0);
     } else {
-        func_80032488(arg0);
+        func_80032488(obj);
     }
-    if ((arg0->f08 != 2) && (arg0->f09 != 3)) {
-        func_8010A884(arg0);
+    if ((obj->f08 != 2) && (obj->f09 != 3)) {
+        func_8010A884(obj);
     }
 }
 void func_8010B68C(StgRec *);
@@ -1425,7 +1417,7 @@ void func_8010B7A4(u8 *a0) {
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B7A4);
 #endif
 
-void func_8010BA40(StgRec *arg0, s32 arg1, s32 arg2);
+void func_8010BA40(StgRec *obj, s32 slot, s32 angle_idx);
 
 /* At or below the f80 threshold, count down +0x4E4 and periodically call
  * func_8010BA40 twice with a value chosen from f80 thresholds, then play sound 0x1A5.
@@ -1467,34 +1459,37 @@ extern s16 D_8011BD64[4];
 extern s16 D_8011BD6C[4];
 extern s16 D_8011BD6E[3];
 
-void func_8010BA40(StgRec *arg0, s32 arg1, s32 arg2) {
-    StgPos32Arr sp18;
-    StgPosArr sp28;
+/* Spawns a moving record from the func_80031518 pool at the f180 point of obj that slot
+ * picks, aimed along f56 turned by the D_8011BD64 spread (Offset_rotate_y, func_80030150)
+ * and placed with func_8002FFC4. Writes only the new record; nothing when the pool is empty. */
+void func_8010BA40(StgRec *obj, s32 slot, s32 angle_idx) {
+    StgPos32Arr offs;
+    StgPosArr pt;
     StgRec *o;
 
     /* the call is written in each arm: a shared angle local compiles to a shorter sequence */
-    if (arg1 == 0) {
-        Offset_rotate_y(sp18.values, (arg0->f56 - D_8011BD64[arg2]) & 0xFFF, 0x400, 0, 0);
+    if (slot == 0) {
+        Offset_rotate_y(offs.values, (obj->f56 - D_8011BD64[angle_idx]) & 0xFFF, 0x400, 0, 0);
     } else {
-        Offset_rotate_y(sp18.values, (arg0->f56 + D_8011BD64[arg2]) & 0xFFF, 0x400, 0, 0);
+        Offset_rotate_y(offs.values, (obj->f56 + D_8011BD64[angle_idx]) & 0xFFF, 0x400, 0, 0);
     }
-    func_80030150(sp18.values, sp28.values);
+    func_80030150(offs.values, pt.values);
     o = (StgRec *)func_80031518();
     if (o != NULL) {
         o->f00 = 3;
         o->f02 = 1;
         o->f04 = 0;
         o->f0F = 4;
-        o->pos.x = arg0->f180[D_8011BD60[arg1]].vx;
-        o->pos.y = arg0->f180[D_8011BD60[arg1]].vy - 8;
-        o->pos.z = arg0->f180[D_8011BD60[arg1]].vz;
+        o->pos.x = obj->f180[D_8011BD60[slot]].vx;
+        o->pos.y = obj->f180[D_8011BD60[slot]].vy - 8;
+        o->pos.z = obj->f180[D_8011BD60[slot]].vz;
         o->f1C = (u32)(s32)o->pos.x << 0x10;
         o->f20 = (u32)(s32)o->pos.y << 0x10;
         o->f24 = (u32)(s32)o->pos.z << 0x10;
-        func_8002FFC4((s16 *)&o->pos, (s32 *)((u8 *)o + 0x1C) /* PS1-layout */, arg0->f56, D_8011BD6C[arg1 * 2], 0, D_8011BD6E[arg1 * 2]);
-        o->f44 = (u32)(s32)sp28.point.x << 8;
+        func_8002FFC4((s16 *)&o->pos, (s32 *)((u8 *)o + 0x1C) /* PS1-layout */, obj->f56, D_8011BD6C[slot * 2], 0, D_8011BD6E[slot * 2]);
+        o->f44 = (u32)(s32)pt.point.x << 8;
         o->f46 = 0x3000;
-        o->f48 = (u32)(s32)sp28.point.z << 8;
+        o->f48 = (u32)(s32)pt.point.z << 8;
         o->f4C = 0;
         o->f4E = 0;
         o->f50 = 0;
@@ -1527,13 +1522,17 @@ extern u16 D_8011BD94[4];
 extern s16 D_8011BD9C[8];
 extern u16 D_8011BDAC[8];
 
+/* Spawns a moving record from the func_80031518 pool at the f180[5] point of r, aimed along
+ * f56 turned by a random D_8011BD9C spread (Offset_rotate_y, func_80030150), with v picking
+ * its height and placement (func_8002FFC4). Called in pairs by func_8010BC00; writes only
+ * the new record, nothing when the pool is empty. */
 void func_8010BC84(StgRec *r, s32 v) {
-    s32 sp18[4];
-    s16 sp28[4]; /* the fourth halfword is the pad of the 8-byte position pair; it fills the frame */
+    s32 offs[4];
+    s16 pt[4]; /* the fourth halfword is the pad of the 8-byte position pair; it fills the frame */
     StgRec *o;
 
-    Offset_rotate_y(sp18, (r->f56 + D_8011BD9C[rand() & 7]) & 0xFFF, 0x400, 0, 0);
-    func_80030150(sp18, sp28);
+    Offset_rotate_y(offs, (r->f56 + D_8011BD9C[rand() & 7]) & 0xFFF, 0x400, 0, 0);
+    func_80030150(offs, pt);
     o = (StgRec *)func_80031518();
     if (o != NULL) {
         o->f00 = 3;
@@ -1547,9 +1546,9 @@ void func_8010BC84(StgRec *r, s32 v) {
         o->f20 = (u32)(s32)o->pos.y << 0x10;
         o->f24 = (u32)(s32)o->pos.z << 0x10;
         func_8002FFC4((s16 *)&o->pos, (s32 *)((u8 *)o + 0x1C) /* PS1-layout */, r->f56, D_8011BD74[v * 2], 0, D_8011BD76[v * 2]);
-        o->f44 = (u32)(u16)sp28[0] << 8;
+        o->f44 = (u32)(u16)pt[0] << 8;
         o->f46 = D_8011BDAC[rand() & 7];
-        o->f48 = (u32)(u16)sp28[2] << 8;
+        o->f48 = (u32)(u16)pt[2] << 8;
         o->f4C = 0;
         o->f4E = 0;
         o->f50 = 0;

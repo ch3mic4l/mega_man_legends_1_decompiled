@@ -195,6 +195,10 @@ when a function your lane's own range changed conflicts with master, and name th
       (st06 `func_8010DD70`, `func_8010E234`, `func_80112C9C`, `func_80112F34`, copies st06 `func_8010C0F4` and st05
       `func_80116A2C`) stays FUNCTIONAL. A MATCHING function that still uses the cast word store at +0x15C is demoted by a later sweep. devicelint D14 flags a cast
       word store or read at +0x15C (`*(u32 *)((u8 *)X + 0x15C)`, `*(u32 *)&X->f15C`).
+  - User 2026-11-07 (asm-pair question; the orchestrator's option 1, user-approved):
+    - Allowed, for main `func_80017820` (`$sp` below a limit) and `func_80017860` (a `break` trap) only: a named PS1 asm macro in
+      `include/ps1ops.h`, inline asm under `!VERSION_PC && !PERMUTER && !M2CTX` like `include/gte.h`, native C on PC. Both are
+      architectural (a stack-pointer read, a trap); no C form exists. Inline asm stays forbidden everywhere else.
   - User 2026-11-07 (retry16d questions; the orchestrator's recommendations, user-approved):
     - Allowed (narrow reopening of the 11-04 D14 refusal): the one named macro `STG_SET_SCALEZ_COLOUR(rec, z, colour)` in
       `include/ovl/stgrec.h`, which sets f15C (scale z) and f15E (colour) together. PS1: one word store (the cast lives only in the
@@ -203,6 +207,25 @@ when a function your lane's own range changed conflicts with master, and name th
     - Unchanged: the 11-03 early-LOAD allowance does not extend to an address kept across a call (a one-use row pointer formed before
       `rand()`). The 6 countdowns (st0a `func_801056F0`, st0f `func_80101C4C`, st1c `func_801010C0`, st04 `func_80102E34`, st12
       `func_801027E0`, st11 `func_801022CC`) stay FUNCTIONAL.
+  - User 2026-11-07 (frame-sibling question; the orchestrator's recommendation, user-approved):
+    - A frame gap may cite a sibling only when the sibling is in the same source file (11-01/11-02 rulings narrowed). Kept MATCHING:
+      `Contact_move_target` (sibling `func_8004BDC8`, same file game_800485E4.c). Demoted to FUNCTIONAL: `func_800433FC`
+      (game_800426F8.c) and `func_80030D30` (game_8002D004.c), whose sibling `func_8003EEC0` is in game_8003BE40.c.
+  - User 2026-11-08 (retry18/pairstudy1/retry20c questions; the orchestrator's recommendations, user-approved):
+    - Allowed: a typed sub-record pointer computed once and passed unchanged to **at least two** calls. The pointer has a real type and
+      goes without a cast to a parameter of that type. A single call stays refused (FUNCTIONAL), and so does any field access through it
+      that the other rulings do not cover.
+    - Allowed: the named macros `STG_SET_HALF_PAIR` and `STG_SET_BYTE_PAIR` (`include/ovl/stgrec.h`), built like
+      `STG_SET_SCALEZ_COLOUR`: one store on PS1 with the cast only in the macro, two plain stores on PC. Both fields on the same base,
+      adjacent, the pair aligned, no negative low half. Refused: a `STG_CLEAR_WORD` macro, and every hand-written cast store (devicelint D14).
+    - Allowed, for the `func_800D935C` family only (9 copies, 244 B): one named macro for the original's three halfword self-stores of
+      `pos.x/y/z`. The bare `x = x;` stays refused (devicelint D2).
+  - 2026-11-08, retry16b questions (orchestrator calls from the user's 11-07 "all to C" and earlier rulings):
+    - The st13/st14 `func_8010D9F8` tails (entered only through stale jals in copies of st0e spark-ring code): a FUNCTIONAL
+      `#ifdef NON_MATCHING` body per symbol that stops on PC through the existing stop path; the PS1 side keeps `INCLUDE_ASM`.
+    - Refused, as earlier: a carry temp across a store (11-02; st17 `func_8010D908` demoted to FUNCTIONAL), a byte-offset cast read
+      (11-03; st17 `func_80117AA4`, st19 `func_80111C08` stay FUNCTIONAL), and a two-word copy through `(u32 *)&p` (st0b
+      `func_8011602C` stays FUNCTIONAL).
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises

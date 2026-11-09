@@ -40,12 +40,19 @@ s32 pc_snd_find(const char *name);
 /* the recording, shared by libsnd.c and libspu.c */
 void pc_snd_note(PcSndFn fn, s32 a, s32 b, s32 c);
 void pc_snd_note4(PcSndFn fn, s32 a, s32 b, s32 c, s32 d);
+/* A trace hook (pc_game --trace-sound, D9 S13): observer(fn, a, b, c, d) runs at every recorded call, with the arguments as
+ * recorded. NULL (the default) turns it off; pc_snd_reset leaves it set. */
+typedef void (*PcSndCallObserver)(PcSndFn fn, s32 a, s32 b, s32 c, s32 d);
+void pc_snd_observe_calls(PcSndCallObserver observer);
 
 /* back to the state of a fresh program: nothing recorded, no bank open, no voice reserved, no sequence table */
 void pc_snd_reset(void);
 
 /* S6 calls once per nominal 60 Hz sound tick, after the game vsync callback. No SDL clock dependence. */
 void pc_snd_seq_tick(void);
+/* the sound ticks since pc_snd_seq_reset, and 1 while pc_snd_seq_tick runs (its queued key flush included), else 0 */
+u32 pc_snd_seq_now(void);
+int pc_snd_seq_in_tick(void);
 
 /* the voices SsSetReservedVoice last set */
 s32 pc_snd_reserved_voices(void);

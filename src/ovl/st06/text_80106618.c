@@ -635,13 +635,13 @@ void func_80107834(StgHdlRec *h) {
  * D_800BC7F0 = D_801247D8[f06], func_80017C30(1); f04 = 3, f08 = 1, f10 = 0, f09 = 0, fA4 (+0xA4) = &D_801247F4 and
  * func_8001DCD0(f06 + 0x243). */
 void func_80107908(StgHdlRec *h) {
-    u8 temp_v0;
+    u8 sel;
 
     if (D_80098A72 == 0) {
         func_80031824(PS1_P(u8, *(u32 *)((u8 *)h + 0x24 + ((StgRec *)h)->f06 * 4))); /* PS1-layout */
-        temp_v0 = func_80107DB0();
-        ((StgRec *)h)->f06 = temp_v0;
-        func_8001EAE8(D_80124634 + (temp_v0 & 0xFF) * 0x14);
+        sel = func_80107DB0();
+        ((StgRec *)h)->f06 = sel;
+        func_8001EAE8(D_80124634 + (sel & 0xFF) * 0x14);
         D_800B55E8 = (s16) *(s32 *)(D_801245FC + (((StgRec *)h)->f06 << 4));
         D_800B55EA = (s16) *(s32 *)(D_80124600 + (((StgRec *)h)->f06 << 4));
         D_800B55EC = (s16) *(s32 *)(D_80124604 + (((StgRec *)h)->f06 << 4));

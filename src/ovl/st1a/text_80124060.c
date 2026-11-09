@@ -947,15 +947,15 @@ void func_80125B34(StgRec *record) {
 
 /* When Sce_flag_test(0x7B1) != 0 and the word at +0x44 equals Map_cell_tile(player pos): f08 = 2,
  * f0B = 0x10, func_8001DA8C(0x7B2), func_8001A050(0x105, &f38). */
-void func_80125B50(StgRec *arg0) {
+void func_80125B50(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st09:func_80119390, st09:func_80119D6C, st0e:func_8010D118 (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
-    if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
-        arg0->f08 = 2;
-        arg0->f0B = 0x10;
+    if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)rec + 0x44) == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
+        rec->f08 = 2;
+        rec->f0B = 0x10;
         func_8001DA8C(0x7B2U);
-        func_8001A050(0x105, &arg0->f38);
+        func_8001A050(0x105, &rec->f38);
     }
 }
 
@@ -1166,15 +1166,15 @@ void func_80126224(ObjHdr *h) {
 
 /* f00 |= 6; func_8002F9C4(rec, NULL); f40 = 0x808080; when f03 == 0: f38.y = 0x100; f09 = 0; f08 =
  * (u8)(f08 + 1). */
-void func_80126288(StgRec *arg0, void *arg1, void *arg2) {
-    arg0->f00 |= 6;
-    func_8002F9C4((u8 *)arg0, NULL);
-    arg0->f40 = 0x808080;
-    if (arg0->f03 == 0) {
-        arg0->f38.y = 0x100;
+void func_80126288(StgRec *rec, void *scene, void *block) {
+    rec->f00 |= 6;
+    func_8002F9C4((u8 *)rec, NULL);
+    rec->f40 = 0x808080;
+    if (rec->f03 == 0) {
+        rec->f38.y = 0x100;
     }
-    arg0->f09 = 0;
-    arg0->f08 = (u8) (arg0->f08 + 1);
+    rec->f09 = 0;
+    rec->f08 = (u8) (rec->f08 + 1);
 }
 
 /* Calls D_801335C8[f3](fx, scene_data, sub_data). */
@@ -1674,21 +1674,21 @@ void func_801270D4(StgFx *fx) {
 /* Copies f08, f0E and f40 from the record whose address is the word at +0x44; then when (s8)f0E ==
  * 0, f00 &= 0xFD, otherwise f00 |= 2. */
 void func_801272A4(StgFx *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *rec = (StgRec *)h;
 
-    u8 var_v0;
-    StgRec *temp_v1;
+    u8 f00_val;
+    StgRec *src;
 
-    temp_v1 = PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x44)); /* PS1-layout: a word over f44 and f46 */
-    arg0->f08 = temp_v1->f08;
-    arg0->f0E = temp_v1->f0E;
-    arg0->f40 = temp_v1->f40;
-    if ((s8)arg0->f0E == 0) {
-        var_v0 = arg0->f00 & 0xFD;
+    src = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x44)); /* PS1-layout: a word over f44 and f46 */
+    rec->f08 = src->f08;
+    rec->f0E = src->f0E;
+    rec->f40 = src->f40;
+    if ((s8)rec->f0E == 0) {
+        f00_val = rec->f00 & 0xFD;
     } else {
-        var_v0 = arg0->f00 | 2;
+        f00_val = rec->f00 | 2;
     }
-    arg0->f00 = var_v0;
+    rec->f00 = f00_val;
 }
 
 /* State handler of a stage object (indexed by f09 through a table; caller not visible

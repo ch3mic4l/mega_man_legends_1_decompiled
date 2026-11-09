@@ -249,6 +249,9 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010D7E8);
 #endif
 
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+/* When this record is the player's target (D_800B5334), sets f64 from its turn toward the player, clears the player's f184 and
+ * f00 mask 0x02, sets its fBD mask 0x40 and starts a scene-hold camera move (Camera_move_start_scene_hold) aimed just above
+ * f180[0]. Returns 1, else 0. */
 s32 func_8010D8A4(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
@@ -440,11 +443,11 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010DD70);
 /* Adds func_80031D5C(D_8012BA30, f56, f64) to f56 (& 0xFFF). When that result is 0 as an s16 and func_8003A13C() == 0:
  * func_80063BC8(&pos, 3, 0, f0C), func_800322A8(rec, 8, 0), f09 = 1, f08 += 1 and return. Otherwise func_80032488(rec). */
 void func_8010DE88(StgRec *r) {
-    s16 temp_v0;
+    s16 delta;
 
-    temp_v0 = func_80031D5C((s32)D_8012BA30, (s32)r->f56, (s32)r->f64);
-    r->f56 = (s16)(((u16)r->f56 + temp_v0) & 0xFFF);
-    if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
+    delta = func_80031D5C((s32)D_8012BA30, (s32)r->f56, (s32)r->f64);
+    r->f56 = (s16)(((u16)r->f56 + delta) & 0xFFF);
+    if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_80063BC8((s32)PS1_A(&r->pos), 3, 0, (s32)r->f0C);
         func_800322A8((u8 *)r, 8, 0);
         r->f09 = 1;
@@ -470,13 +473,13 @@ void func_8010DF30(StgRec *r) {
  * func_800322A8(record, 0, 0), f09 = 0, clears mask 0x80 of D_800B526D, ORs 2 into the player's f00 and sets f08 = 1;
  * otherwise func_80032488(record). */
 void func_8010DF94(StgRec *r) {
-    s16 temp_v0;
+    s16 delta;
     PL_WORK *pl;
 
-    temp_v0 = func_80031D5C(r->f5E, r->f56, r->f64);
-    r->f56 = (s16)(((u16)r->f56 + temp_v0) & 0xFFF);
+    delta = func_80031D5C(r->f5E, r->f56, r->f64);
+    r->f56 = (s16)(((u16)r->f56 + delta) & 0xFFF);
     pl = (PL_WORK *)D_800B51B0;
-    if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
+    if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_800322A8((u8 *)r, 0, 0);
         r->f09 = 0;
         D_800B526D &= 0x7F;

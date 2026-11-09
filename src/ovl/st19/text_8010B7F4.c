@@ -510,7 +510,9 @@ typedef struct {
 extern u32 D_80118190[];
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-/* The same function as st03's func_80111B64 (identical asm: tools/families.py). */
+/* The per-tick step: runs the state handler D_80118190[f08], keeps the record's +0x8C matrix current
+ * (RotMatrixYXZ) and, by its f00 flags, calls func_80051B68 and func_8002C8CC.
+ * The same function as st03's func_80111B64 (identical asm: tools/families.py). */
 void func_8010BE34(StgFx *fx_rec) {
     VECTOR scale;
     MATRIX *mtx;
@@ -548,7 +550,9 @@ void func_8010BE34(StgFx *fx_rec) {
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80118214[];
 extern u8 D_80118220[];
-/* The same function as st05's func_801241A8 (identical asm: tools/families.py). */
+/* Init: registers the record in the stage bank (func_8002F9C4), takes its values from D_80118214 and
+ * D_80118220, and starts it in step 3 (f0D nonzero) or 1.
+ * The same function as st05's func_801241A8 (identical asm: tools/families.py). */
 void func_8010BF7C(StgRec *r) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
     *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
@@ -755,7 +759,9 @@ extern u8 D_80118248[13];
 extern u8 D_80118249[13];
 extern u8 D_8011824A[13];
 extern u8 D_8011824B[13];
-/* The same function as st04's func_80108D18 (identical asm: tools/families.py). */
+/* A countdown on f0B that turns the record's +0x18 matrix (RotMatrixY) and offsets 4 entries by the
+ * D_80118248 table; at 0 it advances the state.
+ * The same function as st04's func_80108D18 (identical asm: tools/families.py). */
 void func_8010C5C8(StgRec *r) {
     s32 i;
     s32 tab;
@@ -890,7 +896,7 @@ typedef struct {
     u32 f4C;      /* 0x4C */
 } St05Orb;
 PS1_LAYOUT(St05Orb, 0x50);
-#define ORB ((St05Orb *)arg0)
+#define ORB ((St05Orb *)rec)
 extern u8 D_80118274[];
 void func_80031A4C(u8 *arg0);
 /* Init: f00 |= 6, func_8002F9C4(rec, rec + 3), matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0,
@@ -898,7 +904,7 @@ void func_80031A4C(u8 *arg0);
  * f08++. If Game_stage == 0x105, with t = f0D * 4: if Sce_flag_test(t + 0x681), func_80031A4C(rec) and return;
  * else if Sce_flag_test(t + 0x682), f0C |= 2, f03 += 4 and func_8002F9C4(rec, rec + 3); else if
  * Sce_flag_test(t + 0x683), f0C |= 1. */
-void func_8010C950(StgRec *arg0) {
+void func_8010C950(StgRec *rec) {
     /* unused frame slot shared with the sibling functions func_8010DA30, func_8010E404 (in this unit): the same 48 B frame, registers saved at sp+32/36/40/44, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
     s32 t;
@@ -975,7 +981,10 @@ void func_8010CB64(StgRec *obj) {
 }
 
 extern s32 D_8008CACC[];
-/* The same function as st05's func_80127F58 (identical asm: tools/families.py). */
+/* Starts the selected message D_8008CACC[f0B] (func_8005382C), controls the player's state until it
+ * finishes (mask 0x08000000 of D_80098A58, func_8003A13C), and stops the messages (Moji_work_stop_all)
+ * and resets the controller when the player cancels.
+ * The same function as st05's func_80127F58 (identical asm: tools/families.py). */
 void func_8010CBA0(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1446,12 +1455,12 @@ void func_8010D718(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80118290[obj->f08])(obj);
 }
 
-#define ORB ((St05Orb *)arg0)
+#define ORB ((St05Orb *)rec)
 extern u8 D_801182B4[];
 /* Init on ORB: f00 |= 6; if f03 == 0, f44 = f3E and f3E = 0. func_8002F9C4(ORB, ORB + 3), matrix words m[0..7] =
  * 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0, RotMatrixY(f0F << 6, m), f40 = 0x808080, f10 = D_801182B4,
  * f48 = f4C = 0, f08++. */
-void func_8010D754(StgRec *arg0) {
+void func_8010D754(StgRec *rec) {
     /* unused frame slot shared with the sibling functions func_8010E320 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
     s32 h;
@@ -1553,7 +1562,10 @@ void func_8010D98C(StgRec *r) {
 
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-/* The same function as st05's func_80128DE8 (identical asm: tools/families.py). */
+/* Controls the player for a scene: once the player's action ends (func_80042238), starts the scene chosen
+ * by func_8010E110 (func_80063BC8 or func_8005C150, some values also func_8001DA8C), and releases the
+ * player (func_80042314) and resets this object when it finishes (mask 0x08000000 of D_80098A58).
+ * The same function as st05's func_80128DE8 (identical asm: tools/families.py). */
 void func_8010DA30(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s8 v; /* signed byte as the original loads it; an s32 changes 25 lines (4 bytes shorter) */
@@ -2385,9 +2397,11 @@ void func_8010F354(StgRec *h) {
     func_80031988((u8 *)h);
 }
 
-/* The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
+/* A spawner: makes kind-3 copies of this record at random offsets from pool records (func_80031618)
+ * until its count f09 reaches 7, and frees itself (func_80031988) when done.
+ * The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
 void func_8010F404(StgRec *r) {
-    StgFx *fx; /* every use of arg0 is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
+    StgFx *fx; /* every use of r is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
 
     if (((StgFx *)r)->f09 < 7U) {
         if (!(((StgFx *)r)->f09 & 3)) {
