@@ -99,4 +99,21 @@ void func_80111898(ObjHdr *h);
 /* The per-frame step of the class-0x60 objects with the motion block copied and the matrix rebuilt (src/ovl/st05/text_8011A194.c): an entry of the dispatch table D_8012DB2C, so ObjCall (same assert). */
 void func_801228EC(ObjHdr *h);
 
+/* One row of the st05 stage-entry table D_801379E4 (three rows, 0x34 bytes each, ending at D_80137A80; the index is the object's signed byte f0F).
+ * The list and pairs words are addresses read from the overlay's data (rule C1). */
+typedef struct {
+    u32 list;     /* +0x00 address of the Ent6 list */
+    u32 pairs;    /* +0x04 address of the (x, z) halfword pairs */
+    u32 limit[4]; /* +0x08 timer limits per count (D_800C1BA0[index].count) */
+    u32 f18[4];   /* +0x18 per-count values passed to func_8005C224 */
+    u8 f28;       /* +0x28 passed to func_8005C218 */
+    u8 pad29[3];
+    u16 posX;     /* +0x2C the player position and y-rotation func_8012B680 sets */
+    u16 posZ;
+    u16 rotY;
+    u16 pad32;
+} St05Row;
+PS1_LAYOUT(St05Row, 0x34);
+extern St05Row D_801379E4[];
+
 #endif

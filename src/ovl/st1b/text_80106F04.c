@@ -66,9 +66,8 @@ void func_80106F04(StgRec *obj) {
 }
 
 /* Init: f54, f58 = 0; f64 = 0x80; f00 |= 2; func_8002F9C4(rec, NULL); f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210; f78 = 0; pos.y = func_80048E6C(rec), f20 = pos.y << 16; f6E, fB0, fB2 = 0; f10 = D_8010E7B4; func_800322A8(rec, 3, 0); state = 0. */
-#ifdef NON_MATCHING
 void func_8010706C(StgRec *obj) {
-    s16 pos_y;
+    s32 pos_y;
 
     obj->f54 = 0;
     obj->f58 = 0;
@@ -76,8 +75,7 @@ void func_8010706C(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = 0;
     pos_y = func_80048E6C((u8 *)obj);
@@ -90,9 +88,6 @@ void func_8010706C(StgRec *obj) {
     func_800322A8((u8 *)obj, 3, 0);
     obj->state = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_80106F04", func_8010706C);
-#endif
 
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
 s32 func_80107114(StgRec *obj) {
@@ -135,33 +130,36 @@ void func_80107244(ObjHdr *h) {
 }
 
 /* Init: f54, f56, f58 = 0; f64 = 0x80; f00 |= 2; f66 = (rand() & 0xF) - 8; func_8002F9C4(rec, NULL); f158 = 0x01800180, the word at +0x15C = 0x180, f15E = 0x4210; f78 = 0; pos.y = func_80048E6C(rec) - 0x64, f20 = pos.y << 16; pos is copied to +0x364; f6E, fB0, fB2 = 0; f44 = 0x10; f46, f48 = 0; the halfword at +0x34C = (rand() & 0x7F) | 1; func_800322A8(rec, 0, 0); f08 = 1; f0B = 0. */
+/* FUNCTIONAL: the original copies pos to +0x364 with two lw/sw pairs; the field copies give lh/sh (cast struct copy over typed fields refused 2026-11-04). */
 #ifdef NON_MATCHING
 void func_80107334(StgRec *obj) {
-    s16 pos_y;
+    s32 pos_y;
 
     obj->f54 = 0;
     obj->f56 = 0;
     obj->f58 = 0;
     obj->f64 = 0x80;
     obj->f00 |= 2;
-    obj->f66 = (s16) ((rand() & 0xF) - 8);
+    obj->f66 = (rand() & 0xF) - 8;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x01800180;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x180; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(obj, 0x180, 0);
     obj->f15E = 0x4210;
     obj->f78 = 0;
     pos_y = func_80048E6C((u8 *)obj) - 0x64;
     obj->pos.y = pos_y;
     obj->f20 = (u32)(s32)pos_y << 0x10;
-    *(StgPos *)((u8 *)obj + 0x364) = obj->pos; /* PS1-layout */
+    obj->f364 = obj->pos.x;
+    obj->f366 = obj->pos.y;
+    obj->f368 = obj->pos.z;
+    obj->f36A = obj->pos.w;
     obj->f6E = 0;
     obj->fB0 = 0;
     obj->fB2 = 0;
     obj->f44 = 0x10;
     obj->f46 = 0;
     obj->f48 = 0;
-    *(s16 *)((u8 *)obj + 0x34C) = (s16) ((rand() & 0x7F) | 1); /* PS1-layout */
+    obj->sub.f4 = (rand() & 0x7F) | 1;
     func_800322A8((u8 *)obj, 0, 0);
     obj->f08 = 1;
     obj->f0B = 0;

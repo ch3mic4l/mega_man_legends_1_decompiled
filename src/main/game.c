@@ -362,7 +362,127 @@ void func_80012424(void) {
     }
 }
 
+#ifdef NON_MATCHING
+typedef struct {
+    u8 x, y, z, pad; /* text position: column (x 8 px), row, and the z field at bit 17 */
+    u32 str;         /* PS1 address of the label (C1) */
+} CrashRow;
+PS1_LAYOUT(CrashRow, 8);
+extern CrashRow D_80080730[]; /* the 37 fixed labels of the register page */
+extern CrashRow D_80080858[]; /* the title row, then the two break-code messages (0x1C00, 0x1800) */
+extern u8 D_800979A4[];       /* "%08x" */
+extern u16 D_800C0D92[];      /* pad bits of the second PadState record (D_800C0D68 + 0x2A): bit 0 pages, bit 0x1000 toggles */
+extern s8 D_800987D4[];
+extern u32 D_80010000[];      /* 16 PS1 addresses of the exception-code names */
+void func_80020A40(void);
+void func_80012988(u32 *cursor);
+void func_80012A5C(u32 addr, s32 mode);
+
+#define CRASH_POS(r) (((u32)(r).x << 3) | ((u32)(r).y << 12) | ((u32)(r).z << 17))
+
+/* The crash screen, handler of event 0xF0000010: copies the 16 exception-code names and the faulting thread's 48 TCB words, resets
+ * both display buffers, then loops forever drawing the register page (cause, EPC, registers) or, on pages 1-3, a memory dump; pad bit 0 turns the
+ * page, bit 0x1000 switches the dump between RAM and scratchpad. FUNCTIONAL (test src/pc/functest/func_8001246C.c); PC_HOOK(frame)
+ * at the loop top is the PC build's bounded exit (empty on PS1); the TCB and frame buffers are reached as PS1 addresses (C1). */
+s32 func_8001246C(void) {
+    u32 names[16];
+    u32 cursors[2];
+    u32 regs[48];
+    u32 *tcb;
+    u32 cause, epc, code, toggle, page, buf, pad, hi, col;
+    s32 i;
+    CrashRow *t;
+    u8 *cur_buf;
+
+    for (i = 0; i < 16; i++) {
+        names[i] = D_80010000[i];
+    }
+    tcb = PS1_P(u32, *PS1_P(u32, *(u32 *)MEMMAP_PTR(PS1_KSEG0_BASE + PS1_KVAR_PCB)));
+    for (i = 0; i < 48; i++) {
+        regs[i] = tcb[i];
+    }
+    cause = tcb[0x98 / 4];
+    epc = tcb[0x88 / 4];
+    ExitCriticalSection();
+    toggle = 0;
+    cursors[0] = PS1_KSEG0_BASE;
+    cursors[1] = PS1_SCRATCH_BASE;
+    D_800C0C48[0].draw.ofs[1] = 0;
+    D_800C0C48[0].draw.clip.y = 0;
+    D_800C0C48[0].disp.disp.y = 0x100;
+    D_800C0C48[0].draw.isbg = 1;
+    D_800C0C48[0].draw.dtd = 0;
+    D_800C0C48[0].draw.dfe = 1;
+    D_800C0C48[1].draw.ofs[1] = 0x100;
+    D_800C0C48[1].draw.clip.y = 0x100;
+    D_800C0C48[1].disp.disp.y = 0;
+    D_800C0C48[1].draw.isbg = 1;
+    D_800C0C48[1].draw.dtd = 0;
+    D_800C0C48[1].draw.dfe = 1;
+    D_80098824[0] = 0;
+    func_80020A40();
+    page = 0;
+    t = D_80080858;
+    code = (cause >> 2) & 0xF;
+    cur_buf = (u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+    for (;;) {
+        PC_HOOK(frame);
+        VSync(0);
+        PutDispEnv(&PS1_P(GameDB, D_80098934[0])->disp); /* the asm reloads D_80098934 for each call */
+        PutDrawEnv(&PS1_P(GameDB, D_80098934[0])->draw);
+        DrawOTag(&PS1_P(GameDB, D_80098934[0])->ot[7]);
+        Pads_update();
+        buf = *cur_buf ^ 1;
+        D_80098934[0] = PS1_A(&D_800C0C48[buf]);
+        *cur_buf = buf;
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + (buf << 12));
+        ClearOTagR(D_800C0C48[buf].ot, 8);
+        ClearOTagR(D_800A4D40 + ((u32)*cur_buf << 12), 0x1000);
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = CRASH_PRIM_BUF + ((u32)*cur_buf << 17);
+        func_800203A8();
+        D_800987D4[0] = 0;
+        func_8001FE38(CRASH_POS(t[0]), PS1_P(u8, t[0].str), names[code]);
+        pad = D_800C0D92[0];
+        if (pad & 1) {
+            page = (page + 1) & 3;
+        }
+        if (pad & 0x1000) {
+            toggle ^= 1;
+        }
+        if (page != 0) {
+            func_80012988(&cursors[toggle]);
+            func_80012A5C(cursors[toggle], page - 1);
+            continue;
+        }
+        if (code == 9) { /* break: the code field of the instruction at epc */
+            hi = *PS1_P(u32, epc) >> 6;
+            if (hi == 0x1800) {
+                func_8001FE38(CRASH_POS(t[2]), PS1_P(u8, t[2].str));
+            } else if (hi == 0x1C00) {
+                func_8001FE38(CRASH_POS(t[1]), PS1_P(u8, t[1].str));
+            } else {
+                func_8001FE38(0x3010, D_800979A4, hi);
+            }
+        }
+        func_8001FE38(0x20B0, D_800979A4, epc);
+        for (i = 0; i < 37; i++) {
+            func_8001FE38(CRASH_POS(D_80080730[i]), PS1_P(u8, D_80080730[i].str));
+        }
+        col = 0;
+        for (i = 0; i < 32; i++) { /* r0..r31: 20 rows in the first column, the rest in the second */
+            if (i >= 20) {
+                col = 1;
+            }
+            func_8001FE38(((col * 20 + 7) << 3) | ((i - col * 20 + 4) << 12), D_800979A4, regs[2 + i]);
+        }
+        for (i = 0; i < 5; i++) { /* epc, hi, lo, sr, cause */
+            func_8001FE38(0x100D8 + i * 0x1000, D_800979A4, regs[0x22 + i]);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001246C);
+#endif
 
 extern s32 D_800988D8;
 s32 func_8001246C(void);
@@ -404,7 +524,7 @@ extern u8 D_800979BC[]; /* the halfword-row format */
 
 /* Memory-viewer dump: clears D_800987D4, then prints 16 rows of 8 bytes from the PS1 address addr at positions 0x5010, 0x6010, ...
  * (one text line per row): mode 0 as two words (D_800979AC), mode 1 as four halfwords (D_800979BC), mode 2 as eight bytes; any
- * other mode prints nothing. Only func_8001246C (the 0xF0000010 event handler, still ASM) calls it.
+ * other mode prints nothing. Only func_8001246C (the 0xF0000010 event handler, FUNCTIONAL) calls it.
  * FUNCTIONAL; equivalence test: src/pc/functest/func_80012A5C.c. The original keeps the row in a register and passes it to the
  * formatter as the address; here the address stays a u32 (C1) and each row is read through PS1_P. Its byte format D_80010040 is a
  * literal (as C its .rodata would land ahead of the D_80010000 blob: docs/hard-m7-lane4h.md). */

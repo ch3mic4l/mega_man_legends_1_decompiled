@@ -1449,8 +1449,8 @@ void func_8011C9B0(StgRec *);
 s32 func_8011D0E8(StgRec *, s32, s32);
 
 /* A state handler of a stage object (PS1-layout: a sub-block at +0x440, flags in the halfword +0). The first call of a state sets the animation fAC to 0x40 for state 0, 0x42 for state 0xFF,
- * else 0x41. In state 0, once fA7 is -1, it moves on and picks a pair of bytes by the mask 1 of the halfword +0x442 (the byte pad4F4[0x34] and [0x35] set to 0 and 8 or to 1 and 4, or, when the
- * byte [0x36] / [0x37] is 3 or the flag 0x400 is set, the bytes +0xE8 and +0xE9 set to 2 and 0x20 or to 3 and 8), and increments the byte +0xEA or +0xEB (mod 4). In state 0xFF it sets the flag 1 of
+ * else 0x41. In state 0, once fA7 is -1, it moves on and picks a pair of bytes by the mask 1 of the halfword +0x442 (the byte pad502[0x26] and [0x27] set to 0 and 8 or to 1 and 4, or, when the
+ * byte [0x28] / [0x29] is 3 or the flag 0x400 is set, the bytes +0xE8 and +0xE9 set to 2 and 0x20 or to 3 and 8), and increments the byte +0xEA or +0xEB (mod 4). In state 0xFF it sets the flag 1 of
  * f440 when fA7 is -1. In other states, when the byte +0xE8 is 2 or fA7 is -1, it clears the halfword +0xE6, calls func_8011C9B0(rec), moves the state up by 1 (to 0xFF once it reaches the byte +0xE9),
  * clears f0B and sets fAD to 0xFF. Last it calls func_8011D0E8(rec, 2, 0x18), or 8 when the flag 0x400 is clear. */
 void func_8011BCF4(StgRec *obj) {
@@ -1458,8 +1458,7 @@ void func_8011BCF4(StgRec *obj) {
     /* NEEDED (formlint): local `st`: u8 -> u32: 14 differing lines, size 536 -> 532 B. */
     /* NEEDED (formlint): local `st`: u8 -> s32: 14 differing lines, size 536 -> 532 B. */
     u8 st;
-    /* NEEDED (formlint): local `post`: u8 -> s32: 1 differing line. */
-    u8 post;
+    u32 post;
     s32 mode;
     s32 step_size;
 
@@ -1488,18 +1487,18 @@ void func_8011BCF4(StgRec *obj) {
                 obj->state = st + 1;
                 obj->f0B = 0;
                 if (*(u16 *)(s1 + 2) & 1) { /* PS1-layout */
-                    if ((obj->pad4F4[0x36] != 3) && !(*(u16 *)s1 & 0x400)) {
-                        obj->pad4F4[0x34] = 0;
-                        obj->pad4F4[0x35] = 8;
+                    if ((obj->pad502[0x28] != 3) && !(*(u16 *)s1 & 0x400)) {
+                        obj->pad502[0x26] = 0;
+                        obj->pad502[0x27] = 8;
                     } else {
                         s1[0xE8] = 2;
                         s1[0xE9] = 0x20;
                     }
                     s1[0xEA] = (s1[0xEA] + 1) & 3;
                 } else {
-                    if ((obj->pad4F4[0x37] != 3) && !(*(u16 *)s1 & 0x400)) {
-                        obj->pad4F4[0x34] = 1;
-                        obj->pad4F4[0x35] = 4;
+                    if ((obj->pad502[0x29] != 3) && !(*(u16 *)s1 & 0x400)) {
+                        obj->pad502[0x26] = 1;
+                        obj->pad502[0x27] = 4;
                     } else {
                         s1[0xE8] = 3;
                         s1[0xE9] = 8;
@@ -1983,8 +1982,8 @@ void func_8011C9B0(StgRec *rec) {
         e->f00 = 3;
         e->f02 = 1;
         e->f04 = 0;
-        e->f0F = rec->pad4F4[0x34] & 1;
-        spread = e->f0F == 0 ? (!(rec->pad4F4[0x34] & 2) ? (*(u16 *)(flags + 2) & 0x1F) - 0x10 : (*(u16 *)(flags + 2) & 0x7F) - 0x40) : 0; /* PS1-layout */
+        e->f0F = rec->pad502[0x26] & 1;
+        spread = e->f0F == 0 ? (!(rec->pad502[0x26] & 2) ? (*(u16 *)(flags + 2) & 0x1F) - 0x10 : (*(u16 *)(flags + 2) & 0x7F) - 0x40) : 0; /* PS1-layout */
         ang = spread + 0x800;
         c = rcos(rec->f56 + ang);
         sn = rsin(rec->f56 + ang);

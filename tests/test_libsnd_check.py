@@ -469,13 +469,14 @@ def key(seq, ra, mask):
 
 def bank_doc(off2=1, eos=(1, 1, 1, 0)):
     """The recording the native replay reproduces: tick N is the pair (key off, key on) of library SpuSetKey calls, a game SsIsEos
-    poll after each tick (`eos` its answers); `off2` the recorded key-off mask of tick 2."""
+    poll after each tick (`eos` its answers); `off2` the recorded key-off mask of tick 2. Tick 4, the end of the score, keys off
+    voice 0 again: rule K, every voice the score keyed (docs/sound-d9-alloc.md)."""
     calls = [c(1, "SsVabOpenHeadSticky", (0x80100000, 0, 0x2000, 0), v0=0),
              c(2, "SsSetTableSize", (0, 4, 4, 0)),
              c(3, "SsSetReservedVoice", (3, 0, 0, 0), v0=3),
              c(4, "SsSepOpen", (0x80150000, 0, 1, 0), v0=0),
              c(6, "SsSepPlay", (0, 0, 1, 1))]
-    offs, ons = (0, off2, 0, 0), (1, 0, 0, 0)
+    offs, ons = (0, off2, 0, 1), (1, 0, 0, 0)
     seq = 10
     for i in range(4):
         calls += [key(seq, lc.SEP_RA_TICK_OFF, offs[i]), key(seq + 1, lc.SEP_RA_TICK_ON, ons[i]),

@@ -581,6 +581,7 @@ extern u8 D_8010A410[];
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 /* The same function as st0c's func_80106478 (identical asm: tools/families.py). */
+/* FUNCTIONAL: the original tests Game_stage and the entry byte beside it with one lhu against 0xA; the two byte tests give two lb (cast halfword reads refused 2026-11-03). */
 #ifdef NON_MATCHING
 void func_80104DB4(StgRec *hdr) {
     u8 *h = (u8 *)hdr;
@@ -593,14 +594,13 @@ void func_80104DB4(StgRec *hdr) {
     obj->f58 = 0;
     obj->f00 |= 2;
     sub = (StgTalkSub *)((u8 *)obj + 0x2E8); /* PS1-layout */
-    if (*(u16 *)Game_stage == 0xA) {
+    if (Game_stage[0] == 0xA && Game_stage[1] == 0) {
         func_8002F9EC((u8 *)obj, NULL);
     } else {
         func_8002F9C4((u8 *)obj, NULL);
     }
     obj->f158 = 0x03000300;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x300; /* PS1-layout: a word over f15C/f15E; matching: one word store over f15C/f15E (separate halfword stores change four listing lines and add 4 bytes) */
+    STG_SET_SCALEZ_COLOUR(obj, 0x300, 0);
     sub->f4A = 8;
     sub->f28 = 2;
     sub->f2A = 9;
@@ -635,7 +635,7 @@ void func_80104DB4(StgRec *hdr) {
     obj->f6E = heightRaw;
     obj->fB0 = heightRaw;
     obj->fB2 = heightRaw;
-    func_80032304((u8 *)obj, *(u8 *)&obj->fAC, 0); /* the unsigned byte reloaded after the store */
+    func_80032304((u8 *)obj, (u8)obj->fAC, 0);
     func_8003346C((u8 *)obj);
 }
 #else

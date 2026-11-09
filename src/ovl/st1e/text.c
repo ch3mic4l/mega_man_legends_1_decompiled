@@ -923,12 +923,9 @@ void func_80101554(ObjHdr *h) {
     }
 }
 
-/* Effect-object step. When f08 is 0 it runs func_8002F9C4(rec, 0), sets f158 = 0x02000200 and the
- * word over f15C and f15E = 0x42100200 and does f08++. Independently, while state is 0 it calls
- * func_800322A8(rec, 0, 0) if f09 is 0, else func_800322A8(rec, 1, 0), and does state++. Every
- * call then runs func_80030150 and func_80032488, and calls func_8002C8CC(rec, 0x32, 0x2AB, 0)
- * when mask 0x02 of f00 is set. */
-#ifdef NON_MATCHING
+/* Effect-object step: on f08 == 0 takes its stage-bank entry and sets scale and colour; while
+ * state is 0 starts animation 0 (f09 == 0) or 1 (func_800322A8). Then moves (func_80030150), runs
+ * func_80032488 and calls func_8002C8CC(rec, 0x32, 0x2AB, 0) while mask 0x02 of f00 is set. */
 void func_80101600(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
@@ -956,9 +953,6 @@ void func_80101600(ObjHdr *h) {
         func_8002C8CC((u8 *)rec, 0x32, 0x2AB, 0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101600);
-#endif
 
 /* Same body as func_80101350. When f08 is 0 it runs func_8002F9C4(rec, 0), sets f158 = 0x02000200
  * and the word over f15C and f15E = 0x42100200, calls func_800322A8(rec, 1, 0) and does f08++.
@@ -998,12 +992,8 @@ void func_80101798(ObjHdr *h) {
     }
 }
 
-/* Same body as func_80101600. When f08 is 0 it runs func_8002F9C4(rec, 0), sets f158 = 0x02000200
- * and the word over f15C and f15E = 0x42100200 and does f08++. Independently, while state is 0 it
- * calls func_800322A8(rec, 0, 0) if f09 is 0, else func_800322A8(rec, 1, 0), and does state++.
- * Every call then runs func_80030150 and func_80032488, and calls func_8002C8CC(rec, 0x32, 0x2AB,
- * 0) when mask 0x02 of f00 is set. */
-#ifdef NON_MATCHING
+/* Same body as func_80101600: first-call setup of scale and colour, animation 0 or 1 by f09, then
+ * the move, func_80032488 and func_8002C8CC(rec, 0x32, 0x2AB, 0) under mask 0x02 of f00. */
 void func_80101844(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
@@ -1031,17 +1021,12 @@ void func_80101844(ObjHdr *h) {
         func_8002C8CC((u8 *)rec, 0x32, 0x2AB, 0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101844);
-#endif
 
 u8 *func_80031518(void);
-/* Proposed Stg_spawn_radial_effect: allocates a kind-0x38 record, storing its center
- * x/z, heading, radial speed and zero radius for func_801019C0. Returns NULL if full.
- * The spawn caller is not resolved to a closed in-pool set. */
-#ifdef NON_MATCHING
+/* Allocates an effect record of kind 0x38 (func_80031518) with its center x/z, heading, radial
+ * speed and a zero radius for func_801019C0; `variant` goes to f03. Returns the record, or NULL if
+ * the pool is full. The spawning callers are not all known, so the name stays func_. */
 StgRec *func_80101930(s32 *center_xz, s16 heading, s16 radial_speed, s8 variant) {
-    s32 center_z;
     StgRec *effect = (StgRec *)func_80031518();
 
     if (effect != NULL) {
@@ -1049,18 +1034,13 @@ StgRec *func_80101930(s32 *center_xz, s16 heading, s16 radial_speed, s8 variant)
         effect->f03 = variant;
         effect->f00 |= 1;
         effect->fCC = center_xz[0];
-        /* device: carry temp across a store, refused 2026-11-02 */
-        center_z = center_xz[1]; /* read before the halfword stores: the target loads it in the delay slot of the first store */
+        effect->fD4 = center_xz[1];
         effect->fDC = 0;
         effect->fDE = heading;
         effect->fE0 = radial_speed;
-        effect->fD4 = center_z;
     }
     return effect;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101930);
-#endif
 
 /* Proposed Stg_step_radial_effect: each object-loop update grows the radius and
  * positions the effect around its saved x/z center using the heading's sine/cosine.
@@ -1164,18 +1144,14 @@ void func_80101C74(ObjHdr *h) {
 
 void func_80101E3C(StgRec *arg0);
 
-/* Sets f158 = 0x02000200 and the word over f15C and f15E = 0x42100200, does f08++ and calls
- * func_80101E3C. */
-#ifdef NON_MATCHING
+/* Init step: sets the scale (f158 and scale z 0x200) and the colour 0x4210, steps f08 and runs
+ * func_80101E3C on the record. */
 void func_80101CB8(StgRec *r) {
     r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f08 += 1;
     func_80101E3C(r);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101CB8);
-#endif
 
 /* When state is 0, calls func_800322A8(rec, 2, 0x3B) and does state++. */
 void func_80101CF8(StgRec *r) {

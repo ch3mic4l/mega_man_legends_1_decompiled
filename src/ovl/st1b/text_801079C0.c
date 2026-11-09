@@ -604,7 +604,6 @@ extern u8 D_8010E8C0[];
 extern u8 D_8010E8CC[];
 
 /* f00 |= 2, func_8002F9C4(rec, 0). If D_800C4C49 == 0x48: D_80113EA4 = address of D_8010E87C, D_80113EA8 = address of D_8010E89C; otherwise D_8010E8C0 and D_8010E8CC. f158 = 0x02000200, the word at +0x15C = 0x42100200, f08++. */
-#ifdef NON_MATCHING
 void func_80108AEC(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
@@ -616,13 +615,9 @@ void func_80108AEC(StgRec *obj) {
         D_80113EA8 = PS1_A(D_8010E8CC);
     }
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and the halfword after it */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f08 += 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801079C0", func_80108AEC);
-#endif
 
 /* If state == 0: func_800322A8(rec, 0x10, 0), state++. */
 void func_80108B9C(StgRec *obj) {
@@ -684,9 +679,8 @@ void func_80108D94(ObjHdr *h) {
 }
 
 /* Init: the halfword at +0x4E0 = 2; f10 = address of D_8010E8F0; f54, f58, f44, f48, f6E, fB0, fB2, f78, f09 = 0; f00 |= 2; the halfword at +0x4EA = f56; func_8002F9C4(rec, 0); f158 = 0x02000200; the word at +0x15C = 0x42100200; func_800322A8(rec, 0, 0); f08++. */
-#ifdef NON_MATCHING
 void func_80108E2C(StgRec *obj) {
-    *(u16 *)&obj->f4E0[0] = 2; /* PS1-layout */
+    ((StgTabRec *)obj->f4E0)->f00 = 2;
     obj->f10 = PS1_A(D_8010E8F0);
     obj->f54 = 0;
     obj->f58 = 0;
@@ -698,17 +692,13 @@ void func_80108E2C(StgRec *obj) {
     obj->f78 = 0;
     obj->f09 = 0;
     obj->f00 |= 2;
-    *(u16 *)&obj->f4E0[10] = (u16)obj->f56; /* PS1-layout */
+    ((StgTabRec *)obj->f4E0)->f0A = obj->f56;
     func_8002F9C4((u8 *)obj, 0);
-    *(u32 *)&obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout */
+    obj->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     func_800322A8((u8 *)obj, 0, 0);
     obj->f08 = obj->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801079C0", func_80108E2C);
-#endif
 
 /* fAD = the byte at +0xAC. Copies pos, fix and rot to pos2, fix2 and rot2. If the halfword at +0x4E0 has mask 0x02: func_801093EC(rec). Calls D_8010E908[f09](rec). Then if fAD != the byte at +0xAC: func_800322A8(rec, the byte at +0xAC, 0); else func_80032488(rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0x32, 0x2AB, 0). If the halfword at +0x4E0 has mask 0x04 clear: func_80051B68(rec, 1, -1, 0).
  * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
@@ -969,7 +959,6 @@ extern u8 D_8010E9D0[];
 extern u8 D_8010EA14[];
 extern u8 D_8010EA28[];
 /* f00 |= 2; func_8002F9C4(rec, 0). If D_800C4C49 == 0x48: D_80113EBC = address of D_8010E9B0, D_80113EC0 = address of D_8010E9D0; else D_80113EBC = address of D_8010EA14, D_80113EC0 = address of D_8010EA28. f158 = 0x02000200; the word at +0x15C = 0x42100200; f08++. */
-#ifdef NON_MATCHING
 void func_80109748(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
@@ -981,13 +970,9 @@ void func_80109748(StgRec *obj) {
         D_80113EC0 = PS1_A(D_8010EA28);
     }
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and the halfword after it; matching: one word store for the brightness (separate halfword stores change eight listing lines and add 4 bytes) */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f08 += 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801079C0", func_80109748);
-#endif
 
 /* If state == 0: func_800322A8(rec, 1, 0), state++. */
 void func_801097F8(StgRec *obj) {

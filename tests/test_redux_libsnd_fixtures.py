@@ -479,3 +479,24 @@ def test_a_signal_exits_128_plus(world, monkeypatch, capsys):
         raise smoke.Terminated(15)
     rc, out, err = run_main(world, monkeypatch, capsys, stop)
     assert rc == 143
+
+
+def test_parse_alloc_and_adsr():
+    t = rf.TICKS_PER_T
+    assert rf.parse_alloc("0@1:60+4, 2@0:62+1") == [(0, 1, 60, 4 * t, 100), (2 * t, 0, 62, t, 100)]
+    assert rf.parse_adsr("1:280f:1FCC,2:00ff") == [{"prog": 1, "a1": 0x280F, "a2": 0x1FCC}, {"prog": 2, "a1": 0xFF}]
+    for bad in ("0@1:60", "x@1:60+1", "0@1:60+1,"):
+        with pytest.raises(rf.SetupError):
+            rf.parse_alloc(bad)
+    for bad in ("128:280f", "1:12345", "1"):
+        with pytest.raises(rf.SetupError):
+            rf.parse_adsr(bad)
+
+
+def test_parse_tone():
+    assert rf.parse_tone("1:66:57, 2:60:0") == [{"prog": 1, "center": 66, "fine": 57}, {"prog": 2, "center": 60, "fine": 0}]
+    for bad in ("1:128:0", "1:60", "1:60:-1", "1:60:0,"):
+        with pytest.raises(rf.SetupError):
+            rf.parse_tone(bad)
+    with pytest.raises(rf.SetupError, match="--tone needs --alloc"):
+        rf.build_plan(0x80100000, tone=[{"prog": 1, "center": 60, "fine": 0}])

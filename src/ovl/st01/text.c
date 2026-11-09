@@ -302,13 +302,11 @@ void func_801006A8(StgRec *o) {
 /* The sprite object's per-frame update: on its first frame (f08 == 0) it initialises the object, then it runs the handler
  * f09 selects from the table at D_80100F8C. */
 /* An object-loop handler (D_80100C88[10][71], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
-#ifdef NON_MATCHING
 void func_8010080C(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, 0);
         ((StgRec *)h)->f158 = 0x200020;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)h + 0x15C) = 0x20; /* PS1-layout: f15C and f15E as one word, f15E is then set */
+        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x20, 0);
         ((StgRec *)h)->f15E = 0x4210;
         ((StgRec *)h)->f56 = 0x400;
         ((StgRec *)h)->f78 = 0;
@@ -319,9 +317,6 @@ void func_8010080C(ObjHdr *h) {
     PS1_FN(StgFn, D_80100F8C[((StgRec *)h)->f09])((StgRec *)h);
     func_800322A8((StgRec *)h, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_8010080C);
-#endif
 
 /* An object-loop handler (D_80100CD4[32], slot 0x68): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_801008C0(ObjHdr *h) {

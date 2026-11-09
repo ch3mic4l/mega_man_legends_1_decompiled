@@ -463,15 +463,13 @@ PS1_LAYOUT(StgTimerHead, 0x4);
  * halfword counters[1] = 0, f09++. Phase 1: f56 += 0x80 and f09++ when the byte owner_bytes[6] == 3.
  * Phase 2: f56 += 0x80; when (f56 & 0xFFF) > 0xC00 sets f56 = 0xC00 and f09++. Phase 3: when
  * owner_bytes[6] == 4, f09 = 0 and f08++. */
-#ifdef NON_MATCHING
 void func_801038EC(StgRec *r, u8 *owner_bytes, s16 *counters) {
     switch (r->f09) {
     case 0:
         r->f00 |= 2;
         func_8002F9C4((u8 *)r, NULL);
         r->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
+        STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
         r->f15E = 0x4210;
         r->fAC = 9;
         r->fAD = 0xFF;
@@ -502,9 +500,6 @@ void func_801038EC(StgRec *r, u8 *owner_bytes, s16 *counters) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_801038EC);
-#endif
 
 /* State handler, switch on f09 (counter counters[0]). Phases 0-1: fAC = 9, counters[0] = 0, then 0xC
  * passes of counting up, else f09++, with func_8002FEA4(rec, 0x80, 0, 0) on every pass. Phases
@@ -762,6 +757,7 @@ extern u8 D_80115988[];
  * +0x368. Reads byte 0x28 of the record found through D_80098844[0] at index f02 and stores it
  * in f6E, fB0 and fB2; sets f78 to the address of D_80115988, f08 = 1, f10 = 0, f09 = 2, the
  * halfword at +0xA = 0, then calls func_800322A8(rec, 0, 0) and func_80104154(rec). */
+/* FUNCTIONAL: the original clears +0x44, +0x48, +0x64, +0x32C, +0x330 and +0x364 with one sw each, copies pos to +0x35C with two lw/sw pairs and clears state/f0B with one sh; the field stores give sh/sb (cast word stores refused 2026-11-04). */
 #ifdef NON_MATCHING
 void func_80104030(u8 *h) {
     StgRec *rec = (StgRec *)h;
@@ -770,29 +766,38 @@ void func_80104030(u8 *h) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout; word store then the overlapping f15E store, as in func_80107700 */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     rec->f54 = 0;
     rec->f58 = 0;
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+    rec->f64 = 0;
+    rec->f66 = 0;
+    rec->f44 = 0;
+    rec->f46 = 0;
+    rec->f48 = 0;
+    rec->f4A = 0;
     rec->f328 = 0xE;
-    *(u32 *)((u8 *)rec + 0x32C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x330) = 0; /* PS1-layout */
+    rec->f32C = 0;
+    rec->f32E = 0;
+    rec->f330 = 0;
+    rec->f332 = 0;
     rec->f33C = 0;
     rec->f340 = 0;
-    func_80036478((u8 *)rec + 0x34C, 0, -0x60U); /* PS1-layout */
-    *(StgPos *)((u8 *)rec + 0x35C) = ((StgMove *)rec)->pos; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x364) = 0; /* PS1-layout */
+    func_80036478((u8 *)&rec->sub.f4, 0, -0x60U);
+    rec->f35C = rec->pos.x;
+    rec->f35E = rec->pos.y;
+    rec->f360 = rec->pos.z;
+    rec->f362 = rec->pos.w;
+    rec->f364 = 0;
+    rec->f366 = 0;
     *(u32 *)((u8 *)rec + 0x368) = PS1_A(func_80036294(rec->f0C)); /* PS1-layout */
     tabval = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[0x28]; /* PS1-layout */
     rec->f78 = PS1_A(D_80115988);
     rec->f08 = 1;
     rec->f10 = 0;
     rec->f09 = 2;
-    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+    rec->state = 0;
+    rec->f0B = 0;
     rec->f6E = tabval;
     rec->fB0 = tabval;
     rec->fB2 = tabval;
@@ -1088,7 +1093,6 @@ void Stg_near_actor_step(StgRec *);
  * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
  * of the table whose handler is Stg_near_actor_step), state = 0, f0B = 0 and f09 = f0D & 7 (the mode), starts animation 0 (func_800322A8) and runs
  * Stg_near_actor_step once. Argument: the actor record. Returns nothing. */
-#ifdef NON_MATCHING
 void Stg_near_actor_init(StgRec *actor) {
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;
@@ -1114,8 +1118,7 @@ void Stg_near_actor_init(StgRec *actor) {
         actor->f158 = 0x2000200;
         size_b = 0x200;
     }
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)actor + 0x15C) = size_b; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, size_b, 0);
     actor->f15E = 0x4210;
     sub->flags = 2;
     sub->f8 = 0;
@@ -1143,9 +1146,6 @@ void Stg_near_actor_init(StgRec *actor) {
     func_800322A8((u8 *)actor, 0, 0);
     Stg_near_actor_step(actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", Stg_near_actor_init);
-#endif
 
 u8 func_80107380(StgRec *, s32, s32);
 void func_801071D8(StgRec *arg0);
@@ -2457,27 +2457,25 @@ extern s32 D_800C4C58;
  * when f44 < 0xC, then f46 += 3 when f44 < 0x18. After the switch: func_8002FEA4(rec, (s16)(f44
  * times 0x10), (s16)(-f46 times 0x10), 0); then func_800322A8(rec, fAC, 0) when fAC != fAD, else
  * func_80032488(rec). */
-#ifdef NON_MATCHING
 void func_80107428(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
-    s16 v44;
+    s16 v44; /* NEEDED (formlint): local v44: s16 -> s32: 15 differing lines, size 524 -> 520 B. */
     s32 sel;
-    u8 st;
-    u8 ac;
+    u32 st;
+    u8 ac; /* NEEDED (formlint): local ac: u8 -> u32 or s32: 1 differing line each. */
 
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
     st = r->f08;
-    sel = st & 0xFF;
+    sel = st & 0xFF; /* NEEDED (formlint): mask removed: 9 differing lines. */
     r->fAD = r->fAC;
     switch (sel) {
     case 0:
         r->f00 |= 2;
         func_8002F9EC((u8 *)r, 0);
         r->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
+        STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
         r->f15E = 0x4210;
         r->fAC = 0;
         r->fAD = 0xFF;
@@ -2503,7 +2501,7 @@ void func_80107428(ObjHdr *h) {
             r->f44 = v44 + 2;
         }
         if (r->f44 < 0x18) {
-            r->f46 = (u16)(r->f46 + 3);
+            r->f46 = r->f46 + 3;
         }
         break;
     }
@@ -2515,9 +2513,6 @@ void func_80107428(ObjHdr *h) {
     }
     func_80032488(r);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80107428);
-#endif
 
 extern u32 D_80116128[];
 
@@ -2542,6 +2537,7 @@ extern u8 D_80116138[];
  * of D_80116138. pos.y = func_80048E6C(rec) with f20 = (u32)(s16)pos.y << 16; f360 = 0xA, f44 =
  * 0x80; clears f6E, fB0, fB2, f10, f362, f364, f74, the words at +0x348 and +0x34C, f46, f48 and
  * the word at +0x350; the word at f354 = 0x80; f09 = 0 and f0C = 0. */
+/* FUNCTIONAL: the original clears the words at +0x348, +0x34C, +0x350 and f354 with one sw each; the field stores give sh/sb (cast word stores refused 2026-11-04). */
 #ifdef NON_MATCHING
 void func_80107700(StgRec *r) {
     s32 h;
@@ -2552,8 +2548,7 @@ void func_80107700(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = PS1_A(D_80116138);
     h = func_80048E6C((u8 *)r);
@@ -2568,12 +2563,17 @@ void func_80107700(StgRec *r) {
     r->f362 = 0;
     r->f364 = 0;
     r->f74 = 0;
-    *(u32 *)&r->sub = 0;
-    *(u32 *)&r->sub.f4 = 0;
+    r->sub.flags = 0;
+    r->sub.f2 = 0;
+    r->sub.cnt = 0;
+    r->sub.f4 = 0;
+    r->sub.f6 = 0;
     r->f46 = 0;
     r->f48 = 0;
-    *(u32 *)((u8 *)r + 0x350) = 0; /* PS1-layout */
-    *(u32 *)&r->f354 = 0x80;
+    r->f350 = 0;
+    r->f352 = 0;
+    r->f354.x = 0x80;
+    r->f354.y = 0;
     r->f09 = 0;
     r->f0C = 0;
 }

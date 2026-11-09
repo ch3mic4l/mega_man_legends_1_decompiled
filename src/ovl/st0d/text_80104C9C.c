@@ -3204,39 +3204,37 @@ void func_8010A4CC(StgRec *rec) {
 
 u8 *func_80031734(void);
 
-/* p = func_80031734(). When p != 0: p->f03 = 2, p->f00 = rec's f00, p->f02 = rec's f02, p->f38
- * = rec's f38 with y - 0x50, p->f09 = 0, p->f0B = 0, the word at p + 0x44 = the address of
- * rec, func_8002F9C4(p, p + 3). Then rec->f03 = 1, func_8002F9C4(rec, rec + 3), the matrix
- * words at +0x18 set to the identity pattern, RotMatrixY((s8)f0F * 64) on it and f09 = 0. */
 #ifdef NON_MATCHING
+/* Spawns a child record from func_80031734(): it copies rec's f00/f02 and f38 (raised by 0x50),
+ * links back to rec through the word at +0x44 and starts at state 2. rec then moves to state 1,
+ * resets its matrix at +0x18 to the identity and turns it about Y by (s8)f0F * 64.
+ * Nothing happens when no record is free. FUNCTIONAL: the asm stores +0x44 and +0x18 as words over
+ * s16 field pairs (f44/f46, pos.z/pos.w); the typed halfword forms do not match (docs/hard-m7-retry17c.md). */
 void func_8010A670(StgRec *rec) {
-    StgRec *temp_v0;
+    StgRec *child;
 
-    temp_v0 = (StgRec *)func_80031734();
-    if (temp_v0 != NULL) {
-        /* device: carry temp across a store, refused 2026-11-02 */
-        u32 f00 = rec->f00;
-
-        temp_v0->f03 = 2;
-        temp_v0->f00 = f00;
-        temp_v0->f02 = rec->f02;
-        temp_v0->f38 = rec->f38;
-        temp_v0->f38.y = rec->f38.y - 0x50;
-        temp_v0->f09 = 0;
-        temp_v0->f0B = 0;
-        *(u32 *)((u8 *)temp_v0 + 0x44) = PS1_A(rec); /* PS1-layout */
-        func_8002F9C4((u8 *)temp_v0, (u8 *)temp_v0 + 3);
+    child = (StgRec *)func_80031734();
+    if (child != NULL) {
+        child->f00 = rec->f00;
+        child->f03 = 2;
+        child->f02 = rec->f02;
+        child->f38 = rec->f38;
+        child->f38.y = rec->f38.y - 0x50;
+        child->f09 = 0;
+        child->f0B = 0;
+        *(u32 *)((u8 *)child + 0x44) = PS1_A(rec); /* PS1-layout */
+        func_8002F9C4((u8 *)child, &child->f03);
         rec->f03 = 1;
-        func_8002F9C4((u8 *)rec, (u8 *)rec + 3 /* PS1-layout */);
-        *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)rec + 0x1C /* PS1-layout */) = 0;
-        *(u32 *)((u8 *)rec + 0x20 /* PS1-layout */) = 0x1000;
-        *(u32 *)((u8 *)rec + 0x24 /* PS1-layout */) = 0;
-        *(u32 *)((u8 *)rec + 0x28 /* PS1-layout */) = 0x1000;
-        *(u32 *)((u8 *)rec + 0x2C /* PS1-layout */) = 0;
-        *(u32 *)((u8 *)rec + 0x30 /* PS1-layout */) = 0;
-        *(u32 *)((u8 *)rec + 0x34 /* PS1-layout */) = 0;
-        RotMatrixY(((s32)*(s8 *)((u8 *)rec + 0xF /* PS1-layout */)) * 64, (MATRIX *)((u8 *)rec + 0x18 /* PS1-layout */));
+        func_8002F9C4((u8 *)rec, &rec->f03);
+        *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout: word over pos.z and pos.w, the matrix start */
+        rec->f1C = 0;
+        rec->f20 = 0x1000;
+        rec->f24 = 0;
+        rec->f28 = 0x1000;
+        rec->f2C = 0;
+        rec->f30 = 0;
+        rec->f34 = 0;
+        RotMatrixY((s8)rec->f0F * 64, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte call */
         rec->f09 = 0;
     }
 }

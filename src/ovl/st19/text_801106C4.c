@@ -352,10 +352,10 @@ void func_8003786C(u16);
 void func_8002EE90(s32 a, s32 b);
 
 extern s8 D_800C356C;
-extern s16 D_800C3564;
-extern s16 D_800C3562;
-extern s16 D_800C3560;
-extern s16 D_800C356A;
+extern s16 D_800C3564[];
+extern s16 D_800C3562[];
+extern s16 D_800C3560[];
+extern s16 D_800C356A[];
 extern s8 D_800C356D[];
 extern u8 D_800C3571;
 extern u8 D_800C3570;
@@ -403,10 +403,10 @@ void func_801106C4(StgRec *h) {
         func_80039820();
         D_800C356C = -1;
         D_800C356E = 0x19;
-        D_800C3560 = -0xCE4;
-        D_800C3562 = -1;
-        D_800C3564 = -0x99C;
-        D_800C356A = 0xC00;
+        D_800C3560[0] = -0xCE4;
+        D_800C3562[0] = -1;
+        D_800C3564[0] = -0x99C;
+        D_800C356A[0] = 0xC00;
         D_800C356F = 0;
         D_800C356D[0] = 0;
         D_800C3571 = 0xFF;
@@ -1091,11 +1091,9 @@ extern u8 D_800C356F;
 /* Copies entry `idx` (four halfwords) of the table at D_80100468 to D_800C3560/3562/3564/356A and sets
  * D_800C356C = -1, D_800C356E = 0x19, D_800C356F = `flag`; clears D_800C356D, sets D_800C3570/3571 to 0xFF.
  * Called by the f10 state handlers (func_80111458 and siblings). What the block is for is not read. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 20 lines off the asm (the scheduler hoists the four lhu and moves the sll/addu); the other forms tried gave 17 to 25 lines. */
 void func_80111B1C(s32 idx, s32 flag) {
     Stg3560Tab tab = D_80100468;
-    s16 *e = tab.e[idx].v;
+    s16 *entry = tab.e[idx].v;
 
     D_800C356C = -1;
     D_800C356E = 0x19;
@@ -1103,14 +1101,11 @@ void func_80111B1C(s32 idx, s32 flag) {
     D_800C356D[0] = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
-    D_800C3560 = e[0];
-    D_800C3562 = e[1];
-    D_800C3564 = e[2];
-    D_800C356A = e[3];
+    D_800C3560[0] = entry[0];
+    D_800C3562[0] = entry[1];
+    D_800C3564[0] = entry[2];
+    D_800C356A[0] = entry[3];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111B1C);
-#endif
 
 extern u32 D_80118FCC[26];
 extern u32 D_80119034[26];
@@ -1332,10 +1327,10 @@ void func_80111FE4(s32 value) {
     D_800C356C = -1;
     D_800C356E = 7;
     D_800C356F = value;
-    D_800C3564 = 0;
-    D_800C3562 = 0;
-    D_800C3560 = 0;
-    D_800C356A = 0;
+    D_800C3564[0] = 0;
+    D_800C3562[0] = 0;
+    D_800C3560[0] = 0;
+    D_800C356A[0] = 0;
     D_800C356D[0] = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;

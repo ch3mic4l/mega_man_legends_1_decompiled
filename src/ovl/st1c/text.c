@@ -209,7 +209,6 @@ void Stg_near_actor_step(StgRec *);
  * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
  * of the table whose handler is Stg_near_actor_step), state = 0, f0B = 0 and f09 = f0D & 7 (the mode), starts animation 0 (func_800322A8) and runs
  * Stg_near_actor_step once. Argument: the actor record. Returns nothing. */
-#ifdef NON_MATCHING
 void Stg_near_actor_init(StgRec *actor) {
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;
@@ -235,8 +234,7 @@ void Stg_near_actor_init(StgRec *actor) {
         actor->f158 = 0x2000200;
         size_b = 0x200;
     }
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)actor + 0x15C) = size_b; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, size_b, 0);
     actor->f15E = 0x4210;
     sub->flags = 2;
     sub->f8 = 0;
@@ -264,9 +262,6 @@ void Stg_near_actor_init(StgRec *actor) {
     func_800322A8((u8 *)actor, 0, 0);
     Stg_near_actor_step(actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", Stg_near_actor_init);
-#endif
 
 extern u32 D_80103CCC[][3];
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
@@ -1577,25 +1572,32 @@ extern u8 D_80104460[];
 /* Initialises a stage object (the title scene's, state 0): marks it (f00 bit 1), registers it with func_8002F9C4, clears the rotation and angle words and the velocity words f70/f74/f78, sets the
  * brightness words f158/f15C, copies the position and rotation to their second copies (pos2, rot2), makes the 16.16 position words from the position (fix, fix2), starts the animation 0 (func_800322A8),
  * points the handler word f10 at D_80104460 and advances the state f08. The zero stores that look repeated (0x64 twice) are the original's. */
+/* FUNCTIONAL: the original clears +0x64 (f64, f66), rot.z/w, rot2.z/w and +0x74 (f74 and its pad) with one sw each; the field stores give sh/sb (cast word stores refused 2026-11-04). */
 #ifdef NON_MATCHING
 void func_80102E3C(StgRec *r) {
     StgMove *m = (StgMove *)r;
 
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, 0);
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    r->f64 = 0;
+    r->f66 = 0;
     m->rot2.x = 0;
     m->rot.x = 0;
-    *(u32 *)&m->rot.z = 0; /* PS1-layout */
-    *(u32 *)&m->rot2.z = 0; /* PS1-layout */
+    m->rot.z = 0;
+    m->rot.w = 0;
+    m->rot2.z = 0;
+    m->rot2.w = 0;
     m->ang.x = 0;
     m->ang.y = 0;
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    r->f64 = 0;
+    r->f66 = 0;
     r->f70 = 0;
-    *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
+    r->f74 = 0;
+    r->pad75[0] = 0;
+    r->pad75[1] = 0;
+    r->pad75[2] = 0;
     r->f158 = 0x2000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     m->rot2 = m->rot;
     m->pos2 = m->pos;
     m->fix.x = m->fix2.x = (u32)(s32)m->pos.x << 0x10;

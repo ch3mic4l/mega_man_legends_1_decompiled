@@ -232,7 +232,7 @@ void func_80015840(GameRec *rec) {
 typedef struct { s32 w[4]; } Blk16;
 extern Blk16 D_800A39F0, D_800A3A00; /* the camera block and its snapshot */
 extern s32 D_800A39F4, D_800A39F8; /* words 1 and 2 of D_800A39F0, written by their own names here */
-extern s32 D_80098004[];
+extern s32 D_80098004;
 extern s32 D_80098A58[];
 extern u8 D_800C0C24, D_800C4C48;
 void func_8001D990(void);
@@ -310,7 +310,7 @@ void Game_play_state(GameRec *rec) {
                 break;
             }
             if ((D_800C0C2A & 1) && rec->b83 == 0) {
-                if (D_80098004[0] != 0) {
+                if (D_80098004 != 0) {
                     *(u32 *)rec = 7;
                     break;
                 }
