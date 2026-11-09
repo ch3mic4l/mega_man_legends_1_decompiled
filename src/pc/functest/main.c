@@ -856,15 +856,11 @@ static const struct {
     {"st00_func_801164A8", functest_st00_func_801164A8},
     {"st00_func_80114170", functest_st00_func_80114170},
     {"st0b_func_80103858", functest_st0b_func_80103858},
-    {"st0b_func_80102AA8", functest_st0b_func_80102AA8},
-    {"st0b_func_801041A8", functest_st0b_func_801041A8},
-    {"st0b_func_80102BDC", functest_st0b_func_80102BDC},
     {"st0b_func_8010179C", functest_st0b_func_8010179C},
     {"st0b_func_801028E8", functest_st0b_func_801028E8},
     {"st0b_func_80102F24", functest_st0b_func_80102F24},
     {"st0b_func_8010355C", functest_st0b_func_8010355C},
     {"st0b_func_80103D5C", functest_st0b_func_80103D5C},
-    {"st0b_func_8010295C", functest_st0b_func_8010295C},
     {"st0b_func_80104364", functest_st0b_func_80104364},
 
     {"st09_func_8011661C", functest_st09_func_8011661C},
@@ -1015,7 +1011,6 @@ static const struct {
     {"st0b_func_80102F98", functest_st0b_func_80102F98},
     {"st0b_func_80103FC4", functest_st0b_func_80103FC4},
     {"st1a_func_80118440", functest_st1a_func_80118440},
-    {"st0b_func_801035D0", functest_st0b_func_801035D0},
     {"shl_0a_func_800D8A88", functest_shl_0a_func_800D8A88},
     {"st19_Stg_near_actor_init", functest_st19_Stg_near_actor_init},
 
