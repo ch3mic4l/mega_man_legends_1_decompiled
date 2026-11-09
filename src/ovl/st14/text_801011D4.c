@@ -2543,11 +2543,9 @@ void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
 extern u8 D_80115AB8[];
 s32 func_80048E6C(u8 *);
-/* Init: halfwords +0x54, +0x58 = 0; words +0x64, +0x44, +0x48 = 0; f00 |= 2; func_8002F9C4(rec, 0); f158 = 0x02000200; word +0x15C = 0x200; f10 = 0; f78 = address of D_80115AB8; f15E = 0x4210.
- * State block at +0x328 (offsets from its start): halfword 0 = 0 if f03 has mask 0x20 else 0xE; word 4 = 0; halfword 6 = 1 if f0C has mask 0x10; words 8, 0x14, 0x18 = 0; func_80036478(+0x24, a byte of the D_80098844 table selected by f02 and halfword 6, -0x60); halfwords 0x34, 0x36 = 0, 0x38 = 4, 0x3A = the halfword at rec +0x1A; word 0x40 = 0; halfword 0x44 = 0; word 0x48 = 0.
- * v = (table byte << 4) * ((f0F & 0x7F) + 1) goes into the halfwords +0x6E, +0xB0, +0xB2.
- * If f03 has mask 0x40: f08 = 1, f09 = 8, the halfword at +0xA = 0, pos.y += 0x20, fix.y = pos.y << 16, func_800322A8(rec, 0xC, 0).
- * Else: y = func_80048E6C(rec), pos.y = y, fix.y = y << 16, f08 = 1, f09 = 0, the halfword at +0xA = 0, func_800322A8(rec, 0, 0). */
+/* Init of the group actor: clears its motion words, sets the group at +0x328 (f03 mask 0x20 and f0C mask 0x10 pick its values) and the life
+ * (f6E, fB0, fB2) from the descriptor table D_80098844. With f03 mask 0x40 it starts raised by 0x20 with f09 = 8, animation 0xC; else on the
+ * ground (func_80048E6C) with f09 = 0, animation 0. */
 void func_80105FC4(StgRec *rec) {
     StgGrp328 *group;
     s32 life;

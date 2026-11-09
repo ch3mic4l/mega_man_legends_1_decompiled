@@ -6002,3 +6002,12 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | `func_80105C2C` | `st08/text_80102498.c` | shortened | `words` added with the type | none |
 | `Stg_init_inward_slide` | `st08/text_80102498.c` | kept | `words` added with the type | none |
 | `func_801078B8` | `st00/text_80106B10.c` | shortened | `c` to `child` | none |
+
+## m7-selfstore2 r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80122764` | `st05/text_8011A194.c` | family's short form | none | none |
+| `func_80112638` | `st0a/text_8010F1F0.c` | family's short form | none | none |
+| `func_80102C7C` | `st13/text.c` | family's short form | none | none |
+| `func_80105FC4` | `st14/text_801011D4.c` | shortened, as st1d `func_80105724` | `h` to `rec`, `s` to `group`, `v` to `life`, `y` to `height` | none |
