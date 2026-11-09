@@ -498,15 +498,23 @@ static void allocation(void) {
         SsUtKeyOffV(0);ticks(2);SsSeqPlay(0,1,1);ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,4096);
         EQ(SsUtKeyOnV(PC_SPU_VOICES,0,0,0,60,0,127,127),-1);EQ(SsUtKeyOnV(1,0,1,0,60,0,127,127),-1);
     }
-    /* Rule P vectors (Redux fixtures, docs/sound-d9-alloc.md): the fine tune in 1/16 semitone raises the pitch (0x101D), the step
-     * table floors (0x16A0, rounding would give 0x16A1), and the tone's own fine raises it too (0x8B1: centre 66, fine 57, note 55,
-     * the capture's 0x6A180 key on). */
+    /* Rule P vectors (docs/sound-d9-alloc.md). [M] Redux fixtures: the tone's fine raises the pitch in 1/16 semitone (tone fine 16:
+     * 0x101D), the step table floors (0x16A0, rounding would give 0x16A1), and the capture's 0x6A180 key on (centre 66, fine 57,
+     * note 55: 0x8B1). [A] no fixture has them: the call's fine adds to the tone's (call fine 16: 0x101D), and a sum of a full
+     * semitone carries into the note (tone 120 + call 8). The shift clamp: the extreme notes give the top pitch and 0. */
     {
+        fine0=16;setup();bank();fine0=0;
+        SsUtKeyOnV(0,0,0,0,60,0,127,127);ticks(1);EQ(pc_spu_voice_regs(0,&p),0);EQ(p.pitch,0x101D);
         setup();bank();
         SsUtKeyOnV(0,0,0,0,60,16,127,127);SsUtKeyOnV(1,0,0,0,66,0,127,127);ticks(1);
         EQ(pc_spu_voice_regs(0,&p),0);EQ(p.pitch,0x101D);EQ(pc_spu_voice_regs(1,&p),0);EQ(p.pitch,0x16A0);
         centre0=66;fine0=57;setup();bank();centre0=60;fine0=0;
         SsUtKeyOnV(0,0,0,0,55,0,127,127);ticks(1);EQ(pc_spu_voice_regs(0,&p),0);EQ(p.pitch,0x8B1);
+        fine0=120;setup();bank();fine0=0;
+        SsUtKeyOnV(0,0,0,0,60,8,127,127);ticks(1);EQ(pc_spu_voice_regs(0,&p),0);EQ(p.pitch,semis(1));
+        setup();bank();
+        SsUtKeyOnV(0,0,0,0,32767,0,127,127);SsUtKeyOnV(1,0,0,0,-32768,0,127,127);ticks(1);
+        EQ(pc_spu_voice_regs(0,&p),0);EQ(p.pitch,PC_SPU_PITCH_MAX);EQ(pc_spu_voice_regs(1,&p),0);EQ(p.pitch,0);
     }
     /* the hold outlives the queue: with one reserved voice that SsUtKeyOnV keyed (flushed, nothing pending), the sequencer's note is
      * dropped rather than taken by the releasing-voice rule */

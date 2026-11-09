@@ -329,7 +329,7 @@ static s32 vag_address(s16 vab, s16 vag);
 /* D9 S11, Psy-Q API completeness: [R] no game caller (the game's own sounds use SpuSetKeyOnWithAttr). [A] the voice is the caller's,
  * inside the reservation or not; the tone's sample, ADSR and pitch are written at the call and the key on queued like SsUtKeyOffV's
  * key off, reaching the SPU at the next sequencer tick (libspu.c, pc_snd_spu_key_on), where it cancels an off queued for the same
- * voice. [P] fine is 1/128 semitone added to the tone's (rule P, libsnd_seq.c table_pitch), voll/volr 0..127 scale the tone's
+ * voice. [A] fine is 1/128 semitone added to the tone's (rule P, libsnd_seq.c table_pitch), voll/volr 0..127 scale the tone's
  * gain, no pan law; the result is the voice, -1 for a voice outside 0..23 or a missing bank, program, tone or sample (S2 fixture:
  * SsUtKeyOnV on a released voice).
  * The record keeps the first four arguments (voice, bank, program, tone). */

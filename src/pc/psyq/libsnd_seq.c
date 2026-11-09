@@ -188,10 +188,12 @@ s16 SsSepOpen(u32 addr, s16 bank, s16 count) {
 }
 
 static int clamp(int x, int hi) { return x < 0 ? 0 : x > hi ? hi : x; }
-/* D9 S13 rules P/R (docs/sound-d9-alloc.md). [M] Redux fixtures: the fine tune (the tone's plus the call's, 1/128 semitone each)
- * is kept to 1/16 semitone (>> 3) and raises the pitch, its carry past 16 adding a semitone; the step is floor(4096*2^(i/192))
- * for the 1/16-semitone step i inside the octave, shifted by the octave (calc/12 - 5), a right shift truncating; 0x1000 at the
- * centre. [A] a calc below 0 floor-divides (no fixture reaches it). */
+/* D9 S13 rules P/R (docs/sound-d9-alloc.md). [M] Redux fixtures (sequences, tone fine 0..127): the tone's fine tune, 1/128
+ * semitone, is kept to 1/16 semitone (>> 3) and raises the pitch; the step is floor(4096*2^(i/192)) for the 1/16-semitone step i
+ * inside the octave, shifted by the octave (calc/12 - 5), a right shift truncating; 0x1000 at the centre.
+ * [A] no fixture calls SsUtKeyOnV or reaches 128: the call's fine adds to the tone's, a sum of a full semitone carries into the
+ * note, a calc below 0 floor-divides. The shift is clamped for the API's s16 note and fine (no game caller): past +16 the pitch
+ * is above PC_SPU_PITCH_MAX anyway, and at -31 the step is 0. */
 static double table_pitch(int note, const PcSndTone *tone, int fine) {
     int sf = (fine + tone->fine) >> 3, carry = sf >> 4;
     int calc = note - tone->center + 60 + carry;
@@ -199,6 +201,8 @@ static double table_pitch(int note, const PcSndTone *tone, int fine) {
     int i = 16 * (calc - 12 * oct) + (sf & 15), sh = oct - 5;
     u32 step = (u32)(4096.0 * exp2(i / 192.0));
 
+    if (sh > 16) sh = 16;
+    else if (sh < -31) sh = -31;
     return sh >= 0 ? (double)(step << sh) : (double)(step >> -sh);
 }
 /* [A] bend endpoints are +/- the tone ranges, scaling the table pitch. Gain is linear with additive centred pans. */
