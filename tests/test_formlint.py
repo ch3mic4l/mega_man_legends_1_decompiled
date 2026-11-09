@@ -145,7 +145,7 @@ def test_reread_not_across_a_call_a_store_to_it_or_for_a_member_prefix():
         assert formlint.rereads(src_of(f"    s32 x;\n{body}", head="void f(Cx *c)")) == []
 
 
-STG_MACROS = ("typedef struct { s16 f64; s16 f66; u8 b0; u8 b1; s32 v; Cx *next; } Sx;\n"
+STG_MACROS = ("typedef struct { s16 f64; s16 f66; u8 b0; u8 b1; s32 v; Cx *next; u16 f15C; u16 f15E; } Sx;\n"
               "#define STG_SET_HALF_PAIR(lo_field, hi_field, lo, hi) (*(u32 *)&(lo_field) = (u32)(lo) | ((u32)(hi) << 16))\n"
               "#define STG_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) (*(u16 *)&(lo_field) = (u16)((u32)(lo) | ((u32)(hi) << 8)))\n"
               "#define STG_SET_SCALEZ_COLOUR(rec, z, colour) (*(u32 *)&(rec)->f15C = (u32)(z) | ((u32)(colour) << 16))\n")
@@ -181,9 +181,33 @@ def test_reread_macro_lvalue_is_a_store_between_reads():
     assert formlint.rereads(macro_src(body)) == []
 
 
+@pytest.mark.parametrize("call", [
+    "STG_SET_HALF_PAIR((r->f64), (r->f66), 0, 0);",
+    "STG_SET_HALF_PAIR( ( r->f64 ) , ((r->f66)), 0, 0);",
+])
+def test_reread_parenthesized_macro_lvalue_is_a_store_between_reads(call):
+    assert formlint.rereads(macro_src(f"    s32 x;\n    x = r->f64;\n    {call}\n    x += r->f64;")) == []
+
+
+def test_reread_parenthesized_macro_lvalues_are_no_reads():
+    assert formlint.rereads(macro_src("    STG_SET_HALF_PAIR((r->f64), (r->f66), 0, 0);\n    STG_SET_HALF_PAIR((r->f64), (r->f66), 0, 0);")) == []
+
+
+@pytest.mark.parametrize("field", ["f15C", "f15E"])
+@pytest.mark.parametrize("arg", ["r", "(r)", "((Sx *)r)"])
+def test_reread_scale_macro_is_a_store_between_reads(field, arg):
+    assert formlint.rereads(macro_src(f"    s32 x;\n    x = r->{field};\n    STG_SET_SCALEZ_COLOUR({arg}, 1, 2);\n    x += r->{field};")) == []
+
+
+def test_reread_of_a_scale_field_beside_the_macro_is_still_reported():
+    body = "    s32 x;\n    x = r->f15C;\n    x += r->f15C;\n    STG_SET_SCALEZ_COLOUR(r, 1, 2);"
+    assert descs(formlint.rereads(macro_src(body))) == ["reread `r->f15C` x2 cached in a new local of the field's own type"]
+
+
 def test_reread_next_to_a_macro_is_still_reported():
     for body in ("    s32 x;\n    x = r->v;\n    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);\n    x += r->v;",        # across it
                  "    s32 x;\n    x = r->v;\n    x += r->v;\n    STG_SET_SCALEZ_COLOUR(r, 1, 2);",                 # beside it
+                 "    s32 x;\n    x = r->v;\n    STG_SET_SCALEZ_COLOUR(r, 1, 2);\n    x += r->v;",                    # across the scale macro: not one of its fields
                  "    STG_SET_HALF_PAIR(r->f64, r->f66, r->v, r->v);"):                                               # a value argument is a read
         assert descs(formlint.rereads(macro_src(body))) == ["reread `r->v` x2 cached in a new local of the field's own type"]
 

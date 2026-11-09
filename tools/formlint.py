@@ -498,17 +498,17 @@ def narrow_masks_and_casts(src):
     return out
 
 
-# name: (how many leading arguments are lvalues, whether those arguments are the fields the macro stores)
-LVALUE_MACROS = {"STG_SET_HALF_PAIR": (2, True), "STG_SET_BYTE_PAIR": (2, True), "STG_SET_SCALEZ_COLOUR": (1, False)}
+# name: (how many leading arguments are lvalues, whether those arguments are the fields the macro stores, the fields it stores that no argument names)
+LVALUE_MACROS = {"STG_SET_HALF_PAIR": (2, True, ()), "STG_SET_BYTE_PAIR": (2, True, ()), "STG_SET_SCALEZ_COLOUR": (1, False, ("f15C", "f15E"))}
 LVALUE_MACRO_RE = re.compile(r"\b(" + "|".join(LVALUE_MACROS) + r")\s*\(")
 
 
 def lvalue_arguments(src):
-    """[(start, end, stored)] of the lvalue arguments of the `LVALUE_MACROS` calls in the function."""
+    """[(start, end, stored)] of the lvalue arguments of the `LVALUE_MACROS` calls in the function, without their grouping parentheses."""
     out = []
     lit = src.lit
     for m in LVALUE_MACRO_RE.finditer(lit, src.open + 1, src.close):
-        count, stored = LVALUE_MACROS[m.group(1)]
+        count, stored, _ = LVALUE_MACROS[m.group(1)]
         close = _match_paren(lit, m.end() - 1)
         if close < 0:
             continue
@@ -521,19 +521,27 @@ def lvalue_arguments(src):
                 start = i + 1
         spans.append((start, close))
         for a, b in spans[:count]:
-            while a < b and lit[a].isspace():
-                a += 1
-            while b > a and lit[b - 1].isspace():
-                b -= 1
+            a, b = _strip_argument(lit, a, b)
+            while a < b and lit[a] == "(" and _match_paren(lit, a) == b - 1:
+                a, b = _strip_argument(lit, a + 1, b - 1)
             out.append((a, b, stored))
     return out
+
+
+def _strip_argument(lit, a, b):
+    while a < b and lit[a].isspace():
+        a += 1
+    while b > a and lit[b - 1].isspace():
+        b -= 1
+    return a, b
 
 
 def field_chains(src):
     """{chain: [(start, end, is_write)]} of the field-chain reads of the function: `a->b->c` and, for each maximal chain,
     its proper prefixes (`a->b`), always reads; a maximal chain that is stored to (`=`, `op=`, `++`, `--`), has its address
     taken or sits under `sizeof` is a write and not counted as a read. Nothing inside an lvalue argument of a store macro
-    is a read; a chain that is the whole argument of one that stores its fields is a write."""
+    is a read; a chain that is the whole argument of one that stores its fields is a write, and a macro's own fields
+    (`STG_SET_SCALEZ_COLOUR`: f15C, f15E) are written, whatever the base, for every chain that ends in one."""
     found = {}
     lit = src.lit
     lvalues = lvalue_arguments(src)
@@ -560,6 +568,11 @@ def field_chains(src):
                 continue                       # `a->b.c`: `a->b` is a member, its address is computed, not read
             name = re.sub(r"\s+", "", lit[m.start():ends[k]])
             found.setdefault(name, []).append((m.start(), ends[k], is_full and write))
+    for m in LVALUE_MACRO_RE.finditer(lit, src.open + 1, src.close):
+        fields = LVALUE_MACROS[m.group(1)][2]
+        for name, occ in found.items():
+            if re.search(r"(?:->|\.)(\w+)$", name).group(1) in fields:
+                occ.append((m.start(), m.end(), True))
     return found
 
 
