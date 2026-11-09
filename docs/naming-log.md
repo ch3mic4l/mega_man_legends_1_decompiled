@@ -5908,3 +5908,9 @@ extentlint and formlint findings of the 14 functions are the same at BASE and at
 | File | Commented | Functions with renamed locals/parameters | Names given |
 | --- | --- | --- | --- |
 | `src/ovl/st0b/text_8010A110.c` | `func_8010F3B8` | `func_8010F3B8` (parameter `rec`, quad view `obj`) | none (the st19 twin `func_80109A38` is unnamed; purpose not certain) |
+
+## m7-ptrpass1 r1
+
+| File | Commented | Functions with renamed locals/parameters | Names given |
+| --- | --- | --- | --- |
+| `src/ovl/st0b/text_80101270.c` | `func_80103BC8`, `func_80104404` (fields, not an s16 array) | `func_80102B30`, `func_80102CB4`, `func_80103020`, `func_80103144`, `func_80103240`, `func_80103724`, `func_801037AC` (also `r` to `rec`), `func_801038C0`, `func_8010395C`, `func_80103A1C`, `func_80103E68`, `func_80103F3C`, `func_8010403C`, `func_801040E8`, `func_80104254`, `func_801042DC`: the local at +0x4E0 is now `tab` (was `sub`, `p` or `table_state`) | none (what the +0x4E0 scripts animate is not known) |

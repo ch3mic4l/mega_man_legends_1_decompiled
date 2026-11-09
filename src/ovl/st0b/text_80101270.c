@@ -1026,23 +1026,23 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80102AA8);
 
 extern s32 D_800C4C58;
 
-/* When state is 0, calls func_800322A8(rec, 9, 0) and func_80102D90(rec, sub, 1) (sub is the block
+/* When state is 0, calls func_800322A8(rec, 9, 0) and func_80102D90(rec, tab, 1) (tab is the block
  * at +0x4E0) and increments state. Then calls func_80102D90 with 2 when D_800C4C58 is 0x19 and
  * with 5 when it is 0x91. */
 void func_80102B30(StgRec *rec) {
-    StgTabRec *sub;
+    StgTabRec *tab;
 
-    sub = (StgTabRec *)rec->f4E0;
+    tab = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 9, 0);
-        func_80102D90(rec, sub, 1);
+        func_80102D90(rec, tab, 1);
         rec->state = (u8) (rec->state + 1);
     }
     if (D_800C4C58 == 0x19) {
-        func_80102D90(rec, sub, 2);
+        func_80102D90(rec, tab, 2);
     }
     if (D_800C4C58 == 0x91) {
-        func_80102D90(rec, sub, 5);
+        func_80102D90(rec, tab, 5);
     }
 }
 
@@ -1080,25 +1080,25 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80102BDC);
 
 extern u8 D_800C4C51;
 
-/* When state is 0, calls func_800322A8(rec, 0xB, 0) and func_80102D90(rec, sub, 7) (sub is the
+/* When state is 0, calls func_800322A8(rec, 0xB, 0) and func_80102D90(rec, tab, 7) (tab is the
  * block at +0x4E0) and increments state. Then, only when the byte D_800C4C51 is 1, switches on
  * D_800C4C58. At 0x20 it calls func_80102D90 with 8; at 0x12C and 0x15E it calls it with 9. */
 void func_80102CB4(StgRec *rec) {
-    StgTabRec *p = (StgTabRec *)rec->f4E0;
+    StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0xB, 0);
-        func_80102D90(rec, p, 7);
+        func_80102D90(rec, tab, 7);
         rec->state += 1;
     }
     if (D_800C4C51 == 1) {
         switch (D_800C4C58) {
         case 0x20:
-            func_80102D90(rec, p, 8);
+            func_80102D90(rec, tab, 8);
             break;
         case 0x12C:
         case 0x15E:
-            func_80102D90(rec, p, 9);
+            func_80102D90(rec, tab, 9);
             break;
         }
     }
@@ -1209,7 +1209,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80102F98);
 extern s32 D_800C4C58;
 
 /* When state is 0, calls func_800322A8(rec, 1, 0) and increments state. Then switches on
- * D_800C4C58. At 0x28 it calls func_801033C8(rec, sub, 1); at 0x41 it calls it with 0 (sub is the
+ * D_800C4C58. At 0x28 it calls func_801033C8(rec, tab, 1); at 0x41 it calls it with 0 (tab is the
  * block at +0x4E0). */
 void func_80103020(StgRec *rec) {
     StgTabRec *tab = (StgTabRec *)rec->f4E0;
@@ -1248,28 +1248,28 @@ void func_801030BC(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801030BC);
 #endif
 
-/* When state is 0, calls func_800322A8(rec, 2, 0) and func_801033C8(rec, sub, 2) (sub is the block
+/* When state is 0, calls func_800322A8(rec, 2, 0) and func_801033C8(rec, tab, 2) (tab is the block
  * at +0x4E0) and increments state. Then switches on D_800C4C58. At 0x2D, 0x96 and 0xA it calls
  * func_801033C8 with 3; at 0xC0, 0x87 and 0x1E it calls it with 0xB. */
 void func_80103144(StgRec *rec) {
-    StgTabRec *table_state;
+    StgTabRec *tab;
 
-    table_state = (StgTabRec *)rec->f4E0;
+    tab = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 2, 0);
-        func_801033C8(rec, table_state, 2);
+        func_801033C8(rec, tab, 2);
         rec->state = rec->state + 1;
     }
     switch (D_800C4C58) {
     case 0x2D:
     case 0x96:
     case 0xA:
-        func_801033C8(rec, table_state, 3);
+        func_801033C8(rec, tab, 3);
         break;
     case 0xC0:
     case 0x87:
     case 0x1E:
-        func_801033C8(rec, table_state, 0xB);
+        func_801033C8(rec, tab, 0xB);
         break;
     }
 }
@@ -1278,47 +1278,47 @@ void func_80103144(StgRec *rec) {
  * The owning object is unidentified. */
 void func_80103238(StgRec *unused) {}
 
-/* When state is 0, calls func_800322A8(rec, 3, 0) and func_801033C8(rec, sub, 5) (sub is the block
+/* When state is 0, calls func_800322A8(rec, 3, 0) and func_801033C8(rec, tab, 5) (tab is the block
  * at +0x4E0), clears f0D and increments state. Then switches on D_800C4C58 and calls func_801033C8
  * with 6 at 0x64, 7 at 0x91 and 0x50, 0xC at 0xD2 and 0x9B, 5 at 0x11D and 0xB4, 8 at 0x12C, 0xD
  * at 0x140, 0xE at 0x16D and 0xA at 0x190. */
 void func_80103240(StgRec *rec) {
-    StgTabRec *table_state;
+    StgTabRec *tab;
 
-    table_state = (StgTabRec *)rec->f4E0; /* PS1-layout: sub-record base at +0x4E0 */
+    tab = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 3, 0);
-        func_801033C8(rec, table_state, 5);
+        func_801033C8(rec, tab, 5);
         rec->f0D = 0;
         rec->state = (u8) (rec->state + 1);
     }
     switch (D_800C4C58) {
     case 0x64:
-        func_801033C8(rec, table_state, 6);
+        func_801033C8(rec, tab, 6);
         break;
     case 0x91:
     case 0x50:
-        func_801033C8(rec, table_state, 7);
+        func_801033C8(rec, tab, 7);
         break;
     case 0xD2:
     case 0x9B:
-        func_801033C8(rec, table_state, 0xC);
+        func_801033C8(rec, tab, 0xC);
         break;
     case 0x11D:
     case 0xB4:
-        func_801033C8(rec, table_state, 5);
+        func_801033C8(rec, tab, 5);
         break;
     case 0x12C:
-        func_801033C8(rec, table_state, 8);
+        func_801033C8(rec, tab, 8);
         break;
     case 0x140:
-        func_801033C8(rec, table_state, 0xD);
+        func_801033C8(rec, tab, 0xD);
         break;
     case 0x16D:
-        func_801033C8(rec, table_state, 0xE);
+        func_801033C8(rec, tab, 0xE);
         break;
     case 0x190:
-        func_801033C8(rec, table_state, 0xA);
+        func_801033C8(rec, tab, 0xA);
         break;
     }
 }
@@ -1451,39 +1451,39 @@ void func_801035D0(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801035D0);
 #endif
 
-/* When state is 0, calls func_800322A8(rec, 8, 0) and func_80103BC8(rec, sub, 1) (sub is the block
- * at +0x4E0) and increments state. Then, when D_800C4C58 is 0x1E, calls func_80103BC8(rec, sub,
+/* When state is 0, calls func_800322A8(rec, 8, 0) and func_80103BC8(rec, tab, 1) (tab is the block
+ * at +0x4E0) and increments state. Then, when D_800C4C58 is 0x1E, calls func_80103BC8(rec, tab,
  * 0). */
 void func_80103724(StgRec *rec) {
-    StgTabRec *sub;
+    StgTabRec *tab;
 
-    sub = (StgTabRec *)rec->f4E0;
+    tab = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 8, 0);
-        func_80103BC8(rec, sub, 1);
+        func_80103BC8(rec, tab, 1);
         rec->state += 1;
     }
     if (D_800C4C58 == 0x1E) {
-        func_80103BC8(rec, sub, 0);
+        func_80103BC8(rec, tab, 0);
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 9, 0) and func_80103BC8(rec, sub, 1) (sub is the block
+/* When state is 0, calls func_800322A8(rec, 9, 0) and func_80103BC8(rec, tab, 1) (tab is the block
  * at +0x4E0) and increments state. Then calls func_80103BC8 with 2 when D_800C4C58 is 0xA and with
  * 1 when it is 0x23. */
-void func_801037AC(StgRec *r) {
-    StgTabRec *sub = (StgTabRec *)r->f4E0;
+void func_801037AC(StgRec *rec) {
+    StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
-    if (r->state == 0) {
-        func_800322A8((u8 *)r, 9, 0);
-        func_80103BC8(r, sub, 1);
-        r->state = r->state + 1;
+    if (rec->state == 0) {
+        func_800322A8((u8 *)rec, 9, 0);
+        func_80103BC8(rec, tab, 1);
+        rec->state = rec->state + 1;
     }
     if (D_800C4C58 == 0xA) {
-        func_80103BC8(r, sub, 2);
+        func_80103BC8(rec, tab, 2);
     }
     if (D_800C4C58 == 0x23) {
-        func_80103BC8(r, sub, 1);
+        func_80103BC8(rec, tab, 1);
     }
 }
 
@@ -1522,60 +1522,60 @@ void func_801038C0(StgRec *rec) {
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 0xC, 0) and func_80103BC8(rec, sub, 6) (sub is the
+/* When state is 0, calls func_800322A8(rec, 0xC, 0) and func_80103BC8(rec, tab, 6) (tab is the
  * block at +0x4E0) and increments state. Then switches on D_800C4C58. At 0x8C and 5 it calls
  * func_80103BC8 with 7; at 0x80 it calls it with 6. */
 void func_8010395C(StgRec *rec) {
-    StgTabRec *table_state;
+    StgTabRec *tab;
 
-    table_state = (StgTabRec *)rec->f4E0; /* PS1-layout */
+    tab = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0xC, 0);
-        func_80103BC8(rec, table_state, 6);
+        func_80103BC8(rec, tab, 6);
         rec->state += 1;
     }
     switch (D_800C4C58) {
     case 0x8C:
     case 5:
-        func_80103BC8(rec, table_state, 7);
+        func_80103BC8(rec, tab, 7);
         break;
     case 0x80:
-        func_80103BC8(rec, table_state, 6);
+        func_80103BC8(rec, tab, 6);
         break;
     }
 }
 
 extern u8 D_800C4C51;
 
-/* When state is 0, calls func_800322A8(rec, 0xD, 0) and func_80103BC8(rec, sub, 8) (sub is the
+/* When state is 0, calls func_800322A8(rec, 0xD, 0) and func_80103BC8(rec, tab, 8) (tab is the
  * block at +0x4E0) and increments state. Then, only when the byte D_800C4C51 is 0, switches on
  * D_800C4C58 and calls func_80103BC8 with 0xB at 0x46 and 0x14; with 8 and f0D cleared at 0x32;
  * with 9 at 0x50; with 9 and f0D cleared at 0x10E; with 0xC at 0x172 and 0xF0; with 0xA and f0D
  * cleared at 0x190. At 0x11D and 0x39 it only increments f0D. */
 void func_80103A1C(StgRec *rec) {
-    StgTabRec *table_state;
+    StgTabRec *tab;
 
-    table_state = (StgTabRec *)rec->f4E0;
+    tab = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0xD, 0);
-        func_80103BC8(rec, table_state, 8);
+        func_80103BC8(rec, tab, 8);
         rec->state = (u8)(rec->state + 1);
     }
     if (D_800C4C51 == 0) {
         switch (D_800C4C58) {
         case 0x46:
         case 0x14:
-            func_80103BC8(rec, table_state, 0xB);
+            func_80103BC8(rec, tab, 0xB);
             return;
         case 0x32:
-            func_80103BC8(rec, table_state, 8);
+            func_80103BC8(rec, tab, 8);
             rec->f0D = 0;
             break;
         case 0x50:
-            func_80103BC8(rec, table_state, 9);
+            func_80103BC8(rec, tab, 9);
             return;
         case 0x10E:
-            func_80103BC8(rec, table_state, 9);
+            func_80103BC8(rec, tab, 9);
             rec->f0D = 0;
             break;
         case 0x11D:
@@ -1584,10 +1584,10 @@ void func_80103A1C(StgRec *rec) {
             return;
         case 0x172:
         case 0xF0:
-            func_80103BC8(rec, table_state, 0xC);
+            func_80103BC8(rec, tab, 0xC);
             return;
         case 0x190:
-            func_80103BC8(rec, table_state, 0xA);
+            func_80103BC8(rec, tab, 0xA);
             rec->f0D = 0;
             break;
         }
@@ -1601,8 +1601,8 @@ void func_80103BC0(StgRec *unused) {}
 extern s32 D_8011A8D0[];
 extern s32 D_8011A904[];
 
-/* Clears the halfwords 2, 0, 5 and 3 of sub (as an s16 array), sets halfwords 4 and 1 to -1, and
- * stores D_8011A8D0[idx] into the word at +0xC and D_8011A904[idx] into the word at +0x10. */
+/* Clears f04, f00, f0A and f06 of sub, sets f08 and f02 to -1, and
+ * stores D_8011A8D0[idx] into f0C and D_8011A904[idx] into f10. */
 void func_80103BC8(void *rec, StgTabRec *sub, s32 idx) {
     sub->f04 = 0;
     sub->f00 = 0;
@@ -1699,45 +1699,45 @@ void func_80103DE0(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80103DE0);
 #endif
 
-/* When state is 0, calls func_800322A8(rec, 1, 0) and func_80104404(rec, sub, 0) (sub is the block
+/* When state is 0, calls func_800322A8(rec, 1, 0) and func_80104404(rec, tab, 0) (tab is the block
  * at +0x4E0) and increments state. Then switches on D_800C4C58 and calls func_80104404 with 1 at
  * 0xAA and 0x50 and with 2 at 0x96 and 0x104. */
 void func_80103E68(StgRec *rec) {
-    StgTabRec *p = (StgTabRec *)rec->f4E0;
+    StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 1, 0);
-        func_80104404(rec, p, 0);
+        func_80104404(rec, tab, 0);
         rec->state += 1;
     }
     switch (D_800C4C58) {
     case 0xAA:
     case 0x50:
-        func_80104404(rec, p, 1);
+        func_80104404(rec, tab, 1);
         return;
     case 0x96:
     case 0x104:
-        func_80104404(rec, p, 2);
+        func_80104404(rec, tab, 2);
         return;
     }
 }
 
 void func_80104404(void *, StgTabRec *, s32);
 
-/* When state is 0, calls func_800322A8(rec, 2, 0) and func_80104404(rec, sub, 3) (sub is the block
- * at +0x4E0) and increments state. Then, when D_800C4C58 is 0x28, calls func_80104404(rec, sub,
+/* When state is 0, calls func_800322A8(rec, 2, 0) and func_80104404(rec, tab, 3) (tab is the block
+ * at +0x4E0) and increments state. Then, when D_800C4C58 is 0x28, calls func_80104404(rec, tab,
  * 2). */
 void func_80103F3C(StgRec *rec) {
-    StgTabRec *sub;
+    StgTabRec *tab;
 
-    sub = (StgTabRec *)rec->f4E0;
+    tab = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 2, 0);
-        func_80104404(rec, sub, 3);
+        func_80104404(rec, tab, 3);
         rec->state += 1;
     }
     if (D_800C4C58 == 0x28) {
-        func_80104404(rec, sub, 2);
+        func_80104404(rec, tab, 2);
     }
 }
 
@@ -1762,48 +1762,48 @@ void func_80103FC4(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80103FC4);
 #endif
 
-/* When state is 0, calls func_800322A8(rec, 3, 0) and func_80104404(rec, sub, 4) (sub is the block
+/* When state is 0, calls func_800322A8(rec, 3, 0) and func_80104404(rec, tab, 4) (tab is the block
  * at +0x4E0), clears f0D and increments state. Then switches on D_800C4C58 and calls func_80104404
  * with 5 at 0x14 and with 4 at 0xC3. */
 void func_8010403C(StgRec *rec) {
-    StgTabRec *sub;
+    StgTabRec *tab;
 
-    sub = (StgTabRec *)rec->f4E0;
+    tab = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 3, 0);
-        func_80104404(rec, sub, 4);
+        func_80104404(rec, tab, 4);
         rec->f0D = 0;
         rec->state = (u8) (rec->state + 1);
     }
     switch (D_800C4C58) {
     case 0x14:
-        func_80104404(rec, sub, 5);
+        func_80104404(rec, tab, 5);
         return;
     case 0xC3:
-        func_80104404(rec, sub, 4);
+        func_80104404(rec, tab, 4);
         return;
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 4, 0) and func_80104404(rec, sub, 7) (sub is the block
+/* When state is 0, calls func_800322A8(rec, 4, 0) and func_80104404(rec, tab, 7) (tab is the block
  * at +0x4E0), clears f0D and increments state. Then switches on D_800C4C58 and calls func_80104404
  * with 6 at 0x19 and 0xAA and with 7 at 0x28. */
 void func_801040E8(StgRec *rec) {
-    StgTabRec *p = (StgTabRec *)rec->f4E0;
+    StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 4, 0);
-        func_80104404(rec, p, 7);
+        func_80104404(rec, tab, 7);
         rec->f0D = 0;
         rec->state += 1;
     }
     switch (D_800C4C58) {
     case 0x19:
     case 0xAA:
-        func_80104404(rec, p, 6);
+        func_80104404(rec, tab, 6);
         return;
     case 0x28:
-        func_80104404(rec, p, 7);
+        func_80104404(rec, tab, 7);
         return;
     }
 }
@@ -1838,38 +1838,38 @@ void func_801041A8(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801041A8);
 #endif
 
-/* When state is 0, calls func_800322A8(rec, 6, 0) and func_80104404(rec, sub, 9) (sub is the block
+/* When state is 0, calls func_800322A8(rec, 6, 0) and func_80104404(rec, tab, 9) (tab is the block
  * at +0x4E0), clears f0D and increments state. Then, when D_800C4C58 is 0xDC, calls
- * func_80104404(rec, sub, 0xA). */
+ * func_80104404(rec, tab, 0xA). */
 void func_80104254(StgRec *rec) {
-    StgTabRec *sub;
+    StgTabRec *tab;
 
-    sub = (StgTabRec *)rec->f4E0;
+    tab = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 6, 0);
-        func_80104404(rec, sub, 9);
+        func_80104404(rec, tab, 9);
         rec->f0D = 0;
         rec->state += 1;
     }
     if (D_800C4C58 == 0xDC) {
-        func_80104404(rec, sub, 0xA);
+        func_80104404(rec, tab, 0xA);
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 7, 0) and func_80104404(rec, sub, 9) (sub is the block
+/* When state is 0, calls func_800322A8(rec, 7, 0) and func_80104404(rec, tab, 9) (tab is the block
  * at +0x4E0), clears f0D and increments state. Then, when D_800C4C58 is 0x127, calls
- * func_80104404(rec, sub, 0xB). */
+ * func_80104404(rec, tab, 0xB). */
 void func_801042DC(StgRec *rec) {
-    StgTabRec *p = (StgTabRec *)rec->f4E0; /* PS1-layout: sub-record base at +0x4E0 */
+    StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 7, 0);
-        func_80104404(rec, p, 9);
+        func_80104404(rec, tab, 9);
         rec->f0D = 0;
         rec->state += 1;
     }
     if (D_800C4C58 == 0x127) {
-        func_80104404(rec, p, 0xB);
+        func_80104404(rec, tab, 0xB);
     }
 }
 
@@ -1900,8 +1900,8 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80104364);
 extern s32 D_8011AA90[];
 extern s32 D_8011AAC0[];
 
-/* Clears the halfwords 2, 0, 5 and 3 of sub (as an s16 array), sets halfwords 4 and 1 to -1, and
- * stores D_8011AA90[idx] into the word at +0xC and D_8011AAC0[idx] into the word at +0x10. */
+/* Clears f04, f00, f0A and f06 of sub, sets f08 and f02 to -1, and
+ * stores D_8011AA90[idx] into f0C and D_8011AAC0[idx] into f10. */
 void func_80104404(void *rec, StgTabRec *sub, s32 idx) {
     sub->f04 = 0;
     sub->f00 = 0;
