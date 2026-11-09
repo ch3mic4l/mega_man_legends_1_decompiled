@@ -1195,7 +1195,6 @@ void func_80107338(ObjHdr *h) {
 /* Initializes the actor motion, group at +0x328, type-derived fields
  * and animation. Mask 0x40 selects the raised-position setup; otherwise
  * func_80048E6C supplies height. The actor identity is unknown. */
-#ifdef NON_MATCHING
 void func_801074DC(StgRec *rec) {
     StgGrp328 *group;
     s32 type_value;
@@ -1203,7 +1202,7 @@ void func_801074DC(StgRec *rec) {
 
     rec->f54 = 0;
     rec->f58 = 0;
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: f64 as u32 */
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     ((StgMove *)rec)->ang.x = 0;
     ((StgMove *)rec)->ang.y = 0;
     rec->f00 |= 2;
@@ -1216,11 +1215,11 @@ void func_801074DC(StgRec *rec) {
     } else {
         group->f00 = 0xE;
     }
-    *(u32 *)((u8 *)group + 4) = 0; /* PS1-layout: a word over f04 and f06 */
+    STG_SET_HALF_PAIR(group->f04, group->f06, 0, 0);
     if (rec->f0C & 0x10) {
         group->f06 = 1;
     }
-    *(u32 *)((u8 *)group + 8) = 0; /* PS1-layout: a word over f08 and f0A */
+    STG_SET_HALF_PAIR(group->f08, group->f0A, 0, 0);
     group->f14 = 0;
     group->f18 = 0;
     /* NEEDED (formlint): reread rec->f02 x2 cached in a new local of the field's own type: 74 differing lines; reread group->f06 x2 cached in a new local of the field's own type: 78 differing lines, size 496 -> 500 B. */
@@ -1256,9 +1255,6 @@ void func_801074DC(StgRec *rec) {
     }
     rec->f15E = 0x4210;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801074DC);
-#endif
 
 /* Updates group flags, dispatches D_801315CC[f09] and handles
  * completion transitions and countdowns. A group flag triggers an effect,

@@ -468,7 +468,6 @@ extern u32 D_80098844;
  * there) is non-zero, a child object (func_80031518: type 6, byte +3 = 0x80, mode 4) is made at the object's position with y reduced by 0x64, its words +0x9C / +0xA0 set to 0x20 / 0x10, and linked at +0x380. The colour halfword +0x15E is
  * 0x4210. Matching forms: the switch has one call per case, and the first half uses the word views over the halfword pairs the original stores as words.
  * The same function as st05's func_80107FF0 (identical asm: tools/families.py). */
-#ifdef NON_MATCHING
 void func_80105360(StgRec *obj) {
     StgTail348 *sub;
     StgRec *child;
@@ -480,18 +479,18 @@ void func_80105360(StgRec *obj) {
         obj->f58 = 0;
         obj->f56 = ((u32)(s32)obj->f0C << 9) & 0xE00;
     }
-    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f0C = obj->f0C & 0xF0;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     sub->flags = 0xE;
-    *(u32 *)((u8 *)sub + 4) = 0;       /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x350) = 0;  /* PS1-layout: a word over f350 and f352 */
-    *(u32 *)((u8 *)obj + 0x35C) = 0;  /* PS1-layout: a word over f35C and f35E */
-    *(u32 *)((u8 *)obj + 0x360) = 0;  /* PS1-layout: a word over f360 and f362 */
+    STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
+    STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
+    STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
+    STG_SET_HALF_PAIR(obj->f360, obj->f362, 0, 0);
     func_80036478((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
-    *(u32 *)((u8 *)obj + 0x37C) = 0x7FFFFFFF; /* PS1-layout: a word over f37C and f37E */
+    STG_SET_HALF_PAIR(obj->f37C, obj->f37E, 0xffff, 0x7fff);
     {
         s32 entry8 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8];
         obj->f78 = 0;
@@ -536,7 +535,7 @@ void func_80105360(StgRec *obj) {
         func_800322A8((u8 *)obj, 0x25, 0);
         break;
     }
-    *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+    STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     obj->f03 = obj->f03 & 0xF;
     if (obj->f0C != 0) {
         /* NEEDED: the link is reread from sub->u38.link at each store; a local copy of it gives 752 B against 820 B, 47 differing lines. */
@@ -561,9 +560,6 @@ void func_80105360(StgRec *obj) {
     }
     obj->f15E = 0x4210;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80105360);
-#endif
 
 s32 func_80107878(StgRec *);
 s32 func_80107978(StgRec *);

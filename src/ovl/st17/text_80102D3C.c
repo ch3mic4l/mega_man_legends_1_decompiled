@@ -281,7 +281,6 @@ PS1_LAYOUT(Stg17Sub308, 0x34);
 /* Resets a freshly created st17 record and its Stg17Sub308 block: the block's counters go to 0 (f0C to -1), f08 takes
  * byte 0xA and the record's f6E/fB0/fB2 take byte 0xC << 4 from the D_80098844[rec->f02] entry; flag bit 2 is set and the
  * word fields get their start values. Runs when the record is set up (caller unknown). */
-#ifdef NON_MATCHING
 void func_801033E4(StgRec *rec, s32 *blk) {
     Stg17Sub308 *sub = (Stg17Sub308 *)blk;
     s32 scaled;
@@ -310,8 +309,7 @@ void func_801033E4(StgRec *rec, s32 *blk) {
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->fAD = 0xFF;
-    /* one word store over f64 and f66; the typed pair is two halfword stores and does not match: stays FUNCTIONAL */
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     rec->fAC = 0;
     rec->f48 = 0;
     rec->f46 = 0;
@@ -326,9 +324,6 @@ void func_801033E4(StgRec *rec, s32 *blk) {
     rec->fB0 = scaled;
     rec->fB2 = scaled;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80102D3C", func_801033E4);
-#endif
 
 void func_8010483C(StgRec *, u8 *);
 extern u32 D_8011B03C[];
