@@ -448,7 +448,6 @@ extern ShlVecRaw D_800B5558;
  * Places its display 0x64 scaled units forward of D_800B5558 using current aim and player yaw.
  * Called at timer 9 of the attached effect. */
 /* Proposed Shl09_spawn_forward_effect; deferred because the rename selects lint that needs a body edit. */
-#ifdef NON_MATCHING
 void func_800D947C(ShlSrc *rec) {
     s16 out[3];
     union {
@@ -460,7 +459,6 @@ void func_800D947C(ShlSrc *rec) {
         s16 h[6];
     } acc;
     StgFx *fx;
-    u8 b2;
     s32 hw;
 
     src.raw = D_800B5558;
@@ -471,10 +469,8 @@ void func_800D947C(ShlSrc *rec) {
     fx = (StgFx *)func_80031598();
     if (fx != NULL) {
         fx->kind = 1;
-        /* device: carry temp across a store, refused 2026-11-02 */
-        b2 = rec->b2;
+        fx->f2 = rec->b2;
         fx->f3 = 2;
-        fx->f2 = b2;
         fx->f0C = rec->b1;
         hw = acc.h[1];
         *(s16 *)((u8 *)fx + 0x90) = hw; /* PS1-layout */
@@ -484,9 +480,6 @@ void func_800D947C(ShlSrc *rec) {
         *(s16 *)((u8 *)fx + 0x94) = hw; /* PS1-layout */
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D947C);
-#endif
 
 
 /* Reads the 3-coordinate position at D_800B5578: sets fix to each coordinate << 16, pos to the coordinates, and stores the same
