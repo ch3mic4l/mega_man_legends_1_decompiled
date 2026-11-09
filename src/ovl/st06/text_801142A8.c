@@ -1235,27 +1235,27 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80116760);
 #endif
 
 /* When state is 0: func_800322A8(r, 0xC, 0), pos = (0x14, 0, -0x46), f54 = f56 = f58 = 0, func_80116A8C(r, the StgTabRec at +0x4E0, 0x17), func_80032488(r), state += 1. D_800C4C58 of 0x8E calls func_80116A8C(r, tab, 0x1A), 0xA5 calls it with 0x17. */
-void func_8011680C(StgRec *h) {
+void func_8011680C(StgRec *r) {
     StgTabRec *tab_rec;
 
-    tab_rec = (StgTabRec *)h->f4E0;
-    if (h->state == 0) {
-        func_800322A8((u8 *)h, 0xC, 0);
-        h->pos.x = 0x14;
-        h->f54 = 0;
-        h->f56 = 0;
-        h->f58 = 0;
-        h->pos.y = 0;
-        h->pos.z = -0x46;
-        func_80116A8C(h, tab_rec, 0x17);
-        func_80032488(h);
-        h->state += 1;
+    tab_rec = (StgTabRec *)r->f4E0;
+    if (r->state == 0) {
+        func_800322A8((u8 *)r, 0xC, 0);
+        r->pos.x = 0x14;
+        r->f54 = 0;
+        r->f56 = 0;
+        r->f58 = 0;
+        r->pos.y = 0;
+        r->pos.z = -0x46;
+        func_80116A8C(r, tab_rec, 0x17);
+        func_80032488(r);
+        r->state += 1;
     }
     if (D_800C4C58 == 0x8E) {
-        func_80116A8C(h, tab_rec, 0x1A);
+        func_80116A8C(r, tab_rec, 0x1A);
     }
     if (D_800C4C58 == 0xA5) {
-        func_80116A8C(h, tab_rec, 0x17);
+        func_80116A8C(r, tab_rec, 0x17);
     }
 }
 
