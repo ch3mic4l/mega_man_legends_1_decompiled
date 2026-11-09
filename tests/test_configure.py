@@ -1199,3 +1199,67 @@ def test_file_with_absolute_externs_gets_its_own_rule_wrapper_dep_and_probe(monk
     assert f"{configure.EXTERN_ABSOLUTE} --symbol D_1 --" in commands["cc_main_abs_d_1"]
     assert "-G64" in commands["cc_main_gprobe_abs_d_1"] and configure.EXTERN_ABSOLUTE in commands["cc_main_gprobe_abs_d_1"]
     assert configure.EXTERN_ABSOLUTE not in commands["cc_main"]
+
+
+def include_asm_tree(tmp_path):
+    """A repo-like tree: main has a .s for func_A but none for func_B; ovl has its only target's .s; a third unit's asm is not configured."""
+    src = tmp_path / "src"
+    (src / "main").mkdir(parents=True)
+    (src / "main" / "a.c").write_text('#include "x.h"\nINCLUDE_ASM("asm/us/main/nonmatchings/a", func_A);\n  INCLUDE_ASM("asm/us/main/nonmatchings/a", func_B);\n'
+                                      'void plain(void) {}\n#define INCLUDE_ASM(FOLDER, NAME) x\n')
+    (src / "main" / "b.c").write_text('INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/b", func_C);\nINCLUDE_ASM("asm/us/other/nonmatchings/c", func_D);\n')
+    for f in ("asm/us/main/nonmatchings/a/func_A.s", "asm/us/ovl/st01/nonmatchings/b/func_C.s"):
+        (tmp_path / f).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / f).write_text("")
+    return {"main.yaml": tmp_path / "asm/us/main", "st01.yaml": tmp_path / "config/../asm/us/ovl/st01"}
+
+
+def test_include_asm_targets_read_the_c_spelling_and_not_a_macro_definition(tmp_path):
+    include_asm_tree(tmp_path)
+    assert configure.include_asm_targets(tmp_path / "src") == {
+        "asm/us/main/nonmatchings/a/func_A.s", "asm/us/main/nonmatchings/a/func_B.s",
+        "asm/us/ovl/st01/nonmatchings/b/func_C.s", "asm/us/other/nonmatchings/c/func_D.s"}
+
+
+def test_missing_include_asm_names_the_unit_that_lacks_the_file_and_ignores_other_units(tmp_path):
+    dirs = include_asm_tree(tmp_path)
+    assert configure.missing_include_asm(dirs, tmp_path / "src", tmp_path) == {"main.yaml": ["asm/us/main/nonmatchings/a/func_B.s"]}
+    (tmp_path / "asm/us/main/nonmatchings/a/func_B.s").write_text("")
+    assert configure.missing_include_asm(dirs, tmp_path / "src", tmp_path) == {}
+
+
+def test_ensure_splat_forces_only_the_unit_with_a_missing_target_and_says_why(tmp_path, monkeypatch, capsys):
+    dirs = include_asm_tree(tmp_path)
+    ran = []
+
+    def fake_run(y):
+        ran.append(y)
+        (tmp_path / "asm/us/main/nonmatchings/a/func_B.s").write_text("")
+        return y, True, ""
+
+    real = configure.missing_include_asm
+    monkeypatch.setattr(configure, "missing_include_asm", lambda d: real(d, tmp_path / "src", tmp_path))
+    monkeypatch.setattr(configure, "splat_is_stale", lambda y, force=False: False)
+    monkeypatch.setattr(configure, "splat_inputs", lambda y: ([], y, {}))
+    monkeypatch.setattr(configure, "splat_outputs", lambda y, opts: (dirs[y], None, []))
+    monkeypatch.setattr(configure, "run_splat", fake_run)
+    configure.ensure_splat(["main.yaml", "st01.yaml"])
+    err = capsys.readouterr().err
+    assert ran == ["main.yaml"]
+    assert "main.yaml: 1 INCLUDE_ASM target(s) without a .s (first: asm/us/main/nonmatchings/a/func_B.s): forcing the split" in err
+    assert "did not write" not in err
+    ran.clear()
+    configure.ensure_splat(["main.yaml", "st01.yaml"])
+    assert ran == [] and capsys.readouterr().err == ""
+
+
+def test_ensure_splat_says_so_when_the_split_does_not_write_the_target(tmp_path, monkeypatch, capsys):
+    dirs = include_asm_tree(tmp_path)
+    real = configure.missing_include_asm
+    monkeypatch.setattr(configure, "missing_include_asm", lambda d: real(d, tmp_path / "src", tmp_path))
+    monkeypatch.setattr(configure, "splat_is_stale", lambda y, force=False: False)
+    monkeypatch.setattr(configure, "splat_inputs", lambda y: ([], y, {}))
+    monkeypatch.setattr(configure, "splat_outputs", lambda y, opts: (dirs[y], None, []))
+    monkeypatch.setattr(configure, "run_splat", lambda y: (y, True, ""))
+    configure.ensure_splat(["main.yaml", "st01.yaml"])
+    assert "main.yaml: the split did not write 1 INCLUDE_ASM target(s)" in capsys.readouterr().err
