@@ -11,6 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import progress  # noqa: E402
+import ninja_state  # noqa: E402
 
 AS = "mipsel-linux-gnu-as"
 needs_as = pytest.mark.skipif(shutil.which(AS) is None, reason="needs the mipsel binutils")
@@ -405,6 +406,50 @@ def test_main_reports_a_missing_expected_object(tmp_path, capsys):
     assert "make expected" in capsys.readouterr().err
 
 
+# --- the environment skip: only a stale object of the unit itself ------------------------------------------
+
+UNRELATED_STALE = {"expected", "expected/us/other.c.o"}
+
+
+@needs_as
+@pytest.mark.parametrize("c_text, message", [
+    ('#include "nope.inc.c"\n', "cannot find|No such file|nope"),                                     # preprocessing
+    ("#ifdef A\nvoid f_a(void) {}\n", "unterminated"),
+    ('INCLUDE_ASM("d", f_a);\nvoid f_a(void) {}\nvoid f_b(void) {}\n', "defined twice"),              # classification
+    ('INCLUDE_ASM("d", f_b);\n#ifdef NON_MATCHING\nINCLUDE_ASM("d", f_a);\n#else\nvoid f_a(void) {}\n#endif\n', "not in the NON_MATCHING build"),
+])
+def test_a_source_defect_fails_with_every_target_out_of_date(tmp_path, monkeypatch, c_text, message):
+    unit = project(tmp_path, c_text)
+    monkeypatch.setattr(ninja_state, "out_of_date", lambda target: True)
+    with pytest.raises(progress.ScanError, match=message):
+        ninja_state.measure_or_skip(tmp_path, unit, cpp_flags=CPP)
+
+
+@needs_as
+def test_a_missing_function_fails_when_only_another_target_is_out_of_date(tmp_path, monkeypatch):
+    unit = project(tmp_path, 'INCLUDE_ASM("d", f_a);\n')
+    asked = []
+    monkeypatch.setattr(ninja_state, "out_of_date", lambda target: asked.append(target) or target in UNRELATED_STALE)
+    with pytest.raises(progress.MissingFunctionsError, match="f_b"):
+        ninja_state.measure_or_skip(tmp_path, unit, cpp_flags=CPP)
+    assert asked == [unit["target"]]                                                                    # never the aggregate `expected`
+
+
+@needs_as
+def test_a_missing_function_is_skipped_when_its_own_object_is_out_of_date(tmp_path, monkeypatch):
+    unit = project(tmp_path, 'INCLUDE_ASM("d", f_a);\n')
+    monkeypatch.setattr(ninja_state, "out_of_date", lambda target: target == unit["target"])
+    with pytest.raises(pytest.skip.Exception, match="make expected"):
+        ninja_state.measure_or_skip(tmp_path, unit, cpp_flags=CPP)
+
+
+@needs_as
+def test_a_healthy_unit_is_measured_whatever_is_out_of_date(tmp_path, monkeypatch):
+    unit = project(tmp_path, 'INCLUDE_ASM("d", f_a);\nvoid f_b(void) {}\n')
+    monkeypatch.setattr(ninja_state, "out_of_date", lambda target: True)
+    assert ninja_state.measure_or_skip(tmp_path, unit, cpp_flags=CPP) == {"f_a": ("asm", 8), "f_b": ("matching", 4)}
+
+
 # --- objdiff cross-check -----------------------------------------------------------------------------
 
 def test_check_objdiff_compares_function_counts_per_unit():
@@ -428,7 +473,7 @@ def test_every_function_of_the_built_tree_is_in_a_tier():
     units = progress.load_units(ROOT)
     if not all((ROOT / u["target"]).exists() for u in units):
         return  # `make expected` not run
-    per_unit = [(u, progress.measure_unit(ROOT, u)) for u in units]
+    per_unit = [(u, ninja_state.measure_or_skip(ROOT, u)) for u in units]
     t = progress.totals(per_unit)
     assert {u["category"] for u in units} == set(progress.CATEGORIES)
     assert t["total"]["asm"][0] + t["total"]["functional"][0] + t["total"]["matching"][0] > 10000

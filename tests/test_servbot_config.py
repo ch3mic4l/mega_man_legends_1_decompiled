@@ -25,18 +25,29 @@ def sb():
     return core, dispatch
 
 
-def test_the_config_loads_and_names_only_workers(sb):
+def committed_config(core, tmp_path):
+    """The queue config of HEAD (the orchestrator's main checkout keeps uncommitted live edits in the working file), `root` pinned to this tree."""
+    r = subprocess.run(["git", "show", "HEAD:config/servbot.yaml"], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode != 0:
+        pytest.skip(f"config/servbot.yaml is not readable from git: {r.stderr.strip()}")
+    assert "\nroot: ..\n" in r.stdout
+    copy = tmp_path / "servbot.yaml"
+    copy.write_text(r.stdout.replace("\nroot: ..\n", f"\nroot: {ROOT}\n", 1))
+    return core.load_config("mml", copy)
+
+
+def test_the_config_loads_and_names_only_workers(sb, tmp_path):
     core, dispatch = sb
-    cfg = core.load_config("mml", ROOT / "config" / "servbot.yaml")
-    assert cfg["root"] == ROOT and cfg["worker_env"] == ["MML_ROLE"] and cfg["docs"] == str(ROOT / "docs/team.md")
+    cfg = committed_config(core, tmp_path)
+    assert cfg["root"] == ROOT and cfg["worker_env"] == ["MML_ROLE"] and cfg["docs"] == str(ROOT / "docs/lane-rules.md")    # since c116b0703
     panes = dispatch.load_panes(cfg)
     assert {"mml-coder4", "mml-coder6", "mml-reviewer6"} <= set(panes)
     assert not any("orchestrator" in n for n in panes)
-    assert {c["tier"] for c in panes.values()} <= set(core.TIERS)
+    assert {c["model"] for c in panes.values()} <= set(cfg.get("models") or core.DEFAULT_MODELS)   # `tier` became `model` in Servbot ff7d332
     assert cfg["templates"].is_dir() and cfg["jobs"]["runner"]["check"][0] == "tools/servbot_ci_remote_check.sh"
     assert (ROOT / cfg["jobs"]["runner"]["launch"][0]).is_file() and (ROOT / cfg["jobs"]["runner"]["check"][0]).is_file()
     for sec in {s for c in panes.values() for s in c["sections"]}:
-        assert f"## {sec}" in (ROOT / "docs/team.md").read_text() or f"### {sec}" in (ROOT / "docs/team.md").read_text(), sec
+        assert f"## {sec}" in Path(cfg["docs"]).read_text() or f"### {sec}" in Path(cfg["docs"]).read_text(), sec
 
 
 def test_the_templates_render(sb):
@@ -144,13 +155,13 @@ def test_status_script_usage_error():
 
 def test_the_configured_rules_reap_a_rendered_review_and_not_a_half_written_one(sb, tmp_path):
     core, dispatch = sb
-    cfg = core.load_config("mml", ROOT / "config" / "servbot.yaml")
+    cfg = committed_config(core, tmp_path)
     tdir = ROOT / "config" / "servbot-templates"
     keys = [k for k in core.template_keys(tdir, "review") if k not in ("id", "report")]
     brief = core.render_template(tdir, "review", dict({k: f"<{k}>" for k in keys}, id="mml-r1", report=str(tmp_path / "r.md")))
     assert "`VERDICT: APPROVE` or `VERDICT: CHANGES REQUESTED`, then `REVIEW: DONE`" in brief
     panes = dispatch.load_panes(cfg)
-    prompt = dispatch.build_prompt(cfg, panes["mml-reviewer"], {"id": "mml-r1", "report": str(tmp_path / "r.md"), "brief": "/b.md"}, [], False)
+    prompt = dispatch.build_prompt(cfg, panes["mml-reviewer"], {"id": "mml-r1", "role": "review", "report": str(tmp_path / "r.md"), "brief": "/b.md"}, [], False)
     assert "ending with a line `VERDICT: APPROVE` or `VERDICT: CHANGES REQUESTED`, then a last line `REVIEW: DONE`." in prompt
     rep = tmp_path / "r.md"
     for text, want in [("Findings.\n", None),
@@ -216,13 +227,14 @@ def test_a_coder_task_needs_a_lane_and_its_brief_names_the_lanes_worktree_and_br
     assert f"**`{Path.home()}/MML1-farmhits`**" in body and "**`farmhits`**" in body
 
 
-def test_the_panes_take_their_worktree_from_the_config_or_the_task(sb):
+def test_the_panes_take_their_worktree_from_the_config_or_the_task(sb, tmp_path):
     core, dispatch = sb
-    cfg = core.load_config("mml", ROOT / "config" / "servbot.yaml")
+    cfg = committed_config(core, tmp_path)
     panes = dispatch.load_panes(cfg)
     assert panes["mml-coder"]["worktrees"] is None                                   # per task (now ~/MML1-farmhits)
     for name, lane in (("mml-coder4", "lane4"), ("mml-coder6", "lane6")):
         assert panes[name]["worktrees"] == [str((Path.home() / f"MML1-{lane}").resolve())] and cfg["panes"][name]["branch"] == lane
     for n, c in cfg["panes"].items():
-        if c["tier"] != "codex":
-            assert c["tier"] in cfg["require_lane"]["tiers"] and (c["worktree"] == "task" or c.get("branch")), n
+        model = c.get("model", c.get("tier"))                                        # the config's `tier` is Servbot's old name of `model` (ff7d332)
+        if model != "codex":
+            assert model in cfg["require_lane"]["models"] and (c["worktree"] == "task" or c.get("branch")), n
