@@ -417,6 +417,31 @@ def test_local_size_tables_parse_and_deduplicate_synthetic_headers(tmp_path, mon
         lc.local_vag_tables.cache_clear()
 
 
+def test_local_vab_payload_skips_the_sector_pad(monkeypatch, tmp_path):
+    """The stored payload pads the head to a sector: the logical VAB is the head, then the body from the next sector, whole."""
+    from types import SimpleNamespace
+    import mmlarc
+    dat = tmp_path / "extract/us/disc/CDDATA/DAT"
+    dat.mkdir(parents=True)
+    (dat / "TEST.BIN").write_bytes(b"synthetic archive placeholder")
+    body = bytes(range(1, 65)) * 8                  # 512 bytes, one VAG of 64 units, no zero byte
+    head = bytearray(0xC20)                         # one stored program: head 0xC20, so the body starts at 0x1000
+    put(head, 12, 0xC20 + len(body), 4)
+    put(head, 18, 1, 2)
+    put(head, 22, 1, 2)
+    put(head, 0xA22, 64, 2)
+    stored = bytes(head) + bytes(0x1000 - 0xC20) + body + bytes(0x800 - len(body))
+    chunk = SimpleNamespace(header=SimpleNamespace(type=5), payload=stored)
+    monkeypatch.setattr(mmlarc, "walk_archive", lambda data: [chunk])
+    monkeypatch.setattr(lc, "ROOT", tmp_path)
+    lc.local_vab_payloads.cache_clear()
+    try:
+        found = lc.local_vab_payloads()[(1, 1, 0xC20 + len(body), len(body))]
+    finally:
+        lc.local_vab_payloads.cache_clear()
+    assert list(found.values()) == [bytes(head) + body]
+
+
 @needs_program
 def test_replay_applies_sample_sizes_before_open(tmp_path):
     replay_in, replay_out = tmp_path / "vab.in", tmp_path / "vab.out"

@@ -320,7 +320,9 @@ BANK_DEFAULTS = (0x1000, 0x80FF, 0x1FC0, 0x3FFF, 0x3FFF)      # pitch, ADSR1, AD
 
 @lru_cache(maxsize=1)
 def local_vab_payloads():
-    """{(ps, vs, fsize, VAG table sum * 8): {md5: the file's bytes}} from the local extract (never written into git or the reports)."""
+    """{(ps, vs, fsize, VAG table sum * 8): {md5: the logical VAB}} from the local extract (never written into git or the reports). The stored
+    payload pads the head to a sector and the body starts on the next one (docs/sound-d9-study.md, "Container detail"); the logical VAB
+    is the head followed directly by the body."""
     import hashlib
     from mmlarc import walk_archive
 
@@ -332,10 +334,11 @@ def local_vab_payloads():
             h = chunk.payload
             ps, vs, fsize = (int.from_bytes(h[a:b], "little") for a, b in ((18, 20), (22, 24), (12, 16)))
             end = 0xA20 + 512 * ps
-            if not 1 <= ps <= 128 or len(h) < end or vs > 255 or fsize > len(h):
+            body_at = (end + 0x7FF) & ~0x7FF
+            if not 1 <= ps <= 128 or len(h) < end or vs > 255 or fsize < end or body_at + fsize - end > len(h):
                 continue
             total = sum(int.from_bytes(h[end - 512 + 2*i:end - 510 + 2*i], "little") for i in range(256))
-            body = h[:fsize]
+            body = h[:end] + h[body_at:body_at + fsize - end]
             out[(ps, vs, fsize, total * 8)][hashlib.md5(body).hexdigest()] = body
     return out
 
