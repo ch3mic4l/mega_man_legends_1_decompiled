@@ -643,7 +643,7 @@ typedef struct {
 } Quad4;
 PS1_LAYOUT(Quad4, 0x10);
 extern u8 D_801170F8[];
-extern Quad4 D_8011CAB8;
+extern Quad4 D_8011CAB8[];
 void func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c);
 void func_8010C7E8(StgRec *rec);
 
@@ -666,9 +666,9 @@ void func_8010C6A8(StgRec *rec) {
     rec->f15E = 0x4210;
     sub->flags = 0;
     STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
-    D_8011CAB8 = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
+    D_8011CAB8[0] = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(Bytes8 *)((u8 *)sub + 0xC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
-    func_8002FFC4((s16 *)((u8 *)sub + 0xC), &D_8011CAB8.a, rec->f56, 0x100, 0, 0); /* PS1-layout */
+    func_8002FFC4((s16 *)((u8 *)sub + 0xC), &D_8011CAB8[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;

@@ -392,7 +392,7 @@ void func_8010D0F4(ObjHdr *hdr) {
 typedef struct {
     s32 a, b, c, d;
 } Quad4;
-extern Quad4 D_8011CAC8;
+extern Quad4 D_8011CAC8[];
 extern u8 D_80117128[];
 extern u8 D_80117134[];
 void func_8010D268(StgRec *rec);
@@ -407,9 +407,9 @@ void func_8010D130(StgRec *rec) {
     rec->f15E = 0x4210;
     rec->sub.flags = 0;
     STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
-    D_8011CAC8 = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
+    D_8011CAC8[0] = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(Bytes8 *)((u8 *)rec + 0x354) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
-    func_8002FFC4((s16 *)((u8 *)rec + 0x354), &D_8011CAC8.a, rec->f56, 0x100, 0, 0); /* PS1-layout */
+    func_8002FFC4((s16 *)((u8 *)rec + 0x354), &D_8011CAC8[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;
@@ -681,7 +681,7 @@ void func_8010D968(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80117140[obj->f08])(obj);
 }
 
-extern Quad4 D_8011CAD8;
+extern Quad4 D_8011CAD8[];
 extern u8 D_8011715C[];
 void func_8010DAE8(StgRec *rec);
 
@@ -702,9 +702,9 @@ void func_8010D9A4(StgRec *rec) {
     rec->f15E = 0x4210;
     sub->flags = 0;
     STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
-    D_8011CAD8 = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
+    D_8011CAD8[0] = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(Bytes8 *)((u8 *)sub + 0xC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
-    func_8002FFC4((s16 *)((u8 *)sub + 0xC), &D_8011CAD8.a, rec->f56, 0x100, 0, 0); /* PS1-layout */
+    func_8002FFC4((s16 *)((u8 *)sub + 0xC), &D_8011CAD8[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;
