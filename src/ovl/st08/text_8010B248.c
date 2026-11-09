@@ -2069,7 +2069,7 @@ void func_8010E828(StgRec *r) {
             child->f09 = 0;
             *(s32 *)((u8 *)child + 0x48) = 0; /* PS1-layout */
             *(s32 *)((u8 *)child + 0x4C) = 0; /* PS1-layout */
-            func_8002F9C4((u8 *)child, &child->f03); /* PS1-layout */
+            func_8002F9C4((u8 *)child, (u8 *)child + 3); /* PS1-layout */
             *(s32 *)((u8 *)child + 0x18) = 0x1000; /* PS1-layout */
             *(s32 *)((u8 *)child + 0x1C) = 0; /* PS1-layout */
             *(s32 *)((u8 *)child + 0x20) = 0x1000; /* PS1-layout */
