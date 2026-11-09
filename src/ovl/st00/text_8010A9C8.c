@@ -873,7 +873,7 @@ void func_8010B9DC(StgRec *rec) {
  * once the height +0x16 reaches +0x3E, puts the record on +0x3E: with +0x6E not positive it copies the height to +0x182, sets group flags 5 and plays sound 0xD3; else phase 3
  * (animation 0x10, counter 0x11). Phases 3 and 4 count +0x4 down; at negative phase 3 goes to 4 (animation 0x13, counter 0x13) and phase 4 sets group flags 5. */
 void func_8010BBF4(StgRec *rec) {
-    u8 *g = (u8 *)rec + 0x4E0; /* PS1-layout */
+    StgLiftSub *sub = LIFT_SUB(rec);
     s16 count; /* needed narrow: s32 changes 8 lines of the asm and shrinks the function from 508 to 504 B (formlint) */
     s16 turn; /* needed narrow: s32 changes 8 lines of the asm (formlint) */
     s16 y; /* needed narrow: s32 changes 8 lines of the asm and shrinks the function from 508 to 496 B (formlint) */
@@ -884,13 +884,13 @@ void func_8010BBF4(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->fAC = 0x12;
-        *(u16 *)(g + 4) = 9; /* PS1-layout */
-        *(u16 *)(g + 8) = 0; /* PS1-layout */
-        *(u16 *)g &= 0xFFFB;
-        *(u16 *)(g + 0x3E) = func_80048E6C((u8 *)rec); /* PS1-layout */
+        sub->timer = 9;
+        sub->f08 = 0;
+        sub->flags &= 0xFFFB;
+        sub->ground = func_80048E6C((u8 *)rec);
     case 1:
-        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
-        *(u16 *)(g + 4) = count; /* PS1-layout */
+        count = sub->timer - 1;
+        sub->timer = count;
         if (count >= 0) {
             turn = 4 - count;
             rec->f46 = turn;
@@ -907,36 +907,36 @@ void func_8010BBF4(StgRec *rec) {
         func_8002FEA4((u8 *)rec, 0, rec->f46, 0);
         hit = func_8004B414((u8 *)rec) & 0x1000;
         rec->f46 += rec->f4E;
-        if (hit || rec->pos.y >= *(s16 *)(g + 0x3E)) { /* PS1-layout */
-            top = *(u16 *)(g + 0x3E); /* PS1-layout */
+        if (hit || rec->pos.y >= sub->ground) {
+            top = (u16)sub->ground; /* the (u16) is the asm's lhu: 1 differing line without it */
             rec->pos.y = top;
             rec->f20 = (u32)top << 16;
             if (rec->f6E <= 0) {
                 rec->f180[0].vy = rec->pos.y;
-                *(u16 *)g |= 5;
+                sub->flags |= 5;
                 func_8001A050(0xD3, &rec->pos);
                 break;
             }
             rec->state = 3;
             rec->fAC = 0x10;
-            *(u16 *)(g + 4) = 0x11; /* PS1-layout */
+            sub->timer = 0x11;
         } else {
             break;
         }
     case 3:
-        y = *(u16 *)(g + 4) - 1; /* PS1-layout */
-        *(u16 *)(g + 4) = y; /* PS1-layout */
+        y = sub->timer - 1;
+        sub->timer = y;
         if (y >= 0) {
             break;
         }
         rec->state = 4;
         rec->fAC = 0x13;
-        *(u16 *)(g + 4) = 0x13; /* PS1-layout */
+        sub->timer = 0x13;
     case 4:
-        y = *(u16 *)(g + 4) - 1; /* PS1-layout */
-        *(u16 *)(g + 4) = y; /* PS1-layout */
+        y = sub->timer - 1;
+        sub->timer = y;
         if (y < 0) {
-            *(u16 *)g |= 5;
+            sub->flags |= 5;
         }
         break;
     }
