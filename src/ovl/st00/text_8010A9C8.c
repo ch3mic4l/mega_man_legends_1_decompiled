@@ -590,8 +590,12 @@ void func_8010B1C0(StgRec *obj) {
  * +0x51E to func_80048E6C's result. Phase 1 counts the counter down; below 0 it lifts the height +0x16 and its copy +0x182 by 0xC8 and goes to phase 2 (animation 7). Phase 2
  * moves the record down by +0x46 (func_8002FEA4), takes the height from the copy plus +0x46 / 16, speeds +0x46 up by +0x4E, and lands when func_8004B414 reports bit 0x1000 or
  * the old height was at or past +0x51E: height = +0x51E, animation 8, counter 3, sound 0xD3, phase 3. Phase 3 counts to below 0, then phase 4 sets the counter 0x19 and counts down:
- * below 0 it sets +0x516 = 0x78 and group flag 1. */
+ * below 0 it sets +0x516 = 0x78 and group flag 1.
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across calls only to land in a saved register (D7, refused, as its st13 twin func_80112638); +0x4E0 has no honest sub-record type (f4E0 is 0x14 B, the code reaches +0x3E); offsets at the use: no local: 48 differing lines, 524 vs 536 B.
+ * Kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 93676260e is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_8010B4B0(StgRec *obj) {
+    /* device: early address held across calls (D7), refused */
     u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
     s32 y;
     s32 hit;
@@ -656,6 +660,9 @@ void func_8010B4B0(StgRec *obj) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010B4B0);
+#endif
 
 /* The mirror of func_8010B4B0 for a record that rises (PS1-layout; byte +0xA is the phase; 0 falls into 1 and 2 into 3): phase 0 sets the animation 10, both +0x46 and +0x4E to
  * -0x100, counter +0x4E4 = 10, +0x4E8 = 0 and +0x51E to func_80049448's result (the height above). Phase 1 counts the counter down; at or below 0 it lowers the height +0x16 and its
