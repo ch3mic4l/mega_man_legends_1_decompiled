@@ -49,7 +49,7 @@ Recommendation: option 2, including A2. Then the user rules on the four question
 
 ## Step 1: classification
 
-A scratch script reused the D16 walker's own code path, so it saw exactly the 1262 sites of `tools/devicelint.py --tree src/main src/ovl src/logo`. It is not committed.
+A scratch script reused the D16 walker's own code path, so it saw exactly the 1262 sites of `tools/devicelint.py --tree src/main src/ovl src/logo`. It is now `tools/devicelint.py --classify`.
 Widths: 811 word stores, 451 halfword stores. Forms: 1,132 `(u8 *)base + K`, 130 `&base->field`. Operators: 1,215 `=`, 34 `+=`, 11 `-=`, 2 `|=`. 953 values are constants, 742 of them zero.
 
 The tests, applied in this order:
@@ -231,3 +231,110 @@ For several lanes, split by file: the top 30 of the 135 files hold 712 of the 12
 | `ovl/st19/text_80107898.c` | 16 | 9 | 7 | 0 | 0 | 0 | 9 |
 | `ovl/st09/text_801059D4.c` | 15 | 10 | 13 | 0 | 0 | 0 | 2 |
 | `ovl/st11/text_80107EF8.c` | 15 | 7 | 10 | 1 | 0 | 0 | 4 |
+
+## Sweep plan for class A1 (m7-d16tools1)
+
+From `tools/devicelint.py --classify --class A1` at `4d11b4619` on branch `decomp`, measured 2026-11-09. Nothing is swept yet. Branch overlaps are `git diff --name-only master...<branch>` for `farmhits`, `lane3`, `lane4`, `lane6` and `swfix`, with `master` at `ce4107340`.
+
+**The census.** `--classify` finds 421 A1 sites in 71 files. `decomp` and `master` differ in only one A1 file, `src/ovl/st0b/text_80101270.c`; re-run the classifier on the sweep's own base before starting, since line numbers and the odd site will move.
+
+**Class totals, committed classifier against the study.** Total 1,290 against 1,262: the +28 are the sites the r2 union fix added (see above), none removed. One site changed class: st11 `func_801005F4` (`f35C`, `((StgRec *)hdr)->f35C`) is A2 here and was hand-placed in A1 in the study; the classifier now reads its cast base and sees the word reads of `+0x35C` in st11 `text.c`, so A2 by the study's own test.
+
+| Class | Study (1,262) | Classifier (1,290) | Difference |
+|---|---|---|---|
+| A1 | 402 | 421 | +20 union fix, -1 `func_801005F4` |
+| A2 | 407 | 409 | +1 union fix, +1 `func_801005F4` |
+| A-neg | 17 | 17 | none |
+| B | 13 | 14 | +1 union fix |
+| C-wide | 79 | 80 | +1 union fix |
+| C-wide-computed | 23 | 23 | none |
+| C-prim | 9 | 9 | none |
+| E | 312 | 317 | +5 union fix |
+
+**Header work first (one separate commit, `make check` and `make pc-check` green).** The pair macros live in `include/ovl/stgrec.h`, an overlay-record header, and the 25 A1 sites of `src/main/game_80064060.c` (group 1) need them in main. Move `STG_SET_HALF_PAIR` and `STG_SET_BYTE_PAIR` to `include/ps1ops.h`, which main files already include and which holds the other named PS1 operations, and have `include/ovl/stgrec.h` include it. They name no record, so they can move as they are. `STG_SET_SCALEZ_COLOUR` stays in `stgrec.h`, because it names `f15C` and `f15E`. Neither move changes a byte; the header commit proves it.
+
+**By hand.** Two A1 sites have no macro call, because the word's high half is the pad after `m[2][2]`, not an element: `src/ovl/shl_09/text.c` line 333 (`func_800D8F50`) and `src/ovl/st17/text_8010C36C.c` line 2025 (`func_8010F600`). The study rewrote them by hand (`func_8010F600` MATCH, `func_800D8F50` same as baseline). The classifier prints `by hand: ...` for these and writes the macro call for the other 419.
+
+**Groups.** Each file is in exactly one group. Groups 1 to 3 hold only files that no listed branch changes today, so they can start now. Groups 4 and 5 hold all 21 files some branch changes: start them after those branches merge, or re-check the column first. Groups are filled largest file first into the smallest group.
+
+| Group | Files | A1 sites | Files changed by a branch |
+|---|---|---|---|
+| 1 | 17 | 88 | 0 |
+| 2 | 17 | 88 | 0 |
+| 3 | 16 | 87 | 0 |
+| 4 | 10 | 79 | 10 |
+| 5 | 11 | 79 | 11 |
+
+| Group | File | A1 sites | Functions | Changed by branch |
+|---|---|---|---|---|
+| 1 | `main/game_80064060.c` | 25 | 8 | none |
+| 1 | `ovl/st0b/text_8010A110.c` | 13 | 5 | none |
+| 1 | `ovl/st04/text_801061D8.c` | 7 | 4 | none |
+| 1 | `ovl/st09/text_80111650.c` | 6 | 3 | none |
+| 1 | `ovl/st08/text_8010B248.c` | 5 | 3 | none |
+| 1 | `ovl/st03/text_80111524.c` | 4 | 3 | none |
+| 1 | `ovl/st09/text_80116C14.c` | 4 | 1 | none |
+| 1 | `ovl/st10/text_8010EB64.c` | 4 | 1 | none |
+| 1 | `ovl/st1a/text_80127AE4.c` | 4 | 1 | none |
+| 1 | `ovl/st05/text_8010C8A0.c` | 3 | 2 | none |
+| 1 | `ovl/st06/text_8011FE3C.c` | 3 | 2 | none |
+| 1 | `ovl/st11/text.c` | 3 | 2 | none |
+| 1 | `ovl/st1a/text_8011C870.c` | 3 | 2 | none |
+| 1 | `ovl/st06/text_80117290.c` | 1 | 1 | none |
+| 1 | `ovl/st12/text_80105994.c` | 1 | 1 | none |
+| 1 | `ovl/st19/text_80107898.c` | 1 | 1 | none |
+| 1 | `ovl/st1b/text_8010A528.c` | 1 | 1 | none |
+| 2 | `ovl/st05/text.c` | 28 | 8 | none |
+| 2 | `ovl/st05/text_80113E6C.c` | 8 | 8 | none |
+| 2 | `ovl/st09/text_80103E80.c` | 8 | 3 | none |
+| 2 | `ovl/st14/text_80106850.c` | 7 | 3 | none |
+| 2 | `ovl/st00/text_80102C9C.c` | 5 | 3 | none |
+| 2 | `ovl/st00/text_80118B1C.c` | 4 | 1 | none |
+| 2 | `ovl/st05/text_8010AECC.c` | 4 | 3 | none |
+| 2 | `ovl/st0a/text_80113D90.c` | 4 | 1 | none |
+| 2 | `ovl/st19/text_8010F628.c` | 4 | 1 | none |
+| 2 | `ovl/st04/text.c` | 3 | 3 | none |
+| 2 | `ovl/st06/text_8010FF90.c` | 3 | 3 | none |
+| 2 | `ovl/st0b/text_80101270.c` | 3 | 1 | none |
+| 2 | `ovl/st1a/text_8010C530.c` | 3 | 2 | none |
+| 2 | `ovl/st06/text_8011146C.c` | 1 | 1 | none |
+| 2 | `ovl/st0c/text_80105868.c` | 1 | 1 | none |
+| 2 | `ovl/st14/text_80108290.c` | 1 | 1 | none |
+| 2 | `ovl/st1b/text_80109988.c` | 1 | 1 | none |
+| 3 | `ovl/st03/text_801048E0.c` | 19 | 9 | none |
+| 3 | `ovl/st05/text_801060D4.c` | 17 | 8 | none |
+| 3 | `ovl/st03/text.c` | 7 | 2 | none |
+| 3 | `ovl/st0e/text_8010148C.c` | 7 | 6 | none |
+| 3 | `ovl/shl_09/text.c` | 5 | 1 | none |
+| 3 | `ovl/st0c/text_80109B1C.c` | 5 | 2 | none |
+| 3 | `ovl/st0a/text_80108794.c` | 4 | 3 | none |
+| 3 | `ovl/st11/text_80107EF8.c` | 4 | 1 | none |
+| 3 | `ovl/st1d/text_801108AC.c` | 4 | 1 | none |
+| 3 | `ovl/st05/text_80111F80.c` | 3 | 3 | none |
+| 3 | `ovl/st0a/text.c` | 3 | 2 | none |
+| 3 | `ovl/st17/text_80102D3C.c` | 3 | 1 | none |
+| 3 | `ovl/st13/text_80111B50.c` | 2 | 2 | none |
+| 3 | `ovl/st1a/text_80105278.c` | 2 | 1 | none |
+| 3 | `ovl/st12/text_801070D0.c` | 1 | 1 | none |
+| 3 | `ovl/st19/text_8010B7F4.c` | 1 | 1 | none |
+| 4 | `ovl/st09/text.c` | 19 | 11 | lane6 |
+| 4 | `ovl/st00/text_8010A9C8.c` | 13 | 8 | farmhits |
+| 4 | `ovl/st09/text_801059D4.c` | 13 | 9 | lane6 |
+| 4 | `ovl/st1d/text_801033E4.c` | 13 | 5 | lane4 |
+| 4 | `ovl/st00/text_801053B8.c` | 5 | 3 | lane6 |
+| 4 | `ovl/st14/text_8010CB98.c` | 5 | 2 | lane6 |
+| 4 | `ovl/st00/text_801010C4.c` | 4 | 3 | lane6 |
+| 4 | `ovl/st08/text_801077AC.c` | 3 | 2 | lane4 |
+| 4 | `ovl/st0c/text.c` | 3 | 2 | farmhits |
+| 4 | `ovl/st03/text_8010CD68.c` | 1 | 1 | farmhits |
+| 5 | `ovl/st00/text_80106B10.c` | 17 | 7 | lane4 |
+| 5 | `ovl/st05/text_8011A194.c` | 15 | 11 | lane4 |
+| 5 | `ovl/st09/text_8010A13C.c` | 13 | 4 | lane6 |
+| 5 | `ovl/st14/text_801011D4.c` | 8 | 4 | lane4 |
+| 5 | `ovl/st03/text_8010EC54.c` | 7 | 3 | farmhits |
+| 5 | `ovl/st10/text.c` | 5 | 4 | farmhits |
+| 5 | `ovl/st17/text_8010C36C.c` | 5 | 1 | farmhits |
+| 5 | `ovl/st13/text.c` | 4 | 1 | lane4 |
+| 5 | `ovl/st09/text_80115014.c` | 3 | 2 | farmhits |
+| 5 | `ovl/st03/text_8010A5D0.c` | 1 | 1 | farmhits |
+| 5 | `ovl/st19/text.c` | 1 | 1 | lane4 |
