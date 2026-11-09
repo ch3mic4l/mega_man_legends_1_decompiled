@@ -267,7 +267,7 @@ void func_80102C9C(StgRec *rec) {
         }
         if (*(u32 *)(s + 0x14) & 0x02000000) { /* PS1-layout: the group's flag word, +0x33C of the record, read through the group here */
             rec->f09 = 6;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the halfword +0xA, the state and the byte +0xB */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         }
         turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, rec->f64);
@@ -281,7 +281,7 @@ void func_80102C9C(StgRec *rec) {
         y = rec->pos.y;
         if (y - ((StgMove *)rec)->pos2.y >= 0 ? y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - y >= 0x21) {
             rec->f09 = 8;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the halfword +0xA, the state and the byte +0xB */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             rec->f03 |= 0x40;
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
@@ -1319,7 +1319,7 @@ void func_80104E64(StgRec *rec) {
         ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
         ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 4;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             return;
         }
         if (d >= 0 ? d >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) { /* |d| > 0x20; the first test above already took the positive side */
@@ -1385,7 +1385,7 @@ void func_801050E8(StgRec *rec) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 4;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             rec->fAC = rec->fAD;
             break;
         }
@@ -1396,7 +1396,7 @@ void func_801050E8(StgRec *rec) {
         }
         if ((u32)rec->f80 <= 0x1E847 && func_80031DCC((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x40, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
             rec->f09 = 5;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             rec->fAC = rec->fAD;
         } else if (!(sub->flags & 0x10)) {
             sub->flags = (sub->flags | 1) & 0xFFDF;
