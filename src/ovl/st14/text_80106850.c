@@ -560,7 +560,7 @@ void func_8010770C(StgRec *arg0) {
     case 1:
         if (*(u32 *)((u8 *)arg0 + 0x80) > 0x480000 && (*(u16 *)s & 0x10)) {
             arg0->f09 = 3;
-            *(u16 *)&arg0->state = 0;
+            STG_SET_BYTE_PAIR(arg0->state, arg0->f0B, 0, 0);
             return;
         }
         step = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x20);
@@ -582,13 +582,13 @@ void func_8010770C(StgRec *arg0) {
         if (*(s32 *)(s + 0x48) & 0xF00) {
 restart:
             arg0->f09 = 1;
-            *(u16 *)&arg0->state = 0;
+            STG_SET_BYTE_PAIR(arg0->state, arg0->f0B, 0, 0);
             arg0->f0E = 4;
             return;
         }
         if (*(s16 *)(s + 0x36) == 0 && *(u32 *)((u8 *)arg0 + 0x80) <= 0x11FFF) {
             arg0->f09 = 0xA;
-            *(u16 *)&arg0->state = 0;
+            STG_SET_BYTE_PAIR(arg0->state, arg0->f0B, 0, 0);
             *(u16 *)s = *(u16 *)s & 0xFFFE;
             return;
         }
@@ -598,7 +598,7 @@ restart:
             if (t >= 0 ? t < 0x10 : -t < 0x10) {
                 if (((*(s16 *)(s + 0x46) + 0x400) & 0xFFF) < 0x800) {
                     arg0->f09 = 4;
-                    *(u16 *)&arg0->state = 0;
+                    STG_SET_BYTE_PAIR(arg0->state, arg0->f0B, 0, 0);
                     return;
                 }
             }
@@ -673,7 +673,7 @@ s32 func_80107B60(StgRec *obj) {
         }
     }
     obj->f09 = 2;
-    *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+    STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     switch (move) {
     case 0:
         obj->f66 = 0;
@@ -745,7 +745,7 @@ s32 func_80107D64(StgRec *arg0) {
                     && (s16)sum < PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 9]) {
                     if (*(s16 *)(s + 6) == 0) {
                         if (arg0->f09 != 6) {
-                            *(u16 *)&arg0->state = 0;
+                            STG_SET_BYTE_PAIR(arg0->state, arg0->f0B, 0, 0);
                         }
                         arg0->f09 = 6;
                     }
@@ -774,7 +774,7 @@ s32 func_80107D64(StgRec *arg0) {
                         arg0->f56 = (*(u16 *)(s + 0x44) + 0x800) & 0xFFF;
                     }
                 }
-                *(u16 *)&arg0->state = 0;
+                STG_SET_BYTE_PAIR(arg0->state, arg0->f0B, 0, 0);
                 *(u16 *)(s + 0xA) = 0;
             } else {
                 if ((*(u32 *)(s + 0x14) & 0x20000000)
