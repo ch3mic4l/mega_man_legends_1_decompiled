@@ -2548,71 +2548,66 @@ s32 func_80048E6C(u8 *);
  * v = (table byte << 4) * ((f0F & 0x7F) + 1) goes into the halfwords +0x6E, +0xB0, +0xB2.
  * If f03 has mask 0x40: f08 = 1, f09 = 8, the halfword at +0xA = 0, pos.y += 0x20, fix.y = pos.y << 16, func_800322A8(rec, 0xC, 0).
  * Else: y = func_80048E6C(rec), pos.y = y, fix.y = y << 16, f08 = 1, f09 = 0, the halfword at +0xA = 0, func_800322A8(rec, 0, 0). */
-#ifdef NON_MATCHING
-void func_80105FC4(u8 *h) {
-    StgRec *rec = (StgRec *)h; /* PS1-layout */
-    u8 *s;
-    s32 v;
-    s32 y;
+void func_80105FC4(StgRec *rec) {
+    StgGrp328 *group;
+    s32 life;
+    s32 height;
 
-    *(u16 *)((u8 *)rec + 0x54) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x58) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+    rec->f54 = 0;
+    rec->f58 = 0;
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
+    ((StgMove *)rec)->ang.x = 0;
+    ((StgMove *)rec)->ang.y = 0;
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) /* PS1-layout */ = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
-    s = (u8 *)rec + 0x328; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is set again below */
+    group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     if (rec->f03 & 0x20) {
-        *(u16 *)s = 0;
+        group->f00 = 0;
     } else {
-        *(u16 *)s = 0xE;
+        group->f00 = 0xE;
     }
-    *(u32 *)(s + 4) = 0;
+    STG_SET_HALF_PAIR(group->f04, group->f06, 0, 0);
     if (rec->f0C & 0x10) {
-        *(s16 *)(s + 6) = 1;
+        group->f06 = 1;
     }
-    *(u32 *)(s + 8) = 0;
-    *(u32 *)(s + 0x14) = 0;
-    *(u32 *)(s + 0x18) = 0;
-    func_80036478(s + 0x24 /* PS1-layout */, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)(s + 6) /* PS1-layout */ * 16 + 0xF], -0x60);
-    *(u16 *)(s + 0x34) = 0;
-    *(u16 *)(s + 0x36) = 0;
-    *(u16 *)(s + 0x38) = 4;
-    *(u16 *)(s + 0x3A) = *(u16 *)((u8 *)rec + 0x1A); /* PS1-layout */
-    *(u32 *)(s + 0x40) = 0;
-    *(u16 *)(s + 0x44) = 0;
-    *(u32 *)(s + 0x48) = 0;
-    v = (PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)(s + 6) * 16 + 8] << 4) * ((rec->f0F & 0x7F) + 1); /* PS1-layout */
+    STG_SET_HALF_PAIR(group->f08, group->f0A, 0, 0);
+    group->f14 = 0;
+    group->f18 = 0;
+    /* NEEDED: the descriptor bytes read rec->f02 again at each use (a cached local: 73 differing lines) */
+    func_80036478((u8 *)group + 0x24 /* PS1-layout: the address of +0x24 of the sub-record at +0x328 passed to func_80036478 as a byte pointer */, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 0xF], -0x60);
+    group->f34 = 0;
+    group->f36 = 0;
+    group->f38 = 4;
+    group->f3A = rec->pos.w;
+    group->f40 = 0;
+    group->f44 = 0;
+    group->f48 = 0;
+    life = (PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 8] << 4) * ((rec->f0F & 0x7F) + 1);
     rec->f10 = 0;
     rec->f78 = PS1_A(D_80115AB8);
-    *(u16 *)((u8 *)rec + 0x6E) = v; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0xB0) = v; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0xB2) = v; /* PS1-layout */
+    rec->f6E = life;
+    rec->fB0 = life;
+    rec->fB2 = life;
     if (rec->f03 & 0x40) {
         rec->f08 = 1;
         rec->f09 = 8;
-        *(u16 *)((u8 *)rec + 0x0A) /* PS1-layout */ = 0; /* PS1-layout: the halfword over state and f0B */
+        ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
         ((StgMove *)rec)->pos.y += 0x20;
         ((StgMove *)rec)->fix.y = ((u32)((StgMove *)rec)->pos.y) << 16;
         func_800322A8((u8 *)rec, 0xC, 0);
     } else {
-        y = func_80048E6C((u8 *)rec);
-        ((StgMove *)rec)->pos.y = y;
-        ((StgMove *)rec)->fix.y = (u32)y << 16;
+        height = func_80048E6C((u8 *)rec);
+        ((StgMove *)rec)->pos.y = height;
+        ((StgMove *)rec)->fix.y = (u32)height << 16;
         rec->f08 = 1;
         rec->f09 = 0;
-        *(u16 *)((u8 *)rec + 0x0A) /* PS1-layout */ = 0;
+        ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: a halfword over state and f0B */
         func_800322A8((u8 *)rec, 0, 0);
     }
     rec->f15E = 0x4210;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80105FC4);
-#endif
 
 s32 func_80107B60(StgRec *);
 s32 func_80107D64(StgRec *);

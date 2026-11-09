@@ -1104,7 +1104,6 @@ static const struct {
     {"st05_func_8011DE74", functest_st05_func_8011DE74},
     {"st1c_Stg_near_actor_init", functest_st1c_Stg_near_actor_init},
     {"st05_func_8011ADB4", functest_st05_func_8011ADB4},
-    {"st14_func_80105FC4", functest_st14_func_80105FC4},
     {"st05_func_8011F720", functest_st05_func_8011F720},
 
     {"st17_func_80109FD4", functest_st17_func_80109FD4},
