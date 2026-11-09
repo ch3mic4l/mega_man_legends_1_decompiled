@@ -463,7 +463,7 @@ void func_80111F80(StgRec *obj) {
             }
             break;
         }
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         sub->flags &= 0xFFFE;
     }
     if (sub->fA != 0) {
@@ -488,7 +488,7 @@ void func_8011214C(StgRec *obj) {
     PS1_FN(StgFn, D_80131398[obj->f09])(obj);
     if (sub->flags & 1) {
         obj->f09 = 1;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         sub->flags &= 0xFFFE;
     }
     if (sub->fA != 0) {
@@ -1014,7 +1014,7 @@ void func_801134E0(StgRec *obj) {
         sub->f40[1] = (sub->f40[1] + pitch_b) & 0xFFF;
         if ((s16)yaw == 0 && (s16)pitch_a == 0 && (s16)pitch_b == 0) {
             obj->f09 = 5;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         }
         break;
     }
