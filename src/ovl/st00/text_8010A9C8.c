@@ -318,7 +318,7 @@ void func_8010A9C8(StgRec *obj) {
         /* `obj->f6E` is read 2 times: cached in a local it gives 29 differing lines (800 -> 792 B) (formlint) */
         if (!(sub->flags & 0x40) && obj->f6E > 0 && (dx >= (u32)D_8011C1C4 || dz >= (u32)D_8011C1C6)) {
             obj->f09 = 0xB;
-            *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             sub->flags |= 0x40;
         }
     }
@@ -361,7 +361,7 @@ void func_8010A9C8(StgRec *obj) {
             func_8003187C((u8 *)obj);
             func_80047228(obj, &obj->pos, obj->f0D);
             func_8001A050(0xA1, &obj->pos);
-            *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             goto done;
         case 5:
             obj->f09 = 3;
@@ -374,7 +374,7 @@ void func_8010A9C8(StgRec *obj) {
             }
             break;
         }
-        *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     done:
         sub->flags &= 0xFFFE;
     }
@@ -503,7 +503,7 @@ void func_8010AFF8(StgRec *obj) {
     case 1:
         if ((u32)obj->f80 <= 0x1FFFF || (sub->f14 & 0xFFFFFF)) {
             obj->f09 = 4;
-            *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             obj->fAC = obj->fAD;
             return;
         }
@@ -581,7 +581,7 @@ void func_8010B1C0(StgRec *obj) {
             }
         } else if (sub->f36 == 0 && (u32)obj->f80 <= 0x1FFFF) {
             obj->f09 = 4;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             obj->fAC = obj->fAD;
             break;
         }
@@ -595,7 +595,7 @@ void func_8010B1C0(StgRec *obj) {
         }
         if (hit & 0xF00) {
             obj->f09 = 9;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             obj->fAC = obj->fAD;
             break;
         }
@@ -2973,7 +2973,7 @@ void func_80110244(StgRec *rec) {
     rec->f78 = PS1_A(D_8011C880);
     rec->f08 = 1;
     rec->f09 = 0;
-    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the halfword over state (0xA) and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     rec->fB4 = 0x808080;
     func_8011032C(rec);
 }
@@ -3036,7 +3036,7 @@ void func_8011032C(StgRec *obj) {
     PS1_FN(StgFn, D_8011C86C[obj->f09])(obj);
     if (tail->f00 & 1) {
         obj->f09 = 0;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         tail->f00 &= 0xFFFE;
     }
     if (tail->f0A != 0) {
@@ -3466,7 +3466,7 @@ s32 func_80111634(StgRec *rec) {
             rec->f6E = rec->f6E - dmg;
             if (rec->f6E <= 0) {
                 rec->f09 = 1;
-                *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B cleared by one halfword store; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+                STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                 func_8001A050(0xA2, &rec->pos);
             } else {
                 func_8001A050(0xA0, &rec->pos);
