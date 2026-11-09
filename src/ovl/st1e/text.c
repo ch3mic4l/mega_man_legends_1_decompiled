@@ -948,7 +948,6 @@ INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101554);
  * func_800322A8(rec, 0, 0) if f09 is 0, else func_800322A8(rec, 1, 0), and does state++. Every
  * call then runs func_80030150 and func_80032488, and calls func_8002C8CC(rec, 0x32, 0x2AB, 0)
  * when mask 0x02 of f00 is set. */
-#ifdef NON_MATCHING
 void func_80101600(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
@@ -956,8 +955,7 @@ void func_80101600(ObjHdr *h) {
     if (rec->f08 == 0) {
         func_8002F9C4((u8 *)rec, (u8 *)0);
         rec->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E; matching: one word store for the brightness (separate halfword stores change nine listing lines and add 4 bytes) */
+        STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
         rec->f08 += 1;
     }
     if (rec->f09 == 0) { /* matching: the state test, call and increment are repeated in each arm (hoisting the test and using one call with rec->f09 != 0 changes 27 listing lines and shrinks the function from 236 to 208 bytes) */
@@ -977,9 +975,6 @@ void func_80101600(ObjHdr *h) {
         func_8002C8CC((u8 *)rec, 0x32, 0x2AB, 0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101600);
-#endif
 
 /* Same body as func_80101350. When f08 is 0 it runs func_8002F9C4(rec, 0), sets f158 = 0x02000200
  * and the word over f15C and f15E = 0x42100200, calls func_800322A8(rec, 1, 0) and does f08++.
@@ -1034,7 +1029,6 @@ INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101798);
  * calls func_800322A8(rec, 0, 0) if f09 is 0, else func_800322A8(rec, 1, 0), and does state++.
  * Every call then runs func_80030150 and func_80032488, and calls func_8002C8CC(rec, 0x32, 0x2AB,
  * 0) when mask 0x02 of f00 is set. */
-#ifdef NON_MATCHING
 void func_80101844(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
@@ -1042,8 +1036,7 @@ void func_80101844(ObjHdr *h) {
     if (rec->f08 == 0) {
         func_8002F9C4((u8 *)rec, (u8 *)0);
         rec->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+        STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
         rec->f08 += 1;
     }
     if (rec->f09 == 0) {
@@ -1063,9 +1056,6 @@ void func_80101844(ObjHdr *h) {
         func_8002C8CC((u8 *)rec, 0x32, 0x2AB, 0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101844);
-#endif
 
 u8 *func_80031518(void);
 /* Proposed Stg_spawn_radial_effect: allocates a kind-0x38 record, storing its center
