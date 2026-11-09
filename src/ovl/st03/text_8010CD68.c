@@ -740,7 +740,7 @@ void func_8010DAE8(StgRec *rec) {
     PS1_FN(StgFn, D_8011714C[rec->f09])(rec);
     if (((StgSub *)((u8 *)rec + 0x348))->flags & 1) { /* PS1-layout: StgSub view at +0x348 */
         rec->f09 = 0;
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         ((StgSub *)((u8 *)rec + 0x348))->flags = ((StgSub *)((u8 *)rec + 0x348))->flags & 0xFFFE; /* PS1-layout: StgSub view at +0x348 */
     }
     anim = rec->fAC;

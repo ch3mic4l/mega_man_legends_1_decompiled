@@ -1099,7 +1099,7 @@ extern u32 D_8011DF34[];
 void func_80107CDC(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8011DF34[arg0->f08])(arg0);
-    *(s32 *)((u8 *)arg0 + 0x35C) = 0; /* PS1-layout: a word over f35C and f35E */
+    STG_SET_HALF_PAIR(arg0->f35C, arg0->f35E, 0, 0);
 }
 
 void func_80107E54(StgRec *);

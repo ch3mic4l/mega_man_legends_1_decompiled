@@ -748,7 +748,7 @@ void func_8010BD0C(StgRec *obj) {
     PS1_FN(StgFn, D_80130B08[obj->f09])(obj);
     if (obj->f368 & 1) {
         obj->f09 = 0;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         obj->f368 = obj->f368 & 0xFFFE;
     }
     anim = obj->fAC;
@@ -889,7 +889,7 @@ extern u32 D_80130B3C[];
 void func_8010C1A8(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     PS1_FN(StgFn, D_80130B3C[obj->f08])(obj);
-    *(u32 *)((u8 *)obj + 0x35C) = 0; /* PS1-layout: a word over f35C and f35E */
+    STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
 }
 
 extern u8 D_80130B60[];
