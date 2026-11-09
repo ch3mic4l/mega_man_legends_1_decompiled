@@ -1114,7 +1114,7 @@ def test_classify_cast_base_keeps_its_spelling(tmp_path):
 
 @pytest.mark.parametrize("body,fields,macro", [
     ("    *(u32 *)&m->m[0][2] = 0;", "m[0][2],m[1][0]", "STG_SET_HALF_PAIR(m->m[0][2], m->m[1][0], 0, 0)"),
-    ("    *(u32 *)&m->m[1][0] = 0x1000;", "m[1][0],m[1][1]", "STG_SET_HALF_PAIR(m->m[1][0], m->m[1][1], 0x1000, 0)"),
+    ("    *(u32 *)&m->m[1][1] = 0x1000;", "m[1][1],m[1][2]", "STG_SET_HALF_PAIR(m->m[1][1], m->m[1][2], 0x1000, 0)"),
     ("    *(u32 *)&m->m[2][2] = 0x1000;", "m", "by hand: no second array element for the high half"),    # the word's high half is MATRIX's pad
 ])
 def test_classify_matrix_elements(tmp_path, body, fields, macro):
@@ -1122,9 +1122,29 @@ def test_classify_matrix_elements(tmp_path, body, fields, macro):
     assert (r.cls, r.fields, r.macro) == ("A1", fields, macro)
 
 
+@pytest.mark.parametrize("body,cls,fields,macro", [
+    ("    *(u32 *)&m->m[1][0] = 0x1000;", "C-wide", "m[1][0],m[1][1]", ""),                                       # offset 6: not aligned
+    ("    *(u32 *)&m->m[0][1] = 0;", "C-wide", "m[0][1],m[0][2]", ""),                                            # offset 2
+    ("    *(u32 *)&m->m[0][0] = 0x8000;", "A-neg", "m[0][0],m[0][1]", "STG_SET_HALF_PAIR(m->m[0][0], m->m[0][1], 0x8000, 0)"),  # as for a signed scalar pair
+    ("    *(u32 *)&m->m[2][2] = 0x8000;", "A-neg", "m", "by hand: no second array element for the high half"),
+    ("    *(u32 *)&m->m[0][0] += 0x1000;", "E", "m[0][0],m[0][1]", ""),                                           # the macro would overwrite, not add
+    ("    *(u32 *)&m->m[0][0] = 0x18000;", "A-neg", "m[0][0],m[0][1]", "STG_SET_HALF_PAIR(m->m[0][0], m->m[0][1], 0x8000, 0x1)"),
+])
+def test_classify_matrix_elements_take_the_scalar_checks(tmp_path, body, cls, fields, macro):
+    r = one(tmp_path, body, header="void f{n}(MATRIX *m)")
+    assert (r.cls, r.fields, r.macro) == (cls, fields, macro)
+
+
 def test_classify_matrix_computed_is_e_and_a_variable_index_has_no_macro(tmp_path):
-    rows = classify(tmp_path, "    *(u32 *)&m->m[0][0] = v;", "    *(u32 *)&m->m[v][0] = 0;", header="void f{n}(MATRIX *m, s32 v)")
-    assert [(r.cls, r.macro) for r in rows] == [("E", ""), ("A1", "by hand: variable array index")]
+    rows = classify(tmp_path, "    *(u32 *)&m->m[0][0] = v;", "    *(u32 *)&m->m[v][0] = 0;", "    *(u32 *)&m->m[v][0] += 1;",
+                    header="void f{n}(MATRIX *m, s32 v)")
+    assert [(r.cls, r.macro) for r in rows] == [("E", ""), ("B", ""), ("E", "")]
+
+
+def test_classify_matrix_word_evidence_makes_it_a2(tmp_path):
+    rows = classify(tmp_path, "    *(u32 *)&m->m[0][0] = 0x1000;", "    *(u32 *)&m->m[0][0] = v;", "    *(u32 *)&m->m[1][1] = 0;",
+                    header="void f{n}(MATRIX *m, s32 v)")
+    assert [r.cls for r in rows] == ["A2", "E", "A1"]
 
 
 def test_classify_a_pair_with_an_array_half_is_written_by_hand(tmp_path):

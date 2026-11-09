@@ -2119,7 +2119,7 @@ def _array_pair(rec, name, indices, width, bodies, tables):
 
 
 def _d16_target(site, fn):
-    """{rec, off, covered, name, array, elements, accessor} of a D16 site: what its store covers. `covered` is None when the layout cannot tell."""
+    """{rec, off, covered, name, array, elements, element, accessor} of a D16 site: what its store covers. `covered` is None when the layout cannot tell."""
     bodies = file_bodies(fn.src)
     tables = site.tables
     if site.offset_form is not None:
@@ -2146,7 +2146,7 @@ def _d16_target(site, fn):
     indices = re.findall(r"\[([^\]]*)\]", idx)
     if indices:
         off, elements = _array_pair(rec, name, indices, site.width, bodies, tables)
-        return {"rec": rec, "off": off, "covered": None, "name": name, "array": True, "elements": elements, "accessor": accessor}
+        return {"rec": rec, "off": off, "covered": None, "name": name, "array": True, "elements": elements, "element": hit, "accessor": accessor}
     covered = [f for f in layout[2] if f.off < hit.off + site.width and hit.off < f.off + f.size]
     return {"rec": rec, "off": hit.off, "covered": covered, "name": name, "array": False, "elements": None, "accessor": accessor}
 
@@ -2157,23 +2157,27 @@ def _d16_class(target, width, value, op):
     names = [f.name for f in covered or []]
     if PRIM_RECORD.search(rec) or target["name"] in ("r0", "r1", "r2", "r3", "u0") or names[:1] in (["r0"], ["u0"]):
         return "C-prim"
+    off = target["off"]
     if target["array"]:
         if rec != "MATRIX":
             return "B"
-        return "A1" if value is not None else "E"
-    if covered is None or not all(f.plain for f in covered):
-        return "B"
-    off = target["off"]
-    if sum(min(f.off + f.size, off + width) - max(f.off, off) for f in covered) != width:
-        return "B"
-    if [f.size for f in covered] != ([2, 2] if width == 4 else [1, 1] if width == 2 else None):
-        return "C-wide" if value is not None else "C-wide-computed"
+        if off is None:                # a variable index: nothing proves the word is aligned, so no class that takes a macro
+            return "E" if value is None or op != "=" else "B"
+        low_type = target["element"].type
+    else:
+        if covered is None or not all(f.plain for f in covered):
+            return "B"
+        if sum(min(f.off + f.size, off + width) - max(f.off, off) for f in covered) != width:
+            return "B"
+        if [f.size for f in covered] != ([2, 2] if width == 4 else [1, 1] if width == 2 else None):
+            return "C-wide" if value is not None else "C-wide-computed"
+        low_type = covered[0].type
     if off % width:
         return "C-wide"
     if value is None or op != "=":
         return "E"
     low = value & (0xFFFF if width == 4 else 0xFF)
-    if low >= (0x8000 if width == 4 else 0x80) and covered[0].type not in UNSIGNED:
+    if low >= (0x8000 if width == 4 else 0x80) and low_type not in UNSIGNED:
         return "A-neg"
     return "A"
 
