@@ -663,7 +663,9 @@ StgPos *func_801074F0(StgPos *out, s32 yaw, s16 x, s16 y, s16 z) {
     return out;
 }
 
-/* The same function as st09's func_8010ABFC (identical asm: tools/families.py). */
+/* Takes a record from func_80031518; if there is one it becomes a kind-3 effect at rec's position raised by 0x3C, with f64 from rec->f56.
+ * Calls func_8002FEA4(rec, 0x6E, 0, 0) and func_8001A050(0xB2, &rec->pos) with rec's pos and fix restored from pos2 and fix2.
+ * Returns whether a record was taken. The same function as st09's func_8010ABFC (identical asm: tools/families.py). */
 s32 func_801075D0(StgRec *rec) {
     u8 *obj;
     StgMove *r;
