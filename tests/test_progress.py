@@ -11,6 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import progress  # noqa: E402
+from ninja_state import out_of_date  # noqa: E402
 
 AS = "mipsel-linux-gnu-as"
 needs_as = pytest.mark.skipif(shutil.which(AS) is None, reason="needs the mipsel binutils")
@@ -428,7 +429,12 @@ def test_every_function_of_the_built_tree_is_in_a_tier():
     units = progress.load_units(ROOT)
     if not all((ROOT / u["target"]).exists() for u in units):
         return  # `make expected` not run
-    per_unit = [(u, progress.measure_unit(ROOT, u)) for u in units]
+    try:
+        per_unit = [(u, progress.measure_unit(ROOT, u)) for u in units]
+    except progress.ScanError as e:
+        if out_of_date("expected"):                 # a rename since the last `make expected`: its objects still carry the old name
+            pytest.skip(f"expected/ is older than its sources (make expected): {e}")
+        raise
     t = progress.totals(per_unit)
     assert {u["category"] for u in units} == set(progress.CATEGORIES)
     assert t["total"]["asm"][0] + t["total"]["functional"][0] + t["total"]["matching"][0] > 10000
