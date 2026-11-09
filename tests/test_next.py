@@ -703,7 +703,7 @@ def test_real_logo_and_a_link_unit_run():
     top, info = nxt.run(ROOT, "logo", 3, include_blocked=True, use_dupes=False)      # none left since aebe75437 (func_80011DA8)
     assert len(top) == min(3, info["candidates"]) and info["blocked"] == 0
     links = sorted({u["name"].split("/")[0] for u in progress.load_units(ROOT) if u["category"] == "ovl-stage"})
-    for link in links:                                          # the first stage link unit with an open function
+    for link in links[:3]:                                      # the first with an open function; only three, as an empty pool walks every link (97 s)
         top, _ = nxt.run(ROOT, link, 3, include_blocked=True, use_dupes=False)
         if top:
             break
