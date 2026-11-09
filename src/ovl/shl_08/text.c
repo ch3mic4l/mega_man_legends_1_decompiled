@@ -98,14 +98,14 @@ void Shl08_initialize_homing_shot(StgRec *rec) {
     func_8001A050(0x12D, &rec->pos);
 }
 
-void func_800D8F0C(ShlSrc *src);
+void Shl08_spawn_impact(ShlSrc *src);
 void func_800D8F98(StgRec *rec);
 extern s8 D_800B56E6;
 /* Proposed Shl08_speed_scales; deferred with the body-edit lint rollback. */
 extern u16 D_800D90D8[];
 
 /* Per frame. When func_80037694(rec, 0x20) is nonzero or f7C is nonzero: func_80031930(rec),
- * Nearobj_mask_clear(f0D) if f03 >= 0x80, then func_800D8F0C(rec) (no return; execution
+ * Nearobj_mask_clear(f0D) if f03 >= 0x80, then Shl08_spawn_impact(rec) (no return; execution
  * continues). Then fix2/pos2 = fix/pos and the history slots at +0xD4..+0xEC shift by one (each
  * copied from the one before it, +0xD4 = pos). If f0B (post-decrement) was nonzero: when f03 >=
  * 0x80, with the word at +0xBC or fC0 nonzero it takes the vector (fBC, fBE, fC0) - pos (all three
@@ -134,7 +134,7 @@ void func_800D8AE0(StgRec *rec) {
         if (rec->f03 >= 0x80) {
             Nearobj_mask_clear(rec->f0D);
         }
-        func_800D8F0C((ShlSrc *)rec);
+        Shl08_spawn_impact((ShlSrc *)rec);
     }
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -215,8 +215,7 @@ void func_800D8E38(StgRec *rec) {
  * D_800B56E4, the position from the caller's halfwords 0x14, 0x16 and 0x18. */
 /* Allocates an impact effect at the source position after shot contact.
  * D_800D90F0 selects the effect variant using D_800B56E4. */
-/* Proposed Shl08_spawn_impact; deferred because the rename selects lint that needs a body edit. */
-void func_800D8F0C(ShlSrc *src) {
+void Shl08_spawn_impact(ShlSrc *src) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

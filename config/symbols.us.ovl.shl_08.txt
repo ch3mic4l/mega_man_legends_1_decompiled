@@ -2,3 +2,4 @@
 Shl08_initialize_homing_shot = 0x800D8854; // type:func
 Shl08_state_handlers = 0x800D90E8;
 Shl08_trail_colours = 0x800D90F8;
+Shl08_spawn_impact = 0x800D8F0C; // type:func
