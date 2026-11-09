@@ -979,55 +979,41 @@ void func_8012B544(StgRec *r) {
     }
 }
 
-extern u8 D_800B51B9;
-extern s32 D_800B55D8;
-extern s32 D_800B55DC;
-extern u16 D_800B55E8;
-extern s16 D_800B55EA;
-extern s16 D_800B55F0;
-extern u16 D_800B55F2;
-extern s16 D_800B55F4;
-extern u8 D_80137A10[];
-extern u8 D_80137A12[];
-extern u8 D_80137A14[];
+/* The 0x34-byte entry of the table that starts at D_801379F8 (index = the object's signed byte f0F). */
+typedef struct {
+    s32 f00;
+    s32 f04[3];
+    s32 f10;
+    u8 f14[4];
+    u16 posX; /* the player position and y-rotation func_8012B680 sets */
+    u16 posZ;
+    u16 rotY;
+    u8 f1E[0x16];
+} St05Row;
+PS1_LAYOUT(St05Row, 0x34);
+extern St05Row D_801379F8[];
 
-/* Sets the byte D_800B51B8 = 3, D_800B51B9 = 1 and ors 0x10 into D_800B526D. Reads three
- * halfwords from the 0x34-byte entries at D_80137A10, D_80137A12 and D_80137A14 (index = signed
- * f0F) and stores them in D_800B55E8 / D_800B55EC / D_800B55F2; the first and second also go to
- * D_800B55D8 and D_800B55E0 shifted left 16. D_800B55EA = -1, D_800B55DC = 0xFFFF0000, and
- * D_800B55F0, D_800B55F4, D_800B55F8 = 0. */
-#ifdef NON_MATCHING
+/* Sets the player record's kind = 3, f09 = 1 and bit 0x10 of fBD, then loads savedPos x/z and
+ * savedRot y from the D_801379F8 row of the object's signed f0F; savedPos y = -1, savedFix
+ * holds the same position in 16.16, and savedRot x/z and f448 are cleared. */
 void func_8012B680(StgRec *obj) {
-    u16 start_x;
-    u16 start_z;
-    u16 heading;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    *(u8 *)&D_800B51B8 = 3;
-    D_800B51B9 = 1;
-    D_800B526D |= 0x10;
-    /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-    /* NEEDED (formlint): reread `obj->f0F` x3 cached in a new local of the field's own type: 41 differing lines,
-     * size 264 -> 212 B. */
-    start_x = *(u16 *)(D_80137A10 + (s8)obj->f0F * 0x34);
-    D_800B55EA = -1;
-    D_800B55E8 = start_x;
-    /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-    start_z = *(u16 *)(D_80137A12 + (s8)obj->f0F * 0x34);
-    D_800B55D8 = (s32)((u32)start_x << 0x10);
-    D_800B55DC = 0xFFFF0000;
-    D_800B55F0 = 0;
-    D_800B55EC = (s16) start_z;
-    D_800B55E0 = (s32)((u32)start_z << 0x10);
-    /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-    /* device: carry temp across a store, refused 2026-11-02 */
-    heading = *(u16 *)(D_80137A14 + (s8)obj->f0F * 0x34);
-    D_800B55F4 = 0;
-    D_800B55F8 = 0;
-    D_800B55F2 = heading;
+    pl->kind = 3;
+    pl->f09 = 1;
+    pl->fBD |= 0x10;
+    /* f0F is read again for each row field: caching it in a local changes 41 lines (formlint) */
+    pl->savedPos.x = D_801379F8[(s8)obj->f0F].posX;
+    pl->savedPos.y = -1;
+    pl->savedPos.z = D_801379F8[(s8)obj->f0F].posZ;
+    pl->savedFix.x = (u32)pl->savedPos.x << 0x10;
+    pl->savedFix.y = 0xFFFF0000;
+    pl->savedFix.z = (u32)pl->savedPos.z << 0x10;
+    pl->savedRot.x = 0;
+    pl->savedRot.y = D_801379F8[(s8)obj->f0F].rotY;
+    pl->savedRot.z = 0;
+    pl->f448 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B680);
-#endif
 
 /* Walks the Ent6 list of the stage entry r->f0F up to x == 0: the first entry whose band (n * 64 around the player's midpoint on the other axis) holds the player and
  * whose edge lies between the player's two positions (a * b < 0 or a == 0) is the hit. The hit is the next one (f0C == i) -> f0C = i + 1 and 3 (a further entry) or 2 (the
@@ -1085,16 +1071,6 @@ void func_8012B8FC(StgRec *obj) {
     obj->f0B = 0;
     obj->f0E = obj->f0F + 1;
 }
-
-/* The 0x34-byte entry of the table that starts at D_801379F8. */
-typedef struct {
-    s32 f00;
-    s32 f04[3];
-    s32 f10;
-    u8 f14[0x20];
-} St05Row;
-PS1_LAYOUT(St05Row, 0x34);
-extern St05Row D_801379F8[];
 
 #ifdef NON_MATCHING
 /* A 0x30-byte record of the table D_800C1BA0, indexed by the entry index f0F; only its first word (a count that stops at 3) is used here. */

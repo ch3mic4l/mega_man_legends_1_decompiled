@@ -420,58 +420,57 @@ void func_80106968(StgRec *rec) {
     }
 }
 
-/* Switch on state; the group is at +0x328 and f3C of the group points at a byte table. 0: state = 1, fAC = 0xC, f330 = 0, clears mask 8 of group f00. With f03 mask 0x40: f44 = 8, f3C = D_80114C64, f32A = 7, f32C = D_80114C64[0], f330 = descriptor byte [f32E * 16 + 0xB] of D_80098844[f02]. Otherwise: f44 = 0x10, f3C = D_80114C58, f32C = D_80114C58[0]. Clears group f00 mask 4 when f6E <= 0. Falls into 1. 1: state = 2 when group f04 is negative; falls into 2. 2: decrements group f04, sets f46 = (table[f0B + 1] - f04) * 8, calls func_8002FEA4(rec, f44 * 16, f46 * 16, 0) and stores func_8004B414(rec) in group f48; returns when that is 0. Mask 0xF00 of it: f44 = 0. Mask 0x1000: sound 0xDE, f0B += 2; below 0xA it sets state = 1, fAC += 1, f44 = 8 (f03 mask 0x40) or 0x10, group f04 = table[f0B] and group f00 mask 8; from 0xA, group f00 mask 1 when f6E <= 0, else state = 3, fAC = 0x11, group f04 = 0x12. 3: decrements f32C and sets group f00 mask 9 when it goes negative; else f36C = func_80031BEC(pos, D_800B51C4, f56, 0x80) and f56 = (f56 + f36C) & 0xFFF. */
-#ifdef NON_MATCHING
+/* State handler stepping through a byte table of counts (D_80114C64 with f44 = 8 when f03 has mask
+ * 0x40, else D_80114C58 with f44 = 0x10). Case 2 counts the group's f04 down, moves with
+ * func_8002FEA4/func_8004B414 and on mask 0x1000 plays sound 0xDE and takes the next step;
+ * after five steps case 3 turns toward the player for 0x12 frames, then sets group mask 9. */
 void func_80106BA0(StgRec *rec) {
-    StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
-    s32 v;
-    s32 r;
-    s32 t;
-    u8 *tab;
-    u8 b;
+    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    s32 step;
+    s32 hit;
+    s32 count;
+    u8 *steps;
 
     switch (rec->state) {
     case 0:
         rec->state = 1;
         rec->fAC = 0xC;
         rec->f330 = 0;
-        s->f00 &= 0xFFF7;
+        grp->f00 &= 0xFFF7;
         if (rec->f03 & 0x40) {
             rec->f44 = 8;
-            tab = D_80114C64;
-            s->f3C = PS1_A(tab);
-            /* device: carry temp across a store, refused 2026-11-02 */
-            b = *tab;
+            steps = D_80114C64;
+            grp->f3C = PS1_A(steps);
+            rec->f32C = *steps;
             rec->f32A = 7;
-            rec->f32C = b;
             rec->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[(s16)rec->f32E * 16 + 0xB];
         } else {
             rec->f44 = 0x10;
-            s->f3C = PS1_A(D_80114C58);
+            grp->f3C = PS1_A(D_80114C58);
             rec->f32C = D_80114C58[0];
         }
         if (rec->f6E <= 0) {
-            s->f00 &= 0xFFFB;
+            grp->f00 &= 0xFFFB;
         }
     case 1:
-        if (s->f04 < 0) {
+        if (grp->f04 < 0) { /* NEEDED: grp->f04 read again in case 2, not cached: a local gives 33 differing lines (716 -> 720 B) */
             rec->state = 2;
         }
     case 2:
-        t = (u16)s->f04 - 1;
-        s->f04 = t;
-        v = PS1_P(u8, s->f3C)[rec->f0B + 1] - t;
-        rec->f46 = v * 8;
+        count = (u16)grp->f04 - 1;
+        grp->f04 = count;
+        step = PS1_P(u8, grp->f3C)[rec->f0B + 1] - count;
+        rec->f46 = step * 8;
         func_8002FEA4((u8 *)rec, rec->f44 * 16, rec->f46 * 16, 0);
-        r = func_8004B414((u8 *)rec);
-        s->f48 = r;
-        if (r == 0) {
+        hit = func_8004B414((u8 *)rec);
+        grp->f48 = hit;
+        if (hit == 0) {
             return;
         }
-        if (r & 0xF00) {
+        if (hit & 0xF00) {
             rec->f44 = 0;
         }
-        if (s->f48 & 0x1000) {
+        if (grp->f48 & 0x1000) {
             func_8001A050(0xDE, &rec->pos);
             rec->f0B += 2;
             if (rec->f0B < 0xA) {
@@ -482,31 +481,28 @@ void func_80106BA0(StgRec *rec) {
                 } else {
                     rec->f44 = 0x10;
                 }
-                s->f04 = PS1_P(u8, s->f3C)[rec->f0B];
-                s->f00 |= 8;
+                grp->f04 = PS1_P(u8, grp->f3C)[rec->f0B];
+                grp->f00 |= 8;
             } else if (rec->f6E <= 0) {
-                s->f00 |= 1;
+                grp->f00 |= 1;
             } else {
                 rec->state = 3;
                 rec->fAC = 0x11;
-                s->f04 = 0x12;
+                grp->f04 = 0x12;
             }
         }
         break;
     case 3:
         rec->f32C -= 1;
         if ((s16)rec->f32C < 0) {
-            s->f00 |= 9;
+            grp->f00 |= 9;
             return;
         }
         rec->f36C = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
-        rec->f56 = (rec->f56 + (s16)rec->f36C) & 0xFFF;
+        rec->f56 = (rec->f56 + rec->f36C) & 0xFFF;
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80106BA0);
-#endif
 
 /* Sets the halfword at +0x36E to func_80031198(D_800B51C4, pos) minus the halfword at D_800B5206. Switch on state. 0: state = 1, fAC = 1, f32C = 0x5A, f330 = 0, falls into 1. 1: f09 = 3 (clearing the state/f0B halfword) and return when f80 (unsigned) is above 0x480000 and group f00 (group at +0x328) has mask 0x10. Else group f44 = func_80031BEC(pos, D_800B51C4, f56, 0x20), f56 = (f56 + that) & 0xFFF, func_8002FEA4(rec, 0x34, 0, 0), group f48 = func_8004B414(rec), sound 0xB0 when fA6 is 1, pos.y = func_80048E6C(rec) (fix.y = pos.y << 16). If pos.y differs from pos2.y by 0x21 or more, pos2 and fix2 are copied to pos and fix and the next step follows. Then if that happens or group f48 has mask 0xF00: f09 = 1, state/f0B cleared, f0E = 4, return. Else if group f36 is 0 and f80 <= 0x11FFF: f09 = 0xA, state/f0B cleared, clears group f00 mask 1, return. Else if group f34 is 0, f80 <= 0x11FFFF, group f44 is under 0x10 in absolute value and (group f46 + 0x400) & 0xFFF < 0x800: f09 = 4, state/f0B cleared, return. Otherwise sets group f00 mask 1 when mask 0x10 is clear. */
 void func_80106E6C(StgRec *rec) {

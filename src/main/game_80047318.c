@@ -7,7 +7,7 @@
 
 typedef void ObjFn(u8 *rec);
 s32 func_800482A8(u8 *rec);
-void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
+void func_8001A008(u16 id, s32 word_a, s32 word_b);
 
 extern u32 D_8008A708[]; /* per record byte, PS1 code address of its handler */
 

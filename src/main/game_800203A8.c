@@ -617,7 +617,7 @@ extern u32 D_8009886C[], D_800BBE50[]; /* the queue of packed points func_800221
 extern u32 D_80139F04[];             /* a table of record addresses in the stage overlay window */
 extern u8 D_800C0DC0[];
 void func_8002196C(s32 x, s32 y, s32 tile);
-void func_80021B14(u8 *arg0, SVECTOR *arg1, u32 arg2);
+void func_80021B14(u8 *src, SVECTOR *pos, u32 flags);
 
 /* Marks or draws the grid cell (x, y) of tile `tile` at the world point pos, which has its height written first (a positive tile: the halfword
  * +2 of its 12-byte record at the table whose address is in scratchpad 0x4C; else minus half its bits 8..12). The point is rotated with the GTE;
@@ -759,7 +759,7 @@ static inline void Tile_faces(u8 *src, SVECTOR *pos, u32 flags, s32 sub) {
     u32 scale = *(u8 *)SPAD(0x74);
     u32 sh = ((w0 >> 28) + scale) & 31;
     u32 x, y, z;
-    u32 s4 = 0;
+    u32 uv_cell = 0;
     TilePacket *head = 0;
     SVECTOR *V = SPAD(0x1A0);
 
@@ -768,7 +768,7 @@ static inline void Tile_faces(u8 *src, SVECTOR *pos, u32 flags, s32 sub) {
     } else {
         u32 k = ((flags << 1) & 0xF8) >> 2;
 
-        s4 = D_800BADB0[k] & 0xFF;
+        uv_cell = D_800BADB0[k] & 0xFF;
         SW(0x13C) = (D_800BADB0[k] & 0xFFFF0000) | 0x1D;
         SW(0x180) = D_800BADB0[k + 1];
     }
@@ -779,7 +779,7 @@ static inline void Tile_faces(u8 *src, SVECTOR *pos, u32 flags, s32 sub) {
     y = (u32)(s32)pos->vy * (1u << (scale & 31));
     z = (u32)(s32)pos->vz * (1u << (scale & 31));
     while (n != 0) {
-        u32 t2;
+        u32 face_flags;
         TilePacket *p;
         u32 *slot;
         u32 len;
@@ -810,16 +810,16 @@ static inline void Tile_faces(u8 *src, SVECTOR *pos, u32 flags, s32 sub) {
         gte_rtpt();
         gte_ld_wait();
         gte_nclip();
-        t2 = rec->flags;
+        face_flags = rec->flags;
         mac0 = gte_mfc2(24);
-        if (mac0 <= 0 && !(t2 & 0x40000000)) {
-            if (sub && !(t2 & 0x20000000)) {
+        if (mac0 <= 0 && !(face_flags & 0x40000000)) {
+            if (sub && !(face_flags & 0x20000000)) {
                 return; /* func_8002235C: a culled one-sided quad ends the whole list (func_80021B14 goes on) */
             }
-            if (!(t2 & 0x10000000)) {
+            if (!(face_flags & 0x10000000)) {
                 head = 0;
             }
-        } else if ((t2 & 0x10000000) && head == 0) {
+        } else if ((face_flags & 0x10000000) && head == 0) {
             /* a chained face with no head: dropped */
         } else {
             p = PS1_P(TilePacket, SW(0x70));
@@ -831,9 +831,9 @@ static inline void Tile_faces(u8 *src, SVECTOR *pos, u32 flags, s32 sub) {
                 gte_swc2(13, SPAD(0x154), 0);
                 gte_swc2(14, SPAD(0x158), 0);
             }
-            if (t2 & 0x20000000) {
+            if (face_flags & 0x20000000) {
                 len = 7;
-                SW(0x144) = (t2 & 0x3FFFFFF) | 0x24000000;
+                SW(0x144) = (face_flags & 0x3FFFFFF) | 0x24000000;
                 zs[0] = gte_mfc2(17);
                 zs[1] = gte_mfc2(18);
                 zs[2] = gte_mfc2(19);
@@ -844,7 +844,7 @@ static inline void Tile_faces(u8 *src, SVECTOR *pos, u32 flags, s32 sub) {
                 gte_lwc2(1, V, 28);
                 gte_ld_wait();
                 gte_rtps();
-                SW(0x144) = (t2 & 0x3FFFFFF) | 0x2C000000;
+                SW(0x144) = (face_flags & 0x3FFFFFF) | 0x2C000000;
                 gte_swc2(14, p, 0x20);
                 if (sub) {
                     gte_swc2(14, SPAD(0x15C), 0);
@@ -856,7 +856,7 @@ static inline void Tile_faces(u8 *src, SVECTOR *pos, u32 flags, s32 sub) {
             }
             gte_mtc2(6, SW(0x144));
             slot = 0;
-            if (!(t2 & 0x10000000)) {
+            if (!(face_flags & 0x10000000)) {
                 u32 slotaddr;
 
                 maxz = zs[0] < zs[1] ? zs[1] : zs[0];
@@ -882,7 +882,7 @@ static inline void Tile_faces(u8 *src, SVECTOR *pos, u32 flags, s32 sub) {
                     /* the subdividing draw takes the face from scratchpad, links it and moves the write pointer itself */
                     TilePacket *last = PS1_P(TilePacket, func_80022A94());
 
-                    if (!(t2 & 0x10000000)) {
+                    if (!(face_flags & 0x10000000)) {
                         head = last;
                     }
                     rec++;
@@ -890,20 +890,20 @@ static inline void Tile_faces(u8 *src, SVECTOR *pos, u32 flags, s32 sub) {
                     continue;
                 }
             } else {
-                u32 sel, a4, hh, off;
+                u32 sel, cell_u, cell_v, off;
 
                 if (flags & 0x8000) {
                     ta = col->first;
                     tb = col->last;
-                    sel = n < 4 ? s4 : *((u8 *)SPAD(0x180) + 7 - n);
+                    sel = n < 4 ? uv_cell : *((u8 *)SPAD(0x180) + 7 - n);
                 } else {
                     ta = 0x1F0000;
                     tb = 0x1F1F1F00;
-                    sel = s4;
+                    sel = uv_cell;
                 }
-                a4 = sel & 7;
-                hh = sel >> 3;
-                off = (a4 << 5) | (hh << 13) | (a4 << 21) | (hh << 29);
+                cell_u = sel & 7;
+                cell_v = sel >> 3;
+                off = (cell_u << 5) | (cell_v << 13) | (cell_u << 21) | (cell_v << 29);
                 ta += off;
                 tb += off;
             }
@@ -913,7 +913,7 @@ static inline void Tile_faces(u8 *src, SVECTOR *pos, u32 flags, s32 sub) {
             if (len == 9) {
                 p->uv3 = tb >> 16;
             }
-            if (t2 & 0x10000000) {
+            if (face_flags & 0x10000000) {
                 p->tag = (len << 24) | head->tag;
                 head->tag = (len << 24) | (PS1_A(p) & PSX_TAG_ADDR_MASK);
             } else {
@@ -947,7 +947,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80021B14);
  * once). Left: the pad store, and the record table's index added as `addu $at, idx, $at` (a numeric address's expansion, not a symbol's). */
 extern u32 D_8009886C[], D_800BBE50[], D_80139F04[]; /* D_80139F04: a table in the stage overlay window */
 extern u8 D_800C0DC0[];
-void func_8002235C(u8 *arg0, SVECTOR *arg1, u32 arg2);
+void func_8002235C(u8 *src, SVECTOR *pos, u32 flags);
 
 /* For each of the D_8009886C packed words w of D_800BBE50 (x = bits 31..24, z = bits 23..16, y = bits 12..8, i.e. a point in the
  * stage's grid): rotates the point with the GTE matrix and its translation, picks a record (the table D_80139F04 when bit 7 is set, else the
@@ -1219,7 +1219,7 @@ void func_80022FD4(u32 *tables) {
 extern s32 D_800A39F0[], D_800A3A00[], D_800D9BD8[]; /* D_800A39F0/D_800A3A00: two 16-byte blocks (words 0 and 2 used here) */
 s32 SquareRoot0(s32 x);
 s32 ratan2(s32 y, s32 x);
-void func_8002366C(u8 *arg0);
+void func_8002366C(u8 *bg);
 
 /* The title screen's scrolling backgrounds, unless D_80098824 is set: times the frame (D_800D9BD8 = VSync(1)) and moves D_80098A78 by the speed
  * between the two position blocks (their x/z difference, its length by the library's square root plus one Newton step, times the sine of the
@@ -1266,13 +1266,13 @@ void func_80023144(void) {
             t = REC_S16(0x24);
             if (REC_U8(1) == 0) { /* PS1-layout: the byte at +1 */
                 s32 q = D_80098A78[0] / (t * t);
-                u32 a2 = REC_S16(0x20) * D_80098970[0];
-                s32 a1, w;
+                u32 step_total = REC_S16(0x20) * D_80098970[0];
+                s32 cam_h20, w;
                 u32 h = (u32)REC_S16(0x1E) << 16;
 
-                rec->w4 = ((((CAM_S16(0x22) + REC_S16(0x1C) + q) * 8 + (a2 >> 8)) & 0x7FFF) << 5) * t * 2;
-                a1 = CAM_S16(0x20);
-                w = (a1 < 0x800 ? a1 : a1 - 0x1000) * 0xF0 / 13 - CAM_S32(-0x4C);
+                rec->w4 = ((((CAM_S16(0x22) + REC_S16(0x1C) + q) * 8 + (step_total >> 8)) & 0x7FFF) << 5) * t * 2;
+                cam_h20 = CAM_S16(0x20);
+                w = (cam_h20 < 0x800 ? cam_h20 : cam_h20 - 0x1000) * 0xF0 / 13 - CAM_S32(-0x4C);
                 rec->w8 = h - ((u32)w << 11);
             } else {
                 rec->w4 += (u32)REC_S16(0x20) << 8;
@@ -3785,7 +3785,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80027F78);
 
 extern u8 D_800C0DC0[]; /* a 32-entry byte table (outside the gp window) */
 void func_800289A0(ModelHead *head);
-void func_80029608(ModelHead *arg0);
+void func_80029608(ModelHead *head);
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 /* The joint offsets of a jointed model record (PS1-layout; the view's extent up to the first joint matrix): one SVECTOR per joint, its pad halfword
@@ -4486,7 +4486,7 @@ void func_8002A158(void) {
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 
-void func_8002A6E8(u8 *arg0, s32 arg1, s32 arg2);
+void func_8002A6E8(u8 *mesh, s32 colour, s32 flags);
 
 /* Draws one placed model rec (+0 the address of its head, +4 a 3 x 3 halfword matrix, +0x24 its position, +0x2A a mesh index, +0x2C a colour) with
  * func_8002A6E8. The position is rotated into view (RTPS; its depth / 4 and screen xy decide): it is dropped when deeper than the halfword at scratchpad 6 or

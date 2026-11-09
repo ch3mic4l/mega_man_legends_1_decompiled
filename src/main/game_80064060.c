@@ -1360,7 +1360,7 @@ s32 func_80066F40(ScreenWork *w) {
 extern u32 D_8008CAEC[], D_8008CB20[], D_8008CB24[], D_8008CB28[], D_8008CB2C[], D_8008CB30[], D_8008CB34[], D_8008CB4C[], D_8008CB50[], D_8008CB54[], D_8008CB58[];
 extern u8 D_80098A04;
 extern u8 D_800C1B92[]; /* a byte of Game_work */
-void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
+void func_8001A008(u16 id, s32 word_a, s32 word_b);
 s32 Save_image_check(void);
 
 /* Sub-state 5, the save slots are shown and one is picked (state 1: save, 2: load): step 0 starts the texts (the state's, the slot's, then D_8008CB20's)

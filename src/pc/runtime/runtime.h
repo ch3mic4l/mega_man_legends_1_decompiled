@@ -31,4 +31,7 @@ typedef void (*Ps1FatalHook)(const char *message);
  * previous one. For tests of the error paths. */
 Ps1FatalHook ps1_set_fatal_hook(Ps1FatalHook hook);
 
+/* The hook installed now (NULL: none). A stop that prints its own report (missing.c) hands it to the hook instead when a test has one. */
+Ps1FatalHook ps1_fatal_hook(void);
+
 #endif /* PC_RUNTIME_H */

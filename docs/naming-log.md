@@ -5587,6 +5587,63 @@ Renaming the parameter put pre-existing extentlint findings on changed lines (an
 - st13 `text_80110A10.c` `func_80111004`: the candidate name (`speed`) was not certain on a second read.
 
 No file in st1d or st13 changed on master after the merge, and no other lane (farmhits, lane3, lane4, swfix, lane6) changes st1d or st13.
+
+## m7-names53 r1
+
+Naming pass on the free main files from `5afb3cd09`, with no master merge. Five functions of `game_80037534.c` got comments. Everything else is readable parameter and local names, in definitions and in the files' own prototypes. No function, global or field name was given. In every changed file, the code with comments stripped and the renames normalized is identical to `5afb3cd09`. `game_80064060.c`, `game_80047318.c` and `game_8005ECE0.c` only rename the parameters of a local prototype. `game_8003545C.c` needed nothing: every function there already has a comment and no register-style locals.
+
+### game_80037534.c
+
+Comments: `func_80037F60`, `func_8003949C`, `func_800394A4`, `func_800398F8`, `func_80039DE8`. 3 prototypes; 4 parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `Stage_idx_debris` (prototype) | `arg0` → `bits1`, `arg1` → `bits2` |
+| `func_80037CD8` (prototype) | `arg0` → `cell` |
+| `Camera_yaw_distance` (prototype) | `arg0` → `yaw` |
+
+### game_800203A8.c
+
+7 functions or prototypes; 17 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80021B14` (prototype) | `arg0` → `src`, `arg1` → `pos`, `arg2` → `flags` |
+| `func_8002235C` (prototype) | `arg0` → `src`, `arg1` → `pos`, `arg2` → `flags` |
+| `func_8002366C` (prototype) | `arg0` → `bg` |
+| `func_80029608` (prototype) | `arg0` → `head` |
+| `func_8002A6E8` (prototype) | `arg0` → `mesh`, `arg1` → `colour`, `arg2` → `flags` |
+| `Tile_faces` (FUNCTIONAL) | `s4` → `uv_cell`, `t2` → `face_flags`, `a4` → `cell_u`, `hh` → `cell_v` |
+| `func_80023144` (FUNCTIONAL) | `a2` → `step_total`, `a1` → `cam_h20` |
+
+### actor_anim.c
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_800323FC` | `arg1` → `val`, `arg2` → `ctl` (its comment now uses the new names) |
+
+### game_80064060.c, game_80047318.c, game_8005ECE0.c
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8001A008` (prototype, both files) | `arg0` → `id`, `arg1` → `word_a`, `arg2` → `word_b` |
+| `Cd_enqueue_2` (prototype) | `arg0` → `file`, `arg1` → `routine`, `arg2` → `extra` |
+
+### Left for others or not renamed
+
+- `func_800398F8` is called by many overlays (shl_03, st00, st05, st06, st09, st0a, st0b, st0d, st14, st17, st19, st1a, some of them other lanes' units), so it keeps its `func_` name.
+- `game_800426F8.c` was skipped (changed by m7-sibdemote1). Outside the free files, the old prototype parameter names stay in `src/pc/functest/func_800323FC.c` and in `game_8003BE40.c`.
+
+## m7-retry17b r1
+
+Naming pass on the functions this task made MATCHING (st05), from `eb23d28cf`, with no master merge.
+
+### st05 text_8012B314.c
+
+| Function | Names |
+| --- | --- |
+| `func_8012B680` (MATCHING) | comment rewritten in field terms; parameter `obj`, local `pl`; `St05Row` halfwords +0x18/+0x1A/+0x1C → `posX`, `posZ`, `rotY`; function name retained |
+
 ## m7-names42 r1
 
 Naming pass over st0a, st12 and st11 after merging master into swfix (`95d1b541b`). No other lane's branch changes these

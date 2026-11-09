@@ -1,0 +1,61 @@
+/* DATA-OK: synthetic arguments only. */
+/* Test of the FUNCTIONAL st13 and st14 func_8010D9F8 (src/ovl/st13/text_80104F90.c, src/ovl/st14/text_8010CB98.c). On the PS1
+ * the symbol is the tail of the function before it, entered only from stale copies of st0e calls; the PC body is a stop
+ * (pc_hook_stale_tail, pc_missing_stop). Checked, for each overlay and the callers' argument shapes: the call never returns, and
+ * the stop's report names the symbol, its address and "tail entered from a stale st0e copy". A body that returns fails. */
+#include "functest.h"
+#include "runtime.h"
+#include <setjmp.h>
+#include <stdio.h>
+#include <string.h>
+
+void st13__func_8010D9F8(s32 zero, s32 kind, s32 count, void *pos);
+void st14__func_8010D9F8(s32 zero, s32 kind, s32 count, void *pos);
+
+typedef void StaleFn(s32, s32, s32, void *);
+
+static jmp_buf jb;
+static char fatal_msg[320];
+
+static void on_fatal(const char *msg) {
+    snprintf(fatal_msg, sizeof(fatal_msg), "%s", msg);
+    longjmp(jb, 1);
+}
+
+/* 1: the call stopped (the hook fired); 0: it returned */
+static __attribute__((noinline)) int call_trapped(StaleFn *fn, s32 kind, void *pos) {
+    Ps1FatalHook old = ps1_set_fatal_hook(on_fatal);
+    volatile int stopped = 0;
+
+    fatal_msg[0] = 0;
+    if (setjmp(jb) == 0) {
+        fn(0, kind, 1, pos);
+    } else {
+        stopped = 1;
+    }
+    ps1_set_fatal_hook(old);
+    return stopped;
+}
+
+static void check_one(StaleFn *fn, const char *sym) {
+    s16 pos[4] = {0x100, -0x40, 0x200, 0};
+    s32 kind;
+
+    for (kind = 0; kind < 16; kind += 5) {
+        FT_CHECK(call_trapped(fn, kind, pos));
+        FT_CHECK(strstr(fatal_msg, "pc_missing_func: ") == fatal_msg);
+        FT_CHECK(strstr(fatal_msg, sym) != NULL);
+        FT_CHECK(strstr(fatal_msg, "0x8010D9F8") != NULL);
+        FT_CHECK(strstr(fatal_msg, "tail entered from a stale st0e copy") != NULL);
+    }
+    /* the hook is restored: none is left installed */
+    FT_CHECK(ps1_fatal_hook() == NULL);
+}
+
+void functest_st13_func_8010D9F8(void) {
+    check_one(st13__func_8010D9F8, "st13:func_8010D9F8");
+}
+
+void functest_st14_func_8010D9F8(void) {
+    check_one(st14__func_8010D9F8, "st14:func_8010D9F8");
+}

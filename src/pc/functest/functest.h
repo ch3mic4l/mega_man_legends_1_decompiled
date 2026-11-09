@@ -679,6 +679,9 @@ void functest_st0a_func_80101F80(void);
 
 
 void functest_st14_func_8010C39C(void);
+void functest_st14_func_8010D984(void);
+void functest_st13_func_8010D9F8(void);
+void functest_st14_func_8010D9F8(void);
 void functest_st14_func_801059A8(void);
 void functest_st14_func_80112868(void);
 void functest_st09_Stg_turn_toward_player(void);
@@ -1087,7 +1090,6 @@ void functest_st14_func_8010F268(void);
 void functest_st06_func_8011146C(void);
 void functest_st14_func_8010EB70(void);
 void functest_st17_func_8010D6EC(void);
-void functest_st14_func_80107440(void);
 
 void functest_st0d_func_80102168(void);
 void functest_st0d_func_80102B14(void);

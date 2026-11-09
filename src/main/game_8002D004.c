@@ -2016,13 +2016,15 @@ s16 func_80030CF0(u8 *obj, u8 *pl, s16 a, s16 b, s16 c) {
     return func_80030D30((s16 *)(obj + 0x14) /* PS1-layout */, (s16 *)(pl + 0xC4) /* PS1-layout */, a, b, c);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence test src/pc/functest/func_80030D30.c. Without an unused 8 B frame slot
+ * (sp+0x1C..0x27) this C differs only in the frame size; the only sibling covering the slot,
+ * func_8003EEC0, is in another file (user 2026-11-07), so the PS1 build keeps the asm. */
 /* Computes launch pitch between two signed-halfword positions with speed, gravity
  * and a horizontal distance cap. Calls SquareRoot0 and ratan2; leaves both inputs unchanged.
  * Used by func_80030CF0 and stage aiming code. */
 s16 func_80030D30(s16 *from, s16 *to, s16 speed, s16 cap, s16 gravity) {
     s32 work[3];
-    s32 frame_gap[2]; /* Original sibling func_8003EEC0 leaves sp+0x10..0x3F unused,
-                      * covering this frame's entire sp+0x1C..0x27 gap. */
     s32 distance, result;
     work[0] = to[0] - from[0];
     work[1] = to[1] - from[1];
@@ -2044,6 +2046,9 @@ s16 func_80030D30(s16 *from, s16 *to, s16 speed, s16 cap, s16 gravity) {
     }
     return result;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030D30);
+#endif
 
 /* Aims the effect record `obj` at the point `to` (a StgPos: three halfwords; the record's own position is the halfwords at +0x14..+0x18): the velocity halfwords +0x44..+0x48 are the difference scaled to `spd`
  * (the 16-bit speed times the difference << 8, over the 3D distance), +0x4A the number of steps (distance / speed); a distance of 0 clears all four. +0x4C..+0x50 are cleared either way. */
