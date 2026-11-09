@@ -53,12 +53,15 @@ static void w16(u8 *p,u16 v) { memcpy(p,&v,2); }
  * 2: rand, walk(f02), rand; 3: rand, rand. Unlogged copies run their helpers for real and log_ records the sequence
  * (st05 has no idle helper of its own: its count-1 copy func_8010FCC8 is recorded as the idle call). `logged` (st19)
  * swaps in the st19_helper doubles instead (speed = 378C, walk = 374C, idle = 373C): ev records that sequence and
- * log_ only the two rands. */
+ * log_ only the two rands. run_case restores every hook it installs (generator, idle choice, st05 countdown, st19
+ * helper) to the caller's value, never to NULL; run_kept holds sentinels in all four around a run and fails if one
+ * comes back changed. */
 static void run_case(void (*fn)(StgRec *),u8 *sel_tab,u8 (*rows)[16],u8 *lookup,int logged) {
     u8 save[SIZE], expected[SIZE], save_sel, save_rows[48], save_lookup;
     unsigned sel,flag,nonzero,i,row,n,m; StgRec *r=(StgRec *)(ps1ram+REC); Call want[4];
     struct { s32 which; StgRec *rec; s32 arg; } want_ev[8];
-    FtGenHook *oldidle=ft_hook_idle_choice, *oldanim=ft_hook_st05_countdown;
+    FtGenHook *old_gen=ft_gen_hook, *old_idle=ft_hook_idle_choice, *old_anim=ft_hook_st05_countdown;
+    FtSt19Helper *old_helper=ft_hook_st19_helper;
     memcpy(save,r,SIZE); save_sel=sel_tab[3]; memcpy(save_rows,rows,48); save_lookup=lookup[5]; /* PS1-layout: table bytes */
     for(i=0;i<48;i++) rows[i/16][i%16]=(u8)(i+0x31);
     lookup[5]=0x99; ft_gen_hook=rng; ft_hook_idle_choice=idle_helper; ft_hook_st05_countdown=st05_idle; /* PS1-layout: table bytes */
@@ -100,18 +103,30 @@ static void run_case(void (*fn)(StgRec *),u8 *sel_tab,u8 (*rows)[16],u8 *lookup,
         }
     }
     /* PS1-layout: restore sel_tab[3], lookup[5] and the record */
-    ft_gen_hook=NULL; ft_hook_idle_choice=oldidle; ft_hook_st05_countdown=oldanim; ft_hook_st19_helper=NULL;
+    ft_gen_hook=old_gen; ft_hook_idle_choice=old_idle; ft_hook_st05_countdown=old_anim; ft_hook_st19_helper=old_helper;
     sel_tab[3]=save_sel; memcpy(rows,save_rows,48); lookup[5]=save_lookup; memcpy(r,save,SIZE);
 }
+/* Sentinel hooks: installed around each run so a run that drops the caller's hooks fails; never called. */
+static long long gen_sentinel(int kind,long long a,long long b,long long c) { (void)kind;(void)a;(void)b;(void)c; FT_CHECK(0); return 0; }
+static s32 helper_sentinel(s32 which,StgRec *rec,s32 arg) { (void)which;(void)rec;(void)arg; FT_CHECK(0); return 0; }
+static void run_kept(void (*fn)(StgRec *),u8 *sel_tab,u8 (*rows)[16],u8 *lookup,int logged) {
+    FtGenHook *old_gen=ft_gen_hook, *old_idle=ft_hook_idle_choice, *old_anim=ft_hook_st05_countdown;
+    FtSt19Helper *old_helper=ft_hook_st19_helper;
+    ft_gen_hook=gen_sentinel; ft_hook_idle_choice=gen_sentinel; ft_hook_st05_countdown=gen_sentinel; ft_hook_st19_helper=helper_sentinel;
+    run_case(fn,sel_tab,rows,lookup,logged);
+    FT_CHECK(ft_gen_hook==gen_sentinel && ft_hook_idle_choice==gen_sentinel && ft_hook_st05_countdown==gen_sentinel
+             && ft_hook_st19_helper==helper_sentinel); /* every hook restored, not cleared */
+    ft_gen_hook=old_gen; ft_hook_idle_choice=old_idle; ft_hook_st05_countdown=old_anim; ft_hook_st19_helper=old_helper;
+}
 void functest_st03_func_8010885C(void) {
-    run_case(st03__func_8010885C,D_80116F60,D_80116F70,D_80116DAC,0);
-    run_case(st04__func_80102E34,D_8010C874,D_8010C884,D_8010C6C0,0);
-    run_case(st05__func_8010E0D8,D_80131220,D_80131230,D_8013106C,0);
-    run_case(st19__func_80101B4C,D_801178CC,D_801178DC,D_80117718,1);
+    run_kept(st03__func_8010885C,D_80116F60,D_80116F70,D_80116DAC,0);
+    run_kept(st04__func_80102E34,D_8010C874,D_8010C884,D_8010C6C0,0);
+    run_kept(st05__func_8010E0D8,D_80131220,D_80131230,D_8013106C,0);
+    run_kept(st19__func_80101B4C,D_801178CC,D_801178DC,D_80117718,1);
 }
 void functest_st08_func_8010386C(void) {
-    run_case(st08__func_8010386C,D_801139AC,D_801139BC,D_801137F8,0);
+    run_kept(st08__func_8010386C,D_801139AC,D_801139BC,D_801137F8,0);
 }
 void functest_st0b_func_80107F78(void) {
-    run_case(st0b__func_80107F78,D_8011B2A8,D_8011B2B8,D_8011B0F4,0);
+    run_kept(st0b__func_80107F78,D_8011B2A8,D_8011B2B8,D_8011B0F4,0);
 }

@@ -106,6 +106,7 @@ extern u32 D_80103B04[];
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): state 0 sets f00 bit 2, calls func_8002F9C4,
  * sets f158 to 0x02000200, the f15C word to 0x200, f78 and f10 to 0 and f15E to 0x4210 and goes to state 1; state 1 waits;
  * state 2 copies the halfword at +0xE to the y position and runs D_80103B04[f09]. Every frame ends with func_800322A8 (0, 0). */
+/* FUNCTIONAL: the original reads f0E and f0F as one lhu into pos.y; the honest byte form gives two lbu and a shift (cast halfword reads refused 2026-11-03). */
 #ifdef NON_MATCHING
 void func_801010D4(ObjHdr *obj) {
     switch (((StgRec *)obj)->f08) {
@@ -113,8 +114,7 @@ void func_801010D4(ObjHdr *obj) {
         ((StgRec *)obj)->f00 |= 2;
         func_8002F9C4((u8 *)obj, NULL);
         ((StgRec *)obj)->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: word store over f15C/f15E (f15E is set below); the original writes a word */
+        STG_SET_SCALEZ_COLOUR((StgRec *)obj, 0x200, 0);
         ((StgRec *)obj)->f78 = 0;
         ((StgRec *)obj)->f10 = 0;
         ((StgRec *)obj)->f15E = 0x4210;
@@ -123,7 +123,7 @@ void func_801010D4(ObjHdr *obj) {
     case 1:
         break;
     case 2:
-        ((StgRec *)obj)->pos.y = *(u16 *)((u8 *)obj + 0xE); /* PS1-layout: the halfword over f0E and f0F */
+        ((StgRec *)obj)->pos.y = ((StgRec *)obj)->f0E | (u32)((StgRec *)obj)->f0F << 8;
         PS1_FN(StgFn, D_80103B04[((StgRec *)obj)->f09])((StgRec *)obj);
         break;
     default:
@@ -185,10 +185,9 @@ extern u8 D_800C4C51;
  * func_801014A4(entry 1); with D_800C4C51 == 1, sub f00 == 0x32 gives func_801014CC(entry 0) and
  * f00 == 0x3C gives func_801014A4(entry 1); other D_800C4C51 values skip those. Then
  * func_801014F4(h, sub) and sub f00 += 1 (halfword), in every case. */
-#ifdef NON_MATCHING
 void func_801012A0(ObjHdr *h) {
     StgMove *m = (StgMove *)h;
-    StgInitA *sub = (StgInitA *)((u8 *)h + 0x4E0); /* PS1-layout */
+    StgInitA *sub = (StgInitA *)((StgRec *)h)->f4E0; /* PS1-layout: sub-record view of f4E0 */
 
     m->pos2 = m->pos;
     m->fix2 = m->fix;
@@ -197,8 +196,7 @@ void func_801012A0(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, NULL);
         ((StgRec *)h)->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)h + 0x15C) = 0x200; /* PS1-layout: word over f15C/f15E */
+        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0);
         ((StgRec *)h)->f15E = 0x4210;
         ((StgRec *)h)->f78 = 0;
         ((StgRec *)h)->fAC = 0;
@@ -239,9 +237,6 @@ run_script:
         sub->f00 = (u16)sub->f00 + 1; /* the increment reads the counter as unsigned (lhu) where the compares read it signed (lh) */
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_801012A0);
-#endif
 
 extern u32 D_80103B8C[];
 /* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to D_80103B8C[idx]. */
@@ -331,13 +326,11 @@ void func_801016B0(u8 *h);
 
 /* Reads f08 + 1 first, sets f158, the word at +0x15C and f15E, clears f58, f54, f56 and f78, ORs 3
  * into f00, stores f08 = f08 + 1, calls func_801016B0(h), then sets f58 = 0xB4. */
-#ifdef NON_MATCHING
 void func_8010163C(u8 *h) {
     StgRec *r = (StgRec *)h;
     u8 next = r->f08 + 1; /* read first, as the original does; incrementing in place at the end schedules the load later */
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: word over f15C/f15E; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f58 = 0;
     r->f54 = 0;
@@ -348,9 +341,6 @@ void func_8010163C(u8 *h) {
     func_801016B0(h);
     r->f58 = 0xB4;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_8010163C);
-#endif
 
 extern s32 D_800C4C58;
 
@@ -506,12 +496,10 @@ extern u32 D_80103BC4[];
 /* Object-loop handler of an st16 stage object (installed through the object table, called by main via ObjCall): on the first call (f08 == 0) sets the scale words
  * at +0x158/+0x15C, clears f54/f56/f58/f78/f10, sets f15E, flag bit 2 of f00 and the angle f56 to 0x800, starts animation 0 and moves on (f08++). Every call then runs the phase
  * handler D_80103BC4[f09] and ticks the animation (func_80032488). Argument: the object header, a StgRec. No return value. */
-#ifdef NON_MATCHING
 void func_80101B88(ObjHdr *obj) {
     if (((StgRec *)obj)->f08 == 0) {
         ((StgRec *)obj)->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is set */
+        STG_SET_SCALEZ_COLOUR((StgRec *)obj, 0x200, 0);
         ((StgRec *)obj)->f58 = 0;
         ((StgRec *)obj)->f54 = 0;
         ((StgRec *)obj)->f56 = 0;
@@ -527,9 +515,6 @@ void func_80101B88(ObjHdr *obj) {
     PS1_FN(StgFn, D_80103BC4[((StgRec *)obj)->f09])((StgRec *)obj);
     func_80032488(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80101B88);
-#endif
 
 /* When state is 0: func_800322A8(rec, 1, 0) and state += 1. Then only when D_800C4C50 == 1: if
  * D_800C4C51 == 1, func_80032488(rec) and return; otherwise func_80033A28(rec) and
@@ -576,7 +561,6 @@ void func_80101FD4(u8 *rec, void *cur);
  * and f00 == 0x78 gives func_80101F5C(entry 0); with D_800C4C51 == 1, f00 == 0xAA gives
  * func_80101FAC(entry 1) then func_80101F84(entry 1) and f00 == 0xDC gives func_80101F5C(entry 0).
  * Then func_80101FD4(h, sub) and sub f00 += 1 (halfword), in every case. */
-#ifdef NON_MATCHING
 void func_80101D24(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     StgInitA *cur;
@@ -585,12 +569,11 @@ void func_80101D24(ObjHdr *h) {
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
     r->fAD = r->fAC;
-    cur = (StgInitA *)((u8 *)r + 0x4E0); /* PS1-layout */
+    cur = (StgInitA *)r->f4E0; /* PS1-layout: sub-record view of f4E0 */
     if (r->f08 == 0) {
         func_8002F9C4((u8 *)r, 0);
         r->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+        STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
         r->f15E = 0x4210;
         r->f78 = 0;
         r->fAC = 0;
@@ -631,9 +614,6 @@ void func_80101D24(ObjHdr *h) {
         cur->f00 = cur->f00 + 1;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80101D24);
-#endif
 
 extern u32 D_80103C3C[];
 /* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to D_80103C3C[idx]. */
@@ -729,13 +709,11 @@ void func_80101FD4(u8 *rec, void *cur) {
 void func_80102190(u8 *h);
 /* Reads f08 + 1 first, sets f158, the word at +0x15C and f15E, clears f58, f54, f56 and f78, ORs 3
  * into f00, stores f08 = f08 + 1, calls func_80102190(h), then sets f58 = 0xB4. */
-#ifdef NON_MATCHING
 void func_8010211C(u8 *h) {
     StgRec *r = (StgRec *)h;
     u8 next = r->f08 + 1; /* read first, as the original does; incrementing in place at the end schedules the load later; the byte width of next is needed too (a temporary made s32 changes seven listing lines and moves the f08 load later) */
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: word over f15C/f15E; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f58 = 0;
     r->f54 = 0;
@@ -746,9 +724,6 @@ void func_8010211C(u8 *h) {
     func_80102190(h);
     r->f58 = 0xB4;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_8010211C);
-#endif
 
 /* When f09 == 0: if D_800C4C50 == 1, only when D_800C4C51 == 1 does it set f0C = 1, call
  * func_8002F9C4(h, h + 0xC) and func_800322A8(h, 1, 0), clear f58 and do f09++; if D_800C4C50 != 1

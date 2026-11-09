@@ -98,18 +98,13 @@ void func_80106A34(u8 *rec) {
 }
 
 /* The same function as st1b's func_80106228 (identical asm: tools/families.py). */
-#ifdef NON_MATCHING
 void func_80106A54(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: a word over two halfwords */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f08 = obj->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_80106810", func_80106A54);
-#endif
 
 /* If state == 0: func_800322A8(rec, 0x14, 0), state++. */
 void func_80106AB0(StgRec *obj) {

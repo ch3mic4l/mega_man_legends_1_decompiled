@@ -639,12 +639,12 @@ void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80102C54[], D_80102C8C[];
 
 /* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the two flag words at +0x158 and +0x15C, points the stage's two schedule cursors (D_80108504 and D_80108508) at their first entries and steps to the next state (f08). */
+/* FUNCTIONAL: with the plain f158 field store the compiler schedules it after the two cursor stores; the original stores it before them, as with the cast word store (refused 2026-11-04). */
 #ifdef NON_MATCHING
 void func_80100FF0(StgRec *rec) {
     func_8002F9C4((u8 *)rec, NULL);
-    *(u32 *)((u8 *)rec + 0x158) = 0x02000200; /* PS1-layout */
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
+    rec->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     D_80108504 = PS1_A(D_80102C54);
     D_80108508 = PS1_A(D_80102C8C);
     rec->f08++;
@@ -786,20 +786,15 @@ void func_801013DC(StgRec *rec) {
 extern u8 D_80102E04[];
 
 /* func_8002F9C4(rec, 0); f158 = 0x02000200, the word at f15C = 0x42100200; D_8010851C = D_80108520 = the address of D_80102E04; func_800322A8(rec, 0, 0); f08++. */
-#ifdef NON_MATCHING
 void func_80101524(StgRec *r) {
     func_8002F9C4((u8 *)r, (u8 *)0);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     D_8010851C = PS1_A(D_80102E04);
     D_80108520 = PS1_A(D_80102E04);
     func_800322A8((u8 *)r, 0, 0);
     r->f08 += 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101524);
-#endif
 
 /* If state == 0: func_800322A8(rec, 1, 0), state++. */
 void func_801015A0(StgRec *r) {
@@ -931,17 +926,12 @@ void func_8010198C(ObjHdr *h) {
 }
 
 /* func_8002F9C4(rec, 0); f158 = 0x02000200, the word at f15C = 0x42100200, f08++. */
-#ifdef NON_MATCHING
 void func_801019D0(StgRec *r) {
     func_8002F9C4((u8 *)r, (u8 *)0);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
-    r->f08 = (u8)(r->f08 + 1);
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
+    r->f08 = r->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801019D0);
-#endif
 
 /* If state == 0: func_800322A8(rec, 0x10, 0), state++. */
 void func_80101A20(StgRec *r) {
@@ -991,13 +981,11 @@ extern u32 D_80102EB4[];
 /* Object-loop handler of an st15 stage object (installed through the object table, called by main via ObjCall): on its first call (f08 == 0) sets the scale words
  * at +0x158/+0x15C, starts animation 0 and moves on (f08++). Every call then runs the phase handler D_80102EB4[f09], copies the three words at +0x1C to the halfwords at +0x14
  * (func_80030150) and ticks the animation (func_80032488). Argument: the object header, a StgRec. No return value. */
-#ifdef NON_MATCHING
 void func_80101B94(ObjHdr *obj) {
     if (((StgRec *)obj)->f08 == 0) {
         func_8002F9C4((u8 *)obj, 0);
         ((StgRec *)obj)->f158 = 0xC800C8;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x421000C8; /* PS1-layout: a word over f15C and f15E */
+        STG_SET_SCALEZ_COLOUR((StgRec *)obj, 0xC8, 0x4210);
         func_800322A8((u8 *)obj, 0, 0);
         ((StgRec *)obj)->f08++;
     }
@@ -1005,22 +993,14 @@ void func_80101B94(ObjHdr *obj) {
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     func_80032488(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101B94);
-#endif
 
 /* func_8002F9C4(rec, 0); f158 = 0x02000200, the word at f15C = 0x42100200, f08++. */
-#ifdef NON_MATCHING
 void func_80101C40(StgRec *r) {
     func_8002F9C4((u8 *)r, (u8 *)0);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
-    r->f08 = (u8)(r->f08 + 1);
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
+    r->f08 = r->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101C40);
-#endif
 
 /* Switch on state. 0: func_800322A8(rec, 1, 0), state++. 1: nothing. 2: f24 += 0xFFFF0000.
  * Then f0C++ (a byte) and f20 = rsin((s32)(f0C << 24) >> 19) * 0xA0. */
@@ -1064,14 +1044,14 @@ void func_80101DB4(ObjHdr *h) {
 
 /* Initialises a record: calls func_8002F9C4, writes the f158/f15C constants, calls func_800322A8(rec, 0, 0), sets the pad of the six f180
  * entries to 0x4210 (bit 15 on entry 3), clears f0E/f0F and advances f08. */
+/* FUNCTIONAL: the original clears f0E and f0F with one sh; the two field stores give two sb (cast halfword stores refused 2026-11-04). */
 #ifdef NON_MATCHING
 void func_80101DF8(StgRec *rec) {
     s32 i;
 
     func_8002F9C4((u8 *)rec, (u8 *)0);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: one word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     func_800322A8((u8 *)rec, 0, 0);
     {
         /* The fill brightness (0x4210: 16,16,16 in 5:5:5); the asm holds it in its own register ahead of the loop
@@ -1081,7 +1061,8 @@ void func_80101DF8(StgRec *rec) {
             rec->f180[i].pad = bright;
         }
     }
-    *(u16 *)((u8 *)rec + 0xE) = 0; /* PS1-layout: f0E and f0F as one halfword */
+    rec->f0E = 0;
+    rec->f0F = 0;
     rec->f180[3].pad |= 0x8000;
     rec->f08++;
 }

@@ -5698,6 +5698,70 @@ Families: st1b `func_80104E4C` is the same function as `Stg_player_in_front_box`
 `Stg_shot_fx_spawn`; both stay `func_` with proposed rows in `docs/naming.md`, because their other `func_` copies lie in
 overlays other lanes are renaming (st03, st04, st06, st08, st0a, st0b, st0d, st0f, st10, st11, st13, st19, st1a for the
 first; shl_02, st0a, st10, st11, st17 for the second).
+
+## m7-crashfn1 r1
+
+Naming pass on main `func_8001246C` (FUNCTIONAL, the crash screen), from BASE `95342e0d1` (branch swfix). Its comment now
+says what the screen shows and how the pad drives it. The function keeps its `func_` name: its role is certain, but no Capcom
+name is attested and a rename would reach `tests/test_decompile.py` and five docs for no reader gain; `CRASH_PRIM_BUF` names
+its primitive banks in `include/memmap.h`. Its locals were given readable names when the C was written, so none was renamed.
+
+## m7-names52 r1
+
+Naming pass on st0d, then st14, then st0b, from BASE `6446a43bf` (branch swfix; no master merge). Every MATCHING and FUNCTIONAL
+function in the files this task could touch already had a comment, so none was added, and no function, global or field was
+renamed. Locals and parameters still named `argN` / `temp_*` / `spNN` were renamed in 19 functions. Each file's comment-stripped
+tokens match BASE except for the renamed identifiers, `make check` is byte-identical, and no file's extentlint result changed
+except for the `/* PS1-layout */` tags extentlint asked for on the touched lines.
+
+| Overlay | Function | Renames |
+| --- | --- | --- |
+| `st0d` | `func_80100DF0` | `arg0` → `rec`, `temp_v1` → `phase` |
+| `st0d` | `func_80101110`, `func_801011BC`, `func_801011C4`, `func_80101BE0`, `func_80101BE8`, `func_80101C64`, `func_80101D3C` | `arg0` → `rec` |
+| `st0d` | `func_8010288C` | `arg0` → `obj`, `arg1` → `scripts` |
+| `st0d` | `func_801036E0` | `arg0` → `rec`, `arg1` → `cur` |
+| `st0d` | `func_80104184` | `arg0` → `rec`, `arg1` → `unused`, `sp10` → `scale`, `temp_s1` → `mtx`, `temp_s2` → `sub` |
+| `st14` | `func_8010178C`, `func_80105FC4`, `func_801061B4`, `func_80106568` | `arg0` → `rec` |
+| `st14` | `func_801035A8` | `arg0` → `rec`, `temp_v0` → `angle` |
+| `st14` | `func_80100A54` | `arg0` → `rec`, `temp_v1` → `phase` |
+| `st14` | `func_80100B88` | `arg0` → `rec` |
+| `st14` | `func_801010A8` | `arg0` → `rec`, `temp_a0` → `obj` |
+
+Skipped: st0d `text_80104C9C.c`; the lane4 functions in st0d `text.c` (`func_80102168`, `func_80102B14`, `func_80103474`,
+`func_8010390C`; the comments of the first and last still mention `arg` names); st14 `text_80106850.c`, `text_80108290.c`,
+`text_8010CB98.c` (decomp); all of st0b (`text_80116A88.c` decomp; `text.c`, `text_80101270.c`, `text_8010A110.c`,
+`text_80118D40.c` lane4). Six extentlint hits on the touched st0d lines predate this task and need a code change (a typed view
+or a `PL_WORK *` local), so they are left for a code task: `func_80100DF0` and `func_80104184` (word views past `f0C` / `fBC`),
+and `D_800B51B0[0]` in `func_80100DF0`, `func_80101BE8`, `func_80101C64`, `func_80101D3C`.
+
+## m7-retry17c r1
+
+Naming pass on the `func_8010A670` family, made MATCHING in this task (branch swfix, base `82c8fd1f5`). Each copy got a
+four-line comment: it spawns a child record from `func_80031734()`, links the child back through +0x44, and resets and turns
+the parent's matrix. The functions keep their `func_` names because no Capcom name is attested and the role is too narrow for
+a certain one. `StgRec` fields stay as they are.
+
+| Overlay | Function | Renames |
+|---|---|---|
+| `st04` | `func_8010967C` | `temp_v0` → `child` |
+| `st0d` | `func_8010A670` | `temp_v0` → `child` |
+| `st10` | `func_8010D2AC` | `temp_v0` → `child` |
+| `st19` | `func_8010DDB4` | `temp_v0` → `child` |
+
+## m7-retry20b
+
+Naming pass on the st1e, st02 and st13 functions made MATCHING in this task (branch swfix, base `37029f7f9`). Comments shortened and
+reworded (st13 locals renamed after the MATCHING st1a copies). None is renamed: each is a stage object's init or
+step handler whose object is not identified, and `func_80101930` has callers not all known. st10 `Stg_near_actor_init` was
+already named and commented.
+
+| Overlay | Function | Renames |
+|---|---|---|
+| `st1e` | `func_80101930` | none (the "proposed" name is dropped from the comment; not certain) |
+| `st1e` | `func_80101CB8`, `func_80101600`, `func_80101844` | none |
+| `st02` | `func_801028C8` | none |
+| `st13` | `func_80100DDC` | `t` → `hit_meter`, `r2` → `bearing`, `a2` → `damage`, `s1` → `start_recoil` |
+| `st13` | `func_801012E8` | `pl` → `player`, `ang` → `new_heading`, `hit` → `in_window`, `w36` → `action_wait`, `w38` → `flagged_frames`, `w34` → `step_wait`, `a56` → `heading_bits`, `a5E` → `reference_bits`, `diff` → `heading_delta`, `adiff` → `delta_magnitude` |
 ## m7-names39 r1
 
 Naming-only pass over three main files from `ed0a838ec`, with no master merge: `game_800485E4.c`, then

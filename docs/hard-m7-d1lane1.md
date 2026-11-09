@@ -64,6 +64,8 @@ instead of after; `toggle = 0` not right after `ExitCriticalSection`; register a
 code, s7 = toggle, s6 = 0x1f800000, s5 = sp+0x10); branch order of the 0x1800/0x1C00 cases; loop-2 flag/pointer registers; `a1` in the
 last five calls. Past 45 min the loop is permuter-shaped (the block would need the frame size by luck), so the time box ended it.
 
+FUNCTIONAL form since m7-crashfn1 r1 (swfix): `#ifdef NON_MATCHING` C in `src/main/game.c`, equivalence test `src/pc/functest/func_8001246C.c`.
+
 ## func_800392CC (`src/main/game_80037534.c`), `-G0` block
 
 | version | lines off | bytes (mine / target) |

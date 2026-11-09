@@ -624,7 +624,6 @@ void Stg_near_actor_step(StgRec *);
  * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
  * of the table whose handler is Stg_near_actor_step), state = 0, f0B = 0 and f09 = f0D & 7 (the mode), starts animation 0 (func_800322A8) and runs
  * Stg_near_actor_step once. Argument: the actor record. Returns nothing. */
-#ifdef NON_MATCHING
 void Stg_near_actor_init(StgRec *actor) {
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;
@@ -650,8 +649,7 @@ void Stg_near_actor_init(StgRec *actor) {
         actor->f158 = 0x2000200;
         size_b = 0x200;
     }
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)actor + 0x15C) = size_b; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, size_b, 0);
     actor->f15E = 0x4210;
     sub->flags = 2;
     sub->f8 = 0;
@@ -679,9 +677,6 @@ void Stg_near_actor_init(StgRec *actor) {
     func_800322A8((u8 *)actor, 0, 0);
     Stg_near_actor_step(actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", Stg_near_actor_init);
-#endif
 
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_80105960[];
@@ -2070,7 +2065,6 @@ extern s32 D_801060F8;
  * func_8002F9C4(rec, 0), sets f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210 and f78
  * = 0. Takes v = func_80048E6C(rec) into pos.y and f20 = v << 16, clears f6E, fB0 and fB2, sets
  * f10 to the address of D_801060F8, calls func_800322A8(rec, 0, 0) and sets state = 0. */
-#ifdef NON_MATCHING
 void func_80103C28(StgRec *r) {
     s32 v;
 
@@ -2078,15 +2072,14 @@ void func_80103C28(StgRec *r) {
     r->f58 = 0;
     r->f54 = 0;
     r->f00 |= 2;
-    r->sub.flags = (u16)r->f56;
+    r->sub.flags = r->f56;
     func_8002F9C4((u8 *)r, 0);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) /* PS1-layout */ = 0x200;
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
     v = func_80048E6C((u8 *)r);
-    r->pos.y = (s16)v;
+    r->pos.y = v;
     r->f20 = (u32)v << 16;
     r->f6E = 0;
     r->fB0 = 0;
@@ -2095,9 +2088,6 @@ void func_80103C28(StgRec *r) {
     func_800322A8((u8 *)r, 0, 0);
     r->state = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80103C28);
-#endif
 
 extern s32 D_801061A0[4];
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
