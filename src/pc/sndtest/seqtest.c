@@ -541,7 +541,7 @@ static void allocation(void) {
     /* Rule K (docs/sound-d9-alloc.md): a stop keys off every voice the score has keyed since SsSeqOpen, sounding or not. SsSeqClose,
      * a game call, queues the off of voice 0 to the next tick (voice 20, which SsUtKeyOnV holds, keeps sounding); the end of a
      * score, found inside a tick, keys voice 0 off in that tick and leaves voice 1, which SsUtKeyOnV holds, sounding. A third score
-     * keys voices 0 and 1 and releases both; its end, a tick later, keys off 0x3 again (the mask is kept). */
+     * keys voices 0 and 1 and releases both; its end, a tick later, keys off 0x3 again, and its close once more (the mask is kept). */
     {
         static const u8 hold[]={1,0x90,60,127, 8,0xFF,0x2F,0};
         static const u8 end[]={1,0x90,60,127, 1,0xFF,0x2F,0};
@@ -560,6 +560,7 @@ static void allocation(void) {
         setup();bank();SsSetReservedVoice(3);pc_spu_observe_keys(on_key);
         seq(AT,two,sizeof(two),60,1000000);EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);
         ticks(1);koff=0;ticks(1);EQ(koff,3);koff=0;ticks(1);EQ(koff,3);EQ(pc_snd_seq_voice(0,&p),0);
+        koff=0;SsSeqClose(0);ticks(1);EQ(koff,3);
         pc_spu_observe_keys(NULL);
     }
 }

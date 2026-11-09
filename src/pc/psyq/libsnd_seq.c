@@ -234,7 +234,9 @@ static void silence(int a, int s) {
  * [M: Redux fixtures nm0 0xF, A5 0x1FFF, A2-A4 0x7FFF at the end and again at the close; the capture's SpuSetKey(0, 0x7FFF) after
  * the game's stop at -84, at frame 0 (+1, the stopped menu music had keyed all 15 voices) and at the end (+440)]. A stop from the game reaches the SPU at the next tick, as
  * SsUtKeyOffV does (libspu.c, pc_snd_spu_key_off); the end, found inside a tick, is written at once with the tick's note offs.
- * [A] a loop rewind and a pause key off only the sequence's own notes (silence), and a rewind keeps the mask. */
+ * [A] a loop rewind and a pause key off only the sequence's own notes (silence), and a rewind keeps the mask. [A] every fixture
+ * plays one score: the mask also keys off a voice another score or SsUtKeyOnV has taken since, while that voice's note stays active
+ * for its new owner. */
 static int in_tick;  /* pc_snd_seq_in_tick: set while seq_tick dispatches */
 static void release_all(int a, int s) {
     int v;
