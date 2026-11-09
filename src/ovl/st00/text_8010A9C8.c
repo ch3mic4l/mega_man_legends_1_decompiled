@@ -398,33 +398,33 @@ void func_8010ACE8(StgRec *rec) {
  * Phase 1 does nothing until the scene flag (record bit 7 of +3, or the flag in +0x51C) is set; then a damage word (low 24 bits of +0x4F4), or a counter below 0 with the mark
  * distance +0x80 at most 0x3BD07, sends the record to state 0xA, phase 0; otherwise a counter at or above 0 counts down, and group flag 0x10 raises group flag 1. */
 void func_8010AD08(StgRec *obj) {
-    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    StgLiftSub *sub = LIFT_SUB(obj);
     s16 count; /* needed narrow: s32 changes 13 lines of the asm and shrinks the function from 248 to 244 B (formlint) */
 
     switch (obj->state) {
     case 0:
         obj->state = 1;
         obj->fAC = 0;
-        *(u16 *)(g + 8) = 0; /* PS1-layout */
-        *(u16 *)(g + 4) = 0xF; /* PS1-layout */
+        sub->f08 = 0;
+        sub->timer = 0xF;
     case 1:
-        if ((obj->f03 & 0x80) || Sce_flag_test(*(u16 *)(g + 0x3C)) != 0) { /* PS1-layout */
-            if (*(u32 *)(g + 0x14) & 0xFFFFFF) { /* PS1-layout */
+        if ((obj->f03 & 0x80) || Sce_flag_test(sub->f3C) != 0) {
+            if (sub->f14 & 0xFFFFFF) {
                 goto leave;
             }
-            count = *(s16 *)(g + 4); /* PS1-layout */
+            count = sub->timer;
             if (count < 0) {
                 if ((u32)obj->f80 <= 0x3BD07) {
                 leave:
                     obj->f09 = 0xA;
-                    *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+                    STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
                     break;
                 }
             } else {
-                *(u16 *)(g + 4) = count - 1; /* PS1-layout */
+                sub->timer = count - 1;
             }
-            if (*(u16 *)g & 0x10) {
-                *(u16 *)g |= 1;
+            if (sub->flags & 0x10) {
+                sub->flags |= 1;
             }
         }
         break;
