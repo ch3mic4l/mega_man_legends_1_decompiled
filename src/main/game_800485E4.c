@@ -9686,34 +9686,37 @@ void func_8005DBB4(s32 mode) {
     }
 }
 
-extern u8 D_8008D19C[]; /* a table of 64 rows of 12 bytes, ended early by a stage byte of 0xFF: +0 the stage, */
-extern u8 D_8008D19D[]; /* +1 its sub-number (this symbol and the next are the same table, entered at those offsets), */
-extern s32 D_8008D1A0[]; /* +4 a word */
+/* one row of the stage table: 64 rows, ended early by a stage byte of 0xFF */
+typedef struct {
+    u8 stage;
+    u8 sub;    /* the stage's sub-number */
+    u8 width;  /* its map's width and height */
+    u8 height;
+    s32 word;
+    s16 f08;
+    s16 f0A;
+} StageRow;
+PS1_LAYOUT(StageRow, 12);
+extern StageRow D_8008D19C[];
 extern s32 D_80098004, D_8009878C, D_80098794, D_8009882C;
 
-/* MATCHING (m7-retry19b): the row offset is computed from the index at the top of each pass (`off = row * 12`), so cc1's
- * strength reduction makes it the induction register whose zero lands after the loop invariants; a running offset in the for
- * header loads it first (3 lines). Native test src/pc/functest/func_8005DC10.c (every row, decoys, the 0xFF terminator, signed
- * stage bytes, a zero argument). */
 /* Looks the current stage up in the table: a hit with a nonzero arg0 sets D_80098004 to 3 and records arg0, the row index and its word. */
 void func_8005DC10(s32 arg0) {
     s32 row;
-    s32 off;
 
     D_80098004 = 0;
     if (arg0 == 0) {
         return;
     }
     for (row = 0; row < 0x40; row++) {
-        off = row * 12;
-        if (D_8008D19C[off] == 0xFF) {
+        if (D_8008D19C[row].stage == 0xFF) {
             return;
         }
-        if (D_8008D19C[off] == Game_stage[0] && D_8008D19D[off] == Game_stage[1]) {
-            D_8009882C = *(s32 *)((u8 *)D_8008D1A0 + off); /* PS1-layout */
+        if (D_8008D19C[row].stage == Game_stage[0] && D_8008D19C[row].sub == Game_stage[1]) {
             D_80098004 = 3;
             D_8009878C = arg0;
             D_80098794 = row;
+            D_8009882C = D_8008D19C[row].word;
             return;
         }
     }
@@ -9736,7 +9739,7 @@ void func_8005DCB4(void) {
     func_8005DE28();
 }
 
-extern s16 D_8008D1A4[], D_8008D1A6[]; /* the stage table's two halfwords at +4 and +6 (D_8008D1A0's row) */
+extern s16 D_8008D1A4[], D_8008D1A6[]; /* the stage table's two halfwords at +8 and +10 of a row (StageRow f08, f0A) */
 extern s8 D_80098038[], D_80098044[]; /* two 9-entry signed offset lists (extent known from the copy; [] keeps lui addressing) */
 
 extern u8 D_8008D19E[], D_8008D19F[]; /* the stage table row's width and height (+2, +3 of D_8008D19C's row) */

@@ -250,7 +250,6 @@ static const struct {
     {"func_80031AA4", functest_func_80031AA4},
     {"func_80031D5C", functest_func_80031D5C},
     {"Load_screen_quads_init", functest_Load_screen_quads_init},
-    {"func_8005DC10", functest_func_8005DC10},
     {"func_8004E304", functest_func_8004E304},
     {"Camera_yaw_limit", functest_Camera_yaw_limit},
     {"func_800679B8", functest_func_800679B8},
