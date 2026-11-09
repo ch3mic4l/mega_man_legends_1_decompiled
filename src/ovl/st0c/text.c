@@ -934,7 +934,7 @@ void func_801019A8(StgHdlRec *hdl) {
 /* Calls D_8010CE74[f08] with the record, then clears the word at +0x35C. */
 void func_80101CB8(ObjHdr *hdr) {
     PS1_FN(StgU8Fn, D_8010CE74[((StgRec *)hdr)->f08])((u8 *)hdr);
-    *(u32 *)((u8 *)hdr + 0x35C) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(((StgRec *)hdr)->f35C, ((StgRec *)hdr)->f35E, 0, 0);
 }
 
 /* Entry 0 of the mode table D_8010CE74 (func_80101CB8 runs D_8010CE74[f08] and then clears the word at +0x35C): the set-up of a stage object with the sub-record at +0x348 that the throw (sub-state 2,
