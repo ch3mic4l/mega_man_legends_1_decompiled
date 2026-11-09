@@ -316,6 +316,7 @@ static void note_on(int a, int s, int ch, int key, int velocity) {
             .params={.set=PC_SPU_SET_ALL, .start=address, .repeat=address, .adsr1=tone.adsr1, .adsr2=tone.adsr2}};
         parameters(&notes[v]);
         if (pc_spu_voice_set(v, &notes[v].params)) { notes[v].active = 0; continue; }
+        pc_spu_reverb_voice(v, (tone.mode & 4) != 0);   /* [P] the tone's mode byte; [A] set at key on */
         pc_spu_key_on(1u << v);
         t->keyed |= 1u << v;
     }
@@ -333,6 +334,7 @@ int pc_snd_seq_util_on(int v, const PcSndTone *tone, u32 address, int key, int f
     p.vol_l = (u16)(gain * clamp(voll, 127) / 127 + 0.5);
     p.vol_r = (u16)(gain * clamp(volr, 127) / 127 + 0.5);
     if (pc_spu_voice_set(v, &p)) return -1;
+    pc_spu_reverb_voice(v, (tone->mode & 4) != 0);      /* as note_on */
     notes[v].active = 0;
     held |= 1u << v;
     pc_snd_spu_key_on(1u << v);
