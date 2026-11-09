@@ -1094,6 +1094,7 @@ static const struct {
     {"st1e_func_80101798", functest_st1e_func_80101798},
     {"st1d_Stg_obj_init_links", functest_st1d_Stg_obj_init_links},
     {"st1d_func_80100720", functest_st1d_func_80100720},
+    {"st00_func_801078B8", functest_st00_func_801078B8},
     {"st09_func_801131FC", functest_st09_func_801131FC},
 
     {"st03_func_8010E300", functest_st03_func_8010E300},
