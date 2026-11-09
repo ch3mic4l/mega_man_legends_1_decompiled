@@ -3348,10 +3348,13 @@ typedef struct {
 } StgFlagTab;
 PS1_LAYOUT(StgFlagTab, 0x40);
 
-/* Per-frame update. func_8003648C (+0x504, record) nonzero sets mask 0x20 in the flags halfword of the block at +0x4E0, else clears it. Mask 2 there calls func_80112918 (record). Runs the handler D_8011E168[f09]. With mask 1 in the flags: when f6E <= 0: f09 = 0, and when Game_stage is 0 and the flags lack mask 0x40, that mask is set, func_8001DA8C (0x606) and func_8005D6E8 (record) are called; otherwise f09 becomes 1 (from 2), f0D (from 3), 3 with f0D = 1 (from 0 or 4), or else 1 when the flags have mask 0x20 and 0 when they do not. Then the halfword at +0xA (state and f0B) = 0 and mask 1 is cleared. Last, f0A of the block counts down when nonzero. */
+/* Per-frame update. Sets or clears mask 0x20 of the flags at +0x4E0 from func_8003648C, calls func_80112918
+ * when mask 0x02 is set and runs the state handler D_8011E168[f09]. Mask 0x01 means a hit this frame: it picks
+ * the next state (dying when f6E <= 0, with one death sound on stage 0) and clears the state halfword and the
+ * mask. Last, the countdown f0A steps. */
 void func_80110018(StgRec *r) {
     StgFlagTab *flags_tab = (StgFlagTab *)((u8 *)r + 0x4E0); /* PS1-layout */
-    s32 fv;
+    s32 flags;
 
     if (func_8003648C((u8 *)r + 0x504, (u8 *)r) != 0) { /* PS1-layout */
         flags_tab->f00 |= 0x20;
@@ -3366,16 +3369,16 @@ void func_80110018(StgRec *r) {
         if (r->f6E <= 0) {
             r->f09 = 0;
             if (Game_stage == 0) {
-                fv = flags_tab->f00;
-                if (!(fv & 0x40)) {
-                    flags_tab->f00 = fv | 0x40;
+                flags = flags_tab->f00;
+                if (!(flags & 0x40)) {
+                    flags_tab->f00 = flags | 0x40;
                     func_8001DA8C(0x606);
                     func_8005D6E8((u8 *)r);
                 }
             }
         } else {
-            s32 m = r->f09;
-            switch (m) {
+            s32 state = r->f09;
+            switch (state) {
             case 2:
                 r->f09 = 1;
                 break;
