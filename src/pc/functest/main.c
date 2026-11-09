@@ -54,6 +54,27 @@ void functest_st13_func_8010C64C(void);
 void functest_shl_09_func_800D947C(void);
 void functest_st17_func_80102A44(void);
 void functest_st17_func_801069BC(void);
+void functest_st0d_func_80109498(void);
+void functest_st0d_Stg_rowtab_create(void);
+void functest_st1d_func_80111C1C(void);
+void functest_st17_func_80102974(void);
+void functest_st17_func_801068EC(void);
+void functest_st17_func_80106AA0(void);
+void functest_st17_func_80107478(void);
+void functest_st17_func_80107498(void);
+void functest_st17_func_801084C4(void);
+void functest_st17_func_801084E4(void);
+void functest_st17_func_801098B4(void);
+void functest_st17_func_801098D4(void);
+void functest_st1a_func_80111F40(void);
+void functest_st1a_func_80111F60(void);
+void functest_st1a_func_80117910(void);
+void functest_st1a_func_80117930(void);
+void functest_st19_func_80111C08(void);
+void functest_st17_func_80117AA4(void);
+void functest_st0c_func_80101350(void);
+void functest_st18_func_80101A40(void);
+void functest_st1e_func_80101930(void);
 void functest_st05_Stg_run_periodic_spawn(void);
 /* `pc_functest`: the native equivalence tests of the FUNCTIONAL game functions (`make pc-test`; docs/pc-port.md, "FUNCTIONAL equivalence
  * tests"). The program links the game's C (`libgame.a`, the overlays' `libpcovl.a`, the closure's `libpcstubs.a`, `libpcrt.a`) and
@@ -230,7 +251,6 @@ static const struct {
     {"func_80031AA4", functest_func_80031AA4},
     {"func_80031D5C", functest_func_80031D5C},
     {"Load_screen_quads_init", functest_Load_screen_quads_init},
-    {"func_8005DC10", functest_func_8005DC10},
     {"func_8004E304", functest_func_8004E304},
     {"Camera_yaw_limit", functest_Camera_yaw_limit},
     {"func_800679B8", functest_func_800679B8},
@@ -780,6 +800,7 @@ static const struct {
     {"shl_09_func_800D947C", functest_shl_09_func_800D947C},
     {"st17_func_80102A44", functest_st17_func_80102A44},
     {"st17_func_801069BC", functest_st17_func_801069BC},
+    {"st0d_func_80109498", functest_st0d_func_80109498},
     {"shl_0d_func_800D8D08", functest_shl_0d_func_800D8D08},
     {"shl_0d_func_800D8988", functest_shl_0d_func_800D8988},
     {"shl_04_func_800D8AE4", functest_shl_04_func_800D8AE4},
@@ -1237,6 +1258,26 @@ static const struct {
     {"st17_func_80102D3C", functest_st17_func_80102D3C},
     {"st17_func_801050C8", functest_st17_func_801050C8},
     {"st17_Stg_rowtab_create", functest_st17_Stg_rowtab_create},
+    {"st0d_Stg_rowtab_create", functest_st0d_Stg_rowtab_create},
+    {"st1d_func_80111C1C", functest_st1d_func_80111C1C},
+    {"st17_func_80102974", functest_st17_func_80102974},
+    {"st17_func_801068EC", functest_st17_func_801068EC},
+    {"st17_func_80106AA0", functest_st17_func_80106AA0},
+    {"st17_func_80107478", functest_st17_func_80107478},
+    {"st17_func_80107498", functest_st17_func_80107498},
+    {"st17_func_801084C4", functest_st17_func_801084C4},
+    {"st17_func_801084E4", functest_st17_func_801084E4},
+    {"st17_func_801098B4", functest_st17_func_801098B4},
+    {"st17_func_801098D4", functest_st17_func_801098D4},
+    {"st1a_func_80111F40", functest_st1a_func_80111F40},
+    {"st1a_func_80111F60", functest_st1a_func_80111F60},
+    {"st1a_func_80117910", functest_st1a_func_80117910},
+    {"st1a_func_80117930", functest_st1a_func_80117930},
+    {"st19_func_80111C08", functest_st19_func_80111C08},
+    {"st17_func_80117AA4", functest_st17_func_80117AA4},
+    {"st0c_func_80101350", functest_st0c_func_80101350},
+    {"st18_func_80101A40", functest_st18_func_80101A40},
+    {"st1e_func_80101930", functest_st1e_func_80101930},
     {"st0a_func_8010DD20", functest_st0a_func_8010DD20},
     {"st0b_func_8011285C", functest_st0b_func_8011285C},
     {"st0d_func_8010A670", functest_st0d_func_8010A670},

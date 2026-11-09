@@ -6506,22 +6506,13 @@ s32 func_800570B0(MojiSlot *slot) {
     return 1;
 }
 
-/* A MojiCmdFn: copies the word Game_work + 0x1C into +0x40 and steps the parse position by 1. */
-#ifdef NON_MATCHING
+/* MojiCmdFn of opcode 0xBA: copies the Zenny word (Game_work + 0x1C) into the slot's +0x40 and steps the parse position by 1.
+ * The draw twin Moji_draw_BA_copy_game_word does the same copy, then writes the digits. */
 s32 Moji_cmd_BA_copy_game_word(MojiSlot *slot) {
-    s32 pos;
-    s32 word;
-
-    pos = slot->w6C;
-    /* device: carry temp across a store, refused 2026-11-02 */
-    word = D_800C1B2C[0];
-    slot->w6C = pos + 1;
-    slot->w40 = word;
+    slot->w40 = D_800C1B2C[0];
+    slot->w6C++;
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_BA_copy_game_word);
-#endif
 
 void Moji_write_number(s32 mode, u32 value, s32 dst);
 
@@ -9695,47 +9686,41 @@ void func_8005DBB4(s32 mode) {
     }
 }
 
-extern u8 D_8008D19C[]; /* a table of 64 rows of 12 bytes, ended early by a stage byte of 0xFF: +0 the stage, */
-extern u8 D_8008D19D[]; /* +1 its sub-number (this symbol and the next are the same table, entered at those offsets), */
-extern s32 D_8008D1A0[]; /* +4 a word */
-extern s32 D_80098004[1], D_8009878C, D_80098794, D_8009882C; /* D_80098004 is one word ([1], not []: this unit reaches it by $gp at -G32, an unsized array would be absolute) */
+/* one row of the stage table: 64 rows, ended early by a stage byte of 0xFF */
+typedef struct {
+    u8 stage;
+    u8 sub;    /* the stage's sub-number */
+    u8 width;  /* its map's width and height */
+    u8 height;
+    s32 word;
+    s16 f08;
+    s16 f0A;
+} StageRow;
+PS1_LAYOUT(StageRow, 12);
+extern StageRow D_8008D19C[];
+extern s32 D_80098004, D_8009878C, D_80098794, D_8009882C;
 
-/* MATCHING (m7-swfix18; was FUNCTIONAL): one temporary serves both as the zero test of arg0 and, on a hit, as the copy of the row offset
- * the word is read at; with the two kept apart cc1 loads the offset's zero before the loop invariants (2 differing lines). From the
- * permuter's output (20 min); `tools/diff.py func_8005DC10`: MATCH. Native test src/pc/functest/func_8005DC10.c (every row, decoys, the
- * 0xFF terminator, signed stage bytes, a zero argument). */
 /* Looks the current stage up in the table: a hit with a nonzero arg0 sets D_80098004 to 3 and records arg0, the row index and its word. */
-#ifdef NON_MATCHING
 void func_8005DC10(s32 arg0) {
-    s32 i;
-    s32 off;
-    s32 val;
-    s32 tmp; /* the zero test, then the hit row's offset (one temporary: see above) */
+    s32 row;
 
-    D_80098004[0] = 0;
-    tmp = arg0 == 0;
-    if (tmp) {
+    D_80098004 = 0;
+    if (arg0 == 0) {
         return;
     }
-    for (i = 0, off = 0; i < 0x40; i++, off += 0xC) {
-        if (D_8008D19C[off] == 0xFF) {
+    for (row = 0; row < 0x40; row++) {
+        if (D_8008D19C[row].stage == 0xFF) {
             return;
         }
-        if (D_8008D19C[off] == Game_stage[0] && D_8008D19D[off] == Game_stage[1]) {
-            tmp = off;
-            /* device: carry temp across a store, refused 2026-11-02 */
-            val = *(s32 *)((u8 *)D_8008D1A0 + tmp); /* PS1-layout */
-            D_80098004[0] = 3;
+        if (D_8008D19C[row].stage == Game_stage[0] && D_8008D19C[row].sub == Game_stage[1]) {
+            D_80098004 = 3;
             D_8009878C = arg0;
-            D_80098794 = i;
-            D_8009882C = val;
+            D_80098794 = row;
+            D_8009882C = D_8008D19C[row].word;
             return;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DC10);
-#endif
 
 /* a rectangle of unsigned halfwords (x, y, w, h): the fields are loaded unsigned */
 typedef struct {
@@ -9754,7 +9739,7 @@ void func_8005DCB4(void) {
     func_8005DE28();
 }
 
-extern s16 D_8008D1A4[], D_8008D1A6[]; /* the stage table's two halfwords at +4 and +6 (D_8008D1A0's row) */
+extern s16 D_8008D1A4[], D_8008D1A6[]; /* the stage table's two halfwords at +8 and +10 of a row (StageRow f08, f0A) */
 extern s8 D_80098038[], D_80098044[]; /* two 9-entry signed offset lists (extent known from the copy; [] keeps lui addressing) */
 
 extern u8 D_8008D19E[], D_8008D19F[]; /* the stage table row's width and height (+2, +3 of D_8008D19C's row) */
@@ -9779,7 +9764,7 @@ void Map_clear_near_bits(void) {
 
     dx = *(Offs9 *)D_80098038;
     dy = *(Offs9 *)D_80098044;
-    if (D_80098004[0] & 1) {
+    if (D_80098004 & 1) {
         row = D_80098794;
         /* PS1-layout: the stage table rows are 12 bytes, so the halfword fields D_8008D1A4/6 step by 6 */
         w = D_8008D19E[row * 12];
@@ -9817,7 +9802,7 @@ void func_8005DE28(void) {
     if (D_800C1B69[0] != 0) {
         return;
     }
-    if ((D_80098004[0] & 2) == 0) {
+    if ((D_80098004 & 2) == 0) {
         return;
     }
     if (D_8009801C == 0) {
@@ -9860,7 +9845,7 @@ void Map_view_update(void) {
     u32 pad;
     u32 w, h, ox, oy;
 
-    if (D_80098004[0] & 2) {
+    if (D_80098004 & 2) {
         pad = D_800C0C26[0];
         if (pad & 0x10) {
             Map_pan_y -= 2;
@@ -10272,26 +10257,13 @@ extern u32 D_800A38F0[];
 /* Step 1 of main state 4 (func_80015FE8) runs this: it clears the state word D_800A38F0 (func_8005EC34 dispatches on its first byte) and copies four bytes
  * into D_800A38F8..D_800A38FB: the three scenario-flag list bytes D_800B5600..D_800B5602 and the mode byte D_800B5320. What the copy is for is not known (a snapshot of the world
  * the screen reads), so the name stays. */
-#ifdef NON_MATCHING
 void func_8005EBE4(void) {
-    /* device: carry temp across a store, refused 2026-11-02 */
-    u8 scene_flags0 = D_800B5600[0];
-    /* device: carry temp across a store, refused 2026-11-02 */
-    u8 scene_flags1 = D_800B5600[1];
-    /* device: carry temp across a store, refused 2026-11-02 */
-    u8 scene_flags2 = D_800B5600[2];
-    /* device: carry temp across a store, refused 2026-11-02 */
-    u8 mode = D_800B5320[0];
-
     D_800A38F0[0] = 0;
-    D_800A38F8[0] = scene_flags0;
-    D_800A38F8[1] = scene_flags1;
-    D_800A38F8[2] = scene_flags2;
-    D_800A38F8[3] = mode;
+    D_800A38F8[0] = D_800B5600[0];
+    D_800A38F8[1] = D_800B5600[1];
+    D_800A38F8[2] = D_800B5600[2];
+    D_800A38F8[3] = D_800B5320[0];
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005EBE4);
-#endif
 
 extern u32 D_8008DBB0[]; /* per step number: PS1 code address of the step routine (no bounds check) */
 

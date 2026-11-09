@@ -3540,27 +3540,16 @@ void func_801174BC(StgFx *fx) {}
 /* Empty effect handler; the record is unused. */
 void func_801174C4(StgFx *fx) {}
 
-/* Lowers the effect by 6 (f1E), takes the byte f22 from the table D_8011CDA8 (u16 entries) at the index f0A, steps f0A and, when the
- * next entry is -1, advances f08. */
-#ifdef NON_MATCHING
-void func_801174CC(StgFx *a) {
-    u16 *p;
-    u16 v;
-    u8 n;
-    p = &D_8011CDA8[a->f0A];
-    a->f1E += 6;
-    /* device: carry temp across a store, refused 2026-11-02 */
-    v = *p;
-    n = a->f0A + 1;
-    a->f0A = n;
-    a->f22 = v;
-    if ((s16)D_8011CDA8[n] == -1) {
-        a->f08++;
+/* Effect step: raises f1E by 6, takes the low byte of the u16 table D_8011CDA8 at the index f0A into f22 and steps
+ * f0A; when the next entry is the -1 terminator it advances the state f08. */
+void func_801174CC(StgFx *fx) {
+    fx->f1E += 6;
+    fx->f22 = D_8011CDA8[fx->f0A];
+    fx->f0A++;
+    if ((s16)D_8011CDA8[fx->f0A] == -1) {
+        fx->f08++;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801174CC);
-#endif
 
 /* Calls func_80031988(h). */
 void func_80117538(StgFx *h) {

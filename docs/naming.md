@@ -334,7 +334,7 @@ The script engine of the message windows (`src/main/game_800485E4.c`, from `func
 | `0x80056128` | `Moji_cmd_AF_newline_n` | func | behaviour: MojiCmdFn of opcode 0xAF: bumps the line counter byte (+0x3B); parse position +2 |
 | `0x80056148` | `Moji_draw_AF_newline_n` | func | behaviour: MojiDrawFn of opcode 0xAF: like Moji_draw_86_newline, but the glyph row advances by the byte after the opcode |
 | `0x80056180` | `Moji_draw_B0_shade` | func | behaviour: MojiDrawFn of opcode 0xB0: the shade is the byte after the opcode; draw position +2 |
-| `0x80057124` | `Moji_cmd_BA_copy_game_word` | func | behaviour: MojiCmdFn of opcode 0xBA: copies the word Game_work + 0x1C into +0x40; parse position +1 |
+| `0x80057124` | `Moji_cmd_BA_copy_game_word` | func | behaviour: MojiCmdFn of opcode 0xBA: copies the word Game_work + 0x1C into +0x40; parse position +1 (m7-retry18c r1: MATCHING, plain C in the twin's order; no locals) |
 | `0x80057144` | `Moji_draw_BA_copy_game_word` | func | behaviour: MojiDrawFn of opcode 0xBA (m7-card-t9z, MATCHING; the twin of `Moji_cmd_BA_copy_game_word`, table position 0xBA of `D_8008AAC4`): copies the Zenny word into +0x40, steps the draw position by 1 and has `Moji_write_number` write the six digits of it at the draw position |
 | `0x8005BF10` | `Moji_write_number` | func | behaviour: writes a value as six decimal glyph codes (leading zeros blank) at a text address, then the glyph of 0 at +6 (m7-card-t9z, MATCHING; called from `Moji_draw_BA_copy_game_word` and four asm commands). MATCHING again since m7-mainrule1 (was FUNCTIONAL, devicelint D4): the constant 1 is the named local `written` (named const local, user 2026-11-01) |
 | `0x80057708` | `Moji_draw_C1_call` | func | behaviour: MojiDrawFn of opcode 0xC1: pushes the draw position + 1 on the window's stack and jumps to the text D_8008CBA4 holds for D_80098830 |
@@ -2336,6 +2336,7 @@ face/UV words, depth/clip results, grid corners and primitive links.
 | `st0b 0x80105DF4` | same; parameter `rec`, locals `index`, `entry`, `pl`, `vertex`, `shot`, `turn`, `aim`, `dy` | func | FUNCTIONAL: updates a turret entry and may allocate a shot; the owner role is unknown. |
 | `st0b 0x80116728` | same; parameter `rec`, local `pl` | func | FUNCTIONAL: initializes encounter state and the player position; the encounter role is unknown. |
 | `st00 0x80108220` | same; parameter `rec`, locals `patrol`, `pl`, `height`, `dx`, `dz` | func | FUNCTIONAL: updates movement and ground contact for a patrol actor; its precise role is unknown. |
+| `st00 0x801174CC` | `func_801174CC` kept (no honest name yet); parameter `a` -> `fx` | func | MATCHING (m7-retry18c r1): effect step: f1E += 6, f22 = low byte of `D_8011CDA8[f0A]`, f0A++, and the state f08 advances when the next entry is the -1 terminator. |
 | `st07 0x80100ED0` | same; parameter `h`, local `c` | func | FUNCTIONAL: clears the title object's active bit and selected title-record modes; its scene role is unknown. |
 | `st07 0x80101810` | same; parameter `h`, local `c` | func | FUNCTIONAL: clears the title object's active bit and selected title-record modes; its scene role is unknown. |
 | `st16 0x80100A7C` | same; parameter `h`, locals `rec`, `obj` | func | FUNCTIONAL: initializes title objects and clears the player's active flag. |

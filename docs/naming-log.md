@@ -5919,3 +5919,28 @@ Later in the same task `func_8002D320` (same file) became MATCHING too and had i
 rewrites are not identified). Locals `di`/`si` became `dst`/`src`, the list counts `n_a`/`n_b`, the list pointers
 `dst_a`/`src_a`/`dst_b`/`src_b`; `tab` and `i` kept (a comment says `i` holds the count word, then counts the loops). Its
 `NEEDED` mask (`keys & 0xFFFF`) has its comment. One row in `docs/naming.md`.
+## m7-retry18c r1
+
+Naming pass on the functions this match retry promoted to MATCHING.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `Moji_cmd_BA_copy_game_word` | `main/game_800485E4.c` | rewritten (opcode, Zenny word, draw twin) | none (no locals; `slot` already readable) | none (already named) |
+| `func_801174CC` | `st00/text_80111718.c` | rewritten (effect step; corrects "lowers" to "raises" f1E) | parameter `a` -> `fx` (the name the file's other `StgFx` handlers use) | none (role of the effect unknown) |
+
+## m7-retry19b r1
+
+Naming pass on the functions this match retry promoted to MATCHING.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_8005EBE4` | `main/game_800485E4.c` | kept (the state-4 snapshot copy; already four lines) | none (the four byte locals are gone) | none (what the copy is for is unknown) |
+| `func_8005DC10` | `main/game_800485E4.c` | rewritten (why the offset comes from the row index) | `i` -> `row` | none (what the table and D_80098004's state 3 are for is unknown) |
+
+## m7-retry19b r2
+
+Review fix for `func_8005DC10`: the stage table gets a row type, so names change.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_8005DC10` | `main/game_800485E4.c` | shortened (the note on the row offset and the functest went with them) | `off` gone | type `StageRow` for the rows of `D_8008D19C`: `stage`, `sub`, `width`, `height` (from the table's uses in this file), `word` (use unknown), `f08`, `f0A` (halfwords, use unknown) |
