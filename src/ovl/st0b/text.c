@@ -23,10 +23,10 @@ void func_80113410(StgRec *);
 
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
-void func_801033C8(void *, u8 *, s32);
-void func_80102D90(void *, u8 *, s32);
-void func_80103BC8(void *, u8 *, s32);
-void func_80104404();
+void func_801033C8(void *, StgTabRec *, s32);
+void func_80102D90(void *, StgTabRec *, s32);
+void func_80103BC8(void *, StgTabRec *, s32);
+void func_80104404(void *, StgTabRec *, s32);
 
 s16 func_80109BB8(StgRec *, s32);
 

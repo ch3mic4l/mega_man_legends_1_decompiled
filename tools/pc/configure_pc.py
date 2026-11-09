@@ -564,7 +564,6 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "func_80103410",
                                     "func_80103C10",
                                     "func_8010444C",
-                                    "Stg_near_actor_step",
                                     "func_8010CD90",
                                     "func_8010B8D4",
                                     "func_801048FC",
@@ -938,7 +937,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     # static arrays with the medium model so they do not push ps1ram out of
     # reach of the small-model runtime and game objects.
     # GCC 13 RTL DSE drops live snapshot stores before an inlined memcpy
-    # (st0b_Stg_near_actor_init: expected[16] = flags[d], then RAM copy,
+    # (st19_Stg_near_actor_init: expected[16] = flags[d], then RAM copy,
     # then expected[16] |= 2). Keep fixture setup intact; game objects and
     # their functest-only doubles retain their ordinary optimization flags.
     fnt_objs = objects(functest, lambda rel: rt_flags + ["-mcmodel=medium", "-fno-dse"])

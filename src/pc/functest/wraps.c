@@ -5,6 +5,7 @@
 #include "bearing.h"
 #include "stgmove.h"
 #include "actorhit.h"
+#include "ovl/stgrec.h"
 #include "stgqueue.h"
 #include "stgturn.h"
 #include "stgmodel.h"
@@ -2474,13 +2475,13 @@ _Static_assert(FT_SAME_TYPE(__wrap_ratan2, ratan2), "ratan2 wrapper type");
 
 _Static_assert(FT_SAME_TYPE(__wrap_RotMatrixX, RotMatrixX), "RotMatrixX wrapper type");
 
-FTG_D(FTG_ST0B_3BC8, st0b__func_80103BC8, (void *a, u8 *b, s32 c), (a,b,c), a,b,c)
+FTG_D(FTG_ST0B_3BC8, st0b__func_80103BC8, (void *a, StgTabRec *b, s32 c), (a,b,c), a,b,c)
 
-FTG_D(FTG_ST0B_2D90, st0b__func_80102D90, (void *a, u8 *b, s32 c), (a,b,c), a,b,c)
+FTG_D(FTG_ST0B_2D90, st0b__func_80102D90, (void *a, StgTabRec *b, s32 c), (a,b,c), a,b,c)
 
-FTG_D(FTG_ST0B_4404, st0b__func_80104404, (void *a, u8 *b, s32 c), (a,b,c), a,b,c)
+FTG_D(FTG_ST0B_4404, st0b__func_80104404, (void *a, StgTabRec *b, s32 c), (a,b,c), a,b,c)
 
-FTG_D(FTG_ST0B_33C8, st0b__func_801033C8, (void *a, u8 *b, s32 c), (a,b,c), a,b,c)
+FTG_D(FTG_ST0B_33C8, st0b__func_801033C8, (void *a, StgTabRec *b, s32 c), (a,b,c), a,b,c)
 
 FTG_D(FTG_ST0B_2DD8, st0b__func_80102DD8, (void *a, void *b), (a,b), a,b,0)
 
@@ -2778,8 +2779,6 @@ void shl_0a__func_800D8BE8(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook) ft_
 void __real_shl_0a__func_800D8E48(StgRec *a);
 void shl_0a__func_800D8E48(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_SHL_REGISTER, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_shl_0a__func_800D8E48(a); }
 
-void __real_st0b__Stg_near_actor_step(StgRec *a);
-void st0b__Stg_near_actor_step(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_ST0B_NEAR, FTG_ARG(a), 0, 0); else __real_st0b__Stg_near_actor_step(a); }
 
 void __real_st19__Stg_near_actor_step(StgRec *a);
 void st19__Stg_near_actor_step(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_ST19_NEAR, FTG_ARG(a), 0, 0); else __real_st19__Stg_near_actor_step(a); }
