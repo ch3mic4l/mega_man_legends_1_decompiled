@@ -258,10 +258,12 @@ static void note_off(int a, int s, int ch, int key) {
  *     land on a keyed voice nor skip a never-used one; 10 of them pass over a lower voice released earlier, whose tail had not ended];
  *  2. [M: Redux fixtures A1-A5, replay groups] else steal the voice with the lowest current envelope level, held or releasing
  *     alike (a just-keyed voice still in its attack goes before older sustained ones, and a releasing voice at a high level is
- *     passed over), then the one keyed on first, then the lowest; a voice keyed on in this same tick is never taken (its envelope
- *     has not started; replay group 9, fixture A1's chords); a held voice whose tone priority (VAB tone byte +0) is above the
- *     new note's is never taken, and a lower priority goes first [?: the fixtures' tones are all priority 0]; with no candidate
- *     the new note is dropped. */
+ *     passed over), then the one keyed on first, then the lowest;
+ *  3. voices keyed on in this same tick are the last resort: only with no other candidate, in the same order [M: A4a, the 16th
+ *     note of one tick takes voice 0; the jingle replay, 13 of 15 groups if these voices compete in rule 2]. [?] a second overflow
+ *     in one tick (17 notes) is unmeasured.
+ * A held voice whose tone priority (VAB tone byte +0) is above the new note's is never taken, and a lower priority goes first
+ * [?: the fixtures' tones are all priority 0]; with no candidate the new note is dropped. */
 static int voice_free(int v) {
     PcSpuVoiceState st = pc_spu_voice_state(v);
     return st.phase == PC_SPU_PHASE_OFF || (st.phase == PC_SPU_PHASE_RELEASE && st.envx == 0);
@@ -272,21 +274,23 @@ static int older(u32 a, u32 b) {
 }
 static int pick(int limit, int priority) {
     u32 busy = held | pc_snd_spu_pending();   /* [A] a voice with a library key on/off still queued is not the sequencer's */
-    int v, best = -1;
+    int v, same_tick, best = -1;
     u16 best_env = 0;
     for (v = 0; v < limit; v++)
         if (!notes[v].active && !(busy >> v & 1u) && voice_free(v)) return v;
-    for (v = 0; v < limit; v++) {
-        u16 env;
-        if ((busy >> v & 1u) || (notes[v].active && (notes[v].tone.priority > priority || notes[v].on_tick == sound_tick))) continue;
-        env = pc_spu_voice_state(v).envx;
-        if (best < 0 || notes[v].tone.priority < notes[best].tone.priority ||
-            (notes[v].tone.priority == notes[best].tone.priority &&
-             (env < best_env || (env == best_env && older(notes[v].on_tick, notes[best].on_tick))))) {
-            best = v;
-            best_env = env;
+    for (same_tick = 0; same_tick < 2 && best < 0; same_tick++)   /* rule 2 over the older voices, then rule 3 */
+        for (v = 0; v < limit; v++) {
+            u16 env;
+            if ((busy >> v & 1u) || (notes[v].active && notes[v].tone.priority > priority) ||
+                (notes[v].active && notes[v].on_tick == sound_tick) != same_tick) continue;
+            env = pc_spu_voice_state(v).envx;
+            if (best < 0 || notes[v].tone.priority < notes[best].tone.priority ||
+                (notes[v].tone.priority == notes[best].tone.priority &&
+                 (env < best_env || (env == best_env && older(notes[v].on_tick, notes[best].on_tick))))) {
+                best = v;
+                best_env = env;
+            }
         }
-    }
     return best;
 }
 static void note_on(int a, int s, int ch, int key, int velocity) {

@@ -140,15 +140,32 @@ static void pitches_ranges_controls(void) {
     /* Live pan and sequence stereo gains, no other attenuation. */
     setup();bank();seq(AT,short_events,sizeof(short_events),60,1000000);EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);ticks(1);
     func_80070694(0,0,0,64);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.vol_l,0);EQ(p.vol_r,llround(16383.0*64/127));
-    /* No reservation drops notes; a full reservation never takes a voice keyed in the same tick (rule A, fixture A5: the note is
-     * dropped), and a later note takes the released voice. */
+    /* No reservation drops notes. With one reserved voice the tick's second note takes the voice keyed in that same tick (rule A,
+     * the last resort: fixture A4a), and a later note steals it in its turn. */
     {
         static const u8 full[]={0,0x90,60,127,0,61,127,2,60,0,0,62,127,2,0xFF,0x2F,0};
         setup();bank();SsSetReservedVoice(0);seq(AT,full,sizeof(full),60,1000000);
         EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);ticks(1);EQ(pc_snd_seq_voice(0,&p),0);
-        SsSetReservedVoice(1);SsSeqPlay(0,1,1);ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,4096);
+        SsSetReservedVoice(1);SsSeqPlay(0,1,1);ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,semis(1));
         EQ(pc_snd_seq_voice(1,&p),0);ticks(1);EQ(pc_snd_seq_voice(0,&p),1);
         EQ(p.pitch,semis(2));
+    }
+    /* Fixture A4a (limit 15, 16 notes in one tick; Redux: on 7FFF, off 1 at the 16th note's release, off 7FFF at the end): voices
+     * 1..14 keep their notes, voice 0 has the 16th note's, that note's release keys voice 0 off, and the release of the note it
+     * replaced finds no voice. */
+    {
+        static const u8 a4a[]={0,0x90,60,127,0,61,127,0,62,127,0,63,127,0,64,127,0,65,127,0,66,127,0,67,127,
+            0,68,127,0,69,127,0,70,127,0,71,127,0,72,127,0,73,127,0,74,127,0,0x92,75,127,
+            2,75,0,2,0x90,60,0,2,0xFF,0x2F,0};
+        setup();bank();SsSetReservedVoice(15);pc_spu_observe_keys(on_key);seq(AT,a4a,sizeof(a4a),60,1000000);
+        EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);koff=0;ticks(1);
+        EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,semis(15));
+        for(i=1;i<15;i++){EQ(pc_snd_seq_voice(i,&p),1);EQ(p.pitch,semis(i));}
+        EQ(pc_snd_seq_voice(15,&p),0);EQ(koff,0);
+        ticks(1);EQ(koff,1);EQ(pc_snd_seq_voice(0,&p),0);EQ(pc_snd_seq_voice(1,&p),1);
+        koff=0;ticks(2);EQ(koff,0);EQ(pc_snd_seq_voice(1,&p),1);
+        ticks(2);EQ(koff,0x7FFF);EQ(SsIsEos(0,0),0);
+        pc_spu_observe_keys(NULL);
     }
 }
 static void controls_repeats_sep(void) {
