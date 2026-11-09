@@ -1036,7 +1036,7 @@ void func_80102B30(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 9, 0);
         func_80102D90(rec, tab, 1);
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
     if (D_800C4C58 == 0x19) {
         func_80102D90(rec, tab, 2);
@@ -1290,7 +1290,7 @@ void func_80103240(StgRec *rec) {
         func_800322A8((u8 *)rec, 3, 0);
         func_801033C8(rec, tab, 5);
         rec->f0D = 0;
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
     switch (D_800C4C58) {
     case 0x64:
@@ -1559,7 +1559,7 @@ void func_80103A1C(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0xD, 0);
         func_80103BC8(rec, tab, 8);
-        rec->state = (u8)(rec->state + 1);
+        rec->state = rec->state + 1;
     }
     if (D_800C4C51 == 0) {
         switch (D_800C4C58) {
@@ -1580,7 +1580,7 @@ void func_80103A1C(StgRec *rec) {
             break;
         case 0x11D:
         case 0x39:
-            rec->f0D = (u8)(rec->f0D + 1);
+            rec->f0D = rec->f0D + 1;
             return;
         case 0x172:
         case 0xF0:
@@ -1773,7 +1773,7 @@ void func_8010403C(StgRec *rec) {
         func_800322A8((u8 *)rec, 3, 0);
         func_80104404(rec, tab, 4);
         rec->f0D = 0;
-        rec->state = (u8) (rec->state + 1);
+        rec->state = rec->state + 1;
     }
     switch (D_800C4C58) {
     case 0x14:
