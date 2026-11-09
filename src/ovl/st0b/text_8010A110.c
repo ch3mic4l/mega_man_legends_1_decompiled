@@ -1785,7 +1785,7 @@ void func_8010CD90(StgRec *rec) {
     PS1_FN(StgFn, D_8011B438[rec->f09])(rec);
     if (rec->sub.flags & 1) {
         rec->f09 = 0;
-        *(u16 *)&rec->state = 0;
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         rec->sub.flags &= 0xFFFE;
     }
     cur = *(u8 *)&rec->fAC;
@@ -1985,7 +1985,7 @@ void func_8010D288(StgRec *rec, s32 *h) {
                 goto set_mode_2;
             }
             rec->f09 = 1;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B cleared as one halfword */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         case 1:
             if (!(flags & 0x80)) {
@@ -1993,16 +1993,16 @@ void func_8010D288(StgRec *rec, s32 *h) {
             }
 set_mode_2:
             rec->f09 = 2;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         case 2:
             rec->f08 = 2;
 clear_mode:
             rec->f09 = 0;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         default:
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         }
         *(u16 *)((u8 *)h + 0x14) = *(u16 *)((u8 *)h + 0x14) & 0xFFFE; /* PS1-layout */
@@ -5283,7 +5283,7 @@ void func_80114360(StgRec *arg0) {
         fx->f09 = 1;
         fx->f22 = 0x40;
         fx->f23 = 0x20;
-        *(u16 *)&fx->f0A = 0;
+        STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f14 = 0x3D48000E; /* after the other stores: first, the f0C load below is scheduled ahead of the constant */
         switch ((s8)fx->f0C) {
         case 0:
@@ -5307,7 +5307,7 @@ void func_80114360(StgRec *arg0) {
         fx->f08 = 3;
         fx->f18 = 0x2E000080;
         fx->f26 = 0x10;
-        *(u16 *)&fx->f0A = 0;
+        STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f24 = 0x28;
         fx->f09 = fx->f3;
         return;
@@ -5317,7 +5317,7 @@ void func_80114360(StgRec *arg0) {
         fx->f23 = 0x60;
         fx->f08 = 4;
         fx->f09 = 0xC;
-        *(u16 *)&fx->f0A = 0;
+        STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f18 = 0x2E808080;
         fx->f26 = 0;
         lut_a = *(StgTri *)D_801002AC;
@@ -5333,7 +5333,7 @@ void func_80114360(StgRec *arg0) {
         fx->f08 = 3;
         fx->f18 = 0x2E000080;
         fx->f09 = 0;
-        *(u16 *)&fx->f0A = 0;
+        STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f26 = 0;
         fx->f24 = 0x28;
         fx->kind |= 0x20;
@@ -5530,8 +5530,8 @@ void func_80114A14(StgRec *rec) {
     fx->f18 = 0x1000;
     *(s32 *)((u8 *)fx + 0x20) = 0x1000; /* PS1-layout */
     fx->f28 = 0x1000;
-    *(s32 *)((u8 *)fx + 0x1C) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)fx + 0x24) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(fx->f1C, fx->f1E, 0, 0);
+    STG_SET_HALF_PAIR(fx->f24, fx->f26, 0, 0);
     frame = fx->f09 + 1;
     scale = mv[2];
     *(u16 *)((u8 *)fx + 0x28) = scale; /* PS1-layout */
@@ -5565,8 +5565,8 @@ void func_80114B44(StgRec *rec) {
     *(u32 *)((u8 *)fx + 0x18) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)fx + 0x20) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)fx + 0x28) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)fx + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)fx + 0x24) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(fx->f1C, fx->f1E, 0, 0);
+    STG_SET_HALF_PAIR(fx->f24, fx->f26, 0, 0);
     if (old == 0x80) {
         scale = 0x80;
     } else {
