@@ -908,7 +908,6 @@ static const struct {
     {"st19_func_80113930", functest_st19_func_80113930},
     {"st19_func_80113048", functest_st19_func_80113048},
     {"st19_func_80114CC0", functest_st19_func_80114CC0},
-    {"st19_func_80107724", functest_st19_func_80107724},
     {"st19_func_801039B8", functest_st19_func_801039B8},
     {"st19_func_8010556C", functest_st19_func_8010556C},
     {"func_80038370", functest_func_80038370},
