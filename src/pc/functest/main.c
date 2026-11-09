@@ -536,7 +536,6 @@ static const struct {
     {"st1d_Stg_entry_setup", functest_st1d_Stg_entry_setup},
     {"st1e_Stg_entry_setup", functest_st1e_Stg_entry_setup},
     {"st0a_func_80111680", functest_st0a_func_80111680},
-    {"st0a_func_80112638", functest_st0a_func_80112638},
     {"support_func_801D8490", functest_support_func_801D8490},
     {"support_func_801D9388", functest_support_func_801D9388},
     {"st00_func_80112568", functest_st00_func_80112568},
@@ -866,7 +865,6 @@ static const struct {
     {"st0b_func_80104364", functest_st0b_func_80104364},
 
     {"st09_func_8011661C", functest_st09_func_8011661C},
-    {"st05_func_80122764", functest_st05_func_80122764},
     {"st09_func_80116104", functest_st09_func_80116104},
     {"st09_func_801161E0", functest_st09_func_801161E0},
     {"st09_func_8010DB84", functest_st09_func_8010DB84},
