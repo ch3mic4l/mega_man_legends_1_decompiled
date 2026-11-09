@@ -127,7 +127,7 @@ void func_800D8AE0(StgRec *rec) {
     SVECTOR out;
     u8 *e;
     s32 scale;
-    u16 x, y, z; /* each loaded halfword is held for both of its stores: re-reading pos.x costs an extra load */
+    u32 x, y, z; /* each loaded halfword is held for both of its stores: re-reading pos.x costs an extra load */
 
     if (func_80037694((u8 *)rec, 0x20) != 0 || rec->f7C != 0) {
         func_80031930((u8 *)rec);
@@ -146,6 +146,7 @@ void func_800D8AE0(StgRec *rec) {
     e = (u8 *)rec + 0x88; /* PS1-layout */
     if (rec->f0B-- != 0) {
         if (rec->f03 >= 0x80) {
+            /* fC0 is read at each use (cached in a local: 24 differing lines, 856 -> 864 B) */
             if ((*(u32 *)((u8 *)rec + 0xBC) /* PS1-layout */ | (u32)rec->fC0) != 0) {
                 v.vx = rec->fBC - rec->pos.x;
                 v.vy = rec->fBE - rec->pos.y;
