@@ -2099,13 +2099,15 @@ extern u8 D_8011DFE4[];
 extern u8 D_8011DFD8[];
 void func_80036478(u8 *, u8, u32);
 void *func_8010AB1C(void *, s32, s16, s16, s32);
-/* Init: f54, f58 = 0, f64 = 0x40, f00 |= 6; func_8002F9C4 (0); f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210; pos.y = func_80048E6C, f20 rebuilt; f78 = &D_8011DFE4, f10 = &D_8011DFD8; f44 = 0xA; f46, f48, f74 = 0; f308 = 0; the halfwords at +0x318 = -0x30 and +0x31A = -0x48, f31E = 0x48, f31C = 0, the word f30C = 0x08880000, f30A = 0; func_80036478 on +0x328 (0, -0x60). func_8010AB1C turns the offset (+0x318, +0x31A, f31C) by f56 into the point at +0x310, to which pos is then added. f09 = 0; f6E, fB0, fB2 = byte +8 of the record D_80098844[f02] translates to. */
+/* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
+ * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and func_80036478 on +0x328. The position copy at +0x310 is the box turned by the heading f56
+ * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02). */
 void func_80109FA0(StgRec *rec) {
     StgBox318 *box = (StgBox318 *)((u8 *)rec + 0x318); /* PS1-layout: the box halfwords from +0x318 */
     StgPos *sum = (StgPos *)((u8 *)rec + 0x310); /* PS1-layout: the position copy at +0x310 */
     StgPos turned;
-    s32 h;
-    s32 t;
+    s32 height;
+    s32 descriptor_value;
 
     rec->f54 = 0;
     rec->f58 = 0;
@@ -2115,9 +2117,9 @@ void func_80109FA0(StgRec *rec) {
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
-    h = func_80048E6C((u8 *)rec);
-    rec->pos.y = h;
-    rec->f20 = (u32)h << 0x10;
+    height = func_80048E6C((u8 *)rec);
+    rec->pos.y = height;
+    rec->f20 = (u32)height << 0x10;
     rec->f78 = (s32)PS1_A(D_8011DFE4);
     rec->f10 = (s32)PS1_A(D_8011DFD8);
     rec->f44 = 0xA;
@@ -2138,9 +2140,9 @@ void func_80109FA0(StgRec *rec) {
     sum->x += (u16)rec->pos.x;
     sum->y += (u16)rec->pos.y;
     sum->z += (u16)rec->pos.z;
-    t = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[8];
+    descriptor_value = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[8];
     rec->f09 = 0;
-    rec->f6E = t;
-    rec->fB0 = t;
-    rec->fB2 = t;
+    rec->f6E = descriptor_value;
+    rec->fB0 = descriptor_value;
+    rec->fB2 = descriptor_value;
 }

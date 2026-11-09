@@ -918,7 +918,6 @@ void func_8010C1F4(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
     STG_SET_HALF_PAIR(obj->f360, obj->f362, 0, 0);
     obj->f37C = 0;
-    /* PS1-layout: record views use the explicit byte offsets below. */
     func_80036478((u8 *)obj + 0x36C, 0, -0x60U);
     descriptor_value = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x18];
     obj->f78 = PS1_A(D_80130B60);

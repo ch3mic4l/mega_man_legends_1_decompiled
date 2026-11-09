@@ -641,19 +641,19 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_8011327C);
 #endif
 
 /* If state == 0: func_800322A8(rec, 5, 0); f108 = 4; func_801139E4(rec, rec + 0x4E0, 7); f0D = 0; state++. Then if D_800C4C58 == 0xA: func_801139E4(rec, rec + 0x4E0, 8). */
-void func_80113350(StgRec *r) {
+void func_80113350(StgRec *rec) {
     St19Rec14 *sub;
 
-    sub = (St19Rec14 *)r->f4E0;
-    if (r->state == 0) {
-        func_800322A8((u8 *)r, 5, 0);
-        r->f108 = 4;
-        func_801139E4(r, sub, 7);
-        r->f0D = 0;
-        r->state = (u8) (r->state + 1);
+    sub = (St19Rec14 *)rec->f4E0;
+    if (rec->state == 0) {
+        func_800322A8((u8 *)rec, 5, 0);
+        rec->f108 = 4;
+        func_801139E4(rec, sub, 7);
+        rec->f0D = 0;
+        rec->state = (u8) (rec->state + 1);
     }
     if (D_800C4C58 == 0xA) {
-        func_801139E4(r, sub, 8);
+        func_801139E4(rec, sub, 8);
     }
 }
 
@@ -777,26 +777,26 @@ void func_801136DC(StgRec *r) {
 }
 
 /* If state == 0: func_800322A8(rec, 9, 0); func_801139E4(rec, f4E0, 0x18); pos.z = 0x64; f0D = 0; state++. Then switch on D_800C4C58: 0x69 and 0xA: func_801139E4(rec, f4E0, 0x19); 0x50: (..., 0x1A); 0xAA: (..., 0x18). */
-void func_80113708(StgRec *r) {
-    St19Rec14 *sub = (St19Rec14 *)r->f4E0;
+void func_80113708(StgRec *rec) {
+    St19Rec14 *sub = (St19Rec14 *)rec->f4E0;
 
-    if (r->state == 0) {
-        func_800322A8((u8 *)r, 9, 0);
-        func_801139E4(r, sub, 0x18);
-        r->pos.z = 0x64;
-        r->f0D = 0;
-        r->state++;
+    if (rec->state == 0) {
+        func_800322A8((u8 *)rec, 9, 0);
+        func_801139E4(rec, sub, 0x18);
+        rec->pos.z = 0x64;
+        rec->f0D = 0;
+        rec->state++;
     }
     switch (D_800C4C58) {
     case 0x69:
     case 0xA:
-        func_801139E4(r, sub, 0x19);
+        func_801139E4(rec, sub, 0x19);
         break;
     case 0x50:
-        func_801139E4(r, sub, 0x1A);
+        func_801139E4(rec, sub, 0x1A);
         break;
     case 0xAA:
-        func_801139E4(r, sub, 0x18);
+        func_801139E4(rec, sub, 0x18);
         break;
     }
 }
@@ -819,22 +819,22 @@ void func_801137F0(StgRec *rec) {
 }
 
 /* Switch on D_800C4C58. 0x9B: func_800322A8(rec, 0xB, 0), f114 = 0x14, func_801139E4(rec, rec + 0x4E0, 0x1B), f0D = 0. 0xAA: func_801139E4(rec, rec + 0x4E0, 0x1C). 0xC8: func_801139E4(rec, rec + 0x4E0, 0x1D). */
-void func_80113874(StgRec *r) {
+void func_80113874(StgRec *rec) {
     St19Rec14 *sub;
 
-    sub = (St19Rec14 *)r->f4E0;
+    sub = (St19Rec14 *)rec->f4E0;
     switch (D_800C4C58) {
     case 0x9B:
-        func_800322A8((u8 *)r, 0xB, 0);
-        r->f114 = 0x14;
-        func_801139E4(r, sub, 0x1B);
-        r->f0D = 0;
+        func_800322A8((u8 *)rec, 0xB, 0);
+        rec->f114 = 0x14;
+        func_801139E4(rec, sub, 0x1B);
+        rec->f0D = 0;
         break;
     case 0xAA:
-        func_801139E4(r, sub, 0x1C);
+        func_801139E4(rec, sub, 0x1C);
         break;
     case 0xC8:
-        func_801139E4(r, sub, 0x1D);
+        func_801139E4(rec, sub, 0x1D);
         break;
     }
 }

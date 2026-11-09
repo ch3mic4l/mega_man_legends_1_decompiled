@@ -913,15 +913,14 @@ void func_801068A8(ObjHdr *hdr) {
 StgPos *func_801074F0(StgPos *out, s32 yaw, s16 x, s16 y, s16 z);
 extern u8 D_8011C03C[], D_8011C048[]; /* the animation rows of the object (head data of the overlay) */
 
-/* Sets an actor slot up (PS1-layout: the group at +0x308, a box at +0x318..+0x31E and the position copies at +0x310, and the table D_80098844 of object descriptors by the
- * byte +2, whose byte +8 goes into the halfwords +0x6E, +0xB0 and +0xB2): flag bits 1 and 2, size words 0x200, colour 0x4210, the height from func_80048E6C,
- * the animation rows D_8011C03C / D_8011C048, the group's flags 0 and word 0x08880000, the box (-0x30, -0x48, 0, 0x48), func_80036478 on +0x328, and the point
- * func_801074F0 gives for the box turned by the heading +0x56, added to the record's position, in +0x310. */
+/* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
+ * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and func_80036478 on +0x328. The position copy at +0x310 is the box turned by the heading f56
+ * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02). */
 void func_80106974(StgRec *obj) {
     StgBox318 *box = (StgBox318 *)((u8 *)obj + 0x318); /* PS1-layout: the box halfwords from +0x318 */
     StgPos *sum = (StgPos *)((u8 *)obj + 0x310); /* PS1-layout: the three halfwords of the position copy */
-    StgPos p;
-    s32 v;
+    StgPos turned;
+    s32 descriptor_value;
 
     obj->f54 = 0;
     obj->f58 = 0;
@@ -948,14 +947,14 @@ void func_80106974(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f30C, obj->f30E, 0, 0x888);
     obj->f30A = 0;
     func_80036478((u8 *)obj + 0x328, 0, -0x60); /* PS1-layout: the group at +0x328 */
-    func_801074F0(&p, obj->f56, box->f0, box->f2, obj->f31C);
-    *sum = p;
+    func_801074F0(&turned, obj->f56, box->f0, box->f2, obj->f31C);
+    *sum = turned;
     sum->x += (u16)obj->pos.x;
     sum->y += (u16)obj->pos.y;
     sum->z += (u16)obj->pos.z;
-    v = PS1_P(u8, PS1_P(u32, D_80098844[0])[obj->f02])[8];
+    descriptor_value = PS1_P(u8, PS1_P(u32, D_80098844[0])[obj->f02])[8];
     obj->f09 = 0;
-    obj->f6E = v;
-    obj->fB0 = v;
-    obj->fB2 = v;
+    obj->f6E = descriptor_value;
+    obj->fB0 = descriptor_value;
+    obj->fB2 = descriptor_value;
 }

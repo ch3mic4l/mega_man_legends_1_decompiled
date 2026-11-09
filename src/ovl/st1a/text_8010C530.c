@@ -206,20 +206,15 @@ void func_8010C96C(ObjHdr *h) {
     }
 }
 
-/* Set-up: clears f54, f58, f46, f48, f74 and f308, sets f64 = 0x40, f00 |= 6, calls
- * func_8002F9C4(rec, 0), sets f158 = 0x02000200, the word at +0x15C = 0x200 and f15E = 0x4210.
- * pos.y and f20 (pos.y << 16) come from func_80048E6C(rec); f78 and f10 get the addresses of
- * D_80131E38 and D_80131E2C and f44 = 0xA. It fills the group at +0x310..+0x31E (offset
- * halfwords -0x30 and -0x48, f31E = 0x48, f31C = 0, word +0x30C = 0x08880000, f30A = 0), calls
- * func_80036478(rec + 0x328, 0, -0x60), turns the offset with func_8010D5B4 and the heading f56
- * and adds pos x, y, z to it, and finally sets f09 = 0 and f6E = fB0 = fB2 = byte 8 of the type
- * record D_80098844[f02]. */
+/* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
+ * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and func_80036478 on +0x328. The position copy at +0x310 is the box turned by the heading f56
+ * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02). */
 void func_8010CA38(StgRec *obj) {
     StgBox318 *box = (StgBox318 *)((u8 *)obj + 0x318); /* PS1-layout: the box halfwords from +0x318 */
     StgPos *sum = (StgPos *)((u8 *)obj + 0x310); /* PS1-layout: the position copy at +0x310 */
-    StgPos offset;
-    s32 h;
-    s32 t;
+    StgPos turned;
+    s32 height;
+    s32 descriptor_value;
 
     obj->f54 = 0;
     obj->f58 = 0;
@@ -229,9 +224,9 @@ void func_8010CA38(StgRec *obj) {
     obj->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
-    h = func_80048E6C((u8 *)obj);
-    obj->pos.y = h;
-    obj->f20 = (u32)h << 0x10;
+    height = func_80048E6C((u8 *)obj);
+    obj->pos.y = height;
+    obj->f20 = (u32)height << 0x10;
     obj->f78 = (s32)PS1_A(D_80131E38);
     obj->f10 = (s32)PS1_A(D_80131E2C);
     obj->f44 = 0xA;
@@ -247,16 +242,16 @@ void func_8010CA38(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f30C, obj->f30E, 0, 0x888);
     obj->f30A = 0;
     func_80036478((u8 *)obj + 0x328, 0, -0x60); /* PS1-layout: the address of f328 passed to func_80036478 as a byte pointer */
-    func_8010D5B4(&offset, obj->f56, box->f0, box->f2, (s16)obj->f31C);
-    *sum = offset;
+    func_8010D5B4(&turned, obj->f56, box->f0, box->f2, (s16)obj->f31C);
+    *sum = turned;
     sum->x += (u16)obj->pos.x;
     sum->y += (u16)obj->pos.y;
     sum->z += (u16)obj->pos.z;
-    t = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8];
+    descriptor_value = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8];
     obj->f09 = 0;
-    obj->f6E = t;
-    obj->fB0 = t;
-    obj->fB2 = t;
+    obj->f6E = descriptor_value;
+    obj->fB0 = descriptor_value;
+    obj->fB2 = descriptor_value;
 }
 
 /* A state handler of a stage object (f08 is the state, 0..10; every arm steps it): 0 and 1 run the set-up (func_8010CA38, the first animation, flag 2 of the
