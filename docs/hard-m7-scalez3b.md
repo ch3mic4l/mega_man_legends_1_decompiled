@@ -49,12 +49,14 @@ FUNCTIONAL.
 
 `func_8010CDE4` (st1d), the one attempt the review asked for:
 `child->pos = *(StgPos *)&rec->f180[i + 1];` misses, so the function stays
-FUNCTIONAL and keeps the byte-offset form, which still matches
-(`tools/diff.py --nonmatching`). `tools/diff.py` reports 2 differing lines,
-400 B against 400 B. The real difference is the operand order of the base
-addition: the asm has `addu v0,s0,v0` (record + index) and this C gives
-`addu v0,v0,s0`. The other flagged line is the `j` over the else arm, with
-the same relative distance (0x14) on both sides. The brief allows one
-attempt, so no other spelling was tried.
+FUNCTIONAL and keeps the byte-offset form. `tools/diff.py --nonmatching`
+reports 2 differing lines for the attempt, 400 B against 400 B. The real
+difference is the operand order of the base addition: the asm has
+`addu v0,s0,v0` (record + index) and this C gives `addu v0,v0,s0`. The
+other flagged line is the `j` over the else arm. The kept byte-offset form
+now reports that `j` alone (1 differing line, r1 reported MATCH): same
+distance on both sides (0x14), and its target differs by exactly the 0x34
+the function sits earlier in the scratch object, so it is not a code
+difference. The brief allows one attempt, so no other spelling was tried.
 
 The other six st1d functions got no attempt (the review's own scope).
