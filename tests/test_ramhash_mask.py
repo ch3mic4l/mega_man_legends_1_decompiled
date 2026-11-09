@@ -472,6 +472,97 @@ def test_a_data_section_symbol_in_a_game_object_is_unresolved_and_keeps_everythi
     assert rm.select_psyq_only(table, set(), 0x80080000, 0x800C0000, refs) == ([], [])
 
 
+SECTION_TABLE = {"main_DATA_START": {(0x80080000, 0)}, "main_BSS_END": {(0x800C0000, 0)},
+                 "D_INSIDE": {(0x80090104, 4)}, "D_PAST": {(0x80090120, 4)}, "D_OUTSIDE": {(0x80090200, 4)}}
+SECTION_LIB = "".join(f"lui $t0, %hi({n})\naddiu $t0,$t0,%lo({n})\n" for n in ("D_INSIDE", "D_PAST", "D_OUTSIDE"))
+
+
+def section_world(tmp_path, offset=4):
+    """A game object that reaches its own 8-byte .sdata through the section symbol (GPREL16, the real case), and a library that names
+    one variable inside that section, one 0x20 past its start and one far away."""
+    assemble(tmp_path, "src/game.c.o", f".text\nlw $t0, %gp_rel(.sdata+{offset})($gp)\n.section .sdata,\"aw\"\n.word 1,2\n")
+    assemble(tmp_path, "psyq_text.s.o", ".text\n" + SECTION_LIB)
+
+
+PLACED = """
+Discarded input sections
+
+ .sdata         0x00000000        0x0 build/objs/src/other.c.o
+
+Linker script and memory map
+
+ build/objs/src/game.c.o(.sdata)
+ .sdata         0x80090100        0x8 build/objs/src/game.c.o
+                0x80090108                _end_of_it = .
+ .bss           0x80090400        0x4 build/objs/src/game.c.o
+"""
+
+
+@needs_as
+def test_a_data_section_symbol_the_link_map_places_reaches_only_that_section(tmp_path, capsys):
+    """The object's own .sdata keeps D_INSIDE compared; the two variables outside its span are the library's alone."""
+    section_world(tmp_path)
+    (tmp_path / "objs.map").write_text(PLACED)
+    stats = {}
+    refs = rm.reference_edges(tmp_path / "objs", stats)
+    assert [(r.target, r.addend, r.span) for r in refs if r.kind == "game"] == [(rm.SECTION_REF, 4, (0x80090100, 8))]
+    assert (stats["section-placed"], stats["section-unplaced"]) == (1, 0)
+    got = rm.select_psyq_only(SECTION_TABLE, set(), 0x80080000, 0x800C0000, refs)[0]
+    assert got == [("D_PAST", 0x80090120, 4), ("D_OUTSIDE", 0x80090200, 4)]
+    assert capsys.readouterr().err == ""
+
+
+@needs_as
+def test_an_addend_past_the_section_reaches_the_byte_it_computes_like_a_symbols(tmp_path):
+    section_world(tmp_path, offset=0x20)
+    (tmp_path / "objs.map").write_text(PLACED)
+    refs = rm.reference_edges(tmp_path / "objs")
+    assert rm.select_psyq_only(SECTION_TABLE, set(), 0x80080000, 0x800C0000, refs)[0] == [("D_OUTSIDE", 0x80090200, 4)]
+
+
+def test_an_undetermined_addend_through_a_placed_section_keeps_the_whole_interval_compared():
+    refs = [rm.Ref("game", rm.SECTION_REF, addend=None, span=(0x80090100, 8)), rm.Ref("lib", "D_OUTSIDE")]
+    assert rm.select_psyq_only(SECTION_TABLE, set(), 0x80080000, 0x800C0000, refs) == ([], [])
+
+
+@needs_as
+@pytest.mark.parametrize("map_text, what", [
+    (None, "no map at all"),
+    ("Linker script and memory map\n\n .sdata         0x80090100        0x8 build/objs/src/other.c.o\n", "another object's section"),
+    ("Discarded input sections\n\n .sdata         0x80090100        0x8 build/objs/src/game.c.o\n", "only the discarded block"),
+    ("Linker script and memory map\n\n .sdata         0x80090100        0xc build/objs/src/game.c.o\n", "a size other than the object's"),
+    ("Linker script and memory map\n\n .sdata         0x80090100        0x8 build/objs/src/game.c.o\n"
+     " .sdata         0x80090300        0x8 build/objs/src/game.c.o\n", "two places"),
+])
+def test_a_data_section_the_map_does_not_place_keeps_everything_compared_and_says_so(tmp_path, capsys, map_text, what):
+    section_world(tmp_path)
+    if map_text is not None:
+        (tmp_path / "objs.map").write_text(map_text)
+    stats = {}
+    refs = rm.reference_edges(tmp_path / "objs", stats)
+    assert [r.span for r in refs if r.target == rm.SECTION_REF] == [None], what
+    assert (stats["section-placed"], stats["section-unplaced"]) == (0, 1), what
+    assert rm.select_psyq_only(SECTION_TABLE, set(), 0x80080000, 0x800C0000, refs) == ([], []), what
+    err = capsys.readouterr().err
+    assert err.count("\n") == 1 and "does not place 1 data section(s)" in err and "src/game.c.o(.sdata)" in err and "stays empty" in err, what
+
+
+def test_the_map_reader_keeps_the_linked_input_sections_of_data_sections_only(tmp_path):
+    (tmp_path / "a.map").write_text(PLACED + " .text          0x80010000       0x10 build/objs/src/game.c.o\n"
+                                    " COMMON         0x80090500        0x4 build/objs/src/game.c.o\n")
+    got = rm.read_map_placements(tmp_path / "a.map")
+    assert got == {("game.c.o", ".sdata"): [("build/objs/src/game.c.o", 0x80090100, 8)],
+                   ("game.c.o", ".bss"): [("build/objs/src/game.c.o", 0x80090400, 4)],
+                   ("game.c.o", "COMMON"): [("build/objs/src/game.c.o", 0x80090500, 4)]}
+    assert rm.read_map_placements(tmp_path / "absent.map") == {}
+
+
+def test_a_short_object_path_that_matches_two_map_paths_is_not_placed():
+    two = {("g.o", ".data"): [("build/a/g.o", 0x100, 4), ("build/b/g.o", 0x200, 4)]}
+    assert rm.map_placement(two, "g.o", ".data", 4) is None
+    assert rm.map_placement(two, "a/g.o", ".data", 4) == (0x100, 4)
+
+
 def addend_world(monkeypatch, table, refs):
     fake_symbols(monkeypatch, {"main_DATA_START": (0x80080000, 0), "main_BSS_END": (0x800C0000, 0), **table})
     monkeypatch.setattr(rm, "reference_edges", lambda objs: refs)
@@ -635,7 +726,7 @@ def test_generate_needs_the_objects(monkeypatch):
 # --- the real list against a built tree -----------------------------------------------------------------------------------------
 
 ELF, OBJS = ROOT / "build/us/main.elf", ROOT / "build/us/main"
-built = pytest.mark.skipif(not (ELF.is_file() and OBJS.is_dir() and list(OBJS.rglob("*.o"))), reason="run `make` first")
+built = pytest.mark.skipif(not (ELF.is_file() and ELF.with_suffix(".map").is_file() and OBJS.is_dir() and list(OBJS.rglob("*.o"))), reason="run `make` first")
 
 
 @built
@@ -726,7 +817,7 @@ def test_the_generator_cli_refuses_an_out_file_it_may_not_write_with_one_setup_e
 
 def test_the_real_tree_does_not_mask_the_word_that_shares_game_storage():
     """r2 regression: D_800C0F68 (46 bytes) ends in the middle of the word at 0x800C0F94, whose other half is the game's D_800C0F96."""
-    if not (ROOT / "build/us/main.elf").is_file() or not (ROOT / "build/us/main").is_dir():
+    if not (ROOT / "build/us/main.elf").is_file() or not (ROOT / "build/us/main.map").is_file() or not (ROOT / "build/us/main").is_dir():
         pytest.skip("needs a built tree")
     table, funcs = rm.elf_symbol_table(str(ROOT / "build/us/main.elf"))
     lo, end = rm.data_range(table, str(ROOT / "build/us/main.elf"))

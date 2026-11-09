@@ -241,6 +241,7 @@ verify:
 hygiene:
 	python3 tools/check_hygiene.py --all
 	python3 tools/claimslint.py
+	@if [ -x $(PYTHON) ]; then $(PYTHON) -m pytest tests/test_ramhash_mask.py -q; else echo "make hygiene: no $(PYTHON), tests/test_ramhash_mask.py skipped"; fi
 
 # the PC side must compile and keep the portability rules (tools/pc/pc_check.py); not part of make check
 pc-check:
