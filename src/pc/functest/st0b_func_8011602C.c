@@ -14,12 +14,13 @@
 #include "psyq/libgte.h"
 #include "ps1ptr.h"
 #include "runtime.h"
+#include "ovl/stgrec.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-void st0b__func_8011602C(u8 *rec, s32 ang, s8 step);
+void st0b__func_8011602C(StgRec *rec, s32 angle, s8 dist);
 
 #define COUNT_OFF 0x000988FCu /* D_800988FC: the allocator's count */
 #define LIST_OFF 0x000BE6D8u  /* D_800BE6D8: the allocator's list of queued primitives */
@@ -74,7 +75,7 @@ static int run_case(u32 seed, u32 count, u32 k, s32 ang, s32 step) {
     memcpy(exp_scr, g_scratch, PS1_SCRATCH_SIZE);
     model(exp_ram, exp_scr, off, ang, step);
 
-    st0b__func_8011602C(ps1ram + off, ang, (s8)step);
+    st0b__func_8011602C((StgRec *)(ps1ram + off), ang, (s8)step);
 
     wr16(ps1ram + PRIM_OFF + 0x12, 0); /* the unwritten stack halfword in word [4] */
     wr16(exp_ram + PRIM_OFF + 0x12, 0);
