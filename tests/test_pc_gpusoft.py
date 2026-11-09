@@ -12,7 +12,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 PC = ROOT / "src" / "pc"
-SOURCES = [PC / "runtime" / "ps1ram.c", PC / "gpu" / "gpu_classic.c", PC / "gpu" / "gpu_soft.c", PC / "gpu" / "gpucap.c",
+SOURCES = [PC / "runtime" / "ps1ram.c", PC / "runtime" / "finalizer.c", PC / "gpu" / "gpu_classic.c", PC / "gpu" / "gpu_soft.c", PC / "gpu" / "gpucap.c",
            PC / "psyq" / "libgpu.c", PC / "gpusoft" / "gpusoft.c",
            PC / "gpusoft" / "scenes.c", PC / "gpusoft" / "sweeps.c", PC / "gpusoft" / "playscenes.c",
            PC / "gpu" / "framedump.c", PC / "gpu" / "display.c", PC / "gpu" / "png.c", PC / "runtime" / "outpath.c"]
@@ -180,7 +180,7 @@ def test_play_scenes_refuses_symbolic_links(play_exe, play_dir, tmp_path):
 
 
 def test_play_scenes_refuses_a_hard_linked_destination(play_exe, play_dir, tmp_path):
-    victim = tmp_path / "keep.bin"
+    victim = play_dir / "keep.bin"                                  # beside the destination: a hard link cannot cross from a tmpfs /tmp to build/
     victim.write_bytes(b"keep")
     os.link(victim, play_dir / "0000.vram")
     r = play(play_exe, scenes_file(tmp_path / "a.scn"), play_dir)
