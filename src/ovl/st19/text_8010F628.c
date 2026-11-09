@@ -317,7 +317,7 @@ void func_8010F628(StgRec *h) {
         fx->f09 = 1;
         fx->f22 = 0x40;
         fx->f23 = 0x20;
-        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: halfword store over f0A and f0B */
+        STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f14 = 0x3D48000E;
         switch (*(s8 *)&fx->f0C) {
         case 0:
@@ -341,7 +341,7 @@ void func_8010F628(StgRec *h) {
         fx->f23 = 0x20;
         fx->f08 = 3;
         fx->f26 = 0x10;
-        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: halfword store over f0A and f0B */
+        STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f24 = 0x28;
         fx->f09 = fx->f3;
         return;
@@ -351,7 +351,7 @@ void func_8010F628(StgRec *h) {
         fx->f23 = 0x60;
         fx->f08 = 4;
         fx->f09 = 0xC;
-        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: halfword store over f0A and f0B */
+        STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f18 = 0x2E808080;
         fx->f26 = 0;
         loc.lo = D_80100420;
@@ -367,7 +367,7 @@ void func_8010F628(StgRec *h) {
         fx->f08 = 3;
         fx->f18 = 0x2E000080;
         fx->f09 = 0;
-        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: halfword store over f0A and f0B */
+        STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f26 = 0;
         fx->f24 = 0x28;
         fx->kind |= 0x20;
