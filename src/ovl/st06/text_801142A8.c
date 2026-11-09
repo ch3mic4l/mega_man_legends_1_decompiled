@@ -969,7 +969,7 @@ void func_80115FA8(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
     func_800322A8((u8 *)r, 1, 0);
     func_80116A8C(r, (StgTabRec *)r->f4E0, 0);
-    r->f158 = 0x02000200; /* stored before f15C and f09: the other order puts the lui of 0x2000200 after the 0x42100200 pair (4 lines differ) */
+    r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f09 = 1;
     r->f0D++;
