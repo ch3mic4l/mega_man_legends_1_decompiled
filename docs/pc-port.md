@@ -1143,7 +1143,7 @@ the ring are unchanged:
   the vblank changes the voices from then on, so what it keys on sounds from the next interval's first frame and never reaches
   back into frames already put. `audio.c` is its only caller in `pc_game` (`pc_sndtest` drives it directly).
 
-What waits: reverb (S14, the stub adds nothing). Since S8 the game's `SsSetMVol` sets the main volume and `SsSetSerialVol` the
+Reverb: `docs/sound-d9-reverb.md` (S14; not yet measured against Redux). Since S8 the game's `SsSetMVol` sets the main volume and `SsSetSerialVol` the
 CD volume, and `SpuSetKeyOnWithAttr` keys its direct sounds (`libspu.c`): a headless `--audio-wav` run to the title and the menu
 (`libspu1`, 6,000 passes, local, the WAV not kept) is silent through the boot and the logos and sounds from the title's start
 (~114 s of virtual time) through the menu.
@@ -1390,7 +1390,7 @@ Two corrections to the study: `SsSetReservedVoice` is called **once** (`0xF`, re
 | `SsInit`, `SsSetTableSize`, `SsSetTickMode`, `SsSetSerialAttr`, `SpuSetEnv`, `SsStart`, `SsSetStereo`, `SsUtSetReverbDepth` | void, record, nothing happens (`SpuSetEnv`: [R] its record's one field is no register the software SPU has) | [R] statements in `func_80019DE0`, `func_8001AEF0`; [M] the original's `v0` after them was a leftover register (60, 5, a stack address, 0, 1), not a result | none: no result exists; retired by the SPU model (D9, real sound) only as far as the effect |
 | `SsSetMVol(l, r)` | the SPU's main volume, direct mode: `(level * 7FFFh / 7Fh) >> 1` per side (0..7Fh clamped; 40h -> 16512 of 32767 after the register's x2) | [R] `func_8001AEF0`; [P] psx-spx Main Volume (bit 15 clear = direct, level = register x 2) | [A] the scale and the clamp; S2 fixture: MVOL read after `SsSetMVol(0x40, 0x7F)` |
 | `SsSetSerialVol(s, l, r)` | `s` 0: the SPU's CD input volume `level * 7FFFh / 7Fh` (through `pc_spu_cd_input` with no frames; the audio sink reads it back with `pc_spu_cd_volume`); other `s` recorded only | [R] `func_80019DE0` `(0, 0x7F, 0x7F)`, the game's fades; [P] psx-spx CD Audio Input Volume (signed 16-bit) | [A] the scale; serial 1 (external) has nothing on it; S2 fixture: CD volume read after `SsSetSerialVol(0, 0x40, 0x7F)` |
-| `SsUtSetReverbType`, `SsUtReverbOn`, `SsSetRVol` | the values stored in the SPU's reverb settings (`pc_spu_reverb_set`: type, all 24 voices on, `level * 7FFFh / 7Fh`); the reverb adds nothing until S14 | [R] `func_8001AEF0`, the stage start; [P] psx-spx EVOLL/EVOLR | [A] `SsUtReverbOn` marks every voice (EON); S14 |
+| `SsUtSetReverbType`, `SsUtReverbOn`, `SsSetRVol` | the SPU's reverb settings (`pc_spu_reverb_set`: type, the master enable, `level * 7FFFh / 7Fh`; since S14 a voice's EON bit comes from the keyed tone's mode byte, `docs/sound-d9-reverb.md`) | [R] `func_8001AEF0`, the stage start; [P] psx-spx EVOLL/EVOLR | [A] `SsUtReverbOn` marks every voice (EON); S14 |
 | `func_80070974(0)` | void, record, no effect | [R] statement in `func_8001AEF0` before `SsSetReservedVoice`; name kept (the library's own reset of the voice table, named by its address) | [A] nothing in game code reads the tables it writes ([R] no reference to them); the SPU model |
 | `SpuSetKey(on_off, mask)` | 1 keys the voices on, 0 off (`pc_spu_key_on`/`pc_spu_key_off`), the key shadow follows; other `on_off` ignored | [R] one caller, `func_8001B314` (asm): `(0, 0xFF8000)`; [M] no game call in the recorded runs (the library's own 2,598 calls); [P] psx-spx KON/KOFF | [A] other `on_off`; S2 fixture `SpuSetKey(2, m)` |
 | `SsSetReservedVoice(n)` | records `n`, returns `n` | [M] `(15)` returned 15, the only call; [R] ignored | [A] any other argument: the original probably refuses a count above the 24 voices (`-1`); no game call passes more than 15. A probe with other arguments |
@@ -1531,7 +1531,7 @@ in 73 `SsIsEos` returns (frames 15,329-15,471: no sequencer) and 403 `SpuGetKeyS
 Redux 1 or 3; the unchanged yaml acknowledges the scripted capture's 85, so this local run FAILs). The
 jingle window (ticks 13,379-13,655): 38 key ons, 37 on the recorded voice, 14 of 15 groups equal (the replay column; the earlier 15 of 15 relied on the wrong bytes).
 
-**Listening.** The render has **no reverb** (the S5 stub) and is not claimed to sound right; the user listens:
+**Listening.** Since S14 the render has the reverb unit, **"reverb unverified"** (`docs/sound-d9-reverb.md`: no Redux capture holds wet audio yet) and is not claimed to sound right; the user listens to it beside the earlier dry render (the same command writing `build/pc/gover-no-reverb.wav`, made before S14):
 
 ```
 P="--press cd:9+400 START --press cd:9+700 START --press pass:4400 START --press pass:4600 UP,100 \
@@ -1540,8 +1540,8 @@ P="--press cd:9+400 START --press cd:9+700 START --press pass:4400 START --press
    --press pass:5900 SQUARE,8 --press pass:5980 R2,30 --press pass:6080 R2+SQUARE,10 --press pass:6200 CROSS,8 \
    --press pass:6300 CIRCLE,8 --press pass:6400 R1,30 --press pass:6480 L1,30 --press pass:6560 L2,30 \
    --press pass:6640 TRIANGLE,8"
-.venv/bin/python tools/pc/game_run.py --frames 7600 --timeout 1500 $P --trace-state -- --audio-wav build/pc/gover-no-reverb.wav
-aplay build/pc/gover-no-reverb.wav    # no reverb; the jingle starts near 228.0 s (vblank 13,679)
+.venv/bin/python tools/pc/game_run.py --frames 7600 --timeout 1500 $P --trace-state -- --audio-wav build/pc/gover-reverb.wav
+aplay build/pc/gover-reverb.wav       # reverb unverified; the jingle starts near 228.0 s (vblank 13,679)
 ```
 
 The WAV (about 45 MB) stays in `build/`, never in git.
@@ -1589,9 +1589,8 @@ the checked CPU and DMA writes and reads), `adpcm.c` (the SPU-ADPCM decoder), `v
   `out[0]` is multiplied by its effective volume `(ENVX * VOLX) >> 15` (`(sample * eff) >> 15`, clamped; the order psx-spx
   "ENVX" gives), the CD frame times the CD volume is added, the sum is clamped to 16 bits once, multiplied by the main
   volume and clamped again. The key-on mask and ENDX are untouched by the mixer.
-- Reverb (S5, `reverb.c`): a **stub** that only stores its settings (`pc_spu_reverb_set` / `pc_spu_reverb_get`: the mode,
-  the reverb output volume EVOLL/EVOLR and the reverb-on mask EON) and adds nothing to the mix. Step S14 implements the
-  reverb; `mix.c` marks where its output joins the sum (after voice 0 and the CD input).
+- Reverb (`reverb.c`, step S14): the psx-spx unit in sound RAM, fed by the EON voices; its output joins the sum before the
+  main volume (`docs/sound-d9-reverb.md`, with what is not yet measured).
 
 **Render contract (for S6, S7).** `pc_spu_render(int16_t *out, unsigned frames)` writes `frames` stereo frames at
 44,100 Hz, interleaved left, right, signed 16-bit; `frames` 0 or `out` NULL does nothing. It is integer only and reads no
@@ -1601,7 +1600,7 @@ buffer it returns. `pc_spu_voice_step` stays for tests that step one voice. `pc_
 queue and the reverb settings (the main volume is 0 after a reset).
 
 **Placeholders.**
-- Reverb: the stub above (S14).
+- Reverb: implemented (S14), not yet measured against Redux (`docs/sound-d9-reverb.md`).
 - Not modelled at all: the pitch modulation (PMON), the noise generator, the capture buffers, external audio (BVOL) and
   the SPUCNT enable and mute bits.
 
@@ -1625,7 +1624,7 @@ sections; a choice psx-spx leaves open is marked [A] in the code.
   block replaces it.
 - A voice never keyed on is silent (its step writes zeros).
 - The Gaussian sum is clamped to 16 bits as a guard only: the table's four-entry sums are 7F7Fh..7F81h.
-- The reverb stub above; PMON, noise, captures, external audio and the SPUCNT enable and mute
+- PMON, noise, captures, external audio and the SPUCNT enable and mute
   bits absent.
 - [A] Where the mix saturates (psx-spx gives the products as `>> 15` but not the clamp points): each voice product and the
   CD product are clamped to 16 bits, the 32-bit sum is clamped once, then the main-volume product is clamped.
@@ -1669,7 +1668,7 @@ it back for the audio sink) and stores the reverb settings (`pc_spu_reverb_set`)
   The mixer (S5) against a small reference written independently in the test (its own register decoding and envelope step):
   two voices summed with fixed volumes, negative volumes, the clamps, the main volume, a hand vector of the envelope/volume
   order (`(ENVX * VOLX) >> 15` before the sample, a negative volume included), the CD input (volume, queue, underflow, the
-  full queue, the ring wrapping past its end, a reset with frames pending), the reverb stub's settings read back with no
+  full queue, the ring wrapping past its end, a reset with frames pending), the reverb settings read back with no
   effect on the output, an empty render, the linear and exponential sweeps (increase, decrease, phase negative, all-ones
   rates, the restart on a write), a sweep on a voice, and the mixer's determinism (stereo, three voices, sweeps on voices and
   the main volume, CD input: one 6,000-frame call, the same in uneven chunks, and one call again, all identical).
