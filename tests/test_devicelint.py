@@ -584,6 +584,80 @@ def test_case_families6_empty_loop_with_a_permuter_comment():
     assert rules(fn(body)) == ["D1", "D10"]
 
 
+# --- D16 hand-written cast store wider than its field ---------------------------------------------------------------------------
+
+WIDE = ("typedef struct { u16 lo; u16 hi; u8 b0; u8 b1; u16 pad0; u32 word; u8 arr[4]; u16 f15C; u16 f15E; } WideRec;\n"
+        "typedef struct { u16 a; union { u32 w; u16 h[2]; } u; } UnionRec;\n")
+
+
+def d16(body, header="void f(WideRec *a)"):
+    return [h for h in lint(WIDE + fn(body, header)) if h[2] == "D16"]
+
+
+@pytest.mark.parametrize("body", [
+    "    *(u32 *)&a->lo = 0;",
+    "    *(s32 *)&a->lo |= 1;",                                     # a compound store writes too
+    "    *(u32 *)(&a->lo) = 0;",
+    "    *(u16 *)&a->b0 = 0;",                                      # the halfword form over two bytes
+    "    *(u32 *)((u8 *)a + 0) = 0;",
+    "    *(u16 *)((u8 *)a + 4) = 0;",
+    "    *(u32 *)&((WideRec *)p)->lo = 0;",
+])
+def test_d16_flags_a_store_wider_than_its_field(body):
+    assert len(d16(body, "void f(WideRec *a, void *p)")) == 1
+
+
+@pytest.mark.parametrize("body", [
+    "    x = *(u32 *)&a->lo;",                                      # reads are not stores
+    "    if (*(u32 *)&a->lo == 0) a->hi = 1;",
+    "    if (*(u32 *)&a->lo <= 3) a->hi = 1;",
+    "    *(u32 *)&a->word = 0;",                                    # not wider than the field
+    "    *(s32 *)&a->word = 0;",
+    "    *(u16 *)&a->word = 0;",                                    # narrower
+    "    *(u32 *)((u8 *)a + 8) = 0;",                               # one typed field
+    "    *(u32 *)((u8 *)a + 12) = 0;",                              # one array
+    "    *(u32 *)((u8 *)a + 6) = 0;",                               # a pad field in the span: not known to be two typed fields
+    "    *(u32 *)((u8 *)a + 1000) = 0;",                            # past the record
+    "    STG_SET_HALF_PAIR(a->lo, a->hi, 1, 2);",                   # the allowed macros' casts live in the header
+    "    STG_SET_BYTE_PAIR(a->b0, a->b1, 1, 2);",
+    "    STG_SET_SCALEZ_COLOUR(a, 0x200, 0);",
+])
+def test_d16_leaves_reads_equal_widths_and_the_macros(body):
+    assert d16(body) == []
+
+
+def test_d16_says_nothing_when_it_cannot_tell():
+    assert d16("    *(u32 *)&a->lo = 0;", "void f(Unknown *a)") == []       # an undeclared record
+    assert d16("    *(u32 *)((u8 *)a + 4) = 0;", "void f(u8 *a)") == []     # a byte pointer has no fields
+    assert d16("    *(u32 *)&a->u.h = 0;", "void f(UnionRec *a)") == []     # a union member may be the union's own word view
+    assert d16("    *(u32 *)((u8 *)a + 2) = 0;", "void f(UnionRec *a)") == []
+
+
+def test_d16_leaves_the_15c_word_to_d14():
+    hits = lint(WIDE + fn("    *(u32 *)&a->f15C = 0;", "void f(WideRec *a)"))
+    assert [h[2] for h in hits] == ["D14"]
+
+
+def test_d16_is_not_applied_to_a_non_matching_body():
+    src = WIDE + "#ifdef NON_MATCHING\n" + fn("    *(u32 *)&a->lo = 0;", "void f(WideRec *a)") + "#else\nINCLUDE_ASM(\"asm/x\", f);\n#endif\n"
+    assert [h for h in lint(src) if h[2] == "D16"] == []
+
+
+def test_d16_reads_a_header_record_and_skips_one_two_headers_disagree_on(tmp_path):
+    (tmp_path / "a.h").write_text("typedef struct { u16 lo; u16 hi; } Pair;\ntypedef struct { u8 x; u8 y; u16 z; } Twin;\n")
+    (tmp_path / "b.h").write_text("typedef struct { u32 x; } Twin;\n")
+    src = fn("    *(u32 *)((u8 *)a + 0) = 0;", "void f(Pair *a)")
+    assert [h[2] for h in devicelint.lint_source(None, src, str(tmp_path))] == ["D16"]
+    src = fn("    *(u32 *)((u8 *)a + 0) = 0;", "void f(Twin *a)")
+    assert devicelint.lint_source(None, src, str(tmp_path)) == []
+    src = fn("    *(u32 *)&a->x = 0;", "void f(Twin *a)")
+    assert devicelint.lint_source(None, src, str(tmp_path)) == []
+
+
+def test_d16_is_in_the_rule_table():
+    assert devicelint.RULE["D16"][1] == "cast-wide-store"
+
+
 # --- D15 carry temp across an unrelated store ----------------------------------------------------------------------------------
 
 def d15(body, header="void f(StgRec *fx, u8 *step)", preamble=""):

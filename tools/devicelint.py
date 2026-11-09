@@ -117,6 +117,12 @@ RULES = [
      "stores between in the same block; independent side-effect-free scalar local assignments/initializers may intervene; no call, branch, loop head "
      "or label, and no change to the source object or its address dependencies; pointer locals set from the source object carry its dependency",
      "carry temp across an unrelated store, refused 2026-11-02 (st03 func_80113DB8 / st13 func_8011465C; retry15b func_8011CF8C)", None),
+    ("D16", "cast-wide-store",
+     "a store through a cast to a wider integer type: `*(u32 *)&X->f = ...` or `*(u16 *)&X->f = ...` whose field the file's and include/'s declarations show "
+     "to be narrower than the cast, and `*(u32 *)((u8 *)X + N) = ...` whose bytes cover two or more typed fields of X's record; reads, the named macros "
+     "(STG_SET_HALF_PAIR, STG_SET_BYTE_PAIR, STG_SET_SCALEZ_COLOUR: their casts live in include/ovl/stgrec.h) and every site whose widths the lint cannot "
+     "tell (an unknown record, a union member, a pad field, an unsized array) are not flagged; +0x15C word casts are D14's",
+     "hand-written cast store over two typed fields, refused 2026-11-08 (retry18 / pairstudy1 / retry20c rulings; named macros allowed)", None),
 ]
 RULE = {r[0]: r for r in RULES}
 
@@ -1314,11 +1320,18 @@ def _is_member_15c(t):
 def _byte_offset(t):
     """The constant offset of `(u8 *)BASE + K1 + K2 - K3 ...` (t is the inside of the word cast's parentheses), or None when t is
     not that form: no byte-pointer cast on the first term, a variable term, or anything else after the terms."""
+    parts = _byte_offset_parts(t)
+    return parts[1] if parts else None
+
+
+def _byte_offset_parts(t):
+    """(BASE text, constant offset) of `(u8 *)BASE + K1 + K2 - K3 ...`, or None when t is not that form."""
     t = t.strip()
     m = re.compile(BYTE_PTR + r"\s*").match(t)
     if not m:
         return None
     i = m.end()
+    base_start = i
     while True:                                  # the base: further prefix casts and unary & / *, then a postfix expression
         c = _PREFIX_CAST.match(t, i)
         if c:
@@ -1331,12 +1344,13 @@ def _byte_offset(t):
     i, _ = _postfix_end(t, i)
     if i < 0:
         return None
+    base = t[base_start:i]
     off = 0
     while True:
         while i < len(t) and t[i].isspace():
             i += 1
         if i == len(t):
-            return off
+            return base, off
         if t[i] not in "+-" or t.startswith(("->", "++", "--"), i):
             return None                          # `*`, `<<`, `?`, `=`...: not a plain constant sum
         sign = 1 if t[i] == "+" else -1
@@ -1536,7 +1550,301 @@ def rule_d15(fn, out):
                             f"{fn.line_of(first_store)} and is read only as the store value at line {fn.line_of(i1)}: a carry temp across a store"))
 
 
-FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_d12, rule_d13, rule_d14, rule_d15]
+# --- D16 hand-written cast store wider than its field ----------------------------------------------------------------------------
+
+WIDE_CAST = re.compile(r"\*\s*\(\s*(?:volatile\s+)?(u16|s16|uint16|sint16|short|u32|s32|uint32|sint32|int|long)\s*\*\s*\)\s*")
+STORE_AFTER = re.compile(r"\s*(?:[-+*/%&|^]|<<|>>)?=(?!=)")
+CAST_BASE = re.compile(r"\(\s*\(\s*([A-Za-z_]\w*)\s*\*\s*\)\s*[A-Za-z_]\w*\s*\)")
+PAD_FIELD = re.compile(r"_?(?:pad|unk|reserved|filler|dummy)", re.I)
+RECORD_HEAD = re.compile(r"(typedef\s+)?(struct|union)\s*(\w+)?\s*\{")
+FIELD_DECL = re.compile(r"(?:(?:const|volatile)\s+)*(?:(?:unsigned|signed)\s+)?([A-Za-z_]\w*)\s+(.*)", re.S)
+FIELD_NAME = re.compile(r"(\**)\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\])*)\Z")
+FN_PTR_FIELD = re.compile(r"\(\s*\*\s*([A-Za-z_]\w*)\s*\)")
+
+
+def record_bodies(text):
+    """{record name: (`struct` or `union`, body)} of one file's top-level record definitions, by tag and by typedef name."""
+    t = scan(matching_text(text))[1]
+    out, pos = {}, 0
+    while True:
+        m = RECORD_HEAD.search(t, pos)
+        if not m:
+            return out
+        b = m.end() - 1
+        e = match_close(t, b)
+        rec = (m.group(2), t[b + 1:e])
+        if m.group(3):
+            out.setdefault(m.group(3), rec)
+        tail = re.match(r"\s*(\w+)\s*;", t[e + 1:])
+        if m.group(1) and tail:
+            out.setdefault(tail.group(1), rec)
+        pos = e + 1
+
+
+_INCLUDE_BODIES = {}
+
+
+def file_bodies(src):
+    """The record bodies of the file over those of include/ (the file's win), cached per Src. A name that two headers define differently (st08's and st0c's
+    StgSubHit) depends on the file's includes, which the lint does not follow, so it is left out unless the file defines it itself: `src._ambiguous`."""
+    if getattr(src, "_bodies", None) is None:
+        d = getattr(src, "include_dir", None)
+        if d not in _INCLUDE_BODIES:
+            merged, ambiguous = {}, set()
+            if d and os.path.isdir(d):
+                for dp, _, fns in sorted(os.walk(d)):
+                    for fn in sorted(fns):
+                        if fn.endswith(".h"):
+                            for k, v in record_bodies(read_text(os.path.join(dp, fn))).items():
+                                if merged.setdefault(k, v) != v:
+                                    ambiguous.add(k)
+            _INCLUDE_BODIES[d] = ({k: v for k, v in merged.items() if k not in ambiguous}, ambiguous)
+        merged, ambiguous = _INCLUDE_BODIES[d]
+        own = record_bodies(src.raw)
+        src._bodies, src._ambiguous = {**merged, **own}, ambiguous - set(own)
+    return src._bodies
+
+
+def _body_chunks(body):
+    """The `;`-separated member declarations of a record body, nested braces kept whole."""
+    out, i, start = [], 0, 0
+    while i < len(body):
+        if body[i] == "{":
+            i = match_close(body, i) + 1
+            continue
+        if body[i] == ";":
+            out.append(body[start:i].strip())
+            start = i + 1
+        i += 1
+    return [c for c in out if c]
+
+
+def _align_up(off, align):
+    return (off + align - 1) // align * align
+
+
+def _type_layout(ty, bodies, aliases, depth=0):
+    """(size, alignment, flattened fields) of a named type, or None when it cannot be told; the fields are (offset, size, name, plain)."""
+    if depth > 8:
+        return None
+    if ty in PRIM_SIZE:
+        return PRIM_SIZE[ty], PRIM_SIZE[ty], None
+    if ty in bodies:
+        return _record_layout(*bodies[ty], bodies, aliases, depth + 1)
+    if ty in aliases and isinstance(aliases[ty][0], str) and not aliases[ty][2]:
+        if aliases[ty][1]:
+            return 4, 4, None
+        return _type_layout(aliases[ty][0], bodies, aliases, depth + 1)
+    return None
+
+
+def _dims_product(dims):
+    n = 1
+    for d in re.findall(r"\[([^\]]*)\]", dims):
+        if not re.fullmatch(r"\s*(?:0[xX][0-9a-fA-F]+|\d+)\s*", d):
+            return None
+        n *= int(d.strip(), 0)
+    return n
+
+
+def _record_layout(kind, body, bodies, aliases, depth=0):
+    """(size, alignment, fields) of a struct or union body; the walk stops at the first member it cannot size (the fields before it keep their offsets,
+    the size is then None). A union is one opaque field. Fields: (offset, size, name, plain), `plain` False for a pad or opaque member."""
+    fields, off, align = [], 0, 1
+    sizes = []
+    for chunk in _body_chunks(body):
+        nested = chunk.find("{")
+        if nested >= 0:
+            head = RECORD_HEAD.match(chunk)
+            if not head:
+                return None if kind == "union" else (None, align, fields)
+            e = match_close(chunk, nested)
+            inner = _record_layout(head.group(2), chunk[nested + 1:e], bodies, aliases, depth + 1)
+            tail = chunk[e + 1:].strip()
+            m = FIELD_NAME.match(tail) if tail else None
+            if inner is None or inner[0] is None or (tail and (not m or m.group(1))):
+                return None if kind == "union" else (None, align, fields)
+            size, al, flat = inner
+            count = _dims_product(m.group(3)) if m else 1
+            if count is None:
+                return None if kind == "union" else (None, align, fields)
+            name = m.group(2) if m else "(anonymous)"
+            off2 = _align_up(off, al)
+            if kind == "struct" and count == 1 and head.group(2) == "struct":
+                fields += [(off2 + o, s, n, p) for o, s, n, p in flat]
+            elif kind == "struct":
+                fields.append((off2, size * count, name, False))
+            sizes.append(size * count)
+            off, align = off2 + size * count, max(align, al)
+            continue
+        m = FIELD_DECL.fullmatch(chunk)
+        if not m or ":" in chunk:
+            return None if kind == "union" else (None, align, fields)
+        declared = None
+        for d in split_top(m.group(2)):
+            fp = FN_PTR_FIELD.match(d.strip())
+            dm = FIELD_NAME.match(d.strip())
+            if fp:
+                size, al, flat, count, name, array = 4, 4, None, 1, fp.group(1), False
+            elif dm:
+                count = _dims_product(dm.group(3))
+                name, array = dm.group(2), bool(dm.group(3))
+                if dm.group(1):
+                    size, al, flat = 4, 4, None
+                else:
+                    known = _type_layout(m.group(1), bodies, aliases, depth + 1)
+                    if known is None or known[0] is None or count is None:
+                        return None if kind == "union" else (None, align, fields)
+                    size, al, flat = known
+                if count is None:
+                    return None if kind == "union" else (None, align, fields)
+            else:
+                return None if kind == "union" else (None, align, fields)
+            declared = True
+            off2 = _align_up(off, al)
+            if kind == "struct":
+                if flat and count == 1 and not array:
+                    fields += [(off2 + o, s, n, p) for o, s, n, p in flat]
+                else:
+                    fields.append((off2, size * count, name, not PAD_FIELD.match(name) and flat is None))
+            sizes.append(size * count)
+            off, align = off2 + size * count, max(align, al)
+        if not declared:
+            return None if kind == "union" else (None, align, fields)
+    if kind == "union":
+        return (max(sizes), align, [(0, max(sizes), "(union)", False)]) if sizes else None
+    return _align_up(off, align), align, fields
+
+
+def union_member_names(bodies):
+    """The field names declared anywhere inside a union: a store on one of them may be the union's own word view, so it is never flagged."""
+    names = set()
+
+    def collect(body):
+        for chunk in _body_chunks(body):
+            b = chunk.find("{")
+            if b >= 0:
+                collect(chunk[b + 1:match_close(chunk, b)])
+                tail = FIELD_NAME.match(chunk[match_close(chunk, b) + 1:].strip())
+                if tail:
+                    names.add(tail.group(2))
+            else:
+                names.update(n[1] for n in declarators(chunk))
+
+    def walk(body):
+        for chunk in _body_chunks(body):
+            b = chunk.find("{")
+            if b >= 0:
+                head = RECORD_HEAD.match(chunk)
+                inner = chunk[b + 1:match_close(chunk, b)]
+                collect(inner) if head and head.group(2) == "union" else walk(inner)
+
+    for kind, body in bodies.values():
+        collect(body) if kind == "union" else walk(body)
+    return names
+
+
+def _shape_of_base(base, scope, tables):
+    """(record name, True) when the byte-offset base is a pointer to, or the address of, a record the tables know; else None."""
+    base = _unwrap(base)
+    records, aliases, _ = tables
+    addr = base.startswith("&")
+    if addr:
+        base = _unwrap(base[1:])
+    cast = _PREFIX_CAST.match(base)
+    if cast:
+        m = re.match(r"\(\s*([A-Za-z_]\w*)\s*\*\s*\)", base)
+        return m.group(1) if m and not addr else None
+    shape = chain_shape(base, scope, tables)
+    if shape is None or not isinstance(shape[0], str) or shape[2]:
+        return None
+    return shape[0] if shape[1] == (0 if addr else 1) else None
+
+
+def _member_shape(target, scope, tables):
+    """The (type, pointers, dims) of the member expression `target`, the operand of `&`; a parenthesised cast base `((T *)p)->f` is read as T."""
+    target = _unwrap(target)
+    m = CAST_BASE.match(target)
+    if m:
+        scope = dict(scope, _cast_base=(m.group(1), 1, 0))
+        target = "_cast_base" + target[m.end():]
+    return chain_shape(re.sub(r"\s+", "", target), scope, tables)
+
+
+def rule_d16(fn, out):
+    body = fn.src.lit[fn.lo:fn.hi]
+    if not WIDE_CAST.search(body):
+        return
+    d14 = {s for s, _ in cast_15c_sites(body)}
+    scope, tables, seen = None, None, set()
+    for m in WIDE_CAST.finditer(body):
+        p = m.end()
+        if p >= len(body) or m.start() in d14:
+            continue
+        width = PRIM_SIZE[m.group(1)]
+        member, offset_form = None, None
+        if body[p] == "&":
+            end, _ = _postfix_end(body, p + 1)
+            if end > 0:
+                member = body[p + 1:end]
+        elif body[p] == "(":
+            end = _group_end(body, p)
+            if end > 0:
+                inner = _unwrap(body[p + 1:end - 1])
+                if inner.startswith("&"):
+                    member = inner[1:]
+                else:
+                    offset_form = _byte_offset_parts(inner)
+        else:
+            continue
+        if end <= 0 or not STORE_AFTER.match(body, end) or (member is None and offset_form is None):
+            continue
+        if scope is None:
+            scope, tables = fn_scope(fn), file_tables(fn.src)
+            file_bodies(fn.src)
+            tables = ({k: v for k, v in tables[0].items() if k not in fn.src._ambiguous}, tables[1], tables[2])
+        ln = fn.src.line(fn.lo + m.start())
+        text = re.sub(r"\s+", " ", body[m.start():end])
+        if member is not None:
+            msg = _wide_member_store(member, width, scope, tables, file_bodies(fn.src))
+        else:
+            msg = _wide_offset_store(offset_form, width, scope, tables, file_bodies(fn.src))
+        if msg and (ln, text) not in seen:
+            seen.add((ln, text))
+            out.append((ln, fn.name, "D16", f"`{text}`: {msg} (refused 2026-11-08; the named macros are the allowed form)"))
+
+
+def _wide_member_store(member, width, scope, tables, bodies):
+    t = _unwrap(member)
+    if "->" not in t and "." not in t:
+        return None                              # a whole object or local, not a field
+    names = re.findall(r"(?:->|\.)\s*([A-Za-z_]\w*)", t)
+    if not names or set(names) & union_member_names(bodies) or PAD_FIELD.match(names[-1]):
+        return None
+    shape = _member_shape(t, scope, tables)
+    if shape is None or shape[2] or not isinstance(shape[0], str):
+        return None                              # unknown, or a whole array: a single field
+    size = 4 if shape[1] else PRIM_SIZE.get(shape[0])
+    if size is None or size >= width:
+        return None
+    return f"a {width}-byte store through a cast over the {size}-byte field `{names[-1]}`"
+
+
+def _wide_offset_store(parts, width, scope, tables, bodies):
+    base, off = parts
+    name = _shape_of_base(base, scope, tables)
+    if name is None or name not in bodies:
+        return None
+    layout = _record_layout(*bodies[name], bodies, tables[1])
+    if layout is None:
+        return None
+    covered = [f for f in layout[2] if f[0] < off + width and off < f[0] + f[1]]
+    if len(covered) < 2 or not all(f[3] for f in covered) or off + width > max(f[0] + f[1] for f in layout[2]):
+        return None
+    return f"a {width}-byte store through a cast at +{off:#x} covers the typed fields " + ", ".join(f"`{f[2]}`" for f in covered) + f" of {name}"
+
+
+FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_d12, rule_d13, rule_d14, rule_d15, rule_d16]
 
 
 # --- the file-level half of D8 (overlapping extern views) ---------------------------------------------
