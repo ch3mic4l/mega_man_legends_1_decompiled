@@ -1240,7 +1240,7 @@ void func_801074DC(StgRec *rec) {
     if (rec->f03 & 0x40) {
         rec->f08 = 1;
         rec->f09 = 8;
-        ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         ((StgMove *)rec)->pos.y += 0x20;
         ((StgMove *)rec)->fix.y = ((u32)((StgMove *)rec)->pos.y) << 16;
         func_800322A8((u8 *)rec, 0xC, 0);
@@ -1250,7 +1250,7 @@ void func_801074DC(StgRec *rec) {
         ((StgMove *)rec)->fix.y = (u32)height << 16;
         rec->f08 = 1;
         rec->f09 = 0;
-        ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: a halfword over state and f0B */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         func_800322A8((u8 *)rec, 0, 0);
     }
     rec->f15E = 0x4210;
