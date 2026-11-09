@@ -52,6 +52,7 @@ void functest_st05_func_8011CE1C(void);
 void functest_st13_func_801102D4(void);
 void functest_st13_func_8010C64C(void);
 void functest_shl_09_func_800D947C(void);
+void functest_st1d_func_80111C1C(void);
 void functest_st17_func_80102A44(void);
 void functest_st17_func_801069BC(void);
 void functest_st05_Stg_run_periodic_spawn(void);
@@ -572,6 +573,7 @@ static const struct {
     {"st13_func_80107D40", functest_st13_func_80107D40},
     {"stg_spawn_pass", functest_stg_spawn_pass},
     {"st13_func_80108090", functest_st13_func_80108090},
+    {"st1d_func_80111C1C", functest_st1d_func_80111C1C},
     {"st1d_func_80111D78", functest_st1d_func_80111D78},
     {"st1d_Stg_tile_restore_tick", functest_st1d_Stg_tile_restore_tick},
     {"st09_func_80105870", functest_st09_func_80105870},
