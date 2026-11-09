@@ -491,6 +491,7 @@ void func_8010AE00(StgRec *obj) {
  * again. Sound 0xD5 plays while +0xA6 is set. */
 void func_8010AFF8(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
+    s16 y;
 
     switch (obj->state) {
     case 0:
@@ -514,7 +515,8 @@ void func_8010AFF8(StgRec *obj) {
         if (func_8004B414((u8 *)obj) & 0xF00) {
             obj->f56 = (obj->f56 + 0x800) & 0xFFF;
         }
-        if (obj->pos.y - ((StgMove *)obj)->pos2.y >= 0 ? obj->pos.y - ((StgMove *)obj)->pos2.y >= 0x21 : ((StgMove *)obj)->pos2.y - obj->pos.y >= 0x21) {
+        y = obj->pos.y;
+        if (y - ((StgMove *)obj)->pos2.y >= 0 ? y - ((StgMove *)obj)->pos2.y >= 0x21 : ((StgMove *)obj)->pos2.y - y >= 0x21) {
             ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
             ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
             obj->f56 = (obj->f56 + 0x800) & 0xFFF;
@@ -727,7 +729,7 @@ void func_8010B6C8(StgRec *obj) {
         hit = func_8004B414((u8 *)obj) & 0x2000;
         obj->f46 += obj->f4E;
         if (hit || LIFT_SUB(obj)->ground >= y) {
-            top = (u16)LIFT_SUB(obj)->ground;
+            top = (u16)LIFT_SUB(obj)->ground; /* the (u16) is the asm's lhu: 1 differing line without it (formlint) */
             obj->state = 3;
             obj->fAC = 12;
             LIFT_SUB(obj)->timer = 0x2D;
@@ -995,6 +997,7 @@ void func_8010BED4(StgRec *obj) {
         func_8002FEA4((u8 *)obj, 0, obj->f46, 0);
         obj->f46 += obj->f4E;
         if ((func_8004B414((u8 *)obj) & 0x1000) || obj->pos.y >= sub->ground) {
+            /* sub->ground is read again here: a local gives 20 differing lines, 412 -> 420 B; the (u16) is the asm's lhu, 1 differing line without it (formlint) */
             top = (u16)sub->ground;
             obj->state = 2;
             obj->fAC = 8;
@@ -1022,7 +1025,7 @@ extern SVECTOR D_80122458[1];
  * 4 and 1 are set and 0x40 cleared. */
 void func_8010C070(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
-    u16 count;
+    s32 count;
     u32 dx, dz;
 
     switch (obj->state) {
