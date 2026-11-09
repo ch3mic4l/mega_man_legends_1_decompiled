@@ -4945,8 +4945,8 @@ a certain one. `StgRec` fields stay as they are.
 
 ## m7-retry20b
 
-Naming pass on the st1e and st02 functions made MATCHING in this task (branch swfix, base `37029f7f9`). Comments shortened and
-reworded around scale and colour; locals and parameters were already named. None is renamed: each is a stage object's init or
+Naming pass on the st1e, st02 and st13 functions made MATCHING in this task (branch swfix, base `37029f7f9`). Comments shortened and
+reworded (st13 locals renamed after the MATCHING st1a copies). None is renamed: each is a stage object's init or
 step handler whose object is not identified, and `func_80101930` has callers not all known. st10 `Stg_near_actor_init` was
 already named and commented.
 
@@ -4955,3 +4955,5 @@ already named and commented.
 | `st1e` | `func_80101930` | none (the "proposed" name is dropped from the comment; not certain) |
 | `st1e` | `func_80101CB8`, `func_80101600`, `func_80101844` | none |
 | `st02` | `func_801028C8` | none |
+| `st13` | `func_80100DDC` | `t` → `hit_meter`, `r2` → `bearing`, `a2` → `damage`, `s1` → `start_recoil` |
+| `st13` | `func_801012E8` | `pl` → `player`, `ang` → `new_heading`, `hit` → `in_window`, `w36` → `action_wait`, `w38` → `flagged_frames`, `w34` → `step_wait`, `a56` → `heading_bits`, `a5E` → `reference_bits`, `diff` → `heading_delta`, `adiff` → `delta_magnitude` |
