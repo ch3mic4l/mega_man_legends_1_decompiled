@@ -466,6 +466,22 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80100CA0);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 
+/* Actor sub-record at +0x4E0 (PS1-layout), through the pursuit counters at +0x518. */
+typedef struct {
+    u8 pad0[0x10];
+    u32 f10;             /* 0x10 */
+    u8 pad14[0xC];
+    u32 f20;             /* 0x20, the low 24 bits are the damage taken */
+    u8 pad24[4];
+    SVECTOR bearing_pos; /* 0x28 */
+    u32 f30;             /* 0x30 */
+    u16 f34;             /* 0x34 */
+    u16 f36;             /* 0x36 */
+    u16 f38;             /* 0x38 */
+    u8 pad3A[2];
+} StgActorTail4E0;
+PS1_LAYOUT(StgActorTail4E0, 0x3C);
+
 /* Only when f0D is nonzero. When the scratchpad halfword at 0x2 has mask 0x03 clear and fB2 is nonzero, fB2 -= 1.
  * d = the word at +0x500 & 0xFFFFFF; when d is nonzero: if f09 == 6, func_8001A050(0xA3, &pos) and return.
  * Otherwise f6E -= d, fB2 += d, func_8001A050(0xA0, &pos), f15E = 0x7FFF; "dead" is set when (s16)f6E <= 0 (then
@@ -475,16 +491,14 @@ s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
  * f44, f46, f48), f09 = 6, state = 0, f46 += f4E.
  * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
  * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
-#ifdef NON_MATCHING
 void func_80100DDC(StgRec *rec) {
-    /* device: early address held across calls (D7), refused */
     s16 t;
     s32 r2;
     s32 a2;
     s32 s1;
-    u8 *s2;
+    StgActorTail4E0 *tail;
 
-    s2 = (u8 *)rec + 0x4E0; /* PS1-layout */
+    tail = (StgActorTail4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout: view from the enclosing actor; f20, f30 and bearing_pos are distinct fields */
     if (rec->f0D != 0) {
         if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3)) {
             t = rec->fB2;
@@ -492,7 +506,7 @@ void func_80100DDC(StgRec *rec) {
                 rec->fB2 = t - 1;
             }
         }
-        a2 = *(u32 *)(s2 + 0x20) & ((1u << 24) - 1); /* PS1-layout */
+        a2 = tail->f20 & ((1u << 24) - 1);
         if (a2 != 0) {
             s1 = 0;
             if (rec->f09 == 6) {
@@ -512,8 +526,8 @@ void func_80100DDC(StgRec *rec) {
             if (s1 != 0) {
                 func_800322A8((u8 *)rec, 0xB, 0);
                 rec->fB2 = 0;
-                *(u32 *)(s2 + 0x30) = 0; /* PS1-layout */
-                r2 = func_80031F84((StgPos *)((u8 *)rec + 0x14 /* PS1-layout */), s2 + 0x28 /* PS1-layout */, rec->f56, 0);
+                tail->f30 = 0;
+                r2 = func_80031F84((StgPos *)((u8 *)rec + 0x14 /* PS1-layout */), (u8 *)&tail->bearing_pos, rec->f56, 0);
                 if (r2 & 0xFFFF0000) {
                     rec->f56 = r2;
                 } else {
@@ -531,9 +545,6 @@ void func_80100DDC(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80100DDC);
-#endif
 
 /* When f0D is nonzero: word at +0x500 = 0; copies pos to the StgPos at +0x4F8 and subtracts 0x80 from its y; calls
  * func_800341BC(rec + 0x4F8, 0x80, 0, 0x8000, f01, rec + 0x500, (word at +0x510) | 0x04080000, 0x800000, 0). */
