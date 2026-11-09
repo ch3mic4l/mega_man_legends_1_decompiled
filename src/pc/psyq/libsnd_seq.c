@@ -265,9 +265,9 @@ static void note_off(int a, int s, int ch, int key) {
  *  2. [M: Redux fixtures A1-A5, replay groups] else steal the voice with the lowest current envelope level, held or releasing
  *     alike (a just-keyed voice still in its attack goes before older sustained ones, and a releasing voice at a high level is
  *     passed over), then the one keyed on first, then the lowest;
- *  3. voices keyed on in this same tick are the last resort: only with no other candidate, in the same order [M: A4a, the 16th
- *     note of one tick takes voice 0; the jingle replay, 13 of 15 groups if these voices compete in rule 2]. [?] a second overflow
- *     in one tick (17 notes) is unmeasured.
+ *  3. voices keyed on in this same tick are the last resort: only with no other candidate [M: A4a, the 16th note of one tick takes
+ *     voice 0; the jingle replay, 13 of 15 groups if these voices compete in rule 2, 14 of 15 with this rule]; among them the same
+ *     order [A: A4a is a full tie, voice 0]. [?] a second overflow in one tick (17 notes) is unmeasured.
  * A held voice whose tone priority (VAB tone byte +0) is above the new note's is never taken, and a lower priority goes first
  * [?: the fixtures' tones are all priority 0]; with no candidate the new note is dropped. */
 static int voice_free(int v) {
@@ -303,7 +303,8 @@ static void note_on(int a, int s, int ch, int key, int velocity) {
     Track *t = track(a, s);
     PcSndTone tone;
     int i, v, address, limit = clamp(pc_snd_reserved_voices(), PC_SPU_VOICES);
-    /* [A] all matching tones layer, each on its own voice (pick() above) */
+    /* [A] all matching tones layer, each on its own voice while another candidate exists; with none, rule 3 of pick() can take the
+     * note's own earlier tone [?] */
     for (i = 0; i < 16; i++) {
         if (!pc_snd_bank_tone(accesses[a].bank, t->channel[ch].program, i, &tone) || key < tone.low || key > tone.high) continue;
         address = SsUtGetVagAddr(accesses[a].bank, tone.vag);
