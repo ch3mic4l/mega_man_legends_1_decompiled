@@ -123,7 +123,8 @@ static u8 *src_ptr(Img *m, u32 addr) {
 
 /* the effect of a hit entry on the record image, by class */
 static void effect(Img *m, u32 cls, const u8 *e) {
-    u32 p4 = get32(e + 4), p8 = get32(e + 8), pc = get32(e + 12); /* PS1-layout: the 16-byte table entry */
+    /* PS1-layout: the entry's words at +4, +8 and +0xC */
+    u32 p4 = get32(e + 4), p8 = get32(e + 8), pc = get32(e + 12);
 
     switch (cls) {
     case 0x20:
