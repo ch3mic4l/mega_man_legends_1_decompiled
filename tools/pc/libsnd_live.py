@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The live game against the Redux capture over the game-over jingle (D9 S13; docs/pc-port.md, "Game-over jingle").
 
-    .venv/bin/python tools/pc/libsnd_live.py LOG JSON [--before N] [--after N]
+    .venv/bin/python tools/pc/libsnd_live.py LOG JSON [--before N] [--after N] [--require-evidence]
 
 LOG is the stderr of `pc_game --trace-sound --audio-wav ...` (the `snd call`, `snd key` and `snd voice` lines; local, gitignored),
 JSON the Redux capture `tools/pc/redux_libsnd.py` wrote (build/pc/libsnd-gover.json). Both are put on one clock: frame 0 is the
@@ -15,7 +15,13 @@ game's `SsSepOpen(0x8013B000, 4, 1)` on each side (the playback start). Compared
   tagged A when one side keys a voice it still holds on, else B), the start addresses and pitches as multisets, the ADSR.
 
 Each difference is printed with the rule that explains it (see RULES). Counts, frames, voices, SPU RAM addresses and register values
-only; nothing of the game. Exit 0 always (a report, not a gate), 2 a setup error.
+only; nothing of the game. Exit 0 (a report, not a gate), 2 a setup error.
+
+`--require-evidence` (the S13 acceptance; the log then also needs `--trace-state` for its `seq 0/0 playing` lines) makes the same report a
+check that the comparison was not empty: after the report, one `required evidence:` line with the counts and a last line
+`libsnd-live: evidence PASS (...)` (exit 0) or `libsnd-live: evidence FAIL (missing: ...)` (exit 1). It fails with no game call compared
+besides the anchor itself, no sequencer key on on either side, no key-on voice record on either side, no Redux EOS after the anchor, or no
+live `seq 0/0 playing 0` after the anchor. It checks that the evidence exists; the differences stay the report's, with their rules.
 """
 import argparse
 import collections
@@ -62,10 +68,11 @@ CALL = re.compile(r"snd call vblank=(\d+) tick=(\d+) in=([01]) (\S+)((?: -?\d+)*
 KEY = re.compile(r"snd key vblank=(\d+) tick=(\d+) in=([01]) (on|off) mask=0x([0-9a-f]+)")
 VOICE = re.compile(r"snd voice vblank=(\d+) tick=(\d+) v=(\d+) start=0x([0-9a-f]+) pitch=0x([0-9a-f]+) adsr1=0x([0-9a-f]+) "
                    r"adsr2=0x([0-9a-f]+) vl=0x([0-9a-f]+) vr=0x([0-9a-f]+)")
+ENDED = re.compile(r"seq 0/0 playing 0 at .*\bvblank=(\d+)")       # --trace-state: SsIsEos(0, 0) turned to 0
 
 
 def read_log(path):
-    calls, keys, voices = [], [], []
+    calls, keys, voices, ended = [], [], [], []
     for line in open(path, errors="replace"):
         m = CALL.search(line)
         if m:
@@ -80,9 +87,13 @@ def read_log(path):
         if m:
             voices.append({"frame": int(m[1]), "voice": int(m[3]), "addr": int(m[4], 16), "pitch": int(m[5], 16),
                            "adsr1": int(m[6], 16), "adsr2": int(m[7], 16)})
+            continue
+        m = ENDED.search(line)
+        if m:
+            ended.append(int(m[1]))
     if not calls:
         raise SetupError(f"{path}: no `snd call` lines (run pc_game with --trace-sound)")
-    return calls, keys, voices
+    return calls, keys, voices, ended
 
 
 def anchor(calls, args_of):
@@ -104,15 +115,21 @@ def norm(fn, args, n, live=False):
     return out
 
 
-def main():
+def voices_in(masks):
+    return sum(bin(m).count("1") for m in masks)
+
+
+def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("log")
     ap.add_argument("json")
     ap.add_argument("--before", type=int, default=420, help="frames before the playback start (default 420)")
     ap.add_argument("--after", type=int, default=520, help="frames after it (default 520)")
-    a = ap.parse_args()
+    ap.add_argument("--require-evidence", action="store_true",
+                    help="the S13 acceptance: exit 1 unless calls, key ons, voice records and the EOS exist on both sides")
+    a = ap.parse_args(argv)
     try:
-        calls, keys, voices = read_log(a.log)
+        calls, keys, voices, ended = read_log(a.log)
         doc = json.load(open(a.json))
     except (OSError, ValueError, SetupError) as e:
         print(f"libsnd-live: setup error: {e}")
@@ -121,7 +138,7 @@ def main():
         live0 = anchor([c for c in calls if not c["lib"]], lambda c: [x & 0xFFFFFFFF for x in c["args"]])
         rgame = lc.game_calls(doc)
         red0 = anchor(rgame, lambda c: list(c["args"]))
-    except (SetupError, lc.SetupError, KeyError) as e:
+    except (SetupError, lc.SetupError, KeyError, TypeError, AttributeError) as e:
         print(f"libsnd-live: setup error: {e}")
         return 2
     print(f"anchor: SsSepOpen(0x8013B000, 4, 1) at Redux frame {red0}, live vblank {live0} (Redux minus live {red0 - live0})")
@@ -202,7 +219,7 @@ def main():
         print(f"  live first key off {loff[0][0]:+d} mask {loff[0][1]:06x}")
 
     # ---- the key-on voice records, per key-on group (one tick's key ons) ----
-    rv = [v for v in doc["voices"] if 0 <= v["frame"] - red0 <= red_end]
+    rv = [v for v in doc.get("voices") or [] if 0 <= v["frame"] - red0 <= red_end]
     lv = [v for v in voices if 0 <= v["frame"] - live0 <= red_end]
     print(f"key-on voice records 0..{red_end}: Redux {len(rv)}, live {len(lv)}")
 
@@ -270,6 +287,19 @@ def main():
     print(f"  key ons on the same voice: {same_voice} of Redux {len(rv)} / live {len(lv)}; "
           f"tally: " + (", ".join(f"{k} x{n}" for k, n in sorted(tally.items())) or "none"))
     print("rules: " + "; ".join(f"{k} = {v}" for k, v in RULES.items()))
+    if a.require_evidence:
+        live_end = [f - live0 for f in ended if f > live0]
+        have = {"game call compared besides the anchor": eq - 1,
+                "Redux sequencer key on": voices_in(t[2] for t in rt), "live sequencer key on": voices_in(t[2] for t in lt),
+                "Redux key-on voice record": len(rv), "live key-on voice record": len(lv),
+                "Redux EOS after the anchor": len(eos), "live EOS after the anchor": len(live_end)}
+        ends = f"; EOS Redux {red_end:+d}, live {live_end[0]:+d}" if eos and live_end else ""
+        print("required evidence: " + ", ".join(f"{what} {max(n, 0)}" for what, n in have.items()) + ends)
+        absent = [what for what, n in have.items() if n <= 0]
+        if absent:
+            print(f"libsnd-live: evidence FAIL (missing: {'; '.join(absent)})")
+            return 1
+        print(f"libsnd-live: evidence PASS ({eq} game calls compared, {len(rv)} Redux / {len(lv)} live voice records)")
     return 0
 
 
