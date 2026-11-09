@@ -963,7 +963,10 @@ void func_801091EC(StgRec *, void *);
 
 /* Per-frame step of an st17 object (queued-object table entry), as the st0a and st1a ones with another table: saves pos, fix, rot and
  * fAC, calls the state handler D_8011B844[f08] and func_801091EC with the cursor at +0x4E0, then func_800322A8 (animation change, the
- * cursor's f02 as third argument) if fAC changed, else func_80032488. */
+ * cursor's f02 as third argument) if fAC changed, else func_80032488.
+ * FUNCTIONAL: this C matches, but the StgTabRec * goes to void * parameters, so the 2+ calls ruling does not cover it; the handlers
+ * and func_801091EC view the record as other types (docs/hard-m7-ptrpass3.md). The PS1 build is INCLUDE_ASM. */
+#ifdef NON_MATCHING
 void func_80108A28(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 new_anim; /* byte-wide as fAC and fAD are: a wider local changes one line of the compare (formlint) */
@@ -983,6 +986,9 @@ void func_80108A28(ObjHdr *h) {
         func_80032488((StgRec *)h);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108A28);
+#endif
 
 void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2);
