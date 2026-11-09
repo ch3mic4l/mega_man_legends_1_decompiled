@@ -338,11 +338,11 @@ static void test_reverb_tone_mode(void) {
         u8 *t = h + 0x820 + i * 32;                     /* PS1-layout: the tone records */
 
         memset(t, 0, 32);
-        t[1] = i == 0 ? 4 : 0;                          /* mode */
-        t[2] = 0x7F;
-        t[4] = 60;
-        t[7] = 127;                                     /* key range 0..127 */
-        put16(t + 0x16, (u32)i + 1);
+        t[1] = i == 0 ? 4 : 0;                          /* PS1-layout: mode */
+        t[2] = 0x7F;                                    /* PS1-layout: volume */
+        t[4] = 60;                                      /* PS1-layout: centre note */
+        t[7] = 127;                                     /* PS1-layout: key range 0..127 */
+        put16(t + 0x16, (u32)i + 1);                    /* PS1-layout: VAG number */
     }
     EQ(SsVabOpenHeadSticky(h, 2, 0x20000), 2);
     EQ(pc_spu_reverb_get().enable, 0);

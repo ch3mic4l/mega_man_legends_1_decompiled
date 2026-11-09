@@ -80,8 +80,8 @@ Scheduled by the orchestrator, not run by a lane. Input script: the `$P` presses
 1. **Register values** (cheap, decides the [A] items). Extend `redux/libsnd_probe.lua`'s passive SPU Write breakpoint with one
    line per store that changes the value, for `1F801D84/86` (`vLOUT/vROUT`), `D98/9A` (EON), `DA2` (mBASE), `DAA` (SPUCNT bit
    7) and `DC0..DFE`. Command: `.venv/bin/python tools/pc/redux_libsnd.py $P --until-pass 7600 --timeout 1500 --out
-   build/pc/libsnd-reverb`, the `--press` route the game-over capture used. Runtime a few minutes (headless, emulated
-   speed). It answers the type-to-preset mapping, which of `SsSetRVol`/`SsUtSetReverbDepth` programs the output and at what
+   build/pc/libsnd-reverb` (the tool the game-over capture was made with; these presses and `--until-pass` are the PC path's, to be
+   checked against the Redux route). Runtime not measured; the `--timeout` is a bound. It answers the type-to-preset mapping, which of `SsSetRVol`/`SsUtSetReverbDepth` programs the output and at what
    scale, and the EON mask per voice during the jingle.
 2. **Work-area contents** (decides the core itself). SPU RAM decoded transiently from Redux save states, as the bank study did
    (`docs/sound-d9-study.md`, "Bank RAM and SPU RAM"), at a few vblanks inside the jingle, against `pc_game`'s work area at the
