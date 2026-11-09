@@ -3560,7 +3560,7 @@ void func_80112C98(StgRec *obj, StgRec *scene, StgRec *cursor) {
 void func_80112D7C(StgRec *obj, StgRec *scene, StgRec *cursor) {
     if (scene->f09 == 0x20 && scene->f10 == 1) {
         obj->fAC = 6;
-        *(u16 *)((u8 *)cursor + 0x2) = 0; /* PS1-layout; matching: the combined f02/f03 halfword clear (separate named byte clears change twelve listing lines and grow the function from 116 to 120 bytes) */
+        STG_SET_BYTE_PAIR(cursor->f02, cursor->f03, 0, 0);
         func_801130A8(obj, cursor, 2);
         cursor->f0B = 2;
         obj->f09 = 5;
@@ -3621,14 +3621,14 @@ void func_80112F48(StgRec *obj, StgRec *scene, StgRec *cursor) {
     case 0:
         if (scene->f10 == 0x3F) {
             obj->fAC = 7;
-            *(u16 *)((u8 *)cursor + 0x2) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(cursor->f02, cursor->f03, 0, 0);
             obj->state++;
         }
         break;
     case 1:
         if (obj->fA4 == 0xD) {
             obj->fAC = 7;
-            *(u16 *)((u8 *)cursor + 0x2) = 0xD; /* PS1-layout */
+            STG_SET_BYTE_PAIR(cursor->f02, cursor->f03, 0xd, 0);
             obj->state++;
         }
         break;
