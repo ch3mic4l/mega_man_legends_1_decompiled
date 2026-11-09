@@ -1622,7 +1622,8 @@ void func_80102888(ObjHdr *obj) {
 
 void func_80102914(StgRec *arg0);
 
-/* f54 = f56 = f58 = 0, f158 = 0x02000200, the word at 0x15C = 0x42100200, f08++, then func_80102914(arg0). */
+/* Init step: clears the rotation (f54, f56, f58), sets scale (f158, scale z 0x200) and colour 0x4210,
+ * steps f08 and runs func_80102914 on the record. */
 void func_801028C8(StgRec *rec) {
     rec->f58 = 0; /* matching: the rotation stores in the order z, x, y (coordinate order changes three listing lines) */
     rec->f54 = 0;
