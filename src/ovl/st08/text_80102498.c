@@ -1749,6 +1749,8 @@ PS1_LAYOUT(St08Helper, 0x48);
 /* Init state of one of a pair of moving stage objects (f03 picks which, 0 or 1): places it at
  * x = (f03 ^ 1) << 8, z = 0x328 and a height by f03, sets its motion words and spawns a linked
  * helper record (func_80031734) that points back at it. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the St08Words70 view over f74 + pad75 has no ruling, and st08 gives no real field (+0x74 is only cleared as a word, never read as one; +0x75..0x77 are never touched); kept as the PC body, the PS1 build is INCLUDE_ASM. */
 void func_801055A4(StgRec *rec) {
     StgSub348 *sub;
     St08Words70 *words = (St08Words70 *)((u8 *)rec + 0x70); /* PS1-layout */
@@ -1798,6 +1800,9 @@ void func_801055A4(StgRec *rec) {
     STG_SET_HALF_PAIR(sub->f8, sub->fA, 0, 0);
     rec->f09++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_801055A4);
+#endif
 
 extern u8 D_800C4C48[]; /* the scene record: +0x0A and +0x0B are the two bytes the message-window code steps */
 
@@ -1923,6 +1928,8 @@ void func_800322A8(u8 *, s32, s32);
 /* Init: places the object at (0x1F4, -1, -0xA0) facing 0x400, clears its motion words, copies position and rotation to their
  * saved copies and the position to both fixed-point copies, sets scale 0x200 and colour 0x4210, starts animation 0 and
  * advances f09. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the St08Words70 view over f74 + pad75 has no ruling, and st08 gives no real field (+0x74 is only cleared as a word, never read as one; +0x75..0x77 are never touched); kept as the PC body, the PS1 build is INCLUDE_ASM. */
 void func_80105C2C(StgRec *r) {
     St08Words70 *words = (St08Words70 *)((u8 *)r + 0x70); /* PS1-layout */
     s32 fx;
@@ -1963,6 +1970,9 @@ void func_80105C2C(StgRec *r) {
     STG_SET_HALF_PAIR(r->f350, r->f352, 0, 0);
     r->f09 += 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105C2C);
+#endif
 
 extern u8 D_800C4C53;
 extern s32 D_800C4C58;
@@ -2107,6 +2117,8 @@ PS1_LAYOUT(StgInward348, 0xC);
 /* Init state of an object that enters from a random side (x = +-700, z = 600) facing inward (f56) and drifting toward
  * the middle (f44). Clears its motion, places it at y = -1 then y = -100, resets the +0x348 block, allocates an optional
  * child that points back at it, then advances f09. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the St08Words70 view over f74 + pad75 has no ruling, and st08 gives no real field (+0x74 is only cleared as a word, never read as one; +0x75..0x77 are never touched); kept as the PC body, the PS1 build is INCLUDE_ASM. */
 void Stg_init_inward_slide(StgRec *rec) {
     StgInward348 *sub;
     St08Words70 *words = (St08Words70 *)((u8 *)rec + 0x70); /* PS1-layout */
@@ -2177,6 +2189,9 @@ void Stg_init_inward_slide(StgRec *rec) {
     sub->f8 = 0;
     rec->f09 += 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", Stg_init_inward_slide);
+#endif
 
 extern u8 D_800C4C52[]; /* the scene record's byte counter at +0x52 (the addend is D_800C4C53) */
 extern s32 D_800C4C54[];
