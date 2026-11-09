@@ -263,6 +263,15 @@ PS1_LAYOUT(StgBrightness12, 0x1E0);
 void func_8010EBC0(StgRec *, u8 *, s32, s32);
 extern u32 D_8011BE08[];
 
+/* The head of the record behind the sub_words argument, as these handlers use it (PS1-layout, partial): flags at 0x14, the random halfword refreshed every frame at 0x16, the step counter at 0x18. */
+typedef struct {
+    u8 pad00[0x14];
+    u16 flags;      /* 0x14 */
+    s16 f16;        /* 0x16 */
+    s16 step;       /* 0x18 */
+} StgSubWords;
+PS1_LAYOUT(StgSubWords, 0x1A);
+
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and fAD = fAC, stores rand() in the halfword at
  * sub_words + 0x16, calls func_8010EBC0(obj, sub_words, 0xC, 0x4210) and D_8011BE08[f08](obj, sub_words). Then
  * calls func_800322A8(obj, fAC, 0) when fAC differs from fAD, else func_80032488(obj), and
@@ -272,7 +281,7 @@ void func_8010C880(StgRec *obj, s32 *sub_words) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->fAD = *(u8 *)&obj->fAC;
-    *(s16 *)((u8 *)sub_words + 0x16) = rand(); /* PS1-layout */
+    ((StgSubWords *)sub_words)->f16 = rand();
     func_8010EBC0(obj, (u8 *)sub_words, 0xC, 0x4210);
     PS1_FN(StgFn2, D_8011BE08[obj->f08])(obj, (s32 *)sub_words);
     if (*(u8 *)&obj->fAC != obj->fAD) {
@@ -3149,7 +3158,7 @@ void func_80111D54(StgRec *obj, s32 *sub_words) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    *(s16 *)((u8 *)sub_words + 2) = rand(); /* PS1-layout */
+    ((StgDrift *)sub_words)->f2 = rand();
     PS1_FN(StgFnFx, D_8011C204[obj->f03])(obj, (StgDrift *)sub_words);
     obj->f1C = (u32)(s32)obj->pos.x << 0x10; /* pos.x is re-read for the halfword copy below; a local changes 20 lines, 300 -> 296 B */
     obj->f20 = (u32)(s32)obj->pos.y << 0x10; /* pos.y is re-read for the halfword copy below; a local changes 20 lines, 300 -> 296 B */
