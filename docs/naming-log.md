@@ -5997,3 +5997,4 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | --- | --- | --- | --- | --- |
 | `func_8010EB70` | `ovl/st14/text_8010CB98.c` | rewritten, short | `sub` is `body` | type `St14Countdown` is now `St14Area4E0` (it also holds the distance and the threshold count); fields `target_pos`, `distance`, `threshold_hits` |
 | `func_80110018` | `ovl/st09/text_8010A13C.c` | rewritten, short | `fl` is `flags_tab`, `fv` is `flags`, `m` is `state` | none |
+| `func_8010648C` | `ovl/st00/text_801053B8.c` | rewritten, short | `r` gone, `v` is `hit_points` | type `StgTail348W` (the word at +0x384); `StgRec.fFF` |
