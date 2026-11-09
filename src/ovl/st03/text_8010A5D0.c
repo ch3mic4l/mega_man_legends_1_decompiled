@@ -205,6 +205,7 @@ typedef struct {
 typedef struct {
     s32 a, b, c, d;
 } Quad4;
+PS1_LAYOUT(Quad4, 0x10);
 extern Quad4 D_8011CA98[];
 extern u8 D_80117084[];
 extern u8 D_80117090[];

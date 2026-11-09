@@ -392,6 +392,7 @@ void func_8010D0F4(ObjHdr *hdr) {
 typedef struct {
     s32 a, b, c, d;
 } Quad4;
+PS1_LAYOUT(Quad4, 0x10);
 extern Quad4 D_8011CAC8[];
 extern u8 D_80117128[];
 extern u8 D_80117134[];
