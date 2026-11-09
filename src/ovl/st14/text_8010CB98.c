@@ -1257,7 +1257,8 @@ extern u32 D_80115DE4[];
 /* The area at +0x4E0 of this boss record as its per-frame code uses it (PS1-layout). */
 typedef struct {
     u8 pad0[4];
-    u8 target_pos[0x80]; /* 0x04, the position handed to func_800302E4 */
+    StgPos target_pos;   /* 0x04, the position handed to func_800302E4 */
+    u8 pad0C[0x78];
     s32 distance;        /* 0x84, func_800302E4's result */
     u16 timer;           /* 0x88 */
     u16 count;           /* 0x8A */
@@ -1291,7 +1292,7 @@ void func_8010EB70(StgRec *rec) {
             body->threshold_hits = body->threshold_hits + 1;
         }
     }
-    body->distance = func_800302E4((u8 *)&rec->pos, body->target_pos);
+    body->distance = func_800302E4((u8 *)&rec->pos, (u8 *)&body->target_pos);
     PS1_FN(StgFn, D_80115DC8[rec->f09])(rec);
     if (rec->f08 != 2) {
         anim = rec->fAC;
