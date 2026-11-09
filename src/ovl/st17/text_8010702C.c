@@ -231,9 +231,7 @@ extern u32 D_8011B618[];
 
 /* Restarts the first text script of the cursor record: index f4 and delay f5
  * to 0, script address f8 from D_8011B618[script_index]. */
-void func_80107478(u8 *cursor_bytes, s32 script_index) {
-    StgTxtCur *cursor = (StgTxtCur *)cursor_bytes;
-
+void func_80107478(StgTxtCur *cursor, s32 script_index) {
     cursor->f4 = 0;
     cursor->f8 = D_8011B618[script_index];
     cursor->f5 = 0;
@@ -243,18 +241,14 @@ extern u32 D_8011B63C[];
 
 /* Restarts the second text script of the cursor record: index f6 and delay f7
  * to 0, script address fC from D_8011B63C[script_index]. */
-void func_80107498(u8 *cursor_bytes, s32 script_index) {
-    StgTxtCur *cursor = (StgTxtCur *)cursor_bytes;
-
+void func_80107498(StgTxtCur *cursor, s32 script_index) {
     cursor->f6 = 0;
     cursor->fC = D_8011B63C[script_index];
     cursor->f7 = 0;
 }
 
 /* Steps two text scripts of record_bytes (first: pointer f8, index f4, wait f5; second: pointer fC, index f6, wait f7). When the wait byte is 0 and the byte at the index is not 0x7E: (a 0x7F byte first resets the index to 0) calls func_8002D320(rec f88, 0x110010 (0x130012 for the second), func_8002D404(byte, 0x33, 0x37, 5)), loads the wait from the next byte and advances the index by 2. A nonzero wait is decremented. */
-void func_801074B8(u8 *obj_bytes, u8 *record_bytes) {
-    StgTxtCur *t = (StgTxtCur *)record_bytes;
-
+void func_801074B8(u8 *obj_bytes, StgTxtCur *t) {
     /* The text pointer is re-read at every use (a local copy changes the register use and the load order). */
     if (t->f5 == 0) {
         if (PS1_P(s8, t->f8)[t->f4] != 0x7E) {
@@ -284,32 +278,30 @@ void func_801074B8(u8 *obj_bytes, u8 *record_bytes) {
 
 void func_80033A28(u8 *rec);
 void func_8003346C(u8 *rec);
-void func_801074B8(u8 *, u8 *);
+void func_801074B8(u8 *, StgTxtCur *);
 extern u8 D_800C4C48[];
 
 /* State handler with t = rec + 0x4E0 and scene = D_800C4C48. Copies pos, fix, rot to pos2, fix2, rot2, then switches on f08.
  * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, f78, f44, f46, f48, f0C, f0D = 0, func_80107478(t, 0), func_80107498(t, 0), func_800322A8(rec, 1, 0), f08++.
  * 2: f48 = 0x20, f08++, then as 3: func_8002FEA4(rec, f48, 0, 0), func_80032488(rec). 1 and 4: func_80033A28(rec), func_8003346C(rec).
  * If scene byte +9 == 6: by the scene word at +0x10: 0x2D, 0xA0, 0xC8: func_80107478(t, 1); 0x35, 0xA8, 0xD0: func_80107478(t, 0); 0x41: func_80107498(t, 2); 0x96, 0xE6: func_80107498(t, 0); 0xDA: func_80107498(t, 1). Then func_801074B8(rec, t). */
-#ifdef NON_MATCHING
 void func_8010761C(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    u8 *t;
-    u8 *sc;
+    StgTxtCur *t;
+    SceneRec *sc;
     s32 v;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    sc = D_800C4C48;
-    t = (u8 *)obj + 0x4E0; /* PS1-layout */
+    sc = (SceneRec *)D_800C4C48;
+    t = (StgTxtCur *)obj->f4E0;
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, 0);
         obj->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
+        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
         obj->f15E = 0x4210;
         obj->f78 = 0;
         obj->f44 = 0;
@@ -336,8 +328,8 @@ void func_8010761C(ObjHdr *h) {
         func_8003346C((u8 *)obj);
         break;
     }
-    if (sc[9] == 6) {
-        v = *(s32 *)(sc + 0x10); /* PS1-layout */
+    if (sc->f09 == 6) {
+        v = sc->f10;
         /* one test per value, in the original's order: grouped with || (identical bodies merged), cc1 compiles a different chain */
         if (v == 0x2D) {
             func_80107478(t, 1);
@@ -363,9 +355,6 @@ void func_8010761C(ObjHdr *h) {
         func_801074B8((u8 *)obj, t);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_8010761C);
-#endif
 
 void func_80107AEC(void *arg0, void *arg1);
 extern u32 D_8011B648[];

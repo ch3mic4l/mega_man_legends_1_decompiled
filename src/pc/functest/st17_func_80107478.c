@@ -21,8 +21,8 @@
 
 #include "ovl/stgrec.h"
 
-void st17__func_80107478(u8 *, s32);
-void st17__func_80107498(u8 *, s32);
+void st17__func_80107478(void *, s32);
+void st17__func_80107498(void *, s32);
 void st17__func_801084C4(u8 *, s32);
 void st17__func_801084E4(u8 *, s32);
 void st17__func_801098B4(u8 *, s32);
