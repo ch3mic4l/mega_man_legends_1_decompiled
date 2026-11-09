@@ -1990,19 +1990,19 @@ void func_8010E520(StgRec *r) {
 
 /* Takes a record from func_80031734; when there is one it gets f03 = 2, f00 and f02 copied from this record, f38 copied with y lowered by 0x50, f09 = 0, f0B = 0 and the word at +0x44 = this record's PS1 address, then func_8002F9C4(new, new + 3). In that case this record also gets f03 = 1, func_8002F9C4(rec, rec + 3), the eight words at +0x18 set to the identity and RotMatrixY((s8)f0F * 64), f09 = 0. */
 void func_8010E6C4(StgRec *r) {
-    StgRec *temp_v0;
+    StgRec *child;
 
-    temp_v0 = (StgRec *)func_80031734();
-    if (temp_v0 != NULL) {
-        temp_v0->f00 = r->f00;
-        temp_v0->f03 = 2;
-        temp_v0->f02 = r->f02;
-        temp_v0->f38 = r->f38;
-        temp_v0->f38.y = r->f38.y - 0x50;
-        temp_v0->f09 = 0;
-        temp_v0->f0B = 0;
-        *(u32 *)((u8 *)temp_v0 + 0x44) = PS1_A(r); /* PS1-layout */
-        func_8002F9C4((u8 *)temp_v0, (u8 *)temp_v0 + 3);
+    child = (StgRec *)func_80031734();
+    if (child != NULL) {
+        child->f00 = r->f00;
+        child->f03 = 2;
+        child->f02 = r->f02;
+        child->f38 = r->f38;
+        child->f38.y = r->f38.y - 0x50;
+        child->f09 = 0;
+        child->f0B = 0;
+        *(u32 *)((u8 *)child + 0x44) = PS1_A(r); /* PS1-layout */
+        func_8002F9C4((u8 *)child, (u8 *)child + 3);
         r->f03 = 1;
         /* PS1-layout: +0x3, +0x1C, +0x20, +0x24, +0x28, +0x2C, +0x30, +0x34, +0xF, +0x18 */
         func_8002F9C4((u8 *)r, (u8 *)r + 3);
