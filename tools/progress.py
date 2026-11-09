@@ -59,6 +59,15 @@ class ScanError(ValueError):
     pass
 
 
+class MissingFunctionsError(ScanError):
+    """The unit's expected object names functions its C file has neither defined nor INCLUDE_ASM'd. `target` is that object; when ninja would rebuild
+    it this is the leftover of a rename, and otherwise a function went missing from the source."""
+
+    def __init__(self, message, target):
+        super().__init__(message)
+        self.target = target
+
+
 STRING_RE = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'')
 GNU_TRAILER_RE = re.compile(r"\b__(?:attribute|asm)(?:__)?\s*\(")
 
@@ -273,8 +282,8 @@ def measure_unit(project, unit, warn=None, cpp_flags=None):
     tiers = classify_source(unit["source"], cpp_flags, project)
     missing = sorted(set(funcs) - set(tiers))
     if missing:
-        raise ScanError(f"{unit['source']}: {len(missing)} function(s) neither defined in C nor INCLUDE_ASM'd, "
-                        f"e.g. {missing[0]}")
+        raise MissingFunctionsError(f"{unit['source']}: {len(missing)} function(s) neither defined in C nor INCLUDE_ASM'd, "
+                                    f"e.g. {missing[0]}", unit["target"])
     extra = sorted(set(tiers) - set(funcs))
     if extra and warn:
         warn(f"{unit['source']}: {len(extra)} function(s) not among the original's, e.g. {extra[0]}")

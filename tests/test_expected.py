@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT))
 import configure  # noqa: E402  (puts tools/ on the path)
 import expected  # noqa: E402
 import gen_ovl_yaml as gen  # noqa: E402
-from ninja_state import out_of_date  # noqa: E402
+import ninja_state  # noqa: E402
 
 OBJDIFF = ROOT / "bin" / "objdiff-cli"
 
@@ -166,6 +166,24 @@ def test_generated_objdiff_json_covers_every_c_object_of_the_build():
 
 # --- the target objects are the original code --------------------------------------------------------
 
+@pytest.mark.parametrize("error, stale, outcome", [
+    (lambda progress: progress.ScanError("src/a.c: f is defined twice"), {"expected", "expected/a.o"}, "ScanError"),         # a source defect: never skipped
+    (lambda progress: progress.ScanError("src/a.c: the preprocessor failed"), {"expected", "expected/a.o"}, "ScanError"),
+    (lambda progress: progress.MissingFunctionsError("src/a.c: f missing", "expected/a.o"), {"expected", "expected/b.o"}, "MissingFunctionsError"),
+    (lambda progress: progress.MissingFunctionsError("src/a.c: f missing", "expected/a.o"), {"expected/a.o"}, "Skipped"),
+])
+def test_the_unit_loop_skips_only_for_the_units_own_stale_object(monkeypatch, error, stale, outcome):
+    import progress
+
+    def measure(project, unit, **kwargs):
+        raise error(progress)
+    monkeypatch.setattr(progress, "measure_unit", measure)
+    monkeypatch.setattr(ninja_state, "out_of_date", lambda target: target in stale)
+    with pytest.raises((progress.ScanError, pytest.skip.Exception)) as caught:
+        ninja_state.measure_or_skip(ROOT, {"target": "expected/a.o"})
+    assert caught.type.__name__ == outcome
+
+
 def test_still_asm_functions_are_identical_to_their_expected_target(tmp_path):
     """Every function that is still INCLUDE_ASM'd must match its target exactly under objdiff (the base
     with the `.NON_MATCHING` marker symbols removed, since objdiff reads those as "not matched")."""
@@ -190,12 +208,7 @@ def test_still_asm_functions_are_identical_to_their_expected_target(tmp_path):
     by_name = {u["name"]: u for u in json.loads(report.read_text())["units"]}
     checked = 0
     for unit in units:
-        try:
-            tiers = progress.measure_unit(ROOT, unit)
-        except progress.ScanError as e:
-            if out_of_date("expected"):             # a rename since the last `make expected`: its objects still carry the old name
-                pytest.skip(f"expected/ is older than its sources (make expected): {e}")
-            raise
+        tiers = ninja_state.measure_or_skip(ROOT, unit)
         fuzzy = {f["name"]: f.get("fuzzy_match_percent", 0) for f in by_name[unit["name"]]["functions"]}
         for name, (tier, _) in tiers.items():
             if tier != "matching":
