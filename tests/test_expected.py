@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT))
 import configure  # noqa: E402  (puts tools/ on the path)
 import expected  # noqa: E402
 import gen_ovl_yaml as gen  # noqa: E402
+from ninja_state import out_of_date  # noqa: E402
 
 OBJDIFF = ROOT / "bin" / "objdiff-cli"
 
@@ -189,7 +190,12 @@ def test_still_asm_functions_are_identical_to_their_expected_target(tmp_path):
     by_name = {u["name"]: u for u in json.loads(report.read_text())["units"]}
     checked = 0
     for unit in units:
-        tiers = progress.measure_unit(ROOT, unit)
+        try:
+            tiers = progress.measure_unit(ROOT, unit)
+        except progress.ScanError as e:
+            if out_of_date("expected"):             # a rename since the last `make expected`: its objects still carry the old name
+                pytest.skip(f"expected/ is older than its sources (make expected): {e}")
+            raise
         fuzzy = {f["name"]: f.get("fuzzy_match_percent", 0) for f in by_name[unit["name"]]["functions"]}
         for name, (tier, _) in tiers.items():
             if tier != "matching":
