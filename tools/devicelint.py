@@ -823,10 +823,19 @@ def match_close(t, i):
     return len(t)
 
 
-def record_fields(body):
+class RecordFields(dict):
+    """`record_fields`' result. `is_union`: the body is a union's; `union_members`: the names an anonymous union nested in this body flattened into it."""
+
+    def __init__(self, is_union=False):
+        super().__init__()
+        self.is_union = is_union
+        self.union_members = set()
+
+
+def record_fields(body, is_union=False):
     """{field: (type, pointer depth, array dims)} of a struct/union body; a nested named record's type is its own field dict, an anonymous one's fields
     are the parent's."""
-    fields, i, start = {}, 0, 0
+    fields, i, start = RecordFields(is_union), 0, 0
     while i <= len(body):
         if i < len(body) and body[i] == "{":
             i = match_close(body, i) + 1
@@ -837,9 +846,10 @@ def record_fields(body):
             b = mt.find("{")
             if b >= 0:
                 e = match_close(mt, b)
-                inner, rest = record_fields(mt[b + 1:e]), mt[e + 1:]
+                inner, rest = record_fields(mt[b + 1:e], bool(RECORD_KIND_UNION.match(mt))), mt[e + 1:]
                 if not rest.strip():
                     fields.update(inner)
+                    fields.union_members |= set(inner) if inner.is_union else inner.union_members
                 for _, nm, npt, nd in declarators("T " + rest) if rest.strip() else []:
                     fields[nm] = (inner, npt, nd)
             elif mt:
@@ -870,7 +880,7 @@ def type_table(text):
             if rec:
                 b = rec.end() - 1
                 e = match_close(chunk, b)
-                fields = record_fields(chunk[b + 1:e])
+                fields = record_fields(chunk[b + 1:e], rec.group(2) == "union")
                 if rec.group(3):
                     records.setdefault(rec.group(3), fields)
                 for _, nm, npt, nd in declarators("T " + chunk[e + 1:]) if chunk[e + 1:].strip() else []:
@@ -931,11 +941,13 @@ def expand(shape, aliases):
     return ty, npt, nd
 
 
+RECORD_KIND_UNION = re.compile(r"(?:(?:const|volatile)\s+)*union\b")
 CHAIN = re.compile(r"([A-Za-z_]\w*)((?:\s*(?:\.|->)\s*[A-Za-z_]\w*|\s*\[[^\]]*\])*)", re.S)
 
 
-def chain_shape(atom, scope, tables):
-    """(type, pointers, dims) of `name(.f|->f|[i])*`, else None."""
+def chain_shape(atom, scope, tables, members=None):
+    """(type, pointers, dims) of `name(.f|->f|[i])*`, else None. `members`, a list, receives (record fields, name) of each member step since the last pointer
+    dereference: the records whose storage holds the addressed object."""
     records, aliases, objs = tables
     m = CHAIN.fullmatch(atom)
     if not m:
@@ -953,6 +965,8 @@ def chain_shape(atom, scope, tables):
                 shape = (ty, npt, nd - 1)
             elif npt:
                 shape = (ty, npt - 1, nd)
+                if members is not None:
+                    members.clear()
             else:
                 return None
             if isinstance(ty, Pointee) and shape[1:] == (0, 0):
@@ -967,6 +981,10 @@ def chain_shape(atom, scope, tables):
         name = step.lstrip(".->").strip()
         if not fields or name not in fields:
             return None
+        if members is not None:
+            if arrow and npt:
+                members.clear()
+            members.append((fields, name))
         shape = expand(fields[name], aliases)
     return shape
 
@@ -1716,32 +1734,10 @@ def _record_layout(kind, body, bodies, aliases, depth=0):
     return _align_up(off, align), align, fields
 
 
-def union_member_names(bodies):
-    """The field names declared anywhere inside a union: a store on one of them may be the union's own word view, so it is never flagged."""
-    names = set()
-
-    def collect(body):
-        for chunk in _body_chunks(body):
-            b = chunk.find("{")
-            if b >= 0:
-                collect(chunk[b + 1:match_close(chunk, b)])
-                tail = FIELD_NAME.match(chunk[match_close(chunk, b) + 1:].strip())
-                if tail:
-                    names.add(tail.group(2))
-            else:
-                names.update(n[1] for n in declarators(chunk))
-
-    def walk(body):
-        for chunk in _body_chunks(body):
-            b = chunk.find("{")
-            if b >= 0:
-                head = RECORD_HEAD.match(chunk)
-                inner = chunk[b + 1:match_close(chunk, b)]
-                collect(inner) if head and head.group(2) == "union" else walk(inner)
-
-    for kind, body in bodies.values():
-        collect(body) if kind == "union" else walk(body)
-    return names
+def _in_union(members):
+    """Whether the object a member chain addresses lies in a union, by the `chain_shape` steps of that chain: a union's own member, or one an anonymous union
+    flattened into its record. A pointer inside a union leads out of it (the walk restarts at the dereference)."""
+    return any(fields.is_union or name in fields.union_members for fields, name in members)
 
 
 def _shape_of_base(base, scope, tables):
@@ -1761,14 +1757,14 @@ def _shape_of_base(base, scope, tables):
     return shape[0] if shape[1] == (0 if addr else 1) else None
 
 
-def _member_shape(target, scope, tables):
+def _member_shape(target, scope, tables, members=None):
     """The (type, pointers, dims) of the member expression `target`, the operand of `&`; a parenthesised cast base `((T *)p)->f` is read as T."""
     target = _unwrap(target)
     m = CAST_BASE.match(target)
     if m:
         scope = dict(scope, _cast_base=(m.group(1), 1, 0))
         target = "_cast_base" + target[m.end():]
-    return chain_shape(re.sub(r"\s+", "", target), scope, tables)
+    return chain_shape(re.sub(r"\s+", "", target), scope, tables, members)
 
 
 def rule_d16(fn, out):
@@ -1806,7 +1802,7 @@ def rule_d16(fn, out):
         ln = fn.src.line(fn.lo + m.start())
         text = re.sub(r"\s+", " ", body[m.start():end])
         if member is not None:
-            msg = _wide_member_store(member, width, scope, tables, file_bodies(fn.src))
+            msg = _wide_member_store(member, width, scope, tables)
         else:
             msg = _wide_offset_store(offset_form, width, scope, tables, file_bodies(fn.src))
         if msg and (ln, text) not in seen:
@@ -1814,16 +1810,17 @@ def rule_d16(fn, out):
             out.append((ln, fn.name, "D16", f"`{text}`: {msg} (refused 2026-11-08; the named macros are the allowed form)"))
 
 
-def _wide_member_store(member, width, scope, tables, bodies):
+def _wide_member_store(member, width, scope, tables):
     t = _unwrap(member)
     if "->" not in t and "." not in t:
         return None                              # a whole object or local, not a field
     names = re.findall(r"(?:->|\.)\s*([A-Za-z_]\w*)", t)
-    if not names or set(names) & union_member_names(bodies) or PAD_FIELD.match(names[-1]):
+    if not names or PAD_FIELD.match(names[-1]):
         return None
-    shape = _member_shape(t, scope, tables)
-    if shape is None or shape[2] or not isinstance(shape[0], str):
-        return None                              # unknown, or a whole array: a single field
+    members = []
+    shape = _member_shape(t, scope, tables, members)
+    if shape is None or shape[2] or not isinstance(shape[0], str) or _in_union(members):
+        return None                              # unknown, a whole array (a single field), or a union member (it may be the union's own word view)
     size = 4 if shape[1] else PRIM_SIZE.get(shape[0])
     if size is None or size >= width:
         return None

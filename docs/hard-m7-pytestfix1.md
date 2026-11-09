@@ -1,48 +1,48 @@
 # Devicelint D16 findings (m7-pytestfix1)
 
-`tools/devicelint.py --tree src/main src/ovl src/logo` at the tip of m7-pytestfix1 r1 lists 1262 sites of the new rule D16 (`cast-wide-store`) in MATCHING
+`tools/devicelint.py --tree src/main src/ovl src/logo` at the tip of m7-pytestfix1 r2 lists 1290 sites of the new rule D16 (`cast-wide-store`) in MATCHING
 C: hand-written stores through a cast wider than the field, or covering two or more typed fields of a known record. The user refused every such store on
 2026-11-08; the named macros `STG_SET_HALF_PAIR`, `STG_SET_BYTE_PAIR` and `STG_SET_SCALEZ_COLOUR` (`include/ovl/stgrec.h`) are the allowed form.
 Nothing in `src/` changed. Each site still has to be judged: convert it to a macro where a ruling allows that, or demote the function to FUNCTIONAL.
 
 | overlay | findings |
 |---|---|
-| main | 41 |
+| main | 42 |
 | shl_02 | 3 |
 | shl_08 | 1 |
 | shl_09 | 9 |
 | shl_0b | 2 |
 | shl_0c | 2 |
 | shl_0d | 1 |
-| st00 | 81 |
+| st00 | 83 |
 | st01 | 1 |
 | st02 | 16 |
-| st03 | 76 |
-| st04 | 32 |
-| st05 | 165 |
+| st03 | 79 |
+| st04 | 34 |
+| st05 | 169 |
 | st06 | 66 |
 | st07 | 7 |
 | st08 | 63 |
-| st09 | 99 |
+| st09 | 105 |
 | st0a | 31 |
-| st0b | 43 |
+| st0b | 45 |
 | st0c | 38 |
 | st0d | 20 |
 | st0e | 43 |
-| st10 | 63 |
+| st10 | 64 |
 | st11 | 28 |
 | st12 | 21 |
 | st13 | 27 |
-| st14 | 46 |
+| st14 | 52 |
 | st15 | 6 |
 | st16 | 12 |
 | st17 | 33 |
-| st18 | 2 |
+| st18 | 3 |
 | st19 | 56 |
 | st1a | 66 |
 | st1b | 26 |
 | st1d | 36 |
-| **total** | **1262** |
+| **total** | **1290** |
 
 ## main
 
@@ -64,6 +64,7 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/main/game_800485E4.c:10218 | `Map_backdrop_draw` | `*(u32 *)&quad->r2` |
 | src/main/game_800485E4.c:10225 | `Map_backdrop_draw` | `*(u32 *)&quad->r3` |
 | src/main/game_8006259C.c:32 | `Island_map_reset` | `*(s32 *)&D_800987F0.step` |
+| src/main/game_8006259C.c:33 | `Island_map_reset` | `*(s32 *)&D_800987F0.mode` |
 | src/main/game_80064060.c:1029 | `func_80066664` | `*(s16 *)((u8 *)w + 6)` |
 | src/main/game_80064060.c:1035 | `func_80066664` | `*(s16 *)((u8 *)w + 6)` |
 | src/main/game_80064060.c:1096 | `Card_choose_card` | `*(s16 *)((u8 *)w + 6)` |
@@ -142,6 +143,7 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
+| src/ovl/st00/text_801010C4.c:1055 | `func_80102600` | `*(u16 *)&rec->state` |
 | src/ovl/st00/text_801010C4.c:1132 | `func_80102884` | `*(u16 *)((u8 *)rec + 0xA)` |
 | src/ovl/st00/text_801010C4.c:1192 | `func_80102AE0` | `*(u16 *)((u8 *)rec + 0xA)` |
 | src/ovl/st00/text_801010C4.c:1200 | `func_80102AE0` | `*(u16 *)((u8 *)rec + 0xA)` |
@@ -210,6 +212,7 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/ovl/st00/text_80111718.c:1544 | `func_801135E4` | `*(s32 *)&rec->f44` |
 | src/ovl/st00/text_80111718.c:1556 | `func_80113600` | `*(s32 *)&rec->f44` |
 | src/ovl/st00/text_80111718.c:1855 | `func_80113F2C` | `*(u32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st00/text_80111718.c:3037 | `func_801161D4` | `*(u16 *)&pos.b[2]` |
 | src/ovl/st00/text_80111718.c:3257 | `func_80116A9C` | `*(s32 *)((u8 *)rec + 0x18)` |
 | src/ovl/st00/text_80111718.c:3807 | `func_80117D14` | `*(u32 *)((u8 *)fx + 0x3C)` |
 | src/ovl/st00/text_80111718.c:3849 | `func_80117D80` | `*(s32 *)((u8 *)fx + 0x38)` |
@@ -262,6 +265,7 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/ovl/st03/text.c:1011 | `func_80101D54` | `*(s16 *)((u8 *)r + 0xA)` |
 | src/ovl/st03/text.c:1020 | `func_80101D54` | `*(s16 *)((u8 *)r + 0xA)` |
 | src/ovl/st03/text.c:1772 | `func_80103578` | `*(s16 *)((u8 *)r0 + 0xA)` |
+| src/ovl/st03/text_801048E0.c:437 | `func_80105178` | `*(u16 *)&rec->sub.f2` |
 | src/ovl/st03/text_801048E0.c:579 | `func_80105694` | `*(u16 *)((u8 *)rec + 0xA)` |
 | src/ovl/st03/text_801048E0.c:625 | `func_80105694` | `*(u16 *)((u8 *)rec + 0xA)` |
 | src/ovl/st03/text_801048E0.c:811 | `func_80105C64` | `*(u16 *)((u8 *)rec + 0xA)` |
@@ -286,6 +290,7 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/ovl/st03/text_801048E0.c:1828 | `func_80107878` | `*(u16 *)((u8 *)rec + 0xA)` |
 | src/ovl/st03/text_801048E0.c:1891 | `func_80107978` | `*(u16 *)((u8 *)rec + 0xA)` |
 | src/ovl/st03/text_8010A5D0.c:288 | `func_8010A788` | `*(s16 *)((u8 *)rec + 0x34A)` |
+| src/ovl/st03/text_8010A5D0.c:292 | `func_8010A788` | `*(u16 *)&rec->state` |
 | src/ovl/st03/text_8010BB0C.c:703 | `func_8010C7E8` | `*(s16 *)((u8 *)rec + 0x34A)` |
 | src/ovl/st03/text_8010CD68.c:446 | `func_8010D268` | `*(s16 *)((u8 *)rec + 0x34A)` |
 | src/ovl/st03/text_8010CD68.c:453 | `func_8010D268` | `*(u16 *)((u8 *)rec + 0xA)` |
@@ -324,6 +329,7 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/ovl/st03/text_80111524.c:696 | `func_80112098` | `*(u32 *)((u8 *)obj + 0x48)` |
 | src/ovl/st03/text_80111524.c:697 | `func_80112098` | `*(u32 *)((u8 *)obj + 0x64)` |
 | src/ovl/st03/text_80111524.c:714 | `func_80112098` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st03/text_80111524.c:727 | `func_80112190` | `*(u16 *)&rec->state` |
 | src/ovl/st03/text_80111524.c:748 | `func_80112240` | `*(u32 *)((u8 *)obj + 0x44)` |
 | src/ovl/st03/text_80111524.c:749 | `func_80112240` | `*(u32 *)((u8 *)obj + 0x48)` |
 | src/ovl/st03/text_80111524.c:1168 | `func_80112FF4` | `*(u32 *)((u8 *)rec + 0x18)` |
@@ -339,6 +345,8 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/ovl/st04/text.c:913 | `func_80101C1C` | `*(s32 *)((u8 *)rec + 0xC)` |
 | src/ovl/st04/text.c:919 | `func_80101C1C` | `*(s32 *)((u8 *)rec + 0xC)` |
 | src/ovl/st04/text.c:933 | `func_80101C1C` | `*(s32 *)((u8 *)rec + 0xC)` |
+| src/ovl/st04/text.c:2517 | `func_80104CB8` | `*(u16 *)&obj->state` |
+| src/ovl/st04/text.c:2829 | `func_801055F0` | `*(u16 *)&obj->sub.f2` |
 | src/ovl/st04/text.c:2844 | `func_801055F0` | `*(u16 *)((u8 *)obj + 0xA)` |
 | src/ovl/st04/text.c:2963 | `func_80105A8C` | `*(u16 *)((u8 *)obj + 0xA)` |
 | src/ovl/st04/text_801061D8.c:531 | `func_80106918` | `*(u16 *)((u8 *)obj + 0xA)` |
@@ -450,9 +458,12 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/ovl/st05/text_8010C8A0.c:659 | `func_8010D1A8` | `*(u16 *)((u8 *)obj + 0xA)` |
 | src/ovl/st05/text_8010C8A0.c:2118 | `func_8010FF58` | `*(s32 *)((u8 *)obj + 0x38)` |
 | src/ovl/st05/text_8010C8A0.c:2119 | `func_8010FF58` | `*(s32 *)((u8 *)obj + 0x3C)` |
+| src/ovl/st05/text_80110214.c:651 | `func_80110850` | `*(u16 *)&obj->sub.f2` |
 | src/ovl/st05/text_80111F80.c:466 | `func_80111F80` | `*(u16 *)((u8 *)obj + 0xA)` |
 | src/ovl/st05/text_80111F80.c:491 | `func_8011214C` | `*(u16 *)((u8 *)obj + 0xA)` |
 | src/ovl/st05/text_80111F80.c:1017 | `func_801134E0` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st05/text_80113E6C.c:543 | `func_801143D8` | `*(u16 *)&arg0->state` |
+| src/ovl/st05/text_80113E6C.c:577 | `func_801144D4` | `*(u16 *)&arg0->state` |
 | src/ovl/st05/text_80113E6C.c:976 | `func_80114DB8` | `*(u16 *)((u8 *)obj + 0xA)` |
 | src/ovl/st05/text_80113E6C.c:1039 | `func_80114FF4` | `*(u16 *)((u8 *)obj + 0xA)` |
 | src/ovl/st05/text_80113E6C.c:1092 | `func_801151E8` | `*(u16 *)((u8 *)obj + 0xA)` |
@@ -464,6 +475,7 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/ovl/st05/text_80113E6C.c:1862 | `func_80116B70` | `*(s32 *)((u8 *)arg0 + 0x38)` |
 | src/ovl/st05/text_80113E6C.c:1863 | `func_80116B70` | `*(s32 *)((u8 *)arg0 + 0x3C)` |
 | src/ovl/st05/text_80113E6C.c:1867 | `func_80116B70` | `*(u16 *)((u8 *)arg0 + 0x34A)` |
+| src/ovl/st05/text_80113E6C.c:1871 | `func_80116B70` | `*(u16 *)&arg0->state` |
 | src/ovl/st05/text_8011A194.c:733 | `func_8011A194` | `*(u32 *)((u8 *)n + 0x8)` |
 | src/ovl/st05/text_8011A194.c:734 | `func_8011A194` | `*(u32 *)((u8 *)n + 0xC)` |
 | src/ovl/st05/text_8011A194.c:1055 | `func_8011AFA0` | `*(u16 *)((u8 *)obj + 0xA)` |
@@ -723,7 +735,13 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/ovl/st09/text.c:2033 | `func_80103CC4` | `*(u16 *)((u8 *)rec + 0xA)` |
 | src/ovl/st09/text_80103E80.c:151 | `func_80103E80` | `*(u16 *)((u8 *)r + 0xA)` |
 | src/ovl/st09/text_80103E80.c:167 | `func_80103E80` | `*(u16 *)((u8 *)r + 0xA)` |
+| src/ovl/st09/text_80103E80.c:616 | `func_80104D3C` | `*(u16 *)&r->state` |
+| src/ovl/st09/text_80103E80.c:639 | `func_80104D3C` | `*(u16 *)&r->state` |
+| src/ovl/st09/text_80103E80.c:646 | `func_80104D3C` | `*(u16 *)&r->state` |
+| src/ovl/st09/text_80103E80.c:657 | `func_80104D3C` | `*(u16 *)&r->state` |
 | src/ovl/st09/text_80103E80.c:770 | `func_8010525C` | `*(u32 *)((u8 *)r + 0x374)` |
+| src/ovl/st09/text_80103E80.c:838 | `func_80105394` | `*(u16 *)&r->state` |
+| src/ovl/st09/text_80103E80.c:873 | `func_80105394` | `*(u16 *)&r->state` |
 | src/ovl/st09/text_801059D4.c:110 | `func_801059D4` | `*(u16 *)((u8 *)r + 0xA)` |
 | src/ovl/st09/text_801059D4.c:118 | `func_801059D4` | `*(u16 *)((u8 *)r + 0xA)` |
 | src/ovl/st09/text_801059D4.c:153 | `func_801059D4` | `*(u16 *)((u8 *)r + 0xA)` |
@@ -840,6 +858,8 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/ovl/st0b/text_80101270.c:2398 | `func_80105118` | `*(u16 *)((u8 *)rec + 0xA)` |
 | src/ovl/st0b/text_80101270.c:2403 | `func_80105118` | `*(u16 *)((u8 *)rec + 0xA)` |
 | src/ovl/st0b/text_80101270.c:2406 | `func_80105118` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st0b/text_8010A110.c:1784 | `func_8010CD90` | `*(u16 *)&rec->sub.f2` |
+| src/ovl/st0b/text_8010A110.c:1788 | `func_8010CD90` | `*(u16 *)&rec->state` |
 | src/ovl/st0b/text_8010A110.c:1988 | `func_8010D288` | `*(u16 *)((u8 *)rec + 0xA)` |
 | src/ovl/st0b/text_8010A110.c:1996 | `func_8010D288` | `*(u16 *)((u8 *)rec + 0xA)` |
 | src/ovl/st0b/text_8010A110.c:2002 | `func_8010D288` | `*(u16 *)((u8 *)rec + 0xA)` |
@@ -1006,6 +1026,7 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/ovl/st10/text.c:967 | `func_80101BE8` | `*(u16 *)((u8 *)obj + 0xA)` |
 | src/ovl/st10/text.c:1135 | `func_801020E0` | `*(u16 *)((u8 *)obj + 0xA)` |
 | src/ovl/st10/text.c:1153 | `func_801020E0` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st10/text.c:2647 | `func_80104EC4` | `*(u16 *)&obj->sub.f2` |
 | src/ovl/st10/text.c:2660 | `func_80104EC4` | `*(u16 *)((u8 *)obj + 0xA)` |
 | src/ovl/st10/text.c:2778 | `func_80105360` | `*(u16 *)((u8 *)obj + 0xA)` |
 | src/ovl/st10/text_8010558C.c:1196 | `func_80107254` | `*(u32 *)((u8 *)obj + 0x8)` |
@@ -1183,8 +1204,14 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/ovl/st14/text_801011D4.c:2742 | `func_80106438` | `*(u16 *)((u8 *)rec + 0x0A)` |
 | src/ovl/st14/text_801011D4.c:2800 | `func_80106694` | `*(u16 *)((u8 *)rec + 0xA)` |
 | src/ovl/st14/text_801011D4.c:2808 | `func_80106694` | `*(u16 *)((u8 *)rec + 0xA)` |
+| src/ovl/st14/text_80106850.c:563 | `func_8010770C` | `*(u16 *)&arg0->state` |
+| src/ovl/st14/text_80106850.c:585 | `func_8010770C` | `*(u16 *)&arg0->state` |
+| src/ovl/st14/text_80106850.c:591 | `func_8010770C` | `*(u16 *)&arg0->state` |
+| src/ovl/st14/text_80106850.c:601 | `func_8010770C` | `*(u16 *)&arg0->state` |
 | src/ovl/st14/text_80106850.c:676 | `func_80107B60` | `*(u16 *)((u8 *)obj + 0xA)` |
 | src/ovl/st14/text_80106850.c:700 | `func_80107C2C` | `*(u32 *)((u8 *)arg0 + 0x374)` |
+| src/ovl/st14/text_80106850.c:748 | `func_80107D64` | `*(u16 *)&arg0->state` |
+| src/ovl/st14/text_80106850.c:777 | `func_80107D64` | `*(u16 *)&arg0->state` |
 | src/ovl/st14/text_80108290.c:2042 | `func_8010B98C` | `*(u32 *)((u8 *)r + 0x378)` |
 | src/ovl/st14/text_80108290.c:2080 | `func_8010BC50` | `*(u32 *)&r->f368` |
 | src/ovl/st14/text_80108290.c:2253 | `func_8010C068` | `*(u32 *)((u8 *)rec + 0x378)` |
@@ -1276,6 +1303,7 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 |---|---|---|
 | src/ovl/st18/text.c:167 | `func_80100298` | `*(u32 *)&r->pos.x` |
 | src/ovl/st18/text.c:169 | `func_80100298` | `*(u32 *)&r->pos.z` |
+| src/ovl/st18/text.c:1133 | `func_80101C08` | `*(u16 *)&((StgRec *)obj)->f0C` |
 
 ## st19
 

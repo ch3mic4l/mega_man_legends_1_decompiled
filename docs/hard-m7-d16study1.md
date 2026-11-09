@@ -4,6 +4,8 @@ Lane mml-coder2, base `3326cc971`, measured 2026-11-09. A measurement only: ever
 `src/` or `include/` is committed. D16 (`cast-wide-store`) is the devicelint rule from `m7-pytestfix1`: a hand-written cast store wider than the
 field it names. No whole class turned out to be a false positive, so D16 did not change.
 
+Changed since (m7-pytestfix1 r2): D16 now reads union membership along the accessed member chain instead of by field name, so the census is 1290 sites (28 added, 0 removed; rows in `docs/hard-m7-pytestfix1.md`). This study's figures stay those of the 1262.
+
 ## Summary
 
 | Class | What it is | Sites | Functions with one | What it needs |

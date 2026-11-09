@@ -633,6 +633,52 @@ def test_d16_says_nothing_when_it_cannot_tell():
     assert d16("    *(u32 *)((u8 *)a + 2) = 0;", "void f(UnionRec *a)") == []
 
 
+UNION_CHAINS = ("typedef struct { u16 lo; u16 hi; } Pair;\n"
+                "typedef union { u16 lo; u32 word; } Other;\n"                                  # unrelated: its `lo` and `p` must not hide Pair's
+                "typedef union { Pair p; u32 word; } PairOrWord;\n"
+                "typedef struct { u16 t; union { u16 lo; u32 w; }; } AnonUnion;\n"
+                "typedef struct { u16 t; union { struct { u16 lo; u16 hi; }; u32 w; }; } AnonUnionStruct;\n"
+                "typedef struct { Pair p; } Holder;\n"
+                "typedef struct { u16 t; union { u32 w; Pair p; } u; } NamedUnion;\n"
+                "typedef struct { union { Pair *ptr; u32 w; } u; } PtrInUnion;\n"
+                "typedef struct { Pair arr[2]; } PairArr;\n"
+                "typedef struct { Other o[2]; } UnionArr;\n")
+
+
+def d16_chain(body, header):
+    return [h for h in lint(UNION_CHAINS + fn(body, header)) if h[2] == "D16"]
+
+
+@pytest.mark.parametrize("body, header", [
+    ("    *(u32 *)&a->lo = 0;", "void f(Pair *a)"),                                 # the review's probe: `lo` of an unrelated union
+    ("    *(u32 *)&a->p.lo = 0;", "void f(Holder *a)"),                             # `p` is also a member of an unrelated union
+    ("    *(u32 *)&a->arr[1].lo = 0;", "void f(PairArr *a)"),
+    ("    *(u32 *)&a->u.ptr->lo = 0;", "void f(PtrInUnion *a)"),                    # a pointer inside a union leads to a plain Pair
+    ("    *(u32 *)&((Pair *)p)->lo = 0;", "void f(void *p)"),
+])
+def test_d16_finds_a_record_whose_field_names_collide_with_a_union(body, header):
+    assert len(d16_chain(body, header)) == 1
+
+
+@pytest.mark.parametrize("body, header", [
+    ("    *(u32 *)&a->lo = 0;", "void f(Other *a)"),                                # the union itself
+    ("    *(u32 *)&((Other *)p)->lo = 0;", "void f(void *p)"),
+    ("    *(u32 *)&a->lo = 0;", "void f(AnonUnion *a)"),                            # an anonymous union, flattened into its record
+    ("    *(u32 *)&a->hi = 0;", "void f(AnonUnionStruct *a)"),                      # a struct inside an anonymous union
+    ("    *(u32 *)&a->u.p.lo = 0;", "void f(NamedUnion *a)"),                       # a struct inside a named union
+    ("    *(u32 *)&a->p.lo = 0;", "void f(PairOrWord *a)"),
+    ("    *(u32 *)&a->o[1].lo = 0;", "void f(UnionArr *a)"),                        # an element of an array of unions
+])
+def test_d16_still_leaves_a_real_union_access(body, header):
+    assert d16_chain(body, header) == []
+
+
+def test_d16_reads_union_membership_from_the_headers_as_well(tmp_path):
+    (tmp_path / "a.h").write_text("typedef struct { u16 lo; u16 hi; } Pair;\ntypedef union { u16 lo; u32 word; } Other;\n")
+    assert [h[2] for h in devicelint.lint_source(None, fn("    *(u32 *)&a->lo = 0;", "void f(Pair *a)"), str(tmp_path))] == ["D16"]
+    assert devicelint.lint_source(None, fn("    *(u32 *)&a->lo = 0;", "void f(Other *a)"), str(tmp_path)) == []
+
+
 def test_d16_leaves_the_15c_word_to_d14():
     hits = lint(WIDE + fn("    *(u32 *)&a->f15C = 0;", "void f(WideRec *a)"))
     assert [h[2] for h in hits] == ["D14"]
