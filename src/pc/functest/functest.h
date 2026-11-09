@@ -80,7 +80,6 @@ void functest_Stage_idx_damage(void);
 void functest_func_80037818(void);
 void functest_st05_func_8010301C(void);
 void functest_st19_func_80110630(void);
-void functest_st19_func_80111B1C(void);
 void functest_st19_func_8010FCD4(void);
 void functest_st19_func_80114E60(void);
 void functest_st18_func_80100AE8(void);
@@ -455,7 +454,6 @@ void functest_st05_func_8011EFF8(void);
 void functest_st05_Stg_anim_palette_step(void);
 void functest_st05_orb_shift(void);
 void functest_st05_near_obj_register(void);
-void functest_st08_func_80101604(void);
 void functest_st08_func_80105F1C(void);
 void functest_st08_func_801082F0(void);
 void functest_st08_func_8010A418(void);
@@ -634,7 +632,6 @@ void functest_shl_06_func_800D8854(void);
 void functest_shl_03_Shl03_update_shot(void);
 void functest_st12_func_801019EC(void);
 void functest_st03_func_8010B6D0(void);
-void functest_shl_05_func_800D935C(void);
 void functest_shl_05_func_800D8928(void);
 void functest_shl_0d_func_800D8D08(void);
 void functest_st15_func_80101DF8(void);
@@ -717,9 +714,7 @@ void functest_st05_Stg_init_actor_companion(void);
 void functest_st05_Stg_init_animation_block(void);
 void functest_st05_func_8011CC64(void);
 
-void functest_st00_func_80110070(void);
 
-void functest_st06_func_8011DEA8(void);
 
 void functest_st17_func_8010787C(void);
 
@@ -751,7 +746,6 @@ void functest_st00_func_801164A8(void);
 
 void functest_st00_func_80114170(void);
 
-void functest_st0b_func_80111558(void);
 
 void functest_st0b_func_80103858(void);
 
@@ -799,7 +793,6 @@ void functest_st0b_func_80104364(void);
 
 void functest_st09_func_8011661C(void);
 
-void functest_st09_func_80113878(void);
 
 void functest_st05_func_80122764(void);
 
@@ -839,7 +832,6 @@ void functest_st1d_Stg_actor_reaction_begin(void);
 
 void functest_st1d_Stg_actor_reaction_begin_alt(void);
 
-void functest_st14_func_801107AC(void);
 
 void functest_st14_func_80103810(void);
 

@@ -20,6 +20,7 @@
 #include "stgreq_ids.h"
 #include "actorhelpers.h"
 #include "ovl/stgrect.h"
+#include "padstate.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 
 s32 func_80048E6C(u8 *arg0);
@@ -738,16 +739,12 @@ typedef struct {
 } St08Obj;
 
 extern s32 D_800C4C54[];
-extern u16 D_800C0C26;
-extern u16 D_800C0C2A[];
+extern PadState D_800C0C00; /* the first pad record (game.c declares it as an incomplete u8 array) */
 
 u8 *func_80031418(void);
 
-#ifdef NON_MATCHING
 /* Advances the stage frame counter; 900 ends this step, and each 300th frame
- * spawns a pool object. Narrows both pad masks to player actions and stick limits.
- * FUNCTIONAL: an honest scalar-counter pointer is still 3 lines / score 65 off
- * (404 / 404 B); the final flag reload moves before its preceding store. */
+ * spawns a pool object. Narrows both pad masks to player actions and stick limits. */
 void func_80101604(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *slot;
@@ -767,20 +764,18 @@ void func_80101604(StgRec *rec) {
             slot[8] = 2; /* PS1-layout */
         }
     }
-    D_800C0C2A[0] &= pl->f12C | pl->f12E | (pl->f13A | pl->f13C) | 9;
-    D_800C0C26 &= pl->f134 | (pl->f12C | pl->f12E | (pl->f13A | pl->f13C)) | 9;
+    /* the four player masks are reread per use, as the asm loads them: a cached local is 384 B, not 404 */
+    D_800C0C00.edge.e.pressed &= pl->f12C | pl->f12E | (pl->f13A | pl->f13C) | 9;
+    D_800C0C00.now &= pl->f134 | (pl->f12C | pl->f12E | (pl->f13A | pl->f13C)) | 9;
     if (D_800B51C4[0] < -0xC8) {
-        D_800C0C26 &= ~pl->f12C;
-        D_800C0C2A[0] &= ~pl->f12C;
+        D_800C0C00.now &= ~pl->f12C;
+        D_800C0C00.edge.e.pressed &= ~pl->f12C;
     }
     if (D_800B51C4[0] >= 0xC9) {
-        D_800C0C26 &= ~pl->f12E;
-        D_800C0C2A[0] &= ~pl->f12E;
+        D_800C0C00.now &= ~pl->f12E;
+        D_800C0C00.edge.e.pressed &= ~pl->f12E;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80101604);
-#endif
 
 u8 *func_80031518(void);
 void func_80101478();

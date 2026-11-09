@@ -140,3 +140,18 @@ def test_main_refuses_directory_and_checks_descriptor(tmp_path, monkeypatch, cap
     assert sb.main(["--out", str(inside)]) == 2
     assert "one hard link" in capsys.readouterr().err
     assert outside.read_bytes() == b"keep me" and inside.read_bytes() == b"keep me"
+
+
+def test_notes_seq_orders_releases_before_key_ons_and_round_trips():
+    seq = sb.build_notes_seq([(0, 1, 60, 16, 100), (16, 0, 62, 16, 90), (16, 1, 64, 8, 100)], {0: 1, 1: 2}, tail=5)
+    got = [(e.delta, e.kind, e.channel, e.a, e.b) for e in sb.parse(sb.build(seq)).events]
+    assert got == [(0, "program", 0, 1, 0), (0, "program", 1, 2, 0), (0, "note_on", 1, 60, 100), (16, "note_on", 1, 60, 0),
+                   (0, "note_on", 0, 62, 90), (0, "note_on", 1, 64, 100), (8, "note_on", 1, 64, 0), (8, "note_on", 0, 62, 0),
+                   (5, "end", 0, 0, 0)]
+
+
+@pytest.mark.parametrize("notes,programs", [([], {0: 0}), ([(0, 0, 60, 0, 100)], {0: 0}), ([(0, 0, 60, 1, 0)], {0: 0}),
+                                            ([(-1, 0, 60, 1, 100)], {0: 0}), ([(0, 1, 60, 1, 100)], {0: 0})])
+def test_notes_seq_refuses(notes, programs):
+    with pytest.raises(ValueError):
+        sb.build_notes_seq(notes, programs)
