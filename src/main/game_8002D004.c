@@ -510,7 +510,10 @@ typedef struct { u8 b[12]; } Bytes12; /* byte-aligned: three lwl/lwr/swl/swr pai
 typedef struct { u32 w[4]; } Row16x4;
 
 /* Copies words 1..3 of row `i` of the 16-byte-row table `tbl` to `dst` (which need not be word-aligned) and returns `dst`: func_8002DD68's twin for the last three words of the row.
- * The words go through a stack temporary as in func_8002DD68; words 1 and 2 are read before word 3, as the asm loads them. */
+ * The words go through a stack temporary as in func_8002DD68. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: native test src/pc/functest/func_8002DDA0.c. This C matches, but only because t0 carries word 1 across the t.b store and the word 3 read, the carry temp refused 2026-11-02;
+ * the two temp-free forms miss (a 12-byte struct assignment 8 lines, score 283; the plain three stores 7 lines, score 435). docs/hard-m7-retry19c.md. */
 Bytes12 *func_8002DDA0(Bytes12 *dst, Row16x4 *tbl, s32 i) {
     u32 t0 = tbl[i].w[1];
     u32 t1 = tbl[i].w[2];
@@ -522,6 +525,9 @@ Bytes12 *func_8002DDA0(Bytes12 *dst, Row16x4 *tbl, s32 i) {
     *dst = *(Bytes12 *)&t;
     return dst;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DDA0);
+#endif
 
 /* Copies the two words at src into row `row` of `table` (rows of two words). */
 void func_8002DE04(s32 (*table)[2], s32 row, s32 *src) {
