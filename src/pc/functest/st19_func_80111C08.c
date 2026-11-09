@@ -3,7 +3,9 @@
  * but for the addresses: the run_cases below). The asm, with a cursor block G (D_8011F4B8 / D_80122B68) and tables T1 (D_80118FCC / D_801219B0) and T2 (D_80119034 / D_801219BC):
  *   bytes G+2, G+1, G+0 = 0; v = the word T1[i] (i shifted left by 2, so signed); bytes G+5, G+4, G+3 = 0; word G+8 = v; word G+0xC = the word T2[i].
  * Expectations: `model()` replays the asm on a copy of ps1ram; the whole image must equal the C's. Model-only controls (each must differ from the asm on at least three
- * cases): G+0 left alone, G+5 left alone, the word from T1[i + 1], word G+0xC from T1[i], the word stored at G+0x10, i scaled by 2. */
+ * cases): G+0 left alone, G+5 left alone, the word from T1[i + 1], word G+0xC from T1[i], the word stored at G+0x10, i scaled by 2.
+ * Index range: st19's tables hold 26 entries (declared in its C), so i runs -5..20 there and the signed shift is tested; st17's T1 is 12 bytes long (T2 follows it, C declares
+ * 3 entries each), so i stays 0..2 there: an index past the declared tables is not a case the C can be given (UBSan object-size). */
 #include "functest.h"
 
 #include "common.h"
@@ -60,7 +62,7 @@ static void model(u8 *ram, u32 g, u32 t1, u32 t2, s32 i, int flaw) {
     wr32(ram + g + 0xC, rd32(ram + (flaw == 4 ? t1 : t2) + k));
 }
 
-static void run_case(CursorFn *fn, const u8 *gp, const u32 *t1p, const u32 *t2p, u32 seed) {
+static void run_case(CursorFn *fn, const u8 *gp, const u32 *t1p, const u32 *t2p, s32 lo, u32 nindex, int min_neg, u32 seed) {
     u8 *saved = malloc(PS1_RAM_SIZE), *exp = malloc(PS1_RAM_SIZE), *fl = malloc(PS1_RAM_SIZE);
     u32 g = off(gp), t1 = off(t1p), t2 = off(t2p);
     u32 s = seed;
@@ -90,7 +92,7 @@ static void run_case(CursorFn *fn, const u8 *gp, const u32 *t1p, const u32 *t2p,
             ps1ram[g + (u32)k] = (u8)(s >> 16) | 1; /* never zero, so a skipped clear shows */
         }
         s = s * 1664525u + 1013904223u;
-        i = (s32)((s >> 16) % 26u) - 5;
+        i = (s32)((s >> 16) % nindex) + lo;
         neg += i < 0;
 
         memcpy(exp, ps1ram, PS1_RAM_SIZE);
@@ -108,12 +110,12 @@ static void run_case(CursorFn *fn, const u8 *gp, const u32 *t1p, const u32 *t2p,
     }
     for (f = 1; f < NFLAW; f++)
         FT_CHECK(diff[f] >= 3);
-    FT_CHECK(neg >= 20);
+    FT_CHECK(neg >= min_neg);
     memcpy(ps1ram, saved, PS1_RAM_SIZE);
     free(saved);
     free(exp);
     free(fl);
 }
 
-void functest_st19_func_80111C08(void) { run_case(st19__func_80111C08, D_8011F4B8, D_80118FCC, D_80119034, 0x111C08u); }
-void functest_st17_func_80117AA4(void) { run_case(st17__func_80117AA4, D_80122B68, D_801219B0, D_801219BC, 0x117AA4u); }
+void functest_st19_func_80111C08(void) { run_case(st19__func_80111C08, D_8011F4B8, D_80118FCC, D_80119034, -5, 26u, 20, 0x111C08u); }
+void functest_st17_func_80117AA4(void) { run_case(st17__func_80117AA4, D_80122B68, D_801219B0, D_801219BC, 0, 3u, 0, 0x117AA4u); }
