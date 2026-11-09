@@ -5999,3 +5999,4 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | `func_80110018` | `ovl/st09/text_8010A13C.c` | rewritten, short | `fl` is `flags_tab`, `fv` is `flags`, `m` is `state` | none |
 | `func_8010648C` | `ovl/st00/text_801053B8.c` | rewritten, short | `r` gone, `v` is `hit_points` | type `StgTail348W` (the word at +0x384); `StgRec.fFF` |
 | `func_80107D28` | `ovl/st09/text_801059D4.c` | rewritten, short | `sub` is `tail`, `copy` is `unused_fix` | `Stg09Tail` fields `f34`, `f38`; `Q16` gone |
+| `func_80102410` | `ovl/st00/text_801010C4.c` | rewritten, short | `s` is `group`, `v` is `hit_points`, `y` is `height` | none |
