@@ -2892,8 +2892,6 @@ s32 func_8010FDD4(StgRec *rec) {
 
 /* Steps the record's speeds and position: the speed halfwords +0x44/+0x46/+0x48 grow by the accelerations +0x4C/+0x4E/+0x50, are clamped to +-0x6000, and the
  * fixed-point position +0x1C/+0x20/+0x24 moves by them << 8. The three halfword self-stores of the position (+0x14..+0x18) are in the original's code. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 66e35c16b is the equivalence proof (no functest). */
 void func_80110070(StgRec *rec) {
     rec->f44 += rec->f4C;
     rec->f46 += rec->f4E;
@@ -2916,13 +2914,10 @@ void func_80110070(StgRec *rec) {
     rec->f1C += (u32)rec->f44 << 8;
     rec->f20 += (u32)rec->f46 << 8;
     rec->f24 += (u32)rec->f48 << 8;
-    rec->pos.x = rec->pos.x;
-    rec->pos.y = rec->pos.y;
-    rec->pos.z = rec->pos.z;
+    STG_REWRITE_HALF(rec->pos.x);
+    STG_REWRITE_HALF(rec->pos.y);
+    STG_REWRITE_HALF(rec->pos.z);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_80110070);
-#endif
 
 /* Sets fx kind = 5 and f2 = 0x80; f3 = 0x42 when state is 0, else 2; f38 = the position of rec. */
 void func_80110164(StgRec *rec, StgFx *fx) {

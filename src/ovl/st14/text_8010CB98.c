@@ -2230,8 +2230,6 @@ s32 func_80110510(StgRec *rec) {
 
 /* Velocity step: adds f4C/f4E/f50 to f44/f46/f48, clamps each to +-0x6000, adds each shifted left 8 to the fixed-point words
  * f1C/f20/f24 and stores pos back to itself. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 3098d7978 is the equivalence proof (no functest). */
 void func_801107AC(StgRec *rec) {
     rec->f44 += rec->f4C;
     rec->f46 += rec->f4E;
@@ -2254,13 +2252,10 @@ void func_801107AC(StgRec *rec) {
     rec->f1C += (u32)rec->f44 << 8;
     rec->f20 += (u32)rec->f46 << 8;
     rec->f24 += (u32)rec->f48 << 8;
-    rec->pos.x = rec->pos.x;
-    rec->pos.y = rec->pos.y;
-    rec->pos.z = rec->pos.z;
+    STG_REWRITE_HALF(rec->pos.x);
+    STG_REWRITE_HALF(rec->pos.y);
+    STG_REWRITE_HALF(rec->pos.z);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_801107AC);
-#endif
 
 /* fx: kind = 5, f2 = 0x80, f3 = 0x42 when rec state == 0, else 2, f38 = rec pos. */
 void func_801108A0(StgRec *rec, StgFx *effect) {
