@@ -446,7 +446,7 @@ void func_8011201C(StgRec *obj) {
     PS1_FN(StgFn, D_80125374[obj->f09])(obj);
     if (tail->flags & 1) {
         obj->f09 = 0;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         tail->flags &= 0xFFFE;
     }
     if (obj->fAD != *(u8 *)&obj->fAC) {
