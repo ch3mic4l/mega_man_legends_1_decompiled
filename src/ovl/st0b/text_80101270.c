@@ -2395,15 +2395,15 @@ void func_80105118(StgRec *rec) {
         switch (rec->f09) {
         case 1:
             rec->f09 = 3;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         case 3:
             rec->f08 = 0;
             rec->f03 = 1;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         default:
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         }
         *(u16 *)sub &= 0xFFFE;
