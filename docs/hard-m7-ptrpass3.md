@@ -40,6 +40,20 @@ These pass the pointer through `(StgInitA *)t` and `(StgInitB *)t`, so the rulin
 | `func_801141F4` | `st19/text_801141F4.c` | 32 | the scene base holds one field across calls (2026-11-09 refusal), so it stays FUNCTIONAL even with one struct; `(u16 *)` stores |
 | `func_801158C4` | `st19/text_801141F4.c` | 58 | as `func_801141F4` |
 
+## r2: back to FUNCTIONAL after review
+
+Total after r2: **7 MATCHING** (r1 reported 9): st17 `func_80109E5C`, `func_80109F28`, `func_80109FD4`, `func_8010A04C`, `func_8010A1B4`, `func_8010761C`; st06 `func_8011661C`. The two below still match in their FUNCTIONAL bodies and have their functests back.
+
+| Function | File | Passes | Why it stays |
+| --- | --- | ---: | --- |
+| `func_80107970` | `st17/text_8010702C.c` | 6 argument paths, 1 `jal` (`0x80107A84`) | awaits the merged-call-site ruling: the C has six calls, the asm one handler `jal` |
+| `func_80108A28` | `st17/text_8010702C.c` | 2 (one through the table `D_8011B844`) | typing question below: the `StgTabRec *` goes to `void *` parameters |
+
+### Questions for the user
+
+1. Merged call sites (`func_80107970`): does "at least two calls" count C calls whose argument paths the compiler merges onto one `jal`, or only `jal`s in the asm?
+2. Cursor typing (`func_80108A28`): no one honest type covers the +0x4E0 record here. The handlers and the callee view it as `StgInitA` / `StgInitB` (`func_80108B28`, `func_80108BD4`, through `func_8010919C` / `func_801091C4`), `StgMsgCur` (`func_80108BD4`) and `StgScriptCur` (`func_801091EC`), and this function reads `f02` as `StgTabRec`. One struct needs the same merge as the "Casts to two views" question above and an edit of `include/ovl/stgrec.h`, which lane6 is changing. Should the views be merged into one cursor struct once lane6 has landed?
+
 ## Not taken this round
 
 In a file on this task's skip list: st14 `func_8010F110` (`st14/text_8010CB98.c`, 2 passes). `st19` `func_80113548` and `func_8011327C` stay refused (2026-11-09).
