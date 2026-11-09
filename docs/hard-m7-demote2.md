@@ -11,7 +11,7 @@ MATCHING code that used forms the user has refused. A demotion keeps the C as th
 | st0c/text | `func_80103990` | same | same | same family, same miss (st0c grew 8 B: 0x13008 vs 0x13000, the chunk does not resize) |
 | st1a/text_80107D68 | `func_8010A218` | same | same | 26 differing lines, 372 vs 364 B |
 | st1b/text_801022D4 | `func_801031BC` | same | same | 26 differing lines, 372 vs 364 B |
-| st00/text_8010A9C8 | `func_8010B4B0` | early `+0x4E0` pointer held across calls (D7), same as st13 `func_80112638` | offsets at the use, no local | 48 differing lines, 524 vs 536 B. No typed form: `f4E0` is 0x14 B and the code reaches +0x3E |
+| st00/text_8010A9C8 | `func_8010B4B0` (MATCHING again since m7-liftsub1: `docs/hard-m7-liftsub1.md`) | early `+0x4E0` pointer held across calls (D7), same as st13 `func_80112638` | offsets at the use, no local | 48 differing lines, 524 vs 536 B. No typed form: `f4E0` is 0x14 B and the code reaches +0x3E |
 
 No permuter run: none of these is a near miss, and each miss comes from the form itself (the asm holds the address in a saved register).
 
