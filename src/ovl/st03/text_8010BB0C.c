@@ -643,7 +643,7 @@ typedef struct {
 } Quad4;
 PS1_LAYOUT(Quad4, 0x10);
 extern u8 D_801170F8[];
-extern s32 D_8011CAB8[4];
+extern Quad4 D_8011CAB8;
 void func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c);
 void func_8010C7E8(StgRec *rec);
 
@@ -651,7 +651,6 @@ void func_8010C7E8(StgRec *rec);
  * cleared, the fixed-point position (+0x1C) copied to D_8011CAB8 and the position (+0x14) to +0x354, both handed to func_8002FFC4 with the turn f56 and
  * 0x100; f6E, fB0, fB2 = 0x80, f78 = D_801170F8, the words +0x10, +0x44, +0x48 and f54/f58 cleared, state 1; then func_800322A8 and the per-frame
  * step func_8010C7E8. */
-#ifdef NON_MATCHING
 void func_8010C6A8(StgRec *rec) {
     StgTail348 *sub;
 
@@ -666,28 +665,25 @@ void func_8010C6A8(StgRec *rec) {
     STG_SET_SCALEZ_COLOUR(rec, 0x21A, 0);
     rec->f15E = 0x4210;
     sub->flags = 0;
-    *(u32 *)((u8 *)sub + 4) = 0; /* PS1-layout: f4 and f6 as one word */
-    *(Quad4 *)D_8011CAB8 = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
+    STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
+    D_8011CAB8 = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(Bytes8 *)((u8 *)sub + 0xC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
-    func_8002FFC4((s16 *)((u8 *)sub + 0xC), D_8011CAB8, rec->f56, 0x100, 0, 0); /* PS1-layout */
+    func_8002FFC4((s16 *)((u8 *)sub + 0xC), &D_8011CAB8.a, rec->f56, 0x100, 0, 0); /* PS1-layout */
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;
     rec->f78 = PS1_A(D_801170F8);
     rec->f54 = 0;
     rec->f58 = 0;
-    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
     rec->f10 = 0;
     rec->f08 = 1;
     rec->f09 = 0;
-    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B as one halfword */
+    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     func_800322A8((u8 *)rec, 0, 0);
     func_8010C7E8(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010BB0C", func_8010C6A8);
-#endif
 
 extern u32 D_801170EC[];
 void func_80051B68(u8 *, s32, s32, u32);
