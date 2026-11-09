@@ -967,6 +967,7 @@ void func_80102410(StgRec *rec) {
     STG_SET_HALF_PAIR(group->f08, group->f0A, 0, 0);
     group->f14 = 0;
     group->f18 = 0;
+    /* NEEDED (formlint): rec->f02 is read again at each use; caching it gives 70 differing lines, 496 -> 500 B. */
     func_80036478((u8 *)group + 0x24 /* PS1-layout */, PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[group->f06 * 16 + 0xF], -0x60);
     group->f34 = 0;
     group->f36 = 0;

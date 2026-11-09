@@ -761,7 +761,7 @@ void func_8010648C(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->f350, rec->f352, 0, 0);
     STG_SET_HALF_PAIR(rec->f35C, rec->f35E, 0, 0);
     STG_SET_HALF_PAIR(rec->f360, rec->f362, 0, 0);
-    func_80036478((u8 *)&rec->f36C, 0, -0x60);
+    func_80036478((u8 *)rec + 0x36C /* PS1-layout: the record the callee fills */, 0, -0x60);
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[8];
     rec->f78 = PS1_A(D_8011C014);
     rec->f10 = 0;
