@@ -220,6 +220,15 @@ when a function your lane's own range changed conflicts with master, and name th
       adjacent, the pair aligned, no negative low half. Refused: a `STG_CLEAR_WORD` macro, and every hand-written cast store (devicelint D14).
     - Allowed, for the `func_800D935C` family only (9 copies, 244 B): one named macro for the original's three halfword self-stores of
       `pos.x/y/z`. The bare `x = x;` stays refused (devicelint D2).
+  - User 2026-11-09 (the orchestrator's recommendations, user-approved):
+    - Allowed: a store whose right-hand side is a load, written as the plain store statement, when the asm loads first and stores last
+      (the order is the compiler's). Independent stores still may not be reordered to match.
+    - Allowed: a typed view of a record tail with honest fields, under the 10-26 rule (2+ field uses), for st19 `func_80107724`. Its word
+      read of `D_800C1B88` needs a real type too; without one the function stays FUNCTIONAL.
+    - Refused, stay FUNCTIONAL: `func_8002FA38` (`table += 4;` before a call and used after it, with `MEMMAP_PTR(ENTRY_NOT_FOUND_TRAP)`);
+      one word store of a pointer over two halfword fields (st0d `func_8010A670`, st04 `func_8010967C`, st10 `func_8010D2AC`, st19
+      `func_8010DDB4`); a local word/halfword union for a 16.16 value (shl_09 `Shl09_spawn_forward_effect`); a global's address held in
+      a saved register for two reads across a call (st19 `func_80113548`, `func_8011327C`).
   - 2026-11-08, retry16b questions (orchestrator calls from the user's 11-07 "all to C" and earlier rulings):
     - The st13/st14 `func_8010D9F8` tails (entered only through stale jals in copies of st0e spark-ring code): a FUNCTIONAL
       `#ifdef NON_MATCHING` body per symbol that stops on PC through the existing stop path; the PS1 side keeps `INCLUDE_ASM`.
