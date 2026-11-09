@@ -1755,71 +1755,70 @@ void func_80103450(ObjHdr *h) {
 }
 
 extern u8 D_8011DE74[];
-/* Init: clears the halfwords at +0x54 and +0x58 and the words at +0x64, +0x44 and +0x48, ORs 2 into f00, calls func_8002F9C4(0), sets f158 = 0x02000200 and the word at +0x15C = 0x200. Group at +0x328: flags = 0 if mask 0x20 of f03 is set, else 0xE; copies f1A to +0x362; calls func_80036478 at +0x34C with a byte from the descriptor D_80098844[f02] and -0x60; sets f6E, fB0 and fB2 to (descriptor byte << 4) * ((f0F & 0x7F) + 1); f78 = D_8011DE74. f08 = 1. If mask 0x40 of f03 is set: f09 = 8, pos.y += 0x20 and func_800322A8(0xC); else it puts pos.y on the ground with func_80048E6C, f09 = 0 and calls func_800322A8(0). Last of all f15E = 0x4210. */
-#ifdef NON_MATCHING
+/* Sets an actor slot up (the same init as st00 func_80102410): clears the motion and group words, sets the size
+ * words 0x200 and the group's flags and record index from f03 and f0C, reads the hit points from the descriptor
+ * table D_80098844 and selects the state row D_8011DE74. With mask 0x40 of f03 it starts raised, state 8 and
+ * animation 0xC; otherwise it stands on the ground, state 0 and animation 0. */
 void func_801035F4(u8 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    u8 *s;
-    s32 v;
-    s32 y;
+    StgRec *rec = (StgRec *)h;
+    StgGrp328 *group;
+    s32 hit_points;
+    s32 height;
 
-    *(u16 *)((u8 *)arg0 + 0x54) = 0;
-    *(u16 *)((u8 *)arg0 + 0x58) = 0;
-    *(u32 *)((u8 *)arg0 + 0x64) = 0;
-    *(u32 *)((u8 *)arg0 + 0x44) = 0;
-    *(u32 *)((u8 *)arg0 + 0x48) = 0;
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(arg0, 0x200, 0);
-    s = (u8 *)arg0 + 0x328;
-    if (arg0->f03 & 0x20) {
-        *(u16 *)s = 0;
+    rec->f54 = 0;
+    rec->f58 = 0;
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
+    ((StgMove *)rec)->ang.x = 0;
+    ((StgMove *)rec)->ang.y = 0;
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
+    group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
+    if (rec->f03 & 0x20) {
+        group->f00 = 0;
     } else {
-        *(u16 *)s = 0xE;
+        group->f00 = 0xE;
     }
-    *(u32 *)(s + 4) = 0;
-    if (arg0->f0C & 0x10) {
-        *(s16 *)(s + 6) = 1;
+    STG_SET_HALF_PAIR(group->f04, group->f06, 0, 0);
+    if (rec->f0C & 0x10) {
+        group->f06 = 1;
     }
-    *(u32 *)(s + 8) = 0;
-    *(u32 *)(s + 0x14) = 0;
-    *(u32 *)(s + 0x18) = 0;
-    func_80036478(s + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 0xF], -0x60);
-    *(u16 *)(s + 0x34) = 0;
-    *(u16 *)(s + 0x36) = 0;
-    *(u16 *)(s + 0x38) = 4;
-    *(u16 *)(s + 0x3A) = *(u16 *)((u8 *)arg0 + 0x1A);
-    *(u32 *)(s + 0x40) = 0;
-    *(u16 *)(s + 0x44) = 0;
-    *(u32 *)(s + 0x48) = 0;
-    v = (PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 8] << 4) * ((arg0->f0F & 0x7F) + 1);
-    arg0->f10 = 0;
-    arg0->f78 = PS1_A(D_8011DE74);
-    *(u16 *)((u8 *)arg0 + 0x6E) = v;
-    *(u16 *)((u8 *)arg0 + 0xB0) = v;
-    *(u16 *)((u8 *)arg0 + 0xB2) = v;
-    if (arg0->f03 & 0x40) {
-        arg0->f08 = 1;
-        arg0->f09 = 8;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
-        ((StgMove *)arg0)->pos.y += 0x20;
-        ((StgMove *)arg0)->fix.y = ((u32)((StgMove *)arg0)->pos.y) << 16;
-        func_800322A8((u8 *)arg0, 0xC, 0);
+    STG_SET_HALF_PAIR(group->f08, group->f0A, 0, 0);
+    group->f14 = 0;
+    group->f18 = 0;
+    func_80036478((u8 *)group + 0x24 /* PS1-layout */, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 0xF], -0x60);
+    group->f34 = 0;
+    group->f36 = 0;
+    group->f38 = 4;
+    group->f3A = rec->pos.w;
+    group->f40 = 0;
+    group->f44 = 0;
+    group->f48 = 0;
+    hit_points = (PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 8] << 4) * ((rec->f0F & 0x7F) + 1);
+    rec->f10 = 0;
+    rec->f78 = PS1_A(D_8011DE74);
+    rec->f6E = hit_points;
+    rec->fB0 = hit_points;
+    rec->fB2 = hit_points;
+    if (rec->f03 & 0x40) {
+        rec->f08 = 1;
+        rec->f09 = 8;
+        ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+        ((StgMove *)rec)->pos.y += 0x20;
+        ((StgMove *)rec)->fix.y = ((u32)((StgMove *)rec)->pos.y) << 16;
+        func_800322A8((u8 *)rec, 0xC, 0);
     } else {
-        y = func_80048E6C((u8 *)arg0);
-        ((StgMove *)arg0)->pos.y = y;
-        ((StgMove *)arg0)->fix.y = (u32)y << 16;
-        arg0->f08 = 1;
-        arg0->f09 = 0;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B */
-        func_800322A8((u8 *)arg0, 0, 0);
+        height = func_80048E6C((u8 *)rec);
+        ((StgMove *)rec)->pos.y = height;
+        ((StgMove *)rec)->fix.y = (u32)height << 16;
+        rec->f08 = 1;
+        rec->f09 = 0;
+        ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+        func_800322A8((u8 *)rec, 0, 0);
     }
-    arg0->f15E = 0x4210;
+    rec->f15E = 0x4210;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_801035F4);
-#endif
 
 s32 func_8003648C(void *, u8 *);
 s32 func_80105190(StgRec *arg0);
