@@ -326,10 +326,10 @@ void func_800D8F50(StgRec *rec) {
     attachment_pos = ((PL_WORK *)D_800B51B0)->f3C8;
     effect_matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     /* matching: the identity matrix stored word-wise over the halfword pairs, as the original does; nine ordinary `effect_matrix->m[i][j]` halfword assignments plus the zero padding halfword at +0x12 change 41 lines and grow the function from 732 to 752 bytes */
-    *(u32 *)&effect_matrix->m[0][0] = 0x1000;
-    *(u32 *)&effect_matrix->m[0][2] = 0;
-    *(u32 *)&effect_matrix->m[1][1] = 0x1000;
-    *(u32 *)&effect_matrix->m[2][0] = 0;
+    STG_SET_HALF_PAIR(effect_matrix->m[0][0], effect_matrix->m[0][1], 0x1000, 0);
+    STG_SET_HALF_PAIR(effect_matrix->m[0][2], effect_matrix->m[1][0], 0, 0);
+    STG_SET_HALF_PAIR(effect_matrix->m[1][1], effect_matrix->m[1][2], 0x1000, 0);
+    STG_SET_HALF_PAIR(effect_matrix->m[2][0], effect_matrix->m[2][1], 0, 0);
     *(u32 *)&effect_matrix->m[2][2] = 0x1000;
     effect_matrix->t[0] = 0;
     effect_matrix->t[1] = 0;
