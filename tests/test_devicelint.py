@@ -1200,9 +1200,32 @@ def test_classify_other_offsets_stay_a1(tmp_path):
 @pytest.mark.parametrize("rhs,value", [
     ("0", 0), ("0x10", 16), ("(u32)0x10U", 16), ("1 << 16 | (s32)2", 65538), ("~0", -1), ("-1", -1), ("K", 7), ("(K + 1) * 2", 16), ("8 / 3", 2),
     ("v", None), ("func()", None), ("v + 1", None), ("1 << 9999", None), ("1 / 0", None),
+    # casts convert
+    ("(u16)0x10000", 0), ("(u16)0x12345", 0x2345), ("(s16)0x8000", -0x8000), ("(u8)-1", 0xFF), ("(s8)0xFF", -1), ("(short)0xFFFF", -1), ("(unsigned int)-1", 0xFFFFFFFF),
+    ("(u16)(0x10000 + 1)", 1), ("(u8)0x100 + 1", 1), ("(K)", 7), ("(u32)(u8)0x1FF", 0xFF),
+    # division truncates
+    ("-3 / 2", -1), ("3 / -2", -1), ("-3 / -2", 1), ("-8 / 3", -2), ("(-3) / 2", -1),
+    # unsigned arithmetic and right shifts
+    ("~0U >> 4", 0x0FFFFFFF), ("~0 >> 4", -1), ("-16 >> 2", -4), ("0xFFFFFFFF >> 4", 0x0FFFFFFF), ("-1U", 0xFFFFFFFF), ("-1U / 2", 0x7FFFFFFF), ("0xFFFFFFFF + 1", 0),
+    ("(u32)-16 >> 2", 0x3FFFFFFC), ("0x80000000 / 2", 0x40000000), ("1 << 31", -0x80000000), ("0x1000 | 1 << 16", 0x11000), ("2 + 3 * 4", 14), ("1 + 2 << 3", 24),
+    # what C leaves undefined, and what is not an expression of this set: unknown
+    ("0x7FFFFFFF + 1", None), ("0x10000 * 0x10000", None), ("1 << 32", None), ("1 << -1", None), ("0x100000000", None), ("1LL", None), ("(char)1", None), ("(v)", None),
+    ("(u16)v", None), ("1 % 2", None), ("1 == 1", None), ("()", None), ("(1", None), ("1)", None), ("1 2", None), ("", None), ("1.5", None), ("0x", None), ("-", None),
 ])
 def test_classify_const_value(rhs, value):
     assert devicelint._const_value(rhs, {"K": 7}) == value
+
+
+@pytest.mark.parametrize("body,cls,macro", [
+    ("    *(u32 *)&a->lo = (u16)0x10000;", "A1", "STG_SET_HALF_PAIR(a->lo, a->hi, 0, 0)"),                # the cast truncates to zero
+    ("    *(u32 *)&a->lo = (u16)0x18000;", "A1", "STG_SET_HALF_PAIR(a->lo, a->hi, 0x8000, 0)"),
+    ("    *(u32 *)&a->lo = (s16)0x8000;", "A1", "STG_SET_HALF_PAIR(a->lo, a->hi, 0x8000, 0xffff)"),       # sign-extended into the high half
+    ("    *(u32 *)&a->lo = -3 / 2;", "A1", "STG_SET_HALF_PAIR(a->lo, a->hi, 0xffff, 0xffff)"),            # -1, not Python's -2
+    ("    *(u32 *)&a->lo = 0x7FFFFFFF + 1;", "E", ""),                                                     # undefined: no replacement is claimed
+])
+def test_classify_macro_value_is_the_value_c_stores(tmp_path, body, cls, macro):
+    r = one(tmp_path, body)
+    assert (r.cls, r.macro) == (cls, macro)
 
 
 def _classify_cli_tree(tmp_path):
