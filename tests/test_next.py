@@ -667,7 +667,7 @@ needs_project = pytest.mark.skipif(
 @needs_project
 def test_real_main_top_is_asm_and_unblocked():
     top, info = nxt.run(ROOT, "main", 10, use_dupes=False)
-    assert len(top) == min(10, info["candidates"] - info["blocked"] - info["hard"])       # empty since befe1c3d7 and d74f885d5: main has no asm left
+    assert len(top) == min(10, info["candidates"] - info["blocked"] - info["hard"])       # empty since 22e446514, befe1c3d7 and d74f885d5: main has no asm left
     units = {u["name"]: u for u in progress.load_units(ROOT)}
     main_units = [u for u in units.values() if u["category"] == "main"]
     assert info["candidates"] == sum(tier == "asm" for u in main_units for tier, _ in progress.measure_unit(ROOT, u).values())
