@@ -1481,13 +1481,22 @@ stamps a call when its probe sees it, `pc_game` at its vblank).
 poll; only the interval is compared (440, 440). The farm run (farm-built `pc_game`, gcc 13.3, `MML_PC_MISSING=abort`):
 the same passes and vblanks for steps 3 to 6, no missing function.
 
+**Acceptance commands** (local, on the real captures; neither can succeed on a missing capture or an empty comparison, `docs/commands.md`). LOG is the stderr of `pc_game --trace-sound --trace-state --audio-wav FILE ...`:
+
+```
+.venv/bin/python tools/pc/libsnd_check.py --json build/pc/libsnd-gover.json --acknowledged config/pc_libsnd_gover_acknowledged.yaml --bank-diagnostic --require-evidence
+.venv/bin/python tools/pc/libsnd_live.py LOG build/pc/libsnd-gover.json --require-evidence
+```
+
+They prove that the comparison really ran (returns, bank replay, key ons, voice records, EOS on both sides); the differences themselves stay in the figures below, and the bank replay's stay diagnostic (`INFO`).
+
 **Live comparison** (`pc_game --trace-sound` against the capture, `tools/pc/libsnd_live.py`, local only; frame 0
 is each side's `SsSepOpen`, window −420..+520): 6 of 15 key-on groups took other voices before the m7-sndalloc2-r1 rules, **1 (group 9, [?])**
 after, with r2's same-tick rule too (`docs/sound-d9-alloc.md`, "Results" and "Group 9"; live 7, 11, 14). The figures below and the table's live column are the run before.
 
 - **Calls:** Redux 2,155, live 2,148, equal per function except three SE ones (last at −92):
   `SpuGetKeyStatus` 20/21, `SpuSetKeyOnWithAttr` 20/16, `SsUtGetVagAddr` 20/16. **Order:** 2,099
-  equal in (frame, function); the rest are 35 SE runs (−408..−96) and 4 transfer-pacing runs (L, one sector moved 2 frames, inaudible: `docs/sound-d9-alloc.md`, "Bank-transfer pacing"; the
+  equal in (frame, function); the rest are 35 SE runs (−408..−96) and 4 transfer-pacing runs (L: live one call behind Redux through each of the two transfers, four endpoint count differences, inaudible: `docs/sound-d9-alloc.md`, "Bank-transfer pacing"; the
   `SsVabTransBodyPartly`/`SsVabTransCompleted` pairs, Redux −64/−38, live −40/−6). **Arguments:** 2,094 of the
   2,099 equal after normalisation (813 in all four raw slots, 1,281 only after ignoring pointers and slots past
   the arity); the 5 others are SE (−396, −388 ×2, −364, −92).
@@ -1528,7 +1537,7 @@ ons 384/384 on the recorded voice and address; score key ons 1,273/1,273, all pa
 earlier (1,271) or 2 (2). `KNOWN_SCORES` is keyed by address, bank and record count (`m_gover.sep` and `m_op01b.sep` share
 0x8013B000, bank 4). The jingle ends in polled ticks (13,807, 13,809], native at 13,808. The plain replay (no ticks) differs
 in 73 `SsIsEos` returns (frames 15,329-15,471: no sequencer) and 403 `SpuGetKeyStatus` returns of the known class (ours 0,
-Redux 1 or 3; the unchanged yaml acknowledges the scripted capture's 85, so this local run FAILs). The
+Redux 1 or 3; the shared yaml acknowledges only the scripted capture's 85, so this capture has its own list, `config/pc_libsnd_gover_acknowledged.yaml`, with those exact counts). The
 jingle window (ticks 13,379-13,655): 38 key ons, 37 on the recorded voice, 14 of 15 groups equal (the replay column; the earlier 15 of 15 relied on the wrong bytes).
 
 **Listening.** Since S14 the render has the reverb unit, **"reverb unverified"** (`docs/sound-d9-reverb.md`: no Redux capture holds wet audio yet) and is not claimed to sound right; the user listens to it beside the earlier dry render (the same command writing `build/pc/gover-no-reverb.wav`, made before S14):

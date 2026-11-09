@@ -112,14 +112,14 @@ bytes of the stored VAB, which keeps the zero pad between the head and the body 
 zero block after a block with the end flag; in the old replay's RAM, 3 of 46 did. The replay's earlier 15 of 15 relied on those bytes (a
 sample that ends on the real bytes looped on the wrong ones). The rules were fitted to the Redux fixtures and are not affected.
 
-**Replay** (the recorded calls replayed natively, `tools/pc/libsnd_check.py --json build/pc/libsnd-gover.json --bank-diagnostic`, corrected banks):
+**Replay** (the recorded calls replayed natively, `tools/pc/libsnd_check.py --json build/pc/libsnd-gover.json --acknowledged config/pc_libsnd_gover_acknowledged.yaml --bank-diagnostic --require-evidence`, corrected banks):
 **14 of 15** key-on groups on Redux's voices and **37 of 38** key ons on the recorded voice (before the rules of `m7-sndalloc2`: 9 and 25,
 on the wrong bytes). Group 9 is the only one that differs, as in the live run. The whole bank replay pairs 1,273 key ons, **824 on the same
 voice** (537 on the wrong bytes); ticks with other masks 2,079 (2,090); SE 384/384; EOS at 13,286 / 13,808. The scripted capture: 58 of its
 81 score key ons on the recorded voice (46 on the wrong bytes), SE 88/88. `make pc-libsnd` PASS (2,963 equal, 85 acknowledged, 163
 bank differences acknowledged: the scripted capture's digest was retaken, its count is unchanged).
 
-**Live** (`pc_game --trace-sound`, `tools/pc/libsnd_live.py`, window -420..+520; re-run on the tree with r2's same-tick rule: the
+**Live** (`pc_game --trace-sound --trace-state`, `tools/pc/libsnd_live.py LOG build/pc/libsnd-gover.json --require-evidence`, window -420..+520; re-run on the tree with r2's same-tick rule: the
 figures of the table did not change):
 
 | measure | Redux | live before | live after |
@@ -160,8 +160,9 @@ really keeps looping there, that is a Redux-against-psx-spx contradiction, for t
 ## Bank-transfer pacing (L)
 
 The two `SsVabTransBodyPartly` runs before the jingle (bank 3, 60 calls; bank 4, 80), against the capture: both sides span the same frames, -64..-40 and -38..-6, in
-batches of 5 calls every 2 frames. Calls per frame (Redux/live) differ only at the ends of each run: -64 2/1, -40 3/4, -38 3/2, -6 2/3; the other 26 frames are equal. So the
-difference is one 2 KB sector moved by 2 frames, 4 times. Probably the loader's CD phase [?], not traced; the calls are the game's, so no libsnd rule is involved.
+batches of 5 calls every 2 frames. Calls per frame (Redux/live) differ only at the ends of each run: -64 2/1, -40 3/4, -38 3/2, -6 2/3; the other 26 frames are equal. So live is
+one call behind Redux through each run: Redux's cumulative lead is +1 from -64 through -42 and from -38 through -8, and 0 at -40 and -6. That is one phase difference per run, and its two ends are the four
+per-frame count differences; they are not four separate moves. Sector identities are not paired here, so this says nothing about how many sectors arrive at another frame. Probably the loader's CD phase [?], not traced; the calls are the game's, so no libsnd rule is involved.
 
 It cannot change the heard result, so it is not implemented. Each sector is complete and in place before any voice can read it: the live WAV is digital silence from -70 through
 +8 (all 114,660 sample values are 0, the transfers lie inside), the first non-zero value is at about +8.8 with the first key on at +9, and the last transfer call is 15 frames
