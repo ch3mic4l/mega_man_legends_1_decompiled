@@ -609,6 +609,7 @@ void Stg_init_animated_object(StgRec *rec) {
 
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
+    /* NEEDED: the original stores this word twice; a cached local of f64 gives 28 differing lines, 320 -> 328 B (f66 is an lvalue macro argument, not a read) */
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     rec->f5C = 0;
     rec->f54 = 0;

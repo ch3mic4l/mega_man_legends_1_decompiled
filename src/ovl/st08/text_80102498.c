@@ -1752,13 +1752,14 @@ PS1_LAYOUT(St08Helper, 0x48);
 void func_801055A4(StgRec *rec) {
     StgSub348 *sub;
     St08Words70 *words = (St08Words70 *)((u8 *)rec + 0x70); /* PS1-layout */
-    St08Helper *obj;
+    St08Helper *helper;
 
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, &rec->f03);
     rec->pos.z = 0x328;
     rec->pos.x = (u32)(rec->f03 ^ 1) << 8; /* f03 is read at each use (a local for it: 14 lines differ, 372 -> 368 B) */
     sub = (StgSub348 *)((u8 *)rec + 0x348); /* PS1-layout */
+    /* NEEDED: the original stores this word twice; a cached local of f64 gives 26 differing lines, 372 -> 380 B (f66 is an lvalue macro argument, not a read) */
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     STG_SET_HALF_PAIR(rec->f54, rec->f56, 0, 0);
     STG_SET_HALF_PAIR(rec->f58, rec->f5A, 0, 0);
@@ -1788,11 +1789,11 @@ void func_801055A4(StgRec *rec) {
     ((StgMove *)rec)->fix.z = ((StgMove *)rec)->fix2.z = (u32)(s32)rec->pos.z << 0x10;
     ((StgMove *)rec)->fix.y = ((StgMove *)rec)->fix2.y = (u32)(s32)rec->pos.y << 0x10;
     func_800322A8((u8 *)rec, 0, 0);
-    obj = (St08Helper *)func_80031734();
-    if (obj != NULL) {
-        obj->f00 = 1;
-        obj->f02 = 0x1F;
-        obj->parent = PS1_A(rec);
+    helper = (St08Helper *)func_80031734();
+    if (helper != NULL) {
+        helper->f00 = 1;
+        helper->f02 = 0x1F;
+        helper->parent = PS1_A(rec);
     }
     STG_SET_HALF_PAIR(sub->f8, sub->fA, 0, 0);
     rec->f09++;
@@ -1919,11 +1920,9 @@ typedef struct {
 void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
 
-/* Init: pos = (0x1F4, -1, -0xA0), f56 = 0x400, f03 = 0, clears the motion words and f70, sets
- * mask 0x02 of f00, sets fix and fix2 to pos << 16, copies the eight bytes at +0x14 to +0x2C and
- * at +0x54 to +0x5C. Sets f158 and the word at +0x15C to 0x02000200 and 0x200, f15E = 0x4210,
- * calls func_8002F9C4(rec, &f03) and func_800322A8(rec, 0, 0), clears the word at f350 and f09
- * += 1. */
+/* Init: places the object at (0x1F4, -1, -0xA0) facing 0x400, clears its motion words, copies position and rotation to their
+ * saved copies and the position to both fixed-point copies, sets scale 0x200 and colour 0x4210, starts animation 0 and
+ * advances f09. */
 void func_80105C2C(StgRec *r) {
     St08Words70 *words = (St08Words70 *)((u8 *)r + 0x70); /* PS1-layout */
     s32 fx;
@@ -1936,6 +1935,7 @@ void func_80105C2C(StgRec *r) {
     STG_SET_HALF_PAIR(r->f54, r->f56, 0, 0);
     r->f56 = 0x400;
     r->f03 = 0;
+    /* NEEDED: the original stores this word twice; a cached local of f64 gives 36 differing lines, 296 -> 304 B (f66 is an lvalue macro argument, not a read) */
     STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     STG_SET_HALF_PAIR(r->f58, r->f5A, 0, 0);
     STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
@@ -2116,6 +2116,7 @@ void Stg_init_inward_slide(StgRec *rec) {
     rec->f03 = 0;
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, &rec->f03);
+    /* NEEDED: the original stores this word twice; a cached local of f64 gives 19 differing lines, 468 -> 476 B (f66 is an lvalue macro argument, not a read) */
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     STG_SET_HALF_PAIR(rec->f54, rec->f56, 0, 0);
     STG_SET_HALF_PAIR(rec->f58, rec->f5A, 0, 0);

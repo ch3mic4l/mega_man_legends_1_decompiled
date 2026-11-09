@@ -769,21 +769,18 @@ extern u32 D_8009884C;
 extern u8 D_8011C0A4[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
-/* The set-up of a stage object with two child objects (PS1-layout: the group at +0x4E0 with the links to its children at +0x514 and +0x518). It takes two objects from func_80031518
- * (type 0x25, byte +2 = 0xA, byte +3 = 0 and 1, byte +0xC = the object's +1, byte +0xD = 2 and 4, the first with +0xE = 0x40 and +0xF = 1, the second with +0xE = 1 or 0 by the
- * object's byte +3); a failed take lets go of the object's children (func_8003187C, func_800318D8). Then record flag 2, the group's flags 0x1E, func_80036478 on +0x504 with the
- * descriptor byte +0xF of the table D_8009884C (by the bytes +2 and +3, entries of 0x10 bytes), the draw words, the state handler row at +0x78, the halfwords +0x6E, +0xB0 and
- * +0xB2 = the descriptor byte +8 * 0x20 and the ground height (func_80048E6C). With byte +3 non-zero: +0x107 = -1, mode +8 = 1, animation 0 and the HUD row (Hud_row_take 0x51,
- * 0x203050); else mode +8 = 4, +9 = 0xE and animation 1. The colour halfword +0x15E = 0x4210. */
+/* Set-up of a stage object with two child objects (from func_80031518, type 0x25): the links are the group's at +0x4E0; a failed take
+ * lets go of the children (func_8003187C, func_800318D8). Sets the group flags, draw words, state row, life (descriptor byte << 5) and the ground
+ * height. Byte f03 non-zero: mode 1, animation 0 and the HUD row (Hud_row_take); else mode 4, f09 = 0xE, animation 1. */
 void func_801078B8(StgRec *obj) {
     Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)obj + 0x4E0); /* PS1-layout */
-    u8 *c;
+    u8 *child;
     s32 life;
     s32 height;
 
-    c = func_80031518();
-    grp->link34 = PS1_A(c);
-    if (c != 0) {
+    child = func_80031518();
+    grp->link34 = PS1_A(child);
+    if (child != 0) {
         PS1_P(StgRec, grp->link34)->f00 = 0x25;
         PS1_P(StgRec, grp->link34)->f02 = 0xA;
         PS1_P(StgRec, grp->link34)->f03 = 0;
@@ -794,9 +791,9 @@ void func_801078B8(StgRec *obj) {
     } else {
         func_8003187C((u8 *)obj);
     }
-    c = func_80031518();
-    grp->link38 = PS1_A(c);
-    if (c != 0) {
+    child = func_80031518();
+    grp->link38 = PS1_A(child);
+    if (child != 0) {
         /* NEEDED: the child is reached through the group's link word (PS1_P(..., grp->link38)) at each store; a local holding the pointer is 34 lines off and 28 B shorter (656 -> 628 B). */
         PS1_P(StgRec, grp->link38)->f00 = 0x25;
         PS1_P(StgRec, grp->link38)->f02 = 0xA;

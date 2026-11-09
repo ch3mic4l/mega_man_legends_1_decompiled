@@ -3703,14 +3703,14 @@ PS1_LAYOUT(St19Tail348, 0x48);
 
 /* Stage actor init: sets the flag, clears the work fields, points the
  * tail record at its tables and runs the first update. */
-void func_80107724(StgRec *r) {
-    St19Tail348 *sub = (St19Tail348 *)((u8 *)r + 0x348); /* PS1-layout */
+void func_80107724(StgRec *rec) {
+    St19Tail348 *sub = (St19Tail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
-    r->f00 |= 2;
-    func_8002F9C4((u8 *)r, NULL);
-    r->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    r->f15E = 0x4210;
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, NULL);
+    rec->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
+    rec->f15E = 0x4210;
     sub->f14 = 0;
     sub->f16 = 0;
     STG_SET_HALF_PAIR(sub->f18, sub->f1A, 0, 0);
@@ -3719,26 +3719,26 @@ void func_80107724(StgRec *r) {
     sub->f40 = 0;
     sub->f44 = 0;
     sub->f10 = PS1_A(D_80117BF6);
-    sub->fC = PS1_A(D_80117C94 + r->f03 * 0x38);
+    sub->fC = PS1_A(D_80117C94 + rec->f03 * 0x38);
     if (D_800C1B88.active != 0 && (D_800C1B88.word & 0xFFFF00) == 0x31900) {
         D_8011F494 = 1;
     }
-    sub->spawnPos = r->pos;
-    sub->f8 = r->f56;
-    r->f54 = 0;
-    r->f58 = 0;
-    r->f44 = 0;
-    r->f48 = 0;
-    r->f6E = 0;
-    r->fB0 = 0;
-    r->fB2 = 0;
-    r->f78 = PS1_A(D_80117EB0);
-    r->f10 = 0;
-    r->f09 = 0;
-    r->state = 0;
-    r->f0B = 0;
-    r->fAC = 0;
-    r->f08++;
-    func_800322A8((u8 *)r, 0, 0);
-    func_80107DD4(r);
+    sub->spawnPos = rec->pos;
+    sub->f8 = rec->f56;
+    rec->f54 = 0;
+    rec->f58 = 0;
+    rec->f44 = 0;
+    rec->f48 = 0;
+    rec->f6E = 0;
+    rec->fB0 = 0;
+    rec->fB2 = 0;
+    rec->f78 = PS1_A(D_80117EB0);
+    rec->f10 = 0;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f0B = 0;
+    rec->fAC = 0;
+    rec->f08++;
+    func_800322A8((u8 *)rec, 0, 0);
+    func_80107DD4(rec);
 }

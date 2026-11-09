@@ -5990,3 +5990,15 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | File | Commented | Functions with renamed locals/parameters | Names given |
 | --- | --- | --- | --- |
 | `src/ovl/st0b/text_80101270.c` | `func_80103BC8`, `func_80104404` (fields, not an s16 array) | `func_80102B30`, `func_80102CB4`, `func_80103020`, `func_80103144`, `func_80103240`, `func_80103724`, `func_801037AC` (also `r` to `rec`), `func_801038C0`, `func_8010395C`, `func_80103A1C`, `func_80103E68`, `func_80103F3C`, `func_8010403C`, `func_801040E8`, `func_80104254`, `func_801042DC`: the local at +0x4E0 is now `tab` (was `sub`, `p` or `table_state`) | none (what the +0x4E0 scripts animate is not known) |
+
+## m7-st19tail1 r1
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80107724` | `st19/text.c` | kept | parameter `r` to `rec` | types `GameStageMark` (Game_work +0x78: flag byte `active`, the `word` whose bytes 1..2 name a stage) and `St19Tail348` (`spawnPos` = the record's pos at init) |
+| `func_80105724` | `st1d/text_801033E4.c` | shortened | `s` to `group`, `v` to `life`, `y` to `height` | none |
+| `Stg_init_animated_object` | `st08/text_801077AC.c` | kept | `words`, `tail` added with the types | types `St08Words70`, `St08AnimTail` (`anim`, `count`, `index`: `func_80108180` steps them) |
+| `func_801055A4` | `st08/text_80102498.c` | kept | `obj` to `helper` | type `St08Helper` (`parent` = the spawning actor's address, kind 0x1F) |
+| `func_80105C2C` | `st08/text_80102498.c` | shortened | `words` added with the type | none |
+| `Stg_init_inward_slide` | `st08/text_80102498.c` | kept | `words` added with the type | none |
+| `func_801078B8` | `st00/text_80106B10.c` | shortened | `c` to `child` | none |
