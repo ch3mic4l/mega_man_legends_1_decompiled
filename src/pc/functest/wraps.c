@@ -5,6 +5,7 @@
 #include "bearing.h"
 #include "stgmove.h"
 #include "actorhit.h"
+#include "ovl/stgrec.h"
 #include "stgqueue.h"
 #include "stgturn.h"
 #include "stgmodel.h"
@@ -2474,13 +2475,13 @@ _Static_assert(FT_SAME_TYPE(__wrap_ratan2, ratan2), "ratan2 wrapper type");
 
 _Static_assert(FT_SAME_TYPE(__wrap_RotMatrixX, RotMatrixX), "RotMatrixX wrapper type");
 
-FTG_D(FTG_ST0B_3BC8, st0b__func_80103BC8, (void *a, u8 *b, s32 c), (a,b,c), a,b,c)
+FTG_D(FTG_ST0B_3BC8, st0b__func_80103BC8, (void *a, StgTabRec *b, s32 c), (a,b,c), a,b,c)
 
-FTG_D(FTG_ST0B_2D90, st0b__func_80102D90, (void *a, u8 *b, s32 c), (a,b,c), a,b,c)
+FTG_D(FTG_ST0B_2D90, st0b__func_80102D90, (void *a, StgTabRec *b, s32 c), (a,b,c), a,b,c)
 
-FTG_D(FTG_ST0B_4404, st0b__func_80104404, (void *a, u8 *b, s32 c), (a,b,c), a,b,c)
+FTG_D(FTG_ST0B_4404, st0b__func_80104404, (void *a, StgTabRec *b, s32 c), (a,b,c), a,b,c)
 
-FTG_D(FTG_ST0B_33C8, st0b__func_801033C8, (void *a, u8 *b, s32 c), (a,b,c), a,b,c)
+FTG_D(FTG_ST0B_33C8, st0b__func_801033C8, (void *a, StgTabRec *b, s32 c), (a,b,c), a,b,c)
 
 FTG_D(FTG_ST0B_2DD8, st0b__func_80102DD8, (void *a, void *b), (a,b), a,b,0)
 

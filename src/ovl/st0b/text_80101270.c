@@ -24,10 +24,10 @@ void func_8011352C(StgRec *);
 void func_80113410(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
-void func_801033C8(void *, u8 *, s32);
-void func_80102D90(void *, u8 *, s32);
-void func_80103BC8(void *, u8 *, s32);
-void func_80104404();
+void func_801033C8(void *, StgTabRec *, s32);
+void func_80102D90(void *, StgTabRec *, s32);
+void func_80103BC8(void *, StgTabRec *, s32);
+void func_80104404(void *, StgTabRec *, s32);
 s16 func_80109BB8(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -961,13 +961,13 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801028E8);
  * The +0x15C word is now STG_SET_SCALEZ_COLOUR (2026-11-08); it stays FUNCTIONAL: the PS1 build keeps the address of f4E0 in a saved
  * register across calls (D7, refused) and the StgMove casts read pos through a second view. */
 void func_8010295C(StgRec *rec) {
-    u8 *sub_rec;
+    StgTabRec *sub_rec;
 
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
-    sub_rec = rec->f4E0;
+    sub_rec = (StgTabRec *)rec->f4E0;
     switch (D_800C4C50) {
     case 0:
         func_800322A8((u8 *)rec, 8, 0);
@@ -1008,9 +1008,9 @@ extern s32 D_800C4C58;
 #ifdef NON_MATCHING
 void func_80102AA8(StgRec *rec) {
     /* device: early address held across calls (D7), refused */
-    u8 *sub;
+    StgTabRec *sub;
 
-    sub = (u8 *)rec + 0x4E0;
+    sub = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 8, 0);
         func_80102D90(rec, sub, 3);
@@ -1034,9 +1034,9 @@ extern s32 D_800C4C58;
 #ifdef NON_MATCHING
 void func_80102B30(StgRec *rec) {
     /* device: early address held across calls (D7), refused */
-    u8 *sub;
+    StgTabRec *sub;
 
-    sub = (u8 *)rec + 0x4E0;
+    sub = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 9, 0);
         func_80102D90(rec, sub, 1);
@@ -1061,7 +1061,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80102B30);
 #ifdef NON_MATCHING
 void func_80102BDC(StgRec *rec) {
     /* device: early address held across calls (D7), refused */
-    u8 *p = (u8 *)rec + 0x4E0;
+    StgTabRec *p = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0xA, 0);
@@ -1095,7 +1095,7 @@ extern u8 D_800C4C51;
 #ifdef NON_MATCHING
 void func_80102CB4(StgRec *rec) {
     /* device: early address held across calls (D7), refused */
-    u8 *p = (u8 *)rec + 0x4E0;
+    StgTabRec *p = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0xB, 0);
@@ -1124,16 +1124,15 @@ extern u32 D_8011A548[];
 /* Clears the halfwords at +0x4, +0x0, +0xA and +0x6 of table_state, sets the halfwords at +0x8 and +0x2
  * to -1, and stores D_8011A520[index] into the word at +0xC and D_8011A548[index] into the word at
  * +0x10. */
-void func_80102D90(void *unused, u8 *table_state, s32 index) {
-    /* PS1-layout: halfwords at +0x0..+0xA, words at +0xC and +0x10 */
-    *(s16 *)(table_state + 0x4) = 0;
-    *(s16 *)(table_state + 0x0) = 0;
-    *(s16 *)(table_state + 0xA) = 0;
-    *(s16 *)(table_state + 0x6) = 0;
-    *(s16 *)(table_state + 0x8) = -1;
-    *(s16 *)(table_state + 0x2) = -1;
-    *(u32 *)(table_state + 0xC) = D_8011A520[index];
-    *(u32 *)(table_state + 0x10) = D_8011A548[index];
+void func_80102D90(void *unused, StgTabRec *table_state, s32 index) {
+    table_state->f04 = 0;
+    table_state->f00 = 0;
+    table_state->f0A = 0;
+    table_state->f06 = 0;
+    table_state->f08 = -1;
+    table_state->f02 = -1;
+    table_state->f0C = D_8011A520[index];
+    table_state->f10 = D_8011A548[index];
 }
 
 void func_8002D320(u32, u32, s32);
@@ -1212,7 +1211,7 @@ void func_80102F98(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     func_800322A8((u8 *)rec, 1, 0);
-    func_801033C8(rec, (u8 *)rec + 0x4E0, 0);
+    func_801033C8(rec, (StgTabRec *)rec->f4E0, 0);
     rec->f09 = 1;
     rec->state = 0;
     rec->f0D = rec->f0D + 1;
@@ -1231,7 +1230,7 @@ extern s32 D_800C4C58;
 #ifdef NON_MATCHING
 void func_80103020(StgRec *rec) {
     /* device: early address held across calls (D7), refused */
-    u8 *tab = rec->f4E0;
+    StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 1, 0);
@@ -1261,7 +1260,7 @@ void func_801030BC(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     func_800322A8((u8 *)rec, 2, 0);
-    func_801033C8(rec, (u8 *)rec + 0x4E0, 0xB);
+    func_801033C8(rec, (StgTabRec *)rec->f4E0, 0xB);
     rec->f09 = 3;
     rec->state = 0;
     rec->f0D = (u8) (rec->f0D + 1);
@@ -1278,9 +1277,9 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801030BC);
 #ifdef NON_MATCHING
 void func_80103144(StgRec *rec) {
     /* device: early address held across calls (D7), refused */
-    u8 *table_state;
+    StgTabRec *table_state;
 
-    table_state = rec->f4E0;
+    table_state = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 2, 0);
         func_801033C8(rec, table_state, 2);
@@ -1316,9 +1315,9 @@ void func_80103238(StgRec *unused) {}
 #ifdef NON_MATCHING
 void func_80103240(StgRec *rec) {
     /* device: early address held across calls (D7), refused */
-    u8 *table_state;
+    StgTabRec *table_state;
 
-    table_state = (u8 *)rec + 0x4E0; /* PS1-layout: sub-record base at +0x4E0 */
+    table_state = (StgTabRec *)rec->f4E0; /* PS1-layout: sub-record base at +0x4E0 */
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 3, 0);
         func_801033C8(rec, table_state, 5);
@@ -1365,16 +1364,15 @@ extern u32 D_8011A720[];
 /* Clears the halfwords at +0x4, +0x0, +0xA and +0x6 of table_state, sets the halfwords at +0x8 and +0x2
  * to -1, and stores D_8011A6E4[index] into the word at +0xC and D_8011A720[index] into the word at
  * +0x10. */
-void func_801033C8(void *unused, u8 *table_state, s32 index) {
-    /* PS1-layout: halfwords at +0x0..+0xA, words at +0xC and +0x10 */
-    *(s16 *)(table_state + 0x4) = 0;
-    *(s16 *)(table_state + 0x0) = 0;
-    *(s16 *)(table_state + 0xA) = 0;
-    *(s16 *)(table_state + 0x6) = 0;
-    *(s16 *)(table_state + 0x8) = -1;
-    *(s16 *)(table_state + 0x2) = -1;
-    *(u32 *)(table_state + 0xC) = D_8011A6E4[index];
-    *(u32 *)(table_state + 0x10) = D_8011A720[index];
+void func_801033C8(void *unused, StgTabRec *table_state, s32 index) {
+    table_state->f04 = 0;
+    table_state->f00 = 0;
+    table_state->f0A = 0;
+    table_state->f06 = 0;
+    table_state->f08 = -1;
+    table_state->f02 = -1;
+    table_state->f0C = D_8011A6E4[index];
+    table_state->f10 = D_8011A720[index];
 }
 
 /* Advances two halfword scripts held in the block blk. For each one, when the entry after the
@@ -1449,13 +1447,13 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_8010355C);
 #ifdef NON_MATCHING
 void func_801035D0(StgRec *rec) {
     /* device: early address held across calls (D7), refused */
-    u8 *table_state;
+    StgTabRec *table_state;
 
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
-    table_state = rec->f4E0;
+    table_state = (StgTabRec *)rec->f4E0;
     switch (D_800C4C50) {
     case 0:
         func_800322A8((u8 *)rec, 8, 0);
@@ -1496,9 +1494,9 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801035D0);
 #ifdef NON_MATCHING
 void func_80103724(StgRec *rec) {
     /* device: early address held across calls (D7), refused */
-    void *sub;
+    StgTabRec *sub;
 
-    sub = (u8 *)rec + 0x4E0;
+    sub = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 8, 0);
         func_80103BC8(rec, sub, 1);
@@ -1520,7 +1518,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80103724);
 #ifdef NON_MATCHING
 void func_801037AC(StgRec *r) {
     /* device: early address held across calls (D7), refused */
-    u8 *sub = r->f4E0;
+    StgTabRec *sub = (StgTabRec *)r->f4E0;
 
     if (r->state == 0) {
         func_800322A8((u8 *)r, 9, 0);
@@ -1544,7 +1542,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801037AC);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80103858(StgRec *rec) {
-    u8 *p = (u8 *)rec + 0x4E0; /* PS1-layout */
+    StgTabRec *p = (StgTabRec *)rec->f4E0; /* PS1-layout */
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0xA, 0);
@@ -1563,7 +1561,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80103858);
 #ifdef NON_MATCHING
 void func_801038C0(StgRec *rec) {
     /* device: early address held across calls (D7), refused */
-    u8 *tab = rec->f4E0;
+    StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0xB, 0);
@@ -1588,9 +1586,9 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801038C0);
 #ifdef NON_MATCHING
 void func_8010395C(StgRec *rec) {
     /* device: early address held across calls (D7), refused */
-    u8 *table_state;
+    StgTabRec *table_state;
 
-    table_state = (u8 *)rec + 0x4E0; /* PS1-layout */
+    table_state = (StgTabRec *)rec->f4E0; /* PS1-layout */
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0xC, 0);
         func_80103BC8(rec, table_state, 6);
@@ -1622,9 +1620,9 @@ extern u8 D_800C4C51;
 #ifdef NON_MATCHING
 void func_80103A1C(StgRec *rec) {
     /* device: early address held across calls (D7), refused */
-    u8 *table_state;
+    StgTabRec *table_state;
 
-    table_state = rec->f4E0;
+    table_state = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0xD, 0);
         func_80103BC8(rec, table_state, 8);
@@ -1675,17 +1673,15 @@ extern s32 D_8011A904[];
 
 /* Clears the halfwords 2, 0, 5 and 3 of sub (as an s16 array), sets halfwords 4 and 1 to -1, and
  * stores D_8011A8D0[idx] into the word at +0xC and D_8011A904[idx] into the word at +0x10. */
-void func_80103BC8(void *rec, u8 *sub, s32 idx) {
-    s16 *h = (s16 *)sub;
-
-    h[2] = 0;
-    h[0] = 0;
-    h[5] = 0;
-    h[3] = 0;
-    h[4] = -1;
-    h[1] = -1;
-    *(s32 *)(sub + 0xC) = D_8011A8D0[idx];
-    *(s32 *)(sub + 0x10) = D_8011A904[idx];
+void func_80103BC8(void *rec, StgTabRec *sub, s32 idx) {
+    sub->f04 = 0;
+    sub->f00 = 0;
+    sub->f0A = 0;
+    sub->f06 = 0;
+    sub->f08 = -1;
+    sub->f02 = -1;
+    sub->f0C = D_8011A8D0[idx];
+    sub->f10 = D_8011A904[idx];
 }
 
 /* Advances two halfword scripts held in the block blk. For each one, when the entry after the
@@ -1764,7 +1760,7 @@ void func_80103DE0(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     func_800322A8((u8 *)rec, 1, 0);
-    func_80104404(rec, (u8 *)rec + 0x4E0, 0);
+    func_80104404(rec, (StgTabRec *)rec->f4E0, 0);
     rec->f09 = 1;
     rec->state = 0;
     rec->f0D = rec->f0D + 1;
@@ -1781,7 +1777,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80103DE0);
 #ifdef NON_MATCHING
 void func_80103E68(StgRec *rec) {
     /* device: early address held across calls (D7), refused */
-    u8 *p = (u8 *)rec + 0x4E0;
+    StgTabRec *p = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 1, 0);
@@ -1803,7 +1799,7 @@ void func_80103E68(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80103E68);
 #endif
 
-void func_80104404();
+void func_80104404(void *, StgTabRec *, s32);
 
 /* When state is 0, calls func_800322A8(rec, 2, 0) and func_80104404(rec, sub, 3) (sub is the block
  * at +0x4E0) and increments state. Then, when D_800C4C58 is 0x28, calls func_80104404(rec, sub,
@@ -1813,9 +1809,9 @@ void func_80104404();
 #ifdef NON_MATCHING
 void func_80103F3C(StgRec *rec) {
     /* device: early address held across calls (D7), refused */
-    void *sub;
+    StgTabRec *sub;
 
-    sub = (u8 *)rec + 0x4E0;
+    sub = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 2, 0);
         func_80104404(rec, sub, 3);
@@ -1858,9 +1854,9 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80103FC4);
 #ifdef NON_MATCHING
 void func_8010403C(StgRec *rec) {
     /* device: early address held across calls (D7), refused */
-    u8 *sub;
+    StgTabRec *sub;
 
-    sub = (u8 *)rec + 0x4E0;
+    sub = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 3, 0);
         func_80104404(rec, sub, 4);
@@ -1888,7 +1884,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_8010403C);
 #ifdef NON_MATCHING
 void func_801040E8(StgRec *rec) {
     /* device: early address held across calls (D7), refused */
-    u8 *p = (u8 *)rec + 0x4E0;
+    StgTabRec *p = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 4, 0);
@@ -1918,9 +1914,9 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801040E8);
 #ifdef NON_MATCHING
 void func_801041A8(StgRec *rec) {
     /* device: early address held across calls (D7), refused */
-    u8 *sub;
+    StgTabRec *sub;
 
-    sub = (u8 *)rec + 0x4E0;
+    sub = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 5, 0);
         func_80104404(rec, sub, 8);
@@ -1948,9 +1944,9 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801041A8);
 #ifdef NON_MATCHING
 void func_80104254(StgRec *rec) {
     /* device: early address held across calls (D7), refused */
-    void *sub;
+    StgTabRec *sub;
 
-    sub = (u8 *)rec + 0x4E0;
+    sub = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 6, 0);
         func_80104404(rec, sub, 9);
@@ -1973,7 +1969,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80104254);
 #ifdef NON_MATCHING
 void func_801042DC(StgRec *rec) {
     /* device: early address held across calls (D7), refused */
-    u8 *p = (u8 *)rec + 0x4E0; /* PS1-layout: sub-record base at +0x4E0 */
+    StgTabRec *p = (StgTabRec *)rec->f4E0; /* PS1-layout: sub-record base at +0x4E0 */
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 7, 0);
@@ -1996,7 +1992,7 @@ void func_8002F9EC(u8 *, s32);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80104364(StgRec *rec) {
-    u8 *p = (u8 *)rec + 0x4E0; /* PS1-layout */
+    StgTabRec *p = (StgTabRec *)rec->f4E0; /* PS1-layout */
 
     if (rec->state == 0) {
         rec->f158 = 0x02000200;
@@ -2018,17 +2014,15 @@ extern s32 D_8011AAC0[];
 
 /* Clears the halfwords 2, 0, 5 and 3 of sub (as an s16 array), sets halfwords 4 and 1 to -1, and
  * stores D_8011AA90[idx] into the word at +0xC and D_8011AAC0[idx] into the word at +0x10. */
-void func_80104404(void *rec, u8 *sub, s32 idx) {
-    s16 *h = (s16 *)sub;
-
-    h[2] = 0;
-    h[0] = 0;
-    h[5] = 0;
-    h[3] = 0;
-    h[4] = -1;
-    h[1] = -1;
-    *(s32 *)(sub + 0xC) = D_8011AA90[idx];
-    *(s32 *)(sub + 0x10) = D_8011AAC0[idx];
+void func_80104404(void *rec, StgTabRec *sub, s32 idx) {
+    sub->f04 = 0;
+    sub->f00 = 0;
+    sub->f0A = 0;
+    sub->f06 = 0;
+    sub->f08 = -1;
+    sub->f02 = -1;
+    sub->f0C = D_8011AA90[idx];
+    sub->f10 = D_8011AAC0[idx];
 }
 
 /* Advances two halfword scripts held in the block blk. For each one, when the entry after the
