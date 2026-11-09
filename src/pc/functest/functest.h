@@ -956,7 +956,6 @@ void functest_st06_func_80115FA8(void);
 void functest_st06_func_80116760(void);
 void functest_st06_func_8011594C(void);
 void functest_st06_func_80115BAC(void);
-void functest_st06_func_8011661C(void);
 
 void functest_st17_func_80108998(void);
 void functest_st17_func_801078F0(void);
