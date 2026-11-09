@@ -504,7 +504,7 @@ void func_80109E5C(StgRec *obj) {
     }
     switch (D_800C4C58) {
     case 0x14:
-        obj->f0D = (u8) obj->f0D + 1;
+        obj->f0D = obj->f0D + 1;
         return;
     case 0x23:
         func_8010A364((u8 *)obj, cursor, 1);
@@ -579,7 +579,7 @@ void func_8010A04C(StgRec *obj) {
         return;
     case 0xB4:
         func_8010A364((u8 *)obj, cursor, 9);
-        obj->f0D = (u8) obj->f0D + 1;
+        obj->f0D = obj->f0D + 1;
         return;
     }
 }

@@ -5997,3 +5997,11 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | --- | --- | --- | --- |
 | `src/ovl/st0b/text_80101270.c` | `Stg_near_actor_init` (shortened); `func_8010295C`, `func_80102AA8`, `func_80102BDC`, `func_801035D0`, `func_801041A8` (FUNCTIONAL notes gone) | `func_8010295C`, `func_80102AA8`, `func_80102BDC`, `func_801035D0`, `func_801041A8` (local to `tab`, as in the m7-ptrpass1 handlers) | none: what the +0x4E0 scripts animate is not known |
 | `src/ovl/st06/text_801142A8.c` | `func_8011611C`, `func_8011620C`, `func_80116304`, `func_80116394`, `func_80116488`, `func_80116570`, `func_8011680C`, `func_80116994` (FUNCTIONAL notes gone) | `func_8011680C` (parameter `h` to `r`) | none |
+
+## m7-ptrpass3 r1
+
+| File | Commented | Functions with renamed locals/parameters | Names given |
+| --- | --- | --- | --- |
+| `src/ovl/st17/text_80109334.c` | `func_80109E5C`, `func_80109F28`, `func_80109FD4`, `func_8010A04C`, `func_8010A1B4` (FUNCTIONAL notes gone) | none | none |
+| `src/ovl/st17/text_8010702C.c` | `func_80107970`, `func_8010761C`, `func_80108A28` (shortened) | `func_80107970` (`t` to `cursor`), `func_8010761C` (`t` to `cursor`, `sc` to `scene`, `v` to `scene_counter`) | none |
+| `src/ovl/st06/text_801142A8.c` | `func_8011661C` (shortened) | none | none |

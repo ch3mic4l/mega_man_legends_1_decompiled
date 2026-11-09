@@ -1167,7 +1167,9 @@ void func_80116570(StgRec *r) {
 
 extern s16 D_8012BA98;
 
-/* When state is 0: func_800322A8(r, 0xA, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 6), D_8012BA98 = f56 = 0x400, state += 1. D_800C4C58 of 0x10E calls func_80116A8C(r, tab, 0x13), 0x15E calls it with 7. Every call: f56 -= 0x10 (0 wraps to 0xFF0), D_8012BA98 += 0x10 (0x1000 wraps to 0), then pos.x = ((rcos(D_8012BA98) << 7) >> 12) + 0x32 and pos.z = ((rsin(D_8012BA98) << 7) >> 12) - 0xFA. */
+/* On state 0: animation 0xA, script 6 of the StgTabRec at +0x4E0 (func_80116A8C), D_8012BA98 = f56 = 0x400. At scene counter 0x10E or
+ * 0x15E it switches to script 0x13 or 7. Every frame it turns f56 by -0x10 and steps D_8012BA98 by 0x10 (0x1000 wraps to 0), and sets
+ * pos.x and pos.z on a circle of radius 0x80 from rcos and rsin of D_8012BA98. */
 void func_8011661C(StgRec *r) {
     StgTabRec *tab;
 

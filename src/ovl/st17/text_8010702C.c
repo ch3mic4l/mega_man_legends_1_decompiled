@@ -281,21 +281,20 @@ void func_8003346C(u8 *rec);
 void func_801074B8(u8 *, StgTxtCur *);
 extern u8 D_800C4C48[];
 
-/* State handler with t = rec + 0x4E0 and scene = D_800C4C48. Copies pos, fix, rot to pos2, fix2, rot2, then switches on f08.
- * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, f78, f44, f46, f48, f0C, f0D = 0, func_80107478(t, 0), func_80107498(t, 0), func_800322A8(rec, 1, 0), f08++.
- * 2: f48 = 0x20, f08++, then as 3: func_8002FEA4(rec, f48, 0, 0), func_80032488(rec). 1 and 4: func_80033A28(rec), func_8003346C(rec).
- * If scene byte +9 == 6: by the scene word at +0x10: 0x2D, 0xA0, 0xC8: func_80107478(t, 1); 0x35, 0xA8, 0xD0: func_80107478(t, 0); 0x41: func_80107498(t, 2); 0x96, 0xE6: func_80107498(t, 0); 0xDA: func_80107498(t, 1). Then func_801074B8(rec, t). */
+/* Per-frame step of an st17 object with its text cursors at +0x4E0: saves pos, fix and rot, then runs state f08 (start-up in 0, motion
+ * in 1 to 4). While the scene byte f09 is 6, the scene counter restarts one of the two text scripts (func_80107478, func_80107498);
+ * func_801074B8 then steps them. The object's role is not known. */
 void func_8010761C(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    StgTxtCur *t;
-    SceneRec *sc;
-    s32 v;
+    StgTxtCur *cursor;
+    SceneRec *scene;
+    s32 scene_counter;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    sc = (SceneRec *)D_800C4C48;
-    t = (StgTxtCur *)obj->f4E0;
+    scene = (SceneRec *)D_800C4C48;
+    cursor = (StgTxtCur *)obj->f4E0;
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
@@ -309,8 +308,8 @@ void func_8010761C(ObjHdr *h) {
         obj->f48 = 0;
         obj->f0C = 0;
         obj->f0D = 0;
-        func_80107478(t, 0);
-        func_80107498(t, 0);
+        func_80107478(cursor, 0);
+        func_80107498(cursor, 0);
         func_800322A8((u8 *)obj, 1, 0);
         obj->f08 += 1;
         break;
@@ -328,31 +327,31 @@ void func_8010761C(ObjHdr *h) {
         func_8003346C((u8 *)obj);
         break;
     }
-    if (sc->f09 == 6) {
-        v = sc->f10;
+    if (scene->f09 == 6) {
+        scene_counter = scene->f10;
         /* one test per value, in the original's order: grouped with || (identical bodies merged), cc1 compiles a different chain */
-        if (v == 0x2D) {
-            func_80107478(t, 1);
-        } else if (v == 0x35) {
-            func_80107478(t, 0);
-        } else if (v == 0x41) {
-            func_80107498(t, 2);
-        } else if (v == 0x96) {
-            func_80107498(t, 0);
-        } else if (v == 0xA0) {
-            func_80107478(t, 1);
-        } else if (v == 0xA8) {
-            func_80107478(t, 0);
-        } else if (v == 0xC8) {
-            func_80107478(t, 1);
-        } else if (v == 0xD0) {
-            func_80107478(t, 0);
-        } else if (v == 0xDA) {
-            func_80107498(t, 1);
-        } else if (v == 0xE6) {
-            func_80107498(t, 0);
+        if (scene_counter == 0x2D) {
+            func_80107478(cursor, 1);
+        } else if (scene_counter == 0x35) {
+            func_80107478(cursor, 0);
+        } else if (scene_counter == 0x41) {
+            func_80107498(cursor, 2);
+        } else if (scene_counter == 0x96) {
+            func_80107498(cursor, 0);
+        } else if (scene_counter == 0xA0) {
+            func_80107478(cursor, 1);
+        } else if (scene_counter == 0xA8) {
+            func_80107478(cursor, 0);
+        } else if (scene_counter == 0xC8) {
+            func_80107478(cursor, 1);
+        } else if (scene_counter == 0xD0) {
+            func_80107478(cursor, 0);
+        } else if (scene_counter == 0xDA) {
+            func_80107498(cursor, 1);
+        } else if (scene_counter == 0xE6) {
+            func_80107498(cursor, 0);
         }
-        func_801074B8((u8 *)obj, t);
+        func_801074B8((u8 *)obj, cursor);
     }
 }
 
@@ -395,32 +394,33 @@ void func_801078F0(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_801078F0);
 #endif
 
-/* By D_800C4C58 with t = rec + 0x4E0: 0x1E: func_800322A8(rec, 2, 0) and func_80107AA4(rec, t, 0); 0x2D: func_80107AA4(.., 1); 0x5F: 2; 0x64: 3; 0x78: func_800322A8(rec, 3, 0); 0x8C: func_80107AA4(.., 4); 0xBE: func_80107AA4(.., 5). */
+/* By the scene counter D_800C4C58: selects script 0..5 of the StgTabRec cursor at +0x4E0 (func_80107AA4); at 0x1E it also starts
+ * animation 2, and at 0x78 it starts animation 3 alone. */
 void func_80107970(StgRec *r) {
-    StgTabRec *t = (StgTabRec *)r->f4E0;
+    StgTabRec *cursor = (StgTabRec *)r->f4E0;
 
     switch (D_800C4C58) {
     case 0x1E:
         func_800322A8((u8 *)r, 2, 0);
-        func_80107AA4(r, t, 0);
+        func_80107AA4(r, cursor, 0);
         break;
     case 0x2D:
-        func_80107AA4(r, t, 1);
+        func_80107AA4(r, cursor, 1);
         break;
     case 0x5F:
-        func_80107AA4(r, t, 2);
+        func_80107AA4(r, cursor, 2);
         break;
     case 0x64:
-        func_80107AA4(r, t, 3);
+        func_80107AA4(r, cursor, 3);
         break;
     case 0x78:
         func_800322A8((u8 *)r, 3, 0);
         break;
     case 0x8C:
-        func_80107AA4(r, t, 4);
+        func_80107AA4(r, cursor, 4);
         break;
     case 0xBE:
-        func_80107AA4(r, t, 5);
+        func_80107AA4(r, cursor, 5);
         break;
     }
 }
@@ -955,11 +955,9 @@ typedef void StgFnArgs(StgRec *, void *, void *);
 extern u32 D_8011B844[];
 void func_801091EC(StgRec *, void *);
 
-/* The per-frame step of an st17 stage object (queued-object table entry): the same step as the st0a and st1a ones with another
- * table (D_8011B844 by f08) and sub-record (the script cursor at f4E0). It saves the previous position, fixed-point position and
- * angle, copies fAC to fAD, calls the state handler, runs func_801091EC on the cursor, then func_800322A8 (animation change to
- * fAC; the cursor's halfword at +2 as the third argument) if fAC changed, else func_80032488 (the animation tick). h: the
- * object. The name stays: the object's role is not known. */
+/* Per-frame step of an st17 object (queued-object table entry), as the st0a and st1a ones with another table: saves pos, fix, rot and
+ * fAC, calls the state handler D_8011B844[f08] and func_801091EC with the cursor at +0x4E0, then func_800322A8 (animation change, the
+ * cursor's f02 as third argument) if fAC changed, else func_80032488. */
 void func_80108A28(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 new_anim; /* byte-wide as fAC and fAD are: a wider local changes one line of the compare (formlint) */
