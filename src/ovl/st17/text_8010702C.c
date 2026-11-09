@@ -395,7 +395,10 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_801078F0);
 #endif
 
 /* By the scene counter D_800C4C58: selects script 0..5 of the StgTabRec cursor at +0x4E0 (func_80107AA4); at 0x1E it also starts
- * animation 2, and at 0x78 it starts animation 3 alone. */
+ * animation 2, and at 0x78 it starts animation 3 alone.
+ * FUNCTIONAL: this C matches, but the asm has one handler jal (the six argument paths merge on it), so the 2+ calls ruling does not
+ * cover the early pointer until the user rules on merged call sites (docs/hard-m7-ptrpass3.md); the PS1 build is INCLUDE_ASM. */
+#ifdef NON_MATCHING
 void func_80107970(StgRec *r) {
     StgTabRec *cursor = (StgTabRec *)r->f4E0;
 
@@ -424,6 +427,9 @@ void func_80107970(StgRec *r) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80107970);
+#endif
 
 extern u32 D_8011B700[];
 extern u32 D_8011B71C[];
