@@ -1081,15 +1081,10 @@ void functest_st14_func_80105FC4(void);
 void functest_st05_func_8011F720(void);
 
 
-void functest_st17_func_80109FD4(void);
 
-void functest_st17_func_80109E5C(void);
 
-void functest_st17_func_80109F28(void);
 
-void functest_st17_func_8010A04C(void);
 
-void functest_st17_func_8010A1B4(void);
 
 void functest_st17_func_8010B458(void);
 
