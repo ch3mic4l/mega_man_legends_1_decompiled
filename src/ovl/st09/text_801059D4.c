@@ -2100,8 +2100,9 @@ extern u8 D_8011DFD8[];
 void func_80036478(u8 *, u8, u32);
 void *func_8010AB1C(void *, s32, s16, s16, s32);
 /* Init: f54, f58 = 0, f64 = 0x40, f00 |= 6; func_8002F9C4 (0); f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210; pos.y = func_80048E6C, f20 rebuilt; f78 = &D_8011DFE4, f10 = &D_8011DFD8; f44 = 0xA; f46, f48, f74 = 0; f308 = 0; the halfwords at +0x318 = -0x30 and +0x31A = -0x48, f31E = 0x48, f31C = 0, the word f30C = 0x08880000, f30A = 0; func_80036478 on +0x328 (0, -0x60). func_8010AB1C turns the offset (+0x318, +0x31A, f31C) by f56 into the point at +0x310, to which pos is then added. f09 = 0; f6E, fB0, fB2 = byte +8 of the record D_80098844[f02] translates to. */
-#ifdef NON_MATCHING
 void func_80109FA0(StgRec *rec) {
+    StgBox318 *box = (StgBox318 *)((u8 *)rec + 0x318); /* PS1-layout: the box halfwords from +0x318 */
+    StgPos *sum = (StgPos *)((u8 *)rec + 0x310); /* PS1-layout: the position copy at +0x310 */
     StgPos turned;
     s32 h;
     s32 t;
@@ -2112,8 +2113,7 @@ void func_80109FA0(StgRec *rec) {
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) /* PS1-layout */ = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     h = func_80048E6C((u8 *)rec);
     rec->pos.y = h;
@@ -2125,25 +2125,22 @@ void func_80109FA0(StgRec *rec) {
     rec->f48 = 0;
     rec->f74 = 0;
     rec->f308 = 0;
-    *(StgPos *)((u8 *)rec + 0x310) = rec->pos; /* PS1-layout */
-    *(s16 *)((u8 *)rec + 0x318) = -0x30; /* PS1-layout */
-    *(s16 *)((u8 *)rec + 0x31A) = -0x48; /* PS1-layout */
-    rec->f31E = 0x48;
+    *sum = rec->pos;
+    box->f0 = -0x30;
+    box->f2 = -0x48;
+    box->f6 = 0x48;
     rec->f31C = 0;
-    *(u32 *)((u8 *)rec + 0x30C) /* PS1-layout */ = 0x08880000; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f30C, rec->f30E, 0, 0x888);
     rec->f30A = 0;
     func_80036478((u8 *)rec + 0x328 /* PS1-layout */, 0, -0x60);
-    func_8010AB1C(&turned, rec->f56, *(s16 *)((u8 *)rec + 0x318 /* PS1-layout */), *(s16 *)((u8 *)rec + 0x31A /* PS1-layout */), (s16)rec->f31C);
-    *(StgPos *)((u8 *)rec + 0x310) = turned; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x310) += rec->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x312) += rec->pos.y; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x314) += rec->pos.z; /* PS1-layout */
+    func_8010AB1C(&turned, rec->f56, box->f0, box->f2, (s16)rec->f31C);
+    *sum = turned;
+    sum->x += (u16)rec->pos.x;
+    sum->y += (u16)rec->pos.y;
+    sum->z += (u16)rec->pos.z;
     t = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[8];
     rec->f09 = 0;
     rec->f6E = t;
     rec->fB0 = t;
     rec->fB2 = t;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80109FA0);
-#endif

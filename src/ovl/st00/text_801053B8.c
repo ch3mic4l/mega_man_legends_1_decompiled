@@ -917,10 +917,9 @@ extern u8 D_8011C03C[], D_8011C048[]; /* the animation rows of the object (head 
  * byte +2, whose byte +8 goes into the halfwords +0x6E, +0xB0 and +0xB2): flag bits 1 and 2, size words 0x200, colour 0x4210, the height from func_80048E6C,
  * the animation rows D_8011C03C / D_8011C048, the group's flags 0 and word 0x08880000, the box (-0x30, -0x48, 0, 0x48), func_80036478 on +0x328, and the point
  * func_801074F0 gives for the box turned by the heading +0x56, added to the record's position, in +0x310. */
-#ifdef NON_MATCHING
 void func_80106974(StgRec *obj) {
-    s16 *box = (s16 *)((u8 *)obj + 0x318); /* PS1-layout: the box halfwords from +0x318 */
-    u16 *sum = (u16 *)((u8 *)obj + 0x310); /* PS1-layout: the three halfwords of the position copy */
+    StgBox318 *box = (StgBox318 *)((u8 *)obj + 0x318); /* PS1-layout: the box halfwords from +0x318 */
+    StgPos *sum = (StgPos *)((u8 *)obj + 0x310); /* PS1-layout: the three halfwords of the position copy */
     StgPos p;
     s32 v;
 
@@ -941,25 +940,22 @@ void func_80106974(StgRec *obj) {
     obj->f48 = 0;
     obj->f74 = 0;
     obj->f308 = 0;
-    *(StgPos *)((u8 *)obj + 0x310) = obj->pos; /* PS1-layout */
-    box[0] = -0x30;
-    box[1] = -0x48;
-    box[3] = 0x48;
+    *sum = obj->pos;
+    box->f0 = -0x30;
+    box->f2 = -0x48;
+    box->f6 = 0x48;
     obj->f31C = 0;
-    *(u32 *)((u8 *)obj + 0x30C) = 0x08880000; /* PS1-layout: a word over f30C and f30E */
+    STG_SET_HALF_PAIR(obj->f30C, obj->f30E, 0, 0x888);
     obj->f30A = 0;
     func_80036478((u8 *)obj + 0x328, 0, -0x60); /* PS1-layout: the group at +0x328 */
-    func_801074F0(&p, obj->f56, box[0], box[1], obj->f31C);
-    *(StgPos *)((u8 *)obj + 0x310) = p; /* PS1-layout */
-    sum[0] += (u16)obj->pos.x;
-    sum[1] += (u16)obj->pos.y;
-    sum[2] += (u16)obj->pos.z;
+    func_801074F0(&p, obj->f56, box->f0, box->f2, obj->f31C);
+    *sum = p;
+    sum->x += (u16)obj->pos.x;
+    sum->y += (u16)obj->pos.y;
+    sum->z += (u16)obj->pos.z;
     v = PS1_P(u8, PS1_P(u32, D_80098844[0])[obj->f02])[8];
     obj->f09 = 0;
     obj->f6E = v;
     obj->fB0 = v;
     obj->fB2 = v;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_80106974);
-#endif

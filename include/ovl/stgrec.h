@@ -508,6 +508,10 @@ STATIC_ASSERT(STG_OFF(StgRec, f570) == 0x570, stgrec_off_f570);
 #define STG_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) (*(u16 *)&(lo_field) = (u16)((u32)(lo) | ((u32)(hi) << 8)))
 #endif
 
+/* The four box halfwords of an actor slot at +0x318 of the record (f4 is StgRec f31C, f6 is f31E; PS1-layout). */
+typedef struct { s16 f0, f2, f4, f6; } StgBox318;
+PS1_LAYOUT(StgBox318, 8);
+
 /* A 0x14-byte record set up from two tables indexed by the second argument (st06's sub-record at 0x4E0; PS1-layout: offsets in the comments). */
 typedef struct {
     s16 f00;        /* 0x00 */

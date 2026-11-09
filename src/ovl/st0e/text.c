@@ -640,8 +640,9 @@ void func_80101224(ObjHdr *h) {
  * h = func_80048E6C(rec) goes to pos.y and, shifted left 16, to f20. f78 = the address of D_801102BC, f10 = the address of D_801102B0, f44 = 0xA, f46, f48, f74, f308 = 0.
  * Fields around 0x308..0x31E are set (f318 = -0x30, f31A = -0x48, f31E = 0x48, f31C = 0, the word at 0x30C = 0x08880000, f30A = 0), func_80036478(rec + 0x328, 0, -0x60) is called, and the position at 0x310 is
  * rotated via func_80101E6C(&tmp, f56, f318, f31A, f31C) and offset by pos. Finally, with t = byte 8 of the record whose address is D_80098844[f02]: f09 = 0, and f6E, fB0 and fB2 = t. */
-#ifdef NON_MATCHING
 void func_801012F0(StgRec *rec) {
+    StgBox318 *box = (StgBox318 *)((u8 *)rec + 0x318); /* PS1-layout: the box halfwords from +0x318 */
+    StgPos *sum = (StgPos *)((u8 *)rec + 0x310); /* PS1-layout: the position copy at +0x310 */
     StgPos tmp;
     s32 h;
     s32 t;
@@ -652,8 +653,7 @@ void func_801012F0(StgRec *rec) {
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     h = func_80048E6C((u8 *)rec);
     rec->pos.y = h;
@@ -665,25 +665,22 @@ void func_801012F0(StgRec *rec) {
     rec->f48 = 0;
     rec->f74 = 0;
     rec->f308 = 0;
-    *(StgPos *)((u8 *)rec + 0x310) = rec->pos; /* PS1-layout */
-    *(s16 *)((u8 *)rec + 0x318) = -0x30; /* PS1-layout */
-    *(s16 *)((u8 *)rec + 0x31A) = -0x48; /* PS1-layout */
-    rec->f31E = 0x48;
+    *sum = rec->pos;
+    box->f0 = -0x30;
+    box->f2 = -0x48;
+    box->f6 = 0x48;
     rec->f31C = 0;
-    *(u32 *)((u8 *)rec + 0x30C) = 0x08880000; /* PS1-layout: a word over f30C and f30E */
+    STG_SET_HALF_PAIR(rec->f30C, rec->f30E, 0, 0x888);
     rec->f30A = 0;
     func_80036478((u8 *)rec + 0x328, 0, -0x60); /* PS1-layout: the address of f328 passed to func_80036478 as a byte pointer */
-    func_80101E6C(&tmp, rec->f56, *(s16 *)((u8 *)rec + 0x318) /* PS1-layout: the halfword at the start of f318 */, *(s16 *)((u8 *)rec + 0x31A) /* PS1-layout: the upper halfword of f318 */, (s16)rec->f31C);
-    *(StgPos *)((u8 *)rec + 0x310) = tmp; /* PS1-layout */
-    rec->f310 += rec->pos.x;
-    rec->f312 += rec->pos.y;
-    *(u16 *)((u8 *)rec + 0x314) += rec->pos.z; /* PS1-layout */
+    func_80101E6C(&tmp, rec->f56, box->f0, box->f2, (s16)rec->f31C);
+    *sum = tmp;
+    sum->x += (u16)rec->pos.x;
+    sum->y += (u16)rec->pos.y;
+    sum->z += (u16)rec->pos.z;
     t = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8];
     rec->f09 = 0;
     rec->f6E = t;
     rec->fB0 = t;
     rec->fB2 = t;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_801012F0);
-#endif

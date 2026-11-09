@@ -214,8 +214,9 @@ void func_8010C96C(ObjHdr *h) {
  * func_80036478(rec + 0x328, 0, -0x60), turns the offset with func_8010D5B4 and the heading f56
  * and adds pos x, y, z to it, and finally sets f09 = 0 and f6E = fB0 = fB2 = byte 8 of the type
  * record D_80098844[f02]. */
-#ifdef NON_MATCHING
 void func_8010CA38(StgRec *obj) {
+    StgBox318 *box = (StgBox318 *)((u8 *)obj + 0x318); /* PS1-layout: the box halfwords from +0x318 */
+    StgPos *sum = (StgPos *)((u8 *)obj + 0x310); /* PS1-layout: the position copy at +0x310 */
     StgPos offset;
     s32 h;
     s32 t;
@@ -226,8 +227,7 @@ void func_8010CA38(StgRec *obj) {
     obj->f00 |= 6;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     h = func_80048E6C((u8 *)obj);
     obj->pos.y = h;
@@ -239,28 +239,25 @@ void func_8010CA38(StgRec *obj) {
     obj->f48 = 0;
     obj->f74 = 0;
     obj->f308 = 0;
-    *(StgPos *)((u8 *)obj + 0x310) = obj->pos; /* PS1-layout */
-    *(s16 *)((u8 *)obj + 0x318) = -0x30; /* PS1-layout */
-    *(s16 *)((u8 *)obj + 0x31A) = -0x48; /* PS1-layout */
-    obj->f31E = 0x48;
+    *sum = obj->pos;
+    box->f0 = -0x30;
+    box->f2 = -0x48;
+    box->f6 = 0x48;
     obj->f31C = 0;
-    *(u32 *)((u8 *)obj + 0x30C) = 0x08880000; /* PS1-layout: a word over f30C and f30E */
+    STG_SET_HALF_PAIR(obj->f30C, obj->f30E, 0, 0x888);
     obj->f30A = 0;
     func_80036478((u8 *)obj + 0x328, 0, -0x60); /* PS1-layout: the address of f328 passed to func_80036478 as a byte pointer */
-    func_8010D5B4(&offset, obj->f56, *(s16 *)((u8 *)obj + 0x318) /* PS1-layout: the halfword at the start of f318 */, *(s16 *)((u8 *)obj + 0x31A) /* PS1-layout: the upper halfword of f318 */, (s16)obj->f31C);
-    *(StgPos *)((u8 *)obj + 0x310) = offset; /* PS1-layout */
-    obj->f310 += (u16)obj->pos.x;
-    obj->f312 += (u16)obj->pos.y;
-    *(u16 *)((u8 *)obj + 0x314) += (u16)obj->pos.z; /* PS1-layout */
+    func_8010D5B4(&offset, obj->f56, box->f0, box->f2, (s16)obj->f31C);
+    *sum = offset;
+    sum->x += (u16)obj->pos.x;
+    sum->y += (u16)obj->pos.y;
+    sum->z += (u16)obj->pos.z;
     t = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8];
     obj->f09 = 0;
     obj->f6E = t;
     obj->fB0 = t;
     obj->fB2 = t;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010CA38);
-#endif
 
 /* A state handler of a stage object (f08 is the state, 0..10; every arm steps it): 0 and 1 run the set-up (func_8010CA38, the first animation, flag 2 of the
  * flag halfword f308 when the pose is not ready), 2 waits until the player is bound to this object (the player's f184 holds its address) and

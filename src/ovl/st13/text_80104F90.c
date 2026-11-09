@@ -3680,8 +3680,9 @@ extern u8 D_80118468[];
  * func_80036478(r + 0x328, 0, -0x60); stores at +0x310 the vector from func_8010C56C(&v, f56,
  * -0x30, -0x48, f31C) plus pos (a halfword add per component); f6E = fB0 = fB2 = byte 8 of the
  * record D_80098844[f02] points to. */
-#ifdef NON_MATCHING
 void func_8010B9F0(StgRec *rec) {
+    StgBox318 *box = (StgBox318 *)((u8 *)rec + 0x318); /* PS1-layout: the box halfwords from +0x318 */
+    StgPos *sum = (StgPos *)((u8 *)rec + 0x310); /* PS1-layout: the position copy at +0x310 */
     StgPos pos;
     s32 h;
     s32 t;
@@ -3692,8 +3693,7 @@ void func_8010B9F0(StgRec *rec) {
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) /* PS1-layout */ = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     h = func_80048E6C((u8 *)rec);
     rec->pos.y = h;
@@ -3705,28 +3705,25 @@ void func_8010B9F0(StgRec *rec) {
     rec->f48 = 0;
     rec->f74 = 0;
     rec->f308 = 0;
-    *(StgPos *)((u8 *)rec + 0x310) = rec->pos; /* PS1-layout */
-    *(s16 *)((u8 *)rec + 0x318) = -0x30; /* PS1-layout */
-    *(s16 *)((u8 *)rec + 0x31A) = -0x48; /* PS1-layout */
-    rec->f31E = 0x48;
+    *sum = rec->pos;
+    box->f0 = -0x30;
+    box->f2 = -0x48;
+    box->f6 = 0x48;
     rec->f31C = 0;
-    *(u32 *)((u8 *)rec + 0x30C) /* PS1-layout */ = 0x08880000; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f30C, rec->f30E, 0, 0x888);
     rec->f30A = 0;
     func_80036478((u8 *)rec + 0x328, 0, -0x60);
-    func_8010C56C(&pos, rec->f56, *(s16 *)((u8 *)rec + 0x318), *(s16 *)((u8 *)rec + 0x31A), (s16)rec->f31C);
-    *(StgPos *)((u8 *)rec + 0x310) = pos; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x310) += (u16)rec->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x312) += (u16)rec->pos.y; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x314) += (u16)rec->pos.z; /* PS1-layout */
+    func_8010C56C(&pos, rec->f56, box->f0, box->f2, (s16)rec->f31C);
+    *sum = pos;
+    sum->x += (u16)rec->pos.x;
+    sum->y += (u16)rec->pos.y;
+    sum->z += (u16)rec->pos.z;
     t = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8];
     rec->f09 = 0;
     rec->f6E = t;
     rec->fB0 = t;
     rec->fB2 = t;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010B9F0);
-#endif
 
 s32 func_8010C420(StgRec *);
 s32 func_8010C46C(StgRec *);
