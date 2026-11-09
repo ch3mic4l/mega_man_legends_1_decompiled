@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 sys.path.insert(0, str(ROOT / "tools"))
 import libsnd_check as lc  # noqa: E402
+from ninja_state import out_of_date  # noqa: E402
 
 PROGRAM = ROOT / "build/pc/pc_sndtest"
 
@@ -261,7 +262,8 @@ def test_main_keeps_a_malformed_recording_a_setup_error(capsys):
     assert rc == 2 and "setup error" in out and "SKIP" not in out
 
 
-needs_program = pytest.mark.skipif(not PROGRAM.is_file(), reason="build/pc/pc_sndtest is not built (make pc)")
+needs_program = pytest.mark.skipif(not PROGRAM.is_file() or out_of_date("build/pc/pc_sndtest", "build/pc/build.ninja"),
+                                   reason="build/pc/pc_sndtest is missing or older than its sources (make pc, or ninja -f build/pc/build.ninja build/pc/pc_sndtest)")
 
 
 @pytest.fixture(autouse=True)
