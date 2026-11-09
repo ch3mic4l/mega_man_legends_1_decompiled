@@ -440,13 +440,14 @@ void func_8010AD08(StgRec *obj) {
 void func_8010AE00(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     s32 fast;
-    /* u16 kept: widening `count` to u32/s32 gives 3 differing lines (formlint) */
+    /* u16 kept: widening `count` to u32/s32 gives 5 differing lines (formlint) */
     u16 count;
 
     switch (obj->state) {
     case 0:
         obj->state = 1;
         obj->fAC = 1;
+        /* f02 is read twice, not cached: a local gives 10 differing lines, 504 -> 500 B (formlint) */
         fast = sub->f02 & 1;
         count = (8 >> fast) + (2 >> fast);
         sub->f06 = count;
@@ -628,7 +629,7 @@ void func_8010B4B0(StgRec *obj) {
         obj->f46 = 0x100;
         obj->f4E = 0x100;
         sub->timer = 0x14;
-        sub->f08 = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[(s8)obj->f0D * 16 + 0xA];
+        sub->f08 = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 0xA];
         sub->ground = func_80048E6C((u8 *)obj);
     case 1:
         count = (u16)sub->timer - 1;
@@ -645,7 +646,7 @@ void func_8010B4B0(StgRec *obj) {
         func_8002FEA4((u8 *)obj, 0, obj->f46, 0);
         y = obj->pos.y;
         /* f46 is read again, not cached: func_8002FEA4 got the record and may change it (a cached local makes 83 differing lines, 536 -> 544 B) */
-        obj->pos.y = (u16)obj->f180[0].vy + (obj->f46 >> 4);
+        obj->pos.y = obj->f180[0].vy + (obj->f46 >> 4);
         obj->f20 = (u32)(u16)obj->pos.y << 16;
         hit = func_8004B414((u8 *)obj) & 0x1000;
         obj->f46 += obj->f4E;
