@@ -26,7 +26,7 @@ only change made here.
 |---|---|---|
 | `func_8010ADCC` | text_8010A570.c | MATRIX read at `obj + f03*32 + 0x208`, byte +8 of a per-kind record |
 | `func_8010B988` | text_8010A570.c | group pointer at +0x348, StgTmr at +0x1D8 taken up front, word stores at +0x350/+0x354, byte at +0x3B4 |
-| `func_8010CDE4` | text_8010A570.c | StgPos copy from `rec + i*8 + 0x188` |
+| `func_8010CDE4` | text_8010A570.c | StgPos copy from `rec + i*8 + 0x188` (r2 attempt below) |
 | `Stg_obj_init_links` | text.c | word stores at +0x64/+0x44/+0x48/+0x32C/+0x330 |
 | `func_80100720` | text.c | byte at +0x73, halfword at +0x42E, signed byte store over f0E, per-kind byte reads |
 | `func_80105724` | text_801033E4.c | f64 as a word, StgGrp328 view at +0x328 with word stores at +4/+8 |
@@ -37,7 +37,24 @@ only change made here.
 | Function | Result |
 |---|---|
 | `func_801035D0` | FUNCTIONAL: the PS1 build keeps the address of f4E0 in a saved register across calls (D7, refused). The inline form (`rec->f4E0` and `rec->pos`) gives 23 differing lines (324 vs 340 B). |
-| `Stg_near_actor_init` | FUNCTIONAL: the 0x22-byte StgSub348 view over `sub`, f350, f352, f354 and f368 is a sub-record view whose layout is not honest (D7, refused). The typed StgRec fields give 37 differing lines (428 vs 448 B). |
+| `Stg_near_actor_init` | MATCHING since r2, the same form as the copies in st04, st0a, st0c, st0f, st10, st11, st12, st1b and st1c (`42d9ea230`, `76edd8895`). Its functest is removed, as for st10. |
 | `func_8010295C` | FUNCTIONAL (weak). Its old extentlint reason, the +0x15C word view, is gone, but `addiu s1,s0,0x4E0` is still held across calls (D7), and the StgMove casts read pos through a second view. |
 | `func_80104364` | FUNCTIONAL (weak): the D7 early `rec + 0x4E0` pointer (`addiu s1,s0,0x4E0`). |
 | `func_801045F8` | FUNCTIONAL (weak): the StgSub380 view and word stores at +0x64/+0x44/+0x48 remain. |
+
+## r2 (review fixes, base `9be361726`)
+
+Result of the sweep after r2: 1 MATCHING (`Stg_near_actor_init`, st0b), 11
+FUNCTIONAL.
+
+`func_8010CDE4` (st1d), the one attempt the review asked for:
+`child->pos = *(StgPos *)&rec->f180[i + 1];` misses, so the function stays
+FUNCTIONAL and keeps the byte-offset form, which still matches
+(`tools/diff.py --nonmatching`). `tools/diff.py` reports 2 differing lines,
+400 B against 400 B. The real difference is the operand order of the base
+addition: the asm has `addu v0,s0,v0` (record + index) and this C gives
+`addu v0,v0,s0`. The other flagged line is the `j` over the else arm, with
+the same relative distance (0x14) on both sides. The brief allows one
+attempt, so no other spelling was tried.
+
+The other six st1d functions got no attempt (the review's own scope).
