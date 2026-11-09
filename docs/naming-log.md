@@ -5630,3 +5630,12 @@ result pointer); st05 `func_8011178C` `temp_v0` → `y`, `temp_v1` → `next_ste
 
 extentlint and formlint findings of the 14 functions are the same at BASE and at the tip once the names are mapped back
 (extentlint `--tree` over both trees; formlint per function on both trees with the same ELF state), so nothing was deferred.
+
+## m7-retry20a r1
+
+| file | named | locals/params | comment |
+|---|---|---|---|
+| `st19/text.c` | 0 | 2 | 2 |
+
+Renames: `func_8010522C` and `func_801074A4` (one family, the state 0 setup of two handlers): parameter `r` → `rec`. Function names stay
+`func_`: the role of the record and of `D_800C4C50 == 5` is not certain.
