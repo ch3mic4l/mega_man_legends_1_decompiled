@@ -1196,17 +1196,12 @@ void func_80101E3C(StgRec *arg0);
 
 /* Sets f158 = 0x02000200 and the word over f15C and f15E = 0x42100200, does f08++ and calls
  * func_80101E3C. */
-#ifdef NON_MATCHING
 void func_80101CB8(StgRec *r) {
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E, one store */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f08 += 1;
     func_80101E3C(r);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101CB8);
-#endif
 
 /* When state is 0, calls func_800322A8(rec, 2, 0x3B) and does state++. */
 void func_80101CF8(StgRec *r) {
