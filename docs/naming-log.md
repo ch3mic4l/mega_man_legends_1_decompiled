@@ -4942,3 +4942,16 @@ a certain one. `StgRec` fields stay as they are.
 | `st0d` | `func_8010A670` | `temp_v0` → `child` |
 | `st10` | `func_8010D2AC` | `temp_v0` → `child` |
 | `st19` | `func_8010DDB4` | `temp_v0` → `child` |
+
+## m7-retry20b
+
+Naming pass on the st1e and st02 functions made MATCHING in this task (branch swfix, base `37029f7f9`). Comments shortened and
+reworded around scale and colour; locals and parameters were already named. None is renamed: each is a stage object's init or
+step handler whose object is not identified, and `func_80101930` has callers not all known. st10 `Stg_near_actor_init` was
+already named and commented.
+
+| Overlay | Function | Renames |
+|---|---|---|
+| `st1e` | `func_80101930` | none (the "proposed" name is dropped from the comment; not certain) |
+| `st1e` | `func_80101CB8`, `func_80101600`, `func_80101844` | none |
+| `st02` | `func_801028C8` | none |
