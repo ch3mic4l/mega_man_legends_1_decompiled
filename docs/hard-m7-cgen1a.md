@@ -107,4 +107,3 @@ job (`func_8004AF28`) ran after them alone.
 - The `MojiDB` typedef in `game_800485E4.c` sits inside a `NON_MATCHING` block; moving it out is the first step for any promotion that
   needs it (`func_8005B5D8`).
 - No four-field or computed-pair macro (m7-d16macros1) was needed by any of the thirteen.
-
