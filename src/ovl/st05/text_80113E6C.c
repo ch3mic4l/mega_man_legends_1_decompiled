@@ -1869,7 +1869,7 @@ void func_80116B70(StgRec *arg0) {
     if (*(u16 *)((u8 *)arg0 + 0x348) & 1) {
         arg0->f09 = 0;
         STG_SET_BYTE_PAIR(arg0->state, arg0->f0B, 0, 0);
-        *(u16 *)((u8 *)arg0 + 0x348) = *(u16 *)((u8 *)arg0 + 0x348) & 0xFFFE;
+        *(u16 *)((u8 *)arg0 + 0x348) = *(u16 *)((u8 *)arg0 + 0x348) & 0xFFFE; /* PS1-layout */
     }
     temp_a1 = arg0->fAC;
     if (arg0->fAD != temp_a1) {
