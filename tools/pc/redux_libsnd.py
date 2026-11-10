@@ -525,7 +525,7 @@ def describe(log, frames_note=""):
         t = log["ticks"]
         lines.append(f"{TICK_FN}: {len(t)} tick(s), frames {t[0]['frame']}..{t[-1]['frame']}")
     if log.get("regs"):
-        lines.append(f"reverb registers: {len(log['regs'])} value change(s) of {len({r['reg'] for r in log['regs']})} register(s)")
+        lines.append(f"reverb registers: {len(log['regs'])} store line(s) of {len({r['reg'] for r in log['regs']})} register(s)")
     if log.get("spu_reads"):
         r = log["spu_reads"]
         lines.append(f"ENVX/ENDX reads: {len(r)} ({sum(1 for x in r if x['v'] is None)} without a value), frames "

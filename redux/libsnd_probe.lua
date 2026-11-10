@@ -35,8 +35,8 @@
 --                                            the register times 8; `?` = never written since the probe started)
 --   tick <frame> <n> after=<seq>             at every entry of the library's sequencer tick (SsSeqCalledTbyT, main gp): n counts
 --                                            them, after = the seq of the last call logged before it (D9 R1)
---   reg <frame> <address> <old|?> <new> in=<seq|-> gp=<main|other> pc=<hex>   a store that changes a reverb register: vLOUT/vROUT,
---                                            EON, mBASE, SPUCNT (only a change of its bit 7) and the 32 preset registers (D9 R1)
+--   reg <frame> <address> <old|?> <new> in=<seq|-> gp=<main|other> pc=<hex>   a store to a reverb register: every one to vLOUT/vROUT,
+--                                            mBASE and the 32 preset registers, a value change of EON, a bit-7 change of SPUCNT (D9 R1)
 --   spuread ... / snap ... / snapv ... / snapram ...   opt-in (MML_LIBSND_READS, MML_LIBSND_SNAPS): the library's ENVX/ENDX loads
 --                                            with their values, and save-state figures of the SPU (D9 R1, R3; the block "D9 R1/R3")
 --   headread <phase> id=<n> from=<game|lib> off=<hex> w=<bytes> n=<count>   at the end: loads from the head region by pc, per offset
@@ -419,12 +419,13 @@ local function log_key(on, mask, pc)
     end
 end
 
--- The reverb registers whose value changes get a `reg` line (D9 R1, docs/sound-d9-plan.md "Redux recordings"): vLOUT/vROUT (+0x184/6),
--- EON (+0x198/A), mBASE (+0x1A2), SPUCNT (+0x1AA, only when its bit 7, the reverb master enable, changes) and the 32 preset
--- registers (+0x1C0..+0x1FE).
+-- The reverb registers' stores get a `reg` line (D9 R1, docs/sound-d9-plan.md "Redux recordings"): every store to vLOUT/vROUT
+-- (+0x184/6), mBASE (+0x1A2) and the 32 preset registers (+0x1C0..+0x1FE), the same value again included (RVB_REG true: they are
+-- written a few times a run, and a repeat tells which call programs them); EON (+0x198/A) only when its value changes, SPUCNT
+-- (+0x1AA) only when its bit 7, the reverb master enable, changes (RVB_REG "change": the key ons and the voice code write them).
 local SPUCNT = SPU_LO + 0x1AA
-local RVB_REG = { [SPU_LO + 0x184] = true, [SPU_LO + 0x186] = true, [SPU_LO + 0x198] = true, [SPU_LO + 0x19A] = true,
-                  [SPU_LO + 0x1A2] = true, [SPUCNT] = true }
+local RVB_REG = { [SPU_LO + 0x184] = true, [SPU_LO + 0x186] = true, [SPU_LO + 0x198] = "change", [SPU_LO + 0x19A] = "change",
+                  [SPU_LO + 0x1A2] = true, [SPUCNT] = "change" }
 for off = 0x1C0, 0x1FE, 2 do RVB_REG[SPU_LO + off] = true end
 
 -- The instruction words come from main RAM only (u32 masks into its 2 MB); STORE.pick never passes it a BIOS ROM pc.
@@ -444,7 +445,8 @@ local function on_spu_write()
     local written, keys = STORE.apply(P.spu, ea, width, value)
     for _, a in ipairs(written) do
         local old, new = before[a], P.spu[a]
-        if RVB_REG[a] and old ~= new and (a ~= SPUCNT or not old or bit.band(bit.bxor(old, new), 0x80) ~= 0) then
+        local kind = RVB_REG[a]
+        if kind == true or (kind and old ~= new and (a ~= SPUCNT or not old or bit.band(bit.bxor(old, new), 0x80) ~= 0)) then
             local inner = P.pending[#P.pending]
             w("reg %d 0x%08x %s 0x%04x in=%s gp=%s pc=%s\n", P.vsync, a, old and string.format("0x%04x", old) or "?", new,
               inner and tostring(inner.seq) or "-", main and "main" or "other", hex(pc))
