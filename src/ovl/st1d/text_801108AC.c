@@ -790,7 +790,7 @@ void func_80112294(StgRec *rec) {
         fx->f09 = 1;
         fx->f22 = 0x40;
         fx->f23 = 0x20;
-        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout */ /* halfword store over f0A/f0B, as the asm (two byte stores would differ) */
+        STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         switch (k) {
         case 0:
             fx->f18 = 0x2E000080;
@@ -813,7 +813,7 @@ void func_80112294(StgRec *rec) {
         fx->f18 = 0x2E000080;
         fx->f08 = 3;
         fx->f26 = 0x10;
-        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout */ /* halfword store over f0A/f0B, as the asm */
+        STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f24 = 0x28;
         fx->f09 = fx->f3;
         return;
@@ -823,7 +823,7 @@ void func_80112294(StgRec *rec) {
         fx->f23 = 0x60;
         fx->f08 = 4;
         fx->f09 = 0xC;
-        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout */ /* halfword store over f0A/f0B, as the asm */
+        STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f18 = 0x2E808080;
         fx->f26 = 0;
         *(Row3 *)&tab[0] = D_801001D8;
@@ -850,7 +850,7 @@ void func_80112294(StgRec *rec) {
         fx->f08 = 3;
         fx->f18 = 0x2E000080;
         fx->f09 = 0;
-        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout */ /* halfword store over f0A/f0B, as the asm */
+        STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f26 = 0;
         fx->f24 = 0x28;
         fx->kind |= 0x20;

@@ -2602,7 +2602,7 @@ void func_8010C830(StgRec *rec) {
     }
     if (*(u16 *)(sub + 4) /* PS1-layout */ & 1) {
         func_8010DB28(rec);
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         *(u16 *)(sub + 4) = *(u16 *)(sub + 4) & 0xFFFE; /* PS1-layout */
     }
     if (*(s16 *)(sub + 0xE) != 0) { /* PS1-layout */

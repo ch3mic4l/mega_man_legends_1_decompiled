@@ -388,7 +388,7 @@ void func_8010B0C4(StgRec *obj) {
         } else {
             obj->f56 = r;
         }
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         /* fall through */
     case 0:
         obj->fAC = 4;
@@ -544,7 +544,7 @@ s32 func_8010B5BC(StgRec *obj) {
                     i++;
                 } while (i < 4);
                 obj->f09 = 3;
-                *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B cleared together */
+                STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             }
             if (sub->flags & 8) {
                 damage_total = sub->fA + damage;
@@ -556,7 +556,7 @@ s32 func_8010B5BC(StgRec *obj) {
                     obj->f09 = (turn_result & 0xFFFF0000) ? 1 : 2;
                     sub->fA = 0;
                 }
-                *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+                STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             } else {
                 func_8001A050(0xA0, &((StgMove *)obj)->pos);
             }
@@ -995,7 +995,7 @@ void func_8010C37C(StgRec *obj) {
             obj->f09 = 4;
             break;
         }
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         tail->flags &= 0xFFFE;
     }
     if (tail->fA != 0) {

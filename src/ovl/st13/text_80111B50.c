@@ -457,7 +457,7 @@ void func_80111F88(StgRec *rec) {
     }
     if (((rec->f03 & 0x80) || Sce_flag_test(sub->f3C) != 0) && ((u32)rec->f80 <= 0x1FFFF || (sub->f14 & PSX_TAG_ADDR_MASK) /* the low 24 bits of the word at 0x4F4 */)) {
         rec->f09 = 4;
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the asm clears the halfword +0xA, state and f0B together; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         rec->fAC = rec->fAD;
         sub->flags &= 0xFFFE;
     }
@@ -487,7 +487,7 @@ void func_80112180(StgRec *rec) {
     case 1:
         if ((u32)rec->f80 <= 0x1FFFF || (sub->f14 & PSX_TAG_ADDR_MASK)) { /* the low 24 bits of the word at 0x4F4 */
             rec->f09 = 4;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the asm clears the halfword +0xA, state and f0B together; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             rec->fAC = rec->fAD;
             return;
         }
