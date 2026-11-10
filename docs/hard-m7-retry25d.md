@@ -6,6 +6,10 @@ expected. Rulings: `docs/lane-rules.md` (11-07 `STG_SET_SCALEZ_COLOUR`, 11-08/11
 Gained 6 MATCHING: st0b `func_8010B3F4`, `func_8010E574`, `func_8010CC94`, st02 `func_80102D54` (`StgScale` view + two
 `STG_SET_HALF_PAIR`), st05 `func_8010FE4C` (file-local view `St05Sub368`), st0a `func_80101DF4` (st05 `func_8010A860`'s form).
 
+r2 (review P2): `func_8010CC94` passed scalar-member positions to `func_8002FFC4`, which indexes `[0..2]`. It now copies
+through `StgPos32Arr` (`D_80120350`, declared so in all three st0b files) and the file-local view `St0bPos354Arr` at +0x354
+and passes their `values` arrays: still MATCH. The five other promotions pass no scalar member to an indexing callee.
+
 ## Retried and missed
 
 | Unit | Function | Figures | Form tried | Why it stays |
