@@ -898,10 +898,20 @@ static int replay_score(u32 addr, int count, int is_sep) {
  * SE path's SpuSetKeyOnWithAttr, the game's SpuSetKey), so an SE key on never lands in the next tick's masks. */
 static u32 replay_on[2], replay_off[2];
 static int replay_in_tick;
+/* the registers each voice the tick keys on holds at its key on (the tick writes the previous tick's keys first, D9 S18, so a
+ * note released in the same tick no longer has a sequencer record by the tick's end) */
+static PcSpuVoice replay_keyed[24];
 
 static void replay_keys(int on, u32 mask) {
+    int v;
+
     if (on) {
         replay_on[replay_in_tick] |= mask;
+        for (v = 0; v < 24 && replay_in_tick; v++) {
+            if (mask >> v & 1) {
+                pc_spu_voice_regs(v, &replay_keyed[v]);
+            }
+        }
     } else {
         replay_off[replay_in_tick] |= mask;
     }
@@ -954,7 +964,7 @@ static void replay_eos_scan(FILE *trace, unsigned tick) {
 
 /* One `tick N OFF ON` line: the sequencer tick, then one tick of rendering (735 frames at 44,100 Hz), so the ADPCM end flags and the
  * envelopes end voices as they would on the SPU. The trace gets the native masks, `mismatch` when they differ from the recorded
- * ones, a `voice` line per keyed-on voice (its programmed registers) and any change of the playing sequences. 1 on a mismatch. */
+ * ones, a `voice` line per keyed-on voice (its registers at the key on) and any change of the playing sequences. 1 on a mismatch. */
 static int replay_tick(FILE *trace, unsigned tick, u32 want_off, u32 want_on) {
     static int16_t buf[2 * 735];
     int v, bad;
@@ -973,11 +983,11 @@ static int replay_tick(FILE *trace, unsigned tick, u32 want_off, u32 want_on) {
         fputc('\n', trace);
     }
     for (v = 0; v < 24; v++) {
-        PcSpuVoice p;
+        const PcSpuVoice *p = &replay_keyed[v];
 
-        if ((replay_on[1] >> v & 1) && pc_snd_seq_voice(v, &p)) {
-            fprintf(trace, "voice %u %d %x %u %04x %04x %u %u\n", tick, v, (unsigned)p.start, p.pitch, p.adsr1, p.adsr2,
-                    p.vol_l, p.vol_r);
+        if (replay_on[1] >> v & 1) {
+            fprintf(trace, "voice %u %d %x %u %04x %04x %u %u\n", tick, v, (unsigned)p->start, p->pitch, p->adsr1, p->adsr2,
+                    p->vol_l, p->vol_r);
         }
     }
     replay_eos_scan(trace, tick);
@@ -1500,6 +1510,7 @@ static int census_seq(FILE *out, const char *dir, const CensusVab *v, const Cens
                 playing = 0;
             }
         }
+        pc_snd_seq_flush();     /* the last hook's key ons reach the SPU (counted) as the next hook would write them (D9 S18) */
         kind = rewinds >= 2 ? "loop" : census_now.eot && !playing ? "eot" : "none";
     }
     bad = acc < 0 || strcmp(kind, q->kind) || first != q->first || last != q->last ||
@@ -1708,11 +1719,11 @@ static void syn_read(const char *dir, const char *name, char *buf, size_t n) {
 }
 
 /* The S12 replay on a built-in bank and score: one program with one tone (VAG 1, 8 bytes) and a one-record SEP that keys on note 60
- * at delta 0, keys it off 2 ticks later and ends 2 ticks after that. Natively the note keys voice 0 on in tick 1 and off in tick 2,
- * and the sequence ends in tick 4, keying voice 0 off again, the voices the score keyed (rule K, docs/sound-d9-alloc.md). The
- * script records that end mask, records tick 2 without the key off and expects the end once in tick 4 and once in
- * tick 5, so the trace must count one tick mismatch and one EOS mismatch and the replay must return 1; the `ret` lines must keep the
- * script's call order. */
+ * at delta 0, keys it off 2 ticks later and ends 2 ticks after that. Natively the note is dispatched in tick 1, its key off in tick
+ * 2 and the end in tick 4, and each tick's keys reach the SPU at the start of the next (D9 S18, Rule T): voice 0 on in tick 2, off
+ * in tick 3, and off again in tick 5, the voices the score keyed (rule K, docs/sound-d9-alloc.md). The script records that end mask,
+ * records tick 3 without the key off and expects the end once in tick 4 and once in tick 5, so the trace must count one tick
+ * mismatch and one EOS mismatch and the replay must return 1; the `ret` lines must keep the script's call order. */
 static void test_replay_synthetic(void) {
     /* PS1-layout: VH as in seqtest.c with one program block (tones +0x820, VAG sizes +0xA20, head 0xC20); SEP record +6. */
     static const u8 events[] = {0, 0x90, 60, 127, 2, 60, 0, 2, 0xFF, 0x2F, 0};
@@ -1728,13 +1739,14 @@ static void test_replay_synthetic(void) {
         "call 5 SsIsEos 0 0 0 0\n"
         "call 6 SsSepPlay 0 0 1 1\n"
         "call 7 SsIsEos 0 0 0 0\n"
-        "tick 1 0 1\n"
+        "tick 1 0 0\n"
         "call 9 SsIsEos 0 0 0 0\n"
-        "tick 2 0 0\n"
+        "tick 2 0 1\n"
         "call 8 SsIsEos 0 0 0 0\n"
         "tick 3 0 0\n"
-        "tick 4 1 0\n"
+        "tick 4 0 0\n"
         "call 10 SsIsEos 0 0 0 0\n"
+        "tick 5 1 0\n"
         "eos 4 0 0\n"
         "eos 5 0 0\n";
     static const char want_out[] = "ret 1 0\nret 2 void\nret 3 3\nret 4 0\nret 5 0\nret 6 void\nret 7 1\nret 9 1\nret 8 1\n"
@@ -1791,13 +1803,13 @@ static void test_replay_synthetic(void) {
     syn_read(dir, "out", out, sizeof(out));
     syn_read(dir, "trace", trace, sizeof(trace));
     EQ(strcmp(out, want_out), 0);                        /* call order kept, the IsEos values follow the ticks */
-    EQ(strstr(trace, "tick 1 off 000000 on 000001\n") != NULL, 1);
-    EQ(strstr(trace, "tick 2 off 000001 on 000000 mismatch want off 000000 on 000000\n") != NULL, 1);
-    EQ(strstr(trace, "tick 4 off 000001 on 000000\n") != NULL, 1);   /* rule K: the end keys off the voices the score keyed */
+    EQ(strstr(trace, "tick 2 off 000000 on 000001\n") != NULL, 1);
+    EQ(strstr(trace, "tick 3 off 000001 on 000000 mismatch want off 000000 on 000000\n") != NULL, 1);
+    EQ(strstr(trace, "tick 5 off 000001 on 000000\n") != NULL, 1);   /* rule K: the end keys off the voices the score keyed */
     EQ(strstr(trace, "eos 4 0 0\n") != NULL, 1);
     EQ(strstr(trace, "want eos 4 0 0 native 4\n") != NULL, 1);
     EQ(strstr(trace, "want eos 5 0 0 native 4 mismatch\n") != NULL, 1);
-    EQ(strstr(trace, "ticks 4 tick_mismatches 1 ") != NULL, 1);
+    EQ(strstr(trace, "ticks 5 tick_mismatches 1 ") != NULL, 1);
     EQ(strstr(trace, "eos_wants 2 eos_mismatches 1\n") != NULL, 1);
     for (i = 0; i < 5; i++) {
         static const char *const names[] = {"vh", "sep", "in", "out", "trace"};

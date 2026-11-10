@@ -181,7 +181,7 @@ def test_to_json_holds_the_sequence_and_the_analysis():
 # --- the symbol hand-over --------------------------------------------------------------------------------------------------------
 
 def elf_world(skip=()):
-    funcs = [(n, 0x80070000 + 0x40 * i, 0x30) for i, n in enumerate(rl.WATCHED) if n not in skip]
+    funcs = [(n, 0x80070000 + 0x40 * i, 0x30) for i, n in enumerate(rl.WATCHED + (rl.TICK_FN,)) if n not in skip]
     funcs += [("func_80011C90", 0x80011C90, 0x100), ("Psyq_lib", 0x80068000, 0x20), ("Psyq_lib2", 0x80068020, 0x20)]
     symbols = [("Game_stage", 0x800B0000, 4, "data"), ("_gp", 0x80097864, 0, "data")]
     # a game function (in a C unit) calls SsInit and SpuSetKey; a library function (not in tiers) calls SsStart
@@ -1111,3 +1111,113 @@ def test_bios_writes_is_parsed_once_and_only_in_format_2():
     assert "no `bios_writes` line in a format-2 log (the probe's final dump is incomplete)" in rl.validate_log(missing)
     assert not any("bios_writes" in p for p in rl.validate_log(rl.parse_log(LOG)))
     assert rl.validate_log(rl.parse_log(LOG2.replace("bios_writes 3\n", "bios_writes 0\n"))) == []
+
+
+# --- D9 R1/R3 (m7-sndphase1-r1): the sequencer tick, reverb register values, ENVX/ENDX reads and SPU snapshots -------------------
+SNAPV = "".join(f"snapv 15020 {v} state={2 if v == 5 else 4} env=0x{0x3a00 if v == 5 else 0:x} on={int(v == 5)} stop={int(v != 5)} "
+                f"rvb={int(v == 5)} cur={0x1000 if v == 5 else 0} loop=-1\n" for v in range(24))
+R1 = ("tick 11 1 after=2\ntick 12 2 after=3\n"
+      "reg 11 0x1f801d98 ? 0x0020 in=- gp=main pc=0x80072000\n"
+      "reg 12 0x1f801daa 0xc000 0xc080 in=3 gp=other pc=0x80072004\n"
+      "spuread 12 0x1f801c5c w=2 v=0x3a00 in=- tick=2 pc=0x80072d3c\n"
+      "spuread 12 0x1f801d9c w=4 v=? in=- tick=2 pc=0x80072d40\n"
+      "snap 15020 endx=0xffffdf ctrl=0xc081 stat=0x0 vlout=0x5ebc vrout=0x5ebc eon=0xff mbase=0xfc18\n"
+      + SNAPV + "snapram 15020 0x7e0c0-0x80000 file=spuram-15020.bin\n")
+LOG_R1 = LOG2.replace("bios_writes 3\n", "bios_writes 3\n" + R1)
+
+
+def test_the_r1_lines_parse_into_ticks_regs_reads_and_snapshots():
+    log = rl.parse_log(LOG_R1)
+    assert log["ticks"] == [{"frame": 11, "n": 1, "after": 2}, {"frame": 12, "n": 2, "after": 3}]
+    assert log["regs"][0] == {"frame": 11, "reg": 0x1F801D98, "old": None, "new": 0x20, "inner": None, "gp": "main", "pc": 0x80072000}
+    assert log["regs"][1]["old"] == 0xC000 and log["regs"][1]["inner"] == 3 and log["regs"][1]["gp"] == "other"
+    assert log["spu_reads"][0] == {"frame": 12, "addr": 0x1F801C5C, "w": 2, "v": 0x3A00, "inner": None, "tick": 2, "pc": 0x80072D3C}
+    assert log["spu_reads"][1]["v"] is None and log["spu_reads"][1]["w"] == 4
+    sn = log["snaps"][15020]
+    assert (sn["endx"], sn["eon"], sn["mbase"], sn["vlout"]) == (0xFFFFDF, 0xFF, 0xFC18, 0x5EBC) and len(sn["voices"]) == 24
+    assert sn["voices"][5] == {"state": 2, "env": 0x3A00, "on": True, "stop": False, "rvb": True, "cur": 0x1000, "loop": -1}
+    assert sn["ram"] == {"lo": 0x7E0C0, "hi": 0x80000, "file": "spuram-15020.bin"}
+    assert rl.validate_log(log) == []
+    j = rl.to_json(log)
+    assert j["ticks"] == [[11, 2], [12, 3]] and j["snaps"]["15020"]["voices"][5]["env"] == 0x3A00 and len(j["regs"]) == 2
+    text = rl.describe(log)
+    assert "SsSeqCalledTbyT: 2 tick(s), frames 11..12" in text and "ENVX/ENDX reads: 2 (1 without a value)" in text
+    assert "SPU snapshots: 1, frames 15020..15020, 1 with SPU RAM" in text
+
+
+@pytest.mark.parametrize("text, what", [
+    (LOG2.replace("bios_writes 3\n", "bios_writes 3\ntick 11 2 after=2\n"), "tick 2 after 0 tick line(s)"),
+    (LOG2.replace("bios_writes 3\n", "bios_writes 3\n" + SNAPV), "which has no `snap` line"),
+    (LOG_R1.replace("snapv 15020 1 ", "snapv 15020 9 "), "voice 9 of frame 15020 out of order"),
+    (LOG_R1.replace("snapram 15020", "snap 15020 endx=0x0 ctrl=0x0 stat=0x0 vlout=0x0 vrout=0x0 eon=0x0 mbase=0x0\nsnapram 15020"),
+     "frame 15020 snapped twice"),
+    ("libsnd 1\ntick 1 1 after=0\n", "format-2"),
+    (LOG2.replace("bios_writes 3\n", "bios_writes 3\nreg 11 0x1f801d98 ? 0x20 in=- gp=main pc=0x80072000\n"), "reg"),
+])
+def test_the_r1_lines_are_refused_when_malformed_or_out_of_order(text, what):
+    with pytest.raises(ValueError, match=re.escape(what)):
+        rl.parse_log(text)
+
+
+def test_validation_flags_ticks_that_go_back_and_snapshots_without_their_voices():
+    log = rl.parse_log(LOG_R1.replace("tick 12 2", "tick 10 2"))
+    assert any("earlier frame" in p for p in rl.validate_log(log))
+    log = rl.parse_log(LOG_R1.replace("".join(SNAPV.splitlines(True)[20:]), ""))
+    assert any("24 voice lines: frames 15020" in p for p in rl.validate_log(log))
+
+
+def test_the_probe_logs_every_tick_and_reads_the_spu_only_inside_the_read_window():
+    code = lua_code(LUA)
+    assert re.search(r'PCSX\.addBreakpoint\(assert\(SYMS\.Tick, [^)]*\), "Exec"', code)
+    for fmt in ('"tick %d %d after=%d\\n"', '"reg %d 0x%08x %s 0x%04x in=%s gp=%s pc=%s\\n"',
+                '"spuread %d 0x%08x w=%d v=%s in=%s tick=%d pc=%s\\n"', '"snapram %d 0x%x-0x%x file=%s\\n"'):
+        assert fmt in code, fmt
+    # the Read breakpoint exists only between the window's first and last frame (added and removed by the vsync listener)
+    assert re.search(r'P\.vsync == READS_LO then\s+P\.read_bp = PCSX\.addBreakpoint\(SPU_LO, "Read", 0x1A0', code)
+    assert re.search(r"P\.vsync > READS_HI then\s+P\.read_bp:remove\(\)", code)
+    # a snapshot is a save state taken and decoded, never loaded
+    assert "PCSX.createSaveState()" in code and "loadSaveState" not in code
+
+
+def test_symbols_name_the_sequencer_tick():
+    syms = rl.probe_symbols(*elf_world())
+    assert syms["Tick"] == dict((n, a) for n, a, _ in elf_world()[0])[rl.TICK_FN]
+    assert f"Tick = 0x{syms['Tick']:08X}," in rl.lua_text(syms)
+
+
+def test_the_measurements_reach_the_probe_and_the_snapshot_ram_is_copied_to_out(world, capsys, monkeypatch):
+    for k in rl.MEASURE_ENV:
+        monkeypatch.setenv(k, "stale")
+    fake = Fake(log_text=LOG_R1)
+
+    def run_group(cmd, cwd, env, timeout, log=None, **kw):
+        Path(env["MML_LIBSND_SNAP_DIR"], "spuram-15020.bin").write_bytes(b"\x01" * 16)
+        Path(env["MML_LIBSND_SNAP_DIR"], "elsewhere.txt").write_bytes(b"x")
+        return fake(cmd, cwd, env, timeout, log, **kw)
+
+    rc, out, err = run_main(world, capsys, run_group, "--reads", "10-20,30", "--snaps", "15020", "--snap-ram", "0x7e0c0-0x80000")
+    env = fake.calls[0][1]
+    assert env["MML_LIBSND_READS"] == "10-20,30" and env["MML_LIBSND_SNAPS"] == "15020"
+    assert env["MML_LIBSND_SNAP_RAM"] == "0x7e0c0-0x80000" and env["MML_LIBSND_SNAP_DIR"] != "stale"
+    d = world["build"] / "pc" / "libsnd"
+    assert (d / "spuram-15020.bin").read_bytes() == b"\x01" * 16 and not (d / "elsewhere.txt").exists()
+
+
+def test_a_plain_run_has_no_measurement_environment(world, capsys, monkeypatch):
+    for k in rl.MEASURE_ENV:
+        monkeypatch.setenv(k, "stale")
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake)
+    assert rc == 0 and all(k not in fake.calls[0][1] for k in rl.MEASURE_ENV)
+
+
+@pytest.mark.parametrize("extra, what", [
+    (("--reads", "20-10"), "--reads 20-10"),
+    (("--snaps", "a"), "--snaps a"),
+    (("--snaps", "1", "--snap-ram", "0x7e0c0-0x80002"), "--snap-ram 0x7e0c0-0x80002"),
+    (("--snap-ram", "0x7e0c0-0x80000"), "--snap-ram needs --snaps"),
+])
+def test_bad_measurement_options_are_setup_errors(world, capsys, extra, what):
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake, *extra)
+    assert rc != 0 and what in err and fake.calls == []

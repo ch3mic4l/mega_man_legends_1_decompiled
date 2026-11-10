@@ -33,6 +33,12 @@
 --   voice <frame> <v> vl=<hex> vr=<hex> pitch=<hex> addr=<hex> adsr1=<hex> adsr2=<hex> repeat=<hex>   after a key-on line, one per
 --                                            voice it keys on: that voice's registers as last written (addr and repeat in bytes,
 --                                            the register times 8; `?` = never written since the probe started)
+--   tick <frame> <n> after=<seq>             at every entry of the library's sequencer tick (SsSeqCalledTbyT, main gp): n counts
+--                                            them, after = the seq of the last call logged before it (D9 R1)
+--   reg <frame> <address> <old|?> <new> in=<seq|-> gp=<main|other> pc=<hex>   a store to a reverb register: every one to vLOUT/vROUT,
+--                                            mBASE and the 32 preset registers, a value change of EON, a bit-7 change of SPUCNT (D9 R1)
+--   spuread ... / snap ... / snapv ... / snapram ...   opt-in (MML_LIBSND_READS, MML_LIBSND_SNAPS): the library's ENVX/ENDX loads
+--                                            with their values, and save-state figures of the SPU (D9 R1, R3; the block "D9 R1/R3")
 --   headread <phase> id=<n> from=<game|lib> off=<hex> w=<bytes> n=<count>   at the end: loads from the head region by pc, per offset
 --   phase <phase> frames=<n>                 vsyncs seen in the phase
 --   spu <hex address> <n>                    at the end: the stores seen per SPU register halfword (main gp only)
@@ -413,6 +419,15 @@ local function log_key(on, mask, pc)
     end
 end
 
+-- The reverb registers' stores get a `reg` line (D9 R1, docs/sound-d9-plan.md "Redux recordings"): every store to vLOUT/vROUT
+-- (+0x184/6), mBASE (+0x1A2) and the 32 preset registers (+0x1C0..+0x1FE), the same value again included (RVB_REG true: they are
+-- written a few times a run, and a repeat tells which call programs them); EON (+0x198/A) only when its value changes, SPUCNT
+-- (+0x1AA) only when its bit 7, the reverb master enable, changes (RVB_REG "change": the key ons and the voice code write them).
+local SPUCNT = SPU_LO + 0x1AA
+local RVB_REG = { [SPU_LO + 0x184] = true, [SPU_LO + 0x186] = true, [SPU_LO + 0x198] = "change", [SPU_LO + 0x19A] = "change",
+                  [SPU_LO + 0x1A2] = true, [SPUCNT] = "change" }
+for off = 0x1C0, 0x1FE, 2 do RVB_REG[SPU_LO + off] = true end
+
 -- The instruction words come from main RAM only (u32 masks into its 2 MB); STORE.pick never passes it a BIOS ROM pc.
 local function on_spu_write()
     local ea, width, value, pc = STORE.pick({ R.pc, R.pc - 4 }, u32, function(i) return R.GPR.r[i] end)
@@ -425,7 +440,18 @@ local function on_spu_write()
         return
     end
     local main = R.GPR.n.gp == MAIN_GP
+    local before = {}
+    for _, h in ipairs(STORE.split(P.spu, ea, width, value)) do before[h[1]] = P.spu[h[1]] or false end
     local written, keys = STORE.apply(P.spu, ea, width, value)
+    for _, a in ipairs(written) do
+        local old, new = before[a], P.spu[a]
+        local kind = RVB_REG[a]
+        if kind == true or (kind and old ~= new and (a ~= SPUCNT or not old or bit.band(bit.bxor(old, new), 0x80) ~= 0)) then
+            local inner = P.pending[#P.pending]
+            w("reg %d 0x%08x %s 0x%04x in=%s gp=%s pc=%s\n", P.vsync, a, old and string.format("0x%04x", old) or "?", new,
+              inner and tostring(inner.seq) or "-", main and "main" or "other", hex(pc))
+        end
+    end
     if P.key_hook then
         if keys.off then P.key_hook(false, keys.off, pc, main) end
         if keys.on then P.key_hook(true, keys.on, pc, main) end
@@ -453,9 +479,239 @@ for addr in pairs(sites) do
     P.handles[#P.handles + 1] = PCSX.addBreakpoint(addr, "Exec", 4, "libsnd return", guarded(function() on_return(addr) end))
 end
 
+-- --- D9 R1/R3: the sequencer tick, the library's ENVX/ENDX reads and SPU snapshots ------------------------------------------
+-- The library's sequencer tick (SYMS.Tick, SsSeqCalledTbyT, called from its VSync callback): one `tick` line per entry.
+P.ticks = 0
+P.handles[#P.handles + 1] = PCSX.addBreakpoint(assert(SYMS.Tick, "MML_LIBSND_SYMS has no Tick"), "Exec", 4, "libsnd tick", guarded(function()
+    if R.GPR.n.gp ~= MAIN_GP then return end
+    P.ticks = P.ticks + 1
+    w("tick %d %d after=%d\n", P.vsync, P.ticks, P.seq)
+end))
+
+-- "A,B-C" (decimal frames) -> { [frame] = true }, and its lowest and highest frame; nil for an unset variable
+local function frame_set(spec)
+    if not spec or spec == "" then return nil end
+    local set, lo, hi = {}, nil, nil
+    for part in spec:gmatch("[^,]+") do
+        local a, b = part:match("^(%d+)%-(%d+)$")
+        a, b = tonumber(a or part), tonumber(b or a or part)
+        assert(a and b and a <= b and b - a <= 100000, "bad frame list: " .. spec)
+        for x = a, b do set[x] = true end
+        lo, hi = math.min(lo or a, a), math.max(hi or b, b)
+    end
+    return set, lo, hi
+end
+
+-- Exec breakpoints made on demand, one per address and kept to the end (a breakpoint's FFI callback is freed only by remove, and
+-- LuaJIT has a fixed number of them): each holds the waiters for its next execution.
+local waits = {}
+local function wait_exec(addr, fn)
+    local q = waits[addr]
+    if not q then
+        q = { list = {} }
+        waits[addr] = q
+        q.bp = PCSX.addBreakpoint(addr, "Exec", 4, "libsnd read", guarded(function()
+            if #q.list == 0 then return end
+            local list = q.list
+            q.list = {}
+            for _, f in ipairs(list) do f(addr) end
+        end))
+        P.handles[#P.handles + 1] = q.bp
+    end
+    q.list[#q.list + 1] = fn
+end
+
+-- The register an instruction writes (0: none, or one this decoder does not know): R-type rd, I-type ALU ops and loads rt, jal and
+-- the linking regimm branches ra, mfc0/mfc2/cfc2 rt.
+local function dest_reg(ins)
+    local op = bit.rshift(ins, 26)
+    local rt = bit.band(bit.rshift(ins, 16), 31)
+    if op == 0 then
+        local fn = bit.band(ins, 0x3F)
+        if fn == 8 or fn == 12 or fn == 13 or fn == 0x11 or fn == 0x13 or (fn >= 0x18 and fn <= 0x1B) then return 0 end
+        return bit.band(bit.rshift(ins, 11), 31)
+    end
+    if op == 3 or (op == 1 and (rt == 0x10 or rt == 0x11)) then return 31 end
+    if (op >= 8 and op <= 15) or (op >= 0x20 and op <= 0x26) then return rt end
+    if op == 0x10 or op == 0x12 then
+        local rs = bit.band(bit.rshift(ins, 21), 31)
+        if rs == 0 or rs == 2 then return rt end
+    end
+    return 0
+end
+
+-- The target of the branch or jump `ins` at pc (registers as they are now), nil when it is neither.
+local function branch_target(pc, ins)
+    local op = bit.rshift(ins, 26)
+    if op == 0 then
+        local fn = bit.band(ins, 0x3F)
+        if fn == 8 or fn == 9 then return R.GPR.r[bit.band(bit.rshift(ins, 21), 31)] end
+        return nil
+    end
+    if op == 2 or op == 3 then
+        return (pc + 4) - (pc + 4) % 2 ^ 28 + (ins % 2 ^ 26) * 4      -- the jump's 256 MB region, its 26-bit word index
+    end
+    if op == 1 or (op >= 4 and op <= 7) then
+        local imm = bit.band(ins, 0xFFFF)
+        if imm >= 0x8000 then imm = imm - 0x10000 end
+        return pc + 4 + imm * 4
+    end
+    return nil
+end
+
+-- MML_LIBSND_READS (frames "A,B-C"): every load by main-gp code of a voice's ENVX (+0xC of 0x1F801C00 + 16 v) or of ENDX (+0x19C,
+-- +0x19E) in those frames, with the value it loaded. The Read breakpoint fires before the load at pc runs; the loaded value is in rt
+-- once the next instruction (pc + 4, or the branch target when the load sits in a branch delay slot) has run, so the probe waits
+-- for that one and reads rt when the one after it is reached (`?` when that next instruction itself writes rt).
+--   spuread <frame> <address> w=<bytes> v=<hex|?> in=<seq|-> tick=<n> pc=<hex>
+local LOAD_WIDTH = { [0x20] = 1, [0x24] = 1, [0x21] = 2, [0x25] = 2, [0x23] = 4 }     -- lb, lbu, lh, lhu, lw
+local ENDX = SPU_LO + 0x19C
+local READS, READS_LO, READS_HI = frame_set(os.getenv("MML_LIBSND_READS"))
+P.nreads = 0
+
+local function on_spu_read()
+    if R.GPR.n.gp ~= MAIN_GP or not READS[P.vsync] then return end
+    local x = R.pc
+    if STORE.in_bios(x) then return end
+    local ins = u32(x)
+    local width = LOAD_WIDTH[bit.rshift(ins, 26)]
+    if not width then return end
+    local rs, rt = bit.band(bit.rshift(ins, 21), 31), bit.band(bit.rshift(ins, 16), 31)
+    local imm = bit.band(ins, 0xFFFF)
+    if imm >= 0x8000 then imm = imm - 0x10000 end
+    local ea = bit.band(R.GPR.r[rs] + imm, 0x1FFFFFFF)
+    if not ((ea < SPU_LO + 0x180 and bit.band(ea, 0xF) == 0xC) or ea == ENDX or ea == ENDX + 2) or rt == 0 then return end
+    local inner = P.pending[#P.pending]
+    local frame, inn, tick = P.vsync, inner and tostring(inner.seq) or "-", P.ticks
+    local span = 2 ^ (8 * width)
+    local done = false
+    local function next_ran(n)        -- n: the instruction that runs after the load (its value lands in rt once n has run)
+        if done then return end
+        done = true
+        local clobbered = dest_reg(u32(n)) == rt
+        wait_exec((n + 4) % 2 ^ 32, function()
+            P.nreads = P.nreads + 1
+            local v = clobbered and "?" or string.format("0x%x", R.GPR.r[rt] % span)
+            w("spuread %d 0x%08x w=%d v=%s in=%s tick=%d pc=%s\n", frame, ea, width, v, inn, tick, hex(x))
+        end)
+    end
+    wait_exec((x + 4) % 2 ^ 32, next_ran)
+    local t = branch_target(x - 4, u32(x - 4))
+    if t then wait_exec(t % 2 ^ 32, next_ran) end
+end
+
+-- MML_LIBSND_SNAPS (frames "A,B-C"): at the vsync that opens each frame, a save state of the emulator, decoded at once (protobuf;
+-- Redux's src/core/sstate.h, field numbers below) and dropped; only these figures are kept (saving stops and restarts Redux's SPU
+-- thread, src/spu/freeze.cc; it writes no emulated state, and the run's calls and keys are compared with a run without it):
+--   snap <frame> endx=<hex> ctrl=<hex> stat=<hex> vlout=<hex> vrout=<hex> eon=<hex> mbase=<hex>   (ENDX, SPUCNT, SPUSTAT; the
+--                                            others from the SPU's register area as Redux holds it)
+--   snapv <frame> <v> state=<n> env=<hex> on=<0|1> stop=<0|1> rvb=<0|1> cur=<hex> loop=<hex>   per voice: the mixer's envelope
+--                                            phase (0 attack, 1 decay, 2 sustain, 3 release, 4 stopped) and level, its on/stop
+--                                            and reverb flags, the current and loop addresses in bytes (-1 none)
+--   snapram <frame> <lo>-<hi> file=<name>    with MML_LIBSND_SNAP_RAM ("0xLO-0xHI", bytes) and MML_LIBSND_SNAP_DIR: that span of
+--                                            SPU RAM written to <dir>/<name> (game data: the runner keeps it under build/)
+local SNAPS = frame_set(os.getenv("MML_LIBSND_SNAPS"))
+local SNAP_DIR = os.getenv("MML_LIBSND_SNAP_DIR")
+local RAM_LO, RAM_HI
+do
+    local spec = os.getenv("MML_LIBSND_SNAP_RAM")
+    if spec and spec ~= "" then
+        local a, b = spec:match("^0x(%x+)%-0x(%x+)$")
+        RAM_LO, RAM_HI = tonumber(a or "", 16), tonumber(b or "", 16)
+        assert(RAM_LO and RAM_HI and RAM_LO < RAM_HI and RAM_HI <= 512 * 1024 and SNAP_DIR, "bad MML_LIBSND_SNAP_RAM: " .. spec)
+    end
+end
+
+local function pb_varint(p, i)
+    local v, mul = 0, 1
+    while true do
+        local b = p[i]
+        i = i + 1
+        v = v + bit.band(b, 0x7F) * mul
+        if b < 0x80 then return v, i end
+        mul = mul * 128
+    end
+end
+
+-- the fields of the message in p[lo, hi): fn(field, wire, value) for a varint, fn(field, 2, start, length) for bytes or a message
+local function pb_each(p, lo, hi, fn)
+    local i = lo
+    while i < hi do
+        local key
+        key, i = pb_varint(p, i)
+        local field, wire = math.floor(key / 8), key % 8
+        if wire == 0 then
+            local v
+            v, i = pb_varint(p, i)
+            fn(field, 0, v)
+        elseif wire == 2 then
+            local n
+            n, i = pb_varint(p, i)
+            fn(field, 2, i, n)
+            i = i + n
+        elseif wire == 5 then i = i + 4
+        elseif wire == 1 then i = i + 8
+        else error("save state: protobuf wire type " .. wire) end
+    end
+end
+
+local function s32n(v) if v >= 2 ^ 31 then return v - 2 ^ 64 end return v end
+
+local function snapshot_spu(frame)
+    local slice = PCSX.createSaveState()
+    local p, size = ffi.cast("const uint8_t*", slice.data), slice.size
+    local spu
+    pb_each(p, 0, size, function(field, wire, at, n) if field == 6 and wire == 2 then spu = { at, n } end end)
+    assert(spu, "save state: no SPU message")
+    local s = { voices = {} }
+    pb_each(p, spu[1], spu[1] + spu[2], function(field, wire, at, n)
+        if field == 1 and wire == 2 then s.ram = { at, n }
+        elseif field == 2 and wire == 2 then s.ports = { at, n }
+        elseif field == 6 and wire == 2 then s.voices[#s.voices + 1] = { at, n }
+        elseif field == 8 then s.ctrl = at
+        elseif field == 9 then s.stat = at
+        elseif field == 19 then s.endx = at end
+    end)
+    assert(s.ram and s.ram[2] == 512 * 1024 and s.ports and s.ports[2] == 0x200 and #s.voices == 24, "save state: unexpected SPU layout")
+    local function port(off) return p[s.ports[1] + off] + 256 * p[s.ports[1] + off + 1] end
+    w("snap %d endx=0x%x ctrl=0x%x stat=0x%x vlout=0x%x vrout=0x%x eon=0x%x mbase=0x%x\n", frame, s.endx or 0, s.ctrl or 0,
+      s.stat or 0, port(0x184), port(0x186), port(0x198) + 65536 * port(0x19A), port(0x1A2))
+    for v, c in ipairs(s.voices) do
+        local d = { state = 0, env = 0, on = 0, stop = 0, rvb = 0, cur = 0, loop = 0 }
+        pb_each(p, c[1], c[1] + c[2], function(field, wire, at, n)
+            if field == 1 and wire == 2 then
+                pb_each(p, at, at + n, function(f2, _, x)
+                    if f2 == 10 then d.on = x elseif f2 == 11 then d.stop = x elseif f2 == 12 then d.rvb = x
+                    elseif f2 == 8 then d.cur = s32n(x) elseif f2 == 9 then d.loop = s32n(x) end
+                end)
+            elseif field == 3 and wire == 2 then
+                pb_each(p, at, at + n, function(f2, _, x)
+                    if f2 == 1 then d.state = x elseif f2 == 11 then d.env = x end
+                end)
+            end
+        end)
+        w("snapv %d %d state=%d env=0x%x on=%d stop=%d rvb=%d cur=%d loop=%d\n", frame, v - 1, d.state, d.env, d.on, d.stop, d.rvb,
+          d.cur, d.loop)
+    end
+    if RAM_LO then
+        local name = string.format("spuram-%d.bin", frame)
+        local out = assert(io.open(SNAP_DIR .. "/" .. name, "wb"))
+        assert(out:write(ffi.string(p + s.ram[1] + RAM_LO, RAM_HI - RAM_LO)))
+        assert(out:close())
+        w("snapram %d 0x%x-0x%x file=%s\n", frame, RAM_LO, RAM_HI, name)
+    end
+end
+
 P.handles[#P.handles + 1] = PCSX.Events.createEventListener("GPU::Vsync", guarded(function()
     P.vsync = P.vsync + 1
     if P.finished then return end
+    if READS and P.vsync == READS_LO then
+        P.read_bp = PCSX.addBreakpoint(SPU_LO, "Read", 0x1A0, "libsnd envx", guarded(on_spu_read))
+    elseif P.read_bp and P.vsync > READS_HI then
+        P.read_bp:remove()
+        P.read_bp = nil
+    end
+    if SNAPS and SNAPS[P.vsync] then snapshot_spu(P.vsync) end
     local k = phase_key()
     if not P.frames[k] then
         P.frames[k] = 0
