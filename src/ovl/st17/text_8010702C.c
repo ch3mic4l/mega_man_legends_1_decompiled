@@ -646,51 +646,50 @@ void func_8010837C(u8 *rec, void *cur);
 #ifdef NON_MATCHING
 void func_80108040(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    StgTabRec *t;
-    u8 *sc;
+    StgInit *t;
+    SceneRec *scene;
     u8 a;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    sc = D_800C4C48;
-    obj->fAD = *(u8 *)&obj->fAC; /* fAC is s8 in StgRec; the original loads it unsigned */
-    t = (StgTabRec *)((u8 *)obj + 0x4E0) /* PS1-layout */;
+    scene = (SceneRec *)D_800C4C48; /* FUNCTIONAL: the asm keeps this address in a saved register for f09 and f10 (refused 2026-11-09, st19 func_80113548) */
+    obj->fAD = obj->fAC;
+    t = (StgInit *)obj->f4E0;
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, 0);
         obj->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
+        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is stored again next, as in the original */
         obj->f15E = 0x4210;
         obj->fAC = 1;
         obj->f78 = 0;
         obj->fAD = 0xFF;
         t->f02 = 0;
-        func_8010832C(obj, (StgInitA *)t, 1);
-        func_80108354(obj, (StgInitB *)t, 0);
+        func_8010832C(obj, t, 1);
+        func_80108354(obj, t, 0);
         obj->f08 += 1;
         break;
     case 1:
         obj->fAD = 0xFF;
         if (D_800C4C51 == 3) {
             if (D_800C4C58 == 0x37) {
-                func_8010832C(obj, (StgInitA *)t, 3);
+                func_8010832C(obj, t, 3);
             } else if (D_800C4C58 == 0x41) {
-                func_80108354(obj, (StgInitB *)t, 2);
+                func_80108354(obj, t, 2);
                 obj->f08 += 1;
             }
         }
         break;
     case 2:
         if (D_800C4C51 == 3 && D_800C4C58 == 0x73) {
-            func_80108354(obj, (StgInitB *)t, 0);
-        } else if (sc[9] == 4) {
-            if (*(u32 *)(sc + 0x10) == 1) { /* PS1-layout */
+            func_80108354(obj, t, 0);
+        } else if (scene->f09 == 4) {
+            if (scene->f10 == 1) {
                 obj->fAC = 2;
-                func_8010832C(obj, (StgInitA *)t, 1);
-                func_80108354(obj, (StgInitB *)t, 1);
+                func_8010832C(obj, t, 1);
+                func_80108354(obj, t, 1);
                 obj->f08 += 1;
             }
         }
@@ -699,20 +698,20 @@ void func_80108040(ObjHdr *h) {
         switch (D_800C4C58) {
         case 0x28:
         case 0xA:
-            func_80108354(obj, (StgInitB *)t, 3);
+            func_80108354(obj, t, 3);
             break;
         case 0x4B:
         case 0x1E:
-            func_80108354(obj, (StgInitB *)t, 1);
+            func_80108354(obj, t, 1);
             break;
         case 0x5A:
-            func_8010832C(obj, (StgInitA *)t, 3);
+            func_8010832C(obj, t, 3);
             break;
         }
         break;
     }
     func_8010837C((u8 *)obj, t);
-    a = *(u8 *)&obj->fAC;
+    a = obj->fAC;
     if (a != obj->fAD) {
         func_800322A8((u8 *)obj, a, t->f02);
         return;
