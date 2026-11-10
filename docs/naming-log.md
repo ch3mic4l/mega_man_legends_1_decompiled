@@ -6144,3 +6144,25 @@ No new function names: the object kind is not identified.
 | function | unit | comment | locals | new names |
 | --- | --- | --- | --- | --- |
 | `func_80117160` | `st06/text_80116DD4.c` | shortened to 4 lines | `r` to `obj`, `h` to `desc_value` | none |
+## m7-retry25d r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_8010B3F4` | `st0b/text_8010A110.c` | shortened (scale, colour, steps) | none | none (object kind unknown) |
+| `func_8010E574` | `st0b/text_8010A110.c` | shortened | none | none (object kind unknown) |
+| `func_8010CC94` | `st0b/text_8010A110.c` | shortened | none | none (object kind unknown) |
+| `func_80102D54` | `st02/text.c` | shortened | none | none (object kind unknown) |
+| `func_8010FE4C` | `st05/text_8010C8A0.c` | shortened | `pos` to `unused_fix` | none (object kind unknown); view `St05Sub368` (file-local) |
+| `func_80101DF4` | `st0a/text.c` | shortened | none (`h`/`obj`/`sub` kept) | none (family F205 unnamed) |
+
+## m7-retry26d r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_8010C36C` | `st17/text_8010C36C.c` | shortened | `m` to `rot_matrix`, `v` to `rotated`, `obj` to `linked` | none (object kind unknown); view `St17SceneLink` (file-local) |
+| `func_8010C6DC` | `st17/text_8010C36C.c` | kept | `k` to `level` | none (object kind unknown) |
+| `func_8010C994` | `st17/text_8010C36C.c` | shortened | `h` to `block` | none (object kind unknown) |
+| `func_801115A0` | `st1a/text_8010C530.c` | shortened | none | none (object kind unknown) |
+| `func_80112DF0` | `st1a/text_8010C530.c` | shortened | none | none (object kind unknown) |
+| `func_80111F40` | `st1a/text_8010C530.c` | rewritten (sibling `func_80117910`'s) | `rec` to `owner`, `arg1` to `script` | none (siblings unnamed) |
+| `func_80111F60` | `st1a/text_8010C530.c` | rewritten (sibling `func_80117930`'s) | `rec` to `owner`, `arg1` to `script` | none (siblings unnamed) |
