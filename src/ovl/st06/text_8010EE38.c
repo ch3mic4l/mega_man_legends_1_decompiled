@@ -175,7 +175,7 @@ extern u8 D_80125240[];
  * mask 0x02, 3 for mask 0x10, else 1; f09 = 0. Then func_800322A8(rec, 0, 0) and last colour f15E = 0x4210. */
 void func_8010F35C(StgRec *rec) {
     s16 type_size;
-    u8 mode_flags;
+    u8 mode_flags; /* NEEDED (formlint): the field's own type; s32 or u32 here: 1 differing line */
 
     rec->f54 = 0;
     rec->f58 = 0;
