@@ -231,9 +231,7 @@ extern u32 D_8011B618[];
 
 /* Restarts the first text script of the cursor record: index f4 and delay f5
  * to 0, script address f8 from D_8011B618[script_index]. */
-void func_80107478(u8 *cursor_bytes, s32 script_index) {
-    StgTxtCur *cursor = (StgTxtCur *)cursor_bytes;
-
+void func_80107478(StgTxtCur *cursor, s32 script_index) {
     cursor->f4 = 0;
     cursor->f8 = D_8011B618[script_index];
     cursor->f5 = 0;
@@ -243,18 +241,14 @@ extern u32 D_8011B63C[];
 
 /* Restarts the second text script of the cursor record: index f6 and delay f7
  * to 0, script address fC from D_8011B63C[script_index]. */
-void func_80107498(u8 *cursor_bytes, s32 script_index) {
-    StgTxtCur *cursor = (StgTxtCur *)cursor_bytes;
-
+void func_80107498(StgTxtCur *cursor, s32 script_index) {
     cursor->f6 = 0;
     cursor->fC = D_8011B63C[script_index];
     cursor->f7 = 0;
 }
 
 /* Steps two text scripts of record_bytes (first: pointer f8, index f4, wait f5; second: pointer fC, index f6, wait f7). When the wait byte is 0 and the byte at the index is not 0x7E: (a 0x7F byte first resets the index to 0) calls func_8002D320(rec f88, 0x110010 (0x130012 for the second), func_8002D404(byte, 0x33, 0x37, 5)), loads the wait from the next byte and advances the index by 2. A nonzero wait is decremented. */
-void func_801074B8(u8 *obj_bytes, u8 *record_bytes) {
-    StgTxtCur *t = (StgTxtCur *)record_bytes;
-
+void func_801074B8(u8 *obj_bytes, StgTxtCur *t) {
     /* The text pointer is re-read at every use (a local copy changes the register use and the load order). */
     if (t->f5 == 0) {
         if (PS1_P(s8, t->f8)[t->f4] != 0x7E) {
@@ -284,32 +278,29 @@ void func_801074B8(u8 *obj_bytes, u8 *record_bytes) {
 
 void func_80033A28(u8 *rec);
 void func_8003346C(u8 *rec);
-void func_801074B8(u8 *, u8 *);
+void func_801074B8(u8 *, StgTxtCur *);
 extern u8 D_800C4C48[];
 
-/* State handler with t = rec + 0x4E0 and scene = D_800C4C48. Copies pos, fix, rot to pos2, fix2, rot2, then switches on f08.
- * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, f78, f44, f46, f48, f0C, f0D = 0, func_80107478(t, 0), func_80107498(t, 0), func_800322A8(rec, 1, 0), f08++.
- * 2: f48 = 0x20, f08++, then as 3: func_8002FEA4(rec, f48, 0, 0), func_80032488(rec). 1 and 4: func_80033A28(rec), func_8003346C(rec).
- * If scene byte +9 == 6: by the scene word at +0x10: 0x2D, 0xA0, 0xC8: func_80107478(t, 1); 0x35, 0xA8, 0xD0: func_80107478(t, 0); 0x41: func_80107498(t, 2); 0x96, 0xE6: func_80107498(t, 0); 0xDA: func_80107498(t, 1). Then func_801074B8(rec, t). */
-#ifdef NON_MATCHING
+/* Per-frame step of an st17 object with its text cursors at +0x4E0: saves pos, fix and rot, then runs state f08 (start-up in 0, motion
+ * in 1 to 4). While the scene byte f09 is 6, the scene counter restarts one of the two text scripts (func_80107478, func_80107498);
+ * func_801074B8 then steps them. The object's role is not known. */
 void func_8010761C(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    u8 *t;
-    u8 *sc;
-    s32 v;
+    StgTxtCur *cursor;
+    SceneRec *scene;
+    s32 scene_counter;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    sc = D_800C4C48;
-    t = (u8 *)obj + 0x4E0; /* PS1-layout */
+    scene = (SceneRec *)D_800C4C48;
+    cursor = (StgTxtCur *)obj->f4E0;
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, 0);
         obj->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
+        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
         obj->f15E = 0x4210;
         obj->f78 = 0;
         obj->f44 = 0;
@@ -317,8 +308,8 @@ void func_8010761C(ObjHdr *h) {
         obj->f48 = 0;
         obj->f0C = 0;
         obj->f0D = 0;
-        func_80107478(t, 0);
-        func_80107498(t, 0);
+        func_80107478(cursor, 0);
+        func_80107498(cursor, 0);
         func_800322A8((u8 *)obj, 1, 0);
         obj->f08 += 1;
         break;
@@ -336,36 +327,33 @@ void func_8010761C(ObjHdr *h) {
         func_8003346C((u8 *)obj);
         break;
     }
-    if (sc[9] == 6) {
-        v = *(s32 *)(sc + 0x10); /* PS1-layout */
+    if (scene->f09 == 6) {
+        scene_counter = scene->f10;
         /* one test per value, in the original's order: grouped with || (identical bodies merged), cc1 compiles a different chain */
-        if (v == 0x2D) {
-            func_80107478(t, 1);
-        } else if (v == 0x35) {
-            func_80107478(t, 0);
-        } else if (v == 0x41) {
-            func_80107498(t, 2);
-        } else if (v == 0x96) {
-            func_80107498(t, 0);
-        } else if (v == 0xA0) {
-            func_80107478(t, 1);
-        } else if (v == 0xA8) {
-            func_80107478(t, 0);
-        } else if (v == 0xC8) {
-            func_80107478(t, 1);
-        } else if (v == 0xD0) {
-            func_80107478(t, 0);
-        } else if (v == 0xDA) {
-            func_80107498(t, 1);
-        } else if (v == 0xE6) {
-            func_80107498(t, 0);
+        if (scene_counter == 0x2D) {
+            func_80107478(cursor, 1);
+        } else if (scene_counter == 0x35) {
+            func_80107478(cursor, 0);
+        } else if (scene_counter == 0x41) {
+            func_80107498(cursor, 2);
+        } else if (scene_counter == 0x96) {
+            func_80107498(cursor, 0);
+        } else if (scene_counter == 0xA0) {
+            func_80107478(cursor, 1);
+        } else if (scene_counter == 0xA8) {
+            func_80107478(cursor, 0);
+        } else if (scene_counter == 0xC8) {
+            func_80107478(cursor, 1);
+        } else if (scene_counter == 0xD0) {
+            func_80107478(cursor, 0);
+        } else if (scene_counter == 0xDA) {
+            func_80107498(cursor, 1);
+        } else if (scene_counter == 0xE6) {
+            func_80107498(cursor, 0);
         }
-        func_801074B8((u8 *)obj, t);
+        func_801074B8((u8 *)obj, cursor);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_8010761C);
-#endif
 
 void func_80107AEC(void *arg0, void *arg1);
 extern u32 D_8011B648[];
@@ -406,37 +394,36 @@ void func_801078F0(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_801078F0);
 #endif
 
-/* By D_800C4C58 with t = rec + 0x4E0: 0x1E: func_800322A8(rec, 2, 0) and func_80107AA4(rec, t, 0); 0x2D: func_80107AA4(.., 1); 0x5F: 2; 0x64: 3; 0x78: func_800322A8(rec, 3, 0); 0x8C: func_80107AA4(.., 4); 0xBE: func_80107AA4(.., 5).
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
+/* By the scene counter D_800C4C58: selects script 0..5 of the StgTabRec cursor at +0x4E0 (func_80107AA4); at 0x1E it also starts
+ * animation 2, and at 0x78 it starts animation 3 alone.
+ * FUNCTIONAL: this C matches, but the asm has one handler jal (the six argument paths merge on it), so the 2+ calls ruling does not
+ * cover the early pointer until the user rules on merged call sites (docs/hard-m7-ptrpass3.md); the PS1 build is INCLUDE_ASM. */
 #ifdef NON_MATCHING
 void func_80107970(StgRec *r) {
-    /* device: early address held across calls (D7), refused */
-    u8 *record_bytes = (u8 *)r;
-    StgTabRec *t = (StgTabRec *)(record_bytes + 0x4E0) /* PS1-layout */;
+    StgTabRec *cursor = (StgTabRec *)r->f4E0;
 
     switch (D_800C4C58) {
     case 0x1E:
-        func_800322A8(record_bytes, 2, 0);
-        func_80107AA4((StgRec *)record_bytes, t, 0);
+        func_800322A8((u8 *)r, 2, 0);
+        func_80107AA4(r, cursor, 0);
         break;
     case 0x2D:
-        func_80107AA4((StgRec *)record_bytes, t, 1);
+        func_80107AA4(r, cursor, 1);
         break;
     case 0x5F:
-        func_80107AA4((StgRec *)record_bytes, t, 2);
+        func_80107AA4(r, cursor, 2);
         break;
     case 0x64:
-        func_80107AA4((StgRec *)record_bytes, t, 3);
+        func_80107AA4(r, cursor, 3);
         break;
     case 0x78:
-        func_800322A8(record_bytes, 3, 0);
+        func_800322A8((u8 *)r, 3, 0);
         break;
     case 0x8C:
-        func_80107AA4((StgRec *)record_bytes, t, 4);
+        func_80107AA4(r, cursor, 4);
         break;
     case 0xBE:
-        func_80107AA4((StgRec *)record_bytes, t, 5);
+        func_80107AA4(r, cursor, 5);
         break;
     }
 }
@@ -974,30 +961,27 @@ typedef void StgFnArgs(StgRec *, void *, void *);
 extern u32 D_8011B844[];
 void func_801091EC(StgRec *, void *);
 
-/* The per-frame step of an st17 stage object (queued-object table entry): the same step as the st0a and st1a ones with another
- * table (D_8011B844 by f08) and sub-record (the script cursor at f4E0). It saves the previous position, fixed-point position and
- * angle, copies fAC to fAD, calls the state handler, runs func_801091EC on the cursor, then func_800322A8 (animation change to
- * fAC; the cursor's halfword at +2 as the third argument) if fAC changed, else func_80032488 (the animation tick). h: the
- * object. The name stays: the object's role is not known.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0029ad971 is the equivalence proof. */
+/* Per-frame step of an st17 object (queued-object table entry), as the st0a and st1a ones with another table: saves pos, fix, rot and
+ * fAC, calls the state handler D_8011B844[f08] and func_801091EC with the cursor at +0x4E0, then func_800322A8 (animation change, the
+ * cursor's f02 as third argument) if fAC changed, else func_80032488.
+ * FUNCTIONAL: this C matches, but the StgTabRec * goes to void * parameters, so the 2+ calls ruling does not cover it; the handlers
+ * and func_801091EC view the record as other types (docs/hard-m7-ptrpass3.md). The PS1 build is INCLUDE_ASM. */
 #ifdef NON_MATCHING
 void func_80108A28(ObjHdr *h) {
-    /* device: early address held across calls (D7), refused */
     StgRec *rec = (StgRec *)h;
     u8 new_anim; /* byte-wide as fAC and fAD are: a wider local changes one line of the compare (formlint) */
-    u8 *cursor;
+    StgTabRec *cursor;
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->fAD = rec->fAC;
-    cursor = rec->f4E0;
+    cursor = (StgTabRec *)rec->f4E0;
     PS1_FN(StgFnArgs, D_8011B844[rec->f08])(rec, D_800C4C48, cursor);
     func_801091EC(rec, cursor);
     new_anim = rec->fAC;
     if (new_anim != rec->fAD) {
-        func_800322A8((u8 *)h, (s32)new_anim, (s32)((StgTabRec *)cursor)->f02);
+        func_800322A8((u8 *)h, (s32)new_anim, (s32)cursor->f02);
     } else {
         func_80032488((StgRec *)h);
     }

@@ -528,19 +528,19 @@ void func_80106918(StgRec *obj) {
         switch (mode) {
         case 1:
             obj->f09 = 4;
-            *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             break;
         case 2:
         case 4:
             obj->f09 = 2;
-            *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             break;
         case 0:
             obj->f09 = 0;
-            *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             break;
         default:
-            *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             break;
         }
         sub->flags = sub->flags & 0xFFFE;
@@ -587,7 +587,7 @@ void func_80106A24(StgRec *obj) {
         default:
             break;
         }
-        *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         sub->flags = sub->flags & 0xFFFE;
     }
 }
@@ -607,7 +607,7 @@ void func_80106B28(StgRec *obj) {
     }
     if (obj->sub.flags & 1) {
         obj->f09 = 0;
-        *(s16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B as one halfword */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         obj->sub.flags = obj->sub.flags & 0xFFFE;
     }
 }
@@ -1041,7 +1041,7 @@ s32 func_80107850(StgRec *rec) {
 
     if (D_800B5334 == PS1_A(rec)) {
         rec->f09 = 1;
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: one halfword store clears state and f0B */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         pl->fBD |= 0x80;
         rec->sub.flags = rec->sub.flags & 0xFFEF;
     }

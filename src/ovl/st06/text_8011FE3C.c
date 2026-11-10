@@ -271,7 +271,7 @@ void func_801205C4(StgRec *r) {
     r->f58 = 0;
     *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
     *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
     r->f00 |= 6;
@@ -442,10 +442,10 @@ void func_80120AAC(ObjHdr *h) {
     case 0:
         r->f0C = 0;
         r->f0D = 0;
-        *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout: a word over f64/f66 */
+        STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
         r->f54 = 0;
         r->f58 = 0;
-        *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout: a word over f64/f66, stored twice as the original does */
+        STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0); /* stored twice as the original does */
         r->f70 = 0;
         *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
         r->fB4 = 0x808080;

@@ -553,7 +553,7 @@ void func_8010B9D0(StgRec *r, u32 unused) {
     r->f58 = 0;
     *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
     *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
     r->f00 |= 6;
@@ -676,12 +676,12 @@ void func_8010BDC0(StgRec *r) {
     m->pos.y = -0x10;
     m->pos.z = -0xA0;
     r->f03 = 0;
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     *(u32 *)&m->rot.x = 0; /* PS1-layout */
     *(u32 *)&m->rot.z = 0; /* PS1-layout */
     m->ang.x = 0;
     m->ang.y = 0;
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout: the repeated zero store stays for the match, removing the second one changes three lines */
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0); /* the repeated zero store stays for the match, removing the second one changes three lines */
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
     r->f00 |= 6;
@@ -888,10 +888,10 @@ extern u8 D_801140D0[];
 void func_8010C670(StgRec *r, u8 *unused_arg) { /* unused_arg is unused: the handler table D_801140F4 calls it with a second argument */
     StgMove *m = (StgMove *)r;
 
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     *(u32 *)&m->rot.x = 0; /* PS1-layout */
     *(u32 *)&m->rot.z = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout: the repeated zero store stays for the match, removing the second one changes four lines */
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0); /* the repeated zero store stays for the match, removing the second one changes four lines */
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
     r->f56 = 0x400;
