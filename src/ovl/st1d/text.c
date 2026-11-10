@@ -1569,7 +1569,7 @@ typedef struct {
 PS1_LAYOUT(St1dLinks, 8);
 
 void Stg_obj_init_links(StgRec *obj) {
-    s16 scale;
+    s32 scale;
     u8 *link_a;
     St1dLinks *links = (St1dLinks *)((u8 *)obj + 0x368); /* PS1-layout */
 
@@ -1592,7 +1592,7 @@ void Stg_obj_init_links(StgRec *obj) {
     obj->f35E = 0;
     obj->f364 = 0;
     obj->f360 = 4;
-    link_a = func_80036294((s8)obj->f0D);
+    link_a = func_80036294(obj->f0D);
     links->link_a = PS1_A(link_a);
     links->link_b = PS1_A(func_80036294((s8)link_a[0xD]));
     obj->f370 = PS1_A(func_80036294((s8)PS1_P(u8, links->link_a)[0xE]));
