@@ -125,6 +125,8 @@ if cmd == "map":
             pass                        # the farm is full: the job stays queued until it is cancelled
         else:
             env = dict(os.environ, FARM_NODE="fake-node", FARM_CPUS="1")
+            if opts.get("--avx2"):      # the Ryzen lab machines only
+                job["node"] = env["FARM_NODE"] = "fake-ryzen"
             run_cwd = os.getcwd()
             on_node = job["where"] == "local" or (job["where"] == "any" and (cfg.get("node_all") or arg in cfg.get("node_batches", [])) and attempt == 1)
             if on_node:
@@ -227,6 +229,10 @@ elif b == "crash":
     os.kill(os.getpid(), signal.SIGSEGV)
 elif b == "hang":
     time.sleep(60)
+elif b == "hang_off_ryzen":      # a crowded Xeon runs it past its cap, a Ryzen in time (m7-fttimeout1)
+    if os.environ.get("FARM_NODE") != "fake-ryzen":
+        time.sleep(60)
+    print("pc-functest: PASS (%d checks, 1 function(s))" % (len(f) + 1))
 elif b == "slow":
     time.sleep(2)
     print("pc-functest: PASS (%d checks, 1 function(s))" % (len(f) + 1))
@@ -390,6 +396,52 @@ def test_timeout_is_a_failure_of_that_function(env, capsys):
     assert env.run("--timeout", "1") == 1
     line = last_line(capsys)
     assert "failed: f_e (timeout after 1 s)" in line, line
+
+
+def test_a_timeout_reruns_once_alone_on_the_ryzen_machines(env, capsys):
+    """m7-fttimeout1: st05_func_8010301C (64 s alone on a Ryzen) ran past 1800 s on a crowded Xeon; its rerun alone on the Ryzen machines is the verdict."""
+    env.cfg(behaviour={"f_e": "hang_off_ryzen"})
+    assert env.run("--timeout", "1", "--max-jobs", "3", "--deadline", "600") == 0
+    cap = capsys.readouterr()
+    assert PASS_RE.match(cap.out.strip().splitlines()[-1]), cap.out
+    assert "timed out: f_e (1 s on fake-node)" in cap.err and "rerun of f_e: PASS (0 s on fake-ryzen)" in cap.err, cap.err
+    maps = env.calls("map")
+    assert len(maps) == 2
+    r = maps[1]
+    assert "--avx2" in r and r[r.index("--where") + 1] == "nfs" and r[r.index(":::") + 1:] == ["b004"]     # alone, after b001..b003
+    assert r[r.index("--key") + 1].endswith("-a2")
+    assert json.loads((env.work / "functest-farm-times.json").read_text())["f_e"] < 1      # the rerun's seconds are the next estimate
+    assert runs_left(env) == []
+
+
+def test_a_timeout_twice_is_still_that_functions_failure(env, capsys):
+    env.cfg(behaviour={"f_e": "hang"})
+    assert env.run("--timeout", "1", "--deadline", "600") == 1
+    cap = capsys.readouterr()
+    assert "failed: f_e (timeout after 1 s)" in cap.out.strip().splitlines()[-1]
+    assert "rerun of f_e: FAIL (1 s on fake-ryzen; timeout after 1 s)" in cap.err, cap.err
+    assert len(env.calls("map")) == 2
+
+
+def test_more_timeouts_than_the_rerun_limit_are_not_rerun(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "RETRY_TIMEOUTS_MAX", 1)
+    env.cfg(behaviour={"f_d": "hang_off_ryzen", "f_e": "hang_off_ryzen"})
+    assert env.run("--timeout", "1", "--deadline", "600") == 1
+    cap = capsys.readouterr()
+    assert "2 functions timed out, more than 1: none is rerun" in cap.err and "failed: f_d (timeout after 1 s), f_e (timeout after 1 s)" in cap.out, cap
+    assert len(env.calls("map")) == 1
+
+
+def test_a_failure_that_is_not_a_timeout_is_not_rerun(env, capsys):
+    env.cfg(behaviour={"f_e": "fail"})
+    assert env.run() == 1
+    assert len(env.calls("map")) == 1
+
+
+def test_no_rerun_when_the_deadline_has_no_room(env, capsys):
+    env.cfg(behaviour={"f_e": "hang_off_ryzen"})
+    assert env.run("--timeout", "1") == 1        # Env's --deadline 60: the rerun's -t (1 + 4 x est + 120) does not fit
+    assert "no rerun: --deadline leaves less than" in capsys.readouterr().err and len(env.calls("map")) == 1
 
 
 def test_sanitizer_mode(env, capsys):
@@ -829,6 +881,19 @@ def test_node_gets_the_run_folder_and_the_binary_and_its_results_are_read_from_i
     maps = env.calls("map")
     assert maps[0][maps[0].index("--where") + 1] == "any"
     assert "node@box" in (env.state / "hosts.log").read_text().split()
+
+
+def test_a_timeout_on_the_node_reruns_on_the_ryzen_lab_machines(env, capsys):
+    """The first result sits in the node's copy: it is cleared there, the rerun runs on the lab machines and its result is read from the container's copy."""
+    env.cfg(node_all=True, behaviour={"f_e": "hang_off_ryzen"})
+    assert env.run(*env.node_args(), "-v", "--timeout", "1", "--deadline", "600") == 0
+    cap = capsys.readouterr()
+    assert PASS_RE.match(cap.out.strip().splitlines()[-1]), cap.out[-300:]
+    assert "timed out: f_e (1 s on chris-box)" in cap.err and "rerun of f_e: PASS (0 s on fake-ryzen)" in cap.err, cap.err
+    assert "--- f_e: PASS (" in cap.out and "on fake-ryzen)" in cap.out
+    r = env.calls("map")[1]
+    assert r[r.index("--where") + 1] == "nfs" and "--avx2" in r
+    assert node_runs_left(env) == [] and runs_left(env) == []
 
 
 def test_node_and_lab_results_are_merged(env, capsys):

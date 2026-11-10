@@ -20,6 +20,11 @@ Waiting costs nothing: `farm wait GROUP --timeout 300` over ssh in a loop; a wai
 run's jobs are the ones whose cwd is the run folder and whose key starts with `mml-ft-<token>-` (`farm ls -a --json`, then `farm status ID` for a known job past its cap). Every submit carries a key; a doubtful
 reply (ssh lost, unparsable) is settled by sending the identical command again (the farm prints the existing group) and then by the records; `lost` jobs
 and `out of memory` jobs are resubmitted ONCE (key `-a2`; memory doubled, at most 6G), anything else that leaves a function without a result is an error.
+A function that hit its time limit (exit 124) runs ONCE more, alone in its own job, on the Ryzen lab machines (`--avx2 --where nfs`: big-box and
+white-box; `--where local` keeps the node), with its own cap, and that second result is its verdict (a retry that leaves no result keeps the timeout). The
+first time is printed (`timed out: F (S s on NODE)`). Only up to RETRY_TIMEOUTS_MAX functions, and only while --deadline has room for the cap: more timeouts
+than that are a real problem, not a crowded node (m7-fttimeout1, docs/functest-farm-timeouts.md: st05_func_8010301C runs 56-74 s on big-box and past 560 s on
+a crowded dl360, aramis-farm or chris-box; 14 farm runs from 11-03 to 11-10 lost it to the 1800 s cap).
 
 Verdicts (`functest_par.classify`, the same rules): a function passes only with exit 0, no `pc-functest: FAIL` line, exactly one `pc-functest: PASS (N checks,
 1 function(s))` with N > 0 and, with `--san`, no output line matching san_test.SANITIZER_REPORT; the sanitizer run sets san_test's ASAN_OPTIONS/UBSAN_OPTIONS.
@@ -92,6 +97,7 @@ CAP_FACTOR = 8.0                    # --cap-times: a function's cap = this times
 DEADLINE = 14400.0                  # 4 h: a deadline is for a hung farm, not a busy one (user 2026-10-24: longer runs are fine); a crowded farm with dl360 doing a share has taken 1900 s
 DL360_SLOWDOWN = 3                 # dl360 runs a function 2-3x slower per core than the Ryzen machines: the estimate in -t is multiplied by this unless --avx2
 WAIT_SECS = 300
+RETRY_TIMEOUTS_MAX = 4              # at most this many timed-out functions are rerun once (alone, Ryzen lab machines); more is not one crowded node
 FARM_WAIT = 7200.0                  # --local-in-window: all of the run's jobs still queued after this many seconds = the farm wait is over 2 h (user 2026-11-01)
 QUEUED_POLL = 15.0                  # seconds between two looks at the queued jobs
 REACH_PAUSES = (20.0, 60.0, 120.0)  # --local-in-window: seconds before the 2nd, 3rd and 4th `true` probe (an outage = 4 probes over about 4-7 min fail as one)
@@ -715,12 +721,14 @@ class Run:
         return tagged_key(self.prefix, attempt, self.tag)
 
     # ---- submit / wait / collect --------------------------------------------------------------------------------------------------------
-    def submit(self, ids, mem, tsecs, attempt):
+    def submit(self, ids, mem, tsecs, attempt, where=None, avx2=None):
         """`farm map -d --key` over the batch ids; returns (group id, {batch id: job id}). A doubtful reply is settled by sending the identical command again
-        (same key: the farm answers with the existing group), then by the farm's records; never with a new key."""
+        (same key: the farm answers with the existing group), then by the farm's records; never with a new key. `where`/`avx2` default to the run's."""
         key = self.job_key(attempt)
         self.submitting = True
-        cmd = f"map -d --key {q(key)} -c 1 -m {mem} -t {int(tsecs)}s --where {self.where}{" --avx2" if self.a.avx2 else ""} -n {self.job_name} bash ftjob.sh ::: " + " ".join(ids)
+        where = where or self.where
+        avx2 = self.a.avx2 if avx2 is None else avx2
+        cmd = f"map -d --key {q(key)} -c 1 -m {mem} -t {int(tsecs)}s --where {where}{" --avx2" if avx2 else ""} -n {self.job_name} bash ftjob.sh ::: " + " ".join(ids)
         reply = None
         for k in range(4):
             rc, out, err = self.rem.farm(self.cwd, cmd, timeout=120)
@@ -892,6 +900,8 @@ class Run:
                 self.wait(group2, jobs2.values(), deadline_at)
                 results = self.fetch()
                 missing = [n for n in self.names if judge(results.get(n), a.timeout, self.fail_on) is None]
+        results, extra = self.retry_timeouts(results, deadline_at)
+        njobs += extra
         self.report_nodes(self.rem.records(self.cwd, self.prefix, ids=self.job_ids))
         return self.finish(results, njobs, time.monotonic() - t0)
 
@@ -946,6 +956,48 @@ class Run:
         if not again:
             return None
         return plan(again, self.est, self.a.min_job, self.a.max_jobs), mem
+
+    def retry_timeouts(self, results, deadline_at):
+        """(results, jobs added): each function that hit its time limit (exit 124) runs once more, alone in its own job, on the Ryzen lab machines (`--avx2
+        --where nfs`; `--where local` stays on the node), and that result replaces the first; a retry without a result keeps the timeout. Not done for more than
+        RETRY_TIMEOUTS_MAX functions or when --deadline has no room for the job's -t (m7-fttimeout1: a crowded dl360 ran a 64 s function past 1800 s)."""
+        a = self.a
+        first = {n: judge(e, a.timeout, self.fail_on) for n, e in results.items() if n in self.fn_batch and re.match(r"^rc=124 ", e.get("meta", ""))}
+        timed = sorted(n for n, v in first.items() if v is not None)
+        if not timed:
+            return results, 0
+        self.say("timed out: " + ", ".join(f"{n} ({first[n][4]:.0f} s on {first[n][6]})" for n in timed))
+        if len(timed) > RETRY_TIMEOUTS_MAX:
+            self.say(f"{len(timed)} functions timed out, more than {RETRY_TIMEOUTS_MAX}: none is rerun")
+            return results, 0
+        where = "local" if self.where == "local" else "nfs"
+        batches = [[n] for n in timed]
+        tsecs = max(job_seconds(b, self.est, a.timeout, 1, getattr(a, "caps", None)) for b in batches)
+        if deadline_at - time.monotonic() < tsecs:
+            self.say(f"no rerun: --deadline leaves less than the rerun's -t {tsecs}s")
+            return results, 0
+        names = " ".join(q(f"res/{n}.{ext}") for n in timed for ext in ("out", "meta", "time"))
+        for rem, cwd, side in [(self.rem, self.cwd, "the container")] + ([(self.node.rem, self.node_cwd, self.node.name)] if self.node else []):
+            rc, out, err = rem.text(f"cd {q(cwd)} && rm -f -- {names}")       # ftjob.sh skips a function whose res/F.meta exists
+            if rc != 0:
+                raise FarmError(f"cannot clear the timed-out results on {side} (exit {rc}): {err.strip()[:200]}")
+        first_index = 1 + max(int(b[1:]) for b in self.fn_batch.values())
+        rids = [f"b{first_index + i:03d}" for i in range(len(batches))]
+        self.stage(batches, first_index)
+        group, jobs = self.submit(rids, a.mem, tsecs, len(self.groups) + 1, where=where, avx2=where == "nfs")
+        self.say(f"rerunning {len(timed)} timed-out function(s) once, each alone (group {group}, --where {where}{' --avx2' if where == 'nfs' else ''}, -t {tsecs}s)")
+        self.wait(group, jobs.values(), deadline_at)
+        again = self.fetch()
+        for n in timed:
+            v = judge(again.get(n), a.timeout, self.fail_on)
+            if v is None:
+                again[n] = results[n]
+                self.say(f"rerun of {n}: no result; its timeout stands")
+            else:
+                self.say(f"rerun of {n}: {'PASS' if v[0] else 'FAIL'} ({v[4]:.0f} s on {v[6]}{'; ' + v[3] if v[3] else ''})")
+        for n, e in results.items():          # a function that is not rerun keeps its result (fetch reads each batch's side again: the same files)
+            again.setdefault(n, e)
+        return again, len(batches)
 
     def report_nodes(self, recs):
         count = {}
