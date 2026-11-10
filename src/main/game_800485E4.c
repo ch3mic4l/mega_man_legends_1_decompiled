@@ -2449,21 +2449,21 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004E750);
  * 0x12A, 0x128), trims its right edge to the line through the point (halfwords 0xC0, 0xC4) and its bottom edge likewise, stores the trimmed box in 0xF0,
  * 0xF8, 0xF4 and 0xFC, and returns 0 when the point is outside it, 1 when the second point (0xC8, 0xCC) lies beyond the slanted edge in either axis, else 2. */
 s32 func_8004EA10(s16 *box, s32 type) {
-    s16 x0, x1, y0, y1, px, py, qx, qy;
+    s32 x0, x1, y0, y1, px, py, qx, qy;
+    s16 *sp = MEMMAP_PTR(SCRATCHPAD(0));
     s32 dx, dy, xr, yb, qa, qb; /* the interpolated edges stay 32-bit until the stores to scratchpad */
 
     if (type != 0x45) {
-        box[0] = x0 = box[0] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
-        box[1] = x1 = box[1] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
-        box[2] = y0 = box[2] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
-        y1 = box[3] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+        x0 = box[0] += sp[0x126 / 2];
+        x1 = box[1] -= sp[0x124 / 2];
+        y0 = box[2] += sp[0x12A / 2];
+        y1 = box[3] -= sp[0x128 / 2];
     } else {
-        box[0] = x0 = box[0] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
-        box[1] = x1 = box[1] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
-        box[2] = y0 = box[2] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
-        y1 = box[3] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+        x0 = box[0] -= sp[0x126 / 2];
+        x1 = box[1] += sp[0x124 / 2];
+        y0 = box[2] -= sp[0x12A / 2];
+        y1 = box[3] += sp[0x128 / 2];
     }
-    box[3] = y1;
     py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
     dx = x1 - x0;
     dy = y1 - y0;
@@ -2478,8 +2478,8 @@ s32 func_8004EA10(s16 *box, s32 type) {
     }
     if (x0 < px && px < xr && y0 < py && py < yb) {
         qy = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xCC));
-        qx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC8));
         qa = ((qy - y0) * dx) / dy;
+        qx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC8));
         qb = ((qx - x0) * dy) / dx;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = x0;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = xr;
