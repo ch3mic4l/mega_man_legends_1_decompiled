@@ -51,6 +51,7 @@ void functest_st05_func_8011CE1C(void);
 void functest_st13_func_801102D4(void);
 void functest_st13_func_8010C64C(void);
 void functest_shl_09_func_800D947C(void);
+void functest_shl_09_func_800D8F50(void);
 void functest_st17_func_80102A44(void);
 void functest_st17_func_801069BC(void);
 void functest_st0d_func_80109498(void);
@@ -795,6 +796,7 @@ static const struct {
     {"st03_func_8010B6D0", functest_st03_func_8010B6D0},
     {"shl_02_Shl_initialize_aimed_shot", functest_shl_02_Shl_initialize_aimed_shot},
     {"shl_05_func_800D8928", functest_shl_05_func_800D8928},
+    {"shl_09_func_800D8F50", functest_shl_09_func_800D8F50},
     {"shl_09_func_800D947C", functest_shl_09_func_800D947C},
     {"st17_func_80102A44", functest_st17_func_80102A44},
     {"st17_func_801069BC", functest_st17_func_801069BC},

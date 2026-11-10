@@ -70,7 +70,7 @@ units:
   shl_08:
     src/ovl/shl_08/text.c.o: {abs-sym.bss: 4}
   shl_09:
-    src/ovl/shl_09/text.c.o: {abs-sym.bss: 6}
+    src/ovl/shl_09/text.c.o: {abs-sym.bss: 12}
   shl_0a:
     src/ovl/shl_0a/text.c.o: {abs-sym.bss: 6}
   shl_0c:
