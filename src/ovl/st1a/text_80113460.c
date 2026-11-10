@@ -740,16 +740,14 @@ void func_801146D8(ObjHdr *header) {
 }
 
 /* Init step of a stage object, called from func_801146D8 in its f08 == 0 case: sets
- * bit 1 (mask 0x2) of f00, scale words (f158/f15C) to 0x200, fAC = 1, fAD = 0xFF, f78 = 0; clears
+ * mask 0x2 of f00, the scale (f158, f15C) to 0x200, the colour f15E to 0x4210, fAC = 1, fAD = 0xFF, f78 = 0; clears
  * sub->f02 and primes the two message cursors in sub (the +0x4E0 sub-record) with
  * func_80114B20 / func_80114B48 entry 0; clears f09 and advances f08. */
-#ifdef NON_MATCHING
 void func_80114A7C(StgRec *rec, void *sub) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->fAC = 1;
     rec->f78 = 0;
     rec->fAD = 0xFF;
@@ -759,9 +757,6 @@ void func_80114A7C(StgRec *rec, void *sub) {
     rec->f09 = 0;
     rec->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80114A7C);
-#endif
 
 /* Restarts the first script cursor of cursor: fE = 0, fC = 0, fD = -1 and f04 = D_801326B4[script_index].
  * unused is unused. */
@@ -2376,19 +2371,14 @@ void func_80117950(StgRec *record, s32 cur) {
 
 /* f00 |= 2 (mask 0x02), func_8002F9C4(rec, 0), f158 = 0x02000200, the word over f15C and f15E =
  * 0x200 and then f15E = 0x4210, f78 = 0. */
-#ifdef NON_MATCHING
 void func_80117AB4(StgRec *record) {
-    record->f00 = (u8) (record->f00 | 2);
+    record->f00 |= 2;
     func_8002F9C4((u8 *)record, 0);
     record->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)record + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+    STG_SET_SCALEZ_COLOUR(record, 0x200, 0); /* the original writes the word with colour 0, then the colour */
     record->f15E = 0x4210;
     record->f78 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117AB4);
-#endif
 
 /* Initializes a record through func_80117AB4, advances its phase byte f08,
  * then passes the record and owner to func_80118138. Used as a two-argument
