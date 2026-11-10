@@ -6102,3 +6102,4 @@ No new names: the function was already named; its two locals now say which scene
 | `func_8010B3F4` | `st0b/text_8010A110.c` | shortened (scale, colour, steps) | none | none (object kind unknown) |
 | `func_8010E574` | `st0b/text_8010A110.c` | shortened | none | none (object kind unknown) |
 | `func_8010CC94` | `st0b/text_8010A110.c` | shortened | none | none (object kind unknown) |
+| `func_80102D54` | `st02/text.c` | shortened | none | none (object kind unknown) |

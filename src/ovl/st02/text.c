@@ -1774,8 +1774,9 @@ void func_80102C44(StgRec *rec) {
 extern u8 D_80107644[];
 extern u8 D_80107688[];
 
-/* func_8002F9C4(arg0, NULL), func_800322A8(arg0, 0x10, 0), f158 = 0x02000200, the word at 0x15C = 0x42100200, D_8010A608 = D_80107644,
- * D_8010A60C = D_80107688 (both as PS1 addresses), f56 = 0x800, f08++. */
+/* Init handler of a st02 scene object: calls func_8002F9C4 and func_800322A8(rec, 0x10, 0), sets scale 0x200 on each axis and
+ * colour 0x4210, points the cursors D_8010A608 / D_8010A60C at the tables D_80107644 / D_80107688, sets the y angle f56 = 0x800 and
+ * advances f08. Object kind unknown, so func_ stays. */
 void func_80102D54(StgRec *rec) {
     StgScale *scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
 
@@ -1786,7 +1787,7 @@ void func_80102D54(StgRec *rec) {
     D_8010A608 = PS1_A(D_80107644);
     D_8010A60C = PS1_A(D_80107688);
     rec->f56 = 0x800;
-    rec->f08 = rec->f08 + 1;
+    rec->f08++;
 }
 
 /* func_800322A8(rec, 0x10, 0), f0B = 0, state++. */
