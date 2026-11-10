@@ -416,13 +416,13 @@ void func_80101804(StgRec *r) {
         }
         break;
     case 2:
-        *(s16 *)((u8 *)r + 0xC) /* PS1-layout: the halfword over f0C/f0D */ = 0x46;
+        STG_SET_BYTE_PAIR(r->f0C, r->f0D, 0x46, 0);
         r->state++;
         break;
     case 3:
         *(s16 *)((u8 *)r + 0xC) /* PS1-layout */ -= 1;
         if (*(s16 *)((u8 *)r + 0xC) /* PS1-layout */ == 0) {
-            *(s16 *)((u8 *)r + 0xC) /* PS1-layout */ = 0x40;
+            STG_SET_BYTE_PAIR(r->f0C, r->f0D, 0x40, 0);
             D_8010E054 = PS1_A(func_80102CF4(PS1_A(r), 0x14A, 0xA, 0x244, 0));
             D_8010E058 = PS1_A(func_80102CF4(PS1_A(r), -0x14A, 0xA, 0x244, 0));
             r->state++;
@@ -435,14 +435,14 @@ void func_80101804(StgRec *r) {
             PS1_P(StgFx, D_8010E058)->f08 = 2;
             D_8010E054 = PS1_A(func_80102CF4(PS1_A(r), 0x14A, 0xA, 0x244, 1));
             D_8010E058 = PS1_A(func_80102CF4(PS1_A(r), -0x14A, 0xA, 0x244, 1));
-            *(s16 *)((u8 *)r + 0xC) /* PS1-layout */ = 0x20;
+            STG_SET_BYTE_PAIR(r->f0C, r->f0D, 0x20, 0);
             r->state++;
         }
         break;
     case 5:
         *(s16 *)((u8 *)r + 0xC) /* PS1-layout */ -= 1;
         if (*(s16 *)((u8 *)r + 0xC) /* PS1-layout */ == 0) {
-            *(s16 *)((u8 *)r + 0xC) /* PS1-layout */ = 0x28;
+            STG_SET_BYTE_PAIR(r->f0C, r->f0D, 0x28, 0);
             PS1_P(StgFx, D_8010E054)->f08 = 2;
             PS1_P(StgFx, D_8010E058)->f08 = 2;
             D_8010E054 = PS1_A(func_80102CF4(PS1_A(r), 0x14A, 0xA, 0x244, 2));
@@ -839,7 +839,7 @@ void func_8010244C(StgFx *fx) {
     *(u32 *)&fx->f38 = 0xA0000; /* PS1-layout: the word at 0x38 of the StgPos */
     fx->f26 = 0;
     fx->f34 = 0;
-    *(u32 *)((u8 *)fx + 0x3C) = 0xFFFF0000; /* PS1-layout: the word at 0x3C, the second half of f38 */
+    STG_SET_HALF_PAIR(fx->f38.z, fx->f38.w, 0, 0xffff);
     fx->f08++;
 }
 

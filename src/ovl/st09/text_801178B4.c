@@ -187,7 +187,7 @@ void func_801178B4(StgRec *r) {
     *((s8 *)r + 0x1D) = -1;
     *((s8 *)r + 0x1C) = -1;
     *(u32 *)&r->pos = PS1_P(u32, D_8011E430[((Stage1 *)&Game_stage)->v])[D_800C1B61[0]];
-    *(u32 *)((u8 *)r + 0x18) = 0; /* PS1-layout: the word 0x18..0x1B */
+    STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0, 0);
     *(s8 *)D_8011E9E0 = -1;
     D_8011E9E1 = 0xFF;
     switch (((Stage1 *)&Game_stage)->v) {
@@ -739,7 +739,7 @@ void func_8011893C(StgRec *r) {
             s32 rot;
 
             r->f0B = 0x10;
-            *(s32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
+            STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
             r->f20 = 0x1000;
             r->f28 = 0x1000;
             n = (r->f08 + 1);
@@ -759,7 +759,7 @@ void func_8011893C(StgRec *r) {
         s32 rot;
 
         r->f0B = 0x10;
-        *(s32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
+        STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
         r->f20 = 0x1000;
         r->f28 = 0x1000;
         n = (r->f08 + 1);
@@ -820,7 +820,7 @@ void func_80118C3C(StgRec *);
 void func_80118B7C(StgRec *r) {
     /* PS1-layout: the words at 0x30/0x34 through a pointer to 0x2C taken up front (a plain f30/f34 store takes another register) */
     u32 *tail = (u32 *)((u8 *)r + 0x2C);
-    *(u32 *)((u8 *)r + 0x18) = 0x1000; /* PS1-layout: the word over pos.z/pos.w */
+    STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
     r->f1C = 0;
     r->f20 = 0x1000;
     r->f24 = 0;
@@ -1132,7 +1132,7 @@ void func_801194C8(StgRec *r) {
             s32 rot;
 
             r->f0B = 0x10;
-            *(s32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
+            STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
             r->f20 = 0x1000;
             r->f28 = 0x1000;
             n = (r->f08 + 1);
@@ -1152,7 +1152,7 @@ void func_801194C8(StgRec *r) {
         s32 rot;
 
         r->f0B = 0x10;
-        *(s32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
+        STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
         r->f20 = 0x1000;
         r->f28 = 0x1000;
         n = (r->f08 + 1);
@@ -1178,7 +1178,7 @@ void func_801195F4(StgRec *r) {
         func_8001DCD0(0x7B2U);
     }
     /* word stores into the matrix at +0x18 (diagonal 0x1000), then the first halfword rewritten: kept as the original does */
-    *(u32 *)((u8 *)r + 0x18) = 0x1000; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
     *(u32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)r + 0x28) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout */
@@ -1422,7 +1422,7 @@ void func_80119EA4(StgRec *r) {
             s32 rot;
 
             r->f0B = 0x10;
-            *(s32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
+            STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
             r->f20 = 0x1000;
             r->f28 = 0x1000;
             n = (r->f08 + 1);
@@ -1442,7 +1442,7 @@ void func_80119EA4(StgRec *r) {
         s32 rot;
 
         r->f0B = 0x10;
-        *(s32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
+        STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
         r->f20 = 0x1000;
         r->f28 = 0x1000;
         n = (r->f08 + 1);
@@ -1468,7 +1468,7 @@ void func_80119FD0(StgRec *r) {
         func_8001DCD0(0x7B2U);
     }
     /* word stores into the matrix at +0x18 (diagonal 0x1000), then the first halfword rewritten: kept as the original does */
-    *(u32 *)((u8 *)r + 0x18) = 0x1000; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
     *(u32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)r + 0x28) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout */
