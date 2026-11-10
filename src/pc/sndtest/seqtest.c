@@ -26,7 +26,7 @@ static long table(int semis, int sixteenths) {
 }
 static long semis(int k) {return table(k,0);}
 /* the sequencer's register for a 15-bit level (S19: the square law) */
-static int sq(int level) {return level*level/16383;}
+static int sq(int64_t level) {return (u16)(level*level/16383);}   /* wide, as libsnd_seq.c's parameters() */
 static void big(u8 *p, u32 value, int size) { while (size) { p[--size] = value; value >>= 8; } }
 static void little(u8 *p, u32 value, int size) { while (size--) { *p++ = value; value >>= 8; } }
 static u32 seq(u32 at, const u8 *events, u32 size, int resolution, int tempo) {
@@ -628,6 +628,20 @@ static PcSpuVoice r2_note(int vel, int c7, int c10, int c11) {
     return p;
 }
 #define R2_VOL(vel,c7,c10,c11,l,r) do{PcSpuVoice q_=r2_note(vel,c7,c10,c11);EQ(q_.vol_l,l);EQ(q_.vol_r,r);}while(0)
+/* m7-sndfix2 r2 (synthetic, not an R2 fixture): bank, tone and program volume bytes 255, which the bank accepts; pans 64, velocity,
+ * CC7, CC11 and the sequence volume 127. The level goes 16383, 32895, 66049, 132618; its square 17587533924 is past INT_MAX, and the
+ * register is the low 16 bits of 17587533924 / 16383 = 1073523: 0x6173 (the libsnd_seq.c comment: no claim about the original).
+ * SsUtKeyOnV's linear gain is 132618.1, +0.5 truncated: 132618, low 16 bits 0x060A. The old int square gave 24883 here on x86-64
+ * (this case failed on it); the old double-to-u16 conversion gave 0x060A too, so only a float-cast-overflow sanitizer sees it. */
+static void wide_volume_bytes(void) {
+    PcSpuVoice p;
+    tvol0=pvol0=bvol0=255;
+    R2_VOL(127,127,64,127,0x6173,0x6173);
+    func_80070634(0,127,127);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.vol_l,0x6173);EQ(p.vol_r,0x6173);   /* the update path */
+    setup();bank();SsSetReservedVoice(15);
+    EQ(SsUtKeyOnV(0,0,0,0,60,0,127,127),0);ticks(1);EQ(pc_spu_voice_regs(0,&p),0);EQ(p.vol_l,0x060A);EQ(p.vol_r,0x060A);
+    r2_reset();
+}
 static void r2_fixtures(void) {
     PcSpuVoice p;
     int i, n2;
@@ -765,5 +779,5 @@ static void r2_fixtures(void) {
 void pc_sndtest_sequences(void) {
     timing_and_voices();pitches_ranges_controls();controls_repeats_sep();bounds_and_allocator();
     table_limits_and_reset();invalid_ids_and_modes();api_records();
-    global_event_cap();event_cap_fairness();allocation();r2_fixtures();reverb_eon_order();
+    global_event_cap();event_cap_fairness();allocation();r2_fixtures();wide_volume_bytes();reverb_eon_order();
 }

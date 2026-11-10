@@ -230,16 +230,19 @@ static int bend_fine(const Channel *c, const PcSndTone *tone) {
     int m = c->bend >> 7;
     return m < 64 ? (m - 64) * tone->bend_down * 128 / 64 : (m - 64) * tone->bend_up * 128 / 63;
 }
-static void pan_side(int p, int *l, int *r) {
+static void pan_side(int p, int64_t *l, int64_t *r) {
     if (p < 64) *r = *r * p / 63;
     else if (p > 64) *l = *l * (127 - p) / 63;
 }
+/* int64_t: the bank, tone and program volume bytes are not limited to 127 (pc_snd_bank_tone), so with all three at 255 the level
+ * reaches 132618 and its square passes INT_MAX. The register takes the low 16 bits of the wide result, C's defined conversion; R2
+ * measured no byte above 127, so that value is no claim about the original library (seqtest.c, wide_volume_bytes). */
 static void parameters(Note *n, int live) {
     Track *t = track(n->access, n->sequence);
     Channel *c = &t->channel[n->channel];
     PcSndTone *tone = &n->tone;
     double pitch = table_pitch(n->note, tone, live ? bend_fine(c, tone) : 0);
-    int level = 129 * (n->velocity * c->volume / 127), l, r;
+    int64_t level = 129 * (n->velocity * c->volume / 127), l, r;
     level = level * c->expression / 127;
     level = level * tone->bank_volume / 127;
     level = level * tone->volume / 127;
@@ -404,8 +407,10 @@ int pc_snd_seq_util_on(int v, const PcSndTone *tone, u32 address, int key, int f
 
     if (v < 0 || v >= PC_SPU_VOICES || address >= PC_SPU_RAM_SIZE) return -1;
     p.pitch = pitch >= PC_SPU_PITCH_MAX ? PC_SPU_PITCH_MAX : (u16)(pitch + 0.5);
-    p.vol_l = (u16)(gain * clamp(voll, 127) / 127 + 0.5);
-    p.vol_r = (u16)(gain * clamp(volr, 127) / 127 + 0.5);
+    /* through int64_t: with the three volume bytes at 255 the gain is about 132618, past u16, and a double out of the target's
+     * range converts with undefined behaviour; the register takes the low 16 bits, as parameters() does */
+    p.vol_l = (u16)(int64_t)(gain * clamp(voll, 127) / 127 + 0.5);
+    p.vol_r = (u16)(int64_t)(gain * clamp(volr, 127) / 127 + 0.5);
     util_regs[v] = p;
     util_set |= 1u << v;
     util_rvb = (tone->mode & 4) != 0 ? util_rvb | 1u << v : util_rvb & ~(1u << v);   /* as note_on */
