@@ -148,7 +148,9 @@ def test_reread_not_across_a_call_a_store_to_it_or_for_a_member_prefix():
 STG_MACROS = ("typedef struct { s16 f64; s16 f66; u8 b0; u8 b1; s32 v; Cx *next; u16 f15C; u16 f15E; } Sx;\n"
               "#define STG_SET_HALF_PAIR(lo_field, hi_field, lo, hi) (*(u32 *)&(lo_field) = (u32)(lo) | ((u32)(hi) << 16))\n"
               "#define STG_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) (*(u16 *)&(lo_field) = (u16)((u32)(lo) | ((u32)(hi) << 8)))\n"
-              "#define STG_SET_SCALEZ_COLOUR(rec, z, colour) (*(u32 *)&(rec)->f15C = (u32)(z) | ((u32)(colour) << 16))\n")
+              "#define STG_SET_SCALEZ_COLOUR(rec, z, colour) (*(u32 *)&(rec)->f15C = (u32)(z) | ((u32)(colour) << 16))\n"
+              "#define PS1_SET_HALF_PAIR(lo_field, hi_field, lo, hi) (*(u32 *)&(lo_field) = (u32)(lo) | ((u32)(hi) << 16))\n"
+              "#define PS1_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) (*(u16 *)&(lo_field) = (u16)((u32)(lo) | ((u32)(hi) << 8)))\n")
 
 
 def macro_src(body, head="void f(Sx *r, s32 a)"):
@@ -178,6 +180,30 @@ def test_reread_macro_lvalues_are_no_reads(body):
 
 def test_reread_macro_lvalue_is_a_store_between_reads():
     body = "    s32 x;\n    x = r->f64;\n    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);\n    x += r->f64;"
+    assert formlint.rereads(macro_src(body)) == []
+
+
+# include/ps1ops.h's names (m7-d16main1): the same lvalue arguments, outside the stage overlays
+PS1_TWICE = "    PS1_SET_BYTE_PAIR(r->b0, r->b1, 0, 0);\n    r->v = 0;\n    PS1_SET_BYTE_PAIR(r->b0, r->b1, 0, 0);"
+
+
+def test_reread_ps1_macro_lvalues_were_a_false_positive(monkeypatch):
+    monkeypatch.setattr(formlint, "LVALUE_MACRO_RE", re.compile(r"(?!)"))
+    assert sorted(descs(formlint.rereads(macro_src(PS1_TWICE)))) == ["reread `r->b0` x2 cached in a new local of the field's own type",
+                                                                     "reread `r->b1` x2 cached in a new local of the field's own type"]
+
+
+@pytest.mark.parametrize("body", [
+    PS1_TWICE,
+    "    PS1_SET_HALF_PAIR(r->f64, r->f66, 0, 0);\n    r->v = 0;\n    PS1_SET_HALF_PAIR(r->f64, r->f66, 0, 0);",
+    "    PS1_SET_HALF_PAIR(r->next->x, r->next->y, 0, 0);",
+])
+def test_reread_ps1_macro_lvalues_are_no_reads(body):
+    assert formlint.rereads(macro_src(body)) == []
+
+
+def test_reread_ps1_macro_lvalue_is_a_store_between_reads():
+    body = "    s32 x;\n    x = r->b0;\n    PS1_SET_BYTE_PAIR(r->b0, r->b1, 0, 0);\n    x += r->b0;"
     assert formlint.rereads(macro_src(body)) == []
 
 

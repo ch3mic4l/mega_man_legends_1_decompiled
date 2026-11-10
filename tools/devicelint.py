@@ -123,7 +123,8 @@ RULES = [
     ("D16", "cast-wide-store",
      "a store through a cast to a wider integer type: `*(u32 *)&X->f = ...` or `*(u16 *)&X->f = ...` whose field the file's and include/'s declarations show "
      "to be narrower than the cast, and `*(u32 *)((u8 *)X + N) = ...` whose bytes cover two or more typed fields of X's record; reads, the named macros "
-     "(STG_SET_HALF_PAIR, STG_SET_BYTE_PAIR, STG_SET_SCALEZ_COLOUR: their casts live in include/ovl/stgrec.h) and every site whose widths the lint cannot "
+     "(PS1_SET_HALF_PAIR, PS1_SET_BYTE_PAIR: include/ps1ops.h; their stage aliases STG_SET_HALF_PAIR, STG_SET_BYTE_PAIR and STG_SET_SCALEZ_COLOUR: "
+     "include/ovl/stgrec.h; their casts live in the headers) and every site whose widths the lint cannot "
      "tell (an unknown record, a union member, a pad field, an unsized array) are not flagged; +0x15C word casts are D14's",
      "hand-written cast store over two typed fields, refused 2026-11-08 (retry18 / pairstudy1 / retry20c rulings; named macros allowed)", None),
 ]
@@ -2283,7 +2284,13 @@ def _d16_class(target, width, value, op):
     return "A"
 
 
-def _d16_macro(target, width, value):
+def _pair_prefix(path):
+    """The pair macros' prefix for a file: stage overlays (`src/ovl/st..`) keep the stage names STG_SET_HALF_PAIR / STG_SET_BYTE_PAIR
+    (include/ovl/stgrec.h, aliases), every other file gets PS1_SET_HALF_PAIR / PS1_SET_BYTE_PAIR (include/ps1ops.h)."""
+    return "STG" if re.search(r"(^|/)src/ovl/st[0-9a-f]{2}/", path.replace("\\", "/")) else "PS1"
+
+
+def _d16_macro(target, width, value, prefix="STG"):
     """The macro call that replaces a class A store, or `by hand: why` when no call can be written from the text."""
     if value is None or width not in (2, 4):
         return ""
@@ -2302,7 +2309,7 @@ def _d16_macro(target, width, value):
         lo, hi = (accessor + f.path for f in target["covered"])
     shift = width * 4
     mask = (1 << shift) - 1
-    macro = "STG_SET_HALF_PAIR" if width == 4 else "STG_SET_BYTE_PAIR"
+    macro = f"{prefix}_SET_HALF_PAIR" if width == 4 else f"{prefix}_SET_BYTE_PAIR"
     return f"{macro}({lo}, {hi}, {_literal(value & mask)}, {_literal(value >> shift)})"
 
 
@@ -2319,7 +2326,7 @@ def _d16_rows(path, fn):
             value &= (1 << (8 * site.width)) - 1
         target = _d16_target(site, fn)
         cls = _d16_class(target, site.width, value, op)
-        macro = _d16_macro(target, site.width, value) if cls in ("A", "A1", "A-neg") else ""
+        macro = _d16_macro(target, site.width, value, _pair_prefix(path)) if cls in ("A", "A1", "A-neg") else ""
         if target["array"] and isinstance(target["elements"], tuple):
             fields = ",".join(target["elements"])
         elif target["covered"]:

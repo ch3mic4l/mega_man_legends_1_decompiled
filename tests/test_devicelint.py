@@ -621,6 +621,8 @@ def test_d16_flags_a_store_wider_than_its_field(body):
     "    STG_SET_HALF_PAIR(a->lo, a->hi, 1, 2);",                   # the allowed macros' casts live in the header
     "    STG_SET_BYTE_PAIR(a->b0, a->b1, 1, 2);",
     "    STG_SET_SCALEZ_COLOUR(a, 0x200, 0);",
+    "    PS1_SET_HALF_PAIR(a->lo, a->hi, 1, 2);",                   # include/ps1ops.h's names (m7-d16main1)
+    "    PS1_SET_BYTE_PAIR(a->b0, a->b1, 1, 2);",
 ])
 def test_d16_leaves_reads_equal_widths_and_the_macros(body):
     assert d16(body) == []
@@ -1104,6 +1106,17 @@ def one(tmp_path, body, header="void f{n}(Rec *a, s32 v)"):
 def test_classify_constant_pairs_get_their_macro(tmp_path, body, cls, fields, macro):
     r = one(tmp_path, body)
     assert (r.cls, r.fields, r.macro) == (cls, fields, macro)
+
+
+@pytest.mark.parametrize("sub,prefix", [("src/main", "PS1"), ("src/ovl/shl_04", "PS1"), ("src/ovl/st1a", "STG"), ("src/ovl/st00", "STG")])
+def test_classify_macro_prefix_follows_the_file(tmp_path, sub, prefix):
+    """Stage overlays keep the STG aliases (include/ovl/stgrec.h); main and the other overlays get include/ps1ops.h's PS1 names."""
+    d = tmp_path / sub
+    d.mkdir(parents=True)
+    (tmp_path / "include").mkdir()
+    (d / "text.c").write_text(CLASSIFY_TYPES + fn("    *(u32 *)&a->lo = 0;\n    *(u16 *)&a->b0 = 0x0201;", "void f0(Rec *a, s32 v)"))
+    rows = devicelint.classify_tree([str(tmp_path / "src")], str(tmp_path / "include"))
+    assert [r.macro for r in rows] == [f"{prefix}_SET_HALF_PAIR(a->lo, a->hi, 0, 0)", f"{prefix}_SET_BYTE_PAIR(a->b0, a->b1, 0x1, 0x2)"]
 
 
 def test_classify_cast_base_keeps_its_spelling(tmp_path):
