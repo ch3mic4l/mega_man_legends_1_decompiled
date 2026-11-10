@@ -690,29 +690,31 @@ typedef struct {
 } StgRec89;
 STATIC_ASSERT(sizeof(StgRec89) == 0x8A, stgrec89_size);
 
-/* A record initialised from a table entry (PS1-layout): the entry's word goes to +4, the three bytes from 0x0C are cleared / set to -1. */
+/* A record initialised from a table entry (PS1-layout). One initialiser sends the entry's word to +4 and clears / sets to -1
+ * the three bytes from 0x0C, the other the word to +8 and the bytes from 0x0F (the two halves of one 0x14-byte record).
+ * StgInitA and StgInitB are the names the two initialisers' prototypes use (m7-d16main1: once two views, now one type). */
 typedef struct {
     s16 f00;        /* 0x00 */
     s16 f02;        /* 0x02 */
     u32 f04;        /* 0x04 */
-    u8 pad8[0x4];
+    u32 f08;        /* 0x08 */
     u8 fC;          /* 0x0C */
     s8 fD;          /* 0x0D */
     u8 fE;          /* 0x0E */
-    u8 pad0F[0x5];  /* 0x0F: the record goes on as the StgInitB view (0x14 bytes) */
-} StgInitA;
-STATIC_ASSERT(sizeof(StgInitA) == 0x14, stginita_size);
-
-/* The same initialisation on a record whose word is at +8 and the bytes from 0x0F (PS1-layout). */
-typedef struct {
-    u8 pad0[0x8];
-    u32 f08;        /* 0x08 */
-    u8 padC[0x3];
     u8 fF;          /* 0x0F */
     s8 f10;         /* 0x10 */
     u8 f11;         /* 0x11 */
-} StgInitB;
-STATIC_ASSERT(sizeof(StgInitB) == 0x14, stginitb_size);
+    u8 pad12[0x2];
+} StgInit;
+STATIC_ASSERT(sizeof(StgInit) == 0x14, stginit_size);
+#ifndef VERSION_PC /* as for StgRec above */
+STATIC_ASSERT(STG_OFF(StgInit, f08) == 0x08, stginit_off_f08);
+STATIC_ASSERT(STG_OFF(StgInit, fC) == 0x0C, stginit_off_fC);
+STATIC_ASSERT(STG_OFF(StgInit, fF) == 0x0F, stginit_off_fF);
+STATIC_ASSERT(STG_OFF(StgInit, f11) == 0x11, stginit_off_f11);
+#endif
+typedef StgInit StgInitA;
+typedef StgInit StgInitB;
 
 /* The motion block of the same record, for the handlers that copy it as a whole (PS1-layout: offsets in the comments; StgRec's f38 and
  * f40 overlap fix2: f38 covers its y and z, f40 is its w). Seen copied as pos2 = pos, fix2 = fix and rot2 = rot. */
