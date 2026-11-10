@@ -2039,7 +2039,7 @@ void func_8010B98C(StgRec *r) {
             r->fAC = 3;
             r->fB2 = 0;
             ((StgRec386 *)r)->f386 = 0; /* PS1-layout */
-            *(u32 *)((u8 *)r + 0x378) = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB] | 0x01000000; /* PS1-layout: the word over f378 and f37A */
+            STG_SET_HALF_PAIR_WORD(r->f378, r->f37A, PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB] | 0x01000000); /* the word over f378 and f37A */
             func_8010BBBC(r);
             r->f09 = 6;
             r->state = 0;
@@ -2250,7 +2250,7 @@ void func_8010C068(StgRec *rec) {
         st = *((u8 *)rec + 0xA); /* PS1-layout */
         val = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA];
         *((u8 *)rec + 0xA) = (u8)(st + 1); /* PS1-layout */
-        *(u32 *)((u8 *)rec + 0x378) = val | 0x01000000; /* PS1-layout */
+        STG_SET_HALF_PAIR_WORD(rec->f378, rec->f37A, val | 0x01000000);
     }
 }
 
