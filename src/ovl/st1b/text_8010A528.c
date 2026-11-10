@@ -320,6 +320,7 @@ void Stg_facing_check(StgRec *obj) {
 void func_8010AEC0(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 record = obj->state;
+    /* NEEDED (formlint): the & 0xFF mask; without it 10 differing lines, size 188 -> 184 B. */
     s32 state_index = record & 0xFF;
 
     switch (state_index) {
