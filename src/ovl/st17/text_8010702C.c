@@ -1005,24 +1005,21 @@ void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2);
 
 /* Init: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 9, f78 = 0, fAD = 0xFF, the first two halfwords of blk = 0, func_8010919C(rec, blk, 6), func_801091C4(rec, blk, 9), f09 = 0, f08++. */
-#ifdef NON_MATCHING
 void func_80108B28(StgRec *rec, void *unused, void *blk) {
+    StgInit *init = blk;
+
     rec->f00 |= 0x2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is stored again next, as in the original */
     rec->f15E = 0x4210;
     rec->fAC = 9;
     rec->f78 = 0;
     rec->fAD = 0xFF;
-    *(u16 *)blk = 0;
-    *(u16 *)((u8 *)blk + 2) = 0; /* PS1-layout */
-    func_8010919C(rec, (StgInitA *)blk, 6);
-    func_801091C4(rec, (StgInitB *)blk, 9);
+    init->f00 = 0;
+    init->f02 = 0;
+    func_8010919C(rec, init, 6);
+    func_801091C4(rec, init, 9);
     rec->f09 = 0;
     rec->f08 += 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108B28);
-#endif
