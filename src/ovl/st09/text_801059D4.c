@@ -1160,7 +1160,7 @@ void func_80107E54(StgRec *r) {
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
     r->f15E = 0x4210;
-    *(u16 *)((u8 *)r + 0x34A) = rand(); /* PS1-layout */
+    STG_SET_BYTE_PAIR_HALF(r->sub.f2, r->sub.cnt, rand());
     PS1_FN(StgFn, D_8011DF40[r->f09])(r);
     s = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
     if (s->flags & 1) {
@@ -1401,7 +1401,7 @@ void func_8010870C(ObjHdr *h) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
-    *(u16 *)((u8 *)rec + 0x34A) = rand(); /* PS1-layout */
+    STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand());
     PS1_FN(StgU8Fn, D_8011DF88[rec->f08])((u8 *)rec);
     s = (Stg09Tail *)((u8 *)rec + 0x348); /* PS1-layout */
     if (rec->fAD != *(u8 *)&rec->fAC) {
