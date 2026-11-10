@@ -1591,8 +1591,8 @@ void Stg_obj_init_links(StgRec *obj) {
     obj->f360 = 4;
     link_a = func_80036294(obj->f0D);
     links->link_a = PS1_A(link_a);
-    links->link_b = PS1_A(func_80036294((s8)link_a[0xD]));
-    obj->f370 = PS1_A(func_80036294((s8)PS1_P(u8, links->link_a)[0xE]));
+    links->link_b = PS1_A(func_80036294((s8)link_a[0xD])); /* PS1-layout */
+    obj->f370 = PS1_A(func_80036294((s8)PS1_P(u8, links->link_a)[0xE])); /* PS1-layout */
     scale = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8] * 0x10;
     obj->f78 = PS1_A(D_80114BEC);
     obj->f10 = 0;
