@@ -337,14 +337,16 @@ void func_8012814C(ObjHdr *h) {
 void func_801281F8(ObjHdr *obj) {
     StgRec *rec = (StgRec *)obj;
     VECTOR scale;
+    s8 step;
 
     scale = D_8010069C;
     PS1_FN(StgFn, D_801336B8[rec->f08])(rec);
-    if ((s8)rec->f0C == -1) {
+    step = rec->f0C;
+    if (step == -1) {
         if ((rec->f0E & 3) == 0) {
-            rec->f0D = (u8)(rec->f0D + (s8)rec->f0C);
+            rec->f0D = rec->f0D + step; /* NEEDED: f0D read again below; caching it changes 17 lines (280 -> 268 B), formlint */
         }
-        rec->f0E = (u8)(rec->f0E + 1);
+        rec->f0E = rec->f0E + 1;
     }
     STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
     rec->f20 = 0x1000;
@@ -354,7 +356,7 @@ void func_801281F8(ObjHdr *obj) {
     rec->f2C = 0;
     rec->f30 = 0;
     rec->f34 = 0;
-    rec->f38.y = (s16)((u16)rec->f38.y + (s8)rec->f0D);
+    rec->f38.y = (u16)rec->f38.y + (s8)rec->f0D;
     ScaleMatrix((MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */, &scale);
     RotMatrixY(0x800, (MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */);
 }
