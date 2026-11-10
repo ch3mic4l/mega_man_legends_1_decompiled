@@ -712,7 +712,9 @@ void func_8010AE94(StgRec *rec, StgTabRec *state_data) {
     rec->f0E = 0x14;
     if (rec->f03 != 0) {
         rec->f0C = 0x1C;
-        rec->f0F = -0x10;
+        /* device: s8 cast store (D16); StgRec.f0F is u8, so the plain store builds li 0xF0 for li -0x10
+         * (1 line, m7-retry25d). Needs f0F retyped s8 in stgrec.h (struct work, found work) */
+        *(s8 *)&rec->f0F = -0x10;
     } else {
         rec->f0C = 0x20;
         rec->f0F = 0x10;
