@@ -2279,8 +2279,8 @@ void func_80105578(StgRec *rec) {
     u8 shade;
     u32 colour;
 
-    motion->v0 = (u16)motion->v0 + (u16)motion->v1;
-    motion->v2 = (u16)motion->v2 + (u16)motion->v0;
+    motion->v0 = motion->v0 + motion->v1;
+    motion->v2 = motion->v2 + motion->v0;
     if (rec->f03 != 0) {
         shade = rec->f0B;
         colour = shade * 4;
@@ -2295,8 +2295,8 @@ void func_80105578(StgRec *rec) {
         scale.vx = scale.vy = scale.vz = motion->v2;
     } else {
         if (motion->v3 > 0) {
-            motion->v3 = motion->v3 + (u16)motion->v4;
-            motion->v5 = (u16)motion->v5 + motion->v3;
+            motion->v3 = motion->v3 + motion->v4;
+            motion->v5 = motion->v5 + motion->v3;
             if (motion->v3 == 0) {
                 if (rec->f0C & 1) {
                     motion->v1 = motion->v5 * 3 / 4;
@@ -2318,9 +2318,9 @@ void func_80105578(StgRec *rec) {
             if (shade != 0) {
                 rec->state -= 0x10;
             }
-            rec->f40 = 0x02000000 | (shade << 16) | (shade << 8) | shade;
-            motion->v5 = (u16)motion->v5 - 0x32;
-            motion->v1 = (u16)motion->v1 + 0x14;
+            rec->f40 = 0x02000000 | ((u32)shade << 16) | ((u32)shade << 8) | shade;
+            motion->v5 = motion->v5 - 0x32;
+            motion->v1 = motion->v1 + 0x14;
             scale.vx = scale.vy = motion->v1;
         } else {
             if (rec->f0C & 1) {
