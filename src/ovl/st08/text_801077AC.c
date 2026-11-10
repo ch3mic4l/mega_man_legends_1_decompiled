@@ -1896,10 +1896,10 @@ void func_8010A7E4(StgRec *r, u32 unused) {
     cur00 = r->f00;
     cur0c = (u8)r->f0C;
     *(u32 *)((u8 *)r + 0x54) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x58) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f58, r->f5A, 0, 0);
     *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
     *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
     r->f54 = 0;
@@ -1981,7 +1981,7 @@ void func_8010AA94(StgRec *r) {
     r->f58 = 0;
     *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
     *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
     r->f4C = 2;
