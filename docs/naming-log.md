@@ -6137,3 +6137,10 @@ No new function names: the object kind is not identified.
 | --- | --- | --- | --- | --- |
 | `func_8010A844` | `st00/text_80106B10.c` | the st13 twin's (fields); the reread note now has its figures | none (`grp`, `life`, `height` kept) | file-local view `StgSlot4E0` (as st13's) |
 | `func_8011309C` | `st1d/text_80112BB0.c` | the st00 sibling's (fields, not offsets) | none (`box`, `sum`, `turned`, `descriptor_value` from the sibling) | none |
+## m7-retry26a r1
+
+No new function names: the object kind is not identified.
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80117160` | `st06/text_80116DD4.c` | shortened to 4 lines | `r` to `obj`, `h` to `desc_value` | none |
