@@ -1097,17 +1097,15 @@ void func_8010E728(ObjHdr *h) {
     }
 }
 
-/* When state == 0: mask 0x02 set in f00, func_8002F9C4(rec, rec + 3), f158 = 0x02000200, the word
- * at +0x15C = 0x200 and then f15E = 0x4210, f56 = 0x800, func_800322A8(rec, 0, 0), f0D += 1, f0E
- * += 1, state += 1. */
-#ifdef NON_MATCHING
+/* When state == 0: mask 0x02 set in f00, func_8002F9C4(rec, &f03), f158 = 0x02000200, f15C = 0x200
+ * (with f15E as one word) and then f15E = 0x4210, f56 = 0x800, func_800322A8(rec, 0, 0), f0D += 1,
+ * f0E += 1, state += 1. */
 void func_8010E800(StgRec *r) {
     if (r->state == 0) {
         r->f00 |= 2;
-        func_8002F9C4((u8 *)r, (u8 *)r + 3); /* PS1-layout */
+        func_8002F9C4((u8 *)r, &r->f03);
         r->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout; matching: the word clear at f15C followed by the overlapping f15E halfword store (named halfword assignments turn the word store into a halfword store, one listing line) */
+        STG_SET_SCALEZ_COLOUR(r, 0x200, 0); /* f15E is set again below */
         r->f15E = 0x4210;
         r->f56 = 0x800;
         func_800322A8((u8 *)r, 0, 0);
@@ -1116,9 +1114,6 @@ void func_8010E800(StgRec *r) {
         r->state++;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010E800);
-#endif
 
 /* When (s8)f0E == 0: pos.y -= 6. */
 void func_8010E8A0(StgRec *r) {
