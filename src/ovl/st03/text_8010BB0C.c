@@ -688,10 +688,9 @@ void func_8010C6A8(StgRec *rec) {
 extern u32 D_801170EC[];
 void func_80051B68(u8 *, s32, s32, u32);
 
-/* Per-frame update like func_8010A788, with the handler table D_801170EC and the final call func_80051B68(rec, 3, -1, 0): fAD = fAC; pos2/fix2/rot2 = pos/fix/rot;
- * f15E = 0x4210; the halfword at +0x34A = rand(); calls the handler that D_801170EC holds at f09. When mask 0x01 of the StgSub flags at +0x348 is set, f09 and the halfword at state (state and f0B)
- * are cleared and mask 0x01 is dropped. Then, if fAC changed since the copy: func_800322A8(rec, fAC, 0), else func_80032488(rec). With f00 mask 0x02 set:
- * func_8002C8CC(rec, 0x30, 0x200, 0). */
+/* Per-frame update of an st03 record: saves pos/fix/rot as pos2/fix2/rot2, seeds sub.f2/sub.cnt with rand() and runs the
+ * f09 handler of D_801170EC; sub.flags mask 0x01 resets f09, state and f0B and is dropped. Then restarts the animation when fAC
+ * changed (else func_80032488), calls func_8002C8CC when f00 mask 0x02 is set, and ends with func_80051B68(rec, 3, -1, 0). */
 void func_8010C7E8(StgRec *rec) {
     u8 anim;
 

@@ -451,12 +451,11 @@ void func_80110BA4(ObjHdr *h) {
 extern u8 D_8012526C[];
 extern u8 D_80125278[];
 
-/* Initialises the record: f54, f58, the word at +0x64, +0x330, +0x334, f340, f344, f354, f36C and +0x36B = 0, ORs 2 into f00,
- * func_8002F9C4(record, &f03), f158 = 0x02000200, the word at +0x15C = 0x200, f32C = 0x5E, the word at +0x364 = &D_80125278 + f03 * 0x50,
- * f36A = f32E & 1. f6E = byte 8 of the entry D_80098844[f02] * 0x10; fB0 and fB2 = f6E; f78 = &D_8012526C. f08 = 3 when mask 0x10
- * of f0C is set, else 1; f09, state and f0B = 0. Ends with func_800322A8(record, 4, 0) and f15E = 0x4210. */
+/* Init of an st06 record: clears its motion and link fields, registers it in the bank (func_8002F9C4 with &f03),
+ * points +0x364 at the 0x50-byte entry f03 of D_80125278 and sets f36A = f32E & 1. Hit points are byte 8 of its kind
+ * row (D_80098844[f02]) times 0x10; mode 3 when f0C mask 0x10 is set, else 1; animation 4. */
 void func_80110CFC(StgRec *r) {
-    s32 hp;
+    s32 hit_points;
 
     r->f54 = 0;
     r->f58 = 0;
@@ -475,11 +474,11 @@ void func_80110CFC(StgRec *r) {
     *(u8 *)((u8 *)r + 0x36B) = 0; /* PS1-layout */
     STG_SET_HALF_PAIR_WORD(r->f364, r->f366, PS1_A(D_80125278) + r->f03 * 0x50);
     *(u8 *)&r->f36A = r->f32E & 1;
-    hp = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 0x10;
+    hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 0x10;
     r->f78 = PS1_A(D_8012526C);
-    r->f6E = hp;
-    r->fB0 = hp;
-    r->fB2 = hp;
+    r->f6E = hit_points;
+    r->fB0 = hit_points;
+    r->fB2 = hit_points;
     if (r->f0C & 0x10) {
         r->f08 = 3;
     } else {

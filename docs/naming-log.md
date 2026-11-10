@@ -6034,3 +6034,15 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | --- | --- | --- | --- | --- |
 | `func_80107C38` | `ovl/st17/text_8010702C.c` | rewritten, short | `h` is `hdr`, `t` is `cursor`, `a` is `anim` | none |
 | `func_80108B28` | `ovl/st17/text_8010702C.c` | rewritten, short | `blk` is `cursor_arg`, `init` is `cursor` | none |
+
+## m7-macretry1 r1
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80115128` | `ovl/st06/text_801142A8.c` | rewritten, short | `v` is `mode` (u32: formlint PLAIN MATCH) | none |
+| `func_80110CFC` | `ovl/st06/text_8010FF90.c` | rewritten, short | `hp` is `hit_points` | none |
+| `func_8010A788` | `ovl/st03/text_8010A5D0.c` | rewritten, short | none (`anim`); the `(u8)` cast on fAC dropped (formlint PLAIN MATCH) | none |
+| `func_8010C7E8` | `ovl/st03/text_8010BB0C.c` | rewritten, short | none (`anim`) | none |
+| `func_8010D268` | `ovl/st03/text_8010CD68.c` | rewritten, short | none | none |
+| `func_8010DAE8` | `ovl/st03/text_8010CD68.c` | rewritten, short | none (`anim`) | none |
+| `func_8010A670` | `ovl/st0d/text_80104C9C.c` | kept (already short; FUNCTIONAL note dropped) | none (`child`) | none |
