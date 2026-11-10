@@ -1266,7 +1266,7 @@ void func_8010E6A8(ObjHdr *h) {
     ((StgMove *)obj)->fix.x = (u32)obj->pos.x << 16;
     ((StgMove *)obj)->fix.y = (u32)obj->pos.y << 16;
     ((StgMove *)obj)->fix.z = (u32)obj->pos.z << 16;
-    if (func_8003648C((u8 *)obj + 0x388 /* PS1-layout */, (u8 *)obj) != 0) {
+    if (func_8003648C(&obj->f388, (u8 *)obj) != 0) {
         g->flags |= 0x20;
     } else {
         g->flags &= 0xFFDF;
