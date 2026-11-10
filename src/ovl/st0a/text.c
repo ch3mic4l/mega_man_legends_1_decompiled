@@ -1080,7 +1080,7 @@ void func_80101DA8(ObjHdr *obj) {
     StgRec *r = (StgRec *)obj;
 
     PS1_FN(StgU8Fn, D_801158F4[r->f08])((u8 *)r);
-    *(u32 *)&r->f35C = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f35C, r->f35E, 0, 0);
 }
 
 void func_8002F9C4(u8 *, u8 *);
