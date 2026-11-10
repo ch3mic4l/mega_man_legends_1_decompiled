@@ -1719,19 +1719,19 @@ void func_80113BF0(StgRec *rec) {
 
 /* Spawns a kind-1 effect (sub-kind 4) at the record's f38 x and z, y 0. */
 void func_80113C30(StgRec *rec) {
-    StgFx *e;
-    e = (StgFx *)func_80031618();
-    if (e != NULL) {
-        e->kind = 1;
-        e->f2 = 4;
-        e->f3 = 0;
-        e->f0C = 4;
-        e->f0D = 0;
-        e->f1C = rec->f38.x; /* before the independent f1E clear: field order (ruling 2026-11-02) */
-        e->f1E = 0;
-        e->f20 = rec->f38.z;
-        e->f08 = 0;
-        e->f09 = 0;
+    StgFx *fx;
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 4;
+        fx->f3 = 0;
+        fx->f0C = 4;
+        fx->f0D = 0;
+        fx->f1C = rec->f38.x; /* before the independent f1E clear: field order (ruling 2026-11-02) */
+        fx->f1E = 0;
+        fx->f20 = rec->f38.z;
+        fx->f08 = 0;
+        fx->f09 = 0;
     }
 }
 

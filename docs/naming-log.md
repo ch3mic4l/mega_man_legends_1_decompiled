@@ -6017,3 +6017,22 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | `func_80112638` | `st0a/text_8010F1F0.c` | family's short form | none | none |
 | `func_80102C7C` | `st13/text.c` | family's short form | none | none |
 | `func_80105FC4` | `st14/text_801011D4.c` | shortened, as st1d `func_80105724` | `s` to `group`, `v` to `life`, `y` to `height` | none |
+
+## m7-retry22a r1
+
+No new names: each function's one-line behaviour is an init step or a store sequence whose role is not known, so `func_` stays.
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80101350` | `st0c/text.c` | kept | none | none |
+| `func_80113C30` | `st00/text_80111718.c` | kept | `e` to `fx` | none |
+| `func_80107130` | `st0b/text_80101270.c` | kept | none | none |
+| `func_80103FC4` | `st0b/text_80101270.c` | kept | none | none |
+| `func_80102F98` | `st0b/text_80101270.c` | kept | none | none |
+| `func_801030BC` | `st0b/text_80101270.c` | kept | none | none |
+| `func_80103DE0` | `st0b/text_80101270.c` | kept | none | none |
+| `func_80117AB4` | `st1a/text_80113460.c` | kept | none | none |
+| `func_80114A7C` | `st1a/text_80113460.c` | scale and colour corrected | none | none |
+| `func_80112134` | `st1a/text_8010C530.c` | scale and colour, `obj` for `rec` | none | none |
+| `func_8011277C` | `st1a/text_8010C530.c` | kept | none | none |
+| `func_8010C1C8` | `st1a/text_80107D68.c` | scale and colour corrected, f78 added | none | none |

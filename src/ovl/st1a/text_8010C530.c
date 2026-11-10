@@ -3237,8 +3237,8 @@ void func_801120E4(StgRec *rec) {
 
 void func_801124D0(StgRec *arg0, StgRec *arg1);
 
-/* Sets mask 0x02 of f00, calls func_8002F9C4(rec, NULL), sets f158 = 0x02000200, the word at
- * +0x15C = 0x42100200 and f78 = 0, increments f08 and calls func_801124D0(obj, tracks). */
+/* Sets mask 0x02 of f00, calls func_8002F9C4(obj, NULL), sets the scale (f158, f15C) to 0x200, the
+ * colour f15E to 0x4210 and f78 = 0, increments f08 and calls func_801124D0(obj, tracks). */
 void func_80112134(StgRec *obj, StgRec *tracks) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);

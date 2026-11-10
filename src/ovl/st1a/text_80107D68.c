@@ -2098,9 +2098,9 @@ void func_8010BF50(ObjHdr *h) {
 }
 
 /* Init step of a stage object, called from func_8010BF50 in its f08 == 0 case: sets
- * bit 1 (mask 0x2) of f00, clears the animation state (fAC = 1, fAD = 0xFF), sets the scale
- * words (f158/f15C) to 0x200, zeroes sub[0], sets sub[1] to 1, then sets f08 = 1 and
- * clears f09, state and f0B. sub is the sub-record halfword pair at the record's sub field. */
+ * mask 0x2 of f00, the scale (f158, f15C) to 0x200, the colour f15E to 0x4210, f78 = 0, fAC = 1,
+ * fAD = 0xFF, zeroes sub[0], sets sub[1] to 1, then sets f08 = 1 and clears f09, state and f0B.
+ * sub is the sub-record halfword pair at the record's sub field. */
 void func_8010C1C8(StgRec *rec, s16 *sub) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
