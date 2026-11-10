@@ -64,7 +64,7 @@ void func_801022D4(StgRec *obj) {
     }
     case 2:
         if (func_8001D878() != 0) {
-            *(s32 *)((u8 *)obj + 0xC) = 0x14; /* PS1-layout: a countdown word at 0x0C */
+            STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0x14, 0, 0, 0); /* a countdown word at 0x0C */
             obj->f04++;
         }
         break;
