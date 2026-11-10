@@ -7,11 +7,13 @@
 #include "psyq/libsnd.h"
 #include "../psyq/libsnd_seq.h"
 #include "audio.h"
+#include "cd_drive.h"
 #include "clock.h"
 #include "runtime.h"
 #include "snd.h"
 #include "sound_clock.h"
 #include "spu.h"
+#include "xa.h"
 
 #include <stdint.h>
 #include <string.h>
@@ -286,10 +288,93 @@ static void test_seq_tick(void) {
     pc_spu_reset();
 }
 
+/* D9 S15, the XA sink pc_game installs (pc_audio_install_xa): a synthetic XA sector, given to the sink the drive now holds as the
+ * drive gives it (pc_cd_get_xa_sink), reaches cd_input. The sector: file 1, channel 1, submode audio + real-time + form 2, coding
+ * 01h (stereo, 37,800 Hz, 4-bit); every sound group's unit headers 0 (range 0, filter 0) and every data byte 11h, so every decoded
+ * sample is 1 x 4096 (psx-spx: "t SHL 12", no filter term), 2016 frames. CdMix 80h,0,80h,0 passes it unchanged; the resampler
+ * makes floor(2016 x 7 / 6) = 2352 frames, the first between the start's 0 and 4096 (f = 6/7: 3511), the rest 4096. At the CD
+ * volume of SsSetSerialVol(0, 7Fh, 7Fh) (7FFFh) and the main volume 3FFFh (level 7FFEh), worked by hand from psx-spx's ">> 15"
+ * products: 4096 plays as 4094 (4096 x 32767 >> 15 = 4095, x 32766 >> 15 = 4094) and 3511 as 3509. */
+#define XA_RAW_BYTES 2352u
+#define XA_SECTOR_FRAMES 2016u
+#define XA_OUT_FRAMES 2352u
+
+static void test_xa(void) {
+    static u8 raw[XA_RAW_BYTES];
+    static s16 lr[3u * VB_FRAMES * 2u];
+    static const CdlATV unity = {0x80, 0, 0x80, 0};
+    static const CdlATV off = {0, 0, 0, 0};
+    PcAudioOut *out = pc_audio_test_open_ring();
+    PcCdXaSink fn = NULL;
+    void *user = NULL;
+    PcCdXaSector sector;
+    PcAudioStats st;
+    u32 g;
+
+    CHECK(out != NULL);
+    if (out == NULL) {
+        return;
+    }
+    memset(raw, 0, sizeof(raw));
+    raw[16] = raw[20] = 1;       /* file */
+    raw[17] = raw[21] = 1;       /* channel */
+    raw[18] = raw[22] = 0x64;    /* submode: real-time 40h, form 2 20h, audio 04h */
+    raw[19] = raw[23] = 0x01;    /* coding: stereo, 37,800 Hz, 4-bit */
+    for (g = 0; g < PC_XA_GROUPS; g++) {
+        memset(raw + 24u + g * PC_XA_GROUP_BYTES + 16u, 0x11, PC_XA_GROUP_BYTES - 16u);
+    }
+    sector.lba = 100;
+    sector.file = 1;
+    sector.channel = 1;
+    sector.submode = 0x64;
+    sector.coding = 0x01;
+    sector.raw = raw;
+
+    pc_snd_reset();
+    pc_spu_reset();
+    pc_spu_main_volume(0x3FFF, 0x3FFF);
+    SsSetSerialVol(0, 0x7F, 0x7F);
+    pc_cd_drive_set_mix(&unity);
+    fresh_clock();
+    pc_audio_install(out);
+    pc_cd_get_xa_sink(&fn, &user);
+    CHECK(fn == NULL && user == NULL);    /* before: the drive's default sink */
+    pc_audio_install_xa(out);
+    pc_cd_get_xa_sink(&fn, &user);
+    CHECK(fn == pc_xa_sink_sector && user != NULL);
+    if (fn == NULL) {
+        (void)pc_audio_close(out, 0);
+        return;
+    }
+    fn(&sector, user);
+    st = pc_audio_stats(out);
+    CHECK(st.xa_sectors == 1u && st.xa_reserved == 0u && st.xa_frames == XA_SECTOR_FRAMES);
+    CHECK(st.cd_in == XA_OUT_FRAMES && st.cd_dropped == 0u);
+    CHECK(pc_spu_cd_queued() == XA_OUT_FRAMES);
+
+    /* three vblanks play 2205 of them: the first frame 3509, the rest 4094, both sides */
+    pc_clock_advance(3u * PC_CLOCK_VBLANK_TICKS);
+    CHECK(pc_audio_test_drain(out, lr, 3u * VB_FRAMES) == 3u * VB_FRAMES);
+    CHECK(lr[0] == 3509 && lr[1] == 3509);
+    CHECK(count_not(lr + 2, 3u * VB_FRAMES - 1u, 4094, 4094) == 0u);
+    CHECK(pc_spu_cd_queued() == XA_OUT_FRAMES - 3u * VB_FRAMES);
+
+    /* the close puts the drive's default sink back */
+    CHECK(pc_audio_close(out, 0) == 0);
+    pc_cd_get_xa_sink(&fn, &user);
+    CHECK(fn == NULL && user == NULL);
+    pc_audio_install_xa(NULL);    /* no output: nothing installed */
+    pc_cd_get_xa_sink(&fn, &user);
+    CHECK(fn == NULL);
+    pc_cd_drive_set_mix(&off);
+    pc_spu_reset();
+}
+
 void selftest_audio_sink(SelftestCheckFn check) {
     chk = check;
     test_voice();
     test_silence();
     test_cd();
+    test_xa();
     test_seq_tick();
 }

@@ -870,6 +870,9 @@ int main(int argc, char **argv) {
         /* before the first vblank: the sound clock anchored now, so the frames put are floor(ticks x 49 / 10) of this run (sound_clock.h) */
         pc_sound_reset();
         pc_audio_install(audio);
+        /* D9 S15: the drive's XA sectors (the door scene's stream) decoded into the SPU's CD input; with no output they stay with
+         * the drive's default sink, which counts and drops them */
+        pc_audio_install_xa(audio);
     }
     if (ramhash != NULL) {
         /* checkpoint 0 comes before any game code: its output failing is a setup error, like the open above */

@@ -1,10 +1,12 @@
 /* The sound output of pc_game (D9 S7): see audio.h. */
 #include "audio.h"
 
+#include "cd_drive.h"
 #include "clock.h"
 #include "snd.h"
 #include "sound_clock.h"
 #include "spu.h"
+#include "xa.h"
 
 #include <SDL3/SDL.h>
 
@@ -43,8 +45,12 @@ struct PcAudioOut {
     char fail_msg[160];
     uint64_t frames_in;         /* producer-owned: */
     uint64_t dropped;
+    uint64_t cd_in;             /* CD input frames offered to the SPU's CD FIFO (cd_dropped of them refused) */
     uint64_t cd_dropped;
     int failure_reported;
+    int xa_on;                  /* 1 while xa is the drive's XA sink (pc_audio_install_xa) */
+    PcXaSink xa;                /* the XA decoder, its out = pc_xa_to_sound with xa_resampler */
+    PcXaResampler xa_resampler;
     uint64_t anchor_ticks;      /* pc_clock_now() at install: the summary's ticks count from here */
     u32 anchor_vblanks;
 };
@@ -239,6 +245,7 @@ static void sink_cd_input(void *ctx, const s16 *lr, u32 nframes) {
     pc_spu_cd_volume(vol);
     accepted = pc_spu_cd_input(lr, nframes, vol[0], vol[1]);
 
+    out->cd_in += nframes;
     out->cd_dropped += nframes - accepted;
 }
 
@@ -264,6 +271,16 @@ void pc_audio_install(PcAudioOut *out) {
     out->anchor_vblanks = pc_clock_vblanks();
 }
 
+void pc_audio_install_xa(PcAudioOut *out) {
+    if (out == NULL) {
+        return;
+    }
+    pc_xa_resampler_reset(&out->xa_resampler);
+    pc_xa_sink_init(&out->xa, NULL, pc_xa_to_sound, &out->xa_resampler);
+    pc_xa_sink_install(&out->xa);
+    out->xa_on = 1;
+}
+
 PcAudioStats pc_audio_stats(const PcAudioOut *out) {
     PcAudioStats s;
     uint64_t tail;
@@ -277,7 +294,11 @@ PcAudioStats pc_audio_stats(const PcAudioOut *out) {
     s.frames_in = out->frames_in;
     s.frames_device = tail;
     s.dropped = out->dropped;
+    s.cd_in = out->cd_in;
     s.cd_dropped = out->cd_dropped;
+    s.xa_sectors = out->xa.sectors;
+    s.xa_reserved = out->xa.reserved;
+    s.xa_frames = out->xa.frames;
     s.queued_bytes = (u32)((atomic_load_explicit(&out->ring.head, memory_order_acquire) - tail) * AUDIO_FRAME_BYTES);
     s.device = out->stream != NULL && !atomic_load_explicit(&out->device_failed, memory_order_acquire);
     return s;
@@ -290,16 +311,27 @@ int pc_audio_close(PcAudioOut *out, int summary) {
     if (out == NULL) {
         return 0;
     }
+    if (out->xa_on) {
+        /* the drive's default sink again (it counts and drops): no sector reaches the freed sink */
+        pc_xa_sink_remove();
+        out->xa_on = 0;
+    }
     pc_sound_set_sink(NULL);
     close_device(out);
     if (summary) {
+        PcCdStats cd;
+
         s = pc_audio_stats(out);
+        pc_cd_get_stats(&cd);
         fprintf(stderr,
                 "pc_game: audio: %" PRIu64 " frames over %" PRIu64 " ticks from tick %" PRIu64 " (%u vblanks); WAV data %u bytes; device %"
-                PRIu64 " frames, %" PRIu64 " dropped\n",
+                PRIu64 " frames, %" PRIu64 " dropped; xa_to_sink %u (%u without a sink, %u filtered out), %u decoded (%" PRIu64
+                " frames), %u reserved; CD in %" PRIu64 " frames, cd_dropped %" PRIu64 "\n",
                 s.frames_in, (uint64_t)(pc_clock_now() - out->anchor_ticks), out->anchor_ticks,
                 (unsigned)(pc_clock_vblanks() - out->anchor_vblanks),
-                (unsigned)pc_wav_data_bytes(out->wav), s.frames_device, s.dropped);
+                (unsigned)pc_wav_data_bytes(out->wav), s.frames_device, s.dropped,
+                (unsigned)cd.xa_to_sink, (unsigned)cd.xa_default_drops, (unsigned)cd.xa_filtered_out, (unsigned)s.xa_sectors,
+                s.xa_frames, (unsigned)s.xa_reserved, s.cd_in, s.cd_dropped);
     }
     rc = pc_wav_close(out->wav);
     free(out);

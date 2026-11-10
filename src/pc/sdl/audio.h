@@ -33,7 +33,11 @@ typedef struct PcAudioStats {
     uint64_t frames_in;     /* frames put (rendered by the sink) */
     uint64_t frames_device; /* frames the device side took off the ring */
     uint64_t dropped;       /* frames the full ring (or a failed device) had no room for */
-    uint64_t cd_dropped;    /* CD input frames the SPU CD FIFO refused (it was full) */
+    uint64_t cd_in;         /* CD input frames offered to the SPU CD FIFO (pc_sound_cd_input through this sink) */
+    uint64_t cd_dropped;    /* of cd_in: the frames the SPU CD FIFO refused (it was full) */
+    uint64_t xa_frames;     /* XA frames decoded (per channel, at the sector's rate) by pc_audio_install_xa's sink */
+    u32 xa_sectors;         /* XA sectors that sink decoded */
+    u32 xa_reserved;        /* XA sectors it skipped: reserved coding byte */
     u32 queued_bytes;       /* the ring now: frames put and not yet taken, x 4 (frames_in = frames_device + queued + dropped
                              * while a device is open and has not failed) */
     int device;             /* 1 while a device is open and has not failed */
@@ -56,10 +60,19 @@ void pc_audio_put(PcAudioOut *out, const s16 *lr, u32 nframes);
  * before, the frames put are exactly floor(ticks x 49 / 10). */
 void pc_audio_install(PcAudioOut *out);
 
+/* D9 S15: installs out's own XA sink as the drive's (pc_cd_set_xa_sink): a PcXaSink (xa.h) with no raw callback, out =
+ * pc_xa_to_sound with out's own PcXaResampler (reset here). So an audio sector the drive routes is decoded, mixed by the CdMix
+ * volumes (pc_xa_mix), resampled to 44,100 Hz and given to pc_sound_cd_input, i.e. this output's cd_input (pc_audio_install):
+ * the SPU's CD FIFO at the SPU's CD volume. psx-spx: the CD audio reaches the mix through the SPU's CD input volume; no other
+ * level is applied. pc_audio_close puts the drive's default sink back first. Call after pc_audio_install; NULL is allowed. */
+void pc_audio_install_xa(PcAudioOut *out);
+
 /* Removes the sink (the frames due are rendered first), closes the device (its callback has stopped when this returns) and the
  * WAV (its final sizes), frees out. When summary is set, prints one line to stderr: frames, virtual ticks since the install, the
  * install tick (its remainder mod 150 is the vblank phase), vblanks since the install, WAV data bytes, device frames, dropped
- * frames. 0, or -1 if the WAV close failed. NULL is allowed. */
+ * frames, then the XA counters (D9 S15): the drive's xa_to_sink (pc_cd_get_stats, since the last CdInit) with its default-sink
+ * drops and filtered-out sectors, the sectors and frames the XA sink decoded and the reserved ones, and the CD input frames
+ * offered to the SPU with cd_dropped. 0, or -1 if the WAV close failed. NULL is allowed. */
 int pc_audio_close(PcAudioOut *out, int summary);
 
 PcAudioStats pc_audio_stats(const PcAudioOut *out);

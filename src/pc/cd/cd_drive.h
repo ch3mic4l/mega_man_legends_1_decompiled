@@ -80,6 +80,9 @@ typedef void (*PcCdXaSink)(const PcCdXaSector *sector, void *user);
 /* Installs the XA sink (part 2's decoder plugs in here); NULL restores the default, which counts and drops. Returns the
  * previous sink. */
 PcCdXaSink pc_cd_set_xa_sink(PcCdXaSink sink, void *user);
+/* The sink and user installed now (NULL, NULL: the default). For tests: pc_selftest calls the sink pc_game installed as the
+ * drive would. */
+void pc_cd_get_xa_sink(PcCdXaSink *sink, void **user);
 
 typedef struct {
     u32 sectors_read;      /* every sector the drive read from the image */
