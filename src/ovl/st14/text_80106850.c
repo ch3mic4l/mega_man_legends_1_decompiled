@@ -546,9 +546,10 @@ s32 func_80048E6C(u8 *);
 /* Always first: 0x36E = func_80031198(D_800B51C4, pos) - the halfword at D_800B5206. Handler on state. 0: state = 1, fAC = 1, 0x32C = 0x5A, 0x330 = 0; falls through. 1: when the word at 0x80 is > 0x480000 and 0x328 has mask 0x10: f09 = 3, the halfword at 0x0A = 0, returns. Else 0x36C = func_80031BEC(pos, D_800B51C4, f56, 0x20); f56 = (f56 + 0x36C) & 0xFFF; func_8002FEA4(arg0, 0x34, 0, 0); 0x370 = func_8004B414(arg0); when fA6 is 1: func_8001A050(0xB0, pos); pos.y = func_80048E6C(arg0), fix.y = pos.y << 16. When |pos.y - pos2.y| > 0x20: pos = pos2, fix = fix2 and the same exit as mask 0xF00 of 0x370: f09 = 1, the halfword at 0x0A = 0, f0E = 4, returns. When 0x35E is 0 and the word at 0x80 is <= 0x11FFF: f09 = 0xA, the halfword at 0x0A = 0, clears mask 0x01 of 0x328, returns. When 0x35C is 0 and the word at 0x80 is <= 0x11FFFF and |0x36C| < 0x10 and ((0x36E + 0x400) & 0xFFF) < 0x800: f09 = 4, the halfword at 0x0A = 0, returns. Otherwise when 0x328 has no mask 0x10: 0x328 |= 1. */
 void func_8010770C(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328;
-    s16 step;
+    s32 step;
     s32 h;
-    u16 f;
+    u32 f;
+    s32 y;
 
     *(s16 *)((u8 *)arg0 + 0x36E) = func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&arg0->pos) - *(u16 *)D_800B5206;
     switch (arg0->state) {
@@ -560,7 +561,7 @@ void func_8010770C(StgRec *arg0) {
     case 1:
         if (*(u32 *)((u8 *)arg0 + 0x80) > 0x480000 && (*(u16 *)s & 0x10)) {
             arg0->f09 = 3;
-            *(u16 *)&arg0->state = 0;
+            STG_SET_BYTE_PAIR(arg0->state, arg0->f0B, 0, 0);
             return;
         }
         step = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x20);
@@ -574,7 +575,8 @@ void func_8010770C(StgRec *arg0) {
         h = func_80048E6C((u8 *)arg0);
         arg0->pos.y = h;
         ((StgMove *)arg0)->fix.y = (u32)h << 16;
-        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+        y = arg0->pos.y;
+        if (y - ((StgMove *)arg0)->pos2.y >= 0 ? y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - y >= 0x21) {
             ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
             ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
             goto restart;
@@ -582,23 +584,23 @@ void func_8010770C(StgRec *arg0) {
         if (*(s32 *)(s + 0x48) & 0xF00) {
 restart:
             arg0->f09 = 1;
-            *(u16 *)&arg0->state = 0;
+            STG_SET_BYTE_PAIR(arg0->state, arg0->f0B, 0, 0);
             arg0->f0E = 4;
             return;
         }
         if (*(s16 *)(s + 0x36) == 0 && *(u32 *)((u8 *)arg0 + 0x80) <= 0x11FFF) {
             arg0->f09 = 0xA;
-            *(u16 *)&arg0->state = 0;
+            STG_SET_BYTE_PAIR(arg0->state, arg0->f0B, 0, 0);
             *(u16 *)s = *(u16 *)s & 0xFFFE;
             return;
         }
         if (*(s16 *)(s + 0x34) == 0 && *(u32 *)((u8 *)arg0 + 0x80) <= 0x11FFFF) {
-            s16 t = *(s16 *)(s + 0x44);
+            s32 t = *(s16 *)(s + 0x44); /* PS1-layout */
 
             if (t >= 0 ? t < 0x10 : -t < 0x10) {
                 if (((*(s16 *)(s + 0x46) + 0x400) & 0xFFF) < 0x800) {
                     arg0->f09 = 4;
-                    *(u16 *)&arg0->state = 0;
+                    STG_SET_BYTE_PAIR(arg0->state, arg0->f0B, 0, 0);
                     return;
                 }
             }
@@ -673,7 +675,7 @@ s32 func_80107B60(StgRec *obj) {
         }
     }
     obj->f09 = 2;
-    *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+    STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     switch (move) {
     case 0:
         obj->f66 = 0;
@@ -727,8 +729,8 @@ s32 func_80107D64(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328;
     u32 w = *(u32 *)(s + 0x14);
     s32 a = w & PSX_TAG_ADDR_MASK;
-    u16 sum;
-    s16 id;
+    u32 sum;
+    s32 id;
 
     if (a != 0) {
         if (w & 0x38000000) {
@@ -745,7 +747,7 @@ s32 func_80107D64(StgRec *arg0) {
                     && (s16)sum < PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 9]) {
                     if (*(s16 *)(s + 6) == 0) {
                         if (arg0->f09 != 6) {
-                            *(u16 *)&arg0->state = 0;
+                            STG_SET_BYTE_PAIR(arg0->state, arg0->f0B, 0, 0);
                         }
                         arg0->f09 = 6;
                     }
@@ -774,7 +776,7 @@ s32 func_80107D64(StgRec *arg0) {
                         arg0->f56 = (*(u16 *)(s + 0x44) + 0x800) & 0xFFF;
                     }
                 }
-                *(u16 *)&arg0->state = 0;
+                STG_SET_BYTE_PAIR(arg0->state, arg0->f0B, 0, 0);
                 *(u16 *)(s + 0xA) = 0;
             } else {
                 if ((*(u32 *)(s + 0x14) & 0x20000000)

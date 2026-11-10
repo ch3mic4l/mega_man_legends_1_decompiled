@@ -582,21 +582,14 @@ s32 func_80101330(StgRec *h) {
 
 /* Sets D_800C356C = -1, D_800C356F = value, D_800C356D[0] = 0, D_800C3571 = 0xFF, D_800C3570 = 0xFF
  * and D_800C356E = *Game_stage (the byte). */
-#ifdef NON_MATCHING
 void func_80101350(s32 value) {
-    /* device: carry temp across a store, refused 2026-11-02 */
-    u8 stage = *Game_stage; /* a u8 local: the byte is loaded ahead of the stores and kept (s32/u32 differ by a line) */
-
     D_800C356C = -1;
     D_800C356F = value;
     D_800C356D[0] = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
-    D_800C356E = stage;
+    D_800C356E = *Game_stage;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80101350);
-#endif
 
 /* When f0D is 0: the byte at +0x448 = 0, f0D += 1. */
 void func_80101398(StgRec *rec) {
@@ -934,7 +927,7 @@ void func_801019A8(StgHdlRec *hdl) {
 /* Calls D_8010CE74[f08] with the record, then clears the word at +0x35C. */
 void func_80101CB8(ObjHdr *hdr) {
     PS1_FN(StgU8Fn, D_8010CE74[((StgRec *)hdr)->f08])((u8 *)hdr);
-    *(u32 *)((u8 *)hdr + 0x35C) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(((StgRec *)hdr)->f35C, ((StgRec *)hdr)->f35E, 0, 0);
 }
 
 /* Entry 0 of the mode table D_8010CE74 (func_80101CB8 runs D_8010CE74[f08] and then clears the word at +0x35C): the set-up of a stage object with the sub-record at +0x348 that the throw (sub-state 2,
@@ -1859,9 +1852,13 @@ void func_8010395C(StgRec *rec) {
  * func_801055D0(rec, 1) and fAC = func_80105590(f02). 1: fAC = func_80105580(f02), row
  * D_8010D55C[1], state += 3. 2: fAC = func_80105590(f02), row D_8010D55C[2], f364 = (f56 + 0x800)
  * & 0xFFF, state += 4. Other values of sel change nothing. Always then sub f8 (= f350) =
- * row[rand() & 0xF]. */
+ * row[rand() & 0xF].
+ * FUNCTIONAL: this C was MATCHING with the row address formed before rand() and used once after it (D7, refused 2026-11-07); index at the use: 26 differing lines, 372 vs 364 B.
+ * Kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 93676260e is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_80103990(StgRec *rec) {
     StgSubTail *t;
+    /* device: row address held across rand() (D7), refused */
     u8 *row = D_8010D55C[0];
     s32 sel = D_8010D54C[rand() & 0xF];
 
@@ -1896,6 +1893,9 @@ void func_80103990(StgRec *rec) {
     }
     t->f8 = row[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80103990);
+#endif
 
 /* f350 is a countdown, f352 a heading, f354 a position. When f362 is 0: if f35C is 0 and f360 == f366,
  * f56 = f352, pos = f354, and the fixed-point x, y, z (f1C, f20, f24) = pos << 16; otherwise

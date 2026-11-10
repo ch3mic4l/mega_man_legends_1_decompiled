@@ -20,7 +20,10 @@ Variants (one change each, never combined):
           `c->obj` of `c->obj->x`) is cached: `__typeof__(E) _flN = E;` goes before the statement of the first read (in the
           innermost block that holds every read) and every read becomes `_flN`; a store to the chain stays. Not
           generated where the statement cannot take a declaration before it (an unbraced `else` body); a chain whose type
-          is an array does not compile (`NOT TESTED`).
+          is an array does not compile (`NOT TESTED`). The lvalue arguments of the named store macros (`LVALUE_MACROS`:
+          `PS1_SET_HALF_PAIR(a, b, ...)`, `PS1_SET_BYTE_PAIR`, their stage aliases `STG_SET_HALF_PAIR`,
+          `STG_SET_BYTE_PAIR`, and `STG_SET_SCALEZ_COLOUR(rec, ...)`) are not reads: their PS1
+          expansion does not evaluate the high field and the PC one assigns it, so caching one would break the PC build.
   A site inside a conditional (`#if`) group of the function is skipped (the build may not compile it), a narrow parameter
   is not a local (its type is the prototype's) and a local whose address is taken (`&x`) is skipped.
 
@@ -496,14 +499,61 @@ def narrow_masks_and_casts(src):
     return out
 
 
+# name: (how many leading arguments are lvalues, whether those arguments are the fields the macro stores, the fields it stores that no argument names)
+LVALUE_MACROS = {"PS1_SET_HALF_PAIR": (2, True, ()), "PS1_SET_BYTE_PAIR": (2, True, ()),
+                 "STG_SET_HALF_PAIR": (2, True, ()), "STG_SET_BYTE_PAIR": (2, True, ()), "STG_SET_SCALEZ_COLOUR": (1, False, ("f15C", "f15E"))}
+LVALUE_MACRO_RE = re.compile(r"\b(" + "|".join(LVALUE_MACROS) + r")\s*\(")
+
+
+def lvalue_arguments(src):
+    """[(start, end, stored)] of the lvalue arguments of the `LVALUE_MACROS` calls in the function, without their grouping parentheses."""
+    out = []
+    lit = src.lit
+    for m in LVALUE_MACRO_RE.finditer(lit, src.open + 1, src.close):
+        count, stored, _ = LVALUE_MACROS[m.group(1)]
+        close = _match_paren(lit, m.end() - 1)
+        if close < 0:
+            continue
+        start, depth, spans = m.end(), 0, []
+        for i in range(m.end(), close):
+            c = lit[i]
+            depth += (c in "([{") - (c in ")]}")
+            if c == "," and depth == 0:
+                spans.append((start, i))
+                start = i + 1
+        spans.append((start, close))
+        for a, b in spans[:count]:
+            a, b = _strip_argument(lit, a, b)
+            while a < b and lit[a] == "(" and _match_paren(lit, a) == b - 1:
+                a, b = _strip_argument(lit, a + 1, b - 1)
+            out.append((a, b, stored))
+    return out
+
+
+def _strip_argument(lit, a, b):
+    while a < b and lit[a].isspace():
+        a += 1
+    while b > a and lit[b - 1].isspace():
+        b -= 1
+    return a, b
+
+
 def field_chains(src):
     """{chain: [(start, end, is_write)]} of the field-chain reads of the function: `a->b->c` and, for each maximal chain,
     its proper prefixes (`a->b`), always reads; a maximal chain that is stored to (`=`, `op=`, `++`, `--`), has its address
-    taken or sits under `sizeof` is a write and not counted as a read."""
+    taken or sits under `sizeof` is a write and not counted as a read. Nothing inside an lvalue argument of a store macro
+    is a read; a chain that is the whole argument of one that stores its fields is a write, and a macro's own fields
+    (`STG_SET_SCALEZ_COLOUR`: f15C, f15E) are written, whatever the base, for every chain that ends in one."""
     found = {}
     lit = src.lit
+    lvalues = lvalue_arguments(src)
     for m in CHAIN_RE.finditer(lit, src.open + 1, src.close):
         if in_spans(m.start(), src.cond):
+            continue
+        arg = next((a for a in lvalues if a[0] <= m.start() < a[1]), None)
+        if arg is not None:
+            if arg[2] and (arg[0], arg[1]) == m.span():
+                found.setdefault(re.sub(r"\s+", "", m.group(0)), []).append((m.start(), m.end(), True))
             continue
         parts = list(re.finditer(r"[A-Za-z_]\w*", m.group(0)))
         base = m.start()
@@ -520,6 +570,11 @@ def field_chains(src):
                 continue                       # `a->b.c`: `a->b` is a member, its address is computed, not read
             name = re.sub(r"\s+", "", lit[m.start():ends[k]])
             found.setdefault(name, []).append((m.start(), ends[k], is_full and write))
+    for m in LVALUE_MACRO_RE.finditer(lit, src.open + 1, src.close):
+        fields = LVALUE_MACROS[m.group(1)][2]
+        for name, occ in found.items():
+            if re.search(r"(?:->|\.)(\w+)$", name).group(1) in fields:
+                occ.append((m.start(), m.end(), True))
     return found
 
 

@@ -584,6 +584,128 @@ def test_case_families6_empty_loop_with_a_permuter_comment():
     assert rules(fn(body)) == ["D1", "D10"]
 
 
+# --- D16 hand-written cast store wider than its field ---------------------------------------------------------------------------
+
+WIDE = ("typedef struct { u16 lo; u16 hi; u8 b0; u8 b1; u16 pad0; u32 word; u8 arr[4]; u16 f15C; u16 f15E; } WideRec;\n"
+        "typedef struct { u16 a; union { u32 w; u16 h[2]; } u; } UnionRec;\n")
+
+
+def d16(body, header="void f(WideRec *a)"):
+    return [h for h in lint(WIDE + fn(body, header)) if h[2] == "D16"]
+
+
+@pytest.mark.parametrize("body", [
+    "    *(u32 *)&a->lo = 0;",
+    "    *(s32 *)&a->lo |= 1;",                                     # a compound store writes too
+    "    *(u32 *)(&a->lo) = 0;",
+    "    *(u16 *)&a->b0 = 0;",                                      # the halfword form over two bytes
+    "    *(u32 *)((u8 *)a + 0) = 0;",
+    "    *(u16 *)((u8 *)a + 4) = 0;",
+    "    *(u32 *)&((WideRec *)p)->lo = 0;",
+])
+def test_d16_flags_a_store_wider_than_its_field(body):
+    assert len(d16(body, "void f(WideRec *a, void *p)")) == 1
+
+
+@pytest.mark.parametrize("body", [
+    "    x = *(u32 *)&a->lo;",                                      # reads are not stores
+    "    if (*(u32 *)&a->lo == 0) a->hi = 1;",
+    "    if (*(u32 *)&a->lo <= 3) a->hi = 1;",
+    "    *(u32 *)&a->word = 0;",                                    # not wider than the field
+    "    *(s32 *)&a->word = 0;",
+    "    *(u16 *)&a->word = 0;",                                    # narrower
+    "    *(u32 *)((u8 *)a + 8) = 0;",                               # one typed field
+    "    *(u32 *)((u8 *)a + 12) = 0;",                              # one array
+    "    *(u32 *)((u8 *)a + 6) = 0;",                               # a pad field in the span: not known to be two typed fields
+    "    *(u32 *)((u8 *)a + 1000) = 0;",                            # past the record
+    "    STG_SET_HALF_PAIR(a->lo, a->hi, 1, 2);",                   # the allowed macros' casts live in the header
+    "    STG_SET_BYTE_PAIR(a->b0, a->b1, 1, 2);",
+    "    STG_SET_SCALEZ_COLOUR(a, 0x200, 0);",
+    "    PS1_SET_HALF_PAIR(a->lo, a->hi, 1, 2);",                   # include/ps1ops.h's names (m7-d16main1)
+    "    PS1_SET_BYTE_PAIR(a->b0, a->b1, 1, 2);",
+])
+def test_d16_leaves_reads_equal_widths_and_the_macros(body):
+    assert d16(body) == []
+
+
+def test_d16_says_nothing_when_it_cannot_tell():
+    assert d16("    *(u32 *)&a->lo = 0;", "void f(Unknown *a)") == []       # an undeclared record
+    assert d16("    *(u32 *)((u8 *)a + 4) = 0;", "void f(u8 *a)") == []     # a byte pointer has no fields
+    assert d16("    *(u32 *)&a->u.h = 0;", "void f(UnionRec *a)") == []     # a union member may be the union's own word view
+    assert d16("    *(u32 *)((u8 *)a + 2) = 0;", "void f(UnionRec *a)") == []
+
+
+UNION_CHAINS = ("typedef struct { u16 lo; u16 hi; } Pair;\n"
+                "typedef union { u16 lo; u32 word; } Other;\n"                                  # unrelated: its `lo` and `p` must not hide Pair's
+                "typedef union { Pair p; u32 word; } PairOrWord;\n"
+                "typedef struct { u16 t; union { u16 lo; u32 w; }; } AnonUnion;\n"
+                "typedef struct { u16 t; union { struct { u16 lo; u16 hi; }; u32 w; }; } AnonUnionStruct;\n"
+                "typedef struct { Pair p; } Holder;\n"
+                "typedef struct { u16 t; union { u32 w; Pair p; } u; } NamedUnion;\n"
+                "typedef struct { union { Pair *ptr; u32 w; } u; } PtrInUnion;\n"
+                "typedef struct { Pair arr[2]; } PairArr;\n"
+                "typedef struct { Other o[2]; } UnionArr;\n")
+
+
+def d16_chain(body, header):
+    return [h for h in lint(UNION_CHAINS + fn(body, header)) if h[2] == "D16"]
+
+
+@pytest.mark.parametrize("body, header", [
+    ("    *(u32 *)&a->lo = 0;", "void f(Pair *a)"),                                 # the review's probe: `lo` of an unrelated union
+    ("    *(u32 *)&a->p.lo = 0;", "void f(Holder *a)"),                             # `p` is also a member of an unrelated union
+    ("    *(u32 *)&a->arr[1].lo = 0;", "void f(PairArr *a)"),
+    ("    *(u32 *)&a->u.ptr->lo = 0;", "void f(PtrInUnion *a)"),                    # a pointer inside a union leads to a plain Pair
+    ("    *(u32 *)&((Pair *)p)->lo = 0;", "void f(void *p)"),
+])
+def test_d16_finds_a_record_whose_field_names_collide_with_a_union(body, header):
+    assert len(d16_chain(body, header)) == 1
+
+
+@pytest.mark.parametrize("body, header", [
+    ("    *(u32 *)&a->lo = 0;", "void f(Other *a)"),                                # the union itself
+    ("    *(u32 *)&((Other *)p)->lo = 0;", "void f(void *p)"),
+    ("    *(u32 *)&a->lo = 0;", "void f(AnonUnion *a)"),                            # an anonymous union, flattened into its record
+    ("    *(u32 *)&a->hi = 0;", "void f(AnonUnionStruct *a)"),                      # a struct inside an anonymous union
+    ("    *(u32 *)&a->u.p.lo = 0;", "void f(NamedUnion *a)"),                       # a struct inside a named union
+    ("    *(u32 *)&a->p.lo = 0;", "void f(PairOrWord *a)"),
+    ("    *(u32 *)&a->o[1].lo = 0;", "void f(UnionArr *a)"),                        # an element of an array of unions
+])
+def test_d16_still_leaves_a_real_union_access(body, header):
+    assert d16_chain(body, header) == []
+
+
+def test_d16_reads_union_membership_from_the_headers_as_well(tmp_path):
+    (tmp_path / "a.h").write_text("typedef struct { u16 lo; u16 hi; } Pair;\ntypedef union { u16 lo; u32 word; } Other;\n")
+    assert [h[2] for h in devicelint.lint_source(None, fn("    *(u32 *)&a->lo = 0;", "void f(Pair *a)"), str(tmp_path))] == ["D16"]
+    assert devicelint.lint_source(None, fn("    *(u32 *)&a->lo = 0;", "void f(Other *a)"), str(tmp_path)) == []
+
+
+def test_d16_leaves_the_15c_word_to_d14():
+    hits = lint(WIDE + fn("    *(u32 *)&a->f15C = 0;", "void f(WideRec *a)"))
+    assert [h[2] for h in hits] == ["D14"]
+
+
+def test_d16_is_not_applied_to_a_non_matching_body():
+    src = WIDE + "#ifdef NON_MATCHING\n" + fn("    *(u32 *)&a->lo = 0;", "void f(WideRec *a)") + "#else\nINCLUDE_ASM(\"asm/x\", f);\n#endif\n"
+    assert [h for h in lint(src) if h[2] == "D16"] == []
+
+
+def test_d16_reads_a_header_record_and_skips_one_two_headers_disagree_on(tmp_path):
+    (tmp_path / "a.h").write_text("typedef struct { u16 lo; u16 hi; } Pair;\ntypedef struct { u8 x; u8 y; u16 z; } Twin;\n")
+    (tmp_path / "b.h").write_text("typedef struct { u32 x; } Twin;\n")
+    src = fn("    *(u32 *)((u8 *)a + 0) = 0;", "void f(Pair *a)")
+    assert [h[2] for h in devicelint.lint_source(None, src, str(tmp_path))] == ["D16"]
+    src = fn("    *(u32 *)((u8 *)a + 0) = 0;", "void f(Twin *a)")
+    assert devicelint.lint_source(None, src, str(tmp_path)) == []
+    src = fn("    *(u32 *)&a->x = 0;", "void f(Twin *a)")
+    assert devicelint.lint_source(None, src, str(tmp_path)) == []
+
+
+def test_d16_is_in_the_rule_table():
+    assert devicelint.RULE["D16"][1] == "cast-wide-store"
+
+
 # --- D15 carry temp across an unrelated store ----------------------------------------------------------------------------------
 
 def d15(body, header="void f(StgRec *fx, u8 *step)", preamble=""):
@@ -934,3 +1056,244 @@ def test_d11_narrowing_cast_is_not_always_true():
     assert d11("    s32 buf[4];\n    if ((u16)buf) {\n        a->f000 = 1;\n    }") == []
     assert d11("    s32 buf[4];\n    if ((s32)buf) {\n        a->f000 = 1;\n    }")
     assert d11("    s32 buf[4];\n    if ((u8 *)buf) {\n        a->f000 = 1;\n    }")
+
+
+# --- the D16 census by class (--classify) -------------------------------------------------------------------------------------------
+
+CLASSIFY_TYPES = ("#define K 0x10\n"
+                  "typedef struct { s16 x, y, z, w; } Vec;\n"
+                  "typedef struct { u8 r0, g0, b0, code; } Colour;\n"
+                  "typedef struct { s16 m[3][3]; s32 t[3]; } MATRIX;\n"
+                  "typedef struct {\n"
+                  "    u16 lo; u16 hi; s16 slo; s16 shi;\n"                 # 0x00 .. 0x07
+                  "    u8 b0; u8 b1; u16 h4;\n"                            # 0x08 .. 0x0B
+                  "    u8 pad0[2]; u16 after;\n"                           # 0x0C .. 0x0F
+                  "    u8 c0; u8 c1; u8 c2; u8 c3;\n"                      # 0x10 .. 0x13
+                  "    Vec pos;\n"                                         # 0x14 .. 0x1B
+                  "    u16 wa; u16 wb;\n"                                  # 0x1C .. 0x1F
+                  "    u8 arr[2]; u16 tail;\n"                             # 0x20 .. 0x23
+                  "    u16 list[4];\n"                                     # 0x24 .. 0x2B
+                  "} Rec;\n")
+
+
+def classify(tmp_path, *bodies, header="void f{n}(Rec *a, s32 v)"):
+    """[D16Row] of functions f0, f1, ... with these bodies, one file; the file is under `tmp_path`/src/ovl/st00."""
+    d = tmp_path / "src" / "ovl" / "st00"
+    d.mkdir(parents=True, exist_ok=True)
+    (tmp_path / "include").mkdir(exist_ok=True)
+    (d / "text.c").write_text(CLASSIFY_TYPES + "".join(fn(b, header.format(n=i)) for i, b in enumerate(bodies)))
+    return devicelint.classify_tree([str(tmp_path / "src")], str(tmp_path / "include"))
+
+
+def one(tmp_path, body, header="void f{n}(Rec *a, s32 v)"):
+    rows = classify(tmp_path, body, header=header)
+    assert len(rows) == 1, rows
+    return rows[0]
+
+
+@pytest.mark.parametrize("body,cls,fields,macro", [
+    ("    *(u32 *)((u8 *)a + 0) = 0x00020001;", "A1", "lo,hi", "STG_SET_HALF_PAIR(a->lo, a->hi, 0x1, 0x2)"),
+    ("    *(u32 *)&a->lo = 0;", "A1", "lo,hi", "STG_SET_HALF_PAIR(a->lo, a->hi, 0, 0)"),
+    ("    *(u32 *)&a->lo = 0x8000;", "A1", "lo,hi", "STG_SET_HALF_PAIR(a->lo, a->hi, 0x8000, 0)"),      # a negative low half matters only for a signed field
+    ("    *(u32 *)&a->lo = K;", "A1", "lo,hi", "STG_SET_HALF_PAIR(a->lo, a->hi, 0x10, 0)"),             # the file's own #define
+    ("    *(u32 *)&a->lo = (u32)0x10000U;", "A1", "lo,hi", "STG_SET_HALF_PAIR(a->lo, a->hi, 0, 0x1)"),
+    ("    *(u16 *)&a->b0 = 0x0201;", "A1", "b0,b1", "STG_SET_BYTE_PAIR(a->b0, a->b1, 0x1, 0x2)"),
+    ("    *(u32 *)&a->slo = 0x8000;", "A-neg", "slo,shi", "STG_SET_HALF_PAIR(a->slo, a->shi, 0x8000, 0)"),
+    ("    *(u32 *)&a->pos.z = 0x1000;", "A1", "z,w", "STG_SET_HALF_PAIR(a->pos.z, a->pos.w, 0x1000, 0)"),
+    ("    *(u32 *)((u8 *)a + 0x18) = 0x1000;", "A1", "pos.z,pos.w", "STG_SET_HALF_PAIR(a->pos.z, a->pos.w, 0x1000, 0)"),
+    ("    *(u32 *)((u8 *)&a->pos + 4) = 0;", "A1", "z,w", "STG_SET_HALF_PAIR(a->pos.z, a->pos.w, 0, 0)"),
+])
+def test_classify_constant_pairs_get_their_macro(tmp_path, body, cls, fields, macro):
+    r = one(tmp_path, body)
+    assert (r.cls, r.fields, r.macro) == (cls, fields, macro)
+
+
+@pytest.mark.parametrize("sub,prefix", [("src/main", "PS1"), ("src/ovl/shl_04", "PS1"), ("src/ovl/st1a", "STG"), ("src/ovl/st00", "STG")])
+def test_classify_macro_prefix_follows_the_file(tmp_path, sub, prefix):
+    """Stage overlays keep the STG aliases (include/ovl/stgrec.h); main and the other overlays get include/ps1ops.h's PS1 names."""
+    d = tmp_path / sub
+    d.mkdir(parents=True)
+    (tmp_path / "include").mkdir()
+    (d / "text.c").write_text(CLASSIFY_TYPES + fn("    *(u32 *)&a->lo = 0;\n    *(u16 *)&a->b0 = 0x0201;", "void f0(Rec *a, s32 v)"))
+    rows = devicelint.classify_tree([str(tmp_path / "src")], str(tmp_path / "include"))
+    assert [r.macro for r in rows] == [f"{prefix}_SET_HALF_PAIR(a->lo, a->hi, 0, 0)", f"{prefix}_SET_BYTE_PAIR(a->b0, a->b1, 0x1, 0x2)"]
+
+
+def test_classify_cast_base_keeps_its_spelling(tmp_path):
+    r = one(tmp_path, "    *(u32 *)&((Rec *)p)->lo = 0;", header="void f{n}(void *p)")
+    assert r.cls == "A1"
+    assert r.macro == "STG_SET_HALF_PAIR(((Rec *)p)->lo, ((Rec *)p)->hi, 0, 0)"
+
+
+@pytest.mark.parametrize("body,fields,macro", [
+    ("    *(u32 *)&m->m[0][2] = 0;", "m[0][2],m[1][0]", "STG_SET_HALF_PAIR(m->m[0][2], m->m[1][0], 0, 0)"),
+    ("    *(u32 *)&m->m[1][1] = 0x1000;", "m[1][1],m[1][2]", "STG_SET_HALF_PAIR(m->m[1][1], m->m[1][2], 0x1000, 0)"),
+    ("    *(u32 *)&m->m[2][2] = 0x1000;", "m", "by hand: no second array element for the high half"),    # the word's high half is MATRIX's pad
+])
+def test_classify_matrix_elements(tmp_path, body, fields, macro):
+    r = one(tmp_path, body, header="void f{n}(MATRIX *m)")
+    assert (r.cls, r.fields, r.macro) == ("A1", fields, macro)
+
+
+@pytest.mark.parametrize("body,cls,fields,macro", [
+    ("    *(u32 *)&m->m[1][0] = 0x1000;", "C-wide", "m[1][0],m[1][1]", ""),                                       # offset 6: not aligned
+    ("    *(u32 *)&m->m[0][1] = 0;", "C-wide", "m[0][1],m[0][2]", ""),                                            # offset 2
+    ("    *(u32 *)&m->m[0][0] = 0x8000;", "A-neg", "m[0][0],m[0][1]", "STG_SET_HALF_PAIR(m->m[0][0], m->m[0][1], 0x8000, 0)"),  # as for a signed scalar pair
+    ("    *(u32 *)&m->m[2][2] = 0x8000;", "A-neg", "m", "by hand: no second array element for the high half"),
+    ("    *(u32 *)&m->m[0][0] += 0x1000;", "E", "m[0][0],m[0][1]", ""),                                           # the macro would overwrite, not add
+    ("    *(u32 *)&m->m[0][0] = 0x18000;", "A-neg", "m[0][0],m[0][1]", "STG_SET_HALF_PAIR(m->m[0][0], m->m[0][1], 0x8000, 0x1)"),
+])
+def test_classify_matrix_elements_take_the_scalar_checks(tmp_path, body, cls, fields, macro):
+    r = one(tmp_path, body, header="void f{n}(MATRIX *m)")
+    assert (r.cls, r.fields, r.macro) == (cls, fields, macro)
+
+
+def test_classify_matrix_computed_is_e_and_a_variable_index_has_no_macro(tmp_path):
+    rows = classify(tmp_path, "    *(u32 *)&m->m[0][0] = v;", "    *(u32 *)&m->m[v][0] = 0;", "    *(u32 *)&m->m[v][0] += 1;",
+                    header="void f{n}(MATRIX *m, s32 v)")
+    assert [(r.cls, r.macro) for r in rows] == [("E", ""), ("B", ""), ("E", "")]
+
+
+def test_classify_matrix_word_evidence_makes_it_a2(tmp_path):
+    rows = classify(tmp_path, "    *(u32 *)&m->m[0][0] = 0x1000;", "    *(u32 *)&m->m[0][0] = v;", "    *(u32 *)&m->m[1][1] = 0;",
+                    header="void f{n}(MATRIX *m, s32 v)")
+    assert [r.cls for r in rows] == ["A2", "E", "A1"]
+
+
+def test_classify_a_pair_with_an_array_half_is_written_by_hand(tmp_path):
+    r = one(tmp_path, "    *(u32 *)((u8 *)a + 0x20) = 0;")
+    assert (r.cls, r.fields, r.macro) == ("A1", "arr,tail", "by hand: a field is an array")
+
+
+def test_classify_a_base_with_a_side_effect_is_written_by_hand(tmp_path):
+    r = one(tmp_path, "    *(u32 *)&a[v++].lo = 0;")
+    assert r.cls == "A1"
+    assert r.macro.startswith("by hand: the base has a side effect")
+
+
+@pytest.mark.parametrize("body,cls", [
+    ("    *(u32 *)&a->h4 = 0;", "B"),                         # the span holds a pad
+    ("    *(u32 *)&a->list[0] = 0;", "B"),                    # an element of an array that is not a MATRIX
+    ("    *(u32 *)&a->c0 = 0;", "C-wide"),                    # four byte fields
+    ("    *(u32 *)((u8 *)a + 2) = 0;", "C-wide"),             # a pair, but not aligned
+    ("    *(u32 *)&a->c0 = v;", "C-wide-computed"),
+    ("    *(u32 *)&a->lo = v;", "E"),
+    ("    *(u32 *)&a->lo = v + 1;", "E"),
+    ("    *(u32 *)&a->lo += 0x100;", "E"),                    # a compound store of a constant is still a computed word
+])
+def test_classify_other_classes(tmp_path, body, cls):
+    r = one(tmp_path, body)
+    assert (r.cls, r.macro) == (cls, "")
+
+
+def test_classify_primitive_colour_word(tmp_path):
+    assert one(tmp_path, "    *(u32 *)&c->r0 = 0x2C808080;", header="void f{n}(Colour *c)").cls == "C-prim"
+
+
+def test_classify_value_is_the_text_and_keeps_a_compound_operator(tmp_path):
+    rows = classify(tmp_path, "    *(u32 *)&a->lo = v + 1;\n    *(u32 *)&a->wa += 0x100;")
+    assert [r.value for r in rows] == ["v + 1", "+= 0x100"]
+
+
+def test_classify_a_cast_read_of_the_offset_makes_it_a2(tmp_path):
+    rows = classify(tmp_path, "    *(u32 *)&a->wa = 0;", "    v = *(u32 *)((u8 *)a + 0x1C);\n    func(v);")
+    assert [r.cls for r in rows] == ["A2"]
+
+
+def test_classify_an_e_store_at_the_offset_makes_it_a2(tmp_path):
+    rows = classify(tmp_path, "    *(u32 *)&a->wa = 0;", "    *(u32 *)&a->wa = v;")
+    assert [r.cls for r in rows] == ["A2", "E"]
+
+
+def test_classify_other_offsets_stay_a1(tmp_path):
+    rows = classify(tmp_path, "    *(u32 *)&a->lo = 0;", "    *(u32 *)&a->wa = v;")
+    assert [r.cls for r in rows] == ["A1", "E"]
+
+
+@pytest.mark.parametrize("rhs,value", [
+    ("0", 0), ("0x10", 16), ("(u32)0x10U", 16), ("1 << 16 | (s32)2", 65538), ("~0", -1), ("-1", -1), ("K", 7), ("(K + 1) * 2", 16), ("8 / 3", 2),
+    ("v", None), ("func()", None), ("v + 1", None), ("1 << 9999", None), ("1 / 0", None),
+    # casts convert
+    ("(u16)0x10000", 0), ("(u16)0x12345", 0x2345), ("(s16)0x8000", -0x8000), ("(u8)-1", 0xFF), ("(s8)0xFF", -1), ("(short)0xFFFF", -1), ("(unsigned int)-1", 0xFFFFFFFF),
+    ("(u16)(0x10000 + 1)", 1), ("(u8)0x100 + 1", 1), ("(K)", 7), ("(u32)(u8)0x1FF", 0xFF),
+    # division truncates
+    ("-3 / 2", -1), ("3 / -2", -1), ("-3 / -2", 1), ("-8 / 3", -2), ("(-3) / 2", -1),
+    # unsigned arithmetic and right shifts
+    ("~0U >> 4", 0x0FFFFFFF), ("~0 >> 4", -1), ("-16 >> 2", -4), ("0xFFFFFFFF >> 4", 0x0FFFFFFF), ("-1U", 0xFFFFFFFF), ("-1U / 2", 0x7FFFFFFF), ("0xFFFFFFFF + 1", 0),
+    ("(u32)-16 >> 2", 0x3FFFFFFC), ("0x80000000 / 2", 0x40000000), ("1 << 31", -0x80000000), ("0x1000 | 1 << 16", 0x11000), ("2 + 3 * 4", 14), ("1 + 2 << 3", 24),
+    # what C leaves undefined, and what is not an expression of this set: unknown
+    ("0x7FFFFFFF + 1", None), ("0x10000 * 0x10000", None), ("1 << 32", None), ("1 << -1", None), ("0x100000000", None), ("1LL", None), ("(char)1", None), ("(v)", None),
+    ("(u16)v", None), ("1 % 2", None), ("1 == 1", None), ("()", None), ("(1", None), ("1)", None), ("1 2", None), ("", None), ("1.5", None), ("0x", None), ("-", None),
+])
+def test_classify_const_value(rhs, value):
+    assert devicelint._const_value(rhs, {"K": 7}) == value
+
+
+@pytest.mark.parametrize("body,cls,macro", [
+    ("    *(u32 *)&a->lo = (u16)0x10000;", "A1", "STG_SET_HALF_PAIR(a->lo, a->hi, 0, 0)"),                # the cast truncates to zero
+    ("    *(u32 *)&a->lo = (u16)0x18000;", "A1", "STG_SET_HALF_PAIR(a->lo, a->hi, 0x8000, 0)"),
+    ("    *(u32 *)&a->lo = (s16)0x8000;", "A1", "STG_SET_HALF_PAIR(a->lo, a->hi, 0x8000, 0xffff)"),       # sign-extended into the high half
+    ("    *(u32 *)&a->lo = -3 / 2;", "A1", "STG_SET_HALF_PAIR(a->lo, a->hi, 0xffff, 0xffff)"),            # -1, not Python's -2
+    ("    *(u32 *)&a->lo = 0x7FFFFFFF + 1;", "E", ""),                                                     # undefined: no replacement is claimed
+])
+def test_classify_macro_value_is_the_value_c_stores(tmp_path, body, cls, macro):
+    r = one(tmp_path, body)
+    assert (r.cls, r.macro) == (cls, macro)
+
+
+def _classify_cli_tree(tmp_path):
+    (tmp_path / "include").mkdir()
+    a, b = tmp_path / "src/ovl/st00", tmp_path / "src/main"
+    a.mkdir(parents=True)
+    b.mkdir(parents=True)
+    (a / "text.c").write_text(CLASSIFY_TYPES + fn("    *(u32 *)&a->lo = 0;", "void f0(Rec *a, s32 v)") + fn("    *(u32 *)&a->wa = 0;", "void f1(Rec *a, s32 v)"))
+    (b / "game.c").write_text(CLASSIFY_TYPES + fn("    v = *(u32 *)((u8 *)a + 0x1C);\n    func(v);", "void f2(Rec *a, s32 v)") + fn("    *(u32 *)&a->c0 = v;", "void f3(Rec *a, s32 v)"))
+
+
+def test_classify_cli_rows_and_tsv(tmp_path):
+    _classify_cli_tree(tmp_path)
+    code, out, _ = run("--classify", cwd=tmp_path)
+    assert code == 0
+    assert "src/ovl/st00/text.c:" in out and ": f0: [A1] lo,hi = 0 -> STG_SET_HALF_PAIR(a->lo, a->hi, 0, 0)" in out
+    code, out, _ = run("--classify", "--tsv", cwd=tmp_path)
+    lines = out.splitlines()
+    assert code == 0 and lines[0] == "file\tline\tfunction\tclass\tfields\tvalue\tmacro" and len(lines) == 4
+    assert lines[1].split("\t")[2:] == ["f3", "C-wide-computed", "c0,c1,c2,c3", "v", ""]
+
+
+def test_classify_cli_filters_keep_the_whole_tree_evidence(tmp_path):
+    _classify_cli_tree(tmp_path)
+    code, out, _ = run("--classify", "--tsv", "--files", "src/ovl/st00/text.c", cwd=tmp_path)
+    rows = [l.split("\t") for l in out.splitlines()[1:]]
+    assert code == 0 and [(r[2], r[3]) for r in rows] == [("f0", "A1"), ("f1", "A2")]     # f1's A2 comes from the read in src/main
+    code, out, _ = run("--classify", "--tsv", "--class", "A2", cwd=tmp_path)
+    assert [l.split("\t")[2] for l in out.splitlines()[1:]] == ["f1"]
+    code, out, _ = run("--classify", "--tsv", "--files", "src/ovl", "--class", "C-wide-computed", cwd=tmp_path)
+    assert (code, out.splitlines()[1:]) == (0, [])
+
+
+def test_classify_cli_bad_arguments(tmp_path):
+    _classify_cli_tree(tmp_path)
+    assert run("--classify", "--files", "src/nope.c", cwd=tmp_path)[0] == 2
+    assert run("--classify", "--class", "Z", cwd=tmp_path)[0] == 2
+
+
+def test_classify_cli_summary(tmp_path):
+    _classify_cli_tree(tmp_path)
+    code, out, _ = run("--classify", "--summary", cwd=tmp_path)
+    lines = out.splitlines()
+    assert code == 0
+    assert lines[0] == "D16 sites: 3 in 3 functions, 2 files"
+    assert lines[1:9] == ["A1  1", "A2  1", "A-neg  0", "B  0", "C-wide  0", "C-wide-computed  1", "C-prim  0", "E  0"]
+    assert lines[9] == "file  sites  A1  A2  A-neg  B  C-wide  C-wide-computed  C-prim  E"
+    assert lines[10] == "src/ovl/st00/text.c  2  1  1  0  0  0  0  0  0"
+    assert lines[11] == "src/main/game.c  1  0  0  0  0  0  1  0  0"
+    code, out, _ = run("--classify", "--summary", "--tsv", cwd=tmp_path)
+    assert code == 0 and out.splitlines()[1] == "A1\t1"
+
+
+def test_classify_sees_exactly_the_sites_d16_flags():
+    d = ROOT / "src" / "ovl" / "st07"
+    inc = str(ROOT / "include")
+    flagged = sum(1 for p in sorted(d.glob("*.c")) for h in devicelint.lint_source(None, p.read_text(), inc) if h[2] == "D16")
+    assert flagged and len(devicelint.classify_tree([str(d)], inc)) == flagged

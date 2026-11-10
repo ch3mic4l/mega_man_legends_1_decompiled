@@ -10,6 +10,7 @@ typedef struct {
     u8 program_volume, program_pan, bank_volume, bank_pan;
     u16 adsr1, adsr2, vag;
     u8 priority;                /* VAB tone byte +0: the S11 stealing order */
+    u8 mode;                    /* VAB tone byte +1: psx-spx "0=Normal, 4=Reverberation" (D9 S14) */
 } PcSndTone;
 NATIVE_ONLY(PcSndTone);
 int pc_snd_bank_tone(int bank, int program, int tone, PcSndTone *out);

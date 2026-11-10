@@ -377,15 +377,15 @@ void func_80103520(StgRec *obj, s32 *sub_words) {
         switch (obj->f09) {
         case 0:
             obj->f09 = 1;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B as one halfword */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             break;
         case 1:
             obj->f08 = 2;
             obj->f09 = 0;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B as one halfword */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             break;
         default:
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B as one halfword */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             break;
         }
         *(u16 *)((u8 *)sub_words + 0x4) = *(u16 *)((u8 *)sub_words + 0x4) & 0xFFFE; /* PS1-layout */

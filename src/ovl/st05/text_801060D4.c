@@ -1572,7 +1572,7 @@ void func_801088F4(StgRec *obj) {
         obj->f20 = (u32)y << 16;
         if (obj->pos.y - ((StgMove *)obj)->pos2.y >= 0x11) {
             obj->f09 = 0xC;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
             ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
             return;
@@ -1614,7 +1614,7 @@ void func_80108A54(StgRec *obj) {
         obj->f20 = (u32)y << 16;
         if (obj->pos.y - ((StgMove *)obj)->pos2.y >= 0x11) {
             obj->f09 = 0xC;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
             ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
             return;
@@ -1662,7 +1662,7 @@ void func_80108BA4(StgRec *obj) {
         if (func_80031E60((VECTOR *)&player->fix, player->rot.y, 0x800, (VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400) != 0) {
             obj->f66 = 0x80;
             obj->f09 = 5;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; matching: the combined halfword clear */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             obj->fAC = obj->fAD;
             return;
         }
@@ -1673,7 +1673,7 @@ void func_80108BA4(StgRec *obj) {
             } else {
                 obj->f09 = 6;
             }
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             obj->fAC = obj->fAD;
             return;
         }
@@ -1685,7 +1685,7 @@ void func_80108BA4(StgRec *obj) {
         obj->f20 = (u32)ground_y << 16;
         if (obj->pos.y - ((StgMove *)obj)->pos2.y >= 0x11) {
             obj->f09 = 0xC;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
             ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
             return;
@@ -1740,7 +1740,7 @@ void func_80108DFC(StgRec *obj) {
                 obj->f09 = 6;
             }
             obj->fAC = obj->fAD;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             return;
         }
         obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos, obj->f56, obj->f66)) & 0xFFF;
@@ -1751,7 +1751,7 @@ void func_80108DFC(StgRec *obj) {
         obj->f20 = (u32)y << 16;
         if (obj->pos.y - ((StgMove *)obj)->pos2.y >= 0x11) {
             obj->f09 = 0xC;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
             ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
             return;
@@ -1762,7 +1762,7 @@ void func_80108DFC(StgRec *obj) {
         }
         if (!(*(u16 *)&sub->f2 & 0x1FF)) {
             obj->f09 = 0xA;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         }
         return;
     }
@@ -2367,7 +2367,7 @@ void func_80109F84(StgRec *obj) {
         sub->u38.link = PS1_A(func_80031518());
         if (sub->u38.link == 0) {
             obj->f09 = 0xF;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             obj->f0D = 1;
             return;
         }
@@ -2419,7 +2419,7 @@ void func_80109F84(StgRec *obj) {
             sub->f4 = t;
             if ((s16)t < 0) {
                 obj->f09 = 0xF;
-                *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+                STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
                 obj->f0D = 1;
                 obj->f00 &= 0xFD;
                 return;
@@ -2459,7 +2459,7 @@ void func_8010A21C(StgRec *record) {
         record->f350 = 0;
         record->f00 |= 2;
         obj->f09 = 5;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         /* fallthrough */
     case 1:
         sub->f4--;
@@ -2481,7 +2481,7 @@ void func_8010A21C(StgRec *record) {
         record->f0C = 0;
         sub->f4 = 8;
         obj->f09 = 2;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         /* the table entry is looked up again for each use (a kept pointer takes another register) */
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
         tgt = PS1_P(StgRec, D_801380A0[(s8)record->f0E]);
@@ -2506,7 +2506,7 @@ void func_8010A21C(StgRec *record) {
         sub->f4--;
         if (sub->f4 < 0) {
             record->f09 = 0xF;
-            *(u16 *)((u8 *)record + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(record->state, record->f0B, 0, 0);
             record->f0D = 1;
             record->f00 &= 0xFD;
             return;
@@ -2558,18 +2558,18 @@ s32 func_8010A508(StgRec *obj) {
     case 3:
         obj->f09 = 4;
         obj->f66 = 0x10;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         sub->f4 = 0x40;
         break;
     case 4:
         obj->f09 = 4;
         obj->f66 = -0x10;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         sub->f4 = 0x40;
         break;
     default:
         obj->f09 = 0;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         break;
     }
     return 1;
@@ -2584,7 +2584,7 @@ s32 func_8010A608(StgRec *obj) {
     u32 flags = *(u32 *)((u8 *)obj + 0x35C); /* PS1-layout: a word over f35C and f35E */
     u32 step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
     u8 *s2 = (u8 *)obj + 0x348; /* PS1-layout: the tail group, which the compiler reaches through a register */
-    u16 n;
+    u32 n;
     s32 a;
     /* NEEDED (formlint): local `m`: s16 -> s32: 8 differing lines, size 524 -> 512 B. */
     s16 m; /* narrow copy of the bearing, kept for the match (a separate register) */
@@ -2635,7 +2635,7 @@ s32 func_8010A608(StgRec *obj) {
                 } else {
                     obj->f09 = 9;
                 }
-                *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+                STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             }
             obj->f15E = 0x7FFF;
         }

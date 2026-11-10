@@ -982,7 +982,7 @@ void func_80101D54(StgRec *rec) {
         c->f06++;
         r = PS1_P(StgRec, D_8011CB30[1]);
         r->f09 = 3;
-        *(s16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
         break;
     case 6:
         if (D_80098A58 & 0x08000000) {
@@ -992,10 +992,10 @@ void func_80101D54(StgRec *rec) {
         c->f06++;
         r = PS1_P(StgRec, D_8011CB30[0]);
         r->f09 = 1;
-        *(s16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
         r = PS1_P(StgRec, D_8011CB30[1]);
         r->f09 = 0;
-        *(s16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
     case 7:
         if (D_80098A58 & 0x08000000) {
             goto wait_cb;
@@ -1005,10 +1005,10 @@ void func_80101D54(StgRec *rec) {
         c->f06++;
         r = PS1_P(StgRec, D_8011CB30[0]);
         r->f09 = 0;
-        *(s16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
         r = PS1_P(StgRec, D_8011CB30[1]);
         r->f09 = 3;
-        *(s16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
     case 8:
         if (D_80098A58 & 0x08000000) {
             goto wait_cb;
@@ -1017,7 +1017,7 @@ void func_80101D54(StgRec *rec) {
         c->f06++;
         r = PS1_P(StgRec, D_8011CB30[1]);
         r->f09 = 4;
-        *(s16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
     case 9:
     wait_cb:
         if (PS1_P(u8, c->cb)[0] != 0xFF) {
@@ -1769,7 +1769,7 @@ void func_80103578(StgRec *rec) {
         if (c->f0C == 5) {
             func_8001F158();
             r0->f09 = 3;
-            *(s16 *)((u8 *)r0 + 0xA) = 0; /* PS1-layout; matching: the combined state/f0B halfword clear (two named byte clears change 24 listing lines and add four bytes) */
+            STG_SET_BYTE_PAIR(r0->state, r0->f0B, 0, 0);
         }
         c->f0C--;
         if (c->f0C == 0) {

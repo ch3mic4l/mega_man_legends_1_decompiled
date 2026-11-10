@@ -1,0 +1,14 @@
+# The return differences of the game-over capture (build/pc/libsnd-gover.json, D9 S13) in the plain replay, kept on purpose: the list the
+# S13 acceptance passes with --acknowledged (tools/pc/libsnd_check.py --require-evidence; docs/pc-port.md, "Game-over jingle (D9 S13)").
+# Same format and exact-count rule as config/pc_libsnd_acknowledged.yaml, whose counts belong to the two default recordings.
+functions:
+  SpuGetKeyStatus:
+    reason: "a replay difference, not a game one: the plain replay cannot feed the key shadow (D9 S8), so the stub answers 0 where the original had the polled voice keyed on (the class of the shared list)"
+    count: 403
+    ours: 0
+    redux: [1, 3]
+  SsIsEos:
+    reason: "a replay difference, not a game one: the plain replay runs no sequencer ticks, so the stub still answers playing after the score ended (frames 15,329-15,471 of the capture); the bank replay, which has the ticks, is the one that compares the end"
+    count: 73
+    ours: 1
+    redux: [0]

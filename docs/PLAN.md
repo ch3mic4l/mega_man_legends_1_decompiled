@@ -423,6 +423,8 @@ A "session" is about 2–4 supervised agent hours; the calendar figures assume a
 | **Release 1.0** | The base game as shipped, with no gameplay or menu changes: the PC port of M10 + M11 | M10 and M11 exit criteria met | — | M10, M11 |
 | **M12 Features (post-1.0)** | • Options menu<br>• Further additions, each decided by the user | Each feature ships in a release after 1.0 | — | Release 1.0 |
 
+**After 1.0, do not forget (user decision 2026-11-10): record types per object kind.** Different object kinds use the same bytes of the shared stage record (`StgRec`) differently, so about 400 word accesses and the pair / four-field / computed-pair macro sites (`tools/devicelint.py --classify`; studies `docs/hard-m7-d16study1.md`, `docs/hard-m7-d16study2.md`) stand in for real types. After 1.0, give each object kind its own record type, kind by kind as each is understood, and replace the macros and casts with plain field accesses. Not before 1.0: weeks of struct work with a risk to matching and no gain for the port.
+
 **Releases (user decision 2026-11-07):** release 1.0 is the base game with no changes (no Options menu or other additions). New features, the Options menu first, come in a later release (M12).
 
 **M4 closed 2026-09-30** (user decision): 132 main functions MATCHING across 13 main units (plus 31 in LOGO); the loader

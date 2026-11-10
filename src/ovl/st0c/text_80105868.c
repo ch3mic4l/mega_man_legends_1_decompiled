@@ -1946,7 +1946,7 @@ void func_80109368(StgRec *rec) {
     rec->f58 = 0;
     *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
     *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     rec->f70 = 0;
     *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
     rec->f4C = 2;

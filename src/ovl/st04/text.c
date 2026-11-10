@@ -2505,7 +2505,7 @@ extern u32 D_8010C980[];
 void func_80104CB8(StgRec *obj) {
     u8 anim;
 
-    obj->fAD = (u8)obj->fAC;
+    obj->fAD = obj->fAC;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
@@ -2514,8 +2514,8 @@ void func_80104CB8(StgRec *obj) {
     PS1_FN(StgFn, D_8010C980[obj->f09])(obj);
     if (obj->f368 & 1) {
         func_80031824((u8 *)obj);
-        *(u16 *)&obj->state = 0;
-        obj->f368 = (u16)(obj->f368 & 0xFFFE);
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
+        obj->f368 = obj->f368 & 0xFFFE;
     }
     anim = obj->fAC;
     if (obj->fAD != anim) {
@@ -2841,7 +2841,7 @@ void func_801055F0(StgRec *obj) {
                 obj->f09 = 0;
             }
         }
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and the byte after it */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         sub->flags &= 0xFFFE;
     }
     anim = obj->fAC;
@@ -2960,7 +2960,7 @@ s32 func_80105A8C(s32 record_address) {
     obj = PS1_P(StgRec, D_800B5334);
     if (D_800B5334 == record_address) {
         obj->f09 = 1;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B cleared by one halfword store */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         /* PS1-layout: the flags halfword at +0x348 read through a raw view, not obj->sub.flags: through the named field cc1 hoists the D_800B5334 store above it */
         *(u16 *)((u8 *)obj + 0x348) &= 0xFFFD;
         D_800B5334 = 0;

@@ -735,7 +735,7 @@ void func_801146D8(ObjHdr *header) {
 }
 
 /* Init step of a stage object, called from func_801146D8 in its f08 == 0 case: sets
- * bit 1 (mask 0x2) of f00, scale words (f158/f15C) to 0x200, fAC = 1, fAD = 0xFF, f78 = 0; clears
+ * mask 0x2 of f00, the scale (f158, f15C) to 0x200, the colour f15E to 0x4210, fAC = 1, fAD = 0xFF, f78 = 0; clears
  * sub->f02 and primes the two message cursors in sub (the +0x4E0 sub-record) with
  * func_80114B20 / func_80114B48 entry 0; clears f09 and advances f08. */
 void func_80114A7C(StgRec *rec, void *sub) {
@@ -2348,7 +2348,7 @@ void func_80117AB4(StgRec *record) {
     record->f00 |= 2;
     func_8002F9C4((u8 *)record, 0);
     record->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(record, 0x200, 0);
+    STG_SET_SCALEZ_COLOUR(record, 0x200, 0); /* the original writes the word with colour 0, then the colour */
     record->f15E = 0x4210;
     record->f78 = 0;
 }

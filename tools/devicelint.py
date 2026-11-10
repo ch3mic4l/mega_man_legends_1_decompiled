@@ -2,6 +2,7 @@
 """devicelint.py --range BASE [HEAD] : the scheduling devices in the C of every function that the commits BASE..HEAD make MATCHING or change while MATCHING.
    devicelint.py --tree DIR...     : the same over every MATCHING function of every .c file under the directories (the master census).
    devicelint.py --rules           : the rule table (id, name, what it flags, the ruling, the allowed reason).
+   devicelint.py --classify [--class C] [--files PATH...] [--tsv] [--summary] : the D16 census by class, with the macro call that replaces each class A store.
 Run it as `.venv/bin/python tools/devicelint.py ...` (stdlib only; `--range` reads both commits from git, so any checkout that has them will do, the
 working tree is not looked at). Exit 0 clean, 1 findings, 2 usage or setup error. One line per finding: `file:line: FUNC: [rule-id name] what and why`.
 
@@ -29,7 +30,9 @@ zero, so a condition under one is not read. D12 (identical arms) compares the co
 or character literal is one token, its contents kept); a condition holding a call (`f()`, `(*f)()`, `f[i]()`), `++`/`--` or an assignment passes
 (`SIDE_EFFECT`).
 """
+import argparse
 import bisect
+import collections
 import os
 import re
 import subprocess
@@ -117,6 +120,13 @@ RULES = [
      "stores between in the same block; independent side-effect-free scalar local assignments/initializers may intervene; no call, branch, loop head "
      "or label, and no change to the source object or its address dependencies; pointer locals set from the source object carry its dependency",
      "carry temp across an unrelated store, refused 2026-11-02 (st03 func_80113DB8 / st13 func_8011465C; retry15b func_8011CF8C)", None),
+    ("D16", "cast-wide-store",
+     "a store through a cast to a wider integer type: `*(u32 *)&X->f = ...` or `*(u16 *)&X->f = ...` whose field the file's and include/'s declarations show "
+     "to be narrower than the cast, and `*(u32 *)((u8 *)X + N) = ...` whose bytes cover two or more typed fields of X's record; reads, the named macros "
+     "(PS1_SET_HALF_PAIR, PS1_SET_BYTE_PAIR: include/ps1ops.h; their stage aliases STG_SET_HALF_PAIR, STG_SET_BYTE_PAIR and STG_SET_SCALEZ_COLOUR: "
+     "include/ovl/stgrec.h; their casts live in the headers) and every site whose widths the lint cannot "
+     "tell (an unknown record, a union member, a pad field, an unsized array) are not flagged; +0x15C word casts are D14's",
+     "hand-written cast store over two typed fields, refused 2026-11-08 (retry18 / pairstudy1 / retry20c rulings; named macros allowed)", None),
 ]
 RULE = {r[0]: r for r in RULES}
 
@@ -817,10 +827,19 @@ def match_close(t, i):
     return len(t)
 
 
-def record_fields(body):
+class RecordFields(dict):
+    """`record_fields`' result. `is_union`: the body is a union's; `union_members`: the names an anonymous union nested in this body flattened into it."""
+
+    def __init__(self, is_union=False):
+        super().__init__()
+        self.is_union = is_union
+        self.union_members = set()
+
+
+def record_fields(body, is_union=False):
     """{field: (type, pointer depth, array dims)} of a struct/union body; a nested named record's type is its own field dict, an anonymous one's fields
     are the parent's."""
-    fields, i, start = {}, 0, 0
+    fields, i, start = RecordFields(is_union), 0, 0
     while i <= len(body):
         if i < len(body) and body[i] == "{":
             i = match_close(body, i) + 1
@@ -831,9 +850,10 @@ def record_fields(body):
             b = mt.find("{")
             if b >= 0:
                 e = match_close(mt, b)
-                inner, rest = record_fields(mt[b + 1:e]), mt[e + 1:]
+                inner, rest = record_fields(mt[b + 1:e], bool(RECORD_KIND_UNION.match(mt))), mt[e + 1:]
                 if not rest.strip():
                     fields.update(inner)
+                    fields.union_members |= set(inner) if inner.is_union else inner.union_members
                 for _, nm, npt, nd in declarators("T " + rest) if rest.strip() else []:
                     fields[nm] = (inner, npt, nd)
             elif mt:
@@ -864,7 +884,7 @@ def type_table(text):
             if rec:
                 b = rec.end() - 1
                 e = match_close(chunk, b)
-                fields = record_fields(chunk[b + 1:e])
+                fields = record_fields(chunk[b + 1:e], rec.group(2) == "union")
                 if rec.group(3):
                     records.setdefault(rec.group(3), fields)
                 for _, nm, npt, nd in declarators("T " + chunk[e + 1:]) if chunk[e + 1:].strip() else []:
@@ -925,11 +945,13 @@ def expand(shape, aliases):
     return ty, npt, nd
 
 
+RECORD_KIND_UNION = re.compile(r"(?:(?:const|volatile)\s+)*union\b")
 CHAIN = re.compile(r"([A-Za-z_]\w*)((?:\s*(?:\.|->)\s*[A-Za-z_]\w*|\s*\[[^\]]*\])*)", re.S)
 
 
-def chain_shape(atom, scope, tables):
-    """(type, pointers, dims) of `name(.f|->f|[i])*`, else None."""
+def chain_shape(atom, scope, tables, members=None):
+    """(type, pointers, dims) of `name(.f|->f|[i])*`, else None. `members`, a list, receives (record fields, name) of each member step since the last pointer
+    dereference: the records whose storage holds the addressed object."""
     records, aliases, objs = tables
     m = CHAIN.fullmatch(atom)
     if not m:
@@ -947,6 +969,8 @@ def chain_shape(atom, scope, tables):
                 shape = (ty, npt, nd - 1)
             elif npt:
                 shape = (ty, npt - 1, nd)
+                if members is not None:
+                    members.clear()
             else:
                 return None
             if isinstance(ty, Pointee) and shape[1:] == (0, 0):
@@ -961,6 +985,10 @@ def chain_shape(atom, scope, tables):
         name = step.lstrip(".->").strip()
         if not fields or name not in fields:
             return None
+        if members is not None:
+            if arrow and npt:
+                members.clear()
+            members.append((fields, name))
         shape = expand(fields[name], aliases)
     return shape
 
@@ -1314,11 +1342,18 @@ def _is_member_15c(t):
 def _byte_offset(t):
     """The constant offset of `(u8 *)BASE + K1 + K2 - K3 ...` (t is the inside of the word cast's parentheses), or None when t is
     not that form: no byte-pointer cast on the first term, a variable term, or anything else after the terms."""
+    parts = _byte_offset_parts(t)
+    return parts[1] if parts else None
+
+
+def _byte_offset_parts(t):
+    """(BASE text, constant offset) of `(u8 *)BASE + K1 + K2 - K3 ...`, or None when t is not that form."""
     t = t.strip()
     m = re.compile(BYTE_PTR + r"\s*").match(t)
     if not m:
         return None
     i = m.end()
+    base_start = i
     while True:                                  # the base: further prefix casts and unary & / *, then a postfix expression
         c = _PREFIX_CAST.match(t, i)
         if c:
@@ -1331,12 +1366,13 @@ def _byte_offset(t):
     i, _ = _postfix_end(t, i)
     if i < 0:
         return None
+    base = t[base_start:i]
     off = 0
     while True:
         while i < len(t) and t[i].isspace():
             i += 1
         if i == len(t):
-            return off
+            return base, off
         if t[i] not in "+-" or t.startswith(("->", "++", "--"), i):
             return None                          # `*`, `<<`, `?`, `=`...: not a plain constant sum
         sign = 1 if t[i] == "+" else -1
@@ -1536,7 +1572,294 @@ def rule_d15(fn, out):
                             f"{fn.line_of(first_store)} and is read only as the store value at line {fn.line_of(i1)}: a carry temp across a store"))
 
 
-FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_d12, rule_d13, rule_d14, rule_d15]
+# --- D16 hand-written cast store wider than its field ----------------------------------------------------------------------------
+
+WIDE_CAST = re.compile(r"\*\s*\(\s*(?:volatile\s+)?(u16|s16|uint16|sint16|short|u32|s32|uint32|sint32|int|long)\s*\*\s*\)\s*")
+STORE_AFTER = re.compile(r"\s*(?:[-+*/%&|^]|<<|>>)?=(?!=)")
+CAST_BASE = re.compile(r"\(\s*\(\s*([A-Za-z_]\w*)\s*\*\s*\)\s*[A-Za-z_]\w*\s*\)")
+PAD_FIELD = re.compile(r"_?(?:pad|unk|reserved|filler|dummy)", re.I)
+RECORD_HEAD = re.compile(r"(typedef\s+)?(struct|union)\s*(\w+)?\s*\{")
+FIELD_DECL = re.compile(r"(?:(?:const|volatile)\s+)*(?:(?:unsigned|signed)\s+)?([A-Za-z_]\w*)\s+(.*)", re.S)
+FIELD_NAME = re.compile(r"(\**)\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\])*)\Z")
+FN_PTR_FIELD = re.compile(r"\(\s*\*\s*([A-Za-z_]\w*)\s*\)")
+
+
+def record_bodies(text):
+    """{record name: (`struct` or `union`, body)} of one file's top-level record definitions, by tag and by typedef name."""
+    t = scan(matching_text(text))[1]
+    out, pos = {}, 0
+    while True:
+        m = RECORD_HEAD.search(t, pos)
+        if not m:
+            return out
+        b = m.end() - 1
+        e = match_close(t, b)
+        rec = (m.group(2), t[b + 1:e])
+        if m.group(3):
+            out.setdefault(m.group(3), rec)
+        tail = re.match(r"\s*(\w+)\s*;", t[e + 1:])
+        if m.group(1) and tail:
+            out.setdefault(tail.group(1), rec)
+        pos = e + 1
+
+
+_INCLUDE_BODIES = {}
+
+
+def file_bodies(src):
+    """The record bodies of the file over those of include/ (the file's win), cached per Src. A name that two headers define differently (st08's and st0c's
+    StgSubHit) depends on the file's includes, which the lint does not follow, so it is left out unless the file defines it itself: `src._ambiguous`."""
+    if getattr(src, "_bodies", None) is None:
+        d = getattr(src, "include_dir", None)
+        if d not in _INCLUDE_BODIES:
+            merged, ambiguous = {}, set()
+            if d and os.path.isdir(d):
+                for dp, _, fns in sorted(os.walk(d)):
+                    for fn in sorted(fns):
+                        if fn.endswith(".h"):
+                            for k, v in record_bodies(read_text(os.path.join(dp, fn))).items():
+                                if merged.setdefault(k, v) != v:
+                                    ambiguous.add(k)
+            _INCLUDE_BODIES[d] = ({k: v for k, v in merged.items() if k not in ambiguous}, ambiguous)
+        merged, ambiguous = _INCLUDE_BODIES[d]
+        own = record_bodies(src.raw)
+        src._bodies, src._ambiguous = {**merged, **own}, ambiguous - set(own)
+    return src._bodies
+
+
+def _body_chunks(body):
+    """The `;`-separated member declarations of a record body, nested braces kept whole."""
+    out, i, start = [], 0, 0
+    while i < len(body):
+        if body[i] == "{":
+            i = match_close(body, i) + 1
+            continue
+        if body[i] == ";":
+            out.append(body[start:i].strip())
+            start = i + 1
+        i += 1
+    return [c for c in out if c]
+
+
+def _align_up(off, align):
+    return (off + align - 1) // align * align
+
+
+def _type_layout(ty, bodies, aliases, depth=0):
+    """(size, alignment, flattened fields) of a named type, or None when it cannot be told; the fields are (offset, size, name, plain)."""
+    if depth > 8:
+        return None
+    if ty in PRIM_SIZE:
+        return PRIM_SIZE[ty], PRIM_SIZE[ty], None
+    if ty in bodies:
+        return _record_layout(*bodies[ty], bodies, aliases, depth + 1)
+    if ty in aliases and isinstance(aliases[ty][0], str) and not aliases[ty][2]:
+        if aliases[ty][1]:
+            return 4, 4, None
+        return _type_layout(aliases[ty][0], bodies, aliases, depth + 1)
+    return None
+
+
+def _dims_product(dims):
+    n = 1
+    for d in re.findall(r"\[([^\]]*)\]", dims):
+        if not re.fullmatch(r"\s*(?:0[xX][0-9a-fA-F]+|\d+)\s*", d):
+            return None
+        n *= int(d.strip(), 0)
+    return n
+
+
+LayoutField = collections.namedtuple("LayoutField", "off size name plain path type")
+
+
+def _record_layout(kind, body, bodies, aliases, depth=0):
+    """(size, alignment, fields) of a struct or union body; the walk stops at the first member it cannot size (the fields before it keep their offsets,
+    the size is then None). A union is one opaque field. Fields are `LayoutField`s: `plain` False for a pad or opaque member, `path` the member expression
+    from this record (`pos.x`; None for an array, which has no single lvalue), `type` the declared type (None for a nested or opaque member)."""
+    fields, off, align = [], 0, 1
+    sizes = []
+    for chunk in _body_chunks(body):
+        nested = chunk.find("{")
+        if nested >= 0:
+            head = RECORD_HEAD.match(chunk)
+            if not head:
+                return None if kind == "union" else (None, align, fields)
+            e = match_close(chunk, nested)
+            inner = _record_layout(head.group(2), chunk[nested + 1:e], bodies, aliases, depth + 1)
+            tail = chunk[e + 1:].strip()
+            m = FIELD_NAME.match(tail) if tail else None
+            if inner is None or inner[0] is None or (tail and (not m or m.group(1))):
+                return None if kind == "union" else (None, align, fields)
+            size, al, flat = inner
+            count = _dims_product(m.group(3)) if m else 1
+            if count is None:
+                return None if kind == "union" else (None, align, fields)
+            name = m.group(2) if m else "(anonymous)"
+            off2 = _align_up(off, al)
+            if kind == "struct" and count == 1 and head.group(2) == "struct":
+                fields += [f._replace(off=off2 + f.off, path=f"{name}.{f.path}" if m and f.path else f.path) for f in flat]
+            elif kind == "struct":
+                fields.append(LayoutField(off2, size * count, name, False, None, None))
+            sizes.append(size * count)
+            off, align = off2 + size * count, max(align, al)
+            continue
+        m = FIELD_DECL.fullmatch(chunk)
+        if not m or ":" in chunk:
+            return None if kind == "union" else (None, align, fields)
+        declared = None
+        for d in split_top(m.group(2)):
+            fp = FN_PTR_FIELD.match(d.strip())
+            dm = FIELD_NAME.match(d.strip())
+            if fp:
+                size, al, flat, count, name, array = 4, 4, None, 1, fp.group(1), False
+            elif dm:
+                count = _dims_product(dm.group(3))
+                name, array = dm.group(2), bool(dm.group(3))
+                if dm.group(1):
+                    size, al, flat = 4, 4, None
+                else:
+                    known = _type_layout(m.group(1), bodies, aliases, depth + 1)
+                    if known is None or known[0] is None or count is None:
+                        return None if kind == "union" else (None, align, fields)
+                    size, al, flat = known
+                if count is None:
+                    return None if kind == "union" else (None, align, fields)
+            else:
+                return None if kind == "union" else (None, align, fields)
+            declared = True
+            off2 = _align_up(off, al)
+            if kind == "struct":
+                if flat and count == 1 and not array:
+                    fields += [f._replace(off=off2 + f.off, path=f"{name}.{f.path}" if f.path else None) for f in flat]
+                else:
+                    ty = None if flat is not None else "*" if dm and dm.group(1) or fp else m.group(1)
+                    fields.append(LayoutField(off2, size * count, name, not PAD_FIELD.match(name) and flat is None, None if array or flat is not None else name, ty))
+            sizes.append(size * count)
+            off, align = off2 + size * count, max(align, al)
+        if not declared:
+            return None if kind == "union" else (None, align, fields)
+    if kind == "union":
+        return (max(sizes), align, [LayoutField(0, max(sizes), "(union)", False, None, None)]) if sizes else None
+    return _align_up(off, align), align, fields
+
+
+def _in_union(members):
+    """Whether the object a member chain addresses lies in a union, by the `chain_shape` steps of that chain: a union's own member, or one an anonymous union
+    flattened into its record. A pointer inside a union leads out of it (the walk restarts at the dereference)."""
+    return any(fields.is_union or name in fields.union_members for fields, name in members)
+
+
+def _shape_of_base(base, scope, tables):
+    """(record name, True) when the byte-offset base is a pointer to, or the address of, a record the tables know; else None."""
+    base = _unwrap(base)
+    records, aliases, _ = tables
+    addr = base.startswith("&")
+    if addr:
+        base = _unwrap(base[1:])
+    cast = _PREFIX_CAST.match(base)
+    if cast:
+        m = re.match(r"\(\s*([A-Za-z_]\w*)\s*\*\s*\)", base)
+        return m.group(1) if m and not addr else None
+    shape = chain_shape(base, scope, tables)
+    if shape is None or not isinstance(shape[0], str) or shape[2]:
+        return None
+    return shape[0] if shape[1] == (0 if addr else 1) else None
+
+
+def _member_shape(target, scope, tables, members=None):
+    """The (type, pointers, dims) of the member expression `target`, the operand of `&`; a parenthesised cast base `((T *)p)->f` is read as T."""
+    target = _unwrap(target)
+    m = CAST_BASE.match(target)
+    if m:
+        scope = dict(scope, _cast_base=(m.group(1), 1, 0))
+        target = "_cast_base" + target[m.end():]
+    return chain_shape(re.sub(r"\s+", "", target), scope, tables, members)
+
+
+D16Site = collections.namedtuple("D16Site", "line text msg width member offset_form end scope tables")
+
+
+def rule_d16(fn, out):
+    for s in d16_sites(fn):
+        out.append((s.line, fn.name, "D16", f"`{s.text}`: {s.msg} (refused 2026-11-08; the named macros are the allowed form)"))
+
+
+def d16_sites(fn):
+    """The stores D16 flags in one function, in text order: one walk for the rule and the classifier (`--classify`), so the two cannot disagree on the census."""
+    body = fn.src.lit[fn.lo:fn.hi]
+    if not WIDE_CAST.search(body):
+        return
+    d14 = {s for s, _ in cast_15c_sites(body)}
+    scope, tables, seen = None, None, set()
+    for m in WIDE_CAST.finditer(body):
+        p = m.end()
+        if p >= len(body) or m.start() in d14:
+            continue
+        width = PRIM_SIZE[m.group(1)]
+        member, offset_form = None, None
+        if body[p] == "&":
+            end, _ = _postfix_end(body, p + 1)
+            if end > 0:
+                member = body[p + 1:end]
+        elif body[p] == "(":
+            end = _group_end(body, p)
+            if end > 0:
+                inner = _unwrap(body[p + 1:end - 1])
+                if inner.startswith("&"):
+                    member = inner[1:]
+                else:
+                    offset_form = _byte_offset_parts(inner)
+        else:
+            continue
+        if end <= 0 or not STORE_AFTER.match(body, end) or (member is None and offset_form is None):
+            continue
+        if scope is None:
+            scope, tables = fn_scope(fn), file_tables(fn.src)
+            file_bodies(fn.src)
+            tables = ({k: v for k, v in tables[0].items() if k not in fn.src._ambiguous}, tables[1], tables[2])
+        ln = fn.src.line(fn.lo + m.start())
+        text = re.sub(r"\s+", " ", body[m.start():end])
+        if member is not None:
+            msg = _wide_member_store(member, width, scope, tables)
+        else:
+            msg = _wide_offset_store(offset_form, width, scope, tables, file_bodies(fn.src))
+        if msg and (ln, text) not in seen:
+            seen.add((ln, text))
+            yield D16Site(ln, text, msg, width, member, offset_form, end, scope, tables)
+
+
+def _wide_member_store(member, width, scope, tables):
+    t = _unwrap(member)
+    if "->" not in t and "." not in t:
+        return None                              # a whole object or local, not a field
+    names = re.findall(r"(?:->|\.)\s*([A-Za-z_]\w*)", t)
+    if not names or PAD_FIELD.match(names[-1]):
+        return None
+    members = []
+    shape = _member_shape(t, scope, tables, members)
+    if shape is None or shape[2] or not isinstance(shape[0], str) or _in_union(members):
+        return None                              # unknown, a whole array (a single field), or a union member (it may be the union's own word view)
+    size = 4 if shape[1] else PRIM_SIZE.get(shape[0])
+    if size is None or size >= width:
+        return None
+    return f"a {width}-byte store through a cast over the {size}-byte field `{names[-1]}`"
+
+
+def _wide_offset_store(parts, width, scope, tables, bodies):
+    base, off = parts
+    name = _shape_of_base(base, scope, tables)
+    if name is None or name not in bodies:
+        return None
+    layout = _record_layout(*bodies[name], bodies, tables[1])
+    if layout is None:
+        return None
+    covered = [f for f in layout[2] if f[0] < off + width and off < f[0] + f[1]]
+    if len(covered) < 2 or not all(f[3] for f in covered) or off + width > max(f[0] + f[1] for f in layout[2]):
+        return None
+    return f"a {width}-byte store through a cast at +{off:#x} covers the typed fields " + ", ".join(f"`{f[2]}`" for f in covered) + f" of {name}"
+
+
+FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_d12, rule_d13, rule_d14, rule_d15, rule_d16]
 
 
 # --- the file-level half of D8 (overlapping extern views) ---------------------------------------------
@@ -1689,6 +2012,425 @@ def lint_tree(dirs):
     return 1 if total else 0
 
 
+# --- the D16 census by class (--classify) -------------------------------------------------------------------------------------------
+
+# The classes of docs/hard-m7-d16study1.md, "Step 1". The tests run in this order: C-prim, B, C-wide / C-wide-computed, E, A-neg, A1 / A2.
+D16_CLASSES = ("A1", "A2", "A-neg", "B", "C-wide", "C-wide-computed", "C-prim", "E")
+PRIM_RECORD = re.compile(r"POLY|SPRT|TILE|LINE|Prim", re.I)
+INT_MACRO = re.compile(r"^\s*#\s*define\s+([A-Za-z_]\w*)\s+(0[xX][0-9a-fA-F]+|\d+)\s*$", re.M)
+LAST_MEMBER = re.compile(r"(.*?)\s*(->|\.)\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*)\Z", re.S)
+BARE_CAST_BASE = re.compile(r"\(\s*([A-Za-z_]\w*)\s*\*\s*\)\s*[A-Za-z_]\w*\Z")
+UNSIGNED = ("u8", "u16", "uint8", "uint16")
+# The integer types a constant store's right-hand side may be cast to: (bits, signed), as on the PS1.
+CONST_CASTS = {"u8": (8, False), "uint8": (8, False), "s8": (8, True), "sint8": (8, True), "u16": (16, False), "uint16": (16, False), "s16": (16, True),
+               "sint16": (16, True), "short": (16, True), "u32": (32, False), "uint32": (32, False), "unsigned int": (32, False), "s32": (32, True),
+               "sint32": (32, True), "int": (32, True)}
+CONST_TOKEN = re.compile(r"\s*(?:(0[xX][0-9a-fA-F]+|\d+)([uUlL]*)(?![\w.])|([A-Za-z_]\w*)|(<<|>>|[-+*/|&^~()]))")
+CONST_BINARY = (("|",), ("^",), ("&",), ("<<", ">>"), ("+", "-"), ("*", "/"))    # loosest first
+
+D16Row = collections.namedtuple("D16Row", "file line function cls fields value macro rec off width op")
+
+
+def _wrap(value, bits, signed):
+    value &= (1 << bits) - 1
+    return value - (1 << bits) if signed and value >> (bits - 1) else value
+
+
+class _ConstExpr:
+    """A C integer constant expression, with the PS1 compiler's semantics: 32-bit `int`, the usual arithmetic conversions, truncating division, an arithmetic
+    `>>` of a negative int and casts that convert. A value is (number, is_unsigned). Anything else raises ValueError, and so does what C leaves undefined: signed
+    overflow, a shift count outside 0..31, a division by zero."""
+
+    def __init__(self, text, macros):
+        self.tokens, self.macros, self.pos, at = [], macros, 0, 0
+        text = text.rstrip()
+        while at < len(text):
+            m = CONST_TOKEN.match(text, at)
+            if not m:
+                raise ValueError("not a constant")
+            self.tokens.append(m.group(4) or m.group(3) or (m.group(1), m.group(2).lower()))
+            at = m.end()
+
+    def peek(self):
+        return self.tokens[self.pos] if self.pos < len(self.tokens) else None
+
+    def take(self):
+        self.pos += 1
+        return self.tokens[self.pos - 1]
+
+    def value(self):
+        result = self.binary(0)
+        if self.pos != len(self.tokens):
+            raise ValueError("not a constant")
+        return result[0]
+
+    def binary(self, level):
+        if level == len(CONST_BINARY):
+            return self.unary()
+        left = self.binary(level + 1)
+        while isinstance(self.peek(), str) and self.peek() in CONST_BINARY[level]:
+            op = self.take()
+            left = self.apply(op, left, self.binary(level + 1))
+        return left
+
+    def unary(self):
+        tok = self.peek()
+        if tok in ("-", "+", "~"):
+            self.take()
+            v, uns = self.unary()
+            if tok == "~":
+                return _wrap(~v, 32, not uns), uns
+            return self.result(-v if tok == "-" else v, uns)
+        if tok == "(":
+            cast = self.cast_type()
+            if cast:
+                bits, signed = cast
+                v = _wrap(self.unary()[0], bits, signed)
+                return v, bits == 32 and not signed        # a narrower type promotes to int
+            self.take()
+            inner = self.binary(0)
+            if self.peek() != ")":
+                raise ValueError("not a constant")
+            self.take()
+            return inner
+        return self.primary()
+
+    def cast_type(self):
+        """(bits, signed) and past the `)`, when a cast starts here; else None and nothing is consumed."""
+        i, words = self.pos + 1, []
+        while i < len(self.tokens) and isinstance(self.tokens[i], str) and re.fullmatch(r"[A-Za-z_]\w*", self.tokens[i]):
+            words.append(self.tokens[i])
+            i += 1
+        cast = CONST_CASTS.get(" ".join(words))
+        if cast is None or i >= len(self.tokens) or self.tokens[i] != ")":
+            return None
+        self.pos = i + 1
+        return cast
+
+    def primary(self):
+        if self.peek() is None:
+            raise ValueError("not a constant")
+        tok = self.take()
+        if isinstance(tok, str):
+            if tok not in self.macros:
+                raise ValueError("not a constant")
+            return self.literal(self.macros[tok], "")
+        digits, suffix = tok
+        if len(digits) > 1 and digits[0] == "0" and digits[1] not in "xX":
+            return self.literal(int(digits, 8), suffix)
+        return self.literal(int(digits, 0), suffix)
+
+    @staticmethod
+    def literal(v, suffix):
+        if v >> 32 or "ll" in suffix:
+            raise ValueError("wider than 32 bits")
+        return v, "u" in suffix or bool(v >> 31)
+
+    @staticmethod
+    def result(v, uns):
+        if uns:
+            return v & 0xFFFFFFFF, True
+        if not -0x80000000 <= v <= 0x7FFFFFFF:
+            raise ValueError("signed overflow")
+        return v, False
+
+    def apply(self, op, left, right):
+        (a, a_uns), (b, b_uns) = left, right
+        if op in ("<<", ">>"):
+            if not 0 <= b <= 31:
+                raise ValueError("shift count")
+            return (a >> b if op == ">>" else _wrap(a << b, 32, not a_uns)), a_uns
+        uns = a_uns or b_uns
+        if uns:
+            a, b = a & 0xFFFFFFFF, b & 0xFFFFFFFF
+        if op == "/":
+            if b == 0:
+                raise ZeroDivisionError
+            q = abs(a) // abs(b)
+            return self.result(-q if (a < 0) != (b < 0) else q, uns)
+        if op in "|&^":
+            v = a | b if op == "|" else a & b if op == "&" else a ^ b
+            return _wrap(v, 32, not uns), uns
+        return self.result(a + b if op == "+" else a - b if op == "-" else a * b, uns)
+
+
+def _const_value(rhs, macros):
+    """The integer a store's right-hand side folds to in C (see `_ConstExpr`), using the file's own `#define NAME number`s, or None when it is not a constant
+    that can be told exactly."""
+    try:
+        return _ConstExpr(rhs, macros).value()
+    except (ValueError, ZeroDivisionError, RecursionError):
+        return None
+
+
+def _rhs_end(body, i):
+    """The end of the expression that starts at `i` of a statement: its `;`, or the bracket that closes the enclosing group."""
+    depth = 0
+    while i < len(body):
+        c = body[i]
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+            if depth < 0:
+                break
+        elif c == ";" and depth == 0:
+            break
+        i += 1
+    return i
+
+
+def _literal(v):
+    return "0" if v == 0 else f"{v:#x}"
+
+
+def _offset_accessor(base):
+    """The text that a member name is appended to, to reach a field of the record the byte-offset base points to."""
+    base = re.sub(r"\s+", " ", _unwrap(base)).strip()
+    if base.startswith("&"):
+        return _unwrap(base[1:]).strip() + "."
+    return f"({base})->" if base.startswith(("(", "*")) else base + "->"
+
+
+def _array_pair(rec, name, indices, width, bodies, tables):
+    """(offset, the two adjacent elements as `name[..]` text, or why there is no such pair) of an array member stored through a wide cast; the offset is None
+    for a variable index."""
+    dm = re.search(r"\b" + re.escape(name) + r"\s*((?:\[[^\]]*\])+)", bodies[rec][1])
+    dims = [int(x, 0) for x in re.findall(r"\[(0[xX][0-9a-fA-F]+|\d+)\]", dm.group(1))] if dm else None
+    layout = _record_layout(*bodies[rec], bodies, tables[1])
+    hit = next((f for f in layout[2] if f.name == name), None) if layout else None
+    elem = PRIM_SIZE.get(hit.type) if hit else None
+    indices = [v.strip() for v in indices]
+    if not dims or not elem or len(dims) != len(indices) or not all(re.fullmatch(r"0[xX][0-9a-fA-F]+|\d+", v) for v in indices):
+        return None, "variable array index"
+    flat = 0
+    for v, d in zip(indices, dims):
+        flat = flat * d + int(v, 0)
+    total, count = 1, width // elem
+    for d in dims:
+        total *= d
+    if count != 2 or flat + 1 >= total:
+        return hit.off + elem * flat, "no second array element for the high half"
+    def text(n):
+        out = []
+        for d in reversed(dims):
+            n, rem = divmod(n, d)
+            out.append(rem)
+        return name + "".join(f"[{i}]" for i in reversed(out))
+    return hit.off + elem * flat, (text(flat), text(flat + 1))
+
+
+def _d16_target(site, fn):
+    """{rec, off, covered, name, array, elements, element, accessor} of a D16 site: what its store covers. `covered` is None when the layout cannot tell."""
+    bodies = file_bodies(fn.src)
+    tables = site.tables
+    if site.offset_form is not None:
+        base, off = site.offset_form
+        rec = _shape_of_base(base, site.scope, tables)
+        layout = _record_layout(*bodies[rec], bodies, tables[1])
+        covered = [f for f in layout[2] if f.off < off + site.width and off < f.off + f.size]
+        return {"rec": rec, "off": off, "covered": covered, "name": None, "array": False, "elements": None, "accessor": _offset_accessor(base)}
+    m = LAST_MEMBER.match(re.sub(r"\s+", " ", _unwrap(site.member)).strip())
+    unknown = {"rec": None, "off": None, "covered": None, "name": m.group(3) if m else None, "array": False, "elements": None, "accessor": None}
+    if not m:
+        return unknown
+    parent, sep, name, idx = m.groups()
+    cast = BARE_CAST_BASE.match(_unwrap(parent))
+    shape = None if cast else _member_shape(parent, site.scope, tables)
+    rec = cast.group(1) if cast else shape[0] if shape and isinstance(shape[0], str) and not shape[2] else None
+    if rec is None or rec not in bodies:
+        return unknown
+    layout = _record_layout(*bodies[rec], bodies, tables[1])
+    hit = next((f for f in layout[2] if f.name == name), None) if layout else None
+    if hit is None:
+        return dict(unknown, rec=rec)
+    accessor = parent + sep
+    indices = re.findall(r"\[([^\]]*)\]", idx)
+    if indices:
+        off, elements = _array_pair(rec, name, indices, site.width, bodies, tables)
+        return {"rec": rec, "off": off, "covered": None, "name": name, "array": True, "elements": elements, "element": hit, "accessor": accessor}
+    covered = [f for f in layout[2] if f.off < hit.off + site.width and hit.off < f.off + f.size]
+    return {"rec": rec, "off": hit.off, "covered": covered, "name": name, "array": False, "elements": None, "accessor": accessor}
+
+
+def _d16_class(target, width, value, op):
+    """The class of one site, the word evidence aside (`A` is split into A1 and A2 once the whole tree is read)."""
+    rec, covered = target["rec"] or "", target["covered"]
+    names = [f.name for f in covered or []]
+    if PRIM_RECORD.search(rec) or target["name"] in ("r0", "r1", "r2", "r3", "u0") or names[:1] in (["r0"], ["u0"]):
+        return "C-prim"
+    off = target["off"]
+    if target["array"]:
+        if rec != "MATRIX":
+            return "B"
+        if off is None:                # a variable index: nothing proves the word is aligned, so no class that takes a macro
+            return "E" if value is None or op != "=" else "B"
+        low_type = target["element"].type
+    else:
+        if covered is None or not all(f.plain for f in covered):
+            return "B"
+        if sum(min(f.off + f.size, off + width) - max(f.off, off) for f in covered) != width:
+            return "B"
+        if [f.size for f in covered] != ([2, 2] if width == 4 else [1, 1] if width == 2 else None):
+            return "C-wide" if value is not None else "C-wide-computed"
+        low_type = covered[0].type
+    if off % width:
+        return "C-wide"
+    if value is None or op != "=":
+        return "E"
+    low = value & (0xFFFF if width == 4 else 0xFF)
+    if low >= (0x8000 if width == 4 else 0x80) and low_type not in UNSIGNED:
+        return "A-neg"
+    return "A"
+
+
+def _pair_prefix(path):
+    """The pair macros' prefix for a file: stage overlays (`src/ovl/st..`) keep the stage names STG_SET_HALF_PAIR / STG_SET_BYTE_PAIR
+    (include/ovl/stgrec.h, aliases), every other file gets PS1_SET_HALF_PAIR / PS1_SET_BYTE_PAIR (include/ps1ops.h)."""
+    return "STG" if re.search(r"(^|/)src/ovl/st[0-9a-f]{2}/", path.replace("\\", "/")) else "PS1"
+
+
+def _d16_macro(target, width, value, prefix="STG"):
+    """The macro call that replaces a class A store, or `by hand: why` when no call can be written from the text."""
+    if value is None or width not in (2, 4):
+        return ""
+    if target["array"] and isinstance(target["elements"], str):
+        return f"by hand: {target['elements']}"
+    accessor = target["accessor"]
+    if accessor is None:
+        return "by hand: no record"
+    if SIDE_EFFECT.search(accessor):
+        return "by hand: the base has a side effect (the PC expansion evaluates it twice)"
+    if target["array"]:
+        lo, hi = (accessor + e for e in target["elements"])
+    else:
+        if len(target["covered"]) != 2 or not all(f.path for f in target["covered"]):
+            return "by hand: a field is an array"
+        lo, hi = (accessor + f.path for f in target["covered"])
+    shift = width * 4
+    mask = (1 << shift) - 1
+    macro = f"{prefix}_SET_HALF_PAIR" if width == 4 else f"{prefix}_SET_BYTE_PAIR"
+    return f"{macro}({lo}, {hi}, {_literal(value & mask)}, {_literal(value >> shift)})"
+
+
+def _d16_rows(path, fn):
+    """[D16Row] of one function, classes A1 and A2 still `A`."""
+    rows, body = [], fn.src.lit[fn.lo:fn.hi]
+    macros = {m.group(1): int(m.group(2), 0) for m in INT_MACRO.finditer(fn.src.raw)}
+    for site in d16_sites(fn):
+        after = STORE_AFTER.match(body, site.end)
+        op = re.sub(r"\s", "", body[site.end:after.end()])
+        rhs = re.sub(r"\s+", " ", body[after.end():_rhs_end(body, after.end())]).strip()
+        value = _const_value(rhs, macros)
+        if value is not None:
+            value &= (1 << (8 * site.width)) - 1
+        target = _d16_target(site, fn)
+        cls = _d16_class(target, site.width, value, op)
+        macro = _d16_macro(target, site.width, value, _pair_prefix(path)) if cls in ("A", "A1", "A-neg") else ""
+        if target["array"] and isinstance(target["elements"], tuple):
+            fields = ",".join(target["elements"])
+        elif target["covered"]:
+            fields = ",".join(f.path or f.name for f in target["covered"])
+        else:
+            fields = target["name"] or "?"
+        rows.append(D16Row(path, site.line, fn.name, cls, fields, rhs if op == "=" else f"{op} {rhs}", macro, target["rec"], target["off"], site.width, op))
+    return rows
+
+
+def _count_wide_reads(fn, counts):
+    """Add to `counts` {(record, offset, width): n} each read of a record's offset through a wide cast (`*(u32 *)((u8 *)rec + K)` not followed by a store)."""
+    body = fn.src.lit[fn.lo:fn.hi]
+    if not WIDE_CAST.search(body):
+        return
+    scope, tables = None, None
+    for m in WIDE_CAST.finditer(body):
+        p = m.end()
+        if p >= len(body) or body[p] != "(":
+            continue
+        end = _group_end(body, p)
+        if end <= 0:
+            continue
+        inner = _unwrap(body[p + 1:end - 1])
+        parts = None if inner.startswith("&") else _byte_offset_parts(inner)
+        if not parts or STORE_AFTER.match(body, end):
+            continue
+        if scope is None:
+            scope, tables = fn_scope(fn), file_tables(fn.src)
+            file_bodies(fn.src)
+            tables = ({k: v for k, v in tables[0].items() if k not in fn.src._ambiguous}, tables[1], tables[2])
+        rec = _shape_of_base(parts[0], scope, tables)
+        if rec:
+            counts[(rec, parts[1], PRIM_SIZE[m.group(1)])] += 1
+
+
+def classify_tree(dirs, include_dir):
+    """[D16Row] of every D16 site under the directories. A1 against A2 is a property of the whole tree: a pair is A2 when the same (record, offset, width) is
+    read through a cast in MATCHING code, or has an E store."""
+    rows, reads = [], collections.Counter()
+    for d in dirs:
+        for dp, _, names in sorted(os.walk(d)):
+            for name in sorted(names):
+                path = os.path.join(dp, name)
+                if not name.endswith(".c") or not ps1_source(path):
+                    continue
+                src = Src(read_text(path))
+                src.include_dir = include_dir
+                comments = src.comment_lines()
+                for func in src.funcs:
+                    fn = Fn(src, func, comments)
+                    rows += _d16_rows(path, fn)
+                    _count_wide_reads(fn, reads)
+    stored = collections.Counter((r.rec, r.off, r.width) for r in rows if r.cls == "E")
+    def settled(r):
+        return r._replace(cls="A1" if reads[(r.rec, r.off, r.width)] + stored[(r.rec, r.off, r.width)] == 0 else "A2") if r.cls == "A" else r
+    return [settled(r) for r in rows]
+
+
+def _d16_summary(rows, sep):
+    print(f"D16 sites: {len(rows)} in {len({(r.file, r.function) for r in rows})} functions, {len({r.file for r in rows})} files")
+    by_class = collections.Counter(r.cls for r in rows)
+    for cls in D16_CLASSES:
+        print(f"{cls}{sep}{by_class[cls]}")
+    by_file = collections.defaultdict(collections.Counter)
+    for r in rows:
+        by_file[r.file][r.cls] += 1
+    print(sep.join(("file", "sites") + D16_CLASSES))
+    for path, counts in sorted(by_file.items(), key=lambda kv: (-sum(kv[1].values()), kv[0])):
+        print(sep.join([path, str(sum(counts.values()))] + [str(counts[c]) for c in D16_CLASSES]))
+
+
+def classify_main(argv):
+    ap = argparse.ArgumentParser(prog="devicelint.py --classify", description="The D16 census by class (docs/hard-m7-d16study1.md).")
+    ap.add_argument("--class", dest="cls", choices=D16_CLASSES, help="only the sites of this class")
+    ap.add_argument("--files", nargs="+", metavar="PATH", help="only the sites in these files or directories; the A1/A2 evidence is still read from the whole tree")
+    ap.add_argument("--tsv", action="store_true", help="tab-separated: file, line, function, class, fields, value, macro")
+    ap.add_argument("--summary", action="store_true", help="counts per class and per file instead of one row per site")
+    args = ap.parse_args(argv)
+    wanted = None
+    if args.files:
+        missing = [p for p in args.files if not os.path.exists(p)]
+        if missing:
+            print(f"devicelint --classify: no such path: {missing[0]}", file=sys.stderr)
+            return 2
+        wanted = [os.path.normpath(p) for p in args.files]
+    rows = classify_tree(["src/main", "src/ovl", "src/logo"], os.path.join(os.getcwd(), "include"))
+    if args.cls:
+        rows = [r for r in rows if r.cls == args.cls]
+    if wanted is not None:
+        rows = [r for r in rows if any(os.path.normpath(r.file) == w or os.path.normpath(r.file).startswith(w + os.sep) for w in wanted)]
+    if args.summary:
+        _d16_summary(rows, "\t" if args.tsv else "  ")
+        return 0
+    if args.tsv:
+        print("file\tline\tfunction\tclass\tfields\tvalue\tmacro")
+    for r in rows:
+        if args.tsv:
+            print("\t".join(map(str, r[:7])))
+        else:
+            print(f"{r.file}:{r.line}: {r.function}: [{r.cls}] {r.fields} = {r.value}" + (f" -> {r.macro}" if r.macro else ""))
+    return 0
+
+
 def show_rules():
     for rid, name, what, ruling, allowed in RULES:
         print(f"{rid} {name}\n    flags:   {what}\n    ruling:  {ruling}\n    allowed: {allowed or 'no reason (always a device)'}")
@@ -1702,6 +2444,8 @@ def main(argv):
         return lint_tree(argv[1:])
     if argv and argv[0] == "--rules":
         return show_rules()
+    if argv and argv[0] == "--classify":
+        return classify_main(argv[1:])
     print(__doc__.split("\n\n")[0], file=sys.stderr)
     return 2
 

@@ -1795,10 +1795,8 @@ s32 func_8011239C(StgRec *rec) {
     return ret;
 }
 
-/* Velocity step: adds f4C/f4E/f50 to f44/f46/f48, clamps each to +-0x6000, adds each shifted left 8 to the words f1C/f20/f24
- * (the original also stores pos back to itself). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: device-free form is 220 B against 244 B and 38 lines off (the original loads the position halfwords early and stores them back between the shifts of f1C..f24; only a field stored back to itself reproduces that: devicelint D2, docs/hard-m7-devsweep1.md); covered by functest st0a_func_80112638. The PS1 build is INCLUDE_ASM. */
+/* Velocity step: adds the accelerations f4C/f4E/f50 to the speeds f44/f46/f48, clamps each to +-0x6000 and adds each << 8 to the fixed-point position
+ * f1C/f20/f24. The original then rewrites pos unchanged (STG_REWRITE_HALF). */
 void func_80112638(StgRec *rec) {
     rec->f44 += rec->f4C;
     rec->f46 += rec->f4E;
@@ -1821,10 +1819,10 @@ void func_80112638(StgRec *rec) {
     rec->f1C += (u32)rec->f44 << 8;
     rec->f20 += (u32)rec->f46 << 8;
     rec->f24 += (u32)rec->f48 << 8;
+    STG_REWRITE_HALF(rec->pos.x);
+    STG_REWRITE_HALF(rec->pos.y);
+    STG_REWRITE_HALF(rec->pos.z);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80112638);
-#endif
 
 /* Fills the effect record effect: kind = 5, f2 = 0x80, f3 = 0x42 if r state == 0 else 2, f38 =
  * the position of r. */

@@ -565,7 +565,7 @@ extern s32 D_800BC7D4;
       nonzero; D_80137DF8 selects D_800BC7D4: 0 -> 0, 1 -> D_8012EF00[scratchpad halfword at +2, & 3] << 16.
    6: func_80101C24. */
 void func_801017C4(StgRec *arg0) {
-    u8 temp_v1;
+    u32 temp_v1;
 
     temp_v1 = arg0->f04;
     switch (temp_v1) {
@@ -585,7 +585,7 @@ void func_801017C4(StgRec *arg0) {
         if (func_8001DE84() != 0) {
             arg0->f04 = 6;
             arg0->f05 = 0;
-            *(u16 *)&arg0->f06 = 0;
+            STG_SET_BYTE_PAIR(arg0->f06, arg0->f07, 0, 0);
         }
         func_80101BE4((StgHdlRec *)arg0);
         func_8001EC0C();
@@ -613,7 +613,7 @@ void func_801017C4(StgRec *arg0) {
             }
             if (func_8001DE84() != 0) {
                 arg0->f04 = 6;
-                *(u16 *)&arg0->f06 = 0;
+                STG_SET_BYTE_PAIR(arg0->f06, arg0->f07, 0, 0);
             }
             func_80101BE4((StgHdlRec *)arg0);
             func_8001EC0C();
@@ -846,9 +846,9 @@ void func_80101F1C(TitleCtl *h) {
     a1 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f38.x);
     a2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f38.z);
     if (((StgRec *)h)->f10 == 0) {
-        *(u16 *)((u8 *)a3 + 0xA) = 0; /* PS1-layout: halfword over state and f0B */
-        *(u16 *)((u8 *)a1 + 0xA) = 0; /* PS1-layout */
-        *(u16 *)((u8 *)a2 + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(a3->state, a3->f0B, 0, 0);
+        STG_SET_BYTE_PAIR(a1->state, a1->f0B, 0, 0);
+        STG_SET_BYTE_PAIR(a2->state, a2->f0B, 0, 0);
         D_80137DBC = 1;
         D_80137DC4 = 0x40;
         D_80137DC5 = 0x40;
@@ -858,11 +858,11 @@ void func_80101F1C(TitleCtl *h) {
         D_80137DD6 = 0x12;
     }
     if (((StgRec *)h)->f10 == 0x64) {
-        *(u16 *)((u8 *)a1 + 0xA) = 1; /* PS1-layout */
+        STG_SET_BYTE_PAIR(a1->state, a1->f0B, 0x1, 0);
     }
     if (((StgRec *)h)->f10 == 0x6C) {
-        *(u16 *)((u8 *)a3 + 0xA) = 1; /* PS1-layout */
-        *(u16 *)((u8 *)a2 + 0xA) = 1; /* PS1-layout */
+        STG_SET_BYTE_PAIR(a3->state, a3->f0B, 0x1, 0);
+        STG_SET_BYTE_PAIR(a2->state, a2->f0B, 0x1, 0);
     }
 }
 
@@ -934,7 +934,7 @@ void func_801020B4(TitleCtl *hdr) {
         record_34->f08 = 2;
         record_38->f08 = 2;
         record_3C->f08 = 2;
-        *(s16 *)((u8 *)record_2C + 0xA) = 1; /* PS1-layout */
+        STG_SET_BYTE_PAIR(record_2C->state, record_2C->f0B, 0x1, 0);
         D_80137DBC = 0;
     }
 }
@@ -1154,7 +1154,7 @@ void func_8010249C(TitleCtl *hdr) {
         D_800B55F8 = 0;
         player->f00 &= 0xFD;
         D_800B55E0 = (s32) ((u32) D_800B55EC << 0x10);
-        *(s16 *)((u8 *)(StgRec *)hdr + 0x6) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(((StgRec *)hdr)->f06, ((StgRec *)hdr)->f07, 0, 0);
     }
     if (((StgRec *)hdr)->f10 == 0x46) {
         linked_obj->f09 = 7;
@@ -2612,7 +2612,7 @@ void func_80104BD0(StgHdlRec *h) {
     case 0:
         if (Sce_flag_test(0x60B) != 0) {
             s0->f09 = 1;
-            *(u16 *)((u8 *)s0 + 0xA) = 0; /* PS1-layout: the pair state/f0B */
+            STG_SET_BYTE_PAIR(s0->state, s0->f0B, 0, 0);
             func_8001DCD0(0x60B);
             func_80053A08(0, 6);
             obj->f02++;
@@ -2621,7 +2621,7 @@ void func_80104BD0(StgHdlRec *h) {
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
             s0->f09 = 0;
-            *(u16 *)((u8 *)s0 + 0xA) = 0; /* PS1-layout: the pair state/f0B */
+            STG_SET_BYTE_PAIR(s0->state, s0->f0B, 0, 0);
             func_8001F158();
             func_8001DA8C(0x60C);
             func_8001DA8C(0x60D);
@@ -2638,7 +2638,7 @@ void func_80104BD0(StgHdlRec *h) {
     case 3:
         if (Sce_flag_test(0x60B) != 0) {
             s0->f09 = 4;
-            *(u16 *)((u8 *)s0 + 0xA) = 0; /* PS1-layout: the pair state/f0B */
+            STG_SET_BYTE_PAIR(s0->state, s0->f0B, 0, 0);
             func_8001DCD0(0x60B);
             func_80053A08(0, 0x16);
             obj->f02++;
@@ -2647,7 +2647,7 @@ void func_80104BD0(StgHdlRec *h) {
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
             s0->f09 = 0;
-            *(u16 *)((u8 *)s0 + 0xA) = 0; /* PS1-layout: the pair state/f0B */
+            STG_SET_BYTE_PAIR(s0->state, s0->f0B, 0, 0);
             func_8001DA8C(0x60A);
             obj->f02++;
         }
@@ -2655,7 +2655,7 @@ void func_80104BD0(StgHdlRec *h) {
     case 5:
         if (Sce_flag_test(0x60B) != 0) {
             s0->f09 = 2;
-            *(u16 *)((u8 *)s0 + 0xA) = 0; /* PS1-layout: the pair state/f0B */
+            STG_SET_BYTE_PAIR(s0->state, s0->f0B, 0, 0);
             func_8001DCD0(0x60B);
             func_8001DCD0(0x619);
             func_8001DCD0(0x61F);
@@ -2666,7 +2666,7 @@ void func_80104BD0(StgHdlRec *h) {
     case 6:
         if (!(D_80098A58 & 0x08000000) && Sce_flag_test(0x61F) != 0) {
             s0->f09 = 3;
-            *(u16 *)((u8 *)s0 + 0xA) = 0; /* PS1-layout: the pair state/f0B */
+            STG_SET_BYTE_PAIR(s0->state, s0->f0B, 0, 0);
             func_80053A08(0, 0x19);
             func_8001DCD0(0x61F);
             obj->f02++;
@@ -2682,7 +2682,7 @@ void func_80104BD0(StgHdlRec *h) {
     case 8:
         if (Sce_flag_test(0x60B) != 0) {
             s0->f09 = 5;
-            *(u16 *)((u8 *)s0 + 0xA) = 0; /* PS1-layout: the pair state/f0B */
+            STG_SET_BYTE_PAIR(s0->state, s0->f0B, 0, 0);
             obj->f02++;
         }
         break;
@@ -2710,7 +2710,7 @@ void func_80104E08(StgHdlRec *h) {
     case 1:
         if (Sce_flag_test(0x60C) != 0) {
             cb->f09 = 1;
-            *(u16 *)((u8 *)cb + 0xA) = 0; /* PS1-layout: the pair f0A/f0B */
+            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
             func_8001DCD0(0x60C);
             func_80053A08(0, 7);
             effect->f2++;
@@ -2719,7 +2719,7 @@ void func_80104E08(StgHdlRec *h) {
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             cb->f09 = 0;
-            *(u16 *)((u8 *)cb + 0xA) = 0; /* PS1-layout: the pair f0A/f0B */
+            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
             func_8001DA8C(0x60B);
             effect->f2++;
         }
@@ -2727,7 +2727,7 @@ void func_80104E08(StgHdlRec *h) {
     case 3:
         if (Sce_flag_test(0x60C) != 0) {
             cb->f09 = 2;
-            *(u16 *)((u8 *)cb + 0xA) = 0; /* PS1-layout: the pair f0A/f0B */
+            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
             *(u16 *)((u8 *)cb + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
             *((u8 *)cb + 0xF) &= 0xFD; /* PS1-layout: top byte of f0C */
             func_8001DCD0(0x60C);
@@ -2737,7 +2737,7 @@ void func_80104E08(StgHdlRec *h) {
     case 4:
         if (Sce_flag_test(0x60C) != 0) {
             cb->f09 = 2;
-            *(u16 *)((u8 *)cb + 0xA) = 0; /* PS1-layout: the pair f0A/f0B */
+            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
             *(u16 *)((u8 *)cb + 0xC) = 0x800; /* PS1-layout: halfword view of f0C */
             *((u8 *)cb + 0xF) |= 2; /* PS1-layout: top byte of f0C */
             func_8001DCD0(0x60C);
@@ -2748,7 +2748,7 @@ void func_80104E08(StgHdlRec *h) {
     case 5:
         if (!(D_80098A58 & 0x08000000)) {
             cb->f09 = 0;
-            *(u16 *)((u8 *)cb + 0xA) = 0; /* PS1-layout: the pair f0A/f0B */
+            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
             func_8001DA8C(0x60A);
             effect->f2++;
         }
@@ -2756,7 +2756,7 @@ void func_80104E08(StgHdlRec *h) {
     case 6:
         if (Sce_flag_test(0x60C) != 0) {
             cb->f09 = 2;
-            *(u16 *)((u8 *)cb + 0xA) = 0; /* PS1-layout: the pair f0A/f0B */
+            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
             *(u16 *)((u8 *)cb + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
             *((u8 *)cb + 0xF) |= 2; /* PS1-layout: top byte of f0C */
             func_8001DCD0(0x60C);
@@ -2767,7 +2767,7 @@ void func_80104E08(StgHdlRec *h) {
     case 7:
         if (!(D_80098A58 & 0x08000000)) {
             cb->f09 = 2;
-            *(u16 *)((u8 *)cb + 0xA) = 0; /* PS1-layout: the pair f0A/f0B */
+            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
             *(u16 *)((u8 *)cb + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
             *((u8 *)cb + 0xF) &= 0xFD; /* PS1-layout: top byte of f0C */
             func_8001DA8C(0x61D);
@@ -3093,7 +3093,7 @@ void func_8010573C(StgHdlRec *h) {
             func_8001DCD0(0x606);
             s0->f09 = 3;
         done:
-            *(s16 *)((u8 *)s0 + 0xA) = 0; /* PS1-layout: state and f0B */
+            STG_SET_BYTE_PAIR(s0->state, s0->f0B, 0, 0);
             obj->f02++;
         }
         break;
@@ -3116,7 +3116,7 @@ void func_8010582C(StgHdlRec *h) {
         if (Sce_flag_test(0x607) != 0) {
             func_8001DCD0(0x607);
             cb->f09 = 1;
-            *(u16 *)((u8 *)cb + 0xA) = 0; /* PS1-layout: the pair f0A/f0B */
+            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
             effect->f2++;
         }
         break;
@@ -3124,7 +3124,7 @@ void func_8010582C(StgHdlRec *h) {
         if (Sce_flag_test(0x607) != 0) {
             func_8001DCD0(0x607);
             cb->f09 = 1;
-            *(u16 *)((u8 *)cb + 0xA) = 0; /* PS1-layout: the pair f0A/f0B */
+            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
             effect->f2++;
         }
         break;
@@ -3132,7 +3132,7 @@ void func_8010582C(StgHdlRec *h) {
         if (Sce_flag_test(0x607) != 0) {
             func_8001DCD0(0x607);
             cb->f09 = 2;
-            *(u16 *)((u8 *)cb + 0xA) = 0; /* PS1-layout: the pair f0A/f0B */
+            STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
             effect->f2++;
         }
         break;

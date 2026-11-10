@@ -8,7 +8,8 @@ For each unit this script:
 
   1. extracts the overlay payloads (tools/extract_ovl.py) and runs splat when `asm/<version>/<unit>`
      is missing or older than its inputs (the splat yaml, the symbol files it names, the extracted
-     EXE or payload); stale splat runs go in parallel, at most SPLAT_JOBS at a time;
+     EXE or payload), or when an INCLUDE_ASM in `src/` names a `.s` the unit's asm tree lacks (a C-only
+     demotion changes no input of splat's); stale splat runs go in parallel, at most SPLAT_JOBS at a time;
   2. reads the object list out of the linker script splat wrote, so the build graph follows the
      splat segments and needs no second list;
   3. emits the rules: `.c` -> cpp | cc1 | maspsx | as (flags from config/compilers.yaml), `.s`
@@ -414,9 +415,41 @@ def run_splat(splat_yaml):
     return splat_yaml, proc.returncode == 0, proc.stdout + proc.stderr
 
 
+_INCLUDE_ASM = re.compile(r'^[ \t]*INCLUDE_ASM\(\s*"([^"]+)"\s*,\s*(\w+)\s*\)', re.M)
+
+
+def include_asm_targets(src_dir):
+    """The set of `.s` paths, as the C spells them (from the repo root), that the INCLUDE_ASM lines of the `.c` files under `src_dir` name."""
+    out = set()
+    for path in Path(src_dir).rglob("*.c"):
+        text = path.read_text(errors="replace")
+        if "INCLUDE_ASM" in text:
+            out.update(f"{folder}/{name}.s" for folder, name in _INCLUDE_ASM.findall(text))
+    return out
+
+
+def missing_include_asm(asm_dirs, src_dir=ROOT / "src", root=ROOT):
+    """{yaml: sorted missing `.s` paths} over `asm_dirs` ({yaml: its asm directory}): the INCLUDE_ASM targets under `src_dir` that have no file
+    and lie in one of those directories (a target of a unit not being configured is not this run's business)."""
+    owners = {Path(os.path.normpath(d)): y for y, d in asm_dirs.items()}
+    out = {}
+    for target in include_asm_targets(src_dir):
+        path = Path(os.path.normpath(root / target))
+        owner = next((owners[p] for p in path.parents if p in owners), None)
+        if owner is not None and not path.exists():
+            out.setdefault(owner, []).append(target)
+    return {y: sorted(v) for y, v in out.items()}
+
+
 def ensure_splat(splat_yamls, force=False, jobs=SPLAT_JOBS):
-    """Run splat for every yaml whose output is stale, at most `jobs` at a time."""
-    todo = [y for y in dict.fromkeys(splat_yamls) if splat_is_stale(y, force)]
+    """Run splat for every yaml whose output is stale or lacks a `.s` an INCLUDE_ASM names, at most `jobs` at a time."""
+    yamls = list(dict.fromkeys(splat_yamls))
+    todo = [y for y in yamls if splat_is_stale(y, force)]
+    asm_dirs = {y: splat_outputs(*splat_inputs(y)[1:])[0] for y in yamls}
+    missing = {y: v for y, v in missing_include_asm(asm_dirs).items() if y not in todo}
+    for y, targets in missing.items():
+        print(f"configure: {y}: {len(targets)} INCLUDE_ASM target(s) without a .s (first: {targets[0]}): forcing the split", file=sys.stderr)
+    todo += list(missing)
     if not todo:
         return
     print(f"configure: running splat for {len(todo)} config(s), {min(jobs, len(todo))} at a time", file=sys.stderr)
@@ -426,6 +459,8 @@ def ensure_splat(splat_yamls, force=False, jobs=SPLAT_JOBS):
         print(f"configure: splat failed for {y}:\n{log}", file=sys.stderr)
     if failed:
         raise SystemExit(1)
+    for y, targets in missing_include_asm({y: asm_dirs[y] for y in missing}).items():
+        print(f"configure: {y}: the split did not write {len(targets)} INCLUDE_ASM target(s) (first: {targets[0]}): check the name and its segment", file=sys.stderr)
 
 
 def parse_ld_objects(ld_text, build_path):

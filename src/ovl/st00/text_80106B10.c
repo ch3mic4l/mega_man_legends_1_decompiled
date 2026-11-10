@@ -769,22 +769,20 @@ extern u32 D_8009884C;
 extern u8 D_8011C0A4[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
-/* The set-up of a stage object with two child objects (PS1-layout: the group at +0x4E0 with the links to its children at +0x514 and +0x518). It takes two objects from func_80031518
- * (type 0x25, byte +2 = 0xA, byte +3 = 0 and 1, byte +0xC = the object's +1, byte +0xD = 2 and 4, the first with +0xE = 0x40 and +0xF = 1, the second with +0xE = 1 or 0 by the
- * object's byte +3); a failed take lets go of the object's children (func_8003187C, func_800318D8). Then record flag 2, the group's flags 0x1E, func_80036478 on +0x504 with the
- * descriptor byte +0xF of the table D_8009884C (by the bytes +2 and +3, entries of 0x10 bytes), the draw words, the state handler row at +0x78, the halfwords +0x6E, +0xB0 and
- * +0xB2 = the descriptor byte +8 * 0x20 and the ground height (func_80048E6C). With byte +3 non-zero: +0x107 = -1, mode +8 = 1, animation 0 and the HUD row (Hud_row_take 0x51,
- * 0x203050); else mode +8 = 4, +9 = 0xE and animation 1. The colour halfword +0x15E = 0x4210. */
+/* Set-up of a stage object with two child objects (from func_80031518, type 0x25): the links are the group's at +0x4E0; a failed take
+ * lets go of the children (func_8003187C, func_800318D8). Sets the group flags, draw words, state row, life (descriptor byte << 5) and the ground
+ * height. Byte f03 non-zero: mode 1, animation 0 and the HUD row (Hud_row_take); else mode 4, f09 = 0xE, animation 1. */
 #ifdef NON_MATCHING
+/* FUNCTIONAL: the +0x107 store is a hand-written cast; an s8 field needs pad101 split in include/ovl/stgrec.h (docs/hard-m7-st19tail1.md); kept as the PC body, the PS1 build is INCLUDE_ASM. */
 void func_801078B8(StgRec *obj) {
     Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)obj + 0x4E0); /* PS1-layout */
-    u8 *c;
+    u8 *child;
     s32 life;
     s32 height;
 
-    c = func_80031518();
-    grp->link34 = PS1_A(c);
-    if (c != 0) {
+    child = func_80031518();
+    grp->link34 = PS1_A(child);
+    if (child != 0) {
         PS1_P(StgRec, grp->link34)->f00 = 0x25;
         PS1_P(StgRec, grp->link34)->f02 = 0xA;
         PS1_P(StgRec, grp->link34)->f03 = 0;
@@ -795,9 +793,9 @@ void func_801078B8(StgRec *obj) {
     } else {
         func_8003187C((u8 *)obj);
     }
-    c = func_80031518();
-    grp->link38 = PS1_A(c);
-    if (c != 0) {
+    child = func_80031518();
+    grp->link38 = PS1_A(child);
+    if (child != 0) {
         /* NEEDED: the child is reached through the group's link word (PS1_P(..., grp->link38)) at each store; a local holding the pointer is 34 lines off and 28 B shorter (656 -> 628 B). */
         PS1_P(StgRec, grp->link38)->f00 = 0x25;
         PS1_P(StgRec, grp->link38)->f02 = 0xA;
@@ -815,7 +813,7 @@ void func_801078B8(StgRec *obj) {
     }
     obj->f54 = 0;
     obj->f58 = 0;
-    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
@@ -830,23 +828,23 @@ void func_801078B8(StgRec *obj) {
     life = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f03 * 0x10 + 8] << 5;
     obj->f78 = PS1_A(D_8011C0A4);
     obj->f10 = 0;
-    *(u16 *)((u8 *)obj + 0x6E) = life; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0xB0) = life; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0xB2) = life; /* PS1-layout */
+    obj->f6E = life;
+    obj->fB0 = life;
+    obj->fB2 = life;
     height = func_80048E6C((u8 *)obj);
     ((StgMove *)obj)->pos.y = height;
     ((StgMove *)obj)->fix.y = (u32)(s32)height << 16;
     if (obj->f03 != 0) {
-        *(s8 *)((u8 *)obj + 0x107) = -1; /* PS1-layout */
+        *(s8 *)&obj->pad101[6] = -1; /* +0x107 */
         obj->f08 = 1;
         obj->f09 = 0;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+        ((StgStateHw *)obj)->state_f0B = 0; /* PS1-layout: state and f0B together */
         func_800322A8((u8 *)obj, 0, 0);
         Hud_row_take((u8 *)obj, 0, 0, 0x51, 0x203050);
     } else {
         obj->f08 = 4;
         obj->f09 = 0xE;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+        ((StgStateHw *)obj)->state_f0B = 0; /* PS1-layout: state and f0B together */
         func_800322A8((u8 *)obj, 1, 0);
     }
     obj->f15E = 0x4210;
@@ -957,7 +955,7 @@ void func_80107D04(StgRec *rec) {
             rec->f09 = 8;
             break;
         }
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         t->f00 &= 0xFFFE;
     }
     if (t->f0A != 0) {
@@ -1039,7 +1037,7 @@ void func_80107FAC(StgRec *obj) {
                 obj->f09 = 3;
                 obj->f0D = 6;
             }
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             return;
         }
         t->cnt--;
@@ -1050,7 +1048,7 @@ void func_80107FAC(StgRec *obj) {
                 obj->f09 = 3;
                 obj->f0D = 2;
             }
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             t->f6 = 0x3C;
         }
         obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x20)) & 0xFFF;
@@ -1066,7 +1064,7 @@ void func_80107FAC(StgRec *obj) {
         if (y - ((StgMove *)obj)->pos2.y >= 0 ? y - ((StgMove *)obj)->pos2.y >= 0x21 : ((StgMove *)obj)->pos2.y - y >= 0x21) {
             obj->f09 = 3;
             obj->f0D = 1;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             obj->fAC = obj->fAD;
             ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
             ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
@@ -1075,7 +1073,7 @@ void func_80107FAC(StgRec *obj) {
         if (hit & 0xF00) {
             obj->f09 = 3;
             obj->f0D = 1;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             obj->fAC = obj->fAD;
         }
         return;
@@ -1115,14 +1113,14 @@ void func_80108220(StgRec *rec) {
         if (dist_x < (u32)D_8011C0B4[2] && dist_z < (u32)D_8011C0B4[3]) {
             rec->f09 = 0xA;
             rec->f0D = 9;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B together */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             return;
         }
         dist_x = D_800B51C4[0] - D_8011C12C[0];
         dist_z = D_800B51C8[0] - D_8011C12C[1];
         if ((u32)D_8011C12C[2] < dist_x || (u32)D_8011C12C[3] < dist_z) {
             rec->f09 = 0;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B together */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             /* NEEDED: fAD is read again below; caching it in a local gives 688 B, 21 lines off against 692 B, 0 off */
             rec->fAC = rec->fAD;
             return;
@@ -1135,7 +1133,7 @@ void func_80108220(StgRec *rec) {
                 rec->f09 = 3;
                 rec->f0D = 0xD;
             }
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B together */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             return;
         }
         if (tail->f3C == 0 && (u32)rec->f80 > 0x200000) {
@@ -1145,7 +1143,7 @@ void func_80108220(StgRec *rec) {
                 rec->f09 = 3;
                 rec->f0D = 0xC;
             }
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B together */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             return;
         }
         func_8002FEA4((u8 *)rec, 0x100, 0, 0);
@@ -1162,7 +1160,7 @@ void func_80108220(StgRec *rec) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 0xB;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B together */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         }
         return;
     }
@@ -1208,7 +1206,7 @@ void func_801084D4(StgRec *obj) {
         if (y - ((StgMove *)obj)->pos2.y >= 0 ? y - ((StgMove *)obj)->pos2.y >= 0x21 : ((StgMove *)obj)->pos2.y - y >= 0x21) {
             obj->f09 = 3;
             obj->f0D = 2;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             obj->fAC = obj->fAD;
             ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
             ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
@@ -1218,7 +1216,7 @@ void func_801084D4(StgRec *obj) {
         if (hit & 0xF00) {
             obj->f09 = 3;
             obj->f0D = 2;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             obj->fAC = obj->fAD;
             t->f6 = t->cnt;
             return;
@@ -1226,7 +1224,7 @@ void func_801084D4(StgRec *obj) {
         if (func_80031E60((VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800, (VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400) != 0) {
             obj->f09 = 3;
             obj->f0D = 1;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             obj->fAC = obj->fAD;
             t->f6 = t->cnt;
             return;
@@ -1929,7 +1927,7 @@ void func_80109BD8(StgRec *obj) {
                 obj->f09 = 3;
                 obj->f0D = 2;
             }
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             *(u16 *)(g + 6) = 0x3C; /* PS1-layout */
             *(u16 *)g |= 4;
         }
@@ -2014,7 +2012,7 @@ void func_80109F6C(StgRec *obj) {
         if ((s32)((u32)t << 16) < 0) {
             obj->f09 = 0xA;
             obj->f0D = 8;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             *(u16 *)(g + 6) = 0x3C; /* PS1-layout */
             *(u16 *)(g + 0x3C) = 0x78; /* PS1-layout */
             *(u16 *)g |= 4;
@@ -2201,7 +2199,7 @@ s32 func_8010A448(StgRec *rec) {
                     t->f00 = (t->f00 & 0xFFFD) | 4;
                     dmg = HIT_TAB_BYTE9(rec);
                     rec->f09 = 4;
-                    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: halfword over state and f0B */
+                    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                 } else if (func_80042208() != 0) {
                     rec->f6E = 0;
                     t->f00 &= 0xFFFD;
@@ -2217,7 +2215,7 @@ s32 func_8010A448(StgRec *rec) {
                 } else {
                     func_8001A050(0xA2, &rec->pos);
                     rec->f09 = 4;
-                    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+                    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                     t->f0A = 0;
                 }
             } else {

@@ -166,16 +166,16 @@ void func_80102864(void *arg0, StgInitB *arg1, s32 arg2);
 void func_80102168(StgRec *arg0, s32 arg1, StgInitA *arg2);
 extern u32 D_8010D570[];
 extern u32 D_8010D5A8[];
-void func_801036E0(u8 *, void *);
+void func_801036E0(StgRec *, StgInitA *);
 extern u32 D_8010D5D8[];
-typedef void StgFn3(StgRec *, s32 *, u8 *);
+typedef void StgFn3(StgRec *, s32 *, StgInitA *);
 void func_801029D4(ObjHdr *h);
 extern u32 D_8010D5E0[];
-void func_80102AD4(StgRec *arg0, s32 *arg1, u8 *arg2);
+void func_80102AD4(StgRec *arg0, s32 *arg1, StgInitA *arg2);
 extern u32 D_8010D714[];
 void func_80103690(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8010D748[];
-void func_801036B8(void *arg0, StgInitB *arg1, s32 arg2);
+void func_801036B8(void *arg0, StgInitA *arg1, s32 arg2);
 void func_8010390C(StgRec *, s32, StgInitA *);
 void func_80103CB8(StgRec *, StgInitA *);
 void func_80103828(ObjHdr *h);
@@ -450,7 +450,6 @@ void Stg_near_actor_step(StgRec *);
  * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
  * of the table whose handler is Stg_near_actor_step), state = 0, f0B = 0 and f09 = f0D & 7 (the mode), starts animation 0 (func_800322A8) and runs
  * Stg_near_actor_step once. Argument: the actor record. Returns nothing. */
-#ifdef NON_MATCHING
 void Stg_near_actor_init(StgRec *actor) {
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;
@@ -476,8 +475,7 @@ void Stg_near_actor_init(StgRec *actor) {
         actor->f158 = 0x2000200;
         size_b = 0x200;
     }
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)actor + 0x15C) = size_b; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, size_b, 0);
     actor->f15E = 0x4210;
     sub->flags = 2;
     sub->f8 = 0;
@@ -505,9 +503,6 @@ void Stg_near_actor_init(StgRec *actor) {
     func_800322A8((u8 *)actor, 0, 0);
     Stg_near_actor_step(actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", Stg_near_actor_init);
-#endif
 
 extern s32 D_8010DC88[];
 extern u32 D_8010E1F0[];
@@ -1851,14 +1846,11 @@ extern u32 D_8010E43C[];
 extern u32 D_8010E468[];
 extern u32 D_8010E47C[];
 
-/* Set-up: sets mask 0x02 of f00; func_8002F9C4(rec, &f03) when f0C == 0, else
- * func_8002F9EC(rec, &f03); f158 = 0x2000200, the word at +0x15C = 0x200, f15E = 0x4210, f78 =
- * 0, pos.y = func_80048E6C(rec), f20 = pos.y << 16, f10 = the address of D_8010E41C, f6E = fB0
- * = fB2 = fAC = 0, fAD = 0xFF. Fills the five words of arg1 from D_8010E428, D_8010E43C,
- * D_8010E47C, 1 and D_8010E468 (indexed by (s8)f0D), then f09 = 0 and f08++. */
-#ifdef NON_MATCHING
+/* Set-up of an st0d actor: registers it (func_8002F9C4 when f0C == 0, else func_8002F9EC), sets the scale words and colour,
+ * pos.y from func_80048E6C, f10 to D_8010E41C and clears its counters; fills the five words of the sub-record (arg1) from the
+ * tables D_8010E428, D_8010E43C, D_8010E47C, 1 and D_8010E468 by (s8)f0D, then f09 = 0 and f08++ (next state). */
 void func_80107EF8(StgRec *rec, void *sub) {
-    u32 *t = (u32 *)sub; /* the five words of the sub-record at 0x348 of the record (PS1-layout) */
+    u32 *words = (u32 *)sub; /* the five words of the sub-record at 0x348 of the record (PS1-layout) */
 
     rec->f00 |= 2;
     if (rec->f0C == 0) {
@@ -1867,8 +1859,7 @@ void func_80107EF8(StgRec *rec, void *sub) {
         func_8002F9EC((u8 *)rec, &rec->f03);
     }
     rec->f158 = 0x2000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is set again below */
     rec->f15E = 0x4210;
     rec->f78 = 0;
     ((StgMove *)rec)->pos.y = func_80048E6C((u8 *)rec);
@@ -1880,17 +1871,14 @@ void func_80107EF8(StgRec *rec, void *sub) {
     rec->fAC = 0;
     rec->fAD = 0xFF;
     /* matching form: `rec->f0D` read 4 times (cached in a local: 24 differing lines, 328 -> 292 B) */
-    t[0] = D_8010E428[rec->f0D];
-    t[1] = D_8010E43C[rec->f0D];
-    t[2] = D_8010E47C[rec->f0D];
-    t[3] = 1;
-    t[4] = D_8010E468[rec->f0D];
+    words[0] = D_8010E428[rec->f0D];
+    words[1] = D_8010E43C[rec->f0D];
+    words[2] = D_8010E47C[rec->f0D];
+    words[3] = 1;
+    words[4] = D_8010E468[rec->f0D];
     rec->f09 = 0;
     rec->f08 = rec->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80107EF8);
-#endif
 
 INCLUDE_RODATA("asm/us/ovl/st0d/nonmatchings/text_80104C9C", D_80100118);
 
@@ -2658,29 +2646,24 @@ void func_8010957C(ObjHdr *hdr) {
     func_80032488(hdr);
 }
 
-/* Sets mask 0x02 of f00, func_8002F9EC(rec, NULL), f158 = 0x2000200, the word at +0x15C =
- * 0x200, f15E = 0x4210, f78 = 0. Then a1[0] = f0C * 10, a1[1] = f0D * 10, a1[2] = (s8)f0E *
- * 10, a1[3] = (s8)f0F, a1[4] = 0 and a1[5] = the halfword at +0x16. */
-#ifdef NON_MATCHING
+/* Sets mask 0x02 of f00, func_8002F9EC(rec, NULL), f158 = 0x2000200, f15C = 0x200 (with the
+ * colour f15E as one word), f15E = 0x4210, f78 = 0. Then a1[0] = f0C * 10, a1[1] = f0D * 10,
+ * a1[2] = (s8)f0E * 10, a1[3] = (s8)f0F, a1[4] = 0 and a1[5] = pos.y. */
 void func_8010964C(StgRec *rec, s16 *out) {
     rec->f00 |= 2;
     func_8002F9EC((u8 *)rec, NULL);
     rec->f158 = 0x2000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: word over f15C and f15E; f15E is stored right after */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is set again below */
     rec->f15E = 0x4210;
     rec->f78 = 0;
     out[0] = rec->f0C * 10;
     out[1] = rec->f0D * 10;
-    out[2] = *(s8 *)&rec->f0E * 10;
-    /* matching form: the `(s8)` cast (without it: 2 differing lines, 200 -> 192 B) */
+    /* matching form: both `(s8)` casts (without the first: 1 differing line; without the second: 2 differing lines, 200 -> 192 B) */
+    out[2] = (s8)rec->f0E * 10;
     out[3] = (s8)rec->f0F;
     out[4] = 0;
-    out[5] = *(u16 *)((u8 *)rec + 0x16); /* PS1-layout */
+    out[5] = rec->pos.y;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010964C);
-#endif
 
 extern s16 D_800BBCF8[];
 
@@ -2704,38 +2687,33 @@ void func_80109714(StgRec *r, StgTabRec *h) {
 }
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and sets fAD = fAC. When f08 == 0: sets mask
- * 0x02 of f00, func_8002F9C4(h, 0), f158 = 0x02000200, the word at +0x15C = 0x42100200, f78 =
- * 0, fAC = 0, fAD = 0xFF, f08++. Then when fAC != fAD: func_800322A8(h, fAC, 0) and return,
+ * 0x02 of f00, func_8002F9C4(h, 0), f158 = 0x02000200, f15C = 0x200 and f15E = 0x4210 (one word),
+ * f78 = 0, fAC = 0, fAD = 0xFF, f08++. Then when fAC != fAD: func_800322A8(h, fAC, 0) and return,
  * else func_80032488(h). */
-#ifdef NON_MATCHING
 void func_80109834(ObjHdr *h) {
-    u8 fac;
+    u32 animation;
 
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    ((StgRec *)h)->fAD = (u8)((StgRec *)h)->fAC;
+    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
     if (((StgRec *)h)->f08 == 0) {
-        ((StgRec *)h)->f00 = (u8)(((StgRec *)h)->f00 | 2);
+        ((StgRec *)h)->f00 = ((StgRec *)h)->f00 | 2;
         func_8002F9C4((u8 *)h, (u8 *)0);
         ((StgRec *)h)->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)h + 0x15C) = 0x42100200; /* PS1-layout */
+        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0x4210);
         ((StgRec *)h)->f78 = 0;
         ((StgRec *)h)->fAC = 0;
         ((StgRec *)h)->fAD = 0xFF;
-        ((StgRec *)h)->f08 = (u8)(((StgRec *)h)->f08 + 1);
+        ((StgRec *)h)->f08 = ((StgRec *)h)->f08 + 1;
     }
-    fac = (u8)((StgRec *)h)->fAC;
-    if (fac != ((StgRec *)h)->fAD) {
-        func_800322A8((u8 *)h, (s32)fac, 0);
+    animation = (u8)((StgRec *)h)->fAC; /* matching form: the `(u8)` cast (without it: 1 differing line) */
+    if (animation != ((StgRec *)h)->fAD) {
+        func_800322A8((u8 *)h, (s32)animation, 0);
         return;
     }
     func_80032488(h);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109834);
-#endif
 
 /* Sets mask 0x02 of f00, func_8002F9C4(rec, NULL), pos.x = -0x4B0, pos.z = -0xED, pos.y =
  * func_80048E6C(rec). Clears the words at +0x44, 0x48, 0x54, 0x58, 0x64, 0x74 and f70; f158 =

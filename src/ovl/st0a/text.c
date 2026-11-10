@@ -1431,7 +1431,7 @@ void func_80102658(StgRec *r) {
         } else {
             r->f56 = ret;
         }
-        *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: state and f0B together; separate byte stores change eight lines and the size */
+        STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
         /* fall through */
     case 0:
         r->fAC = 4;
@@ -1584,7 +1584,7 @@ s32 func_80102B50(StgRec *rec) {
                     fx->f20 = rec->f180[D_80115934[i]].vz;
                 }
                 rec->f09 = 3;
-                *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: halfword over state and f0B */
+                STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             }
             if (sub->flags & 8) {
                 sub->fA += cnt;
@@ -1597,7 +1597,7 @@ s32 func_80102B50(StgRec *rec) {
                     rec->f09 = (r & 0xFFFF0000) ? 1 : 2;
                     sub->fA = 0;
                 }
-                *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: halfword over state and f0B */
+                STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             } else {
                 func_8001A050(0xA0, &rec->pos);
             }

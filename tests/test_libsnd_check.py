@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 sys.path.insert(0, str(ROOT / "tools"))
 import libsnd_check as lc  # noqa: E402
+from ninja_state import out_of_date  # noqa: E402
 
 PROGRAM = ROOT / "build/pc/pc_sndtest"
 
@@ -261,7 +262,8 @@ def test_main_keeps_a_malformed_recording_a_setup_error(capsys):
     assert rc == 2 and "setup error" in out and "SKIP" not in out
 
 
-needs_program = pytest.mark.skipif(not PROGRAM.is_file(), reason="build/pc/pc_sndtest is not built (make pc)")
+needs_program = pytest.mark.skipif(not PROGRAM.is_file() or out_of_date("build/pc/pc_sndtest", "build/pc/build.ninja"),
+                                   reason="build/pc/pc_sndtest is missing or older than its sources (make pc, or ninja -f build/pc/build.ninja build/pc/pc_sndtest)")
 
 
 @pytest.fixture(autouse=True)
@@ -415,6 +417,31 @@ def test_local_size_tables_parse_and_deduplicate_synthetic_headers(tmp_path, mon
         assert lc.local_vag_tables() == {(2, 2, 0xE20 + 0x2000, 0x2000): {sizes}}
     finally:
         lc.local_vag_tables.cache_clear()
+
+
+def test_local_vab_payload_skips_the_sector_pad(monkeypatch, tmp_path):
+    """The stored payload pads the head to a sector: the logical VAB is the head, then the body from the next sector, whole."""
+    from types import SimpleNamespace
+    import mmlarc
+    dat = tmp_path / "extract/us/disc/CDDATA/DAT"
+    dat.mkdir(parents=True)
+    (dat / "TEST.BIN").write_bytes(b"synthetic archive placeholder")
+    body = bytes(range(1, 65)) * 8                  # 512 bytes, one VAG of 64 units, no zero byte
+    head = bytearray(0xC20)                         # one stored program: head 0xC20, so the body starts at 0x1000
+    put(head, 12, 0xC20 + len(body), 4)
+    put(head, 18, 1, 2)
+    put(head, 22, 1, 2)
+    put(head, 0xA22, 64, 2)
+    stored = bytes(head) + bytes(0x1000 - 0xC20) + body + bytes(0x800 - len(body))
+    chunk = SimpleNamespace(header=SimpleNamespace(type=5), payload=stored)
+    monkeypatch.setattr(mmlarc, "walk_archive", lambda data: [chunk])
+    monkeypatch.setattr(lc, "ROOT", tmp_path)
+    lc.local_vab_payloads.cache_clear()
+    try:
+        found = lc.local_vab_payloads()[(1, 1, 0xC20 + len(body), len(body))]
+    finally:
+        lc.local_vab_payloads.cache_clear()
+    assert list(found.values()) == [bytes(head) + body]
 
 
 @needs_program
@@ -678,3 +705,135 @@ def test_score_key_is_address_bank_and_count(monkeypatch, tmp_path):
 def test_score_names_differ_per_open():
     a, b = c(5, "SsSepOpen", (0x8013B000, 4, 2, 0), v0=0), c(9, "SsSepOpen", (0x8013B000, 4, 1, 0), v0=0)
     assert lc.score_name(a) != lc.score_name(b)
+
+
+# ---- --require-evidence: the D9 S13 acceptance cannot succeed on an empty comparison ----
+
+def test_required_evidence_makes_a_missing_recording_a_failure_and_the_smoke_stays_a_skip(capsys):
+    args = ["--json", str(ROOT / "build" / "pc" / "libsnd-no-such" / "libsnd.json"), "--no-build",
+            "--program", str(ROOT / "build" / "pc" / "libsnd-no-such" / "prog")]
+    assert lc.main(args) == 0 and "pc-libsnd: SKIP (" in capsys.readouterr().out
+    assert lc.main(args + ["--require-evidence"]) == 1
+    out = capsys.readouterr().out
+    assert "pc-libsnd: FAIL (required evidence missing:" in out and "is missing" in out and "SKIP" not in out
+
+
+def test_required_evidence_makes_a_missing_extract_a_failure(capsys, tmp_path, monkeypatch):
+    work = ROOT / "build" / "pc" / "libsnd-pytest"
+    work.mkdir(parents=True, exist_ok=True)
+    j = work / "libsnd.json"
+    j.write_text(json.dumps(doc([c(1, "SsUtGetVagAddr", (0, 0, 0, 0), v0=0x1010)])))
+    monkeypatch.setattr(lc, "dat_dir", lambda: tmp_path / "no-extract")
+    args = ["--json", str(j), "--out", str(work), "--no-build", "--program", str(work / "no-such-prog")]
+    assert lc.main(args) == 0 and "SKIP" in capsys.readouterr().out
+    assert lc.main(args + ["--require-evidence"]) == 1
+    out = capsys.readouterr().out
+    assert "pc-libsnd: FAIL (required evidence missing: no extracted DAT archives" in out and "SKIP" not in out
+
+
+def test_the_gover_acknowledged_list_loads_with_the_exact_known_counts():
+    acks = lc.load_acknowledged(ROOT / "config" / "pc_libsnd_gover_acknowledged.yaml")
+    assert {k: (e["count"], e["ours"], e["redux"]) for k, e in acks.items()} == {"SpuGetKeyStatus": (403, 0, [1, 3]), "SsIsEos": (73, 1, [0])}
+
+
+def evidence_doc():
+    """bank_doc with one sequencer voice record: all the evidence the mode asks for (tick 1's key on, call 11, keys voice 0)."""
+    d = bank_doc()
+    d["schema"] = 2
+    d["keys"] = [{"frame": 5, "on": True, "mask": 1, "inner": 11, "pc": 0}]
+    d["voices"] = [{"frame": 5, "voice": 0, "key": 0, "vl": 0x3FFF, "vr": 0x3FFF, "pitch": 0x1000, "addr": 0x1010, "adsr1": 0x80FF,
+                    "adsr2": 0x1FC0, "repeat": 0}]
+    return d
+
+
+def run_evidence(monkeypatch, capsys, tmp_path, document, *extra):
+    """The check under --require-evidence --bank-diagnostic on a bank fixture (the diagnostic flag must not relax the evidence): the
+    list acknowledges the one return the tickless replay gets wrong, when the recording has that return, so a FAIL is the evidence's."""
+    work = ROOT / "build" / "pc" / "libsnd-pytest"
+    work.mkdir(parents=True, exist_ok=True)
+    (work / "libsnd.json").write_text(json.dumps(document))
+    polls = [x for x in document["calls"] if x["fn"] == "SsIsEos"]
+    functions = {"SsIsEos": {"reason": "t", "count": 1, "ours": 1, "redux": [0]}} if polls and polls[-1]["v0"] == 0 else {}
+    a = tmp_path / "ack.yaml"
+    a.write_text(yaml.safe_dump({"functions": functions}))
+    files = {lc.bank_name(BANK_VAB): bank_vh(), lc.score_name(bank_doc()["calls"][3]): bank_sep()}
+    monkeypatch.setattr(lc, "bank_files", lambda d: (files, ""))
+    rc = lc.main(["--no-build", "--json", str(work / "libsnd.json"), "--out", str(work), "--acknowledged", str(a), "--bank-diagnostic",
+                  *extra])
+    return rc, capsys.readouterr().out
+
+
+@needs_program
+def test_required_evidence_passes_when_everything_was_really_compared(monkeypatch, capsys, tmp_path):
+    rc, out = run_evidence(monkeypatch, capsys, tmp_path, evidence_doc(), "--require-evidence")
+    assert rc == 0, out
+    assert "pc-libsnd: PASS (" in out and "EVIDENCE MISSING" not in out
+    assert "required evidence libsnd:" in out and "native EOS 1" in out and "recorded sequencer voice record 1" in out
+
+
+@needs_program
+def test_required_evidence_fails_with_no_compared_return_where_the_smoke_passes(tmp_path, monkeypatch, capsys):
+    only_void = doc([c(1, "SsInit", v0=60), c(2, "SsSetStereo"), c(3, "SsSetMVol", (127, 127, 0, 0))], vabs=[])
+    work = ROOT / "build" / "pc" / "libsnd-pytest"
+    work.mkdir(parents=True, exist_ok=True)
+    (work / "libsnd.json").write_text(json.dumps(only_void))
+    a = tmp_path / "ack.yaml"
+    a.write_text(yaml.safe_dump({"functions": {}}))
+    args = ["--no-build", "--json", str(work / "libsnd.json"), "--out", str(work), "--acknowledged", str(a)]
+    assert lc.main(args) == 0 and "0 returns compared" in capsys.readouterr().out      # the old behaviour, kept for the smoke
+    assert lc.main(args + ["--require-evidence"]) == 1
+    out = capsys.readouterr().out
+    assert "EVIDENCE MISSING libsnd: no return compared" in out and "EVIDENCE MISSING libsnd: no bank replay" in out and "PASS" not in out
+
+
+@needs_program
+def test_required_evidence_fails_when_the_bank_replay_is_absent(monkeypatch, capsys, tmp_path):
+    work = ROOT / "build" / "pc" / "libsnd-pytest"
+    work.mkdir(parents=True, exist_ok=True)
+    (work / "libsnd.json").write_text(json.dumps(doc()))
+    a = tmp_path / "ack.yaml"
+    a.write_text(yaml.safe_dump({"functions": {}}))
+    monkeypatch.setattr(lc, "bank_files", lambda d: (None, "the fixture has no bank"))
+    args = ["--no-build", "--json", str(work / "libsnd.json"), "--out", str(work), "--acknowledged", str(a)]
+    assert lc.main(args) == 0 and "pc-libsnd: PASS (" in capsys.readouterr().out
+    assert lc.main(args + ["--require-evidence"]) == 1
+    out = capsys.readouterr().out
+    assert "EVIDENCE MISSING libsnd: no bank replay" in out and "pc-libsnd: FAIL (required evidence missing:" in out
+
+
+def no_recorded_key_on(d):
+    for x in d["calls"]:
+        if x["from"] == "lib" and x["ra"] == lc.SEP_RA_TICK_ON:
+            x["args"][1] = 0
+
+
+def no_recorded_voice(d):
+    d["voices"] = []
+
+
+def no_natural_end(d):
+    for x in d["calls"]:
+        if x["fn"] == "SsIsEos":
+            x["v0"] = 1
+
+
+@needs_program
+@pytest.mark.parametrize("damage,what", [(no_recorded_key_on, "recorded sequencer key on"), (no_recorded_voice, "recorded sequencer voice record"),
+                                         (no_natural_end, "recorded natural end")])
+def test_required_evidence_fails_on_a_recording_without_keys_voices_or_an_end(monkeypatch, capsys, tmp_path, damage, what):
+    d = evidence_doc()
+    damage(d)
+    rc, out = run_evidence(monkeypatch, capsys, tmp_path, d, "--require-evidence")
+    assert rc == 1 and f"EVIDENCE MISSING libsnd: no {what}" in out and "PASS" not in out and "pc-libsnd: FAIL (required evidence missing:" in out
+    rc, out = run_evidence(monkeypatch, capsys, tmp_path, d)
+    assert rc == 0 and "pc-libsnd: PASS (" in out
+
+
+@needs_program
+@pytest.mark.parametrize("strip,what", [(lambda t: dict(t, ticks=[]), "native sequencer key on"), (lambda t: dict(t, voices=[]), "native sequencer voice record"),
+                                        (lambda t: dict(t, plays=[p for p in t["plays"] if p[0] != "eos"]), "native EOS")])
+def test_required_evidence_fails_on_a_native_replay_without_keys_voices_or_an_eos(monkeypatch, capsys, tmp_path, strip, what):
+    real = lc.parse_trace
+    monkeypatch.setattr(lc, "parse_trace", lambda text: strip(real(text)))
+    rc, out = run_evidence(monkeypatch, capsys, tmp_path, evidence_doc(), "--require-evidence")
+    assert rc == 1 and f"EVIDENCE MISSING libsnd: no {what}" in out and "PASS" not in out

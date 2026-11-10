@@ -267,7 +267,7 @@ void func_8010A2A4(StgRec *rec) {
     rec->f58 = 0;
     *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
     *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     rec->f70 = 0;
     *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
     rec->f00 |= 6;
@@ -699,7 +699,7 @@ void func_8010B064(StgRec *rec) {
         fx->f14 = 0x3D48000E;
         fx->f22 = 0x40;
         fx->f23 = 0x20;
-        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
+        STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         switch ((s8)fx->f0C) {
         case 0:
             fx->f18 = 0x2E000080;
@@ -723,7 +723,7 @@ void func_8010B064(StgRec *rec) {
         fx->f08 = 3;
         fx->f18 = 0x2E000080;
         fx->f26 = 0x10;
-        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
+        STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f24 = 0x28;
         return;
     case 3:
@@ -732,7 +732,7 @@ void func_8010B064(StgRec *rec) {
         fx->f23 = 0x60;
         fx->f08 = 4;
         fx->f09 = 0xC;
-        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
+        STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f18 = 0x2E808080;
         fx->f26 = 0;
         lifetimes = D_801000E4;
@@ -748,7 +748,7 @@ void func_8010B064(StgRec *rec) {
         fx->f08 = 3;
         fx->f18 = 0x2E000080;
         fx->f09 = 0;
-        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
+        STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f26 = 0;
         fx->f24 = 0x28;
         fx->kind |= 0x20;

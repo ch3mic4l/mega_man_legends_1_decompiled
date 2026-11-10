@@ -5997,6 +5997,36 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | --- | --- | --- | --- |
 | `src/ovl/st0b/text_80101270.c` | `Stg_near_actor_init` (shortened); `func_8010295C`, `func_80102AA8`, `func_80102BDC`, `func_801035D0`, `func_801041A8` (FUNCTIONAL notes gone) | `func_8010295C`, `func_80102AA8`, `func_80102BDC`, `func_801035D0`, `func_801041A8` (local to `tab`, as in the m7-ptrpass1 handlers) | none: what the +0x4E0 scripts animate is not known |
 | `src/ovl/st06/text_801142A8.c` | `func_8011611C`, `func_8011620C`, `func_80116304`, `func_80116394`, `func_80116488`, `func_80116570`, `func_8011680C`, `func_80116994` (FUNCTIONAL notes gone) | `func_8011680C` (parameter `h` to `r`) | none |
+## m7-st19tail1 r1
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80107724` | `st19/text.c` | kept | parameter `r` to `rec` | types `GameStageMark` (Game_work +0x78: flag byte `active`, the `word` whose bytes 1..2 name a stage) and `St19Tail348` (`spawnPos` = the record's pos at init) |
+| `func_80105724` | `st1d/text_801033E4.c` | shortened | `s` to `group`, `v` to `life`, `y` to `height` | none |
+| `Stg_init_animated_object` | `st08/text_801077AC.c` | kept | `words`, `tail` added with the types | types `St08Words70`, `St08AnimTail` (`anim`, `count`, `index`: `func_80108180` steps them) |
+| `func_801055A4` | `st08/text_80102498.c` | kept | `obj` to `helper` | type `St08Helper` (`parent` = the spawning actor's address, kind 0x1F) |
+| `func_80105C2C` | `st08/text_80102498.c` | shortened | `words` added with the type | none |
+| `Stg_init_inward_slide` | `st08/text_80102498.c` | kept | `words` added with the type | none |
+| `func_801078B8` | `st00/text_80106B10.c` | shortened | `c` to `child` | none |
+
+## m7-selfstore2 r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80122764` | `st05/text_8011A194.c` | family's short form | none | none |
+| `func_80112638` | `st0a/text_8010F1F0.c` | family's short form | none | none |
+| `func_80102C7C` | `st13/text.c` | family's short form | none | none |
+| `func_80105FC4` | `st14/text_801011D4.c` | shortened, as st1d `func_80105724` | `s` to `group`, `v` to `life`, `y` to `height` | none |
+## m7-retry21a r1
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_8010EB70` | `ovl/st14/text_8010CB98.c` | rewritten, short | `sub` is `body` | type `St14Countdown` is now `St14Area4E0` (it also holds the distance and the threshold count); fields `target_pos`, `distance`, `threshold_hits` |
+| `func_80110018` | `ovl/st09/text_8010A13C.c` | rewritten, short | `fl` is `flags_tab`, `fv` is `flags`, `m` is `state` | none |
+| `func_8010648C` | `ovl/st00/text_801053B8.c` | rewritten, short | `r` gone, `v` is `hit_points` | `StgRec.fFF` (r2: type `StgTail348W` removed, the function is FUNCTIONAL again and its PC body clears the four bytes at +0x384) |
+| `func_80107D28` | `ovl/st09/text_801059D4.c` | rewritten, short | `sub` is `tail`, `copy` is `unused_fix` | `Stg09Tail` fields `f34`, `f38`; `Q16` gone |
+| `func_80102410` | `ovl/st00/text_801010C4.c` | rewritten, short | `s` is `group`, `v` is `hit_points`, `y` is `height` | none |
+| `func_801035F4` | `ovl/st09/text.c` | rewritten, short | `arg0` is `rec`, `s` is `group`, `v` is `hit_points`, `y` is `height` | none |
 
 ## m7-ptrpass3 r1
 
@@ -6024,3 +6054,43 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | `src/ovl/st1a/text_80113460.c` | `func_80117910`, `func_80117930` (new), `func_80117AB4`, `func_80114DD8`, `func_80115A90` (shortened); `func_80113E04`, `func_80114A7C` (unchanged) (all now MATCHING) | `func_80117910` (`rec` to `owner`, `index` to `script`), `func_80117930` (`record` to `owner`, `index` to `script`) | none: the owner's object kind is not known, and the callers sit in another lane's file (`text_80117BCC.c`) |
 | `src/ovl/st1a/text_80107D68.c` | `func_8010C3CC` (shortened); `func_8010C1C8`, `Stg_near_actor_init` (unchanged) (all now MATCHING) | none (`rec`, `record`, `sub`, `actor`) | none: the object kinds are not known |
 | `src/ovl/st17/text_80101E74.c` | `func_80102B28` (shortened; now MATCHING) | `func_80102B28` (`sc` to `scene`, `a` to `anim`) | none: the object kind is not known |
+
+## m7-retry22a r1
+
+No new names: each function's one-line behaviour is an init step or a store sequence whose role is not known, so `func_` stays.
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80101350` | `st0c/text.c` | kept | none | none |
+| `func_80113C30` | `st00/text_80111718.c` | kept | `e` to `fx` | none |
+| `func_80107130` | `st0b/text_80101270.c` | kept | none | none |
+| `func_80103FC4` | `st0b/text_80101270.c` | kept | none | none |
+| `func_80102F98` | `st0b/text_80101270.c` | kept | none | none |
+| `func_801030BC` | `st0b/text_80101270.c` | kept | none | none |
+| `func_80103DE0` | `st0b/text_80101270.c` | kept | none | none |
+| `func_80117AB4` | `st1a/text_80113460.c` | kept | none | none |
+| `func_80114A7C` | `st1a/text_80113460.c` | scale and colour corrected | none | none |
+| `func_80112134` | `st1a/text_8010C530.c` | scale and colour, `obj` for `rec` | none | none |
+| `func_8011277C` | `st1a/text_8010C530.c` | kept | none | none |
+| `func_8010C1C8` | `st1a/text_80107D68.c` | scale and colour corrected, f78 added | none | none |
+
+## m7-retry22e r1
+
+No new names: the function was already named; its two locals now say which scene byte they keep.
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `Camera_move_start_scene_hold` | `main/game_80037534.c` | shortened, the two bytes named (transition mode +1, state +0) | `old49` to `saved_mode`, `old48` to `saved_state` | none |
+
+## m7-retry22c r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_8010964C` | `st0d/text_80104C9C.c` | kept (the +0x15C store as fields) | none | none |
+| `func_80109834` | `st0d/text_80104C9C.c` | kept | `fac` to `animation` | none |
+| `func_80107EF8` | `st0d/text_80104C9C.c` | shortened | `t` to `words` | none |
+| `Stg_near_actor_init` | `st0d/text_80104C9C.c` | family's form (st10 copy) | none | none |
+| `func_801029D4` | `st0d/text.c` | kept (+0x4E2 as StgInitA f02) | none | none |
+| `func_8010E800` | `st14/text_8010CB98.c` | kept | `r` to `rec` | none |
+| `func_80102104` | `st0e/text_8010148C.c` | kept | none | none |
+| `Stg_near_actor_init` | `st13/text_80104F90.c` | family's form (st10 copy) | none | none |

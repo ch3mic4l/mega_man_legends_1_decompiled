@@ -3237,22 +3237,17 @@ void func_801120E4(StgRec *rec) {
 
 void func_801124D0(StgRec *arg0, StgRec *arg1);
 
-/* Sets mask 0x02 of f00, calls func_8002F9C4(rec, NULL), sets f158 = 0x02000200, the word at
- * +0x15C = 0x42100200 and f78 = 0, increments f08 and calls func_801124D0(obj, tracks). */
-#ifdef NON_MATCHING
+/* Sets mask 0x02 of f00, calls func_8002F9C4(obj, NULL), sets the scale (f158, f15C) to 0x200, the
+ * colour f15E to 0x4210 and f78 = 0, increments f08 and calls func_801124D0(obj, tracks). */
 void func_80112134(StgRec *obj, StgRec *tracks) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E; matching: separate halfword stores f15C = 0x200, f15E = 0x4210 change 13 lines and the size */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f78 = 0;
     obj->f08 = obj->f08 + 1;
     func_801124D0(obj, tracks);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80112134);
-#endif
 
 /* Calls func_801120E4, then func_800322A8(rec, 0, 0) if D_800C4C58 is 1, else
  * func_80032488(rec). On D_800C4C58 of 1 it calls func_80111F60(tracks, 0) and func_80111F40(tracks,
@@ -3398,18 +3393,16 @@ void func_801125F8(ObjHdr *h) {
  * at +0x15C = 0x42100200, f78 = 0, fAC = 1 and fAD = 0xFF. In cursor it clears the halfwords at +2
  * and +0 and sets f0B = 1. It calls func_801130A8(obj, cursor, 1), then sets f08 = 1 and clears
  * f09, state and f0B. */
-#ifdef NON_MATCHING
 void func_8011277C(StgRec *obj, StgRec *unused_scene, StgRec *cursor) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x2000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f78 = 0;
     obj->fAC = 1;
     obj->fAD = 0xFF;
-    *(u16 *)((u8 *)cursor + 0x2) = 0; /* PS1-layout: the halfword over f02 and f03 */
-    *(u16 *)((u8 *)cursor + 0x0) = 0; /* PS1-layout: the halfword over f00 and f01 */
+    STG_SET_BYTE_PAIR(cursor->f02, cursor->f03, 0, 0);
+    STG_SET_BYTE_PAIR(cursor->f00, cursor->f01, 0, 0);
     cursor->f0B = 1;
     func_801130A8(obj, cursor, 1);
     obj->f08 = 1;
@@ -3417,9 +3410,6 @@ void func_8011277C(StgRec *obj, StgRec *unused_scene, StgRec *cursor) {
     obj->state = 0;
     obj->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8011277C);
-#endif
 
 /* Calls D_80132208[f09](obj, scene, cursor). */
 void func_80112818(StgRec *obj, StgRec *scene, StgRec *cursor) {
@@ -3560,7 +3550,7 @@ void func_80112C98(StgRec *obj, StgRec *scene, StgRec *cursor) {
 void func_80112D7C(StgRec *obj, StgRec *scene, StgRec *cursor) {
     if (scene->f09 == 0x20 && scene->f10 == 1) {
         obj->fAC = 6;
-        *(u16 *)((u8 *)cursor + 0x2) = 0; /* PS1-layout; matching: the combined f02/f03 halfword clear (separate named byte clears change twelve listing lines and grow the function from 116 to 120 bytes) */
+        STG_SET_BYTE_PAIR(cursor->f02, cursor->f03, 0, 0);
         func_801130A8(obj, cursor, 2);
         cursor->f0B = 2;
         obj->f09 = 5;
@@ -3621,14 +3611,14 @@ void func_80112F48(StgRec *obj, StgRec *scene, StgRec *cursor) {
     case 0:
         if (scene->f10 == 0x3F) {
             obj->fAC = 7;
-            *(u16 *)((u8 *)cursor + 0x2) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(cursor->f02, cursor->f03, 0, 0);
             obj->state++;
         }
         break;
     case 1:
         if (obj->fA4 == 0xD) {
             obj->fAC = 7;
-            *(u16 *)((u8 *)cursor + 0x2) = 0xD; /* PS1-layout */
+            STG_SET_BYTE_PAIR(cursor->f02, cursor->f03, 0xd, 0);
             obj->state++;
         }
         break;

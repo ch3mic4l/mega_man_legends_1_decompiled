@@ -483,7 +483,6 @@ void func_80102064(ObjHdr *h) {
 void func_801021D4();
 /* Sets up a stage 0e actor: clears its motion words, gives it the hit points of its kind record (byte +8 of D_80098844[f02]), the
  * colour 0x4210 and the address D_801102C8 (in f78 and f10), starts animation 0, then runs its per-frame handler func_801021D4 once. */
-#ifdef NON_MATCHING
 void func_80102104(StgRec *actor, s32 unused1, s32 unused2) {
     s32 hit_points;
 
@@ -492,8 +491,7 @@ void func_80102104(StgRec *actor, s32 unused1, s32 unused2) {
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, NULL);
     actor->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)actor + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* f15E is set again below */
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
     actor->f08 = 1;
     actor->f15E = 0x4210;
@@ -511,9 +509,6 @@ void func_80102104(StgRec *actor, s32 unused1, s32 unused2) {
     actor->f4E = 0x30;
     func_801021D4(actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80102104);
-#endif
 
 /* Per-frame handler. When pos.x is above 0: a record from func_80031618() gets flag = 5, kind = 0x80, f3 = 0x40 and the 8 bytes at f180[1]; func_8010D9F8(0, 1, 2, f180 + 1), (0, 2, 2, ...) and (0, 3, 4, ...);
  * a record from func_80031518() gets flag = 1, kind = 0x2A, byte 3 = 1, the 8 bytes at 0x14 and byte 0x0C = 3; func_80052528(arg0); f08 = 2; returns.
@@ -2308,10 +2303,10 @@ void func_801059A8(StgRec *rec) {
 
     *(StgPos *)((u8 *)rec + 0xAC) = rec->pos; /* PS1-layout */
     *(u32 *)((u8 *)rec + 0x54) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x58) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f58, rec->f5A, 0, 0);
     *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
     *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     rec->f70 = 0;
     *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
     rec->f54 = 0x400;
@@ -2414,7 +2409,7 @@ done:
     if ((dy < 0 ? -dy : dy) < 0x80 && dx * dx + dz * dz < 0x400) {
         func_8001A008(5, 0, 0);
         obj->f09 = 4;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* state and f0B as one halfword, PS1-layout */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     }
 }
 
@@ -3326,7 +3321,7 @@ void func_801078A8(StgRec *rec) {
     rec->f58 = 0;
     *(s32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
     *(s32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     rec->f70 = 0;
     *(s32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
     rec->f00 |= 6;
@@ -3425,7 +3420,7 @@ void func_80107C94(StgRec *object) {
     *(u16 *)&object->f58 = 0;
     *(u32 *)((u8 *)object + 0x44) = 0; /* PS1-layout */
     *(u32 *)((u8 *)object + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)object + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(object->f64, object->f66, 0, 0);
     *(u32 *)((u8 *)object + 0x70) = 0; /* PS1-layout */
     *(u32 *)((u8 *)object + 0x74) = 0; /* PS1-layout */
     object->f00 |= 6;
@@ -3644,7 +3639,7 @@ void func_8010834C(StgRec *rec) {
     rec->f58 = 0;
     *(s32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout: f44 as s32 */
     *(s32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout: f48 as s32 */
-    *(s32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: f64 as s32 */
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     rec->f70 = 0;
     *(s32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout: f74 as s32 */
     *(u8 *)rec |= 6;
@@ -3914,7 +3909,7 @@ void func_80108D30(StgRec *rec) {
     rec->f58 = 0;
     *(s32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
     *(s32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     rec->f70 = 0;
     *(s32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
     rec->f00 |= 2;

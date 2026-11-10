@@ -50,7 +50,7 @@ void func_8010FF90(StgRec *r) {
             return;
         }
     } else {
-        r->f330 = (s16)(r->f330 - 1);
+        r->f330 = r->f330 - 1;
         switch (r->state) {
         case 0:
             if (grp->f08 == 0) {
@@ -110,7 +110,7 @@ void func_8010FF90(StgRec *r) {
                 r->state = r->state + 1;
             }
             if (r->f44 < 0) {
-                r->f44 = (s16)(r->f44 + 0x10);
+                r->f44 = r->f44 + 0x10;
             } else {
                 ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
                 ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
@@ -120,7 +120,7 @@ void func_8010FF90(StgRec *r) {
             return;
         case 4:
             if (grp->f08 == 0) {
-                *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+                STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
                 grp->f04 |= 0x801;
             }
             break;
@@ -237,7 +237,7 @@ void func_80110514(StgRec *r) {
                 r->f09 = 0;
                 r->f330 = 0xF;
             }
-            *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
         }
         break;
     }
@@ -409,7 +409,7 @@ s32 func_80110AF0(StgRec *r) {
         group->f04 = (group->f04 & 0xFFFD) | 4;
         r->f08 = 2;
         r->f09 = 1;
-        *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
+        STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
     }
     return 1;
 }

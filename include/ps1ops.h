@@ -11,6 +11,14 @@
  * PS1_SRAV(x, n): the same for a right shift whose count comes from data (srav/srlv; the signedness of x picks which).
  * The right-shift form of PS1_SLLV (st0e func_8010E8A0); the user's ruling of 2026-11-01 allows it in MATCHING code.
  *
+ * PS1_SET_HALF_PAIR(lo_field, hi_field, lo, hi) / PS1_SET_BYTE_PAIR(...): set two adjacent fields of one record together
+ * where the original writes the pair as one store (a word over two halfwords, a halfword over two bytes). PS1 (also
+ * PERMUTER and M2CTX, which parse the plain C): that one store, with the cast only here; PC: two plain stores. Limits:
+ * both fields on the same base, adjacent, the pair aligned, no negative low half. The user's ruling of 2026-11-08
+ * (docs/lane-rules.md) allows them in MATCHING code; stage code also names them STG_SET_HALF_PAIR / STG_SET_BYTE_PAIR
+ * (include/ovl/stgrec.h). Hand-written cast stores stay refused (devicelint D14); there is no macro for a wide store
+ * that names one field.
+ *
  * PS1_SP_BELOW(limit): nonzero when the stack pointer is below `limit` (an unsigned compare of $sp, func_80017820). On
  * the PS1 it is one `sltu` in a volatile asm statement, which cc1 keeps before the return (a register-variable $sp lets
  * cc1 move the compare into the return's delay slot: docs/hard.md). On the PC the game runs on the host's stack, which
@@ -28,6 +36,14 @@
 #else
 #define PS1_SLLV(x, n) ((x) << (n))
 #define PS1_SRAV(x, n) ((x) >> (n))
+#endif
+
+#ifdef VERSION_PC
+#define PS1_SET_HALF_PAIR(lo_field, hi_field, lo, hi) ((lo_field) = (lo), (hi_field) = (hi))
+#define PS1_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) ((lo_field) = (lo), (hi_field) = (hi))
+#else
+#define PS1_SET_HALF_PAIR(lo_field, hi_field, lo, hi) (*(u32 *)&(lo_field) = (u32)(lo) | ((u32)(hi) << 16))
+#define PS1_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) (*(u16 *)&(lo_field) = (u16)((u32)(lo) | ((u32)(hi) << 8)))
 #endif
 
 #if !defined(VERSION_PC) && !defined(PERMUTER) && !defined(M2CTX)

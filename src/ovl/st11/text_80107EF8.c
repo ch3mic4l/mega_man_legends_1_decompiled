@@ -179,7 +179,7 @@ void func_80107EF8(StgRec *h) {
         obj->f09 = 1;
         obj->f22 = 0x40;
         obj->f23 = 0x20;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B */
+        STG_SET_BYTE_PAIR(obj->f0A, obj->f0B, 0, 0);
         switch ((s8)obj->f0C) {
         case 0:
             obj->f18 = 0x2E000080;
@@ -202,7 +202,7 @@ void func_80107EF8(StgRec *h) {
         obj->f08 = 3;
         obj->f18 = 0x2E000080;
         obj->f26 = 0x10;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->f0A, obj->f0B, 0, 0);
         obj->f24 = 0x28;
         obj->f09 = obj->f3; /* re-reads f3 after the stores: a local copy of the kind changes the code (12 differing lines) */
         break;
@@ -212,7 +212,7 @@ void func_80107EF8(StgRec *h) {
         obj->f23 = 0x60;
         obj->f08 = 4;
         obj->f09 = 0xC;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->f0A, obj->f0B, 0, 0);
         obj->f18 = 0x2E808080;
         obj->f26 = 0;
         f24_values = D_8010006C;
@@ -228,7 +228,7 @@ void func_80107EF8(StgRec *h) {
         obj->f08 = 3;
         obj->f18 = 0x2E000080;
         obj->f09 = 0;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->f0A, obj->f0B, 0, 0);
         obj->f26 = 0;
         obj->f24 = 0x28;
         obj->kind |= 0x20;

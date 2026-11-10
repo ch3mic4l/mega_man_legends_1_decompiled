@@ -667,19 +667,21 @@ needs_project = pytest.mark.skipif(
 @needs_project
 def test_real_main_top_is_asm_and_unblocked():
     top, info = nxt.run(ROOT, "main", 10, use_dupes=False)
-    assert 0 < len(top) == min(10, info["candidates"] - info["blocked"] - info["hard"])   # the main pool is nearly done
+    assert len(top) == min(10, info["candidates"] - info["blocked"] - info["hard"])       # empty since 22e446514, befe1c3d7 and d74f885d5: main has no asm left
     units = {u["name"]: u for u in progress.load_units(ROOT)}
+    main_units = [u for u in units.values() if u["category"] == "main"]
+    assert info["candidates"] == sum(tier == "asm" for u in main_units for tier, _ in progress.measure_unit(ROOT, u).values())
     for c in top:
         assert not c.blocked and progress.measure_unit(ROOT, units[c.unit])[c.name][0] == "asm"
     assert "func_8001FCE4" not in [c.name for c in top]                     # already C
-    assert top[0].score >= top[-1].score
+    assert not top or top[0].score >= top[-1].score
 
 
 @needs_project
 def test_real_main_blocked_functions_are_the_4_mod_8_tables_and_strings_behind_a_blob():
     top, info = nxt.run(ROOT, "main", 5000, include_blocked=True, use_dupes=False)
     blocked = [c for c in top if c.blocked]
-    assert len(blocked) == info["blocked"] and blocked
+    assert len(blocked) == info["blocked"]
     assert all("T8" in r or "INCLUDE_RODATA blob" in r for c in blocked for r in c.blocked)
     marked = [c for c in top if c.blocked or c.hard]        # `rank` puts the blocked and the HARD ones after the rest
     assert [c.name for c in top][: len(top) - len(marked)] == [c.name for c in top if not (c.blocked or c.hard)]
@@ -698,14 +700,14 @@ def test_real_callee_factor_is_the_same_under_category_and_unit_selection():
 
 
 def test_real_logo_and_a_link_unit_run():
-    top, info = nxt.run(ROOT, "logo", 3, include_blocked=True, use_dupes=False)      # what is left of LOGO is hard
-    assert top and info["blocked"] == 0
+    top, info = nxt.run(ROOT, "logo", 3, include_blocked=True, use_dupes=False)      # none left since aebe75437 (func_80011DA8)
+    assert len(top) == min(3, info["candidates"]) and info["blocked"] == 0
     links = sorted({u["name"].split("/")[0] for u in progress.load_units(ROOT) if u["category"] == "ovl-stage"})
-    for link in links:                                          # the first stage link unit with an open function
+    for link in links[:3]:                                      # the first with an open function; only three, as an empty pool walks every link (97 s)
         top, _ = nxt.run(ROOT, link, 3, include_blocked=True, use_dupes=False)
         if top:
             break
-    assert top and all(c.unit.split("/")[0] == link for c in top)
+    assert all(c.unit.split("/")[0] == link for c in top)                            # no stage link unit has an open function now
 
 
 @needs_project
@@ -713,7 +715,7 @@ def test_cli_exit_codes_and_json(capsys):
     assert nxt.main(["--segment", "nope", "--no-dupes"]) == 2
     assert nxt.main(["--segment", "logo", "-n", "2", "--all", "--json", "--no-dupes"]) == 0
     out = json.loads(capsys.readouterr().out)
-    assert len(out["functions"]) == 1 and out["info"]["segment"] == "logo"     # func_80011DA8, LOGO's last asm
+    assert len(out["functions"]) == min(2, out["info"]["candidates"]) and out["info"]["segment"] == "logo"
 
 
 @needs_project
@@ -724,7 +726,7 @@ def test_real_logo_hard_functions_are_left_out_and_listed_with_all():
     assert not logged & {c.name for c in top}
     every, info = nxt.run(ROOT, "logo", 50, include_blocked=True, use_dupes=False)
     hard = {c.name for c in every if c.hard}
-    assert "func_80011DA8" in hard and info["hard"] == len(hard)
+    assert hard <= logged and info["hard"] == len(hard)                         # func_80011DA8 is logged but FUNCTIONAL since aebe75437: not a candidate
 
 
 def test_unit_g_is_the_files_own(tmp_path):

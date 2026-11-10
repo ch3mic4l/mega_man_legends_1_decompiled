@@ -1717,25 +1717,24 @@ void func_80113BF0(StgRec *rec) {
     rec->f38.z = src->f38.z;
 }
 
-/* Spawns a kind-1 effect (sub-kind 4) at the record's f38 x and z, y 0. */
+/* Spawns a kind-1 effect (sub-kind 4) at the record's f38 x and z, y 0.
+ * FUNCTIONAL: the stores in the original's order (f1E clear, then the f38.x copy) build a nop after the f38.x load, 108 B vs 104 B
+ * (the load cannot rise above the f1E store); f1C first matches but swaps two independent stores (review m7-retry22a r1). */
 #ifdef NON_MATCHING
 void func_80113C30(StgRec *rec) {
-    StgFx *e;
-    u16 x;
-    e = (StgFx *)func_80031618();
-    if (e != NULL) {
-        e->kind = 1;
-        e->f2 = 4;
-        e->f3 = 0;
-        e->f0C = 4;
-        e->f0D = 0;
-        /* device: carry temp across a store, refused 2026-11-02 */
-        x = rec->f38.x;
-        e->f1E = 0;
-        e->f1C = x;
-        e->f20 = rec->f38.z;
-        e->f08 = 0;
-        e->f09 = 0;
+    StgFx *fx;
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 4;
+        fx->f3 = 0;
+        fx->f0C = 4;
+        fx->f0D = 0;
+        fx->f1E = 0;
+        fx->f1C = rec->f38.x;
+        fx->f20 = rec->f38.z;
+        fx->f08 = 0;
+        fx->f09 = 0;
     }
 }
 #else

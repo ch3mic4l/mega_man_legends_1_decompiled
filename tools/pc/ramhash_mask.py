@@ -37,7 +37,8 @@ the implicit MIPS REL addend read from the object's section contents, `rel_adden
 every distinct high half of its symbol's HI16 relocations in the same section, one target per high half (a single distinct high half
 gives one exact addend; ramexcl r5: no register or dataflow analysis)) of the game objects' relocations; a reference reaches the symbol's own span and the one byte
 each addend computes; an addend that cannot be determined reaches the whole candidate data interval (every address of main_DATA_START
-..main_BSS_END, below the symbol too: no candidate is masked), as does a reference through a data section symbol (the link places it);
+..main_BSS_END, below the symbol too: no candidate is masked), as does a reference through a data section symbol that the link map does not place (`<objects>.map`: a placed one reaches
+that object's own section span and the byte its addend computes; the fallback warns on stderr, since it empties the mask);
 the storage they reach is every definition of every reached name, by address span (an unsized symbol is one byte, so an alias
 or an interior address reaches the object it sits in), followed through the data objects' relocations (a game-referenced table that holds
 the address of a library variable reaches it) to a fixpoint; a site that cannot be resolved exactly is followed conservatively (kept
@@ -64,6 +65,7 @@ Only addresses, counts and bit masks: no game bytes.
 """
 import argparse
 import hashlib
+import re
 import sys
 from pathlib import Path
 
@@ -240,7 +242,7 @@ def data_range(table, elf):
     return one("main_DATA_START"), one("main_BSS_END")
 
 
-SECTION_REF = "<own data section>"   # `Ref.target` of a reference through a data section symbol (never a symbol of the ELF)
+SECTION_REF = "<own data section>"   # `Ref.target` of a reference through a data section symbol (never a symbol of the ELF); `Ref.span` is its place
 
 
 class Ref:
@@ -253,20 +255,21 @@ class Ref:
     A tuple = several possible addends (a reused LO16 whose high half is ambiguous): the reference reaches each. None = it could not
     be determined (an unpaired HI16, a relocation type not decoded, a site outside the section's contents): the reference then
     reaches the whole candidate data interval, below the symbol too (`_reach_spans`). A branch or `jal` target (types 26 and PC16) is code: its
-    addend is 0 here, the reference protects the symbol's own span."""
+    addend is 0 here, the reference protects the symbol's own span. `span`, for a `SECTION_REF` only: (address, size) of the object's own
+    section as the link map places it; None = not placed, the reference reaches everything."""
 
-    __slots__ = ("kind", "target", "src", "delta", "exact", "addend")
+    __slots__ = ("kind", "target", "src", "delta", "exact", "addend", "span")
 
-    def __init__(self, kind, target, src=None, delta=0, exact=True, addend=0):
-        self.kind, self.target, self.src, self.delta, self.exact, self.addend = kind, target, src, delta, exact, addend
+    def __init__(self, kind, target, src=None, delta=0, exact=True, addend=0, span=None):
+        self.kind, self.target, self.src, self.delta, self.exact, self.addend, self.span = kind, target, src, delta, exact, addend, span
 
     def __repr__(self):
-        return f"Ref({self.kind}, {self.target!r}, {self.src!r}, {self.delta}, {self.exact}, {self.addend})"
+        return f"Ref({self.kind}, {self.target!r}, {self.src!r}, {self.delta}, {self.exact}, {self.addend}, {self.span})"
 
 
 R_MIPS_32, R_MIPS_26, R_MIPS_HI16, R_MIPS_LO16, R_MIPS_GPREL16, R_MIPS_PC16 = 2, 4, 5, 6, 7, 10
-# sections whose symbols are the object's own storage at an address the objects do not give (the link places them): a reference through
-# one of these cannot be resolved here
+# sections whose symbols are the object's own storage at an address the objects do not give: the link places them, so a reference through
+# one of these is resolved through the link map (`read_map_placements`) or not at all
 DATA_SECTIONS = (".data", ".sdata", ".bss", ".sbss", ".scommon", "COMMON")
 
 
@@ -358,14 +361,55 @@ def _data_site_symbol(defined, off):
     return name, off - value, False
 
 
-def reference_edges(objects_dir, stats=None):
+_MAP_INPUT_SECTION = re.compile(r"^ (\.[A-Za-z_.]+|COMMON)\s+0x([0-9a-fA-F]+)\s+0x([0-9a-fA-F]+)\s+(\S.*?)\s*$")
+
+
+def read_map_placements(map_path):
+    """{(object file name, section): [(object path as the map spells it, address, size)]}: where a GNU ld map places the input sections of
+    `DATA_SECTIONS` (only below "Linker script and memory map": the block above it lists discarded sections at address 0). An unreadable
+    or absent map is {} and places nothing."""
+    try:
+        with open(map_path, encoding="utf-8", errors="replace") as f:
+            lines = f.read().splitlines()
+    except OSError:
+        return {}
+    out = {}
+    linked = False
+    for line in lines:
+        if line.startswith("Linker script and memory map"):
+            linked = True
+        m = _MAP_INPUT_SECTION.match(line) if linked else None
+        if m and m[1] in DATA_SECTIONS:
+            out.setdefault((m[4].rsplit("/", 1)[-1], m[1]), []).append((m[4], int(m[2], 16), int(m[3], 16)))
+    return out
+
+
+def map_placement(placements, rel, section, size):
+    """(address, size) of section `section` of the object `rel` (its path under the objects directory; the map's path ends with it), or
+    None: not in the map, placed at two different places, matching two objects, or a size other than the object's `size` (a map older
+    than the object: its addresses say nothing about this build)."""
+    found = {(a, z) for p, a, z in placements.get((rel.rsplit("/", 1)[-1], section), ()) if p == rel or p.endswith("/" + rel)}
+    if len(found) != 1:
+        return None
+    place = next(iter(found))
+    return place if place[1] == size else None
+
+
+def reference_edges(objects_dir, stats=None, map_path=None):
     """[Ref] over the relocations of every object under `objects_dir` (section symbols, whose names start with '.', are not names).
     The library objects (`LIBRARY_OBJECTS`) give 'lib' references and every other object outside `data/` gives 'game' ones (the C units,
     which also hold the still-INCLUDE_ASM functions' code). The data objects (`data/*.o`: the link's .data, .sdata, .bss and rodata
     definitions) give 'data' references, each with the data symbol that holds it (`Ref.src`): a pointer table's entries are reached
-    through the table, so what the game reaches is decided by following them (`select_psyq_only`)."""
+    through the table, so what the game reaches is decided by following them (`select_psyq_only`). A reference through an object's own data
+    section symbol is placed through the link map, `map_path` (default: `<objects_dir>.map`, where the link writes it); one the map does not
+    place is a `Ref` with no span, and one warning line on stderr says so, because it empties the psyq-only mask. `stats`, a dict, also gets
+    the counts section-placed and section-unplaced."""
     from elftools.elf.elffile import ELFFile
     root = Path(objects_dir)
+    map_path = Path(map_path) if map_path is not None else Path(str(objects_dir).rstrip("/") + ".map")
+    placements = read_map_placements(map_path)
+    unplaced = {}
+    placed = 0
     objs = sorted(root.rglob("*.o"))
     if not objs:
         raise MaskError(f"{objects_dir}: no object files (make first)")
@@ -403,10 +447,16 @@ def reference_edges(objects_dir, stats=None):
                         sym = symtab.get_symbol(r["r_info_sym"])
                         name = sym.name
                         if not name or name.startswith("."):
-                            if (sym["st_info"]["type"] == "STT_SECTION" and kind != "lib"
-                                    and elf.get_section(sym["st_shndx"]).name in DATA_SECTIONS):
-                                # the object's own data through its section symbol: the link places it, unknown here
-                                out.append(Ref(kind, SECTION_REF, addend=None))
+                            own = elf.get_section(sym["st_shndx"]) if sym["st_info"]["type"] == "STT_SECTION" else None
+                            if own is not None and kind != "lib" and own.name in DATA_SECTIONS:
+                                span = map_placement(placements, rel, own.name, own["sh_size"])
+                                if span is None:
+                                    # the object's own data through its section symbol, and the link map does not say where it went
+                                    unplaced[f"{rel}({own.name})"] = True
+                                    out.append(Ref(kind, SECTION_REF, addend=None))
+                                else:
+                                    placed += 1
+                                    out.append(Ref(kind, SECTION_REF, addend=addend, span=span))
                             continue
                         if kind == "data":
                             src, delta, exact = _data_site_symbol(defined.get(sec["sh_info"], []), r["r_offset"])
@@ -415,6 +465,12 @@ def reference_edges(objects_dir, stats=None):
                             out.append(Ref(kind, name, addend=addend))
         except OSError as e:
             raise MaskError(f"{o}: {e}") from e
+    if stats is not None:
+        stats["section-placed"], stats["section-unplaced"] = placed, sum(1 for r in out if r.target == SECTION_REF and r.span is None)
+    if unplaced:
+        first = ", ".join(sorted(unplaced)[:3])
+        print(f"ramhash_mask: warning: {map_path} does not place {len(unplaced)} data section(s) referenced through a section symbol ({first}"
+              f"{', ...' if len(unplaced) > 3 else ''}): the psyq-only mask stays empty, every candidate is compared", file=sys.stderr)
     return out
 
 
@@ -468,8 +524,8 @@ def select_psyq_only(table, funcs, lo, end, refs):
     A candidate is a sized, non-function data symbol with one address, named by a library object and not the heap (the symbol that runs
     to `end`). Storage the game can reach is taken **by address, never by name**: the game's roots are the targets (symbol + addend,
     `_reach_spans`: the symbol's span and the one byte its addend computes, also past the symbol's size or inside the neighbour of an
-    unsized symbol; an undetermined addend reaches the whole interval `lo`..`end`, below the symbol too; a tuple of addends reaches each; a reference through a data section symbol,
-    whose place the objects do not give, reaches everything: no candidate) of the game objects' references; a data symbol the game reaches (its name is a root or its span overlaps a reached span) reaches the targets of the
+    unsized symbol; an undetermined addend reaches the whole interval `lo`..`end`, below the symbol too; a tuple of addends reaches each; a reference through a data section symbol
+    reaches that section's span from the link map like a symbol's own span, and when the map does not place it, everything: no candidate) of the game objects' references; a data symbol the game reaches (its name is a root or its span overlaps a reached span) reaches the targets of the
     relocations it holds (the data objects' pointer tables, followed until nothing new is reached; a table symbol whose extent is
     unknown, or a relocation with no symbol before it, counts as reached); every definition of every reached name covers its span (a
     symbol without a size covers its first byte), so an alias, also an unsized one in the middle of a variable, protects the variable
@@ -481,7 +537,10 @@ def select_psyq_only(table, funcs, lo, end, refs):
 
     def reach(r):
         if r.target == SECTION_REF:
-            state["everything"] = True
+            if r.span is None:
+                state["everything"] = True
+            else:
+                spans.extend(_reach_spans({SECTION_REF: (r.span,)}, SECTION_REF, r.addend, lo, end))
             return
         names.add(r.target)
         spans.extend(_reach_spans(table, r.target, r.addend, lo, end))
@@ -928,9 +987,11 @@ def main(argv=None):
         if args.psyq_only:
             table, funcs = elf_symbol_table(args.elf)
             lo, end = data_range(table, args.elf)
-            syms, words = select_psyq_only(table, funcs, lo, end, reference_edges(args.objects))
+            stats = {}
+            syms, words = select_psyq_only(table, funcs, lo, end, reference_edges(args.objects, stats))
             for name, addr, size in syms:
                 print(f"0x{addr:08X} {size:6d} {name}")
+            print(f"psyq-only: {stats['section-placed']} section-symbol reference(s) placed through the link map, {stats['section-unplaced']} not placed")
             print(f"psyq-only: {len(syms)} symbols, {len(words)} words")
             return 0
         entries = load_words(args.excluded)

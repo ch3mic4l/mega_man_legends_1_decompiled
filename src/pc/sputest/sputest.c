@@ -1280,7 +1280,7 @@ static void scene_apply(const MixScene *s) {
         EQ(pc_spu_cd_input(&mix_cd[0][0], s->cd_frames, s->cd_l, s->cd_r), s->cd_frames);
     }
     if (s->reverb) {
-        PcSpuReverb r = { 5, -0x4000, 0x7FFF, ALL_VOICES };
+        PcSpuReverb r = { 5, -0x4000, 0x7FFF, ALL_VOICES, 0 };
 
         pc_spu_reverb_set(&r);
     }
@@ -1611,10 +1611,11 @@ static void test_mix_cd_ring(void) {
     EQ(fifo_drain(9500, 5, 3), -1);
 }
 
-/* The reverb stub: settings stored and read back (EON masked to the 24 voices), cleared by reset, and the render the same. */
+/* The reverb settings: stored and read back (EON masked to the 24 voices), cleared by reset; with the master enable clear and a
+ * zero work area the render is the dry one. */
 static void test_mix_reverb(void) {
     MixScene s = scene_two;
-    PcSpuReverb r = { 3, -100, 200, 0xFFFFFFFFu };
+    PcSpuReverb r = { 3, -100, 200, 0xFFFFFFFFu, 0 };
     PcSpuReverb got;
     static int16_t plain[MIX_FRAMES][2];
 
@@ -1639,6 +1640,225 @@ static void test_mix_reverb(void) {
     EQ(got.mode, 0);
     EQ(got.vol_l, 0);
     EQ(got.on_mask, 0);
+}
+
+/* ---- the reverb unit (D9 S14): vectors from tools/pc/spu_reverb_ref.py ------------------------------------------------- */
+
+#include "reverb_vectors.h"
+
+/* The 44,100 Hz input of a vector's stimulus (the reference's own generator) */
+static void reverb_stimulus(int kind, int n, u32 *seed, s32 *left, s32 *right) {
+    *left = *right = 0;
+    if (kind == RV_IMPULSE_L) {
+        *left = n == 0 ? 0x4000 : 0;
+    } else if (kind == RV_IMPULSE_R) {
+        *right = n == 1 ? 0x4000 : 0;
+    } else {
+        *seed = *seed * 1103515245u + 12345u;
+        *left = (int16_t)(u16)(*seed >> 8);
+        *right = (int16_t)(u16)(*seed >> 14);
+    }
+}
+
+static void reverb_start(u32 mode, int vol_l, int vol_r, u32 on_mask, u32 enable) {
+    PcSpuReverb r;
+
+    pc_spu_reset();
+    r.mode = mode;
+    r.vol_l = (int16_t)vol_l;
+    r.vol_r = (int16_t)vol_r;
+    r.on_mask = on_mask;
+    r.enable = enable;
+    pc_spu_reverb_set(&r);
+}
+
+/* Every vector: the first RV_HEAD non-silent frames and a digest of all RV_FRAMES stereo frames against the Python reference. */
+static void test_reverb_vectors(void) {
+    unsigned i;
+
+    for (i = 0; i < sizeof(reverb_vectors) / sizeof(reverb_vectors[0]); i++) {
+        const ReverbVector *t = &reverb_vectors[i];
+        uint64_t digest = 0xCBF29CE484222325ull;
+        u32 seed = 7;
+        int first = -1;
+        int n, b;
+
+        reverb_start(t->mode, t->vol_l, t->vol_r, ALL_VOICES, 1);
+        for (n = 0; n < RV_FRAMES; n++) {
+            s32 left, right, wet[2];
+
+            reverb_stimulus(t->stimulus, n, &seed, &left, &right);
+            pc_spu_reverb_frame(left, right, wet);
+            if (first < 0 && (wet[0] != 0 || wet[1] != 0)) {
+                first = n;
+            }
+            if (first >= 0 && n - first < RV_HEAD) {
+                EQ(wet[0], t->head[n - first][0]);
+                EQ(wet[1], t->head[n - first][1]);
+            }
+            for (b = 0; b < 2; b++) {
+                digest = (digest ^ (u8)(wet[b] & 0xFF)) * 0x100000001B3ull;
+                digest = (digest ^ (u8)((wet[b] >> 8) & 0xFF)) * 0x100000001B3ull;
+            }
+        }
+        EQ(first, t->first);
+        EQ(digest, t->digest);
+    }
+}
+
+/* Silence in, silence out, on every preset, and the work area stays zero; the types with no preset do nothing. */
+static void test_reverb_silence(void) {
+    static u8 area[PC_SPU_RAM_SIZE];
+    u32 mode;
+    u32 k;
+
+    for (mode = 0; mode < PC_SPU_REVERB_MODES + 2; mode++) {
+        int n;
+        int any = 0;
+
+        reverb_start(mode, 0x7FFF, 0x7FFF, ALL_VOICES, 1);
+        EQ(pc_spu_reverb_active(), mode >= 1 && mode < PC_SPU_REVERB_MODES);
+        for (n = 0; n < 20000; n++) {
+            s32 wet[2];
+
+            pc_spu_reverb_frame(0, 0, wet);
+            any |= wet[0] | wet[1];
+        }
+        EQ(any, 0);
+        EQ(pc_spu_read(0, area, PC_SPU_RAM_SIZE), 0);
+        for (k = 0; k < PC_SPU_RAM_SIZE && area[k] == 0; k++) {
+        }
+        EQ(k, PC_SPU_RAM_SIZE);
+    }
+}
+
+/* Reverb off is bit-identical to the dry render: scene_check compares against its independent dry model each time. */
+static void test_reverb_off_dry(void) {
+    static const struct { u32 mode; int vol; u32 on, enable; } off[] = {
+        { 0, 0x4000, ALL_VOICES, 1 },       /* type 0 */
+        { 2, 0, ALL_VOICES, 1 },            /* output volume 0 */
+        { 2, 0x4000, 0, 1 },                /* no voice in EON */
+        { 2, 0x4000, ALL_VOICES, 0 },       /* master off, zero work area */
+    };
+    static int16_t plain[MIX_FRAMES][2];
+    unsigned i;
+
+    scene_check(&scene_two);
+    memcpy(plain, mix_got, sizeof(plain));
+    for (i = 0; i < sizeof(off) / sizeof(off[0]); i++) {
+        PcSpuReverb r;
+
+        scene_apply(&scene_two);
+        r.mode = off[i].mode;
+        r.vol_l = r.vol_r = (int16_t)off[i].vol;
+        r.on_mask = off[i].on;
+        r.enable = off[i].enable;
+        pc_spu_reverb_set(&r);
+        pc_spu_render(&mix_got[0][0], MIX_FRAMES);
+        EQ(memcmp(plain, mix_got, sizeof(plain)), 0);
+    }
+}
+
+/* The path through pc_spu_render, over a window longer than Studio Small's delay: an EON voice leaves the render dry until the
+ * first echo can arrive and changes it after; a different EON voice gives a different result (only EON voices feed the unit). */
+static void wet_render(u32 on_mask, int vol, int16_t (*out)[2], unsigned frames) {
+    PcSpuReverb r;
+
+    scene_apply(&scene_two);
+    r.mode = 2;
+    r.vol_l = r.vol_r = (int16_t)vol;
+    r.on_mask = on_mask;
+    r.enable = 1;
+    pc_spu_reverb_set(&r);
+    pc_spu_render(&out[0][0], frames);
+}
+
+static void test_reverb_wet_path(void) {
+    enum { FRAMES = 4096 };
+    static int16_t plain[FRAMES][2], only0[FRAMES][2], only1[FRAMES][2];
+    int f, c;
+    int first = -1;
+
+    wet_render(0, 0x4000, plain, FRAMES);
+    wet_render(1u << scene_two.voice[0].v, 0x4000, only0, FRAMES);
+    wet_render(1u << scene_two.voice[1].v, 0x4000, only1, FRAMES);
+    for (f = 0; f < FRAMES && first < 0; f++) {
+        for (c = 0; c < 2; c++) {
+            if (only0[f][c] != plain[f][c]) {
+                first = f;
+            }
+        }
+    }
+    EQ(first >= reverb_vectors[1].first - 8, 1);
+    EQ(first >= 0 && first < FRAMES, 1);
+    EQ(memcmp(only0, only1, sizeof(only0)) != 0, 1);
+}
+
+/* psx-spx: with the master enable clear nothing is written and the reads still reach the output. Enabled, writes stay inside
+ * mBASE..7FFFEh across several wraps of the buffer address. Writing the same type again does not restart the address. */
+static void test_reverb_area(void) {
+    static u8 before[PC_SPU_RAM_SIZE], after[PC_SPU_RAM_SIZE];
+    const u32 base = PC_SPU_RAM_SIZE - 0x1F40;
+    u32 seed = 7;
+    u32 k;
+    int n;
+    int any = 0;
+    int moved = 0;
+
+    reverb_start(2, 0x7FFF, 0x7FFF, ALL_VOICES, 0);
+    for (k = base; k < PC_SPU_RAM_SIZE; k++) {
+        before[k] = (u8)(k * 37 + 11);
+    }
+    EQ(pc_spu_write(base, before + base, PC_SPU_RAM_SIZE - base), 0);
+    EQ(pc_spu_read(0, before, PC_SPU_RAM_SIZE), 0);
+    for (n = 0; n < 2000; n++) {
+        s32 wet[2];
+
+        pc_spu_reverb_frame(0x4000, -0x4000, wet);
+        any |= wet[0] | wet[1];
+    }
+    EQ(pc_spu_read(0, after, PC_SPU_RAM_SIZE), 0);
+    EQ(memcmp(before, after, PC_SPU_RAM_SIZE), 0);
+    EQ(any != 0, 1);
+
+    reverb_start(2, 0x7FFF, 0x7FFF, ALL_VOICES, 1);
+    EQ(pc_spu_write(0, "\x55", 1), 0);
+    EQ(pc_spu_read(0, before, PC_SPU_RAM_SIZE), 0);
+    for (n = 0; n < 3 * 2 * 0x1F40; n++) {
+        s32 left, right, wet[2];
+
+        reverb_stimulus(RV_NOISE, n, &seed, &left, &right);
+        pc_spu_reverb_frame(left, right, wet);
+    }
+    EQ(pc_spu_read(0, after, PC_SPU_RAM_SIZE), 0);
+    EQ(memcmp(before, after, base), 0);
+    for (k = base; k < PC_SPU_RAM_SIZE; k++) {
+        moved += before[k] != after[k];
+    }
+    EQ(moved > 0x1000, 1);
+
+    {
+        static int32_t a[64][2], b[64][2];
+        PcSpuReverb r;
+        int pass;
+
+        for (pass = 0; pass < 2; pass++) {
+            reverb_start(2, 0x4000, 0x4000, ALL_VOICES, 1);
+            for (n = 0; n < 1000; n++) {
+                s32 wet[2];
+
+                pc_spu_reverb_frame(n == 0 ? 0x4000 : 0, 0, wet);
+            }
+            if (pass) {
+                r = pc_spu_reverb_get();
+                pc_spu_reverb_set(&r);
+            }
+            for (n = 0; n < 64; n++) {
+                pc_spu_reverb_frame(0, 0, pass ? b[n] : a[n]);
+            }
+        }
+        EQ(memcmp(a, b, sizeof(a)), 0);
+    }
 }
 
 /* A 0-frame render writes nothing and steps nothing; NULL out does nothing; with every voice off the output is silence. */
@@ -2030,6 +2250,11 @@ int main(int argc, char **argv) {
     test_mix_cd();
     test_mix_cd_ring();
     test_mix_reverb();
+    test_reverb_vectors();
+    test_reverb_silence();
+    test_reverb_off_dry();
+    test_reverb_wet_path();
+    test_reverb_area();
     test_mix_empty();
     test_sweep_linear();
     test_sweep_exponential();

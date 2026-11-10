@@ -4,6 +4,7 @@ needs `make pc` and the probe's file `build/pc/libsnd/libsnd.json`, which `tools
 
     .venv/bin/python tools/pc/libsnd_check.py [--json build/pc/libsnd/libsnd.json --json build/pc/libsnd/libsnd-sep.json]
                                               [--program build/pc/pc_sndtest] [--out build/pc/libsnd] [--acknowledged FILE] [--no-build]
+                                              [--bank-diagnostic] [--require-evidence]
 
 The probe's recorded sequence of calls made by the game's own code (the library's internal calls are left out) is written as
 `build/pc/libsnd/replay.in`; there are two recordings, each replayed on a fresh program (the stubs start from reset): `libsnd.json`, the
@@ -33,6 +34,11 @@ Last line `pc-libsnd: PASS (...)` / `pc-libsnd: FAIL (...)` / `pc-libsnd: SKIP (
 program that exits 2). The SKIP is checked before any build or replay: a recording that does not exist (it is local, from
 `tools/pc/redux_libsnd.py`), or no extract directory while a recording calls SsUtGetVagAddr (both real recordings do: the sample sizes
 come from the extract). The same output-path safety rules as `pc-cd` (tools/pc/cd_check.py).
+
+`--require-evidence` (the D9 S13 acceptance; `make pc-libsnd` stays the optional smoke) turns "nothing to compare" into a failure: exit 1 and
+`pc-libsnd: FAIL (required evidence missing: ...)` for a missing recording or extract (no SKIP), or when any recording has no compared
+return, no bank replay, no recorded or native sequencer key on, no recorded or native sequencer voice record, or no recorded natural end
+or native EOS. `--bank-diagnostic` does not relax it: it only changes how differences are judged, not what must exist.
 """
 import argparse
 import collections
@@ -320,7 +326,9 @@ BANK_DEFAULTS = (0x1000, 0x80FF, 0x1FC0, 0x3FFF, 0x3FFF)      # pitch, ADSR1, AD
 
 @lru_cache(maxsize=1)
 def local_vab_payloads():
-    """{(ps, vs, fsize, VAG table sum * 8): {md5: the file's bytes}} from the local extract (never written into git or the reports)."""
+    """{(ps, vs, fsize, VAG table sum * 8): {md5: the logical VAB}} from the local extract (never written into git or the reports). The stored
+    payload pads the head to a sector and the body starts on the next one (docs/sound-d9-study.md, "Container detail"); the logical VAB
+    is the head followed directly by the body."""
     import hashlib
     from mmlarc import walk_archive
 
@@ -332,10 +340,11 @@ def local_vab_payloads():
             h = chunk.payload
             ps, vs, fsize = (int.from_bytes(h[a:b], "little") for a, b in ((18, 20), (22, 24), (12, 16)))
             end = 0xA20 + 512 * ps
-            if not 1 <= ps <= 128 or len(h) < end or vs > 255 or fsize > len(h):
+            body_at = (end + 0x7FF) & ~0x7FF
+            if not 1 <= ps <= 128 or len(h) < end or vs > 255 or fsize < end or body_at + fsize - end > len(h):
                 continue
             total = sum(int.from_bytes(h[end - 512 + 2*i:end - 510 + 2*i], "little") for i in range(256))
-            body = h[:fsize]
+            body = h[:end] + h[body_at:body_at + fsize - end]
             out[(ps, vs, fsize, total * 8)][hashlib.md5(body).hexdigest()] = body
     return out
 
@@ -502,6 +511,20 @@ def recorded_ticks(doc):
     return out
 
 
+def sequencer_voices(doc):
+    """[(tick, voice record)] of the recording's key-on voice records that a sequencer tick keyed (an SE voice has no tick)."""
+    tick_of, out = {}, []
+    for c in sorted(doc["calls"], key=lambda c: c["seq"]):
+        if c["from"] == "lib" and c["fn"] == "SpuSetKey" and c["ra"] == SEP_RA_TICK_ON:
+            tick_of[c["seq"]] = len(tick_of) + 1
+    for r in doc.get("voices") or []:
+        k = doc["keys"][r["key"]] if 0 <= r["key"] < len(doc.get("keys", [])) else None
+        tick = tick_of.get(k["inner"]) if k else None
+        if tick is not None:
+            out.append((tick, r))
+    return out
+
+
 def key_on_events(ticks):
     """[(tick, voice)] of every voice a tick keys on, in tick order, lowest voice first within a tick."""
     return [(t[0], v) for t in sorted(ticks) for v in range(24) if t[2] >> v & 1]
@@ -624,17 +647,9 @@ def bank_diffs(doc, trace, results):
     if other:
         notes.append(f"SE key ons with other ADSR or volume (reported, not judged): {other}")
     if doc.get("voices"):
-        tick_of = {}
-        for c in sorted(doc["calls"], key=lambda c: c["seq"]):
-            if c["from"] == "lib" and c["fn"] == "SpuSetKey" and c["ra"] == SEP_RA_TICK_ON:
-                tick_of[c["seq"]] = len(tick_of) + 1
         native = {(v[0], v[1]): v for v in trace["voices"]}
         n_cmp = n_other = 0
-        for r in doc["voices"]:
-            k = doc["keys"][r["key"]] if 0 <= r["key"] < len(doc.get("keys", [])) else None
-            tick = tick_of.get(k["inner"]) if k else None
-            if tick is None:
-                continue                                           # an SE voice: its attr line judges it
+        for tick, r in sequencer_voices(doc):                      # an SE voice has no tick: its attr line judges it
             n_cmp += 1
             n = native.get((tick, r["voice"]))
             ident = f"tick {tick} voice {r['voice']}"
@@ -692,9 +707,42 @@ def judge_bank(stem, diffs, back, diagnostic):
     return lines, n_ack, n_bad
 
 
-def bank_pass(out, program, docs, log, names, back=None, diagnostic=False):
+def bank_evidence(doc, trace):
+    """What one bank replay really had to compare: {what: count}, every count must be above 0 under --require-evidence."""
+    return {"recorded sequencer key on": len(key_on_events(recorded_ticks(doc))),
+            "native sequencer key on": len(key_on_events(trace["ticks"])),
+            "recorded sequencer voice record": len(sequencer_voices(doc)),
+            "native sequencer voice record": len(trace["voices"]),
+            "recorded natural end": len(eos_transitions(doc)),
+            "native EOS": sum(1 for p in trace["plays"] if p[0] == "eos")}
+
+
+def evidence_problems(stems, returns, banks):
+    """What --require-evidence misses, per recording: returns {stem: compared returns}, banks {stem: bank_evidence} (replayed ones only)."""
+    out = []
+    for stem in stems:
+        if not returns.get(stem):
+            out.append(f"{stem}: no return compared")
+        if stem not in banks:
+            out.append(f"{stem}: no bank replay")
+            continue
+        out += [f"{stem}: no {what}" for what, n in banks[stem].items() if not n]
+    return out
+
+
+def unavailable(args, reason):
+    """An absent local prerequisite: a SKIP (exit 0) for the optional smoke, a failure under --require-evidence."""
+    if args.require_evidence:
+        print(f"pc-libsnd: FAIL (required evidence missing: {reason})")
+        return 1
+    print(f"pc-libsnd: SKIP ({reason})")
+    return 0
+
+
+def bank_pass(out, program, docs, log, names, back=None, diagnostic=False, evidence=None):
     """The bank replay of every recording that has one, judged (bank_diffs, judge_bank): returns (lines, acknowledged count,
-    unexpected count); the program's own exit 1 (an expectation differs) is a result, not a setup error."""
+    unexpected count); the program's own exit 1 (an expectation differs) is a result, not a setup error. `evidence`, a dict, receives
+    {stem: bank_evidence} of each recording really replayed."""
     back = back or {}
     result = [[], 0, 0]
     built = {}
@@ -733,6 +781,8 @@ def bank_pass(out, program, docs, log, names, back=None, diagnostic=False):
         trace = parse_trace(b_trace.read_text())
         if trace["summary"] is None:
             raise SetupError(f"the bank replay of {stem_of(j)} wrote no summary line to its trace")
+        if evidence is not None:
+            evidence[stem_of(j)] = bank_evidence(doc, trace)
         lines = bank_report(doc, trace)
         print(f"bank replay {stem_of(j)}: {cd_check.last_line(r.stdout)}")
         for ln in lines:
@@ -765,6 +815,9 @@ def main(argv=None):
     ap.add_argument("--no-build", action="store_true", help="do not run ninja for the program first")
     ap.add_argument("--bank-diagnostic", action="store_true",
                     help="print the bank replay's unacknowledged differences as INFO lines instead of failing the check")
+    ap.add_argument("--require-evidence", action="store_true",
+                    help="the D9 S13 acceptance: a missing recording or extract, or a recording with no compared return, no bank replay, "
+                         "no key on, no voice record or no EOS fails (exit 1) instead of skipping or passing")
     args = ap.parse_args(argv)
     args.json = args.json or list(DEFAULT_JSON)
     try:
@@ -790,8 +843,7 @@ def check(args):
                        dirs=[("bank", "*.bin")])
     for j in json_paths:                     # absent local prerequisites are a SKIP (exit 0) before any build or replay work
         if not j.exists():
-            print(f"pc-libsnd: SKIP ({cd_check.label_of(j)} is missing: run tools/pc/redux_libsnd.py, needs make redux)")
-            return 0
+            return unavailable(args, f"{cd_check.label_of(j)} is missing: run tools/pc/redux_libsnd.py, needs make redux")
         if not j.is_file():
             raise SetupError(f"{cd_check.label_of(j)} is not a file")
     acks = load_acknowledged(args.acknowledged)
@@ -807,9 +859,8 @@ def check(args):
             c["src"] = tag
         docs.append((j, doc, calls))
     if not dat_dir().is_dir() and any(needs_extract(calls) for _, _, calls in docs):
-        print(f"pc-libsnd: SKIP (no extracted DAT archives under {cd_check.label_of(dat_dir())}: run make extract; the recordings' "
-              "SsUtGetVagAddr calls and the bank replay need them)")
-        return 0
+        return unavailable(args, f"no extracted DAT archives under {cd_check.label_of(dat_dir())}: run make extract; the recordings' "
+                                 "SsUtGetVagAddr calls and the bank replay need them")
     out.mkdir(parents=True, exist_ok=True)
     if not args.no_build:
         r = subprocess.run(["nice", "-n", "19", "ninja", "-f", str((program.parent / "build.ninja").relative_to(ROOT)), "-j", str(jobs.PC_JOBS),
@@ -819,6 +870,7 @@ def check(args):
     if not program.is_file():
         raise SetupError(f"{cd_check.label_of(program)}: not built")
     all_diffs, compared, ignored, n_calls = [], collections.Counter(), collections.Counter(), 0
+    returns, banks = {}, {}
     with cd_check.open_log(out / "libsnd_check.log") as log:
         for j, doc, calls in docs:
             replay_in, replay_out = (out / n for n in names[j][:2])
@@ -846,6 +898,7 @@ def check(args):
                 return 1
             all_diffs += diffs
             compared.update(cmp_)
+            returns[stem_of(j)] = sum(cmp_.values())
             ignored.update(ign)
             n_calls += len(calls)
         lines, n_ack, n_bad = judge(all_diffs, acks)
@@ -856,12 +909,22 @@ def check(args):
         for ln in lines:
             print(ln)
             log.write(ln + "\n")
-        b_lines, b_ack, b_bad = bank_pass(out, program, docs, log, names, back, args.bank_diagnostic)
+        b_lines, b_ack, b_bad = bank_pass(out, program, docs, log, names, back, args.bank_diagnostic, banks)
     n_cmp = sum(compared.values())
+    missing = evidence_problems([stem_of(j) for j, _, _ in docs], returns, banks) if args.require_evidence else []
+    for ln in missing:
+        print(f"EVIDENCE MISSING {ln}")
     if n_bad or b_bad or any(ln.startswith("DIFF") for ln in lines + b_lines):
         print(f"pc-libsnd: FAIL ({n_bad} of {n_cmp} compared returns differ, {n_ack} acknowledged; bank replay {b_bad} "
               f"unexpected difference(s), {b_ack} acknowledged; log {cd_check.label_of(out / 'libsnd_check.log')})")
         return 1
+    if missing:
+        print(f"pc-libsnd: FAIL (required evidence missing: {len(missing)} item(s), first {missing[0]}; log "
+              f"{cd_check.label_of(out / 'libsnd_check.log')})")
+        return 1
+    if args.require_evidence:
+        for stem in returns:
+            print(f"required evidence {stem}: {returns[stem]} returns compared, " + ", ".join(f"{what} {n}" for what, n in banks[stem].items()))
     bios = "; ".join(recorded_bios(d) for _, d, _ in docs)
     print(f"pc-libsnd: PASS ({len(docs)} recording(s), {n_calls} game calls replayed, {n_cmp} returns compared, {sum(ignored.values())} "
           f"ignored, {n_cmp - n_ack} equal, {n_ack} acknowledged; bank replay {b_ack} acknowledged difference(s); Redux's "

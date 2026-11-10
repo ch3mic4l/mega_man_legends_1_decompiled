@@ -576,11 +576,12 @@ void func_80105694(StgRec *rec) {
         switch (rec->f09) {
         case 8:
             func_80031824((u8 *)rec);
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B together */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         case 5:
         case 6:
         case 7:
+            /* NEEDED (formlint): f03 read here and twice below; cached, 35 differing lines, size 620 -> 612 B. */
             if (rec->f03 < 2) {
                 if (rec->f0C == 0) {
                     goto set_mode_3;
@@ -622,7 +623,7 @@ set_mode_2:
                 func_80107878(rec);
             }
 clear_state:
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B together */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         }
         sub->flags &= 0xFFFE;
@@ -783,8 +784,8 @@ void func_80105BF8(StgRec *rec) {
 void func_80105C64(StgRec *rec) {
     StgSub *sub;
     s32 hit;
-    s16 y;
-    s16 t;
+    s32 y;
+    s16 t; /* NEEDED (formlint): as s32, 14 differing lines, size 352 -> 348 B */
 
     sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
     switch (rec->state) {
@@ -808,7 +809,7 @@ void func_80105C64(StgRec *rec) {
         rec->f20 = (u32)y << 16;
         if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x11) {
             rec->f09 = 0xC;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             return;
@@ -829,8 +830,8 @@ void func_80105C64(StgRec *rec) {
 void func_80105DC4(StgRec *rec) {
     StgSub *sub;
     s32 hit;
-    s16 y;
-    s16 t;
+    s32 y;
+    s16 t; /* NEEDED (formlint): as s32, 8 differing lines, size 336 -> 332 B */
 
     sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
     switch (rec->state) {
@@ -853,7 +854,7 @@ void func_80105DC4(StgRec *rec) {
         rec->f20 = (u32)y << 16;
         if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x11) {
             rec->f09 = 0xC;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             return;
@@ -1621,7 +1622,7 @@ void func_801072F4(StgRec *obj) {
         sub->u38.link = PS1_A(func_80031518());
         if (sub->u38.link == 0) {
             obj->f09 = 0xF;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             obj->f0D = 1;
             return;
         }
@@ -1673,7 +1674,7 @@ void func_801072F4(StgRec *obj) {
             sub->f4 = t;
             if ((s16)t < 0) {
                 obj->f09 = 0xF;
-                *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+                STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
                 obj->f0D = 1;
                 obj->f00 &= 0xFD;
                 return;
@@ -1718,7 +1719,7 @@ void func_8010758C(StgRec *rec) {
         rec->f350 = 0;
         rec->f00 |= 2;
         obj->f09 = 5;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout; matching: the combined state/f0B halfword clear (splitting all three clears into named byte clears changes seventeen listing lines and adds 12 bytes) */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         /* fallthrough */
     case 1:
         sub->f4--;
@@ -1739,7 +1740,7 @@ void func_8010758C(StgRec *rec) {
         rec->f0C = 0;
         sub->f4 = 8;
         obj->f09 = 2;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout; matching: the combined state/f0B halfword clear (splitting all three clears into named byte clears changes seventeen listing lines and adds 12 bytes) */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         /* the table entry is looked up again for each use (a kept pointer takes another register) */
         tgt = PS1_P(StgRec, D_801380A0[(s8)rec->f0E]);
         *(SVECTOR *)((u8 *)tgt + 0xC4) = tgt->f180[0]; /* PS1-layout */
@@ -1760,7 +1761,7 @@ void func_8010758C(StgRec *rec) {
         sub->f4--;
         if (sub->f4 < 0) {
             rec->f09 = 0xF;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout; matching: the combined state/f0B halfword clear (splitting all three clears into named byte clears changes seventeen listing lines and adds 12 bytes) */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             rec->f0D = 1;
             rec->f00 &= 0xFD;
             return;
@@ -1815,18 +1816,18 @@ s32 func_80107878(StgRec *rec) {
     case 3: /* the two arms repeat the tail stores; the original shares them via a jump, cc1 re-merges them */
         rec->f09 = 4;
         rec->f66 = 0x10;
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B together */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         sub->f4 = 0x40;
         break;
     case 4:
         rec->f09 = 4;
         rec->f66 = -0x10;
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B together */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         sub->f4 = 0x40;
         break;
     default:
         rec->f09 = 0;
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B together */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         break;
     }
     return 1;
@@ -1848,13 +1849,14 @@ s32 func_80107978(StgRec *rec) {
     u32 flags = *(u32 *)((u8 *)rec + 0x35C); /* PS1-layout: a word over f35C and f35E */
     u32 step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
     u8 *s2 = (u8 *)rec + 0x348; /* PS1-layout: the tail group, which the compiler reaches through a register */
-    u16 n;
+    u32 n;
     s32 a;
     s16 m; /* narrow copy of the bearing, kept for the match (a separate register) */
 
     if (step != 0) {
         if (flags & 0x38000000) {
             if (rec->f6E <= 0) {
+                /* NEEDED (formlint): sub.flags and f02 read twice each; cached, 17 and 15 differing lines (524 -> 508 / 512 B). */
                 rec->sub.flags = (rec->sub.flags & 0xFFFB) | 8;
                 step = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9];
             }
@@ -1889,7 +1891,7 @@ s32 func_80107978(StgRec *rec) {
                 } else {
                     rec->f09 = 9;
                 }
-                *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+                STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             }
             rec->f15E = 0x7FFF;
         }
