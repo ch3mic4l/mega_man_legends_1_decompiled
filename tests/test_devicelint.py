@@ -722,6 +722,62 @@ def test_d16_resolves_array_element_arguments(body, why):
     assert len(hits) == 1 and why in hits[0][3], hits
 
 
+# review m7-d16macros1 r2 P2: indices and dimensions are C integer constants (Python's int(v, 0) rejected `01` and stopped the run)
+@pytest.mark.parametrize("tok,value", [
+    ("0", 0), ("1", 1), ("10", 10), ("01", 1), ("010", 8), ("00", 0), ("0x1F", 31), ("0X1f", 31), ("2u", 2), ("2U", 2), ("3l", 3),
+    ("3UL", 3), ("3lu", 3), ("010u", 8), ("0x10ll", 16), ("4LLU", 4), (" 7 ", 7),
+    ("08", None), ("09", None), ("0x", None), ("1uu", None), ("1lul", None), ("1.0", None), ("i", None), ("1 + 1", None), ("", None), ("-1", None),
+])
+def test_c_int_follows_c_rules(tok, value):
+    assert devicelint.c_int(tok) == value
+
+
+def test_int_macros_reads_octal_and_drops_what_is_not_c():
+    assert devicelint.int_macros("#define N 010\n#define H 0x10\n#define D 12\n#define B 08\n") == {"N": 8, "H": 16, "D": 12}
+
+
+@pytest.mark.parametrize("body", [
+    "    STG_SET_HALF_PAIR(m->m[0][0], m->m[0][01], 0, 0);",           # the review's call
+    "    STG_SET_HALF_PAIR(m->m[00][02], m->m[01][00], 0, 0);",
+    "    PS1_SET_HALF_PAIR(m->m[1u][1], m->m[1][2UL], 0x1000, 0);",
+])
+def test_d16_accepts_leading_zero_and_suffixed_indices(body):
+    assert d16q(body) == []
+
+
+@pytest.mark.parametrize("body,why", [
+    ("    STG_SET_HALF_PAIR(m->m[010][0], m->m[010][1], 0, 0);", "out of bounds"),     # 010 is 8 (the review's case)
+    ("    STG_SET_HALF_PAIR(m->m[0][03], m->m[1][1], 0, 0);", "out of bounds"),
+    ("    STG_SET_HALF_PAIR(m->m[0][0], m->m[0][08], 0, 0);", "`08` is not a C integer constant"),   # not octal: reported, no traceback
+    ("    STG_SET_HALF_PAIR(m->m[0x][0], m->m[0][1], 0, 0);", "`0x` is not a C integer constant"),
+    ("    STG_SET_HALF_PAIR(m->m[0][0], m->m[0][1uu], 0, 0);", "`1uu` is not a C integer constant"),
+])
+def test_d16_reports_octal_and_unparsable_indices(body, why):
+    hits = d16q(body)
+    assert len(hits) == 1 and why in hits[0][3], hits
+
+
+def test_d16_unparsable_index_does_not_stop_the_run():
+    """A bad index is one finding for its call; the calls after it are still checked."""
+    hits = d16q("    STG_SET_HALF_PAIR(m->m[0][0], m->m[0][08], 0, 0);\n"
+                "    STG_SET_HALF_PAIR(m->m[0][01], m->m[0][2], 0, 0);")
+    assert [("not a C integer constant" in h[3], "not aligned" in h[3]) for h in hits] == [(True, False), (False, True)], hits
+
+
+@pytest.mark.parametrize("decl,why", [
+    ("s16 m[03][03]; s32 t[03];", None),                          # octal bounds read as C reads them
+    ("s16 m[0x3][3u]; s32 t[3];", None),
+    ("s16 m[08][3]; s32 t[3];", "not one member"),                # not a C constant: the layout cannot place m, so refused, not a traceback
+])
+def test_d16_reads_matrix_bounds_by_c_rules(decl, why):
+    src = WIDE + "typedef struct { " + decl + " } MATRIX;\n" + fn("    STG_SET_HALF_PAIR(m->m[0][2], m->m[1][0], 0, 0);", "void f(MATRIX *m)")
+    hits = [h for h in lint(src) if h[2] == "D16"]
+    if why is None:
+        assert hits == []
+    else:
+        assert len(hits) == 1 and why in hits[0][3], hits
+
+
 def test_d16_says_nothing_when_it_cannot_tell():
     assert d16("    *(u32 *)&a->lo = 0;", "void f(Unknown *a)") == []       # an undeclared record
     assert d16("    *(u32 *)((u8 *)a + 4) = 0;", "void f(u8 *a)") == []     # a byte pointer has no fields
@@ -1246,6 +1302,16 @@ def test_classify_matrix_elements(tmp_path, body, fields, macro):
 def test_classify_matrix_elements_take_the_scalar_checks(tmp_path, body, cls, fields, macro):
     r = one(tmp_path, body, header="void f{n}(MATRIX *m)")
     assert (r.cls, r.fields, r.macro) == (cls, fields, macro)
+
+
+@pytest.mark.parametrize("body,cls,fields,macro", [
+    ("    *(u32 *)&m->m[01][01] = 0x1000;", "A1", "m[1][1],m[1][2]", "STG_SET_HALF_PAIR(m->m[1][1], m->m[1][2], 0x1000, 0)"),   # octal: review r2 P2
+    ("    *(u32 *)&m->m[0][02u] = 0;", "A1", "m[0][2],m[1][0]", "STG_SET_HALF_PAIR(m->m[0][2], m->m[1][0], 0, 0)"),
+    ("    *(u32 *)&m->m[0][08] = 0;", "B", "", ""),                                                                         # not a C constant: no traceback
+])
+def test_classify_matrix_indices_by_c_rules(tmp_path, body, cls, fields, macro):
+    r = one(tmp_path, body, header="void f{n}(MATRIX *m)")
+    assert (r.cls, r.fields if cls != "B" else "", r.macro) == (cls, fields, macro)
 
 
 def test_classify_matrix_computed_is_e_and_a_variable_index_has_no_macro(tmp_path):

@@ -1664,12 +1664,36 @@ def _type_layout(ty, bodies, aliases, depth=0):
     return None
 
 
+# One C integer constant: decimal, `0x` hex or leading-zero octal, with an optional `u` / `l` / `ll` suffix in either order.
+C_INT = re.compile(r"(?:0[xX]([0-9a-fA-F]+)|0([0-7]*)|([1-9][0-9]*))(?:[uU](?:ll|LL|[lL])?|(?:ll|LL|[lL])[uU]?)?")
+
+
+def c_int(tok):
+    """The value of one C integer constant token by C's rules (`010` is 8, `0x1F`, `3u`), or None when the token is not one (`08`, `0x`, a name, an
+    expression). Never raises: Python's `int(v, 0)` rejects C octal (`01`) and stopped the whole lint run (review m7-d16macros1 r2 P2)."""
+    m = C_INT.fullmatch(tok.strip())
+    if not m:
+        return None
+    if m.group(1) is not None:
+        return int(m.group(1), 16)
+    if m.group(2) is not None:
+        return int(m.group(2) or "0", 8)
+    return int(m.group(3))
+
+
+def int_macros(raw):
+    """{name: value} of the `#define NAME <integer>` lines of a source text whose value is a C integer constant."""
+    vals = {m.group(1): c_int(m.group(2)) for m in INT_MACRO.finditer(raw)}
+    return {k: v for k, v in vals.items() if v is not None}
+
+
 def _dims_product(dims):
     n = 1
     for d in re.findall(r"\[([^\]]*)\]", dims):
-        if not re.fullmatch(r"\s*(?:0[xX][0-9a-fA-F]+|\d+)\s*", d):
+        v = c_int(d)
+        if v is None:
             return None
-        n *= int(d.strip(), 0)
+        n *= v
     return n
 
 
@@ -1807,7 +1831,7 @@ def field_macro_misuses(fn):
     body = fn.src.lit[fn.lo:fn.hi]
     if not FIELD_MACRO_CALL.search(body):
         return []
-    macros = {m.group(1): int(m.group(2), 0) for m in INT_MACRO.finditer(fn.src.raw)}
+    macros = int_macros(fn.src.raw)
     scope, tables, out = None, None, []
     for m in FIELD_MACRO_CALL.finditer(body):
         end = _group_end(body, m.end() - 1)
@@ -1898,16 +1922,20 @@ def _field_macro_elements(parts, widths, scope, tables, fn):
             return f"`{label}` is an element of a {rec} array (D16 class B: only MATRIX elements may be named, docs/hard-m7-d16study1.md)"
         elem = PRIM_SIZE.get(hit.type) if hit.path is None else None
         dm = re.search(r"\b" + re.escape(name) + r"\s*((?:\[[^\]]*\])+)", bodies[rec][1])
-        dims = [int(x, 0) for x in re.findall(r"\[(0[xX][0-9a-fA-F]+|\d+)\]", dm.group(1))] if dm else []
-        if not elem or not dims or len(dims) != len(re.findall(r"\[", dm.group(1))) or len(dims) != len(indices):
+        dims = [c_int(x) for x in re.findall(r"\[([^\]]*)\]", dm.group(1))] if dm else []
+        if not elem or not dims or None in dims or len(dims) != len(indices):
             return f"`{label}`: the lint cannot read {name}'s element type or bounds"
-        if not all(re.fullmatch(r"0[xX][0-9a-fA-F]+|\d+", v) for v in indices):
-            return f"`{label}`: a variable index, so the element's offset is unknown"
+        values = [c_int(v) for v in indices]
+        for v, x in zip(indices, values):
+            if x is None and v[:1].isdigit():
+                return f"`{label}`: `{v}` is not a C integer constant, so the element's offset is unknown"
+            if x is None:
+                return f"`{label}`: a variable index, so the element's offset is unknown"
         flat = 0
-        for v, d in zip(indices, dims):
-            if int(v, 0) >= d:
+        for x, d in zip(values, dims):
+            if x >= d:
                 return f"`{label}` is out of bounds ({name} is {name}" + "".join(f"[{d}]" for d in dims) + ")"
-            flat = flat * d + int(v, 0)
+            flat = flat * d + x
         units.append((label, hit.off + elem * flat, elem))
     width = sum(widths)
     if units[0][1] % width:
@@ -2020,20 +2048,21 @@ def type_sizes(src_text, include_dir=None):
         for dp, _, fns in os.walk(include_dir):
             texts += [read_text(os.path.join(dp, fn)) for fn in fns if fn.endswith(".h")]
     for t in texts:
-        for m in re.finditer(r"PS1_LAYOUT\s*\(\s*(\w+)\s*,\s*(0[xX][0-9A-Fa-f]+|\d+)\s*\)", t):
-            sizes[m.group(1)] = int(m.group(2), 0)
+        for m in re.finditer(r"PS1_LAYOUT\s*\(\s*(\w+)\s*,\s*(\w+)\s*\)", t):
+            if c_int(m.group(2)) is not None:
+                sizes[m.group(1)] = c_int(m.group(2))
     for t in texts:
         t = re.sub(r"/\*.*?\*/", "", t, flags=re.S)
         for m in re.finditer(r"typedef\s+struct(?:\s+\w+)?\s*\{([^{}]*)\}\s*(\w+)\s*;", t):
             if m.group(2) in sizes:
                 continue
             total, ok = 0, True
-            for f in re.finditer(r"^\s*(?:unsigned\s+)?([A-Za-z_]\w*)\s+(\**)(\w+)(?:\[(0x[0-9A-Fa-f]+|\d+)\])?\s*;", m.group(1), re.M):
+            for f in re.finditer(r"^\s*(?:unsigned\s+)?([A-Za-z_]\w*)\s+(\**)(\w+)(?:\[(\w+)\])?\s*;", m.group(1), re.M):
                 sz = 4 if f.group(2) else sizes.get(f.group(1))
-                if sz is None:
+                if sz is None or (f.group(4) and c_int(f.group(4)) is None):
                     ok = False
                     break
-                total = (total + sz - 1) // sz * sz + sz * (int(f.group(4), 0) if f.group(4) else 1)
+                total = (total + sz - 1) // sz * sz + sz * (c_int(f.group(4)) if f.group(4) else 1)
             if ok and total:
                 sizes[m.group(2)] = total
     return sizes
@@ -2165,7 +2194,7 @@ def lint_tree(dirs):
 # The classes of docs/hard-m7-d16study1.md, "Step 1". The tests run in this order: C-prim, B, C-wide / C-wide-computed, E, A-neg, A1 / A2.
 D16_CLASSES = ("A1", "A2", "A-neg", "B", "C-wide", "C-wide-computed", "C-prim", "E")
 PRIM_RECORD = re.compile(r"POLY|SPRT|TILE|LINE|Prim", re.I)
-INT_MACRO = re.compile(r"^\s*#\s*define\s+([A-Za-z_]\w*)\s+(0[xX][0-9a-fA-F]+|\d+)\s*$", re.M)
+INT_MACRO = re.compile(r"^\s*#\s*define\s+([A-Za-z_]\w*)\s+(0[xX][0-9a-fA-F]+|\d+)\s*$", re.M)   # converted by c_int (int_macros): `08` is dropped
 LAST_MEMBER = re.compile(r"(.*?)\s*(->|\.)\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*)\Z", re.S)
 BARE_CAST_BASE = re.compile(r"\(\s*([A-Za-z_]\w*)\s*\*\s*\)\s*[A-Za-z_]\w*\Z")
 UNSIGNED = ("u8", "u16", "uint8", "uint16")
@@ -2344,16 +2373,16 @@ def _array_pair(rec, name, indices, width, bodies, tables):
     """(offset, the two adjacent elements as `name[..]` text, or why there is no such pair) of an array member stored through a wide cast; the offset is None
     for a variable index."""
     dm = re.search(r"\b" + re.escape(name) + r"\s*((?:\[[^\]]*\])+)", bodies[rec][1])
-    dims = [int(x, 0) for x in re.findall(r"\[(0[xX][0-9a-fA-F]+|\d+)\]", dm.group(1))] if dm else None
+    dims = [c_int(x) for x in re.findall(r"\[([^\]]*)\]", dm.group(1))] if dm else None
     layout = _record_layout(*bodies[rec], bodies, tables[1])
     hit = next((f for f in layout[2] if f.name == name), None) if layout else None
     elem = PRIM_SIZE.get(hit.type) if hit else None
-    indices = [v.strip() for v in indices]
-    if not dims or not elem or len(dims) != len(indices) or not all(re.fullmatch(r"0[xX][0-9a-fA-F]+|\d+", v) for v in indices):
+    values = [c_int(v) for v in indices]
+    if not dims or None in dims or not elem or len(dims) != len(values) or None in values:
         return None, "variable array index"
     flat = 0
-    for v, d in zip(indices, dims):
-        flat = flat * d + int(v, 0)
+    for x, d in zip(values, dims):
+        flat = flat * d + x
     total, count = 1, width // elem
     for d in dims:
         total *= d
@@ -2530,7 +2559,7 @@ def _d16_word_macro(target, width, rhs, op, prefix):
 def _d16_rows(path, fn):
     """[D16Row] of one function, classes A1 and A2 still `A`."""
     rows, body = [], fn.src.lit[fn.lo:fn.hi]
-    macros = {m.group(1): int(m.group(2), 0) for m in INT_MACRO.finditer(fn.src.raw)}
+    macros = int_macros(fn.src.raw)
     for site in d16_sites(fn):
         after = STORE_AFTER.match(body, site.end)
         op = re.sub(r"\s", "", body[site.end:after.end()])
