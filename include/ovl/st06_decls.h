@@ -349,7 +349,7 @@ extern u8 D_8012BA00;
 extern s16 D_8012BA08;
 extern s16 D_8012BA30;
 extern s16 D_8012BA38;
-extern s32 D_8012BA50[];
+extern StgPos32 D_8012BA50; /* the 16.16 position func_80111EE4 hands func_8002FFC4 */
 extern s16 D_8012BA70;
 extern s16 D_8012BA88;
 extern u16 D_8012BAA0;
