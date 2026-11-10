@@ -6166,3 +6166,9 @@ No new function names: the object kind is not identified.
 | `func_80112DF0` | `st1a/text_8010C530.c` | shortened | none | none (object kind unknown) |
 | `func_80111F40` | `st1a/text_8010C530.c` | rewritten (sibling `func_80117910`'s) | `rec` to `owner`, `arg1` to `script` | none (siblings unnamed) |
 | `func_80111F60` | `st1a/text_8010C530.c` | rewritten (sibling `func_80117930`'s) | `rec` to `owner`, `arg1` to `script` | none (siblings unnamed) |
+
+## m7-retry26c r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80100640` | `st11/text.c` | shortened to four lines (the long version narrated every store) | none (`h`, `obj`, `sub`, `entry18` kept, as in the st05 twin) | none (`func_` kept like st05 `func_8010A860`: the object kind is not known) |
