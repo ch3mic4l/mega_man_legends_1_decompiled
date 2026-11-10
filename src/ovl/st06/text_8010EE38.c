@@ -175,24 +175,22 @@ extern u8 D_80125240[];
  * entry D_80098844[f02] shifted left by 4 when f03 is 0, else by 3; fB0 and fB2 = f6E; f78 = &D_80125240. The mode f08 is
  * 4 when mask 0x02 of f0C is set, else 3 when mask 0x10 is set, else 1; f09 = 0 and the halfword over state and f0B = 0.
  * Then func_800322A8(record, 0, 0) and last f15E = 0x4210. */
-#ifdef NON_MATCHING
 void func_8010F35C(StgRec *r) {
-    u16 type_size; /* halfword copy of f6E: s32/u32 here changes 1 line (formlint) */
-    u8 flags; /* byte copy of f0C: s32/u32 here changes 1 line (formlint) */
+    s16 type_size;
 
     r->f54 = 0;
     r->f58 = 0;
-    *(u32 *)((u8 *)r + 0x64) /* PS1-layout: a word store over two halfwords */ = 0;
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     r->f00 |= 2;
-    func_8002F9C4((u8 *)r, (u8 *)r + 3); /* PS1-layout: the address of f03 */
+    func_8002F9C4((u8 *)r, &r->f03);
     r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f32C = 0x5E;
-    *(u32 *)((u8 *)r + 0x330) /* PS1-layout: a word store over two halfwords */ = 0;
-    *(u32 *)((u8 *)r + 0x334) /* PS1-layout: a word store over two halfwords */ = 0;
+    STG_SET_HALF_PAIR(r->f330, r->f332, 0, 0);
+    STG_SET_HALF_PAIR(r->f334, r->f336, 0, 0);
     r->f340 = 0;
     r->f344 = 0;
-    *(u32 *)&r->f354 = 0;
+    STG_SET_HALF_PAIR(r->f354.x, r->f354.y, 0, 0);
     r->f362 = 0;
     r->f360 = 0;
     /* f02 is read in both arms: caching it in a local changes 9 lines and shrinks the function from 308 to 304 bytes (formlint) */
@@ -201,29 +199,26 @@ void func_8010F35C(StgRec *r) {
     } else {
         r->f6E = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] << 3;
     }
-    type_size = r->f6E;
-    flags = r->f0C;
     r->f78 = PS1_A(D_80125240);
+    /* NEEDED (formlint): f6E read once for fB0 and fB2; rereading it at each store: 13 differing lines, size 308 -> 316 B. */
+    type_size = r->f6E;
     r->fB0 = type_size;
     r->fB2 = type_size;
     /* f09 = 0 is stored in each arm: one store after the if leaves the sb after the call arguments (4 lines differ) */
-    if (flags & 2) {
+    if (r->f0C & 2) {
         r->f08 = 4;
         r->f09 = 0;
-    } else if (flags & 0x10) {
+    } else if (r->f0C & 0x10) {
         r->f08 = 3;
         r->f09 = 0;
     } else {
         r->f08 = 1;
         r->f09 = 0;
     }
-    ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: a halfword over state and f0B */
+    STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
     func_800322A8((u8 *)r, 0, 0);
     r->f15E = 0x4210;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010F35C);
-#endif
 
 /* When mask 2 of f32C is set calls func_80110AF0(); calls the handler D_80125218[f09] (f09 at +0x09); when mask 1 of f32C is
  * set calls func_801107A0(record), clears the halfword over state and f0B and clears mask 1 of f32C; then
