@@ -760,16 +760,12 @@ typedef struct {
 } St0aTail35C;
 PS1_LAYOUT(St0aTail35C, 0x10);
 
-/* Initialiser that sets f00 |= 2, calls func_8002F9C4(rec, NULL), f158 = 0x02000200, the word
- * at +0x15C = 0x200, f15E = 0x4210; clears f54, f58 and the words at +0x64, +0x44, +0x48; f328 =
- * 0xE; clears the words at +0x32C, +0x330, f33C and f340; func_80036478(rec + 0x34C, 0, -0x60);
- * copies pos to +0x35C, clears the word at +0x364 and stores func_80036294(f0C) in the word at
- * +0x368. Reads byte 0x28 of the record found through D_80098844[0] at index f02 and stores it
- * in f6E, fB0 and fB2; sets f78 to the address of D_80115988, f08 = 1, f10 = 0, f09 = 2, the
- * halfword at +0xA = 0, then calls func_800322A8(rec, 0, 0) and func_80104154(rec). */
-void func_80104030(u8 *h) {
-    StgRec *rec = (StgRec *)h;
-    s32 tabval;
+/* Init of a stage object (not known): mask 0x02 of f00, func_8002F9C4, the scale words, colour and f328 = 0xE, func_80036478 on
+ * +0x34C, pos copied to +0x35C, the record func_80036294(f0C) at +0x368, f6E/fB0/fB2 from byte 0x28 of its kind row, f78 = D_80115988,
+ * mode 1 with f09 = 2, the work fields cleared; then animation 0 and func_80104154. */
+void func_80104030(u8 *hdr) {
+    StgRec *rec = (StgRec *)hdr;
+    s32 entry28;
     St0aTail35C *tail = (St0aTail35C *)((u8 *)rec + 0x35C); /* PS1-layout */
 
     rec->f00 |= 2;
@@ -791,15 +787,15 @@ void func_80104030(u8 *h) {
     tail->pos = rec->pos;
     STG_SET_HALF_PAIR(tail->f8, tail->fA, 0, 0);
     tail->link = PS1_A(func_80036294(rec->f0C));
-    tabval = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[0x28]; /* PS1-layout */
+    entry28 = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[0x28]; /* PS1-layout */
     rec->f78 = PS1_A(D_80115988);
     rec->f08 = 1;
     rec->f10 = 0;
     rec->f09 = 2;
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-    rec->f6E = tabval;
-    rec->fB0 = tabval;
-    rec->fB2 = tabval;
+    rec->f6E = entry28;
+    rec->fB0 = entry28;
+    rec->fB2 = entry28;
     func_800322A8((u8 *)rec, 0, 0);
     func_80104154((u8 *)rec);
 }
@@ -2528,13 +2524,11 @@ void func_80107634(ObjHdr *h) {
 }
 
 extern u8 D_80116138[];
-/* Initialiser that sets f54 = 0, f58 = 0, f64 = 0x40, mask 0x02 of f00, calls func_8002F9C4(rec,
- * NULL), sets f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210 and f78 = the address
- * of D_80116138. pos.y = func_80048E6C(rec) with f20 = (u32)(s16)pos.y << 16; f360 = 0xA, f44 =
- * 0x80; clears f6E, fB0, fB2, f10, f362, f364, f74, the words at +0x348 and +0x34C, f46, f48 and
- * the word at +0x350; the word at f354 = 0x80; f09 = 0 and f0C = 0. */
+/* Init of a stage object (not known): f54/f58 = 0, f64 = 0x40, mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210,
+ * f78 = D_80116138; pos.y and the 16.16 f20 take the height func_80048E6C gives; f360 = 0xA, f44 = 0x80, f354.x = 0x80; the work fields (sub,
+ * f350/f352, f362/f364, f6E, fB0, fB2, f10, f74, f46, f48, f09, f0C) are cleared. Same asm in st03, st0a, st0c and st10 (family F92). */
 void func_80107700(StgRec *r) {
-    s32 h;
+    s32 height;
 
     r->f54 = 0;
     r->f58 = 0;
@@ -2545,9 +2539,9 @@ void func_80107700(StgRec *r) {
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = PS1_A(D_80116138);
-    h = func_80048E6C((u8 *)r);
-    r->pos.y = h;
-    r->f20 = (u32)(s32)(s16)h << 0x10;
+    height = func_80048E6C((u8 *)r);
+    r->pos.y = height;
+    r->f20 = (u32)(s32)(s16)height << 0x10;
     r->f360 = 0xA;
     r->f44 = 0x80;
     r->f6E = 0;
