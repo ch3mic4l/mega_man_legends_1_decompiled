@@ -28,8 +28,9 @@ int pc_spu_snap_parse(const char *list, char *err, size_t err_size) {
         }
         p = end;
         if (*p == '-') {
-            hi = strtoul(p + 1, &end, 10);
-            if (end == p + 1 || hi < lo) {
+            p++;
+            hi = strtoul(p, &end, 10);
+            if (end == p || hi < lo) {
                 snprintf(err, err_size, "--spu-snaps: bad range in '%s'", list);
                 return -1;
             }
