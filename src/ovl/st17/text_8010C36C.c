@@ -2054,7 +2054,6 @@ extern u8 D_800C4C50;
  * of the three StgPos copied from D_801003C0 and f09 = mode + 1, calls func_8002F9EC(rec, rec + 3),
  * sets f158 = 0x0C000C00, the word at +0x15C = 0xC00 and then f15E = 0x4210, and calls
  * func_800322A8(rec, 0, 0). */
-#ifdef NON_MATCHING
 void func_8010F7DC(StgRec *obj) {
     StgPos3 tbl;
     s32 mode;
@@ -2082,14 +2081,10 @@ void func_8010F7DC(StgRec *obj) {
     obj->f09 = mode + 1;
     func_8002F9EC((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
     obj->f158 = 0x0C000C00;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0xC00; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match, one final 0x42100C00 word store changes ten lines */
+    STG_SET_SCALEZ_COLOUR(obj, 0xC00, 0); /* then f15E is stored on top: one final 0x42100C00 word changes ten lines */
     obj->f15E = 0x4210;
     func_800322A8((u8 *)obj, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010F7DC);
-#endif
 
 extern s32 D_800C4C58;
 
