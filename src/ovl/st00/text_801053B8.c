@@ -733,16 +733,12 @@ extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as 
 extern u8 D_8011C014[];
 void func_80036478(u8 *, u8, u32);
 
-/* The record tail from +0x348 with the word at +0x384, which func_8010673C counts up in this unit (PS1-layout). */
-typedef struct {
-    u8 pad0[0x3C];
-    u32 f3C;        /* 0x3C (record 0x384) */
-} StgTail348W;
-PS1_LAYOUT(StgTail348W, 0x40);
-
 /* Sets an actor slot up: clears the motion and group words, sets flag 2, the size words 0x200, group flags 0x2C and
  * func_80036478 on +0x36C, takes the hit points from the descriptor table D_80098844 by f02, selects the state
- * handler row D_8011C014, state 1 with animation 0, colour 0x4210 and the byte +0xFF = -1. */
+ * handler row D_8011C014, state 1 with animation 0, colour 0x4210 and the byte +0xFF = -1.
+ * FUNCTIONAL: the asm clears +0x384..+0x387 with one word store, which has no allowed C form yet (question in
+ * docs/hard-m7-retry21a.md); the PC body clears the four bytes one by one. */
+#ifdef NON_MATCHING
 void func_8010648C(StgRec *rec) {
     s32 hit_points;
 
@@ -755,7 +751,10 @@ void func_8010648C(StgRec *rec) {
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     STG_SET_HALF_PAIR(rec->f37C, rec->f37E, 0x1000, 0);
     STG_SET_HALF_PAIR(rec->f380, rec->f382, 0x1000, 0);
-    ((StgTail348W *)((u8 *)rec + 0x348))->f3C = 0; /* PS1-layout */
+    rec->pad384[0] = 0;
+    rec->f385 = 0;
+    rec->pad386[0] = 0;
+    rec->f387 = 0;
     rec->sub.flags = 0x2C;
     STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
     STG_SET_HALF_PAIR(rec->f350, rec->f352, 0, 0);
@@ -775,6 +774,9 @@ void func_8010648C(StgRec *rec) {
     rec->f15E = 0x4210;
     rec->fFF = -1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_8010648C);
+#endif
 
 extern u32 D_8011C00C[];
 s32 func_8003648C(void *, u8 *);
