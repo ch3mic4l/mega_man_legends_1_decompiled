@@ -6016,3 +6016,11 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | `src/ovl/st17/text_8010C36C.c` | `func_8010F41C` (rewritten short; now MATCHING); `func_8010F23C`, `func_8010F7DC` (unchanged, now MATCHING) | `func_8010F41C` (`h` to `block`) | none: the object kind is not known |
 | `src/ovl/st18/text.c` | `func_80100AE8` (shortened, proposal kept), `func_80101A40` (fix.x / fix.z) (both now MATCHING) | none | none: handler-table owners not read |
 | `src/ovl/st1a/text_80117BCC.c` | `func_80118560` (parameter name in the comment; now MATCHING) | none | none: the init block's meaning is not known |
+
+## m7-retry23d r1
+
+| File | Commented | Functions with renamed locals/parameters | Names given |
+| --- | --- | --- | --- |
+| `src/ovl/st1a/text_80113460.c` | `func_80117910`, `func_80117930` (new), `func_80117AB4`, `func_80114DD8`, `func_80115A90` (shortened); `func_80113E04`, `func_80114A7C` (unchanged) (all now MATCHING) | `func_80117910` (`rec` to `owner`, `index` to `script`), `func_80117930` (`record` to `owner`, `index` to `script`) | none: the owner's object kind is not known, and the callers sit in another lane's file (`text_80117BCC.c`) |
+| `src/ovl/st1a/text_80107D68.c` | `func_8010C3CC` (shortened); `func_8010C1C8`, `Stg_near_actor_init` (unchanged) (all now MATCHING) | none (`rec`, `record`, `sub`, `actor`) | none: the object kinds are not known |
+| `src/ovl/st17/text_80101E74.c` | `func_80102B28` (shortened; now MATCHING) | `func_80102B28` (`sc` to `scene`, `a` to `anim`) | none: the object kind is not known |

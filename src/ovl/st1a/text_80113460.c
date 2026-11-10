@@ -847,10 +847,9 @@ void func_80114CB8(ObjHdr *header) {
     }
 }
 
-/* Init step: f00 |= 2 (mask 0x02), func_8002F9C4(rec, 0), f158 = 0x02000200, the word over f15C
- * and f15E = 0x200 and then f15E = 0x4210, fAC = 1, f78 = 0, fAD = 0xFF. Clears the halfwords at
- * +0 and +2 and the byte at +0x12 of cursor, calls func_801157D8 and func_80115800 with index 0,
- * clears f09, state and f0B, and increments f08. */
+/* Init step: f00 mask 0x02, func_8002F9C4, scale 0x200, colour 0x4210, animation 1 (fAC, fAD = 0xFF), f78 = 0;
+ * clears the cursor's f00, f02 and f12, starts its two scripts at index 0 (func_801157D8, func_80115800),
+ * clears f09, state and f0B and advances f08. */
 void func_80114DD8(StgRec *record, void *unused, void *cursor_data) {
     StgMsgCur *cursor = (StgMsgCur *)cursor_data;
 
@@ -1255,10 +1254,7 @@ void func_80115970(ObjHdr *header) {
     }
 }
 
-/* Init step as in func_80114DD8: f00 |= 2 (mask 0x02), func_8002F9C4(rec, 0), f158 = 0x02000200,
- * the word over f15C and f15E = 0x200 and then f15E = 0x4210, fAC = 1, f78 = 0, fAD = 0xFF; clears
- * the halfwords at +0 and +2 and the byte at +0x12 of cursor; calls func_801165AC and func_801165D4
- * with index 0; clears f09, state and f0B; f08++. */
+/* Init step as func_80114DD8, with the script starters func_801165AC and func_801165D4. */
 void func_80115A90(StgRec *record, void *unused, void *cursor_data) {
     StgMsgCur *cursor = (StgMsgCur *)cursor_data;
 
@@ -2289,23 +2285,25 @@ typedef struct {
 } StgScriptPair;
 PS1_LAYOUT(StgScriptPair, 0xC);
 
-/* Starts script track 0 of `rec`'s track pair: position and wait 0, script = D_80132B2C[index]. */
-void func_80117910(StgRec *rec, s32 index) {
-    StgScriptPair *tracks = (StgScriptPair *)rec;
+/* Starts script track 0 of the owner's track pair (func_80117950 runs it): position and wait 0, script =
+ * D_80132B2C[script]. Called by the owner's stage handlers. */
+void func_80117910(StgRec *owner, s32 script) {
+    StgScriptPair *tracks = (StgScriptPair *)owner;
 
     tracks->pos0 = 0;
-    tracks->tab0 = D_80132B2C[index];
+    tracks->tab0 = D_80132B2C[script];
     tracks->wait0 = 0;
 }
 
 extern u32 D_80132BAC[];
 
-/* Starts script track 1 of `record`'s track pair: position and wait 0, script = D_80132BAC[index]. */
-void func_80117930(void *record, s32 index) {
-    StgScriptPair *tracks = (StgScriptPair *)record;
+/* Starts script track 1 of the owner's track pair, as func_80117910 does track 0: position and wait 0,
+ * script = D_80132BAC[script]. */
+void func_80117930(void *owner, s32 script) {
+    StgScriptPair *tracks = (StgScriptPair *)owner;
 
     tracks->pos1 = 0;
-    tracks->tab1 = D_80132BAC[index];
+    tracks->tab1 = D_80132BAC[script];
     tracks->wait1 = 0;
 }
 
@@ -2344,8 +2342,8 @@ void func_80117950(StgRec *record, s32 cur) {
     }
 }
 
-/* f00 |= 2 (mask 0x02), func_8002F9C4(rec, 0), f158 = 0x02000200, f15C = 0x200 with f15E = 0 (one word in
- * the original) and then f15E = 0x4210, f78 = 0. */
+/* Shared set-up of a stage record: f00 mask 0x02, func_8002F9C4(record, 0), scale 0x200 on all three axes,
+ * colour 0x4210, f78 = 0. Called by func_80117B0C. */
 void func_80117AB4(StgRec *record) {
     record->f00 |= 2;
     func_8002F9C4((u8 *)record, 0);
