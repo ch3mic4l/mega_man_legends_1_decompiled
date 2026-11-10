@@ -1,0 +1,9 @@
+# The return differences of D9 R5, the long stage-music capture (build/pc/libsnd-bgm/libsnd.json, config/pc_r5_bgm.press), in the plain
+# replay, kept on purpose: the list tools/pc/libsnd_bgm.py passes to tools/pc/libsnd_check.py --acknowledged (`make pc-libsnd`; D9 S21,
+# docs/sound-d9-alloc.md, "R5 and S21"). Same format and exact-count rule as config/pc_libsnd_acknowledged.yaml.
+functions:
+  SpuGetKeyStatus:
+    reason: "a replay difference, not a game one: the plain replay cannot feed the key shadow (D9 S8), so the stub answers 0 where the original had the polled voice keyed on (the class of the shared list); the bank replay and the live run have the keys"
+    count: 146
+    ours: 0
+    redux: [1, 3]
