@@ -153,7 +153,7 @@ capture reaches a loop rewind.** Its key ons: 1,273 paired, 824 on Redux's voice
 phase is open: native is one hook early on 79 of 81 score key ons in the scripted route, and the stage score's end is one tick late
 in the game-over replay. Also open: the [A] gain and pan laws, bend rounding and the default controllers (S2 leftovers). The bank loads
 from disc work for the 9 opens recorded. The other 173 VAB occurrences and 74 SEP occurrences have never gone through the native parser
-(`sound_census` checks the formats in Python, not in `libsnd.c`).
+(`sound_census` checks the formats in Python, not in `libsnd.c`). (S16 has since run all of them through it: "S16 census figures".)
 
 **(c) XA.** The game streams XA at the door scene on the play path: `CdControlB` Setmode, Setfilter, Setloc, ReadS from the loader
 `func_8001B89C` (`docs/pc-port.md`, "Buffer phase", item 7). The drive model already routes a real-time audio sector that passes the
@@ -187,7 +187,7 @@ card goes through the BIOS-call HLE on the vblank clock, not through the SPU.
 | # | Task | Content | Files | Acceptance | Test | After | Days | Redux |
 |---|---|---|---|---|---|---|---|---|
 | S15 | **snd-xa1** (implemented: `m7-sndxa1` r1, dispatched by the orchestrator under D9; `docs/pc-port.md`, "XA in `pc_game`") | install the XA sink in `pc_game` (above) and add the XA counters to the audio exit line | `src/pc/game/pc_main.c`, `src/pc/sdl/audio.{h,c}`, `docs/pc-port.md` | on the play path (headless, `--audio-wav`) `xa_to_sink` > 0 at the door scene, `cd_dropped` 0, nonzero WAV samples over those vblanks; `pc_xaplay` unchanged | `pc_selftest` case (a synthetic XA sector reaches `cd_input` through the installed sink); farm play-path run | - | 1–1.5 | none |
-| S16 | **snd-census2** (in work: `m7-sndcensus2`, dispatched by the orchestrator under D9) | every VAB/SEP pair on the disc through the native libsnd: open each bank, play each of the 125 sequences headless for its linear length plus one loop, count rejected opens, tones, VAGs and events | `src/pc/sndtest/sndtest.c` (a `--census` mode reading `extract/`), `tools/sound_census.py` (the join list) | 182 VAB opens and 75 SEP opens accepted, 125 sequences reach EOT, 113 CC99 loops rewind once; figures only, under `build/` | `pc_sndtest` synthetic cases for the new mode; the census run local | - | 1.5–2 | none |
+| S16 | **snd-census2** (implemented: `m7-sndcensus2` r1, dispatched by the orchestrator under D9; figures in "S16 census figures" below) | every VAB/SEP pair on the disc through the native libsnd: open each bank, play each of the 125 sequences headless for its linear length plus one loop, count rejected opens, tones, VAGs and events | `src/pc/sndtest/sndtest.c` (a `--census` mode reading `extract/`), `tools/sound_census.py` (the join list) | 182 VAB opens and 75 SEP opens accepted, 125 sequences reach EOT, 113 CC99 loops rewind once; figures only, under `build/` | `pc_sndtest` synthetic cases for the new mode; the census run local | - | 1.5–2 | none |
 | S17 | **snd-sdl2** | the output's timing: an underrun counter, a prefill of a few vblanks, the latency cap as an option, the late-frame case measured | `src/pc/sdl/audio.{h,c}`, `src/pc/sdl/video.c` (only if the user picks pacing), `docs/pc-port.md` | underruns, drops and latency printed. A 10-minute windowed run (dummy SDL drivers, or the user's window) has 0 underruns at full speed and counted ones for an injected slow frame | `pc_selftest` (`audio_sink_test.c`: the counter, the prefill) | - | 1.5–2 | none |
 | S18 | **snd-phase1** | the [A] first-event phase and group 9: apply R1's sequencer-tick frames and voice-5 ENVX/ENDX | `src/pc/psyq/libsnd_seq.c`, `tools/pc/libsnd_check.py`, `docs/sound-d9-alloc.md` | the scripted route's 81 score key ons on Redux's tick (±0 or a listed reason); group 9 settled [M] or left [?] with the observation | `pc_sndtest`, `make pc-libsnd` | R1 | 1–2 | R1 |
 | S19 | **snd-fix2** | the S2 leftovers: apply R2's fixtures (the volume scales of `SsSetMVol`/`SsSetSerialVol`/`SsSetRVol`, `SpuGetKeyStatus` status 3, `SpuSetKey(2, m)`, the `SsSetMono` fold, the `func_80070694` gain law, the pan law, bend endpoints, default controllers, the `SsUtKeyOnV` hold, a key on/off pair in one tick, a 17-note overflow, tone priority) | `redux/libsnd_probe.lua` (fixture mode), `tools/pc/redux_libsnd.py`, `src/pc/psyq/{libsnd.c,libsnd_seq.c,libspu.c}`, `docs/pc-port.md` | each listed [A] becomes [M] or stays [A] with the fixture that could not tell; `make pc-libsnd` no worse | `pc_sndtest` cases per fixture | R2 | 2–3 | R2 |
@@ -204,6 +204,33 @@ then S21. S20 goes to whichever lane is free when R1, R3 and R4 are in. S23 clos
 
 **Estimate:** 11.5–18 lane-days for S15–S23 in all, on top of S1–S14. That is about 6–9 calendar days on two lanes, not counting
 the wait for the recordings. Of that, S15–S17 (4–5.5 lane-days) need nothing from Redux.
+
+### S16 census figures (`m7-sndcensus2` r1)
+
+`make pc-sndcensus` (2026-11-09, lane3 on 5c7ba8ed5 + 55a4b4383; about 2 min) runs `tools/sound_census.py --join` into
+`pc_sndtest --census`, which reads the archives under `extract/` and writes figures only to `build/pc/sndcensus/census.txt`. Each bank
+is opened and streamed in 0x800-byte parts as the game streams it; each sequence plays alone on a fresh library (the game's
+`SsSetTableSize(..., 4, 4)` and `SsSetReservedVoice(15)`, `SsSepPlay(acc, n, 1, 1)`, a sequencer tick and 735 SPU frames per hook)
+for its linear length plus one loop: to EOT, or through the hook of the second rewind. The join list gives each item's expected
+window from the format (the hook formula of the per-hook budget, the CC99/CC6 loop), and every item matched it: **PASS, 0
+mismatches.**
+
+| item | figure |
+|---|---|
+| join | 182 VAB and 75 SEP occurrences, 125 sequences. 65 SEPs pair with the same-stem bank of their archive, `common2.sep` (INIT_DAT) with `common2.vab` (SUPPORT.BIN), and the 9 `tori00_3.sep` with their archive's slot-3 bank ([A]: a reading of the `_3` suffix; the game's bank comes from its sound command; each score has one note on, and all 9 find a tone in that bank) |
+| VAB opens | **182 of 182 accepted**, 0 rejected; each streamed in exactly ceil(body / 0x800) parts; SPU RAM equal to the body in 182 of 182; 2,109 of 2,109 VAG addresses resolved |
+| tones | 5,276 of 5,282 tone records resolved. The 6 others are `e_lb00b.vab` (ST1A_01, ST1A_02) program 0 tones 7–9, whose key range is empty (low 1, high 0): the library refuses them ([A] bounds rule) and no note can select them, so play is unchanged |
+| SEP opens | **75 of 75 accepted** with every physical sequence, and 75 of 75 at the game's own count (the 7 SEPs that open 1 of 2) |
+| sequences | 125 played: **13 to EOT** (the 12 without a loop and `m_tw01b.sep` sequence 1), **112 loops rewound** at the predicted hook and replayed their body to the second rewind at the predicted hook; 298,225 events, 147,064 note ons, 156,086 matching tones = 156,086 key ons (no layer dropped for want of a voice); 553,180 hooks (2 h 34 min of sound), the longest window 28,207 hooks |
+| untoned notes | 9, all in `m_tw01b.sep` sequence 1: channel 5 keys 37 on drum program 1, which has tones for 36 and 38 but none for 37 (silent under the format's key-range rule) |
+
+**Where the row's acceptance differs, and why.** The row expected 125 sequences at EOT and 113 loops rewinding once. (1) All 113
+CC99 loops on the disc have the count CC6 127 (infinite), so a looping sequence never reaches EOT in play; all 125 reach EOT in the
+open's linear walk (the open validates every stream to its EOT: the 75 accepted opens). (2) `m_tw01b.sep` (ST05_01) sequence 1 opens
+its loop with CC99 20 on channel 2 but sets the count (CC6 127) and closes it (CC99 30) on channel 0. With NRPN per channel (MIDI's
+rule, and the native sequencer's) the count never arms, so the sequence plays to EOT at hook 3,087 (51.5 s) without looping: 112
+loops, not 113. [A] whether the original library keeps the NRPN per channel or per track is not recorded; a capture of that music
+past 51.5 s decides it (R5 could include it). No library defect was found, so none was fixed.
 
 ### Redux recordings wanted (for one approval)
 
