@@ -2090,7 +2090,7 @@ void func_80104F18(StgRec *h) {
         obj->f09 = 1;
         obj->f22 = 0x40;
         obj->f23 = 0x20;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B */
+        STG_SET_BYTE_PAIR(obj->f0A, obj->f0B, 0, 0);
         switch ((s8)obj->f0C) {
         case 0:
             obj->f18 = 0x2E000080;
@@ -2113,7 +2113,7 @@ void func_80104F18(StgRec *h) {
         obj->f08 = 3;
         obj->f18 = 0x2E000080;
         obj->f26 = 0x10;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->f0A, obj->f0B, 0, 0);
         obj->f24 = 0x28;
         obj->f09 = obj->f3; /* re-reads f3 after the stores: a local copy of the kind changes the code (12 differing lines) */
         break;
@@ -2123,7 +2123,7 @@ void func_80104F18(StgRec *h) {
         obj->f23 = 0x60;
         obj->f08 = 4;
         obj->f09 = 0xC;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->f0A, obj->f0B, 0, 0);
         obj->f18 = 0x2E808080;
         obj->f26 = 0;
         size_table = D_801000A4;
@@ -2139,7 +2139,7 @@ void func_80104F18(StgRec *h) {
         obj->f08 = 3;
         obj->f18 = 0x2E000080;
         obj->f09 = 0;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->f0A, obj->f0B, 0, 0);
         obj->f26 = 0;
         obj->f24 = 0x28;
         obj->kind |= 0x20;
@@ -2629,7 +2629,7 @@ void func_801061B4(u8 *h) {
     if (*(u16 *)s & 2) {
         func_80107D64(rec);
     }
-    PS1_FN(StgFn, D_80115A8C[rec->f09])(rec);
+    PS1_FN(StgFn, D_80115A8C[rec->f09])(rec); /* f09 is reread here, not cached in a local: a local changes 24 lines */
     if (*(u16 *)s & 1) {
         switch (rec->f09) {
         case 1:
@@ -2652,7 +2652,7 @@ void func_801061B4(u8 *h) {
             }
             break;
         }
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         rec->f03 &= 0xBF;
         *(u16 *)s &= 0xFFFE;
     }
@@ -2733,7 +2733,7 @@ block_15:
         } else {
 block_16:
             rec->f09 = 3;
-            *(u16 *)((u8 *)rec + 0x0A) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         }
         break;
     }
@@ -2771,6 +2771,7 @@ void func_80106568(StgRec *rec) {
 void func_80106694(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     s32 height;
+    s32 pos_y;
 
     switch (rec->state) {
     case 0:
@@ -2787,11 +2788,12 @@ void func_80106694(StgRec *rec) {
         height = func_80048E6C((u8 *)rec);
         rec->pos.y = height;
         ((StgMove *)rec)->fix.y = (u32)height << 16;
-        if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
+        pos_y = rec->pos.y;
+        if (pos_y - ((StgMove *)rec)->pos2.y >= 0 ? pos_y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - pos_y >= 0x21) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 1;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout; matching: the combined state/f0B halfword clear (two named byte clears change nine listing lines and grow the function by 8 bytes) */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             if (*(u16 *)group & 0x10) {
                 rec->f0E = 4;
             } else {
@@ -2799,7 +2801,7 @@ void func_80106694(StgRec *rec) {
             }
         } else if (*(s32 *)(group + 0x48) & 0xF00) { /* PS1-layout; the arms of the height jump above and of these bits are two copies of the same stores, as the asm has them (not merged into one tail) */
             rec->f09 = 1;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout; matching: the combined state/f0B halfword clear (two named byte clears change nine listing lines and grow the function by 8 bytes) */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             if (*(u16 *)group & 0x10) {
                 rec->f0E = 4;
             } else {

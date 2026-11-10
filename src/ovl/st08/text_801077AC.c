@@ -1888,24 +1888,24 @@ extern u8 D_80113FEC[];
 void func_8010A7E4(StgRec *r, u32 unused) {
     VECTOR scale;
     MATRIX *mat;
-    u8 cur00;
-    u8 cur0c;
+    u32 cur00;
+    u32 cur0c;
 
     *(Bytes8 *)((u8 *)r + 0xAC /* PS1-layout */) = *(Bytes8 *)((u8 *)r + 0x14 /* PS1-layout */);
     r->f02 = 4;
     cur00 = r->f00;
-    cur0c = (u8)r->f0C;
+    cur0c = (u8)r->f0C; /* the (u8) is needed: without it one line differs */
     *(u32 *)((u8 *)r + 0x54) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x58) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f58, r->f5A, 0, 0);
     *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
     *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
     r->f54 = 0;
     r->f58 = 0;
     r->f00 = cur00 | 6;
-    r->f56 = (s16)(((u32)cur0c << 9) & 0xE00);
+    r->f56 = ((u32)cur0c << 9) & 0xE00;
     func_8002F9C4((u8 *)r, (u8 *)r + 3 /* PS1-layout */);
     mat = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
     r->f02 = 0x2F;
@@ -1918,7 +1918,7 @@ void func_8010A7E4(StgRec *r, u32 unused) {
     r->f78 = PS1_A(D_80113FEC);
     r->f10 = 0;
     r->fB4 = 0x808080;
-    r->f08 = (u8)(r->f08 + 1);
+    r->f08 = r->f08 + 1;
 }
 
 /* Empty: the body does nothing. */
@@ -1981,7 +1981,7 @@ void func_8010AA94(StgRec *r) {
     r->f58 = 0;
     *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
     *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
     r->f4C = 2;
