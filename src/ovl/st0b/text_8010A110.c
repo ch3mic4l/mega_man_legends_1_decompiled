@@ -1724,7 +1724,7 @@ void func_8010CC58(ObjHdr *hdr) {
 }
 
 void func_8010CD90(StgRec *);
-extern StgPos32 D_80120350;
+extern StgPos32 D_80120350[];
 
 /* Init: func_8002F9C4(rec, NULL), f158 = 0x02000200, the word at +0x15C = 0x200 then f15E =
  * 0x4210, sub.flags = 0, the word sub.f4 = 0; D_80120350 = fix, f354 = pos, func_8002FFC4(&f354,
@@ -1738,9 +1738,9 @@ void func_8010CC94(StgRec *rec) {
     rec->f15E = 0x4210;
     rec->sub.flags = 0;
     STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
-    D_80120350 = ((StgMove *)rec)->fix;
+    D_80120350[0] = ((StgMove *)rec)->fix;
     rec->f354 = ((StgMove *)rec)->pos;
-    func_8002FFC4((s16 *)&rec->f354, (s32 *)&D_80120350, rec->f56, 0x100, 0, 0);
+    func_8002FFC4((s16 *)&rec->f354, (s32 *)D_80120350, rec->f56, 0x100, 0, 0);
     rec->f54 = 0;
     rec->f58 = 0;
     ((StgMove *)rec)->ang.x = 0;
