@@ -2063,14 +2063,13 @@ typedef struct {
 } St05Sub368;
 PS1_LAYOUT(St05Sub368, 0x14);
 
-/* The first step (entry 0 of the table D_80131320, which func_8010FE10 dispatches on the record's byte +8) of a stage object: marks the record live (bit 1 of the first byte),
- * looks its entry up with func_8002F9C4 (the address of byte +3 as the key, or 0 when that byte is 0), clears its work words and the sub-record at +0x368, moves the record to step 1 (+8 = 1, +9 = 0),
- * starts animation 2 (func_800322A8) and runs one frame of it (func_8010FF58). Name: unknown (which object it drives was not seen).
- * codegen: the original copies the fixed-point position (+0x1C..+0x2B) into a local it never reads (the 16 bytes at sp+0x10; a leftover,
- * kept for the match: without it 29 differing lines, 268 -> 236 B); the lookup is an if/else of two calls, as in its twin func_80116A2C. */
+/* Step 0 of a stage object (table D_80131320, dispatched by func_8010FE10 on f08): sets mask 0x02 of f00, looks its entry up
+ * (func_8002F9C4, key f03 when nonzero), sets scale 0x200 and colour 0x4210, clears sub-record +0x368 (its position set to
+ * (-0xDFC, 0, 0x190)) and the motion words, sets f08 = 1, f09 = 0, starts animation 2 and runs func_8010FF58. Object kind unknown.
+ * codegen: the dead copy of fix into a local is the original's (without it 29 lines, 268 -> 236 B). */
 void func_8010FE4C(StgRec *obj) {
     St05Sub368 *sub = (St05Sub368 *)((u8 *)obj + 0x368); /* PS1-layout */
-    StgPos32 pos;
+    StgPos32 unused_fix;
 
     obj->f00 |= 2;
     if (obj->f03 != 0) {
@@ -2083,7 +2082,7 @@ void func_8010FE4C(StgRec *obj) {
     obj->f15E = 0x4210;
     sub->flags = 0;
     STG_SET_HALF_PAIR(sub->countdown, sub->f6, 0, 0);
-    pos = ((StgMove *)obj)->fix; /* an unused read, the original's dead copy of the 16-byte position: the asm loads it and nothing reads it */
+    unused_fix = ((StgMove *)obj)->fix; /* an unused read, the original's dead copy of the 16-byte position: the asm loads it and nothing reads it */
     sub->pos.x = -0xDFC;
     sub->pos.z = 0x190;
     sub->pos.y = 0;

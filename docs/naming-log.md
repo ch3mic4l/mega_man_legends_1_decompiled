@@ -6103,3 +6103,4 @@ No new names: the function was already named; its two locals now say which scene
 | `func_8010E574` | `st0b/text_8010A110.c` | shortened | none | none (object kind unknown) |
 | `func_8010CC94` | `st0b/text_8010A110.c` | shortened | none | none (object kind unknown) |
 | `func_80102D54` | `st02/text.c` | shortened | none | none (object kind unknown) |
+| `func_8010FE4C` | `st05/text_8010C8A0.c` | shortened | `pos` to `unused_fix` | none (object kind unknown); view `St05Sub368` (file-local) |
