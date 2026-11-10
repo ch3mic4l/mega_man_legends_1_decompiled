@@ -325,8 +325,8 @@ void func_80118440(ObjHdr *header) {
 /* An init step of a stage object (st1a): sets the record's flags, pose and the two colour words (f158, f15C/f15E), clears f78, sets
  * fAD to 0xFF and the first two halfwords of the init block to 0, runs the two init calls func_801190C4 / func_801190EC on the
  * block, then splits on f03: 0 gives colour 0x421, fAC 1, init byte 0x12 = 0 and state f08 = 1; otherwise colour 0x4210, fAC 0,
- * byte 0x12 = 1 and f08 = 2. Ends with f09, state and f0B cleared. rec: the object; scene: unused (the scene record); init: its
- * 0x14-byte init block. What the init block holds is not known, so the name stays. */
+ * byte 0x12 = 1 and f08 = 2. Ends with f09, state and f0B cleared. rec: the object; scene: unused (the scene record); block: its
+ * 0x14-byte init block (StgAnimCursorBlock). What the init block holds is not known, so the name stays. */
 void func_80118560(StgRec *rec, void *scene, void *block) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
