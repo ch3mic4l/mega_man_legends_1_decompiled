@@ -472,12 +472,9 @@ typedef struct {
 } StgVertexRec;
 PS1_LAYOUT(StgVertexRec, 0x240);
 
-
-/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the flag words at +0x158 and +0x15C, points the two
- * schedule cursors at their tables, sets the 24 brightness halfwords to 0x4210 and steps to the next state (f08). */
-/* Proposed Stg_init_vertex_schedule_and_brightness: initializes the slot-5 schedule cursors and fills
- * 24 brightness halfwords with 0x4210. Functest st18_func_80100AE8.c.
- */
+/* Init handler: clears the record's scratch state (func_8002F9C4), sets the scale (0x200), points the slot-5 schedule cursors
+ * at their tables, sets the 24 vertex brightness halfwords to 0x4210, clears f0E/f0F and advances f08. Proposed name
+ * Stg_init_vertex_schedule_and_brightness, not applied: the handler table's owner is not read yet. */
 void func_80100AE8(StgRec *r) {
     s32 i;
 
@@ -1043,9 +1040,8 @@ void func_801019CC(StgRec *r) {
 /* Empty: the body does nothing. */
 void func_80101A38(StgRec *r) {}
 
-/* Switch on state (read once as a byte). Case 0 adds 1 to state, builds a halfword triple from
- * the halfwords at +0x1E and +0x26 (middle entry 0) and calls StgFx_spawn_type_0E(position, 0x1F4, 0).
- * Case 1 adds 0xFFFF0000 to f20, case 2 adds 0xFFFE0000. */
+/* Switch on state. Case 0 advances state and calls StgFx_spawn_type_0E with the triple (fix.x >> 16, 0, fix.z >> 16), 0x1F4
+ * and 0; case 1 lowers fix.y (f20) by 1.0 (16.16), case 2 by 2.0. What the effect is, is not known, so the name stays. */
 void func_80101A40(StgRec *r) {
     s16 position[4];
 
