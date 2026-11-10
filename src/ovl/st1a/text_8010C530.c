@@ -3118,14 +3118,15 @@ void func_80111E44(ObjHdr *h) {
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, NULL);
         obj->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout */
+        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
         ((StgMove *)obj)->rot.x = 0;
-        *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: word over f64/f66 */
-        *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout: word over f44/f46 */
-        *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout: word over f48/f4A */
-        *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout; matching: the original stores f64 twice */
+        STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
+        STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
+        STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+        STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0); /* matching: the original stores f64/f66 twice */
         obj->f70 = 0;
+        /* device: cast word store over f74 and pad75 (D16); no pair of real fields covers +0x74..0x77, so it stays FUNCTIONAL until
+         * StgRec types that word (found work, m7-retry26d) */
         *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
         ((StgMove *)obj)->fix.x = ((StgMove *)obj)->fix2.x = (u32)((StgMove *)obj)->pos.x << 16;
         /* matching: z is written before y (in source order y-before-z loads pos.z first and swaps the registers, 6 lines); each value is stored to fix2 then fix */
