@@ -1708,8 +1708,9 @@ void func_80046F38(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046F38);
 #endif
 
-/* each holds the stored address of one of four tables of rows (game_80064060.c sets them, declared there as one-word arrays); unsized here so that they are not $gp-relative */
-extern u32 D_80098844[];
+/* one word holding the per-kind table's address (game_80064060.c sets it); addressed absolutely in this file (absolute_externs, D1 amendment 2026-11-10, twenty-second) */
+extern u32 D_80098844;
+/* each holds the stored address of one of three more tables of rows (game_80064060.c sets them, declared there as one-word arrays); unsized here so that they are not $gp-relative */
 extern u32 D_8009884C[];
 extern u32 D_80098928[];
 extern u32 D_8009892C[];
@@ -1730,7 +1731,7 @@ void func_80047148(void *rec, void *pos) {
         break;
     case 0x20:
         entry_off = bytes[2] * 4; /* PS1-layout */
-        tab = D_80098844[0];
+        tab = D_80098844;
         break;
     case 0x60:
         entry_off = bytes[2] * 4; /* PS1-layout */
@@ -1763,7 +1764,7 @@ void func_80047228(void *rec, void *pos, s32 row_index) {
         break;
     case 0x20:
         entry_off = bytes[2] * 4; /* PS1-layout */
-        tab = D_80098844[0];
+        tab = D_80098844;
         break;
     case 0x60:
         entry_off = bytes[2] * 4; /* PS1-layout */
