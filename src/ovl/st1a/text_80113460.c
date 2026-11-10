@@ -2363,7 +2363,7 @@ void func_80117950(StgRec *record, s32 cur) {
 /* f00 |= 2 (mask 0x02), func_8002F9C4(rec, 0), f158 = 0x02000200, f15C = 0x200 with f15E = 0 (one word in
  * the original) and then f15E = 0x4210, f78 = 0. */
 void func_80117AB4(StgRec *record) {
-    record->f00 = (u8) (record->f00 | 2);
+    record->f00 |= 2;
     func_8002F9C4((u8 *)record, 0);
     record->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(record, 0x200, 0);
