@@ -259,6 +259,9 @@ when a function your lane's own range changed conflicts with master, and name th
       - st06 `text_8011335C.c` and `text_80113EA0.c` may be merged for same-file frame siblings only if there is no alignment padding
         at their boundary (measure first).
       - Refused, stay FUNCTIONAL until the post-1.0 per-kind record types: a whole `StgPos` copy to +0x364 through a view.
+      - Question 29: `D_80098844` (one word in main RAM holding the per-kind table's address) is a scalar `u32` in every unit
+        (main measured first; kept only if no MATCHING function is lost). The 10-28 refusal of a scalar extern for an array object
+        still holds for real arrays.
   - 2026-11-08, retry16b questions (orchestrator calls from the user's 11-07 "all to C" and earlier rulings):
     - The st13/st14 `func_8010D9F8` tails (entered only through stale jals in copies of st0e spark-ring code): a FUNCTIONAL
       `#ifdef NON_MATCHING` body per symbol that stops on PC through the existing stop path; the PS1 side keeps `INCLUDE_ASM`.
