@@ -6,7 +6,9 @@ starts), P and R (pitch), K (key off at the end). Task `m7-sndalloc2-r1` measure
 match; `m7-sndalloc2-r2` corrected the same-tick case of rule A. All five are resolved. Three points stay open [?]: whether a
 higher tone priority protects a held voice (every fixture tone has priority 0), a second overflow in one tick (17 notes), and what
 a voice is worth to rule A after its sample ended on a mute block (jingle group 9, "Results"). D9 S18 (`m7-sndphase1-r1`, recording R1)
-settled the last two from Redux: the tick's key write (rule T) and the cause of group 9, a Redux ENVX deviation.
+settled the last two from Redux: the tick's key write (rule T) and the cause of group 9, a Redux ENVX deviation. D9 S19
+(`m7-sndfix2-r1`, recording R2) settled the first two: tone priority and the 17-note overflow (below), and dropped the `SsUtKeyOnV`
+hold.
 
 Tags as in `docs/pc-port.md`: [M] measured in Redux, [P] psx-spx, [A] a choice with no evidence, [?] untested. The fixtures play
 the game's own menu VAB (`ps` 6, `ts` 48) in RAM, with the program, note and ADSR/tone bytes patched there. No VAB bytes or library
@@ -24,19 +26,23 @@ voice 17 (mask 0x020000) shows in every run and is not part of the allocator.
 ## Rule A: stealing a voice [M]
 
 With no free voice in 0..limit-1 (limit = `SsSetReservedVoice`, 15 in the game), libsnd takes the voice with the **lowest current
-envelope level (ENVX)**. A tie goes to the **older key on**, then to the **lower index**. A releasing voice is not free until its
+envelope level (ENVX)**. A tie goes to the **older key on**, counted in key ons, not ticks (S19, R2 `r2_over`: in one tick on
+15 voices the 16th note takes voice 0 and the 17th voice 1, whose key on is now the oldest; native keeps a key-on serial). A releasing voice is not free until its
 level reaches 0, and at 0x7FFF it loses to a voice still in its attack. **Voices keyed in the same tick are the last resort**: they
 are taken only when no other voice is a candidate, in the same order. In A4a that is level tie, age tie, lowest index, so voice 0.
 The note it replaces is gone: the new note's release keys the voice off, and the old note's release finds no voice. With no
-candidate at all (no reservation, the voice held by `SsUtKeyOnV`), the note is dropped. Native code now searches for a free voice,
+candidate at all (no reservation, or every voice of higher priority), the note is dropped. A voice `SsUtKeyOnV` keyed is no
+exception (S19, R2 `r2_hold`): rule 1 passes over it while a free voice is left, and rule 2 may take it like any voice keyed earlier:
+the 15th note of a tick took it, after voices 1..14. Before S19 native held it against the scores until `SsUtKeyOffV`. Native code now searches for a free voice,
 then makes one stealing pass over the other voices and, if that finds nothing, one over the same-tick voices (`pick()`). Before
 `m7-sndalloc2`, it tried releasing voices by level first and held voices only after them, by priority and age with no regard to
 level, with same-tick voices among them.
 
 A hypothesis, not established: A4a's polled ENVX is 0 on every voice at t=2, so the last-resort order may simply be the plain rule
 reading levels before the tick's key on lands. The replay needs the order: with same-tick voices competing in the normal pass,
-native falls from 14 to 13 of 15 jingle groups and from 37 to 35 of 38 key ons (re-measured on the corrected banks). **[?]** A second
-overflow in one tick (17 notes) is unmeasured; native takes voice 0 again by the same order. **[?]** Likewise a layered note with no
+native falls from 14 to 13 of 15 jingle groups and from 37 to 35 of 38 key ons (re-measured on the corrected banks). A second
+overflow in one tick (17 notes) takes voice 1 [M] (S19, R2 `r2_over`, and `r2_over2` with the two extra notes one tick later).
+**[?]** Likewise a layered note with no
 other candidate: its later tone can take the voice its own earlier tone took in that tick (no fixture has a layered overflow).
 
 | fixture | pattern (ticks) | Redux key masks (tick) | what it shows |
@@ -53,10 +59,13 @@ The end and close masks equal the voices each score keyed (0xF, 0x1FFF, 0x7FFF),
 evidence below. `src/pc/sndtest/seqtest.c` checks rule A with rendered envelopes (ADSR 280Fh/1FCCh, three voices: a note in an
 attack is stolen before an older sustained voice, a voice keyed in the same tick is passed over while another candidate exists,
 ties go to the lower index), the A4a overflow (limit 15, 16 notes: voice 0 has the 16th note's parameters and is keyed off at that
-note's release) and that a note with no candidate is dropped (no reservation, a voice `SsUtKeyOnV` holds).
+note's release) and that a note with no candidate is dropped (no reservation). Since S19 its `r2_fixtures()` replays each R2
+allocation fixture (`r2_hold`, `r2_over`, `r2_over2`, `r2_prio_a/b/c`).
 
-**[?] Tone priority.** The code still orders by the VAB tone's priority byte first (a held voice whose priority is above the new
-note's is not taken). Every fixture tone has priority 0, so no measurement supports or contradicts this.
+**Tone priority [M]** (S19, R2 `r2_prio_a/b/c`: 15 voices, program 1 on 0..7 and program 2 on 8..14 at tone priorities 10 and 0). The
+VAB tone's priority byte orders first: a priority-10 note takes voice 8, the oldest priority-0 voice, over older priority-10 voices
+(then voice 9 for a second note); a priority-0 note facing 15 priority-10 voices is dropped, with no key on and no key off; with the
+priorities swapped a priority-0 note takes voice 0 (then voice 1). An equal priority may be taken, a higher one is protected.
 
 ## Rule B: the cascade [M]
 
@@ -115,7 +124,7 @@ under rule A above (A4a's polled ENVX 0 at t=2).
 
 Native since S18 (`src/pc/psyq/libsnd_seq.c`, `seq_key_flush`): the sequencer's note ons and offs, the end mask of rule K and their
 EON bits collect in two masks; the next tick writes them after the queued `SsUtKeyOffV`/`SsUtKeyOnV` keys. A key on cancels a queued
-off of the same voice and an off a queued on [A]; a game stop or `SsUtKeyOnV`/`SsUtKeyOffV` of a voice cancels its queued score keys
+off of the same voice and an off a queued on [M] (S19, R2 `r2_pair`; `SpuSetKey` writes at once and leaves this queue alone); a game stop or `SsUtKeyOnV`/`SsUtKeyOffV` of a voice cancels its queued score keys
 [A]. `pc_snd_seq_flush()` writes the last tick's keys for a caller that stops ticking (the census).
 
 **Left [?]:** the stage score's first note (mask 0x3, MIDI tick 50 at 48 per quarter, 400,000 µs = exactly 25.000 nominal hooks) is

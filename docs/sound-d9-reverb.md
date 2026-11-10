@@ -124,6 +124,18 @@ runner-up within 0.005; expected about 368 halfwords, 735.8 bytes, a vblank). Al
 What S20 now has: items 1 and 2 below (the register values and the work area at 54 vblanks of the jingle); item 3, the wet audio,
 is R4's.
 
+### S19 and S20: where the volume scale stops
+
+S19 (`m7-sndfix2-r1`, R2 `r2_vol`) fixed the output volume's scale only. It is `v * 7FFFh / 7Fh` computed in 32 bits and stored in 16,
+with no clamp: 7Fh → 7FFFh, 80h → 8101h, FFh → 0100h, 7FFFh → 0, -1 → FEFEh. `SsSetRVol` and `SsUtSetReverbDepth` both use it.
+`libsnd.c` `rvol_level` computes it, and native `SsSetRVol` writes it. Native `SsUtSetReverbDepth` still records its arguments
+only, so the second call of the game's pair (both 0x40) leaves the level unchanged. S20 owns the rest:
+
+- `SsUtSetReverbDepth`'s own store of the output volume;
+- the type change zeroing `vLOUT`/`vROUT` and toggling the enable;
+- the presets and the work area;
+- the core.
+
 ## Status: unverified against Redux
 
 No capture holds wet audio, so the audio is labeled **"reverb unverified"** and the label
