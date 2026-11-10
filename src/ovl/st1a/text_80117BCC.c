@@ -2384,12 +2384,6 @@ void func_800177CC(void *, void *);
 typedef struct ActAnimColor ActAnimColor; /* defined in src/main/actor_anim.c; only passed by pointer here */
 void func_80033500(ActAnimColor *);
 
-/* Init: sets mask 0x42 in f00, calls func_8002F9C4(rec, NULL), func_80033500 and func_800177CC
- * (sub-record at +0x440, +0x520), then stores words at +0x158, +0x15C, +0x51C, and +0x520 (1
- * when D_800C1B6B >= 2, else 0). Sets pos = (0, -0x33, 0x400) with pos2 copy, fix = (0xFFCD0000
- * on y, 0, 0x04000000 on z) with fix2 copy, f08 = 1, clears f54, f58, f64/f66, f44 to f4A, f56,
- * f78, f10, f09. Sets sub f98 = 1, f9A = f9B = 0, then (f98 > 0 always here) f98 = 0 and
- * func_800322A8(rec, f9A, f9B); the func_80032488(rec) branch is dead. */
 /* The tail of this record from 0x440 (PS1-layout view over the record from its base, like StgMove): the 0x440 sub-record, the flag
  * word at 0x51C and the colour row word at 0x520 (both read by the text_8011C870 handlers). */
 typedef struct {
@@ -2400,13 +2394,16 @@ typedef struct {
 } St1aRecTail;
 PS1_LAYOUT(St1aRecTail, 0x524);
 
+/* Init of a stage record: f00 mask 0x42, func_8002F9C4, func_80033500, zeroes 0x440..0x520 (func_800177CC); then scale/colour,
+ * flags 0, row 1 when D_800C1B6B >= 2 (else 0), pos, fix and their copies, f08 = 1, clears f44..f4A, f54..f58, f64/f66, f78,
+ * f10, f09. Last it posts an animation request (0, 0) in the sub-record and serves it at once (func_800322A8). Kind not known. */
 void func_8011C620(StgRec *record) {
-    StgSub440 *s = &((St1aRecTail *)record)->sub;
+    StgSub440 *sub = &((St1aRecTail *)record)->sub;
 
     record->f00 |= 0x42;
     func_8002F9C4((u8 *)record, NULL);
     func_80033500((ActAnimColor *)record);
-    func_800177CC(s, &((St1aRecTail *)record)->row);
+    func_800177CC(sub, &((St1aRecTail *)record)->row);
     record->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(record, 0x200, 0x4210);
     ((St1aRecTail *)record)->flags = 0;
@@ -2433,13 +2430,13 @@ void func_8011C620(StgRec *record) {
     record->f78 = 0;
     record->f10 = 0;
     record->f09 = 0;
-    s->f98 = 1;
-    s->f9A = 0;
-    s->f9B = 0;
-    if (s->f98 > 0) {
-        s->f98 = 0;
-        func_800322A8((u8 *)record, (s8)s->f9A, (s8)s->f9B); /* NEEDED: lb of the u8 fields; without either cast 1 line differs */
-    } else if (s->f98 == 0) {
+    sub->f98 = 1;
+    sub->f9A = 0;
+    sub->f9B = 0;
+    if (sub->f98 > 0) {
+        sub->f98 = 0;
+        func_800322A8((u8 *)record, (s8)sub->f9A, (s8)sub->f9B); /* NEEDED: lb of the u8 fields; without either cast 1 line differs */
+    } else if (sub->f98 == 0) {
         func_80032488(record);
     }
 }

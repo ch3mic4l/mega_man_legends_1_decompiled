@@ -2718,3 +2718,5 @@ add rows of the table above here.
 | `main 0x8001F070` | `func_8001F070` | func | kept: one step of a scene-script record player (four frame counters, 8-byte records, -1 ends); the script format and its starter `func_8001F20C` are unidentified. Local `frame`. |
 | `main 0x8001F158` | `func_8001F158` | func | kept: the record advance of `func_8001F070` without its frame test; same reasons. |
 | `main 0x8002CA10` | `func_8002CA10` | func | kept (see the m7-card-t9zl rows): queues one record from a position for `func_8002CB18`. Locals `slot`, `height`. |
+| `st1a 0x8011C620` | `func_8011C620` | func | kept: the init of one st1a object kind (scale/colour, row word from `D_800C1B6B`, pos/fix, an animation request served at once); the object is unknown. Local `sub`; file-local view `St1aRecTail` (`sub`, `flags` at 0x51C, `row` at 0x520). |
+| `st1a 0x8011F3E0` | `func_8011F3E0` | func | kept: a two-state step (init with animation 0x14, then `func_8002FEA4` with f44 and an animation request in f0C/f0D); the object is unknown. Parameter `header`. |

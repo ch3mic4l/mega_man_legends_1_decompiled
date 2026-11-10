@@ -1450,13 +1450,11 @@ StgRec *func_8011F27C(void) {
     return r;
 }
 
-/* Switch on f08. Case 0 sets mask 0x02 of f00, calls func_8002F9C4(rec, NULL), clears f44 to f4A
- * and f78, sets f158 and the word at 0x15C to constants, calls func_800322A8(rec, 0x14, 0),
- * clears f0C to f0F and advances f08. Case 1 calls func_8002FEA4(rec, f44, 0, 0) when f44 is
- * nonzero, then calls func_80032488(rec) when f0C is 0, else func_800322A8(rec, f0D, 0) and
- * clears f0C. */
-void func_8011F3E0(ObjHdr *h) {
-    StgRec *record = (StgRec *)h;
+/* Two-state step on f08. State 0 (init): f00 mask 0x02, func_8002F9C4, clears f44..f4A and f78, scale/colour, animation 0x14
+ * (func_800322A8), clears f0C..f0F, advances f08. State 1: func_8002FEA4 with f44 when it is nonzero; then a set f0C starts
+ * animation f0D and clears f0C, else func_80032488. The object kind is not known. */
+void func_8011F3E0(ObjHdr *header) {
+    StgRec *record = (StgRec *)header;
     s32 forward_speed;
 
     switch (record->f08) {
