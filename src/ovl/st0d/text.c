@@ -1586,7 +1586,9 @@ typedef struct {
 /* An init-state handler of an st0d stage record (rec; scene is the scene-work pointer the table passes, unused here; init is the init record): sets
  * flag bit 1, runs func_8002F9C4, sets the colour words at +0x158..+0x15E, fills the halfword at +6 of the 20 eight-byte entries from +0x180 with
  * 0x4210 (the 20th with 0xC210), starts animation 1, clears the two halfwords at the start of the init record, runs func_80103690 and
- * func_801036B8 on it and moves on to the next state (f08 + 1, f09 = 0). */
+ * func_801036B8 on it and moves on to the next state (f08 + 1, f09 = 0).
+ * FUNCTIONAL: byte-identical, but the StgEnt18 view is used for one field only (e[].pad, the halfword +6 of each entry); a typed
+ * view needs two of its fields (user 2026-11-10, 10-26 rule). The PS1 build is INCLUDE_ASM. */
 #ifdef NON_MATCHING
 void func_80102B14(StgRec *rec, s32 *scene, StgInitA *init) {
     s8 i; /* signed byte counter (D9): the asm sign-extends it every pass (`sll v0,v0,24; sra v0,v0,24` before `slti v0,v0,0x12`, and `sll`/`sra 21` for the entry offset); an int counter drops these and is 24 B short */

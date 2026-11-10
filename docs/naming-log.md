@@ -6092,3 +6092,15 @@ overlay's symbols file (the family convention of `Stg_near_actor_init`; shl_02 `
 | `func_80111558` | `st0b/text_8010A110.c` | kept | none | `Stg_integrate_clamped_velocity` |
 | `func_80102C7C` | `st13/text.c` | kept | none | `Stg_integrate_clamped_velocity` |
 | `func_801107AC` | `st14/text_8010CB98.c` | kept | none | `Stg_integrate_clamped_velocity` |
+## m7-retry23c r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80102F98` | `st0b/text_80101270.c` | the +0x15C word as scale z and colour | none | none |
+| `func_801030BC` | `st0b/text_80101270.c` | the +0x15C word as scale z and colour | none | none |
+| `func_80103DE0` | `st0b/text_80101270.c` | the +0x15C word as scale z and colour | none | none |
+| `func_80103FC4` | `st0b/text_80101270.c` | the +0x15C word as scale z and colour | none | none |
+| `func_80107130` | `st0b/text_80101270.c` | the +0x15C word as scale z and colour | none | none |
+| `func_801119CC` | `st13/text_80110A10.c` | shortened (fields, not offsets) | none (`grp`, `life`, `height` kept) | file-local view `StgSlot4E0` |
+| `func_80112348` | `st13/text_80111B50.c` | shortened | `o` to `spawned` | `StgSub4E0` gains `f02`, `f08` |
+| `func_80112638` | `st13/text_80111B50.c` | shortened | none | `StgSub4E0` gains `f04`, `f3E` |
