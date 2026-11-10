@@ -1785,7 +1785,7 @@ void func_8010CD90(StgRec *rec) {
     PS1_FN(StgFn, D_8011B438[rec->f09])(rec);
     if (rec->sub.flags & 1) {
         rec->f09 = 0;
-        *(u16 *)&rec->state = 0;
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         rec->sub.flags &= 0xFFFE;
     }
     cur = *(u8 *)&rec->fAC;
@@ -1938,7 +1938,7 @@ extern u32 D_8011B448[];
  * It runs the helpers for the flags, advances the mode byte fAC (0 -> 1 -> 2 -> 3), calls the handler of the sub-state f09 and, when flag bit 1 is set,
  * moves f09 on (0 -> 1 or 2, 1 -> 0 or 2, 2 -> 0 with f08 = 2) and clears that bit. */
 void func_8010D288(StgRec *rec, s32 *h) {
-    u16 flags;
+    u32 flags;
 
     if (*(u16 *)((u8 *)h + 0x14) & 2) { /* PS1-layout */
         func_8010D494(rec, (StgRec *)h);
@@ -1958,7 +1958,7 @@ void func_8010D288(StgRec *rec, s32 *h) {
         }
         break;
     case 1:
-        if (rec->fA7 == -1) {
+        if (rec->fA7 == -1) { /* fA7 is read again in case 2: one cached local changes 25 lines, 524 -> 532 B */
             if (*(u16 *)((u8 *)h + 0x14) & 4) { /* PS1-layout */
                 rec->fAC = 1;
                 rec->fAD = 0xFF;
@@ -1976,7 +1976,7 @@ void func_8010D288(StgRec *rec, s32 *h) {
         }
         break;
     }
-    PS1_FN(StgFnSub, D_8011B448[rec->f09])(rec, (u8 *)h);
+    PS1_FN(StgFnSub, D_8011B448[rec->f09])(rec, (u8 *)h); /* f09 is read again for the switch: one cached local changes 43 lines */
     flags = *(u16 *)((u8 *)h + 0x14); /* PS1-layout */
     if (flags & 1) {
         switch (rec->f09) {
@@ -1985,7 +1985,7 @@ void func_8010D288(StgRec *rec, s32 *h) {
                 goto set_mode_2;
             }
             rec->f09 = 1;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B cleared as one halfword */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         case 1:
             if (!(flags & 0x80)) {
@@ -1993,16 +1993,16 @@ void func_8010D288(StgRec *rec, s32 *h) {
             }
 set_mode_2:
             rec->f09 = 2;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         case 2:
             rec->f08 = 2;
 clear_mode:
             rec->f09 = 0;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         default:
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         }
         *(u16 *)((u8 *)h + 0x14) = *(u16 *)((u8 *)h + 0x14) & 0xFFFE; /* PS1-layout */
@@ -3534,7 +3534,7 @@ void func_80110964(StgRec *rec) {
 
 /* Two tables of 4-byte rows (halfword pairs, f0F rows each; PS1-layout: D_8011B72A and D_8011B742 are the second column of D_8011B728 and D_8011B740) */
 
-void func_80111558(StgRec *);
+void Stg_integrate_clamped_velocity(StgRec *);
 void func_8011164C(StgRec *, StgFx *);
 
 /* f9C is read as flags. Mask 0x20000000: f44 = (-rsin(player rot.y) * 0x20) >> 4, f46 = -0x1000,
@@ -3545,7 +3545,7 @@ void func_8011164C(StgRec *, StgFx *);
  * func_80031618() record (if non-NULL: func_8011164C(rec, it)), f00 = 0, func_800318D8(rec),
  * return. Otherwise: fix2 = fix, pos2 = pos, f8C = 0x2C808080; bytes +0x96, +0x97 from
  * D_8011B740/D_8011B742 (f03 mask 0x80 set) or D_8011B728/D_8011B72A at (s8)f0F * 2;
- * func_80111558(rec); func_80030150 on (fix2, pos2) and (fix, pos); when func_801112BC(rec) is
+ * Stg_integrate_clamped_velocity(rec); func_80030150 on (fix2, pos2) and (fix, pos); when func_801112BC(rec) is
  * nonzero, f08 = 3 and f0D = 0; when (u8)f0C >= 0x96 likewise f08 = 3, f0D = 0, else f0C++; the
  * halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y - 0x10, pos.z; byte +0x76 = 0. */
 void func_80110B5C(StgRec *rec) {
@@ -3601,7 +3601,7 @@ spawn_fx_and_free:
         *(u8 *)((u8 *)rec + 0x96) = D_8011B728[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
         *(u8 *)((u8 *)rec + 0x97) = D_8011B72A[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     }
-    func_80111558(rec);
+    Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
     if ((func_801112BC(rec) << 0x10) != 0) {
@@ -3665,7 +3665,7 @@ extern s16 D_800B5206[];
  * Bit 0x20000000 starts a throw along the player's yaw (speeds +0x44/+0x48 = -sin/-cos * 32 >> 4, +0x46 = -0x1000, states +8 and +0xA = 1, +0x4E = 0x200).
  * Else any hit flag (0x1C000000 in state 1, 0x1A000000 in state 0) ends the record: effect func_8011164C, byte +0 = 0 and func_800318D8. Otherwise
  * the shape bytes +0x96/+0x97 come from the frame tables (as in func_8010F47C) while the speeds +0x44/+0x48 are not both 0, +0x34/+0x2C take the
- * positions, func_80111558 steps, func_801112BC may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
+ * positions, Stg_integrate_clamped_velocity steps, func_801112BC may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
  * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code, written out at each of its three places (a goto to one copy does not match).
  * The same function as st00's func_8010F9F4 (identical asm: tools/families.py). */
 void func_80110EDC(StgRec *rec) {
@@ -3718,7 +3718,7 @@ void func_80110EDC(StgRec *rec) {
     }
     *(StgPos32 *)((u8 *)rec + 0x34) = *(StgPos32 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0x2C) = rec->pos; /* PS1-layout */
-    func_80111558(rec);
+    Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values); /* PS1-layout */
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
     func_801112BC(rec);
@@ -3855,7 +3855,7 @@ s32 func_801112BC(StgRec *rec) {
 
 /* Velocity step: adds the accelerations f4C/f4E/f50 to the speeds f44/f46/f48, clamps each to +-0x6000 and adds each << 8 to the fixed-point position
  * f1C/f20/f24. The original then rewrites pos unchanged (STG_REWRITE_HALF). */
-void func_80111558(StgRec *rec) {
+void Stg_integrate_clamped_velocity(StgRec *rec) {
     rec->f44 += rec->f4C;
     rec->f46 += rec->f4E;
     rec->f48 += rec->f50;
@@ -5283,7 +5283,7 @@ void func_80114360(StgRec *arg0) {
         fx->f09 = 1;
         fx->f22 = 0x40;
         fx->f23 = 0x20;
-        *(u16 *)&fx->f0A = 0;
+        STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f14 = 0x3D48000E; /* after the other stores: first, the f0C load below is scheduled ahead of the constant */
         switch ((s8)fx->f0C) {
         case 0:
@@ -5307,7 +5307,7 @@ void func_80114360(StgRec *arg0) {
         fx->f08 = 3;
         fx->f18 = 0x2E000080;
         fx->f26 = 0x10;
-        *(u16 *)&fx->f0A = 0;
+        STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f24 = 0x28;
         fx->f09 = fx->f3;
         return;
@@ -5317,7 +5317,7 @@ void func_80114360(StgRec *arg0) {
         fx->f23 = 0x60;
         fx->f08 = 4;
         fx->f09 = 0xC;
-        *(u16 *)&fx->f0A = 0;
+        STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f18 = 0x2E808080;
         fx->f26 = 0;
         lut_a = *(StgTri *)D_801002AC;
@@ -5333,7 +5333,7 @@ void func_80114360(StgRec *arg0) {
         fx->f08 = 3;
         fx->f18 = 0x2E000080;
         fx->f09 = 0;
-        *(u16 *)&fx->f0A = 0;
+        STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f26 = 0;
         fx->f24 = 0x28;
         fx->kind |= 0x20;
@@ -5530,8 +5530,8 @@ void func_80114A14(StgRec *rec) {
     fx->f18 = 0x1000;
     *(s32 *)((u8 *)fx + 0x20) = 0x1000; /* PS1-layout */
     fx->f28 = 0x1000;
-    *(s32 *)((u8 *)fx + 0x1C) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)fx + 0x24) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(fx->f1C, fx->f1E, 0, 0);
+    STG_SET_HALF_PAIR(fx->f24, fx->f26, 0, 0);
     frame = fx->f09 + 1;
     scale = mv[2];
     *(u16 *)((u8 *)fx + 0x28) = scale; /* PS1-layout */
@@ -5565,8 +5565,8 @@ void func_80114B44(StgRec *rec) {
     *(u32 *)((u8 *)fx + 0x18) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)fx + 0x20) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)fx + 0x28) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)fx + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)fx + 0x24) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(fx->f1C, fx->f1E, 0, 0);
+    STG_SET_HALF_PAIR(fx->f24, fx->f26, 0, 0);
     if (old == 0x80) {
         scale = 0x80;
     } else {

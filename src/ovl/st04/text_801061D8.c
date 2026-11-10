@@ -528,19 +528,19 @@ void func_80106918(StgRec *obj) {
         switch (mode) {
         case 1:
             obj->f09 = 4;
-            *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             break;
         case 2:
         case 4:
             obj->f09 = 2;
-            *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             break;
         case 0:
             obj->f09 = 0;
-            *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             break;
         default:
-            *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             break;
         }
         sub->flags = sub->flags & 0xFFFE;
@@ -587,7 +587,7 @@ void func_80106A24(StgRec *obj) {
         default:
             break;
         }
-        *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         sub->flags = sub->flags & 0xFFFE;
     }
 }
@@ -607,7 +607,7 @@ void func_80106B28(StgRec *obj) {
     }
     if (obj->sub.flags & 1) {
         obj->f09 = 0;
-        *(s16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B as one halfword */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         obj->sub.flags = obj->sub.flags & 0xFFFE;
     }
 }
@@ -1041,7 +1041,7 @@ s32 func_80107850(StgRec *rec) {
 
     if (D_800B5334 == PS1_A(rec)) {
         rec->f09 = 1;
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: one halfword store clears state and f0B */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         pl->fBD |= 0x80;
         rec->sub.flags = rec->sub.flags & 0xFFEF;
     }
@@ -1445,7 +1445,7 @@ void func_801083E4(ObjHdr *obj) {
     /* unused frame slot shared with the sibling functions st02:func_8010628C, st02:func_8010636C, st02:func_8010644C (in other stage overlays): the same 56 B frame, registers saved at sp+48/52, unused local area sp+36..47 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger */
     PS1_FN(StgFn, D_8010CBB0[record->f08])(record);
-    *(u32 *)((u8 *)record + 0xBC) = 0; /* PS1-layout: the word over fBC/fBE, the near-object slot cleared */
+    STG_SET_HALF_PAIR(record->fBC, record->fBE, 0, 0);
     *(StgPos *)((u8 *)record + 0xAC) = record->pos; /* PS1-layout */
     func_800341BC((u8 *)&record->pos, 0x20, 0, 0x8000, record->f01, (u8 *)record + 0xBC, 0x04000000, 0, 0x80); /* PS1-layout */
     func_8002C8CC((u8 *)record, 0x14, 0x200, 0);
@@ -1737,7 +1737,7 @@ void func_80108D18(StgRec *obj) {
         /* raw word stores for the matrix, as in the original: typed halfword stores change 16 lines and grow the function */
         *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout: the St05Cube matrix words */
         *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+        STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
         *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
         *(s16 *)((u8 *)obj + 0x20) /* PS1-layout */ = (s32)((u32)obj->f0B << 0xC) / 24;
@@ -1786,7 +1786,7 @@ void func_80108EAC(StgRec *obj) {
         /* raw word stores for the matrix, as in the original (func_80108D18 has the same form) */
         *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout: the matrix words at +0x18 */
         *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+        STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
         *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
         *(s16 *)((u8 *)obj + 0x20) /* PS1-layout */ = (s32)((u32)obj->f0B << 0xC) / 24;
@@ -1901,7 +1901,7 @@ void func_801090CC(StgRec *obj) {
         /* PS1-layout: record views use the explicit byte offsets below. */
         func_800341BC((u8 *)&tmp, 0x28, 0, 0x8000, *(u8 *)((u8 *)obj + 1), (u8 *)obj + 0x48, 0x04000000, 0, 0x80);
         /* PS1-layout: record views use the explicit byte offsets below. */
-        *(u32 *)((u8 *)obj + 0x48) = 0;
+        STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
     }
 }
 

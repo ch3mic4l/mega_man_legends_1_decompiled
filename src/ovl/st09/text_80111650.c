@@ -749,7 +749,7 @@ s32 func_80112918(StgRec *r) {
                     t->f00 = (t->f00 & 0xFFFD) | 4;
                     dmg = HIT_TAB_BYTE9(r);
                     r->f09 = 4;
-                    *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: halfword over state and f0B */
+                    STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
                 } else if (func_80042208() != 0) {
                     r->f6E = 0;
                     t->f00 &= 0xFFFD;
@@ -765,7 +765,7 @@ s32 func_80112918(StgRec *r) {
                 } else {
                     func_8001A050(0xA2, &r->pos);
                     r->f09 = 4;
-                    *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+                    STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
                     t->f0A = 0;
                 }
             } else {
@@ -878,11 +878,11 @@ void func_80112C84(StgRec *r) {
     r->f08++;
 }
 
-void func_80113878(StgRec *arg0);
+void Stg_integrate_clamped_velocity(StgRec *arg0);
 void func_8011396C(StgRec *arg0, StgFx *arg1);
 extern u16 D_8011E278[], D_8011E27A[], D_8011E290[], D_8011E292[];
 
-/* Projectile-style handler reading the hit flags in f9C. Mask 0x20000000: velocity (f44/f46/f48) from the player's rot.y with rsin/rcos, f46 = -0x1000, state = 1. A hit (when mask 0x20000000 is clear: state != 0 with mask 0x1C000000, or state 0 with mask 0x1A000000; with or without that mask: f03 mask 1 clear and f7C != 0) clears f9C, asks func_80031618 for an effect record (func_8011396C only when it gets one), and in any case f00 = 0 and frees the record with func_800318D8. Otherwise (f7C is first set to 0 when f03 mask 1 is set; f9C is cleared in every case): pos and fix copied to pos2/fix2, f8C = 0x2C808080, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or the D_8011E290 pair when f03 mask 0x80 is set), func_80113878, func_80030150 on both position pairs; func_801135DC nonzero (as s16) gives f08 = 3, f0D = 0; then, separately, f0C >= 0x96 (as byte) gives the same, else f0C + 1; the position is stored to +0x90/+0x92/+0x94 (y - 0x10) and byte +0x76 cleared. */
+/* Projectile-style handler reading the hit flags in f9C. Mask 0x20000000: velocity (f44/f46/f48) from the player's rot.y with rsin/rcos, f46 = -0x1000, state = 1. A hit (when mask 0x20000000 is clear: state != 0 with mask 0x1C000000, or state 0 with mask 0x1A000000; with or without that mask: f03 mask 1 clear and f7C != 0) clears f9C, asks func_80031618 for an effect record (func_8011396C only when it gets one), and in any case f00 = 0 and frees the record with func_800318D8. Otherwise (f7C is first set to 0 when f03 mask 1 is set; f9C is cleared in every case): pos and fix copied to pos2/fix2, f8C = 0x2C808080, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or the D_8011E290 pair when f03 mask 0x80 is set), Stg_integrate_clamped_velocity, func_80030150 on both position pairs; func_801135DC nonzero (as s16) gives f08 = 3, f0D = 0; then, separately, f0C >= 0x96 (as byte) gives the same, else f0C + 1; the position is stored to +0x90/+0x92/+0x94 (y - 0x10) and byte +0x76 cleared. */
 void func_80112E7C(StgRec *r) {
     /* unused frame slot shared with the sibling functions func_801012B4, func_801037E4 (in this unit): the same 56 B frame, registers saved at sp+40/44/48, unused local area sp+16..39, sp+52..55 */
     s32 sp10[6]; /* unused: the original's frame has these 24 bytes */
@@ -933,7 +933,7 @@ hit:
         *((u8 *)r + 0x96) = D_8011E278[*(s8 *)&r->f0F * 2]; /* PS1-layout */
         *((u8 *)r + 0x97) = D_8011E27A[*(s8 *)&r->f0F * 2]; /* PS1-layout */
     }
-    func_80113878(r);
+    Stg_integrate_clamped_velocity(r);
     func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values);
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
     if ((s16)func_801135DC(r)) { /* kept as written: cast `(s16)` removed changes 6 lines (628 -> 624 B) */
@@ -987,7 +987,7 @@ void func_801130F0(StgRec *r) {
     func_800318D8((u8 *)r);
 }
 
-/* Projectile-style handler like func_80112E7C. Mask 0x20000000 in f9C: velocity from the player's rot.y, f46 = -0x1000, state = 1, f08 = 1, f4C = 0, f4E = 0x200, f50 = 0. A hit (when mask 0x20000000 is clear: state != 0 with mask 0x1C000000, or state 0 with mask 0x1A000000) removes the record the same way (func_80031618 effect record, func_8011396C only when it gets one; f00 = 0, func_800318D8 in any case). Without such a hit: when the word at +0x44 or the halfword f48 is non-zero, bytes +0x96/+0x97 are looked up by f0F; pos copied to pos2, func_80113878, func_80030150 on both pairs, func_801135DC, the position stored to +0x90/+0x92/+0x94 (y - 0x10); while f0D < 0x1E, f8C is set to 0x2C808080 (byte +0x8C == 0xFF) or 0x2CFFFFFF on frames where f0D is odd (below 0xF) or nonzero (from 0xF), and f0D + 1 (in every pass with f0D < 0x1E); with f0D >= 0x1E, after all those steps, the record is removed the same way.
+/* Projectile-style handler like func_80112E7C. Mask 0x20000000 in f9C: velocity from the player's rot.y, f46 = -0x1000, state = 1, f08 = 1, f4C = 0, f4E = 0x200, f50 = 0. A hit (when mask 0x20000000 is clear: state != 0 with mask 0x1C000000, or state 0 with mask 0x1A000000) removes the record the same way (func_80031618 effect record, func_8011396C only when it gets one; f00 = 0, func_800318D8 in any case). Without such a hit: when the word at +0x44 or the halfword f48 is non-zero, bytes +0x96/+0x97 are looked up by f0F; pos copied to pos2, Stg_integrate_clamped_velocity, func_80030150 on both pairs, func_801135DC, the position stored to +0x90/+0x92/+0x94 (y - 0x10); while f0D < 0x1E, f8C is set to 0x2C808080 (byte +0x8C == 0xFF) or 0x2CFFFFFF on frames where f0D is odd (below 0xF) or nonzero (from 0xF), and f0D + 1 (in every pass with f0D < 0x1E); with f0D >= 0x1E, after all those steps, the record is removed the same way.
  * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
  * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
 #ifdef NON_MATCHING
@@ -1043,7 +1043,7 @@ void func_801131FC(StgRec *r) {
     }
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    func_80113878(r);
+    Stg_integrate_clamped_velocity(r);
     func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values);
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
     func_801135DC(r);
@@ -1170,7 +1170,7 @@ s32 func_801135DC(StgRec *rec) {
 
 /* Velocity step: adds the accelerations f4C/f4E/f50 to the speeds f44/f46/f48, clamps each to +-0x6000 and adds each << 8 to the fixed-point position
  * f1C/f20/f24. The original then rewrites pos unchanged (STG_REWRITE_HALF). */
-void func_80113878(StgRec *rec) {
+void Stg_integrate_clamped_velocity(StgRec *rec) {
     rec->f44 += rec->f4C;
     rec->f46 += rec->f4E;
     rec->f48 += rec->f50;
@@ -1502,8 +1502,8 @@ void func_80114400(StgRec *r) {
         r->f00 |= 2;
     }
     *(u32 *)((u8 *)r + 0x54) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x58) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f58, r->f5A, 0, 0);
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
     r->f88 = *(s32 *)(PS1_P(u8, r->fF0) + 0x88); /* PS1-layout */
@@ -1520,7 +1520,7 @@ void func_80114400(StgRec *r) {
     r->f78 = PS1_A(D_8011E2F8);
     r->f08 = 1;
     r->f09 = 0;
-    *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: the halfword over state (0xA) and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+    STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
     r->fB4 = 0x808080;
     func_801144E8(r);
 }
@@ -1583,7 +1583,7 @@ void func_801144E8(StgRec *obj) {
     PS1_FN(StgFn, D_8011E2E4[obj->f09])(obj);
     if (tail->f00 & 1) {
         obj->f09 = 0;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         tail->f00 &= 0xFFFE;
     }
     if (tail->f0A != 0) {

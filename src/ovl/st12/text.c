@@ -745,7 +745,7 @@ void func_80101618(StgRec *obj) {
         /* the matrix is initialised by word stores over pairs of halfwords (+0x18 .. +0x28); splitting the +0x18 word into its two matrix halfword stores changes 15 lines and the size */
         *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
         *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+        STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
         *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
         fx->f20 = (s32)((u32)fx->f0B << 0xC) / 24; /* the outer signed cast keeps the original signed division sequence; an all-unsigned division changes the code */
@@ -795,7 +795,7 @@ void func_801017AC(StgRec *obj) {
         /* the matrix is initialised by word stores over pairs of halfwords (+0x18 .. +0x28); splitting the +0x18 word into its two matrix halfword stores changes 15 lines and the size */
         *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
         *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+        STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
         *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
         fx->f20 = (s32)((u32)fx->f0B << 0xC) / 24; /* the outer signed cast keeps the original signed division sequence; an all-unsigned division changes the code */

@@ -373,7 +373,9 @@ void func_80102B94(ObjHdr *hdr) {
  * f354 and f368). */
 typedef struct {
     u16 flags;      /* 0x00 */
-    u8 pad2[0x6];
+    u16 f2;         /* 0x02 (StgRec f2 and cnt as one halfword) */
+    u16 f4;         /* 0x04 (StgRec f4) */
+    u8 pad6[0x2];
     s16 f8;         /* 0x08 (StgRec f350) */
     u16 fA;         /* 0x0A (StgRec f352) */
     StgPos pos;     /* 0x0C (StgRec f354) */
@@ -1740,28 +1742,31 @@ PS1_LAYOUT(St08Helper, 0x48);
  * x = (f03 ^ 1) << 8, z = 0x328 and a height by f03, sets its motion words and spawns a linked
  * helper record (func_80031734) that points back at it. */
 #ifdef NON_MATCHING
+/* FUNCTIONAL: the St08Words70 view over f74 + pad75 has no ruling, and st08 gives no real field (+0x74 is only cleared as a word, never read as one; +0x75..0x77 are never touched); kept as the PC body, the PS1 build is INCLUDE_ASM. */
 void func_801055A4(StgRec *rec) {
     StgSub348 *sub;
-    u8 *obj;
+    St08Words70 *words = (St08Words70 *)((u8 *)rec + 0x70); /* PS1-layout */
+    St08Helper *helper;
 
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, &rec->f03);
     rec->pos.z = 0x328;
     rec->pos.x = (u32)(rec->f03 ^ 1) << 8; /* f03 is read at each use (a local for it: 14 lines differ, 372 -> 368 B) */
     sub = (StgSub348 *)((u8 *)rec + 0x348); /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: word over two halfwords; cleared twice, the original stores it twice */
-    *(u32 *)((u8 *)rec + 0x54) = 0; /* PS1-layout: word over two halfwords */
-    *(u32 *)((u8 *)rec + 0x58) = 0; /* PS1-layout: word over two halfwords */
-    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout: word over two halfwords */
-    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout: word over two halfwords */
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: word over two halfwords */
-    rec->f70 = 0;
-    *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
+    /* NEEDED: the original stores this word twice; a cached local of f64 gives 26 differing lines, 372 -> 380 B (f66 is an lvalue macro argument, not a read) */
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
+    STG_SET_HALF_PAIR(rec->f54, rec->f56, 0, 0);
+    STG_SET_HALF_PAIR(rec->f58, rec->f5A, 0, 0);
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
+    words->w0 = 0;
+    words->w4 = 0;
     rec->f0F = 0;
     sub->flags = 0;
     rec->f56 = 0x400;
-    *(u16 *)((u8 *)rec + 0x34A) = 0x400; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x34C) = 0; /* PS1-layout */
+    sub->f2 = 0x400;
+    sub->f4 = 0;
     if (rec->f03 == 0) {
         rec->f158 = 0x5000500;
         STG_SET_SCALEZ_COLOUR(rec, 0x500, 0);
@@ -1778,13 +1783,13 @@ void func_801055A4(StgRec *rec) {
     ((StgMove *)rec)->fix.z = ((StgMove *)rec)->fix2.z = (u32)(s32)rec->pos.z << 0x10;
     ((StgMove *)rec)->fix.y = ((StgMove *)rec)->fix2.y = (u32)(s32)rec->pos.y << 0x10;
     func_800322A8((u8 *)rec, 0, 0);
-    obj = func_80031734();
-    if (obj != NULL) {
-        obj[0] = 1; /* PS1-layout */
-        obj[2] = 0x1F; /* PS1-layout */
-        *(u32 *)(obj + 0x44) = PS1_A(rec); /* PS1-layout */
+    helper = (St08Helper *)func_80031734();
+    if (helper != NULL) {
+        helper->f00 = 1;
+        helper->f02 = 0x1F;
+        helper->parent = PS1_A(rec);
     }
-    *(u32 *)((u8 *)sub + 8) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(sub->f8, sub->fA, 0, 0);
     rec->f09++;
 }
 #else
@@ -2100,22 +2105,25 @@ PS1_LAYOUT(StgInward348, 0xC);
  * the middle (f44). Clears its motion, places it at y = -1 then y = -100, resets the +0x348 block, allocates an optional
  * child that points back at it, then advances f09. */
 #ifdef NON_MATCHING
+/* FUNCTIONAL: the St08Words70 view over f74 + pad75 has no ruling, and st08 gives no real field (+0x74 is only cleared as a word, never read as one; +0x75..0x77 are never touched); kept as the PC body, the PS1 build is INCLUDE_ASM. */
 void Stg_init_inward_slide(StgRec *rec) {
     StgInward348 *sub;
-    u8 *child;
+    St08Words70 *words = (St08Words70 *)((u8 *)rec + 0x70); /* PS1-layout */
+    St08Helper *child;
     s32 x0, y0, z0, x1, y1, z1;
 
     rec->f03 = 0;
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, &rec->f03);
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x54) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x58) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
-    rec->f70 = 0;
-    *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
+    /* NEEDED: the original stores this word twice; a cached local of f64 gives 19 differing lines, 468 -> 476 B (f66 is an lvalue macro argument, not a read) */
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
+    STG_SET_HALF_PAIR(rec->f54, rec->f56, 0, 0);
+    STG_SET_HALF_PAIR(rec->f58, rec->f5A, 0, 0);
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
+    words->w0 = 0;
+    words->w4 = 0;
     sub = (StgInward348 *)((u8 *)rec + 0x348); /* PS1-layout */
     if (rand() & 1) {
         rec->pos.x = 0x2BC;
@@ -2154,16 +2162,16 @@ void Stg_init_inward_slide(StgRec *rec) {
     y1 = (u32)(s32)rec->pos.y << 0x10;
     ((StgMove *)rec)->fix2.y = y1;
     ((StgMove *)rec)->fix.y = y1;
-    *(Bytes8 *)((u8 *)rec + 0x2C) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
-    *(Bytes8 *)((u8 *)rec + 0x5C) = *(Bytes8 *)((u8 *)rec + 0x54); /* PS1-layout */
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     func_800322A8((u8 *)rec, 0, 0);
-    child = func_80031734();
+    child = (St08Helper *)func_80031734();
     if (child != NULL) {
-        child[0] = 1; /* PS1-layout */
-        child[2] = 0x1F; /* PS1-layout */
-        *(u32 *)(child + 0x44) = PS1_A(rec); /* PS1-layout */
-        child[3] = 0; /* PS1-layout */
+        child->f00 = 1;
+        child->f02 = 0x1F;
+        child->parent = PS1_A(rec);
+        child->f03 = 0;
     }
     sub->f8 = 0;
     rec->f09 += 1;

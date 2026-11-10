@@ -4,8 +4,8 @@
  * Machine from SPU RAM Timing" (the voice order). No other implementation was read. Where psx-spx is silent the choice is
  * marked [A] and listed in the doc. Integer only and deterministic.
  *
- * Not modelled: the SPUCNT enable and mute bits, the capture buffers, noise, pitch modulation, external audio (BVOL). Reverb
- * is reverb.c's stub, which adds nothing: S14 adds the reverb output where marked below. */
+ * Not modelled: the SPUCNT enable and mute bits, the capture buffers, noise, pitch modulation, external audio (BVOL). The
+ * reverb unit is reverb.c (S14; docs/sound-d9-reverb.md). */
 #include "spu.h"
 
 #include <string.h>
@@ -197,6 +197,8 @@ void pc_spu_cd_volume(int16_t *lr) {
  * per frame before their level is used (as the envelope does in voice.c). */
 static void render_frame(int16_t *out) {
     s32 sum[2] = { 0, 0 };
+    s32 rev_in[2] = { 0, 0 };
+    u32 eon = pc_spu_reverb_get().on_mask;
     int16_t cd[2] = { 0, 0 };
     int v;
     int c;
@@ -212,15 +214,30 @@ static void render_frame(int16_t *out) {
         s32 env = pc_spu_voice_step(v, o);
 
         for (c = 0; c < 2; c++) {
+            s32 part;
+
             vol_tick(&mix.voice[v][c]);
-            sum[c] += scale(o[0], (env * mix.voice[v][c].level) >> 15);
+            part = scale(o[0], (env * mix.voice[v][c].level) >> 15);
+            sum[c] += part;
+            if (eon & (1u << v)) {
+                rev_in[c] += part;
+            }
         }
         if (v == 0) {
             for (c = 0; c < 2; c++) {
                 sum[c] += scale(cd[c], mix.cd_vol[c]);
             }
-            /* S14: the reverb output (EVOL times the reverb buffer) joins the sum here */
         }
+    }
+    /* [A] the unit takes this frame's EON voices, their sum clamped to 16 bits, each after its voice volume; psx-spx lists the
+     * reverb step after voice 1 and the CD in the frame, which shows only as a one-frame shift of when a voice reaches it.
+     * The CD input is not fed in: the game asks only for CD mix (SsSetSerialAttr(0, 0, 1)), never CD reverb. */
+    if (pc_spu_reverb_active()) {
+        s32 wet[2];
+
+        pc_spu_reverb_frame(clamp16(rev_in[0]), clamp16(rev_in[1]), wet);
+        sum[0] += wet[0];
+        sum[1] += wet[1];
     }
     for (c = 0; c < 2; c++) {
         vol_tick(&mix.main[c]);

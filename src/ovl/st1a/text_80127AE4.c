@@ -337,16 +337,19 @@ void func_8012814C(ObjHdr *h) {
 void func_801281F8(ObjHdr *obj) {
     StgRec *rec = (StgRec *)obj;
     VECTOR scale;
+    /* NEEDED (formlint): step keeps the s8 type of f0C; an s32 local changes 11 lines. */
+    s8 step;
 
     scale = D_8010069C;
     PS1_FN(StgFn, D_801336B8[rec->f08])(rec);
-    if ((s8)rec->f0C == -1) {
+    step = rec->f0C;
+    if (step == -1) {
         if ((rec->f0E & 3) == 0) {
-            rec->f0D = (u8)(rec->f0D + (s8)rec->f0C);
+            rec->f0D = rec->f0D + step; /* NEEDED: f0D read again below; caching it changes 17 lines (280 -> 268 B), formlint */
         }
-        rec->f0E = (u8)(rec->f0E + 1);
+        rec->f0E = rec->f0E + 1;
     }
-    *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
     rec->f20 = 0x1000;
     rec->f28 = 0x1000;
     rec->f1C = 0;
@@ -354,7 +357,7 @@ void func_801281F8(ObjHdr *obj) {
     rec->f2C = 0;
     rec->f30 = 0;
     rec->f34 = 0;
-    rec->f38.y = (s16)((u16)rec->f38.y + (s8)rec->f0D);
+    rec->f38.y = (u16)rec->f38.y + (s8)rec->f0D;
     ScaleMatrix((MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */, &scale);
     RotMatrixY(0x800, (MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */);
 }
@@ -450,7 +453,7 @@ void func_801284E0(StgRec *rec) {
     s32 c;
 
     h->kind |= 2;
-    switch (h->f3) {
+    switch (h->f3) { /* f3 is read again in case 2 (f09 = f3): one cached local changes 12 lines */
     case 0:
         h->f14 = 0x3D48000E;
         h->f22 = 0x40;
@@ -470,7 +473,7 @@ void func_801284E0(StgRec *rec) {
         h->f09 = 1;
         h->f22 = 0x40;
         h->f23 = 0x20;
-        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B, kept as one paired store: separate byte stores change 19 lines and the size */
+        STG_SET_BYTE_PAIR(h->f0A, h->f0B, 0, 0);
         switch (c) {
         case 0:
             h->f18 = 0x2E000080;
@@ -494,7 +497,7 @@ void func_801284E0(StgRec *rec) {
         h->f23 = 0x20;
         h->f08 = 3;
         h->f26 = 0x10;
-        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B, kept as one paired store: separate byte stores change 19 lines and the size */
+        STG_SET_BYTE_PAIR(h->f0A, h->f0B, 0, 0);
         h->f24 = 0x28;
         h->f09 = h->f3;
         return;
@@ -504,7 +507,7 @@ void func_801284E0(StgRec *rec) {
         h->f23 = 0x60;
         h->f08 = 4;
         h->f09 = 0xC;
-        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B, kept as one paired store: separate byte stores change 19 lines and the size */
+        STG_SET_BYTE_PAIR(h->f0A, h->f0B, 0, 0);
         h->f18 = 0x2E808080;
         h->f26 = 0;
         {
@@ -524,7 +527,7 @@ void func_801284E0(StgRec *rec) {
         h->f08 = 3;
         h->f18 = 0x2E000080;
         h->f09 = 0;
-        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B, kept as one paired store: separate byte stores change 19 lines and the size */
+        STG_SET_BYTE_PAIR(h->f0A, h->f0B, 0, 0);
         h->f26 = 0;
         h->f24 = 0x28;
         h->kind |= 0x20;

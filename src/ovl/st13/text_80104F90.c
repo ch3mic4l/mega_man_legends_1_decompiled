@@ -2301,7 +2301,6 @@ void Stg_near_actor_step(StgRec *);
  * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
  * of the table whose handler is Stg_near_actor_step), state = 0, f0B = 0 and f09 = f0D & 7 (the mode), starts animation 0 (func_800322A8) and runs
  * Stg_near_actor_step once. Argument: the actor record. Returns nothing. */
-#ifdef NON_MATCHING
 void Stg_near_actor_init(StgRec *actor) {
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;
@@ -2327,8 +2326,7 @@ void Stg_near_actor_init(StgRec *actor) {
         actor->f158 = 0x2000200;
         size_b = 0x200;
     }
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)actor + 0x15C) = size_b; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, size_b, 0);
     actor->f15E = 0x4210;
     sub->flags = 2;
     sub->f8 = 0;
@@ -2356,9 +2354,6 @@ void Stg_near_actor_init(StgRec *actor) {
     func_800322A8((u8 *)actor, 0, 0);
     Stg_near_actor_step(actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_near_actor_init);
-#endif
 
 u8 func_8010B87C(StgRec *, s32, s32);
 extern u8 D_80117CAC[];
@@ -5532,6 +5527,26 @@ void func_8010EF4C(StgRec *rec) {
 
 extern u32 D_8011852C[];
 
+/* The record from +0x348 as func_8010EFD4 addresses it through one register (PS1-layout, a view: offsets from 0x348, StgRec's fields in the comments): the flag group, the two
+ * halfwords OR-ed into func_800341BC's attribute argument, the position its two effects start from and the two 0x10-byte effect records it fills. */
+typedef struct {
+    u32 head;       /* 0x00, cleared every frame */
+    u8 rest[0xC];
+} StgFxSlot;
+PS1_LAYOUT(StgFxSlot, 0x10);
+typedef struct {
+    StgSub sub;     /* 0x00 (StgRec sub) */
+    u8 pad08[0x8];
+    u16 attr0;      /* 0x10 (StgRec f354.z) */
+    u8 pad12[0x2];
+    s16 attr1;      /* 0x14 (StgRec f35C) */
+    u8 pad16[0x2];
+    StgPos at;      /* 0x18 (StgRec f360..f366) */
+    StgFxSlot fx0;  /* 0x20 (StgRec f368..) */
+    StgFxSlot fx1;  /* 0x30 (StgRec f378..) */
+} StgFxTail;
+PS1_LAYOUT(StgFxTail, 0x40);
+
 /* Per frame: fAD = fAC, pos/fix/rot copied to pos2/fix2/rot2, f15E = 0x4210, byte +0x75 = f74, the
  * halfword at +0x34A = rand(), then D_8011852C[f08](r); fix.x/y/z = pos.x/y/z << 16; mask 0x20 of
  * sub.flags set when func_8003648C(r + 0x388, r) is nonzero, else cleared; func_800322A8(r, fAC,
@@ -5540,10 +5555,14 @@ extern u32 D_8011852C[];
  * (clamped to it) when below it, else is set to ground. Then func_8002C8CC(r, 0x80, 0x200, 0);
  * when mask 0x01 of sub.flags: the StgPos at +0x360 = f180[0], func_800341BC(+0x360, 0x6E, ...),
  * and when mask 0x02 too: the halfwords at +0x360 and +0x364 get rsin/rcos(f56 + 0x800) * 0x64 >>
- * 12 added, then func_800341BC(+0x360, 0x50, ...). Ends with the words at +0x368 and +0x378 = 0. */
+ * 12 added, then func_800341BC(+0x360, 0x50, ...). Ends with the words at +0x368 and +0x378 = 0.
+ * FUNCTIONAL: this C was MATCHING with a hand-written cast halfword store of rand() at +0x34A over the byte fields sub.f2 and sub.cnt (no halfword field exists); the real field, `rec->sub.f2 = rand();`, gives 1 differing line (sb vs sh).
+ * Kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence proof: this typed body, built as plain C, is a MATCH (m7-liftsub1); only the store above keeps it FUNCTIONAL (typed as rec->sub.f2 = rand(): 1 differing line, sb vs sh). */
+#ifdef NON_MATCHING
 void func_8010EFD4(ObjHdr *h) {
+    /* device: cast halfword store over the byte fields sub.f2 / sub.cnt, refused */
     StgRec *rec = (StgRec *)h; /* table handler type */
-    u8 *ext;
+    StgFxTail *tail;
     u8 next;
     s32 ground;
     s16 y; /* s16: an s32 is 24 differing lines, 828 -> 824 B (formlint) */
@@ -5553,15 +5572,15 @@ void func_8010EFD4(ObjHdr *h) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
-    *((u8 *)rec + 0x75) = rec->f74; /* PS1-layout */
-    *(s16 *)((u8 *)rec + 0x34A) = rand(); /* PS1-layout */
+    rec->pad75[0] = rec->f74;
+    *(s16 *)&rec->sub.f2 = rand(); /* the halfword over sub.f2 and sub.cnt (device, see above) */
     PS1_FN(StgFn, D_8011852C[rec->f08])(rec);
-    ext = (u8 *)rec + 0x348; /* PS1-layout */
+    tail = (StgFxTail *)((u8 *)rec + 0x348); /* PS1-layout */
     /* the fixed-point position from the 16-bit one; stored x, y, z (z first: differing lines) */
     ((StgMove *)rec)->fix.x = (u32)(s32)rec->pos.x << 16;
     ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 16;
     ((StgMove *)rec)->fix.z = (u32)(s32)rec->pos.z << 16;
-    if (func_8003648C((u8 *)rec + 0x388 /* PS1-layout */, (u8 *)rec)) {
+    if (func_8003648C(rec->pad388, (u8 *)rec)) {
         rec->sub.flags = rec->sub.flags | 0x20;
     } else {
         rec->sub.flags = rec->sub.flags & 0xFFDF;
@@ -5592,19 +5611,22 @@ void func_8010EFD4(ObjHdr *h) {
         }
     }
     func_8002C8CC((u8 *)rec, 0x80, 0x200, 0);
-    /* the flag halfword is read through ext (the original keeps the group's address in a register; rec->sub.flags would use the record's base) */
-    if (*(u16 *)ext & 1) { /* PS1-layout */
-        *(StgPos *)(ext + 0x18) = *(StgPos *)&rec->f180[0]; /* PS1-layout */
-        func_800341BC(ext + 0x18 /* PS1-layout */, 0x6E, 0, 0x8000, rec->f01, ext + 0x20 /* PS1-layout */, *(u16 *)(ext + 0x10) /* PS1-layout */ | 0x04880000, 0x800000, 0);
-        if (*(u16 *)ext & 2) { /* PS1-layout */
-            *(u16 *)(ext + 0x18) = *(u16 *)(ext + 0x18) + (rsin(rec->f56 + 0x800) * 0x64 >> 12); /* PS1-layout */
-            *(u16 *)(ext + 0x1C) = *(u16 *)(ext + 0x1C) + (rcos(rec->f56 + 0x800) * 0x64 >> 12); /* PS1-layout */
-            func_800341BC(ext + 0x18 /* PS1-layout */, 0x50, 0, 0x8000, rec->f01, ext + 0x30 /* PS1-layout */, *(s16 *)(ext + 0x14) /* PS1-layout */ | 0x04880000, 0x800000, 0);
+    /* the flag halfword is read through tail (the original keeps the group's address in a register; rec->sub.flags would use the record's base) */
+    if (tail->sub.flags & 1) {
+        tail->at = *(StgPos *)&rec->f180[0];
+        func_800341BC((u8 *)&tail->at, 0x6E, 0, 0x8000, rec->f01, (u8 *)&tail->fx0, tail->attr0 | 0x04880000, 0x800000, 0);
+        if (tail->sub.flags & 2) {
+            tail->at.x = tail->at.x + (rsin(rec->f56 + 0x800) * 0x64 >> 12);
+            tail->at.z = tail->at.z + (rcos(rec->f56 + 0x800) * 0x64 >> 12);
+            func_800341BC((u8 *)&tail->at, 0x50, 0, 0x8000, rec->f01, (u8 *)&tail->fx1, tail->attr1 | 0x04880000, 0x800000, 0);
         }
     }
-    *(s32 *)(ext + 0x20) = 0; /* PS1-layout */
-    *(s32 *)(ext + 0x30) = 0; /* PS1-layout */
+    tail->fx0.head = 0;
+    tail->fx1.head = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EFD4);
+#endif
 
 extern u8 D_80118520[];
 

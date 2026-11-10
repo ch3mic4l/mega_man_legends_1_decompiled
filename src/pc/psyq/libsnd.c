@@ -272,25 +272,24 @@ s16 SsUtSetReverbType(s16 type) {
     PcSpuReverb r = pc_spu_reverb_get();
 
     pc_snd_note(PC_SND_SsUtSetReverbType, type, 0, 0);
-    r.mode = (u32)(u16)type; /* D9 S8: stored only; S14 gives the type its effect */
+    r.mode = (u32)(u16)type; /* D9 S14: a type with a preset points the unit at its work area (reverb.c) */
     pc_spu_reverb_set(&r);
     return type;
 }
 
-/* [R] void and ignored; [M] the original left 1 in v0 (a leftover, not in the C declaration). D9 S8: stored only (the reverb stub
- * adds nothing until S14). [A] every voice is marked reverb-on (EON = all 24 bits): the call names no voice, and per-voice reverb
- * from the tone attributes is S14's (S2 fixture: EON read after SsUtReverbOn). */
+/* [R] void and ignored; [M] the original left 1 in v0 (a leftover, not in the C declaration). D9 S14: [A] the master enable
+ * (SPUCNT bit 7); the call names no voice, EON comes per voice from the tone's mode byte at key on (libsnd_seq.c). */
 void SsUtReverbOn(void) {
     PcSpuReverb r = pc_spu_reverb_get();
 
     pc_snd_note(PC_SND_SsUtReverbOn, 0, 0, 0);
-    r.on_mask = (1u << PC_SPU_VOICES) - 1u;
+    r.enable = 1;
     pc_spu_reverb_set(&r);
 }
 
 /* [R] void and ignored (src/main/game_80017618.c:2154-2155: the reverb depth and volume after the type was set). [M] 0 in v0.
- * [A] recorded only: the depth belongs to the reverb work area's parameters, which the stub does not have (S14; S2 fixture: the
- * reverb registers read after a depth change). */
+ * [A] recorded only: the output level comes from SsSetRVol; the game passes both the same value (0x40), so which call programs
+ * vLOUT/vROUT is unmeasured (docs/sound-d9-reverb.md, the recording to ask for). */
 void SsUtSetReverbDepth(s16 l_depth, s16 r_depth) {
     pc_snd_note(PC_SND_SsUtSetReverbDepth, l_depth, r_depth, 0);
 }
@@ -449,7 +448,7 @@ int pc_snd_bank_tone(int bank, int program, int tone, PcSndTone *out) {
     if (packed >= v->programs_count) return 0;
     t = v->tones + packed * 0x200 + tone * 32;
     if (t[6] > t[7] || t[7] > 127 || t[4] > 127 || t[5] > 127) return 0;
-    *out = (PcSndTone){.priority=t[0], .volume=t[2], .pan=t[3], .center=t[4], .fine=t[5], .low=t[6], .high=t[7],
+    *out = (PcSndTone){.priority=t[0], .mode=t[1], .volume=t[2], .pan=t[3], .center=t[4], .fine=t[5], .low=t[6], .high=t[7],
         .bend_down=t[12], .bend_up=t[13], .adsr1=le16(t+16), .adsr2=le16(t+18), .vag=le16(t+22),
         .program_volume=p[1], .program_pan=p[4], .bank_volume=v->volume, .bank_pan=v->pan};
     return 1;

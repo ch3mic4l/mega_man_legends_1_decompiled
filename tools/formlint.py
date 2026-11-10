@@ -21,7 +21,8 @@ Variants (one change each, never combined):
           innermost block that holds every read) and every read becomes `_flN`; a store to the chain stays. Not
           generated where the statement cannot take a declaration before it (an unbraced `else` body); a chain whose type
           is an array does not compile (`NOT TESTED`). The lvalue arguments of the named store macros (`LVALUE_MACROS`:
-          `STG_SET_HALF_PAIR(a, b, ...)`, `STG_SET_BYTE_PAIR`, `STG_SET_SCALEZ_COLOUR(rec, ...)`) are not reads: their PS1
+          `PS1_SET_HALF_PAIR(a, b, ...)`, `PS1_SET_BYTE_PAIR`, their stage aliases `STG_SET_HALF_PAIR`,
+          `STG_SET_BYTE_PAIR`, and `STG_SET_SCALEZ_COLOUR(rec, ...)`) are not reads: their PS1
           expansion does not evaluate the high field and the PC one assigns it, so caching one would break the PC build.
   A site inside a conditional (`#if`) group of the function is skipped (the build may not compile it), a narrow parameter
   is not a local (its type is the prototype's) and a local whose address is taken (`&x`) is skipped.
@@ -499,7 +500,8 @@ def narrow_masks_and_casts(src):
 
 
 # name: (how many leading arguments are lvalues, whether those arguments are the fields the macro stores, the fields it stores that no argument names)
-LVALUE_MACROS = {"STG_SET_HALF_PAIR": (2, True, ()), "STG_SET_BYTE_PAIR": (2, True, ()), "STG_SET_SCALEZ_COLOUR": (1, False, ("f15C", "f15E"))}
+LVALUE_MACROS = {"PS1_SET_HALF_PAIR": (2, True, ()), "PS1_SET_BYTE_PAIR": (2, True, ()),
+                 "STG_SET_HALF_PAIR": (2, True, ()), "STG_SET_BYTE_PAIR": (2, True, ()), "STG_SET_SCALEZ_COLOUR": (1, False, ("f15C", "f15E"))}
 LVALUE_MACRO_RE = re.compile(r"\b(" + "|".join(LVALUE_MACROS) + r")\s*\(")
 
 

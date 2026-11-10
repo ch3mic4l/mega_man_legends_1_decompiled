@@ -121,7 +121,7 @@ static void test_length(void) {
     }
     snprintf(path, sizeof(path), "%s", pc_wav_path(w));
     CHECK(file_is_wav_of(path, 0));
-    out = pc_audio_open(0, w, NULL, 0);
+    out = pc_audio_open(0, 0, w, NULL, 0);
     CHECK(out != NULL);
     if (out == NULL) {
         return;
@@ -305,7 +305,7 @@ static void test_error_and_limit(void) {
     snprintf(path, sizeof(path), "%s", pc_wav_path(w));
     pc_wav_set_report(w, NULL);
     pc_wav_test_fail_after(w, 3u * 735u * 4u);
-    out = pc_audio_open(0, w, NULL, 0);
+    out = pc_audio_open(0, 0, w, NULL, 0);
     CHECK(out != NULL);
     if (out == NULL) {
         return;
@@ -383,8 +383,8 @@ static void test_device_cap(void) {
     u32 i, put = 0, over = 0;
 
     SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
-    CHECK(pc_audio_open(0, NULL, warn, sizeof(warn)) == NULL); /* neither a device nor a WAV: no output */
-    out = pc_audio_open(1, NULL, warn, sizeof(warn));
+    CHECK(pc_audio_open(0, 0, NULL, warn, sizeof(warn)) == NULL); /* neither a device nor a WAV: no output */
+    out = pc_audio_open(1, 0, NULL, warn, sizeof(warn));
     CHECK(out != NULL && pc_audio_stats(out).device == 1);
     if (out == NULL) {
         fprintf(stderr, "audio_out_test: dummy device: %s\n", warn);
@@ -524,7 +524,7 @@ static void test_device_callback(void) {
     u32 i;
 
     SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
-    out = pc_audio_open(1, NULL, warn, sizeof(warn));
+    out = pc_audio_open(1, 0, NULL, warn, sizeof(warn));
     CHECK(out != NULL);
     if (out == NULL) {
         fprintf(stderr, "audio_out_test: dummy device: %s\n", warn);

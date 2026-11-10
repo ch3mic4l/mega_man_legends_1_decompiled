@@ -3,8 +3,10 @@
 The jingle capture (`docs/pc-port.md`, "Game-over jingle (D9 S13)") left five rules open: A (voice stealing), B (the cascade A
 starts), P and R (pitch), K (key off at the end). Task `m7-sndalloc2-r1` measured each one with synthetic sequences in PCSX-Redux
 (`tools/pc/redux_libsnd_fixtures.py --alloc / --adsr / --tone`) and changed the native libsnd (`src/pc/psyq/libsnd_seq.c`) to
-match; `m7-sndalloc2-r2` corrected the same-tick case of rule A. All five are resolved. Two sub-rules stay open [?]: whether a
-higher tone priority protects a held voice (every fixture tone has priority 0), and a second overflow in one tick (17 notes).
+match; `m7-sndalloc2-r2` corrected the same-tick case of rule A. All five are resolved. Three points stay open [?]: whether a
+higher tone priority protects a held voice (every fixture tone has priority 0), a second overflow in one tick (17 notes), and what
+a voice is worth to rule A after its sample ended on a mute block (jingle group 9, "Results"). D9 S18 (`m7-sndphase1-r1`, recording R1)
+settled the last two from Redux: the tick's key write (rule T) and the cause of group 9, a Redux ENVX deviation.
 
 Tags as in `docs/pc-port.md`: [M] measured in Redux, [P] psx-spx, [A] a choice with no evidence, [?] untested. The fixtures play
 the game's own menu VAB (`ps` 6, `ts` 48) in RAM, with the program, note and ADSR/tone bytes patched there. No VAB bytes or library
@@ -33,8 +35,9 @@ level, with same-tick voices among them.
 
 A hypothesis, not established: A4a's polled ENVX is 0 on every voice at t=2, so the last-resort order may simply be the plain rule
 reading levels before the tick's key on lands. The replay needs the order: with same-tick voices competing in the normal pass,
-native falls to 13 of 15 jingle groups and 35 of 38 key ons. **[?]** A second overflow in one tick (17 notes) is unmeasured; native
-takes voice 0 again by the same order.
+native falls from 14 to 13 of 15 jingle groups and from 37 to 35 of 38 key ons (re-measured on the corrected banks). **[?]** A second
+overflow in one tick (17 notes) is unmeasured; native takes voice 0 again by the same order. **[?]** Likewise a layered note with no
+other candidate: its later tone can take the voice its own earlier tone took in that tick (no fixture has a layered overflow).
 
 | fixture | pattern (ticks) | Redux key masks (tick) | what it shows |
 |---|---|---|---|
@@ -90,29 +93,62 @@ The end key off does not come from SsInit. In the tick after a game stop (`_SsSn
 `SsSeqClose` / `SsSepClose` or the end of the score, Redux keys off **every voice the score has keyed since SsSeqOpen**, sounding
 or not. The mask is kept after the key off (the close after the end writes it again) and is OR'd with the track's active voices;
 native `Track.keyed` holds it, and `release_all()` writes it. The jingle's 0x7FFF at -84, +1 and +440 follows because the menu
-music had keyed all 15 voices. Voices held by `SsUtKeyOnV` that the score never keyed are not keyed off. In a tick the key off goes
-out at once (`pc_spu_key_off`); outside one it is queued (`pc_snd_spu_key_off`). [A]: a rewind keeps the mask; the loop rewind,
+music had keyed all 15 voices. Voices held by `SsUtKeyOnV` that the score never keyed are not keyed off. In a tick the key off joins
+the tick's note keys, written at the next tick's start (rule T); outside one it is queued (`pc_snd_spu_key_off`). [A]: a rewind keeps the mask; the loop rewind,
 pause and mode-1 restart still use `silence()`. [A]: every fixture plays one score, so overlapping scores are unmeasured: the mask
 also keys off a voice another score or `SsUtKeyOnV` has taken since, while that voice's note stays active for its new owner. Checks: `seqtest.c` (the close keys off voice 0; the end leaves voice 1, held by
 `SsUtKeyOnV`, sounding; a third score keys voices 0 and 1 and keys off 0x3 at its end and again at its close) and `pc_sndtest` (the
-sequence that ends in tick 4 keys off only its voice 0: "tick 4 1 0").
+sequence that ends in tick 4 keys off only its voice 0, written at tick 5 by rule T: "tick 5 1 0").
 
-## Rule T: the stamp [M]
+## Rule T: the tick's key write [M]
 
-Live ticks are stamped one tick before Redux's (Redux 440, live 439). This is a stamp offset, not a timing error.
+**The recording wins over the old note** ("Live ticks are stamped one tick before Redux's ... a stamp offset, not a timing error"):
+the offset is real, and it is a rule. Recording R1 (`tools/pc/redux_libsnd.py`, its `tick` lines; `docs/sound-d9-reverb.md`,
+"Redux recordings R1 and R3") logs every entry of the library's sequencer tick `SsSeqCalledTbyT`. Its first call is the key write
+`func_800725E0`: per voice `SpuGetVoiceEnvelope` (the only ENVX loads of the run: 6,915 in frames 14,880..15,340, all at its pc), then
+`SpuSetKey(0, offs)`, `SpuSetKey(1, ons)` and `SpuSetReverbVoice` (EON), and only then does it walk the scores. So the key ons and offs
+a tick's events ask for, and the EON bits of the voices they key, reach the SPU at the **start of the next tick**. Figures: one tick per
+frame (15,350 ticks, frames 1,522..16,871); the game-over `SsSepPlay` at 14,889 comes after that frame's tick; the jingle's first note
+(MIDI tick 12 = 8.57 nominal hooks) is dispatched in the 9th tick after the play and keyed on in the 10th, frame +10 (before S18 native
+keyed it at +9, the "stamp offset"). Rule A's levels are therefore read before the tick's own key ons land, which is the hypothesis
+under rule A above (A4a's polled ENVX 0 at t=2).
+
+Native since S18 (`src/pc/psyq/libsnd_seq.c`, `seq_key_flush`): the sequencer's note ons and offs, the end mask of rule K and their
+EON bits collect in two masks; the next tick writes them after the queued `SsUtKeyOffV`/`SsUtKeyOnV` keys. A key on cancels a queued
+off of the same voice and an off a queued on [A]; a game stop or `SsUtKeyOnV`/`SsUtKeyOffV` of a voice cancels its queued score keys
+[A]. `pc_snd_seq_flush()` writes the last tick's keys for a caller that stops ticking (the census).
+
+**Left [?]:** the stage score's first note (mask 0x3, MIDI tick 50 at 48 per quarter, 400,000 µs = exactly 25.000 nominal hooks) is
+keyed one tick early natively (14,839 against Redux's 14,840 in the scripted capture; 9,005/9,006 in the game-over replay). Its second
+note (97.000 hooks) is on Redux's tick, so it is not a plain tie rule; it may be the tick clock's phase at the play (Redux's ticks are
+vblanks, native's nominal 60 Hz hooks).
 
 ## Results (the jingle, before → after)
 
-**Replay** (the recorded calls replayed natively, `build/pc/libsnd-r2`, re-run with the same-tick rule of r2; its trace is
-byte-identical to r1's, since no tick of this capture runs out of other candidates): 9 of 15 key-on groups on Redux's voices →
-**15 of 15**; key ons on the recorded voice 25 of 38 → **38 of 38**. The whole bank replay pairs 1,273 key ons (537 on the same
-voice); SE 384/384; EOS at 13,286 / 13,808. `make pc-libsnd` PASS (2,963 equal, 85 acknowledged); `pc_sndtest` PASS (2,168 checks).
+**A correction (`m7-sndgover2`).** Until now the bank replay's sample bytes were wrong: `libsnd_check.py` took the first `fsize`
+bytes of the stored VAB, which keeps the zero pad between the head and the body (the body starts on the next 0x800 boundary;
+`docs/sound-d9-study.md`, "Container detail") and cuts as many bytes off the end. Every sample but a bank's first started 0x7E0 or
+0x1E0 bytes late. The live game was never affected: in its SPU RAM all 46 samples of the three banks checked (ids 0, 3, 4) start on a
+zero block after a block with the end flag; in the old replay's RAM, 3 of 46 did. The replay's earlier 15 of 15 relied on those bytes (a
+sample that ends on the real bytes looped on the wrong ones). The rules were fitted to the Redux fixtures and are not affected.
 
-The bank figure fell from 551 to 537 with the rules of r1, while the ticks with other masks improved (2,112 to 2,090). That the
-fall is a cascade from other scores' voice choices is a hypothesis; no run isolates it.
+**Replay** (the recorded calls replayed natively, `tools/pc/libsnd_check.py --json build/pc/libsnd-gover.json --acknowledged config/pc_libsnd_gover_acknowledged.yaml --bank-diagnostic --require-evidence`, corrected banks):
+**14 of 15** key-on groups on Redux's voices and **37 of 38** key ons on the recorded voice (before the rules of `m7-sndalloc2`: 9 and 25,
+on the wrong bytes). Group 9 is the only one that differs, as in the live run. The whole bank replay pairs 1,273 key ons, **824 on the same
+voice** (537 on the wrong bytes); ticks with other masks 2,079 (2,090); SE 384/384; EOS at 13,286 / 13,808. The scripted capture: 58 of its
+81 score key ons on the recorded voice (46 on the wrong bytes), SE 88/88. `make pc-libsnd` PASS (2,963 equal, 85 acknowledged, 163
+bank differences acknowledged: the scripted capture's digest was retaken, its count is unchanged).
 
-**Live** (`tools/pc/libsnd_live.py`, window -420..+520; measured with rules A, P, R and the first form of K, not re-run for r2's
-same-tick rule):
+**After rule T (S18):** the game-over replay keeps 14 of 15 groups and 37 of 38 jingle key ons (group 9, below) and pairs its 1,273 key
+ons **1,250 on the same voice** (824), native minus recorded tick +0 ×1,271 and −1 ×2 (the stage score's first note, rule T); ticks
+with other masks 626 (2,079), of 1,498 ticks with a key mask; SE 384/384; EOS unchanged. The scripted capture: **81 of 81** score key ons on the recorded voice, +0 ×79 and −1 ×2 (the same
+first note); its ticks with other masks fall from 161 to 38, acknowledged in `config/pc_libsnd_acknowledged.yaml` (boot key offs at
+ticks 1 and 4, the first note, and 34 key-off ticks from 15,140 where Redux's mask also carries voices 11..13 of a chord keyed again and
+again, which native keys off once [?]). `make pc-libsnd` PASS (2,963 equal, 85 acknowledged, 40 bank differences acknowledged). The
+live table below was not re-run for S18.
+
+**Live** (`pc_game --trace-sound --trace-state`, `tools/pc/libsnd_live.py LOG build/pc/libsnd-gover.json --require-evidence`, window -420..+520; re-run on the tree with r2's same-tick rule: the
+figures of the table did not change):
 
 | measure | Redux | live before | live after |
 |---|---|---|---|
@@ -122,6 +158,61 @@ same-tick rule):
 | key-off ticks | 15 | 14 | 14 |
 | first key off | +1 0x7FFF | +15 0x4 | +1 0x7FFF |
 
-The one live group left (9) is a voice choice inside a tie of release state that the live run reaches at another render phase
-than Redux. The key-off masks left (around +21/+27, the missing 0x80 at +164, +181/+183) follow from that state and from the
-earlier voice choices, not from a missing rule.
+The key-off masks left (around +21/+27, the missing 0x80 at +164, +181/+183) follow from group 9's voice choice, not from a missing rule: the
+live run's voice 7 is taken at +130, so the score's key off of it at +164 (Redux: `off 0x80`) has no voice left.
+
+### Group 9: a Redux ENVX deviation [M]
+
+Redux keys voices 11, 12, 14 at +131; native (live and corrected replay alike) 7, 11, 14. Voice 14 is free, on both sides. Two more tones need a steal.
+(Since S18 the replay's group 9 is native 7, 11, 14 with mask 0x4880 against Redux's 0x5800 at its key-write tick: the same choice.)
+
+| at the steal (live +130, native state, debug print not in the tree) | voice 7 | voices 11, 12, 13 | others |
+|---|---|---|---|
+| keyed | +26, sample 0x6A180, ADSR 80FF/5FCD, held to +164 | +129, in attack | sustained or releasing |
+| envelope | phase off, level 0 | attack, level 0x0B7C | 0x7D27 .. 0x7FFF |
+
+The sample at 0x6A180 has a Loop Start at its second block and ends after 910 blocks on flag code 1 (Loop End, Loop Repeat clear), which
+psx-spx calls "Force Release and set ADSR Level to Zero" [P]. At pitch 0x8B1 that is 63.8 vblanks, so voice 7's envelope ends near +90 and
+rule A takes it at level 0. Redux passes over voice 7 and takes 11 and 12, in their attack. The old capture had no ENVX or ENDX reads of
+voice 7 (`voices` and `keys` around +130, +131: `on 0x3800`, `on 0x5800`, and `off 0x80` at +164).
+
+**R1 measured why** (`--reads 14880-15340`, `--snaps`; frames of that run, the play at 14,889, so +130 = 15,019):
+
+- **Voice 7, the library's view:** every ENVX load (`SpuGetVoiceEnvelope` in the key write) reads **0x7FFF from 14,917 to 15,053**, so
+  the library sees a sustained voice at the steal; after the score's key off (15,053) it reads the release, 0x7A47 at 15,054 to 0 at
+  15,076; the voice is keyed again at 15,123.
+- **Voice 7, Redux's mixer** (save-state snapshots): at 14,950 on, sustain, level 0x7FFF, current 0x6BF00 (loop 0x6A190); from 15,010 on
+  `on` 0, level 0, envelope state 2 and ENDX bit 7 set (ENDX 0xFFF89B at 15,010, 0xFFC4DB at 15,020). The mixer ended the voice on the
+  code-1 block, near native's +90 (14,979), as psx-spx says.
+- **Why they differ:** Redux answers an ENVX read with `reconstructEnvelope(ch, readerCycle())` (`src/spu/registers.cc`, `readRegister`,
+  case 12), rebuilt from the key-on cycle and the ADSR settings; the ADPCM end that stops the mixer never reaches it. So Redux reports a
+  level its own mixer no longer has, and its library steals 11 and 12 (in their attack, about 0xB3C) rather than voice 7.
+- **Voice 5** (keyed at 14,905 and 14,969, keyed off at 14,910 and 15,019): its ENVX loads match the mixer on both notes (attack to
+  0x7FFF, release from 0x7D27 at 15,020 to 0 by about 15,035; 0x7CCF in the 15,020 snapshot). The library makes **no ENDX read** in the
+  whole window, so ENDX plays no part in rule A.
+
+This is a Redux-against-psx-spx contradiction in Redux's ENVX register, not a library rule: native keeps psx-spx (code 1 ends the
+envelope at 0) and with it its voice 7, as an acknowledged deviation (the psx-spx-first rule the GPU, GTE and CD layers follow,
+`docs/pc-port.md`: Redux only where psx-spx is silent; for the SPU it is applied here without a ruling of its own, a question for the user). Following Redux instead would mean an ENVX that ignores sample ends, i.e. E3 below; that choice is the user's. The earlier
+experiments, for the record:
+
+| experiment (replay) | jingle groups | jingle key ons | bank key ons on the same voice |
+|---|---|---|---|
+| none (committed) | 14 | 37 | 824 |
+| E1: an ended voice whose note is held is never stolen | 11 | 34 | 815 |
+| E3: code 1 does not mute (the voice loops on) | 15 | 38 | 821 |
+
+E1 is refuted. E3 fixes the group and costs 3 bank key ons, and it contradicts psx-spx, so it is not applied. R1 shows Redux does not keep looping
+(its mixer stops the voice); only its ENVX register keeps the level.
+
+## Bank-transfer pacing (L)
+
+The two `SsVabTransBodyPartly` runs before the jingle (bank 3, 60 calls; bank 4, 80), against the capture: both sides span the same frames, -64..-40 and -38..-6, in
+batches of 5 calls every 2 frames. Calls per frame (Redux/live) differ only at the ends of each run: -64 2/1, -40 3/4, -38 3/2, -6 2/3; the other 26 frames are equal. So live is
+one call behind Redux through each run: Redux's cumulative lead is +1 from -64 through -42 and from -38 through -8, and 0 at -40 and -6. That is one phase difference per run, and its two ends are the four
+per-frame count differences; they are not four separate moves. Sector identities are not paired here, so this says nothing about how many sectors arrive at another frame. Probably the loader's CD phase [?], not traced; the calls are the game's, so no libsnd rule is involved.
+
+It cannot change the heard result, so it is not implemented. Each sector is complete and in place before any voice can read it: the live WAV is digital silence from -70 through
++8 (all 114,660 sample values are 0, the transfers lie inside), the first non-zero value is at about +8.8 with the first key on at +9, and the last transfer call is 15 frames
+before that key on (Redux: 16, -6 to +10). No voice sounds during the transfers, so the order in which the sectors land is inaudible. Redux's own output is not captured; its key offs (-84 to -82, `0xFF0000`, `0x7FFF`) and its
+next key on (+10) bound the same window.

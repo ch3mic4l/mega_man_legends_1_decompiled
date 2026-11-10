@@ -9,8 +9,7 @@
  * ps1ram: a caller hands it bytes. The core's state is native (C3, NATIVE_ONLY) and has no PS1 layout.
  *
  * Step S5 (mix.c, reverb.c): the voice and main volumes with their sweeps, the CD input, the mix of the 24 voices with
- * clamping and the 44,100 Hz render loop `pc_spu_render`; reverb is a stub that only stores its settings (step S14 implements
- * it). The volume sweeps step with the envelope operation of psx-spx (`pc_spu_sweep_tick`), kept apart from adsr.c's
+ * clamping and the 44,100 Hz render loop `pc_spu_render`. Step S14 (reverb.c): the reverb unit. The volume sweeps step with the envelope operation of psx-spx (`pc_spu_sweep_tick`), kept apart from adsr.c's
  * envelope step. */
 
 #include "common.h"
@@ -170,26 +169,36 @@ unsigned pc_spu_cd_queued(void);
 void pc_spu_cd_volume(int16_t *lr);
 
 /* Render frames 44,100 Hz stereo frames into out (interleaved left, right; signed 16-bit): per frame each voice steps once,
- * its raw sample times its effective level ((envelope * volume) >> 15, psx-spx) is summed, the CD input added, the sum
+ * its raw sample times its effective level ((envelope * volume) >> 15, psx-spx) is summed, the CD input and the reverb output added, the sum
  * clamped to 16 bits and scaled by the main volume. No host time, integer only: the same calls give the same samples on every
  * host. frames 0 or out NULL does nothing. */
 void pc_spu_render(int16_t *out, unsigned frames);
 
-/* ---- Reverb (reverb.c): a stub until step S14 ---- */
+/* ---- Reverb (reverb.c, step S14; docs/sound-d9-reverb.md) ---- */
 
-/* The reverb settings: mode (the reverb type the libspu HLE programs; its meaning comes with S14), the reverb output volume
- * (psx-spx EVOLL/EVOLR, signed 16-bit) and the reverb-on mask (EON, bit n = voice n). Stored and read back only: the stub
- * adds nothing to the mix. */
+#define PC_SPU_REVERB_MODES 10u             /* the reverb types: 0 off, 1..9 psx-spx's "SPU Reverb Examples" */
+
+/* The reverb settings: mode (the reverb type; a change points mBASE at the preset's work area at the top of sound RAM and
+ * restarts the buffer address), the reverb output volume (psx-spx vLOUT/vROUT, signed 16-bit), the reverb-on mask (EON, bit
+ * n = voice n) and the master enable (SPUCNT bit 7: clear, the unit still reads and outputs but writes nothing). */
 typedef struct PcSpuReverb {
     u32 mode;
     int16_t vol_l;
     int16_t vol_r;
     u32 on_mask;
+    u32 enable;
 } PcSpuReverb;
 NATIVE_ONLY(PcSpuReverb);
 
 void pc_spu_reverb_set(const PcSpuReverb *p);
 PcSpuReverb pc_spu_reverb_get(void);
+/* Set or clear voice v's EON bit; a bad voice is ignored. */
+void pc_spu_reverb_voice(int v, int on);
+/* 1 when the current type has a preset (the unit runs). */
+int pc_spu_reverb_active(void);
+/* One 44,100 Hz frame of the unit: in_l/in_r are the mix of the EON voices (clamped to 16 bits), wet[0..1] the reverb output
+ * for the main mix. Does nothing (wet zero) while the type has no preset. pc_spu_render calls it; pc_sputest calls it alone. */
+void pc_spu_reverb_frame(s32 in_l, s32 in_r, s32 *wet);
 
 /* The ADPCM decoder (adpcm.c): 16 bytes to 28 samples with the two history samples carried in *old / *older (each clamped
  * to 16 bits); returns the block's flag byte. */
@@ -199,6 +208,9 @@ u8 pc_spu_adpcm_decode(const u8 *block, s32 *old, s32 *older, s16 *out);
  * the whole RAM. */
 void pc_spu_ram_block(u32 addr, u8 *dst);
 void pc_spu_ram_clear(void);
+/* Internal (reverb.c): one signed 16-bit little-endian sample of the work area, at an even byte address inside sound RAM. */
+s32 pc_spu_ram_get16(u32 addr);
+void pc_spu_ram_set16(u32 addr, int16_t value);
 
 /* Internal (voice.c to mix.c / reverb.c): reset the mixer and reverb state (pc_spu_reset); a voice's volume registers were
  * written (pc_spu_voice_set). */

@@ -82,9 +82,11 @@ typedef struct {
     s16 fA;         /* 0x0A */
     P8 fC;          /* 0x0C */
     Stg09Obj f14;   /* 0x14 */
-    u8 pad1C[0x1A];
+    u8 pad1C[0x18];
+    s16 f34;        /* 0x34 */
     s16 f36;        /* 0x36 */
-    u8 pad38[0xC];
+    s16 f38;        /* 0x38 */
+    u8 pad3A[0xA];
     s16 f44;        /* 0x44 */
 } Stg09Tail;
 PS1_LAYOUT(Stg09Tail, 0x48); /* 0x46 bytes seen, padded to the word */
@@ -799,7 +801,9 @@ extern u8 D_8011DF24[];
  * the table row `kind_row` = D_8011C9A0[byte +0xC * 0x14] (byte and word copies, the position halfwords widened to words at +0x1C..+0x3C, the clears at +0x54..+0x60);
  * a failed take gives everything back here too. Then it clears the motion words and the group's words, sets the hit points f6E / fB0 / fB2 from byte +8 of
  * the per-kind record D_80098844[byte +2] shifted left 4, the height from the ground (func_80048E6C), f08 = 1, f09 = 2 with flag 0x40 else 0, and the colour
- * f15E = 0x4210. What the slots stand for is not decoded. */
+ * f15E = 0x4210. What the slots stand for is not decoded.
+ * FUNCTIONAL: the copy of the table row's word +8 into the extra record's +0xC is one word store over its bytes f0C..f0F; a
+ * table-word copy macro is refused (user 2026-11-10; docs/hard-m7-retry21a.md). The PS1 build is INCLUDE_ASM. */
 #ifdef NON_MATCHING
 void func_80107334(StgRec *actor) {
     s32 hit_points;
@@ -842,6 +846,7 @@ void func_80107334(StgRec *actor) {
             PS1_P(u8, *(u32 *)(group + 0x4C))[3] = kind_row[3]; /* PS1-layout */
             PS1_P(u8, *(u32 *)(group + 0x4C))[4] = kind_row[4]; /* PS1-layout */
             PS1_P(u8, *(u32 *)(group + 0x4C))[5] = kind_row[5]; /* PS1-layout */
+            /* device: table-word copy over f0C..f0F, refused 2026-11-10 */
             *(u32 *)(PS1_P(u8, *(u32 *)(group + 0x4C)) + 0xC) = *(u32 *)(kind_row + 8); /* PS1-layout */
             extra_rec = PS1_P(u8, *(u32 *)(group + 0x4C)); /* PS1-layout */
             *(P8 *)(extra_rec + 0x2C) = *(P8 *)(kind_row + 0xC); /* PS1-layout */
@@ -1106,16 +1111,12 @@ void func_80107E54(StgRec *);
 extern u8 D_8011DF4C[];
 extern u8 D_8011DF58[];
 
-typedef struct {
-    s32 w[4];
-} Q16;
-PS1_LAYOUT(Q16, 0x10);
-
-/* Init: f00 |= 2; func_8002F9C4 with &f03 when f03 is nonzero, else 0; f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210; the words at +0x34C, +0x350, +0x35C, +0x360 = 0; sub flags |= 2; the halfwords at +0x37C = 0x5905, +0x380 = 0x26A2, +0x37E = 0; f6E, fB0, fB2 = 0x80; f78 = &D_8011DF4C, f10 = &D_8011DF58; f44, f46, f48 = 0; f08 = 1, f09 = 0, the halfword at +0xA = 0; func_800322A8 (0x14, 0); then func_80107E54. */
-#ifdef NON_MATCHING
+/* Init: sets flag 2, the size words 0x200, colour 0x4210 and the group's flag 2, clears the motion words, sets
+ * the position pair f37C/f380 and 0x80 hit points, selects the state rows D_8011DF4C and D_8011DF58, state 1 with
+ * animation 0x14, then runs func_80107E54. */
 void func_80107D28(StgRec *r) {
-    u8 *sub = (u8 *)r + 0x348; /* PS1-layout: the flag group, reached as bytes past its 8 */
-    Q16 copy;
+    Stg09Tail *tail = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
+    StgPos32 unused_fix; /* the original copies these 16 bytes to a stack local and never reads them */
 
     r->f00 |= 2;
     if (r->f03 != 0) {
@@ -1126,15 +1127,15 @@ void func_80107D28(StgRec *r) {
     r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
-    *(s32 *)(sub + 4) = 0; /* PS1-layout */
-    *(s32 *)(sub + 8) = 0; /* PS1-layout */
-    *(s32 *)(sub + 0x14) = 0; /* PS1-layout */
-    *(s32 *)(sub + 0x18) = 0; /* PS1-layout */
-    *(u16 *)sub |= 2;
-    copy = *(Q16 *)((u8 *)r + 0x1C); /* PS1-layout; the original copies these 16 bytes to a stack local it never reads */
-    *(s16 *)(sub + 0x34) = 0x5905; /* PS1-layout */
-    *(s16 *)(sub + 0x38) = 0x26A2; /* PS1-layout */
-    *(s16 *)(sub + 0x36) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(tail->f4, tail->f6, 0, 0);
+    STG_SET_HALF_PAIR(tail->f8, tail->fA, 0, 0);
+    tail->f14.w0 = 0;
+    tail->f14.w4 = 0;
+    tail->flags |= 2;
+    unused_fix = ((StgMove *)r)->fix;
+    tail->f34 = 0x5905;
+    tail->f38 = 0x26A2;
+    tail->f36 = 0;
     r->f6E = 0x80;
     r->fB0 = 0x80;
     r->fB2 = 0x80;
@@ -1145,13 +1146,10 @@ void func_80107D28(StgRec *r) {
     r->f48 = 0;
     r->f08 = 1;
     r->f09 = 0;
-    *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+    ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
     func_800322A8((u8 *)r, 0x14, 0);
     func_80107E54(r);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80107D28);
-#endif
 
 extern u32 D_8011DF40[];
 void func_8001DA8C(u32 n);

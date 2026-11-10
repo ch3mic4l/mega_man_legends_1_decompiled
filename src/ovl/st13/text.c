@@ -1184,7 +1184,7 @@ void func_80102088(StgRec *rec) {
 void func_80102D70(StgRec *arg0, StgFx *arg1);
 
 /* Two tables of 4-byte entries: the halfword at +0 and the halfword at +2 are read through their own symbols. */
-void func_80102C7C(StgRec *arg0);
+void Stg_integrate_clamped_velocity(StgRec *arg0);
 
 /* Steps a stage actor whose kind is unknown: contact flags start recoil from
  * the player's yaw or release it with an optional hit effect. Otherwise saves
@@ -1249,7 +1249,7 @@ hit:
         *((u8 *)rec + 0x96) = D_8011754C[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
         *((u8 *)rec + 0x97) = D_8011754E[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     }
-    func_80102C7C(rec);
+    Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
     if (((u32)func_801029E0(rec) << 0x10) != 0) {
@@ -1367,7 +1367,7 @@ void func_80102600(StgRec *rec) {
     }
     *(StgPos32 *)((u8 *)rec + 0x34) = *(StgPos32 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0x2C) = rec->pos; /* PS1-layout */
-    func_80102C7C(rec);
+    Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values); /* PS1-layout */
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
     func_801029E0(rec);
@@ -1504,11 +1504,9 @@ s32 func_801029E0(StgRec *rec) {
     return ret;
 }
 
-/* Adds f4C/f4E/f50 to f44/f46/f48, clamps each to -0x6000..0x6000, adds each shifted left 8 to the words f1C/f20/f24 and stores pos
- * back to itself. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 3098d7978 is the equivalence proof (no functest). */
-void func_80102C7C(StgRec *rec) {
+/* Velocity step: adds the accelerations f4C/f4E/f50 to the speeds f44/f46/f48, clamps each to +-0x6000 and adds each << 8 to the fixed-point position
+ * f1C/f20/f24. The original then rewrites pos unchanged (STG_REWRITE_HALF). */
+void Stg_integrate_clamped_velocity(StgRec *rec) {
     rec->f44 += rec->f4C;
     rec->f46 += rec->f4E;
     rec->f48 += rec->f50;
@@ -1530,13 +1528,10 @@ void func_80102C7C(StgRec *rec) {
     rec->f1C += (u32)rec->f44 << 8;
     rec->f20 += (u32)rec->f46 << 8;
     rec->f24 += (u32)rec->f48 << 8;
-    rec->pos.x = rec->pos.x;
-    rec->pos.y = rec->pos.y;
-    rec->pos.z = rec->pos.z;
+    STG_REWRITE_HALF(rec->pos.x);
+    STG_REWRITE_HALF(rec->pos.y);
+    STG_REWRITE_HALF(rec->pos.z);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80102C7C);
-#endif
 
 /* Sets fx kind = 5, f2 = 0x80, f3 = 0x42 when rec state is 0 else 2, and copies rec pos into fx f38. */
 void func_80102D70(StgRec *rec, StgFx *fx) {
@@ -2423,7 +2418,7 @@ void func_80104654(StgRec *rec) {
         h->f09 = 1;
         h->f22 = 0x40;
         h->f23 = 0x20;
-        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B, kept as one paired store: separate byte stores change 19 lines and the size */
+        STG_SET_BYTE_PAIR(h->f0A, h->f0B, 0, 0);
         switch (c) {
         case 0:
             h->f18 = 0x2E000080;
@@ -2447,7 +2442,7 @@ void func_80104654(StgRec *rec) {
         h->f23 = 0x20;
         h->f08 = 3;
         h->f26 = 0x10;
-        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B, kept as one paired store: separate byte stores change 19 lines and the size */
+        STG_SET_BYTE_PAIR(h->f0A, h->f0B, 0, 0);
         h->f24 = 0x28;
         h->f09 = h->f3;
         return;
@@ -2457,7 +2452,7 @@ void func_80104654(StgRec *rec) {
         h->f23 = 0x60;
         h->f08 = 4;
         h->f09 = 0xC;
-        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B, kept as one paired store: separate byte stores change 19 lines and the size */
+        STG_SET_BYTE_PAIR(h->f0A, h->f0B, 0, 0);
         h->f18 = 0x2E808080;
         h->f26 = 0;
         {
@@ -2477,7 +2472,7 @@ void func_80104654(StgRec *rec) {
         h->f08 = 3;
         h->f18 = 0x2E000080;
         h->f09 = 0;
-        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B, kept as one paired store: separate byte stores change 19 lines and the size */
+        STG_SET_BYTE_PAIR(h->f0A, h->f0B, 0, 0);
         h->f26 = 0;
         h->f24 = 0x28;
         h->kind |= 0x20;
