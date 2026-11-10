@@ -767,7 +767,7 @@ s32 func_80103170(StgRec *arg0);
 void func_801017F0(StgRec *r) {
     Stg1dGrp328E *g = (Stg1dGrp328E *)((u8 *)r + 0x328); /* PS1-layout */
 
-    *(u32 *)((u8 *)r + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(r->f380, r->f382, PS1_A(D_800B51B0));
     if (r->f33C & 0x02000000) {
         r->f330 = 0;
     }
@@ -868,7 +868,7 @@ void func_80101C3C(StgRec *r) {
     u8 *group = (u8 *)r + 0x328; /* PS1-layout */
     StgRec *target;
 
-    *(u32 *)((u8 *)r + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(r->f380, r->f382, PS1_A(D_800B51B0));
     if (r->f33C & 0x02000000) {
         r->f330 = 0;
     }
@@ -934,7 +934,7 @@ void func_80101EA8(StgRec *actor) {
     s32 step; /* the turn step f66 (s16, sign-extended), read once for its absolute value */
     u8 *group = (u8 *)actor + 0x328; /* PS1-layout */
 
-    *(u32 *)((u8 *)actor + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(actor->f380, actor->f382, PS1_A(D_800B51B0));
     switch (actor->state) {
     case 0:
         actor->state = 1;
@@ -1340,7 +1340,7 @@ void func_80102844(StgRec *rec) {
     Stg09Approach *grp = (Stg09Approach *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 turn_step;
 
-    *(u32 *)((u8 *)rec + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(rec->f380, rec->f382, PS1_A(D_800B51B0));
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -1456,7 +1456,7 @@ void func_80102B4C(StgRec *r) {
     s32 n;
     s32 v;
 
-    *(u32 *)((u8 *)r + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(r->f380, r->f382, PS1_A(D_800B51B0));
     switch (r->state) {
     case 0:
         r->state = 1;
@@ -1583,7 +1583,7 @@ void func_80102F30(StgRec *r) {
     s32 d;
     s32 lim;
 
-    *(u32 *)((u8 *)r + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(r->f380, r->f382, PS1_A(D_800B51B0));
     switch (r->state) {
     case 0:
         r->state = 1;
@@ -1672,14 +1672,14 @@ s32 func_801031E8(StgRec *r) {
     s32 tick;
 
     tick = r->f33C & PSX_TAG_ADDR_MASK;
-    *(u32 *)((u8 *)r + 0x374) = tick; /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(r->f374, r->f376, tick);
     if (tick != 0) {
         if (r->f33C & 0x38000000) {
             r->fB2 = r->f6E;
             r->f6E -= *(u32 *)((u8 *)r + 0x374); /* PS1-layout */
             if (r->f6E <= 0) {
                 *(u16 *)group = (*(u16 *)group & 0xFFFD) | 0x820;
-                *(u32 *)((u8 *)r + 0x374) = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[9]; /* PS1-layout */
+                STG_SET_HALF_PAIR_WORD(r->f374, r->f376, PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[9]);
             }
             if (*(u16 *)group & 0x20) {
                 r->f332 += *(u32 *)((u8 *)r + 0x374); /* PS1-layout */
