@@ -1883,7 +1883,7 @@ extern u8 D_80131A4C[12];
 void func_8011C720(StgRec *obj) {
     StgFx *fx;
     StgPos p;
-    u8 idx;
+    u32 idx;
     /* NEEDED (formlint): local `t`: u16 -> u32: 1 differing line. */
     /* NEEDED (formlint): local `t`: u16 -> s32: 1 differing line. */
     u16 t; /* f46 + 0x80 as an unsigned halfword: the stored value and the s16 argument come from one register (matching form) */
@@ -6276,7 +6276,7 @@ void func_80124E88(StgRec *arg0) {
     ((StgMove *)arg0)->fix2.z = temp_v1;
     ((StgMove *)arg0)->fix.z = temp_v1;
     temp_v0_2 = func_80048E6C((u8 *)arg0);
-    ((StgMove *)arg0)->pos.y = (s16)temp_v0_2;
+    ((StgMove *)arg0)->pos.y = temp_v0_2;
     temp_v0_3 = (s32)((u32)temp_v0_2 << 16);
     ((StgMove *)arg0)->fix2.y = temp_v0_3;
     ((StgMove *)arg0)->fix.y = temp_v0_3;
@@ -6294,7 +6294,7 @@ void func_80124E88(StgRec *arg0) {
     func_80124E28((u8 *)arg0, 0x200);
     func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3);
     arg0->fB4 = 0x808080;
-    arg0->f08 = (u8)(arg0->f08 + 1);
+    arg0->f08 = arg0->f08 + 1;
 }
 
 /* Uses the entry func_80036294(f0E). While f03 is below 4 (unsigned): fB4 is 0x404040 when the entry's byte +0xC is below f0F (both
