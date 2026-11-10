@@ -232,7 +232,8 @@ extern s8 Game_stage[];
 typedef struct {
     u16 flags;      /* 0x00 */
     u16 f02;        /* 0x02, a yaw (func_80112348 hands it to the actor it starts) */
-    u8 pad04[4];
+    u16 f04;        /* 0x04, a countdown (tested as s16) */
+    u8 pad06[2];
     u16 f08;        /* 0x08 */
     s16 f0A;        /* 0x0A */
     u8 pad0C[0x28];
@@ -240,8 +241,9 @@ typedef struct {
     s16 f36;        /* 0x36 */
     u8 pad38[4];
     u16 f3C;        /* 0x3C */
+    s16 f3E;        /* 0x3E, the ground height */
 } StgSub4E0;
-PS1_LAYOUT(StgSub4E0, 0x3E);
+PS1_LAYOUT(StgSub4E0, 0x40);
 
 /* Per frame, on the flags halfword of the sub-record at +0x4E0. Mask 0x10 is set when mask 0x20
  * is set and func_8003648C(rec + 0x504, rec) is nonzero, else cleared. With mask 0x02 set and
@@ -603,17 +605,13 @@ void func_80112348(StgRec *obj) {
  * moves the record down by +0x46 (func_8002FEA4), takes the height from the copy plus +0x46 / 16, speeds +0x46 up by +0x4E, and lands when func_8004B414 reports bit 0x1000 or
  * the old height was at or past +0x51E: height = +0x51E, animation 8, counter 3, sound 0xD3, phase 3. Phase 3 counts to below 0, then phase 4 sets the counter 0x19 and counts down:
  * below 0 it sets +0x516 = 0x78 and group flag 1.
- * The same function as st00's func_8010B4B0 (identical asm: tools/families.py).
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
-#ifdef NON_MATCHING
+ * The same function as st00's func_8010B4B0 (identical asm: tools/families.py). */
 void func_80112638(StgRec *obj) {
-    /* device: early address held across calls (D7), refused */
-    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    StgSub4E0 *grp = (StgSub4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     s32 y;
     s32 hit;
     s32 count;
-    s32 top;
+    u16 top; /* NEEDED u16: the asm reads the height with lhu here (s32: lh, 1 differing line) */
 
     switch (obj->state) {
     case 0:
@@ -621,12 +619,12 @@ void func_80112638(StgRec *obj) {
         obj->fAC = 6;
         obj->f46 = 0x100;
         obj->f4E = 0x100;
-        *(u16 *)(g + 4) = 0x14; /* PS1-layout */
-        *(u16 *)(g + 8) = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[(s8)obj->f0D * 16 + 0xA]; /* PS1-layout */
-        *(u16 *)(g + 0x3E) = func_80048E6C((u8 *)obj); /* PS1-layout */
+        grp->f04 = 0x14;
+        grp->f08 = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 0xA];
+        grp->f3E = func_80048E6C((u8 *)obj);
     case 1:
-        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
-        *(u16 *)(g + 4) = count; /* PS1-layout */
+        count = grp->f04 - 1;
+        grp->f04 = count;
         if ((s16)count < 0) {
             obj->state = 2;
             obj->fAC = 7;
@@ -639,17 +637,18 @@ void func_80112638(StgRec *obj) {
         func_8002FEA4((u8 *)obj, 0, obj->f46, 0);
         y = obj->pos.y;
         /* f46 is read again, not cached: func_8002FEA4 got the record and may change it (a cached local makes 83 differing lines, 536 -> 544 B) */
-        obj->pos.y = (u16)obj->f180[0].vy + (obj->f46 >> 4);
+        obj->pos.y = obj->f180[0].vy + (obj->f46 >> 4);
         obj->f20 = (u32)(u16)obj->pos.y << 16;
         hit = func_8004B414((u8 *)obj) & 0x1000;
         obj->f46 += obj->f4E;
-        if (hit || y >= *(s16 *)(g + 0x3E)) { /* PS1-layout */
-            top = *(u16 *)(g + 0x3E); /* PS1-layout */
+        /* grp->f3E is read twice, as s16 here and as the u16 top below (one cached local: 10 differing lines) */
+        if (hit || y >= grp->f3E) {
+            top = grp->f3E;
             obj->state = 3;
             obj->fAC = 8;
             obj->pos.y = top;
             obj->f20 = (u32)top << 16;
-            *(u16 *)(g + 4) = 3; /* PS1-layout */
+            grp->f04 = 3;
             func_8001A050(0xD3, &obj->pos);
         } else {
             obj->pos.y = y;
@@ -657,25 +656,22 @@ void func_80112638(StgRec *obj) {
             break;
         }
     case 3:
-        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
-        *(u16 *)(g + 4) = count; /* PS1-layout */
+        count = grp->f04 - 1;
+        grp->f04 = count;
         if ((s16)count < 0) {
             obj->state = 4;
-            *(u16 *)(g + 4) = 0x19; /* PS1-layout */
+            grp->f04 = 0x19;
     case 4:
-            count = *(u16 *)(g + 4) - 1; /* PS1-layout */
-            *(u16 *)(g + 4) = count; /* PS1-layout */
+            count = grp->f04 - 1;
+            grp->f04 = count;
             if ((s16)count < 0) {
-                *(u16 *)(g + 0x36) = 0x78; /* PS1-layout */
-                *(u16 *)g |= 1;
+                grp->f36 = 0x78;
+                grp->flags |= 1;
             }
         }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80112638);
-#endif
 
 s32 func_80049448(u8 *);
 
