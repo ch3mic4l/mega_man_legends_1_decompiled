@@ -17,9 +17,14 @@ date stamp is more than N days before now. It is kept when it is in use:
   - a process has its cwd, executable or an open file inside it (/proc/*/cwd, exe, fd);
   - a process's command line names it (/proc/*/cmdline; this script's own PIDs are skipped, so the check never
     matches itself);
-  - a live farm test or ci_local.sh run tests its commit (a servbot_farmtest.sh REV process, whether it holds a
-    ticket in farmtest-queue or a farmtest slot, or a ci_local.sh --rev REV process: REV resolved in that
-    process's cwd; an unresolvable REV keeps every candidate).
+  - a live ci_local.sh run pinned it: the run's <tree>.logs/ci_local.pin ("PID BOOT_ID START_TIME SHA DIR",
+    written before the tree exists, removed on exit) names it and that process still lives (same pid, boot id
+    and start time). The pin is found in the cache, or beside the run's --dir. A live ci_local.sh process with
+    no valid pin (starting up, or an older ci_local.sh) keeps every candidate: its REV (HEAD, a branch) may name
+    another commit by now, so it is never resolved again;
+  - a live farm test still waiting for a slot tests its commit (a servbot_farmtest.sh REV process, whether it
+    holds a ticket in farmtest-queue or not: REV resolved in that process's cwd; an unresolvable REV keeps
+    every candidate).
 Otherwise disks/us/MEGAMAN_LEGENDS.chd is unlinked when it is a symlink (never followed: the real disc image is
 read-only), then `git worktree remove --force` runs in the main repo (found by `git rev-parse --git-common-dir`
 from the current directory), and one `git worktree prune` runs at the end. A candidate the main repo does not list
@@ -76,6 +81,19 @@ done
 
 # --- in-use scan (one pass over /proc) ------------------------------------------------------------------------------
 declare -A BUSY=()       # name -> reason
+# run_cache PID: the cache ci_local.sh PID puts its tree in by default (resolved); fails when its environment cannot be read
+run_cache() {
+  local e xdg="" home="" c
+  local -a env=()
+  mapfile -d '' -t env 2>/dev/null <"/proc/$1/environ" || return 1
+  [[ ${#env[@]} -gt 0 ]] || return 1
+  for e in "${env[@]}"; do
+    case $e in XDG_CACHE_HOME=*) xdg=${e#*=} ;; HOME=*) home=${e#*=} ;; esac
+  done
+  c=${xdg:-$home/.cache}/mml-ci
+  [[ $c == /* ]] || c="/proc/$1/cwd/$c"
+  realpath -m -- "$c" 2>/dev/null
+}
 mark() { [[ -n ${OLDSET[$1]:-} && -z ${BUSY[$1]:-} ]] && BUSY[$1]=$2; return 0; }
 
 if [[ ${#OLD[@]} -gt 0 ]]; then
@@ -87,12 +105,13 @@ if [[ ${#OLD[@]} -gt 0 ]]; then
   done < <(find /proc/[0-9]*/cwd /proc/[0-9]*/exe /proc/[0-9]*/fd -maxdepth 1 -lname "$CACHE/*" -printf '%p\t%l\n' 2>/dev/null)
 
   # command lines (bash builtins only, so no helper process of ours shows up; our own PIDs are skipped)
-  declare -a REVS=()     # "pid rev" of live farm test / ci_local.sh runs
+  declare -a REVS=()     # "pid rev" of live farm tests still waiting (servbot_farmtest.sh)
+  declare -a CIPID=() CIDIR=()  # live ci_local.sh runs: pid and its --dir argument (empty: none)
   for c in /proc/[0-9]*/cmdline; do
     pid=${c#/proc/}; pid=${pid%/cmdline}
     [[ $pid == "$$" || $pid == "$BASHPID" ]] && continue
     args=()
-    mapfile -d '' -t args < "$c" 2>/dev/null || continue
+    mapfile -d '' -t args 2>/dev/null <"$c" || continue
     [[ ${#args[@]} -gt 0 ]] || continue
     line=" ${args[*]} "
     for n in "${OLD[@]}"; do
@@ -102,14 +121,52 @@ if [[ ${#OLD[@]} -gt 0 ]]; then
       case ${args[i]} in
         *servbot_farmtest.sh) REVS+=("$pid ${args[i + 1]:-HEAD}"); break ;;
         *ci_local.sh)
-          rev=HEAD
-          for ((j = i + 1; j < ${#args[@]}; j++)); do [[ ${args[j]} == --rev ]] && rev=${args[j + 1]:-HEAD}; done
-          REVS+=("$pid $rev"); break ;;
+          dir=
+          for ((j = i + 1; j < ${#args[@]}; j++)); do [[ ${args[j]} == --dir ]] && dir=${args[j + 1]:-}; done
+          CIPID+=("$pid"); CIDIR+=("$dir"); break ;;
       esac
     done
   done
 
-  # a live run's commit: keep every candidate of that commit (its tree may be between steps, with no process inside it)
+  # live ci_local.sh runs: the tree each one pinned (it may be between steps, with no process inside it). A pin counts while
+  # its process lives: same pid, boot id and start time (field 22 of /proc/PID/stat), so a stale pin or a reused pid never does
+  read -r boot_id 2>/dev/null </proc/sys/kernel/random/boot_id || boot_id=
+  declare -A PINNED=()   # pid -> 1: a live run with a valid pin
+  declare -a PINS=("$CACHE"/*.logs/ci_local.pin)
+  for ((k = 0; k < ${#CIPID[@]}; k++)); do   # a --dir run's pin is beside its tree, which need not be in the cache
+    d=${CIDIR[k]}
+    [[ -n $d ]] || continue
+    [[ $d == /* ]] || d="/proc/${CIPID[k]}/cwd/$d"   # ci_local.sh resolves --dir in its cwd (its repo root)
+    d=$(realpath -m -- "$d" 2>/dev/null) || d="?"
+    CIDIR[k]=$d
+    [[ $d == "?" ]] || PINS+=("$d.logs/ci_local.pin")
+  done
+  for f in "${PINS[@]}"; do
+    [[ -f $f ]] || continue
+    read -r ppid pboot pstart psha pdir 2>/dev/null <"$f" || continue
+    [[ $ppid =~ ^[0-9]+$ && -n $boot_id && $pboot == "$boot_id" && -n $pdir ]] || continue
+    read -r st 2>/dev/null <"/proc/$ppid/stat" || continue
+    read -ra fields <<<"${st##*) }"
+    [[ ${fields[19]:-} == "$pstart" ]] || continue
+    PINNED[$ppid]=1
+    [[ ${pdir%/*} == "$CACHE" ]] && mark "${pdir##*/}" "pid $ppid run of ${psha:0:9} (pinned)"
+  done
+  # a live run with no valid pin: its tree is unknown, so every candidate it could own stays. A --dir run owns only that
+  # directory; a default run owns a tree of ${XDG_CACHE_HOME:-$HOME/.cache}/mml-ci as its environment sets it, so a run with
+  # another cache owns none of ours (its environment unreadable: every candidate stays)
+  for ((k = 0; k < ${#CIPID[@]}; k++)); do
+    pid=${CIPID[k]} d=${CIDIR[k]}
+    [[ -n ${PINNED[$pid]:-} ]] && continue
+    why="pid $pid ci_local.sh run without a valid pin"
+    if [[ -n $d && $d != "?" ]]; then
+      [[ ${d%/*} == "$CACHE" ]] && mark "${d##*/}" "$why"
+      continue
+    fi
+    if [[ -z $d ]] && c=$(run_cache "$pid") && [[ $c != "$CACHE" ]]; then continue; fi
+    for n in "${OLD[@]}"; do mark "$n" "$why"; done
+  done
+
+  # a farm test still waiting for a slot: keep every candidate of its commit
   for pr in "${REVS[@]}"; do
     pid=${pr%% *} rev=${pr#* }
     if [[ $rev =~ ^[0-9a-f]{40}$ ]]; then

@@ -52,7 +52,8 @@ Options:
   --help      this text
 
 Output: one line per step and one summary line. Each step's full output is in <DIR>.logs/NN-<step>.log (next to
-the worktree, so the clean-tree check does not see it); the logs are kept.
+the worktree, so the clean-tree check does not see it); the logs are kept. While the run lives, <DIR>.logs/ci_local.pin
+holds its pid, boot id, start time, commit and worktree for tools/ci_prune.sh (removed on exit).
 Cleanup: after a pass without --keep the disc symlink is unlinked and the worktree removed with INT/TERM ignored
 (a half-removed tree is worse than a slow exit). A failed cleanup makes the run FAIL; its summary line names the
 failed operation and reports what is observed afterwards (directory on disk, `git worktree list`), not inferred.
@@ -250,6 +251,20 @@ run_step() {
 
 # --- run -------------------------------------------------------------------------------------------------------
 mkdir -p -- "$LOGS"
+# the pin (task m7-ciprune1): "PID BOOT_ID START_TIME SHA DIR" of this run, for tools/ci_prune.sh. A --rev of HEAD or a branch can
+# name another commit by the time a prune runs, so the prune trusts this file, not REV. Written before the tree exists and removed
+# on exit; a pin whose process is gone (pid, boot id and start time no longer match) is ignored. Without a pin, a prune keeps
+# every old tree while this run lives.
+PIN="$LOGS/ci_local.pin"
+trap 'rm -f -- "$PIN" "$PIN.tmp"' EXIT
+pin_boot="" pin_stat="" pin_ok=0
+if read -r pin_boot </proc/sys/kernel/random/boot_id && read -r pin_stat <"/proc/$$/stat"; then
+  read -ra pin_fields <<<"${pin_stat##*) }"   # after "pid (comm) ": field 3 onwards, so the start time (field 22) is index 19
+  [[ ${pin_fields[19]:-} =~ ^[0-9]+$ ]] &&
+    printf '%s %s %s %s %s\n' "$$" "$pin_boot" "${pin_fields[19]}" "$SHA" "$DIR" >"$PIN.tmp" && mv -f -- "$PIN.tmp" "$PIN" && pin_ok=1
+fi
+[[ $pin_ok -eq 1 ]] ||
+  echo "ci_local: warning: could not write $PIN; tools/ci_prune.sh keeps every old tree while this run lives" >&2
 git worktree add --detach -- "$DIR" "$SHA" >"$LOGS/00-worktree.log" 2>&1 || {
   cat "$LOGS/00-worktree.log" >&2
   die "git worktree add failed (log: $LOGS/00-worktree.log)"
