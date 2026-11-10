@@ -337,6 +337,7 @@ void func_8012814C(ObjHdr *h) {
 void func_801281F8(ObjHdr *obj) {
     StgRec *rec = (StgRec *)obj;
     VECTOR scale;
+    /* NEEDED (formlint): step keeps the s8 type of f0C; an s32 local changes 11 lines. */
     s8 step;
 
     scale = D_8010069C;
