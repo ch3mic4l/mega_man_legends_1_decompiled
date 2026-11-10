@@ -543,6 +543,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | decomp | m7-d16sweep1 r1: D16 class A1 pair macros (`STG_SET_HALF_PAIR` / `STG_SET_BYTE_PAIR`) in the 33 overlay files of groups 2 and 3 of `docs/hard-m7-d16study1.md`, from `10f2507c1`, no master merge | code done 2026-11-09: 174 of 175 A1 sites in 88 MATCHING functions, no miss, no file skipped; left by hand: shl_09 `func_800D8F50` (MATRIX pad, needs a ruling); final tests pending |
 | decomp | m7-d16study2 r1: class A2 census and verdicts, measure only (`docs/hard-m7-d16study2.md`), no source change | study done 2026-11-09: 409 sites in 28 groups, whole game 0 word / 1 pair / 27 mixed, macro 19 of 19 MATCH; waits for the user's ruling |
 | lane3 | m7-famren1 r1: the func_800D935C family (shl_05, st00, st05, st06, st09, st0a, st0b, st13, st14; nine copies, 244 B) renamed `Stg_integrate_clamped_velocity`, one `[sym]` commit | in review: rename only, bodies unchanged, make check byte-identical, make pc-check clean; no farm test (pure rename) |
+| lane3 | m7-sndsdl2 r1: D9 S17, output timing (dynamic rate control in `src/pc/sdl/audio.{h,c}`, `--audio-latency`, `--test-late`; design in `docs/pc-port.md`, "Output timing (D9 S17)") | code done 2026-11-10: the audio slows with the game, WAV/headless bit-identical, selftests in `audio_sink_test.c`; parked on the farm, then review |
 
 ## Coordination point: `game_80037534.c`
 
