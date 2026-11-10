@@ -3235,7 +3235,8 @@ typedef struct {
     u8 padC[8];
     s32 f14;        /* 0x14 */
     s32 f18;        /* 0x18 */
-    u8 pad1C[0x18];
+    u8 pad1C[0x8];
+    u8 f24[0x10];   /* 0x24, passed to func_80036478 */
     u32 link34;     /* 0x34, address of a child object (a StgRec) */
     u32 link38;     /* 0x38, address of a child object (a StgRec) */
 } Stg4E0Grp;
@@ -3245,7 +3246,9 @@ extern u32 D_8009884C;
 extern u8 D_8011E1A4[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
-/* The same function as st00's func_801078B8 (identical asm: tools/families.py). */
+/* The same function as st00's func_801078B8 (identical asm: tools/families.py).
+ * FUNCTIONAL: this C builds byte-identical (retry25a), but the +0x107 byte store is a hand-written cast; an s8 field there needs pad101
+ * split in include/ovl/stgrec.h. The PS1 build is INCLUDE_ASM. */
 #ifdef NON_MATCHING
 void func_8010FD88(StgRec *obj) {
     Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)obj + 0x4E0); /* PS1-layout */
@@ -3286,39 +3289,38 @@ void func_8010FD88(StgRec *obj) {
     }
     obj->f54 = 0;
     obj->f58 = 0;
-    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     grp->flags = 0x1E;
     grp->f4 = 0;
     grp->f8 = 0;
     grp->f14 = 0;
     grp->f18 = 0;
     /* NEEDED: the table row is read again through obj->f02 / obj->f03 for the descriptor bytes +0xF and +8; caching obj->f02 in a local is 75 lines off (656 -> 648 B). */
-    func_80036478((u8 *)grp + 0x24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f03 * 0x10 + 0xF], -0x60); /* PS1-layout */
+    func_80036478(grp->f24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f03 * 0x10 + 0xF], -0x60); /* PS1-layout */
     life = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f03 * 0x10 + 8] << 5;
     obj->f78 = PS1_A(D_8011E1A4);
     obj->f10 = 0;
-    *(u16 *)((u8 *)obj + 0x6E) = life; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0xB0) = life; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0xB2) = life; /* PS1-layout */
+    obj->f6E = life;
+    obj->fB0 = life;
+    obj->fB2 = life;
     height = func_80048E6C((u8 *)obj);
     ((StgMove *)obj)->pos.y = height;
     ((StgMove *)obj)->fix.y = (u32)(s32)height << 16;
     if (obj->f03 != 0) {
-        *(s8 *)((u8 *)obj + 0x107) = -1; /* PS1-layout */
+        *(s8 *)((u8 *)obj + 0x107) = -1; /* PS1-layout: no StgRec field at +0x107 yet */
         obj->f08 = 1;
         obj->f09 = 0;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         func_800322A8((u8 *)obj, 0, 0);
         Hud_row_take((u8 *)obj, 0, 0, 0x51, 0x203050);
     } else {
         obj->f08 = 4;
         obj->f09 = 0xE;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         func_800322A8((u8 *)obj, 1, 0);
     }
     obj->f15E = 0x4210;
