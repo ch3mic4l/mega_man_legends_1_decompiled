@@ -1053,7 +1053,10 @@ void func_8010215C(ObjHdr *hdr) {
  * f354 and f368). */
 typedef struct {
     u16 flags;      /* 0x00 */
-    u8 pad2[0x6];
+    u8 f2;          /* 0x02 (StgRec sub.f2) */
+    u8 cnt;         /* 0x03 (StgRec sub.cnt) */
+    s16 f4;         /* 0x04 (StgRec sub.f4) */
+    s16 f6;         /* 0x06 (StgRec sub.f6) */
     s16 f8;         /* 0x08 (StgRec f350) */
     u16 fA;         /* 0x0A (StgRec f352) */
     StgPos pos;     /* 0x0C (StgRec f354) */
@@ -2753,21 +2756,15 @@ void func_80105474(ObjHdr *hdr) {
 
 void func_801055F0(StgRec *);
 extern u8 D_8010C9C0[];
-typedef struct {
-    s32 a, b, c, d;
-} Quad4;
-PS1_LAYOUT(Quad4, 0x10);
 
 /* Initializer: sets mask 0x02 of f00, calls func_8002F9C4(obj, &f03) (or with 0 when f03 == 0), sets f158 =
  * 0x2000200, the word at +0x15C = 0x200 and f15E = 0x4210, sub flags = 2, clears the words at +0x34C and +0x350,
  * copies pos to the vector at +0x354 and moves it with func_8002FFC4 (using the fix-point quad, f56, 0x100). Sets
  * f6E, fB0 and fB2 to 0x80, f10 to the address of D_8010C9C0, clears f78, f44, f46, f48, f09 and the halfword over
  * state and f0B, sets f08 = 1, calls func_800322A8(obj, 0, 0) and then func_801055F0(obj). */
-/* FUNCTIONAL: the original clears +0x34C and +0x350 with one sw each and state/f0B with one sh; the field stores give sh/sb (cast word stores refused 2026-11-04). */
-#ifdef NON_MATCHING
 void func_801054B0(StgRec *obj) {
     StgSub348 *sub = (StgSub348 *)((u8 *)obj + 0x348); /* PS1-layout */
-    Quad4 fix;
+    StgPos32 fix;
 
     obj->f00 |= 2;
     if (obj->f03 != 0) {
@@ -2779,11 +2776,9 @@ void func_801054B0(StgRec *obj) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     sub->flags = 2;
-    obj->sub.f4 = 0;
-    obj->sub.f6 = 0;
-    sub->f8 = 0;
-    sub->fA = 0;
-    fix = *(Quad4 *)((u8 *)obj + 0x1C); /* PS1-layout */
+    STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
+    STG_SET_HALF_PAIR(sub->f8, sub->fA, 0, 0);
+    fix = ((StgMove *)obj)->fix;
     sub->pos = obj->pos;
     func_8002FFC4((s16 *)&sub->pos, (s32 *)&fix, obj->f56, 0x100, 0, 0);
     obj->f6E = 0x80;
@@ -2796,14 +2791,10 @@ void func_801054B0(StgRec *obj) {
     obj->f48 = 0;
     obj->f08 = 1;
     obj->f09 = 0;
-    obj->state = 0;
-    obj->f0B = 0;
+    STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     func_800322A8((u8 *)obj, 0, 0);
     func_801055F0(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801054B0);
-#endif
 
 extern u32 D_8010C9B8[];
 s32 func_80105A8C(s32 arg0);
