@@ -620,12 +620,12 @@ void Stg_facing_check(StgRec *obj) {
  * func_80063BC8(pos address, 0, 0, f0C) and state++; returns. State 2: when D_800987B0[0] is 0, state = 1. */
 void func_80111EBC(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 st = rec->state;
+    u32 st = rec->state;
     s32 sel = st & 0xFF;
 
     switch (sel) {
     case 0:
-        rec->state = (u8)(st + 1);
+        rec->state = st + 1;
         STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
         STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
         /* fallthrough */
