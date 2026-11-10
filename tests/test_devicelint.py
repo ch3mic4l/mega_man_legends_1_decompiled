@@ -649,6 +649,8 @@ def d16q(body):
     "    PS1_SET_BYTE_PAIR_HALF(a->b0, a->b1, rand());",
     "    STG_SET_HALF_PAIR_WORD(((WideRec *)q)->lo, ((WideRec *)q)->hi, PS1_A(p));",
     "    STG_SET_HALF_PAIR_WORD(u->lo, u->hi, v);",                    # an undeclared base: the layout is not checked
+    "    STG_SET_HALF_BYTE_BYTE_WORD(q->h, q->d2, q->d3, v);",         # the three-field computed word (ruling 2026-11-10, question 21)
+    "    PS1_SET_HALF_BYTE_BYTE_WORD(q->h, q->d2, q->d3, *p);",
 ])
 def test_d16_accepts_the_four_field_and_computed_pair_macros(body):
     assert d16q(body) == []
@@ -667,6 +669,9 @@ def test_d16_accepts_the_four_field_and_computed_pair_macros(body):
     ("    STG_SET_BYTE_QUAD(q->c0, q->c1, q->c2, 0, 0, 0, 0);", "argument(s)"),
     ("    STG_SET_HALF_PAIR_WORD(a->lo, a->hi);", "argument(s)"),
     ("    STG_SET_HALF_PAIR_WORD(a->hi, a->b0, v);", "not aligned"),
+    ("    STG_SET_HALF_BYTE_BYTE_WORD(q->h, q->d2, v);", "argument(s)"),
+    ("    STG_SET_HALF_BYTE_BYTE_WORD(q->c0, q->c2, q->c3, v);", "in that order"),  # c0 is a byte, not a halfword
+    ("    STG_SET_HALF_BYTE_BYTE_WORD(q->h, q->d2, r->d3, v);", "same base"),
     ("    STG_SET_BYTE_QUAD(q->g0, q->gpad[0], q->gpad[1], q->g3, 0, 0, 0, 0);", "padding"),   # MATRIX-padding stores refused 2026-11-10; no ruling allows pad arrays
     ("    STG_SET_HALF_BYTE_BYTE(q->c0, q->c2, q->c3, 0, 0, 0);", "in that order"),      # c0 is a byte, not a halfword
     ("    STG_SET_HALF_PAIR(a->lo, a->b0, 1, 2);", "in that order"),                     # the 2026-11-08 macros get the same checks
@@ -1345,6 +1350,8 @@ def test_classify_a_base_with_a_side_effect_is_written_by_hand(tmp_path):
     ("    *(u32 *)&a->c0 = v;", "C-wide-computed", HAND_WIDE),
     ("    *(u32 *)&a->lo = v;", "E", "STG_SET_HALF_PAIR_WORD(a->lo, a->hi, v)"),
     ("    *(u32 *)&a->lo = v + 1;", "E", "STG_SET_HALF_PAIR_WORD(a->lo, a->hi, v + 1)"),
+    ("    *(u32 *)((u8 *)a + 0x2C) = v;", "C-wide-computed", "STG_SET_HALF_BYTE_BYTE_WORD(a->hb, a->hb2, a->hb3, v)"),  # half, byte, byte
+    ("    *(u32 *)&a->bh0 = v;", "C-wide-computed", HAND_WIDE),               # byte, byte, half: no computed form
     ("    *(u32 *)&a->lo += 0x100;", "E", HAND_COMPOUND),                  # a compound store of a constant is still a computed word
 ])
 def test_classify_other_classes(tmp_path, body, cls, macro):

@@ -125,3 +125,43 @@ def test_pc_expansions_store_the_ps1_bytes(tmp_path):
     guards = [line for line in out if line.startswith("guards")]
     assert len(guards) == 7 + 4 + 8, out
     assert all(line.split()[1:] == ["aa"] * (len(line.split()) - 1) for line in guards), guards
+
+
+HBW_PROGRAM = r"""
+#include <stdio.h>
+#include "common.h"
+#include "ps1ptr.h"
+#include "ps1ops.h"
+
+typedef struct { u8 guard0[4]; u16 h; u8 b2; u8 b3; u8 guard1[4]; } Hbw;
+static int calls;
+static u32 next(void) { calls++; return 0xFEDC8765u; }
+
+int main(void) {
+    Hbw r, s; u32 word = 0x0BADF00D; Hbw *h0 = &s;
+    int i;
+    for (i = 0; i < (int)sizeof r; i++) ((u8 *)&r)[i] = ((u8 *)&s)[i] = 0xAA;
+    PS1_SET_HALF_BYTE_BYTE_WORD(r.h, r.b2, r.b3, next());
+    PS1_SET_HALF_BYTE_BYTE_WORD(h0->h, h0->b2, h0->b3, word++);     /* the helper's parameter names as base and value */
+    for (i = 0; i < (int)sizeof r; i++) printf(" %02x", ((u8 *)&r)[i]);
+    printf("\n");
+    for (i = 0; i < (int)sizeof s; i++) printf(" %02x", ((u8 *)&s)[i]);
+    printf("\ncalls %d word %08x\n", calls, (unsigned)word);
+    return 0;
+}
+"""
+
+
+def test_pc_half_byte_byte_word_stores_the_ps1_bytes(tmp_path):
+    """PS1_SET_HALF_BYTE_BYTE_WORD (user ruling 2026-11-10, question 21): the low halfword to h0, bits 16-23 to b2, bits
+    24-31 to b3 (the PS1 word's bytes), the value evaluated once, no byte outside the three fields touched."""
+    src = tmp_path / "t.c"
+    src.write_text(HBW_PROGRAM)
+    exe = tmp_path / "t"
+    r = subprocess.run([CC, "-m64", "-std=gnu17", "-Wall", "-Werror", "-DVERSION_PC", "-I", str(ROOT / "include"),
+                        "-o", str(exe), str(src)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    out = subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout.splitlines()
+    assert out == [" aa aa aa aa 65 87 dc fe aa aa aa aa",
+                   " aa aa aa aa 0d f0 ad 0b aa aa aa aa",
+                   "calls 1 word 0badf00e"]

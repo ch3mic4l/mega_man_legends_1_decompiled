@@ -523,12 +523,14 @@ STATIC_ASSERT(STG_OFF(StgRec, f570) == 0x570, stgrec_off_f570);
 #define STG_SET_HALF_PAIR(lo_field, hi_field, lo, hi) PS1_SET_HALF_PAIR(lo_field, hi_field, lo, hi)
 #define STG_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) PS1_SET_BYTE_PAIR(lo_field, hi_field, lo, hi)
 
-/* The stage names of the four-field and computed-pair macros (include/ps1ops.h; ruling of 2026-11-10, limits there). */
+/* The stage names of the four-field and computed-pair macros, and of the three-field computed word (include/ps1ops.h; rulings of
+ * 2026-11-10, limits there). */
 #define STG_SET_BYTE_QUAD(f0, f1, f2, f3, v0, v1, v2, v3) PS1_SET_BYTE_QUAD(f0, f1, f2, f3, v0, v1, v2, v3)
 #define STG_SET_HALF_BYTE_BYTE(h0, b2, b3, v0, v2, v3) PS1_SET_HALF_BYTE_BYTE(h0, b2, b3, v0, v2, v3)
 #define STG_SET_BYTE_BYTE_HALF(b0, b1, h2, v0, v1, v2) PS1_SET_BYTE_BYTE_HALF(b0, b1, h2, v0, v1, v2)
 #define STG_SET_HALF_PAIR_WORD(lo_field, hi_field, word) PS1_SET_HALF_PAIR_WORD(lo_field, hi_field, word)
 #define STG_SET_BYTE_PAIR_HALF(lo_field, hi_field, half) PS1_SET_BYTE_PAIR_HALF(lo_field, hi_field, half)
+#define STG_SET_HALF_BYTE_BYTE_WORD(h0, b2, b3, word) PS1_SET_HALF_BYTE_BYTE_WORD(h0, b2, b3, word)
 
 /* The four box halfwords of an actor slot at +0x318 of the record (f4 is StgRec f31C, f6 is f31E; PS1-layout). */
 typedef struct { s16 f0, f2, f4, f6; } StgBox318;

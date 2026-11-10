@@ -35,7 +35,12 @@
  * halves, the low half to lo_field (the PS1's little-endian order), through an inline function so that no macro
  * temporary can capture a caller's identifier.
  *
- * All five: PS1 (also PERMUTER and M2CTX) one store with the cast only here, PC plain field stores. Stage code also
+ * PS1_SET_HALF_BYTE_BYTE_WORD(h0, b2, b3, word): the computed-pair macro over three fields, a halfword and two bytes
+ * (user ruling 2026-11-10, question 21: each a real field used on its own elsewhere, the computed-pair terms): the word
+ * is stored whole on the PS1 (as a member of a one-word struct laid over h0) and as its three parts on the PC, the low
+ * halfword to h0, bits 16-23 to b2, bits 24-31 to b3.
+ *
+ * All six: PS1 (also PERMUTER and M2CTX) one store with the cast only here, PC plain field stores. Stage code also
  * names them STG_... (include/ovl/stgrec.h). A hand-written cast store stays refused (devicelint D16).
  *
  * PS1_SP_BELOW(limit): nonzero when the stack pointer is below `limit` (an unsigned compare of $sp, func_80017820). On
@@ -74,12 +79,17 @@
  * initialiser). A field of another width does not compile (a negative array size; pc_check's C parser has no _Generic). */
 static inline void ps1_set_half_pair_word_(u16 *lo, u16 *hi, u32 word) { *lo = (u16)word; *hi = (u16)(word >> 16); }
 static inline void ps1_set_byte_pair_half_(u8 *lo, u8 *hi, u32 half) { *lo = (u8)half; *hi = (u8)(half >> 8); }
+static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 word) {
+    *h0 = (u16)word; *b2 = (u8)(word >> 16); *b3 = (u8)(word >> 24);
+}
 #define PS1_HALF_FIELD_(f) ((u16 *)&(f) + 0 * sizeof(char[1 - 2 * (sizeof(f) != 2)]))
 #define PS1_BYTE_FIELD_(f) ((u8 *)&(f) + 0 * sizeof(char[1 - 2 * (sizeof(f) != 1)]))
 #define PS1_SET_HALF_PAIR_WORD(lo_field, hi_field, word) \
     ps1_set_half_pair_word_(PS1_HALF_FIELD_(lo_field), PS1_HALF_FIELD_(hi_field), (u32)(word))
 #define PS1_SET_BYTE_PAIR_HALF(lo_field, hi_field, half) \
     ps1_set_byte_pair_half_(PS1_BYTE_FIELD_(lo_field), PS1_BYTE_FIELD_(hi_field), (u16)(half))
+#define PS1_SET_HALF_BYTE_BYTE_WORD(h0, b2, b3, word) \
+    ps1_set_half_byte_byte_word_(PS1_HALF_FIELD_(h0), PS1_BYTE_FIELD_(b2), PS1_BYTE_FIELD_(b3), (u32)(word))
 #else
 #define PS1_SET_BYTE_QUAD(f0, f1, f2, f3, v0, v1, v2, v3) \
     (*(u32 *)&(f0) = (u32)(u8)(v0) | ((u32)(u8)(v1) << 8) | ((u32)(u8)(v2) << 16) | ((u32)(u8)(v3) << 24))
@@ -89,6 +99,7 @@ static inline void ps1_set_byte_pair_half_(u8 *lo, u8 *hi, u32 half) { *lo = (u8
     (*(u32 *)&(b0) = (u32)(u8)(v0) | ((u32)(u8)(v1) << 8) | ((u32)(u16)(v2) << 16))
 #define PS1_SET_HALF_PAIR_WORD(lo_field, hi_field, word) (*(u32 *)&(lo_field) = (u32)(word))
 #define PS1_SET_BYTE_PAIR_HALF(lo_field, hi_field, half) (*(u16 *)&(lo_field) = (u16)(half))
+#define PS1_SET_HALF_BYTE_BYTE_WORD(h0, b2, b3, word) (((struct { u32 w; } *)&(h0))->w = (u32)(word))
 #endif
 
 #if !defined(VERSION_PC) && !defined(PERMUTER) && !defined(M2CTX)

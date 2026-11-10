@@ -236,6 +236,13 @@ P_PAIRS = [
          "typedef struct { u8 pad[2]; u8 lo, hi; } PhB;\n"
          "s32 rand(void);\n"
          "void f_pair_half_rand(PhB *r) { *(u16 *)((u8 *)r + 2) = rand(); r->pad[0] = 0; }\n"),
+    Pair("half_byte_byte_word",
+         "typedef struct { s32 a; u16 h; u8 b2, b3; s32 src; } HbwA;\n"
+         "extern u32 g_half_byte_byte_word;\n"
+         "s32 f_half_byte_byte_word(HbwA *r) { PS1_SET_HALF_BYTE_BYTE_WORD(r->h, r->b2, r->b3, r->src); return g_half_byte_byte_word; }\n",
+         "typedef struct { s32 a; u16 h; u8 b2, b3; s32 src; } HbwB;\n"
+         "extern u32 g_half_byte_byte_word;\n"
+         "s32 f_half_byte_byte_word(HbwB *r) { ((struct { u32 w; } *)&r->h)->w = r->src; return g_half_byte_byte_word; }\n"),
 ]
 
 # --- C6: the libgpu link macros ----------------------------------------------------------------------------------
@@ -735,5 +742,5 @@ def test_the_pairs_are_unique_and_cover_every_link_macro():
     assert re.search(r"\bPS1_SLLV\(", p_text) and re.search(r"\bPS1_SRAV\(", p_text)
     assert re.search(r"\bPS1_SP_BELOW\(", p_text) and re.search(r"\bPS1_BREAK\(", p_text)
     assert re.search(r"\bSTG_SET_SCALEZ_COLOUR\(", p_text)
-    for m in ("BYTE_QUAD", "HALF_BYTE_BYTE", "BYTE_BYTE_HALF", "HALF_PAIR_WORD", "BYTE_PAIR_HALF"):
+    for m in ("BYTE_QUAD", "HALF_BYTE_BYTE", "BYTE_BYTE_HALF", "HALF_PAIR_WORD", "BYTE_PAIR_HALF", "HALF_BYTE_BYTE_WORD"):
         assert re.search(rf"\bPS1_SET_{m}\(", p_text), m

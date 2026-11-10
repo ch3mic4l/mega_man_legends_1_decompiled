@@ -125,12 +125,12 @@ RULES = [
      "a store through a cast to a wider integer type: `*(u32 *)&X->f = ...` or `*(u16 *)&X->f = ...` whose field the file's and include/'s declarations show "
      "to be narrower than the cast, and `*(u32 *)((u8 *)X + N) = ...` whose bytes cover two or more typed fields of X's record; reads, the named macros "
      "(PS1_SET_HALF_PAIR, PS1_SET_BYTE_PAIR, PS1_SET_BYTE_QUAD, PS1_SET_HALF_BYTE_BYTE, PS1_SET_BYTE_BYTE_HALF, PS1_SET_HALF_PAIR_WORD, "
-     "PS1_SET_BYTE_PAIR_HALF: include/ps1ops.h; their stage aliases STG_SET_... and STG_SET_SCALEZ_COLOUR: include/ovl/stgrec.h; their casts live in "
+     "PS1_SET_BYTE_PAIR_HALF, PS1_SET_HALF_BYTE_BYTE_WORD: include/ps1ops.h; their stage aliases STG_SET_... and STG_SET_SCALEZ_COLOUR: include/ovl/stgrec.h; their casts live in "
      "the headers) and every site whose widths the lint cannot tell (an unknown record, a union member, a pad field, an unsized array) are not flagged; "
      "+0x15C word casts are D14's. A named macro call is flagged when it breaks the macros' limits: argument count, fields not on one base or named "
      "twice, a base with a side effect, a non-constant value for a four-field macro, fields not adjacent, aligned and of the macro's widths",
      "hand-written cast store over two typed fields, refused 2026-11-08 (retry18 / pairstudy1 / retry20c rulings; named macros allowed; "
-     "four-field constant and computed-pair macros allowed 2026-11-10)", None),
+     "four-field constant and computed-pair macros allowed 2026-11-10; the three-field computed word PS1_SET_HALF_BYTE_BYTE_WORD 2026-11-10, question 21)", None),
 ]
 RULE = {r[0]: r for r in RULES}
 
@@ -1818,7 +1818,8 @@ def rule_d16(fn, out):
 # in address order; how many value arguments follow; whether the values must be constants (the 2026-11-10 four-field ruling)).
 FIELD_MACROS = {"SET_HALF_PAIR": ((2, 2), 2, False), "SET_BYTE_PAIR": ((1, 1), 2, False),
                 "SET_BYTE_QUAD": ((1, 1, 1, 1), 4, True), "SET_HALF_BYTE_BYTE": ((2, 1, 1), 3, True), "SET_BYTE_BYTE_HALF": ((1, 1, 2), 3, True),
-                "SET_HALF_PAIR_WORD": ((2, 2), 1, False), "SET_BYTE_PAIR_HALF": ((1, 1), 1, False)}
+                "SET_HALF_PAIR_WORD": ((2, 2), 1, False), "SET_BYTE_PAIR_HALF": ((1, 1), 1, False),
+                "SET_HALF_BYTE_BYTE_WORD": ((2, 1, 1), 1, False)}
 FIELD_MACRO_CALL = re.compile(r"\b(?:PS1|STG)_(" + "|".join(sorted(FIELD_MACROS, key=len, reverse=True)) + r")\s*\(")
 
 
@@ -2536,7 +2537,8 @@ def _d16_quad_macro(target, width, value, op, prefix):
 
 
 def _d16_word_macro(target, width, rhs, op, prefix):
-    """The computed-pair macro call that replaces a class E (or C-wide-computed) store, or `by hand: why`."""
+    """The computed-pair macro call that replaces a class E (or C-wide-computed) store, or `by hand: why`. A computed word over a halfword and
+    two bytes takes the three-field macro (user ruling 2026-11-10, question 21); no other three- or four-field shape has one."""
     if op != "=":
         return "by hand: a compound store reads the word (no allowed form)"
     if CONST_ONLY.fullmatch(rhs):
@@ -2545,13 +2547,16 @@ def _d16_word_macro(target, width, rhs, op, prefix):
         pair = isinstance(target["elements"], tuple)
     else:
         pair = target["covered"] is not None and [f.size for f in target["covered"]] == ([2, 2] if width == 4 else [1, 1])
-    if not pair:
+    triple = not target["array"] and width == 4 and target["covered"] is not None and [f.size for f in target["covered"]] == [2, 1, 1]
+    if not pair and not triple:
         return "by hand: a computed value over three or four fields (no allowed form)" if target["covered"] else "by hand: the layout is not known"
     if target["off"] is None or target["off"] % width:
         return "by hand: not aligned"
     fields = _d16_field_texts(target)
     if isinstance(fields, str):
         return fields
+    if triple:
+        return f"{prefix}_SET_HALF_BYTE_BYTE_WORD({fields[0]}, {fields[1]}, {fields[2]}, {rhs})"
     macro = "SET_HALF_PAIR_WORD" if width == 4 else "SET_BYTE_PAIR_HALF"
     return f"{prefix}_{macro}({fields[0]}, {fields[1]}, {rhs})"
 
