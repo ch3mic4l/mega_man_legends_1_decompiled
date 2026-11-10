@@ -2245,6 +2245,7 @@ void func_8010C0A0(StgRec *r) {
     if (v->f0 & 4) {
         func_8010EBE8(r);
     }
+    /* NEEDED (formlint): f09 read here and by the switch below; cached, 50 differing lines, size 2684 -> 2672 B. */
     PS1_FN(StgFn, D_80116218[r->f09])(r);
     y = -2;
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
@@ -3477,7 +3478,7 @@ s32 func_8010EBE8(StgRec *r) {
     u32 dmg = flags & ((1u << 24) - 1);
     s32 i;
     u32 brightp; /* the loop's cursor is a PS1 address: it ends 8 bytes before the record */
-    s16 bright; /* the loop's constant in a local: the plain 0x7FFF in the loop body schedules differently */
+    s32 bright; /* the loop's constant in a local: the plain 0x7FFF in the loop body schedules differently */
 
     if (dmg != 0) {
         if (!(flags & 0x20000000)) {
@@ -3489,6 +3490,7 @@ s32 func_8010EBE8(StgRec *r) {
                     if (func_80042208() != 0) {
                         r->f440 = r->f440 & 0xFFF3;
                         r->f6E = 0;
+                        /* NEEDED (formlint): f02 read here and in the blk +0xA test below; cached, 20 differing lines, size 424 -> 428 B. */
                         dmg = PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[9]; /* PS1-layout */
                         r->f09 = 8;
                         STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
@@ -3497,7 +3499,7 @@ s32 func_8010EBE8(StgRec *r) {
                     }
                 }
                 if (*(u16 *)blk & 8) { /* PS1-layout */
-                    u16 t = *(u16 *)(blk + 0xA) + dmg; /* PS1-layout */
+                    u32 t = *(u16 *)(blk + 0xA) + dmg; /* PS1-layout */
                     *(u16 *)(blk + 0xA) = t; /* PS1-layout */
                     if ((*(u32 *)(blk + 0x14) & 0x20000000) || ((s16)t >= PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[9])) { /* PS1-layout */
                         func_8001A050(0xA2, &r->pos);

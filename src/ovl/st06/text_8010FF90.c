@@ -50,7 +50,7 @@ void func_8010FF90(StgRec *r) {
             return;
         }
     } else {
-        r->f330 = (s16)(r->f330 - 1);
+        r->f330 = r->f330 - 1;
         switch (r->state) {
         case 0:
             if (grp->f08 == 0) {
@@ -110,7 +110,7 @@ void func_8010FF90(StgRec *r) {
                 r->state = r->state + 1;
             }
             if (r->f44 < 0) {
-                r->f44 = (s16)(r->f44 + 0x10);
+                r->f44 = r->f44 + 0x10;
             } else {
                 ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
                 ((StgMove *)r)->fix = ((StgMove *)r)->fix2;

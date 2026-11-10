@@ -2571,7 +2571,7 @@ extern u32 D_80115C2C[];
  * +0x340 = 0. */
 void func_8010C830(StgRec *rec) {
     u8 *sub = (u8 *)rec + 0x328; /* PS1-layout: the group at 0x328; +4 flags, +0xE timer, +0x18 word */
-    s16 old_x;
+    s32 old_x;
     s32 cross;
 
     if (func_8003648C((u8 *)rec + 0x350 /* PS1-layout */, (u8 *)rec) != 0) {
@@ -2585,6 +2585,7 @@ void func_8010C830(StgRec *rec) {
     PS1_FN(StgFn, D_80115C2C[rec->f09])(rec);
     old_x = ((StgMove *)rec)->pos2.x;
     cross = 0;
+    /* NEEDED (formlint): pos.x read in each of the four tests; cached, 15 differing lines, size 412 -> 400 B. */
     if (old_x < -0x500) {
         cross = rec->pos.x >= -0x500;
     }
