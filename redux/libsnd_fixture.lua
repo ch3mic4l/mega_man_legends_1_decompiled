@@ -43,6 +43,22 @@
 --   fx end <fx> t=<t>        fx drop <fx> reason=<text>        fx incomplete <fx> t=<t>
 --   region foreign_writes=<n> seq_intact=<0|1> slots_intact=<0|1>
 --   done errors=<n> fixtures=<n> calls=<n>
+--
+-- D9 R2 (the S2 leftovers, docs/sound-d9-study.md "R2 fixture observations"), all optional in the plan:
+--   a fixture's own `seq_hex` is written over the SEQ slot at its start (the slot zeroed first, logged as `poke seq ... fx=<fx>`);
+--   a fixture's `pokes` = { { area = "tone"|"prog"|"bank", prog, off, width = 1|2, value } } set header fields of the opened VAB
+--   in RAM at its start (area tone: that byte/halfword of every tone of the program; prog: the program record's; bank: the
+--   header's), each logged and written back at its end; a step's args 5..8 go to the stack words at sp+0x10.. (SsUtKeyOnV); a
+--   step's fn "envx" reads the SPU halfword at a0 through the stub; `dump` = { programs } logs those programs' header fields.
+--   Extra lines:
+--   vabbank mvol=<n> pan=<n>           vabprog p=<p> tones=<n> vol=<n> pan=<n>
+--   vabtone p=<p> t=<t> pri=.. mode=.. vol=.. pan=.. center=.. fine=.. min=.. max=.. pbmin=.. pbmax=.. adsr1=0x.. adsr2=0x..
+--   restore field fx=<fx> n=<n>
+--   fx reg <fx> t=<t> tk=<n> addr=0x.. old=0x....|? new=0x.... by=<fn|->   a store to a voice's volume or pitch (voices 0..15) or
+--                                       to the main, reverb, CD or external volume, EON or SPUCNT, when it changes the value or
+--                                       comes from an injected call (by = that call; - = the game or the library's interrupt)
+--   fx voice <fx> t=<t> tk=<n> v=<v> vl=.. vr=.. pitch=.. addr=.. adsr1=.. adsr2=..   per voice of a key-on line, as last written
+--   `tk=` (calls, keys, registers): the SsSeqCalledTbyT entries counted so far in the run (not the suppressed ones)
 local ffi = require("ffi")
 local P = assert(MML_LIBSND, "libsnd_fixture.lua is loaded by libsnd_probe.lua (MML_LIBSND_FIXTURE)")
 local SMOKE = assert(MML_SMOKE, "libsnd_fixture.lua needs the boot smoke")
@@ -56,7 +72,7 @@ local A = PLAN.addr
 local MAIN_GP = PLAN.main_gp
 local SCRATCH, SEQ_ADDR = PLAN.scratch, PLAN.seq_addr
 local REGION = 0x200
-local STUB = SCRATCH + 0x80
+local STUB = SCRATCH + (PLAN.stub_offset or 0x80)   -- the ENVX stub, after the call slots (D9 R2: 17 slots, +0x110)
 local VAB_MAGIC = 0x56414270    -- "pBAV" as a little-endian word
 local SPU_VOICE = 0x1F801C00
 
@@ -90,7 +106,7 @@ for _, d in ipairs(PLAN.drops or {}) do w("fx drop %s reason=%s\n", d[1], d[2]) 
 local F = {
     installed = false, failed = false, done = false, idx = 0, cur = nil, next_start = nil, last_frame = -1, resuming = false,
     vabs = {}, vab_frame = nil, vab = nil, queue = {}, active = nil, saved = nil, calls = 0, foreign = 0,
-    ticks = { tbyt = 0, half = 0, trap = 0, suppressed = 0 }, seq_bytes = nil, slot_words = nil,
+    ticks = { tbyt = 0, half = 0, trap = 0, suppressed = 0 }, seq_bytes = nil, slot_words = nil, tk = 0, field_saved = nil,
 }
 local SLOT_OF = {}      -- fn address -> slot address
 local PAD = {}          -- pad address -> fn address
@@ -128,6 +144,25 @@ local function pick_program(id, head)
     return nil
 end
 
+-- D9 R2: the header fields the R2 fixtures depend on, as numbers (the bank's volume and pan at +0x18/+0x19; a program's tone
+-- count, volume, pan at +0/+1/+4; a tone's priority, mode, volume, pan, centre, fine, key range, bend range and ADSR words)
+local function dump_vab(head, progs)
+    w("vabbank mvol=%d pan=%d\n", u8(head + 0x18), u8(head + 0x19))
+    for _, p in ipairs(progs) do
+        local rec = head + 0x20 + 16 * p
+        local tones = u8(rec)
+        w("vabprog p=%d tones=%d vol=%d pan=%d\n", p, tones, u8(rec + 1), u8(rec + 4))
+        local block = 0
+        for q = 0, p - 1 do if u8(head + 0x20 + 16 * q) > 0 then block = block + 1 end end
+        for t = 0, tones - 1 do
+            local tr = head + 0x820 + 512 * block + 32 * t
+            w("vabtone p=%d t=%d pri=%d mode=%d vol=%d pan=%d center=%d fine=%d min=%d max=%d pbmin=%d pbmax=%d adsr1=0x%04x adsr2=0x%04x\n",
+              p, t, u8(tr), u8(tr + 1), u8(tr + 2), u8(tr + 3), u8(tr + 4), u8(tr + 5), u8(tr + 6), u8(tr + 7), u8(tr + 12),
+              u8(tr + 13), u16(tr + 16), u16(tr + 18))
+        end
+    end
+end
+
 -- --- the scratch region ---------------------------------------------------------------------------------------------------
 local function jal(target) return u32n(bit.bor(0x0C000000, bit.band(bit.rshift(target, 2), 0x3FFFFFF))) end
 
@@ -150,6 +185,7 @@ local function install()
     for _, fn in ipairs(PLAN.slot_fns) do fns[#fns + 1] = fn end
     fns[#fns + 1] = STUB
     NAME[STUB] = "envx"
+    A.envx = STUB
     if 16 * #fns > STUB - SCRATCH then return false, "too many slots for the region" end
     for k, fn in ipairs(fns) do
         local s = SCRATCH + 16 * (k - 1)
@@ -195,12 +231,19 @@ local function fxname() return F.cur and F.cur.name or "-" end
 local function start_call(c)
     local slot = assert(SLOT_OF[c.fn], "no slot for " .. hex(c.fn))
     local a = {}
-    for i = 1, 4 do a[i] = u32n(resolve(c.args[i] or 0)) end
+    for i = 1, math.max(4, #c.args) do a[i] = u32n(resolve(c.args[i] or 0)) end
     R.GPR.n.a0, R.GPR.n.a1, R.GPR.n.a2, R.GPR.n.a3 = a[1], a[2], a[3], a[4]
-    R.GPR.n.sp = F.saved[29] - 0x100
+    local sp = F.saved[29] - 0x100
+    R.GPR.n.sp = sp
+    for i = 5, #a do put32(sp + 0x10 + 4 * (i - 5), a[i]) end     -- the o32 stack arguments (below the game's frame)
     F.active = c
     F.calls = F.calls + 1
-    if not c.quiet then w("fx call %s %s t=%d a0=%s a1=%s a2=%s\n", fxname(), NAME[c.fn] or hex(c.fn), t_now(), hex(a[1]), hex(a[2]), hex(a[3])) end
+    if not c.quiet then
+        local more = ""
+        for i = 4, #c.args do more = more .. string.format(" a%d=%s", i - 1, hex(a[i])) end
+        w("fx call %s %s t=%d tk=%d a0=%s a1=%s a2=%s%s\n", fxname(), NAME[c.fn] or hex(c.fn), t_now(), F.tk, hex(a[1]), hex(a[2]),
+          hex(a[3]), more)
+    end
     R.pc = slot
 end
 
@@ -273,6 +316,57 @@ on_pad = function(pad)
 end
 
 -- --- fixture steps --------------------------------------------------------------------------------------------------------
+-- D9 R2: the header fields a fixture sets (public VAB layout as pick_program's: program records from +0x20, the tone blocks
+-- from +0x820, one per program with tones, in program order), saved first and written back at the fixture's end
+local function field_addrs(head, e)
+    if e.area == "bank" then return { head + e.off } end
+    local tones = u8(head + 0x20 + 16 * e.prog)
+    if tones == 0 then return nil end
+    if e.area == "prog" then return { head + 0x20 + 16 * e.prog + e.off } end
+    local block = 0
+    for p = 0, e.prog - 1 do if u8(head + 0x20 + 16 * p) > 0 then block = block + 1 end end
+    local out = {}
+    for t = 0, tones - 1 do out[#out + 1] = head + 0x820 + 512 * block + 32 * t + e.off end
+    return out
+end
+
+local function poke_fields(name, pokes)
+    F.field_saved = {}
+    for _, e in ipairs(pokes or {}) do
+        local addrs = field_addrs(F.vab.head, e)
+        if not addrs then return false end
+        for k, a in ipairs(addrs) do
+            local old = e.width == 2 and u16(a) or u8(a)
+            F.field_saved[#F.field_saved + 1] = { a, old, e.width }
+            mem[bit.band(a, RAM_MASK)] = bit.band(e.value, 0xFF)
+            if e.width == 2 then mem[bit.band(a, RAM_MASK) + 1] = bit.rshift(e.value, 8) end
+            w("poke field addr=%s n=%d fx=%s area=%s prog=%d tone=%d off=%d old=%d new=%d\n", hex(a), e.width, name, e.area,
+              e.prog or -1, e.area == "tone" and k - 1 or -1, e.off, old, e.value)
+        end
+    end
+    return true
+end
+
+local function restore_fields(name)
+    if not F.field_saved then return end
+    for _, sv in ipairs(F.field_saved) do
+        mem[bit.band(sv[1], RAM_MASK)] = bit.band(sv[2], 0xFF)
+        if sv[3] == 2 then mem[bit.band(sv[1], RAM_MASK) + 1] = bit.rshift(sv[2], 8) end
+    end
+    w("restore field fx=%s n=%d\n", name, #F.field_saved)
+    F.field_saved = nil
+end
+
+-- a fixture's own SEQ over the slot (zeroed first; the slot holds SEQ_ROOM bytes)
+local function write_seq(name, seq_hex)
+    for i = 0, PLAN.seq_room - 1 do mem[bit.band(SEQ_ADDR, RAM_MASK) + i] = 0 end
+    local bytes = {}
+    for i = 1, #seq_hex, 2 do bytes[#bytes + 1] = tonumber(seq_hex:sub(i, i + 1), 16) end
+    for i, b in ipairs(bytes) do mem[bit.band(SEQ_ADDR, RAM_MASK) + i - 1] = b end
+    F.seq_bytes = bytes
+    w("poke seq addr=%s n=%d fx=%s\n", hex(SEQ_ADDR), #bytes, name)
+end
+
 local function begin_fixture()
     F.idx = F.idx + 1
     local fx = PLAN.fixtures[F.idx]
@@ -283,12 +377,18 @@ local function begin_fixture()
     F.cur = { name = fx.name, plan = fx, start = P.vsync, step = 1, acc = nil, open = false, eos = nil, ks = {}, mask = 0,
               dead = false }
     w("start %s frame=%d\n", fx.name, P.vsync)
+    if fx.seq_hex then write_seq(fx.name, fx.seq_hex) end
+    if fx.pokes and not poke_fields(fx.name, fx.pokes) then
+        F.cur.dead = true
+        w("fx drop %s reason=field_poke_program_has_no_tones\n", fx.name)
+    end
     return F.cur
 end
 
 local function end_fixture(reason)
     local fx = F.cur
     if reason then w("fx incomplete %s t=%d reason=%s\n", fx.name, t_now(), reason) else w("fx end %s t=%d\n", fx.name, t_now()) end
+    restore_fields(fx.name)
     F.cur = nil
     F.next_start = P.vsync + PLAN.gap
 end
@@ -465,6 +565,7 @@ local function on_vsync_entry()
                 return
             end
         end
+        if PLAN.dump then dump_vab(F.vab.head, PLAN.dump) end
         if (PLAN.adsr or PLAN.tone) and not poke_adsr(F.vab.head) then
             F.failed = true
             w("fx drop all reason=ADSR_poke_program_has_no_tones\n")
@@ -508,10 +609,40 @@ P.handles[#P.handles + 1] = PCSX.addBreakpoint(A.VSync, "Exec", 4, "fixture vsyn
 end))
 
 -- --- key events and the sequencer tick ------------------------------------------------------------------------------------
+local function spu_reg(a)
+    local x = P.spu[a]
+    if x == nil then return "?" end
+    return string.format("0x%x", x)
+end
+
 P.key_hook = function(on, mask, pc, main)
     if mask == 0 then return end
-    w("fx key %s %s 0x%06x t=%d frame=%d main=%d\n", fxname(), on and "on" or "off", mask, t_now(), P.vsync, main and 1 or 0)
-    if on and F.cur then F.cur.mask = bit.bor(F.cur.mask, mask) end
+    w("fx key %s %s 0x%06x t=%d frame=%d main=%d tk=%d\n", fxname(), on and "on" or "off", mask, t_now(), P.vsync, main and 1 or 0,
+      F.tk)
+    if on and F.cur then
+        F.cur.mask = bit.bor(F.cur.mask, mask)
+        for v = 0, 23 do
+            if bit.band(mask, bit.lshift(1, v)) ~= 0 then
+                local b = SPU_VOICE + 16 * v
+                w("fx voice %s t=%d tk=%d v=%d vl=%s vr=%s pitch=%s addr=%s adsr1=%s adsr2=%s\n", F.cur.name, t_now(), F.tk, v,
+                  spu_reg(b), spu_reg(b + 2), spu_reg(b + 4), spu_reg(b + 6), spu_reg(b + 8), spu_reg(b + 0xA))
+            end
+        end
+    end
+end
+
+-- D9 R2: the register stores the S2 leftovers are about (fx reg): voices 0..15's volumes and pitch, and the main (+0x180),
+-- reverb output (+0x184), EON (+0x198), SPUCNT (+0x1AA), CD (+0x1B0) and external (+0x1B4) volumes
+local REG_GLOBAL = { [0x180] = true, [0x182] = true, [0x184] = true, [0x186] = true, [0x198] = true, [0x19A] = true,
+                     [0x1AA] = true, [0x1B0] = true, [0x1B2] = true, [0x1B4] = true, [0x1B6] = true }
+P.write_hook = function(a, old, new, pc, main)
+    if not F.cur then return end
+    local off = a - SPU_VOICE
+    if not (REG_GLOBAL[off] or (off < 0x100 and off % 16 <= 4)) then return end
+    local by = F.active and (NAME[F.active.fn] or hex(F.active.fn)) or "-"
+    if old == new and not F.active then return end
+    w("fx reg %s t=%d tk=%d addr=0x%08x old=%s new=0x%04x by=%s\n", F.cur.name, t_now(), F.tk, a,
+      old and string.format("0x%04x", old) or "?", new, by)
 end
 
 local function suppressing()
@@ -530,6 +661,7 @@ local function tick_bp(addr, key, can_suppress)
             return
         end
         F.ticks[key] = F.ticks[key] + 1
+        if key == "tbyt" then F.tk = F.tk + 1 end
     end))
 end
 tick_bp(A.SsSeqCalledTbyT, "tbyt", true)
