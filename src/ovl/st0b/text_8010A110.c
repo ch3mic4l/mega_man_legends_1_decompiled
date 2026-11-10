@@ -853,22 +853,17 @@ void func_8010B394(ObjHdr *h) {
 
 /* Init: f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x02000200, the word at +0x15C = 0x200 then
  * f15E = 0x4210, func_800322A8(rec, 1, 0), f09 = 1, state = 0, f0D++. */
-#ifdef NON_MATCHING
 void func_8010B3F4(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) /* PS1-layout */ = 0x200;
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     func_800322A8((u8 *)rec, 1, 0);
     rec->f09 = 1;
     rec->state = 0;
     rec->f0D = (u8) (rec->f0D + 1);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010B3F4);
-#endif
 
 /* When state is 0: func_800322A8(rec, 1, 0), state++. */
 void func_8010B470(StgRec *rec) {
@@ -2539,11 +2534,9 @@ set_y: /* the shared tail of the two sway arms: the height is the table base plu
 
 /* Sets f158 = 0x02000200, the word at +0x15C = 0x200 then f15E = 0x4210, f00 |= 2,
  * func_8002F9C4(arg0, arg0 + 3), func_800322A8(arg0, 0, 0), f0D = 0, state = 0, f0B = 0, f09++. */
-#ifdef NON_MATCHING
 void func_8010E574(StgRec *rec) {
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) /* PS1-layout */ = 0x200;
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3);
@@ -2553,9 +2546,6 @@ void func_8010E574(StgRec *rec) {
     rec->f0B = 0;
     rec->f09 = (u8) (rec->f09 + 1);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010E574);
-#endif
 
 /* When state is 0: func_800322A8(rec, 0, 0), f0D++ if D_800C4C50 == 2 else f0D = 0, state++.
  * Every call: f0D = 0 when the byte at +8 of D_800C4C48 is 2 and the word at +0x10 is 0xDE. */
