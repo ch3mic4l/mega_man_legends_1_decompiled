@@ -736,8 +736,7 @@ void func_80036478(u8 *, u8, u32);
 /* Sets an actor slot up: clears the motion and group words, sets flag 2, the size words 0x200, group flags 0x2C and
  * func_80036478 on +0x36C, takes the hit points from the descriptor table D_80098844 by f02, selects the state
  * handler row D_8011C014, state 1 with animation 0, colour 0x4210 and the byte +0xFF = -1.
- * FUNCTIONAL: the asm clears +0x384..+0x387 with one word store, which has no allowed C form yet (question in
- * docs/hard-m7-retry21a.md); the PC body clears the four bytes one by one. */
+ * FUNCTIONAL: a PS1 MATCH, but the byte quad at +0x384 stores into pad384/pad386 (devicelint D16) until they are renamed. */
 #ifdef NON_MATCHING
 void func_8010648C(StgRec *rec) {
     s32 hit_points;
@@ -751,10 +750,7 @@ void func_8010648C(StgRec *rec) {
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     STG_SET_HALF_PAIR(rec->f37C, rec->f37E, 0x1000, 0);
     STG_SET_HALF_PAIR(rec->f380, rec->f382, 0x1000, 0);
-    rec->pad384[0] = 0;
-    rec->f385 = 0;
-    rec->pad386[0] = 0;
-    rec->f387 = 0;
+    STG_SET_BYTE_QUAD(rec->pad384[0], rec->f385, rec->pad386[0], rec->f387, 0, 0, 0, 0);
     rec->sub.flags = 0x2C;
     STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
     STG_SET_HALF_PAIR(rec->f350, rec->f352, 0, 0);
