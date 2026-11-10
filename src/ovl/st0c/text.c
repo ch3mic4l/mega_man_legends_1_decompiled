@@ -930,14 +930,11 @@ void func_80101CB8(ObjHdr *hdr) {
     STG_SET_HALF_PAIR(((StgRec *)hdr)->f35C, ((StgRec *)hdr)->f35E, 0, 0);
 }
 
-/* Entry 0 of the mode table D_8010CE74 (func_80101CB8 runs D_8010CE74[f08] and then clears the word at +0x35C): the set-up of a stage object with the sub-record at +0x348 that the throw (sub-state 2,
- * st05's func_80112444) makes (func_80031618: byte +0 = 5, +2 = 0x80, +3 = 0x42). It sets flag bit 1, the bank wrapper func_8002F9C4, the draw words (+0x158 = 0x02000200, +0x15C = 0x200, +0x15E = 0x4210), clears
- * the words at +0x44, +0x48, +0x64 and, in the sub-record, the four words at +0x34C, +0x350, +0x35C and +0x360 (not +0x354 / +0x358) and the halfword +0x37C, sets its flags to 0x10E and +0x37E to 0x12C, func_80036478 on +0x36C, the three halfwords +0x6E, +0xB0 and +0xB2 from the byte +0x18
- * of the table entry of the object's type (D_80098844 by the byte +2), and the word +0x78 to D_8010CE94. The byte +3 then picks the mode (+8 = 1 and +9) and the animation (func_800322A8, 0): 0 mode 0, 1 mode 2
- * (and bit 8 of the flags cleared), 2 mode 3; any other value (the throw makes 0x42) keeps +8 and +9 and starts no animation. The next set-up step func_80101E90 runs at the end.
- * The same function as st05's func_8010A860 (identical asm: tools/families.py). */
-void func_80101D04(u8 *h) {
-    StgRec *obj = (StgRec *)h;
+/* Entry 0 of the mode table D_8010CE74: set-up of the object the throw makes (st05 func_80112444). Sets the scale words, colour, sub flags
+ * 0x10E, f37E = 0x12C, f78 = D_8010CE94 and f6E/fB0/fB2 from byte 0x18 of its kind row, clears its work fields; f03 = 0, 1 or 2 sets mode 1
+ * with f09 = 0, 2 or 3 and starts animation 0 (1 also clears flags mask 0x100). Then func_80101E90. Same asm: st05 func_8010A860. */
+void func_80101D04(u8 *hdr) {
+    StgRec *obj = (StgRec *)hdr;
     StgTail348 *sub;
 
     obj->f00 |= 2;
@@ -2747,13 +2744,11 @@ void func_801056C8(ObjHdr *h) {
 }
 
 extern u8 D_8010D65C[];
-/* Init: f54 = f58 = 0, f64 = 0x40, mask 0x02 set in f00, func_8002F9C4(rec, NULL), f158 =
- * 0x02000200, the word at +0x15C = 0x200 then f15E = 0x4210, f78 = the address D_8010D65C; h =
- * func_80048E6C(rec) gives pos.y = h and f20 = (s16)h << 16; f360 = 0xA, f44 = 0x80; f6E, fB0,
- * fB2, f10, f362, f364, f74, f46, f48, f09, f0C = 0; the words at sub (+0x348), sub f4 (+0x34C)
- * and +0x350 = 0; the word at f354 = 0x80. */
+/* Init of a stage object (not known): f54/f58 = 0, f64 = 0x40, mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210,
+ * f78 = D_8010D65C; pos.y and the 16.16 f20 take the height func_80048E6C gives; f360 = 0xA, f44 = 0x80, f354.x = 0x80; the work fields (sub,
+ * f350/f352, f362/f364, f6E, fB0, fB2, f10, f74, f46, f48, f09, f0C) are cleared. Same asm in st03, st0a, st0c and st10 (family F92). */
 void func_80105794(StgRec *rec) {
-    s32 h;
+    s32 height;
 
     rec->f54 = 0;
     rec->f58 = 0;
@@ -2764,9 +2759,9 @@ void func_80105794(StgRec *rec) {
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     rec->f78 = PS1_A(D_8010D65C);
-    h = func_80048E6C((u8 *)rec);
-    rec->pos.y = h;
-    rec->f20 = (u32)(s32)(s16)h << 0x10;
+    height = func_80048E6C((u8 *)rec);
+    rec->pos.y = height;
+    rec->f20 = (u32)(s32)(s16)height << 0x10;
     rec->f360 = 0xA;
     rec->f44 = 0x80;
     rec->f6E = 0;
