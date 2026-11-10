@@ -2390,22 +2390,30 @@ void func_80033500(ActAnimColor *);
  * on y, 0, 0x04000000 on z) with fix2 copy, f08 = 1, clears f54, f58, f64/f66, f44 to f4A, f56,
  * f78, f10, f09. Sets sub f98 = 1, f9A = f9B = 0, then (f98 > 0 always here) f98 = 0 and
  * func_800322A8(rec, f9A, f9B); the func_80032488(rec) branch is dead. */
-#ifdef NON_MATCHING
+/* The tail of this record from 0x440 (PS1-layout view over the record from its base, like StgMove): the 0x440 sub-record, the flag
+ * word at 0x51C and the colour row word at 0x520 (both read by the text_8011C870 handlers). */
+typedef struct {
+    u8 pad0[0x440];
+    StgSub440 sub; /* 0x440 */
+    u32 flags;     /* 0x51C */
+    u32 row;       /* 0x520 */
+} St1aRecTail;
+PS1_LAYOUT(St1aRecTail, 0x524);
+
 void func_8011C620(StgRec *record) {
-    StgSub440 *s = (StgSub440 *)((u8 *)record + 0x440); /* PS1-layout */
+    StgSub440 *s = &((St1aRecTail *)record)->sub;
 
     record->f00 |= 0x42;
     func_8002F9C4((u8 *)record, NULL);
     func_80033500((ActAnimColor *)record);
-    func_800177CC(s, (u8 *)record + 0x520 /* PS1-layout */);
-    *(u32 *)((u8 *)record + 0x158) = 0x02000200; /* PS1-layout; matching: the byte-based store (the plain record->f158 store is scheduled below the D_800C1B6B load: 11 differing lines, 364 vs 368 bytes) */
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)record + 0x15C) = 0x42100200; /* PS1-layout: word over f15C and f15E */
-    *(u32 *)((u8 *)record + 0x51C) = 0; /* PS1-layout */
+    func_800177CC(s, &((St1aRecTail *)record)->row);
+    record->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(record, 0x200, 0x4210);
+    ((St1aRecTail *)record)->flags = 0;
     if (D_800C1B6B[0] >= 2) {
-        *(u32 *)((u8 *)record + 0x520) = 1; /* PS1-layout */
+        ((St1aRecTail *)record)->row = 1;
     } else {
-        *(u32 *)((u8 *)record + 0x520) = 0; /* PS1-layout */
+        ((St1aRecTail *)record)->row = 0;
     }
     ((StgMove *)record)->pos.y = -0x33;
     ((StgMove *)record)->pos.x = 0;
@@ -2418,9 +2426,9 @@ void func_8011C620(StgRec *record) {
     record->f08 = 1;
     record->f54 = 0;
     record->f58 = 0;
-    *(u32 *)((u8 *)record + 0x64) = 0; /* PS1-layout: word over f64 and f66 */
-    *(u32 *)((u8 *)record + 0x44) = 0; /* PS1-layout: word over f44 and f46 */
-    *(u32 *)((u8 *)record + 0x48) = 0; /* PS1-layout: word over f48 and f4A */
+    STG_SET_HALF_PAIR(record->f64, record->f66, 0, 0);
+    STG_SET_HALF_PAIR(record->f44, record->f46, 0, 0);
+    STG_SET_HALF_PAIR(record->f48, record->f4A, 0, 0);
     record->f56 = 0;
     record->f78 = 0;
     record->f10 = 0;
@@ -2430,14 +2438,11 @@ void func_8011C620(StgRec *record) {
     s->f9B = 0;
     if (s->f98 > 0) {
         s->f98 = 0;
-        func_800322A8((u8 *)record, *(s8 *)&s->f9A, *(s8 *)&s->f9B);
+        func_800322A8((u8 *)record, (s8)s->f9A, (s8)s->f9B); /* NEEDED: lb of the u8 fields; without either cast 1 line differs */
     } else if (s->f98 == 0) {
         func_80032488(record);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C620);
-#endif
 
 void func_8011EAFC(StgRec *, s32);
 void func_8011ED6C(StgRec *);
