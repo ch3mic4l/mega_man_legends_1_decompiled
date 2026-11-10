@@ -174,7 +174,7 @@ void func_801036B0(StgRec *rec) {
 void func_80103870(StgRec *rec) {
     func_80031824((u8 *)rec);
     func_80031988(PS1_P(u8, *(u32 *)((u8 *)rec + 0x36C) /* PS1-layout */));
-    func_80031988(PS1_P(u8, *(u32 *)((u8 *)rec + 0x370) /* PS1-layout */));
+    func_80031988(PS1_P(u8, rec->f370));
 }
 
 /* Switch on state. 0: state = 1; fAC = 0; f32C = 0x1E; f330 = 0; falls into 1. 1: the halfword at +0x32C is decremented; if it is then negative, the halfword at +0x328 gets the mask 1 ORed in. */
@@ -394,7 +394,7 @@ void func_80103FD8(StgRec *actor) {
         actor->f330 = 0;
         PS1_P(u8, *(u32 *)((u8 *)actor + 0x368 /* PS1-layout */))[0xF] |= 1;
         PS1_P(u8, *(u32 *)((u8 *)actor + 0x36C /* PS1-layout */))[9] = 0;
-        PS1_P(u8, *(u32 *)((u8 *)actor + 0x370 /* PS1-layout */))[9] = 0;
+        PS1_P(u8, actor->f370)[9] = 0;
     case 1:
         *(s16 *)(group + 4) -= 1; /* PS1-layout */
         if (*(s16 *)(group + 4) < 0) { /* PS1-layout */
