@@ -677,7 +677,7 @@ s32 func_80106D1C(StgRec *rec) {
                     func_8001A050(0xA0, &rec->pos);
                     if (rec->f09 != 3) {
                         rec->f09 = 3;
-                        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
+                        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                     }
                 } else {
                     func_8001A050(0xA2, &rec->pos);
@@ -697,7 +697,7 @@ s32 func_80106D1C(StgRec *rec) {
                         }
                     }
                     rec->f09 = 4;
-                    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
+                    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                     *(u16 *)(s + 0xA) = 0; /* PS1-layout */
                 }
             } else {
@@ -1939,7 +1939,7 @@ void func_8010981C(StgRec *rec) {
         }
         if (sub->f14.w0 & 0x02000000) {
             rec->f09 = 4;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             rec->f56 = (rec->f56 + 0x800) & 0xFFF;
             sub->f8 = 0;
             return;

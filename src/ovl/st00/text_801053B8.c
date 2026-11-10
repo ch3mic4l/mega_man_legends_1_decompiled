@@ -491,7 +491,7 @@ void func_80105974(StgRec *rec) {
         }
         if (*(u32 *)((u8 *)s + 0x14) & 0x02000000) { /* PS1-layout */
             rec->f09 = 4;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             rec->f56 = (rec->f56 + 0x800) & 0xFFF;
             s->f8 = 0;
         }
