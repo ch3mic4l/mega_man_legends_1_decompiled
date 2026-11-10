@@ -22,7 +22,7 @@ FUNCTIONAL; both also keep their D14 casts at +0x15C (hard-m7-scalez3c, hard-m7-
 
 | function | before | with the macro | result |
 | --- | --- | --- | --- |
-| shl_05 `func_800D8928` (now `Shl05_initialize_shot`) | 15 lines, 608 / 616 B | MATCH (`STG_REWRITE_FLAGS(shot->f00);` after `Nearobj_mask_clear`) | **MATCHING**, functest dropped |
+| shl_05 `func_800D8928` (now `Shl05_initialize_shot`) | 15 lines, 608 / 616 B | MATCH (`STG_REWRITE_FLAGS(shot->f00);` after `Nearobj_mask_clear`) | r1 MATCHING; **r2 back to FUNCTIONAL** (the +0xC8 cast store, below), functest restored |
 | st05 `func_80110214` | 12 lines, 296 / 304 B (plain); 0 only with the refused `countdown++; countdown--;` pair | 14 lines, 312 / 304 B | FUNCTIONAL, unchanged |
 | st17 `func_8010B7A4` | 2 lines, score 20 (j / cursor init order) | 6 lines, 460 / 452 B (before the second loop) | FUNCTIONAL, unchanged |
 
@@ -43,3 +43,19 @@ st19 sites (func_8010556C's guard was `PS1_KUSEG_P(StgRec, 0)`, the same host ad
 
 Found work: once rul28a (+0x70..+0x77 byte fields) and the Q28 f70 change are merged, `func_8010556C` may become MATCHING with
 the pair macros at +0x64 and +0x31C and the four-field macro at +0x74 (its instructions already match).
+
+## r2: `Shl05_initialize_shot` back to FUNCTIONAL until the +0xC8 conversion
+
+The retry26c r1 review (finding 1) found that the r1 MATCHING form keeps `*(u32 *)((u8 *)shot + 0xC8) = 0;`, a hand-written cast
+store across `StgRec` padC8/fCA/padCB (refused 11-08; Q25 covers only the flags self-store). The asm's single `sw $zero, 0xC8($s1)`
+shows the width but does not make the form honest. The function is FUNCTIONAL again (`#ifdef NON_MATCHING` + `INCLUDE_ASM`, the
+same C with `STG_REWRITE_FLAGS`, the name kept), and its functest is back as `shl_05_Shl05_initialize_shot` (the r1-deleted fixture,
+renamed).
+
+It matches (the r1 figures: 0 lines) once that store has an honest form: the planned +0xC8 conversion, split fields
+`s16 fC8; u8 fCA; u8 fCB;` plus a word-clear macro, which lane6 owns (after lane6's merge, `.team/orch/hitmask1-report.md`).
+When that lands, a re-promotion should also check the whole-record views the function writes through (`StgDisp` stores at
++0x90..+0x98 and `Shl05Motion` at +0x14..+0x43): the review did not flag them, but they are casts of `shot` to another record type.
+
+Other rul28b sites checked: the r1 diffs add no other cast store. `STG_REWRITE_FLAGS` and `PS1_LOW_IF_NULL` are the only new
+forms; the two st19 sites read through `PS1_LOW_IF_NULL` (no store), and both functions stay FUNCTIONAL.
