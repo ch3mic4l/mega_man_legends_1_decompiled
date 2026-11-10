@@ -1058,7 +1058,8 @@ An API event that changes the voices (a key-on, a register write; the libspu/lib
 
 **XA into the sink.** The drive's XA sink already gives `CdMix`-processed stereo (`pc_xa_mix`) at 37,800 or 18,900 Hz.
 `pc_xa_to_sound` (a `PcXaOutFn`, `user` = a `PcXaResampler`) resamples it and calls `pc_sound_cd_input`: no second volume step, no
-global mono, and `pc_xaplay`'s own stream is untouched. **The resampler is ours** [A]: psx-spx is silent on host resampling.
+global mono, and `pc_xaplay`'s own stream is untouched. **The resampler is ours** [A]: psx-spx describes the hardware's own
+37,800/18,900 -> 44,100 Hz conversion (a zigzag interpolation, `docs/pc-cd.md`, "Non-goals of part 2"), and this is not it.
 Exact rational, 44,100 / 37,800 = 7/6 and 44,100 / 18,900 = 7/3 (U = 7, D = 6 or 3): after `in` input frames at one rate the
 output count is floor(in · 7 / D) whatever the burst sizes; output frame m is the input at input time (m + 1) · D / 7 − 1,
 **linear** between its two neighbours (one input frame of latency; frame −1 is the last frame before, 0 at the start), rounded
@@ -1094,7 +1095,8 @@ is in the header) and `src/pc/runtime/wav_out.{h,c}` (the WAV writer, SDL-free).
 **Timeline.** Installed before the first vblank, after `pc_sound_reset()`, so the frames put are exactly floor(t · 49 / 10) of
 the run's ticks (735 a vblank). The output paces nothing: the virtual clock decides how many frames exist, and a put never
 blocks. At exit (any `exit()`, after the window closes, before SDL shuts down) one line on stderr:
-`pc_game: audio: F frames over T ticks from tick A (V vblanks); WAV data B bytes; device D frames, X dropped`.
+`pc_game: audio: F frames over T ticks from tick A (V vblanks); WAV data B bytes; device D frames, X dropped; xa_to_sink S (N
+without a sink, O filtered out), K decoded (Y frames), R reserved; CD in C frames, cd_dropped E` (the XA part since S15, below).
 
 **The phase** [P]. The vblank grid is fixed by the CD model's time, not by the install: `pc_clock_reset()` puts the first
 boundary at the next multiple of 150 ticks after `pc_cd_now()`, and the start-up before it has already moved the CD model's
@@ -1143,10 +1145,38 @@ the ring are unchanged:
   the vblank changes the voices from then on, so what it keys on sounds from the next interval's first frame and never reaches
   back into frames already put. `audio.c` is its only caller in `pc_game` (`pc_sndtest` drives it directly).
 
+**XA in `pc_game`** (D9 S15, task `sndxa1`). `pc_audio_install_xa` (`audio.h`), called by `pc_main.c` right after
+`pc_audio_install` (so only when there is an output; otherwise the drive's default sink counts and drops the sectors as before),
+installs the output's own `PcXaSink` as the drive's XA sink: no raw callback, `out` = `pc_xa_to_sound` with the output's own
+`PcXaResampler`. The chain is the drive's routing (Setmode bit 6 and the filter, "CD layer") -> the decoder -> `pc_xa_mix` at the
+`CdMix` volumes -> the S6 resampler -> `pc_sound_cd_input` -> this sink's `cd_input`: the SPU's CD FIFO at the SPU's CD volume
+(`SsSetSerialVol`). That is psx-spx's path for CD audio (the CD-ROM's audio volume matrix, then the SPU's CD Audio Input Volume,
+1F801DB0h); no other level is applied. [A] the SPU's CD Audio Enable (SPUCNT bit 0) is not modelled, so the CD input always mixes:
+the game's one `SsSetSerialAttr(0, 0, 1)` (start-up, `func_80019DE0`) turns the CD mix on and nothing turns it off. `pc_audio_close`
+puts the default sink back before it frees the output. The exit line's XA part: `xa_to_sink` and its parts are the drive's counters
+(`pc_cd_get_stats`, since the last `CdInit`), "decoded" and "reserved" the sink's, "CD in" the frames offered to the SPU's CD FIFO and
+`cd_dropped` the refused ones. `pc_xaplay` keeps its own stream (SDL's resampler); `pc_xacheck` and `pc_xatest` are unchanged.
+
+Measured (sndxa1, local headless runs, US disc, `tools/pc/game_run.py --frames 5600 --press cd:9+400 START --press cd:9+700 START
+-- --audio-wav ...`): `xa_to_sink 2763 (0 without a sink, 16921 filtered out), 2763 decoded (5570208 frames), 0 reserved; CD in
+6498576 frames, cd_dropped 0` (6,498,576 = 5,570,208 x 7 / 6). The same run without the sink has the same frames, ticks and vblanks
+(8,237,105 / 1,681,042 / 11,207) and `2763 without a sink`. Its WAV against this one, per vblank of 735 frames from the install: XA
+sounds in vblanks 456..6,596 (before the title) and 8,598..11,205 (after New Game, through the door scene to the run's end). The
+door scene (`door-pre` `cd:12+940` at vblank 10,405 to `door-end` `cd:12+1010` at 10,545) has XA in all 141 vblanks (RMS 788 with
+it, 49 without), and runs stopped there count `xa_to_sink` 2,513 and 2,557: 44 sectors in 140 vblanks, one 37,800 Hz stereo stream
+at double speed (18.75 sectors a second). No Redux comparison yet: the start vblank and the level are S22's.
+
+**Test** (`pc_selftest`, `audio_sink_test.c`, `test_xa`; synthetic): after `pc_audio_install` + `pc_audio_install_xa` the drive
+holds `pc_xa_sink_sector` (`pc_cd_get_xa_sink`, a test getter); a hand-built stereo 37,800 Hz sector (every unit header 0, every
+data byte 11h: every sample 4,096) given to that sink as the drive gives it is decoded (1 sector, 2,016 frames), offered to the SPU
+(2,352 frames, none dropped) and plays at the levels worked by hand (3,509 for the first frame, 4,094 after it, at CD volume 7FFFh
+and main volume 3FFFh); the close restores the default sink; no output installs nothing. Hand mutants killed: a close that keeps
+the sink, a sink with no `out`.
+
 Reverb: `docs/sound-d9-reverb.md` (S14; not yet measured against Redux). Since S8 the game's `SsSetMVol` sets the main volume and `SsSetSerialVol` the
 CD volume, and `SpuSetKeyOnWithAttr` keys its direct sounds (`libspu.c`): a headless `--audio-wav` run to the title and the menu
 (`libspu1`, 6,000 passes, local, the WAV not kept) is silent through the boot and the logos and sounds from the title's start
-(~114 s of virtual time) through the menu.
+(~114 s of virtual time) through the menu. Since S15 the XA streams sound too ("XA in `pc_game`" above: from vblank 456).
 
 **Tests of the adapter** (`pc_selftest`, `src/pc/selftest/audio_sink_test.c`; synthetic): a keyed voice through the clock and
 the sink is non-zero and bit-exact against `pc_spu_render` run directly, 735 × 4 bytes a vblank; no voice gives all zero and
