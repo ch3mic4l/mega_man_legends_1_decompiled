@@ -797,16 +797,16 @@ void func_80109664(u8 *h) { /* the type D_80116194 is called as */
     StgSub2E8 *s = (StgSub2E8 *)((u8 *)rec + 0x2E8); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 dmg;
-    u16 left;
-    u16 at;
-    u8 flags;
-    u8 b;
+    u32 left;
+    u16 at; /* NEEDED: u16 (u32 or s32: 3 differing lines) */
+    u32 flags;
+    u32 b;
     s32 hit;
     s32 id;
     u32 r;
 
     if (func_8003648C((u8 *)rec + 0x300, (u8 *)rec) == 0) { /* PS1-layout */
-        b = *(u8 *)&rec->f332 & 0xEF;
+        b = *(u8 *)&rec->f332 & 0xEF; /* NEEDED: f332 read in each arm (one read before the branch: 29 differing lines) */
     } else {
         b = *(u8 *)&rec->f332 | 0x10;
     }

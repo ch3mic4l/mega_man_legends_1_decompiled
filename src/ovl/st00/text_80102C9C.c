@@ -1144,6 +1144,7 @@ void Stg_kind_actor_init(StgRec *actor) {
     actor->f37E = 4;
     actor->f37C = actor->pos.w;
     actor->pos.w = 0;
+    /* Read the current kind again after the effect initializer can change it. */
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
     actor->f78 = PS1_A(D_8011BF50);
     actor->f10 = 0;
