@@ -500,31 +500,26 @@ void func_800322A8(u8 *, s32, s32);
 
 /* Init: f00 |= 2; func_8002F9C4; f158 = 0x02000200, word at +0x15C = 0x200, f15E = 0x4210; f78 = 0; the halfword at +0x16 += func_80048E6C(rec) - 0x4C0 and f20 = that << 16;
  * motion: word at +4 = 0x88000, halfword at +0 = 0; func_800322A8(rec, 0, 0); f08++. */
-#ifdef NON_MATCHING
 void func_8011049C(StgRec *obj, StgRec *owner, StgCnt *motion) {
-    u32 start_y;
+    s32 start_y;
     s32 dy;
 
     obj->f00 |= 2;
     func_8002F9C4((u8 *) obj, 0);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *) ((u8 *) obj + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = 0;
-    dy = func_80048E6C((u8 *) obj); /* called before the halfword at +0x16 is read, as in the asm */
-    start_y = (*(u16 *) ((u8 *) obj + 0x16) + dy) - 0x4C0; /* PS1-layout */
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    *(u16 *) ((u8 *) obj + 0x16) = start_y;
-    obj->f20 = (u32) start_y << 0x10;
-    ((u32 *) motion)[1] = 0x88000;
-    *(u16 *) motion = 0;
+    dy = func_80048E6C((u8 *) obj); /* called before pos.y is read, as in the asm */
+    /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line (lh for the asm's lhu). */
+    start_y = (u16)obj->pos.y + dy - 0x4C0;
+    obj->pos.y = start_y;
+    obj->f20 = start_y << 0x10;
+    motion->f04 = 0x88000;
+    motion->f00 = 0;
     func_800322A8((u8 *) obj, 0, 0);
     obj->f08 = obj->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", func_8011049C);
-#endif
 
 /* While motion f04 > 0x8000: pos.y += f04 >> 16, f20 += f04, motion f00++ and at 0x10 motion f00 = 0, f04 -= 0x8000. Otherwise, when owner f09 == 4 and owner f10 >= 0x79: motion f08 = 0, f0A = 0xE, f0C = 0, obj f08++.
  * Then func_80032488 (always). */
