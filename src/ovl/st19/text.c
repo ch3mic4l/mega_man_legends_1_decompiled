@@ -3465,9 +3465,9 @@ void func_80107090(u8 *h) {
     func_80032538(r);
     func_8003346C(h);
     r->f314 = 0;
-    *(u32 *)((u8 *)r + 0x31C) = 0; /* PS1-layout: a word over f31C and f31E */
+    STG_SET_HALF_PAIR(r->f31C, r->f31E, 0, 0);
     *(u32 *)((u8 *)r + 0x324) = 0; /* PS1-layout: a word over the vz and pad of f320 */
-    *(u32 *)((u8 *)r + 0x32C) = 0; /* PS1-layout: a word over f32C and f32E */
+    STG_SET_HALF_PAIR(r->f32C, r->f32E, 0, 0);
 }
 
 /* fAC = 6, func_80032304(rec, 6, 0), f09 += 1, func_8001A050(0x1B4, &pos). */
