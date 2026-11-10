@@ -64,3 +64,14 @@ void pc_spu_ram_block(u32 addr, u8 *dst) {
         dst[k] = spu_ram[(addr + k) & (PC_SPU_RAM_SIZE - 1)];
     }
 }
+
+s32 pc_spu_ram_get16(u32 addr) {
+    addr &= PC_SPU_RAM_SIZE - 2;
+    return (s32)(int16_t)(u16)(spu_ram[addr] | (u16)(spu_ram[addr + 1] << 8));
+}
+
+void pc_spu_ram_set16(u32 addr, int16_t value) {
+    addr &= PC_SPU_RAM_SIZE - 2;
+    spu_ram[addr] = (u8)((u16)value & 0xFF);
+    spu_ram[addr + 1] = (u8)((u16)value >> 8);
+}

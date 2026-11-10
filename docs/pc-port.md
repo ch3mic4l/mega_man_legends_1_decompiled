@@ -1143,7 +1143,7 @@ the ring are unchanged:
   the vblank changes the voices from then on, so what it keys on sounds from the next interval's first frame and never reaches
   back into frames already put. `audio.c` is its only caller in `pc_game` (`pc_sndtest` drives it directly).
 
-What waits: reverb (S14, the stub adds nothing). Since S8 the game's `SsSetMVol` sets the main volume and `SsSetSerialVol` the
+Reverb: `docs/sound-d9-reverb.md` (S14; not yet measured against Redux). Since S8 the game's `SsSetMVol` sets the main volume and `SsSetSerialVol` the
 CD volume, and `SpuSetKeyOnWithAttr` keys its direct sounds (`libspu.c`): a headless `--audio-wav` run to the title and the menu
 (`libspu1`, 6,000 passes, local, the WAV not kept) is silent through the boot and the logos and sounds from the title's start
 (~114 s of virtual time) through the menu.
@@ -1390,7 +1390,7 @@ Two corrections to the study: `SsSetReservedVoice` is called **once** (`0xF`, re
 | `SsInit`, `SsSetTableSize`, `SsSetTickMode`, `SsSetSerialAttr`, `SpuSetEnv`, `SsStart`, `SsSetStereo`, `SsUtSetReverbDepth` | void, record, nothing happens (`SpuSetEnv`: [R] its record's one field is no register the software SPU has) | [R] statements in `func_80019DE0`, `func_8001AEF0`; [M] the original's `v0` after them was a leftover register (60, 5, a stack address, 0, 1), not a result | none: no result exists; retired by the SPU model (D9, real sound) only as far as the effect |
 | `SsSetMVol(l, r)` | the SPU's main volume, direct mode: `(level * 7FFFh / 7Fh) >> 1` per side (0..7Fh clamped; 40h -> 16512 of 32767 after the register's x2) | [R] `func_8001AEF0`; [P] psx-spx Main Volume (bit 15 clear = direct, level = register x 2) | [A] the scale and the clamp; S2 fixture: MVOL read after `SsSetMVol(0x40, 0x7F)` |
 | `SsSetSerialVol(s, l, r)` | `s` 0: the SPU's CD input volume `level * 7FFFh / 7Fh` (through `pc_spu_cd_input` with no frames; the audio sink reads it back with `pc_spu_cd_volume`); other `s` recorded only | [R] `func_80019DE0` `(0, 0x7F, 0x7F)`, the game's fades; [P] psx-spx CD Audio Input Volume (signed 16-bit) | [A] the scale; serial 1 (external) has nothing on it; S2 fixture: CD volume read after `SsSetSerialVol(0, 0x40, 0x7F)` |
-| `SsUtSetReverbType`, `SsUtReverbOn`, `SsSetRVol` | the values stored in the SPU's reverb settings (`pc_spu_reverb_set`: type, all 24 voices on, `level * 7FFFh / 7Fh`); the reverb adds nothing until S14 | [R] `func_8001AEF0`, the stage start; [P] psx-spx EVOLL/EVOLR | [A] `SsUtReverbOn` marks every voice (EON); S14 |
+| `SsUtSetReverbType`, `SsUtReverbOn`, `SsSetRVol` | the SPU's reverb settings (`pc_spu_reverb_set`: type, the master enable, `level * 7FFFh / 7Fh`; since S14 a voice's EON bit comes from the keyed tone's mode byte, `docs/sound-d9-reverb.md`) | [R] `func_8001AEF0`, the stage start; [P] psx-spx EVOLL/EVOLR | [A] `SsUtReverbOn` marks every voice (EON); S14 |
 | `func_80070974(0)` | void, record, no effect | [R] statement in `func_8001AEF0` before `SsSetReservedVoice`; name kept (the library's own reset of the voice table, named by its address) | [A] nothing in game code reads the tables it writes ([R] no reference to them); the SPU model |
 | `SpuSetKey(on_off, mask)` | 1 keys the voices on, 0 off (`pc_spu_key_on`/`pc_spu_key_off`), the key shadow follows; other `on_off` ignored | [R] one caller, `func_8001B314` (asm): `(0, 0xFF8000)`; [M] no game call in the recorded runs (the library's own 2,598 calls); [P] psx-spx KON/KOFF | [A] other `on_off`; S2 fixture `SpuSetKey(2, m)` |
 | `SsSetReservedVoice(n)` | records `n`, returns `n` | [M] `(15)` returned 15, the only call; [R] ignored | [A] any other argument: the original probably refuses a count above the 24 voices (`-1`); no game call passes more than 15. A probe with other arguments |
@@ -1439,7 +1439,7 @@ The S9 bank open copies public program/tone metadata before the game's staging h
 
 **Integration and assumptions.** S6 calls `pc_snd_seq_tick()` once per nominal 60 Hz sound tick, after the game's vsync callback; this module has no SDL/wall-clock dependency and does not edit the clock. The accumulator uses integer resolution-microseconds and carries unused tick time through tempo changes. [A] events at zero delta begin on the first hook (**contradicted by the log**: in the S12 bank replay of the scripted recording, `m_op01b.sep`, each of the 81 recorded score key ons comes one hook after native's, two of them two; the native one comes on the first hook after `SsSepPlay`. A scratch trial that holds the first hook (not kept: it broke 203 `pc_sndtest` checks whose expectations encode the [A]) cut the ticks with differing masks from 161 to 69. **Open, blocked (r1 review P1-3)**: the replacement rule is not established. The local recordings are schema 1, with no frame number per call, so the log cannot tell whether the original skips the first hook, counts from the `SsSepPlay` vsync or delays by the score's first delta; the one trial (hold the first hook) still leaves 69 differing ticks, so it is not the rule either. Needed: a format-2 (frame-numbered) recording of the scripted path; the game-over capture (S13) did not settle it (native one tick earlier for 1271 of its 1273 key ons, two for 2, and the stage music's end one tick late). Until then the rule and its 203 expectations are unchanged and the 161 tick differences are listed in `config/pc_libsnd_acknowledged.yaml` (`bank: libsnd-sep: tick`, exact count and digest), so any other change fails `make pc-libsnd`); each track restarts its channels and tempo on a whole-score repeat; pause preserves its cursor/time but keys off held notes, which are not retriggered on resume. CC99 20/30 and CC6 implement one phrase loop, with count N meaning N extra traversals and 127 infinite; nested loops are unsupported. An event budget yields malformed zero-time infinite loops to the next hook. S2 will measure repeat 0/1/2, pause/stop/close, first-event phase, phrase counts and suppression across vblank. S6 must resolve skipped/coalesced ticks from that measurement; this hook assumes each call is one tick.
 
-Tuning: rules P and R [M] (`docs/sound-d9-alloc.md`); [A] the tone's separate down/up bend ranges. Gain multiplies velocity, CC7/11, tone/program/bank and sequence gains linearly; pans add around 64 and attenuate the opposite side linearly. S2 will measure bend rounding/endpoints, default controllers and gain/pan laws. These choices are contained in the sequencer and pinned by synthetic register vectors. **S11 allocator** (`libsnd_seq.c`, the comment above `pick`). Each matching tone of a note takes its own voice in `[0, reserved_voices)`, clamped to 24 (with the game's `SsSetReservedVoice(15)`, voices 0..14; 15..23 stay the game's direct effects). A voice is busy while `SsUtKeyOnV` holds it or a key on/off is still queued for it (`pc_snd_spu_pending`); busy voices are never taken. The lowest free voice (not sounding, not busy, envelope off or released to 0), else one stealing pass, else the tone is dropped: rule A [M] in `docs/sound-d9-alloc.md`. Of the scripted SE capture's 81 key ons below voice 15, 28 land on the lowest voice not keyed and a fixed 6-tick release-tail model matches 52, so the tail is consistent with the capture but its length comes from the envelope model, not a measurement. The game-over capture (`snd-gameover1`) is the first with a full reservation (the jingle over the stage music): its rule figures are in "Game-over jingle (D9 S13)" below.
+Tuning: rules P and R [M] (`docs/sound-d9-alloc.md`); [A] the tone's separate down/up bend ranges. Gain multiplies velocity, CC7/11, tone/program/bank and sequence gains linearly; pans add around 64 and attenuate the opposite side linearly. S2 will measure bend rounding/endpoints, default controllers and gain/pan laws. These choices are contained in the sequencer and pinned by synthetic register vectors. **S11 allocator** (`libsnd_seq.c`, the comment above `pick`). Each matching tone of a note takes its own voice while another candidate exists (with none, rule 3 can take the note's own earlier tone [?]) in `[0, reserved_voices)`, clamped to 24 (with the game's `SsSetReservedVoice(15)`, voices 0..14; 15..23 stay the game's direct effects). A voice is busy while `SsUtKeyOnV` holds it or a key on/off is still queued for it (`pc_snd_spu_pending`); busy voices are never taken. The lowest free voice (not sounding, not busy, envelope off or released to 0), else a stealing pass over the other voices, then over the same-tick voices, else the tone is dropped: rule A [M] in `docs/sound-d9-alloc.md`. Of the scripted SE capture's 81 key ons below voice 15, 28 land on the lowest voice not keyed and a fixed 6-tick release-tail model matches 52, so the tail is consistent with the capture but its length comes from the envelope model, not a measurement. The game-over capture (`snd-gameover1`) is the first with a full reservation (the jingle over the stage music): its rule figures are in "Game-over jingle (D9 S13)" below.
 
 
 Before S9, `make pc-libsnd` over both recordings replayed 26,912 game calls: 3,048 returns compared, 2,871 equal, 177 acknowledged (`SpuGetKeyStatus` 85, `SsUtGetVagAddr` 92). S9 removes the 92 sample-address allowances. Those recordings are absent in the S9 workspace, so these counts are historical, not a new replay result. The `SpuGetKeyStatus` difference is now a replay limit, not a game one: since S8 the live game feeds the key shadow, which answers 1 for a keyed-on voice
@@ -1481,13 +1481,22 @@ stamps a call when its probe sees it, `pc_game` at its vblank).
 poll; only the interval is compared (440, 440). The farm run (farm-built `pc_game`, gcc 13.3, `MML_PC_MISSING=abort`):
 the same passes and vblanks for steps 3 to 6, no missing function.
 
+**Acceptance commands** (local, on the real captures; neither can succeed on a missing capture or an empty comparison, `docs/commands.md`). LOG is the stderr of `pc_game --trace-sound --trace-state --audio-wav FILE ...`:
+
+```
+.venv/bin/python tools/pc/libsnd_check.py --json build/pc/libsnd-gover.json --acknowledged config/pc_libsnd_gover_acknowledged.yaml --bank-diagnostic --require-evidence
+.venv/bin/python tools/pc/libsnd_live.py LOG build/pc/libsnd-gover.json --require-evidence
+```
+
+They prove that the comparison really ran (returns, bank replay, key ons, voice records, EOS on both sides); the differences themselves stay in the figures below, and the bank replay's stay diagnostic (`INFO`).
+
 **Live comparison** (`pc_game --trace-sound` against the capture, `tools/pc/libsnd_live.py`, local only; frame 0
-is each side's `SsSepOpen`, window −420..+520): 6 of 15 key-on groups took other voices before the m7-sndalloc2-r1 rules, **1 (group 9)**
-after (`docs/sound-d9-alloc.md`, "Results"). The figures below and the table's live column are the run before.
+is each side's `SsSepOpen`, window −420..+520): 6 of 15 key-on groups took other voices before the m7-sndalloc2-r1 rules, **1 (group 9, [?])**
+after, with r2's same-tick rule too (`docs/sound-d9-alloc.md`, "Results" and "Group 9"; live 7, 11, 14). The figures below and the table's live column are the run before.
 
 - **Calls:** Redux 2,155, live 2,148, equal per function except three SE ones (last at −92):
   `SpuGetKeyStatus` 20/21, `SpuSetKeyOnWithAttr` 20/16, `SsUtGetVagAddr` 20/16. **Order:** 2,099
-  equal in (frame, function); the rest are 35 SE runs (−408..−96) and 4 transfer-pacing runs (L: the
+  equal in (frame, function); the rest are 35 SE runs (−408..−96) and 4 transfer-pacing runs (L: live one call behind Redux through each of the two transfers, four endpoint count differences, inaudible: `docs/sound-d9-alloc.md`, "Bank-transfer pacing"; the
   `SsVabTransBodyPartly`/`SsVabTransCompleted` pairs, Redux −64/−38, live −40/−6). **Arguments:** 2,094 of the
   2,099 equal after normalisation (813 in all four raw slots, 1,281 only after ignoring pointers and slots past
   the arity); the 5 others are SE (−396, −388 ×2, −364, −92).
@@ -1497,7 +1506,7 @@ after (`docs/sound-d9-alloc.md`, "Results"). The figures below and the table's l
 - **Groups:** 15 each, sample addresses equal as multisets in every group, 27 key ons on a voice of the group's set.
   Tally (before): A ×2, B ×4, P ×4, R ×6.
 
-The replay column is the native allocator with rules A, P, R, K under `pc-sndtest --replay` (below; tick = 13,369 + frame), "=" where it equals Redux:
+The replay column is the native allocator with rules A, P, R, K under `pc-sndtest --replay` (corrected banks, below; tick = 13,369 + frame), "=" where it equals Redux:
 
 | group | Redux (frame: voices) | live (frame: voices) | replay | rule |
 |---|---|---|---|---|
@@ -1509,7 +1518,7 @@ The replay column is the native allocator with rules A, P, R, K under `pc-sndtes
 | 6 | +79: 2, 5, 6 | +78: 2, 5, 6 | = | = |
 | 7 | +80: 8, 9, 10 | +79: 8, 9, 10 | = | = |
 | 8 | +130: 11, 12, 13 | +129: 11, 12, 13 | = | = |
-| 9 | +131: 11, 12, 14 | +130: 2, 5, 14 | = | A (Redux re-keys 11, 12) |
+| 9 | +131: 11, 12, 14 | +130: 2, 5, 14 | +130: 7, 11, 14 | A; open [?] (voice 7's sample has ended; `sound-d9-alloc.md`, "Group 9") |
 | 10 | +181: 2, 5, 6 | +180: 6, 7, 8 | = | B |
 | 11 | +183: 8, 9, 10 | +182: 1, 9, 10 | = | B |
 | 12 | +233: 1, 4, 7 | +232: 2, 4, 5 | = | B; R ×3 (Redux 0x16A0, live 0x16A1) |
@@ -1524,14 +1533,14 @@ tone priority and a second overflow in one tick (17 notes) [?].
 
 **Replay** (separate evidence: `libsnd_check.py` feeds the capture's calls to `pc-sndtest --replay`, so the order is the
 capture's; local only): 25,481 calls and 13,951 ticks replayed, 0 unexpected bank differences. SE key
-ons 384/384 on the recorded voice and address; score key ons 1,273/1,273, all paired, 537 on the recorded voice (551 before m7-sndalloc2-r1; a cascade is only a hypothesis), native 1 tick
+ons 384/384 on the recorded voice and address; score key ons 1,273/1,273, all paired, 824 on the recorded voice (537 before `libsnd_check.py` stopped copying the sector pad into SPU RAM: `sound-d9-alloc.md`, "Results"), native 1 tick
 earlier (1,271) or 2 (2). `KNOWN_SCORES` is keyed by address, bank and record count (`m_gover.sep` and `m_op01b.sep` share
 0x8013B000, bank 4). The jingle ends in polled ticks (13,807, 13,809], native at 13,808. The plain replay (no ticks) differs
 in 73 `SsIsEos` returns (frames 15,329-15,471: no sequencer) and 403 `SpuGetKeyStatus` returns of the known class (ours 0,
-Redux 1 or 3; the unchanged yaml acknowledges the scripted capture's 85, so this local run FAILs). The
-jingle window (ticks 13,379-13,655): 38 key ons, all on the recorded voice, 15 of 15 groups equal (the replay column).
+Redux 1 or 3; the shared yaml acknowledges only the scripted capture's 85, so this capture has its own list, `config/pc_libsnd_gover_acknowledged.yaml`, with those exact counts). The
+jingle window (ticks 13,379-13,655): 38 key ons, 37 on the recorded voice, 14 of 15 groups equal (the replay column; the earlier 15 of 15 relied on the wrong bytes).
 
-**Listening.** The render has **no reverb** (the S5 stub) and is not claimed to sound right; the user listens:
+**Listening.** Since S14 the render has the reverb unit, **"reverb unverified"** (`docs/sound-d9-reverb.md`: no Redux capture holds wet audio yet) and is not claimed to sound right; the user listens to it beside the earlier dry render (the same command writing `build/pc/gover-no-reverb.wav`, made before S14):
 
 ```
 P="--press cd:9+400 START --press cd:9+700 START --press pass:4400 START --press pass:4600 UP,100 \
@@ -1540,8 +1549,8 @@ P="--press cd:9+400 START --press cd:9+700 START --press pass:4400 START --press
    --press pass:5900 SQUARE,8 --press pass:5980 R2,30 --press pass:6080 R2+SQUARE,10 --press pass:6200 CROSS,8 \
    --press pass:6300 CIRCLE,8 --press pass:6400 R1,30 --press pass:6480 L1,30 --press pass:6560 L2,30 \
    --press pass:6640 TRIANGLE,8"
-.venv/bin/python tools/pc/game_run.py --frames 7600 --timeout 1500 $P --trace-state -- --audio-wav build/pc/gover-no-reverb.wav
-aplay build/pc/gover-no-reverb.wav    # no reverb; the jingle starts near 228.0 s (vblank 13,679)
+.venv/bin/python tools/pc/game_run.py --frames 7600 --timeout 1500 $P --trace-state -- --audio-wav build/pc/gover-reverb.wav
+aplay build/pc/gover-reverb.wav       # reverb unverified; the jingle starts near 228.0 s (vblank 13,679)
 ```
 
 The WAV (about 45 MB) stays in `build/`, never in git.
@@ -1589,9 +1598,8 @@ the checked CPU and DMA writes and reads), `adpcm.c` (the SPU-ADPCM decoder), `v
   `out[0]` is multiplied by its effective volume `(ENVX * VOLX) >> 15` (`(sample * eff) >> 15`, clamped; the order psx-spx
   "ENVX" gives), the CD frame times the CD volume is added, the sum is clamped to 16 bits once, multiplied by the main
   volume and clamped again. The key-on mask and ENDX are untouched by the mixer.
-- Reverb (S5, `reverb.c`): a **stub** that only stores its settings (`pc_spu_reverb_set` / `pc_spu_reverb_get`: the mode,
-  the reverb output volume EVOLL/EVOLR and the reverb-on mask EON) and adds nothing to the mix. Step S14 implements the
-  reverb; `mix.c` marks where its output joins the sum (after voice 0 and the CD input).
+- Reverb (`reverb.c`, step S14): the psx-spx unit in sound RAM, fed by the EON voices; its output joins the sum before the
+  main volume (`docs/sound-d9-reverb.md`, with what is not yet measured).
 
 **Render contract (for S6, S7).** `pc_spu_render(int16_t *out, unsigned frames)` writes `frames` stereo frames at
 44,100 Hz, interleaved left, right, signed 16-bit; `frames` 0 or `out` NULL does nothing. It is integer only and reads no
@@ -1601,7 +1609,7 @@ buffer it returns. `pc_spu_voice_step` stays for tests that step one voice. `pc_
 queue and the reverb settings (the main volume is 0 after a reset).
 
 **Placeholders.**
-- Reverb: the stub above (S14).
+- Reverb: implemented (S14), not yet measured against Redux (`docs/sound-d9-reverb.md`).
 - Not modelled at all: the pitch modulation (PMON), the noise generator, the capture buffers, external audio (BVOL) and
   the SPUCNT enable and mute bits.
 
@@ -1625,7 +1633,7 @@ sections; a choice psx-spx leaves open is marked [A] in the code.
   block replaces it.
 - A voice never keyed on is silent (its step writes zeros).
 - The Gaussian sum is clamped to 16 bits as a guard only: the table's four-entry sums are 7F7Fh..7F81h.
-- The reverb stub above; PMON, noise, captures, external audio and the SPUCNT enable and mute
+- PMON, noise, captures, external audio and the SPUCNT enable and mute
   bits absent.
 - [A] Where the mix saturates (psx-spx gives the products as `>> 15` but not the clamp points): each voice product and the
   CD product are clamped to 16 bits, the 32-bit sum is clamped once, then the main-volume product is clamped.
@@ -1669,7 +1677,7 @@ it back for the audio sink) and stores the reverb settings (`pc_spu_reverb_set`)
   The mixer (S5) against a small reference written independently in the test (its own register decoding and envelope step):
   two voices summed with fixed volumes, negative volumes, the clamps, the main volume, a hand vector of the envelope/volume
   order (`(ENVX * VOLX) >> 15` before the sample, a negative volume included), the CD input (volume, queue, underflow, the
-  full queue, the ring wrapping past its end, a reset with frames pending), the reverb stub's settings read back with no
+  full queue, the ring wrapping past its end, a reset with frames pending), the reverb settings read back with no
   effect on the output, an empty render, the linear and exponential sweeps (increase, decrease, phase negative, all-ones
   rates, the restart on a write), a sweep on a voice, and the mixer's determinism (stereo, three voices, sweeps on voices and
   the main volume, CD input: one 6,000-frame call, the same in uneven chunks, and one call again, all identical).

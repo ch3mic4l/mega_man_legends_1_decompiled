@@ -20,7 +20,7 @@
  *   cd_input = pc_spu_cd_input at the SPU's own CD volume (pc_spu_cd_volume: 0 after reset, SsSetSerialVol sets it, S8),
  *   the frames the FIFO refuses counted; seq_tick = pc_snd_seq_tick, the only caller in the game build. A vblank's seq_tick comes after the render
  *   of the interval that vblank ends (the vblank boundary syncs first), so the frames up to it use the state before the tick.
- *   The main and CD volumes the game sets reach the SPU (S8, libsnd.c); still waiting: reverb (S14: reverb.c adds nothing yet).
+ *   The main and CD volumes the game sets reach the SPU (S8, libsnd.c); the reverb unit is S14 (reverb.c, docs/sound-d9-reverb.md).
  */
 
 #include "common.h"

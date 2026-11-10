@@ -265,9 +265,9 @@ static void note_off(int a, int s, int ch, int key) {
  *  2. [M: Redux fixtures A1-A5, replay groups] else steal the voice with the lowest current envelope level, held or releasing
  *     alike (a just-keyed voice still in its attack goes before older sustained ones, and a releasing voice at a high level is
  *     passed over), then the one keyed on first, then the lowest;
- *  3. voices keyed on in this same tick are the last resort: only with no other candidate, in the same order [M: A4a, the 16th
- *     note of one tick takes voice 0; the jingle replay, 13 of 15 groups if these voices compete in rule 2]. [?] a second overflow
- *     in one tick (17 notes) is unmeasured.
+ *  3. voices keyed on in this same tick are the last resort: only with no other candidate [M: A4a, the 16th note of one tick takes
+ *     voice 0; the jingle replay, 13 of 15 groups if these voices compete in rule 2, 14 of 15 with this rule]; among them the same
+ *     order [A: A4a is a full tie, voice 0]. [?] a second overflow in one tick (17 notes) is unmeasured.
  * A held voice whose tone priority (VAB tone byte +0) is above the new note's is never taken, and a lower priority goes first
  * [?: the fixtures' tones are all priority 0]; with no candidate the new note is dropped. */
 static int voice_free(int v) {
@@ -303,7 +303,8 @@ static void note_on(int a, int s, int ch, int key, int velocity) {
     Track *t = track(a, s);
     PcSndTone tone;
     int i, v, address, limit = clamp(pc_snd_reserved_voices(), PC_SPU_VOICES);
-    /* [A] all matching tones layer, each on its own voice (pick() above) */
+    /* [A] all matching tones layer, each on its own voice while another candidate exists; with none, rule 3 of pick() can take the
+     * note's own earlier tone [?] */
     for (i = 0; i < 16; i++) {
         if (!pc_snd_bank_tone(accesses[a].bank, t->channel[ch].program, i, &tone) || key < tone.low || key > tone.high) continue;
         address = SsUtGetVagAddr(accesses[a].bank, tone.vag);
@@ -315,6 +316,7 @@ static void note_on(int a, int s, int ch, int key, int velocity) {
             .params={.set=PC_SPU_SET_ALL, .start=address, .repeat=address, .adsr1=tone.adsr1, .adsr2=tone.adsr2}};
         parameters(&notes[v]);
         if (pc_spu_voice_set(v, &notes[v].params)) { notes[v].active = 0; continue; }
+        pc_spu_reverb_voice(v, (tone.mode & 4) != 0);   /* [P] the tone's mode byte; [A] set at key on */
         pc_spu_key_on(1u << v);
         t->keyed |= 1u << v;
     }
@@ -332,6 +334,7 @@ int pc_snd_seq_util_on(int v, const PcSndTone *tone, u32 address, int key, int f
     p.vol_l = (u16)(gain * clamp(voll, 127) / 127 + 0.5);
     p.vol_r = (u16)(gain * clamp(volr, 127) / 127 + 0.5);
     if (pc_spu_voice_set(v, &p)) return -1;
+    pc_spu_reverb_voice(v, (tone->mode & 4) != 0);      /* as note_on */
     notes[v].active = 0;
     held |= 1u << v;
     pc_snd_spu_key_on(1u << v);

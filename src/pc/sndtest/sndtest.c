@@ -322,6 +322,43 @@ static void test_vab_ram(void) {
     EQ(SsUtGetVagAddr(2, 1), base);
 }
 
+/* D9 S14: SsUtReverbOn is the master enable and names no voice; a voice's EON bit follows the keyed tone's mode byte (VAB tone
+ * byte +1, psx-spx: 4 = reverb, 0 = normal), set and cleared at key on. */
+static void test_reverb_tone_mode(void) {
+    const u16 lengths[] = {16, 16};
+    u8 *h;
+    int i;
+    PcSpuReverb r;
+
+    pc_snd_reset();
+    pc_spu_reset();
+    h = make_head(0, 1, 2, lengths, 0);
+    h[0x20] = 2;                                        /* PS1-layout: program 0 has two tones */
+    for (i = 0; i < 2; i++) {
+        u8 *t = h + 0x820 + i * 32;                     /* PS1-layout: the tone records */
+
+        memset(t, 0, 32);
+        t[1] = i == 0 ? 4 : 0;                          /* PS1-layout: mode */
+        t[2] = 0x7F;                                    /* PS1-layout: volume */
+        t[4] = 60;                                      /* PS1-layout: centre note */
+        t[7] = 127;                                     /* PS1-layout: key range 0..127 */
+        put16(t + 0x16, (u32)i + 1);                    /* PS1-layout: VAG number */
+    }
+    EQ(SsVabOpenHeadSticky(h, 2, 0x20000), 2);
+    EQ(pc_spu_reverb_get().enable, 0);
+    SsUtReverbOn();
+    r = pc_spu_reverb_get();
+    EQ(r.enable, 1);
+    EQ(r.on_mask, 0);
+    EQ(SsUtKeyOnV(3, 2, 0, 0, 60, 0, 0x7F, 0x7F), 3);
+    EQ(pc_spu_reverb_get().on_mask, 1u << 3);
+    EQ(SsUtKeyOnV(5, 2, 0, 0, 60, 0, 0x7F, 0x7F), 5);
+    EQ(pc_spu_reverb_get().on_mask, (1u << 3) | (1u << 5));
+    EQ(SsUtKeyOnV(3, 2, 0, 1, 60, 0, 0x7F, 0x7F), 3);   /* a normal tone clears the voice's bit */
+    EQ(pc_spu_reverb_get().on_mask, 1u << 5);
+    SsVabClose(2);
+}
+
 static void test_vab_bounds(void) {
     const u16 tiny[] = {1};
     const u16 over[] = {9};
@@ -1375,6 +1412,7 @@ int main(int argc, char *argv[]) {
     test_rejects();
     test_head_untouched();
     test_vab_ram();
+    test_reverb_tone_mode();
     test_vab_bounds();
     test_seven_banks();
     test_simple_returns_and_records();
