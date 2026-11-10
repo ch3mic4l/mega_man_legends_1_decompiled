@@ -509,71 +509,66 @@ extern u8 D_800C4C51;
  * 1: fAD = 0xFF; if D_800C4C51 == 3 and D_800C4C58 == 0xA: func_80107EA8(rec, t, 2), f08++.
  * 2: by D_800C4C58: 0x1E, 0x46: func_80107ED0(rec, t, 2); 0x32: func_80107EA8(rec, t, 2); 0x8C: func_80107EA8(rec, t, 2) and then as 0x3C: func_80107ED0(rec, t, 1).
  * Then func_80107EF8(rec, t). If fAC differs from fAD, func_800322A8(rec, fAC, t f02); else func_80032488(rec). */
-#ifdef NON_MATCHING
 void func_80107C38(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    StgTabRec *t;
+    StgInit *t;
     u8 a;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    obj->fAD = *(u8 *)&obj->fAC; /* fAC is s8 in StgRec; the original loads it unsigned */
-    t = (StgTabRec *)((u8 *)obj + 0x4E0) /* PS1-layout */;
+    obj->fAD = obj->fAC;
+    t = (StgInit *)obj->f4E0;
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, 0);
         obj->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
+        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is stored again next, as in the original */
         obj->f15E = 0x4210;
         obj->fAC = 1;
         obj->f78 = 0;
         obj->fAD = 0xFF;
         t->f02 = 0;
-        func_80107EA8(obj, (StgInitA *)t, 0);
-        func_80107ED0(obj, (StgInitB *)t, 0);
+        func_80107EA8(obj, t, 0);
+        func_80107ED0(obj, t, 0);
         obj->f08 += 1;
         break;
     case 1:
         obj->fAD = 0xFF;
         if (D_800C4C51 == 3 && D_800C4C58 == 0xA) {
-            func_80107EA8(obj, (StgInitA *)t, 2);
+            func_80107EA8(obj, t, 2);
             obj->f08 += 1;
         }
         break;
     case 2:
         switch (D_800C4C58) { /* 0x1E and 0x46 have identical bodies, kept apart as in the original layout */
         case 0x1E:
-            func_80107ED0(obj, (StgInitB *)t, 2);
+            func_80107ED0(obj, t, 2);
             break;
         case 0x32:
-            func_80107EA8(obj, (StgInitA *)t, 2);
+            func_80107EA8(obj, t, 2);
             break;
         case 0x46:
-            func_80107ED0(obj, (StgInitB *)t, 2);
+            func_80107ED0(obj, t, 2);
             break;
         case 0x8C:
-            func_80107EA8(obj, (StgInitA *)t, 2);
+            func_80107EA8(obj, t, 2);
             /* fall through */
         case 0x3C:
-            func_80107ED0(obj, (StgInitB *)t, 1);
+            func_80107ED0(obj, t, 1);
             break;
         }
         break;
     }
     func_80107EF8((u8 *)obj, t);
-    a = *(u8 *)&obj->fAC;
+    a = obj->fAC;
     if (a != obj->fAD) {
         func_800322A8((u8 *)obj, a, t->f02);
         return;
     }
     func_80032488(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80107C38);
-#endif
 
 extern u32 D_8011B774[];
 /* Resets the first script cursor of cursor: fE = fC = 0, fD = -1, f04 = D_8011B774[script_index]. */
