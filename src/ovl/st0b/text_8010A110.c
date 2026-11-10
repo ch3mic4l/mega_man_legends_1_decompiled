@@ -1938,7 +1938,7 @@ extern u32 D_8011B448[];
  * It runs the helpers for the flags, advances the mode byte fAC (0 -> 1 -> 2 -> 3), calls the handler of the sub-state f09 and, when flag bit 1 is set,
  * moves f09 on (0 -> 1 or 2, 1 -> 0 or 2, 2 -> 0 with f08 = 2) and clears that bit. */
 void func_8010D288(StgRec *rec, s32 *h) {
-    u16 flags;
+    u32 flags;
 
     if (*(u16 *)((u8 *)h + 0x14) & 2) { /* PS1-layout */
         func_8010D494(rec, (StgRec *)h);
@@ -1958,7 +1958,7 @@ void func_8010D288(StgRec *rec, s32 *h) {
         }
         break;
     case 1:
-        if (rec->fA7 == -1) {
+        if (rec->fA7 == -1) { /* fA7 is read again in case 2: one cached local changes 25 lines, 524 -> 532 B */
             if (*(u16 *)((u8 *)h + 0x14) & 4) { /* PS1-layout */
                 rec->fAC = 1;
                 rec->fAD = 0xFF;
@@ -1976,7 +1976,7 @@ void func_8010D288(StgRec *rec, s32 *h) {
         }
         break;
     }
-    PS1_FN(StgFnSub, D_8011B448[rec->f09])(rec, (u8 *)h);
+    PS1_FN(StgFnSub, D_8011B448[rec->f09])(rec, (u8 *)h); /* f09 is read again for the switch: one cached local changes 43 lines */
     flags = *(u16 *)((u8 *)h + 0x14); /* PS1-layout */
     if (flags & 1) {
         switch (rec->f09) {
