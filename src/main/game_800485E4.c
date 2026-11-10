@@ -10179,9 +10179,9 @@ void func_8005E9F8(RectU16 *rect) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(poly + 1);
     *(u32 *)poly = 0x05000000;
     PS1_SET_BYTE_QUAD(poly->r0, poly->g0, poly->b0, poly->code, 0x80, 0x80, 0x80, 0x2A);
-    poly->x0 = poly->x2 = rect->x;
+    poly->x0 = poly->x2 = rect->x; /* rect->x and rect->y are read twice: a cached local of each gives 3 differing lines, 176 -> 172 B (formlint) */
     poly->x1 = poly->x3 = rect->x + rect->w;
-    poly->y0 = poly->y1 = rect->y;
+    poly->y0 = poly->y1 = rect->y; /* (the same: 3 differing lines with a cached local) */
     poly->y2 = poly->y3 = rect->y + rect->h;
     disp = D_80098934;
     buf = PS1_P(DispBuf, disp[0]);
