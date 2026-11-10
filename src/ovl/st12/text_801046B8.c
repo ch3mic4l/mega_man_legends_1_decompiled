@@ -774,7 +774,7 @@ void func_801057F4(StgRec *rec) {
     rec->sub.flags = 0;
     STG_SET_HALF_PAIR(rec->f354.x, rec->f354.y, 0, 0);
     STG_SET_HALF_PAIR(rec->f354.z, rec->f354.w, 0, 0);
-    *(s32 *)((u8 *)rec + 0x350) = 0x7FFFFFFF; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f350, rec->f352, 0xffff, 0x7fff);
     switch (rec->f03) {
     case 0:
     default:
