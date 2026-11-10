@@ -766,66 +766,79 @@ extern u32 D_8009884C;
 void func_80036478(u8 *, u8, u32);
 extern u8 D_8011860C[];
 s32 func_80049448(u8 *);
+/* The actor slot's group at +0x4E0 as this setup writes it (PS1-layout). The halfwords are those the slot's handlers use
+ * (text_80111B50.c: the countdown f04 and its reload f06, f08, the countdowns f0A, f34 and f36, f38 and its step f3A, the flag id f3C). */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad02[0x2];
+    s16 f04;        /* 0x04, a countdown */
+    s16 f06;        /* 0x06, its reload */
+    s16 f08;        /* 0x08 */
+    s16 f0A;        /* 0x0A, a countdown */
+    u8 pad0C[0x8];
+    u32 f14;        /* 0x14, the hit word */
+    u32 f18;        /* 0x18 */
+    u8 pad1C[0x8];
+    u8 f24[0x10];   /* 0x24, set up by func_80036478 */
+    s16 f34;        /* 0x34, a countdown */
+    s16 f36;        /* 0x36, a countdown */
+    s16 f38;        /* 0x38 */
+    s16 f3A;        /* 0x3A, the step of f38 */
+    u16 f3C;        /* 0x3C, the flag id (set from the record's pos.w) */
+    s16 f3E;        /* 0x3E, the height */
+} StgSlot4E0;
+PS1_LAYOUT(StgSlot4E0, 0x40);
 /* Sets an actor slot up (PS1-layout; the twin of st00's func_80102410 with the group at +0x4E0 and its record at +0x4E4..+0x51E): flag bit 1, size words 0x200, the group's
  * flags 0x2E, func_80036478 on +0x504 with the descriptor byte +0xF of the table D_8009884C (by the byte +2, then the record index +0xD times 16), the group's
  * halfword +0x3C = +0x1A, the halfwords +0x6E, +0xB0, +0xB2 = descriptor byte +8 * 16 (`life`), the state handler row D_8011860C. With the low bits of +3 clear: state 1, mode 1
  * and the height from func_80049448 (also in the group's +0x3E); else on the ground (func_80048E6C), mode 0.
  * The same function as st00's func_8010A844 (identical asm: tools/families.py). */
-#ifdef NON_MATCHING
 void func_801119CC(StgRec *obj) {
-    u8 *grp;
+    StgSlot4E0 *grp;
     s32 life;
     s16 height; /* codegen: s16 (s32: 21 differing lines) */
-    u32 tbl;
-    u32 kind;
 
-    *(u16 *)((u8 *)obj + 0x54) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0x58) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout */
+    obj->f54 = 0;
+    obj->f58 = 0;
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
-    kind = obj->f02;
-    *(u32 *)((u8 *)obj + 0x158) = 0x02000200; /* PS1-layout */
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
-    grp = (u8 *)obj + 0x4E0; /* PS1-layout */
-    *(u16 *)grp = 0x2E;
-    *(u32 *)(grp + 4) = 0; /* PS1-layout */
-    *(u32 *)(grp + 8) = 0; /* PS1-layout */
-    tbl = D_8009884C;
-    *(u32 *)(grp + 0x14) = 0; /* PS1-layout */
-    *(u32 *)(grp + 0x18) = 0; /* PS1-layout */
-    /* codegen: obj->f0D is read at each use (cached in a local: 69 differing lines, 388 -> 392 B) */
-    func_80036478(grp + 0x24, PS1_P(u8, PS1_P(u32, tbl)[kind])[(s8)obj->f0D * 16 + 0xF], -0x60); /* PS1-layout */
-    *(u32 *)(grp + 0x34) = 0; /* PS1-layout */
-    *(u32 *)(grp + 0x38) = 0; /* PS1-layout */
-    *(u16 *)(grp + 0x3C) = *(u16 *)((u8 *)obj + 0x1A); /* PS1-layout */
-    life = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[(s8)obj->f0D * 16 + 8] << 4;
+    obj->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is set again at the end */
+    grp = (StgSlot4E0 *)obj->f4E0;
+    grp->flags = 0x2E;
+    STG_SET_HALF_PAIR(grp->f04, grp->f06, 0, 0);
+    STG_SET_HALF_PAIR(grp->f08, grp->f0A, 0, 0);
+    grp->f14 = 0;
+    grp->f18 = 0;
+    /* codegen: obj->f02 and obj->f0D are read at each use (f02 cached in a local: 67 differing lines; f0D: 69, 388 -> 392 B) */
+    func_80036478(grp->f24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 0xF], -0x60);
+    STG_SET_HALF_PAIR(grp->f34, grp->f36, 0, 0);
+    STG_SET_HALF_PAIR(grp->f38, grp->f3A, 0, 0);
+    grp->f3C = obj->pos.w;
+    life = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 8] << 4;
     obj->f78 = PS1_A(D_8011860C);
     obj->f10 = 0;
-    *(u16 *)((u8 *)obj + 0x6E) = life; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0xB0) = life; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0xB2) = life; /* PS1-layout */
+    obj->f6E = life;
+    obj->fB0 = life;
+    obj->fB2 = life;
     if ((obj->f03 & 0x7F) == 0) {
         height = func_80049448((u8 *)obj);
-        *(s16 *)(grp + 0x3E) = height; /* PS1-layout */
-        ((StgMove *)obj)->pos.y = height;
-        ((StgMove *)obj)->fix.y = (u32)(s32)height << 16;
+        grp->f3E = height;
+        obj->pos.y = height;
+        obj->f20 = (u32)(s32)height << 16;
         obj->f08 = 1;
         obj->f09 = 1;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         func_800322A8((u8 *)obj, 1, 0);
     } else {
-        height = *(s16 *)(grp + 0x3E) = func_80048E6C((u8 *)obj); /* PS1-layout */
-        ((StgMove *)obj)->fix.y = (u32)(s32)height << 16;
-        ((StgMove *)obj)->pos.y = height;
+        height = grp->f3E = func_80048E6C((u8 *)obj);
+        obj->f20 = (u32)(s32)height << 16;
+        obj->pos.y = height;
         obj->f08 = 1;
         obj->f09 = 0;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         func_800322A8((u8 *)obj, 0, 0);
     }
     obj->f15E = 0x4210;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80110A10", func_801119CC);
-#endif
