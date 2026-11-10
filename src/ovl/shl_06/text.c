@@ -46,53 +46,59 @@ void Shl06_launch_shot(StgRec *r, s32 ang, s32 spread);
  * Queues the firing sound after all launch attempts; runs as state 0.
  * Proposed Shl06_initialize_spread_shots; FUNCTIONAL. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: scalar aim and sequenced random draws change the PS1 schedule. */
+/* FUNCTIONAL: 370 (the frame and the aim slot match); each of the six spread draws sets a0 after the mask instead
+ * of before it, and the inline draw folds K into f64 (docs/hard-m7-retry23a.md). */
 void func_800D8854(StgHdlRec *header) {
     StgRec *shot = (StgRec *)header;
-    s16 aim;
+    /* The four locals sit where same-file sibling Shl06_launch_shot (func_800D8E44) keeps its own (sp+0x10..0x4F);
+     * the aim is rotation.vx at sp+0x18, the other three are unused here. */
+    SVECTOR direction;
+    SVECTOR rotation;
+    VECTOR velocity;
+    MATRIX matrix;
     s32 spread;
     u8 *child;
 
     Nearobj_mask_clear(shot->f0D);
-    aim = func_80039B80();
-    Shl06_launch_shot(shot, aim, shot->f64);
+    rotation.vx = func_80039B80();
+    Shl06_launch_shot(shot, rotation.vx, shot->f64);
     child = func_80031598();
     if (child != NULL) {
         Shl06_copy_shot((Shl06Rec *)shot, (Shl06Rec *)child);
         spread = (rand() & 0x1F) + 0x80;
-        Shl06_launch_shot((StgRec *)child, aim, shot->f64 + spread);
+        Shl06_launch_shot((StgRec *)child, rotation.vx, shot->f64 + spread);
     }
     child = func_80031598();
     if (child != NULL) {
         Shl06_copy_shot((Shl06Rec *)shot, (Shl06Rec *)child);
         spread = (rand() & 0x1F) - 0x80;
-        Shl06_launch_shot((StgRec *)child, aim, shot->f64 + spread);
+        Shl06_launch_shot((StgRec *)child, rotation.vx, shot->f64 + spread);
     }
     if (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x528) > 0) { /* PS1-layout: the player's signed level byte +0x528 */
         child = func_80031598();
         if (child != NULL) {
             Shl06_copy_shot((Shl06Rec *)shot, (Shl06Rec *)child);
             spread = (rand() & 0x1F) + 0x100;
-            Shl06_launch_shot((StgRec *)child, aim, shot->f64 + spread);
+            Shl06_launch_shot((StgRec *)child, rotation.vx, shot->f64 + spread);
         }
         child = func_80031598();
         if (child != NULL) {
             Shl06_copy_shot((Shl06Rec *)shot, (Shl06Rec *)child);
             spread = (rand() & 0x1F) - 0x100;
-            Shl06_launch_shot((StgRec *)child, aim, shot->f64 + spread);
+            Shl06_launch_shot((StgRec *)child, rotation.vx, shot->f64 + spread);
         }
         if (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x528) >= 2) { /* PS1-layout */
             child = func_80031598();
             if (child != NULL) {
                 Shl06_copy_shot((Shl06Rec *)shot, (Shl06Rec *)child);
                 spread = (rand() & 0x1F) + 0x180;
-                Shl06_launch_shot((StgRec *)child, aim, shot->f64 + spread);
+                Shl06_launch_shot((StgRec *)child, rotation.vx, shot->f64 + spread);
             }
             child = func_80031598();
             if (child != NULL) {
                 Shl06_copy_shot((Shl06Rec *)shot, (Shl06Rec *)child);
                 spread = (rand() & 0x1F) - 0x180;
-                Shl06_launch_shot((StgRec *)child, aim, shot->f64 + spread);
+                Shl06_launch_shot((StgRec *)child, rotation.vx, shot->f64 + spread);
             }
         }
     }
