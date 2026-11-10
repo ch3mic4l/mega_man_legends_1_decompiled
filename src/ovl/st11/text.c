@@ -571,9 +571,9 @@ void func_80100EA4(StgRec *obj) {
                         fx->kind = 3;
                         fx->f2 = 0x83;
                         fx->f3 = 0;
-                        fx->f1C = (u16)obj->f180[D_80109C4C[obj->f0B][i]].vx;
+                        fx->f1C = obj->f180[D_80109C4C[obj->f0B][i]].vx;
                         fx->f1E = (u16)obj->f180[D_80109C4C[obj->f0B][i]].vy - i * 0xC;
-                        fx->f20 = (u16)obj->f180[D_80109C4C[obj->f0B][i]].vz;
+                        fx->f20 = obj->f180[D_80109C4C[obj->f0B][i]].vz;
                         i++;
                     } while (i < 4);
                     obj->f0B = (obj->f0B + 1) & 3;
@@ -750,9 +750,9 @@ s32 func_8010139C(StgRec *obj) {
                     fx->kind = 1;
                     fx->f2 = 0x83;
                     fx->f3 = 3;
-                    fx->f1C = (u16)obj->f180[D_80109C5C[i]].vx;
+                    fx->f1C = obj->f180[D_80109C5C[i]].vx;
                     fx->f1E = (u16)obj->f180[D_80109C5C[i]].vy - i * 0xC;
-                    fx->f20 = (u16)obj->f180[D_80109C5C[i]].vz;
+                    fx->f20 = obj->f180[D_80109C5C[i]].vz;
                     i++;
                 } while (i < 4);
                 obj->f09 = 3;
