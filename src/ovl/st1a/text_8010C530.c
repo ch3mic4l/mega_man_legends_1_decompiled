@@ -2827,13 +2827,11 @@ void func_8011146C(ObjHdr *h) {
  * at +0x15C = 0x42100200, f78 = 0, fAC = 0 and fAD = 0xFF. In cursors it clears the halfwords at +2
  * and +0 and sets the byte at +0x12 to 1. It calls func_80111BF0 and func_80111C18 with index 1,
  * then sets f0C = 0, f08 = 1 and clears f09, state and f0B. */
-#ifdef NON_MATCHING
 void func_801115A0(StgRec *obj, void *unused_scene, void *cursors) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f78 = 0;
     obj->fAC = 0;
     obj->fAD = 0xFF;
@@ -2849,9 +2847,6 @@ void func_801115A0(StgRec *obj, void *unused_scene, void *cursors) {
     obj->state = 0;
     obj->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_801115A0);
-#endif
 
 void func_80111D88(StgRec *arg0);
 
@@ -3563,7 +3558,6 @@ void func_80112D7C(StgRec *obj, StgRec *scene, StgRec *cursor) {
  * f10 0x47 sets cursor f0B = 0; f09 0x21 with f10 1 sets f158 = 0x01990199, the word at +0x15C =
  * 0x42100199, fAC = 6, fAD = 0xFF, clears the halfword at cursor + 2, calls func_801130A8(obj,
  * cursor, 5) and sets f09 = 6 and state = 0. */
-#ifdef NON_MATCHING
 void func_80112DF0(StgRec *obj, StgRec *scene, StgRec *cursor) {
     switch (obj->state) {
     case 0:
@@ -3585,11 +3579,10 @@ void func_80112DF0(StgRec *obj, StgRec *scene, StgRec *cursor) {
             cursor->f0B = 0;
         } else if (scene->f09 == 0x21 && scene->f10 == 1) {
             obj->f158 = 0x01990199;
-            /* device: cast word store at +0x15C, refused 2026-11-04 */
-            *(u32 *)((u8 *)obj + 0x15C) = 0x42100199; /* PS1-layout: the word over f15C and f15E */
+            STG_SET_SCALEZ_COLOUR(obj, 0x199, 0x4210);
             obj->fAC = 6;
             obj->fAD = 0xFF;
-            *(u16 *)((u8 *)cursor + 0x2) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(cursor->f02, cursor->f03, 0, 0);
             func_801130A8(obj, cursor, 5);
             obj->f09 = 6;
             obj->state = 0;
@@ -3597,9 +3590,6 @@ void func_80112DF0(StgRec *obj, StgRec *scene, StgRec *cursor) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80112DF0);
-#endif
 
 /* Switch on state. At 0, when scene f10 is 0x3F, it sets fAC = 7, clears the halfword at cursor + 2
  * and increments state. At 1, when fA4 is 0xD, it sets fAC = 7, stores 0xD in that halfword and
