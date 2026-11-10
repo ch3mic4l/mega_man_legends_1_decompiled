@@ -1727,7 +1727,18 @@ void func_8010CC58(ObjHdr *hdr) {
 }
 
 void func_8010CD90(StgRec *);
-extern StgPos32 D_80120350[];
+extern StgPos32Arr D_80120350[];
+
+/* The record's second position at +0x354 (StgRec f354) as an array, for func_8002FFC4 (main), which indexes its pos argument [0..2]
+ * (PS1-layout view over the record, as StgMotionArr). */
+typedef struct {
+    u8 pad0[0x354];
+    StgPosArr pos354; /* 0x354 */
+} St0bPos354Arr;
+PS1_LAYOUT(St0bPos354Arr, 0x35C);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(St0bPos354Arr, pos354) == 0x354, st0bpos354arr_pos354);
+#endif
 
 /* Init of a stage object: scale 0x200 and colour 0x4210, clears sub; copies fix to D_80120350 and
  * pos to f354, then calls func_8002FFC4(&f354, D_80120350, f56, 0x100, 0, 0). Clears the angles
@@ -1740,9 +1751,9 @@ void func_8010CC94(StgRec *rec) {
     rec->f15E = 0x4210;
     rec->sub.flags = 0;
     STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
-    D_80120350[0] = ((StgMove *)rec)->fix;
-    rec->f354 = ((StgMove *)rec)->pos;
-    func_8002FFC4((s16 *)&rec->f354, (s32 *)D_80120350, rec->f56, 0x100, 0, 0);
+    D_80120350[0].point = ((StgMove *)rec)->fix;
+    ((St0bPos354Arr *)rec)->pos354.point = ((StgMove *)rec)->pos;
+    func_8002FFC4(((St0bPos354Arr *)rec)->pos354.values, D_80120350[0].values, rec->f56, 0x100, 0, 0);
     rec->f54 = 0;
     rec->f58 = 0;
     ((StgMove *)rec)->ang.x = 0;
