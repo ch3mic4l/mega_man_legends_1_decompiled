@@ -510,7 +510,7 @@ void func_80106E6C(StgRec *rec) {
     s32 step;
     s32 h;
     u32 f;
-    s16 y;
+    s32 y;
 
     rec->f36E = func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&rec->pos) - *(u16 *)D_800B5206;
     switch (rec->state) {
