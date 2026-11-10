@@ -1025,7 +1025,7 @@ void func_80101CB0(StgRec *obj) {
         break;
     }
     case 1:
-        *(s32 *)((u8 *)obj + 0xC) = 0x32; /* PS1-layout: a countdown word at 0x0C */
+        STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0x32, 0, 0, 0); /* a countdown word at 0x0C */
         obj->f04++;
         break;
     case 2:
