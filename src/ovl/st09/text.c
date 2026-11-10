@@ -1689,7 +1689,7 @@ s32 func_801031E8(StgRec *r) {
                         r->f64 = func_80031198((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x344)); /* PS1-layout */
                         if ((((r->f56 - r->f64) + 0x400) & 0xFFF) < 0x800) {
                             r->f09 = 6;
-                            r->f56 = (u16)r->f64;
+                            r->f56 = r->f64;
                         } else {
                             r->f09 = 7;
                             r->f56 = ((u16)r->f64 + 0x800) & 0xFFF;
@@ -1698,7 +1698,7 @@ s32 func_801031E8(StgRec *r) {
                         r->f64 = func_80031198((SVECTOR *)D_8011DE34, (SVECTOR *)((u8 *)r + 0x344)); /* PS1-layout */
                         if ((((r->f64 - r->f56) + 0x400) & 0xFFF) < 0x800) {
                             r->f09 = 7;
-                            r->f56 = (u16)r->f64;
+                            r->f56 = r->f64;
                         } else {
                             r->f09 = 6;
                             r->f56 = ((u16)r->f64 + 0x800) & 0xFFF;
