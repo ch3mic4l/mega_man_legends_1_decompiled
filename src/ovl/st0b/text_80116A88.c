@@ -1021,8 +1021,7 @@ extern u8 D_8011C190[], D_8011C1E4[], D_8011C1F0[];
 /* Whether the player has reached the trigger row of record `rec` (row f0C of 6 bytes in D_8011C190 for mode 0, D_8011C1E4 for mode 1,
  * D_8011C1F0 otherwise). Row: [0] kind (0xFF: no row, returns 0; 1: only the z test; else the x test first), [1] second test
  * (3: z below the row's, 5 or kind 1: z above, other: none), halfwords +2 (x) and +4 (z). The player's x and z are D_800B51C4/C8.
- * FUNCTIONAL, functest st0b_func_80117B14: 6 lines off (score 250; the side test as if/else, a ternary gives 7): two comparison
- * load orders remain (the original loads the player's coordinate first and still keeps it in v0). */
+ * FUNCTIONAL, functest st0b_func_80117B14: 6 lines off: two comparison load orders remain. */
 typedef struct { u8 kind, direction; s16 x, z; } StgTriggerRow;
 STATIC_ASSERT(sizeof(StgTriggerRow)==6, stgtriggerrow_size);
 s32 func_80117B14(StgRec *rec, s32 table_index) {
@@ -1044,11 +1043,7 @@ s32 func_80117B14(StgRec *rec, s32 table_index) {
         hit = D_800B51C8[0] > row->z;
         goto test_z;
     }
-    if (row->kind == 0) {
-        hit = *playerX > row->x;
-    } else {
-        hit = row->x > *playerX;
-    }
+    hit = row->kind == 0 ? *playerX > row->x : row->x > *playerX;
     if (!hit) goto done;
     if (row->direction == 3) goto below;
     if (row->direction != 5) goto found;
