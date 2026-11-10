@@ -209,26 +209,26 @@ static void model(u8 *im, Log *l, unsigned flaw, int count) {
     memmove(r + 0x34, r + 0x1C, 16);
     memmove(r + 0x5C, r + 0x54, 8);
     v1 = r[0x74];
-    wr16(r + 0x15E, 0x4210);
+    wr16(r + 0x15E /* PS1-layout */, 0x4210);
     r[0x75] = (u8)v1;
     event(FTG_RAND, 0, 0, 0);
     idx = r[8];
-    wr16(r + 0x34A, flaw == 13 ? (u32)ret_rand >> 1 : (u32)ret_rand);
+    wr16(r + 0x34A /* PS1-layout */, flaw == 13 ? (u32)ret_rand >> 1 : (u32)ret_rand);
     h = (rd32(im + TAB + 4u * idx) - HADDR(0)) / 0x100u;
     if (flaw == 3) {
         ad = r[0xAD]; /* PS1-layout */
         ac = r[0xAC]; /* PS1-layout */
     }
     event(K_H, h, REC, 0);
-    wr32(r + 0x1C, (u32)rd16s(r + 0x14) << 16); /* PS1-layout */
-    wr32(r + 0x24, (u32)rd16s(r + 0x18) << 16); /* PS1-layout */
-    wr32(r + 0x20, (u32)rd16s(r + (flaw == 12 ? 0x14 : 0x16)) << 16); /* PS1-layout */
+    wr32(r + 0x1C /* PS1-layout */, (u32)rd16s(r + 0x14) << 16); /* PS1-layout */
+    wr32(r + 0x24 /* PS1-layout */, (u32)rd16s(r + 0x18) << 16); /* PS1-layout */
+    wr32(r + 0x20 /* PS1-layout */, (u32)rd16s(r + (flaw == 12 ? 0x14 : 0x16)) << 16); /* PS1-layout */
     event(FTG_3648C, REC + 0x388, REC, 0);
     v0 = (u32)ret_3648;
     if (count)
         br[v0 != 0]++;
     flags = rd16(r + 0x348); /* PS1-layout */
-    wr16(r + 0x348, (v0 != 0) != (flaw == 11) ? (flags | 0x20) : (flags & 0xFFDF)); /* PS1-layout */
+    wr16(r + 0x348 /* PS1-layout */, (v0 != 0) != (flaw == 11) ? (flags | 0x20) : (flags & 0xFFDF)); /* PS1-layout */
     if (flaw != 3) {
         ad = r[0xAD]; /* PS1-layout */
         ac = r[0xAC]; /* PS1-layout */
@@ -268,18 +268,18 @@ static void model(u8 *im, Log *l, unsigned flaw, int count) {
         y = flaw == 5 ? y0 : rd16s(r + 0x16); /* PS1-layout */
         if (y < gs) {
             sum = y + 0x28;
-            wr16(r + 0x16, (u32)sum); /* PS1-layout */
+            wr16(r + 0x16 /* PS1-layout */, (u32)sum); /* PS1-layout */
             if (count)
                 br[10]++;
             if (gs < (flaw == 6 ? sum : (s32)(s16)sum)) {
-                wr16(r + 0x16, (u32)g); /* PS1-layout */
+                wr16(r + 0x16 /* PS1-layout */, (u32)g); /* PS1-layout */
                 if (count)
                     br[12]++;
             } else if (count) {
                 br[13]++;
             }
         } else {
-            wr16(r + 0x16, (u32)g); /* PS1-layout */
+            wr16(r + 0x16 /* PS1-layout */, (u32)g); /* PS1-layout */
             if (count)
                 br[11]++;
         }
@@ -313,8 +313,8 @@ static void model(u8 *im, Log *l, unsigned flaw, int count) {
             effect_call(REC + 0x360, 0x50, f01, REC + (flaw == 14 ? 0x368 : 0x378), attr);
         }
     }
-    wr32(r + 0x368, 0); /* PS1-layout */
-    wr32(r + 0x378, 0); /* PS1-layout */
+    wr32(r + 0x368 /* PS1-layout */, 0); /* PS1-layout */
+    wr32(r + 0x378 /* PS1-layout */, 0); /* PS1-layout */
 }
 
 /* the cases: t picks the branch selectors (mixed radix) and a distance from the edge list; the rest from the seed */
@@ -374,11 +374,11 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
         gs = 0x7FFF;
     if (gs < -0x8000)
         gs = -0x8000;
-    wr16(r + 0x16, (u32)y); /* PS1-layout */
+    wr16(r + 0x16 /* PS1-layout */, (u32)y); /* PS1-layout */
     ret_8e6c = (s32)(((u32)RW() << 16) | (u16)gs);
     r[8] = RB() & 7u; /* PS1-layout */
     for (k = 0; k < 8; k++)
-        wr32(ps1ram + TAB + 4 * k, HADDR((k + seed) % NH));
+        wr32(ps1ram + TAB + 4 * k /* PS1-layout */, HADDR((k + seed) % NH));
     ret_rand = (s32)(RW() & 0x7FFFu);
     if ((t & 0xF) == 5)
         ret_rand = (s32)RW();
