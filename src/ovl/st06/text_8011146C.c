@@ -380,41 +380,40 @@ void func_80111EA8(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80125368[obj->f08])(obj);
 }
 
-/* Initialises the record: ORs 2 into f00, func_8002F9C4(record, 0), f158 = 0x021A021A, the word at +0x15C = 0x21A, f15E = 0x4210,
- * sub.flags = 2, sub.f4 = 0; copies 16 bytes from f1C to D_8012BA50 and 8 bytes from +0x14 to +0x354, then
- * func_8002FFC4(+0x354, D_8012BA50, f56, 0x100, 0, 0). f6E, fB0 and fB2 = 0x80, f78 = &D_80125384, f10 = &D_80125390, f352, f54,
- * f58 and the words at +0x44 and +0x48 = 0. f09 = 1 when f03 is non-zero, else 0; f08 = 1; state and f0B = 0.
- * Ends with func_800322A8(record, 0, 0) and func_8011201C(record). */
-void func_80111EE4(StgRec *r) {
-    r->f00 |= 2;
-    func_8002F9C4((u8 *)r, 0);
-    r->f158 = 0x021A021A;
-    STG_SET_SCALEZ_COLOUR(r, 0x21A, 0);
-    r->f15E = 0x4210;
-    r->sub.flags = 2;
-    STG_SET_HALF_PAIR(r->sub.f4, r->sub.f6, 0, 0);
-    D_8012BA50 = ((StgMove *)r)->fix;
-    r->f354 = r->pos;
-    func_8002FFC4((s16 *)&r->f354, (s32 *)&D_8012BA50, r->f56, 0x100, 0, 0);
-    r->f6E = 0x80;
-    r->fB0 = 0x80;
-    r->fB2 = 0x80;
-    r->f78 = PS1_A(&D_80125384);
-    r->f352 = 0;
-    r->f54 = 0;
-    r->f58 = 0;
-    STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
-    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
-    r->f10 = PS1_A(&D_80125390);
-    if (r->f03 != 0) {
-        r->f09 = 1;
+/* Set-up: marks the record live, scale 0x21A and colour 0x4210, sub flags 2; copies the 16.16 position to D_8012BA50 and pos
+ * to f354 and moves the copies by (0x100, 0, 0) turned by f56 (func_8002FFC4); f6E/fB0/fB2 = 0x80, f78 = &D_80125384,
+ * f10 = &D_80125390, clears the motion halfwords; f08 = 1, f09 = 1 when f03 is set, else 0. Then func_800322A8(rec, 0, 0)
+ * and the step func_8011201C. */
+void func_80111EE4(StgRec *rec) {
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f158 = 0x021A021A;
+    STG_SET_SCALEZ_COLOUR(rec, 0x21A, 0);
+    rec->f15E = 0x4210;
+    rec->sub.flags = 2;
+    STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
+    D_8012BA50 = ((StgMove *)rec)->fix;
+    rec->f354 = rec->pos;
+    func_8002FFC4((s16 *)&rec->f354, (s32 *)&D_8012BA50, rec->f56, 0x100, 0, 0);
+    rec->f6E = 0x80;
+    rec->fB0 = 0x80;
+    rec->fB2 = 0x80;
+    rec->f78 = PS1_A(&D_80125384);
+    rec->f352 = 0;
+    rec->f54 = 0;
+    rec->f58 = 0;
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    rec->f10 = PS1_A(&D_80125390);
+    if (rec->f03 != 0) {
+        rec->f09 = 1;
     } else {
-        r->f09 = 0;
+        rec->f09 = 0;
     }
-    r->f08 = 1;
-    STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
-    func_800322A8((u8 *)r, 0, 0);
-    func_8011201C(r);
+    rec->f08 = 1;
+    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+    func_800322A8((u8 *)rec, 0, 0);
+    func_8011201C(rec);
 }
 
 void func_8003346C(u8 *);
