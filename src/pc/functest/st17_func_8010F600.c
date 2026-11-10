@@ -58,7 +58,10 @@ static void rotate(SVECTOR *r, MATRIX *m) {
 }
 static MATRIX *scale(MATRIX *m, VECTOR *v) {
     FT_CHECK(m == first_m);
-    FT_CHECK((u8 *)v < ps1ram || (u8 *)v >= ps1ram + PS1_RAM_SIZE); /* the stack copy, not D_801003B0 */
+    { /* the stack copy, not D_801003B0: its address lies outside RAM (integer compare: unrelated objects) */
+        uintptr_t va = (uintptr_t)v, lo = (uintptr_t)ps1ram;
+        FT_CHECK(va < lo || va - lo >= PS1_RAM_SIZE);
+    }
     log_call(actual, &n_actual, 2, 0, 0, 0, m, v, 16);
     scale_effect((u8 *)m);
     return m;
