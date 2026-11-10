@@ -679,12 +679,13 @@ def publish_bytes(path, data, what):
 
 
 def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), until_pass=None, exe=None, extra_env=None,
-        reads=None, snaps=None, snap_ram=None):
+        reads=None, snaps=None, snap_ram=None, any_window=False):
     """Returns (ok, message, log text, the BIOS Redux says it loaded). `presses` (redux_frame.load_presses' dicts) with `until_pass`
     (the game pass at which the run ends) is the scripted-input mode. `extra_env` (only redux_libsnd_fixtures.py passes it) adds the
     opt-in fixture mode's variables (FIXTURE_ENV); without it they are removed, so a plain run is always the passive probe.
     `reads` / `snaps` (frame lists) and `snap_ram` ((lo, hi), with snaps) are the D9 R1/R3 measurements (MEASURE_ENV): the library's
-    ENVX/ENDX loads in those frames, and SPU save-state figures with that span of SPU RAM, copied to --out/spuram-<frame>.bin."""
+    ENVX/ENDX loads in those frames, and SPU save-state figures with that span of SPU RAM, copied to --out/spuram-<frame>.bin. `any_window` (with
+    presses) lets the route leave the first stage (MML_SMOKE_LIVE_ANY_WINDOW: the smoke's LIVE state keeps only its heartbeat)."""
     cue, elf, redux = Path(cue).resolve(), Path(elf).resolve(), Path(redux).resolve()
     for what, p in (("Redux binary (make redux)", redux), ("disc image cue (make disc)", cue), ("ELF (make)", elf),
                     ("boot script", SCRIPT), ("probe script", PROBE), *((("frame probe script", FRAME_PROBE),) if presses else ())):
@@ -724,6 +725,7 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
         env.pop("MML_SMOKE_SHOTS", None)
         env.pop("MML_SMOKE_MENU_DWELL", None)
         env.pop("MML_SMOKE_NO_INPUT", None)       # only redux_frame.py and --press play without the smoke's taps
+        env.pop("MML_SMOKE_LIVE_ANY_WINDOW", None)  # only --live-any-window
         if presses:
             raw_dir = work / "raw"
             raw_dir.mkdir()
@@ -733,6 +735,8 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
             env.update(MML_SMOKE_LIVE_FRAMES=str(max(frames, 4 * until_pass)), MML_SMOKE_NO_INPUT="1", MML_LIBSND_FRAME_PROBE=str(FRAME_PROBE), MML_FRAME_LOG=str(frame_log),
                        MML_FRAME_SYMS=str(frame_syms), MML_FRAME_OUT=str(raw_dir), MML_FRAME_MOMENTS=f"pass:{until_pass}",
                        MML_FRAME_PRESS=redux_frame.press_env(presses))
+            if any_window:
+                env["MML_SMOKE_LIVE_ANY_WINDOW"] = "1"
         else:
             for k in ("MML_FRAME_PRESS", "MML_FRAME_MOMENTS", "MML_LIBSND_FRAME_PROBE"):
                 env.pop(k, None)
@@ -853,6 +857,8 @@ def main(argv=None):
     ap.add_argument("--press-file", action="append", default=[], metavar="FILE",
                     help="presses from a press script (tools/pc/pressscript.py, as pc_game --press-file; repeatable), after the --press ones")
     ap.add_argument("--until-pass", type=int, metavar="P", help="with --press: end the run at the P-th pass of the game's frame loop")
+    ap.add_argument("--live-any-window", action="store_true",
+                    help="with --press: the route may leave the first stage (a soft reset, D9 R5); the smoke still needs its heartbeat")
     ap.add_argument("--exe", default=str(ROOT / "build/us/ROCK_NEO.EXE"), help="the EXE the frame-loop check reads (--press)")
     ap.add_argument("--reads", metavar="FRAMES", help="log the library's ENVX/ENDX loads, with their values, in these frames (A,B-C; D9 R1)")
     ap.add_argument("--snaps", metavar="FRAMES", help="SPU save-state figures at the vsync opening these frames (A,B-C; D9 R1/R3)")
@@ -866,9 +872,12 @@ def main(argv=None):
         presses = parse_presses(list(args.press) + press_file_pairs(args.press_file))
         if bool(presses) != (args.until_pass is not None):
             raise SetupError("--press and --until-pass go together")
+        if args.live_any_window and not presses:
+            raise SetupError("--live-any-window needs --press or --press-file")
         with smoke.terminate_guard() as guard:
             ok, msg, text, bios = run(args.cue, args.elf, args.frames, args.timeout, args.out, args.redux, args.log, args.grace,
-                                      presses, args.until_pass, args.exe, reads=reads, snaps=snaps, snap_ram=snap_ram)
+                                      presses, args.until_pass, args.exe, reads=reads, snaps=snaps, snap_ram=snap_ram,
+                                      any_window=args.live_any_window)
             guard.check()
         print(f"== libsnd: {msg}")
         raw = Path(args.out) / "libsnd.log"

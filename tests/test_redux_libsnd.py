@@ -742,6 +742,24 @@ def test_a_scripted_run_turns_the_smokes_taps_off_loads_the_frame_probe_and_ends
     assert (press_world["build"] / "pc" / "libsnd" / "frame.log").read_text() == frame_log()
 
 
+def test_live_any_window_lets_a_scripted_route_leave_the_stage_and_is_off_otherwise(press_world, capsys, monkeypatch):
+    monkeypatch.setenv("MML_SMOKE_LIVE_ANY_WINDOW", "1")          # never inherited: only the flag sets it
+    fake = scripted()
+    assert run_main(press_world, capsys, fake, *SCRIPTED_ARGS)[0] == 0
+    assert "MML_SMOKE_LIVE_ANY_WINDOW" not in fake.calls[0][1]
+    fake = scripted()
+    assert run_main(press_world, capsys, fake, *SCRIPTED_ARGS, "--live-any-window")[0] == 0
+    assert fake.calls[0][1]["MML_SMOKE_LIVE_ANY_WINDOW"] == "1"
+    lua = (ROOT / "redux" / "boot_smoke.lua").read_text()
+    assert 'os.getenv("MML_SMOKE_LIVE_ANY_WINDOW") == "1"' in lua and "~= live.word and not LIVE_ANY_WINDOW" in lua
+
+
+def test_live_any_window_without_presses_is_a_setup_error(world, capsys):
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake, "--live-any-window")
+    assert rc == 2 and "--live-any-window needs --press" in err and fake.calls == []
+
+
 def test_a_plain_run_writes_no_frame_log(world, capsys):
     rc, out, err = run_main(world, capsys, Fake())
     assert rc == 0 and not (world["build"] / "pc" / "libsnd" / "frame.log").exists()
