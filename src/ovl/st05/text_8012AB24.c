@@ -1135,7 +1135,7 @@ void func_8012B15C(StgRec *obj) {
 void func_8012B298(StgRec *obj) {
     if (D_800B5334 == PS1_A(obj)) {
         obj->f09 = 0;
-        obj->f08 = (u8) (obj->f08 + 1);
+        obj->f08 = obj->f08 + 1;
     }
     /* PS1-layout: record views use the explicit byte offsets below. */
     func_800341BC((u8 *)obj + 0x38, 0x28, 0, 0x8000, (s32) *((u8 *)obj + 1), (u8 *)obj + 0x48, 0x04000000, 0, 0x80);
