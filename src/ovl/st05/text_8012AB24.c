@@ -1067,8 +1067,8 @@ void func_8012B0B4(StgRec *obj) {
     func_8012B44C(obj);
     obj->f40 = 0x808080;
     obj->f10 = (s32)PS1_A(D_801378B0);
-    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout: word stores over the halfword pairs f48/f4A and f4C/f4E, as the original */
-    *(u32 *)((u8 *)obj + 0x4C) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0);
     obj->f09 = 0;
     obj->state = 0;
     obj->f08++;
@@ -1091,7 +1091,7 @@ void func_8012B15C(StgRec *obj) {
     u16 height;
 
     /* Matching: the matrix is initialised word by word through obj (halfword matrix-member stores, including clearing the alignment padding, change 12 listing lines and grow this function from 316 to 336 bytes; a matrix pointer for the whole function is not used). */
-    *(s32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
     *(s32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
     *(s32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
     *(s32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
@@ -1101,7 +1101,7 @@ void func_8012B15C(StgRec *obj) {
     *(s32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
     switch (obj->f09) {
     case 0:
-        *(s32 *)((u8 *)obj + 0x4C) = 0x400000; /* PS1-layout: the fixed-point fall speed and height are words over the halfword pairs f4C/f4E and f48/f4A */
+        STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0x40); /* the fixed-point fall speed and height are words over the halfword pairs f4C/f4E and f48/f4A */
         *(s32 *)((u8 *)obj + 0x48) = (u32)(s32)obj->f38.y << 0x10; /* PS1-layout */
         obj->f09++;
         /* fallthrough */
@@ -1140,5 +1140,5 @@ void func_8012B298(StgRec *obj) {
     /* PS1-layout: record views use the explicit byte offsets below. */
     func_800341BC((u8 *)obj + 0x38, 0x28, 0, 0x8000, (s32) *((u8 *)obj + 1), (u8 *)obj + 0x48, 0x04000000, 0, 0x80);
     /* PS1-layout: record views use the explicit byte offsets below. */
-    *(s32 *)((u8 *)obj + 0x48) = 0;
+    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
 }
