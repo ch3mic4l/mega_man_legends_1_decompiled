@@ -136,9 +136,9 @@ void func_800318D8(u8 *arg0);
  * Contact emits a shot effect and releases the slot; an expired lifetime also releases it.
  * Proposed Shl_update_aimed_shot; family copies outside this pool. */
 void func_800D8C4C(StgRec *r) {
-    u16 x;
-    u16 y;
-    u16 z;
+    u32 x;
+    u32 y;
+    u32 z;
 
     if ((func_80037694((u8 *)r, 0) != 0) || (r->f7C != 0)) {
         if (r->f03 & 0x40) {
