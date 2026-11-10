@@ -1355,46 +1355,47 @@ void func_8010777C(ObjHdr *h) {
 }
 
 /* Initialises an actor, registers it and sets its collision group. Descriptor bytes select the group parameter and height; height is read after setup. */
-#ifdef NON_MATCHING
 void func_80107940(u8 *record) {
-    StgRec *r = (StgRec *)record;
+    StgRec *r = (StgRec *)record; /* the actor's whole record (the table passes it as u8 *) */
     s32 height;
     r->f54 = 0;
     r->f58 = 0;
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
-    r->f328 = r->f32A = 0;
+    STG_SET_HALF_PAIR(r->f328, r->f32A, 0, 0);
     r->f158 = 0x02000200;
-    r->f15C = 0x200;
-    r->f15E = 0;
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     *(u8 *)&r->f36A = 8;
     r->f366 = 0x28;
     r->sub.f4 = 2;
     r->sub.f6 = 9;
     r->f350 = 4;
-    r->f310 = r->f312 = 0;
-    r->f314 = r->f318 = 0;
-    r->f31C = r->f31E = 0;
-    r->f320.vx = r->f320.vy = r->f320.vz = r->f320.pad = 0;
-    r->f32C = r->f32E = 0;
-    r->f330 = r->f332 = r->f334 = r->f336 = 0;
+    STG_SET_HALF_PAIR(r->f310, r->f312, 0, 0);
+    r->f314 = 0;
+    r->f318 = 0;
+    STG_SET_HALF_PAIR(r->f31C, r->f31E, 0, 0);
+    STG_SET_HALF_PAIR(r->f320.vx, r->f320.vy, 0, 0);
+    STG_SET_HALF_PAIR(r->f320.vz, r->f320.pad, 0, 0);
+    STG_SET_HALF_PAIR(r->f32C, r->f32E, 0, 0);
+    STG_SET_HALF_PAIR(r->f330, r->f332, 0, 0);
+    STG_SET_HALF_PAIR(r->f334, r->f336, 0, 0);
     *(u8 *)&r->f36C = 0;
-    ((u8 *)&r->f36A)[1] = 0;
+    *((u8 *)r + 0x36B) = 0; /* PS1-layout: the byte after the flag byte f36A */
     *(u8 *)&r->f370 = 0;
     r->f368 = r->f328;
-    memcpy(&r->sub, &r->f80, sizeof(r->f80));
+    STG_SET_HALF_BYTE_BYTE_WORD(r->sub.flags, r->sub.f2, r->sub.cnt, r->f80);
     r->f364 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[10];
     func_80036478((u8 *)r + 0x338, 12, (u32)-0x60); /* PS1-layout */
     height = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 16;
     r->f08 = 1;
-    r->f09 = r->state = 0;
+    r->f09 = 0;
+    r->state = 0;
     r->f15E = 0x4210;
     r->f78 = 0;
-    r->f6E = r->fB0 = r->fB2 = height;
+    r->f6E = height;
+    r->fB0 = height;
+    r->fB2 = height;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80107940);
-#endif
 
 s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2);
 extern u32 D_801146D8[];
