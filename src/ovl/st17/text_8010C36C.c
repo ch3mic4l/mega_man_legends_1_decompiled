@@ -1930,11 +1930,10 @@ void func_8010F35C(ObjHdr *h) {
     func_8010F600(obj, blk);
 }
 
-/* ORs f00 with 2, calls func_8002F9EC(rec, 0), sets f158 = 0x0C000C00, the word at +0x15C = 0xC00
- * and then f15E = 0x4210, f78 = 0, f0C = 0, f44 = 0, f48 = 0, stores func_80105A0C(rec, 1, record_bytes +
- * 8) in the word at record_bytes + 0 and func_80105A0C(rec, 1, record_bytes + 0x50) in the word at record_bytes + 4, calls
- * func_800322A8(rec, 0, 0) and does f08++. */
-void func_8010F41C(StgRec *obj, s32 *h) {
+/* Init state handler (table D_8011BED8): ORs f00 with 2, calls func_8002F9EC(obj, 0), sets the scale (f158 0x0C000C00, z 0xC00),
+ * colour 0x4210 and clears f78, f0C, f44, f48; stores func_80105A0C(obj, 1, block + 2) in block[0] and func_80105A0C(obj, 1,
+ * block + 0x14) in block[1], calls func_800322A8(obj, 0, 0) and advances f08. The object kind is not known, so the name stays. */
+void func_8010F41C(StgRec *obj, s32 *block) {
     obj->f00 |= 2;
     func_8002F9EC((u8 *)obj, (u8 *)0);
     obj->f158 = 0x0C000C00;
@@ -1944,8 +1943,8 @@ void func_8010F41C(StgRec *obj, s32 *h) {
     obj->f0C = 0;
     obj->f44 = 0;
     obj->f48 = 0;
-    h[0] = func_80105A0C(obj, 1, h + 2);
-    h[1] = func_80105A0C(obj, 1, h + 0x14);
+    block[0] = func_80105A0C(obj, 1, block + 2);
+    block[1] = func_80105A0C(obj, 1, block + 0x14);
     func_800322A8((u8 *)obj, 0, 0);
     obj->f08++;
 }
