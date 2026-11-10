@@ -6115,3 +6115,5 @@ No new names: the function was already named; its two locals now say which scene
 | `func_8010C994` | `st17/text_8010C36C.c` | shortened | `h` to `block` | none (object kind unknown) |
 | `func_801115A0` | `st1a/text_8010C530.c` | shortened | none | none (object kind unknown) |
 | `func_80112DF0` | `st1a/text_8010C530.c` | shortened | none | none (object kind unknown) |
+| `func_80111F40` | `st1a/text_8010C530.c` | rewritten (sibling `func_80117910`'s) | `rec` to `owner`, `arg1` to `script` | none (siblings unnamed) |
+| `func_80111F60` | `st1a/text_8010C530.c` | rewritten (sibling `func_80117930`'s) | `rec` to `owner`, `arg1` to `script` | none (siblings unnamed) |

@@ -3156,21 +3156,23 @@ typedef struct {
 } StgScriptPair;
 PS1_LAYOUT(StgScriptPair, 0xC);
 
-/* Clears f08 and f09 and stores the word D_80132164[arg1] at +0. */
-void func_80111F40(StgRec *rec, s32 arg1) {
-    StgScriptPair *tracks = (StgScriptPair *)rec;
+/* Starts script track 0 of the owner's track pair: position and wait 0, script = D_80132164[script]. The copy of
+ * func_80117910 (text_80113460.c) with its own table. */
+void func_80111F40(StgRec *owner, s32 script) {
+    StgScriptPair *tracks = (StgScriptPair *)owner;
 
     tracks->pos0 = 0;
-    tracks->tab0 = D_80132164[arg1];
+    tracks->tab0 = D_80132164[script];
     tracks->wait0 = 0;
 }
 
-/* Clears state and f0B and stores the word D_801321B8[arg1] at +4. */
-void func_80111F60(StgRec *rec, s32 arg1) {
-    StgScriptPair *tracks = (StgScriptPair *)rec;
+/* Starts script track 1 of the owner's track pair, as func_80111F40 does track 0: position and wait 0, script =
+ * D_801321B8[script]. The copy of func_80117930 (text_80113460.c) with its own table. */
+void func_80111F60(StgRec *owner, s32 script) {
+    StgScriptPair *tracks = (StgScriptPair *)owner;
 
     tracks->pos1 = 0;
-    tracks->tab1 = D_801321B8[arg1];
+    tracks->tab1 = D_801321B8[script];
     tracks->wait1 = 0;
 }
 
