@@ -696,16 +696,20 @@ typedef struct {
 } StgRec89;
 STATIC_ASSERT(sizeof(StgRec89) == 0x8A, stgrec89_size);
 
-/* A record initialised from a table entry (PS1-layout): the entry's word goes to +4, the three bytes from 0x0C are cleared / set to -1. */
+/* A record initialised from a table entry (PS1-layout): two script cursors. The first: script word f04, current byte fC, last byte fD,
+ * index fE. The second: script word f08, current byte fF, last byte f10, index f11 (StgInitB is the same record seen from +8 only). */
 typedef struct {
     s16 f00;        /* 0x00 */
     s16 f02;        /* 0x02 */
-    u32 f04;        /* 0x04 */
-    u8 pad8[0x4];
+    u32 f04;        /* 0x04, first cursor's script address (PS1_P) */
+    u32 f08;        /* 0x08, second cursor's script address (PS1_P) */
     u8 fC;          /* 0x0C */
     s8 fD;          /* 0x0D */
     u8 fE;          /* 0x0E */
-    u8 pad0F[0x5];  /* 0x0F: the record goes on as the StgInitB view (0x14 bytes) */
+    u8 fF;          /* 0x0F */
+    s8 f10;         /* 0x10 */
+    u8 f11;         /* 0x11 */
+    u8 pad12[0x2];
 } StgInitA;
 STATIC_ASSERT(sizeof(StgInitA) == 0x14, stginita_size);
 
