@@ -902,7 +902,9 @@ void func_801014FC(StgRec *r) {
 
 extern u8 D_80102688[], D_801026DC[];
 
-/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the two flag words at +0x158 and +0x15C, points the stage's two schedule cursors (Stg_vertex6_schedule_10 and Stg_vertex6_schedule_12) at their first entries and steps to the next state (f08). */
+/* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour
+ * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (Stg_vertex6_schedule_10 / _12)
+ * at their first entries and advances f08. Name kept: reached through a handler table not read yet. */
 void func_80101644(StgRec *rec) {
     StgScale *scale;
 

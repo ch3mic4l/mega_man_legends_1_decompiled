@@ -1329,7 +1329,9 @@ void func_80102134(StgRec *rec) {
 extern u32 D_801098F8, D_801098FC;
 extern u8 D_80104CFC[], D_80104D8C[];
 
-/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the two flag words at +0x158 and +0x15C, points the stage's two schedule cursors (D_801098F8 and D_801098FC) at their first entries and steps to the next state (f08). */
+/* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour
+ * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (D_801098F8 / D_801098FC)
+ * at their first entries and advances f08. Name kept: reached through a handler table not read yet. */
 void func_8010227C(StgRec *rec) {
     StgScale *scale;
 
@@ -1592,7 +1594,9 @@ void func_80102940(StgRec *rec) {
 extern u32 D_80109910, D_80109914;
 extern u8 D_80105164[], D_801051E8[];
 
-/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the two flag words at +0x158 and +0x15C, points the stage's two schedule cursors (D_80109910 and D_80109914) at their first entries and steps to the next state (f08). */
+/* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour
+ * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (D_80109910 / D_80109914)
+ * at their first entries and advances f08. Name kept: reached through a handler table not read yet. */
 void func_80102A88(StgRec *rec) {
     StgScale *scale;
 
