@@ -885,7 +885,7 @@ void func_80105F14(StgRec *rec) {
         rec->f44 = 8;
         rec->f66 = 0x10;
         if (rec->f0C != 0) { /* a store in each arm */
-            *(u32 *)((u8 *)rec + 0x37C) = 0x80000; /* PS1-layout: a word over f37C and f37E */
+            STG_SET_HALF_PAIR(rec->f37C, rec->f37E, 0, 0x8);
             rec->fAC = 9;
         } else {
             *(u32 *)((u8 *)rec + 0x37C) = 0x8000; /* PS1-layout */
@@ -960,7 +960,7 @@ void func_8010616C(StgRec *rec) {
         rec->f66 = 0x18;
         rec->fAC = 9;
         if (rec->f0C != 0) { /* a store in each arm: a ?: or a shared temporary hoists the constant into another register */
-            *(u32 *)((u8 *)rec + 0x37C) = 0x80000; /* PS1-layout: a word over f37C and f37E */
+            STG_SET_HALF_PAIR(rec->f37C, rec->f37E, 0, 0x8);
         } else {
             *(u32 *)((u8 *)rec + 0x37C) = 0x8000; /* PS1-layout */
         }
