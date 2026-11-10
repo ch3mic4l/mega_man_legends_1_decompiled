@@ -6062,3 +6062,16 @@ No new names: the function was already named; its two locals now say which scene
 | function | unit | comment | locals | new names |
 | --- | --- | --- | --- | --- |
 | `Camera_move_start_scene_hold` | `main/game_80037534.c` | shortened, the two bytes named (transition mode +1, state +0) | `old49` to `saved_mode`, `old48` to `saved_state` | none |
+
+## m7-retry22c r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_8010964C` | `st0d/text_80104C9C.c` | kept (the +0x15C store as fields) | none | none |
+| `func_80109834` | `st0d/text_80104C9C.c` | kept | `fac` to `animation` | none |
+| `func_80107EF8` | `st0d/text_80104C9C.c` | shortened | `t` to `words` | none |
+| `Stg_near_actor_init` | `st0d/text_80104C9C.c` | family's form (st10 copy) | none | none |
+| `func_801029D4` | `st0d/text.c` | kept (+0x4E2 as StgInitA f02) | none | none |
+| `func_8010E800` | `st14/text_8010CB98.c` | kept | `r` to `rec` | none |
+| `func_80102104` | `st0e/text_8010148C.c` | kept | none | none |
+| `Stg_near_actor_init` | `st13/text_80104F90.c` | family's form (st10 copy) | none | none |
