@@ -6050,3 +6050,9 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | --- | --- | --- | --- | --- |
 | `func_8010A844` | `st00/text_80106B10.c` | the st13 twin's (fields); the reread note now has its figures | none (`grp`, `life`, `height` kept) | file-local view `StgSlot4E0` (as st13's) |
 | `func_8011309C` | `st1d/text_80112BB0.c` | the st00 sibling's (fields, not offsets) | none (`box`, `sum`, `turned`, `descriptor_value` from the sibling) | none |
+
+## m7-retry26c r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80100640` | `st11/text.c` | shortened to four lines (the long version narrated every store) | none (`h`, `obj`, `sub`, `entry18` kept, as in the st05 twin) | none (`func_` kept like st05 `func_8010A860`: the object kind is not known) |
