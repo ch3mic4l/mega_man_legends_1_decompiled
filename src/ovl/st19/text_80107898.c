@@ -1720,7 +1720,7 @@ void func_8010B040(u8 *h) {
     r->f58 = 0;
     *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
     *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
     r->f4C = 2;

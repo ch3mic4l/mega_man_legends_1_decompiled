@@ -582,21 +582,14 @@ s32 func_80101330(StgRec *h) {
 
 /* Sets D_800C356C = -1, D_800C356F = value, D_800C356D[0] = 0, D_800C3571 = 0xFF, D_800C3570 = 0xFF
  * and D_800C356E = *Game_stage (the byte). */
-#ifdef NON_MATCHING
 void func_80101350(s32 value) {
-    /* device: carry temp across a store, refused 2026-11-02 */
-    u8 stage = *Game_stage; /* a u8 local: the byte is loaded ahead of the stores and kept (s32/u32 differ by a line) */
-
     D_800C356C = -1;
     D_800C356F = value;
     D_800C356D[0] = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
-    D_800C356E = stage;
+    D_800C356E = *Game_stage;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80101350);
-#endif
 
 /* When f0D is 0: the byte at +0x448 = 0, f0D += 1. */
 void func_80101398(StgRec *rec) {

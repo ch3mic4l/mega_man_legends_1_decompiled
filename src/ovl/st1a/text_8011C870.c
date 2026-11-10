@@ -2419,7 +2419,7 @@ void func_80121164(StgRec *rec) {
     obj = func_80036294(rec->f0C);
     base = *(MATRIX *)(obj + 0x8C); /* PS1-layout */
     opos = *(StgPos *)(obj + 0x14); /* PS1-layout */
-    *(s32 *)&mat->m[0][0] = 0x1000; /* a word over m[0][0] and m[0][1] (the plain field store f8C is scheduled 3 instructions later, 2 lines differ) */
+    STG_SET_HALF_PAIR(mat->m[0][0], mat->m[0][1], 0x1000, 0);
     rec->f90 = 0;
     rec->f94 = 0x1000;
     rec->f98 = 0;
@@ -3233,8 +3233,8 @@ void func_801231A0(StgRec *obj) {
     p->fF0 = PS1_A(own);
     p->f00 |= 0x26;
     *(u32 *)((u8 *)p + 0x54) = 0; /* PS1-layout: word stores over the s16 fields at 0x54, 0x58, 0x64 */
-    *(u32 *)((u8 *)p + 0x58) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)p + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(p->f58, p->f5A, 0, 0);
+    STG_SET_HALF_PAIR(p->f64, p->f66, 0, 0);
     p->f88 = PS1_P(StgRec, p->fF0)->f88;
     p->fB2 = (s8)p->f0D;
     p->fBC = 0x50;

@@ -6028,6 +6028,54 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | `func_80102410` | `ovl/st00/text_801010C4.c` | rewritten, short | `s` is `group`, `v` is `hit_points`, `y` is `height` | none |
 | `func_801035F4` | `ovl/st09/text.c` | rewritten, short | `arg0` is `rec`, `s` is `group`, `v` is `hit_points`, `y` is `height` | none |
 
+## m7-ptrpass3 r1
+
+| File | Commented | Functions with renamed locals/parameters | Names given |
+| --- | --- | --- | --- |
+| `src/ovl/st17/text_80109334.c` | `func_80109E5C`, `func_80109F28`, `func_80109FD4`, `func_8010A04C`, `func_8010A1B4` (FUNCTIONAL notes gone) | none | none |
+| `src/ovl/st17/text_8010702C.c` | `func_80107970`, `func_8010761C`, `func_80108A28` (shortened) | `func_80107970` (`t` to `cursor`), `func_8010761C` (`t` to `cursor`, `sc` to `scene`, `v` to `scene_counter`) | none |
+| `src/ovl/st06/text_801142A8.c` | `func_8011661C` (shortened) | none | none |
+
+## m7-retry22a r1
+
+No new names: each function's one-line behaviour is an init step or a store sequence whose role is not known, so `func_` stays.
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80101350` | `st0c/text.c` | kept | none | none |
+| `func_80113C30` | `st00/text_80111718.c` | kept | `e` to `fx` | none |
+| `func_80107130` | `st0b/text_80101270.c` | kept | none | none |
+| `func_80103FC4` | `st0b/text_80101270.c` | kept | none | none |
+| `func_80102F98` | `st0b/text_80101270.c` | kept | none | none |
+| `func_801030BC` | `st0b/text_80101270.c` | kept | none | none |
+| `func_80103DE0` | `st0b/text_80101270.c` | kept | none | none |
+| `func_80117AB4` | `st1a/text_80113460.c` | kept | none | none |
+| `func_80114A7C` | `st1a/text_80113460.c` | scale and colour corrected | none | none |
+| `func_80112134` | `st1a/text_8010C530.c` | scale and colour, `obj` for `rec` | none | none |
+| `func_8011277C` | `st1a/text_8010C530.c` | kept | none | none |
+| `func_8010C1C8` | `st1a/text_80107D68.c` | scale and colour corrected, f78 added | none | none |
+
+## m7-retry22e r1
+
+No new names: the function was already named; its two locals now say which scene byte they keep.
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `Camera_move_start_scene_hold` | `main/game_80037534.c` | shortened, the two bytes named (transition mode +1, state +0) | `old49` to `saved_mode`, `old48` to `saved_state` | none |
+
+## m7-retry22c r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_8010964C` | `st0d/text_80104C9C.c` | kept (the +0x15C store as fields) | none | none |
+| `func_80109834` | `st0d/text_80104C9C.c` | kept | `fac` to `animation` | none |
+| `func_80107EF8` | `st0d/text_80104C9C.c` | shortened | `t` to `words` | none |
+| `Stg_near_actor_init` | `st0d/text_80104C9C.c` | family's form (st10 copy) | none | none |
+| `func_801029D4` | `st0d/text.c` | kept (+0x4E2 as StgInitA f02) | none | none |
+| `func_8010E800` | `st14/text_8010CB98.c` | kept | `r` to `rec` | none |
+| `func_80102104` | `st0e/text_8010148C.c` | kept | none | none |
+| `Stg_near_actor_init` | `st13/text_80104F90.c` | family's form (st10 copy) | none | none |
+
 ## m7-padfields1 r1
 
 | Function | Unit | Comment | Locals/parameters renamed | Names given |

@@ -2584,7 +2584,7 @@ s32 func_8010A608(StgRec *obj) {
     u32 flags = *(u32 *)((u8 *)obj + 0x35C); /* PS1-layout: a word over f35C and f35E */
     u32 step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
     u8 *s2 = (u8 *)obj + 0x348; /* PS1-layout: the tail group, which the compiler reaches through a register */
-    u16 n;
+    u32 n;
     s32 a;
     /* NEEDED (formlint): local `m`: s16 -> s32: 8 differing lines, size 524 -> 512 B. */
     s16 m; /* narrow copy of the bearing, kept for the match (a separate register) */

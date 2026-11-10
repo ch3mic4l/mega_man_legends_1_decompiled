@@ -772,6 +772,7 @@ void func_80112294(StgRec *rec) {
     s32 k;
 
     fx->kind |= 2;
+    /* NEEDED (formlint): f3 read by the switch and again for f09; cached, 12 differing lines. */
     switch (fx->f3) {
     case 0:
         fx->f14 = 0x3D48000E;
@@ -840,7 +841,7 @@ void func_80112294(StgRec *rec) {
         PS1_RESIDUE(tab[15]);
         /* the table index is the signed byte f0C, read twice like the asm */
         fx->f24 = (u8)*(tab + *(s8 *)((u8 *)fx + 0xC) /* PS1-layout */);
-        fx->f0C = (u8)(tab + *(s8 *)((u8 *)fx + 0xC) /* PS1-layout */)[8];
+        fx->f0C = (tab + *(s8 *)((u8 *)fx + 0xC) /* PS1-layout */)[8];
         fx->kind |= 0x20;
         return;
     case 4:

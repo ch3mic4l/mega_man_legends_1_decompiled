@@ -307,8 +307,8 @@ enum {
     FTG_1D854, FTG_1E3F0, FTG_4AC8C,
     /* st1a_func_80116874.c (an actor record's per-frame step): the overlay's three routines (C, FTG_D) and main's block routine func_8003648C (--wrap) */
     FTG_ST1A_69B0, FTG_ST1A_6B78, FTG_ST1A_6C10, FTG_3648C,
-    /* st0e_func_80102104.c (a stage object's set-up): the object's per-frame handler it ends on, C in its own overlay (FTG_D) */
-    FTG_ST0E_21D4, FTG_ST0E_50A0, FTG_ST0E_5148, FTG_ST0E_51B0,
+    /* st0e_func_80104F10.c (an actor record's per-frame step): the overlay's three routines it calls (C, FTG_D) */
+    FTG_ST0E_50A0, FTG_ST0E_5148, FTG_ST0E_51B0,
     /* st19_func_8010B64C.c (a record's turn step): the overlay's two routines (C, FTG_D) */
     FTG_ST19_B7F4, FTG_ST19_BD20,
     /* st0a_func_8010BECC.c (a stage record's set-up): the overlay's per-frame routine it ends on (C, FTG_D) */
@@ -503,7 +503,6 @@ enum {
     FTG_ST09_7E54,
     FTG_ST0F_NEARSTEP,
     FTG_ST0D_288C,
-    FTG_ST0D_36E0,
     FTG_ST0D_390C,
     FTG_ST0D_3CB8,
     FTG_ST0D_3C90,
@@ -842,10 +841,6 @@ enum { FTG_ST06_NEAR_STEP = 68121 };
 enum { FTG_ST06_8520 = 68122 };
 
 enum { FTG_ST08_NEAR_STEP = 119001 };
-
-enum { FTG_ST0D_NEARSTEP = 120001 };
-
-enum { FTG_ST13_NEARSTEP = 120002 };
 
 enum { FTG_ST1B_93EC = 120003 };
 

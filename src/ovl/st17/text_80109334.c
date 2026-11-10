@@ -490,15 +490,12 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_80109D18);
 
 
 /* On entry reset f0D and select paired script 0; scene word D_800C4C58
- * later changes f0D or selects scripts 1 and 2. The object and scripts are not identified.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
-#ifdef NON_MATCHING
+ * later changes f0D or selects scripts 1 and 2. The object and scripts are not identified. */
 void func_80109E5C(StgRec *obj) {
-    /* device: early address held across calls (D7), refused */
     St19Ent *cursor;
 
-    cursor = (St19Ent *)((u8 *)obj + 0x4E0); /* PS1-layout */
+    cursor = (St19Ent *)obj->f4E0;
+
     if (obj->state == 0) {
         obj->f0D = 0;
         obj->state += 1;
@@ -506,7 +503,7 @@ void func_80109E5C(StgRec *obj) {
     }
     switch (D_800C4C58) {
     case 0x14:
-        obj->f0D = (u8) obj->f0D + 1;
+        obj->f0D = obj->f0D + 1;
         return;
     case 0x23:
         func_8010A364((u8 *)obj, cursor, 1);
@@ -516,21 +513,15 @@ void func_80109E5C(StgRec *obj) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_80109E5C);
-#endif
 
 
 /* On entry select animation 2 and paired script 3, then select scripts 4 and 5
- * at the specified scene-word values. The object and scripts are not identified.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
-#ifdef NON_MATCHING
+ * at the specified scene-word values. The object and scripts are not identified. */
 void func_80109F28(StgRec *obj) {
-    /* device: early address held across calls (D7), refused */
     St19Ent *cursor;
 
-    cursor = (St19Ent *)((u8 *)obj + 0x4E0); /* PS1-layout */
+    cursor = (St19Ent *)obj->f4E0;
+
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 2, 0);
         func_8010A364((u8 *)obj, cursor, 3);
@@ -546,18 +537,11 @@ void func_80109F28(StgRec *obj) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_80109F28);
-#endif
 
 /* On entry reset f0D and select paired script 6; select script 7 when
- * D_800C4C58 reaches 0x37. The object and scripts are not identified.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
-#ifdef NON_MATCHING
+ * D_800C4C58 reaches 0x37. The object and scripts are not identified. */
 void func_80109FD4(StgRec *obj) {
-    /* device: early address held across calls (D7), refused */
-    St19Ent *cursor = (St19Ent *)((u8 *)obj + 0x4E0); /* PS1-layout */
+    St19Ent *cursor = (St19Ent *)obj->f4E0;
 
     if (obj->state == 0) {
         func_8010A364((u8 *)obj, cursor, 6);
@@ -568,18 +552,11 @@ void func_80109FD4(StgRec *obj) {
         func_8010A364((u8 *)obj, cursor, 7);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_80109FD4);
-#endif
 
 /* Select paired scripts and animations, and update f0D, at specific values
- * of scene word D_800C4C58. The object and script contents are not identified.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
-#ifdef NON_MATCHING
+ * of scene word D_800C4C58. The object and script contents are not identified. */
 void func_8010A04C(StgRec *obj) {
-    /* device: early address held across calls (D7), refused */
-    St19Ent *cursor = (St19Ent *)((u8 *)obj + 0x4E0); /* PS1-layout */
+    St19Ent *cursor = (St19Ent *)obj->f4E0;
 
     switch (D_800C4C58) {
     case 0x2D:
@@ -601,13 +578,10 @@ void func_8010A04C(StgRec *obj) {
         return;
     case 0xB4:
         func_8010A364((u8 *)obj, cursor, 9);
-        obj->f0D = (u8) obj->f0D + 1;
+        obj->f0D = obj->f0D + 1;
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A04C);
-#endif
 
 /* Select paired script 0x0A once when state is zero, then advance state.
  * The object and script contents are not identified. */
@@ -619,13 +593,9 @@ void func_8010A168(StgRec *obj) {
 }
 
 /* Select paired scripts and animations, and reset f0D for animation changes,
- * at specific values of D_800C4C58. The object and script contents are not identified.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
-#ifdef NON_MATCHING
+ * at specific values of D_800C4C58. The object and script contents are not identified. */
 void func_8010A1B4(StgRec *obj) {
-    /* device: early address held across calls (D7), refused */
-    St19Ent *cursor = (St19Ent *)((u8 *)obj + 0x4E0); /* PS1-layout */
+    St19Ent *cursor = (St19Ent *)obj->f4E0;
 
     switch (D_800C4C58) {
     case 0x1E0:
@@ -665,9 +635,6 @@ void func_8010A1B4(StgRec *obj) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A1B4);
-#endif
 
 extern s32 D_8011BC88[];
 /* Reset both halfword-script cursors and select the same D_8011BC88 script for each.

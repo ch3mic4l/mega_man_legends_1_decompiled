@@ -565,7 +565,7 @@ extern s32 D_800BC7D4;
       nonzero; D_80137DF8 selects D_800BC7D4: 0 -> 0, 1 -> D_8012EF00[scratchpad halfword at +2, & 3] << 16.
    6: func_80101C24. */
 void func_801017C4(StgRec *arg0) {
-    u8 temp_v1;
+    u32 temp_v1;
 
     temp_v1 = arg0->f04;
     switch (temp_v1) {

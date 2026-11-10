@@ -301,6 +301,7 @@ void func_8010F628(StgRec *h) {
     StgTri2 loc;
 
     fx->kind |= 2;
+    /* NEEDED (formlint): f3 read by the switch and again for f09; cached, 12 differing lines. */
     switch (fx->f3) {
     case 0:
         fx->f14 = 0x3D48000E;
@@ -356,6 +357,7 @@ void func_8010F628(StgRec *h) {
         fx->f26 = 0;
         loc.lo = D_80100420;
         loc.hi = D_80100424;
+        /* NEEDED (formlint): the (u8) cast; without it 11 differing lines, size 656 -> 664 B. */
         fx->f24 = (u8)((s8 *)&loc)[*(s8 *)&fx->f0C];
         fx->f0C = *((s8 *)&loc + *(s8 *)&fx->f0C + 8);
         fx->kind |= 0x20;

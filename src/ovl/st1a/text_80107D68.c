@@ -2098,16 +2098,14 @@ void func_8010BF50(ObjHdr *h) {
 }
 
 /* Init step of a stage object, called from func_8010BF50 in its f08 == 0 case: sets
- * bit 1 (mask 0x2) of f00, clears the animation state (fAC = 1, fAD = 0xFF), sets the scale
- * words (f158/f15C) to 0x200, zeroes sub[0], sets sub[1] to 1, then sets f08 = 1 and
- * clears f09, state and f0B. sub is the sub-record halfword pair at the record's sub field. */
-#ifdef NON_MATCHING
+ * mask 0x2 of f00, the scale (f158, f15C) to 0x200, the colour f15E to 0x4210, f78 = 0, fAC = 1,
+ * fAD = 0xFF, zeroes sub[0], sets sub[1] to 1, then sets f08 = 1 and clears f09, state and f0B.
+ * sub is the sub-record halfword pair at the record's sub field. */
 void func_8010C1C8(StgRec *rec, s16 *sub) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f78 = 0;
     rec->fAC = 1;
     rec->fAD = 0xFF;
@@ -2118,9 +2116,6 @@ void func_8010C1C8(StgRec *rec, s16 *sub) {
     rec->state = 0;
     rec->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010C1C8);
-#endif
 
 /* When the halfword arg1[1] is 0: f114 = 7 and return. Otherwise, when f0E has none of mask 0x03,
  * f114 = 8 if it was 7, else 7. Then, for any nonzero arg1[1], f0E is incremented. */

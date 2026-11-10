@@ -2505,7 +2505,7 @@ extern u32 D_8010C980[];
 void func_80104CB8(StgRec *obj) {
     u8 anim;
 
-    obj->fAD = (u8)obj->fAC;
+    obj->fAD = obj->fAC;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
@@ -2515,7 +2515,7 @@ void func_80104CB8(StgRec *obj) {
     if (obj->f368 & 1) {
         func_80031824((u8 *)obj);
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
-        obj->f368 = (u16)(obj->f368 & 0xFFFE);
+        obj->f368 = obj->f368 & 0xFFFE;
     }
     anim = obj->fAC;
     if (obj->fAD != anim) {

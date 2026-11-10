@@ -1284,6 +1284,7 @@ void func_80104E64(StgRec *rec) {
     s32 hit;
     s32 h;
     s32 d;
+    s32 y;
 
     switch (rec->state) {
     case 0:
@@ -1314,7 +1315,8 @@ void func_80104E64(StgRec *rec) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
-        d = rec->pos.y - ((StgMove *)rec)->pos2.y;
+        y = rec->pos.y;
+        d = y - ((StgMove *)rec)->pos2.y;
         if (d >= 0x21) {
         ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
         ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
@@ -1322,7 +1324,7 @@ void func_80104E64(StgRec *rec) {
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             return;
         }
-        if (d >= 0 ? d >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) { /* |d| > 0x20; the first test above already took the positive side */
+        if (d >= 0 ? d >= 0x21 : ((StgMove *)rec)->pos2.y - y >= 0x21) { /* |d| > 0x20; the first test above already took the positive side */
             rec->f56 = (rec->f56 + 0x800) & 0xFFF;
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;

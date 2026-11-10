@@ -556,7 +556,7 @@ void func_80111CAC(StgRec *r) {
     /* Required for matching: the two speed word stores (four assignments to f44/f46/f48/f4A change eight listing lines and grow the function from 184 to 192 bytes). */
     *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
     *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
     r->f00 |= 6;
@@ -694,7 +694,7 @@ void func_80112098(StgRec *obj) {
     obj->f58 = 0;
     *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     *(u32 *)((u8 *)obj + 0x70) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
     obj->f00 |= 6;
@@ -711,7 +711,7 @@ void func_80112098(StgRec *obj) {
     obj->f10 = (s32)PS1_A(D_80117430);
     obj->f08 = 1;
     obj->f09 = 0;
-    *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+    STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     obj->fB4 = 0x808080;
     func_80112190(obj);
 }
@@ -724,7 +724,7 @@ void func_80112190(StgRec *rec) {
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
     if (*(u16 *)&rec->fBC & 1) {
         rec->f09 = 0;
-        *(u16 *)&rec->state = 0;
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         *(u16 *)&rec->fBC = *(u16 *)&rec->fBC & 0xFFFE;
     }
 }
