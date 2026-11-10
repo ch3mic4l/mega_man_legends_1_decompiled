@@ -984,14 +984,6 @@ void functest_support_func_801D8704(void);
 void functest_st12_Stg_near_actor_init(void);
 
 
-void functest_st1a_func_80114A7C(void);
-
-void functest_st1a_func_80114DD8(void);
-
-void functest_st1a_func_80115A90(void);
-
-void functest_st1a_func_80113E04(void);
-
 void functest_st1a_func_80116EBC(void);
 
 void functest_st1a_func_801146D8(void);

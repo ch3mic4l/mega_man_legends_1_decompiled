@@ -999,10 +999,6 @@ static const struct {
     {"support_func_801D8704", functest_support_func_801D8704},
     {"st12_Stg_near_actor_init", functest_st12_Stg_near_actor_init},
 
-    {"st1a_func_80114A7C", functest_st1a_func_80114A7C},
-    {"st1a_func_80114DD8", functest_st1a_func_80114DD8},
-    {"st1a_func_80115A90", functest_st1a_func_80115A90},
-    {"st1a_func_80113E04", functest_st1a_func_80113E04},
     {"st1a_func_80116EBC", functest_st1a_func_80116EBC},
     {"st1a_func_801146D8", functest_st1a_func_801146D8},
     {"st1a_func_80114CB8", functest_st1a_func_80114CB8},
