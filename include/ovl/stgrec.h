@@ -6,6 +6,7 @@
  * the duplicate handler families of every stage overlay; fields keep their offset as name until their use is
  * understood. Byte-offset access to this record belongs here, not in the handlers (CLAUDE.md C7). */
 #include "ps1ptr.h"
+#include "ps1ops.h"
 #include "psyq/libgte.h"
 #include "stgpos.h"
 
@@ -499,18 +500,10 @@ STATIC_ASSERT(STG_OFF(StgRec, f570) == 0x570, stgrec_off_f570);
 #define STG_SET_SCALEZ_COLOUR(rec, z, colour) (*(u32 *)&(rec)->f15C = (u32)(z) | ((u32)(colour) << 16))
 #endif
 
-/* STG_SET_HALF_PAIR / STG_SET_BYTE_PAIR: set two adjacent fields of one record together; the original writes the pair
- * as one store (word over two halfwords, halfword over two bytes). Ruling of 2026-11-08 (docs/lane-rules.md), built
- * like STG_SET_SCALEZ_COLOUR: PS1 one store with the cast only here, PC two plain stores. Limits: both fields on the
- * same base, adjacent, the pair aligned, no negative low half. Hand-written cast stores stay refused (devicelint D14);
- * there is no macro for a wide store that names one field. */
-#ifdef VERSION_PC
-#define STG_SET_HALF_PAIR(lo_field, hi_field, lo, hi) ((lo_field) = (lo), (hi_field) = (hi))
-#define STG_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) ((lo_field) = (lo), (hi_field) = (hi))
-#else
-#define STG_SET_HALF_PAIR(lo_field, hi_field, lo, hi) (*(u32 *)&(lo_field) = (u32)(lo) | ((u32)(hi) << 16))
-#define STG_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) (*(u16 *)&(lo_field) = (u16)((u32)(lo) | ((u32)(hi) << 8)))
-#endif
+/* STG_SET_HALF_PAIR / STG_SET_BYTE_PAIR: the stage names of PS1_SET_HALF_PAIR / PS1_SET_BYTE_PAIR (include/ps1ops.h;
+ * ruling of 2026-11-08, limits there). Hand-written cast stores stay refused (devicelint D14). */
+#define STG_SET_HALF_PAIR(lo_field, hi_field, lo, hi) PS1_SET_HALF_PAIR(lo_field, hi_field, lo, hi)
+#define STG_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) PS1_SET_BYTE_PAIR(lo_field, hi_field, lo, hi)
 
 /* The four box halfwords of an actor slot at +0x318 of the record (f4 is StgRec f31C, f6 is f31E; PS1-layout). */
 typedef struct { s16 f0, f2, f4, f6; } StgBox318;
@@ -697,29 +690,31 @@ typedef struct {
 } StgRec89;
 STATIC_ASSERT(sizeof(StgRec89) == 0x8A, stgrec89_size);
 
-/* A record initialised from a table entry (PS1-layout): the entry's word goes to +4, the three bytes from 0x0C are cleared / set to -1. */
+/* A record initialised from a table entry (PS1-layout). One initialiser sends the entry's word to +4 and clears / sets to -1
+ * the three bytes from 0x0C, the other the word to +8 and the bytes from 0x0F (the two halves of one 0x14-byte record).
+ * StgInitA and StgInitB are the names the two initialisers' prototypes use (m7-d16main1: once two views, now one type). */
 typedef struct {
     s16 f00;        /* 0x00 */
     s16 f02;        /* 0x02 */
     u32 f04;        /* 0x04 */
-    u8 pad8[0x4];
+    u32 f08;        /* 0x08 */
     u8 fC;          /* 0x0C */
     s8 fD;          /* 0x0D */
     u8 fE;          /* 0x0E */
-    u8 pad0F[0x5];  /* 0x0F: the record goes on as the StgInitB view (0x14 bytes) */
-} StgInitA;
-STATIC_ASSERT(sizeof(StgInitA) == 0x14, stginita_size);
-
-/* The same initialisation on a record whose word is at +8 and the bytes from 0x0F (PS1-layout). */
-typedef struct {
-    u8 pad0[0x8];
-    u32 f08;        /* 0x08 */
-    u8 padC[0x3];
     u8 fF;          /* 0x0F */
     s8 f10;         /* 0x10 */
     u8 f11;         /* 0x11 */
-} StgInitB;
-STATIC_ASSERT(sizeof(StgInitB) == 0x14, stginitb_size);
+    u8 pad12[0x2];
+} StgInit;
+STATIC_ASSERT(sizeof(StgInit) == 0x14, stginit_size);
+#ifndef VERSION_PC /* as for StgRec above */
+STATIC_ASSERT(STG_OFF(StgInit, f08) == 0x08, stginit_off_f08);
+STATIC_ASSERT(STG_OFF(StgInit, fC) == 0x0C, stginit_off_fC);
+STATIC_ASSERT(STG_OFF(StgInit, fF) == 0x0F, stginit_off_fF);
+STATIC_ASSERT(STG_OFF(StgInit, f11) == 0x11, stginit_off_f11);
+#endif
+typedef StgInit StgInitA;
+typedef StgInit StgInitB;
 
 /* The motion block of the same record, for the handlers that copy it as a whole (PS1-layout: offsets in the comments; StgRec's f38 and
  * f40 overlap fix2: f38 covers its y and z, f40 is its w). Seen copied as pos2 = pos, fix2 = fix and rot2 = rot. */
