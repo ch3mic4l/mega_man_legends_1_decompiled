@@ -302,11 +302,11 @@ static void model(u8 *im, Log *l, unsigned flaw, int count) {
             a = flaw == 8 ? a56 : rd16s(r + 0x56) + 0x800; /* PS1-layout */
             event(FTG_RSIN, a, 0, 0);
             s = ret_sin;
-            wr16(r + 0x360, rd16(r + 0x360) + (u32)((s * 100) >> (flaw == 7 ? 11 : 12))); /* PS1-layout */
+            wr16(r + 0x360 /* PS1-layout */, rd16(r + 0x360) + (u32)((s * 100) >> (flaw == 7 ? 11 : 12))); /* PS1-layout */
             a = flaw == 8 ? a56 : rd16s(r + 0x56) + 0x800; /* PS1-layout */
             event(FTG_RCOS, a, 0, 0);
             s = ret_cos;
-            wr16(r + 0x364, rd16(r + 0x364) + (u32)((s * 100) >> 12)); /* PS1-layout */
+            wr16(r + 0x364 /* PS1-layout */, rd16(r + 0x364) + (u32)((s * 100) >> 12)); /* PS1-layout */
             if (flaw != 9)
                 f01 = r[1]; /* PS1-layout */
             attr = flaw == 1 ? (s32)rd16(r + 0x35C) : rd16s(r + 0x35C); /* PS1-layout */
@@ -354,7 +354,7 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     default: r[0x74] = (u8)(0x80u | RB()); break; /* PS1-layout */
     }
     sel /= 3u;
-    wr16(r + 0x348, (rd16(r + 0x348) & ~3u) | (sel % 4u)); /* PS1-layout */
+    wr16(r + 0x348 /* PS1-layout */, (rd16(r + 0x348) & ~3u) | (sel % 4u)); /* PS1-layout */
     sel /= 4u;
     /* the height pair: y and the probe's result (random upper half) at an edge distance d = y - gs; a quarter with y near the s16 top for the + 0x28 wrap */
     d = dist[sel % NDIST];
