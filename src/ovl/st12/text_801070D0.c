@@ -413,8 +413,8 @@ void func_80107858(StgRec *obj) {
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
     obj->f54 = 0;
     obj->f58 = 0;
-    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
+    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
     *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout */
     obj->f70 = 0;
     *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
@@ -485,8 +485,8 @@ void func_80107A68(StgRec *obj) {
     switch (state_index) {
     case 0:
         obj->state = (u8)(record + 1);
-        *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+        STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
+        STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(obj)) {
