@@ -99,25 +99,17 @@ typedef struct {
 PS1_LAYOUT(St17SceneLink, 0xA4);
 extern StgPos D_80122B08[7];
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2, then switches on f08. Case 0 initialises (f00 |=
- * 2, func_8002F9C4(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200 then f15E = 0x4210, f78,
- * f44, f46, f48, f0C and f0D = 0, func_800322A8(record, 9, 0), f08++), stores func_80105A0C(record, 3,
- * D_80122B08) in the scene word at +0xA0 and sets mask 0x20 in f06 of the record at that address.
- * Case 1 calls func_80032488. Case 3 sets f58 = 0x28, calls func_80032538 and func_800334C4, f08++.
- * Case 4 adds 0xA to f58 when the scene word at +0x10 has mask 0x08 set, else subtracts 0xA; when
- * that word equals 0x5A it sets f44 = -0x14, f46 = 0x40, f4E = 4, f48 = -0x140, f50 = -4 and f08++;
- * then calls func_80032538 and func_800334C4. Case 5 integrates f48, f58, pos.x, f46 and pos.y (f48
- * += f50, f58 += f48 >> 4, pos.x += f44, f46 += f4E, pos.y += f46 >> 4), adds 0xF to pos.z,
- * rebuilds fix from pos << 16 and calls func_80032538 and func_800334C4. After the switch, for each
- * of the 7 entries of D_8011BDC8 it rotates the vector by the matrix of the rot at +0x54 and stores
- * pos plus the result in D_80122B08[i]. */
+/* Per-frame step of a stage object (ObjCall handler): saves pos/fix/rot to pos2/fix2/rot2 and runs state f08: 0 initialises it
+ * and keeps the record func_80105A0C makes in the scene word fA0 (mask 0x20 set in its f06); 3 sets f58; 4 steps f58 by mask 0x08
+ * of the scene counter f10 and, at f10 == 0x5A, sets the f44..f50 speeds; 5 integrates them into pos. Then the 7 points D_80122B08
+ * get pos plus D_8011BDC8 rotated by rot. The object kind is not known, so the name stays. */
 void func_8010C36C(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
-    MATRIX m;
-    SVECTOR v;
+    MATRIX rot_matrix;
+    SVECTOR rotated;
     SVECTOR *src;
     s32 i;
-    StgRec *obj;
+    StgRec *linked;
     St17SceneLink *scene = (St17SceneLink *)D_800C4C48;
 
     ((StgMove *)record)->pos2 = ((StgMove *)record)->pos;
@@ -139,8 +131,8 @@ void func_8010C36C(ObjHdr *h) {
         func_800322A8((u8 *)record, 9, 0);
         record->f08 = record->f08 + 1;
         scene->fA0 = func_80105A0C(record, 3, D_80122B08);
-        obj = PS1_P(StgRec, scene->fA0);
-        obj->f06 |= 0x20;
+        linked = PS1_P(StgRec, scene->fA0);
+        linked->f06 |= 0x20;
         break;
     case 1:
         func_80032488(record);
@@ -193,11 +185,11 @@ void func_8010C36C(ObjHdr *h) {
     }
     src = D_8011BDC8;
     for (i = 0; i < 7; i++) {
-        RotMatrixYXZ((SVECTOR *)((u8 *)record + 0x54) /* PS1-layout */, &m);
-        ApplyMatrixSV(&m, src, &v);
-        D_80122B08[i].x = record->pos.x + v.vx;
-        D_80122B08[i].y = record->pos.y + v.vy;
-        D_80122B08[i].z = record->pos.z + v.vz;
+        RotMatrixYXZ((SVECTOR *)((u8 *)record + 0x54) /* PS1-layout */, &rot_matrix);
+        ApplyMatrixSV(&rot_matrix, src, &rotated);
+        D_80122B08[i].x = record->pos.x + rotated.vx;
+        D_80122B08[i].y = record->pos.y + rotated.vy;
+        D_80122B08[i].z = record->pos.z + rotated.vz;
         src++;
     }
 }
@@ -215,7 +207,7 @@ void func_8002F9EC(u8 *, u8 *);
 
 /* Object handler: copies the motion block to its previous values, initialises on the first call, eases the vertical offset f48 towards 0 (or sets it to a lead depending on the height) and adds it to pos.z. */
 void func_8010C6DC(StgRec *obj, s32 *unused_1) {
-    s32 k;
+    s32 level;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
@@ -234,10 +226,10 @@ void func_8010C6DC(StgRec *obj, s32 *unused_1) {
         obj->f09 = 0;
         obj->f08 = obj->f08 + 1;
     }
-    k = obj->f0C;
-    if (k < 5) {
-        if (((StgMove *)obj)->pos.z > k * 0x540 + 0x1E00) {
-            obj->f48 = -((5 - k) * 4);
+    level = obj->f0C;
+    if (level < 5) {
+        if (((StgMove *)obj)->pos.z > level * 0x540 + 0x1E00) {
+            obj->f48 = -((5 - level) * 4);
         } else if (obj->f48 < 0) {
             obj->f48 = obj->f48 + 8;
             if (obj->f48 > 0) {
@@ -330,19 +322,11 @@ typedef struct {
 PS1_LAYOUT(StgOfs, 8);
 extern StgOfs D_8011BE40[];
 
-/* Initialiser. Sets f00 |= 0x42, calls func_8002F9EC(rec, 0), f158 = 0x0C000C00 and the word at
- * +0x15C = 0xC00. Takes the entry whose address is the word at D_8009884C + f02 * 4. For i = 0..11
- * stores a halfword (a byte of the entry << 4: ent[8] for i = 9, ent[0xA] for i = 0 and 10,
- * ent[0xB] for i = 1 and 11, ent[0xC] for i = 2, else ent[0xD]) at +0xA0 + i * 2, copies it to
- * +0xB8 + i * 2, clears the two words of links[i] and sets the byte f130[i] to 0xFF. fB0, fB2 and
- * f6E get the sum of the halfwords at +0xB8, +0xBA, +0xBC and +0xCA. Then calls func_8010EBC0(rec,
- * buf, 0xC, 0x4210), fills 16 points at +0x20 with D_8011BE40[i] + pos, stores ent[9] at +0x1E,
- * func_80105A0C(rec, 0, buf + 0x20) at +0xC and the address of Stg_row_table_alloc(rec, 1, buf +
- * 0x38) at +0x10, sets the halfword at +0x14 to 2, clears the counters and flags of the buffer (+4,
- * +8, +0x18, +0x1A, +0x1F, +0x13C..+0x142, +0x144), calls func_80036478 on buf + 0x148, and sets
- * fAD = 0xFF, f08 = 1 and zeroes f0C, f44, f46, f48, f4C, f4E, f50, f78, fAC, f09, state and f0B. */
-void func_8010C994(StgRec *rec, s32 *h) {
-    StgPointsExt *buf = (StgPointsExt *)h;
+/* Init state of a stage object with a point block: scale, flags, twelve halfwords of the block (and their copies) from bytes of
+ * the D_8009884C entry for f02, four of them summed into fB0/fB2/f6E, 16 points D_8011BE40 + pos, two linked records (func_80105A0C,
+ * Stg_row_table_alloc), cleared counters; f08 = 1. The object kind is not known, so the name stays. */
+void func_8010C994(StgRec *rec, s32 *block) {
+    StgPointsExt *buf = (StgPointsExt *)block;
     s16 i; /* a signed halfword: the asm sign-extends it with an sll/sra pair by 0x10 on each use (an s32 index changes the code and the size) */
     u8 *ent;
     s32 sum;
