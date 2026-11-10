@@ -65,8 +65,6 @@ void functest_st17_func_801098B4(void);
 void functest_st17_func_801098D4(void);
 void functest_st1a_func_80111F40(void);
 void functest_st1a_func_80111F60(void);
-void functest_st1a_func_80117910(void);
-void functest_st1a_func_80117930(void);
 void functest_st19_func_80111C08(void);
 void functest_st17_func_80117AA4(void);
 void functest_st0c_func_80101350(void);
@@ -1205,8 +1203,6 @@ static const struct {
     {"st17_func_801098D4", functest_st17_func_801098D4},
     {"st1a_func_80111F40", functest_st1a_func_80111F40},
     {"st1a_func_80111F60", functest_st1a_func_80111F60},
-    {"st1a_func_80117910", functest_st1a_func_80117910},
-    {"st1a_func_80117930", functest_st1a_func_80117930},
     {"st19_func_80111C08", functest_st19_func_80111C08},
     {"st17_func_80117AA4", functest_st17_func_80117AA4},
     {"st0c_func_80101350", functest_st0c_func_80101350},

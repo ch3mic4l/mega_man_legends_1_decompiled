@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets and values read by hand from the asm. */
 /* Equivalence test of the 32-byte FUNCTIONAL table helpers `f(rec, i)` of st17 (func_80107478, func_80107498, func_801084C4, func_801084E4, func_801098B4,
- * func_801098D4: src/ovl/st17/text_8010702C.c, text_80109334.c) and st1a (func_80111F40, func_80111F60, func_80117910, func_80117930: src/ovl/st1a/text_8010C530.c,
- * text_80113460.c). The asm of each, with a byte pair B and a word offset W of its own:
+ * func_801098D4: src/ovl/st17/text_8010702C.c, text_80109334.c) and st1a (func_80111F40, func_80111F60: src/ovl/st1a/text_8010C530.c).
+ * st1a func_80117910 and func_80117930 (text_80113460.c) are MATCHING; their cases left with m7-retry23d. The asm of each, with a byte pair B and a word offset W of its own:
  *   byte rec+B = 0; v = the word TAB[i] (i shifted left by 2 and added to the table, so i is signed); byte rec+B+1 = 0; word rec+W = v.
- * Shapes: (B 4, W 8) 80107478, 801084C4, 801098B4; (B 6, W 0xC) 80107498, 801084E4, 801098D4; (B 8, W 0) 80111F40, 80117910; (B 0xA, W 4) 80111F60, 80117930.
+ * Shapes: (B 4, W 8) 80107478, 801084C4, 801098B4; (B 6, W 0xC) 80107498, 801084E4, 801098D4; (B 8, W 0) 80111F40; (B 0xA, W 4) 80111F60.
  * The members of one shape have the same asm but for the table (the run_cases below).
  * Expectations: `model()` replays the asm on a copy of ps1ram; the whole image must equal the C's. Model-only controls (each must differ from the asm on at least three
  * cases): byte B+1 left alone, byte B left alone, the word from TAB[i + 1], the word at W + 4, i scaled by 2, the word stored as a halfword. */
@@ -29,11 +29,9 @@ void st17__func_801098B4(u8 *, s32);
 void st17__func_801098D4(u8 *, s32);
 void st1a__func_80111F40(StgRec *, s32);
 void st1a__func_80111F60(StgRec *, s32);
-void st1a__func_80117910(StgRec *, s32);
-void st1a__func_80117930(StgRec *, s32);
 
 extern u32 D_8011B618[], D_8011B63C[], D_8011B820[], D_8011B83C[], D_8011BACC[], D_8011BAEC[];
-extern u32 D_80132164[], D_801321B8[], D_80132B2C[], D_80132BAC[];
+extern u32 D_80132164[], D_801321B8[];
 
 #define REC 0x001F0000u
 #define NFLAW 7
@@ -49,8 +47,6 @@ static void w_98B4(u8 *r, s32 i) { st17__func_801098B4(r, i); }
 static void w_98D4(u8 *r, s32 i) { st17__func_801098D4(r, i); }
 static void w_1F40(u8 *r, s32 i) { st1a__func_80111F40((StgRec *)r, i); }
 static void w_1F60(u8 *r, s32 i) { st1a__func_80111F60((StgRec *)r, i); }
-static void w_7910(u8 *r, s32 i) { st1a__func_80117910((StgRec *)r, i); }
-static void w_7930(u8 *r, s32 i) { st1a__func_80117930((StgRec *)r, i); }
 
 static u32 rd32(const u8 *p) {
     u32 v;
@@ -142,5 +138,3 @@ void functest_st17_func_801098B4(void) { run_case(w_98B4, D_8011BACC, 4, 8, 0x10
 void functest_st17_func_801098D4(void) { run_case(w_98D4, D_8011BAEC, 6, 0xC, 0x1098D4u); }
 void functest_st1a_func_80111F40(void) { run_case(w_1F40, D_80132164, 8, 0, 0x111F40u); }
 void functest_st1a_func_80111F60(void) { run_case(w_1F60, D_801321B8, 0xA, 4, 0x111F60u); }
-void functest_st1a_func_80117910(void) { run_case(w_7910, D_80132B2C, 8, 0, 0x117910u); }
-void functest_st1a_func_80117930(void) { run_case(w_7930, D_80132BAC, 0xA, 4, 0x117930u); }
