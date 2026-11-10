@@ -136,6 +136,14 @@ static int64_t reg_off(int r) {
     return (int64_t)rv.reg[r] * ADDR_UNIT;
 }
 
+/* The IIR write of SAME and DIFF. [P] the formula (in + [d]*vWALL - [m-2])*vIIR + [m-2]; [R] its rounding (D9 S20, recording R3:
+ * psx-spx gives none): the product with vIIR and the one with 8000h - vIIR are floored apart, (in + [d]*vWALL)*vIIR + [m-2]*(8000h
+ * - vIIR). Every SAME/DIFF pair of R3's newest steps (324) fits this form; one floor over the difference fits 209
+ * (docs/sound-d9-reverb.md, "Work area: native against R3"). */
+static int64_t iir(int64_t in, s32 wall_src, s32 prev, s32 viir, s32 vwall) {
+    return vmul(in + vmul(wall_src, vwall), viir) + vmul(prev, 0x8000 - viir);
+}
+
 /* One channel's 22,050 Hz step, c = 0 left, 1 right: the formula's expressions, the memory accesses in the order of "Reverb
  * Computation Order". input is the resampled mix. Returns the reverb output before the output resampler. */
 static s32 step(int c, s32 input) {
@@ -147,10 +155,10 @@ static s32 step(int c, s32 input) {
     s32 diff_prev, comb1, comb2, comb3, comb4, apf1, apf2;
     int64_t lout, stage;
 
-    wr(reg_off(R_MSAME + c), vmul(in + vmul(dsame, vwall) - same_prev, viir) + same_prev);
+    wr(reg_off(R_MSAME + c), iir(in, dsame, same_prev, viir, vwall));
     diff_prev = rd(reg_off(R_MDIFF + c) - 2);
     comb1 = rd(reg_off(R_MCOMB1 + c));
-    wr(reg_off(R_MDIFF + c), vmul(in + vmul(ddiff, vwall) - diff_prev, viir) + diff_prev);
+    wr(reg_off(R_MDIFF + c), iir(in, ddiff, diff_prev, viir, vwall));
     comb2 = rd(reg_off(R_MCOMB2 + c));
     comb3 = rd(reg_off(R_MCOMB3 + c));
     comb4 = rd(reg_off(R_MCOMB4 + c));
