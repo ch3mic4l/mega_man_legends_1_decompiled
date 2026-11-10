@@ -455,26 +455,25 @@ extern u8 D_80125278[];
  * func_8002F9C4(record, &f03), f158 = 0x02000200, the word at +0x15C = 0x200, f32C = 0x5E, the word at +0x364 = &D_80125278 + f03 * 0x50,
  * f36A = f32E & 1. f6E = byte 8 of the entry D_80098844[f02] * 0x10; fB0 and fB2 = f6E; f78 = &D_8012526C. f08 = 3 when mask 0x10
  * of f0C is set, else 1; f09, state and f0B = 0. Ends with func_800322A8(record, 4, 0) and f15E = 0x4210. */
-#ifdef NON_MATCHING
 void func_80110CFC(StgRec *r) {
     s32 hp;
 
     r->f54 = 0;
     r->f58 = 0;
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     r->f00 |= 2;
-    func_8002F9C4((u8 *)r, (u8 *)r + 3); /* PS1-layout */
+    func_8002F9C4((u8 *)r, &r->f03);
     r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f32C = 0x5E;
-    *(u32 *)((u8 *)r + 0x330) = 0; /* PS1-layout: a word over f330 and f332 */
-    *(u32 *)((u8 *)r + 0x334) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f330, r->f332, 0, 0);
+    STG_SET_HALF_PAIR(r->f334, r->f336, 0, 0);
     r->f340 = 0;
     r->f344 = 0;
-    *(u32 *)&r->f354 = 0;
+    STG_SET_HALF_PAIR(r->f354.x, r->f354.y, 0, 0);
     *(u8 *)&r->f36C = 0;
     *(u8 *)((u8 *)r + 0x36B) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x364) = PS1_A(D_80125278) + r->f03 * 0x50; /* PS1-layout: a pointer word over f364 and f366 */
+    STG_SET_HALF_PAIR_WORD(r->f364, r->f366, PS1_A(D_80125278) + r->f03 * 0x50);
     *(u8 *)&r->f36A = r->f32E & 1;
     hp = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 0x10;
     r->f78 = PS1_A(D_8012526C);
@@ -492,9 +491,6 @@ void func_80110CFC(StgRec *r) {
     func_800322A8((u8 *)r, 4, 0);
     r->f15E = 0x4210;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_80110CFC);
-#endif
 
 /* Mode handler. When mask 2 of f32C is set calls func_80111DF0(record); calls the handler D_8012525C[f09]. Unless mask 0x200 of f32C
  * is set or f09 is 3: calls func_80111A30(record) when mask 0x80 of f32C is set and the word at +0x360 is below 0x800, else
