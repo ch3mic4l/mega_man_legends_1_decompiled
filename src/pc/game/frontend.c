@@ -150,6 +150,42 @@ int pc_frontend_set_scale(PcFrontendOptions *o, const char *n, char *err, size_t
     return 0;
 }
 
+int pc_frontend_add_late(PcFrontendOptions *o, const char *text, char *err, size_t err_size) {
+    char part[3][16];
+    unsigned v[3];
+    const char *p = text;
+    int k;
+
+    if (o->nlate >= PC_FRONTEND_MAX_LATE) {
+        set_err(err, err_size, "--test-late: at most 4");
+        return -1;
+    }
+    for (k = 0; k < 3; k++) {
+        size_t n = strcspn(p, ":");
+
+        if (n == 0 || n >= sizeof(part[k]) || (k < 2 ? p[n] != ':' : p[n] != 0)) {
+            set_err(err, err_size, "--test-late is not FIRST:COUNT:US");
+            return -1;
+        }
+        memcpy(part[k], p, n);
+        part[k][n] = 0;
+        if (parse_count(part[k], &v[k]) != 0) {
+            set_err(err, err_size, "--test-late is not FIRST:COUNT:US (each a count of at least 1)");
+            return -1;
+        }
+        p += n + (k < 2);
+    }
+    if (v[2] > 10000000u) {
+        set_err(err, err_size, "--test-late: US is at most 10000000");
+        return -1;
+    }
+    o->late_first[o->nlate] = v[0];
+    o->late_count[o->nlate] = v[1];
+    o->late_us[o->nlate] = v[2];
+    o->nlate++;
+    return 0;
+}
+
 int pc_frontend_wanted(const PcFrontendOptions *o) {
     return o->window || o->ndumps > 0;
 }
@@ -307,6 +343,16 @@ static void on_vblank(u32 vblank) {
         static u8 rgb[PC_DISPLAY_RGB_MAX];
         size_t n = pc_display_rgb(gpu_soft_vram(), &area, rgb, sizeof(rgb));
 
+        if (f->o.nlate > 0) {
+            uint64_t late = 0;
+
+            for (i = 0; i < f->o.nlate; i++) {
+                if (vblank >= f->o.late_first[i] && vblank - f->o.late_first[i] < f->o.late_count[i]) {
+                    late += (uint64_t)f->o.late_us[i] * 1000u;
+                }
+            }
+            pc_video_set_late(f->video, late);
+        }
         if (pc_video_pump(f->video)) {
             printf("pc_game: window closed\n");
             fflush(stdout);

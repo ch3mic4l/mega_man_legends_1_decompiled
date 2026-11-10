@@ -27,6 +27,8 @@ s16 pc_snd_seq_open_sized(u32 addr, u32 length, s16 bank, s16 count, int sep);
 /* Inspection of programmed voices and dispatched events, independent of the renderer's release state. */
 int pc_snd_seq_voice(int voice, PcSpuVoice *params);
 u32 pc_snd_seq_event_count(int access, int sequence);
+/* the CC99 loop rewinds of a sequence since its play (D9 S16, the census) */
+u32 pc_snd_seq_rewind_count(int access, int sequence);
 typedef void (*PcSndSeqObserver)(int access, int sequence, u32 sound_tick, u8 status, u8 a, u8 b);
 void pc_snd_seq_observe(PcSndSeqObserver observer);
 

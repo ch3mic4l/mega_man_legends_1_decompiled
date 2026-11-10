@@ -1056,14 +1056,34 @@ An API event that changes the voices (a key-on, a register write; the libspu/lib
   accumulator (anchor and remainder); `pc_sound_reset` restarts all of it at the current tick and keeps the sink.
 - Time never runs back in the CD model; if it did, the accumulator re-anchors without rendering.
 
-**XA into the sink.** The drive's XA sink already gives `CdMix`-processed stereo (`pc_xa_mix`) at 37,800 or 18,900 Hz.
-`pc_xa_to_sound` (a `PcXaOutFn`, `user` = a `PcXaResampler`) resamples it and calls `pc_sound_cd_input`: no second volume step, no
-global mono, and `pc_xaplay`'s own stream is untouched. **The resampler is ours** [A]: psx-spx is silent on host resampling.
-Exact rational, 44,100 / 37,800 = 7/6 and 44,100 / 18,900 = 7/3 (U = 7, D = 6 or 3): after `in` input frames at one rate the
-output count is floor(in · 7 / D) whatever the burst sizes; output frame m is the input at input time (m + 1) · D / 7 − 1,
-**linear** between its two neighbours (one input frame of latency; frame −1 is the last frame before, 0 at the start), rounded
-to the nearest, half away from zero (with a divisor of 7 no tie occurs). Pieces of at most 1,024 frames. A rate change restarts
-the counts at the new rate and carries the last frame; any other rate is dropped.
+**XA into the sink** (the conversion since m7-sndxa1 r2; before it, linear interpolation of ours). `pc_xa_to_sound` (a
+`PcXaRawFn`, `user` = a `PcXaResampler`) takes the decoder's output at 37,800 or 18,900 Hz, mono or stereo, before the volume
+matrix; converts it to 44,100 Hz with **psx-spx's "25-point Zigzag Interpolation"** (CDROM format chapter: `Output37800Hz`, a
+32-entry ring, a six-step counter, seven outputs per six inputs from `ZigZagInterpolate(p, Table1..Table7)`, 29 taps each,
+`/8000h` per term, `MinMax`); the seven tables are written from the document's table in `src/pc/cd/xa.c`); applies `pc_xa_mix`
+at the volumes `CdMix` last stored to each 44,100 Hz piece; and calls `pc_sound_cd_input`: no second volume step, no global
+mono, and `pc_xaplay`'s own stream (SDL's resampler) is untouched. Pieces of at most 1,024 frames. After n frames at 37,800 Hz
+from a reset the output count is floor(n / 6) · 7 (18,900 Hz: floor(2n / 6) · 7) whatever the burst sizes; a sector (2,016 or
+4,032 frames per side) is a multiple of six, so a 37,800 Hz stereo sector gives 2,352 frames, as before. Other rates and channel
+counts are dropped. Where psx-spx is silent:
+
+- [A] one ring per output side; a mono sample goes into both, so mono gives left = right.
+- [A] 18,900 Hz: each sample goes through `Output37800Hz` twice. psx-spx has no 18,900 Hz table or formula; it only
+  guesses ("two-step theory") that the hardware filters, then interpolates, and that 18,900 Hz "has lower-pitch zigzag, and gets
+  spread across about fifty 44100Hz samples". The doubled input does not reproduce that: an impulse spreads over 29 non-zero
+  output frames (the selftest's 18,900 Hz vector), as at 37,800 Hz. A measured 18,900 Hz response would replace this; the
+  game's XA in the door scene is 37,800 Hz (S15 figures below).
+- [A] `/8000h` is a floor (an arithmetic shift by 15), per term, as the ADPCM `/64` in the decoder.
+- [A] start-up (`pc_xa_resampler_reset`, at `pc_audio_install_xa`): rings zero, p = 0, sixstep = 6 (psx-spx: the counter is
+  "uninitialized random" on power-up). Nothing is cleared at a rate change, a channel-mode change, a new file or channel, or a
+  seek: the rings, p and the counter carry (psx-spx: a 900h-byte sector holds a multiple of six samples, so the counter is the
+  same before and after a sector).
+- [A] the volume matrix after the conversion: psx-spx resamples "the 37800Hz XA-ADPCM output" and gives ATV0..ATV3 as the
+  CD's output volumes (CD-DA at 44,100 Hz goes through them too), but does not state the order. Both steps are linear, so the
+  order shows only in rounding and saturation.
+- The tables as published: each table's taps sum to 73E5h..741Dh, a DC gain of about 0.906 (−0.86 dB). psx-spx says its
+  formula and table give "nearly correct results, but with small rounding errors in some cases"; kept as published, so a steady
+  level plays about 9 % below the linear resampler's.
 
 **What plugs in.** The sink (`PcSoundSink`, native state, C3) has three functions: `render(n)`, `cd_input(lr, n)`,
 `seq_tick()`. `pc_game`'s sink is the S5 adapter in `src/pc/sdl/audio.c` ("Sound output (D9 S7)"): `render` =
@@ -1072,9 +1092,13 @@ sequencer pass. S7 (SDL stream or WAV file) takes the frames `render` produced; 
 many frames exist.
 
 **Tests** (`pc_selftest`): `sound_clock_test.c` (the hour at four granularities, 735 per vblank, the carry across a clock reset,
-the hook order, a sync before an event, the suppressed modes, nested vblanks) and `xa_resample_test.c` (1 s at both rates,
-odd-length bursts equal to one burst, a two-tone input against an independent double-precision reading, the step and the
-rounding by hand, rate changes, the path into `cd_input`). Synthetic signals only.
+the hook order, a sync before an event, the suppressed modes, nested vblanks) and `xa_resample_test.c` (the impulse
+responses at 37,800 Hz stereo and 18,900 Hz mono worked by hand from psx-spx's table rows, a saturation through `MinMax`, 1 s at
+both rates, odd-length bursts equal to one burst, mono equal to stereo with left = right, the [A] carry across a rate change, the
+path into `cd_input` with `CdMix` applied after the conversion); `audio_sink_test.c` sends one synthetic sector per rate and
+channel mode through the sink `pc_audio_install_xa` installs and checks the drained frames against
+`tools/pc/xa_zigzag_ref.py sink`, a separate reading of the same psx-spx text with its own copy of the table. Synthetic signals
+only.
 
 ### Sound output (D9 S7)
 
@@ -1094,7 +1118,8 @@ is in the header) and `src/pc/runtime/wav_out.{h,c}` (the WAV writer, SDL-free).
 **Timeline.** Installed before the first vblank, after `pc_sound_reset()`, so the frames put are exactly floor(t · 49 / 10) of
 the run's ticks (735 a vblank). The output paces nothing: the virtual clock decides how many frames exist, and a put never
 blocks. At exit (any `exit()`, after the window closes, before SDL shuts down) one line on stderr:
-`pc_game: audio: F frames over T ticks from tick A (V vblanks); WAV data B bytes; device D frames, X dropped`.
+`pc_game: audio: F frames over T ticks from tick A (V vblanks); WAV data B bytes; device D frames, X dropped; xa_to_sink S (N
+without a sink, O filtered out), K decoded (Y frames), R reserved; CD in C frames, cd_dropped E` (the XA part since S15, below).
 
 **The phase** [P]. The vblank grid is fixed by the CD model's time, not by the install: `pc_clock_reset()` puts the first
 boundary at the next multiple of 150 ticks after `pc_cd_now()`, and the start-up before it has already moved the CD model's
@@ -1143,10 +1168,43 @@ the ring are unchanged:
   the vblank changes the voices from then on, so what it keys on sounds from the next interval's first frame and never reaches
   back into frames already put. `audio.c` is its only caller in `pc_game` (`pc_sndtest` drives it directly).
 
+**XA in `pc_game`** (D9 S15, task `sndxa1`). `pc_audio_install_xa` (`audio.h`), called by `pc_main.c` right after
+`pc_audio_install` (so only when there is an output; otherwise the drive's default sink counts and drops the sectors as before),
+installs the output's own `PcXaSink` as the drive's XA sink: `raw` = `pc_xa_to_sound` with the output's own `PcXaResampler`,
+no `out` (since sndxa1 r2). The chain is the drive's routing (Setmode bit 6 and the filter, "CD layer") -> the decoder -> psx-spx's
+zigzag conversion to 44,100 Hz ("XA into the sink" above) -> `pc_xa_mix` at the `CdMix` volumes -> `pc_sound_cd_input` -> this
+sink's `cd_input`: the SPU's CD FIFO at the SPU's CD volume
+(`SsSetSerialVol`). That is psx-spx's path for CD audio (the CD-ROM's audio volume matrix, then the SPU's CD Audio Input Volume,
+1F801DB0h); no other level is applied. [A] the SPU's CD Audio Enable (SPUCNT bit 0) is not modelled, so the CD input always mixes:
+the game's one `SsSetSerialAttr(0, 0, 1)` (start-up, `func_80019DE0`) turns the CD mix on and nothing turns it off. `pc_audio_close`
+puts the default sink back before it frees the output. The exit line's XA part: `xa_to_sink` and its parts are the drive's counters
+(`pc_cd_get_stats`, since the last `CdInit`), "decoded" and "reserved" the sink's, "CD in" the frames offered to the SPU's CD FIFO and
+`cd_dropped` the refused ones. `pc_xaplay` keeps its own stream (SDL's resampler); `pc_xacheck` and `pc_xatest` are unchanged.
+
+Measured (sndxa1, local headless runs, US disc, `tools/pc/game_run.py --frames 5600 --press cd:9+400 START --press cd:9+700 START
+-- --audio-wav ...`): `xa_to_sink 2763 (0 without a sink, 16921 filtered out), 2763 decoded (5570208 frames), 0 reserved; CD in
+6498576 frames, cd_dropped 0` (6,498,576 = 5,570,208 x 7 / 6). The same run without the sink has the same frames, ticks and vblanks
+(8,237,105 / 1,681,042 / 11,207) and `2763 without a sink`. Its WAV against this one, per vblank of 735 frames from the install: XA
+sounds in vblanks 456..6,596 (before the title) and 8,598..11,205 (after New Game, through the door scene to the run's end). The
+door scene (`door-pre` `cd:12+940` at vblank 10,405 to `door-end` `cd:12+1010` at 10,545) has XA in all 141 vblanks (RMS 715 with
+it, peak 2,778, 49 without; r1's linear resampler gave 788: the zigzag tables' DC gain, about 0.906, "XA into the sink"; the exit
+line's counts are the same with both resamplers, re-run sndxa1 r2), and runs stopped there count `xa_to_sink` 2,513 and 2,557: 44 sectors in 140 vblanks, one 37,800 Hz stereo stream
+at double speed (18.75 sectors a second). No Redux comparison yet: the start vblank and the level are S22's.
+
+**Test** (`pc_selftest`, `audio_sink_test.c`, `test_xa`; synthetic): after `pc_audio_install` + `pc_audio_install_xa` the drive
+holds `pc_xa_sink_sector` (`pc_cd_get_xa_sink`, a test getter); four hand-built sectors, one per rate and channel mode (37,800 /
+18,900 Hz, stereo / mono; every unit header 02h, the nibbles from two formulas: a varying signal), each given to that sink as the
+drive gives it, are decoded (2,016 or 4,032 frames), offered to the SPU (2,352 / 4,704 / 4,704 / 9,408 frames; the 4,096-frame CD
+queue refuses 0 / 608 / 608 / 5,312 of them) and play, at CD volume 7FFFh and main volume 3FFFh, as `tools/pc/xa_zigzag_ref.py sink`
+computes (frames 1,000..1,007 and an FNV-1a 32 of the 2,205 drained frames); the close restores the default sink; no output installs
+nothing. (Until sndxa1 r2 a constant-sample sector with the linear resampler's levels.) Hand mutants killed: a close that keeps
+the sink, a sink with no `out` (r1); r2: a sink with no `raw` (20 checks fail), `/8000h` as a truncation (11), sixstep starting at
+5 (15), `CdMix` left out after the conversion (1, `xa_resample_test.c`'s swapped impulse).
+
 Reverb: `docs/sound-d9-reverb.md` (S14; not yet measured against Redux). Since S8 the game's `SsSetMVol` sets the main volume and `SsSetSerialVol` the
 CD volume, and `SpuSetKeyOnWithAttr` keys its direct sounds (`libspu.c`): a headless `--audio-wav` run to the title and the menu
 (`libspu1`, 6,000 passes, local, the WAV not kept) is silent through the boot and the logos and sounds from the title's start
-(~114 s of virtual time) through the menu.
+(~114 s of virtual time) through the menu. Since S15 the XA streams sound too ("XA in `pc_game`" above: from vblank 456).
 
 **Tests of the adapter** (`pc_selftest`, `src/pc/selftest/audio_sink_test.c`; synthetic): a keyed voice through the clock and
 the sink is non-zero and bit-exact against `pc_spu_render` run directly, 735 × 4 bytes a vblank; no voice gives all zero and
@@ -1166,6 +1224,105 @@ the drop paths ran); the real callback
 (an unpaused dummy device fed a vblank at a time: no put waits, the callback takes frames, the counters add up); the ends, each
 in a forked child (SIGTERM after a publish, SIGTERM before an append, `ps1_fatal` after a publish: the header holds exactly the
 committed size, 16,096, 12,000 and 16,096 bytes, whole frames, and the file holds at least that plus 44). The selftest links `libpcsdl.a`, `libpcrt.a` and `libgame.a` and is built with `PC_REPO_ROOT`.
+
+### Output timing (D9 S17)
+
+D9 step S17 (`docs/sound-d9-plan.md`; task `sndsdl2`). **The rule** (the user, 2026-11-10): "Audio should slow down if the game
+slows down. The player shouldn't have the audio drop if the game slows." The game's virtual time stays exact (735 frames a vblank
+into the sink, S6) and nothing paces the game; the device plays what the game produced at the speed the game produced it. That is
+what emulators call dynamic rate control: the device side resamples the ring by a ratio r (input frames per device frame) that
+follows the ring's fill level. A slow game gives slower, lower audio instead of gaps; a short hitch is absorbed by the prefill.
+All of it is in the output stage (`src/pc/sdl/audio.c`, the device side of the ring): the sink, the ring's producer side and the
+WAV are unchanged, so `--audio-wav` and every headless run are bit-identical to before (a headless run opens no device and runs no
+controller).
+
+**Before.** A slow vblank under `--window` (`video.c` restarts its 60 Hz interval from now when it runs late) let the device run
+dry: SDL played silence in the middle of the sound, uncounted. Section (e) of the plan.
+
+**The design** [A] (the figures chosen by a simulation of the producer's 735-frame bursts against 1,024-frame device pulls with
+timing jitter, host/device clock drift of ±0.2 %, slow stretches of 25, 50 and 90 % and stalls; then checked by the selftest and
+the measured runs below):
+- **Where.** The SDL stream callback (SDL's audio thread) runs the controller and the resampler; the game thread never waits and
+  never calls SDL audio, as before. The ring's single-producer/single-consumer rule is kept: the consumer takes whole input frames
+  off the ring (`tail` is still the frames the device took) into a 4-frame history of its own.
+- **The resampler.** 4-point cubic Hermite (Catmull-Rom) interpolation per channel at the fractional read position, the result
+  rounded and clamped to s16. At r = 1 and phase 0 it returns the input frame itself.
+- **The target and the prefill.** The controller holds the ring's **trough** (the lowest fill over a window, not the mean: the
+  fill is a sawtooth of the game's 735-frame bursts against the device's pulls, and its minimum is the margin that matters) at a
+  target T: default **2,940 frames (4 vblanks, 66.7 ms)**. Playing starts (and restarts after a stall) when the ring holds the
+  **prefill, T + 1,470 frames** (6 vblanks, 100 ms; with T + 735 the start's trough sat below T and the start's swing lasted 3.3 s
+  outside ±0.5 % in the simulation, 1.1 s with T + 1,470); until then the device gets silence. The mean fill, the latency the ring
+  adds, comes out at about T + 900 frames (the sawtooth's half height); the device's own buffer comes on top.
+- **The latency option.** `pc_game --audio-latency MS` (with `--window` and its device; 20 to 180; without it T = 2,940) sets
+  T = MS × 44.1 frames (rounded down). A lower
+  value means less latency and less room for a hitch: the simulation at T = 1,470 (33 ms) gave ramped stalls at a 50 % slowdown.
+- **The control law**, once per block of 128 device frames (2.9 ms; the device's request is split into blocks, so the response
+  does not depend on SDL's request size): with fill = frames on the ring, the long trough L = the lowest fill at the last 64 block
+  starts (8,192 device frames, 186 ms) and the short trough S = the lowest of the last 17 (2,176 frames, 49 ms), the errors are
+  eL = (L − T) / T and eS = (S − T) / T. The gentle part acts on eL; the steep part only when eS leaves the band −0.4..+1.0
+  (x = eS + 0.4 below it, eS − 1.0 above it, else 0). An integrator I, the learned rate, moves by (0.1 × eL + 4 × x) × the block's
+  seconds (the eL term only once the long window is full) and stays in the bounds; r = I + 0.05 × eL + 1.0 × x, clamped to the
+  bounds. At full speed only the gentle part acts and r stays within about ±0.5 % of the game's rate over the device's (the
+  device's clock is never exactly the host's: SDL's dummy driver runs 0.45 to 0.55 % fast, so there r settles near 0.995; a
+  simulation with equal clocks: 0.995..1.004); a slowdown
+  drops the short trough out of the band and the steep part follows it within about 0.1 s; the integrator then holds the new
+  rate (the simulation's 25 % slow stretch settles at r = 0.796..0.803, 1 / 1.25 = 0.8) with the trough back at T.
+- **The bounds: r from 0.5 to 1.05.** Down to half speed (one octave lower) the audio slows with the game. Up to 5 % fast: enough
+  for clock drift (host vs device, typically under 0.1 %) and for draining the refill after a slow stretch ends.
+- **Below the lower bound** (a long stall: a paused or dragged window, a breakpoint, a game slower than half speed): when a block
+  starts with fewer than **408 frames** on the ring, the output fades out over **256 device frames** (5.8 ms, linear; the
+  watermark leaves the fade its frames at the highest ratio), then plays silence until the ring holds the prefill again, then
+  fades in over 256 frames with I reset to 1 and the windows cleared. That is a **stall**: counted, with the silent device frames.
+  Silence is right there; the ramps keep it free of clicks. A game slower than half speed gets cycles of slowed audio and short
+  ramped silences.
+- **A game faster than the device** (the device's clock slow, or the ring refilling after a slow stretch): the same control
+  speeds up to 1.05. Beyond that the ring fills to its **cap, 4 × T** (default 11,760 frames, 267 ms), and the put drops the
+  newest frames as before (counted, `dropped`). `--window` paces the game at 60 vblanks a second, so only drift and a refill reach
+  this path; a headless run has no device and no ring.
+- **An underrun** is a device frame the resampler needed an input frame for and the ring had none, outside a fade (the sound would
+  stop with a click). The watermark makes it impossible by construction; it is counted so the measured runs prove it.
+
+**The exit line** is unchanged; when a device was opened a second line follows: `pc_game: audio: output: underruns U, stalls S
+(G silent frames), ratio MIN..MAX mean M (steady A..B; O ms outside 1 +-0.5 %), latency target T ms, fill mean F ms, max X ms
+(P frames played)`. Over the playing blocks: the ratio's minimum, maximum and mean (with no stall, the game's rate over the
+device's); the steady band, the ratio's minimum and maximum over the blocks 10 s or more after the last (re)start (past the start's
+swing); the device time played at a ratio below 0.995 or above 1.005; the fill at the blocks' starts. Silent frames are the
+stalls' (the start's prefill is not counted). An underrun also fades out and counts as a stall.
+
+**The measured-run hook.** `pc_game --test-late FIRST:COUNT:US` (with `--window`; up to 4 times) makes each of the vblanks FIRST
+to FIRST + COUNT − 1 of the window's pacing US microseconds late (`video.c`, `pc_video_set_late`: after the interval's sleep it
+sleeps US more and the next interval starts that much later, as a slow game would; overlapping entries add up): every vblank 25 %
+late for 10 s is `--test-late 1800:600:4167`, a 2-second stall `--test-late 1800:1:2000000`. It moves no virtual time and changes
+no frame: it is the measurement's stand-in for a slow host. Not with a headless run (usage error, exit 2).
+
+**Tests** (`pc_selftest`, `audio_sink_test.c`; deterministic: `pc_audio_test_open_drc` gives an output with the ring and the
+device side but no device, and `pc_audio_test_pull` does the callback's work for one request; the game puts a vblank every P
+device frames and the device pulls 1,024 at a time, on one timeline of device frames, no clock; the game's frames are one constant
+value, which the resampler returns exactly at any ratio, so any other device frame of a played stretch is a gap or a fade):
+`test_drc_prefill` (silence and no counter moves until the ring holds the prefill, 4,410 frames, then a monotone fade in over 256
+frames to the exact value; the first block's ratio 1.025 = 1 + 0.05 × 0.5; frames put = taken + queued + dropped; the target
+clamped to 882..7,938), `test_drc_cubic` (a step from 4,000 to 8,000 rings under 4,000 and over 8,000: the cubic, not a linear
+interpolation), `test_drc_step` (full speed: no frame off the value, ratio within ±0.5 % after the start, steady band and mean at
+1 ± 0.1 %; every vblank 25 % late: no gap, no stall, no underrun, the ratio above 0.6 in the first 3 s and 0.78..0.82 over the
+last 7 s, mean 0.795..0.805 and the fill's mean back at the target over the last 2 s; full speed again: nothing dropped, the fill
+under the cap, back to ±0.5 %; the game 3 % fast: 1.02..1.04, nothing dropped, the fill at the target; 20 % fast: the ratio at its
+bound 1.05 and the cap drops the newest), `test_drc_stall` (the game stops: a fade out from the value to 0 over 256 frames, then
+silence, one stall, no underrun, the silent frames counted; it comes back: one fade in, the value again, still one stall; a game
+at 40 %, under the bound: stalls and the ratio at 0.5, no underrun; with the watermark taken away (`pc_audio_test_set_watermark`)
+the ring runs dry while playing: one underrun, counted, and a fade). Hand mutants killed: the ratio fixed at 1 (11 checks fail), no
+steep part (11), no gentle integrator (2), no watermark (3), no fades (3), the prefill = T (7), the underrun not counted (1), a
+linear interpolation (1).
+
+**Measured** (2026-11-10, `SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy`, `tools/pc/game_run.py ... -- --window`, title and
+attract demo, default target): **10 minutes at full speed** (`--frames 18000`, 36,007 vblanks): 0 underruns, 0 stalls, 0 dropped;
+ratio 0.9857..1.0349 over the whole run (the start's swing), steady band 0.9857..1.0030, mean 0.9943 (the dummy driver's clock
+runs 0.55 % fast against the pacing: device 44,289 frames/s, game 44,088; so the "outside 1 ±0.5 %" time is most of the run);
+fill mean 84.2 ms, max 113.2 ms. **Every vblank 25 % late for 10 s** (`--test-late 1800:600:4167`): 0 underruns, 0 stalls,
+0 dropped; the game's rate falls to about 35,300 frames/s (0.797 of the device's) and the ratio, after a swing down to 0.6685 in
+the first second, holds 0.79..0.81 from 3 s into the stretch to its end; when the game is back at full speed the ratio sits at
+its bound 1.05 for about 2 s (fill max 176.6 ms, under the cap) and is back near 1 within 5 s. **A 2-second stall**
+(`--test-late 1800:1:2000000`): 0 underruns, 1 stall with 88,960 silent frames (2.02 s), ratio minimum 0.5 (the bound, before
+the fade out), nothing dropped.
 
 ### Non-goals
 

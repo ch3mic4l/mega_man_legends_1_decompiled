@@ -28,7 +28,7 @@ typedef struct {
     u16 bend;
 } Channel;
 typedef struct {
-    u32 start, end, initial_tempo, tempo, events;
+    u32 start, end, initial_tempo, tempo, events, rewinds;   /* rewinds: CC99 loop rewinds since the play (D9 S16) */
     u16 resolution;
     Reader reader;
     Event next;
@@ -404,6 +404,7 @@ static void dispatch(int a, int s) {
             if (e.b == 30 && t->loop_valid && t->loop_left) {
                 if (t->loop_left != 127) t->loop_left--;
                 t->reader = t->loop;
+                t->rewinds++;
             }
             break;
         case 6: if (c->nrpn == 20 && t->loop_valid) { t->loop_left = e.b; t->loop = t->reader; } break;
@@ -456,7 +457,7 @@ static void play(int a, int s, int mode, int repeats) {
         if (t->state != 2) {
             silence(a, s);
             t->repeats = repeats < 0 ? 1 : repeats;
-            t->events = 0;
+            t->events = t->rewinds = 0;
             if (!rewind_track(t)) return;
         }
         t->state = 1;
@@ -523,6 +524,7 @@ s32 pc_snd_seq_table_max(void) { return access_limit; }
 int pc_snd_seq_open(s32 a) { return a >= 0 && a < ACCESS_MAX && accesses[a].open; }
 int pc_snd_seq_playing(s32 a, s32 s) { Track *t = track(a, s); return t && t->state == 1; }
 u32 pc_snd_seq_event_count(int a, int s) { Track *t = track(a, s); return t ? t->events : 0; }
+u32 pc_snd_seq_rewind_count(int a, int s) { Track *t = track(a, s); return t ? t->rewinds : 0; }
 int pc_snd_seq_voice(int v, PcSpuVoice *p) {
     if (v < 0 || v >= PC_SPU_VOICES || !notes[v].active) return 0;
     *p = notes[v].params;

@@ -6075,3 +6075,20 @@ No new names: the function was already named; its two locals now say which scene
 | `func_8010E800` | `st14/text_8010CB98.c` | kept | `r` to `rec` | none |
 | `func_80102104` | `st0e/text_8010148C.c` | kept | none | none |
 | `Stg_near_actor_init` | `st13/text_80104F90.c` | family's form (st10 copy) | none | none |
+
+## m7-famren1 r1
+
+The `func_800D935C` family (244 B, identical asm in nine overlays) gets its proposed name `Stg_integrate_clamped_velocity`, one line in each
+overlay's symbols file (the family convention of `Stg_near_actor_init`; shl_02 `Stg_near_obj_register` is a `Stg_` name in a shell overlay).
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_800D935C` | `shl_05/text.c` | kept | none | `Stg_integrate_clamped_velocity` |
+| `func_80110070` | `st00/text_8010A9C8.c` | kept | none | `Stg_integrate_clamped_velocity` |
+| `func_80122764` | `st05/text_8011A194.c` | kept | none | `Stg_integrate_clamped_velocity` |
+| `func_8011DEA8` | `st06/text_80117290.c` | kept | none | `Stg_integrate_clamped_velocity` |
+| `func_80113878` | `st09/text_80111650.c` | kept | none | `Stg_integrate_clamped_velocity` |
+| `func_80112638` | `st0a/text_8010F1F0.c` | kept | none | `Stg_integrate_clamped_velocity` |
+| `func_80111558` | `st0b/text_8010A110.c` | kept | none | `Stg_integrate_clamped_velocity` |
+| `func_80102C7C` | `st13/text.c` | kept | none | `Stg_integrate_clamped_velocity` |
+| `func_801107AC` | `st14/text_8010CB98.c` | kept | none | `Stg_integrate_clamped_velocity` |

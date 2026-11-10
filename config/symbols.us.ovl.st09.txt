@@ -10,3 +10,4 @@ Stg_actor_fade_step = 0x8010C7F4; // type:func
 Stg_actor_face_player_fade = 0x8010C8BC; // type:func
 Stg_actor_update_fade = 0x8010C4A4; // type:func
 Stg_ground_obj_init = 0x8010E7BC; // type:func
+Stg_integrate_clamped_velocity = 0x80113878; // type:func

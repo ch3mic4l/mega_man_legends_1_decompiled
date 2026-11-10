@@ -7,11 +7,13 @@
 #include "psyq/libsnd.h"
 #include "../psyq/libsnd_seq.h"
 #include "audio.h"
+#include "cd_drive.h"
 #include "clock.h"
 #include "runtime.h"
 #include "snd.h"
 #include "sound_clock.h"
 #include "spu.h"
+#include "xa.h"
 
 #include <stdint.h>
 #include <string.h>
@@ -286,10 +288,467 @@ static void test_seq_tick(void) {
     pc_spu_reset();
 }
 
+/* D9 S15, the XA sink pc_game installs (pc_audio_install_xa): a synthetic XA sector, given to the sink the drive now holds as the
+ * drive gives it (pc_cd_get_xa_sink), reaches cd_input through psx-spx's zigzag conversion. Four sectors, one per rate and
+ * channel mode: file 1, channel 1, submode audio + real-time + form 2, coding 01h / 00h / 05h / 04h (stereo or mono, 37,800 or
+ * 18,900 Hz, 4-bit); every unit header 02h (range 2, filter 0), so each decoded sample is t x 1024 (psx-spx: "t SHL shift",
+ * shift = 12 - 2, no filter term) for the nibble t: frame k's left t = ((7k + 5(k >> 3)) AND 15) - 8, right
+ * t = ((11k + 3(k >> 2) + 6) AND 15) - 8 (mono: the left formula over the 4032 samples). CdMix 80h,0,80h,0 passes the 44,100 Hz
+ * frames unchanged; the CD volume of SsSetSerialVol(0, 7Fh, 7Fh) (7FFFh) and the main volume 3FFFh (level 7FFEh) scale them by
+ * psx-spx's ">> 15" products. The expected values come from the separate reading tools/pc/xa_zigzag_ref.py sink (its own
+ * table, the same formulas): the frames made, the drops at the 4096-frame CD queue, frames 1000..1007 of the three vblanks
+ * drained (2205 frames) and an FNV-1a 32 over those 2205 frames (each value as a little-endian u16). */
+#define XA_RAW_BYTES 2352u
+#define XA_DRAIN (3u * VB_FRAMES)
+
+typedef struct {
+    u8 coding;
+    u32 frames;          /* decoded, per channel */
+    u32 cd_in;
+    u32 cd_dropped;
+    s16 mid[8][2];       /* drained frames 1000..1007 */
+    u32 fnv;
+} XaCase;
+
+static const XaCase xa_cases[4] = {
+    {0x01, 2016u, 2352u, 0u,
+     {{4054, -1544}, {-4580, -4843}, {-4650, -4929}, {1047, 5190}, {-6288, 548}, {-5144, -3021}, {6128, -7454}, {817, -2131}},
+     0x9B592A6Cu},
+    {0x00, 4032u, 4704u, 608u,
+     {{4054, 4054}, {-4580, -4580}, {-4650, -4650}, {1047, 1047}, {-6288, -6288}, {-5144, -5144}, {6128, 6128}, {817, 817}},
+     0x208A6A99u},
+    {0x05, 2016u, 4704u, 608u,
+     {{-3413, 7057}, {-3083, 4378}, {-7143, 3856}, {-6515, 3722}, {-398, -531}, {-281, -946}, {3078, -2804}, {8323, -7406}},
+     0x6CA340FBu},
+    {0x04, 4032u, 9408u, 5312u,
+     {{-3413, -3413}, {-3083, -3083}, {-7143, -7143}, {-6515, -6515}, {-398, -398}, {-281, -281}, {3078, 3078}, {8323, 8323}},
+     0x91BD4631u},
+};
+
+static int xa_t_left(u32 k) {
+    return (int)((7u * k + 5u * (k >> 3)) & 15u) - 8;
+}
+
+static int xa_t_right(u32 k) {
+    return (int)((11u * k + 3u * (k >> 2) + 6u) & 15u) - 8;
+}
+
+/* psx-spx decode_sector: group g's data byte 16 + blk + j x 4 holds unit 2blk (low nibble) and 2blk + 1 (high nibble), sample j;
+ * stereo units are left/right of frames 112g + 28blk + j, mono units are samples 224g + 28 x unit + j */
+static void xa_build(u8 *raw, u8 coding) {
+    u32 g;
+    u32 blk;
+    u32 j;
+
+    memset(raw, 0, XA_RAW_BYTES);
+    /* PS1-layout: the raw sector's subheader, bytes 16..19 and their copy 20..23 (psx-spx, "CDROM Sector Encoding") */
+    raw[16] = raw[20] = 1;       /* file */
+    raw[17] = raw[21] = 1;       /* channel */
+    raw[18] = raw[22] = 0x64;    /* submode: real-time 40h, form 2 20h, audio 04h */
+    raw[19] = raw[23] = coding;
+    for (g = 0; g < PC_XA_GROUPS; g++) {
+        u8 *grp = raw + 24u + g * PC_XA_GROUP_BYTES;
+
+        memset(grp, 0x02, 16u);
+        for (blk = 0; blk < 4u; blk++) {
+            for (j = 0; j < 28u; j++) {
+                int lo;
+                int hi;
+
+                if (coding & 0x01u) {
+                    lo = xa_t_left(112u * g + 28u * blk + j);
+                    hi = xa_t_right(112u * g + 28u * blk + j);
+                } else {
+                    lo = xa_t_left(224u * g + 28u * (2u * blk) + j);
+                    hi = xa_t_left(224u * g + 28u * (2u * blk + 1u) + j);
+                }
+                grp[16u + blk + j * 4u] = (u8)(((unsigned)lo & 15u) | (((unsigned)hi & 15u) << 4));
+            }
+        }
+    }
+}
+
+static u32 xa_fnv(const s16 *v, u32 n) {
+    u32 h = 0x811C9DC5u;
+    u32 i;
+
+    for (i = 0; i < n; i++) {
+        u16 u = (u16)v[i];
+
+        h = (h ^ (u & 0xFFu)) * 0x01000193u;
+        h = (h ^ (u >> 8)) * 0x01000193u;
+    }
+    return h;
+}
+
+static void test_xa_case(const XaCase *xc) {
+    static u8 raw[XA_RAW_BYTES];
+    static s16 lr[XA_DRAIN * 2u];
+    static const CdlATV unity = {0x80, 0, 0x80, 0};
+    static const CdlATV off = {0, 0, 0, 0};
+    PcAudioOut *out = pc_audio_test_open_ring();
+    PcCdXaSink fn = NULL;
+    void *user = NULL;
+    PcCdXaSector sector;
+    PcAudioStats st;
+    u32 queued = xc->cd_in - xc->cd_dropped;
+    u32 k;
+    int mid_ok = 1;
+
+    CHECK(out != NULL);
+    if (out == NULL) {
+        return;
+    }
+    xa_build(raw, xc->coding);
+    sector.lba = 100;
+    sector.file = 1;
+    sector.channel = 1;
+    sector.submode = 0x64;
+    sector.coding = xc->coding;
+    sector.raw = raw;
+
+    pc_snd_reset();
+    pc_spu_reset();
+    pc_spu_main_volume(0x3FFF, 0x3FFF);
+    SsSetSerialVol(0, 0x7F, 0x7F);
+    pc_cd_drive_set_mix(&unity);
+    fresh_clock();
+    pc_audio_install(out);
+    pc_cd_get_xa_sink(&fn, &user);
+    CHECK(fn == NULL && user == NULL);    /* before: the drive's default sink */
+    pc_audio_install_xa(out);
+    pc_cd_get_xa_sink(&fn, &user);
+    CHECK(fn == pc_xa_sink_sector && user != NULL);
+    if (fn == NULL) {
+        (void)pc_audio_close(out, 0);
+        return;
+    }
+    fn(&sector, user);
+    st = pc_audio_stats(out);
+    CHECK(st.xa_sectors == 1u && st.xa_reserved == 0u && st.xa_frames == xc->frames);
+    CHECK(st.cd_in == xc->cd_in && st.cd_dropped == xc->cd_dropped);
+    CHECK(pc_spu_cd_queued() == queued);
+
+    pc_clock_advance(3u * PC_CLOCK_VBLANK_TICKS);
+    CHECK(pc_audio_test_drain(out, lr, XA_DRAIN) == XA_DRAIN);
+    for (k = 0; k < 8u; k++) {
+        if (lr[(1000u + k) * 2u] != xc->mid[k][0] || lr[(1000u + k) * 2u + 1u] != xc->mid[k][1]) {
+            mid_ok = 0;
+        }
+    }
+    CHECK(mid_ok);
+    CHECK(xa_fnv(lr, XA_DRAIN * 2u) == xc->fnv);
+    CHECK(pc_spu_cd_queued() == queued - XA_DRAIN);
+
+    /* the close puts the drive's default sink back */
+    CHECK(pc_audio_close(out, 0) == 0);
+    pc_cd_get_xa_sink(&fn, &user);
+    CHECK(fn == NULL && user == NULL);
+    pc_cd_drive_set_mix(&off);
+    pc_spu_reset();
+}
+
+static void test_xa(void) {
+    PcCdXaSink fn = NULL;
+    void *user = NULL;
+    u32 i;
+
+    for (i = 0; i < 4u; i++) {
+        test_xa_case(&xa_cases[i]);
+    }
+    pc_audio_install_xa(NULL);    /* no output: nothing installed */
+    pc_cd_get_xa_sink(&fn, &user);
+    CHECK(fn == NULL);
+}
+
+/* D9 S17, the device side's rate control (docs/pc-port.md, "Output timing (D9 S17)"), through pc_audio_test_pull: no device, no
+ * clock. One timeline in device frames: the game puts a vblank of 735 frames every `period` device frames (735 at full speed,
+ * 918.75 when every vblank is 25 % late), the device pulls 1,024 at a time, the puts that are due before each pull first. The
+ * game's frames are one constant stereo value, which the resampler gives back exactly at any ratio: every device frame of a
+ * played stretch is that value, so a frame that is not is a gap or a fade. */
+#define DRC_L 12000
+#define DRC_R (-12000)
+#define DRC_PULL 1024u
+
+typedef struct DrcRun {
+    PcAudioOut *out;
+    double t_put;               /* device time of the next put */
+    double t_pull;              /* device frames pulled */
+    uint64_t other;             /* device frames that were neither the value nor silence */
+    uint64_t not_value;         /* device frames that were not the value (silence included) */
+    u32 rmin, rmax;             /* pc_audio_stats().ratio_ppm after each pull, over the run */
+    double rsum;                /* and its sum, for the mean */
+    double qsum;                /* the frames on the ring after each pull, summed, for the mean */
+    u32 nr;
+} DrcRun;
+
+static s16 drc_vb[2u * VB_FRAMES];
+static s16 drc_buf[2u * DRC_PULL];
+
+static void drc_begin(DrcRun *r, PcAudioOut *out) {
+    u32 i;
+
+    memset(r, 0, sizeof(*r));
+    r->out = out;
+    for (i = 0; i < VB_FRAMES; i++) {
+        drc_vb[2u * i] = DRC_L;
+        drc_vb[2u * i + 1u] = DRC_R;
+    }
+}
+
+/* `seconds` of device time with a vblank every `period` device frames (period 0: the game puts nothing) */
+static void drc_run(DrcRun *r, double period, double seconds) {
+    double end = r->t_pull + seconds * 44100.0;
+    u32 i, short_pulls = 0;
+
+    r->rmin = 0xFFFFFFFFu;
+    r->rmax = 0;
+    r->rsum = 0.0;
+    r->qsum = 0.0;
+    r->nr = 0;
+    r->other = r->not_value = 0;
+    if (period <= 0.0) {
+        r->t_put = end;
+    }
+    while (r->t_pull < end) {
+        PcAudioStats s;
+
+        while (period > 0.0 && r->t_put <= r->t_pull) {
+            pc_audio_put(r->out, drc_vb, VB_FRAMES);
+            r->t_put += period;
+        }
+        short_pulls += pc_audio_test_pull(r->out, drc_buf, DRC_PULL) != DRC_PULL;
+        for (i = 0; i < DRC_PULL; i++) {
+            int value = drc_buf[2u * i] == DRC_L && drc_buf[2u * i + 1u] == DRC_R;
+            int silent = drc_buf[2u * i] == 0 && drc_buf[2u * i + 1u] == 0;
+
+            r->not_value += !value;
+            r->other += !value && !silent;
+        }
+        r->t_pull += DRC_PULL;
+        s = pc_audio_stats(r->out);
+        r->rmin = s.ratio_ppm < r->rmin ? s.ratio_ppm : r->rmin;
+        r->rmax = s.ratio_ppm > r->rmax ? s.ratio_ppm : r->rmax;
+        r->rsum += s.ratio_ppm;
+        r->qsum += s.queued_bytes / 4u;
+        r->nr++;
+    }
+    CHECK(short_pulls == 0u); /* the device always gets what it asks for */
+    if (period <= 0.0) {
+        r->t_put = r->t_pull; /* the game comes back now */
+    }
+}
+
+/* the prefill: silence until the ring holds target + 2 vblanks, then a fade in to the exact value; the counters */
+static void test_drc_prefill(void) {
+    PcAudioOut *out = pc_audio_test_open_drc(0);
+    PcAudioStats s;
+    u32 i, fade_ok = 1;
+
+    CHECK(out != NULL);
+    if (out == NULL) {
+        return;
+    }
+    drc_begin(&(DrcRun){0}, out);
+    s = pc_audio_stats(out);
+    CHECK(s.target_frames == PC_AUDIO_TARGET_FRAMES && s.target_frames == 2940u);
+    CHECK(pc_audio_test_drain(out, drc_buf, 1) == 0u); /* pull is this output's one consumer */
+    CHECK(pc_audio_test_pull(out, drc_buf, DRC_PULL) == DRC_PULL);
+    for (i = 0; i < 2u * DRC_PULL && drc_buf[i] == 0; i++) {
+    }
+    CHECK(i == 2u * DRC_PULL);
+    for (i = 0; i < 5; i++) {
+        pc_audio_put(out, drc_vb, VB_FRAMES); /* 3,675: the target and one vblank, one vblank short of the prefill */
+    }
+    CHECK(pc_audio_test_pull(out, drc_buf, DRC_PULL) == DRC_PULL);
+    for (i = 0; i < 2u * DRC_PULL && drc_buf[i] == 0; i++) {
+    }
+    CHECK(i == 2u * DRC_PULL);
+    s = pc_audio_stats(out);
+    CHECK(s.play_frames == 0u && s.silent_frames == 0u && s.stalls == 0u && s.underruns == 0u && s.frames_device == 0u);
+    pc_audio_put(out, drc_vb, VB_FRAMES); /* 4,410: the prefill */
+    CHECK(pc_audio_test_pull(out, drc_buf, DRC_PULL) == DRC_PULL);
+    CHECK(drc_buf[0] == 0 && drc_buf[1] == 0); /* the fade starts at 0 */
+    for (i = 1; i < 256u; i++) {
+        fade_ok &= drc_buf[2u * i] >= drc_buf[2u * i - 2u] && drc_buf[2u * i] <= DRC_L;
+        fade_ok &= drc_buf[2u * i + 1u] <= drc_buf[2u * i - 1u] && drc_buf[2u * i + 1u] >= DRC_R;
+    }
+    CHECK(fade_ok);
+    CHECK(drc_buf[2u * 128u] > DRC_L / 4 && drc_buf[2u * 128u] < DRC_L * 3 / 4); /* a ramp, not a step */
+    for (i = 256u; i < DRC_PULL && drc_buf[2u * i] == DRC_L && drc_buf[2u * i + 1u] == DRC_R; i++) {
+    }
+    CHECK(i == DRC_PULL);
+    s = pc_audio_stats(out);
+    /* the first block: fill 4,410 = target x 1.5, so r = 1 + 0.05 x 0.5; the later blocks of the pull see the fill fall */
+    CHECK(s.play_frames == DRC_PULL && s.ratio_max_ppm == 1025000u && s.ratio_min_ppm >= 1000000u && s.ratio_ppm < 1025000u);
+    CHECK(s.frames_device >= 1024u && s.frames_device <= 1050u && s.frames_in == 6u * VB_FRAMES);
+    CHECK(s.frames_in == s.frames_device + s.queued_bytes / 4u + s.dropped);
+    CHECK(pc_audio_close(out, 0) == 0);
+    /* --audio-latency's range: the target is clamped to 882..7,938 frames, the cap is 4 x it */
+    out = pc_audio_test_open_drc(100);
+    CHECK(out != NULL && pc_audio_stats(out).target_frames == 882u);
+    CHECK(pc_audio_close(out, 0) == 0);
+    out = pc_audio_test_open_drc(100000);
+    CHECK(out != NULL && pc_audio_stats(out).target_frames == 7938u);
+    CHECK(pc_audio_close(out, 0) == 0);
+}
+
+/* the interpolator is the 4-point cubic (Catmull-Rom): across a step from 4000 to 8000 it rings, under 4000 before the step and
+ * over 8000 after it, at a read position between frames (the start's ratio is 1.025); a linear interpolator never leaves 4000..8000 */
+static void test_drc_cubic(void) {
+    PcAudioOut *out = pc_audio_test_open_drc(0);
+    u32 i, k;
+    s16 lo = 32767, hi = -32768;
+    u32 unequal = 0;
+
+    CHECK(out != NULL);
+    if (out == NULL) {
+        return;
+    }
+    for (k = 0; k < 9u; k++) {
+        for (i = 0; i < VB_FRAMES; i++) {
+            drc_vb[2u * i] = drc_vb[2u * i + 1u] = k < 4u ? 4000 : 8000; /* the step at input frame 2,940 */
+        }
+        pc_audio_put(out, drc_vb, VB_FRAMES);
+    }
+    for (k = 0; k < 4u; k++) {
+        CHECK(pc_audio_test_pull(out, drc_buf, DRC_PULL) == DRC_PULL);
+        for (i = k == 0 ? 256u : 0u; i < DRC_PULL; i++) { /* past the fade in */
+            lo = drc_buf[2u * i] < lo ? drc_buf[2u * i] : lo;
+            hi = drc_buf[2u * i] > hi ? drc_buf[2u * i] : hi;
+            unequal += drc_buf[2u * i] != drc_buf[2u * i + 1u];
+        }
+    }
+    CHECK(unequal == 0u);
+    CHECK(lo < 4000 && lo > 3000 && hi > 8000 && hi < 9000);
+    CHECK(pc_audio_stats(out).underruns == 0u);
+    CHECK(pc_audio_close(out, 0) == 0);
+}
+
+/* the step response: full speed, then every vblank 25 % late for 10 s, then full speed again; then faster than the bound */
+static void test_drc_step(void) {
+    PcAudioOut *out = pc_audio_test_open_drc(0);
+    PcAudioStats s;
+    DrcRun r;
+
+    CHECK(out != NULL);
+    if (out == NULL) {
+        return;
+    }
+    drc_begin(&r, out);
+    drc_run(&r, VB_FRAMES, 3.0); /* the start: the prefill and the fade in */
+    drc_run(&r, VB_FRAMES, 20.0);
+    s = pc_audio_stats(out);
+    CHECK(r.not_value == 0u && s.underruns == 0u && s.stalls == 0u && s.dropped == 0u);
+    CHECK(r.rmin >= 995000u && r.rmax <= 1005000u); /* full speed: within +-0.5 % */
+    CHECK(s.fill_mean_frames >= 2940u && s.fill_mean_frames <= 4410u);
+    CHECK(s.steady_min_ppm >= 995000u && s.steady_max_ppm <= 1005000u && s.steady_min_ppm > 0u); /* 10..23 s */
+    CHECK(s.ratio_mean_ppm >= 999000u && s.ratio_mean_ppm <= 1001000u);
+    drc_run(&r, VB_FRAMES * 1.25, 3.0); /* every vblank 25 % late: the first 3 s */
+    s = pc_audio_stats(out);
+    CHECK(r.not_value == 0u && s.underruns == 0u && s.stalls == 0u); /* no gap: the audio slows instead */
+    CHECK(r.rmin >= 600000u && r.rmax <= 1005000u);
+    drc_run(&r, VB_FRAMES * 1.25, 7.0); /* the last 7 s: settled on the game's speed, 1 / 1.25 */
+    s = pc_audio_stats(out);
+    CHECK(r.not_value == 0u && s.underruns == 0u && s.stalls == 0u);
+    CHECK(r.rmin >= 780000u && r.rmax <= 820000u);
+    drc_run(&r, VB_FRAMES * 1.25, 2.0);
+    CHECK(r.rsum / r.nr >= 795000.0 && r.rsum / r.nr <= 805000.0 && r.rmin >= 790000u && r.rmax <= 810000u);
+    CHECK(r.qsum / r.nr >= 2940.0 && r.qsum / r.nr <= 4410.0); /* the integrator brought the trough back to the target */
+    drc_run(&r, VB_FRAMES, 10.0); /* full speed again: the refill drains, nothing dropped */
+    s = pc_audio_stats(out);
+    CHECK(r.not_value == 0u && s.underruns == 0u && s.stalls == 0u && s.dropped == 0u);
+    CHECK(r.rmax <= 1050000u && s.fill_max_frames < 4u * 2940u);
+    drc_run(&r, VB_FRAMES, 5.0);
+    CHECK(r.rmin >= 995000u && r.rmax <= 1005000u);
+    drc_run(&r, VB_FRAMES / 1.03, 10.0); /* the game 3 % fast (a slow device clock): the control speeds up */
+    drc_run(&r, VB_FRAMES / 1.03, 3.0);
+    s = pc_audio_stats(out);
+    CHECK(r.not_value == 0u && s.dropped == 0u && r.rmin >= 1020000u && r.rmax <= 1040000u);
+    CHECK(r.qsum / r.nr >= 2940.0 && r.qsum / r.nr <= 4410.0);
+    drc_run(&r, VB_FRAMES / 1.2, 10.0); /* 20 % fast, past the bound 1.05: the cap drops the newest */
+    s = pc_audio_stats(out);
+    CHECK(s.dropped > 0u && r.rmax == 1050000u && s.ratio_max_ppm == 1050000u && s.fill_max_frames <= 4u * 2940u);
+    CHECK(r.not_value == 0u && s.underruns == 0u && s.stalls == 0u);
+    CHECK(s.frames_in == s.frames_device + s.queued_bytes / 4u + s.dropped);
+    CHECK(s.ratio_min_ppm >= 600000u && s.offband_frames > 0u && s.offband_frames < s.play_frames);
+    CHECK(pc_audio_close(out, 0) == 0);
+}
+
+/* a long stall: a ramped fade out, counted silence, a fade back in at the prefill; a game under half speed; the underrun counter */
+static void test_drc_stall(void) {
+    PcAudioOut *out = pc_audio_test_open_drc(0);
+    PcAudioStats s;
+    DrcRun r;
+    u32 i, k, fade_ok = 1, start;
+
+    CHECK(out != NULL);
+    if (out == NULL) {
+        return;
+    }
+    drc_begin(&r, out);
+    drc_run(&r, VB_FRAMES, 5.0);
+    /* the game stops: pull until the fade out is over */
+    for (k = 0, start = 0xFFFFFFFFu; k < 40u && start == 0xFFFFFFFFu; k++) {
+        CHECK(pc_audio_test_pull(out, drc_buf, DRC_PULL) == DRC_PULL);
+        for (i = 0; i < DRC_PULL; i++) {
+            if (drc_buf[2u * i] != DRC_L) {
+                start = i;
+                break;
+            }
+        }
+    }
+    CHECK(start != 0xFFFFFFFFu && start + 256u <= DRC_PULL);
+    if (start != 0xFFFFFFFFu && start + 256u <= DRC_PULL) {
+        CHECK(drc_buf[2u * start] < DRC_L && drc_buf[2u * start] > DRC_L - DRC_L / 64); /* the first step is 1/256 of the value */
+        for (i = start + 1u; i < start + 256u; i++) {
+            fade_ok &= drc_buf[2u * i] <= drc_buf[2u * i - 2u] && drc_buf[2u * i] >= 0;
+            fade_ok &= drc_buf[2u * i + 1u] >= drc_buf[2u * i - 1u] && drc_buf[2u * i + 1u] <= 0;
+        }
+        CHECK(fade_ok);
+        for (i = start + 256u; i < DRC_PULL && drc_buf[2u * i] == 0 && drc_buf[2u * i + 1u] == 0; i++) {
+        }
+        CHECK(i == DRC_PULL);
+    }
+    s = pc_audio_stats(out);
+    CHECK(s.stalls == 1u && s.underruns == 0u && s.silent_frames > 0u);
+    drc_run(&r, 0.0, 2.0); /* 2 s more of the stall: silence, counted */
+    s = pc_audio_stats(out);
+    CHECK(r.other == 0u && r.not_value == r.nr * DRC_PULL && s.stalls == 1u && s.silent_frames >= 88200u);
+    drc_run(&r, VB_FRAMES, 3.0); /* the game is back: one fade in, then the value */
+    s = pc_audio_stats(out);
+    CHECK(s.stalls == 1u && s.underruns == 0u && r.other <= 256u && r.not_value < 4800u); /* the prefill's silence and the fade */
+    drc_run(&r, VB_FRAMES, 2.0);
+    CHECK(r.not_value == 0u);
+    drc_run(&r, VB_FRAMES * 2.5, 10.0); /* 40 % speed, under the bound 0.5: slowed audio with ramped silences */
+    s = pc_audio_stats(out);
+    CHECK(s.stalls > 1u && s.underruns == 0u && s.ratio_min_ppm == 500000u);
+    CHECK(pc_audio_close(out, 0) == 0);
+
+    /* the underrun counter: without the watermark the ring runs dry while playing; counted, then faded like a stall */
+    out = pc_audio_test_open_drc(0);
+    CHECK(out != NULL);
+    if (out == NULL) {
+        return;
+    }
+    pc_audio_test_set_watermark(out, 0);
+    drc_begin(&r, out);
+    drc_run(&r, VB_FRAMES, 2.0);
+    drc_run(&r, 0.0, 1.0);
+    s = pc_audio_stats(out);
+    CHECK(s.underruns == 1u && s.stalls == 1u && s.queued_bytes == 0u);
+    CHECK(pc_audio_close(out, 0) == 0);
+}
+
 void selftest_audio_sink(SelftestCheckFn check) {
     chk = check;
     test_voice();
     test_silence();
     test_cd();
+    test_xa();
     test_seq_tick();
+    test_drc_prefill();
+    test_drc_cubic();
+    test_drc_step();
+    test_drc_stall();
 }

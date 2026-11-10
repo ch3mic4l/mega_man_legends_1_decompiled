@@ -90,4 +90,4 @@ Scheduled by the orchestrator, not run by a lane. Input script: the `$P` presses
    the monitor of its audio output (`parec`/`pw-record`, real time, about 4 minutes from boot to the end of the jingle), or add
    a capture to the probe if Redux's Lua API offers one (not checked). Compare against `gover-reverb.wav` after aligning on the
    first key on: RMS per 100 ms window within 1 dB over the jingle and its tail, and the long-term spectrum within 3 dB per
-   third-octave band from 100 Hz to 10 kHz. Those tolerances are proposed, not yet ruled.
+   third-octave band from 100 Hz to 10 kHz. **Those tolerances are ruled (user, 2026-11-10): they are S20's pass line.**

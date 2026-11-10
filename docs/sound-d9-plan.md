@@ -101,6 +101,172 @@ libraries (S2, then S9, then S10, then S8, then S11). S12 and S13 merge both lan
 
 The budget is the study's: 5–8 days for the first dry slice (S1–S13) and 12–20 days in all.
 
+## After S14: gaps, evidence and S15.. (approved 2026-11-10)
+
+Task `m7-sndnext1` (2026-11-09). This section was written as a proposal; **the user approved S15–S23 and the recordings R1–R5 on
+2026-11-10** ("Questions for the user" below, with the answers). The figures come from the code on master 513f532d6 and from the local captures (`build/pc/libsnd/libsnd.json`,
+the plain smoke; `build/pc/libsnd/libsnd-sep.json`, the scripted route to pass 7700; `build/pc/libsnd-gover.json`, the game-over
+route). Counts are game-side calls (`from=game`). No new run was made except `tools/sound_census.py`, which prints metadata only.
+
+### Inventory: the 36 entry points and what `pc_game` does with them
+
+The study's census (`docs/sound-d9-study.md`, "What the game calls") has 36 entry points at 43 call sites in main, none in the
+overlays. Native code exists for all 36 (`src/pc/psyq/libsnd.c`, `libsnd_seq.c`, `libspu.c`), and `SsUtKeyOnV` is extra (the
+game never calls it). **30 of the 36 are reached** in at least one capture. The 6 that are not reached in any capture are
+`SsSeqOpen`, `SsSeqPlay`, `SsSeqClose`, `func_80070114`, `func_80070634` and `SsSetMono`. The first five belong to the SEQ slot
+(the slot's mode byte is 0: `func_8001AA8C`, the `mode == 0` arms of `func_8001AC58`, `func_8001AEF0` and `func_8001B33C`), and
+**the disc holds no SEQ file** (`sound_census`: `SEQ occurrences=0`), so with the disc's data no SEQ slot can open. `SsSetMono` runs
+only with the game's mono option (`D_800C1B68`), which no capture sets.
+
+| class | entry points (game calls: plain / pass 7700 / game over) | `pc_game` today |
+|---|---|---|
+| start-up | `SsInit`, `SsSetTableSize`, `SsSetTickMode`, `SsStart`, `SsSetSerialAttr`, `SpuSetEnv` (1 each in every capture) | record only (`SsSetTableSize` sets the access limit) |
+| per-frame volumes and fades | `SsSetMVol` 642 / 7,699 / 6,899; `SsSetSerialVol` 386 / 6,375 / 3,868; `SsSetStereo` = `SsSetMVol`; `func_80070694` 0 / 299 / 2,416 | **plays**: main volume, CD input volume and score gain reach the SPU ([A] scales and gain law) |
+| bank loads | `SsVabOpenHeadSticky` 7 / 7 / 9; `SsVabTransBodyPartly` = `SsVabTransCompleted` 634 / 634 / 774; `SsVabClose` 3 / 3 / 5 | **plays**: banks copied into SPU RAM, the D-M7 contracts kept |
+| direct SE | `SsUtGetVagAddr` = `SpuSetKeyOnWithAttr` 4 / 88 / 384; `SpuGetKeyStatus` 4 / 88 / 414; `SsUtKeyOffV` 4 / 4 / 15; `SpuSetKey` 0 / 1 / 2 | **plays** (SE key ons 384/384 in the game-over replay) |
+| SEP score | `SsSepOpen` 0 / 1 / 2; `SsSepPlay` 0 / 1 / 2; `SsIsEos` 0 / 299 / 2,617; `_SsSndPlay_8007013c` 0 / 0 / 2; `SsSepClose` 0 / 0 / 1 | **plays** (S10/S11; the jingle's EOS ±0) |
+| SEQ score | `SsSeqOpen`, `SsSeqPlay`, `SsSeqClose`, `func_80070114`, `func_80070634`: 0 everywhere | native, never reached (no SEQ on the disc) |
+| voice reservation | `SsSetReservedVoice` 1, `func_80070974` 1 | reservation kept; `func_80070974` record only |
+| reverb | `SsUtSetReverbType` 2, `SsUtReverbOn` 2, `SsUtSetReverbDepth` 1, `SsSetRVol` 1 | **plays**, unmeasured (S14: "reverb unverified"); `SsUtSetReverbDepth` record only |
+| mono | `SsSetMono`: 0 everywhere | record only: no mono fold |
+
+Sound requests reach these calls through the queue (`func_8001A008`, non-positional; `func_8001A050`, positional, used by the
+stage actors) and the per-frame step `func_8001A110` (study, "How a game event reaches those calls"). The fades are the game's own:
+`func_8001AE6C` steps four fade values, and `func_8001AEF0` applies them every frame through `SsSetMVol`, `SsSetSerialVol` +
+`CdMix` (the XA level and its mono/stereo routing) and `func_80070694`. The end of the XA fade queues `Cd_enqueue_2(0, 1, 0)`. So
+fades run in `pc_game` today with no library work of their own.
+
+### What is missing, by area
+
+**(a) Title and menu sound effects.** The title makes no sound call. The menu keys 2 direct SEs in the plain smoke, and the
+scripted route keys 88. Both go through `SpuSetKeyOnWithAttr`, which plays today (88/88 and 384/384 key ons). What is left: the
+one `SpuGetKeyStatus` result of 3 (1 of 88; ENVX and status are unmeasured, `docs/pc-port.md`, the stubs table), which decides
+whether a lower-priority SE loses; the scales of `SsSetMVol` [A]; and the user's listening check. No capture records the
+menu with cursor moves, confirm and cancel.
+
+**(b) Stage BGM.** Every score is a SEP: 75 SEP occurrences hold 125 sequences, and 113 of them loop through CC99 markers with an
+infinite count (`sound_census`). The sequencer implements the CC99/NRPN loop (`libsnd_seq.c`, the controller 99 and 6 cases),
+tempo meta events (none on the disc) and several tracks per SEP. Measured so far: only the first stage's `m_op01b.sep` sequence 0,
+and only in the game-over capture, where it plays from vblank 10,499 to the stop at 14,805 (4,306 vblanks, 71.8 s). Its linear
+length is 8,882 ticks at 400,000 µs per quarter and resolution 48, i.e. 74.0 s, with the loop start at tick 2,738 (22.8 s). **So no
+capture reaches a loop rewind.** Its key ons: 1,273 paired, 824 on Redux's voice (65 %, `docs/sound-d9-alloc.md`). The [A] first-event
+phase is open: native is one hook early on 79 of 81 score key ons in the scripted route, and the stage score's end is one tick late
+in the game-over replay. Also open: the [A] gain and pan laws, bend rounding and the default controllers (S2 leftovers). The bank loads
+from disc work for the 9 opens recorded. The other 173 VAB occurrences and 74 SEP occurrences have never gone through the native parser
+(`sound_census` checks the formats in Python, not in `libsnd.c`). (S16 has since run all of them through it: "S16 census figures".)
+
+**(c) XA.** The game streams XA at the door scene on the play path: `CdControlB` Setmode, Setfilter, Setloc, ReadS from the loader
+`func_8001B89C` (`docs/pc-port.md`, "Buffer phase", item 7). The drive model already routes a real-time audio sector that passes the
+filter to the XA sink (`cd_drive.c`, `xa_to_sink`). The decoder is sample-exact against the Python reference (`make pc-xa`), and S6's
+resampler and the sink's `cd_input` exist. **What is missing:** `pc_game` installs no XA sink. Only `pc_xacheck` calls
+`pc_xa_sink_init`, so the game's XA sectors are dropped and the door scene is silent. The join is `pc_xa_sink_init(&sink, NULL,
+pc_xa_to_sound, &resampler)` and `pc_xa_sink_install` next to `pc_audio_install` in `src/pc/game/pc_main.c`. It should come with
+counters on the exit line (`xa_to_sink`, CD frames in, `cd_dropped`). `pc_xaplay` keeps its own stream.
+
+**(d) Fades, pause and resume.** The fades are game code (above) and run today. **Pause/resume as a library mode is not needed by the
+game:** both play sites pass mode 1 (`func_8001AA8C`, `func_8001AC58`: `SsSeqPlay(acc, 1, r)`, `SsSepPlay(acc, seq, 1, r)`), so
+S10's unresolved mode 0 is never called. The game's only player controls are the stop pair and the volume pair. The stop is measured
+in the game-over capture: `SsIsEos` goes from 1 to 0 at the vblank of `_SsSndPlay_8007013c` (14,805), and the game closes the access
+after it. Whether the game's pause menu does anything to sound is not recorded. The guess is volume or nothing, since there is no other
+call to make it with; R5 below records it.
+
+**(e) SDL output.** The game thread renders 735 frames per vblank into a 100 ms ring (`PC_AUDIO_QUEUE_CAP_FRAMES` 4,410). A full
+ring drops the newest frames. `--window` paces the video at exactly 60 Hz from the host clock (`video.c`), and when it runs late it
+restarts the interval from now. So a slow frame falls behind the audio device, and the device runs dry. That case is not counted
+today: the exit line has frames, drops and device frames but no underruns. Latency is up to the cap (100 ms), and the drift between
+the host clock and the device clock is unmeasured. Nothing here needs Redux. It needs an underrun counter, a measured run (an SDL
+dummy audio driver, or the user's window) and one decision: the device stays a drain (today) or paces the game. The question is
+asked below.
+
+**(f) Other users of the SPU or its clock.** None found. The game code has no SPU register access and no `SpuSetIRQ` or `SpuRead`.
+The CD command inventory (`docs/pc-cd.md`, "What the game uses") has no CD-DA `Play`, and Setmode bit 0 (CDDA) is refused. The memory
+card goes through the BIOS-call HLE on the vblank clock, not through the SPU.
+
+### Steps S15.. (S15–S23 approved 2026-11-10)
+
+| # | Task | Content | Files | Acceptance | Test | After | Days | Redux |
+|---|---|---|---|---|---|---|---|---|
+| S15 | **snd-xa1** (implemented: `m7-sndxa1` r1, dispatched by the orchestrator under D9; r2 (review P2): the XA resampler is psx-spx's 25-point zigzag interpolation, 37,800 / 18,900 Hz, mono and stereo, CdMix after it; `docs/pc-port.md`, "XA into the sink", "XA in `pc_game`") | install the XA sink in `pc_game` (above) and add the XA counters to the audio exit line | `src/pc/game/pc_main.c`, `src/pc/sdl/audio.{h,c}`, `src/pc/cd/xa.{h,c}` (r2: the resampler), `docs/pc-port.md` | on the play path (headless, `--audio-wav`) `xa_to_sink` > 0 at the door scene, `cd_dropped` 0, nonzero WAV samples over those vblanks; `pc_xaplay` unchanged | `pc_selftest` case (a synthetic XA sector reaches `cd_input` through the installed sink); farm play-path run | - | 1–1.5 | none |
+| S16 | **snd-census2** (implemented: `m7-sndcensus2` r1, dispatched by the orchestrator under D9; figures in "S16 census figures" below) | every VAB/SEP pair on the disc through the native libsnd: open each bank, play each of the 125 sequences headless for its linear length plus one loop, count rejected opens, tones, VAGs and events | `src/pc/sndtest/sndtest.c` (a `--census` mode reading `extract/`), `tools/sound_census.py` (the join list) | 182 VAB opens and 75 SEP opens accepted, 125 sequences reach EOT, 113 CC99 loops rewind once; figures only, under `build/` | `pc_sndtest` synthetic cases for the new mode; the census run local | - | 1.5–2 | none |
+| S17 | **snd-sdl2** (approved 2026-11-10; rewritten for the user's answer 2: the audio slows with the game, no drop) | the output's timing: the device resamples the ring by a ratio that follows the ring's fill level (dynamic rate control, smoothed and bounded), so a slow game gives slower, lower audio instead of gaps and a short hitch is absorbed by the prefill; the game's virtual time stays exact (735 frames a vblank) and nothing paces the game; below the lower bound (a long stall) a ramped silence; a prefill of a few vblanks, the latency target as an option; counters for underruns, drops, stalls, the ratio's minimum and maximum and the latency | `src/pc/sdl/audio.{h,c}` (the output stage only; `--audio-wav` and every headless comparison stay bit-identical), `docs/pc-port.md` | underruns, drops, ratio and latency printed. A 10-minute run (dummy SDL drivers) at full speed has 0 underruns and the ratio in a small stated band around 1.0; an injected slow stretch (every vblank 25 % late for 10 s) has 0 underruns and the ratio falls to match; an injected long stall is counted as a ramped stall | `pc_selftest` (`audio_sink_test.c`: the counters, the prefill, the controller's response to a step in game speed; deterministic, no device, no clock) | - | 1.5–2 | none |
+| S18 | **snd-phase1** (approved 2026-11-10) | the [A] first-event phase and group 9: apply R1's sequencer-tick frames and voice-5 ENVX/ENDX | `src/pc/psyq/libsnd_seq.c`, `tools/pc/libsnd_check.py`, `docs/sound-d9-alloc.md` | the scripted route's 81 score key ons on Redux's tick (±0 or a listed reason); group 9 settled [M] or left [?] with the observation | `pc_sndtest`, `make pc-libsnd` | R1 | 1–2 | R1 |
+| S19 | **snd-fix2** (approved 2026-11-10) | the S2 leftovers: apply R2's fixtures (the volume scales of `SsSetMVol`/`SsSetSerialVol`/`SsSetRVol`, `SpuGetKeyStatus` status 3, `SpuSetKey(2, m)`, the `SsSetMono` fold, the `func_80070694` gain law, the pan law, bend endpoints, default controllers, the `SsUtKeyOnV` hold, a key on/off pair in one tick, a 17-note overflow, tone priority) | `redux/libsnd_probe.lua` (fixture mode), `tools/pc/redux_libsnd.py`, `src/pc/psyq/{libsnd.c,libsnd_seq.c,libspu.c}`, `docs/pc-port.md` | each listed [A] becomes [M] or stays [A] with the fixture that could not tell; `make pc-libsnd` no worse | `pc_sndtest` cases per fixture | R2 | 2–3 | R2 |
+| S20 | **snd-reverb2** (approved 2026-11-10) | the reverb against Redux: register values, work area, wet audio (`docs/sound-d9-reverb.md`, "The Redux recording needed", items 1–3) | `src/pc/spu/reverb.c`, `src/pc/psyq/libsnd.c`, `docs/sound-d9-reverb.md` | the label "reverb unverified" goes only with R4's comparison inside the tolerances (ruled 2026-11-10: RMS ±1 dB per 100 ms, ±3 dB per third octave, 100 Hz to 10 kHz) | `pc_sputest` vectors; `pc_sndtest` | R1, R3, R4 | 1.5–3 | R1, R3, R4 |
+| S21 | **snd-bgm1** (approved 2026-11-10) | stage BGM over a long run: R5's capture through `libsnd_live.py` (score calls, key ons on Redux's voice, the loop rewind's tick, close/reopen on a stage change, the pause menu) | `tools/pc/libsnd_live.py`, `src/pc/psyq/libsnd_seq.c`, `docs/sound-d9-alloc.md` | the rewind on Redux's tick (±0); score key ons on Redux's voice at least the game-over figure (65 %), each class of mismatch attributed; the pause menu's calls equal | `make pc-libsnd` with R5 | S18, S19, R5 | 2–3 | R5 |
+| S22 | **snd-xa2** (approved 2026-11-10) | XA level and start against R4's audio (the door scene's XA start vblank, the CD volume and `CdMix` level) | `src/pc/cd/xa.c` (sink only), `docs/pc-port.md` | the XA start within one CD sector's time of Redux's; RMS within R4's tolerances | `pc_selftest` | S15, R4 | 0.5–1 | R4 |
+| S23 | **snd-listen1** (approved 2026-11-10) | the user's listening list: menu SE, first stage BGM past its loop, door-scene XA, the game-over jingle with reverb; WAV commands in `docs/pc-port.md` | `docs/pc-port.md` | the user listens | - | S15, S17 (S20 for the reverb) | 0.5 | none |
+
+**Can start now, with no new Redux recording:** S15, S16 and S17 (and S23's text). S18–S22 each wait on a recording below.
+
+**Two lanes.** Lane A, the output side, takes S15, then S17, then S22. Lane B, the library side, takes S16, then S18, then S19,
+then S21. S20 goes to whichever lane is free when R1, R3 and R4 are in. S23 closes. S15/S17 and S16/S18/S19 share no file except
+`docs/pc-port.md`. S20 and S19 both touch `libsnd.c`, so they should not run at the same time.
+
+**Estimate:** 11.5–18 lane-days for S15–S23 in all, on top of S1–S14. That is about 6–9 calendar days on two lanes, not counting
+the wait for the recordings. Of that, S15–S17 (4–5.5 lane-days) need nothing from Redux.
+
+### S16 census figures (`m7-sndcensus2` r1)
+
+`make pc-sndcensus` (2026-11-09, lane3 on 5c7ba8ed5 + 55a4b4383; about 2 min) runs `tools/sound_census.py --join` into
+`pc_sndtest --census`, which reads the archives under `extract/` and writes figures only to `build/pc/sndcensus/census.txt`. Each bank
+is opened and streamed in 0x800-byte parts as the game streams it; each sequence plays alone on a fresh library (the game's
+`SsSetTableSize(..., 4, 4)` and `SsSetReservedVoice(15)`, `SsSepPlay(acc, n, 1, 1)`, a sequencer tick and 735 SPU frames per hook)
+for its linear length plus one loop: to EOT, or through the hook of the second rewind. The join list gives each item's expected
+window from the format (the hook formula of the per-hook budget, the CC99/CC6 loop), and every item matched it: **PASS, 0
+mismatches.**
+
+| item | figure |
+|---|---|
+| join | 182 VAB and 75 SEP occurrences, 125 sequences. 65 SEPs pair with the same-stem bank of their archive, `common2.sep` (INIT_DAT) with `common2.vab` (SUPPORT.BIN), and the 9 `tori00_3.sep` with their archive's slot-3 bank ([A]: a reading of the `_3` suffix; the game's bank comes from its sound command; each score has one note on, and all 9 find a tone in that bank) |
+| VAB opens | **182 of 182 accepted**, 0 rejected; each streamed in exactly ceil(body / 0x800) parts; SPU RAM equal to the body in 182 of 182; 2,109 of 2,109 VAG addresses resolved |
+| tones | 5,276 of 5,282 tone records resolved. The 6 others are `e_lb00b.vab` (ST1A_01, ST1A_02) program 0 tones 7–9, whose key range is empty (low 1, high 0): the library refuses them ([A] bounds rule) and no note can select them, so play is unchanged |
+| SEP opens | **75 of 75 accepted** with every physical sequence, and 75 of 75 at the game's own count (the 7 SEPs that open 1 of 2) |
+| sequences | 125 played: **13 to EOT** (the 12 without a loop and `m_tw01b.sep` sequence 1), **112 loops rewound** at the predicted hook and replayed their body to the second rewind at the predicted hook; 298,225 events, 147,064 note ons, 156,086 matching tones = 156,086 key ons (no layer dropped for want of a voice); 553,180 hooks (2 h 34 min of sound), the longest window 28,207 hooks |
+| untoned notes | 9, all in `m_tw01b.sep` sequence 1: channel 5 keys 37 on drum program 1, which has tones for 36 and 38 but none for 37 (silent under the format's key-range rule) |
+
+**Where the row's acceptance differs, and why.** The row expected 125 sequences at EOT and 113 loops rewinding once. (1) All 113
+CC99 loops on the disc have the count CC6 127 (infinite), so a looping sequence never reaches EOT in play; all 125 reach EOT in the
+open's linear walk (the open validates every stream to its EOT: the 75 accepted opens). (2) `m_tw01b.sep` (ST05_01) sequence 1 opens
+its loop with CC99 20 on channel 2 but sets the count (CC6 127) and closes it (CC99 30) on channel 0. With NRPN per channel (MIDI's
+rule, and the native sequencer's) the count never arms, so the sequence plays to EOT at hook 3,087 (51.5 s) without looping: 112
+loops, not 113. [A] whether the original library keeps the NRPN per channel or per track is not recorded; a capture of that music
+past 51.5 s decides it (R5 could include it). No library defect was found, so none was fixed.
+
+### Redux recordings wanted (for one approval)
+
+All runs are local, on the user's disc and BIOS (SCPH-7001). The outputs go under `build/` and never into git. The time per pass is
+about 50 ms (`docs/emulator.md`, the route replay figures). The SPU Write breakpoint's extra cost is not measured, so the times
+below are rough bounds.
+
+| # | recording | route | what it settles | rough run time |
+|---|---|---|---|---|
+| R1 | the game-over route (`docs/pc-port.md`, "Game-over jingle", `$P`) with the probe extended by three lines: a value-change line for the reverb registers (`1F801D84/86`, `D98/9A`, `DA2`, `DAA` bit 7, `DC0..DFE`), one line per library sequencer tick with its frame, and ENVX/ENDX reads of voices 5 and 7 over ticks 15,030–15,040 | `redux_libsnd.py $P --until-pass 7600` | reverb type-to-preset, which call programs vLOUT/vROUT and at what scale, EON per voice (S20); the first-event phase (S18); group 9 (S18) | 10–20 min |
+| R2 | the S2 fixture batch (synthetic public-format VAB/SEP, probe-only poke): about 12 fixtures, one per S19 item | fixture mode | the S19 [A] items | 3–5 min each, about 1 h |
+| R3 | SPU RAM from save states at 3–4 vblanks inside the jingle (the reverb work area `7E0C0h..7FFFEh`), as the bank study did | the R1 route | the reverb core (S20) | 15–20 min |
+| R4 | Redux's audio output in real time (`pw-record` or `parec` on its monitor, Redux windowed) from boot through the door-scene XA to the end of the jingle | `$P`, windowed | the reverb's pass criterion (S20); the XA level and start (S22); a stage-BGM reference for S23 | about 4 min real time, 10 min with setup |
+| R5 | a long stage-music capture with keys: the menu with cursor moves, confirm and cancel; the first stage live for at least 3 min (two loop rewinds of `m_op01b.sep` sequence 0 at 74.0 s, then every 51.2 s), the pause menu opened and closed once, then a stage change (bank reload, `func_8001B33C`) | a new `--press` script | S21's loop, the pause and the reopen; more menu SE for (a) | 20–30 min |
+
+Order: R1 first (cheap, settles three tasks), then R2, R3, R4, R5. R3 and R4 matter only for the reverb (and R4 for the XA), and R5
+only for S21.
+
+### Questions for the user (answered 2026-11-10)
+
+1. **Approve S15–S23 and the recordings R1–R5** (all, some, or none yet)? S15–S17 need no recording.
+   **Answer: S15–S23 and R1–R5 are approved.**
+2. **Audio pacing (S17).** When the game runs slower than real time, should the audio device stay a drain (today: silence when it
+   runs dry, the game is never paced by audio), or should the window pace the game from the audio queue? The recommendation is to
+   keep the drain and add counters and a prefill, because the plan's rule "the device never paces the game" keeps virtual time
+   exact.
+   **Answer: neither option as written. "Audio should slow down if the game slows down. The player shouldn't have the audio drop
+   if the game slows."** The game's virtual time stays exact (735 frames a vblank into the sink, as before) and the audio does not
+   pace the game; the output stage plays what the game produced at the speed the game produced it (dynamic rate control). S17's
+   row above is rewritten for it; the design is in `docs/pc-port.md`, "Output timing (D9 S17)".
+3. **The reverb tolerances** in `docs/sound-d9-reverb.md` (RMS ±1 dB per 100 ms, ±3 dB per third octave from 100 Hz to 10 kHz) are
+   proposed, not ruled. Are they the pass line for S20?
+   **Answer: accepted.** RMS ±1 dB per 100 ms and ±3 dB per third octave from 100 Hz to 10 kHz are S20's pass line
+   (`docs/sound-d9-reverb.md`).
+
+
 ## Probe format (S1)
 
 The log header is `libsnd 2`. The parser also accepts `libsnd 1`, which has no frames, voices or keys. Each `call` line
