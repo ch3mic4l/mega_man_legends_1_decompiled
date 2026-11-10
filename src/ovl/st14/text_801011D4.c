@@ -2267,18 +2267,21 @@ void func_801053F0(StgRec *r) {
     r->f0B = D_80115A54[r->f03];
 }
 
+/* The six halfwords at +0x2C that func_801053F0 seeds from its tables (PS1-layout; meanings not known beyond their use below). */
 typedef struct { s16 v0, v1, v2, v3, v4, v5; } St14Motion;
 
-/* Advances the effect motion and colour, spawning a child at the transition.
- * Frees expired records; otherwise updates the rotation and scale matrices. */
+/* Per-frame step of the effect func_801053F0 sets up: steps the motion halfwords at +0x2C and the colour word f40 (f03 != 0: shade from f0B,
+ * counting down; else shade from state, falling by 0x10, after a grow phase whose end spawns one kind-5 effect via func_80031618).
+ * Frees the record (func_80031988) when it runs out, else rebuilds the matrix at +0x18 (RotMatrixYXZ, ScaleMatrix). */
 void func_80105578(StgRec *rec) {
     St14Motion *motion = (St14Motion *)((u8 *)rec + 0x2C); /* PS1-layout */
     SVECTOR rot;
     VECTOR scale;
     StgFx *fx;
-    u8 shade;
+    u8 shade; /* NEEDED: a u32 or s32 local is 6 differing lines */
     u32 colour;
 
+    /* NEEDED: motion->v0 is read again below; caching it in an s16 local is 19 differing lines */
     motion->v0 = motion->v0 + motion->v1;
     motion->v2 = motion->v2 + motion->v0;
     if (rec->f03 != 0) {

@@ -6034,3 +6034,13 @@ overlay's symbols file (the family convention of `Stg_near_actor_init`; shl_02 `
 | `func_80111558` | `st0b/text_8010A110.c` | kept | none | `Stg_integrate_clamped_velocity` |
 | `func_80102C7C` | `st13/text.c` | kept | none | `Stg_integrate_clamped_velocity` |
 | `func_801107AC` | `st14/text_8010CB98.c` | kept | none | `Stg_integrate_clamped_velocity` |
+
+## m7-cgen1c r1
+
+st14 `func_80105578` went MATCHING (codegen census retry). Its naming pass: a short comment, the six halfwords at +0x2C named as the
+file-local view `St14Motion` (seeded by `func_801053F0`), locals already readable. **Not renamed**: what the effect is (which stage object
+spawns it) is not known, so `func_` stays.
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80105578` | `st14/text_801011D4.c` | new (3 lines) + NEEDED figures | kept | none |
