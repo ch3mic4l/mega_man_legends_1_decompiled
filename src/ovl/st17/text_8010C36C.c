@@ -1887,7 +1887,6 @@ void func_8010F0D8(StgRec *obj, StgFxPair *fx_pair) {
  * func_8002F9EC(rec, 0), sets f158 = 0x0C000C00, the word at +0x15C = 0xC00 and then f15E = 0x4210,
  * f78 = 0, calls func_800322A8(rec, 0, 0), does f08++ and returns. Otherwise it does, when f09 is
  * 1, pos.z -= 0x18 and fix.x = pos.x << 16, and in either case then calls func_80032488(rec). */
-#ifdef NON_MATCHING
 void func_8010F23C(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgMove *m = (StgMove *)obj;
@@ -1899,8 +1898,7 @@ void func_8010F23C(ObjHdr *h) {
         obj->f00 |= 2;
         func_8002F9EC((u8 *)obj, (u8 *)0);
         obj->f158 = 0x0C000C00;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0xC00; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top */
+        STG_SET_SCALEZ_COLOUR(obj, 0xC00, 0);
         obj->f15E = 0x4210;
         obj->f78 = 0;
         func_800322A8((u8 *)obj, 0, 0);
@@ -1913,9 +1911,6 @@ void func_8010F23C(ObjHdr *h) {
     }
     func_80032488(h);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010F23C);
-#endif
 
 extern u32 D_8011BED8[];
 void func_8010F600(StgRec *arg0, u8 *arg1);
