@@ -5,10 +5,10 @@
 #include "common.h"
 #include "memmap.h"
 #include "ovl/stgrec.h"
+#include "plwork.h"
 #include <stdlib.h>
 #include <string.h>
 void shl_09__func_800D8F50(StgRec *rec);
-extern u8 D_800B51B0[];
 extern u32 D_80089EAC[];
 extern s32 Shl09_attachment_offsets[8];
 extern s32 Shl09_attachment_radii[8];
@@ -46,7 +46,7 @@ static MATRIX *scale(MATRIX *m, VECTOR *v) {
 }
 static MATRIX *mul(MATRIX *a, MATRIX *b) {
     FT_CHECK(step == 1 && (u8 *)b == rec + 0x8C && memcmp(b, want_matrix, 32) == 0);
-    FT_CHECK((u8 *)a != D_800B51B0 + 0x248 && memcmp(a, player_matrix, 32) == 0); /* a copy, not the player's own */
+    FT_CHECK((u8 *)a != D_800B51B0 + 0x248 /* PS1-layout: the player's matrix */ && memcmp(a, player_matrix, 32) == 0); /* a copy */
     step = 2;
     fill((u8 *)b, 32, seed + 77u);
     memcpy(want_matrix, b, 32);
@@ -76,6 +76,7 @@ void functest_shl_09_func_800D8F50(void) {
     u8 want[RECSIZE];
     FtScaleMat *old_scale = ft_hook_ScaleMatrix; FtMulMatrix *old_mul = ft_hook_MulMatrix2;
     FtApplyMatrix *old_apply = ft_hook_ApplyMatrix; FtEffect430C *old_near = ft_hook_func_8003430C;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     unsigned i;
     FT_CHECK(saved != NULL && initial != NULL); if (!saved || !initial) { free(saved); free(initial); return; }
     memcpy(saved, ps1ram, PS1_RAM_SIZE);
@@ -87,9 +88,10 @@ void functest_shl_09_func_800D8F50(void) {
         s8 level = (s8)(seed & 7);
         s16 pos[3], contact;
         fill(rec, RECSIZE, seed);
-        fill(D_800B51B0 + 0x248, 32, seed + 5u); memcpy(player_matrix, D_800B51B0 + 0x248, 32);
-        fill(D_800B51B0 + 0x3C8, 8, seed + 9u);
-        D_800B51B0[0x53C] = (u8)level;
+        fill(D_800B51B0 + 0x248, 32, seed + 5u); /* PS1-layout: the player's matrix */
+        memcpy(player_matrix, D_800B51B0 + 0x248, 32); /* PS1-layout */
+        fill((u8 *)&pl->f3C8, 8, seed + 9u);
+        D_800B51B0[0x53C] = (u8)level; /* PS1-layout: the player's signed byte +0x53C */
         D_80089EAC[9] = PS1_KSEG0_BASE + TAB;
         contact = (s16)(seed * 0x2F3u + 0x8000u); /* both signs: the halfword is sign-extended before the or */
         fill(ps1ram + TAB, 64, seed + 13u);
@@ -101,7 +103,7 @@ void functest_shl_09_func_800D8F50(void) {
             Shl09_attachment_scales[2 * i + 1] = (s32)((seed * 0x63u + i * 0x29u) & 0x1FFFu) - 0x1000;
         }
         for (i = 0; i < 3; i++) out[i] = (s32)(seed * 0x10001u * (i + 3u) + i * 0x7123u) - (seed & 64 ? 0x40000000 : 0x1800);
-        memcpy(pos, D_800B51B0 + 0x3C8, 6);
+        memcpy(pos, &pl->f3C8, 6);
         for (i = 0; i < 3; i++) {
             s32 a = (s32)((u32)out[i] * 0x50u) >> 4;
             s32 b = (s32)((u32)a << 16) >> 8;
