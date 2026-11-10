@@ -1334,7 +1334,7 @@ void func_80102080(StgRec *r) {
     STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0xf400);
     STG_SET_HALF_PAIR(r->f4C, r->f4E, 0, 0x100);
     r->f0C = -0x4C;
-    r->state = (u8)(r->state + 1);
+    r->state = r->state + 1;
 }
 
 /* Adds to the StgMove fields as doubles: fix.x += -233016.888918016, ang.x += 36408.88918016, ang.y += 279620.26622976,
