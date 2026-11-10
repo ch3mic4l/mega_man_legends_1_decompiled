@@ -441,7 +441,7 @@ extern u32 D_80131820[];
 s32 func_801171D0(StgRec *);
 extern u8 D_800987B5;
 
-void func_80117130(StgRec *arg0);
+void func_80117130(StgRec *rec);
 s32 func_80117300(void);
 
 /* Switch on f08. Case 0: func_80117130(rec), f08++. Case 1: f08++ when func_801171D0(rec) is
@@ -504,11 +504,11 @@ void func_80116F7C(StgRec *obj) {
 
 extern s32 D_80131824[3];
 
-/* Init: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, 0), f158 = 0x01D701D7, the word at +0x15C =
- * 0x1D7 then f15E = 0x4210, f78 = 0; pos.y = func_80048E6C(rec) and f20 = that value << 16; f6E,
- * fB0, fB2 = 0; f10 = the address of D_80131824; func_800322A8(rec, 0, 0); f09 = 0. */
+/* Step 0 of func_80116F7C: marks the record live (f00 mask 0x02), f64 = 0x80, scale 0x1D7 and colour 0x4210, puts it on
+ * the ground (func_80048E6C: pos.y and the 16.16 f20), clears f6E/fB0/fB2/f78, f10 = &D_80131824, starts animation 0
+ * (func_800322A8) and sets f09 = 0. */
 void func_80117130(StgRec *rec) {
-    s32 t;
+    s32 ground_y;
 
     rec->f64 = 0x80;
     rec->f00 |= 2;
@@ -517,9 +517,9 @@ void func_80117130(StgRec *rec) {
     STG_SET_SCALEZ_COLOUR(rec, 0x1D7, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
-    t = func_80048E6C((u8 *)rec);
-    rec->pos.y = t;
-    rec->f20 = (s32)((u32)t << 16);
+    ground_y = func_80048E6C((u8 *)rec);
+    rec->pos.y = ground_y;
+    rec->f20 = (s32)((u32)ground_y << 16);
     rec->f6E = 0;
     rec->fB0 = 0;
     rec->fB2 = 0;
@@ -799,11 +799,9 @@ extern u8 D_801318CC[];
 extern u32 D_8013808C;
 extern s32 D_80131894[];
 
-/* Init: f00 |= 2, func_8002F9C4(rec, 0), f78 = the address of D_801318CC, f10 = the address of
- * D_801318C0, pos.y = func_80048E6C(rec), f158 = 0x02000200, f56 = 0x400, the word at +0x15C =
- * 0x200; clears f44, f46, f48, f4C, f4E, f50, f54, f58 and f0D; f1C, f20, f24 = pos.x, pos.y,
- * pos.z << 16; f0E = D_80131894[0]; func_800322A8 with the word four bytes before D_80131894 as
- * its second argument; D_8013808C = the address of rec; f08++. */
+/* A set-up step (state-table entry): marks the record live, f78 = &D_801318CC, f10 = &D_801318C0, puts it on the ground,
+ * scale 0x200, heading 0x400; clears the motion halfwords and f0D, copies pos into the 16.16 words f1C..f24, f0E =
+ * D_80131894[0], starts the animation named by the word before D_80131894, stores the record's address in D_8013808C, f08++. */
 void func_801179D4(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
