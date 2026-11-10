@@ -1718,10 +1718,8 @@ void func_80113BF0(StgRec *rec) {
 }
 
 /* Spawns a kind-1 effect (sub-kind 4) at the record's f38 x and z, y 0. */
-#ifdef NON_MATCHING
 void func_80113C30(StgRec *rec) {
     StgFx *e;
-    u16 x;
     e = (StgFx *)func_80031618();
     if (e != NULL) {
         e->kind = 1;
@@ -1729,18 +1727,13 @@ void func_80113C30(StgRec *rec) {
         e->f3 = 0;
         e->f0C = 4;
         e->f0D = 0;
-        /* device: carry temp across a store, refused 2026-11-02 */
-        x = rec->f38.x;
+        e->f1C = rec->f38.x; /* before the independent f1E clear: field order (ruling 2026-11-02) */
         e->f1E = 0;
-        e->f1C = x;
         e->f20 = rec->f38.z;
         e->f08 = 0;
         e->f09 = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80113C30);
-#endif
 
 /* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x182 or + 0x182 by a random bit, y is f38.y + (rand() & 0x1FF) - 0xCF,
  * z is f38.z - 0x40 or + 0x40 by a random bit. The first rand() result is not used. */
