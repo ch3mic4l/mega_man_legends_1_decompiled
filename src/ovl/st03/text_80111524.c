@@ -621,6 +621,7 @@ void Stg_facing_check(StgRec *obj) {
 void func_80111EBC(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 st = rec->state;
+    /* NEEDED (formlint): the & 0xFF mask; without it 10 differing lines, size 188 -> 184 B. */
     s32 sel = st & 0xFF;
 
     switch (sel) {
