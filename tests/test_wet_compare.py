@@ -2,6 +2,7 @@
 import importlib.util
 import math
 import random
+import re
 import struct
 import wave
 from pathlib import Path
@@ -70,3 +71,40 @@ def test_skip_and_setup_errors(tmp_path):
                     "--require"]) == 1
     write(tmp_path / "r.wav", [0.0] * RATE, rate=48000)
     assert wc.main(args) == 2
+
+
+def test_opposite_phase_channels_pass(tmp_path, capsys):
+    """(x, -x) in both: the bands are taken per channel, so the opposite phases do not cancel (a mono sum gave infinite bands)."""
+    sig = signal(1.5, 1)
+    neg = [-x for x in sig]
+    write(tmp_path / "n.wav", [0.0] * RATE + sig + [0.0] * RATE, [0.0] * RATE + neg + [0.0] * RATE)
+    write(tmp_path / "r.wav", [0.0] * round(0.37 * RATE) + sig + [0.0] * RATE, [0.0] * round(0.37 * RATE) + neg + [0.0] * RATE)
+    assert wc.main(["--native", str(tmp_path / "n.wav"), "--redux", str(tmp_path / "r.wav"), "--start", "1.0", "--end", "2.5"]) == 0
+    out = capsys.readouterr().out
+    assert "bands 100 Hz..10 kHz, L: 21/21" in out and "bands 100 Hz..10 kHz, R: 21/21" in out
+
+
+def tail_args(tmp_path, amplitude):
+    """The native window runs 0.5 s past the burst train into a noise tail of this amplitude; Redux is silent there."""
+    sig = signal(1.5, 1)
+    rng = random.Random(2)
+    tail = [amplitude * rng.uniform(-1, 1) for _ in range(RATE // 2)]
+    write(tmp_path / "n.wav", [0.0] * RATE + sig + tail + [0.0] * RATE)
+    write(tmp_path / "r.wav", [0.0] * round(0.37 * RATE) + sig + [0.0] * RATE)
+    return ["--native", str(tmp_path / "n.wav"), "--redux", str(tmp_path / "r.wav"), "--start", "1.0", "--end", "3.0"]
+
+
+def test_a_native_tail_above_the_floor_into_reference_silence_fails(tmp_path, capsys):
+    # uniform noise of amplitude 100: RMS 100/sqrt(3)/32768, about -55 dBFS, 5 dB above the -60 dBFS floor
+    assert wc.main(tail_args(tmp_path, 100)) == 1
+    out = capsys.readouterr().out
+    assert "Redux 0.370 s" in out
+    assert "40 windows judged, 30 within +-1 dB" in out          # 2 x 15 burst windows pass, the 2 x 5 tail windows about +5 dB
+    assert re.search(r"\.\.\+(4\.9|5\.0)\d dB", out)
+    assert "bands 100 Hz..10 kHz, L: 21/21" in out               # the long-term bands alone would let it through
+
+
+def test_a_native_tail_below_the_floor_is_not_judged(tmp_path, capsys):
+    # amplitude 10: about -75 dBFS, both below the floor
+    assert wc.main(tail_args(tmp_path, 10)) == 0
+    assert "10 with both below the floor" in capsys.readouterr().out

@@ -7,9 +7,12 @@
 The native window [start, end) (the jingle and its tail) is found in the Redux recording by the best normalized correlation
 of the 10 ms RMS envelopes (the recording starts at an unknown moment and Redux's SPU is not vblank-locked, so no clock
 arithmetic). Then, on the aligned window, per channel:
-- RMS per 100 ms window within +-1 dB (windows where the Redux one is below --floor dBFS are counted, not judged);
-- the long-term spectrum (Welch, Hann, 8,192 points, half overlap, the channels' mean) within +-3 dB in each third-octave band
-  from 100 Hz to 10 kHz (the 21 IEC nominal centres, band edges at centre * 2^(+-1/6)).
+- RMS per 100 ms window within +-1 dB, under an absolute floor (--floor, -60 dBFS): a level below the floor counts as the
+  floor. A window where both are below it is counted, not judged; any other window is judged, so a native window above the
+  floor against a reference below it fails once it is more than 1 dB above the floor (a native tail where Redux is silent);
+- the long-term spectrum (Welch, Hann, 8,192 points, half overlap) of each channel on its own (a mono sum would cancel
+  opposite-phase content) within +-3 dB in each third-octave band from 100 Hz to 10 kHz (the 21 IEC nominal centres, band
+  edges at centre * 2^(+-1/6)); a band with no power in both inputs counts as equal, in one only as a failure.
 No level normalisation: R4 must be recorded at unity gain (Redux's volume and the monitored sink at 100 %); the mean level
 difference is printed so a gain error shows as one constant offset.
 
@@ -106,13 +109,13 @@ def fft(x):
     return a
 
 
-def spectrum(mono):
-    """Welch power per bin (0..NFFT/2)."""
+def spectrum(samples):
+    """Welch power per bin (0..NFFT/2) of one channel."""
     hann = [0.5 - 0.5 * math.cos(2 * math.pi * i / NFFT) for i in range(NFFT)]
     acc = [0.0] * (NFFT // 2 + 1)
     frames = 0
-    for start in range(0, len(mono) - NFFT + 1, NFFT // 2):
-        f = fft([mono[start + i] * hann[i] for i in range(NFFT)])
+    for start in range(0, len(samples) - NFFT + 1, NFFT // 2):
+        f = fft([samples[start + i] * hann[i] for i in range(NFFT)])
         for k in range(NFFT // 2 + 1):
             acc[k] += abs(f[k]) ** 2
         frames += 1
@@ -146,27 +149,29 @@ def compare(redux, native, start, end, floor):
     diffs, judged, inside, quiet = [], 0, 0, 0
     for ch in (0, 1):
         for k in range(0, e - s - WIN + 1, WIN):
-            a, b = rms(nat[ch][k:k + WIN]), rms(rdx[ch][k:k + WIN])
-            if db(b) < floor:
+            a, b = db(rms(nat[ch][k:k + WIN])), db(rms(rdx[ch][k:k + WIN]))
+            if a < floor and b < floor:
                 quiet += 1
                 continue
-            d = db(a) - db(b)
+            d = max(a, floor) - max(b, floor)       # the absolute floor: a level below it counts as the floor
             diffs.append(d)
             judged += 1
             inside += abs(d) <= RMS_DB
     if judged:
-        lines.append(f"RMS per 100 ms (native - Redux): {judged} windows judged, {inside} within +-{RMS_DB:g} dB, "
-                     f"{min(diffs):+.2f}..{max(diffs):+.2f} dB, mean {sum(diffs) / judged:+.2f} dB; {quiet} below {floor:g} dBFS")
+        lines.append(f"RMS per 100 ms (native - Redux, floor {floor:g} dBFS): {judged} windows judged, {inside} within "
+                     f"+-{RMS_DB:g} dB, {min(diffs):+.2f}..{max(diffs):+.2f} dB, mean {sum(diffs) / judged:+.2f} dB; "
+                     f"{quiet} with both below the floor")
     else:
-        lines.append(f"RMS per 100 ms: no window above {floor:g} dBFS")
+        lines.append(f"RMS per 100 ms: no window above {floor:g} dBFS in either")
     ok &= judged > 0 and inside == judged
-    pn = bands(spectrum([(x + y) / 2 for x, y in zip(*nat)]))
-    pr = bands(spectrum([(x + y) / 2 for x, y in zip(*rdx)]))
-    bd = [10 * math.log10(a / b) if a > 0 and b > 0 else math.inf for a, b in zip(pn, pr)]
-    bad = [f"{c} Hz {d:+.1f}" for c, d in zip(CENTRES, bd) if not abs(d) <= BAND_DB]
-    lines.append(f"third-octave bands 100 Hz..10 kHz: {len(CENTRES) - len(bad)}/{len(CENTRES)} within +-{BAND_DB:g} dB, "
-                 f"{min(bd):+.2f}..{max(bd):+.2f} dB" + (f"; outside: {', '.join(bad)}" if bad else ""))
-    ok &= not bad
+    for ch, name in ((0, "L"), (1, "R")):
+        pn, pr = bands(spectrum(nat[ch])), bands(spectrum(rdx[ch]))
+        bd = [0.0 if a == 0 and b == 0 else 10 * math.log10(a / b) if a > 0 and b > 0 else math.copysign(math.inf, a - b)
+              for a, b in zip(pn, pr)]
+        bad = [f"{c} Hz {d:+.1f}" for c, d in zip(CENTRES, bd) if not abs(d) <= BAND_DB]
+        lines.append(f"third-octave bands 100 Hz..10 kHz, {name}: {len(CENTRES) - len(bad)}/{len(CENTRES)} within "
+                     f"+-{BAND_DB:g} dB, {min(bd):+.2f}..{max(bd):+.2f} dB" + (f"; outside: {', '.join(bad)}" if bad else ""))
+        ok &= not bad
     return ok, lines
 
 
@@ -176,7 +181,7 @@ def main(argv=None):
     ap.add_argument("--native", type=Path, required=True)
     ap.add_argument("--start", type=float, required=True, help="native window start, seconds")
     ap.add_argument("--end", type=float, required=True, help="native window end, seconds")
-    ap.add_argument("--floor", type=float, default=-60.0, help="Redux windows below this dBFS are not judged")
+    ap.add_argument("--floor", type=float, default=-60.0, help="absolute floor, dBFS: a level below it counts as the floor; windows with both below it are not judged")
     ap.add_argument("--require", action="store_true", help="absent files fail instead of skipping")
     a = ap.parse_args(argv)
     missing = [str(p) for p in (a.redux, a.native) if not p.is_file()]
