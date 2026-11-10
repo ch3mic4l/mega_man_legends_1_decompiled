@@ -498,11 +498,12 @@ void func_8002F9C4(u8 *, u8 *);
 s32 func_80048E6C(u8 *);
 void func_800322A8(u8 *, s32, s32);
 
-/* Init: f00 |= 2; func_8002F9C4; f158 = 0x02000200, word at +0x15C = 0x200, f15E = 0x4210; f78 = 0; the halfword at +0x16 += func_80048E6C(rec) - 0x4C0 and f20 = that << 16;
- * motion: word at +4 = 0x88000, halfword at +0 = 0; func_800322A8(rec, 0, 0); f08++. */
+/* Step 0 of the D_80131344 table (func_801103D8 runs it with the counter record at +0x348): marks the record live, scale 0x200
+ * and colour 0x4210, f78 = 0, adds func_80048E6C's result less 0x4C0 to pos.y and sets the 16.16 f20 from it,
+ * sets the counter's accumulator to 0x88000 and its step to 0, starts animation 0 and steps f08. `owner` is not read. */
 void func_8011049C(StgRec *obj, StgRec *owner, StgCnt *motion) {
     s32 start_y;
-    s32 dy;
+    s32 ground;
 
     obj->f00 |= 2;
     func_8002F9C4((u8 *) obj, 0);
@@ -510,9 +511,9 @@ void func_8011049C(StgRec *obj, StgRec *owner, StgCnt *motion) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = 0;
-    dy = func_80048E6C((u8 *) obj); /* called before pos.y is read, as in the asm */
+    ground = func_80048E6C((u8 *) obj); /* called before pos.y is read, as in the asm */
     /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line (lh for the asm's lhu). */
-    start_y = (u16)obj->pos.y + dy - 0x4C0;
+    start_y = (u16)obj->pos.y + ground - 0x4C0;
     obj->pos.y = start_y;
     obj->f20 = (u32)start_y << 0x10;
     motion->f04 = 0x88000;
