@@ -11,7 +11,7 @@ Figures: `tools/diff.py FUNC --nonmatching --unit stXX/UNIT`.
 | Function | Unit | Form |
 |---|---|---|
 | st05 `func_80117130` | text_80116F7C | `STG_SET_SCALEZ_COLOUR(rec, 0x1D7, 0)` then `f15E = 0x4210`; nothing else |
-| st05 `func_801179D4` | text_80116F7C | `STG_SET_SCALEZ_COLOUR(obj, 0x200, 0)`; the read of the word before `D_80131894` keeps the `PS1_P` form of its MATCHING sibling `func_80117CFC` |
+| st05 `func_801179D4` | text_80116F7C | `STG_SET_SCALEZ_COLOUR(obj, 0x200, 0)`; the read of the word before `D_80131894` keeps the `PS1_P` form of its MATCHING sibling `func_80117CFC`; r2: the `func_80048E6C` result goes into `ground_y`, `f158` is stored before `pos.y` as in the asm (review P2), still MATCH |
 | st05 `func_8011049C` | text_80110214 | macro; pos.y read as `(u16)` (lhu, NEEDED: 1 line), `StgCnt` f04 / f00 for the counter record, the call kept ahead of the read |
 | st06 `func_80111EE4` | text_8011146C | `STG_SET_HALF_PAIR` over sub.f4/f6, f44/f46, f48/f4A; `STG_SET_BYTE_PAIR` over state/f0B; `D_8012BA50` typed `StgPos32` (its only user), `rec->f354 = rec->pos` |
 | st06 `func_8010F35C` | text_8010EE38 | pair macros over f64/f66, f330/f332, f334/f336, f354.x/y, state/f0B; `&rec->f03`; the f0C copy carried across the f78 store is gone (read into a local after the stores); f6E read once into an `s16` local after the f78 store (rereading: 13 lines, 316 vs 308 B) |
@@ -29,6 +29,13 @@ Figures: `tools/diff.py FUNC --nonmatching --unit stXX/UNIT`.
 | st09 `func_80107D28` | text_801059D4 | 300 | question below: with the pair macros and a file-local tail view at +0x348 (flags, f4..fA, f14..f1A, f34/f36/f38: 9 field uses) it MATCHES only while it copies the record's 16.16 position into a stack local it never reads; without that copy 36 lines, 268 vs 300 B. Measured and reverted |
 
 Not tried: st0a `func_80112638` (the `func_800D935C` self-store family belongs to m7-selfstore1/2).
+
+## r2 (review P2)
+
+- st05 `func_801179D4`: the call result is held in `ground_y`, then `f158 = 0x02000200`, then `pos.y = ground_y`: the original's
+  order (`sw f158` at 0x80117A20, `sh pos.y` at 0x80117A28). MATCH, stays MATCHING; formlint clean, devicelint (0c3a70ea5) 0 findings.
+- st05 `func_80117130` (sibling, same commit): its C already follows the asm's store order (f158/f15C/f15E/f78 before the call,
+  then `pos.y`, then `f20`); no change.
 
 ## Found work
 
