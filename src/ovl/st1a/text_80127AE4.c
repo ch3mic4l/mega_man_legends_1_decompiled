@@ -450,7 +450,7 @@ void func_801284E0(StgRec *rec) {
     s32 c;
 
     h->kind |= 2;
-    switch (h->f3) {
+    switch (h->f3) { /* f3 is read again in case 2 (f09 = f3): one cached local changes 12 lines */
     case 0:
         h->f14 = 0x3D48000E;
         h->f22 = 0x40;
