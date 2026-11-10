@@ -346,7 +346,7 @@ void func_801281F8(ObjHdr *obj) {
         }
         rec->f0E = (u8)(rec->f0E + 1);
     }
-    *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
     rec->f20 = 0x1000;
     rec->f28 = 0x1000;
     rec->f1C = 0;
