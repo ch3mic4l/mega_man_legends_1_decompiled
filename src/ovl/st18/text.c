@@ -1046,25 +1046,15 @@ void func_80101A38(StgRec *r) {}
 /* Switch on state (read once as a byte). Case 0 adds 1 to state, builds a halfword triple from
  * the halfwords at +0x1E and +0x26 (middle entry 0) and calls StgFx_spawn_type_0E(position, 0x1F4, 0).
  * Case 1 adds 0xFFFF0000 to f20, case 2 adds 0xFFFE0000. */
-#ifdef NON_MATCHING
 void func_80101A40(StgRec *r) {
     s16 position[4];
-    s32 x;
-    s32 z;
-    u8 state_byte; /* narrow byte local: a u32/s32 local changes 14 lines and shrinks the function from 164 to 156 bytes (the state is read once, state_byte + 1 is stored back) */
-    s32 state;
 
-    state_byte = r->state;
-    state = state_byte;
-    switch (state) {
+    switch (r->state) {
     case 0:
-        r->state = state_byte + 1;
-        /* device: carry temp across a store, refused 2026-11-02 */
-        x = *(s16 *)((u8 *)r + 0x1E); /* PS1-layout; an s32 temp makes the load sign-extending (lh), the direct s16 copy gives lhu */
+        r->state++;
+        position[0] = ((StgMove *)r)->fix.x >> 16;
         position[1] = 0;
-        position[0] = x;
-        z = *(s16 *)((u8 *)r + 0x26); /* PS1-layout */
-        position[2] = z;
+        position[2] = ((StgMove *)r)->fix.z >> 16;
         StgFx_spawn_type_0E((u16 *)position, 0x1F4, 0);
         break;
     case 1:
@@ -1075,9 +1065,6 @@ void func_80101A40(StgRec *r) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101A40);
-#endif
 
 s32 rsin(s32);
 /* When state is 0, clears f0C and adds 1 to state and returns. Otherwise increments the byte f0C
