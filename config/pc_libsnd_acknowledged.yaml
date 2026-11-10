@@ -32,6 +32,6 @@ bank:
       digest: 52845e510bc2e451
   libsnd-sep:
     tick:
-      reason: "open (r1 review P1-3): the same first-event phase over the menu and stage music; 81 key ons pair in order, the native one 1 tick early x79 and 2 ticks early x2, the 50 native-only ticks are those early keys; a first-hook hold cut it to 69 ticks but broke 203 pc_sndtest checks, so the rule stays until a game-over capture (S13) or a frame-numbered capture (format 2) settles it; the digest was retaken when the replay stopped copying the sector pad into SPU RAM (m7-sndgover2: real sample bytes, the voices after an ended sample differ)"
-      count: 161
-      digest: b3864d9af26388b2
+      reason: "D9 S18 (R1, docs/sound-d9-alloc.md, Rule T): the sequencer's keys are written at the start of the next tick, as the library's own key flush does, so 79 of the 81 score key ons land on Redux's tick and all 81 on its voice. Left: ticks 1 and 4, the library's boot key offs 0xFF0000 and 0xFFFFFF (no score plays, as in the plain recording); ticks 14839/14840, the score's first note (mask 0x3, MIDI tick 50 = 25.000 nominal hooks after the play) one tick early natively [?]; 34 key-off ticks from 15140 where Redux's mask also carries voices 11-13 of the 0x7FA0 chord keyed at 15127 again and again, which the native sequencer keys off once [?]"
+      count: 38
+      digest: c50418bf3943ec8a
