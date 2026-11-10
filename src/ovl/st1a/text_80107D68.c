@@ -500,7 +500,7 @@ void func_80108C24(StgRec *rec) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 step;
     s32 h;
-    s16 y;
+    s32 y;
     u32 f;
 
     STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&rec->pos) - *(u16 *)D_800B5206); /* the heading halfword over f36E and f36F */
