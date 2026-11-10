@@ -5,9 +5,23 @@ Lane 4, task m7-retry22c r1, base `1128839957`. Figures are `tools/diff.py --non
 Gained 8 MATCHING: st0d `func_8010964C`, `func_80109834`, `func_80107EF8`, `Stg_near_actor_init`, `func_801029D4`; st14
 `func_8010E800`; st0e `func_80102104`; st13 `Stg_near_actor_init`. All but `func_801029D4` were held only by the +0x15C cast
 word store (solsw127/solsw134 measured 1 line, `sh` against `sw`, before the 2026-11-07 macro): `STG_SET_SCALEZ_COLOUR` closes
-it. `func_801029D4` uses the 2026-11-08 ruling (a typed pointer passed unchanged to two calls).
+it. `func_801029D4` uses the 2026-11-08 ruling (a typed pointer passed unchanged to two calls); r2 gave that pointer a real type
+(below).
 
-## Misses (need shared StgRec types; `include/ovl/stgrec.h` was off limits for this task)
+## r2: `func_801029D4`, the f4E0 pointer typed (review P2)
+
+r1 kept `init` as a raw `u8 *` into `StgRec.f4E0`. In r2 the bytes at +0x4E0 are one two-cursor record: first cursor f04/fC/fD/fE,
+second f08/fF/f10/f11, as `func_801036E0` steps them. `StgInitA` first named its padding (`357f92b6c`); master had merged the same two
+views as `StgInit` (`c108863eb`), so `15bbe919f` sets the block byte-identical to master's (`StgInitA`/`StgInitB` its typedef names).
+`func_801029D4` forms `StgInitA *init` once from the member and passes it unchanged to the handler (`StgFn3`: `StgRec *, s32 *,
+StgInitA *`) and to `func_801036E0` (`StgRec *, StgInitA *`, no casts in its body); `f02` for `func_800322A8` is read through `init`.
+The table handlers (`D_8010D5D8`: `func_80102AD4`, `func_80103474`; `D_8010D5E0`: `func_80102B14` (FUNCTIONAL), `func_80102C00`,
+`func_80102F88`) and `func_801036B8` take `StgInitA *`, so their `StgInitB` casts are gone. `func_80102F88` lost its `sc` alias of `scene`:
+with `init` a parameter and `sc` a local, its prologue copied a2 before a1 (4 lines); with no locals it MATCHES. All seven MATCHING
+functions MATCH, `make check` byte-identical. `func_801029D4` stays MATCHING with no functest: 8 promotions in all.
+Not changed: the `func_80102864` family (`func_80102168`, `func_80102210`, `func_80102628`) keeps its same-type `(StgInitB *)` casts.
+
+## Misses (need shared StgRec types; `include/ovl/stgrec.h` was off limits in r1)
 
 | Unit | Function | Size | Figures | Why it stays |
 |---|---|---|---|---|
