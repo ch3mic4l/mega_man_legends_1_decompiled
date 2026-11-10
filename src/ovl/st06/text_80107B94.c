@@ -287,7 +287,7 @@ void func_801081B0(StgHdlRec *h) {
 void func_80108348(ObjHdr *h) {
     StgRec *stg = (StgRec *)h;
     PS1_FN(StgFn, D_80124958[stg->f08])(stg);
-    *(u32 *)((u8 *)stg + 0x35C) = 0; /* PS1-layout: a word over f35C and f35E */
+    STG_SET_HALF_PAIR(stg->f35C, stg->f35E, 0, 0);
 }
 
 /* Entry 0 of the mode table D_80124958 (func_80108348 runs D_80124958[f08] and then clears the word at +0x35C): the set-up of a stage object with the sub-record at +0x348 that the throw (sub-state 2,
