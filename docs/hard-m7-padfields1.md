@@ -1,9 +1,14 @@
-# m7-padfields1 r1: misses, skipped sites and the width findings
+# m7-padfields1 r1/r2: misses, skipped sites and the width findings
 
 Base `d7b365a31` (the m7-d16main1 tip, in review; no master merge). Every figure is `tools/diff.py` (with `--nonmatching
 --by-name` for a FUNCTIONAL body); `make check` was green before each commit.
 
-## Step 1: `pad36E` becomes `u16 f36E`
+## Step 1: +0x36E stays `pad36E` (deferred, r2)
+
+r1 made `pad36E` a `u16 f36E`; review r1 (P2) sent it back because the brief says bytes when users disagree and no ruling
+allows the mixed-width choice. r2 restored `u8 pad36E[0x2]` and both dependent sites to their pre-r1 form (st04
+`func_80104BA8` FUNCTIONAL, its two `pad36E[]` stores; st1d `func_80106E6C` MATCHING, its cast `*(s16 *)((u8 *)rec + 0x36E)`
+store); no tier or functest changed. The width waits for a user ruling.
 
 The asm users of +0x36E in the stage overlays (every built object, direct offsets) disagree on the width:
 
@@ -12,22 +17,24 @@ The asm users of +0x36E in the stage overlays (every built object, direct offset
 | halfword (`sh` / `lhu`) | st00 `func_80103B58`; st09 `func_80104D3C`, `func_80107828`, `func_80107870`; st14 `func_8010770C`; st1a `func_80108C24`; st1d `func_80106E6C`, `func_80107FE4`, `func_8010802C` | a heading (`func_80031198` less the player's yaw), turned by 0x40 a frame |
 | byte (`sb` / `lbu`) | st0a `func_8010AF04`, `func_8010B374`; st0c `func_80107E84`, `func_801082F4`; st10 `func_80107BA8`, `func_80108018`; st11 `func_801067C0`, `func_80106C30` (one family) | a countdown byte; the same functions also write the byte at +0x36D inside `f36C` |
 
-The brief's rule for disagreeing users (bytes, with `PS1_SET_BYTE_PAIR` for a halfword store of a constant) does not fit: no
-halfword user stores a constant (every one stores a computed heading), so bytes would leave all nine halfword users with a cast
-halfword store over two named byte fields. The byte family needs its casts anyway: it also writes +0x36D, the high byte of the
-`u16 f36C`. So `f36E` is a `u16`, as the header already does for `f370` (a `u16` with a signed-byte reader noted in its comment).
-**Question for the orchestrator:** confirm the halfword choice, or ask for bytes (two `u8`) and the casts on the halfword side.
+Evidence (built objects, `objdump`): st0a `func_8010AF04` `sb zero,878(s0)` (0x8010B03C), st0a `func_8010B374`
+`lbu v0,878(s0)` (0x8010B3A0), st1d `func_80106E6C` `sh v0,878(s0)` (0x80106EB0). No halfword user stores a constant: every one
+stores a computed heading, so the constant `PS1_SET_BYTE_PAIR` path does not cover them.
 
-Sites moved: st04 `func_80104BA8` (FUNCTIONAL: its `f36C` + pad word clear is now `STG_SET_HALF_PAIR(obj->f36C, obj->f36E, 0, 0)`;
-still FUNCTIONAL for its +0x44/+0x48 word stores and the state/f0B halfword: 30 lines, 264 vs 272 B; functest PASS 851968 checks);
-st1d `func_80106E6C` (MATCHING, plain `rec->f36E = ...`).
+**Question for the user.** Options:
+- **A, bytes:** `u8 f36E; u8 f36F;`, with the computed-pair macro `STG_SET_BYTE_PAIR_HALF(f36E, f36F, v)` (2026-11-10) for the
+  halfword stores. The brief's rule for disagreeing users; the byte family reads and writes `f36E` plainly. But the macro covers
+  stores only: the `lhu` readers (the heading turned by 0x40 a frame) keep a cast halfword read over the two bytes.
+- **B, a `u16 f36E`** (r1's form): the nine halfword users plain; the eight byte users keep a low-byte view
+  (`*(u8 *)&r->f36E`, `sb`/`lbu`), as code in those overlays (st0a, st0c, st10, st11) already reads `f370`'s low byte (`*(s8 *)&r->f370`).
 
-Skipped: st1a `func_80108C24` (`src/ovl/st1a/text_80107D68.c`, changed by farmhits).
+Recommendation: B. Under A every heading reader still needs a cast halfword read, and the byte family keeps a cast for +0x36D
+(the high byte of the `u16 f36C`) either way. B leaves casts only in the byte family, in the form those overlays already use for `f370`.
 
-Follow-up (not in this brief's three sites, all free files except st1a): the other halfword users can drop their casts for
-`f36E` (st00 `text_80102C9C.c` `func_80103B58`; st09 `text_80103E80.c` `func_80104D3C`, `text_801059D4.c` `func_80107828` /
-`func_80107870`; st14 `text_80106850.c` `func_8010770C`; st1d `func_80107FE4` / `func_8010802C`); st09 `Stg_obj_init_links`
-(`docs/hard-m7-scalez2c.md`) has an `f36C`/`f36E` word store that `STG_SET_HALF_PAIR` may now cover.
+Sites to move once ruled: st04 `func_80104BA8` (`f36C` + pad word clear: `STG_SET_HALF_PAIR` under B, `STG_SET_HALF_BYTE_BYTE` under A); st1d `func_80106E6C`; the
+other halfword users (st00 `text_80102C9C.c` `func_80103B58`; st09 `text_80103E80.c` `func_80104D3C`, `text_801059D4.c`
+`func_80107828` / `func_80107870`; st14 `text_80106850.c` `func_8010770C`; st1a `func_80108C24` (`text_80107D68.c`); st1d
+`func_80107FE4` / `func_8010802C`); st09 `Stg_obj_init_links` (`docs/hard-m7-scalez2c.md`) has an `f36C`/+0x36E word store.
 
 ## Step 2: +0x51A (no field added: blocked by lane4)
 
