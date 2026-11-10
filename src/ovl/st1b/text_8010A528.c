@@ -319,12 +319,12 @@ void Stg_facing_check(StgRec *obj) {
 /* Switch on state. 0: the words at +0x44 and +0x48 = 0, state++, then as case 1. 1: if the word at +0x184 of the player work (D_800B51B0) == the rec address: func_80063BC8(rec pos, 0, 0, f0C), state++. 2: if D_800987B0[0] == 0: state = 1. */
 void func_8010AEC0(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 record = obj->state;
+    u32 record = obj->state;
     s32 state_index = record & 0xFF;
 
     switch (state_index) {
     case 0:
-        obj->state = (u8)(record + 1);
+        obj->state = record + 1;
         STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
         STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
         /* fallthrough */
