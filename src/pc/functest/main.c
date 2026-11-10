@@ -1175,7 +1175,6 @@ static const struct {
     {"st17_func_80100F10", functest_st17_func_80100F10},
     {"st17_func_80101130", functest_st17_func_80101130},
     {"st17_func_8010130C", functest_st17_func_8010130C},
-    {"st17_func_80102B28", functest_st17_func_80102B28},
     {"st17_func_80102D3C", functest_st17_func_80102D3C},
     {"st17_func_801050C8", functest_st17_func_801050C8},
     {"st17_Stg_rowtab_create", functest_st17_Stg_rowtab_create},

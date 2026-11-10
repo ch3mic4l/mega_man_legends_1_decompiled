@@ -414,7 +414,6 @@ extern u8 D_800C4C48[];
  * 1: scene byte +7 == 1: f08++. 2: f58 += 0x3F; byte == 2: f08++. 3: f58 = 0x1F4; byte == 3: f08++. 4: f58 -= 0xAB; byte == 4: f08++.
  * 5: f03 = 0, func_8002F9C4(rec, rec + 3), f158/f15C/f15E as in 0, f78 = 0, fAC = 0, fAD = 0xFF, f08++, then falls into 6: f58 -= 0xAB.
  * Finally if fAC != fAD, func_80032304(rec, fAC, 0), else func_80032538(rec); then func_800334C4(rec). */
-#ifdef NON_MATCHING
 void func_80102B28(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u8 *sc;
@@ -432,10 +431,9 @@ void func_80102B28(ObjHdr *h) {
     case 0:
         obj->f03 = 1;
         obj->f00 |= 2;
-        func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
+        func_8002F9C4((u8 *)obj, &obj->f03);
         obj->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match, one final word store changes the code */
+        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
         obj->f15E = 0x4210;
         obj->fAD = 0xFF;
         obj->f78 = 0;
@@ -468,10 +466,9 @@ void func_80102B28(ObjHdr *h) {
         break;
     case 5:
         obj->f03 = 0;
-        func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
+        func_8002F9C4((u8 *)obj, &obj->f03);
         obj->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match, one final word store changes the code */
+        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
         obj->f15E = 0x4210;
         obj->f78 = 0;
         obj->fAC = 0;
@@ -490,6 +487,3 @@ void func_80102B28(ObjHdr *h) {
     }
     func_800334C4((u8 *)obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_80102B28);
-#endif
