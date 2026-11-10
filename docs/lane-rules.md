@@ -229,6 +229,24 @@ when a function your lane's own range changed conflicts with master, and name th
       one word store of a pointer over two halfword fields (st0d `func_8010A670`, st04 `func_8010967C`, st10 `func_8010D2AC`, st19
       `func_8010DDB4`); a local word/halfword union for a 16.16 value (shl_09 `Shl09_spawn_forward_effect`); a global's address held in
       a saved register for two reads across a call (st19 `func_80113548`, `func_8011327C`).
+  - User 2026-11-10 (the orchestrator's recommendations, user-approved):
+    - The pair macros (`PS1_SET_HALF_PAIR` / `PS1_SET_BYTE_PAIR`, `STG_` aliases) are the honest form for class A2 too (the offset is
+      one word for another object kind): all A2 sites are swept. The low half may now be negative in a signed field (class A-neg); the
+      stored bytes must equal the original word.
+    - Allowed: a named four-field macro for a constant word over 3 or 4 fields, built like the pair macros (real named fields, same
+      base, adjacent, aligned; one store on PS1, plain stores on PC). `STG_CLEAR_WORD` stays refused (it names no fields).
+    - Allowed: a named macro that stores a computed 32-bit value over a pair of fields (classes E and C-wide-computed): the two fields
+      and the value as arguments; one word store on PS1, two plain stores of the halves on PC. The real fix, record types per object
+      kind, is post-1.0 work (`docs/PLAN.md`, M12 note); word reads stay as they are until then.
+    - `StgRec` +0x370 is one `u32 f370` (no `f372`).
+    - Allowed: a typed view of a record area in a function that uses at least two of its fields (10-26 rule), so `St08Words70` where
+      both words are used and `StgEnt18` (st0d `func_80102B14`) on the same condition; with one field used, FUNCTIONAL.
+    - "At least two calls" (11-08 rule) counts the C calls: calls the compiler merged into one `jal` are still several calls.
+    - Refused, stay FUNCTIONAL: a store into `MATRIX` padding (shl_09 `func_800D8F50`, st17 `func_8010F600`); a table-word copy macro
+      (st09 `func_80107334` and its st1d twin `func_80107AF0`); a one-field word view (st00 `func_8010648C`, +0x384); a `u16` view
+      at +0x34A over two byte fields (the computed pair macro covers such stores).
+    - Process: the sanitizer suite runs at the merge gate only; a lane's farm test is `--arg steps=pc-check,pc-test-farm`. If Codex is
+      out of usage, Opus reviewers review. Decomp work may go to any lane.
   - 2026-11-08, retry16b questions (orchestrator calls from the user's 11-07 "all to C" and earlier rulings):
     - The st13/st14 `func_8010D9F8` tails (entered only through stale jals in copies of st0e spark-ring code): a FUNCTIONAL
       `#ifdef NON_MATCHING` body per symbol that stops on PC through the existing stop path; the PS1 side keeps `INCLUDE_ASM`.
