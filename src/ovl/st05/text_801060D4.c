@@ -1647,10 +1647,10 @@ void func_80108BA4(StgRec *obj) {
         obj->f44 = 8;
         obj->f66 = 0x10;
         if (obj->f0C != 0) { /* a store in each arm */
-            *(u32 *)((u8 *)obj + 0x37C) = 0x80000; /* PS1-layout: a word over f37C and f37E */
+            STG_SET_HALF_PAIR(obj->f37C, obj->f37E, 0, 0x8);
             obj->fAC = 9;
         } else {
-            *(u32 *)((u8 *)obj + 0x37C) = 0x8000; /* PS1-layout */
+            STG_SET_HALF_PAIR(obj->f37C, obj->f37E, 0x8000, 0);
             obj->fAC = 2;
         }
         /* fallthrough */
@@ -1717,9 +1717,9 @@ void func_80108DFC(StgRec *obj) {
         obj->f66 = 0x18;
         obj->fAC = 9;
         if (obj->f0C != 0) { /* a store in each arm: a ?: or a shared temporary hoists the constant into another register */
-            *(u32 *)((u8 *)obj + 0x37C) = 0x80000; /* PS1-layout: a word over f37C and f37E */
+            STG_SET_HALF_PAIR(obj->f37C, obj->f37E, 0, 0x8);
         } else {
-            *(u32 *)((u8 *)obj + 0x37C) = 0x8000; /* PS1-layout */
+            STG_SET_HALF_PAIR(obj->f37C, obj->f37E, 0x8000, 0);
         }
         /* fallthrough */
     case 1:
