@@ -2050,14 +2050,26 @@ void func_8010FE10(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80131320[obj->f08])(obj);
 }
 
+/* The sub-record at +0x368 of the object func_8010FE4C starts (PS1-layout; the same layout as its twin func_80116A2C's at +0x348): a flag
+ * halfword, two halfwords cleared together (+4 is the step countdown func_80110214 reads), a halfword at +0xA and a position at +0xC. */
+typedef struct {
+    u16 flags;      /* 0x0 (StgRec 0x368) */
+    u8 pad2[2];
+    s16 countdown;  /* 0x4 (0x36C) */
+    s16 f6;         /* 0x6 (0x36E) */
+    u8 pad8[2];
+    s16 fA;         /* 0xA (0x372) */
+    StgPos pos;     /* 0xC (0x374) */
+} St05Sub368;
+PS1_LAYOUT(St05Sub368, 0x14);
+
 /* The first step (entry 0 of the table D_80131320, which func_8010FE10 dispatches on the record's byte +8) of a stage object: marks the record live (bit 1 of the first byte),
  * looks its entry up with func_8002F9C4 (the address of byte +3 as the key, or 0 when that byte is 0), clears its work words and the sub-record at +0x368, moves the record to step 1 (+8 = 1, +9 = 0),
  * starts animation 2 (func_800322A8) and runs one frame of it (func_8010FF58). Name: unknown (which object it drives was not seen).
  * codegen: the original copies the fixed-point position (+0x1C..+0x2B) into a local it never reads (the 16 bytes at sp+0x10; a leftover,
  * kept for the match: without it 29 differing lines, 268 -> 236 B); the lookup is an if/else of two calls, as in its twin func_80116A2C. */
-#ifdef NON_MATCHING
 void func_8010FE4C(StgRec *obj) {
-    u8 *sub = (u8 *)obj + 0x368; /* PS1-layout: the sub-record (flag halfword, word, a position and a size) */
+    St05Sub368 *sub = (St05Sub368 *)((u8 *)obj + 0x368); /* PS1-layout */
     StgPos32 pos;
 
     obj->f00 |= 2;
@@ -2069,17 +2081,17 @@ void func_8010FE4C(StgRec *obj) {
     obj->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
-    *(u16 *)sub = 0;
-    *(u32 *)(sub + 4) = 0;
-    pos = *(StgPos32 *)&obj->f1C; /* PS1-layout: an unused read, the original's dead copy of the 16-byte position: the asm loads it and nothing reads it */
-    *(s16 *)(sub + 0xC) = -0xDFC;
-    *(s16 *)(sub + 0x10) = 0x190;
-    *(s16 *)(sub + 0xE) = 0;
-    *(s16 *)(sub + 0xA) = 0;
+    sub->flags = 0;
+    STG_SET_HALF_PAIR(sub->countdown, sub->f6, 0, 0);
+    pos = ((StgMove *)obj)->fix; /* an unused read, the original's dead copy of the 16-byte position: the asm loads it and nothing reads it */
+    sub->pos.x = -0xDFC;
+    sub->pos.z = 0x190;
+    sub->pos.y = 0;
+    sub->fA = 0;
     obj->f54 = 0;
     obj->f58 = 0;
-    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout: the words over f44/f46 and f48/f4A, formed from the record */
-    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+    ((StgMove *)obj)->ang.x = 0;
+    ((StgMove *)obj)->ang.y = 0;
     obj->f6E = 0;
     obj->fB0 = 0;
     obj->fB2 = 0;
@@ -2087,13 +2099,10 @@ void func_8010FE4C(StgRec *obj) {
     obj->f10 = 0;
     obj->f08 = 1;
     obj->f09 = 0;
-    *(u16 *)((u8 *)obj + 0x0A) = 0; /* PS1-layout: the halfword over state and f0B, formed from the record */
+    STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     func_800322A8((u8 *)obj, 2, 0);
     func_8010FF58(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010FE4C);
-#endif
 
 extern u32 D_8013132C[];
 
