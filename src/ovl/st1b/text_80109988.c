@@ -262,7 +262,7 @@ void func_8010A220(StgRec *obj) {
     /* NEEDED (formlint plain variants): local speed: s16 -> s32: 12 differing lines.
      */
     s16 speed;
-    s16 wrapped_turn;
+    s32 wrapped_turn;
     s32 distance;
     s32 turn;
     u8 *pos_bytes;
@@ -273,7 +273,7 @@ void func_8010A220(StgRec *obj) {
 
     speed = obj->f44;
     if (speed != *(s16 *)((u8 *)obj + 0xEA) /* PS1-layout */) {
-        obj->f44 = (s16) (speed + (u16) obj->f4C);
+        obj->f44 = speed + (u16) obj->f4C;
     }
     func_8002FEA4((u8 *)obj, (s32) obj->f44, 0, 0);
     func_8010AA54((StgMove *) obj);
@@ -294,12 +294,12 @@ void func_8010A220(StgRec *obj) {
         heading = func_80031198((SVECTOR *) pos_bytes, (SVECTOR *) (D_8010EA98 + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
         *(s16 *)((u8 *)obj + 0xE4) /* PS1-layout */ = heading;
         turn = obj->f56 - heading;
-        wrapped_turn = (s16) ((turn < 0 ? -turn : turn) & 0xFFF);
+        wrapped_turn = (turn < 0 ? -turn : turn) & 0xFFF;
         *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ = wrapped_turn;
         if (wrapped_turn >= 0x800) {
-            *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ = (s16) (0x1000 - wrapped_turn);
+            *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ = 0x1000 - wrapped_turn;
         }
-        *(s16 *)((u8 *)obj + 0xE8) /* PS1-layout */ = (s16) ((s16) (u16) *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ / 2);
+        *(s16 *)((u8 *)obj + 0xE8) /* PS1-layout */ = (s16) (u16) *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ / 2;
     }
 }
 
