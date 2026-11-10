@@ -377,7 +377,7 @@ void func_80101330(StgRec *obj) {
     obj->f28 = D_8013808C;
     obj->f0B = 0;
     obj->state = 0;
-    *(u32 *)((u8 *)obj + 0xC) = 0; /* PS1-layout: f0C..f0F cleared as one word */
+    STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0, 0, 0, 0); /* f0C..f0F cleared as one word */
     obj->state = 1;
 }
 
@@ -656,7 +656,7 @@ void func_801019DC(StgRec *rec) {
     ((StgHdlRec *)rec)->fA4 = PS1_A(D_8012EE28);
     rec->f0B = 0;
     rec->state = 0;
-    *(u32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout: word over f0C..f0F */
+    STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0); /* word over f0C..f0F */
     D_80137DF8 = 0;
     D_80137DBC = 0;
 }
@@ -706,7 +706,7 @@ void func_80101A70(StgRec *loader) {
     ((StgHdlRec *)loader)->fA4 = PS1_A(D_8012EE38);
     loader->f0B = 0;
     loader->state = 0;
-    *(u32 *)((u8 *)loader + 0x0C) = 0; /* PS1-layout: counter word */
+    STG_SET_BYTE_QUAD(loader->f0C, loader->f0D, loader->f0E, loader->f0F, 0, 0, 0, 0); /* counter word */
     loader->f08 = 1;
     D_80137DF8 = 0;
     D_80137DBC = 0;
@@ -785,7 +785,7 @@ void func_80101C24(StgRec *record) {
         obj = (StgRec *)func_80031498();
         if (obj != NULL) {
             obj->f00 = 1;
-            *(s32 *)((u8 *)obj + 0xC) = 0; /* PS1-layout: f0C..f0F cleared as one word */
+            STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0, 0, 0, 0); /* f0C..f0F cleared as one word */
             obj->f0F = 1;
             obj->pos.x = 0x400;
             obj->pos.y = -1;
@@ -793,7 +793,7 @@ void func_80101C24(StgRec *record) {
             obj->f02 = 0;
             obj->f04 = 0;
             obj->f03 = 0;
-            *(s32 *)((u8 *)obj + 0x8) = 0; /* PS1-layout: f08..f0B */
+            STG_SET_BYTE_QUAD(obj->f08, obj->f09, obj->state, obj->f0B, 0, 0, 0, 0); /* f08..f0B */
             *(s32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout: f44, f46 */
             *(s32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout: f48, f4A */
             obj->f1C = (u32)(s32)obj->pos.x << 16;
@@ -1172,7 +1172,7 @@ void func_801024FC(TitleCtl *ctl) {
     if (ctl->f10 == 0) {
         obj->pos.x = 0x400;
         obj->pos.y = -0x400;
-        *(s32 *)((u8 *)obj + 0x8) = 0; /* PS1-layout */
+        STG_SET_BYTE_QUAD(obj->f08, obj->f09, obj->state, obj->f0B, 0, 0, 0, 0);
         *(s16 *)((u8 *)obj + 0xC) = 0; /* PS1-layout */
         obj->f09 = 1;
         obj->f0F = 1;
@@ -1392,7 +1392,7 @@ void func_80102AA8(StgRec *obj) {
             func_8001E6C0(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8012EF50);
             *(u32 *)((u8 *)obj + 0xA4) = PS1_A(D_8012F144); /* PS1-layout: fA4..fA7 as one word */
-            *(u32 *)((u8 *)obj + 0xC) = 0; /* PS1-layout: f0C..f0F cleared as one word */
+            STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0, 0, 0, 0); /* f0C..f0F cleared as one word */
             pl->kind = 3;
             pl->f09 = 1;
             pl->savedPos.x = 0x400;
