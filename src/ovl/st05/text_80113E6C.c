@@ -1586,7 +1586,7 @@ s32 func_80116380(StgRec *obj) {
             /* obj->f33C read again below, not kept: cached in a local, 11 differing lines (424 -> 416 B) */
             PS1_P(u8, obj->f33C)[0xF] |= 1;
             left = *(s32 *)((u8 *)obj + 0x35C) - dmg; /* PS1-layout */
-            *(s32 *)((u8 *)obj + 0x35C) = left; /* PS1-layout */
+            STG_SET_HALF_PAIR_WORD(obj->f35C, obj->f35E, left);
             if (left <= 0 && !(*(s8 *)(PS1_P(u8, obj->f33C) + 0xE) & 0x80)) {
                 func_8001A050(0xA2, &obj->pos);
                 func_8001DA8C(0x605);
@@ -1722,7 +1722,7 @@ void func_801167C0(StgRec *obj) {
     u8 step; /* codegen: the state byte copy; a 32-bit local gives 7 differing lines, 224 -> 220 B */
 
     distance_steps = func_800302E4((u8 *)&obj->pos, (u8 *)obj + 0x364 /* PS1-layout */) >> 7;
-    *(s32 *)((u8 *)obj + 0x350) = distance_steps; /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(obj->f350, obj->f352, distance_steps);
     step = obj->f09;
     switch (step) {
     case 0:
@@ -1859,12 +1859,12 @@ void func_80116B70(StgRec *arg0) {
     arg0->fAD = (u8)arg0->fAC;
     *(StgPos *)((u8 *)arg0 + 0x2C) = arg0->pos; /* PS1-layout */
     arg0->f34 = arg0->f1C;
-    *(s32 *)((u8 *)arg0 + 0x38) = arg0->f20; /* PS1-layout */
-    *(s32 *)((u8 *)arg0 + 0x3C) = arg0->f24; /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(arg0->f38.x, arg0->f38.y, arg0->f20);
+    STG_SET_HALF_PAIR_WORD(arg0->f38.z, arg0->f38.w, arg0->f24);
     arg0->f40 = arg0->f28;
     *(StgPos *)((u8 *)arg0 + 0x5C) = *(StgPos *)((u8 *)arg0 + 0x54); /* PS1-layout */
     arg0->f15E = 0x4210;
-    *(u16 *)((u8 *)arg0 + 0x34A) = (u16)rand(); /* PS1-layout */
+    STG_SET_BYTE_PAIR_HALF(arg0->sub.f2, arg0->sub.cnt, (u16)rand());
     PS1_FN(StgFn, D_80131808[arg0->f09])(arg0);
     if (*(u16 *)((u8 *)arg0 + 0x348) & 1) {
         arg0->f09 = 0;
