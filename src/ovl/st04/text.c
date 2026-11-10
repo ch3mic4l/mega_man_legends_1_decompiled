@@ -2757,11 +2757,9 @@ void func_80105474(ObjHdr *hdr) {
 void func_801055F0(StgRec *);
 extern u8 D_8010C9C0[];
 
-/* Initializer: sets mask 0x02 of f00, calls func_8002F9C4(obj, &f03) (or with 0 when f03 == 0), sets f158 =
- * 0x2000200, the word at +0x15C = 0x200 and f15E = 0x4210, sub flags = 2, clears the words at +0x34C and +0x350,
- * copies pos to the vector at +0x354 and moves it with func_8002FFC4 (using the fix-point quad, f56, 0x100). Sets
- * f6E, fB0 and fB2 to 0x80, f10 to the address of D_8010C9C0, clears f78, f44, f46, f48, f09 and the halfword over
- * state and f0B, sets f08 = 1, calls func_800322A8(obj, 0, 0) and then func_801055F0(obj). */
+/* Init of a stage object (not known): mask 0x02 of f00, func_8002F9C4 (with &f03 when f03 != 0), the scale words and colour 0x4210,
+ * sub flags 2, the +0x354 position at pos moved from the fixed-point position (func_8002FFC4, f56, 0x100), f6E/fB0/fB2 = 0x80,
+ * f10 = D_8010C9C0, mode 1, the work fields cleared; then animation 0 and the step func_801055F0. Same asm as st10 func_80104D84. */
 void func_801054B0(StgRec *obj) {
     StgSub348 *sub = (StgSub348 *)((u8 *)obj + 0x348); /* PS1-layout */
     StgPos32 fix;
