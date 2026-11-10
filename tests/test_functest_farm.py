@@ -233,6 +233,16 @@ elif b == "hang_off_ryzen":      # a crowded Xeon runs it past its cap, a Ryzen 
     if os.environ.get("FARM_NODE") != "fake-ryzen":
         time.sleep(60)
     print("pc-functest: PASS (%d checks, 1 function(s))" % (len(f) + 1))
+elif b in ("diag_then_hang", "faildiag_then_hang", "san_then_hang"):     # a real failure, then a timeout off the Ryzens, then a clean run there (m7-fttimeout1 r2)
+    if os.environ.get("FARM_NODE") != "fake-ryzen":
+        if b == "diag_then_hang":
+            print("src/pc/functest/x.c:12: FAILED: obj->f20 == 3", file=sys.stderr, flush=True)
+        elif b == "faildiag_then_hang":
+            print("pc-functest: FAIL (1 of 9 checks, 1 function(s))", flush=True)
+        else:
+            print("src/x.c:7:3: runtime error: shift exponent 32 is too large", file=sys.stderr, flush=True)
+        time.sleep(60)
+    print("pc-functest: PASS (%d checks, 1 function(s))" % (len(f) + 1))
 elif b == "slow":
     time.sleep(2)
     print("pc-functest: PASS (%d checks, 1 function(s))" % (len(f) + 1))
@@ -430,6 +440,58 @@ def test_more_timeouts_than_the_rerun_limit_are_not_rerun(env, capsys, monkeypat
     cap = capsys.readouterr()
     assert "2 functions timed out, more than 1: none is rerun" in cap.err and "failed: f_d (timeout after 1 s), f_e (timeout after 1 s)" in cap.out, cap
     assert len(env.calls("map")) == 1
+
+
+@pytest.mark.parametrize("behaviour,line", [
+    ("diag_then_hang", "FAIL line: src/pc/functest/x.c:12: FAILED: obj->f20 == 3"),
+    ("faildiag_then_hang", "FAIL line: pc-functest: FAIL (1 of 9 checks, 1 function(s))"),
+])
+def test_a_failure_before_a_timeout_is_kept_whatever_a_rerun_would_say(env, capsys, behaviour, line):
+    """Review P1 (m7-fttimeout1 r2): a failed check, then a timeout, then a clean run on a Ryzen must never pass: the function is not rerun, its first
+    output is kept and printed, and the gate fails naming the failure."""
+    env.cfg(behaviour={"f_e": behaviour})
+    assert env.run("--timeout", "1", "--deadline", "600") == 1
+    cap = capsys.readouterr()
+    last = cap.out.strip().splitlines()[-1]
+    assert last.startswith("pc-functest FARM: FAIL") and f"f_e (timeout after 1 s; before it, {line})" in last, last
+    assert "f_e is not rerun: its timed-out output already holds 1 real failure line(s), so it stays FAILED:" in cap.err, cap.err
+    assert f"  f_e: {line}" in cap.err and "rerun of f_e" not in cap.err, cap.err
+    assert "--- f_e: FAIL (timeout after 1 s; before it," in cap.out and line.split(": ", 1)[1] in cap.out    # the first output itself is printed
+    assert len(env.calls("map")) == 1
+    assert runs_left(env) == []
+
+
+def test_a_sanitizer_report_before_a_timeout_is_kept_whatever_a_rerun_would_say(env, capsys):
+    """Review P1, --san: a UBSan `runtime error:` (recoverable), then a timeout, then a clean run on a Ryzen still fails the sanitizer gate."""
+    env.cfg(behaviour={"f_d": "san_then_hang"})
+    assert env.run("--timeout", "1", "--deadline", "600", san=True) == 1
+    cap = capsys.readouterr()
+    last = cap.out.strip().splitlines()[-1]
+    assert last.startswith("pc-functest FARM: FAIL") and "f_d (timeout after 1 s; before it, output matches /" in last, last
+    assert "runtime error: shift exponent 32 is too large" in last, last
+    assert "f_d is not rerun: its timed-out output already holds 1 real failure line(s), so it stays FAILED:" in cap.err, cap.err
+    assert "rerun of f_d" not in cap.err and "src/x.c:7:3: runtime error: shift exponent 32 is too large" in cap.out, cap
+    assert len(env.calls("map")) == 1
+
+
+def test_a_runtime_error_line_before_a_timeout_is_rerun_without_san(env, capsys):
+    """Without --san a `runtime error:` line is no failure (test_plain_mode_has_no_sanitizer_pattern), so the timeout reruns as before."""
+    env.cfg(behaviour={"f_d": "san_then_hang"})
+    assert env.run("--timeout", "1", "--deadline", "600") == 0
+    assert "rerun of f_d: PASS (0 s on fake-ryzen)" in capsys.readouterr().err
+    assert len(env.calls("map")) == 2
+
+
+def test_only_the_clean_timeout_reruns_beside_one_with_a_failure(env, capsys):
+    env.cfg(behaviour={"f_d": "diag_then_hang", "f_e": "hang_off_ryzen"})
+    assert env.run("--timeout", "1", "--max-jobs", "3", "--deadline", "600") == 1
+    cap = capsys.readouterr()
+    last = cap.out.strip().splitlines()[-1]
+    assert "failed: f_d (timeout after 1 s; before it, FAIL line:" in last and "f_e" not in last, last
+    assert "rerun of f_e: PASS (0 s on fake-ryzen)" in cap.err and "rerun of f_d" not in cap.err, cap.err
+    r = env.calls("map")[1]
+    assert r[r.index(":::") + 1:] == ["b004"]       # f_e alone; f_d keeps its first result
+    assert runs_left(env) == []
 
 
 def test_a_failure_that_is_not_a_timeout_is_not_rerun(env, capsys):

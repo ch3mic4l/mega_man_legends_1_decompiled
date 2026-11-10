@@ -98,6 +98,7 @@ DEADLINE = 14400.0                  # 4 h: a deadline is for a hung farm, not a 
 DL360_SLOWDOWN = 3                 # dl360 runs a function 2-3x slower per core than the Ryzen machines: the estimate in -t is multiplied by this unless --avx2
 WAIT_SECS = 300
 RETRY_TIMEOUTS_MAX = 4              # at most this many timed-out functions are rerun once (alone, Ryzen lab machines); more is not one crowded node
+CHECK_FAILED_RE = re.compile(r"^\S+:\d+: FAILED: .*$", re.M)       # one failed check, as src/pc/functest/main.c functest_check() prints it (stderr)
 FARM_WAIT = 7200.0                  # --local-in-window: all of the run's jobs still queued after this many seconds = the farm wait is over 2 h (user 2026-11-01)
 QUEUED_POLL = 15.0                  # seconds between two looks at the queued jobs
 REACH_PAUSES = (20.0, 60.0, 120.0)  # --local-in-window: seconds before the 2nd, 3rd and 4th `true` probe (an outage = 4 probes over about 4-7 min fail as one)
@@ -529,8 +530,22 @@ def read_results(blob):
     return res
 
 
+def timeout_evidence(out, fail_on):
+    """The real failures a timed-out function's output already holds (fp.classify stops at the timeout and never reads them): lines matching `fail_on`
+    (--san: a sanitizer report such as UBSan's `runtime error:`), `pc-functest: FAIL` lines and failed-check lines (`file:line: FAILED: what`). Each
+    is one string, at most 150 characters of the line; [] when there are none (m7-fttimeout1 r2: such a function is never rerun and stays FAILED)."""
+    ev = []
+    for line in out.splitlines():
+        if fail_on and fail_on.search(line):
+            ev.append(f"output matches /{fail_on.pattern}/: {line.strip()[:150]}")
+        elif fp.FAIL_LINE_RE.match(line) or CHECK_FAILED_RE.match(line):
+            ev.append(f"FAIL line: {line.strip()[:150]}")
+    return ev
+
+
 def judge(entry, timeout, fail_on):
-    """(ok, checks, failed_checks, reason, seconds, peak_kb) of one function's result files, or None when it has none (never ran)."""
+    """(ok, checks, failed_checks, reason, seconds, peak_kb) of one function's result files, or None when it has none (never ran). A timeout whose output
+    already holds a real failure (timeout_evidence) names the first one in its reason."""
     if entry is None or "meta" not in entry or "out" not in entry:
         return None
     m = re.match(r"^rc=(\d+) secs=(\d+) node=(\S+)\s*$", entry["meta"])
@@ -542,6 +557,9 @@ def judge(entry, timeout, fail_on):
     if rc > 128:
         rc = -(rc - 128)
     ok, checks, failed, reason = fp.classify(rc, entry["out"], timed_out, secs, fail_on)
+    ev = timeout_evidence(entry["out"], fail_on) if timed_out else []
+    if ev:
+        reason = f"{reason}; before it, {ev[0]}" + (f" (+{len(ev) - 1} more)" if len(ev) > 1 else "")
     peak = 0
     t = entry.get("time", "").strip().splitlines()
     tm = re.match(r"^(\d+) ", t[-1]) if t else None
@@ -960,13 +978,24 @@ class Run:
     def retry_timeouts(self, results, deadline_at):
         """(results, jobs added): each function that hit its time limit (exit 124) runs once more, alone in its own job, on the Ryzen lab machines (`--avx2
         --where nfs`; `--where local` stays on the node), and that result replaces the first; a retry without a result keeps the timeout. Not done for more than
-        RETRY_TIMEOUTS_MAX functions or when --deadline has no room for the job's -t (m7-fttimeout1: a crowded dl360 ran a 64 s function past 1800 s)."""
+        RETRY_TIMEOUTS_MAX functions or when --deadline has no room for the job's -t (m7-fttimeout1: a crowded dl360 ran a 64 s function past 1800 s).
+        A timed-out function whose output already holds a real failure (timeout_evidence: a `fail_on` match, a FAIL line) is never rerun: the evidence is
+        printed here, its result files stay, and it stays FAILED whatever a rerun would say (m7-fttimeout1 r2, review P1)."""
         a = self.a
         first = {n: judge(e, a.timeout, self.fail_on) for n, e in results.items() if n in self.fn_batch and re.match(r"^rc=124 ", e.get("meta", ""))}
         timed = sorted(n for n, v in first.items() if v is not None)
         if not timed:
             return results, 0
         self.say("timed out: " + ", ".join(f"{n} ({first[n][4]:.0f} s on {first[n][6]})" for n in timed))
+        for n in list(timed):
+            ev = timeout_evidence(results[n]["out"], self.fail_on)
+            if ev:
+                timed.remove(n)
+                self.say(f"{n} is not rerun: its timed-out output already holds {len(ev)} real failure line(s), so it stays FAILED:")
+                for line in ev[:20]:
+                    self.say(f"  {n}: {line}")
+        if not timed:
+            return results, 0
         if len(timed) > RETRY_TIMEOUTS_MAX:
             self.say(f"{len(timed)} functions timed out, more than {RETRY_TIMEOUTS_MAX}: none is rerun")
             return results, 0
