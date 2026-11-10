@@ -974,7 +974,7 @@ void func_8010C37C(StgRec *obj) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
-    *(u16 *)((u8 *)obj + 0x34A) = rand(); /* PS1-layout: the halfword over sub.f2 and sub.cnt, taken from the record base */
+    STG_SET_BYTE_PAIR_HALF(obj->sub.f2, obj->sub.cnt, rand()); /* the halfword over sub.f2 and sub.cnt, taken from the record base */
     tail = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout: the StgSub and the tail (+0xC position, +0x14 flags/link) from the record base */
     if (!(tail->flags & 0x20) && func_8003648C((u8 *)obj + 0x36C, (u8 *)obj) != 0) { /* PS1-layout */
         tail->flags |= 0x10;
