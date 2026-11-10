@@ -968,9 +968,10 @@ typedef struct {
 PS1_LAYOUT(CamPos, 0x30);
 extern CamPos D_800A39C0[];
 
-/* The scene camera block at D_800A3958; named fields are used by its startup paths. */
+/* The scene camera block at D_800A3958; named fields are used by its startup paths. follow_state (+5): the state byte func_80038894 switches
+ * on (0..6), set to 0, 4 or 6 by the queued commands of func_80039A60. */
 typedef struct {
-    u8 f00; s8 mode; u8 pad02[3], f05, lock, pad07, state; s8 transition, ticks; u8 pad0B;
+    u8 f00; s8 mode; u8 pad02[3], follow_state, lock, pad07, state; s8 transition, ticks; u8 pad0B;
     s32 followDistance, heading, cameraDistance; u8 pad18[0xC];
     s32 f24, yaw, f2C; u8 pad30[0xC];
     s32 distance, goal, f44; Vec16 home; u8 pad58[4];
@@ -1162,9 +1163,9 @@ void func_80039A38(s32 rec) {
 
 extern u32 D_800A3958[], D_8009A478[]; /* two 0xE4-byte blocks, copied between by commands 3 and 4 */
 
-/* Takes the oldest queued record off the ring (func_800399EC fills it; the record's first word is a command) and runs it: 1 clears the mode
- * byte f05 of the camera block; 2 sets it to 4; 3 saves the whole block to D_8009A478 and sets the mode 6; 4 restores the block from
- * D_8009A478 and sets the mode 4; 0, 5, 6 and any other command do nothing. Cases 0 and 6 are written out: the jump table spans 0..6. */
+/* Runs the oldest command queued by func_800399EC, at the start of the camera step func_80038894: 1 sets the camera's follow state to 0, 2 to 4;
+ * 3 saves the whole camera block to D_8009A478 and sets the state 6; 4 restores the block and sets the state 4; others do nothing
+ * (cases 0 and 6 are written out: the jump table spans 0..6). */
 void func_80039A60(void) {
     if (D_80097D70 == 0) {
         return;
@@ -1174,18 +1175,18 @@ void func_80039A60(void) {
     case 0:
         break;
     case 1:
-        ((CameraWork *)D_800A3958)->f05 = 0;
+        ((CameraWork *)D_800A3958)->follow_state = 0;
         break;
     case 3:
         *(CameraWork *)D_8009A478 = *(CameraWork *)D_800A3958;
-        ((CameraWork *)D_800A3958)->f05 = 6;
+        ((CameraWork *)D_800A3958)->follow_state = 6;
         break;
     case 4:
         *(CameraWork *)D_800A3958 = *(CameraWork *)D_8009A478;
-        ((CameraWork *)D_800A3958)->f05 = 4;
+        ((CameraWork *)D_800A3958)->follow_state = 4;
         break;
     case 2:
-        ((CameraWork *)D_800A3958)->f05 = 4;
+        ((CameraWork *)D_800A3958)->follow_state = 4;
         break;
     case 6:
         break;

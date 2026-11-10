@@ -2717,3 +2717,4 @@ add rows of the table above here.
 | `main 0x8001F070` | `func_8001F070` | func | kept: one step of a scene-script record player (four frame counters, 8-byte records, -1 ends); the script format and its starter `func_8001F20C` are unidentified. Local `frame`. |
 | `main 0x8001F158` | `func_8001F158` | func | kept: the record advance of `func_8001F070` without its frame test; same reasons. |
 | `main 0x8002CA10` | `func_8002CA10` | func | kept (see the m7-card-t9zl rows): queues one record from a position for `func_8002CB18`. Locals `slot`, `height`. |
+| `main 0x80039A60` | `func_80039A60`; field `CameraWork.follow_state` (+5) | func / field | kept: runs one queued camera command (m7-cgen1b r1). The field is the state byte `func_80038894` switches on (0..6); this function sets it to 0, 4 or 6. The queue's users are not identified, so the function keeps its name. |

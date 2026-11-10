@@ -6152,3 +6152,9 @@ No new function names: the object kind is not identified.
 | function | unit | comment | locals | new names |
 | --- | --- | --- | --- | --- |
 | `func_80115A0C` | `st09/text_80115014.c` | shortened to 3 lines | `r` to `rec`, `m` to `move`, `tail` to `kind` | the view `St09Tail8C` (fields `mat`, `pos_draw`, `near`, `noise`) |
+
+## m7-cgen1b r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80039A60` | `main/game_80037534.c` | 3 lines | none | field `CameraWork.follow_state` (+5) |
