@@ -551,9 +551,9 @@ void func_8010B9D0(StgRec *r, u32 unused) {
     *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
     r->f54 = 0;
     r->f58 = 0;
-    *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
+    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
     r->f00 |= 6;
@@ -621,8 +621,8 @@ void func_8010BBE0(StgRec *r) {
     switch (st32) {
     case 0:
         r->state = st + 1;
-        *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
+        STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
+        STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(r)) {
@@ -665,7 +665,7 @@ void func_8010BD3C(StgRec *r) {
     /* PS1-layout: +0x14, +0xBC */
     buf = *(Bytes8 *)((u8 *)r + 0x14);
     func_800341BC((u8 *)&buf, 0x1E, 0, 0x8000, r->f01, (u8 *)r + 0xBC, 0x0C800000, 0x800000, 0x80);
-    *(u32 *)&r->fBC = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
 }
 
 /* Init: pos = (0x1F4, -0x10, -0xA0), f03 = 0, clears the words at +0x64 and +0x74 and the rot.x/rot.z words, ang.x, ang.y and f70; ORs mask 6 into f00; fix and fix2 = pos << 16 per axis; pos2 = pos, rot2 = rot; fB4 = 0x808080; func_8010BCBC(rec, 0x200), func_8002F9C4(rec, NULL), clears the word at +0xBC and f08++. */
@@ -676,12 +676,12 @@ void func_8010BDC0(StgRec *r) {
     m->pos.y = -0x10;
     m->pos.z = -0xA0;
     r->f03 = 0;
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
-    *(u32 *)&m->rot.x = 0; /* PS1-layout */
-    *(u32 *)&m->rot.z = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
+    STG_SET_HALF_PAIR(m->rot.x, m->rot.y, 0, 0);
+    STG_SET_HALF_PAIR(m->rot.z, m->rot.w, 0, 0);
     m->ang.x = 0;
     m->ang.y = 0;
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout: the repeated zero store stays for the match, removing the second one changes three lines */
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0); /* the repeated zero store stays for the match, removing the second one changes three lines */
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
     r->f00 |= 6;
@@ -693,7 +693,7 @@ void func_8010BDC0(StgRec *r) {
     r->fB4 = 0x808080;
     func_8010BCBC((StgFx *)r, 0x200);
     func_8002F9C4((u8 *)r, NULL);
-    *(u32 *)((u8 *)r + 0xBC) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
     r->f08 += 1;
 }
 
@@ -851,7 +851,7 @@ void func_8010C4AC(StgRec *r) {
     /* PS1-layout: +0x14, +0xBC */
     *(StgBytes8 *)buf = *(StgBytes8 *)((u8 *)r + 0x14);
     func_800341BC(buf, 0x78 - r->f0D * 0x1E, 0, 0x8000, r->f01, (u8 *)r + 0xBC, 0x04880000, 0x800000, 0x80);
-    *(u32 *)&r->fBC = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
 }
 
 /* Takes a new record from func_80031518 (nothing when it is NULL) and fills it: f00 = 1, f02 = 0x26, f0C, f0D and f0F copied from r, f0E = 1, pos copied. fCC = (rand() & 3) * 10 + 100 when f0C is non-zero, else + 50; with a = ang - 0x400, f44 = (rsin(a) * fCC) >> 12 and f48 = (rcos(a) * fCC) >> 12. */
@@ -888,10 +888,10 @@ extern u8 D_801140D0[];
 void func_8010C670(StgRec *r, u8 *unused_arg) { /* unused_arg is unused: the handler table D_801140F4 calls it with a second argument */
     StgMove *m = (StgMove *)r;
 
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
-    *(u32 *)&m->rot.x = 0; /* PS1-layout */
-    *(u32 *)&m->rot.z = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout: the repeated zero store stays for the match, removing the second one changes four lines */
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
+    STG_SET_HALF_PAIR(m->rot.x, m->rot.y, 0, 0);
+    STG_SET_HALF_PAIR(m->rot.z, m->rot.w, 0, 0);
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0); /* the repeated zero store stays for the match, removing the second one changes four lines */
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
     r->f56 = 0x400;
@@ -1234,7 +1234,7 @@ void func_8010D1A0(ObjHdr *h) {
     *(StgBytes8 *)buf = *(StgBytes8 *)((u8 *)rec + 0x38);
     *(u16 *)&buf[2] -= 0x50;
     func_800341BC(buf, 0x64, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80);
-    *(u32 *)&rec->f48 = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
 }
 
 /* The record func_80127D08 and func_80128B0C set up (PS1-layout, offsets in the comments): +0x18 is a MATRIX (rotation part 0x18..0x2C, translation 0x2C..0x34 zeroed here). */
@@ -1827,7 +1827,7 @@ void func_8010E114(StgRec *r) {
         *(StgBytes8 *)sp28 = *(StgBytes8 *)((u8 *)r + 0x38);
         *(u16 *)&sp28[2] -= 0x2D;
         func_800341BC(sp28, 0x28, 0, 0x8000, r->f01, (u8 *)r + 0x48, 0x04000000, 0, 0x80);
-        *(u32 *)&r->f48 = 0; /* PS1-layout */
+        STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
     }
 }
 
@@ -1957,7 +1957,7 @@ void func_8010E520(StgRec *r) {
         /* fallthrough */
     case 2:
         if ((s8)r->f0F != r->f0B) {
-            *(u32 *)((u8 *)r + 0x18) = 0x1000; /* PS1-layout: the mover matrix at 0x18 */
+            STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0); /* the mover matrix at 0x18 */
             /* PS1-layout: +0x1C, +0x20, +0x24, +0x28, +0x2C, +0x30, +0x34 */
             *(u32 *)((u8 *)r + 0x1C) = 0;
             *(u32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
@@ -1992,7 +1992,7 @@ void func_8010E520(StgRec *r) {
         if (!(D_80098A58 & 0x08000000)) {
             r->f09 = 0;
             r->state = 0;
-            *(u32 *)&r->f48 = 0; /* PS1-layout: sw over f48 and f4A */
+            STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
         }
         break;
     }
@@ -2016,7 +2016,7 @@ void func_8010E6C4(StgRec *r) {
         r->f03 = 1;
         /* PS1-layout: +0x3, +0x1C, +0x20, +0x24, +0x28, +0x2C, +0x30, +0x34, +0xF, +0x18 */
         func_8002F9C4((u8 *)r, (u8 *)r + 3);
-        *(u32 *)((u8 *)r + 0x18) = 0x1000; /* PS1-layout */
+        STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
         *(u32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout */
         *(u32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)r + 0x24) = 0; /* PS1-layout */
@@ -2032,7 +2032,7 @@ void func_8010E6C4(StgRec *r) {
 /* Sets the eight words at +0x18 to the identity (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0), then RotMatrixZ((s16)D_80114190[f0B & 7] >> 2) and RotMatrixY(f0B << 6). */
 void func_8010E79C(StgRec *r) {
     /* the identity matrix is built with word stores, as in the original: typed MATRIX component stores (with the padding halfword and translation) change 16 lines */
-    *(u32 *)((u8 *)r + 0x18) = 0x1000; /* PS1-layout: the mover matrix at 0x18 */
+    STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0); /* the mover matrix at 0x18 */
     *(u32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout */
     *(u32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)r + 0x24) = 0; /* PS1-layout */
@@ -2055,7 +2055,7 @@ void func_8010E828(StgRec *r) {
     child = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x44)); /* PS1-layout */
     switch (r->f09) {
     case 0:
-        *(s32 *)((u8 *)r + 0x4C) = 0x200000; /* PS1-layout */
+        STG_SET_HALF_PAIR(r->f4C, r->f4E, 0, 0x20);
         r->f09 = 1;
         *(s32 *)((u8 *)r + 0x48) = (s32)((u32)r->f38.y << 0x10); /* PS1-layout */
         /* fallthrough */
@@ -2077,10 +2077,10 @@ void func_8010E828(StgRec *r) {
             child->f03 = 0;
             child->f08 = 1;
             child->f09 = 0;
-            *(s32 *)((u8 *)child + 0x48) = 0; /* PS1-layout */
-            *(s32 *)((u8 *)child + 0x4C) = 0; /* PS1-layout */
+            STG_SET_HALF_PAIR(child->f48, child->f4A, 0, 0);
+            STG_SET_HALF_PAIR(child->f4C, child->f4E, 0, 0);
             func_8002F9C4((u8 *)child, (u8 *)child + 3); /* PS1-layout */
-            *(s32 *)((u8 *)child + 0x18) = 0x1000; /* PS1-layout */
+            STG_SET_HALF_PAIR(child->pos.z, child->pos.w, 0x1000, 0);
             *(s32 *)((u8 *)child + 0x1C) = 0; /* PS1-layout */
             *(s32 *)((u8 *)child + 0x20) = 0x1000; /* PS1-layout */
             *(s32 *)((u8 *)child + 0x24) = 0; /* PS1-layout */
@@ -2095,7 +2095,7 @@ void func_8010E828(StgRec *r) {
             return;
         }
         /* matching form: the parent matrix is cleared with word stores too (halfword blocks change the code) */
-        *(s32 *)((u8 *)r + 0x18) = 0x1000; /* PS1-layout */
+        STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
         *(s32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout */
         *(s32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
         *(s32 *)((u8 *)r + 0x24) = 0; /* PS1-layout */
@@ -2166,7 +2166,7 @@ void func_8010EB70(ObjHdr *h) {
     *(StgBytes8 *)buf = *(StgBytes8 *)((u8 *)rec + 0x38);
     *(u16 *)&buf[2] -= 0x2D;
     func_800341BC(buf, 0x32, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80);
-    *(u32 *)&rec->f48 = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
 }
 
 extern u8 D_801141B0[];
@@ -2183,7 +2183,7 @@ void func_8010EC30(StgRec *r) {
     *(s32 *)((u8 *)r + 0x44) = saved; /* PS1-layout */
     func_8002F9C4((u8 *)r, (u8 *)r + 3); /* PS1-layout */
     /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
-    *(u32 *)((u8 *)r + 0x18) = 0x1000; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
     *(u32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout */
     *(u32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)r + 0x24) = 0; /* PS1-layout */
@@ -2194,8 +2194,8 @@ void func_8010EC30(StgRec *r) {
     RotMatrixY((u32)(s32)(s8)r->f0F << 0xA, (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
     r->f40 = 0x808080;
     r->f10 = (s32)PS1_A(D_801141B0);
-    *(s32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)r + 0x4C) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
+    STG_SET_HALF_PAIR(r->f4C, r->f4E, 0, 0);
     r->f08++;
 }
 
