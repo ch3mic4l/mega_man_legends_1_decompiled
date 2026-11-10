@@ -793,7 +793,7 @@ void func_801017F0(StgRec *r) {
         ((StgMove *)r)->fix.y = (u32)(s32)r->pos.y << 16;
         if (r->pos.y - ((StgMove *)r)->pos2.y >= 0 ? r->pos.y - ((StgMove *)r)->pos2.y >= 0x21 : ((StgMove *)r)->pos2.y - r->pos.y >= 0x21) {
             r->f09 = 0xA;
-            *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear */
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0); /* matching: the combined halfword clear */
             r->pos.y = ((StgMove *)r)->pos2.y;
             ((StgMove *)r)->fix.y = ((StgMove *)r)->fix2.y;
             return;
@@ -802,17 +802,17 @@ void func_801017F0(StgRec *r) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
             ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
             r->f09 = 0xB;
-            *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear */
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0); /* matching: the combined halfword clear */
             return;
         }
         if ((r->f03 == 0) && (g->f34 == 0)) {
             r->f09 = 4;
-            *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear */
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0); /* matching: the combined halfword clear */
             return;
         }
         if ((u32)r->f80 <= 0x1FFFFU) {
             r->f09 = 0xC;
-            *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear */
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0); /* matching: the combined halfword clear */
             if (r->fA4 < 0xF) {
                 g->flags |= 8;
             } else {
@@ -827,7 +827,7 @@ void func_801017F0(StgRec *r) {
                     g->flags |= 0x40;
                 case 1:
                     r->f09 = 0xC;
-                    *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear */
+                    STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0); /* matching: the combined halfword clear */
                     g->flags |= 0x200;
                     if (r->fA4 < 0xF) {
                         g->flags |= 8;
@@ -892,19 +892,19 @@ void func_80101C3C(StgRec *r) {
         /* NEEDED: arg0->pos.y is re-read at each use; cached in a local it is 17 differing lines */
         if (r->pos.y - ((StgMove *)r)->pos2.y >= 0 ? r->pos.y - ((StgMove *)r)->pos2.y >= 0x21 : ((StgMove *)r)->pos2.y - r->pos.y >= 0x21) {
             r->f09 = 0xA;
-            *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0); /* matching: the combined halfword clear (two named byte clears change the code and grow the function) */
             r->pos.y = ((StgMove *)r)->pos2.y;
             ((StgMove *)r)->fix.y = ((StgMove *)r)->fix2.y;
         } else if ((*(s32 *)(group + 0x5C) & 0xF00) || (*(u32 *)(group + 0x14) & 0x02000000)) { /* PS1-layout */
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
             ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
             r->f09 = 0xB;
-            *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0); /* matching: the combined halfword clear (two named byte clears change the code and grow the function) */
         } else if ((u32)r->f80 > 0x480000U) {
             target = PS1_P(StgRec, *(u32 *)(group + 0x58)); /* PS1-layout */
             if (func_80031E60((VECTOR *)((u8 *)target + 0x1C /* PS1-layout */), target->f56, 0x800, (VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x400) != 0) {
                 r->f09 = 0xD;
-                *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+                STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0); /* matching: the combined halfword clear (two named byte clears change the code and grow the function) */
                 if (r->fA6 == 1) {
                     *(u16 *)group |= 8;
                 } else {
@@ -1704,7 +1704,7 @@ s32 func_801031E8(StgRec *r) {
                             r->f56 = ((u16)r->f64 + 0x800) & 0xFFF;
                         }
                     }
-                    *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+                    STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0); /* matching: the combined halfword clear (two named byte clears change the code and grow the function) */
                     *(u16 *)(group + 0xA) = 0; /* PS1-layout */
                 } else {
                     func_8001A050(0xA0, &r->pos);
