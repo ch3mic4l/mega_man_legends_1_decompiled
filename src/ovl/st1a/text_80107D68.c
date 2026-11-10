@@ -2155,9 +2155,9 @@ void func_8010C2B0(ObjHdr *h) {
 extern u32 D_80131DDC[5];
 extern u16 D_80131DF0[];
 
-/* Sets f00 |= 2, f02 = D_80131DDC[f03] and calls func_8002F9C4(rec, 0); f02 is then overwritten
- * with 0x30. Sets f158 = 0x02000200, the word over f15C/f15E = 0x42100200, f78 = 0, fAC =
- * D_80131DF0[f03], fAD = 0xFF, *sub = 0, f08 = 1, f09 = 0, state = 0 and f0B = 0. */
+/* Init step of the func_8010C484 object: f00 mask 0x02, f02 = D_80131DDC[f03] for func_8002F9C4, then
+ * f02 = 0x30; scale 0x200, colour 0x4210, animation D_80131DF0[f03] (fAD = 0xFF), *sub = 0; f08 = 1 and
+ * f09, state, f0B cleared. */
 void func_8010C3CC(StgRec *record, s16 *sub) {
     record->f00 |= 2;
     record->f02 = D_80131DDC[record->f03];
