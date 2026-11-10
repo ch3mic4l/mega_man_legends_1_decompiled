@@ -436,7 +436,7 @@ PS1_LAYOUT(StgEventLinks, 0x34);
  * runs func_80107110(3). Which event this is, is not known. */
 void func_80105DD8(StgRec *rec) {
     PL_WORK *pl;
-    StgEventLinks *links = (StgEventLinks *)&rec->f24; /* PS1-layout */
+    StgEventLinks *links = (StgEventLinks *)((u8 *)rec + 0x24); /* PS1-layout */
     /* The asm holds ~2 in its own register for both masked stores; `const` folds it back to andi (user ruling 2026-11-03,
      * lock_clear mask local). */
     s32 lock_clear = ~2;
