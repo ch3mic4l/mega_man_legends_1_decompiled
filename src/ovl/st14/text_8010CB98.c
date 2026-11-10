@@ -1100,18 +1100,18 @@ void func_8010E728(ObjHdr *h) {
 /* When state == 0: mask 0x02 set in f00, func_8002F9C4(rec, &f03), f158 = 0x02000200, f15C = 0x200
  * (with f15E as one word) and then f15E = 0x4210, f56 = 0x800, func_800322A8(rec, 0, 0), f0D += 1,
  * f0E += 1, state += 1. */
-void func_8010E800(StgRec *r) {
-    if (r->state == 0) {
-        r->f00 |= 2;
-        func_8002F9C4((u8 *)r, &r->f03);
-        r->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(r, 0x200, 0); /* f15E is set again below */
-        r->f15E = 0x4210;
-        r->f56 = 0x800;
-        func_800322A8((u8 *)r, 0, 0);
-        r->f0D++;
-        r->f0E++;
-        r->state++;
+void func_8010E800(StgRec *rec) {
+    if (rec->state == 0) {
+        rec->f00 |= 2;
+        func_8002F9C4((u8 *)rec, &rec->f03);
+        rec->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is set again below */
+        rec->f15E = 0x4210;
+        rec->f56 = 0x800;
+        func_800322A8((u8 *)rec, 0, 0);
+        rec->f0D++;
+        rec->f0E++;
+        rec->state++;
     }
 }
 

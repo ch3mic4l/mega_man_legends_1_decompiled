@@ -1846,13 +1846,11 @@ extern u32 D_8010E43C[];
 extern u32 D_8010E468[];
 extern u32 D_8010E47C[];
 
-/* Set-up: sets mask 0x02 of f00; func_8002F9C4(rec, &f03) when f0C == 0, else
- * func_8002F9EC(rec, &f03); f158 = 0x2000200, f15C = 0x200 (with f15E as one word), f15E = 0x4210,
- * f78 = 0, pos.y = func_80048E6C(rec), f20 = pos.y << 16, f10 = the address of D_8010E41C, f6E = fB0
- * = fB2 = fAC = 0, fAD = 0xFF. Fills the five words of arg1 from D_8010E428, D_8010E43C,
- * D_8010E47C, 1 and D_8010E468 (indexed by (s8)f0D), then f09 = 0 and f08++. */
+/* Set-up of an st0d actor: registers it (func_8002F9C4 when f0C == 0, else func_8002F9EC), sets the scale words and colour,
+ * pos.y from func_80048E6C, f10 to D_8010E41C and clears its counters; fills the five words of the sub-record (arg1) from the
+ * tables D_8010E428, D_8010E43C, D_8010E47C, 1 and D_8010E468 by (s8)f0D, then f09 = 0 and f08++ (next state). */
 void func_80107EF8(StgRec *rec, void *sub) {
-    u32 *t = (u32 *)sub; /* the five words of the sub-record at 0x348 of the record (PS1-layout) */
+    u32 *words = (u32 *)sub; /* the five words of the sub-record at 0x348 of the record (PS1-layout) */
 
     rec->f00 |= 2;
     if (rec->f0C == 0) {
@@ -1873,11 +1871,11 @@ void func_80107EF8(StgRec *rec, void *sub) {
     rec->fAC = 0;
     rec->fAD = 0xFF;
     /* matching form: `rec->f0D` read 4 times (cached in a local: 24 differing lines, 328 -> 292 B) */
-    t[0] = D_8010E428[rec->f0D];
-    t[1] = D_8010E43C[rec->f0D];
-    t[2] = D_8010E47C[rec->f0D];
-    t[3] = 1;
-    t[4] = D_8010E468[rec->f0D];
+    words[0] = D_8010E428[rec->f0D];
+    words[1] = D_8010E43C[rec->f0D];
+    words[2] = D_8010E47C[rec->f0D];
+    words[3] = 1;
+    words[4] = D_8010E468[rec->f0D];
     rec->f09 = 0;
     rec->f08 = rec->f08 + 1;
 }
@@ -2693,7 +2691,7 @@ void func_80109714(StgRec *r, StgTabRec *h) {
  * f78 = 0, fAC = 0, fAD = 0xFF, f08++. Then when fAC != fAD: func_800322A8(h, fAC, 0) and return,
  * else func_80032488(h). */
 void func_80109834(ObjHdr *h) {
-    u32 fac;
+    u32 animation;
 
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
@@ -2709,9 +2707,9 @@ void func_80109834(ObjHdr *h) {
         ((StgRec *)h)->fAD = 0xFF;
         ((StgRec *)h)->f08 = ((StgRec *)h)->f08 + 1;
     }
-    fac = (u8)((StgRec *)h)->fAC; /* matching form: the `(u8)` cast (without it: 1 differing line) */
-    if (fac != ((StgRec *)h)->fAD) {
-        func_800322A8((u8 *)h, (s32)fac, 0);
+    animation = (u8)((StgRec *)h)->fAC; /* matching form: the `(u8)` cast (without it: 1 differing line) */
+    if (animation != ((StgRec *)h)->fAD) {
+        func_800322A8((u8 *)h, (s32)animation, 0);
         return;
     }
     func_80032488(h);

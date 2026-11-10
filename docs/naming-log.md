@@ -6017,3 +6017,16 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | `func_80112638` | `st0a/text_8010F1F0.c` | family's short form | none | none |
 | `func_80102C7C` | `st13/text.c` | family's short form | none | none |
 | `func_80105FC4` | `st14/text_801011D4.c` | shortened, as st1d `func_80105724` | `s` to `group`, `v` to `life`, `y` to `height` | none |
+
+## m7-retry22c r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_8010964C` | `st0d/text_80104C9C.c` | kept (the +0x15C store as fields) | none | none |
+| `func_80109834` | `st0d/text_80104C9C.c` | kept | `fac` to `animation` | none |
+| `func_80107EF8` | `st0d/text_80104C9C.c` | shortened | `t` to `words` | none |
+| `Stg_near_actor_init` | `st0d/text_80104C9C.c` | family's form (st10 copy) | none | none |
+| `func_801029D4` | `st0d/text.c` | kept (+0x4E2 as StgInitA f02) | none | none |
+| `func_8010E800` | `st14/text_8010CB98.c` | kept | `r` to `rec` | none |
+| `func_80102104` | `st0e/text_8010148C.c` | kept | none | none |
+| `Stg_near_actor_init` | `st13/text_80104F90.c` | family's form (st10 copy) | none | none |
