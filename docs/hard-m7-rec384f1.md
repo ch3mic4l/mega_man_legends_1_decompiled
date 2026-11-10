@@ -13,7 +13,7 @@ Widths read from `objdump` of every built overlay ELF (base register + 0x384..0x
 | 0x385 | signed byte (lb, sb) | `s8 f385` (unchanged) |
 | 0x386 | signed byte countdown (lb, sb); halfword in st04 and st09/st14/st1a | `s8 pad386[1]` (was `u8`; name kept) |
 | 0x387 | byte (lb/sb) | `u8 f387` (unchanged) |
-| 0x388..0x38F | a 0x10-byte chase record in some kinds (`func_800364B0`: s16 position at +0/+2/+4, kind +6, state +7); st09 s16 height offset at 0x38C; st0b countdown at 0x38C and turret index at 0x38E, toggle byte at 0x38F; st19 two words at 0x388/0x38C (its own view) | `s16 f388, f38A, f38C; u8 f38E, f38F` |
+| 0x388..0x38F | a 0x10-byte chase record in some kinds (`func_800364B0`: s16 position at +0/+2/+4, kind +6, state +7); st09 s16 height offset at 0x38C; st0b countdown at 0x38C and turret index at 0x38E, toggle byte at 0x38F; st19 two words at 0x388/0x38C (its own view) | `s16 f388, f38A, f38C; u8 f38E, f38F`; the chase record (0x388..0x397) has no type: it overlaps pad390/f395, which other kinds use, so callers pass `(u8 *)r + 0x388` (PS1-layout) |
 
 ## Results
 
@@ -31,3 +31,12 @@ The swfix branch (`d1ad48334`, m7-retry25d) writes `STG_SET_BYTE_PAIR(obj->pad38
 is merged (or its line uses `f384`/`f386`), rename `pad384` to `f384` and `pad386` to `f386`. Then `func_80105870` and `func_8010648C` go
 MATCHING, and the byte casts at +0x384/+0x386 become fields: 28 `*(u8 *)` and 13 `*(s8 *)` casts, plus `pad386` in st1d. Most of those casts
 are in files other branches change (st09 `text_8010A13C.c`, st1d `text_8010A570.c`, st04).
+
+## r2: the two func_8003648C calls (review P2)
+
+r1 passed `&obj->f388` (st1a `func_8010E6A8`) and `&rec->f388` (st13 `func_8010EFD4`) to `func_8003648C`, which forwards the pointer to
+`func_800364B0`; that function reads and writes the whole 0x10-byte chase record (+2..+0xC halfwords, bytes +6/+7/+0xE/+0xF), so a pointer
+to the one `s16` did not cover it. r2 derives both arguments from the enclosing record: `(u8 *)obj + 0x388 /* PS1-layout */`, the form the
+sibling `func_80036478` calls in both files already use. A chase sub-record type at +0x388 was not used: the 0x10 bytes run into pad390 and
+`f395`, which other kinds use for their own fields. st1a `func_8010E6A8` still MATCHES (PS1 codegen unchanged, `make check` green); st13
+`func_8010EFD4` stays FUNCTIONAL. The other r1 field conversions (`f38C`, `f38E`, the byte quad, the pair macro) are unchanged.
