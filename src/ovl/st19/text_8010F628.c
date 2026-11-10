@@ -837,7 +837,7 @@ void func_801103DC(StgRec *r) {
             D_800B55F2 = 0;
             D_800B55F4 = 0;
             D_800B526D |= 0x10;
-            player[0] &= 0xFD;
+            ((PL_WORK *)player)->f00 &= 0xFD;
             func_80111C08(0);
             r->f05++;
         }
