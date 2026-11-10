@@ -49,7 +49,7 @@ struct PcAudioOut {
     uint64_t cd_dropped;
     int failure_reported;
     int xa_on;                  /* 1 while xa is the drive's XA sink (pc_audio_install_xa) */
-    PcXaSink xa;                /* the XA decoder, its out = pc_xa_to_sound with xa_resampler */
+    PcXaSink xa;                /* the XA decoder, its raw = pc_xa_to_sound with xa_resampler */
     PcXaResampler xa_resampler;
     uint64_t anchor_ticks;      /* pc_clock_now() at install: the summary's ticks count from here */
     u32 anchor_vblanks;
@@ -276,7 +276,7 @@ void pc_audio_install_xa(PcAudioOut *out) {
         return;
     }
     pc_xa_resampler_reset(&out->xa_resampler);
-    pc_xa_sink_init(&out->xa, NULL, pc_xa_to_sound, &out->xa_resampler);
+    pc_xa_sink_init(&out->xa, pc_xa_to_sound, NULL, &out->xa_resampler);
     pc_xa_sink_install(&out->xa);
     out->xa_on = 1;
 }

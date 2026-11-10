@@ -289,19 +289,101 @@ static void test_seq_tick(void) {
 }
 
 /* D9 S15, the XA sink pc_game installs (pc_audio_install_xa): a synthetic XA sector, given to the sink the drive now holds as the
- * drive gives it (pc_cd_get_xa_sink), reaches cd_input. The sector: file 1, channel 1, submode audio + real-time + form 2, coding
- * 01h (stereo, 37,800 Hz, 4-bit); every sound group's unit headers 0 (range 0, filter 0) and every data byte 11h, so every decoded
- * sample is 1 x 4096 (psx-spx: "t SHL 12", no filter term), 2016 frames. CdMix 80h,0,80h,0 passes it unchanged; the resampler
- * makes floor(2016 x 7 / 6) = 2352 frames, the first between the start's 0 and 4096 (f = 6/7: 3511), the rest 4096. At the CD
- * volume of SsSetSerialVol(0, 7Fh, 7Fh) (7FFFh) and the main volume 3FFFh (level 7FFEh), worked by hand from psx-spx's ">> 15"
- * products: 4096 plays as 4094 (4096 x 32767 >> 15 = 4095, x 32766 >> 15 = 4094) and 3511 as 3509. */
+ * drive gives it (pc_cd_get_xa_sink), reaches cd_input through psx-spx's zigzag conversion. Four sectors, one per rate and
+ * channel mode: file 1, channel 1, submode audio + real-time + form 2, coding 01h / 00h / 05h / 04h (stereo or mono, 37,800 or
+ * 18,900 Hz, 4-bit); every unit header 02h (range 2, filter 0), so each decoded sample is t x 1024 (psx-spx: "t SHL shift",
+ * shift = 12 - 2, no filter term) for the nibble t: frame k's left t = ((7k + 5(k >> 3)) AND 15) - 8, right
+ * t = ((11k + 3(k >> 2) + 6) AND 15) - 8 (mono: the left formula over the 4032 samples). CdMix 80h,0,80h,0 passes the 44,100 Hz
+ * frames unchanged; the CD volume of SsSetSerialVol(0, 7Fh, 7Fh) (7FFFh) and the main volume 3FFFh (level 7FFEh) scale them by
+ * psx-spx's ">> 15" products. The expected values come from the separate reading tools/pc/xa_zigzag_ref.py sink (its own
+ * table, the same formulas): the frames made, the drops at the 4096-frame CD queue, frames 1000..1007 of the three vblanks
+ * drained (2205 frames) and an FNV-1a 32 over those 2205 frames (each value as a little-endian u16). */
 #define XA_RAW_BYTES 2352u
-#define XA_SECTOR_FRAMES 2016u
-#define XA_OUT_FRAMES 2352u
+#define XA_DRAIN (3u * VB_FRAMES)
 
-static void test_xa(void) {
+typedef struct {
+    u8 coding;
+    u32 frames;          /* decoded, per channel */
+    u32 cd_in;
+    u32 cd_dropped;
+    s16 mid[8][2];       /* drained frames 1000..1007 */
+    u32 fnv;
+} XaCase;
+
+static const XaCase xa_cases[4] = {
+    {0x01, 2016u, 2352u, 0u,
+     {{4054, -1544}, {-4580, -4843}, {-4650, -4929}, {1047, 5190}, {-6288, 548}, {-5144, -3021}, {6128, -7454}, {817, -2131}},
+     0x9B592A6Cu},
+    {0x00, 4032u, 4704u, 608u,
+     {{4054, 4054}, {-4580, -4580}, {-4650, -4650}, {1047, 1047}, {-6288, -6288}, {-5144, -5144}, {6128, 6128}, {817, 817}},
+     0x208A6A99u},
+    {0x05, 2016u, 4704u, 608u,
+     {{-3413, 7057}, {-3083, 4378}, {-7143, 3856}, {-6515, 3722}, {-398, -531}, {-281, -946}, {3078, -2804}, {8323, -7406}},
+     0x6CA340FBu},
+    {0x04, 4032u, 9408u, 5312u,
+     {{-3413, -3413}, {-3083, -3083}, {-7143, -7143}, {-6515, -6515}, {-398, -398}, {-281, -281}, {3078, 3078}, {8323, 8323}},
+     0x91BD4631u},
+};
+
+static int xa_t_left(u32 k) {
+    return (int)((7u * k + 5u * (k >> 3)) & 15u) - 8;
+}
+
+static int xa_t_right(u32 k) {
+    return (int)((11u * k + 3u * (k >> 2) + 6u) & 15u) - 8;
+}
+
+/* psx-spx decode_sector: group g's data byte 16 + blk + j x 4 holds unit 2blk (low nibble) and 2blk + 1 (high nibble), sample j;
+ * stereo units are left/right of frames 112g + 28blk + j, mono units are samples 224g + 28 x unit + j */
+static void xa_build(u8 *raw, u8 coding) {
+    u32 g;
+    u32 blk;
+    u32 j;
+
+    memset(raw, 0, XA_RAW_BYTES);
+    /* PS1-layout: the raw sector's subheader, bytes 16..19 and their copy 20..23 (psx-spx, "CDROM Sector Encoding") */
+    raw[16] = raw[20] = 1;       /* file */
+    raw[17] = raw[21] = 1;       /* channel */
+    raw[18] = raw[22] = 0x64;    /* submode: real-time 40h, form 2 20h, audio 04h */
+    raw[19] = raw[23] = coding;
+    for (g = 0; g < PC_XA_GROUPS; g++) {
+        u8 *grp = raw + 24u + g * PC_XA_GROUP_BYTES;
+
+        memset(grp, 0x02, 16u);
+        for (blk = 0; blk < 4u; blk++) {
+            for (j = 0; j < 28u; j++) {
+                int lo;
+                int hi;
+
+                if (coding & 0x01u) {
+                    lo = xa_t_left(112u * g + 28u * blk + j);
+                    hi = xa_t_right(112u * g + 28u * blk + j);
+                } else {
+                    lo = xa_t_left(224u * g + 28u * (2u * blk) + j);
+                    hi = xa_t_left(224u * g + 28u * (2u * blk + 1u) + j);
+                }
+                grp[16u + blk + j * 4u] = (u8)(((unsigned)lo & 15u) | (((unsigned)hi & 15u) << 4));
+            }
+        }
+    }
+}
+
+static u32 xa_fnv(const s16 *v, u32 n) {
+    u32 h = 0x811C9DC5u;
+    u32 i;
+
+    for (i = 0; i < n; i++) {
+        u16 u = (u16)v[i];
+
+        h = (h ^ (u & 0xFFu)) * 0x01000193u;
+        h = (h ^ (u >> 8)) * 0x01000193u;
+    }
+    return h;
+}
+
+static void test_xa_case(const XaCase *xc) {
     static u8 raw[XA_RAW_BYTES];
-    static s16 lr[3u * VB_FRAMES * 2u];
+    static s16 lr[XA_DRAIN * 2u];
     static const CdlATV unity = {0x80, 0, 0x80, 0};
     static const CdlATV off = {0, 0, 0, 0};
     PcAudioOut *out = pc_audio_test_open_ring();
@@ -309,25 +391,20 @@ static void test_xa(void) {
     void *user = NULL;
     PcCdXaSector sector;
     PcAudioStats st;
-    u32 g;
+    u32 queued = xc->cd_in - xc->cd_dropped;
+    u32 k;
+    int mid_ok = 1;
 
     CHECK(out != NULL);
     if (out == NULL) {
         return;
     }
-    memset(raw, 0, sizeof(raw));
-    raw[16] = raw[20] = 1;       /* file */
-    raw[17] = raw[21] = 1;       /* channel */
-    raw[18] = raw[22] = 0x64;    /* submode: real-time 40h, form 2 20h, audio 04h */
-    raw[19] = raw[23] = 0x01;    /* coding: stereo, 37,800 Hz, 4-bit */
-    for (g = 0; g < PC_XA_GROUPS; g++) {
-        memset(raw + 24u + g * PC_XA_GROUP_BYTES + 16u, 0x11, PC_XA_GROUP_BYTES - 16u);
-    }
+    xa_build(raw, xc->coding);
     sector.lba = 100;
     sector.file = 1;
     sector.channel = 1;
     sector.submode = 0x64;
-    sector.coding = 0x01;
+    sector.coding = xc->coding;
     sector.raw = raw;
 
     pc_snd_reset();
@@ -348,26 +425,40 @@ static void test_xa(void) {
     }
     fn(&sector, user);
     st = pc_audio_stats(out);
-    CHECK(st.xa_sectors == 1u && st.xa_reserved == 0u && st.xa_frames == XA_SECTOR_FRAMES);
-    CHECK(st.cd_in == XA_OUT_FRAMES && st.cd_dropped == 0u);
-    CHECK(pc_spu_cd_queued() == XA_OUT_FRAMES);
+    CHECK(st.xa_sectors == 1u && st.xa_reserved == 0u && st.xa_frames == xc->frames);
+    CHECK(st.cd_in == xc->cd_in && st.cd_dropped == xc->cd_dropped);
+    CHECK(pc_spu_cd_queued() == queued);
 
-    /* three vblanks play 2205 of them: the first frame 3509, the rest 4094, both sides */
     pc_clock_advance(3u * PC_CLOCK_VBLANK_TICKS);
-    CHECK(pc_audio_test_drain(out, lr, 3u * VB_FRAMES) == 3u * VB_FRAMES);
-    CHECK(lr[0] == 3509 && lr[1] == 3509);
-    CHECK(count_not(lr + 2, 3u * VB_FRAMES - 1u, 4094, 4094) == 0u);
-    CHECK(pc_spu_cd_queued() == XA_OUT_FRAMES - 3u * VB_FRAMES);
+    CHECK(pc_audio_test_drain(out, lr, XA_DRAIN) == XA_DRAIN);
+    for (k = 0; k < 8u; k++) {
+        if (lr[(1000u + k) * 2u] != xc->mid[k][0] || lr[(1000u + k) * 2u + 1u] != xc->mid[k][1]) {
+            mid_ok = 0;
+        }
+    }
+    CHECK(mid_ok);
+    CHECK(xa_fnv(lr, XA_DRAIN * 2u) == xc->fnv);
+    CHECK(pc_spu_cd_queued() == queued - XA_DRAIN);
 
     /* the close puts the drive's default sink back */
     CHECK(pc_audio_close(out, 0) == 0);
     pc_cd_get_xa_sink(&fn, &user);
     CHECK(fn == NULL && user == NULL);
+    pc_cd_drive_set_mix(&off);
+    pc_spu_reset();
+}
+
+static void test_xa(void) {
+    PcCdXaSink fn = NULL;
+    void *user = NULL;
+    u32 i;
+
+    for (i = 0; i < 4u; i++) {
+        test_xa_case(&xa_cases[i]);
+    }
     pc_audio_install_xa(NULL);    /* no output: nothing installed */
     pc_cd_get_xa_sink(&fn, &user);
     CHECK(fn == NULL);
-    pc_cd_drive_set_mix(&off);
-    pc_spu_reset();
 }
 
 void selftest_audio_sink(SelftestCheckFn check) {
