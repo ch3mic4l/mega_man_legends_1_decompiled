@@ -705,15 +705,14 @@ void func_8010AE94(StgRec *rec, StgTabRec *state_data) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x01000100;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x100; /* PS1-layout: word over f15C/f15E */
+    STG_SET_SCALEZ_COLOUR(rec, 0x100, 0);
     rec->f15E = 0x4210;
     rec->f0D = 5;
     rec->f78 = 0;
     rec->f0E = 0x14;
     if (rec->f03 != 0) {
         rec->f0C = 0x1C;
-        *(s8 *)&rec->f0F = -0x10; /* signed byte store in each arm */
+        rec->f0F = -0x10;
     } else {
         rec->f0C = 0x20;
         rec->f0F = 0x10;
@@ -770,6 +769,8 @@ void func_8010B0B8(ObjHdr *h) {
  * state = 0, f0D++. */
 #ifdef NON_MATCHING
 void func_8010B118(StgRec *rec) {
+    /* device: the scene address is held in s1 across two calls for one read at +0x24 (D7 one-use pointer,
+     * refused 2026-11-02/11-09); D_800C4C6C[0] instead: 15 lines, 356 vs 368 B (m7-retry25d) */
     u8 *scene = D_800C4C48;
     StgMove *o;
 
@@ -778,8 +779,7 @@ void func_8010B118(StgRec *rec) {
     switch (D_800C4C50) {
     case 0:
         rec->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: word store over f15C/f15E, then f15E is stored again */
+        STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
         rec->f15E = 0x4210;
         func_800322A8((u8 *)rec, 2, 0);
         rec->f09 = 1;
@@ -788,8 +788,7 @@ void func_8010B118(StgRec *rec) {
     case 4:
     case 6:
         rec->f158 = 0x04000400;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)rec + 0x15C) = 0x400; /* PS1-layout: word store over f15C/f15E, then f15E is stored again; both stores stay for the match, a single final-word store fails the diff */
+        STG_SET_SCALEZ_COLOUR(rec, 0x400, 0);
         rec->f15E = 0x4210;
         func_800322A8((u8 *)rec, 0, 0);
         o = PS1_P(StgMove, *(u32 *)(scene + 0x24)); /* PS1-layout: the word at 0x24 is an object address */
@@ -1725,29 +1724,27 @@ void func_8010CC58(ObjHdr *hdr) {
 }
 
 void func_8010CD90(StgRec *);
-extern s32 D_80120350[4];
+extern StgPos32 D_80120350;
 
 /* Init: func_8002F9C4(rec, NULL), f158 = 0x02000200, the word at +0x15C = 0x200 then f15E =
  * 0x4210, sub.flags = 0, the word sub.f4 = 0; D_80120350 = fix, f354 = pos, func_8002FFC4(&f354,
  * D_80120350, f56, 0x100, 0, 0); f54, f58, the words at f44 and f48, f6E, fB0, fB2, f78, f10 =
  * 0; f08 = 1, f09 = 0, the halfword at state = 0, func_800322A8(rec, 0, 0), then
  * func_8010CD90(rec). */
-#ifdef NON_MATCHING
 void func_8010CC94(StgRec *rec) {
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) /* PS1-layout */ = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     rec->sub.flags = 0;
-    *(u32 *)&rec->sub.f4 = 0; /* PS1-layout */
-    *(StgPos32 *)D_80120350 = ((StgMove *)rec)->fix;
+    STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
+    D_80120350 = ((StgMove *)rec)->fix;
     rec->f354 = ((StgMove *)rec)->pos;
-    func_8002FFC4((s16 *)((u8 *)rec + 0x354), D_80120350, rec->f56, 0x100, 0, 0);
+    func_8002FFC4((s16 *)&rec->f354, (s32 *)&D_80120350, rec->f56, 0x100, 0, 0);
     rec->f54 = 0;
     rec->f58 = 0;
-    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+    ((StgMove *)rec)->ang.x = 0;
+    ((StgMove *)rec)->ang.y = 0;
     rec->f6E = 0;
     rec->fB0 = 0;
     rec->fB2 = 0;
@@ -1755,13 +1752,10 @@ void func_8010CC94(StgRec *rec) {
     rec->f10 = 0;
     rec->f08 = 1;
     rec->f09 = 0;
-    *(u16 *)((u8 *)rec + 0x0A) = 0; /* PS1-layout */
+    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     func_800322A8((u8 *)rec, 0, 0);
     func_8010CD90(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010CC94);
-#endif
 
 extern u32 D_8011B438[];
 

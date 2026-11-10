@@ -297,7 +297,7 @@ void func_8010CC38(StgRec *h, s32 *arg1);
 extern u32 D_8011B42C[];
 void func_8010CC58(ObjHdr *arg0);
 void func_8010CD90(StgRec *);
-extern s32 D_80120350[4];
+extern StgPos32 D_80120350;
 void func_8010CC94(StgRec *arg0);
 extern u32 D_8011B438[];
 void func_8010CD90(StgRec *arg0);

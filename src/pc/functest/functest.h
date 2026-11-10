@@ -885,11 +885,9 @@ void functest_st15_func_80100FF0(void);
 void functest_st15_func_80101524(void);
 void functest_st15_func_801019D0(void);
 void functest_st15_func_80101B94(void);
-void functest_st0b_func_8010AE94(void);
 void functest_st0b_func_8010B118(void);
 void functest_st0b_func_8010B6D8(void);
 void functest_st0b_func_8010D118(void);
-void functest_st0b_func_8010CC94(void);
 
 
 void functest_st0e_Stg_actor_variant_init(void);
