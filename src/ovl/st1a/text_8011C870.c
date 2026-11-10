@@ -1455,27 +1455,25 @@ StgRec *func_8011F27C(void) {
  * clears f0C to f0F and advances f08. Case 1 calls func_8002FEA4(rec, f44, 0, 0) when f44 is
  * nonzero, then calls func_80032488(rec) when f0C is 0, else func_800322A8(rec, f0D, 0) and
  * clears f0C. */
-#ifdef NON_MATCHING
 void func_8011F3E0(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
-    s16 forward_speed;
+    s32 forward_speed;
 
     switch (record->f08) {
     case 0:
         record->f00 |= 2;
         func_8002F9C4((u8 *) record, NULL);
-        *(s32 *)((u8 *)record + 0x44) = 0; /* PS1-layout: a word store over f44 and f46 */
-        *(s32 *)((u8 *)record + 0x48) = 0; /* PS1-layout: a word store over f48 and f4A */
+        STG_SET_HALF_PAIR(record->f44, record->f46, 0, 0);
+        STG_SET_HALF_PAIR(record->f48, record->f4A, 0, 0);
         record->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)record + 0x15C) = 0x42100200; /* PS1-layout: a word store over f15C and f15E */
+        STG_SET_SCALEZ_COLOUR(record, 0x200, 0x4210);
         record->f78 = 0;
         func_800322A8((u8 *) record, 0x14, 0);
         record->f0C = 0;
         record->f0D = 0;
         record->f0E = 0;
         record->f0F = 0;
-        record->f08 = (u8) (record->f08 + 1);
+        record->f08 = record->f08 + 1;
         return;
     case 1:
         forward_speed = record->f44;
@@ -1491,9 +1489,6 @@ void func_8011F3E0(ObjHdr *h) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011F3E0);
-#endif
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, then calls the handler D_80133078[f08] with
  * the record. */
