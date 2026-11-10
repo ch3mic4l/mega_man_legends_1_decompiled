@@ -297,8 +297,9 @@ def window(trace, tempo, resolution):
     """Play one score's events as the format defines them (psx-spx and loveemu's PSX_SEQ notes: CC99 20 marks the loop start,
     CC6 after it on that channel the count, 127 infinite and 0 none, CC99 30 the end) for its linear length plus one loop: to
     EOT, or through the hook of the second loop rewind. Returns (end kind, first rewind hook or 0, end hook, events and note
-    ons dispatched by the end of that hook)."""
-    nrpn, loop, left, rewinds, first, stop = [0] * 16, None, 0, 0, 0, None
+    ons dispatched by the end of that hook). An infinite loop whose rewinds land on the same score time never reaches a later
+    hook: ValueError (invalid input) instead of looping forever."""
+    nrpn, loop, left, rewinds, first, stop, rewound = [0] * 16, None, 0, 0, 0, None, None
     i = time = events = notes = 0
     while True:
         tick, status, args = trace[i]
@@ -317,7 +318,10 @@ def window(trace, tempo, resolution):
             if args[1] == 20:
                 loop, left = i, 0
             elif args[1] == 30 and loop is not None and left:
+                if left == 127 and rewound == time:
+                    raise ValueError("zero-time infinite loop")
                 left -= left != 127
+                rewound = time
                 rewinds += 1
                 first, stop = (at, None) if rewinds == 1 else (first, stop if stop is not None else at)
                 i = loop

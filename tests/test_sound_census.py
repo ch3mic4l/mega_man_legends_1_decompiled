@@ -64,6 +64,20 @@ def test_window_finite_count():
     assert sc.window(walk(bytes(data))[1], 1000000, 60) == ("eot", 0, 4, 6, 1)
 
 
+def test_window_zero_time_infinite_loop():
+    # CC99 20, CC6 127 and CC99 30 all at tick 0: every rewind lands on the same score time, so no hook ever passes the
+    # second rewind's; the window refuses it as invalid input instead of looping forever (review m7-sndcensus2 r1, P2)
+    data = bytes([0, 0xB0, 99, 20, 0, 6, 127, 0, 99, 30, 0, 0xFF, 0x2F, 0])
+    _, trace = walk(data)
+    assert trace == [(0, 0xB0, (99, 20)), (0, 0xB0, (6, 127)), (0, 0xB0, (99, 30)), (0, 255, (47,))]
+    with pytest.raises(ValueError, match="zero-time infinite loop"):
+        sc.window(trace, 1000000, 60)
+    # the same loop with a finite count ends: two rewinds in hook 1, then the count runs out and EOT comes in that hook
+    finite = bytearray(data)
+    finite[6] = 2
+    assert sc.window(walk(bytes(finite))[1], 1000000, 60) == ("eot", 1, 1, 6, 0)
+
+
 def test_join_needs_the_archives(tmp_path):
     with pytest.raises(ValueError):
         sc.join(tmp_path)
