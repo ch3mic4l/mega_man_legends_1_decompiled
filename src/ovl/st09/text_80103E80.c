@@ -957,7 +957,9 @@ extern u8 D_8011DEE4[];
 
 /* Initializes the actor's flags, collision tail and hit points from its kind
  * record, then places it 0x32 above the ground and starts animation 0x0C.
- * It also records the scratchpad byte in the per-slot stage table. */
+ * It also records the scratchpad byte in the per-slot stage table.
+ * FUNCTIONAL: a PS1 MATCH, but the byte quad at +0x384 stores into pad384/pad386 (devicelint D16) until they are renamed. */
+#ifdef NON_MATCHING
 void func_80105870(StgRec *actor) {
     s32 hit_points;
 
@@ -995,3 +997,6 @@ void func_80105870(StgRec *actor) {
     func_800322A8((u8 *)actor, 0xC, 0);
     actor->f15E = 0x4210;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80103E80", func_80105870);
+#endif

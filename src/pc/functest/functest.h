@@ -308,6 +308,7 @@ void functest_stg_spawn_pass(void);
 void functest_st13_func_80108090(void);
 void functest_st1d_func_80111D78(void);
 void functest_st1d_Stg_tile_restore_tick(void);
+void functest_st09_func_80105870(void);
 void functest_st09_func_801088B0(void);
 void functest_st09_func_80116C14(void);
 void functest_st1d_func_8010E384(void);

@@ -582,6 +582,7 @@ static const struct {
     {"st13_func_80108090", functest_st13_func_80108090},
     {"st1d_func_80111D78", functest_st1d_func_80111D78},
     {"st1d_Stg_tile_restore_tick", functest_st1d_Stg_tile_restore_tick},
+    {"st09_func_80105870", functest_st09_func_80105870},
     {"st09_func_801088B0", functest_st09_func_801088B0},
     {"st09_func_80116C14", functest_st09_func_80116C14},
     {"st1d_func_8010E384", functest_st1d_func_8010E384},
