@@ -1007,7 +1007,7 @@ void func_80104544(StgRec *rec) {
     t = *(u16 *)((u8 *)rec + 0xC) - 1; /* PS1-layout: halfword over f0C/f0D */
     STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, t);
     if ((s16)t == 0) {
-        *(u16 *)((u8 *)rec + 0xC) = 0x80; /* PS1-layout */
+        STG_SET_BYTE_PAIR(rec->f0C, rec->f0D, 0x80, 0);
         D_80122450 = PS1_A(func_801185BC(PS1_A(rec), 0x14A, 0xA, 0x244, 0));
         D_80122454 = PS1_A(func_801185BC(PS1_A(rec), -0x14A, 0xA, 0x244, 0));
         rec->state++;
