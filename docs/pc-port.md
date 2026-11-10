@@ -1225,6 +1225,105 @@ the drop paths ran); the real callback
 in a forked child (SIGTERM after a publish, SIGTERM before an append, `ps1_fatal` after a publish: the header holds exactly the
 committed size, 16,096, 12,000 and 16,096 bytes, whole frames, and the file holds at least that plus 44). The selftest links `libpcsdl.a`, `libpcrt.a` and `libgame.a` and is built with `PC_REPO_ROOT`.
 
+### Output timing (D9 S17)
+
+D9 step S17 (`docs/sound-d9-plan.md`; task `sndsdl2`). **The rule** (the user, 2026-11-10): "Audio should slow down if the game
+slows down. The player shouldn't have the audio drop if the game slows." The game's virtual time stays exact (735 frames a vblank
+into the sink, S6) and nothing paces the game; the device plays what the game produced at the speed the game produced it. That is
+what emulators call dynamic rate control: the device side resamples the ring by a ratio r (input frames per device frame) that
+follows the ring's fill level. A slow game gives slower, lower audio instead of gaps; a short hitch is absorbed by the prefill.
+All of it is in the output stage (`src/pc/sdl/audio.c`, the device side of the ring): the sink, the ring's producer side and the
+WAV are unchanged, so `--audio-wav` and every headless run are bit-identical to before (a headless run opens no device and runs no
+controller).
+
+**Before.** A slow vblank under `--window` (`video.c` restarts its 60 Hz interval from now when it runs late) let the device run
+dry: SDL played silence in the middle of the sound, uncounted. Section (e) of the plan.
+
+**The design** [A] (the figures chosen by a simulation of the producer's 735-frame bursts against 1,024-frame device pulls with
+timing jitter, host/device clock drift of ±0.2 %, slow stretches of 25, 50 and 90 % and stalls; then checked by the selftest and
+the measured runs below):
+- **Where.** The SDL stream callback (SDL's audio thread) runs the controller and the resampler; the game thread never waits and
+  never calls SDL audio, as before. The ring's single-producer/single-consumer rule is kept: the consumer takes whole input frames
+  off the ring (`tail` is still the frames the device took) into a 4-frame history of its own.
+- **The resampler.** 4-point cubic Hermite (Catmull-Rom) interpolation per channel at the fractional read position, the result
+  rounded and clamped to s16. At r = 1 and phase 0 it returns the input frame itself.
+- **The target and the prefill.** The controller holds the ring's **trough** (the lowest fill over a window, not the mean: the
+  fill is a sawtooth of the game's 735-frame bursts against the device's pulls, and its minimum is the margin that matters) at a
+  target T: default **2,940 frames (4 vblanks, 66.7 ms)**. Playing starts (and restarts after a stall) when the ring holds the
+  **prefill, T + 1,470 frames** (6 vblanks, 100 ms; with T + 735 the start's trough sat below T and the start's swing lasted 3.3 s
+  outside ±0.5 % in the simulation, 1.1 s with T + 1,470); until then the device gets silence. The mean fill, the latency the ring
+  adds, comes out at about T + 900 frames (the sawtooth's half height); the device's own buffer comes on top.
+- **The latency option.** `pc_game --audio-latency MS` (with `--window` and its device; 20 to 180; without it T = 2,940) sets
+  T = MS × 44.1 frames (rounded down). A lower
+  value means less latency and less room for a hitch: the simulation at T = 1,470 (33 ms) gave ramped stalls at a 50 % slowdown.
+- **The control law**, once per block of 128 device frames (2.9 ms; the device's request is split into blocks, so the response
+  does not depend on SDL's request size): with fill = frames on the ring, the long trough L = the lowest fill at the last 64 block
+  starts (8,192 device frames, 186 ms) and the short trough S = the lowest of the last 17 (2,176 frames, 49 ms), the errors are
+  eL = (L − T) / T and eS = (S − T) / T. The gentle part acts on eL; the steep part only when eS leaves the band −0.4..+1.0
+  (x = eS + 0.4 below it, eS − 1.0 above it, else 0). An integrator I, the learned rate, moves by (0.1 × eL + 4 × x) × the block's
+  seconds (the eL term only once the long window is full) and stays in the bounds; r = I + 0.05 × eL + 1.0 × x, clamped to the
+  bounds. At full speed only the gentle part acts and r stays within about ±0.5 % of the game's rate over the device's (the
+  device's clock is never exactly the host's: SDL's dummy driver runs 0.45 to 0.55 % fast, so there r settles near 0.995; a
+  simulation with equal clocks: 0.995..1.004); a slowdown
+  drops the short trough out of the band and the steep part follows it within about 0.1 s; the integrator then holds the new
+  rate (the simulation's 25 % slow stretch settles at r = 0.796..0.803, 1 / 1.25 = 0.8) with the trough back at T.
+- **The bounds: r from 0.5 to 1.05.** Down to half speed (one octave lower) the audio slows with the game. Up to 5 % fast: enough
+  for clock drift (host vs device, typically under 0.1 %) and for draining the refill after a slow stretch ends.
+- **Below the lower bound** (a long stall: a paused or dragged window, a breakpoint, a game slower than half speed): when a block
+  starts with fewer than **408 frames** on the ring, the output fades out over **256 device frames** (5.8 ms, linear; the
+  watermark leaves the fade its frames at the highest ratio), then plays silence until the ring holds the prefill again, then
+  fades in over 256 frames with I reset to 1 and the windows cleared. That is a **stall**: counted, with the silent device frames.
+  Silence is right there; the ramps keep it free of clicks. A game slower than half speed gets cycles of slowed audio and short
+  ramped silences.
+- **A game faster than the device** (the device's clock slow, or the ring refilling after a slow stretch): the same control
+  speeds up to 1.05. Beyond that the ring fills to its **cap, 4 × T** (default 11,760 frames, 267 ms), and the put drops the
+  newest frames as before (counted, `dropped`). `--window` paces the game at 60 vblanks a second, so only drift and a refill reach
+  this path; a headless run has no device and no ring.
+- **An underrun** is a device frame the resampler needed an input frame for and the ring had none, outside a fade (the sound would
+  stop with a click). The watermark makes it impossible by construction; it is counted so the measured runs prove it.
+
+**The exit line** is unchanged; when a device was opened a second line follows: `pc_game: audio: output: underruns U, stalls S
+(G silent frames), ratio MIN..MAX mean M (steady A..B; O ms outside 1 +-0.5 %), latency target T ms, fill mean F ms, max X ms
+(P frames played)`. Over the playing blocks: the ratio's minimum, maximum and mean (with no stall, the game's rate over the
+device's); the steady band, the ratio's minimum and maximum over the blocks 10 s or more after the last (re)start (past the start's
+swing); the device time played at a ratio below 0.995 or above 1.005; the fill at the blocks' starts. Silent frames are the
+stalls' (the start's prefill is not counted). An underrun also fades out and counts as a stall.
+
+**The measured-run hook.** `pc_game --test-late FIRST:COUNT:US` (with `--window`; up to 4 times) makes each of the vblanks FIRST
+to FIRST + COUNT − 1 of the window's pacing US microseconds late (`video.c`, `pc_video_set_late`: after the interval's sleep it
+sleeps US more and the next interval starts that much later, as a slow game would; overlapping entries add up): every vblank 25 %
+late for 10 s is `--test-late 1800:600:4167`, a 2-second stall `--test-late 1800:1:2000000`. It moves no virtual time and changes
+no frame: it is the measurement's stand-in for a slow host. Not with a headless run (usage error, exit 2).
+
+**Tests** (`pc_selftest`, `audio_sink_test.c`; deterministic: `pc_audio_test_open_drc` gives an output with the ring and the
+device side but no device, and `pc_audio_test_pull` does the callback's work for one request; the game puts a vblank every P
+device frames and the device pulls 1,024 at a time, on one timeline of device frames, no clock; the game's frames are one constant
+value, which the resampler returns exactly at any ratio, so any other device frame of a played stretch is a gap or a fade):
+`test_drc_prefill` (silence and no counter moves until the ring holds the prefill, 4,410 frames, then a monotone fade in over 256
+frames to the exact value; the first block's ratio 1.025 = 1 + 0.05 × 0.5; frames put = taken + queued + dropped; the target
+clamped to 882..7,938), `test_drc_cubic` (a step from 4,000 to 8,000 rings under 4,000 and over 8,000: the cubic, not a linear
+interpolation), `test_drc_step` (full speed: no frame off the value, ratio within ±0.5 % after the start, steady band and mean at
+1 ± 0.1 %; every vblank 25 % late: no gap, no stall, no underrun, the ratio above 0.6 in the first 3 s and 0.78..0.82 over the
+last 7 s, mean 0.795..0.805 and the fill's mean back at the target over the last 2 s; full speed again: nothing dropped, the fill
+under the cap, back to ±0.5 %; the game 3 % fast: 1.02..1.04, nothing dropped, the fill at the target; 20 % fast: the ratio at its
+bound 1.05 and the cap drops the newest), `test_drc_stall` (the game stops: a fade out from the value to 0 over 256 frames, then
+silence, one stall, no underrun, the silent frames counted; it comes back: one fade in, the value again, still one stall; a game
+at 40 %, under the bound: stalls and the ratio at 0.5, no underrun; with the watermark taken away (`pc_audio_test_set_watermark`)
+the ring runs dry while playing: one underrun, counted, and a fade). Hand mutants killed: the ratio fixed at 1 (11 checks fail), no
+steep part (11), no gentle integrator (2), no watermark (3), no fades (3), the prefill = T (7), the underrun not counted (1), a
+linear interpolation (1).
+
+**Measured** (2026-11-10, `SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy`, `tools/pc/game_run.py ... -- --window`, title and
+attract demo, default target): **10 minutes at full speed** (`--frames 18000`, 36,007 vblanks): 0 underruns, 0 stalls, 0 dropped;
+ratio 0.9857..1.0349 over the whole run (the start's swing), steady band 0.9857..1.0030, mean 0.9943 (the dummy driver's clock
+runs 0.55 % fast against the pacing: device 44,289 frames/s, game 44,088; so the "outside 1 ±0.5 %" time is most of the run);
+fill mean 84.2 ms, max 113.2 ms. **Every vblank 25 % late for 10 s** (`--test-late 1800:600:4167`): 0 underruns, 0 stalls,
+0 dropped; the game's rate falls to about 35,300 frames/s (0.797 of the device's) and the ratio, after a swing down to 0.6685 in
+the first second, holds 0.79..0.81 from 3 s into the stretch to its end; when the game is back at full speed the ratio sits at
+its bound 1.05 for about 2 s (fill max 176.6 ms, under the cap) and is back near 1 within 5 s. **A 2-second stall**
+(`--test-late 1800:1:2000000`): 0 underruns, 1 stall with 88,960 silent frames (2.02 s), ratio minimum 0.5 (the bound, before
+the fade out), nothing dropped.
+
 ### Non-goals
 
 PAL, analog pads and DualShock modes, rumble, a second pad, the memory-card library (its own `VSync(-1)` time-outs), the real pad protocol and its timing (the HLE is at the Psy-Q API, D8), pacing to real time, the idle hook that ends the main loop's spin on `Frame_vsync_count` (task 12), and a Redux probe
