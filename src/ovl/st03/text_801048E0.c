@@ -888,7 +888,7 @@ void func_80105F14(StgRec *rec) {
             STG_SET_HALF_PAIR(rec->f37C, rec->f37E, 0, 0x8);
             rec->fAC = 9;
         } else {
-            *(u32 *)((u8 *)rec + 0x37C) = 0x8000; /* PS1-layout */
+            STG_SET_HALF_PAIR(rec->f37C, rec->f37E, 0x8000, 0);
             rec->fAC = 2;
         }
         /* fallthrough */
@@ -962,7 +962,7 @@ void func_8010616C(StgRec *rec) {
         if (rec->f0C != 0) { /* a store in each arm: a ?: or a shared temporary hoists the constant into another register */
             STG_SET_HALF_PAIR(rec->f37C, rec->f37E, 0, 0x8);
         } else {
-            *(u32 *)((u8 *)rec + 0x37C) = 0x8000; /* PS1-layout */
+            STG_SET_HALF_PAIR(rec->f37C, rec->f37E, 0x8000, 0);
         }
         /* fallthrough */
     case 1:
