@@ -1042,14 +1042,17 @@ void func_80101A38(StgRec *r) {}
 
 /* Switch on state. Case 0 advances state and calls StgFx_spawn_type_0E with the triple (fix.x >> 16, 0, fix.z >> 16), 0x1F4
  * and 0; case 1 lowers fix.y (f20) by 1.0 (16.16), case 2 by 2.0. What the effect is, is not known, so the name stays. */
+/* FUNCTIONAL: in the original's store order (state, position[1] = 0, position[0]) gcc keeps the fix.x lh below
+ * the stack store (11 lines); only a temp loaded before it matches (refused carry temp, 11-02 / 11-04). */
+#ifdef NON_MATCHING
 void func_80101A40(StgRec *r) {
     s16 position[4];
 
     switch (r->state) {
     case 0:
         r->state++;
-        position[0] = ((StgMove *)r)->fix.x >> 16;
         position[1] = 0;
+        position[0] = ((StgMove *)r)->fix.x >> 16;
         position[2] = ((StgMove *)r)->fix.z >> 16;
         StgFx_spawn_type_0E((u16 *)position, 0x1F4, 0);
         break;
@@ -1061,6 +1064,9 @@ void func_80101A40(StgRec *r) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101A40);
+#endif
 
 s32 rsin(s32);
 /* When state is 0, clears f0C and adds 1 to state and returns. Otherwise increments the byte f0C
