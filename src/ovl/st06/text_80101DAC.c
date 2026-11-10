@@ -43,7 +43,7 @@ void func_80101DAC(StgRec *r) {
     case 2:
         if (Sce_flag_test(0x607) != 0) {
             func_8001DCD0(0x607);
-            *(u16 *)((u8 *)r + 0x8) = 0x20; /* PS1-layout: a halfword over f08 and f09 */
+            STG_SET_BYTE_PAIR(r->f08, r->f09, 0x20, 0);
             r->f02++;
         }
         break;
@@ -52,7 +52,7 @@ void func_80101DAC(StgRec *r) {
         *(u16 *)((u8 *)r + 0x8) = timer; /* PS1-layout: a halfword over f08 and f09 */
         if ((s32)((u32)timer << 16) == 0) { /* the original tests the halfword shifted up, as func_8010205C does */
             pl->f448 = 0xD;
-            *(u16 *)((u8 *)r + 0x8) = 0x10; /* PS1-layout: a halfword over f08 and f09 */
+            STG_SET_BYTE_PAIR(r->f08, r->f09, 0x10, 0);
             r->f02++;
         }
         break;
@@ -138,7 +138,7 @@ void func_8010205C(StgRec *r) {
     phase = (s8)r->f02;
     switch (phase) {
     case 0:
-        *(u16 *)((u8 *)r + 0x8) = 0x258; /* PS1-layout: halfword at 0x08 */
+        STG_SET_BYTE_PAIR(r->f08, r->f09, 0x58, 0x2);
         r->f02 = r->f02 + 1;
         /* fallthrough */
     case 1:

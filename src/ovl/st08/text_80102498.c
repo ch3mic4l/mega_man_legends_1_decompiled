@@ -387,15 +387,10 @@ void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80113868[];
 void func_800322A8(u8 *, s32, s32);
 void Stg_near_actor_step(StgRec *);
-/* Set-up of a "near actor", a stage object that is stepped, drawn and tested for collision only while the player is near (every stage overlay with such
- * objects carries a copy of this function and of Stg_near_actor_step; identical asm: tools/families.py). Sets bit 1 of the flag byte f00 and registers the record
- * with func_8002F9C4 (passing the address of f03 when f03 is non-zero, else 0; what that does is not read). The kind f02 picks two 16-bit size words: f158 holds
- * the pair and f15C the second one (kind 0x26: 0x1D7; 0x24, 0x30, 0x42, 0x53, 0x5C, 0x44: 0x21A; 0x5E: 0x1C0 and 0x180; any other kind: 0x200). Sets the tint
- * f15E to 0x4210. Fills the block at 0x348 (StgSub348): flags = 2, f8 = 0, the half-width f368 of the near box (0x2710 when bit 4 of f0D is set, else 0x1388), a
- * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
- * of the table whose handler is Stg_near_actor_step), state = 0, f0B = 0 and f09 = f0D & 7 (the mode), starts animation 0 (func_800322A8) and runs
- * Stg_near_actor_step once. Argument: the actor record. Returns nothing. */
-#ifdef NON_MATCHING
+/* Set-up of a "near actor" (stepped, drawn and hit-tested only while the player is near; same asm in every stage overlay that has
+ * them). Flag bit 1, func_8002F9C4 with &f03 when f03 is set; the kind f02 picks the scale words (f158, f15C), colour 0x4210; the
+ * +0x348 block gets flags 2, the near-box half-width (0x2710 with f0D mask 0x10, else 0x1388), the position and heading. Clears the
+ * motion words, f10 = D_80113868, f08 = 1, f09 = f0D & 7, animation 0, then one Stg_near_actor_step. */
 void Stg_near_actor_init(StgRec *actor) {
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;
@@ -449,9 +444,6 @@ void Stg_near_actor_init(StgRec *actor) {
     func_800322A8((u8 *)actor, 0, 0);
     Stg_near_actor_step(actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", Stg_near_actor_init);
-#endif
 
 extern u32 D_80113318[];
 extern u32 D_80113880[];
@@ -1832,7 +1824,7 @@ void func_80105718(StgRec *rec) {
             ((StgMove *)rec)->pos.z = ((rsin((s32)((u32)((s8)rec->f0E + 8) << 7)) * 0x28) >> 0xC) + 0x300;
             *(u16 *)((u8 *)rec + 0x34A) -= 0x80; /* PS1-layout: sub.f2 and sub.cnt */
             if ((s8)rec->f0E >= 0x10) {
-                *(u16 *)((u8 *)rec + 0x34A) = 0xC00; /* PS1-layout */
+                STG_SET_BYTE_PAIR(rec->sub.f2, rec->sub.cnt, 0, 0xc);
                 ((StgMove *)rec)->pos.z = 0x2D8;
                 rec->f0F++;
             }
@@ -1850,7 +1842,7 @@ void func_80105718(StgRec *rec) {
             ((StgMove *)rec)->pos.z = ((rsin((s32)((u32)((s8)rec->f0E + 0x18) << 7)) * 0x28) >> 0xC) + 0x300;
             *(u16 *)((u8 *)rec + 0x34A) -= 0x80; /* PS1-layout */
             if ((s8)rec->f0E >= 0x10) {
-                *(u16 *)((u8 *)rec + 0x34A) = 0x400; /* PS1-layout */
+                STG_SET_BYTE_PAIR(rec->sub.f2, rec->sub.cnt, 0, 0x4);
                 ((StgMove *)rec)->pos.z = 0x328;
                 rec->f0F = 0;
             }
@@ -1928,8 +1920,6 @@ void func_800322A8(u8 *, s32, s32);
 /* Init: places the object at (0x1F4, -1, -0xA0) facing 0x400, clears its motion words, copies position and rotation to their
  * saved copies and the position to both fixed-point copies, sets scale 0x200 and colour 0x4210, starts animation 0 and
  * advances f09. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the St08Words70 view over f74 + pad75 has no ruling, and st08 gives no real field (+0x74 is only cleared as a word, never read as one; +0x75..0x77 are never touched); kept as the PC body, the PS1 build is INCLUDE_ASM. */
 void func_80105C2C(StgRec *r) {
     St08Words70 *words = (St08Words70 *)((u8 *)r + 0x70); /* PS1-layout */
     s32 fx;
@@ -1970,9 +1960,6 @@ void func_80105C2C(StgRec *r) {
     STG_SET_HALF_PAIR(r->f350, r->f352, 0, 0);
     r->f09 += 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105C2C);
-#endif
 
 extern u8 D_800C4C53;
 extern s32 D_800C4C58;
