@@ -37,7 +37,7 @@ void Shl_initialize_player_bound_effect(StgRec *rec) {
     rec->f78 = PS1_A(D_800D9080);
     rec->f00 |= 6;
     rec->f06 |= 0x20;
-    *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout */
+    PS1_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
     rec->fC0 = 0;
     rec->fC4 = 0;
     *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
