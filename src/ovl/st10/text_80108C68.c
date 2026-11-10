@@ -707,7 +707,7 @@ void func_80109AA8(StgRec *obj) {
     /* unused frame slot shared with the sibling functions st0b:func_8010E8DC, st10:func_80109AA8, st17:func_8010FB1C (in other stage overlays): the same 104 B frame, registers saved at sp+88/92/96/100, unused local area sp+36..39 */
     s32 pad[8]; /* unused: the original frame is 0x20 bytes larger */
 
-    *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
     obj->fC0 = 0;
     obj->fC4 = 0;
     *(u32 *)((u8 *)obj + 0xC8) = 0; /* PS1-layout */
