@@ -2657,7 +2657,7 @@ void func_80104EC4(StgRec *obj) {
                 obj->f09 = 0;
             }
         }
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B cleared by one halfword store */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0); /* state and f0B cleared by one halfword store */
         sub->flags &= 0xFFFE;
     }
     animation = *(u8 *)&obj->fAC;
