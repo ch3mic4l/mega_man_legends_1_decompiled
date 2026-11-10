@@ -514,7 +514,7 @@ void func_8011049C(StgRec *obj, StgRec *owner, StgCnt *motion) {
     /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line (lh for the asm's lhu). */
     start_y = (u16)obj->pos.y + dy - 0x4C0;
     obj->pos.y = start_y;
-    obj->f20 = start_y << 0x10;
+    obj->f20 = (u32)start_y << 0x10;
     motion->f04 = 0x88000;
     motion->f00 = 0;
     func_800322A8((u8 *) obj, 0, 0);
