@@ -95,8 +95,8 @@ void func_80103E80(StgRec *r) {
     Stg09Grp48 *g = (Stg09Grp48 *)((u8 *)r + 0x328); /* PS1-layout */
     PL_WORK *pl;
     s32 step;
-    s16 y;
-    s16 y2;
+    s32 y;
+    s32 y2;
     s32 d;
 
     if (r->f33C & 0x02000000) {
@@ -158,6 +158,7 @@ void func_80103E80(StgRec *r) {
             func_8002FEA4((u8 *)r, 0x300, 0, 0);
             g->f48 = func_8004B414((u8 *)r);
             r->pos.y = func_80048E6C((u8 *)r);
+            /* NEEDED (formlint): pos.y read again for f20 and y; cached, 17 differing lines. */
             r->f20 = (u32)(s32)r->pos.y << 16;
             y = r->pos.y;
             y2 = ((StgMove *)r)->pos2.y;
@@ -597,9 +598,10 @@ s32 func_80048E6C(u8 *);
 void func_80104D3C(StgRec *r) {
     /* PS1-layout: +0x328 */
     u8 *s = (u8 *)r + 0x328;
-    s16 step;
+    s32 step;
     s32 h;
-    u16 f;
+    u32 f;
+    s32 y;
 
     /* PS1-layout: +0x36E */
     *(s16 *)((u8 *)r + 0x36E) = func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&r->pos) - *(u16 *)D_800B5206;
@@ -628,7 +630,8 @@ void func_80104D3C(StgRec *r) {
         h = func_80048E6C((u8 *)r);
         r->pos.y = h;
         ((StgMove *)r)->fix.y = (u32)h << 16;
-        if (r->pos.y - ((StgMove *)r)->pos2.y >= 0 ? r->pos.y - ((StgMove *)r)->pos2.y >= 0x21 : ((StgMove *)r)->pos2.y - r->pos.y >= 0x21) {
+        y = r->pos.y;
+        if (y - ((StgMove *)r)->pos2.y >= 0 ? y - ((StgMove *)r)->pos2.y >= 0x21 : ((StgMove *)r)->pos2.y - y >= 0x21) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
             ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
             goto restart;
@@ -649,7 +652,7 @@ restart:
         }
         /* PS1-layout: +0x80 */
         if (*(s16 *)(s + 0x34) == 0 && *(u32 *)((u8 *)r + 0x80) <= 0x11FFFF) {
-            s16 t = *(s16 *)(s + 0x44);
+            s32 t = *(s16 *)(s + 0x44);
 
             if (t >= 0 ? t < 0x10 : -t < 0x10) {
                 if (((*(s16 *)(s + 0x46) + 0x400) & 0xFFF) < 0x800) {
@@ -814,8 +817,8 @@ s32 func_80105394(StgRec *r) {
     u8 *s = (u8 *)r + 0x328;
     u32 w = *(u32 *)(s + 0x14);
     s32 a = w & PSX_TAG_ADDR_MASK;
-    u16 sum;
-    s16 id;
+    u32 sum;
+    s32 id;
 
     if (a != 0) {
         if (w & 0x38000000) {
