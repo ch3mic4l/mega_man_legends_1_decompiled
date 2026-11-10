@@ -67,7 +67,7 @@ void Shl_initialize_player_bound_effect(StgRec *rec) {
     pos_y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
     pos_z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
     ((StgMove *)rec)->pos.x = pos_x;
-    *(u16 *)((u8 *)rec + 0xAC) = pos_x; /* PS1-layout: fAC/fAD as one halfword */
+    PS1_SET_BYTE_PAIR_HALF(rec->fAC, rec->fAD, pos_x); /* fAC/fAD as one halfword */
     ((StgMove *)rec)->pos.y = pos_y;
     rec->fAE = pos_y;
     ((StgMove *)rec)->pos.z = pos_z;
