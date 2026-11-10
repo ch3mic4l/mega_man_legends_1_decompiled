@@ -1982,10 +1982,10 @@ void func_8010BBBC(void *arg);
  * f09 = 6, state = 0 and return; else func_8001A050(0xA3, &pos). */
 void func_8010B98C(StgRec *r) {
     s32 dmg;
-    u8 st;
+    u32 st;
     s32 hit;
-    u8 lim;
-    s16 t;
+    s32 lim;
+    s16 t; /* s16 kept: widening to s32 gives 15 differing lines, 560 -> 544 B (formlint) */
     StgFx *fx;
 
     if (r->fB2 != 0) {
@@ -2226,12 +2226,12 @@ void func_8010C02C(StgRec *obj) {
  * D_80098844[f02] | 0x01000000. */
 void func_8010C068(StgRec *rec) {
     s32 play;
-    u16 left;
-    u8 b_a4;
-    u8 st;
-    u8 val;
+    u16 left; /* u16 kept: widening to u32/s32 gives 1 differing line (formlint) */
+    u32 b_a4;
+    u32 st;
+    u32 val;
 
-    rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x40)) & 0xFFF);
+    rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x40)) & 0xFFF;
     b_a4 = *((u8 *)rec + 0xA4); /* PS1-layout */
     play = b_a4 == 0;
     if (b_a4 == 4) {
@@ -2249,7 +2249,7 @@ void func_8010C068(StgRec *rec) {
         rec->f4E = 0;
         st = *((u8 *)rec + 0xA); /* PS1-layout */
         val = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA];
-        *((u8 *)rec + 0xA) = (u8)(st + 1); /* PS1-layout */
+        *((u8 *)rec + 0xA) = st + 1; /* PS1-layout */
         STG_SET_HALF_PAIR_WORD(rec->f378, rec->f37A, val | 0x01000000);
     }
 }
