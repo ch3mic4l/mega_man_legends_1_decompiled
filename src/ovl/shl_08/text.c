@@ -75,7 +75,7 @@ void Shl08_initialize_homing_shot(StgRec *rec) {
     rec->f50 = 0;
     rec->f7C = 0;
     rec->pos.x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout: the upper half of the 16.16 x */
-    *(u16 *)((u8 *)rec + 0xAC) = rec->pos.x; /* PS1-layout: fAC is a signed byte, the copy is a halfword */
+    PS1_SET_BYTE_PAIR_HALF(rec->fAC, rec->fAD, rec->pos.x); /* fAC is a signed byte, the copy is a halfword */
     rec->pos.y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
     rec->fAE = rec->pos.y;
     rec->pos.z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
