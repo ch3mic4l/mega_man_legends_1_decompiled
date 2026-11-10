@@ -179,10 +179,12 @@ frames a vblank) and its tail. The tool finds that window in R4 by the 10 ms env
 third-octave bands from 100 Hz to 10 kHz (per channel: a mono sum would cancel opposite-phase content; a band with no power in both
 counts as equal). PASS drops the label "reverb unverified".
 
-**The absolute floor** (−60 dBFS, `--floor`): an RMS level below it counts as the floor. A 100 ms window where both are below it is
-counted, not judged (the noise of a quiet recording decides nothing); every other window is judged. So a native window above the floor
-against an R4 window below it fails once it is more than 1 dB above the floor: a native reverb tail that goes on after Redux's has
-died out is not let through, and the rule is the same in both directions (no step at the floor).
+**The absolute floor** (−60 dBFS, `--floor`). A 100 ms window where both levels are below it is counted, not judged (the noise of a
+quiet recording decides nothing). A window with the native level at or above the floor and R4's below it **fails**, whatever the
+difference and independent of the ±1 dB tolerance: a native reverb tail that goes on after Redux's has died out is not let through, even
+at −59.8 dBFS against digital silence (m7-sndreverb2 r3; r2 clamped both levels to the floor and passed that window at +0.2 dB). A
+window with R4 at or above the floor is judged within ±1 dB, a native level below the floor counting as the floor. The RMS line counts
+the failing tail windows apart (`N with native above the floor against Redux below it (fail)`, with their native levels).
 
 ### S19 and S20: where the volume scale stops
 
