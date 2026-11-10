@@ -503,21 +503,20 @@ void func_80107ED0(void *arg0, StgInitB *arg1, s32 arg2);
 void func_80107EF8(u8 *rec, void *cur);
 extern u8 D_800C4C51;
 
-/* State handler. Copies pos, fix, rot to pos2, fix2, rot2 and fAC to fAD (unsigned), then switches on f08 with t = rec + 0x4E0.
- * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 1, f78 = 0, fAD = 0xFF, t f02 = 0, func_80107EA8(rec, t, 0), func_80107ED0(rec, t, 0), f08++.
- * 1: fAD = 0xFF; if D_800C4C51 == 3 and D_800C4C58 == 0xA: func_80107EA8(rec, t, 2), f08++.
- * 2: by D_800C4C58: 0x1E, 0x46: func_80107ED0(rec, t, 2); 0x32: func_80107EA8(rec, t, 2); 0x8C: func_80107EA8(rec, t, 2) and then as 0x3C: func_80107ED0(rec, t, 1).
- * Then func_80107EF8(rec, t). If fAC differs from fAD, func_800322A8(rec, fAC, t f02); else func_80032488(rec). */
-void func_80107C38(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
-    StgInit *t;
-    u8 a;
+/* State handler of an st17 scripted actor: saves pos/fix/rot to pos2/fix2/rot2, then steps f08. Step 0 sets the record up and starts
+ * both script cursors of the StgInit record at +0x4E0 (func_80107EA8 / func_80107ED0); steps 1 and 2 pick new scripts from the
+ * scene bytes D_800C4C51 / D_800C4C58. Every call then steps the cursor record (func_80107EF8) and calls func_800322A8
+ * (animation fAC) when fAC differs from fAD, else func_80032488. */
+void func_80107C38(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    StgInit *cursor;
+    u8 anim; /* NEEDED (formlint): u32 or s32 gives 1 differing line */
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->fAD = obj->fAC;
-    t = (StgInit *)obj->f4E0;
+    cursor = (StgInit *)obj->f4E0;
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
@@ -528,42 +527,42 @@ void func_80107C38(ObjHdr *h) {
         obj->fAC = 1;
         obj->f78 = 0;
         obj->fAD = 0xFF;
-        t->f02 = 0;
-        func_80107EA8(obj, t, 0);
-        func_80107ED0(obj, t, 0);
+        cursor->f02 = 0;
+        func_80107EA8(obj, cursor, 0);
+        func_80107ED0(obj, cursor, 0);
         obj->f08 += 1;
         break;
     case 1:
         obj->fAD = 0xFF;
         if (D_800C4C51 == 3 && D_800C4C58 == 0xA) {
-            func_80107EA8(obj, t, 2);
+            func_80107EA8(obj, cursor, 2);
             obj->f08 += 1;
         }
         break;
     case 2:
         switch (D_800C4C58) { /* 0x1E and 0x46 have identical bodies, kept apart as in the original layout */
         case 0x1E:
-            func_80107ED0(obj, t, 2);
+            func_80107ED0(obj, cursor, 2);
             break;
         case 0x32:
-            func_80107EA8(obj, t, 2);
+            func_80107EA8(obj, cursor, 2);
             break;
         case 0x46:
-            func_80107ED0(obj, t, 2);
+            func_80107ED0(obj, cursor, 2);
             break;
         case 0x8C:
-            func_80107EA8(obj, t, 2);
+            func_80107EA8(obj, cursor, 2);
             /* fall through */
         case 0x3C:
-            func_80107ED0(obj, t, 1);
+            func_80107ED0(obj, cursor, 1);
             break;
         }
         break;
     }
-    func_80107EF8((u8 *)obj, t);
-    a = obj->fAC;
-    if (a != obj->fAD) {
-        func_800322A8((u8 *)obj, a, t->f02);
+    func_80107EF8((u8 *)obj, cursor);
+    anim = obj->fAC;
+    if (anim != obj->fAD) {
+        func_800322A8((u8 *)obj, anim, cursor->f02);
         return;
     }
     func_80032488(obj);
@@ -1002,9 +1001,11 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108A28);
 void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2);
 
-/* Init: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 9, f78 = 0, fAD = 0xFF, the first two halfwords of blk = 0, func_8010919C(rec, blk, 6), func_801091C4(rec, blk, 9), f09 = 0, f08++. */
-void func_80108B28(StgRec *rec, void *unused, void *blk) {
-    StgInit *init = blk;
+/* An init step of an st17 scripted actor: marks the record live, looks its entry up (func_8002F9C4), sets scale and colour,
+ * animation 9, clears the first two halfwords of the StgInit cursor record it is given and starts its two scripts
+ * (func_8010919C index 6, func_801091C4 index 9), then moves to step 1 (f08++, f09 = 0). */
+void func_80108B28(StgRec *rec, void *unused, void *cursor_arg) {
+    StgInit *cursor = cursor_arg;
 
     rec->f00 |= 0x2;
     func_8002F9C4((u8 *)rec, 0);
@@ -1014,10 +1015,10 @@ void func_80108B28(StgRec *rec, void *unused, void *blk) {
     rec->fAC = 9;
     rec->f78 = 0;
     rec->fAD = 0xFF;
-    init->f00 = 0;
-    init->f02 = 0;
-    func_8010919C(rec, init, 6);
-    func_801091C4(rec, init, 9);
+    cursor->f00 = 0;
+    cursor->f02 = 0;
+    func_8010919C(rec, cursor, 6);
+    func_801091C4(rec, cursor, 9);
     rec->f09 = 0;
     rec->f08 += 1;
 }

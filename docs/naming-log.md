@@ -6027,3 +6027,10 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | `func_80107D28` | `ovl/st09/text_801059D4.c` | rewritten, short | `sub` is `tail`, `copy` is `unused_fix` | `Stg09Tail` fields `f34`, `f38`; `Q16` gone |
 | `func_80102410` | `ovl/st00/text_801010C4.c` | rewritten, short | `s` is `group`, `v` is `hit_points`, `y` is `height` | none |
 | `func_801035F4` | `ovl/st09/text.c` | rewritten, short | `arg0` is `rec`, `s` is `group`, `v` is `hit_points`, `y` is `height` | none |
+
+## m7-padfields1 r1
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80107C38` | `ovl/st17/text_8010702C.c` | rewritten, short | `h` is `hdr`, `t` is `cursor`, `a` is `anim` | none |
+| `func_80108B28` | `ovl/st17/text_8010702C.c` | rewritten, short | `blk` is `cursor_arg`, `init` is `cursor` | none |
