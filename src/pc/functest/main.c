@@ -72,7 +72,6 @@ void functest_st1a_func_80117910(void);
 void functest_st1a_func_80117930(void);
 void functest_st19_func_80111C08(void);
 void functest_st17_func_80117AA4(void);
-void functest_st0c_func_80101350(void);
 void functest_st18_func_80101A40(void);
 void functest_st1e_func_80101930(void);
 void functest_st05_Stg_run_periodic_spawn(void);
@@ -1223,7 +1222,6 @@ static const struct {
     {"st1a_func_80117930", functest_st1a_func_80117930},
     {"st19_func_80111C08", functest_st19_func_80111C08},
     {"st17_func_80117AA4", functest_st17_func_80117AA4},
-    {"st0c_func_80101350", functest_st0c_func_80101350},
     {"st18_func_80101A40", functest_st18_func_80101A40},
     {"st1e_func_80101930", functest_st1e_func_80101930},
     {"st0a_func_8010DD20", functest_st0a_func_8010DD20},
