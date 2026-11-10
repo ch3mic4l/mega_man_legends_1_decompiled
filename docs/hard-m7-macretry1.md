@@ -11,7 +11,6 @@ macro; computed-pair macro, classes E and C-wide-computed; pair macros for class
 | st06 `func_80115128` | text_801142A8 | 176 | `STG_SET_BYTE_QUAD` for the f08..f0B and f0C..f0F clears; `(u8)r->f0C` read |
 | st06 `func_80110CFC` | text_8010FF90 | 292 | `STG_SET_HALF_PAIR_WORD` for the +0x364 address over f364/f366; pair macros at +0x64, +0x330, +0x334, f354.x/y; `&r->f03` pass. The +0x36A/+0x36B/+0x36C byte stores keep the forms the MATCHING st0a/st0c/st10/st11 actors use |
 | st03 `func_8010A788`, `func_8010C7E8`, `func_8010D268`, `func_8010DAE8` | text_8010A5D0, text_8010BB0C, text_8010CD68 | | `STG_SET_BYTE_PAIR_HALF(sub.f2, sub.cnt, rand())` at +0x34A; `rec->sub` for the +0x348 view; `STG_SET_BYTE_PAIR` for state/f0B |
-| st0d `func_8010A670` | text_80104C9C | 216 | `STG_SET_HALF_PAIR_WORD` for the +0x44 back link over f44/f46 (lifts the 11-09 refusal of this family); `STG_SET_HALF_PAIR` for the matrix start over pos.z/pos.w (A2) |
 
 ## Kept FUNCTIONAL or not tried
 
@@ -25,6 +24,7 @@ macro; computed-pair macro, classes E and C-wide-computed; pair macros for class
 | st13 `Stg_obj_init_child` | text_80104F90 | 308 | not tried | Its FUNCTIONAL reason is D7 (the `word_2c` pointer to f2C taken at the top and used after a call), not its +0x18 / +0x48 word stores; the macros do not lift it. |
 | st09 `Stg_obj_init_links` | text | 328 | MATCH (device) | With the pair macros (+0x64, +0x44, +0x48, +0x32C, +0x330, state/f0B) and `STG_SET_HALF_PAIR_WORD` for the +0x368 and +0x36C address words it matches, but only with the cast word read that reloads +0x368 after the call (`PS1_P(u8, *(u32 *)((u8 *)obj + 0x368))[0xE]`): a cast word read needs a real field (11-03 retry10b, 11-09), and f368/f36A are two u16. Kept FUNCTIONAL. |
 | st1d `Stg_obj_init_links` | text | 328 | 5 lines | The same macro form as st09 (and the same refused +0x368 word read) is 5 lines off. Kept FUNCTIONAL. |
+| st0d `func_8010A670` | text_80104C9C | 216 | r2: 4 / 8 lines | Promoted in r1 (the r1 form matched), demoted in r2 (review finding 3): with the stores in the asm's order (f03 before f00; f09, f0B, +0x44, then f38.y) it is 220 B against 216 (8 lines); f03 before f00 alone with f38.y kept early is 4 lines. Back to FUNCTIONAL with its functest restored (see the r2 section). |
 | shl_0a `func_800D8A88` | text | 352 | not tried | Its FUNCTIONAL reasons are the identical if/else arms (D12, refused 11-02) and an unused frame area whose sibling is in another overlay (refused 11-04); the two E word stores at +0x38/+0x3C are not its blocker. |
 
 ## Skipped (another branch changes the file or its functest)
@@ -33,7 +33,7 @@ macro; computed-pair macro, classes E and C-wide-computed; pair macros for class
 - st05 `func_8010A9EC` (+0x34A, `text_801060D4.c`, farmhits), st09 `func_8010F8E8` (`text_8010A13C.c`, farmhits), st08 `func_801055A4`
   (+0x34A/+0x34C, `text_80102498.c`, decomp).
 - The `func_8010A670` family (pointer word at +0x44 over f44/f46, now the computed-pair macro): st04 `func_8010967C` (swfix), st05
-  `func_8012916C` (lane3), st10 `func_8010D2AC` (farmhits), st19 `func_8010DDB4` (decomp). Same form as st0d; retry after those merge.
+  `func_8012916C` (lane3), st10 `func_8010D2AC` (farmhits), st19 `func_8010DDB4` (decomp). They follow st0d's verdict (r2: FUNCTIONAL, question open).
 - The `func_8010B444` family twins st0c `func_801083C4` (decomp) and st11 `func_80106D00` (decomp): the same a0/s0 tail is expected.
 
 ## Notes
@@ -41,3 +41,23 @@ macro; computed-pair macro, classes E and C-wide-computed; pair macros for class
 - st03 `func_8010A788`'s callee double `FTG_ST03_A788` (`src/pc/functest/wraps.c`, `wraps.h`, the st03 list in
   `tools/pc/configure_pc.py`) belongs to the dropped `func_8010A5D0` functest (324b56912), not to this function; no test uses it now.
   Left in place (a shared tools line); a cleanup can drop it with the other orphan wraps.
+
+## r2 (review finding 3: st0d `func_8010A670` store order)
+
+- Findings 1 and 2 (shl_09 `func_800D8F50`, st17 `func_8010F600`) are other lanes' (lane4 m7-rulretry1 demoted the shl_09 one; the st17
+  one is queued for swfix, m7-matpad1). Their files were not touched.
+- Measured with `nice ninja` and `tools/diff.py func_8010A670`:
+  - asm store order (f03, f00, f02, f38, f09, f0B, +0x44, f38.y): 8 differing lines, 220 B against 216. The `rec->f38.y` load (`lhu` at
+    0x8010A6C8, before the +0x09/+0x0B/+0x44 stores in the original) moves after the child stores, since `child` may alias `rec`.
+  - f03 before f00 only, f38.y right after the f38 copy: 4 differing lines, 220 B. The original loads `rec->f00` before the f03 store
+    (`lbu` at 0x8010A690); with the f03 store first the load cannot move above it.
+  - the r1 order (f00, f03, f02, f38, f38.y, f09, f0B, +0x44): MATCH. In both places the asm loads from `rec` before an independent
+    child store, which the compiler can only do when the C reads first: the store order in the asm looks like the scheduler's (load
+    delay slot, call delay slot), not the source's.
+- Tier: FUNCTIONAL (`#ifdef NON_MATCHING` + `INCLUDE_ASM`), body in the asm's store order as the brief asks; functest
+  `st0d_func_8010A670.c` and its registration restored byte for byte from `72f082bdc^` (340 checks; mutant `- 0x50` to `- 0x40`
+  fails 20 of 340).
+- Question: is the r1 order allowed under the 11-09 load-then-store ruling (a load the asm makes first, the store last)? If so the
+  r1 form can be promoted again.
+- The other six r1 promotions (st06 `func_80115128`, `func_80110CFC`; st03 `func_8010A788`, `func_8010C7E8`, `func_8010D268`,
+  `func_8010DAE8`) were checked store by store against their asm: every store is in the asm's order. Not changed.
