@@ -6056,3 +6056,9 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | function | unit | comment | locals | new names |
 | --- | --- | --- | --- | --- |
 | `func_80100640` | `st11/text.c` | shortened to four lines (the long version narrated every store) | none (`h`, `obj`, `sub`, `entry18` kept, as in the st05 twin) | none (`func_` kept like st05 `func_8010A860`: the object kind is not known) |
+
+## m7-rul28b r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `Shl05_initialize_shot` (was `func_800D8928`) | `shl_05/text.c` | the two stacked comments become one short one (what it sets, the sound, the contact exit, the Q25 self-store) | none (`shot`, `direction`, `rotation`, `velocity`, `matrix` kept) | the function: the m7-solsw92 proposal, applied now that it is MATCHING |

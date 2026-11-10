@@ -67,19 +67,15 @@ typedef struct {
 } StgDisp;
 PS1_LAYOUT(StgDisp, 0x9A);
 
-/* Initializes a shot using the player-selected scale and the current aim.
- * Sets its velocity, previous motion and display state, registers it, then
- * queues the firing sound. A landing selects the landing handler. */
-/* Initializes a shot using the player-selected scale and current aim.
- * Sets motion history and display, updates distance and queues the firing sound.
- * A landing selects the landed state; runs as state 0.
- * Proposed Shl05_initialize_shot. The flags byte at +0 is reloaded and stored back
- * unchanged (STG_REWRITE_FLAGS, user ruling 2026-11-10, question 25). */
+/* State 0 of a shot: velocity from the current aim times the player-selected scale,
+ * previous motion, display fields and distance; queues sound 0x127 and goes to state 3
+ * on an immediate contact. The flags byte at +0 is stored back unchanged
+ * (STG_REWRITE_FLAGS, user ruling 2026-11-10, question 25). */
 typedef union { StgPos point; s16 values[4]; } Shl05Pos;
 typedef union { StgPos32 point; s32 values[4]; } Shl05Fix;
 typedef struct { u8 prefix[0x14]; Shl05Pos pos; Shl05Fix fix; Shl05Pos previous_pos; Shl05Fix previous_fix; } Shl05Motion;
 PS1_LAYOUT(Shl05Motion, 0x44);
-void func_800D8928(StgRec *shot) {
+void Shl05_initialize_shot(StgRec *shot) {
     SVECTOR direction;
     SVECTOR rotation;
     VECTOR velocity;
