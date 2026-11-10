@@ -3,7 +3,7 @@
 
     .venv/bin/python tools/pc/redux_libsnd.py [--cue build/us/MML.cue] [--elf build/us/main.elf] [--frames 450]
                                               [--timeout 300] [--out build/pc/libsnd] [--redux PATH] [--log FILE]
-                                              [--press MOMENT BUTTON[+BUTTON...][,HOLD] ...  --until-pass P]
+                                              [--press MOMENT BUTTON[+BUTTON...][,HOLD] ... | --press-file FILE ...  --until-pass P]
 
 Runs the boot smoke (redux/boot_smoke.lua: title -> New Game menu -> first stage -> --frames live frames, headless, interpreter)
 with redux/libsnd_probe.lua loaded through MML_SMOKE_PROBE. The probe is passive. It puts an Exec breakpoint on each of the 36
@@ -28,7 +28,10 @@ holds every call in order and the analysis (tools/pc/libsnd_check.py reads it: t
 With --press the boot smoke runs without its own pad taps (MML_SMOKE_NO_INPUT=1) and redux/frame_probe.lua, loaded by the libsnd
 probe, presses the pad at game events exactly as `pc_game --press` does (`pass:P` / `cd:N+K`, docs/pc-port.md "Scripted input"), so
 the calls of a path the smoke's own taps do not take can be measured (the sequence calls of the first stage's sound commands): the run
-ends at --until-pass (required with --press) instead of after --frames live frames, and no LIVE frame is demanded.
+ends at --until-pass (required with --press) instead of after --frames live frames, and no LIVE frame is demanded. --press-file FILE
+reads the presses from a press script (tools/pc/pressscript.py; the file `pc_game --press-file` reads, e.g. config/pc_r5_bgm.press, D9 R5);
+its presses follow the --press ones, file by file. A scripted run also keeps the frame probe's log as --out/frame.log (its `press K ...
+down|up pass=.. cd=.. since=.. frame=..` events: where each press went down on Redux's clock; tools/pc/libsnd_live.py --bgm reads it).
 
 The disc image is the one `make disc` builds, the ELF its main. A run only counts if the smoke itself passes (the log of a failed run
 is kept). Everything the tool writes stays under build/ (an outside --out is a setup error); Redux runs under `nice -n 10` in a
@@ -57,6 +60,7 @@ sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import redux_fncov  # noqa: E402
 import buildpath  # noqa: E402
 import redux_frame  # noqa: E402
+import pressscript  # noqa: E402
 import redux_libcd  # noqa: E402
 import smoke  # noqa: E402
 
@@ -691,6 +695,7 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
     out = under_build(out, "--out")
     final_log = checked_destination(out / "libsnd.log", "the final log")
     checked_destination(out / "libsnd.json", "the JSON file")
+    frame_dest = checked_destination(out / "frame.log", "the frame-probe log") if presses else None
     if log:
         log = checked_destination(log, "--log")     # preliminary: the file itself is only opened at the end, by write_output()
     parent = under_build(SCRATCH_PARENT, "the scratch directory")
@@ -773,6 +778,8 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
         text = result.read_text() if result.is_file() else ""
         frame_text = frame_log.read_text(errors="replace") if presses and frame_log.is_file() else ""     # read before the scratch directory goes
         log_text = publish()
+        if frame_dest:
+            write_output(frame_dest, frame_text, "the frame-probe log")     # the press events on Redux's clock (libsnd_live.py --bgm)
         if snap_ram and snap_dir.is_dir():
             for f in sorted(snap_dir.iterdir()):
                 if re.fullmatch(r"spuram-\d+\.bin", f.name) and f.is_file() and not f.is_symlink():
@@ -814,6 +821,18 @@ def parse_presses(pairs):
     return out
 
 
+def press_file_pairs(paths):
+    """The (MOMENT, BUTTON[,HOLD]) pairs of press scripts, split as `pc_game --press-file` splits them (pressscript.file_pairs), in the
+    order of the files; an unreadable file or a malformed line is a SetupError naming the file."""
+    out = []
+    for path in paths:
+        try:
+            out += pressscript.file_pairs(Path(path).read_text())
+        except (OSError, UnicodeDecodeError, pressscript.ScriptError) as e:
+            raise SetupError(f"--press-file {path}: {e}") from None
+    return out
+
+
 def write_json(path, log, bios="?"):
     """Write the sequence and the analysis; the destination was checked before the run."""
     write_output(path, json.dumps(to_json(log, bios=bios), indent=1, sort_keys=True) + "\n", "the JSON file")
@@ -831,6 +850,8 @@ def main(argv=None):
     ap.add_argument("--grace", type=float, default=5.0)
     ap.add_argument("--press", nargs=2, action="append", default=[], metavar=("MOMENT", "BUTTON[,HOLD]"),
                     help="scripted pad input at a game event, as pc_game --press (repeatable; needs --until-pass; the smoke's own taps are off)")
+    ap.add_argument("--press-file", action="append", default=[], metavar="FILE",
+                    help="presses from a press script (tools/pc/pressscript.py, as pc_game --press-file; repeatable), after the --press ones")
     ap.add_argument("--until-pass", type=int, metavar="P", help="with --press: end the run at the P-th pass of the game's frame loop")
     ap.add_argument("--exe", default=str(ROOT / "build/us/ROCK_NEO.EXE"), help="the EXE the frame-loop check reads (--press)")
     ap.add_argument("--reads", metavar="FRAMES", help="log the library's ENVX/ENDX loads, with their values, in these frames (A,B-C; D9 R1)")
@@ -842,7 +863,7 @@ def main(argv=None):
         snap_ram = parse_span(args.snap_ram) if args.snap_ram else None
         if snap_ram and not snaps:
             raise SetupError("--snap-ram needs --snaps")
-        presses = parse_presses(args.press)
+        presses = parse_presses(list(args.press) + press_file_pairs(args.press_file))
         if bool(presses) != (args.until_pass is not None):
             raise SetupError("--press and --until-pass go together")
         with smoke.terminate_guard() as guard:

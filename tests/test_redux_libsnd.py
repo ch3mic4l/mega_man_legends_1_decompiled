@@ -13,6 +13,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 sys.path.insert(0, str(ROOT / "tools"))
+import pressscript  # noqa: E402
 import redux_frame  # noqa: E402
 import redux_libsnd as rl  # noqa: E402
 import smoke  # noqa: E402
@@ -643,6 +644,42 @@ def test_parse_presses_refuses_what_pc_game_or_the_redux_pad_would_not_take(pair
         rl.parse_presses([pair])
 
 
+
+def test_press_file_pairs_reads_a_press_script_in_file_order(tmp_path):
+    a, b = tmp_path / "a.press", tmp_path / "b.press"
+    a.write_text("# a comment\ncd:9+400 START   # the title\n\npass:4400 CROSS+START,9\n")
+    b.write_text("cd:14+5 SELECT+START,120\n")
+    pairs = rl.press_file_pairs([a, b])
+    assert pairs == [("cd:9+400", "START"), ("pass:4400", "CROSS+START,9"), ("cd:14+5", "SELECT+START,120")]
+    assert rl.parse_presses(pairs)[2] == {"spec": "cd:14+5", "button": "SELECT+START", "hold": 120}
+
+
+@pytest.mark.parametrize("text", ["cd:9+400\n", "cd:9+400 START extra\n"])
+def test_press_file_pairs_refuses_a_malformed_line_or_a_missing_file(tmp_path, text):
+    f = tmp_path / "bad.press"
+    f.write_text(text)
+    with pytest.raises(rl.SetupError, match="line 1"):
+        rl.press_file_pairs([f])
+    with pytest.raises(rl.SetupError, match="--press-file"):
+        rl.press_file_pairs([tmp_path / "missing.press"])
+
+
+def test_the_r5_route_parses_on_both_sides():
+    """config/pc_r5_bgm.press (D9 R5): every line is a press both pc_game and the Redux pad take, all on CD-request anchors."""
+    text = (ROOT / "config" / "pc_r5_bgm.press").read_text()
+    presses = rl.parse_presses(rl.press_file_pairs([ROOT / "config" / "pc_r5_bgm.press"]))
+    assert presses == pressscript.parse_script(text) and len(presses) == 17
+    assert all(p["spec"].startswith("cd:") for p in presses)
+    assert {"spec": "cd:15+600", "button": "SELECT+START", "hold": 120} in presses
+
+
+def test_press_file_without_until_pass_is_a_setup_error(world, capsys, tmp_path):
+    f = tmp_path / "r.press"
+    f.write_text("cd:9+400 START\n")
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake, "--press-file", str(f))
+    assert rc == 2 and "go together" in err and fake.calls == []
+
 def test_press_and_until_pass_go_together(world, capsys):
     fake = Fake()
     rc, out, err = run_main(world, capsys, fake, "--press", "cd:9+400", "START")
@@ -701,6 +738,13 @@ def test_a_scripted_run_turns_the_smokes_taps_off_loads_the_frame_probe_and_ends
     assert env["MML_FRAME_PRESS"] == "cd:9+400|START|6;cd:9+700|CROSS|8" and env["MML_FRAME_MOMENTS"] == "pass:7700"
     assert int(env["MML_SMOKE_LIVE_FRAMES"]) >= 4 * 7700 and env["MML_SMOKE_PROBE"] == str(rl.PROBE)
     assert "-softgpu" in cmd and cmd.index("-softgpu") == cmd.index("-interpreter") + 1
+    # the press events stay, as --out/frame.log (libsnd_live.py --bgm places the pause on Redux's clock with them)
+    assert (press_world["build"] / "pc" / "libsnd" / "frame.log").read_text() == frame_log()
+
+
+def test_a_plain_run_writes_no_frame_log(world, capsys):
+    rc, out, err = run_main(world, capsys, Fake())
+    assert rc == 0 and not (world["build"] / "pc" / "libsnd" / "frame.log").exists()
 
 
 def test_a_scripted_run_that_the_smoke_ended_before_the_pass_is_exit_1(press_world, capsys):
