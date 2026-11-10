@@ -175,6 +175,7 @@ extern u8 D_80125240[];
  * mask 0x02, 3 for mask 0x10, else 1; f09 = 0. Then func_800322A8(rec, 0, 0) and last colour f15E = 0x4210. */
 void func_8010F35C(StgRec *rec) {
     s16 type_size;
+    u8 mode_flags;
 
     rec->f54 = 0;
     rec->f58 = 0;
@@ -202,11 +203,12 @@ void func_8010F35C(StgRec *rec) {
     type_size = rec->f6E;
     rec->fB0 = type_size;
     rec->fB2 = type_size;
+    mode_flags = rec->f0C;
     /* f09 = 0 is stored in each arm: one store after the if leaves the sb after the call arguments (4 lines differ) */
-    if (rec->f0C & 2) {
+    if (mode_flags & 2) {
         rec->f08 = 4;
         rec->f09 = 0;
-    } else if (rec->f0C & 0x10) {
+    } else if (mode_flags & 0x10) {
         rec->f08 = 3;
         rec->f09 = 0;
     } else {
