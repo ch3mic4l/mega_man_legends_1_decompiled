@@ -19,6 +19,24 @@
  * (include/ovl/stgrec.h). Hand-written cast stores stay refused (devicelint D14); there is no macro for a wide store
  * that names one field.
  *
+ * PS1_SET_BYTE_QUAD(f0, f1, f2, f3, v0, v1, v2, v3), PS1_SET_HALF_BYTE_BYTE(h0, b2, b3, v0, v2, v3) and
+ * PS1_SET_BYTE_BYTE_HALF(b0, b1, h2, v0, v1, v2): set three or four adjacent fields of one record to constants where
+ * the original writes them as one word store. Each field gets its own value, in address order; the word is built from
+ * them here (each value masked to its field's width). A word over a halfword and two bytes takes a three-field shape
+ * of its own: naming the halfword as two bytes would invent fields the record does not have. Constant values only
+ * (user ruling 2026-11-10; devicelint checks it). Limits for these and the two below: real named fields, the same
+ * base, adjacent in address order with no padding between, the first aligned to the store's width, no field named
+ * twice, and a base without side effects (the PC form evaluates it once per field).
+ *
+ * PS1_SET_HALF_PAIR_WORD(lo_field, hi_field, word) / PS1_SET_BYTE_PAIR_HALF(lo_field, hi_field, half): store a
+ * computed value over two adjacent fields where the original stores it as one word (over two halfwords) or one
+ * halfword (over two bytes): a variable, an address, a field read, rand() (user ruling 2026-11-10, classes E and
+ * C-wide-computed over a pair). The value is evaluated exactly once: PS1, the one store; PC, two plain stores of its
+ * halves, the low half to lo_field (the PS1's little-endian order).
+ *
+ * All five: PS1 (also PERMUTER and M2CTX) one store with the cast only here, PC plain field stores. Stage code also
+ * names them STG_... (include/ovl/stgrec.h). A hand-written cast store stays refused (devicelint D16).
+ *
  * PS1_SP_BELOW(limit): nonzero when the stack pointer is below `limit` (an unsigned compare of $sp, func_80017820). On
  * the PS1 it is one `sltu` in a volatile asm statement, which cc1 keeps before the return (a register-variable $sp lets
  * cc1 move the compare into the return's delay slot: docs/hard.md). On the PC the game runs on the host's stack, which
@@ -44,6 +62,25 @@
 #else
 #define PS1_SET_HALF_PAIR(lo_field, hi_field, lo, hi) (*(u32 *)&(lo_field) = (u32)(lo) | ((u32)(hi) << 16))
 #define PS1_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) (*(u16 *)&(lo_field) = (u16)((u32)(lo) | ((u32)(hi) << 8)))
+#endif
+
+#ifdef VERSION_PC
+#define PS1_SET_BYTE_QUAD(f0, f1, f2, f3, v0, v1, v2, v3) ((f0) = (v0), (f1) = (v1), (f2) = (v2), (f3) = (v3))
+#define PS1_SET_HALF_BYTE_BYTE(h0, b2, b3, v0, v2, v3) ((h0) = (v0), (b2) = (v2), (b3) = (v3))
+#define PS1_SET_BYTE_BYTE_HALF(b0, b1, h2, v0, v1, v2) ((b0) = (v0), (b1) = (v1), (h2) = (v2))
+#define PS1_SET_HALF_PAIR_WORD(lo_field, hi_field, word) \
+    ({ u32 ps1_word_ = (u32)(word); (lo_field) = (u16)ps1_word_; (hi_field) = (u16)(ps1_word_ >> 16); })
+#define PS1_SET_BYTE_PAIR_HALF(lo_field, hi_field, half) \
+    ({ u32 ps1_half_ = (u16)(half); (lo_field) = (u8)ps1_half_; (hi_field) = (u8)(ps1_half_ >> 8); })
+#else
+#define PS1_SET_BYTE_QUAD(f0, f1, f2, f3, v0, v1, v2, v3) \
+    (*(u32 *)&(f0) = (u32)(u8)(v0) | ((u32)(u8)(v1) << 8) | ((u32)(u8)(v2) << 16) | ((u32)(u8)(v3) << 24))
+#define PS1_SET_HALF_BYTE_BYTE(h0, b2, b3, v0, v2, v3) \
+    (*(u32 *)&(h0) = (u32)(u16)(v0) | ((u32)(u8)(v2) << 16) | ((u32)(u8)(v3) << 24))
+#define PS1_SET_BYTE_BYTE_HALF(b0, b1, h2, v0, v1, v2) \
+    (*(u32 *)&(b0) = (u32)(u8)(v0) | ((u32)(u8)(v1) << 8) | ((u32)(u16)(v2) << 16))
+#define PS1_SET_HALF_PAIR_WORD(lo_field, hi_field, word) (*(u32 *)&(lo_field) = (u32)(word))
+#define PS1_SET_BYTE_PAIR_HALF(lo_field, hi_field, half) (*(u16 *)&(lo_field) = (u16)(half))
 #endif
 
 #if !defined(VERSION_PC) && !defined(PERMUTER) && !defined(M2CTX)

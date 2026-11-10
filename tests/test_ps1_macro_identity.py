@@ -183,6 +183,59 @@ P_PAIRS = [
     Pair("scalez_both",
          "void f_scalez_both(StgRec *r, u16 z, u16 c) { STG_SET_SCALEZ_COLOUR(r, z, c); }\n",
          "void f_scalez_both(StgRec *r, u16 z, u16 c) { *(u32 *)((u8 *)r + 0x15C) = z | (c << 16); }\n"),
+    # The four-field and computed-pair macros (include/ps1ops.h, ruling 2026-11-10) against the cast store each replaces:
+    # a constant word over four bytes (a zero and a mixed one), over a halfword and two bytes, over two bytes and a
+    # halfword, a negative byte (masked to its field), and the computed pairs from a variable, an address, a field read
+    # and rand() (the value evaluated once, before the store, as in the cast form).
+    Pair("quad_zero",
+         "typedef struct { s32 a; u8 b0, b1, b2, b3; } QuadA;\n"
+         "void f_quad_zero(QuadA *r) { PS1_SET_BYTE_QUAD(r->b0, r->b1, r->b2, r->b3, 0, 0, 0, 0); }\n",
+         "typedef struct { s32 a; u8 b0, b1, b2, b3; } QuadB;\n"
+         "void f_quad_zero(QuadB *r) { *(u32 *)((u8 *)r + 4) = 0; }\n"),
+    Pair("quad_mixed",
+         "typedef struct { s32 a; u8 b0, b1, b2, b3; } QuadC;\n"
+         "void f_quad_mixed(QuadC *r) { PS1_SET_BYTE_QUAD(r->b0, r->b1, r->b2, r->b3, 0x80, 0x80, 0x80, 0x2A); }\n",
+         "typedef struct { s32 a; u8 b0, b1, b2, b3; } QuadD;\n"
+         "void f_quad_mixed(QuadD *r) { *(u32 *)&r->b0 = 0x2A808080; }\n"),
+    Pair("quad_neg",
+         "typedef struct { s8 b0, b1, b2, b3; } QuadE;\n"
+         "void f_quad_neg(QuadE *r) { PS1_SET_BYTE_QUAD(r->b0, r->b1, r->b2, r->b3, -1, 0, 1, 0); }\n",
+         "typedef struct { s8 b0, b1, b2, b3; } QuadF;\n"
+         "void f_quad_neg(QuadF *r) { *(u32 *)r = 0x000100FF; }\n"),
+    Pair("half_byte_byte",
+         "typedef struct { s16 h; u8 b2, b3; } HbbA;\n"
+         "void f_half_byte_byte(HbbA *r) { PS1_SET_HALF_BYTE_BYTE(r->h, r->b2, r->b3, 0x1000, 0, 0); }\n",
+         "typedef struct { s16 h; u8 b2, b3; } HbbB;\n"
+         "void f_half_byte_byte(HbbB *r) { *(u32 *)&r->h = 0x1000; }\n"),
+    Pair("byte_byte_half",
+         "typedef struct { u8 b0, b1; u16 h; } BbhA;\n"
+         "void f_byte_byte_half(BbhA *r) { PS1_SET_BYTE_BYTE_HALF(r->b0, r->b1, r->h, 1, 2, 0x8000); }\n",
+         "typedef struct { u8 b0, b1; u16 h; } BbhB;\n"
+         "void f_byte_byte_half(BbhB *r) { *(u32 *)&r->b0 = 0x80000201; }\n"),
+    Pair("pair_word_var",
+         "typedef struct { s32 a; s16 lo, hi; } PwA;\n"
+         "void f_pair_word_var(PwA *r, s32 v) { PS1_SET_HALF_PAIR_WORD(r->lo, r->hi, v); r->a = 1; }\n",
+         "typedef struct { s32 a; s16 lo, hi; } PwB;\n"
+         "void f_pair_word_var(PwB *r, s32 v) { *(u32 *)((u8 *)r + 4) = v; r->a = 1; }\n"),
+    Pair("pair_word_addr",
+         "typedef struct { u16 lo, hi; } PwC;\n"
+         "extern s32 g_pair_word_addr[4];\n"
+         "void f_pair_word_addr(PwC *r, s32 i) { PS1_SET_HALF_PAIR_WORD(r->lo, r->hi, PS1_A(&g_pair_word_addr[i])); }\n",
+         "typedef struct { u16 lo, hi; } PwD;\n"
+         "extern s32 g_pair_word_addr[4];\n"
+         "void f_pair_word_addr(PwD *r, s32 i) { *(u32 *)&r->lo = (u32)&g_pair_word_addr[i]; }\n"),
+    Pair("pair_word_field",
+         "typedef struct { s16 lo, hi; u32 src; } PwE;\n"
+         "void f_pair_word_field(PwE *r, PwE *s) { PS1_SET_HALF_PAIR_WORD(r->lo, r->hi, s->src + 0x10000); }\n",
+         "typedef struct { s16 lo, hi; u32 src; } PwF;\n"
+         "void f_pair_word_field(PwF *r, PwF *s) { *(u32 *)&r->lo = s->src + 0x10000; }\n"),
+    Pair("pair_half_rand",
+         "typedef struct { u8 pad[2]; u8 lo, hi; } PhA;\n"
+         "s32 rand(void);\n"
+         "void f_pair_half_rand(PhA *r) { PS1_SET_BYTE_PAIR_HALF(r->lo, r->hi, rand()); r->pad[0] = 0; }\n",
+         "typedef struct { u8 pad[2]; u8 lo, hi; } PhB;\n"
+         "s32 rand(void);\n"
+         "void f_pair_half_rand(PhB *r) { *(u16 *)((u8 *)r + 2) = rand(); r->pad[0] = 0; }\n"),
 ]
 
 # --- C6: the libgpu link macros ----------------------------------------------------------------------------------
@@ -682,3 +735,5 @@ def test_the_pairs_are_unique_and_cover_every_link_macro():
     assert re.search(r"\bPS1_SLLV\(", p_text) and re.search(r"\bPS1_SRAV\(", p_text)
     assert re.search(r"\bPS1_SP_BELOW\(", p_text) and re.search(r"\bPS1_BREAK\(", p_text)
     assert re.search(r"\bSTG_SET_SCALEZ_COLOUR\(", p_text)
+    for m in ("BYTE_QUAD", "HALF_BYTE_BYTE", "BYTE_BYTE_HALF", "HALF_PAIR_WORD", "BYTE_PAIR_HALF"):
+        assert re.search(rf"\bPS1_SET_{m}\(", p_text), m
