@@ -1285,7 +1285,8 @@ s32 func_8004AE88(u16 *angle, s32 flags) {
 extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard.md); equivalence test: src/pc/functest/func_8004AF28.c. */
+/* FUNCTIONAL: not matched (docs/hard-m7-cgen1a.md: 12 differing lines, 696 = 696 bytes, only s1/s2 swapped between the box cursor and the part
+ * pointer); equivalence test: src/pc/functest/func_8004AF28.c. */
 /* The collision probe of a point (8 bytes at pos, copied to scratchpad 0xC0): clears the scratchpad words 0x124, 0x128, 0x12C, then walks the cells
  * Map_cells_around_point lists (the halfwords from 0x118, last to first). A cell with a tile at or below 0 is a flat floor: when it is the cell of the point
  * and the point's y (0xC2) equals the floor height ~((tile & 0x1F00) >> 1) minus the offset at 0x12E, the result is 0. A tile above 0 selects a record of the
@@ -1302,27 +1303,20 @@ s32 func_8004AF28(SVECTOR *pos) {
     PS1_LAYOUT(Part, 8);
     PS1_LAYOUT(Box, 16);
     PS1_LAYOUT(Chain, 12);
-    u16 org[3];
     s16 box[6];
-    s32 n, k;
-    Bytes8 point;
+    u16 org[3];
+    s32 n;
 
-    point = *(Bytes8 *)pos;
-    PS1_ORDER();
-    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
+    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *(Bytes8 *)pos;
     n = Map_cells_around_point((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x124)) = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = 0;
-    if (n == 0) {
-        return 0;
-    }
-    k = n;
-    while (k-- != 0) {
-        s32 tile = Map_tile_by_index(((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k]);
+    while (n-- != 0) {
+        s32 tile = Map_tile_by_index(((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[n]);
 
         if (tile <= 0) {
-            s32 cell = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k];
+            s32 cell = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[n];
 
             if (cell == Map_cell_index((s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0))) &&
                 *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) == ~((tile & 0x1F00) >> 1) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x12E))) {
@@ -1343,13 +1337,14 @@ s32 func_8004AF28(SVECTOR *pos) {
             org[2] = rec->z;
             if (ent->parts != 0) {
                 do {
-                    Part *part = PS1_P(Part, ent->parts); /* PS1-layout */
+                    Part *part;
                     u16 type;
 
                     box[0] = org[0] + ent->x0;
                     box[1] = org[0] + ent->x1;
                     box[2] = org[2] + ent->z0;
                     box[3] = org[2] + ent->z1;
+                    part = PS1_P(Part, ent->parts); /* PS1-layout */
                     type = part->type;
                     if (PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
                         s32 cnt = ent->count;
