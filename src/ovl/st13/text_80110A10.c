@@ -788,10 +788,9 @@ typedef struct {
     s16 f3E;        /* 0x3E, the height */
 } StgSlot4E0;
 PS1_LAYOUT(StgSlot4E0, 0x40);
-/* Sets an actor slot up (PS1-layout; the twin of st00's func_80102410 with the group at +0x4E0 and its record at +0x4E4..+0x51E): flag bit 1, size words 0x200, the group's
- * flags 0x2E, func_80036478 on +0x504 with the descriptor byte +0xF of the table D_8009884C (by the byte +2, then the record index +0xD times 16), the group's
- * halfword +0x3C = +0x1A, the halfwords +0x6E, +0xB0, +0xB2 = descriptor byte +8 * 16 (`life`), the state handler row D_8011860C. With the low bits of +3 clear: state 1, mode 1
- * and the height from func_80049448 (also in the group's +0x3E); else on the ground (func_80048E6C), mode 0.
+/* Sets an actor slot up: mask 0x02 of f00, the scale and colour, its group at +0x4E0 (flags 0x2E, counters cleared, func_80036478 on
+ * f24), life from the descriptor D_8009884C[f02] row f0D (byte 8 * 16) into f6E, fB0 and fB2, and the handler row D_8011860C. With the
+ * low bits of f03 clear the height comes from func_80049448 and f09 = 1, else the ground height (func_80048E6C) and f09 = 0.
  * The same function as st00's func_8010A844 (identical asm: tools/families.py). */
 void func_801119CC(StgRec *obj) {
     StgSlot4E0 *grp;

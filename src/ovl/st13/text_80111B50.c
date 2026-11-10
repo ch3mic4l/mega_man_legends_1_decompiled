@@ -518,18 +518,14 @@ void func_80112180(StgRec *rec) {
 }
 
 extern u32 D_8009884C; /* the descriptor table: a stored address per type byte */
-/* A walking state handler of the +0x4E0 actor slot that spits an effect (PS1-layout; byte +0xA is the phase, 0 falls into 1): phase 0 sets the animation 4, +0xB = 0 and
- * +0x4E8 = 0. Phase 1 returns the animation taken back from +0xAD and raises group flag 1 when group flag 0x10 is clear. Otherwise, with the counter +0x514 at 0 and the mark distance
- * +0x80 within 0x1FFFFF, an actor of func_80031518 is started at the record's vector +0x180 (byte +0 = 1, +2 = 6, the height 0x60 above, the fixed-point copies, +0x9C = +0xA0 = 0,
- * the yaw +0x64 from the group's +0x2) with the sound 0xB2, and the step +0xB runs up to the descriptor's byte +0xB (table D_8009884C by the type byte +2, row (s8)+0xD times 16;
- * +0x514 = 0x1E, else +0xB = 0 and +0x514 = 0x78); with +0x516 at 0 and +0x80 within 0x1FFFF it goes to state 4, phase 0, animation taken back from +0xAD. Then it turns +0x56 toward
- * the player by func_80031BEC (limit 0x20, kept in +0x66), moves the record (func_8002FEA4 with 0x100), asks func_8004B414, plays the sound 0xD5 while +0xA6 is set, and
- * with the bits 0xF00 goes to state 9, phase 0, animation back from +0xAD. A height more than 0x20 from its second copy restores the motion block from that copy.
+/* Walking state of the +0x4E0 actor slot (phase in state; 0 falls into 1), active while group flag 0x10 is set. When the group's f34 is 0 it starts an effect actor
+ * at f180[0] (sound 0xB2) and rearms f34; when f36 is 0 it goes to f09 = 4. It turns f56 toward the player, moves (func_8002FEA4),
+ * goes to f09 = 9 on hit mask 0xF00 and restores the motion copy when the height strays more than 0x20.
  * The same function as st00's func_8010B1C0 (identical asm: tools/families.py). */
 void func_80112348(StgRec *obj) {
     StgSub4E0 *grp = (StgSub4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgRec *o;
+    StgRec *spawned;
     s32 turn;
     s32 hit;
     s32 dy;
@@ -548,18 +544,18 @@ void func_80112348(StgRec *obj) {
             break;
         }
         if (grp->f34 == 0 && (u32)obj->f80 <= 0x1FFFFF) {
-            o = (StgRec *)func_80031518();
-            if (o != 0) {
-                o->f00 = 1;
-                o->f02 = 6;
-                o->pos = *(StgPos *)&obj->f180[0];
-                o->pos.y += 0x60;
-                o->f1C = (u32)o->pos.x << 16;
-                o->f24 = (u32)o->pos.z << 16;
-                o->f20 = (u32)o->pos.y << 16;
-                o->f64 = grp->f02 & 0xFFF;
-                o->f9C = 0;
-                o->fA0 = 0;
+            spawned = (StgRec *)func_80031518();
+            if (spawned != 0) {
+                spawned->f00 = 1;
+                spawned->f02 = 6;
+                spawned->pos = *(StgPos *)&obj->f180[0];
+                spawned->pos.y += 0x60;
+                spawned->f1C = (u32)spawned->pos.x << 16;
+                spawned->f24 = (u32)spawned->pos.z << 16;
+                spawned->f20 = (u32)spawned->pos.y << 16;
+                spawned->f64 = grp->f02 & 0xFFF;
+                spawned->f9C = 0;
+                spawned->fA0 = 0;
                 func_8001A050(0xB2, &obj->pos);
             }
             if (obj->f0B < PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 0xB]) {
@@ -599,12 +595,9 @@ void func_80112348(StgRec *obj) {
     }
 }
 
-/* A state handler of the +0x4E0 actor slot that drops the record onto the ground (PS1-layout; byte +0xA is the phase; 0 falls into 1, 2 into 3 and 3 into 4): phase 0 sets
- * the animation 6, both +0x46 and +0x4E to 0x100, counter +0x4E4 = 0x14, +0x4E8 to the descriptor's byte +0xA (table D_8009884C by the type byte +2, row (s8)+0xD times 16) and
- * +0x51E to func_80048E6C's result. Phase 1 counts the counter down; below 0 it lifts the height +0x16 and its copy +0x182 by 0xC8 and goes to phase 2 (animation 7). Phase 2
- * moves the record down by +0x46 (func_8002FEA4), takes the height from the copy plus +0x46 / 16, speeds +0x46 up by +0x4E, and lands when func_8004B414 reports bit 0x1000 or
- * the old height was at or past +0x51E: height = +0x51E, animation 8, counter 3, sound 0xD3, phase 3. Phase 3 counts to below 0, then phase 4 sets the counter 0x19 and counts down:
- * below 0 it sets +0x516 = 0x78 and group flag 1.
+/* Drop state of the +0x4E0 actor slot (phase in state): waits on the group's countdown f04, lifts the record by 0xC8, falls by
+ * f46 (speeding up by f4E) until func_8004B414 reports mask 0x1000 or the ground height f3E is reached, lands (sound 0xD3), then
+ * after two more countdowns sets f36 = 0x78 and group flag 1.
  * The same function as st00's func_8010B4B0 (identical asm: tools/families.py). */
 void func_80112638(StgRec *obj) {
     StgSub4E0 *grp = (StgSub4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */

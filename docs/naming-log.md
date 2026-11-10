@@ -6030,3 +6030,16 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | `func_8010E800` | `st14/text_8010CB98.c` | kept | `r` to `rec` | none |
 | `func_80102104` | `st0e/text_8010148C.c` | kept | none | none |
 | `Stg_near_actor_init` | `st13/text_80104F90.c` | family's form (st10 copy) | none | none |
+
+## m7-retry23c r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80102F98` | `st0b/text_80101270.c` | the +0x15C word as scale z and colour | none | none |
+| `func_801030BC` | `st0b/text_80101270.c` | the +0x15C word as scale z and colour | none | none |
+| `func_80103DE0` | `st0b/text_80101270.c` | the +0x15C word as scale z and colour | none | none |
+| `func_80103FC4` | `st0b/text_80101270.c` | the +0x15C word as scale z and colour | none | none |
+| `func_80107130` | `st0b/text_80101270.c` | the +0x15C word as scale z and colour | none | none |
+| `func_801119CC` | `st13/text_80110A10.c` | shortened (fields, not offsets) | none (`grp`, `life`, `height` kept) | file-local view `StgSlot4E0` |
+| `func_80112348` | `st13/text_80111B50.c` | shortened | `o` to `spawned` | `StgSub4E0` gains `f02`, `f08` |
+| `func_80112638` | `st13/text_80111B50.c` | shortened | none | `StgSub4E0` gains `f04`, `f3E` |
