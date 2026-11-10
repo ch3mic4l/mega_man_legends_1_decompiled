@@ -6012,3 +6012,7 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | --- | --- | --- | --- |
 | `src/ovl/st18/text.c` | `func_80101644` (shortened; now MATCHING) | none (`rec`, `scale`) | none: a handler-table state handler whose owner is not read yet (as m7-sweep88) |
 | `src/ovl/st1e/text.c` | `func_8010227C`, `func_80102A88` (shortened; now MATCHING) | none (`rec`, `scale`) | none, as above |
+| `src/ovl/st1a/text_80105278.c` | `func_80105DD8` (player f448, links; now MATCHING) | none (`pl`, `links`, `lock_clear`) | none: the event is not known |
+| `src/ovl/st17/text_8010C36C.c` | `func_8010F41C` (rewritten short; now MATCHING); `func_8010F23C`, `func_8010F7DC` (unchanged, now MATCHING) | `func_8010F41C` (`h` to `block`) | none: the object kind is not known |
+| `src/ovl/st18/text.c` | `func_80100AE8` (shortened, proposal kept), `func_80101A40` (fix.x / fix.z) (both now MATCHING) | none | none: handler-table owners not read |
+| `src/ovl/st1a/text_80117BCC.c` | `func_80118560` (parameter name in the comment; now MATCHING) | none | none: the init block's meaning is not known |

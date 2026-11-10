@@ -431,9 +431,9 @@ typedef struct {
 } StgEventLinks;
 PS1_LAYOUT(StgEventLinks, 0x34);
 
-/* A stage-event step. On its first tick (f10 == 0) it sets D_800B55F8 = 0x30 and D_800BBB38 = 3, clears bit 1 of the player's
- * f00 and of the flag byte whose address is at +0x54, sets bit 1 of the byte at f28 and calls func_80106F38(0xD). Every tick
- * runs func_80107110(3). Which event this is, is not known. */
+/* A stage-event step. On its first tick (f10 == 0) it sets the player's f448 = 0x30 and D_800BBB38 = 3, clears mask 0x02 of the
+ * player's f00 and of the byte at link 12 (+0x54), sets mask 0x02 of the byte at link 1 (f28) and calls func_80106F38(0xD).
+ * Every tick runs func_80107110(3). Which event this is, is not known, so the name stays. */
 void func_80105DD8(StgRec *rec) {
     PL_WORK *pl;
     StgEventLinks *links = (StgEventLinks *)((u8 *)rec + 0x24); /* PS1-layout */
