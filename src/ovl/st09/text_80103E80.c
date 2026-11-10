@@ -603,8 +603,7 @@ void func_80104D3C(StgRec *r) {
     u32 f;
     s32 y;
 
-    /* PS1-layout: +0x36E */
-    *(s16 *)((u8 *)r + 0x36E) = func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&r->pos) - *(u16 *)D_800B5206;
+    STG_SET_BYTE_PAIR_HALF(r->f36E, r->f36F, func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&r->pos) - *(u16 *)D_800B5206); /* the heading halfword over f36E and f36F */
     switch (r->state) {
     case 0:
         r->state = 1;

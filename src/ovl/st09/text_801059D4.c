@@ -950,7 +950,7 @@ void func_80107828(StgRec *r) {
     s32 ylevel;
 
     r->f330 = 0;
-    *(u16 *)((u8 *)r + 0x36E) = (*(u16 *)((u8 *)r + 0x36E) + 0x40) & 0xFFF; /* PS1-layout */
+    STG_SET_BYTE_PAIR_HALF(r->f36E, r->f36F, (*(u16 *)((u8 *)r + 0x36E) + 0x40) & 0xFFF); /* PS1-layout: the halfword read over f36E and f36F */
     ylevel = func_80048E6C((u8 *)r);
     r->pos.y = ylevel;
     r->f20 = (u32) ylevel << 0x10;
@@ -968,7 +968,7 @@ void func_80107870(StgRec *r) {
     r->f330 = 0;
     switch (r->state) {
     case 0:
-        *(u16 *)((u8 *)r + 0x36E) =  ((*(u16 *)((u8 *)r + 0x36E) + 0x40) & 0xFFF); /* PS1-layout */
+        STG_SET_BYTE_PAIR_HALF(r->f36E, r->f36F, (*(u16 *)((u8 *)r + 0x36E) + 0x40) & 0xFFF); /* PS1-layout: the halfword read over f36E and f36F */
         if (((r->f56 + *(u16 *)((u8 *)r + 0x36E)) & 0x3FF) == 0) { /* PS1-layout */
             r->state = 1;
             r->f32C = 0xF;

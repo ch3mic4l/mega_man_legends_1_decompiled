@@ -1316,7 +1316,7 @@ void func_80107E84(StgRec *actor) {
             if ((func_80030628((u8 *)actor, D_800B51B0, (SVECTOR *)((u8 *)actor + 0x34C /* PS1-layout */), (VECTOR *)((u8 *)actor + 0x354 /* PS1-layout */), actor->f56 + actor->f320.vy) & 2) /* PS1-layout */
                 && *(s8 *)&actor->f36C == 0) {
                 actor->f09 = 1;
-                *((u8 *)actor + 0x36E) = 0; /* PS1-layout */
+                actor->f36E = 0;
                 *((u8 *)actor + 0x36D) = 3; /* PS1-layout */
             }
         }
@@ -1399,7 +1399,7 @@ void func_801082F4(StgRec *rec) {
     u8 *sub = (u8 *)rec + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if ((*(u8 *)&rec->f36A & 0x14) && (*(u8 *)((u8 *)rec + 0x36E) < 0x3C)) { /* PS1-layout */
+    if ((*(u8 *)&rec->f36A & 0x14) && (rec->f36E < 0x3C)) {
         s32 base = rec->f56 + rec->f320.vy; /* a local: the inline sum masked loads the halfwords unsigned (lhu) */
         s32 turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10);
         rec->f320.vy = (rec->f320.vy + turn) & 0xFFF;

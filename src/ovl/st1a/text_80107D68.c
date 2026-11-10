@@ -502,7 +502,7 @@ void func_80108C24(StgRec *rec) {
     s32 h;
     u16 f;
 
-    *(s16 *)((u8 *)rec + 0x36E) = func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&rec->pos) - *(u16 *)D_800B5206; /* PS1-layout: the unnamed bytes at 0x36E (pad36E) */
+    STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&rec->pos) - *(u16 *)D_800B5206); /* the heading halfword over f36E and f36F */
     switch (rec->state) {
     case 0:
         rec->state = 1;

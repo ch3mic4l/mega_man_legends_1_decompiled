@@ -2468,8 +2468,8 @@ void func_80104BA8(StgRec *obj) {
     obj->f15E = 0x4210;
     obj->f368 = 0;
     obj->f36C = 0;
-    obj->pad36E[0] = 0; /* the original's word store clears the pad too */
-    obj->pad36E[1] = 0;
+    obj->f36E = 0; /* the original's word store clears f36E and f36F too */
+    obj->f36F = 0;
     pos = *(StgPos32 *)((u8 *)obj + 0x1C); /* PS1-layout: never read; the original copies it to the stack, kept for the match */
     obj->f374 = -0xDFC;
     obj->f378 = 0xB90;

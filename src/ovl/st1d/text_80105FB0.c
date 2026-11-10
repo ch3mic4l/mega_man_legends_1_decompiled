@@ -512,7 +512,7 @@ void func_80106E6C(StgRec *rec) {
     u32 f;
     s32 y;
 
-    *(s16 *)((u8 *)rec + 0x36E) = func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&rec->pos) - *(u16 *)D_800B5206; /* PS1-layout: the unnamed bytes at 0x36E (pad36E) */
+    STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&rec->pos) - *(u16 *)D_800B5206); /* the heading halfword over f36E and f36F */
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -967,7 +967,7 @@ void func_80107FE4(StgRec *rec) {
     s32 ground_height;
 
     rec->f330 = 0;
-    *(u16 *)((u8 *)rec + 0x36E) = (*(u16 *)((u8 *)rec + 0x36E) + 0x40) & 0xFFF; /* PS1-layout */
+    STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, (*(u16 *)((u8 *)rec + 0x36E) + 0x40) & 0xFFF); /* PS1-layout: the halfword read over f36E and f36F */
     ground_height = func_80048E6C((u8 *)rec);
     rec->pos.y = ground_height;
     rec->f20 = (u32) ground_height << 0x10;
@@ -985,7 +985,7 @@ void func_8010802C(StgRec *rec) {
     rec->f330 = 0;
     switch (rec->state) {
     case 0:
-        *(u16 *)((u8 *)rec + 0x36E) =  ((*(u16 *)((u8 *)rec + 0x36E) + 0x40) & 0xFFF); /* PS1-layout */
+        STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, (*(u16 *)((u8 *)rec + 0x36E) + 0x40) & 0xFFF); /* PS1-layout: the halfword read over f36E and f36F */
         if (((rec->f56 + *(u16 *)((u8 *)rec + 0x36E)) & 0x3FF) == 0) { /* PS1-layout */
             rec->state = 1;
             rec->f32C = 0xF;
