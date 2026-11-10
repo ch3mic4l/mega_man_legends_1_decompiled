@@ -1201,6 +1201,9 @@ void func_80107A58(ObjHdr *h) {
 }
 
 /* Initialises an actor, registers it and sets its collision group. Descriptor bytes select the group parameter and height; height is read after setup. */
+/* FUNCTIONAL: PS1-identical (tools/diff.py MATCH), but the zero word over f320.vz and f320.pad goes through STG_SET_HALF_PAIR, whose
+ * limits refuse a field named pad (devicelint D16); SVECTOR's fourth halfword awaits a ruling (docs/hard-m7-rul29a.md). */
+#ifdef NON_MATCHING
 void func_80107C1C(StgRec *r) {
     s32 height;
     r->f54 = 0;
@@ -1241,6 +1244,9 @@ void func_80107C1C(StgRec *r) {
     r->fB0 = height;
     r->fB2 = height;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80107C1C);
+#endif
 
 /* func_800364B0(the record at 0x338, rec, f56 + f320.vy): result 0 clears mask 0x10 of the byte f36A; otherwise it sets mask 0x10 and clears mask 4. dmg = the low 24 bits of the word at 0x330; when non-zero:
  * f15E = 0x7FFF, fB2 = f6E, f6E -= dmg, mask 4 of f36A set; when f6E is then 0 or below, f09 = 3, state = 0, mask 8 of f36A cleared; else func_8001A050(0xA0, &pos). Then D_8010D6A8[f09](rec). */
