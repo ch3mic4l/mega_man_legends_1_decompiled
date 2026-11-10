@@ -408,14 +408,14 @@ extern s32 D_8011E9C0;
 /* Per-frame step. pos, fix and rot are copied to pos2, fix2 and rot2; fB4 = 0x808080; the halfword at +0xCE = rand(); when the word at +0xBC has mask 0x39000000, sound 0xA3 at pos. The handler D_8011E310[f09] (a table of code addresses) is called with the record. Then the 8 bytes at +0xAC = pos; RotMatrix of rot into the matrix at +0x8C, scaled by 0x200 on each axis through the vector at D_8011E9B8; with mask 2 in f00, func_8002C8CC(rec, 0x50, 0x200, 0); with mask 1 in f00, func_800341BC(pos, 0x50, 0, 0xE000, f01, the block at +0xBC, ((f03 & 0x7F) * 2) | 0x29000000, 0, 0x80).
  */
 /* This object kind's record as func_80115A0C sees it (PS1-layout); the bytes before 0x8C are the common StgRec fields. For this kind the halfwords at 0xCC and 0xCE and the
- * word at 0xBC are its own fields: the init above clears 0xCC as a halfword and 0xBC as a word, func_80115BF0 tests masks of the 0xBC word. */
+ * words at 0xBC are its own fields: the init above clears 0xCC as a halfword and 0xBC as a word, func_80115BF0 tests masks of the 0xBC word. */
 typedef struct {
     u8 pad00[0x8C];  /* the common StgRec fields */
     MATRIX mat;      /* 0x8C, the model's rotation, scaled by 0x200 on each axis */
     Bytes8 pos_draw; /* 0xAC, the 8 bytes of pos, copied after the handler */
     u8 padB4[0x8];   /* 0xB4 (StgRec fB4, the colour word) */
-    u32 flags;       /* 0xBC, flag word; its address is the block passed to func_800341BC */
-    u8 padC0[0xC];
+    u32 near[2];     /* 0xBC, the 8-byte near-object block func_800341BC gets as `f` (it masks [1]); [0] holds flag bits */
+    u8 padC4[0x8];
     s16 fCC;         /* 0xCC */
     s16 noise;       /* 0xCE, a rand() value every frame */
 } St09Tail8C;
@@ -430,7 +430,7 @@ void func_80115A0C(StgRec *r) {
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
     r->fB4 = 0x808080;
     tail->noise = rand();
-    if (tail->flags & 0x39000000) {
+    if (tail->near[0] & 0x39000000) {
         func_8001A050(0xA3, &m->pos);
     }
     PS1_FN(StgFn, D_8011E310[r->f09])(r);
@@ -444,7 +444,7 @@ void func_80115A0C(StgRec *r) {
         func_8002C8CC((u8 *)r, 0x50, 0x200, 0);
     }
     if (r->f00 & 1) {
-        func_800341BC((u8 *)&m->pos, 0x50, 0, 0xE000, r->f01, (u8 *)&tail->flags, ((r->f03 & 0x7F) * 2) | 0x29000000, 0, 0x80);
+        func_800341BC((u8 *)&m->pos, 0x50, 0, 0xE000, r->f01, (u8 *)tail->near, ((r->f03 & 0x7F) * 2) | 0x29000000, 0, 0x80);
     }
 }
 
