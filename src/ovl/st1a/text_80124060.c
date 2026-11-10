@@ -44,7 +44,7 @@ void func_80124060(StgRec *record) {
     *((s8 *)record + 0x1D) = -1;
     *((s8 *)record + 0x1C) = -1;
     *(u32 *)&record->pos = PS1_P(u32, D_801331B4[((Stage1 *)&Game_stage)->v])[D_800C1B61[0]];
-    *(u32 *)((u8 *)record + 0x18) = 0; /* PS1-layout: the word 0x18..0x1B */
+    STG_SET_HALF_PAIR(record->pos.z, record->pos.w, 0, 0);
     *(s8 *)D_8013975C = -1;
     D_8013975D = 0xFF;
     switch (((Stage1 *)&Game_stage)->v) {
@@ -695,7 +695,7 @@ void func_80125438(StgRec *record, s16 *sub) {
     VECTOR scale;
     MATRIX *matrix;
 
-    *(s32 *)((u8 *)record + 0x18) = 0x1000; /* PS1-layout */
+    STG_SET_HALF_PAIR(record->pos.z, record->pos.w, 0x1000, 0);
     record->f1C = 0;
     record->f20 = 0x1000;
     record->f24 = 0;
@@ -997,7 +997,7 @@ void func_80125C88(StgRec *r) {
             s32 rot;
 
             r->f0B = 0x10;
-            *(s32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
+            STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
             r->f20 = 0x1000;
             r->f28 = 0x1000;
             n = (r->f08 + 1);
@@ -1017,7 +1017,7 @@ void func_80125C88(StgRec *r) {
         s32 rot;
 
         r->f0B = 0x10;
-        *(s32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
+        STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
         r->f20 = 0x1000;
         r->f28 = 0x1000;
         n = (r->f08 + 1);
@@ -1045,7 +1045,7 @@ void func_80125DB4(StgRec *record) {
         func_8001DCD0(0x7B2U);
     }
     /* word stores into the matrix at +0x18 (diagonal 0x1000), then the first halfword rewritten: kept as the original does */
-    *(u32 *)((u8 *)record + 0x18) = 0x1000; /* PS1-layout */
+    STG_SET_HALF_PAIR(record->pos.z, record->pos.w, 0x1000, 0);
     *(u32 *)((u8 *)record + 0x20) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)record + 0x28) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)record + 0x1C) = 0; /* PS1-layout */
@@ -1236,7 +1236,7 @@ void func_8012642C(void *h, void *unused) {
     MATRIX *m = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout */
     VECTOR scale;
 
-    *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
     rec->f1C = 0;
     rec->f20 = 0x1000;
     rec->f24 = 0;
@@ -1272,7 +1272,7 @@ void func_80126514(StgRec *h) {
  * 0x10060200) and the same with D_8013361C + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
  * func_8012742C(rec), f0C = 0, f0D = 0, f0F = 1, func_8012748C(rec). */
 void func_80126550(StgFx *h) {
-    *(u32 *)((u8 *)((StgRec *)h) + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
+    STG_SET_HALF_PAIR(((StgRec *)h)->f44, ((StgRec *)h)->f46, 0, 0);
     if (Sce_flag_test(0x5AU) != 0) {
         func_8003AC9C(Map_cell_tile((s16 *)D_8013361C), 0x10060200);
         func_8003AC9C(Map_cell_tile((s16 *)(D_8013361C + 0x28)), 0x10060300);
@@ -1290,7 +1290,7 @@ void func_80126550(StgFx *h) {
  * 0x10060200) and the same with D_80133624 + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
  * func_8012742C(rec), f0C = 0, f0D = 0, f0F = 1, func_8012748C(rec). */
 void func_801265F4(StgFx *h) {
-    *(u32 *)((u8 *)((StgRec *)h) + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
+    STG_SET_HALF_PAIR(((StgRec *)h)->f44, ((StgRec *)h)->f46, 0, 0);
     if (Sce_flag_test(0x5BU) != 0) {
         func_8003AC9C(Map_cell_tile((s16 *)D_80133624), 0x10060200);
         func_8003AC9C(Map_cell_tile((s16 *)(D_80133624 + 0x28)), 0x10060300);
@@ -1308,7 +1308,7 @@ void func_801265F4(StgFx *h) {
  * 0x10060200) and the same with D_8013362C + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
  * func_8012742C(rec), f0C = 0, f0D = 0, f0F = 1, func_8012748C(rec). */
 void func_80126698(StgFx *h) {
-    *(u32 *)((u8 *)((StgRec *)h) + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
+    STG_SET_HALF_PAIR(((StgRec *)h)->f44, ((StgRec *)h)->f46, 0, 0);
     if (Sce_flag_test(0x5CU) != 0) {
         func_8003AC9C(Map_cell_tile((s16 *)D_8013362C), 0x10060200);
         func_8003AC9C(Map_cell_tile((s16 *)(D_8013362C + 0x28)), 0x10060300);
@@ -1336,7 +1336,7 @@ void func_8012673C(StgFx *h) {
  * 0x10060100) and, with D_8013363C + 0x28, 0x10060102; f08 = 2; return. Otherwise: f02 = 0x2F,
  * func_8012742C(rec), f02 = 0x36, f0C = 0, f0D = 0, f0F = 1, func_8012748C(rec). */
 void func_80126780(StgFx *fx) {
-    *(u32 *)((u8 *)((StgRec *)fx) + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
+    STG_SET_HALF_PAIR(((StgRec *)fx)->f44, ((StgRec *)fx)->f46, 0, 0);
     if (Sce_flag_test(0x56U) != 0) {
         func_8003AC9C(Map_cell_tile((s16 *)D_8013363C), 0x10060100);
         func_8003AC9C(Map_cell_tile((s16 *)(D_8013363C + 0x28)), 0x10060102);
@@ -1369,7 +1369,7 @@ void func_80126830(StgFx *fx) {
 void func_80126890(StgFx *fx) {
     StgRec *r = (StgRec *)fx;
 
-    *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
+    STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
     func_8012742C(r);
     r->f0C = 2;
     r->f0F = 0;
@@ -1723,7 +1723,7 @@ void func_801273A0(StgRec *record) {
     MATRIX *mat;
     s32 w = (s8)record->f0E; /* the cast is needed: f0E is a u8 field and the original loads it signed (lb); without it the load is an lbu, 1 differing line */
 
-    *(s32 *)((u8 *)record + 0x18) = 0x1000; /* PS1-layout */
+    STG_SET_HALF_PAIR(record->pos.z, record->pos.w, 0x1000, 0);
     record->f1C = 0;
     record->f20 = 0x1000;
     record->f24 = 0;
@@ -1879,7 +1879,7 @@ void func_80127814(StgRec *h) {
 /* The word at +0x44 = 0; func_8012800C(rec); f0C = 0; f0D = 0; func_8012806C(rec). */
 void func_80127850(StgFx *h) {
     StgRec *record = (StgRec *)h;
-    *(u32 *)((u8 *)record + 0x44) = 0; /* PS1-layout: a word over f44 and f46, one store */
+    STG_SET_HALF_PAIR(record->f44, record->f46, 0, 0);
     func_8012800C(record);
     record->f0C = 0;
     record->f0D = 0;
@@ -1908,7 +1908,7 @@ void func_801278C0(StgFx *h) {
         record->f08 = 2;
         return;
     }
-    *(u32 *)((u8 *)record + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
+    STG_SET_HALF_PAIR(record->f44, record->f46, 0, 0);
     record->f02 = 0x16;
     record->f03 = 0;
     record->f00 |= 6;
@@ -1928,7 +1928,7 @@ void func_801278C0(StgFx *h) {
         }
         i++;
     } while (i < 0xC);
-    *(u32 *)((u8 *)record + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
+    STG_SET_HALF_PAIR(record->f48, record->f4A, 0, 0);
     record->f08 = 1;
     record->f09 = 0;
     record->state = 0;
@@ -1946,7 +1946,7 @@ void func_801279E8(StgFx *h) {
     record->f02 = 0x37;
     record->f03 = 3;
     record->f40 = 0x2C808080;
-    *(u32 *)((u8 *)record + 0x48) = 0; /* PS1-layout: a word over f48 and the 2 bytes of pad4A after it */
+    STG_SET_HALF_PAIR(record->f48, record->f4A, 0, 0);
     record->f08 = 1;
     record->f09 = 0;
     record->state = 0;
