@@ -5990,3 +5990,15 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | File | Commented | Functions with renamed locals/parameters | Names given |
 | --- | --- | --- | --- |
 | `src/ovl/st0b/text_80101270.c` | `func_80103BC8`, `func_80104404` (fields, not an s16 array) | `func_80102B30`, `func_80102CB4`, `func_80103020`, `func_80103144`, `func_80103240`, `func_80103724`, `func_801037AC` (also `r` to `rec`), `func_801038C0`, `func_8010395C`, `func_80103A1C`, `func_80103E68`, `func_80103F3C`, `func_8010403C`, `func_801040E8`, `func_80104254`, `func_801042DC`: the local at +0x4E0 is now `tab` (was `sub`, `p` or `table_state`) | none (what the +0x4E0 scripts animate is not known) |
+
+## m7-retry22b r1
+
+The five functions this task made MATCHING. No function, global or field name: each is a set-up step whose object is not known.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80117130` | `ovl/st05/text_80116F7C.c` | shortened (step 0 of `func_80116F7C`) | `t` to `ground_y`; prototype `arg0` to `rec` | none |
+| `func_801179D4` | `ovl/st05/text_80116F7C.c` | shortened | none (no locals) | none |
+| `func_8011049C` | `ovl/st05/text_80110214.c` | shortened (step 0 of the `D_80131344` table; `owner` unread) | `dy` to `ground` | none |
+| `func_80111EE4` | `ovl/st06/text_8011146C.c` | shortened | `r` to `rec` | none |
+| `func_8010F35C` | `ovl/st06/text_8010EE38.c` | shortened | `r` to `rec` | none |
