@@ -1813,8 +1813,13 @@ PS1_LAYOUT(St05SupportArea, 0x14);
 /* Init of a stage object (not known; proposed name Stg_init_support_choice_actor): sets mask 0x02 of f00, func_8002F9C4 (with &f03
  * when f03 != 0), the scale words and colour 0x4210, clears the +0x348 area, places it at pos moved from the fixed-point position
  * (func_8002FFC4, f56, 0x100), f6E/fB0/fB2 = 0x80, f78 = D_80131814, mode 1; then animation 0 and the step func_80116B70. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the fixed-point position is copied to D_80137F58 through a snapshot, since the two overlap partly when the record sits just
+ * below D_80137F58 (a partly overlapping struct assignment is undefined). The PS1 compiler keeps the StgPos32 snapshot on the stack:
+ * 25 differing lines, 356 B against 324 B; four s32 locals: 17 lines, 336 B (stores through absolute addresses). */
 void func_80116A2C(StgRec *rec) {
     St05SupportArea *support = (St05SupportArea *)((u8 *)rec + 0x348); /* PS1-layout */
+    StgPos32 fix;
 
     rec->f00 |= 2;
     if (rec->f03 != 0) {
@@ -1827,8 +1832,9 @@ void func_80116A2C(StgRec *rec) {
     rec->f15E = 0x4210;
     support->sub.flags = 0;
     STG_SET_HALF_PAIR(support->sub.f4, support->sub.f6, 0, 0);
-    D_80137F58[0] = ((StgMove *)rec)->fix;
-    support->pos = rec->pos;
+    fix = ((StgMove *)rec)->fix; /* all four words read before any store, as the asm does */
+    D_80137F58[0] = fix;
+    support->pos = rec->pos; /* read after those stores (in the overlapping placements they reach it) */
     func_8002FFC4((s16 *)&support->pos, (s32 *)D_80137F58, rec->f56, 0x100, 0, 0);
     support->fA = 0;
     rec->f6E = 0x80;
@@ -1846,6 +1852,9 @@ void func_80116A2C(StgRec *rec) {
     func_800322A8((u8 *)rec, 0, 0);
     func_80116B70(rec);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80116A2C);
+#endif
 
 extern u32 D_80131808[];
 
