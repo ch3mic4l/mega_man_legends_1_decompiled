@@ -705,7 +705,7 @@ local function snapshot_spu(frame)
     end
 end
 
-P.handles[#P.handles + 1] = PCSX.Events.createEventListener("GPU::Vsync", guarded(function()
+SMOKE.vsync_listener(guarded(function()      -- through vsync_rotate.lua: a plain listener dies of Redux's stack leak (R5 at vsync ~21,800)
     P.vsync = P.vsync + 1
     if P.finished then return end
     if READS and P.vsync == READS_LO then

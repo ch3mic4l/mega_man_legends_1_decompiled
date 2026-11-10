@@ -1265,3 +1265,12 @@ def test_bad_measurement_options_are_setup_errors(world, capsys, extra, what):
     fake = Fake()
     rc, out, err = run_main(world, capsys, fake, *extra)
     assert rc != 0 and what in err and fake.calls == []
+
+
+@pytest.mark.parametrize("probe", ["libsnd_probe.lua", "frame_probe.lua"])
+def test_the_probes_vsync_listeners_go_through_the_rotation(probe):
+    """Redux leaks Lua stack slots on every event of a plain GPU::Vsync listener (docs/emulator.md, "Redux's limits seen by the
+    cross-check"): R5's libsnd probe died of it at vsync ~21,800. Both probes of a recording register through MML_SMOKE.vsync_listener."""
+    text = (ROOT / "redux" / probe).read_text()
+    assert 'createEventListener("GPU::Vsync"' not in text
+    assert "SMOKE.vsync_listener(" in text
