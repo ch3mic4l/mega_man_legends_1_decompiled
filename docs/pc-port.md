@@ -1111,6 +1111,10 @@ is in the header) and `src/pc/runtime/wav_out.{h,c}` (the WAV writer, SDL-free).
   relative name is relative to the root), no symbolic link in its directory, not a temporary file's name, an existing file a
   plain file with one link; it is checked together with the run's other outputs (never a card's file or a `--ramhash`/
   `--ramlines` result). A refused or uncreatable FILE is `pc_game: setup error: --audio-wav: ...`, exit 2, before the game starts.
+- `--spu-snaps LIST DIR` (D9 S20): at the sequencer tick of each listed vblank (`A,B-C`, at most 512) the reverb work area goes
+  to `DIR/spuram-V.bin` and one line (buffer address, the unit's frame, `vLOUT`/`vROUT`, EON, SPUCNT, mBASE) to `DIR/snaps.txt`;
+  DIR must exist under `build/`. Read only (sound, clock and game unchanged); needs a sink (a WAV or the device), else a setup
+  error. The comparison: `tools/pc/reverb_area.py` (`docs/sound-d9-reverb.md`, "Work area: native against R3").
 - `--window` opens the SDL3 audio device (default playback device; `SDL_AUDIO_DRIVER` picks the driver) unless `--no-audio`.
   A device that cannot be opened is one warning line and the run goes on without it. **A headless run never opens a device.**
 - With neither a WAV nor a device no sink is installed and the sound clock does no work (S6's default).
