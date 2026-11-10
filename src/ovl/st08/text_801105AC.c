@@ -375,7 +375,7 @@ void func_801105AC(StgRec *obj) {
             func_8001A050(0x16D, &pl->pos);
             D_800AD146 = 0x50;
             Cd_enqueue_4_id(0x2001000E);
-            *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout: the word at 0x48 */
+            STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
             obj->f0C = 0;
             func_80053A08(2, 0x1A);
             func_80053A08(3, D_800C1C60[0] + 0x28);
@@ -546,7 +546,7 @@ extern u32 D_801143A0[];
 void func_80110BDC(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn, D_801143A0[rec->f08])(rec);
-    *(u32 *)&rec->f48 = 0; /* PS1-layout: a word over f48 and the 2 bytes of pad4A after it */
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
 }
 
 extern u8 D_801143A8[];
