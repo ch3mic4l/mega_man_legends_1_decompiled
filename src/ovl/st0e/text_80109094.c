@@ -2305,8 +2305,10 @@ void func_8010D9D8(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0e_func_8010D9F8.c). Plain C stays 61 differing lines short (520 B equal size; farm permuter 20 min, best score 160): cc1 hoists the
- * whole table row address out of the loop in every form tried, the target only `idx * 0x14` (docs/hard-m7-families10.md).
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0e_func_8010D9F8.c). Written as its MATCHING same-file sibling func_8010DC00 (one
+ * StgSparkRow pointer for both arms), this C builds the target bytes (m7-cgen1c); it stays FUNCTIONAL because, like func_8010DC00, it stores the row words +0xC / +0x10
+ * over f38.x/y and f38.z/w with hand-written cast stores (devicelint class E: needs the computed-pair macro, m7-d16macros1) and the halfwords +0x28..+0x2E through
+ * casts over the StgFx words f28 / f2C (docs/hard-m7-cgen1c.md).
  *
  * A ring of `count` sparks around the position `pos` (three halfwords): the first angle is rand() & 0xFFF, each spark advances it by 0x1000 / count plus rand() & 0x3F (drawn after a missing record too).
  * Every spark takes a record from func_80031618 (none: skipped) and sets kind 1, 0x11, the byte f3 = `kind`, the byte f0C = `idx` and the word f18 = 0x2E808080. `kind` 0 reads the row `idx` of the 0x10-byte table
@@ -2365,7 +2367,7 @@ void func_8010D9F8(s32 kind, s32 idx, s32 count, void *pos) {
     s32 step = 0x1000 / count;
     s32 i;
     StgFx *fx;
-    s16 *speed_row;
+    StgSparkRow *row;
 
     for (i = 0; i < count; i++) {
         fx = (StgFx *)func_80031618();
@@ -2379,25 +2381,21 @@ void func_8010D9F8(s32 kind, s32 idx, s32 count, void *pos) {
             fx->f1E = origin[1];
             fx->f20 = origin[2];
             if (kind != 0) {
-                StgSparkRowB *b = &D_80110BDC[idx];
-
-                fx->f34 = b->f8;
-                *(u32 *)((u8 *)fx + 0x38) /* PS1-layout */ = b->fC;
-                *(u32 *)((u8 *)fx + 0x3C) /* PS1-layout */ = b->f10;
-                speed_row = (s16 *)b;
+                row = (StgSparkRow *)&D_80110BDC[idx];
+                fx->f34 = row->b.f8;
+                *(u32 *)((u8 *)fx + 0x38) /* PS1-layout */ = row->b.fC;
+                *(u32 *)((u8 *)fx + 0x3C) /* PS1-layout */ = row->b.f10;
             } else {
-                StgSparkRowA *a = &D_80110B3C[idx];
-
-                fx->f14 = a->f8;
-                fx->f22 = a->fC;
-                fx->f23 = a->fD;
-                speed_row = (s16 *)a;
+                row = (StgSparkRow *)&D_80110B3C[idx];
+                fx->f14 = row->a.f8;
+                fx->f22 = row->a.fC;
+                fx->f23 = row->a.fD;
             }
-            *(s16 *)((u8 *)fx + 0x28) /* PS1-layout */ = (rsin(angle) * speed_row[0]) >> 12;
-            *(s16 *)((u8 *)fx + 0x2C) /* PS1-layout */ = (rcos(angle) * speed_row[0]) >> 12;
-            *(u16 *)((u8 *)fx + 0x2A) /* PS1-layout */ = speed_row[1];
-            *(u16 *)((u8 *)fx + 0x2E) /* PS1-layout */ = speed_row[2];
-            fx->f24 = speed_row[3];
+            *(s16 *)((u8 *)fx + 0x28) /* PS1-layout */ = (rsin(angle) * row->head.speed) >> 12;
+            *(s16 *)((u8 *)fx + 0x2C) /* PS1-layout */ = (rcos(angle) * row->head.speed) >> 12;
+            *(u16 *)((u8 *)fx + 0x2A) /* PS1-layout */ = row->head.f2;
+            *(u16 *)((u8 *)fx + 0x2E) /* PS1-layout */ = row->head.f4;
+            fx->f24 = row->head.f6;
         }
         angle += step + (rand() & 0x3F);
     }
