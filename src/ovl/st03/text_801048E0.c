@@ -581,6 +581,7 @@ void func_80105694(StgRec *rec) {
         case 5:
         case 6:
         case 7:
+            /* NEEDED (formlint): f03 read here and twice below; cached, 35 differing lines, size 620 -> 612 B. */
             if (rec->f03 < 2) {
                 if (rec->f0C == 0) {
                     goto set_mode_3;
@@ -783,8 +784,8 @@ void func_80105BF8(StgRec *rec) {
 void func_80105C64(StgRec *rec) {
     StgSub *sub;
     s32 hit;
-    s16 y;
-    s16 t;
+    s32 y;
+    s16 t; /* NEEDED (formlint): as s32, 14 differing lines, size 352 -> 348 B */
 
     sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
     switch (rec->state) {
@@ -829,8 +830,8 @@ void func_80105C64(StgRec *rec) {
 void func_80105DC4(StgRec *rec) {
     StgSub *sub;
     s32 hit;
-    s16 y;
-    s16 t;
+    s32 y;
+    s16 t; /* NEEDED (formlint): as s32, 8 differing lines, size 336 -> 332 B */
 
     sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
     switch (rec->state) {
@@ -949,7 +950,7 @@ void func_8010616C(StgRec *rec) {
     StgTail348 *sub;
     s32 hit;
     s32 turn; /* s32 holding the s16 result: an s16 local costs a move in the abs */
-    s16 y;
+    s32 y;
 
     sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the tail of the record */
     pl = (PL_WORK *)D_800B51B0;
@@ -970,6 +971,7 @@ void func_8010616C(StgRec *rec) {
             sub->flags |= 1;
             return;
         }
+        /* NEEDED (formlint): the (s16) cast; without it 7 differing lines, size 556 -> 548 B. */
         turn = (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f66);
         if (turn < 0) {
             turn = -turn;
@@ -1847,13 +1849,14 @@ s32 func_80107978(StgRec *rec) {
     u32 flags = *(u32 *)((u8 *)rec + 0x35C); /* PS1-layout: a word over f35C and f35E */
     u32 step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
     u8 *s2 = (u8 *)rec + 0x348; /* PS1-layout: the tail group, which the compiler reaches through a register */
-    u16 n;
+    u32 n;
     s32 a;
     s16 m; /* narrow copy of the bearing, kept for the match (a separate register) */
 
     if (step != 0) {
         if (flags & 0x38000000) {
             if (rec->f6E <= 0) {
+                /* NEEDED (formlint): sub.flags and f02 read twice each; cached, 17 and 15 differing lines (524 -> 508 / 512 B). */
                 rec->sub.flags = (rec->sub.flags & 0xFFFB) | 8;
                 step = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9];
             }
