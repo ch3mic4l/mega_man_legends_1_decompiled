@@ -299,11 +299,22 @@ typedef struct StgRec {
     s16 f37E;       /* 0x37E */
     s16 f380;       /* 0x380 */
     s16 f382;       /* 0x382 */
-    u8 pad384[0x1];
+    /* 0x384..0x387: four bytes in most kinds (lbu/sb at 0x384, lb at 0x385 and 0x386); some kinds use 0x384 and 0x386 as
+     * halfwords (st04, st09/st14/st1a) and st09 func_80105870 / st00 func_8010648C store all four as one word. pad384 and
+     * pad386 are real bytes; they keep their pad names because the swfix branch stores them by name (rename on its merge). */
+    u8 pad384[0x1]; /* 0x384 */
     s8 f385;        /* 0x385 */
-    u8 pad386[0x1];
+    s8 pad386[0x1]; /* 0x386, a signed countdown (lb) */
     u8 f387;        /* 0x387 */
-    u8 pad388[0xD];
+    /* 0x388..0x38F: in some kinds the start of a 0x10-byte chase record (func_800364B0: three s16 position halfwords, the
+     * kind byte and the state byte); st09 keeps a height offset at 0x38C, st0b a countdown at 0x38C and a turret index at
+     * 0x38E, st19 two words at 0x388 and 0x38C (its own view). */
+    s16 f388;       /* 0x388 */
+    s16 f38A;       /* 0x38A */
+    s16 f38C;       /* 0x38C */
+    u8 f38E;        /* 0x38E */
+    u8 f38F;        /* 0x38F */
+    u8 pad390[0x5];
     u8 f395;        /* 0x395 */
     u8 pad396[0x1C];
     u16 f3B2;       /* 0x3B2 */
@@ -477,6 +488,11 @@ STATIC_ASSERT(STG_OFF(StgRec, f36A) == 0x36A, stgrec_off_f36A);
 STATIC_ASSERT(STG_OFF(StgRec, f36C) == 0x36C, stgrec_off_f36C);
 STATIC_ASSERT(STG_OFF(StgRec, f385) == 0x385, stgrec_off_f385);
 STATIC_ASSERT(STG_OFF(StgRec, f387) == 0x387, stgrec_off_f387);
+STATIC_ASSERT(STG_OFF(StgRec, f388) == 0x388, stgrec_off_f388);
+STATIC_ASSERT(STG_OFF(StgRec, f38A) == 0x38A, stgrec_off_f38A);
+STATIC_ASSERT(STG_OFF(StgRec, f38C) == 0x38C, stgrec_off_f38C);
+STATIC_ASSERT(STG_OFF(StgRec, f38E) == 0x38E, stgrec_off_f38E);
+STATIC_ASSERT(STG_OFF(StgRec, f38F) == 0x38F, stgrec_off_f38F);
 STATIC_ASSERT(STG_OFF(StgRec, f395) == 0x395, stgrec_off_f395);
 STATIC_ASSERT(STG_OFF(StgRec, f3B2) == 0x3B2, stgrec_off_f3B2);
 STATIC_ASSERT(STG_OFF(StgRec, f440) == 0x440, stgrec_off_f440);
