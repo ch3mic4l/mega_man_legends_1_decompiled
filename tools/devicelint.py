@@ -2,7 +2,8 @@
 """devicelint.py --range BASE [HEAD] : the scheduling devices in the C of every function that the commits BASE..HEAD make MATCHING or change while MATCHING.
    devicelint.py --tree DIR...     : the same over every MATCHING function of every .c file under the directories (the master census).
    devicelint.py --rules           : the rule table (id, name, what it flags, the ruling, the allowed reason).
-   devicelint.py --classify [--class C] [--files PATH...] [--tsv] [--summary] : the D16 census by class, with the macro call that replaces each class A store.
+   devicelint.py --classify [--class C] [--files PATH...] [--tsv] [--summary] : the D16 census by class, with the macro call that replaces each
+     class A, C-wide / C-prim (constant) and E store (`by hand: why` where none can be written).
 Run it as `.venv/bin/python tools/devicelint.py ...` (stdlib only; `--range` reads both commits from git, so any checkout that has them will do, the
 working tree is not looked at). Exit 0 clean, 1 findings, 2 usage or setup error. One line per finding: `file:line: FUNC: [rule-id name] what and why`.
 
@@ -123,10 +124,13 @@ RULES = [
     ("D16", "cast-wide-store",
      "a store through a cast to a wider integer type: `*(u32 *)&X->f = ...` or `*(u16 *)&X->f = ...` whose field the file's and include/'s declarations show "
      "to be narrower than the cast, and `*(u32 *)((u8 *)X + N) = ...` whose bytes cover two or more typed fields of X's record; reads, the named macros "
-     "(PS1_SET_HALF_PAIR, PS1_SET_BYTE_PAIR: include/ps1ops.h; their stage aliases STG_SET_HALF_PAIR, STG_SET_BYTE_PAIR and STG_SET_SCALEZ_COLOUR: "
-     "include/ovl/stgrec.h; their casts live in the headers) and every site whose widths the lint cannot "
-     "tell (an unknown record, a union member, a pad field, an unsized array) are not flagged; +0x15C word casts are D14's",
-     "hand-written cast store over two typed fields, refused 2026-11-08 (retry18 / pairstudy1 / retry20c rulings; named macros allowed)", None),
+     "(PS1_SET_HALF_PAIR, PS1_SET_BYTE_PAIR, PS1_SET_BYTE_QUAD, PS1_SET_HALF_BYTE_BYTE, PS1_SET_BYTE_BYTE_HALF, PS1_SET_HALF_PAIR_WORD, "
+     "PS1_SET_BYTE_PAIR_HALF: include/ps1ops.h; their stage aliases STG_SET_... and STG_SET_SCALEZ_COLOUR: include/ovl/stgrec.h; their casts live in "
+     "the headers) and every site whose widths the lint cannot tell (an unknown record, a union member, a pad field, an unsized array) are not flagged; "
+     "+0x15C word casts are D14's. A named macro call is flagged when it breaks the macros' limits: argument count, fields not on one base or named "
+     "twice, a base with a side effect, a non-constant value for a four-field macro, fields not adjacent, aligned and of the macro's widths",
+     "hand-written cast store over two typed fields, refused 2026-11-08 (retry18 / pairstudy1 / retry20c rulings; named macros allowed; "
+     "four-field constant and computed-pair macros allowed 2026-11-10)", None),
 ]
 RULE = {r[0]: r for r in RULES}
 
@@ -1782,6 +1786,85 @@ D16Site = collections.namedtuple("D16Site", "line text msg width member offset_f
 def rule_d16(fn, out):
     for s in d16_sites(fn):
         out.append((s.line, fn.name, "D16", f"`{s.text}`: {s.msg} (refused 2026-11-08; the named macros are the allowed form)"))
+    for ln, text, why in field_macro_misuses(fn):
+        out.append((ln, fn.name, "D16", f"`{text}`: {why} (the named macros' limits, include/ps1ops.h)"))
+
+
+# The named field-store macros (include/ps1ops.h, the STG_ names in include/ovl/stgrec.h): name without the prefix -> (the widths of the fields it names,
+# in address order; how many value arguments follow; whether the values must be constants (the 2026-11-10 four-field ruling)).
+FIELD_MACROS = {"SET_HALF_PAIR": ((2, 2), 2, False), "SET_BYTE_PAIR": ((1, 1), 2, False),
+                "SET_BYTE_QUAD": ((1, 1, 1, 1), 4, True), "SET_HALF_BYTE_BYTE": ((2, 1, 1), 3, True), "SET_BYTE_BYTE_HALF": ((1, 1, 2), 3, True),
+                "SET_HALF_PAIR_WORD": ((2, 2), 1, False), "SET_BYTE_PAIR_HALF": ((1, 1), 1, False)}
+FIELD_MACRO_CALL = re.compile(r"\b(?:PS1|STG)_(" + "|".join(sorted(FIELD_MACROS, key=len, reverse=True)) + r")\s*\(")
+
+
+def field_macro_misuses(fn):
+    """[(line, call text, why)] of the named field-store macro calls in one MATCHING function that break the macros' limits: the argument count, field
+    arguments that are not members of one base (`X->f` / `X.f`, the same X), a field named twice, a base with a side effect (the PC form evaluates it once per
+    field), a value that is not a constant where the macro takes constants only, and, where the declarations tell, fields that are not the adjacent, aligned,
+    unpadded fields of the macro's widths. A layout the lint cannot read is not checked (as for D16 itself)."""
+    body = fn.src.lit[fn.lo:fn.hi]
+    if not FIELD_MACRO_CALL.search(body):
+        return []
+    macros = {m.group(1): int(m.group(2), 0) for m in INT_MACRO.finditer(fn.src.raw)}
+    scope, tables, out = None, None, []
+    for m in FIELD_MACRO_CALL.finditer(body):
+        end = _group_end(body, m.end() - 1)
+        if end < 0:
+            continue
+        widths, nvalues, constant = FIELD_MACROS[m.group(1)]
+        args = _top_level_args(body[m.end():end - 1])
+        text = re.sub(r"\s+", " ", body[m.start():end])
+        name = text.split("(", 1)[0].strip()
+        ln = fn.src.line(fn.lo + m.start())
+        if len(args) != len(widths) + nvalues or not all(args):
+            out.append((ln, text, f"{name} takes {len(widths)} fields and {nvalues} value(s), not {len(args)} argument(s)"))
+            continue
+        fields = [re.sub(r"\s+", " ", _unwrap(a)).strip() for a in args[:len(widths)]]
+        parts = [LAST_MEMBER.match(f) for f in fields]
+        if not all(parts):
+            out.append((ln, text, "a field argument is not a member of a record"))
+            continue
+        if len({re.sub(r"\s", "", p.group(1)) for p in parts}) != 1:
+            out.append((ln, text, "the fields are not on the same base"))
+            continue
+        if len({re.sub(r"\s", "", f) for f in fields}) != len(fields):
+            out.append((ln, text, "a field is named twice"))
+            continue
+        if SIDE_EFFECT.search(parts[0].group(1)):
+            out.append((ln, text, "the base has a side effect (the PC form evaluates it once per field)"))
+            continue
+        if constant:
+            bad = [a for a in args[len(widths):] if _const_value(a, macros) is None]
+            if bad:
+                out.append((ln, text, f"`{bad[0]}` is not a constant (the four-field macros take constants only, ruling 2026-11-10)"))
+                continue
+        if any(p.group(4) for p in parts):
+            continue                   # array elements (MATRIX): their adjacency is the classifier's; the layout below reads named fields only
+        if scope is None:
+            scope, tables = fn_scope(fn), file_tables(fn.src)
+            file_bodies(fn.src)
+            tables = ({k: v for k, v in tables[0].items() if k not in fn.src._ambiguous}, tables[1], tables[2])
+        site = D16Site(ln, text, "", sum(widths), fields[0], None, 0, scope, tables)
+        target = _d16_target(site, fn)
+        if target["covered"] is None or target["off"] is None:
+            continue
+        why = _field_macro_layout(target, widths, [p.group(3) for p in parts])
+        if why:
+            out.append((ln, text, why))
+    return out
+
+
+def _field_macro_layout(target, widths, names):
+    """Why a macro's fields (their names, in argument order) are not the adjacent, aligned, unpadded fields of `widths` at the target, or None."""
+    covered, off, width = target["covered"], target["off"], sum(widths)
+    if off % width:
+        return f"the first field is at {off:#x}, not aligned to the {width}-byte store"
+    if [f.name for f in covered] != names:
+        return f"the {width} bytes at {off:#x} hold {', '.join(f.name for f in covered) or 'no field'}, not {', '.join(names)} in that order"
+    if [f.size for f in covered] != list(widths) or not all(f.plain for f in covered):
+        return "the fields' widths are not the macro's (or one is a pad)"
+    return None
 
 
 def d16_sites(fn):
@@ -2313,6 +2396,72 @@ def _d16_macro(target, width, value, prefix="STG"):
     return f"{macro}({lo}, {hi}, {_literal(value & mask)}, {_literal(value >> shift)})"
 
 
+CONST_ONLY = re.compile(r"(?:\s|0[xX][0-9a-fA-F]+[uUlL]*|\d+[uUlL]*|<<|>>|[-+*/%|&^~()])+")
+FOUR_FIELD_SHAPES = {(1, 1, 1, 1): "SET_BYTE_QUAD", (2, 1, 1): "SET_HALF_BYTE_BYTE", (1, 1, 2): "SET_BYTE_BYTE_HALF"}
+
+
+def _d16_field_texts(target):
+    """(the field expressions a macro names for the target's covered fields, or `by hand: why`)."""
+    accessor = target["accessor"]
+    if accessor is None:
+        return "by hand: no record"
+    if SIDE_EFFECT.search(accessor):
+        return "by hand: the base has a side effect (the PC expansion evaluates it once per field)"
+    if target["array"]:
+        if not isinstance(target["elements"], tuple):
+            return f"by hand: {target['elements']}"
+        return [accessor + e for e in target["elements"]]
+    if not target["covered"] or not all(f.path for f in target["covered"]):
+        return "by hand: a field is an array"
+    return [accessor + f.path for f in target["covered"]]
+
+
+def _d16_quad_macro(target, width, value, op, prefix):
+    """The four-field (or three-field) macro call that replaces a class C-wide / C-prim constant word store, or `by hand: why`."""
+    if value is None or op != "=":
+        return "by hand: a compound store reads the word (the four-field macros set constants)" if value is not None else ""
+    if width != 4:
+        return "by hand: not a word store"
+    if target["off"] is None:
+        return "by hand: the layout is not known"
+    if target["off"] % 4:
+        return "by hand: not aligned to the word"
+    if target["covered"] is None:
+        return "by hand: array elements" if target["array"] else "by hand: the layout is not known"
+    shape = tuple(f.size for f in target["covered"])
+    if shape not in FOUR_FIELD_SHAPES or not all(f.plain for f in target["covered"]):
+        return f"by hand: fields of {'+'.join(map(str, shape)) or 'no'} bytes have no four-field macro"
+    fields = _d16_field_texts(target)
+    if isinstance(fields, str):
+        return fields
+    values, at = [], 0
+    for size in shape:
+        values.append(_literal((value >> (8 * at)) & ((1 << (8 * size)) - 1)))
+        at += size
+    return f"{prefix}_{FOUR_FIELD_SHAPES[shape]}({', '.join(fields + values)})"
+
+
+def _d16_word_macro(target, width, rhs, op, prefix):
+    """The computed-pair macro call that replaces a class E (or C-wide-computed) store, or `by hand: why`."""
+    if op != "=":
+        return "by hand: a compound store reads the word (no allowed form)"
+    if CONST_ONLY.fullmatch(rhs):
+        return "by hand: the value is a constant expression C leaves undefined"     # a defined one is class A; this one would keep the UB
+    if target["array"]:
+        pair = isinstance(target["elements"], tuple)
+    else:
+        pair = target["covered"] is not None and [f.size for f in target["covered"]] == ([2, 2] if width == 4 else [1, 1])
+    if not pair:
+        return "by hand: a computed value over three or four fields (no allowed form)" if target["covered"] else "by hand: the layout is not known"
+    if target["off"] is None or target["off"] % width:
+        return "by hand: not aligned"
+    fields = _d16_field_texts(target)
+    if isinstance(fields, str):
+        return fields
+    macro = "SET_HALF_PAIR_WORD" if width == 4 else "SET_BYTE_PAIR_HALF"
+    return f"{prefix}_{macro}({fields[0]}, {fields[1]}, {rhs})"
+
+
 def _d16_rows(path, fn):
     """[D16Row] of one function, classes A1 and A2 still `A`."""
     rows, body = [], fn.src.lit[fn.lo:fn.hi]
@@ -2326,7 +2475,15 @@ def _d16_rows(path, fn):
             value &= (1 << (8 * site.width)) - 1
         target = _d16_target(site, fn)
         cls = _d16_class(target, site.width, value, op)
-        macro = _d16_macro(target, site.width, value, _pair_prefix(path)) if cls in ("A", "A1", "A-neg") else ""
+        prefix = _pair_prefix(path)
+        if cls in ("A", "A1", "A-neg"):
+            macro = _d16_macro(target, site.width, value, prefix)
+        elif cls in ("C-wide", "C-prim"):
+            macro = _d16_quad_macro(target, site.width, value, op, prefix) if value is not None else "by hand: a computed value over three or four fields (no allowed form)"
+        elif cls in ("E", "C-wide-computed"):
+            macro = _d16_word_macro(target, site.width, rhs, op, prefix)
+        else:
+            macro = ""
         if target["array"] and isinstance(target["elements"], tuple):
             fields = ",".join(target["elements"])
         elif target["covered"]:

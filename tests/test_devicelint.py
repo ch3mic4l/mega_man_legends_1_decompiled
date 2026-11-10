@@ -628,6 +628,56 @@ def test_d16_leaves_reads_equal_widths_and_the_macros(body):
     assert d16(body) == []
 
 
+QUAD = ("typedef struct { u8 c0; u8 c1; u8 c2; u8 c3; s16 h; u8 d2; u8 d3; u8 e0; u8 e1; u16 eh; u8 g0; u8 gpad[2]; u8 g3; } QuadRec;\n"
+        "s32 rand(void);\n")
+QUAD_HEADER = "void f(WideRec *a, QuadRec *q, QuadRec *r, s32 v, s32 *p, s32 i)"
+
+
+def d16q(body):
+    return [h for h in lint(WIDE + QUAD + fn(body, QUAD_HEADER)) if h[2] == "D16"]
+
+
+@pytest.mark.parametrize("body", [
+    "    STG_SET_BYTE_QUAD(q->c0, q->c1, q->c2, q->c3, 0, 0x80, 1, 2);",
+    "    PS1_SET_BYTE_QUAD(q->c0, q->c1, q->c2, q->c3, -1, 0, 0, 0x2A);",
+    "    PS1_SET_HALF_BYTE_BYTE(q->h, q->d2, q->d3, 0x1000, 0, 0);",
+    "    STG_SET_BYTE_BYTE_HALF(q->e0, q->e1, q->eh, 1, 2, 0x8000);",
+    "    STG_SET_HALF_PAIR_WORD(a->lo, a->hi, v + 1);",
+    "    PS1_SET_HALF_PAIR_WORD(a->lo, a->hi, *p++);",                 # the value is evaluated once on both sides: a side effect is fine
+    "    PS1_SET_BYTE_PAIR_HALF(a->b0, a->b1, rand());",
+    "    STG_SET_HALF_PAIR_WORD(((WideRec *)q)->lo, ((WideRec *)q)->hi, PS1_A(p));",
+    "    STG_SET_HALF_PAIR_WORD(u->lo, u->hi, v);",                    # an undeclared base: the layout is not checked
+])
+def test_d16_accepts_the_four_field_and_computed_pair_macros(body):
+    assert d16q(body) == []
+
+
+@pytest.mark.parametrize("body,why", [
+    ("    STG_SET_BYTE_QUAD(q->c0, q->c1, q->c2, q->c3, v, 0, 0, 0);", "not a constant"),
+    ("    STG_SET_HALF_BYTE_BYTE(q->h, q->d2, q->d3, v, 0, 0);", "not a constant"),
+    ("    STG_SET_BYTE_QUAD(q->c1, q->c0, q->c2, q->c3, 0, 0, 0, 0);", "not aligned"),
+    ("    STG_SET_BYTE_QUAD(q->c0, q->c2, q->c1, q->c3, 0, 0, 0, 0);", "in that order"),
+    ("    STG_SET_BYTE_QUAD(q->c0, r->c1, q->c2, q->c3, 0, 0, 0, 0);", "same base"),
+    ("    STG_SET_BYTE_QUAD(q->c0, q->c0, q->c2, q->c3, 0, 0, 0, 0);", "named twice"),
+    ("    STG_SET_BYTE_QUAD(q[i++].c0, q[i++].c1, q[i++].c2, q[i++].c3, 0, 0, 0, 0);", "side effect"),
+    ("    STG_SET_HALF_PAIR_WORD(q[i++].h, q[i++].d2, v);", "side effect"),
+    ("    STG_SET_HALF_PAIR_WORD(f()->lo, f()->hi, v);", "side effect"),
+    ("    STG_SET_BYTE_QUAD(q->c0, q->c1, q->c2, 0, 0, 0, 0);", "argument(s)"),
+    ("    STG_SET_HALF_PAIR_WORD(a->lo, a->hi);", "argument(s)"),
+    ("    STG_SET_HALF_PAIR_WORD(a->hi, a->b0, v);", "not aligned"),
+    ("    STG_SET_BYTE_QUAD(q->g0, q->gpad[0], q->gpad[1], q->g3, 0, 0, 0, 0);", None),   # array elements: left to the classifier
+    ("    STG_SET_HALF_BYTE_BYTE(q->c0, q->c2, q->c3, 0, 0, 0);", "in that order"),      # c0 is a byte, not a halfword
+    ("    STG_SET_HALF_PAIR(a->lo, a->b0, 1, 2);", "in that order"),                     # the 2026-11-08 macros get the same checks
+    ("    STG_SET_BYTE_PAIR_HALF(v, a->b1, 0);", "not a member"),
+])
+def test_d16_flags_a_macro_call_outside_the_limits(body, why):
+    hits = d16q(body)
+    if why is None:
+        assert hits == []
+    else:
+        assert len(hits) == 1 and why in hits[0][3], hits
+
+
 def test_d16_says_nothing_when_it_cannot_tell():
     assert d16("    *(u32 *)&a->lo = 0;", "void f(Unknown *a)") == []       # an undeclared record
     assert d16("    *(u32 *)((u8 *)a + 4) = 0;", "void f(u8 *a)") == []     # a byte pointer has no fields
@@ -1060,6 +1110,10 @@ def test_d11_narrowing_cast_is_not_always_true():
 
 # --- the D16 census by class (--classify) -------------------------------------------------------------------------------------------
 
+HAND_COMPOUND = "by hand: a compound store reads the word (no allowed form)"
+HAND_WIDE = "by hand: a computed value over three or four fields (no allowed form)"
+
+
 CLASSIFY_TYPES = ("#define K 0x10\n"
                   "typedef struct { s16 x, y, z, w; } Vec;\n"
                   "typedef struct { u8 r0, g0, b0, code; } Colour;\n"
@@ -1073,6 +1127,8 @@ CLASSIFY_TYPES = ("#define K 0x10\n"
                   "    u16 wa; u16 wb;\n"                                  # 0x1C .. 0x1F
                   "    u8 arr[2]; u16 tail;\n"                             # 0x20 .. 0x23
                   "    u16 list[4];\n"                                     # 0x24 .. 0x2B
+                  "    s16 hb; u8 hb2; u8 hb3;\n"                          # 0x2C .. 0x2F
+                  "    u8 bh0; u8 bh1; u16 bh2;\n"                         # 0x30 .. 0x33
                   "} Rec;\n")
 
 
@@ -1136,11 +1192,11 @@ def test_classify_matrix_elements(tmp_path, body, fields, macro):
 
 
 @pytest.mark.parametrize("body,cls,fields,macro", [
-    ("    *(u32 *)&m->m[1][0] = 0x1000;", "C-wide", "m[1][0],m[1][1]", ""),                                       # offset 6: not aligned
-    ("    *(u32 *)&m->m[0][1] = 0;", "C-wide", "m[0][1],m[0][2]", ""),                                            # offset 2
+    ("    *(u32 *)&m->m[1][0] = 0x1000;", "C-wide", "m[1][0],m[1][1]", "by hand: not aligned to the word"),       # offset 6: not aligned
+    ("    *(u32 *)&m->m[0][1] = 0;", "C-wide", "m[0][1],m[0][2]", "by hand: not aligned to the word"),            # offset 2
     ("    *(u32 *)&m->m[0][0] = 0x8000;", "A-neg", "m[0][0],m[0][1]", "STG_SET_HALF_PAIR(m->m[0][0], m->m[0][1], 0x8000, 0)"),  # as for a signed scalar pair
     ("    *(u32 *)&m->m[2][2] = 0x8000;", "A-neg", "m", "by hand: no second array element for the high half"),
-    ("    *(u32 *)&m->m[0][0] += 0x1000;", "E", "m[0][0],m[0][1]", ""),                                           # the macro would overwrite, not add
+    ("    *(u32 *)&m->m[0][0] += 0x1000;", "E", "m[0][0],m[0][1]", HAND_COMPOUND),                                # the macro would overwrite, not add
     ("    *(u32 *)&m->m[0][0] = 0x18000;", "A-neg", "m[0][0],m[0][1]", "STG_SET_HALF_PAIR(m->m[0][0], m->m[0][1], 0x8000, 0x1)"),
 ])
 def test_classify_matrix_elements_take_the_scalar_checks(tmp_path, body, cls, fields, macro):
@@ -1151,7 +1207,7 @@ def test_classify_matrix_elements_take_the_scalar_checks(tmp_path, body, cls, fi
 def test_classify_matrix_computed_is_e_and_a_variable_index_has_no_macro(tmp_path):
     rows = classify(tmp_path, "    *(u32 *)&m->m[0][0] = v;", "    *(u32 *)&m->m[v][0] = 0;", "    *(u32 *)&m->m[v][0] += 1;",
                     header="void f{n}(MATRIX *m, s32 v)")
-    assert [(r.cls, r.macro) for r in rows] == [("E", ""), ("B", ""), ("E", "")]
+    assert [(r.cls, r.macro) for r in rows] == [("E", "STG_SET_HALF_PAIR_WORD(m->m[0][0], m->m[0][1], v)"), ("B", ""), ("E", HAND_COMPOUND)]
 
 
 def test_classify_matrix_word_evidence_makes_it_a2(tmp_path):
@@ -1171,23 +1227,50 @@ def test_classify_a_base_with_a_side_effect_is_written_by_hand(tmp_path):
     assert r.macro.startswith("by hand: the base has a side effect")
 
 
-@pytest.mark.parametrize("body,cls", [
-    ("    *(u32 *)&a->h4 = 0;", "B"),                         # the span holds a pad
-    ("    *(u32 *)&a->list[0] = 0;", "B"),                    # an element of an array that is not a MATRIX
-    ("    *(u32 *)&a->c0 = 0;", "C-wide"),                    # four byte fields
-    ("    *(u32 *)((u8 *)a + 2) = 0;", "C-wide"),             # a pair, but not aligned
-    ("    *(u32 *)&a->c0 = v;", "C-wide-computed"),
-    ("    *(u32 *)&a->lo = v;", "E"),
-    ("    *(u32 *)&a->lo = v + 1;", "E"),
-    ("    *(u32 *)&a->lo += 0x100;", "E"),                    # a compound store of a constant is still a computed word
+@pytest.mark.parametrize("body,cls,macro", [
+    ("    *(u32 *)&a->h4 = 0;", "B", ""),                                 # the span holds a pad
+    ("    *(u32 *)&a->list[0] = 0;", "B", ""),                            # an element of an array that is not a MATRIX
+    ("    *(u32 *)&a->c0 = 0;", "C-wide", "STG_SET_BYTE_QUAD(a->c0, a->c1, a->c2, a->c3, 0, 0, 0, 0)"),     # four byte fields
+    ("    *(u32 *)((u8 *)a + 2) = 0;", "C-wide", "by hand: not aligned to the word"),                         # a pair, but not aligned
+    ("    *(u32 *)&a->c0 = v;", "C-wide-computed", HAND_WIDE),
+    ("    *(u32 *)&a->lo = v;", "E", "STG_SET_HALF_PAIR_WORD(a->lo, a->hi, v)"),
+    ("    *(u32 *)&a->lo = v + 1;", "E", "STG_SET_HALF_PAIR_WORD(a->lo, a->hi, v + 1)"),
+    ("    *(u32 *)&a->lo += 0x100;", "E", HAND_COMPOUND),                  # a compound store of a constant is still a computed word
 ])
-def test_classify_other_classes(tmp_path, body, cls):
+def test_classify_other_classes(tmp_path, body, cls, macro):
     r = one(tmp_path, body)
-    assert (r.cls, r.macro) == (cls, "")
+    assert (r.cls, r.macro) == (cls, macro)
+
+
+@pytest.mark.parametrize("body,cls,macro", [
+    ("    *(u32 *)&a->c0 = 0x2A808080;", "C-wide", "STG_SET_BYTE_QUAD(a->c0, a->c1, a->c2, a->c3, 0x80, 0x80, 0x80, 0x2a)"),
+    ("    *(u32 *)&a->c0 = -1;", "C-wide", "STG_SET_BYTE_QUAD(a->c0, a->c1, a->c2, a->c3, 0xff, 0xff, 0xff, 0xff)"),
+    ("    *(u32 *)((u8 *)a + 0x2C) = 0x1000;", "C-wide", "STG_SET_HALF_BYTE_BYTE(a->hb, a->hb2, a->hb3, 0x1000, 0, 0)"),   # half, byte, byte
+    ("    *(u32 *)&a->bh0 = 0x80000201;", "C-wide", "STG_SET_BYTE_BYTE_HALF(a->bh0, a->bh1, a->bh2, 0x1, 0x2, 0x8000)"),  # byte, byte, half
+    ("    *(u32 *)&a->c0 -= 1;", "C-wide", "by hand: a compound store reads the word (the four-field macros set constants)"),
+    ("    *(u16 *)&a->b0 = rand();", "E", "STG_SET_BYTE_PAIR_HALF(a->b0, a->b1, rand())"),
+    ("    *(u32 *)((u8 *)a + 0x18) = PS1_A(v);", "E", "STG_SET_HALF_PAIR_WORD(a->pos.z, a->pos.w, PS1_A(v))"),
+    ("    *(u32 *)&a[v++].lo = v;", "E", "by hand: the base has a side effect (the PC expansion evaluates it once per field)"),
+    ("    *(u32 *)((u8 *)a + 0x20) = v;", "E", "by hand: a field is an array"),
+])
+def test_classify_four_field_and_computed_pair_macros(tmp_path, body, cls, macro):
+    r = one(tmp_path, body)
+    assert (r.cls, r.macro) == (cls, macro)
+
+
+def test_classify_four_field_macro_follows_the_file(tmp_path):
+    d = tmp_path / "src" / "main"
+    d.mkdir(parents=True)
+    (tmp_path / "include").mkdir()
+    (d / "text.c").write_text(CLASSIFY_TYPES + fn("    *(u32 *)&a->c0 = 0;\n    *(u32 *)&a->lo = v;", "void f0(Rec *a, s32 v)"))
+    rows = devicelint.classify_tree([str(tmp_path / "src")], str(tmp_path / "include"))
+    assert [r.macro for r in rows] == ["PS1_SET_BYTE_QUAD(a->c0, a->c1, a->c2, a->c3, 0, 0, 0, 0)", "PS1_SET_HALF_PAIR_WORD(a->lo, a->hi, v)"]
 
 
 def test_classify_primitive_colour_word(tmp_path):
-    assert one(tmp_path, "    *(u32 *)&c->r0 = 0x2C808080;", header="void f{n}(Colour *c)").cls == "C-prim"
+    r = one(tmp_path, "    *(u32 *)&c->r0 = 0x2C808080;", header="void f{n}(Colour *c)")
+    assert (r.cls, r.macro) == ("C-prim", "STG_SET_BYTE_QUAD(c->r0, c->g0, c->b0, c->code, 0x80, 0x80, 0x80, 0x2c)")
+    assert one(tmp_path, "    *(u32 *)&c->r0 = v | 0x2C000000;", header="void f{n}(Colour *c, s32 v)").macro == HAND_WIDE
 
 
 def test_classify_value_is_the_text_and_keeps_a_compound_operator(tmp_path):
@@ -1234,7 +1317,7 @@ def test_classify_const_value(rhs, value):
     ("    *(u32 *)&a->lo = (u16)0x18000;", "A1", "STG_SET_HALF_PAIR(a->lo, a->hi, 0x8000, 0)"),
     ("    *(u32 *)&a->lo = (s16)0x8000;", "A1", "STG_SET_HALF_PAIR(a->lo, a->hi, 0x8000, 0xffff)"),       # sign-extended into the high half
     ("    *(u32 *)&a->lo = -3 / 2;", "A1", "STG_SET_HALF_PAIR(a->lo, a->hi, 0xffff, 0xffff)"),            # -1, not Python's -2
-    ("    *(u32 *)&a->lo = 0x7FFFFFFF + 1;", "E", ""),                                                     # undefined: no replacement is claimed
+    ("    *(u32 *)&a->lo = 0x7FFFFFFF + 1;", "E", "by hand: the value is a constant expression C leaves undefined"),                                                     # undefined: no replacement is claimed
 ])
 def test_classify_macro_value_is_the_value_c_stores(tmp_path, body, cls, macro):
     r = one(tmp_path, body)
@@ -1258,7 +1341,7 @@ def test_classify_cli_rows_and_tsv(tmp_path):
     code, out, _ = run("--classify", "--tsv", cwd=tmp_path)
     lines = out.splitlines()
     assert code == 0 and lines[0] == "file\tline\tfunction\tclass\tfields\tvalue\tmacro" and len(lines) == 4
-    assert lines[1].split("\t")[2:] == ["f3", "C-wide-computed", "c0,c1,c2,c3", "v", ""]
+    assert lines[1].split("\t")[2:] == ["f3", "C-wide-computed", "c0,c1,c2,c3", "v", HAND_WIDE]
 
 
 def test_classify_cli_filters_keep_the_whole_tree_evidence(tmp_path):
