@@ -1161,7 +1161,7 @@ void func_80107E54(StgRec *r) {
     ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
     r->f15E = 0x4210;
     STG_SET_BYTE_PAIR_HALF(r->sub.f2, r->sub.cnt, rand());
-    PS1_FN(StgFn, D_8011DF40[r->f09])(r);
+    PS1_FN(StgFn, D_8011DF40[r->f09])(r); /* f09 read again: one cached local gives 30 differing lines, 580 -> 584 B (formlint) */
     s = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
     if (s->flags & 1) {
         switch (r->f09) {
