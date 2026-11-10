@@ -6043,3 +6043,10 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | `func_801119CC` | `st13/text_80110A10.c` | shortened (fields, not offsets) | none (`grp`, `life`, `height` kept) | file-local view `StgSlot4E0` |
 | `func_80112348` | `st13/text_80111B50.c` | shortened | `o` to `spawned` | `StgSub4E0` gains `f02`, `f08` |
 | `func_80112638` | `st13/text_80111B50.c` | shortened | none | `StgSub4E0` gains `f04`, `f3E` |
+
+## m7-retry25c r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_8010A844` | `st00/text_80106B10.c` | the st13 twin's (fields); the reread note now has its figures | none (`grp`, `life`, `height` kept) | file-local view `StgSlot4E0` (as st13's) |
+| `func_8011309C` | `st1d/text_80112BB0.c` | the st00 sibling's (fields, not offsets) | none (`box`, `sum`, `turned`, `descriptor_value` from the sibling) | none |

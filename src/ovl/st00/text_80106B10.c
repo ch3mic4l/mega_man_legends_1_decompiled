@@ -2323,7 +2323,7 @@ void func_8010A844(StgRec *obj) {
     STG_SET_HALF_PAIR(grp->f08, grp->f0A, 0, 0);
     grp->f14 = 0;
     grp->f18 = 0;
-    /* codegen: obj->f02 and obj->f0D are read at each use (as in st13's twin) */
+    /* codegen: obj->f02 and obj->f0D are read at each use (f02 cached in a local: 67 differing lines; f0D: 69, 388 -> 392 B) */
     func_80036478(grp->f24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 0xF], -0x60);
     STG_SET_HALF_PAIR(grp->f34, grp->f36, 0, 0);
     STG_SET_HALF_PAIR(grp->f38, grp->f3A, 0, 0);
