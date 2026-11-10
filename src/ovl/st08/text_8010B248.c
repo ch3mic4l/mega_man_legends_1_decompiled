@@ -1821,7 +1821,7 @@ void func_8010E114(StgRec *r) {
     u8 sp28[8];
 
     PS1_FN(StgFn, D_8011416C[r->f03])(r);
-    if (r->f03 != 2) {
+    if (r->f03 != 2) { /* f03 read again: the handler may change it (one cached read: 22 differing lines, 208 -> 212 B) */
         func_80051B68((u8 *)r, 7, 0, 0U);
         /* PS1-layout: +0x38, +0x48 */
         *(StgBytes8 *)sp28 = *(StgBytes8 *)((u8 *)r + 0x38);
@@ -1948,12 +1948,12 @@ void func_8010E520(StgRec *r) {
         if (r->f0D != 1) {
             func_8001A050(0x13C, &r->f38);
         }
-        next = (u8)(r->state + 1);
-        r->f0F = (u8)((r->f0B + 0x10) & 0x3F);
+        next = r->state + 1;
+        r->f0F = (r->f0B + 0x10) & 0x3F;
         r->state = next;
         /* fallthrough */
     case 1:
-        r->state = (u8)(r->state + 1);
+        r->state = r->state + 1;
         /* fallthrough */
     case 2:
         if ((s8)r->f0F != r->f0B) {
@@ -1968,11 +1968,11 @@ void func_8010E520(StgRec *r) {
             *(u32 *)((u8 *)r + 0x34) = 0; /* PS1-layout */
             RotMatrixZ((s32)((u32)D_80114190[r->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((u8 *)r + 0x18)); /* PS1-layout */
             RotMatrixY(r->f0B << 6, (MATRIX *)((u8 *)r + 0x18)); /* PS1-layout */
-            r->f0B = (u8)((r->f0B + 1) & 0x3F);
+            r->f0B = (r->f0B + 1) & 0x3F;
             return;
         }
         if (r->state == 2) {
-            r->state = (u8)(r->state + 1);
+            r->state = r->state + 1;
             return;
         }
         return;
@@ -1980,13 +1980,13 @@ void func_8010E520(StgRec *r) {
         return;
     case 3:
         if (r->f0D == 1) {
-            s8 e = (s8)r->f0E;
+            s32 e = (s8)r->f0E; /* the u8 field read as signed (-1 = none): without the cast 1 differing line */
 
             if (e != -1) {
                 func_80063BC8((s32)PS1_A(&r->f38), 2, 0, (s32)e);
             }
         }
-        r->state = (u8)(r->state + 1);
+        r->state = r->state + 1;
         return;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
@@ -2049,8 +2049,8 @@ void func_8010EAA8(StgRec *arg0);
 /* The record whose address is the word at +0x44 is the child. f09 selects: 0: word +0x4C = 0x200000, f09 = 1, word +0x48 = f38.y << 16 (falls into 1). 1: when (child word +0xC & 0xFFFF00) is 0x100100, func_8010EAA8(child); f09 = 2 (falls into 2). 2: lim = child f38.y - 0x50; word +0x48 -= word +0x4C; f38.y = the halfword at +0x4A; word +0x4C -= 0x40000. When lim < f38.y the child gets f03 = 0, f08 = 1, f09 = 0, the words at +0x48 and +0x4C = 0, func_8002F9C4(child, child + 3), the identity in its words at +0x18 and RotMatrixX(0), RotMatrixY(child f0B << 6), RotMatrixZ(0); this record is freed with func_80031A4C. Otherwise this record's words at +0x18 are set to the identity, RotMatrixZ((s16)D_80114190[child f0B & 7]) and RotMatrixY((s8)f0F << 6) are applied, and child f0B++. */
 void func_8010E828(StgRec *r) {
     StgRec *child;
-    s16 lim;
-    u16 y;
+    s32 lim;
+    u32 y;
 
     child = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x44)); /* PS1-layout */
     switch (r->f09) {
@@ -2063,10 +2063,10 @@ void func_8010E828(StgRec *r) {
         if ((*(u32 *)((u8 *)child + 0xC) & 0xFFFF00) == 0x100100) { /* PS1-layout */
             func_8010EAA8(child);
         }
-        r->f09 = (u8)(r->f09 + 1);
+        r->f09 = r->f09 + 1;
         /* fallthrough */
     case 2:
-        lim = (s16)((u16)child->f38.y - 0x50); /* read before the 0x48 store: the original loads the child's height first */
+        lim = (s16)(child->f38.y - 0x50); /* read before the 0x48 store: the original loads the child's height first */
         *(s32 *)((u8 *)r + 0x48) = *(s32 *)((u8 *)r + 0x48) - *(s32 *)((u8 *)r + 0x4C); /* PS1-layout */
         y = *(u16 *)((u8 *)r + 0x4A); /* PS1-layout */
         r->f38.y = y;

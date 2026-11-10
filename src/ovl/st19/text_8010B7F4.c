@@ -624,12 +624,12 @@ void Stg_facing_check(StgRec *obj) {
  * func_80063BC8(&pos, 0, 0, f0C) and state++. 2: if D_800987B0[0] == 0, state = 1. */
 void func_8010C18C(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 st = r->state;
-    s32 sw = st & 0xFF;
+    u32 st = r->state;
+    s32 sw = st & 0xFF; /* the mask stays: without it 10 differing lines, 188 -> 184 B */
 
     switch (sw) {
     case 0:
-        r->state = (u8)(st + 1);
+        r->state = st + 1;
         STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
         STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
         /* fallthrough */
@@ -1498,7 +1498,7 @@ void func_8010D804(StgRec *r) {
     P8 pt;
 
     PS1_FN(StgFn, D_8011829C[r->f03])(r);
-    if (r->f03 != 2) {
+    if (r->f03 != 2) { /* f03 read again: the handler may change it (one cached read: 22 differing lines, 208 -> 212 B) */
         func_80051B68((u8 *)r, 7, 0, 0);
         pt = *(P8 *)((u8 *)r + 0x38); /* PS1-layout */
         pt.b -= 0x2D;
