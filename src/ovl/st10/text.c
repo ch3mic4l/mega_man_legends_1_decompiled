@@ -2813,7 +2813,6 @@ extern u8 D_8011468C[];
  * f158/f15C/f15E constants, f78 = D_8011468C, pos.y = func_80048E6C(obj) (f20 = that << 16), f360
  * = 0xA, f44 = 0x80, clears f6E/fB0/fB2/f10/f74/f362/f364/f46/f48/f09/f0C, the sub-record's first
  * two words and the word at +0x350, and sets the word at f354 to 0x80. */
-#ifdef NON_MATCHING
 void func_801054B8(u8 *rec) {
     StgRec *obj = (StgRec *)rec;
     s32 h;
@@ -2839,15 +2838,12 @@ void func_801054B8(u8 *rec) {
     obj->f362 = 0;
     obj->f364 = 0;
     obj->f74 = 0;
-    *(u32 *)&obj->sub = 0;
-    *(u32 *)&obj->sub.f4 = 0;
+    STG_SET_HALF_BYTE_BYTE(obj->sub.flags, obj->sub.f2, obj->sub.cnt, 0, 0, 0);
+    STG_SET_HALF_PAIR(obj->sub.f4, obj->sub.f6, 0, 0);
     obj->f46 = 0;
     obj->f48 = 0;
-    *(u32 *)((u8 *)obj + 0x350) = 0; /* PS1-layout */
-    *(u32 *)&obj->f354 = 0x80;
+    STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
+    STG_SET_HALF_PAIR(obj->f354.x, obj->f354.y, 0x80, 0);
     obj->f09 = 0;
     obj->f0C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_801054B8);
-#endif

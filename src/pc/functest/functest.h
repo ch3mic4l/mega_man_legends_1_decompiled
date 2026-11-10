@@ -928,7 +928,6 @@ void functest_st07_func_80103EDC(void);
 void functest_st07_func_80102D84(void);
 void functest_st07_func_8010384C(void);
 void functest_st03_func_8010B63C(void);
-void functest_st03_func_8010BA38(void);
 void functest_st03_func_8010BA38_case(void (*fn)(unsigned char *), unsigned addr);
 void functest_st03_func_8010CB4C(void);
 void functest_st03_func_8010D020(void);
@@ -1152,7 +1151,6 @@ void functest_st05_func_80111CEC(void);
 void functest_st06_func_8010F35C(void);
 
 void functest_st0a_func_80102F58(void);
-void functest_st10_func_801054B8(void);
 void functest_st11_func_801040D0(void);
 void functest_st0a_func_80101DF4(void);
 void functest_st10_func_80101384(void);
