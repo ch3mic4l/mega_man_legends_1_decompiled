@@ -507,7 +507,6 @@ extern s32 D_80131824[3];
 /* Init: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, 0), f158 = 0x01D701D7, the word at +0x15C =
  * 0x1D7 then f15E = 0x4210, f78 = 0; pos.y = func_80048E6C(rec) and f20 = that value << 16; f6E,
  * fB0, fB2 = 0; f10 = the address of D_80131824; func_800322A8(rec, 0, 0); f09 = 0. */
-#ifdef NON_MATCHING
 void func_80117130(StgRec *rec) {
     s32 t;
 
@@ -515,8 +514,7 @@ void func_80117130(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x1D701D7;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x1D7; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x1D7, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
     t = func_80048E6C((u8 *)rec);
@@ -529,9 +527,6 @@ void func_80117130(StgRec *rec) {
     func_800322A8((u8 *)rec, 0, 0);
     rec->f09 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117130);
-#endif
 
 extern s32 D_80137F68[4];
 extern s32 D_800A396C;
@@ -809,7 +804,6 @@ extern s32 D_80131894[];
  * 0x200; clears f44, f46, f48, f4C, f4E, f50, f54, f58 and f0D; f1C, f20, f24 = pos.x, pos.y,
  * pos.z << 16; f0E = D_80131894[0]; func_800322A8 with the word four bytes before D_80131894 as
  * its second argument; D_8013808C = the address of rec; f08++. */
-#ifdef NON_MATCHING
 void func_801179D4(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
@@ -818,8 +812,7 @@ void func_801179D4(StgRec *obj) {
     obj->pos.y = func_80048E6C((u8 *)obj);
     obj->f158 = 0x02000200;
     obj->f56 = 0x400;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f44 = 0;
     obj->f46 = 0;
     obj->f48 = 0;
@@ -837,9 +830,6 @@ void func_801179D4(StgRec *obj) {
     D_8013808C = PS1_A(obj);
     obj->f08 = obj->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_801179D4);
-#endif
 
 extern s32 D_80131890[];
 extern s32 D_80131898;
