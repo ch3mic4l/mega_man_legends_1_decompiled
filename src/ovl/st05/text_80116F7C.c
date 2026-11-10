@@ -803,12 +803,16 @@ extern s32 D_80131894[];
  * scale 0x200, heading 0x400; clears the motion halfwords and f0D, copies pos into the 16.16 words f1C..f24, f0E =
  * D_80131894[0], starts the animation named by the word before D_80131894, stores the record's address in D_8013808C, f08++. */
 void func_801179D4(StgRec *obj) {
+    s32 ground_y;
+
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f78 = (s32)PS1_A(D_801318CC);
     obj->f10 = (s32)PS1_A(D_801318C0);
-    obj->pos.y = func_80048E6C((u8 *)obj);
+    /* the original's store order: f158 after the call, then pos.y (review m7-retry22b r1) */
+    ground_y = func_80048E6C((u8 *)obj);
     obj->f158 = 0x02000200;
+    obj->pos.y = ground_y;
     obj->f56 = 0x400;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f44 = 0;
