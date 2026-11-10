@@ -1802,7 +1802,8 @@ def field_macro_misuses(fn):
     """[(line, call text, why)] of the named field-store macro calls in one MATCHING function that break the macros' limits: the argument count, field
     arguments that are not members of one base (`X->f` / `X.f`, the same X), a field named twice, a base with a side effect (the PC form evaluates it once per
     field), a value that is not a constant where the macro takes constants only, and, where the declarations tell, fields that are not the adjacent, aligned,
-    unpadded fields of the macro's widths. A layout the lint cannot read is not checked (as for D16 itself)."""
+    unpadded fields of the macro's widths. A layout the lint cannot read is not checked (as for D16 itself), except in a call that names an array element:
+    each element is resolved to its own offset and width, and a call the lint cannot resolve is refused (`_field_macro_elements`)."""
     body = fn.src.lit[fn.lo:fn.hi]
     if not FIELD_MACRO_CALL.search(body):
         return []
@@ -1839,12 +1840,15 @@ def field_macro_misuses(fn):
             if bad:
                 out.append((ln, text, f"`{bad[0]}` is not a constant (the four-field macros take constants only, ruling 2026-11-10)"))
                 continue
-        if any(p.group(4) for p in parts):
-            continue                   # array elements (MATRIX): their adjacency is the classifier's; the layout below reads named fields only
         if scope is None:
             scope, tables = fn_scope(fn), file_tables(fn.src)
             file_bodies(fn.src)
             tables = ({k: v for k, v in tables[0].items() if k not in fn.src._ambiguous}, tables[1], tables[2])
+        if any(p.group(4) for p in parts):
+            why = _field_macro_elements(parts, widths, scope, tables, fn)
+            if why:
+                out.append((ln, text, why))
+            continue
         site = D16Site(ln, text, "", sum(widths), fields[0], None, 0, scope, tables)
         target = _d16_target(site, fn)
         if target["covered"] is None or target["off"] is None:
@@ -1853,6 +1857,67 @@ def field_macro_misuses(fn):
         if why:
             out.append((ln, text, why))
     return out
+
+
+# A pad member by name anywhere in it (`gpad`, `spare_pad`), not only as a prefix (PAD_FIELD): in a call that names an array element, a false positive
+# can only refuse a call, never pass one.
+PAD_NAME_ANYWHERE = re.compile(r"pad|unk|reserved|filler|dummy", re.I)
+
+
+def _field_macro_elements(parts, widths, scope, tables, fn):
+    """Why a field-macro call that names an array element is outside the limits, or None. Each argument, element or scalar field, is resolved on its own to
+    (offset, width): an element by its constant indices, each within its own bound, from the array's declared dimensions. Then the checks of the scalar
+    fields: no pad member, the macro's widths, adjacent in address order with no gap, the first aligned to the store. Array elements are allowed in a MATRIX
+    only (an element of any other array is D16 class B, docs/hard-m7-d16study1.md); a store into padding is refused (ruling 2026-11-10). Unlike a scalar
+    call, a call the lint cannot resolve (unknown record, variable index, unknown bounds) is refused, never passed (review m7-d16macros1 r1 P1)."""
+    bodies = file_bodies(fn.src)
+    parent = parts[0].group(1)
+    cast = BARE_CAST_BASE.match(_unwrap(parent))
+    shape = None if cast else _member_shape(parent, scope, tables)
+    rec = cast.group(1) if cast else shape[0] if shape and isinstance(shape[0], str) and not shape[2] else None
+    layout = _record_layout(*bodies[rec], bodies, tables[1]) if rec in bodies else None
+    if layout is None:
+        return "an array element on a base whose record layout the lint cannot read (array elements are resolved, never assumed)"
+    units = []
+    for p in parts:
+        name, idx = p.group(3), p.group(4)
+        indices = [v.strip() for v in re.findall(r"\[([^\]]*)\]", idx or "")]
+        label = name + "".join(f"[{v}]" for v in indices)
+        hits = [f for f in layout[2] if f.name == name]
+        if len(hits) != 1:
+            return f"`{label}` is not one member of {rec} the lint can place"
+        hit = hits[0]
+        if not hit.plain or PAD_NAME_ANYWHERE.search(name):
+            return f"`{label}` is padding or an opaque member of {rec} (a store into padding is refused, ruling 2026-11-10)"
+        if not indices:
+            if hit.path is None:
+                return f"`{name}` names a whole array, not one field"
+            units.append((label, hit.off, hit.size))
+            continue
+        if rec != "MATRIX":
+            return f"`{label}` is an element of a {rec} array (D16 class B: only MATRIX elements may be named, docs/hard-m7-d16study1.md)"
+        elem = PRIM_SIZE.get(hit.type) if hit.path is None else None
+        dm = re.search(r"\b" + re.escape(name) + r"\s*((?:\[[^\]]*\])+)", bodies[rec][1])
+        dims = [int(x, 0) for x in re.findall(r"\[(0[xX][0-9a-fA-F]+|\d+)\]", dm.group(1))] if dm else []
+        if not elem or not dims or len(dims) != len(re.findall(r"\[", dm.group(1))) or len(dims) != len(indices):
+            return f"`{label}`: the lint cannot read {name}'s element type or bounds"
+        if not all(re.fullmatch(r"0[xX][0-9a-fA-F]+|\d+", v) for v in indices):
+            return f"`{label}`: a variable index, so the element's offset is unknown"
+        flat = 0
+        for v, d in zip(indices, dims):
+            if int(v, 0) >= d:
+                return f"`{label}` is out of bounds ({name} is {name}" + "".join(f"[{d}]" for d in dims) + ")"
+            flat = flat * d + int(v, 0)
+        units.append((label, hit.off + elem * flat, elem))
+    width = sum(widths)
+    if units[0][1] % width:
+        return f"`{units[0][0]}` is at {units[0][1]:#x}, not aligned to the {width}-byte store"
+    if [u[2] for u in units] != list(widths):
+        return "the fields' widths are not the macro's: " + ", ".join(f"`{u[0]}` {u[2]}" for u in units)
+    for a, b in zip(units, units[1:]):
+        if b[1] != a[1] + a[2]:
+            return f"`{b[0]}` is at {b[1]:#x}, not right after `{a[0]}` (at {a[1] + a[2]:#x}): not adjacent in address order"
+    return None
 
 
 def _field_macro_layout(target, widths, names):

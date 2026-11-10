@@ -629,8 +629,10 @@ def test_d16_leaves_reads_equal_widths_and_the_macros(body):
 
 
 QUAD = ("typedef struct { u8 c0; u8 c1; u8 c2; u8 c3; s16 h; u8 d2; u8 d3; u8 e0; u8 e1; u16 eh; u8 g0; u8 gpad[2]; u8 g3; } QuadRec;\n"
+        "typedef struct { s16 m[3][3]; s32 t[3]; } MATRIX;\n"
+        "typedef struct { u16 k; MATRIX mat; } MatHolder;\n"
         "s32 rand(void);\n")
-QUAD_HEADER = "void f(WideRec *a, QuadRec *q, QuadRec *r, s32 v, s32 *p, s32 i)"
+QUAD_HEADER = "void f(WideRec *a, QuadRec *q, QuadRec *r, s32 v, s32 *p, s32 i, MATRIX *m, MatHolder *h)"
 
 
 def d16q(body):
@@ -665,7 +667,7 @@ def test_d16_accepts_the_four_field_and_computed_pair_macros(body):
     ("    STG_SET_BYTE_QUAD(q->c0, q->c1, q->c2, 0, 0, 0, 0);", "argument(s)"),
     ("    STG_SET_HALF_PAIR_WORD(a->lo, a->hi);", "argument(s)"),
     ("    STG_SET_HALF_PAIR_WORD(a->hi, a->b0, v);", "not aligned"),
-    ("    STG_SET_BYTE_QUAD(q->g0, q->gpad[0], q->gpad[1], q->g3, 0, 0, 0, 0);", None),   # array elements: left to the classifier
+    ("    STG_SET_BYTE_QUAD(q->g0, q->gpad[0], q->gpad[1], q->g3, 0, 0, 0, 0);", "padding"),   # MATRIX-padding stores refused 2026-11-10; no ruling allows pad arrays
     ("    STG_SET_HALF_BYTE_BYTE(q->c0, q->c2, q->c3, 0, 0, 0);", "in that order"),      # c0 is a byte, not a halfword
     ("    STG_SET_HALF_PAIR(a->lo, a->b0, 1, 2);", "in that order"),                     # the 2026-11-08 macros get the same checks
     ("    STG_SET_BYTE_PAIR_HALF(v, a->b1, 0);", "not a member"),
@@ -676,6 +678,48 @@ def test_d16_flags_a_macro_call_outside_the_limits(body, why):
         assert hits == []
     else:
         assert len(hits) == 1 and why in hits[0][3], hits
+
+
+@pytest.mark.parametrize("body", [
+    "    STG_SET_HALF_PAIR(m->m[0][0], m->m[0][1], 0x1000, 0);",       # the four MATRIX words of shl_09 func_800D8F50's identity
+    "    STG_SET_HALF_PAIR(m->m[0][2], m->m[1][0], 0, 0);",            # adjacent real elements across the inner bound
+    "    STG_SET_HALF_PAIR(m->m[1][1], m->m[1][2], 0x1000, 0);",
+    "    PS1_SET_HALF_PAIR(m->m[2][0], m->m[2][1], 0, 0);",
+    "    STG_SET_HALF_PAIR_WORD(m->m[0][0], m->m[0][1], v);",
+    "    STG_SET_HALF_PAIR(h->mat.m[0][0], h->mat.m[0][1], 0x1000, 0);",   # a MATRIX inside another record
+    "    STG_SET_HALF_PAIR(m->m[0x1][0x1], m->m[1][2], 0x1000, 0);",
+])
+def test_d16_accepts_matrix_element_pairs(body):
+    assert d16q(body) == []
+
+
+@pytest.mark.parametrize("body,why", [
+    # review m7-d16macros1 r1 P1: the two calls that passed
+    ("    STG_SET_BYTE_PAIR_HALF(q->g0, q->gpad[1], v);", "padding"),
+    ("    STG_SET_BYTE_QUAD(q->g0, q->gpad[1], q->gpad[0], q->g3, 0, 1, 2, 3);", "padding"),
+    # non-adjacent, reversed, out of bounds
+    ("    STG_SET_HALF_PAIR(m->m[0][0], m->m[0][2], 0x1000, 0);", "not adjacent"),
+    ("    STG_SET_HALF_PAIR_WORD(m->m[1][0], m->m[1][2], v);", "not aligned"),
+    ("    STG_SET_HALF_PAIR(m->m[1][1], m->m[1][0], 0, 0);", "not adjacent"),          # reversed, the first aligned
+    ("    STG_SET_HALF_PAIR(m->m[0][1], m->m[0][0], 0, 0);", "not aligned"),
+    ("    STG_SET_HALF_PAIR(m->m[2][2], m->m[2][3], 0x1000, 0);", "out of bounds"),     # the MATRIX pad after m, named as m[2][3]
+    ("    STG_SET_HALF_PAIR(m->m[0][3], m->m[1][1], 0, 0);", "out of bounds"),          # an inner-bound overrun at a valid flat offset
+    ("    STG_SET_HALF_PAIR(m->m[3][0], m->m[3][1], 0, 0);", "out of bounds"),
+    ("    STG_SET_HALF_PAIR(m->m[i][0], m->m[i][1], 0, 0);", "variable index"),
+    ("    STG_SET_HALF_PAIR(m->m[0], m->m[1], 0, 0);", "bounds"),                       # a row, not an element
+    # mixed scalar + array
+    ("    STG_SET_BYTE_PAIR(q->g0, q->gpad[0], 1, 2);", "padding"),
+    ("    STG_SET_BYTE_PAIR(q->gpad[1], q->g3, 1, 2);", "padding"),
+    ("    PS1_SET_HALF_PAIR(m->m[2][2], m->t[0], 0, 0);", "widths"),
+    ("    STG_SET_BYTE_PAIR(a->b1, a->arr[0], 1, 2);", "class B"),                    # a real array, but not a MATRIX
+    ("    STG_SET_BYTE_PAIR(a->arr[0], a->arr[1], 1, 2);", "class B"),
+    ("    STG_SET_HALF_PAIR(u->m[0][0], u->m[0][1], 0, 0);", "cannot read"),          # an undeclared base: refused, not passed
+    ("    STG_SET_BYTE_PAIR(((WideRec *)q)->arr[0], ((WideRec *)q)->arr[1], 1, 2);", "class B"),
+    ("    STG_SET_HALF_PAIR(m->m[0][0], m->m[0][0], 0, 0);", "named twice"),
+])
+def test_d16_resolves_array_element_arguments(body, why):
+    hits = d16q(body)
+    assert len(hits) == 1 and why in hits[0][3], hits
 
 
 def test_d16_says_nothing_when_it_cannot_tell():
