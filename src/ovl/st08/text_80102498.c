@@ -385,14 +385,10 @@ void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80113868[];
 void func_800322A8(u8 *, s32, s32);
 void Stg_near_actor_step(StgRec *);
-/* Set-up of a "near actor", a stage object that is stepped, drawn and tested for collision only while the player is near (every stage overlay with such
- * objects carries a copy of this function and of Stg_near_actor_step; identical asm: tools/families.py). Sets bit 1 of the flag byte f00 and registers the record
- * with func_8002F9C4 (passing the address of f03 when f03 is non-zero, else 0; what that does is not read). The kind f02 picks two 16-bit size words: f158 holds
- * the pair and f15C the second one (kind 0x26: 0x1D7; 0x24, 0x30, 0x42, 0x53, 0x5C, 0x44: 0x21A; 0x5E: 0x1C0 and 0x180; any other kind: 0x200). Sets the tint
- * f15E to 0x4210. Fills the block at 0x348 (StgSub348): flags = 2, f8 = 0, the half-width f368 of the near box (0x2710 when bit 4 of f0D is set, else 0x1388), a
- * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
- * of the table whose handler is Stg_near_actor_step), state = 0, f0B = 0 and f09 = f0D & 7 (the mode), starts animation 0 (func_800322A8) and runs
- * Stg_near_actor_step once. Argument: the actor record. Returns nothing. */
+/* Set-up of a "near actor" (stepped, drawn and hit-tested only while the player is near; same asm in every stage overlay that has
+ * them). Flag bit 1, func_8002F9C4 with &f03 when f03 is set; the kind f02 picks the scale words (f158, f15C), colour 0x4210; the
+ * +0x348 block gets flags 2, the near-box half-width (0x2710 with f0D mask 0x10, else 0x1388), the position and heading. Clears the
+ * motion words, f10 = D_80113868, f08 = 1, f09 = f0D & 7, animation 0, then one Stg_near_actor_step. */
 void Stg_near_actor_init(StgRec *actor) {
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;

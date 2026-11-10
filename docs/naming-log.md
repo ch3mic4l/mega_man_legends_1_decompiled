@@ -6010,3 +6010,4 @@ The functions this task made MATCHING. No function, global or field name: each i
 | Function | Unit | Comment | Locals/parameters renamed | Names given |
 | --- | --- | --- | --- | --- |
 | `func_80108394` | `ovl/st06/text_80107B94.c` | shortened (mode 0 of `D_80124958`, same asm as st05 `func_8010A860`) | none (`sub`, `entry18` already readable) | none |
+| `Stg_near_actor_init` | `ovl/st08/text_80102498.c` | shortened (already named, as its 14 MATCHING copies) | none (`sub`, `size_b`, `kind` already readable) | none (has its name) |
