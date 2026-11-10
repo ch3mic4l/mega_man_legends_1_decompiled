@@ -382,6 +382,7 @@ void func_80103FB4(StgRec *rec) {
 
 /* The same body as st09 func_80101EA8 (a state handler that keeps turning toward a target; see there). */
 void func_80103FD8(StgRec *actor) {
+    s32 step; /* the turn step f66 (s16, sign-extended), read once for its absolute value */
     u8 *group = (u8 *)actor + 0x328; /* PS1-layout */
 
     *(u32 *)((u8 *)actor + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
@@ -400,7 +401,8 @@ void func_80103FD8(StgRec *actor) {
         if (*(s16 *)(group + 4) < 0) { /* PS1-layout */
             *(u16 *)group |= 1;
         }
-        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, *(u32 *)(group + 0x58)) + 0x14), actor->f56, actor->f66 < 0 ? -actor->f66 : actor->f66)) & 0xFFF; /* PS1-layout */
+        step = actor->f66;
+        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, *(u32 *)(group + 0x58)) + 0x14), actor->f56, step < 0 ? -step : step)) & 0xFFF; /* PS1-layout */
         break;
     }
 }
