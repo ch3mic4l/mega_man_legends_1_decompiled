@@ -309,7 +309,8 @@ typedef struct StgRec {
     u8 f387;        /* 0x387 */
     /* 0x388..0x38F: in some kinds the start of a 0x10-byte chase record (func_800364B0: three s16 position halfwords, the
      * kind byte and the state byte); st09 keeps a height offset at 0x38C, st0b a countdown at 0x38C and a turret index at
-     * 0x38E, st19 two words at 0x388 and 0x38C (its own view). */
+     * 0x38E, st19 two words at 0x388 and 0x38C (its own view). The chase record runs past f38F into pad390 and f395, which
+     * other kinds use, so it has no type of its own: callers pass (u8 *)r + 0x388 (PS1-layout), never &r->f388. */
     s16 f388;       /* 0x388 */
     s16 f38A;       /* 0x38A */
     s16 f38C;       /* 0x38C */

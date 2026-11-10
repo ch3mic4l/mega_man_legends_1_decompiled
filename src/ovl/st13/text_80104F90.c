@@ -5580,7 +5580,7 @@ void func_8010EFD4(ObjHdr *h) {
     ((StgMove *)rec)->fix.x = (u32)(s32)rec->pos.x << 16;
     ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 16;
     ((StgMove *)rec)->fix.z = (u32)(s32)rec->pos.z << 16;
-    if (func_8003648C(&rec->f388, (u8 *)rec)) {
+    if (func_8003648C((u8 *)rec + 0x388 /* PS1-layout: the 0x10-byte chase record at +0x388..+0x397, wider than f388 */, (u8 *)rec)) {
         rec->sub.flags = rec->sub.flags | 0x20;
     } else {
         rec->sub.flags = rec->sub.flags & 0xFFDF;
