@@ -4,7 +4,7 @@
 # the main repo's .git/worktrees (88 of them had grown to 175 GB + 22 GB, user 2026-11-09). servbot_farmtest.sh runs this once per
 # run, best effort. Only directories whose whole name matches that pattern are candidates: the <name>.logs directories beside
 # them (reviewers read them), farmtest-queue, the lock and ticket files and every other name are never touched.
-# Usage: tools/ci_prune.sh [--days N] [--dry-run] [--help]   (run from inside the repo; exit 0, 1 a removal failed, 2 usage)
+# Usage: tools/ci_prune.sh [--days N] [--dry-run] [--help]   (run from inside the repo; exit 0, 1 a removal or the prune failed, 2 usage)
 set -u
 
 usage() {
@@ -30,7 +30,8 @@ other name.
   --dry-run   remove nothing; list the trees that would go
 Output: one summary line `ci_prune: removed N, kept M in use, K recent` (dry run: `ci_prune: dry run: would remove N,
 kept M in use, K recent`, after one `ci_prune: would remove DIR` line per tree); errors and warnings on stderr.
-Exit status: 0, or 1 when a removal failed (the summary still prints and ends ", F failed"), 2 on a usage error.
+Exit status: 0; 1 when a removal or the final prune failed (the summary still prints and ends ", F failed"); 2 on a
+usage error or outside a git repository.
 EOF
 }
 
