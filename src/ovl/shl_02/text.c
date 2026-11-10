@@ -150,8 +150,8 @@ void func_800D8C4C(StgRec *r) {
         return;
     }
     r->f34 = r->f1C;
-    *(u32 *)((u8 *)r + 0x38) = r->f20; /* PS1-layout: the words at +0x38 and +0x3C */
-    *(u32 *)((u8 *)r + 0x3C) = r->f24; /* PS1-layout */
+    PS1_SET_HALF_PAIR_WORD(r->f38.x, r->f38.y, r->f20); /* the words at +0x38 and +0x3C */
+    PS1_SET_HALF_PAIR_WORD(r->f38.z, r->f38.w, r->f24);
     r->f40 = r->f28;
     *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
     if (r->f0B-- != 0) {
@@ -162,7 +162,7 @@ void func_800D8C4C(StgRec *r) {
         y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
         z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
         r->pos.x = x;
-        *(u16 *)((u8 *)r + 0xAC) = x; /* PS1-layout: fAC/fAD as one halfword */
+        PS1_SET_BYTE_PAIR_HALF(r->fAC, r->fAD, x); /* fAC/fAD as one halfword */
         r->pos.y = y;
         r->fAE = y;
         r->pos.z = z;
