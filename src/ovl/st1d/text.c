@@ -1561,23 +1561,30 @@ void func_80102F24(ObjHdr *h) {
  * up three other records with func_80036294: the one named by the signed byte f0D (address stored at +0x368), the one named by its byte +0xD (+0x36C) and the
  * one named by the byte +0xE of the first (+0x370). It also sets f78 to the address of an overlay table, f10 = 0, mode 1, state 0, the three halfwords f6E, fB0 and fB2
  * to the table row's byte +8 times 0x10, calls func_800322A8(obj, 0, 0) and sets f15E = 0x4210. What the looked-up records are is not known. */
-#ifdef NON_MATCHING
+/* The two record addresses at 0x368 of this object's record (PS1-layout: the bytes of StgRec's f368..f36E; the third address is f370). */
+typedef struct {
+    u32 link_a; /* 0x368 */
+    u32 link_b; /* 0x36C */
+} St1dLinks;
+PS1_LAYOUT(St1dLinks, 8);
+
 void Stg_obj_init_links(StgRec *obj) {
     s16 scale;
     u8 *link_a;
+    St1dLinks *links = (St1dLinks *)((u8 *)obj + 0x368); /* PS1-layout */
 
     obj->f54 = 0;
     obj->f58 = 0;
-    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
+    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
+    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is set again below */
     obj->f328 = 0x26;
-    *(u32 *)((u8 *)obj + 0x32C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x330) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f32C, obj->f32E, 0, 0);
+    STG_SET_HALF_PAIR(obj->f330, obj->f332, 0, 0);
     obj->f33C = 0;
     obj->f340 = 0;
     func_80036478((u8 *)obj + 0x34C, PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xF], -0x60); /* PS1-layout: a byte of an entry of the D_80098844 table: no record type */
@@ -1586,21 +1593,18 @@ void Stg_obj_init_links(StgRec *obj) {
     obj->f364 = 0;
     obj->f360 = 4;
     link_a = func_80036294((s8)obj->f0D);
-    *(u32 *)((u8 *)obj + 0x368) = PS1_A(link_a); /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x36C) = PS1_A(func_80036294((s8)link_a[0xD])); /* PS1-layout */
-    obj->f370 = PS1_A(func_80036294((s8)PS1_P(u8, *(u32 *)((u8 *)obj + 0x368))[0xE])); /* PS1-layout */
+    links->link_a = PS1_A(link_a);
+    links->link_b = PS1_A(func_80036294((s8)link_a[0xD]));
+    obj->f370 = PS1_A(func_80036294((s8)PS1_P(u8, links->link_a)[0xE]));
     scale = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8] * 0x10;
     obj->f78 = PS1_A(D_80114BEC);
     obj->f10 = 0;
     obj->f08 = 1;
     obj->f09 = 0;
-    ((StgStateHw *)obj)->state_f0B = 0;
+    STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     obj->f6E = scale;
     obj->fB0 = scale;
     obj->fB2 = scale;
     func_800322A8((u8 *)obj, 0, 0);
     obj->f15E = 0x4210;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", Stg_obj_init_links);
-#endif
