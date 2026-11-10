@@ -479,12 +479,12 @@ void Stg_facing_check(StgRec *obj) {
 /* Switch on state. 0: state++; the words at 0x44, 0x48 = 0; falls into 1. 1: when D_800B51B0 (Player_work) f184 is obj: func_80063BC8(&pos, 0, 0, f0C), state++. 2: when D_800987B0[0] is 0: state = 1. */
 void func_80107A68(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 record = obj->state;
+    u32 record = obj->state;
     s32 state_index = record & 0xFF;
 
     switch (state_index) {
     case 0:
-        obj->state = (u8)(record + 1);
+        obj->state = record + 1;
         STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
         STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
         /* fallthrough */
