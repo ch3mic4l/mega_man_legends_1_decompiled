@@ -1052,7 +1052,7 @@ void func_8011AFA0(StgRec *obj) {
     PS1_FN(StgFn, D_80131998[obj->f09])(obj);
     if (obj->f440 & 1) {
         func_8011D1E0(obj);
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state (0x0A) and f0B */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         obj->f440 &= 0xFFFE;
     }
     if (*(s16 *)((u8 *)obj + 0x44A) /* PS1-layout */ != 0) {
@@ -1948,7 +1948,7 @@ void func_8011C720(StgRec *obj) {
         }
         obj->f08 = 2;
         obj->f09 = 0;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword at +0xA, state and f0B */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         func_80052528((s32)PS1_A(obj));
         break;
     }
@@ -2376,14 +2376,14 @@ void func_8011D6F8(StgRec *obj) {
         obj->f09 = 1;
     } else {
         obj->f09 = (tbl = D_80131A34[row])[*(u16 *)((u8 *)obj + 0x442) & 3]; /* PS1-layout */
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         if (obj->f09 != 9 && !(func_8011D0E8(obj, 9, 0) & 2)) {
             *(StgPos *)((u8 *)obj + 0x4F8) = obj->pos; /* PS1-layout */
             *(StgPos *)(o + 0x500) = D_80131A14[((u8 *)obj)[0x52E]]; /* PS1-layout */
             *(s16 *)((u8 *)obj + 0x506) = func_80031198((SVECTOR *)((u8 *)obj + 0x500), (SVECTOR *)&pl->pos); /* PS1-layout */
             ((u8 *)obj)[0x528] = 0; /* PS1-layout */
             obj->f09 = 5;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             self = obj;
             *(u16 *)((u8 *)obj + 0x4FE) = self->f56; /* PS1-layout */
         }
@@ -2529,7 +2529,7 @@ s32 func_8011DA0C(StgRec *obj) {
         if (sub->leave == 1) {
             sub->flags = (sub->flags | 4) & 0xFF7D; /* read twice: cached in a local, 18 differing lines, 988 B (tools/formlint.py) */
             obj->f09 = 0xB;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the state halfword over f0A and f0B */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             return 1;
         }
         obj->f6E = 1;
@@ -2540,7 +2540,7 @@ s32 func_8011DA0C(StgRec *obj) {
         def = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02]); /* f02 and the table read again each time: cached, 24 lines, 984 B (tools/formlint.py) */
         if (!(total < def[9] * 4)) { /* PS1-layout */
             obj->f09 = 0xA;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the state halfword over f0A and f0B */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             sub->sum = 0;
         }
     }
@@ -5101,10 +5101,10 @@ void func_80122A9C(StgRec *obj) {
 
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x54) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x58) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f58, obj->f5A, 0, 0);
     *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f70 = 0;
     *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
     obj->f54 = 0x400;
@@ -5138,7 +5138,7 @@ void func_80122BA4(StgRec *obj) {
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
     if (obj->fBC & 1) {
         obj->f09 = 0;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* state and f0B as one halfword, PS1-layout */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         obj->fBC = obj->fBC & 0xFFFE;
     }
 }
@@ -5208,7 +5208,7 @@ done:
     if ((dy < 0 ? -dy : dy) < 0x80 && dx * dx + dz * dz < 0x400) {
         func_8001A008(5, 0, 0);
         obj->f09 = 4;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* state and f0B as one halfword, PS1-layout */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     }
 }
 
@@ -5354,7 +5354,7 @@ void func_8012326C(StgRec *obj) {
     obj->f58 = 0;
     *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f70 = 0;
     *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
     obj->f4C = 2;
@@ -5868,7 +5868,7 @@ void func_801241A8(StgRec *obj) {
     obj->f58 = 0;
     *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f70 = 0;
     *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
     obj->f00 |= 6;
@@ -6286,7 +6286,7 @@ void func_80124E88(StgRec *arg0) {
     *(u32 *)&((StgMove *)arg0)->rot.z = 0;
     ((StgMove *)arg0)->ang.x = 0;
     ((StgMove *)arg0)->ang.y = 0;
-    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(arg0->f64, arg0->f66, 0, 0);
     arg0->f70 = 0;
     *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
@@ -6423,10 +6423,10 @@ void func_80125400(StgRec *obj) {
     obj->f00 |= 6;
     *(StgPos *)((u8 *)obj + 0xAC) = m->pos; /* PS1-layout: fAC..fB2 as one position */
     m->rot.x = 0;
-    *(u32 *)((u8 *)obj + 0x58) = 0; /* PS1-layout: f58/f5A as one word */
+    STG_SET_HALF_PAIR(obj->f58, obj->f5A, 0, 0);
     m->ang.x = 0;
     m->ang.y = 0;
-    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: f64/f66 as one word */
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f70 = 0;
     *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout: fBC/fBE as one word */
