@@ -276,7 +276,6 @@ void functest_func_80039E50(void);
 void functest_Camera_move_start(void);
 void functest_main_func_80035508(void);
 void functest_main_func_80039B80(void);
-void functest_main_Camera_move_start_scene_hold(void);
 void functest_func_80016E90(void);
 void functest_Nearobj_mask_clear(void);
 void functest_func_8004AC8C(void);

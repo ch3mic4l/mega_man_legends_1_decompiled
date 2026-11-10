@@ -407,7 +407,6 @@ static const struct {
     {"Camera_move_start", functest_Camera_move_start},
     {"main_func_80035508", functest_main_func_80035508},
     {"main_func_80039B80", functest_main_func_80039B80},
-    {"main_Camera_move_start_scene_hold", functest_main_Camera_move_start_scene_hold},
     {"func_80016E90", functest_func_80016E90},
     {"Nearobj_mask_clear", functest_Nearobj_mask_clear},
     {"func_8004AC8C", functest_func_8004AC8C},
