@@ -331,7 +331,7 @@ void func_80107820(StgRec *obj) {
     obj->sub.flags = 0;
     STG_SET_HALF_PAIR(obj->f354.x, obj->f354.y, 0, 0);
     STG_SET_HALF_PAIR(obj->f354.z, obj->f354.w, 0, 0);
-    *(s32 *)((u8 *)obj + 0x350) = 0x7FFFFFFF; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f350, obj->f352, 0xffff, 0x7fff);
     switch (obj->f03) {
     case 0: /* its own label on the default arm (matching form: gives the extra "kind < 2" test) */
     default:
