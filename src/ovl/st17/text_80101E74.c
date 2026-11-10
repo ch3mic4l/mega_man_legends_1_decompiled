@@ -409,23 +409,22 @@ void func_8002F9C4(u8 *, u8 *);
 void func_80032304(u8 *, s32, s32);
 extern u8 D_800C4C48[];
 
-/* State handler. Copies pos, fix, rot to pos2, fix2, rot2 and fAC to fAD, then switches on f08 (scene byte +7 is tested).
- * 0: f03 = 1, f00 |= 2, func_8002F9C4(rec, rec + 3), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAD = 0xFF, f78 = 0, fAC = 0, f58 = -0x13F, f08++.
- * 1: scene byte +7 == 1: f08++. 2: f58 += 0x3F; byte == 2: f08++. 3: f58 = 0x1F4; byte == 3: f08++. 4: f58 -= 0xAB; byte == 4: f08++.
- * 5: f03 = 0, func_8002F9C4(rec, rec + 3), f158/f15C/f15E as in 0, f78 = 0, fAC = 0, fAD = 0xFF, f08++, then falls into 6: f58 -= 0xAB.
- * Finally if fAC != fAD, func_80032304(rec, fAC, 0), else func_80032538(rec); then func_800334C4(rec). */
+/* Per-frame handler of a stage object: saves pos/fix/rot, then steps f08. States 0 and 5 set the record up
+ * (func_8002F9C4, scale 0x200, colour 0x4210, f03 = 1 / 0); states 1 to 4 change f58 and advance when the
+ * scene byte +7 equals the state; state 6 lowers f58. Then the animation call (func_80032304 or
+ * func_80032538) and func_800334C4. */
 void func_80102B28(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    u8 *sc;
-    /* NEEDED (formlint plain variants): local a: u8 -> u32: 1 differing lines. local a: u8 -> s32:
+    u8 *scene; /* the scene record, set once at the top and held in its own register (11-02 rule) */
+    /* NEEDED (formlint plain variants): local anim: u8 -> u32: 1 differing lines. local anim: u8 -> s32:
      * 1 differing lines.
      */
-    u8 a;
+    u8 anim;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    sc = D_800C4C48;
+    scene = D_800C4C48;
     obj->fAD = obj->fAC;
     switch (obj->f08) {
     case 0:
@@ -442,25 +441,25 @@ void func_80102B28(ObjHdr *h) {
         obj->f08 += 1;
         break;
     case 1:
-        if (sc[7] == 1) { /* PS1-layout: scene byte +7 */
+        if (scene[7] == 1) { /* PS1-layout: scene byte +7 */
             obj->f08 += 1;
         }
         break;
     case 2:
         obj->f58 += 0x3F;
-        if (sc[7] == 2) { /* PS1-layout: scene byte +7 */
+        if (scene[7] == 2) { /* PS1-layout: scene byte +7 */
             obj->f08 += 1;
         }
         break;
     case 3:
         obj->f58 = 0x1F4;
-        if (sc[7] == 3) { /* PS1-layout: scene byte +7 */
+        if (scene[7] == 3) { /* PS1-layout: scene byte +7 */
             obj->f08 += 1;
         }
         break;
     case 4:
         obj->f58 -= 0xAB;
-        if (sc[7] == 4) { /* PS1-layout: scene byte +7 */
+        if (scene[7] == 4) { /* PS1-layout: scene byte +7 */
             obj->f08 += 1;
         }
         break;
@@ -479,9 +478,9 @@ void func_80102B28(ObjHdr *h) {
         obj->f58 -= 0xAB;
         break;
     }
-    a = obj->fAC;
-    if (a != obj->fAD) {
-        func_80032304((u8 *)obj, a, 0);
+    anim = obj->fAC;
+    if (anim != obj->fAD) {
+        func_80032304((u8 *)obj, anim, 0);
     } else {
         func_80032538(obj);
     }
