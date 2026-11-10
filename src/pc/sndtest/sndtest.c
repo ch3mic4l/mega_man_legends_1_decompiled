@@ -1260,8 +1260,10 @@ static int replay(const char *in_path, const char *out_path, const char *bank_di
  * SPU base, programs, samples, tone records and those with an empty key range, which the library refuses), one `sep` line per
  * score occurrence (extent, physical and game-opened sequence counts, the joined bank) and one `seq` line per sequence (what one
  * play window must show: `eot` or `loop`,
- * the first rewind's hook, the end hook, the events and note ons dispatched by its end). DIR holds the archives (extract/'s DAT
- * directory, read only). Each bank is opened and streamed in 0x800-byte parts as the game does; each sequence plays alone on a fresh
+ * the first rewind's hook, the end hook, the events and note ons dispatched by its end; each sequence of each score exactly once).
+ * DIR holds the archives (extract/'s DAT directory, read only). No open reads past its slices: a bank's header must state exactly
+ * its head and body extents, and a score must parse inside its extent, before the game's open call. Each bank is opened and
+ * streamed in 0x800-byte parts as the game does; each sequence plays alone on a fresh
  * library for its linear length plus one loop: to EOT, or through the hook of its second rewind. OUT gets one line per item and the
  * totals (numbers and names only). 0 when every item gives what its line wants, 1 otherwise, 2 for a setup error. */
 #define CENSUS_HEAD 0x00100000u        /* ps1ram offsets: the VH, the SEP and the padded body */
@@ -1343,16 +1345,42 @@ static void census_reset(void) {
     census_now.acc = -1;
 }
 
+/* The extents bank V's loaded fixed header states (the library's: head 0xA20 + 0x200 per program, body its file size less the head)
+ * into *head and *body (0 when the head slice is shorter than the 0x20-byte fixed header); 1 when they are exactly V's head and body
+ * slices, or when the slice's fixed header is not a VAB's (the library refuses that form having read only those 0x20 bytes).
+ * ps1ram keeps an earlier item's bytes past a slice (census_reset does not clear it), so a bank whose header states more than its
+ * slices could otherwise open on them. */
+static int census_vab_fits(const CensusVab *v, u32 *head, u32 *body) {
+    const u8 *h = ps1ram + CENSUS_HEAD;
+    u32 size;
+
+    *head = *body = 0;
+    if (v->head < 0x20) {
+        return 0;
+    }
+    /* PS1-layout: VAB fixed header: the form "pBAV" +0, the file size +0x0C (word), the program count +0x12 (halfword), LE. */
+    if (memcmp(h, "pBAV", 4) != 0) {
+        return 1;
+    }
+    size = h[0x0C] | h[0x0D] << 8 | h[0x0E] << 16 | (u32)h[0x0F] << 24;
+    *head = 0xA20u + 0x200u * (h[0x12] | h[0x13] << 8);
+    *body = size >= *head ? size - *head : 0;
+    return *head == v->head && size >= *head && *body == v->body;
+}
+
 /* Open bank V and stream its body: 0 accepted and complete, 1 refused (an open or a part's return; *calls counts the parts),
- * 2 when DIR cannot supply its bytes. */
+ * 2 when DIR cannot supply its bytes, 3 when its header states other extents than its slices (census_vab_fits; not opened). */
 static int census_bank(const char *dir, const CensusVab *v, int *calls) {
-    u32 padded = (v->body + CENSUS_PART - 1) / CENSUS_PART * CENSUS_PART, done;
+    u32 padded = (v->body + CENSUS_PART - 1) / CENSUS_PART * CENSUS_PART, done, head, body;
     s16 r = -2;
 
     *calls = 0;
     if (replay_load(dir, PS1_KSEG0_BASE + CENSUS_HEAD, v->archive, v->head_off, v->head) != 0 ||
         replay_load(dir, PS1_KSEG0_BASE + CENSUS_BODY, v->archive, v->body_off, padded) != 0) {
         return 2;
+    }
+    if (!census_vab_fits(v, &head, &body)) {
+        return 3;
     }
     if (SsVabOpenHeadSticky(ps1ram + CENSUS_HEAD, (s16)v->slot, (s32)v->base) != (s16)v->slot) {
         return 1;
@@ -1370,13 +1398,21 @@ static u8 census_spu[CENSUS_BODY_MAX];
 /* One `vab` line: the open, the part count, the tones the library resolves, the VAG addresses and SPU RAM against the body. */
 static int census_vab(FILE *out, const char *dir, int index, const CensusVab *v, int *mismatch, u32 *totals) {
     PcSndTone tone;
-    u32 tones = 0, bad_vag = 0, vags = 0, want_calls = (v->body + CENSUS_PART - 1) / CENSUS_PART, addr = v->base, g;
+    u32 tones = 0, bad_vag = 0, vags = 0, want_calls = (v->body + CENSUS_PART - 1) / CENSUS_PART, addr = v->base, g, head, body;
     int calls, r, p, t, spu_equal, bad;
 
     census_reset();
     r = census_bank(dir, v, &calls);
     if (r == 2) {
         return 2;
+    }
+    if (r == 3) {
+        census_vab_fits(v, &head, &body);
+        fprintf(out, "vab %d extents head %u/%u body %u/%u %s %s\n", index, (unsigned)v->head, (unsigned)head, (unsigned)v->body,
+                (unsigned)body, v->archive, v->name);
+        totals[1]++;
+        (*mismatch)++;
+        return 0;
     }
     if (r == 1) {
         fprintf(out, "vab %d rejected calls %d %s %s\n", index, calls, v->archive, v->name);
@@ -1410,11 +1446,20 @@ static int census_vab(FILE *out, const char *dir, int index, const CensusVab *v,
     return 0;
 }
 
-/* Load SEP S's bytes and open it with COUNT sequences on its bank: the access or -1 (refused); -2 when DIR cannot supply it. */
+/* Load SEP S's bytes and open it with COUNT sequences on its bank: the access or -1 (refused); -2 when DIR cannot supply it. The
+ * library's sized parser first checks the COUNT sequences inside S's own extent (SsSepOpen's bound is the rest of RAM, where an
+ * earlier score's bytes stay); only a score that fits is opened through the game's call. */
 static int census_sep_open(const char *dir, const CensusSep *s, u32 slot, u32 count) {
+    s16 acc;
+
     if (replay_load(dir, PS1_KSEG0_BASE + CENSUS_SEP, s->archive, s->off, s->size) != 0) {
         return -2;
     }
+    acc = pc_snd_seq_open_sized(PS1_KSEG0_BASE + CENSUS_SEP, s->size, (s16)slot, (s16)count, 1);
+    if (acc < 0) {
+        return -1;
+    }
+    SsSepClose(acc);
     return SsSepOpen(PS1_KSEG0_BASE + CENSUS_SEP, (s16)slot, (s16)count);
 }
 
@@ -1546,8 +1591,8 @@ static int census_parse(const char *path, int *nv, int *ns, int *nq) {
  * sequence's window. */
 static int census(const char *join_path, const char *dir, const char *out_path) {
     FILE *out;
-    int nv, ns, nq, i, bad_line, mismatch = 0, calls;
-    u32 vt[4] = {0}, sep_ok = 0, game_ok = 0, qt[9] = {0}, counted = 0;
+    int nv, ns, nq, i, j, bad_line, mismatch = 0, calls;
+    u32 vt[4] = {0}, sep_ok = 0, game_ok = 0, qt[9] = {0}, counted = 0, n, times;
 
     bad_line = census_parse(join_path, &nv, &ns, &nq);
     for (i = 0; i < ns; i++) {
@@ -1557,6 +1602,20 @@ static int census(const char *join_path, const char *dir, const char *out_path) 
         fprintf(stderr, "pc-sndcensus: %s: %s %d\n", join_path, bad_line < 0 ? "cannot read or empty" : "bad join list at line",
                 bad_line > 0 ? bad_line : 0);
         return 2;
+    }
+    /* Every sequence of every score exactly once (at most CENSUS_SEQS x CENSUS_SEQS steps: counted == nq): a duplicate line, and
+     * so a missing one, is a malformed list, not a sequence played twice. */
+    for (i = 0; i < ns; i++) {
+        for (n = 0; n < census_seps[i].count; n++) {
+            for (j = 0, times = 0; j < nq; j++) {
+                times += census_seqs[j].sep == (u32)i && census_seqs[j].n == n;
+            }
+            if (times != 1) {
+                fprintf(stderr, "pc-sndcensus: %s: sequence %d %u listed %u times (each once)\n", join_path, i, (unsigned)n,
+                        (unsigned)times);
+                return 2;
+            }
+        }
     }
     out = fopen(out_path, "w");
     if (!out) {
@@ -1771,6 +1830,17 @@ static void test_census_synthetic(void) {
         "seq 0 0 60 1000000 4 3 eot 0 4 3 1\n"
         "seq 0 1 60 1000000 4 6 loop 4 8 9 3\n"
         "seq 0 2 60 1000000 4 5 eot 0 4 5 1\n";
+    static const char two_seps[] =
+        "sndcensus-join 1\n"
+        "vab 0 arc 0 3104 4096 16 0 8192 1 1 2 1 syn.vab\n"
+        "sep 0 arc 6144 98 3 1 0 stem syn.sep\n"
+        "sep 1 arc 6144 98 3 1 0 stem syn2.sep\n"
+        "seq 0 0 60 1000000 4 3 eot 0 4 3 1\n"
+        "seq 0 1 60 1000000 4 6 loop 4 8 9 3\n"
+        "seq 0 2 60 1000000 4 5 eot 0 4 5 1\n"
+        "seq 1 0 60 1000000 4 3 eot 0 4 3 1\n"
+        "seq 1 1 60 1000000 4 6 loop 4 8 9 3\n"
+        "seq 1 2 60 1000000 4 5 eot 0 4 5 1\n";
     static const char *const want[] = {
         "vab 0 ok calls 1/1 tones 1/2 empty 1 bad_vag 0 vags 1/1 spu equal arc syn.vab\n",
         "sep 0 ok open 0 game_open 0 sequences 3 game_count 1 bank 0 stem syn.vab syn.sep\n",
@@ -1838,6 +1908,40 @@ static void test_census_synthetic(void) {
     for (i = 0; i < sizeof(want) / sizeof(want[0]); i++) {
         EQ(strstr(text, want[i]) != NULL, 1);
     }
+    /* Truncated slices after the valid run: RAM past each slice still holds that run's bytes, on which the game's open alone would
+     * succeed (checked below); the census refuses each from its own extents. */
+    snprintf(bad, sizeof(bad), "%.*s3072%s", (int)(strstr(good, "3104") - good), good, strstr(good, "3104") + 4);
+    EQ(syn_write(dir, "join", bad, strlen(bad)), 0);                /* a head slice 0x20 short of the header's 0xC20 */
+    EQ(census(join, dir, out), 1);
+    syn_read(dir, "out", text, sizeof(text));
+    EQ(strstr(text, "vab 0 extents head 3072/3104 body 16/16 arc syn.vab\n") != NULL, 1);
+    EQ(strstr(text, "accepted 0 rejected 1 ") != NULL, 1);
+    EQ(memcmp(ps1ram + CENSUS_HEAD, arc, 0xC20), 0);                /* the retained tail completes the head */
+    EQ(SsVabOpenHeadSticky(ps1ram + CENSUS_HEAD, 0, 8192), 0);
+    census_reset();
+    snprintf(bad, sizeof(bad), "%.*s4096 8 %s", (int)(strstr(good, "4096 16 ") - good), good, strstr(good, "4096 16 ") + 8);
+    EQ(syn_write(dir, "join", bad, strlen(bad)), 0);                /* a body slice of 8 bytes, the header's 16 */
+    EQ(census(join, dir, out), 1);
+    syn_read(dir, "out", text, sizeof(text));
+    EQ(strstr(text, "vab 0 extents head 3104/3104 body 8/16 arc syn.vab\n") != NULL, 1);
+    snprintf(bad, sizeof(bad), "%.*s97%s", (int)(strstr(good, "98") - good), good, strstr(good, "98") + 2);
+    EQ(syn_write(dir, "join", bad, strlen(bad)), 0);                /* a SEP slice one byte short: sequence 2's EOT ends past it */
+    EQ(census(join, dir, out), 1);
+    syn_read(dir, "out", text, sizeof(text));
+    EQ(strstr(text, "sep 0 MISMATCH open -1 game_open -1 ") != NULL, 1);
+    EQ(strstr(text, "seps 1 accepted 0 game_opens 0 ") != NULL, 1);
+    EQ(memcmp(ps1ram + CENSUS_SEP, sep, 98), 0);                    /* the retained byte completes the score */
+    EQ(SsSepOpen(PS1_KSEG0_BASE + CENSUS_SEP, 0, 3), 0);
+    census_reset();
+    EQ(syn_write(dir, "join", two_seps, sizeof(two_seps) - 1), 0);  /* two scores, every sequence of each once */
+    EQ(census(join, dir, out), 0);
+    snprintf(bad, sizeof(bad), "%.*sseq 0 0 60 1000000 4 3 eot 0 4 3 1\n", (int)(strstr(good, "seq 0 2") - good), good);
+    EQ(syn_write(dir, "join", bad, strlen(bad)), 0);                /* sequence 0 twice, 2 never: same line count, refused */
+    EQ(census(join, dir, out), 2);
+    snprintf(bad, sizeof(bad), "%.*sseq 1 0 60 1000000 4 3 eot 0 4 3 1\n%s", (int)(strstr(two_seps, "seq 0 2") - two_seps),
+             two_seps, strstr(two_seps, "seq 1 0"));
+    EQ(syn_write(dir, "join", bad, strlen(bad)), 0);                /* score 0 misses sequence 2, score 1 lists 0 twice */
+    EQ(census(join, dir, out), 2);
     snprintf(bad, sizeof(bad), "%.*svab 1 arc 6144 3104 4096 16 1 8192 1 1 2 1 bad.vab\n%s", (int)(strstr(good, "sep 0") - good),
              good, strstr(good, "sep 0"));                                /* a head that is not a VAB: refused, counted */
     EQ(strncmp(bad, "sndcensus-join 1\nvab 0 ", 23), 0);
