@@ -910,7 +910,7 @@ void func_80101C1C(StgRec *rec) {
             pl->savedRot.y = 0;
             pl->savedRot.z = 0;
             pl->f448 = 0x30;
-            *(s32 *)((u8 *)rec + 0xC) = 0xA; /* PS1-layout */
+            STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0xa, 0, 0, 0);
             rec->f06 += 1;
             func_80053A08(1, 0);
         }
@@ -2824,7 +2824,7 @@ void func_801055F0(StgRec *obj) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
-    *(u16 *)&obj->sub.f2 = rand(); /* PS1-layout: the halfword over f2 and cnt */
+    STG_SET_BYTE_PAIR_HALF(obj->sub.f2, obj->sub.cnt, rand()); /* the halfword over f2 and cnt */
     sub = &obj->sub;
     if (sub->flags & 2) {
         func_80105A8C((s32)PS1_A(obj));
