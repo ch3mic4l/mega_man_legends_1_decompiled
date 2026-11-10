@@ -371,9 +371,9 @@ void func_8010B0C4(StgRec *obj) {
                         fx->kind = 3;
                         fx->f2 = 0x83;
                         fx->f3 = 0;
-                        fx->f1C = (u16)obj->f180[D_80130ADC[obj->f0B][i]].vx;
+                        fx->f1C = obj->f180[D_80130ADC[obj->f0B][i]].vx;
                         fx->f1E = (u16)obj->f180[D_80130ADC[obj->f0B][i]].vy - i * 0xC;
-                        fx->f20 = (u16)obj->f180[D_80130ADC[obj->f0B][i]].vz;
+                        fx->f20 = obj->f180[D_80130ADC[obj->f0B][i]].vz;
                         i++;
                     } while (i < 4);
                     obj->f0B = (obj->f0B + 1) & 3;
@@ -967,7 +967,7 @@ s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i)
 void func_8010C37C(StgRec *obj) {
     StgTail348 *tail;
     StgPos *shadow_pos;
-    u8 anim;
+    u8 anim; /* NEEDED (formlint): as s32 or u32, 2 differing lines */
 
     obj->fAD = obj->fAC;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
