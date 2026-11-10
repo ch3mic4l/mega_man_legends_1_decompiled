@@ -1937,7 +1937,7 @@ void func_80104DF8(StgRec *rec) {
     *(u32 *)((u8 *)rec + 0x35C) = 0; /* PS1-layout */
     *(u32 *)((u8 *)rec + 0x368) = 0; /* PS1-layout */
     *(u32 *)((u8 *)rec + 0x36C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x370) = 0; /* PS1-layout */
+    rec->f370 = 0;
     rec->f20 = 0xFE000000;
     rec->fB0 = m;
     rec->f6E = m;
@@ -2033,7 +2033,7 @@ void func_801051B0(StgRec *rec) {
     *(u32 *)((u8 *)rec + 0x368) = 0; /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0x360) = ((StgMove *)rec)->pos; /* PS1-layout */
     func_800341BC((u8 *)rec + 0x360 /* PS1-layout */, 0x40, 0, 0x8000, rec->f01, (u8 *)rec + 0x368 /* PS1-layout */,
-                  *(u32 *)((u8 *)rec + 0x370) /* PS1-layout */ | 0x04000000, 0, 0);
+                  rec->f370 | 0x04000000, 0, 0);
 }
 
 /* When the motion block at +0x348 is active: with f09 == 1, sets fAC = 1, f44/f46 = 0x180/-0xF0,
@@ -2171,7 +2171,7 @@ void func_80105580(StgRec *rec) {
         done = 1;
     }
     if (done != 0) {
-        *(u32 *)((u8 *)rec + 0x370) = 0; /* PS1-layout: a word over f370 and f372 */
+        rec->f370 = 0;
         func_801056B8(rec);
     }
 }
