@@ -106,6 +106,9 @@
  * and/or the SDL audio device. A headless run never opens a device; --window opens one unless --no-audio (a device that cannot be opened is a
  * warning). With neither, no sink is installed. Until the software SPU's mixer (S5) exists the frames are silence and the CD input is dropped.
  * At exit one `pc_game: audio: ...` line on stderr gives the frames, ticks, vblanks, WAV bytes and the device's dropped frames.
+ *
+ * --spu-snaps LIST DIR (D9 S20, src/pc/game/spu_snap.h; repeatable lists, one DIR): the reverb work area and the unit's buffer address at the
+ * listed vblanks' sequencer ticks, under build/, for tools/pc/reverb_area.py. Read only; needs --audio-wav or a window's device (a sink).
  * D9 S17 (docs/pc-port.md, "Output timing (D9 S17)"): the device plays the ring through a rate control, so a slow game slows the audio
  * instead of cutting it; with a device a second line `pc_game: audio: output: ...` gives its underruns, stalls, ratio and latency.
  * --audio-latency MS (with the device; 20..180) sets its trough target (default 4 vblanks, 66.7 ms). --test-late FIRST:COUNT:US (with
@@ -136,6 +139,7 @@
 #include "snd.h"
 #include "sound_clock.h"
 #include "spu.h"
+#include "spu_snap.h"
 #include "state_at.h"
 #include "support_at.h"
 #include "wav_out.h"
@@ -169,6 +173,10 @@ static PcFrontend *frontend;
 static u32 frame_limit;                  /* --frames, 0 = none */
 static PcAudioOut *audio;                /* the sound output (--audio-wav, the device of --window), NULL = none */
 
+static void report_spu_snaps(void) {
+    fprintf(stderr, "pc_game: --spu-snaps: %d written%s\n", pc_spu_snap_written(), pc_spu_snap_failed() ? ", stopped by a write error" : "");
+}
+
 /* at every exit (atexit, registered after the frontend's so it runs before SDL is shut down): the sink out, the device closed, the WAV's final
  * sizes, and the summary line */
 static void close_audio(void) {
@@ -188,7 +196,7 @@ static int usage(const char *why) {
                     "                           [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
                     "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...] [--save-entry N ...]] [--state-at MOMENT STATE SUB]\n"
-                    "                [--support-at MOMENT] [--audio-wav FILE] [--no-audio]\n");
+                    "                [--support-at MOMENT] [--audio-wav FILE] [--no-audio] [--spu-snaps LIST DIR]\n");
     return 2;
 }
 
@@ -565,6 +573,14 @@ int main(int argc, char **argv) {
             trace_state = 1;
         } else if (strcmp(argv[i], "--trace-sound") == 0) {
             trace_sound = 1;
+        } else if (strcmp(argv[i], "--spu-snaps") == 0 && i + 2 < argc) {
+            if (pc_spu_snap_parse(argv[i + 1], err, sizeof(err)) != 0) {
+                return usage(err);
+            }
+            if (pc_spu_snap_dir(PC_REPO_ROOT, argv[i + 2], err, sizeof(err)) != 0) {
+                return setup_error("--spu-snaps", err);
+            }
+            i += 2;
         } else if (strcmp(argv[i], "--audio-wav") == 0 && i + 1 < argc) {
             audio_wav = argv[++i];
         } else if (strcmp(argv[i], "--no-audio") == 0) {
@@ -900,6 +916,14 @@ int main(int argc, char **argv) {
         /* D9 S15: the drive's XA sectors (the door scene's stream) decoded into the SPU's CD input; with no output they stay with
          * the drive's default sink, which counts and drops them */
         pc_audio_install_xa(audio);
+        if (pc_spu_snap_install(err, sizeof(err)) != 0) {
+            return setup_error("--spu-snaps", err);
+        }
+        if (pc_spu_snap_wanted()) {
+            atexit(report_spu_snaps);
+        }
+    } else if (pc_spu_snap_wanted()) {
+        return setup_error("--spu-snaps", "needs a sound sink (--audio-wav FILE, or --window with a device)");
     }
     if (ramhash != NULL) {
         /* checkpoint 0 comes before any game code: its output failing is a setup error, like the open above */
