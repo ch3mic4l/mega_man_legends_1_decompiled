@@ -852,8 +852,9 @@ void func_8010B394(ObjHdr *h) {
     }
 }
 
-/* Init: f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x02000200, the word at +0x15C = 0x200 then
- * f15E = 0x4210, func_800322A8(rec, 1, 0), f09 = 1, state = 0, f0D++. */
+/* Init step of a stage object: sets mask 0x02 of f00, calls func_8002F9C4, sets the scale to 0x200
+ * on each axis and the colour to 0x4210, calls func_800322A8(rec, 1, 0), then f09 = 1, state = 0
+ * and f0D++. Object kind unknown, so func_ stays. */
 void func_8010B3F4(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
@@ -863,7 +864,7 @@ void func_8010B3F4(StgRec *rec) {
     func_800322A8((u8 *)rec, 1, 0);
     rec->f09 = 1;
     rec->state = 0;
-    rec->f0D = (u8) (rec->f0D + 1);
+    rec->f0D++;
 }
 
 /* When state is 0: func_800322A8(rec, 1, 0), state++. */
@@ -1728,11 +1729,10 @@ void func_8010CC58(ObjHdr *hdr) {
 void func_8010CD90(StgRec *);
 extern StgPos32 D_80120350[];
 
-/* Init: func_8002F9C4(rec, NULL), f158 = 0x02000200, the word at +0x15C = 0x200 then f15E =
- * 0x4210, sub.flags = 0, the word sub.f4 = 0; D_80120350 = fix, f354 = pos, func_8002FFC4(&f354,
- * D_80120350, f56, 0x100, 0, 0); f54, f58, the words at f44 and f48, f6E, fB0, fB2, f78, f10 =
- * 0; f08 = 1, f09 = 0, the halfword at state = 0, func_800322A8(rec, 0, 0), then
- * func_8010CD90(rec). */
+/* Init of a stage object: scale 0x200 and colour 0x4210, clears sub; copies fix to D_80120350 and
+ * pos to f354, then calls func_8002FFC4(&f354, D_80120350, f56, 0x100, 0, 0). Clears the angles
+ * and the motion fields, sets f08 = 1, f09 = 0, then calls func_800322A8 and func_8010CD90 (its
+ * next step). Object kind unknown, so func_ stays. */
 void func_8010CC94(StgRec *rec) {
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
@@ -2528,8 +2528,9 @@ set_y: /* the shared tail of the two sway arms: the height is the table base plu
     func_80032488(rec);
 }
 
-/* Sets f158 = 0x02000200, the word at +0x15C = 0x200 then f15E = 0x4210, f00 |= 2,
- * func_8002F9C4(arg0, arg0 + 3), func_800322A8(arg0, 0, 0), f0D = 0, state = 0, f0B = 0, f09++. */
+/* Init step of a stage object: sets the scale to 0x200 on each axis, the colour to 0x4210 and mask
+ * 0x02 of f00, calls func_8002F9C4 and func_800322A8(rec, 0, 0), clears f0D, state and f0B, and
+ * advances f09. Object kind unknown, so func_ stays. */
 void func_8010E574(StgRec *rec) {
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
@@ -2540,7 +2541,7 @@ void func_8010E574(StgRec *rec) {
     rec->f0D = 0;
     rec->state = 0;
     rec->f0B = 0;
-    rec->f09 = (u8) (rec->f09 + 1);
+    rec->f09++;
 }
 
 /* When state is 0: func_800322A8(rec, 0, 0), f0D++ if D_800C4C50 == 2 else f0D = 0, state++.

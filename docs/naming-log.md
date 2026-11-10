@@ -6094,3 +6094,11 @@ No new names: the function was already named; its two locals now say which scene
 | `func_8010E800` | `st14/text_8010CB98.c` | kept | `r` to `rec` | none |
 | `func_80102104` | `st0e/text_8010148C.c` | kept | none | none |
 | `Stg_near_actor_init` | `st13/text_80104F90.c` | family's form (st10 copy) | none | none |
+
+## m7-retry25d r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_8010B3F4` | `st0b/text_8010A110.c` | shortened (scale, colour, steps) | none | none (object kind unknown) |
+| `func_8010E574` | `st0b/text_8010A110.c` | shortened | none | none (object kind unknown) |
+| `func_8010CC94` | `st0b/text_8010A110.c` | shortened | none | none (object kind unknown) |
