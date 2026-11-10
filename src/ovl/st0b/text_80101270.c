@@ -2738,7 +2738,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801058E4);
 /* Takes the 8-byte entry at +0x424 + (byte at +0x38E) * 8, clears its halfwords at +4 and +6 and
  * increments its byte 0. */
 void func_80105DC8(StgRec *rec) {
-    u8 *ent = (u8 *)rec + *((u8 *)rec + 0x38E) * 8; /* PS1-layout */
+    u8 *ent = (u8 *)rec + rec->f38E * 8; /* PS1-layout */
 
     ent += 0x424; /* separate add: folded into the three accesses (offsets 0x424/0x428/0x42A) cc1 drops the addiu and the function is 40 B, not 44 */
     *(u16 *)(ent + 4) = 0; /* PS1-layout */
@@ -2866,7 +2866,7 @@ void func_801060F8(StgRec *rec) {
             *(u8 *)((u8 *)rec + 0x437) = n; /* PS1-layout */
             if (n == 0) {
                 *(u8 *)((u8 *)rec + 0x435) = 1; /* PS1-layout */
-                *(u16 *)((u8 *)rec + 0x38C) = 0x78; /* PS1-layout */
+                rec->f38C = 0x78;
             } else {
                 func_80106B08(rec, n & 1);
             }
