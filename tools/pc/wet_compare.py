@@ -7,9 +7,10 @@
 The native window [start, end) (the jingle and its tail) is found in the Redux recording by the best normalized correlation
 of the 10 ms RMS envelopes (the recording starts at an unknown moment and Redux's SPU is not vblank-locked, so no clock
 arithmetic). Then, on the aligned window, per channel:
-- RMS per 100 ms window within +-1 dB, under an absolute floor (--floor, -60 dBFS): a level below the floor counts as the
-  floor. A window where both are below it is counted, not judged; any other window is judged, so a native window above the
-  floor against a reference below it fails once it is more than 1 dB above the floor (a native tail where Redux is silent);
+- RMS per 100 ms window within +-1 dB, under an absolute floor (--floor, -60 dBFS). A window where both levels are below
+  the floor is counted, not judged. A window with the native level at or above the floor and the reference below it fails,
+  whatever the difference (a native tail where Redux has stopped; -59.8 dBFS against digital silence fails). A window with
+  the reference at or above the floor is judged within +-1 dB, a native level below the floor counting as the floor;
 - the long-term spectrum (Welch, Hann, 8,192 points, half overlap) of each channel on its own (a mono sum would cancel
   opposite-phase content) within +-3 dB in each third-octave band from 100 Hz to 10 kHz (the 21 IEC nominal centres, band
   edges at centre * 2^(+-1/6)); a band with no power in both inputs counts as equal, in one only as a failure.
@@ -146,21 +147,29 @@ def compare(redux, native, start, end, floor):
     rdx = (redux[0][rs:rs + e - s], redux[1][rs:rs + e - s])
     lines = [f"aligned: native {start:.3f} s = Redux {rs / RATE:.3f} s (envelope correlation {r:.3f})"]
     ok = True
-    diffs, judged, inside, quiet = [], 0, 0, 0
+    diffs, judged, inside, quiet, tails = [], 0, 0, 0, []
     for ch in (0, 1):
         for k in range(0, e - s - WIN + 1, WIN):
             a, b = db(rms(nat[ch][k:k + WIN])), db(rms(rdx[ch][k:k + WIN]))
             if a < floor and b < floor:
                 quiet += 1
                 continue
-            d = max(a, floor) - max(b, floor)       # the absolute floor: a level below it counts as the floor
-            diffs.append(d)
             judged += 1
+            if b < floor:                           # native at or above the floor, reference below it: a fail, no tolerance
+                tails.append(a)
+                continue
+            d = max(a, floor) - b                   # a native level below the floor counts as the floor
+            diffs.append(d)
             inside += abs(d) <= RMS_DB
     if judged:
-        lines.append(f"RMS per 100 ms (native - Redux, floor {floor:g} dBFS): {judged} windows judged, {inside} within "
-                     f"+-{RMS_DB:g} dB, {min(diffs):+.2f}..{max(diffs):+.2f} dB, mean {sum(diffs) / judged:+.2f} dB; "
-                     f"{quiet} with both below the floor")
+        line = f"RMS per 100 ms (native - Redux, floor {floor:g} dBFS): {judged} windows judged, {inside} within +-{RMS_DB:g} dB"
+        if diffs:
+            line += f", {min(diffs):+.2f}..{max(diffs):+.2f} dB, mean {sum(diffs) / len(diffs):+.2f} dB"
+        line += f"; {quiet} with both below the floor"
+        if tails:
+            line += (f"; {len(tails)} with native above the floor against Redux below it (fail), native "
+                     f"{min(tails):.2f}..{max(tails):.2f} dBFS")
+        lines.append(line)
     else:
         lines.append(f"RMS per 100 ms: no window above {floor:g} dBFS in either")
     ok &= judged > 0 and inside == judged
@@ -181,7 +190,7 @@ def main(argv=None):
     ap.add_argument("--native", type=Path, required=True)
     ap.add_argument("--start", type=float, required=True, help="native window start, seconds")
     ap.add_argument("--end", type=float, required=True, help="native window end, seconds")
-    ap.add_argument("--floor", type=float, default=-60.0, help="absolute floor, dBFS: a level below it counts as the floor; windows with both below it are not judged")
+    ap.add_argument("--floor", type=float, default=-60.0, help="absolute floor, dBFS: windows with both below it are not judged; native at or above it against Redux below it fails")
     ap.add_argument("--require", action="store_true", help="absent files fail instead of skipping")
     a = ap.parse_args(argv)
     missing = [str(p) for p in (a.redux, a.native) if not p.is_file()]

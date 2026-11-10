@@ -99,12 +99,26 @@ def test_a_native_tail_above_the_floor_into_reference_silence_fails(tmp_path, ca
     assert wc.main(tail_args(tmp_path, 100)) == 1
     out = capsys.readouterr().out
     assert "Redux 0.370 s" in out
-    assert "40 windows judged, 30 within +-1 dB" in out          # 2 x 15 burst windows pass, the 2 x 5 tail windows about +5 dB
-    assert re.search(r"\.\.\+(4\.9|5\.0)\d dB", out)
+    assert "40 windows judged, 30 within +-1 dB" in out          # 2 x 15 burst windows pass, the 2 x 5 tail windows fail
+    m = re.search(r"10 with native above the floor against Redux below it \(fail\), native (-[\d.]+)\.\.(-[\d.]+) dBFS", out)
+    assert m and -56 < float(m[1]) <= float(m[2]) < -54
     assert "bands 100 Hz..10 kHz, L: 21/21" in out               # the long-term bands alone would let it through
+
+
+def test_a_native_tail_just_above_the_floor_into_reference_silence_fails(tmp_path, capsys):
+    # amplitude 60: RMS 60/sqrt(3)/32768, about -59.5 dBFS, 0.5 dB above the floor. Clamping both levels to the floor (r2)
+    # judged it +0.5 dB and passed; native above the floor against a reference below it fails whatever the difference.
+    assert wc.main(tail_args(tmp_path, 60)) == 1
+    out = capsys.readouterr().out
+    assert "40 windows judged, 30 within +-1 dB" in out
+    m = re.search(r"10 with native above the floor against Redux below it \(fail\), native (-[\d.]+)\.\.(-[\d.]+) dBFS", out)
+    assert m and -60 < float(m[1]) <= float(m[2]) < -59
+    assert "bands 100 Hz..10 kHz, L: 21/21" in out and "bands 100 Hz..10 kHz, R: 21/21" in out
+    assert out.rstrip().endswith("wet-compare: FAIL (native 1..3 s)")
 
 
 def test_a_native_tail_below_the_floor_is_not_judged(tmp_path, capsys):
     # amplitude 10: about -75 dBFS, both below the floor
     assert wc.main(tail_args(tmp_path, 10)) == 0
-    assert "10 with both below the floor" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "10 with both below the floor" in out and "native above the floor" not in out
