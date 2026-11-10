@@ -124,7 +124,6 @@ void func_80036478(u8 *arg0, u8 arg1, u32 arg2);
 void func_80117290(u8 *);
 
 /* Init of a StgRec: f00 |= 2, func_8002F9C4(r, NULL), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f54 = f58 = 0, the words at +0x44, +0x48 and +0x64 = 0. Fills the fields at +0x440..+0x4CC (f440 = 0x26, most of the rest zero, func_80036478(r + 0x468, 0, -0x60), the word at +0x4CC = Map_cell_tile(&D_801258B8)). h = byte +8 of the descriptor D_8009884C[f02] << 5; f78 = D_801258AC, f08 = 1, f10 = 0, f09 = 6, the halfword at +0xA = 0, f6E = fB0 = fB2 = h. Ends with func_800322A8(r, 0, f0C) and func_80117290(r). */
-#ifdef NON_MATCHING
 void func_80117160(u8 *rec) {
     StgRec *r = (StgRec *)rec;
     s32 h;
@@ -136,9 +135,9 @@ void func_80117160(u8 *rec) {
     r->f15E = 0x4210;
     r->f54 = 0;
     r->f58 = 0;
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
+    STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
+    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
     r->f440 = 0x26;
     *(u32 *)((u8 *)r + 0x444) = 0; /* PS1-layout */
     *(u32 *)((u8 *)r + 0x448) = 0; /* PS1-layout */
@@ -156,18 +155,15 @@ void func_80117160(u8 *rec) {
     *(u16 *)((u8 *)r + 0x4C2) = 0; /* PS1-layout */
     *(u16 *)((u8 *)r + 0x4C8) = 0; /* PS1-layout */
     *(s32 *)((u8 *)r + 0x4CC) = Map_cell_tile((s16 *)&D_801258B8); /* PS1-layout: the whole position, the callee reads point[0] and point[2] */
-    h = PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[8] << 5; /* PS1-layout: descriptor byte +8 */
+    h = PS1_P(u8, PS1_P(u32, D_8009884C)[r->f02])[8] << 5; /* byte +8 of the descriptor */
     r->f78 = PS1_A(D_801258AC);
     r->f08 = 1;
     r->f10 = 0;
     r->f09 = 6;
-    *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+    STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
     r->f6E = h;
     r->fB0 = h;
     r->fB2 = h;
     func_800322A8((u8 *)r, 0, r->f0C);
     func_80117290((u8 *)r);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80116DD4", func_80117160);
-#endif
