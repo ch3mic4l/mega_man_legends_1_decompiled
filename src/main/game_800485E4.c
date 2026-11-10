@@ -8624,15 +8624,18 @@ void Moji_write_number(s32 mode, u32 value, s32 dst) {
 /* Timer_write_glyphs (proposed). Converts a 30 Hz frame count to five timer glyphs.
  * Writes positions 6, 5, 3, 2 and 0 in instruction order, including overlap. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: writes the five timer glyphs from an unsigned 30 Hz count.
- * Equivalence test: src/pc/functest/func_8005BFC0.c. */
+/* FUNCTIONAL: writes the five timer glyphs from an unsigned 30 Hz count. m7-cgen1a: 35 differing lines (28 alone), 292 = 292 bytes, registers only
+ * (docs/hard-m7-cgen1a.md). Equivalence test: src/pc/functest/func_8005BFC0.c. */
 void func_8005BFC0(u32 frames, u8 *out) {
+    u32 idx;
     /* PS1-layout: the glyph positions are +6, +5, +3, +2, +0. */
     out[6] = D_8008D028[(frames % 3) * 3];
+    idx = (frames % 30) / 3;
     PS1_ORDER(); /* Output may overlap the digit table; keep each read/store. */
-    out[5] = D_8008D028[(frames % 30) / 3];
+    out[5] = D_8008D028[idx];
     PS1_ORDER();
-    out[3] = D_8008D028[(frames / 30) % 10];
+    idx = (frames / 30) % 10;
+    out[3] = D_8008D028[idx];
     PS1_ORDER();
     out[2] = D_8008D028[((frames / 30) % 60) / 10];
     PS1_ORDER();
