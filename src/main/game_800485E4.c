@@ -10178,7 +10178,7 @@ void func_8005E9F8(RectU16 *rect) {
 
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(poly + 1);
     *(u32 *)poly = 0x05000000;
-    *(u32 *)&poly->r0 = 0x2A808080;
+    PS1_SET_BYTE_QUAD(poly->r0, poly->g0, poly->b0, poly->code, 0x80, 0x80, 0x80, 0x2A);
     poly->x0 = poly->x2 = rect->x;
     poly->x1 = poly->x3 = rect->x + rect->w;
     poly->y0 = poly->y1 = rect->y;
