@@ -1718,6 +1718,24 @@ u8 func_801054FC(StgRec *obj, s32 ahead, s32 margin) {
     return 0;
 }
 
+/* The two words at +0x70 and +0x74 as these actors clear them (PS1-layout; StgRec has f70 and a byte at 0x74). */
+typedef struct {
+    s32 w0;         /* 0x00 (StgRec f70) */
+    u32 w4;         /* 0x04 (StgRec 0x74) */
+} St08Words70;
+PS1_LAYOUT(St08Words70, 8);
+
+/* A helper record from func_80031734 (kind 0x1F) that points back at the actor that spawned it (PS1-layout). */
+typedef struct {
+    u8 f00;         /* 0x00 */
+    u8 pad01;
+    u8 f02;         /* 0x02, the kind */
+    u8 f03;         /* 0x03 */
+    u8 pad04[0x40];
+    u32 parent;     /* 0x44, address of the spawning actor (PS1_P) */
+} St08Helper;
+PS1_LAYOUT(St08Helper, 0x48);
+
 /* Init state of one of a pair of moving stage objects (f03 picks which, 0 or 1): places it at
  * x = (f03 ^ 1) << 8, z = 0x328 and a height by f03, sets its motion words and spawns a linked
  * helper record (func_80031734) that points back at it. */
@@ -1894,13 +1912,11 @@ typedef struct {
 void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
 
-/* Init: pos = (0x1F4, -1, -0xA0), f56 = 0x400, f03 = 0, clears the motion words and f70, sets
- * mask 0x02 of f00, sets fix and fix2 to pos << 16, copies the eight bytes at +0x14 to +0x2C and
- * at +0x54 to +0x5C. Sets f158 and the word at +0x15C to 0x02000200 and 0x200, f15E = 0x4210,
- * calls func_8002F9C4(rec, &f03) and func_800322A8(rec, 0, 0), clears the word at f350 and f09
- * += 1. */
-#ifdef NON_MATCHING
+/* Init: places the object at (0x1F4, -1, -0xA0) facing 0x400, clears its motion words, copies position and rotation to their
+ * saved copies and the position to both fixed-point copies, sets scale 0x200 and colour 0x4210, starts animation 0 and
+ * advances f09. */
 void func_80105C2C(StgRec *r) {
+    St08Words70 *words = (St08Words70 *)((u8 *)r + 0x70); /* PS1-layout */
     s32 fx;
     s32 fz;
     s32 fy;
@@ -1908,16 +1924,17 @@ void func_80105C2C(StgRec *r) {
     r->pos.x = 0x1F4;
     r->pos.y = -1;
     r->pos.z = -0xA0;
-    *(u32 *)((u8 *)r + 0x54) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f54, r->f56, 0, 0);
     r->f56 = 0x400;
     r->f03 = 0;
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x58) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
-    r->f70 = 0;
-    *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
+    /* NEEDED: the original stores this word twice; a cached local of f64 gives 36 differing lines, 296 -> 304 B (f66 is an lvalue macro argument, not a read) */
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
+    STG_SET_HALF_PAIR(r->f58, r->f5A, 0, 0);
+    STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
+    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
+    words->w0 = 0;
+    words->w4 = 0;
     r->f00 |= 2;
     fx = (s32)((u32)r->pos.x << 16);
     ((StgMove *)r)->fix2.x = fx;
@@ -1928,20 +1945,16 @@ void func_80105C2C(StgRec *r) {
     ((StgMove *)r)->fix.z = fz;
     ((StgMove *)r)->fix2.y = fy;
     ((StgMove *)r)->fix.y = fy;
-    /* PS1-layout: +0x2C, +0x14, +0x5C, +0x54, +0x3 */
-    *(Bytes8 *)((u8 *)r + 0x2C) = *(Bytes8 *)((u8 *)r + 0x14);
-    *(Bytes8 *)((u8 *)r + 0x5C) = *(Bytes8 *)((u8 *)r + 0x54);
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    *(u32 *)&r->f158 = 0x02000200;
+    r->f158 = 0x02000200;
     r->f15E = 0x4210;
-    func_8002F9C4((u8 *)r, (u8 *)r + 3);
+    func_8002F9C4((u8 *)r, &r->f03);
     func_800322A8((u8 *)r, 0, 0);
-    *(u32 *)((u8 *)r + 0x350) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f350, r->f352, 0, 0);
     r->f09 += 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105C2C);
-#endif
 
 extern u8 D_800C4C53;
 extern s32 D_800C4C58;
