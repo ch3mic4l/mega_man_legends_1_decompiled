@@ -32,7 +32,8 @@
  * computed value over two adjacent fields where the original stores it as one word (over two halfwords) or one
  * halfword (over two bytes): a variable, an address, a field read, rand() (user ruling 2026-11-10, classes E and
  * C-wide-computed over a pair). The value is evaluated exactly once: PS1, the one store; PC, two plain stores of its
- * halves, the low half to lo_field (the PS1's little-endian order).
+ * halves, the low half to lo_field (the PS1's little-endian order), through an inline function so that no macro
+ * temporary can capture a caller's identifier.
  *
  * All five: PS1 (also PERMUTER and M2CTX) one store with the cast only here, PC plain field stores. Stage code also
  * names them STG_... (include/ovl/stgrec.h). A hand-written cast store stays refused (devicelint D16).
@@ -68,10 +69,17 @@
 #define PS1_SET_BYTE_QUAD(f0, f1, f2, f3, v0, v1, v2, v3) ((f0) = (v0), (f1) = (v1), (f2) = (v2), (f3) = (v3))
 #define PS1_SET_HALF_BYTE_BYTE(h0, b2, b3, v0, v2, v3) ((h0) = (v0), (b2) = (v2), (b3) = (v3))
 #define PS1_SET_BYTE_BYTE_HALF(b0, b1, h2, v0, v1, v2) ((b0) = (v0), (b1) = (v1), (h2) = (v2))
+/* The value and both field addresses are arguments of an inline function: the macro declares no identifier in the
+ * caller's scope, so no caller name can be captured (a temporary the macro declared would be in scope in its own
+ * initialiser). A field of another width does not compile (a negative array size; pc_check's C parser has no _Generic). */
+static inline void ps1_set_half_pair_word_(u16 *lo, u16 *hi, u32 word) { *lo = (u16)word; *hi = (u16)(word >> 16); }
+static inline void ps1_set_byte_pair_half_(u8 *lo, u8 *hi, u32 half) { *lo = (u8)half; *hi = (u8)(half >> 8); }
+#define PS1_HALF_FIELD_(f) ((u16 *)&(f) + 0 * sizeof(char[1 - 2 * (sizeof(f) != 2)]))
+#define PS1_BYTE_FIELD_(f) ((u8 *)&(f) + 0 * sizeof(char[1 - 2 * (sizeof(f) != 1)]))
 #define PS1_SET_HALF_PAIR_WORD(lo_field, hi_field, word) \
-    ({ u32 ps1_word_ = (u32)(word); (lo_field) = (u16)ps1_word_; (hi_field) = (u16)(ps1_word_ >> 16); })
+    ps1_set_half_pair_word_(PS1_HALF_FIELD_(lo_field), PS1_HALF_FIELD_(hi_field), (u32)(word))
 #define PS1_SET_BYTE_PAIR_HALF(lo_field, hi_field, half) \
-    ({ u32 ps1_half_ = (u16)(half); (lo_field) = (u8)ps1_half_; (hi_field) = (u8)(ps1_half_ >> 8); })
+    ps1_set_byte_pair_half_(PS1_BYTE_FIELD_(lo_field), PS1_BYTE_FIELD_(hi_field), (u16)(half))
 #else
 #define PS1_SET_BYTE_QUAD(f0, f1, f2, f3, v0, v1, v2, v3) \
     (*(u32 *)&(f0) = (u32)(u8)(v0) | ((u32)(u8)(v1) << 8) | ((u32)(u8)(v2) << 16) | ((u32)(u8)(v3) << 24))

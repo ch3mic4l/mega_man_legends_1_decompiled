@@ -52,6 +52,42 @@ int main(void) {
     PS1_SET_BYTE_PAIR_HALF(ph.lo, ph.hi, next());
     dump("half", &ph.lo, 2);
     printf("calls %d\n", calls);
+    {   /* a caller's identifier named like the old macros' temporaries, in the value argument (review P2) */
+        u32 ps1_word_ = 0x12345678;
+        u32 ps1_half_ = 0xBEEF;
+        Pw cw; Ph ch;
+        memset(&cw, 0xAA, sizeof cw); memset(&ch, 0xAA, sizeof ch);
+        PS1_SET_HALF_PAIR_WORD(cw.lo, cw.hi, ps1_word_++);
+        PS1_SET_BYTE_PAIR_HALF(ch.lo, ch.hi, ps1_half_++);
+        dump("cword", &cw.lo, 4);
+        dump("chalf", &ch.lo, 2);
+        printf("after %08x %08x\n", (unsigned)ps1_word_, (unsigned)ps1_half_);
+        dump("guards", cw.guard0, 4); dump("guards", cw.guard1, 4);
+        dump("guards", ch.guard0, 2); dump("guards", ch.guard1, 4);
+    }
+    {   /* the same names, and the helpers' parameter names, as field bases; side effects in the value */
+        Pw bw, bw2; Ph bh2, bh3;
+        Pw *ps1_word_ = &bw;
+        Ph *ps1_half_ = &bh2;
+        Pw *lo = &bw2;
+        Ph *hi = &bh3;
+        u32 word = 0x0BADF00D, half = 0x1234;
+        memset(&bw, 0xAA, sizeof bw); memset(&bw2, 0xAA, sizeof bw2);
+        memset(&bh2, 0xAA, sizeof bh2); memset(&bh3, 0xAA, sizeof bh3);
+        PS1_SET_HALF_PAIR_WORD(ps1_word_->lo, ps1_word_->hi, next());
+        PS1_SET_BYTE_PAIR_HALF(ps1_half_->lo, ps1_half_->hi, next());
+        PS1_SET_HALF_PAIR_WORD(lo->lo, lo->hi, word++);
+        PS1_SET_BYTE_PAIR_HALF(hi->lo, hi->hi, half++);
+        dump("bword", &bw.lo, 4);
+        dump("bhalf", &bh2.lo, 2);
+        dump("pword", &bw2.lo, 4);
+        dump("phalf", &bh3.lo, 2);
+        printf("after %08x %08x calls %d\n", (unsigned)word, (unsigned)half, calls);
+        dump("guards", bw.guard0, 4); dump("guards", bw.guard1, 4);
+        dump("guards", bw2.guard0, 4); dump("guards", bw2.guard1, 4);
+        dump("guards", bh2.guard0, 2); dump("guards", bh2.guard1, 4);
+        dump("guards", bh3.guard0, 2); dump("guards", bh3.guard1, 4);
+    }
     dump("guards", q.guard1, 4); dump("guards", h.guard1, 4); dump("guards", bh.guard1, 4);
     dump("guards", w.guard1, 4); dump("guards", ph.guard1, 4);
     dump("guards", w.guard0, 4); dump("guards", ph.guard0, 2);
@@ -64,16 +100,28 @@ def test_pc_expansions_store_the_ps1_bytes(tmp_path):
     src = tmp_path / "t.c"
     src.write_text(PROGRAM)
     exe = tmp_path / "t"
-    r = subprocess.run([CC, "-m64", "-std=gnu99", "-Wall", "-Werror", "-DVERSION_PC", "-I", str(ROOT / "include"),
+    r = subprocess.run([CC, "-m64", "-std=gnu17", "-Wall", "-Werror", "-DVERSION_PC", "-I", str(ROOT / "include"),
                         "-o", str(exe), str(src)], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     out = subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout.splitlines()
-    assert out[:6] == [
+    assert [line for line in out if not line.startswith("guards")] == [
         "quad 80 81 82 2a",          # the bytes of the PS1 word 0x2A828180
         "hbb 00 10 ff 07",           # 0x07FF1000
         "bbh fe 02 01 80",           # 0x800102FE
         "word 65 87 dc fe",          # 0xFEDC8765, low half in lo
         "half 65 87",                # the low halfword of the value
         "calls 2",                   # each computed value evaluated once
+        # review P2: a caller's ps1_word_ / ps1_half_ in the value argument is the caller's own, incremented once
+        "cword 78 56 34 12",
+        "chalf ef be",
+        "after 12345679 0000bef0",
+        # the same names and the helpers' parameter names (lo, hi, word, half) as field bases or values
+        "bword 65 87 dc fe",
+        "bhalf 65 87",
+        "pword 0d f0 ad 0b",
+        "phalf 34 12",
+        "after 0badf00e 00001235 calls 4",
     ]
-    assert all(line.split()[1:] == ["aa"] * (len(line.split()) - 1) for line in out[6:]), out[6:]
+    guards = [line for line in out if line.startswith("guards")]
+    assert len(guards) == 7 + 4 + 8, out
+    assert all(line.split()[1:] == ["aa"] * (len(line.split()) - 1) for line in guards), guards
