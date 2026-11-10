@@ -247,6 +247,18 @@ when a function your lane's own range changed conflicts with master, and name th
       at +0x34A over two byte fields (the computed pair macro covers such stores).
     - Process: the sanitizer suite runs at the merge gate only; a lane's farm test is `--arg steps=pc-check,pc-test-farm`. If Codex is
       out of usage, Opus reviewers review. Decomp work may go to any lane.
+    - Later the same day (questions 21-28):
+      - Allowed: a named computed-word macro over three fields, on the computed-pair terms (every covered field is a real field used
+        on its own elsewhere). The named self-store macro also covers the flags byte at +0, for shl_05 `func_800D8928`, st05
+        `func_80110214` and st17 `func_8010B7A4` only. A NULL guard `p != NULL ? p : PS1_P_LOW(StgRec, 0)` in MATCHING code, through
+        one named macro, when PS1 codegen is unchanged.
+      - A byte the game only ever writes as part of a word clear is a real named field when it sits in the game's own record (the
+        logo state record of `func_80011DA8`; `StgRec` +0x70..+0x77 as eight byte fields, `f74` stays `u8`). `MATRIX` padding stays
+        refused. No st19 byte view that overlaps a sub-record.
+      - `StgRec` +0x36E is two byte fields plus the computed-pair macro (no `u16` with byte views).
+      - st06 `text_8011335C.c` and `text_80113EA0.c` may be merged for same-file frame siblings only if there is no alignment padding
+        at their boundary (measure first).
+      - Refused, stay FUNCTIONAL until the post-1.0 per-kind record types: a whole `StgPos` copy to +0x364 through a view.
   - 2026-11-08, retry16b questions (orchestrator calls from the user's 11-07 "all to C" and earlier rulings):
     - The st13/st14 `func_8010D9F8` tails (entered only through stale jals in copies of st0e spark-ring code): a FUNCTIONAL
       `#ifdef NON_MATCHING` body per symbol that stops on PC through the existing stop path; the PS1 side keeps `INCLUDE_ASM`.
