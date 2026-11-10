@@ -847,7 +847,7 @@ void func_80104078(StgRec *rec) {
     u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
     u8 *o = func_80031518();
 
-    *(u32 *)((u8 *)rec + 0x374) = PS1_A(o); /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(rec->f374, rec->f376, PS1_A(o));
     if (o != 0) {
         PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[0] = 1; /* PS1-layout */
         if (*(s16 *)((u8 *)rec + 0x32E) == 0) { /* PS1-layout */
@@ -1005,7 +1005,7 @@ void func_80104544(StgRec *rec) {
     s32 t;
 
     t = *(u16 *)((u8 *)rec + 0xC) - 1; /* PS1-layout: halfword over f0C/f0D */
-    *(u16 *)((u8 *)rec + 0xC) = t; /* PS1-layout */
+    STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, t);
     if ((s16)t == 0) {
         *(u16 *)((u8 *)rec + 0xC) = 0x80; /* PS1-layout */
         D_80122450 = PS1_A(func_801185BC(PS1_A(rec), 0x14A, 0xA, 0x244, 0));
@@ -1022,7 +1022,7 @@ void func_801045EC(StgRec *rec) {
     s32 t;
 
     t = *(u16 *)((u8 *)rec + 0xC) - 1; /* PS1-layout: halfword over f0C/f0D */
-    *(u16 *)((u8 *)rec + 0xC) = t; /* PS1-layout */
+    STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, t);
     if ((s16)t == 0x1C) {
         PS1_P(StgRec, D_80122450)->f08 = 2;
         PS1_P(StgRec, D_80122454)->f08 = 2;
@@ -1093,7 +1093,7 @@ void func_80104864(ObjHdr *h) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
-    *(u16 *)((u8 *)rec + 0x34A) = rand(); /* PS1-layout */
+    STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand());
     PS1_FN(StgFn, D_8011BF2C[rec->f08])(rec);
     s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     if (rec->fAD != *(u8 *)&rec->fAC) {
