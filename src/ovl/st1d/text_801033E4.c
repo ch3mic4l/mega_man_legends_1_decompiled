@@ -1383,7 +1383,7 @@ void func_80105CC8(StgRec *rec) {
 void func_80105DF4(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     s32 height;
-    s16 pos_y;
+    s32 pos_y;
 
     switch (rec->state) {
     case 0:
