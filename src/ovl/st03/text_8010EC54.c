@@ -887,7 +887,7 @@ void func_8010FE24(ObjHdr *obj) {
     *(Quad4 *)((u8 *)obj + 0x34) = *(Quad4 *)((u8 *)obj + 0x1C); /* PS1-layout */
     *(Bytes8 *)((u8 *)obj + 0x5C) = *(Bytes8 *)((u8 *)obj + 0x54); /* PS1-layout */
     ((StgRec *)obj)->fB4 = 0x808080;
-    *(s16 *)((u8 *)obj + 0xBE) = rand(); /* PS1-layout */
+    ((StgRec *)obj)->fBE = rand();
     PS1_FN(StgFn, D_801171E4[((StgRec *)obj)->f08])((StgRec *)obj);
     RotMatrix((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)obj + 0x8C)); /* PS1-layout */
     scale[0] = 0x200;

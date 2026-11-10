@@ -851,7 +851,7 @@ void Stg_near_actor_step(StgRec *actor) {
         PS1_FN(StgFn, D_80131B9C[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
             ground_y = func_80048E6C((u8 *)actor);
-            *(s16 *)((u8 *)actor + 0x16) = ground_y; /* PS1-layout */
+            actor->pos.y = ground_y;
             actor->f20 = (u32)ground_y << 0x10;
         }
         anim = actor->fAC;
@@ -1154,9 +1154,13 @@ PS1_LAYOUT(StgChoiceTail, 0x1E);
 /* Chooses a state action from D_80131CC8, updating the actor's animation and turn target.
  * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
  * A second random draw from the selected D_80131CD8 row sets the countdown.
- * The actor and table meanings are unknown, so their address names remain. */
+ * The actor and table meanings are unknown, so their address names remain.
+ * FUNCTIONAL: this C was MATCHING with the row address formed before rand() and used once after it (D7, refused 2026-11-07); index at the use: 26 differing lines, 372 vs 364 B.
+ * Kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 93676260e is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_8010A218(StgRec *rec) {
     StgChoiceTail *tail;
+    /* device: row address held across rand() (D7), refused */
     u8 *countdowns = D_80131CD8[0];
     s32 action = D_80131CC8[rand() & 0xF];
 
@@ -1191,6 +1195,9 @@ void func_8010A218(StgRec *rec) {
     }
     tail->countdown = countdowns[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010A218);
+#endif
 
 /* When f362 == 0 and f35C == 0 and f360 == f366: f56 = f352, pos = f354 and fix is recomputed from
  * pos (<< 16). When f362 != 0 and f35C == 0 and f360 == 1: f56 = (f352 + 0x800) & 0xFFF, pos is
@@ -2035,20 +2042,21 @@ u8 func_8010BEA8(StgRec *obj, s32 ahead, s32 margin) {
 
 /* Copies pos, fix and rot into their second copies and sets fAD = fAC. Switch on f08. Case 0 calls
  * func_8010C1C8. Case 1, when D_800C4C51 == 14, switches on D_800C4C58 (some values store 1 to the
- * halfword at +0x34A, others store 0 to sub[1]); when D_800C4C51 == 15 it does f08++. Regardless
- * of the case, func_8010C254 then runs, then func_800322A8(rec, fAC, sub[0]) when fAC != fAD, else
- * func_80032488, and func_8002C8CC(rec, 0x24, 0x200, 0) when f00 has mask 0x02. */
+ * sub.f2/cnt pair, others store 0 to it); when D_800C4C51 == 15 it does f08++. Regardless
+ * of the case, func_8010C254 then runs, then func_800322A8(rec, fAC, sub.flags) when fAC != fAD, else
+ * func_80032488, and func_8002C8CC(rec, 0x24, 0x200, 0) when f00 has mask 0x02. The two callees take
+ * the group as halfwords, hence the casts at the calls. */
 void func_8010BF50(ObjHdr *h) {
-    s16 *sub;
+    StgSub *sub;
 
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    sub = (s16 *)&((StgRec *)h)->sub;
-    ((StgRec *)h)->fAD = (u8)((StgRec *)h)->fAC;
+    sub = &((StgRec *)h)->sub;
+    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
     switch (((StgRec *)h)->f08) {
     case 0:
-        func_8010C1C8((StgRec *)h, sub);
+        func_8010C1C8((StgRec *)h, (s16 *)sub);
         break;
     case 1:
         if (D_800C4C51 == 14) {
@@ -2060,7 +2068,7 @@ void func_8010BF50(ObjHdr *h) {
             case 0x50:
             case 0x7D:
             case 0x3C:
-                *(s16 *)((u8 *)h + 0x34A) = 1; /* PS1-layout: the original stores through the record base, not the sub pointer */
+                STG_SET_BYTE_PAIR(((StgRec *)h)->sub.f2, ((StgRec *)h)->sub.cnt, 1, 0); /* the original stores through the record base, not the sub pointer */
                 break;
             case 0x382:
             case 0x320:
@@ -2070,7 +2078,7 @@ void func_8010BF50(ObjHdr *h) {
             case 0x6E:
             case 0x46:
             case 0x1E:
-                sub[1] = 0;
+                STG_SET_BYTE_PAIR(sub->f2, sub->cnt, 0, 0); /* this one does go through the sub pointer */
                 break;
             }
         } else if (D_800C4C51 == 15) {
@@ -2078,9 +2086,9 @@ void func_8010BF50(ObjHdr *h) {
         }
         break;
     }
-    func_8010C254((StgRec *)h, sub);
+    func_8010C254((StgRec *)h, (s16 *)sub);
     if ((u8)((StgRec *)h)->fAC != ((StgRec *)h)->fAD) {
-        func_800322A8((u8 *)h, (u8)((StgRec *)h)->fAC, sub[0]);
+        func_800322A8((u8 *)h, (u8)((StgRec *)h)->fAC, (s16)sub->flags);
     } else {
         func_80032488((StgRec *)h);
     }

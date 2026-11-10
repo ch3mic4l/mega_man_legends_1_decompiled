@@ -272,6 +272,27 @@ extern u32 D_8011C184[];
 extern s16 D_8011C1C0, D_8011C1C2, D_8011C1C4, D_8011C1C6;
 s32 func_8010C294(StgRec *);
 s32 func_8010C35C(StgRec *);
+/* The sub-record at 0x4E0 as these handlers use it (PS1-layout, the whole +0x4E0..+0x51F extent: a view, since other overlays view StgRec.f4E0 differently): flags at 0, a
+ * frame countdown at 4, a word at 8, a countdown at 0xA, the damage word at 0x14, two countdowns at 0x34 and 0x36, the scene flag at 0x3C, the ground height at 0x3E. */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u16 f02;        /* 0x02 */
+    s16 timer;      /* 0x04 */
+    u16 f06;        /* 0x06 */
+    s16 f08;        /* 0x08 */
+    s16 f0A;        /* 0x0A */
+    u8 pad0C[8];
+    u32 f14;        /* 0x14 */
+    u8 pad18[0x1C];
+    s16 f34;        /* 0x34 */
+    s16 f36;        /* 0x36 */
+    u16 f38;        /* 0x38 */
+    u16 f3A;        /* 0x3A */
+    u16 f3C;        /* 0x3C */
+    s16 ground;     /* 0x3E */
+} StgLiftSub;
+PS1_LAYOUT(StgLiftSub, 0x40);
+#define LIFT_SUB(o) ((StgLiftSub *)((u8 *)(o) + 0x4E0)) /* PS1-layout */
 /* The per-frame state step of an actor slot whose group sits at +0x4E0 (PS1-layout; the twin of func_80102600, whose group is at +0x328, with the state handler row
  * D_8011C184): group flag 0x20 makes flag 0x10 follow func_8003648C on the group's +0x24; with group flag 2, func_8010C35C takes the hit when record bit 7 of +3 or the
  * scene flag in the group halfword +0x3C is set; in stage 0, with hit points above 0 and group flag 0x40 clear, a record that has left the box D_8011C1C0.. (x and z
@@ -280,33 +301,33 @@ s32 func_8010C35C(StgRec *);
  * record (kind 5, 0x80, 0x40) at the position, func_8003187C, func_80047228 and the sound 0xA1, anything else to 3 (flag 0x10) or func_8010C294; the phase byte +0xA
  * clears with the flag. The group halfwords +0xA, +0x34 and +0x36 count down. */
 void func_8010A9C8(StgRec *obj) {
-    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    StgLiftSub *sub = LIFT_SUB(obj);
     StgFx *fx;
 
-    if ((*(u16 *)g & 0x20) && func_8003648C((u8 *)obj + 0x504, (u8 *)obj) != 0) { /* PS1-layout */
-        *(u16 *)g |= 0x10;
+    if ((sub->flags & 0x20) && func_8003648C((u8 *)obj + 0x504, (u8 *)obj) != 0) { /* PS1-layout */
+        sub->flags |= 0x10;
     } else {
-        *(u16 *)g &= 0xFFEF;
+        sub->flags &= 0xFFEF;
     }
-    if ((*(u16 *)g & 2) && ((obj->f03 & 0x80) || Sce_flag_test((u32)*(u16 *)(g + 0x3C)) != 0)) { /* PS1-layout */
+    if ((sub->flags & 2) && ((obj->f03 & 0x80) || Sce_flag_test((u32)sub->f3C) != 0)) {
         func_8010C35C(obj);
     }
     if (Game_stage[0] == 0) {
         u32 dx = obj->pos.x - D_8011C1C0;
         u32 dz = obj->pos.z - D_8011C1C2;
         /* `obj->f6E` is read 2 times: cached in a local it gives 29 differing lines (800 -> 792 B) (formlint) */
-        if (!(*(u16 *)g & 0x40) && obj->f6E > 0 && (dx >= (u32)D_8011C1C4 || dz >= (u32)D_8011C1C6)) {
+        if (!(sub->flags & 0x40) && obj->f6E > 0 && (dx >= (u32)D_8011C1C4 || dz >= (u32)D_8011C1C6)) {
             obj->f09 = 0xB;
-            *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
-            *(u16 *)g |= 0x40;
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
+            sub->flags |= 0x40;
         }
     }
     /* `obj->f09` is read 2 times: cached in a local it gives 46 differing lines (800 -> 796 B) (formlint) */
     PS1_FN(StgFn, D_8011C184[obj->f09])(obj);
-    if (*(u16 *)g & 1) {
+    if (sub->flags & 1) {
         switch (obj->f09) {
         case 4:
-            if (!(*(u16 *)g & 0x10)) {
+            if (!(sub->flags & 0x10)) {
                 obj->f09 = 0xA;
             } else {
                 obj->f09 = 5;
@@ -317,7 +338,7 @@ void func_8010A9C8(StgRec *obj) {
             break;
         case 0:
         case 10:
-            if (!(*(u16 *)g & 0x10)) {
+            if (!(sub->flags & 0x10)) {
                 obj->f09 = 0;
             } else {
                 obj->f09 = 5;
@@ -340,31 +361,31 @@ void func_8010A9C8(StgRec *obj) {
             func_8003187C((u8 *)obj);
             func_80047228(obj, &obj->pos, obj->f0D);
             func_8001A050(0xA1, &obj->pos);
-            *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             goto done;
         case 5:
             obj->f09 = 3;
             break;
         default:
-            if (*(u16 *)g & 0x10) {
+            if (sub->flags & 0x10) {
                 obj->f09 = 3;
             } else {
                 func_8010C294(obj);
             }
             break;
         }
-        *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     done:
-        *(u16 *)g &= 0xFFFE;
+        sub->flags &= 0xFFFE;
     }
-    if (*(s16 *)(g + 0xA) != 0) { /* PS1-layout */
-        *(s16 *)(g + 0xA) -= 1; /* PS1-layout */
+    if (sub->f0A != 0) {
+        sub->f0A -= 1;
     }
-    if (*(s16 *)(g + 0x34) != 0) { /* PS1-layout */
-        *(s16 *)(g + 0x34) -= 1; /* PS1-layout */
+    if (sub->f34 != 0) {
+        sub->f34 -= 1;
     }
-    if (*(s16 *)(g + 0x36) != 0) { /* PS1-layout */
-        *(s16 *)(g + 0x36) -= 1; /* PS1-layout */
+    if (sub->f36 != 0) {
+        sub->f36 -= 1;
     }
 }
 
@@ -377,33 +398,33 @@ void func_8010ACE8(StgRec *rec) {
  * Phase 1 does nothing until the scene flag (record bit 7 of +3, or the flag in +0x51C) is set; then a damage word (low 24 bits of +0x4F4), or a counter below 0 with the mark
  * distance +0x80 at most 0x3BD07, sends the record to state 0xA, phase 0; otherwise a counter at or above 0 counts down, and group flag 0x10 raises group flag 1. */
 void func_8010AD08(StgRec *obj) {
-    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    StgLiftSub *sub = LIFT_SUB(obj);
     s16 count; /* needed narrow: s32 changes 13 lines of the asm and shrinks the function from 248 to 244 B (formlint) */
 
     switch (obj->state) {
     case 0:
         obj->state = 1;
         obj->fAC = 0;
-        *(u16 *)(g + 8) = 0; /* PS1-layout */
-        *(u16 *)(g + 4) = 0xF; /* PS1-layout */
+        sub->f08 = 0;
+        sub->timer = 0xF;
     case 1:
-        if ((obj->f03 & 0x80) || Sce_flag_test(*(u16 *)(g + 0x3C)) != 0) { /* PS1-layout */
-            if (*(u32 *)(g + 0x14) & 0xFFFFFF) { /* PS1-layout */
+        if ((obj->f03 & 0x80) || Sce_flag_test(sub->f3C) != 0) {
+            if (sub->f14 & 0xFFFFFF) {
                 goto leave;
             }
-            count = *(s16 *)(g + 4); /* PS1-layout */
+            count = sub->timer;
             if (count < 0) {
                 if ((u32)obj->f80 <= 0x3BD07) {
                 leave:
                     obj->f09 = 0xA;
-                    *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+                    STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
                     break;
                 }
             } else {
-                *(u16 *)(g + 4) = count - 1; /* PS1-layout */
+                sub->timer = count - 1;
             }
-            if (*(u16 *)g & 0x10) {
-                *(u16 *)g |= 1;
+            if (sub->flags & 0x10) {
+                sub->flags |= 1;
             }
         }
         break;
@@ -417,49 +438,50 @@ void func_8010AD08(StgRec *obj) {
  * phase, when the scene flag (record bit 7 of +3, or the flag in +0x51C) is set and the record is within 0x1FFFF or has a damage word, it goes to state 4, phase 0,
  * and takes the animation back from +0xAD. */
 void func_8010AE00(StgRec *obj) {
-    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    StgLiftSub *sub = LIFT_SUB(obj);
     s32 fast;
-    /* u16 kept: widening `count` to u32/s32 gives 3 differing lines (formlint) */
+    /* u16 kept: widening `count` to u32/s32 gives 5 differing lines (formlint) */
     u16 count;
 
     switch (obj->state) {
     case 0:
         obj->state = 1;
         obj->fAC = 1;
-        fast = *(u16 *)(g + 2) & 1; /* PS1-layout */
+        /* f02 is read twice, not cached: a local gives 10 differing lines, 504 -> 500 B (formlint) */
+        fast = sub->f02 & 1;
         count = (8 >> fast) + (2 >> fast);
-        *(u16 *)(g + 6) = count; /* PS1-layout */
-        *(u16 *)(g + 4) = count; /* PS1-layout */
-        *(s16 *)((u8 *)obj + 0x51A) = (u32)((*(u16 *)(g + 2) & 2) ? 0x200 : -0x200) << fast; /* PS1-layout */
-        *(u16 *)(g + 8) = 0; /* PS1-layout */
+        sub->f06 = count;
+        sub->timer = count;
+        LIFT_SUB(obj)->f3A = (u32)((sub->f02 & 2) ? 0x200 : -0x200) << fast;
+        sub->f08 = 0;
     case 1:
-        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
-        *(u16 *)(g + 4) = count; /* PS1-layout */
+        count = sub->timer - 1;
+        sub->timer = count;
         if ((s16)count <= 0) {
             obj->state = 2;
             obj->f0B++;
-            *(u16 *)(g + 4) = 8; /* PS1-layout */
+            sub->timer = 8;
         }
-        *(u16 *)(g + 0x38) = (*(u16 *)(g + 0x38) + *(u16 *)(g + 0x3A)) & 0xFFF; /* PS1-layout */
+        sub->f38 = (sub->f38 + sub->f3A) & 0xFFF;
         break;
     case 2:
-        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
-        *(u16 *)(g + 4) = count; /* PS1-layout */
+        count = sub->timer - 1;
+        sub->timer = count;
         if ((s16)count < 0) {
-            if (obj->f0B >= 4 && ((obj->f03 & 0x80) || Sce_flag_test(*(u16 *)(g + 0x3C)) != 0)) { /* PS1-layout */
-                *(u16 *)g |= 1;
+            if (obj->f0B >= 4 && ((obj->f03 & 0x80) || Sce_flag_test(sub->f3C) != 0)) {
+                sub->flags |= 1;
             }
             obj->state = 1;
-            *(u16 *)(g + 4) = *(u16 *)(g + 6); /* PS1-layout */
+            sub->timer = sub->f06;
         }
         break;
     }
-    if (((obj->f03 & 0x80) || Sce_flag_test(*(u16 *)(g + 0x3C)) != 0) && /* PS1-layout */
-        ((u32)obj->f80 <= 0x1FFFF || (*(u32 *)(g + 0x14) & 0xFFFFFF))) { /* PS1-layout */
+    if (((obj->f03 & 0x80) || Sce_flag_test(sub->f3C) != 0) &&
+        ((u32)obj->f80 <= 0x1FFFF || (sub->f14 & 0xFFFFFF))) {
         obj->f09 = 4;
-        *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         obj->fAC = obj->fAD;
-        *(u16 *)g &= 0xFFFE;
+        sub->flags &= 0xFFFE;
     }
 }
 
@@ -469,31 +491,33 @@ void func_8010AE00(StgRec *obj) {
  * reports a blocked cell (bits 0xF00), and, when the height has moved more than 0x20 from its second copy, restores the motion block from that copy and turns half round
  * again. Sound 0xD5 plays while +0xA6 is set. */
 void func_8010AFF8(StgRec *obj) {
-    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    StgLiftSub *sub = LIFT_SUB(obj);
+    s32 y;
 
     switch (obj->state) {
     case 0:
         obj->state = 1;
         obj->fAC = 3;
-        *(s16 *)(g + 4) = 0x5A; /* PS1-layout */
-        *(u16 *)(g + 8) = 0; /* PS1-layout */
+        sub->timer = 0x5A;
+        sub->f08 = 0;
     case 1:
-        if ((u32)obj->f80 <= 0x1FFFF || (*(u32 *)(g + 0x14) & 0xFFFFFF)) { /* PS1-layout */
+        if ((u32)obj->f80 <= 0x1FFFF || (sub->f14 & 0xFFFFFF)) {
             obj->f09 = 4;
-            *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             obj->fAC = obj->fAD;
             return;
         }
-        *(u16 *)(g + 4) -= 1; /* PS1-layout */
-        if ((s16)*(u16 *)(g + 4) <= 0) { /* PS1-layout */
-            *(u16 *)g |= 1;
+        sub->timer -= 1;
+        if (sub->timer <= 0) {
+            sub->flags |= 1;
         }
         obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
         func_8002FEA4((u8 *)obj, 0x70, 0, 0);
         if (func_8004B414((u8 *)obj) & 0xF00) {
             obj->f56 = (obj->f56 + 0x800) & 0xFFF;
         }
-        if (obj->pos.y - ((StgMove *)obj)->pos2.y >= 0 ? obj->pos.y - ((StgMove *)obj)->pos2.y >= 0x21 : ((StgMove *)obj)->pos2.y - obj->pos.y >= 0x21) {
+        y = obj->pos.y;
+        if (y - ((StgMove *)obj)->pos2.y >= 0 ? y - ((StgMove *)obj)->pos2.y >= 0x21 : ((StgMove *)obj)->pos2.y - y >= 0x21) {
             ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
             ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
             obj->f56 = (obj->f56 + 0x800) & 0xFFF;
@@ -513,7 +537,7 @@ void func_8010AFF8(StgRec *obj) {
  * the player by func_80031BEC (limit 0x20, kept in +0x66), moves the record (func_8002FEA4 with 0x100), asks func_8004B414, plays the sound 0xD5 while +0xA6 is set, and
  * with the bits 0xF00 goes to state 9, phase 0, animation back from +0xAD. A height more than 0x20 from its second copy restores the motion block from that copy. */
 void func_8010B1C0(StgRec *obj) {
-    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    StgLiftSub *sub = LIFT_SUB(obj);
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *o;
     s32 turn;
@@ -526,14 +550,14 @@ void func_8010B1C0(StgRec *obj) {
         obj->state = 1;
         obj->f0B = 0;
         obj->fAC = 4;
-        *(u16 *)((u8 *)obj + 0x4E8) = 0; /* PS1-layout */
+        LIFT_SUB(obj)->f08 = 0;
     case 1:
-        if (!(*(u16 *)g & 0x10)) {
+        if (!(sub->flags & 0x10)) {
             obj->fAC = obj->fAD;
-            *(u16 *)g |= 1;
+            sub->flags |= 1;
             break;
         }
-        if (*(s16 *)(g + 0x34) == 0 && (u32)obj->f80 <= 0x1FFFFF) { /* PS1-layout */
+        if (sub->f34 == 0 && (u32)obj->f80 <= 0x1FFFFF) {
             o = func_80031518();
             if (o != 0) {
                 o[0] = 1; /* PS1-layout */
@@ -543,21 +567,21 @@ void func_8010B1C0(StgRec *obj) {
                 *(s32 *)(o + 0x1C) = (u32)*(s16 *)(o + 0x14) << 16; /* PS1-layout */
                 *(s32 *)(o + 0x24) = (u32)*(s16 *)(o + 0x18) << 16; /* PS1-layout */
                 *(s32 *)(o + 0x20) = (u32)*(s16 *)(o + 0x16) << 16; /* PS1-layout */
-                *(u16 *)(o + 0x64) = *(u16 *)(g + 2) & 0xFFF; /* PS1-layout */
+                *(u16 *)(o + 0x64) = sub->f02 & 0xFFF; /* PS1-layout */
                 *(s32 *)(o + 0x9C) = 0; /* PS1-layout */
                 *(s32 *)(o + 0xA0) = 0; /* PS1-layout */
                 func_8001A050(0xB2, &obj->pos);
             }
-            if (obj->f0B < PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[(s8)obj->f0D * 16 + 0xB]) { /* PS1-layout */
+            if (obj->f0B < PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 0xB]) { /* PS1-layout */
                 obj->f0B = obj->f0B + 1;
-                *(s16 *)(g + 0x34) = 0x1E; /* PS1-layout */
+                sub->f34 = 0x1E;
             } else {
                 obj->f0B = 0;
-                *(s16 *)(g + 0x34) = 0x78; /* PS1-layout */
+                sub->f34 = 0x78;
             }
-        } else if (*(s16 *)(g + 0x36) == 0 && (u32)obj->f80 <= 0x1FFFF) { /* PS1-layout */
+        } else if (sub->f36 == 0 && (u32)obj->f80 <= 0x1FFFF) {
             obj->f09 = 4;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             obj->fAC = obj->fAD;
             break;
         }
@@ -571,7 +595,7 @@ void func_8010B1C0(StgRec *obj) {
         }
         if (hit & 0xF00) {
             obj->f09 = 9;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             obj->fAC = obj->fAD;
             break;
         }
@@ -592,7 +616,7 @@ void func_8010B1C0(StgRec *obj) {
  * the old height was at or past +0x51E: height = +0x51E, animation 8, counter 3, sound 0xD3, phase 3. Phase 3 counts to below 0, then phase 4 sets the counter 0x19 and counts down:
  * below 0 it sets +0x516 = 0x78 and group flag 1. */
 void func_8010B4B0(StgRec *obj) {
-    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    StgLiftSub *sub = LIFT_SUB(obj);
     s32 y;
     s32 hit;
     s32 count;
@@ -604,12 +628,12 @@ void func_8010B4B0(StgRec *obj) {
         obj->fAC = 6;
         obj->f46 = 0x100;
         obj->f4E = 0x100;
-        *(u16 *)(g + 4) = 0x14; /* PS1-layout */
-        *(u16 *)(g + 8) = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[(s8)obj->f0D * 16 + 0xA]; /* PS1-layout */
-        *(u16 *)(g + 0x3E) = func_80048E6C((u8 *)obj); /* PS1-layout */
+        sub->timer = 0x14;
+        sub->f08 = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 0xA];
+        sub->ground = func_80048E6C((u8 *)obj);
     case 1:
-        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
-        *(u16 *)(g + 4) = count; /* PS1-layout */
+        count = (u16)sub->timer - 1;
+        sub->timer = count;
         if ((s16)count < 0) {
             obj->state = 2;
             obj->fAC = 7;
@@ -622,17 +646,17 @@ void func_8010B4B0(StgRec *obj) {
         func_8002FEA4((u8 *)obj, 0, obj->f46, 0);
         y = obj->pos.y;
         /* f46 is read again, not cached: func_8002FEA4 got the record and may change it (a cached local makes 83 differing lines, 536 -> 544 B) */
-        obj->pos.y = (u16)obj->f180[0].vy + (obj->f46 >> 4);
+        obj->pos.y = obj->f180[0].vy + (obj->f46 >> 4);
         obj->f20 = (u32)(u16)obj->pos.y << 16;
         hit = func_8004B414((u8 *)obj) & 0x1000;
         obj->f46 += obj->f4E;
-        if (hit || y >= *(s16 *)(g + 0x3E)) { /* PS1-layout */
-            top = *(u16 *)(g + 0x3E); /* PS1-layout */
+        if (hit || y >= sub->ground) {
+            top = (u16)sub->ground; /* the (u16) is the asm's lhu */
             obj->state = 3;
             obj->fAC = 8;
             obj->pos.y = top;
             obj->f20 = (u32)top << 16;
-            *(u16 *)(g + 4) = 3; /* PS1-layout */
+            sub->timer = 3;
             func_8001A050(0xD3, &obj->pos);
         } else {
             obj->pos.y = y;
@@ -640,17 +664,17 @@ void func_8010B4B0(StgRec *obj) {
             break;
         }
     case 3:
-        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
-        *(u16 *)(g + 4) = count; /* PS1-layout */
+        count = (u16)sub->timer - 1;
+        sub->timer = count;
         if ((s16)count < 0) {
             obj->state = 4;
-            *(u16 *)(g + 4) = 0x19; /* PS1-layout */
+            sub->timer = 0x19;
     case 4:
-            count = *(u16 *)(g + 4) - 1; /* PS1-layout */
-            *(u16 *)(g + 4) = count; /* PS1-layout */
+            count = (u16)sub->timer - 1;
+            sub->timer = count;
             if ((s16)count < 0) {
-                *(u16 *)(g + 0x36) = 0x78; /* PS1-layout */
-                *(u16 *)g |= 1;
+                sub->f36 = 0x78;
+                sub->flags |= 1;
             }
         }
         break;
@@ -663,7 +687,7 @@ void func_8010B4B0(StgRec *obj) {
  * speeds +0x46 up by +0x4E, and stops when func_8004B414 reports bit 0x2000 or the old height was at or below +0x51E: height = +0x51E, animation 12, counter 0x2D, sound 0xD2, phase 3.
  * Phase 3 plays the sound 0xD4 while +0xA6 is set and counts down: below 0 it sets group flag 1. */
 void func_8010B6C8(StgRec *obj) {
-    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    StgLiftSub *sub = LIFT_SUB(obj);
     s32 y;
     s32 hit;
     s32 count;
@@ -675,12 +699,12 @@ void func_8010B6C8(StgRec *obj) {
         obj->fAC = 10;
         obj->f46 = -0x100;
         obj->f4E = -0x100;
-        *(u16 *)((u8 *)obj + 0x4E4) = 10; /* PS1-layout */
-        *(u16 *)((u8 *)obj + 0x4E8) = 0; /* PS1-layout */
-        *(u16 *)((u8 *)obj + 0x51E) = func_80049448((u8 *)obj); /* PS1-layout */
+        LIFT_SUB(obj)->timer = 10;
+        LIFT_SUB(obj)->f08 = 0;
+        LIFT_SUB(obj)->ground = func_80049448((u8 *)obj);
     case 1:
-        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
-        *(u16 *)(g + 4) = count; /* PS1-layout */
+        count = (u16)sub->timer - 1;
+        sub->timer = count;
         if ((s16)count <= 0) {
             obj->state = 2;
             obj->fAC = 11;
@@ -694,15 +718,15 @@ void func_8010B6C8(StgRec *obj) {
         func_8002FEA4((u8 *)obj, 0, obj->f46, 0);
         y = obj->pos.y;
         /* f46 is read again, not cached: func_8002FEA4 got the record and may change it (a cached local makes 73 differing lines, 516 -> 524 B) */
-        obj->pos.y = (u16)obj->f180[0].vy - (obj->f46 >> 4);
+        obj->pos.y = obj->f180[0].vy - (obj->f46 >> 4);
         obj->f20 = (u32)(u16)obj->pos.y << 16;
         hit = func_8004B414((u8 *)obj) & 0x2000;
         obj->f46 += obj->f4E;
-        if (hit || *(s16 *)((u8 *)obj + 0x51E) >= y) { /* PS1-layout */
-            top = *(u16 *)((u8 *)obj + 0x51E); /* PS1-layout */
+        if (hit || LIFT_SUB(obj)->ground >= y) {
+            top = (u16)LIFT_SUB(obj)->ground; /* the (u16) is the asm's lhu: 1 differing line without it (formlint) */
             obj->state = 3;
             obj->fAC = 12;
-            *(u16 *)((u8 *)obj + 0x4E4) = 0x2D; /* PS1-layout */
+            LIFT_SUB(obj)->timer = 0x2D;
             obj->pos.y = top;
             obj->f20 = (u32)top << 16;
             func_8001A050(0xD2, &obj->pos);
@@ -715,31 +739,15 @@ void func_8010B6C8(StgRec *obj) {
         if (obj->fA6 != 0) {
             func_8001A050(0xD4, &obj->pos);
         }
-        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
-        *(u16 *)(g + 4) = count; /* PS1-layout */
+        count = (u16)sub->timer - 1;
+        sub->timer = count;
         if ((s16)count < 0) {
-            *(u16 *)g |= 1;
+            sub->flags |= 1;
         }
         break;
     }
 }
 
-/* The sub-record at 0x4E0 as these handlers use it (PS1-layout: flags at 0, a frame countdown at 4, a word at 8, the ground height at 0x3E). */
-typedef struct {
-    u16 flags;      /* 0x00 */
-    u16 f02;        /* 0x02 */
-    s16 timer;      /* 0x04 */
-    u16 f06;        /* 0x06 */
-    s16 f08;        /* 0x08 */
-    u8 pad0A[0xA];
-    u32 f14;        /* 0x14 */
-    u8 pad18[0x20];
-    u16 f38;        /* 0x38 */
-    u16 f3A;        /* 0x3A */
-    u16 f3C;        /* 0x3C */
-    s16 ground;     /* 0x3E */
-} StgLiftSub;
-PS1_LAYOUT(StgLiftSub, 0x40);
 /* The same function as st13's func_80112A54 (identical asm: tools/families.py). */
 void func_8010B8CC(StgRec *rec) {
     StgLiftSub *sub;
@@ -859,7 +867,7 @@ void func_8010B9DC(StgRec *rec) {
  * once the height +0x16 reaches +0x3E, puts the record on +0x3E: with +0x6E not positive it copies the height to +0x182, sets group flags 5 and plays sound 0xD3; else phase 3
  * (animation 0x10, counter 0x11). Phases 3 and 4 count +0x4 down; at negative phase 3 goes to 4 (animation 0x13, counter 0x13) and phase 4 sets group flags 5. */
 void func_8010BBF4(StgRec *rec) {
-    u8 *g = (u8 *)rec + 0x4E0; /* PS1-layout */
+    StgLiftSub *sub = LIFT_SUB(rec);
     s16 count; /* needed narrow: s32 changes 8 lines of the asm and shrinks the function from 508 to 504 B (formlint) */
     s16 turn; /* needed narrow: s32 changes 8 lines of the asm (formlint) */
     s16 y; /* needed narrow: s32 changes 8 lines of the asm and shrinks the function from 508 to 496 B (formlint) */
@@ -870,13 +878,13 @@ void func_8010BBF4(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->fAC = 0x12;
-        *(u16 *)(g + 4) = 9; /* PS1-layout */
-        *(u16 *)(g + 8) = 0; /* PS1-layout */
-        *(u16 *)g &= 0xFFFB;
-        *(u16 *)(g + 0x3E) = func_80048E6C((u8 *)rec); /* PS1-layout */
+        sub->timer = 9;
+        sub->f08 = 0;
+        sub->flags &= 0xFFFB;
+        sub->ground = func_80048E6C((u8 *)rec);
     case 1:
-        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
-        *(u16 *)(g + 4) = count; /* PS1-layout */
+        count = sub->timer - 1;
+        sub->timer = count;
         if (count >= 0) {
             turn = 4 - count;
             rec->f46 = turn;
@@ -893,36 +901,36 @@ void func_8010BBF4(StgRec *rec) {
         func_8002FEA4((u8 *)rec, 0, rec->f46, 0);
         hit = func_8004B414((u8 *)rec) & 0x1000;
         rec->f46 += rec->f4E;
-        if (hit || rec->pos.y >= *(s16 *)(g + 0x3E)) { /* PS1-layout */
-            top = *(u16 *)(g + 0x3E); /* PS1-layout */
+        if (hit || rec->pos.y >= sub->ground) {
+            top = (u16)sub->ground; /* the (u16) is the asm's lhu: 1 differing line without it */
             rec->pos.y = top;
             rec->f20 = (u32)top << 16;
             if (rec->f6E <= 0) {
                 rec->f180[0].vy = rec->pos.y;
-                *(u16 *)g |= 5;
+                sub->flags |= 5;
                 func_8001A050(0xD3, &rec->pos);
                 break;
             }
             rec->state = 3;
             rec->fAC = 0x10;
-            *(u16 *)(g + 4) = 0x11; /* PS1-layout */
+            sub->timer = 0x11;
         } else {
             break;
         }
     case 3:
-        y = *(u16 *)(g + 4) - 1; /* PS1-layout */
-        *(u16 *)(g + 4) = y; /* PS1-layout */
+        y = sub->timer - 1;
+        sub->timer = y;
         if (y >= 0) {
             break;
         }
         rec->state = 4;
         rec->fAC = 0x13;
-        *(u16 *)(g + 4) = 0x13; /* PS1-layout */
+        sub->timer = 0x13;
     case 4:
-        y = *(u16 *)(g + 4) - 1; /* PS1-layout */
-        *(u16 *)(g + 4) = y; /* PS1-layout */
+        y = sub->timer - 1;
+        sub->timer = y;
         if (y < 0) {
-            *(u16 *)g |= 5;
+            sub->flags |= 5;
         }
         break;
     }
@@ -932,7 +940,7 @@ void func_8010BBF4(StgRec *rec) {
  * player's position (limit 0x800) / 16, the counter +0x4E4 = 0x10 and +0x4E8 = 0. Phase 1 counts the counter down (group flag 1 at or below 0), turns +0x56 by +0x66 and plays the
  * sound 0xD5 while +0xA6 is set. */
 void func_8010BDF0(StgRec *obj) {
-    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    StgLiftSub *sub = LIFT_SUB(obj);
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 count;
 
@@ -941,13 +949,13 @@ void func_8010BDF0(StgRec *obj) {
         obj->state = 1;
         obj->fAC = 4;
         obj->f66 = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800) >> 4;
-        *(u16 *)((u8 *)obj + 0x4E4) = 0x10; /* PS1-layout */
-        *(u16 *)((u8 *)obj + 0x4E8) = 0; /* PS1-layout */
+        LIFT_SUB(obj)->timer = 0x10;
+        LIFT_SUB(obj)->f08 = 0;
     case 1:
-        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
-        *(u16 *)(g + 4) = count; /* PS1-layout */
+        count = (u16)sub->timer - 1;
+        sub->timer = count;
         if ((s16)count <= 0) {
-            *(u16 *)g |= 1;
+            sub->flags |= 1;
         }
         obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
         if (obj->fA6 != 0) {
@@ -962,7 +970,7 @@ void func_8010BDF0(StgRec *obj) {
  * and takes +0x51E from func_80048E6C. Phase 1 turns +0x56 by +0x66, moves the record by +0x46 (func_8002FEA4), speeds +0x46 up by +0x4E, and lands when func_8004B414 reports bit
  * 0x1000 or the height +0x16 has reached +0x51E: height = +0x51E, animation 8, counter 0xD, sound 0xD3, phase 2. Phase 2 counts the counter down; below 0 it sets group flag 1. */
 void func_8010BED4(StgRec *obj) {
-    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    StgLiftSub *sub = LIFT_SUB(obj);
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 count;
     s32 top;
@@ -974,27 +982,28 @@ void func_8010BED4(StgRec *obj) {
         obj->f66 = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800) >> 4;
         obj->f46 = -0x200;
         obj->f4E = 0x40;
-        *(u16 *)((u8 *)obj + 0x4E4) = 0x10; /* PS1-layout */
-        *(u16 *)((u8 *)obj + 0x4E8) = 0; /* PS1-layout */
+        LIFT_SUB(obj)->timer = 0x10;
+        LIFT_SUB(obj)->f08 = 0;
         func_8001A050(0xD1, &obj->pos);
-        *(u16 *)((u8 *)obj + 0x51E) = func_80048E6C((u8 *)obj); /* PS1-layout */
+        LIFT_SUB(obj)->ground = func_80048E6C((u8 *)obj);
     case 1:
         obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
         func_8002FEA4((u8 *)obj, 0, obj->f46, 0);
         obj->f46 += obj->f4E;
-        if ((func_8004B414((u8 *)obj) & 0x1000) || obj->pos.y >= *(s16 *)(g + 0x3E)) { /* PS1-layout */
-            top = *(u16 *)(g + 0x3E); /* PS1-layout */
+        if ((func_8004B414((u8 *)obj) & 0x1000) || obj->pos.y >= sub->ground) {
+            /* sub->ground is read again here: a local gives 20 differing lines, 412 -> 420 B; the (u16) is the asm's lhu, 1 differing line without it (formlint) */
+            top = (u16)sub->ground;
             obj->state = 2;
             obj->fAC = 8;
             obj->pos.y = top;
             obj->f20 = (u32)top << 16;
-            *(u16 *)(g + 4) = 0xD; /* PS1-layout */
+            sub->timer = 0xD;
             func_8001A050(0xD3, &obj->pos);
     case 2:
-            count = *(u16 *)(g + 4) - 1; /* PS1-layout */
-            *(u16 *)(g + 4) = count; /* PS1-layout */
+            count = (u16)sub->timer - 1;
+            sub->timer = count;
             if ((s16)count < 0) {
-                *(u16 *)g |= 1;
+                sub->flags |= 1;
             }
         }
         break;
@@ -1009,8 +1018,8 @@ extern SVECTOR D_80122458[1];
  * moves the record (func_8002FEA4 with 0x70), asks func_8004B414, plays 0xD5 while +0xA6 is set, and counts down: below 0, or once the record is inside the box, group flag
  * 4 and 1 are set and 0x40 cleared. */
 void func_8010C070(StgRec *obj) {
-    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
-    u16 count;
+    StgLiftSub *sub = LIFT_SUB(obj);
+    s32 count;
     u32 dx, dz;
 
     switch (obj->state) {
@@ -1020,20 +1029,20 @@ void func_8010C070(StgRec *obj) {
         D_80122458[0].vy = 0;
         D_80122458[0].vx = D_8011C1C8[0] + (D_8011C1CC[0] >> 1);
         D_80122458[0].vz = D_8011C1C8[1] + (D_8011C1CC[1] >> 1);
-        *(u16 *)(g + 4) = 0x10; /* PS1-layout */
-        *(u16 *)(g + 8) = 0; /* PS1-layout */
-        *(u16 *)g &= 0xFFFB;
+        sub->timer = 0x10;
+        sub->f08 = 0;
+        sub->flags &= 0xFFFB;
     case 1:
-        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
-        *(u16 *)(g + 4) = count; /* PS1-layout */
+        count = (u16)sub->timer - 1;
+        sub->timer = count;
         if ((s16)count >= 0) {
             obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, D_80122458, obj->f56, 0x80)) & 0xFFF;
             return;
         }
         obj->state = 2;
         obj->fAC = 3;
-        *(u16 *)(g + 8) = 0; /* PS1-layout */
-        *(u16 *)(g + 4) = 0x12C; /* PS1-layout */
+        sub->f08 = 0;
+        sub->timer = 0x12C;
     case 2:
         obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, D_80122458, obj->f56, 0x20)) & 0xFFF;
         func_8002FEA4((u8 *)obj, 0x70, 0, 0);
@@ -1043,10 +1052,10 @@ void func_8010C070(StgRec *obj) {
         }
         dx = obj->pos.x - D_8011C1C8[0];
         dz = obj->pos.z - D_8011C1C8[1];
-        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
-        *(u16 *)(g + 4) = count; /* PS1-layout */
+        count = (u16)sub->timer - 1;
+        sub->timer = count;
         if ((s16)count < 0 || (dx < (u32)D_8011C1CC[0] && dz < (u32)D_8011C1CC[1])) {
-            *(u16 *)g = (*(u16 *)g | 5) & 0xFFBF;
+            sub->flags = (sub->flags | 5) & 0xFFBF;
         }
         break;
     }
@@ -2964,7 +2973,7 @@ void func_80110244(StgRec *rec) {
     rec->f78 = PS1_A(D_8011C880);
     rec->f08 = 1;
     rec->f09 = 0;
-    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the halfword over state (0xA) and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     rec->fB4 = 0x808080;
     func_8011032C(rec);
 }
@@ -3027,7 +3036,7 @@ void func_8011032C(StgRec *obj) {
     PS1_FN(StgFn, D_8011C86C[obj->f09])(obj);
     if (tail->f00 & 1) {
         obj->f09 = 0;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         tail->f00 &= 0xFFFE;
     }
     if (tail->f0A != 0) {
@@ -3457,7 +3466,7 @@ s32 func_80111634(StgRec *rec) {
             rec->f6E = rec->f6E - dmg;
             if (rec->f6E <= 0) {
                 rec->f09 = 1;
-                *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B cleared by one halfword store; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+                STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                 func_8001A050(0xA2, &rec->pos);
             } else {
                 func_8001A050(0xA0, &rec->pos);

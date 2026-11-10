@@ -603,7 +603,7 @@ void func_80101338(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     PS1_FN(StgBytesFn, D_80113E84[obj->f08])((u8 *)obj);
-    *(u32 *)((u8 *)obj + 0x35C) = 0; /* PS1-layout; word store over the halfword pair at 0x35C */
+    STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
 }
 
 

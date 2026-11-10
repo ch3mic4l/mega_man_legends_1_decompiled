@@ -405,8 +405,12 @@ extern u32 D_8011E310[];
 extern s32 D_8011E9B8[3]; /* the scale vector: x here, y = D_8011E9BC, z = D_8011E9C0 (each also stored through its own symbol) */
 extern s32 D_8011E9BC;
 extern s32 D_8011E9C0;
-/* Per-frame step. pos, fix and rot are copied to pos2, fix2 and rot2; fB4 = 0x808080; the halfword at +0xCE = rand(); when the word at +0xBC has mask 0x39000000, sound 0xA3 at pos. The handler D_8011E310[f09] (a table of code addresses) is called with the record. Then the 8 bytes at +0xAC = pos; RotMatrix of rot into the matrix at +0x8C, scaled by 0x200 on each axis through the vector at D_8011E9B8; with mask 2 in f00, func_8002C8CC(rec, 0x50, 0x200, 0); with mask 1 in f00, func_800341BC(pos, 0x50, 0, 0xE000, f01, the block at +0xBC, ((f03 & 0x7F) * 2) | 0x29000000, 0, 0x80). */
+/* Per-frame step. pos, fix and rot are copied to pos2, fix2 and rot2; fB4 = 0x808080; the halfword at +0xCE = rand(); when the word at +0xBC has mask 0x39000000, sound 0xA3 at pos. The handler D_8011E310[f09] (a table of code addresses) is called with the record. Then the 8 bytes at +0xAC = pos; RotMatrix of rot into the matrix at +0x8C, scaled by 0x200 on each axis through the vector at D_8011E9B8; with mask 2 in f00, func_8002C8CC(rec, 0x50, 0x200, 0); with mask 1 in f00, func_800341BC(pos, 0x50, 0, 0xE000, f01, the block at +0xBC, ((f03 & 0x7F) * 2) | 0x29000000, 0, 0x80).
+ * FUNCTIONAL: this C was MATCHING with a hand-written cast halfword store of rand() at +0xCE over the upper half of the s32 field fCC (no halfword field exists).
+ * Kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 6011cbf0b is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_80115A0C(StgRec *r) {
+    /* device: cast halfword store over the upper half of fCC, refused */
     StgMove *m = (StgMove *)r;
     StgPos *pos = &m->pos;
     MATRIX *mat;
@@ -416,7 +420,7 @@ void func_80115A0C(StgRec *r) {
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
     r->fB4 = 0x808080;
     *(s16 *)((u8 *)r + 0xCE) = (s16)rand(); /* PS1-layout: halfword over the upper half of fCC */
-    if (*(u32 *)&r->fBC & 0x39000000) { /* PS1-layout: word over fBC and fBE */
+    if (*(u32 *)((u8 *)r + 0xBC) & 0x39000000) { /* PS1-layout: word over fBC and fBE */
         func_8001A050(0xA3, pos);
     }
     PS1_FN(StgFn, D_8011E310[r->f09])(r);
@@ -434,6 +438,9 @@ void func_80115A0C(StgRec *r) {
         func_800341BC((u8 *)pos, 0x50, 0, 0xE000, r->f01, (u8 *)r + 0xBC, /* PS1-layout */ ((r->f03 & 0x7F) * 2) | 0x29000000, 0, 0x80);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_80115A0C);
+#endif
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80115BD0(StgRec *rec) {
