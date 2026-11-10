@@ -1362,8 +1362,8 @@ static int census_vab_fits(const CensusVab *v, u32 *head, u32 *body) {
         return 1;
     }
     /* PS1-layout: VAB fixed header: the file size +0x0C (word), the program count +0x12 (halfword), little-endian. */
-    size = h[0x0C] | h[0x0D] << 8 | h[0x0E] << 16 | (u32)h[0x0F] << 24;
-    *head = 0xA20u + 0x200u * (h[0x12] | h[0x13] << 8);
+    size = h[0x0C] | (u32)h[0x0D] << 8 | (u32)h[0x0E] << 16 | (u32)h[0x0F] << 24;
+    *head = 0xA20u + 0x200u * (h[0x12] | (u32)h[0x13] << 8);
     *body = size >= *head ? size - *head : 0;
     return *head == v->head && size >= *head && *body == v->body;
 }
