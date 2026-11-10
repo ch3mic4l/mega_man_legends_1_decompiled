@@ -152,6 +152,9 @@ void func_8010C36C(ObjHdr *h) {
         record->f08 = record->f08 + 1;
         break;
     case 4:
+        /* NEEDED (formlint plain variants): reread scene->head.f10 x2 cached in a new local of the field's own type: 16 differing
+         * lines, size 820 -> 816 B.
+         */
         if (scene->head.f10 & 8) {
             record->f58 = record->f58 + 0xA;
         } else {
@@ -242,7 +245,7 @@ void func_8010C6DC(StgRec *obj, s32 *unused_1) {
             }
         }
     }
-    ((StgMove *)obj)->pos.z = (u16)((StgMove *)obj)->pos.z + (u16)obj->f48;
+    ((StgMove *)obj)->pos.z = ((StgMove *)obj)->pos.z + obj->f48;
     ((StgMove *)obj)->fix.z = (s32)((u32)(s32)((StgMove *)obj)->pos.z << 0x10);
     if (*(u8 *)&obj->fAC != obj->fAD) {
         func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
