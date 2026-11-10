@@ -537,6 +537,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | decomp | m7-d16study2 r1: class A2 census and verdicts, measure only (`docs/hard-m7-d16study2.md`), no source change | study done 2026-11-09: 409 sites in 28 groups, whole game 0 word / 1 pair / 27 mixed, macro 19 of 19 MATCH; waits for the user's ruling |
 | decomp | m7-retry22b r1: stage FUNCTIONAL retries st00..st0a, smallest first (12 tried), from `a3499029c`, no master merge | code done 2026-11-09: 5 MATCHING (st05 `func_80117130`, `func_801179D4`, `func_8011049C`; st06 `func_80111EE4`, `func_8010F35C`; macros + typed fields, functests dropped, naming pass), 7 stay FUNCTIONAL (`docs/hard-m7-retry22b.md`), 1 question (st09 `func_80107D28`); farmtest pending |
 | decomp | m7-ciprune1 r1: `tools/ci_prune.sh` (prune ci_local.sh test trees over 2 days old from the mml-ci cache), called from `tools/servbot_farmtest.sh`; tests, docs row, `.gitignore` `.idea/`; on top of m7-retry22b, no master merge | code done 2026-11-09, final farmtest pending |
+| decomp | m7-ciprune1 r2: review P2 fix: `ci_local.sh` writes `<tree>.logs/ci_local.pin` (pid, boot id, start time, sha, tree) for its life; `ci_prune.sh` protects the pinned tree and never resolves a live run's REV again (no valid pin: every candidate of its cache stays); regression with HEAD moved, docs rows | code done 2026-11-10, in review |
 
 ## Coordination point: `game_80037534.c`
 
