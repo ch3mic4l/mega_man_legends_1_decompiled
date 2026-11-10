@@ -6002,3 +6002,11 @@ The five functions this task made MATCHING. No function, global or field name: e
 | `func_8011049C` | `ovl/st05/text_80110214.c` | shortened (step 0 of the `D_80131344` table; `owner` unread) | `dy` to `ground` | none |
 | `func_80111EE4` | `ovl/st06/text_8011146C.c` | shortened | `r` to `rec` | none |
 | `func_8010F35C` | `ovl/st06/text_8010EE38.c` | shortened | `r` to `rec` | none |
+
+## m7-retry25b r1
+
+The functions this task made MATCHING. No function, global or field name: each is a set-up step whose object is not known.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80108394` | `ovl/st06/text_80107B94.c` | shortened (mode 0 of `D_80124958`, same asm as st05 `func_8010A860`) | none (`sub`, `entry18` already readable) | none |
