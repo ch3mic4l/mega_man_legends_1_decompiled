@@ -1184,7 +1184,7 @@ void func_80102088(StgRec *rec) {
 void func_80102D70(StgRec *arg0, StgFx *arg1);
 
 /* Two tables of 4-byte entries: the halfword at +0 and the halfword at +2 are read through their own symbols. */
-void func_80102C7C(StgRec *arg0);
+void Stg_integrate_clamped_velocity(StgRec *arg0);
 
 /* Steps a stage actor whose kind is unknown: contact flags start recoil from
  * the player's yaw or release it with an optional hit effect. Otherwise saves
@@ -1249,7 +1249,7 @@ hit:
         *((u8 *)rec + 0x96) = D_8011754C[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
         *((u8 *)rec + 0x97) = D_8011754E[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     }
-    func_80102C7C(rec);
+    Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
     if (((u32)func_801029E0(rec) << 0x10) != 0) {
@@ -1367,7 +1367,7 @@ void func_80102600(StgRec *rec) {
     }
     *(StgPos32 *)((u8 *)rec + 0x34) = *(StgPos32 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0x2C) = rec->pos; /* PS1-layout */
-    func_80102C7C(rec);
+    Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values); /* PS1-layout */
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
     func_801029E0(rec);
@@ -1506,7 +1506,7 @@ s32 func_801029E0(StgRec *rec) {
 
 /* Velocity step: adds the accelerations f4C/f4E/f50 to the speeds f44/f46/f48, clamps each to +-0x6000 and adds each << 8 to the fixed-point position
  * f1C/f20/f24. The original then rewrites pos unchanged (STG_REWRITE_HALF). */
-void func_80102C7C(StgRec *rec) {
+void Stg_integrate_clamped_velocity(StgRec *rec) {
     rec->f44 += rec->f4C;
     rec->f46 += rec->f4E;
     rec->f48 += rec->f50;

@@ -1925,7 +1925,7 @@ void func_8010FBB8(StgRec *rec) {
     rec->f08++;
 }
 
-void func_801107AC(StgRec *arg0);
+void Stg_integrate_clamped_velocity(StgRec *arg0);
 void func_801108A0(StgRec *arg0, StgFx *arg1);
 
 /* When f9C has mask 0x20000000: f44 = (-rsin(player yaw) * 0x20) >> 4, f46 = -0x1000, f48 =
@@ -1936,7 +1936,7 @@ void func_801108A0(StgRec *arg0, StgFx *arg1);
  * sequence (and return) when f7C != 0; when f03 has mask 0x01, f7C = 0. Then: the fix words at +0x1C are copied to
  * +0x34 and pos
  * to +0x2C, f8C = 0x2C808080, the bytes at +0x96 and +0x97 = D_80115E48 and D_80115E4A when f03
- * has mask 0x80, else D_80115E30 and D_80115E32, indexed by (s8)f0F * 2. func_801107AC(rec),
+ * has mask 0x80, else D_80115E30 and D_80115E32, indexed by (s8)f0F * 2. Stg_integrate_clamped_velocity(rec),
  * func_80030150 on (+0x34, +0x2C) and on (+0x1C, +0x14). When func_80110510(rec) is nonzero (the
  * result << 0x10): f08 = 3, f0D = 0. When (u8)f0C >= 0x96: f08 = 3, f0D = 0; else f0C +=
  * 1. Last: the halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y - 0x10, pos.z, and the byte at +0x76
@@ -2007,7 +2007,7 @@ void func_8010FDB0(StgRec *rec) {
         *((u8 *)rec + 0x96) = D_80115E30[(s8)rec->f0F * 2]; /* PS1-layout */
         *((u8 *)rec + 0x97) = D_80115E32[(s8)rec->f0F * 2]; /* PS1-layout */
     }
-    func_801107AC(rec);
+    Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
     if ((func_80110510(rec) << 0x10) != 0) {
@@ -2072,7 +2072,7 @@ extern s16 D_800B5206[];
  * Bit 0x20000000 starts a throw along the player's yaw (speeds +0x44/+0x48 = -sin/-cos * 32 >> 4, +0x46 = -0x1000, states +8 and +0xA = 1, +0x4E = 0x200).
  * Else any hit flag (0x1C000000 in state 1, 0x1A000000 in state 0) ends the record: effect func_801108A0, byte +0 = 0 and func_800318D8. Otherwise
  * the shape bytes +0x96/+0x97 come from the frame tables (as in func_8010F47C) while the speeds +0x44/+0x48 are not both 0, +0x34/+0x2C take the
- * positions, func_801107AC steps, func_80110510 may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
+ * positions, Stg_integrate_clamped_velocity steps, func_80110510 may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
  * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code, written out at each of its three places (a goto to one copy does not match).
  * The same function as st00's func_8010F9F4 (identical asm: tools/families.py). */
 void func_80110130(StgRec *rec) {
@@ -2125,7 +2125,7 @@ void func_80110130(StgRec *rec) {
     }
     *(StgPos32 *)((u8 *)rec + 0x34) = *(StgPos32 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0x2C) = rec->pos; /* PS1-layout */
-    func_801107AC(rec);
+    Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values); /* PS1-layout */
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
     func_80110510(rec);
@@ -2266,7 +2266,7 @@ s32 func_80110510(StgRec *rec) {
 
 /* Velocity step: adds the accelerations f4C/f4E/f50 to the speeds f44/f46/f48, clamps each to +-0x6000 and adds each << 8 to the fixed-point position
  * f1C/f20/f24. The original then rewrites pos unchanged (STG_REWRITE_HALF). */
-void func_801107AC(StgRec *rec) {
+void Stg_integrate_clamped_velocity(StgRec *rec) {
     rec->f44 += rec->f4C;
     rec->f46 += rec->f4E;
     rec->f48 += rec->f50;
