@@ -458,7 +458,6 @@ void func_80115078(ObjHdr *obj) {
 /* ORs 6 into f00, calls func_8002F9C4(r, 0), sets f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f78, f10, f44, f46, f48, f4C,
  * f4E and f50 to 0, calls func_800322A8(r, 0x10, 0). When the byte f0C is not 0xFF f08 += 1; otherwise f08 = 6 (the word at +0x8 is cleared first).
  * Finally clears the word at +0xC (f0C..f0F). */
-#ifdef NON_MATCHING
 void func_80115128(StgRec *r) {
     u8 v;
 
@@ -476,18 +475,15 @@ void func_80115128(StgRec *r) {
     r->f4E = 0;
     r->f50 = 0;
     func_800322A8((u8 *)r, 0x10, 0);
-    if (*(u8 *)&r->f0C != 0xFF) {
+    if ((u8)r->f0C != 0xFF) {
         v = r->f08 + 1;
     } else {
         v = 6;
-        *(u32 *)((u8 *)r + 0x8) = 0; /* PS1-layout: a word over f08..f0B */
+        STG_SET_BYTE_QUAD(r->f08, r->f09, r->state, r->f0B, 0, 0, 0, 0);
     }
     r->f08 = v;
-    *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
+    STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115128);
-#endif
 
 /* Calls func_80032488(r) and func_8002FEA4(r, 0x61, 0, 0), increments f0F and does f08 += 1 when f0F was 0x2D. */
 void func_801151D8(StgRec *r) {
