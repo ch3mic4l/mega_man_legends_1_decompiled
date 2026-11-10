@@ -1123,29 +1123,26 @@ PS1_LAYOUT(Stg00Fx, 8);
  * for func_80036478 on +0x36C). The halfword pos.w moves to +0x37C and +0x37E = 4. By f03: 0 grounds the record; 1 with its scene flag
  * (+0x37C) clear hides it (f09 = 4, state 0xFF, flag bit 1 off, group flags +0x40 set and 2, 4 off); 1 with the flag set and any other
  * value ground it. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the st09 func_801088B0 body (typed effect clears), 6 differing lines / score 130; the asm reads the kind byte before the
- * +0x34C store and the table word before the effect clears, which C only gets with a carry temp (refused 2026-11-02). Equivalence:
- * src/pc/functest/st00_func_80104A08.c (pc_functest). */
 void func_80104A08(StgRec *actor) {
     s32 hit_points;
-    Stg00Fx *effect = (Stg00Fx *)((u8 *)actor + 0x35C); /* PS1-layout: the embedded object passed to func_800341BC */
+    Stg00Fx *effect;
 
     actor->f54 = 0;
     actor->f58 = 0;
-    *(u32 *)((u8 *)actor + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, NULL);
     actor->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
     actor->sub.flags = 0xE;
-    *(u32 *)((u8 *)actor + 0x34C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(actor->sub.f4, actor->sub.f6, 0, 0);
+    STG_SET_HALF_PAIR(actor->f350, actor->f352, 0, 0);
+    effect = (Stg00Fx *)((u8 *)actor + 0x35C); /* PS1-layout: the effect object at +0x35C (both words cleared), handed to func_800341BC elsewhere */
     effect->w0 = 0;
     effect->w4 = 0;
     func_80036478((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
-    *(s16 *)((u8 *)actor + 0x37E) = 4; /* PS1-layout */
-    *(s16 *)((u8 *)actor + 0x37C) = actor->pos.w; /* PS1-layout */
+    actor->f37E = 4;
+    actor->f37C = actor->pos.w;
     actor->pos.w = 0;
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
     actor->f78 = PS1_A(D_8011BF50);
@@ -1159,11 +1156,11 @@ void func_80104A08(StgRec *actor) {
         actor->f20 = (u32)(s32)actor->pos.y << 16;
         actor->f08 = 1;
         actor->f09 = 0;
-        *(u16 *)((u8 *)actor + 0xA) = 0; /* PS1-layout: the state byte and the one after it */
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
         func_800322A8((u8 *)actor, 0, 0);
         break;
     case 1:
-        if (Sce_flag_test(*(u16 *)((u8 *)actor + 0x37C)) == 0) { /* PS1-layout */
+        if (Sce_flag_test((u16)actor->f37C) == 0) {
             actor->f08 = 1;
             actor->f09 = 4;
             actor->state = 0xFF;
@@ -1179,16 +1176,13 @@ void func_80104A08(StgRec *actor) {
         actor->f20 = (u32)(s32)actor->pos.y << 16;
         actor->f08 = 1;
         actor->f09 = 1;
-        *(u16 *)((u8 *)actor + 0xA) = 0; /* PS1-layout: the state byte and the one after it */
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
         func_800322A8((u8 *)actor, 0, 0);
         actor->f66 = 0;
         break;
     }
     actor->f15E = 0x4210;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80104A08);
-#endif
 
 extern u32 D_8011BF38[];
 s32 func_8003648C(void *, u8 *);
