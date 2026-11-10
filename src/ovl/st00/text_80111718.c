@@ -1717,7 +1717,10 @@ void func_80113BF0(StgRec *rec) {
     rec->f38.z = src->f38.z;
 }
 
-/* Spawns a kind-1 effect (sub-kind 4) at the record's f38 x and z, y 0. */
+/* Spawns a kind-1 effect (sub-kind 4) at the record's f38 x and z, y 0.
+ * FUNCTIONAL: the stores in the original's order (f1E clear, then the f38.x copy) build a nop after the f38.x load, 108 B vs 104 B
+ * (the load cannot rise above the f1E store); f1C first matches but swaps two independent stores (review m7-retry22a r1). */
+#ifdef NON_MATCHING
 void func_80113C30(StgRec *rec) {
     StgFx *fx;
     fx = (StgFx *)func_80031618();
@@ -1727,13 +1730,16 @@ void func_80113C30(StgRec *rec) {
         fx->f3 = 0;
         fx->f0C = 4;
         fx->f0D = 0;
-        fx->f1C = rec->f38.x; /* before the independent f1E clear: field order (ruling 2026-11-02) */
         fx->f1E = 0;
+        fx->f1C = rec->f38.x;
         fx->f20 = rec->f38.z;
         fx->f08 = 0;
         fx->f09 = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80113C30);
+#endif
 
 /* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x182 or + 0x182 by a random bit, y is f38.y + (rand() & 0x1FF) - 0xCF,
  * z is f38.z - 0x40 or + 0x40 by a random bit. The first rand() result is not used. */

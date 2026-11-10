@@ -1209,3 +1209,4 @@ void functest_st0a_func_8010DD20(void);
 void functest_st0b_func_8011285C(void);
 void functest_st0d_func_8010A670(void);
 void functest_st0d_func_8010BB48(void);
+void functest_st00_func_80113C30(void);
