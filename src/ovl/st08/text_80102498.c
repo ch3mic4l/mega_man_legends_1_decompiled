@@ -1809,7 +1809,7 @@ void func_80105718(StgRec *rec) {
             ((StgMove *)rec)->pos.z = ((rsin((s32)((u32)((s8)rec->f0E + 8) << 7)) * 0x28) >> 0xC) + 0x300;
             *(u16 *)((u8 *)rec + 0x34A) -= 0x80; /* PS1-layout: sub.f2 and sub.cnt */
             if ((s8)rec->f0E >= 0x10) {
-                *(u16 *)((u8 *)rec + 0x34A) = 0xC00; /* PS1-layout */
+                STG_SET_BYTE_PAIR(rec->sub.f2, rec->sub.cnt, 0, 0xc);
                 ((StgMove *)rec)->pos.z = 0x2D8;
                 rec->f0F++;
             }
@@ -1827,7 +1827,7 @@ void func_80105718(StgRec *rec) {
             ((StgMove *)rec)->pos.z = ((rsin((s32)((u32)((s8)rec->f0E + 0x18) << 7)) * 0x28) >> 0xC) + 0x300;
             *(u16 *)((u8 *)rec + 0x34A) -= 0x80; /* PS1-layout */
             if ((s8)rec->f0E >= 0x10) {
-                *(u16 *)((u8 *)rec + 0x34A) = 0x400; /* PS1-layout */
+                STG_SET_BYTE_PAIR(rec->sub.f2, rec->sub.cnt, 0, 0x4);
                 ((StgMove *)rec)->pos.z = 0x328;
                 rec->f0F = 0;
             }
