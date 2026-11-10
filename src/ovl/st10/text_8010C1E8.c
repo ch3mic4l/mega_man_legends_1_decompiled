@@ -686,7 +686,7 @@ void func_8010CCFC(StgRec *obj) {
         p = obj->f38;
         p.y -= 0x2D;
         func_800341BC((u8 *)&p, 0x28, 0, 0x8000, obj->f01, (u8 *)obj + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
-        *(u32 *)&obj->f48 = 0;
+        STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
     }
 }
 
@@ -821,7 +821,7 @@ void func_8010D108(StgRec *rec) {
         /* fallthrough */
     case 2:
         if ((s8)rec->f0F != rec->f0B) {
-            *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
+            STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
             *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout */
             *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */
             *(u32 *)((u8 *)rec + 0x24) = 0; /* PS1-layout */
@@ -852,7 +852,7 @@ void func_8010D108(StgRec *rec) {
         if (!(D_80098A58 & 0x08000000)) {
             rec->f09 = 0;
             rec->state = 0;
-            *(u32 *)&rec->f48 = 0;
+            STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
         }
         break;
     default:
@@ -903,7 +903,7 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010C1E8", func_8010D2AC);
 /* The matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixZ((D_8011497C[f0B & 7] as a halfword) >> 2, the matrix at 0x18); RotMatrixY(f0B << 6, the matrix at 0x18). */
 void func_8010D384(StgRec *obj) {
     /* the MATRIX at 0x18 is set to identity with word stores, as the original does */
-    *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
     *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
@@ -930,7 +930,7 @@ void func_8010D410(StgRec *record) {
 
     switch (record->f09) {
     case 0:
-        *(s32 *)((u8 *)record + 0x4C) /* PS1-layout */ = 0x200000;
+        STG_SET_HALF_PAIR(record->f4C, record->f4E, 0, 0x20);
         record->f09 = 1;
         *(s32 *)((u8 *)record + 0x48) /* PS1-layout */ = (s32)((u32)(s32)record->f38.y << 0x10);
         /* fallthrough */
@@ -950,11 +950,11 @@ void func_8010D410(StgRec *record) {
             obj->f03 = 0;
             obj->f08 = 1;
             obj->f09 = 0;
-            *(s32 *)((u8 *)obj + 0x48) /* PS1-layout */ = 0;
-            *(s32 *)((u8 *)obj + 0x4C) /* PS1-layout */ = 0;
+            STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+            STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0);
             func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
             /* the matrix is initialised by word stores (the first word over the halfwords of the matrix row); splitting the first word into the named matrix halfword stores changes code and size */
-            *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+            STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
             *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
             *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
             *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
@@ -969,7 +969,7 @@ void func_8010D410(StgRec *record) {
             return;
         }
         /* the matrix is initialised by word stores (the first word over the halfwords of the matrix row); splitting the first word into the named matrix halfword stores changes code and size */
-        *(u32 *)((u8 *)record + 0x18) = 0x1000; /* PS1-layout */
+        STG_SET_HALF_PAIR(record->pos.z, record->pos.w, 0x1000, 0);
         *(u32 *)((u8 *)record + 0x1C) = 0; /* PS1-layout */
         *(u32 *)((u8 *)record + 0x20) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)record + 0x24) = 0; /* PS1-layout */
@@ -1037,7 +1037,7 @@ void func_8010D758(ObjHdr *h) {
     p = obj->f38;
     p.y -= 0x2D;
     func_800341BC((u8 *)&p, 0x32, 0, 0x8000, obj->f01, (u8 *)obj + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
-    *(u32 *)&obj->f48 = 0;
+    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
 }
 
 extern u8 D_8011499C[];
@@ -1054,7 +1054,7 @@ void func_8010D818(StgRec *obj) {
     *(s32 *)((u8 *)obj + 0x44) = saved; /* PS1-layout */
     func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
     /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
-    *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
     *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
@@ -1065,8 +1065,8 @@ void func_8010D818(StgRec *obj) {
     RotMatrixY((u32)(s32)(s8)obj->f0F << 0xA, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
     obj->f40 = 0x808080;
     obj->f10 = (s32)PS1_A(D_8011499C);
-    *(s32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)obj + 0x4C) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0);
     obj->f08++;
 }
 
@@ -1175,7 +1175,7 @@ void func_8010DBD0(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     PS1_FN(StgFn, D_801149A8[rec->f08])(rec);
-    *(u32 *)&rec->f48 = 0;
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
 }
 
 extern u8 D_801149B4[];
@@ -1207,7 +1207,7 @@ void func_8010DC1C(StgRec *obj) {
         obj->f00 = flags | 6;
         func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
         /* the matrix is initialised by word stores (the first word over the halfwords of the matrix row); splitting the first word into the named matrix halfword stores changes code and size */
-        *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+        STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
         *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
         *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
         *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
@@ -1236,7 +1236,7 @@ void func_8010DC1C(StgRec *obj) {
         *(u8 *)((u8 *)obj + 0x23) = D_80114A40[obj->f03][1]; /* PS1-layout */
         *(s16 *)((u8 *)obj + 0x24) = D_80114A40[obj->f03][2]; /* PS1-layout */
         *(u16 *)((u8 *)obj + 0x26) = D_80114A40[obj->f03][3]; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x18) = 0x808080; /* PS1-layout; the store order of 0x18/0x1C/0x1E/0x20 is the one that matches */
+        STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x8080, 0x80); /* the store order of 0x18/0x1C/0x1E/0x20 is the one that matches */
         *(s16 *)((u8 *)obj + 0x1C) = obj->f38.x; /* PS1-layout */
         *(s16 *)((u8 *)obj + 0x1E) = obj->f38.y; /* PS1-layout */
         *(s16 *)((u8 *)obj + 0x20) = obj->f38.z; /* PS1-layout */
@@ -1251,8 +1251,8 @@ void func_8010DC1C(StgRec *obj) {
         }
     }
     obj->f10 = (s32)PS1_A(D_801149B4);
-    *(s32 *)((u8 *)obj + 0x48) /* PS1-layout */ = 0;
-    *(s32 *)((u8 *)obj + 0x4C) /* PS1-layout */ = 0;
+    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0);
     obj->f08++;
 }
 
