@@ -269,9 +269,9 @@ void func_801205C4(StgRec *r) {
     *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
     r->f54 = 0;
     r->f58 = 0;
-    *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
+    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
     r->f00 |= 6;
@@ -338,8 +338,8 @@ void func_801207D4(StgRec *r) {
     switch (sw) {
     case 0:
         r->state = (u8)(st + 1);
-        *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
-        *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
+        STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
+        STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(r)) {
@@ -442,10 +442,10 @@ void func_80120AAC(ObjHdr *h) {
     case 0:
         r->f0C = 0;
         r->f0D = 0;
-        *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout: a word over f64/f66 */
+        STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
         r->f54 = 0;
         r->f58 = 0;
-        *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout: a word over f64/f66, stored twice as the original does */
+        STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0); /* stored twice as the original does */
         r->f70 = 0;
         *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
         r->fB4 = 0x808080;
