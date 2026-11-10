@@ -949,7 +949,7 @@ void func_8010616C(StgRec *rec) {
     StgTail348 *sub;
     s32 hit;
     s32 turn; /* s32 holding the s16 result: an s16 local costs a move in the abs */
-    s16 y;
+    s32 y;
 
     sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the tail of the record */
     pl = (PL_WORK *)D_800B51B0;
@@ -970,7 +970,7 @@ void func_8010616C(StgRec *rec) {
             sub->flags |= 1;
             return;
         }
-        turn = (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f66);
+        turn = (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f66); /* NEEDED: the (s16); without it 7 lines differ (556 -> 548 B), formlint */
         if (turn < 0) {
             turn = -turn;
         }
