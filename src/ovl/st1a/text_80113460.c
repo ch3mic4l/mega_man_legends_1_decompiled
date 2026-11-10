@@ -2360,21 +2360,16 @@ void func_80117950(StgRec *record, s32 cur) {
     }
 }
 
-/* f00 |= 2 (mask 0x02), func_8002F9C4(rec, 0), f158 = 0x02000200, the word over f15C and f15E =
- * 0x200 and then f15E = 0x4210, f78 = 0. */
-#ifdef NON_MATCHING
+/* f00 |= 2 (mask 0x02), func_8002F9C4(rec, 0), f158 = 0x02000200, f15C = 0x200 with f15E = 0 (one word in
+ * the original) and then f15E = 0x4210, f78 = 0. */
 void func_80117AB4(StgRec *record) {
     record->f00 = (u8) (record->f00 | 2);
     func_8002F9C4((u8 *)record, 0);
     record->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)record + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+    STG_SET_SCALEZ_COLOUR(record, 0x200, 0);
     record->f15E = 0x4210;
     record->f78 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117AB4);
-#endif
 
 /* Initializes a record through func_80117AB4, advances its phase byte f08,
  * then passes the record and owner to func_80118138. Used as a two-argument
