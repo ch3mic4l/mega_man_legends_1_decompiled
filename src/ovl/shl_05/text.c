@@ -130,6 +130,7 @@ void Shl05_initialize_shot(StgRec *shot) {
     shot->f0E &= 0xFB;
     shot->f08++;
     func_8001A050(0x127, &shot->pos);
+    /* NEEDED: the asm tests only the low halfword of the result (sll 16); without the (s16): 3 differing lines, 616 -> 612 B (formlint) */
     if ((s16)Shl05_resolve_shot_contact(shot) != 0) {
         shot->f08 = 3;
         shot->f0D = 0;
