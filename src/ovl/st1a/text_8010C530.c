@@ -862,7 +862,7 @@ void func_8010DC90(void *arg) {
  * calls func_800341BC(rec + 0x360, 0x50, 0, 0x8000, f01, rec + 0x368, the word at +0x378 |
  * 0x04080000, 0x800000, 0). */
 void func_8010DD24(StgRec *r) {
-    *(u32 *)((u8 *)r + 0x368) = 0; /* PS1-layout: a word over f368 and f36A */
+    STG_SET_HALF_PAIR(r->f368, r->f36A, 0, 0);
     *(StgPos *)((u8 *)r + 0x360) /* PS1-layout */ = ((StgMove *)r)->pos;
     r->f362 = r->f362 - 0x50;
     func_800341BC((u8 *)r + 0x360 /* PS1-layout: the address of record +0x360 passed to func_800341BC as a byte pointer */, 0x50, 0, 0x8000, r->f01, (u8 *)r + 0x368 /* PS1-layout: the address of record +0x368 (f368) passed to func_800341BC as a byte pointer */, *(u32 *)((u8 *)r + 0x378) /* PS1-layout: a word over f378 and f37A */ | 0x04080000, 0x800000, 0);
@@ -1350,10 +1350,10 @@ void Stg_ground_obj_init(StgRec *rec) {
     rec->f35C = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xC];
     rec->f354.w = 0;
     rec->f35E = 0;
-    *(u32 *)((u8 *)rec + 0x368) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f368, rec->f36A, 0, 0);
     *(u32 *)((u8 *)rec + 0x36C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x378) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x37C) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f378, rec->f37A, 0, 0);
+    STG_SET_HALF_PAIR(rec->f37C, rec->f37E, 0, 0);
     rec->f350 = 0;
     *(StgPos *)((u8 *)rec + 0x398) = rec->pos; /* PS1-layout */
 }
@@ -2106,7 +2106,7 @@ void func_8010FFD8(ObjHdr *hdr) {
     r->f15E = 0x4210;
     r->f3B2 = rand();
     PS1_FN(StgFnU8, D_80131F14[r->f08])((u8 *)r);
-    *(u32 *)((u8 *)r + 0x350) = 0; /* PS1-layout: a word over f350 and f352 */
+    STG_SET_HALF_PAIR(r->f350, r->f352, 0, 0);
 }
 
 extern u8 D_80131F74[];
