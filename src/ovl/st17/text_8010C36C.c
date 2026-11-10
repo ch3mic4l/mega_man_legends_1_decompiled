@@ -1939,28 +1939,21 @@ void func_8010F35C(ObjHdr *h) {
  * and then f15E = 0x4210, f78 = 0, f0C = 0, f44 = 0, f48 = 0, stores func_80105A0C(rec, 1, record_bytes +
  * 8) in the word at record_bytes + 0 and func_80105A0C(rec, 1, record_bytes + 0x50) in the word at record_bytes + 4, calls
  * func_800322A8(rec, 0, 0) and does f08++. */
-#ifdef NON_MATCHING
 void func_8010F41C(StgRec *obj, s32 *h) {
-    u8 *record_bytes = (u8 *)h;
     obj->f00 |= 2;
     func_8002F9EC((u8 *)obj, (u8 *)0);
     obj->f158 = 0x0C000C00;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0xC00; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(obj, 0xC00, 0);
     obj->f15E = 0x4210;
     obj->f78 = 0;
     obj->f0C = 0;
     obj->f44 = 0;
     obj->f48 = 0;
-    *(s32 *)record_bytes = func_80105A0C(obj, 1, /* PS1-layout */ record_bytes + 8 /* PS1-layout */);
-    /* PS1-layout: views of the enclosing records at 0x50 */
-    *(s32 *)(record_bytes + 4) = func_80105A0C(obj, 1, /* PS1-layout */ record_bytes + 0x50 /* PS1-layout */);
+    h[0] = func_80105A0C(obj, 1, h + 2);
+    h[1] = func_80105A0C(obj, 1, h + 0x14);
     func_800322A8((u8 *)obj, 0, 0);
     obj->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010F41C);
-#endif
 
 extern u8 D_800C4C51;
 
