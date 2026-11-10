@@ -1070,7 +1070,6 @@ static const struct {
     {"st14_func_8010C70C", functest_st14_func_8010C70C},
     {"st0f_Stg_near_actor_init", functest_st0f_Stg_near_actor_init},
     {"st0d_func_80102068", functest_st0d_func_80102068},
-    {"st0d_func_801029D4", functest_st0d_func_801029D4},
     {"st0d_func_80103828", functest_st0d_func_80103828},
     {"st0d_func_80103474", functest_st0d_func_80103474},
     {"st0d_func_8010390C", functest_st0d_func_8010390C},

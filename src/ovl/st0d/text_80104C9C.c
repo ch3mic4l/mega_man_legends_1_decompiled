@@ -166,7 +166,7 @@ void func_80102864(void *arg0, StgInitB *arg1, s32 arg2);
 void func_80102168(StgRec *arg0, s32 arg1, StgInitA *arg2);
 extern u32 D_8010D570[];
 extern u32 D_8010D5A8[];
-void func_801036E0(u8 *, void *);
+void func_801036E0(u8 *, u8 *);
 extern u32 D_8010D5D8[];
 typedef void StgFn3(StgRec *, s32 *, u8 *);
 void func_801029D4(ObjHdr *h);

@@ -1541,7 +1541,7 @@ void func_8010288C(u8 *rec, void *cur) {
     scripts->f10 = scripts->fF;
 }
 
-void func_801036E0(u8 *, void *);
+void func_801036E0(u8 *, u8 *);
 extern u32 D_8010D5D8[];
 
 typedef void StgFn3(StgRec *, s32 *, u8 *);
@@ -1549,32 +1549,25 @@ typedef void StgFn3(StgRec *, s32 *, u8 *);
 /* Per frame. Copies pos, fix and rot to pos2, fix2 and rot2 and sets fAD = fAC, then calls the
  * handler D_8010D5D8[f03](rec, D_800C4C48, the sub-record at +0x4E0) and func_801036E0(rec, that
  * sub-record). When fAC now differs from fAD, calls func_800322A8(rec, fAC, the halfword at
- * +0x4E2) and returns; otherwise calls func_80032488(h).
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
-#ifdef NON_MATCHING
+ * +0x4E2, StgInitA f02) and returns; otherwise calls func_80032488(h). */
 void func_801029D4(ObjHdr *h) {
-    /* device: early address held across calls (D7), refused */
-    u8 animation;
-    u8 *init;
+    u32 animation;
+    u8 *init; /* the sub-record f4E0, passed unchanged to both calls (2026-11-08 ruling: a typed pointer passed to two calls) */
 
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    ((StgRec *)h)->fAD = (u8)((StgRec *)h)->fAC;
-    init = (u8 *)h + 0x4E0; /* PS1-layout: sub-record at +0x4E0 */
+    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
+    init = ((StgRec *)h)->f4E0;
     PS1_FN(StgFn3, D_8010D5D8[((StgRec *)h)->f03])((StgRec *)h, (s32 *)D_800C4C48, init);
     func_801036E0((u8 *)h, init);
-    animation = (u8)((StgRec *)h)->fAC;
+    animation = (u8)((StgRec *)h)->fAC; /* matching form: the `(u8)` cast (without it: 1 differing line) */
     if (animation != ((StgRec *)h)->fAD) {
-        func_800322A8((u8 *)h, (s32)animation, (s32)*(s16 *)((u8 *)h + 0x4E2) /* PS1-layout */);
+        func_800322A8((u8 *)h, (s32)animation, ((StgInitA *)((StgRec *)h)->f4E0)->f02);
         return;
     }
     func_80032488(h);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_801029D4);
-#endif
 
 extern u32 D_8010D5E0[];
 /* Calls the handler D_8010D5E0[f08](rec, D_800C4C48, init). */
@@ -2026,16 +2019,16 @@ void func_801036B8(void *unused, StgInitB *init, s32 index) {
  * fD is then set to (s8)fC in every case. The second cursor does the same with the script at f08,
  * index f11, current byte fF, last byte f10 and the id 0x130012, with the same func_8002D404
  * arguments (0x33, 0x37, 5). */
-void func_801036E0(u8 *rec, void *cur) {
-    s8 idx;
-    s8 next;
-    u8 b;
-    s8 idx2; /* second cursor in its own locals: sharing idx/next/b with the first changes the load scheduling */
-    s8 next2;
-    u8 b2;
+void func_801036E0(u8 *rec, u8 *cur) {
+    s8 idx; /* narrow: the asm sign-extends the index (s32: 12 differing lines) */
+    s32 next;
+    u32 b;
+    s8 idx2; /* second cursor in its own locals: sharing idx/next/b with the first changes the load scheduling; narrow as idx (s32: 17 differing lines, 328 -> 320 B) */
+    s32 next2;
+    u32 b2;
 
-    idx = (s8)((StgInitA *)cur)->fE;
-    next = (s8)PS1_P(u8, ((StgInitA *)cur)->f04)[idx + 1];
+    idx = ((StgInitA *)cur)->fE;
+    next = (s8)PS1_P(u8, ((StgInitA *)cur)->f04)[idx + 1]; /* matching form: the `(s8)` cast (without it: 1 differing line) */
     if (next != 0x3F) {
         if (next == 0x7F) {
             ((StgInitA *)cur)->fE = 0;
@@ -2048,9 +2041,9 @@ void func_801036E0(u8 *rec, void *cur) {
     if ((s8)b != ((StgInitA *)cur)->fD) {
         func_8002D320(((StgRec *)rec)->f88, 0x110010, func_8002D404((s8)b, 0x33, 0x37, 5));
     }
-    ((StgInitA *)cur)->fD = (s8)((StgInitA *)cur)->fC;
-    idx2 = (s8)((StgInitB *)cur)->f11;
-    next2 = (s8)PS1_P(u8, ((StgInitB *)cur)->f08)[idx2 + 1];
+    ((StgInitA *)cur)->fD = ((StgInitA *)cur)->fC;
+    idx2 = ((StgInitB *)cur)->f11;
+    next2 = (s8)PS1_P(u8, ((StgInitB *)cur)->f08)[idx2 + 1]; /* matching form: the `(s8)` cast (without it: 1 differing line) */
     if (next2 != 0x3F) {
         if (next2 == 0x7F) {
             ((StgInitB *)cur)->f11 = 0;
@@ -2063,7 +2056,7 @@ void func_801036E0(u8 *rec, void *cur) {
     if ((s8)b2 != ((StgInitB *)cur)->f10) {
         func_8002D320(((StgRec *)rec)->f88, 0x130012, func_8002D404((s8)b2, 0x33, 0x37, 5));
     }
-    ((StgInitB *)cur)->f10 = (s8)((StgInitB *)cur)->fF;
+    ((StgInitB *)cur)->f10 = ((StgInitB *)cur)->fF;
 }
 
 void func_8010390C(StgRec *, s32, StgInitA *);
