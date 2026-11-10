@@ -175,8 +175,14 @@ boot to the end of the jingle. Then:
 
 `build/pc/s20-reverb.wav` is the first command of the previous section; 228.0..238.0 s is the jingle (vblank 13,679 = 227.98 s at 735
 frames a vblank) and its tail. The tool finds that window in R4 by the 10 ms envelope's correlation, then judges the ruled tolerances
-(2026-11-10): RMS per 100 ms within ±1 dB on each channel (windows where R4 is below −60 dBFS counted, not judged), and the long-term
-spectrum within ±3 dB in each of the 21 third-octave bands from 100 Hz to 10 kHz. PASS drops the label "reverb unverified".
+(2026-11-10): RMS per 100 ms within ±1 dB on each channel, and the long-term spectrum of each channel within ±3 dB in each of the 21
+third-octave bands from 100 Hz to 10 kHz (per channel: a mono sum would cancel opposite-phase content; a band with no power in both
+counts as equal). PASS drops the label "reverb unverified".
+
+**The absolute floor** (−60 dBFS, `--floor`): an RMS level below it counts as the floor. A 100 ms window where both are below it is
+counted, not judged (the noise of a quiet recording decides nothing); every other window is judged. So a native window above the floor
+against an R4 window below it fails once it is more than 1 dB above the floor: a native reverb tail that goes on after Redux's has
+died out is not let through, and the rule is the same in both directions (no step at the floor).
 
 ### S19 and S20: where the volume scale stops
 
