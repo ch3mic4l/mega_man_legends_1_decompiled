@@ -405,8 +405,6 @@ extern u32 D_8011E310[];
 extern s32 D_8011E9B8[3]; /* the scale vector: x here, y = D_8011E9BC, z = D_8011E9C0 (each also stored through its own symbol) */
 extern s32 D_8011E9BC;
 extern s32 D_8011E9C0;
-/* Per-frame step. pos, fix and rot are copied to pos2, fix2 and rot2; fB4 = 0x808080; the halfword at +0xCE = rand(); when the word at +0xBC has mask 0x39000000, sound 0xA3 at pos. The handler D_8011E310[f09] (a table of code addresses) is called with the record. Then the 8 bytes at +0xAC = pos; RotMatrix of rot into the matrix at +0x8C, scaled by 0x200 on each axis through the vector at D_8011E9B8; with mask 2 in f00, func_8002C8CC(rec, 0x50, 0x200, 0); with mask 1 in f00, func_800341BC(pos, 0x50, 0, 0xE000, f01, the block at +0xBC, ((f03 & 0x7F) * 2) | 0x29000000, 0, 0x80).
- */
 /* This object kind's record as func_80115A0C sees it (PS1-layout); the bytes before 0x8C are the common StgRec fields. For this kind the halfwords at 0xCC and 0xCE and the
  * words at 0xBC are its own fields: the init above clears 0xCC as a halfword and 0xBC as a word, func_80115BF0 tests masks of the 0xBC word. */
 typedef struct {
@@ -421,30 +419,33 @@ typedef struct {
 } St09Tail8C;
 PS1_LAYOUT(St09Tail8C, 0xD0);
 
-void func_80115A0C(StgRec *r) {
-    StgMove *m = (StgMove *)r;
-    St09Tail8C *tail = (St09Tail8C *)r; /* PS1-layout */
+/* Per-frame step of one st09 object kind: saves pos/fix/rot to their copies, sets the colour and a rand() noise halfword, plays
+ * sound 0xA3 on flag bits 0x39000000, runs the handler D_8011E310[f09], then copies pos for drawing, builds the scaled matrix
+ * and, by f00 mask 2 / mask 1, calls func_8002C8CC and adds a near-object record (func_800341BC). */
+void func_80115A0C(StgRec *rec) {
+    StgMove *move = (StgMove *)rec;
+    St09Tail8C *kind = (St09Tail8C *)rec; /* PS1-layout */
 
-    *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
-    m->fix2 = m->fix;
-    *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
-    r->fB4 = 0x808080;
-    tail->noise = rand();
-    if (tail->near[0] & 0x39000000) {
-        func_8001A050(0xA3, &m->pos);
+    *(Bytes8 *)&move->pos2 = *(Bytes8 *)&move->pos;
+    move->fix2 = move->fix;
+    *(Bytes8 *)&move->rot2 = *(Bytes8 *)&move->rot;
+    rec->fB4 = 0x808080;
+    kind->noise = rand();
+    if (kind->near[0] & 0x39000000) {
+        func_8001A050(0xA3, &move->pos);
     }
-    PS1_FN(StgFn, D_8011E310[r->f09])(r);
-    tail->pos_draw = *(Bytes8 *)&m->pos;
-    RotMatrix((SVECTOR *)&m->rot, &tail->mat);
+    PS1_FN(StgFn, D_8011E310[rec->f09])(rec);
+    kind->pos_draw = *(Bytes8 *)&move->pos;
+    RotMatrix((SVECTOR *)&move->rot, &kind->mat);
     D_8011E9B8[0] = 0x200;
     D_8011E9BC = 0x200;
     D_8011E9C0 = 0x200;
-    ScaleMatrix(&tail->mat, (VECTOR *)D_8011E9B8);
-    if (r->f00 & 2) {
-        func_8002C8CC((u8 *)r, 0x50, 0x200, 0);
+    ScaleMatrix(&kind->mat, (VECTOR *)D_8011E9B8);
+    if (rec->f00 & 2) {
+        func_8002C8CC((u8 *)rec, 0x50, 0x200, 0);
     }
-    if (r->f00 & 1) {
-        func_800341BC((u8 *)&m->pos, 0x50, 0, 0xE000, r->f01, (u8 *)tail->near, ((r->f03 & 0x7F) * 2) | 0x29000000, 0, 0x80);
+    if (rec->f00 & 1) {
+        func_800341BC((u8 *)&move->pos, 0x50, 0, 0xE000, rec->f01, (u8 *)kind->near, ((rec->f03 & 0x7F) * 2) | 0x29000000, 0, 0x80);
     }
 }
 

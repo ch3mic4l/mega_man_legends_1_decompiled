@@ -6062,3 +6062,11 @@ No new names: the function was already named; its two locals now say which scene
 | function | unit | comment | locals | new names |
 | --- | --- | --- | --- | --- |
 | `Camera_move_start_scene_hold` | `main/game_80037534.c` | shortened, the two bytes named (transition mode +1, state +0) | `old49` to `saved_mode`, `old48` to `saved_state` | none |
+
+## m7-retry25a r1
+
+No new function names: the object kind is not identified.
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80115A0C` | `st09/text_80115014.c` | shortened to 3 lines | `r` to `rec`, `m` to `move`, `tail` to `kind` | the view `St09Tail8C` (fields `mat`, `pos_draw`, `near`, `noise`) |
