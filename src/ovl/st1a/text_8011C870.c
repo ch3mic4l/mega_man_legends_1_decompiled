@@ -3236,7 +3236,7 @@ void func_801231A0(StgRec *obj) {
     STG_SET_HALF_PAIR(p->f58, p->f5A, 0, 0);
     STG_SET_HALF_PAIR(p->f64, p->f66, 0, 0);
     p->f88 = PS1_P(StgRec, p->fF0)->f88;
-    p->fB2 = (s8)p->f0D;
+    p->fB2 = p->f0D;
     p->fBC = 0x50;
     p->fF4 = 0x1000;
     p->fF8 = 0x1000;
