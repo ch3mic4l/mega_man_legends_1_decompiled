@@ -21,9 +21,11 @@ Variants (one change each, never combined):
           innermost block that holds every read) and every read becomes `_flN`; a store to the chain stays. Not
           generated where the statement cannot take a declaration before it (an unbraced `else` body); a chain whose type
           is an array does not compile (`NOT TESTED`). The lvalue arguments of the named store macros (`LVALUE_MACROS`:
-          `PS1_SET_HALF_PAIR(a, b, ...)`, `PS1_SET_BYTE_PAIR`, their stage aliases `STG_SET_HALF_PAIR`,
-          `STG_SET_BYTE_PAIR`, and `STG_SET_SCALEZ_COLOUR(rec, ...)`) are not reads: their PS1
-          expansion does not evaluate the high field and the PC one assigns it, so caching one would break the PC build.
+          `PS1_SET_HALF_PAIR(a, b, ...)`, `PS1_SET_BYTE_PAIR`, the four-field `PS1_SET_BYTE_QUAD(a, b, c, d, ...)`,
+          `PS1_SET_HALF_BYTE_BYTE(a, b, c, ...)`, `PS1_SET_BYTE_BYTE_HALF`, the computed pairs
+          `PS1_SET_HALF_PAIR_WORD(a, b, value)`, `PS1_SET_BYTE_PAIR_HALF`, their stage aliases `STG_SET_...`, and
+          `STG_SET_SCALEZ_COLOUR(rec, ...)`) are not reads: their PS1 expansion evaluates only the first field's
+          address and the PC one assigns every field, so caching one would break the PC build. Their value arguments are reads.
   A site inside a conditional (`#if`) group of the function is skipped (the build may not compile it), a narrow parameter
   is not a local (its type is the prototype's) and a local whose address is taken (`&x`) is skipped.
 
@@ -500,8 +502,10 @@ def narrow_masks_and_casts(src):
 
 
 # name: (how many leading arguments are lvalues, whether those arguments are the fields the macro stores, the fields it stores that no argument names)
-LVALUE_MACROS = {"PS1_SET_HALF_PAIR": (2, True, ()), "PS1_SET_BYTE_PAIR": (2, True, ()),
-                 "STG_SET_HALF_PAIR": (2, True, ()), "STG_SET_BYTE_PAIR": (2, True, ()), "STG_SET_SCALEZ_COLOUR": (1, False, ("f15C", "f15E"))}
+LVALUE_MACROS = {f"{prefix}_{name}": (count, True, ()) for prefix in ("PS1", "STG")
+                 for name, count in (("SET_HALF_PAIR", 2), ("SET_BYTE_PAIR", 2), ("SET_BYTE_QUAD", 4), ("SET_HALF_BYTE_BYTE", 3),
+                                     ("SET_BYTE_BYTE_HALF", 3), ("SET_HALF_PAIR_WORD", 2), ("SET_BYTE_PAIR_HALF", 2))}
+LVALUE_MACROS["STG_SET_SCALEZ_COLOUR"] = (1, False, ("f15C", "f15E"))
 LVALUE_MACRO_RE = re.compile(r"\b(" + "|".join(LVALUE_MACROS) + r")\s*\(")
 
 
