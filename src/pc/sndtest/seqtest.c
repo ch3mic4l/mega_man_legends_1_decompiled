@@ -2,6 +2,7 @@
  * score's rational seconds independently, then round to the first nominal sound tick. Register vectors inspect the
  * HLE and the SPU's keyed state. S2 will measure the explicitly assumed controls/repeats/gain/tuning choices. */
 #include "psyq/libsnd.h"
+#include "psyq/libspu.h"
 #include "../psyq/libsnd_seq.h"
 #include "runtime.h"
 #include "snd.h"
@@ -24,6 +25,8 @@ static long table(int semis, int sixteenths) {
     return sh>=0?step<<sh:step>>-sh;
 }
 static long semis(int k) {return table(k,0);}
+/* the sequencer's register for a 15-bit level (S19: the square law) */
+static int sq(int level) {return level*level/16383;}
 static void big(u8 *p, u32 value, int size) { while (size) { p[--size] = value; value >>= 8; } }
 static void little(u8 *p, u32 value, int size) { while (size--) { *p++ = value; value >>= 8; } }
 static u32 seq(u32 at, const u8 *events, u32 size, int resolution, int tempo) {
@@ -51,6 +54,8 @@ static const u8 long_events[]={0,0xC0,5,0,0x90,60,127,2,72,127,0,47,127,1,60,0,
     0,0xB0,7,64,0,10,0,1,0xE0,127,127,1,0xFF,0x51,7,0xA1,0x20,
     2,0x51,3,0xD0,0x90,4,0x2F,0};
 static u8 centre0=60, fine0; /* program 0 tone 0's centre and fine (the pitch vectors poke them) */
+/* program 0 tone 0's volume/pan, bend ranges (+12 down, +13 up), program 0's volume/pan, the bank's (the R2 vectors poke them) */
+static u8 tvol0=127, tpan0=64, bdown0=2, bup0=12, pvol0=127, ppan0=64, bvol0=127, bpan0=64;
 static void bank_with(u16 adsr1, u16 adsr2, u8 priority0, u8 priority5) {
     u8 *h=ps1ram+BANK,*p,*t;
     /* Two packed blocks: MIDI programs 0 and 5. Three samples, 64 bytes each. */
@@ -59,10 +64,10 @@ static void bank_with(u16 adsr1, u16 adsr2, u8 priority0, u8 priority5) {
      * packed tones +0x820/+0xA20, VAG sizes +0xC20; program count/volume/pan +0/+1/+4;
      * tone priority +0, gain/pan/centre/fine/keys +2..+7, bends +12/+13, ADSR +16/+18, VAG +22.
      * The +0x20..+0xC20 range is overwritten after open to test retained metadata. */
-    memcpy(h,"pBAV",4);little(h+12,0xE20+192,4);little(h+18,2,2);little(h+22,3,2);h[24]=127;h[25]=64;
-    p=h+0x20;p[0]=1;p[1]=127;p[4]=64;
+    memcpy(h,"pBAV",4);little(h+12,0xE20+192,4);little(h+18,2,2);little(h+22,3,2);h[24]=bvol0;h[25]=bpan0;
+    p=h+0x20;p[0]=1;p[1]=pvol0;p[4]=ppan0;
     p+=5*16;p[0]=2;p[1]=127;p[4]=64;
-    t=h+0x820;t[0]=priority0;t[2]=127;t[3]=64;t[4]=centre0;t[5]=fine0;t[6]=0;t[7]=127;t[12]=2;t[13]=12;little(t+16,adsr1,2);little(t+18,adsr2,2);
+    t=h+0x820;t[0]=priority0;t[2]=tvol0;t[3]=tpan0;t[4]=centre0;t[5]=fine0;t[6]=0;t[7]=127;t[12]=bdown0;t[13]=bup0;little(t+16,adsr1,2);little(t+18,adsr2,2);
     little(t+22,1,2);
     t=h+0xA20;memcpy(t,h+0x820,32);t[0]=priority5;t[6]=48;t[7]=60;little(t+16,0x1234,2);little(t+18,0x4321,2);little(t+22,2,2);
     t+=32;memcpy(t,h+0xA20,32);t[4]=72;t[5]=64;t[6]=61;t[7]=72;little(t+22,3,2);
@@ -106,7 +111,7 @@ static void timing_and_voices(void) {
     EQ(p.pitch,table(0,8));EQ(pc_snd_seq_voice(2,&p),0); /* outside range */
     EQ(pc_spu_voice_state(0).phase,PC_SPU_PHASE_ATTACK);EQ(pc_spu_voice_state(0).current,0x2040);
     ticks(1);EQ(pc_snd_seq_voice(0,&p),0);EQ(pc_spu_voice_state(0).phase,PC_SPU_PHASE_ATTACK);
-    EQ(pc_snd_seq_voice(1,&p),1);EQ(p.vol_l,llround(16383.0*64/127));EQ(p.vol_r,0);
+    EQ(pc_snd_seq_voice(1,&p),1);EQ(p.vol_l,sq(129*64));EQ(p.vol_r,sq(129*64/63));   /* CC10 0 on a held note: as 1 (S19) */
     ticks(1);EQ(pc_snd_seq_voice(1,&p),1);EQ(p.pitch,2*table(0,8));EQ(pc_spu_voice_state(0).phase,PC_SPU_PHASE_RELEASE);
     func_80070634(0,127,127);ticks(3);EQ(SsIsEos(0,0),0);EQ(nseen,11);EQ(pc_snd_seq_event_count(0,0),11);
     EQ(pc_snd_seq_voice(1,&p),0);
@@ -140,7 +145,7 @@ static void pitches_ranges_controls(void) {
     ticks(1);EQ(SsIsEos(0,0),0);
     /* Live pan and sequence stereo gains, no other attenuation. */
     setup();bank();seq(AT,short_events,sizeof(short_events),60,1000000);EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);ticks(1);
-    func_80070694(0,0,0,64);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.vol_l,0);EQ(p.vol_r,llround(16383.0*64/127));
+    func_80070694(0,0,0,64);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.vol_l,0);EQ(p.vol_r,sq(16383*64/127));
     /* No reservation drops notes. With one reserved voice the tick's second note takes the voice keyed in that same tick (rule A,
      * the last resort: fixture A4a), and a later note steals it in its turn. */
     {
@@ -454,8 +459,8 @@ static void allocation(void) {
      * sustain level Fh that never steps; linear release, -8 every 2 samples); three voices. Voice 0 sustains at 7FFFh and voice 1
      * is still in its attack when two notes key in one tick: the first takes free voice 2, the second steals voice 1, the lowest
      * envelope, over the older sustained voice 0, passing over voice 2 keyed in that same tick. Next tick voice 0 is released at
-     * 7FFFh and a note steals voice 1 again: voices 1 and 2 tie on envelope and key-on tick, the lower index goes, and the
-     * releasing voice at a high level is passed over. The score leaves a tick between its key groups: each tick's keys reach the
+     * 7FFFh and a note steals voice 2: voices 1 and 2 tie on envelope and key-on tick, the one keyed first goes (voice 2, keyed
+     * before voice 1 in their tick; the key-on order, S19 R2 r2_over), and the releasing voice at a high level is passed over. The score leaves a tick between its key groups: each tick's keys reach the
      * SPU at the next tick's start (D9 S18), where they are rendered before the next group's choice. */
     {
         static const u8 env[]={1,0x90,60,127, 2,0x90,62,127, 2,0x90,64,127, 0,0x90,65,127, 2,0x90,60,0, 0,0x90,67,127,
@@ -468,7 +473,7 @@ static void allocation(void) {
         EQ(pc_snd_seq_voice(2,&p),1);EQ(p.pitch,semis(4));
         ticks(1);render(256);EQ(pc_spu_voice_state(1).envx,pc_spu_voice_state(2).envx);EQ(pc_spu_voice_state(1).envx<0x7FFF,1);
         ticks(1);EQ(pc_snd_seq_voice(0,&p),0);
-        EQ(pc_snd_seq_voice(1,&p),1);EQ(p.pitch,semis(7));EQ(pc_snd_seq_voice(2,&p),1);EQ(p.pitch,semis(4));
+        EQ(pc_snd_seq_voice(1,&p),1);EQ(p.pitch,semis(5));EQ(pc_snd_seq_voice(2,&p),1);EQ(p.pitch,semis(7));
         ticks(1);st=pc_spu_voice_state(0);EQ(st.phase,PC_SPU_PHASE_RELEASE);EQ(st.envx,0x7FFF);
     }
 
@@ -486,15 +491,16 @@ static void allocation(void) {
         ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,semis(4));EQ(pc_snd_seq_voice(1,&p),1);EQ(p.pitch,semis(2));
     }
 
-    /* SsUtKeyOnV / SsUtKeyOffV: queued to the tick (the shadow at once). An off then an on in one tick leave the voice keyed; an on
-     * then an off leave it unkeyed. A voice SsUtKeyOnV holds is skipped by the sequencer until SsUtKeyOffV, and a voice outside the
-     * reservation may be keyed. */
+    /* SsUtKeyOnV / SsUtKeyOffV: queued to the tick, the shadow (the key written) with them (S19, R2 r2_ks). An off then an on in one
+     * tick leave the voice keyed; an on then an off leave it unkeyed (R2 r2_pair). A voice SsUtKeyOnV keyed is passed over by the
+     * sequencer while a free voice is left (R2 r2_hold), and a voice outside the reservation may be keyed. */
     {
         setup();bank();SsSetReservedVoice(3);
-        EQ(SsUtKeyOnV(0,0,0,0,60,0,127,127),0);EQ(pc_snd_spu_pending(),1);EQ(pc_snd_spu_key_shadow()&1,1);
-        EQ(pc_spu_voice_state(0).phase,PC_SPU_PHASE_OFF);
-        ticks(1);EQ(pc_snd_spu_pending(),0);EQ(pc_spu_voice_state(0).phase,PC_SPU_PHASE_ATTACK);
-        SsUtKeyOffV(0);EQ(pc_snd_spu_pending(),1);EQ(pc_snd_spu_key_shadow()&1,0);
+        EQ(SsUtKeyOnV(0,0,0,0,60,0,127,127),0);EQ(pc_snd_spu_pending(),1);EQ(pc_snd_spu_key_shadow()&1,0);
+        EQ(pc_spu_voice_state(0).phase,PC_SPU_PHASE_OFF);EQ(pc_spu_voice_regs(0,&p),0);EQ(p.pitch,0);   /* registers at the tick too */
+        ticks(1);EQ(pc_snd_spu_pending(),0);EQ(pc_spu_voice_state(0).phase,PC_SPU_PHASE_ATTACK);EQ(pc_snd_spu_key_shadow()&1,1);
+        EQ(pc_spu_voice_regs(0,&p),0);EQ(p.pitch,4096);
+        SsUtKeyOffV(0);EQ(pc_snd_spu_pending(),1);EQ(pc_snd_spu_key_shadow()&1,1);
         EQ(SsUtKeyOnV(0,0,0,0,62,0,127,127),0);EQ(pc_snd_spu_pending(),1);EQ(pc_snd_spu_key_shadow()&1,1);
         render(64);EQ(pc_spu_voice_state(0).envx>0,1);
         ticks(1);EQ(pc_snd_spu_pending(),0);st=pc_spu_voice_state(0);EQ(st.phase,PC_SPU_PHASE_ATTACK);EQ(st.envx,0);
@@ -523,13 +529,13 @@ static void allocation(void) {
         SsUtKeyOnV(0,0,0,0,32767,0,127,127);SsUtKeyOnV(1,0,0,0,-32768,0,127,127);ticks(1);
         EQ(pc_spu_voice_regs(0,&p),0);EQ(p.pitch,PC_SPU_PITCH_MAX);EQ(pc_spu_voice_regs(1,&p),0);EQ(p.pitch,0);
     }
-    /* the hold outlives the queue: with one reserved voice that SsUtKeyOnV keyed (flushed, nothing pending), the sequencer's note is
-     * dropped rather than taken by the releasing-voice rule */
+    /* no hold (S19, R2 r2_hold: the 15th note of a tick took the voice SsUtKeyOnV keyed): with one reserved voice that SsUtKeyOnV
+     * keyed (flushed, nothing pending), the sequencer's note takes it by rule 2, and the voice is the score's from then on */
     {
         setup();bank();SsSetReservedVoice(1);
-        EQ(SsUtKeyOnV(0,0,0,0,60,0,127,127),0);ticks(1);EQ(pc_snd_spu_pending(),0);
+        EQ(SsUtKeyOnV(0,0,0,0,62,0,127,127),0);ticks(1);EQ(pc_snd_spu_pending(),0);
         seq(AT,short_events,sizeof(short_events),60,1000000);EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);
-        ticks(1);EQ(pc_snd_seq_voice(0,&p),0);EQ(pc_spu_voice_state(0).phase,PC_SPU_PHASE_ATTACK);
+        ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,4096);
     }
     /* SsUtKeyOffV on a sequence's voice ends its ownership (r1 review P1): one reserved voice holds a priority-5 note; SsUtKeyOffV
      * keys it off and its release ends (ADSR 0: the voice is off); a priority-3 note then takes the voice (rule 1) though the score's own key off is still to
@@ -573,8 +579,161 @@ static void allocation(void) {
         pc_spu_observe_keys(NULL);
     }
 }
+/* D9 S19: one case per R2 fixture (docs/sound-d9-study.md, "R2 fixture observations"), the recorded registers as the expected
+ * values. The fixtures ran on the menu's VAB with its header fields set (neutral: tone/program/bank volume 127, pans 64); here
+ * bank_with's program 0 tone 0 gets the same fields. */
+static void r2_reset(void) {tvol0=127;tpan0=64;bdown0=2;bup0=12;pvol0=127;ppan0=64;bvol0=127;bpan0=64;centre0=60;fine0=0;}
+/* one note (key 60) with CC7, CC10, CC11 sent first (a negative value: not sent), its voice-0 registers after the tick */
+static PcSpuVoice r2_note(int vel, int c7, int c10, int c11) {
+    u8 e[32];
+    int n=0;
+    PcSpuVoice p;
+    memset(&p,0,sizeof p);
+    if(c7>=0){e[n++]=0;e[n++]=0xB0;e[n++]=7;e[n++]=(u8)c7;}
+    if(c10>=0){e[n++]=0;e[n++]=0xB0;e[n++]=10;e[n++]=(u8)c10;}
+    if(c11>=0){e[n++]=0;e[n++]=0xB0;e[n++]=11;e[n++]=(u8)c11;}
+    e[n++]=0;e[n++]=0x90;e[n++]=60;e[n++]=(u8)vel;e[n++]=4;e[n++]=0xFF;e[n++]=0x2F;e[n++]=0;
+    setup();bank();seq(AT,e,(u32)n,60,1000000);EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);ticks(1);
+    EQ(pc_snd_seq_voice(0,&p),1);
+    return p;
+}
+#define R2_VOL(vel,c7,c10,c11,l,r) do{PcSpuVoice q_=r2_note(vel,c7,c10,c11);EQ(q_.vol_l,l);EQ(q_.vol_r,r);}while(0)
+static void r2_fixtures(void) {
+    PcSpuVoice p;
+    int i, n2;
+    r2_reset();
+    /* r2_gain: velocity, CC7, CC11 (the square law); the first note with no controller sent: CC7 127, CC10 64, CC11 127 */
+    R2_VOL(127,-1,-1,-1,0x3FFF,0x3FFF);R2_VOL(127,127,64,127,0x3FFF,0x3FFF);
+    R2_VOL(100,-1,-1,-1,0x27AD,0x27AD);R2_VOL(64,-1,-1,-1,0x1040,0x1040);R2_VOL(32,-1,-1,-1,0x410,0x410);R2_VOL(1,-1,-1,-1,1,1);
+    R2_VOL(127,100,-1,-1,0x27AD,0x27AD);R2_VOL(127,64,-1,-1,0x1040,0x1040);R2_VOL(127,1,-1,-1,1,1);R2_VOL(127,0,-1,-1,0,0);
+    R2_VOL(127,-1,-1,100,0x27AD,0x27AD);R2_VOL(127,-1,-1,64,0x1040,0x1040);R2_VOL(127,-1,-1,0,0,0);
+    R2_VOL(100,100,-1,127,0x1823,0x1823);R2_VOL(64,64,-1,64,0x108,0x108);R2_VOL(100,64,-1,100,0x625,0x625);
+    /* r2_gain_t, r2_gain_p, r2_gain_b: tone, program, bank volume 100 */
+    tvol0=100;R2_VOL(127,-1,-1,-1,0x27AD,0x27AD);R2_VOL(64,100,-1,-1,0x625,0x625);r2_reset();
+    pvol0=100;R2_VOL(127,-1,-1,-1,0x27AD,0x27AD);R2_VOL(64,100,-1,-1,0x625,0x625);r2_reset();
+    bvol0=100;R2_VOL(127,-1,-1,-1,0x27AD,0x27AD);R2_VOL(64,100,-1,-1,0x625,0x625);r2_reset();
+    /* r2_pan: CC10 at centred tone/program/bank pans */
+    {
+        static const int pan[13]={0,1,16,32,48,63,64,65,80,96,112,126,127};
+        static const u16 l[13]={0x3FFF,0x3FFF,0x3FFF,0x3FFF,0x3FFF,0x3FFF,0x3FFF,0x3DF9,0x239D,0xF7E,0x3A0,4,0};
+        static const u16 r[13]={0,4,0x420,0x1082,0x2525,0x3FFF,0x3FFF,0x3FFF,0x3FFF,0x3FFF,0x3FFF,0x3FFF,0x3FFF};
+        for(i=0;i<13;i++)R2_VOL(127,-1,pan[i],-1,l[i],r[i]);
+    }
+    /* r2_pan_t (tone pan 32), r2_pan_p (program pan 96), r2_pan_b (bank pan 32: not used); CC10 0, 32, 64, 96, 127 */
+    tpan0=32;R2_VOL(127,-1,0,-1,0x3FFF,0);R2_VOL(127,-1,32,-1,0x3FFF,0x442);R2_VOL(127,-1,64,-1,0x3FFF,0x1082);
+    R2_VOL(127,-1,96,-1,0xF7E,0x1082);R2_VOL(127,-1,127,-1,0,0x1082);r2_reset();
+    ppan0=96;R2_VOL(127,-1,0,-1,0xF7E,0);R2_VOL(127,-1,32,-1,0xF7E,0x1082);R2_VOL(127,-1,64,-1,0xF7E,0x3FFF);
+    R2_VOL(127,-1,96,-1,0x3C0,0x3FFF);R2_VOL(127,-1,127,-1,0,0x3FFF);r2_reset();
+    bpan0=32;R2_VOL(127,-1,0,-1,0x3FFF,0);R2_VOL(127,-1,32,-1,0x3FFF,0x1082);R2_VOL(127,-1,64,-1,0x3FFF,0x3FFF);
+    R2_VOL(127,-1,96,-1,0xF7E,0x3FFF);R2_VOL(127,-1,127,-1,0,0x3FFF);r2_reset();
+    /* r2_pan's held note, then r2_mono: CC10 sent to a sounding note (0 acts as 1); SsSetMono changes no volume */
+    {
+        static const u8 held[]={0,0x92,62,100, 2,0xB2,10,0, 1,10,127, 4,0x92,62,0, 1,0xFF,0x2F,0};
+        setup();bank();seq(AT,held,sizeof(held),60,1000000);EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);
+        ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.vol_l,0x27AD);EQ(p.vol_r,0x27AD);
+        ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.vol_l,0x27AD);EQ(p.vol_r,2);
+        SsSetMono();
+        ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.vol_l,0);EQ(p.vol_r,0x27AD);
+        SsSetStereo();
+        SsSetMono();R2_VOL(127,-1,0,-1,0x3FFF,0);R2_VOL(127,-1,127,-1,0,0x3FFF);R2_VOL(127,-1,32,-1,0x3FFF,0x1082);SsSetStereo();
+    }
+    /* r2_svol: the sequence volume under a held note (velocity 100); above 127 and -1 are 127 */
+    {
+        static const u8 held[]={0,0x90,60,100, 60,60,0, 1,0xFF,0x2F,0};
+        static const int sv[9][4]={{127,127,0x27AD,0x27AD},{100,100,0x1899,0x1899},{64,64,0xA12,0xA12},{127,0,0x27AD,0},
+            {0,127,0,0x27AD},{1,1,0,0},{200,200,0x27AD,0x27AD},{-1,64,0x27AD,0xA12},{127,127,0x27AD,0x27AD}};
+        setup();bank();seq(AT,held,sizeof(held),60,1000000);EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);ticks(1);
+        for(i=0;i<9;i++){func_80070634(0,(s16)sv[i][0],(s16)sv[i][1]);ticks(1);
+            EQ(pc_snd_seq_voice(0,&p),1);EQ(p.vol_l,sv[i][2]);EQ(p.vol_r,sv[i][3]);}
+        func_80070694(0,0,100,50);ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.vol_l,0x1899);EQ(p.vol_r,0x625);
+    }
+    /* r2_bend (down 12, up 2) and r2_bend_s (down 2, up 12): a held note (centre 78, fine 57: 5CDh) bent through the range; then
+     * a note keyed on a bent channel starts unbent */
+    {
+        static const u16 bend[12]={0,1,0x80,0x1000,0x1FFF,0x2000,0x2001,0x2080,0x3000,0x3F80,0x3FFF,0x2000};
+        static const u16 want[12]={0x2E6,0x2E6,0x2EE,0x41A,0x5BD,0x5CD,0x5CD,0x5CD,0x625,0x683,0x683,0x5CD};
+        u8 e[80];
+        int n=0;
+        e[n++]=0;e[n++]=0x90;e[n++]=60;e[n++]=100;
+        for(i=0;i<12;i++){e[n++]=(u8)(i?1:2);e[n++]=0xE0;e[n++]=bend[i]&0x7F;e[n++]=(u8)(bend[i]>>7);}
+        e[n++]=1;e[n++]=0xE2;e[n++]=0x7F;e[n++]=0x7F;e[n++]=0;e[n++]=0x92;e[n++]=60;e[n++]=100;
+        e[n++]=2;e[n++]=0xFF;e[n++]=0x2F;e[n++]=0;
+        centre0=78;fine0=57;bdown0=12;bup0=2;
+        setup();bank();seq(AT,e,(u32)n,60,1000000);EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);
+        ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,0x5CD);
+        for(i=0;i<12;i++){ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,want[i]);}
+        ticks(1);EQ(pc_snd_seq_voice(1,&p),1);EQ(p.pitch,0x5CD);
+        bdown0=2;bup0=12;
+        {
+            static const u8 s2[]={0,0x90,60,100, 2,0xE0,0,0, 1,0x7F,0x7F, 1,0,0x40, 1,0xFF,0x2F,0};
+            setup();bank();seq(AT,s2,sizeof(s2),60,1000000);EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);
+            ticks(2);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,0x52B);
+            ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,0xB9A);
+            ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,0x5CD);
+        }
+        r2_reset();
+    }
+    /* r2_hold: SsUtKeyOnV's voice is passed over while a voice is free, then taken by the 15th note of the tick; its gain is
+     * linear (tone 16, bank 100: 1625) */
+    {
+        u8 e[80];
+        int n=0;
+        tvol0=16;bvol0=100;setup();bank();r2_reset();SsSetReservedVoice(15);
+        EQ(SsUtKeyOnV(0,0,0,0,60,0,127,127),0);ticks(1);EQ(pc_spu_voice_regs(0,&p),0);EQ(p.vol_l,1625);EQ(p.vol_r,1625);
+        for(i=0;i<15;i++){e[n++]=0;e[n++]=0x90;e[n++]=(u8)(61+i);e[n++]=127;}
+        e[n++]=4;e[n++]=0xFF;e[n++]=0x2F;e[n++]=0;
+        seq(AT,e,(u32)n,60,1000000);EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);ticks(1);
+        for(i=1;i<15;i++){EQ(pc_snd_seq_voice(i,&p),1);EQ(p.pitch,semis(i));}
+        EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,semis(15));
+    }
+    /* r2_pair: SpuSetKey leaves libsnd's queue alone (SsUtKeyOnV, SpuSetKey(0) in one frame: the off now, the on still at the
+     * tick); two SsUtKeyOnV of one voice in one frame: one key on with the second's registers */
+    {
+        setup();bank();
+        EQ(SsUtKeyOnV(0,0,0,0,60,0,127,127),0);SpuSetKey(0,1);EQ(pc_snd_spu_pending(),1);
+        ticks(1);EQ(pc_spu_voice_state(0).phase,PC_SPU_PHASE_ATTACK);EQ(pc_snd_spu_key_shadow(),1);
+        EQ(SsUtKeyOnV(1,0,0,0,60,0,127,127),1);EQ(SsUtKeyOnV(1,0,0,0,62,0,64,64),1);
+        ticks(1);EQ(pc_spu_voice_regs(1,&p),0);EQ(p.pitch,semis(2));EQ(p.vol_l,8256);EQ(p.vol_r,8256);
+        EQ(pc_spu_voice_state(1).phase,PC_SPU_PHASE_ATTACK);
+    }
+    /* r2_over / r2_over2: 17 notes on 15 voices, in one tick or 15 + 2: the 16th takes voice 0, the 17th voice 1 */
+    for(n2=0;n2<2;n2++){
+        u8 e[96];
+        int n=0;
+        for(i=0;i<17;i++){e[n++]=(u8)(n2&&i==15);e[n++]=0x90;e[n++]=(u8)(60+i);e[n++]=127;}
+        e[n++]=4;e[n++]=0xFF;e[n++]=0x2F;e[n++]=0;
+        setup();bank();SsSetReservedVoice(15);seq(AT,e,(u32)n,60,1000000);EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);ticks(1+n2);
+        EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,semis(15));EQ(pc_snd_seq_voice(1,&p),1);EQ(p.pitch,semis(16));
+        EQ(pc_snd_seq_voice(2,&p),1);EQ(p.pitch,semis(2));
+    }
+    /* r2_prio_a / r2_prio_c: program 0 (tone priority 10, then 0) on voices 0..7, program 5 (0, then 10) on 8..14; a program-0
+     * note takes the oldest voice of the lowest priority not above its own: voice 8, then voice 0 */
+    for(i=0;i<2;i++){
+        u8 e[96];
+        int n=0,k;
+        e[n++]=0;e[n++]=0xC1;e[n++]=5;
+        for(k=0;k<8;k++){e[n++]=0;e[n++]=0x90;e[n++]=(u8)(60+k);e[n++]=127;}
+        for(k=0;k<7;k++){e[n++]=0;e[n++]=0x91;e[n++]=(u8)(48+k);e[n++]=127;}
+        e[n++]=2;e[n++]=0x90;e[n++]=70;e[n++]=127;e[n++]=4;e[n++]=0xFF;e[n++]=0x2F;e[n++]=0;
+        setup();bank_with(0,0,i?0:10,i?10:0);SsSetReservedVoice(15);
+        seq(AT,e,(u32)n,60,1000000);EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);ticks(3);
+        EQ(pc_snd_seq_voice(i?0:8,&p),1);EQ(p.pitch,semis(10));
+        EQ(pc_snd_seq_voice(i?8:0,&p),1);EQ(p.pitch,i?semis(-12):semis(0));
+    }
+    /* r2_prio_b: 15 voices at priority 10, a priority-0 note (program 5) is dropped */
+    {
+        u8 e[96];
+        int n=0,k;
+        for(k=0;k<15;k++){e[n++]=0;e[n++]=0x90;e[n++]=(u8)(60+k);e[n++]=127;}
+        e[n++]=2;e[n++]=0xC1;e[n++]=5;e[n++]=0;e[n++]=0x91;e[n++]=50;e[n++]=127;e[n++]=4;e[n++]=0xFF;e[n++]=0x2F;e[n++]=0;
+        setup();bank_with(0,0,10,0);SsSetReservedVoice(15);
+        seq(AT,e,(u32)n,60,1000000);EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);ticks(3);
+        for(k=0;k<15;k++){EQ(pc_snd_seq_voice(k,&p),1);EQ(p.pitch,semis(k));}
+    }
+    r2_reset();
+}
 void pc_sndtest_sequences(void) {
     timing_and_voices();pitches_ranges_controls();controls_repeats_sep();bounds_and_allocator();
     table_limits_and_reset();invalid_ids_and_modes();api_records();
-    global_event_cap();event_cap_fairness();allocation();
+    global_event_cap();event_cap_fairness();allocation();r2_fixtures();
 }

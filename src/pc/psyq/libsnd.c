@@ -288,26 +288,36 @@ void SsUtReverbOn(void) {
 }
 
 /* [R] void and ignored (src/main/game_80017618.c:2154-2155: the reverb depth and volume after the type was set). [M] 0 in v0.
- * [A] recorded only: the output level comes from SsSetRVol; the game passes both the same value (0x40), so which call programs
- * vLOUT/vROUT is unmeasured (docs/sound-d9-reverb.md, the recording to ask for). */
+ * [M] (R1, R2 r2_vol) the original writes vLOUT/vROUT with SsSetRVol's law (rvol_level), so the second of the game's two calls
+ * (both 0x40) sets the level. Recorded only here: the reverb core is S20's (docs/sound-d9-reverb.md, "S19 and S20"). */
 void SsUtSetReverbDepth(s16 l_depth, s16 r_depth) {
     pc_snd_note(PC_SND_SsUtSetReverbDepth, l_depth, r_depth, 0);
 }
 
-/* 0..7Fh as the other libsnd volumes. D9 S8: stored only. [A] scale: v * 7FFFh / 7Fh as the reverb output volume (psx-spx EVOLL/EVOLR,
- * signed 16-bit; 7Fh -> 7FFFh), clamped to 0..7Fh (S2 fixture: EVOL read after SsSetRVol(0x40, 0x7F)). */
-static int16_t snd_level15(s16 v) {
-    if (v < 0) v = 0;
-    if (v > 0x7F) v = 0x7F;
+/* D9 S19, the libsnd volume scales [M] (R2 fixture r2_vol: inputs 0, 1, 2, 3Fh/40h, 41h/7Eh, 7Fh, 80h/FFh, 7FFFh/-1 on both
+ * sides; docs/sound-d9-study.md, "R2 fixture observations"). The original computes each register in 32 bits and stores 16:
+ *  - the reverb output volume (SsSetRVol, and SsUtSetReverbDepth): v * 7FFFh / 7Fh, no clamp (80h -> 8101h, 7FFFh -> 0, -1 -> FEFEh);
+ *  - the CD and external inputs (SsSetSerialVol): v * 7FFEh / 7Fh (= v * 102h, so 7Fh -> 7FFEh), v above 7Fh taken as 7Fh, none
+ *    below (-1 -> FEFEh);
+ *  - the main volume (SsSetMVol): v * 3FFFh / 7Fh (= v * 81h, 7Fh -> 3FFFh) in the 15 bits of the direct mode, no clamp
+ *    (80h -> 4080h, FFh -> 007Fh). */
+static int16_t rvol_level(s16 v) {
     return (int16_t)(v * 0x7FFF / 0x7F);
+}
+static int16_t serial_level(s16 v) {
+    if (v > 0x7F) v = 0x7F;
+    return (int16_t)(v * 0x7FFE / 0x7F);
+}
+static u16 main_level(s16 v) {
+    return (u16)((v * 0x3FFF / 0x7F) & 0x7FFF);
 }
 
 void SsSetRVol(s16 l_vol, s16 r_vol) {
     PcSpuReverb r = pc_spu_reverb_get();
 
     pc_snd_note(PC_SND_SsSetRVol, l_vol, r_vol, 0);
-    r.vol_l = snd_level15(l_vol);
-    r.vol_r = snd_level15(r_vol);
+    r.vol_l = rvol_level(l_vol);
+    r.vol_r = rvol_level(r_vol);
     pc_spu_reverb_set(&r);
 }
 
@@ -325,12 +335,13 @@ s16 SsUtKeyOffV(s16 vc) {
 
 static s32 vag_address(s16 vab, s16 vag);
 
-/* D9 S11, Psy-Q API completeness: [R] no game caller (the game's own sounds use SpuSetKeyOnWithAttr). [A] the voice is the caller's,
- * inside the reservation or not; the tone's sample, ADSR and pitch are written at the call and the key on queued like SsUtKeyOffV's
- * key off, reaching the SPU at the next sequencer tick (libspu.c, pc_snd_spu_key_on), where it cancels an off queued for the same
- * voice. [A] fine is 1/128 semitone added to the tone's (rule P, libsnd_seq.c table_pitch), voll/volr 0..127 scale the tone's
- * gain, no pan law; the result is the voice, -1 for a voice outside 0..23 or a missing bank, program, tone or sample (S2 fixture:
- * SsUtKeyOnV on a released voice).
+/* D9 S11, Psy-Q API completeness: [R] no game caller (the game's own sounds use SpuSetKeyOnWithAttr). The voice is the caller's,
+ * inside the reservation or not, and a score may take it back (D9 S19 [M], libsnd_seq.c pc_snd_seq_util_on); the tone's sample,
+ * ADSR and pitch and the key on reach the SPU at the next sequencer tick [M] (R2 r2_pair; libspu.c, pc_snd_spu_key_on), where the
+ * key on cancels an off queued for the same voice [M]. [M] (R2 r2_ks/r2_pair, tone 0 of programs 1 and 2) voll/volr 0..127 scale
+ * the tone's gain linearly, with the pitch of rule P; [A] fine is 1/128 semitone added to the tone's (rule P, libsnd_seq.c
+ * table_pitch), no pan law; the result is the voice [M: 0..9 returned], -1 for a voice outside 0..23 or a missing bank, program,
+ * tone or sample [A].
  * The record keeps the first four arguments (voice, bank, program, tone). */
 s16 SsUtKeyOnV(s16 vc, s16 vab, s16 prog, s16 tone, s16 note, s16 fine, s16 voll, s16 volr) {
     PcSndTone t;
@@ -401,14 +412,14 @@ void SsSetSerialAttr(s32 s_num, s32 attr, s32 mode) {
     pc_snd_note(PC_SND_SsSetSerialAttr, s_num, attr, mode);
 }
 
-/* D9 S8: serial input 0 (the CD) at 0..7Fh. [A] scale: v * 7FFFh / 7Fh as the CD input volume (psx-spx CD Audio Input Volume,
- * 1F801DB0h, signed 16-bit; 7Fh -> 7FFFh, full level), clamped to 0..7Fh; written through pc_spu_cd_input with no frames, and the
- * audio sink passes it back with each CD block (pc_spu_cd_volume). [A] serial input 1 (external audio) is recorded only: the
- * console has nothing on it (S2 fixture: CD volume read after SsSetSerialVol(0, 0x40, 0x7F)). */
+/* D9 S8: serial input 0 (the CD) at 0..7Fh, as the CD input volume (psx-spx CD Audio Input Volume, 1F801DB0h, signed 16-bit), the
+ * scale of serial_level [M] (S19, R2 r2_vol: 7Fh -> 7FFEh); written through pc_spu_cd_input with no frames, and the audio sink
+ * passes it back with each CD block (pc_spu_cd_volume). Serial input 1 (external audio, 1F801DB4h) is recorded only: the original
+ * writes it with the same law [M] (R2: (1, 40h, 7Fh) -> 4080h/7FFEh), and the console has nothing on it. */
 void SsSetSerialVol(s32 s_num, s16 l_vol, s16 r_vol) {
     pc_snd_note(PC_SND_SsSetSerialVol, s_num, l_vol, r_vol);
     if (s_num == 0) {
-        pc_spu_cd_input(NULL, 0, snd_level15(l_vol), snd_level15(r_vol));
+        pc_spu_cd_input(NULL, 0, serial_level(l_vol), serial_level(r_vol));
     }
 }
 
@@ -416,12 +427,11 @@ void SsStart(void) {
     pc_snd_note(PC_SND_SsStart, 0, 0, 0);
 }
 
-/* D9 S8: the main volume at 0..7Fh. [A] scale: v * 3FFFh / 7Fh as the main volume register in direct mode (psx-spx Main Volume,
- * 1F801D80h: bit 15 clear, the level is the register x 2, so 7Fh -> 7FFEh), clamped to 0..7Fh (S2 fixture: MVOL read after
- * SsSetMVol(0x40, 0x7F)). */
+/* D9 S8: the main volume at 0..7Fh as the main volume register in direct mode (psx-spx Main Volume, 1F801D80h: bit 15 clear, the
+ * level is the register x 2, so 7Fh -> 3FFFh, a level of 7FFEh), the scale of main_level [M] (S19, R2 r2_vol). */
 void SsSetMVol(s16 l_vol, s16 r_vol) {
     pc_snd_note(PC_SND_SsSetMVol, l_vol, r_vol, 0);
-    pc_spu_main_volume((u16)(snd_level15(l_vol) >> 1), (u16)(snd_level15(r_vol) >> 1));
+    pc_spu_main_volume(main_level(l_vol), main_level(r_vol));
 }
 
 void SsSetStereo(void) {
@@ -454,8 +464,9 @@ int pc_snd_bank_tone(int bank, int program, int tone, PcSndTone *out) {
     return 1;
 }
 
-/* [R] the game calls it when its mono option is set (game_80017618.c). [A] recorded only: the mono fold of the mix is S11's
- * (S2 fixture: a panned voice rendered after SsSetMono). */
+/* [R] the game calls it when its mono option is set (game_80017618.c). [M] recorded only (S19, R2 r2_mono): in the original it
+ * writes no SPU register, and the sequencer's voices keep their panned volumes, the notes keyed after it (CC10 0, 127, 32: left
+ * 3FFFh/right 0, 0/3FFFh, 3FFFh/1082h, as before it) and a note held across it alike. SsSetStereo likewise. */
 void SsSetMono(void) {
     pc_snd_note(PC_SND_SsSetMono, 0, 0, 0);
 }

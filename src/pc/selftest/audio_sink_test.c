@@ -150,7 +150,7 @@ static u32 count_not(const s16 *lr, u32 n, s16 l, s16 r) {
 }
 
 /* CD input through pc_sound_cd_input at the SPU's CD volume (D9 S8): muted after the reset (0); SsSetSerialVol(0, 7Fh, 40h) sets
- * it to (7FFFh, 4080h) (x * 7FFFh / 7Fh: 64 * 32767 / 127 = 16512), so CD (1000, -1000) plays as (999, -504) before the main
+ * it to (7FFEh, 4080h) (x * 7FFEh / 7Fh, D9 S19: 64 * 32766 / 127 = 16512), so CD (1000, -1000) plays as (999, -504) before the main
  * volume 3FFFh (level 7FFEh) and (998, -504) after it, worked out by hand from psx-spx's ">> 15" products (an arithmetic shift:
  * -16512000 >> 15 = -504, -504 * 32766 >> 15 = -504). Then the FIFO's 4096 frames: the refused frames are counted in cd_dropped. */
 static void test_cd(void) {
@@ -186,7 +186,7 @@ static void test_cd(void) {
         int16_t vol[2];
 
         pc_spu_cd_volume(vol);
-        CHECK(vol[0] == 0x7FFF && vol[1] == 16512);
+        CHECK(vol[0] == 0x7FFE && vol[1] == 16512);
     }
     pc_sound_cd_input(cd, VB_FRAMES);
     pc_clock_advance(PC_CLOCK_VBLANK_TICKS);
@@ -294,7 +294,8 @@ static void test_seq_tick(void) {
  * 18,900 Hz, 4-bit); every unit header 02h (range 2, filter 0), so each decoded sample is t x 1024 (psx-spx: "t SHL shift",
  * shift = 12 - 2, no filter term) for the nibble t: frame k's left t = ((7k + 5(k >> 3)) AND 15) - 8, right
  * t = ((11k + 3(k >> 2) + 6) AND 15) - 8 (mono: the left formula over the 4032 samples). CdMix 80h,0,80h,0 passes the 44,100 Hz
- * frames unchanged; the CD volume of SsSetSerialVol(0, 7Fh, 7Fh) (7FFFh) and the main volume 3FFFh (level 7FFEh) scale them by
+ * frames unchanged; the CD volume register at 7FFFh (set directly: SsSetSerialVol's 7Fh gives 7FFEh since D9 S19) and the main
+ * volume 3FFFh (level 7FFEh) scale them by
  * psx-spx's ">> 15" products. The expected values come from the separate reading tools/pc/xa_zigzag_ref.py sink (its own
  * table, the same formulas): the frames made, the drops at the 4096-frame CD queue, frames 1000..1007 of the three vblanks
  * drained (2205 frames) and an FNV-1a 32 over those 2205 frames (each value as a little-endian u16). */
@@ -410,7 +411,7 @@ static void test_xa_case(const XaCase *xc) {
     pc_snd_reset();
     pc_spu_reset();
     pc_spu_main_volume(0x3FFF, 0x3FFF);
-    SsSetSerialVol(0, 0x7F, 0x7F);
+    (void)pc_spu_cd_input(NULL, 0, 0x7FFF, 0x7FFF);
     pc_cd_drive_set_mix(&unity);
     fresh_clock();
     pc_audio_install(out);
