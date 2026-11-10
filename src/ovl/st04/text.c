@@ -2449,7 +2449,7 @@ void func_80104CB8(StgRec *arg0);
  * byte +3 as the key, or 0 when that byte is 0), clears its work words and the sub-record at +0x368, moves the record to step 1 (+8 = 1, +9 = 0), starts animation 2
  * (func_800322A8), runs func_8001DA8C(0xF) and one frame (func_80104CB8). codegen: the original copies the fixed-point position (+0x1C..+0x2B) into a local it never reads;
  * kept for the match. */
-/* FUNCTIONAL: the original keeps the sub-record at +0x368 in a register, clears its word at +4 (f36C and f36E, now STG_SET_HALF_PAIR) and +0x44, +0x48 with one sw each and state/f0B with one sh; the field stores give sh/sb (cast word stores refused 2026-11-04). */
+/* FUNCTIONAL: the original keeps the sub-record at +0x368 in a register, clears its word at +4 (f36C and f36E) and +0x44, +0x48 with one sw each and state/f0B with one sh; the field stores give sh/sb (cast word stores refused 2026-11-04). */
 #ifdef NON_MATCHING
 void func_80104BA8(StgRec *obj) {
     StgPos32 pos;
@@ -2464,7 +2464,8 @@ void func_80104BA8(StgRec *obj) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f368 = 0;
-    STG_SET_HALF_PAIR(obj->f36C, obj->f36E, 0, 0);
+    obj->f36C = 0;
+    obj->f36E = 0; /* the original's word store clears f36E too */
     pos = *(StgPos32 *)((u8 *)obj + 0x1C); /* PS1-layout: never read; the original copies it to the stack, kept for the match */
     obj->f374 = -0xDFC;
     obj->f378 = 0xB90;
