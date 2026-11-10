@@ -1009,7 +1009,7 @@ void func_80116B04(StgRec *rec) {
              * (f04 and state loaded, then the three zero stores, then the two stores back). Keep the order. */
             {
                 u8 next = rec->f04 + 1;
-                u8 flags = rec->state & 1;
+                u32 flags = rec->state & 1;
                 rec->f05 = 0;
                 rec->f06 = 0;
                 rec->f07 = 0;
@@ -2252,7 +2252,7 @@ void func_80118CD0(StgRec *r) {
             r->f05 = 0;
             r->f06 = 0;
             r->f07 = 0;
-            r->f04 = (u8) (r->f04 + 1);
+            r->f04 = r->f04 + 1;
         }
         break;
     }
