@@ -3393,18 +3393,16 @@ void func_801125F8(ObjHdr *h) {
  * at +0x15C = 0x42100200, f78 = 0, fAC = 1 and fAD = 0xFF. In cursor it clears the halfwords at +2
  * and +0 and sets f0B = 1. It calls func_801130A8(obj, cursor, 1), then sets f08 = 1 and clears
  * f09, state and f0B. */
-#ifdef NON_MATCHING
 void func_8011277C(StgRec *obj, StgRec *unused_scene, StgRec *cursor) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x2000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f78 = 0;
     obj->fAC = 1;
     obj->fAD = 0xFF;
-    *(u16 *)((u8 *)cursor + 0x2) = 0; /* PS1-layout: the halfword over f02 and f03 */
-    *(u16 *)((u8 *)cursor + 0x0) = 0; /* PS1-layout: the halfword over f00 and f01 */
+    STG_SET_BYTE_PAIR(cursor->f02, cursor->f03, 0, 0);
+    STG_SET_BYTE_PAIR(cursor->f00, cursor->f01, 0, 0);
     cursor->f0B = 1;
     func_801130A8(obj, cursor, 1);
     obj->f08 = 1;
@@ -3412,9 +3410,6 @@ void func_8011277C(StgRec *obj, StgRec *unused_scene, StgRec *cursor) {
     obj->state = 0;
     obj->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8011277C);
-#endif
 
 /* Calls D_80132208[f09](obj, scene, cursor). */
 void func_80112818(StgRec *obj, StgRec *scene, StgRec *cursor) {
