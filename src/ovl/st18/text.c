@@ -464,13 +464,20 @@ void func_801009A0(StgRec *r) {
 extern u8 D_801023C8[];
 extern u8 D_80102418[];
 
+/* This file's vertex records as their init handler uses them (PS1-layout, partial): 24 eight-byte vectors from +0x180, where
+ * StgRec f180 types the first 11; the pad halfword of each is a brightness. */
+typedef struct {
+    u8 pad000[0x180];
+    SVECTOR f180[24]; /* 0x180 */
+} StgVertexRec;
+PS1_LAYOUT(StgVertexRec, 0x240);
+
+
 /* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the flag words at +0x158 and +0x15C, points the two
  * schedule cursors at their tables, sets the 24 brightness halfwords to 0x4210 and steps to the next state (f08). */
 /* Proposed Stg_init_vertex_schedule_and_brightness: initializes the slot-5 schedule cursors and fills
  * 24 brightness halfwords with 0x4210. Functest st18_func_80100AE8.c.
  */
-/* FUNCTIONAL: the original clears f0E and f0F with one sh (two sb from the field stores; cast halfword stores refused 2026-11-04), and its loop writes 24 brightness halfwords at +0x186 + 8 * i, past the 11 typed f180 vectors. */
-#ifdef NON_MATCHING
 void func_80100AE8(StgRec *r) {
     s32 i;
 
@@ -484,16 +491,12 @@ void func_80100AE8(StgRec *r) {
          * (11-01 named-constant ruling, as st15 func_80101DF8). Not const: const folds it into the loop and breaks the match. */
         u32 bright = 0x4210;
         for (i = 0x17; i >= 0; i--) {
-            *(u16 *)((u8 *)r + 0x186 + i * 8) = bright; /* PS1-layout */
+            ((StgVertexRec *)r)->f180[i].pad = bright; /* PS1-layout */
         }
     }
-    r->f0E = 0;
-    r->f0F = 0;
+    STG_SET_BYTE_PAIR(r->f0E, r->f0F, 0, 0);
     r->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80100AE8);
-#endif
 
 /* When state is 0, calls func_800322A8(rec, 0x10, 0) and adds 1 to state. */
 /* Proposed Stg_start_animation_10: selects animation 0x10 through func_800322A8 once at state zero,
