@@ -6113,3 +6113,5 @@ No new names: the function was already named; its two locals now say which scene
 | `func_8010C36C` | `st17/text_8010C36C.c` | shortened | `m` to `rot_matrix`, `v` to `rotated`, `obj` to `linked` | none (object kind unknown); view `St17SceneLink` (file-local) |
 | `func_8010C6DC` | `st17/text_8010C36C.c` | kept | `k` to `level` | none (object kind unknown) |
 | `func_8010C994` | `st17/text_8010C36C.c` | shortened | `h` to `block` | none (object kind unknown) |
+| `func_801115A0` | `st1a/text_8010C530.c` | shortened | none | none (object kind unknown) |
+| `func_80112DF0` | `st1a/text_8010C530.c` | shortened | none | none (object kind unknown) |

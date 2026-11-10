@@ -2823,10 +2823,9 @@ void func_8011146C(ObjHdr *h) {
     }
 }
 
-/* Init. Sets mask 0x02 of f00, calls func_8002F9C4(rec, NULL), sets f158 = 0x02000200, the word
- * at +0x15C = 0x42100200, f78 = 0, fAC = 0 and fAD = 0xFF. In cursors it clears the halfwords at +2
- * and +0 and sets the byte at +0x12 to 1. It calls func_80111BF0 and func_80111C18 with index 1,
- * then sets f0C = 0, f08 = 1 and clears f09, state and f0B. */
+/* Init state (f08 0): sets mask 0x02 of f00, the scale 0x200 and colour 0x4210, fAC = 0 and fAD = 0xFF, resets the cursor
+ * record (halfwords +0 and +2, byte +0x12 = 1), calls func_80111BF0 and func_80111C18 with index 1, then f08 = 1 and the other
+ * step bytes 0. The object kind is not known, so the name stays. */
 void func_801115A0(StgRec *obj, void *unused_scene, void *cursors) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
@@ -3554,11 +3553,9 @@ void func_80112D7C(StgRec *obj, StgRec *scene, StgRec *cursor) {
     }
 }
 
-/* Switch on state. At 0 it sets fAD = 0xFF and, by scene f10, calls func_801130A8(obj, cursor,
- * 0x10) for 0xA and (.., 2) for 0x1E, and increments state for 0x3C. At 1, scene f09 0x20 with
- * f10 0x47 sets cursor f0B = 0; f09 0x21 with f10 1 sets f158 = 0x01990199, the word at +0x15C =
- * 0x42100199, fAC = 6, fAD = 0xFF, clears the halfword at cursor + 2, calls func_801130A8(obj,
- * cursor, 5) and sets f09 = 6 and state = 0. */
+/* State step driven by the scene bytes f09 / f10: state 0 calls func_801130A8(obj, cursor, 0x10 or 2) at f10 0xA / 0x1E and
+ * advances at 0x3C; state 1 clears cursor f0B at f09 0x20, f10 0x47, or at f09 0x21, f10 1 sets the scale 0x199, colour 0x4210,
+ * fAC = 6, calls func_801130A8(obj, cursor, 5) and moves to f09 = 6, state 0. The object kind is not known, so the name stays. */
 void func_80112DF0(StgRec *obj, StgRec *scene, StgRec *cursor) {
     switch (obj->state) {
     case 0:
@@ -3576,6 +3573,7 @@ void func_80112DF0(StgRec *obj, StgRec *scene, StgRec *cursor) {
         }
         break;
     case 1:
+        /* NEEDED (formlint plain variants): reread scene->f09 x2 cached in a new local of the field's own type: 6 differing lines. */
         if (scene->f09 == 0x20 && scene->f10 == 0x47) {
             cursor->f0B = 0;
         } else if (scene->f09 == 0x21 && scene->f10 == 1) {
