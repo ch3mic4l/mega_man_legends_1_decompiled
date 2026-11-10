@@ -23,6 +23,7 @@ struct PcVideo {
     u32 last_w, last_h;
     int pace, quit, pad;
     Uint64 next_ns;            /* when the next present may start, SDL_GetTicksNS time */
+    Uint64 late_ns;            /* pc_video_set_late: added to the next present's interval, once */
     u32 presented;
 };
 
@@ -141,8 +142,18 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
             /* running late: do not try to catch up with a burst, start the next interval from now */
             v->next_ns = now + FRAME_NS;
         }
+        if (v->late_ns != 0) {
+            /* the measured-run hook: this vblank lasts late_ns longer, the next interval starts after it */
+            SDL_DelayNS(v->late_ns);
+            v->next_ns += v->late_ns;
+            v->late_ns = 0;
+        }
     }
     return 0;
+}
+
+void pc_video_set_late(PcVideo *v, uint64_t ns) {
+    v->late_ns = ns;
 }
 
 const u8 *pc_video_last(const PcVideo *v, u32 *w, u32 *h) {

@@ -4,6 +4,7 @@
 #include "common.h"
 
 #include <stddef.h>
+#include <stdint.h>
 
 /* The SDL3 window of the native port (docs/pc-port.md, "Video"): a streaming texture showing one RGB picture, and the event pump that
  * feeds the keyboard and gamepad to the pad core (pad_sdl.h) and notices that the window was closed. No SDL type in this header: the
@@ -24,6 +25,10 @@ int pc_video_pump(PcVideo *v);
 /* Shows the picture rgb[w * h * 3] (R, G, B per pixel, row-major; 1..PC_DISPLAY_MAX of each): uploads it, draws it letterboxed, presents it
  * and, with `pace`, waits out the rest of the 1/60 s. A size that differs from the last one makes a new texture. 0, or -1 with a message. */
 int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t err_size);
+
+/* D9 S17's measured-run hook (pc_game --test-late): the next present's pacing is ns later than its 60 Hz interval, as if the game had
+ * taken that much longer for the vblank. Once: the present after it paces normally again. No effect when the window is not paced. */
+void pc_video_set_late(PcVideo *v, uint64_t ns);
 
 /* The last picture handed to pc_video_present (the bytes that were uploaded), for the tests; NULL before the first. */
 const u8 *pc_video_last(const PcVideo *v, u32 *w, u32 *h);

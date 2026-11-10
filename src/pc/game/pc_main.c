@@ -1,7 +1,7 @@
 /* The PC game program's entry point (docs/pc-port.md, "Closure" and "pc_game start-up"; M7 tasks 8 and 10).
  *
  *     pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]
- *             [--window [--scale N]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
+ *             [--window [--scale N] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
  *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]
  *             [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]]
@@ -106,6 +106,10 @@
  * and/or the SDL audio device. A headless run never opens a device; --window opens one unless --no-audio (a device that cannot be opened is a
  * warning). With neither, no sink is installed. Until the software SPU's mixer (S5) exists the frames are silence and the CD input is dropped.
  * At exit one `pc_game: audio: ...` line on stderr gives the frames, ticks, vblanks, WAV bytes and the device's dropped frames.
+ * D9 S17 (docs/pc-port.md, "Output timing (D9 S17)"): the device plays the ring through a rate control, so a slow game slows the audio
+ * instead of cutting it; with a device a second line `pc_game: audio: output: ...` gives its underruns, stalls, ratio and latency.
+ * --audio-latency MS (with the device; 20..180) sets its trough target (default 4 vblanks, 66.7 ms). --test-late FIRST:COUNT:US (with
+ * --window; up to 4) makes the window's vblanks FIRST..FIRST+COUNT-1 US microseconds late each: the measured runs' slow host.
  *
  * Exit status: 0 the program ended (a --ramhash run that reached its stop rule); 2 it could not start (usage, no disc image or one
  * too short for its own directory and the EXE, another EXE than --exe-sha1, a malformed EXE, an unusable --ramhash path, checkpoint 0
@@ -177,7 +181,7 @@ static void close_audio(void) {
 static int usage(const char *why) {
     fprintf(stderr, "pc_game: setup error: %s\n", why);
     fprintf(stderr, "usage: pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
-                    "                [--window [--scale N]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
+                    "                [--window [--scale N] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
@@ -488,6 +492,7 @@ int main(int argc, char **argv) {
     int nram_names = 0, navoid, nwav = 0;
     const char *audio_wav = NULL;   /* --audio-wav FILE */
     int no_audio = 0;               /* --no-audio: no device with --window */
+    u32 audio_target = 0;           /* --audio-latency MS as frames, 0 = the default (audio.h) */
     PcExeLoad exe;
     PcFrontendOptions fe_opts;
 
@@ -564,6 +569,22 @@ int main(int argc, char **argv) {
             audio_wav = argv[++i];
         } else if (strcmp(argv[i], "--no-audio") == 0) {
             no_audio = 1;
+        } else if (strcmp(argv[i], "--audio-latency") == 0 && i + 1 < argc) {
+            /* D9 S17: the device side's trough target in ms (audio.h) */
+            const char *t = argv[++i];
+            unsigned long ms = 0;
+
+            for (; *t >= '0' && *t <= '9' && ms <= PC_AUDIO_LATENCY_MS_MAX; t++) {
+                ms = ms * 10u + (unsigned long)(*t - '0');
+            }
+            if (*t != 0 || t == argv[i] || ms < PC_AUDIO_LATENCY_MS_MIN || ms > PC_AUDIO_LATENCY_MS_MAX) {
+                return usage("--audio-latency is not a count of ms in 20..180");
+            }
+            audio_target = (u32)(ms * 441u / 10u);
+        } else if (strcmp(argv[i], "--test-late") == 0 && i + 1 < argc) {
+            if (pc_frontend_add_late(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
+                return usage(err);
+            }
         } else if (strncmp(argv[i], "--jev-", 6) == 0) {
             /* the Jev player's options (jev_link.h); a count is digits only, 0..2147483647 */
             const char *name = argv[i] + 6;
@@ -751,6 +772,12 @@ int main(int argc, char **argv) {
     if (fe_opts.scale != 0 && !fe_opts.window) {
         return usage("--scale needs --window");
     }
+    if (fe_opts.nlate > 0 && !fe_opts.window) {
+        return usage("--test-late needs --window");
+    }
+    if (audio_target != 0 && (!fe_opts.window || no_audio)) {
+        return usage("--audio-latency needs --window with its audio device");
+    }
     if (have_jev && fe_opts.window && !jev.record) {
         return usage("--jev-* needs a headless run (the SDL input of --window owns the pad mask), except --jev-record");
     }
@@ -856,7 +883,7 @@ int main(int argc, char **argv) {
         if (wav != NULL && pc_wav_arm_signal(wav) != 0) {   /* the sizes on SIGINT/SIGTERM/SIGHUP and ps1_fatal too (wav_out.h) */
             fprintf(stderr, "pc_game: audio: %s: no signal finalizer slot: its sizes are kept on exit only\n", pc_wav_path(wav));
         }
-        audio = pc_audio_open(fe_opts.window && !no_audio, wav, err, sizeof(err));
+        audio = pc_audio_open(fe_opts.window && !no_audio, audio_target, wav, err, sizeof(err));
         if (err[0] != 0) {
             fprintf(stderr, "pc_game: audio: %s: the run goes on without the device\n", err);
         }
