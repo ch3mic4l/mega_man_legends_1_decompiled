@@ -805,7 +805,7 @@ void func_801119CC(StgRec *obj) {
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is set again at the end */
-    grp = (StgSlot4E0 *)obj->f4E0;
+    grp = (StgSlot4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout: the group runs past f4E0 to +0x51F */
     grp->flags = 0x2E;
     STG_SET_HALF_PAIR(grp->f04, grp->f06, 0, 0);
     STG_SET_HALF_PAIR(grp->f08, grp->f0A, 0, 0);
