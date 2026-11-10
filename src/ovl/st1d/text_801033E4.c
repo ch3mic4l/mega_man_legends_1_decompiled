@@ -1099,7 +1099,7 @@ s32 func_80105318(StgRec *rec) {
                         rec->f64 = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x344)); /* PS1-layout */
                         if ((((rec->f56 - rec->f64) + 0x400) & 0xFFF) < 0x800) {
                             rec->f09 = 6;
-                            rec->f56 = (u16)rec->f64;
+                            rec->f56 = rec->f64;
                         } else {
                             rec->f09 = 7;
                             rec->f56 = ((u16)rec->f64 + 0x800) & 0xFFF;
@@ -1108,7 +1108,7 @@ s32 func_80105318(StgRec *rec) {
                         rec->f64 = func_80031198((SVECTOR *)D_80114C00, (SVECTOR *)((u8 *)rec + 0x344)); /* PS1-layout */
                         if ((((rec->f64 - rec->f56) + 0x400) & 0xFFF) < 0x800) {
                             rec->f09 = 7;
-                            rec->f56 = (u16)rec->f64;
+                            rec->f56 = rec->f64;
                         } else {
                             rec->f09 = 6;
                             rec->f56 = ((u16)rec->f64 + 0x800) & 0xFFF;
@@ -1383,6 +1383,7 @@ void func_80105CC8(StgRec *rec) {
 void func_80105DF4(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     s32 height;
+    s16 pos_y;
 
     switch (rec->state) {
     case 0:
@@ -1399,7 +1400,8 @@ void func_80105DF4(StgRec *rec) {
         height = func_80048E6C((u8 *)rec);
         rec->pos.y = height;
         ((StgMove *)rec)->fix.y = (u32)height << 16;
-        if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
+        pos_y = rec->pos.y;
+        if (pos_y - ((StgMove *)rec)->pos2.y >= 0 ? pos_y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - pos_y >= 0x21) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 1;
