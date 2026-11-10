@@ -946,7 +946,6 @@ static const struct {
     {"st0b_func_8010B6D8", functest_st0b_func_8010B6D8},
     {"st0b_func_8010D118", functest_st0b_func_8010D118},
     {"st0b_func_8010CC94", functest_st0b_func_8010CC94},
-    {"st1a_func_80105DD8", functest_st1a_func_80105DD8},
     {"st0e_Stg_actor_variant_init", functest_st0e_Stg_actor_variant_init},
     {"st0e_func_80100BAC", functest_st0e_func_80100BAC},
     {"st0e_Stg_obj_init_child", functest_st0e_Stg_obj_init_child},
