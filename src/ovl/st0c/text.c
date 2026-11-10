@@ -84,7 +84,7 @@ void func_80100168(StgRec *rec) {
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8010BF2C);
         ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010C078);
-        *(s32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */
+        STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         if (func_80042238((u8 *)pl) != 0) {
             i = 3;
             obj = (StgRec *)func_80031518();
@@ -212,7 +212,7 @@ void func_80100168(StgRec *rec) {
             func_8001E6C0(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8010BF78);
             ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010C088);
-            *(s32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */
+            STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
             rec->f06 = 0xF0;
             rec->f05 = rec->f05 + 1;
         }
