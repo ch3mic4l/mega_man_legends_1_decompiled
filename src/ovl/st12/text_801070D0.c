@@ -415,7 +415,7 @@ void func_80107858(StgRec *obj) {
     obj->f58 = 0;
     STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
     STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
-    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f70 = 0;
     *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
     obj->f00 |= 6;
@@ -480,6 +480,7 @@ void Stg_facing_check(StgRec *obj) {
 void func_80107A68(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 record = obj->state;
+    /* NEEDED (formlint): the & 0xFF mask; without it 10 differing lines, size 188 -> 184 B. */
     s32 state_index = record & 0xFF;
 
     switch (state_index) {
