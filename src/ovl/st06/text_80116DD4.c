@@ -123,47 +123,50 @@ extern u8 D_801258AC[];
 void func_80036478(u8 *arg0, u8 arg1, u32 arg2);
 void func_80117290(u8 *);
 
-/* Init of a StgRec: f00 |= 2, func_8002F9C4(r, NULL), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f54 = f58 = 0, the words at +0x44, +0x48 and +0x64 = 0. Fills the fields at +0x440..+0x4CC (f440 = 0x26, most of the rest zero, func_80036478(r + 0x468, 0, -0x60), the word at +0x4CC = Map_cell_tile(&D_801258B8)). h = byte +8 of the descriptor D_8009884C[f02] << 5; f78 = D_801258AC, f08 = 1, f10 = 0, f09 = 6, the halfword at +0xA = 0, f6E = fB0 = fB2 = h. Ends with func_800322A8(r, 0, f0C) and func_80117290(r). */
+/* Mode 0 of D_80125884 (func_8011710C's table): sets up an st06 object. Clears its motion words and the work fields at +0x440..+0x4CC,
+ * sets the scale/colour words, f440 = 0x26, +0x4CC = Map_cell_tile(&D_801258B8), f6E/fB0/fB2 from byte +8 of its D_8009884C descriptor,
+ * f78 = D_801258AC and the modes f08 = 1, f09 = 6; calls func_8002F9C4, func_80036478 and func_800322A8, then the per-frame func_80117290.
+ * The object kind is not known, so func_ stays. */
 void func_80117160(u8 *rec) {
-    StgRec *r = (StgRec *)rec;
-    s32 h;
+    StgRec *obj = (StgRec *)rec;
+    s32 desc_value;
 
-    r->f00 |= 2;
+    obj->f00 |= 2;
     func_8002F9C4(rec, NULL);
-    r->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    r->f15E = 0x4210;
-    r->f54 = 0;
-    r->f58 = 0;
-    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
-    STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
-    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
-    r->f440 = 0x26;
-    *(u32 *)((u8 *)r + 0x444) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x448) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x458) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x45C) = 0; /* PS1-layout */
-    func_80036478((u8 *)r + 0x468, 0, -0x60); /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x4A0) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x4A4) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x4B0) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x4B4) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x4B8) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x44C) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x44E) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x4C0) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x4C2) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x4C8) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)r + 0x4CC) = Map_cell_tile((s16 *)&D_801258B8); /* PS1-layout: the whole position, the callee reads point[0] and point[2] */
-    h = PS1_P(u8, PS1_P(u32, D_8009884C)[r->f02])[8] << 5; /* byte +8 of the descriptor */
-    r->f78 = PS1_A(D_801258AC);
-    r->f08 = 1;
-    r->f10 = 0;
-    r->f09 = 6;
-    STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
-    r->f6E = h;
-    r->fB0 = h;
-    r->fB2 = h;
-    func_800322A8((u8 *)r, 0, r->f0C);
-    func_80117290((u8 *)r);
+    obj->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
+    obj->f15E = 0x4210;
+    obj->f54 = 0;
+    obj->f58 = 0;
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
+    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
+    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+    obj->f440 = 0x26;
+    *(u32 *)((u8 *)obj + 0x444) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x448) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x458) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x45C) = 0; /* PS1-layout */
+    func_80036478((u8 *)obj + 0x468, 0, -0x60); /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x4A0) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x4A4) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x4B0) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x4B4) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x4B8) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0x44C) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0x44E) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0x4C0) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0x4C2) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0x4C8) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)obj + 0x4CC) = Map_cell_tile((s16 *)&D_801258B8); /* PS1-layout: the whole position, the callee reads point[0] and point[2] */
+    desc_value = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[8] << 5; /* byte +8 of the descriptor */
+    obj->f78 = PS1_A(D_801258AC);
+    obj->f08 = 1;
+    obj->f10 = 0;
+    obj->f09 = 6;
+    STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
+    obj->f6E = desc_value;
+    obj->fB0 = desc_value;
+    obj->fB2 = desc_value;
+    func_800322A8((u8 *)obj, 0, obj->f0C);
+    func_80117290((u8 *)obj);
 }
