@@ -1716,6 +1716,16 @@ aplay build/pc/gover-reverb.wav       # reverb unverified; the jingle starts nea
 
 The WAV (about 45 MB) stays in `build/`, never in git.
 
+### The stage score over a long run (D9 S21)
+
+R5 (`config/pc_r5_bgm.press`, the title menu, about 190 s of the first stage's score through three loop rewinds, the pause screen, a
+soft reset and the score reopened) is compared by `tools/pc/libsnd_bgm.py` (`make pc-libsnd`'s last step; a SKIP without the local
+recording; `docs/commands.md`). `pc_game --trace-sound` prints a CC99 loop rewind as `pc_game: snd rewind vblank=V tick=T acc=A seq=S n=N`
+(T the sound tick of the CC99 30 that rewound sequence S of access A for the N-th time since its play; the line comes at that
+sequence's next event, V), and `pc_sndtest`'s bank replay as `rewind TICK ACC SEQ N` in its trace. Figures and the attribution of
+every difference: `docs/sound-d9-alloc.md`, "R5 and S21" (rewinds on Redux's tick, 97.9 % of the score key ons on Redux's voice,
+the stage change and the pause equal).
+
 ## Software SPU (D9)
 
 D9 steps S3, S4 and S5 (`docs/sound-d9-plan.md`): the core of the software SPU, its ADSR envelope and its mixer, written from psx-spx "SPU" alone (no other implementation

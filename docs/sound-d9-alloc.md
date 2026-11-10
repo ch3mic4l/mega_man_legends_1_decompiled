@@ -1,4 +1,4 @@
-# D9: the libsnd voice allocator and pitch rules (S11, S13)
+# D9: the libsnd voice allocator and pitch rules (S11, S13, S21)
 
 The jingle capture (`docs/pc-port.md`, "Game-over jingle (D9 S13)") left five rules open: A (voice stealing), B (the cascade A
 starts), P and R (pitch), K (key off at the end). Task `m7-sndalloc2-r1` measured each one with synthetic sequences in PCSX-Redux
@@ -225,3 +225,49 @@ It cannot change the heard result, so it is not implemented. Each sector is comp
 +8 (all 114,660 sample values are 0, the transfers lie inside), the first non-zero value is at about +8.8 with the first key on at +9, and the last transfer call is 15 frames
 before that key on (Redux: 16, -6 to +10). No voice sounds during the transfers, so the order in which the sectors land is inaudible. Redux's own output is not captured; its key offs (-84 to -82, `0xFF0000`, `0x7FFF`) and its
 next key on (+10) bound the same window.
+
+## R5 and S21: the stage score over a long run
+
+Task `m7-sndbgm1` (2026-11-10). **R5** is the long stage-music recording: `tools/pc/redux_libsnd.py --press-file config/pc_r5_bgm.press
+--until-pass 21000 --live-any-window --timeout 3000 --out build/pc/libsnd-bgm` (headless, interpreter, 726 s of wall time; local, `build/`
+only). The route, every moment a CD-request anchor (`cd:N+K`, the same game event on both sides): the title menu (cursor down twice, CROSS
+into the Options screen, two moves there, TRIANGLE back, up twice, START), New Game, the first stage left idle for about 190 s of
+`m_op01b.sep` sequence 0 (`SsSepOpen(0x8013B000, 4, 2)`; three loop rewinds), the pause screen opened and closed, then SELECT+START held
+past the game's 0x3D count (`func_80016BF4`, the soft reset): `func_8001B33C` stops the score, the banks reload, the boot intro and the
+title come again, and New Game reaches the first stage again, where `func_8001AC58` closes the slot's SEP and opens and plays it again;
+the run ends 65 s into that second play. All 17 presses went down and up on Redux, as on the PC (`pc_game --press-file`, the same file).
+
+Two Redux limits were met and worked around in our scripts (`docs/emulator.md`): the libsnd and frame probes now register their
+`GPU::Vsync` listeners through `vsync_rotate.lua` (the first attempt died of Redux's Lua stack leak at vsync ~21,800), and the boot
+smoke's LIVE state no longer fails when the window word leaves the first stage under `--live-any-window` (the second attempt ended at
+the soft reset; the heartbeat is asked for only while the stage is up).
+
+**S21** compares R5 with the live game: `tools/pc/libsnd_live.py --bgm build/pc/libsnd-bgm/live.log build/pc/libsnd-bgm/libsnd.json`,
+the live log from `pc_game --press-file config/pc_r5_bgm.press --trace-sound --trace-state --audio-wav ...` (`tools/pc/libsnd_bgm.py`
+runs both; `make pc-libsnd` runs it after the default recordings and SKIPs it without R5). Frame 0 is each `SsSepOpen` of the score on
+its side; the score's voices are 0..14 (`SsSetReservedVoice(15)`).
+
+| acceptance | figure |
+|---|---|
+| the loop rewind on Redux's tick (±0) | play 1: rewinds 1, 2, 3 (live `snd rewind` at the CC99 30 of ticks 4,441, 7,513 = +3,072 and 10,585), the first key on after each on Redux's tick (+0), the 980 / 980 / 690 key ons after them +0, 959 / 959 / 670 on Redux's voice. The bank replay of R5 (`libsnd_check.py`) agrees: rewinds at native ticks 13,854, 16,926, 19,998, each +0 |
+| score key ons on Redux's voice (≥ 65 %) | **4,952 of 5,056 (97.9 %)**: play 1 3,842 of 3,925, play 2 1,110 of 1,131; tick key masks 4,604 / 1,333 on both sides; native minus Redux tick +0 for all but each play's first chord (−1, its 2 key ons; rule T's first note). Bank replay: 4,955 of 5,059, +0 ×5,055, −1 ×4; SE 148 of 148 |
+| each class of mismatch attributed | 79 key-on groups on other voices (A ×5, B ×74 by the tool's tags), of 1,547 + 459. **19** start from the same state (every voice holding the same note on both sides): all are **group 9's class** below; the other **60** come from a state those choices left different (rule B) |
+| close/reopen on the stage change | the 29 score and bank calls from the first stop to the reopen (`_SsSndPlay_8007013c` ×7, `SsVabClose`/`SsVabOpenHeadSticky` ×10 each, `SsSepClose`, `SsSepOpen`, `SsSepPlay`) equal in order and arguments; frames within 8 of Redux's over the 266 s |
+| the pause menu's calls equal | press 12's down to press 13's release plus 30 passes (Redux passes 10,398..10,736, live 10,402..10,740): 1,358 calls each, equal in order and arguments (`SsSetMVol`, `SsSetStereo`, `func_80070694`, `SsIsEos` ×338 each, `SsUtKeyOffV` ×3, one SE: `SsUtGetVagAddr`, `SpuSetKeyOnWithAttr`, `SpuGetKeyStatus`); the game makes no score call while paused |
+
+The plain replay of R5's returns: 19,501 equal, 146 `SpuGetKeyStatus` acknowledged (`config/pc_libsnd_bgm_acknowledged.yaml`, the
+known replay class: the replay cannot feed the key shadow).
+
+**The 19 first differences.** Two shapes, at fixed places of the score: Redux keys voice 5 where native keys 3 (tick +1,562 and every
+768 ticks: +2,330, +3,866, +4,634, +5,402, ... 14 times), and in the seven-voice chord of +3,038 (each loop pass: +6,110, +9,182,
++12,254; play 2's +3,038) Redux steals voice 6 where native steals 4. In every one, the voice native takes holds a note whose sample has
+already ended on a code-1 block (psx-spx "Force Release and set ADSR Level to Zero"), so native sees level 0 there: voice 3's note of
+VAB 4's fifth sample (pitch 0xDCC) ends at block 1,541, 68 vblanks after its key on (+1,534 for the note keyed at +1,466, keyed off by
+the score at +1,561); voice 4's (the same sample at pitch 0x1D3D, held, no key off) ends 4 ticks before the chord. Native, with voices 3
+and 5 both at 0, takes the older key on (3); with voice 4 at 0, steals it (rule A's lowest envelope). Redux's library reads the level its
+ENVX register reconstructs from the key on and the ADSR, which ignores the sample end (R1, group 9 above): voice 3 just keyed off from
+sustain, voice 4 still sustained, so it takes 5 and steals 6. This is group 9's Redux-against-psx-spx deviation, already acknowledged;
+native keeps psx-spx, as ruled there (E3, the other choice, is the user's). No native defect was found in S21, so `libsnd_seq.c` is
+unchanged.
+
+What remains: the 79 groups above (19 of group 9's class, 60 rule B), each play's first chord one tick early (rule T), all as before.
