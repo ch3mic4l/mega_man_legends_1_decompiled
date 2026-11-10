@@ -37,6 +37,14 @@ that the bytes around the fields are untouched.
   the four-field call for a C-wide / C-prim constant, the computed-pair call for an E store, and `by hand: why` where none can be written.
 - `tools/formlint.py`: the new macros' field arguments are stores (`LVALUE_MACROS`), so a pair written twice is no reread finding; the value
   argument stays a read.
+- r2 (review P1): a call that names an array element is no longer skipped. Each argument is resolved on its own (an element by its constant
+  indices, each within its own bound) and checked like the scalar fields: no pad member (a store into padding is refused, 2026-11-10), the
+  macro's widths, adjacent in address order, the first aligned. Array elements are allowed in a `MATRIX` only (any other array is class B), and a
+  call the lint cannot resolve (unknown record, variable index, unknown bounds) is refused. Over the whole tree the output is unchanged (846
+  lines): the 5 array-argument calls in MATCHING code (shl_09 `func_800D8F50` x4, st1a `func_80121164`) are real adjacent MATRIX pairs.
+- r2 (review P2): the PC forms of the two computed-pair macros pass the value and the fields' addresses to an inline function (a field of
+  another width does not compile), so the macro declares no identifier a caller's name could collide with. `tests/test_ps1ops_pc.py` covers
+  a caller's `ps1_word_` / `ps1_half_` in the value and as a field base, and the helpers' parameter names as caller names.
 
 ## Trial
 
