@@ -3145,36 +3145,6 @@ void func_80111E44(ObjHdr *h) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80111E44);
 #endif
 
-/* Clears f08 and f09 and stores the word D_80132164[arg1] at +0. */
-#ifdef NON_MATCHING
-void func_80111F40(StgRec *rec, s32 arg1) {
-    u32 v;
-
-    rec->f08 = 0;
-    /* device: carry temp across a store, refused 2026-11-02 */
-    v = D_80132164[arg1];
-    rec->f09 = 0;
-    *(u32 *)((u8 *)rec + 0x0) = v; /* PS1-layout: a word over f00 and the bytes after it */
-}
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80111F40);
-#endif
-
-/* Clears state and f0B and stores the word D_801321B8[arg1] at +4. */
-#ifdef NON_MATCHING
-void func_80111F60(StgRec *rec, s32 arg1) {
-    u32 v;
-
-    rec->state = 0;
-    /* device: carry temp across a store, refused 2026-11-02 */
-    v = D_801321B8[arg1];
-    rec->f0B = 0;
-    *(u32 *)((u8 *)rec + 0x4) = v; /* PS1-layout: a word over f04..f07 */
-}
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80111F60);
-#endif
-
 /* Two message-script tracks of one record (PS1-layout): script pointer, position, frames left. */
 typedef struct {
     u32 tab0;       /* 0x00 */
@@ -3185,6 +3155,25 @@ typedef struct {
     s8 wait1;       /* 0x0B */
 } StgScriptPair;
 PS1_LAYOUT(StgScriptPair, 0xC);
+
+/* Clears f08 and f09 and stores the word D_80132164[arg1] at +0. */
+void func_80111F40(StgRec *rec, s32 arg1) {
+    StgScriptPair *tracks = (StgScriptPair *)rec;
+
+    tracks->pos0 = 0;
+    tracks->tab0 = D_80132164[arg1];
+    tracks->wait0 = 0;
+}
+
+/* Clears state and f0B and stores the word D_801321B8[arg1] at +4. */
+void func_80111F60(StgRec *rec, s32 arg1) {
+    StgScriptPair *tracks = (StgScriptPair *)rec;
+
+    tracks->pos1 = 0;
+    tracks->tab1 = D_801321B8[arg1];
+    tracks->wait1 = 0;
+}
+
 /* Steps two script tracks (tables at +0 and +4, positions at +8 and +0xA, waits at +9 and +0xB).
  * For each, a zero wait reads the table byte at the position and, unless it is 0x7E, resets the
  * position to 0 if it is 0x7F, calls func_8002D320(obj f88, 0x50004 or 0x70006,
