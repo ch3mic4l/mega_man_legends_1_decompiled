@@ -266,13 +266,16 @@ static void seq_key_on(u32 mask, int reverb) {
     seq_off &= ~mask;
     seq_rvb = reverb ? seq_rvb | mask : seq_rvb & ~mask;
 }
+/* S20: the EON write is whole registers, EON_lo then EON_hi [A: R1 logs value changes only, and only EON_lo changes], after the
+ * key on, in a tick that keys a voice [A: whether a tick with no key on stores EON again is not visible in R1; no value differs]. */
 static void seq_key_flush(void) {
-    u32 o = seq_off, n = seq_on;
-    int v;
+    u32 o = seq_off, n = seq_on, eon;
     seq_off = seq_on = 0;
     pc_snd_spu_write_keys(o, n);    /* the library's flush calls SpuSetKey: its key shadow follows (S19) */
-    for (v = 0; v < PC_SPU_VOICES; v++)
-        if (n >> v & 1u) pc_spu_reverb_voice(v, (seq_rvb >> v & 1u) != 0);
+    if (n == 0) return;
+    eon = (pc_spu_reverb_get().on_mask & ~n) | (seq_rvb & n);
+    pc_spu_reverb_reg_write(PC_SPU_REG_EON_LO, (u16)eon);
+    pc_spu_reverb_reg_write(PC_SPU_REG_EON_HI, (u16)(eon >> 16));
 }
 static void off(int v) {
     seq_key_off(1u << v);

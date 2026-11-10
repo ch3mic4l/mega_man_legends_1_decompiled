@@ -266,32 +266,62 @@ s8 SsSetReservedVoice(u8 voices) {
     return voices;
 }
 
+static int16_t rvol_level(s16 v);
+
+/* D9 S20: one register store to the SPU's reverb unit (spu.h), in the original's order (R1, docs/sound-d9-reverb.md). */
+static void rvb_store(u32 reg, u16 value) {
+    pc_spu_reverb_reg_write(reg, value);
+}
+static void rvb_out_volume(u16 l, u16 r) {
+    rvb_store(PC_SPU_REG_VLOUT, l);
+    rvb_store(PC_SPU_REG_VROUT, r);
+}
+
 /* [M] returns its argument (0 once at boot, 2 at the first stage's start: SsUtSetReverbType(0) -> 0, (2) -> 2); [R] the game ignores
- * it. [A] the original probably returns -1 for a type it does not know; no game call passes one. */
+ * it. [A] the original probably returns -1 for a type it does not know; no game call passes one (nothing is written here).
+ * [M] (R1, D9 S20) the stores: SPUCNT bit 7 cleared if it was set, vLOUT/vROUT 0, the 32 registers DC0h..DFEh in port order
+ * (type 0: all 0; type 2: psx-spx's Studio Small), mBASE (type 0: FFFEh, a 16-byte area; type 2: FC18h), then bit 7 set again
+ * if it was set (type 2 at the first stage); with bit 7 clear (type 0 at boot) SPUCNT is not written at all. */
 s16 SsUtSetReverbType(s16 type) {
-    PcSpuReverb r = pc_spu_reverb_get();
+    u16 regs[32], mbase, cnt;
+    int i;
 
     pc_snd_note(PC_SND_SsUtSetReverbType, type, 0, 0);
-    r.mode = (u32)(u16)type; /* D9 S14: a type with a preset points the unit at its work area (reverb.c) */
-    pc_spu_reverb_set(&r);
+    if (type == 0) {
+        memset(regs, 0, sizeof(regs));
+        mbase = 0xFFFE;
+    } else if (pc_spu_reverb_preset((u32)(u16)type, regs, &mbase) != 0) {
+        return type;
+    }
+    cnt = pc_spu_reverb_reg_read(PC_SPU_REG_SPUCNT);
+    if (cnt & 0x80u) {
+        rvb_store(PC_SPU_REG_SPUCNT, (u16)(cnt & ~0x80u));
+    }
+    rvb_out_volume(0, 0);
+    for (i = 0; i < 32; i++) {
+        rvb_store(PC_SPU_REG_REVERB + 2u * (u32)i, regs[i]);
+    }
+    rvb_store(PC_SPU_REG_MBASE, mbase);
+    if (cnt & 0x80u) {
+        rvb_store(PC_SPU_REG_SPUCNT, cnt);
+    }
     return type;
 }
 
-/* [R] void and ignored; [M] the original left 1 in v0 (a leftover, not in the C declaration). D9 S14: [A] the master enable
- * (SPUCNT bit 7); the call names no voice, EON comes per voice from the tone's mode byte at key on (libsnd_seq.c). */
+/* [R] void and ignored; [M] the original left 1 in v0 (a leftover, not in the C declaration). [M] (R1) one store: SPUCNT with
+ * bit 7 (the unit's write enable) set (C001h -> C081h); the call names no voice, EON comes per voice from the tone's mode byte at
+ * key on (libsnd_seq.c). (SsUtReverbOff is called only inside the library, never by the game: no HLE.) */
 void SsUtReverbOn(void) {
-    PcSpuReverb r = pc_spu_reverb_get();
-
     pc_snd_note(PC_SND_SsUtReverbOn, 0, 0, 0);
-    r.enable = 1;
-    pc_spu_reverb_set(&r);
+    rvb_store(PC_SPU_REG_SPUCNT, (u16)(pc_spu_reverb_reg_read(PC_SPU_REG_SPUCNT) | 0x80u));
 }
 
 /* [R] void and ignored (src/main/game_80017618.c:2154-2155: the reverb depth and volume after the type was set). [M] 0 in v0.
- * [M] (R1, R2 r2_vol) the original writes vLOUT/vROUT with SsSetRVol's law (rvol_level), so the second of the game's two calls
- * (both 0x40) sets the level. Recorded only here: the reverb core is S20's (docs/sound-d9-reverb.md, "S19 and S20"). */
+ * [M] (R1, R2 r2_vol) vLOUT then vROUT with SsSetRVol's law (rvol_level): the game's (0x40, 0x40) stores 4080h twice, and its
+ * SsSetRVol(0x40, 0x40) right after stores the same values again. */
 void SsUtSetReverbDepth(s16 l_depth, s16 r_depth) {
     pc_snd_note(PC_SND_SsUtSetReverbDepth, l_depth, r_depth, 0);
+    rvb_out_volume((u16)rvol_level(l_depth), (u16)rvol_level(r_depth));
 }
 
 /* D9 S19, the libsnd volume scales [M] (R2 fixture r2_vol: inputs 0, 1, 2, 3Fh/40h, 41h/7Eh, 7Fh, 80h/FFh, 7FFFh/-1 on both
@@ -312,13 +342,10 @@ static u16 main_level(s16 v) {
     return (u16)((v * 0x3FFF / 0x7F) & 0x7FFF);
 }
 
+/* [M] (R1) vLOUT then vROUT. */
 void SsSetRVol(s16 l_vol, s16 r_vol) {
-    PcSpuReverb r = pc_spu_reverb_get();
-
     pc_snd_note(PC_SND_SsSetRVol, l_vol, r_vol, 0);
-    r.vol_l = rvol_level(l_vol);
-    r.vol_r = rvol_level(r_vol);
-    pc_spu_reverb_set(&r);
+    rvb_out_volume((u16)rvol_level(l_vol), (u16)rvol_level(r_vol));
 }
 
 /* [M] 0 on both calls (the game stops a voice by number; [R] the result is not read: func_8001B2F0 is a wrapper that returns
@@ -391,8 +418,12 @@ void func_80070974(s32 arg0) {
  * SsSetSerialVol(0, 0x7F, 0x7F); ... SsStart();`) and the volume calls of func_8001AEF0: void in every declaration, the results
  * unread. The original's v0 after them was a leftover register (0, 0x3C, 5, ...) [M], not a value. The volumes reach the software
  * SPU (SsSetSerialVol, SsSetMVol below); the rest is recorded only. */
+/* [M] (R1, D9 S20) SsInit's reverb stores: vLOUT/vROUT 0, mBASE FFFEh (the 16-byte area), vLOUT/vROUT 0 again. */
 void SsInit(void) {
     pc_snd_note(PC_SND_SsInit, 0, 0, 0);
+    rvb_out_volume(0, 0);
+    rvb_store(PC_SPU_REG_MBASE, 0xFFFE);
+    rvb_out_volume(0, 0);
 }
 
 /* [R] void and ignored (func_80019DE0 passes its table buffer and (4, 4)). [P] `s_max` is the number of access numbers the sequence calls

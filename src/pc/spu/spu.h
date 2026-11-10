@@ -178,8 +178,8 @@ void pc_spu_render(int16_t *out, unsigned frames);
 
 #define PC_SPU_REVERB_MODES 10u             /* the reverb types: 0 off, 1..9 psx-spx's "SPU Reverb Examples" */
 
-/* The reverb settings: mode (the reverb type; a change points mBASE at the preset's work area at the top of sound RAM and
- * restarts the buffer address), the reverb output volume (psx-spx vLOUT/vROUT, signed 16-bit), the reverb-on mask (EON, bit
+/* The reverb settings: mode (the reverb type given to pc_spu_reverb_set; a change loads its preset registers, points mBASE at
+ * its work area at the top of sound RAM and restarts the buffer address; register stores leave it alone), the reverb output volume (psx-spx vLOUT/vROUT, signed 16-bit), the reverb-on mask (EON, bit
  * n = voice n) and the master enable (SPUCNT bit 7: clear, the unit still reads and outputs but writes nothing). */
 typedef struct PcSpuReverb {
     u32 mode;
@@ -199,6 +199,29 @@ int pc_spu_reverb_active(void);
 /* One 44,100 Hz frame of the unit: in_l/in_r are the mix of the EON voices (clamped to 16 bits), wet[0..1] the reverb output
  * for the main mix. Does nothing (wet zero) while the type has no preset. pc_spu_render calls it; pc_sputest calls it alone. */
 void pc_spu_reverb_frame(s32 in_l, s32 in_r, s32 *wet);
+
+/* D9 S20: the unit's SPU registers, as port offsets from 1F801C00h (psx-spx "SPU Reverb Registers"). The library HLE programs
+ * them one store at a time, in the original's order (libsnd.c, R1). The core runs on them as written: an mBASE store points the
+ * work area there, sets the buffer address and starts the unit; SPUCNT's bit 7 is its write enable (the other bits are kept
+ * for reads only). pc_spu_reverb_set stays the tests' shortcut: a changed mode loads that type's preset into the registers. */
+#define PC_SPU_REG_VLOUT  0x184u
+#define PC_SPU_REG_VROUT  0x186u
+#define PC_SPU_REG_EON_LO 0x198u
+#define PC_SPU_REG_EON_HI 0x19Au
+#define PC_SPU_REG_MBASE  0x1A2u
+#define PC_SPU_REG_SPUCNT 0x1AAu
+#define PC_SPU_REG_REVERB 0x1C0u            /* the 32 registers 1C0h..1FEh (dAPF1 .. vRIN) */
+void pc_spu_reverb_reg_write(u32 reg, u16 value);
+u16 pc_spu_reverb_reg_read(u32 reg);
+/* psx-spx's example registers and mBASE for reverb type 1..9 (docs/sound-d9-reverb.md, the type numbers); -1 for any other. */
+int pc_spu_reverb_preset(u32 type, u16 *regs, u16 *mbase);
+/* A test hook: observer(reg, value) runs at the top of every pc_spu_reverb_reg_write. NULL (the default) turns it off;
+ * pc_spu_reset leaves it set. */
+typedef void (*PcSpuRegObserver)(u32 reg, u16 value);
+void pc_spu_observe_reverb_regs(PcSpuRegObserver observer);
+/* The work area's start and the buffer address (byte addresses) and the 44,100 Hz frames run since reset (even: the next
+ * frame computes the left side). For pc_game --spu-snaps. */
+void pc_spu_reverb_position(u32 *base, u32 *cur, u32 *frame);
 
 /* The ADPCM decoder (adpcm.c): 16 bytes to 28 samples with the two history samples carried in *old / *older (each clamped
  * to 16 bits); returns the block's flag byte. */

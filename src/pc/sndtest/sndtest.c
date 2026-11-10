@@ -363,6 +363,139 @@ static void test_reverb_tone_mode(void) {
     SsVabClose(2);
 }
 
+/* D9 S20 item 1: the reverb calls' register stores, in order, against recording R1 (docs/sound-d9-reverb.md, "Redux recordings R1
+ * and R3": the boot smoke logs every store to vLOUT/vROUT, mBASE and the 32 registers, the route run SPUCNT and EON on a change).
+ * A trace entry is (port offset, value); a key on is KEY_ON with the mask. SPUCNT is compared on bit 7, the unit's bit. */
+#define RVB_TRACE_MAX 128
+#define RVB_KEY_ON 0xFFFFu
+static u32 rvb_trace[RVB_TRACE_MAX][2];
+static int rvb_trace_n;
+static void rvb_trace_reg(u32 reg, u16 value) {
+    if (rvb_trace_n < RVB_TRACE_MAX) {
+        rvb_trace[rvb_trace_n][0] = reg;
+        rvb_trace[rvb_trace_n][1] = reg == PC_SPU_REG_SPUCNT ? value & 0x80u : value;
+    }
+    rvb_trace_n++;
+}
+static void rvb_trace_key(int on, u32 mask) {
+    if (on) {
+        rvb_trace_reg(RVB_KEY_ON, (u16)mask);
+    }
+}
+/* the trace equals want[0..n) (pairs), then starts over */
+static void rvb_trace_expect(const u32 (*want)[2], int n) {
+    int i;
+
+    EQ(rvb_trace_n, n);
+    for (i = 0; i < n && i < rvb_trace_n; i++) {
+        EQ(rvb_trace[i][0], want[i][0]);
+        EQ(rvb_trace[i][1], want[i][1]);
+    }
+    rvb_trace_n = 0;
+}
+
+static void test_reverb_registers_r1(void) {
+    /* R1, the smoke's frame 1,521 (SsInit) */
+    static const u32 init[][2] = {
+        {PC_SPU_REG_VLOUT, 0}, {PC_SPU_REG_VROUT, 0}, {PC_SPU_REG_MBASE, 0xFFFE}, {PC_SPU_REG_VLOUT, 0}, {PC_SPU_REG_VROUT, 0}};
+    /* R1, frames 9,821 (route) / 2,413 (smoke): SsUtSetReverbDepth(0x40, 0x40), then SsSetRVol(0x40, 0x40) */
+    static const u32 depth[][2] = {{PC_SPU_REG_VLOUT, 0x4080}, {PC_SPU_REG_VROUT, 0x4080}};
+    /* R1's Studio Small, as stored at 1F801DC0h.. by SsUtSetReverbType(2) (psx-spx's example values) */
+    static const u16 studio_small[32] = {
+        0x0033, 0x0025, 0x70F0, 0x4FA8, 0xBCE0, 0x4410, 0xC0F0, 0x9C00, 0x5280, 0x4EC0, 0x03E4, 0x031B, 0x03A4, 0x02AF, 0x0372, 0x0266,
+        0x031C, 0x025D, 0x025C, 0x018E, 0x022F, 0x0135, 0x01D2, 0x00B7, 0x018F, 0x00B5, 0x00B4, 0x0080, 0x004C, 0x0026, 0x8000, 0x8000};
+    u32 type0[35][2], type2[37][2];
+    int i;
+    s32 a[2], b[2];
+
+    pc_snd_reset();
+    pc_spu_reset();
+    pc_spu_observe_reverb_regs(rvb_trace_reg);
+    pc_spu_observe_keys(rvb_trace_key);
+    rvb_trace_n = 0;
+
+    SsInit();
+    rvb_trace_expect(init, 5);
+    EQ(pc_spu_reverb_active(), 1);                      /* mBASE written: the unit runs, on the 16-byte area */
+
+    /* R1 frame 1,523, SsUtSetReverbType(0): bit 7 is clear, so SPUCNT is not written; vLOUT/vROUT 0, 32 zeros, mBASE FFFEh */
+    type0[0][0] = PC_SPU_REG_VLOUT, type0[0][1] = 0;
+    type0[1][0] = PC_SPU_REG_VROUT, type0[1][1] = 0;
+    for (i = 0; i < 32; i++) {
+        type0[2 + i][0] = PC_SPU_REG_REVERB + 2u * (u32)i, type0[2 + i][1] = 0;
+    }
+    type0[34][0] = PC_SPU_REG_MBASE, type0[34][1] = 0xFFFE;
+    EQ(SsUtSetReverbType(0), 0);
+    rvb_trace_expect((const u32 (*)[2])type0, 35);
+
+    /* R1 frame 1,523, SsUtReverbOn: SPUCNT bit 7 set */
+    SsUtReverbOn();
+    {
+        static const u32 on[][2] = {{PC_SPU_REG_SPUCNT, 0x80}};
+        rvb_trace_expect(on, 1);
+    }
+
+    /* R1 frame 9,761 (route) / 2,353 (smoke), SsUtSetReverbType(2) with bit 7 set: SPUCNT bit 7 cleared, vLOUT/vROUT 0, the 32
+     * registers, mBASE FC18h, bit 7 set again */
+    type2[0][0] = PC_SPU_REG_SPUCNT, type2[0][1] = 0;
+    type2[1][0] = PC_SPU_REG_VLOUT, type2[1][1] = 0;
+    type2[2][0] = PC_SPU_REG_VROUT, type2[2][1] = 0;
+    for (i = 0; i < 32; i++) {
+        type2[3 + i][0] = PC_SPU_REG_REVERB + 2u * (u32)i, type2[3 + i][1] = studio_small[i];
+    }
+    type2[35][0] = PC_SPU_REG_MBASE, type2[35][1] = 0xFC18;
+    type2[36][0] = PC_SPU_REG_SPUCNT, type2[36][1] = 0x80;
+    EQ(SsUtSetReverbType(2), 2);
+    rvb_trace_expect((const u32 (*)[2])type2, 37);
+
+    SsUtSetReverbDepth(0x40, 0x40);
+    rvb_trace_expect(depth, 2);
+    SsSetRVol(0x40, 0x40);
+    rvb_trace_expect(depth, 2);
+    EQ(pc_spu_reverb_reg_read(PC_SPU_REG_VLOUT), 0x4080);
+    EQ(pc_spu_reverb_reg_read(PC_SPU_REG_MBASE), 0xFC18);
+    EQ(pc_spu_reverb_get().enable, 1);
+
+    /* an unknown type writes nothing [A] */
+    EQ(SsUtSetReverbType(10), 10);
+    EQ(rvb_trace_n, 0);
+
+    /* the EON store after the sequencer's key on (R1, the route): seqtest.c, reverb_eon_order */
+
+    /* the register path programs the core as the shortcut does: type 2 through the library, mode 2 through pc_spu_reverb_set,
+     * the same wet output for the same input */
+    pc_spu_reset();
+    rvb_trace_n = 0;
+    SsInit();
+    SsUtSetReverbType(0);
+    SsUtReverbOn();
+    SsUtSetReverbType(2);
+    SsUtSetReverbDepth(0x40, 0x40);
+    for (i = 0; i < 4096; i++) {
+        pc_spu_reverb_frame(i % 97 == 0 ? 0x4000 : 0, i % 89 == 0 ? -0x3000 : 0, a);
+        if (i == 4095) {
+            b[0] = a[0], b[1] = a[1];
+        }
+    }
+    {
+        s32 last[2] = {b[0], b[1]};
+        PcSpuReverb r;
+
+        pc_spu_reset();
+        memset(&r, 0, sizeof(r));
+        r.mode = 2, r.vol_l = 0x4080, r.vol_r = 0x4080, r.enable = 1;
+        pc_spu_reverb_set(&r);
+        for (i = 0; i < 4096; i++) {
+            pc_spu_reverb_frame(i % 97 == 0 ? 0x4000 : 0, i % 89 == 0 ? -0x3000 : 0, a);
+        }
+        EQ(a[0], last[0]);
+        EQ(a[1], last[1]);
+        EQ(last[0] != 0 || last[1] != 0, 1);
+    }
+    pc_spu_observe_reverb_regs(NULL);
+    pc_spu_observe_keys(NULL);
+}
+
 static void test_vab_bounds(void) {
     const u16 tiny[] = {1};
     const u16 over[] = {9};
@@ -2064,6 +2197,7 @@ int main(int argc, char *argv[]) {
     test_head_untouched();
     test_vab_ram();
     test_reverb_tone_mode();
+    test_reverb_registers_r1();
     test_vab_bounds();
     test_seven_banks();
     test_simple_returns_and_records();

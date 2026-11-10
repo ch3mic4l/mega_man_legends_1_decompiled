@@ -56,6 +56,7 @@ static const u8 long_events[]={0,0xC0,5,0,0x90,60,127,2,72,127,0,47,127,1,60,0,
 static u8 centre0=60, fine0; /* program 0 tone 0's centre and fine (the pitch vectors poke them) */
 /* program 0 tone 0's volume/pan, bend ranges (+12 down, +13 up), program 0's volume/pan, the bank's (the R2 vectors poke them) */
 static u8 tvol0=127, tpan0=64, bdown0=2, bup0=12, pvol0=127, ppan0=64, bvol0=127, bpan0=64;
+static u8 tmode0; /* program 0 tone 0's mode byte (4 = reverb; the S20 EON vector pokes it) */
 static void bank_with(u16 adsr1, u16 adsr2, u8 priority0, u8 priority5) {
     u8 *h=ps1ram+BANK,*p,*t;
     /* Two packed blocks: MIDI programs 0 and 5. Three samples, 64 bytes each. */
@@ -67,7 +68,7 @@ static void bank_with(u16 adsr1, u16 adsr2, u8 priority0, u8 priority5) {
     memcpy(h,"pBAV",4);little(h+12,0xE20+192,4);little(h+18,2,2);little(h+22,3,2);h[24]=bvol0;h[25]=bpan0;
     p=h+0x20;p[0]=1;p[1]=pvol0;p[4]=ppan0;
     p+=5*16;p[0]=2;p[1]=127;p[4]=64;
-    t=h+0x820;t[0]=priority0;t[2]=tvol0;t[3]=tpan0;t[4]=centre0;t[5]=fine0;t[6]=0;t[7]=127;t[12]=bdown0;t[13]=bup0;little(t+16,adsr1,2);little(t+18,adsr2,2);
+    t=h+0x820;t[0]=priority0;t[1]=tmode0;t[2]=tvol0;t[3]=tpan0;t[4]=centre0;t[5]=fine0;t[6]=0;t[7]=127;t[12]=bdown0;t[13]=bup0;little(t+16,adsr1,2);little(t+18,adsr2,2);
     little(t+22,1,2);
     t=h+0xA20;memcpy(t,h+0x820,32);t[0]=priority5;t[6]=48;t[7]=60;little(t+16,0x1234,2);little(t+18,0x4321,2);little(t+22,2,2);
     t+=32;memcpy(t,h+0xA20,32);t[4]=72;t[5]=64;t[6]=61;t[7]=72;little(t+22,3,2);
@@ -89,6 +90,35 @@ static void setup(void) {pc_snd_reset();pc_spu_reset();SsSetTableSize(NULL,4,4);
 static void ticks(int n) {while(n--)pc_snd_seq_tick();}
 static u32 koff;  /* the key-off masks pc_spu_key_off writes (rule K) */
 static void on_key(int on, u32 mask) {if(!on)koff|=mask;}
+
+/* D9 S20 (R1, the route): the sequencer tick's key write stores EON after its key on (SpuSetKey(1, ..) then SpuSetReverbVoice),
+ * the keyed voice's bit from its tone's mode byte, the other bits as they were (0x6B82 -> 0x6B83, as the jingle's first key on
+ * set its voices' bits over the stage music's). */
+static u32 eon_log[8][2];
+static int eon_n;
+static void eon_reg(u32 reg,u16 v) {
+    if(reg!=PC_SPU_REG_EON_LO&&reg!=PC_SPU_REG_EON_HI)return;
+    if(eon_n<8){eon_log[eon_n][0]=reg;eon_log[eon_n][1]=v;}
+    eon_n++;
+}
+static void eon_key(int on,u32 mask) {
+    if(!on)return;
+    if(eon_n<8){eon_log[eon_n][0]=0;eon_log[eon_n][1]=mask;}
+    eon_n++;
+}
+static void reverb_eon_order(void) {
+    setup();tmode0=4;bank();tmode0=0;
+    seq(AT,short_events,sizeof(short_events),60,1000000);EQ(SsSeqOpen(AT,0),0);
+    pc_spu_reverb_reg_write(PC_SPU_REG_EON_LO,0x6B82);
+    pc_spu_observe_reverb_regs(eon_reg);pc_spu_observe_keys(eon_key);eon_n=0;
+    SsSeqPlay(0,1,1);ticks(3);       /* the note is dispatched at the first tick, keyed at the second */
+    EQ(eon_n,3);
+    EQ(eon_log[0][0],0);EQ(eon_log[0][1],1);                        /* the key on, voice 0 */
+    EQ(eon_log[1][0],PC_SPU_REG_EON_LO);EQ(eon_log[1][1],0x6B83);
+    EQ(eon_log[2][0],PC_SPU_REG_EON_HI);EQ(eon_log[2][1],0);
+    pc_spu_observe_reverb_regs(NULL);pc_spu_observe_keys(NULL);
+    SsSeqClose(0);
+}
 
 static void timing_and_voices(void) {
     PcSpuVoice p;
@@ -735,5 +765,5 @@ static void r2_fixtures(void) {
 void pc_sndtest_sequences(void) {
     timing_and_voices();pitches_ranges_controls();controls_repeats_sep();bounds_and_allocator();
     table_limits_and_reset();invalid_ids_and_modes();api_records();
-    global_event_cap();event_cap_fairness();allocation();r2_fixtures();
+    global_event_cap();event_cap_fairness();allocation();r2_fixtures();reverb_eon_order();
 }
