@@ -6017,3 +6017,13 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | `func_80112638` | `st0a/text_8010F1F0.c` | family's short form | none | none |
 | `func_80102C7C` | `st13/text.c` | family's short form | none | none |
 | `func_80105FC4` | `st14/text_801011D4.c` | shortened, as st1d `func_80105724` | `s` to `group`, `v` to `life`, `y` to `height` | none |
+## m7-retry21a r1
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_8010EB70` | `ovl/st14/text_8010CB98.c` | rewritten, short | `sub` is `body` | type `St14Countdown` is now `St14Area4E0` (it also holds the distance and the threshold count); fields `target_pos`, `distance`, `threshold_hits` |
+| `func_80110018` | `ovl/st09/text_8010A13C.c` | rewritten, short | `fl` is `flags_tab`, `fv` is `flags`, `m` is `state` | none |
+| `func_8010648C` | `ovl/st00/text_801053B8.c` | rewritten, short | `r` gone, `v` is `hit_points` | `StgRec.fFF` (r2: type `StgTail348W` removed, the function is FUNCTIONAL again and its PC body clears the four bytes at +0x384) |
+| `func_80107D28` | `ovl/st09/text_801059D4.c` | rewritten, short | `sub` is `tail`, `copy` is `unused_fix` | `Stg09Tail` fields `f34`, `f38`; `Q16` gone |
+| `func_80102410` | `ovl/st00/text_801010C4.c` | rewritten, short | `s` is `group`, `v` is `hit_points`, `y` is `height` | none |
+| `func_801035F4` | `ovl/st09/text.c` | rewritten, short | `arg0` is `rec`, `s` is `group`, `v` is `hit_points`, `y` is `height` | none |

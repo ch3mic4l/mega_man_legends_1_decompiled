@@ -3334,70 +3334,6 @@ void func_8001DA8C(u32 n);
 extern u32 D_8011E168[];
 extern s8 Game_stage;
 
-/* Per-frame update. func_8003648C (+0x504, record) nonzero sets mask 0x20 in the flags halfword of the block at +0x4E0, else clears it. Mask 2 there calls func_80112918 (record). Runs the handler D_8011E168[f09]. With mask 1 in the flags: when f6E <= 0: f09 = 0, and when Game_stage is 0 and the flags lack mask 0x40, that mask is set, func_8001DA8C (0x606) and func_8005D6E8 (record) are called; otherwise f09 becomes 1 (from 2), f0D (from 3), 3 with f0D = 1 (from 0 or 4), or else 1 when the flags have mask 0x20 and 0 when they do not. Then the halfword at +0xA (state and f0B) = 0 and mask 1 is cleared. Last, f0A of the block counts down when nonzero.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 4c4fc8279 is the equivalence proof. */
-#ifdef NON_MATCHING
-void func_80110018(StgRec *r) {
-    /* device: early address held across calls (D7), refused */
-    u16 *fl = (u16 *)r->f4E0;
-    s32 fv;
-
-    /* PS1-layout: +0x504 */
-    if (func_8003648C((u8 *)r + 0x504, (u8 *)r) != 0) {
-        fl[0] |= 0x20;
-    } else {
-        fl[0] &= 0xFFDF;
-    }
-    if (fl[0] & 2) {
-        func_80112918(r);
-    }
-    PS1_FN(StgFn, D_8011E168[r->f09])(r);
-    if (fl[0] & 1) {
-        if (r->f6E <= 0) {
-            r->f09 = 0;
-            if (Game_stage == 0) {
-                fv = fl[0];
-                if (!(fv & 0x40)) {
-                    fl[0] = fv | 0x40;
-                    func_8001DA8C(0x606);
-                    func_8005D6E8((u8 *)r);
-                }
-            }
-        } else {
-            s32 m = r->f09;
-            switch (m) {
-            case 2:
-                r->f09 = 1;
-                break;
-            case 3:
-                r->f09 = r->f0D;
-                break;
-            case 0:
-            case 4:
-                r->f09 = 3;
-                r->f0D = 1;
-                break;
-            default:
-                if (fl[0] & 0x20) {
-                    r->f09 = 1;
-                } else {
-                    r->f09 = 0;
-                }
-                break;
-            }
-        }
-        ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
-        fl[0] &= 0xFFFE;
-    }
-    if (((StgTabRec *)fl)->f0A != 0) {
-        ((StgTabRec *)fl)->f0A = ((StgTabRec *)fl)->f0A - 1;
-    }
-}
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_80110018);
-#endif
-
 /* The sub-record at 0x4E0 as func_801101D4 steps it (PS1-layout, 0x40 bytes): a flag halfword, two countdowns (0x0A and 0x3C), the position pair at 0x0C and
  * the block at 0x14 whose first word func_800341BC reads and clears. */
 typedef struct {
@@ -3411,6 +3347,65 @@ typedef struct {
     u8 pad3E[0x2];
 } StgFlagTab;
 PS1_LAYOUT(StgFlagTab, 0x40);
+
+/* Per-frame update. Sets or clears mask 0x20 of the flags at +0x4E0 from func_8003648C, calls func_80112918
+ * when mask 0x02 is set and runs the state handler D_8011E168[f09]. Mask 0x01 means a hit this frame: it picks
+ * the next state (dying when f6E <= 0, with one death sound on stage 0) and clears the state halfword and the
+ * mask. Last, the countdown f0A steps. */
+void func_80110018(StgRec *r) {
+    StgFlagTab *flags_tab = (StgFlagTab *)((u8 *)r + 0x4E0); /* PS1-layout */
+    s32 flags;
+
+    if (func_8003648C((u8 *)r + 0x504, (u8 *)r) != 0) { /* PS1-layout */
+        flags_tab->f00 |= 0x20;
+    } else {
+        flags_tab->f00 &= 0xFFDF;
+    }
+    if (flags_tab->f00 & 2) {
+        func_80112918(r);
+    }
+    PS1_FN(StgFn, D_8011E168[r->f09])(r);
+    if (flags_tab->f00 & 1) {
+        if (r->f6E <= 0) {
+            r->f09 = 0;
+            if (Game_stage == 0) {
+                flags = flags_tab->f00;
+                if (!(flags & 0x40)) {
+                    flags_tab->f00 = flags | 0x40;
+                    func_8001DA8C(0x606);
+                    func_8005D6E8((u8 *)r);
+                }
+            }
+        } else {
+            s32 state = r->f09;
+            switch (state) {
+            case 2:
+                r->f09 = 1;
+                break;
+            case 3:
+                r->f09 = r->f0D;
+                break;
+            case 0:
+            case 4:
+                r->f09 = 3;
+                r->f0D = 1;
+                break;
+            default:
+                if (flags_tab->f00 & 0x20) {
+                    r->f09 = 1;
+                } else {
+                    r->f09 = 0;
+                }
+                break;
+            }
+        }
+        ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+        flags_tab->f00 &= 0xFFFE;
+    }
+    if (flags_tab->f0A != 0) {
+        flags_tab->f0A = flags_tab->f0A - 1;
+    }
+}
 
 /* Per-frame update. func_8003648C (+0x504, record) nonzero sets mask 0x20 in the flags at +0x4E0, else clears it. Mask 2 there calls func_80112918 (record). Runs the handler D_8011E168[f09]. With mask 1 in the flags: f09 becomes f0D (from 3 or 10), 5 when f6E <= 0 else 8 (from 4), or 8; then the halfword at +0xA = 0 and mask 1 is cleared. f0A and f3C of the block count down when nonzero. With mask 2 in f00: func_8002C8CC (record, 0x100, 0x200, 0). With mask 1 in f00 and mask 8 in the flags: the 8 bytes at +0x180 are copied to the position block and func_800341BC (position block, 0xD0, 0, 0x8000, f01, the block at +0x14, f08 of the block | 0x04880000, 0x800000, 0) is called. Last, the word of the block at +0x14 = 0. */
 void func_801101D4(StgRec *r) {

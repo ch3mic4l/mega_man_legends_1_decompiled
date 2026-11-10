@@ -225,7 +225,8 @@ typedef struct StgRec {
     s32 fF4;        /* 0xF4 */
     s32 fF8;        /* 0xF8 */
     u8 fFC;         /* 0xFC */
-    u8 padFD[0x3];
+    u8 padFD[0x2];
+    s8 fFF;         /* 0xFF, a flag byte set to 0 or -1 (st00 func_8010648C, st06 func_8010C698) */
     u8 f100;        /* 0x100 */
     u8 pad101[0x7];
     u8 f108;        /* 0x108 */
