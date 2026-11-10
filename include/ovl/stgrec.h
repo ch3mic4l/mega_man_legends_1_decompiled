@@ -6,6 +6,7 @@
  * the duplicate handler families of every stage overlay; fields keep their offset as name until their use is
  * understood. Byte-offset access to this record belongs here, not in the handlers (CLAUDE.md C7). */
 #include "ps1ptr.h"
+#include "ps1ops.h"
 #include "psyq/libgte.h"
 #include "stgpos.h"
 
@@ -499,18 +500,10 @@ STATIC_ASSERT(STG_OFF(StgRec, f570) == 0x570, stgrec_off_f570);
 #define STG_SET_SCALEZ_COLOUR(rec, z, colour) (*(u32 *)&(rec)->f15C = (u32)(z) | ((u32)(colour) << 16))
 #endif
 
-/* STG_SET_HALF_PAIR / STG_SET_BYTE_PAIR: set two adjacent fields of one record together; the original writes the pair
- * as one store (word over two halfwords, halfword over two bytes). Ruling of 2026-11-08 (docs/lane-rules.md), built
- * like STG_SET_SCALEZ_COLOUR: PS1 one store with the cast only here, PC two plain stores. Limits: both fields on the
- * same base, adjacent, the pair aligned, no negative low half. Hand-written cast stores stay refused (devicelint D14);
- * there is no macro for a wide store that names one field. */
-#ifdef VERSION_PC
-#define STG_SET_HALF_PAIR(lo_field, hi_field, lo, hi) ((lo_field) = (lo), (hi_field) = (hi))
-#define STG_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) ((lo_field) = (lo), (hi_field) = (hi))
-#else
-#define STG_SET_HALF_PAIR(lo_field, hi_field, lo, hi) (*(u32 *)&(lo_field) = (u32)(lo) | ((u32)(hi) << 16))
-#define STG_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) (*(u16 *)&(lo_field) = (u16)((u32)(lo) | ((u32)(hi) << 8)))
-#endif
+/* STG_SET_HALF_PAIR / STG_SET_BYTE_PAIR: the stage names of PS1_SET_HALF_PAIR / PS1_SET_BYTE_PAIR (include/ps1ops.h;
+ * ruling of 2026-11-08, limits there). Hand-written cast stores stay refused (devicelint D14). */
+#define STG_SET_HALF_PAIR(lo_field, hi_field, lo, hi) PS1_SET_HALF_PAIR(lo_field, hi_field, lo, hi)
+#define STG_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) PS1_SET_BYTE_PAIR(lo_field, hi_field, lo, hi)
 
 /* The four box halfwords of an actor slot at +0x318 of the record (f4 is StgRec f31C, f6 is f31E; PS1-layout). */
 typedef struct { s16 f0, f2, f4, f6; } StgBox318;
