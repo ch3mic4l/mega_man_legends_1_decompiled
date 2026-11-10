@@ -1388,7 +1388,7 @@ void func_8012A270(StgRec *obj) {
     u8 *color_tab;
 
     PS1_FN(StgFn, D_80138EF4[obj->f09])(obj);
-    if (D_800C1B6B >= 2) {
+    if (D_800C1B6B[0] >= 2) {
         color_tab = D_80138EE0;
         color = (color_tab + (s8)obj->f0E * 4)[obj->f0D]; /* f0E and f0D are read in both arms: cached in locals they give 7 and 11 differing lines (size 260 -> 252 and 264 B) */
     } else {
