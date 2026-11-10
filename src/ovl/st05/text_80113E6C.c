@@ -1797,7 +1797,7 @@ void func_801169F0(ObjHdr *hdr) {
     PS1_FN(StgFn, D_801317FC[obj->f08])(obj);
 }
 
-extern StgPos32 D_80137F58;
+extern StgPos32 D_80137F58[];
 extern u32 D_80131814[];
 
 /* The area at 0x348 of the record as func_80116A2C addresses it, through one pointer (PS1-layout: the same bytes as StgRec's sub, f350, f352
@@ -1814,7 +1814,7 @@ PS1_LAYOUT(St05SupportArea, 0x14);
  * when f03 != 0), the scale words and colour 0x4210, clears the +0x348 area, places it at pos moved from the fixed-point position
  * (func_8002FFC4, f56, 0x100), f6E/fB0/fB2 = 0x80, f78 = D_80131814, mode 1; then animation 0 and the step func_80116B70. */
 void func_80116A2C(StgRec *rec) {
-    St05SupportArea *support = (St05SupportArea *)&rec->sub;
+    St05SupportArea *support = (St05SupportArea *)((u8 *)rec + 0x348); /* PS1-layout */
 
     rec->f00 |= 2;
     if (rec->f03 != 0) {
@@ -1827,9 +1827,9 @@ void func_80116A2C(StgRec *rec) {
     rec->f15E = 0x4210;
     support->sub.flags = 0;
     STG_SET_HALF_PAIR(support->sub.f4, support->sub.f6, 0, 0);
-    D_80137F58 = ((StgMove *)rec)->fix;
+    D_80137F58[0] = ((StgMove *)rec)->fix;
     support->pos = rec->pos;
-    func_8002FFC4((s16 *)&support->pos, (s32 *)&D_80137F58, rec->f56, 0x100, 0, 0);
+    func_8002FFC4((s16 *)&support->pos, (s32 *)D_80137F58, rec->f56, 0x100, 0, 0);
     support->fA = 0;
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
