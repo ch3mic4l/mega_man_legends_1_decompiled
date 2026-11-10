@@ -1052,6 +1052,7 @@ static const struct {
     {"st05_func_8011F720", functest_st05_func_8011F720},
 
     {"st17_func_8010B458", functest_st17_func_8010B458},
+    {"st17_func_8010F600", functest_st17_func_8010F600},
     {"st06_func_8010C5C4", functest_st06_func_8010C5C4},
     {"st05_func_80116668", functest_st05_func_80116668},
     {"st03_Stg_near_actor_init", functest_st03_Stg_near_actor_init},

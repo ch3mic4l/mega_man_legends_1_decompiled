@@ -2003,7 +2003,10 @@ extern u8 D_8011BEE8[];
 /* Builds an identity matrix with zero translation, rotates it with RotMatrixYXZ by the SVECTOR at
  * record +0x54 and scales it by D_801003B0 with ScaleMatrix. Then for i = 0 to 0x11 it applies the
  * matrix (ApplyMatrixSV) to the SVECTOR at D_8011BEE8 + i * 8, stores the result at record_bytes + i * 8 +
- * 8 and adds the record halfwords at +0x14, +0x16, +0x18 to its three halfwords. */
+ * 8 and adds the record halfwords at +0x14, +0x16, +0x18 to its three halfwords.
+ * FUNCTIONAL: the asm stores one word over m[2][2] and the MATRIX padding at +0x12; a store into MATRIX padding is refused (user
+ * 2026-11-10). This C was byte-identical before the demotion (commit 6ee553ab6), and the PC body keeps it; the PS1 build is INCLUDE_ASM. */
+#ifdef NON_MATCHING
 void func_8010F600(StgRec *obj, u8 *record_bytes) {
     MATRIX m;
     StgPos32 scale;
@@ -2018,6 +2021,7 @@ void func_8010F600(StgRec *obj, u8 *record_bytes) {
     *(u32 *)&m.m[0][2] = 0;
     *(u32 *)&m.m[1][1] = 0x1000;
     *(u32 *)&m.m[2][0] = 0;
+    /* device: word store over m[2][2] and the MATRIX padding (+0x12), refused 2026-11-10 */
     *(u32 *)&m.m[2][2] = 0x1000;
     m.t[0] = 0;
     m.t[1] = 0;
@@ -2035,6 +2039,9 @@ void func_8010F600(StgRec *obj, u8 *record_bytes) {
         *(u16 *)(p + 0xC) = (u16)(*(u16 *)(p + 0xC) + *(u16 *)((u8 *)obj + 0x18)); /* PS1-layout */
     } while (i < 0x12);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010F600);
+#endif
 
 extern u32 D_8011BF78[];
 

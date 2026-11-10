@@ -1053,6 +1053,7 @@ void functest_st05_func_8011F720(void);
 
 
 void functest_st17_func_8010B458(void);
+void functest_st17_func_8010F600(void);
 
 void functest_st06_func_8010C5C4(void);
 
