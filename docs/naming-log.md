@@ -5997,3 +5997,23 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | --- | --- | --- | --- |
 | `src/ovl/st0b/text_80101270.c` | `Stg_near_actor_init` (shortened); `func_8010295C`, `func_80102AA8`, `func_80102BDC`, `func_801035D0`, `func_801041A8` (FUNCTIONAL notes gone) | `func_8010295C`, `func_80102AA8`, `func_80102BDC`, `func_801035D0`, `func_801041A8` (local to `tab`, as in the m7-ptrpass1 handlers) | none: what the +0x4E0 scripts animate is not known |
 | `src/ovl/st06/text_801142A8.c` | `func_8011611C`, `func_8011620C`, `func_80116304`, `func_80116394`, `func_80116488`, `func_80116570`, `func_8011680C`, `func_80116994` (FUNCTIONAL notes gone) | `func_8011680C` (parameter `h` to `r`) | none |
+## m7-st19tail1 r1
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80107724` | `st19/text.c` | kept | parameter `r` to `rec` | types `GameStageMark` (Game_work +0x78: flag byte `active`, the `word` whose bytes 1..2 name a stage) and `St19Tail348` (`spawnPos` = the record's pos at init) |
+| `func_80105724` | `st1d/text_801033E4.c` | shortened | `s` to `group`, `v` to `life`, `y` to `height` | none |
+| `Stg_init_animated_object` | `st08/text_801077AC.c` | kept | `words`, `tail` added with the types | types `St08Words70`, `St08AnimTail` (`anim`, `count`, `index`: `func_80108180` steps them) |
+| `func_801055A4` | `st08/text_80102498.c` | kept | `obj` to `helper` | type `St08Helper` (`parent` = the spawning actor's address, kind 0x1F) |
+| `func_80105C2C` | `st08/text_80102498.c` | shortened | `words` added with the type | none |
+| `Stg_init_inward_slide` | `st08/text_80102498.c` | kept | `words` added with the type | none |
+| `func_801078B8` | `st00/text_80106B10.c` | shortened | `c` to `child` | none |
+
+## m7-selfstore2 r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80122764` | `st05/text_8011A194.c` | family's short form | none | none |
+| `func_80112638` | `st0a/text_8010F1F0.c` | family's short form | none | none |
+| `func_80102C7C` | `st13/text.c` | family's short form | none | none |
+| `func_80105FC4` | `st14/text_801011D4.c` | shortened, as st1d `func_80105724` | `s` to `group`, `v` to `life`, `y` to `height` | none |

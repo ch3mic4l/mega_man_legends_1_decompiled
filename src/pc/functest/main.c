@@ -536,7 +536,6 @@ static const struct {
     {"st1d_Stg_entry_setup", functest_st1d_Stg_entry_setup},
     {"st1e_Stg_entry_setup", functest_st1e_Stg_entry_setup},
     {"st0a_func_80111680", functest_st0a_func_80111680},
-    {"st0a_func_80112638", functest_st0a_func_80112638},
     {"support_func_801D8490", functest_support_func_801D8490},
     {"support_func_801D9388", functest_support_func_801D9388},
     {"st00_func_80112568", functest_st00_func_80112568},
@@ -864,7 +863,6 @@ static const struct {
     {"st0b_func_80104364", functest_st0b_func_80104364},
 
     {"st09_func_8011661C", functest_st09_func_8011661C},
-    {"st05_func_80122764", functest_st05_func_80122764},
     {"st09_func_80116104", functest_st09_func_80116104},
     {"st09_func_801161E0", functest_st09_func_801161E0},
     {"st09_func_8010DB84", functest_st09_func_8010DB84},
@@ -904,7 +902,6 @@ static const struct {
     {"st19_func_80113930", functest_st19_func_80113930},
     {"st19_func_80113048", functest_st19_func_80113048},
     {"st19_func_80114CC0", functest_st19_func_80114CC0},
-    {"st19_func_80107724", functest_st19_func_80107724},
     {"st19_func_801039B8", functest_st19_func_801039B8},
     {"st19_func_8010556C", functest_st19_func_8010556C},
     {"func_80038370", functest_func_80038370},
@@ -1097,7 +1094,6 @@ static const struct {
     {"st05_func_8011DE74", functest_st05_func_8011DE74},
     {"st1c_Stg_near_actor_init", functest_st1c_Stg_near_actor_init},
     {"st05_func_8011ADB4", functest_st05_func_8011ADB4},
-    {"st14_func_80105FC4", functest_st14_func_80105FC4},
     {"st05_func_8011F720", functest_st05_func_8011F720},
 
     {"st17_func_80109FD4", functest_st17_func_80109FD4},
@@ -1195,7 +1191,6 @@ static const struct {
     {"st11_Stg_near_actor_init", functest_st11_Stg_near_actor_init},
     {"st09_Stg_obj_init_links", functest_st09_Stg_obj_init_links},
     {"st09_func_801035F4", functest_st09_func_801035F4},
-    {"st1d_func_80105724", functest_st1d_func_80105724},
 
     {"func_800175D8", functest_func_800175D8},
     {"func_80017618", functest_func_80017618},

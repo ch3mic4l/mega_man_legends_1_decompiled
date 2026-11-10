@@ -3667,59 +3667,78 @@ void func_801076E8(ObjHdr *h) {
 }
 
 void func_80107DD4(StgRec *);
-extern s8 D_800C1B88[]; /* an array: its address stays in a register for the byte and the word read */
 extern u8 D_80117BF6[];
 extern u8 D_80117C94[];
 extern u8 D_80117EB0[];
 extern u8 D_8011F494;
 
+/* Game_work +0x78: a flag byte, and the word it starts, whose bytes 1..2 name a stage (func_8002EA50 compares them with Game_stage). */
+typedef union {
+    s8 active;  /* 0x00 */
+    s32 word;   /* 0x00 */
+} GameStageMark;
+PS1_LAYOUT(GameStageMark, 4);
+extern GameStageMark D_800C1B88;
+
+/* This actor's record tail from +0x348 (PS1-layout: reached with a cast of the record, tagged at the site). */
 typedef struct {
-    u8 b[8];
-} Bytes8_07724; /* unaligned-capable 8-byte copy unit */
+    StgPos spawnPos; /* 0x00, the record's pos at init */
+    s16 f8;         /* 0x08 (StgRec f350) */
+    u16 fA;         /* 0x0A */
+    u32 fC;         /* 0x0C (StgRec f354), address of an entry of D_80117C94 */
+    u32 f10;        /* 0x10 (StgRec 0x358), address of D_80117BF6 */
+    u8 f14;         /* 0x14 (StgRec f35C) */
+    u8 f15;         /* 0x15 */
+    s16 f16;        /* 0x16 (StgRec f35E) */
+    s16 f18;        /* 0x18 (StgRec f360) */
+    s16 f1A;        /* 0x1A (StgRec f362) */
+    u8 pad1C[0x18];
+    s16 f34;        /* 0x34 (StgRec f37C) */
+    s16 f36;        /* 0x36 (StgRec f37E) */
+    u8 pad38[0x8];
+    u32 f40;        /* 0x40 (StgRec 0x388) */
+    u32 f44;        /* 0x44 (StgRec 0x38C) */
+} St19Tail348;
+PS1_LAYOUT(St19Tail348, 0x48);
 
 /* Stage actor init: sets the flag, clears the work fields, points the
- * tail record at its tables and runs the first update. The 8-byte copy
- * moves the position into the tail record (unaligned-capable unit). */
-#ifdef NON_MATCHING
-void func_80107724(StgRec *r) {
-    StgSubTail *sub = (StgSubTail *)((u8 *)r + 0x348); /* PS1-layout */
+ * tail record at its tables and runs the first update. */
+void func_80107724(StgRec *rec) {
+    St19Tail348 *sub = (St19Tail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
-    r->f00 |= 2;
-    func_8002F9C4((u8 *)r, NULL);
-    r->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    r->f15E = 0x4210;
-    *(u8 *)&sub->f14 = 0;
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, NULL);
+    rec->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
+    rec->f15E = 0x4210;
+    sub->f14 = 0;
     sub->f16 = 0;
-    *(u32 *)((u8 *)r + 0x360) = 0; /* PS1-layout: f18 and the halfword after it */
-    *((u8 *)r + 0x35D) = 1; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x37C) = 0x04800000; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x388) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x38C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x358) = PS1_A(D_80117BF6); /* PS1-layout */
-    sub->fC = PS1_A(D_80117C94 + r->f03 * 0x38);
-    if (D_800C1B88[0] != 0 && (*(s32 *)D_800C1B88 & 0xFFFF00) == 0x31900) {
+    STG_SET_HALF_PAIR(sub->f18, sub->f1A, 0, 0);
+    sub->f15 = 1;
+    STG_SET_HALF_PAIR(sub->f34, sub->f36, 0, 0x480);
+    sub->f40 = 0;
+    sub->f44 = 0;
+    sub->f10 = PS1_A(D_80117BF6);
+    sub->fC = PS1_A(D_80117C94 + rec->f03 * 0x38);
+    if (D_800C1B88.active != 0 && (D_800C1B88.word & 0xFFFF00) == 0x31900) {
         D_8011F494 = 1;
     }
-    *(Bytes8_07724 *)sub = *(Bytes8_07724 *)&r->pos; /* PS1-layout */
-    sub->f8 = r->f56;
-    r->f54 = 0;
-    r->f58 = 0;
-    r->f44 = 0;
-    r->f48 = 0;
-    r->f6E = 0;
-    r->fB0 = 0;
-    r->fB2 = 0;
-    r->f78 = PS1_A(D_80117EB0);
-    r->f10 = 0;
-    r->f09 = 0;
-    r->state = 0;
-    r->f0B = 0;
-    r->fAC = 0;
-    r->f08++;
-    func_800322A8((u8 *)r, 0, 0);
-    func_80107DD4(r);
+    sub->spawnPos = rec->pos;
+    sub->f8 = rec->f56;
+    rec->f54 = 0;
+    rec->f58 = 0;
+    rec->f44 = 0;
+    rec->f48 = 0;
+    rec->f6E = 0;
+    rec->fB0 = 0;
+    rec->fB2 = 0;
+    rec->f78 = PS1_A(D_80117EB0);
+    rec->f10 = 0;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f0B = 0;
+    rec->fAC = 0;
+    rec->f08++;
+    func_800322A8((u8 *)rec, 0, 0);
+    func_80107DD4(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80107724);
-#endif
