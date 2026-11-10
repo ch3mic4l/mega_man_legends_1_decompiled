@@ -1810,9 +1810,9 @@ typedef struct {
 } St05SupportArea;
 PS1_LAYOUT(St05SupportArea, 0x14);
 
-/* Register this actor, initialize its support flags and positions, then start
- * its animation and run the first frame. Proposed name:
- * Stg_init_support_choice_actor; the concrete object is still unknown. */
+/* Init of a stage object (not known; proposed name Stg_init_support_choice_actor): sets mask 0x02 of f00, func_8002F9C4 (with &f03
+ * when f03 != 0), the scale words and colour 0x4210, clears the +0x348 area, places it at pos moved from the fixed-point position
+ * (func_8002FFC4, f56, 0x100), f6E/fB0/fB2 = 0x80, f78 = D_80131814, mode 1; then animation 0 and the step func_80116B70. */
 void func_80116A2C(StgRec *rec) {
     St05SupportArea *support = (St05SupportArea *)&rec->sub;
 
