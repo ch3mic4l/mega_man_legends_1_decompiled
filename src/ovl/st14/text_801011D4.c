@@ -2629,7 +2629,7 @@ void func_801061B4(u8 *h) {
     if (*(u16 *)s & 2) {
         func_80107D64(rec);
     }
-    PS1_FN(StgFn, D_80115A8C[rec->f09])(rec);
+    PS1_FN(StgFn, D_80115A8C[rec->f09])(rec); /* f09 is reread here, not cached in a local: a local changes 24 lines */
     if (*(u16 *)s & 1) {
         switch (rec->f09) {
         case 1:
@@ -2771,6 +2771,7 @@ void func_80106568(StgRec *rec) {
 void func_80106694(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     s32 height;
+    s16 pos_y;
 
     switch (rec->state) {
     case 0:
@@ -2787,7 +2788,8 @@ void func_80106694(StgRec *rec) {
         height = func_80048E6C((u8 *)rec);
         rec->pos.y = height;
         ((StgMove *)rec)->fix.y = (u32)height << 16;
-        if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
+        pos_y = rec->pos.y;
+        if (pos_y - ((StgMove *)rec)->pos2.y >= 0 ? pos_y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - pos_y >= 0x21) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 1;
