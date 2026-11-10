@@ -73,11 +73,8 @@ PS1_LAYOUT(StgDisp, 0x9A);
 /* Initializes a shot using the player-selected scale and current aim.
  * Sets motion history and display, updates distance and queues the firing sound.
  * A landing selects the landed state; runs as state 0.
- * Proposed Shl05_initialize_shot; FUNCTIONAL. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 15 lines off, 608 / 616 B; the target loads the flags byte at +0 before
- * the clears and stores it back unchanged (8 B, a cancelling op: D2). The scale entry
- * is read again for each axis. The assembly-derived fixture checks the real arguments. */
+ * Proposed Shl05_initialize_shot. The flags byte at +0 is reloaded and stored back
+ * unchanged (STG_REWRITE_FLAGS, user ruling 2026-11-10, question 25). */
 typedef union { StgPos point; s16 values[4]; } Shl05Pos;
 typedef union { StgPos32 point; s32 values[4]; } Shl05Fix;
 typedef struct { u8 prefix[0x14]; Shl05Pos pos; Shl05Fix fix; Shl05Pos previous_pos; Shl05Fix previous_fix; } Shl05Motion;
@@ -91,6 +88,7 @@ void func_800D8928(StgRec *shot) {
     PS1_RESIDUE(rotation.pad);
     PS1_RESIDUE(direction.pad);
     Nearobj_mask_clear(shot->f0C);
+    STG_REWRITE_FLAGS(shot->f00);
     shot->f09 = 0;
     shot->f0B = 0;
     shot->state = 0;
@@ -141,9 +139,6 @@ void func_800D8928(StgRec *shot) {
         shot->f0D = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D8928);
-#endif
 
 extern s8 Game_stage[];
 void func_800D935C(StgRec *rec);

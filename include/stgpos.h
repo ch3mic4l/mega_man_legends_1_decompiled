@@ -35,4 +35,8 @@ STATIC_ASSERT((long)&((StgPos32Arr *)0)->values == 0, stgpos32arr_values);
  * func_800D935C family only (a bare `x = x;` stays refused, devicelint D2): use it in no other function. */
 #define STG_REWRITE_HALF(field) ((field) = (field))
 
+/* The original loads the flags byte at +0 (StgRec f00) and stores it back unchanged (lbu/sb of one field). Allowed by the user's 2026-11-10
+ * ruling (question 25) for shl_05 func_800D8928, st05 func_80110214 and st17 func_8010B7A4 only: use it in no other function. */
+#define STG_REWRITE_FLAGS(field) ((field) = (field))
+
 #endif

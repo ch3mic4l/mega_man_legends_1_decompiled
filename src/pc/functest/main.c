@@ -794,7 +794,6 @@ static const struct {
     {"st12_func_801019EC", functest_st12_func_801019EC},
     {"st03_func_8010B6D0", functest_st03_func_8010B6D0},
     {"shl_02_Shl_initialize_aimed_shot", functest_shl_02_Shl_initialize_aimed_shot},
-    {"shl_05_func_800D8928", functest_shl_05_func_800D8928},
     {"shl_09_func_800D8F50", functest_shl_09_func_800D8F50},
     {"shl_09_func_800D947C", functest_shl_09_func_800D947C},
     {"st17_func_80102A44", functest_st17_func_80102A44},
