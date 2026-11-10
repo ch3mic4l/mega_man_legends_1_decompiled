@@ -676,7 +676,7 @@ extern s8 D_80137DD6;
  * and clear the loader flags. */
 void func_80101A70(StgRec *loader) {
     TILE *tile = PS1_P(TILE, PS1_A(D_80137DC0));
-    *(u32 *)((u8 *)loader + 0x14) = 0; /* PS1-layout: the position's first word */
+    STG_SET_HALF_PAIR(loader->pos.x, loader->pos.y, 0, 0); /* the position's first word */
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8012E8E8);
     func_8001EAE8(D_8012E7E8);
@@ -794,8 +794,8 @@ void func_80101C24(StgRec *record) {
             obj->f04 = 0;
             obj->f03 = 0;
             STG_SET_BYTE_QUAD(obj->f08, obj->f09, obj->state, obj->f0B, 0, 0, 0, 0); /* f08..f0B */
-            *(s32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout: f44, f46 */
-            *(s32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout: f48, f4A */
+            STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0); /* f44, f46 */
+            STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0); /* f48, f4A */
             obj->f1C = (u32)(s32)obj->pos.x << 16;
             obj->f20 = (u32)(s32)obj->pos.y << 16;
             obj->f24 = (u32)(s32)obj->pos.z << 16;
@@ -1173,12 +1173,12 @@ void func_801024FC(TitleCtl *ctl) {
         obj->pos.x = 0x400;
         obj->pos.y = -0x400;
         STG_SET_BYTE_QUAD(obj->f08, obj->f09, obj->state, obj->f0B, 0, 0, 0, 0);
-        *(s16 *)((u8 *)obj + 0xC) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->f0C, obj->f0D, 0, 0);
         obj->f09 = 1;
         obj->f0F = 1;
         obj->pos.z = 0x2108;
-        *(s32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
-        *(s32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+        STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
+        STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
         obj->f1C = (u32)(s32)obj->pos.x << 16;
         obj->f20 = (u32)(s32)obj->pos.y << 16;
         obj->f24 = (u32)(s32)obj->pos.z << 16;
