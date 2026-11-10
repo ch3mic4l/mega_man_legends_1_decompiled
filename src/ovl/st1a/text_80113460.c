@@ -2372,7 +2372,7 @@ void func_80117950(StgRec *record, s32 cur) {
 /* f00 |= 2 (mask 0x02), func_8002F9C4(rec, 0), f158 = 0x02000200, the word over f15C and f15E =
  * 0x200 and then f15E = 0x4210, f78 = 0. */
 void func_80117AB4(StgRec *record) {
-    record->f00 = (u8) (record->f00 | 2);
+    record->f00 |= 2;
     func_8002F9C4((u8 *)record, 0);
     record->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(record, 0x200, 0); /* the original writes the word with colour 0, then the colour */

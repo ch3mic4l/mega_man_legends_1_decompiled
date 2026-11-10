@@ -1214,7 +1214,7 @@ void func_801030BC(StgRec *rec) {
     func_801033C8(rec, (StgTabRec *)rec->f4E0, 0xB);
     rec->f09 = 3;
     rec->state = 0;
-    rec->f0D = (u8) (rec->f0D + 1);
+    rec->f0D = rec->f0D + 1;
 }
 
 /* When state is 0, calls func_800322A8(rec, 2, 0) and func_801033C8(rec, tab, 2) (tab is the block
@@ -1711,7 +1711,7 @@ void func_80103FC4(StgRec *rec) {
     func_800322A8((u8 *)rec, 3, 0);
     rec->f09 = 4;
     rec->state = 0;
-    rec->f0D = (u8) rec->f0D + 1;
+    rec->f0D = rec->f0D + 1;
 }
 
 /* When state is 0, calls func_800322A8(rec, 3, 0) and func_80104404(rec, tab, 4) (tab is the block
