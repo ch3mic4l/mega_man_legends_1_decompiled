@@ -845,9 +845,9 @@ void func_8010876C(StgRec *rec) {
     rec->state = 0;
     rec->f0B = 0;
     rec->sub.flags = 0;
-    *(u32 *)&rec->f354.x = 0;
-    *(u32 *)&rec->f354.z = 0;
-    *(s32 *)((u8 *)rec + 0x350) = 0x7FFFFFFF; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f354.x, rec->f354.y, 0, 0);
+    STG_SET_HALF_PAIR(rec->f354.z, rec->f354.w, 0, 0);
+    STG_SET_HALF_PAIR(rec->f350, rec->f352, 0xffff, 0x7fff);
     switch (rec->f03) {
     case 0:
     default:
@@ -1873,11 +1873,11 @@ void func_8010A7E4(StgRec *r, u32 unused) {
     r->f02 = 4;
     cur00 = r->f00;
     cur0c = (u8)r->f0C;
-    *(u32 *)((u8 *)r + 0x54) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x58) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f54, r->f56, 0, 0);
+    STG_SET_HALF_PAIR(r->f58, r->f5A, 0, 0);
+    STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
+    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
     r->f54 = 0;
@@ -1957,9 +1957,9 @@ void func_8010AA94(StgRec *r) {
     r->f54 = 0;
     r->f56 = 0;
     r->f58 = 0;
-    *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
+    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
     r->f4C = 2;
