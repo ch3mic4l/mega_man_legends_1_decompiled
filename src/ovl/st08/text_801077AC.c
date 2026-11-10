@@ -1894,7 +1894,7 @@ void func_8010A7E4(StgRec *r, u32 unused) {
     *(Bytes8 *)((u8 *)r + 0xAC /* PS1-layout */) = *(Bytes8 *)((u8 *)r + 0x14 /* PS1-layout */);
     r->f02 = 4;
     cur00 = r->f00;
-    cur0c = (u8)r->f0C;
+    cur0c = (u8)r->f0C; /* the (u8) is needed: without it one line differs */
     *(u32 *)((u8 *)r + 0x54) = 0; /* PS1-layout */
     STG_SET_HALF_PAIR(r->f58, r->f5A, 0, 0);
     *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
