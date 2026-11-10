@@ -1176,7 +1176,7 @@ void func_80107E54(StgRec *r) {
             r->f09 = 1;
             break;
         }
-        *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: state and f0B cleared by one halfword store */
+        STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0); /* state and f0B cleared by one halfword store */
         s->flags &= 0xFFFE;
     }
     if (r->fAD != *(u8 *)&r->fAC) {
