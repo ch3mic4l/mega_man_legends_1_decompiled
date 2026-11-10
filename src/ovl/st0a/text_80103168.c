@@ -750,6 +750,16 @@ void func_80104154(u8 *);
 extern u32 D_80098844[];
 extern u8 D_80115988[];
 
+/* The area at 0x35C of this object's record as func_80104030 fills it (PS1-layout: the bytes of StgRec's f35C..f362, f364, f366 and f368/f36A):
+ * a position copied whole, two halfwords and the address of a record found by func_80036294. */
+typedef struct {
+    StgPos pos;     /* 0x00 (StgRec 0x35C) */
+    s16 f8;         /* 0x08 (StgRec f364) */
+    s16 fA;         /* 0x0A (StgRec f366) */
+    u32 link;       /* 0x0C (StgRec 0x368) */
+} St0aTail35C;
+PS1_LAYOUT(St0aTail35C, 0x10);
+
 /* Initialiser that sets f00 |= 2, calls func_8002F9C4(rec, NULL), f158 = 0x02000200, the word
  * at +0x15C = 0x200, f15E = 0x4210; clears f54, f58 and the words at +0x64, +0x44, +0x48; f328 =
  * 0xE; clears the words at +0x32C, +0x330, f33C and f340; func_80036478(rec + 0x34C, 0, -0x60);
@@ -757,11 +767,10 @@ extern u8 D_80115988[];
  * +0x368. Reads byte 0x28 of the record found through D_80098844[0] at index f02 and stores it
  * in f6E, fB0 and fB2; sets f78 to the address of D_80115988, f08 = 1, f10 = 0, f09 = 2, the
  * halfword at +0xA = 0, then calls func_800322A8(rec, 0, 0) and func_80104154(rec). */
-/* FUNCTIONAL: the original clears +0x44, +0x48, +0x64, +0x32C, +0x330 and +0x364 with one sw each, copies pos to +0x35C with two lw/sw pairs and clears state/f0B with one sh; the field stores give sh/sb (cast word stores refused 2026-11-04). */
-#ifdef NON_MATCHING
 void func_80104030(u8 *h) {
     StgRec *rec = (StgRec *)h;
     s32 tabval;
+    St0aTail35C *tail = (St0aTail35C *)((u8 *)rec + 0x35C); /* PS1-layout */
 
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
@@ -770,43 +779,30 @@ void func_80104030(u8 *h) {
     rec->f15E = 0x4210;
     rec->f54 = 0;
     rec->f58 = 0;
-    rec->f64 = 0;
-    rec->f66 = 0;
-    rec->f44 = 0;
-    rec->f46 = 0;
-    rec->f48 = 0;
-    rec->f4A = 0;
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
     rec->f328 = 0xE;
-    rec->f32C = 0;
-    rec->f32E = 0;
-    rec->f330 = 0;
-    rec->f332 = 0;
+    STG_SET_HALF_PAIR(rec->f32C, rec->f32E, 0, 0);
+    STG_SET_HALF_PAIR(rec->f330, rec->f332, 0, 0);
     rec->f33C = 0;
     rec->f340 = 0;
     func_80036478((u8 *)&rec->sub.f4, 0, -0x60U);
-    rec->f35C = rec->pos.x;
-    rec->f35E = rec->pos.y;
-    rec->f360 = rec->pos.z;
-    rec->f362 = rec->pos.w;
-    rec->f364 = 0;
-    rec->f366 = 0;
-    *(u32 *)((u8 *)rec + 0x368) = PS1_A(func_80036294(rec->f0C)); /* PS1-layout */
+    tail->pos = rec->pos;
+    STG_SET_HALF_PAIR(tail->f8, tail->fA, 0, 0);
+    tail->link = PS1_A(func_80036294(rec->f0C));
     tabval = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[0x28]; /* PS1-layout */
     rec->f78 = PS1_A(D_80115988);
     rec->f08 = 1;
     rec->f10 = 0;
     rec->f09 = 2;
-    rec->state = 0;
-    rec->f0B = 0;
+    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     rec->f6E = tabval;
     rec->fB0 = tabval;
     rec->fB2 = tabval;
     func_800322A8((u8 *)rec, 0, 0);
     func_80104154((u8 *)rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80104030);
-#endif
 
 #include "nearobj.h"
 #include "actoranim.h"
