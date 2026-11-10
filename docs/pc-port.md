@@ -1056,15 +1056,34 @@ An API event that changes the voices (a key-on, a register write; the libspu/lib
   accumulator (anchor and remainder); `pc_sound_reset` restarts all of it at the current tick and keeps the sink.
 - Time never runs back in the CD model; if it did, the accumulator re-anchors without rendering.
 
-**XA into the sink.** The drive's XA sink already gives `CdMix`-processed stereo (`pc_xa_mix`) at 37,800 or 18,900 Hz.
-`pc_xa_to_sound` (a `PcXaOutFn`, `user` = a `PcXaResampler`) resamples it and calls `pc_sound_cd_input`: no second volume step, no
-global mono, and `pc_xaplay`'s own stream is untouched. **The resampler is ours** [A]: psx-spx describes the hardware's own
-37,800/18,900 -> 44,100 Hz conversion (a zigzag interpolation, `docs/pc-cd.md`, "Non-goals of part 2"), and this is not it.
-Exact rational, 44,100 / 37,800 = 7/6 and 44,100 / 18,900 = 7/3 (U = 7, D = 6 or 3): after `in` input frames at one rate the
-output count is floor(in · 7 / D) whatever the burst sizes; output frame m is the input at input time (m + 1) · D / 7 − 1,
-**linear** between its two neighbours (one input frame of latency; frame −1 is the last frame before, 0 at the start), rounded
-to the nearest, half away from zero (with a divisor of 7 no tie occurs). Pieces of at most 1,024 frames. A rate change restarts
-the counts at the new rate and carries the last frame; any other rate is dropped.
+**XA into the sink** (the conversion since m7-sndxa1 r2; before it, linear interpolation of ours). `pc_xa_to_sound` (a
+`PcXaRawFn`, `user` = a `PcXaResampler`) takes the decoder's output at 37,800 or 18,900 Hz, mono or stereo, before the volume
+matrix; converts it to 44,100 Hz with **psx-spx's "25-point Zigzag Interpolation"** (CDROM format chapter: `Output37800Hz`, a
+32-entry ring, a six-step counter, seven outputs per six inputs from `ZigZagInterpolate(p, Table1..Table7)`, 29 taps each,
+`/8000h` per term, `MinMax`); the seven tables are written from the document's table in `src/pc/cd/xa.c`); applies `pc_xa_mix`
+at the volumes `CdMix` last stored to each 44,100 Hz piece; and calls `pc_sound_cd_input`: no second volume step, no global
+mono, and `pc_xaplay`'s own stream (SDL's resampler) is untouched. Pieces of at most 1,024 frames. After n frames at 37,800 Hz
+from a reset the output count is floor(n / 6) · 7 (18,900 Hz: floor(2n / 6) · 7) whatever the burst sizes; a sector (2,016 or
+4,032 frames per side) is a multiple of six, so a 37,800 Hz stereo sector gives 2,352 frames, as before. Other rates and channel
+counts are dropped. Where psx-spx is silent:
+
+- [A] one ring per output side; a mono sample goes into both, so mono gives left = right.
+- [A] 18,900 Hz: each sample goes through `Output37800Hz` twice. psx-spx has no 18,900 Hz table or formula; it only
+  guesses ("two-step theory") that the hardware filters, then interpolates, and that 18,900 Hz "has lower-pitch zigzag, and gets
+  spread across about fifty 44100Hz samples". The doubled input does not reproduce that: an impulse spreads over 29 non-zero
+  output frames (the selftest's 18,900 Hz vector), as at 37,800 Hz. A measured 18,900 Hz response would replace this; the
+  game's XA in the door scene is 37,800 Hz (S15 figures below).
+- [A] `/8000h` is a floor (an arithmetic shift by 15), per term, as the ADPCM `/64` in the decoder.
+- [A] start-up (`pc_xa_resampler_reset`, at `pc_audio_install_xa`): rings zero, p = 0, sixstep = 6 (psx-spx: the counter is
+  "uninitialized random" on power-up). Nothing is cleared at a rate change, a channel-mode change, a new file or channel, or a
+  seek: the rings, p and the counter carry (psx-spx: a 900h-byte sector holds a multiple of six samples, so the counter is the
+  same before and after a sector).
+- [A] the volume matrix after the conversion: psx-spx resamples "the 37800Hz XA-ADPCM output" and gives ATV0..ATV3 as the
+  CD's output volumes (CD-DA at 44,100 Hz goes through them too), but does not state the order. Both steps are linear, so the
+  order shows only in rounding and saturation.
+- The tables as published: each table's taps sum to 73E5h..741Dh, a DC gain of about 0.906 (−0.86 dB). psx-spx says its
+  formula and table give "nearly correct results, but with small rounding errors in some cases"; kept as published, so a steady
+  level plays about 9 % below the linear resampler's.
 
 **What plugs in.** The sink (`PcSoundSink`, native state, C3) has three functions: `render(n)`, `cd_input(lr, n)`,
 `seq_tick()`. `pc_game`'s sink is the S5 adapter in `src/pc/sdl/audio.c` ("Sound output (D9 S7)"): `render` =
@@ -1073,9 +1092,13 @@ sequencer pass. S7 (SDL stream or WAV file) takes the frames `render` produced; 
 many frames exist.
 
 **Tests** (`pc_selftest`): `sound_clock_test.c` (the hour at four granularities, 735 per vblank, the carry across a clock reset,
-the hook order, a sync before an event, the suppressed modes, nested vblanks) and `xa_resample_test.c` (1 s at both rates,
-odd-length bursts equal to one burst, a two-tone input against an independent double-precision reading, the step and the
-rounding by hand, rate changes, the path into `cd_input`). Synthetic signals only.
+the hook order, a sync before an event, the suppressed modes, nested vblanks) and `xa_resample_test.c` (the impulse
+responses at 37,800 Hz stereo and 18,900 Hz mono worked by hand from psx-spx's table rows, a saturation through `MinMax`, 1 s at
+both rates, odd-length bursts equal to one burst, mono equal to stereo with left = right, the [A] carry across a rate change, the
+path into `cd_input` with `CdMix` applied after the conversion); `audio_sink_test.c` sends one synthetic sector per rate and
+channel mode through the sink `pc_audio_install_xa` installs and checks the drained frames against
+`tools/pc/xa_zigzag_ref.py sink`, a separate reading of the same psx-spx text with its own copy of the table. Synthetic signals
+only.
 
 ### Sound output (D9 S7)
 
@@ -1147,9 +1170,10 @@ the ring are unchanged:
 
 **XA in `pc_game`** (D9 S15, task `sndxa1`). `pc_audio_install_xa` (`audio.h`), called by `pc_main.c` right after
 `pc_audio_install` (so only when there is an output; otherwise the drive's default sink counts and drops the sectors as before),
-installs the output's own `PcXaSink` as the drive's XA sink: no raw callback, `out` = `pc_xa_to_sound` with the output's own
-`PcXaResampler`. The chain is the drive's routing (Setmode bit 6 and the filter, "CD layer") -> the decoder -> `pc_xa_mix` at the
-`CdMix` volumes -> the S6 resampler -> `pc_sound_cd_input` -> this sink's `cd_input`: the SPU's CD FIFO at the SPU's CD volume
+installs the output's own `PcXaSink` as the drive's XA sink: `raw` = `pc_xa_to_sound` with the output's own `PcXaResampler`,
+no `out` (since sndxa1 r2). The chain is the drive's routing (Setmode bit 6 and the filter, "CD layer") -> the decoder -> psx-spx's
+zigzag conversion to 44,100 Hz ("XA into the sink" above) -> `pc_xa_mix` at the `CdMix` volumes -> `pc_sound_cd_input` -> this
+sink's `cd_input`: the SPU's CD FIFO at the SPU's CD volume
 (`SsSetSerialVol`). That is psx-spx's path for CD audio (the CD-ROM's audio volume matrix, then the SPU's CD Audio Input Volume,
 1F801DB0h); no other level is applied. [A] the SPU's CD Audio Enable (SPUCNT bit 0) is not modelled, so the CD input always mixes:
 the game's one `SsSetSerialAttr(0, 0, 1)` (start-up, `func_80019DE0`) turns the CD mix on and nothing turns it off. `pc_audio_close`
@@ -1162,16 +1186,20 @@ Measured (sndxa1, local headless runs, US disc, `tools/pc/game_run.py --frames 5
 6498576 frames, cd_dropped 0` (6,498,576 = 5,570,208 x 7 / 6). The same run without the sink has the same frames, ticks and vblanks
 (8,237,105 / 1,681,042 / 11,207) and `2763 without a sink`. Its WAV against this one, per vblank of 735 frames from the install: XA
 sounds in vblanks 456..6,596 (before the title) and 8,598..11,205 (after New Game, through the door scene to the run's end). The
-door scene (`door-pre` `cd:12+940` at vblank 10,405 to `door-end` `cd:12+1010` at 10,545) has XA in all 141 vblanks (RMS 788 with
-it, 49 without), and runs stopped there count `xa_to_sink` 2,513 and 2,557: 44 sectors in 140 vblanks, one 37,800 Hz stereo stream
+door scene (`door-pre` `cd:12+940` at vblank 10,405 to `door-end` `cd:12+1010` at 10,545) has XA in all 141 vblanks (RMS 715 with
+it, peak 2,778, 49 without; r1's linear resampler gave 788: the zigzag tables' DC gain, about 0.906, "XA into the sink"; the exit
+line's counts are the same with both resamplers, re-run sndxa1 r2), and runs stopped there count `xa_to_sink` 2,513 and 2,557: 44 sectors in 140 vblanks, one 37,800 Hz stereo stream
 at double speed (18.75 sectors a second). No Redux comparison yet: the start vblank and the level are S22's.
 
 **Test** (`pc_selftest`, `audio_sink_test.c`, `test_xa`; synthetic): after `pc_audio_install` + `pc_audio_install_xa` the drive
-holds `pc_xa_sink_sector` (`pc_cd_get_xa_sink`, a test getter); a hand-built stereo 37,800 Hz sector (every unit header 0, every
-data byte 11h: every sample 4,096) given to that sink as the drive gives it is decoded (1 sector, 2,016 frames), offered to the SPU
-(2,352 frames, none dropped) and plays at the levels worked by hand (3,509 for the first frame, 4,094 after it, at CD volume 7FFFh
-and main volume 3FFFh); the close restores the default sink; no output installs nothing. Hand mutants killed: a close that keeps
-the sink, a sink with no `out`.
+holds `pc_xa_sink_sector` (`pc_cd_get_xa_sink`, a test getter); four hand-built sectors, one per rate and channel mode (37,800 /
+18,900 Hz, stereo / mono; every unit header 02h, the nibbles from two formulas: a varying signal), each given to that sink as the
+drive gives it, are decoded (2,016 or 4,032 frames), offered to the SPU (2,352 / 4,704 / 4,704 / 9,408 frames; the 4,096-frame CD
+queue refuses 0 / 608 / 608 / 5,312 of them) and play, at CD volume 7FFFh and main volume 3FFFh, as `tools/pc/xa_zigzag_ref.py sink`
+computes (frames 1,000..1,007 and an FNV-1a 32 of the 2,205 drained frames); the close restores the default sink; no output installs
+nothing. (Until sndxa1 r2 a constant-sample sector with the linear resampler's levels.) Hand mutants killed: a close that keeps
+the sink, a sink with no `out` (r1); r2: a sink with no `raw` (20 checks fail), `/8000h` as a truncation (11), sixstep starting at
+5 (15), `CdMix` left out after the conversion (1, `xa_resample_test.c`'s swapped impulse).
 
 Reverb: `docs/sound-d9-reverb.md` (S14; not yet measured against Redux). Since S8 the game's `SsSetMVol` sets the main volume and `SsSetSerialVol` the
 CD volume, and `SpuSetKeyOnWithAttr` keys its direct sounds (`libspu.c`): a headless `--audio-wav` run to the title and the menu
