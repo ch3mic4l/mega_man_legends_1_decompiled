@@ -284,6 +284,8 @@ when a function your lane's own range changed conflicts with master, and name th
    - PASS: add the final-test summary lines and `STATUS: DONE`, then `servbot done ID --report PATH`.
    - FAIL: fix it in new commits and park again.
    - A docs-only task needs no farmtest. Say so on the `Tested:` line.
+   - A fix round that changes no code (report corrections, comments, claims rows, docs) needs no farmtest either: `make check` and the
+     lints only (user 2026-11-09). Any change to code under `src/`, `include/` or `tools/` keeps the farmtest.
 
 **The report.** Start it with a summary of at most 5 lines: what landed, what did not, any questions for the orchestrator. Then the details:
 commits, figures, check results. End with `STATUS: DONE` or `STATUS: BLOCKED` (the reason on the line above), then reply one line in the pane.
