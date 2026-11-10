@@ -498,9 +498,10 @@ void func_80108958(StgRec *rec) {
  * |= 1 unless it has mask 0x10. */
 void func_80108C24(StgRec *rec) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
-    s16 step;
+    s32 step;
     s32 h;
-    u16 f;
+    s16 y;
+    u32 f;
 
     STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&rec->pos) - *(u16 *)D_800B5206); /* the heading halfword over f36E and f36F */
     switch (rec->state) {
@@ -526,7 +527,8 @@ void func_80108C24(StgRec *rec) {
         h = func_80048E6C((u8 *)rec);
         rec->pos.y = h;
         ((StgMove *)rec)->fix.y = (u32)h << 16;
-        if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
+        y = rec->pos.y;
+        if (y - ((StgMove *)rec)->pos2.y >= 0 ? y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - y >= 0x21) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             goto restart;
@@ -545,7 +547,7 @@ restart:
             return;
         }
         if (s->f34 == 0 && (u32)rec->f80 <= 0x11FFFF) {
-            s16 t = s->f44;
+            s32 t = s->f44;
 
             if (t >= 0 ? t < 0x10 : -t < 0x10) {
                 if (((s->f46 + 0x400) & 0xFFF) < 0x800) {
