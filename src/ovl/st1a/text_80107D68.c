@@ -2093,13 +2093,11 @@ void func_8010BF50(ObjHdr *h) {
  * bit 1 (mask 0x2) of f00, clears the animation state (fAC = 1, fAD = 0xFF), sets the scale
  * words (f158/f15C) to 0x200, zeroes sub[0], sets sub[1] to 1, then sets f08 = 1 and
  * clears f09, state and f0B. sub is the sub-record halfword pair at the record's sub field. */
-#ifdef NON_MATCHING
 void func_8010C1C8(StgRec *rec, s16 *sub) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f78 = 0;
     rec->fAC = 1;
     rec->fAD = 0xFF;
@@ -2110,9 +2108,6 @@ void func_8010C1C8(StgRec *rec, s16 *sub) {
     rec->state = 0;
     rec->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010C1C8);
-#endif
 
 /* When the halfword arg1[1] is 0: f114 = 7 and return. Otherwise, when f0E has none of mask 0x03,
  * f114 = 8 if it was 7, else 7. Then, for any nonzero arg1[1], f0E is incremented. */
@@ -2168,15 +2163,13 @@ extern u16 D_80131DF0[];
 /* Sets f00 |= 2, f02 = D_80131DDC[f03] and calls func_8002F9C4(rec, 0); f02 is then overwritten
  * with 0x30. Sets f158 = 0x02000200, the word over f15C/f15E = 0x42100200, f78 = 0, fAC =
  * D_80131DF0[f03], fAD = 0xFF, *sub = 0, f08 = 1, f09 = 0, state = 0 and f0B = 0. */
-#ifdef NON_MATCHING
 void func_8010C3CC(StgRec *record, s16 *sub) {
     record->f00 |= 2;
     record->f02 = D_80131DDC[record->f03];
     func_8002F9C4((u8 *)record, 0);
     record->f02 = 0x30;
     record->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)record + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(record, 0x200, 0x4210);
     record->f78 = 0; /* store order f78, fAC, fAD kept for the match */
     record->fAC = D_80131DF0[record->f03];
     record->fAD = 0xFF;
@@ -2186,9 +2179,6 @@ void func_8010C3CC(StgRec *record, s16 *sub) {
     record->state = 0;
     record->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010C3CC);
-#endif
 
 /* Handler of a stage object with a partner record and a sub-record (caller not visible in C): f08 0 runs func_8010C3CC; f08 1 waits until the partner's f09 is 0x11 and its f10 is 1,
  * then turns the object (f56 = 0x400 and 0x28 off its x position, or f56 = 0x800 when f03 is not 0) and advances f09. */
