@@ -681,6 +681,7 @@ void func_8010CCFC(StgRec *obj) {
     StgPos p;
 
     PS1_FN(StgFn, D_80114958[obj->f03])(obj);
+    /* f03 is read again after the handler, which may change it (one cached read: 22 differing lines, 208 -> 212 B) */
     if (obj->f03 != 2) {
         func_80051B68((u8 *)obj, 7, 0, 0);
         p = obj->f38;
@@ -840,7 +841,7 @@ void func_8010D108(StgRec *rec) {
         return;
     case 3:
         if (rec->f0D == 1) {
-            s8 a3 = rec->f0E;
+            s8 a3 = rec->f0E; /* s8: an s32 local gives 1 differing line */
 
             if (a3 != -1) {
                 func_80063BC8((s32)PS1_A(&rec->f38), 2, 0, a3);
