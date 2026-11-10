@@ -237,7 +237,7 @@ extern u32 D_8011BF2C[];
 /* The same wrapper as func_801062EC for the actor slots whose record has no matrix (state handler row D_8011BF2C): after the handler, func_8002C8CC
  * runs only with flag bit 2 of the record, and the effect func_800341BC (0x30, no last argument) only with record flag bit 1 and group flag 4. */
 void func_80104864(ObjHdr *h);
-void func_80104A08(StgRec *actor);
+void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
 void func_80104BE4(StgRec *rec);

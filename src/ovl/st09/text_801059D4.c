@@ -1424,10 +1424,10 @@ s32 Sce_flag_test(u32);
 extern u8 D_8011DFAC[];
 
 /* Init state of a stage actor, run from the state table D_8011DF88. Reads its kind descriptor
- * (D_80098844[0][f02]: byte 0xF effect, byte 8 hit points) and moves pos.w to +0x37C as a scene flag.
+ * (D_80098844[f02]: byte 0xF effect, byte 8 hit points) and moves pos.w to +0x37C as a scene flag.
  * Writes motion, effect (+0x35C, +0x36C), hit points f6E/fB0/fB2, f78, f15E; calls func_8002F9C4,
  * func_80036478, func_80048E6C, func_800322A8. Kind 1 with its flag clear hides (f00 mask 0x02 cleared). */
-void func_801088B0(u8 *obj) {
+void Stg_kind_actor_init(u8 *obj) {
     StgRec *actor = (StgRec *)obj; /* the state table D_8011DF88 calls it with a byte pointer */
     s32 hit_points;
     Stg09Obj *effect;

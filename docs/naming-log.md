@@ -6113,3 +6113,13 @@ No new names: the function was already named; its two locals now say which scene
 | `func_801054B0` | `ovl/st04/text.c` | rewritten, short | none (`obj`, `sub`, `fix`) | none |
 
 None is renamed: each is an init or step of a stage object whose kind the code does not show, so a `Subsys_verb_noun` name would be a guess.
+
+## m7-rul29a r2
+
+| Function | File | Comment | Locals | Names |
+|---|---|---|---|---|
+| `Stg_kind_actor_init` (was `func_80104A08`) | `ovl/st00/text_80102C9C.c` | kept (4 lines); `D_80098844[0][f02]` now `D_80098844[f02]` (the scalar) | none (`actor`, `hit_points`, `effect`) | function renamed (symbols file, 5 st00 prototypes); globals unchanged |
+| `Stg_kind_actor_init` (was `func_801088B0`) | `ovl/st09/text_801059D4.c` | kept (4 lines); same `[0]` fix | none (`obj`, `actor`, `hit_points`, `effect`) | function renamed (symbols file); globals unchanged |
+
+The F360 family (st0a `func_8010AC9C`, st0c `func_80107C1C`, st10 `func_80107940`, st11 `func_80106558`) is FUNCTIONAL again (the
+SVECTOR `pad` question in `docs/hard-m7-rul29a.md`), so it keeps `func_` and gets no row.

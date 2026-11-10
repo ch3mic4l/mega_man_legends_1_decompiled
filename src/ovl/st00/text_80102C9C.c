@@ -1119,11 +1119,11 @@ void func_80036478(u8 *, u8, u32);
 typedef struct { u32 w0, w4; } Stg00Fx; /* the 8 bytes func_800341BC reads and ORs at the object address it is handed (st09 Stg09Obj) */
 PS1_LAYOUT(Stg00Fx, 8);
 
-/* Sets an actor slot up from its kind descriptor (D_80098844[0][f02]): motion, effect state, hit points (byte +8) and colour (byte +0xF
+/* Sets an actor slot up from its kind descriptor (D_80098844[f02]): motion, effect state, hit points (byte +8) and colour (byte +0xF
  * for func_80036478 on +0x36C). The halfword pos.w moves to +0x37C and +0x37E = 4. By f03: 0 grounds the record; 1 with its scene flag
  * (+0x37C) clear hides it (f09 = 4, state 0xFF, flag bit 1 off, group flags +0x40 set and 2, 4 off); 1 with the flag set and any other
  * value ground it. */
-void func_80104A08(StgRec *actor) {
+void Stg_kind_actor_init(StgRec *actor) {
     s32 hit_points;
     Stg00Fx *effect;
 
