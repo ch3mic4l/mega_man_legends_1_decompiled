@@ -812,7 +812,7 @@ void func_801103DC(StgRec *r) {
         func_8001B314();
         func_8001E6C0(0, 0, 0);
         r->state = 0x80;
-        *(u32 *)&r->f0C = 0; /* PS1-layout */
+        STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         r->f0B = 0;
         D_800BC7F0 = PS1_A(&D_8011856C);
         ((StgHdlRec *)r)->fA4 = PS1_A(&D_80118D98);
