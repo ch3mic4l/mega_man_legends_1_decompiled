@@ -395,7 +395,7 @@ void func_80111EE4(StgRec *r) {
     STG_SET_HALF_PAIR(r->sub.f4, r->sub.f6, 0, 0);
     D_8012BA50 = ((StgMove *)r)->fix;
     r->f354 = r->pos;
-    func_8002FFC4(&r->f354.x, &D_8012BA50.x, r->f56, 0x100, 0, 0);
+    func_8002FFC4((s16 *)&r->f354, (s32 *)&D_8012BA50, r->f56, 0x100, 0, 0);
     r->f6E = 0x80;
     r->fB0 = 0x80;
     r->fB2 = 0x80;
