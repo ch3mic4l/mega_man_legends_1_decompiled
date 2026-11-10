@@ -1330,9 +1330,9 @@ void func_80102040(StgRec *rec) {
 /* f44 = 0xFF9C0000, f48 = 0xF4000000, f4C = 0x01000000, f0C = -0x4C, state++. */
 /* Proposed: Stg_scene_init_actor_drift. */
 void func_80102080(StgRec *r) {
-    *(u32 *)&r->f44 = 0xFF9C0000;
-    *(u32 *)&r->f48 = 0xF4000000;
-    *(u32 *)&r->f4C = 0x01000000;
+    STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0xff9c);
+    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0xf400);
+    STG_SET_HALF_PAIR(r->f4C, r->f4E, 0, 0x100);
     r->f0C = -0x4C;
     r->state = (u8)(r->state + 1);
 }
@@ -1438,9 +1438,9 @@ void func_80102338(StgRec *rec) {
 /* f48 = 0x04000000, f4C = 0xFF000000, f44 = 0, f0C = 1, state++. */
 /* Proposed: Stg_scene_init_actor_spin. */
 void func_80102394(StgRec *rec) {
-    *(u32 *)&rec->f48 = 0x04000000; /* PS1-layout */
-    *(u32 *)&rec->f4C = (u32)-0x1000000; /* PS1-layout */
-    *(u32 *)&rec->f44 = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0x400);
+    STG_SET_HALF_PAIR(rec->f4C, rec->f4E, 0, 0xff00);
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
     rec->f0C = 1;
     rec->state = rec->state + 1;
 }
@@ -1500,9 +1500,9 @@ void Stg_scene_step_spinning_actor(StgRec *rec) {
 /* f44 = 0, f48 = 0x08000000, f4C = 0, f0C = 0, state++. */
 /* Proposed: Stg_scene_init_actor_ascent. */
 void func_80102514(StgRec *rec) {
-    *(u32 *)&rec->f44 = 0; /* PS1-layout */
-    *(u32 *)&rec->f48 = 0x08000000; /* PS1-layout */
-    *(u32 *)&rec->f4C = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0x800);
+    STG_SET_HALF_PAIR(rec->f4C, rec->f4E, 0, 0);
     rec->f0C = 0;
     rec->state = rec->state + 1;
 }
