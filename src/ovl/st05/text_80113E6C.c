@@ -1856,7 +1856,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void func_80116B70(StgRec *arg0) {
     u8 temp_a1;
 
-    arg0->fAD = (u8)arg0->fAC;
+    arg0->fAD = arg0->fAC;
     *(StgPos *)((u8 *)arg0 + 0x2C) = arg0->pos; /* PS1-layout */
     arg0->f34 = arg0->f1C;
     STG_SET_HALF_PAIR_WORD(arg0->f38.x, arg0->f38.y, arg0->f20);
@@ -1864,12 +1864,12 @@ void func_80116B70(StgRec *arg0) {
     arg0->f40 = arg0->f28;
     *(StgPos *)((u8 *)arg0 + 0x5C) = *(StgPos *)((u8 *)arg0 + 0x54); /* PS1-layout */
     arg0->f15E = 0x4210;
-    STG_SET_BYTE_PAIR_HALF(arg0->sub.f2, arg0->sub.cnt, (u16)rand());
+    STG_SET_BYTE_PAIR_HALF(arg0->sub.f2, arg0->sub.cnt, rand());
     PS1_FN(StgFn, D_80131808[arg0->f09])(arg0);
     if (*(u16 *)((u8 *)arg0 + 0x348) & 1) {
         arg0->f09 = 0;
         STG_SET_BYTE_PAIR(arg0->state, arg0->f0B, 0, 0);
-        *(u16 *)((u8 *)arg0 + 0x348) = (u16)(*(u16 *)((u8 *)arg0 + 0x348) & 0xFFFE);
+        *(u16 *)((u8 *)arg0 + 0x348) = *(u16 *)((u8 *)arg0 + 0x348) & 0xFFFE;
     }
     temp_a1 = arg0->fAC;
     if (arg0->fAD != temp_a1) {
