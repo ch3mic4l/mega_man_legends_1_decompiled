@@ -299,7 +299,7 @@ void func_80108FC4(StgRec *obj) {
 
     distance = func_80030254(D_800B51B0, obj);
     step = obj->f09;
-    *(u32 *)((u8 *)obj + 0x350) = distance; /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(obj->f350, obj->f352, distance);
     switch (step) {
     case 0:
         if (distance < 0x12C) {
@@ -628,7 +628,7 @@ void func_8010988C(StgRec *obj, s32 advance) {
             obj->sub.flags = 0;
             r = (rand() & 0x3F) + 0x7D0;
             obj->f09 = 0x14;
-            *(s16 *)((u8 *)obj + 0x34A) = (s16)(((u16)obj->f56 + r) & 0xFFF); /* PS1-layout */
+            STG_SET_BYTE_PAIR_HALF(obj->sub.f2, obj->sub.cnt, (s16)(((u16)obj->f56 + r) & 0xFFF));
         }
     }
 }
@@ -667,7 +667,7 @@ s32 func_801098FC(StgRec *r) {
                 if (n >= 0x3D) {
                     func_800322A8((u8 *)r, 1, 0);
                     r->f09 = 0x14;
-                    *(s16 *)((u8 *)r + 0x34A) = (r->f56 + 0x800) & 0xFFF; /* PS1-layout */
+                    STG_SET_BYTE_PAIR_HALF(r->sub.f2, r->sub.cnt, (r->f56 + 0x800) & 0xFFF);
                 }
             }
             return 0;
@@ -735,7 +735,7 @@ void func_80109AA8(StgRec *obj) {
     obj->f50 = (sv.vz * m) >> 4;
     obj->f02 = D_80114748[obj->f03 * 0x2C];
     func_8002F9C4((u8 *)obj, PS1_P(u8, PS1_A(D_80114758) - 0xF + obj->f03 * 0x2C)); /* PS1-layout: D_80114758 - 0xF is D_80114748 + 1, byte +1 of the 0x2C-byte descriptor rows that start at D_80114748 */
-    *(u16 *)((u8 *)obj + 0xAC) = obj->pos.x; /* PS1-layout */
+    STG_SET_BYTE_PAIR_HALF(obj->fAC, obj->fAD, obj->pos.x);
     obj->fAE = obj->pos.y;
     obj->fB0 = obj->pos.z;
     obj->f1C = (u32)(s32)obj->pos.x << 0x10; /* store order kept for the match (the halfword copies first) */
@@ -831,7 +831,7 @@ void func_80109E50(StgRec *proj) {
         hy = *(u16 *)((u8 *)proj + 0x22); /* PS1-layout */
         hz = *(u16 *)((u8 *)proj + 0x26); /* PS1-layout */
         proj->pos.x = hx;
-        *(u16 *)((u8 *)proj + 0xAC) = hx; /* PS1-layout */
+        STG_SET_BYTE_PAIR_HALF(proj->fAC, proj->fAD, hx);
         proj->pos.y = hy;
         proj->fAE = hy;
         proj->pos.z = hz;
@@ -1155,8 +1155,8 @@ void func_8010AC08(ObjHdr *hdr) {
     fixed_z = r->f24;
     saved_f28 = r->f28;
     r->f34 = fixed_x;
-    *(u32 *)((u8 *)r + 0x38) = fixed_y; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x3C) = fixed_z; /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(r->f38.x, r->f38.y, fixed_y);
+    STG_SET_HALF_PAIR_WORD(r->f38.z, r->f38.w, fixed_z);
     r->f40 = saved_f28;
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
@@ -1356,7 +1356,7 @@ void Stg_shot_init(StgRec *shot) {
     position_y = *(u16 *)((u8 *)shot + 0x22); /* PS1-layout */
     position_z = *(u16 *)((u8 *)shot + 0x26); /* PS1-layout */
     shot->pos.x = position_x;
-    *(u16 *)((u8 *)shot + 0xAC) = position_x; /* PS1-layout: fAC/fAD as one halfword */
+    STG_SET_BYTE_PAIR_HALF(shot->fAC, shot->fAD, position_x); /* fAC/fAD as one halfword */
     shot->pos.y = position_y;
     shot->fAE = position_y;
     shot->pos.z = position_z;
@@ -1390,8 +1390,8 @@ void func_8010B3A4(StgRec *r) {
         return;
     }
     r->f34 = r->f1C;
-    *(u32 *)((u8 *)r + 0x38) = r->f20; /* PS1-layout: the words at +0x38 and +0x3C */
-    *(u32 *)((u8 *)r + 0x3C) = r->f24; /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(r->f38.x, r->f38.y, r->f20); /* the words at +0x38 and +0x3C */
+    STG_SET_HALF_PAIR_WORD(r->f38.z, r->f38.w, r->f24);
     r->f40 = r->f28;
     *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
     if (r->f0B-- != 0) {
@@ -1402,7 +1402,7 @@ void func_8010B3A4(StgRec *r) {
         y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
         z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
         r->pos.x = x;
-        *(u16 *)((u8 *)r + 0xAC) = x; /* PS1-layout: fAC/fAD as one halfword */
+        STG_SET_BYTE_PAIR_HALF(r->fAC, r->fAD, x); /* fAC/fAD as one halfword */
         r->pos.y = y;
         r->fAE = y;
         r->pos.z = z;
