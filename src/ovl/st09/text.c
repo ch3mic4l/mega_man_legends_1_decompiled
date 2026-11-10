@@ -535,7 +535,7 @@ void Stg_obj_init_links(StgRec *obj) {
     link_a = func_80036294((s8)obj->f0D);
     *(u32 *)((u8 *)obj + 0x368) = PS1_A(link_a); /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x36C) = PS1_A(func_80036294((s8)link_a[0xD])); /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x370) = PS1_A(func_80036294((s8)PS1_P(u8, *(u32 *)((u8 *)obj + 0x368))[0xE])); /* PS1-layout */
+    obj->f370 = PS1_A(func_80036294((s8)PS1_P(u8, *(u32 *)((u8 *)obj + 0x368))[0xE])); /* PS1-layout */
     scale = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8] * 0x10;
     obj->f78 = PS1_A(D_8011DE20);
     obj->f10 = 0;
@@ -943,7 +943,7 @@ void func_80101EA8(StgRec *actor) {
         actor->f330 = 0;
         PS1_P(u8, *(u32 *)((u8 *)actor + 0x368 /* PS1-layout */))[0xF] |= 1;
         PS1_P(u8, *(u32 *)((u8 *)actor + 0x36C /* PS1-layout */))[9] = 0;
-        PS1_P(u8, *(u32 *)((u8 *)actor + 0x370 /* PS1-layout */))[9] = 0;
+        PS1_P(u8, actor->f370)[9] = 0;
     case 1:
         *(s16 *)(group + 4) -= 1; /* PS1-layout */
         if (*(s16 *)(group + 4) < 0) { /* PS1-layout */
