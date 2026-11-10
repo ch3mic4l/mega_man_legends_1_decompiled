@@ -967,7 +967,7 @@ s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i)
 void func_8010C37C(StgRec *obj) {
     StgTail348 *tail;
     StgPos *shadow_pos;
-    u8 anim;
+    u8 anim; /* u8 kept: widening to u32/s32 gives 2 differing lines (formlint) */
 
     obj->fAD = obj->fAC;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
