@@ -1793,21 +1793,33 @@ void func_80107DDC(ObjHdr *h) {
     }
 }
 
+/* The three scene-flag words at +0x2C, +0x30 and +0x34 of the stage record (StgRec f2C, f30, f34; PS1-layout), as func_80108090 reads them
+ * through one pointer. */
+typedef struct {
+    u32 f0; /* 0x00 (StgRec f2C) */
+    u32 f4; /* 0x04 (StgRec f30) */
+    u32 f8; /* 0x08 (StgRec f34) */
+} StgSpawnFlags2C;
+PS1_LAYOUT(StgSpawnFlags2C, 0xC);
+
 /* Walks the spawn rows, preserving the skip latch only across kind-0x20 rows.
  * Actor pools share the field-copy path; kind 0xE0 initializes a separate record layout. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 32 differing lines (score 1696), 688/700 B at -G0; retained direct StgRec fields.
+/* FUNCTIONAL: 21 differing lines (score 110), 700/700 B at -G0: only s1/s2 swapped (row cursor, latch). The s8 latch gives the
+ * asm's copy into v0 before each test (no sign-extension pair: an open question, docs/hard-m7-retry26c.md); the flag words are
+ * read through one StgSpawnFlags2C pointer, as the asm keeps rec + 0x2C in s3.
  * Equivalence fixture: src/pc/functest/st13_func_80108090.c runs all three family copies.
  * The st0e/st14 copies keep Stg_row_spawn_walk; no foreign body changes without a match. */
 void func_80108090(StgRec *rec, u32 table) {
+    s8 skip = 0; /* kept from row to row only across 0x20 rows */
+    StgSpawnFlags2C *flags = (StgSpawnFlags2C *)((u8 *)rec + 0x2C); /* PS1-layout */
     StgSpawnRow14 *row = PS1_P(StgSpawnRow14, table);
-    u32 skip = 0; /* kept from row to row only across 0x20 rows */
 
     do {
         StgRowObj *obj;
 
         if (row->kind == 0x20) {
-            if (row->f02 == 0x35 && Sce_flag_test(rec->f34) != 0) {
+            if (row->f02 == 0x35 && Sce_flag_test(flags->f8) != 0) {
                 skip = 1;
             }
             if (skip != 0) {
@@ -1823,9 +1835,9 @@ void func_80108090(StgRec *rec, u32 table) {
             if (row->kind == 0x60) {
                 if (row->f02 == 0x2A) {
                     if (row->f08 == 2) {
-                        skip = Sce_flag_test(rec->f2C);
+                        skip = Sce_flag_test(flags->f0) != 0;
                     } else if (row->f08 == 1) {
-                        if (Sce_flag_test(rec->f30) != 0) {
+                        if (Sce_flag_test(flags->f4) != 0) {
                             skip = 1;
                         }
                     }
