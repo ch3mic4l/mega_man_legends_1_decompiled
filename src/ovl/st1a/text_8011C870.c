@@ -2666,7 +2666,7 @@ void func_80121C14(StgRec *record) {
     record->f6E=(u16)record->f6E+0x100;
     if(record->f6E<0) record->f6E=0;
     if(record->f03 != 0) {
-        follow_limit=D_800C1B6B>=2 ? 0x900u:0x800u;
+        follow_limit=D_800C1B6B[0]>=2 ? 0x900u:0x800u;
         if((u32)record->f6E <= follow_limit) {
             ((StgMove *)record)->fix.y=(u32)((StgMove *)record)->fix.y+0x400000;
             ((StgMove *)record)->fix.x=(u32)(s32)D_800B51C4[0]<<16;
@@ -3045,7 +3045,7 @@ void func_80122A24(StgRec *rec) {
             func_8001A050(0x1F6, &rec->pos);
             effect_count = 3;
             heading = ratan2(*D_800B51C4 - rec->pos.x, *D_800B51C8 - rec->pos.z);
-            if (D_800C1B6B >= 2) effect_count = 5;
+            if (D_800C1B6B[0] >= 2) effect_count = 5;
             for (effect_index = 0; effect_index < effect_count; effect_index++) {
                 effect = (StgEffObj *)func_80031518();
                 if (effect != NULL) {
@@ -3073,7 +3073,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122A24);
  * 0x80) with flags 0x040A0060 when D_800C1B6B is 2 or more, else 0x040A0040, then clears fC4. */
 void func_80122BC8(StgRec *record) {
     /* One call per arm (a shared flags local is the other spelling). */
-    if (D_800C1B6B >= 2) {
+    if (D_800C1B6B[0] >= 2) {
         func_800341BC((u8 *)&record->pos, record->fB2 / 2, 0, 0xA000, record->f01, (u8 *)record + 0xC4 /* PS1-layout */, 0x040A0060, 0, 0x80);
     } else {
         func_800341BC((u8 *)&record->pos, record->fB2 / 2, 0, 0xA000, record->f01, (u8 *)record + 0xC4 /* PS1-layout */, 0x040A0040, 0, 0x80);

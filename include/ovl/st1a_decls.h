@@ -296,7 +296,7 @@ extern s8 D_800C1B10;
 extern s8 D_800C1B61[];
 extern s8 Game_stage[];
 extern s8 D_800C1B62[];
-extern s8 D_800C1B6B;
+extern s8 D_800C1B6B[]; /* Game_work's mode byte (+0x5B), declared as in main (game.c) */
 extern s32 D_800C1C84[];
 extern u16 D_800C1C8A[];
 extern u16 D_800C1C8C[];

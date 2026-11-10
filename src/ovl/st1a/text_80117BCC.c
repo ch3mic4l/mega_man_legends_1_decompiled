@@ -2402,7 +2402,7 @@ void func_8011C620(StgRec *record) {
     /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)record + 0x15C) = 0x42100200; /* PS1-layout: word over f15C and f15E */
     *(u32 *)((u8 *)record + 0x51C) = 0; /* PS1-layout */
-    if (D_800C1B6B >= 2) {
+    if (D_800C1B6B[0] >= 2) {
         *(u32 *)((u8 *)record + 0x520) = 1; /* PS1-layout */
     } else {
         *(u32 *)((u8 *)record + 0x520) = 0; /* PS1-layout */
