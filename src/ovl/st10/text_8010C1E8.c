@@ -498,7 +498,7 @@ void func_8010C4F0(StgRec *obj) {
             p->f03 = 0x41;
             p->f38 = obj->f38;
             p->f38.y = obj->f38.y - 0x64;
-            *(u32 *)((u8 *)obj + 0x44) = PS1_A(p); /* PS1-layout */
+            STG_SET_HALF_PAIR_WORD(obj->f44, obj->f46, PS1_A(p));
             obj->f00 &= 0xFD;
             if (!(obj->f0C & 8)) {
                 func_8010CB24();
@@ -932,7 +932,7 @@ void func_8010D410(StgRec *record) {
     case 0:
         *(s32 *)((u8 *)record + 0x4C) /* PS1-layout */ = 0x200000;
         record->f09 = 1;
-        *(s32 *)((u8 *)record + 0x48) /* PS1-layout */ = (s32)((u32)(s32)record->f38.y << 0x10);
+        STG_SET_HALF_PAIR_WORD(record->f48, record->f4A, (s32)((u32)(s32)record->f38.y << 0x10));
         /* fallthrough */
     case 1:
         if ((*(u32 *)((u8 *)obj + 0xC) & 0xFFFF00) == 0x100100) { /* PS1-layout */
@@ -942,10 +942,10 @@ void func_8010D410(StgRec *record) {
         /* fallthrough */
     case 2:
         lim = (u16)obj->f38.y - 0x50; /* limit read first, as locals y/lim: the plain form schedules the loads differently */
-        *(s32 *)((u8 *)record + 0x48) /* PS1-layout */ = *(s32 *)((u8 *)record + 0x48) /* PS1-layout */ - *(s32 *)((u8 *)record + 0x4C) /* PS1-layout */;
+        STG_SET_HALF_PAIR_WORD(record->f48, record->f4A, *(s32 *)((u8 *)record + 0x48) /* PS1-layout */ - *(s32 *)((u8 *)record + 0x4C) /* PS1-layout */);
         y = record->f4A;
         record->f38.y = y;
-        *(s32 *)((u8 *)record + 0x4C) /* PS1-layout */ = *(s32 *)((u8 *)record + 0x4C) /* PS1-layout */ + 0xFFFC0000;
+        STG_SET_HALF_PAIR_WORD(record->f4C, record->f4E, *(s32 *)((u8 *)record + 0x4C) /* PS1-layout */ + 0xFFFC0000);
         if (lim < (s16)y) {
             obj->f03 = 0;
             obj->f08 = 1;
@@ -1051,7 +1051,7 @@ void func_8010D818(StgRec *obj) {
     obj->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
     saved = *(s16 *)((u8 *)obj + 0x3E); /* PS1-layout */
     *(s16 *)((u8 *)obj + 0x3E) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)obj + 0x44) = saved; /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(obj->f44, obj->f46, saved);
     func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
     /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
     *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
@@ -1241,12 +1241,12 @@ void func_8010DC1C(StgRec *obj) {
         *(s16 *)((u8 *)obj + 0x1E) = obj->f38.y; /* PS1-layout */
         *(s16 *)((u8 *)obj + 0x20) = obj->f38.z; /* PS1-layout */
         if (obj->f03 != 3) {
-            *(u32 *)((u8 *)obj + 0x14) = /* PS1-layout */
+            STG_SET_HALF_PAIR_WORD(obj->pos.x, obj->pos.y,
                 ((((u32)(s32)D_80114A20[idx].f6 << 6) | (u32)(D_80114A20[idx].f4 / 16)) << 0x10) |
-                (((u32)D_80114A20[idx].f1 << 7) | ((u32)D_80114A20[idx].f2 << 5) | D_80114A20[idx].f3);
+                (((u32)D_80114A20[idx].f1 << 7) | ((u32)D_80114A20[idx].f2 << 5) | D_80114A20[idx].f3));
         } else {
-            *(u32 *)((u8 *)obj + 0x14) = /* PS1-layout */
-                ((u32)D_80114A20[idx].f1 << 7) | ((u32)D_80114A20[idx].f2 << 5) | D_80114A20[idx].f3 | 0x3EC00000;
+            STG_SET_HALF_PAIR_WORD(obj->pos.x, obj->pos.y,
+                ((u32)D_80114A20[idx].f1 << 7) | ((u32)D_80114A20[idx].f2 << 5) | D_80114A20[idx].f3 | 0x3EC00000);
             *(u16 *)((u8 *)obj + 0x1E) = *(u16 *)((u8 *)obj + 0x1E) - *(u16 *)((u8 *)obj + 0x24); /* PS1-layout */
         }
     }
