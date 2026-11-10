@@ -338,7 +338,7 @@ s32 func_801157F0(StgRec *r) {
             r->f6E = r->f6E - dmg;
             if (r->f6E <= 0) {
                 r->f09 = 1;
-                *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: state and f0B cleared by one halfword store; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+                STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
                 func_8001A050(0xA2, &r->pos);
             } else {
                 func_8001A050(0xA0, &r->pos);
@@ -356,7 +356,7 @@ extern u32 D_8011E304[];
 /* ObjCallR handler (objhdr.h): no result. */
 void func_80115898(ObjHdr *h) {
     PS1_FN(StgFn, D_8011E304[((StgRec *)h)->f08])((StgRec *)h);
-    *(u32 *)((u8 *)(StgRec *)h + 0xBC) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(((StgRec *)h)->fBC, ((StgRec *)h)->fBE, 0, 0);
 }
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
@@ -372,7 +372,7 @@ void func_801158E4(StgRec *r) {
     *(Bytes8 *)((u8 *)r + 0xAC) = *(Bytes8 *)&r->pos; /* PS1-layout: the 8 bytes at 0xAC */
     r->f54 = 0;
     r->f58 = 0;
-    *(s32 *)((u8 *)r + 0x64) = 0; /* PS1-layout: word over f64 and f66 */
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     r->f70 = 0;
     *(s32 *)((u8 *)r + 0x74) = 0; /* PS1-layout: word at 0x74 */
     func_8002F9C4((u8 *)r, &flag);
@@ -384,8 +384,8 @@ void func_801158E4(StgRec *r) {
     *(s16 *)((u8 *)r + 0xD8) = 0; /* PS1-layout: halfword at 0xD8 */
     r->f78 = 0;
     r->f09 = 0;
-    *(s16 *)((u8 *)r + 0x0A) = 0; /* PS1-layout: state and f0B together */
-    *(u32 *)((u8 *)r + 0xBC) = 0; /* PS1-layout: word over fBC and fBE (one sw in the original) */
+    STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
+    STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
     *(s16 *)((u8 *)r + 0xD0) = r->f0C; /* PS1-layout */
     *(s16 *)((u8 *)r + 0xD2) = r->f0D; /* PS1-layout */
     /* the narrow (s8) cast is kept: the plain form (no cast) drops the sll/sra 24 sign extension of f0E and changes 10 lines, shrinking the function from 296 to 288 bytes */
