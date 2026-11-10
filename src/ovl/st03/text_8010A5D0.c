@@ -277,7 +277,7 @@ void func_80051B68(u8 *, s32, s32, u32);
  * f09 handler of D_8011706C; sub.flags mask 0x01 resets f09, state and f0B and is dropped. Then restarts the animation when fAC
  * changed (else func_80032488), calls func_8002C8CC when f00 mask 0x02 is set, and ends with func_80051B68(rec, 1, -1, 0). */
 void func_8010A788(StgRec *rec) {
-    u8 anim;
+    u8 anim; /* NEEDED: u8 (fAC is a byte); a u32 or s32 local is 2 differing lines (formlint) */
 
     rec->fAD = rec->fAC;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
