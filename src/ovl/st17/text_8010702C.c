@@ -63,29 +63,28 @@ extern s32 D_800C4C58;
 #ifdef NON_MATCHING
 void func_8010702C(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    StgTabRec *t;
+    StgInit *t;
     u8 a;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    obj->fAD = *(u8 *)&obj->fAC; /* fAC is s8 in StgRec; the original loads it unsigned */
-    t = (StgTabRec *)((u8 *)obj + 0x4E0) /* PS1-layout */;
+    obj->fAD = obj->fAC;
+    t = (StgInit *)obj->f4E0;
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, 0);
         obj->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
+        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is stored again next, as in the original */
         obj->f15E = 0x4210;
         obj->fAC = 6;
         obj->fAD = 0xFF;
         obj->f78 = 0;
         t->f02 = 0x37;
         t->f00 = 0;
-        func_801072E0(obj, (StgInitA *)t, 0);
-        func_80107308(obj, (StgInitB *)t, 0);
+        func_801072E0(obj, t, 0);
+        func_80107308(obj, t, 0);
         obj->f08 += 1;
         /* fall through */
     case 1:
@@ -113,25 +112,25 @@ void func_8010702C(ObjHdr *h) {
     *(u16 *)t += 1; /* PS1-layout: a bare halfword store; a struct-field store lets cc1 hoist the D_800C4C58 load above it */
     switch (D_800C4C58) { /* the arms with identical bodies (0x1E, 0x37, 0x91) are kept apart: merged, cc1 compiles them to one shared block */
     case 0x1E:
-        func_80107308(obj, (StgInitB *)t, 1);
+        func_80107308(obj, t, 1);
         break;
     case 0x37:
-        func_80107308(obj, (StgInitB *)t, 1);
+        func_80107308(obj, t, 1);
         break;
     case 0x87:
-        func_801072E0(obj, (StgInitA *)t, 1);
-        func_80107308(obj, (StgInitB *)t, 0);
+        func_801072E0(obj, t, 1);
+        func_80107308(obj, t, 0);
         break;
     case 0x91:
-        func_80107308(obj, (StgInitB *)t, 1);
+        func_80107308(obj, t, 1);
         break;
     case 0xAF:
     case 0x2D:
-        func_80107308(obj, (StgInitB *)t, 0);
+        func_80107308(obj, t, 0);
         break;
     }
     func_80107330((u8 *)obj, t);
-    a = *(u8 *)&obj->fAC;
+    a = obj->fAC;
     if (a != obj->fAD) {
         func_800322A8((u8 *)obj, a, t->f02);
         return;
