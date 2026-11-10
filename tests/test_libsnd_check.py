@@ -838,3 +838,22 @@ def test_required_evidence_fails_on_a_native_replay_without_keys_voices_or_an_eo
     monkeypatch.setattr(lc, "parse_trace", lambda text: strip(real(text)))
     rc, out = run_evidence(monkeypatch, capsys, tmp_path, evidence_doc(), "--require-evidence")
     assert rc == 1 and f"EVIDENCE MISSING libsnd: no {what}" in out and "PASS" not in out
+
+
+# --- D9 S21: the loop rewinds of the bank replay ---------------------------------------------------------------------------------
+
+def test_parse_trace_reads_rewind_lines():
+    t = lc.parse_trace("rewind 4441 0 0 1\nrewind 7513 0 0 2\n")
+    assert t["rewinds"] == [(4441, 0, 0, 1), (7513, 0, 0, 2)]
+
+
+def test_rewind_lines_place_each_rewind_against_the_recorded_key_ons():
+    rec = [(10, 0, 1), (20, 0, 2), (30, 0, 1), (40, 0, 2)]
+    same = lc.rewind_lines(rec, list(rec), [(25, 0, 0, 1)])
+    assert len(same) == 1 and "rewind 1 of access 0 sequence 0 at native tick 25: last key on before it native tick 20 recorded 20; " \
+        "first after it native tick 30 recorded 30: on Redux's tick (+0); the 2 key ons to the end: native minus recorded tick +0 x2, " \
+        "2 on the recorded voice" == same[0]
+    late = [(10, 0, 1), (20, 0, 2), (31, 0, 1), (41, 0, 4)]
+    out = lc.rewind_lines(rec, late, [(25, 0, 0, 1)])
+    assert "first after it native tick 31 recorded 30: Redux's tick +1" in out[0] and "+1 x2, 1 on the recorded voice" in out[0]
+    assert lc.rewind_lines(rec, rec, [(45, 0, 0, 1)])[0].endswith("no paired key on after it")

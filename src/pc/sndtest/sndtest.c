@@ -1109,6 +1109,8 @@ static int replay_load(const char *dir, u32 addr, const char *file, unsigned lon
 static u32 replay_playing[PC_SND_REPLAY_ACCESSES];
 /* One more than the tick of each pair's first `eos` (0: none yet), for the `eos TICK ACC SEQ` expectations. */
 static unsigned replay_eos_at[PC_SND_REPLAY_ACCESSES][32];
+/* Each playing pair's CC99 loop rewinds so far (pc_snd_seq_rewind_count): a rise prints `rewind TICK ACC SEQ N` (D9 S21). */
+static u32 replay_rewinds[PC_SND_REPLAY_ACCESSES][32];
 
 static void replay_eos_scan(FILE *trace, unsigned tick) {
     s32 acc, seq, max = pc_snd_seq_table_max();
@@ -1117,6 +1119,14 @@ static void replay_eos_scan(FILE *trace, unsigned tick) {
         for (seq = 0; seq < 32; seq++) {
             u32 bit = 1u << seq, now = pc_snd_seq_playing(acc, seq) ? bit : 0;
 
+            if (now) {
+                u32 n = pc_snd_seq_rewind_count(acc, seq);
+
+                if (n > replay_rewinds[acc][seq]) {
+                    fprintf(trace, "rewind %u %d %d %u\n", tick, (int)acc, (int)seq, (unsigned)n);
+                }
+                replay_rewinds[acc][seq] = n;    /* a new play counts from 0 again */
+            }
             if (now != (replay_playing[acc] & bit)) {
                 fprintf(trace, "%s %u %d %d\n", now ? "play" : "eos", tick, (int)acc, (int)seq);
                 if (!now && !replay_eos_at[acc][seq]) {
@@ -1184,6 +1194,7 @@ static int replay(const char *in_path, const char *out_path, const char *bank_di
     pc_spu_reset();
     memset(replay_playing, 0, sizeof(replay_playing));
     memset(replay_eos_at, 0, sizeof(replay_eos_at));
+    memset(replay_rewinds, 0, sizeof(replay_rewinds));
     replay_on[0] = replay_off[0] = 0;
     pc_spu_observe_keys(replay_keys);
     while (fgets(line, sizeof(line), in)) {

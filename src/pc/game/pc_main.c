@@ -56,7 +56,9 @@
  * `pc_game: snd call vblank=V tick=T in=I FN A B C D` line at every recorded libsnd/libspu call (src/pc/runtime/snd.h, the arguments as
  * recorded), a `pc_game: snd key vblank=V tick=T in=I on|off mask=0x..` line at every SPU key on or off, and for each voice a key on
  * starts a `pc_game: snd voice vblank=V tick=T v=N start=0x.. pitch=0x.. adsr1=0x.. adsr2=0x.. vl=0x.. vr=0x..` line with the
- * registers it starts from. T is the sound tick (pc_snd_seq_now), I 1 inside the sound tick (the sequencer and the queued keys).
+ * registers it starts from. T is the sound tick (pc_snd_seq_now), I 1 inside the sound tick (the sequencer and the queued keys). A CC99
+ * loop rewind (D9 S21) prints `pc_game: snd rewind vblank=V tick=T acc=A seq=S n=N`: T the sound tick of the loop end (the CC99 30 event)
+ * that rewound sequence S of access A for the N-th time since its play; the line comes at that sequence's next event (V).
  *
  * --jev-log FILE (src/pc/game/jev_link.h; docs/emulator.md, "The PC backend"; under build/) logs the Jev probe's state line (`S pass=.. cd=..
  * stage=.. win=.. x=.. ...`) at every --jev-step-th top of the frame loop from --jev-from (defaults 6 and 0) and ends the run at the top of
@@ -142,6 +144,7 @@
 #include "spu_snap.h"
 #include "state_at.h"
 #include "support_at.h"
+#include "../psyq/libsnd_seq.h"
 #include "wav_out.h"
 
 #include <limits.h>
@@ -369,6 +372,29 @@ static void on_sound_key(int on, u32 mask) {
                    pc_clock_vblanks(), pc_snd_seq_now(), v, (unsigned)p.start, (unsigned)p.pitch, (unsigned)p.adsr1, (unsigned)p.adsr2,
                    (unsigned)p.vol_l, (unsigned)p.vol_r);
         }
+    }
+}
+
+/* --trace-sound: the sequencer's events (pc_snd_seq_observe), for the loop rewinds. The observer runs before an event is applied, so the
+ * CC99 30 that rewinds is seen before the count rises: its tick is kept, and the next event of that sequence prints the rewind. */
+#define TRACE_ACC 32
+#define TRACE_SEQ 32
+static u32 trace_rewinds[TRACE_ACC][TRACE_SEQ], trace_loop_end[TRACE_ACC][TRACE_SEQ];
+
+static void on_sound_event(int acc, int seq, u32 tick, u8 status, u8 a, u8 b) {
+    u32 n;
+
+    if (acc < 0 || acc >= TRACE_ACC || seq < 0 || seq >= TRACE_SEQ) {
+        return;
+    }
+    n = pc_snd_seq_rewind_count(acc, seq);
+    if (n > trace_rewinds[acc][seq]) {
+        printf("pc_game: snd rewind vblank=%u tick=%u acc=%d seq=%d n=%u\n", pc_clock_vblanks(), (unsigned)trace_loop_end[acc][seq], acc,
+               seq, (unsigned)n);
+    }
+    trace_rewinds[acc][seq] = n;         /* a new play starts again from 0 */
+    if ((status >> 4) == 11 && a == 99 && b == 30) {
+        trace_loop_end[acc][seq] = tick;
     }
 }
 
@@ -883,6 +909,7 @@ int main(int argc, char **argv) {
     if (trace_sound) {
         pc_snd_observe_calls(on_sound_call);
         pc_spu_observe_keys(on_sound_key);
+        pc_snd_seq_observe(on_sound_event);
     }
     pc_hooks_set_frame_limit(frame_limit, on_frames_reached);
     pc_r4_install(&pc_r4_main);
