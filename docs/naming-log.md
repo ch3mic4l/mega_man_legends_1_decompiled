@@ -6036,3 +6036,11 @@ No new names: each function's one-line behaviour is an init step or a store sequ
 | `func_80112134` | `st1a/text_8010C530.c` | scale and colour, `obj` for `rec` | none | none |
 | `func_8011277C` | `st1a/text_8010C530.c` | kept | none | none |
 | `func_8010C1C8` | `st1a/text_80107D68.c` | scale and colour corrected, f78 added | none | none |
+
+## m7-retry22e r1
+
+No new names: the function was already named; its two locals now say which scene byte they keep.
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `Camera_move_start_scene_hold` | `main/game_80037534.c` | shortened, the two bytes named (transition mode +1, state +0) | `old49` to `saved_mode`, `old48` to `saved_state` | none |

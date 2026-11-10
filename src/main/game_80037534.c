@@ -1383,19 +1383,19 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039E50);
 
 void Camera_move_start(s32 *target, s32 dist, s32 yaw, s32 pitch);
 
-/* Starts the camera move of Camera_move_start with the scene flags saved: the bytes D_800C4C49 and D_800C4C48 are kept in D_80098674 and D_80098670 (zero-extended), then D_800C4C49 is set to 0xFF and
- * D_800C4C48 to 1. The four arguments go on unchanged (target: a four-word buffer). Both bytes are read through the scene record's byte array D_800C4C48 (bytes 1 and 0):
- * cc1 keeps the address of byte 1 in a register for its load and store, and addresses byte 0 by name, as the asm does. */
+/* Saves the scene record's transition mode (byte 1, D_800C4C49) and state (byte 0) in D_80098674 / D_80098670, sets the mode to 0xFF and the state to 1,
+ * then starts the camera move (Camera_move_start, same arguments). Camera_move_end_scene_restore puts the two bytes back. Byte 1's address stays in a
+ * register for its load and store, byte 0 is addressed by name, as in the asm. */
 void Camera_move_start_scene_hold(s32 *target, s32 dist, s32 yaw, s32 pitch) {
-    s32 old49;
-    s32 old48;
+    s32 saved_mode;
+    s32 saved_state;
 
-    old49 = D_800C4C48[1];
+    saved_mode = D_800C4C48[1];
     D_800C4C48[1] = 0xFF;
-    old48 = D_800C4C48[0];
+    saved_state = D_800C4C48[0];
     D_800C4C48[0] = 1;
-    D_80098674 = old49;
-    D_80098670 = old48;
+    D_80098674 = saved_mode;
+    D_80098670 = saved_state;
     Camera_move_start(target, dist, yaw, pitch);
 }
 
