@@ -765,7 +765,6 @@ void func_80109540(ObjHdr *hdr) {
  * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
  * of the table whose handler is Stg_near_actor_step), state = 0, f0B = 0 and f09 = f0D & 7 (the mode), starts animation 0 (func_800322A8) and runs
  * Stg_near_actor_step once. Argument: the actor record. Returns nothing. */
-#ifdef NON_MATCHING
 void Stg_near_actor_init(StgRec *actor) {
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;
@@ -791,8 +790,7 @@ void Stg_near_actor_init(StgRec *actor) {
         actor->f158 = 0x2000200;
         size_b = 0x200;
     }
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)actor + 0x15C) = size_b; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, size_b, 0);
     actor->f15E = 0x4210;
     sub->flags = 2;
     sub->f8 = 0;
@@ -820,9 +818,6 @@ void Stg_near_actor_init(StgRec *actor) {
     func_800322A8((u8 *)actor, 0, 0);
     Stg_near_actor_step(actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", Stg_near_actor_init);
-#endif
 
 /* An actor's per-frame step while the player is near (state 1 of the table D_8010C73C; func_80102198 runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (func_8010BEA8 with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
@@ -2168,18 +2163,16 @@ void func_8010C2B0(ObjHdr *h) {
 extern u32 D_80131DDC[5];
 extern u16 D_80131DF0[];
 
-/* Sets f00 |= 2, f02 = D_80131DDC[f03] and calls func_8002F9C4(rec, 0); f02 is then overwritten
- * with 0x30. Sets f158 = 0x02000200, the word over f15C/f15E = 0x42100200, f78 = 0, fAC =
- * D_80131DF0[f03], fAD = 0xFF, *sub = 0, f08 = 1, f09 = 0, state = 0 and f0B = 0. */
-#ifdef NON_MATCHING
+/* Init step of the func_8010C484 object: f00 mask 0x02, f02 = D_80131DDC[f03] for func_8002F9C4, then
+ * f02 = 0x30; scale 0x200, colour 0x4210, animation D_80131DF0[f03] (fAD = 0xFF), *sub = 0; f08 = 1 and
+ * f09, state, f0B cleared. */
 void func_8010C3CC(StgRec *record, s16 *sub) {
     record->f00 |= 2;
     record->f02 = D_80131DDC[record->f03];
     func_8002F9C4((u8 *)record, 0);
     record->f02 = 0x30;
     record->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)record + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(record, 0x200, 0x4210);
     record->f78 = 0; /* store order f78, fAC, fAD kept for the match */
     record->fAC = D_80131DF0[record->f03];
     record->fAD = 0xFF;
@@ -2189,9 +2182,6 @@ void func_8010C3CC(StgRec *record, s16 *sub) {
     record->state = 0;
     record->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010C3CC);
-#endif
 
 /* Handler of a stage object with a partner record and a sub-record (caller not visible in C): f08 0 runs func_8010C3CC; f08 1 waits until the partner's f09 is 0x11 and its f10 is 1,
  * then turns the object (f56 = 0x400 and 0x28 off its x position, or f56 = 0x800 when f03 is not 0) and advances f09. */

@@ -721,8 +721,8 @@ void func_8010691C(StgRec *obj) {
     obj->f54 = 0;
     obj->f56 = 0;
     obj->f58 = 0;
-    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
+    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f70 = 0;
     *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
