@@ -172,7 +172,7 @@ extern u32 D_8011BE9C[];
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
  * on them. Clears the word +0x33C. */
 void func_8010226C(ObjHdr *h);
-extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
+extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_8011BED4[];
 s32 func_80048E6C(u8 *);
 void func_80036478(u8 *, u8, u32);
@@ -434,7 +434,7 @@ void func_80105974(StgRec *rec) {
         rec->fAC = 7;
         s->f4 = 9;
         /* the table byte is read into a local before the flag store: written straight into s->f8 after the flag clear, the original's load order is lost */
-        step = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[0xA]; /* PS1-layout: descriptor byte +0xA */
+        step = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA]; /* PS1-layout: descriptor byte +0xA */
         s->flags &= 0xFFDF;
         s->f8 = step;
         /* fall through */
@@ -570,11 +570,11 @@ s32 func_80105DEC(StgRec *rec) {
             rec->fB2 = rec->f6E;
             if ((rec->f6E -= damage) <= 0) {
                 grp->flags = (grp->flags & 0xFFFD) | 0x88;
-                damage = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[9];
+                damage = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9];
             }
             if (grp->flags & 8) {
                 rec->f352 += damage;
-                if ((*hit_word & 0x20000000) == 0 && (s16)rec->f352 < PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[9]) {
+                if ((*hit_word & 0x20000000) == 0 && (s16)rec->f352 < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) {
                     func_8001A050(0xA0, &rec->pos);
                 } else {
                     func_8001A050(0xA2, &rec->pos);
@@ -598,7 +598,7 @@ s32 func_80105DEC(StgRec *rec) {
 
                 if ((*hit_word & 0x20000000) == 0) {
                     sound = 0xA0;
-                    if ((s16)rec->f352 >= PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[9]) {
+                    if ((s16)rec->f352 >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) {
                         sound = 0xA2;
                     }
                 }
@@ -729,7 +729,7 @@ void func_801062EC(ObjHdr *h) {
     *(u32 *)((u8 *)s + 0x14) = 0;
 }
 
-extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
+extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_8011C014[];
 void func_80036478(u8 *, u8, u32);
 
@@ -757,7 +757,7 @@ void func_8010648C(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->f35C, rec->f35E, 0, 0);
     STG_SET_HALF_PAIR(rec->f360, rec->f362, 0, 0);
     func_80036478((u8 *)rec + 0x36C /* PS1-layout: the record the callee fills */, 0, -0x60);
-    hit_points = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[8];
+    hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8];
     rec->f78 = PS1_A(D_8011C014);
     rec->f10 = 0;
     rec->f08 = 1;
@@ -952,7 +952,7 @@ void func_80106974(StgRec *obj) {
     sum->x += obj->pos.x;
     sum->y += obj->pos.y;
     sum->z += obj->pos.z;
-    descriptor_value = PS1_P(u8, PS1_P(u32, D_80098844[0])[obj->f02])[8];
+    descriptor_value = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8];
     obj->f09 = 0;
     obj->f6E = descriptor_value;
     obj->fB0 = descriptor_value;

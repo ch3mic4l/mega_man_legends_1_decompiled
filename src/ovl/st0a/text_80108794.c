@@ -694,7 +694,7 @@ typedef struct {
 PS1_LAYOUT(StgTalkSub, 0x58);
 extern s8 Game_stage[];
 void func_80036478(u8 *, u8, u32);
-extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
+extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_80116188[];
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
@@ -740,7 +740,7 @@ void func_801094F8(u8 *h) {
     }
     sub->f42 = 0;
     func_80036478((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
-    heightRaw = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[8]; /* PS1-layout */
+    heightRaw = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8]; /* PS1-layout */
     rec->fAC = 0;
     rec->f08 = 1;
     rec->f15E = 0x4210;
@@ -829,7 +829,7 @@ void func_80109664(u8 *h) { /* the type D_80116194 is called as */
                 hit = pl->fC0 == (s32)PS1_A(rec);
             }
             if ((hit == 0) && (flags = s->f4A, at = s->f40 + dmg, s->f40 = at, ((flags & 4) == 0))) {
-                if (at >= PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[9] /* PS1-layout: byte 9 of the descriptor */) {
+                if (at >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9] /* PS1-layout: byte 9 of the descriptor */) {
                     s->f4A = flags | 4;
                     s->f40 = 0;
                     s->f4C = rec->f09;
@@ -1470,9 +1470,9 @@ void func_8010AC9C(StgRec *r) {
     r->sub.flags = (u16)r->f80;
     r->sub.f2 = (u8)((u32)r->f80 >> 16);
     r->sub.cnt = (u8)((u32)r->f80 >> 24);
-    r->f364 = PS1_P(u8, PS1_P(u32, D_80098844[0])[r->f02])[10];
+    r->f364 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[10];
     func_80036478((u8 *)r + 0x338, 12, (u32)-0x60); /* PS1-layout */
-    height = PS1_P(u8, PS1_P(u32, D_80098844[0])[r->f02])[8] * 16;
+    height = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 16;
     r->f08 = 1;
     r->f09 = r->state = 0;
     r->f15E = 0x4210;

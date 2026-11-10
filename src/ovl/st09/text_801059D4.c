@@ -650,7 +650,7 @@ s32 func_80106C44(StgRec *r) {
 
 s32 func_80031198(SVECTOR *, SVECTOR *);
 extern StgPos D_8010014C;
-extern u32 D_80098844[];
+extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 /* Damage handler; returns 1. Does nothing unless the word at +0x35C & PSX_TAG_ADDR_MASK (call it a) is nonzero. With sub flags mask 0x400 clear and that word's mask 0x38000000 set: fB2 = f6E, f6E -= a; when f6E <= 0, sub flags = (flags & 0xFFFD) | 8 and a = byte +9 of the per-kind record D_80098844[f02]. With flags mask 8 set: f352 += a; if flags mask 0x200 is clear, the word's mask 0x20000000 is clear and (s16)f352 < that byte, sound 0xA0, and f09 = 3 with state and f0B = 0 unless f09 is 3 already; otherwise sound 0xA2, f56 is turned with func_80031198 against the point at sub +0x1C (from pos when the halfword at sub +0x22 has mask 1, else from a local copy of D_8010014C), f09 = 4, state and f0B = 0, the halfword at sub +0xA = 0. With flags mask 8 clear only the sound is played (0xA0 under the same conditions on f352, else 0xA2). Then f15E = 0x7FFF, f108 = 6. When a is nonzero but the 0x400 / 0x38000000 test fails, only sound 0xA3 is played. */
 s32 func_80106D1C(StgRec *rec) {
     StgPos ref = D_8010014C;
@@ -667,13 +667,13 @@ s32 func_80106D1C(StgRec *rec) {
             rec->f6E -= a;
             if (rec->f6E <= 0) {
                 rec->sub.flags = (rec->sub.flags & 0xFFFD) | 8;
-                a = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[9]; /* PS1-layout: byte +9 of the translated per-kind record */
+                a = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]; /* PS1-layout: byte +9 of the translated per-kind record */
             }
             if (rec->sub.flags & 8) {
                 sum = rec->f352 + a;
                 rec->f352 = sum;
                 if (!(rec->sub.flags & 0x200) && !(*(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */ & 0x20000000)
-                    && (s16)sum < PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[9]) { /* PS1-layout: byte +9 of the translated per-kind record */
+                    && (s16)sum < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) { /* PS1-layout: byte +9 of the translated per-kind record */
                     func_8001A050(0xA0, &rec->pos);
                     if (rec->f09 != 3) {
                         rec->f09 = 3;
@@ -703,7 +703,7 @@ s32 func_80106D1C(StgRec *rec) {
             } else {
                 id = 0xA2;
                 if (!(rec->sub.flags & 0x200) && !(*(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */ & 0x20000000)
-                    && (s16)rec->f352 < PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[9]) { /* PS1-layout: byte +9 of the translated per-kind record */
+                    && (s16)rec->f352 < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) { /* PS1-layout: byte +9 of the translated per-kind record */
                     id = 0xA0;
                 }
                 func_8001A050(id, &rec->pos);
@@ -886,7 +886,7 @@ void func_80107334(StgRec *actor) {
     *(u32 *)(group + 0x14) = 0; /* PS1-layout */
     *(u32 *)(group + 0x18) = 0; /* PS1-layout */
     *(u32 *)(group + 0x28) = 0; /* PS1-layout */
-    hit_points = PS1_P(u8, PS1_P(u32, D_80098844[0])[actor->f02])[8] << 4;
+    hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
     actor->f78 = PS1_A(D_8011DF24);
     actor->fB2 = actor->fB0 = actor->f6E = hit_points;
     actor->pos.y = func_80048E6C((u8 *)actor);
@@ -1445,12 +1445,12 @@ void func_801088B0(u8 *obj) {
     *(u32 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
     effect->w0 = 0; /* PS1-layout */
     effect->w4 = 0; /* PS1-layout */
-    func_80036478((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844[0])[actor->f02])[0xF], -0x60); /* PS1-layout */
+    func_80036478((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
     *(s16 *)((u8 *)actor + 0x37E) = 4; /* PS1-layout */
     *(s16 *)((u8 *)actor + 0x37C) = actor->pos.w; /* PS1-layout */
     actor->pos.w = 0;
     /* Read the current kind again after the effect initializer can change it. */
-    hit_points = PS1_P(u8, PS1_P(u32, D_80098844[0])[actor->f02])[8];
+    hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
     actor->f78 = PS1_A(D_8011DFAC);
     actor->f10 = 0;
     actor->f6E = hit_points;
@@ -1886,7 +1886,7 @@ void func_8010981C(StgRec *rec) {
         rec->state = 1;
         rec->fAC = 7;
         sub->f4 = 9;
-        sub->f8 = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[0xA]; /* PS1-layout: byte +0xA of the translated per-kind record; stored before the flags clear */
+        sub->f8 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA]; /* PS1-layout: byte +0xA of the translated per-kind record; stored before the flags clear */
         sub->flags &= 0xFFDF;
     case 1:
         sub->f4--;
@@ -2021,11 +2021,11 @@ s32 func_80109C94(StgRec *rec) {
             rec->fB2 = rec->f6E;
             if ((rec->f6E -= damage) <= 0) {
                 grp->flags = (grp->flags & 0xFFFD) | 0x88;
-                damage = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[9];
+                damage = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9];
             }
             if (grp->flags & 8) {
                 rec->f352 += damage;
-                if ((*hit_word & 0x20000000) == 0 && (s16)rec->f352 < PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[9]) {
+                if ((*hit_word & 0x20000000) == 0 && (s16)rec->f352 < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) {
                     func_8001A050(0xA0, &rec->pos);
                 } else {
                     func_8001A050(0xA2, &rec->pos);
@@ -2049,7 +2049,7 @@ s32 func_80109C94(StgRec *rec) {
 
                 if ((*hit_word & 0x20000000) == 0) {
                     sound = 0xA0;
-                    if ((s16)rec->f352 >= PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[9]) {
+                    if ((s16)rec->f352 >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) {
                         sound = 0xA2;
                     }
                 }
@@ -2135,7 +2135,7 @@ void func_80109FA0(StgRec *rec) {
     sum->x += rec->pos.x;
     sum->y += rec->pos.y;
     sum->z += rec->pos.z;
-    descriptor_value = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[8];
+    descriptor_value = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8];
     rec->f09 = 0;
     rec->f6E = descriptor_value;
     rec->fB0 = descriptor_value;

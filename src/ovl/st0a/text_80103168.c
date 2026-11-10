@@ -747,7 +747,7 @@ void func_80036478(u8 *, u8, u32);
 u8 *func_80036294(s32 id);
 void func_800322A8(u8 *, s32, s32);
 void func_80104154(u8 *);
-extern u32 D_80098844[];
+extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_80115988[];
 
 /* The area at 0x35C of this object's record as func_80104030 fills it (PS1-layout: the bytes of StgRec's f35C..f362, f364, f366 and f368/f36A):
@@ -787,7 +787,7 @@ void func_80104030(u8 *hdr) {
     tail->pos = rec->pos;
     STG_SET_HALF_PAIR(tail->f8, tail->fA, 0, 0);
     tail->link = PS1_A(func_80036294(rec->f0C));
-    entry28 = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[0x28]; /* PS1-layout */
+    entry28 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0x28]; /* PS1-layout */
     rec->f78 = PS1_A(D_80115988);
     rec->f08 = 1;
     rec->f10 = 0;
@@ -1034,7 +1034,7 @@ s32 func_8010490C(u8 *record_bytes) {
         if (w & 0x38000000) {
             if (((StgRec *)record_bytes)->f328 & 8) {
                 ((StgRec *)record_bytes)->f332 = ((StgRec *)record_bytes)->f332 + amt;
-                if ((((StgRec *)record_bytes)->f33C & 0x20000000) || (((StgRec *)record_bytes)->f332 >= PS1_P(u8, PS1_P(u32, D_80098844[0])[((StgRec *)record_bytes)->f02])[0x29] /* PS1-layout */)) {
+                if ((((StgRec *)record_bytes)->f33C & 0x20000000) || (((StgRec *)record_bytes)->f332 >= PS1_P(u8, PS1_P(u32, D_80098844)[((StgRec *)record_bytes)->f02])[0x29] /* PS1-layout */)) {
                     func_8001A050(0xA2, &((StgRec *)record_bytes)->pos);
                     face = PS1_P(StgRec, *(u32 *)(record_bytes + 0x368))->f56; /* PS1-layout */
                     ((StgRec *)record_bytes)->f09 = 1;
