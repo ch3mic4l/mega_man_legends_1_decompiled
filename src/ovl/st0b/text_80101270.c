@@ -2841,9 +2841,9 @@ s32 func_80106B08(StgRec *, s32);
 void func_801060F8(StgRec *rec) {
     u8 *sub = (u8 *)rec + 0x380; /* PS1-layout */
     u8 *g = (u8 *)rec + 0x434; /* PS1-layout */
-    u8 st = *(u8 *)((u8 *)rec + 0x435); /* PS1-layout */
-    u8 n;
-    u16 w;
+    u8 st = *(u8 *)((u8 *)rec + 0x435); /* PS1-layout; NEEDED u8: u32 gives 14 differing lines (304 -> 280 B), s32 11 (304 -> 300 B) */
+    u8 n; /* NEEDED u8: u32 or s32 gives 10 differing lines (304 -> 296 B) */
+    u32 w;
 
     switch (st) {
     case 0:
