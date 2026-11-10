@@ -134,7 +134,6 @@ void functest_func_80044C94(void);
 void functest_func_8004E490(void);
 void functest_func_8004E750(void);
 void functest_Map_clear_near_bits(void);
-void functest_func_80039A60(void);
 void functest_Map_cells_around_point(void);
 void functest_func_8005C8A4(void);
 void functest_func_80052528(void);

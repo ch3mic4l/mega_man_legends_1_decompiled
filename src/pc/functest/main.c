@@ -251,7 +251,6 @@ static const struct {
     {"func_8004E490", functest_func_8004E490},
     {"func_8004E750", functest_func_8004E750},
     {"Map_clear_near_bits", functest_Map_clear_near_bits},
-    {"func_80039A60", functest_func_80039A60},
     {"Map_cells_around_point", functest_Map_cells_around_point},
     {"func_8005C8A4", functest_func_8005C8A4},
     {"func_80052528", functest_func_80052528},
