@@ -624,7 +624,6 @@ void functest_st1c_func_801010C0(void);
 void functest_st12_func_801027E0(void);
 void functest_st0f_func_80101C4C(void);
 void functest_st0f_func_80103A74(void);
-void functest_st03_func_8010641C(void);
 void functest_st03_Stg_anim_palette_step(void);
 void functest_st03_func_80113DB8(void);
 void functest_st11_func_8010011C(void);
