@@ -546,7 +546,7 @@ its sub-gate's completion, and a forged card does not establish the story leadin
 
 | Segment | Start | Verified end | Redux | Blockers |
 | --- | --- | --- | --- | --- |
-| `config/pc_play_seg_clozer_approach.press` (77 presses) | Fresh save, stage 10 (st0a), entry/area 0, chapter 6, `(2783,-1537,6362,0)` | Pass 5790, stage 10 / area 0, `(-5903,-1,6384)`, yaw 0, HP 80; western entrance cliff, no transfer or key | Same card and inputs; first compared difference at 5067 (load timing); same end pose/HP, unequal `rand_calls` | P-S2.1, P-S2.2 |
+| `config/pc_play_seg_clozer_approach.press` (77 presses) | Fresh save, stage 10 (st0a), entry/area 0, chapter 6, `(2783,-1537,6362,0)` | Pass 5790, stage 10 / area 0, `(-5903,-1,6384)`, yaw 0, HP 80; western entrance cliff, no transfer or key | Same card and inputs; first compared difference at 5067 (accepted finish-11 vblank-period deviation); same end pose/HP, unequal `rand_calls` | P-S2.1, P-S2.2 |
 
 The route uses `doorroute.Walker`, with hand-chosen waypoints south of the central wall and up its western slope, then a
 held westward jump. PC `--cd-timing cpu` replay takes every press. A passive PC observer at pass 5790 reads area 0,
@@ -558,7 +558,7 @@ sub-gate names remain provisional as in `pc-ahead.md`; this segment's confirmed 
 | Problem | Size | Evidence and next work |
 | --- | --- | --- |
 | P-S2.1 — western entrance approach remains incomplete | M, about half a day of route work | The table's area-0 door 1 is at `(-6704,-1536,6280)` and targets st13. The route ends on the lower ground at y=-1. Direct steering, northern detours, short and held jumps did not produce a transfer. A separate diagnostic card with saved selector `+0x16B=1` crosses the first ledge but returns to lower ground; CIRCLE near the door's x/z still does not transfer. That altered card is excluded from the segment and its Redux claim. Find and replay a walkable approach at the required height, checking passive stage/area changes after CIRCLE, then continue A7's live events. This is a wayfinding/height coverage gap; no PC-only game defect is established. |
-| P-S2.2 — strict PC/Redux state agreement fails during the Continue load | M, a bounded timing investigation | With CPU timing, PC's `cd` reaches 11 at pass 5066, Redux's at 5067. The comparator excludes `cd`; its first difference is 5067, `gmode` PC 2 / Redux 1 (same compared fields through 5066). Class: CD/load timing, preceding movement; no renderer cause for this first state difference. First pose difference is 5553. End pose/HP agree, but `rand_calls` are PC 157 / Redux 174. Later propagation has not been causally traced, so equality is not claimed. Diagnose against the accepted timing model before changing runtime timing; this sample is PC one pass early, not evidence for the older one-pass-late claim. |
+| P-S2.2 — accepted finish-11 vblank-period difference | Acknowledged, no work | With CPU timing, PC finishes CD request 11 at pass 5066 and Redux at 5067; the first compared difference is `gmode` at 5067 (PC 2 / Redux 1). This is the accepted 150-tick vblank-period deviation (`docs/lane-rules.md`, 2026-11-11 11:25 PC timing decision and 12:25 clarification; m7-inphase3). That study closes Clozer's state and `rand_calls` differences with a scratch 149.978-tick vblank. This segment's first pose difference at 5553 and end `rand_calls` 157 / 174 were not separately traced; its end pose/HP agree, but strict equality is not claimed. No runtime deferral or new timing investigation is requested. |
 
 Regenerate the input locally (the `--save-card` name must be unused; it creates a new card). Both replays use the **same**
 resulting card; no card or RAM data is tracked. This exact recipe was repeated under a second output name and produced the
@@ -583,6 +583,6 @@ nice -n 19 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_cloze
     --shots 5300,5789 --out build/pc/segroute2/final-redux
 ```
 
-`replay --compare` exits 1 for P-S2.2; a successfully completed replay is not a SAME verdict. Ignored evidence is under
+`replay --compare` exits 1 for the acknowledged P-S2.2 difference; successful completion is not a SAME verdict. Ignored evidence is under
 `build/pc/segroute2/`: `final-pc/`, `final-redux/`, `final-pc-watch.jsonl` and the route experiments' `walker.log` files.
 `release-check` is absent at the task's merge base `6350c6280166009bb0733ad2e855b4e1b0552f89`; no release milestone is added.
