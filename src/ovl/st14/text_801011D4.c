@@ -1476,14 +1476,12 @@ void Moji_work_stop_all(void);
  * then if f2C is non-zero it subtracts 0x40 from f2C and returns, otherwise it sets f08 = 2, clears bit 6 of Player_work fBD, sets scene flag 0x1E (stage 0xE)
  * or 0x27, sets f08 = 2 on the object whose address is at +0x48, calls func_80017C30(8) and returns. In every other state-1 case it clears bit 6 of
  * fBD, sets state = 0 and clears scene flag 0x608 (stage 0xE) or 0x605 (stage 0x14). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80103B10(u8 *h) {
     StgRec *rec = (StgRec *)h; /* table handler type */
     StgPos marker_pos;
     u32 flag;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u32 *timer = &rec->f2C; /* codegen: the pointer kept in a saved register, as the original does */
+    u32 *timer = &rec->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s4, s0, 0x2C at 0x80103BAC precedes Sce_flag_test. */
 
     marker_pos = rec->f38;
     marker_pos.y -= 0x96;
@@ -1517,7 +1515,7 @@ void func_80103B10(u8 *h) {
                 }
                 rec->f08 = 2;
                 pl->fBD &= 0xBF;
-                if (Game_stage[0] == 0xE) { /* codegen: one call per arm keeps the second store of 2 from sharing the constant, as the original does */
+                if (Game_stage[0] == 0xE) {
                     func_8001DA8C(0x1E);
                 } else {
                     func_8001DA8C(0x27);
@@ -1533,7 +1531,7 @@ void func_80103B10(u8 *h) {
             } else if (Game_stage[0] == 0x14) {
                 func_8001DCD0(0x605);
             }
-        } else { /* codegen: this arm repeats the one above, as the original does */
+        } else {
             pl->fBD &= 0xBF;
             rec->state = 0;
             if (Game_stage[0] == 0xE) {
@@ -1544,9 +1542,6 @@ void func_80103B10(u8 *h) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80103B10);
-#endif
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80103D84(u8 *rec) {
