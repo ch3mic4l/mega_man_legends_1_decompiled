@@ -1726,6 +1726,81 @@ sequence's next event, V), and `pc_sndtest`'s bank replay as `rewind TICK ACC SE
 every difference: `docs/sound-d9-alloc.md`, "R5 and S21" (rewinds on Redux's tick, 97.9 % of the score key ons on Redux's voice,
 the stage change and the pause equal).
 
+### Listening list (D9 S23)
+
+Four WAV files for the user to listen to (task `m7-sndlisten1`, 2026-11-10). Each is a headless `pc_game --audio-wav` run: no window,
+no sound device, the same bytes on every run (each command below was run twice and gave identical files). Each file starts at
+power-on and ends a few seconds after the part worth hearing; the times below are positions in the file (minutes:seconds). `aplay`
+plays from the start, so wait for the time given, or open the file in a desktop player that can jump ahead. The files are game output:
+they stay in `build/pc/listen/` and are never committed. Run the commands from the repository root after `make pc-game`; each takes
+about a minute.
+
+```
+mkdir -p build/pc/listen
+```
+
+**1. Menu sound effects** (`menu-se.wav`, 2:30.0, 26.5 MB). The title menu of R5's route (`config/pc_r5_bgm.press`), stopped
+5 s after New Game. The menu has no music, so only the sound effects play.
+
+```
+.venv/bin/python tools/pc/game_run.py --timeout 1500 --press-file config/pc_r5_bgm.press --frames 4497 -- --audio-wav build/pc/listen/menu-se.wav
+aplay build/pc/listen/menu-se.wav
+```
+
+Listen from 2:07: START at the title (2:07.4), the cursor moving down (2:10.1, 2:12.1), confirm into the Options screen (2:14.1),
+two cursor moves there (2:16.1, 2:17.4), cancel back (2:19.4), the cursor moving up (2:21.4, 2:22.7) and confirm on New Game (2:24.7).
+Each should be one short, clean sound, at the right pitch, with no click or cut-off. A soft tick that repeats between the presses
+is the game's own (it asks for that sound itself). The script's later presses never go down because the run ends first; the
+wrapper says so, and that is expected.
+
+**2. The first stage's music past its loop** (`stage1-bgm.wav`, 3:59.0, 42.2 MB). The same route into the first stage, the player left
+standing.
+
+```
+.venv/bin/python tools/pc/game_run.py --timeout 1500 --press-file config/pc_r5_bgm.press --frames 7165 -- --audio-wav build/pc/listen/stage1-bgm.wav
+aplay build/pc/listen/stage1-bgm.wav
+```
+
+The stage music starts at 2:36.9. At 3:50.9 (74.0 s later) the tune reaches its end and jumps back to its loop point (the rewind
+`--trace-sound` prints at vblank 13,856, on Redux's tick: "The stage score over a long run" above). The jump should be seamless: no
+gap, no click, no note that hangs on or goes missing. The file ends 8 s after it.
+
+**3. The XA streamed audio into the door scene** (`door-xa.wav`, 3:00.8, 31.9 MB). XA is the audio the game streams from the CD
+(the "XA in `pc_game`" route above, stopped 5 s after the door scene).
+
+```
+.venv/bin/python tools/pc/game_run.py --timeout 1500 --press cd:9+400 START --press cd:9+700 START --frames 5420 -- --audio-wav build/pc/listen/door-xa.wav
+aplay build/pc/listen/door-xa.wav
+```
+
+After New Game (2:17) the streamed audio starts at 2:23.3 (vblank 8,598) and is loud until about 2:50. The door scene (2:53.4 to
+2:55.8, vblanks 10,405 to 10,545) is a quiet stretch of it. Listen for a clean start at 2:23, normal pitch and speed, and no
+crackle, hiss bursts or dropouts, in the quiet part too. (The streamed audio before the title, from 0:07.6, is the same path.)
+Neither the start time nor the level has been compared with Redux yet; that is S22.
+
+**4. The game-over jingle with reverb** (`gameover-jingle.wav`, 4:02.3, 42.8 MB). The game-over route of "Game-over jingle
+(D9 S13)" above, with S20's reverb registers, stopped about 6 s after the jingle's echo dies away.
+
+```
+P="--press cd:9+400 START --press cd:9+700 START --press pass:4400 START --press pass:4600 UP,100 \
+   --press pass:5100 CROSS,8 --press pass:5250 CROSS,8 --press pass:5320 RIGHT,8 --press pass:5380 CROSS,8 \
+   --press pass:5500 UP,80 --press pass:5620 RIGHT,30 --press pass:5700 LEFT,60 --press pass:5800 DOWN,60 \
+   --press pass:5900 SQUARE,8 --press pass:5980 R2,30 --press pass:6080 R2+SQUARE,10 --press pass:6200 CROSS,8 \
+   --press pass:6300 CIRCLE,8 --press pass:6400 R1,30 --press pass:6480 L1,30 --press pass:6560 L2,30 \
+   --press pass:6640 TRIANGLE,8"
+.venv/bin/python tools/pc/game_run.py --timeout 1500 $P --frames 7197 -- --audio-wav build/pc/listen/gameover-jingle.wav
+aplay build/pc/listen/gameover-jingle.wav
+```
+
+The jingle starts at 3:48.0 (vblank 13,679). Its notes stop at 3:55.3 (vblank 14,119), and the reverb's echo fades out by about
+3:56.5. The echo should sound like a room and die away smoothly, with no click, buzz or sudden cut. The reverb is still
+**unverified** against Redux (`docs/sound-d9-reverb.md`; it waits for R4). Q20's pair (`build/pc/gover-reverb.wav` beside
+`build/pc/gover-no-reverb.wav`, "Game-over jingle (D9 S13)") stays the reverb against no-reverb check. Both were made before S15 (no
+XA) and before S19/S20, so their jingle differs from this file's in almost every sample: compare within the pair, not across.
+On this route the run's exit line counts `cd_dropped 308096`, XA frames the SPU's CD queue refused. They all fall before the jingle,
+between about 2:27 and 3:27: the count is 0 at pass 4,400, 244,352 at pass 5,000 and complete by pass 6,200. A skip in the streamed
+audio there is this, not the jingle. Not investigated yet; the menu, stage-music and door-scene runs count 0.
+
 ## Software SPU (D9)
 
 D9 steps S3, S4 and S5 (`docs/sound-d9-plan.md`): the core of the software SPU, its ADSR envelope and its mixer, written from psx-spx "SPU" alone (no other implementation
