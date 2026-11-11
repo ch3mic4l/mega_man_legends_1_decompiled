@@ -14,7 +14,7 @@
 
 typedef struct PcVideo PcVideo;
 
-/* Opt-in measurements; present_ns is sampled immediately after SDL_RenderPresent, before pacing. */
+/* Opt-in measurements; present_ns is sampled immediately after SDL_RenderPresent; draw_ns excludes the pacing wait. */
 typedef struct {
     uint64_t present_ns, draw_ns, wait_ns;
 } PcVideoTiming;
@@ -36,7 +36,8 @@ int pc_video_bind(int gamepad, u16 bit, const char *name);
 int pc_video_pump(PcVideo *v);
 
 /* Shows the picture rgb[w * h * 3] (R, G, B per pixel, row-major; 1..PC_DISPLAY_MAX of each): uploads it, draws it letterboxed, presents it
- * and, with `pace`, waits out the rest of the 1/60 s. A size that differs from the last one makes a new texture. 0, or -1 with a message. */
+ * after, with `pace`, waiting out the rest of the 1/60 s before presentation. A size that differs from the last one makes a new texture.
+ * 0, or -1 with a message. */
 int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t err_size);
 
 /* D9 S17's measured-run hook (pc_game --test-late): the next present's pacing is ns later than its 60 Hz interval, as if the game had

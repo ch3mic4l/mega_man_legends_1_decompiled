@@ -116,7 +116,7 @@ int pc_video_pump(PcVideo *v) {
 
 int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t err_size) {
     size_t bytes = (size_t)w * h * 3;
-    Uint64 begin = v->measure ? SDL_GetTicksNS() : 0;
+    Uint64 begin = v->measure ? SDL_GetTicksNS() : 0, waited = 0;
 
     if (w < 1 || h < 1) {
         set_err(err, err_size, "an empty picture");
@@ -149,34 +149,34 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
         v->last_h = h;
     }
     if (!SDL_UpdateTexture(v->texture, NULL, rgb, (int)(w * 3)) || !SDL_RenderClear(v->renderer) ||
-        !SDL_RenderTexture(v->renderer, v->texture, NULL, NULL) || !SDL_RenderPresent(v->renderer)) {
+        !SDL_RenderTexture(v->renderer, v->texture, NULL, NULL)) {
         set_err(err, err_size, "drawing the picture: %s", SDL_GetError());
         return -1;
-    }
-    v->presented++;
-    if (v->measure) {
-        v->timing.present_ns = SDL_GetTicksNS();
-        v->timing.draw_ns = v->timing.present_ns - begin;
     }
     if (v->pace) {
         Uint64 now = SDL_GetTicksNS();
 
         if (v->next_ns > now) {
             SDL_DelayNS(v->next_ns - now);
-            v->next_ns += FRAME_NS;
-        } else {
-            /* running late: do not try to catch up with a burst, start the next interval from now */
-            v->next_ns = now + FRAME_NS;
         }
         if (v->late_ns != 0) {
             /* the measured-run hook: this vblank lasts late_ns longer, the next interval starts after it */
             SDL_DelayNS(v->late_ns);
-            v->next_ns += v->late_ns;
             v->late_ns = 0;
         }
+        /* Pace the presentation itself. After a miss, start a fresh interval rather than presenting a catch-up burst. */
+        v->next_ns = SDL_GetTicksNS() + FRAME_NS;
+        if (v->measure) waited = v->next_ns - FRAME_NS - now;
     }
+    if (!SDL_RenderPresent(v->renderer)) {
+        set_err(err, err_size, "presenting the picture: %s", SDL_GetError());
+        return -1;
+    }
+    v->presented++;
     if (v->measure) {
-        v->timing.wait_ns = SDL_GetTicksNS() - v->timing.present_ns;
+        v->timing.present_ns = SDL_GetTicksNS();
+        v->timing.draw_ns = v->timing.present_ns - begin - waited;
+        v->timing.wait_ns = waited;
     }
     return 0;
 }
