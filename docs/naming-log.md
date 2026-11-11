@@ -6273,3 +6273,11 @@ SVECTOR `pad` question in `docs/hard-m7-rul29a.md`), so it keeps `func_` and get
 
 None is renamed: each is an init or a mode of a stage object whose kind the code does not show, so a `Subsys_verb_noun` name
 would be a guess. `StgRec` +0x52 is now the field `f52` (struct commit of this task, not a naming row).
+
+## m7-cgen1a r2
+
+`func_8005BFC0` went MATCHING, so its proposed name is now its name. Its callers' data keep their names (what they count is not read).
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `Timer_write_glyphs` (was `func_8005BFC0`) | `main/game_800485E4.c` | 3 lines: the five glyph positions and what each digit is | `frames`, `out`, `idx` (already readable) | the function |

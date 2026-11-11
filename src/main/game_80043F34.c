@@ -163,8 +163,8 @@ extern s8 D_800B5224[];  /* a flag byte (outside the gp window) */
 extern u8 D_800986C0[];  /* the area func_800341BC links the new near-object record to */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: native test src/pc/functest/func_800441CC.c; 65 differing lines, 572 / 592 B.
- * The kind branches, distance registers and drawing tails still differ. */
+/* FUNCTIONAL: native test src/pc/functest/func_800441CC.c.
+ * The kind switch's compare order, the D_800B5338 addressing and the distance registers still differ (m7-cgen1a: 37 lines, 576 / 592 B, score 1300). */
 /* The per-step handler of the stage effect record (the one func_80043F70 sets up): runs the record's own handler D_8008A214[+9], then, by the kind +0xE and
  * the flags +3 (read after the handler), starts a near-object effect at the record's position +0x38 with func_800341BC (the half of the halfword +0x3E as
  * its radius argument, the byte +1, the area D_800986C0, the colour word from the byte table D_80097DDC[+0xD]: the shape 0xA000 for flag 0x40, 0x4000 for kind
@@ -174,49 +174,46 @@ extern u8 D_800986C0[];  /* the area func_800341BC links the new near-object rec
 void func_800441CC(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
     s32 value;
-    s32 shape_flags;
     s32 dx, dy, dz, half_w;
 
     PS1_FN(ObjFn, D_8008A214[fx->f09])(rec);
     value = D_80097DDC[fx->f0D];
-    if (fx->f0E == 1) {
-        shape_flags = 0x4000;
-    } else if (fx->f0E < 2) {
-        if (fx->f0E != 0) return; /* negative kinds have no shape */
+    switch (fx->f0E) {
+    case 0:
         if (fx->f03 & 0x40) {
-            shape_flags = 0xA000;
+            func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, 0xA000, fx->f01, D_800986C0, value | 0x10000000, 0, 0x80);
         } else if (fx->f03 == 6) {
-            if (fx->f0F == 0) {
-                func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, 0xC000, fx->f01, D_800986C0, 0x31000000, 0, 0x80);
-                return;
-            }
-            dx = D_800B51C4[0] - fx->f38.x;
-            dy = D_800B51C6[0] - fx->f38.y;
-            dz = D_800B51C8[0] - fx->f38.z;
-            half_w = fx->f38.w / 2;
-            if ((u32)(half_w * half_w) >= ((u32)dx * dx + (u32)dy * dy + (u32)dz * dz) && D_800B5224[0] == 0) {
-                D_800B5338[0] |= 0x10000000;
-                switch (fx->f0F) {
-                case 2:
-                    value = 0x30;
-                    break;
-                case 3:
-                    value = 0x40;
-                    break;
-                default:
-                    value = 0x20;
-                    break;
+            if (fx->f0F != 0) {
+                dx = D_800B51C4[0] - fx->f38.x;
+                dy = D_800B51C6[0] - fx->f38.y;
+                dz = D_800B51C8[0] - fx->f38.z;
+                half_w = fx->f38.w / 2;
+                if ((u32)(half_w * half_w) >= ((u32)dx * dx + (u32)dy * dy + (u32)dz * dz) && D_800B5224[0] == 0) {
+                    D_800B5338[0] |= 0x10000000;
+                    switch (fx->f0F) {
+                    case 2:
+                        value = 0x30;
+                        break;
+                    case 3:
+                        value = 0x40;
+                        break;
+                    default:
+                        value = 0x20;
+                        break;
+                    }
+                    D_800B5338[0] = (D_800B5338[0] & ~0x00FFFFFFu) | ((D_800B5338[0] & 0x00FFFFFFu) + value) | 0x01000000;
                 }
-                D_800B5338[0] = (D_800B5338[0] & ~0x00FFFFFFu) | ((D_800B5338[0] & 0x00FFFFFFu) + value) | 0x01000000;
+            } else {
+                func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, 0xC000, fx->f01, D_800986C0, 0x31000000, 0, 0x80);
             }
-            return;
         } else {
-            shape_flags = 0xC000;
+            func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, 0xC000, fx->f01, D_800986C0, value | 0x10000000, 0, 0x80);
         }
-    } else {
-        return;
+        break;
+    case 1:
+        func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, 0x4000, fx->f01, D_800986C0, value | 0x10000000, 0, 0x80);
+        break;
     }
-    func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, shape_flags, fx->f01, D_800986C0, value | 0x10000000, 0, 0x80);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800441CC);
