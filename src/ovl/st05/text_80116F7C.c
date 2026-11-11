@@ -1979,7 +1979,8 @@ void func_8011986C(StgRec *rec, u16 *unused) {
         o2->f4C = 0;
     }
     if (n != 0) {
-        func_8001A050(0xD0, &((StgMove *)o2)->pos);
+        /* o2 is NULL when only the first spawn succeeded: the original passes o2 + 0x14 unchecked (RAM 0x14; m7-sanplay1) */
+        func_8001A050(0xD0, &PS1_LOW_IF_NULL(StgMove, (StgMove *)o2)->pos);
     }
 }
 
