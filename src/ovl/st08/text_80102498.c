@@ -2292,47 +2292,45 @@ void func_80106770(ObjHdr *h) {
 }
 
 extern u8 D_80113AE8[];
+/* Initializes the object motion and sub-state, grounds it and installs its table.
+ * The actor kind and D_80113AE8 table meaning are unknown, so offset names stay. */
 /* Init: clears f54 and f58, f64 = 0x40, sets mask 0x02 of f00, calls func_8002F9C4(rec, NULL),
  * sets f158 and the word at +0x15C to 0x02000200 and 0x200, f15E = 0x4210 and f78 to the address
  * of D_80113AE8. Sets pos.y and f20 (<< 16) from func_80048E6C(rec), f360 = 0xA, f44 = 0x80,
  * f354 = 0x80, clears the other motion, sub and timer fields, and f09 and f0C = 0. */
-#ifdef NON_MATCHING
-void func_8010683C(StgRec *r) {
-    s32 h;
+void func_8010683C(StgRec *rec) {
+    s32 ground_height;
 
-    r->f54 = 0;
-    r->f58 = 0;
-    r->f64 = 0x40;
-    r->f00 |= 2;
-    func_8002F9C4((u8 *)r, NULL);
-    r->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    r->f15E = 0x4210;
-    r->f78 = PS1_A(D_80113AE8);
-    h = func_80048E6C((u8 *)r);
-    r->pos.y = h;
-    r->f20 = (u32)(s32)(s16)h << 0x10;
-    r->f360 = 0xA;
-    r->f44 = 0x80;
-    r->f6E = 0;
-    r->fB0 = 0;
-    r->fB2 = 0;
-    r->f10 = 0;
-    r->f362 = 0;
-    r->f364 = 0;
-    r->f74 = 0;
-    *(u32 *)&r->sub = 0;
-    *(u32 *)&r->sub.f4 = 0;
-    r->f46 = 0;
-    r->f48 = 0;
-    *(u32 *)((u8 *)r + 0x350) = 0; /* PS1-layout */
-    *(u32 *)&r->f354 = 0x80;
-    r->f09 = 0;
-    r->f0C = 0;
+    rec->f54 = 0;
+    rec->f58 = 0;
+    rec->f64 = 0x40;
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, NULL);
+    rec->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
+    rec->f15E = 0x4210;
+    rec->f78 = PS1_A(D_80113AE8);
+    ground_height = func_80048E6C((u8 *)rec);
+    rec->pos.y = ground_height;
+    rec->f20 = (u32)(s32)(s16)ground_height << 0x10;
+    rec->f360 = 0xA;
+    rec->f44 = 0x80;
+    rec->f6E = 0;
+    rec->fB0 = 0;
+    rec->fB2 = 0;
+    rec->f10 = 0;
+    rec->f362 = 0;
+    rec->f364 = 0;
+    rec->f74 = 0;
+    STG_SET_HALF_BYTE_BYTE(rec->sub.flags, rec->sub.f2, rec->sub.cnt, 0, 0, 0);
+    STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
+    rec->f46 = 0;
+    rec->f48 = 0;
+    STG_SET_HALF_PAIR(rec->f350, rec->f352, 0, 0);
+    STG_SET_HALF_PAIR(rec->f354.x, rec->f354.y, 0x80, 0);
+    rec->f09 = 0;
+    rec->f0C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_8010683C);
-#endif
 
 void func_80106F40(StgRec *arg0);
 void func_80107180(StgRec *arg0, s32 arg1);

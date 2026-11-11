@@ -686,6 +686,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-remb2 r1: remstudy2 Batch 2 ruling retries, from master merge `cbaf735b9`; 12 scoped functions | review fixes 2026-11-11 in m7-remb3 r1: R178 `func_8010CDE4` and R038 `func_8010EFD4` returned to FUNCTIONAL with guards, fixtures and registrations; names retained, R038 comment merged; zero promotions, twelve FUNCTIONAL misses; `docs/hard-m7-remb2.md`; farm test: lane tip, orchestrator |
 | lane4 | m7-remb3 r1: remstudy2 Batch 3 ruling retries from `fd940aed8`; 11 assigned functions | code done 2026-11-11, in review: R132 and R189 MATCHING with separate naming passes; two unchanged FUNCTIONAL misses, seven unchanged prerequisite skips; R137 excluded as lane3; remb2 R178/R038 restored to FUNCTIONAL first; `docs/hard-m7-remb3.md`; farm test: lane tip, orchestrator |
 | lane4 | m7-chdin1 r1: M10 direct CHD input, pinned libchdr and build-from-own-disc docs; BASE `6269e0ffc` | code done 2026-11-11: remb3 comment/docs review fixes first; all 222895 sectors and per-track hashes equal, 4400-frame state logs identical; synthetic cdlz/cdzl/cdfl, padding, audio and gaps covered; farm test: lane tip (orchestrator) |
+| farmhits | m7-remb5f r1: remstudy B1/B2 twelve assigned stage rows, BASE `b9fb81049`; no master merge | code done 2026-11-11, awaiting review: 4 promoted (1324 B), 2 frame-merge misses, 4 H0 skips, 2 R2 skips; docs/hard-m7-remb5f.md; naming and fixture cleanup complete; farm test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 
