@@ -4,6 +4,7 @@
     .venv/bin/python tools/pc/redux_frame.py [--moments config/pc_frame_moments.yaml] [--only NAME ...] [--runs 2]
                                              [--cue build/us/MML.cue] [--elf build/us/main.elf] [--exe build/us/ROCK_NEO.EXE]
                                              [--timeout 600] [--out build/pc/frame] [--redux PATH] [--log FILE]
+                                             [--program build/pc/pc_game] [--current]
 
 Boots the disc in PCSX-Redux (redux/boot_smoke.lua with MML_SMOKE_NO_INPUT=1: headless, `-interpreter -softgpu`, no pad input of the
 smoke's own; the optional `press:` list of the moments file is the only input, pressed by the probe at game events: docs/pc-port.md,
@@ -13,6 +14,13 @@ never by a vblank number: `pass:P` is the P-th arrival at the top of the game's 
 `main`), `cd:N+K` the K-th arrival after the N-th entry of Cd_request_finish (the list is `config/pc_frame_moments.yaml`: name, spec,
 what it is). The loop top is func_80011C90 + 0x58, checked here against the built EXE (`lbu $v1, 0($s2)` after the `addiu $s1` that ends
 the set-up): the address of the instruction `PC_HOOK(frame)` marks in the C.
+
+Card moments (m7-cardframe1): a moment with `card: NAME` is taken in runs of its own, with the card the `cards:` entry NAME describes in
+slot 1 (made on the PC by tools/pc/frame_card.py from a committed press file and a save moment, cached under build/pc/frame/cards/; a
+fresh copy per boot, Redux may write it), the card's own `press:` list as the input (the Continue presses), and the smoke's LIVE accepting
+any window word (MML_SMOKE_LIVE_ANY_WINDOW: the flight leaves the stage). The moments without a card run first, then each card's.
+`--current` only checks: exit 0 when redux.json holds every listed moment and, per card, the SHA-256 of the card the PC makes now (made or
+reused) and the card's presses; 1 otherwise (`make pc-frame` then takes a new reference).
 
 Result: `build/pc/frame/redux.json` (schema `SCHEMA` below: the Redux commit, the ELF's SHA-1, per moment the game's state words at the
 moment, the display area's size and depth, the SHA-1 of its RGB bytes) and `build/pc/frame/redux/<name>.png` (the picture as 8-bit RGB,
@@ -103,30 +111,63 @@ def valid_spec(spec):
 
 
 def load_moments(path=MOMENTS_FILE):
-    """[{name, spec, what}] from the moments list; a malformed list is a SetupError. Names are file-name safe and unique, specs valid
-    and unique (two names for one moment would compare the same frame twice)."""
-    try:
-        doc = yaml.safe_load(Path(path).read_text())
-    except (OSError, yaml.YAMLError) as e:
-        raise SetupError(f"{path}: {e}") from e
+    """[{name, spec, what[, card]}] from the moments list; a malformed list is a SetupError. Names are file-name safe and unique, specs valid
+    and unique within one card (two names for one moment would compare the same frame twice). `card: NAME` (optional) names an entry of
+    the `cards:` section (load_cards): the moment is taken after Continue from that card, in a run of its own."""
+    doc = _read_doc(path)
     if not isinstance(doc, dict) or not isinstance(doc.get("moments"), list) or not doc["moments"]:
         raise SetupError(f"{path}: no `moments:` list")
     out, names, specs = [], set(), set()
     for i, e in enumerate(doc["moments"], 1):
-        if not isinstance(e, dict) or set(e) - {"name", "spec", "what"} or not {"name", "spec", "what"} <= set(e):
-            raise SetupError(f"{path}: moment {i} needs exactly name, spec and what")
-        name, spec, what = e["name"], e["spec"], e["what"]
+        if not isinstance(e, dict) or set(e) - {"name", "spec", "what", "card"} or not {"name", "spec", "what"} <= set(e):
+            raise SetupError(f"{path}: moment {i} needs exactly name, spec and what (and optionally card)")
+        name, spec, what, card = e["name"], e["spec"], e["what"], e.get("card")
         if not isinstance(name, str) or not NAME_RE.fullmatch(name):
             raise SetupError(f"{path}: moment {i}: the name {name!r} is not lower-case letters, digits and '-'")
         if not isinstance(spec, str) or not valid_spec(spec):
             raise SetupError(f"{path}: moment {name}: the spec {spec!r} is not pass:P or cd:N+K with counts of at least 1")
         if not isinstance(what, str) or not what.strip():
             raise SetupError(f"{path}: moment {name}: no description")
-        if name in names or spec in specs:
+        if "card" in e and (not isinstance(card, str) or not NAME_RE.fullmatch(card)):
+            raise SetupError(f"{path}: moment {name}: the card {card!r} is not a card name (lower-case letters, digits and '-')")
+        if name in names or (card, spec) in specs:
             raise SetupError(f"{path}: moment {name}: the name or the spec {spec} is listed twice")
         names.add(name)
-        specs.add(spec)
-        out.append({"name": name, "spec": spec, "what": what.strip()})
+        specs.add((card, spec))
+        m = {"name": name, "spec": spec, "what": what.strip()}
+        if card is not None:
+            m["card"] = card
+        out.append(m)
+    return out
+
+
+def _read_doc(path):
+    try:
+        return yaml.safe_load(Path(path).read_text())
+    except (OSError, yaml.YAMLError) as e:
+        raise SetupError(f"{path}: {e}") from e
+
+
+def parse_presses(raw, path, where="press"):
+    """[{spec, button, hold}] of one press list (the top-level `press:` or a card's `press:`); see load_presses. A SetupError otherwise."""
+    if raw is None:
+        raw = []
+    if not isinstance(raw, list) or len(raw) > MAX_PRESSES:
+        raise SetupError(f"{path}: `{where}:` must be a list of at most {MAX_PRESSES} entries")
+    out = []
+    for i, e in enumerate(raw, 1):
+        if not isinstance(e, dict) or set(e) - {"spec", "button", "hold"} or not {"spec", "button"} <= set(e):
+            raise SetupError(f"{path}: {where} {i} needs spec and button (and optionally hold)")
+        spec, button, hold = e["spec"], e["button"], e.get("hold", DEFAULT_HOLD)
+        if not isinstance(spec, str) or not valid_spec(spec):
+            raise SetupError(f"{path}: {where} {i}: the spec {spec!r} is not pass:P or cd:N+K with counts of at least 1")
+        if not isinstance(button, str) or not button.split("+") or not all(b in BUTTONS for b in button.split("+")):
+            raise SetupError(f"{path}: {where} {i}: {button!r} is not button names ({' '.join(BUTTONS)}) joined by '+'")
+        if not isinstance(hold, int) or isinstance(hold, bool) or not MIN_REDUX_HOLD <= hold <= MAX_HOLD:
+            raise SetupError(f"{path}: {where} {i}: the hold must be a count of passes in {MIN_REDUX_HOLD}..{MAX_HOLD} "
+                             f"(the Redux pad needs at least four frames; shorter holds are for pc_game --press by hand)")
+        names = set(button.split("+"))
+        out.append({"spec": spec, "button": "+".join(b for b in BUTTONS if b in names), "hold": hold})
     return out
 
 
@@ -135,31 +176,75 @@ def load_presses(path=MOMENTS_FILE):
     same button at the same moment and release it `hold` loop tops later; docs/pc-port.md, "Scripted input"). `button` is one name or names
     joined by '+' (kept in BUTTONS' order, each once: the text both sides print in their press lines; any chord of the 14 is accepted, no
     length limit), `hold` a count of passes (default DEFAULT_HOLD, at least MIN_REDUX_HOLD: the pad is never shown a tap shorter than four
-    frames; a shorter hold is for `pc_game --press` by hand only). No list: no input at all. A malformed list is a SetupError."""
-    try:
-        doc = yaml.safe_load(Path(path).read_text())
-    except (OSError, yaml.YAMLError) as e:
-        raise SetupError(f"{path}: {e}") from e
-    raw = doc.get("press", []) if isinstance(doc, dict) else []
+    frames; a shorter hold is for `pc_game --press` by hand only). No list: no input at all. A malformed list is a SetupError. The list is
+    the input of the moments without a card; a card's moments have the card's own `press:` list (load_cards)."""
+    doc = _read_doc(path)
+    return parse_presses(doc.get("press", []) if isinstance(doc, dict) else [], path)
+
+
+CARD_KEYS = {"what", "press_file", "save_at", "stage", "entry", "pos", "cd_timing", "press"}
+POS_RE = re.compile(r"-?[0-9]{1,5}(,-?[0-9]{1,5}){3}$")
+
+
+def load_cards(path=MOMENTS_FILE, moments=None):
+    """{name: {what, press_file, save_at, stage, entry, pos, cd_timing, press}} from the optional `cards:` section (m7-cardframe1): the
+    cards the moments with `card:` are taken from, made on the PC by tools/pc/frame_card.py. Per card: `what` (one line), `press_file` (a
+    committed press script, relative to the repository, played from power-on: it must exist), `save_at` (`pass:P`, the moment the save is
+    written into the card's first file), optional `stage` (0..30), `entry` (0..127), `pos` ("X,Y,Z,ANG", each -32768..32767) forging the
+    save (pc_game's --save-stage / --save-entry / --save-pos), optional `cd_timing` (off|cpu: the timing the press file was recorded with;
+    default pc_game's), and `press` (the input after power-on with the card in slot 1, pressed on both sides: the Continue presses).
+    `moments` (load_moments) checks every `card:` names an entry here and every entry is used. A malformed section is a SetupError."""
+    doc = _read_doc(path)
+    raw = doc.get("cards", {}) if isinstance(doc, dict) else {}
     if raw is None:
-        raw = []
-    if not isinstance(raw, list) or len(raw) > MAX_PRESSES:
-        raise SetupError(f"{path}: `press:` must be a list of at most {MAX_PRESSES} entries")
-    out = []
-    for i, e in enumerate(raw, 1):
-        if not isinstance(e, dict) or set(e) - {"spec", "button", "hold"} or not {"spec", "button"} <= set(e):
-            raise SetupError(f"{path}: press {i} needs spec and button (and optionally hold)")
-        spec, button, hold = e["spec"], e["button"], e.get("hold", DEFAULT_HOLD)
-        if not isinstance(spec, str) or not valid_spec(spec):
-            raise SetupError(f"{path}: press {i}: the spec {spec!r} is not pass:P or cd:N+K with counts of at least 1")
-        if not isinstance(button, str) or not button.split("+") or not all(b in BUTTONS for b in button.split("+")):
-            raise SetupError(f"{path}: press {i}: {button!r} is not button names ({' '.join(BUTTONS)}) joined by '+'")
-        if not isinstance(hold, int) or isinstance(hold, bool) or not MIN_REDUX_HOLD <= hold <= MAX_HOLD:
-            raise SetupError(f"{path}: press {i}: the hold must be a count of passes in {MIN_REDUX_HOLD}..{MAX_HOLD} "
-                             f"(the Redux pad needs at least four frames; shorter holds are for pc_game --press by hand)")
-        names = set(button.split("+"))
-        out.append({"spec": spec, "button": "+".join(b for b in BUTTONS if b in names), "hold": hold})
+        raw = {}
+    if not isinstance(raw, dict):
+        raise SetupError(f"{path}: `cards:` must be a mapping of card names to entries")
+    out = {}
+    for name, e in raw.items():
+        where = f"{path}: card {name}"
+        if not isinstance(name, str) or not NAME_RE.fullmatch(name):
+            raise SetupError(f"{path}: the card name {name!r} is not lower-case letters, digits and '-'")
+        if not isinstance(e, dict) or set(e) - CARD_KEYS or not {"what", "press_file", "save_at", "press"} <= set(e):
+            raise SetupError(f"{where} needs what, press_file, save_at and press (and optionally stage, entry, pos, cd_timing)")
+        if not isinstance(e["what"], str) or not e["what"].strip():
+            raise SetupError(f"{where}: no description")
+        pf = e["press_file"]
+        if not isinstance(pf, str) or not pf or Path(pf).is_absolute() or ".." in Path(pf).parts:
+            raise SetupError(f"{where}: press_file {pf!r} is not a path relative to the repository")
+        if not (ROOT / pf).is_file():
+            raise SetupError(f"{where}: the press file {pf} does not exist")
+        if not isinstance(e["save_at"], str) or not PASS_RE.fullmatch(e["save_at"]) or not valid_spec(e["save_at"]):
+            raise SetupError(f"{where}: save_at {e['save_at']!r} is not pass:P (the generator's frame bound is P + a margin)")
+        for key, hi in (("stage", 30), ("entry", 127)):
+            v = e.get(key)
+            if v is not None and (not isinstance(v, int) or isinstance(v, bool) or not 0 <= v <= hi):
+                raise SetupError(f"{where}: {key} {v!r} is not 0..{hi}")
+        pos = e.get("pos")
+        if pos is not None and (not isinstance(pos, str) or not POS_RE.fullmatch(pos)
+                                or not all(-32768 <= int(x) <= 32767 for x in pos.split(","))):
+            raise SetupError(f"{where}: pos {pos!r} is not \"X,Y,Z,ANG\" with each in -32768..32767")
+        if e.get("cd_timing") not in (None, "off", "cpu"):
+            raise SetupError(f"{where}: cd_timing {e['cd_timing']!r} is not off or cpu")
+        out[name] = {"what": e["what"].strip(), "press_file": pf, "save_at": e["save_at"], "stage": e.get("stage"),
+                     "entry": e.get("entry"), "pos": pos, "cd_timing": e.get("cd_timing"),
+                     "press": parse_presses(e["press"], path, f"card {name} press")}
+    if moments is not None:
+        used = {m["card"] for m in moments if m.get("card")}
+        missing = sorted(used - set(out))
+        if missing:
+            raise SetupError(f"{path}: no `cards:` entry for " + ", ".join(missing))
+        unused = sorted(set(out) - used)
+        if unused:
+            raise SetupError(f"{path}: the card(s) " + ", ".join(unused) + " are used by no moment")
     return out
+
+
+def card_groups(moments):
+    """[(card name or None, [moments])]: one run per group, the moments without a card first, then each card in list order."""
+    order = [None] + list(dict.fromkeys(m["card"] for m in moments if m.get("card")))
+    groups = [(c, [m for m in moments if m.get("card") == c]) for c in order]
+    return [(c, ms) for c, ms in groups if ms]
 
 
 def press_env(presses):
@@ -488,7 +573,7 @@ def validate_trace(text, stop=None, min_pass=0):
 
 # --- the result file ----------------------------------------------------------------------------------------------------
 
-def build_json(moments, records, rgbs, redux_commit, elf_sha1, runs, presses=(), press_events=(), bios="?"):
+def build_json(moments, records, rgbs, redux_commit, elf_sha1, runs, presses=(), press_events=(), bios="?", cards=None):
     """The dict written as redux.json; `runs` is the number of boots that agreed, at least MIN_RUNS (a reference nobody cross-checked
     is not written). Schema (SCHEMA = 1):
         schema: 1, side: "redux"
@@ -501,7 +586,10 @@ def build_json(moments, records, rgbs, redux_commit, elf_sha1, runs, presses=(),
                  request count and the tops since it) at which press k went down and came up; frame_run.py compares the PC's events
                  with them
         moments: [{name, spec, what, pass, cd, since, frame, stage, window: "0x..", buf, counter, db: "0x..", off, sx, sy, mode, w, h, bpp,
-                   rgb_sha1, png}]
+                   rgb_sha1, png[, card]}]
+        cards: {name: {sha256, presses, press_events}} (only with card moments, m7-cardframe1): per card the SHA-256 of the card bytes
+                 its runs had in slot 1 and that run's input and observed events (`presses`/`press_events` above are the input of the
+                 moments without a card); frame_run.py refuses a reference taken with other card bytes
     `off`, `sx`, `sy`, `mode` are what the game commanded through the GP1 port (display off, start, mode bits 0-6); the picture is black
     when `off` is 1 (the screenshot reads VRAM whatever the display state).
     """
@@ -514,10 +602,16 @@ def build_json(moments, records, rgbs, redux_commit, elf_sha1, runs, presses=(),
                     "counter": rec["counter"], "db": f"0x{rec['db']:08x}", "off": rec["off"], "sx": rec["sx"], "sy": rec["sy"],
                     "mode": rec["mode"], "w": rec["w"], "h": rec["h"], "bpp": rec["bpp"],
                     "rgb_sha1": hashlib.sha1(rgb).hexdigest(), "png": f"redux/{m['name']}.png"})
-    return {"schema": SCHEMA, "side": "redux",
+        if m.get("card"):
+            out[-1]["card"] = m["card"]
+    doc = {"schema": SCHEMA, "side": "redux",
             "redux": {"commit": redux_commit, "mode": "-interpreter -softgpu", "bios": bios, "runs": runs,
                       "run_to_run_identical": True},
             "elf_sha1": elf_sha1, "presses": [dict(p) for p in presses], "press_events": [dict(e) for e in press_events], "moments": out}
+    if cards:
+        doc["cards"] = {name: {"sha256": c["sha256"], "presses": [dict(p) for p in c["presses"]],
+                               "press_events": [dict(e) for e in c["press_events"]]} for name, c in cards.items()}
+    return doc
 
 
 # --- running ------------------------------------------------------------------------------------------------------------
@@ -565,8 +659,10 @@ def probe_syms(symbols, exe):
     return out
 
 
-def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace=5.0, presses=(), trace=None):
-    """One boot with the probe. Returns (ok, message, log text, [raw bytes per moment or None], the BIOS Redux says it loaded); the probe's raw log is kept as
+def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace=5.0, presses=(), trace=None, card=None, tag=""):
+    """One boot with the probe. `card`: the bytes of the card put in slot 1 (a fresh copy in the run's scratch directory, which Redux may
+    write; the smoke's LIVE then accepts any window word: a card's run leaves the stage, MML_SMOKE_LIVE_ANY_WINDOW). `tag`: the run log is
+    <out>/run<tag><index>.log. Returns (ok, message, log text, [raw bytes per moment or None], the BIOS Redux says it loaded); the probe's raw log is kept as
     <out>/run<index>.log whatever happens (state words only). `trace`: a file under build/ that gets the probe's pass trace (MML_FRAME_TRACE,
     tools/pc/redux_frametrace.py), kept for a failed run too."""
     cue, elf, redux = Path(cue).resolve(), Path(elf).resolve(), Path(redux).resolve()
@@ -575,7 +671,7 @@ def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace
         if not p.is_file():
             raise SetupError(f"no {what}: {p}")
     out = under_build(out, "--out")
-    final_log = checked_destination(out / f"run{index}.log", "the run log")
+    final_log = checked_destination(out / f"run{tag}{index}.log", "the run log")
     final_trace = checked_destination(trace, "the pass trace") if trace else None
     if log:
         log = checked_destination(log, "--log")
@@ -615,6 +711,11 @@ def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace
             env["MML_FRAME_PRESS"] = press_env(presses)
         else:
             env.pop("MML_FRAME_PRESS", None)
+        if card is not None:
+            (work / "mc1.mcd").write_bytes(card)
+            env["MML_SMOKE_LIVE_ANY_WINDOW"] = "1"
+        else:
+            env.pop("MML_SMOKE_LIVE_ANY_WINDOW", None)
         for k in ("MML_SMOKE_SHOTS", "MML_SMOKE_MENU_DWELL"):
             env.pop(k, None)
         cmd = smoke.redux_command(redux, cue, SCRIPT, (work / "mc1.mcd", work / "mc2.mcd"))
@@ -649,6 +750,37 @@ def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace
     return True, f"all moments taken ({text.strip()}) [{r.seconds:.0f} s] ({smoke.bios_text(r.bios)})", log_text, raws, r.bios
 
 
+def group_tag(card):
+    """The run logs' infix: run<k>.log for the moments without a card, run-<card>-<k>.log for a card's."""
+    return "" if card is None else f"-{card}-"
+
+
+def reference_stale(moments_path, json_path, program, frame_card):
+    """None when `json_path` holds exactly the listed moments (name, spec, card) and, per card, the SHA-256 of the card the PC makes now
+    (frame_card.ensure: made or reused) and the card's presses; else the reason. The moments without a card are covered by `make
+    pc-frame`'s own mtime rule (the moments file and the probe against redux.json)."""
+    listed = load_moments(moments_path)
+    cards = load_cards(moments_path, listed)
+    try:
+        doc = json.loads(Path(json_path).read_text())
+    except (OSError, ValueError) as e:
+        return f"{json_path}: {e}"
+    if not isinstance(doc, dict) or not isinstance(doc.get("moments"), list):
+        return f"{json_path} is not a redux_frame.py result"
+    have = [(m.get("name"), m.get("spec"), m.get("card")) for m in doc["moments"] if isinstance(m, dict)]
+    if have != [(m["name"], m["spec"], m.get("card")) for m in listed]:
+        return "the moments differ from the list"
+    recorded = doc.get("cards") or {}
+    for card in dict.fromkeys(m["card"] for m in listed if m.get("card")):
+        _, sha, _ = frame_card.ensure(card, cards[card], program)
+        rec = recorded.get(card)
+        if not isinstance(rec, dict) or rec.get("sha256") != sha:
+            return f"card {card}: the reference was taken with {rec.get('sha256') if isinstance(rec, dict) else 'no card'}, the PC makes {sha}"
+        if rec.get("presses") != [dict(p) for p in cards[card]["press"]]:
+            return f"card {card}: the reference was taken with other presses"
+    return None
+
+
 def sha1_of(path):
     return hashlib.sha1(Path(path).read_bytes()).hexdigest()
 
@@ -671,19 +803,37 @@ def main(argv=None):
     ap.add_argument("--redux", default=str(REDUX))
     ap.add_argument("--log", metavar="FILE", help="also write Redux's stdout here")
     ap.add_argument("--grace", type=float, default=5.0)
+    ap.add_argument("--program", default="build/pc/pc_game", help="the PC program that makes the card moments' cards (tools/pc/frame_card.py)")
+    ap.add_argument("--current", action="store_true",
+                    help="only check: exit 0 when <out>/redux.json holds every listed moment and was taken with the cards the PC makes "
+                         "now (made or reused here), 1 otherwise (`make pc-frame` then takes a new reference)")
     args = ap.parse_args(argv)
     if args.runs < MIN_RUNS:
         print(f"redux_frame: --runs must be >= {MIN_RUNS}: the reference is only trusted when two boots agree byte for byte", file=sys.stderr)
         return 2
+    import frame_card                                   # here: frame_card imports this module
+    if args.current:
+        try:
+            why = reference_stale(args.moments, under_build(args.out, "--out") / "redux.json", ROOT / args.program, frame_card)
+        except (SetupError, frame_card.CardError, smoke.SetupError) as e:
+            why = str(e)
+        if why:
+            print(f"redux_frame: the reference is not current: {why}")
+            return 1
+        return 0
     try:
         with smoke.terminate_guard() as guard:
-            moments = select_moments(load_moments(args.moments), args.only)
+            listed = load_moments(args.moments)
+            moments = select_moments(listed, args.only)
             presses = load_presses(args.moments)
+            cards = load_cards(args.moments, listed)
+            groups = card_groups(moments)
             out = under_build(args.out, "--out")
             json_path = checked_destination(out / "redux.json", "the result file")
             pngs = {m["name"]: checked_destination(out / "redux" / f"{m['name']}.png", "a picture") for m in moments}
-            for k in range(1, args.runs + 1):            # every destination is checked before the first Redux process starts
-                checked_destination(out / f"run{k}.log", "the run log")
+            for card, _ in groups:                       # every destination is checked before the first Redux process starts
+                for k in range(1, args.runs + 1):
+                    checked_destination(out / f"run{group_tag(card)}{k}.log", "the run log")
             if args.log:
                 checked_destination(args.log, "--log")
             try:
@@ -695,59 +845,81 @@ def main(argv=None):
                 json_path.unlink(missing_ok=True)
             except OSError as e:
                 raise SetupError(f"{json_path}: {e.strerror or e}") from e
-            runs, bioses = [], []
-            for k in range(1, args.runs + 1):
-                ok, msg, text, raws, bios = run_once(k, moments, args.cue, args.elf, args.exe, args.timeout, out, args.redux, args.log,
-                                               args.grace, presses)
-                guard.check()
-                print(f"== run {k}: {msg}")
-                bioses.append(bios)
-                _, why = smoke.common_bios(bioses)
-                if why:
-                    return fail(f"run {k}: {why} (pictures of different BIOSes are not one reference)")
+            card_data = {}
+            for card, _ in groups:
+                if card is None:
+                    continue
                 try:
-                    log = parse_log(text)
-                except ValueError as e:
-                    print(f"redux_frame: malformed probe log: {e} (raw log: {out / f'run{k}.log'})", file=sys.stderr)
-                    return fail(f"run {k}: malformed probe log")
-                if not ok:
-                    return fail(f"run {k}: {msg}")
-                problems = validate_log(log, moments, presses)
-                if problems:
-                    for pr in problems:
-                        print(f"redux_frame: run {k}: probe log: {pr} (raw log: {out / f'run{k}.log'})", file=sys.stderr)
-                    return fail(f"run {k}: probe log: {problems[0]}")
-                recs = sorted(log["moments"], key=lambda r: r["k"])
-                rgbs = []
-                for rec, raw, m in zip(recs, raws, moments):
-                    if raw is None or len(raw) != rec["bytes"]:
-                        return fail(f"run {k}: moment {m['name']}: the raw picture is missing or not {rec['bytes']} bytes")
+                    path, sha, made = frame_card.ensure(card, cards[card], ROOT / args.program)
+                except frame_card.CardError as e:
+                    return fail(str(e))
+                guard.check()
+                card_data[card] = (path.read_bytes(), sha)
+                print(f"== card {card}: {'made' if made else 'cached'} {sha} ({path})")
+            by_name, bioses, group_docs = {}, [], {}
+            for card, ms in groups:
+                pr = presses if card is None else cards[card]["press"]
+                tag = group_tag(card)
+                label = "" if card is None else f" (card {card})"
+                runs = []
+                for k in range(1, args.runs + 1):
+                    ok, msg, text, raws, bios = run_once(k, ms, args.cue, args.elf, args.exe, args.timeout, out, args.redux, args.log,
+                                                         args.grace, pr, card=card_data[card][0] if card else None, tag=tag)
+                    guard.check()
+                    print(f"== run {k}{label}: {msg}")
+                    bioses.append(bios)
+                    _, why = smoke.common_bios(bioses)
+                    if why:
+                        return fail(f"run {k}{label}: {why} (pictures of different BIOSes are not one reference)")
                     try:
-                        rgbs.append(to_rgb(raw, rec["w"], rec["h"], rec["bpp"], rec["off"]))
+                        log = parse_log(text)
                     except ValueError as e:
-                        return fail(f"run {k}: moment {m['name']}: {e}")
-                runs.append((recs, rgbs, log['presses']))
-            for k, (recs, rgbs, prs) in enumerate(runs[1:], 2):
-                if prs != runs[0][2]:
-                    print(f"run 1 vs run {k}: the scripted presses differ (the tops they went down / came up at)")
-                    return fail(f"run 1 and run {k} differ in the scripted presses")
-                for m, a, b, ra, rb in zip(moments, runs[0][0], recs, runs[0][1], rgbs):
-                    keys = ("pass", "cd", "since", "stage", "window", "buf", "counter", "db", "off", "sx", "sy", "mode", "w", "h", "bpp")
-                    diffs = [f"{x} {a[x]} vs {b[x]}" for x in keys if a[x] != b[x]]
-                    if ra != rb:
-                        diffs.append("the pictures differ")
-                    if diffs:
-                        print(f"run 1 vs run {k}: moment {m['name']}: " + "; ".join(diffs))
-                        return fail(f"run 1 and run {k} differ at moment {m['name']}")
-            recs, rgbs, _ = runs[0]
-            for m, rec, rgb in zip(moments, recs, rgbs):
+                        print(f"redux_frame: malformed probe log: {e} (raw log: {out / f'run{tag}{k}.log'})", file=sys.stderr)
+                        return fail(f"run {k}{label}: malformed probe log")
+                    if not ok:
+                        return fail(f"run {k}{label}: {msg}")
+                    problems = validate_log(log, ms, pr)
+                    if problems:
+                        for problem in problems:
+                            print(f"redux_frame: run {k}{label}: probe log: {problem} (raw log: {out / f'run{tag}{k}.log'})", file=sys.stderr)
+                        return fail(f"run {k}{label}: probe log: {problems[0]}")
+                    recs = sorted(log["moments"], key=lambda r: r["k"])
+                    rgbs = []
+                    for rec, raw, m in zip(recs, raws, ms):
+                        if raw is None or len(raw) != rec["bytes"]:
+                            return fail(f"run {k}{label}: moment {m['name']}: the raw picture is missing or not {rec['bytes']} bytes")
+                        try:
+                            rgbs.append(to_rgb(raw, rec["w"], rec["h"], rec["bpp"], rec["off"]))
+                        except ValueError as e:
+                            return fail(f"run {k}{label}: moment {m['name']}: {e}")
+                    runs.append((recs, rgbs, log['presses']))
+                for k, (recs, rgbs, prs) in enumerate(runs[1:], 2):
+                    if prs != runs[0][2]:
+                        print(f"run 1 vs run {k}{label}: the scripted presses differ (the tops they went down / came up at)")
+                        return fail(f"run 1 and run {k}{label} differ in the scripted presses")
+                    for m, a, b, ra, rb in zip(ms, runs[0][0], recs, runs[0][1], rgbs):
+                        keys = ("pass", "cd", "since", "stage", "window", "buf", "counter", "db", "off", "sx", "sy", "mode", "w", "h", "bpp")
+                        diffs = [f"{x} {a[x]} vs {b[x]}" for x in keys if a[x] != b[x]]
+                        if ra != rb:
+                            diffs.append("the pictures differ")
+                        if diffs:
+                            print(f"run 1 vs run {k}: moment {m['name']}: " + "; ".join(diffs))
+                            return fail(f"run 1 and run {k} differ at moment {m['name']}")
+                recs, rgbs, _ = runs[0]
+                for m, rec, rgb in zip(ms, recs, rgbs):
+                    by_name[m["name"]] = (rec, rgb)
+                events = [{key: r[key] for key in ("k", "what", "pass", "cd", "since")} for r in runs[0][2]]
+                group_docs[card] = {"presses": pr, "press_events": events, "sha256": card_data[card][1] if card else None}
+            for m in moments:
+                rec, rgb = by_name[m["name"]]
                 publish_bytes(pngs[m["name"]], png_bytes(rec["w"], rec["h"], rgb), "a picture")
-                print(f"moment {m['name']} ({m['spec']}): pass {rec['pass']} cd {rec['cd']}+{rec['since']} stage {rec['stage']} "
+                print(f"moment {m['name']} ({m['spec']}{', card ' + m['card'] if m.get('card') else ''}): pass {rec['pass']} cd {rec['cd']}+{rec['since']} stage {rec['stage']} "
                       f"window 0x{rec['window']:08x} buf {rec['buf']} counter {rec['counter']} db 0x{rec['db']:08x}; display "
                       f"{'off' if rec['off'] else 'on'} start {rec['sx']},{rec['sy']} mode {rec['mode']}; {rec['w']}x{rec['h']} {rec['bpp']} bpp")
-            events = [{key: r[key] for key in ("k", "what", "pass", "cd", "since")} for r in runs[0][2]]
-            doc = build_json(moments, recs, rgbs, redux_vram.redux_version(args.redux), sha1_of(args.elf), args.runs, presses, events,
-                             bios=smoke.common_bios(bioses)[0])
+            plain = group_docs.get(None, {"press_events": []})
+            doc = build_json(moments, [by_name[m["name"]][0] for m in moments], [by_name[m["name"]][1] for m in moments],
+                             redux_vram.redux_version(args.redux), sha1_of(args.elf), args.runs, presses, plain["press_events"],
+                             bios=smoke.common_bios(bioses)[0], cards={c: d for c, d in group_docs.items() if c is not None})
             publish_bytes(json_path, (json.dumps(doc, indent=1) + "\n").encode(), "the result file")
             print(f"wrote {json_path}")
             print(f"redux-frame: PASS (moments {len(moments)}, {args.runs} runs, run-to-run identical; "
