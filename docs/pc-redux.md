@@ -227,6 +227,17 @@ kept, the scenes acknowledged; R1, R2, R3, R5, R7, R8, R11, R12, R13).
   **Applied** (psx-spx is silent), for u, v and the colours alike, from the first vertex of the triangle as given (a clockwise one swaps its
   second and third, the first stays; a quad's second triangle starts at its vertex 1): the tex-tri-*-raw scenes match and the others fall to
   tens of pixels, but the residual stays (the Gouraud and texel scenes under "R9 residual" above) and nothing derives the rule.
+  **In the game (task rendres1):** the whole renderer residual of the 84 stage-picture moments and lane3's four P9 captures
+  (25,810 px, `docs/pc-stagepics.md`, "Renderer attribution") is R9: coverage is identical primitive for primitive, and giving
+  every textured primitive Redux's measured (u,v) (UV-ID probe: a 15-bit texture whose texel is `u | v<<8`, each primitive drawn
+  alone on Redux) leaves 0 px; R11's variant removes 0. psx-spx says only "The GPU supports only linear interpolations for
+  rendering" and "Quads are internally processed as two triangles, the first consisting of vertices 1,2,3, and the second of
+  vertices 2,3,4" (no precision or rounding). Probes of random textured polygons (UV-ID): quads miss 522 of 265,814 pixels' (u,v),
+  triangles 115 of 137,611. Ruled out, none better than the rule above: gradients truncated or floored, with 16, 12 or 10 fraction
+  bits in x and y, bias 8000h/7FFFh/7FF0h; another split of the quad; a whole-quad edge walk; a left-edge walk (x and u stepped per
+  row, truncated or floored) with a subpixel correction to the first pixel (132 at best). With our x gradient 8,847 of 8,857 probe
+  rows admit one start value, so the x step is Redux's and the per-row start is what differs (proposed task: derive it from those
+  intervals). Until then the stage counts stay acknowledged here.
 * **R10 Textured Gouraud, dither off**: the colour is evaluated once per pair of pixels counted from the span's first pixel
   (`x_colour = x_left + ((x - x_left) & ~1)`); 28 mismatches in 266,000 channel samples with R9's colour. With dither on, per pixel.
   **Applied.** The span clipped by the draw area (task pcfid, probe scene `tex-gouraud-clip`: a textured Gouraud quad whose left edge is cut by

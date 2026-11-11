@@ -28,9 +28,8 @@ compared at three moments after the stage load: the picture and the state line. 
 - **Attribution (review fix).** Every cd-anchored moment of every stage was split again with `tools/pc/redux_gpucap.py` on the
   current gpu_soft (with R15 and its lone-pixel rule): the PC's GPU words captured at the moment and replayed through gpu_soft and
   through Redux's GPU. "gpu_soft vs Redux's GPU on the same words" is the **renderer** part; "Redux's GPU on the words vs Redux's
-  picture" is the part **above the GPU** (the game handed the GPUs different words or VRAM). A renderer residual is *demonstrated
-  to be the renderer*, but that is not an attribution to an acknowledged R item: R9 (the 16.16 fit: edge pixels, a texel one off)
-  and R11 (no dither on flat-modulated polygons) are the likely classes, and no pixel has been matched to one of them yet.
+  picture" is the part **above the GPU** (the game handed the GPUs different words or VRAM). Task rendres1 then attributed every
+  renderer pixel: **all of them are R9** (the texture coordinate Redux samples at ties), none R11 (section "Renderer attribution").
 
 ## Results
 
@@ -38,38 +37,39 @@ Summary (review fix): **no moment is ACK, and only stage 29 at +5,000 is a MATCH
 every other moment is unexpected. What is known: on 26 stages the whole cd-aligned difference is the **renderer** on identical
 words at all three moments (redux_gpucap; 30 to 992 px, steady over the moments), and on stages 5 and 18 part of it is **above the
 GPU**, from the CD lag (findings 2, 3). No state difference that is not the CD lag. One drawing fault (finding 1, R15) is fixed;
-the renderer residuals are not attributed to R items and stay an open finding (finding 5).
+the renderer residuals are now attributed, every pixel to R9 (finding 5, task rendres1); no acknowledgement is written yet, so the
+class stays "unexpected" under the rule until one is.
 
 | stage | cd lag | r1: same pass → cd-aligned, px | now, cd-aligned: PC vs Redux px | of it, gpu_soft vs Redux's GPU on the same words | Redux's GPU on the words vs Redux's picture | state (lag-aligned) | class under the rule |
 |---|---|---|---|---|---|---|---|
-| 0 | 3/3/3 | 1733 → 433 / 1738 → 434 / 1449 → 438 | 37 / 38 / 42 | 37 / 38 / 42 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 3 | 3/3/3 | 461 → 461 / 1371 → 465 / 1327 → 461 | 461 / 465 / 461 | 461 / 465 / 461 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 4 | 2/2/2 | 241 → 135 / 642 → 132 / 1071 → 133 | 135 / 132 / 133 | 135 / 132 / 133 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 5 | 4/14/14 | 1129 → 1157 / 3155 → 869 / 3161 → 2278 | 1157 / 869 / 2278 | 63 / 77 / 63 | 1098 / 792 / 2215 | equal | unexpected: renderer + **above the GPU** (finding 3, lag-caused) |
-| 6 | 2/2/2 | 7228 → 559 / 1842 → 502 / 1683 → 551 | 249 / 248 / 251 | 249 / 248 / 251 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 8 | 2/2/2 | 2611 → 326 / 866 → 323 / 692 → 324 | 326 / 323 / 324 | 326 / 323 / 324 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 9 | 2/2/2 | 235 → 235 / 817 → 238 / 562 → 238 | 151 / 154 / 154 | 151 / 154 / 154 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 10 | 2/2/2 | 1557 → 340 / 415 → 341 / 998 → 342 | 340 / 341 / 342 | 340 / 341 / 342 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 11 | 3/3/3 | 981 → 267 / 2259 → 262 / 2199 → 265 | 267 / 262 / 265 | 267 / 262 / 265 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 12 | 2/2/2 | 401 → 401 / 547 → 398 / 952 → 403 | 401 / 398 / 403 | 401 / 398 / 403 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 13 | 2/2/2 | 744 → 145 / 248 → 139 / 139 → 139 | 145 / 139 / 139 | 145 / 139 / 139 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 14 | 2/2/2 | 444 → 57 / 55 → 55 / 94 → 55 | 55 / 53 / 53 | 55 / 53 / 53 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 15 | 2/2/2 | 137 → 86 / 222 → 80 / 772 → 79 | 86 / 80 / 79 | 86 / 80 / 79 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 16 | 2/2/2 | 1307 → 580 / 670 → 575 / 574 → 574 | 580 / 575 / 574 | 580 / 575 / 574 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 17 | 3/3/3 | 992 → 992 / 1815 → 990 / 1149 → 992 | 992 / 990 / 992 | 992 / 990 / 992 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 18 | 2/2/2 | 1674 → 839 / 4098 → 989 / 1369 → 1005 | 839 / 989 / 1005 | 821 / 806 / 818 | 18 / 183 / 187 | equal | unexpected: renderer + **above the GPU** (finding 2, lag-caused) |
-| 19 | 2/2/2 | 192 → 192 / 189 → 184 / 834 → 188 | 190 / 182 / 186 | 190 / 182 / 186 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 20 | 2/2/2 | 382 → 125 / 874 → 126 / 132 → 132 | 39 / 40 / 46 | 39 / 40 / 46 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 21 | 2/2/2 | 616 → 53 / 422 → 52 / 56 → 56 | 53 / 52 / 56 | 53 / 52 / 56 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 22 | 2/2/2 | 2212 → 55 / 59 → 59 / 197 → 57 | 55 / 59 / 57 | 55 / 59 / 57 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 23 | 2/2/2 | 359 → 198 / 378 → 202 / 731 → 198 | 198 / 202 / 198 | 198 / 202 / 198 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 24 | 2/2/2 | 419 → 30 / 34 → 34 / 104 → 32 | 30 / 34 / 32 | 30 / 34 / 32 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 25 | 2/2/2 | 338 → 338 / 896 → 342 / 695 → 336 | 338 / 342 / 336 | 338 / 342 / 336 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 26 | 2/2/2 | 1113 → 570 / 565 → 565 / 565 → 565 | 474 / 469 / 469 | 474 / 469 / 469 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 27 | 2/2/2 | 1890 → 449 / 447 → 447 / 533 → 450 | 449 / 447 / 450 | 449 / 447 / 450 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 28 | 2/2/2 | 209 → 149 / 149 → 149 / 438 → 148 | 149 / 149 / 148 | 149 / 149 / 148 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
-| 29 | 2/2/4 | 797 → 150 / 9106 → 177 / 0 → 0 | 150 / 177 / 0 | 150 / 177 / 0 | 0 / 0 / 0 | =, =, hp (lag) | +300, +1,500 unexpected (renderer); +5,000 **MATCH** |
-| 30 | 2/2/2 | 971 → 909 / 899 → 899 / 1263 → 894 | 909 / 899 / 894 | 909 / 899 / 894 | 0 / 0 / 0 | equal | unexpected: renderer only, not attributed |
+| 0 | 3/3/3 | 1733 → 433 / 1738 → 434 / 1449 → 438 | 37 / 38 / 42 | 37 / 38 / 42 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 3 | 3/3/3 | 461 → 461 / 1371 → 465 / 1327 → 461 | 461 / 465 / 461 | 461 / 465 / 461 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 4 | 2/2/2 | 241 → 135 / 642 → 132 / 1071 → 133 | 135 / 132 / 133 | 135 / 132 / 133 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 5 | 4/14/14 | 1129 → 1157 / 3155 → 869 / 3161 → 2278 | 1157 / 869 / 2278 | 63 / 77 / 63 | 1098 / 792 / 2215 | equal | unexpected: renderer (all R9) + **above the GPU** (finding 3, lag-caused) |
+| 6 | 2/2/2 | 7228 → 559 / 1842 → 502 / 1683 → 551 | 249 / 248 / 251 | 249 / 248 / 251 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 8 | 2/2/2 | 2611 → 326 / 866 → 323 / 692 → 324 | 326 / 323 / 324 | 326 / 323 / 324 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 9 | 2/2/2 | 235 → 235 / 817 → 238 / 562 → 238 | 151 / 154 / 154 | 151 / 154 / 154 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 10 | 2/2/2 | 1557 → 340 / 415 → 341 / 998 → 342 | 340 / 341 / 342 | 340 / 341 / 342 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 11 | 3/3/3 | 981 → 267 / 2259 → 262 / 2199 → 265 | 267 / 262 / 265 | 267 / 262 / 265 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 12 | 2/2/2 | 401 → 401 / 547 → 398 / 952 → 403 | 401 / 398 / 403 | 401 / 398 / 403 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 13 | 2/2/2 | 744 → 145 / 248 → 139 / 139 → 139 | 145 / 139 / 139 | 145 / 139 / 139 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 14 | 2/2/2 | 444 → 57 / 55 → 55 / 94 → 55 | 55 / 53 / 53 | 55 / 53 / 53 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 15 | 2/2/2 | 137 → 86 / 222 → 80 / 772 → 79 | 86 / 80 / 79 | 86 / 80 / 79 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 16 | 2/2/2 | 1307 → 580 / 670 → 575 / 574 → 574 | 580 / 575 / 574 | 580 / 575 / 574 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 17 | 3/3/3 | 992 → 992 / 1815 → 990 / 1149 → 992 | 992 / 990 / 992 | 992 / 990 / 992 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 18 | 2/2/2 | 1674 → 839 / 4098 → 989 / 1369 → 1005 | 839 / 989 / 1005 | 821 / 806 / 818 | 18 / 183 / 187 | equal | unexpected: renderer (all R9) + **above the GPU** (finding 2, lag-caused) |
+| 19 | 2/2/2 | 192 → 192 / 189 → 184 / 834 → 188 | 190 / 182 / 186 | 190 / 182 / 186 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 20 | 2/2/2 | 382 → 125 / 874 → 126 / 132 → 132 | 39 / 40 / 46 | 39 / 40 / 46 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 21 | 2/2/2 | 616 → 53 / 422 → 52 / 56 → 56 | 53 / 52 / 56 | 53 / 52 / 56 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 22 | 2/2/2 | 2212 → 55 / 59 → 59 / 197 → 57 | 55 / 59 / 57 | 55 / 59 / 57 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 23 | 2/2/2 | 359 → 198 / 378 → 202 / 731 → 198 | 198 / 202 / 198 | 198 / 202 / 198 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 24 | 2/2/2 | 419 → 30 / 34 → 34 / 104 → 32 | 30 / 34 / 32 | 30 / 34 / 32 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 25 | 2/2/2 | 338 → 338 / 896 → 342 / 695 → 336 | 338 / 342 / 336 | 338 / 342 / 336 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 26 | 2/2/2 | 1113 → 570 / 565 → 565 / 565 → 565 | 474 / 469 / 469 | 474 / 469 / 469 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 27 | 2/2/2 | 1890 → 449 / 447 → 447 / 533 → 450 | 449 / 447 / 450 | 449 / 447 / 450 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 28 | 2/2/2 | 209 → 149 / 149 → 149 / 438 → 148 | 149 / 149 / 148 | 149 / 149 / 148 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
+| 29 | 2/2/4 | 797 → 150 / 9106 → 177 / 0 → 0 | 150 / 177 / 0 | 150 / 177 / 0 | 0 / 0 / 0 | =, =, hp (lag) | +300, +1,500 unexpected (renderer, all R9); +5,000 **MATCH** |
+| 30 | 2/2/2 | 971 → 909 / 899 → 899 / 1263 → 894 | 909 / 899 / 894 | 909 / 899 / 894 | 0 / 0 / 0 | equal | unexpected: renderer only, all R9 |
 
 "cd lag" is the PC's pass minus Redux's pass at the cd-anchored moment. "r1" are the exact counts of the r1 run (gpu_soft before
 R15): the same pass, then the cd-anchored moment. "now" is the cd-anchored moment again with the current gpu_soft (redux_gpucap's
@@ -81,8 +81,76 @@ differences (stages 4, 6, 9, 14, 15, 18, 20, 28, 29) are the lag. Stages 5 and 1
 **What the renderer residuals are made of** (redux_gpucap's primitive list for the differing pixels, all moments): textured quads
 (GP0 2Ch) on every stage, textured triangles (24h) on 22, the semi-transparent textured quads (2Eh) on stages 11, 23, 28 and 29
 (after R15), and one Gouraud textured quad (38h) on stage 5. The steps are not all R11-sized: at +5,000 between 6 and 134 px per
-stage differ by more than 4 steps in some channel (maximum channel difference 247, stages 4 and 28), which fits a texel one off (R9's
-class) but is not shown to be it.
+stage differ by more than 4 steps in some channel (maximum channel difference 247, stages 4 and 28). Task rendres1 showed that every
+one of them, the large steps and the 2Eh pixels included, comes from a texel one off: R9 (next section).
+
+## Renderer attribution (task rendres1)
+
+Task m7-rendres1 r1 (lane swfix, 2026-11-11) took the 84 captured scenes of the table (`build/pc/sp1/gcap2/`) and lane3's four P9
+GPU captures (p9pics1: boss, flight, tree, scene 2; copied to `build/pc/rendres1/p9/`; game data, never committed) and replayed
+each through gpu_soft and variants of it, comparing the displayed 320x240 area in 15-bit colour against Redux's GPU on the same
+words. The harness compiles `gpu_soft.c` with probes (scratch, not committed); `gpu_soft` itself is unchanged by this task.
+
+- **R11 variant** (no dither on flat-modulated polygons, Redux's behaviour): removes **0 px** on all 88. No differing pixel belongs
+  to a flat polygon with dither on.
+- **Coverage**: every primitive recoloured with a colour of its own (uploads zeroed, fills white, dither off) and drawn on both GPUs:
+  the primitive-ID pictures are identical on all 88 scenes over the whole VRAM. Every pixel is drawn by the same primitive on both
+  sides (P9 tree's command 1311, raw vertices (-243,740), (74,589), (-328,1023), (156,1023), included: draw offset and signed wrap
+  agree).
+- **R9 oracle** (Redux's texture coordinates): each textured primitive that touches a differing pixel was drawn alone on Redux, raw
+  and opaque, with its own E2-E5 and vertices, over a 15-bit texture whose texel at (u,v) is `u | v<<8`, so Redux's VRAM records the
+  (u,v) it sampled at each pixel (157 + 20 + 9 + 12 batch scenes). The replay then gives each of those primitives Redux's (u,v)
+  instead of its own and keeps everything else of gpu_soft (texel and CLUT fetch, modulation, blend, mask, dither). With the drawing
+  primitives alone: 25,810 → 760 px; adding the layers under them (a blended 2Eh/2Ah over a texel that was itself one off): 69;
+  adding the later textured primitives whose transparent texel (0000h) lets the pixel through on one side only: 24; with every
+  textured primitive that visits the pixel: **0 on all 88**. Every renderer pixel is R9.
+- **The ">4-step" and 2Eh suspects** are R9: a texel one off in a 4-bit texture can be any other colour (up to 247 in a channel); the
+  2Eh pixels of stages 11, 23, 28, 29 and the 2Ah pixels of P9 scene 2 are a blend over a background whose texel was one off, or a
+  semi-transparent texel one off itself. P9 boss's 26h pixels are the same.
+
+| stage | before: gpu_soft vs Redux's GPU, px (+300 / +1,500 / +5,000) | R11 variant | R9 oracle, drawing primitive only | R9 oracle, every layer | GP0 command of the differing pixels (+300) |
+|---|---|---|---|---|---|
+| 0 | 37 / 38 / 42 | 37 / 38 / 42 | 0 / 0 / 0 | 0 / 0 / 0 | 2Ch 36, 24h 1 |
+| 3 | 461 / 465 / 461 | 461 / 465 / 461 | 0 / 0 / 0 | 0 / 0 / 0 | 2Ch 459, 24h 2 |
+| 4 | 135 / 132 / 133 | 135 / 132 / 133 | 0 / 0 / 0 | 0 / 0 / 0 | 2Ch 133, 24h 2 |
+| 5 | 63 / 77 / 63 | 63 / 77 / 63 | 0 / 0 / 0 | 0 / 0 / 0 | 2Ch 63 |
+| 6 | 249 / 248 / 251 | 249 / 248 / 251 | 2 / 1 / 1 | 0 / 0 / 0 | 2Ch 247, 2Eh 2 |
+| 8 | 326 / 323 / 324 | 326 / 323 / 324 | 0 / 0 / 0 | 0 / 0 / 0 | 2Ch 325, 24h 1 |
+| 9 | 151 / 154 / 154 | 151 / 154 / 154 | 1 / 1 / 1 | 0 / 0 / 0 | 2Ch 148, 24h 2, 2Ah 1 |
+| 10 | 340 / 341 / 342 | 340 / 341 / 342 | 0 / 0 / 0 | 0 / 0 / 0 | 2Ch 338, 24h 2 |
+| 11 | 267 / 262 / 265 | 267 / 262 / 265 | 65 / 60 / 63 | 0 / 0 / 0 | 2Ch 195, 2Eh 72 |
+| 12 | 401 / 398 / 403 | 401 / 398 / 403 | 2 / 2 / 2 | 0 / 0 / 0 | 2Ch 401 |
+| 13 | 145 / 139 / 139 | 145 / 139 / 139 | 0 / 0 / 0 | 0 / 0 / 0 | 2Ch 141, 64h 2, 24h 2 |
+| 14 | 55 / 53 / 53 | 55 / 53 / 53 | 0 / 0 / 0 | 0 / 0 / 0 | 2Ch 55 |
+| 15 | 86 / 80 / 79 | 86 / 80 / 79 | 0 / 0 / 0 | 0 / 0 / 0 | 2Ch 85, 24h 1 |
+| 16 | 580 / 575 / 574 | 580 / 575 / 574 | 1 / 1 / 1 | 0 / 0 / 0 | 2Ch 579, 24h 1 |
+| 17 | 992 / 990 / 992 | 992 / 990 / 992 | 0 / 0 / 0 | 0 / 0 / 0 | 2Ch 992 |
+| 18 | 821 / 806 / 818 | 821 / 806 / 818 | 1 / 1 / 1 | 0 / 0 / 0 | 2Ch 821 |
+| 19 | 190 / 182 / 186 | 190 / 182 / 186 | 1 / 1 / 1 | 0 / 0 / 0 | 2Ch 189, 2Ah 1 |
+| 20 | 39 / 40 / 46 | 39 / 40 / 46 | 0 / 0 / 0 | 0 / 0 / 0 | 2Ch 39 |
+| 21 | 53 / 52 / 56 | 53 / 52 / 56 | 0 / 0 / 0 | 0 / 0 / 0 | 2Ch 50, 24h 2, 2Eh 1 |
+| 22 | 55 / 59 / 57 | 55 / 59 / 57 | 0 / 0 / 0 | 0 / 0 / 0 | 2Ch 55 |
+| 23 | 198 / 202 / 198 | 198 / 202 / 198 | 65 / 69 / 65 | 0 / 0 / 0 | 2Eh 105, 2Ch 92, 24h 1 |
+| 24 | 30 / 34 / 32 | 30 / 34 / 32 | 0 / 0 / 0 | 0 / 0 / 0 | 2Ch 30 |
+| 25 | 338 / 342 / 336 | 338 / 342 / 336 | 0 / 0 / 0 | 0 / 0 / 0 | 2Ch 337, 24h 1 |
+| 26 | 474 / 469 / 469 | 474 / 469 / 469 | 1 / 1 / 1 | 0 / 0 / 0 | 2Ch 472, 2Ah 1, 24h 1 |
+| 27 | 449 / 447 / 450 | 449 / 447 / 450 | 0 / 0 / 0 | 0 / 0 / 0 | 2Ch 447, 24h 2 |
+| 28 | 149 / 149 / 148 | 149 / 149 / 148 | 19 / 21 / 21 | 0 / 0 / 0 | 2Ch 139, 2Eh 10 |
+| 29 | 150 / 177 / 0 | 150 / 177 / 0 | 150 / 123 / 0 | 0 / 0 / 0 | 2Eh 150 |
+| 30 | 909 / 899 / 894 | 909 / 899 / 894 | 1 / 1 / 1 | 0 / 0 / 0 | 2Ch 909 |
+| P9 boss | 20 | 20 | 10 | 0 | 26h 11, 2Ch 7, 24h 2 |
+| P9 flight | 4 | 4 | 0 | 0 | 2Ch 4 |
+| P9 tree | 571 | 571 | 1 | 0 | 2Ch 571 |
+| P9 scene 2 | 974 | 974 | 0 | 0 | 2Ch 914, 2Ah 60 |
+| **total (88)** | **25810** | 25810 | 760 | **0** | |
+
+"before" is the renderer column of the table above (redux_gpucap) plus the four P9 captures (lane3's counts: 20, 4, 571, 974); they
+are gpu_soft's counts today, since no rule changed. P9 rows are single moments.
+
+**Ruling.** psx-spx: "The GPU supports only linear interpolations for rendering" and "Quads are internally processed as two
+triangles, the first consisting of vertices 1,2,3, and the second of vertices 2,3,4"; it says nothing on the precision or rounding of
+u/v. Silent, so Redux's rule is to be copied (R9), but no rule found reproduces it (`docs/pc-redux.md`, R9: the probes of this task
+and what they rule out). The 25,810 px stay **acknowledged under R9** with the exact counts above.
 
 ## Findings
 
@@ -98,7 +166,7 @@ class) but is not shown to be it.
    **Done (task gpusat1): R15** (`docs/pc-redux.md`, "What Redux does": psx-spx is silent on the order, Redux's rule copied into
    `gpu_soft`). The same cards and moments again (`redux_gpucap`, gpu_soft against Redux's GPU on the PC's captured words, Redux's
    GPU reproducing Redux's own picture): stage 0 at +5,000 438 → **42 px** (the minimap's 2Eh quads 396 → 0; the 42 are on 2Ch quads, renderer,
-   not attributed), stage 26 at +5,000 565 → **469 px** (the map's 2Eh quads 87 → 0, and 9 px of a 38h quad under them; 449 on 2Ch,
+   R9 since rendres1), stage 26 at +5,000 565 → **469 px** (the map's 2Eh quads 87 → 0, and 9 px of a 38h quad under them; 449 on 2Ch,
    19 on 24h, 1 on 2Ah left).
 2. **Stage 18: the walking NPC's path follows the frame counter (lag-caused).** Lag-aligned (+2 passes) `rand_calls` are equal up to
    Redux pass 5376, then drift (+57 by 5500, +292 by 8500), and at +1,500/+5,000 the NPC stands at another place and pose (redux_gpucap:
@@ -114,13 +182,17 @@ class) but is not shown to be it.
 4. **Stage 29 at +5,000: game over on both sides, the PC 3 passes later** (Redux: stage 7, hp 0 at pass 9948; the PC reaches the same
    state with its cd lag of 4 at that moment). Lag-shaped.
 
-5. **Unresolved: the renderer residuals are not attributed (review fix).** On every stage but 29 at +5,000 the cd-aligned picture
+5. **The renderer residuals (review fix; attributed by task rendres1: all R9, section "Renderer attribution").** On every stage but 29 at +5,000 the cd-aligned picture
    differs by 30 to 992 px that redux_gpucap shows to be gpu_soft against Redux's GPU on the same words (table). Under the pc-frame
    rule they stay unexpected until each pixel is matched to an acknowledged R item (then an acknowledgement with its exact count) or
    becomes a new R item. **Proposed task (size M):** for the 84 captured scenes (`build/pc/sp1/gcap2/`, game data, local), replay the
    words through gpu_soft variants that each switch one acknowledged rule to Redux's behaviour (R9's fit, R11's dither on
    flat-modulated polygons) and count the pixels each variant removes; the rest (first suspects: the >4-step pixels on 2Ch/24h, the
    2Eh pixels of stages 11, 23, 28, 29) gets a probe scene and a ruling, as R15 did.
+   **Done (rendres1):** R11 removes 0 px; Redux's own (u,v) removes all 25,810 (the four P9 captures included). Two tasks are
+   proposed: **R9 row start (M)**: derive the per-row start of Redux's u/v (with our x step 8,847 of 8,857 probe rows admit one
+   start; the start is what differs), copy it, re-run these 88 scenes and the R9 pc-vram scenes; **frame acks (S)**: once R9's counts
+   are final, acknowledgements in `config/pc_frame_acknowledged.yaml` with the exact counts, so these moments become ACK.
 
 Findings 2-4 need nothing beyond what the CD-finish timing work already proposes (docs/emulator.md, "what a timing model needs"):
 the PC's late CD finishes are the single cause of every state difference seen here.
