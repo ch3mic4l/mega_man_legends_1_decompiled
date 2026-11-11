@@ -5687,7 +5687,7 @@ s32 func_8011043C(StgRec *);
  * The object kind is unidentified, so its offset name stays. */
 void func_8010F4A0(StgRec *rec) {
     StgSub *sub = &rec->sub; /* D7 R2 (2026-11-11): addiu s1,s0,0x348 before func_800302E4 / func_8011043C; real member, one flags read. */
-    s8 result; /* matching: res stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
+    s8 result; /* matching: result stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
 
     if (rec->f03 != 0 && func_800302E4((u8 *)&rec->pos, (u8 *)rec + 0x398 /* PS1-layout */) >= 0xB) {
         rec->f08 = 6;
