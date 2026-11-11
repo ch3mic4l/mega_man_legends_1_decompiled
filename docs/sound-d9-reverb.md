@@ -562,11 +562,15 @@ A follow-up should investigate the remaining global RMS differences; no native s
 
 The component experiment leaves R4a **FAIL: 122/167** judged channel-windows within ±1 dB;
 33 channel-windows are below the −60 dBFS floor on both sides. Both spectra still pass 21/21 bands.
-Of the original 45 failures, classes are **(a) timing 0, (b) ADSR/level 0, (c) wet output 4,
-(d) CD 0, (e) unexplained 41**. Four right-channel tail windows have dry below the floor and a wet
-excess of 2.61–2.82 dB. The other 41 contain both dry and wet output: separate RMS levels do not
-prove a cause in ADSR, synthesis, phase, reverb input or reverb history. CD is exactly zero in every
-failing window. No native DSP change follows; the render stays **reverb unverified**.
+The corrected counterfactual attribution (`m7-r4dry1-r1`, r4cmp2 review finding 1) gives
+**35 c (wet output), 9 c (both), 1 b/a candidate, 0 e**. Replacing native wet with Redux wet
+brings **44/45** within the floor/±1 dB rule; replacing dry+CD brings 10/45 within it
+(9 pass both swaps). Each swap reconstructs samples with both saturations and the receiving
+main gain: wet-swap = native dry+CD, Redux wet, native gain; dry-swap = Redux dry+CD,
+native wet, Redux gain. The nine both-swap rows are ambiguous; this locates wet-path sensitivity,
+not exclusive causation or a reverb-core defect. The sole dry-only candidate is **234.3 R**
+(wet-swap −1.08 dB, dry-swap −0.13 dB). CD is exactly zero in all 45 failures.
+No native DSP change follows; the render stays **reverb unverified**.
 
 `tools/pc/native_sound_probe.py` builds a diagnostic executable using scratch copies of the native
 mixer and a key-on wrapper, with the production compiler/link flags and production runtime archive.
@@ -624,8 +628,8 @@ REDUX_NO_CGROUP=1 JOBS=8 nice -n 19 make redux
 ```
 
 The last comparison is expected to exit 1 (the measured acceptance failure). Attribution exit 0 means
-the diagnostic inputs were valid, not that the audio passed. The complete 45-window and 15-key-group
-tables follow; times are on the native and Redux WAV clocks, mix Δ is native minus Redux dB. The key
+the diagnostic inputs were valid, not that the audio passed. The complete 45-window table below is regenerated from the existing sidecars by the corrected
+classifier; the 15-key-group table is unchanged; times are on the native and Redux WAV clocks, mix Δ is native minus Redux dB. The key
 column is the latest group by the window end, not a claim of causation. "Inactive" means both below
 −60 dBFS. Class c locates wet output, not a defect in the reverb core.
 
@@ -648,67 +652,67 @@ column is the latest group by the window end, not a claim of causation. "Inactiv
 | K15 | 10264123 (232.746553) | 437288 (9.915828) | +32 (+0.726) | 5/5, 10/10, 14/14 |
 
 
-| Native / Redux window (s) | Ch | Mix Δ dB | Class | Dry Δ dB | Wet Δ dB | CD peak | Key |
-|---|---|---:|---|---:|---:|---:|---|
-| 229.0–229.1 / 6.17–6.27 | L | +1.31 | e (unexplained) | -0.09 | +1.25 | 0 | K5 |
-| 229.1–229.2 / 6.27–6.37 | L | +1.00 | e (unexplained) | -0.11 | +1.35 | 0 | K5 |
-| 229.6–229.7 / 6.77–6.87 | L | -1.31 | e (unexplained) | -0.20 | -1.47 | 0 | K7 |
-| 229.8–229.9 / 6.97–7.07 | L | +1.02 | e (unexplained) | +0.06 | +0.70 | 0 | K7 |
-| 230.1–230.2 / 7.27–7.37 | L | +1.73 | e (unexplained) | +0.07 | +2.24 | 0 | K9 |
-| 230.5–230.6 / 7.67–7.77 | L | +2.53 | e (unexplained) | +0.50 | +4.34 | 0 | K9 |
-| 230.6–230.7 / 7.77–7.87 | L | +2.98 | e (unexplained) | +0.49 | +3.99 | 0 | K9 |
-| 230.7–230.8 / 7.87–7.97 | L | +2.42 | e (unexplained) | +0.13 | +2.96 | 0 | K9 |
-| 230.8–230.9 / 7.97–8.07 | L | +2.49 | e (unexplained) | +0.23 | +3.35 | 0 | K9 |
-| 230.9–231.0 / 8.07–8.17 | L | +2.26 | e (unexplained) | +0.48 | +2.34 | 0 | K10 |
-| 231.0–231.1 / 8.17–8.27 | L | +1.19 | e (unexplained) | +0.33 | +1.63 | 0 | K11 |
-| 231.1–231.2 / 8.27–8.37 | L | +1.17 | e (unexplained) | +0.20 | +1.48 | 0 | K11 |
-| 231.2–231.3 / 8.37–8.47 | L | +1.55 | e (unexplained) | +0.19 | +1.38 | 0 | K11 |
-| 231.3–231.4 / 8.47–8.57 | L | +1.17 | e (unexplained) | -0.01 | +1.13 | 0 | K11 |
-| 231.6–231.7 / 8.77–8.87 | R | -1.10 | e (unexplained) | -0.59 | -0.88 | 0 | K11 |
-| 231.7–231.8 / 8.87–8.97 | L | +1.33 | e (unexplained) | -0.10 | +3.20 | 0 | K11 |
-| 231.7–231.8 / 8.87–8.97 | R | -1.24 | e (unexplained) | -0.62 | -0.25 | 0 | K11 |
-| 231.8–231.9 / 8.97–9.07 | L | +2.78 | e (unexplained) | -0.08 | +4.71 | 0 | K13 |
-| 231.9–232.0 / 9.07–9.17 | L | +1.70 | e (unexplained) | +0.06 | +3.48 | 0 | K13 |
-| 232.3–232.4 / 9.47–9.57 | R | +1.18 | e (unexplained) | +0.57 | +2.35 | 0 | K13 |
-| 232.9–233.0 / 10.07–10.17 | L | +1.39 | e (unexplained) | +0.08 | +2.62 | 0 | K15 |
-| 233.0–233.1 / 10.17–10.27 | L | +2.14 | e (unexplained) | +0.20 | +3.17 | 0 | K15 |
-| 233.2–233.3 / 10.37–10.47 | R | +1.98 | e (unexplained) | +0.32 | +2.47 | 0 | K15 |
-| 233.7–233.8 / 10.87–10.97 | L | -1.22 | e (unexplained) | -0.18 | -0.64 | 0 | K15 |
-| 233.8–233.9 / 10.97–11.07 | L | -1.57 | e (unexplained) | -0.23 | -0.77 | 0 | K15 |
-| 233.9–234.0 / 11.07–11.17 | L | -1.64 | e (unexplained) | -0.35 | -0.58 | 0 | K15 |
-| 234.0–234.1 / 11.17–11.27 | L | -1.28 | e (unexplained) | -0.32 | -0.03 | 0 | K15 |
-| 234.0–234.1 / 11.17–11.27 | R | +1.18 | e (unexplained) | +0.88 | +2.07 | 0 | K15 |
-| 234.1–234.2 / 11.27–11.37 | R | +1.30 | e (unexplained) | +0.59 | +2.41 | 0 | K15 |
-| 234.2–234.3 / 11.37–11.47 | L | +1.18 | e (unexplained) | -0.01 | -0.33 | 0 | K15 |
-| 234.3–234.4 / 11.47–11.57 | L | +1.22 | e (unexplained) | -0.04 | +1.39 | 0 | K15 |
-| 234.3–234.4 / 11.47–11.57 | R | -1.36 | e (unexplained) | -0.77 | +0.84 | 0 | K15 |
-| 235.1–235.2 / 12.27–12.37 | L | +1.42 | e (unexplained) | -0.10 | +2.64 | 0 | K15 |
-| 235.2–235.3 / 12.37–12.47 | L | +2.54 | e (unexplained) | +0.18 | +3.50 | 0 | K15 |
-| 235.2–235.3 / 12.37–12.47 | R | -1.05 | e (unexplained) | -0.59 | -0.39 | 0 | K15 |
-| 235.3–235.4 / 12.47–12.57 | L | +3.69 | e (unexplained) | +0.26 | +4.04 | 0 | K15 |
-| 235.4–235.5 / 12.57–12.67 | L | +3.51 | e (unexplained) | +0.12 | +4.35 | 0 | K15 |
-| 235.5–235.6 / 12.67–12.77 | L | +2.07 | e (unexplained) | +0.24 | +3.10 | 0 | K15 |
-| 235.8–235.9 / 12.97–13.07 | R | +1.27 | e (unexplained) | +0.44 | +1.70 | 0 | K15 |
-| 235.9–236.0 / 13.07–13.17 | R | +1.96 | e (unexplained) | +1.22 | +2.28 | 0 | K15 |
-| 236.0–236.1 / 13.17–13.27 | R | +2.46 | e (unexplained) | +0.89 | +2.52 | 0 | K15 |
-| 236.1–236.2 / 13.27–13.37 | R | +2.61 | c (wet output) | inactive | +2.61 | 0 | K15 |
-| 236.2–236.3 / 13.37–13.47 | R | +2.69 | c (wet output) | inactive | +2.68 | 0 | K15 |
-| 236.3–236.4 / 13.47–13.57 | R | +2.53 | c (wet output) | inactive | +2.52 | 0 | K15 |
-| 236.4–236.5 / 13.57–13.67 | R | +2.82 | c (wet output) | inactive | +2.79 | 0 | K15 |
+| Native / Redux window (s) | Ch | Mix Δ dB | Class | Dry Δ dB | Wet Δ dB | Wet-swap Δ dB | Dry-swap Δ dB | CD peak | Key |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| 229.0–229.1 / 6.17–6.27 | L | +1.31 | c (wet output) | -0.09 | +1.25 | -0.03 | +1.32 | 0 | K5 |
+| 229.1–229.2 / 6.27–6.37 | L | +1.00 | c (both) | -0.11 | +1.35 | +0.06 | +0.93 | 0 | K5 |
+| 229.6–229.7 / 6.77–6.87 | L | -1.31 | c (wet output) | -0.20 | -1.47 | -0.06 | -1.16 | 0 | K7 |
+| 229.8–229.9 / 6.97–7.07 | L | +1.02 | c (both) | +0.06 | +0.70 | +0.35 | +0.79 | 0 | K7 |
+| 230.1–230.2 / 7.27–7.37 | L | +1.73 | c (wet output) | +0.07 | +2.24 | +0.15 | +1.68 | 0 | K9 |
+| 230.5–230.6 / 7.67–7.77 | L | +2.53 | c (wet output) | +0.50 | +4.34 | +0.18 | +2.24 | 0 | K9 |
+| 230.6–230.7 / 7.77–7.87 | L | +2.98 | c (wet output) | +0.49 | +3.99 | +0.09 | +2.86 | 0 | K9 |
+| 230.7–230.8 / 7.87–7.97 | L | +2.42 | c (wet output) | +0.13 | +2.96 | +0.03 | +2.20 | 0 | K9 |
+| 230.8–230.9 / 7.97–8.07 | L | +2.49 | c (wet output) | +0.23 | +3.35 | +0.21 | +2.30 | 0 | K9 |
+| 230.9–231.0 / 8.07–8.17 | L | +2.26 | c (wet output) | +0.48 | +2.34 | +0.20 | +2.01 | 0 | K10 |
+| 231.0–231.1 / 8.17–8.27 | L | +1.19 | c (wet output) | +0.33 | +1.63 | +0.12 | +1.07 | 0 | K11 |
+| 231.1–231.2 / 8.27–8.37 | L | +1.17 | c (both) | +0.20 | +1.48 | +0.20 | +0.93 | 0 | K11 |
+| 231.2–231.3 / 8.37–8.47 | L | +1.55 | c (wet output) | +0.19 | +1.38 | +0.34 | +1.08 | 0 | K11 |
+| 231.3–231.4 / 8.47–8.57 | L | +1.17 | c (both) | -0.01 | +1.13 | +0.22 | +0.66 | 0 | K11 |
+| 231.6–231.7 / 8.77–8.87 | R | -1.10 | c (both) | -0.59 | -0.88 | -0.41 | -0.53 | 0 | K11 |
+| 231.7–231.8 / 8.87–8.97 | L | +1.33 | c (wet output) | -0.10 | +3.20 | -0.10 | +1.41 | 0 | K11 |
+| 231.7–231.8 / 8.87–8.97 | R | -1.24 | c (both) | -0.62 | -0.25 | -0.30 | -0.84 | 0 | K11 |
+| 231.8–231.9 / 8.97–9.07 | L | +2.78 | c (wet output) | -0.08 | +4.71 | -0.07 | +2.73 | 0 | K13 |
+| 231.9–232.0 / 9.07–9.17 | L | +1.70 | c (wet output) | +0.06 | +3.48 | -0.06 | +1.64 | 0 | K13 |
+| 232.3–232.4 / 9.47–9.57 | R | +1.18 | c (wet output) | +0.57 | +2.35 | +0.03 | +1.38 | 0 | K13 |
+| 232.9–233.0 / 10.07–10.17 | L | +1.39 | c (wet output) | +0.08 | +2.62 | -0.03 | +1.47 | 0 | K15 |
+| 233.0–233.1 / 10.17–10.27 | L | +2.14 | c (wet output) | +0.20 | +3.17 | -0.40 | +2.39 | 0 | K15 |
+| 233.2–233.3 / 10.37–10.47 | R | +1.98 | c (wet output) | +0.32 | +2.47 | +0.33 | +1.46 | 0 | K15 |
+| 233.7–233.8 / 10.87–10.97 | L | -1.22 | c (both) | -0.18 | -0.64 | -0.32 | -0.17 | 0 | K15 |
+| 233.8–233.9 / 10.97–11.07 | L | -1.57 | c (wet output) | -0.23 | -0.77 | -0.16 | -1.76 | 0 | K15 |
+| 233.9–234.0 / 11.07–11.17 | L | -1.64 | c (wet output) | -0.35 | -0.58 | -0.42 | -1.63 | 0 | K15 |
+| 234.0–234.1 / 11.17–11.27 | L | -1.28 | c (both) | -0.32 | -0.03 | -0.52 | -0.89 | 0 | K15 |
+| 234.0–234.1 / 11.17–11.27 | R | +1.18 | c (wet output) | +0.88 | +2.07 | -0.47 | +1.65 | 0 | K15 |
+| 234.1–234.2 / 11.27–11.37 | R | +1.30 | c (wet output) | +0.59 | +2.41 | -0.11 | +1.42 | 0 | K15 |
+| 234.2–234.3 / 11.37–11.47 | L | +1.18 | c (wet output) | -0.01 | -0.33 | -0.28 | +1.17 | 0 | K15 |
+| 234.3–234.4 / 11.47–11.57 | L | +1.22 | c (wet output) | -0.04 | +1.39 | +0.02 | +1.38 | 0 | K15 |
+| 234.3–234.4 / 11.47–11.57 | R | -1.36 | b/a candidate | -0.77 | +0.84 | -1.08 | -0.13 | 0 | K15 |
+| 235.1–235.2 / 12.27–12.37 | L | +1.42 | c (wet output) | -0.10 | +2.64 | -0.17 | +1.48 | 0 | K15 |
+| 235.2–235.3 / 12.37–12.47 | L | +2.54 | c (wet output) | +0.18 | +3.50 | +0.10 | +2.40 | 0 | K15 |
+| 235.2–235.3 / 12.37–12.47 | R | -1.05 | c (both) | -0.59 | -0.39 | -0.66 | -0.50 | 0 | K15 |
+| 235.3–235.4 / 12.47–12.57 | L | +3.69 | c (wet output) | +0.26 | +4.04 | -0.41 | +3.60 | 0 | K15 |
+| 235.4–235.5 / 12.57–12.67 | L | +3.51 | c (wet output) | +0.12 | +4.35 | -0.10 | +3.78 | 0 | K15 |
+| 235.5–235.6 / 12.67–12.77 | L | +2.07 | c (wet output) | +0.24 | +3.10 | -0.25 | +1.97 | 0 | K15 |
+| 235.8–235.9 / 12.97–13.07 | R | +1.27 | c (wet output) | +0.44 | +1.70 | -0.64 | +1.60 | 0 | K15 |
+| 235.9–236.0 / 13.07–13.17 | R | +1.96 | c (wet output) | +1.22 | +2.28 | -0.76 | +2.35 | 0 | K15 |
+| 236.0–236.1 / 13.17–13.27 | R | +2.46 | c (wet output) | +0.89 | +2.52 | -0.34 | +2.63 | 0 | K15 |
+| 236.1–236.2 / 13.27–13.37 | R | +2.61 | c (wet output) | inactive | +2.61 | +0.00 | +2.61 | 0 | K15 |
+| 236.2–236.3 / 13.37–13.47 | R | +2.69 | c (wet output) | inactive | +2.68 | +0.00 | +2.69 | 0 | K15 |
+| 236.3–236.4 / 13.47–13.57 | R | +2.53 | c (wet output) | inactive | +2.52 | +0.00 | +2.53 | 0 | K15 |
+| 236.4–236.5 / 13.57–13.67 | R | +2.82 | c (wet output) | inactive | +2.79 | +0.00 | +1.81 | 0 | K15 |
 
 
 The displayed +1.00 dB failure exceeds +1 dB before rounding.
 
-No majority class has an established native cause, so no ≤30-line production fix is justified.
-Proposed bounded follow-ups (names only, not queued here):
+The wet replacement passes in 44/45 failures, including nine where both replacements pass.
+This prioritizes wet input/history investigation; it does not establish a production defect.
+The 35 wet-only rows include 230.6 L (+2.98 → wet-swap +0.09 / dry-swap +2.86 dB),
+235.3 L (+3.69 → −0.41 / +3.60), and 233.9 L (−1.64 → −0.42 / −1.63).
 
-- `m7-r4wet-input1` (2–3 h): capture EON input, wet input and history around K9 and the tail;
-  separate differences entering reverb from differences in its state/operations. Existing R3 cell
-  agreement does not establish full-path equivalence. Deliver exact vectors and a native defect/test
-  only if one is found.
-- `m7-r4dry-phase1` (2–3 h): pair per-note dry output, ADSR, key-off and reuse records for the 41 mixed
-  failures without fitting a separate local phase. Establish whether envelope or phase/history explains
-  them before proposing a level or scheduling change.
+- `m7-r4wet1` (next lane task, formerly proposed `m7-r4wet-input1`): first separate the
+  EON voice sum entering reverb from its history/state and operations around K9 and
+  235.3–235.5 L. Existing R3 cell agreement does not establish full-path equivalence.
+- `m7-r4dry1` (this follow-up, formerly proposed `m7-r4dry-phase1`): restrict per-note dry,
+  ADSR, key-off and reuse diagnosis to **234.3 R**, at most 45 minutes, with no fitted local phase.
 
 ### S19 and S20: where the volume scale stops
 
