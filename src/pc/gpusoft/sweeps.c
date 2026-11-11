@@ -440,9 +440,10 @@ static void sc_tri_oversize(void) {
     tri(0x20, 120, -1, 130, -1, 120, 511, 0xFF40FFu, 0, 0);         /* 512 tall: not drawn */
     tri(0x20, 140, 0, 150, 0, 140, 512, 0x40FFFFu, 0, 0);           /* 512 tall by the bottom edge: not drawn */
     area(0, 0, 1023, 511);
-    /* a quad: the triangle 012 is small, 123 has one oversize edge (vertex 1 at x = -500, vertex 3 at 500) */
+    /* a quad whose vertices 1 and 3 (x = -500, 500) are 1000 apart, under the limit: drawn (scene quad-oversize has the
+     * limit cases) */
     quad(0x28, (s32[]){300, -500, 300, 500}, (s32[]){200, 200, 210, 210}, 0xFF8000u, 0, 0, 0);
-    /* a quad whose edges between 0 and 3 are oversize: those two vertices are never compared with each other */
+    /* a quad whose vertices 0 and 3 are 1023 apart (at the limit; quad-oversize has them 1024 apart, never compared) */
     quad(0x28, (s32[]){0, 20, 40, 1023}, (s32[]){300, 300, 320, 320}, 0x8000FFu, 0, 0, 0);
     quad(0x28, (s32[]){0, 20, 0, 20}, (s32[]){400, 400, 430, 430}, 0x00FF80u, 0, 0, 0);
     /* negative coordinates spanning zero, with and without an offset */
@@ -450,6 +451,54 @@ static void sc_tri_oversize(void) {
     GP0(E5(500, 0));
     tri(0x20, -500, 480, 500, 480, 0, 490, 0xFF0080u, 0, 0);
     GP0(E5(0, 0));
+}
+
+/* Oversize quads (task gpuquad1): a 16x16 quad (vertices 0 TL, 1 TR, 2 BL, 3 BR) in a 64x64 cell, the drawing area
+ * clipped to the cell, with one vertex pair pulled apart to exactly the limit (1023 wide / 511 tall: drawn) or one past
+ * it (1024 / 512). Pairs 0-1 and 0-2 are edges of the triangle 0,1,2 only, 1-3 and 2-3 of 1,2,3 only, 1-2 of both,
+ * and 0-3 of neither. The other vertices stay within 600 of each other, so only the named pair reaches the limit.
+ * Flat colour: one quad's two triangles cannot be told apart by colour, but the pixel count in the cell can (R16's
+ * triangle order does not show). Every cell's x stays below 512 so that x + 512 fits the 11-bit range. */
+static void oversize_quad(s32 cell, s32 a, s32 b, s32 dx, s32 dy, u32 col) {
+    s32 cx = (cell % 8) * 64 + 32, cy = (cell / 8) * 64 + 32;
+    s32 x[4] = {cx - 8, cx + 8, cx - 8, cx + 8};
+    s32 y[4] = {cy - 8, cy - 8, cy + 8, cy + 8};
+
+    if (dx != 0) {
+        x[a] = cx - dx / 2;
+        x[b] = x[a] + dx;
+    }
+    if (dy != 0) {
+        y[a] = cy - dy / 2;
+        y[b] = y[a] + dy;
+    }
+    area(cx - 32, cy - 32, cx + 31, cy + 31);
+    quad(0x28, x, y, col, 0, 0, 0);
+}
+
+static void sc_quad_oversize(void) {
+    static const s32 pairs[6][2] = {{0, 1}, {0, 2}, {1, 2}, {1, 3}, {2, 3}, {0, 3}};
+    static const s32 sizes[4][2] = {{1023, 0}, {1024, 0}, {0, 511}, {0, 512}};
+    static const u32 cols[6] = {0xFF4040u, 0x40FF40u, 0x4040FFu, 0xFFFF40u, 0xFF40FFu, 0x40FFFFu};
+    s32 p, s, cell = 0;
+
+    env(0);
+    for (p = 0; p < 6; p++) {
+        for (s = 0; s < 4; s++) {
+            oversize_quad(cell++, pairs[p][0], pairs[p][1], sizes[s][0], sizes[s][1], cols[p]);
+        }
+    }
+    /* neither pair pulled (control), then two pairs at once, one in each triangle: 0-1 1024 wide, 2-3 512 tall */
+    oversize_quad(cell++, 0, 1, 0, 0, 0xC0C0C0u);
+    {
+        s32 cx = (cell % 8) * 64 + 32, cy = (cell / 8) * 64 + 32;
+        s32 x[4] = {cx - 512, cx + 512, cx - 8, cx + 8};
+        s32 y[4] = {cy - 8, cy - 8, cy - 256, cy + 256};
+
+        area(cx - 32, cy - 32, cx + 31, cy + 31);
+        quad(0x28, x, y, 0x808080u, 0, 0, 0);
+    }
+    area(0, 0, 1023, 511);
 }
 
 /* ---- Gouraud ------------------------------------------------------------------------------------------------ */
@@ -1883,6 +1932,7 @@ static const Sweep sweeps[] = {
     {"tri-offset-overflow", sc_tri_offset_overflow, NO_CELLS},
     {"rect-offset-overflow", sc_rect_offset_overflow, NO_CELLS},
     {"tri-oversize", sc_tri_oversize, NO_CELLS},
+    {"quad-oversize", sc_quad_oversize, NO_CELLS},
     {"gouraud-tri", sc_gouraud_tri, 32, 32},
     {"gouraud-tri-dither", sc_gouraud_tri_dither, 32, 32},
     {"gouraud-quad", sc_gouraud_quad, 40, 40},

@@ -722,13 +722,13 @@ static void test_area_offset_limits(void) {
             CHECK((px(x, y) != 0) == (y >= 1 && y <= 5));
         }
     }
-    /* the quad (-600,0) (-600,6) (-100,0) (600,6): the diagonal v1-v3 is 1200 wide, so the second triangle is not
-     * drawn (counted) and the first, with the offset 700 (100,0) (100,6) (600,0), is (the per-triangle choice): row 3
-     * runs from x = 100 to its hypotenuse at 350 */
+    /* the quad (-600,0) (-600,6) (-100,0) (600,6): the edge v1-v3 of the second triangle is 1200 wide, so the whole quad is
+     * undrawn (psx-spx: the polygon is not rendered; Redux agrees, task gpuquad1), the first triangle (100,0) (100,6)
+     * (600,0) at offset 700 included, and it is counted once */
     setup();
     GP0(E5(700, 0));
     GP0(CMD(0x28, RGB(255, 255, 255)), XY(-600, 0), XY(-600, 6), XY(-100, 0), XY(600, 6));
-    CHECK(stats().dropped_size == 1 && px(200, 3) != 0 && px(500, 3) == 0 && px(900, 3) == 0);
+    CHECK(stats().dropped_size == 1 && count_all() == 0);
 }
 
 /* ---- lines -------------------------------------------------------------------------------------------------- */
@@ -1535,13 +1535,13 @@ static void test_measured_rules(void) {
     GP0(E5(-1000, 0));
     GP0(CMD(0x20, RGB(255, 255, 255)), XY(-1000, 100), XY(1000, 100), XY(-1000, 120));
     CHECK(count_all() == 0 && stats().dropped_size == 1);
-    /* the same for a quad whose two triangles are judged on their own: offset (-100,0), v0 (1000,60) v1 (-1000,100) v2 (-960,100)
-     * v3 (-1000,140). Triangle v0 v1 v2 has the edge v0-v1 of 2000: undrawn (wrapped it would be (900,60) (948,100) (988,100),
-     * 88 apart, and be drawn). Triangle v1 v2 v3 is the 40 x 40 one above, drawn at x = 948: 820 pixels, nothing else */
+    /* the same for a quad: offset (-100,0), v0 (1000,60) v1 (-1000,100) v2 (-960,100) v3 (-1000,140). Triangle v0 v1 v2 has
+     * the edge v0-v1 of 2000 (wrapped it would be (900,60) (948,100) (988,100), 88 apart, and be drawn), so the whole quad is
+     * undrawn, the 40 x 40 triangle v1 v2 v3 included (task gpuquad1: one oversize triangle takes the quad) */
     setup();
     GP0(E5(-100, 0));
     GP0(CMD(0x28, RGB(255, 255, 255)), XY(1000, 60), XY(-1000, 100), XY(-960, 100), XY(-1000, 140));
-    CHECK(count_all() == 820 && px(948, 100) != 0 && px(987, 100) != 0 && px(900, 60) == 0 && stats().dropped_size == 1);
+    CHECK(count_all() == 0 && stats().dropped_size == 1);
     /* a line is wrapped the same way: (-1000,50)-(-960,50) at offset (-100,0) is (948,50)-(988,50) */
     setup();
     GP0(E5(-100, 0));

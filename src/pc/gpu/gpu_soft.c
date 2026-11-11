@@ -660,20 +660,17 @@ static void exec_polygon(const u32 *w) {
         /* psx-spx: polygons are dithered only when Gouraud shaded or modulated */
         sh.dither = gouraud && ((g.draw_mode >> 9) & 1u) != 0;
     }
-    /* CHOICE: a quad is the triangles 0,1,2 and 1,2,3 and each is size-checked on its own three edges (psx-spx: edges
-     * longer than 1023 x 511 are not drawn; vertices 0 and 3 of a quad are never compared), so one oversize triangle
-     * does not take the other with it (Redux drops the whole quad: measured in task r9rule1, not applied). The order
-     * 0,1,2 then 1,2,3 is psx-spx's ("the first consisting of vertices 1,2,3, and the second of vertices 2,3,4"); Redux
-     * draws 1,2,3 first, which shows where the two triangles overlap (R16, kept as psx-spx) */
-    if (big0) {
+    /* psx-spx, "Size Restriction": "Polygons and lines that are exceeding that dimensions are NOT rendered". A quad is one
+     * polygon, so an oversize edge in either of its triangles 0,1,2 and 1,2,3 leaves the whole quad undrawn (counted once;
+     * Redux agrees, scene quad-oversize, task gpuquad1). CHOICE: vertices 0 and 3 share no triangle and are not compared
+     * (psx-spx does not say which pairs of a quad count; Redux does not compare them). The order 0,1,2 then 1,2,3 is
+     * psx-spx's ("the first consisting of vertices 1,2,3, and the second of vertices 2,3,4"); Redux draws 1,2,3 first,
+     * which shows where the two triangles overlap (R16, kept as psx-spx) */
+    if (big0 || big1) {
         g.stats.dropped_size++;
     } else {
         raster_tri(&v[0], &v[1], &v[2], &sh);
-    }
-    if (quad) {
-        if (big1) {
-            g.stats.dropped_size++;
-        } else {
+        if (quad) {
             raster_tri(&v[1], &v[2], &v[3], &sh);
         }
     }
