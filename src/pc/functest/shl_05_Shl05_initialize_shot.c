@@ -6,7 +6,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void shl_05__func_800D8928(StgRec *);
+void shl_05__Shl05_initialize_shot(StgRec *);
 #define REC 0x140000u
 #define LEVEL 0xB56CEu
 #define SPEED 0x89C6Cu
@@ -38,7 +38,7 @@ static VECTOR *apply(MATRIX *m,SVECTOR *v,VECTOR *out) { FT_CHECK(event++==3 && 
 static void sound(s16 id,void *p) { FT_CHECK(event++==8 && id==0x127 && p==ps1ram+REC+0x14); }
 static void w16(u8 *p,u16 v) { memcpy(p,&v,2); }
 static void w32(u8 *p,u32 v) { memcpy(p,&v,4); }
-void functest_shl_05_func_800D8928(void) {
+void functest_shl_05_Shl05_initialize_shot(void) {
     u8 save[sizeof(StgRec)], oldspeed[64], oldtable[8], oldlevel=ps1ram[LEVEL]; StgRec expected; unsigned k,j,i; s32 fix[3], f2[3]; s16 pos[3],p2[3],scale;
     memcpy(save,ps1ram+REC,sizeof(save)); memcpy(oldspeed,ps1ram+SPEED,sizeof(oldspeed)); memcpy(oldtable,ps1ram+TABLE,sizeof(oldtable));
     ft_gen_hook=hook; ft_hook_RotMatrixYXZ=rotate; ft_hook_ApplyMatrix=apply; ft_hook_func_8001A050=sound;
@@ -57,7 +57,7 @@ void functest_shl_05_func_800D8928(void) {
         expected.f78=(s32)((1u << 31) + 0xd95b0u); e[0x96]=0x42; e[0x97]=0x53; w16(e+0x98,0x18); expected.f00|=2; expected.f74=1; /* PS1-layout */
         expected.pos.y=-32760; expected.f0E=0xff; w16(e+0x90 /* PS1-layout */,expected.pos.x); w16(e+0x92 /* PS1-layout */,(u16)(expected.pos.y-8)); w16(e+0x94 /* PS1-layout */,expected.pos.z); expected.f0E&=0xfb; expected.f08++; /* PS1-layout */
         if((s16)landing) {expected.f08=3; expected.f0D=0;}
-        event=conv=0; shl_05__func_800D8928(r); FT_CHECK(event==10 && conv==2); FT_CHECK(memcmp(r,&expected,sizeof(expected))==0);
+        event=conv=0; shl_05__Shl05_initialize_shot(r); FT_CHECK(event==10 && conv==2); FT_CHECK(memcmp(r,&expected,sizeof(expected))==0);
     }
     ft_gen_hook=NULL; ft_hook_RotMatrixYXZ=NULL; ft_hook_ApplyMatrix=NULL; ft_hook_func_8001A050=NULL; memcpy(ps1ram+REC,save,sizeof(save)); memcpy(ps1ram+SPEED,oldspeed,sizeof(oldspeed)); memcpy(ps1ram+TABLE,oldtable,sizeof(oldtable)); ps1ram[LEVEL]=oldlevel;
 }

@@ -6203,3 +6203,8 @@ No new function names: the object kinds are not identified.
 | --- | --- | --- | --- | --- |
 | `func_8011C620` | `st1a/text_80117BCC.c` | shortened to 4 lines | `s` to `sub` | the file-local view `St1aRecTail` (fields `sub`, `flags`, `row`) |
 | `func_8011F3E0` | `st1a/text_8011C870.c` | shortened to 3 lines | `h` to `header` | none |
+## m7-rul28b r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `Shl05_initialize_shot` (was `func_800D8928`) | `shl_05/text.c` | the two stacked comments become one short one (what it sets, the sound, the contact exit, the Q25 self-store) | none (`shot`, `direction`, `rotation`, `velocity`, `matrix` kept) | the function: the m7-solsw92 proposal, applied now that it is MATCHING |

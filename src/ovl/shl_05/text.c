@@ -67,22 +67,19 @@ typedef struct {
 } StgDisp;
 PS1_LAYOUT(StgDisp, 0x9A);
 
-/* Initializes a shot using the player-selected scale and the current aim.
- * Sets its velocity, previous motion and display state, registers it, then
- * queues the firing sound. A landing selects the landing handler. */
-/* Initializes a shot using the player-selected scale and current aim.
- * Sets motion history and display, updates distance and queues the firing sound.
- * A landing selects the landed state; runs as state 0.
- * Proposed Shl05_initialize_shot; FUNCTIONAL. */
+/* State 0 of a shot: velocity from the current aim times the player-selected scale,
+ * previous motion, display fields and distance; queues sound 0x127 and goes to state 3
+ * on an immediate contact. The flags byte at +0 is stored back unchanged
+ * (STG_REWRITE_FLAGS, user ruling 2026-11-10, question 25). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 15 lines off, 608 / 616 B; the target loads the flags byte at +0 before
- * the clears and stores it back unchanged (8 B, a cancelling op: D2). The scale entry
- * is read again for each axis. The assembly-derived fixture checks the real arguments. */
+/* FUNCTIONAL: matches, but the word clear at +0xC8 is a hand-written cast store across
+ * StgRec padC8/fCA/padCB (refused 11-08). It waits for the +0xC8 conversion (split
+ * fields plus a word-clear macro, lane6); docs/hard-m7-rul28b.md. */
 typedef union { StgPos point; s16 values[4]; } Shl05Pos;
 typedef union { StgPos32 point; s32 values[4]; } Shl05Fix;
 typedef struct { u8 prefix[0x14]; Shl05Pos pos; Shl05Fix fix; Shl05Pos previous_pos; Shl05Fix previous_fix; } Shl05Motion;
 PS1_LAYOUT(Shl05Motion, 0x44);
-void func_800D8928(StgRec *shot) {
+void Shl05_initialize_shot(StgRec *shot) {
     SVECTOR direction;
     SVECTOR rotation;
     VECTOR velocity;
@@ -91,6 +88,7 @@ void func_800D8928(StgRec *shot) {
     PS1_RESIDUE(rotation.pad);
     PS1_RESIDUE(direction.pad);
     Nearobj_mask_clear(shot->f0C);
+    STG_REWRITE_FLAGS(shot->f00);
     shot->f09 = 0;
     shot->f0B = 0;
     shot->state = 0;
@@ -136,13 +134,14 @@ void func_800D8928(StgRec *shot) {
     shot->f0E &= 0xFB;
     shot->f08++;
     func_8001A050(0x127, &shot->pos);
+    /* NEEDED: the asm tests only the low halfword of the result (sll 16); without the (s16): 3 differing lines, 616 -> 612 B (formlint) */
     if ((s16)Shl05_resolve_shot_contact(shot) != 0) {
         shot->f08 = 3;
         shot->f0D = 0;
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D8928);
+INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", Shl05_initialize_shot);
 #endif
 
 extern s8 Game_stage[];

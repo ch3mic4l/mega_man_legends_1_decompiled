@@ -2105,7 +2105,9 @@ PS1_LAYOUT(StgInward348, 0xC);
  * the middle (f44). Clears its motion, places it at y = -1 then y = -100, resets the +0x348 block, allocates an optional
  * child that points back at it, then advances f09. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the St08Words70 view over f74 + pad75 has no ruling, and st08 gives no real field (+0x74 is only cleared as a word, never read as one; +0x75..0x77 are never touched); kept as the PC body, the PS1 build is INCLUDE_ASM. */
+/* FUNCTIONAL: the PS1 code of this body is byte-identical, and St08Words70 is allowed since 11-10 (both words used); what is left is
+ * StgInward348.f2, a u16 at +0x34A over StgSub's bytes f2/cnt (refused 11-10), which needs the computed-pair macro (m7-d16macros1, not
+ * yet in stgrec.h), and a +0x348 view that also reaches f350/f352 (+8). Kept as the PC body, the PS1 build is INCLUDE_ASM. */
 void Stg_init_inward_slide(StgRec *rec) {
     StgInward348 *sub;
     St08Words70 *words = (St08Words70 *)((u8 *)rec + 0x70); /* PS1-layout */
