@@ -2998,19 +2998,10 @@ s32 func_80106E78(u8 *arg0) {
 
 /* Init: f00 |= 6; func_8002F9C4(arg0, 0); f78 = the address of D_80110480; f74 = 1; f0C = 0; f44 = 0; f56 = rand() & 0xFFF; fB4 = 0x808080; fE4 = 0x02000000; func_80036478(arg0 + 0xCC, 1, -0x60);
  * fEC = 0; fE8 = 0; fDC = rand() & 0xFFF; h = func_80048E6C(arg0); fDE = h. When pos.y is above (s16)h - 0x82: pos.y = h - 0x82 and fE0 = 0x82; otherwise fE0 = pos.y - h.
- * The halfword at 0xE2 = -0x82; f08 += 1.
- * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
-#ifdef NON_MATCHING
+ * The halfword at 0xE2 = -0x82; f08 += 1. */
 void func_80106E9C(StgRec *r, s32 arg1) {
+    StgSubCC *sub;
     s32 h;
-    s32 y;
-    s32 t;
-    s32 d;
-    s32 lim;
-    u8 *sub;
-    /* unused frame slot shared with the sibling functions func_8010397C, func_801042EC (in this unit): the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
-    s32 pad[2];
 
     r->f00 |= 6;
     func_8002F9C4((u8 *)r, 0);
@@ -3019,39 +3010,25 @@ void func_80106E9C(StgRec *r, s32 arg1) {
     r->f0C = 0;
     r->f44 = 0;
     r->f56 = rand() & 0xFFF;
-    sub = (u8 *)r + 0xCC; /* PS1-layout: the sub-record starts at +0xCC */
+    sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout; small Q5 (user 2026-11-11): one pass plus the f16 store, held in s1 across func_80048E6C as
+                                         * in the asm. func_80036478 takes u8 * for every record offset its callers pass, hence the cast at the pass */
     r->fB4 = 0x808080;
     r->fE4 = 0x02000000;
-    func_80036478(sub, 1, -0x60);
+    func_80036478((u8 *)sub, 1, -0x60);
     r->fEC = 0;
     r->fE8 = 0;
     r->fDC = rand() & 0xFFF;
     h = func_80048E6C((u8 *)r);
-    lim = (s16)h - 0x82;
-    y = r->pos.y;
-    t = y;
     r->fDE = h;
-    if (lim < y) {
-        /* The two arms are identical on purpose: the split makes the compiler copy the y value into its own register. */
-        /* device: identical if/else arms (D12), refused 2026-11-02 */
-        if (t) {
-            r->pos.y = h - 0x82;
-            d = 0x82;
-        } else {
-            r->pos.y = h - 0x82;
-            d = 0x82;
-        }
+    if ((s16)h - 0x82 < r->pos.y) {
+        r->pos.y = h - 0x82;
+        r->fE0 = 0x82;
     } else {
-        d = t - h;
+        r->fE0 = r->pos.y - h;
     }
-    r->fE0 = d;
-    /* PS1-layout: halfword 0x16 of the sub-record at +0xCC */
-    ((s16 *)(sub + 0x16))[0] = -0x82;
+    sub->f16 = -0x82;
     r->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106E9C);
-#endif
 
 /*
  * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
