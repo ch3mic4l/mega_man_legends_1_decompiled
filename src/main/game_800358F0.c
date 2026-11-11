@@ -131,7 +131,7 @@ extern u8 D_8009F108[], D_800C3580[]; /* pools of 16 records of 0x3C0 and 4 of 0
 #ifdef NON_MATCHING
 /* FUNCTIONAL: selects the strongest forward target in a turned half plane. Equivalence test: src/pc/functest/func_80035C90.c.
  * m7-frc4: written as the asm runs it (two pool loops, the heading re-read for each rsin/rcos, the winner's position copied to the stack
- * with pad 1): 226 -> 110 differing lines, 584 -> 980 of 988 B. The locals take the original's order, but its frame is 0xA8 against 0x78:
+ * with pad 1): 226 -> 111 differing lines, 584 -> 980 of 988 B. The locals take the original's order, but its frame is 0xA8 against 0x78:
  * 0x28 bytes below origin and 8 between forward and side that no local explains and no same-file sibling covers; nearly every
  * remaining line is a stack offset (docs/hard-m7-frc4.md). */
 extern u8 D_8009F108[], D_800C3580[];
@@ -152,9 +152,9 @@ u8 *func_80035C90(u8 *actor, s32 turn, u32 limit, s32 min_dot) {
     forward.vx = -rsin(*(s16 *)(actor + 0x56) + *(s16 *)(actor + 0x116));
     forward.vy = 0;
     forward.vz = -rcos(*(s16 *)(actor + 0x56) + *(s16 *)(actor + 0x116));
-    side.vx = -rsin(*(s16 *)(actor + 0x56) + *(s16 *)(actor + 0x116) + turn);
+    side.vx = -rsin((s32)((u32)(*(s16 *)(actor + 0x56) + *(s16 *)(actor + 0x116)) + (u32)turn));
     side.vy = 0;
-    side.vz = -rcos(*(s16 *)(actor + 0x56) + *(s16 *)(actor + 0x116) + turn);
+    side.vz = -rcos((s32)((u32)(*(s16 *)(actor + 0x56) + *(s16 *)(actor + 0x116)) + (u32)turn));
     origin = *(SVECTOR *)(actor + 0x14);
     for (i = 0; i < 16; i++) {
         Pick16 *rec = &((Pick16 *)D_8009F108)[i];
