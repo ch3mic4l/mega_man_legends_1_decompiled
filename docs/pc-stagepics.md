@@ -81,6 +81,11 @@ docs/pc-redux.md.
    an existing R item. **Proposed task (size S):** a pc-vram probe scene for semi-transparent modulated texels whose product exceeds
    1Fh in each blend mode, then a ruling: psx-spx silent → copy Redux (R15, at most ~40 lines in gpu_soft.c plus the scene and acks),
    psx-spx contradicting → an acknowledged deviation.
+   **Done (task gpusat1): R15** (`docs/pc-redux.md`, "What Redux does": psx-spx is silent on the order, Redux's rule copied into
+   `gpu_soft`). The same cards and moments again (`redux_gpucap`, gpu_soft against Redux's GPU on the PC's captured words, Redux's
+   GPU reproducing Redux's own picture): stage 0 at +5,000 438 → **42 px** (the minimap's 2Eh quads 396 → 0; the 42 are 2Ch R9/R11
+   noise), stage 26 at +5,000 565 → **469 px** (the map's 2Eh quads 87 → 0, and 9 px of a 38h quad under them; 449 on 2Ch,
+   19 on 24h, 1 on 2Ah left).
 2. **Stage 18: the walking NPC's path follows the frame counter (lag-caused).** Lag-aligned (+2 passes) `rand_calls` are equal up to
    Redux pass 5376, then drift (+57 by 5500, +292 by 8500), and at +1,500/+5,000 the NPC stands at another place and pose (redux_gpucap:
    187 px, in the words, so game state). Cause: st12 `func_801063F8` sets the NPC's turn speed to
