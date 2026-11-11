@@ -1163,7 +1163,7 @@ device took + queued + dropped.
 the ring are unchanged:
 - `render(n)`: `pc_spu_render` in pieces of `AUDIO_CHUNK_FRAMES`, each put as it is mixed (`pc_audio_put`).
 - `cd_input(lr, n)`: `pc_spu_cd_input` at the SPU's own CD volume, read back with `pc_spu_cd_volume` (`spu.h`) and passed
-  unchanged; the frames the SPU's CD queue (4,096) refuses are counted in `cd_dropped`. **The CD volume** (AVOLL/AVOLR) is the
+  unchanged; the frames the SPU's CD queue (18,816, two sectors of the slowest XA stream: m7-sndxadrop1, "XA into the CD queue" below) refuses are counted in `cd_dropped`. **The CD volume** (AVOLL/AVOLR) is the
   one the game sets with `SsSetSerialVol(0, l, r)` (S8, `libspu1`: `libsnd.c`, the 0..7Fh level scaled to 0..7FFFh, [A]); 0/0
   after `pc_spu_reset` (psx-spx gives the register no reset value), so XA is silent until the game's first call. The old
   default (`PC_AUDIO_CD_VOL_DEFAULT`, `pc_audio_set_cd_volume`) is gone.
@@ -1198,12 +1198,31 @@ at double speed (18.75 sectors a second). No Redux comparison yet: the start vbl
 **Test** (`pc_selftest`, `audio_sink_test.c`, `test_xa`; synthetic): after `pc_audio_install` + `pc_audio_install_xa` the drive
 holds `pc_xa_sink_sector` (`pc_cd_get_xa_sink`, a test getter); four hand-built sectors, one per rate and channel mode (37,800 /
 18,900 Hz, stereo / mono; every unit header 02h, the nibbles from two formulas: a varying signal), each given to that sink as the
-drive gives it, are decoded (2,016 or 4,032 frames), offered to the SPU (2,352 / 4,704 / 4,704 / 9,408 frames; the 4,096-frame CD
-queue refuses 0 / 608 / 608 / 5,312 of them) and play, at CD volume 7FFFh and main volume 3FFFh, as `tools/pc/xa_zigzag_ref.py sink`
+drive gives it, are decoded (2,016 or 4,032 frames), offered to the SPU (2,352 / 4,704 / 4,704 / 9,408 frames, all taken: until
+m7-sndxadrop1 the 4,096-frame CD queue refused 0 / 608 / 608 / 5,312 of them) and play, at CD volume 7FFFh and main volume 3FFFh, as `tools/pc/xa_zigzag_ref.py sink`
 computes (frames 1,000..1,007 and an FNV-1a 32 of the 2,205 drained frames); the close restores the default sink; no output installs
 nothing. (Until sndxa1 r2 a constant-sample sector with the linear resampler's levels.) Hand mutants killed: a close that keeps
 the sink, a sink with no `out` (r1); r2: a sink with no `raw` (20 checks fail), `/8000h` as a truncation (11), sixstep starting at
 5 (15), `CdMix` left out after the conversion (1, `xa_resample_test.c`'s swapped impulse).
+
+**XA into the CD queue** (task `m7-sndxadrop1`, 2026-11-10). The sink hands all of a sector's 44,100 Hz frames to the SPU's CD
+queue at the moment the drive delivers the sector; psx-spx's drive decodes the sector into its own buffer and plays it out over the
+sector's time. So the queue has to take a whole sector on top of what is left of the one before. A sector gives 2,352 frames
+(37,800 Hz stereo), 4,704 (37,800 Hz mono or 18,900 Hz stereo) or 9,408 (18,900 Hz mono: 4,032 samples, each twice through the
+7/6 conversion). The queue held 4,096 frames, so every sector of the three slower kinds lost its tail: 608 or 5,312 frames. The
+game-over listening route found it: its 308,096 refused frames were 58 sectors of 18,900 Hz mono (file 1, channels 0..5, coding
+04h, one sector in 32 at double speed, LBA 49,171 on), from vblank 9,450 to 12,461 (58 x 5,312 = 308,096 exactly, so the
+START at pass 4,400, the earlier candidate, plays no part). A sector came every 1,920 ticks, which is 9,408 frames of time, so the
+rate was right; only the queue was too small. The fix is [A] `PC_SPU_CD_FIFO_FRAMES` 18,816 (`spu.h`, two of the largest sectors;
+`audio.c` checks it against `xa.h` at compile time). A queue that never filled behaves as before, so only output that dropped
+frames changes. Nothing paces the game, and virtual time is unchanged. A full queue still refuses frames and counts them in
+`cd_dropped`. Test (`pc_selftest`, `audio_sink_test.c`, `test_xa_slow_stream`): 8 synthetic 18,900 Hz mono sectors through the
+installed sink at the drive's spacing. Each is taken whole (the queue holds 9,408 frames after each one), the queue is empty again
+when the next falls due, and each interval renders 9,408 frames. The first 2,205 frames match `xa_cases[3]`, and nothing is
+dropped. Then two sectors at one instant fill the queue exactly with no refusal, and a third is refused whole (9,408 counted). Hand
+mutants killed: the queue back to 4,096 (19 checks fail, 6 of them in the new case) and refusals left uncounted (3).
+`tools/pc/xa_zigzag_ref.py sink` uses the same queue size; `pc_sputest`'s ring test is now written in terms of the size. Not
+compared with Redux: no capture covers this stretch.
 
 Reverb: `docs/sound-d9-reverb.md` (S14; not yet measured against Redux). Since S8 the game's `SsSetMVol` sets the main volume and `SsSetSerialVol` the
 CD volume, and `SpuSetKeyOnWithAttr` keys its direct sounds (`libspu.c`): a headless `--audio-wav` run to the title and the menu
@@ -1797,9 +1816,10 @@ The jingle starts at 3:48.0 (vblank 13,679). Its notes stop at 3:55.3 (vblank 14
 **unverified** against Redux (`docs/sound-d9-reverb.md`; it waits for R4). Q20's pair (`build/pc/gover-reverb.wav` beside
 `build/pc/gover-no-reverb.wav`, "Game-over jingle (D9 S13)") stays the reverb against no-reverb check. Both were made before S15 (no
 XA) and before S19/S20, so their jingle differs from this file's in almost every sample: compare within the pair, not across.
-On this route the run's exit line counts `cd_dropped 308096`, XA frames the SPU's CD queue refused. They all fall before the jingle,
-between about 2:27 and 3:27: the count is 0 at pass 4,400, 244,352 at pass 5,000 and complete by pass 6,200. A skip in the streamed
-audio there is this, not the jingle. Not investigated yet; the menu, stage-music and door-scene runs count 0.
+Until m7-sndxadrop1 this route's exit line counted `cd_dropped 308096`: from 2:34.6 to 3:24.4 the game plays 18,900 Hz mono XA, and
+the SPU's CD queue (4,096 frames then) kept only 4,096 of each sector's 9,408 frames, so that stretch played in bursts with gaps
+("XA into the CD queue" above). It now counts 0; the file changed only in that stretch (213,432 frames differ, the jingle and every
+other frame are the same), and the other three files are byte-identical to before.
 
 ## Software SPU (D9)
 
@@ -1889,7 +1909,8 @@ sections; a choice psx-spx leaves open is marked [A] in the code.
 - [A] In the volume sweeps (`mix.c`) the pseudo-code's divisions (`/4`, `/2`, `*Level/8000h`) truncate toward zero (the
   ADSR envelope's exponential decrease rounds down instead, below); the "phase negative" exponential
   decrease is not special-cased; the 0x76~0x6A rate oddity psx-spx mentions is not modelled.
-- [A] The CD input queue holds 4,096 frames; an empty queue gives silence, a full one refuses more (no drive timing).
+- [A] The CD input queue holds 18,816 frames (two sectors of 18,900 Hz mono XA at 44,100 Hz; 4,096 until m7-sndxadrop1); an empty
+  queue gives silence, a full one refuses more (no drive timing).
 - [A] The main volume and the CD volume are 0 after `pc_spu_reset` (the game sets them: `SsSetMVol`, `SsSetSerialVol`, D9 S8).
 - [A] Envelope: the step and the counter increment are worked out afresh every tick from the current level; bit 15 of the
   counter is cleared when the level steps; each phase starts its counter at zero; the exponential decrease rounds down
