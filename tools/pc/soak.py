@@ -96,7 +96,40 @@ def assess(samples, metrics, duration, requested, returncode):
     if len(tail) > 1:
         if tail[-1]['rss_bytes'] - tail[0]['rss_bytes'] > 8*1024*1024: failures.append('late RSS growth >8 MiB')
         if tail[-1]['fds'] > tail[0]['fds']: failures.append('late fd growth')
+    heap_tail = metrics[len(metrics)//2:]
+    if len(heap_tail) > 1 and int(heap_tail[-1]['heap_bytes']) - int(heap_tail[0]['heap_bytes']) > 8*1024*1024:
+        failures.append('late allocated heap growth >8 MiB')
+    if samples and any(size > 128*1024*1024 for size in samples[-1]['files'].values()):
+        failures.append('output file exceeds 128 MiB budget')
     return failures
+
+
+def endpoints(rows, key, time_key='elapsed_s'):
+    """Endpoints and least-squares growth, including the last half after warmup."""
+    if not rows:
+        return None
+    def slope(part):
+        if len(part) < 2:
+            return 0
+        xs = [float(r[time_key]) for r in part]
+        ys = [float(r[key]) for r in part]
+        xm, ym = sum(xs)/len(xs), sum(ys)/len(ys)
+        denominator = sum((x-xm)**2 for x in xs)
+        return sum((x-xm)*(y-ym) for x,y in zip(xs,ys))/denominator*3600 if denominator else 0
+    return dict(start=float(rows[0][key]), end=float(rows[-1][key]),
+                per_hour=slope(rows), late_per_hour=slope(rows[len(rows)//2:]))
+
+
+def measurements(samples, metrics):
+    values = {k:endpoints(samples, k) for k in ['rss_bytes','fds']}
+    values.update({k:endpoints(metrics, k) for k in ['heap_bytes','mean_hz','p50_ms','p99_ms',
+        'drift_ppm','underruns','dropped','reanchors']})
+    values['stalls50'] = sum(int(m['stalls50']) for m in metrics)
+    values['max_interval_ms'] = max((float(m['max_ms']) for m in metrics), default=0)
+    names = sorted({name for row in samples for name in row['files']})
+    values['files'] = {name:endpoints([dict(elapsed_s=r['elapsed_s'], size=r['files'].get(name, 0))
+        for r in samples], 'size') for name in names}
+    return values
 
 
 def run_one(mode, out, binary, args):
@@ -142,10 +175,12 @@ def run_one(mode, out, binary, args):
             try: code = p.wait(timeout=20)
             except subprocess.TimeoutExpired:
                 p.kill(); code = p.wait()
-    with (directory / 'metrics.csv').open() as log: metrics = list(csv.DictReader(log))
+    metric_path = directory / 'metrics.csv'
+    with metric_path.open() if metric_path.exists() else open(os.devnull) as log:
+        metrics = list(csv.DictReader(log))
     failures = assess(samples, metrics, duration, args.seconds, code)
     summary = {'mode':mode, 'duration_s':duration, 'returncode':code, 'samples':len(samples),
-               'metric_minutes':len(metrics), 'failures':failures, 'verdict':'FAIL' if failures else 'PASS'}
+               'metric_minutes':len(metrics), 'measurements':measurements(samples, metrics), 'failures':failures, 'verdict':'FAIL' if failures else 'PASS'}
     (directory / 'summary.json').write_text(json.dumps(summary, indent=2)+'\n')
     print(f'soak {mode}: {summary["verdict"]} ({duration:.1f}s): {"; ".join(failures)}', flush=True)
     return summary
@@ -161,6 +196,8 @@ def main():
     p.add_argument('--seed', type=int, default=117)
     args = p.parse_args()
     if args.seconds < 60 or not args.disc.is_file(): p.error('duration must be >=60 s and disc must exist')
+    if args.mode in ('menu', 'both') and (not args.card or not args.card.is_file()):
+        p.error('--menu/--both needs --card pointing to a scratch stage-3 support-car seed (docs/pc-playthrough.md, row 16)')
     args.disc = args.disc.resolve(); args.out = args.out.resolve()
     args.out.mkdir(parents=True, exist_ok=False)
     binary = build_observed(args.out)
