@@ -2292,12 +2292,9 @@ void func_80106770(ObjHdr *h) {
 }
 
 extern u8 D_80113AE8[];
-/* Initializes the object motion and sub-state, grounds it and installs its table.
- * The actor kind and D_80113AE8 table meaning are unknown, so offset names stay. */
-/* Init: clears f54 and f58, f64 = 0x40, sets mask 0x02 of f00, calls func_8002F9C4(rec, NULL),
- * sets f158 and the word at +0x15C to 0x02000200 and 0x200, f15E = 0x4210 and f78 to the address
- * of D_80113AE8. Sets pos.y and f20 (<< 16) from func_80048E6C(rec), f360 = 0xA, f44 = 0x80,
- * f354 = 0x80, clears the other motion, sub and timer fields, and f09 and f0C = 0. */
+/* Initializes motion, sub-state and timers, enables f00 mask 0x02 and installs D_80113AE8.
+ * func_80048E6C supplies the ground height for pos.y and fix.y.
+ * Sets scale/colour and the initial movement values, then clears f09 and f0C. */
 void func_8010683C(StgRec *rec) {
     s32 ground_height;
 
