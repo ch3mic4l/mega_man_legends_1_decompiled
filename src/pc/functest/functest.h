@@ -864,8 +864,6 @@ void functest_st15_func_801019D0(void);
 void functest_st15_func_80101B94(void);
 void functest_st0b_func_8010AE94(void);
 void functest_st0b_func_8010B118(void);
-void functest_st0b_func_8010B6D8(void);
-void functest_st0b_func_8010D118(void);
 
 
 void functest_st0e_Stg_actor_variant_init(void);
@@ -1102,7 +1100,7 @@ void functest_st17_func_80102D3C(void);
 void functest_st17_func_801050C8(void);
 void functest_st17_Stg_rowtab_create(void);
 void functest_st0a_func_8010DD20(void);
-void functest_st0b_func_8011285C(void);
+void functest_st0d_func_80104C9C(void);
 void functest_st0d_func_8010A670(void);
 void functest_st0d_func_8010BB48(void);
 void functest_st00_func_80113C30(void);

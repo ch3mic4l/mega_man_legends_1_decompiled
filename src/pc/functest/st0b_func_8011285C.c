@@ -7,16 +7,14 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-/* st0b func_8011285C, a step routine on f09 (0..5) over four 5-entry tables indexed by (s8)f0D, and its st0d twin
- * func_80104C9C (byte-identical asm apart from the relocations), run through one run_case. The model follows the asm:
+/* st0d func_80104C9C, a step routine on f09 (0..5) over four 5-entry tables indexed by (s8)f0D.
+ * Its st0b twin is MATCHING; this fixture retains the st0d assembly model:
  * 0: the player's f184 against the record's address; 1: func_80053A08(0, a1); 2: the D_80098A58 bit 27 return and the
  * Sce_flag_test(a0) arms; 3: the halfword D_80098A72; 4: the player's fBD bit 6 clear; 5: func_8001DA8C(s1), then for
  * (s8)f0E == 1 the camera entry copy, func_80052528(the record's address), func_800318D8(the record); f09 >= 6 nothing.
  * Every call is logged in order with its arguments; the record, the player, the camera block and the flag words are
  * compared byte for byte. */
-void st0b__func_8011285C(StgRec *, s16 *);
 void st0d__func_80104C9C(StgRec *, s32 *);
-extern s32 D_8011BBCC[5], D_8011BBE0[5], D_8011BC18[5], D_8011BC2C[5];
 extern s32 D_8010DC14[5], D_8010DC28[5], D_8010DC60[5], D_8010DC74[5];
 #define NONE 0x7FFFFFFF
 #define REC 0x140000u
@@ -76,7 +74,6 @@ static void model_ask(u8 *er, u32 a0, int yes, int no) {
 }
 
 /* typed adapters: each entry point is called through its own declared type (its second parameter is unread) */
-static void call_st0b(StgRec *rec) { st0b__func_8011285C(rec, NULL); }
 static void call_st0d(StgRec *rec) { st0d__func_80104C9C(rec, NULL); }
 static void run_case(void (*fn)(StgRec *), s32 *t_a1, s32 *t_s1, s32 *t_col, s32 *t_a0) {
     u8 save_r[RSZ], save_p[PSZ], save_c[CSZ], save_g[GSZ], save_col[0x50];
@@ -187,7 +184,6 @@ static void run_case(void (*fn)(StgRec *), s32 *t_a1, s32 *t_s1, s32 *t_col, s32
     memcpy(col, save_col, sizeof save_col);
     memcpy(rec, save_r, RSZ); memcpy(pl, save_p, PSZ); memcpy(cam, save_c, CSZ); memcpy(glb, save_g, GSZ);
 }
-void functest_st0b_func_8011285C(void) {
-    run_case(call_st0b, D_8011BBCC, D_8011BBE0, D_8011BC18, D_8011BC2C);
+void functest_st0d_func_80104C9C(void) {
     run_case(call_st0d, D_8010DC14, D_8010DC28, D_8010DC60, D_8010DC74);
 }
