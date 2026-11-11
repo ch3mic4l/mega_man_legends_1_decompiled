@@ -3892,20 +3892,20 @@ void Stg_turn_to_box_midpoint(StgRec *rec) {
         if (rec->f56 > 0x800) {
             if (func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) == 0) {
                 goal.vy = 0;
-                goal.vx = D_8011E1F0[0] + ((s16)D_8011E1F0[2] >> 1);
-                goal.vz = D_8011E1F0[1] + ((s16)D_8011E1F0[3] >> 1);
+                goal.vx = D_8011E1F0[0] + ((s16)D_8011E1F0[2] >> 1); /* NEEDED: signed box extent; plain form differs by 17 lines, 568 -> 572 B. */
+                goal.vz = D_8011E1F0[1] + ((s16)D_8011E1F0[3] >> 1); /* NEEDED: signed box extent; plain form differs by 21 lines, 568 -> 576 B. */
             } else {
                 goto near_box; /* both branches reach one shared copy of the near-box code */
             }
         } else if (func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) != 0) {
             goal.vy = 0;
-            goal.vx = D_8011E1F0[0] + ((s16)D_8011E1F0[2] >> 1);
-            goal.vz = D_8011E1F0[1] + ((s16)D_8011E1F0[3] >> 1);
+            goal.vx = D_8011E1F0[0] + ((s16)D_8011E1F0[2] >> 1); /* NEEDED: signed box extent; plain form differs by 14 lines, 568 -> 572 B. */
+            goal.vz = D_8011E1F0[1] + ((s16)D_8011E1F0[3] >> 1); /* NEEDED: signed box extent; plain form differs by 15 lines, 568 -> 576 B. */
         } else {
 near_box:
             goal.vy = 0;
-            goal.vx = D_8011E1CC[0] + ((s16)D_8011E1CC[2] >> 1);
-            goal.vz = D_8011E1CC[1] + ((s16)D_8011E1CC[3] >> 1);
+            goal.vx = D_8011E1CC[0] + ((s16)D_8011E1CC[2] >> 1); /* NEEDED: signed box extent; plain form differs by 29 lines, 568 -> 580 B. */
+            goal.vz = D_8011E1CC[1] + ((s16)D_8011E1CC[3] >> 1); /* NEEDED: signed box extent; plain form differs by 41 lines, 568 -> 524 B. */
         }
         rec->f66 = func_80031BEC((SVECTOR *)&rec->pos, &goal, rec->f56, 0x800) / 12;
         turn_state->f04 = 0xC;
