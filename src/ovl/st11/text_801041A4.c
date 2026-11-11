@@ -586,7 +586,7 @@ void func_80104DB4(StgRec *hdr) {
     u32 kind; /* the kind byte f03, read once */
     StgRec *obj = (StgRec *)h;
     StgTalkSub *sub;
-    s32 heightRaw;
+    s32 height;
 
     obj->f54 = 0;
     obj->f58 = 0;
@@ -621,7 +621,7 @@ void func_80104DB4(StgRec *hdr) {
     }
     sub->f42 = 0;
     func_80036478((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
-    heightRaw = PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[8]; /* PS1-layout */
+    height = PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[8]; /* PS1-layout */
     obj->fAC = 0;
     obj->f08 = 1;
     obj->f15E = 0x4210;
@@ -629,10 +629,10 @@ void func_80104DB4(StgRec *hdr) {
     obj->f09 = 0;
     obj->f74 = 0;
     obj->f78 = (s32)PS1_A(D_8010A410);
-    heightRaw = heightRaw * 0x10;
-    obj->f6E = heightRaw;
-    obj->fB0 = heightRaw;
-    obj->fB2 = heightRaw;
+    height = height * 0x10;
+    obj->f6E = height;
+    obj->fB0 = height;
+    obj->fB2 = height;
     func_80032304((u8 *)obj, (u8)obj->fAC, 0);
     func_8003346C((u8 *)obj);
 }
@@ -1320,9 +1320,9 @@ void func_80106394(StgRec *obj) {
     *(u32 *)(s + 0x28) = 0; /* PS1-layout */
 }
 
-/* Actor setup: registers the record (func_8002F9C4), clears its motion and
- * collision fields, takes the group parameter from descriptor byte 10 and the
- * height from byte 8 (* 16) into f6E/fB0/fB2. Actor identity unknown. */
+/* Actor setup: registers the record (func_8002F9C4), sets scale and colour, flag byte f36A = 8, clears the block at
+ * +0x310..+0x337 (the f320 SVECTOR with it) and the counters f36B, f36C and f370, f364 from descriptor byte 10 and the
+ * height fields f6E/fB0/fB2 from byte 8 * 16. The object's kind is not known. */
 void func_80106558(u8 *record) {
     StgRec *r = (StgRec *)record; /* the actor's whole record (the table passes it as u8 *) */
     s32 height;

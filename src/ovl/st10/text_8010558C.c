@@ -608,15 +608,14 @@ extern u32 D_80098844;
 extern u8 D_80114698[];
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
-/* Init: registers the record (func_8002F9EC when the halfword over Game_stage and D_800C1B61 is 0xA: stage 0xA, entry 0; else the stage bank, func_8002F9C4),
- * prepares its +0x2E8 sub-record (func_80036478), initializes the record's height fields (f6E, fB0, fB2)
- * from its descriptor (D_80098844), and calls func_80032304 and func_8003346C.
- * The same function as st0c's func_80106478 (identical asm: tools/families.py). */
+/* The same function as st0c's func_80106478 (identical asm: tools/families.py): the init that registers the record
+ * (func_8002F9EC in stage 0xA entry 0, Game_stage and D_800C1B61 read as one halfword; else func_8002F9C4), fills its
+ * StgTalkSub at +0x2E8 and the height fields from the descriptor, then calls func_80032304 and func_8003346C. */
 void func_8010619C(u8 *h) {
     u32 kind; /* the kind byte f03, read once */
     StgRec *obj = (StgRec *)h;
     StgTalkSub *sub;
-    s32 heightRaw;
+    s32 height;
 
     obj->f54 = 0;
     obj->f58 = 0;
@@ -651,7 +650,7 @@ void func_8010619C(u8 *h) {
     }
     sub->f42 = 0;
     func_80036478((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
-    heightRaw = PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[8]; /* PS1-layout */
+    height = PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[8]; /* PS1-layout */
     obj->fAC = 0;
     obj->f08 = 1;
     obj->f15E = 0x4210;
@@ -659,10 +658,10 @@ void func_8010619C(u8 *h) {
     obj->f09 = 0;
     obj->f74 = 0;
     obj->f78 = (s32)PS1_A(D_80114698);
-    heightRaw = heightRaw * 0x10;
-    obj->f6E = heightRaw;
-    obj->fB0 = heightRaw;
-    obj->fB2 = heightRaw;
+    height = height * 0x10;
+    obj->f6E = height;
+    obj->fB0 = height;
+    obj->fB2 = height;
     func_80032304((u8 *)obj, (u8)obj->fAC, 0);
     func_8003346C((u8 *)obj);
 }
@@ -1354,7 +1353,9 @@ void func_8010777C(ObjHdr *h) {
     *(u32 *)(s + 0x28) = 0; /* PS1-layout */
 }
 
-/* Initialises an actor, registers it and sets its collision group. Descriptor bytes select the group parameter and height; height is read after setup. */
+/* Actor setup: registers the record (func_8002F9C4), sets scale and colour, flag byte f36A = 8, clears the block at
+ * +0x310..+0x337 (the f320 SVECTOR with it) and the counters f36B, f36C and f370, f364 from descriptor byte 10 and the
+ * height fields f6E/fB0/fB2 from byte 8 * 16. The object's kind is not known. */
 void func_80107940(u8 *record) {
     StgRec *r = (StgRec *)record; /* the actor's whole record (the table passes it as u8 *) */
     s32 height;

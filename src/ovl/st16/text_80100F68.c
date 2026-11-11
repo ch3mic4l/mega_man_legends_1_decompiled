@@ -105,7 +105,7 @@ extern u32 D_80103B04[];
 
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): state 0 sets f00 bit 2, calls func_8002F9C4,
  * sets f158 to 0x02000200, the f15C word to 0x200, f78 and f10 to 0 and f15E to 0x4210 and goes to state 1; state 1 waits;
- * state 2 copies the halfword at +0xE to the y position and runs D_80103B04[f09]. Every frame ends with func_800322A8 (0, 0). */
+ * state 2 copies f0E/f0F (one halfword read) to pos.y and runs D_80103B04[f09]. Every frame ends with func_800322A8 (0, 0). */
 void func_801010D4(ObjHdr *obj) {
     switch (((StgRec *)obj)->f08) {
     case 0:

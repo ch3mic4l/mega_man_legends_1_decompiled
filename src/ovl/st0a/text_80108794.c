@@ -703,7 +703,7 @@ void func_801094F8(u8 *h) {
     u32 kind; /* the kind byte f03, read once */
     StgRec *rec = (StgRec *)h;
     StgTalkSub *sub;
-    s32 heightRaw;
+    s32 height;
 
     rec->f54 = 0;
     rec->f58 = 0;
@@ -738,7 +738,7 @@ void func_801094F8(u8 *h) {
     }
     sub->f42 = 0;
     func_80036478((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
-    heightRaw = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8]; /* PS1-layout */
+    height = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8]; /* PS1-layout */
     rec->fAC = 0;
     rec->f08 = 1;
     rec->f15E = 0x4210;
@@ -746,10 +746,10 @@ void func_801094F8(u8 *h) {
     rec->f09 = 0;
     rec->f74 = 0;
     rec->f78 = (s32)PS1_A(D_80116188);
-    heightRaw = heightRaw * 0x10;
-    rec->f6E = heightRaw;
-    rec->fB0 = heightRaw;
-    rec->fB2 = heightRaw;
+    height = height * 0x10;
+    rec->f6E = height;
+    rec->fB0 = height;
+    rec->fB2 = height;
     func_80032304((u8 *)rec, (u8)rec->fAC, 0);
     func_8003346C((u8 *)rec);
 }
@@ -1435,7 +1435,9 @@ void func_8010AAD8(StgRec *r) {
     *(u32 *)(s + 0x28) = 0; /* PS1-layout */
 }
 
-/* Initialises an actor, registers it and sets its collision group. Descriptor bytes select the group parameter and height; height is read after setup. */
+/* Actor setup: registers the record (func_8002F9C4), sets scale and colour, flag byte f36A = 8, clears the block at
+ * +0x310..+0x337 (the f320 SVECTOR with it) and the counters f36B, f36C and f370, f364 from descriptor byte 10 and the
+ * height fields f6E/fB0/fB2 from byte 8 * 16. The object's kind is not known. */
 void func_8010AC9C(StgRec *r) {
     s32 height;
     r->f54 = 0;
