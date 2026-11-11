@@ -2112,7 +2112,7 @@ void func_8010FF58(StgRec *obj) {
     /* NEEDED (formlint): local `animation`: u8 -> s32: 2 differing lines. */
     u8 animation;
 
-    obj->fAD = (u8)obj->fAC;
+    obj->fAD = obj->fAC;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
@@ -2122,7 +2122,7 @@ void func_8010FF58(StgRec *obj) {
     if (obj->f368 & 1) {
         func_80031824((u8 *)obj);
         ((StgStateHw *)obj)->state_f0B = 0;
-        obj->f368 = (u16)(obj->f368 & 0xFFFE);
+        obj->f368 = obj->f368 & 0xFFFE;
     }
     animation = obj->fAC;
     if (obj->fAD != animation) {

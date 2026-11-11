@@ -162,7 +162,7 @@ void func_80110400(StgRec *r) {
         return;
     }
     delta = func_80031BEC((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)((u8 *)r + 0x366), /* PS1-layout */ r->f56, 0x10);
-    r->f56 = (s16)(((u16)r->f56 + delta) & 0xFFF);
+    r->f56 = (r->f56 + delta) & 0xFFF;
     if (((u32)delta << 16) == 0) {
         r->f32C |= 1;
     }

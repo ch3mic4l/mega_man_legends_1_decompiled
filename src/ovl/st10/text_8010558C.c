@@ -1405,7 +1405,7 @@ void func_80107A7C(u8 *h) {
     u8 *sub = (u8 *)obj + 0x308; /* PS1-layout */
     s32 dmg;
 
-    if (func_800364B0((u8 *)obj + 0x338, (u8 *)obj, obj->f56 + (s16)obj->f320.vy) == 0) { /* PS1-layout */
+    if (func_800364B0((u8 *)obj + 0x338, (u8 *)obj, obj->f56 + obj->f320.vy) == 0) { /* PS1-layout */
         obj->f36A = obj->f36A & 0xEF;
     } else {
         obj->f36A = (obj->f36A | 0x10) & 0xFB;
