@@ -994,11 +994,15 @@ void func_80111CEC(StgRec *obj) {
     companion = func_80031418();
     sub->f44 = PS1_A(companion);
     if (companion != 0) {
+        StgRec *child;
         *companion = 1;
         PS1_P(StgRec, sub->f44)->f02 = 0;
         PS1_P(StgRec, sub->f44)->f03 = 0x40;
-        STG_SET_BYTE_QUAD(PS1_P(StgRec, sub->f44)->f08, PS1_P(StgRec, sub->f44)->f09, PS1_P(StgRec, sub->f44)->state, PS1_P(StgRec, sub->f44)->f0B, 0, 0, 0, 0);
-        STG_SET_BYTE_QUAD(PS1_P(StgRec, sub->f44)->f0C, PS1_P(StgRec, sub->f44)->f0D, PS1_P(StgRec, sub->f44)->f0E, PS1_P(StgRec, sub->f44)->f0F, 0, 0, 0, 0);
+        /* Snapshot each real quad base once; reload the link for the next store. */
+        child = PS1_P(StgRec, sub->f44);
+        STG_SET_BYTE_QUAD(child->f08, child->f09, child->state, child->f0B, 0, 0, 0, 0);
+        child = PS1_P(StgRec, sub->f44);
+        STG_SET_BYTE_QUAD(child->f0C, child->f0D, child->f0E, child->f0F, 0, 0, 0, 0);
         PS1_P(StgRec, sub->f44)->f1C = (u32)obj->f180[0].vx << 16;
         PS1_P(StgRec, sub->f44)->f20 = ((u32)(s32)obj->f180[0].vy - 0x180u) << 16;
         PS1_P(StgRec, sub->f44)->f24 = (u32)obj->f180[0].vz << 16;
