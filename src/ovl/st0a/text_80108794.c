@@ -1422,7 +1422,7 @@ void func_8010AAD8(StgRec *r) {
     if (r->f00 & 2) {
         func_8002C8CC((u8 *)r, 0x50, 0x200, 0);
     }
-    if (*(u8 *)&r->f36A & 8) {
+    if (r->f36A & 8) {
         if (*(s32 *)((u8 *)r + 0x5C) != *(s32 *)&r->f320) { /* PS1-layout */
             if (*(s8 *)&r->f370 == 0) {
                 func_8001A050(0x147, &r->pos);
@@ -1453,7 +1453,7 @@ void func_8010AC9C(StgRec *r) {
     STG_SET_HALF_PAIR(r->f328, r->f32A, 0, 0);
     r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    *(u8 *)&r->f36A = 8;
+    r->f36A = 8;
     r->f366 = 0x28;
     r->sub.f4 = 2;
     r->sub.f6 = 9;
@@ -1468,7 +1468,7 @@ void func_8010AC9C(StgRec *r) {
     STG_SET_HALF_PAIR(r->f330, r->f332, 0, 0);
     STG_SET_HALF_PAIR(r->f334, r->f336, 0, 0);
     *(u8 *)&r->f36C = 0;
-    *((u8 *)r + 0x36B) = 0; /* PS1-layout: the byte after the flag byte f36A */
+    r->f36B = 0;
     *(u8 *)&r->f370 = 0;
     r->f368 = r->f328;
     STG_SET_HALF_BYTE_BYTE_WORD(r->sub.flags, r->sub.f2, r->sub.cnt, r->f80);
@@ -1497,9 +1497,9 @@ void func_8010ADD8(StgRec *r) {
     u32 dmg;
 
     if (func_800364B0((u8 *)r + 0x338, (u8 *)r, r->f56 + r->f320.vy) == 0) { /* PS1-layout */
-        *(u8 *)&r->f36A = *(u8 *)&r->f36A & 0xEF;
+        r->f36A = r->f36A & 0xEF;
     } else {
-        *(u8 *)&r->f36A = (*(u8 *)&r->f36A | 0x10) & 0xFB;
+        r->f36A = (r->f36A | 0x10) & 0xFB;
     }
     dmg = *(u32 *)(sub + 0x28) & 16777215; /* PS1-layout: the word over f330 and f332 */
     if (dmg != 0) {
@@ -1533,15 +1533,15 @@ void func_8010AF04(StgRec *actor) {
     if (*(s8 *)&actor->f36C != 0) {
         *(s8 *)&actor->f36C = *(s8 *)&actor->f36C - 1;
     }
-    if (!(*(u8 *)&actor->f36A & 0x10)) {
-        if (*((u8 *)actor + 0x36B) == 0) { /* PS1-layout */
-            *(u8 *)&actor->f36A = *(u8 *)&actor->f36A & 0xEF;
+    if (!(actor->f36A & 0x10)) {
+        if (actor->f36B == 0) {
+            actor->f36A = actor->f36A & 0xEF;
         } else {
-            *((u8 *)actor + 0x36B) = *((u8 *)actor + 0x36B) - 1; /* PS1-layout */
-            *(u8 *)&actor->f36A = *(u8 *)&actor->f36A | 0x10;
+            actor->f36B = actor->f36B - 1;
+            actor->f36A = actor->f36A | 0x10;
         }
     } else {
-        *((u8 *)actor + 0x36B) = 0xB4; /* PS1-layout */
+        actor->f36B = 0xB4;
         if ((u32)(actor->f80 + 0xFFFF7FFF) <= 0xA17FFE) {
             pl->fC4 = pl->pos;
             *(StgPos *)((u8 *)actor + 0xC4) = *(StgPos *)((u8 *)actor + 0x190); /* PS1-layout */
@@ -1632,7 +1632,7 @@ void func_8010B374(StgRec *r) {
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if ((*(u8 *)&r->f36A & 0x14) && (r->f36E < 0x3C)) {
+    if ((r->f36A & 0x14) && (r->f36E < 0x3C)) {
         s32 base = r->f56 + r->f320.vy; /* a local: the inline sum masked loads the halfwords unsigned (lhu) */
         s32 turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10);
         r->f320.vy = (r->f320.vy + turn) & 0xFFF;

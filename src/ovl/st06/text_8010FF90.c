@@ -471,9 +471,9 @@ void func_80110CFC(StgRec *r) {
     r->f344 = 0;
     STG_SET_HALF_PAIR(r->f354.x, r->f354.y, 0, 0);
     *(u8 *)&r->f36C = 0;
-    *(u8 *)((u8 *)r + 0x36B) = 0; /* PS1-layout */
+    r->f36B = 0;
     STG_SET_HALF_PAIR_WORD(r->f364, r->f366, PS1_A(D_80125278) + r->f03 * 0x50);
-    *(u8 *)&r->f36A = r->f32E & 1;
+    r->f36A = r->f32E & 1;
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 0x10;
     r->f78 = PS1_A(D_8012526C);
     r->f6E = hit_points;
