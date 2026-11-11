@@ -6484,3 +6484,25 @@ locals are undone with the pre-r1 bodies; the r1 summary comments stay (each nam
 | --- | --- | --- | --- | --- |
 | `func_80100CA0` | `ovl/st13/text.c` | r1 comment kept; FUNCTIONAL note (3 lines) | `val` -> `res` again; `chase` gone (pre-r1 body) | none |
 | `func_80116874` | `ovl/st1a/text_80113460.c` | r1 comment kept; FUNCTIONAL note (3 lines) | `chase` -> `sub` again; `val` gone (pre-r1 body) | none |
+
+## m7-rul111i r2
+
+Thirteen promotions received a separate naming pass, grouped by overlay. Existing long comments were kept.
+Unknown object kinds, family-wide symbols and field meanings keep their existing names; no shared header or symbol map changed.
+The byte selector in st13 `func_80107340` was widened in a separate plain-form commit before naming.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80109498` | `st0d/text_80104C9C` | short summary added; prior long comment kept | `uv` to `uv_left` | offset names kept where the object/table meaning is unknown |
+| `func_80113C30` | `st00/text_80111718` | short summary added; prior long comment kept | existing role names kept | offset names kept where the object/table meaning is unknown |
+| `func_801188E4` | `st06/text_80117290` | short summary added; prior long comment kept | `r` to `rec` | offset names kept where the object/table meaning is unknown |
+| `Stg_rowtab_create` | `st0b/text_80101270` | short summary added; prior long comment kept | existing role names kept | offset names kept where the object/table meaning is unknown |
+| `func_8010D908` | `st17/text_8010C36C` | short summary added; prior long comment kept | `base` to `base_y`, `sel` to `selection` | offset names kept where the object/table meaning is unknown |
+| `func_8010C64C` | `st13/text_80104F90` | short summary added; prior long comment kept | `r` to `source_move`, `m` to `new_move` | offset names kept where the object/table meaning is unknown |
+| `func_80107340` | `st13/text_80104F90` | short summary added; prior long comment kept | `k` to `flag_choice` | offset names kept where the object/table meaning is unknown |
+| `Stg_obj_init_child` | `st13/text_80104F90` | short summary added; prior long comment kept | `word_2c` to `timer` | offset names kept where the object/table meaning is unknown |
+| `func_80107640` | `st13/text_80104F90` | short summary added; prior long comment kept | `h` to `header`, `flag` to `scene_flag` | offset names kept where the object/table meaning is unknown |
+| `func_8010F4A0` | `st13/text_80104F90` | short summary added; prior long comment kept | `res` to `result` | offset names kept where the object/table meaning is unknown |
+| `func_8010C0DC` | `st13/text_80104F90` | short summary added; prior long comment kept | `r` to `rec` | offset names kept where the object/table meaning is unknown |
+| `func_801206A0` | `st1a/text_8011C870` | short summary added; prior long comment kept | existing role names kept | offset names kept where the object/table meaning is unknown |
+| `func_801244DC` | `st05/text_8011A194` | short summary added; prior long comment kept | existing role names kept | offset names kept where the object/table meaning is unknown |
