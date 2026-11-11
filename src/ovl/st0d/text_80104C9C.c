@@ -3166,25 +3166,25 @@ void func_8010A4CC(StgRec *rec) {
 
 u8 *func_80031734(void);
 
-#ifdef NON_MATCHING
 /* Spawns a child record from func_80031734(): it copies rec's f00/f02 and f38 (raised by 0x50),
  * links back to rec through the word at +0x44 and starts at state 2. rec then moves to state 1,
  * resets its matrix at +0x18 to the identity and turns it about Y by (s8)f0F * 64.
- * Nothing happens when no record is free. FUNCTIONAL: the stores are written in the asm's order
- * (f03 before f00; f09, f0B, +0x44, then f38.y), which does not match (docs/hard-m7-macretry1.md). */
+ * Nothing happens when no record is free. */
 void func_8010A670(StgRec *rec) {
     StgRec *child;
 
     child = (StgRec *)func_80031734();
     if (child != NULL) {
-        child->f03 = 2;
+        /* Carry Q1: child may alias rec. The asm reads rec->f00 before the child
+         * state store, and rec->f38.y before the child link/byte stores below. */
         child->f00 = rec->f00;
+        child->f03 = 2;
         child->f02 = rec->f02;
         child->f38 = rec->f38;
+        child->f38.y = rec->f38.y - 0x50;
         child->f09 = 0;
         child->f0B = 0;
         STG_SET_HALF_PAIR_WORD(child->f44, child->f46, PS1_A(rec));
-        child->f38.y = rec->f38.y - 0x50;
         func_8002F9C4((u8 *)child, &child->f03);
         rec->f03 = 1;
         func_8002F9C4((u8 *)rec, &rec->f03);
@@ -3196,13 +3196,11 @@ void func_8010A670(StgRec *rec) {
         rec->f2C = 0;
         rec->f30 = 0;
         rec->f34 = 0;
+        /* NEEDED (formlint): removing the signed-byte cast changes 1 instruction line. */
         RotMatrixY((s8)rec->f0F * 64, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte call */
         rec->f09 = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010A670);
-#endif
 
 /* Writes the identity-pattern words at +0x18 (0x1000 at +0x18, +0x20, +0x28, zeros elsewhere
  * through +0x34), then RotMatrixZ(D_8011247C[f0B & 7] >> 2) and RotMatrixY(f0B << 6) on the
