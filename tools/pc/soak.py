@@ -133,6 +133,38 @@ def measurements(samples, metrics):
     return values
 
 
+def coverage(directory, mode):
+    """Reject a paced but inactive route or an uncompleted in-game save."""
+    probes = []
+    trace = directory / 'game.jev'
+    for line in trace.read_text().splitlines() if trace.exists() else []:
+        if line.startswith('S '):
+            probes.append(dict(re.findall(r'(\w+)=(-?\d+)', line)))
+    failures = []
+    facts = {'state_probes': len(probes)}
+    if not probes:
+        return facts, ['missing scenario state probes']
+    if mode == 'route':
+        last = {k:v for k,v in probes[-1].items() if k != 'pass'}
+        first_same = len(probes)-1
+        while first_same and {k:v for k,v in probes[first_same-1].items() if k != 'pass'} == last:
+            first_same -= 1
+        facts['unchanged_tail_passes'] = int(probes[-1]['pass'])-int(probes[first_same]['pass'])
+        if facts['unchanged_tail_passes'] >= 3600:
+            failures.append('route state unchanged for >=3600 passes despite scripted input')
+        facts['stages'] = sorted({int(p['stage']) for p in probes})
+    else:
+        # The supplied seed has DASH00; the script explicitly saves into file 2.
+        card_path = directory / 'xdg/data/mml-pc/card1.mcd'
+        card = card_path.read_bytes() if card_path.exists() else b''
+        facts['saved_file_2'] = any(card[i*128] == 0x51 and
+            card[i*128+10:i*128+30].rstrip(b'\0') == b'BASLUS-00603-DASH01'
+            for i in range(1, 16)) if len(card) == 131072 else False
+        if not facts['saved_file_2']:
+            failures.append('menu did not create the scripted DASH01 save')
+    return facts, failures
+
+
 def run_one(mode, out, binary, args):
     directory = out / mode
     directory.mkdir()
@@ -180,8 +212,11 @@ def run_one(mode, out, binary, args):
     with metric_path.open() if metric_path.exists() else open(os.devnull) as log:
         metrics = list(csv.DictReader(log))
     failures = assess(samples, metrics, duration, args.seconds, code)
+    facts, missing = coverage(directory, mode)
+    failures.extend(missing)
     summary = {'mode':mode, 'duration_s':duration, 'returncode':code, 'samples':len(samples),
-               'metric_minutes':len(metrics), 'measurements':measurements(samples, metrics), 'failures':failures, 'verdict':'FAIL' if failures else 'PASS'}
+               'metric_minutes':len(metrics), 'measurements':measurements(samples, metrics),
+               'coverage':facts, 'failures':failures, 'verdict':'FAIL' if failures else 'PASS'}
     (directory / 'summary.json').write_text(json.dumps(summary, indent=2)+'\n')
     print(f'soak {mode}: {summary["verdict"]} ({duration:.1f}s): {"; ".join(failures)}', flush=True)
     return summary

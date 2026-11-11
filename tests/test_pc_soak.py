@@ -53,3 +53,22 @@ def test_measurement_slopes_and_budgets():
     failures = soak.assess(samples, metrics, 240, 240, 0)
     assert 'late allocated heap growth >8 MiB' in failures
     assert 'output file exceeds 128 MiB budget' in failures
+
+
+def test_coverage_rejects_frozen_route_and_missing_save(tmp_path):
+    # The three-hour route's final probes changed only their pass number.
+    (tmp_path / 'game.jev').write_text(''.join(
+        f'S pass={p} cd=209 stage=0 hp=0 rand_calls=1016517\n'
+        for p in (1800, 3600, 5400)))
+    facts, failures = soak.coverage(tmp_path, 'route')
+    assert facts['unchanged_tail_passes'] == 3600
+    assert failures
+    path = tmp_path / 'xdg/data/mml-pc/card1.mcd'
+    path.parent.mkdir(parents=True)
+    card = bytearray(131072)
+    path.write_bytes(card)
+    assert soak.coverage(tmp_path, 'menu')[1]
+    card[256] = 0x51
+    card[266:286] = b'BASLUS-00603-DASH01'.ljust(20, b'\0')
+    path.write_bytes(card)
+    assert soak.coverage(tmp_path, 'menu')[1] == []
