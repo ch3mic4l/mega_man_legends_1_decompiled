@@ -202,7 +202,19 @@ that transition; after both have loaded, the first live actor position
 difference is pass **5093**, `0x8009F4C8 + 0x14`, PC -4896, Redux -4892.
 At pass 5500 the Game_work timer at `+0x0C` is PC 10419, Redux 10422.
 
-The scene-2 message first differs at **6153**, window 0: flags PC
+For completeness, the first raw message-window bytes differ during boot at
+**133**, each window's `+0xC2` byte PC 0 versus Redux 255; these bytes are not
+interpreted as message progress. The first raw Scene_work difference is
+**202**, `+0` PC 0 versus Redux 1, and state `+4` 0 versus 1. The first
+window-0 flags/count/draw/parse difference is the earlier menu at **4226**:
+flags PC 0 versus Redux `0xA6000000`, count 0 versus 1, draw/parse 0 versus
+`0x8008B511`. The player window first differs during initialization at **134**,
+including halfword `+0x6E` PC 0 versus Redux 80. These precede town entry and
+belong to the same CD-dependent
+transition timing; CPB+NOSEEK removes them.
+
+After both town loads, the scene-2 message first differs at **6153**, window 0:
+flags PC
 `0xA7000000`, Redux `0xA6040000`; count PC 0, Redux 5; draw and parse pointers
 PC `0x801540E1`, Redux `0x801540E6`. At 6323 Scene_work state `+4` is
 `0x00020002` versus `0x00030002`, counter `+0x10` 0 versus 1. By 7134 the
@@ -234,8 +246,9 @@ not the instruction timestamp of Cd_request_finish.
 | Redux | Reference | 43 / 203 / 3418 / 5009 / 5087 |
 
 CPB+NOSEEK aligns **every** CD counter and byte of the sampled Game_work
-window at every pass on both routes. It aligns the selected scene-2 scene
-and message fields after town load through 7134, removing all 286 extra text
+window at every pass on both routes. For scene 2 it also aligns every byte
+of the sampled Scene_work and message windows from pass 1 through 7134,
+removing all 286 extra text
 pixels: the image difference changes from 1260 to the prior 974 GPU pixels.
 This establishes the causal timing dependency on these routes without
 claiming that two switches implement a general CPU model.
