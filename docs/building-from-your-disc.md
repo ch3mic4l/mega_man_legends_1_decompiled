@@ -27,9 +27,8 @@ installed, otherwise `cpp-12`; do not install the cross GCC package. GDB, FUSE a
 not needed to build or play the native game. No build step installs system packages.
 
 The dry run was performed on Ubuntu 26.04 with Python 3.14; other distributions need equivalent
-packages. `make setup` uses `python3` from PATH, or an explicit interpreter such as
-`make setup VENV_PYTHON=/usr/bin/python3`. It creates this clone's `.venv`; no pyenv installation
-is required. Setup prefers the team's pinned pyenv Python 3.14.3 when installed, otherwise
+packages. `make setup` creates this clone's `.venv`; no pyenv installation is required.
+Setup prefers the team's pinned pyenv Python 3.14.3 when installed, otherwise
 `python3` from PATH. Use `VENV_PYTHON=/path/to/python3` to select another interpreter.
 
 ## First build
