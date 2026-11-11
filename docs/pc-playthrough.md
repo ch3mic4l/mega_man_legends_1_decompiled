@@ -275,6 +275,59 @@ Flutter in stage 3 (scene 8, flag 0x1F) and Roll's talk, whose scene sets flags 
 
 16. **P16, closed by m7-pcrand1: `rand()` is one call apart from Redux at the game's saves: the known CD-lag family, not a new bug.** (Numbered P14 by m7-pcsave1; renamed, lane6's P14 is stage 9's maze.) m7-pcsave1: the same card and presses (cd:N+K moments) give saves whose seal seeds are the same generator sequence one call apart, in either direction (first save PC call 7925, Redux 7926; second, from a Continue, PC 5816, Redux 5815). *Method:* both save runs with a per-pass trace (Redux: `redux/frame_probe.lua`'s pass trace plus an exec breakpoint on main's `rand` wrapper with `$ra`; the PC: `tools/pc/frametrace_gdb.py` plus a breakpoint on `psyq_rand`, and `--jev-log --jev-step 1` for `rand_calls`; scratch copies, nothing kept), compared at equal (cd, since). *First divergence:* the counts agree at every pass of the stage walk (7,924 calls in run 1, 5,814 in run 2; m7-pcsave1's 4148 / 4149 at cd:11+1000 was the two RAM dumps' sampling points: both have made 4,148 at that loop top) and part at the SUPPORT screen's request: run 1 at cd:11+1913 (Redux 7925, PC 7924: Redux makes one more call), run 2 at cd:11+1402 (PC 5815, Redux 5814: the PC makes one more). The extra call is st03 `func_801104C0`'s per-frame `fBE = rand()` (Redux `$ra` 0x8011053C), one more stage frame on one side; the seal's 12 draws come next on both. *Why:* main state 5 (`Support_screen_state`) step 1 runs the stage frame (`func_80015DB4`) until `D_80098810` is set, and the kind-7 request's `Load_screen_begin_step` sets it in the first pass whose display-buffer byte (scratchpad 0) is nonzero. Both sides issue the request (`CdControl` 0x16) in the same cd:N+K pass, but the buffer phase there is opposite: the PC's pass number is 3 ahead (Redux 6997 / PC 7000 at cd:11+1911), an odd offset, and the loop flips the buffer every pass (`docs/pc-port.md`, "Same-moment frames" item 7). Run 1 (request at cd:11+1912): the PC's pass flips to buffer 1 and starts the loading screen at once, Redux's flips to 0 and starts it a pass later; run 2 (request at cd:11+1401, the other parity) is the other way round. *Where the odd offset comes from:* the `Cd_request_finish` passes, Redux / PC: 14/14, 42/43, 131/132, 174/175, 185/186, 194/195, 202/204, 3328/3330, 3417/3419 (m7-cdlag2's numbers for finishes 1-9: +1 from 2, the byte loops; +2 from 7, the Seek bit), then 10 5008/5010 (+2, inherited) and **11 5086/5089 (+3)**, the same in run 2 (5058/5060, 5136/5139). Finish 11 is the Continue's stage load, a `func_8001BB4C` chunk load (ReadN, the 10-slot ring): Redux takes six sectors in pass 5084 (the end sector inside that pass, as at m7-cdlag1's finish 14), the PC five, the last one a pass later (ReadN to finish: 77 passes on Redux, 78 on the PC): m7-cdlag1's class (a), the loader's CPU time that no `src/pc/` code charges (`docs/emulator.md`, the m7-cdlag1 and m7-cdlag2 paragraphs). Not fixed here: the fix is that open timing-model decision (the byte charge needs a `PC_HOOK` in `func_8001BB4C`'s PC body). *Play:* in these runs nothing that plays reads the shifted draws (the extra draw is the next call before the seal), the save and the loaded state are otherwise equal, and both seals are valid; but from then on every draw is one call apart, and the same family already turned a knockback the other way (m7-jevdiv, `docs/emulator.md`: `Player_hit_react`'s `rand() & 0x100`, yaw 3704 on Redux, 3960 on the PC), so any AI or drop that reads `rand` later can differ from Redux.
 
+## Segments
+
+### Lake Jyun (m7-segroute1-r2)
+
+This is a chapter-4 survey from lane3's Lake card recipe, not a continuation of the New Game route.
+`config/pc_play_seg_lake_workshop.press` contains 168 presses recorded under this tip's default CD timing, **off**.
+The save is stage 13, entry 0, pose (-1280,-129,1280), yaw 0, with chapter 4 as its only `story_card.py` edit.
+No inventory, scene flags or player selector bytes were added. Output and evidence stay under ignored
+`build/pc/play/segroute1/`; `make release-check` independently regenerates this card and runs `seg_lake_card`
+and `seg_lake_workshop` (83 entries before, 85 after). The regenerated card matched the comparison card byte for byte.
+
+| Segment | Start | Reached state | Evidence / limit |
+| --- | --- | --- | --- |
+| `seg_lake_card` | New Game, START at cd:9+400, CROSS at cd:9+700 | Save at pass 8000 as stage 13 / entry 0, chapter 4 | The game's valid save, then `story_card.forge`; fresh card and checksum check on every gate invocation. |
+| `seg_lake_workshop` | Continue from `seg_lake_card`; stage 13 / area 0 at pass 5400, (-1280,-129,1280), HP 80 | Workshop area 1 at pass 7632, (-384,-1,384), yaw 3072; Wily's dialogue at pass 8250; talk finished at pass 9132, (-415,-1,33), yaw 720, HP 80 | All 168 presses fire. Window 32 and game mode 3; door-lock flag 0x7E1 clears during the talk. Wily's line says there are no boats. No sub-gate, boss kill, or return from the sub-gate is claimed. |
+
+The route was made by `doorroute.py walk --card1 CARD` with the six Continue presses, then two waypoint lists:
+east across the waterfront via (-400,1280), (800,1360), (936,1360), CIRCLE facing 3072, WAIT 300 decisions;
+inside via (-415,33), CIRCLE facing 0, CIRCLE facing 808 with answer 0, WAIT 100 decisions. These are walker
+coordinates and actions, not copied game data. The final direction is yaw 720 because CIRCLE stops once the talk begins.
+The separate rear-door probe approached (128,-328) after this talk and pressed CIRCLE facing 0: it ended at pass
+9528 still in area 1 at (143,-1,-300). A bounded interior exploration and direct waterfront walk also found no sub-gate transfer.
+The route's `route done` means its waypoints finished; the stage/area probes establish the actual reach.
+
+| Problem | Status / evidence | Size and next task |
+| --- | --- | --- |
+| P17 — Lake story prerequisite | Open, game/story-route blocker. The chapter-only card loads and permits Wily's talk, but no usable boat or sub-gate entry was reached. The workshop's rear-door attempt stays in area 1. This does not establish a PC defect or the precise missing flag. | M, one day, about 100–200 lines of tracing/route work: identify the natural boat/repair prerequisites, reproduce them by inputs from an appropriate story save, then route the lake fight, sub-gate boss and return. Keep survey edits separate from playthrough acceptance. |
+| P18 — Lake comparison timing | Known timing family, isolated by the CPU control. Default-off PC first differs from Redux at pass 5312 (random calls 14 / 15, same through 5311); 37 of 3,843 compared observations differ, all random-call count only. The same input/card under `--cd-timing cpu` agrees through pass 9132 (all 3,843 compared observations and the end state). | S, a few hours, 20–50 lines of regression/acceptance work when the timing-default owner changes the default. No separate game or renderer correction is justified by this route. |
+
+Redux replay (`jev_play.py replay ... --compare`, same source card with private writes) reaches stage 13, window 32,
+pose (-415,-1,33), yaw 720, HP 80 at pass 9132. The per-pass comparison starts at 5290; it does not cover earlier
+boot passes or prove RAM/pixel/audio equality. Logs: `final-pc`, `final-cpu`, `final-rx`, and `final-comparison.txt`
+under the evidence directory above. The default-off comparison exits 1 for P18; the replay itself finishes normally.
+
+Reproduce from a clean build (`make pc-game` first); every generated card stays below `build/`:
+
+```sh
+R=build/pc/play/segroute1
+mkdir -p "$R"
+.venv/bin/python tools/pc/game_run.py --press cd:9+400 START --press cd:9+700 CROSS \
+  --frames 8100 --save-at pass:8000 0 --save-card segroute1-repro-base.mcd \
+  --save-stage 13 --save-entry 0 --save-pos=-1280,-129,1280,0 --timeout 180 --log "$R/gen.log" -- --no-audio
+# story_card.py requires a new output path (use a new name for a repeated invocation).
+.venv/bin/python tools/pc/story_card.py build/pc/cards/segroute1-repro-base.mcd "$R/repro-lake.mcd" --chapter 4
+.venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_lake_workshop.press --backend pc \
+  --card1 "$R/repro-lake.mcd" --from-pass 5290 --step 1 --end-pass 9132 --timeout 300 --out "$R/repro-pc"
+.venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_lake_workshop.press --backend redux \
+  --card1 "$R/repro-lake.mcd" --compare "$R/repro-pc/probe.log" --end-pass 9132 \
+  --timeout 900 --out "$R/repro-redux"
+# Repeat the PC command with --cd-timing cpu and a separate output directory for the timing control.
+make release-check
+```
+
 ## How to reproduce
 
 Build: `make pc-game`. Every run writes under `build/pc/play/` (make it first). The walker and the montage tool are local
