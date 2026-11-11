@@ -1155,6 +1155,7 @@ static const struct {
     {"st00_func_80113C30", functest_st00_func_80113C30},
     {"st13_func_8010EFD4", functest_st13_func_8010EFD4},
     {"stepper_low_cursor", functest_stepper_low_cursor},
+    {"script_low_cursor", functest_script_low_cursor},
 };
 
 int main(int argc, char **argv) {
