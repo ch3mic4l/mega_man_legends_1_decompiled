@@ -18,7 +18,7 @@ void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
 s32 func_8003B360(s32 rec);
 s32 func_8003B540(s32 stage, s32 rec, s32 state);
 extern s8 D_80089F04[];
-extern GameWork D_800C1B10; /* Game_work as its typed view (scene.h); this unit reaches the stage byte, the counters and the unit counts from it */
+extern GameWork D_800C1B10[]; /* Game_work as its typed view (scene.h), unsized like the other units' byte arrays; this unit reaches the stage byte, the counters and the unit counts from it */
 
 /* Stage_choice_setup (proposed): in stage 5 or 6, when that stage's request byte (D_800C1B74 / D_800C1B75) is set, clears it, sets the stage's flag records
  * (func_8003B8B0, func_8003BA58), then gives each IDX record whose object has the stage's tag a state through func_8003B540: answer 1 of func_8003B360 gives 2,
@@ -29,12 +29,12 @@ void func_8003B5B4(void) {
     s32 state, remaining_units, answer;
     u32 tag;
 
-    if ((u32)((u8)D_800C1B10.stage - 5) < 2) {
-        if (D_800C1B10.stage == 5 && D_800C1B74 != 0) {
+    if ((u32)((u8)D_800C1B10[0].stage - 5) < 2) {
+        if (D_800C1B10[0].stage == 5 && D_800C1B74 != 0) {
             D_800C1B74 = 0;
-            func_8003B8B0(&D_800C1B10.f34, 0xC8, D_80089F64[0], 5, 0x240);
+            func_8003B8B0(&D_800C1B10[0].f34, 0xC8, D_80089F64[0], 5, 0x240);
             tag = D_80089F68[0];
-            remaining_units = (u32)D_800C1B10.f38 / 150;
+            remaining_units = (u32)D_800C1B10[0].f38 / 150;
             for (i = 1; i < 0x800; i++) {
                 u32 obj = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i].node; /* IDX record i at its fixed address (the original's literal) */
 
@@ -51,8 +51,8 @@ void func_8003B5B4(void) {
                     if (remaining_units != 0) {
                         remaining_units--;
                         state = 1;
-                        D_800C1B10.f66--;
-                        D_800C1B10.f38 -= 0x96;
+                        D_800C1B10[0].f66--;
+                        D_800C1B10[0].f38 -= 0x96;
                     }
                     goto done1;
                 two1:
@@ -65,13 +65,13 @@ void func_8003B5B4(void) {
                 }
             }
         }
-        if (D_800C1B10.stage == 6 && D_800C1B75 != 0) {
+        if (D_800C1B10[0].stage == 6 && D_800C1B75 != 0) {
             D_800C1B75 = 0;
-            func_8003BA58(&D_800C1B10.f28, 0x1F4, D_80089F6C[0], 6);
-            func_8003B8B0(&D_800C1B10.f2C, 0xC8, D_80089F70[0], 6, 0x23E);
-            func_8003B8B0(&D_800C1B10.f30, 0xFA, D_80089F74[0], 6, 0x23F);
+            func_8003BA58(&D_800C1B10[0].f28, 0x1F4, D_80089F6C[0], 6);
+            func_8003B8B0(&D_800C1B10[0].f2C, 0xC8, D_80089F70[0], 6, 0x23E);
+            func_8003B8B0(&D_800C1B10[0].f30, 0xFA, D_80089F74[0], 6, 0x23F);
             tag = D_80089F78[0];
-            remaining_units = (u32)D_800C1B10.f3C / 180;
+            remaining_units = (u32)D_800C1B10[0].f3C / 180;
             for (i = 1; i < 0x800; i++) {
                 u32 obj = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i].node; /* IDX record i at its fixed address (the original's literal) */
 
@@ -88,8 +88,8 @@ void func_8003B5B4(void) {
                     if (remaining_units != 0) {
                         remaining_units--;
                         state = 1;
-                        D_800C1B10.f67--;
-                        D_800C1B10.f3C -= 0xB4;
+                        D_800C1B10[0].f67--;
+                        D_800C1B10[0].f3C -= 0xB4;
                     }
                     goto done2;
                 two2:
