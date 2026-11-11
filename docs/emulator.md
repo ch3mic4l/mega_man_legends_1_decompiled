@@ -1002,10 +1002,60 @@ changes nothing more on this run. The replay against a Redux log of passes 4400-
 `cd` 13), `txt` from 4550 (the text lag), `ask` from 5096, and finishes 15-20 one to five passes late on the PC (Redux 4549-4550, 4611-4612, <=4712, <=4774,
 <=4848, <=4950; PC 4551, 4614, 4714, 4778, 4853, 4955). Finish 15 was probed (passes 4520-4556): a `func_8001B89C` XA read whose Setmode, Setfilter, Setloc,
 ReadS and finish all fall in Redux's pass 4549 (status 0x20 at once), where the PC's first ReadS response carries the Seek bit and the finish comes a pass later:
-the kept psx-spx deviation of `docs/pc-port.md`, "Same-moment frames". Finishes 16-20 were not examined. **What the fix needs:** the CPU time of the game code itself, which no `src/pc/` code sees: the byte loop is plain C with no
+the kept psx-spx deviation of `docs/pc-port.md`, "Same-moment frames". Finishes 16-20: the m7-cdlag2 paragraph below. **What the fix needs:** the CPU time of the game code itself, which no `src/pc/` code sees: the byte loop is plain C with no
 library call in or after it before the ring flag is read again. So the charge needs a `PC_HOOK` in `func_8001BB4C`'s PC body (FUNCTIONAL, so PS1 codegen is untouched),
 which this task's brief (`src/pc/` only) did not allow, and a per-routine CPU cost is a new timing-model choice (the user's: `docs/pc-port.md`, "Boot-rung RAM
 comparison", Timing).
+
+**Why finishes 15-20 are late, and what a timing model needs (m7-cdlag2 r1, 2026-11-11; measured, nothing changed).** Same script and method as
+m7-cdlag1, with a scratch Lua probe on Redux (cycle counter at `Cd_supervise`, the libcd calls, `Cd_request_finish`, the main loop's calls) and a scratch
+tracer on the PC (loop tops, vblanks, drive commands and responses, sectors, `Cd_supervise`, the ring callback, the queue head at each finish), all reverted.
+Passes are the jev probe's (the pass at which `Cd_request_finish` is entered; `cd` changes one pass later). Finishes 15-19 are kind-4 XA reads of file 209
+(`func_8001B89C`, channels 0-4, enqueued by the text command `Moji_cmd_8F_cd_load`), 20 is kind 2 (a Pause), 21 kind 7, 22 a kind-6 load.
+
+| finish | request | Redux issue / finish | PC issue / finish | class |
+|---|---|---|---|---|
+| 15 | XA ch 0, 0..0xE0 | 4549 / 4549 | 4549 / 4550 | (b) Seek bit: +1 |
+| 16 | XA ch 1, 0..0x1A0 | 4611 / 4611 | 4612 / 4613 | (b): +1 inherited (issue), +1 own |
+| 17 | XA ch 2, 0..0xC0 | 4710 / 4710 | 4712 / 4713 | (b): +2 inherited, +1 own |
+| 18 | XA ch 3, 0..0x140 | 4773 / 4773 | 4776 / 4777 | (b): +3 inherited, +1 own |
+| 19 | XA ch 4, 0..0x1C0 | 4847 / 4847 | 4851 / 4852 | (b): +4 inherited, +1 own |
+| 20 | kind 2 (Pause) | 4949 / 4949 | 4954 / 4954 | (b) inherited: +5, no own lag |
+| 21 | kind 7 | 5112 / 5114 | 5112 / 5114 | none |
+| 22 | kind 6 | `cd` 22 by 6028 (step-2 log) | `cd` 22 from 6552 unpatched, by 6028 with the byte charge | (a) of finish 14, through the replay's divergence at 5206 |
+
+Each XA read issues Setfilter, Setloc and ReadS with `CdControlB`, and state 3 of `func_8001B89C` ends the request once the status byte of ReadS's own
+response (`D_80098AB8[0]`) has Read (0x20). On Redux it has it at once, and the finish follows the ReadS by ~28,300 cycles (7.5 ticks) in the same pass. On the
+PC the response is 0x42 (Seek: psx-spx's implicit seek until the first sector), so state 3 waits for the next pass's Getstat (0x22). `Moji_cmd_8F_cd_load`
+tests the same byte (`func_8001D878`), so the text resumes a pass later too. The next clip's request is enqueued by the text one pass later than the time
+before, so the lag grows by one per clip: 1, 2, 3, 4, 5. Finish 20 is the Pause the text issues after clip 19 and carries its +5. Finish 21 is not tied to
+the text and lands in Redux's pass. Drive time is not the cause: the clips' ReadS-to-Pause spans agree to the pass (Redux 4549-4600, 4611-4701, 4710-4755,
+4773-4844, 4847-4943; PC 4549-4601, then each span the same length, shifted by the issue lag), and load 10's ReadN-to-last-sector span is 31,804.4 ticks on
+Redux and 31,802 on the PC. No class (c) case was found. One small class (d) difference is left: clip 15's Pause comes at 4601 on the PC (4600 on Redux) with
+the Seek bit dropped too. It does not carry on (clip 16 is enqueued in Redux's pass 4611 all the same), and it was not traced further. The `txt` difference from 4550 and `ask` from 5096 come from the same chain.
+
+**Scratch proofs** (reverted; the PC from pass 0 to 4560, step 1, against a Redux log of the same span, step 1, ~3 min): (1) the byte charge of all three
+byte-copy loops of `func_8001BB4C` (the same 8-instruction body, the count reloaded each byte; ~17.9 cycles a byte at every call, so finishes 2-12 move too,
+unlike m7-cdlag1's scratch); (2) the Seek bit dropped from the status (Read shown from the first response, as on Redux); (3) the thread time Redux spends in
+`func_80012C80` (the thread scheduler, i.e. the game's threads) in passes 4119 (28 ticks) and 4120 (12.4 ticks), charged after it. Finish passes 1-15:
+Redux 14, 42, 131, 174, 185, 194, 202, 3328, 3417, 4228, 4252, 4257, 4420, 4481, 4549. The PC unpatched: 14, 43, 132, 175, 186, 195, 204, 3330, 3419, 4230, 4254,
+4260, 4420, 4482, 4550 (+1 from finish 2: byte loops of load 2; +2 from 7: XA read 7, the Seek bit; +3 at 12: XA read 12). With (1) and (2): equal to 9, then
+10-12 a pass early (4227, 4251, 4256), because Redux issues load 10's ReadN at vblank + 21.2 ticks in pass 4120 (`func_80012C80` ran from + 7.9 to + 20.3; it
+usually takes 0.7) where the PC issues it at + 1. The last sector then lands 14 ticks after the top of pass 4227 on Redux and 2 ticks before it on the PC.
+With (1), (2) and (3): every finish 1-15 equal, and every state field of the jev probe equal from pass 142 to 4560 (`win` differs in passes 1-141 on every
+variant, the unpatched one too). With (1) alone, finish 10 lands right only because the Seek bit makes its ReadN a pass late (4121): the two errors cancel.
+
+**12k replay** (PC passes 4400-12000, step 2, against `cdlag-rx-12k`): unpatched, the player first differs at 5206. With (1), or (1) and (3), the Seek
+bit kept: the player fields agree to 6480 and first differ at 6482 (the game-over jingle, `SsIsEos`, D9); `cd` and `txt` differ from 4550 and `ask` from 5096
+(the Seek chain above), and `rand_calls` agrees to 6748. With (1), (2) and (3): **every field equal from 4400 to 6480**; the first difference is at 6482 in
+every field, the jingle. So on this script the PC's remaining CD-timing differences are the game's own CPU time (a) and the kept Seek-bit deviation (b).
+
+**What a timing model would need** (Redux cycles; a tick is 3,763.2 cycles, a vblank 150 ticks): the byte-copy loops of `func_8001BB4C` (three sites,
+~17.9 cycles a byte; this script copies 248 to 10,884 bytes a load); the game threads run by `func_80012C80` (0.7 ticks in a quiet pass, 12.4 and 28
+in passes 4120 and 4119; `Cd_supervise` itself, which follows it, runs at vblank + 40 to 50 ticks in ~3,100 of the first 4,559 passes, the title and menu, and
+at + 5 to 15 in play), so a per-routine charge cannot cover it alone: it needs the CPU time of game code in general, or a per-pass measure from Redux; the
+block copy `func_800176DC` (~3,650 cycles a 2 KB sector) changes nothing on this script. The Seek-bit deviation is the user's ruling (kept); with it kept,
+the (a) charges alone give player-field agreement to the jingle, not `cd`/`txt` agreement.
 
 **Runs of the player on the PC backend (2026-10-18)** (wall = the game's run, not the whole command; the machine was shared with other jobs, load 30+ on 24 cores, at the end):
 

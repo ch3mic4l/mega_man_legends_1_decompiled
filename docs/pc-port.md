@@ -2643,7 +2643,10 @@ player fields agree to the death (pass ~6480) with nothing else of the jevdiv re
 `func_8001BB4C`'s PC body: game code, outside `src/pc/`. Figures and the four differences left are in `docs/emulator.md`, "Why the PC finishes request 14 a pass late".
 Finish 15 (pass 4549 on Redux, 4550 on the PC) is late for a different, known reason: it is a `func_8001B89C` XA read (Setmode, Setfilter, Setloc,
 ReadS and the finish in one Redux pass), and the PC's first ReadS response carries the Seek bit, the kept psx-spx deviation of "Same-moment frames" (the door
-scene). Finishes 16-20 (1-5 passes late on the PC) were not examined.
+scene). Finishes 16-20 (m7-cdlag2 r1): XA reads 16-19 are late by the same Seek bit, and the lag grows by one a clip (the text command
+`Moji_cmd_8F_cd_load` tests the same status byte, so it enqueues the next clip a pass later each time); 20 (a Pause the text issues) inherits +5. In scratch,
+the byte charge, the Seek bit dropped and the thread time of `func_80012C80` in passes 4119/4120 (charged as Redux spends it) give every finish 1-15 and
+every jev field from pass 142 to 6480 equal to Redux. Figures, the per-finish table and what a timing model needs: `docs/emulator.md`, "Why finishes 15-20 are late".
 
 Next (user's call, with the timing paragraph's options as possible experiments): until the finish lag is understood and modelled, the measured agreement of the default-preamble script is the unpatched window 5160-5230 to pass 5204 and, with the scratch draw skip, the strict `SAME` over 5160-5230 plus field agreement in x/y/z/yaw/hp/gmode/stun/lock/fire to pass ~6480 with the `txt` and `cd` differences above; whether a per-pass CPU constant or a Redux pass replay would give a longer strict agreement is untested. The sequencer (D9) would end the game-over jingle. A press script that gives START in the GAME OVER screen avoids the second difference.
 
