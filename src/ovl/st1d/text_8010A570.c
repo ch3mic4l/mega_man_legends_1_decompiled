@@ -1347,51 +1347,51 @@ void func_8010CD64(ObjHdr *h) {
  * x, y and z to 16.16 fixed point in f1C, f20 and f24. The parent remembers the child's slot in f0D (first) or f0E (second).
  * Last it looks up the object the record's f0C names (func_80036294), gives it the two child slots as its f0D and f0E, and
  * moves the record on to state 1 (f08 = 1). What kind 0x48 is has not been read, so the function keeps its func_ name. */
-void func_8010CDE4(u8 *hdr) {
-    StgRec *rec = (StgRec *)hdr;
+void func_8010CDE4(u8 *header) {
+    StgRec *parent = (StgRec *)header;
     StgRec *child;
-    StgRec *target;
-    s8 i; /* the child being made: 0 or 1; stays a signed byte: the asm truncates the incremented counter with sll 24 / sra 24 (0x8010CF20-24), and widening it to s32 changes 48 differing lines and the size, 404 -> 388 B (formlint) */
+    StgRec *linked;
+    s8 child_index; /* the child being made: 0 or 1; stays a signed byte: the asm truncates the incremented counter with sll 24 / sra 24 (0x8010CF20-24), and widening it to s32 changes 48 differing lines and the size, 404 -> 388 B (formlint) */
 
-    rec->f00 |= 2;
-    rec->f54 = 0;
-    rec->f58 = 0;
-    func_8002F9C4((u8 *)rec, 0);
-    rec->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is set again below */
-    rec->f15E = 0x4210;
-    rec->f78 = 0;
-    rec->fAC = 0;
-    func_800322A8((u8 *)rec, 0, 0);
-    for (i = 0; i < 2; i++) {
+    parent->f00 |= 2;
+    parent->f54 = 0;
+    parent->f58 = 0;
+    func_8002F9C4((u8 *)parent, 0);
+    parent->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(parent, 0x200, 0); /* f15E is set again below */
+    parent->f15E = 0x4210;
+    parent->f78 = 0;
+    parent->fAC = 0;
+    func_800322A8((u8 *)parent, 0, 0);
+    for (child_index = 0; child_index < 2; child_index++) {
         child = (StgRec *)func_80031418();
         if (child != 0) {
             /* child->f01 is read in each branch: a local holding it is 8 bytes shorter (404 -> 396 B) */
-            if (i == 0) {
-                rec->f0D = child->f01;
+            if (child_index == 0) {
+                parent->f0D = child->f01;
             } else {
-                rec->f0E = child->f01;
+                parent->f0E = child->f01;
             }
             child->f00 = 1;
             child->f02 = 0x48;
-            child->f03 = i;
+            child->f03 = child_index;
             child->f04 = 0;
             child->f05 = 0;
-            child->f56 = rec->f56;
-            child->f0C = rec->f0C;
-            child->f0D = rec->f01;
+            child->f56 = parent->f56;
+            child->f0C = parent->f0C;
+            child->f0D = parent->f01;
             child->f0E = 0;
             child->f0F = 0;
-            memcpy(&child->pos, (u8 *)rec + ((u32)(s32)i << 3) + 0x188, sizeof(child->pos));
+            memcpy(&child->pos, (u8 *)parent + ((u32)(s32)child_index << 3) + 0x188, sizeof(child->pos));
             child->f1C = (u32)(s32)child->pos.x << 16;
             child->f20 = (u32)(s32)child->pos.y << 16;
             child->f24 = (u32)(s32)child->pos.z << 16;
         }
     }
-    target = (StgRec *)func_80036294(rec->f0C);
-    target->f0D = rec->f0D;
-    target->f0E = rec->f0E;
-    rec->f08 = 1;
+    linked = (StgRec *)func_80036294(parent->f0C);
+    linked->f0D = parent->f0D;
+    linked->f0E = parent->f0E;
+    parent->f08 = 1;
 }
 
 /* Checks the primary linked record for nonnegative f6E, then steps
