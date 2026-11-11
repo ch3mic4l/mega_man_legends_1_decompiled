@@ -47,8 +47,12 @@ then stage the run folder in BOTH copies under the same name with the SAME proto
 flock'd lock, staging folder, `.owner` nonce, `mv -T`, lease, reconcile; one nonce for both sides), so every ownership guarantee above
 holds for the node's copy as it does for the share; the farm then places the one job (`any`: a lab machine or the node, whichever has
 room first; `local`: the node only). A node that cannot be used (its ssh or config fails, no home_root, not MODE local, offline) is
-said and the run goes on with `--where nfs`; with `--where local` that is exit 2 (no verdict). `--where nfs` is the old behaviour
-(the lab machines only; the node is not looked at).
+said and the run goes on with `--where nfs`; with `--where local` that is exit 2 (no verdict). The same holds when the node passes
+that check but staging its copy fails (its runs folder cannot be made or written, an upload or its ssh fails; the share is staged
+first): with `any` its partial creation is removed or reconciled at once (as in step 6), and only once that is confirmed clean is the
+fallback said and the already-staged share submitted with `--where nfs`; a path on the node it cannot resolve is kept and reported
+(exit 2, no submit). A creation whose shell is known to have ended (an exit status, not a lost reply) without making the node's runs
+folder made nothing there. `--where nfs` is the old behaviour (the lab machines only; the node is not looked at).
 
 A failed farm build fails this command (exit 1) with the last 60 lines of the job's build.log on stderr.
 
@@ -245,6 +249,7 @@ class Side:
         self.lock = f"{runs}/.{name}.lock"     # the creation's flock, and its record: line 1 = nonce (or `closed`), then `made`
         self.staging = f"{runs}/.{name}.stage"   # made, given OWNER, then renamed to self.dir in one step
         self.creating = self.created = False
+        self.ended = False      # the creation command's shell is known to have exited (a definite exit status, not a lost or timed-out reply)
 
 
 class Build:
@@ -310,6 +315,25 @@ class Build:
         self.node = Side(node.rem, node.runs_dir, self.name, f" on {node.name}")
         say(f"the node {node.name} takes the job from its own copy ({node.runs_dir}); the run folder goes to both copies; --where {self.where}")
 
+    def drop_node(self, e):
+        """The node passed setup_node() but staging its copy failed (its runs folder cannot be made or written, an upload or its ssh failed):
+        FarmError `e`. `local` keeps that a farm error (exit 2). `any` settles the node's partial creation now (remove_created() of a made
+        folder, reconcile() of a lost or failed creation) and, only when that is confirmed clean, forgets the node's copy and goes on with
+        `--where nfs` from the share's copy (already staged). A path on the node it cannot resolve keeps the node's Side as it is (cleanup()
+        tries it again and reports it: never PASS) and is exit 2, saying why. A signal during this cleanup is Cancelled as anywhere else."""
+        if self.where == "local":
+            raise e
+        node = self.node
+        problems = self.remove_created(node) if node.created else self.reconcile(node) if node.creating else []
+        if problems:
+            raise ff.FarmError(f"the node {self.a.node_name} failed after its check ({e}), and its partial run folder is not confirmed "
+                               f"cleaned ({'; '.join(problems)}): not going on with --where nfs while a path on it is unresolved") from e
+        node.creating = node.created = False
+        self.node = None
+        self.where = "nfs"
+        say(f"the node {self.a.node_name} cannot take this run after all ({e}); its copy is cleaned; going on with --where nfs "
+            f"(the lab machines) from the share's copy")
+
     def expire_stale(self):
         """Delete .pcb- creation locks and staging folders older than 12 h (no job ever runs in them), and pcb- folders older than 12 h
         that no farm job uses (a run killed with SIGKILL leaves one), in the container's share and in the node's copy. Which run folders are
@@ -364,6 +388,7 @@ class Build:
                                      f" && [ ! -s {lk} ] && [ ! -e {sg} ] && [ ! -e {d} ] && echo {self.nonce} >&9 && mkdir -- {sg} && echo made >&9"
                                      f" && printf '%s\\n' {self.nonce} > {sg}/{OWNER} && mv -T -- {sg} {d} && cd -- {d}"
                                      f" && [ \"$(cat -- {OWNER})\" = {self.nonce} ] && pwd -P", timeout=60)
+        side.ended = rc not in (-1, 255)           # ssh gave the command's own exit status: nothing of it still runs there
         if rc != 0 or out.strip() != side.dir:
             raise ff.FarmError(f"cannot create the run folder {side.dir}{side.on} (exit {rc}): {(err or out).strip()[:200]}")
         side.created = True
@@ -571,10 +596,13 @@ class Build:
         otherwise; the run folder is deleted only when its OWNER holds this run's nonce. Removed and foreign paths are said; a creation that
         still holds the lock, an unresolved ownership or a path that would not go is a cleanup problem (kept; expire_stale() of a later run
         deletes the leftovers after STALE_MIN minutes). The lock goes once the nonce's creation is settled and nothing is left; a lock whose
-        rm fails or that is still there afterwards is a cleanup problem too. -> problems."""
+        rm fails or that is still there afterwards is a cleanup problem too. A creation known to have ended (`ended`) whose parent folder does
+        not exist made nothing: said, no problem (the parent is not made just to close a lock no creation can reach). -> problems."""
         lk, sg, d = (ff.q(os.path.basename(x)) for x in (side.lock, side.staging, side.dir))
         n, on = self.nonce, side.on
-        script = (f"mkdir -p -- {ff.q(side.runs)} && cd -- {ff.q(side.runs)} || exit 3\n"
+        rd = ff.q(side.runs)
+        script = ((f"if [ ! -e {rd} ] && [ ! -L {rd} ]; then echo nodir; exit 0; fi\n" if side.ended else "")
+                  + f"mkdir -p -- {rd} && cd -- {rd} || exit 3\n"
                   f"exec 9>>{lk} || exit 3\n"
                   f"flock -w {self.LOCK_WAIT} 9 || {{ echo busy; exit 0; }}\n"
                   f"first=$(head -n 1 -- {lk}); made=\n"
@@ -592,6 +620,9 @@ class Build:
                   f"echo \"stage=$s dir=$r lock=$l\"\n")
         rc, out, err = side.rem.text(script, timeout=self.LOCK_WAIT + 300)
         what = out.strip()
+        if rc == 0 and what == "nodir":
+            say(f"the creation of {side.dir}{on} ended without making {side.runs}: nothing of it to delete")
+            return []
         if rc == 0 and what == "busy":
             return [f"run folder {side.dir}{on}: ownership unresolved: its creation command still held {side.lock} after {self.LOCK_WAIT} s "
                     f"(whatever it makes is kept; expire_stale() deletes it after {STALE_MIN} min)"]
@@ -621,6 +652,7 @@ class Build:
 
     def run(self, zstd):
         deadline_at = time.monotonic() + self.a.deadline
+        first = None
         work = self.root / WORK
         work.mkdir(parents=True, exist_ok=True)
         try:
@@ -631,8 +663,12 @@ class Build:
             jobsh.write_text(job_script())
             say(f"{self.rev[:12]}: packed {nfiles} files ({nbytes / 1e6:.1f} MB); uploading to {self.dir}" + (f" and {self.node.dir}{self.node.on}" if self.node else ""))
             self.expire_stale()
-            for side in self.sides():
-                self.stage(side, pack, jobsh)
+            self.stage(self.nfs, pack, jobsh)
+            if self.node:
+                try:
+                    self.stage(self.node, pack, jobsh)
+                except ff.FarmError as e:
+                    self.drop_node(e)
             pack.unlink()
             say(f"job {self.submit()} submitted (key {self.key}, -c {self.a.cpus} -m {self.a.mem} -t {self.a.time} --where {self.where}); waiting")
             if self.a.local_in_window:
@@ -643,12 +679,15 @@ class Build:
             nprog, wall, peak = st[1], st[2], int(st[3]) // (1 << 20)
             say(f"build/pc {st[4]}, build/pc-san {st[5]} (wall,user,sys s on the farm)")
             return f"PASS ({self.rev[:12]}: job {self.job} on {rec.get('node') or '?'}, {nprog} programs, build {wall} s wall, peak {peak} MB, fetched {fetched / 1e6:.1f} MB)"
+        except ff.FarmError as e:
+            first = e                       # a cleanup error below would replace it: its message keeps this one
+            raise
         finally:
             problems = self.cleanup()
             for p in problems:
                 say(p)
             if problems:
-                raise ff.FarmError("cleanup: " + "; ".join(problems))
+                raise ff.FarmError((f"{first}; then " if first else "") + "cleanup: " + "; ".join(problems))
 
 
 def local_build(root, reason):

@@ -184,7 +184,7 @@ class FakeFarm:
 
 class FakeRemote(ff.Remote):
     """ff.Remote with `run` replaced: `cd DIR && farm ARGS` goes to the fake farm, the rest runs with bash here. `node`: the node's own ssh
-    (never a farm command; its own `node_down`, `node_mkdir` and `node_rewrites`)."""
+    (never a farm command; its own `node_down`, `node_drop`, `node_mkdir` and `node_rewrites`)."""
 
     def __init__(self, fake, sig=None, node=False):
         super().__init__([], "fake", sig, lambda m: None)
@@ -195,6 +195,11 @@ class FakeRemote(ff.Remote):
         self.cmds.append(cmd)
         if self.node:
             assert not re.match(r"^cd \S+ && (for j in .*)?farm ", cmd), f"a farm command over the node's ssh: {cmd}"
+            for i, (pat, down_after) in enumerate(self.fake.node_drop):
+                if re.search(pat, cmd):          # the node's ssh drops on this command (once; it never ran there), and stays down if asked
+                    del self.fake.node_drop[i]
+                    self.fake.node_down = self.fake.node_down or down_after
+                    return 255, b"", "client_loop: send disconnect: Broken pipe"
             if self.fake.node_down:
                 return 255, b"", "ssh: connect to host 192.168.0.108 port 22: No route to host"
             return self.bash(cmd, stdin_path, self.fake.node_mkdir, self.fake.node_rewrites, self.fake.node_runs)
@@ -247,7 +252,7 @@ def env(tmp_path, monkeypatch):
     runs = (tmp_path / "runs").resolve()
     fake = FakeFarm(runs)
     fake.node_runs = (tmp_path / "nodehome/chris/ftruns").resolve()
-    fake.node_down, fake.node_mkdir, fake.node_rewrites = False, None, []
+    fake.node_down, fake.node_mkdir, fake.node_rewrites, fake.node_drop = False, None, [], []
     node_cfg = tmp_path / "node.json"
     made = {}
 
@@ -935,13 +940,120 @@ def test_the_stale_sweep_covers_the_nodes_copy(env, capsys):
     assert node_dirs(env) == [young.name]                    # under 12 h: kept
 
 
+def assert_fell_back_to_nfs(env, cap):
+    """One submit, with --where nfs (the job would have landed on chris-box with `any`), a PASS read from the share, both copies clean."""
+    assert "the node chris-box cannot take this run after all" in cap.err and "going on with --where nfs" in cap.err
+    assert [s[s.index("--where") + 1] for s in submits(env)] == ["nfs"]
+    assert env["fake"].node_staged == [False]
+    assert re.search(r"^pc-farm-build: PASS \(000000000000: job job0001 on big-box, 2 programs", cap.out, re.M)
+    assert (env["tree"] / "build/pc/pc_selftest").read_text() == "#!/bin/sh\necho build/pc/pc_selftest\n"
+    assert re.search(r"deleted the run folder \S+ and its lock \(the share\)", cap.err)
+    assert run_dirs(env) == [] and node_dirs(env) == []
+
+
 @needs_zstd
-def test_a_lost_mkdir_reply_on_the_node_is_reconciled_on_the_node(env, capsys):
+def test_a_lost_mkdir_reply_on_the_node_is_reconciled_then_goes_on_with_nfs(env, capsys):
     env["node_ok"]()
+    env["fake"].any_lands = "chris-box"
     env["fake"].node_mkdir = "lost"
-    assert env["main"]() == 2
+    assert env["main"]() == 0
     cap = capsys.readouterr()
     assert re.search(r"the mkdir reply was lost, but the run folder was made: deleted \S+ on chris-box", cap.err)
+    assert_fell_back_to_nfs(env, cap)
+
+
+@needs_zstd
+@pytest.mark.parametrize("case", ["runs folder not writable", "stage mkdir fails"])
+def test_a_node_mkdir_failure_after_the_probe_goes_on_with_nfs(env, capsys, case):
+    env["node_ok"]()
+    env["fake"].any_lands = "chris-box"
+    parent = env["node_runs"].parent
+    if case == "runs folder not writable":          # the probe passes (it reads only the config); `mkdir -p` of the runs folder fails
+        if os.geteuid() == 0:
+            pytest.skip("root ignores the mode")
+        parent.mkdir(parents=True)
+        parent.chmod(0o555)
+    else:                                           # the runs folder is there, the staging folder's mkdir fails (a full disk)
+        env["fake"].node_rewrites = [(r"mkdir -- (\.pcb-\S+\.stage)", "false")]
+    try:
+        assert env["main"]() == 0
+    finally:
+        parent.chmod(0o755) if parent.exists() else None
+    cap = capsys.readouterr()
+    assert "cannot create the run folder" in cap.err and "on chris-box" in cap.err
+    if case == "runs folder not writable":
+        assert re.search(r"the creation of \S+ on chris-box ended without making \S+: nothing of it to delete", cap.err)
+        assert not env["node_runs"].exists()
+    assert_fell_back_to_nfs(env, cap)
+
+
+@needs_zstd
+@pytest.mark.parametrize("case", ["write fails", "ssh drops"])
+def test_a_node_upload_failure_after_the_probe_goes_on_with_nfs(env, capsys, case):
+    env["node_ok"]()
+    env["fake"].any_lands = "chris-box"
+    if case == "write fails":
+        env["fake"].node_rewrites = [(r"cat > src\.tar\.zst\.part", "false")]
+    else:
+        env["fake"].node_drop = [(r"cat > src\.tar\.zst\.part", False)]
+    assert env["main"]() == 0
+    cap = capsys.readouterr()
+    assert "cannot upload src.tar.zst on chris-box" in cap.err
+    assert re.search(r"deleted the run folder \S+ and its lock on chris-box", cap.err)
+    assert_fell_back_to_nfs(env, cap)
+
+
+@needs_zstd
+@pytest.mark.parametrize("case", ["lost mkdir, rm fails", "upload fails, ssh gone"])
+def test_a_node_failure_whose_cleanup_is_not_confirmed_is_exit_2_with_no_submit(env, capsys, case):
+    env["node_ok"]()
+    if case == "lost mkdir, rm fails":
+        env["fake"].node_mkdir = "lost"
+        env["fake"].node_rewrites = [(r"if rm -rf -- (\S+) &&", r"if true &&")]
+    else:
+        env["fake"].node_drop = [(r"cat > src\.tar\.zst\.part", True)]
+    assert env["main"]() == 2
+    cap = capsys.readouterr()
+    assert "its partial run folder is not confirmed cleaned" in cap.err and "not going on with --where nfs" in cap.err
+    assert "going on with --where nfs (the lab machines)" not in cap.err
+    assert "pc-farm-build: no verdict" in cap.out and "PASS" not in cap.out
+    assert submits(env) == []
+    assert run_dirs(env) == []                               # the share's copy is still cleaned
+    assert len([n for n in node_dirs(env) if n.startswith("pcb-")]) == 1     # kept and reported (cleanup() tried it again), never said deleted
+    if case == "lost mkdir, rm fails":
+        assert re.search(r"cleanup: .*run folder \S+ on chris-box still exists after rm -rf", cap.err)
+    else:
+        assert re.search(r"cleanup: .*run folder \S+ on chris-box and its lock not confirmed removed", cap.err)
+    assert not re.search(r"deleted the run folder \S+ and its lock on chris-box", cap.err)
+
+
+@needs_zstd
+def test_where_local_with_a_node_upload_failure_is_exit_2(env, capsys):
+    env["node_ok"]()
+    env["fake"].node_rewrites = [(r"cat > src\.tar\.zst\.part", "false")]
+    assert env["main"]("--where", "local") == 2
+    cap = capsys.readouterr()
+    assert "cannot upload src.tar.zst on chris-box" in cap.err and "going on with --where nfs" not in cap.err
+    assert "pc-farm-build: no verdict" in cap.out
+    assert submits(env) == [] and run_dirs(env) == [] and node_dirs(env) == []
+
+
+@needs_zstd
+def test_ctrl_c_during_the_nodes_fallback_cleanup_cancels_with_no_submit(env, capsys, monkeypatch):
+    env["node_ok"]()
+    env["fake"].node_rewrites = [(r"cat > src\.tar\.zst\.part", "false")]
+    real, calls = pfb.Build.remove_created, []
+
+    def remove_created(self, side):
+        calls.append(side.on)
+        if len(calls) == 1:                         # the signal arrives as drop_node() starts the node's cleanup
+            raise ff.Cancelled()
+        return real(self, side)
+    monkeypatch.setattr(pfb.Build, "remove_created", remove_created)
+    assert env["main"]() == 130
+    cap = capsys.readouterr()
+    assert calls[0] == " on chris-box" and " on chris-box" in calls[1:]     # cleanup() removed the node's copy after the signal
+    assert "going on with --where nfs" not in cap.err
     assert submits(env) == [] and run_dirs(env) == [] and node_dirs(env) == []
 
 
