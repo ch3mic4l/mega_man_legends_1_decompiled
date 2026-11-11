@@ -603,10 +603,7 @@ PS1_LAYOUT(St08AnimTail, 0x14);
  * motion words, sets scale 0x200 and colour 0x4210, copies position and rotation
  * to their saved copies and the position to both fixed-point copies, starts
  * animation D_80113B1C[0], points f10 at D_80113B24 and advances to state 1. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the St08Words70 view over f74 + pad75 has no ruling, and st08 gives no real field (+0x74 is only cleared as a word, never read as one; +0x75..0x77 are never touched); kept as the PC body, the PS1 build is INCLUDE_ASM. */
 void Stg_init_animated_object(StgRec *rec) {
-    St08Words70 *words = (St08Words70 *)((u8 *)rec + 0x70); /* PS1-layout */
     St08AnimTail *tail = (St08AnimTail *)((u8 *)rec + 0x348); /* PS1-layout */
 
     rec->f00 |= 2;
@@ -620,8 +617,8 @@ void Stg_init_animated_object(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
     STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    words->w0 = 0;
-    words->w4 = 0;
+    STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
@@ -639,9 +636,6 @@ void Stg_init_animated_object(StgRec *rec) {
     tail->f0 = 0;
     rec->f08 = rec->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", Stg_init_animated_object);
-#endif
 
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_800C4C6C[];
