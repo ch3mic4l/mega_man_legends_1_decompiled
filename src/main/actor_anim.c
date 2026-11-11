@@ -135,7 +135,9 @@ void Actor_anim_select(void *rec, s32 unused, u32 anim_id, s32 entry_idx) {
     r->anim = anim;
     r->entry = entry;
     r->id = anim_id;
-    r->first = *PS1_P(u32, entry);
+    /* The original unconditionally reads the entry, including address zero
+     * during Cardon's front-door scene (animation 0x80). That is low RAM. */
+    r->first = *PS1_P_LOW(u32, entry);
 }
 
 typedef struct { u32 w[5]; } B20; /* the 20-byte rotation part of a MATRIX, copied as five words */
