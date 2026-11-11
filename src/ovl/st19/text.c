@@ -2917,19 +2917,19 @@ s32 func_800302E4(u8 *, u8 *);
  * the original low-RAM position through effect_origin. */
 #ifdef NON_MATCHING
 void St19_fire_muzzle(StgRec *actor) {
-    s16 *shot_work = (s16 *)((u8 *)actor + 0x2E8); /* PS1-layout: st19's shot work, halfword rows at +0x68 and +0x70 indexed by the byte +0x366 */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgRec *piece;
     StgRec *effect_origin;
     StgFx *effect;
     s32 muzzle_index;
     s32 remaining;
+    s32 muzzle_angle;
 
     /* NEEDED: separate selector reads, 22 lines, 552 vs 540 B when cached. */
     if (*(s8 *)&actor->f366 == 0) {
-        remaining = shot_work[0x38];
+        remaining = actor->f354.z;
     } else if (*(s8 *)&actor->f366 == 1) {
-        remaining = shot_work[0x39];
+        remaining = actor->f354.w;
     } else {
         return;
     }
@@ -2940,7 +2940,7 @@ void St19_fire_muzzle(StgRec *actor) {
         return;
     }
     muzzle_index = 4;
-    if (*(s8 *)((u8 *)shot_work + 0x7E) /* PS1-layout */ != 0) {
+    if (*(s8 *)&actor->f366 != 0) {
         muzzle_index = 7;
     }
     piece = (StgRec *)func_80031518();
@@ -2956,7 +2956,10 @@ void St19_fire_muzzle(StgRec *actor) {
         ((StgMove *)piece)->fix.x = (u32)(s32)piece->pos.x << 16;
         ((StgMove *)piece)->fix.y = (u32)(s32)piece->pos.y << 16;
         ((StgMove *)piece)->fix.z = (u32)(s32)piece->pos.z << 16;
-        func_8002FFC4((s16 *)&piece->pos, (s32 *)&((StgMove *)piece)->fix, (actor->f56 + shot_work[0x34 + *(s8 *)((u8 *)shot_work + 0x7E) /* PS1-layout */]) & 0xFFF, 0x770, 0, 0);
+        /* The selector is reloaded here (lb); it is 0 or 1 (checked above, the calls between do not write it): the angle halfword
+         * is f350 for muzzle 0 and f352 for muzzle 1 (lh). */
+        muzzle_angle = *(s8 *)&actor->f366 == 0 ? actor->f350 : (s16)actor->f352;
+        func_8002FFC4(((StgMotionArr *)piece)->pos.values, ((StgMotionArr *)piece)->fix.values, (actor->f56 + muzzle_angle) & 0xFFF, 0x770, 0, 0); /* PS1-layout: three halfwords from 0x14, three words from 0x1C */
         func_800302E4((u8 *)&player->pos, (u8 *)&actor->f180[muzzle_index]);
         player->fC4.x = player->pos.x;
         player->fC4.y = player->pos.y;
@@ -2974,12 +2977,11 @@ void St19_fire_muzzle(StgRec *actor) {
         effect->f1E = effect_origin->pos.y;
         effect->f20 = effect_origin->pos.z;
     }
-    /* PS1-layout: bytes +0x7C..+0x7E of the shot work */
-    *(u8 *)((u8 *)shot_work + 0x7C) = 0x14; /* PS1-layout */
-    *(u8 *)((u8 *)shot_work + 0x7D) = 0; /* PS1-layout */
-    *(u8 *)((u8 *)shot_work + 0x7E) ^= 1; /* PS1-layout */
-    if (shot_work[0x38] <= 0 && shot_work[0x39] <= 0) {
-        *(s8 *)((u8 *)shot_work + 0x7E) = -1; /* PS1-layout */
+    *(u8 *)&actor->f364 = 0x14;
+    *(u8 *)((u8 *)actor + 0x365) = 0; /* PS1-layout */
+    *(u8 *)&actor->f366 ^= 1;
+    if (actor->f354.z <= 0 && actor->f354.w <= 0) {
+        *(s8 *)&actor->f366 = -1;
     }
 }
 #else
