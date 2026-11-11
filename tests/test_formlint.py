@@ -146,9 +146,19 @@ def test_reread_not_across_a_call_a_store_to_it_or_for_a_member_prefix():
 
 
 STG_MACROS = ("typedef struct { s16 f64; s16 f66; u8 b0; u8 b1; s32 v; Cx *next; u16 f15C; u16 f15E; } Sx;\n"
+              "typedef struct { u8 q0; u8 q1; u8 q2; u8 q3; s16 f64; u8 g2; u8 g3; u8 b0; u8 b1; s16 f66; s32 v; } Qx;\n"
               "#define STG_SET_HALF_PAIR(lo_field, hi_field, lo, hi) (*(u32 *)&(lo_field) = (u32)(lo) | ((u32)(hi) << 16))\n"
               "#define STG_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) (*(u16 *)&(lo_field) = (u16)((u32)(lo) | ((u32)(hi) << 8)))\n"
-              "#define STG_SET_SCALEZ_COLOUR(rec, z, colour) (*(u32 *)&(rec)->f15C = (u32)(z) | ((u32)(colour) << 16))\n")
+              "#define STG_SET_SCALEZ_COLOUR(rec, z, colour) (*(u32 *)&(rec)->f15C = (u32)(z) | ((u32)(colour) << 16))\n"
+              "#define PS1_SET_HALF_PAIR(lo_field, hi_field, lo, hi) (*(u32 *)&(lo_field) = (u32)(lo) | ((u32)(hi) << 16))\n"
+              "#define PS1_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) (*(u16 *)&(lo_field) = (u16)((u32)(lo) | ((u32)(hi) << 8)))\n"
+              "#define PS1_SET_BYTE_QUAD(f0, f1, f2, f3, v0, v1, v2, v3) (*(u32 *)&(f0) = (u32)(u8)(v0) | ((u32)(u8)(v1) << 8) | ((u32)(u8)(v2) << 16) | ((u32)(u8)(v3) << 24))\n"
+              "#define PS1_SET_HALF_BYTE_BYTE(h0, b2, b3, v0, v2, v3) (*(u32 *)&(h0) = (u32)(u16)(v0) | ((u32)(u8)(v2) << 16) | ((u32)(u8)(v3) << 24))\n"
+              "#define PS1_SET_HALF_PAIR_WORD(lo_field, hi_field, word) (*(u32 *)&(lo_field) = (u32)(word))\n"
+              "#define STG_SET_BYTE_PAIR_HALF(lo_field, hi_field, half) (*(u16 *)&(lo_field) = (u16)(half))\n"
+              "#define STG_SET_BYTE_BYTE_HALF(b0, b1, h2, v0, v1, v2) (*(u32 *)&(b0) = (u32)(u8)(v0) | ((u32)(u8)(v1) << 8) | ((u32)(u16)(v2) << 16))\n"
+              "#define PS1_GET_BYTE_PAIR_HALF(lo, hi) (*(u16 *)&(lo))\n"
+              "#define STG_GET_BYTE_PAIR_HALF(lo, hi) (*(u16 *)&(lo))\n")
 
 
 def macro_src(body, head="void f(Sx *r, s32 a)"):
@@ -179,6 +189,57 @@ def test_reread_macro_lvalues_are_no_reads(body):
 def test_reread_macro_lvalue_is_a_store_between_reads():
     body = "    s32 x;\n    x = r->f64;\n    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);\n    x += r->f64;"
     assert formlint.rereads(macro_src(body)) == []
+
+
+# include/ps1ops.h's names (m7-d16main1): the same lvalue arguments, outside the stage overlays
+PS1_TWICE = "    PS1_SET_BYTE_PAIR(r->b0, r->b1, 0, 0);\n    r->v = 0;\n    PS1_SET_BYTE_PAIR(r->b0, r->b1, 0, 0);"
+
+
+def test_reread_ps1_macro_lvalues_were_a_false_positive(monkeypatch):
+    monkeypatch.setattr(formlint, "LVALUE_MACRO_RE", re.compile(r"(?!)"))
+    assert sorted(descs(formlint.rereads(macro_src(PS1_TWICE)))) == ["reread `r->b0` x2 cached in a new local of the field's own type",
+                                                                     "reread `r->b1` x2 cached in a new local of the field's own type"]
+
+
+@pytest.mark.parametrize("body", [
+    PS1_TWICE,
+    "    PS1_SET_HALF_PAIR(r->f64, r->f66, 0, 0);\n    r->v = 0;\n    PS1_SET_HALF_PAIR(r->f64, r->f66, 0, 0);",
+    "    PS1_SET_HALF_PAIR(r->next->x, r->next->y, 0, 0);",
+])
+def test_reread_ps1_macro_lvalues_are_no_reads(body):
+    assert formlint.rereads(macro_src(body)) == []
+
+
+def test_reread_ps1_macro_lvalue_is_a_store_between_reads():
+    body = "    s32 x;\n    x = r->b0;\n    PS1_SET_BYTE_PAIR(r->b0, r->b1, 0, 0);\n    x += r->b0;"
+    assert formlint.rereads(macro_src(body)) == []
+
+
+# the four-field and computed-pair macros (m7-d16macros1): every field argument is a store, the value argument a read
+NEW_TWICE = [
+    "    PS1_SET_BYTE_QUAD(r->q0, r->q1, r->q2, r->q3, 0, 0, 0, 0);\n    r->v = 0;\n    PS1_SET_BYTE_QUAD(r->q0, r->q1, r->q2, r->q3, 1, 0, 0, 0);",
+    "    PS1_SET_HALF_BYTE_BYTE(r->f64, r->g2, r->g3, 0, 0, 0);\n    r->v = 0;\n    PS1_SET_HALF_BYTE_BYTE(r->f64, r->g2, r->g3, 1, 0, 0);",
+    "    STG_SET_BYTE_BYTE_HALF(r->b0, r->b1, r->f66, 0, 0, 0);\n    r->v = 0;\n    STG_SET_BYTE_BYTE_HALF(r->b0, r->b1, r->f66, 1, 0, 0);",
+    "    PS1_SET_HALF_PAIR_WORD(r->f64, r->f66, a);\n    r->v = 0;\n    PS1_SET_HALF_PAIR_WORD(r->f64, r->f66, a + 1);",
+    "    STG_SET_BYTE_PAIR_HALF(r->b0, r->b1, a);\n    r->v = 0;\n    STG_SET_BYTE_PAIR_HALF(r->b0, r->b1, a);",
+]
+
+
+@pytest.mark.parametrize("body", NEW_TWICE)
+def test_reread_new_macro_lvalues_were_a_false_positive(monkeypatch, body):
+    monkeypatch.setattr(formlint, "LVALUE_MACRO_RE", re.compile(r"(?!)"))
+    assert formlint.rereads(macro_src(body, head="void f(Qx *r, s32 a)")) != []
+
+
+@pytest.mark.parametrize("body", NEW_TWICE)
+def test_reread_new_macro_lvalues_are_no_reads(body):
+    assert formlint.rereads(macro_src(body, head="void f(Qx *r, s32 a)")) == []
+
+
+def test_reread_computed_pair_value_is_a_read():
+    body = "    s32 x;\n    x = r->v;\n    PS1_SET_HALF_PAIR_WORD(r->f64, r->f66, r->v);"
+    assert descs(formlint.rereads(macro_src(body, head="void f(Qx *r, s32 a)"))) == [
+        "reread `r->v` x2 cached in a new local of the field's own type"]
 
 
 @pytest.mark.parametrize("call", [
@@ -838,3 +899,21 @@ def test_render_names_a_variant_that_matches_alone_only():
     job.results = [(v, {"status": "alone"})]
     lines, bad = formlint.render(job, False)
     assert bad == 0 and "ALONE ONLY" in lines[1] and "0 PLAIN MATCHES" in lines[0]
+
+
+# the byte-pair read (ruling 2026-11-10, question 31): its fields are never cached (the PS1 form loads through the first one's address)
+GET_TWICE = "    s32 x;\n    x = STG_GET_BYTE_PAIR_HALF(r->b0, r->b1) & 0x1F;\n    x += PS1_GET_BYTE_PAIR_HALF(r->b0, r->b1) & 0x3F;\n    r->v = x;"
+
+
+def test_reread_pair_read_fields_were_a_false_positive(monkeypatch):
+    monkeypatch.setattr(formlint, "LVALUE_MACRO_RE", re.compile(r"(?!)"))
+    assert formlint.rereads(macro_src(GET_TWICE)) != []
+
+
+def test_reread_pair_read_fields_are_not_cached():
+    assert formlint.rereads(macro_src(GET_TWICE)) == []
+
+
+def test_reread_pair_read_leaves_plain_reads_of_the_same_field():
+    body = "    s32 x;\n    x = r->b0;\n    x += STG_GET_BYTE_PAIR_HALF(r->b0, r->b1);\n    x += r->b0;\n    r->v = x;"
+    assert descs(formlint.rereads(macro_src(body))) == ["reread `r->b0` x2 cached in a new local of the field's own type"]

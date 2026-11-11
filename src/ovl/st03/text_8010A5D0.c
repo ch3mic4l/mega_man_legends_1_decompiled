@@ -273,24 +273,23 @@ void func_8010A5D0(StgRec *rec) {
 extern u32 D_8011706C[];
 void func_80051B68(u8 *, s32, s32, u32);
 
-/* Per-frame update of a stage record: fAD = fAC; pos2/fix2/rot2 = pos/fix/rot (previous-frame copies); f15E = 0x4210; the halfword at +0x34A = rand();
- * then calls the handler that the table D_8011706C holds at f09. When mask 0x01 of the StgSub flags at +0x348 is set, f09 and the halfword at state (state and f0B) are cleared and
- * mask 0x01 is dropped. Then, if fAC changed since the copy: func_800322A8(rec, fAC, 0), else func_80032488(rec). With f00 mask 0x02 set: func_8002C8CC(rec, 0x30, 0x200, 0).
- * Ends with func_80051B68(rec, 1, -1, 0). */
+/* Per-frame update of an st03 record: saves pos/fix/rot as pos2/fix2/rot2, seeds sub.f2/sub.cnt with rand() and runs the
+ * f09 handler of D_8011706C; sub.flags mask 0x01 resets f09, state and f0B and is dropped. Then restarts the animation when fAC
+ * changed (else func_80032488), calls func_8002C8CC when f00 mask 0x02 is set, and ends with func_80051B68(rec, 1, -1, 0). */
 void func_8010A788(StgRec *rec) {
-    u8 anim;
+    u8 anim; /* NEEDED: u8 (fAC is a byte); a u32 or s32 local is 2 differing lines (formlint) */
 
-    rec->fAD = (u8) rec->fAC;
+    rec->fAD = rec->fAC;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
-    *(s16 *)((u8 *)rec + 0x34A) = rand(); /* PS1-layout */
+    STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand());
     PS1_FN(StgFn, D_8011706C[rec->f09])(rec);
-    if (((StgSub *)((u8 *)rec + 0x348))->flags & 1) { /* PS1-layout: StgSub view at +0x348 */
+    if (rec->sub.flags & 1) {
         rec->f09 = 0;
-        *(u16 *)&rec->state = 0;
-        ((StgSub *)((u8 *)rec + 0x348))->flags = ((StgSub *)((u8 *)rec + 0x348))->flags & 0xFFFE; /* PS1-layout: StgSub view at +0x348 */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+        rec->sub.flags = rec->sub.flags & 0xFFFE;
     }
     anim = rec->fAC;
     if (rec->fAD != anim) {

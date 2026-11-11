@@ -939,8 +939,10 @@ the caller). Two slots leak per event; LuaJIT's stack ends at `LUAI_MAXSTACK` = 
 callbacks and do not leak (the probe's breakpoints run hundreds of thousands of times). **Workaround, in our code:** `redux/vsync_rotate.lua` (loaded by
 `boot_smoke.lua`) gives the probes `MML_SMOKE.vsync_listener(fn)`: the listeners are removed and created again, in the same order, every 8,192 events
 (`MML_SMOKE_VSYNC_ROTATE` changes it), from the main-loop store breakpoint's handler (CPU side, never inside an event: removing the running listener would free it
-under Redux's dispatch loop). A fresh listener has a fresh coroutine and an empty stack. `boot_smoke.lua` and `jev_probe.lua` use it; the other probes
-(`frame_probe`, `fncov_probe`, ...) still register plain listeners and would die the same way past 32,750 frames (none runs that long). No upstream report
+under Redux's dispatch loop). A fresh listener has a fresh coroutine and an empty stack. `boot_smoke.lua`, `jev_probe.lua`, `frame_probe.lua` and `libsnd_probe.lua` use it
+(the last two since D9 R5: the long stage-music recording's libsnd probe died of `stack overflow` at vsync ~21,800, earlier than a lone listener
+would, then `An unknown exception occured.`); the other probes (`fncov_probe`, `kernel_probe`, ...) still register plain listeners and would die
+the same way on a long run (none runs that long). No upstream report
 (user decision: they decide). Test: `tests/test_redux_vsync_rotate.py` (the helper under real LuaJIT with an event bus that leaks the same two slots a
 listener: the plain listener dies at event 32,751, the rotated ones run 100,000 events in order). Proof on Redux:
 *Reproduced* with the cheapest real script (no Jev, no network): `replay build/pc/jev/rt-3/script.txt --backend redux --from-pass 4500 --step 500 --end-pass 17500`

@@ -887,7 +887,7 @@ void func_8010FE24(ObjHdr *obj) {
     *(Quad4 *)((u8 *)obj + 0x34) = *(Quad4 *)((u8 *)obj + 0x1C); /* PS1-layout */
     *(Bytes8 *)((u8 *)obj + 0x5C) = *(Bytes8 *)((u8 *)obj + 0x54); /* PS1-layout */
     ((StgRec *)obj)->fB4 = 0x808080;
-    *(s16 *)((u8 *)obj + 0xBE) = rand(); /* PS1-layout */
+    ((StgRec *)obj)->fBE = rand();
     PS1_FN(StgFn, D_801171E4[((StgRec *)obj)->f08])((StgRec *)obj);
     RotMatrix((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)obj + 0x8C)); /* PS1-layout */
     scale[0] = 0x200;
@@ -913,8 +913,8 @@ void func_8010FF4C(StgRec *obj) {
     *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)((u8 *)obj + 0x14); /* PS1-layout */
     obj->f54 = 0;
     obj->f58 = 0;
-    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
+    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
     func_8002F9C4((u8 *)obj, &zero);
     obj->f6E = 0x400;
     *(u16 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout */
@@ -923,21 +923,21 @@ void func_8010FF4C(StgRec *obj) {
     case 0:
         obj->f08 = 1;
         obj->f09 = 0;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         break;
     case 1:
         obj->f08 = 1;
         obj->f09 = 1;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         break;
     case 2:
         obj->f08 = 1;
         obj->f09 = 1;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         break;
     }
     obj->fB4 = 0x808080;
-    *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
     RotMatrix((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)obj + 0x8C)); /* PS1-layout */
     scale[0] = 0x200;
     scale[1] = 0x200;
@@ -957,7 +957,7 @@ void func_8011006C(StgRec *obj) {
     if (*(u16 *)&obj->fBC & 2) {
         func_800341BC((u8 *)obj + 0x14, 0x30, 0, 0x8000, obj->f01, flags, 0x500000A, 0, 0x80); /* PS1-layout */
     }
-    *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout: fBC and fC0 together */
+    STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
@@ -1117,11 +1117,11 @@ void func_801105B8(StgRec *rec) {
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
     old_f00 = rec->f00;
     low_f0C = (u8)rec->f0C; /* (u8) kept: without it 1 differing line */
-    *(u32 *)((u8 *)rec + 0x54) = 0; /* PS1-layout: the words at 0x54, 0x58, 0x44, 0x48 */
-    *(u32 *)((u8 *)rec + 0x58) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f54, rec->f56, 0, 0);
+    STG_SET_HALF_PAIR(rec->f58, rec->f5A, 0, 0);
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     rec->f70 = 0;
     *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
     rec->f54 = 0;
@@ -1142,7 +1142,7 @@ void func_801105B8(StgRec *rec) {
     rec->f10 = 0;
     rec->f08 = 1;
     rec->f09 = 0;
-    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     rec->fB4 = 0x808080;
 }
 
@@ -1366,9 +1366,9 @@ void func_80110D70(u8 *h) {
     rec->f54 = 0;
     rec->f56 = 0;
     rec->f58 = 0;
-    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     rec->f70 = 0;
     *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
     rec->f4C = 2;

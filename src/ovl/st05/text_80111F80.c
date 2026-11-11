@@ -427,13 +427,14 @@ extern u32 D_80138080;
  * +0xA is cleared and bit 0 of the flags too. The two counters at sub-record +0xA and +0x38 count down to 0. */
 void func_80111F80(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
-    u8 state;
+    u32 state;
 
     if (func_800364B0((u8 *)obj + 0x34C /* PS1-layout */, (u8 *)obj, obj->f56)) {
         sub->flags |= 0x100;
     } else {
         sub->flags &= 0xFEFF;
     }
+    /* NEEDED (formlint): f09 read here and by the switch below; cached, 33 differing lines, size 460 -> 464 B. */
     PS1_FN(StgFn, D_80131398[obj->f09])(obj);
     if (sub->flags & 1) {
         switch (obj->f09) {

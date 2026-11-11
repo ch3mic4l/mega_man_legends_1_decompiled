@@ -1,5 +1,6 @@
 #include "common.h"
 #include "ps1ptr.h"
+#include "ps1ops.h"
 #include "psyq/libapi.h"
 #include "psyq/libcard.h"
 #include "psyq/libc.h"
@@ -256,7 +257,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_8006430C);
 
 /* Four pointers (PS1 addresses, kept as words) to one of two sets of data tables, chosen by the mode byte. */
 /* one word each: $gp-relative here; game_80043F34.c declares them unsized (absolute addressing), a compatible type */
-extern u32 D_80098844[1];
+extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u32 D_8009884C[1];
 extern u32 D_80098928[1];
 extern u32 D_8009892C[1];
@@ -266,12 +267,12 @@ extern s8 D_800C1B6B[]; /* one byte; incomplete array keeps absolute addressing 
 /* Points the four table pointers D_80098844, D_8009884C, D_80098928 and D_8009892C at one of two sets of data tables: the second set when Game_work's mode byte D_800C1B6B is 2, else the first. */
 void func_8006471C(void) {
     if (D_800C1B6B[0] == 2) {
-        D_80098844[0] = PS1_A(D_8008F060);
+        D_80098844 = PS1_A(D_8008F060);
         D_8009884C[0] = PS1_A(D_8008F200);
         D_80098928[0] = PS1_A(D_8008F260);
         D_8009892C[0] = PS1_A(D_8008F2E4);
     } else {
-        D_80098844[0] = PS1_A(D_8008EDC4);
+        D_80098844 = PS1_A(D_8008EDC4);
         D_8009884C[0] = PS1_A(D_8008EF64);
         D_80098928[0] = PS1_A(D_8008EFC4);
         D_8009892C[0] = PS1_A(D_8008F048);
@@ -754,10 +755,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065384);
 #endif
 
 /* The load's unpacker, the inverse of Save_image_build: copies the loaded image's fields (the ring's copy in Player_work's and the save's areas) back into
- * Game_work and the stage and mode bytes, in the order of the original (its loads are grouped by the compiler, not by the source); D_800C1B74's low
- * halfword is cleared after the word is stored, the two counters at +0x1B76 and +0x1B77 are zeroed when out of range (0x18, 6), the eight bytes at
+ * Game_work and the stage and mode bytes, in the order of the original (its loads are grouped by the compiler, not by the source); the request bytes
+ * D_800C1B74 / D_800C1B75 are cleared after the word is stored, the two counters at +0x1B76 and +0x1B77 are zeroed when out of range (0x18, 6), the eight bytes at
  * D_800C3560 come from D_800B5F70 unaligned, D_800C3570 is set to 2.
- * The word at +0x64 and the two counters are reached as Game_work fields (D_800C1B10 + offset), the low halfword through D_800C1B74: cc1
+ * The word at +0x64 and the two counters are reached as Game_work fields (D_800C1B10 + offset), the request bytes through D_800C1B74 / D_800C1B75: cc1
  * then gives each access its own lui, as the asm has it. With the symbols D_800C1B74 / D_800C1B76 / D_800C1B77 throughout cc1 keeps each
  * address in a register (58 differing lines); with the halfword also through D_800C1B10 + 0x64, 7. */
 extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
@@ -773,6 +774,7 @@ extern u8 D_800B5F44[], D_800B5F45[], D_800B5F46[], D_800B5F47[], D_800B5F48[], 
 extern u8 D_800B5F4E[], D_800B5F4F[], D_800B5FB0[], D_800B5FB1[], D_800B5FB4[], D_800B5FB5[], D_800B5FB6[], D_800B5FB7[];
 extern u8 D_800C1B62[], D_800C1B63[], D_800C1B65[], D_800C1B66[], D_800C1B68[], D_800C1B69[], D_800C1B6A[];
 extern u8 D_800C1B88[];
+extern u8 D_800C1B74[], D_800C1B75[]; /* Game_work +0x64 / +0x65, the timer set-up request bytes (scene.h): unsized, absolute at -G32 */
 extern s8 D_800C356D[];
 
 /* Restores the saved globals (D_800B5ED8.. and D_800B7AB0..) into Game_work and its neighbours,
@@ -813,8 +815,8 @@ void func_80065AA8(void) {
     D_800C1B8D[0] = D_800B5FB1[0];
     D_800C1B72[0] = D_800B5F82[0];
     *(s32 *)(D_800C1B10 + 0x64) = D_800B5F90[0]; /* PS1-layout: Game_work +0x64 */
-    PS1_ORDER(); /* PC only: the host compiler takes D_800C1B74 for an object other than D_800C1B10 and may swap the two stores (nothing on the PS1 build) */
-    *(u16 *)D_800C1B74 = 0; /* the low halfword of the word just stored (PS1-layout) */
+    PS1_ORDER(); /* PC only: the host compiler takes D_800C1B74 for an object other than D_800C1B10 and may swap the stores (nothing on the PS1 build) */
+    PS1_SET_BYTE_PAIR(D_800C1B74[0], D_800C1B75[0], 0, 0); /* the two request bytes (the low halfword of the word just stored), one halfword store on the PS1 */
     if (D_800C1B10[0x66] >= 0x18) { /* PS1-layout: the counters at +0x66 and +0x67 */
         D_800C1B10[0x66] = 0;
     }
@@ -1026,13 +1028,13 @@ s32 func_80066664(ScreenWork *w) {
     if (w->mode == 0) {
         w->state = 2;
         w->sub = 0;
-        *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: the step and the flag byte */
+        PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
         func_80067884();
         r = func_80066714(w);
     } else {
         w->state = 1;
         w->sub = 0;
-        *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout */
+        PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
         func_80067884();
         r = func_800666D8(w);
     }
@@ -1093,7 +1095,7 @@ s32 Card_choose_card(ScreenWork *w) {
             case 0:
             case 1:
                 w->sub = 1;
-                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+                PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
                 D_80098A48 = choice;
                 break;
             case 2:
@@ -1166,13 +1168,13 @@ s32 Card_load_slots(ScreenWork *w) {
                 break;
             case 2:
                 w->sub = 2;
-                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+                PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
                 return 0;
             case 3:
                 n_bad++;
                 if (n_bad == 5) {
                     w->sub = 3;
-                    *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+                    PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
                     return 0;
                 }
                 for (j = 0; j < 13; j++) {
@@ -1196,13 +1198,13 @@ s32 Card_load_slots(ScreenWork *w) {
                 break;
             case 5:
                 w->sub = 4;
-                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+                PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
                 return 0;
             }
         }
         if (w->state == 2 && n_missing == 5) {
             w->sub = 6;
-            *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+            PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
             return 0;
         }
         w->step++;
@@ -1213,13 +1215,13 @@ s32 Card_load_slots(ScreenWork *w) {
             w->step++;
         } else {
             w->sub = 5;
-            *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+            PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
         }
         break;
     case 3:
         if (D_80098A58[0] & 0x80000) {
             w->sub = 5;
-            *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+            PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
         }
         break;
     }
@@ -1245,7 +1247,7 @@ s32 func_80066D60(ScreenWork *w) {
     case 1:
         if (D_80098A58[0] & 0x80000) {
             w->sub = 0;
-            *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+            PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
         }
         break;
     }
@@ -1272,7 +1274,7 @@ s32 func_80066E48(ScreenWork *w) {
     case 1:
         if (D_80098A58[0] & 0x80000) {
             w->sub = 0;
-            *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+            PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
         }
         break;
     }
@@ -1315,7 +1317,7 @@ s32 func_80066F40(ScreenWork *w) {
                 w->step++;
             } else {
                 w->sub = 0;
-                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+                PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
             }
         } else if (w->wait != 0) {
             w->wait--;
@@ -1323,7 +1325,7 @@ s32 func_80066F40(ScreenWork *w) {
             w->wait = 0x1E;
             if (Card_probe(D_80098A48) == 0) {
                 w->sub = 2;
-                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+                PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
             }
         }
         break;
@@ -1350,7 +1352,7 @@ s32 func_80066F40(ScreenWork *w) {
             } else {
                 w->sub = 0;
             }
-            *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+            PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
         }
         break;
     }
@@ -1399,7 +1401,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
             D_80098A04 = sel;
             if ((sel & 0xFF) == 5) {
                 w->sub = 0;
-                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+                PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
                 func_8001A008(0x83, 1, 0);
                 break;
             }
@@ -1431,7 +1433,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
             w->wait = 0x1E;
             if (Card_probe(D_80098A48) == 0) {
                 w->sub = 2;
-                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+                PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
             }
         }
         break;
@@ -1440,7 +1442,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
         if (sel & 0x40000000) {
             if ((sel & 0xFF) != 0) {
                 w->sub = 5;
-                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+                PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
             } else {
                 if (w->state == 1) {
                     func_8005382C(3, D_8008CB2C[0], -1);
@@ -1459,7 +1461,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
             w->wait = 0x1E;
             if (Card_probe(D_80098A48) == 0) {
                 w->sub = 2;
-                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+                PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
             }
         }
         break;
@@ -1483,15 +1485,15 @@ s32 Card_slot_save_load(ScreenWork *w) {
                 break;
             case 1:
                 w->sub = 2;
-                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+                PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
                 return 0;
             case 2:
                 w->sub = 3;
-                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+                PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
                 return 0;
             case 4:
                 w->sub = 4;
-                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+                PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
                 return 0;
             case -1:
             default:
@@ -1504,7 +1506,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
     case 4:
         if (D_80098A58[0] & 0x80000) {
             w->sub = 0;
-            *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+            PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
         }
         break;
     case 10:
@@ -1521,7 +1523,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
                 break;
             case 1:
                 w->sub = 2;
-                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+                PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
                 return 0;
             case -1:
             case 3:
@@ -1531,7 +1533,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
                 break;
             case 4:
                 w->sub = 4;
-                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+                PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
                 return 0;
             }
         }
@@ -1564,7 +1566,7 @@ s32 func_8006779C(ScreenWork *w) {
     case 1:
         if (D_80098A58[0] & 0x80000) {
             w->sub = 0;
-            *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+            PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
         }
         break;
     }

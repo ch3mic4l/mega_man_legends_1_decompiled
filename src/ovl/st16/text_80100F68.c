@@ -105,9 +105,7 @@ extern u32 D_80103B04[];
 
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): state 0 sets f00 bit 2, calls func_8002F9C4,
  * sets f158 to 0x02000200, the f15C word to 0x200, f78 and f10 to 0 and f15E to 0x4210 and goes to state 1; state 1 waits;
- * state 2 copies the halfword at +0xE to the y position and runs D_80103B04[f09]. Every frame ends with func_800322A8 (0, 0). */
-/* FUNCTIONAL: the original reads f0E and f0F as one lhu into pos.y; the honest byte form gives two lbu and a shift (cast halfword reads refused 2026-11-03). */
-#ifdef NON_MATCHING
+ * state 2 copies f0E/f0F (one halfword read) to pos.y and runs D_80103B04[f09]. Every frame ends with func_800322A8 (0, 0). */
 void func_801010D4(ObjHdr *obj) {
     switch (((StgRec *)obj)->f08) {
     case 0:
@@ -123,7 +121,7 @@ void func_801010D4(ObjHdr *obj) {
     case 1:
         break;
     case 2:
-        ((StgRec *)obj)->pos.y = ((StgRec *)obj)->f0E | (u32)((StgRec *)obj)->f0F << 8;
+        ((StgRec *)obj)->pos.y = STG_GET_BYTE_PAIR_HALF(((StgRec *)obj)->f0E, ((StgRec *)obj)->f0F);
         PS1_FN(StgFn, D_80103B04[((StgRec *)obj)->f09])((StgRec *)obj);
         break;
     default:
@@ -131,9 +129,6 @@ void func_801010D4(ObjHdr *obj) {
     }
     func_800322A8((u8 *)obj, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_801010D4);
-#endif
 
 void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
@@ -416,13 +411,13 @@ void func_80101804(StgRec *r) {
         }
         break;
     case 2:
-        *(s16 *)((u8 *)r + 0xC) /* PS1-layout: the halfword over f0C/f0D */ = 0x46;
+        STG_SET_BYTE_PAIR(r->f0C, r->f0D, 0x46, 0);
         r->state++;
         break;
     case 3:
         *(s16 *)((u8 *)r + 0xC) /* PS1-layout */ -= 1;
         if (*(s16 *)((u8 *)r + 0xC) /* PS1-layout */ == 0) {
-            *(s16 *)((u8 *)r + 0xC) /* PS1-layout */ = 0x40;
+            STG_SET_BYTE_PAIR(r->f0C, r->f0D, 0x40, 0);
             D_8010E054 = PS1_A(func_80102CF4(PS1_A(r), 0x14A, 0xA, 0x244, 0));
             D_8010E058 = PS1_A(func_80102CF4(PS1_A(r), -0x14A, 0xA, 0x244, 0));
             r->state++;
@@ -435,14 +430,14 @@ void func_80101804(StgRec *r) {
             PS1_P(StgFx, D_8010E058)->f08 = 2;
             D_8010E054 = PS1_A(func_80102CF4(PS1_A(r), 0x14A, 0xA, 0x244, 1));
             D_8010E058 = PS1_A(func_80102CF4(PS1_A(r), -0x14A, 0xA, 0x244, 1));
-            *(s16 *)((u8 *)r + 0xC) /* PS1-layout */ = 0x20;
+            STG_SET_BYTE_PAIR(r->f0C, r->f0D, 0x20, 0);
             r->state++;
         }
         break;
     case 5:
         *(s16 *)((u8 *)r + 0xC) /* PS1-layout */ -= 1;
         if (*(s16 *)((u8 *)r + 0xC) /* PS1-layout */ == 0) {
-            *(s16 *)((u8 *)r + 0xC) /* PS1-layout */ = 0x28;
+            STG_SET_BYTE_PAIR(r->f0C, r->f0D, 0x28, 0);
             PS1_P(StgFx, D_8010E054)->f08 = 2;
             PS1_P(StgFx, D_8010E058)->f08 = 2;
             D_8010E054 = PS1_A(func_80102CF4(PS1_A(r), 0x14A, 0xA, 0x244, 2));
@@ -839,7 +834,7 @@ void func_8010244C(StgFx *fx) {
     *(u32 *)&fx->f38 = 0xA0000; /* PS1-layout: the word at 0x38 of the StgPos */
     fx->f26 = 0;
     fx->f34 = 0;
-    *(u32 *)((u8 *)fx + 0x3C) = 0xFFFF0000; /* PS1-layout: the word at 0x3C, the second half of f38 */
+    STG_SET_HALF_PAIR(fx->f38.z, fx->f38.w, 0, 0xffff);
     fx->f08++;
 }
 

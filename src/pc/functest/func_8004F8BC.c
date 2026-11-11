@@ -69,7 +69,7 @@ static s32 call(s16 *a0, s16 *a1, s32 m) {
     return func_8004F8BC(a0, a1, m);
 }
 
-static const WTest T = {"func_8004F8BC", call, model, 1, 0x8BC1u, 0x1Fu};
+static const WTest T = {"func_8004F8BC", call, model, 1, 0x8BC1u, 0x1Fu, 0};
 
 /* Rows: IN(mode, a x y z, b x y z, D0 D2 D4, FF, F0 F2 F4 F8 FA FC, C0 C2 C4), the result, the changes (CA/CB arg0/arg1 halfword i, CS scratchpad halfword, CF the FF byte).
  * The sentinel fill (0xA0.. in the area, 0xB0.. in the window) is everywhere else. */

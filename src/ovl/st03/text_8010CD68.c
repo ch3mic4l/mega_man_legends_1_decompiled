@@ -434,23 +434,24 @@ void func_8010D130(StgRec *rec) {
 
 extern u32 D_80117110[];
 
-/* The per-frame update of this stage's object record: keeps the animation (+0xAC) in +0xAD and the position, fix and rotation blocks in their
- * previous-frame copies, runs the handler of the state byte +9 (D_80117110), clears the sub-record's request bit 0 with a reset of the state,
- * then starts the animation when it changed (else func_80032488), and, when bit 1 of the flags is set, func_8002C8CC. */
+/* Per-frame update of an st03 record: saves pos/fix/rot as pos2/fix2/rot2, seeds sub.f2/sub.cnt with rand() and runs the
+ * f09 handler of D_80117110; sub.flags mask 0x01 resets state and f0B and is dropped (f09 is stored
+ * again only when it is 0, as in the original). Then restarts the animation when fAC
+ * changed (else func_80032488), calls func_8002C8CC when f00 mask 0x02 is set, and ends with func_80051B68(rec, 3, -1, 0). */
 void func_8010D268(StgRec *rec) {
     rec->fAD = rec->fAC;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
-    *(s16 *)((u8 *)rec + 0x34A) = rand(); /* PS1-layout */
+    STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand());
     /* NEEDED: f09 is read again after the handler call, which can change it; one local for both reads is 15 differing lines. */
     PS1_FN(StgFn, D_80117110[rec->f09])(rec);
     if (rec->sub.flags & 1) {
         if (rec->f09 == 0) {
             rec->f09 = 0;
         }
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         rec->sub.flags = rec->sub.flags & 0xFFFE;
     }
     if (rec->fAD != (u8)rec->fAC) {
@@ -726,23 +727,23 @@ void func_8010D9A4(StgRec *rec) {
 extern u32 D_8011714C[];
 void func_80051B68(u8 *, s32, s32, u32);
 
-/* Per-frame update: fAD = fAC; pos2/fix2/rot2 = pos/fix/rot; f15E = 0x4210; the halfword at +0x34A = rand(); calls the handler that D_8011714C holds at f09.
- * When mask 0x01 of the StgSub flags at +0x348 is set, f09 and the halfword at state (state and f0B) are cleared and mask 0x01 is dropped. Then, if fAC changed since the copy:
- * func_800322A8(rec, fAC, 0), else func_80032488(rec). With f00 mask 0x02 set: func_8002C8CC(rec, 0x30, 0x200, 0). Last: func_80051B68(rec, 3, -1, 0). */
+/* Per-frame update of an st03 record: saves pos/fix/rot as pos2/fix2/rot2, seeds sub.f2/sub.cnt with rand() and runs the
+ * f09 handler of D_8011714C; sub.flags mask 0x01 resets f09, state and f0B and is dropped. Then restarts the animation when fAC
+ * changed (else func_80032488), calls func_8002C8CC when f00 mask 0x02 is set, and ends with func_80051B68(rec, 3, -1, 0). */
 void func_8010DAE8(StgRec *rec) {
-    u8 anim;
+    u8 anim; /* NEEDED: u8 (fAC is a byte); a u32 or s32 local is 2 differing lines (formlint) */
 
     rec->fAD = rec->fAC;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
-    *(s16 *)((u8 *)rec + 0x34A) = rand(); /* PS1-layout */
+    STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand());
     PS1_FN(StgFn, D_8011714C[rec->f09])(rec);
-    if (((StgSub *)((u8 *)rec + 0x348))->flags & 1) { /* PS1-layout: StgSub view at +0x348 */
+    if (rec->sub.flags & 1) {
         rec->f09 = 0;
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-        ((StgSub *)((u8 *)rec + 0x348))->flags = ((StgSub *)((u8 *)rec + 0x348))->flags & 0xFFFE; /* PS1-layout: StgSub view at +0x348 */
+        rec->sub.flags = rec->sub.flags & 0xFFFE;
     }
     anim = rec->fAC;
     if (rec->fAD != anim) {

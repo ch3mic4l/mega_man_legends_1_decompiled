@@ -5991,6 +5991,28 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | --- | --- | --- | --- |
 | `src/ovl/st0b/text_80101270.c` | `func_80103BC8`, `func_80104404` (fields, not an s16 array) | `func_80102B30`, `func_80102CB4`, `func_80103020`, `func_80103144`, `func_80103240`, `func_80103724`, `func_801037AC` (also `r` to `rec`), `func_801038C0`, `func_8010395C`, `func_80103A1C`, `func_80103E68`, `func_80103F3C`, `func_8010403C`, `func_801040E8`, `func_80104254`, `func_801042DC`: the local at +0x4E0 is now `tab` (was `sub`, `p` or `table_state`) | none (what the +0x4E0 scripts animate is not known) |
 
+## m7-retry22b r1
+
+The five functions this task made MATCHING. No function, global or field name: each is a set-up step whose object is not known.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80117130` | `ovl/st05/text_80116F7C.c` | shortened (step 0 of `func_80116F7C`) | `t` to `ground_y`; prototype `arg0` to `rec` | none |
+| `func_801179D4` | `ovl/st05/text_80116F7C.c` | shortened | none (no locals) | none |
+| `func_8011049C` | `ovl/st05/text_80110214.c` | shortened (step 0 of the `D_80131344` table; `owner` unread) | `dy` to `ground` | none |
+| `func_80111EE4` | `ovl/st06/text_8011146C.c` | shortened | `r` to `rec` | none |
+| `func_8010F35C` | `ovl/st06/text_8010EE38.c` | shortened | `r` to `rec` | none |
+
+## m7-retry25b r1
+
+The functions this task made MATCHING. No function, global or field name: each is a set-up step whose object is not known.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80108394` | `ovl/st06/text_80107B94.c` | shortened (mode 0 of `D_80124958`, same asm as st05 `func_8010A860`) | none (`sub`, `entry18` already readable) | none |
+| `Stg_near_actor_init` | `ovl/st08/text_80102498.c` | shortened (already named, as its 14 MATCHING copies) | none (`sub`, `size_b`, `kind` already readable) | none (has its name) |
+| `func_80105C2C` | `ovl/st08/text_80102498.c` | kept (master's st19tail1 comment, already short) | none (`words`, `fx`/`fy`/`fz` already readable) | none |
+
 ## m7-ptrpass2 r1
 
 | File | Commented | Functions with renamed locals/parameters | Names given |
@@ -6017,6 +6039,70 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | `func_80112638` | `st0a/text_8010F1F0.c` | family's short form | none | none |
 | `func_80102C7C` | `st13/text.c` | family's short form | none | none |
 | `func_80105FC4` | `st14/text_801011D4.c` | shortened, as st1d `func_80105724` | `s` to `group`, `v` to `life`, `y` to `height` | none |
+## m7-retry21a r1
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_8010EB70` | `ovl/st14/text_8010CB98.c` | rewritten, short | `sub` is `body` | type `St14Countdown` is now `St14Area4E0` (it also holds the distance and the threshold count); fields `target_pos`, `distance`, `threshold_hits` |
+| `func_80110018` | `ovl/st09/text_8010A13C.c` | rewritten, short | `fl` is `flags_tab`, `fv` is `flags`, `m` is `state` | none |
+| `func_8010648C` | `ovl/st00/text_801053B8.c` | rewritten, short | `r` gone, `v` is `hit_points` | `StgRec.fFF` (r2: type `StgTail348W` removed, the function is FUNCTIONAL again and its PC body clears the four bytes at +0x384) |
+| `func_80107D28` | `ovl/st09/text_801059D4.c` | rewritten, short | `sub` is `tail`, `copy` is `unused_fix` | `Stg09Tail` fields `f34`, `f38`; `Q16` gone |
+| `func_80102410` | `ovl/st00/text_801010C4.c` | rewritten, short | `s` is `group`, `v` is `hit_points`, `y` is `height` | none |
+| `func_801035F4` | `ovl/st09/text.c` | rewritten, short | `arg0` is `rec`, `s` is `group`, `v` is `hit_points`, `y` is `height` | none |
+
+## m7-ptrpass3 r1
+
+| File | Commented | Functions with renamed locals/parameters | Names given |
+| --- | --- | --- | --- |
+| `src/ovl/st17/text_80109334.c` | `func_80109E5C`, `func_80109F28`, `func_80109FD4`, `func_8010A04C`, `func_8010A1B4` (FUNCTIONAL notes gone) | none | none |
+| `src/ovl/st17/text_8010702C.c` | `func_80107970`, `func_8010761C`, `func_80108A28` (shortened) | `func_80107970` (`t` to `cursor`), `func_8010761C` (`t` to `cursor`, `sc` to `scene`, `v` to `scene_counter`) | none |
+| `src/ovl/st06/text_801142A8.c` | `func_8011661C` (shortened) | none | none |
+
+## m7-retry22d r1
+
+| File | Commented | Functions with renamed locals/parameters | Names given |
+| --- | --- | --- | --- |
+| `src/ovl/st18/text.c` | `func_80101644` (shortened; now MATCHING) | none (`rec`, `scale`) | none: a handler-table state handler whose owner is not read yet (as m7-sweep88) |
+| `src/ovl/st1e/text.c` | `func_8010227C`, `func_80102A88` (shortened; now MATCHING) | none (`rec`, `scale`) | none, as above |
+| `src/ovl/st1a/text_80105278.c` | `func_80105DD8` (player f448, links; now MATCHING) | none (`pl`, `links`, `lock_clear`) | none: the event is not known |
+| `src/ovl/st17/text_8010C36C.c` | `func_8010F41C` (rewritten short; now MATCHING); `func_8010F23C`, `func_8010F7DC` (unchanged, now MATCHING) | `func_8010F41C` (`h` to `block`) | none: the object kind is not known |
+| `src/ovl/st18/text.c` | `func_80100AE8` (shortened, proposal kept), `func_80101A40` (fix.x / fix.z) (both now MATCHING) | none | none: handler-table owners not read |
+| `src/ovl/st1a/text_80117BCC.c` | `func_80118560` (parameter name in the comment; now MATCHING) | none | none: the init block's meaning is not known |
+
+## m7-retry23d r1
+
+| File | Commented | Functions with renamed locals/parameters | Names given |
+| --- | --- | --- | --- |
+| `src/ovl/st1a/text_80113460.c` | `func_80117910`, `func_80117930` (new), `func_80117AB4`, `func_80114DD8`, `func_80115A90` (shortened); `func_80113E04`, `func_80114A7C` (unchanged) (all now MATCHING) | `func_80117910` (`rec` to `owner`, `index` to `script`), `func_80117930` (`record` to `owner`, `index` to `script`) | none: the owner's object kind is not known, and the callers sit in another lane's file (`text_80117BCC.c`) |
+| `src/ovl/st1a/text_80107D68.c` | `func_8010C3CC` (shortened); `func_8010C1C8`, `Stg_near_actor_init` (unchanged) (all now MATCHING) | none (`rec`, `record`, `sub`, `actor`) | none: the object kinds are not known |
+| `src/ovl/st17/text_80101E74.c` | `func_80102B28` (shortened; now MATCHING) | `func_80102B28` (`sc` to `scene`, `a` to `anim`) | none: the object kind is not known |
+
+## m7-retry22a r1
+
+No new names: each function's one-line behaviour is an init step or a store sequence whose role is not known, so `func_` stays.
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80101350` | `st0c/text.c` | kept | none | none |
+| `func_80113C30` | `st00/text_80111718.c` | kept | `e` to `fx` | none |
+| `func_80107130` | `st0b/text_80101270.c` | kept | none | none |
+| `func_80103FC4` | `st0b/text_80101270.c` | kept | none | none |
+| `func_80102F98` | `st0b/text_80101270.c` | kept | none | none |
+| `func_801030BC` | `st0b/text_80101270.c` | kept | none | none |
+| `func_80103DE0` | `st0b/text_80101270.c` | kept | none | none |
+| `func_80117AB4` | `st1a/text_80113460.c` | kept | none | none |
+| `func_80114A7C` | `st1a/text_80113460.c` | scale and colour corrected | none | none |
+| `func_80112134` | `st1a/text_8010C530.c` | scale and colour, `obj` for `rec` | none | none |
+| `func_8011277C` | `st1a/text_8010C530.c` | kept | none | none |
+| `func_8010C1C8` | `st1a/text_80107D68.c` | scale and colour corrected, f78 added | none | none |
+
+## m7-retry22e r1
+
+No new names: the function was already named; its two locals now say which scene byte they keep.
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `Camera_move_start_scene_hold` | `main/game_80037534.c` | shortened, the two bytes named (transition mode +1, state +0) | `old49` to `saved_mode`, `old48` to `saved_state` | none |
 
 ## m7-retry22c r1
 
@@ -6031,6 +6117,22 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | `func_80102104` | `st0e/text_8010148C.c` | kept | none | none |
 | `Stg_near_actor_init` | `st13/text_80104F90.c` | family's form (st10 copy) | none | none |
 
+## m7-famren1 r1
+
+The `func_800D935C` family (244 B, identical asm in nine overlays) gets its proposed name `Stg_integrate_clamped_velocity`, one line in each
+overlay's symbols file (the family convention of `Stg_near_actor_init`; shl_02 `Stg_near_obj_register` is a `Stg_` name in a shell overlay).
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_800D935C` | `shl_05/text.c` | kept | none | `Stg_integrate_clamped_velocity` |
+| `func_80110070` | `st00/text_8010A9C8.c` | kept | none | `Stg_integrate_clamped_velocity` |
+| `func_80122764` | `st05/text_8011A194.c` | kept | none | `Stg_integrate_clamped_velocity` |
+| `func_8011DEA8` | `st06/text_80117290.c` | kept | none | `Stg_integrate_clamped_velocity` |
+| `func_80113878` | `st09/text_80111650.c` | kept | none | `Stg_integrate_clamped_velocity` |
+| `func_80112638` | `st0a/text_8010F1F0.c` | kept | none | `Stg_integrate_clamped_velocity` |
+| `func_80111558` | `st0b/text_8010A110.c` | kept | none | `Stg_integrate_clamped_velocity` |
+| `func_80102C7C` | `st13/text.c` | kept | none | `Stg_integrate_clamped_velocity` |
+| `func_801107AC` | `st14/text_8010CB98.c` | kept | none | `Stg_integrate_clamped_velocity` |
 ## m7-retry23c r1
 
 | function | unit | comment | locals | new names |
@@ -6043,6 +6145,13 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | `func_801119CC` | `st13/text_80110A10.c` | shortened (fields, not offsets) | none (`grp`, `life`, `height` kept) | file-local view `StgSlot4E0` |
 | `func_80112348` | `st13/text_80111B50.c` | shortened | `o` to `spawned` | `StgSub4E0` gains `f02`, `f08` |
 | `func_80112638` | `st13/text_80111B50.c` | shortened | none | `StgSub4E0` gains `f04`, `f3E` |
+## m7-retry25a r1
+
+No new function names: the object kind is not identified.
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80115A0C` | `st09/text_80115014.c` | shortened to 3 lines | `r` to `rec`, `m` to `move`, `tail` to `kind` | the view `St09Tail8C` (fields `mat`, `pos_draw`, `near`, `noise`) |
 
 ## m7-retry25c r1
 
@@ -6050,6 +6159,35 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | --- | --- | --- | --- | --- |
 | `func_8010A844` | `st00/text_80106B10.c` | the st13 twin's (fields); the reread note now has its figures | none (`grp`, `life`, `height` kept) | file-local view `StgSlot4E0` (as st13's) |
 | `func_8011309C` | `st1d/text_80112BB0.c` | the st00 sibling's (fields, not offsets) | none (`box`, `sum`, `turned`, `descriptor_value` from the sibling) | none |
+## m7-retry26a r1
+
+No new function names: the object kind is not identified.
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80117160` | `st06/text_80116DD4.c` | shortened to 4 lines | `r` to `obj`, `h` to `desc_value` | none |
+## m7-retry25d r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_8010B3F4` | `st0b/text_8010A110.c` | shortened (scale, colour, steps) | none | none (object kind unknown) |
+| `func_8010E574` | `st0b/text_8010A110.c` | shortened | none | none (object kind unknown) |
+| `func_8010CC94` | `st0b/text_8010A110.c` | shortened | none | none (object kind unknown) |
+| `func_80102D54` | `st02/text.c` | shortened | none | none (object kind unknown) |
+| `func_8010FE4C` | `st05/text_8010C8A0.c` | shortened | `pos` to `unused_fix` | none (object kind unknown); view `St05Sub368` (file-local) |
+| `func_80101DF4` | `st0a/text.c` | shortened | none (`h`/`obj`/`sub` kept) | none (family F205 unnamed) |
+
+## m7-retry26d r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_8010C36C` | `st17/text_8010C36C.c` | shortened | `m` to `rot_matrix`, `v` to `rotated`, `obj` to `linked` | none (object kind unknown); view `St17SceneLink` (file-local) |
+| `func_8010C6DC` | `st17/text_8010C36C.c` | kept | `k` to `level` | none (object kind unknown) |
+| `func_8010C994` | `st17/text_8010C36C.c` | shortened | `h` to `block` | none (object kind unknown) |
+| `func_801115A0` | `st1a/text_8010C530.c` | shortened | none | none (object kind unknown) |
+| `func_80112DF0` | `st1a/text_8010C530.c` | shortened | none | none (object kind unknown) |
+| `func_80111F40` | `st1a/text_8010C530.c` | rewritten (sibling `func_80117910`'s) | `rec` to `owner`, `arg1` to `script` | none (siblings unnamed) |
+| `func_80111F60` | `st1a/text_8010C530.c` | rewritten (sibling `func_80117930`'s) | `rec` to `owner`, `arg1` to `script` | none (siblings unnamed) |
 
 ## m7-retry26c r1
 
@@ -6057,8 +6195,172 @@ Review fix for `func_8005DC10`: the stage table gets a row type, so names change
 | --- | --- | --- | --- | --- |
 | `func_80100640` | `st11/text.c` | shortened to four lines (the long version narrated every store) | none (`h`, `obj`, `sub`, `entry18` kept, as in the st05 twin) | none (`func_` kept like st05 `func_8010A860`: the object kind is not known) |
 
+## m7-retry27a r1
+
+No new function names: the object kinds are not identified.
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_8011C620` | `st1a/text_80117BCC.c` | shortened to 4 lines | `s` to `sub` | the file-local view `St1aRecTail` (fields `sub`, `flags`, `row`) |
+| `func_8011F3E0` | `st1a/text_8011C870.c` | shortened to 3 lines | `h` to `header` | none |
 ## m7-rul28b r1
 
 | function | unit | comment | locals | new names |
 | --- | --- | --- | --- | --- |
 | `Shl05_initialize_shot` (was `func_800D8928`) | `shl_05/text.c` | the two stacked comments become one short one (what it sets, the sound, the contact exit, the Q25 self-store) | none (`shot`, `direction`, `rotation`, `velocity`, `matrix` kept) | the function: the m7-solsw92 proposal, applied now that it is MATCHING |
+## m7-padfields1 r1
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80107C38` | `ovl/st17/text_8010702C.c` | rewritten, short | `h` is `hdr`, `t` is `cursor`, `a` is `anim` | none |
+| `func_80108B28` | `ovl/st17/text_8010702C.c` | rewritten, short | `blk` is `cursor_arg`, `init` is `cursor` | none |
+
+## m7-macretry1 r1
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80115128` | `ovl/st06/text_801142A8.c` | rewritten, short | `v` is `mode` (u32: formlint PLAIN MATCH) | none |
+| `func_80110CFC` | `ovl/st06/text_8010FF90.c` | rewritten, short | `hp` is `hit_points` | none |
+| `func_8010A788` | `ovl/st03/text_8010A5D0.c` | rewritten, short | none (`anim`); the `(u8)` cast on fAC dropped (formlint PLAIN MATCH) | none |
+| `func_8010C7E8` | `ovl/st03/text_8010BB0C.c` | rewritten, short | none (`anim`) | none |
+| `func_8010D268` | `ovl/st03/text_8010CD68.c` | rewritten, short | none | none |
+| `func_8010DAE8` | `ovl/st03/text_8010CD68.c` | rewritten, short | none (`anim`) | none |
+| `func_8010A670` | `ovl/st0d/text_80104C9C.c` | kept (already short; FUNCTIONAL note dropped) | none (`child`) | none |
+
+## m7-retry25f r1
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80107970` | `ovl/st17/text_8010702C.c` | rewritten, short | `r` is `obj` | none |
+| `func_80116A2C` | `ovl/st05/text_80113E6C.c` | rewritten, short (proposed name `Stg_init_support_choice_actor` kept in it) | none (`rec`, `support`) | none; new file-local view `St05SupportArea` |
+| `Stg_obj_init_links` | `ovl/st1d/text.c` | rewritten, short | none (`scale`, `link_a`, `links`) | already named; new file-local view `St1dLinks` |
+| `func_80105794` | `ovl/st0c/text.c` | rewritten, short | `h` is `height` | none |
+| `func_80101D04` | `ovl/st0c/text.c` | rewritten, short | `h` is `hdr` | none |
+| `func_8010BA38` | `ovl/st03/text_8010B444.c` | rewritten, short | `h` is `height` | none |
+| `func_80107700` | `ovl/st0a/text_80103168.c` | rewritten, short | `h` is `height` | none |
+| `func_80104030` | `ovl/st0a/text_80103168.c` | rewritten, short | `h` is `hdr`, `tabval` is `entry28` | none; new file-local view `St0aTail35C` |
+| `func_801054B8` | `ovl/st10/text.c` | rewritten, short | `h` is `height` | none |
+| `func_80104D84` | `ovl/st10/text.c` | rewritten, short | none (`obj`, `sub`, `fix`) | none |
+| `func_80101384` | `ovl/st10/text.c` | rewritten, short | `h` is `hdr` | none |
+| `func_801054B0` | `ovl/st04/text.c` | rewritten, short | none (`obj`, `sub`, `fix`) | none |
+
+None is renamed: each is an init or step of a stage object whose kind the code does not show, so a `Subsys_verb_noun` name would be a guess.
+
+## m7-rul29a r2
+
+| Function | File | Comment | Locals | Names |
+|---|---|---|---|---|
+| `Stg_kind_actor_init` (was `func_80104A08`) | `ovl/st00/text_80102C9C.c` | kept (4 lines); `D_80098844[0][f02]` now `D_80098844[f02]` (the scalar) | none (`actor`, `hit_points`, `effect`) | function renamed (symbols file, 5 st00 prototypes); globals unchanged |
+| `Stg_kind_actor_init` (was `func_801088B0`) | `ovl/st09/text_801059D4.c` | kept (4 lines); same `[0]` fix | none (`obj`, `actor`, `hit_points`, `effect`) | function renamed (symbols file); globals unchanged |
+
+The F360 family (st0a `func_8010AC9C`, st0c `func_80107C1C`, st10 `func_80107940`, st11 `func_80106558`) is FUNCTIONAL again (the
+SVECTOR `pad` question in `docs/hard-m7-rul29a.md`), so it keeps `func_` and gets no row.
+
+## m7-f15ca1 r1
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_8010B8B0` | `ovl/st05/text_8010AECC.c` | rewritten, short | `dy` is `ground_offset` | none |
+| `func_8010C70C` | `ovl/st14/text_80108290.c` | rewritten, short; NEEDED comment for the `rec->f02` rereads (22 lines) | `g` is `group`, `v` is `life` (as st14 `func_80105FC4`) | none; file-local view `StgGrp350` comment says what +4 covers |
+| `func_80100FF0` | `ovl/st15/text.c` | rewritten, short (the st18 `func_80101644` wording) | none (`rec`, `scale`) | none |
+| `func_801078F0` | `ovl/st17/text_8010702C.c` | rewritten, short | none (`obj`) | none |
+| `func_80108864` | `ovl/st17/text_8010702C.c` | rewritten, short | `h` is `hdr` | none |
+| `func_80108998` | `ovl/st17/text_8010702C.c` | rewritten, short | `h` is `hdr` | none |
+| `func_8010C014` | `ovl/st17/text_80109334.c` | rewritten, short | none (`obj`, `unused_1`, `sub`) | none |
+| `func_80104BA8` | `ovl/st04/text.c` | rewritten, short | none (`obj`, `sub`, `unused_fix`) | none; new file-local view `St04Sub368` |
+| `func_80105408` | `ovl/st1b/text_801022D4.c` | rewritten, short | `h` is `height` | none |
+| `func_801045E4` | `ovl/st12/text_801018E8.c` | rewritten, short | `h` is `height` | none |
+
+None is renamed: each is an init or a mode of a stage object whose kind the code does not show, so a `Subsys_verb_noun` name
+would be a guess. `StgRec` +0x52 is now the field `f52` (struct commit of this task, not a naming row).
+
+## m7-rul31a r1
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80106478` | `ovl/st0c/text_80105868.c` | rewritten, short (the stage test as one halfword) | `heightRaw` is `height` | none |
+| `func_801094F8` | `ovl/st0a/text_80108794.c` | kept (points at st0c `func_80106478`) | `heightRaw` is `height` | none |
+| `func_80104DB4` | `ovl/st11/text_801041A4.c` | kept (points at st0c `func_80106478`) | `heightRaw` is `height` | none |
+| `func_8010619C` | `ovl/st10/text_8010558C.c` | rewritten, short (already MATCHING; its u16 `Game_stage` view went) | `heightRaw` is `height` | none |
+| `func_801010D4` | `ovl/st16/text_80100F68.c` | one line: `f0E`/`f0F` read as one halfword | none (`obj`) | none |
+| `func_8010AC9C` | `ovl/st0a/text_80108794.c` | rewritten, short (one wording for the four) | none (`r`, `height`) | none |
+| `func_80107C1C` | `ovl/st0c/text_80105868.c` | rewritten, short | none | none |
+| `func_80107940` | `ovl/st10/text_8010558C.c` | rewritten, short | none (`record`, `r`, `height`) | none |
+| `func_80106558` | `ovl/st11/text_801041A4.c` | rewritten, short | none (`record`, `r`, `height`) | none |
+
+None is renamed: each is an init of a stage object whose kind the code does not show. `StgRec` +0x36A is now the two byte
+fields `f36A` (a flag byte; st04/st05 keep a `rand()` seed halfword over both) and `f36B` (a counter byte): struct commit of
+this task, not a naming row.
+
+## m7-f15ca2 r1
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80110C64` | `ovl/st05/text_80110214.c` | rewritten, short (the st1b `func_80105408` wording) | `h` is `height` | none |
+| `func_8010C5C4` | `ovl/st06/text_80107B94.c` | rewritten, short (the st1b `func_80105408` wording) | `h` is `height` | none |
+| `func_801040D0` | `ovl/st11/text.c` | rewritten, short (the st1b `func_80105408` wording) | `h` is `height` | none |
+
+None is renamed: like the m7-f15ca1 rows, each is the init of a stage object whose kind the code does not show.
+
+## m7-cgen1a r2
+
+`func_8005BFC0` went MATCHING, so its proposed name is now its name. Its callers' data keep their names (what they count is not read).
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `Timer_write_glyphs` (was `func_8005BFC0`) | `main/game_800485E4.c` | 3 lines: the five glyph positions and what each digit is | `frames`, `out`, `idx` (already readable) | the function |
+
+## m7-cgen1c r1
+
+st14 `func_80105578` went MATCHING (codegen census retry). Its naming pass: a short comment, the six halfwords at +0x2C named as the
+file-local view `St14Motion` (seeded by `func_801053F0`), locals already readable. **Not renamed**: what the effect is (which stage object
+spawns it) is not known, so `func_` stays.
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80105578` | `st14/text_801011D4.c` | new (3 lines) + NEEDED figures | kept | none |
+
+## m7-h1hdr1 r2
+
+st00 `func_801078B8` went MATCHING (the +0x107 store is now the H1 field `f107`). Its naming pass: one comment line names the slot flag;
+the locals (`grp`, `child`, `life`, `height`) were already readable. **Not renamed**: like the m7-f15ca2 rows, it is the set-up of a stage
+object whose kind the code does not show.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_801078B8` | `ovl/st00/text_80106B10.c` | kept, one line added (`f107 = -1` in the f03 branch) | none (`obj`, `grp`, `child`, `life`, `height`) | none |
+## m7-cgen1b r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80039A60` | `main/game_80037534.c` | 3 lines | none | field `CameraWork.follow_state` (+5) |
+
+## m7-regperm1 r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `Pool_free_or_shift` (was `func_8002F420`) | `main/game_8002D004.c` | shortened to 4 lines | parameters `id` to `pools`, `v` to `offset`; pointers `rec02` .. `rec100` | the function |
+
+## m7-q34type1 r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_8003B5B4` (`Stage_choice_setup` proposed) | `main/game_8003B5B4.c` | shortened to 4 lines | `sel` to `state`, `ans` to `answer`; the two `stage_byte` pointers (the inner one shadowed the outer) to `units5_byte` / `units6_byte` | none (proposed only: `config/symbols.us.main.txt` is changed on farmhits) |
+
+## m7-q34type1 r2
+- `GameWork` (new type, `include/scene.h`): Game_work's typed view with `f28`..`f3C`, `stage` (+0x50, the `Game_stage` name) and `f66` / `f67`.
+- `func_8003B5B4`: the locals `units5_byte`, `units6_byte` and `record_offset` are gone (fields and the IDX record index `i` replace them).
+
+## m7-sma1 r1
+
+The six F552 copies (st03 `func_80108EC0`, st04 `func_80103498`, st05 `func_8010E73C`, st06 `func_8010A684`, st08 `func_80103ED0`,
+st12 `func_80102E44`) and st0a `func_8010BECC` went MATCHING. Naming pass: the F552 copies' 3-line comment names their 12 MATCHING
+siblings; three locals renamed (the box test is `|pos - home| < size / 2`, so f14 / f16 are the box's full width and depth, and the
+`StgSubBox` comment in the six files now says so instead of "half-sizes"). `func_8010BECC`'s comment and locals were already readable.
+**Not renamed**: like their 12 siblings, the F552 copies are the idle choice of an enemy whose kind the code does not show, and
+`func_8010BECC` is the set-up of a stage object of unknown kind.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| F552 ×6 (above) | st03 `text_801048E0`, st04 `text`, st05 `text_8010C8A0`, st06 `text_80107B94`, st08 `text_80102498`, st12 `text_801018E8` | kept (3 lines: names st0a `func_80105D54`); `StgSubBox` comment: width / depth | `wait` → `pause_row`, `hx` → `box_w`, `hz` → `box_d` | none |
+| `func_8010BECC` | st0a `text_80108794` | kept (4 lines) | none (`blk`, `slot`, `i`, `shade`, `base_shade`, `bright`) | none |

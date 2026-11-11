@@ -70,7 +70,8 @@ def read_vlq(data, pos):
 
 @dataclass
 class Event:
-    """One event: `delta` ticks after the previous one. kind is note_on, note_off, program, control, tempo or end."""
+    """One event: `delta` ticks after the previous one. kind is note_on, note_off, program, control, bend (a = the 14-bit value,
+    0x2000 the centre), tempo or end."""
     delta: int
     kind: str
     channel: int = 0
@@ -111,8 +112,10 @@ def build(seq, running_status=True):
             continue
         if not 0 <= e.channel <= 15:
             raise ValueError("channel out of range")
+        if e.kind == "bend" and not 0 <= e.a <= 0x3FFF:
+            raise ValueError(f"bend value out of range in {e}")
         hi, data = {"note_off": (0x80, (e.a, e.b)), "note_on": (0x90, (e.a, e.b)), "control": (0xB0, (e.a, e.b)),
-                    "program": (0xC0, (e.a,))}[e.kind]
+                    "program": (0xC0, (e.a,)), "bend": (0xE0, (e.a & 0x7F, e.a >> 7))}[e.kind]
         if any(not 0 <= d <= 0x7F for d in data):
             raise ValueError(f"data byte out of range in {e}")
         status = hi | e.channel
@@ -158,7 +161,7 @@ def parse(data):
         else:
             status = last
         hi, ch = status & 0xF0, status & 0x0F
-        kind = {0x80: "note_off", 0x90: "note_on", 0xB0: "control", 0xC0: "program"}.get(hi)
+        kind = {0x80: "note_off", 0x90: "note_on", 0xB0: "control", 0xC0: "program", 0xE0: "bend"}.get(hi)
         if kind is None:
             raise ValueError(f"unsupported status {status:#x} at {pos:#x}")
         n = 1 if kind == "program" else 2
@@ -166,7 +169,10 @@ def parse(data):
         if len(d) != n or any(x & 0x80 for x in d):
             raise ValueError(f"bad data bytes at {pos:#x}")
         pos += n
-        seq.events.append(Event(delta, kind, ch, d[0], d[1] if n == 2 else 0))
+        if kind == "bend":
+            seq.events.append(Event(delta, kind, ch, d[0] | d[1] << 7))
+        else:
+            seq.events.append(Event(delta, kind, ch, d[0], d[1] if n == 2 else 0))
         last = status
     if pos != len(data):
         raise ValueError(f"{len(data) - pos} bytes after the end of track")
@@ -208,6 +214,26 @@ def build_notes_seq(notes, programs, resolution=480, tempo=500000, tail=0):
     for tick, _, _, e in timed:
         e.delta, now = tick - now, tick
         ev.append(e)
+    ev.append(Event(tail, "end"))
+    return Seq(resolution=resolution, tempo=tempo, events=ev)
+
+
+def build_timed_seq(events, programs, resolution=480, tempo=500000, tail=0):
+    """A sequence of absolute events (D9 R2): `programs` {channel: program} first, then each (tick, kind, channel, a, b) of `events`
+    (kind note_on (b = velocity, 0 a release), control or bend) in tick order, the list's order kept at one tick; the end of track
+    `tail` ticks after the last."""
+    if not events:
+        raise ValueError("at least one event")
+    timed = sorted(enumerate(events), key=lambda x: (x[1][0], x[0]))
+    ev = [Event(0, "program", ch, p) for ch, p in sorted(programs.items())]
+    now = 0
+    for _, (tick, kind, ch, a, b) in timed:
+        if tick < 0 or kind not in ("note_on", "control", "bend"):
+            raise ValueError(f"bad event {(tick, kind, ch, a, b)}")
+        if kind == "note_on" and ch not in programs:
+            raise ValueError(f"channel {ch} has no program")
+        ev.append(Event(tick - now, kind, ch, a, b))
+        now = tick
     ev.append(Event(tail, "end"))
     return Seq(resolution=resolution, tempo=tempo, events=ev)
 

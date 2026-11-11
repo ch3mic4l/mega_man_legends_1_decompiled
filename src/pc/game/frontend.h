@@ -34,6 +34,7 @@
 #define PC_FRONTEND_MAX_DUMPS 64
 #define PC_FRONTEND_GPU_LEAD 3      /* passes a --dump-gpu-at capture starts before its moment: the frame on show was drawn within them */
 #define PC_FRONTEND_GPU_LEAD_MAX 64
+#define PC_FRONTEND_MAX_LATE 4      /* --test-late, D9 S17's measured runs */
 
 typedef struct PcFrontend PcFrontend;
 
@@ -50,6 +51,8 @@ typedef struct {
     unsigned gpu_lead;                                   /* --gpu-lead, 0 = the default (PC_FRONTEND_GPU_LEAD) */
     const char *dump_moment_text[PC_FRONTEND_MAX_DUMPS];
     const char *dump_file[PC_FRONTEND_MAX_DUMPS];
+    int nlate;                                           /* --test-late FIRST:COUNT:US (with --window): vblanks FIRST..FIRST+COUNT-1 */
+    unsigned late_first[PC_FRONTEND_MAX_LATE], late_count[PC_FRONTEND_MAX_LATE], late_us[PC_FRONTEND_MAX_LATE];
 } PcFrontendOptions;
 
 void pc_frontend_options_init(PcFrontendOptions *o);
@@ -63,6 +66,10 @@ int pc_frontend_add_gpu_moment(PcFrontendOptions *o, const char *moment, const c
 int pc_frontend_set_gpu_lead(PcFrontendOptions *o, const char *n, char *err, size_t err_size);
 /* "--scale N", 1..8 */
 int pc_frontend_set_scale(PcFrontendOptions *o, const char *n, char *err, size_t err_size);
+/* "--test-late FIRST:COUNT:US" (D9 S17, docs/pc-port.md "Output timing (D9 S17)"): the window's pacing makes each of the vblanks FIRST to
+ * FIRST + COUNT - 1 US microseconds late (pc_video_set_late; overlapping entries add up); FIRST and COUNT counts of at least 1, US
+ * 1..10,000,000; at most PC_FRONTEND_MAX_LATE. 0, or -1 with a message. Needs --window (pc_game checks). */
+int pc_frontend_add_late(PcFrontendOptions *o, const char *text, char *err, size_t err_size);
 /* 1 when an option that needs the frontend was given */
 int pc_frontend_wanted(const PcFrontendOptions *o);
 

@@ -56,7 +56,7 @@ void pc_hook_sound_request(int cmd) {
 }
 
 void pc_hook_break_trap(int hi, int lo) {
-    ps1_fatal("break %d, %d: the game's break trap (PS1_BREAK, func_80017860) was reached", hi, lo);
+    ps1_fatal("break %d, %d: the game's break trap (PS1_BREAK: func_80017860, or a PS1_DIV divide check) was reached", hi, lo);
 }
 
 void pc_hook_support_init(void) {

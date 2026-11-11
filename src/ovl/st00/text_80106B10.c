@@ -173,7 +173,7 @@ extern u32 D_8011BE9C[];
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
  * on them. Clears the word +0x33C. */
 void func_8010226C(ObjHdr *h);
-extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
+extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_8011BED4[];
 s32 func_80048E6C(u8 *);
 void func_80036478(u8 *, u8, u32);
@@ -241,7 +241,7 @@ extern u32 D_8011BF2C[];
 /* The same wrapper as func_801062EC for the actor slots whose record has no matrix (state handler row D_8011BF2C): after the handler, func_8002C8CC
  * runs only with flag bit 2 of the record, and the effect func_800341BC (0x30, no last argument) only with record flag bit 1 and group flag 4. */
 void func_80104864(ObjHdr *h);
-void func_80104A08(StgRec *actor);
+void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
 void func_80104BE4(StgRec *rec);
@@ -771,9 +771,7 @@ void Hud_row_take(u8 *, s32, s32, s32, s32);
 
 /* Set-up of a stage object with two child objects (from func_80031518, type 0x25): the links are the group's at +0x4E0; a failed take
  * lets go of the children (func_8003187C, func_800318D8). Sets the group flags, draw words, state row, life (descriptor byte << 5) and the ground
- * height. Byte f03 non-zero: mode 1, animation 0 and the HUD row (Hud_row_take); else mode 4, f09 = 0xE, animation 1. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the +0x107 store is a hand-written cast; an s8 field needs pad101 split in include/ovl/stgrec.h (docs/hard-m7-st19tail1.md); kept as the PC body, the PS1 build is INCLUDE_ASM. */
+ * height. Byte f03 non-zero: slot flag f107 = -1, mode 1, animation 0 and the HUD row (Hud_row_take); else mode 4, f09 = 0xE, animation 1. */
 void func_801078B8(StgRec *obj) {
     Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)obj + 0x4E0); /* PS1-layout */
     u8 *child;
@@ -835,23 +833,20 @@ void func_801078B8(StgRec *obj) {
     ((StgMove *)obj)->pos.y = height;
     ((StgMove *)obj)->fix.y = (u32)(s32)height << 16;
     if (obj->f03 != 0) {
-        *(s8 *)&obj->pad101[6] = -1; /* +0x107 */
+        obj->f107 = -1;
         obj->f08 = 1;
         obj->f09 = 0;
-        ((StgStateHw *)obj)->state_f0B = 0; /* PS1-layout: state and f0B together */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         func_800322A8((u8 *)obj, 0, 0);
         Hud_row_take((u8 *)obj, 0, 0, 0x51, 0x203050);
     } else {
         obj->f08 = 4;
         obj->f09 = 0xE;
-        ((StgStateHw *)obj)->state_f0B = 0; /* PS1-layout: state and f0B together */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         func_800322A8((u8 *)obj, 1, 0);
     }
     obj->f15E = 0x4210;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801078B8);
-#endif
 
 s32 func_8010A448(StgRec *);
 extern u32 D_8011C068[];

@@ -32,7 +32,7 @@ void func_801108AC(StgRec *obj) {
     *(s8 *)((u8 *)obj + 0x1D) = -1; /* PS1-layout */
     *(s8 *)((u8 *)obj + 0x1C) = -1; /* PS1-layout */
     start = PS1_P(u32, D_80114F30[Game_stage[0]])[D_800C1B61[0]];
-    *(u32 *)((u8 *)obj + 0x18) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0, 0);
     *(u32 *)((u8 *)obj + 0x14) = start; /* PS1-layout */
     *(s8 *)D_8011A6D8 = -1;
     D_8011A6D9 = 0xFF;
@@ -591,7 +591,7 @@ void func_801118E0(StgRec *obj) {
  * Runs each frame while the tile object returns to its original state. */
 void Stg_tile_restore_tick(StgRec *obj) {
     /* PS1-layout: the matrix words at 0x18..0x28 of the record and the word f44 */
-    *(s32 *)((u8 *)obj + 0x18) = 0x1000;
+    STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
     *(s32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
     *(s32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
     obj->f1C = 0;
@@ -809,6 +809,7 @@ void func_80112294(StgRec *rec) {
     s32 k;
 
     fx->kind |= 2;
+    /* NEEDED (formlint): f3 read by the switch and again for f09; cached, 12 differing lines. */
     switch (fx->f3) {
     case 0:
         fx->f14 = 0x3D48000E;
@@ -877,7 +878,7 @@ void func_80112294(StgRec *rec) {
         PS1_RESIDUE(tab[15]);
         /* the table index is the signed byte f0C, read twice like the asm */
         fx->f24 = (u8)*(tab + *(s8 *)((u8 *)fx + 0xC) /* PS1-layout */);
-        fx->f0C = (u8)(tab + *(s8 *)((u8 *)fx + 0xC) /* PS1-layout */)[8];
+        fx->f0C = (tab + *(s8 *)((u8 *)fx + 0xC) /* PS1-layout */)[8];
         fx->kind |= 0x20;
         return;
     case 4:

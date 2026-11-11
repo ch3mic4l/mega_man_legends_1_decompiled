@@ -507,11 +507,12 @@ void func_80106BA0(StgRec *rec) {
 /* Sets the halfword at +0x36E to func_80031198(D_800B51C4, pos) minus the halfword at D_800B5206. Switch on state. 0: state = 1, fAC = 1, f32C = 0x5A, f330 = 0, falls into 1. 1: f09 = 3 (clearing the state/f0B halfword) and return when f80 (unsigned) is above 0x480000 and group f00 (group at +0x328) has mask 0x10. Else group f44 = func_80031BEC(pos, D_800B51C4, f56, 0x20), f56 = (f56 + that) & 0xFFF, func_8002FEA4(rec, 0x34, 0, 0), group f48 = func_8004B414(rec), sound 0xB0 when fA6 is 1, pos.y = func_80048E6C(rec) (fix.y = pos.y << 16). If pos.y differs from pos2.y by 0x21 or more, pos2 and fix2 are copied to pos and fix and the next step follows. Then if that happens or group f48 has mask 0xF00: f09 = 1, state/f0B cleared, f0E = 4, return. Else if group f36 is 0 and f80 <= 0x11FFF: f09 = 0xA, state/f0B cleared, clears group f00 mask 1, return. Else if group f34 is 0, f80 <= 0x11FFFF, group f44 is under 0x10 in absolute value and (group f46 + 0x400) & 0xFFF < 0x800: f09 = 4, state/f0B cleared, return. Otherwise sets group f00 mask 1 when mask 0x10 is clear. */
 void func_80106E6C(StgRec *rec) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
-    s16 step;
+    s32 step;
     s32 h;
-    u16 f;
+    u32 f;
+    s32 y;
 
-    *(s16 *)((u8 *)rec + 0x36E) = func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&rec->pos) - *(u16 *)D_800B5206; /* PS1-layout: the unnamed bytes at 0x36E (pad36E) */
+    STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&rec->pos) - *(u16 *)D_800B5206); /* the heading halfword over f36E and f36F */
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -535,7 +536,8 @@ void func_80106E6C(StgRec *rec) {
         h = func_80048E6C((u8 *)rec);
         rec->pos.y = h;
         ((StgMove *)rec)->fix.y = (u32)h << 16;
-        if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
+        y = rec->pos.y;
+        if (y - ((StgMove *)rec)->pos2.y >= 0 ? y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - y >= 0x21) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             goto restart;
@@ -554,7 +556,7 @@ restart:
             return;
         }
         if (s->f34 == 0 && (u32)rec->f80 <= 0x11FFFF) {
-            s16 t = s->f44;
+            s32 t = s->f44;
 
             if (t >= 0 ? t < 0x10 : -t < 0x10) {
                 if (((s->f46 + 0x400) & 0xFFF) < 0x800) {
@@ -965,7 +967,7 @@ void func_80107FE4(StgRec *rec) {
     s32 ground_height;
 
     rec->f330 = 0;
-    *(u16 *)((u8 *)rec + 0x36E) = (*(u16 *)((u8 *)rec + 0x36E) + 0x40) & 0xFFF; /* PS1-layout */
+    STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, (*(u16 *)((u8 *)rec + 0x36E) + 0x40) & 0xFFF); /* PS1-layout: the halfword read over f36E and f36F */
     ground_height = func_80048E6C((u8 *)rec);
     rec->pos.y = ground_height;
     rec->f20 = (u32) ground_height << 0x10;
@@ -983,7 +985,7 @@ void func_8010802C(StgRec *rec) {
     rec->f330 = 0;
     switch (rec->state) {
     case 0:
-        *(u16 *)((u8 *)rec + 0x36E) =  ((*(u16 *)((u8 *)rec + 0x36E) + 0x40) & 0xFFF); /* PS1-layout */
+        STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, (*(u16 *)((u8 *)rec + 0x36E) + 0x40) & 0xFFF); /* PS1-layout: the halfword read over f36E and f36F */
         if (((rec->f56 + *(u16 *)((u8 *)rec + 0x36E)) & 0x3FF) == 0) { /* PS1-layout */
             rec->state = 1;
             rec->f32C = 0xF;

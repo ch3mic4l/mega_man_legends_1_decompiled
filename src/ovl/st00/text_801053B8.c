@@ -172,7 +172,7 @@ extern u32 D_8011BE9C[];
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
  * on them. Clears the word +0x33C. */
 void func_8010226C(ObjHdr *h);
-extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
+extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_8011BED4[];
 s32 func_80048E6C(u8 *);
 void func_80036478(u8 *, u8, u32);
@@ -240,7 +240,7 @@ extern u32 D_8011BF2C[];
 /* The same wrapper as func_801062EC for the actor slots whose record has no matrix (state handler row D_8011BF2C): after the handler, func_8002C8CC
  * runs only with flag bit 2 of the record, and the effect func_800341BC (0x30, no last argument) only with record flag bit 1 and group flag 4. */
 void func_80104864(ObjHdr *h);
-void func_80104A08(StgRec *actor);
+void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
 void func_80104BE4(StgRec *rec);
@@ -434,7 +434,7 @@ void func_80105974(StgRec *rec) {
         rec->fAC = 7;
         s->f4 = 9;
         /* the table byte is read into a local before the flag store: written straight into s->f8 after the flag clear, the original's load order is lost */
-        step = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[0xA]; /* PS1-layout: descriptor byte +0xA */
+        step = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA]; /* PS1-layout: descriptor byte +0xA */
         s->flags &= 0xFFDF;
         s->f8 = step;
         /* fall through */
@@ -491,7 +491,7 @@ void func_80105974(StgRec *rec) {
         }
         if (*(u32 *)((u8 *)s + 0x14) & 0x02000000) { /* PS1-layout */
             rec->f09 = 4;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             rec->f56 = (rec->f56 + 0x800) & 0xFFF;
             s->f8 = 0;
         }
@@ -570,11 +570,11 @@ s32 func_80105DEC(StgRec *rec) {
             rec->fB2 = rec->f6E;
             if ((rec->f6E -= damage) <= 0) {
                 grp->flags = (grp->flags & 0xFFFD) | 0x88;
-                damage = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[9];
+                damage = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9];
             }
             if (grp->flags & 8) {
                 rec->f352 += damage;
-                if ((*hit_word & 0x20000000) == 0 && (s16)rec->f352 < PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[9]) {
+                if ((*hit_word & 0x20000000) == 0 && (s16)rec->f352 < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) {
                     func_8001A050(0xA0, &rec->pos);
                 } else {
                     func_8001A050(0xA2, &rec->pos);
@@ -598,7 +598,7 @@ s32 func_80105DEC(StgRec *rec) {
 
                 if ((*hit_word & 0x20000000) == 0) {
                     sound = 0xA0;
-                    if ((s16)rec->f352 >= PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[9]) {
+                    if ((s16)rec->f352 >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) {
                         sound = 0xA2;
                     }
                 }
@@ -729,46 +729,46 @@ void func_801062EC(ObjHdr *h) {
     *(u32 *)((u8 *)s + 0x14) = 0;
 }
 
-extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
+extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_8011C014[];
 void func_80036478(u8 *, u8, u32);
 
-/* Sets an actor slot up (PS1-layout: the halfwords +0x54, +0x58, the word +0x64, the group at +0x348 and its record at +0x34C..+0x384, the table
- * D_80098844 of object descriptors by the byte +2 whose byte +8 goes into the halfwords +0x6E, +0xB0 and +0xB2): flag bit 1, size words 0x200, the group's
- * flags 0x2C, func_80036478 on +0x36C, the state handler row D_8011C014, state 1 and animation 0, colour 0x4210 and the byte +0xFF = -1. */
+/* Sets an actor slot up: clears the motion and group words, sets flag 2, the size words 0x200, group flags 0x2C and
+ * func_80036478 on +0x36C, takes the hit points from the descriptor table D_80098844 by f02, selects the state
+ * handler row D_8011C014, state 1 with animation 0, colour 0x4210 and the byte +0xFF = -1.
+ * FUNCTIONAL: a PS1 MATCH, but the byte quad at +0x384 stores into pad384/pad386 (devicelint D16) until they are renamed. */
 #ifdef NON_MATCHING
 void func_8010648C(StgRec *rec) {
-    u8 *r = (u8 *)rec;
-    s32 v;
+    s32 hit_points;
 
-    *(u16 *)(r + 0x54) = 0;
-    *(u16 *)(r + 0x58) = 0;
-    *(u32 *)(r + 0x64) = 0;
+    rec->f54 = 0;
+    rec->f58 = 0;
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
-    *(u32 *)(r + 0x37C) = 0x1000;
-    *(u32 *)(r + 0x380) = 0x1000;
-    *(u32 *)(r + 0x384) = 0;
+    STG_SET_HALF_PAIR(rec->f37C, rec->f37E, 0x1000, 0);
+    STG_SET_HALF_PAIR(rec->f380, rec->f382, 0x1000, 0);
+    STG_SET_BYTE_QUAD(rec->pad384[0], rec->f385, rec->pad386[0], rec->f387, 0, 0, 0, 0);
     rec->sub.flags = 0x2C;
-    *(u32 *)(r + 0x34C) = 0;
-    *(u32 *)(r + 0x350) = 0;
-    *(u32 *)(r + 0x35C) = 0;
-    *(u32 *)(r + 0x360) = 0;
-    func_80036478(r + 0x36C, 0, -0x60);
-    v = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[8];
+    STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
+    STG_SET_HALF_PAIR(rec->f350, rec->f352, 0, 0);
+    STG_SET_HALF_PAIR(rec->f35C, rec->f35E, 0, 0);
+    STG_SET_HALF_PAIR(rec->f360, rec->f362, 0, 0);
+    func_80036478((u8 *)rec + 0x36C /* PS1-layout: the record the callee fills */, 0, -0x60);
+    hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8];
     rec->f78 = PS1_A(D_8011C014);
     rec->f10 = 0;
     rec->f08 = 1;
     rec->f09 = 0;
-    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
-    *(u16 *)(r + 0x6E) = v;
-    *(u16 *)(r + 0xB0) = v;
-    *(u16 *)(r + 0xB2) = v;
+    ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+    rec->f6E = hit_points;
+    rec->fB0 = hit_points;
+    rec->fB2 = hit_points;
     func_800322A8((u8 *)rec, 0, 0);
     rec->f15E = 0x4210;
-    *(s8 *)(r + 0xFF) = -1;
+    rec->fFF = -1;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_8010648C);
@@ -952,7 +952,7 @@ void func_80106974(StgRec *obj) {
     sum->x += obj->pos.x;
     sum->y += obj->pos.y;
     sum->z += obj->pos.z;
-    descriptor_value = PS1_P(u8, PS1_P(u32, D_80098844[0])[obj->f02])[8];
+    descriptor_value = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8];
     obj->f09 = 0;
     obj->f6E = descriptor_value;
     obj->fB0 = descriptor_value;

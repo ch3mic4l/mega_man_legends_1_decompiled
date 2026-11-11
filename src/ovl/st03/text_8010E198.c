@@ -590,10 +590,10 @@ void func_8010EAB4(StgRec *rec) {
     rec->state = 0;
     rec->f0B = 0;
     rec->sub.flags = 0;
-    *(u32 *)((u8 *)rec + 0x350) = 0x7FFFFFFF; /* PS1-layout: a word over f350 and f352 */
+    STG_SET_HALF_PAIR(rec->f350, rec->f352, 0xffff, 0x7fff);
     /* Word stores clear the two halves of f354 (the original stores two words; four halfword assignments change the listing). */
     *(u32 *)&rec->f354 = 0;
-    *(u32 *)((u8 *)rec + 0x358) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f354.z, rec->f354.w, 0, 0);
     switch (rec->f03) {
     case 0: /* a case label shared with default: the original tests t < 2 after t == 1 */
     default:

@@ -1655,7 +1655,7 @@ void func_8011277C(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 8) {
         c = PS1_P(StgRec, ((StgRec *)h)->f28);
         c->f10C = 0x14;
-        c->pad115[0x03] = 0x15;
+        c->f118 = 0x15;
     }
     if (((StgRec *)h)->f10 == 0x50) {
         c = PS1_P(StgRec, ((StgRec *)h)->f28);
@@ -1672,7 +1672,7 @@ void func_8011277C(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x58) {
         c = PS1_P(StgRec, ((StgRec *)h)->f28);
         c->f10C = 5;
-        c->pad115[0x03] = 8;
+        c->f118 = 8;
     }
     if (((StgRec *)h)->f10 == 0x62) {
         c = PS1_P(StgRec, ((StgRec *)h)->f2C);

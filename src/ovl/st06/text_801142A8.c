@@ -455,12 +455,11 @@ void func_80115078(ObjHdr *obj) {
     }
 }
 
-/* ORs 6 into f00, calls func_8002F9C4(r, 0), sets f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f78, f10, f44, f46, f48, f4C,
- * f4E and f50 to 0, calls func_800322A8(r, 0x10, 0). When the byte f0C is not 0xFF f08 += 1; otherwise f08 = 6 (the word at +0x8 is cleared first).
- * Finally clears the word at +0xC (f0C..f0F). */
-#ifdef NON_MATCHING
+/* Resets an st06 record: bank registration (func_8002F9C4), scale and colour, motion fields cleared, animation 0x10.
+ * Then the mode f08 steps on by one, or, when f0C is 0xFF, f08..f0B are cleared and the mode becomes 6; f0C..f0F are always
+ * cleared. */
 void func_80115128(StgRec *r) {
-    u8 v;
+    u32 mode;
 
     r->f00 |= 6;
     func_8002F9C4((u8 *)r, 0);
@@ -476,18 +475,15 @@ void func_80115128(StgRec *r) {
     r->f4E = 0;
     r->f50 = 0;
     func_800322A8((u8 *)r, 0x10, 0);
-    if (*(u8 *)&r->f0C != 0xFF) {
-        v = r->f08 + 1;
+    if ((u8)r->f0C != 0xFF) {
+        mode = r->f08 + 1;
     } else {
-        v = 6;
-        *(u32 *)((u8 *)r + 0x8) = 0; /* PS1-layout: a word over f08..f0B */
+        mode = 6;
+        STG_SET_BYTE_QUAD(r->f08, r->f09, r->state, r->f0B, 0, 0, 0, 0);
     }
-    r->f08 = v;
-    *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
+    r->f08 = mode;
+    STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115128);
-#endif
 
 /* Calls func_80032488(r) and func_8002FEA4(r, 0x61, 0, 0), increments f0F and does f08 += 1 when f0F was 0x2D. */
 void func_801151D8(StgRec *r) {
@@ -1080,7 +1076,7 @@ void func_80116304(StgRec *r) {
     tab_rec = (StgTabRec *)r->f4E0;
     if (r->state == 0) {
         func_800322A8((u8 *)r, 5, 0);
-        r->pad115[3] = 0x16;
+        r->f118 = 0x16;
         func_80116A8C(r, tab_rec, 9);
         r->state++;
     }
@@ -1097,7 +1093,7 @@ void func_80116394(StgRec *r) {
     tab_rec = (StgTabRec *)r->f4E0;
     if (r->state == 0) {
         func_800322A8((u8 *)r, 6, 0);
-        r->pad115[3] = 0x15;
+        r->f118 = 0x15;
         func_80116A8C(r, tab_rec, 0xB);
         r->state++;
     }
@@ -1142,7 +1138,7 @@ void func_80116488(StgRec *r) {
 void func_80116520(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 8, 0);
-        r->pad115[3] = 8;
+        r->f118 = 8;
         r->state += 1;
     }
 }
@@ -1167,15 +1163,13 @@ void func_80116570(StgRec *r) {
 
 extern s16 D_8012BA98;
 
-/* When state is 0: func_800322A8(r, 0xA, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 6), D_8012BA98 = f56 = 0x400, state += 1. D_800C4C58 of 0x10E calls func_80116A8C(r, tab, 0x13), 0x15E calls it with 7. Every call: f56 -= 0x10 (0 wraps to 0xFF0), D_8012BA98 += 0x10 (0x1000 wraps to 0), then pos.x = ((rcos(D_8012BA98) << 7) >> 12) + 0x32 and pos.z = ((rsin(D_8012BA98) << 7) >> 12) - 0xFA.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
-#ifdef NON_MATCHING
+/* On state 0: animation 0xA, script 6 of the StgTabRec at +0x4E0 (func_80116A8C), D_8012BA98 = f56 = 0x400. At scene counter 0x10E or
+ * 0x15E it switches to script 0x13 or 7. Every frame it turns f56 by -0x10 and steps D_8012BA98 by 0x10 (0x1000 wraps to 0), and sets
+ * pos.x and pos.z on a circle of radius 0x80 from rcos and rsin of D_8012BA98. */
 void func_8011661C(StgRec *r) {
-    /* device: early address held across calls (D7), refused */
     StgTabRec *tab;
 
-    tab = (StgTabRec *)((u8 *)r + 0x4E0); /* PS1-layout */
+    tab = (StgTabRec *)r->f4E0;
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0xA, 0);
         func_80116A8C(r, tab, 6);
@@ -1204,9 +1198,6 @@ void func_8011661C(StgRec *r) {
     r->pos.x = ((s32)((u32)rcos(D_8012BA98) << 7) >> 12) + 0x32;
     r->pos.z = ((s32)((u32)rsin(D_8012BA98) << 7) >> 12) - 0xFA;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_8011661C);
-#endif
 
 /* When state is 0: func_800322A8(r, 0xB, 0), pos = (0x28, 0, -0x78), f56 = 0x400, func_80116A8C(r, the StgTabRec at +0x4E0, 0x15), state += 1. While D_800C4C58 < 0xA, pos.x -= 4.
  * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);

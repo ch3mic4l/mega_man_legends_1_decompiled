@@ -1880,7 +1880,8 @@ s32 func_8001A834(u8 *cmd, u8 *arg0);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matching stopped at 23-33 differing lines (s-register assignment of the loop variables; the loop shape is rotated differently). */
+ * Best 20 differing lines, score 660, 288 vs 292 B (m7-cgen1b: tone index and loop steps in the asm's order); left: the VAB base added
+ * last and an extra andi 0xff on the voice (docs/hard-m7-cgen1b.md). */
 /* Starts the voices of command sreq's table record (D_8008241C[halfword at +2]): the record names the sound bank slot (func_8001A1FC of its
  * first byte's low 6 bits), the tone block (bytes 1..2) and in byte 3 the voice (low 5 bits) and the number of further voices (bits 5-6);
  * each voice whose func_8001A834 check passes is started with func_8001A744 on the next 0x20-byte tone record of the bank. */
@@ -1897,9 +1898,9 @@ void func_8001A968(u8 *sreq) {
     }
     voice = cmd[3] & 0x1F;
     n = (cmd[3] & 0x60) >> 5;
-    tone = PS1_P(u8, slot * 0x1820 + ((((cmd[1] & 0x7F) * 0x10 + (cmd[2] >> 4)) << 5) + (VAB_AREA + 0x820)));
+    tone = PS1_P(u8, slot * 0x1820 + ((((cmd[2] >> 4) + (cmd[1] & 0x7F) * 0x10) << 5) + (VAB_AREA + 0x820)));
     vab = D_800C1CC8[slot].v;
-    for (; n >= 0; n--, voice++, tone += 0x20) {
+    for (; n >= 0; tone += 0x20, n--, voice++) {
         if ((u16)voice >= 0x18) {
             break;
         }

@@ -52,11 +52,11 @@ void func_801018E0(StgRec *arg0);
  * below -0x95. Case 22 adds 2 to f38.x and sets state to 2 when it is >= 0x96. Other states do
  * nothing. */
 void func_801018E8(StgRec *obj) {
-    u16 t;
+    u32 t;
 
     switch (obj->state) {
     case 0:
-        *(u16 *)((u8 *)obj + 0x0C) /* PS1-layout */ = 0;
+        STG_SET_BYTE_PAIR(obj->f0C, obj->f0D, 0, 0);
         obj->state++;
         break;
     case 1:
@@ -814,7 +814,7 @@ void func_80102DE8(StgRec *obj) {
 }
 
 /* The tail at 0x348 of the record as func_8010E73C sees it (PS1-layout: offsets from 0x348 in the comments): the home position at +0xC (StgRec f354) and the
- * box half-sizes at +0x14 / +0x16 (f35C / f35E) read unsigned around it, the countdown at +8 (f350) and the flag at +0x1E (f366). */
+ * box width / depth at +0x14 / +0x16 (f35C / f35E; inside means |pos - home| < size / 2), the countdown at +8 (f350) and the flag at +0x1E (f366). */
 typedef struct {
     u8 pad0[0x8];
     s16 f8;         /* 0x08 (StgRec f350) */
@@ -833,24 +833,26 @@ extern u8 D_801092F4[];
 extern u8 D_80109314[];
 /* Idle-choice step: draws a kind-specific action and sets its animation, motion and next state.
  * The home-box test gates one action; a fresh random draw selects the next pause.
- * FUNCTIONAL: reads the pause table at the final lookup without holding its address across calls. */
-#ifdef NON_MATCHING
+ * The same function as st0a's func_80105D54 (identical asm: tools/families.py). */
 void func_80102E44(StgRec *enemy) {
     StgSubBox *box = (StgSubBox *)((u8 *)enemy + 0x348); /* PS1-layout */
     u8 *row; /* the action table for this kind of enemy */
     u8 *away; /* the table that decides whether a walk goes away from the player */
-    s32 hx;
-    s32 hz;
-    u16 dx; /* unsigned halfword distance, matching the asm compare */
+    u8 *pause_row; /* the table the next pause (box f8) is drawn from */
+    s32 box_w;
+    s32 box_d;
+    u16 dx; /* u16: the box test is unsigned on the halfword (andi at the compare); widening dx changes 32 lines (552 -> 548 B), dz 22 */
     u16 dz;
-    u8 action; /* byte action, including the 0xFF sentinel */
+    u8 action; /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
 
     if (enemy->f02 == 0x2A) {
         row = D_801092E4;
         away = D_80109304;
+        pause_row = D_80109314; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
         row = D_801092D4;
         away = D_801092F4;
+        pause_row = D_80109314;
     }
     action = row[rand() & 0xF];
     switch (action) {
@@ -867,11 +869,11 @@ void func_80102E44(StgRec *enemy) {
         enemy->fAC = func_801043D0(enemy->f02);
         break;
     case 2:
-        hx = box->f14;
-        hz = box->f16;
-        dx = enemy->pos.x - box->pos.x + ((s16)hx >> 1);
-        dz = enemy->pos.z - box->pos.z + ((s16)hz >> 1);
-        if (dx < (s16)hx && dz < (s16)hz) {
+        box_w = box->f14;
+        box_d = box->f16;
+        dx = enemy->pos.x - box->pos.x + ((s16)box_w >> 1);
+        dz = enemy->pos.z - box->pos.z + ((s16)box_d >> 1);
+        if (dx < (s16)box_w && dz < (s16)box_d) {
             enemy->f44 = func_80104420(enemy, 1);
             enemy->fAC = 2;
         } else {
@@ -884,16 +886,13 @@ void func_80102E44(StgRec *enemy) {
         box->f1E = 1;
         break;
     }
-    box->f8 = D_80109314[rand() & 0xF];
+    box->f8 = pause_row[rand() & 0xF];
     if (action != 0xFF) {
         s32 next = enemy->state + 1;
 
         enemy->state = action + next;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_80102E44);
-#endif
 
 /* When Stg_player_in_front_box(obj, 0x40, 0x64) is nonzero: if f02 is 0x2A, saves the old state in
  * f360, f362 = (u8)fAC and state = 6, else state = 1; returns either way. Otherwise calls
@@ -1592,17 +1591,12 @@ void func_80104518(ObjHdr *obj) {
 }
 
 extern u8 D_80109388[];
-/* Initialises the record: f54, f58 = 0, f64 = 0x40, sets mask 0x02 of f00, calls
- * func_8002F9C4(obj, NULL), writes the word 0x02000200 at f158, the word 0x200 at +0x15C and then
- * f15E = 0x4210, f78 = the address of D_80109388. With h = func_80048E6C(obj): pos.y = h and the
- * word at +0x20 = (s16)h << 16. Sets f360 = 0xA, f44 = 0x80; zeroes f6E, fB0, fB2, f10, f362, f364,
- * f74, the word at +0x348, the word at +0x34C, f46, f48 and the word at +0x350; writes the word
- * 0x80 over f354 (x = 0x80, y = 0), and zeroes f09 and f0C. */
-/* FUNCTIONAL: the original clears the words at +0x348, +0x34C, +0x350 and f354 with one sw each; the field stores give sh/sb (cast word stores refused 2026-11-04). */
-#ifdef NON_MATCHING
+/* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, f64 = 0x40,
+ * f78 = D_80109388, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
+ * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c func_80105794. */
 void func_801045E4(u8 *rec) {
     StgRec *obj = (StgRec *)rec;
-    s32 h;
+    s32 height;
 
     obj->f54 = 0;
     obj->f58 = 0;
@@ -1613,9 +1607,9 @@ void func_801045E4(u8 *rec) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = PS1_A(D_80109388);
-    h = func_80048E6C((u8 *)obj);
-    obj->pos.y = h;
-    obj->f20 = (u32)(s32)(s16)h << 0x10;
+    height = func_80048E6C((u8 *)obj);
+    obj->pos.y = height;
+    obj->f20 = (u32)(s32)(s16)height << 0x10;
     obj->f360 = 0xA;
     obj->f44 = 0x80;
     obj->f6E = 0;
@@ -1625,20 +1619,12 @@ void func_801045E4(u8 *rec) {
     obj->f362 = 0;
     obj->f364 = 0;
     obj->f74 = 0;
-    obj->sub.flags = 0;
-    obj->sub.f2 = 0;
-    obj->sub.cnt = 0;
-    obj->sub.f4 = 0;
-    obj->sub.f6 = 0;
+    STG_SET_HALF_BYTE_BYTE(obj->sub.flags, obj->sub.f2, obj->sub.cnt, 0, 0, 0);
+    STG_SET_HALF_PAIR(obj->sub.f4, obj->sub.f6, 0, 0);
     obj->f46 = 0;
     obj->f48 = 0;
-    obj->f350 = 0;
-    obj->f352 = 0;
-    obj->f354.x = 0x80;
-    obj->f354.y = 0;
+    STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
+    STG_SET_HALF_PAIR(obj->f354.x, obj->f354.y, 0x80, 0);
     obj->f09 = 0;
     obj->f0C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_801045E4);
-#endif

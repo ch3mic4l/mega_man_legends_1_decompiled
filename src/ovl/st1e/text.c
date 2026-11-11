@@ -1329,19 +1329,20 @@ void func_80102134(StgRec *rec) {
 extern u32 D_801098F8, D_801098FC;
 extern u8 D_80104CFC[], D_80104D8C[];
 
-/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the two flag words at +0x158 and +0x15C, points the stage's two schedule cursors (D_801098F8 and D_801098FC) at their first entries and steps to the next state (f08). */
-#ifdef NON_MATCHING
+/* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour
+ * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (D_801098F8 / D_801098FC)
+ * at their first entries and advances f08. Name kept: reached through a handler table not read yet. */
 void func_8010227C(StgRec *rec) {
+    StgScale *scale;
+
     func_8002F9C4((u8 *)rec, NULL);
-    *(u32 *)((u8 *)rec + 0x158) = 0x02000200; /* PS1-layout */
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
+    scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
+    STG_SET_HALF_PAIR(scale->x, scale->y, 0x200, 0x200);
+    STG_SET_HALF_PAIR(scale->z, scale->colour, 0x200, 0x4210);
     D_801098F8 = PS1_A(D_80104CFC);
     D_801098FC = PS1_A(D_80104D8C);
     rec->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010227C);
-#endif
 
 /* State handler of a stage object (indexed by f09; caller not visible in C): state 0 starts
  * animation 0x10 and, like state 2 once the animation byte at f98 reads 9, sets f0D = 1 and
@@ -1593,16 +1594,17 @@ void func_80102940(StgRec *rec) {
 extern u32 D_80109910, D_80109914;
 extern u8 D_80105164[], D_801051E8[];
 
-/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the two flag words at +0x158 and +0x15C, points the stage's two schedule cursors (D_80109910 and D_80109914) at their first entries and steps to the next state (f08). */
-#ifdef NON_MATCHING
+/* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour
+ * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (D_80109910 / D_80109914)
+ * at their first entries and advances f08. Name kept: reached through a handler table not read yet. */
 void func_80102A88(StgRec *rec) {
+    StgScale *scale;
+
     func_8002F9C4((u8 *)rec, NULL);
-    *(u32 *)((u8 *)rec + 0x158) = 0x02000200; /* PS1-layout */
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
+    scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
+    STG_SET_HALF_PAIR(scale->x, scale->y, 0x200, 0x200);
+    STG_SET_HALF_PAIR(scale->z, scale->colour, 0x200, 0x4210);
     D_80109910 = PS1_A(D_80105164);
     D_80109914 = PS1_A(D_801051E8);
     rec->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102A88);
-#endif

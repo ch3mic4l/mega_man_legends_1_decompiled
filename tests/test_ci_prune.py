@@ -1,0 +1,433 @@
+"""Tests for tools/ci_prune.sh and its call from tools/servbot_farmtest.sh (task m7-ciprune1).
+
+Every test builds a throwaway git repo and a fake cache under tmp_path (XDG_CACHE_HOME), with real worktrees in it named like
+tools/ci_local.sh's trees. The real cache, the real repo and the real disc image are never touched: the "disc image" is a file in
+tmp_path that each tree's disks/us/MEGAMAN_LEGENDS.chd links to.
+"""
+import datetime
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+OLD = "20200101-000000"
+
+
+def run(cmd, **kw):
+    kw.setdefault("capture_output", True)
+    kw.setdefault("text", True)
+    return subprocess.run(cmd, **kw)
+
+
+class World:
+    def __init__(self, tmp):
+        self.tmp = tmp
+        self.repo = tmp / "repo"
+        (self.repo / "tools").mkdir(parents=True)
+        for f in ("ci_prune.sh", "servbot_farmtest.sh", "ci_local.sh"):
+            shutil.copy(ROOT / "tools" / f, self.repo / "tools" / f)
+        (self.repo / ".gitignore").write_text("disks/\n")
+        run(["git", "init", "-q", str(self.repo)], check=True)
+        run(GIT + ["-C", str(self.repo), "add", "-A"], check=True)
+        run(GIT + ["-C", str(self.repo), "commit", "-q", "-m", "x"], check=True)
+        self.sha = run(["git", "-C", str(self.repo), "rev-parse", "HEAD"], check=True).stdout.strip()
+        self.cache = tmp / "xdg" / "mml-ci"
+        self.cache.mkdir(parents=True)
+        self.disc = tmp / "disc" / "MEGAMAN_LEGENDS.chd"
+        self.disc.parent.mkdir()
+        self.disc.write_text("the real disc image\n")
+        self.env = dict(os.environ, XDG_CACHE_HOME=str(tmp / "xdg"))
+
+    def tree(self, stamp=OLD, sha9=None, logs=True):
+        """A ci_local.sh-style tree: a registered worktree with the disc symlink, plus its .logs directory."""
+        d = self.cache / f"{sha9 or self.sha[:9]}-{stamp}"
+        run(GIT + ["-C", str(self.repo), "worktree", "add", "-q", "--detach", str(d), "HEAD"], check=True)
+        (d / "disks/us").mkdir(parents=True)
+        (d / "disks/us/MEGAMAN_LEGENDS.chd").symlink_to(self.disc)
+        (d / "build").mkdir()
+        (d / "build/out.o").write_text("ignored build output\n")
+        if logs:
+            (self.cache / f"{d.name}.logs").mkdir()
+            (self.cache / f"{d.name}.logs/01-setup.log").write_text("log\n")
+        return d
+
+    def prune(self, *args, cwd=None):
+        return run([str(self.repo / "tools/ci_prune.sh"), *args], cwd=cwd or self.repo, env=self.env)
+
+    def registered(self):
+        out = run(["git", "-C", str(self.repo), "worktree", "list", "--porcelain"], check=True).stdout
+        return {line[len("worktree "):] for line in out.splitlines() if line.startswith("worktree ")}
+
+
+@pytest.fixture
+def world(tmp_path):
+    return World(tmp_path)
+
+
+def now_stamp():
+    return datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+
+
+def assert_disc_intact(w):
+    assert w.disc.read_text() == "the real disc image\n"
+
+
+def summary(r):
+    return r.stdout.strip().splitlines()[-1]
+
+
+def test_old_removed_recent_logs_and_others_kept(world):
+    w = world
+    old = w.tree()
+    recent = w.tree(stamp=now_stamp())
+    # names that do not match, and the farmtest bookkeeping: never touched
+    (w.cache / "farmtest-queue").mkdir()
+    (w.cache / "farmtest-queue/1-2").write_text("ticket\n")
+    (w.cache / "farmtest-slot-1.lock").write_text("")
+    (w.cache / "ci-prune.lock").write_text("")
+    others = [w.cache / "0123456789-20200101-000000", w.cache / "abcdef012-2020-old", w.cache / "ABCDEF012-20200101-000000"]
+    for o in others:
+        o.mkdir()
+    (w.cache / "abcdef012-20200102-000000").write_text("a file, not a directory\n")
+    r = w.prune()
+    assert r.returncode == 0, r.stderr
+    assert summary(r) == "ci_prune: removed 1, kept 0 in use, 1 recent"
+    assert not old.exists() and str(old) not in w.registered()
+    assert not (w.repo / ".git/worktrees" / old.name).exists()
+    assert (w.cache / f"{old.name}.logs/01-setup.log").read_text() == "log\n"
+    assert recent.is_dir() and str(recent) in w.registered()
+    assert all(o.is_dir() for o in others)
+    assert (w.cache / "abcdef012-20200102-000000").is_file()
+    assert (w.cache / "farmtest-queue/1-2").is_file() and (w.cache / "farmtest-slot-1.lock").is_file()
+    assert (w.cache / "ci-prune.lock").is_file()
+    assert_disc_intact(w)
+
+
+def test_days_option(world):
+    w = world
+    three = (datetime.datetime.now() - datetime.timedelta(days=3)).strftime("%Y%m%d-%H%M%S")
+    t = w.tree(stamp=three)
+    r = w.prune("--days", "5")
+    assert summary(r) == "ci_prune: removed 0, kept 0 in use, 1 recent" and t.is_dir()
+    r = w.prune()          # default 2 days
+    assert summary(r) == "ci_prune: removed 1, kept 0 in use, 0 recent" and not t.exists()
+
+
+def test_disc_symlink_target_untouched_even_as_a_directory(world):
+    # a symlink to a directory is the worst case: a remover that followed it would empty the target
+    w = world
+    t = w.tree()
+    target = w.tmp / "discdir"
+    target.mkdir()
+    (target / "MML.bin").write_text("keep me\n")
+    (t / "disks/us/MEGAMAN_LEGENDS.chd").unlink()
+    (t / "disks/us/MEGAMAN_LEGENDS.chd").symlink_to(target)
+    r = w.prune()
+    assert r.returncode == 0 and not t.exists()
+    assert (target / "MML.bin").read_text() == "keep me\n"
+
+
+def wait_for(cond, timeout=5.0):
+    end = time.time() + timeout
+    while time.time() < end:
+        if cond():
+            return True
+        time.sleep(0.05)
+    return False
+
+
+def test_in_use_cwd_kept(world):
+    w = world
+    t = w.tree()
+    (t / "sub").mkdir()
+    p = subprocess.Popen(["sleep", "60"], cwd=t / "sub")
+    try:
+        assert wait_for(lambda: os.readlink(f"/proc/{p.pid}/cwd") == str(t / "sub"))
+        r = w.prune()
+        assert summary(r) == "ci_prune: removed 0, kept 1 in use, 0 recent" and t.is_dir()
+        r = w.prune("--dry-run")
+        assert f"would keep {t} (in use: pid {p.pid} cwd)" in r.stdout
+    finally:
+        p.kill()
+        p.wait()
+    r = w.prune()
+    assert summary(r) == "ci_prune: removed 1, kept 0 in use, 0 recent" and not t.exists()
+
+
+def test_in_use_open_file_kept(world):
+    w = world
+    t = w.tree()
+    p = subprocess.Popen(["bash", "-c", 'exec 3<"$1"; exec sleep 60', "x", str(t / "build/out.o")], cwd=w.tmp)
+    try:
+        assert wait_for(lambda: any(os.readlink(f"/proc/{p.pid}/fd/{fd}") == str(t / "build/out.o")
+                                    for fd in os.listdir(f"/proc/{p.pid}/fd")))
+        r = w.prune()
+        assert summary(r) == "ci_prune: removed 0, kept 1 in use, 0 recent" and t.is_dir()
+    finally:
+        p.kill()
+        p.wait()
+
+
+def test_in_use_command_line_kept(world):
+    w = world
+    t = w.tree()
+    other = w.tree(stamp="20200101-000001")
+    # names the tree's log directory only: that is not a use of the tree
+    q = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", f"{other}.logs/01-setup.log"], cwd=w.tmp)
+    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", f"{t}/build"], cwd=w.tmp)
+    try:
+        assert wait_for(lambda: str(t) in Path(f"/proc/{p.pid}/cmdline").read_text())
+        assert wait_for(lambda: str(other) in Path(f"/proc/{q.pid}/cmdline").read_text())
+        r = w.prune()
+        assert summary(r) == "ci_prune: removed 1, kept 1 in use, 0 recent"
+        assert t.is_dir() and not other.exists()
+    finally:
+        for x in (p, q):
+            x.kill()
+            x.wait()
+
+
+def test_live_farm_run_of_the_commit_kept(world):
+    # a farm test of this commit is between steps (no process inside its tree): its commit's trees stay
+    w = world
+    t = w.tree()
+    unrelated = w.tree(sha9="0000000ab")
+    fake = w.tmp / "bin" / "servbot_farmtest.sh"
+    fake.parent.mkdir()
+    fake.write_text("#!/usr/bin/env bash\nsleep 60\n")
+    fake.chmod(0o755)
+    p = subprocess.Popen(["bash", str(fake), w.sha], cwd=w.repo)
+    try:
+        assert wait_for(lambda: "servbot_farmtest.sh" in Path(f"/proc/{p.pid}/cmdline").read_text())
+        r = w.prune()
+        assert summary(r) == "ci_prune: removed 1, kept 1 in use, 0 recent", r.stdout + r.stderr
+        assert t.is_dir() and not unrelated.exists()
+    finally:
+        p.kill()
+        p.wait()
+
+
+def test_live_ci_local_without_a_pin_keeps_every_candidate(world):
+    # a ci_local.sh with no pin (starting up, or an older ci_local.sh): its REV is never resolved again, every candidate stays
+    w = world
+    t = w.tree()
+    unrelated = w.tree(sha9="0000000ab")
+    fake = w.tmp / "bin" / "ci_local.sh"
+    fake.parent.mkdir()
+    fake.write_text("#!/usr/bin/env bash\nsleep 60\n")
+    fake.chmod(0o755)
+    p = subprocess.Popen(["bash", str(fake), "--steps", "base", "--rev", "HEAD"], cwd=w.repo, env=w.env)
+    # the same, with another cache (another XDG_CACHE_HOME): it owns none of this cache's trees
+    q = subprocess.Popen(["bash", str(fake), "--rev", "HEAD"], cwd=w.repo, env=dict(w.env, XDG_CACHE_HOME=str(w.tmp / "other")))
+    try:
+        assert wait_for(lambda: "ci_local.sh" in Path(f"/proc/{p.pid}/cmdline").read_text())
+        assert wait_for(lambda: "ci_local.sh" in Path(f"/proc/{q.pid}/cmdline").read_text())
+        r = w.prune("--dry-run")
+        assert f"pid {q.pid}" not in r.stdout
+        for d in (t, unrelated):
+            assert f"would keep {d} (in use: pid {p.pid} ci_local.sh run without a valid pin)" in r.stdout
+        r = w.prune()
+        assert summary(r) == "ci_prune: removed 0, kept 2 in use, 0 recent" and t.is_dir() and unrelated.is_dir()
+    finally:
+        for x in (p, q):
+            x.kill()
+            x.wait()
+    r = w.prune()
+    assert summary(r) == "ci_prune: removed 2, kept 0 in use, 0 recent"
+
+
+FAKE_MAKE = """#!/usr/bin/env bash
+# a ci_local.sh step that leaves the tree at once: from the prune's view the run is between steps
+echo "$PWD" >"$FAKE_MAKE_STARTED.tmp" && mv "$FAKE_MAKE_STARTED.tmp" "$FAKE_MAKE_STARTED"
+cd / && exec sleep 60
+"""
+
+
+def start_ci_local(w, *args):
+    """The real tools/ci_local.sh of this repo with a fake `make`; returns (process, its tree) once its first step runs."""
+    # ci_local.sh names a tree after `git rev-parse --short`: 9 digits in the real repo, 7 in a tiny one unless set
+    run(["git", "-C", str(w.repo), "config", "core.abbrev", "9"], check=True)
+    chd = w.repo / "disks/us/MEGAMAN_LEGENDS.chd"
+    if not chd.is_symlink():
+        chd.parent.mkdir(parents=True)
+        chd.symlink_to(w.disc)
+    fakebin = w.tmp / "fakebin"
+    fakebin.mkdir(exist_ok=True)
+    (fakebin / "make").write_text(FAKE_MAKE)
+    (fakebin / "make").chmod(0o755)
+    started = w.tmp / f"make-started-{len(list(w.tmp.glob('make-started-*')))}"
+    env = dict(w.env, PATH=f"{fakebin}:{os.environ['PATH']}", FAKE_MAKE_STARTED=str(started))
+    p = subprocess.Popen(["bash", str(w.repo / "tools/ci_local.sh"), *args], cwd=w.repo, env=env,
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    assert wait_for(started.exists, timeout=20), "ci_local.sh never reached its first step"
+    return p, Path(started.read_text().strip())
+
+
+def stop_ci_local(p):
+    p.terminate()   # ci_local.sh's TERM handler stops the step's process group and exits 130 (its EXIT trap removes the pin)
+    out, _ = p.communicate(timeout=20)
+    assert p.returncode == 130, out
+
+
+def test_live_ci_local_pinned_tree_kept_after_head_moves(world):
+    # review P2 (m7-ciprune1 r1): a live `ci_local.sh --rev HEAD` between steps, its checkout's HEAD moved to another commit:
+    # the tree it tests stays (the old prune resolved HEAD again and protected the new commit's trees instead)
+    w = world
+    first = w.sha
+    p, t = start_ci_local(w, "--rev", "HEAD", "--steps", "base")
+    try:
+        assert t.parent == w.cache and t.name.startswith(first[:9] + "-")
+        assert os.readlink(f"/proc/{p.pid}/cwd") == str(w.repo)
+        pin = w.cache / f"{t.name}.logs/ci_local.pin"
+        pid, boot, start, sha, d = pin.read_text().rstrip("\n").split(" ", 4)
+        assert (int(pid), sha, d) == (p.pid, first, str(t))
+        # between steps: no process has its cwd, an open file or its command line in the tree
+        for proc in Path("/proc").glob("[0-9]*"):
+            try:
+                assert not os.readlink(proc / "cwd").startswith(str(t))
+                assert str(t) + "/" not in (proc / "cmdline").read_text()
+            except (PermissionError, FileNotFoundError, ProcessLookupError):
+                pass
+        run(GIT + ["-C", str(w.repo), "commit", "-q", "--allow-empty", "-m", "y"], check=True)
+        second = run(["git", "-C", str(w.repo), "rev-parse", "HEAD"], check=True).stdout.strip()
+        assert second != first
+        newer = w.tree(sha9=second[:9])   # an old tree of the commit HEAD names now: nothing protects it
+        time.sleep(1.1)   # --days 0: a tree stamped in this very second is still recent
+        r = w.prune("--days", "0", "--dry-run")
+        assert f"would keep {t} (in use: pid {p.pid} run of {first[:9]} (pinned))" in r.stdout, r.stdout
+        r = w.prune("--days", "0")
+        assert summary(r) == "ci_prune: removed 1, kept 1 in use, 0 recent", r.stdout + r.stderr
+        assert t.is_dir() and str(t) in w.registered() and not newer.exists()
+    finally:
+        stop_ci_local(p)
+    assert not pin.exists()   # removed on exit: the kept tree is an ordinary candidate now
+    r = w.prune("--days", "0")
+    assert summary(r) == "ci_prune: removed 1, kept 0 in use, 0 recent" and not t.exists()
+    assert_disc_intact(w)
+
+
+def test_live_ci_local_with_dir_outside_the_cache(world):
+    # a relative --dir (ci_local.sh resolves it in its repo root): its pin is found beside that tree, so the cache's old trees go
+    w = world
+    old = w.tree()
+    p, t = start_ci_local(w, "--dir", "../outside/run", "--steps", "base")
+    try:
+        assert t == w.tmp / "outside/run" and (w.tmp / "outside/run.logs/ci_local.pin").is_file()
+        r = w.prune()
+        assert summary(r) == "ci_prune: removed 1, kept 0 in use, 0 recent", r.stdout + r.stderr
+        assert not old.exists() and t.is_dir()
+    finally:
+        stop_ci_local(p)
+
+
+def test_stale_pin_ignored(world):
+    # a pin whose process is gone, or whose pid now belongs to another process (other start time), protects nothing
+    w = world
+    dead = w.tree()
+    reused = w.tree(stamp="20200101-000001")
+    boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+    q = subprocess.Popen(["true"])
+    q.wait()
+    (w.cache / f"{dead.name}.logs/ci_local.pin").write_text(f"{q.pid} {boot} 1 {w.sha} {dead}\n")
+    (w.cache / f"{reused.name}.logs/ci_local.pin").write_text(f"{os.getpid()} {boot} 1 {w.sha} {reused}\n")
+    r = w.prune()
+    assert summary(r) == "ci_prune: removed 2, kept 0 in use, 0 recent", r.stdout + r.stderr
+    assert not dead.exists() and not reused.exists()
+
+
+def test_dry_run_removes_nothing(world):
+    w = world
+    t = w.tree()
+    r = w.prune("--dry-run")
+    assert r.returncode == 0
+    assert r.stdout.splitlines() == [f"ci_prune: would remove {t}", "ci_prune: dry run: would remove 1, kept 0 in use, 0 recent"]
+    assert t.is_dir() and str(t) in w.registered() and (t / "disks/us/MEGAMAN_LEGENDS.chd").is_symlink()
+
+
+def test_not_a_worktree_left_alone(world):
+    w = world
+    d = w.cache / f"{w.sha[:9]}-{OLD}"
+    d.mkdir()
+    (d / "file").write_text("x\n")
+    r = w.prune()
+    assert r.returncode == 0
+    assert "not a worktree of" in r.stderr and (d / "file").is_file()
+    assert summary(r) == "ci_prune: removed 0, kept 1 in use, 0 recent"
+
+
+def test_failed_removal_exits_1(world):
+    w = world
+    t = w.tree()
+    run(["git", "-C", str(w.repo), "worktree", "lock", str(t)], check=True)   # a locked tree needs remove -f -f: this one fails
+    r = w.prune()
+    assert r.returncode == 1
+    assert "git worktree remove failed" in r.stderr
+    assert summary(r) == "ci_prune: removed 0, kept 0 in use, 0 recent, 1 failed"
+    assert t.is_dir()
+    # the disc symlink goes first, before git touches the tree (so nothing can follow it), and its target stays
+    assert not (t / "disks/us/MEGAMAN_LEGENDS.chd").is_symlink()
+    assert_disc_intact(w)
+
+
+def test_no_cache_and_usage(world, tmp_path):
+    w = world
+    env = dict(w.env, XDG_CACHE_HOME=str(tmp_path / "none"))
+    r = run([str(w.repo / "tools/ci_prune.sh")], cwd=w.repo, env=env)
+    assert r.returncode == 0 and summary(r) == "ci_prune: removed 0, kept 0 in use, 0 recent"
+    for bad in (["--days"], ["--days", "x"], ["--bogus"]):
+        assert w.prune(*bad).returncode == 2
+    assert w.prune("--help").returncode == 0
+    r = run([str(w.repo / "tools/ci_prune.sh")], cwd=tmp_path / "xdg", env=w.env)
+    assert r.returncode == 2 and "not inside a git repository" in r.stderr
+
+
+def test_main_repo_found_from_a_linked_worktree(world):
+    w = world
+    t = w.tree()
+    lane = w.tmp / "lane"
+    run(GIT + ["-C", str(w.repo), "worktree", "add", "-q", "--detach", str(lane), "HEAD"], check=True)
+    r = w.prune(cwd=lane)
+    assert r.returncode == 0 and summary(r) == "ci_prune: removed 1, kept 0 in use, 0 recent"
+    assert not t.exists() and lane.is_dir()
+
+
+STUB_CI_LOCAL = "#!/usr/bin/env bash\necho \"ci_local stub: $*\"\n"
+
+
+def farmtest(w, *args):
+    (w.repo / "tools/ci_local.sh").write_text(STUB_CI_LOCAL)
+    (w.repo / "tools/ci_local.sh").chmod(0o755)
+    env = dict(w.env, FARMTEST_SLOTS="1")
+    return run([str(w.repo / "tools/servbot_farmtest.sh"), *args], cwd=w.tmp, env=env, timeout=60)
+
+
+def test_farmtest_prunes_before_the_build(world):
+    w = world
+    t = w.tree()
+    r = farmtest(w, "0" * 40, "pc-check")
+    assert r.returncode == 0, r.stdout + r.stderr
+    lines = r.stdout.splitlines()
+    i = lines.index("ci_prune: removed 1, kept 0 in use, 0 recent")
+    assert any(line.startswith("ci_local stub: --rev") for line in lines[i + 1:])
+    assert not t.exists() and (w.cache / f"{t.name}.logs").is_dir()
+
+
+def test_farmtest_skips_prune_when_locked(world):
+    w = world
+    t = w.tree()
+    p = subprocess.Popen(["flock", str(w.cache / "ci-prune.lock"), "sleep", "60"])
+    try:
+        assert wait_for(lambda: run(["flock", "-n", str(w.cache / "ci-prune.lock"), "true"]).returncode != 0)
+        r = farmtest(w, "0" * 40, "pc-check")
+        assert r.returncode == 0
+        assert "farmtest: prune skipped (another run is pruning)" in r.stdout
+        assert "ci_prune:" not in r.stdout and t.is_dir()
+    finally:
+        p.kill()
+        p.wait()

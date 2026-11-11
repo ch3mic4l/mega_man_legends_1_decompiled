@@ -365,7 +365,7 @@ drain of the queue has its own 10 s limit, refreshed whenever the queue shrinks;
 stream complete; a dead device, a dead drive, a drain that cannot finish, one that takes 30 s but keeps shrinking, failed queries). `make pc-test` runs it with `--dummy` on the synthetic image only (10 sectors
 of 2016 stereo frames = 80,640 bytes). A good decode sounds like clean audio with no clicks at the sector joins, no hiss and no stuttering; what the channels contain was not examined.
 
-**Non-goals of part 2.** The SPU, libsnd and reverb; CDDA; the **hardware's** 37,800/18,900 Hz -> 44,100 Hz resampler (psx-spx: a six-tap zigzag interpolation; SDL's resampler is used instead, a later item: it changes the
+**Non-goals of part 2.** The SPU, libsnd and reverb; CDDA; the **hardware's** 37,800/18,900 Hz -> 44,100 Hz resampler (psx-spx: a 25-point zigzag interpolation; `pc_xaplay` uses SDL's resampler instead; `pc_game`'s XA has psx-spx's since sndxa1 r2, `docs/pc-port.md` "XA into the sink": it changes the
 sound, not the decoded samples that the exit test compares); sample-accurate timing of the audio against the game's frame clock (the player paces by queue depth, and `pc_xacheck` not at all); and the
 emphasis filter.
 

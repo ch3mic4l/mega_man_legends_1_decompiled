@@ -301,6 +301,7 @@ void func_8010F628(StgRec *h) {
     StgTri2 loc;
 
     fx->kind |= 2;
+    /* NEEDED (formlint): f3 read by the switch and again for f09; cached, 12 differing lines. */
     switch (fx->f3) {
     case 0:
         fx->f14 = 0x3D48000E;
@@ -356,6 +357,7 @@ void func_8010F628(StgRec *h) {
         fx->f26 = 0;
         loc.lo = D_80100420;
         loc.hi = D_80100424;
+        /* NEEDED (formlint): the (u8) cast; without it 11 differing lines, size 656 -> 664 B. */
         fx->f24 = (u8)((s8 *)&loc)[*(s8 *)&fx->f0C];
         fx->f0C = *((s8 *)&loc + *(s8 *)&fx->f0C + 8);
         fx->kind |= 0x20;
@@ -812,7 +814,7 @@ void func_801103DC(StgRec *r) {
         func_8001B314();
         func_8001E6C0(0, 0, 0);
         r->state = 0x80;
-        *(u32 *)&r->f0C = 0; /* PS1-layout */
+        STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         r->f0B = 0;
         D_800BC7F0 = PS1_A(&D_8011856C);
         ((StgHdlRec *)r)->fA4 = PS1_A(&D_80118D98);
@@ -837,7 +839,7 @@ void func_801103DC(StgRec *r) {
             D_800B55F2 = 0;
             D_800B55F4 = 0;
             D_800B526D |= 0x10;
-            player[0] &= 0xFD;
+            ((PL_WORK *)player)->f00 &= 0xFD;
             func_80111C08(0);
             r->f05++;
         }

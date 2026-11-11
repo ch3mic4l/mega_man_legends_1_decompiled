@@ -1913,7 +1913,6 @@ int ft_st1a_wrap;
 FTG_D(FTG_ST1A_69B0, st1a__func_801169B0, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6B78, st1a__func_80116B78, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6C10, st1a__func_80116C10, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST0A_C0A0, st0a__func_8010C0A0, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST0A_4154, st0a__func_80104154, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST0A_FA0C, st0a__func_8010FA0C, (void *a, void *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0A_FBD0, st0a__func_8010FBD0, (void *a, void *b), (a, b), a, b, 0)
@@ -2319,10 +2318,10 @@ _Static_assert(FT_SAME_TYPE(__real_st08__func_8010BD3C, st08__func_8010BD3C), "h
 
 /* st13 hit handler: fixture-private hooks; inactive calls retain production behavior. */
 FtGenHook *ft_hook_st13_hit;
-void __real_st13__func_80102C7C(StgRec *);
-void st13__func_80102C7C(StgRec *rec) {
+void __real_st13__Stg_integrate_clamped_velocity(StgRec *);
+void st13__Stg_integrate_clamped_velocity(StgRec *rec) {
     if (ft_hook_st13_hit) ft_hook_st13_hit(FTG_ST13_MOVE, FTG_ARG(rec), 0, 0);
-    else __real_st13__func_80102C7C(rec);
+    else __real_st13__Stg_integrate_clamped_velocity(rec);
 }
 void __real_st13__func_80102D70(StgRec *, StgFx *);
 void st13__func_80102D70(StgRec *rec, StgFx *child) {
@@ -2333,7 +2332,7 @@ s32 __real_st13__func_801029E0(StgRec *);
 s32 st13__func_801029E0(StgRec *rec) {
     return ft_hook_st13_hit ? (s32)ft_hook_st13_hit(FTG_ST13_CHECK, FTG_ARG(rec), 0, 0) : __real_st13__func_801029E0(rec);
 }
-_Static_assert(FT_SAME_TYPE(__real_st13__func_80102C7C, st13__func_80102C7C), "st13 movement signature");
+_Static_assert(FT_SAME_TYPE(__real_st13__Stg_integrate_clamped_velocity, st13__Stg_integrate_clamped_velocity), "st13 movement signature");
 _Static_assert(FT_SAME_TYPE(__real_st13__func_80102D70, st13__func_80102D70), "st13 hit signature");
 _Static_assert(FT_SAME_TYPE(__real_st13__func_801029E0, st13__func_801029E0), "st13 check signature");
 
@@ -2363,7 +2362,7 @@ s32 st05__func_8010FCC8(s32 a) {
 _Static_assert(FT_SAME_TYPE(__real_st05__Stg_player_in_front_box, st05__Stg_player_in_front_box), "st05 front-box signature");
 _Static_assert(FT_SAME_TYPE(__real_st05__func_8010FCC8, st05__func_8010FCC8), "st05 animation lookup signature");
 
-/* st03_func_80108EC0 (pool-B idle-choice family): the speed, walk-kind and idle-kind
+/* st03_func_8010885C (idle-choice families): the speed, walk-kind and idle-kind
  * helpers of each copy run for real; with the private hook set the call is also
  * reported with its arguments and the real result (c), and the hook's value is
  * returned. st05's idle-kind helper is the func_8010FCC8 double above. */
@@ -2385,7 +2384,6 @@ FtGenHook *ft_hook_idle_choice;
 FT_IDLE_SPEED(st03__func_8010A49C) FT_IDLE_KIND(FTG_IDLE_WALK, st03__func_8010A45C, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st03__func_8010A44C, s32)
 FT_IDLE_SPEED(st04__func_80104A74) FT_IDLE_KIND(FTG_IDLE_WALK, st04__func_80104A34, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st04__func_80104A24, s32)
 FT_IDLE_SPEED(st05__func_8010FD18) FT_IDLE_KIND(FTG_IDLE_WALK, st05__func_8010FCD8, u8)
-FT_IDLE_SPEED(st06__func_8010BC60) FT_IDLE_KIND(FTG_IDLE_WALK, st06__func_8010BC20, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st06__func_8010BC10, s32)
 FT_IDLE_SPEED(st08__func_801054AC) FT_IDLE_KIND(FTG_IDLE_WALK, st08__func_8010546C, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st08__func_8010545C, s32)
 FT_IDLE_SPEED(st0b__func_80109BB8) FT_IDLE_KIND(FTG_IDLE_WALK, st0b__func_80109B78, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st0b__func_80109B68, s32)
 
@@ -2824,10 +2822,10 @@ FTG_D(FTG_ST1A_NEAR_STEP, st1a__Stg_near_actor_step, (StgRec *a), (a), a,0,0)
 
 /* st06_func_8011D4AC: private doubles; inactive for each callee's own test. */
 FtGenHook *ft_hook_st06_d4;
-void __real_st06__func_8011DEA8(StgRec *a);
+void __real_st06__Stg_integrate_clamped_velocity(StgRec *a);
 s32 __real_st06__func_8011DC0C(StgRec *a);
 void __real_st06__func_8011DF9C(StgRec *a, StgFx *b);
-void st06__func_8011DEA8(StgRec *a) { if (ft_hook_st06_d4) ft_hook_st06_d4(FTG_ST06_D4_DEA8, FTG_ARG(a), 0, 0); else __real_st06__func_8011DEA8(a); }
+void st06__Stg_integrate_clamped_velocity(StgRec *a) { if (ft_hook_st06_d4) ft_hook_st06_d4(FTG_ST06_D4_DEA8, FTG_ARG(a), 0, 0); else __real_st06__Stg_integrate_clamped_velocity(a); }
 s32 st06__func_8011DC0C(StgRec *a) { return ft_hook_st06_d4 ? (s32)ft_hook_st06_d4(FTG_ST06_D4_DC0C, FTG_ARG(a), 0, 0) : __real_st06__func_8011DC0C(a); }
 void st06__func_8011DF9C(StgRec *a, StgFx *b) { if (ft_hook_st06_d4) ft_hook_st06_d4(FTG_ST06_D4_DF9C, FTG_ARG(a), FTG_ARG(b), 0); else __real_st06__func_8011DF9C(a, b); }
 
@@ -2856,12 +2854,12 @@ FTG_D(FTG_ST0D_390C, st0d__func_8010390C, (StgRec *a, s32 b, StgInitA *c), (a, b
 FTG_D(FTG_ST0D_3CB8, st0d__func_80103CB8, (StgRec *a, StgInitA *b), (a, b), a, b, 0)
 FTG_D(FTG_ST0D_3C90, st0d__func_80103C90, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
 
-/* st1d_func_80100720.c and st00_func_801078B8.c: the cross-unit HUD call. */
+/* st1d_func_80100720.c: the cross-unit HUD call. */
 FtHudTake *ft_hook_Hud_row_take;
 void __real_Hud_row_take(u8 *, s32, s32, s32, s32);
 void __wrap_Hud_row_take(u8 *r, s32 a, s32 b, s32 c, s32 d) { if (ft_hook_Hud_row_take) ft_hook_Hud_row_take(r, a, b, c, d); else __real_Hud_row_take(r, a, b, c, d); }
 /* st09_func_801131FC.c: same-unit motion/effect callees. */
-FTG_D(FTG_ST09_3878, st09__func_80113878, (StgRec *r), (r), r, 0, 0)
+FTG_D(FTG_ST09_3878, st09__Stg_integrate_clamped_velocity, (StgRec *r), (r), r, 0, 0)
 FTG_DR(FTG_ST09_35DC, st09__func_801135DC, (StgRec *r), (r), r, 0, 0)
 FTG_D(FTG_ST09_396C, st09__func_8011396C, (StgRec *r, StgFx *f), (r, f), r, f, 0)
 

@@ -413,8 +413,8 @@ void func_80107858(StgRec *obj) {
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
     obj->f54 = 0;
     obj->f58 = 0;
-    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
+    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f70 = 0;
     *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
@@ -479,14 +479,15 @@ void Stg_facing_check(StgRec *obj) {
 /* Switch on state. 0: state++; the words at 0x44, 0x48 = 0; falls into 1. 1: when D_800B51B0 (Player_work) f184 is obj: func_80063BC8(&pos, 0, 0, f0C), state++. 2: when D_800987B0[0] is 0: state = 1. */
 void func_80107A68(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 record = obj->state;
+    u32 record = obj->state;
+    /* NEEDED (formlint): the & 0xFF mask; without it 10 differing lines, size 188 -> 184 B. */
     s32 state_index = record & 0xFF;
 
     switch (state_index) {
     case 0:
-        obj->state = (u8)(record + 1);
-        *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+        obj->state = record + 1;
+        STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
+        STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(obj)) {

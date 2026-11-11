@@ -498,11 +498,12 @@ void func_80108958(StgRec *rec) {
  * |= 1 unless it has mask 0x10. */
 void func_80108C24(StgRec *rec) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
-    s16 step;
+    s32 step;
     s32 h;
-    u16 f;
+    s32 y;
+    u32 f;
 
-    *(s16 *)((u8 *)rec + 0x36E) = func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&rec->pos) - *(u16 *)D_800B5206; /* PS1-layout: the unnamed bytes at 0x36E (pad36E) */
+    STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&rec->pos) - *(u16 *)D_800B5206); /* the heading halfword over f36E and f36F */
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -526,7 +527,8 @@ void func_80108C24(StgRec *rec) {
         h = func_80048E6C((u8 *)rec);
         rec->pos.y = h;
         ((StgMove *)rec)->fix.y = (u32)h << 16;
-        if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
+        y = rec->pos.y;
+        if (y - ((StgMove *)rec)->pos2.y >= 0 ? y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - y >= 0x21) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             goto restart;
@@ -545,7 +547,7 @@ restart:
             return;
         }
         if (s->f34 == 0 && (u32)rec->f80 <= 0x11FFFF) {
-            s16 t = s->f44;
+            s32 t = s->f44;
 
             if (t >= 0 ? t < 0x10 : -t < 0x10) {
                 if (((s->f46 + 0x400) & 0xFFF) < 0x800) {
@@ -765,7 +767,6 @@ void func_80109540(ObjHdr *hdr) {
  * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
  * of the table whose handler is Stg_near_actor_step), state = 0, f0B = 0 and f09 = f0D & 7 (the mode), starts animation 0 (func_800322A8) and runs
  * Stg_near_actor_step once. Argument: the actor record. Returns nothing. */
-#ifdef NON_MATCHING
 void Stg_near_actor_init(StgRec *actor) {
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;
@@ -791,8 +792,7 @@ void Stg_near_actor_init(StgRec *actor) {
         actor->f158 = 0x2000200;
         size_b = 0x200;
     }
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)actor + 0x15C) = size_b; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, size_b, 0);
     actor->f15E = 0x4210;
     sub->flags = 2;
     sub->f8 = 0;
@@ -820,9 +820,6 @@ void Stg_near_actor_init(StgRec *actor) {
     func_800322A8((u8 *)actor, 0, 0);
     Stg_near_actor_step(actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", Stg_near_actor_init);
-#endif
 
 /* An actor's per-frame step while the player is near (state 1 of the table D_8010C73C; func_80102198 runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (func_8010BEA8 with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
@@ -851,7 +848,7 @@ void Stg_near_actor_step(StgRec *actor) {
         PS1_FN(StgFn, D_80131B9C[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
             ground_y = func_80048E6C((u8 *)actor);
-            *(s16 *)((u8 *)actor + 0x16) = ground_y; /* PS1-layout */
+            actor->pos.y = ground_y;
             actor->f20 = (u32)ground_y << 0x10;
         }
         anim = actor->fAC;
@@ -1154,9 +1151,13 @@ PS1_LAYOUT(StgChoiceTail, 0x1E);
 /* Chooses a state action from D_80131CC8, updating the actor's animation and turn target.
  * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
  * A second random draw from the selected D_80131CD8 row sets the countdown.
- * The actor and table meanings are unknown, so their address names remain. */
+ * The actor and table meanings are unknown, so their address names remain.
+ * FUNCTIONAL: this C was MATCHING with the row address formed before rand() and used once after it (D7, refused 2026-11-07); index at the use: 26 differing lines, 372 vs 364 B.
+ * Kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 93676260e is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_8010A218(StgRec *rec) {
     StgChoiceTail *tail;
+    /* device: row address held across rand() (D7), refused */
     u8 *countdowns = D_80131CD8[0];
     s32 action = D_80131CC8[rand() & 0xF];
 
@@ -1191,6 +1192,9 @@ void func_8010A218(StgRec *rec) {
     }
     tail->countdown = countdowns[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010A218);
+#endif
 
 /* When f362 == 0 and f35C == 0 and f360 == f366: f56 = f352, pos = f354 and fix is recomputed from
  * pos (<< 16). When f362 != 0 and f35C == 0 and f360 == 1: f56 = (f352 + 0x800) & 0xFFF, pos is
@@ -2035,20 +2039,21 @@ u8 func_8010BEA8(StgRec *obj, s32 ahead, s32 margin) {
 
 /* Copies pos, fix and rot into their second copies and sets fAD = fAC. Switch on f08. Case 0 calls
  * func_8010C1C8. Case 1, when D_800C4C51 == 14, switches on D_800C4C58 (some values store 1 to the
- * halfword at +0x34A, others store 0 to sub[1]); when D_800C4C51 == 15 it does f08++. Regardless
- * of the case, func_8010C254 then runs, then func_800322A8(rec, fAC, sub[0]) when fAC != fAD, else
- * func_80032488, and func_8002C8CC(rec, 0x24, 0x200, 0) when f00 has mask 0x02. */
+ * sub.f2/cnt pair, others store 0 to it); when D_800C4C51 == 15 it does f08++. Regardless
+ * of the case, func_8010C254 then runs, then func_800322A8(rec, fAC, sub.flags) when fAC != fAD, else
+ * func_80032488, and func_8002C8CC(rec, 0x24, 0x200, 0) when f00 has mask 0x02. The two callees take
+ * the group as halfwords, hence the casts at the calls. */
 void func_8010BF50(ObjHdr *h) {
-    s16 *sub;
+    StgSub *sub;
 
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    sub = (s16 *)&((StgRec *)h)->sub;
-    ((StgRec *)h)->fAD = (u8)((StgRec *)h)->fAC;
+    sub = &((StgRec *)h)->sub;
+    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
     switch (((StgRec *)h)->f08) {
     case 0:
-        func_8010C1C8((StgRec *)h, sub);
+        func_8010C1C8((StgRec *)h, (s16 *)sub);
         break;
     case 1:
         if (D_800C4C51 == 14) {
@@ -2060,7 +2065,7 @@ void func_8010BF50(ObjHdr *h) {
             case 0x50:
             case 0x7D:
             case 0x3C:
-                *(s16 *)((u8 *)h + 0x34A) = 1; /* PS1-layout: the original stores through the record base, not the sub pointer */
+                STG_SET_BYTE_PAIR(((StgRec *)h)->sub.f2, ((StgRec *)h)->sub.cnt, 1, 0); /* the original stores through the record base, not the sub pointer */
                 break;
             case 0x382:
             case 0x320:
@@ -2070,7 +2075,7 @@ void func_8010BF50(ObjHdr *h) {
             case 0x6E:
             case 0x46:
             case 0x1E:
-                sub[1] = 0;
+                STG_SET_BYTE_PAIR(sub->f2, sub->cnt, 0, 0); /* this one does go through the sub pointer */
                 break;
             }
         } else if (D_800C4C51 == 15) {
@@ -2078,9 +2083,9 @@ void func_8010BF50(ObjHdr *h) {
         }
         break;
     }
-    func_8010C254((StgRec *)h, sub);
+    func_8010C254((StgRec *)h, (s16 *)sub);
     if ((u8)((StgRec *)h)->fAC != ((StgRec *)h)->fAD) {
-        func_800322A8((u8 *)h, (u8)((StgRec *)h)->fAC, sub[0]);
+        func_800322A8((u8 *)h, (u8)((StgRec *)h)->fAC, (s16)sub->flags);
     } else {
         func_80032488((StgRec *)h);
     }
@@ -2090,16 +2095,14 @@ void func_8010BF50(ObjHdr *h) {
 }
 
 /* Init step of a stage object, called from func_8010BF50 in its f08 == 0 case: sets
- * bit 1 (mask 0x2) of f00, clears the animation state (fAC = 1, fAD = 0xFF), sets the scale
- * words (f158/f15C) to 0x200, zeroes sub[0], sets sub[1] to 1, then sets f08 = 1 and
- * clears f09, state and f0B. sub is the sub-record halfword pair at the record's sub field. */
-#ifdef NON_MATCHING
+ * mask 0x2 of f00, the scale (f158, f15C) to 0x200, the colour f15E to 0x4210, f78 = 0, fAC = 1,
+ * fAD = 0xFF, zeroes sub[0], sets sub[1] to 1, then sets f08 = 1 and clears f09, state and f0B.
+ * sub is the sub-record halfword pair at the record's sub field. */
 void func_8010C1C8(StgRec *rec, s16 *sub) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f78 = 0;
     rec->fAC = 1;
     rec->fAD = 0xFF;
@@ -2110,9 +2113,6 @@ void func_8010C1C8(StgRec *rec, s16 *sub) {
     rec->state = 0;
     rec->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010C1C8);
-#endif
 
 /* When the halfword arg1[1] is 0: f114 = 7 and return. Otherwise, when f0E has none of mask 0x03,
  * f114 = 8 if it was 7, else 7. Then, for any nonzero arg1[1], f0E is incremented. */
@@ -2165,18 +2165,16 @@ void func_8010C2B0(ObjHdr *h) {
 extern u32 D_80131DDC[5];
 extern u16 D_80131DF0[];
 
-/* Sets f00 |= 2, f02 = D_80131DDC[f03] and calls func_8002F9C4(rec, 0); f02 is then overwritten
- * with 0x30. Sets f158 = 0x02000200, the word over f15C/f15E = 0x42100200, f78 = 0, fAC =
- * D_80131DF0[f03], fAD = 0xFF, *sub = 0, f08 = 1, f09 = 0, state = 0 and f0B = 0. */
-#ifdef NON_MATCHING
+/* Init step of the func_8010C484 object: f00 mask 0x02, f02 = D_80131DDC[f03] for func_8002F9C4, then
+ * f02 = 0x30; scale 0x200, colour 0x4210, animation D_80131DF0[f03] (fAD = 0xFF), *sub = 0; f08 = 1 and
+ * f09, state, f0B cleared. */
 void func_8010C3CC(StgRec *record, s16 *sub) {
     record->f00 |= 2;
     record->f02 = D_80131DDC[record->f03];
     func_8002F9C4((u8 *)record, 0);
     record->f02 = 0x30;
     record->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)record + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(record, 0x200, 0x4210);
     record->f78 = 0; /* store order f78, fAC, fAD kept for the match */
     record->fAC = D_80131DF0[record->f03];
     record->fAD = 0xFF;
@@ -2186,9 +2184,6 @@ void func_8010C3CC(StgRec *record, s16 *sub) {
     record->state = 0;
     record->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010C3CC);
-#endif
 
 /* Handler of a stage object with a partner record and a sub-record (caller not visible in C): f08 0 runs func_8010C3CC; f08 1 waits until the partner's f09 is 0x11 and its f10 is 1,
  * then turns the object (f56 = 0x400 and 0x28 off its x position, or f56 = 0x800 when f03 is not 0) and advances f09. */

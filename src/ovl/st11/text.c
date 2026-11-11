@@ -554,9 +554,9 @@ void func_80100EA4(StgRec *obj) {
                         fx->kind = 3;
                         fx->f2 = 0x83;
                         fx->f3 = 0;
-                        fx->f1C = (u16)obj->f180[D_80109C4C[obj->f0B][i]].vx;
+                        fx->f1C = obj->f180[D_80109C4C[obj->f0B][i]].vx;
                         fx->f1E = (u16)obj->f180[D_80109C4C[obj->f0B][i]].vy - i * 0xC;
-                        fx->f20 = (u16)obj->f180[D_80109C4C[obj->f0B][i]].vz;
+                        fx->f20 = obj->f180[D_80109C4C[obj->f0B][i]].vz;
                         i++;
                     } while (i < 4);
                     obj->f0B = (obj->f0B + 1) & 3;
@@ -572,7 +572,7 @@ void func_80100EA4(StgRec *obj) {
             obj->f56 = r;
         }
         /* Matching form: one halfword clear over state and f0B (the two byte stores change eight listing lines and the size). */
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         /* fall through */
     case 0:
         obj->fAC = 4;
@@ -733,14 +733,14 @@ s32 func_8010139C(StgRec *obj) {
                     fx->kind = 1;
                     fx->f2 = 0x83;
                     fx->f3 = 3;
-                    fx->f1C = (u16)obj->f180[D_80109C5C[i]].vx;
+                    fx->f1C = obj->f180[D_80109C5C[i]].vx;
                     fx->f1E = (u16)obj->f180[D_80109C5C[i]].vy - i * 0xC;
-                    fx->f20 = (u16)obj->f180[D_80109C5C[i]].vz;
+                    fx->f20 = obj->f180[D_80109C5C[i]].vz;
                     i++;
                 } while (i < 4);
                 obj->f09 = 3;
                 /* Matching form: the combined state/f0B halfword clear (two byte stores change eight lines and the size). */
-                *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+                STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             }
             if (((StgSub *)t)->flags & 8) {
                 /* NEEDED (formlint plain variants): reread t->fA x2 cached in a new local of the
@@ -759,7 +759,7 @@ s32 func_8010139C(StgRec *obj) {
                     t->fA = 0;
                 }
                 /* Matching form: the combined state/f0B halfword clear, as above. */
-                *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+                STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             } else {
                 func_8001A050(0xA0, &obj->pos);
             }
@@ -2232,16 +2232,11 @@ void func_80104004(ObjHdr *h) {
 }
 
 extern u8 D_8010A404[];
-/* Initialises a record. It zeroes f54 and f58, sets f64 to 0x40 and mask 0x02 of f00, calls
- * func_8002F9C4(record, NULL), writes f158 as 0x02000200, the word at +0x15C as 0x200 and f15E as
- * 0x4210, and sets f78 to the address of D_8010A404. It sets pos.y to the result h of
- * func_80048E6C(record) and f20 to h shifted left by 16, sets f360 to 0xA and f44 to 0x80, and
- * zeroes f6E, fB0, fB2, f10, f362, f364, f74, f46, f48, f09 and f0C, the words at +0x348, +0x34C
- * and +0x350, and sets the word at +0x354 to 0x80. */
-/* FUNCTIONAL: the original clears the words at +0x348, +0x34C, +0x350 and f354 with one sw each; the field stores give sh/sb (cast word stores refused 2026-11-04). */
-#ifdef NON_MATCHING
+/* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, f64 = 0x40,
+ * f78 = D_8010A404, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
+ * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c func_80105794. */
 void func_801040D0(StgRec *obj) {
-    s32 h;
+    s32 height;
 
     obj->f54 = 0;
     obj->f58 = 0;
@@ -2252,9 +2247,9 @@ void func_801040D0(StgRec *obj) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = PS1_A(D_8010A404);
-    h = func_80048E6C((u8 *)obj);
-    obj->pos.y = h;
-    obj->f20 = (u32)(s32)(s16)h << 0x10;
+    height = func_80048E6C((u8 *)obj);
+    obj->pos.y = height;
+    obj->f20 = (u32)(s32)(s16)height << 0x10;
     obj->f360 = 0xA;
     obj->f44 = 0x80;
     obj->f6E = 0;
@@ -2264,20 +2259,12 @@ void func_801040D0(StgRec *obj) {
     obj->f362 = 0;
     obj->f364 = 0;
     obj->f74 = 0;
-    obj->sub.flags = 0;
-    obj->sub.f2 = 0;
-    obj->sub.cnt = 0;
-    obj->sub.f4 = 0;
-    obj->sub.f6 = 0;
+    STG_SET_HALF_BYTE_BYTE(obj->sub.flags, obj->sub.f2, obj->sub.cnt, 0, 0, 0);
+    STG_SET_HALF_PAIR(obj->sub.f4, obj->sub.f6, 0, 0);
     obj->f46 = 0;
     obj->f48 = 0;
-    obj->f350 = 0;
-    obj->f352 = 0;
-    obj->f354.x = 0x80;
-    obj->f354.y = 0;
+    STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
+    STG_SET_HALF_PAIR(obj->f354.x, obj->f354.y, 0x80, 0);
     obj->f09 = 0;
     obj->f0C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_801040D0);
-#endif

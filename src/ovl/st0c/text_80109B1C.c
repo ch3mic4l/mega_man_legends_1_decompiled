@@ -265,8 +265,8 @@ void func_8010A2A4(StgRec *rec) {
     *(StgPos *)((u8 *)rec + 0xAC) = rec->pos; /* PS1-layout */
     rec->f54 = 0;
     rec->f58 = 0;
-    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     rec->f70 = 0;
     *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
@@ -336,8 +336,8 @@ void func_8010A4B4(StgRec *rec) {
     switch (low) {
     case 0:
         rec->state = cur + 1;
-        *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+        STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+        STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(rec)) {
@@ -1000,7 +1000,7 @@ void func_8010B838(StgRec *rec) {
     if (rec->f03 == 0) {
         rec->f00 = flags | 6;
         func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
-        *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
+        STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
         *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout */
@@ -1028,7 +1028,7 @@ void func_8010B838(StgRec *rec) {
         *(u8 *)((u8 *)rec + 0x23) = D_8010D8E0[rec->f03][1]; /* PS1-layout */
         *(s16 *)((u8 *)rec + 0x24) = D_8010D8E0[rec->f03][2]; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x26) = D_8010D8E0[rec->f03][3]; /* PS1-layout */
-        *(u32 *)((u8 *)rec + 0x18) = 0x808080; /* PS1-layout */
+        STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x8080, 0x80);
         *(s16 *)((u8 *)rec + 0x1C) = rec->f38.x; /* PS1-layout */
         *(s16 *)((u8 *)rec + 0x1E) = rec->f38.y; /* PS1-layout */
         *(s16 *)((u8 *)rec + 0x20) = rec->f38.z; /* PS1-layout */
@@ -1043,8 +1043,8 @@ void func_8010B838(StgRec *rec) {
         }
     }
     rec->f10 = (s32)PS1_A(D_8010D854);
-    *(s32 *)((u8 *)rec + 0x48) /* PS1-layout */ = 0;
-    *(s32 *)((u8 *)rec + 0x4C) /* PS1-layout */ = 0;
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    STG_SET_HALF_PAIR(rec->f4C, rec->f4E, 0, 0);
     rec->f08++;
 }
 

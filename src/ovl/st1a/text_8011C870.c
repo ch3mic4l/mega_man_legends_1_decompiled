@@ -1450,32 +1450,28 @@ StgRec *func_8011F27C(void) {
     return r;
 }
 
-/* Switch on f08. Case 0 sets mask 0x02 of f00, calls func_8002F9C4(rec, NULL), clears f44 to f4A
- * and f78, sets f158 and the word at 0x15C to constants, calls func_800322A8(rec, 0x14, 0),
- * clears f0C to f0F and advances f08. Case 1 calls func_8002FEA4(rec, f44, 0, 0) when f44 is
- * nonzero, then calls func_80032488(rec) when f0C is 0, else func_800322A8(rec, f0D, 0) and
- * clears f0C. */
-#ifdef NON_MATCHING
-void func_8011F3E0(ObjHdr *h) {
-    StgRec *record = (StgRec *)h;
-    s16 forward_speed;
+/* Two-state step on f08. State 0 (init): f00 mask 0x02, func_8002F9C4, clears f44..f4A and f78, scale/colour, animation 0x14
+ * (func_800322A8), clears f0C..f0F, advances f08. State 1: func_8002FEA4 with f44 when it is nonzero; then a set f0C starts
+ * animation f0D and clears f0C, else func_80032488. The object kind is not known. */
+void func_8011F3E0(ObjHdr *header) {
+    StgRec *record = (StgRec *)header;
+    s32 forward_speed;
 
     switch (record->f08) {
     case 0:
         record->f00 |= 2;
         func_8002F9C4((u8 *) record, NULL);
-        *(s32 *)((u8 *)record + 0x44) = 0; /* PS1-layout: a word store over f44 and f46 */
-        *(s32 *)((u8 *)record + 0x48) = 0; /* PS1-layout: a word store over f48 and f4A */
+        STG_SET_HALF_PAIR(record->f44, record->f46, 0, 0);
+        STG_SET_HALF_PAIR(record->f48, record->f4A, 0, 0);
         record->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)record + 0x15C) = 0x42100200; /* PS1-layout: a word store over f15C and f15E */
+        STG_SET_SCALEZ_COLOUR(record, 0x200, 0x4210);
         record->f78 = 0;
         func_800322A8((u8 *) record, 0x14, 0);
         record->f0C = 0;
         record->f0D = 0;
         record->f0E = 0;
         record->f0F = 0;
-        record->f08 = (u8) (record->f08 + 1);
+        record->f08 = record->f08 + 1;
         return;
     case 1:
         forward_speed = record->f44;
@@ -1491,9 +1487,6 @@ void func_8011F3E0(ObjHdr *h) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011F3E0);
-#endif
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, then calls the handler D_80133078[f08] with
  * the record. */
@@ -1557,7 +1550,7 @@ void func_8011F578(StgRec *record) {
     }
     record->f10 = 0;
     record->f78 = 0;
-    *(u32 *)((u8 *)record + 0xBC) /* PS1-layout */ = 0;
+    STG_SET_HALF_PAIR(record->fBC, record->fBE, 0, 0);
     func_800341BC((u8 *)&record->pos, *(u16 *)((u8 *)record + 0x98) /* PS1-layout */, 0, 0xA000, record->f01, (u8 *)record + 0xBC /* PS1-layout */,
                   *(s8 *)&record->f0E | 0x08000000, 0, 0x80);
     if (func_80049C24((u8 *)record) != 0) {
@@ -1621,12 +1614,12 @@ void func_8011F73C(StgRec *record) {
         func_800318D8((u8 *)record);
     }
     if (*(u32 *)((u8 *)record + 0xBC) & 0x02000000) { /* PS1-layout */
-        *(u32 *)((u8 *)record + 0xBC) = 0; /* PS1-layout */
+        STG_SET_HALF_PAIR(record->fBC, record->fBE, 0, 0);
         record->f08 = record->f08 + 1;
         return;
     }
     func_800341BC((u8 *)&record->pos, *(u16 *)&record->f98, 0, 0xA000, record->f01, (u8 *)record + 0xBC /* PS1-layout */, *(s8 *)&record->f0E | 0x08000000, 0, 0x80);
-    *(u32 *)((u8 *)record + 0xBC) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(record->fBC, record->fBE, 0, 0);
     r = func_80049C24((u8 *)record);
     if (r != 0) {
         record->f08 = record->f08 + 1;
@@ -2419,7 +2412,7 @@ void func_80121164(StgRec *rec) {
     obj = func_80036294(rec->f0C);
     base = *(MATRIX *)(obj + 0x8C); /* PS1-layout */
     opos = *(StgPos *)(obj + 0x14); /* PS1-layout */
-    *(s32 *)&mat->m[0][0] = 0x1000; /* a word over m[0][0] and m[0][1] (the plain field store f8C is scheduled 3 instructions later, 2 lines differ) */
+    STG_SET_HALF_PAIR(mat->m[0][0], mat->m[0][1], 0x1000, 0);
     rec->f90 = 0;
     rec->f94 = 0x1000;
     rec->f98 = 0;
@@ -2666,7 +2659,7 @@ void func_80121C14(StgRec *record) {
     record->f6E=(u16)record->f6E+0x100;
     if(record->f6E<0) record->f6E=0;
     if(record->f03 != 0) {
-        follow_limit=D_800C1B6B>=2 ? 0x900u:0x800u;
+        follow_limit=D_800C1B6B[0]>=2 ? 0x900u:0x800u;
         if((u32)record->f6E <= follow_limit) {
             ((StgMove *)record)->fix.y=(u32)((StgMove *)record)->fix.y+0x400000;
             ((StgMove *)record)->fix.x=(u32)(s32)D_800B51C4[0]<<16;
@@ -3045,7 +3038,7 @@ void func_80122A24(StgRec *rec) {
             func_8001A050(0x1F6, &rec->pos);
             effect_count = 3;
             heading = ratan2(*D_800B51C4 - rec->pos.x, *D_800B51C8 - rec->pos.z);
-            if (D_800C1B6B >= 2) effect_count = 5;
+            if (D_800C1B6B[0] >= 2) effect_count = 5;
             for (effect_index = 0; effect_index < effect_count; effect_index++) {
                 effect = (StgEffObj *)func_80031518();
                 if (effect != NULL) {
@@ -3073,7 +3066,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122A24);
  * 0x80) with flags 0x040A0060 when D_800C1B6B is 2 or more, else 0x040A0040, then clears fC4. */
 void func_80122BC8(StgRec *record) {
     /* One call per arm (a shared flags local is the other spelling). */
-    if (D_800C1B6B >= 2) {
+    if (D_800C1B6B[0] >= 2) {
         func_800341BC((u8 *)&record->pos, record->fB2 / 2, 0, 0xA000, record->f01, (u8 *)record + 0xC4 /* PS1-layout */, 0x040A0060, 0, 0x80);
     } else {
         func_800341BC((u8 *)&record->pos, record->fB2 / 2, 0, 0xA000, record->f01, (u8 *)record + 0xC4 /* PS1-layout */, 0x040A0040, 0, 0x80);
@@ -3232,11 +3225,11 @@ void func_801231A0(StgRec *obj) {
     own = func_80036294(obj->f0C);
     p->fF0 = PS1_A(own);
     p->f00 |= 0x26;
-    *(u32 *)((u8 *)p + 0x54) = 0; /* PS1-layout: word stores over the s16 fields at 0x54, 0x58, 0x64 */
-    *(u32 *)((u8 *)p + 0x58) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)p + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(p->f54, p->f56, 0, 0);
+    STG_SET_HALF_PAIR(p->f58, p->f5A, 0, 0);
+    STG_SET_HALF_PAIR(p->f64, p->f66, 0, 0);
     p->f88 = PS1_P(StgRec, p->fF0)->f88;
-    p->fB2 = (s8)p->f0D;
+    p->fB2 = p->f0D;
     p->fBC = 0x50;
     p->fF4 = 0x1000;
     p->fF8 = 0x1000;

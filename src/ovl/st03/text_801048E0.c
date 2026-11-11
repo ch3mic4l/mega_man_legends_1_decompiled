@@ -581,6 +581,7 @@ void func_80105694(StgRec *rec) {
         case 5:
         case 6:
         case 7:
+            /* NEEDED (formlint): f03 read here and twice below; cached, 35 differing lines, size 620 -> 612 B. */
             if (rec->f03 < 2) {
                 if (rec->f0C == 0) {
                     goto set_mode_3;
@@ -783,8 +784,8 @@ void func_80105BF8(StgRec *rec) {
 void func_80105C64(StgRec *rec) {
     StgSub *sub;
     s32 hit;
-    s16 y;
-    s16 t;
+    s32 y;
+    s16 t; /* NEEDED (formlint): as s32, 14 differing lines, size 352 -> 348 B */
 
     sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
     switch (rec->state) {
@@ -829,8 +830,8 @@ void func_80105C64(StgRec *rec) {
 void func_80105DC4(StgRec *rec) {
     StgSub *sub;
     s32 hit;
-    s16 y;
-    s16 t;
+    s32 y;
+    s16 t; /* NEEDED (formlint): as s32, 8 differing lines, size 336 -> 332 B */
 
     sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
     switch (rec->state) {
@@ -885,10 +886,10 @@ void func_80105F14(StgRec *rec) {
         rec->f44 = 8;
         rec->f66 = 0x10;
         if (rec->f0C != 0) { /* a store in each arm */
-            *(u32 *)((u8 *)rec + 0x37C) = 0x80000; /* PS1-layout: a word over f37C and f37E */
+            STG_SET_HALF_PAIR(rec->f37C, rec->f37E, 0, 0x8);
             rec->fAC = 9;
         } else {
-            *(u32 *)((u8 *)rec + 0x37C) = 0x8000; /* PS1-layout */
+            STG_SET_HALF_PAIR(rec->f37C, rec->f37E, 0x8000, 0);
             rec->fAC = 2;
         }
         /* fallthrough */
@@ -949,7 +950,7 @@ void func_8010616C(StgRec *rec) {
     StgTail348 *sub;
     s32 hit;
     s32 turn; /* s32 holding the s16 result: an s16 local costs a move in the abs */
-    s16 y;
+    s32 y;
 
     sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the tail of the record */
     pl = (PL_WORK *)D_800B51B0;
@@ -960,9 +961,9 @@ void func_8010616C(StgRec *rec) {
         rec->f66 = 0x18;
         rec->fAC = 9;
         if (rec->f0C != 0) { /* a store in each arm: a ?: or a shared temporary hoists the constant into another register */
-            *(u32 *)((u8 *)rec + 0x37C) = 0x80000; /* PS1-layout: a word over f37C and f37E */
+            STG_SET_HALF_PAIR(rec->f37C, rec->f37E, 0, 0x8);
         } else {
-            *(u32 *)((u8 *)rec + 0x37C) = 0x8000; /* PS1-layout */
+            STG_SET_HALF_PAIR(rec->f37C, rec->f37E, 0x8000, 0);
         }
         /* fallthrough */
     case 1:
@@ -970,6 +971,7 @@ void func_8010616C(StgRec *rec) {
             sub->flags |= 1;
             return;
         }
+        /* NEEDED (formlint): the (s16) cast; without it 7 differing lines, size 556 -> 548 B. */
         turn = (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f66);
         if (turn < 0) {
             turn = -turn;
@@ -1847,13 +1849,14 @@ s32 func_80107978(StgRec *rec) {
     u32 flags = *(u32 *)((u8 *)rec + 0x35C); /* PS1-layout: a word over f35C and f35E */
     u32 step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
     u8 *s2 = (u8 *)rec + 0x348; /* PS1-layout: the tail group, which the compiler reaches through a register */
-    u16 n;
+    u32 n;
     s32 a;
     s16 m; /* narrow copy of the bearing, kept for the match (a separate register) */
 
     if (step != 0) {
         if (flags & 0x38000000) {
             if (rec->f6E <= 0) {
+                /* NEEDED (formlint): sub.flags and f02 read twice each; cached, 17 and 15 differing lines (524 -> 508 / 512 B). */
                 rec->sub.flags = (rec->sub.flags & 0xFFFB) | 8;
                 step = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9];
             }
@@ -2544,7 +2547,7 @@ void func_80108E64(StgRec *rec) {
 extern u8 D_80116FBC[], D_80116FCC[], D_80116FDC[], D_80116FEC[], D_80116FFC[];
 
 /* The tail at 0x348 of the record as func_80108EC0 sees it (PS1-layout: offsets from 0x348 in the comments): the home position at +0xC (StgRec f354) and the
- * box half-sizes at +0x14 / +0x16 (f35C / f35E) read unsigned around it, the countdown at +8 (f350) and the flag at +0x1E (f366). */
+ * box width / depth at +0x14 / +0x16 (f35C / f35E; inside means |pos - home| < size / 2), the countdown at +8 (f350) and the flag at +0x1E (f366). */
 typedef struct {
     u8 pad0[0x8];
     s16 f8;         /* 0x08 (StgRec f350) */
@@ -2559,24 +2562,26 @@ PS1_LAYOUT(StgSubBox, 0x20);
 
 /* Idle-choice step: draws a kind-specific action and sets its animation, motion and next state.
  * The home-box test gates one action; a fresh random draw selects the next pause.
- * FUNCTIONAL: reads the pause table at the final lookup without holding its address across calls. */
-#ifdef NON_MATCHING
+ * The same function as st0a's func_80105D54 (identical asm: tools/families.py). */
 void func_80108EC0(StgRec *enemy) {
     StgSubBox *box = (StgSubBox *)((u8 *)enemy + 0x348); /* PS1-layout */
     u8 *row; /* the action table for this kind of enemy */
     u8 *away; /* the table that decides whether a walk goes away from the player */
-    s32 hx;
-    s32 hz;
-    u16 dx; /* unsigned halfword distance, matching the asm compare */
+    u8 *pause_row; /* the table the next pause (box f8) is drawn from */
+    s32 box_w;
+    s32 box_d;
+    u16 dx; /* u16: the box test is unsigned on the halfword (andi at the compare); widening dx changes 32 lines (552 -> 548 B), dz 22 */
     u16 dz;
-    u8 action; /* byte action, including the 0xFF sentinel */
+    u8 action; /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
 
     if (enemy->f02 == 0x2A) {
         row = D_80116FCC;
         away = D_80116FEC;
+        pause_row = D_80116FFC; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
         row = D_80116FBC;
         away = D_80116FDC;
+        pause_row = D_80116FFC;
     }
     action = row[rand() & 0xF];
     switch (action) {
@@ -2593,11 +2598,11 @@ void func_80108EC0(StgRec *enemy) {
         enemy->fAC = func_8010A44C(enemy->f02);
         break;
     case 2:
-        hx = box->f14;
-        hz = box->f16;
-        dx = enemy->pos.x - box->pos.x + ((s16)hx >> 1);
-        dz = enemy->pos.z - box->pos.z + ((s16)hz >> 1);
-        if (dx < (s16)hx && dz < (s16)hz) {
+        box_w = box->f14;
+        box_d = box->f16;
+        dx = enemy->pos.x - box->pos.x + ((s16)box_w >> 1);
+        dz = enemy->pos.z - box->pos.z + ((s16)box_d >> 1);
+        if (dx < (s16)box_w && dz < (s16)box_d) {
             enemy->f44 = func_8010A49C(enemy, 1);
             enemy->fAC = 2;
         } else {
@@ -2610,16 +2615,13 @@ void func_80108EC0(StgRec *enemy) {
         box->f1E = 1;
         break;
     }
-    box->f8 = D_80116FFC[rand() & 0xF];
+    box->f8 = pause_row[rand() & 0xF];
     if (action != 0xFF) {
         s32 next = enemy->state + 1;
 
         enemy->state = action + next;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80108EC0);
-#endif
 
 /* When func_8010A4EC(rec, 0x40, 0x64) (low byte) is nonzero: if f02 == 0x2A saves state in f360
  * and fAC in f362 and sets state = 6, else sets state = 1; returns either way. Otherwise calls

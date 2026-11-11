@@ -554,9 +554,9 @@ void func_80111CAC(StgRec *r) {
     r->f54 = 0;
     r->f58 = 0;
     /* Required for matching: the two speed word stores (four assignments to f44/f46/f48/f4A change eight listing lines and grow the function from 184 to 192 bytes). */
-    *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
+    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
     r->f00 |= 6;
@@ -620,14 +620,15 @@ void Stg_facing_check(StgRec *obj) {
  * func_80063BC8(pos address, 0, 0, f0C) and state++; returns. State 2: when D_800987B0[0] is 0, state = 1. */
 void func_80111EBC(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 st = rec->state;
+    u32 st = rec->state;
+    /* NEEDED (formlint): the & 0xFF mask; without it 10 differing lines, size 188 -> 184 B. */
     s32 sel = st & 0xFF;
 
     switch (sel) {
     case 0:
-        rec->state = (u8)(st + 1);
-        *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+        rec->state = st + 1;
+        STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+        STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(rec)) {
@@ -692,9 +693,9 @@ void func_80112098(StgRec *obj) {
     *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)((u8 *)obj + 0x14); /* PS1-layout */
     obj->f54 = 0;
     obj->f58 = 0;
-    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
+    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     *(u32 *)((u8 *)obj + 0x70) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
     obj->f00 |= 6;
@@ -711,7 +712,7 @@ void func_80112098(StgRec *obj) {
     obj->f10 = (s32)PS1_A(D_80117430);
     obj->f08 = 1;
     obj->f09 = 0;
-    *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+    STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     obj->fB4 = 0x808080;
     func_80112190(obj);
 }
@@ -724,7 +725,7 @@ void func_80112190(StgRec *rec) {
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
     if (*(u16 *)&rec->fBC & 1) {
         rec->f09 = 0;
-        *(u16 *)&rec->state = 0;
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         *(u16 *)&rec->fBC = *(u16 *)&rec->fBC & 0xFFFE;
     }
 }
@@ -745,8 +746,8 @@ void func_80112240(StgRec *obj) {
     case 0:
         obj->state = state + 1;
         *(u16 *)((u8 *)obj + 0xC0) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+        STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
+        STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(obj)) {
@@ -1165,7 +1166,7 @@ void func_80112FF4(StgRec *rec) {
         /* identity first (the original's store order), then the f20 halfword, then RotMatrixY overwrites the matrix */
         *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout */
         *(u32 *)((u8 *)rec + 0x24) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
+        STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
         *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout */
         *(s16 *)((u8 *)rec + 0x20) = (s32)((u32)rec->f0B << 12) / 24; /* PS1-layout */
@@ -1210,7 +1211,7 @@ void func_80113188(StgRec *rec) {
         rec->f0B++;
         *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout */
         *(u32 *)((u8 *)rec + 0x24) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
+        STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
         *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout */
         *(s16 *)((u8 *)rec + 0x20) = (rec->f0B << 0xC) / 24; /* the original stores the halfword */ /* PS1-layout */
@@ -1257,7 +1258,7 @@ void func_801132F8(StgRec *rec) {
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
     /* the matrix's eight words at 0x18..0x34, stored word-wise as the original does */
-    *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
     *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout */
@@ -1272,8 +1273,8 @@ void func_801132F8(StgRec *rec) {
     ScaleMatrix(m, &v);
     RotMatrixY(rec->f0C * 32, m);
     rec->f40 = 0x808080;
-    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout: f48 and f4A */
-    *(u32 *)((u8 *)rec + 0x4C) = 0; /* PS1-layout: f4C and f4E */
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    STG_SET_HALF_PAIR(rec->f4C, rec->f4E, 0, 0);
     rec->f08++;
 }
 

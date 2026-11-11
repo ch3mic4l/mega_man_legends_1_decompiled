@@ -4,7 +4,9 @@
  * e[0] = t * dz / den, e[2] = t * dx / den (signed 32-bit products and quotients, the results kept in 16 bits), e[1] from S+0xD2/0xF2/0xFA/0xC2, then the y move (result 1)
  * or the x and z move with the setters func_80050B74 and func_80050BB4 (result 0). The harness is wmtest.h (literal images, model, collateral-store control, sweeps, the
  * model-only control); the callees run for real (C); the function does not reach the asm functions func_8004F44C or func_80050400, so no path is uncovered for that reason.
- * The asm traps (break 7) when den is 0 and (break 6) for -2^31 / -1: the sweeps skip such inputs (counted), the rows avoid them. arg1 of the harness (the second record)
+ * The asm traps (break 7) when den is 0 and (break 6) for -2^31 / -1; the C's divisions are PS1_DIV, so it stops the same way: the trap rows (den 0, also by
+ * wrapping: dx 65536) and every trapping random case run on the C, which must stop with the code and store nothing (break 6 cannot happen: dx * dx + dz * dz
+ * is never 3 mod 4, so never -1). arg1 of the harness (the second record)
  * is not part of this function. Paths the random cases must reach (model path id): 0 invalid mode, 1 y move, 2 xz move with S+0xD2 = 0, 3 xz move because |e0| < |e1|,
  * 4 xz move because |e2| < |e1|. Hand mutations of the C this test fails are listed in the commit. */
 #include "wmtest.h"
@@ -28,7 +30,7 @@ static s32 model(u8 *img, s32 mode, int *trap, int *path) {
     n0 = (s32)((u32)t * (u32)dz);
     n2 = (s32)((u32)t * (u32)dx);
     if (den == 0 || (den == -1 && (n0 == INT32_MIN || n2 == INT32_MIN))) {
-        *trap = 1;
+        *trap = den == 0 ? 7 : 6;
         return 0;
     }
     e[0] = (s16)(n0 / den);
@@ -65,7 +67,7 @@ static s32 call(s16 *a0, s16 *a1, s32 m) {
     return func_8004FF14(a0, m);
 }
 
-static const WTest T = {"func_8004FF14", call, model, 0, 0xFF14u, 0x1Fu};
+static const WTest T = {"func_8004FF14", call, model, 0, 0xFF14u, 0x1Fu, 1};
 
 /* Rows: IN(mode, a x y z, b x y z, D0 D2 D4, FF, F0 F2 F4 F8 FA FC, C0 C2 C4), the result, the changes. x 100, y 2, z 200 unless said. The quotients truncate towards zero. */
 static const WFix fixtures[] = {
@@ -103,6 +105,23 @@ static const WFix fixtures[] = {
     {IN(0, 100, 2, 200, 0, 0, 0, 0, 0, 0, 0, 0x10, 0x10, 0x106C, 0xC18, 0x60, 0x70, 0x40, 2, 0x10), 0, {CA(0, 130), CA(2, 265), CS(0x10C, 0xFFE2), CS(0x110, 0xFFBF), CF(4)}},
 };
 
+/* trap rows: den 0, the first division traps (break 7) before any store */
+static const WIn trap_rows[] = {
+    /* mode 0: dx = F8 96 - (100 - 4) = 0, dz = F4 0xCC - (200 + 4) = 0 */
+    IN(0, 100, 2, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0x10, 0xCC, 96, 0x60, 0x70, 0x40, 2, 0x10),
+    /* mode 0, x -32768: dx = F8 32764 - (-32768 - 4) = 65536, dz 0: den = 2^32 wraps to 0 */
+    IN(0, -32768, 2, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0x10, 0xCC, 32764, 0x60, 0x70, 0x40, 2, 0x10),
+    /* mode 3: dx = F0 104 - (100 + 4) = 0, dz = FC 196 - (200 - 4) = 0 */
+    IN(3, 100, 2, 200, 0, 0, 0, 0, 1, 0, 0, 104, 0x10, 0xF4, 0x7E, 0x60, 196, 0x40, 2, 0x10),
+};
+
 void functest_func_8004FF14(void) {
+    size_t i;
+
     wm_run(&T, fixtures, (int)(sizeof(fixtures) / sizeof(fixtures[0])), 0, 60000);
+    FT_CHECK(wm_ntraprun == wm_ntrap); /* every trapping random case ran on the C */
+    for (i = 0; i < sizeof(trap_rows) / sizeof(trap_rows[0]); i++)
+        wm_trap_row(&T, &trap_rows[i], 7);
+    wm_trap_control(&T, &fixtures[0].in);
+    FT_CHECK(wm_ntraprun == wm_ntrap + (int)(sizeof(trap_rows) / sizeof(trap_rows[0])));
 }

@@ -12,3 +12,4 @@ Shl05_state_handlers = 0x800D95EC;
 Shl05_player_distance = 0x800D9600;
 Shl05_display_size_pairs = 0x800D95BC;
 Shl05_display_heights = 0x800D95C0;
+Stg_integrate_clamped_velocity = 0x800D935C; // type:func

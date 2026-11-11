@@ -1,0 +1,10 @@
+# The Redux recordings of D9 R5 made before the JSON bound its frame-probe log (m7-sndbgm1 r2; tools/pc/redux_libsnd.py now writes
+# `frame_log` into the JSON), trusted as pairs: tools/pc/libsnd_live.py --bgm takes such a JSON's press events from frame.log beside it
+# only when this list names the sha256 of both files, as one pair (else: record again). A recording made since r2 binds its own
+# frame.log and needs no line here.
+#
+# One line per pair: `- json SHA256 frame SHA256` (the JSON's and frame.log's sha256, 64 hex digits each). Figures only.
+#
+# build/pc/libsnd-bgm (recorded 2026-11-10 09:11, both files from that one run, 21,000 passes; checked against the JSON's own pass
+# clock in m7-sndbgm1 r2 and r3):
+- json a5049daa7532085cdef225fde34075fa7c22e16ec125610cd18a333eceb34d18 frame aa527675ad98f19b4625f359dbb30f02fe10cac8e1e38bc47d277182c9933a29

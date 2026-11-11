@@ -295,8 +295,8 @@ void func_8010AD08(ObjHdr *h) {
     rec->f56 = (func_80031198((SVECTOR *)(func_80036294(rec->f0C) + 0x14), (SVECTOR *)&rec->pos) + 0x800) & 0xFFF;  /* PS1-layout: the target object's position at +0x14 */
     PS1_FN(StgFnU8, D_80114D50[rec->f08])((u8 *)rec);
     *(u32 *)&rec->f320 = 0;
-    *(u32 *)((u8 *)rec + 0x328) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x330) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f328, rec->f32A, 0, 0);
+    STG_SET_HALF_PAIR(rec->f330, rec->f332, 0, 0);
     rec->f338 = 0;
 }
 

@@ -1258,7 +1258,7 @@ void func_80105830(ObjHdr *h) {
         obj->f03 = key->f20;
         func_8002F9C4((u8 *)obj, (u8 *)obj + 3 /* PS1-layout */);
         obj->f40 = 0x808080;
-        *(u16 *)((u8 *)obj + 0xE) /* PS1-layout */ = 0;
+        STG_SET_BYTE_PAIR(obj->f0E, obj->f0F, 0, 0);
         obj->f0D = 0;
         obj->f08++;
         /* fallthrough */
