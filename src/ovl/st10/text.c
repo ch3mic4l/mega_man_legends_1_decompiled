@@ -18,7 +18,7 @@
 #include "ovl/titlectl.h"
 #include "playerpos.h"
 
-extern u16 Game_stage;
+extern s8 Game_stage[];
 typedef struct { u8 b[0x18]; } StgBlob24; /* alignment 1: the copy is a lwl/lwr/swl/swr pair per word */
 extern u16 D_800C1B72;
 extern s8 D_800C356D;
@@ -2765,7 +2765,7 @@ s32 func_80105360(StgRec *record) {
         /* PS1-layout: the flags halfword at +0x348 read through a raw view, not obj->sub.flags: through the named field cc1 hoists the player's f184 store above it */
         *(u16 *)((u8 *)obj + 0x348) &= 0xFFFD;
         ((PL_WORK *)D_800B51B0)->f184 = 0;
-        if (*(s8 *)&Game_stage == 4) { /* PS1-layout: the low byte of the halfword, as the other st10 files read it */
+        if (Game_stage[0] == 4) {
             func_8001DDE4(9);
             SCENE_STATE_BYTE = 1;
         } else {
