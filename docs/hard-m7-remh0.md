@@ -58,3 +58,11 @@ full retry; R1 alone does not answer that layout question.
 The remb5f review addendum replaced the duplicate comments on
 Stg_turn_relative_to_player, st05 func_80111CEC and st08 func_8010683C with one
 short behaviour summary each, in its own first [sym] commit.
+
+## remh0 review fix (m7-remh0b r1)
+
+The scene animation reads Scene_work through its real SceneRec type: f08/f09
+are the adjacent aligned Q31 bytes, and f10 is the scene counter word.
+The earlier StgRec view was an actor type at the same offsets and did not
+satisfy Q31. The scoped pair-read base is now SceneRec *; obsolete PS1-layout
+tags on these declared field reads are removed. scene.h was already included.

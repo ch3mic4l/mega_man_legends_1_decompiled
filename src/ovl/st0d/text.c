@@ -2102,10 +2102,10 @@ void Stg_step_scene_animation(StgRec *rec, s32 scene, StgInitA *init) {
         break;
     case 1:
         func_8002FEA4((u8 *)rec, 0x2E, 0, 0);
-        if (PS1_P(StgRec, scene)->f10 >= 0xD) { /* PS1-layout */
+        if (PS1_P(SceneRec, scene)->f10 >= 0xD) {
             rec->f56 = rec->f56 - 0x16;
         }
-        if (PS1_P(StgRec, scene)->f10 == 0x20) { /* PS1-layout */
+        if (PS1_P(SceneRec, scene)->f10 == 0x20) {
             rec->fAC = 2;
             rec->f08 = rec->f08 + 1;
         }
@@ -2119,8 +2119,8 @@ void Stg_step_scene_animation(StgRec *rec, s32 scene, StgInitA *init) {
             ((StgMove *)rec)->fix.x += fixed_step.point.x;
             ((StgMove *)rec)->fix.z += fixed_step.point.z;
         }
-        if (PS1_P(StgRec, scene)->f09 == 4) { /* PS1-layout: scene record */
-            s32 scene_tick = PS1_P(StgRec, scene)->f10; /* PS1-layout */
+        if (PS1_P(SceneRec, scene)->f09 == 4) {
+            s32 scene_tick = PS1_P(SceneRec, scene)->f10;
             if (scene_tick == 0x69) {
                 func_80103C90(rec, init, 1);
                 return;
@@ -2132,22 +2132,22 @@ void Stg_step_scene_animation(StgRec *rec, s32 scene, StgInitA *init) {
         }
         break;
     case 3: {
-        StgRec *scene_rec;
+        SceneRec *scene_rec;
 
         if (rec->fA4 == 0x19) {
             func_80103C90(rec, init, 2);
         } else if (rec->fA4 == 0x1A) {
             func_80103C90(rec, init, 3);
         }
-        scene_rec = PS1_P(StgRec, scene);
-        if (STG_GET_BYTE_PAIR_HALF(scene_rec->f08, scene_rec->f09) == 1) { /* PS1-layout */
+        scene_rec = PS1_P(SceneRec, scene);
+        if (STG_GET_BYTE_PAIR_HALF(scene_rec->f08, scene_rec->f09) == 1) {
             rec->f08 = rec->f08 + 1;
         }
         break;
     }
     case 4:
-        if (PS1_P(StgRec, scene)->f09 == 1) { /* PS1-layout: scene record */
-            switch (PS1_P(StgRec, scene)->f10) { /* PS1-layout */
+        if (PS1_P(SceneRec, scene)->f09 == 1) {
+            switch (PS1_P(SceneRec, scene)->f10) {
             case 0x78:
             case 0xB4:
             case 0x10E:
@@ -2160,7 +2160,7 @@ void Stg_step_scene_animation(StgRec *rec, s32 scene, StgInitA *init) {
         }
         break;
     case 5:
-        if ((PS1_P(StgRec, scene)->f09 == 2) && (PS1_P(StgRec, scene)->f10 == 1)) { /* PS1-layout */
+        if ((PS1_P(SceneRec, scene)->f09 == 2) && (PS1_P(SceneRec, scene)->f10 == 1)) {
             rec->fAC = 6;
             init->f02 = 0;
             rec->f08 = rec->f08 + 1;
@@ -2168,8 +2168,8 @@ void Stg_step_scene_animation(StgRec *rec, s32 scene, StgInitA *init) {
         break;
     case 6:
         rec->fAD = 0xFF;
-        if (PS1_P(StgRec, scene)->f09 == 2) { /* PS1-layout: scene record */
-            s32 scene_tick = PS1_P(StgRec, scene)->f10; /* PS1-layout */
+        if (PS1_P(SceneRec, scene)->f09 == 2) {
+            s32 scene_tick = PS1_P(SceneRec, scene)->f10;
             if ((scene_tick == 0x23) || (scene_tick == 0x46)) {
                 func_80103C90(rec, init, 4);
                 return;
@@ -2180,7 +2180,7 @@ void Stg_step_scene_animation(StgRec *rec, s32 scene, StgInitA *init) {
         }
         break;
     case 7:
-        if ((PS1_P(StgRec, scene)->f09 == 2) && (PS1_P(StgRec, scene)->f10 == 0xE6)) { /* PS1-layout */
+        if ((PS1_P(SceneRec, scene)->f09 == 2) && (PS1_P(SceneRec, scene)->f10 == 0xE6)) {
             rec->fAC = 4;
             init->f02 = 0;
             func_80103C90(rec, init, 5);
