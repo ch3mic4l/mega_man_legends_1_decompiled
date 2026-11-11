@@ -2330,14 +2330,14 @@ void func_8010ECF0(StgRec *obj) {
     obj->fAC = 0;
     obj->f24 = 0x03000000;
     func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0); /* lbu: fAC is s8 */
-    *(s8 *)&obj->pad109[2] = -1; /* +0x10B */
-    *(s8 *)&obj->pad101[6] = -1; /* +0x107 */
-    obj->pad115[0x13] = 0xD; /* +0x128 */
+    obj->f10B = -1;
+    obj->f107 = -1;
+    obj->f128 = 0xD;
     scale->z = 0x200;
     scale->y = 0x200;
     scale->x = 0x200;
     obj->f78 = 0;
-    obj->pad101[2] = 0; /* +0x103 */
+    obj->f103 = 0;
     obj->f15E = 0x14A5;
     obj->f08++;
 }
@@ -2437,10 +2437,10 @@ void func_8010F0B4(StgRec *obj) {
     obj->f78 = 0;
     obj->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
-    *(s8 *)&obj->pad109[2] = -1; /* +0x10B */
-    *(s8 *)&obj->pad101[6] = -1; /* +0x107 */
-    obj->pad101[2] = 0; /* +0x103 */
-    obj->pad115[0x13] = 0xD; /* +0x128 */
+    obj->f10B = -1;
+    obj->f107 = -1;
+    obj->f103 = 0;
+    obj->f128 = 0xD;
     func_800322A8((u8 *)obj, 0, 0);
     obj->f08++;
 }

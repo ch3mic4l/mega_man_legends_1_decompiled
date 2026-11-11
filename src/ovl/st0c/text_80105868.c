@@ -453,22 +453,21 @@ void func_80036478(u8 *, u8, u32);
 void func_8002F9EC(u8 *, u8 *);
 extern u8 D_8010D668[];
 
-/* Init: f54 = f58 = 0, mask 2 of f00 set; func_8002F9EC(rec, 0) when *Game_stage is 0xA, else func_8002F9C4(rec, 0); f158 = 0x03000300 and the word at 0x15C = 0x300; fills the sub-record at 0x2E8
- * (f4A = 8, f28 = 2, f2A = 9, f2C = 4, the rest 0); f44 = 0xA0 when f03 is 1; func_80036478(the record at 0x300, 0xB, -0x60); height = byte 8 of the descriptor D_80098844[f02] times 0x10 into f6E, fB0, fB2;
- * fAC = fAD = f09 = f74 = 0, f08 = 1, f15E = 0x4210, f78 = D_8010D668; func_80032304(rec, fAC, 0); func_8003346C(rec). */
-/* FUNCTIONAL: the original tests Game_stage and the entry byte beside it with one lhu against 0xA; the two byte tests give two lb (cast halfword reads refused 2026-11-03). */
-#ifdef NON_MATCHING
+/* Init: registers the record (func_8002F9EC when Game_stage and D_800C1B61, read as one halfword, are stage 0xA entry 0;
+ * else func_8002F9C4), sets scale and colour, fills the StgTalkSub at +0x2E8 (f4A = 8, f28 = 2, f2A = 9, f2C = 4, the
+ * rest 0), f44 = 0xA0 for kind 1, the height fields f6E/fB0/fB2 from descriptor byte 8 * 16 and f78 = D_8010D668; then
+ * func_80032304(rec, fAC, 0) and func_8003346C(rec). */
 void func_80106478(u8 *h) {
     u32 kind; /* the kind byte f03, read once */
     StgRec *rec = (StgRec *)h;
     StgTalkSub *sub;
-    s32 heightRaw;
+    s32 height;
 
     rec->f54 = 0;
     rec->f58 = 0;
     rec->f00 |= 2;
     sub = (StgTalkSub *)((u8 *)rec + 0x2E8); /* PS1-layout */
-    if (Game_stage[0] == 0xA && Game_stage[1] == 0) {
+    if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0xA) {
         func_8002F9EC((u8 *)rec, NULL);
     } else {
         func_8002F9C4((u8 *)rec, NULL);
@@ -497,7 +496,7 @@ void func_80106478(u8 *h) {
     }
     sub->f42 = 0;
     func_80036478((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
-    heightRaw = PS1_P(u8, *PS1_P(u32, D_80098844 + rec->f02 * 4))[8]; /* PS1-layout */
+    height = PS1_P(u8, *PS1_P(u32, D_80098844 + rec->f02 * 4))[8]; /* PS1-layout */
     rec->fAC = 0;
     rec->f08 = 1;
     rec->f15E = 0x4210;
@@ -505,16 +504,13 @@ void func_80106478(u8 *h) {
     rec->f09 = 0;
     rec->f74 = 0;
     rec->f78 = (s32)PS1_A(D_8010D668);
-    heightRaw = heightRaw * 0x10;
-    rec->f6E = heightRaw;
-    rec->fB0 = heightRaw;
-    rec->fB2 = heightRaw;
+    height = height * 0x10;
+    rec->f6E = height;
+    rec->fB0 = height;
+    rec->fB2 = height;
     func_80032304((u8 *)rec, (u8)rec->fAC, 0);
     func_8003346C((u8 *)rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80106478);
-#endif
 
 s32 func_8003648C(void *, u8 *);
 extern u8 D_800C4C48[]; /* main's scene record */
@@ -1182,7 +1178,7 @@ void func_80107A58(ObjHdr *h) {
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x50, 0x200, 0);
     }
-    if (*(u8 *)&rec->f36A & 8) {
+    if (rec->f36A & 8) {
         if (*(s32 *)((u8 *)rec + 0x5C) != *(s32 *)&rec->f320) { /* PS1-layout */
             if (*(s8 *)&rec->f370 == 0) {
                 func_8001A050(0x147, &rec->pos);
@@ -1200,10 +1196,9 @@ void func_80107A58(ObjHdr *h) {
     *(u32 *)(s + 0x28) = 0; /* PS1-layout */
 }
 
-/* Initialises an actor, registers it and sets its collision group. Descriptor bytes select the group parameter and height; height is read after setup. */
-/* FUNCTIONAL: PS1-identical (tools/diff.py MATCH), but the zero word over f320.vz and f320.pad goes through STG_SET_HALF_PAIR, whose
- * limits refuse a field named pad (devicelint D16); SVECTOR's fourth halfword awaits a ruling (docs/hard-m7-rul29a.md). */
-#ifdef NON_MATCHING
+/* Actor setup: registers the record (func_8002F9C4), sets scale and colour, flag byte f36A = 8, clears the block at
+ * +0x310..+0x337 (the f320 SVECTOR with it) and the counters f36B, f36C and f370, f364 from descriptor byte 10 and the
+ * height fields f6E/fB0/fB2 from byte 8 * 16. The object's kind is not known. */
 void func_80107C1C(StgRec *r) {
     s32 height;
     r->f54 = 0;
@@ -1213,7 +1208,7 @@ void func_80107C1C(StgRec *r) {
     STG_SET_HALF_PAIR(r->f328, r->f32A, 0, 0);
     r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    *(u8 *)&r->f36A = 8;
+    r->f36A = 8;
     r->f366 = 0x28;
     r->sub.f4 = 2;
     r->sub.f6 = 9;
@@ -1228,7 +1223,7 @@ void func_80107C1C(StgRec *r) {
     STG_SET_HALF_PAIR(r->f330, r->f332, 0, 0);
     STG_SET_HALF_PAIR(r->f334, r->f336, 0, 0);
     *(u8 *)&r->f36C = 0;
-    *((u8 *)r + 0x36B) = 0; /* PS1-layout: the byte after the flag byte f36A */
+    r->f36B = 0;
     *(u8 *)&r->f370 = 0;
     r->f368 = r->f328;
     STG_SET_HALF_BYTE_BYTE_WORD(r->sub.flags, r->sub.f2, r->sub.cnt, r->f80);
@@ -1244,9 +1239,6 @@ void func_80107C1C(StgRec *r) {
     r->fB0 = height;
     r->fB2 = height;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80107C1C);
-#endif
 
 /* func_800364B0(the record at 0x338, rec, f56 + f320.vy): result 0 clears mask 0x10 of the byte f36A; otherwise it sets mask 0x10 and clears mask 4. dmg = the low 24 bits of the word at 0x330; when non-zero:
  * f15E = 0x7FFF, fB2 = f6E, f6E -= dmg, mask 4 of f36A set; when f6E is then 0 or below, f09 = 3, state = 0, mask 8 of f36A cleared; else func_8001A050(0xA0, &pos). Then D_8010D6A8[f09](rec). */
@@ -1255,9 +1247,9 @@ void func_80107D58(StgRec *rec) {
     u32 dmg;
 
     if (func_800364B0((u8 *)rec + 0x338 /* PS1-layout */, (u8 *)rec, rec->f56 + rec->f320.vy) == 0) {
-        *(u8 *)&rec->f36A = *(u8 *)&rec->f36A & 0xEF;
+        rec->f36A = rec->f36A & 0xEF;
     } else {
-        *(u8 *)&rec->f36A = (*(u8 *)&rec->f36A | 0x10) & 0xFB;
+        rec->f36A = (rec->f36A | 0x10) & 0xFB;
     }
     if ((dmg = *(u32 *)(g + 0x28) & 0x00FFFFFF) != 0) { /* PS1-layout */
         rec->f15E = 0x7FFF;
@@ -1294,15 +1286,15 @@ void func_80107E84(StgRec *actor) {
     if (*(s8 *)&actor->f36C != 0) {
         *(s8 *)&actor->f36C = *(s8 *)&actor->f36C - 1;
     }
-    if (!(*(u8 *)&actor->f36A & 0x10)) {
-        if (*((u8 *)actor + 0x36B) == 0) { /* PS1-layout */
-            *(u8 *)&actor->f36A = *(u8 *)&actor->f36A & 0xEF;
+    if (!(actor->f36A & 0x10)) {
+        if (actor->f36B == 0) {
+            actor->f36A = actor->f36A & 0xEF;
         } else {
-            *((u8 *)actor + 0x36B) = *((u8 *)actor + 0x36B) - 1; /* PS1-layout */
-            *(u8 *)&actor->f36A = *(u8 *)&actor->f36A | 0x10;
+            actor->f36B = actor->f36B - 1;
+            actor->f36A = actor->f36A | 0x10;
         }
     } else {
-        *((u8 *)actor + 0x36B) = 0xB4; /* PS1-layout */
+        actor->f36B = 0xB4;
         if ((u32)(actor->f80 + 0xFFFF7FFF) <= 0xA17FFE) {
             pl->fC4 = pl->pos;
             *(StgPos *)((u8 *)actor + 0xC4) = *(StgPos *)((u8 *)actor + 0x190); /* PS1-layout */
@@ -1392,7 +1384,7 @@ void func_801082F4(StgRec *rec) {
     u8 *sub = (u8 *)rec + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if ((*(u8 *)&rec->f36A & 0x14) && (rec->f36E < 0x3C)) {
+    if ((rec->f36A & 0x14) && (rec->f36E < 0x3C)) {
         s32 base = rec->f56 + rec->f320.vy; /* a local: the inline sum masked loads the halfwords unsigned (lhu) */
         s32 turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10);
         rec->f320.vy = (rec->f320.vy + turn) & 0xFFF;
@@ -1616,7 +1608,7 @@ void func_801088B8(StgRec *rec) {
     rec->f364 = rec->pos.x;
     rec->f366 = rec->pos.y;
     rec->f368 = rec->pos.z;
-    rec->f36A = rec->pos.w;
+    STG_SET_BYTE_PAIR_HALF(rec->f36A, rec->f36B, rec->pos.w);
     rec->f6E = 0;
     rec->fB0 = 0;
     rec->fB2 = 0;

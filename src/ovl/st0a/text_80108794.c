@@ -699,19 +699,17 @@ extern u8 D_80116188[];
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 /* The same function as st0c's func_80106478 (identical asm: tools/families.py). */
-/* FUNCTIONAL: the original tests Game_stage and the entry byte beside it with one lhu against 0xA; the two byte tests give two lb (cast halfword reads refused 2026-11-03). */
-#ifdef NON_MATCHING
 void func_801094F8(u8 *h) {
     u32 kind; /* the kind byte f03, read once */
     StgRec *rec = (StgRec *)h;
     StgTalkSub *sub;
-    s32 heightRaw;
+    s32 height;
 
     rec->f54 = 0;
     rec->f58 = 0;
     rec->f00 |= 2;
     sub = (StgTalkSub *)((u8 *)rec + 0x2E8); /* PS1-layout */
-    if (Game_stage[0] == 0xA && Game_stage[1] == 0) {
+    if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0xA) {
         func_8002F9EC((u8 *)rec, 0);
     } else {
         func_8002F9C4((u8 *)rec, NULL);
@@ -740,7 +738,7 @@ void func_801094F8(u8 *h) {
     }
     sub->f42 = 0;
     func_80036478((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
-    heightRaw = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8]; /* PS1-layout */
+    height = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8]; /* PS1-layout */
     rec->fAC = 0;
     rec->f08 = 1;
     rec->f15E = 0x4210;
@@ -748,16 +746,13 @@ void func_801094F8(u8 *h) {
     rec->f09 = 0;
     rec->f74 = 0;
     rec->f78 = (s32)PS1_A(D_80116188);
-    heightRaw = heightRaw * 0x10;
-    rec->f6E = heightRaw;
-    rec->fB0 = heightRaw;
-    rec->fB2 = heightRaw;
+    height = height * 0x10;
+    rec->f6E = height;
+    rec->fB0 = height;
+    rec->fB2 = height;
     func_80032304((u8 *)rec, (u8)rec->fAC, 0);
     func_8003346C((u8 *)rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_801094F8);
-#endif
 
 s32 func_8003648C(void *, u8 *);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
@@ -1422,7 +1417,7 @@ void func_8010AAD8(StgRec *r) {
     if (r->f00 & 2) {
         func_8002C8CC((u8 *)r, 0x50, 0x200, 0);
     }
-    if (*(u8 *)&r->f36A & 8) {
+    if (r->f36A & 8) {
         if (*(s32 *)((u8 *)r + 0x5C) != *(s32 *)&r->f320) { /* PS1-layout */
             if (*(s8 *)&r->f370 == 0) {
                 func_8001A050(0x147, &r->pos);
@@ -1440,10 +1435,9 @@ void func_8010AAD8(StgRec *r) {
     *(u32 *)(s + 0x28) = 0; /* PS1-layout */
 }
 
-/* Initialises an actor, registers it and sets its collision group. Descriptor bytes select the group parameter and height; height is read after setup. */
-/* FUNCTIONAL: PS1-identical (tools/diff.py MATCH), but the zero word over f320.vz and f320.pad goes through STG_SET_HALF_PAIR, whose
- * limits refuse a field named pad (devicelint D16); SVECTOR's fourth halfword awaits a ruling (docs/hard-m7-rul29a.md). */
-#ifdef NON_MATCHING
+/* Actor setup: registers the record (func_8002F9C4), sets scale and colour, flag byte f36A = 8, clears the block at
+ * +0x310..+0x337 (the f320 SVECTOR with it) and the counters f36B, f36C and f370, f364 from descriptor byte 10 and the
+ * height fields f6E/fB0/fB2 from byte 8 * 16. The object's kind is not known. */
 void func_8010AC9C(StgRec *r) {
     s32 height;
     r->f54 = 0;
@@ -1453,7 +1447,7 @@ void func_8010AC9C(StgRec *r) {
     STG_SET_HALF_PAIR(r->f328, r->f32A, 0, 0);
     r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    *(u8 *)&r->f36A = 8;
+    r->f36A = 8;
     r->f366 = 0x28;
     r->sub.f4 = 2;
     r->sub.f6 = 9;
@@ -1468,7 +1462,7 @@ void func_8010AC9C(StgRec *r) {
     STG_SET_HALF_PAIR(r->f330, r->f332, 0, 0);
     STG_SET_HALF_PAIR(r->f334, r->f336, 0, 0);
     *(u8 *)&r->f36C = 0;
-    *((u8 *)r + 0x36B) = 0; /* PS1-layout: the byte after the flag byte f36A */
+    r->f36B = 0;
     *(u8 *)&r->f370 = 0;
     r->f368 = r->f328;
     STG_SET_HALF_BYTE_BYTE_WORD(r->sub.flags, r->sub.f2, r->sub.cnt, r->f80);
@@ -1484,9 +1478,6 @@ void func_8010AC9C(StgRec *r) {
     r->fB0 = height;
     r->fB2 = height;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010AC9C);
-#endif
 
 extern u32 D_801161C8[];
 
@@ -1497,9 +1488,9 @@ void func_8010ADD8(StgRec *r) {
     u32 dmg;
 
     if (func_800364B0((u8 *)r + 0x338, (u8 *)r, r->f56 + r->f320.vy) == 0) { /* PS1-layout */
-        *(u8 *)&r->f36A = *(u8 *)&r->f36A & 0xEF;
+        r->f36A = r->f36A & 0xEF;
     } else {
-        *(u8 *)&r->f36A = (*(u8 *)&r->f36A | 0x10) & 0xFB;
+        r->f36A = (r->f36A | 0x10) & 0xFB;
     }
     dmg = *(u32 *)(sub + 0x28) & 16777215; /* PS1-layout: the word over f330 and f332 */
     if (dmg != 0) {
@@ -1533,15 +1524,15 @@ void func_8010AF04(StgRec *actor) {
     if (*(s8 *)&actor->f36C != 0) {
         *(s8 *)&actor->f36C = *(s8 *)&actor->f36C - 1;
     }
-    if (!(*(u8 *)&actor->f36A & 0x10)) {
-        if (*((u8 *)actor + 0x36B) == 0) { /* PS1-layout */
-            *(u8 *)&actor->f36A = *(u8 *)&actor->f36A & 0xEF;
+    if (!(actor->f36A & 0x10)) {
+        if (actor->f36B == 0) {
+            actor->f36A = actor->f36A & 0xEF;
         } else {
-            *((u8 *)actor + 0x36B) = *((u8 *)actor + 0x36B) - 1; /* PS1-layout */
-            *(u8 *)&actor->f36A = *(u8 *)&actor->f36A | 0x10;
+            actor->f36B = actor->f36B - 1;
+            actor->f36A = actor->f36A | 0x10;
         }
     } else {
-        *((u8 *)actor + 0x36B) = 0xB4; /* PS1-layout */
+        actor->f36B = 0xB4;
         if ((u32)(actor->f80 + 0xFFFF7FFF) <= 0xA17FFE) {
             pl->fC4 = pl->pos;
             *(StgPos *)((u8 *)actor + 0xC4) = *(StgPos *)((u8 *)actor + 0x190); /* PS1-layout */
@@ -1632,7 +1623,7 @@ void func_8010B374(StgRec *r) {
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if ((*(u8 *)&r->f36A & 0x14) && (r->f36E < 0x3C)) {
+    if ((r->f36A & 0x14) && (r->f36E < 0x3C)) {
         s32 base = r->f56 + r->f320.vy; /* a local: the inline sum masked loads the halfwords unsigned (lhu) */
         s32 turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10);
         r->f320.vy = (r->f320.vy + turn) & 0xFFF;
@@ -1864,7 +1855,7 @@ void func_8010B938(StgRec *r) {
     r->f364 = r->pos.x;
     r->f366 = r->pos.y;
     r->f368 = r->pos.z;
-    r->f36A = r->pos.w;
+    STG_SET_BYTE_PAIR_HALF(r->f36A, r->f36B, r->pos.w);
     r->f6E = 0;
     r->fB0 = 0;
     r->fB2 = 0;

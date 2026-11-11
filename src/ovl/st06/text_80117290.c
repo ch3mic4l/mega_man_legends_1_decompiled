@@ -1538,7 +1538,7 @@ void func_8011A59C(StgRec *obj, StgRec *other) {
     s32 speed_delta;
     s16 narrow_distance;
 
-    directions = obj->padD8[1] | (obj->padD8[0] << 2) | (other->padD8[1] << 4) | (other->padD8[0] << 6);
+    directions = obj->fD9 | (obj->fD8 << 2) | (other->fD9 << 4) | (other->fD8 << 6);
     if (directions & 1) {
         obj_axis_cell = (obj->pos.z >> 9) + 0x40;
         other_axis_cell = (other->pos.z >> 9) + 0x40;
@@ -1608,7 +1608,7 @@ s16 func_8011A7D8(StgRec *a, StgRec *b) {
     s32 cx;
     s32 cz;
 
-    d = a->padD8[1];
+    d = a->fD9;
     cx = (a->pos.x >> 9) + 0x40;
     if (d == 3) {
         box.w0 = cx + 1;
@@ -2287,8 +2287,8 @@ void func_8011C1E8(StgRec *rec) {
     rec->f56 = (ST06_ENT(rec)[3] & 0x30) << 6;
     rec->f58 = 0;
     dir = (u32)(ST06_ENT(rec)[3] & 0x30) >> 4;
-    rec->padD8[1] = dir;
-    rec->padD8[0] = dir;
+    rec->fD9 = dir;
+    rec->fD8 = dir;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     *(Bytes8 *)((u8 *)rec + 0x2C) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
     *(Bytes8 *)((u8 *)rec + 0x5C) = *(Bytes8 *)((u8 *)rec + 0x54); /* PS1-layout */

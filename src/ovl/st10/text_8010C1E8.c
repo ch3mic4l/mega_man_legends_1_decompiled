@@ -17,7 +17,7 @@
 #include "bearing.h"
 #include "actorhelpers.h"
 #include "gamehelpers.h"
-extern u16 Game_stage;
+extern s8 Game_stage[];
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80108834(StgRec *);
@@ -600,10 +600,10 @@ void func_8010CB24(void) {
     func_8001DA8C(0x220U);
 }
 
-/* When Game_stage is 0x105: func_8001DA8C(index * 4 + 0x681 + offset). */
+/* When Game_stage and D_800C1B61, read as one halfword, are 0x105 (stage 5, entry 1): func_8001DA8C(index * 4 + 0x681 + offset). */
 void func_8010CBD0(u8 index, u8 offset) {
     s32 t;
-    if (Game_stage == 0x105) {
+    if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0x105) { /* one lhu: stage 5, entry 1 */
         t = index * 4 + 0x681;
         func_8001DA8C(t + offset);
     }
@@ -1225,7 +1225,7 @@ void func_8010DC1C(StgRec *obj) {
         obj->f40 = 0x808080;
     } else {
         idx = 0;
-        while (D_80114A20[idx].stage != *(s8 *)&Game_stage) { /* PS1-layout: the low byte of the halfword */
+        while (D_80114A20[idx].stage != Game_stage[0]) {
             if (D_80114A20[idx].stage < 0) {
                 func_80031A4C((u8 *)obj);
                 return;

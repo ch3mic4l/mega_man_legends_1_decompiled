@@ -1497,3 +1497,65 @@ def test_classify_sees_exactly_the_sites_d16_flags():
     inc = str(ROOT / "include")
     flagged = sum(1 for p in sorted(d.glob("*.c")) for h in devicelint.lint_source(None, p.read_text(), inc) if h[2] == "D16")
     assert flagged and len(devicelint.classify_tree([str(d)], inc)) == flagged
+
+
+# --- the byte-pair read macro and SVECTOR.pad (user rulings 2026-11-10, questions 31 and 33) ----------------------------------------
+
+PAIRREAD = ("typedef struct { s16 vx, vy, vz, pad; } SVECTOR;\n"
+            "typedef struct { s16 m[3][3]; s32 t[3]; } MATRIX;\n"
+            "typedef struct { u16 k; u16 j; SVECTOR v; s16 h; s16 pad; u8 b0; u8 b1; } PrRec;\n"
+            "typedef struct { s16 vx, vy, vz; s16 pad[1]; } NotSvec;\n"
+            "typedef struct { u32 a; NotSvec n; } NsRec;\n"
+            "extern s8 Game_stage[];\nextern s8 D_800C1B61[];\nextern u8 D_80010000[], D_80010001[], D_80010002[], D_80010003[];\n"
+            "extern u16 D_80010004[];\nextern s8 G_unknown_place[];\n")
+PAIRREAD_HEADER = "void f(PrRec *r, PrRec *q, WideRec *a, NsRec *n, s32 i, u8 *p)"
+
+
+def d16r(body):
+    return [h for h in lint(WIDE + PAIRREAD + fn(body, PAIRREAD_HEADER)) if h[2] == "D16"]
+
+
+@pytest.mark.parametrize("body", [
+    "    r->k = (STG_GET_BYTE_PAIR_HALF(a->b0, a->b1) & 0x3F) + 0x10;",
+    "    if (PS1_GET_BYTE_PAIR_HALF(r->b0, r->b1) == 0xA) r->k = 1;",
+    "    if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0xA) r->k = 1;",   # the F356 / st10 func_8010619C form
+    "    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010000[0], D_80010001[0]);",
+    "    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010002[ 0 ], D_80010003[0]);",
+    "    r->k = PS1_GET_BYTE_PAIR_HALF(u->lo, u->hi);",                  # an undeclared base: the layout is not checked, as for the stores
+    "    STG_SET_HALF_PAIR(r->v.vz, r->v.pad, 0, 0);",                   # SVECTOR's fourth halfword is a real field (question 33)
+    "    STG_SET_HALF_PAIR_WORD(r->v.vz, r->v.pad, i);",
+    "    PS1_SET_HALF_PAIR(r->v.vx, r->v.vy, 0, 0);",
+])
+def test_d16_accepts_the_pair_read_and_svector_pad(body):
+    assert d16r(body) == []
+
+
+@pytest.mark.parametrize("body,why", [
+    ("    r->k = STG_GET_BYTE_PAIR_HALF(a->b1, a->b0);", "not aligned"),
+    ("    r->k = STG_GET_BYTE_PAIR_HALF(a->lo, a->hi);", "in that order"),          # halfwords, not bytes
+    ("    r->k = STG_GET_BYTE_PAIR_HALF(a->b0, q->b1);", "same base"),
+    ("    r->k = STG_GET_BYTE_PAIR_HALF(a->b0, a->b0);", "named twice"),
+    ("    r->k = STG_GET_BYTE_PAIR_HALF(a->b0);", "argument(s)"),
+    ("    r->k = STG_GET_BYTE_PAIR_HALF(a->b0, a->b1, 0);", "argument(s)"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(f()->b0, f()->b1);", "side effect"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(D_800C1B61[0], Game_stage[0]);", "not aligned"),   # reversed
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010000[0], D_80010002[0]);", "not adjacent"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010001[0], D_80010002[0]);", "not aligned"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010000[0], D_80010000[0]);", "named twice"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010004[0], D_80010001[0]);", "not a byte object"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(Game_stage, D_800C1B61);", "not a byte object"),   # the whole arrays, not their bytes
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010000[1], D_80010001[0]);", "neither a member"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(p[0], p[1]);", "local or a parameter"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(G_unknown_place[0], D_80010001[0]);", "address"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(G_undeclared[0], D_80010001[0]);", "cannot read the type"),
+    ("    STG_SET_HALF_PAIR(r->h, r->pad, 0, 0);", "pad"),                        # a pad member of any other record stays padding
+    ("    STG_SET_HALF_PAIR(n->n.vz, n->n.pad[0], 0, 0);", "padding"),           # a pad array, even in an SVECTOR look-alike
+])
+def test_d16_refuses_the_pair_read_and_pads_outside_the_limits(body, why):
+    hits = d16r(body)
+    assert len(hits) == 1 and why in hits[0][3], hits
+
+
+def test_matrix_padding_stays_refused_with_svector_pad_allowed():
+    hits = [h for h in lint(WIDE + QUAD + fn("    STG_SET_HALF_PAIR(m->m[2][2], m->m[2][3], 0x1000, 0);", QUAD_HEADER)) if h[2] == "D16"]
+    assert len(hits) == 1 and "out of bounds" in hits[0][3]

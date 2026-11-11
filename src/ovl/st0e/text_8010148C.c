@@ -3758,7 +3758,7 @@ void func_80108694(StgRec *rec) {
         func_80108980(rec);
         rec->fE8 = 0;
         *(StgPos *)((u8 *)rec + 0xE0) = ((StgMove *)rec)->pos; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0xE2) = *(u16 *)((u8 *)rec + 0xE2) - 0x80; /* PS1-layout */
+        rec->fE2 = rec->fE2 - 0x80;
         func_800341BC((u8 *)rec + 0xE0 /* PS1-layout */, 0x80, 0, 0x8000, rec->f01, (u8 *)rec + 0xE8 /* PS1-layout */, 0x04080000, 0, 0);
         *(StgPos *)((u8 *)rec + 0xAC) = ((StgMove *)rec)->pos; /* PS1-layout */
         m = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */

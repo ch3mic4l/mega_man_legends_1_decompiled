@@ -4121,8 +4121,8 @@ void func_80120AA4(StgRec *obj) {
     obj->f56 = (ST06_ENT(obj)[3] & 0x30) << 6;
     obj->f58 = 0;
     dir = (u32)(ST06_ENT(obj)[3] & 0x30) >> 4;
-    obj->padD8[1] = dir;
-    obj->padD8[0] = dir;
+    obj->fD9 = dir;
+    obj->fD8 = dir;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     *(Bytes8 *)((u8 *)obj + 0x2C) = *(Bytes8 *)((u8 *)obj + 0x14); /* PS1-layout */
     *(Bytes8 *)((u8 *)obj + 0x5C) = *(Bytes8 *)((u8 *)obj + 0x54); /* PS1-layout */
@@ -4248,10 +4248,10 @@ void func_80120F50(StgRec *rec) {
         rec->fDE = rec->fDE - 0x400;
         if (PS1_P(u8, rec->fCC)[rec->fDA * 8 + 2] & 0x10) {
             side = -1;
-            rec->f56 = ((rec->padD8[0] << 10) + 0xC00) & 0xFFF;
+            rec->f56 = ((rec->fD8 << 10) + 0xC00) & 0xFFF; /* NEEDED: fD8 read in each arm, as the asm does: cached in one local it changes 15 differing lines, size 508 -> 496 B */
         } else {
             side = 1;
-            rec->f56 = ((rec->padD8[0] << 10) + 0x400) & 0xFFF;
+            rec->f56 = ((rec->fD8 << 10) + 0x400) & 0xFFF;
         }
         rec->pos.x = cell->f16;
         rec->pos.z = cell->f18;
@@ -4358,13 +4358,13 @@ void func_80121314(StgRec *rec) {
     sinv = rsin(rec->fDE) * 8192;
     rec->f1C = sub->f16 * 65536; /* PS1-layout */
     rec->f24 = sub->f18 * 65536; /* PS1-layout */
-    if (rec->padD8[0] == 0) {
+    if (rec->fD8 == 0) {
         rec->f24 -= sinv;
         rec->f1C += sign * cosv;
-    } else if (rec->padD8[0] == 1) {
+    } else if (rec->fD8 == 1) {
         rec->f1C -= sinv;
         rec->f24 -= sign * cosv;
-    } else if (rec->padD8[0] == 2) {
+    } else if (rec->fD8 == 2) {
         rec->f24 += sinv;
         rec->f1C -= sign * cosv;
     } else {
@@ -9099,7 +9099,7 @@ void func_8012A16C(StgRec *obj, StgRec *other) {
     s32 speed_delta;
     s16 narrow_distance;
 
-    directions = obj->padD8[1] | (obj->padD8[0] << 2) | (other->padD8[1] << 4) | (other->padD8[0] << 6);
+    directions = obj->fD9 | (obj->fD8 << 2) | (other->fD9 << 4) | (other->fD8 << 6);
     if (directions & 1) {
         obj_axis_cell = (obj->pos.z >> 9) + 0x40;
         other_axis_cell = (other->pos.z >> 9) + 0x40;
@@ -9170,7 +9170,7 @@ s16 func_8012A3A8(StgRec *a, StgRec *b) {
     s32 cx;
     s32 cz;
 
-    d = a->padD8[1];
+    d = a->fD9;
     cx = (a->pos.x >> 9) + 0x40;
     if (d == 3) {
         box.w0 = cx + 1;

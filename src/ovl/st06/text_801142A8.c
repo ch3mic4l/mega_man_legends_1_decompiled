@@ -1076,7 +1076,7 @@ void func_80116304(StgRec *r) {
     tab_rec = (StgTabRec *)r->f4E0;
     if (r->state == 0) {
         func_800322A8((u8 *)r, 5, 0);
-        r->pad115[3] = 0x16;
+        r->f118 = 0x16;
         func_80116A8C(r, tab_rec, 9);
         r->state++;
     }
@@ -1093,7 +1093,7 @@ void func_80116394(StgRec *r) {
     tab_rec = (StgTabRec *)r->f4E0;
     if (r->state == 0) {
         func_800322A8((u8 *)r, 6, 0);
-        r->pad115[3] = 0x15;
+        r->f118 = 0x15;
         func_80116A8C(r, tab_rec, 0xB);
         r->state++;
     }
@@ -1138,7 +1138,7 @@ void func_80116488(StgRec *r) {
 void func_80116520(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 8, 0);
-        r->pad115[3] = 8;
+        r->f118 = 8;
         r->state += 1;
     }
 }

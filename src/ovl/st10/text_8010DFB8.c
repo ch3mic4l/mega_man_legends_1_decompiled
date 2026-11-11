@@ -13,7 +13,7 @@
 #include "plwork.h"
 #include "objhdr.h"
 #include "mojislot.h"
-extern u16 Game_stage;
+extern s8 Game_stage[];
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80108834(StgRec *);

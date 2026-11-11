@@ -2516,7 +2516,7 @@ void func_80104CB8(StgRec *obj) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
-    obj->f36A = rand();
+    STG_SET_BYTE_PAIR_HALF(obj->f36A, obj->f36B, rand());
     PS1_FN(StgFn, D_8010C980[obj->f09])(obj);
     if (obj->f368 & 1) {
         func_80031824((u8 *)obj);
