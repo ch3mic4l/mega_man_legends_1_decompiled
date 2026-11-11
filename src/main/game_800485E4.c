@@ -9108,7 +9108,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C9BC);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8005CCF4.c (pc_functest, through the production func_8005D298). Matching: 48 differing lines at 504 vs 520 bytes with the original 0x38 frame (m7-frc3: a 25 minute farm permuter run from 1480 reached 790 only with a narrow `short` copy of x, a refused form; docs/hard-m7-frc3.md); the asm keeps a second copy of x in s3 for every call but the last and the player block's address in s0 across the first call, which no form tried reproduced. */
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8005CCF4.c (pc_functest, through the production func_8005D298). Matching: 64 differing lines (address-resolved, docs/hard-m7-frc3.md) at 504 vs 520 bytes with the original 0x38 frame (m7-frc3: a 25 minute farm permuter run from 1480 reached 790 only with a narrow `short` copy of x, a refused form; docs/hard-m7-frc3.md); the asm keeps a second copy of x in s3 for every call but the last and the player block's address in s0 across the first call, which no form tried reproduced. */
 extern u32 D_80089EAC[]; /* table of addresses of s16 arrays (C1); extent unknown */
 extern u8 D_80089A8C[]; /* 12-byte records, the shift at +0 */
 extern u8 D_8008D610[], D_8008D624[], D_8008D638[], D_8008D660[], D_8008D674[]; /* sprite records (PS1-layout, 0x14 bytes each) */
@@ -9147,14 +9147,14 @@ void func_8005CCF4(u8 *arg0) {
     v = PS1_P(s16, D_80089EAC[i])[(s8)p[0x4F5] * 4 + 1];
     sh = D_80089A8C[i * 12];
     t = *(s16 *)(p + 0x4FA) - 1;
-    r = (t + ((1 << sh) >> 16)) << 16 >> sh;
+    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
     if (v == 0x7FFF) {
         func_8005D298(D_8008D674, x2, (s16)(y + h), 0);
     } else {
         v = (s32)((u32)v << 16) >> sh;
         if (r != 0) {
             top = (y + h) - r;
-            func_8005D298(D_8008D638, x2, (s16)(top + 1), (u16)(D_8008D640[0] | ((r - 1) << 8)));
+            func_8005D298(D_8008D638, x2, (s16)(top + 1), (u16)(D_8008D640[0] | ((u32)(r - 1) << 8)));
             func_8005D298(D_8008D638 + 0x14, x2, (s16)top, 0);
         }
         func_8005D298(D_8008D660, x2, (s16)((y + h) - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
