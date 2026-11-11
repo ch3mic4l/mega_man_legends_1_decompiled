@@ -322,21 +322,20 @@ void func_8010B63C(StgRec *rec) {
 /* Places the record at its start: f03 = 1, f00 |= 2, motion block cleared, colour words set, facing 0x800 (rot2 = rot),
  * position (-0x9C0, -1, -0x5277) with fix = fix2 = pos << 16, then frame setup, animation 0 and the next f08 step.
  * `m` is the StgMove view of the same record. */
-#ifdef NON_MATCHING
 void func_8010B6D0(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     rec->f03 = 1;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f158 = 0x02000200;
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
-    *(u32 *)&m->rot.x = 0; /* PS1-layout */
-    *(u32 *)&m->rot.z = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
+    STG_SET_HALF_PAIR(rec->f54, rec->f56, 0, 0);
+    STG_SET_HALF_PAIR(rec->f58, rec->f5A, 0, 0);
     m->ang.x = 0;
     m->ang.y = 0;
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: the original stores this word twice */
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
-    *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     m->rot.y = 0x800;
     rec->f00 |= 2;
     m->rot2 = m->rot;
@@ -351,9 +350,6 @@ void func_8010B6D0(StgRec *rec) {
     func_800322A8((u8 *)rec, 0, 0);
     rec->f08 = rec->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010B444", func_8010B6D0);
-#endif
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
