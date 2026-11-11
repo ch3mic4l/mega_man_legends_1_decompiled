@@ -17,7 +17,7 @@ def test_route_preserves_lane6_and_seed():
     assert text == soak.route_script(1500, 117)
     assert text != soak.route_script(1500, 118)
     assert 'pass:35000 SELECT+START,150' in text
-    assert 'pass:42235 START,6' in text
+    assert 'pass:36235 START,6' in text
 
 
 def test_menu_uses_game_save_load_and_idle():

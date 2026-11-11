@@ -4,11 +4,14 @@
 #include "audio.h"
 #include "clock.h"
 #include "sound_clock.h"
+#include "hooks.h"
 #include <malloc.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
 
+extern s8 Game_stage;
+static uint64_t previous_cpu;
 static FILE *logfile;
 static PcAudioOut *audio;
 static uint64_t intervals[8192], count, total, previous, epoch, begin, frames0, sound0;
@@ -40,6 +43,9 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     int result = __real_pc_video_present(v, rgb, w, h, err, n);
     PcVideoTiming t = pc_video_timing(v);
     uint64_t now = t.present_ns;
+    struct timespec cpu;
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &cpu);
+    uint64_t cpu_now = (uint64_t)cpu.tv_sec * 1000000000ULL + cpu.tv_nsec;
     if (!begin) { begin = epoch = now; frames0 = pc_clock_vblanks(); sound0 = pc_sound_frames(); }
     if (previous && logfile) {
         uint64_t dt = now - previous;
@@ -48,7 +54,9 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
         if (dt > maximum) maximum = dt;
         if (dt > 50000000) {
             ++stalls;
-            fprintf(stderr, "soak stall elapsed=%.6f ms=%.6f\n", (now-begin)/1e9, dt/1e6);
+            fprintf(stderr, "soak stall elapsed=%.6f ms=%.6f cpu_ms=%.6f draw_ms=%.6f wait_ms=%.6f pass=%u stage=%d vblank=%u\n",
+                (now-begin)/1e9, dt/1e6, (cpu_now-previous_cpu)/1e6, t.draw_ns/1e6, t.wait_ns/1e6,
+                pc_hooks_frames_completed(), (int)Game_stage, pc_clock_vblanks());
         }
         if (now - epoch >= 60000000000ULL) {
             struct mallinfo2 heap = mallinfo2();
@@ -67,6 +75,6 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
             epoch = now; count = total = maximum = stalls = 0;
         }
     }
-    previous = now;
+    previous = now; previous_cpu = cpu_now;
     return result;
 }

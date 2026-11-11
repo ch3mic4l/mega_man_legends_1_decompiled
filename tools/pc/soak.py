@@ -50,7 +50,7 @@ def route_script(seconds, seed):
     route = (ROOT / 'config/pc_play_kattelox.press').read_text()
     rng = random.Random(seed)
     lines = []
-    for base in range(0, int(seconds * 60) + 42000, 42000):
+    for base in range(0, int(seconds * 60) + 36000, 36000):
         for raw in route.splitlines():
             line = raw.split('#')[0].strip()
             if line:
@@ -76,6 +76,7 @@ def snapshot(pid, directory, elapsed):
     status = Path(f'/proc/{pid}/status').read_text()
     match = re.search(r'^VmRSS:\s+(\d+)', status, re.M)
     return {'elapsed_s': elapsed, 'rss_bytes': int(match[1]) * 1024 if match else 0,
+            'host_load': os.getloadavg(),
             'fds': len(list(Path(f'/proc/{pid}/fd').iterdir())),
             'files': {str(p.relative_to(directory)): p.stat().st_size
                       for p in directory.rglob('*') if p.is_file() and not p.is_symlink()}}
