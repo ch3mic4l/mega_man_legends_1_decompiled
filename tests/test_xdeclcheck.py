@@ -617,6 +617,10 @@ _SAMELINE = {
     "macro_closed": ("typedef unsigned int A;\n#define DECL_INT(f) } void f(A);\n"
                      "void caller(void) {\n    {\n        typedef unsigned char *A;\n    DECL_INT(func_80010060)\n}\n", "u"),
     # a call to the function earlier on the declaration's line does not stand for the declaration
+    # a parenthesized declarator name after the typedef on its line, and a declaration that spans two lines
+    "paren": ("typedef unsigned int A;\nvoid caller(void) {\n    typedef unsigned char *A; void (func_80010060)(A);\n}\n", "p"),
+    "two_lines": ("typedef unsigned int A;\nvoid caller(void) {\n    typedef unsigned char *A; void func_80010070(A),\n"
+                  "        func_80010060(A);\n}\n", "p"),
     "call_first": ("typedef unsigned int A;\nvoid func_80010060();\nvoid caller(void) {\n"
                    "    func_80010060(0); { typedef unsigned char *A; void func_80010060(A); }\n}\n", "p"),
 }

@@ -402,13 +402,17 @@ class Positions:
 
     def candidates(self, f, line, name):
         decl, any_ = [], []
-        pat = re.compile(r"\b" + re.escape(name) + r"\s*\(")
+        pat = re.compile(r"\b" + re.escape(name) + r"\s*(\)\s*)*\(")     # `void (f)(A)`: a parenthesized name too
         for i in self.lines.get((f, line), ()):
             s = self.starts[i]
             e = self.starts[i + 1] - 1 if i + 1 < len(self.starts) else len(self.text)
             for m in pat.finditer(self.text, s, e):
                 any_.append(m.start())
-                prev = DECL_PREV.search(self.text, max(0, m.start() - 200), m.start())
+                lead = m.start()
+                if m[1]:                          # before `(f)`: the token ahead of its `(`s
+                    while lead > 0 and (self.text[lead - 1].isspace() or self.text[lead - 1] == "("):
+                        lead -= 1
+                prev = DECL_PREV.search(self.text, max(0, lead - 200), lead)
                 if prev and (prev[1] == "*" or (prev[1][0].isalpha() or prev[1][0] == "_") and prev[1] not in NOT_A_TYPE):
                     decl.append(m.start())
         return decl or any_
