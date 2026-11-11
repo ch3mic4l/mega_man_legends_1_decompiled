@@ -330,6 +330,9 @@ changed" means this rule.
     - PC timing: `pc_game --cd-timing cpu` becomes the default once m7-inphase3 is approved (with its hidden Seek bit). The vblank
       period stays 150 ticks (Redux 149.978 and psx-spx 150.43 disagree); Clozer's one-pass-late CD finish 11 is an acknowledged
       deviation until a real-console measurement exists.
+    - Orchestrator 2026-11-11 12:25, applying that vblank decision (m7-cdflip1 question 1): CD finish 24 of cdlag2's script (PC pass
+      6136, Redux 6137) has the same measured cause as Clozer's finish 11 (76 vblanks at 150 instead of 149.978 ticks, m7-inphase3)
+      and is the same acknowledged deviation. The RTPT charge stays; no runtime deferral.
   - 2026-11-08, retry16b questions (orchestrator calls from the user's 11-07 "all to C" and earlier rulings):
     - The st13/st14 `func_8010D9F8` tails (entered only through stale jals in copies of st0e spark-ring code): a FUNCTIONAL
       `#ifdef NON_MATCHING` body per symbol that stops on PC through the existing stop path; the PS1 side keeps `INCLUDE_ASM`.
