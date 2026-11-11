@@ -2101,8 +2101,8 @@ void func_80031824(u8 *);
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 
-/* fAD = (u8)fAC; copies pos to the StgPos at +0x2C, f1C to f34, f20 and f24 to the words at +0x38 and +0x3C, f28
- * to f40, and the StgPos at +0x54 to the one at +0x5C; f15E = 0x4210; f36A = (u16)rand(); calls
+/* fAD = (u8)fAC; copies pos, fix and rot into pos2, fix2 and rot2 (as st05 func_8010BD0C); f15E = 0x4210; the
+ * f36A/f36B halfword = rand(); calls
  * D_8013132C[f09](rec). When mask 0x0001 of f368 is set: func_80031824(rec), the halfword at +0x0A (state and f0B)
  * = 0, clears that mask. Then func_80032304(rec, fAC, 0) when fAD != fAC, else func_80032538(rec). Then scratchpad
  * halfword 0x132 = the halfword at +0x372, func_8003346C(rec), func_8002C8CC(rec, 0x30, 0x200, 0) when mask 0x02
@@ -2113,12 +2113,9 @@ void func_8010FF58(StgRec *obj) {
     u8 animation;
 
     obj->fAD = (u8)obj->fAC;
-    *(StgPos *)((u8 *)obj + 0x2C) = obj->pos; /* PS1-layout */
-    obj->f34 = obj->f1C;
-    *(s32 *)((u8 *)obj + 0x38) = obj->f20; /* PS1-layout */
-    *(s32 *)((u8 *)obj + 0x3C) = obj->f24; /* PS1-layout */
-    obj->f40 = obj->f28;
-    *(StgPos *)((u8 *)obj + 0x5C) = *(StgPos *)((u8 *)obj + 0x54); /* PS1-layout */
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
     STG_SET_BYTE_PAIR_HALF(obj->f36A, obj->f36B, rand());
     PS1_FN(StgFn, D_8013132C[obj->f09])(obj);
