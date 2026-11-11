@@ -108,7 +108,7 @@ The current port models 60 fields per second: 16.667 ms per field. The virtual c
 contract in `src/pc/runtime/clock.c`; many game passes span two fields. In a window,
 `src/pc/sdl/video.c` disables SDL renderer vsync and uses `SDL_DelayNS` to pace presentation at that
 rate. It finishes drawing before waiting for an absolute deadline, then advances that deadline by
-one field. A 15 ms floor between presentation completions bounds recovery after a late field.
+one field. A 15 ms floor between presentation starts bounds recovery after a late field.
 Lag greater than eight fields re-anchors the schedule once; `reanchors` counts these events.
 The synthetic `--test-late` delay also re-anchors once. Sustained overload can still lower the
 attained rate. Headless developer runs advance virtual time without wall-clock pacing.

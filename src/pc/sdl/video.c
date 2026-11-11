@@ -24,9 +24,9 @@ struct PcVideo {
     u8 *last;               /* the picture of the last present */
     u32 last_w, last_h;
     int pace, quit, pad;
-    Uint64 next_ns, last_ns;   /* absolute 60 Hz deadline and last presentation completion */
+    Uint64 next_ns, last_ns, start_ns;   /* absolute deadline, last completion and last start */
     u32 reanchors;
-    Uint64 late_ns;            /* pc_video_set_late: added to the next present's interval, once */
+    Uint64 late_ns;            /* pc_video_set_late: delays one present, then re-anchors (counted), without paying back the delay */
     u32 presented;
     int measure;
     PcVideoTiming timing;
@@ -160,7 +160,7 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
         Uint64 now = SDL_GetTicksNS();
         Uint64 due = v->next_ns;
 
-        if (v->last_ns && due < v->last_ns + MIN_PRESENT_NS) due = v->last_ns + MIN_PRESENT_NS;
+        if (v->start_ns && due < v->start_ns + MIN_PRESENT_NS) due = v->start_ns + MIN_PRESENT_NS;
         if (due > now) {
             SDL_DelayNS(due - now);
         }
@@ -170,6 +170,7 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
         }
         if (v->measure) waited = SDL_GetTicksNS() - now;
     }
+    v->start_ns = SDL_GetTicksNS();
     if (!SDL_RenderPresent(v->renderer)) {
         set_err(err, err_size, "presenting the picture: %s", SDL_GetError());
         return -1;
