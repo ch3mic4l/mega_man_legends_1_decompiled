@@ -2051,7 +2051,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     u32 entry_idx;
 
     rec = func_80031418();
-    row_count = (u8)count_arg;
+    row_count = (u8)count_arg; /* NEEDED (formlint): without the cast, 22 differing lines, size 324 -> 340 B */
     if (rec == NULL) {
         return NULL;
     }
