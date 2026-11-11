@@ -1,0 +1,110 @@
+# Team model profiles: which model and effort each herdr pane runs (user 2026-10-29: record the old and the new
+# setup so the team can switch between them). `active` names the profile the team runs now. Switching means
+# applying one profile to tools/team.sh (pane start lines) and config/servbot.yaml (pane models), then restarting
+# the panes and the dispatcher: docs/team.md, "Model profiles".
+#
+# Pane groups: coders = mml-coder, mml-coder2, mml-coder3, mml-coder4; hard_coders = mml-coder5, mml-coder6;
+# reviewers = mml-reviewer .. mml-reviewer6.
+
+active: mixed  # user 2026-11-10 (Codex reset): mml-coder, mml-coder3, mml-coder4 Sol high, reviewer/reviewer2 Opus high for them (opus 11-06..11-10)
+
+profiles:
+  # The setup until 2026-10-29: Claude codes, Codex reviews.
+  classic:
+    coders:
+      agent: claude
+      model: claude-sonnet-5-5
+      effort: high                     # claude --effort high
+      autocompact: 120000              # autoCompactWindow in each worktree's .claude/settings.json
+      servbot_tier: sonnet
+    hard_coders:
+      agent: claude
+      model: claude-opus-5-5           # MML_CODER5_MODEL / MML_CODER6_MODEL
+      effort: high
+      autocompact: 120000
+      servbot_tier: opus
+    reviewers:
+      agent: codex
+      model: gpt-6.1-sol
+      effort: medium                   # -c model_reasoning_effort=medium (user 2026-10-26, Terra test)
+      autocompact: 150000              # -c model_auto_compact_token_limit=150000
+      extra_flags: [-c service_tier=default, --disable fast_mode]
+      servbot_tier: codex
+    cross_provider_reviews: false      # not needed: the providers already differ
+
+  # The user's 2026-10-29 setup: Codex codes, Claude reviews, every review by the other provider.
+  cross:
+    coders:
+      agent: codex
+      model: gpt-6.1-sol                # all coders Sol from 2026-10-31 (user; was gpt-6.1-terra)
+      effort: high                     # -c model_reasoning_effort=high
+      autocompact: 120000
+      extra_flags:
+        - -c service_tier=default
+        - --disable fast_mode
+        - -c sandbox_workspace_write.writable_roots=["~/MML1/.git/worktrees","~/.local/share/servbot"]
+        - -c sandbox_workspace_write.network_access=true
+      servbot_model: gpt-6.1-sol-high
+    hard_coders:
+      agent: codex
+      model: gpt-6.1-sol
+      effort: high
+      autocompact: 120000
+      extra_flags:
+        - -c service_tier=default
+        - --disable fast_mode
+        - -c sandbox_workspace_write.writable_roots=["~/MML1/.git/worktrees","~/.local/share/servbot"]
+        - -c sandbox_workspace_write.network_access=true
+      servbot_model: gpt-6.1-sol-high
+    reviewers:
+      agent: claude
+      model: claude-opus-5-5
+      effort: high                     # user 2026-11-03: high (Sol promotions' devices); was medium (2026-10-29 mainbig3-r1: medium 3/3, high 2/3)
+      autocompact: 120000
+      servbot_model: opus-5.5-high
+    cross_provider_reviews: true       # Servbot never gives a Codex task's review to a Codex pane (or Claude's to Claude)
+
+  # The user's 2026-11-01 setup: every coder Claude Opus 5.5 high, Codex reviews (classic with Opus in place of Sonnet).
+  opus:
+    coders:
+      agent: claude
+      model: claude-opus-5-5           # MML_CODER_MODEL
+      effort: high
+      autocompact: 120000
+      servbot_model: opus
+    hard_coders:
+      agent: claude
+      model: claude-opus-5-5           # MML_CODER5_MODEL / MML_CODER6_MODEL
+      effort: high
+      autocompact: 120000
+      servbot_model: opus
+    reviewers:
+      agent: codex
+      model: gpt-6.1-sol
+      effort: medium                   # -c model_reasoning_effort=medium
+      autocompact: 150000              # -c model_auto_compact_token_limit=150000
+      extra_flags: [-c service_tier=default, --disable fast_mode]
+      servbot_model: codex
+    cross_provider_reviews: true       # holds by construction: Claude codes, Codex reviews
+
+  # The user's 2026-11-02 setup: mix coders and reviewers freely as long as every review is cross-provider (user:
+  # "You can mix coders and reviewers as long as you are cross platform reviewing"; the opus switch was for token
+  # management only). Per pane: Sol high codes lanes 1 and 4, Opus 5.5 high the rest; mml-reviewer and mml-reviewer2
+  # are Claude Opus 5.5 high since 2026-11-03 (they review the Sol lanes), mml-reviewer3..6 Codex Sol medium (the Opus lanes).
+  mixed:
+    coders:                            # mml-coder2 as profile opus; mml-coder, mml-coder3, mml-coder4 as profile cross (11-10)
+      per_pane:
+        mml-coder: cross.coders
+        mml-coder2: opus.coders
+        mml-coder3: cross.coders        # user 2026-11-10 (was opus.coders)
+        mml-coder4: cross.coders
+    hard_coders: opus.hard_coders
+    reviewers:
+      per_pane:
+        mml-reviewer: cross.reviewers
+        mml-reviewer2: cross.reviewers
+        mml-reviewer3: opus.reviewers
+        mml-reviewer4: opus.reviewers
+        mml-reviewer5: opus.reviewers
+        mml-reviewer6: opus.reviewers
+    cross_provider_reviews: true

@@ -319,19 +319,17 @@ void func_80031824(u8 *arg0);
  * entry groups, 0x80 bytes apart from table + 0x14 + 0x80 * row, each of eight entries 0x10 apart. In every entry the first word is first_word + 8 * row and the bytes +4..+7
  * are cleared; the bytes +8..+15 are not written here. Returns the new record. Its callers and the reader of the table are not
  * identified yet, so the name says only what it builds. */
-#ifdef NON_MATCHING
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     u8 *rec;
     u8 *table;
-    u8 *row_ptr;
+    u8 *row_entries;
     u8 *entry;
     u32 row_count;
-    u8 owner_byte1;
     s32 row_idx;
     u32 entry_idx;
 
     rec = func_80031418();
-    row_count = (u8)count_arg;
+    row_count = (u8)count_arg; /* NEEDED (formlint): without the cast, 22 differing lines, size 324 -> 340 B */
     if (rec == NULL) {
         return NULL;
     }
@@ -348,37 +346,34 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     *(u32 *)(rec + 0x10) = 0; /* PS1-layout */
     rec[0x89] = 0x3F; /* PS1-layout */
     rec[6] |= 0x20;
-    /* device: carry temp across a store, refused 2026-11-02 */
-    owner_byte1 = owner->f01;
+    /* Carry Q1 (user 2026-11-11): owner and rec may alias; the asm reads
+     * owner->f01 before the independent rec +0x8B..+0x98 stores. */
+    rec[0x8A] = owner->f01; /* PS1-layout */
     table = rec + 0x88; /* PS1-layout */
     rec[0x8B] = count_arg; /* PS1-layout */
     rec[0x93] = 0; /* PS1-layout */
     *(u32 *)(rec + 0x98) = 0x2E808080; /* PS1-layout */
     *(u32 *)(rec + 0x94) = 0; /* PS1-layout */
-    rec[0x8A] = owner_byte1; /* PS1-layout */
     row_idx = 0;
     if (row_count != 0) {
         do {
-            *(&table[row_idx & 0xFF] + 4) = 7; /* PS1-layout; codegen: the index added to the base first gives the target's addu operand order */
+            *(&table[row_idx & 0xFF] + 4) = 7; /* PS1-layout; codegen: the index added to the base first gives the target's addu operand order; NEEDED (formlint): without the mask, 13 differing lines */
             entry_idx = 0;
-            row_ptr = table + (((row_idx & 0xFF) << 7) + 0x14); /* PS1-layout */
+            row_entries = table + (((row_idx & 0xFF) << 7) + 0x14); /* PS1-layout; NEEDED (formlint): without the mask, 21 differing lines */
             do {
-                entry = row_ptr + ((entry_idx & 0xFF) << 4); /* PS1-layout */
+                entry = row_entries + ((entry_idx & 0xFF) << 4); /* PS1-layout; NEEDED (formlint): without the mask, 5 differing lines, size 324 -> 320 B */
                 entry_idx += 1;
                 *(s32 *)entry = first_word; /* PS1-layout */
                 entry[4] = 0;
                 entry[5] = 0;
                 *(s16 *)(entry + 6) = 0;
-            } while ((entry_idx & 0xFF) < 8);
+            } while ((entry_idx & 0xFF) < 8); /* NEEDED (formlint): without the mask, 4 differing lines, size 324 -> 320 B */
             row_idx += 1;
             first_word += 8;
-        } while ((row_idx & 0xFF) < row_count);
+        } while ((row_idx & 0xFF) < row_count); /* NEEDED (formlint): without the mask, 4 differing lines, size 324 -> 320 B */
     }
     return rec;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", Stg_rowtab_create);
-#endif
 
 /* Allocates a record with func_80031418 (NULL when none) and, for kind 0, 1 or 3, fills it in: the table at +0x88 gets its
  * constants by kind and, for each row, eight 16-byte entries whose first word is entry_val (+8 per row). Any other kind frees the

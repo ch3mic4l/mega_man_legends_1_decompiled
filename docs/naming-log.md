@@ -6399,3 +6399,9 @@ The original behavior comments and field/global names remain.
 `kind_x4`, `kind_x16`, `color`, `packet`, and `rec` already describe their roles. No shared symbol rename is proposed.
 
 Final linked formlint evidence for st0b `func_8010B6D8`: caching the three `f0E` reads differs by 9 listing lines, 508 to 496 B. The NEEDED comment records these figures.
+## m7-rul111a r1
+
+The st0a (0x80108334) and st17 (0x80101A14) `Stg_rowtab_create` copies now match under Carry Q1 (user 2026-11-11).
+The existing function name describes their row-table allocation and initialization. Keep their existing long comments, parameter names,
+and readable counters; rename local `row_ptr` to `row_entries` in both family copies to identify the group of eight 16-byte entries.
+The owner byte remains `f01`: this function only copies it and does not establish its wider meaning. No global or member rename is justified.

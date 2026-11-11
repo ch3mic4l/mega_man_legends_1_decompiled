@@ -25,6 +25,14 @@ asks for come as an addendum at the end of your brief. Do them first. Never rese
 Then `make check` and `make pc-check` on the merged tree before the merge commit. List each resolution in your report. Stop BLOCKED only
 when a function your lane's own range changed conflicts with master, and name the function and the master commit.
 
+**Skip rule: sections, not files (user 2026-11-11; replaces the file-level rule in briefs).** You may edit a file that master or another open
+branch also changed. After each function's commit, run `.venv/bin/python tools/branchclash.py` (it test-merges your branch with master
+and every other open lane branch, touching no working tree). If it prints `branchclash: CONFLICT <file> with <branch>` for a game-code file
+(`src/`, `include/`, not the functest registry), `git revert` your commit(s) for that function (never reset), skip the function and name the
+file and branch in your report. Conflicts it lists as "not counted" (docs, registries, config lists) are fine: the orchestrator keeps both
+sides at merge time. Put the last `branchclash:` line in your report. A brief that still says "skip a function whose file another branch
+changed" means this rule.
+
 **Per function** (the loop in `CLAUDE.md`). Tiers: ASM → FUNCTIONAL (`#ifdef NON_MATCHING`, PC build only, with an equivalence test) → MATCHING
 (plain C).
 - **Refused forms checklist (read this first; GPT Sol lanes and swarm workers especially).** Reviews keep finding these in

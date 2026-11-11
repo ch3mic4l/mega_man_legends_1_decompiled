@@ -36,9 +36,7 @@ void functest_shl_09_func_800D947C(void);
 void functest_shl_09_func_800D8F50(void);
 void functest_st17_func_801069BC(void);
 void functest_st0d_func_80109498(void);
-void functest_st0a_Stg_rowtab_create(void);
 void functest_st0b_Stg_rowtab_create(void);
-void functest_st0d_Stg_rowtab_create(void);
 void functest_st1d_func_80111C1C(void);
 void functest_st17_func_80102974(void);
 void functest_st17_func_801068EC(void);
@@ -524,7 +522,6 @@ static const struct {
     {"func_8003AC9C", functest_func_8003AC9C},
     {"st0c_Stg_entry_setup", functest_st0c_Stg_entry_setup},
     {"st00_Stg_entry_setup", functest_st00_Stg_entry_setup},
-    {"st00_func_80119580", functest_st00_func_80119580},
     {"st05_Stg_entry_setup", functest_st05_Stg_entry_setup},
     {"st05_Stg_entry_setup_dbl", functest_st05_Stg_entry_setup_dbl},
     {"st03_Stg_entry_setup", functest_st03_Stg_entry_setup},
@@ -632,7 +629,6 @@ static const struct {
     {"st1a_func_80117658", functest_st1a_func_80117658},
     {"st1a_func_80118270", functest_st1a_func_80118270},
     {"st1a_func_8010160C", functest_st1a_func_8010160C},
-    {"st1a_func_80122A24", functest_st1a_func_80122A24},
     {"st1a_func_80121418", functest_st1a_func_80121418},
     {"st1a_func_80102DD8", functest_st1a_func_80102DD8},
     {"st1a_func_8011BDD8", functest_st1a_func_8011BDD8},
@@ -1010,7 +1006,6 @@ static const struct {
 
     {"st15_func_80101C40", functest_st15_func_80101C40},
     {"st0d_func_80109944", functest_st0d_func_80109944},
-    {"st13_func_8010FD0C", functest_st13_func_8010FD0C},
     {"st1b_func_80108EDC", functest_st1b_func_80108EDC},
     {"st05_func_8012BD2C", functest_st05_func_8012BD2C},
     {"st1d_func_80107AF0", functest_st1d_func_80107AF0},
@@ -1054,10 +1049,7 @@ static const struct {
     {"st17_func_8010130C", functest_st17_func_8010130C},
     {"st17_func_80102D3C", functest_st17_func_80102D3C},
     {"st17_func_801050C8", functest_st17_func_801050C8},
-    {"st17_Stg_rowtab_create", functest_st17_Stg_rowtab_create},
-    {"st0a_Stg_rowtab_create", functest_st0a_Stg_rowtab_create},
     {"st0b_Stg_rowtab_create", functest_st0b_Stg_rowtab_create},
-    {"st0d_Stg_rowtab_create", functest_st0d_Stg_rowtab_create},
     {"st1d_func_80111C1C", functest_st1d_func_80111C1C},
     {"st17_func_80102974", functest_st17_func_80102974},
     {"st17_func_801068EC", functest_st17_func_801068EC},

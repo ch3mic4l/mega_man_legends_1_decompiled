@@ -1,0 +1,4 @@
+# Row lists that every lane appends to: merge by keeping both sides' lines (user 2026-11-11, change D).
+# A row both sides edited comes out twice; the orchestrator removes the stale copy at merge (claimslint flags a broken table).
+docs/claims.md merge=union
+docs/naming-log.md merge=union
