@@ -983,21 +983,23 @@ void func_8010D6EC(StgRec *obj, StgSubTail *sub) {
 /* Sibling of func_8010D6EC on the same counter record, a 0xC0-step ramp: at state 0 saves pos.y in +0x1C, clears +0x18 and bumps
  * the byte +0x13E (mask 0x40 of +0x14 set: ORs 1 into it and returns). Then +0x18 counts up; below 0xC0 each multiple of 24
  * calls func_8010EFC8 with its index, at 0x100 it restarts and calls func_8010ECD4. pos.y = +0x1C + a table wave. */
+/* Advances the 0x100-step counter ramp, dispatches its 24-step selections and updates pos.y.
+ * The owning object and the wave table remain unidentified, so the offset names stay. */
 void func_8010D908(StgRec *obj, StgSubTail *sub) {
     StgCounters *ctr = (StgCounters *)sub; /* PS1-layout: the table passes the record as StgSubTail; this function views it as the counter record */
-    s32 sel = -1;
+    s32 selection = -1;
     s32 y;
     s32 flags;
-    u16 base; /* narrow: the stores to +0x18 and +0x1C come after the loads of +0x16 and +0x14; widening it to u32 or s32 changes 1 line */
+    u16 base_y; /* narrow: the stores to +0x18 and +0x1C come after the loads of +0x16 and +0x14; widening it to u32 or s32 changes 1 line */
 
     if (obj->state == 0) {
         /* Carry Q2 (2026-11-11): obj and ctr may alias; read obj->pos.y before
          * ctr->f13E changes. No temp-free store order matches (ctstudy1 S2). */
-        base = obj->pos.y;
+        base_y = obj->pos.y;
         ctr->f13E += 1;
         flags = ctr->f14;
         ctr->f18 = 0;
-        ctr->f1C = base;
+        ctr->f1C = base_y;
         if (flags & 0x40) {
             ctr->f14 = flags | 1;
             return;
@@ -1006,15 +1008,15 @@ void func_8010D908(StgRec *obj, StgSubTail *sub) {
     }
     if (ctr->f18 < 0x100) {
         if (ctr->f18 < 0xC0 && ctr->f18 % 24 == 0) {
-            sel = ctr->f18 / 24;
+            selection = ctr->f18 / 24;
         }
         ctr->f18 = ctr->f18 + 1;
     } else {
         ctr->f18 = 0;
         func_8010ECD4(obj, ctr);
     }
-    if (sel != -1) {
-        func_8010EFC8(obj, (StgRec *)ctr, sel);
+    if (selection != -1) {
+        func_8010EFC8(obj, (StgRec *)ctr, selection);
     }
     if ((ctr->f14 & 0x40) && !(ctr->f18 & 0x3F)) {
         ctr->f18 = 0;
