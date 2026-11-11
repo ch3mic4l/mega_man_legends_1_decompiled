@@ -6329,3 +6329,24 @@ object whose kind the code does not show.
 | Function | Unit | Comment | Locals/parameters renamed | Names given |
 | --- | --- | --- | --- | --- |
 | `func_801078B8` | `ovl/st00/text_80106B10.c` | kept, one line added (`f107 = -1` in the f03 branch) | none (`obj`, `grp`, `child`, `life`, `height`) | none |
+## m7-cgen1b r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80039A60` | `main/game_80037534.c` | 3 lines | none | field `CameraWork.follow_state` (+5) |
+
+## m7-regperm1 r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `Pool_free_or_shift` (was `func_8002F420`) | `main/game_8002D004.c` | shortened to 4 lines | parameters `id` to `pools`, `v` to `offset`; pointers `rec02` .. `rec100` | the function |
+
+## m7-q34type1 r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_8003B5B4` (`Stage_choice_setup` proposed) | `main/game_8003B5B4.c` | shortened to 4 lines | `sel` to `state`, `ans` to `answer`; the two `stage_byte` pointers (the inner one shadowed the outer) to `units5_byte` / `units6_byte` | none (proposed only: `config/symbols.us.main.txt` is changed on farmhits) |
+
+## m7-q34type1 r2
+- `GameWork` (new type, `include/scene.h`): Game_work's typed view with `f28`..`f3C`, `stage` (+0x50, the `Game_stage` name) and `f66` / `f67`.
+- `func_8003B5B4`: the locals `units5_byte`, `units6_byte` and `record_offset` are gone (fields and the IDX record index `i` replace them).
