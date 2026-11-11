@@ -451,7 +451,7 @@ extern u32 D_8008CE74;
 void func_80107060(u8 *arg) {
     StgRec *rec = (StgRec *)arg;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgArea308 *group = (StgArea308 *)&rec->f308; /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a0,s0,0x308 in the delay slot before the switch) and stores the f30C/f30E pair through it in case 5, with no call between */
+    StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a0,s0,0x308 in the delay slot before the switch) and stores the f30C/f30E pair through it in case 5, with no call between */
 
     switch (rec->f09) {
     case 0:
@@ -484,7 +484,7 @@ void func_80107060(u8 *arg) {
         break;
     case 5:
         rec->state = rec->state - 1;
-        if (rec->state == 0) {
+        if (rec->state == 0) { /* reread of the stored state: caching it in a u8 local gives 8 differing lines, 352 -> 348 B (formlint) */
             rec->f08 = 1;
             rec->f09 = 0;
             rec->state = 0x2D;

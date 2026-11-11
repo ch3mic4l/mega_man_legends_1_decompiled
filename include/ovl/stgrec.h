@@ -129,7 +129,7 @@ PS1_LAYOUT(StgWave, 0x8);
 
 /* The halfwords at 0x308..0x30F of a StgRec as one area. The timed step handlers of family F164 (st00 func_80107060 and its copies)
  * form its address once at the top (addiu a0,s0,0x308 before the switch) and store the f30C/f30E pair through it (sw 0x4(a0));
- * the D7 R1 ruling of 2026-11-11 allows that typed one-use pointer. A view of the fields f308..f30E: (StgArea308 *)&r->f308. */
+ * the D7 R1 ruling of 2026-11-11 allows that typed one-use pointer. A view of the fields f308..f30E: (StgArea308 *)((u8 *)r + 0x308), tagged PS1-layout. */
 typedef struct StgArea308 {
     u16 f308;       /* 0x0 (StgRec 0x308) */
     u16 f30A;       /* 0x2 (0x30A) */
