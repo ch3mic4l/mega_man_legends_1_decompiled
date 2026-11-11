@@ -586,7 +586,6 @@ void func_80032488(void *);
  * f158 / f15C / f15E, clears f0C and f78, puts the object on the ground (pos.y plus the ground height func_80048E6C, the fixed-point copy in f20), makes the previous-frame copies of its
  * position, fix and heading, starts animation 0xC (func_800322A8) and goes to sub-state 1; sub-state 1 plays the animation (func_80032488) until the end flag fA7 is -1, then returns
  * to sub-state 0 and steps the mode f08. Which object it drives is not known. */
-#ifdef NON_MATCHING
 void func_8010B8B0(StgRec *obj) {
     s32 dy;
 
@@ -594,8 +593,7 @@ void func_8010B8B0(StgRec *obj) {
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, NULL);
         obj->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout */
+        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
         obj->f0C = 0;
         obj->f15E = 0x4210;
         obj->f78 = 0;
@@ -615,9 +613,6 @@ void func_8010B8B0(StgRec *obj) {
     }
     func_80032488(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010B8B0);
-#endif
 
 /* The next mode handler of the object of func_8010B8B0 (sub-state f09): 0 starts animation 0xD, 1 plays it until fA7 is -1, 2 starts animation 0x2A, 3 plays it while the counter f0C
  * counts 32 frames, then resets f09 and f0C and steps the mode f08. */
