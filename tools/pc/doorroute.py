@@ -25,7 +25,20 @@ walker.log (and `--press-out`, the same presses with a header). Its exit status 
 The walker (from m7-pcplay1's local helper): message windows alternate nothing / CROSS (RIGHT first on a question); a hit starts
 an R2 + SQUARE burst (not with --no-fight); a walking leg steers with the d-pad toward its point; stuck (no move over 3 steps)
 it first jumps (UP + CROSS, then UP; the first ruin's platforms need it), then slides along the wall (UP + LEFT or RIGHT for
-4, 4, 8, 8, 16 ... steps, the side alternating), and so on.
+4, 4, 8, 8, 16 ... steps, the side alternating), and so on. A route leg {"act": "SHOOT", "at": [X, Z], "n": N} (m7-p5wall1) turns
+the player toward the point (L1 / R1, to within 20 units) and then fires N R2 + SQUARE shots: the first ruin's area-2 barrier opens
+only when two breakable objects are shot down (docs/pc-playthrough.md, P5).
+
+m7-pcplay3: a walking leg that moves but gains nothing toward its point over 8 steps (a slide along a wall) is stuck too, and goes round
+on a steered way (the point's direction turned 70 degrees, the side alternating, with a jump first). `walk` runs pc_game with
+`--jev-foe`, so each state line carries the HUD enemy's life and point (foe=, fx=, fz=, fm=; foe=-1 with no life bar). Three more
+acts: {"act": "FIGHT", "n": N, "seq": [...]} cycles its presses for N steps; {"act": "KITE", "near": D, "turn": T, "n": N} runs away
+from the foe on a circle while it is nearer than D (the away vector turned T units, the side flipping when the run is stuck) and
+fires (R2 + SQUARE) when it is farther, until its life is 0 (the first ruin's area-3 boss); {"act": "THROUGH", "to": [X, Z],
+"arrive": [X, Z], "n": N} walks on toward a point past a walk-in door (a trigger cell that transfers without CIRCLE) until the
+arrival. FIGHT and KITE end early, as an arrival, when the player is moved more than 1,500 units in one step; the hit burst is off
+during them. A door whose lock flag 0x7E0 + (flags & 0x1F) is set does not open (`func_800519E4`; CIRCLE then shows the door's
+own message, h4): `decode` prints the flags, and the lock flags are scene flags of the save.
 """
 import argparse
 import json
@@ -146,6 +159,11 @@ def yaw_wrap(e):
     return (e + 2048) % 4096 - 2048
 
 
+def yaw_to(dx, dz):
+    """The player angle that faces the direction (dx, dz): the inverse of `facing`."""
+    return round(math.atan2(-dx, -dz) * 4096 / (2 * math.pi)) & 0xFFF
+
+
 class Walker:
     """One decision per state line (jev_pcrun live mode): returns 'A BUTTONS HOLD' or 'Q why'."""
 
@@ -160,12 +178,17 @@ class Walker:
         self.arrived = []        # (leg index, pass) of each transfer arrival
         self.rng = None          # an EXPLORE leg's random source
         self.seen = set()        # the 512-unit cells an EXPLORE leg visited
+        self.best = None         # [leg, best distance to the point, steps without a gain] of a walking leg
+        self.fpos = None         # a FIGHT / KITE leg's previous position
+        self.foe_seen = False    # a KITE leg saw its foe's life bar
+        self.klast, self.kstill, self.kside = None, 0, 1    # a KITE leg's run: last position, steps without a move, circle side
 
     def __call__(self, s):
         r = self.decide(s)
         if self.log is not None:
             self.log.write(f"{s['pass']} i={self.i} ph={self.phase} x={s['x']} y={s['y']} z={s['z']} yaw={s['yaw']} hp={s['hp']} "
-                           f"msg={s['msg']} st={s['stage']} gm={s['gmode']} -> {r}\n")
+                           f"msg={s['msg']} st={s['stage']} gm={s['gmode']}"
+                           + (f" foe={s['foe']} fx={s.get('fx')} fz={s.get('fz')} fm={s.get('fm', 0):#x}" if s.get("foe", -1) >= 0 else "") + f" -> {r}\n")
         return r
 
     def decide(self, s):
@@ -180,7 +203,8 @@ class Walker:
             if not self.tapped:
                 return "A - 4"
             return "A RIGHT 4" if s["ask"] and s["sel"] == 0 else "A CROSS 4"
-        if hit and self.fight <= 0 and self.fight_on:
+        own = self.i < len(self.route) and self.route[self.i].get("act") in ("FIGHT", "KITE")   # a fight leg does its own fighting
+        if hit and self.fight <= 0 and self.fight_on and not own:
             self.fight = 10
         if self.fight > 0:
             self.fight -= 1
@@ -208,6 +232,23 @@ class Walker:
                     return self.queue.pop(0)
             else:
                 self.still = 0
+            # no gain toward the point over 8 steps (a slide along a wall jitters more than the 8 units of `moved`): stuck too. The way
+            # round is steered (the target direction turned 70 degrees to one side, the side alternating), which also holds under a
+            # fixed camera (stage 3's field, where UP is not the player's forward)
+            if self.best is None or self.best[0] != self.i or d < self.best[1] - 16:
+                self.best = [self.i, d, 0]
+            else:
+                self.best[2] += 1
+                if self.best[2] >= 8:
+                    self.best = [self.i, d, 0]
+                    self.stuck_n += 1
+                    self.side = -self.side
+                    th = self.side * 70 * math.pi / 180
+                    rx, rz = dx * math.cos(th) - dz * math.sin(th), dx * math.sin(th) + dz * math.cos(th)
+                    way = steer(rx, rz, d, s["yaw"])
+                    n = min(64, 4 << ((self.stuck_n - 1) // 2))
+                    self.queue = [f"A {way}+CROSS 6", f"A {way} 6"] + [f"A {way} 6"] * n
+                    return self.queue.pop(0)
             return "A " + steer(dx, dz, d, s["yaw"]) + " 6"
         return self.act(s, leg)
 
@@ -275,12 +316,96 @@ class Walker:
                 self.i -= 1      # walk the approach leg again
             self.phase, self.k = "walk", 0
             return "A DOWN 6"
+        if act == "THROUGH":
+            # a walk-in door (trigger types 2/4/5/6/8 of func_80050C2C: no CIRCLE, the cell itself transfers): keep walking toward
+            # leg["to"] (past the door's point) until the player arrives near leg["arrive"], for leg["n"] steps at most
+            ax, az = leg["arrive"]
+            if math.hypot(ax - s["x"], az - s["z"]) < 300:
+                self.arrived.append((self.i, s["pass"]))
+                return self.next_leg()
+            self.k += 1
+            if self.k > leg.get("n", 100):
+                return f"Q door {leg.get('door')} did not transfer"
+            tx, tz = leg["to"]
+            dx, dz = tx - s["x"], tz - s["z"]
+            d = math.hypot(dx, dz)
+            return "A - 4" if d < 30 else "A " + steer(dx, dz, d, s["yaw"]) + " 6"
         if act == "EXPLORE":
             return self.explore(s, leg)
+        if act == "SHOOT":
+            tx, tz = leg["at"]
+            err = yaw_wrap(yaw_to(tx - s["x"], tz - s["z"]) - s["yaw"])
+            if self.k < 150 and abs(err) > 20:
+                # L1 / R1 turn 10 units a pass and a press holds 4 passes at least (JEV_MIN_HOLD): 40 units a step, so the aim
+                # ends within 20 units (a breakable pillar is narrow; the old CIRCLE bound of 120 shot past it)
+                self.k += 1
+                return f"A {'R1' if err > 0 else 'L1'} 4"
+            self.k = max(self.k, 150) + 1
+            shot = self.k - 151
+            if shot >= 2 * leg.get("n", 20):
+                return self.next_leg()
+            return "A R2+SQUARE 4" if shot % 2 == 0 else "A R2 4"
+        if act == "FIGHT":
+            return self.fight_leg(s, leg)
+        if act == "KITE":
+            return self.kite_leg(s, leg)
         if act == "WAIT":
             self.k += 1
             return "A - 4" if self.k < leg.get("n", 10) else self.next_leg()
         return self.next_leg()
+
+    def fight_leg(self, s, leg):
+        """A FIGHT leg: the presses of leg['seq'] in turn ('BUTTONS HOLD' each, default R2+SQUARE+LEFT / R2+LEFT: locked on, circling
+        the target while firing) for leg['n'] steps. It ends early, as an arrival, when the player is moved more than 1,500 units in one
+        step (the game put the player elsewhere: an area change after the fight)."""
+        seq = leg.get("seq", ["R2+SQUARE+LEFT 6", "R2+LEFT 6"])
+        if self.k > 0 and self.fpos is not None and abs(s["x"] - self.fpos[0]) + abs(s["z"] - self.fpos[1]) > 1500:
+            self.arrived.append((self.i, s["pass"]))
+            self.fpos = None
+            return self.next_leg()
+        self.fpos = (s["x"], s["z"])
+        self.k += 1
+        if self.k > leg.get("n", 600):
+            self.fpos = None
+            return self.next_leg()
+        return "A " + seq[(self.k - 1) % len(seq)]
+
+    def kite_leg(self, s, leg):
+        """A KITE leg (a boss of the HUD's life bar: the state line's foe= fields, `pc_game --jev-foe`): while the foe is nearer than
+        leg['near'] the player runs away from it on a circle (the run direction is the away vector turned by leg['turn'] units, the
+        side flipping when the run is stuck); farther, it locks on and fires (R2+SQUARE / R2). The leg ends when the foe's life is 0 or
+        its row is gone after a sighting (the fight is won), after leg['n'] steps, or as an arrival when the player is moved more than
+        1,500 units in one step."""
+        if self.k > 0 and self.fpos is not None and abs(s["x"] - self.fpos[0]) + abs(s["z"] - self.fpos[1]) > 1500:
+            self.arrived.append((self.i, s["pass"]))
+            self.fpos = None
+            return self.next_leg()
+        self.fpos = (s["x"], s["z"])
+        self.k += 1
+        foe = s.get("foe", -1)
+        if foe >= 0:
+            self.foe_seen = True
+        if self.k > leg.get("n", 3000) or (self.foe_seen and foe <= 0):
+            self.fpos, self.foe_seen = None, False
+            return self.next_leg()
+        if foe < 0:
+            return "A - 4"
+        dx, dz = s["x"] - s["fx"], s["z"] - s["fz"]
+        d = math.hypot(dx, dz) or 1.0
+        if d >= leg.get("near", 900):
+            self.kstill = 0
+            return "A R2+SQUARE 4" if self.k % 2 else "A R2 4"
+        if self.klast is not None and abs(s["x"] - self.klast[0]) + abs(s["z"] - self.klast[1]) <= 8:
+            self.kstill += 1
+            if self.kstill >= 2:
+                self.kside, self.kstill = -self.kside, 0
+        else:
+            self.kstill = 0
+        self.klast = (s["x"], s["z"])
+        th = self.kside * leg.get("turn", 700) * 2 * math.pi / 4096
+        rx = dx * math.cos(th) - dz * math.sin(th)
+        rz = dx * math.sin(th) + dz * math.cos(th)
+        return "A " + steer(rx, rz, d, s["yaw"]) + " 6"
 
 
 def steer(dx, dz, d, yaw):
@@ -339,7 +464,7 @@ def cmd_walk(a):
     with open(out / "walker.log", "w") as log:
         w = Walker(route, fight=not a.no_fight, log=log)
         res = jev_pcrun.run_pc("live", pre, out, end_pass=a.end_pass, from_pass=a.from_pass, step=a.step, decide=w,
-                               timeout=a.timeout)
+                               timeout=a.timeout, foe=True)
     end = res.log["end"]
     acts = [(p, b, h) for p, b, h in res.log["acts"] if b != "-"]
     presses = jev_play.presses_from_acts(pre, acts)

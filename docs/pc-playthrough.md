@@ -19,6 +19,29 @@ with jumps). It climbs area 2's two platforms (CROSS jumps: Roll says "Huh? A pl
 door's height and column, (-59, -385, 14543), 1,073 units short of the door's point (-256, -384, 15616). There a wall drawn
 with garbage texels closes the corridor (`config/pc_play_area2_barrier.press`; row 10, P5). The first ruin is not left yet.
 
+**m7-p5wall1 update (2026-11-11, lane6).** The wall is the game's own gate, not a PC bug: an energy barrier (an st00 stage
+object, an additive lightning texture) that opens when two breakable pillars in area 2's west room are shot down. The route now
+shoots them (a `SHOOT` leg in `doorroute.py walk`), the barriers go, and area 2's second door leads to **area 3 of the first ruin**
+(`config/pc_play_area3.press`, pass 9782). The black left half of `a2-1.png` is the game's back-face rule, also not a PC bug (P5); m7-pcplay4 showed the same black half on
+Redux from the same card (P5).
+
+**m7-pcplay3 update (2026-11-11, lane6).** The route leaves the first ruin and reaches **Kattelox Island**. Area 3's gate is a boss
+(the big-actor pool `D_800C3580`, kind 2, st00 `func_801076E8`; its life bar is a HUD enemy row): the walker's new `KITE` leg runs from it
+when near and fires when far, and it dies with no damage taken (scene event 0x606, pass ~13930). Area 4 (the island top), the takeoff,
+stage 2 (the flight) and the landing are scenes; stage 3, the Flutter's landing field, at pass ~22550 (`config/pc_play_kattelox.press`).
+Two PC crashes on the way were found and fixed (P7, P8). On Kattelox the route reaches the police-car scene, areas 0, 1 and 2 of stage 3,
+the city gate (shut: `config/pc_play_citygate.press`) and stage 12 through the cave door (`config/pc_play_stage12.press`). The city gate
+was the game's story gate, not a PC bug: a talk by the Flutter starts a scene that sets story flag 0, and the next area set-up opens the
+gate (P1). The route then reaches **the city (stage 4)** at pass 32436 (`config/pc_play_stage4.press`). One new finding on the way:
+after the police-car scene the player walks without turning (P11).
+
+**m7-pcplay4 update (2026-11-11, lane6).** Two verdicts now rest on Redux, each from one card continued on both sides (a stage card
+with `--save-pos`, or a card saved live by `--save-at`): the black half of `a2-1.png` is on Redux too (P5), and P11 is the game's
+controls, not a bug: Redux does not turn either with the route's presses, and both sides turn alike with L1/R1. The walker steers
+with the d-pad, which strafes; only L1/R1 turn the player. From the city's market street the route visits a shop (area 4, a clothing
+shop) and reaches the **north gate**, which asks for a Citizen's card and stays shut (P12; `config/pc_play_city_northgate.press`).
+No PC bug on the way. The walker stalls at a storefront on the way to the fifth shop door (P13).
+
 ## Milestones
 
 | # | milestone | reached | evidence (under `build/pc/play/`) | problem | suggested fix task |
@@ -32,20 +55,21 @@ with garbage texels closes the corridor (`config/pc_play_area2_barrier.press`; r
 | 7 | the first fights (R2 lock-on, SQUARE buster) | Y | `walker-walk3.log`, legs 2, 5, 6, 17, 19, 21, 22; hp 80 -> 70, the route goes on | which enemies died is not checked (no field for it) | none |
 | 8 | the two local doors of area 1 (CIRCLE at the door) | Y | `walker-walk3.log`: through z -9472 after CIRCLE at (-376, -9505), through z -8448 after CIRCLE at (-239, -8513) | none | none |
 | 9 | the transfer door, area 1 -> area 2 | Y | `config/pc_play_area2.press` replayed (`verify.jev`): gmode 2 and z 6272 at pass 3900, cd 36, area 2 at pass 4350 | none | none |
-| 10 | area 2 explored | partly | pcplay1: `walker-ex1..4.log` (4 seeds, 6,000 random d-pad legs each, CIRCLE on every wall bump, to pass ~40,400): 20-21 cells, x -1536..1023, z 5632..8703, no jump. pcplay2 (`route/`): `doorroute.py walk` toward the second door (the door table's (-256, -384, 15616), angle 2048, a transfer to area 3 at (-256, -385, -1920)) jumps the platforms at z 8704 and 11776 and reaches (-59, -385, 14543) at pass 6560 (`config/pc_play_area2_barrier.press`, replayed: all 687 presses, the same state). Four EXPLORE seeds from there (1, 2, 4, 5; 3,000 legs each: CIRCLE, a jump and a shot at each bump; 41-85 cells, west to x -6351), and an earlier seed-3 run of a buggier walker (13 cells, a Reaverbot alert at (-2053, 13857)), never pass z 14543; no stop, no crash | the corridor to the second door is closed at z 14592 by a wall drawn with garbage texels (`route/w2-a.png`, `w2-b.png`): whether it is a gate the game opens (an event not found) or a PC bug is not known | P1, P5 |
-| 11 | leaving the first ruin (the stage change), then Kattelox Island | N | none | area 2's second door not reached (row 10). Areas 3 and 4 of stage 0 have empty door lists, so the way out of the ruin past area 3 is not a door of the table (an event or a trigger of another type) | P1, P5 |
+| 10 | area 2 explored | Y | pcplay1: `walker-ex1..4.log` (4 seeds of random legs). pcplay2: `doorroute.py walk` climbs the platforms at z 8704 and 11776 to the barrier at (-59, -385, 14543), pass 6560 (`config/pc_play_area2_barrier.press`). m7-p5wall1: west along the corridor and up to (-6078, -577, 12417), two `SHOOT` legs (40 R2 + SQUARE shots each) at the breakable pillars (-5888, 12032) and (-5888, 13056) set events 0x609 and 0x608 (gdb on the replay: both set, pool slots 1-6 freed), back east, the second door at pass 9680, area 3 at pass 9782 (`config/pc_play_area3.press`, replayed: all 1,116 presses, end (-256, -385, -1632), hp 70; `open-9600.png` shows the player past z 14592). m7-pcplay3: areas 3 and 4 of stage 0 are row 11's | none: the wall was the game's barrier (P5) | none |
+| 11 | leaving the first ruin (the stage change), then Kattelox Island | Y (to the city, stage 4) | m7-pcplay3, `build/pc/play/p3/`: area 3's boss killed by a `KITE` leg (near 1300, turn 900; `seg1/walker.log`: hp 70 throughout, `foe=0` at pass 13922, scene event 0x606, which st00 `func_80102058` reads to send the player to area 4); area 4 (the island top with the four markers, `a4-15390.png`), the takeoff, stage 2 (the flight scene) from pass 17902 and stage 3 at (-4584, -1, 1431) at pass 22552, its landing talk answered (`w4-sheet.png`, 12 pictures from pass 15600 to 26400). Replayed: `config/pc_play_kattelox.press` (1,888 presses, all down; end (-4575, -1, 1423), hp 80, pass 26500). On Kattelox: the police-car scene south of the landing field (pass 26598, flags 0x4 and 0x605; `pt-sheet.png`, "What's going on?"), area 1's walk-in door 1 to area 2 (pass 28158), the sub-gate door (area 2 door 2, to stage 9; the shopkeeper's talk, `lk-sheet.png`), the city gate (area 2 door 1, to stage 4; the officer: "This gate's malfunctioning", `lk4-sheet.png`; `config/pc_play_citygate.press`, replayed: end (6177, -1, 24671) at pass 32031), and stage 12 through area 0's cave door (pass 27966; `config/pc_play_stage12.press`, replayed: end (-6912, -1, 8576), `s12-sheet.png`). Through the story gate: CIRCLE at the kind-0x25 actor by the Flutter (pass ~27400), scene 2 (story flag 0; `v-s4-28400.png`), area 2, the city gate open, **stage 4 (the city's market street) at (-3584, -1, 8704) at pass 32436** (`config/pc_play_stage4.press`, 2,495 presses, replayed: end (-3584, -1, 8704) at pass 34250, `v-s4.png`) | the doors of stage 3 to stage 9, the Flutter's (area 1 door 2) and stage 12's second door stay shut by lock flags; the city gate was shut by 0x7E1 until story flag 0 (P1, solved). Two crashes on the way, fixed (P7, P8). The player's facing frozen after the police-car scene (P11: the walker presses no L1/R1, game behaviour on Redux too, m7-pcplay4) | none |
 | 12 | long play | Y | Jev loop `0058-jev` (`/home/chris/MML1-jev/build/pc/jev/loop/0058-jev/script.txt`, 80,176 presses) replayed on this tree (`jev58.jev`): 483,262 passes, end state equal to the recorded one (x -161, z -9407, hp 80), 880 s | stays in area 1 | none |
 | 13 | death, GAME OVER, back to the title | Y | `die-wav.log` (`--audio-wav`): hp 0 at pass ~2190 standing in the first fight, main state 9, `seq 0/0 playing` at 2765, state 9 step 6 at 2797, attract (stage 7) at 3829, title at 6453. pcplay2: `die2-null.log` (`--no-audio`, the null sink) and `die2-wav.log` (`--audio-wav`, same tree): the same state trace (attract at 3829, title at 6453), Jev state logs equal line for line (182 lines every 50 passes, `rand_calls` included), the same audio counters (13,338,005 frames over 18,147 vblanks). With neither flag the run still stays in state 9 (`die2-none.log`, gmode 9 at pass 9001) | none (P2 fixed by m7-pcplay2) | none |
 | 14 | Continue from a memory card | Y | `stages/sN.log`: the six Continue presses load the card made by `--save-at` and its stage | none | none |
 | 15 | every stage overlay loads and runs (forged cards, stages 0-30) | partly | `sweep/all.txt` (`tools/pc/ssweep.sh N`, 20,000 frames): 31 of 31 run to the frame bound, no stop. `stages/sN.log` + `--trace-state`: each loads its own window (0x13 + N); `sheet-b.png` (pass 19,000 of each). Stage 31 aborts (`pc_ps1_fn: R4: 0x00030054`): past the game's stage table, a forged-card artifact | the forged card keeps stage 0's start position, so in most stages the player falls in a void (arms up, black screen); stage 3 places the player itself (forest), stage 6 shows a room with NPCs. This proves the overlays run, not that the stages play | P3 |
-| 16 | the game's own save (in-game save point) | N | none | not reached: no save point in the first ruin. The save/load screens are covered by the T9 card harness (`docs/pc-card-t9.md`) | P1 |
-| 17 | pictures against Redux on the play path | partly | title/menu/options/stage/pause pictures look right by eye; area 2's arrival picture (`a2-1.png`) shows the room with the left half black | not compared: Redux does not follow a closed-loop walk script (it ends at (-306, -12255) in area 1, `redux-walk3/`), because the PC's one-pass CD-finish lag shifts `rand()` (`docs/emulator.md`, m7-jevdiv) | P4 |
+| 16 | the game's own save (in-game save point) | N | none | not reached: none in the first ruin, and none on the reached part of Kattelox (stage 3's areas 0, 1, 2, stage 12, and stage 4 only at its entrance); the Flutter's inside (areas 5 to 8 of stage 3) is behind lock flag 0x7E8. The save/load screens are covered by the T9 card harness (`docs/pc-card-t9.md`) | P1 |
+| 17 | pictures against Redux on the play path | partly | title/menu/options/stage/pause pictures look right by eye. m7-p5wall1: area 2's arrival picture (`a2-1.png`, pcplay1's walker turned back to the entry door) has its left half drawn by map back faces in the original's fixed colour 0x2C010101 (P5), and Redux shows the same black half from a card at that pose (m7-pcplay4: 0.35 % of pixels differ, none in the black area); the barrier picture is the game's energy barrier (P5) | Redux does not follow a closed-loop walk script (it ends at (-306, -12255) in area 1, `redux-walk3/`), because the PC's one-pass CD-finish lag shifts `rand()` (`docs/emulator.md`, m7-jevdiv); a card at the pose (stage card + `--save-pos`) is the way to a same-moment Redux picture past the first fight; the barrier picture rests on the code | P4 |
 | 18 | sound | Y (by ear) | user check 2026-11-10 (`docs/pc-port.md`, "Listening list"): menu SE, stage score, XA door scene, game-over jingle sound good | reverb not yet measured against Redux | none here (D9 tasks) |
+| 19 | the city (stage 4) toward the next story point | partly (the north gate) | m7-pcplay4, `build/pc/play/p4/`: from the market street's arrival (-3584, 8704), area 0 door 5 (CIRCLE, angle 3072) into area 4 (a clothing shop, `shop-a4.png`) at pass 32910 and back out at pass 34692; north to area 0 door 1 (the north gate, (-3584, 2880)): CIRCLE gives the card reader's "Please insert Citizen's card" (`s5-msg2.png`, pass 35154) and the gate stays shut. `config/pc_play_city_northgate.press` (2,672 presses, replayed: all down, end (-3576, -1, 2977) in stage 4, hp 80, pass 36540) | the north gate is a story gate (P12); the walker stalls at a storefront short of door 6 (P13) | P12, P13 |
 | 19 | play with keyboard in a window | Y (old build) | the user played `pc_game --window` to the second door of area 1 on 2026-10-18 (`docs/emulator.md`, "The user's route on both backends") | not repeated on this tree (needs the user) | none |
 
 ## Problems, the most blocking first
 
-1. **P1: no route past area 2 of the first ruin (size M).** *pcplay2:* option 2 is done (`tools/pc/doorroute.py`) and stops at
+1. **P1, solved by m7-pcplay3 as far as the city (stage 4) (was: no route past area 2 of the first ruin, then the story gate on Kattelox).** *pcplay2:* option 2 is done (`tools/pc/doorroute.py`) and stops at
    the barrier of P5; option 3 (the user's recording) would show whether the game opens it and how. Everything after area 2 is unmeasured. Without a route
    to the stage change, the rest of the game (Kattelox, the other ruins, the save points, the bosses) can't be surveyed. Jev
    played 480k passes and never left area 1, because its options have no CIRCLE: the doors open with CIRCLE when the player
@@ -57,6 +81,24 @@ with garbage texels closes the corridor (`config/pc_play_area2_barrier.press`; r
      nothing from the disc committed.
    - (M, the user's) record the first ruin end to end with `jev_play.py record --backend pc --window`, the way the 2026-10-18
      route was made. A recording on the PC replays exactly on the PC.
+   *m7-pcplay3, the story gate:* the route reached Kattelox (row 11). Stage 3's doors are locked by scene flags: a door with
+   `flags & 0x1F` = n does not open while flag 0x7E0 + n is set (`func_800519E4`; CIRCLE then posts the door's message h4, the
+   officer's and the shopkeeper's talk). st03 `func_801007B4` (each area's set-up) writes the flags of lock slots 3, 4, 8, 2, 1
+   (`D_801152E4`) from the 8-byte entry of the chapter byte `D_800C1B62` (0 here) of `D_801152EC`, then, in chapter 0, from entry 14,
+   13 or 12 when story flag 2, 0xE or 0 is set. Entry 0 locks slots 4 (area 0's door to stage 9), 8 (area 1's door into the Flutter), 2 (area 2's
+   sub-gate door to stage 9, and stage 12's door 1) and 1 (the city gate, and stage 12's door 0), and opens 3 (the cave door to
+   stage 12); entry 12 opens 1 too, entries 13 and 14 open 1 and 2. Found with a gdb watchpoint on the flag byte
+   (`ps1ram[0xBE474]`: three writes, all from that call at the landing). The police-car scene sets flags 0x4 and 0x605, not 0;
+   Flag 0 is set by st03 `func_8010263C` (scene handler 2 of `D_80115370`, states 11 and 12), and that scene is started by area 1's
+   controller `func_80100990` (`D_80114F34[1]`): after the police-car scene (flag 4) it waits in state 2 for scene flag 0x604 and then
+   sets `SCENE_STATE_BYTE` = 2. Flag 0x604 is set by the state handler `func_8010D7C4` (`D_80117110[5]`) of the kind-0x25 actor that
+   stands at (-2816, 1280) by the Flutter (area 1's spawn entry 1, `D_80116578`; record 1 of `D_8011CB30`, its byte 9 = 5) when the
+   player's bound object (`PL_WORK.f184`, set by `Actor_seek_target`: CIRCLE held, the nearest live actor within 0xD0) is that
+   record. **Solved:** after the officer's talk (`talk4-27300.png`, "I'm glad to see you're all al..."; no 0x604) and four misses
+   standing beside the actors, the route stands at (-2816, 1400) between record 1 and record 3 and presses CIRCLE: the player faces
+   -z there (P11), at record 1. Scene 2 places the player at (-2924, 1164) at pass 27918 and at (-2601, 1108) at its end; area 2's
+   set-up then applies entry 12, and the city gate's CIRCLE leads to stage 4 at pass 32436 (`config/pc_play_stage4.press`).
+   The next step (M) is the city: stage 4's doors, the Junk Shop and the first sub-gate (row 12 on).
 2. **P2, fixed by m7-pcplay2: headless GAME OVER needs a sound sink (size S).** `--no-audio` runs (every Jev and sweep run) hang in main state 9 after
    a death. A null sink that ticks the sound clock (the follow-up named in `docs/pc-port.md`, "Game-over jingle") makes deaths
    and their continues testable without a 1 GB WAV.
@@ -66,16 +108,89 @@ with garbage texels closes the corridor (`config/pc_play_area2_barrier.press`; r
    playable from a card.
 4. **P4: no same-moment Redux pictures past the first fight (size M).** A closed-loop script made on the PC diverges on Redux
    (the CD-finish lag of `docs/pc-port.md`, "Boot-rung RAM comparison", Timing). Either remove the lag, or make the moments on
-   Redux first (a route recorded on Redux, as the user's was) and add them to `config/pc_frame_moments.yaml`. Until then area 2's
-   black left half (`a2-1.png`) is unverified.
-5. **P5: the barrier in area 2 (size S to M; new in m7-pcplay2).** At z 14592, between the player at (-59, -385, 14543) and area
-   2's second door, a wall drawn with garbage texels closes the corridor (`route/w2-a.png`, `w2-b.png`). Next: replay
-   `config/pc_play_area2_barrier.press` on Redux (it follows a PC script only to the first fight, P4) or record the way there on
-   Redux, and compare the picture; read which object owns that wall (its state byte, what opens it). A PC texture or object
-   bug here would be the first behaviour bug on the play path.
+   Redux first (a route recorded on Redux, as the user's was) and add them to `config/pc_frame_moments.yaml`. *m7-p5wall1:* area 2's
+   black left half (`a2-1.png`) is explained from the code (P5). *m7-pcplay4:* a card at the pose (`--save-stage`,
+   `--save-entry`, `--save-pos`) continued on both sides gives same-moment pictures without a route: `a2-1.png`'s black half is on
+   Redux too (P5).
+5. **P5, solved by m7-p5wall1: the barrier in area 2 is the game's gate.** The "garbage texel" wall at z 14592 is drawn by
+   the placed-model pool `D_800BF118` (32 slots of 0x50 B; `func_80029B94` -> `Model_draw_placed` -> `func_8002A6E8`, found with
+   a gdb watchpoint on the packet words): additive (abr 1) quads from texture page (640, 256) 4 bpp with CLUT (0, 502), whose texels
+   (u 148..211, v 192..254) are a lightning pattern beside the room's own tiles in VRAM, mirrored over the wall. Nothing in that
+   VRAM is garbage. The slot is an st00 stage object spawned from the area's entry list (`Stg_entry_setup` -> `Spawn_head`) and run by
+   `func_80115EAC`: its key byte `+3` is >= 0x80 (area 2 has four such layers: keys 0xA0 and 0xE0 at the door (-256, -384, 14592),
+   0x81 and 0xC1 at (-6400, -576, 12544)), and such an object is released only when **scene events 0x608 and 0x609 are both set**
+   (it also gives the map tile at its point back its node, so it blocks walking too). Two objects of the same handler with keys
+   0x60 and 0x61 (100 hit points in byte +0xA) are breakable pillars at (-5888, -608, 13056) and (-5888, -608, 12032):
+   `func_801161D4` takes the damage collected in `D_80122620[key & 1]` and, at 0, sets 0x608 (key & 0x1F zero) or 0x609. Roll's
+   messages of `func_80115210` / `func_80115330` (flag 0x61B was set at the barrier) are shown while one of the two is still up.
+   The walker's shots never hit them: R2 does not lock onto a pillar and its aim bound (120 units, about 11 degrees) shot past;
+   with the `SHOOT` leg's 20-unit aim both fall within 40 shots, and the route goes on to area 3 (rows 10, 11). **The black left
+   half of `a2-1.png`** is not a PC bug either: pcplay1's walker had turned back toward the entry door, and the polygons there are
+   the map's own quads (`func_80025900`, textures (896, 256) / (768, 256), real wall tiles) drawn with the colour word 0x2C010101,
+   which is the drawer's back-face rule (NCLIP negative, nearest depth over the scratchpad word 0x1C0, flag bit 24 clear: drawn
+   near black instead of culled), the constant at 0x80025EAC of the original asm. At pass 4300 of the barrier script (the player facing into the room)
+   the same arrival has no black area (`a2-4300.png`). **Redux shows the same black half (m7-pcplay4, the p5wall1 review's P2):**
+   a card made at `a2-1.png`'s pose (`--save-stage 0 --save-entry 2 --save-pos -479,-1,6433,2048`: pcplay1's walker at pass 4300),
+   continued on the PC and on Redux (interpreter, soft GPU, SCPH-7001 BIOS) with the sweep's six presses, gives the black left half on
+   both at `cd:11+422` and `cd:11+1922` (passes 5500 / 7000 on the PC, 5498 / 6998 on Redux): the same 27,243 / 27,300 near-black pixels
+   in the left 140 columns on both sides, 0.35 % of all pixels different (the minimap's blinking dot and a few HUD pixels, none in the
+   black area). So the dark back faces are the original game's picture at this pose; the polygon results were not compared, since the
+   pictures agree (`build/pc/play/p4/`).
 6. **Tooling note (size S).** This worktree's `bin/pcsx-redux/pcsx-redux` (built 2026-09-27) no longer starts on the Ubuntu
    26.04 host (`libcapstone.so.4`, `libavcodec.so.60` ... not found); `~/MML1`'s (rebuilt 2026-11-05) works and was used here.
    `make redux` in each lane worktree, or one shared binary.
+7. **P7, fixed by m7-pcplay3: area 4 of the first ruin aborted on a KUSEG address (crash).** `pc_game: ps1: ps1_to_host: address
+   0x00195560 is not in PS1 RAM` (SIGABRT, pass 15061, the load of area 4 after the boss). Backtrace: st00 `func_80118FF4` <-
+   `func_80017478` <- `func_80015DB4`. The image-set addresses it follows (and their sub-records' data words) are masked to 24 bits
+   (`PSX_TAG_ADDR_MASK`, KUSEG on the PS1) and were read with `PS1_P`, which aborts on KUSEG on the PC; they now go through
+   `PS1_KUSEG_P` (also in `func_8011917C`). Same PS1 code (`make check` green).
+8. **P8, fixed by m7-pcplay3: the flight scene (stage 2) crashed in `RotMatrixYXZ` (SIGSEGV, pass ~17900).** The pose call
+   `func_800334C4(rec)` from st02's `func_80102990` (the record of slot 1 of `D_8009F108`, kind 0x27 sub 4) got a PS1 address as a
+   host pointer: st02's two local prototypes said `void func_800334C4(s32);` and its three callers passed `(s32)PS1_A(rec)`, where
+   `include/poseangles.h` takes `u8 *`. They now pass the record. Same PS1 code. Proposed (S): a whole-tree mode for
+   `tools/xdeclcheck.py`, which compares only the declarations a range changes, so a wrong local prototype written before the
+   lint (this one) is never compared with main's definition.
+9. **P9: odd pictures with geometry next to the camera, not compared on Redux (size M, with P4).** In the area-3 boss fight, with the camera against
+   the room's walls, the left part of the picture is black (`f1-sheet.png`), most likely the back-face rule of P5. In the flight
+   scene's cockpit shots a large flat dark-red and brown shape covers half of the picture (`br-21550.png`, passes 21350 to 21650)
+   and one picture is all brown (`w4-21500.png`); on Kattelox a flat green quad covers the left of the picture when a tree is next to
+   the camera (`talk-27760.png`), and scene 2's message stands on an all-green screen (`v-s4-28400.png`). They all look like geometry next to or behind the camera, which the PS1 may draw the same way; only
+   a Redux picture of the same moment can say (the scene is input-free, but a Redux run of these press scripts diverges, P4).
+10. **Tooling note (size S).** `doorroute.py walk` writes `script.txt` only when the run ends normally: a crash (`RunFailed`) left
+   the presses only in `probe.log` (rebuilt here with `jev_play.presses_from_acts`). Writing `script.txt` before raising would keep
+   a crash's route replayable. A `CIRCLE` leg turns with R1/L1 while the state line's `yaw` is off by more than 120; it does turn (P11 was
+   the walker's d-pad, not a frozen facing, m7-pcplay4), but it gives up after 30 steps of 4 passes, short of a half turn: in the
+   clothing shop (area 4 of stage 4) it stopped at 848 for a door at 0, and the door opened only on the walker's retry.
+
+11. **P11, closed by m7-pcplay4: the player walks without turning: the game's controls, not a bug.** The d-pad moves the player
+   (UP/DOWN along the facing, LEFT/RIGHT across it, a strafe) and only L1/R1 turn him: the player's turn step `func_80042154`
+   (main, from `func_8003C88C`'s state handler) adds the turn to `rot.y` only while the buttons in `+0x11C` meet the turn pair at
+   `+0x128` / `+0x12A`, which hold L1 (0x0400) and R1 (0x0800); the d-pad's LEFT/RIGHT (0x0080 / 0x0020) are the pair at
+   `+0x12C` / `+0x12E` (gdb watchpoint on `rot.y` and a read of the record, in stage 0 while turning and in stage 3). `doorroute.py`'s
+   walker steers with the d-pad (`steer`) and presses L1/R1 only in `CIRCLE` and `SHOOT` legs, so between scenes the facing stays
+   where the last scene or turn left it: 1255 from the landing (pass 22552) on, then 0 after the police-car scene, in every route.
+   In `seg2` it "unfroze" at pass 29256, the first L1 after the scene (the city gate's `CIRCLE` leg). **Redux, same card:** a card
+   saved live at pass 26560 of `config/pc_play_citygate.press` (stage 3, (-2215, -1, 5687), angle 1255), continued with the
+   route's presses from 26562 on as `cd:11+K` moments: Redux keeps 1255 through the whole walk (71 samples) as the PC does, and the
+   positions agree within the known one-pass phase. With L1 for 60 passes, then UP, R1 for 30, RIGHT: both turn, to 1643 and then
+   3191 on both sides (intermediate samples differ by the same phase). So `Actor_seek_target` aiming with a stale angle (P1) is
+   the walker's doing: a talk leg should turn with L1/R1 first, as `CIRCLE` legs do.
+
+12. **P12: the city's north gate asks for a Citizen's card (size M: find the next story trigger).** Stage 4's area 0 door 1 (to
+   stage 5) has lock slot 1. st04 `func_8010044C` (each area's set-up) writes the slots 7, 1, 2, 5, 4, 3, 6 (`D_8010AF44`) from
+   the chapter's entry of `D_8010AF4C` (chapter 0: only slot 1 locked), then entry 13 when story flag 2 is set (slot 1 open,
+   the shops 5, 4, 3, 6 locked) or entry 12 when flag 0x46 is set (slot 1 open). The only direct writer of 0x46 is stage 3's
+   area-2 controller `func_80100BF8` (state 5, after flag 0x45 from st03 scene handler `func_80104B80`), and it reaches that state
+   only with flag 0x17 or flags 1 and 2 set; flag 1 has one direct writer, an st05 controller. Neither is set at this point, and
+   flags set by scene data were not searched. The market street's controller `func_80100594` sets flag 0xD on entry, which
+   changes stage 3 area 2's controller (scene 7). *Proposed task (M):* find the next story trigger: talk to the market street's
+   people and visit the other four shops (L1/R1 turns first, P11), and/or watch the `Sce_flag` bytes of flags 1, 2, 0x17 and 0x46
+   (gdb, as for 0x7E1) on a run that tries them; a Redux run from a card at the market street can confirm the gate's message.
+
+13. **P13: the walker stalls at a storefront (size S, tooling).** On the way from door 5 to door 6 of the market street the
+   walker slides along the storefront at (-4127, 7071) from pass ~34800 to its end bound (42000; `shops/walker.log`): its
+   approach point (-4064, 7608) lies behind the shop's wall from there, and the stuck rule's 70-degree detour keeps meeting the same
+   wall. *Proposed fix (S):* a via point in the street's middle (x about -3584) between doors, or a detour that backs off first.
 
 ## How to reproduce
 
@@ -121,6 +236,113 @@ mkdir -p build/pc/play/route && R=build/pc/play/route
 N=1; echo "[{\"x\":0,\"z\":0,\"r\":100000,\"act\":\"EXPLORE\",\"n\":3000,\"seed\":$N}]" > $R/ex$N.json
 .venv/bin/python tools/pc/doorroute.py walk $R/ex$N.json $R/x$N --preamble config/pc_play_area2_barrier.press \
     --from-pass 6560 --end-pass 30000
+# 10, 11 (m7-p5wall1): the pillars shot (route 1, from the barrier), then area 2's second door (route 2), the committed result replayed
+# (config/pc_play_area3.press is route 2's --press-out); the gate flags 0x608/0x609 were read with gdb on the replay (pool slots of D_800BF118)
+cat > $R/shoot.json <<'J'
+[{"x": -59, "z": 14200}, {"x": -800, "z": 14250}, {"x": -1544, "z": 14303}, {"x": -2900, "z": 14303}, {"x": -2100, "z": 12758},
+ {"x": -3125, "z": 12680}, {"x": -4028, "z": 12321}, {"x": -4800, "z": 12200}, {"x": -5991, "z": 12201, "r": 160},
+ {"x": -6100, "z": 12544, "r": 160}, {"x": -6100, "z": 12544, "r": 100000, "act": "SHOOT", "at": [-5888, 12032], "n": 40},
+ {"x": -6100, "z": 12544, "r": 100000, "act": "SHOOT", "at": [-5888, 13056], "n": 40}]
+J
+cat > $R/door2.json <<'J'
+[{"x": -5300, "z": 12200, "r": 160}, {"x": -4028, "z": 12321}, {"x": -3125, "z": 12680}, {"x": -2100, "z": 12758},
+ {"x": -2900, "z": 14303}, {"x": -1544, "z": 14303}, {"x": -800, "z": 14250}, {"x": -256, "z": 14300, "r": 200},
+ {"x": -256, "z": 15450, "r": 120}, {"x": -256, "z": 15450, "r": 100000, "act": "CIRCLE", "yaw": 2048, "door": [2, 1],
+ "arrive": [-256, -1920]}, {"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 10}]
+J
+.venv/bin/python tools/pc/doorroute.py walk $R/shoot.json $R/s1 --preamble config/pc_play_area2_barrier.press --from-pass 6560 \
+    --end-pass 14000
+.venv/bin/python tools/pc/doorroute.py walk $R/door2.json $R/s2 --preamble $R/s1/script.txt --from-pass 8690 --end-pass 12000
+.venv/bin/python tools/pc/game_run.py --press-file config/pc_play_area3.press --frames 9850 --timeout 400 \
+    --log $R/a3-replay.log -- --no-audio --jev-log $R/a3-replay.jev --jev-step 20 --dump-at pass:9600 $R/open-9600.png
+# 11 (m7-pcplay3): area 3's boss (KITE leg), the flight, Kattelox (route 1 is config/pc_play_kattelox.press's --press-out), then the
+# police-car scene, area 2 and the city gate (route 2, config/pc_play_citygate.press), and the cave door into stage 12 (route 3,
+# config/pc_play_stage12.press); each press file replayed; the door lists of stages 3 and 12 (st03 D_80114B7C, 9 areas; st12 D_801081D4)
+mkdir -p build/pc/play/p3 && R=build/pc/play/p3
+.venv/bin/python tools/pc/doorroute.py decode --ovl extract/us/ovl/st03.bin --table 0x80114B7C --areas 9 > $R/st03-doors.json
+.venv/bin/python tools/pc/doorroute.py decode --ovl extract/us/ovl/st12.bin --table 0x801081D4 --areas 1 > $R/st12-doors.json
+echo '[{"x":0,"z":0,"r":100000,"act":"KITE","n":3000,"near":1300,"turn":900},{"x":0,"z":0,"r":100000,"act":"WAIT","n":2100}]' > $R/seg1.json
+cat > $R/seg2.json <<'J'
+[{"x": -2081, "z": 5900, "r": 60, "note": "the police-car scene"},
+ {"x": -2081, "z": 7400, "r": 200},
+ {"x": 1450, "z": 7760, "r": 150},
+ {"x": 1450, "z": 7760, "r": 100000, "act": "THROUGH", "to": [1450, 8300], "n": 80, "door": [1, 1], "arrive": [1500, 14943]},
+ {"x": 6144, "z": 24672, "r": 100, "note": "approach area 2 door 1 (stage 4)"},
+ {"x": 6144, "z": 24672, "r": 100000, "act": "CIRCLE", "yaw": 2048, "door": [2, 1], "arrive": [-3584, 8704]},
+ {"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 300}]
+J
+cat > $R/seg3.json <<'J'
+[{"x": 3328, "z": -4700, "r": 400},
+ {"x": 3328, "z": -12000, "r": 300},
+ {"x": -2816, "z": -21300, "r": 150},
+ {"x": -2816, "z": -21460, "r": 100, "note": "approach area 0 door 1 (the cave mouth's wall at z -21471)"},
+ {"x": -2816, "z": -21460, "r": 100000, "act": "CIRCLE", "yaw": 0, "door": [0, 1], "arrive": [-6912, 8576]},
+ {"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 300}]
+J
+.venv/bin/python tools/pc/doorroute.py walk $R/seg1.json $R/seg1 --preamble config/pc_play_area3.press --from-pass 9800 \
+    --end-pass 26500 --timeout 1500
+.venv/bin/python tools/pc/doorroute.py walk $R/seg2.json $R/seg2 --preamble config/pc_play_kattelox.press --from-pass 26400 \
+    --end-pass 33000 --timeout 1500
+.venv/bin/python tools/pc/doorroute.py walk $R/seg3.json $R/seg3 --preamble config/pc_play_kattelox.press --from-pass 26400 \
+    --end-pass 31000 --timeout 1500
+.venv/bin/python tools/pc/game_run.py --press-file config/pc_play_kattelox.press --frames 26500 --timeout 1200 --log $R/v-kat.log \
+    --trace-state -- --no-audio --jev-log $R/v-kat.jev --jev-step 50 --jev-foe --dump-at pass:24000 $R/v-kat.png
+.venv/bin/python tools/pc/game_run.py --press-file config/pc_play_citygate.press --frames 32030 --timeout 1200 --log $R/v-gate.log \
+    -- --no-audio --jev-log $R/v-gate.jev --jev-step 50 --jev-foe --dump-at pass:29590 $R/v-gate.png
+.venv/bin/python tools/pc/game_run.py --press-file config/pc_play_stage12.press --frames 29780 --timeout 1200 --log $R/v-s12.log \
+    -- --no-audio --jev-log $R/v-s12.jev --jev-step 50 --dump-at pass:29760 $R/v-s12.png
+# the story gate (P1): the police-car scene, CIRCLE at the kind-0x25 actor from (-2816, 1400), scene 2 (story flag 0), area 2 and the
+# city gate to stage 4 (route 4, config/pc_play_stage4.press), and its replay
+cat > $R/gate.json <<'J'
+[{"x": -2081, "z": 5900, "r": 60, "note": "the police-car scene"},
+ {"x": -2300, "z": 3000, "r": 200},
+ {"x": -2300, "z": 1400, "r": 80},
+ {"x": -2816, "z": 1400, "r": 60, "note": "between record 1 (z 1280) and record 3 (z 1536); the facing stays -z (P11)"},
+ {"x": -2816, "z": 1400, "r": 100000, "act": "CIRCLE", "yaw": 0, "note": "talk to record 1 (kind 0x25, func_8010D7C4)"},
+ {"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 250, "note": "scene 2 (st03 func_8010263C) sets story flag 0"},
+ {"x": -2081, "z": 7400, "r": 200},
+ {"x": 1450, "z": 7760, "r": 150},
+ {"x": 1450, "z": 7760, "r": 100000, "act": "THROUGH", "to": [1450, 8300], "n": 80, "door": [1, 1], "arrive": [1500, 14943]},
+ {"x": 6144, "z": 24672, "r": 100, "note": "approach area 2 door 1 (stage 4)"},
+ {"x": 6144, "z": 24672, "r": 100000, "act": "CIRCLE", "yaw": 2048, "door": [2, 1], "arrive": [-3584, 8704]},
+ {"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 300}]
+J
+.venv/bin/python tools/pc/doorroute.py walk $R/gate.json $R/gate --preamble config/pc_play_kattelox.press --from-pass 26400 \
+    --end-pass 36000 --timeout 1800
+.venv/bin/python tools/pc/game_run.py --press-file config/pc_play_stage4.press --frames 34250 --timeout 1500 --log $R/v-s4.log \
+    -- --no-audio --jev-log $R/v-s4.jev --jev-step 50 --dump-at pass:28400 $R/v-s4-28400.png --dump-at pass:34200 $R/v-s4.png
+# the lock flags' writer: gdb with `watch -l ps1ram[0xBE474]` (Sce_flag + 0xFC, flags 0x7E0..0x7E7) and `commands` from a -x file
+# (a `commands` block given with -ex waits for input), as game_run.py --program; three writes, st03 func_801007B4 -> func_8001E4C4
+# 1, P5 and P11 against Redux (m7-pcplay4): a card at a pose, continued on the PC and on Redux with the sweep's six presses.
+# The Redux side is a scratch driver (about 25 lines, not committed; stagefix2 proposed a committed tools/pc/redux_cardrun.py) that
+# copies the card into Redux's slot 1 (smoke.redux_command) and runs redux_frame.run_once (pictures at cd:N+K) or jev_run.run_probe
+# ("replay", state lines), with ~/MML1/bin/pcsx-redux/pcsx-redux (this worktree's binary does not start, P6 of m7-pcplay1).
+mkdir -p build/pc/play/p4 && R=build/pc/play/p4
+P="--press cd:9+400 START --press cd:9+700 DOWN --press cd:9+800 CROSS --press cd:9+1100 CROSS --press cd:9+1300 CROSS --press cd:9+1500 CROSS"
+.venv/bin/python tools/pc/game_run.py --press cd:9+400 START --press cd:9+700 CROSS --frames 8100 --save-at pass:8000 0 \
+    --save-card p4wall.mcd --save-stage 0 --save-entry 2 --save-pos -479,-1,6433,2048 --log $R/gen.log -- --no-audio
+.venv/bin/python tools/pc/game_run.py --card1 build/pc/cards/p4wall.mcd --card1-scratch $P --frames 7010 --log $R/c2.log \
+    -- --no-audio --dump-at pass:5500 $R/pc-5500.png --dump-at pass:7000 $R/pc-7000.png     # Redux: cd:11+422, cd:11+1922
+.venv/bin/python tools/pc/game_run.py --press-file config/pc_play_citygate.press --frames 26570 --save-at pass:26560 0 \
+    --save-card p4p11.mcd --log $R/p11gen.log -- --no-audio
+# p11.press: the six presses as above, then citygate's presses from pass 26562 to 27500 as cd:11+(P-26262); p11t.press: the six,
+# then cd:11+300 L1,60 / cd:11+400 UP,30 / cd:11+450 R1,30 / cd:11+500 RIGHT,30 (both sides: --jev-log, --jev-from 5300)
+# 19: the city to the north gate (route 5), and its replay
+.venv/bin/python tools/pc/doorroute.py decode --ovl build/us/ovl/st04.bin --vram 0x80100000 --table 0x8010AC4C --areas 6 > $R/st04doors.json
+cat > $R/city1.json <<'J'
+[{"x": -2976, "z": 7344, "r": 48, "note": "approach area 0 door 5"},
+ {"x": -2976, "z": 7344, "r": 100000, "act": "CIRCLE", "yaw": 3072, "door": [0, 5], "arrive": [0, 96]},
+ {"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 150, "note": "inside area 4"},
+ {"x": 0, "z": 32, "r": 48, "note": "approach area 4 door 0"},
+ {"x": 0, "z": 32, "r": 100000, "act": "CIRCLE", "yaw": 0, "door": [4, 0], "arrive": [-3072, 7344]},
+ {"x": -3584, "z": 2976, "r": 48, "note": "approach area 0 door 1 (the north gate, lock slot 1)"},
+ {"x": -3584, "z": 2976, "r": 100000, "act": "CIRCLE", "yaw": 0, "note": "the gate's card reader: Please insert Citizen's card"},
+ {"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 200}]
+J
+.venv/bin/python tools/pc/doorroute.py walk $R/city1.json $R/city1 --preamble config/pc_play_stage4.press --from-pass 32700 \
+    --end-pass 38000 --timeout 1400 --press-out config/pc_play_city_northgate.press --header ...
+.venv/bin/python tools/pc/game_run.py --press-file config/pc_play_city_northgate.press --frames 36540 --timeout 1500 --log $R/ngr.log \
+    -- --no-audio --jev-log $R/ngr.jev --jev-from 32700 --jev-step 6
 # 15: the stage sweep, 8 at a time (cards in build/pc/cards/up61sN.mcd; each worker's output in build/pc/play/sweep/ssN.out),
 # one line a stage in sweep/all.txt
 export SSWEEP_OUT=build/pc/play/sweep
@@ -140,4 +362,5 @@ done
 ```
 
 `config/pc_play_area2.press` (387 presses) and `config/pc_play_death.press` (63) hold button timings only: the user's six title presses, then the walker's
-presses. Their headers say how they were made.
+presses. Their headers say how they were made. So do m7-pcplay3's `config/pc_play_kattelox.press` (1,888), `config/pc_play_citygate.press`
+(2,479), `config/pc_play_stage12.press` (2,145) and `config/pc_play_stage4.press` (2,495), each the earlier press files' presses followed by one walk's.
