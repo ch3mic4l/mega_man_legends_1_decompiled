@@ -82,4 +82,3 @@ too. Hand mutants killed: `f350`/`f352` swapped (102 of 948 checks fail), the lo
 Figures (r3 body, `tools/diff.py --nonmatching`): 81 lines, score 2110, 548 vs 540 B (r1/r2 body: 25 lines, 148, 540 B). The
 indexed `lh 0x68(sel*2 + shot work)` has no honest field form (`f350` and `f352` are two fields, not an array), so the ternary
 costs codegen; with the s3/s4 swap it stays FUNCTIONAL.
-
