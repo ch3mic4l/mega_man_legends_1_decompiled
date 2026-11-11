@@ -16,7 +16,7 @@
 #   for patch in "$PWD"/tools/redux-patches/000[123]-*.patch; do
 #     GIT_INDEX_FILE="$tap_index" git -C bin/pcsx-redux apply --cached "$patch"
 #   done
-#   GIT_INDEX_FILE="$tap_index" git -C bin/pcsx-redux diff -- src/core/psxcounters.cc src/core/spu.h src/spu/dma.cc src/spu/freeze.cc src/spu/impl.h src/spu/registers.cc src/spu/spu.cc src/spu/xa.cc
+#   GIT_INDEX_FILE="$tap_index" git -C bin/pcsx-redux diff -- src/core/psxcounters.cc src/core/spu.h src/spu/dma.cc src/spu/freeze.cc src/spu/interface.h src/spu/registers.cc src/spu/spu.cc src/spu/xa.cc
 #   rm -f "$tap_index"
 diff --git a/src/core/psxcounters.cc b/src/core/psxcounters.cc
 index e30ebfb7..2b7e60c0 100644
