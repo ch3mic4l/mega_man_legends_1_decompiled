@@ -144,7 +144,7 @@ static void model_d908(void) {
         u32 py = g16(e, 0x16), fl = g16(e, C + 0x14);
         p16(e, C + 0x18, 0); p16(e, C + 0x1C, py); e[C + 0x13E]++;
         if (fl & 0x40) { p16(e, C + 0x14, fl | 1); return; }
-        e[0xA]++;
+        e[0xA]++; /* PS1-layout: the step byte */
     }
     f = (s16)g16(e, C + 0x18);
     if (f < 0x100) {
