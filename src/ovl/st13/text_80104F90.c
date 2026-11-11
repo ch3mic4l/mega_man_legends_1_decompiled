@@ -5553,10 +5553,9 @@ PS1_LAYOUT(StgFxTail, 0x40);
  * when mask 0x01 of sub.flags: the StgPos at +0x360 = f180[0], func_800341BC(+0x360, 0x6E, ...),
  * and when mask 0x02 too: the halfwords at +0x360 and +0x364 get rsin/rcos(f56 + 0x800) * 0x64 >>
  * 12 added, then func_800341BC(+0x360, 0x50, ...). Ends with the words at +0x368 and +0x378 = 0.
- * FUNCTIONAL: the PC body; the PS1 build is INCLUDE_ASM. The original stores rand() as one aligned halfword (sh at +0x34A, 0x8010F078) over the byte fields
+ * MATCHING: the original stores rand() as one aligned halfword (sh at +0x34A, 0x8010F078) over the byte fields
  * sub.f2 and sub.cnt (no halfword field exists); it goes through STG_SET_BYTE_PAIR_HALF as st1a func_8010E6A8 (one rand(), its low 16 bits as the two bytes).
- * The earlier cast halfword store is gone; `rec->sub.f2 = rand();` alone gives 1 differing line (sb vs sh). Equivalence test: st13_func_8010EFD4 (m7-liftsub1). */
-#ifdef NON_MATCHING
+ * The earlier cast halfword store is gone; `rec->sub.f2 = rand();` alone gives 1 differing line (sb vs sh). The FUNCTIONAL fixture is removed on promotion (m7-remb2). */
 void func_8010EFD4(ObjHdr *h) {
     StgRec *rec = (StgRec *)h; /* table handler type */
     StgFxTail *tail;
@@ -5590,7 +5589,7 @@ void func_8010EFD4(ObjHdr *h) {
     }
     func_8004B414((u8 *)rec);
     ground = func_80048E6C((u8 *)rec);
-    if (*(s8 *)&rec->f74 == 0) {
+    if ((s8)rec->f74 == 0) {
         s32 d = rec->pos.y - (s16)ground;
 
         /* the distance test written as a conditional with the two differences, as the original branches on the sign first */
@@ -5610,7 +5609,7 @@ void func_8010EFD4(ObjHdr *h) {
     func_8002C8CC((u8 *)rec, 0x80, 0x200, 0);
     /* the flag halfword is read through tail (the original keeps the group's address in a register; rec->sub.flags would use the record's base) */
     if (tail->sub.flags & 1) {
-        tail->at = *(StgPos *)&rec->f180[0];
+        tail->at = *(StgPos *)&rec->f180[0]; /* PS1-layout: the whole 8-byte vector, including pad; memcpy gives 8 differing lines, 812 vs 828 B. */
         func_800341BC((u8 *)&tail->at, 0x6E, 0, 0x8000, rec->f01, (u8 *)&tail->fx0, tail->attr0 | 0x04880000, 0x800000, 0);
         if (tail->sub.flags & 2) {
             tail->at.x = tail->at.x + (rsin(rec->f56 + 0x800) * 0x64 >> 12);
@@ -5621,9 +5620,6 @@ void func_8010EFD4(ObjHdr *h) {
     tail->fx0.head = 0;
     tail->fx1.head = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EFD4);
-#endif
 
 extern u8 D_80118520[];
 
