@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game_run as gr
 import pressscript
 import savesum_check
+import story_card
 
 CONFIG = 'config/release_milestones.yaml'
 FACTS = set('stage win x y z yaw hp gmode mode msg ask sel txt stun lock fire rand_calls area step flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag1a title'.split())
@@ -81,6 +82,9 @@ def load(path=ROOT / CONFIG, root=ROOT):
                 raise ValueError(f'{name}: invalid save pass')
             if e['card']['at'] > e['frames'] or any(c['pass'] >= e['card']['at'] for c in e.get('checks', [])):
                 raise ValueError(f'{name}: card generator exits at save; probes must precede it')
+        if 'chapter' in e.get('card', {}):
+            if not e['card'].get('generate') or type(e['card']['chapter']) is not int or not 0 <= e['card']['chapter'] <= 127:
+                raise ValueError(f'{name}: chapter requires a generated card and a value in 0..127')
         if any(type(w) is not int or not 19 <= w <= 49 for w in e.get('windows', [])):
             raise ValueError(f'{name}: invalid overlay window')
         for c in e.get('checks', []):
@@ -206,6 +210,11 @@ def run_one(e, a, work, cards, guard):
         if not why:
             state = work / (e['id'] + '.jev')
             why = wrong_fact(e.get('checks', []), state.read_text() if state.is_file() else '')
+        if not why and 'chapter' in e.get('card', {}):
+            # Forge only this invocation's fresh survey card, before unlocking consumers.
+            path = cards[e['id']]
+            forged = story_card.forge(path.read_bytes(), chapter=e['card']['chapter'])
+            story_card.buildpath.publish_confined(path, forged, 'release survey card', build=ROOT / 'build', error=ValueError)
         if not why and e.get('card'):
             why = card_error(cards[e['id']], e['card']['files'])
     except (OSError, ValueError, gr.SetupError) as exc:

@@ -33,7 +33,8 @@ def test_real_yaml_and_all_lane6_routes_agree():
     doc, warnings = rc.load()
     assert all(w.startswith('route config/pc_play_') for w in warnings)
     represented = {e['milestone'] for e in doc['milestones']}
-    assert represented == set(range(1, 17)) | {19}
+    assert {n for n in represented if type(n) is int} == set(range(1, 17)) | {19}
+    assert {n for n in represented if isinstance(n, str)} == {'seg_lake_card', 'seg_lake_workshop'}
     long = next(e for e in doc['milestones'] if e['id'] == 'long-play')
     assert len(long['_presses']) == 80176
     assert hashlib.sha256(rc.pressscript.format_script(long['_presses']).encode()).hexdigest() == long['input_sha256']
@@ -92,6 +93,48 @@ def test_dependency_must_produce_card(tmp_path):
     other = {**entry(), 'id': 'second', 'start': 'first'}
     with pytest.raises(ValueError, match='produces no card'):
         rc.load(manifest(tmp_path, [e, other]), tmp_path)
+
+
+@pytest.mark.parametrize('chapter', [-1, 128, True, '4'])
+def test_survey_chapter_rejects_invalid_value(tmp_path, chapter):
+    e = entry()
+    e['card'] = dict(generate=True, at=20, files=1, chapter=chapter)
+    e['checks'] = []
+    with pytest.raises(ValueError, match='chapter'):
+        rc.load(manifest(tmp_path, [e]), tmp_path)
+
+
+def test_survey_chapter_requires_generator(tmp_path):
+    e = entry()
+    e['card'] = dict(files=1, chapter=4)
+    with pytest.raises(ValueError, match='chapter'):
+        rc.load(manifest(tmp_path, [e]), tmp_path)
+
+
+def test_generated_survey_card_is_forged_and_resealed_before_success(isolated):
+    root, work, e = isolated
+    e['card'] = dict(generate=True, at=20, files=1, chapter=4)
+    e['checks'] = []
+    path = root / 'build/pc/cards/lake.mcd'
+    path.parent.mkdir(parents=True)
+    card = bytearray(131072)
+    card[128:132] = (0x51).to_bytes(4, 'little')
+    card[138:158] = b'BASLUS-00603-DASH00\0'
+    card[8192:8192 + rc.savesum_check.IMAGE] = rc.savesum_check.seal(bytes(rc.savesum_check.IMAGE))
+    program = fake_program(root, 'pc_game: press 1 pass:2 START down at pass=2\npc_game: saved card result 0')
+    # The subprocess writes the generated card, just as pc_game's save-at does.
+    program.write_text(program.read_text().replace('print(lines, flush=True)',
+                      f'Path({str(path)!r}).write_bytes({bytes(card)!r})\nprint(lines, flush=True)'))
+    with rc.gr.smoke.terminate_guard() as guard:
+        result = rc.run_one(e, args(program), work, {'first': path}, guard)
+    assert result['pass'], result
+    assert path.read_bytes()[8192 + 0x196:8192 + 0x198] == b'\x04\x04'
+    assert rc.card_error(path, 1) is None
+    # A corrupt generator must not be hidden by resealing a story edit.
+    program.write_text(program.read_text().replace(repr(bytes(card)), repr(bytes(131072))))
+    with rc.gr.smoke.terminate_guard() as guard:
+        result = rc.run_one(e, args(program), work, {'first': path}, guard)
+    assert not result['pass']
 
 
 def test_fact_missing_and_wrong_mutants_fail():

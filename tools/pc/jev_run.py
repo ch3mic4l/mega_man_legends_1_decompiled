@@ -304,7 +304,7 @@ class PipeService(threading.Thread):
 
 def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", decide=None, timeout=900.0, redux=REDUX,
               cue=None, elf=None, exe=None, window=False, wait_s=120, grace=5.0, log=None, watch=None, watch_every=6, watch_from=0, shots=(), wwatch=None, wwatch_from=0, wwatch_max=20000,
-              on_log=None, on_stop=None, join_s=40.0):
+              on_log=None, on_stop=None, join_s=40.0, card1=None):
     """One Redux run in `mode` ('replay' | 'record' | 'live'). `presses` = pressscript presses (pass: and cd: moments). `out` = a directory
     under build/ that receives probe.log and redux.log. `decide` is the player (live). Returns a Result; raises SetupError for a setup
     problem and RunFailed for a run that did not end by the probe (the probe's log text is kept in the exception and in `out`).
@@ -448,6 +448,11 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
                     env["MML_JEV_STATE_FIFO"], env["MML_JEV_ACTION_FIFO"] = str(sp), str(ap)
                     service = PipeService(sfd, afd, decide, stop)
                     service.start()
+                if card1 is not None:
+                    card = Path(card1).resolve()
+                    if not card.is_file() or card.stat().st_size != 131072:
+                        raise SetupError(f"--card1 requires a 128 KiB memory card: {card}")
+                    shutil.copyfile(card, work / "mc1.mcd")
                 cmd = smoke.redux_command(redux, cue, BOOT, (work / "mc1.mcd", work / "mc2.mcd"))
                 if window:
                     cmd.remove("-no-ui")

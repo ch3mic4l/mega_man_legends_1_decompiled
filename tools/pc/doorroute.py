@@ -530,7 +530,7 @@ def cmd_walk(a):
     with open(out / "walker.log", "w") as log:
         w = Walker(route, fight=not a.no_fight, log=log)
         res = jev_pcrun.run_pc("live", pre, out, end_pass=a.end_pass, from_pass=a.from_pass, step=a.step, decide=w,
-                               timeout=a.timeout, foe=True)
+                               timeout=a.timeout, foe=True, card1=a.card1)
     end = res.log["end"]
     acts = [(p, b, h) for p, b, h in res.log["acts"] if b != "-"]
     presses = jev_play.presses_from_acts(pre, acts)
@@ -565,6 +565,7 @@ def main(argv=None):
     p.add_argument("--via", type=parse_xz, nargs="*", default=[])
     w = sub.add_parser("walk")
     w.add_argument("route")
+    w.add_argument("--card1", type=Path, help="start from this card, with writes only in scratch")
     w.add_argument("out")
     w.add_argument("--preamble", required=True)
     w.add_argument("--from-pass", type=int, required=True)

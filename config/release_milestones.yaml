@@ -1469,3 +1469,105 @@ milestones:
       - 2993
     evidence: docs/pc-playthrough.md, Milestones row 19
     pass: 36540
+- id: seg_lake_card
+  milestone: seg_lake_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2)
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 13
+    entry: 0
+    pos: -1280,-129,1280,0
+    chapter: 4
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: New Game save-at recipe; chapter edit is applied after the game writes
+      its sealed card.
+- id: seg_lake_workshop
+  milestone: seg_lake_workshop
+  start: seg_lake_card
+  frames: 9132
+  evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2)
+  press_file: config/pc_play_seg_lake_workshop.press
+  input_sha256: e3092c6f820e2f8de1baab88b9d4eb3dfee3fa844de307926947e41f6be307af
+  checks:
+  - pass: 5400
+    facts:
+      stage: 13
+      win: 32
+      area: 0
+      hp: 80
+      gmode: 3
+      x:
+      - -1296
+      - -1264
+      y:
+      - -145
+      - -113
+      z:
+      - 1264
+      - 1296
+    evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay
+      default CD timing off, state probe at loop top.
+  - pass: 7632
+    facts:
+      stage: 13
+      win: 32
+      area: 1
+      hp: 80
+      gmode: 3
+      x:
+      - -400
+      - -368
+      y:
+      - -17
+      - 15
+      z:
+      - 368
+      - 400
+    evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay
+      default CD timing off, state probe at loop top.
+  - pass: 8250
+    facts:
+      stage: 13
+      win: 32
+      area: 1
+      hp: 80
+      gmode: 3
+      msg: 1
+      ask: 0
+      flag7e1: 0
+    evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay
+      default CD timing off, state probe at loop top.
+  - pass: 9132
+    facts:
+      stage: 13
+      win: 32
+      area: 1
+      hp: 80
+      gmode: 3
+      msg: 0
+      ask: 0
+      flag7e1: 0
+      x:
+      - -431
+      - -399
+      y:
+      - -17
+      - 15
+      z:
+      - 17
+      - 49
+      yaw: 720
+    evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay
+      default CD timing off, state probe at loop top.
