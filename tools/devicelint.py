@@ -34,6 +34,7 @@ or character literal is one token, its contents kept); a condition holding a cal
 import argparse
 import bisect
 import collections
+import glob
 import os
 import re
 import subprocess
@@ -128,9 +129,12 @@ RULES = [
      "PS1_SET_BYTE_PAIR_HALF, PS1_SET_HALF_BYTE_BYTE_WORD: include/ps1ops.h; their stage aliases STG_SET_... and STG_SET_SCALEZ_COLOUR: include/ovl/stgrec.h; their casts live in "
      "the headers) and every site whose widths the lint cannot tell (an unknown record, a union member, a pad field, an unsized array) are not flagged; "
      "+0x15C word casts are D14's. A named macro call is flagged when it breaks the macros' limits: argument count, fields not on one base or named "
-     "twice, a base with a side effect, a non-constant value for a four-field macro, fields not adjacent, aligned and of the macro's widths",
+     "twice, a base with a side effect, a non-constant value for a four-field macro, fields not adjacent, aligned and of the macro's widths "
+     "(a pad-named member is padding, except SVECTOR's `pad`). The read twin PS1_GET_BYTE_PAIR_HALF / STG_GET_BYTE_PAIR_HALF gets the same limits; "
+     "over two global byte objects (`X[0]`, `Y[0]`) their addresses must be adjacent, the first aligned",
      "hand-written cast store over two typed fields, refused 2026-11-08 (retry18 / pairstudy1 / retry20c rulings; named macros allowed; "
-     "four-field constant and computed-pair macros allowed 2026-11-10; the three-field computed word PS1_SET_HALF_BYTE_BYTE_WORD 2026-11-10, question 21)", None),
+     "four-field constant and computed-pair macros allowed 2026-11-10; the three-field computed word PS1_SET_HALF_BYTE_BYTE_WORD 2026-11-10, question 21; "
+     "the byte-pair read PS1_GET_BYTE_PAIR_HALF and SVECTOR.pad as a pair field 2026-11-10, questions 31 and 33)", None),
 ]
 RULE = {r[0]: r for r in RULES}
 
@@ -1656,7 +1660,7 @@ def _type_layout(ty, bodies, aliases, depth=0):
     if ty in PRIM_SIZE:
         return PRIM_SIZE[ty], PRIM_SIZE[ty], None
     if ty in bodies:
-        return _record_layout(*bodies[ty], bodies, aliases, depth + 1)
+        return _record_layout(*bodies[ty], bodies, aliases, depth + 1, name=ty)
     if ty in aliases and isinstance(aliases[ty][0], str) and not aliases[ty][2]:
         if aliases[ty][1]:
             return 4, 4, None
@@ -1699,11 +1703,18 @@ def _dims_product(dims):
 
 LayoutField = collections.namedtuple("LayoutField", "off size name plain path type")
 
+# Members whose name looks like padding but which hold data, by record type (user ruling 2026-11-10, question 33): SVECTOR's fourth halfword `pad` (the
+# SDK's name; StgRec.f320.pad is read as a y offset in st19). Only a scalar member of that exact record: a `pad[]` array, MATRIX padding and every other
+# pad-named member stay padding.
+REAL_PAD_MEMBERS = {"SVECTOR": ("pad",)}
 
-def _record_layout(kind, body, bodies, aliases, depth=0):
+
+def _record_layout(kind, body, bodies, aliases, depth=0, name=None):
     """(size, alignment, fields) of a struct or union body; the walk stops at the first member it cannot size (the fields before it keep their offsets,
     the size is then None). A union is one opaque field. Fields are `LayoutField`s: `plain` False for a pad or opaque member, `path` the member expression
-    from this record (`pos.x`; None for an array, which has no single lvalue), `type` the declared type (None for a nested or opaque member)."""
+    from this record (`pos.x`; None for an array, which has no single lvalue), `type` the declared type (None for a nested or opaque member). `name` is
+    the record's own type name, when known: an `SVECTOR`'s scalar member `pad` is a real field (REAL_PAD_MEMBERS)."""
+    rec_name = name
     fields, off, align = [], 0, 1
     sizes = []
     for chunk in _body_chunks(body):
@@ -1761,7 +1772,8 @@ def _record_layout(kind, body, bodies, aliases, depth=0):
                     fields += [f._replace(off=off2 + f.off, path=f"{name}.{f.path}" if f.path else None) for f in flat]
                 else:
                     ty = None if flat is not None else "*" if dm and dm.group(1) or fp else m.group(1)
-                    fields.append(LayoutField(off2, size * count, name, not PAD_FIELD.match(name) and flat is None, None if array or flat is not None else name, ty))
+                    real = not PAD_FIELD.match(name) or (not array and name in REAL_PAD_MEMBERS.get(rec_name, ()))
+                    fields.append(LayoutField(off2, size * count, name, real and flat is None, None if array or flat is not None else name, ty))
             sizes.append(size * count)
             off, align = off2 + size * count, max(align, al)
         if not declared:
@@ -1819,7 +1831,8 @@ def rule_d16(fn, out):
 FIELD_MACROS = {"SET_HALF_PAIR": ((2, 2), 2, False), "SET_BYTE_PAIR": ((1, 1), 2, False),
                 "SET_BYTE_QUAD": ((1, 1, 1, 1), 4, True), "SET_HALF_BYTE_BYTE": ((2, 1, 1), 3, True), "SET_BYTE_BYTE_HALF": ((1, 1, 2), 3, True),
                 "SET_HALF_PAIR_WORD": ((2, 2), 1, False), "SET_BYTE_PAIR_HALF": ((1, 1), 1, False),
-                "SET_HALF_BYTE_BYTE_WORD": ((2, 1, 1), 1, False)}
+                "SET_HALF_BYTE_BYTE_WORD": ((2, 1, 1), 1, False),
+                "GET_BYTE_PAIR_HALF": ((1, 1), 0, False)}   # the read twin of SET_BYTE_PAIR_HALF (ruling 2026-11-10, question 31): no value argument
 FIELD_MACRO_CALL = re.compile(r"\b(?:PS1|STG)_(" + "|".join(sorted(FIELD_MACROS, key=len, reverse=True)) + r")\s*\(")
 
 
@@ -1848,6 +1861,13 @@ def field_macro_misuses(fn):
             continue
         fields = [re.sub(r"\s+", " ", _unwrap(a)).strip() for a in args[:len(widths)]]
         parts = [LAST_MEMBER.match(f) for f in fields]
+        if m.group(1) == "GET_BYTE_PAIR_HALF" and not any(parts):
+            if scope is None:
+                scope, tables = fn_scope(fn), file_tables(fn.src)
+            why = _global_byte_pair(fields, scope, tables)
+            if why:
+                out.append((ln, text, why))
+            continue
         if not all(parts):
             out.append((ln, text, "a field argument is not a member of a record"))
             continue
@@ -1884,6 +1904,57 @@ def field_macro_misuses(fn):
     return out
 
 
+GLOBAL_BYTE = re.compile(r"([A-Za-z_]\w*)\s*(?:\[\s*0\s*\])?\Z")
+SYMBOL_LINE = re.compile(r"^\s*([A-Za-z_]\w*)\s*=\s*(0x[0-9A-Fa-f]+)\s*;", re.M)
+_SYMBOLS = None
+
+
+def global_address(name):
+    """The address of a global: from a `D_XXXXXXXX` name, else from config/symbols.us.*.txt (`name = 0x...;`); None when unknown."""
+    global _SYMBOLS
+    m = re.fullmatch(r"D_([0-9A-Fa-f]{8})", name)
+    if m:
+        return int(m.group(1), 16)
+    if _SYMBOLS is None:
+        _SYMBOLS = {}
+        cfg = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config")
+        for path in sorted(glob.glob(os.path.join(cfg, "symbols.us.*.txt"))):
+            with open(path, encoding="utf-8") as f:
+                for sm in SYMBOL_LINE.finditer(f.read()):
+                    _SYMBOLS.setdefault(sm.group(1), int(sm.group(2), 16))
+    return _SYMBOLS.get(name)
+
+
+def _global_byte_pair(fields, scope, tables):
+    """Why a PS1_GET_BYTE_PAIR_HALF call over two global objects is outside the limits, or None (ruling 2026-11-10, question 31: Game_stage and
+    D_800C1B61). Each argument is a global byte object (`X` or `X[0]`, not a local or parameter), declared `s8`/`u8`, the two at adjacent addresses (from
+    their names or the symbol files), the first aligned to the halfword. A call the lint cannot resolve is refused, never passed."""
+    units = []
+    for f in fields:
+        g = GLOBAL_BYTE.match(f)
+        if not g:
+            return f"`{f}` is neither a member of a record nor a global byte object (`X` or `X[0]`)"
+        name = g.group(1)
+        if name in scope:
+            return f"`{name}` is a local or a parameter, not a global byte object"
+        shape = chain_shape(re.sub(r"\s+", "", f), scope, tables)
+        if shape is None:
+            return f"the lint cannot read the type of `{f}` (a global pair is resolved, never assumed)"
+        if shape[1:] != (0, 0) or PRIM_SIZE.get(shape[0]) != 1:
+            return f"`{f}` is not a byte object"
+        addr = global_address(name)
+        if addr is None:
+            return f"the address of `{name}` is unknown (no D_ name, no symbol file entry)"
+        units.append((f, addr))
+    if units[0][0] == units[1][0] or units[0][1] == units[1][1]:
+        return "a field is named twice"
+    if units[0][1] % 2:
+        return f"`{units[0][0]}` is at {units[0][1]:#x}, not aligned to the 2-byte load"
+    if units[1][1] != units[0][1] + 1:
+        return f"`{units[1][0]}` is at {units[1][1]:#x}, not right after `{units[0][0]}` (at {units[0][1] + 1:#x}): not adjacent"
+    return None
+
+
 # A pad member by name anywhere in it (`gpad`, `spare_pad`), not only as a prefix (PAD_FIELD): in a call that names an array element, a false positive
 # can only refuse a call, never pass one.
 PAD_NAME_ANYWHERE = re.compile(r"pad|unk|reserved|filler|dummy", re.I)
@@ -1900,7 +1971,7 @@ def _field_macro_elements(parts, widths, scope, tables, fn):
     cast = BARE_CAST_BASE.match(_unwrap(parent))
     shape = None if cast else _member_shape(parent, scope, tables)
     rec = cast.group(1) if cast else shape[0] if shape and isinstance(shape[0], str) and not shape[2] else None
-    layout = _record_layout(*bodies[rec], bodies, tables[1]) if rec in bodies else None
+    layout = _record_layout(*bodies[rec], bodies, tables[1], name=rec) if rec in bodies else None
     if layout is None:
         return "an array element on a base whose record layout the lint cannot read (array elements are resolved, never assumed)"
     units = []
@@ -2027,7 +2098,7 @@ def _wide_offset_store(parts, width, scope, tables, bodies):
     name = _shape_of_base(base, scope, tables)
     if name is None or name not in bodies:
         return None
-    layout = _record_layout(*bodies[name], bodies, tables[1])
+    layout = _record_layout(*bodies[name], bodies, tables[1], name=name)
     if layout is None:
         return None
     covered = [f for f in layout[2] if f[0] < off + width and off < f[0] + f[1]]
@@ -2375,7 +2446,7 @@ def _array_pair(rec, name, indices, width, bodies, tables):
     for a variable index."""
     dm = re.search(r"\b" + re.escape(name) + r"\s*((?:\[[^\]]*\])+)", bodies[rec][1])
     dims = [c_int(x) for x in re.findall(r"\[([^\]]*)\]", dm.group(1))] if dm else None
-    layout = _record_layout(*bodies[rec], bodies, tables[1])
+    layout = _record_layout(*bodies[rec], bodies, tables[1], name=rec)
     hit = next((f for f in layout[2] if f.name == name), None) if layout else None
     elem = PRIM_SIZE.get(hit.type) if hit else None
     values = [c_int(v) for v in indices]
@@ -2405,7 +2476,7 @@ def _d16_target(site, fn):
     if site.offset_form is not None:
         base, off = site.offset_form
         rec = _shape_of_base(base, site.scope, tables)
-        layout = _record_layout(*bodies[rec], bodies, tables[1])
+        layout = _record_layout(*bodies[rec], bodies, tables[1], name=rec)
         covered = [f for f in layout[2] if f.off < off + site.width and off < f.off + f.size]
         return {"rec": rec, "off": off, "covered": covered, "name": None, "array": False, "elements": None, "accessor": _offset_accessor(base)}
     m = LAST_MEMBER.match(re.sub(r"\s+", " ", _unwrap(site.member)).strip())
@@ -2418,7 +2489,7 @@ def _d16_target(site, fn):
     rec = cast.group(1) if cast else shape[0] if shape and isinstance(shape[0], str) and not shape[2] else None
     if rec is None or rec not in bodies:
         return unknown
-    layout = _record_layout(*bodies[rec], bodies, tables[1])
+    layout = _record_layout(*bodies[rec], bodies, tables[1], name=rec)
     hit = next((f for f in layout[2] if f.name == name), None) if layout else None
     if hit is None:
         return dict(unknown, rec=rec)

@@ -27,6 +27,8 @@ Variants (one change each, never combined):
           `PS1_SET_HALF_BYTE_BYTE_WORD(a, b, c, value)`, their stage aliases `STG_SET_...`, and
           `STG_SET_SCALEZ_COLOUR(rec, ...)`) are not reads: their PS1 expansion evaluates only the first field's
           address and the PC one assigns every field, so caching one would break the PC build. Their value arguments are reads.
+          The two fields of the byte-pair read `PS1_GET_BYTE_PAIR_HALF(a, b)` / `STG_GET_...` are not cached either (the
+          PS1 form loads through the first one's address).
   A site inside a conditional (`#if`) group of the function is skipped (the build may not compile it), a narrow parameter
   is not a local (its type is the prototype's) and a local whose address is taken (`&x`) is skipped.
 
@@ -508,6 +510,9 @@ LVALUE_MACROS = {f"{prefix}_{name}": (count, True, ()) for prefix in ("PS1", "ST
                                      ("SET_BYTE_BYTE_HALF", 3), ("SET_HALF_PAIR_WORD", 2), ("SET_BYTE_PAIR_HALF", 2),
                                      ("SET_HALF_BYTE_BYTE_WORD", 3))}
 LVALUE_MACROS["STG_SET_SCALEZ_COLOUR"] = (1, False, ("f15C", "f15E"))
+# The byte-pair read (ruling 2026-11-10, question 31): its two fields are read, but the PS1 form takes the first one's address (`*(u16 *)&lo`), so a cached
+# copy would break the load: neither argument is a cacheable read, and nothing is stored.
+LVALUE_MACROS.update({f"{prefix}_GET_BYTE_PAIR_HALF": (2, False, ()) for prefix in ("PS1", "STG")})
 LVALUE_MACRO_RE = re.compile(r"\b(" + "|".join(LVALUE_MACROS) + r")\s*\(")
 
 
