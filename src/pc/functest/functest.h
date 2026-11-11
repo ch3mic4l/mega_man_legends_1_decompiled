@@ -772,7 +772,6 @@ void functest_st09_func_8010DB84(void);
 
 void functest_st09_Stg_actor_reaction_begin(void);
 
-void functest_st09_func_8010BED8(void);
 
 void functest_st05_func_801090AC(void);
 
