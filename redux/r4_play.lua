@@ -68,6 +68,28 @@ guarded(function()
     local space, last_key, jingle_key, tail = PCSX.getMemoryAsFile(), 0, false, false
     local bgm_key, xa_reads, last_sector, last_gains = false, 0, nil, ""
     MML_R4 = {} -- keep the event handle alive for the whole playback
+    if os.getenv("MML_R4_XA_MARKERS") == "1" then
+        -- Passive MMIO observer, before the store; mirrors libcd_probe's access decoding.
+        MML_R4.command = PCSX.addBreakpoint(0x1f801801, "Write", 1, "R4 CD command", guarded(function()
+            if not loaded then return end
+            local regs = PCSX.getRegisters()
+            for _, pc in ipairs({regs.pc, regs.pc - 4}) do
+                local insn = tonumber(space:readU32At(pc))
+                local rs, rt = bit.band(bit.rshift(insn, 21), 31), bit.band(bit.rshift(insn, 16), 31)
+                local imm = bit.band(insn, 65535)
+                if imm >= 32768 then imm = imm - 65536 end
+                if bit.rshift(insn, 26) == 40 and bit.band(regs.GPR.r[rs] + imm, 0x1fffffff) == 0x1f801801 then
+                    -- Port 1 is a command only with CD index zero.
+                    if bit.band(tonumber(space:readU8At(0x1f801800)), 3) == 0 then
+                        print(string.format("r4-xa: command=0x%02x cycle=%d frame=%d pc=0x%08x",
+                            bit.band(regs.GPR.r[rt], 255), PCSX.getCPUCycles(), count, pc))
+                    end
+                    return
+                end
+            end
+            error("CD command store instruction not found")
+        end))
+    end
     MML_R4.vsync = PCSX.Events.createEventListener("GPU::Vsync", guarded(function()
         if not loaded then
             -- Loading during startup loses the CPU state; wait for the first running vsync.

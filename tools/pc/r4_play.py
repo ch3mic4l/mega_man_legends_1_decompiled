@@ -83,6 +83,7 @@ def main(argv=None):
     ap.add_argument("--spu-parts", help="optional raw s32 component sidecar under build/; requires --spu-wav")
     ap.add_argument("--spu-voices", help="optional 24 x (env, raw, dry L, dry R) s32 per frame; requires --spu-wav")
     ap.add_argument("--spu-wet", help="optional EON/control registers per frame and work-RAM checkpoints; requires --spu-wav")
+    ap.add_argument("--xa-markers", action="store_true", help="observe CD command writes in CPU cycles (requires interpreter debugger)")
     args = ap.parse_args(argv)
     try:
         if not 1200 <= args.frames <= 16000 or not math.isfinite(args.timeout) or args.timeout <= 0:
@@ -128,8 +129,8 @@ def main(argv=None):
             # Empty local config isolates the user's OpenBIOS preference and saved debugger settings.
             (work / "pcsx.json").write_text("{}\n")
             cmd = ["nice", "-n", "10", "stdbuf", "-oL", "-eL", str(libsnd.REDUX),
-                   "-lua_stdout", "-no-debugger", "-no-gdb", "-no-webserver",
-                   "-interpreter" if args.interpreter else "-dynarec", "-softgpu", "-bios", str(bios),
+                   "-lua_stdout", "-debugger" if args.xa_markers else "-no-debugger", "-no-gdb", "-no-webserver",
+                   "-interpreter" if args.interpreter or args.xa_markers else "-dynarec", "-softgpu", "-bios", str(bios),
                    "-memcard1", str(work / "mc1.mcd"), "-memcard2", str(work / "mc2.mcd"),
                    "-iso", str(cue), "-run", "-dofile", str(script)]
             if args.headless:
@@ -137,6 +138,7 @@ def main(argv=None):
             env = dict(os.environ, MML_R4_STATE=str(state), MML_R4_FRAMES=str(args.frames),
                        MML_R4_UNLIMITED="1" if args.unlimited else "0", MML_R4_PART=args.part,
                        MML_R4_VERIFY_XA="1" if args.headless and args.part == "door-xa" else "0")
+            env["MML_R4_XA_MARKERS"] = "1" if args.xa_markers else "0"
             env.pop("MML_REDUX_SPU_WAV", None)
             env.pop("MML_REDUX_SPU_PARTS", None)
             env.pop("MML_REDUX_SPU_VOICES", None)
@@ -155,6 +157,15 @@ def main(argv=None):
                 result = smoke.run_group(cmd, cwd=work, env=env, timeout=args.timeout, grace=5, log=work / "redux.log")
             text = (work / "redux.log").read_text(errors="replace")
             libsnd.write_output(log, text, "--log")
+            if args.xa_markers:
+                commands = re.findall(r"^r4-xa: command=0x1b cycle=(\d+) frame=\d+ pc=0x[0-9a-f]+\s*$", text, re.M)
+                if not commands:
+                    raise libsnd.SetupError("XA marker capture lacks a ReadS command write (see --log)")
+                if wav:
+                    starts = re.findall(r"^spu-wav: begin cycle=(\d+) rate=44100$", text, re.M)
+                    ends = re.findall(r"^spu-wav: complete frames=\d+ rate=44100 cycle=(\d+) ", text, re.M)
+                    if len(starts) != 1 or len(ends) != 1 or not all(int(starts[0]) <= int(c) < int(ends[0]) for c in commands):
+                        raise libsnd.SetupError("ReadS command marker lies outside the WAV clock (see --log)")
             if wav:
                 if result.returncode or result.timed_out or result.exception or "r4-play: FAIL" in text:
                     raise libsnd.SetupError("playback failed; WAV not published (see --log)")
@@ -196,7 +207,7 @@ def main(argv=None):
         ok = (result.returncode == 0 and not result.timed_out and not result.exception
               and len(passed) == 1 and evidence and "r4-play: FAIL" not in text)
         print(f"r4-play: {'PASS' if ok else 'FAIL'} wall={result.seconds:.3f}s game={args.frames / 60:.3f}s "
-              f"mode={'interpreter' if args.interpreter else 'dynarec'} speed={'unlimited' if args.unlimited else 'real-time'} "
+              f"mode={'interpreter' if args.interpreter or args.xa_markers else 'dynarec'} speed={'unlimited' if args.unlimited else 'real-time'} "
               f"({smoke.bios_text(result.bios)}) log={log}")
         return 0 if ok else 1
     except (libsnd.SetupError, smoke.SetupError, OSError) as e:

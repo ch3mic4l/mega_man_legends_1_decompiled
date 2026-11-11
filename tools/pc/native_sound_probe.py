@@ -142,7 +142,7 @@ static void probe_wet_frame(u32 mask, const s32 *input, const s32 *wet) {
     return source
 
 
-def build(out, parts, start, end, voices=None, wet=None):
+def build(out, parts, start, end, voices=None, wet=None, xa_markers=False):
     out, parts = checked_destination(out, '--out'), checked_destination(parts, '--parts')
     if voices is not None:
         voices = checked_destination(voices, '--voices')
@@ -174,6 +174,29 @@ def build(out, parts, start, end, voices=None, wet=None):
         replacements = {'src/pc/spu/mix.c': str(src), 'build/pc/obj/src/pc/spu/mix.o': str(obj),
                         'build/pc/obj/src/pc/spu/mix.o.d': str(folder / 'mix.d')}
         subprocess.run([replacements.get(x, x) for x in compile_cmd], cwd=ROOT, check=True)
+        if xa_markers:
+            # Observation only, in a private object; normal source/build is unchanged.
+            drive = (ROOT / 'src/pc/cd/cd_drive.c').read_text()
+            anchor = '    issue(cmd, param, has_pos ? 3 : n, result);'
+            if drive.count(anchor) != 1:
+                raise SetupError('native CD issue instrumentation anchor changed')
+            drive = '#include <stdio.h>\n#include "sound_clock.h"\n' + drive
+            drive = drive.replace(anchor, anchor + r'''
+    if (cmd == PC_CD_CMD_READS) {
+        fprintf(stderr, "native-xa: issue tick=%llu sample=%llu implicit_setloc_ticks=%u lba=%d mode=%u file=%u channel=%u\n",
+                (unsigned long long)g.now, (unsigned long long)pc_sound_frames(),
+                has_pos ? PC_CD_ACK_TICKS : 0u,
+                has_pos ? pc_cd_msf_to_lba((u8)pc_cd_from_bcd(param[0]), (u8)pc_cd_from_bcd(param[1]),
+                                          (u8)pc_cd_from_bcd(param[2])) : g.loc_lba,
+                g.mode, g.filter_file, g.filter_channel);
+    }
+''')
+            drivesrc, driveobj = folder / 'cd_drive.c', folder / 'cd_drive.o'
+            drivesrc.write_text(drive)
+            drivecmd = next(shlex.split(c) for c in commands if ' -c src/pc/cd/cd_drive.c ' in c)
+            repl = {'src/pc/cd/cd_drive.c': str(drivesrc), 'build/pc/obj/src/pc/cd/cd_drive.o': str(driveobj),
+                    'build/pc/obj/src/pc/cd/cd_drive.o.d': str(folder / 'cd_drive.d')}
+            subprocess.run([repl.get(x, x) for x in drivecmd], cwd=ROOT, check=True)
         if wet is not None:
             import r4_wet
             revsrc, revobj = folder / 'reverb.c', folder / 'reverb.o'
@@ -190,6 +213,8 @@ def build(out, parts, start, end, voices=None, wet=None):
         args = shlex.split(prefix) + libs + shlex.split(tail)
         args[args.index('build/pc/pc_game')] = str(out)
         args[args.index('-Wl,--start-group'):args.index('-Wl,--start-group')] = [str(obj), '-Wl,--wrap=pc_spu_key_on']
+        if xa_markers:
+            args[args.index('-Wl,--start-group'):args.index('-Wl,--start-group')] = [str(driveobj)]
         if wet is not None:
             args[args.index('-Wl,--start-group'):args.index('-Wl,--start-group')] = [str(revobj)]
         if voices is not None:
@@ -204,13 +229,14 @@ def main():
     ap.add_argument('--parts', type=Path, default=ROOT / 'build/pc/r4cmp2/native.parts')
     ap.add_argument('--wet', type=Path, help='EON mask/input/output s32 frames plus native state checkpoints')
     ap.add_argument('--voices', type=Path, help='optional 24 x (env, raw, dry L, dry R) s32 per frame; key-off log')
+    ap.add_argument('--xa-markers', action='store_true', help='observe ReadS issue tick/sample in a private CD object')
     ap.add_argument('--start', type=int, default=227 * 44100)
     ap.add_argument('--end', type=int, default=239 * 44100)
     args = ap.parse_args()
     try:
         if not 0 <= args.start < args.end:
             raise SetupError('need 0 <= start < end')
-        build(args.out, args.parts, args.start, args.end, args.voices, args.wet)
+        build(args.out, args.parts, args.start, args.end, args.voices, args.wet, args.xa_markers)
     except (SetupError, OSError, subprocess.CalledProcessError, ValueError, StopIteration) as e:
         print(f'native-sound-probe: setup error: {e}', file=sys.stderr)
         return 2

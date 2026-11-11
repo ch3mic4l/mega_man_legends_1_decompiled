@@ -31,7 +31,8 @@ def fake_run(monkeypatch, text=None, **status):
     def run(cmd, cwd, env, **kw):
         calls.append((cmd, cwd, env))
         assert (cwd / "pcsx.json").read_text() == "{}\n"
-        assert "-no-debugger" in cmd and "-debugger" not in cmd
+        assert ("-debugger" in cmd) == (env["MML_R4_XA_MARKERS"] == "1")
+        assert ("-no-debugger" in cmd) == (env["MML_R4_XA_MARKERS"] == "0")
         assert "-bios" in cmd and cmd[cmd.index("-bios") + 1].endswith("Scph7001.bin")
         kw["log"].write_text(text if text is not None else (
             "r4-play: jingle-key frame=320 mask=0x000007\n"
@@ -238,3 +239,34 @@ def test_component_sidecar_is_validated_before_publication(world, monkeypatch, c
     else:
         assert destination.read_bytes() == b"old result"
         assert not (world / "build/pc/tap.parts").exists()
+
+
+@pytest.mark.parametrize("present", [False, True])
+def test_xa_marker_capture_requires_command_evidence(world, monkeypatch, capsys, present):
+    text = "r4-play: xa-sector frame=300\nr4-play: PASS frames=1200 game_seconds=20.000\n"
+    if present:
+        text += "r4-xa: command=0x1b cycle=5670759111 frame=197 pc=0x80078c9c \n"
+    calls = fake_run(monkeypatch, text)
+    assert play.main(["--headless", "--part", "door-xa", "--xa-markers"]) == (0 if present else 2)
+    assert "-interpreter" in calls[0][0] and "-dynarec" not in calls[0][0]
+    if present:
+        assert "mode=interpreter" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize('cycle,accepted', [(999, False), (1000, True), (677377000, False)])
+def test_marker_outside_sample_clock_preserves_previous_wav(world, monkeypatch, cycle, accepted):
+    destination = world / 'build/pc/marked.wav'
+    destination.write_bytes(b'previous result')
+
+    def run(cmd, cwd, env, **kw):
+        text = tap_fixture(cwd / 'spu.wav')
+        text += f'r4-xa: command=0x1b cycle={cycle} frame=1 pc=0x80078c9c \n'
+        text += 'r4-play: xa-sector frame=300\nr4-play: PASS frames=1200 game_seconds=20.000\n'
+        kw['log'].write_text(text)
+        return SimpleNamespace(returncode=0, timed_out=False, exception=None, seconds=1, bios='test')
+
+    monkeypatch.setattr(play.smoke, 'run_group', run)
+    assert play.main(['--headless', '--part', 'door-xa', '--xa-markers',
+                      '--spu-wav', 'build/pc/marked.wav']) == (0 if accepted else 2)
+    if not accepted:
+        assert destination.read_bytes() == b'previous result'
