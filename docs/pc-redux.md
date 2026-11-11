@@ -251,7 +251,9 @@ kept, the scenes acknowledged; R1, R2, R3, R5, R7, R8, R11, R12, R13, R16).
   flat tops and bottoms, slopes (w-1)/w, 1/2, 2/3, mirrored and upside-down shapes, slivers), 122,261 px of random quads (in
   Redux's triangle order, R16): 0 differ;
   colours of 37,113 Gouraud rows with dither off: the multiplied edge form 0 rows off, the stepped one (u/v's) 26, and the stepped
-  edge for u/v is the one that explains every UV row; 133,655 Gouraud pixels then 0 differ. The ±1000h floor: 12,947 px of
+  edge for u/v is the one that explains every UV row (the rows come from the 256 triangles and the 103 quads whose two triangles
+  do not overlap; 133,655 px, 0 differ). The whole Gouraud probe, 256 triangles and 256 quads (204,062 px drawn), differs in
+  0 px in Redux's triangle order; in psx-spx's (R16) the triangles still differ in 0 px and the quads in 18,770 (review fix). The ±1000h floor: 12,947 px of
   slivers (m within 1.5 px of the long edge) differ in 2 px without it; on 1,198 px of slivers with |longest| between 3000 and 5500,
   the floors 0FFFh and 1001h each leave 3 px, 0FC0h 134, 1010h 53, 1000h none. `longest` = 0 cannot be produced by Redux's probes
   (an area-0 triangle draws nothing); `gpu_soft` takes dx = 0 there (CHOICE). **Applied** (psx-spx is silent): every R9 scene of
