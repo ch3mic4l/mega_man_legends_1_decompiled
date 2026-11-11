@@ -1416,6 +1416,122 @@ static void sc_tq_15_gouraud_dither(void) { tex_grid(0x3C, 2, 0, 1, 38); }
 static void sc_tq_4_gouraud_dither(void) { tex_grid(0x3C, 0, 0, 1, 39); }
 static void sc_tt_15_gouraud(void) { tex_grid(0x34, 2, 0, 0, 40); }
 static void sc_tt_15_gouraud_dither(void) { tex_grid(0x34, 2, 0, 1, 40); }
+
+/* R9 probes (task r9rule1): a 15-bit "UV-ID" texture whose texel at (u, v) is u | v << 8 (0 becomes 1), so every pixel of a raw
+ * textured polygon shows the (u, v) it sampled. */
+static void load_uvid(void) {
+    u32 u, v;
+
+    for (v = 0; v < 256; v++) {
+        for (u = 0; u < 256; u++) {
+            tex_buf[v * 256 + u] = (u16)((u | (v << 8)) != 0u ? (u | (v << 8)) : 1u);
+        }
+    }
+    up(P15A_X, 0, 256, 256, tex_buf);
+}
+
+static void uvid_poly(u32 cmd, const s32 *x, const s32 *y) {
+    Poly p = {{0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}};
+    u32 i;
+
+    for (i = 0; i < 4; i++) {
+        p.x[i] = x[i];
+        p.y[i] = y[i];
+        p.u[i] = (u32)rr(0, 255);
+        p.v[i] = (u32)rr(0, 255);
+    }
+    poly(cmd, &p, 0, TP15A(0));
+}
+
+/* the side of the edge 1-2 that vertex k lies on (sign of the cross product) */
+static s32 side(const s32 *x, const s32 *y, int k) {
+    s32 c = (x[2] - x[1]) * (y[k] - y[1]) - (y[2] - y[1]) * (x[k] - x[1]);
+
+    return c > 0 ? 1 : (c < 0 ? -1 : 0);
+}
+
+/* random raw triangles and convex quads (two rows of 64 x 60 cells each; the quads' corners stay in their own quadrant) */
+static void sc_uvid_polys(void) {
+    s32 cx, cy;
+
+    seed(61);
+    env_tex(0);
+    load_uvid();
+    for (cy = 0; cy < 8; cy++) {
+        for (cx = 0; cx < 9; cx++) {
+            s32 ox = cx * 64, oy = cy * 60;
+            s32 x[4], y[4];
+
+            if ((cx + cy) & 1) {
+                x[0] = ox + rr(1, 62); y[0] = oy + rr(1, 58);
+                x[1] = ox + rr(1, 62); y[1] = oy + rr(1, 58);
+                x[2] = ox + rr(1, 62); y[2] = oy + rr(1, 58);
+                uvid_poly(0x25, x, y);
+            } else {
+                do {        /* convex: 0 and 3 on either side of the shared edge 1-2, so the triangle order (R16) cannot show */
+                    x[0] = ox + rr(1, 28);  y[0] = oy + rr(1, 27);
+                    x[1] = ox + rr(34, 62); y[1] = oy + rr(1, 27);
+                    x[2] = ox + rr(1, 28);  y[2] = oy + rr(32, 58);
+                    x[3] = ox + rr(34, 62); y[3] = oy + rr(32, 58);
+                } while (side(x, y, 0) * side(x, y, 3) >= 0);
+                uvid_poly(0x2D, x, y);
+            }
+        }
+    }
+}
+
+/* slivers: tall raw triangles whose middle vertex lies about 1/16 pixel off the long edge, so the row through it ("longest" in
+ * docs/pc-redux.md R9) is near the 1000h floor (kept when 3000 <= |longest| <= 5500, 16.16) */
+static void sc_uvid_slivers(void) {
+    s32 cx, cy;
+
+    seed(62);
+    env_tex(0);
+    load_uvid();
+    for (cy = 0; cy < 2; cy++) {
+        for (cx = 0; cx < 18; cx++) {
+            s32 x[4], y[4];
+
+            for (;;) {
+                s32 h = rr(30, 230), ty = cy * 240 + rr(1, 238 - h), tx = cx * 32 + rr(8, 24);
+                s32 by = ty + h, bx = tx + rr(-8, 8), my = ty + rr(1, h - 1);
+                s32 mx = tx + (s32)(((int64_t)(bx - tx) * (my - ty) * 2 + h) / (2 * h));
+                int64_t temp = (int64_t)(my - ty) * 65536 / h;
+                int64_t longest = temp * (bx - tx) + (int64_t)(tx - mx) * 65536;
+                int64_t mag = longest < 0 ? -longest : longest;
+
+                if (mag >= 3000 && mag <= 5500 && (int64_t)(mx - tx) * (by - ty) != (int64_t)(my - ty) * (bx - tx)) {
+                    x[0] = tx; y[0] = ty;
+                    x[1] = mx; y[1] = my;
+                    x[2] = bx; y[2] = by;
+                    break;
+                }
+            }
+            uvid_poly(0x25, x, y);
+        }
+    }
+}
+
+/* quads whose two triangles overlap (folded, bow-tie): Redux draws triangle 1-2-3 first and 0-1-2 over it (R16) */
+static void sc_uvid_quad_fold(void) {
+    s32 cx, cy;
+
+    seed(63);
+    env_tex(0);
+    load_uvid();
+    for (cy = 0; cy < 8; cy++) {
+        for (cx = 0; cx < 9; cx++) {
+            s32 ox = cx * 64, oy = cy * 60;
+            s32 x[4], y[4];
+
+            x[0] = ox + rr(1, 28);  y[0] = oy + rr(1, 27);
+            x[1] = ox + rr(34, 62); y[1] = oy + rr(1, 27);
+            x[2] = ox + rr(34, 62); y[2] = oy + rr(32, 58);   /* 0 and 3 on the same side of the diagonal 1-2 */
+            x[3] = ox + rr(1, 28);  y[3] = oy + rr(32, 58);
+            uvid_poly(0x2D, x, y);
+        }
+    }
+}
 /* R10 probe: a textured Gouraud quad (colour ramp 10h..F0h across 48 pixels, 1:1 15-bit texture, dither off) whose span is cut by
  * the draw area's left edge at 0, 1, 2 and 3 pixels from the quad's left edge. Redux colours the pixel pairs from the span's
  * first pixel (R10); this scene tells whether that is the first pixel inside the draw area or the first pixel of the unclipped
@@ -1831,6 +1947,9 @@ static const Sweep sweeps[] = {
     {"tex-quad-4-gouraud-dither", sc_tq_4_gouraud_dither, 64, 64},
     {"tex-tri-15-gouraud", sc_tt_15_gouraud, 64, 64},
     {"tex-tri-15-gouraud-dither", sc_tt_15_gouraud_dither, 64, 64},
+    {"tex-uvid-polys", sc_uvid_polys, NO_CELLS},
+    {"tex-uvid-slivers", sc_uvid_slivers, NO_CELLS},
+    {"tex-uvid-quad-fold", sc_uvid_quad_fold, NO_CELLS},
     {"tex-gouraud-clip", sc_tex_gouraud_clip, NO_CELLS},
     {"tex-quad-15-flat", sc_tq_15_flatcolor, 64, 64},
     {"tex-quad-8-flat-dither", sc_tq_8_flat_dither, 64, 64},

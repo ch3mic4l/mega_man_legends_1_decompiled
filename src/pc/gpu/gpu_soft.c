@@ -367,12 +367,23 @@ static void add_offset(Vtx *v) {
  * it is inside, or on an edge that is a top edge (horizontal, interior below) or a left edge (interior to its
  * right), never on a bottom or right edge. The two triangles of a quad therefore never draw a pixel of the shared
  * diagonal twice and never leave one out. Edge functions in 64 bits.
- * Interpolation (R9, copied from PCSX-Redux: psx-spx gives no rasterizer arithmetic): an attribute is linear in screen
- * space (no perspective correction: psx-spx, "Perspective (in-)correct Rendering") with a 16.16 fixed-point gradient
- * truncated towards zero, `dx = trunc(delta * 65536 / area)`, started at the first vertex plus one half:
- * value = (a0 * 65536 + 32768 + dx * (x - x0) + dy * (y - y0)) >> 16 (a floor), x0, y0 the first vertex of the triangle
- * as given (a clockwise one swaps its second and third, the first stays). A flat colour is exact. u and v ride in a[3],
- * a[4] whatever the shading mode: only the colours are flat in a flat polygon.
+ * Interpolation (R9, measured on PCSX-Redux as a black box: psx-spx gives no rasterizer arithmetic, only "linear
+ * interpolations"): an attribute is linear in screen space (no perspective correction: psx-spx, "Perspective (in-)correct
+ * Rendering"), in 16.16 fixed point. With the vertices sorted by y (t, m, b; h = b.y - t.y):
+ *   temp = trunc((m.y - t.y) * 65536 / h), longest = temp * (b.x - t.x) + (t.x - m.x) * 65536 (the row through m),
+ *   a longest of magnitude below 1000h is taken as +-1000h (its sign kept),
+ *   dx = trunc((temp * (b.a - t.a) + (t.a - m.a) * 65536) * 65536 / longest) (0 when longest is 0: CHOICE, unmeasured).
+ * Each row y starts on the left edge: the segment (p, q) of the left chain (t, m, b when m lies left of t-b, else t, b)
+ * with p.y <= y < q.y, n = y - p.y, hs = q.y - p.y:
+ *   xl = p.x * 65536 + trunc(n * (q.x - p.x) * 65536 / hs),
+ *   al = p.a * 65536 + n * trunc((q.a - p.a) * 65536 / hs) for u and v (a stepped edge),
+ *   al = p.a * 65536 + trunc(n * (q.a - p.a) * 65536 / hs) for the colours,
+ *   value(x) = floor((al + floor(dx * (x * 65536 - xl) / 65536) + 32768) / 65536).
+ * Fitted to Redux's output only (task r9rule1, docs/pc-redux.md R9): UV-ID textures give every pixel's (u, v), Gouraud
+ * scenes with dither off every pixel's 5-bit colours; each form above explains all probe rows and the other one does not.
+ * The gradient from the plane equation (trunc(delta * 65536 / area)) that this replaces missed ties.
+ * A flat colour is exact. u and v ride in a[3], a[4] whatever the shading mode: only the colours are flat in a flat
+ * polygon.
  * R10 (copied from PCSX-Redux): with dither off, a textured Gouraud polygon takes its colour once per pair of pixels,
  * `x_colour = x_first + ((x - x_first) & ~1)`, x_first the first pixel of the span on that row; with dither on, per pixel.
  * A span clipped by the draw area (or VRAM) starts at its first pixel inside the clip (measured with the scene
@@ -381,7 +392,11 @@ static void raster_tri(const Vtx *in0, const Vtx *in1, const Vtx *in2, const Sha
     Vtx v[3];
     int64_t area;
     int64_t dwdx[3], dwdy[3], w_start[3];
-    int64_t gx[NATTR], gy[NATTR];
+    int64_t gx[NATTR], al[NATTR];
+    int64_t temp, longest, xl;
+    const Vtx *s[3], *chain[3];
+    int nchain;
+    s32 height;
     int tl[3];
     s32 x0, y0, x1, y1, x, y;
     int k, i;
@@ -421,20 +436,65 @@ static void raster_tri(const Vtx *in0, const Vtx *in1, const Vtx *in2, const Sha
         w_start[k] = ex * (y0 - a->y) - ey * (x0 - a->x);
         tl[k] = ey < 0 || (ey == 0 && ex > 0);
     }
-    /* R9: the gradients of every interpolated attribute; the numerators are the plane through the three vertices */
-    for (i = 0; i < sh->nattr; i++) {
-        int64_t d1 = v[1].a[i] - v[0].a[i];
-        int64_t d2 = v[2].a[i] - v[0].a[i];
-        int64_t nx = d1 * (v[2].y - v[0].y) - d2 * (v[1].y - v[0].y);
-        int64_t ny = d2 * (v[1].x - v[0].x) - d1 * (v[2].x - v[0].x);
+    /* R9: the vertices sorted by y (stable), the x gradient of every attribute from the row through the middle vertex, and
+     * the left chain the rows start on */
+    s[0] = &v[0];
+    s[1] = &v[1];
+    s[2] = &v[2];
+    for (k = 1; k < 3; k++) {
+        for (i = k; i > 0 && s[i - 1]->y > s[i]->y; i--) {
+            const Vtx *t = s[i];
 
-        gx[i] = nx * 65536 / area;      /* C division: towards zero */
-        gy[i] = ny * 65536 / area;
+            s[i] = s[i - 1];
+            s[i - 1] = t;
+        }
+    }
+    height = s[2]->y - s[0]->y;
+    temp = (int64_t)(s[1]->y - s[0]->y) * 65536 / height;
+    longest = temp * (s[2]->x - s[0]->x) + (int64_t)(s[0]->x - s[1]->x) * 65536;
+    if (longest != 0 && longest > -0x1000 && longest < 0x1000) {
+        longest = longest > 0 ? 0x1000 : -0x1000;       /* a row narrower than 1/16 pixel counts as 1/16 */
+    }
+    for (i = 0; i < sh->nattr; i++) {
+        int64_t num = temp * (s[2]->a[i] - s[0]->a[i]) + (int64_t)(s[0]->a[i] - s[1]->a[i]) * 65536;
+
+        gx[i] = longest != 0 ? num * 65536 / longest : 0;      /* C division: towards zero */
+    }
+    chain[0] = s[0];
+    if ((int64_t)s[1]->x * height < (int64_t)s[0]->x * height + (int64_t)(s[2]->x - s[0]->x) * (s[1]->y - s[0]->y)) {
+        chain[1] = s[1];
+        chain[2] = s[2];
+        nchain = 3;
+    } else {
+        chain[1] = s[2];
+        nchain = 2;
     }
     pairs = sh->textured && sh->gouraud && !sh->dither;
     for (y = y0; y <= y1; y++) {
         int first = 1, next_inside;
         s32 x_first = 0;
+        const Vtx *p = NULL, *q = NULL;
+
+        /* R9: the row's start on its segment of the left chain (no segment: the row draws no pixel) */
+        for (k = 0; k + 1 < nchain; k++) {
+            if (chain[k]->y <= y && y < chain[k + 1]->y) {
+                p = chain[k];
+                q = chain[k + 1];
+            }
+        }
+        if (p == NULL) {
+            continue;
+        }
+        xl = (int64_t)p->x * 65536 + (int64_t)(y - p->y) * (q->x - p->x) * 65536 / (q->y - p->y);
+        for (i = 0; i < sh->nattr; i++) {
+            int64_t delta = (int64_t)(q->a[i] - p->a[i]) * 65536;
+
+            if (i < NATTR_RGB) {
+                al[i] = (int64_t)p->a[i] * 65536 + (y - p->y) * delta / (q->y - p->y);
+            } else {
+                al[i] = (int64_t)p->a[i] * 65536 + (y - p->y) * (delta / (q->y - p->y));
+            }
+        }
 
         for (x = x0; x <= x1; x++) {
             s32 attr[NATTR];
@@ -457,7 +517,7 @@ static void raster_tri(const Vtx *in0, const Vtx *in1, const Vtx *in2, const Sha
             for (i = 0; i < sh->nattr; i++) {
                 if (sh->gouraud || i >= NATTR_RGB) {
                     s32 xs = (pairs && i < NATTR_RGB) ? x_first + ((x - x_first) & ~1) : x;
-                    int64_t val = (int64_t)v[0].a[i] * 65536 + 32768 + gx[i] * (xs - v[0].x) + gy[i] * (y - v[0].y);
+                    int64_t val = al[i] + floor_div(gx[i] * ((int64_t)xs * 65536 - xl), 65536) + 32768;
 
                     attr[i] = (s32)floor_div(val, 65536);
                 } else {
@@ -602,7 +662,9 @@ static void exec_polygon(const u32 *w) {
     }
     /* CHOICE: a quad is the triangles 0,1,2 and 1,2,3 and each is size-checked on its own three edges (psx-spx: edges
      * longer than 1023 x 511 are not drawn; vertices 0 and 3 of a quad are never compared), so one oversize triangle
-     * does not take the other with it */
+     * does not take the other with it (Redux drops the whole quad: measured in task r9rule1, not applied). The order
+     * 0,1,2 then 1,2,3 is psx-spx's ("the first consisting of vertices 1,2,3, and the second of vertices 2,3,4"); Redux
+     * draws 1,2,3 first, which shows where the two triangles overlap (R16, kept as psx-spx) */
     if (big0) {
         g.stats.dropped_size++;
     } else {

@@ -1445,22 +1445,24 @@ static void test_measured_rules(void) {
     CHECK(px(2, 1) == GRAY5(31) && px(2, 2) == GRAY5(23) && px(2, 3) == GRAY5(15) && px(2, 4) == GRAY5(7) && px(2, 5) == 0
           && count_all() == 4);
 
-    /* R9 colour stepping: the gradient is trunc(delta * 65536 / area) and the value (c0 * 65536 + 32768 + gx * x) >> 16. A grey
-     * triangle (0,0) 07h, (6,0) 08h, (0,6) 07h: area 36, nx = 1 * 6, gx = trunc(6 * 65536 / 36) = 10922 (10922.67), gy = 0.
-     * Row 0: 32768 + 10922 x = 32768, 43690, 54612, 65534, 76456, 87378 for x = 0..5: / 65536 = 0, 0, 0, 0 (65534 is just under
-     * 1: the exact tie 7.5 that a round-half-up rounds to 8), 1, 1: the channels 7, 7, 7, 7, 8, 8, so 5-bit 0, 0, 0, 0, 1, 1. */
+    /* R9 colour stepping (gpu_soft.c raster_tri): the x gradient comes from the row through the middle vertex,
+     * dx = trunc((temp * (b - t) + (t - m) * 65536) * 65536 / longest), and the value floor(start + dx * x + 32768) >> 16. A grey
+     * triangle (0,0) 07h, (6,0) 08h, (0,6) 07h: top (0,0), middle (6,0), temp = 0, longest = -6 * 65536, dx = trunc(65536 / 6) = 10922
+     * (10922.67). Row 0 starts at (0,0) on the left edge: 32768 + 10922 x = 32768, 43690, 54612, 65534, 76456, 87378 for x = 0..5:
+     * / 65536 = 0, 0, 0, 0 (65534 is just under 1: the exact tie 7.5 that a round-half-up rounds to 8), 1, 1: the channels
+     * 7, 7, 7, 7, 8, 8, so 5-bit 0, 0, 0, 0, 1, 1. */
     setup();
     GP0(CMD(0x30, RGB(7, 7, 7)), XY(0, 0), RGB(8, 8, 8), XY(6, 0), RGB(7, 7, 7), XY(0, 6));
     CHECK(count_in(0, 0, 6, 1) == 2 && px(4, 0) == GRAY5(1) && px(5, 0) == GRAY5(1) && px(3, 0) == 0);
-    /* R9, a falling ramp: (0,0) 08h, (6,0) 07h, (0,6) 08h: gx = -10922 (truncated towards zero; a floor would give -10923).
+    /* R9, a falling ramp: (0,0) 08h, (6,0) 07h, (0,6) 08h: dx = -10922 (truncated towards zero; a floor would give -10923).
      * 8 * 65536 + 32768 - 10922 x = 557056, 546134, 535212, 524290 (x = 3: 8.00003, a floor of the gradient would give 524287, 7),
      * 513368, 502446 for x = 0..5 -> 8, 8, 8, 8, 7, 7: 5-bit 1, 1, 1, 1, 0, 0 */
     setup();
     GP0(CMD(0x30, RGB(8, 8, 8)), XY(0, 0), RGB(7, 7, 7), XY(6, 0), RGB(8, 8, 8), XY(0, 6));
     CHECK(count_in(0, 0, 6, 1) == 4 && px(3, 0) == GRAY5(1) && px(4, 0) == 0 && px(5, 0) == 0);
     /* R9 for u: a raw triangle (100,100) u 0, (106,100) u 1, (100,106) v 6 with the 16 x 16 test texture: u(x) = (32768 + 10922 x) >> 16
-     * = 0, 0, 0, 0, 1, 1 for x = 0..5 (x = 3 is the tie again), v(y) = (32768 + 65536 y) >> 16 = y (gy = 36 * 65536 / 36), and
-     * the pixels with x + y < 6 are drawn */
+     * = 0, 0, 0, 0, 1, 1 for x = 0..5 (x = 3 is the tie again), v(y) = (32768 + 65536 y) >> 16 = y (the left edge steps v by
+     * trunc(6 * 65536 / 6) a row), and the pixels with x + y < 6 are drawn */
     setup();
     upload_tex15(192, 0);
     GP0(CMD(0x25, 0), XY(100, 100), UV(0, 0, 0), XY(106, 100), UV(1, 0, PAGE(3, 0, 0, 2)), XY(100, 106), UV(0, 6, 0));
