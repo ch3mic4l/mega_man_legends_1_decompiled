@@ -115,13 +115,13 @@ void func_80100804(TitleCtl *h) {
         r = PS1_P(StgRec, D_8012BE94);
         r->f03 = 1;
         r->f04 = 3;
-        *(u32 *)((u8 *)r + 0x8) = 0; /* PS1-layout: a word over f08..f0B */
-        *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
+        STG_SET_BYTE_QUAD(r->f08, r->f09, r->state, r->f0B, 0, 0, 0, 0); /* a word over f08..f0B */
+        STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0); /* a word over f0C..f0F */
         r = PS1_P(StgRec, D_8012BE98);
         r->f04 = 3;
         r->f03 = 0;
-        *(u32 *)((u8 *)r + 0x8) = 0; /* PS1-layout: a word over f08..f0B */
-        *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
+        STG_SET_BYTE_QUAD(r->f08, r->f09, r->state, r->f0B, 0, 0, 0, 0); /* a word over f08..f0B */
+        STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0); /* a word over f0C..f0F */
         stg->f04 = 2;
         break;
     case 2:
@@ -486,7 +486,7 @@ void func_8010130C(StgRec *r) {
         D_8012BECC = *(u32 *)((u8 *)r + 0x28); /* PS1-layout */
         r->state = 0;
         r->f0B = 0;
-        *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
+        STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0); /* a word over f0C..f0F */
         r->f05 += 1;
     case 1:
         if (func_80042238((u8 *)pl) != 0) {

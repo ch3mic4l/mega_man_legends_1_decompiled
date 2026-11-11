@@ -1,6 +1,6 @@
 /* The sound output (src/pc/runtime/wav_out.h, src/pc/sdl/audio.h; docs/pc-port.md, "Sound output (D9 S7)"): the WAV header
  * against bytes written out by hand, the WAV's length after the sound clock's vblanks, the sizes patched on close, a write
- * error and the size limit (the caller runs on), the --audio-wav path rule, and the device queue's cap on SDL's dummy driver
+ * error and the size limit (the caller runs on), the null output of --no-audio, the --audio-wav path rule, and the device queue's cap on SDL's dummy driver
  * (a put never waits). Synthetic: silence and counted ramps; the test WAVs live in build/selftest-audio/ and are removed. */
 #include "selftest_cases.h"
 
@@ -180,6 +180,29 @@ static void test_length(void) {
         CHECK(bad == 0);
     }
     unlink(path);
+}
+
+/* The null output (pc_game --no-audio): neither a device nor a WAV, yet installed it takes the same frames and the same sequencer
+ * ticks over 60 vblanks as a WAV output does (test_length's 735 frames a vblank), and its close prints nothing and returns 0. */
+static void test_null_output(void) {
+    PcAudioOut *out = pc_audio_open_null();
+    PcAudioStats s;
+
+    CHECK(out != NULL);
+    if (out == NULL) {
+        return;
+    }
+    CHECK(pc_audio_wav(out) == NULL);
+    fresh_clock();
+    pc_audio_install(out);
+    pc_clock_advance(60u * PC_CLOCK_VBLANK_TICKS);
+    pc_sound_sync();
+    s = pc_audio_stats(out);
+    CHECK(s.frames_in == 60u * 735u && pc_sound_frames() == 60u * 735u);
+    CHECK(pc_sound_seq_ticks() == 60u);
+    CHECK(s.frames_device == 0u && s.dropped == 0u && s.device == 0 && s.queued_bytes == 0u);
+    CHECK(pc_audio_close(out, 0) == 0);
+    pc_sound_set_sink(NULL);
 }
 
 /* The sizes are written on close: a header zeroed behind the writer's back is whole again after pc_wav_close. */
@@ -557,6 +580,7 @@ void selftest_audio_out(SelftestCheckFn check) {
     CHECK(mkdir(dir, 0777) == 0 || errno == EEXIST);
     test_header();
     test_length();
+    test_null_output();
     test_patch_on_close();
     test_error_and_limit();
     test_path_rule();

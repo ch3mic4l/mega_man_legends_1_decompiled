@@ -64,6 +64,10 @@ void pc_sound_set_sink(const PcSoundSink *sink);
 void pc_sound_reset(void);
 /* Render up to the current tick. */
 void pc_sound_sync(void);
+/* An observer that runs at every sequencer tick (with a sink installed), before the sink's seq_tick: the frames up to that
+ * vblank are rendered, the tick's key writes not yet made. NULL (the default) turns it off. pc_game --spu-snaps (D9 S20) reads
+ * the reverb work area there; it only reads, so neither the sound nor the clock changes. */
+void pc_sound_set_tick_observer(void (*observer)(void));
 /* 44,100 Hz stereo CD audio in: sync, then the sink's cd_input. */
 void pc_sound_cd_input(const s16 *lr, u32 nframes);
 

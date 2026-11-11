@@ -1,0 +1,143 @@
+# How far the PC build plays (m7-pcplay1, 2026-11-11)
+
+A survey toward release 1.0 (the base game on PC: M10 "full playthrough on Linux", M11 Windows). It measures how far
+`build/pc/pc_game` gets today, headless, with scripted input, and says what stopped it at each point. The tree is lane6 at
+`c7d083b35` (master merged 2026-11-11). Every run's output stays under `build/pc/play/` (pictures, logs and WAVs are local files
+and never committed).
+
+**In short.** The PC build plays everything a script has reached so far. That is the title, the menus, New Game, the first
+ruin's tutorial, three fights, two local doors and the transfer door into **area 2 of the first ruin (stage 0)**, plus death,
+GAME OVER and the return to the title. The longest run is Jev's 483,262 passes (about 1M frames) in area 1, and it has no stop.
+Every game function in main and in all 44 overlays is C now (the closure has **0 asm stubs**; only `PCopen`/`PCread`/`PCclose`,
+the PC-debug file calls, are library stubs). So a run can no longer end at a `pc_missing_func`; what is left are behaviour bugs, and
+none showed on the way. **The furthest point is area 2 of stage 0. What stops the survey there is not a PC bug but a missing route:**
+nobody knows the way on (no recording goes further, and Jev never presses CIRCLE, which opens the doors).
+
+**m7-pcplay2 update (2026-11-11, lane6).** P2 is fixed: `--no-audio` installs a null sound sink, so a headless death reaches
+GAME OVER and the title (row 13). P1 has a route maker, `tools/pc/doorroute.py` (the door table decoded at run time, the walker
+with jumps). It climbs area 2's two platforms (CROSS jumps: Roll says "Huh? A platform? Try jumping up on it...") to the second
+door's height and column, (-59, -385, 14543), 1,073 units short of the door's point (-256, -384, 15616). There a wall drawn
+with garbage texels closes the corridor (`config/pc_play_area2_barrier.press`; row 10, P5). The first ruin is not left yet.
+
+## Milestones
+
+| # | milestone | reached | evidence (under `build/pc/play/`) | problem | suggested fix task |
+|---|---|---|---|---|---|
+| 1 | boot, intro, title ("PRESS START BUTTON") | Y | R5 route (`r5.log`): stage 1 / window 0x14 at pass 143; `r5-title.png` | none | none |
+| 2 | title menu, Options screen, cancel back | Y | R5 route, `cd:9+600 CROSS`; `r5-menu.png`, `r5-options.png` (Turn / Free Look / Sound / Map / Lock-On) | none | none |
+| 3 | New Game, then the first ruin (stage 0, window 0x13) | Y | `r5.log`: window 0x13 at pass 4350, player at (2822, -4833), hp 80; `r5-stage.png` (corridor, HUD, map) | none | none |
+| 4 | the first tutorial window and its "read again?" question | Y | `walker-walk3.log` passes 781-1351 (CROSS pages, RIGHT then CROSS on the question) | none | none |
+| 5 | pause screen (START) and back | Y | R5 `cd:14+5700 START`, `cd:15+300 START`; `r5-pause.png` (Normal Items ... Close, LIFE, ZENNY 0, TIME) | none | none |
+| 6 | soft reset (SELECT+START held), attract demo, title, a second New Game | Y | `r5.log`: stage 7 / window 0x1A (attract) at pass 12106, title at 14721, stage 0 again at 18689 (cd 27); 40,000 passes, all 17 presses down | none | none |
+| 7 | the first fights (R2 lock-on, SQUARE buster) | Y | `walker-walk3.log`, legs 2, 5, 6, 17, 19, 21, 22; hp 80 -> 70, the route goes on | which enemies died is not checked (no field for it) | none |
+| 8 | the two local doors of area 1 (CIRCLE at the door) | Y | `walker-walk3.log`: through z -9472 after CIRCLE at (-376, -9505), through z -8448 after CIRCLE at (-239, -8513) | none | none |
+| 9 | the transfer door, area 1 -> area 2 | Y | `config/pc_play_area2.press` replayed (`verify.jev`): gmode 2 and z 6272 at pass 3900, cd 36, area 2 at pass 4350 | none | none |
+| 10 | area 2 explored | partly | pcplay1: `walker-ex1..4.log` (4 seeds, 6,000 random d-pad legs each, CIRCLE on every wall bump, to pass ~40,400): 20-21 cells, x -1536..1023, z 5632..8703, no jump. pcplay2 (`route/`): `doorroute.py walk` toward the second door (the door table's (-256, -384, 15616), angle 2048, a transfer to area 3 at (-256, -385, -1920)) jumps the platforms at z 8704 and 11776 and reaches (-59, -385, 14543) at pass 6560 (`config/pc_play_area2_barrier.press`, replayed: all 687 presses, the same state). Four EXPLORE seeds from there (1, 2, 4, 5; 3,000 legs each: CIRCLE, a jump and a shot at each bump; 41-85 cells, west to x -6351), and an earlier seed-3 run of a buggier walker (13 cells, a Reaverbot alert at (-2053, 13857)), never pass z 14543; no stop, no crash | the corridor to the second door is closed at z 14592 by a wall drawn with garbage texels (`route/w2-a.png`, `w2-b.png`): whether it is a gate the game opens (an event not found) or a PC bug is not known | P1, P5 |
+| 11 | leaving the first ruin (the stage change), then Kattelox Island | N | none | area 2's second door not reached (row 10). Areas 3 and 4 of stage 0 have empty door lists, so the way out of the ruin past area 3 is not a door of the table (an event or a trigger of another type) | P1, P5 |
+| 12 | long play | Y | Jev loop `0058-jev` (`/home/chris/MML1-jev/build/pc/jev/loop/0058-jev/script.txt`, 80,176 presses) replayed on this tree (`jev58.jev`): 483,262 passes, end state equal to the recorded one (x -161, z -9407, hp 80), 880 s | stays in area 1 | none |
+| 13 | death, GAME OVER, back to the title | Y | `die-wav.log` (`--audio-wav`): hp 0 at pass ~2190 standing in the first fight, main state 9, `seq 0/0 playing` at 2765, state 9 step 6 at 2797, attract (stage 7) at 3829, title at 6453. pcplay2: `die2-null.log` (`--no-audio`, the null sink) and `die2-wav.log` (`--audio-wav`, same tree): the same state trace (attract at 3829, title at 6453), Jev state logs equal line for line (182 lines every 50 passes, `rand_calls` included), the same audio counters (13,338,005 frames over 18,147 vblanks). With neither flag the run still stays in state 9 (`die2-none.log`, gmode 9 at pass 9001) | none (P2 fixed by m7-pcplay2) | none |
+| 14 | Continue from a memory card | Y | `stages/sN.log`: the six Continue presses load the card made by `--save-at` and its stage | none | none |
+| 15 | every stage overlay loads and runs (forged cards, stages 0-30) | partly | `sweep/all.txt` (`tools/pc/ssweep.sh N`, 20,000 frames): 31 of 31 run to the frame bound, no stop. `stages/sN.log` + `--trace-state`: each loads its own window (0x13 + N); `sheet-b.png` (pass 19,000 of each). Stage 31 aborts (`pc_ps1_fn: R4: 0x00030054`): past the game's stage table, a forged-card artifact | the forged card keeps stage 0's start position, so in most stages the player falls in a void (arms up, black screen); stage 3 places the player itself (forest), stage 6 shows a room with NPCs. This proves the overlays run, not that the stages play | P3 |
+| 16 | the game's own save (in-game save point) | N | none | not reached: no save point in the first ruin. The save/load screens are covered by the T9 card harness (`docs/pc-card-t9.md`) | P1 |
+| 17 | pictures against Redux on the play path | partly | title/menu/options/stage/pause pictures look right by eye; area 2's arrival picture (`a2-1.png`) shows the room with the left half black | not compared: Redux does not follow a closed-loop walk script (it ends at (-306, -12255) in area 1, `redux-walk3/`), because the PC's one-pass CD-finish lag shifts `rand()` (`docs/emulator.md`, m7-jevdiv) | P4 |
+| 18 | sound | Y (by ear) | user check 2026-11-10 (`docs/pc-port.md`, "Listening list"): menu SE, stage score, XA door scene, game-over jingle sound good | reverb not yet measured against Redux | none here (D9 tasks) |
+| 19 | play with keyboard in a window | Y (old build) | the user played `pc_game --window` to the second door of area 1 on 2026-10-18 (`docs/emulator.md`, "The user's route on both backends") | not repeated on this tree (needs the user) | none |
+
+## Problems, the most blocking first
+
+1. **P1: no route past area 2 of the first ruin (size M).** *pcplay2:* option 2 is done (`tools/pc/doorroute.py`) and stops at
+   the barrier of P5; option 3 (the user's recording) would show whether the game opens it and how. Everything after area 2 is unmeasured. Without a route
+   to the stage change, the rest of the game (Kattelox, the other ruins, the save points, the bosses) can't be surveyed. Jev
+   played 480k passes and never left area 1, because its options have no CIRCLE: the doors open with CIRCLE when the player
+   stands against them (this survey's walker opened all three). Fix tasks, any of them:
+   - (S) give `jev_agent` a "use / open" option (CIRCLE) and let the free deciders press it at a wall. The explore walker
+     shows the cost: four seeds found the way back to area 1 but not the second door.
+   - (M) a door-table route maker: decode stage 0's `Stg_ent` lists (`D_8011AC40[area]`, the entry format in
+     `docs/emulator.md`, "Where an exit is") into waypoints with each door's angle, and feed them to the walker. Facts only,
+     nothing from the disc committed.
+   - (M, the user's) record the first ruin end to end with `jev_play.py record --backend pc --window`, the way the 2026-10-18
+     route was made. A recording on the PC replays exactly on the PC.
+2. **P2, fixed by m7-pcplay2: headless GAME OVER needs a sound sink (size S).** `--no-audio` runs (every Jev and sweep run) hang in main state 9 after
+   a death. A null sink that ticks the sound clock (the follow-up named in `docs/pc-port.md`, "Game-over jingle") makes deaths
+   and their continues testable without a 1 GB WAV.
+3. **P3: the forged-stage sweep proves loading only (size M).** A card made with `--save-stage N` keeps stage 0's start
+   position and New Game's entry, so most stages show the player falling through a void. Cards made in each stage by real
+   play (after P1), or a `--save-entry` per stage that names that stage's own spawn, would make each stage's first area
+   playable from a card.
+4. **P4: no same-moment Redux pictures past the first fight (size M).** A closed-loop script made on the PC diverges on Redux
+   (the CD-finish lag of `docs/pc-port.md`, "Boot-rung RAM comparison", Timing). Either remove the lag, or make the moments on
+   Redux first (a route recorded on Redux, as the user's was) and add them to `config/pc_frame_moments.yaml`. Until then area 2's
+   black left half (`a2-1.png`) is unverified.
+5. **P5: the barrier in area 2 (size S to M; new in m7-pcplay2).** At z 14592, between the player at (-59, -385, 14543) and area
+   2's second door, a wall drawn with garbage texels closes the corridor (`route/w2-a.png`, `w2-b.png`). Next: replay
+   `config/pc_play_area2_barrier.press` on Redux (it follows a PC script only to the first fight, P4) or record the way there on
+   Redux, and compare the picture; read which object owns that wall (its state byte, what opens it). A PC texture or object
+   bug here would be the first behaviour bug on the play path.
+6. **Tooling note (size S).** This worktree's `bin/pcsx-redux/pcsx-redux` (built 2026-09-27) no longer starts on the Ubuntu
+   26.04 host (`libcapstone.so.4`, `libavcodec.so.60` ... not found); `~/MML1`'s (rebuilt 2026-11-05) works and was used here.
+   `make redux` in each lane worktree, or one shared binary.
+
+## How to reproduce
+
+Build: `make pc-game`. Every run writes under `build/pc/play/` (make it first). The walker and the montage tool are local
+helpers kept in `.team/pcplay1/` (gitignored): `walker.py ROUTE.json OUTDIR --preamble FILE` drives `pc_game` live through
+`tools/pc/jev_pcrun.py` (no network) along waypoints (`routes/area1.json`, `explore1..4.json`, `die.json`).
+
+```
+# 1-6: the front end, pause, soft reset, attract, second New Game (40,000 passes, about 90 s)
+.venv/bin/python tools/pc/game_run.py --timeout 1500 --log build/pc/play/r5.log --press-file config/pc_r5_bgm.press \
+    --trace-state --frames 40000 -- --no-audio --jev-log build/pc/play/r5.jev --jev-step 60
+# 7-9: New Game to area 2 (4,400 passes, a few seconds); area 2 at pass 3900
+.venv/bin/python tools/pc/game_run.py --press-file config/pc_play_area2.press --frames 4400 --timeout 300 \
+    --log build/pc/play/verify.log -- --no-audio --jev-log build/pc/play/verify.jev --jev-step 50
+# 12: Jev's longest run (880 s)
+.venv/bin/python tools/pc/game_run.py --timeout 3000 --log build/pc/play/jev58.log \
+    --press-file /home/chris/MML1-jev/build/pc/jev/loop/0058-jev/script.txt --frames 483262 -- --no-audio \
+    --jev-log build/pc/play/jev58.jev --jev-step 600
+# 10: the four area-2 explorations (seeds 1-4; each route ends after its 6,000 random legs at pass 40,429, before the --end-pass
+# bound). Each writes build/pc/play/exN/{script.txt,probe.log,pc_game.log} and build/pc/play/walker-exN.log (the walker's own
+# log name follows the out directory's name)
+for N in 1 2 3 4; do
+    .venv/bin/python .team/pcplay1/walker.py .team/pcplay1/routes/explore$N.json build/pc/play/ex$N \
+        --preamble .team/pcplay1/routes/pre751.txt --end-pass 45000 --timeout 3000
+done
+# 10, replayed without the walker: the recorded presses of seed N, with the state trace
+.venv/bin/python tools/pc/game_run.py --press-file build/pc/play/ex1/script.txt --frames 40500 --timeout 1500 \
+    --log build/pc/play/ex1-replay.log --trace-state -- --no-audio --jev-log build/pc/play/ex1-replay.jev --jev-step 600
+# 13: death and GAME OVER (config/pc_play_death.press), with the null sink of --no-audio, then with a WAV sink
+.venv/bin/python tools/pc/game_run.py --timeout 900 --log build/pc/play/die2-null.log --press-file config/pc_play_death.press \
+    --trace-state --frames 9000 -- --no-audio --jev-log build/pc/play/die2-null.jev --jev-step 50
+.venv/bin/python tools/pc/game_run.py --timeout 900 --log build/pc/play/die2-wav.log --press-file config/pc_play_death.press \
+    --trace-state --frames 9000 -- --audio-wav build/pc/play/die2-wav.wav --jev-log build/pc/play/die2-wav.jev --jev-step 50
+# 10 (pcplay2): the door table, the plan for area 2's second door, the walk (to pass 14000), the replay of the committed result,
+# and one EXPLORE seed N from the barrier (pre-w2-6560.press = config/pc_play_area2_barrier.press)
+mkdir -p build/pc/play/route && R=build/pc/play/route
+.venv/bin/python tools/pc/doorroute.py decode > $R/st00-doors.json
+.venv/bin/python tools/pc/doorroute.py plan $R/st00-doors.json --area 2 --door 1 > $R/a2d1.json
+.venv/bin/python tools/pc/doorroute.py walk $R/a2d1.json $R/w2 --preamble config/pc_play_area2.press --from-pass 4400 \
+    --end-pass 14000 --no-fight
+.venv/bin/python tools/pc/game_run.py --press-file config/pc_play_area2_barrier.press --frames 6600 --timeout 300 \
+    --log $R/barrier-replay.log -- --no-audio --jev-log $R/barrier-replay.jev --jev-step 20
+N=1; echo "[{\"x\":0,\"z\":0,\"r\":100000,\"act\":\"EXPLORE\",\"n\":3000,\"seed\":$N}]" > $R/ex$N.json
+.venv/bin/python tools/pc/doorroute.py walk $R/ex$N.json $R/x$N --preamble config/pc_play_area2_barrier.press \
+    --from-pass 6560 --end-pass 30000
+# 15: the stage sweep, 8 at a time (cards in build/pc/cards/up61sN.mcd; each worker's output in build/pc/play/sweep/ssN.out),
+# one line a stage in sweep/all.txt
+export SSWEEP_OUT=build/pc/play/sweep
+mkdir -p "$SSWEEP_OUT"
+seq 0 31 | xargs -P 8 -I{} bash tools/pc/ssweep.sh {} 20000 600 > "$SSWEEP_OUT/all.txt" 2>&1
+sort -t' ' -k2,2n "$SSWEEP_OUT/all.txt"
+# 15, then a traced Continue per stage from the card the sweep made: stages/sN.log (window per --trace-state), two pictures
+# (sN-a.png at pass 9000, sN-b.png at pass 19000; sheet-b.png is the montage of the -b ones) and sN.jev
+mkdir -p build/pc/play/stages
+for N in $(seq 0 30); do
+    O=build/pc/play/stages
+    nice .venv/bin/python tools/pc/game_run.py --card1 "build/pc/cards/up61s$N.mcd" --card1-scratch --press cd:9+400 START \
+        --press cd:9+700 DOWN --press cd:9+800 CROSS --press cd:9+1100 CROSS --press cd:9+1300 CROSS --press cd:9+1500 CROSS \
+        --trace-state --log $O/s$N.log --frames 20000 --timeout 600 -- --no-audio --dump-at pass:9000 $O/s$N-a.png \
+        --dump-at pass:19000 $O/s$N-b.png --jev-log $O/s$N.jev --jev-step 1000 > $O/s$N.out 2>&1
+done
+```
+
+`config/pc_play_area2.press` (387 presses) and `config/pc_play_death.press` (63) hold button timings only: the user's six title presses, then the walker's
+presses. Their headers say how they were made.

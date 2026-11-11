@@ -10,9 +10,10 @@
  *   - r+0x364 := 0x14, r+0x365 := 0, r+0x366 ^= 1; when h(0x358) <= 0 and h(0x35A) <= 0 (both): r+0x366 := 0xFF.
  *
  * Expectations. `model()` replays that on a copy of the fixture image (the record, the piece, the effect record and the player record; the rest of ps1ram must stay as it was) and logs the callee
- * calls; the C runs with **recording doubles** (wraps.h; test doubles of pc_functest only) for func_80031518 (ft_hook_func_80031518), func_8001A050, func_8002FFC4 (this one also leaves
- * the case's position in p+0x14, so the later reads see a changed position) and func_80031618 (ft_hook_debris, FTG_31618); the call logs (kind and arguments, a pointer as its RAM offset) and the
- * whole image must be equal. func_80030EE8 runs for real in both (a pure aiming function with its own place in the main lib); func_800302E4 runs for real in the C only: its result is unused
+ * calls; the C runs with **recording doubles** (wraps.h; test doubles of pc_functest only) for func_80031518 (ft_hook_func_80031518), func_8001A050, func_8002FFC4 (this one logs and then runs
+ * the real callee, so the later reads see the moved position) and func_80031618 (ft_hook_debris, FTG_31618); the call logs (kind and arguments, a pointer as its RAM offset) and the
+ * whole image must be equal. func_80030EE8 and func_8002FFC4 (with its func_80030150, which indexes both array arguments [0..2])
+ * run for real in both (pure main-lib functions with their own places); func_800302E4 runs for real in the C only: its result is unused
  * and it writes nothing, so the test cannot see its arguments. The two pools are independent: a case may hand out the effect with no piece, and then the effect's position is
  * read from low RAM (the fixture puts distinct literals at 0x14/0x16/0x18). Model-only controls: each flawed copy of the model must
  * differ from the asm model on at least three cases (see FLAW below). */
@@ -32,6 +33,7 @@
 
 void st19__St19_fire_muzzle(StgRec *arg0);
 void func_80030EE8(u8 *obj, StgPos *to, s32 spd);
+void __real_func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c); /* the real callee behind the wraps.c wrap */
 
 #define REC 0x001F0000u
 #define PIECE 0x001F2000u
@@ -65,7 +67,6 @@ typedef struct {
     s16 vec[11][3];
     s16 plpos[3];
     s16 plc4[3];
-    s16 after[3];  /* what func_8002FFC4 leaves in p+0x14 */
     s16 low[3];    /* the halfwords at RAM 0x14/0x16/0x18, read when there is no piece */
     int piece;     /* the piece record is handed out */
     int fx;        /* the effect record is handed out */
@@ -190,9 +191,8 @@ static void model(u8 *img, const Case *c, int flaw, Log *l) {
             ang &= 0xFFF;
         }
         log_call(l, K_MOVE, PIECE + 0x14, PIECE + 0x1C, (s32)ang, flaw == 16 ? 0x771 : 0x770, 0, 0);
-        for (i = 0; i < 3; i++) {
-            wr16(p + 0x14 + 2 * (u32)i, (u32)c->after[i]); /* PS1-layout */
-        }
+        /* PS1-layout: test-side views of the piece's position (three halfwords at 0x14) and 16.16 position (three words at 0x1C) */
+        __real_func_8002FFC4((s16 *)(p + 0x14), (s32 *)(p + 0x1C), (s32)ang, flaw == 16 ? 0x771 : 0x770, 0, 0);
         /* PS1-layout: test-side byte views of the record */
         memcpy(pl + 0xC4, pl + 0x14, flaw == 17 ? 4 : 6);
         func_80030EE8(p, (StgPos *)(pl + 0xC4), flaw == 18 ? 0x61 : 0x62); /* PS1-layout */
@@ -228,13 +228,11 @@ static void h_sound(s16 id, void *pos) {
     log_call(g_log, K_SOUND, id, (u8 *)pos - ps1ram, 0, 0, 0, 0);
 }
 
+/* logs the call, then runs the real movement step (func_8002FFC4 -> Offset_rotate_y, func_80030150), which reads and writes the
+ * piece's three 16.16 words and three halfwords through the array arguments */
 static void h_move(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 cc) {
-    int i;
-
     log_call(g_log, K_MOVE, (u8 *)pos - ps1ram, (u8 *)fix - ps1ram, ang, a, b, cc);
-    for (i = 0; i < 3; i++) {
-        wr16((u8 *)pos + 2 * i, (u32)g_c->after[i]); /* PS1-layout */
-    }
+    __real_func_8002FFC4(pos, fix, ang, a, b, cc);
 }
 
 static long long h_debris(int kind, long long a, long long b, long long c) {
@@ -299,7 +297,6 @@ void functest_st19_St19_fire_muzzle(void) {
         for (i = 0; i < 3; i++) {
             cs.plpos[i] = (s16)rnd_s16(&s);
             cs.plc4[i] = (s16)rnd_s16(&s);
-            cs.after[i] = (s16)rnd_s16(&s);
             cs.low[i] = (s16)(0x1100 + 0x111 * i + (int)((s >> 24) & 0xF)); /* distinct from the other fixture values' picks */
         }
         s = s * 1664525u + 1013904223u;

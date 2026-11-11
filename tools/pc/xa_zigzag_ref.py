@@ -124,6 +124,9 @@ def fnv(values):
     return h
 
 
+CD_QUEUE = 18816  # the SPU's CD queue in frames (src/pc/spu/spu.h, PC_SPU_CD_FIFO_FRAMES; 4096 until m7-sndxadrop1)
+
+
 def sink():
     # one sector, range 2 (shift 10, sample = t * 1024), filter 0: stereo 2016 frames, mono 4032 samples
     drain = 3 * 735
@@ -137,10 +140,10 @@ def sink():
                 right = left
             out = convert(left, right, rate)
             # CdMix 80h,0,80h,0 at 44,100 Hz: (x * 128) >> 7 = x
-            played = [(spu(l), spu(r)) for l, r in out[:min(len(out), 4096)]][:drain]
+            played = [(spu(l), spu(r)) for l, r in out[:min(len(out), CD_QUEUE)]][:drain]
             flat = [v for pair in played for v in pair]
             print("sink %d %s: cd_in %d, dropped %d, frames 1000..1007 %s, fnv 0x%08X over %d frames" % (
-                rate, "stereo" if channels == 2 else "mono", len(out), max(0, len(out) - 4096),
+                rate, "stereo" if channels == 2 else "mono", len(out), max(0, len(out) - CD_QUEUE),
                 " ".join("%d/%d" % p for p in played[1000:1008]), fnv(flat), len(played)))
 
 

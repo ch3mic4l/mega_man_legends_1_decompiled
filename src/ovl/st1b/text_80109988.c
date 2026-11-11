@@ -250,7 +250,7 @@ void func_8010A1A8(StgRec *obj) {
     *((u8 *)obj + 0x9) /* PS1-layout */ = 1;
     point_offset = *((u8 *)obj + 0xEC) /* PS1-layout */ * 8;
     distance = func_800302E4(D_8010EA98 + point_offset - 8, D_8010EA98 + point_offset);
-    *(s32 *)((u8 *)obj + 0xDC) /* PS1-layout */ = distance;
+    STG_SET_HALF_PAIR_WORD(obj->fDC, obj->fDE, distance);
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = distance;
 }
 
@@ -280,7 +280,7 @@ void func_8010A220(StgRec *obj) {
     pos_bytes = (u8 *)obj + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)obj + 0xDC) /* PS1-layout */;
     distance = func_800302E4(pos_bytes, D_8010EA98 + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */);
-    *(s32 *)((u8 *)obj + 0xDC) /* PS1-layout */ = distance;
+    STG_SET_HALF_PAIR_WORD(obj->fDC, obj->fDE, distance);
     if (*(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ < distance) {
         next_point = *((u8 *)obj + 0xEC) /* PS1-layout */ + 1;
         *((u8 *)obj + 0xEC) /* PS1-layout */ = next_point;
@@ -299,7 +299,7 @@ void func_8010A220(StgRec *obj) {
         if (wrapped_turn >= 0x800) {
             *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ = 0x1000 - wrapped_turn;
         }
-        *(s16 *)((u8 *)obj + 0xE8) /* PS1-layout */ = ((s16) (u16) *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ / 2);
+        *(s16 *)((u8 *)obj + 0xE8) /* PS1-layout */ = (s16) (u16) *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ / 2;
     }
 }
 
@@ -322,37 +322,39 @@ void func_8010A528(StgRec *obj);
  * func_8002FEA4, func_8010AA54 and the new heading from func_80031198 against route point D_8010EA98[point]. */
 void func_8010A380(StgRec *rec) {
     St1bRoute *route = (St1bRoute *)((u8 *)rec + 0xCC); /* PS1-layout */
-    s32 diff = rec->f56 - route->heading;
-
-    if ((diff < 0 ? -diff : diff) >= 0x800) {
-        if (route->heading < rec->f56) {
-            rec->f56 = (rec->f56 + 0x14) & 0xFFF;
-            diff = rec->f56 - route->heading;
-            if ((diff < 0 ? -diff : diff) < 0x800 && !(rec->f56 < route->heading)) {
-                goto snap;
-            }
+    /* s16 as the asm's lh/sh show (signed compares, narrow stores back; the 10-23 narrow rule); this gives the original 0x48 frame. */
+    s16 facing = rec->f56;
+    s16 heading = route->heading;
+    s32 gap = facing - heading;
+    gap = abs(gap);
+    if (gap >= 0x800) {
+        if (heading < facing) {
+            rec->f56 = (facing + 0x14) & 0xFFF;
+            heading = route->heading;
+            gap = rec->f56 - heading;
+            if (gap < 0) gap = -gap;
+            if (gap >= 0x800 || rec->f56 < heading) goto move;
         } else {
-            rec->f56 = (rec->f56 - 0x14) & 0xFFF;
-            diff = rec->f56 - route->heading;
-            if ((diff < 0 ? -diff : diff) < 0x800 && !(route->heading < rec->f56)) {
-                goto snap;
-            }
+            rec->f56 = (facing - 0x14) & 0xFFF;
+            heading = route->heading;
+            gap = rec->f56 - heading;
+            if (gap < 0) gap = -gap;
+            if (gap >= 0x800 || heading < rec->f56) goto move;
         }
-    } else if (route->heading < rec->f56) {
-        rec->f56 = (rec->f56 - 0x14) & 0xFFF;
-        if (!(route->heading < rec->f56)) {
-            goto snap;
-        }
+    } else if (heading < facing) {
+        rec->f56 = (facing - 0x14) & 0xFFF;
+        heading = route->heading;
+        if (heading < rec->f56) goto move;
     } else {
-        rec->f56 = (rec->f56 + 0x14) & 0xFFF;
-        if (!(rec->f56 < route->heading)) {
-snap:
-            rec->f56 = route->heading;
-            rec->f09 = 3;
-            func_8010A528(rec);
-        }
+        rec->f56 = (facing + 0x14) & 0xFFF;
+        heading = route->heading;
+        if (rec->f56 < heading) goto move;
     }
-    if (route->f1C < route->f1A) {
+    rec->f56 = heading;
+    rec->f09 = 3;
+    func_8010A528(rec);
+move:
+    if (route->f1A > route->f1C) {
         rec->f44 = rec->f44 - rec->f4C;
     } else {
         rec->f44 = rec->f44 + rec->f4C;

@@ -57,7 +57,9 @@
  * `pc_game: snd call vblank=V tick=T in=I FN A B C D` line at every recorded libsnd/libspu call (src/pc/runtime/snd.h, the arguments as
  * recorded), a `pc_game: snd key vblank=V tick=T in=I on|off mask=0x..` line at every SPU key on or off, and for each voice a key on
  * starts a `pc_game: snd voice vblank=V tick=T v=N start=0x.. pitch=0x.. adsr1=0x.. adsr2=0x.. vl=0x.. vr=0x..` line with the
- * registers it starts from. T is the sound tick (pc_snd_seq_now), I 1 inside the sound tick (the sequencer and the queued keys).
+ * registers it starts from. T is the sound tick (pc_snd_seq_now), I 1 inside the sound tick (the sequencer and the queued keys). A CC99
+ * loop rewind (D9 S21) prints `pc_game: snd rewind vblank=V tick=T acc=A seq=S n=N`: T the sound tick of the loop end (the CC99 30 event)
+ * that rewound sequence S of access A for the N-th time since its play; the line comes at that sequence's next event (V).
  *
  * --jev-log FILE (src/pc/game/jev_link.h; docs/emulator.md, "The PC backend"; under build/) logs the Jev probe's state line (`S pass=.. cd=..
  * stage=.. win=.. x=.. ...`) at every --jev-step-th top of the frame loop from --jev-from (defaults 6 and 0) and ends the run at the top of
@@ -109,8 +111,13 @@
  * the frames the sound clock makes due (44,100 Hz s16 stereo, floor(ticks x 49 / 10), 735 a vblank) go to a WAV (FILE under build/, the rule of
  * --ramhash; its sizes rewritten after every write, so any exit leaves a complete WAV; a write error stops the WAV with one message, not the run)
  * and/or the SDL audio device. A headless run never opens a device; --window opens one unless --no-audio (a device that cannot be opened is a
- * warning). With neither, no sink is installed. Until the software SPU's mixer (S5) exists the frames are silence and the CD input is dropped.
+ * warning). --no-audio without --audio-wav installs the null sink (audio.h, pc_audio_open_null; m7-pcplay2): the frames are rendered and
+ * discarded and the sequencer ticks at the same pace, so SsIsEos turns and a death reaches GAME OVER and the title headless. With neither
+ * --audio-wav nor --no-audio a headless run installs no sink (the sequencer never ticks).
  * At exit one `pc_game: audio: ...` line on stderr gives the frames, ticks, vblanks, WAV bytes and the device's dropped frames.
+ *
+ * --spu-snaps LIST DIR (D9 S20, src/pc/game/spu_snap.h; repeatable lists, one DIR): the reverb work area and the unit's buffer address at the
+ * listed vblanks' sequencer ticks, under build/, for tools/pc/reverb_area.py. Read only; needs a sink (--audio-wav, --no-audio or a window's device).
  * D9 S17 (docs/pc-port.md, "Output timing (D9 S17)"): the device plays the ring through a rate control, so a slow game slows the audio
  * instead of cutting it; with a device a second line `pc_game: audio: output: ...` gives its underruns, stalls, ratio and latency.
  * --audio-latency MS (with the device; 20..180) sets its trough target (default 4 vblanks, 66.7 ms). --test-late FIRST:COUNT:US (with
@@ -142,8 +149,10 @@
 #include "snd.h"
 #include "sound_clock.h"
 #include "spu.h"
+#include "spu_snap.h"
 #include "state_at.h"
 #include "support_at.h"
+#include "../psyq/libsnd_seq.h"
 #include "wav_out.h"
 
 #include <limits.h>
@@ -175,6 +184,10 @@ static PcFrontend *frontend;
 static u32 frame_limit;                  /* --frames, 0 = none */
 static PcAudioOut *audio;                /* the sound output (--audio-wav, the device of --window), NULL = none */
 
+static void report_spu_snaps(void) {
+    fprintf(stderr, "pc_game: --spu-snaps: %d written%s\n", pc_spu_snap_written(), pc_spu_snap_failed() ? ", stopped by a write error" : "");
+}
+
 /* at every exit (atexit, registered after the frontend's so it runs before SDL is shut down): the sink out, the device closed, the WAV's final
  * sizes, and the summary line */
 static void close_audio(void) {
@@ -195,7 +208,7 @@ static int usage(const char *why) {
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
                     "                [--save-pos X,Y,Z,ANG ...] (with --save-at: the saved player point and angle)\n"
                     "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...] [--save-entry N ...]] [--state-at MOMENT STATE SUB]\n"
-                    "                [--support-at MOMENT] [--audio-wav FILE] [--no-audio]\n");
+                    "                [--support-at MOMENT] [--audio-wav FILE] [--no-audio] [--spu-snaps LIST DIR]\n");
     return 2;
 }
 
@@ -406,6 +419,29 @@ static void on_sound_key(int on, u32 mask) {
     }
 }
 
+/* --trace-sound: the sequencer's events (pc_snd_seq_observe), for the loop rewinds. The observer runs before an event is applied, so the
+ * CC99 30 that rewinds is seen before the count rises: its tick is kept, and the next event of that sequence prints the rewind. */
+#define TRACE_ACC 32
+#define TRACE_SEQ 32
+static u32 trace_rewinds[TRACE_ACC][TRACE_SEQ], trace_loop_end[TRACE_ACC][TRACE_SEQ];
+
+static void on_sound_event(int acc, int seq, u32 tick, u8 status, u8 a, u8 b) {
+    u32 n;
+
+    if (acc < 0 || acc >= TRACE_ACC || seq < 0 || seq >= TRACE_SEQ) {
+        return;
+    }
+    n = pc_snd_seq_rewind_count(acc, seq);
+    if (n > trace_rewinds[acc][seq]) {
+        printf("pc_game: snd rewind vblank=%u tick=%u acc=%d seq=%d n=%u\n", pc_clock_vblanks(), (unsigned)trace_loop_end[acc][seq], acc,
+               seq, (unsigned)n);
+    }
+    trace_rewinds[acc][seq] = n;         /* a new play starts again from 0 */
+    if ((status >> 4) == 11 && a == 99 && b == 30) {
+        trace_loop_end[acc][seq] = tick;
+    }
+}
+
 /* the input observer, once per top of the frame loop, before the frontend's: the scripted presses and the state trace */
 static void on_input_pass(const PcPassEvent *ev) {
     static s8 last_stage = 127;
@@ -535,7 +571,7 @@ int main(int argc, char **argv) {
     PcOutName avoid[PC_RAMHASH_NAMES + 1 + PC_CARDHOST_NAMES];  /* those, then the cards' files: no output may be one */
     int nram_names = 0, navoid, nwav = 0;
     const char *audio_wav = NULL;   /* --audio-wav FILE */
-    int no_audio = 0;               /* --no-audio: no device with --window */
+    int no_audio = 0;               /* --no-audio: no device with --window; without --audio-wav, the null sink */
     u32 audio_target = 0;           /* --audio-latency MS as frames, 0 = the default (audio.h) */
     PcExeLoad exe;
     PcFrontendOptions fe_opts;
@@ -609,6 +645,14 @@ int main(int argc, char **argv) {
             trace_state = 1;
         } else if (strcmp(argv[i], "--trace-sound") == 0) {
             trace_sound = 1;
+        } else if (strcmp(argv[i], "--spu-snaps") == 0 && i + 2 < argc) {
+            if (pc_spu_snap_parse(argv[i + 1], err, sizeof(err)) != 0) {
+                return usage(err);
+            }
+            if (pc_spu_snap_dir(PC_REPO_ROOT, argv[i + 2], err, sizeof(err)) != 0) {
+                return setup_error("--spu-snaps", err);
+            }
+            i += 2;
         } else if (strcmp(argv[i], "--audio-wav") == 0 && i + 1 < argc) {
             audio_wav = argv[++i];
         } else if (strcmp(argv[i], "--no-audio") == 0) {
@@ -931,14 +975,23 @@ int main(int argc, char **argv) {
     if (trace_sound) {
         pc_snd_observe_calls(on_sound_call);
         pc_spu_observe_keys(on_sound_key);
+        pc_snd_seq_observe(on_sound_event);
     }
     pc_hooks_set_frame_limit(frame_limit, on_frames_reached);
     pc_r4_install(&pc_r4_main);
     pc_r4_install_overlays(&pc_r4_ovl);
     pc_r4_install_twins(pc_fn_twins, pc_fn_twins_count);
-    if (audio_wav != NULL || (fe_opts.window && !no_audio)) {
-        /* the sound output (audio.h): a headless run never opens a device, --window does unless --no-audio; neither a device nor a WAV, no
-         * sink. A device that cannot be opened is a warning (the run goes on without it); a WAV that cannot be created is a setup error. */
+    if (no_audio && audio_wav == NULL) {
+        /* --no-audio alone: the null sink (audio.h), rendered and discarded at the real sink's pace, so the sequencer ticks */
+        audio = pc_audio_open_null();
+        if (audio == NULL) {
+            return setup_error("--no-audio", "out of memory");
+        }
+        atexit(close_audio);
+    } else if (audio_wav != NULL || (fe_opts.window && !no_audio)) {
+        /* the sound output (audio.h): a headless run never opens a device, --window does unless --no-audio; neither a device nor a WAV nor
+         * --no-audio, no sink. A device that cannot be opened is a warning (the run goes on without it); a WAV that cannot be created is a
+         * setup error. */
         PcWavOut *wav = NULL;
 
         if (audio_wav != NULL && (wav = pc_wav_open(PC_REPO_ROOT, audio_wav, err, sizeof(err))) == NULL) {
@@ -964,6 +1017,14 @@ int main(int argc, char **argv) {
         /* D9 S15: the drive's XA sectors (the door scene's stream) decoded into the SPU's CD input; with no output they stay with
          * the drive's default sink, which counts and drops them */
         pc_audio_install_xa(audio);
+        if (pc_spu_snap_install(err, sizeof(err)) != 0) {
+            return setup_error("--spu-snaps", err);
+        }
+        if (pc_spu_snap_wanted()) {
+            atexit(report_spu_snaps);
+        }
+    } else if (pc_spu_snap_wanted()) {
+        return setup_error("--spu-snaps", "needs a sound sink (--audio-wav FILE, --no-audio, or --window with a device)");
     }
     if (ramhash != NULL) {
         /* checkpoint 0 comes before any game code: its output failing is a setup error, like the open above */

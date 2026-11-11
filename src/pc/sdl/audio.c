@@ -27,6 +27,8 @@
 _Static_assert(4u * TARGET_MAX <= RING_FRAMES, "the largest cap must fit the ring");
 _Static_assert(PC_AUDIO_TARGET_FRAMES >= TARGET_MIN && PC_AUDIO_TARGET_FRAMES <= TARGET_MAX, "the default target is in range");
 _Static_assert((RING_FRAMES & RING_MASK) == 0, "the ring is a power of two");
+_Static_assert(PC_SPU_CD_FIFO_FRAMES >= 2u * (PC_XA_MAX_SAMPLES * 2u * PC_XA_ZIGZAG_PHASES / 6u),
+               "the SPU's CD queue holds two of the largest XA sectors at 44,100 Hz (m7-sndxadrop1)");
 
 /* D9 S17: the device side's rate control (docs/pc-port.md, "Output timing (D9 S17)", where the figures are argued). */
 #define DRC_BLOCK 128u          /* device frames per control step (2.9 ms) */
@@ -399,6 +401,10 @@ PcAudioOut *pc_audio_open(int want_device, u32 target_frames, PcWavOut *wav, cha
         return NULL;
     }
     return out;
+}
+
+PcAudioOut *pc_audio_open_null(void) {
+    return alloc_out(0); /* no stream, no WAV, ring off: pc_audio_put only counts */
 }
 
 /* The producer side: what fits under the cap goes into the ring, the newest rest is dropped and counted. No lock, no SDL call. */

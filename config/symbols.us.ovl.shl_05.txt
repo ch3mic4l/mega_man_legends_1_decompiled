@@ -1,5 +1,6 @@
 // Game symbols for overlay shl_05. Format: name = 0x8XXXXXXX; // type:func size:0x..
 Shl05_dispatch_and_register_shot = 0x800D8804; // type:func
+Shl05_initialize_shot = 0x800D8928; // type:func
 Shl05_update_flying_shot = 0x800D8B90; // type:func
 Shl05_release_shot = 0x800D8D60; // type:func
 Shl05_update_landed_shot = 0x800D8DF4; // type:func

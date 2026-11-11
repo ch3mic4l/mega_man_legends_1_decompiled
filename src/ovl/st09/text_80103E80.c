@@ -603,8 +603,7 @@ void func_80104D3C(StgRec *r) {
     u32 f;
     s32 y;
 
-    /* PS1-layout: +0x36E */
-    *(s16 *)((u8 *)r + 0x36E) = func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&r->pos) - *(u16 *)D_800B5206;
+    STG_SET_BYTE_PAIR_HALF(r->f36E, r->f36F, func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&r->pos) - *(u16 *)D_800B5206); /* the heading halfword over f36E and f36F */
     switch (r->state) {
     case 0:
         r->state = 1;
@@ -957,26 +956,26 @@ extern u8 D_8011DEE4[];
 
 /* Initializes the actor's flags, collision tail and hit points from its kind
  * record, then places it 0x32 above the ground and starts animation 0x0C.
- * It also records the scratchpad byte in the per-slot stage table. */
+ * It also records the scratchpad byte in the per-slot stage table.
+ * FUNCTIONAL: a PS1 MATCH, but the byte quad at +0x384 stores into pad384/pad386 (devicelint D16) until they are renamed. */
 #ifdef NON_MATCHING
 void func_80105870(StgRec *actor) {
     s32 hit_points;
 
     actor->f54 = 0;
     actor->f58 = 0;
-    *(u32 *)((u8 *)actor + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
     actor->f00 |= 2;
     D_8011E948[(s8)actor->f0D * 2] = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0));
     D_8011E949[(s8)actor->f0D * 2] = 0; /* f0D read again: cached in a local, 13 differing lines (356 -> 344 B) */
     func_8002F9C4((u8 *)actor, NULL);
     actor->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)actor + 0x15C) = 0x200; /* PS1-layout */
-    *(u32 *)((u8 *)actor + 0x37C) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)actor + 0x380) = 1; /* PS1-layout */
-    *(u32 *)((u8 *)actor + 0x384) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)actor + 0x34C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+    STG_SET_HALF_PAIR(actor->f37C, actor->f37E, 0x1000, 0);
+    STG_SET_HALF_PAIR(actor->f380, actor->f382, 1, 0);
+    STG_SET_BYTE_QUAD(actor->pad384[0], actor->f385, actor->pad386[0], actor->f387, 0, 0x10, 0, 0);
+    STG_SET_HALF_PAIR(actor->sub.f4, actor->sub.f6, 0, 0);
+    STG_SET_HALF_PAIR(actor->f350, actor->f352, 0, 0);
     ((StgWords35C *)((u8 *)actor + 0x35C))->w0 = 0; /* PS1-layout; member stores: raw u32 stores at +0x35C/+0x360 give 6 differing lines (gcc 2 alias) */
     ((StgWords35C *)((u8 *)actor + 0x35C))->w4 = 0; /* PS1-layout */
     actor->sub.flags = 0xEE;
@@ -989,10 +988,10 @@ void func_80105870(StgRec *actor) {
     actor->fB0 = hit_points;
     actor->fB2 = hit_points;
     actor->pos.y = func_80048E6C((u8 *)actor) + 0x32; /* PS1-layout: the callee takes the record as bytes; the 0x32 is added to its result */
-    *(s16 *)((u8 *)actor + 0x38C) = -0x32; /* PS1-layout */
+    actor->f38C = -0x32;
     actor->f08 = 1;
     actor->f09 = 1;
-    *(u16 *)((u8 *)actor + 0xA) = 0; /* PS1-layout: the state byte and the one after it */
+    STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
     actor->f20 = (u32)(s32)actor->pos.y << 16;
     func_800322A8((u8 *)actor, 0xC, 0);
     actor->f15E = 0x4210;

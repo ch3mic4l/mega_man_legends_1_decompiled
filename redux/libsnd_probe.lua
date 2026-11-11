@@ -452,6 +452,9 @@ local function on_spu_write()
               inner and tostring(inner.seq) or "-", main and "main" or "other", hex(pc))
         end
     end
+    if P.write_hook then        -- the fixture mode's register lines (D9 R2); nil in a plain recording
+        for _, a in ipairs(written) do P.write_hook(a, before[a], P.spu[a], pc, main) end
+    end
     if P.key_hook then
         if keys.off then P.key_hook(false, keys.off, pc, main) end
         if keys.on then P.key_hook(true, keys.on, pc, main) end
@@ -702,7 +705,7 @@ local function snapshot_spu(frame)
     end
 end
 
-P.handles[#P.handles + 1] = PCSX.Events.createEventListener("GPU::Vsync", guarded(function()
+SMOKE.vsync_listener(guarded(function()      -- through vsync_rotate.lua: a plain listener dies of Redux's stack leak (R5 at vsync ~21,800)
     P.vsync = P.vsync + 1
     if P.finished then return end
     if READS and P.vsync == READS_LO then

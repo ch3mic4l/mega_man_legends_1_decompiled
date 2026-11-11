@@ -982,7 +982,7 @@ void func_80103E74(StgRec *r) {
 }
 
 /* The tail at 0x348 of the record as func_8010E73C sees it (PS1-layout: offsets from 0x348 in the comments): the home position at +0xC (StgRec f354) and the
- * box half-sizes at +0x14 / +0x16 (f35C / f35E) read unsigned around it, the countdown at +8 (f350) and the flag at +0x1E (f366). */
+ * box width / depth at +0x14 / +0x16 (f35C / f35E; inside means |pos - home| < size / 2), the countdown at +8 (f350) and the flag at +0x1E (f366). */
 typedef struct {
     u8 pad0[0x8];
     s16 f8;         /* 0x08 (StgRec f350) */
@@ -999,26 +999,28 @@ extern u8 D_80113A38[];
 extern u8 D_80113A08[];
 extern u8 D_80113A28[];
 extern u8 D_80113A48[];
-/* Idle-choice step: draws a kind-specific action and sets animation, motion and next state.
+/* Idle-choice step: draws a kind-specific action and sets its animation, motion and next state.
  * The home-box test gates one action; a fresh random draw selects the next pause.
- * Reads the pause table at the final lookup without holding its address across calls. */
-#ifdef NON_MATCHING
+ * The same function as st0a's func_80105D54 (identical asm: tools/families.py). */
 void func_80103ED0(StgRec *enemy) {
     StgSubBox *box = (StgSubBox *)((u8 *)enemy + 0x348); /* PS1-layout */
     u8 *row; /* the action table for this kind of enemy */
     u8 *away; /* the table that decides whether a walk goes away from the player */
-    s32 hx;
-    s32 hz;
-    u16 dx; /* unsigned halfword distance, matching the asm compare */
+    u8 *pause_row; /* the table the next pause (box f8) is drawn from */
+    s32 box_w;
+    s32 box_d;
+    u16 dx; /* u16: the box test is unsigned on the halfword (andi at the compare); widening dx changes 32 lines (552 -> 548 B), dz 22 */
     u16 dz;
-    u8 action; /* byte action, including the 0xFF sentinel */
+    u8 action; /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
 
     if (enemy->f02 == 0x2A) {
         row = D_80113A18;
         away = D_80113A38;
+        pause_row = D_80113A48; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
         row = D_80113A08;
         away = D_80113A28;
+        pause_row = D_80113A48;
     }
     action = row[rand() & 0xF];
     switch (action) {
@@ -1035,11 +1037,11 @@ void func_80103ED0(StgRec *enemy) {
         enemy->fAC = func_8010545C(enemy->f02);
         break;
     case 2:
-        hx = box->f14;
-        hz = box->f16;
-        dx = enemy->pos.x - box->pos.x + ((s16)hx >> 1);
-        dz = enemy->pos.z - box->pos.z + ((s16)hz >> 1);
-        if (dx < (s16)hx && dz < (s16)hz) {
+        box_w = box->f14;
+        box_d = box->f16;
+        dx = enemy->pos.x - box->pos.x + ((s16)box_w >> 1);
+        dz = enemy->pos.z - box->pos.z + ((s16)box_d >> 1);
+        if (dx < (s16)box_w && dz < (s16)box_d) {
             enemy->f44 = func_801054AC(enemy, 1);
             enemy->fAC = 2;
         } else {
@@ -1052,16 +1054,13 @@ void func_80103ED0(StgRec *enemy) {
         box->f1E = 1;
         break;
     }
-    box->f8 = D_80113A48[rand() & 0xF];
+    box->f8 = pause_row[rand() & 0xF];
     if (action != 0xFF) {
         s32 next = enemy->state + 1;
 
         enemy->state = action + next;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80103ED0);
-#endif
 
 /* When func_801054FC(rec, 0x40, 0x64) is nonzero (low byte): if f02 == 0x2A saves state in f360
  * and fAC in f362 and sets state = 6, else sets state = 1; then returns. Otherwise calls
@@ -2105,7 +2104,9 @@ PS1_LAYOUT(StgInward348, 0xC);
  * the middle (f44). Clears its motion, places it at y = -1 then y = -100, resets the +0x348 block, allocates an optional
  * child that points back at it, then advances f09. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the St08Words70 view over f74 + pad75 has no ruling, and st08 gives no real field (+0x74 is only cleared as a word, never read as one; +0x75..0x77 are never touched); kept as the PC body, the PS1 build is INCLUDE_ASM. */
+/* FUNCTIONAL: the PS1 code of this body is byte-identical, and St08Words70 is allowed since 11-10 (both words used); what is left is
+ * StgInward348.f2, a u16 at +0x34A over StgSub's bytes f2/cnt (refused 11-10), which needs the computed-pair macro (m7-d16macros1, not
+ * yet in stgrec.h), and a +0x348 view that also reaches f350/f352 (+8). Kept as the PC body, the PS1 build is INCLUDE_ASM. */
 void Stg_init_inward_slide(StgRec *rec) {
     StgInward348 *sub;
     St08Words70 *words = (St08Words70 *)((u8 *)rec + 0x70); /* PS1-layout */

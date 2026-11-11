@@ -64,7 +64,7 @@ void func_801022D4(StgRec *obj) {
     }
     case 2:
         if (func_8001D878() != 0) {
-            *(s32 *)((u8 *)obj + 0xC) = 0x14; /* PS1-layout: a countdown word at 0x0C */
+            STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0x14, 0, 0, 0); /* a countdown word at 0x0C */
             obj->f04++;
         }
         break;
@@ -1627,15 +1627,11 @@ void func_8010533C(ObjHdr *h) {
 }
 
 extern u8 D_8010E710[];
-/* Initialises f54, f58, f6E, fB0, fB2, f10, f362, f364, f74, f09, f0C, f46, f48 and the words at
- * +0x348, +0x34C and +0x350 = 0, f64 = 0x40, f44 = 0x80, f360 = 0xA, the word at f354 = 0x80, f78
- * = the address of D_8010E710, sets mask 0x02 of f00 and calls func_8002F9C4(record, NULL). Sets
- * the word f158 = 0x02000200, the word at +0x15C = 0x200 and then f15E = 0x4210. h =
- * func_80048E6C(record) is stored in pos.y and, shifted left by 16 as an s16, in f20. */
-/* FUNCTIONAL: the original clears the words at +0x348, +0x34C, +0x350 and f354 with one sw each; the field stores give sh/sb (cast word stores refused 2026-11-04). */
-#ifdef NON_MATCHING
+/* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, f64 = 0x40,
+ * f78 = D_8010E710, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
+ * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c func_80105794. */
 void func_80105408(StgRec *obj) {
-    s32 h;
+    s32 height;
 
     obj->f54 = 0;
     obj->f58 = 0;
@@ -1646,9 +1642,9 @@ void func_80105408(StgRec *obj) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = PS1_A(D_8010E710);
-    h = func_80048E6C((u8 *)obj);
-    obj->pos.y = h;
-    obj->f20 = (u32)(s32)(s16)h << 0x10;
+    height = func_80048E6C((u8 *)obj);
+    obj->pos.y = height;
+    obj->f20 = (u32)(s32)(s16)height << 0x10;
     obj->f360 = 0xA;
     obj->f44 = 0x80;
     obj->f6E = 0;
@@ -1658,20 +1654,12 @@ void func_80105408(StgRec *obj) {
     obj->f362 = 0;
     obj->f364 = 0;
     obj->f74 = 0;
-    obj->sub.flags = 0;
-    obj->sub.f2 = 0;
-    obj->sub.cnt = 0;
-    obj->sub.f4 = 0;
-    obj->sub.f6 = 0;
+    STG_SET_HALF_BYTE_BYTE(obj->sub.flags, obj->sub.f2, obj->sub.cnt, 0, 0, 0);
+    STG_SET_HALF_PAIR(obj->sub.f4, obj->sub.f6, 0, 0);
     obj->f46 = 0;
     obj->f48 = 0;
-    obj->f350 = 0;
-    obj->f352 = 0;
-    obj->f354.x = 0x80;
-    obj->f354.y = 0;
+    STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
+    STG_SET_HALF_PAIR(obj->f354.x, obj->f354.y, 0x80, 0);
     obj->f09 = 0;
     obj->f0C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801022D4", func_80105408);
-#endif

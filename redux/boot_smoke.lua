@@ -9,8 +9,8 @@
 --   TITLE   the opening plays by itself: ends when Game_stage == 1 and the window word == 0x14 ("PRESS START")
 --   MENU    tap START every 120 frames until Game_stage == 0 and the window word == 0x14 (New Game menu)
 --   STAGE   tap CROSS every 120 frames until the window word == 0x13 (the first stage overlay)
---   LIVE    N more frames with the window word unchanged, the main loop's frame-end store seen in every window of HB_WINDOW frames,
---           one non-uniform screenshot
+--   LIVE    N more frames with the window word unchanged (any with MML_SMOKE_LIVE_ANY_WINDOW), the main loop's frame-end store
+--           seen in every window of HB_WINDOW frames, one non-uniform screenshot
 -- Game_stage is a signed byte in main (Game_work+0x50); Frame_vsync_count is the word the VSync callback increments
 -- and the main loop zeroes once per game frame (the heartbeat is that zeroing store, see HB_WINDOW below). Main moves
 -- in a shifted build, so their addresses (and the main loop function's extent) come from the generated
@@ -27,7 +27,10 @@
 -- compares frames of the attract sequence and a tap would change it; no state has a deadline then, the probe ends the run itself through
 -- MML_SMOKE.finish and the runner's wall-clock timeout is the only other end),
 -- MML_SMOKE_MENU_DWELL (optional, vsyncs, default 0 = off: when the New Game menu is up, hold it that long with no input in an
--- extra state DWELL before STAGE; tools/pc/redux_fncov.py --menu-dwell uses it to tell the menu's own work from the stage load).
+-- extra state DWELL before STAGE; tools/pc/redux_fncov.py --menu-dwell uses it to tell the menu's own work from the stage load),
+-- MML_SMOKE_LIVE_ANY_WINDOW=1 (optional, default off: LIVE does not fail when the window word leaves the stage, and asks for the
+-- heartbeat only while it is the stage's; tools/pc/redux_libsnd.py --live-any-window sets it for a scripted route that leaves the stage,
+-- D9 R5's soft reset; the frame probe's end pass and the runner's timeout bound the run).
 --
 -- Result file (one line, rewritten every 60 frames and at every state change, so a run killed from outside still
 -- leaves its last state behind):
@@ -49,6 +52,7 @@ local SHOTS_DIR = os.getenv("MML_SMOKE_SHOTS")
 local VERBOSE = os.getenv("MML_SMOKE_VERBOSE") == "1"
 local MENU_DWELL = tonumber(os.getenv("MML_SMOKE_MENU_DWELL") or "0") or 0
 local NO_INPUT = os.getenv("MML_SMOKE_NO_INPUT") == "1"
+local LIVE_ANY_WINDOW = os.getenv("MML_SMOKE_LIVE_ANY_WINDOW") == "1"
 
 -- Frame deadlines, in vsyncs spent in the state (not since boot). Measured on the original disc (interpreter, no input
 -- until the menu): the title overlay and Game_stage 1 at ~1,800 vsyncs from boot, the menu ~500 later (START taps
@@ -293,10 +297,13 @@ function STEP.STAGE()
 end
 
 function STEP.LIVE()
-    if window_word() ~= live.word then
+    if window_word() ~= live.word and not LIVE_ANY_WINDOW then
         return fail(string.format("window word changed to 0x%08x during LIVE", window_word()))
     end
-    if main_loop_stores ~= live.stores then
+    if window_word() ~= live.word then     -- only with LIVE_ANY_WINDOW: out of the stage (a reset, its loads) the heartbeat is not asked for
+        live.last_beat = S.state_frame
+        live.stores = main_loop_stores
+    elseif main_loop_stores ~= live.stores then
         live.max_gap = math.max(live.max_gap, S.state_frame - live.last_beat)
         live.last_beat = S.state_frame
         live.stores = main_loop_stores

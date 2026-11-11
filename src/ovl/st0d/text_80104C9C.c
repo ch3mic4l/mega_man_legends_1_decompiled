@@ -2029,19 +2029,17 @@ INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80108040);
  * entry groups, 0x80 bytes apart from table + 0x14 + 0x80 * row, each of eight entries 0x10 apart. In every entry the first word is first_word + 8 * row and the bytes +4..+7
  * are cleared; the bytes +8..+15 are not written here. Returns the new record. Its callers and the reader of the table are not
  * identified yet, so the name says only what it builds. */
-#ifdef NON_MATCHING
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     u8 *rec;
     u8 *table;
     u8 *row_ptr;
     u8 *entry;
     u32 row_count;
-    u8 owner_byte1;
     s32 row_idx;
     u32 entry_idx;
 
     rec = func_80031418();
-    row_count = (u8)count_arg;
+    row_count = (u8)count_arg; /* NEEDED (formlint): without the cast, 22 differing lines, size 324 -> 340 B */
     if (rec == NULL) {
         return NULL;
     }
@@ -2058,14 +2056,12 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     *(u32 *)(rec + 0x10) = 0; /* PS1-layout */
     rec[0x89] = 0x3F; /* PS1-layout */
     rec[6] |= 0x20;
-    /* device: carry temp across a store, refused 2026-11-02 */
-    owner_byte1 = owner->f01;
+    rec[0x8A] = owner->f01; /* PS1-layout; here in the source: the asm loads owner->f01 before the +0x8B..+0x98 stores (another base, so no compiler moves the load above them) */
     table = rec + 0x88; /* PS1-layout */
     rec[0x8B] = count_arg; /* PS1-layout */
     rec[0x93] = 0; /* PS1-layout */
     *(u32 *)(rec + 0x98) = 0x2E808080; /* PS1-layout */
     *(u32 *)(rec + 0x94) = 0; /* PS1-layout */
-    rec[0x8A] = owner_byte1; /* PS1-layout */
     row_idx = 0;
     if (row_count != 0) {
         do {
@@ -2086,9 +2082,6 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     }
     return rec;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", Stg_rowtab_create);
-#endif
 
 /* Allocates a record (func_80031418; NULL if none), stores kind in rec[3] and, for kind 0, 1 or 3, fills the table at +0x88: byte +0x88 is
  * 0, 1 or 4, the row count at +0x8B is 3, 6 or 6, +0x93 is 1, 1 or 2 and the word at +0x98 is 0x2E808080 (kind 0) or 0x2E404040; +0x89 is
@@ -3186,25 +3179,25 @@ u8 *func_80031734(void);
 /* Spawns a child record from func_80031734(): it copies rec's f00/f02 and f38 (raised by 0x50),
  * links back to rec through the word at +0x44 and starts at state 2. rec then moves to state 1,
  * resets its matrix at +0x18 to the identity and turns it about Y by (s8)f0F * 64.
- * Nothing happens when no record is free. FUNCTIONAL: the asm stores +0x44 and +0x18 as words over
- * s16 field pairs (f44/f46, pos.z/pos.w); the typed halfword forms do not match (docs/hard-m7-retry17c.md). */
+ * Nothing happens when no record is free. FUNCTIONAL: the stores are written in the asm's order
+ * (f03 before f00; f09, f0B, +0x44, then f38.y), which does not match (docs/hard-m7-macretry1.md). */
 void func_8010A670(StgRec *rec) {
     StgRec *child;
 
     child = (StgRec *)func_80031734();
     if (child != NULL) {
-        child->f00 = rec->f00;
         child->f03 = 2;
+        child->f00 = rec->f00;
         child->f02 = rec->f02;
         child->f38 = rec->f38;
-        child->f38.y = rec->f38.y - 0x50;
         child->f09 = 0;
         child->f0B = 0;
-        *(u32 *)((u8 *)child + 0x44) = PS1_A(rec); /* PS1-layout */
+        STG_SET_HALF_PAIR_WORD(child->f44, child->f46, PS1_A(rec));
+        child->f38.y = rec->f38.y - 0x50;
         func_8002F9C4((u8 *)child, &child->f03);
         rec->f03 = 1;
         func_8002F9C4((u8 *)rec, &rec->f03);
-        *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout: word over pos.z and pos.w, the matrix start */
+        STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0); /* the matrix start: m[0][0] = 0x1000, m[0][1] = 0 */
         rec->f1C = 0;
         rec->f20 = 0x1000;
         rec->f24 = 0;

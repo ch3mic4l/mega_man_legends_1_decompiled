@@ -173,7 +173,7 @@ extern u32 D_8011BE9C[];
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
  * on them. Clears the word +0x33C. */
 void func_8010226C(ObjHdr *h);
-extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
+extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_8011BED4[];
 s32 func_80048E6C(u8 *);
 void func_80036478(u8 *, u8, u32);
@@ -241,7 +241,7 @@ extern u32 D_8011BF2C[];
 /* The same wrapper as func_801062EC for the actor slots whose record has no matrix (state handler row D_8011BF2C): after the handler, func_8002C8CC
  * runs only with flag bit 2 of the record, and the effect func_800341BC (0x30, no last argument) only with record flag bit 1 and group flag 4. */
 void func_80104864(ObjHdr *h);
-void func_80104A08(StgRec *actor);
+void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
 void func_80104BE4(StgRec *rec);
@@ -2330,14 +2330,14 @@ void func_8010ECF0(StgRec *obj) {
     obj->fAC = 0;
     obj->f24 = 0x03000000;
     func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0); /* lbu: fAC is s8 */
-    *(s8 *)&obj->pad109[2] = -1; /* +0x10B */
-    *(s8 *)&obj->pad101[6] = -1; /* +0x107 */
-    obj->pad115[0x13] = 0xD; /* +0x128 */
+    obj->f10B = -1;
+    obj->f107 = -1;
+    obj->f128 = 0xD;
     scale->z = 0x200;
     scale->y = 0x200;
     scale->x = 0x200;
     obj->f78 = 0;
-    obj->pad101[2] = 0; /* +0x103 */
+    obj->f103 = 0;
     obj->f15E = 0x14A5;
     obj->f08++;
 }
@@ -2437,10 +2437,10 @@ void func_8010F0B4(StgRec *obj) {
     obj->f78 = 0;
     obj->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
-    *(s8 *)&obj->pad109[2] = -1; /* +0x10B */
-    *(s8 *)&obj->pad101[6] = -1; /* +0x107 */
-    obj->pad101[2] = 0; /* +0x103 */
-    obj->pad115[0x13] = 0xD; /* +0x128 */
+    obj->f10B = -1;
+    obj->f107 = -1;
+    obj->f103 = 0;
+    obj->f128 = 0xD;
     func_800322A8((u8 *)obj, 0, 0);
     obj->f08++;
 }

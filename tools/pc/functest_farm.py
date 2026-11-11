@@ -25,6 +25,8 @@ white-box; `--where local` keeps the node), with its own cap, and that second re
 first time is printed (`timed out: F (S s on NODE)`). Only up to RETRY_TIMEOUTS_MAX functions, and only while --deadline has room for the cap: more timeouts
 than that are a real problem, not a crowded node (m7-fttimeout1, docs/functest-farm-timeouts.md: st05_func_8010301C runs 56-74 s on big-box and past 560 s on
 a crowded dl360, aramis-farm or chris-box; 14 farm runs from 11-03 to 11-10 lost it to the 1800 s cap).
+First attempts run on the AVX2 machines only (`--avx2`, the default again since 2026-11-10, user: big-box, white-box and the node chris-box);
+`--no-avx2` lets a job that waited the tier delay overflow to dl360 and aramis-farm (worth it once the quota is above those 46 cores).
 
 Verdicts (`functest_par.classify`, the same rules): a function passes only with exit 0, no `pc-functest: FAIL` line, exactly one `pc-functest: PASS (N checks,
 1 function(s))` with N > 0 and, with `--san`, no output line matching san_test.SANITIZER_REPORT; the sanitizer run sets san_test's ASAN_OPTIONS/UBSAN_OPTIONS.
@@ -1185,10 +1187,13 @@ def parse(argv):
     ap.add_argument("--ssh", default=os.environ.get("FARM_SSH", "ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30"), help="the ssh command (default %(default)s)")
     ap.add_argument("--data-dir", default=DATA_DIR, help="persistent inputs on the container (default %(default)s)")
     ap.add_argument("--runs-dir", default=RUNS_DIR, help="per-run folders on the container (default %(default)s)")
-    ap.add_argument("--avx2", action="store_true", help="only the Ryzen machines (the farm's --avx2): no overflow to dl360 (2-3x slower per core, no AVX2), which was the rule until 2026-10-24 "
-                    "(measured 2026-10-23 on an idle farm: the overflow made the slowest jobs the long tail, 712 s against 505 s). Default: no --avx2, so a job that waited the farm's 30 s tier delay may run on dl360 "
-                    "(the scheduler still fills the Ryzen machines and the node first), and each job's -t is scaled by %d for dl360's speed" % DL360_SLOWDOWN)
-    ap.add_argument("--any-node", dest="avx2", action="store_false", help="the default now (kept so old command lines work)")
+    ap.add_argument("--avx2", dest="avx2", action="store_true", default=True, help="only the AVX2 machines (the farm's --avx2: big-box, white-box and the node "
+                    "chris-box; not dl360 or aramis-farm, 20-40x slower per functest job): the default again since 2026-11-10 (user: while the quota is 32 cores, a "
+                    "one-core job on a slow Xeon holds a quota core 20-40x longer and starves the 16-core builds, and the AVX2 machines have more free cores than "
+                    "the quota). Kept so old command lines work")
+    ap.add_argument("--no-avx2", "--any-node", dest="avx2", action="store_false", help="let a job that waited the farm's tier delay run on dl360 or "
+                    "aramis-farm (the default from 2026-10-24 to 2026-11-10; worth it once the quota is above the AVX2 machines' 46 cores); each job's -t is then "
+                    "scaled by %d for their speed" % DL360_SLOWDOWN)
     ap.add_argument("--where", choices=WHERE, default="any", help="which copy of the files the jobs use, said in every submit: any = the lab machines and the node (default; the run folder and "
                     "the binary are put in both copies), nfs = the lab machines only (the share, as before the node), local = the node only (default %(default)s)")
     ap.add_argument("--node-host", default=NODE_HOST, help="user@host of the farm node, reached from this machine (default $FARM_NODE_HOST or %(default)s)")

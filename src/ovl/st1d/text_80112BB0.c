@@ -165,50 +165,48 @@ void func_80112FD0(ObjHdr *h) {
     }
 }
 
-/* Init: f54 = 0, f58 = 0, f64 = 0x40, f00 |= 6, func_8002F9C4(rec, 0), f158 = 0x02000200, f15C = 0x200 with f15E = 0 (one word store), f15E = 0x4210. pos.y = func_80048E6C(rec) and f20 = that value << 16. f78 = the address of D_801155EC and f10 = the address of D_801155E0. f44 = 0xA; f46, f48, f74, f308 and f30A = 0. Sets up the group at +0x310: the halfwords at +0x318 and +0x31A = -0x30 and -0x48, f31E = 0x48, f31C = 0, the word at +0x30C = 0x08880000; calls func_80036478(the address of f328, 0, -0x60); stores func_80113C18(&offset_pos, f56, the halfword at +0x318, the halfword at +0x31A, f31C) over the point at +0x310, then adds pos.x, pos.y and pos.z to its three halfwords. Last: f09 = 0 and f6E, fB0 and fB2 = byte 8 of the record at the address D_80098844[f02]. */
-#ifdef NON_MATCHING
-void func_8011309C(StgRec *rec) {
-    StgPos offset_pos;
-    s32 h;
-    s32 t;
+/* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
+ * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and func_80036478 on +0x328. The position copy at +0x310 is the box turned by the heading f56
+ * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02). The same function as st00's func_80106974. */
+void func_8011309C(StgRec *obj) {
+    StgBox318 *box = (StgBox318 *)((u8 *)obj + 0x318); /* PS1-layout: the box halfwords from +0x318 */
+    StgPos *sum = (StgPos *)((u8 *)obj + 0x310); /* PS1-layout: the three halfwords of the position copy */
+    StgPos turned;
+    s32 descriptor_value;
 
-    rec->f54 = 0;
-    rec->f58 = 0;
-    rec->f64 = 0x40;
-    rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, 0);
-    rec->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is set again below */
-    rec->f15E = 0x4210;
-    h = func_80048E6C((u8 *)rec);
-    rec->pos.y = h;
-    rec->f20 = (u32)h << 0x10;
-    rec->f78 = (s32)PS1_A(D_801155EC);
-    rec->f10 = (s32)PS1_A(D_801155E0);
-    rec->f44 = 0xA;
-    rec->f46 = 0;
-    rec->f48 = 0;
-    rec->f74 = 0;
-    rec->f308 = 0;
-    *(StgPos *)((u8 *)rec + 0x310) = rec->pos; /* PS1-layout */
-    *(s16 *)((u8 *)rec + 0x318) = -0x30; /* PS1-layout */
-    *(s16 *)((u8 *)rec + 0x31A) = -0x48; /* PS1-layout */
-    rec->f31E = 0x48;
-    rec->f31C = 0;
-    *(u32 *)((u8 *)rec + 0x30C) = 0x08880000; /* PS1-layout: a word over f30C and f30E */
-    rec->f30A = 0;
-    func_80036478((u8 *)rec + 0x328, 0, -0x60); /* PS1-layout: the address of f328 passed to func_80036478 as a byte pointer */
-    func_80113C18(&offset_pos, rec->f56, *(s16 *)((u8 *)rec + 0x318) /* PS1-layout: the halfword at the start of f318 */, *(s16 *)((u8 *)rec + 0x31A) /* PS1-layout: the upper halfword of f318 */, (s16)rec->f31C);
-    *(StgPos *)((u8 *)rec + 0x310) = offset_pos; /* PS1-layout */
-    rec->f310 += (u16)rec->pos.x;
-    rec->f312 += (u16)rec->pos.y;
-    *(u16 *)((u8 *)rec + 0x314) += (u16)rec->pos.z; /* PS1-layout */
-    t = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8];
-    rec->f09 = 0;
-    rec->f6E = t;
-    rec->fB0 = t;
-    rec->fB2 = t;
+    obj->f54 = 0;
+    obj->f58 = 0;
+    obj->f64 = 0x40;
+    obj->f00 |= 6;
+    func_8002F9C4((u8 *)obj, 0);
+    obj->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
+    obj->f15E = 0x4210;
+    obj->pos.y = func_80048E6C((u8 *)obj);
+    obj->f20 = (u32)(s32)obj->pos.y << 16;
+    obj->f78 = PS1_A(D_801155EC);
+    obj->f10 = PS1_A(D_801155E0);
+    obj->f44 = 0xA;
+    obj->f46 = 0;
+    obj->f48 = 0;
+    obj->f74 = 0;
+    obj->f308 = 0;
+    *sum = obj->pos;
+    box->f0 = -0x30;
+    box->f2 = -0x48;
+    box->f6 = 0x48;
+    obj->f31C = 0;
+    STG_SET_HALF_PAIR(obj->f30C, obj->f30E, 0, 0x888);
+    obj->f30A = 0;
+    func_80036478((u8 *)obj + 0x328, 0, -0x60); /* PS1-layout: the group at +0x328 */
+    func_80113C18(&turned, obj->f56, box->f0, box->f2, obj->f31C);
+    *sum = turned;
+    sum->x += obj->pos.x;
+    sum->y += obj->pos.y;
+    sum->z += obj->pos.z;
+    descriptor_value = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8];
+    obj->f09 = 0;
+    obj->f6E = descriptor_value;
+    obj->fB0 = descriptor_value;
+    obj->fB2 = descriptor_value;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80112BB0", func_8011309C);
-#endif

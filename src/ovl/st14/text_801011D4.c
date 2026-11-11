@@ -2267,21 +2267,24 @@ void func_801053F0(StgRec *r) {
     r->f0B = D_80115A54[r->f03];
 }
 
-#ifdef NON_MATCHING
+/* The six halfwords at +0x2C that func_801053F0 seeds from its tables (PS1-layout; meanings not known beyond their use below). */
 typedef struct { s16 v0, v1, v2, v3, v4, v5; } St14Motion;
+PS1_LAYOUT(St14Motion, 0x0C);
 
-/* Advances the effect motion and colour, spawning a child at the transition.
- * Frees expired records; otherwise updates the rotation and scale matrices. */
+/* Per-frame step of the effect func_801053F0 sets up: steps the motion halfwords at +0x2C and the colour word f40 (f03 != 0: shade from f0B,
+ * counting down; else shade from state, falling by 0x10, after a grow phase whose end spawns one kind-5 effect via func_80031618).
+ * Frees the record (func_80031988) when it runs out, else rebuilds the matrix at +0x18 (RotMatrixYXZ, ScaleMatrix). */
 void func_80105578(StgRec *rec) {
-    St14Motion *motion = PS1_P(St14Motion, PS1_A(rec) + 0x2C); /* PS1-layout */
+    St14Motion *motion = (St14Motion *)((u8 *)rec + 0x2C); /* PS1-layout */
     SVECTOR rot;
     VECTOR scale;
     StgFx *fx;
-    u8 shade;
+    u8 shade; /* NEEDED: a u32 or s32 local is 6 differing lines */
     u32 colour;
 
-    motion->v0 = (u16)motion->v0 + (u16)motion->v1;
-    motion->v2 = (u16)motion->v2 + (u16)motion->v0;
+    /* NEEDED: motion->v0 is read again below; caching it in an s16 local is 19 differing lines */
+    motion->v0 = motion->v0 + motion->v1;
+    motion->v2 = motion->v2 + motion->v0;
     if (rec->f03 != 0) {
         shade = rec->f0B;
         colour = shade * 4;
@@ -2296,8 +2299,8 @@ void func_80105578(StgRec *rec) {
         scale.vx = scale.vy = scale.vz = motion->v2;
     } else {
         if (motion->v3 > 0) {
-            motion->v3 = motion->v3 + (u16)motion->v4;
-            motion->v5 = (u16)motion->v5 + motion->v3;
+            motion->v3 = motion->v3 + motion->v4;
+            motion->v5 = motion->v5 + motion->v3;
             if (motion->v3 == 0) {
                 if (rec->f0C & 1) {
                     motion->v1 = motion->v5 * 3 / 4;
@@ -2319,9 +2322,9 @@ void func_80105578(StgRec *rec) {
             if (shade != 0) {
                 rec->state -= 0x10;
             }
-            rec->f40 = (((u32)shade << 8) | 0x02000000) | ((u32)shade << 16) | shade;
-            motion->v5 = (u16)motion->v5 - 0x32;
-            motion->v1 = (u16)motion->v1 + 0x14;
+            rec->f40 = 0x02000000 | ((u32)shade << 16) | ((u32)shade << 8) | shade;
+            motion->v5 = motion->v5 - 0x32;
+            motion->v1 = motion->v1 + 0x14;
             scale.vx = scale.vy = motion->v1;
         } else {
             if (rec->f0C & 1) {
@@ -2339,13 +2342,9 @@ void func_80105578(StgRec *rec) {
     rot.vx = 0;
     rot.vy = (((u32)(s32)rec->f0C << 10) & 0x800) - 0x400;
     rot.vz = 0;
-    RotMatrixYXZ(&rot, PS1_P(MATRIX, PS1_A(rec) + 0x18)); /* PS1-layout */
-    ScaleMatrix(PS1_P(MATRIX, PS1_A(rec) + 0x18), &scale); /* PS1-layout */
+    RotMatrixYXZ(&rot, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
+    ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), &scale); /* PS1-layout */
 }
-
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80105578);
-#endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_8010583C(StgRec *rec) {

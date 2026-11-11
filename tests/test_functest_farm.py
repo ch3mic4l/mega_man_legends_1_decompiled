@@ -411,7 +411,7 @@ def test_timeout_is_a_failure_of_that_function(env, capsys):
 def test_a_timeout_reruns_once_alone_on_the_ryzen_machines(env, capsys):
     """m7-fttimeout1: st05_func_8010301C (64 s alone on a Ryzen) ran past 1800 s on a crowded Xeon; its rerun alone on the Ryzen machines is the verdict."""
     env.cfg(behaviour={"f_e": "hang_off_ryzen"})
-    assert env.run("--timeout", "1", "--max-jobs", "3", "--deadline", "600") == 0
+    assert env.run("--no-avx2", "--timeout", "1", "--max-jobs", "3", "--deadline", "600") == 0
     cap = capsys.readouterr()
     assert PASS_RE.match(cap.out.strip().splitlines()[-1]), cap.out
     assert "timed out: f_e (1 s on fake-node)" in cap.err and "rerun of f_e: PASS (0 s on fake-ryzen)" in cap.err, cap.err
@@ -436,7 +436,7 @@ def test_a_timeout_twice_is_still_that_functions_failure(env, capsys):
 def test_more_timeouts_than_the_rerun_limit_are_not_rerun(env, capsys, monkeypatch):
     monkeypatch.setattr(ff, "RETRY_TIMEOUTS_MAX", 1)
     env.cfg(behaviour={"f_d": "hang_off_ryzen", "f_e": "hang_off_ryzen"})
-    assert env.run("--timeout", "1", "--deadline", "600") == 1
+    assert env.run("--no-avx2", "--timeout", "1", "--deadline", "600") == 1
     cap = capsys.readouterr()
     assert "2 functions timed out, more than 1: none is rerun" in cap.err and "failed: f_d (timeout after 1 s), f_e (timeout after 1 s)" in cap.out, cap
     assert len(env.calls("map")) == 1
@@ -450,7 +450,7 @@ def test_a_failure_before_a_timeout_is_kept_whatever_a_rerun_would_say(env, caps
     """Review P1 (m7-fttimeout1 r2): a failed check, then a timeout, then a clean run on a Ryzen must never pass: the function is not rerun, its first
     output is kept and printed, and the gate fails naming the failure."""
     env.cfg(behaviour={"f_e": behaviour})
-    assert env.run("--timeout", "1", "--deadline", "600") == 1
+    assert env.run("--no-avx2", "--timeout", "1", "--deadline", "600") == 1
     cap = capsys.readouterr()
     last = cap.out.strip().splitlines()[-1]
     assert last.startswith("pc-functest FARM: FAIL") and f"f_e (timeout after 1 s; before it, {line})" in last, last
@@ -464,7 +464,7 @@ def test_a_failure_before_a_timeout_is_kept_whatever_a_rerun_would_say(env, caps
 def test_a_sanitizer_report_before_a_timeout_is_kept_whatever_a_rerun_would_say(env, capsys):
     """Review P1, --san: a UBSan `runtime error:` (recoverable), then a timeout, then a clean run on a Ryzen still fails the sanitizer gate."""
     env.cfg(behaviour={"f_d": "san_then_hang"})
-    assert env.run("--timeout", "1", "--deadline", "600", san=True) == 1
+    assert env.run("--no-avx2", "--timeout", "1", "--deadline", "600", san=True) == 1
     cap = capsys.readouterr()
     last = cap.out.strip().splitlines()[-1]
     assert last.startswith("pc-functest FARM: FAIL") and "f_d (timeout after 1 s; before it, output matches /" in last, last
@@ -477,14 +477,14 @@ def test_a_sanitizer_report_before_a_timeout_is_kept_whatever_a_rerun_would_say(
 def test_a_runtime_error_line_before_a_timeout_is_rerun_without_san(env, capsys):
     """Without --san a `runtime error:` line is no failure (test_plain_mode_has_no_sanitizer_pattern), so the timeout reruns as before."""
     env.cfg(behaviour={"f_d": "san_then_hang"})
-    assert env.run("--timeout", "1", "--deadline", "600") == 0
+    assert env.run("--no-avx2", "--timeout", "1", "--deadline", "600") == 0
     assert "rerun of f_d: PASS (0 s on fake-ryzen)" in capsys.readouterr().err
     assert len(env.calls("map")) == 2
 
 
 def test_only_the_clean_timeout_reruns_beside_one_with_a_failure(env, capsys):
     env.cfg(behaviour={"f_d": "diag_then_hang", "f_e": "hang_off_ryzen"})
-    assert env.run("--timeout", "1", "--max-jobs", "3", "--deadline", "600") == 1
+    assert env.run("--no-avx2", "--timeout", "1", "--max-jobs", "3", "--deadline", "600") == 1
     cap = capsys.readouterr()
     last = cap.out.strip().splitlines()[-1]
     assert "failed: f_d (timeout after 1 s; before it, FAIL line:" in last and "f_e" not in last, last
@@ -502,7 +502,7 @@ def test_a_failure_that_is_not_a_timeout_is_not_rerun(env, capsys):
 
 def test_no_rerun_when_the_deadline_has_no_room(env, capsys):
     env.cfg(behaviour={"f_e": "hang_off_ryzen"})
-    assert env.run("--timeout", "1") == 1        # Env's --deadline 60: the rerun's -t (1 + 4 x est + 120) does not fit
+    assert env.run("--no-avx2", "--timeout", "1") == 1        # Env's --deadline 60: the rerun's -t (1 + 4 x est + 120) does not fit
     assert "no rerun: --deadline leaves less than" in capsys.readouterr().err and len(env.calls("map")) == 1
 
 
@@ -523,18 +523,20 @@ def test_plain_mode_has_no_sanitizer_pattern(env, capsys):
     assert PASS_RE.match(last_line(capsys))
 
 
-def test_jobs_may_overflow_to_dl360_unless_avx2(env, capsys):
+def test_jobs_stay_on_avx2_machines_unless_no_avx2(env, capsys):
     assert env.run() == 0
-    assert "--avx2" not in env.calls("map")[0]                   # the default since 2026-10-24: no --avx2
-    assert env.run("--avx2") == 0
-    assert "--avx2" in env.calls("map")[1]                       # the option restores the Ryzen-only rule
+    assert "--avx2" in env.calls("map")[0]                       # the default again since 2026-11-10 (user): AVX2 machines only
+    assert env.run("--no-avx2") == 0
+    assert "--avx2" not in env.calls("map")[1]                   # dl360 and aramis-farm may take jobs again
     assert env.run("--any-node") == 0
-    assert "--avx2" not in env.calls("map")[2]                   # the old spelling is still accepted
-
-
-def test_job_time_limit_is_scaled_for_dl360_unless_avx2(env, capsys):
-    assert env.run() == 0
+    assert "--avx2" not in env.calls("map")[2]                   # the old spelling of --no-avx2
     assert env.run("--avx2") == 0
+    assert "--avx2" in env.calls("map")[3]                       # the old option still parses
+
+
+def test_job_time_limit_is_scaled_for_dl360_only_with_no_avx2(env, capsys):
+    assert env.run("--no-avx2") == 0
+    assert env.run() == 0
     t = [a[a.index("-t") + 1] for a in env.calls("map")]
     assert int(t[0].rstrip("s")) > int(t[1].rstrip("s"))
     assert ff.job_seconds(["a"], {"a": 10.0}, 1800, ff.DL360_SLOWDOWN) == 1800 + 4 * ff.DL360_SLOWDOWN * 10 + 120
@@ -963,7 +965,7 @@ def test_node_and_lab_results_are_merged(env, capsys):
     assert env.run(*env.node_args(), "-v") == 0
     cap = capsys.readouterr()
     assert PASS_RE.match(cap.out.strip().splitlines()[-1])
-    assert "on chris-box)" in cap.out and "on fake-node)" in cap.out                # some functions ran on each side
+    assert "on chris-box)" in cap.out and "on fake-ryzen)" in cap.out               # some functions ran on each side (the lab side: AVX2 machines)
     assert node_runs_left(env) == [] and runs_left(env) == []
 
 

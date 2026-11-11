@@ -129,48 +129,79 @@ extern u8 D_8009F108[], D_800C3580[]; /* pools of 16 records of 0x3C0 and 4 of 0
  * Applies flag, distance and turned-side gates with normalized XZ direction;
  * keeps the first candidate on a tie and writes no actor data. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: selects the strongest forward target in a turned half plane.
- * Equivalence test: src/pc/functest/func_80035C90.c. */
+/* FUNCTIONAL: selects the strongest forward target in a turned half plane. Equivalence test: src/pc/functest/func_80035C90.c.
+ * m7-frc4: written as the asm runs it (two pool loops, the heading re-read for each rsin/rcos, the winner's position copied to the stack
+ * with pad 1): 226 -> 111 differing lines, 584 -> 980 of 988 B. The locals take the original's order, but its frame is 0xA8 against 0x78:
+ * 0x28 bytes below origin and 8 between forward and side that no local explains and no same-file sibling covers; nearly every
+ * remaining line is a stack offset (docs/hard-m7-frc4.md). */
 extern u8 D_8009F108[], D_800C3580[];
 u8 *func_80035C90(u8 *actor, s32 turn, u32 limit, s32 min_dot) {
+    typedef struct { u8 flags, pad01[0x13]; SVECTOR pos; u8 pad1C[0x64]; u32 distance; u8 tail[0x33C]; } Pick16;
+    PS1_LAYOUT(Pick16, 0x3C0);
+    typedef struct { u8 flags, pad01[0x13]; SVECTOR pos; u8 pad1C[0x64]; u32 distance; u8 tail[0x520]; } Pick4;
+    PS1_LAYOUT(Pick4, 0x5A4);
     u8 *best = 0;
     s32 best_dot = 0;
-    s32 angle, side_angle;
-    s16 forward_x, forward_z, side_x, side_z;
-    s32 pool, i;
-    SVECTOR origin, position, direction;
+    s32 best_i = -1;
+    u32 i;
+    s32 dot;
+    SVECTOR origin, forward, side, direction, position, picked;
     VECTOR delta;
-    /* PS1-layout: actor position +0x14, heading halfwords +0x56/+0x116. */
-    angle = *(s16 *)(actor + 0x56) + *(s16 *)(actor + 0x116);
-    side_angle = (s32)((u32)angle + (u32)turn);
-    forward_x = -rsin(angle);
-    forward_z = -rcos(angle);
-    side_x = -rsin(side_angle);
-    side_z = -rcos(side_angle);
-    memcpy(&origin, actor + 0x14, sizeof(origin));
-    for (pool = 0; pool < 2; pool++) {
-        s32 count = pool == 0 ? 16 : 4;
-        s32 stride = pool == 0 ? 0x3C0 : 0x5A4;
-        u8 *records = pool == 0 ? D_8009F108 : D_800C3580;
-        for (i = 0; i < count; i++) {
-            /* PS1-layout: complete actor pool, flags +0, distance +0x80. */
-            u8 *record = records + i * stride;
-            if ((record[0] & 3) && *(u32 *)(record + 0x80) <= limit) {
-                s32 dot;
-                /* PS1-layout: candidate actor position halfwords X/Y/Z at +14/+16/+18, copied as eight bytes including pad. */
-                memcpy(&position, record + 0x14, sizeof(position));
-                delta.vx = position.vx - origin.vx;
-                delta.vy = 0;
-                delta.vz = position.vz - origin.vz;
-                VectorNormalS(&delta, &direction);
-                if (side_x * direction.vx + side_z * direction.vz < 0) continue;
-                dot = forward_x * direction.vx + forward_z * direction.vz;
+
+    /* PS1-layout: actor position +0x14, heading halfwords +0x56/+0x116 */
+    forward.vx = -rsin(*(s16 *)(actor + 0x56) + *(s16 *)(actor + 0x116));
+    forward.vy = 0;
+    forward.vz = -rcos(*(s16 *)(actor + 0x56) + *(s16 *)(actor + 0x116));
+    side.vx = -rsin((s32)((u32)(*(s16 *)(actor + 0x56) + *(s16 *)(actor + 0x116)) + (u32)turn));
+    side.vy = 0;
+    side.vz = -rcos((s32)((u32)(*(s16 *)(actor + 0x56) + *(s16 *)(actor + 0x116)) + (u32)turn));
+    origin = *(SVECTOR *)(actor + 0x14);
+    for (i = 0; i < 16; i++) {
+        Pick16 *rec = &((Pick16 *)D_8009F108)[i];
+        if ((rec->flags & 3) && rec->distance <= limit) {
+            position = rec->pos;
+            delta.vx = position.vx - origin.vx;
+            delta.vy = 0;
+            delta.vz = position.vz - origin.vz;
+            VectorNormalS(&delta, &direction);
+            if (side.vx * direction.vx + side.vz * direction.vz >= 0) {
+                dot = forward.vx * direction.vx + forward.vz * direction.vz;
                 if (dot >= min_dot && dot > best_dot) {
                     best_dot = dot;
-                    best = record;
+                    best_i = i;
                 }
             }
         }
+    }
+    if (best_i >= 0) {
+        Pick16 *won = &((Pick16 *)D_8009F108)[best_i];
+        picked = won->pos;
+        picked.pad = 1;
+        best = (u8 *)won;
+    }
+    best_i = -1;
+    for (i = 0; i < 4; i++) {
+        Pick4 *rec = &((Pick4 *)D_800C3580)[i];
+        if ((rec->flags & 3) && rec->distance <= limit) {
+            position = rec->pos;
+            delta.vx = position.vx - origin.vx;
+            delta.vy = 0;
+            delta.vz = position.vz - origin.vz;
+            VectorNormalS(&delta, &direction);
+            if (side.vx * direction.vx + side.vz * direction.vz >= 0) {
+                dot = forward.vx * direction.vx + forward.vz * direction.vz;
+                if (dot >= min_dot && dot > best_dot) {
+                    best_dot = dot;
+                    best_i = i;
+                }
+            }
+        }
+    }
+    if (best_i >= 0) {
+        Pick4 *won = &((Pick4 *)D_800C3580)[best_i];
+        picked = won->pos;
+        picked.pad = 1;
+        best = (u8 *)won;
     }
     return best;
 }
@@ -179,13 +210,15 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_80035C90);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 78 differing lines, 452 / 552 B. Independent whole-RAM fixture: src/pc/functest/func_8003606C.c; see docs/hard-m7-mainretry4.md. */
+/* FUNCTIONAL: 58 differing lines, 520 / 552 B (m7-frc4; was 78, 452 B): the original's frame is 0x10 against 8, with 8 bytes no local explains.
+ * Independent whole-RAM fixture: src/pc/functest/func_8003606C.c; see docs/hard-m7-mainretry4.md and docs/hard-m7-frc4.md. */
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[]; /* pools of 16 records of 0x3C0, 4 of 0x5A4 and 32 of 0x10C; Player_work (PS1-layout) */
 
-/* For both players, update all 16/4/32 pool records. The assembly ORs flags with
- * one, so even zero-flag records are visited. Differences are halved before
- * squaring; equality at 0x10000000 is retained, strictly larger sums become -1.
- * Independent whole-RAM fixture: func_8003606C. */
+/* For both players, update all 16/4/32 pool records. The flags test ORs the
+ * flags byte with one (the asm's lbu, ori 1, beqz), so even zero-flag records are
+ * visited. Differences are halved before squaring; equality at 0x10000000 is
+ * retained, strictly larger sums become -1. Each pool is walked with a cursor
+ * (`r = next++`), as the asm keeps the record and the next one in two registers. */
 void func_8003606C(void) {
     typedef struct { u8 flags, pad01[0x13]; StgPos pos; u8 pad1C[0x64]; u32 distance[2]; u8 tail[0x338]; } Pool16;
     PS1_LAYOUT(Pool16, 0x3C0);
@@ -198,36 +231,42 @@ void func_8003606C(void) {
     for (p = 0; p < 2; ++p) {
         StgPos at = players[p].pos;
         {
-            Pool16 *records = (Pool16 *)D_8009F108;
-            for (i = 0; i < 16; ++i) {
-                s32 dx = (records[i].pos.x - at.x) >> 1;
-                s32 dz = (records[i].pos.z - at.z) >> 1;
-                u32 d;
-                d = (u32)(dx * dx) + (u32)(dz * dz);
-                if (d > 0x10000000) records[i].distance[p] = -1;
-                else records[i].distance[p] = d << 2;
+            Pool16 *next = (Pool16 *)D_8009F108;
+            for (i = 0; i < 16; i++) {
+                Pool16 *r = next++;
+                if (r->flags | 1) {
+                    s32 dx = (r->pos.x - at.x) >> 1;
+                    s32 dz = (r->pos.z - at.z) >> 1;
+                    u32 d = (u32)(dx * dx) + (u32)(dz * dz);
+                    if (d > 0x10000000) r->distance[p] = -1;
+                    else r->distance[p] = d << 2;
+                }
             }
         }
         {
-            Pool4 *records = (Pool4 *)D_800C3580;
-            for (i = 0; i < 4; ++i) {
-                s32 dx = (records[i].pos.x - at.x) >> 1;
-                s32 dz = (records[i].pos.z - at.z) >> 1;
-                u32 d;
-                d = (u32)(dx * dx) + (u32)(dz * dz);
-                if (d > 0x10000000) records[i].distance[p] = -1;
-                else records[i].distance[p] = d << 2;
+            Pool4 *next = (Pool4 *)D_800C3580;
+            for (i = 0; i < 4; i++) {
+                Pool4 *r = next++;
+                if (r->flags | 1) {
+                    s32 dx = (r->pos.x - at.x) >> 1;
+                    s32 dz = (r->pos.z - at.z) >> 1;
+                    u32 d = (u32)(dx * dx) + (u32)(dz * dz);
+                    if (d > 0x10000000) r->distance[p] = -1;
+                    else r->distance[p] = d << 2;
+                }
             }
         }
         {
-            Pool32 *records = (Pool32 *)D_8009CF88;
-            for (i = 0; i < 32; ++i) {
-                s32 dx = (records[i].pos.x - at.x) >> 1;
-                s32 dz = (records[i].pos.z - at.z) >> 1;
-                u32 d;
-                d = (u32)(dx * dx) + (u32)(dz * dz);
-                if (d > 0x10000000) records[i].distance[p] = -1;
-                else records[i].distance[p] = d << 2;
+            Pool32 *next = (Pool32 *)D_8009CF88;
+            for (i = 0; i < 32; i++) {
+                Pool32 *r = next++;
+                if (r->flags | 1) {
+                    s32 dx = (r->pos.x - at.x) >> 1;
+                    s32 dz = (r->pos.z - at.z) >> 1;
+                    u32 d = (u32)(dx * dx) + (u32)(dz * dz);
+                    if (d > 0x10000000) r->distance[p] = -1;
+                    else r->distance[p] = d << 2;
+                }
             }
         }
     }

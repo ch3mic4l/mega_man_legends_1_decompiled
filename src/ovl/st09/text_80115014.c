@@ -815,34 +815,31 @@ void func_8011656C(StgRec *r) {
 
 /* When f56 equals the halfword at +0xD6 it calls func_8011600C and returns. Otherwise a nonzero f54 steps by 0x20 (up from
  * 0x800, else down), mask 0xFFF, and f56 steps by 0x40 toward the halfword at +0xD6 (down when that is below f56, else up),
- * mask 0xFFF. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+ * mask 0xFFF. The same function as st13 func_8010405C (identical asm, F537). */
 void func_8011661C(StgRec *r) {
-    u8 *sub = (u8 *)r + 0xCC; /* PS1-layout; the original keeps arg0 + 0xCC in a register and reads +0xA (= 0xD6) through it; two reads from arg0 + 0xD6 do not match */
+    StgSubCC *cc = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout; D7 R1 (2026-11-11): one field (f0A, record +0xD6); the asm forms the base once at the top (addiu a1, a0, 0xCC in the delay slot of the func_8011600C call, which returns) and reads f0A through it on the stepping path */
+    s32 angle;
 
-    if (r->f56 == *(s16 *)((u8 *)r + 0xD6) /* PS1-layout */) {
+    if (r->f56 == cc->f0A) {
         func_8011600C(r);
         return;
     }
-    if (r->f54 != 0) {
-        if (r->f54 >= 0x800) {
+    angle = r->f54;
+    if (angle != 0) {
+        if (angle >= 0x800) {
             r->f54 += 0x20;
         } else {
             r->f54 -= 0x20;
         }
         r->f54 &= 0xFFF;
     }
-    if (*(s16 *)(sub + 0xA) /* PS1-layout: record +0xD6 */ < r->f56) {
+    if (cc->f0A < r->f56) {
         r->f56 -= 0x40;
     } else {
         r->f56 += 0x40;
     }
     r->f56 &= 0xFFF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_8011661C);
-#endif
 
 /* A nonzero f54 steps by 0x20 (up from 0x800, else down), masked 0xFFF. When the low halfword of the word at +0xD0 is
  * 0, func_8011600C and return; else it is decremented, and with f09 == 2 func_801160BC runs. */

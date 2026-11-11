@@ -169,7 +169,7 @@ extern u32 D_8011BE9C[];
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
  * on them. Clears the word +0x33C. */
 void func_8010226C(ObjHdr *h);
-extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
+extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_8011BED4[];
 s32 func_80048E6C(u8 *);
 void func_80036478(u8 *, u8, u32);
@@ -237,7 +237,7 @@ extern u32 D_8011BF2C[];
 /* The same wrapper as func_801062EC for the actor slots whose record has no matrix (state handler row D_8011BF2C): after the handler, func_8002C8CC
  * runs only with flag bit 2 of the record, and the effect func_800341BC (0x30, no last argument) only with record flag bit 1 and group flag 4. */
 void func_80104864(ObjHdr *h);
-void func_80104A08(StgRec *actor);
+void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
 void func_80104BE4(StgRec *rec);
@@ -894,19 +894,19 @@ void func_8011917C(StgRec *rec) {
     u32 j;
     u32 k;
     u32 i;
-    s32 n;
+    u32 n;
 
     a->phase += 0x1000;
     if (a->phase > 0x3FFFF) {
         a->phase -= 0x40000;
         wrapped = 1;
     }
-    add = (a->phase >> 12) & 0x3F;
+    j = (a->phase >> 12) & 0x3F;
     a->count++;
     if (a->count * 128 >= 0x800) {
         a->count = 0;
     }
-    add |= add << 16;
+    add = j | (j << 16);
     for (k = 0; k < 3; k++) {
         u32 *dst = PS1_KUSEG_P(u32, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->sets[k])->sub18)->src & PSX_TAG_ADDR_MASK);
         for (j = 0; j < 8; j += 2) {
@@ -985,12 +985,12 @@ void func_80119518(StgAnim *a) {
 }
 
 /* Fades the 16-colour palette at the entry's slot of the image table from the previous frame's colours to the current
- * frame's, by ticks_shown of entry_ticks (per 5-bit channel); an entry without the fade flag copies the previous colours once. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: frame-gap pad justified only by the cross-overlay sibling st03 func_80110148 (refused 11-04). */
+ * frame's, by ticks_shown of entry_ticks (per 5-bit channel); an entry without the fade flag copies the previous colours once. Proposed name
+ * Stg_anim_palette16_step (the 16-colour twin of Stg_anim_palette_step). D_8011CF38 / D_8011CF3A: the palette slot and the fade
+ * flag of each script (pairs indexed by script_id * 2). */
 void func_80119580(StgAnim *anim) {
-    /* Shared unused sibling slot at sp+0x10..0x17: original st03 func_80110148 has
-     * a 0x20 frame, ra at 0x18, and no access or address into this interval. */
+    /* Unused frame slot sp+0x10..0x17 shared with the same-file sibling func_80118EF4 (11-07 rule): its original frame is also 0x20,
+     * ra at 0x18, and nothing reads, writes or takes the address of sp+0x10..0x17. */
     s32 unused[2];
     s32 palette_slot = D_8011CF38[anim->script_id * 2];
     s32 i;
@@ -1015,9 +1015,6 @@ void func_80119580(StgAnim *anim) {
         func_800176DC(PS1_P(u8, anim->prev_image), D_800AD168 + palette_slot * 2, 1);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80119580);
-#endif
 
 /* Steps the animation script of a: prev_image = cur_image. With ctl the signed control byte of the
  * current entry: -1 returns -1 if entry_ticks == ticks_shown (otherwise the entry stays), another

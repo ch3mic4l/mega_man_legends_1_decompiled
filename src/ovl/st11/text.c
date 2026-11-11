@@ -217,14 +217,10 @@ extern u32 D_80098844;
 extern u8 D_80109C3C[]; /* data whose address goes to +0x78 */
 void func_800322A8(u8 *, s32, s32);
 void func_801007CC(u8 *obj);
-/* Entry 0 of the mode table D_80109C1C (func_801005F4 runs D_80109C1C[f08] and then clears the word at +0x35C): the set-up of a stage object with the sub-record at +0x348 that the throw (sub-state 2,
- * st05's func_80112444) makes (func_80031618: byte +0 = 5, +2 = 0x80, +3 = 0x42). It sets flag bit 1, the bank wrapper func_8002F9C4, the draw words (+0x158 = 0x02000200, +0x15C = 0x200, +0x15E = 0x4210), clears
- * the words at +0x44, +0x48, +0x64 and, in the sub-record, the four words at +0x34C, +0x350, +0x35C and +0x360 (not +0x354 / +0x358) and the halfword +0x37C, sets its flags to 0x10E and +0x37E to 0x12C, func_80036478 on +0x36C, the three halfwords +0x6E, +0xB0 and +0xB2 from the byte +0x18
- * of the table entry of the object's type (D_80098844 by the byte +2), and the word +0x78 to D_80109C3C. The byte +3 then picks the mode (+8 = 1 and +9) and the animation (func_800322A8, 0): 0 mode 0, 1 mode 2
- * (and bit 8 of the flags cleared), 2 mode 3; any other value (the throw makes 0x42) keeps +8 and +9 and starts no animation. The next set-up step func_801007CC runs at the end.
- * The same function as st05's func_8010A860 (identical asm: tools/families.py). */
-/* FUNCTIONAL: the original clears +0x44, +0x48, +0x64, +0x34C, +0x350, +0x35C and +0x360 with one sw each and state/f0B with one sh; the field stores give sh/sb (cast word stores refused 2026-11-04). */
-#ifdef NON_MATCHING
+/* Entry 0 of the mode table D_80109C1C: set-up of the stage object the throw makes (st05 func_80112444). Sets mask 0x02 of f00, the draw
+ * words and colour 0x4210, clears the work pairs, sets the sub-record flags to 0x10E and f37E to 0x12C, calls func_80036478 on +0x36C and
+ * copies byte +0x18 of the type's D_80098844 entry to f6E/fB0/fB2. Kind f03 0..2 picks f09 and animation 0 (kind 1 also clears flags
+ * mask 0x100); then func_801007CC. The same function as st05 func_8010A860 (tools/families.py). */
 void func_80100640(u8 *h) {
     StgRec *obj = (StgRec *)h;
     StgTail348 *sub;
@@ -236,22 +232,15 @@ void func_80100640(u8 *h) {
     obj->f15E = 0x4210;
     obj->f54 = 0;
     obj->f58 = 0;
-    obj->f64 = 0;
-    obj->f66 = 0;
-    obj->f44 = 0;
-    obj->f46 = 0;
-    obj->f48 = 0;
-    obj->f4A = 0;
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
+    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
+    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
     sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     sub->flags = 0x10E;
-    obj->sub.f4 = 0;
-    obj->sub.f6 = 0;
-    obj->f350 = 0;
-    obj->f352 = 0;
-    obj->f35C = 0;
-    obj->f35E = 0;
-    obj->f360 = 0;
-    obj->f362 = 0;
+    STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
+    STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
+    STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
+    STG_SET_HALF_PAIR(obj->f360, obj->f362, 0, 0);
     obj->f37C = 0;
     func_80036478((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
     obj->f37E = 0x12C;
@@ -267,31 +256,25 @@ void func_80100640(u8 *h) {
     case 0:
         obj->f08 = 1;
         obj->f09 = 0;
-        obj->state = 0;
-        obj->f0B = 0;
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         func_800322A8((u8 *)obj, 0, 0);
         break;
     case 1:
         obj->f08 = 1;
         obj->f09 = 2;
-        obj->state = 0;
-        obj->f0B = 0;
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         func_800322A8((u8 *)obj, 0, 0);
         sub->flags = sub->flags & 0xFEFF;
         break;
     case 2:
         obj->f08 = 1;
         obj->f09 = 3;
-        obj->state = 0;
-        obj->f0B = 0;
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         func_800322A8((u8 *)obj, 0, 0);
         break;
     }
     func_801007CC((u8 *)obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_80100640);
-#endif
 
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
@@ -645,25 +628,23 @@ void func_80100EA4(StgRec *obj) {
     obj->f15E = 0x190C;
 }
 
-/* State 0 sets state = 1, f44 = 0xC0, f66 = 0x18 and fAC = 9, then falls into the step; state 1 runs the step; any other state returns. The step
- * sets f56 = (f56 + func_80031BEC(&player pos, &pos, f56, 0x18)) & 0xFFF, calls func_8002FEA4(rec, f44, 0, 0), reads func_8004B414 (hit mask) and
- * stores func_80048E6C (a height) in pos.y and f20 (<< 16). When (hit & 0xF00) is non-zero, or pos.y differs from the saved pos2.y by more than
- * 0x10, pos and fix are restored from pos2 and fix2 and 0x800 is added to f56. Then, when the low nine bits of the halfword at sub-record +2 are 0,
- * it sets f09 = 1 and clears the halfword at +0x0A (state and f0B). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* Step of an st11 stage object: state 0 sets f44 = 0xC0, f66 = 0x18 and fAC = 9, then (as state 1) turns f56 by
+ * func_80031BEC(player pos, pos, f56, 0x18), moves by f44 (func_8002FEA4) and puts the height func_80048E6C gives into pos.y and f20.
+ * A func_8004B414 hit (mask 0xF00) or a height change over 0x10 restores pos/fix from pos2/fix2 and adds 0x800 to f56. When the low
+ * nine bits of sub.f2/sub.cnt are 0 it sets f09 = 1 and clears state and f0B. The same asm as st06 func_80108F6C. */
 void func_80101218(StgRec *rec) {
-    StgSub *sub = &rec->sub;
+    StgSub *sub = &rec->sub; /* D7 R2 (2026-11-11): a real member of its own type, set here and used once (the f2/cnt halfword) after the calls; the asm forms this address at the top (addiu s2, s1, 0x348) */
     s32 hit;
-    s16 d;
-    u8 st;
+    s32 ground;
+    u32 state;
     PL_WORK *pl;
-    StgPos *v;
+    StgPos *target;
+    s32 y;
 
-    st = rec->state;
-    pl = (PL_WORK *)D_800B51B0; /* read after st: matching order */
-    if (st != 0) {
-        if (st == 1) {
+    state = rec->state;
+    pl = (PL_WORK *)D_800B51B0;
+    if (state != 0) {
+        if (state == 1) {
             goto steer;
         }
         return;
@@ -673,19 +654,20 @@ void func_80101218(StgRec *rec) {
     rec->f66 = 0x18;
     rec->fAC = 9;
 steer: /* shared tail of the first-call setup and state 1 */
-    v = &pl->pos;
-    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)v, (SVECTOR *)&rec->pos, rec->f56, 0x18)) & 0xFFF;
+    target = &pl->pos;
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)target, (SVECTOR *)&rec->pos, rec->f56, 0x18)) & 0xFFF;
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     hit = func_8004B414((u8 *)rec);
-    d = func_80048E6C((u8 *)rec);
-    rec->pos.y = d;
-    rec->f20 = (u32)(s32)d << 16;
+    ground = func_80048E6C((u8 *)rec);
+    rec->pos.y = ground;
+    rec->f20 = (u32)(s32)ground << 16;
     if ((hit & 0xF00) == 0) {
-        if ((s32)(rec->pos.y - ((StgMove *)rec)->pos2.y) >= 0) {
-            if ((s32)(rec->pos.y - ((StgMove *)rec)->pos2.y) >= 0x11) {
+        y = rec->pos.y;
+        if ((s32)(y - ((StgMove *)rec)->pos2.y) >= 0) {
+            if ((s32)(y - ((StgMove *)rec)->pos2.y) >= 0x11) {
                 goto turn;
             }
-        } else if ((s32)(((StgMove *)rec)->pos2.y - rec->pos.y) >= 0x11) {
+        } else if ((s32)(((StgMove *)rec)->pos2.y - y) >= 0x11) {
             goto turn;
         }
     } else {
@@ -694,14 +676,11 @@ turn: /* shared: snap back to the saved position and half-turn */
         ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         rec->f56 = (rec->f56 + 0x800) & 0xFFF;
     }
-    if ((*(u16 *)((u8 *)sub + 2) /* PS1-layout */ & 0x1FF) == 0) {
+    if ((STG_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) & 0x1FF) == 0) {
         rec->f09 = 1;
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_80101218);
-#endif
 
 extern u8 D_80109C5C[4];
 
@@ -2249,16 +2228,11 @@ void func_80104004(ObjHdr *h) {
 }
 
 extern u8 D_8010A404[];
-/* Initialises a record. It zeroes f54 and f58, sets f64 to 0x40 and mask 0x02 of f00, calls
- * func_8002F9C4(record, NULL), writes f158 as 0x02000200, the word at +0x15C as 0x200 and f15E as
- * 0x4210, and sets f78 to the address of D_8010A404. It sets pos.y to the result h of
- * func_80048E6C(record) and f20 to h shifted left by 16, sets f360 to 0xA and f44 to 0x80, and
- * zeroes f6E, fB0, fB2, f10, f362, f364, f74, f46, f48, f09 and f0C, the words at +0x348, +0x34C
- * and +0x350, and sets the word at +0x354 to 0x80. */
-/* FUNCTIONAL: the original clears the words at +0x348, +0x34C, +0x350 and f354 with one sw each; the field stores give sh/sb (cast word stores refused 2026-11-04). */
-#ifdef NON_MATCHING
+/* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, f64 = 0x40,
+ * f78 = D_8010A404, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
+ * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c func_80105794. */
 void func_801040D0(StgRec *obj) {
-    s32 h;
+    s32 height;
 
     obj->f54 = 0;
     obj->f58 = 0;
@@ -2269,9 +2243,9 @@ void func_801040D0(StgRec *obj) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = PS1_A(D_8010A404);
-    h = func_80048E6C((u8 *)obj);
-    obj->pos.y = h;
-    obj->f20 = (u32)(s32)(s16)h << 0x10;
+    height = func_80048E6C((u8 *)obj);
+    obj->pos.y = height;
+    obj->f20 = (u32)(s32)(s16)height << 0x10;
     obj->f360 = 0xA;
     obj->f44 = 0x80;
     obj->f6E = 0;
@@ -2281,20 +2255,12 @@ void func_801040D0(StgRec *obj) {
     obj->f362 = 0;
     obj->f364 = 0;
     obj->f74 = 0;
-    obj->sub.flags = 0;
-    obj->sub.f2 = 0;
-    obj->sub.cnt = 0;
-    obj->sub.f4 = 0;
-    obj->sub.f6 = 0;
+    STG_SET_HALF_BYTE_BYTE(obj->sub.flags, obj->sub.f2, obj->sub.cnt, 0, 0, 0);
+    STG_SET_HALF_PAIR(obj->sub.f4, obj->sub.f6, 0, 0);
     obj->f46 = 0;
     obj->f48 = 0;
-    obj->f350 = 0;
-    obj->f352 = 0;
-    obj->f354.x = 0x80;
-    obj->f354.y = 0;
+    STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
+    STG_SET_HALF_PAIR(obj->f354.x, obj->f354.y, 0x80, 0);
     obj->f09 = 0;
     obj->f0C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_801040D0);
-#endif

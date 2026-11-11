@@ -131,7 +131,7 @@ void Shl_initialize_timed_effect(u8 *effect_ptr) {
     y = *(u16 *)((u8 *)effect + 0x22); /* PS1-layout */
     z = *(u16 *)((u8 *)effect + 0x26); /* PS1-layout */
     ((StgMove *)effect)->pos.x = x;
-    *(u16 *)((u8 *)effect + 0xAC) = x; /* PS1-layout: the halfword at +0xAC (fAC is a byte in StgRec) */
+    PS1_SET_BYTE_PAIR_HALF(effect->fAC, effect->fAD, x); /* the halfword at +0xAC (fAC is a byte in StgRec) */
     ((StgMove *)effect)->pos.y = y;
     effect->fAE = y;
     ((StgMove *)effect)->pos.z = z;

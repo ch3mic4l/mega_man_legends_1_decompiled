@@ -351,12 +351,149 @@ static void test_reverb_tone_mode(void) {
     EQ(r.enable, 1);
     EQ(r.on_mask, 0);
     EQ(SsUtKeyOnV(3, 2, 0, 0, 60, 0, 0x7F, 0x7F), 3);
+    EQ(pc_spu_reverb_get().on_mask, 0);                 /* the registers and the EON bit are written at the tick (S19, r2_pair) */
+    pc_snd_seq_tick();
     EQ(pc_spu_reverb_get().on_mask, 1u << 3);
     EQ(SsUtKeyOnV(5, 2, 0, 0, 60, 0, 0x7F, 0x7F), 5);
+    pc_snd_seq_tick();
     EQ(pc_spu_reverb_get().on_mask, (1u << 3) | (1u << 5));
     EQ(SsUtKeyOnV(3, 2, 0, 1, 60, 0, 0x7F, 0x7F), 3);   /* a normal tone clears the voice's bit */
+    pc_snd_seq_tick();
     EQ(pc_spu_reverb_get().on_mask, 1u << 5);
     SsVabClose(2);
+}
+
+/* D9 S20 item 1: the reverb calls' register stores, in order, against recording R1 (docs/sound-d9-reverb.md, "Redux recordings R1
+ * and R3": the boot smoke logs every store to vLOUT/vROUT, mBASE and the 32 registers, the route run SPUCNT and EON on a change).
+ * A trace entry is (port offset, value); a key on is KEY_ON with the mask. SPUCNT is compared on bit 7, the unit's bit. */
+#define RVB_TRACE_MAX 128
+#define RVB_KEY_ON 0xFFFFu
+static u32 rvb_trace[RVB_TRACE_MAX][2];
+static int rvb_trace_n;
+static void rvb_trace_reg(u32 reg, u16 value) {
+    if (rvb_trace_n < RVB_TRACE_MAX) {
+        rvb_trace[rvb_trace_n][0] = reg;
+        rvb_trace[rvb_trace_n][1] = reg == PC_SPU_REG_SPUCNT ? value & 0x80u : value;
+    }
+    rvb_trace_n++;
+}
+static void rvb_trace_key(int on, u32 mask) {
+    if (on) {
+        rvb_trace_reg(RVB_KEY_ON, (u16)mask);
+    }
+}
+/* the trace equals want[0..n) (pairs), then starts over */
+static void rvb_trace_expect(const u32 (*want)[2], int n) {
+    int i;
+
+    EQ(rvb_trace_n, n);
+    for (i = 0; i < n && i < rvb_trace_n; i++) {
+        EQ(rvb_trace[i][0], want[i][0]);
+        EQ(rvb_trace[i][1], want[i][1]);
+    }
+    rvb_trace_n = 0;
+}
+
+static void test_reverb_registers_r1(void) {
+    /* R1, the smoke's frame 1,521 (SsInit) */
+    static const u32 init[][2] = {
+        {PC_SPU_REG_VLOUT, 0}, {PC_SPU_REG_VROUT, 0}, {PC_SPU_REG_MBASE, 0xFFFE}, {PC_SPU_REG_VLOUT, 0}, {PC_SPU_REG_VROUT, 0}};
+    /* R1, frames 9,821 (route) / 2,413 (smoke): SsUtSetReverbDepth(0x40, 0x40), then SsSetRVol(0x40, 0x40) */
+    static const u32 depth[][2] = {{PC_SPU_REG_VLOUT, 0x4080}, {PC_SPU_REG_VROUT, 0x4080}};
+    /* R1's Studio Small, as stored at 1F801DC0h.. by SsUtSetReverbType(2) (psx-spx's example values) */
+    static const u16 studio_small[32] = {
+        0x0033, 0x0025, 0x70F0, 0x4FA8, 0xBCE0, 0x4410, 0xC0F0, 0x9C00, 0x5280, 0x4EC0, 0x03E4, 0x031B, 0x03A4, 0x02AF, 0x0372, 0x0266,
+        0x031C, 0x025D, 0x025C, 0x018E, 0x022F, 0x0135, 0x01D2, 0x00B7, 0x018F, 0x00B5, 0x00B4, 0x0080, 0x004C, 0x0026, 0x8000, 0x8000};
+    u32 type0[35][2], type2[37][2];
+    int i;
+    s32 a[2], b[2];
+
+    pc_snd_reset();
+    pc_spu_reset();
+    pc_spu_observe_reverb_regs(rvb_trace_reg);
+    pc_spu_observe_keys(rvb_trace_key);
+    rvb_trace_n = 0;
+
+    SsInit();
+    rvb_trace_expect(init, 5);
+    EQ(pc_spu_reverb_active(), 1);                      /* mBASE written: the unit runs, on the 16-byte area */
+
+    /* R1 frame 1,523, SsUtSetReverbType(0): bit 7 is clear, so SPUCNT is not written; vLOUT/vROUT 0, 32 zeros, mBASE FFFEh */
+    type0[0][0] = PC_SPU_REG_VLOUT, type0[0][1] = 0;
+    type0[1][0] = PC_SPU_REG_VROUT, type0[1][1] = 0;
+    for (i = 0; i < 32; i++) {
+        type0[2 + i][0] = PC_SPU_REG_REVERB + 2u * (u32)i, type0[2 + i][1] = 0;
+    }
+    type0[34][0] = PC_SPU_REG_MBASE, type0[34][1] = 0xFFFE;
+    EQ(SsUtSetReverbType(0), 0);
+    rvb_trace_expect((const u32 (*)[2])type0, 35);
+
+    /* R1 frame 1,523, SsUtReverbOn: SPUCNT bit 7 set */
+    SsUtReverbOn();
+    {
+        static const u32 on[][2] = {{PC_SPU_REG_SPUCNT, 0x80}};
+        rvb_trace_expect(on, 1);
+    }
+
+    /* R1 frame 9,761 (route) / 2,353 (smoke), SsUtSetReverbType(2) with bit 7 set: SPUCNT bit 7 cleared, vLOUT/vROUT 0, the 32
+     * registers, mBASE FC18h, bit 7 set again */
+    type2[0][0] = PC_SPU_REG_SPUCNT, type2[0][1] = 0;
+    type2[1][0] = PC_SPU_REG_VLOUT, type2[1][1] = 0;
+    type2[2][0] = PC_SPU_REG_VROUT, type2[2][1] = 0;
+    for (i = 0; i < 32; i++) {
+        type2[3 + i][0] = PC_SPU_REG_REVERB + 2u * (u32)i, type2[3 + i][1] = studio_small[i];
+    }
+    type2[35][0] = PC_SPU_REG_MBASE, type2[35][1] = 0xFC18;
+    type2[36][0] = PC_SPU_REG_SPUCNT, type2[36][1] = 0x80;
+    EQ(SsUtSetReverbType(2), 2);
+    rvb_trace_expect((const u32 (*)[2])type2, 37);
+
+    SsUtSetReverbDepth(0x40, 0x40);
+    rvb_trace_expect(depth, 2);
+    SsSetRVol(0x40, 0x40);
+    rvb_trace_expect(depth, 2);
+    EQ(pc_spu_reverb_reg_read(PC_SPU_REG_VLOUT), 0x4080);
+    EQ(pc_spu_reverb_reg_read(PC_SPU_REG_MBASE), 0xFC18);
+    EQ(pc_spu_reverb_get().enable, 1);
+
+    /* an unknown type writes nothing [A] */
+    EQ(SsUtSetReverbType(10), 10);
+    EQ(rvb_trace_n, 0);
+
+    /* the EON store after the sequencer's key on (R1, the route): seqtest.c, reverb_eon_order */
+
+    /* the register path programs the core as the shortcut does: type 2 through the library, mode 2 through pc_spu_reverb_set,
+     * the same wet output for the same input */
+    pc_spu_reset();
+    rvb_trace_n = 0;
+    SsInit();
+    SsUtSetReverbType(0);
+    SsUtReverbOn();
+    SsUtSetReverbType(2);
+    SsUtSetReverbDepth(0x40, 0x40);
+    for (i = 0; i < 4096; i++) {
+        pc_spu_reverb_frame(i % 97 == 0 ? 0x4000 : 0, i % 89 == 0 ? -0x3000 : 0, a);
+        if (i == 4095) {
+            b[0] = a[0], b[1] = a[1];
+        }
+    }
+    {
+        s32 last[2] = {b[0], b[1]};
+        PcSpuReverb r;
+
+        pc_spu_reset();
+        memset(&r, 0, sizeof(r));
+        r.mode = 2, r.vol_l = 0x4080, r.vol_r = 0x4080, r.enable = 1;
+        pc_spu_reverb_set(&r);
+        for (i = 0; i < 4096; i++) {
+            pc_spu_reverb_frame(i % 97 == 0 ? 0x4000 : 0, i % 89 == 0 ? -0x3000 : 0, a);
+        }
+        EQ(a[0], last[0]);
+        EQ(a[1], last[1]);
+        EQ(last[0] != 0 || last[1] != 0, 1);
+    }
+    pc_spu_observe_reverb_regs(NULL);
+    pc_spu_observe_keys(NULL);
 }
 
 static void test_vab_bounds(void) {
@@ -586,9 +723,10 @@ static void test_spu_se_path(void) {
     st = pc_spu_voice_state(SE_VOICE);
     EQ(st.phase, PC_SPU_PHASE_ATTACK);
     EQ(st.current, SE_ADDR);
-    EQ(SpuGetKeyStatus(1 << SE_VOICE), 1);
+    EQ(SpuGetKeyStatus(1 << SE_VOICE), 3);   /* keyed on, ENVX still 0 (S19, R2 r2_ks: SpuSetKey(1) -> 3) */
     EQ(SpuGetKeyStatus(1 << (SE_VOICE + 1)), 0);
     EQ(render_peak(32) > 0, 1);
+    EQ(SpuGetKeyStatus(1 << SE_VOICE), 1);   /* keyed on, ENVX above 0 */
     pc_spu_volume_level(SE_VOICE, lr); /* a direct volume takes effect at the next rendered frame */
     EQ(lr[0], 0x7FFE);                 /* the register 3FFFh, a direct volume: level = register << 1 (psx-spx) */
     EQ(lr[1], 0x4000);
@@ -600,7 +738,7 @@ static void test_spu_se_path(void) {
 
     SpuSetKey(0, 1u << SE_VOICE);
     EQ(pc_spu_voice_state(SE_VOICE).phase, PC_SPU_PHASE_RELEASE);
-    EQ(SpuGetKeyStatus(1 << SE_VOICE), 0);   /* released (mutant 2: 1 for a released voice) */
+    EQ(SpuGetKeyStatus(1 << SE_VOICE), 2);   /* releasing, ENVX above 0 (S19, R2 r2_ks: SpuSetKey(0) -> 2; mutant 2: 1) */
     EQ(render_peak(4) > 0, 1);         /* the release is still heard for its first ticks */
     (void)render_peak(16);
     st = pc_spu_voice_state(SE_VOICE);
@@ -642,16 +780,16 @@ static void test_spu_field_mask(void) {
     EQ(pc_spu_voice_state(20).current, SE_ADDR2);
     EQ(pc_spu_voice_state(4).phase, PC_SPU_PHASE_OFF);
     EQ(pc_snd_spu_key_shadow(), (1u << 3) | (1u << 20) | (1u << SE_VOICE));
-    EQ(SpuGetKeyStatus((1 << 3) | (1 << 4)), 1);   /* several voices: the lowest answers [A] */
+    EQ(SpuGetKeyStatus((1 << 3) | (1 << 4)), 3);   /* several voices: the lowest answers (keyed, ENVX 0) [M] (R2 r2_ks: 3h, 6h, 5h) */
     EQ(SpuGetKeyStatus((1 << 4) | (1 << 20)), 0);
-    EQ(SpuGetKeyStatus(0), 0);
-    EQ(SpuGetKeyStatus(1 << 24), 0);   /* bits past voice 23 name no voice */
+    EQ(SpuGetKeyStatus(0), -1);        /* [M] (R2 r2_ks) */
+    EQ(SpuGetKeyStatus(1 << 24), -1);  /* bits past voice 23 name no voice [A] */
 
     SpuSetKey(1, 1u << 5);             /* SPU_ON keys on without new registers */
     EQ(pc_spu_voice_state(5).phase, PC_SPU_PHASE_ATTACK);
-    EQ(SpuGetKeyStatus(1 << 5), 1);
-    SpuSetKey(2, 1u << 5);             /* [A] neither ON nor OFF: ignored */
-    EQ(SpuGetKeyStatus(1 << 5), 1);
+    EQ(SpuGetKeyStatus(1 << 5), 3);
+    SpuSetKey(2, 1u << 5);             /* [M] (R2 r2_ks) neither ON nor OFF: ignored */
+    EQ(SpuGetKeyStatus(1 << 5), 3);
     EQ(pc_spu_voice_state(5).phase, PC_SPU_PHASE_ATTACK);
     SpuSetKey(0, ALL_VOICES);          /* func_8001B314's call shape (here all voices) */
     EQ(pc_snd_spu_key_shadow(), 0);
@@ -695,8 +833,8 @@ static void test_spu_pitch(void) {
     EQ(pc_spu_voice_state(SE_VOICE).counter, 10u * 0x0400u);
 }
 
-/* SsUtKeyOffV: the status drops at the call, the SPU key off waits for the next sequencer tick [M]; a key on in between keeps
- * the new sound [A]. The status follows the shadow, not the envelope [M]. */
+/* SsUtKeyOffV: the SPU key off waits for the next sequencer tick, and the status with it [M] (S19, R2 r2_ks); SpuSetKeyOnWithAttr in
+ * between keeps the new sound [A]; SpuSetKey(1) in between does not [M] (R2 r2_pair). The status reads the key written and ENVX. */
 static void test_spu_key_status(void) {
     SpuVoiceAttrRecord a = se_record(1u << SE_VOICE, 0x60093, SE_ADDR);
 
@@ -704,31 +842,38 @@ static void test_spu_key_status(void) {
     EQ(SpuGetKeyStatus(1 << SE_VOICE), 0);   /* never keyed */
     SpuSetKeyOnWithAttr(&a);
     EQ(pc_spu_voice_state(SE_VOICE).envx, 0);
-    EQ(SpuGetKeyStatus(1 << SE_VOICE), 1);   /* keyed on with the envelope still at 0: 1 (the recorded runs: ENVX 0, status 1) */
+    EQ(SpuGetKeyStatus(1 << SE_VOICE), 3);   /* keyed on with the envelope still at 0: 3 (R2 r2_ks) */
     (void)render_peak(32);
+    EQ(SpuGetKeyStatus(1 << SE_VOICE), 1);
 
     EQ(SsUtKeyOffV(SE_VOICE), 0);
-    EQ(SpuGetKeyStatus(1 << SE_VOICE), 0);
+    EQ(SpuGetKeyStatus(1 << SE_VOICE), 1);   /* the key off is not written yet (R2 r2_ks: 1 in the frame of the call) */
     EQ(pc_spu_voice_state(SE_VOICE).phase, PC_SPU_PHASE_SUSTAIN);  /* not yet at the SPU */
     pc_snd_seq_tick();
     EQ(pc_spu_voice_state(SE_VOICE).phase, PC_SPU_PHASE_RELEASE);
+    EQ(SpuGetKeyStatus(1 << SE_VOICE), 2);   /* the release (R2 r2_ks: 2 after the tick) */
 
     SpuSetKeyOnWithAttr(&a);
     (void)render_peak(32);
     EQ(SsUtKeyOffV(SE_VOICE), 0);
-    SpuSetKeyOnWithAttr(&a);           /* the same frame: the queued key off is dropped */
+    SpuSetKeyOnWithAttr(&a);           /* the same frame: the queued key off is dropped [A] */
     pc_snd_seq_tick();
     EQ(pc_spu_voice_state(SE_VOICE).phase, PC_SPU_PHASE_ATTACK);
-    EQ(SpuGetKeyStatus(1 << SE_VOICE), 1);
+    EQ(SpuGetKeyStatus(1 << SE_VOICE), 3);
     (void)render_peak(32);
     EQ(SsUtKeyOffV(SE_VOICE), 0);
-    SpuSetKey(1, 1u << SE_VOICE);      /* SPU_ON in the same frame drops the queued key off too [A] */
-    pc_snd_seq_tick();
+    SpuSetKey(1, 1u << SE_VOICE);      /* SPU_ON in the same frame: written now, the queued key off stays [M] (R2 r2_pair) */
     EQ(pc_spu_voice_state(SE_VOICE).phase, PC_SPU_PHASE_ATTACK);
-    EQ(SpuGetKeyStatus(1 << SE_VOICE), 1);
-    EQ(pc_snd_spu_key_shadow() & (1u << SE_VOICE), 1u << SE_VOICE);
+    EQ(SpuGetKeyStatus(1 << SE_VOICE), 3);
+    (void)render_peak(4);
+    pc_snd_seq_tick();
+    EQ(pc_spu_voice_state(SE_VOICE).phase, PC_SPU_PHASE_RELEASE);
+    EQ(SpuGetKeyStatus(1 << SE_VOICE), 2);
+    EQ(pc_snd_spu_key_shadow(), 0);
+    SpuSetKey(1, 1u << SE_VOICE);
     EQ(SsUtKeyOffV(24), 0);            /* no such voice: nothing */
     EQ(SsUtKeyOffV(-1), 0);
+    pc_snd_seq_tick();
     EQ(pc_snd_spu_key_shadow(), 1u << SE_VOICE);
 
     /* The 4 plain recorded values (docs/pc-port.md, "SpuGetKeyStatus, a proposal"): the menu reads two voices before keying them
@@ -750,6 +895,7 @@ static void test_spu_key_status(void) {
         got[1] = SpuGetKeyStatus(1 << 17);
         SpuSetKeyOnWithAttr(&m2);
         pc_snd_seq_tick();
+        (void)render_peak(32);         /* the frames between the menu and the stage load: voice 17's envelope rises */
         got[2] = SpuGetKeyStatus(1 << 18);
         SpuSetKeyOnWithAttr(&s1);
         got[3] = SpuGetKeyStatus(0x20000);
@@ -768,11 +914,20 @@ static void test_spu_volumes(void) {
     se_setup();
     SsSetSerialVol(0, 0x7F, 0x7F);
     pc_spu_cd_volume(lr);
-    EQ(lr[0], 0x7FFF);                 /* 7Fh -> 7FFFh: v * 7FFFh / 7Fh */
-    EQ(lr[1], 0x7FFF);
+    EQ(lr[0], 0x7FFE);                 /* 7Fh -> 7FFEh: v * 7FFEh / 7Fh (S19, R2 r2_vol) */
+    EQ(lr[1], 0x7FFE);
+    SsSetSerialVol(0, 0x200, 0x40);    /* above 7Fh: 7Fh (R2: 80h and FFh -> 7FFEh) */
+    pc_spu_cd_volume(lr);
+    EQ(lr[0], 0x7FFE);
+    EQ(lr[1], 0x4080);
+    SsSetSerialVol(0, -1, 0);          /* below 0: not clamped (R2: -1 -> FEFEh) */
+    pc_spu_cd_volume(lr);
+    EQ(lr[0], (int16_t)0xFEFE);
+    EQ(lr[1], 0);
+    SsSetSerialVol(0, 0x7F, 0x7F);
     SsSetSerialVol(1, 0x00, 0x00);     /* serial 1 (no CD input here): ignored */
     pc_spu_cd_volume(lr);
-    EQ(lr[0], 0x7FFF);
+    EQ(lr[0], 0x7FFE);
 
     SsSetMVol(0x40, 0x40);
     pc_spu_render(out, 1);             /* the direct level applies from the next frame */
@@ -789,11 +944,22 @@ static void test_spu_volumes(void) {
     pc_spu_volume_level(PC_SPU_MAIN, lr);
     EQ(lr[0], 0);
     EQ(lr[1], 0x7FFE);                 /* 7FFFh >> 1 = 3FFFh in the register, level 7FFEh */
-    SsSetMVol(0x200, -5);              /* out of range: clamped to 0..7Fh [A] */
+    SsSetMVol(0x200, -5);              /* out of range: v * 81h in 15 bits, no clamp (S19, R2 r2_vol: 80h -> 4080h, -1 -> 7F7Fh) */
     pc_spu_render(out, 1);
     pc_spu_volume_level(PC_SPU_MAIN, lr);
-    EQ(lr[0], 0x7FFE);
-    EQ(lr[1], 0);
+    EQ(lr[0], 0x200 * 0x81 % 0x8000 * 2);          /* the register 0200h, level 0400h */
+    EQ(lr[1], -5 * 0x81 * 2);                       /* the register 7D7Bh, a 15-bit -645 */
+
+    /* SsSetRVol: v * 7FFFh / 7Fh in 16 bits, no clamp (S19, R2 r2_vol); SsUtSetReverbDepth writes the same pair (S20's core) */
+    SsSetRVol(0x7F, 0x80);
+    EQ(pc_spu_reverb_get().vol_l, 0x7FFF);
+    EQ(pc_spu_reverb_get().vol_r, (int16_t)0x8101);
+    SsSetRVol(0xFF, -1);
+    EQ(pc_spu_reverb_get().vol_l, 0x0100);
+    EQ(pc_spu_reverb_get().vol_r, (int16_t)0xFEFE);
+    SsSetRVol(0x7FFF, 0x40);
+    EQ(pc_spu_reverb_get().vol_l, 0);
+    EQ(pc_spu_reverb_get().vol_r, 0x4080);
 }
 
 static void test_names(void) {
@@ -943,6 +1109,8 @@ static int replay_load(const char *dir, u32 addr, const char *file, unsigned lon
 static u32 replay_playing[PC_SND_REPLAY_ACCESSES];
 /* One more than the tick of each pair's first `eos` (0: none yet), for the `eos TICK ACC SEQ` expectations. */
 static unsigned replay_eos_at[PC_SND_REPLAY_ACCESSES][32];
+/* Each playing pair's CC99 loop rewinds so far (pc_snd_seq_rewind_count): a rise prints `rewind TICK ACC SEQ N` (D9 S21). */
+static u32 replay_rewinds[PC_SND_REPLAY_ACCESSES][32];
 
 static void replay_eos_scan(FILE *trace, unsigned tick) {
     s32 acc, seq, max = pc_snd_seq_table_max();
@@ -951,6 +1119,14 @@ static void replay_eos_scan(FILE *trace, unsigned tick) {
         for (seq = 0; seq < 32; seq++) {
             u32 bit = 1u << seq, now = pc_snd_seq_playing(acc, seq) ? bit : 0;
 
+            if (now) {
+                u32 n = pc_snd_seq_rewind_count(acc, seq);
+
+                if (n > replay_rewinds[acc][seq]) {
+                    fprintf(trace, "rewind %u %d %d %u\n", tick, (int)acc, (int)seq, (unsigned)n);
+                }
+                replay_rewinds[acc][seq] = n;    /* a new play counts from 0 again */
+            }
             if (now != (replay_playing[acc] & bit)) {
                 fprintf(trace, "%s %u %d %d\n", now ? "play" : "eos", tick, (int)acc, (int)seq);
                 if (!now && !replay_eos_at[acc][seq]) {
@@ -1018,6 +1194,7 @@ static int replay(const char *in_path, const char *out_path, const char *bank_di
     pc_spu_reset();
     memset(replay_playing, 0, sizeof(replay_playing));
     memset(replay_eos_at, 0, sizeof(replay_eos_at));
+    memset(replay_rewinds, 0, sizeof(replay_rewinds));
     replay_on[0] = replay_off[0] = 0;
     pc_spu_observe_keys(replay_keys);
     while (fgets(line, sizeof(line), in)) {
@@ -2031,6 +2208,7 @@ int main(int argc, char *argv[]) {
     test_head_untouched();
     test_vab_ram();
     test_reverb_tone_mode();
+    test_reverb_registers_r1();
     test_vab_bounds();
     test_seven_banks();
     test_simple_returns_and_records();

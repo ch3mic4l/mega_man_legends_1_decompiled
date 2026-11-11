@@ -638,7 +638,7 @@ Other result-bearing contracts matter beyond boot:
 |---|---|
 | SEQ/SEP access number; -1 means failed open | Stored in player halfwords; -1 skips play and fade/command updates (S:1857–1868, :1930–1940). One recorded `SsSepOpen(0x8013B000, 4, 2)` returned 0. Lowest-free allocation/shared SEQ table is still an assumption (`docs/pc-port.md:1253–1262`). |
 | `SsIsEos` is nonzero while active, zero at end in the game's use | Polled through `func_8001A0A8`; its result becomes the slot's played byte (S:1544), suppressing duplicate starts (S:1913). Recorded 1 for 299 frames, and 4,516 in the longer path (`docs/pc-port.md:1253–1254`, `:1264`); natural completion is absent from those probes. Game-over step 4 waits for zero or Start (`src/main/game_800155A4.c:821`, `:889`). A late/never end stalls it; an early end skips music/waits. |
-| `SpuGetKeyStatus(mask)` | Compared specifically with 1 to protect a higher-priority voice (S:1763, :1778). Recorded scripted values include 0, 1 and 3; a last-key-on bit alone cannot model all of them (`docs/pc-port.md:1241`, `:1268–1270`). Define key/release/envelope status from probes, not just whether PCM is nonzero. |
+| `SpuGetKeyStatus(mask)` | Compared specifically with 1 to protect a higher-priority voice (S:1763, :1778). Recorded scripted values include 0, 1 and 3; a last-key-on bit alone cannot model all of them (`docs/pc-port.md:1241`, `:1268–1270`). Define key/release/envelope status from probes, not just whether PCM is nonzero. S19 (R2 `r2_ks`): the written key × ENVX, 1/3/2/0, the mask's lowest voice, -1 for 0 ("R2 fixture observations"). |
 | `SsUtGetVagAddr` | Result goes into the raw voice attributes (S:1740). All 92 calls (4 plain + 88 scripted) in `build/pc/d9-baseline-a/libsnd.json` and `build/pc/d9-sep-cadence/libsnd.json` equal `requested_base + 8 * sum(size_table[0 .. sample_number-1])`, for observed sample numbers 8, 9, 10, 11 and 25. The argument is the VAG number from tone +0x16, not a tone-record index; results are SPU byte addresses. First/last and invalid-index cases still need fixtures. |
 | Volume, reverb, reserved voices | Side effects matter; most results are ignored. Reservation request is 15, returned 15, not a polled success flag. Reverb type returns were 0 and 2 (`docs/pc-port.md:1233–1235`). Preserve the game's reservation partition for its direct SE voices. |
 
@@ -738,3 +738,66 @@ different frames in each fixture. It is not attributed: probably menu sound, not
 `_SsSeqCalledTbyT_1per2` was never called (0 per vblank). `d_tick` suppresses the library call only, not the
 interrupt; so the sequence position counts `SsSeqCalledTbyT` calls, and whether a masked vblank drops that call stays
 a property of the PC clock (S7).
+
+### R2 fixture observations (S19)
+
+`nice -n 10 .venv/bin/python tools/pc/redux_libsnd_fixtures.py --r2 --runs 2 --dwell 3000 --out build/pc/libsnd-r2`
+(m7-sndfix2 r1, 2026-11-10; SCPH-7001; 91 s per run, 193 s in all; both runs agreed on every line, and a trial run
+before them on every line but the run count). Figures: `build/pc/libsnd-r2/figures.txt` (local). The fixtures are listed in
+`tools/pc/libsnd_r2.py`.
+
+**How the fixtures are built.** As in the S2 batch above, the probe injects calls at the game's `VSync` entry while
+the game holds the New Game menu. There is no synthetic VAB. Sound RAM and the bank table have no free slot, so each
+fixture uses the menu's open VAB (id 0, program 1: 16 tones on keys 60..75; program 2: 13 tones on keys 60..72).
+Before the fixture starts, the probe writes the public header fields the fixture asks for into the VAB header in RAM:
+tone volume, pan, priority, bend range and ADSR; program volume and pan; bank volume and pan. It logs the old values and
+writes them back at the end. "Neutral" means volumes 127 and pans 64 at all three levels, the menu's ADSR 80FFh/1FC0h,
+and tone priority 0. Each fixture's SEQ is synthetic and is built by `tools/pc/seq_build.py` (`build_timed_seq`, 14-bit
+bends). It is copied to the scratch region at +120h and played by the EXE's own `SsSeqOpen`/`SsSeqPlay`. The probe
+records:
+
+- every SPU volume, pitch, key, EON and global register store, with its frame;
+- each injected call's return value;
+- each voice's ENVX beside each `SpuGetKeyStatus`.
+
+One finding came from the method itself. The sticky open (`SsVabOpenHeadSticky`) reads the header in place: every
+poke took effect at the next key on. Native copies the header at the open, so a game write to an open header would
+differ. No game write was seen, and none is in scope.
+
+| fixture (frames) | how it is built | what was recorded | answer |
+|---|---|---|---|
+| `r2_ks` (90) | `SsUtKeyOnV` on voices 0..2; `SsUtKeyOffV`; `SpuSetKey(1/0/2)`; `SpuGetKeyStatus` on single voices and masks 3h, 6h, 5h, 0 | v0 3 at the call frame (ENVX 0); v1 1 (ENVX 3FFFh); 2 through the release (3A3Fh..00CFh), 0 at ENVX 0; masks 3h → 3, 6h → 2, 5h → 3, 0 → -1; SsUtKeyOffV: 1 in its frame, 2 after the next tick; `SpuSetKey(1)` → 3 at once, (0) → 2 at once; `SpuSetKey(2)` wrote no key, status 1 | status = written key × ENVX: 1 on/>0, 3 on/0, 2 off/>0, 0 off/0; the lowest voice of a mask; -1 for 0 [M] |
+| `r2_pair` (90) | pairs in one frame on voices 4..9: SsUtKeyOnV+SsUtKeyOffV, the reverse, SsUtKeyOnV+`SpuSetKey(0)`, SsUtKeyOffV+`SpuSetKey(1)`, SsUtKeyOnV twice | on+off: no key on, the off at the next tick; off+on: the on only; on+SpuSetKey(0): the off at once **and the on at the next tick**; off+SpuSetKey(1): the on at once **and the off at the next tick**; twice: one key on, the second call's registers; the registers at the tick even when the key on was dropped | SpuSetKey never touches libsnd's queue [M] |
+| `r2_hold` (100) | SsUtKeyOnV on v0, then 15 score notes in one tick (limit 15), SsUtKeyOffV at 38 | the score takes v1..v14, and the 15th note takes v0 (mask 7FFFh at t=6); SsUtKeyOffV keys off the score's note | no hold: rule 1 passes over the voice, rule 2 may take it [M] |
+| `r2_over` / `r2_over2` (50) | 17 notes on 15 voices in one tick / 15 notes, then 2 one tick later | the 16th note takes v0, the 17th v1 (both runs; pitches); `r2_over2`: v0 and v1 too, the originals' releases find no voice (off 7FFCh) | the age tie-break is the order of key ons [M] |
+| `r2_prio_a/b/c` (50) | program 1 on v0..7 and program 2 on v8..14 at priorities 10/0, then all 10 with a priority-0 newcomer, then 0/10; a second note 10 frames later | a: v8, then v9; b: the newcomer is dropped (no key); c: v0, then v1 | an equal priority may be taken, a higher one is protected, the lowest goes first [M] |
+| `r2_mono` (110) | CC10 0/127/32 notes in stereo, after `SsSetMono`, after `SsSetStereo`; a note held across both calls | no register store at either call; the same volumes in mono and stereo (3FFFh/0, 0/3FFFh, 3FFFh/1082h); the held note untouched | SsSetMono records only [M] |
+| `r2_gain`, `_t`, `_p`, `_b` (104, 20) | one note per row: velocity, CC7, CC11 (16 rows); tone, program, bank volume 100 | vel 100 → 27ADh, 64 → 1040h, 32 → 410h, 1 → 1; CC7 and CC11 alike; (100, 100, 127) → 1823h; (64, 64, 64) → 108h; (100, 64, 100) → 625h; volume 100 at each level → 27ADh, (64, CC7 100) → 625h | squared: a = vel·CC7/127, level 129·a, × CC11, bank, tone, program /127 truncated, register level²/16383 [M]; the first note with no controller: CC7 127, CC10 64, CC11 127 [M] |
+| `r2_svol` (96) | `func_80070634` (127/100/64/0/1/200/-1 per side) and `func_80070694` under a held note (velocity 100) | 100 → 1899h, 64 → A12h; 200 and -1 → 27ADh (127); (0, 100, 50) → 1899h/625h; stored at the next tick | a factor per side inside the square; above 127 (unsigned) → 127 [M] |
+| `r2_pan`, `_t`, `_p`, `_b` (100, 38) | CC10 at 13 values; then tone pan 32, program pan 96, bank pan 32 with CC10 0/32/64/96/127; CC10 0 and 127 sent to a held note | CC10 1 → R 4, 16 → 420h, 32 → 1082h, 48 → 2525h, 63/64 → 3FFFh, 65 → L 3DF9h, 80 → 239Dh, 96 → F7Eh, 112 → 3A0h, 126 → 4, 0/127 → 0; tone 32 + CC10 32 → R 442h; program 96 + CC10 96 → L 3C0h; bank pan: no effect; CC10 0 to a held note → R 2 (level 12900) | each of CC10, tone pan and program pan scales the opposite side by p/63 (below 64) or (127−p)/63 (above), before the square; the bank pan is unused; a held note takes CC10 0 as 1 [M] |
+| `r2_bend`, `_s` (70, 24) | pbmin 12/pbmax 2, then 2/12; a held note (centre 78, fine 57: 5CDh) bent to 0, 1, 80h, 1000h, 1FFFh, 2000h, 2001h, 2080h, 3000h, 3F80h, 3FFFh, 2000h; then a note keyed on a channel bent to 3FFFh | 2E6h, (none), 2EEh, 41Ah, 5BDh, 5CDh, (none), (none), 625h, 683h, (none), 5CDh; swapped: 0 → 52Bh, 3FFFh → B9Ah; the new note: 5CDh | MSB only: (m−64)·down·128/64 or (m−64)·up·128/63 in 1/128 semitone, added to the tone's fine before the table; a new note starts unbent [M] |
+| `r2_vol` (86) | `SsSetMVol`, `SsSetSerialVol(0)`, `SsSetRVol`, `SsUtSetReverbDepth` at (0,0), (1,1), (2,2), (3Fh,40h), (41h,7Eh), (7Fh,7Fh), (80h,FFh), (7FFFh,−1); `SsSetSerialVol(1, 40h, 7Fh)` | MVol v·81h in 15 bits: 80h → 4080h, FFh → 7Fh, −1 → 7F7Fh; Serial v·102h with v above 7Fh taken as 7Fh: 7Fh → 7FFEh, −1 → FEFEh; input 1 writes the external volume (4080h/7FFEh); RVol and ReverbDepth v·7FFFh/7Fh in 16 bits: 80h → 8101h, FFh → 100h, 7FFFh → 0 | the three scales [M]; the game writes the main volume back to 3FFFh each frame |
+
+**Where the recordings contradict what was assumed (the recording wins).**
+
+- `SpuGetKeyStatus` has four states, not one key bit. The S8 reading ("ENVX 0 with status 1" in the game runs) came from a
+  register file that did not hold the live envelope.
+- `SsUtKeyOffV` does not drop the status at the call; it drops when the key off is written.
+- `SpuSetKey(0/1)` does not cancel libsnd's queued request.
+- There is no `SsUtKeyOnV` hold, and its registers wait for the tick.
+- The sequencer's gain is squared, not linear (`SsUtKeyOnV`'s gain is linear: 1625 and 7313 at tone 16/72, bank 100).
+- The pan law is per source and multiplies, where native added the pans and clamped them.
+- The bend is quantised by the tone table, where native scaled the pitch exponentially.
+- The sequence volume maps -1 to 127, where native clamped it to 0.
+- The CD input scale gives 7FFEh at 7Fh, not 7FFFh.
+- `SsSetMVol` and `SsSetRVol` do not clamp.
+
+**Left [A] or noted.**
+
+- `SpuSetKeyOnWithAttr`'s same-frame drop of a queued off was not called by any fixture. `r2_pair` argues against it.
+- The order of the gain's truncations past "bank before tone" is not measured (±1 LSB).
+- The CC10-0-as-1 rule was seen for CC10 updates only.
+- The library also re-volumes and re-pitches released voices still tied to a channel (voices 1..7 in `r2_pan`, `r2_mono` and
+  `r2_bend`). Native updates only sounding notes; nothing audible was seen to depend on it.
+- Native applies a sequence volume change at the call; the original applies it at its next tick.
+- `func_80070634` returned 1 once, after the score's notes had ended (t=84 of `r2_svol`); this is not followed.

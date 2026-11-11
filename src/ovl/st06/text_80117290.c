@@ -1538,7 +1538,7 @@ void func_8011A59C(StgRec *obj, StgRec *other) {
     s32 speed_delta;
     s16 narrow_distance;
 
-    directions = obj->padD8[1] | (obj->padD8[0] << 2) | (other->padD8[1] << 4) | (other->padD8[0] << 6);
+    directions = obj->fD9 | (obj->fD8 << 2) | (other->fD9 << 4) | (other->fD8 << 6);
     if (directions & 1) {
         obj_axis_cell = (obj->pos.z >> 9) + 0x40;
         other_axis_cell = (other->pos.z >> 9) + 0x40;
@@ -1608,7 +1608,7 @@ s16 func_8011A7D8(StgRec *a, StgRec *b) {
     s32 cx;
     s32 cz;
 
-    d = a->padD8[1];
+    d = a->fD9;
     cx = (a->pos.x >> 9) + 0x40;
     if (d == 3) {
         box.w0 = cx + 1;
@@ -2265,7 +2265,7 @@ extern u32 D_8012B648[];
 #define ST06_ENT(r) PS1_P(u8, (r)->f0D * 8 + (r)->fD0) /* PS1-layout: 8-byte table entries */
 
 /* Init from the 8-byte entry ST06_ENT (f0C * 8 + fD0, after fCC, fD0 and fD4 come from D_8012B5F0, D_8012B61C and D_8012B648 by f0C):
- * pos.x and pos.z from bytes 0 and 1 ((b - 0x40) << 9), f56 and padD8[0..1] from byte 3 mask 0x30, fDC = byte 2 << 4, f03 = byte 4; pos.y =
+ * pos.x and pos.z from bytes 0 and 1 ((b - 0x40) << 9), f56, fD8 and fD9 from byte 3 mask 0x30, fDC = byte 2 << 4, f03 = byte 4; pos.y =
  * func_8004920C, func_8011CEB4(rec, 0x100), the matrix at +0x8C = RotMatrix of +0x54 scaled by 0x200, fB4 = 0x808080, func_8002F9C4, f08 += 1. */
 void func_8011C1E8(StgRec *rec) {
     VECTOR scale;
@@ -2287,8 +2287,8 @@ void func_8011C1E8(StgRec *rec) {
     rec->f56 = (ST06_ENT(rec)[3] & 0x30) << 6;
     rec->f58 = 0;
     dir = (u32)(ST06_ENT(rec)[3] & 0x30) >> 4;
-    rec->padD8[1] = dir;
-    rec->padD8[0] = dir;
+    rec->fD9 = dir;
+    rec->fD8 = dir;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     *(Bytes8 *)((u8 *)rec + 0x2C) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
     *(Bytes8 *)((u8 *)rec + 0x5C) = *(Bytes8 *)((u8 *)rec + 0x54); /* PS1-layout */
@@ -2446,8 +2446,8 @@ void func_8011C694(StgRec *rec, u32 dispatch_arg) {
 
 
 /* Checks whether the record has reached its route cell and prepares the next turn (the st05 func_8012114C copy).
- * FUNCTIONAL; equivalence test: src/pc/functest/st05_func_8012114C.c. The st05 copy's C, ported unchanged: x and z sit in
- * swapped registers, 12 differing lines (docs/hard-m7-arrarg1.md, docs/hard-m7-families9.md). */
+ * FUNCTIONAL; equivalence test: src/pc/functest/st05_func_8012114C.c. The st05 copy's C, ported unchanged: 6 differing lines
+ * (score 80): the asm reloads sub->dir into v1, this C into a0 (docs/hard-m7-regperm2.md). */
 #ifdef NON_MATCHING
 s32 func_8011C890(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;
@@ -2458,6 +2458,7 @@ s32 func_8011C890(u8 *record_bytes) {
     s16 cell_x;
     s32 cell_offset_sum;
     s32 at_corner;
+    s32 step; /* 0 or 2: step - 1 is the -1 / +1 edge offset */
 
     if ((sub->flags & 0xE0) == 0x40) {
         Stg_cell_select_next(obj);
@@ -2484,7 +2485,8 @@ s32 func_8011C890(u8 *record_bytes) {
         sub->edge_x = cell_x - 0x40;
         sub->edge_z = cell_z - 0x40;
         if (sub->dir & 1) {
-            sub->edge_z = (((turn_bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2) - 1 + sub->edge_z;
+            step = ((turn_bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2;
+            sub->edge_z = sub->edge_z + (step - 1);
         } else {
             sub->edge_x += (((turn_bit + ((sub->dir >> 1) & 1)) & 1) * 2) - 1;
         }
@@ -2518,7 +2520,7 @@ void func_8011CA58(u8 *rec) {
     }
     cosv = rcos(*(s16 *)(track + 0x12)) * 0x2000; /* PS1-layout */
     sinv = rsin(*(s16 *)(track + 0x12)); /* PS1-layout */
-    x = (u32)(*(s16 *)(rec + 0xE2) * 0x10000); /* PS1-layout */
+    x = (u32)(((StgRec *)rec)->fE2 * 0x10000);
     z = (u32)(*(s16 *)(rec + 0xE4) * 0x10000); /* PS1-layout */
     s = (u32)(sinv * 0x2000);
     c = (u32)(sign * cosv);

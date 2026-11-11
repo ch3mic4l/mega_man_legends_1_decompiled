@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""D9 S20: the wet audio, pc_game's WAV against recording R4 (Redux's audio output), with the tolerances ruled 2026-11-10
+(docs/sound-d9-reverb.md, "Wet audio: what R4's comparison runs").
+
+  wet_compare.py --redux WAV --native WAV --start SEC --end SEC [--floor DB] [--require]
+
+The native window [start, end) (the jingle and its tail) is found in the Redux recording by the best normalized correlation
+of the 10 ms RMS envelopes (the recording starts at an unknown moment and Redux's SPU is not vblank-locked, so no clock
+arithmetic). Then, on the aligned window, per channel:
+- RMS per 100 ms window within +-1 dB, under an absolute floor (--floor, -60 dBFS). A window where both levels are below
+  the floor is counted, not judged. A window with the native level at or above the floor and the reference below it fails,
+  whatever the difference (a native tail where Redux has stopped; -59.8 dBFS against digital silence fails). A window with
+  the reference at or above the floor is judged within +-1 dB, a native level below the floor counting as the floor;
+- the long-term spectrum (Welch, Hann, 8,192 points, half overlap) of each channel on its own (a mono sum would cancel
+  opposite-phase content) within +-3 dB in each third-octave band from 100 Hz to 10 kHz (the 21 IEC nominal centres, band
+  edges at centre * 2^(+-1/6)); a band with no power in both inputs counts as equal, in one only as a failure.
+No level normalisation: R4 must be recorded at unity gain (Redux's volume and the monitored sink at 100 %); the mean level
+difference is printed so a gain error shows as one constant offset.
+
+Both WAVs: 16-bit PCM, stereo, 44,100 Hz (record R4 with `pw-record --rate 44100 --channels 2 --format s16`). Absent files
+are a SKIP (exit 0), with --require a FAIL (exit 1). Last line `wet-compare: PASS|FAIL|SKIP (...)`; exit 0 pass/skip, 1 fail,
+2 a setup error (other format, window outside the file). Figures only; the recordings stay under build/.
+"""
+import argparse
+import cmath
+import math
+import struct
+import sys
+import wave
+from pathlib import Path
+
+RATE = 44100
+ENV = 441                # 10 ms
+WIN = 4410               # 100 ms
+RMS_DB = 1.0
+BAND_DB = 3.0
+NFFT = 8192
+CENTRES = (100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000,
+           10000)
+
+
+class Setup(Exception):
+    pass
+
+
+def read_wav(path):
+    """(left, right) as lists of ints."""
+    with wave.open(str(path)) as w:
+        if (w.getnchannels(), w.getsampwidth(), w.getframerate()) != (2, 2, RATE):
+            raise Setup(f"{path}: {w.getnchannels()} ch, {8 * w.getsampwidth()} bit, {w.getframerate()} Hz; needs 2 ch, "
+                        f"16 bit, {RATE} Hz")
+        data = w.readframes(w.getnframes())
+    s = struct.unpack(f"<{len(data) // 2}h", data)
+    return list(s[0::2]), list(s[1::2])
+
+
+def envelope(left, right):
+    n = min(len(left), len(right)) // ENV
+    return [math.sqrt(sum(left[i] ** 2 + right[i] ** 2 for i in range(k * ENV, (k + 1) * ENV)) / (2 * ENV)) for k in range(n)]
+
+
+def align(native_env, redux_env):
+    """(best offset in envelope frames, its normalized correlation)."""
+    n = len(native_env)
+    mean = sum(native_env) / n
+    a = [x - mean for x in native_env]
+    na = math.sqrt(sum(x * x for x in a)) or 1.0
+    best = (0, -2.0)
+    for off in range(len(redux_env) - n + 1):
+        seg = redux_env[off:off + n]
+        m = sum(seg) / n
+        b = [x - m for x in seg]
+        nb = math.sqrt(sum(x * x for x in b)) or 1.0
+        r = sum(x * y for x, y in zip(a, b)) / (na * nb)
+        if r > best[1]:
+            best = (off, r)
+    return best
+
+
+def db(x):
+    return 20 * math.log10(x) if x > 0 else -math.inf
+
+
+def rms(xs):
+    return math.sqrt(sum(x * x for x in xs) / len(xs)) / 32768.0
+
+
+def fft(x):
+    n = len(x)
+    j = 0
+    a = list(x)
+    for i in range(1, n):
+        bit = n >> 1
+        while j & bit:
+            j ^= bit
+            bit >>= 1
+        j |= bit
+        if i < j:
+            a[i], a[j] = a[j], a[i]
+    size = 2
+    while size <= n:
+        w = cmath.exp(-2j * math.pi / size)
+        for start in range(0, n, size):
+            t = 1
+            for k in range(size // 2):
+                u, v = a[start + k], a[start + k + size // 2] * t
+                a[start + k], a[start + k + size // 2] = u + v, u - v
+                t *= w
+        size *= 2
+    return a
+
+
+def spectrum(samples):
+    """Welch power per bin (0..NFFT/2) of one channel."""
+    hann = [0.5 - 0.5 * math.cos(2 * math.pi * i / NFFT) for i in range(NFFT)]
+    acc = [0.0] * (NFFT // 2 + 1)
+    frames = 0
+    for start in range(0, len(samples) - NFFT + 1, NFFT // 2):
+        f = fft([samples[start + i] * hann[i] for i in range(NFFT)])
+        for k in range(NFFT // 2 + 1):
+            acc[k] += abs(f[k]) ** 2
+        frames += 1
+    if frames == 0:
+        raise Setup(f"the window is shorter than {NFFT} samples")
+    return [x / frames for x in acc]
+
+
+def bands(power):
+    out = []
+    for c in CENTRES:
+        lo, hi = c * 2 ** (-1 / 6), c * 2 ** (1 / 6)
+        p = sum(power[k] for k in range(len(power)) if lo <= k * RATE / NFFT < hi)
+        out.append(p)
+    return out
+
+
+def compare(redux, native, start, end, floor):
+    """(ok, lines)."""
+    s, e = round(start * RATE), round(end * RATE)
+    if not 0 <= s < e <= len(native[0]):
+        raise Setup(f"window {start}..{end} s outside the native WAV ({len(native[0]) / RATE:.2f} s)")
+    nat = (native[0][s:e], native[1][s:e])
+    off, r = align(envelope(*nat), envelope(*redux))
+    rs = off * ENV
+    if rs + (e - s) > len(redux[0]):
+        raise Setup("the aligned window runs past the Redux WAV")
+    rdx = (redux[0][rs:rs + e - s], redux[1][rs:rs + e - s])
+    lines = [f"aligned: native {start:.3f} s = Redux {rs / RATE:.3f} s (envelope correlation {r:.3f})"]
+    ok = True
+    diffs, judged, inside, quiet, tails = [], 0, 0, 0, []
+    for ch in (0, 1):
+        for k in range(0, e - s - WIN + 1, WIN):
+            a, b = db(rms(nat[ch][k:k + WIN])), db(rms(rdx[ch][k:k + WIN]))
+            if a < floor and b < floor:
+                quiet += 1
+                continue
+            judged += 1
+            if b < floor:                           # native at or above the floor, reference below it: a fail, no tolerance
+                tails.append(a)
+                continue
+            d = max(a, floor) - b                   # a native level below the floor counts as the floor
+            diffs.append(d)
+            inside += abs(d) <= RMS_DB
+    if judged:
+        line = f"RMS per 100 ms (native - Redux, floor {floor:g} dBFS): {judged} windows judged, {inside} within +-{RMS_DB:g} dB"
+        if diffs:
+            line += f", {min(diffs):+.2f}..{max(diffs):+.2f} dB, mean {sum(diffs) / len(diffs):+.2f} dB"
+        line += f"; {quiet} with both below the floor"
+        if tails:
+            line += (f"; {len(tails)} with native above the floor against Redux below it (fail), native "
+                     f"{min(tails):.2f}..{max(tails):.2f} dBFS")
+        lines.append(line)
+    else:
+        lines.append(f"RMS per 100 ms: no window above {floor:g} dBFS in either")
+    ok &= judged > 0 and inside == judged
+    for ch, name in ((0, "L"), (1, "R")):
+        pn, pr = bands(spectrum(nat[ch])), bands(spectrum(rdx[ch]))
+        bd = [0.0 if a == 0 and b == 0 else 10 * math.log10(a / b) if a > 0 and b > 0 else math.copysign(math.inf, a - b)
+              for a, b in zip(pn, pr)]
+        bad = [f"{c} Hz {d:+.1f}" for c, d in zip(CENTRES, bd) if not abs(d) <= BAND_DB]
+        lines.append(f"third-octave bands 100 Hz..10 kHz, {name}: {len(CENTRES) - len(bad)}/{len(CENTRES)} within "
+                     f"+-{BAND_DB:g} dB, {min(bd):+.2f}..{max(bd):+.2f} dB" + (f"; outside: {', '.join(bad)}" if bad else ""))
+        ok &= not bad
+    return ok, lines
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--redux", type=Path, required=True)
+    ap.add_argument("--native", type=Path, required=True)
+    ap.add_argument("--start", type=float, required=True, help="native window start, seconds")
+    ap.add_argument("--end", type=float, required=True, help="native window end, seconds")
+    ap.add_argument("--floor", type=float, default=-60.0, help="absolute floor, dBFS: windows with both below it are not judged; native at or above it against Redux below it fails")
+    ap.add_argument("--require", action="store_true", help="absent files fail instead of skipping")
+    a = ap.parse_args(argv)
+    missing = [str(p) for p in (a.redux, a.native) if not p.is_file()]
+    if missing:
+        word = "FAIL" if a.require else "SKIP"
+        print(f"wet-compare: {word} (absent: {', '.join(missing)}; R4 is the user's recording, docs/sound-d9-plan.md)")
+        return 1 if a.require else 0
+    try:
+        ok, lines = compare(read_wav(a.redux), read_wav(a.native), a.start, a.end, a.floor)
+    except (Setup, OSError, wave.Error) as e:
+        print(f"wet-compare: setup error: {e}")
+        return 2
+    for line in lines:
+        print(line)
+    print(f"wet-compare: {'PASS' if ok else 'FAIL'} (native {a.start:g}..{a.end:g} s)")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

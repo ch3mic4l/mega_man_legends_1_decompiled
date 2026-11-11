@@ -1586,19 +1586,22 @@ static int fifo_drain(u32 k0, unsigned n, unsigned silent) {
     return -1;
 }
 
-/* The CD queue as a ring: 4000 frames in, a 3000-frame prefix drained, then 3000 more and an overfill of 200 (96 taken) that
- * wrap past the ring's end; the 4096 queued frames come out in order through the boundary, then silence. A reset with frames
- * queued empties the queue, and the next input plays from its first frame. */
+/* The CD queue as a ring (F = PC_SPU_CD_FIFO_FRAMES; F = 4096 gives the original 4000 / 3000 figures): F - 96 frames in, a
+ * 3000-frame prefix drained, then 3000 more and an overfill of 200 (96 taken) that wrap past the ring's end; the F queued frames
+ * come out in order through the boundary, then silence. A reset with frames queued empties the queue, and the next input plays
+ * from its first frame. */
 static void test_mix_cd_ring(void) {
+    const u32 f = PC_SPU_CD_FIFO_FRAMES;
+
     pc_spu_reset();
     pc_spu_main_volume(0x3FFF, 0x3FFF);
-    fifo_feed(0, 4000, 4000);
+    fifo_feed(0, f - 96u, f - 96u);
     EQ(fifo_drain(0, 3000, 0), -1);
-    EQ(pc_spu_cd_queued(), 1000);
-    fifo_feed(4000, 3000, 3000);            /* writes 4000..4095, then 0..2903 */
-    fifo_feed(7000, 200, PC_SPU_CD_FIFO_FRAMES - 4000);
-    EQ(pc_spu_cd_queued(), PC_SPU_CD_FIFO_FRAMES);
-    EQ(fifo_drain(3000, PC_SPU_CD_FIFO_FRAMES, 50), -1);    /* reads 3000..4095, 0..2999, then dry */
+    EQ(pc_spu_cd_queued(), f - 3096u);
+    fifo_feed(f - 96u, 3000, 3000);         /* writes F - 96..F - 1, then 0..2903 */
+    fifo_feed(f + 2904u, 200, 96);
+    EQ(pc_spu_cd_queued(), f);
+    EQ(fifo_drain(3000, f, 50), -1);        /* reads 3000..F - 1, 0..2999, then dry */
     EQ(pc_spu_cd_queued(), 0);
 
     fifo_feed(9000, 10, 10);

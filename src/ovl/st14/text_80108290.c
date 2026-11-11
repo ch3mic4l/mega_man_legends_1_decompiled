@@ -247,59 +247,54 @@ void func_801086C8(StgRec *obj, s32 *unused) { /* a StgFn2 handler: the second a
 extern u32 D_8008CE74;
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
-/* Switch on f09. 0: calls func_801080F4, func_800322A8(r, 0, 0), f09 += 1. 1: when Player_work f184 equals this record, f09 += 1 if
- * func_80108B70(r) & 0xFF is non-zero, else f184 = 0. 2: f09 += 1. 3: calls func_8005382C(4, D_8008CE74, -1), func_800322A8(r, 1, 0), plays
- * sound 0x103 at the position, f09 += 1 and falls into 4: f184 = 0, state = 1, f09 += 1. 5: state -= 1; when it reaches 0 sets f08 = 1, f09 = 0,
- * state = 0x2D and the word at +0x30C to 0x048C0002. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_801087E0(StgRec *r) {
+/* A timed step handler on f09, the state byte its countdown: 0 calls func_801080F4 and animation 0; 1 waits until Player_work f184 holds this
+ * record and func_80108B70 answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
+ * f184 and sets the countdown to 1; 5 counts it down and at 0 sets f08 = 1, f09 = 0, the countdown 0x2D and f30C/f30E = 2/0x48C. Family
+ * F164: st00 func_80107060, st09 func_8010A68C, st0e func_801019DC, st13 func_8010C0DC, st14 func_801087E0, st1a func_8010D124, st1d func_80113788. */
+void func_801087E0(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
+    StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a0,s0,0x308 in the delay slot before the switch) and stores the f30C/f30E pair through it in case 5, with no call between */
 
-    switch (r->f09) {
+    switch (rec->f09) {
     case 0:
-        func_801080F4(r);
-        func_800322A8((u8 *)r, 0, 0);
-        r->f09 = r->f09 + 1;
+        func_801080F4(rec);
+        func_800322A8((u8 *)rec, 0, 0);
+        rec->f09 = rec->f09 + 1;
         break;
     case 1:
-        if (pl->f184 == PS1_A(r)) {
-            if (func_80108B70(r) & 0xFF) { /* the byte-result test is kept: without the mask 11 lines and the size change */
-                r->f09 = r->f09 + 1;
+        if (pl->f184 == PS1_A(rec)) {
+            if (func_80108B70(rec) & 0xFF) { /* the mask is the original's (andi 0xFF on the s32 answer): without it 11 lines differ, 348 B vs 352 B */
+                rec->f09 = rec->f09 + 1;
             } else {
                 pl->f184 = 0;
             }
         }
         break;
     case 2:
-        r->f09 = r->f09 + 1;
+        rec->f09 = rec->f09 + 1;
         break;
     case 3:
         func_8005382C(4, D_8008CE74, -1);
-        func_800322A8((u8 *)r, 1, 0);
-        func_8001A050(0x103, &r->pos);
-        r->f09 = r->f09 + 1;
+        func_800322A8((u8 *)rec, 1, 0);
+        func_8001A050(0x103, &rec->pos);
+        rec->f09 = rec->f09 + 1;
         /* fallthrough */
     case 4:
         pl->f184 = 0;
-        r->state = 1;
-        r->f09 = r->f09 + 1;
+        rec->state = 1;
+        rec->f09 = rec->f09 + 1;
         break;
     case 5:
-        r->state = r->state - 1;
-        if (!(r->state & 0xFF)) {
-            r->f08 = 1;
-            r->f09 = 0;
-            r->state = 0x2D;
-            *(u32 *)(sub + 4) = 0x048C0002; /* PS1-layout */
+        rec->state = rec->state - 1;
+        if (rec->state == 0) { /* reread of the stored state: caching it in a u8 local gives 8 differing lines, 352 -> 348 B (formlint) */
+            rec->f08 = 1;
+            rec->f09 = 0;
+            rec->state = 0x2D;
+            PS1_SET_HALF_PAIR(group->f30C, group->f30E, 2, 0x48C);
         }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_801087E0);
-#endif
 
 void func_80108C08(StgRec *);
 
@@ -1076,14 +1071,17 @@ void func_80109F90(StgRec *h) {
     r->f56 = (u16)r->f56 & 0xFFF;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* Turns f56 toward the player position D_800B51C4 (func_80031BEC, with f382) and moves by f44 (func_8002FEA4). When f03 is 2, f09 is 0 and
+ * the state is 6 (the word at +0x08 masked 0xFFFF00) it does so for up to 0xB4 calls, counting in padCB[0], then clears the counter and the
+ * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 func_8010BED8, st0e func_80103710,
+ * st14 func_8010A02C, st1d func_8010965C and func_8010E278. */
 void func_8010A02C(StgRec *rec) {
-    u8 *sub = (u8 *)rec + 0x348; /* PS1-layout */
+    StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a1,s0,0x348)
+                                                           * and reads f382 through it (lh a3,0x3A(a1)) on the last path, with no call between */
 
     if (rec->f03 == 2 && (*(u32 *)((u8 *)rec + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
         if (rec->padCB[0] < 0xB4U) {
-            rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF);
+            rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF;
             func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
             rec->padCB[0]++;
             return;
@@ -1094,12 +1092,9 @@ void func_8010A02C(StgRec *rec) {
         rec->fCA &= 0x7F;
         return;
     }
-    rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, *(s16 *)(sub + 0x3A) /* PS1-layout */)) & 0xFFF);
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, tail->u38.h.f382)) & 0xFFF;
     func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010A02C);
-#endif
 
 extern u32 D_80115B84[];
 /* An object-loop step: runs the record's per-state handler D_80115B84[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
@@ -1982,10 +1977,10 @@ void func_8010BBBC(void *arg);
  * f09 = 6, state = 0 and return; else func_8001A050(0xA3, &pos). */
 void func_8010B98C(StgRec *r) {
     s32 dmg;
-    u8 st;
+    u32 st;
     s32 hit;
-    u8 lim;
-    s16 t;
+    s32 lim;
+    s16 t; /* s16 kept: widening to s32 gives 15 differing lines, 560 -> 544 B (formlint) */
     StgFx *fx;
 
     if (r->fB2 != 0) {
@@ -2039,7 +2034,7 @@ void func_8010B98C(StgRec *r) {
             r->fAC = 3;
             r->fB2 = 0;
             ((StgRec386 *)r)->f386 = 0; /* PS1-layout */
-            *(u32 *)((u8 *)r + 0x378) = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB] | 0x01000000; /* PS1-layout: the word over f378 and f37A */
+            STG_SET_HALF_PAIR_WORD(r->f378, r->f37A, PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB] | 0x01000000); /* the word over f378 and f37A */
             func_8010BBBC(r);
             r->f09 = 6;
             r->state = 0;
@@ -2226,12 +2221,12 @@ void func_8010C02C(StgRec *obj) {
  * D_80098844[f02] | 0x01000000. */
 void func_8010C068(StgRec *rec) {
     s32 play;
-    u16 left;
-    u8 b_a4;
-    u8 st;
-    u8 val;
+    u16 left; /* u16 kept: widening to u32/s32 gives 1 differing line (formlint) */
+    u32 b_a4;
+    u32 st;
+    u32 val;
 
-    rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x40)) & 0xFFF);
+    rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x40)) & 0xFFF;
     b_a4 = *((u8 *)rec + 0xA4); /* PS1-layout */
     play = b_a4 == 0;
     if (b_a4 == 4) {
@@ -2249,8 +2244,8 @@ void func_8010C068(StgRec *rec) {
         rec->f4E = 0;
         st = *((u8 *)rec + 0xA); /* PS1-layout */
         val = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA];
-        *((u8 *)rec + 0xA) = (u8)(st + 1); /* PS1-layout */
-        *(u32 *)((u8 *)rec + 0x378) = val | 0x01000000; /* PS1-layout */
+        *((u8 *)rec + 0xA) = st + 1; /* PS1-layout */
+        STG_SET_HALF_PAIR_WORD(rec->f378, rec->f37A, val | 0x01000000);
     }
 }
 
@@ -2497,7 +2492,8 @@ void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
 extern u8 D_80115C4C[];
 
-/* The group at 0x350 of the record (PS1-layout, 0x18 bytes seen). */
+/* The group at 0x350 of the record (PS1-layout, 0x18 bytes seen): StgRec f350, f352, a word at +4 (StgRec f354.x/.y, which
+ * func_8010C70C clears as one word) and, at +0x16, f366. */
 typedef struct {
     s16 f00;
     u16 f02;
@@ -2507,54 +2503,46 @@ typedef struct {
 } StgGrp350;
 PS1_LAYOUT(StgGrp350, 0x18);
 
-/* Sets f0F = 1; f54, f58 and the word at +0x64 = 0; f00 |= 0x02; func_8002F9C4(rec, &f03);
- * f158 = 0x02000200; the word at +0x15C = 0x200; f32C = 0x5A; the words at +0x330 and +0x334 =
- * 0; func_80036478(+0x350, byte 0xF of the descriptor D_80098844[f02], -0x60); f340, f344, the
- * word at +0x354 and the halfword at +0x366 = 0; v = byte 8 of the descriptor << 4; f78 =
- * D_80115C4C; f08 = 1, f09 = 1; the halfword at +0xA (state and f0B) = 0; f6E, fB0 and fB2 =
- * v; func_800322A8(rec, 1, 0); f15E = 0x4210; f44 = 0x180; f48, f46 and the words at +0x4C
- * and +0x50 = 0. */
-#ifdef NON_MATCHING
+/* Init of a stage object (kind not known): f0F = 1, mask 0x02 of f00, func_8002F9C4 (key &f03), the scale words and colour 0x4210,
+ * f32C = 0x5A, the group at +0x350 set up by func_80036478 with the kind descriptor's byte 0xF, life (f6E/fB0/fB2) = descriptor
+ * byte 8 << 4, f78 = D_80115C4C, mode 1/1, animation 1, f44 = 0x180; the links f340/f344 and the work fields cleared. */
 void func_8010C70C(StgRec *rec) {
-    StgGrp350 *g = (StgGrp350 *)((u8 *)rec + 0x350); /* PS1-layout */
-    s32 v;
+    StgGrp350 *group = (StgGrp350 *)((u8 *)rec + 0x350); /* PS1-layout */
+    s32 life;
 
     rec->f0F = 1;
     rec->f54 = 0;
     rec->f58 = 0;
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, &rec->f03);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E (f15E is set below), kept as a combined store for matching: component stores change eight lines and the size */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is set again below */
     rec->f32C = 0x5A;
-    *(u32 *)((u8 *)rec + 0x330) = 0; /* PS1-layout: a word over f330 and f332, kept as a combined store for matching: component stores change eight lines and the size */
-    *(u32 *)((u8 *)rec + 0x334) = 0; /* PS1-layout */
-    func_80036478((u8 *)g, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xF] /* PS1-layout: descriptor byte +0xF */, -0x60);
+    STG_SET_HALF_PAIR(rec->f330, rec->f332, 0, 0);
+    STG_SET_HALF_PAIR(rec->f334, rec->f336, 0, 0);
+    /* NEEDED: the descriptor bytes read rec->f02 again at each use (a cached local: 22 differing lines) */
+    func_80036478((u8 *)group, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xF] /* PS1-layout: descriptor byte +0xF */, -0x60);
     rec->f340 = 0;
     rec->f344 = 0;
-    g->f04 = 0;
-    g->f16 = 0;
-    v = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] /* PS1-layout: descriptor byte +8 */ << 4;
+    group->f04 = 0;
+    group->f16 = 0;
+    life = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] /* PS1-layout: descriptor byte +8 */ << 4;
     rec->f78 = PS1_A(D_80115C4C);
     rec->f08 = 1;
     rec->f09 = 1;
-    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the halfword over state and f0B, kept as a combined store for matching: component stores change eight lines and the size */
-    rec->f6E = v;
-    rec->fB0 = v;
-    rec->fB2 = v;
+    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+    rec->f6E = life;
+    rec->fB0 = life;
+    rec->fB2 = life;
     func_800322A8((u8 *)rec, 1, 0);
     rec->f15E = 0x4210;
     rec->f44 = 0x180;
     rec->f48 = 0;
     rec->f46 = 0;
-    *(u32 *)((u8 *)rec + 0x4C) = 0; /* PS1-layout: a word over f4C and f4E */
-    *(u32 *)((u8 *)rec + 0x50) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f4C, rec->f4E, 0, 0);
+    STG_SET_HALF_PAIR(rec->f50, rec->f52, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010C70C);
-#endif
 
 void func_8010D984(StgRec *, s32);
 void func_8010DB28(StgRec *);
