@@ -156,16 +156,22 @@ static u16 blend(u16 back, u16 front, u32 abr) {
  * no display-area write protection, a pixel inside the displayed region is written whatever DFE says. psx-spx's DFE
  * definition describes a prohibition but its draw-to-display page questions the hardware behaviour; pending the
  * round-3 comparison with PCSX-Redux (implementing a protection is not wanted). */
-static void write_pixel(s32 x, s32 y, u16 px, int semi) {
+static u16 *pixel_target(s32 x, s32 y) {
     u16 *dst;
-    u16 v;
 
     if (x < g.area_x1 || x > g.area_x2 || y < g.area_y1 || y > g.area_y2 || x < 0 || x >= VRAM_W || y < 0
         || y >= VRAM_H) {
-        return;
+        return NULL;
     }
     dst = &vram[(u32)y * VRAM_W + (u32)x];
-    if (g.mask_check && (*dst & 0x8000u) != 0) {
+    return g.mask_check && (*dst & 0x8000u) != 0 ? NULL : dst;
+}
+
+static void write_pixel(s32 x, s32 y, u16 px, int semi) {
+    u16 *dst = pixel_target(x, y);
+    u16 v;
+
+    if (dst == NULL) {
         return;
     }
     v = (u16)(px & 0x7FFFu);
@@ -255,6 +261,29 @@ static u32 modulate(u32 texel, const s32 *rgb, int dither, s32 x, s32 y) {
     return out;
 }
 
+/* R15 (copied from PCSX-Redux, measured: probe scenes tex-semi-bright and tex-semi-bright-dither; psx-spx saturates
+ * "the 5bit values written to the framebuffer" and gives the blend formulas, and does not say whether a modulated texel
+ * brighter than 1Fh is saturated before it is blended): a semi-transparent modulated texel enters the blend
+ * unsaturated, and only the blend's result is saturated. Without dither, F = texel * colour / 128 on 5 bits (floor) and
+ * B+F/4 quarters the texel before the modulation; with dither, the blend works on 8-bit values (B * 8 and the texel * 8
+ * modulated), then the dither offset, the saturation to 0..255 and the shift right by 3 (to5). */
+static u16 blend_modulated(u16 back, u32 texel, const s32 *rgb, int dither, s32 x, s32 y) {
+    u32 abr = (g.draw_mode >> 5) & 3u;
+    u32 out = 0;
+    u32 c;
+
+    for (c = 0; c < 3; c++) {
+        s32 b = (s32)(((u32)back >> (5 * c)) & 31u), t = (s32)((texel >> (5 * c)) & 31u);
+        s32 sh = dither ? 3 : 0;        /* 8-bit values when dithered, 5-bit ones when not */
+        s32 bb = b << sh, f = ((t << sh) * rgb[c]) >> 7;
+        s32 r = abr == 0 ? (bb + f) >> 1 : abr == 1 ? bb + f : abr == 2 ? bb - f
+                : bb + (dither ? f >> 2 : ((t >> 2) * rgb[c]) >> 7);
+
+        out |= (dither ? to5(r, 1, x, y) : (u32)imax(0, imin(31, r))) << (5 * c);
+    }
+    return (u16)out;
+}
+
 /* an interpolated (or flat) colour to a pixel. A textured primitive fetches its texel from the interpolated u and v
  * (a[3], a[4]; round-half-up like the colours, at the pixel's integer position: CHOICE, psx-spx gives no sub-texel
  * rule). psx-spx, "Texture Bitmaps": texel 0000h is fully transparent (nothing is written), bit 15 of any other texel
@@ -268,6 +297,14 @@ static void shade_pixel(s32 x, s32 y, const s32 *attr, const Shade *sh) {
         u16 t = fetch_texel(sh, (u32)attr[3], (u32)attr[4]);
 
         if (t == 0) {
+            return;
+        }
+        if (!sh->raw && sh->semi && (t & 0x8000u) != 0) {
+            u16 *dst = pixel_target(x, y);
+
+            if (dst != NULL) {
+                *dst = (u16)(blend_modulated(*dst, t, attr, sh->dither, x, y) | 0x8000u);
+            }
             return;
         }
         px = sh->raw ? (u32)(t & 0x7FFFu) : modulate(t, attr, sh->dither, x, y);
