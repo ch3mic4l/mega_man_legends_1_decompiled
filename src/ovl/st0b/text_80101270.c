@@ -3364,16 +3364,15 @@ extern u8 D_8011ABFC[];
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
 
 /* Initialise the record, clear six slot markers, and create its three-row table. */
-#ifdef NON_MATCHING
-typedef struct { u32 f158, f15C; } StgInitWords;
-STATIC_ASSERT(sizeof(StgInitWords) == 8, stginitwords_size);
 void func_801071D0(StgRec *rec, s32 *table_out) {
+    s32 rowtab_args[3]; /* frame R2 (user 2026-11-11): the asm stores the third argument to sp+0x10 (`sw a2,0x10(sp)` in the
+                         * delay slot of the Stg_rowtab_create jal) and nothing reads it back, so the original kept it in a memory
+                         * local; three words is the smallest aggregate that gives the 0x30 frame (one or two words: 0x28) */
     u8 *table;
     u32 i;
 
-    StgInitWords *words = (StgInitWords *)((u8 *)rec + 0x158); /* PS1-layout */
-    words->f158 = 0x02000200;
-    words->f15C = 0x42100200;
+    rec->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, &rec->f03);
     func_800322A8((u8 *)rec, 0, 0);
@@ -3382,14 +3381,12 @@ void func_801071D0(StgRec *rec, s32 *table_out) {
     }
     rec->f09 = 3;
     rec->state = 0;
-    ((u8 *)rec)[0xD]++; /* PS1-layout: byte increment wraps */
-    table = Stg_rowtab_create(rec, 3, (s32)PS1_A(D_8011ABFC));
+    rec->f0D++;
+    rowtab_args[0] = (s32)PS1_A(D_8011ABFC);
+    table = Stg_rowtab_create(rec, 3, rowtab_args[0]);
     *table_out = (s32)PS1_A(table);
-    table[0xC] = 7; /* PS1-layout: NULL writes to 0xC on PS1; the PC crashes. */
+    PS1_LOW_IF_NULL(u8, table)[0xC] = 7; /* PS1-layout: byte 0xC of the row table; the asm writes it unchecked, so a NULL table writes RAM byte 0xC */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801071D0);
-#endif
 
 /* Empty handler; its arguments are unused and it makes no calls.
  * The owning object is unidentified. */
