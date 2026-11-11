@@ -75,7 +75,9 @@ RULES = [
     ("D7", "early-address",
      "a pointer local set to an address (`&x->f`, `D_x + k`, `(u8 *)p + k`) and first used only after a call that does not take it: the address is computed "
      "early only to land in a saved register; not a typed struct-pointer local with 2+ field accesses (a named sub-record, user 2026-10-26)",
-     "scheduling device (compiler.md s7: an address taken early only to get a saved register)", None),
+     "scheduling device (compiler.md s7: an address taken early only to get a saved register)",
+     "2026-11-11 D7 R1: a typed field/sub-area address used once without an intervening call; R2: initialized once to a real member's own declared "
+     "type, used once after at most one call on each path (m7-devr2 brief); no casts or views across calls. The asm evidence remains a review check"),
     ("D8", "field-offset-view",
      "`(u8 *)&p->a + k` (or `)[k]`) with k > 0: a byte pointer from one member reaching a different one; and an `extern` of a RECORD type whose address is "
      "inside the record of another `extern` of the same file (`D_80099ADA` over `D_80099AD8`; a scalar or byte array at an absolute address inside a record is "
@@ -616,12 +618,7 @@ def has_call(text):
 
 def addr_rhs(rhs, known):
     """True if the right-hand side computes an ADDRESS (not a loaded value): `&x`, an array name plus an offset, a byte-pointer cast plus an offset."""
-    r = rhs.strip()
-    while True:
-        m = re.match(r"^\(\s*(?:const\s+|volatile\s+)*[A-Za-z_]\w*(?:\s+[A-Za-z_]\w*)?\s*\*+\s*\)\s*(.*)$", r, re.S)
-        if not m:
-            break
-        r = m.group(1).strip()
+    r = re.sub(r"\(\s*(?:const\s+|volatile\s+)*[A-Za-z_]\w*(?:\s+[A-Za-z_]\w*)?\s*\*+\s*\)", "", rhs)
     r = r.strip("() \t\n")
     if r.startswith("&"):
         return True
@@ -633,7 +630,8 @@ def stable_addr(rhs):
     """True if the address expression cannot change under a call: no variable subscript (`&a->items[a->index]` is a snapshot of an index a callee
     may move), no dereference, no call and no pointer loaded from memory on the way (a second `->`)."""
     r = rhs.strip()
-    if re.search(r"\[(?!\s*(?:0[xX][0-9A-Fa-f]+|\d+)\s*\])", r) or "*" in re.sub(r"^\(\s*[^()]*\*+\s*\)", "", r) or r.count("->") > 1:
+    without_casts = re.sub(r"\(\s*(?:const\s+|volatile\s+)*[A-Za-z_]\w*(?:\s+[A-Za-z_]\w*)?\s*\*+\s*\)", "", r)
+    if re.search(r"\[(?!\s*(?:0[xX][0-9A-Fa-f]+|\d+)\s*\])", r) or "*" in without_casts or r.count("->") > 1:
         return False
     return not has_call(r)
 
@@ -696,6 +694,95 @@ def typed_subrecord(lc):
     return bool(re.match(r"^[A-Za-z_]\w*$", base)) and base not in SCALAR_TYPES
 
 
+def d7_call_count(text):
+    """Conservative call count for the narrow R2 exception, including calls in initializers and indirect calls.
+    Known field/PS1 intrinsics are expressions; an unknown macro might call and cannot establish the exception."""
+    text = without_casts(text)
+    pure = {"SCRATCHPAD"} | {"STG_" + name for name in FIELD_MACROS}
+    return sum(m.group(1) not in KEYWORDS | pure
+               and not m.group(1).startswith(("PS1_", "gte_")) for m in CALL.finditer(text)) + len(re.findall(r"[)\]]\s*\(", text))
+
+
+def d7_path_calls(text):
+    """Upper bound on calls along one path through a structured sequence. Exclusive if/else arms take their maximum.
+    Loops containing calls and jumps cannot prove a one-call bound and deliberately refuse the new exception.
+    A switch uses the sum of its arms (conservative in the presence of fallthrough)."""
+    def statement(i):
+        while i < len(text) and text[i].isspace():
+            i += 1
+        if i == len(text):
+            return i, 0
+        if text[i] == "{":
+            end = match_close(text, i)
+            return end + 1, d7_path_calls(text[i + 1:end])
+        cond = re.match(r"if\s*\(", text[i:])
+        if cond:
+            start = i + cond.end() - 1
+            end = match_close(text, start)
+            after, yes = statement(end + 1)
+            alt = re.match(r"\s*else\b", text[after:])
+            no = 0
+            if alt:
+                after, no = statement(after + alt.end())
+            return after, d7_call_count(text[start + 1:end]) + max(yes, no)
+        control = re.match(r"(for|while|switch)\s*\(", text[i:])
+        if control:
+            start = i + control.end() - 1
+            end = match_close(text, start)
+            body = end + 1
+            while body < len(text) and text[body].isspace():
+                body += 1
+            if body < len(text) and text[body] == "{":
+                after = min(len(text), match_close(text, body) + 1)
+            else:
+                arm = _arm(text, body, len(text))
+                if arm is None:
+                    return len(text), 2
+                after = arm[1]
+            chunk = text[start + 1:after]
+            count = d7_call_count(chunk)
+            if re.search(r"\bgoto\b", chunk) or (count and (control.group(1) != "switch" or re.search(r"\b(?:for|while|do)\b", chunk))):
+                count = 2
+            return after, count
+        if re.match(r"(?:do|goto)\b|\w+\s*:", text[i:]):
+            return len(text), 2
+        arm = _arm(text, i, len(text))
+        if arm is None:
+            return len(text), 2
+        return arm[1], d7_call_count(text[i:arm[1]])
+
+    i, total = 0, 0
+    while i < len(text):
+        i, count = statement(i)
+        total += count
+    return total
+
+
+def d7_real_member(fn, lc, i0, i1, rhs):
+    """R2's type and single-use proof; a cast/view, unknown member type, or later assignment cannot qualify.
+    R1 needs no exception here: without a call the original D7 rule already leaves typed field/sub-area addresses alone."""
+    if i0 != lc.stmt_idx or not lc.init or lc.writes != [i0] or lc.modifies or lc.addr or len(lc.reads) != 1:
+        return False
+    member = re.fullmatch(r"\s*&\s*(\w+\s*->\s*\w+(?:\s*\.\s*\w+)*)\s*", rhs)
+    if member is None:
+        return False
+    tables, scope = file_tables(fn.src), fn_scope(fn)
+    members = []
+    actual = chain_shape(re.sub(r"\s+", "", member.group(1)), scope, tables, members)
+    # Compare the declared types before alias expansion: the older type table intentionally discards scalar signedness.
+    actual = members[-1][0][members[-1][1]] if actual is not None and members else None
+    pointer = scope.get(lc.name)
+    if actual is None or pointer is None or actual[2] or pointer[2]:
+        return False
+    fields, name = members[-1]
+    declared = getattr(fields, "declared_types", {}).get(name)
+    local_type = " ".join((lc.quals + lc.type).split())
+    if pointer != (actual[0], actual[1] + 1, 0) or declared is None or local_type != declared:
+        return False
+    between = fn.src.lit[fn.stmts[i0][1]:fn.stmts[i1][0]]
+    return d7_path_calls(between) <= 1
+
+
 def rule_d7(fn, out):
     bases = fn.params | {l.name for l in fn.locals if l.is_ptr and not l.is_arr}      # `(u8 *)arg0 + 0x308` where `arg0` is a pointer local assigned from the parameter (families16 review P2: st09 func_8010A68C)
     for lc in fn.locals:
@@ -716,7 +803,7 @@ def rule_d7(fn, out):
             continue
         i0 = first[0]
         uses = [j for j in lc.reads + lc.modifies if j > i0]
-        if len(set(uses)) != 1:            # a base pointer used through the function is not the device; the device is an address held for one use
+        if not uses:
             continue
         i1 = min(uses)
         if typed_subrecord(lc) and len({m.group(1) for st in fn.stmts[i0:] for m in re.finditer(r"(?<![\w.])" + re.escape(lc.name) + r"\s*->\s*(\w+)", st[2])}) >= 2:
@@ -726,7 +813,11 @@ def rule_d7(fn, out):
         if any(base_changes_before_use(fn, i0, j, i1, b) for j in range(i0 + 1, i1) for b in held):
             continue                        # a variable of the address expression is reassigned, modified or has its address taken before the use: the held address is a real snapshot of its old value
         calls = [j for j in mids if has_call(fn.stmts[j][2])]
+        # The new allowance must also see a call in another local's initializer or through a callback.
+        calls += [j for j in range(i0 + 1, i1) if d7_call_count(fn.stmts[j][2])]
         if calls and not any(re.search(r"\b" + re.escape(lc.name) + r"\b", fn.stmts[j][2]) for j in mids):
+            if d7_real_member(fn, lc, i0, i1, first[1]):
+                continue
             line = fn.line_of(i0)
             out.append((line, fn.name, "D7", f"pointer `{lc.name}` takes the address `{first[1].strip()[:40]}` and is first used at line {fn.line_of(i1)}, "
                                              "after a call: an early address"))
@@ -842,6 +933,7 @@ class RecordFields(dict):
         super().__init__()
         self.is_union = is_union
         self.union_members = set()
+        self.declared_types = {}             # D7 R2 needs the exact type, including scalar signedness and qualifiers
 
 
 def record_fields(body, is_union=False):
@@ -861,12 +953,15 @@ def record_fields(body, is_union=False):
                 inner, rest = record_fields(mt[b + 1:e], bool(RECORD_KIND_UNION.match(mt))), mt[e + 1:]
                 if not rest.strip():
                     fields.update(inner)
+                    fields.declared_types.update(inner.declared_types)
                     fields.union_members |= set(inner) if inner.is_union else inner.union_members
                 for _, nm, npt, nd in declarators("T " + rest) if rest.strip() else []:
                     fields[nm] = (inner, npt, nd)
             elif mt:
                 for ty, nm, npt, nd in declarators(mt):
                     fields[nm] = (ty, npt, nd)
+                    head = TYPE_HEAD.match(mt)
+                    fields.declared_types[nm] = " ".join(re.sub(r"\b(?:register|static|extern|auto)\b", "", mt[:head.start(2)]).split())
         i += 1
     return fields
 

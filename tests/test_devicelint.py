@@ -219,9 +219,9 @@ def test_d7_used_before_the_call_or_passed_to_it_is_clean():
     assert "D7" not in rules(fn("    u8 *g = (u8 *)a + 0x348;\n    func_8002F9C4(g);\n    g[0] = 1;"))
 
 
-def test_d7_a_base_pointer_used_through_the_function_is_clean():
+def test_d7_raw_pointer_used_twice_after_the_call_stays_flagged():
     body = "    u8 *g = (u8 *)a + 0x348;\n    func_8002F9C4(a);\n    g[0] = 1;\n    g[1] = 2;"
-    assert "D7" not in rules(fn(body))
+    assert "D7" in rules(fn(body))
 
 
 def test_d7_base_is_a_pointer_local_and_the_use_sits_in_one_case():
@@ -236,8 +236,8 @@ def test_d7_base_is_a_pointer_local_and_the_use_sits_in_one_case():
 def test_d7_pointer_local_base_near_misses_stay_clean():
     head = "void f(u8 *h)"
     pre = "    StgRec *arg0 = (StgRec *)h;\n"
-    # the address is used in two cases: a base held for several uses is not the device
-    assert "D7" not in rules(fn(pre + "    u8 *s2 = (u8 *)arg0 + 0x308;\n    switch (arg0->f09) {\n    case 0:\n        func_80109FA0(arg0);\n        *(u32 *)(s2 + 4) = 1;\n"
+    # Raw offsets do not gain the R1/R2 exception merely by having several uses.
+    assert "D7" in rules(fn(pre + "    u8 *s2 = (u8 *)arg0 + 0x308;\n    switch (arg0->f09) {\n    case 0:\n        func_80109FA0(arg0);\n        *(u32 *)(s2 + 4) = 1;\n"
                                 "        break;\n    case 5:\n        *(u32 *)(s2 + 8) = 1;\n        break;\n    }", head))
     # used before any call
     assert "D7" not in rules(fn(pre + "    u8 *s2 = (u8 *)arg0 + 0x308;\n    *(u32 *)(s2 + 4) = 1;\n    func_80109FA0(arg0);", head))
@@ -294,6 +294,124 @@ def test_d7_an_inner_variable_of_the_same_name_is_not_the_base():
 def test_d7_a_pointer_loaded_from_memory_is_not_an_address():
     body = "    u8 *g = a->p;\n    func_8002F9C4(a);\n    g[0] = 1;"
     assert "D7" not in rules(fn(body))
+
+
+D7_TYPES = """
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef int s32;
+typedef struct { u16 flags; u16 count; } StgSub;
+typedef struct { u32 f2C; u8 bytes[8]; StgSub sub; } StgRec;
+typedef struct { u16 flags; u16 count; } OtherSub;
+"""
+
+
+@pytest.mark.parametrize("declaration,use", [
+    ("u32 *p = &a->f2C;", "*p = 1;"),
+    ("StgSub *p = &a->sub;", "p->flags |= 1;"),
+    ("u8 *p = a->bytes;", "consume(p);"),
+    ("StgSub *p = (StgSub *)((u8 *)a + 0x308);", "p->flags = 1;"),
+])
+def test_d7_r1_typed_field_or_view_without_call(declaration, use):
+    source = D7_TYPES + fn(f"    {declaration} /* addiu a1,a0,offset at entry */\n    a->f2C = 0;\n    {use}")
+    assert "D7" not in rules(source)
+
+
+@pytest.mark.parametrize("declaration,use", [
+    ("u32 *p = &a->f2C;", "*p = 1;"),
+    ("StgSub *p = &a->sub;", "p->flags |= 1;"),
+    ("u8 *p = &a->bytes;", "consume(p);"),  # pointer to an array has the wrong type
+])
+def test_d7_r2_real_member_type_after_one_call(declaration, use):
+    source = D7_TYPES + fn(f"    {declaration}\n    advance(a);\n    {use}")
+    assert ("D7" in rules(source)) == ("bytes" in declaration)
+
+
+def test_d7_r2_exclusive_calls_are_one_call_per_path():
+    source = D7_TYPES + fn("    u32 *p = &a->f2C;\n    if (a->sub.flags) {\n        advance(a);\n    } else {\n        retreat(a);\n    }\n    *p = 1;")
+    assert "D7" not in rules(source)
+
+
+def test_d7_r2_call_free_switch_before_exclusive_calls_is_clean():
+    source = D7_TYPES + fn("    StgSub *p = &a->sub;\n    switch (a->f2C) {\n    case 0: a->f2C = 1; break;\n    case 1: break;\n    default: return;\n    }\n    if (a->f2C) { advance(a); } else { retreat(a); }\n    if (a->f2C) { p->flags |= 1; }")
+    assert "D7" not in rules(source)
+
+
+@pytest.mark.parametrize("declaration", [
+    "u8 *p = (u8 *)a + 0x308;",
+    "OtherSub *p = (OtherSub *)&a->sub;",
+    "OtherSub *p = &a->sub;",
+    "StgSub *p = (StgSub *)&a->sub;",
+    "StgSub *p = (StgSub *)((u8 *)a + 0x308);",
+    "s32 *p = &a->f2C;",
+    "StgSub *p; p = &a->sub;",
+])
+def test_d7_r2_raw_cast_wrong_type_view_or_late_set_still_flagged(declaration):
+    assert "D7" in rules(D7_TYPES + fn(f"    {declaration}\n    advance(a);\n    consume(p);"))
+
+
+@pytest.mark.parametrize("use", ["*p = *p + 1;", "consume(p, p);", "*p = 1; *p = 2;"])
+def test_d7_r2_multiple_occurrences_do_not_get_exception(use):
+    hits = rules(D7_TYPES + fn(f"    u32 *p = &a->f2C;\n    advance(a);\n    {use}"))
+    assert "D7" in hits
+
+
+@pytest.mark.parametrize("calls", [
+    "advance(a); retreat(a);",
+    "s32 result = advance(a); retreat(a);",
+    "advance(retreat(a));",
+    "if (advance(a)) { retreat(a); }",
+    "if (a->sub.flags) { advance(a); } retreat(a);",
+    "while (a->sub.flags) { advance(a); }",
+    "(*callback)(a); retreat(a);",
+    "callbacks[0](a); retreat(a);",
+    "UNKNOWN_HELPER(a); retreat(a);",
+    "STG_UNKNOWN_HELPER(a); retreat(a);",
+])
+def test_d7_r2_multiple_calls_still_flagged(calls):
+    assert "D7" in rules(D7_TYPES + fn(f"    u32 *p = &a->f2C;\n    {calls}\n    *p = 1;"))
+
+
+@pytest.mark.parametrize("call", ["s32 result = advance(a);", "(*callback)(a);", "callbacks[0](a);"])
+def test_d7_r2_initializer_or_indirect_one_call_is_clean(call):
+    assert "D7" not in rules(D7_TYPES + fn(f"    u32 *p = &a->f2C;\n    {call}\n    *p = 1;"))
+
+
+def test_d7_r2_reassigned_pointer_does_not_get_exception():
+    src = devicelint.Src(D7_TYPES + fn("    u32 *p = &a->f2C;\n    p = &a->f2C;\n    advance(a);\n    *p = 1;"))
+    func = devicelint.Fn(src, "f", src.comment_lines())
+    local = func.locals[0]
+    assert not devicelint.d7_real_member(func, local, 0, len(func.stmts) - 1, local.init)
+
+
+def test_d7_r2_missing_type_information_still_flagged():
+    assert "D7" in rules(fn("    u32 *p = &a->f2C;\n    advance(a);\n    *p = 1;"))
+
+
+@pytest.mark.parametrize("member,pointer,flagged", [
+    ("unsigned int", "unsigned int", False),
+    ("unsigned int", "int", True),
+    ("int", "unsigned int", True),
+    ("int", "int", False),
+    ("const u32", "u32", True),
+    ("const u32", "const u32", False),
+    ("u32", "const u32", True),
+])
+def test_d7_r2_declared_signedness_and_qualifiers(member, pointer, flagged):
+    source = f"typedef unsigned int u32; typedef struct {{ {member} word; }} Rec;\n"
+    source += fn(f"    {pointer} *p = &a->word;\n    advance(a);\n    consume(p);", "void f(Rec *a)")
+    assert ("D7" in rules(source)) == flagged
+
+
+def test_d7_r1_cast_expression_is_not_an_intervening_call():
+    assert "D7" not in rules(D7_TYPES + fn("    StgSub *p = (StgSub *)((u8 *)a + 0x308);\n    a->f2C = *(u32 *)(a->bytes);\n    p->flags = 1;"))
+
+
+def test_d7_r2_exact_member_type_from_header(tmp_path):
+    (tmp_path / "records.h").write_text(D7_TYPES)
+    source = fn("    u32 *p = &a->f2C;\n    advance(a);\n    *p = 1;")
+    assert not any(h[2] == "D7" for h in devicelint.lint_source(None, source, str(tmp_path)))
 
 
 # --- D8 field-offset views ----------------------------------------------------------------------------------------
