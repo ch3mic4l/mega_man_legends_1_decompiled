@@ -126,7 +126,7 @@ scenes:
   tex-quad-8-flat-dither:
     items: [R11]
     note: "psx-spx dithers a flat-modulated textured polygon; Redux does not"
-    px: 37416
+    px: 37383
   tex-modulate-dither:
     items: [R11]
     note: "psx-spx dithers modulated textures; Redux does not dither a flat-modulated polygon"
@@ -147,80 +147,7 @@ scenes:
     items: [R2, R13]
     note: "psx-spx wraps texture reads within VRAM; Redux reads texels linearly, and its upload restarts at the edge"
     px: 16512
-  # ---- psx-spx silent, rule copied from Redux, the fitted formula is not exact (R9/R10: Uncertain in the docs) ----
-  gouraud-tri:
-    items: [R9]
-    note: "residual of the 16.16 fit: colours one 5-bit step off, either way"
-    px: 49
-  gouraud-tri-dither:
-    items: [R9]
-    note: "residual of the 16.16 fit: colours one step off, either way"
-    px: 55
-  gouraud-quad:
-    items: [R9]
-    note: "residual of the 16.16 fit: colours one step off, either way"
-    px: 89
-  gouraud-quad-dither:
-    items: [R9]
-    note: "residual of the 16.16 fit: colours one step off, either way"
-    px: 99
-  gouraud-ramps:
-    items: [R9]
-    note: "residual of the 16.16 fit: colours one step off, either way"
-    px: 71
-  gouraud-ramps-dither:
-    items: [R9]
-    note: "residual of the 16.16 fit: colours one step off, either way"
-    px: 41
-  semi-poly:
-    items: [R9]
-    note: "residual of the 16.16 fit in the semi-transparent Gouraud polygons: one step off at ties"
-    px: 206
-  mask-draw:
-    items: [R9]
-    note: "residual of the 16.16 fit in the Gouraud polygons of the scene"
-    px: 8
-  tex-quad-15-raw:
-    items: [R9]
-    note: "residual of the 16.16 fit: a texel one off at ties"
-    px: 15
-  tex-quad-8-raw:
-    items: [R9]
-    note: "residual of the 16.16 fit: a texel one off at ties"
-    px: 20
-  tex-quad-4-raw:
-    items: [R9]
-    note: "residual of the 16.16 fit: a texel one off, non-affine quads"
-    px: 274
-  tex-quad-15-mod80:
-    items: [R9]
-    note: "residual of the 16.16 fit: a texel one off, non-affine quads"
-    px: 796
-  tex-quad-4-mod80:
-    items: [R9]
-    note: "residual of the 16.16 fit: a texel one off, non-affine quads"
-    px: 88
-  tex-quad-15-gouraud:
-    items: [R9, R10]
-    note: "residual of the 16.16 fit and of the pair rule on quads"
-    px: 321
-  tex-quad-15-gouraud-dither:
-    items: [R9]
-    note: "residual of the 16.16 fit: texels one off"
-    px: 312
-  tex-quad-4-gouraud-dither:
-    items: [R9]
-    note: "residual of the 16.16 fit: texels one off"
-    px: 48
-  tex-tri-15-gouraud:
-    items: [R9, R10]
-    note: "residual of the 16.16 fit and of the pair rule"
-    px: 18
-  tex-tri-15-gouraud-dither:
-    items: [R9]
-    note: "residual of the 16.16 fit: texels one off"
-    px: 24
-  tex-quad-15-flat:
-    items: [R9]
-    note: "residual of the 16.16 fit: a texel one off at ties"
-    px: 9
+  tex-uvid-quad-fold:
+    items: [R16]
+    note: "psx-spx draws a quad's triangle 0-1-2 first, then 1-2-3; Redux the reverse (seen where the two overlap)"
+    px: 17047
