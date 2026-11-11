@@ -1300,7 +1300,7 @@ void func_80107338(StgRec *rec) {}
 /* For f05 of 0, 1 or 2 takes scene flag 0x605, 0x606 or 0x604: if it is clear, plays sound 0x11E at f38; then sets it. Then sets f2C to
  * 0x10, f09 to 2 and f0B to 0x80. */
 void func_80107340(StgRec *rec) {
-    u8 k = rec->f05;
+    u32 k = rec->f05;
     u32 *timer = &rec->f2C; /* D7 R2 (2026-11-11): addiu s1,s0,0x2C before the flag/sound calls; real member, one later store. */
 
     if (k == 0) {
