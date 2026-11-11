@@ -483,10 +483,10 @@ void func_80100E00(StgRec *r) {
     tab = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x11, 0);
-        *(s8 *)((u8 *)r + 0x10B) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)r + 0x117) = -1; /* PS1-layout */
-        *(u8 *)((u8 *)r + 0x143) = 0; /* PS1-layout */
-        *(u8 *)((u8 *)r + 0x147) = 0; /* PS1-layout */
+        r->f10B = -1;
+        r->f117 = -1;
+        r->f143 = 0;
+        r->f147 = 0;
         r->state = (u8)(r->state + 1);
     }
     switch (D_800C4C58) {
@@ -498,8 +498,8 @@ void func_80100E00(StgRec *r) {
         return;
     case 0xCD:
         func_80101090((s32)PS1_A(r), (StgTabRec *)tab, 4);
-        *(u8 *)((u8 *)r + 0x14B) = 0; /* PS1-layout */
-        *(u8 *)((u8 *)r + 0x14F) = 0; /* PS1-layout */
+        r->f14B = 0;
+        r->f14F = 0;
         return;
     }
 }
@@ -523,21 +523,21 @@ void func_80100F50(StgRec *r) {
     u8 *scene = D_800C4C48; /* the scene address is held in a register from the start, as the original does; reading D_800C4C48 + 0x10 directly folds to a lone lw */
 
     tab = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */
-    if (*(u8 *)((u8 *)r + 0x0A) == 0) { /* PS1-layout */
+    if (r->state == 0) {
         if (r->f03 == 0) {
             r->f56 = 0x100;
         } else {
             r->f56 = 0x400;
         }
         func_800322A8((u8 *)r, 0x14, 0);
-        *(u8 *)((u8 *)r + 0x117) = 0; /* PS1-layout */
-        *(u8 *)((u8 *)r + 0x10B) = 0; /* PS1-layout */
-        *(s8 *)((u8 *)r + 0x14B) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)r + 0x147) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)r + 0x143) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)r + 0x14F) = -1; /* PS1-layout */
+        r->f117 = 0;
+        r->f10B = 0;
+        r->f14B = -1;
+        r->f147 = -1;
+        r->f143 = -1;
+        r->f14F = -1;
         func_80101090((s32)PS1_A(r), (void *)tab, 8);
-        *(u8 *)((u8 *)r + 0x0A) += 1; /* PS1-layout */
+        r->state += 1;
     }
     switch (*(s32 *)(scene + 0x10) /* PS1-layout */) {
     case 0xA0:
