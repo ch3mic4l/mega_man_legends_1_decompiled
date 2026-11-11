@@ -58,6 +58,15 @@ vertical menu), a boy before the north gate asks the player to walk slowly past 
 into **stage 5** (`config/pc_play_uptown.press`). From there the route reaches **City Hall (stage 6)**, where an officer bars the
 inner door (P15; `config/pc_play_cityhall.press`). No PC bug on the way.
 
+**m7-pcplay7 update (2026-11-11, lane6).** P15 is solved: the officers at City Hall's inner door are the way on, not the door.
+Talking to one (st06 `func_8011201C`, the step of a kind 0x24 record with f04 = 3, sets event 0x605 when he is the player's target)
+lets area 0's controller start scene 0xD ("he's in a meeting with the mayor"), which opens lock slot 1 and takes the player into the
+Mayor's office (area 1), where flag 2 is set (scene 0xB, Amelia and Barrell; `config/pc_play_mayor.press`). Redux shows the same from
+one card (the locked-door line, then the talk: the same lock, area and flag changes). The route goes on: Tron up a lamp post in stage 5
+with Paprika barking below (her talk sets event 0x640; Paprika's then sets 0x641 and the area controller sets flag 1), back to the
+Flutter in stage 3 (scene 8, flag 0x1F) and Roll's talk, whose scene sets flags 6 and 0xB (the card;
+`config/pc_play_flutter2.press`). No PC bug on the way.
+
 ## Milestones
 
 | # | milestone | reached | evidence (under `build/pc/play/`) | problem | suggested fix task |
@@ -86,7 +95,11 @@ inner door (P15; `config/pc_play_cityhall.press`). No PC bug on the way.
 | 22 | back to the junk shop: the husband at home | Y | `home1/walker.log`: area 0 door 0 (CIRCLE from (17152, 5040)) to stage 3 at pass 48056, stage 3 area 2 door 1 to stage 4 at pass 49400, the shop door at pass 53774; his talk (msg 1, passes 54536-55778; `home-55200.png`: "it doesn't run anymore, but y...") sets flag 0x22 (`Sce_flag` byte 4 = 0x28 at pass 57290; flag 0x24 too) | none (an r 48 point in front of the shop door oscillated for 3,000 passes before the door took; a door transferred only from within about 100 units of its point (a CIRCLE from 104 to 360 units did nothing), so stand points sit there) | none |
 | 23 | Roll at the Flutter (stage 3 area 2) | Y | `car1/walker.log`: with flags 0xC and 0x22, st03's controller `func_80100BF8` places Roll (`D_80116754`: (5870, -1, 19954)); a CIRCLE from (5963, 19872) starts her talk at pass 59012 (flag 0x45 by pass 61400), then the Flutter's room (main state 5): a Yes / No answered No, and her menu (Talk / About Special Weapons / About Item Development / About the Support Car / Leave) Leave (`c-61500.png`); flag 0x46 is set by pass 65570 (`Sce_flag` byte 8 = 06); back in stage 3 at (5879, -1, 20122), pass 65582 | the walker pressed RIGHT forever in her vertical menu: fixed (a list RIGHT does not move is walked with DOWN / UP, `tests/test_doorroute.py`) | none |
 | 24 | the north gate into stage 5 | Y | `gate1/walker.log`: back to stage 4 (pass 66596); at z 3584 below the gate a boy stops the player: "Read instructions again?", "You can move slowly by pressing the O button" (`gc-70550.png`); st04 `func_80100594` (state 10 on flag 0x46) sets 0x60F when the player crosses z 3584 walking slowly (the player's f09 = 1), else 0x610 and the talk repeats. A FIGHT leg pressing UP + CIRCLE crosses it (passes 68168-68312); door 1 (CIRCLE facing 0) takes the player to **stage 5 (5632, -1536)** at pass 68918; Tron and the Servbots' scene plays (`s5-69300.png`); flags then 9C 2E 00 20 B0 (0x5, 0x20 set). `config/pc_play_uptown.press` (5,379 presses, replayed: all down, end (5654, -1, -1408) in stage 5, hp 72, pass 71291) | none | none |
-| 25 | City Hall (stage 6) | partly (the hall) | `hall1/walker.log`: stage 5's east street south, then west (`map5.json`) to area 0 door 3 (1024, 9408): stage 6 at (512, -1, -9728), pass 72173 (hp 72 to 56 in the street); `hall2/walker.log`: the stairs on the x 2560 side (ground probe: -1 at z -3200 to -769 at z 0, `map6.json`) and north to area 0 door 1 (512, -768, 2800): "Officer: Sorry--no unauthorized entry allowed!" (`h-b.png`). The east wing's door 3 does not transfer from (7902, -2823); the two people on the ground floor do not talk (`hall3`, `hall4`). `config/pc_play_cityhall.press` (5,657 presses, replayed: all down, end (514, -769, 2655) in stage 6, hp 56, pass 75961) | the inner door is guarded (P15) | P15 |
+| 25 | City Hall (stage 6) | Y | `hall1/walker.log`: stage 5's east street south, then west (`map5.json`) to area 0 door 3 (1024, 9408): stage 6 at (512, -1, -9728), pass 72173 (hp 72 to 56 in the street); `hall2/walker.log`: the stairs on the x 2560 side (ground probe: -1 at z -3200 to -769 at z 0, `map6.json`) and north to area 0 door 1 (512, -768, 2800): "Officer: Sorry--no unauthorized entry allowed!" (`h-b.png`). The east wing's door 3 does not transfer from (7902, -2823); the two people on the ground floor do not talk (`hall3`, `hall4`). `config/pc_play_cityhall.press` (5,657 presses, replayed: all down, end (514, -769, 2655) in stage 6, hp 56, pass 75961) | the inner door is guarded: P15, solved (row 26: the officers, not the door) | none |
+| 26 | past City Hall's officer: the Mayor (flag 2) | Y | m7-pcplay7, `build/pc/play/p7/`: from the inner door (`config/pc_play_cityhall.press`, pass 75953), DOWN 8 and RIGHT 5 to (706, -769, 2367) beside the east officer (726, -769, 2222), R1 37 to yaw 4, CIRCLE: "he's in a meeting with the mayor--please wait one minute." (`o3-1100.png`); scene 0xD moves the player to (600, 2100), then into area 1 at (0, -140) (pass 76900); scene 0xB (Amelia and Barrell, `o4-8000.png`); in control at pass 79250 (`o4-11100.png`). gdb (`mayor.log`): stage 6 area 1, flags BC 2E 00 20 B0 (flag 2 set), event 0x605 set, lock byte 0x44. Redux, the same card (`p7hall.mcd`, pass 75950) and presses (`hall.press`, `off4.press`): the locked-door line at cd:12+700 as on the PC (`rx/redux-cd_12_700.png`); after the talk the lock byte 0x44 -> 0x04 (pass 6550), area 0 -> 1 (6650), flag 2 (6750), the same text timings (`rxoff/watch.txt`, `rxoff/probe.log`). `config/pc_play_mayor.press` (5,715 presses, replayed: all down, end (0, -1, -140) in stage 6, pass 79311) | none | none |
+| 27 | Tron and Paprika in stage 5 (flag 1) | Y | `out1`, `back1/walker.log`: area 1 door 0 to stage 15 area 2 (pass 80182), its door 0 to stage 6 area 0 (80720), down the stairs, door 2 to stage 5 (82034); with flag 2 st05 `func_80106CCC` spawns Tron's talk point (kind 9, (1836, 5215)) and Paprika (kind 0x2A, (2028, 5215)) (`func_801016F0`; `s5b.png`: Tron up the lamp post, the dog below). Paprika alone: "grrrr!!" (`d5-84300.png`, f08 = 3). UP 4, RIGHT 16 to (1800, 5056), R1 37 to yaw 2052, CIRCLE: Tron, "What are you staring at!?" (`t1-83260.png`; ST05_00's text, which ends with `9A 40 06`: event 0x640); RIGHT 10, UP 4, L1 23 to (2153, 5182) yaw 1008, CIRCLE: Paprika with 0x640 takes the f08 = 4 chain (`func_80117AD8`), the scene (`t2-84000.png`, `t2-85300.png`) sets 0x641 and the controller flag 1; in control at pass 85380. gdb (`s5c.log`): flags FC 2E 00 20 B0, lock byte 0x34 | none | none |
+| 28 | back to the Flutter: scene 8 (flag 0x1F) | Y | `roll1/walker.log`: stage 5 door 0 (slot 1) to stage 4 (86534), stage 4 door 0 to stage 3 area 2 (87986); st03 `func_80100BF8` with flags 1 and 2 starts scene 8 (scene state 3): the Bonnes (`r-88200.png`: "Servbot: Aye-aye, Miss Tron! Up and away!"), messages to pass 88400; a second gauge on the right of the HUD afterwards (`r-88600.png`). gdb (`s3a.log`): flags FC 2E 01 20 B0 (0x1F set). Same on Redux from one card (`p7tron.mcd`, saved at pass 85400 on `config/pc_play_flutter2.press`; presses shifted by -79700, `tronc.press`): the plain grey frame behind the Servbot line at pass 8500 (= 88200) and the HUD with the second gauge at 8900, at the same cd on both (`tc-8500.png`, `tc-8900.png` vs `rxt/redux-pass_8500.png`, `rxt/redux-pass_8900.png`): the game's own frames, not a PC fault | none | none |
+| 29 | Roll's talk: the card (flags 6 and 0xB) | Y | `card1/walker.log` to (5902, 20487), then UP 3 to (5909, 20391) north of Roll (kind 5, (5921, 20278)) and CIRCLE: st03 `func_8010ACFC` sets event 0x604, the controller (state 2) starts scene 8 with scene state 4: Roll ("I've never seen ones like that before...", `c2-89300.png`), the sub-gate (`c2-89900.png`); in control at pass 90520 facing the sub-gate (`c2-90850.png`). gdb (`s3b.log`): flags FE 3E 01 20 B0 (6 and 0xB set). `config/pc_play_flutter2.press` (6,421 presses, replayed: all down, end (6274, -1, 20746) in stage 3, pass 90850) | the route stops here (time box) | none |
 | 19 | play with keyboard in a window | Y (old build) | the user played `pc_game --window` to the second door of area 1 on 2026-10-18 (`docs/emulator.md`, "The user's route on both backends") | not repeated on this tree (needs the user) | none |
 
 ## Problems, the most blocking first
@@ -226,6 +239,9 @@ inner door (P15; `config/pc_play_cityhall.press`). No PC bug on the way.
    husband (flag 0xC); his talk at home in the junk shop (flag 0x22); Roll at the Flutter in stage 3 area 2 (flags 0x45, 0x46); the
    boy's slow walk below the north gate (0x60F, then 0x20); the gate open on flag 0x46 (st04 entry 12); stage 5; City Hall, where
    an officer bars the door to area 4 (P15). The officer's card (flags 1 and 2) is still ahead.
+   *m7-pcplay7, played (rows 26-29):* the officer's talk (event 0x605, scene 0xD) leads to the Mayor (area 1, flag 2); Tron and
+   Paprika in stage 5 give flag 1 (events 0x640, 0x641); stage 3 area 2 then plays scene 8 (flag 0x1F) and, on Roll's talk (event
+   0x604, not an officer's), scene state 4 sets flags 6 and 0xB.
 
 13. **P13, fixed by m7-pcplay5: the walker stalled at a storefront.** On the way from door 5 to door 6 of the market street the
    walker slid along the storefront at (-4127, 7071) from pass ~34800 to its end bound (42000; `p4/shops/walker.log`). Cause: its
@@ -247,15 +263,15 @@ inner door (P15; `config/pc_play_cityhall.press`). No PC bug on the way.
    *Proposed task (M):* a stage 9 route: waypoints through the maze (from the area's floor data or the minimap) with FIGHT/KITE
    legs for the Reaverbots, then the husband's talk (event 0x60C, scene 0x17, flag 0xC) and on to stage 5 (area 2 door 0).
 
-15. **P15: City Hall's officer (size M: the way past him).** Stage 6 area 0 door 1 (512, -768, 2800), to area 4 where st06
-   `func_80100928` sets flag 2 and starts scene 0xB (Amelia), is barred: "Sorry--no unauthorized entry allowed!" (row 25). Stage 6's
-   lock set-up `func_801006B8` uses chapter 0's entry unless flag 1 (entry 13) or flag 2 (entry 12) is set; area 0's controller
-   `func_80100804` places its people (`func_8010214C(0)`) and waits for event 0x605, which starts scene 0xD. Eight people stand in
-   the hall (gdb, pass 78390): two officers at the inner door (274 / 726, -769, 2222), one at each wing door ((8000, -2443),
-   (-6603, -1838), (-7665, -1749)), one at door 7 (512, 7199) and two on the ground floor ((1448, -6302), (53, -7137): no talk).
-   Game behaviour as far as seen; not compared with Redux. *Proposed task (M):* find what sets event 0x605 (the hall's people and
-   their texts, the wing doors to stage 15, stage 5's other doors 4-7), route it, then area 4 (flag 2) and the chain on (stage 5's
-   flag 1, the officer's Citizen's card in stage 3 area 2).
+15. **P15, solved by m7-pcplay7: City Hall's officer.** *How (row 26):* the two officers at the inner door are kind 0x24 records
+   that area 0's controller `func_80100804` gives f04 = 3 (state 1); that handler (`func_80111EA8`: set-up `func_80111EE4`, step
+   `func_8011201C`) calls `func_80112488`, which sets event 0x605 when the record is the player's target (`D_800B5334`). So
+   talking to an officer (facing him, about 150 units away) sets 0x605, state 2 starts scene 0xD, the scene opens lock slot 1 and
+   takes the player into area 1, and `func_80100928` sets flag 2 (scene 0xB). CIRCLE at the door itself only shows the door's
+   message (h4 0x78), on Redux too (same card, same frame). No PC bug. The other writers of 0x605 do not apply here: main's floor
+   trigger type 0x50 (`func_80050C2C`; no such part in stage 6), the text command `9A 05 06` (none in stage 6's texts) and st05
+   `func_80116380` (a stage 5 object's damage counter).
+   *Was:* door 1 (512, -768, 2800) barred: "Sorry--no unauthorized entry allowed!" (row 25).
 
 ## How to reproduce
 
@@ -457,6 +473,25 @@ J
 # press files = three comment lines + the last walk's script.txt (husband: hus4; uptown: gate1; cityhall: hall2); replays:
 .venv/bin/python tools/pc/game_run.py --press-file config/pc_play_uptown.press --frames 71290 --timeout 2900 --log $R/rp-up.log -- \
     --no-audio --jev-log $R/rp-up.jev --jev-from 71270 --jev-step 6     # husband: --frames 47210; cityhall: --frames 75960
+# 26-29 (m7-pcplay7; R=build/pc/play/p7). gdb probes as in 21-25 (PROBEWRAP: `gdb -q -batch -x PROBE.gdb --args build/pc/pc_game "$@"`,
+# break at `pc_hook_frame if frame_calls == N`, print the door list at scratchpad 0x50 and Sce_flag / events / lock byte, dump ps1ram);
+# the actors from the dump: st06 D_8012BE88 (slots) or st05 D_80138038, kind = byte +2, f04 = byte +4, pos at +0x14.
+.venv/bin/python tools/pc/game_run.py --press-file config/pc_play_cityhall.press --frames 75960 --timeout 1900 --save-at pass:75950 0 \
+    --save-card p7hall.mcd --log $R/hgen.log -- --no-audio
+# hall.press: the six Continue presses (as in 17), then cd:12+600/800/950 CIRCLE (the door's line); off4.press: the six, then
+# cd:12+600 DOWN,8 / cd:12+700 RIGHT,5 / cd:12+760 R1,37 / cd:12+850, +1000, +1150 CIRCLE, then pass:5990..10970 CIRCLE every 60
+.venv/bin/python tools/pc/game_run.py --card1 build/pc/cards/p7hall.mcd --card1-scratch --press-file $R/off4.press --frames 11200 \
+    --timeout 1100 --log $R/off4.log -- --no-audio --jev-log $R/off4.jev --jev-from 5900 --jev-step 20 --dump-at pass:8000 $R/o4-8000.png
+# Redux: row 17's scratch driver with the same card and press file, jev_run.run_probe("replay", ..., end_pass=11100, watch=
+# "0x800BE378:0xC,0x800BE438:0x4,0x800BE474:0x1,0x800C1B60:0x4") -> $R/rxoff/watch.txt; pictures by redux_frame.run_once -> $R/rx/
+# The walks (route files in $R, their legs as in rows 27-29; the hand presses between them are in the press files):
+.venv/bin/python tools/pc/doorroute.py walk $R/out1.json $R/out1 --preamble $R/mayorB.pre --from-pass 79300 --end-pass 80600 --timeout 2300
+.venv/bin/python tools/pc/doorroute.py walk $R/back1.json $R/back1 --preamble $R/out1/script.txt --from-pass 80300 --end-pass 84500 --timeout 2600
+.venv/bin/python tools/pc/doorroute.py walk $R/roll1.json $R/roll1 --preamble $R/tron.pre --from-pass 85400 --end-pass 92000 --timeout 3400
+.venv/bin/python tools/pc/doorroute.py walk $R/card1.json $R/card1 --preamble $R/flut.pre --from-pass 88700 --end-pass 92500 --timeout 2900
+# ($R/mayorB.pre = config/pc_play_mayor.press; tron.pre / flut.pre = config/pc_play_flutter2.press cut before pass 85400 / 88700)
+.venv/bin/python tools/pc/game_run.py --press-file config/pc_play_mayor.press --frames 79310 --timeout 2600 --log $R/vmayor.log -- \
+    --no-audio --jev-log $R/vmayor.jev --jev-from 79200 --jev-step 50          # flutter2: --frames 90860
 # 15: the stage sweep, 8 at a time (cards in build/pc/cards/up61sN.mcd; each worker's output in build/pc/play/sweep/ssN.out),
 # one line a stage in sweep/all.txt
 export SSWEEP_OUT=build/pc/play/sweep
@@ -479,4 +514,5 @@ done
 presses. Their headers say how they were made. So do m7-pcplay3's `config/pc_play_kattelox.press` (1,888), `config/pc_play_citygate.press`
 (2,479), `config/pc_play_stage12.press` (2,145) and `config/pc_play_stage4.press` (2,495), each the earlier press files' presses followed by one walk's;
 likewise m7-pcplay4's `config/pc_play_city_northgate.press` (2,672), m7-pcplay5's `config/pc_play_subgate.press` (3,032) and m7-pcplay6's
-`config/pc_play_husband.press` (3,507), `config/pc_play_uptown.press` (5,379) and `config/pc_play_cityhall.press` (5,657).
+`config/pc_play_husband.press` (3,507), `config/pc_play_uptown.press` (5,379) and `config/pc_play_cityhall.press` (5,657); m7-pcplay7's `config/pc_play_mayor.press`
+(5,715) and `config/pc_play_flutter2.press` (6,421), whose own presses are partly hand-placed (their headers say which).
