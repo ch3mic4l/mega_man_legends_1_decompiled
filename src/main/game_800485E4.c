@@ -8634,6 +8634,7 @@ void Moji_write_number(s32 mode, u32 value, s32 dst) {
 void func_8005BFC0(u32 frames, u8 *out) {
     u32 idx;
 
+    /* PS1-layout: the glyph positions are +6, +5, +3, +2, +0 of a text buffer. */
     idx = (frames % 3) * 3;
     out[6] = D_8008D028[idx];
     idx = (frames % 30) / 3;
