@@ -165,9 +165,50 @@ voices decide: the jingle's notes are not cell-for-cell the same moment in the t
 
 ## Wet audio: what R4's comparison runs
 
-R4 is the user's recording (`docs/sound-d9-plan.md`, R4 row): Redux windowed with the `$P` presses, its output recorded at unity gain
-(Redux's volume and the monitored sink at 100 %) with `pw-record --rate 44100 --channels 2 --format s16 build/pc/r4-redux.wav`, from
-boot to the end of the jingle. Then:
+R4 is the user's recording (`docs/sound-d9-plan.md`, R4 row). Prepare a full state once with the `$P` route from
+`docs/pc-port.md`, "Game-over jingle", headless with the instrumented interpreter:
+
+```
+.venv/bin/python tools/pc/redux_libsnd.py $P --until-pass 7600 --timeout 1500 \
+    --out build/pc/r4-state/capture --log build/pc/r4-state/capture-redux.log \
+    --save-state 14580 build/pc/r4-state/pre-jingle.state
+```
+
+The 2026-11-11 lane3 capture passed in 282 s with **SCPH-7001 (US) (502224b6)**, Redux's printed BIOS identity
+(`Scph7001.bin`). Its state is 21,161,385 bytes at the vsync opening frame 14,580: 309 frames (5.15 game seconds) before
+`SsSepOpen(0x8013B000, 4, 1)` at 14,889. The state, logs and audio are game data under `build/`, never committed. The prepared
+state currently lives in `/home/chris/MML1-lane3/build/pc/r4-state/`; run the commands below from that checkout, or prepare it in
+the checkout you use.
+
+Record the monitor of the user's G935 sink at 100 %, with other audio quiet. In one terminal, start the recorder first:
+
+```
+PULSE_SERVER=unix:/run/user/1000/pulse/native parec -d alsa_output.usb-Logitech_G935_Gaming_Headset-00.analog-stereo.monitor --file-format=wav --rate=44100 --channels=2 --format=s16le build/pc/r4-redux.wav
+```
+
+In a second terminal in the same checkout, load and play windowed:
+
+```
+PULSE_SERVER=unix:/run/user/1000/pulse/native .venv/bin/python tools/pc/r4_play.py -bios bin/pcsx-redux/Scph7001.bin
+```
+
+The helper passes Redux **`-dynarec -no-debugger -softgpu -bios <absolute path to bin/pcsx-redux/Scph7001.bin>`** and loads the
+raw state with `PCSX.loadSaveState(Support.File.open(...))` on the first running vsync. Loading directly during startup failed;
+deferring until that vsync passed. It uses private settings and scratch cards under `build/`, sets unity volume, stereo and
+real-time audio pacing, and closes after 1,200 vsyncs (20 game seconds). Stop the recorder with Ctrl-C after the window closes.
+The explicit BIOS overrides the user's global OpenBIOS preference. **Do not open Configuration > Emulation:** this Redux build
+aborts in ImGui (`src/gui/gui.cc:2278`, BIOS text box lacks room for its NUL).
+
+Headless `r4_play.py --headless --unlimited` passed in **1.203 wall seconds for 20.000 game seconds** (16.6× real time,
+including startup/shutdown), dynarec without debugger. The passive vsync log sampled the jingle's SPU key-on mask `0x000007`
+at playback frame 320, then reached game-over state 9/6 at frame 814 and finished at 1,200 without a crash. Real-time pacing
+also passed, 20.738 wall seconds for the same interval. Logs: `build/pc/r4-state/playback-final-dynarec.log` and
+`playback-paced.log`. The local save-state fix described in `docs/emulator.md` avoids
+[Redux #2175](https://github.com/grumpycoders/pcsx-redux/issues/2175); upstream closed that issue on 2026-10-05 via #2218.
+This verifies playback and headroom; the user's monitored WAV and R4's wet-audio verdict are still pending. `--interpreter`
+is available as a fallback; never use `--unlimited` for the recording.
+
+Compare the recording:
 
 ```
 .venv/bin/python tools/pc/wet_compare.py --redux build/pc/r4-redux.wav --native build/pc/s20-reverb.wav --start 228.0 --end 238.0
@@ -178,6 +219,11 @@ frames a vblank) and its tail. The tool finds that window in R4 by the 10 ms env
 (2026-11-10): RMS per 100 ms within ±1 dB on each channel, and the long-term spectrum of each channel within ±3 dB in each of the 21
 third-octave bands from 100 Hz to 10 kHz (per channel: a mono sum would cancel opposite-phase content; a band with no power in both
 counts as equal). PASS drops the label "reverb unverified".
+
+`--start`/`--end` are positions in the **native** file: keep 228.0 and 238.0 for a recording begun at the saved state, including any
+silence while starting the window. The Redux offset is searched across the recording, rather than assumed to start at boot.
+Checked with a 20 s native crop starting at 223 s used as a synthetic shortened recording: native 228.000 s aligned to crop
+5.000 s, correlation 1.000, comparison PASS. This checks shortened-file alignment only, not Redux's audio fidelity.
 
 **The absolute floor** (−60 dBFS, `--floor`). A 100 ms window where both levels are below it is counted, not judged (the noise of a
 quiet recording decides nothing). A window with the native level at or above the floor and R4's below it **fails**, whatever the
