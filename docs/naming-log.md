@@ -6087,3 +6087,11 @@ No new function names: the object kinds are not identified.
 | --- | --- | --- | --- | --- |
 | `func_8011C620` | `st1a/text_80117BCC.c` | shortened to 4 lines | `s` to `sub` | the file-local view `St1aRecTail` (fields `sub`, `flags`, `row`) |
 | `func_8011F3E0` | `st1a/text_8011C870.c` | shortened to 3 lines | `h` to `header` | none |
+
+## m7-cgen1a r2
+
+`func_8005BFC0` went MATCHING, so its proposed name is now its name. Its callers' data keep their names (what they count is not read).
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `Timer_write_glyphs` (was `func_8005BFC0`) | `main/game_800485E4.c` | 3 lines: the five glyph positions and what each digit is | `frames`, `out`, `idx` (already readable) | the function |

@@ -6937,10 +6937,10 @@ s32 func_80057DF4(MojiSlot *slot) {
 extern s32 D_800989E0;
 extern s32 D_800989EC[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern u8 D_80097FF4[], D_80097FF5[], D_80097FF6[], D_80097FF7[], D_80097FF8[], D_80097FF9[], D_80097FFA[], D_80097FFB[]; /* eight bytes, copied to the text by the kind 4 of func_80057E50 ([]: lui addressing) */
-void func_8005BFC0(u32 value, u8 *out);
+void Timer_write_glyphs(u32 value, u8 *out);
 void func_8005C0E4(u32 value, u8 *out);
 
-/* A MojiDrawFn: the text command at the draw position (+0x14 of the slot) is a selector byte (+1) and a number-to-glyphs template: case 0 and 1 write a number through func_8005BFC0 (D_800989E0, or the
+/* A MojiDrawFn: the text command at the draw position (+0x14 of the slot) is a selector byte (+1) and a number-to-glyphs template: case 0 and 1 write a number through Timer_write_glyphs (D_800989E0, or the
  * first word of the record D_800C1B94[byte +2]) to the bytes after the three of the command, cases 2 and 3 write one through func_8005C0E4 (the record's word or D_800989EC) to +8 and fill +3..+7
  * with 0xC6, case 4 copies the eight bytes at D_80097FF4 to +3..+10. It steps the draw position by 3. */
 void func_80057E50(MojiSlot *slot) {
@@ -6951,10 +6951,10 @@ void func_80057E50(MojiSlot *slot) {
 
     if (kind == 0) {
         /* PS1-layout: the template starts at +3 */
-        func_8005BFC0(D_800989E0, text + 3);
+        Timer_write_glyphs(D_800989E0, text + 3);
     } else if (kind == 1) {
         /* PS1-layout: as kind 0, the record index at +2 */
-        func_8005BFC0(D_800C1B94[text[2]].a, text + 3);
+        Timer_write_glyphs(D_800C1B94[text[2]].a, text + 3);
     } else if (kind == 2) {
         /* PS1-layout: the record index at +2 */
         value = D_800C1B94[text[2]].a;
@@ -8628,10 +8628,10 @@ void Moji_write_number(s32 mode, u32 value, s32 dst) {
     PS1_P(u8, dst)[6] = D_8008D028[0];
 }
 
-/* Timer_write_glyphs (proposed). Converts a 30 Hz frame count to five timer glyphs, written in this order: out[6] the frame within
+/* Converts a 30 Hz frame count to five timer glyphs, written in this order: out[6] the frame within
  * the tenth ((frames % 3) * 3), out[5] the tenths, out[3] and out[2] the seconds' units and tens, out[0] the minutes' units. The one
  * local idx holds each table index in turn, each fully used before the next (mainrule1 ruling, 2026-11-02). */
-void func_8005BFC0(u32 frames, u8 *out) {
+void Timer_write_glyphs(u32 frames, u8 *out) {
     u32 idx;
 
     /* PS1-layout: the glyph positions are +6, +5, +3, +2, +0 of a text buffer. */
