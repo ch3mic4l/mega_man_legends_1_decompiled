@@ -5979,6 +5979,8 @@ s32 func_801244B8(u8 *record_bytes) {
  * to 0, f56 and fDC to rand() & 0xFFF, fB4 to 0x808080, fE4 to 0x02000000, fE8 and fEC to 0 and calls func_80036478 on the sub-record at +0xCC
  * (1, -0x60). func_80048E6C gives a height h that is stored in fDE; if pos.y is greater than h - 0x82 (signed), pos.y is set to h - 0x82 and fE0 to 0x82,
  * else fE0 is pos.y - h. The halfword +0xE2 is set to -0x82 and f08 goes up by 1. */
+/* Initializes animation and motion, clamps the height against ground minus 0x82 and seeds the sub-record.
+ * The object kind and motion table are unidentified, so their offset names stay. */
 void func_801244DC(StgRec *rec) {
     s32 ground_height;
     StgSubCC *sub;
