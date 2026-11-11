@@ -2,7 +2,9 @@
 
 Measured 2026-11-11 in lane3, BASE `aa7e3c056d08139546d4d78a60f8fe293ef7bfb5`.
 **S22 FAIL:** 604/732 active channel/100 ms windows meet ±1 dB; third-octave bands pass 21/21 on each channel.
-The content-aligned start residual is −69 samples (native earlier, −1.564626 ms), within a sector at either speed.
+Start acceptance is **not established** at sector precision: scene-state-anchored +0.51 vblank
+(≈+372 samples, native later), ±1 vblank quantization; double-speed sector time is 294 samples.
+The content-aligned −69 samples is a self-consistency check, not a start measurement.
 No native sink defect established and no production change. Reverb stays **unverified**.
 
 ## Captures and gains
@@ -40,15 +42,17 @@ This gives native minus Redux = 138.810 s. At threshold max(|L|,|R|) >= 256 afte
 | Onset seconds | 143.309682540 | 4.501247166 |
 | Onset vblank units (735 samples) | 8598.580952381 | 270.074829932 relative to load |
 
-Residual after the independent sustained-content anchor: **−69 samples**, −1.564626 ms,
-−0.117347 sector at 75 sectors/s (588 samples) or −0.234694 at 150 sectors/s (294 samples).
-This passes the start tolerance on the declared R4a alignment. The 10 ms alignment grid alone has
-half-bin resolution 220.5 samples; this is not a cycle-exact measurement of the two drive commands.
-As an independent coarse scene check, state 3/2 appears at native vblank 8521 and Redux relative
-frame 193: nominal state anchor 138.800 s, within one vblank of the envelope anchor. The state logs
-are vblank observations, not precise command timestamps. Raw boot vblank numbers differ because
-the two runs spend different times in loaders; do not compare native 8598 directly with Redux 9850+270.
-Absolute command-anchored onset within a sector remains unproved by these captures.
+Residual after the sustained-content anchor: **−69 samples**, −1.564626 ms. This is a
+self-consistency check, not a start measurement: aligning the same stream's sustained content absorbs
+any start delay. The 10 ms alignment grid has half-bin resolution 220.5 samples.
+The independent scene-state check observes state 3/2 at native vblank 8521 and Redux relative
+frame 193: native onset minus state = 77.581 vblanks, Redux = 77.075 vblanks.
+Thus scene-state-anchored start is **+0.51 vblank (≈+372 samples, native later), ±1 vblank
+(735 samples) quantization**. At double speed one sector takes **294 samples**. The nominal offset
+exceeds that, but vblank quantization cannot resolve sector precision: **S22 start acceptance unproved**.
+Raw boot vblank numbers differ because the runs spend different times in loaders; do not compare
+native 8598 directly with Redux 9850+270. A sample- or cycle-stamped XA play/`CdlReadS` command marker
+on both sides is needed to measure command-anchored start.
 
 Judge the complete common 100 ms windows from the aligned Redux principal onset:
 native **143.311247166..179.911247166 s**, Redux **4.501247166..41.101247166 s** (36.6 s).
