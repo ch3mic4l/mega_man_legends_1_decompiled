@@ -50,6 +50,14 @@ husband, stage 5 and City Hall (stage 6, flag 2) follow, and flag 2 opens the no
 one card. The route reaches **stage 9** through the sub-gate (`config/pc_play_subgate.press`) and dies in its maze short of the
 husband (P14). No PC bug on the way.
 
+**m7-pcplay6 update (2026-11-11, lane6).** P14 is solved: waypoints from stage 9's floor (the game's own ground probe over the
+collision grid) lead through the maze, a FIGHT leg clears the snakes the husband waits on, and his talk sets flag 0xC
+(`config/pc_play_husband.press`). The route then follows the story as the game runs it, which is not the order P12 inferred: the
+husband is home in the junk shop (flag 0x22), Roll waits at the Flutter in stage 3 (flags 0x45 and 0x46; the walker now walks a
+vertical menu), a boy before the north gate asks the player to walk slowly past him (flag 0x20), and the gate opens on flag 0x46
+into **stage 5** (`config/pc_play_uptown.press`). From there the route reaches **City Hall (stage 6)**, where an officer bars the
+inner door (P15; `config/pc_play_cityhall.press`). No PC bug on the way.
+
 ## Milestones
 
 | # | milestone | reached | evidence (under `build/pc/play/`) | problem | suggested fix task |
@@ -74,6 +82,11 @@ husband (P14). No PC bug on the way.
 | 18 | sound | Y (by ear) | user check 2026-11-10 (`docs/pc-port.md`, "Listening list"): menu SE, stage score, XA door scene, game-over jingle sound good | reverb not yet measured against Redux | none here (D9 tasks) |
 | 19 | the city (stage 4) toward the next story point | partly (the north gate) | m7-pcplay4, `build/pc/play/p4/`: from the market street's arrival (-3584, 8704), area 0 door 5 (CIRCLE, angle 3072) into area 4 (a clothing shop, `shop-a4.png`) at pass 32910 and back out at pass 34692; north to area 0 door 1 (the north gate, (-3584, 2880)): CIRCLE gives the card reader's "Please insert Citizen's card" (`s5-msg2.png`, pass 35154) and the gate stays shut. `config/pc_play_city_northgate.press` (2,672 presses, replayed: all down, end (-3576, -1, 2977) in stage 4, hp 80, pass 36540) | the north gate is a story gate (P12); the walker stalls at a storefront short of door 6 (P13) | P12, P13 |
 | 20 | the junk shop's request and the sub-gate (stage 9) | partly (stage 9's entry) | m7-pcplay5, `build/pc/play/p5/`: from the north gate (`config/pc_play_city_northgate.press`), area 0 door 2 (CIRCLE, angle 1024) into area 1 (the junk shop, `shop-37480.png`) at pass 36726; by the counter (-30, 330) a CIRCLE facing angle 1024 (the lady stands on the player's -x side) starts her talk at pass 37500, and its question is answered Yes (`"sel": 0`); out through area 1 door 0 (pass 39912), area 0 door 0 to stage 3 (pass 40404) and stage 3 area 2 door 2 (the sub-gate, lock slot 2) into **stage 9 at (17152, -769, 4992)** at pass 41532 (`junk2/walker.log`). `config/pc_play_subgate.press` (3,032 presses, replayed: all down, end (17152, -769, 4992) in stage 9, hp 80, pass 42956; gdb at pass 42960: `Sce_flag` bytes 0-2 = 98 26 02, flag 0xE set, 0x24 at the north gate). The talk from one card on both sides (`p5junk.mcd`, a live save in the shop at pass 37000; `talk.press`): the same end pose (4, -1, 297, angle 1440), `Sce_flag` 98 26 00 00 and lock byte 0x40 on the PC (gdb, pass 9300) and on Redux (`rxtalk/watch.txt`, pass 9700) | stage 9's area 0 is a maze with Reaverbots: the walker, steering straight at the husband, meets its walls and dies (game over at pass ~47500, `husband/walker.log`, `h9-*.png`; P14) | P14 |
+| 21 | stage 9's maze to the husband (P14) | Y | m7-pcplay6, `build/pc/play/p6/`: a height map of area 0 from the game's ground probe `func_8004920C` (gdb at pass 43000, 64-unit steps, `map9b.json`) gives waypoints (17152, 4300), (19264, 4300), (19264, 8384), (20800, 8384), down the ramp to (20800, 10432), (22848, 10432), north to (22848, 8400); a FIGHT leg (n 300) kills the snakes (kind 0x19) in the rectangle st09 `func_801080B8` checks before he talks (else "Hurry! Get that snake thing!"); from (22794, 7540) a CIRCLE facing 0 starts his talk: "I'm going home!", flag 0xC (`Sce_flag` byte 1 0x26 to 0x2E), hp 80 to 72 (`hus4/walker.log`). `config/pc_play_husband.press` (3,507 presses, replayed: all down, end (22626, -577, 7563) in stage 9, hp 72, pass 47211) | none | none |
+| 22 | back to the junk shop: the husband at home | Y | `home1/walker.log`: area 0 door 0 (CIRCLE from (17152, 5040)) to stage 3 at pass 48056, stage 3 area 2 door 1 to stage 4 at pass 49400, the shop door at pass 53774; his talk (msg 1, passes 54536-55778; `home-55200.png`: "it doesn't run anymore, but y...") sets flag 0x22 (`Sce_flag` byte 4 = 0x28 at pass 57290; flag 0x24 too) | none (an r 48 point in front of the shop door oscillated for 3,000 passes before the door took; a door transferred only from within about 100 units of its point (a CIRCLE from 104 to 360 units did nothing), so stand points sit there) | none |
+| 23 | Roll at the Flutter (stage 3 area 2) | Y | `car1/walker.log`: with flags 0xC and 0x22, st03's controller `func_80100BF8` places Roll (`D_80116754`: (5870, -1, 19954)); a CIRCLE from (5963, 19872) starts her talk at pass 59012 (flag 0x45 by pass 61400), then the Flutter's room (main state 5): a Yes / No answered No, and her menu (Talk / About Special Weapons / About Item Development / About the Support Car / Leave) Leave (`c-61500.png`); flag 0x46 is set by pass 65570 (`Sce_flag` byte 8 = 06); back in stage 3 at (5879, -1, 20122), pass 65582 | the walker pressed RIGHT forever in her vertical menu: fixed (a list RIGHT does not move is walked with DOWN / UP, `tests/test_doorroute.py`) | none |
+| 24 | the north gate into stage 5 | Y | `gate1/walker.log`: back to stage 4 (pass 66596); at z 3584 below the gate a boy stops the player: "Read instructions again?", "You can move slowly by pressing the O button" (`gc-70550.png`); st04 `func_80100594` (state 10 on flag 0x46) sets 0x60F when the player crosses z 3584 walking slowly (the player's f09 = 1), else 0x610 and the talk repeats. A FIGHT leg pressing UP + CIRCLE crosses it (passes 68168-68312); door 1 (CIRCLE facing 0) takes the player to **stage 5 (5632, -1536)** at pass 68918; Tron and the Servbots' scene plays (`s5-69300.png`); flags then 9C 2E 00 20 B0 (0x5, 0x20 set). `config/pc_play_uptown.press` (5,379 presses, replayed: all down, end (5654, -1, -1408) in stage 5, hp 72, pass 71291) | none | none |
+| 25 | City Hall (stage 6) | partly (the hall) | `hall1/walker.log`: stage 5's east street south, then west (`map5.json`) to area 0 door 3 (1024, 9408): stage 6 at (512, -1, -9728), pass 72173 (hp 72 to 56 in the street); `hall2/walker.log`: the stairs on the x 2560 side (ground probe: -1 at z -3200 to -769 at z 0, `map6.json`) and north to area 0 door 1 (512, -768, 2800): "Officer: Sorry--no unauthorized entry allowed!" (`h-b.png`). The east wing's door 3 does not transfer from (7902, -2823); the two people on the ground floor do not talk (`hall3`, `hall4`). `config/pc_play_cityhall.press` (5,657 presses, replayed: all down, end (514, -769, 2655) in stage 6, hp 56, pass 75961) | the inner door is guarded (P15) | P15 |
 | 19 | play with keyboard in a window | Y (old build) | the user played `pc_game --window` to the second door of area 1 on 2026-10-18 (`docs/emulator.md`, "The user's route on both backends") | not repeated on this tree (needs the user) | none |
 
 ## Problems, the most blocking first
@@ -203,6 +216,12 @@ husband (P14). No PC bug on the way.
    (event 0x604), which starts scene 4 (`func_80102DBC`: the card, flags 6 and 0xB); flag 0x46 follows in state 5 (flag 0x45).
    Step 1 is checked on the PC (the route of row 20: flag 0xE set, the sub-gate open) and on Redux from one card (row 20); steps
    3-6 rest on the code (the route stops in stage 9, P14).
+   *m7-pcplay6, played (rows 21-25):* steps 4-6 are not the way on. Stage 9's area 2 is entered only from stage 5 or by dropping
+   from area 2 onto area 0's ledge (384 units above the corridor; the jump peaks at about 170), and st05 `func_80106CCC` sets flag
+   1 only once flag 2 is set (state 0 waits for flag 2 before state 1 waits for event 0x641 / 0x642). The game's own order: the
+   husband (flag 0xC); his talk at home in the junk shop (flag 0x22); Roll at the Flutter in stage 3 area 2 (flags 0x45, 0x46); the
+   boy's slow walk below the north gate (0x60F, then 0x20); the gate open on flag 0x46 (st04 entry 12); stage 5; City Hall, where
+   an officer bars the door to area 4 (P15). The officer's card (flags 1 and 2) is still ahead.
 
 13. **P13, fixed by m7-pcplay5: the walker stalled at a storefront.** On the way from door 5 to door 6 of the market street the
    walker slid along the storefront at (-4127, 7071) from pass ~34800 to its end bound (42000; `p4/shops/walker.log`). Cause: its
@@ -215,13 +234,24 @@ husband (P14). No PC bug on the way.
    storefront (`tests/test_doorroute.py`, `P13_WALLS`) the old walker does not reach the point in 400 steps, the new one does in
    28. Row 20's walks met no stall.
 
-14. **P14: stage 9's maze (size M: a stage 9 route).** From the sub-gate's arrival (17152, -769, 4992) the husband stands at
+14. **P14, solved by m7-pcplay6: stage 9's maze.** *How (row 21):* waypoints from area 0's floor, a FIGHT leg for the snakes, the
+   husband's talk from straight south of him; `config/pc_play_husband.press`. *Was:* From the sub-gate's arrival (17152, -769, 4992) the husband stands at
    (22794, -577, 7424) (st09 `D_8011DD68`), behind the maze's walls and sealed doors (`h9-43460.png`, `h9-44660.png`). The walker
    steers straight at him, slides along walls between x 18600 and 20960, and the area's Reaverbots wear its hp from 80 to 0 (pass
    ~47500, main state 9, the game over; `husband/walker.log`). Game behaviour as far as seen; not compared with Redux. The right
    third of `h9-43460.png` is black where the camera meets a wall, the look of P5 (on Redux too there); not compared either.
    *Proposed task (M):* a stage 9 route: waypoints through the maze (from the area's floor data or the minimap) with FIGHT/KITE
    legs for the Reaverbots, then the husband's talk (event 0x60C, scene 0x17, flag 0xC) and on to stage 5 (area 2 door 0).
+
+15. **P15: City Hall's officer (size M: the way past him).** Stage 6 area 0 door 1 (512, -768, 2800), to area 4 where st06
+   `func_80100928` sets flag 2 and starts scene 0xB (Amelia), is barred: "Sorry--no unauthorized entry allowed!" (row 25). Stage 6's
+   lock set-up `func_801006B8` uses chapter 0's entry unless flag 1 (entry 13) or flag 2 (entry 12) is set; area 0's controller
+   `func_80100804` places its people (`func_8010214C(0)`) and waits for event 0x605, which starts scene 0xD. Eight people stand in
+   the hall (gdb, pass 78390): two officers at the inner door (274 / 726, -769, 2222), one at each wing door ((8000, -2443),
+   (-6603, -1838), (-7665, -1749)), one at door 7 (512, 7199) and two on the ground floor ((1448, -6302), (53, -7137): no talk).
+   Game behaviour as far as seen; not compared with Redux. *Proposed task (M):* find what sets event 0x605 (the hall's people and
+   their texts, the wing doors to stage 15, stage 5's other doors 4-7), route it, then area 4 (flag 2) and the chain on (stage 5's
+   flag 1, the officer's Citizen's card in stage 3 area 2).
 
 ## How to reproduce
 
@@ -404,6 +434,22 @@ J
 # Redux: row 17's scratch driver (the card into slot 1) with jev_run.run_probe("replay", talk.press, end_pass=9800,
 # watch="0x800BE378:0x4,0x800BE474:0x1", watch_every=100) into $R/rxtalk
 # P14: husband.json (a walk point at (22794, 7600), CIRCLE facing 0, WAIT 400) from the end of subgate (--from-pass 42980 --end-pass 52000)
+# 21-25 (m7-pcplay6; R=build/pc/play/p6). The height maps: MAPWRAP runs `gdb -q -batch -x MAP.gdb --args build/pc/pc_game "$@"`;
+# MAP.gdb breaks at `pc_hook_frame if frame_calls == N`, then a gdb Python script reads scratchpad 0x40..0x53 (g_scratch: the grid's
+# origin, size and address), and for each cell centre writes (x, y, z) to scratchpad 0x3F0 and calls
+# `((int(*)(short*))func_8004920C)((short*)ADDR)` (the ground probe), writing JSON {x0, z0, w, h, step, hts: {y: rows}}.
+#   stage 9: N = 43000 on config/pc_play_subgate.press, step 64, y -769 and -577 (map9b.json)
+#   stage 5: N = 71270 on config/pc_play_uptown.press, step 128, y -1 (map5.json); stage 6: N = 73370 on hall1, y -1, -769 (map6.json)
+# The walks, each from the last one's end (route files in $R: hus4, home1, car1, gate1, hall1, hall2 .json, their legs as in rows 21-25):
+.venv/bin/python tools/pc/doorroute.py walk $R/hus4.json $R/hus4 --preamble config/pc_play_subgate.press --from-pass 42980 --end-pass 52000 --timeout 3000
+.venv/bin/python tools/pc/doorroute.py walk $R/home1.json $R/home1 --preamble $R/hus4/script.txt --from-pass 47204 --end-pass 60000 --timeout 3400
+.venv/bin/python tools/pc/doorroute.py walk $R/car1.json $R/car1 --preamble $R/home1/script.txt --from-pass 57302 --end-pass 66000 --timeout 3400
+.venv/bin/python tools/pc/doorroute.py walk $R/gate1.json $R/gate1 --preamble $R/car1/script.txt --from-pass 65582 --end-pass 74000 --timeout 3400
+.venv/bin/python tools/pc/doorroute.py walk $R/hall1.json $R/hall1 --preamble config/pc_play_uptown.press --from-pass 71291 --end-pass 78000 --timeout 3400
+.venv/bin/python tools/pc/doorroute.py walk $R/hall2.json $R/hall2 --preamble $R/hall1/script.txt --from-pass 73379 --end-pass 80000 --timeout 3400
+# press files = three comment lines + the last walk's script.txt (husband: hus4; uptown: gate1; cityhall: hall2); replays:
+.venv/bin/python tools/pc/game_run.py --press-file config/pc_play_uptown.press --frames 71290 --timeout 2900 --log $R/rp-up.log -- \
+    --no-audio --jev-log $R/rp-up.jev --jev-from 71270 --jev-step 6     # husband: --frames 47210; cityhall: --frames 75960
 # 15: the stage sweep, 8 at a time (cards in build/pc/cards/up61sN.mcd; each worker's output in build/pc/play/sweep/ssN.out),
 # one line a stage in sweep/all.txt
 export SSWEEP_OUT=build/pc/play/sweep
@@ -425,4 +471,5 @@ done
 `config/pc_play_area2.press` (387 presses) and `config/pc_play_death.press` (63) hold button timings only: the user's six title presses, then the walker's
 presses. Their headers say how they were made. So do m7-pcplay3's `config/pc_play_kattelox.press` (1,888), `config/pc_play_citygate.press`
 (2,479), `config/pc_play_stage12.press` (2,145) and `config/pc_play_stage4.press` (2,495), each the earlier press files' presses followed by one walk's;
-likewise m7-pcplay4's `config/pc_play_city_northgate.press` (2,672) and m7-pcplay5's `config/pc_play_subgate.press` (3,032).
+likewise m7-pcplay4's `config/pc_play_city_northgate.press` (2,672), m7-pcplay5's `config/pc_play_subgate.press` (3,032) and m7-pcplay6's
+`config/pc_play_husband.press` (3,507), `config/pc_play_uptown.press` (5,379) and `config/pc_play_cityhall.press` (5,657).
