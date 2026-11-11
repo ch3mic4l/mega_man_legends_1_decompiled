@@ -29,3 +29,24 @@ body tests the two bytes (`D_800C1B74[0] != 0 || D_800C1B75[0] != 0`): same beha
 14 lines (50 to 64). The rest is the known register residual (s2/s3/s5, setstudy1), for the permuter later. Its functest
 passes (`pc_functest --only func_8003AD14`: 1371 checks). Once the read macro is on master, the read becomes
 `PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0`.
+
+## r2: Game_work fields instead of raw byte pointers (review P1)
+
+The r1 C reached the unit counts through raw `s8 *` pointers (`Game_stage + 0x16` / `+ 0x17`) and their words through a negative
+offset and a cast (`*(s32 *)(units5_byte - 0x2E)`). That is the D7 device. The asm shows why: the stage byte, the records at
++0x28..+0x34, the unit counts and the words are all offsets of one register (`s0 = &Game_stage`, `s4 = s0 + 0x16`, word at `-0x2E($s4)`).
+That is cc1's CSE on several fields of one object. So r2 types Game_work: `GameWork` in `include/scene.h` (fields `f28`..`f3C`, `stage`,
+`f66` / `f67`), declared `extern GameWork D_800C1B10[];` in this unit, and every access is a plain field (`D_800C1B10[0].f66--;
+D_800C1B10[0].f38 -= 0x96;`). The request bytes keep their own scalars (Q34).
+
+| form | diff |
+| --- | --- |
+| fields through `GameWork`, loop as before (`record_offset += 0xC`) | 4 lines, score 120 (`li s3,0xc` before `addiu s4`, in both halves) |
+| the same, four orders of the loop inits (in the `for`, after `tag`, after the division, division first) | 4 lines each |
+| fields, IDX read as `[i]` (`i * 0xC`, no `record_offset`) | MATCH |
+| fields, `((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i].node`, `for (i = 1; ...)` | MATCH (kept) |
+| scalar `extern GameWork D_800C1B10;` | MATCH, but extentlint check 2 (a field's address passed on reads as the scalar's address) |
+| unsized `extern GameWork D_800C1B10[];`, `D_800C1B10[0].field` | MATCH (kept) |
+
+The 0xC step is loop.c's strength-reduced giv, which it inserts after the hoisted base, so `li s3` follows `addiu s4` only when the source
+indexes by `i`. No pointer local, no cast and no negative offset is left.
