@@ -6527,3 +6527,7 @@ The byte selector in st13 `func_80107340` was widened in a separate plain-form c
 ## m7-remb1f r1 st0d naming (2026-11-11)
 
 `func_80104C9C`: register locals become `player`, `sound_id`, `set_flag_id`, `test_flag_id` and `camera_entry`. The long behaviour comment is preserved with those token names. `func_8010A670` already uses `rec` and `child`; both function names and their unknown globals/fields remain until actor identity is established. No member spelling or body form changes.
+
+## m7-remb1f r1 st05 naming (2026-11-11)
+
+`func_8012916C`: `parent` and `child` describe the two records. The existing long behaviour comment and every member spelling are preserved. The public symbol and unknown field names stay pending actor identification; body forms are unchanged.

@@ -8531,35 +8531,35 @@ void func_80128FC8(StgRec *rec) {
 /* Allocates a record (func_80031734); when that works, the new record gets f03 = 2, f00 and f02 copied from this one, the position at +0x38 with y lowered by 0x50,
  * f09 and f0B 0, its word at +0x44 set to this record's address, and func_8002F9C4(new, new + 3). This record then gets f03 = 1, func_8002F9C4(rec, rec + 3), an
  * identity matrix at +0x18 turned about Y by the signed byte f0F times 64, and f09 = 0. */
-void func_8012916C(StgRec *obj) {
+void func_8012916C(StgRec *parent) {
     StgRec *child;
 
     child = (StgRec *)func_80031734();
     if (child != NULL) {
-        /* Carry Q1: child may alias obj. The asm reads obj->f00 before the child
-         * state store, and obj->f38.y before the child link/byte stores below. */
-        child->f00 = obj->f00;
+        /* Carry Q1: child may alias parent. The asm reads parent->f00 before the child
+         * state store, and parent->f38.y before the child link/byte stores below. */
+        child->f00 = parent->f00;
         child->f03 = 2;
-        child->f02 = obj->f02;
-        child->f38 = obj->f38;
-        child->f38.y = obj->f38.y - 0x50;
+        child->f02 = parent->f02;
+        child->f38 = parent->f38;
+        child->f38.y = parent->f38.y - 0x50;
         child->f09 = 0;
         child->f0B = 0;
-        STG_SET_HALF_PAIR_WORD(child->f44, child->f46, PS1_A(obj));
+        STG_SET_HALF_PAIR_WORD(child->f44, child->f46, PS1_A(parent));
         func_8002F9C4((u8 *)child, &child->f03);
-        obj->f03 = 1;
-        func_8002F9C4((u8 *)obj, &obj->f03);
-        STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0); /* the matrix start: m[0][0] = 0x1000, m[0][1] = 0 */
-        obj->f1C = 0;
-        obj->f20 = 0x1000;
-        obj->f24 = 0;
-        obj->f28 = 0x1000;
-        obj->f2C = 0;
-        obj->f30 = 0;
-        obj->f34 = 0;
+        parent->f03 = 1;
+        func_8002F9C4((u8 *)parent, &parent->f03);
+        STG_SET_HALF_PAIR(parent->pos.z, parent->pos.w, 0x1000, 0); /* the matrix start: m[0][0] = 0x1000, m[0][1] = 0 */
+        parent->f1C = 0;
+        parent->f20 = 0x1000;
+        parent->f24 = 0;
+        parent->f28 = 0x1000;
+        parent->f2C = 0;
+        parent->f30 = 0;
+        parent->f34 = 0;
         /* NEEDED (formlint): removing the signed-byte cast changes 1 instruction line. */
-        RotMatrixY((s8)obj->f0F * 64, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte call */
-        obj->f09 = 0;
+        RotMatrixY((s8)parent->f0F * 64, (MATRIX *)((u8 *)parent + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte call */
+        parent->f09 = 0;
     }
 }
 
