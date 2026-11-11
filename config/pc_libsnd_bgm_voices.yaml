@@ -1,0 +1,31 @@
+# The voice differences of D9 R5 (build/pc/libsnd-bgm/libsnd.json, config/pc_r5_bgm.press) that start from the same state, kept on
+# purpose: tools/pc/libsnd_live.py --bgm (rule E) fails on a same-state difference this list does not name and on a line that did not
+# occur. A same-state group is one where, before it, every voice held the same note on both sides, so its difference is its own cause.
+# These 19 are group 9's class (docs/sound-d9-alloc.md, "R5 and S21"): the voice native takes holds a note whose sample has ended on a
+# code-1 block (level 0 on psx-spx's rule), where Redux's ENVX, rebuilt from the key on and the ADSR, still shows a level.
+#
+# One line per group: `- play P tick T redux V,... live V,...`: the play of the score (1 from the stage, 2 after the soft reset), its
+# score tick (sound ticks from the play; the key on is one frame later) and each side's voice of every note of the group, the notes in
+# identity order (sample start, pitch, ADSR). Figures only.
+#
+# Redux voice 5, native voice 3 (the third note), at tick 1561 and every 768 ticks of the loop:
+- play 1 tick 1561 redux 5,0,2 live 3,0,2
+- play 1 tick 2329 redux 5,0,2 live 3,0,2
+- play 1 tick 3865 redux 5,0,2 live 3,0,2
+- play 1 tick 4633 redux 5,0,2 live 3,0,2
+- play 1 tick 5401 redux 5,0,2 live 3,0,2
+- play 1 tick 6937 redux 5,0,2 live 3,0,2
+- play 1 tick 7705 redux 5,0,2 live 3,0,2
+- play 1 tick 8473 redux 5,0,2 live 3,0,2
+- play 1 tick 10009 redux 5,0,2 live 3,0,2
+- play 1 tick 10777 redux 5,0,2 live 3,0,2
+- play 1 tick 11545 redux 5,0,2 live 3,0,2
+- play 2 tick 1561 redux 5,0,2 live 3,0,2
+- play 2 tick 2329 redux 5,0,2 live 3,0,2
+- play 2 tick 3865 redux 5,0,2 live 3,0,2
+# the seven-voice chord of tick 3037 (each loop pass): the note Redux keys on 6 native keys on 8, the one Redux keys on 8 native steals 4 for:
+- play 1 tick 3037 redux 10,12,11,8,13,6,14 live 10,12,11,4,13,8,14
+- play 1 tick 6109 redux 10,12,11,8,13,6,14 live 10,12,11,4,13,8,14
+- play 1 tick 9181 redux 10,12,11,8,13,6,14 live 10,12,11,4,13,8,14
+- play 1 tick 12253 redux 10,12,11,8,13,6,14 live 10,12,11,4,13,8,14
+- play 2 tick 3037 redux 10,12,11,8,13,6,14 live 10,12,11,4,13,8,14

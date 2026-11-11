@@ -26,6 +26,7 @@ live `seq 0/0 playing 0` after the anchor. It checks that the evidence exists; t
 import argparse
 import collections
 import difflib
+import itertools
 import json
 import re
 import sys
@@ -41,7 +42,9 @@ SEP_ADDR, SEP_VAB, SEP_COUNT = 0x8013B000, 4, 1
 # the arguments each call really takes (the rest of a recorded slot is a raw register on Redux, 0 on the PC)
 ARITY = {"SsSepOpen": 3, "SsSepPlay": 4, "SsSepClose": 1, "SsIsEos": 2, "SsSetMVol": 2, "SsSetStereo": 0, "SsVabClose": 1,
          "SsVabOpenHeadSticky": 3, "SpuSetKey": 2, "SsVabTransBodyPartly": 3, "SsVabTransCompleted": 1, "SpuGetKeyStatus": 1,
-         "SpuSetKeyOnWithAttr": 0, "SsUtGetVagAddr": 2, "func_80070694": 4, "_SsSndPlay_8007013c": 0, "SsUtKeyOffV": 1}
+         "SpuSetKeyOnWithAttr": 0, "SsUtGetVagAddr": 2, "func_80070694": 4, "_SsSndPlay_8007013c": 2, "SsUtKeyOffV": 1}
+# _SsSndPlay_8007013c(access, sequence) stops that sequence (src/pc/psyq/libsnd_seq.c); SpuSetKeyOnWithAttr's one argument is a pointer:
+# --bgm compares its effective key on instead (the voice mask keyed and the voices' registers, se_attr)
 # pointer arguments: the PC records 0, Redux the address
 POINTERS = {("SsVabOpenHeadSticky", 0), ("SsVabTransBodyPartly", 0), ("SpuSetKeyOnWithAttr", 0)}
 RULES = {
@@ -58,6 +61,8 @@ RULES = {
          "choice (no rule of its own: it follows rule A)",
     "R": "a pitch one step apart on the same sample (the floored step table; resolved in m7-sndalloc2-r1)",
     "L": "bank transfer pacing: a SsVabTransBodyPartly/SsVabTransCompleted pair at another frame, same totals",
+    "E": "--bgm: a voice difference from the same state that config/pc_libsnd_bgm_voices.yaml lists exactly (docs/sound-d9-alloc.md, "
+         "\"R5 and S21\": Redux's ENVX ignores a code-1 sample end, group 9's class)",
 }
 
 
@@ -73,21 +78,23 @@ ENDED = re.compile(r"seq 0/0 playing 0 at .*\bvblank=(\d+)")       # --trace-sta
 
 
 def read_log(path):
+    """The live log's calls, keys and key-on voice records (each with `line`, its line number: the log's order) and the EOS vblanks."""
     calls, keys, voices, ended = [], [], [], []
-    for line in open(path, errors="replace"):
+    for n, line in enumerate(open(path, errors="replace")):
         m = CALL.search(line)
         if m:
             calls.append({"frame": int(m[1]), "lib": m[3] == "1", "fn": m[4],
-                          "args": [int(x) for x in m[5].split()]})
+                          "args": [int(x) for x in m[5].split()], "line": n})
             continue
         m = KEY.search(line)
         if m:
-            keys.append({"frame": int(m[1]), "lib": m[3] == "1", "on": m[4] == "on", "mask": int(m[5], 16)})
+            keys.append({"frame": int(m[1]), "tick": int(m[2]), "lib": m[3] == "1", "on": m[4] == "on", "mask": int(m[5], 16),
+                         "line": n})
             continue
         m = VOICE.search(line)
         if m:
             voices.append({"frame": int(m[1]), "voice": int(m[3]), "addr": int(m[4], 16), "pitch": int(m[5], 16),
-                           "adsr1": int(m[6], 16), "adsr2": int(m[7], 16)})
+                           "adsr1": int(m[6], 16), "adsr2": int(m[7], 16), "vl": int(m[8], 16), "vr": int(m[9], 16), "line": n})
             continue
         m = ENDED.search(line)
         if m:
@@ -198,15 +205,19 @@ def voice_groups(rv, lv, rt, lt, red0, live0, stamp=-1):
 # ---- D9 S21: the long stage-music run R5 (config/pc_r5_bgm.press; --bgm) ----
 BGM_OPEN = (0x8013B000, 4, 2)          # m_op01b.sep (both sequences), the first stage's score; R5 opens it twice
 SCORE_VOICES = 0x7FFF                  # SsSetReservedVoice(15): the score's voices 0..14, the direct SEs 15..23
-BGM_STAMP = 0                          # live minus Redux frame of one tick's key write, both counted from the score's open: measured on
-                                       # R5, 5,052 of 5,056 key ons +0 and each play's first chord -1 (the bank replay's first note, rule T);
-                                       # the game-over window's -1 norm (rule T) is that anchor's phase, not this one's
+BGM_STAMP = 0                          # live minus Redux phase (frame minus score tick of a key on), both counted from the score's open:
+                                       # R5 measures 1 on both sides (Redux's first chord of each play one frame later: rule T); the
+                                       # game-over window's -1 norm (rule T) is that anchor's phase, not this one's
+SOUND_HZ = 60                          # libsnd's sound ticks a second (one a vblank on NTSC; src/pc/psyq/libsnd_seq.c's SOUND_HZ)
 PAUSE_OPEN, PAUSE_CLOSE = 12, 13       # config/pc_r5_bgm.press: the presses that open and close the pause screen (START, START)
 PAUSE_TAIL = 30                        # passes after the close's release still counted as the pause's
 MIN_SAME_VOICE = 0.65                  # S21: the game-over capture's figure (824 of 1,273 on Redux's voice)
 REOPEN_FNS = ("_SsSndPlay_8007013c", "SsSepClose", "SsSepOpen", "SsSepPlay", "SsVabClose", "SsVabOpenHeadSticky")
 REWIND = re.compile(r"snd rewind vblank=(\d+) tick=(\d+) acc=(\d+) seq=(\d+) n=(\d+)")
 PRESS = re.compile(r"press (\d+) (\S+) (\S+) (down|up) at pass=(\d+) cd=(\d+) since=(\d+) vblank=(\d+)")
+IDENTITY = ("addr", "pitch", "adsr1", "adsr2")     # a key-on's note: its sample start, pitch and envelope (the voice it got aside)
+SE_REGS = ("voice", "addr", "pitch", "adsr1", "adsr2", "vl", "vr")
+VOICE_ACK = "config/pc_libsnd_bgm_voices.yaml"     # the same-state voice differences of R5 kept on purpose (rule E), exact
 
 
 def read_extras(path):
@@ -246,20 +257,310 @@ def first_after(calls, fn, frame):
     return next((c["frame"] for c in calls if c["fn"] == fn and c["frame"] > frame), None)
 
 
+def redux_presses(doc, json_path, rgame):
+    """Redux's press events, from the recording itself. A recording made since m7-sndbgm1 r2 carries them (`frame_log`: the validated
+    frame-probe log's sha256 and presses, published with the JSON by tools/pc/redux_libsnd.py); frame.log beside it must then be that
+    log. An older recording has only frame.log: it is taken when its press events sit on the recording's own pass clock (the frame the
+    probe stamped pass n with lies from the (n-1)-th SsSetMVol's frame to the n-th's: the game calls it once a pass) and its endpoint is
+    the pass after the recording's last, else it is another run's."""
+    import hashlib
+    frame_log = Path(json_path).with_name("frame.log")
+    bound = doc.get("frame_log")
+    if bound is not None:
+        if frame_log.exists():
+            got = hashlib.sha256(frame_log.read_bytes()).hexdigest()
+            if got != bound.get("sha256"):
+                raise SetupError(f"{frame_log} is not the frame-probe log recorded with {json_path} (sha256 {got[:16]}, the recording "
+                                 f"names {str(bound.get('sha256'))[:16]}): another run's; record again")
+        return [{"k": p["k"], "what": p["what"], "pass": p["pass"]} for p in bound["presses"]]
+    text = frame_log.read_text(errors="replace")
+    parsed = redux_frame.parse_log(text)
+    starts = pass_starts(rgame)
+    clock = {n: rgame[i]["frame"] for n, i in starts.items()}
+    stamped = [(f"press {p['k']} {p['what']}", p["pass"], p["frame"]) for p in parsed["presses"]]
+    off = [(what, n, f) for what, n, f in stamped if n not in clock or not clock.get(n - 1, -1) <= f <= clock[n]]
+    last = max(clock, default=0)
+    ends = [m["pass"] for m in parsed["moments"]]
+    if not stamped or off or ends != [last + 1]:
+        what, n, f = off[0] if off else ("no press", 0, 0) if not stamped else ("the endpoint", ends, None)
+        raise SetupError(f"{frame_log} does not belong to {json_path}: {what} at pass {n} frame {f}, the recording's pass "
+                         + (f"{n - 1}..{n} SsSetMVol at frames {clock.get(n - 1)}..{clock.get(n)}" if isinstance(n, int) else
+                            f"clock ends at pass {last}") + f" ({len(off)} of {len(stamped)} presses off it); record again")
+    return parsed["presses"]
+
+
+def sep_sequences(body):
+    """[(resolution, tempo, rhythm, data)] of a SEP score: a 6-byte "pQES" head, then per sequence a 13-byte head (id 2, resolution 2,
+    tempo 3, rhythm 2, data length 4; big-endian) and its data (libsnd_check.sep_records' layout)."""
+    out, off = [], 6
+    while off + 13 <= len(body):
+        h = body[off:off + 13]
+        n = int.from_bytes(h[9:13], "big")
+        out.append((int.from_bytes(h[2:4], "big"), int.from_bytes(h[4:7], "big"), bytes(h[7:9]), bytes(body[off + 13:off + 13 + n])))
+        off += 13 + n
+    if not out or off != len(body):
+        raise SetupError("the score is not a SEP (its records do not end at its end)")
+    return out
+
+
+def score_schedule(body, seq, limit):
+    """The played sequence's timetable in score ticks (sound ticks counted from the play; an event of delta 0 at the start falls on
+    tick 1): (Counter {tick: note ons of velocity > 0}, [the ticks of the CC99 30 loop ends that rewind]), up to tick `limit`.
+
+    An event's tick is ceil(the summed delta x tempo x SOUND_HZ / (resolution x 10^6)), at least 1, libsnd's tick budget (a tempo event
+    sets the tempo of the deltas after it). The loop (libsnd's documented marks): CC99 20 marks its start, a CC6 after it sets the count
+    (127: forever) and moves the start after itself, CC99 30 goes back to the start while the count lasts; the end of track ends the
+    timetable. Read from the score's bytes in the public SEQ form (seq_build.parse); bgm() accepts it only after every key-on group
+    of Redux's in the window falls on it, so the loop ends it yields are Redux's own boundaries."""
+    import seq_build
+    recs = sep_sequences(body)
+    if not 0 <= seq < len(recs):
+        raise SetupError(f"the score has {len(recs)} sequence(s), the play names sequence {seq}")
+    res, tempo, rhythm, data = recs[seq]
+    try:
+        events = seq_build.parse(seq_build.MAGIC + (1).to_bytes(4, "big") + res.to_bytes(2, "big") + tempo.to_bytes(3, "big") + rhythm
+                                 + data).events
+    except ValueError as e:
+        raise SetupError(f"the score's sequence {seq}: {e}") from None
+    if not res or not tempo:
+        raise SetupError(f"the score's sequence {seq}: resolution {res}, tempo {tempo}")
+    ons, loop_ends = collections.Counter(), []
+    i, wait, loop, left, nrpn, steps, budget = 0, 0, None, 0, {}, 0, res * 10 ** 6
+    while i < len(events):
+        e = events[i]
+        steps += 1
+        if steps > 50_000_000:
+            raise SetupError(f"the score's sequence {seq}: no time passes in its loop")
+        wait += e.delta * tempo * SOUND_HZ
+        t = max(1, -(-wait // budget))
+        if t > limit:
+            break
+        i += 1
+        if e.kind == "tempo":
+            tempo = e.a
+        elif e.kind == "note_on" and e.b:
+            ons[t] += 1
+        elif e.kind == "control" and e.a == 99:
+            nrpn[e.channel] = e.b
+            if e.b == 20:
+                loop, left = i, 0
+            elif e.b == 30 and loop is not None and left:
+                left -= left != 127
+                loop_ends.append(t)
+                i = loop
+        elif e.kind == "control" and e.a == 6 and nrpn.get(e.channel) == 20 and loop is not None:
+            left, loop = e.b, i
+        elif e.kind == "end":
+            break
+    return ons, loop_ends
+
+
+def score_bytes(open_args):
+    """The bytes of the score SsSepOpen opened (the local extract; libsnd_check.KNOWN_SCORES); tests replace this function."""
+    try:
+        body = lc.score_payload(*open_args)
+    except OSError as e:
+        raise SetupError(f"the score of SsSepOpen(0x{open_args[0]:x}, {open_args[1]}, {open_args[2]}) is not readable ({e}; make "
+                         "extract)") from None
+    if body is None:
+        raise SetupError(f"SsSepOpen(0x{open_args[0]:x}, {open_args[1]}, {open_args[2]}) is no known score")
+    return body
+
+
+def phase(frames, ticks, end, late_first_ok):
+    """A side's key-on group frames (from its open, sorted) against the score's note-on ticks (sorted), the n-th against the n-th:
+    (c, off, late) with c the most common frame minus tick, `off` every group that is not on tick + c ([(n, frame, wanted frame)],
+    None where one side has no n-th), `late` when the first group is one frame later (rule T, allowed with late_first_ok)."""
+    n = min(len(frames), len(ticks))
+    if not n:
+        return None, [(0, frames[0] if frames else None, None)] if frames or ticks else [], False
+    c = collections.Counter(f - t for f, t in zip(frames, ticks)).most_common(1)[0][0]
+    want = [t + c for t in ticks if t + c <= end]
+    late = bool(late_first_ok and frames and want and frames[0] == want[0] + 1)
+    off = [(j, frames[j] if j < len(frames) else None, want[j] if j < len(want) else None)
+           for j in range(max(len(frames), len(want)))
+           if (frames[j] if j < len(frames) else None) != (want[j] if j < len(want) else None) and not (j == 0 and late)]
+    return c, off, late
+
+
+def match_rewinds(expected, marks):
+    """Each expected loop end (score ticks) against the live markers [(score tick, n, acc, seq)], one to one: equal ticks first, the
+    rest paired in order (displaced), what is left over missing or extra. Returns [(expected or None, mark or None)]."""
+    left = sorted(marks)
+    out = []
+    rest = []
+    for t in sorted(expected):
+        hit = next((m for m in left if m[0] == t), None)
+        if hit is None:
+            rest.append(t)
+        else:
+            left.remove(hit)
+            out.append((t, hit))
+    for k in range(max(len(rest), len(left))):
+        out.append((rest[k] if k < len(rest) else None, left[k] if k < len(left) else None))
+    return sorted(out, key=lambda p: p[0] if p[0] is not None else p[1][0])
+
+
+def voice_states(ticks, f):
+    """each voice before the key ons at frame f: on (keyed on, no key off since), rel (keyed off) or free (no key line yet)"""
+    st = {}
+    for t, offm, onm in ticks:
+        if t > f:
+            break
+        for v in range(24):
+            if offm >> v & 1:
+                st[v] = "rel"
+            if t < f and onm >> v & 1:
+                st[v] = "on"
+    return st
+
+
+def identity(v):
+    return tuple(v[k] for k in IDENTITY)
+
+
+def bgm_groups(rside, lside, rt, lt):
+    """The key-on groups of one play paired by score tick (rside/lside: {tick: (frame, key-on mask, [voice records], late)}), each
+    group's notes matched by identity (start address, pitch, ADSR) and the voice each one got compared. Returns (lines, tally,
+    same, rows): same = the key ons whose note is on the same voice on both sides; a row is (tags, line, same state, key) where same
+    state means every voice held the same note on both sides before the group and key names the group's assignment (VOICE_ACK)."""
+    tally = collections.Counter()
+    same_total = 0
+    rows, lines = [], []
+    rmap, lmap = {}, {}          # voice -> (score tick, identity): the note it holds
+    for s in sorted(set(rside) | set(lside)):
+        rf, rmask, rr, late = rside.get(s, (None, 0, [], False))
+        lf, lmask, ll, _ = lside.get(s, (None, 0, [], False))
+        same_state = rmap == lmap
+        tags = []
+        if rf is None or lf is None:
+            tags.append("unpaired")
+        for side, mask, recs in (("R", rmask, rr), ("L", lmask, ll)):
+            if (rf if side == "R" else lf) is not None and \
+                    (sorted(v["voice"] for v in recs) != [v for v in range(24) if mask >> v & 1]):
+                tags.append(f"records({side})")
+        if late:
+            tags.append("T")
+        rp = collections.Counter((identity(v), v["voice"]) for v in rr)
+        lp = collections.Counter((identity(v), v["voice"]) for v in ll)
+        same = sum((rp & lp).values())
+        same_total += same
+        if rf is not None and lf is not None:
+            ra, la = collections.Counter(v["addr"] for v in rr), collections.Counter(v["addr"] for v in ll)
+            if ra != la:
+                tags.append("addr")
+            rq = collections.Counter((v["addr"], v["pitch"]) for v in rr)
+            lq = collections.Counter((v["addr"], v["pitch"]) for v in ll)
+            if ra == la and rq != lq:
+                for (ad, pi), n in (rq - lq).items():
+                    other = [q for (a2, q) in (lq - rq) if a2 == ad]
+                    tags.append("P" if ad == 0x6A180 else "R" if other and abs(other[0] - pi) == 1 else "pitch")
+            if collections.Counter((v["adsr1"], v["adsr2"]) for v in rr) != collections.Counter((v["adsr1"], v["adsr2"]) for v in ll):
+                tags.append("adsr")
+            if same < max(len(rr), len(ll)):
+                only_r = sorted({v for _, v in (rp - lp)})
+                only_l = sorted({v for _, v in (lp - rp)})
+                rst, lst = voice_states(rt, rf), voice_states(lt, lf)
+                re_key = [f"R{v}" for v in only_r if rst.get(v) == "on"] + [f"L{v}" for v in only_l if lst.get(v) == "on"]
+                tags.append("A(" + ",".join(re_key) + ")" if re_key else "B")
+        for recs, m in ((rr, rmap), (ll, lmap)):
+            for v in recs:
+                m[v["voice"]] = (s, identity(v))
+        base = [t.split("(")[0] for t in tags]
+        for t in base:
+            tally[t] += 1
+
+        def show(recs):
+            return " ".join(f"v{v['voice']}={v['addr']:05x}/p{v['pitch']:04x}" for v in sorted(recs, key=lambda v: v["voice"]))
+        rtxt = f"{rf:+6d}" if rf is not None else "     -"
+        ltxt = f"{lf:+6d}" if lf is not None else "     -"
+        line = (f"  tick {s:+6d} Redux {rtxt} live {ltxt} {' '.join(tags) or '=':12s} Redux {show(rr)}"
+                + (f" | live {show(ll)}" if rp != lp else ""))
+        lines.append(line)
+        key = None                   # the assignment, when both sides key the same notes: each note's voice, notes in identity order
+        if sorted(map(identity, rr)) == sorted(map(identity, ll)):
+            key = (s, tuple(v["voice"] for v in sorted(rr, key=lambda v: (identity(v), v["voice"]))),
+                   tuple(v["voice"] for v in sorted(ll, key=lambda v: (identity(v), v["voice"]))))
+        rows.append((base, line, same_state, key))
+    return lines, tally, same_total, rows
+
+
+def load_voice_ack(path):
+    """{(play, tick, redux voices, live voices)} of VOICE_ACK: one `- play P tick T redux V,V live V,V` line per acknowledged group, the
+    tick the score tick and each list the voice of every note of the group, the notes in identity order (start, pitch, ADSR, voice)."""
+    out = set()
+    p = ROOT / path
+    if not p.is_file():
+        return out
+    for n, line in enumerate(p.read_text().splitlines(), 1):
+        line = line.split("#", 1)[0].strip()
+        if not line:
+            continue
+        m = re.fullmatch(r"- play (\d+) tick (\d+) redux ([\d,]+) live ([\d,]+)", line)
+        if not m:
+            raise SetupError(f"{path}:{n}: not `- play P tick T redux V[,V...] live V[,V...]`")
+        out.add((int(m[1]), int(m[2]), tuple(int(x) for x in m[3].split(",")), tuple(int(x) for x in m[4].split(","))))
+    return out
+
+
+def redux_se_attrs(doc):
+    """{seq of a game SpuSetKeyOnWithAttr call: (voice mask, registers)}: the effective key on Redux recorded for it, the library's SE
+    SpuSetKey(1, mask) (SEP_RA_SE_ON) before the next game call and the registers of each voice that write keyed (SE_REGS)."""
+    keys = doc.get("keys") or []
+    by_inner = collections.defaultdict(list)
+    for v in doc.get("voices") or []:
+        k = keys[v["key"]] if 0 <= v.get("key", -1) < len(keys) else None
+        if k and k.get("on") and k.get("inner") is not None:
+            by_inner[k["inner"]].append(v)
+    out, cur = {}, None
+    for c in sorted(doc["calls"], key=lambda c: c["seq"]):
+        if c["from"] == "game":
+            cur = c["seq"] if c["fn"] == "SpuSetKeyOnWithAttr" else None
+            if cur is not None:
+                out[cur] = [0, []]
+        elif cur is not None and c["fn"] == "SpuSetKey" and c["ra"] == lc.SEP_RA_SE_ON and c["args"][0] == 1:
+            out[cur][0] |= c["args"][1] & lc.PC_VOICE_BITS
+            out[cur][1] += by_inner.get(c["seq"], [])
+    return {s: (m, tuple(sorted(tuple(v[k] for k in SE_REGS) for v in recs))) for s, (m, recs) in out.items()}
+
+
+def live_se_attrs(calls, keys, voices):
+    """{line of a game SpuSetKeyOnWithAttr call: (voice mask, registers)}: the effective key on the live log shows for it, the game's
+    key-on lines (in=0) after the call and the voice records after them, up to the next call line."""
+    events = sorted([(c["line"], "call", c) for c in calls] + [(k["line"], "key", k) for k in keys] +
+                    [(v["line"], "voice", v) for v in voices], key=lambda e: e[0])
+    out, cur = {}, None
+    for line, kind, x in events:
+        if kind == "call":
+            cur = line if not x["lib"] and x["fn"] == "SpuSetKeyOnWithAttr" else None
+            if cur is not None:
+                out[cur] = [0, []]
+        elif cur is not None and kind == "key" and not x["lib"] and x["on"]:
+            out[cur][0] |= x["mask"]
+        elif cur is not None and kind == "voice" and out[cur][0] >> x["voice"] & 1:
+            out[cur][1].append(x)
+    return {s: (m, tuple(sorted(tuple(v[k] for k in SE_REGS) for v in recs))) for s, (m, recs) in out.items()}
+
+
+def play_of(game, frame):
+    """The arguments of the first SsSepPlay at or after the open's frame (access, sequence, mode, repeats), or None."""
+    return next(([x & 0xFFFF for x in (c["args"] + [0] * 4)[:4]] for c in game if c["fn"] == "SsSepPlay" and c["frame"] >= frame), None)
+
+
 def bgm(a):
     """The R5 comparison; returns the exit status."""
     try:
         calls, keys, voices, _ = read_log(a.log)
         rewinds, lpress = read_extras(a.log)
         doc = json.load(open(a.json))
-        frame_log = Path(a.json).with_name("frame.log")
-        rpress = redux_frame.parse_log(frame_log.read_text(errors="replace"))["presses"]
-    except (OSError, ValueError, SetupError) as e:
+        rgame = sorted(lc.game_calls(doc), key=lambda c: c["seq"])
+        rpress = redux_presses(doc, a.json, rgame)
+        acked = load_voice_ack(VOICE_ACK)
+    except (OSError, ValueError, KeyError, TypeError, SetupError, lc.SetupError) as e:
         print(f"libsnd-live: setup error: {e}")
         return 2
     try:
         lgame = [c for c in calls if not c["lib"]]
-        rgame = sorted(lc.game_calls(doc), key=lambda c: c["seq"])
         lopen = [c["frame"] for c in lgame if c["fn"] == "SsSepOpen" and
                  [x & 0xFFFFFFFF for x in (c["args"] + [0] * 3)[:3]] == list(BGM_OPEN)]
         ropen = [c["frame"] for c in rgame if c["fn"] == "SsSepOpen" and [x & 0xFFFFFFFF for x in (c["args"] + [0] * 3)[:3]] == list(BGM_OPEN)]
@@ -268,6 +569,11 @@ def bgm(a):
                              f"{'both sides' if not lopen and not ropen else 'the live side' if not lopen else 'Redux'}")
         lp_open, lp_close = press_pass(lpress, PAUSE_OPEN, "down"), press_pass(lpress, PAUSE_CLOSE, "up")
         rp_open, rp_close = press_pass(rpress, PAUSE_OPEN, "down"), press_pass(rpress, PAUSE_CLOSE, "up")
+        score = score_bytes(BGM_OPEN)
+        stamps = collections.Counter(k["frame"] - k["tick"] for k in keys if k["lib"])
+        if len(stamps) > 1:
+            raise SetupError(f"the live sequencer key lines' vblank minus tick is not one value: {dict(stamps)}")
+        key_lag = next(iter(stamps), 1)    # a tick's sequencer key lines print at the next vblank: a marker's tick + key_lag is its frame
     except (SetupError, lc.SetupError, KeyError, TypeError) as e:
         print(f"libsnd-live: setup error: {e}")
         return 2
@@ -284,71 +590,145 @@ def bgm(a):
         elif c["from"] == "lib" and c["fn"] == "SpuSetKey" and c["ra"] == lc.SEP_RA_TICK_ON:
             rticks_all.append((c["frame"], pend, c["args"][1] & SCORE_VOICES))
             pend = 0
-    total_pairs = total_same = 0
+    total_keys = total_same = 0
     tally_all = collections.Counter()
-    rewinds_checked = 0
+    expected_all = rewind_ok = 0
     heads_all = follows_all = 0
+    acked_seen, same_state_new = set(), []
     for i, (red0, live0) in enumerate(zip(ropen, lopen)):
+        play = i + 1
         rstop, lstop = first_after(rgame, "_SsSndPlay_8007013c", red0), first_after(lgame, "_SsSndPlay_8007013c", live0)
         end = min((rstop if rstop is not None else r_last) - red0, (lstop if lstop is not None else l_last) - live0)
-        print(f"play {i + 1}: Redux frame {red0}, live vblank {live0} (Redux minus live {red0 - live0}); compared to +{end} "
+        print(f"play {play}: Redux frame {red0}, live vblank {live0} (Redux minus live {red0 - live0}); compared to +{end} "
               f"({'the stop' if rstop is not None and lstop is not None else 'the end of a run'}; {end / 60:.1f} s)")
+        rplay, lplay = play_of(rgame, red0), play_of(lgame, live0)
+        if rplay is None or lplay is None:
+            problems.append(f"play {play}: no SsSepPlay after the open on {'Redux' if rplay is None else 'the live side'}")
+            continue
+        if rplay != lplay:
+            problems.append(f"play {play}: SsSepPlay{tuple(rplay)} on Redux, SsSepPlay{tuple(lplay)} live")
+        acc, seq = rplay[0], rplay[1]
         rt = [(f - red0, off, on) for f, off, on in rticks_all if 0 <= f - red0 <= end and (off or on)]
         lm = collections.defaultdict(lambda: [0, 0])
         for k in keys:
             if k["lib"] and 0 <= k["frame"] - live0 <= end:
-                lm[k["frame"] - live0 - BGM_STAMP][1 if k["on"] else 0] |= k["mask"] & SCORE_VOICES
+                lm[k["frame"] - live0][1 if k["on"] else 0] |= k["mask"] & SCORE_VOICES
         lt = [(f, m[0], m[1]) for f, m in sorted(lm.items()) if m[0] or m[1]]
-        print(f"  ticks with a score key mask: Redux {len(rt)}, live {len(lt)} (live frames moved by {-BGM_STAMP:+d}, BGM_STAMP)")
+        print(f"  ticks with a score key mask: Redux {len(rt)}, live {len(lt)}")
         for ln in lc.aligned_key_ons(rt, lt):
             print("  " + ln.strip())
-        pairs = list(zip(lc.key_on_events(rt), lc.key_on_events(lt)))
-        same = sum(1 for x, y in pairs if x[1] == y[1])
-        total_pairs += len(pairs)
-        total_same += same
-        n_r, n_l = len(lc.key_on_events(rt)), len(lc.key_on_events(lt))
-        if n_r != n_l:
-            problems.append(f"play {i + 1}: {n_r} score key ons on Redux, {n_l} live")
-        rw = [(t - live0, acc, seq, n) for t, acc, seq, n in rewinds if 0 < t - live0 <= end]
-        for ln in lc.rewind_lines(rt, lt, rw):
-            print("  " + ln)
-        for t, acc, seq, n in rw:
-            after = [(x, y) for x, y in pairs if y[0] > t]
-            rewinds_checked += 1
-            if not after or after[0][0][0] != after[0][1][0]:
-                problems.append(f"play {i + 1}: rewind {n} (live tick {t:+d}) not on Redux's tick")
+        # the score's timetable, accepted only when Redux's key-on groups fall on it (the derived boundaries are then Redux's)
+        try:
+            ons, ends = score_schedule(score, seq, end + 2)
+        except SetupError as e:
+            print(f"libsnd-live: setup error: {e}")
+            return 2
+        ticks = sorted(ons)
+        rframes, lframes = [f for f, _, on in rt if on], [f for f, _, on in lt if on]
+        c_r, r_off, late = phase(rframes, ticks, end, True)
+        c_l, l_off, _ = phase(lframes, ticks, end, False)
+        print(f"  the score's sequence {seq} (access {acc}): {sum(1 for t in ticks if c_r is not None and t + c_r <= end)} key-on ticks "
+              f"in the window; Redux's {len(rframes)} groups on tick {'+' if (c_r or 0) >= 0 else ''}{c_r} ({len(r_off)} off it"
+              f"{'; the first one frame later, rule T' if late else ''}), live's {len(lframes)} on tick "
+              f"{'+' if (c_l or 0) >= 0 else ''}{c_l} ({len(l_off)} off it)")
+        for side, off in (("Redux", r_off), ("live", l_off)):
+            for j, f, w in off[:a.show]:
+                print(f"    {side} key-on group #{j + 1}: frame {f if f is not None else 'none'}, the score's tick at "
+                      f"{w if w is not None else 'none'}")
+            if off:
+                problems.append(f"play {play}: {len(off)} {side} key-on group(s) off the score's timetable")
+        if c_r is None or c_l is None:
+            problems.append(f"play {play}: no score key on to place on the timetable")
+            continue
+        if c_l - c_r != BGM_STAMP:
+            problems.append(f"play {play}: the live key ons {c_l - c_r:+d} frame(s) from Redux's (BGM_STAMP {BGM_STAMP:+d})")
+        # the loop rewinds: each loop end of the timetable in the window (Redux's boundary) against the live markers, one to one
+        expected = [t for t in ends if 0 < t + c_r <= end]
+        marks = [(m + key_lag - live0 - c_l, n, ma, ms) for m, ma, ms, n in rewinds if 0 < m + key_lag - live0 <= end]
+        expected_all += len(expected)
+        for t, mk in match_rewinds(expected, marks):
+            if mk is not None and (mk[2], mk[3]) != (acc, seq):
+                problems.append(f"play {play}: a rewind of access {mk[2]} sequence {mk[3]} (live marker {mk[1]}), not the play's")
+            if t is not None and mk is not None and mk[0] == t and (mk[2], mk[3]) == (acc, seq):
+                rewind_ok += 1
+                verdict = "on Redux's tick (+0)"
+            elif t is None:
+                verdict = "extra: Redux's timetable has no loop end there"
+                problems.append(f"play {play}: live rewind {mk[1]} at score tick {mk[0]} has no loop end on Redux")
+            elif mk is None:
+                verdict = "missing: no live marker"
+                problems.append(f"play {play}: Redux's loop end at score tick {t} has no live rewind")
+            else:
+                verdict = f"displaced: Redux's tick {mk[0] - t:+d}"
+                problems.append(f"play {play}: rewind {mk[1]} (score tick {mk[0]}) not on Redux's tick {t} ({mk[0] - t:+d})")
+            print(f"  rewind: Redux's loop end at score tick {t if t is not None else '-'} (frame "
+                  f"{t + c_r if t is not None else '-'}), live marker {f'{mk[1]} at score tick {mk[0]}' if mk else '-'}: {verdict}")
+        # the key-on groups, paired by score tick, notes matched by identity
         rv = [v for v in doc.get("voices") or [] if 0 <= v["frame"] - red0 <= end and v["voice"] < 15]
         lv = [v for v in voices if 0 <= v["frame"] - live0 <= end and v["voice"] < 15]
-        lines, tally, _, rows = voice_groups(rv, lv, rt, [(f + BGM_STAMP, o, n) for f, o, n in lt], red0, live0,
-                                       stamp=BGM_STAMP)
+        rmasks = {f: on for f, _, on in rt}
+        lmasks = {f: on for f, _, on in lt}
+        rside, lside = {}, {}
+        for side, recs, base, masks, c, first_late in (("R", rv, red0, rmasks, c_r, late), ("L", lv, live0, lmasks, c_l, False)):
+            by = collections.defaultdict(list)
+            for v in recs:
+                by[v["frame"] - base].append(v)
+            frames = sorted(set(by) | {f for f, m in masks.items() if m})
+            first = min((f for f, m in masks.items() if m), default=None)
+            out = rside if side == "R" else lside
+            for f in frames:
+                lag = c + (1 if first_late and f == first else 0)
+                out.setdefault(f - lag, (f, masks.get(f, 0), by.get(f, []), first_late and f == first))
+        lines, tally, same, rows = bgm_groups(rside, lside, [(f, o, n) for f, o, n in rt], [(f, o, n) for f, o, n in lt])
         tally_all.update(tally)
-        print(f"  key-on voice records (voices 0..14): Redux {len(rv)}, live {len(lv)}; " + lines[0].strip() + "; tally: " +
-              (", ".join(f"{k} x{n}" for k, n in sorted(tally.items())) or "none"))
+        total_keys += len(rv)
+        total_same += same
+        print(f"  key-on voice records (voices 0..14): Redux {len(rv)}, live {len(lv)}; groups: Redux {len(rside)}, live {len(lside)}; "
+              f"{same} key ons on Redux's voice; tally: " + (", ".join(f"{k} x{n}" for k, n in sorted(tally.items())) or "none"))
         heads = follows = 0
-        for tags, _, same_state in rows:
-            if any(t in ("A", "B", "unpaired") for t in tags):
-                heads, follows = heads + same_state, follows + (not same_state)
+        for tags, ln, same_state, key in rows:
+            if any(t in ("A", "B") for t in tags):
+                if same_state:
+                    heads += 1
+                    ack = (play, *key) if key else None
+                    if ack in acked:
+                        acked_seen.add(ack)
+                    else:
+                        same_state_new.append((play, ln))
+                else:
+                    follows += 1
         heads_all += heads
         follows_all += follows
         print(f"  groups on other voices: {heads + follows}: {heads} from the same state (every voice holding the same note on both sides: "
-              f"each its own cause), {follows} from a state an earlier choice left different (rule B's cascade)")
+              f"each its own cause, rule E when {VOICE_ACK} lists it), {follows} from a state an earlier choice left different (rule B's "
+              f"cascade)")
         shown = collections.Counter()
-        for tags, ln, _ in rows:
+        for tags, ln, _, _ in rows:
             if any(shown[t] < a.show for t in tags):
                 shown.update(tags)
                 print("  " + ln.strip())
-    share = total_same / total_pairs if total_pairs else 0.0
-    print(f"score key ons: {total_pairs} paired, {total_same} on Redux's voice ({100 * share:.1f} %; at least "
+    share = total_same / total_keys if total_keys else 0.0
+    print(f"score key ons: Redux {total_keys}, {total_same} with the same note on Redux's voice ({100 * share:.1f} %; at least "
           f"{100 * MIN_SAME_VOICE:.0f} % wanted)")
     if share < MIN_SAME_VOICE:
         problems.append(f"{100 * share:.1f} % of the score key ons on Redux's voice")
-    if rewinds_checked < 2:
-        problems.append(f"{rewinds_checked} loop rewind(s) compared (R5 needs at least two)")
-    unexplained = sorted(k for k in tally_all if k not in RULES and not k.startswith("dt"))
+    print(f"loop rewinds: {expected_all} on Redux's timetable, {rewind_ok} live on Redux's tick")
+    if expected_all < 2:
+        problems.append(f"{expected_all} loop rewind(s) compared (R5 needs at least two)")
+    unexplained = sorted(k for k in tally_all if k not in RULES)
     print("voice-group differences: " + (", ".join(f"{k} x{n}" for k, n in sorted(tally_all.items())) or "none") +
           (f"; without a rule: {', '.join(unexplained)}" if unexplained else "; each with its rule"))
-    print(f"groups on other voices from the same state: {heads_all} (docs/sound-d9-alloc.md, \"R5 and S21\", attributes them), "
-          f"from a state left different: {follows_all} (B)")
+    if unexplained:
+        problems.append("voice-group differences without a rule: " + ", ".join(f"{k} x{tally_all[k]}" for k in unexplained))
+    stale = sorted(acked - acked_seen)
+    print(f"groups on other voices from the same state: {heads_all} ({len(acked_seen)} listed in {VOICE_ACK}, rule E; "
+          f"{len(same_state_new)} not), from a state left different: {follows_all} (B)")
+    for play, ln in same_state_new[:a.show]:
+        print(f"  not listed: play {play} {ln.strip()}")
+    if same_state_new:
+        problems.append(f"{len(same_state_new)} voice difference(s) from the same state not in {VOICE_ACK}")
+    if stale:
+        problems.append(f"{len(stale)} group(s) of {VOICE_ACK} did not occur (first: play {stale[0][0]} tick {stale[0][1]})")
 
     # ---- the stage change: the stop, the bank reloads and the score's close and reopen ----
     if len(ropen) >= 2 and len(lopen) >= 2:
@@ -361,18 +741,23 @@ def bgm(a):
         print(f"stage change (from the first stop to the reopen): Redux {len(rr)} calls, live {len(ll)}: "
               f"{'equal in order and arguments' if eq else 'differ'}")
         for x, y in zip(rr, ll):
-            print(f"  {x[1]:22s} Redux {x[0]:+6d} live {y[0]:+6d}  {'' if x[1:] == y[1:] else f'differs: Redux {x[2]} live {y[2]}'}")
+            print(f"  {x[1]:22s} Redux {x[0]:+6d} live {y[0]:+6d}  {x[2][:ARITY.get(x[1], 4)]}"
+                  f"{'' if x[1:] == y[1:] else f'  differs: Redux {x[1:]} live {y[1:]}'}")
         if not eq:
             problems.append("the stage change's score and bank calls differ")
     else:
         problems.append("no reopen of the score to compare")
 
     # ---- the pause screen: the game's calls from the open's press to the close's release (+PAUSE_TAIL passes) ----
+    r_se, l_se = redux_se_attrs(doc), live_se_attrs(calls, keys, voices)
+
     def pause_calls(game, p0, p1, live):
         starts = pass_starts(game)
         if p0 not in starts or p1 + PAUSE_TAIL not in starts:
             raise SetupError("the run ends inside the pause window")
-        return [(c["fn"], tuple(norm(c["fn"], c["args"], 4, live=live))) for c in game[starts[p0]:starts[p1 + PAUSE_TAIL]]]
+        return [(c["fn"], ("key on", *(l_se if live else r_se).get(c["line" if live else "seq"], (None, ())))
+                 if c["fn"] == "SpuSetKeyOnWithAttr" else tuple(norm(c["fn"], c["args"], 4, live=live)))
+                for c in game[starts[p0]:starts[p1 + PAUSE_TAIL]]]
     try:
         rpc, lpc = pause_calls(rgame, rp_open, rp_close, False), pause_calls(lgame, lp_open, lp_close, True)
     except SetupError as e:
@@ -383,6 +768,13 @@ def bgm(a):
           f"({len(lpc)} calls): {'equal in order and arguments' if rpc == lpc else 'differ'}")
     for fn in sorted(set(rc_) | set(lc_)):
         print(f"  {fn:24s} Redux {rc_[fn]:5d} live {lc_[fn]:5d}{'' if rc_[fn] == lc_[fn] else '   <- differs'}")
+    # the SE key ons paired among themselves, in order (a call more or less elsewhere must not pair one with another call)
+    for x, y in itertools.zip_longest([x for fn, x in rpc if fn == "SpuSetKeyOnWithAttr"],
+                                      [y for fn, y in lpc if fn == "SpuSetKeyOnWithAttr"], fillvalue=("key on", None, ())):
+        print(f"  SE key on: Redux mask 0x{x[1] or 0:06x} {list(x[2])}, live mask 0x{y[1] or 0:06x} {list(y[2])} "
+              f"({SE_REGS}){'' if x == y else '   <- differs'}")
+    if any(fn == "SpuSetKeyOnWithAttr" and not x[1] for fn, x in rpc + lpc):
+        problems.append("a pause SE with no effective key on recorded")
     if rpc != lpc:
         sm = difflib.SequenceMatcher(None, rpc, lpc, autojunk=False)
         for op, i1, i2, j1, j2 in [o for o in sm.get_opcodes() if o[0] != "equal"][:a.show]:
@@ -392,8 +784,8 @@ def bgm(a):
     if problems:
         print(f"libsnd-live: bgm FAIL ({'; '.join(problems)})")
         return 1
-    print(f"libsnd-live: bgm PASS ({len(ropen)} plays, {rewinds_checked} rewinds on Redux's tick, {total_same} of {total_pairs} score key "
-          f"ons on Redux's voice ({100 * share:.1f} %), the stage change and the pause equal)")
+    print(f"libsnd-live: bgm PASS ({len(ropen)} plays, {rewind_ok} of {expected_all} rewinds on Redux's tick, {total_same} of {total_keys} "
+          f"score key ons with the same note on Redux's voice ({100 * share:.1f} %), the stage change and the pause equal)")
     return 0
 
 
@@ -407,8 +799,10 @@ def main(argv=None):
                     help="the S13 acceptance: exit 1 unless calls, key ons, voice records and the EOS exist on both sides")
     ap.add_argument("--bgm", action="store_true",
                     help="D9 S21: the R5 stage-music run (config/pc_r5_bgm.press) instead of the game-over jingle: the score's plays, "
-                         "loop rewinds, key ons, the stage change and the pause screen; JSON's frame.log must sit beside it; the last "
-                         "line is `libsnd-live: bgm PASS|FAIL`, exit 1 on a FAIL")
+                         "loop rewinds against the score's own loop ends, key ons matched by note on the score's timetable, the stage "
+                         "change (stop arguments included) and the pause screen (its SE's effective key on); JSON's frame.log must "
+                         "sit beside it (bound by the JSON's frame_log); the last line is `libsnd-live: bgm PASS|FAIL`, exit 1 on a "
+                         "FAIL (docs/sound-d9-alloc.md, \"R5 and S21\")")
     ap.add_argument("--show", type=int, default=3, help="with --bgm: the differing lines shown per class (default 3)")
     a = ap.parse_args(argv)
     if a.bgm:
