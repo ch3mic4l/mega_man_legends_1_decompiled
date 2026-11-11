@@ -207,15 +207,19 @@ inner door (P15; `config/pc_play_cityhall.press`). No PC bug on the way.
    her husband, out on a dig; Yes runs the text command `9A 0E 00` (`Moji_cmd_9A_sce_flag_set`): flag 0xE. (2) With flag 0xE st03's
    area set-up `func_801007B4` writes lock entry 13 (slots 1 and 2 open): the sub-gate door, stage 3 area 2 door 2, leads to stage 9
    area 0. (3) There area 0's controller `func_80100670` places the husband (`func_80100B20`, `D_8011DD68`: (22794, -577, 7424))
-   while flag 0xC is clear; his talk (event 0x60C) starts scene 0x17, whose cutscene `func_80100788` sets flag 0xC. (4) Stage 9
-   area 2 door 0 leads to stage 5 area 0; st05 `func_80106CCC` sets flag 1 (on event 0x641 or 0x642). (5) Stage 5 area 0 door 3
-   leads to stage 6; st06 `func_80100928` (areas 1 and 4) sets flag 2 and starts scene 0xB in chapter 0 (City Hall: Amelia, the
-   Digger's License, item 0x2C, `9A 2C 05`). (6) Flag 2 opens the north gate (st04 entry 13), whose other side is stage 5 door 0.
+   while flag 0xC is clear; his talk (event 0x60C) starts scene 0x17, whose cutscene `func_80100788` sets flag 0xC. (4) The
+   way to stage 5 (stage 9 area 2 door 0, or the north gate's other side, stage 5 door 0). Stage 5 area 0 door 3 leads to stage 6;
+   st06 `func_80100928` (areas 1 and 4) sets flag 2 and starts scene 0xB in chapter 0 (City Hall: Amelia, the Digger's License,
+   item 0x2C, `9A 2C 05`). (5) Only then does stage 5 set flag 1: st05 `func_80106CCC`'s state 0 enters state 1 only when flag 2
+   is set and flag 1 clear (`src/ovl/st05/text_801060D4.c`, the flag-2 arm), and state 1 waits for event 0x641 or 0x642, then
+   sets flag 1 (`func_8001DA8C(1)`); with flag 2 clear the controller takes the flag-5 / scene 0xC arms and never sets flag 1.
+   (6) Flag 2 opens the north gate (st04 entry 13); flag 0x46 opens it too (entry 12).
    The Citizen's card itself (item 0x2A, `9A 2A 05`) is the officer's gift in stage 3 area 2: there the controller `func_80100BF8`
    starts scene 3 (`func_80103578`, which sets flag 0x17) once flags 1 and 2 are set, then waits in state 2 for the officer's talk
    (event 0x604), which starts scene 4 (`func_80102DBC`: the card, flags 6 and 0xB); flag 0x46 follows in state 5 (flag 0x45).
    Step 1 is checked on the PC (the route of row 20: flag 0xE set, the sub-gate open) and on Redux from one card (row 20); steps
-   3-6 rest on the code (the route stops in stage 9, P14).
+   3-6 rest on the code (the route stops in stage 9, P14). *Order fixed by the pcplay5/pcplay6 review fix: m7-pcplay5 had stage
+   5's flag 1 before City Hall's flag 2.*
    *m7-pcplay6, played (rows 21-25):* steps 4-6 are not the way on. Stage 9's area 2 is entered only from stage 5 or by dropping
    from area 2 onto area 0's ledge (384 units above the corridor; the jump peaks at about 170), and st05 `func_80106CCC` sets flag
    1 only once flag 2 is set (state 0 waits for flag 2 before state 1 waits for event 0x641 / 0x642). The game's own order: the
@@ -413,7 +417,10 @@ cat > $R/junk2.json <<'J'
  {"x": -30, "z": 330, "r": 50, "note": "by the counter; the lady stands on the player's -x side"},
  {"x": 0, "z": 0, "r": 100000, "act": "CIRCLE", "yaw": 1024, "sel": 0, "note": "her talk: Yes sets flag 0xE"},
  {"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 60, "sel": 0},
- (the same CIRCLE + WAIT pair facing 512, then 1536),
+ {"x": 0, "z": 0, "r": 100000, "act": "CIRCLE", "yaw": 512, "sel": 0, "note": "her talk facing 512"},
+ {"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 60, "sel": 0},
+ {"x": 0, "z": 0, "r": 100000, "act": "CIRCLE", "yaw": 1536, "sel": 0, "note": "her talk facing 1536"},
+ {"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 60, "sel": 0},
  {"x": -68, "z": 424, "r": 48}, {"x": -68, "z": 424, "r": 100000, "act": "CIRCLE", "yaw": 2048, "door": [1, 0], "arrive": [-4000, 4216]},
  {"x": -3584, "z": 8800, "r": 48}, {"x": -3584, "z": 8800, "r": 100000, "act": "CIRCLE", "yaw": 2048, "door": [0, 0], "arrive": [6144, 24576]},
  {"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 100},
