@@ -1588,13 +1588,11 @@ s32 func_80105A0C(StgRec *arg0, s32 arg1, void *arg2);
 /* Initialize object flags, animation fields and movement; store the record
  * returned by func_80105A0C in the supplied sub-record, then advance f08.
  * The scene argument is unused; the object kind is not identified. */
-#ifdef NON_MATCHING
 void func_8010C014(StgRec *obj, StgRec *unused_1, u32 *sub) {
     obj->f00 = obj->f00 | 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->fAD = 0xFF;
     obj->f78 = 0;
@@ -1604,13 +1602,10 @@ void func_8010C014(StgRec *obj, StgRec *unused_1, u32 *sub) {
     obj->f48 = 0;
     obj->f0C = 0;
     obj->f0D = 0;
-    *sub = func_80105A0C(obj, 2, (u8 *)sub + 4); /* PS1-layout */
+    *sub = func_80105A0C(obj, 2, sub + 1);
     obj->f09 = 0;
     obj->f08 = obj->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010C014);
-#endif
 
 
 void func_8003187C(u8 *arg0);
