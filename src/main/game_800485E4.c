@@ -4862,6 +4862,8 @@ void func_80053B40(void) {
     DR_MODE *mode;
     SPRT *spr;
     RECT rect;
+    s32 unused[2]; /* Original sibling: func_8006147C (same file) leaves sp+0x10..0x27 unused, covering this function's
+                    * sp+0x20..0x27 above rect. */
     RECT *clip; /* the whole-screen clip rectangle of this display buffer */
     u32 *next; /* the scratchpad word of the next free primitive */
     u8 cmd;
@@ -9117,6 +9119,8 @@ extern u16 D_8008D640[], D_8008D668[];
  * its byte +0x4F5 the entry of D_80089EAC's table, its halfword +0x4FA the second quantity) the filled part of the bar: D_8008D638 and its successor for the
  * remainder, D_8008D660 for the value, D_8008D674 when the entry is 0x7FFF; and D_8008D624 at the end. */
 void func_8005CCF4(u8 *arg0) {
+    s32 unused[2]; /* Original sibling: func_80062118 (same file, the same 0x38 frame) leaves exactly sp+0x10..0x17 unused,
+                    * this function's slot; the twin func_8005C9BC leaves it unused too. */
     s32 x, y, h, v, x2;
     s32 i, r, t, sh;
     u8 *p;
@@ -9307,7 +9311,9 @@ void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
 }
 
 /* Draws the 2D sprite record `rec` like func_8005D298 (a POLY_FT4 at the offset (x, y), `size` overriding the on-screen size), but with the colour word `extra` (its low 24 bits: red, green, blue)
- * instead of the record's own. As in the asm, the texture page is read before the sums and the display buffer pointer before the right-edge x and texture page stores. */
+ * instead of the record's own. As in the asm, the texture page is read before the sums and the display buffer pointer before the right-edge x and texture page stores.
+ * In func_8005D298's plain statement order the PS1 build matches byte for byte (m7-frc3), but that C reads D_80098934 after those stores (another result
+ * when it lies inside the primitive), and its two word stores over r0..code and u0/v0/clut have no allowed macro (devicelint D16); docs/hard-m7-frc3.md. */
 #ifdef NON_MATCHING
 void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
     u16 page;
