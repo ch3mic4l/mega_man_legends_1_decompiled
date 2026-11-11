@@ -517,8 +517,20 @@ def test_all_unit_typedefs_scopes():
     filescope, blocks, loc = xdeclcheck.unit_typedefs(text)
     assert filescope == {"T": ("base", ("unsigned", "int"))}           # the host header's typedef is not read
     assert [(b[2], b[3]) for b in blocks] == [("T", ("p",))]
-    after, until = blocks[0][:2]
-    assert after < loc[("src/main/a.c", 4)] <= until < loc[("src/main/a.c", 6)]
+    after, until = blocks[0][:2]                                       # offsets: the typedef's `;`, its block's `}`
+    line = lambda n: loc.starts[loc.lines[("src/main/a.c", n)][0]]
+    assert line(3) < after < line(4) <= until == line(5)
+
+
+def test_all_positions_pick_the_declaration_not_a_call_and_follow_repeated_lines():
+    text = ('# 1 "src/main/a.c"\nvoid g(int);\nvoid f(void) { typedef char *T; g(1); void g(int); }\n'
+            '# 1 "include/h.h" 1\nvoid g(int);\n# 4 "src/main/a.c" 2\nvoid k(void) {\n# 1 "include/h.h" 1\nvoid g(int);\n')
+    _, blocks, loc = xdeclcheck.unit_typedefs(text)
+    code = loc.text                                                    # offsets: linemarker lines blanked
+    assert loc.at("src/main/a.c", 2, "g") == code.index("g(int); }")      # the declaration, not the call before it
+    h1, h2 = loc.at("include/h.h", 1, "g"), loc.at("include/h.h", 1, "g")   # the header's two copies, in order
+    assert code.index("void f") < h1 < code.index("void k") < h2
+    assert loc.at("src/main/a.c", 99, "g") is None
 
 
 # xdeclall1 review finding 2: missing PC coverage is a setup error unless --no-pc asks for it
@@ -583,3 +595,42 @@ def test_pc_check_runs_the_whole_tree_check_with_the_allowlist():
 def test_real_allowlist_is_empty():
     # m7-xdeclall3: lane6's st02 func_800334C4 fix removed the last two sites; the file stays for the next approved one
     assert xdeclcheck.load_allow(ROOT / "config/xdecl_allow.txt") == []
+
+
+# xdeclall3 review finding 1: scopes are ordered by position in the preprocessed text, not by line: a prototype after a
+# typedef on the same line sees it, one after the `}` that closes its block on the same line does not
+_SAMELINE = {
+    # the review's example: the block's pointer A, declared on the prototype's own line, before it
+    "after": ("typedef unsigned int A;\nvoid caller(void) {\n    typedef unsigned char *A; void func_80010060(A);\n}\n", "p"),
+    # the converse: the block closes on the prototype's line, before it; A is the file-scope unsigned int again
+    "closed": ("typedef unsigned int A;\nvoid caller(void) {\n    {\n        typedef unsigned char *A;\n"
+               "    } void func_80010060(A);\n}\n", "u"),
+    # the converse at file scope: `}` of the function, then the prototype on the same line
+    "closed_file": ("typedef unsigned int A;\nvoid caller(void) {\n    typedef unsigned char *A;\n} void func_80010060(A);\n", "u"),
+    # the prototype before the typedef on one line: the outer A
+    "before": ("typedef unsigned int A;\nvoid caller(void) {\n    void func_80010060(A); typedef unsigned char *A;\n"
+               "    (void)(A)0;\n}\n", "u"),
+    # a macro that emits the typedef and the prototype together (one preprocessed line)
+    "macro": ("typedef unsigned int A;\n#define DECL_PTR(f) typedef unsigned char *A; void f(A);\n"
+              "void caller(void) {\n    DECL_PTR(func_80010060)\n}\n", "p"),
+    # the same macro after a block closed on its line: the block's typedef is gone
+    "macro_closed": ("typedef unsigned int A;\n#define DECL_INT(f) } void f(A);\n"
+                     "void caller(void) {\n    {\n        typedef unsigned char *A;\n    DECL_INT(func_80010060)\n}\n", "u"),
+    # a call to the function earlier on the declaration's line does not stand for the declaration
+    "call_first": ("typedef unsigned int A;\nvoid func_80010060();\nvoid caller(void) {\n"
+                   "    func_80010060(0); { typedef unsigned char *A; void func_80010060(A); }\n}\n", "p"),
+}
+
+
+@pytest.mark.parametrize("case", sorted(_SAMELINE))
+@pytest.mark.parametrize("def_t", ["u32 p", "u8 *p"])
+def test_all_same_line_scope_follows_position(tmp_path, case, def_t):
+    _all_tree(tmp_path)
+    src, means = _SAMELINE[case]
+    (tmp_path / "src/main/z.c").write_text(src)
+    (tmp_path / "src/main/w.c").write_text(f'#include "common.h"\nvoid func_80010060({def_t}) {{ (void)p; }}\n')
+    rc, out, err = run("--all", "--root", str(tmp_path), "--no-pc")
+    compatible = (means == "p") == ("*" in def_t)
+    assert rc == (0 if compatible else 1), out + err
+    if not compatible:
+        assert "XDECL-ALL crash [PTRINT] func_80010060 (main):" in out and "src/main/z.c:" in out, out

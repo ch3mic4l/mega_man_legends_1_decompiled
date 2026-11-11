@@ -219,7 +219,9 @@ def main_range(a, b):
 # declaration and definition the unit sees, block-scope ones included, with its source file and line, as the compiler
 # parsed it (macros, `#if` and includes exact), and keeps the unit's preprocessed text. The type names stay as written, so
 # each declaration's typedefs are read from its own unit's preprocessed text (the tree's files only; the host's own
-# typedefs come from HOST_TYPES): file-scope ones for the whole unit, a block-scope one for the rest of its block. Every
+# typedefs come from HOST_TYPES): file-scope ones for the whole unit, a block-scope one from its `;` to the `}` that closes
+# its block, by position in the preprocessed text (a declaration's position: its name on the line gcc gives, so two
+# declarations on one line, or one after a `}` on its line, keep their order; see Positions). Every
 # parameter and return type is reduced to its class on the PC in that context (x86-64, -funsigned-char): integer (width,
 # sign), pointer, float, void, aggregate, before declarations from different units are compared. Pointee types are not
 # compared (any pointer passes as a pointer). gcc runs niced, at most 16 at once.
@@ -330,9 +332,10 @@ def in_tree(f):
 
 def unit_typedefs(itext):
     """The typedefs one unit sees, from its preprocessed text (gcc -E output, linemarkers kept), the tree's files only:
-    ({name: def} at file scope, [(after, until, name, def)] in a block: the name means `def` for a declaration on a
-    preprocessed line after `after` up to `until`, the line that closes its block, {(file, line): preprocessed line}
-    (only when there is a block-scope typedef)). A block typedef's `def` is ('res', class), resolved where the typedef
+    ({name: def} at file scope, [(after, until, name, def)] in a block: the name means `def` for a declaration that
+    stands after offset `after` (the typedef's `;`) and before offset `until` (the `}` that closes its block), both
+    offsets in the unit's preprocessed text, so two declarations on one line keep their order, Positions or None (None
+    when there is no block-scope typedef)). A block typedef's `def` is ('res', class), resolved where the typedef
     stands (C11 6.7.8p3): a later or inner typedef that shadows a name it uses cannot change it."""
     code, where, f, n = [], [], "", 0
     for raw in itext.split("\n"):
@@ -353,7 +356,6 @@ def unit_typedefs(itext):
         starts.append(pos)
         pos += len(line) + 1
     text = "\n".join(code)
-    import bisect
     filescope, blocks, depth, last, open_ = {}, [], 0, 0, []
     for s, e, body in typedef_statements(text):
         depth += text.count("{", last, s) - text.count("}", last, s)
@@ -369,7 +371,6 @@ def unit_typedefs(itext):
             if d_ < depth:
                 close = e + b.start()
                 break
-        after, until = bisect.bisect_right(starts, e) - 1, bisect.bisect_right(starts, close) - 1
         # the names this typedef can see: the file scope, and the earlier block typedefs whose block is still open here
         # (in source order, so an inner one hides an outer one); its dependencies resolve there, once
         seen = [(n, b) for ps, pc, n, b in open_ if ps < s and pc >= e]
@@ -377,14 +378,51 @@ def unit_typedefs(itext):
         types = Types(dict(seen), types) if seen else types
         for name, d in entries:                   # the declarator's own name is not in scope in its specifiers
             r = d if d[0] in ("p", "res") else ("res", ("fn", name) if d[0] == "fn" else types.words(list(d[1])))
-            blocks.append((after, until, name, r))
+            blocks.append((e, close, name, r))
             open_.append((e, close, name, r))
-    loc = {}
-    if blocks:
+    return filescope, blocks, (Positions(text, starts, where) if blocks else None)
+
+
+DECL_PREV = re.compile(r"([A-Za-z_]\w*|\S)\s*$")
+NOT_A_TYPE = {"return", "else", "do", "case", "sizeof", "goto", "_Alignof", "__alignof__"}
+
+
+class Positions:
+    """Where an aux-info declaration stands in one unit's preprocessed text. gcc gives only (file, line) of the
+    declarator's name, so the name is looked up on that line: the k-th record of (file, line, name), in parse order,
+    is the k-th place on that line (or on the line's later copies, when the unit includes it again) where `name (` reads
+    as a declarator (after a type word or `*`, not after an operator or `return`: a call on the same line is not it)."""
+
+    def __init__(self, text, starts, where):
+        self.text, self.starts, self.lines = text, starts, {}
         for i, w in enumerate(where):
             if w is not None:
-                loc.setdefault(w, i)
-    return filescope, blocks, loc
+                self.lines.setdefault(w, []).append(i)
+        self.seen = {}
+
+    def candidates(self, f, line, name):
+        decl, any_ = [], []
+        pat = re.compile(r"\b" + re.escape(name) + r"\s*\(")
+        for i in self.lines.get((f, line), ()):
+            s = self.starts[i]
+            e = self.starts[i + 1] - 1 if i + 1 < len(self.starts) else len(self.text)
+            for m in pat.finditer(self.text, s, e):
+                any_.append(m.start())
+                prev = DECL_PREV.search(self.text, max(0, m.start() - 200), m.start())
+                if prev and (prev[1] == "*" or (prev[1][0].isalpha() or prev[1][0] == "_") and prev[1] not in NOT_A_TYPE):
+                    decl.append(m.start())
+        return decl or any_
+
+    def at(self, f, line, name):
+        """The offset of the next record of `name` at (f, line), or None (the line is not in the text)."""
+        key = (f, line, name)
+        k = self.seen.get(key, 0)
+        self.seen[key] = k + 1
+        c = self.candidates(f, line, name)
+        if c:
+            return c[min(k, len(c) - 1)]
+        lines = self.lines.get((f, line))
+        return self.starts[lines[0]] if lines else None
 
 
 class Types:
@@ -690,12 +728,13 @@ def main_all(root, jobs, pc=True, show=True, allow=None):
     for (rel, scope, _), ((recs, (filescope, blocks, loc)), _) in zip(units, results):
         unit_types, scoped = Types(filescope), {}
 
-        def types_at(f, line):
-            """The unit's Types where (f, line) stands: its file scope, plus the block-scope typedefs whose block holds it."""
+        def types_at(f, line, name):
+            """The unit's Types where the declaration of `name` at (f, line) stands: its file scope, plus the block-scope
+            typedefs whose block holds that position (Positions: the position on the line, not the line)."""
             if not blocks:
                 return unit_types
-            at = loc.get((f, line))
-            inner = tuple(i for i, b in enumerate(blocks) if at is not None and b[0] < at <= b[1])
+            at = loc.at(f, line, name)
+            inner = tuple(i for i, b in enumerate(blocks) if at is not None and b[0] < at < b[1])
             if not inner:
                 return unit_types
             if inner not in scoped:
@@ -707,7 +746,7 @@ def main_all(root, jobs, pc=True, show=True, allow=None):
             if not parsed:
                 continue
             name, ret, params, variadic, static = parsed
-            types = types_at(f, line)
+            types = types_at(f, line, name)
             if kind == "K":                       # an old-style definition: callers pass the promoted types (C11 6.5.2.2p6)
                 kind = "F"
                 params = [promote(types, t) for t in params] if params is not None else None
