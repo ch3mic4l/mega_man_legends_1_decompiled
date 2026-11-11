@@ -167,6 +167,24 @@ def test_walker_circle_turns_presses_and_arrives():
     assert w(st(8, z=9100)) == "Q route done"
 
 
+def test_yaw_to_inverts_facing():
+    for ang in (0, 0x400, 0x800, 0xC00, 300, 3500):
+        fx, fz = dr.facing(ang)
+        assert dr.yaw_to(fx * 1000, fz * 1000) == ang
+
+
+def test_walker_shoot_turns_then_fires_n_shots():
+    leg = {"x": 0, "z": 0, "r": 100000, "act": "SHOOT", "at": [-1000, 0], "n": 3}   # the point at -x: angle 0x400
+    w = dr.Walker([leg], fight=False)
+    assert w(st(1, yaw=0)) == "A R1 4"
+    assert w(st(2, yaw=0x500)) == "A L1 4"
+    assert w(st(3, yaw=0x400 + 40)) == "A L1 4"          # still over 20 units off
+    assert w(st(4, yaw=0x400 - 21)) == "A R1 4"
+    out = [w(st(p, yaw=0x400 + 20)) for p in range(5, 12)]
+    assert out == ["A R2+SQUARE 4", "A R2 4"] * 3 + ["A - 4"]
+    assert w(st(12, yaw=0x400)) == "Q route done"
+
+
 def test_walker_transfer_retries_then_gives_up():
     legs = [{"x": 0, "z": -50, "r": 48}, {"x": 0, "z": -50, "r": 100000, "act": "CIRCLE", "yaw": 0, "arrive": [0, 9000],
                                           "door": [2, 1]}]

@@ -25,7 +25,9 @@ walker.log (and `--press-out`, the same presses with a header). Its exit status 
 The walker (from m7-pcplay1's local helper): message windows alternate nothing / CROSS (RIGHT first on a question); a hit starts
 an R2 + SQUARE burst (not with --no-fight); a walking leg steers with the d-pad toward its point; stuck (no move over 3 steps)
 it first jumps (UP + CROSS, then UP; the first ruin's platforms need it), then slides along the wall (UP + LEFT or RIGHT for
-4, 4, 8, 8, 16 ... steps, the side alternating), and so on.
+4, 4, 8, 8, 16 ... steps, the side alternating), and so on. A route leg {"act": "SHOOT", "at": [X, Z], "n": N} (m7-p5wall1) turns
+the player toward the point (L1 / R1, to within 20 units) and then fires N R2 + SQUARE shots: the first ruin's area-2 barrier opens
+only when two breakable objects are shot down (docs/pc-playthrough.md, P5).
 """
 import argparse
 import json
@@ -144,6 +146,11 @@ def plan(doors, area, index, far=False, via=()):
 
 def yaw_wrap(e):
     return (e + 2048) % 4096 - 2048
+
+
+def yaw_to(dx, dz):
+    """The player angle that faces the direction (dx, dz): the inverse of `facing`."""
+    return round(math.atan2(-dx, -dz) * 4096 / (2 * math.pi)) & 0xFFF
 
 
 class Walker:
@@ -277,6 +284,19 @@ class Walker:
             return "A DOWN 6"
         if act == "EXPLORE":
             return self.explore(s, leg)
+        if act == "SHOOT":
+            tx, tz = leg["at"]
+            err = yaw_wrap(yaw_to(tx - s["x"], tz - s["z"]) - s["yaw"])
+            if self.k < 150 and abs(err) > 20:
+                # L1 / R1 turn 10 units a pass and a press holds 4 passes at least (JEV_MIN_HOLD): 40 units a step, so the aim
+                # ends within 20 units (a breakable pillar is narrow; the old CIRCLE bound of 120 shot past it)
+                self.k += 1
+                return f"A {'R1' if err > 0 else 'L1'} 4"
+            self.k = max(self.k, 150) + 1
+            shot = self.k - 151
+            if shot >= 2 * leg.get("n", 20):
+                return self.next_leg()
+            return "A R2+SQUARE 4" if shot % 2 == 0 else "A R2 4"
         if act == "WAIT":
             self.k += 1
             return "A - 4" if self.k < leg.get("n", 10) else self.next_leg()
