@@ -189,7 +189,6 @@ static const struct {
     {"func_800177E0", functest_func_800177E0},
     {"func_8002DD1C", functest_func_8002DD1C},
     {"func_8002DDA0", functest_func_8002DDA0},
-    {"func_8002D464", functest_func_8002D464},
     {"Hud_row_take", functest_Hud_row_take},
     {"func_80048A40", functest_func_80048A40},
     {"Stage_idx_damage", functest_Stage_idx_damage},

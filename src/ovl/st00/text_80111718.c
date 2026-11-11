@@ -921,12 +921,12 @@ void func_80112568(StgRec *rec) {
     }
     if (rec->f0D == 4 && rec->f03 != 0 && Sce_flag_test(0x7E1U) != 0) {
         u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-        s32 n = D_800988FC[0];
+        s32 n = D_800988FC;
         u32 a = *prim_ptr;
         p = PS1_P(Fx28, a);
         D_800BE6D8[n] = a;
         *prim_ptr = a + 0x28;
-        D_800988FC[0] = n + 1;
+        D_800988FC = n + 1;
         PS1_ORDER(); /* the record may lie on the count word: byte +9 is loaded after the count store */
         t = rec->f09;
         x = D_8011C918[t];
