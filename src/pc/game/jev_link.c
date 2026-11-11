@@ -131,7 +131,7 @@ void pc_jev_state_text(char *buf, size_t size) {
                 const JevFoe *foe = PS1_P(const JevFoe, rows[i].obj);
 
                 snprintf(buf + used, size - used, " foe=%d fx=%d fy=%d fz=%d fm=%d", (int)foe->life, (int)foe->x, (int)foe->y, (int)foe->z,
-                         (int)(foe->mode << 8 | foe->sub));
+                         (int)(((u32)foe->mode << 8) | foe->sub));
                 return;
             }
         }
