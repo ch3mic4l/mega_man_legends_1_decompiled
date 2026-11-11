@@ -6329,3 +6329,14 @@ object whose kind the code does not show.
 | Function | Unit | Comment | Locals/parameters renamed | Names given |
 | --- | --- | --- | --- | --- |
 | `func_801078B8` | `ovl/st00/text_80106B10.c` | kept, one line added (`f107 = -1` in the f03 branch) | none (`obj`, `grp`, `child`, `life`, `height`) | none |
+
+## m7-padb2 r1
+
+st09 `func_8010FD88` went MATCHING (the +0x107 store is now the H1 field `f107`, st00 `func_801078B8`'s form). Its naming pass: the
+twin's comment, and the child local `c` is `child` as in the twin. **Not renamed**: the set-up of a stage object whose kind the code does
+not show (the `docs/naming.md` row for both twins stays "kept"). The st05 `text_801060D4.c` and st0e `text.c` cast sites became the H1
+fields (names only, no naming row needed).
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_8010FD88` | `ovl/st09/text_8010A13C.c` | new (the st00 twin's 4 lines) | `c` -> `child` | none |

@@ -3246,16 +3246,19 @@ extern u32 D_8009884C;
 extern u8 D_8011E1A4[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
-/* The same function as st00's func_801078B8 (identical asm: tools/families.py). */
+/* The same function as st00's func_801078B8 (identical asm: tools/families.py).
+ * Set-up of a stage object with two child objects (from func_80031518, type 0x25): the links are the group's at +0x4E0; a failed take
+ * lets go of the children (func_8003187C, func_800318D8). Sets the group flags, draw words, state row, life (descriptor byte << 5) and the ground
+ * height. Byte f03 non-zero: slot flag f107 = -1, mode 1, animation 0 and the HUD row (Hud_row_take); else mode 4, f09 = 0xE, animation 1. */
 void func_8010FD88(StgRec *obj) {
     Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)obj + 0x4E0); /* PS1-layout */
-    u8 *c;
+    u8 *child;
     s32 life;
     s32 height;
 
-    c = func_80031518();
-    grp->link34 = PS1_A(c);
-    if (c != 0) {
+    child = func_80031518();
+    grp->link34 = PS1_A(child);
+    if (child != 0) {
         PS1_P(StgRec, grp->link34)->f00 = 0x25;
         PS1_P(StgRec, grp->link34)->f02 = 0xA;
         PS1_P(StgRec, grp->link34)->f03 = 0;
@@ -3266,9 +3269,9 @@ void func_8010FD88(StgRec *obj) {
     } else {
         func_8003187C((u8 *)obj);
     }
-    c = func_80031518();
-    grp->link38 = PS1_A(c);
-    if (c != 0) {
+    child = func_80031518();
+    grp->link38 = PS1_A(child);
+    if (child != 0) {
         /* NEEDED: the child is reached through the group's link word (PS1_P(..., grp->link38)) at each store; a local holding the pointer is 34 lines off and 28 B shorter (656 -> 628 B). */
         PS1_P(StgRec, grp->link38)->f00 = 0x25;
         PS1_P(StgRec, grp->link38)->f02 = 0xA;
