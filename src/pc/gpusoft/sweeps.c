@@ -1460,7 +1460,7 @@ static void sc_uvid_polys(void) {
     for (cy = 0; cy < 8; cy++) {
         for (cx = 0; cx < 9; cx++) {
             s32 ox = cx * 64, oy = cy * 60;
-            s32 x[4], y[4];
+            s32 x[4] = {0, 0, 0, 0}, y[4] = {0, 0, 0, 0}; /* a triangle leaves [3] at 0 */
 
             if ((cx + cy) & 1) {
                 x[0] = ox + rr(1, 62); y[0] = oy + rr(1, 58);
@@ -1490,7 +1490,7 @@ static void sc_uvid_slivers(void) {
     load_uvid();
     for (cy = 0; cy < 2; cy++) {
         for (cx = 0; cx < 18; cx++) {
-            s32 x[4], y[4];
+            s32 x[4] = {0, 0, 0, 0}, y[4] = {0, 0, 0, 0}; /* uvid_poly copies all four */
 
             for (;;) {
                 s32 h = rr(30, 230), ty = cy * 240 + rr(1, 238 - h), tx = cx * 32 + rr(8, 24);
