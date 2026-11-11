@@ -6383,3 +6383,17 @@ The existing behavior comment and carry Q1 form stay. No globals or fields are r
 `func_80101AC0` keeps its address name because the owning stage object is unidentified.
 The existing behavior comment stays, with one sentence explaining the retained name.
 `rec`, `effect`, and `linked_record` already name their roles; no body, global, or field rename is needed.
+
+## m7-rul111h r1
+
+Carry Q1 promotions keep their address names because the owning actor/effect identities are unproven.
+The original behavior comments and field/global names remain.
+
+- `st17 func_80102A44`: `h` to `entry`, `p` to `spark`, `id` to `table_value`.
+- `st1b func_8010C3EC`: `h` to `header`, `obj` to `rec`.
+- `st00 func_8010388C`: `s` to `group`, `v` to `movement`, `r` to `probe`, `t` to `countdown`, `tab` to `steps`.
+- `st0b func_8010B6D8`: `h` to `group_words`, `grp` to `group`.
+- `st0b func_8010D118`: `h` to `group_words`, `grp` to `group`.
+- `st0b func_8011285C`: `pl` to `player`, `a1` to `event_id`, `s1` to `sequence_id`, `a0` to `flag_id`, `col` to `camera_address`, `c` to `camera_entry`, `sub` to `unused`.
+
+`kind_x4`, `kind_x16`, `color`, `packet`, and `rec` already describe their roles. No shared symbol rename is proposed.

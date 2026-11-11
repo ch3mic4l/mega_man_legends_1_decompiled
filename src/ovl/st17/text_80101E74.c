@@ -375,26 +375,28 @@ void func_80102974(u8 *h, s32 color) {
 }
 
 /* As func_80102974 (word 5 = (id + 0x1F) | 0x2E0000), but only while phase < 2. */
-void func_80102A44(u8 *h, s32 color) {
-    StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
-    u32 id;
+/* Address name retained: spark packet; primitive identity unproven. */
+void func_80102A44(u8 *entry, s32 color) {
+    StgSpark *spark = (StgSpark *)entry; /* the table passes the spark entry */
+    u32 table_value;
     u32 *packet;
 
-    if (p->phase < 2) {
-        id = D_8011AF44[p->life >> 2];
+    if (spark->phase < 2) {
+        table_value = D_8011AF44[spark->life >> 2];
         packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-        packet[1] = color - p->step * 0x10101;
-        packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
-        /* Carry Q1 (user 2026-11-11): p may alias packet. The asm loads fE before
+        packet[1] = color - spark->step * 0x10101;
+        /* NEEDED: fA is unsigned in the packed low half; without (u16), one listing line differs. */
+        packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
+        /* Carry Q1 (user 2026-11-11): spark may alias packet. The asm loads fE before
          * packet[3/5/7/9]; a later may-alias load cannot move above those stores. */
-        packet[4] = p->fE;
-        packet[3] = id | 0x3D480000;
-        packet[5] = (id + 0x1F) | 0x2E0000;
-        packet[7] = id | 0x1F00;
-        packet[9] = (id + 0x1F) | 0x1F00;
+        packet[4] = spark->fE;
+        packet[3] = table_value | 0x3D480000;
+        packet[5] = (table_value + 0x1F) | 0x2E0000;
+        packet[7] = table_value | 0x1F00;
+        packet[9] = (table_value + 0x1F) | 0x1F00;
         /* Carry Q1 also covers f8 before packet[8]. NEEDED: the asm lhu
          * zero-extends f8; without (u16), one listing line differs. */
-        packet[6] = (u16)p->f8;
+        packet[6] = (u16)spark->f8;
         packet[8] = 8;
     }
 }
