@@ -2120,7 +2120,7 @@ void func_8010FF58(StgRec *obj) {
     obj->f40 = obj->f28;
     *(StgPos *)((u8 *)obj + 0x5C) = *(StgPos *)((u8 *)obj + 0x54); /* PS1-layout */
     obj->f15E = 0x4210;
-    obj->f36A = (u16)rand();
+    STG_SET_BYTE_PAIR_HALF(obj->f36A, obj->f36B, rand());
     PS1_FN(StgFn, D_8013132C[obj->f09])(obj);
     if (obj->f368 & 1) {
         func_80031824((u8 *)obj);

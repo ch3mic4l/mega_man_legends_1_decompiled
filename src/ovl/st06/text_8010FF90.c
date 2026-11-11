@@ -158,7 +158,7 @@ void func_80110400(StgRec *r) {
         r->fAC = 1;
         r->f366 = 0x200;
         *(s16 *)&r->f368 = -0x301; /* PS1-layout */
-        r->f36A = 0x1400;
+        STG_SET_BYTE_PAIR(r->f36A, r->f36B, 0, 0x14);
         return;
     }
     delta = func_80031BEC((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)((u8 *)r + 0x366), /* PS1-layout */ r->f56, 0x10);

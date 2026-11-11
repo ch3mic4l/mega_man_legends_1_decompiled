@@ -287,7 +287,8 @@ typedef struct StgRec {
     s16 f364;       /* 0x364 */
     s16 f366;       /* 0x366 */
     u16 f368;       /* 0x368, unsigned for masking (lhu); st11 func_80106E04 and st0c func_801084C8 read it as (s16)r->f368 (lh) and compare it with the signed halfword at 0x328 ((s16)r->f328) */
-    u16 f36A;       /* 0x36A */
+    u8 f36A;        /* 0x36A, a flag byte in st0a/st0c/st10/st11 (masks 4, 8, 0x10); st04/st05 keep a rand() seed halfword in f36A and f36B, read with one lhu (STG_GET_BYTE_PAIR_HALF; user 2026-11-10, question 31) */
+    u8 f36B;        /* 0x36B, a counter byte in st0a/st0c/st10/st11 */
     u16 f36C;       /* 0x36C */
     u8 f36E;        /* 0x36E, a countdown byte in st0a/st0c/st10/st11; st00/st09/st14/st1a/st1d keep a heading halfword in f36E and f36F (STG_SET_BYTE_PAIR_HALF; user 2026-11-10) */
     u8 f36F;        /* 0x36F */
@@ -489,6 +490,7 @@ STATIC_ASSERT(STG_OFF(StgRec, f364) == 0x364, stgrec_off_f364);
 STATIC_ASSERT(STG_OFF(StgRec, f366) == 0x366, stgrec_off_f366);
 STATIC_ASSERT(STG_OFF(StgRec, f368) == 0x368, stgrec_off_f368);
 STATIC_ASSERT(STG_OFF(StgRec, f36A) == 0x36A, stgrec_off_f36A);
+STATIC_ASSERT(STG_OFF(StgRec, f36B) == 0x36B, stgrec_off_f36B);
 STATIC_ASSERT(STG_OFF(StgRec, f36C) == 0x36C, stgrec_off_f36C);
 STATIC_ASSERT(STG_OFF(StgRec, f385) == 0x385, stgrec_off_f385);
 STATIC_ASSERT(STG_OFF(StgRec, f387) == 0x387, stgrec_off_f387);

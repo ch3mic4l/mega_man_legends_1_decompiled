@@ -645,7 +645,7 @@ void func_80117490(StgRec *obj) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
-    obj->f36A = rand();
+    STG_SET_BYTE_PAIR_HALF(obj->f36A, obj->f36B, rand());
     PS1_FN(StgFn, D_8013183C[obj->f09])(obj);
     if (obj->f368 & 1) {
         obj->f09 = 0;
@@ -689,7 +689,7 @@ void func_80117608(StgRec *obj) {
         if (obj->fA7 < 0) {
             obj->fAC = 0;
             obj->state++; /* stored before the countdown, as the original orders it */
-            obj->f36C = (obj->f36A & 0x1F) + 0x10;
+            obj->f36C = (STG_GET_BYTE_PAIR_HALF(obj->f36A, obj->f36B) & 0x1F) + 0x10;
         }
         break;
     case 2:

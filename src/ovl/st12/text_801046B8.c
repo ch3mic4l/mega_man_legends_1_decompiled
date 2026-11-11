@@ -576,7 +576,7 @@ void func_80105308(StgRec *obj) {
     obj->f364 = obj->pos.x;
     obj->f366 = obj->pos.y;
     obj->f368 = obj->pos.z;
-    obj->f36A = obj->pos.w;
+    STG_SET_BYTE_PAIR_HALF(obj->f36A, obj->f36B, obj->pos.w);
     obj->f6E = 0;
     obj->fB0 = 0;
     obj->fB2 = 0;

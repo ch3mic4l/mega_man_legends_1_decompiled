@@ -738,7 +738,7 @@ void func_8010BD0C(StgRec *obj) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
-    obj->f36A = rand();
+    STG_SET_BYTE_PAIR_HALF(obj->f36A, obj->f36B, rand());
     PS1_FN(StgFn, D_80130B08[obj->f09])(obj);
     if (obj->f368 & 1) {
         obj->f09 = 0;
@@ -782,7 +782,7 @@ void func_8010BE64(StgRec *obj) {
     case 2:
         if ((s16)--obj->f36C < 0) {
             obj->f110 = 9;
-            obj->f36C = (obj->f36A & 0x3F) + 0x10;
+            obj->f36C = (STG_GET_BYTE_PAIR_HALF(obj->f36A, obj->f36B) & 0x3F) + 0x10;
             obj->state--;
         }
         break;
@@ -859,7 +859,7 @@ void func_8010BFF8(StgRec *obj) {
             obj->f36C = 5;
         } else {
             obj->f110 = 9;
-            obj->f36C = (obj->f36A & 0x1F) + 0x10;
+            obj->f36C = (STG_GET_BYTE_PAIR_HALF(obj->f36A, obj->f36B) & 0x1F) + 0x10;
         }
     }
     if (obj->fA6 != 0) {

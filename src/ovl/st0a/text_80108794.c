@@ -1864,7 +1864,7 @@ void func_8010B938(StgRec *r) {
     r->f364 = r->pos.x;
     r->f366 = r->pos.y;
     r->f368 = r->pos.z;
-    r->f36A = r->pos.w;
+    STG_SET_BYTE_PAIR_HALF(r->f36A, r->f36B, r->pos.w);
     r->f6E = 0;
     r->fB0 = 0;
     r->fB2 = 0;
