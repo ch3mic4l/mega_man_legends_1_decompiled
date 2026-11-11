@@ -206,6 +206,26 @@ One cause (R14) is left as a proposed task. The other stops are K1 and K2 again.
     - If it is zero there too, this is a card artifact like K1/K2: the forged save is in an area the game loads no message data for.
       The PC may still want the 2 MB KSEG0 mirror for such reads, a `ps1_to_host` design question (`docs/pc-port.md`).
     - If Redux has the data, a PC loader path misses the area's message file. That is a real bug to trace from the area load.
+  - **Answer (m7-gpures2 item 0, 2026-11-11): a card artifact.** The w26a13, w26a12 and w26a0 cards were continued on Redux
+    (black box, `-interpreter -softgpu`, the Continue presses above, the jev probe's RAM watch every 100 passes) and on the PC (gdb at
+    pass 5,600):
+
+    | card | Redux, 0x80153000 at pass 5,600 | PC, same pass |
+    |---|---|---|
+    | stage 26 area 13 | no message data: the words `8410 8410 ...`, unchanged from pass 10 | all zero |
+    | stage 26 area 12 | the same as area 13 | all zero |
+    | stage 26 area 0 (control) | the message table `01D2 01EA 0256 030B ...`, from pass 5,200 | the same table |
+
+    Neither side loads message data for areas 12 and 13 from this card, so the empty data is a forged-card artifact like K1/K2.
+    The bytes left there differ: Redux keeps `8410` words that are there from its first samples at pass 10, before the game writes
+    anything. The one CPU store Redux logs there (write watch, passes 0-4,000) runs at pc 0x8004F858 before the game's first
+    frame, when that RAM still holds the BIOS shell's code. So it is most likely boot residue of the real BIOS, which the PC's BIOS
+    HLE does not reproduce (not proven). On Redux the parser therefore meets byte 0x84 at once and takes another path. The PC's
+    path to `Moji_draw_89_color` cannot happen on the PS1 with this card.
+  - **The 8 MB mirror (applied, m7-gpures2).** Independently of the card, `ps1_to_host` now maps the RAM mirrors through the first
+    8 MB (`docs/pc-port.md`, "Address translation"). The R14 read is `PS1_P(u8, slot->draw)[1]`, a host pointer stepped past
+    the image, not an address translated at 0x80200000, so the mirror alone does not change R14 (by reading the code; the run was not repeated). Changing
+    that game C to translate `slot->draw + 1` is left out: it is a MATCHING function, and the state cannot happen on the PS1 (above).
 - **K1, K2.** As in the first sweep. This build reports K1 as `ps1_to_host: address 0x87654321` and K2 as `pc_ps1_fn: R4`.
 
 ### Before and after
@@ -223,3 +243,153 @@ had master's R1 patch, applied temporarily so the stage 23 runs get past R1.
 
 As above, plus `--press-file presses/<run>.txt --frames 25400 --jev-step 100`. The generator is described in "Method". The cards and
 press scripts stay local or on the farm, and are never committed.
+
+## Story cards (m7-sanstory1)
+
+Task m7-sanstory1 r1 (lane swfix, 2026-11-11). The sanplay1 sweep started every stage from a forged **stage** card: chapter 0, no
+story flags, no items, so most of the story state never ran. This sweep plays the same way from lane3's **story cards**: the four story
+points m7-ahead1 used, each with the player placed at every area entry of its stage.
+
+**Summary.** All 48 runs reach the frame bound. They give one new distinct report (two sites), a UBSan array bound in st1a, fixed here
+byte-identically. No ASan report, no LeakSanitizer report, no hang, no assert, no `ps1_to_host` or `pc_ps1_fn` stop. The sanplay1
+reports R4-R13 and R16, fixed earlier on this branch, did not come back. m7-ahead2's later story points were not available yet.
+
+### Method
+
+- **Cards.** lane3's `tools/pc/story_card.py` (lane3 `7d8a02cd6`, read-only scratch worktree, removed afterwards) applied to
+  sanplay1's area cards: `--chapter N` only, no flags, as ahead1. The stage, area and point stay those of the area card
+  (`docs/pc-stagecards.md`). The area-0 cards are byte-identical to ahead1's four verified cards.
+
+  | story point | stage / chapter | areas | runs |
+  |---|---|---|---|
+  | Cardon | 14 / 3 | 0, 1, 2 | 6 |
+  | Lake Jyun | 13 / 4 | 0, 1, 4 | 6 |
+  | Clozer Sub-Gate | 10 / 6 | 0 | 2 |
+  | Main Gate | 26 / 8 | 0-16 | 34 |
+
+- **Program and input.** As sanplay1: the sanitizer `pc_game` of swfix `6c7e61a83`, built on the farm with UBSan recovering (scratch
+  copy only), the six Continue presses, then sanplay1's seeded press generator for passes 5,400 to 25,399. Seeds `1000 * s + n`,
+  s = 3, 4 (new seeds, not sanplay1's) and n = 1..24, the card's place in the list.
+- **Where it ran.** One 8-core farm job, 48 runs in 6 min 57 s.
+
+### Results
+
+| story point | runs | bound | health 0 | sub-screen | stage changed | reports |
+|---|---|---|---|---|---|---|
+| Cardon | 6 | 6 | 4 | 6 | 4 (one door to stage 12; three only after health 0) | - |
+| Lake Jyun | 6 | 6 | 0 | 6 | 3 (doors to stages 8 and 11) | - |
+| Clozer Sub-Gate | 2 | 2 | 0 | 2 | 2 (to stage 17) | - |
+| Main Gate | 34 | 34 | 17 | 34 | 18 (17 after health 0, one door to stage 18) | area 2, both seeds: S1 |
+
+In Main Gate areas 10 to 16 the play stays in states 3 and 4 (no fight, no door) in both seeds.
+
+### S1: UBSan index 11 out of bounds for `SVECTOR [11]` (fixed)
+
+- **Where.** st1a `func_80123260` ← `func_80123154` ← `func_80017210`, `src/ovl/st1a/text_8011C870.c` 3281 and 3282 (`6c7e61a83`): the
+  x and z reads of `PS1_P(StgRec, part->fF0)->f180[part->f0D]`. Main Gate area 2 at chapter 8, both seeds; seed 3 between passes
+  9,200 and 9,300, in a fight (health 16, lock-on fire). The chapter-0 card of the same area (sanplay1) never reached it.
+- **Cause.** The function steps one part of a multi-part object. The part's index f0D picks an 8-byte vector of the owner's table at
+  +0x180, and this owner kind has more parts than StgRec's `f180[11]` declares (the function's own comment has parts from 8 up). Part 11
+  reads +0x1D8, inside the same owner record: the PS1 reads the same bytes, so this is a C bound only, not a behaviour difference.
+- **Fix (`9a910db30`).** A view `StgPartOwner` (a 0x180-byte head and an open `SVECTOR vec[0]` table, the GNU form cc1 2.7.2
+  accepts) for the three reads of the owner's table. MATCH, `make check` byte-identical. A `u32 + 0x180` form flipped one `addu`.
+  StgRec's own `f180[11]` stays: per-kind record types are post-1.0 work.
+- **After.** A farm sanitizer build of `9a910db30` (UBSan recovering) ran all 48 runs again in one job (7 min 3 s): all reach the
+  bound with no report, and every run's state log (`--jev-log`, every 100 passes) is byte-identical to the run before the fix.
+
+### How to reproduce
+
+As sanplay1, with the story cards above and `--card1 <story card>`. The cards, press scripts and logs stay local or on the farm, and
+are never committed.
+
+## Route (m7-sanroute1)
+
+Task m7-sanroute1 r1 (lane swfix, 2026-11-11). sanplay1 and sanstory1 played random presses from forged cards. This sweep follows the
+real playthrough route instead (`docs/pc-playthrough.md`): New Game through the first ruin, Kattelox, the city, the sub-gate, City Hall,
+Tron and Paprika, and Roll's card, with the scenes, talks, shop, doors and story flags the route sets. It adds the game's own save and
+Continue, and death and GAME OVER, all under ASan+UBSan.
+
+**Summary.** 152 runs, about 3.6 million passes. Every run reaches its end (the save moment or the frame bound). There are **no
+sanitizer reports**: no ASan, no UBSan, no LeakSanitizer. There is no hang, no assert and no `ps1_to_host` or `pc_ps1_fn` stop.
+Every route replay ends where lane6 recorded it (the same stage, position and health), so the route plays on this tree.
+Nothing needed fixing. One open observation (O1, below) is about the title after GAME OVER. It is not a sanitizer finding.
+
+### Method
+
+- **Program.** The sanitizer `pc_game` of swfix `4b8f33fc3` (the master merge), built on the farm with UBSan recovering, as in sanplay1
+  (`pc_farm_build.py --cpus 8`, job chts7c70, PASS, gcc 13.3; the recover flag was a temporary edit, reverted after the pack). Options
+  as sanplay1: `MML_PC_MISSING=abort`, `--no-audio`, `--jev-log --jev-step 100`; UBSan `halt_on_error=0`.
+- **Route files.** lane6's tip `33fb558e4` (read-only scratch worktree, removed afterwards), because master does not have the route past
+  the city yet. There are 15 files, and each is a prefix of the next (area2 ⊂ barrier ⊂ area3 ⊂ kattelox ⊂ {citygate, stage12,
+  stage4 ⊂ northgate ⊂ subgate ⊂ husband ⊂ uptown ⊂ cityhall ⊂ mayor}), except `flutter2`, which ends mayor's walk its own way.
+  Master's `pc_play_savepoint.press` and `pc_play_savepoint_load.press` were used too.
+- **Phase A, the route.** Each file was replayed from New Game, and at its documented end pass (the milestone) `--save-at pass:P 0`
+  saved a card of the live state. There were also `pc_play_death.press` (to the title after GAME OVER, 7,000 passes) and the
+  save-point card (`pc_play_citygate.press` saved at pass 26,560 by the support car, as m7-pcsave1). 16 runs in one 8-core job
+  (ci72xqq0), 5 min 28 s.
+- **Phase B, play from each milestone.** For each of the 14 milestone cards: the six Continue presses, then 5,000 passes of sanplay1's
+  seeded random play (passes 5,400 to 10,399), seeds `1000*s + n` with s = 5, 6. Also:
+  - The game's own save: `pc_play_savepoint.press` on the save-point card, writing file 2.
+  - Two death runs: `pc_play_death.press`, then the flutter2 card in slot 1 and random play from pass 11,800.
+  - lane3's m7-ahead2 cards (below), 20,000 passes each, as sanstory1.
+
+  125 runs in one job (cifoq5gx, with phase C), 15 min 42 s.
+- **Phase C, save and Continue.** `pc_play_savepoint_load.press`: Continue from file 2, then save file 3. Plus two runs with 5,000
+  passes of random play after it (seeds 5021, 6021).
+- **Phase D, death.** `pc_play_death.press` with four milestone cards in slot 1 (flutter2, mayor, husband, kattelox), then 15,000
+  passes of random play from the title after GAME OVER, seeds s = 9, 10. 8 runs (cj7sru8e), 74 s.
+- **ahead2 cards.** lane3's m7-ahead2 r1 report and cards existed, but the task was still open (no commits). Its forged cards in lane3's
+  `build/pc/ahead/m7-ahead2-r1/` (cases v2 to v9) were used. Story points that sanstory1 already played (14/3, 13/4, 10/6, 26/8) were
+  dropped, leaving one card per stage, area and chapter: 47 cards, two seeds each (s = 7, 8).
+
+### Results
+
+| part | runs | passes each | end reached | reports | what the play reached |
+|---|---|---|---|---|---|
+| A: route replays to each milestone | 14 | 4,350 - 90,850 | 14 saves | - | every end pose = lane6's (e.g. flutter2 (6274, -1, 20746) in stage 3, hp 56, pass 90,850) |
+| A: death | 1 | 7,000 | bound | - | hp 0, GAME OVER (state 9), attract at 3,829, title at 6,453 |
+| A: save-point card | 1 | 26,560 | save | - | stage 3 by the support car |
+| B: milestones x 2 seeds | 28 | 10,400 | 28 bound | - | each Continue loads its own stage (0, 3, 4, 5, 6, 9, 12); 2 stage changes, 3 deaths (area3 x2, subgate s5) |
+| B: save (file 2) | 1 | 12,500 | bound | - | SUPPORT screen (state 5), save |
+| B: death, then play | 2 | 16,800 | bound | - | s5: Continue from the flutter2 card on the second title (stage 3 at pass 13,553), then play; s6: New Game |
+| C: Continue file 2, save file 3 | 3 | 15,000 / 20,000 | bound | - | Continue, state 5, save; then play in stage 3 |
+| D: death, then play | 8 | 21,500 | bound | - | each one: a New Game from the first title after GAME OVER, then play in stage 0 |
+| B: ahead2 story points | 94 | 25,400 | 94 bound | - | below |
+
+The cards after the saves are valid (`tools/pc/savesum_check.py`): the save-point card holds DASH00, after phase B DASH00-01, after
+phase C DASH00-02, all sealed correctly (as in m7-pcsave1).
+
+| ahead2 story point (stage / chapter) | areas | runs | bound | health 0 | sub-screen | stage changed |
+|---|---|---|---|---|---|---|
+| 11 / 5 | 2 | 4 | 4 | 2 | 4 | 2 |
+| 11 / 6 | 8 | 16 | 16 | 0 | 16 | 0 |
+| 12 / 3 | 4 | 8 | 8 | 2 | 8 | 2 |
+| 17 / 6 | 1 | 2 | 2 | 0 | 2 | 0 |
+| 19 / 7 | 14 | 28 | 28 | 9 | 28 | 9 |
+| 20 / 6 | 5 | 10 | 10 | 8 | 10 | 7 |
+| 26 / 9, 10, 11 | 10 | 20 | 20 | 4 | 20 | 4 |
+| 29 / 9, 10 | 2 | 4 | 4 | 4 | 4 | 4 |
+| 30 / 11 | 1 | 2 | 2 | 0 | 0 | 2 |
+
+None of these runs stopped or reported. The forged-card artifacts K1 and K2 (stage 6 area 5, stage 18) are not in these card sets.
+
+### O1: the first title after GAME OVER (open, not a sanitizer finding)
+
+After `pc_play_death.press`, the game goes from GAME OVER to the attract demo (pass 3,829) and then to the title (pass 6,453, stage 1
+window 0x14). On this first title:
+- START at pass 6,560, 6,895 (`cd:32+400`), 7,000 or 7,500 does not open the menu. Pictures 150 to 400 passes later still show
+  "PRESS START BUTTON".
+- A CROSS starts a New Game at once. The title goes to the attract demo about 1,500 passes after it appears. The boot title stays up
+  for over 3,000 passes.
+- On the second title, after one more attract cycle, the random presses of seed 5 reached Continue (START, DOWN 101 passes later,
+  CROSS 23 after that). That run is the one death → GAME OVER → Continue in this sweep.
+
+Whether the original behaves the same way is not known: no Redux run was made. The proposed check (size S) runs `pc_play_death.press`
+on Redux with START at pass 7,000 and compares the title's response. `pc_play_death.press` stands still and dies, so it needs no
+closed-loop walk.
+
+### How to reproduce
+
+As sanplay1, with the press files above. The milestone cards come from `--save-at pass:P 0 --save-card NAME`. The save-point card
+comes from the `--save-entry 1 --save-pos -3306,-1,1664,1024 --save-car 3,1` options of m7-pcsave1. The cards, press scripts and logs
+stay local or on the farm, and are never committed.

@@ -3243,6 +3243,14 @@ PS1_LAYOUT(StgBlockBC, 0x4C);
  * part by 0x400 with a turn angle from the owner's entry 6), f0F bit 0x40 gives 2, and f0E bit 1 (parts below 7) or bit 0 (parts from 8 up) gives 3; each resets the state
  * counter. It runs the state handler D_8013317C[f09], with flag 0x40 copies two 16-byte entries of the owner's row (f0D << 5) + 0x240 to +0x8C and +0x9C, mirrors the position to
  * +0xAC, returns to state 0 when flag bit 0 is set and counts the block counter down. The object is unidentified, so it keeps its address name. */
+/* The owner of the parts func_80123260 steps: its +0x180 table has one 8-byte vector per part, and this owner kind has more parts
+ * than StgRec's f180[11] declares (part 11 in Main Gate area 2, m7-sanstory1). The view reads those entries with no out-of-bounds
+ * index (the same bytes; per-kind record types are post-1.0 work). */
+typedef struct StgPartOwner {
+    u8 head[0x180];
+    SVECTOR vec[0]; /* 0x180, one per part (f0D) */
+} StgPartOwner;
+PS1_LAYOUT(StgPartOwner, 0x180);
 void func_80123260(StgRec *part) {
     StgBlockBC *blk;
     StgRec *own;
@@ -3258,7 +3266,7 @@ void func_80123260(StgRec *part) {
     part->fBE = rand();
     if (blk->flags & 0x40) {
         if (blk->flags & 0x10) {
-            part->pos = *(StgPos *)&PS1_P(StgRec, part->fF0)->f180[part->f0D];
+            part->pos = *(StgPos *)&PS1_P(StgPartOwner, part->fF0)->vec[part->f0D];
             ((StgMove *)part)->fix.x = (u32)part->pos.x << 16;
             ((StgMove *)part)->fix.y = (u32)part->pos.y << 16;
             ((StgMove *)part)->fix.z = (u32)part->pos.z << 16;
@@ -3278,8 +3286,8 @@ void func_80123260(StgRec *part) {
                 }
             }
         } else {
-            part->pos.x = PS1_P(StgRec, part->fF0)->f180[part->f0D].vx;
-            part->pos.z = PS1_P(StgRec, part->fF0)->f180[part->f0D].vz;
+            part->pos.x = PS1_P(StgPartOwner, part->fF0)->vec[part->f0D].vx;
+            part->pos.z = PS1_P(StgPartOwner, part->fF0)->vec[part->f0D].vz;
             ((StgMove *)part)->fix.x = (u32)part->pos.x << 16;
             ((StgMove *)part)->fix.z = (u32)part->pos.z << 16;
         }

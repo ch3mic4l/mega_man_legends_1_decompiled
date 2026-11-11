@@ -47,17 +47,18 @@ void *ps1_to_host(u32 addr) {
     if (addr == 0) {
         return NULL;
     }
-    /* KSEG0 (cached) and KSEG1 (uncached) are two views of the same RAM. KUSEG is not accepted: see pc-port.md. */
-    if (addr - PS1_KSEG0_BASE < PS1_RAM_SIZE) {
+    /* KSEG0 (cached) and KSEG1 (uncached) are two views of the same RAM, each with the RAM mirrored four times through its first 8 MB
+     * (PS1_RAM_MIRROR_SIZE, psx-spx). Past 8 MB is fatal. KUSEG is not accepted: see pc-port.md. */
+    if (addr - PS1_KSEG0_BASE < PS1_RAM_MIRROR_SIZE) {
         return ps1ram + (addr & PS1_RAM_MASK);
     }
-    if (addr - PS1_KSEG1_BASE < PS1_RAM_SIZE) {
+    if (addr - PS1_KSEG1_BASE < PS1_RAM_MIRROR_SIZE) {
         return ps1ram + (addr & PS1_RAM_MASK);
     }
     if (addr - PS1_SCRATCH_BASE < PS1_SCRATCH_SIZE) {
         return g_scratch + (addr - PS1_SCRATCH_BASE);
     }
-    ps1_fatal("ps1_to_host: address 0x%08x is not in PS1 RAM (KSEG0/KSEG1) or the scratchpad", addr);
+    ps1_fatal("ps1_to_host: address 0x%08x is not in PS1 RAM (KSEG0/KSEG1, 8 MB with the mirrors) or the scratchpad", addr);
 }
 
 /* PS1_P_LOW: an address the original follows without a null test. 0 and the rest of the KUSEG RAM mirror (below PS1_RAM_SIZE: a cursor
