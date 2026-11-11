@@ -222,3 +222,56 @@ def test_cli_decode_and_plan(tmp_path, capsys):
     legs = json.loads(capsys.readouterr().out)
     assert legs[0] == {"x": 1, "z": 2} and legs[-1]["yaw"] == 1024 and legs[-1]["arrive"] == [1, 3]
     assert dr.main(["plan", str(tmp_path / "d.json"), "--area", "5", "--door", "0"]) == 2
+
+
+def test_walker_no_gain_steers_round():
+    """Moving (more than 8 units a step) but no nearer to the point over 8 steps: a steered way round, jump first, then 4 steps."""
+    w = dr.Walker([{"x": 0, "z": -5000}], fight=False)
+    out = [w(st(p, x=(p % 2) * 20, z=0)) for p in range(1, 10)]
+    assert out[:8] == ["A UP 6"] * 8
+    assert out[8].endswith("+CROSS 6") and "UP" not in out[8]          # turned 70 degrees: sideways, not straight on
+    way = out[8][2:-len("+CROSS 6")]
+    rest = [w(st(p, x=(p % 2) * 20, z=0)) for p in range(10, 15)]
+    assert rest == [f"A {way} 6"] * 5                                    # the jump's follow-up, then the 4-step way round
+
+
+def test_walker_through_walks_in_until_arrival():
+    leg = {"x": 0, "z": 0, "r": 100000, "act": "THROUGH", "to": [0, -1000], "arrive": [0, 9000], "n": 5, "door": [0, 1]}
+    w = dr.Walker([leg], fight=False)
+    assert w(st(1, yaw=0)) == "A UP 6"                 # toward the point past the door
+    assert w(st(2, z=9100)) == "A - 4"                 # moved to the destination: an arrival
+    assert w.arrived == [(0, 2)] and w(st(3, z=9100)) == "Q route done"
+    give_up = dr.Walker([dict(leg, n=2)], fight=False)
+    assert [give_up(st(p)) for p in range(1, 4)] == ["A UP 6", "A UP 6", "Q door [0, 1] did not transfer"]
+
+
+def test_walker_fight_cycles_and_ends_on_a_jump():
+    w = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "FIGHT", "n": 3}])
+    assert [w(st(p)) for p in range(1, 5)] == ["A R2+SQUARE+LEFT 6", "A R2+LEFT 6", "A R2+SQUARE+LEFT 6", "A - 4"]
+    j = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "FIGHT", "seq": ["R2 4"]}])
+    assert j(st(1)) == "A R2 4"
+    assert j(st(2, x=5000)) == "A - 4" and j.arrived == [(0, 2)]
+
+
+def test_walker_kite_fires_far_runs_near_and_ends_on_the_kill():
+    leg = {"x": 0, "z": 0, "r": 100000, "act": "KITE", "near": 900, "turn": 700, "n": 100}
+    w = dr.Walker([leg])
+    assert w(st(1)) == "A - 4"                                              # no life bar yet
+    far = dict(foe=500, fx=0, fz=-2000)
+    assert w(st(2, yaw=0, **far)) == "A R2 4" and w(st(3, yaw=0, **far)) == "A R2+SQUARE 4"
+    near = dict(foe=500, fx=0, fz=-500)
+    assert w(st(4, yaw=0, **near)) == "A DOWN+RIGHT 6"                      # away from the foe (+z), turned to one side
+    assert w(st(5, yaw=0, **near)) == "A DOWN+RIGHT 6"
+    assert w(st(6, yaw=0, **near)) == "A DOWN+LEFT 6"                       # no move twice: the other side
+    assert w(st(7, foe=0, fx=0, fz=-500)) == "A - 4"                        # life 0: the leg is won
+    assert w(st(8)) == "Q route done"
+
+
+def test_walker_kite_skips_the_hit_burst_and_logs_the_foe():
+    import io
+    buf = io.StringIO()
+    w = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "KITE"}], log=buf)
+    near = dict(foe=300, fx=0, fz=-500, fm=0x102)
+    w(st(1, yaw=0, **near))
+    assert w(st(2, yaw=0, hp=70, **near)).startswith("A DOWN")              # a hit: the leg keeps running, no R2 burst
+    assert "foe=300 fx=0 fz=-500 fm=0x102" in buf.getvalue()
