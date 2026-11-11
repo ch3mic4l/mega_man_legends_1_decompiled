@@ -5,12 +5,117 @@
 #include "clock.h"
 #include "sound_clock.h"
 #include "hooks.h"
+#include "jev_link.h"
+#include "pad_script.h"
+#include "startscr.h"
+#include "cd_image.h"
+#include <errno.h>
+#include <fcntl.h>
+#include <poll.h>
+#include <sys/socket.h>
+#include <unistd.h>
 #include <malloc.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
 
 extern s8 Game_stage;
+extern u16 D_80098910;
+enum { CORE, FRONTEND, CD_READ, IO_READ, IO_WRITE, PRESENT, CONTROL, PHASES };
+static const char *names[] = {"core", "frontend", "cd_read", "read", "write", "present", "control"};
+static uint64_t wall[PHASES], cpu_time[PHASES], stamp, cpu_stamp, runqueue0;
+static int phase, schedfd = -1;
+static _Thread_local int observe_thread;
+static uint64_t ns(clockid_t id) {
+    struct timespec t;
+    clock_gettime(id, &t);
+    return (uint64_t)t.tv_sec * 1000000000ULL + t.tv_nsec;
+}
+static int enter(int next) {
+    int old = phase;
+    uint64_t w = ns(CLOCK_MONOTONIC), c = ns(CLOCK_THREAD_CPUTIME_ID);
+    if (stamp) { wall[old] += w-stamp; cpu_time[old] += c-cpu_stamp; }
+    stamp = w; cpu_stamp = c; phase = next;
+    return old;
+}
+static uint64_t runqueue(void) {
+    char text[160]; unsigned long long running, waiting;
+    if (schedfd == -1) schedfd = open("/proc/thread-self/schedstat", O_RDONLY | O_CLOEXEC);
+    ssize_t n = schedfd < 0 ? -1 : pread(schedfd, text, sizeof(text)-1, 0);
+    if (n < 0) return 0;
+    text[n] = 0;
+    return sscanf(text, "%llu %llu", &running, &waiting) == 2 ? waiting : 0;
+}
+static PcVblankObserver frontend;
+static void observe_frontend(u32 vblank) {
+    int old = enter(FRONTEND);
+    if (frontend) frontend(vblank);
+    enter(old);
+}
+PcVblankObserver __real_pc_clock_set_vblank_observer(PcVblankObserver);
+PcVblankObserver __wrap_pc_clock_set_vblank_observer(PcVblankObserver fn) {
+    PcVblankObserver old = frontend;
+    frontend = fn;
+    __real_pc_clock_set_vblank_observer(fn ? observe_frontend : NULL);
+    return old;
+}
+int __real_pc_cd_image_read(PcCdImage *, s32, u8 *, char *, size_t);
+int __wrap_pc_cd_image_read(PcCdImage *image, s32 lba, u8 *out, char *err, size_t n) {
+    int old = enter(CD_READ);
+    int result = __real_pc_cd_image_read(image, lba, out, err, n);
+    enter(old);
+    return result;
+}
+void __real_pc_cardhost_flush(void);
+void __wrap_pc_cardhost_flush(void) {
+    int old = enter(IO_WRITE);
+    __real_pc_cardhost_flush();
+    enter(old);
+}
+/* Only the game thread contributes. SDL helper threads must not touch these
+ * counters. Low-level calls catch the host card's internal flush_dirty path,
+ * which does not call the public pc_cardhost_flush entry point. */
+#define IO_WRAP(type, name, params, args, category) \
+    type __real_##name params; \
+    type __wrap_##name params { \
+        if (!observe_thread) return __real_##name args; \
+        int old = enter(category); \
+        type result = __real_##name args; \
+        int saved_errno = errno; \
+        enter(old); errno = saved_errno; return result; \
+    }
+IO_WRAP(ssize_t, read, (int fd, void *p, size_t n), (fd, p, n), IO_READ)
+IO_WRAP(ssize_t, pread, (int fd, void *p, size_t n, off_t at), (fd, p, n, at), IO_READ)
+IO_WRAP(ssize_t, write, (int fd, const void *p, size_t n), (fd, p, n), IO_WRITE)
+IO_WRAP(ssize_t, pwrite, (int fd, const void *p, size_t n, off_t at), (fd, p, n, at), IO_WRITE)
+IO_WRAP(int, fsync, (int fd), (fd), IO_WRITE)
+IO_WRAP(int, fdatasync, (int fd), (fd), IO_WRITE)
+IO_WRAP(int, renameat, (int a, const char *p, int b, const char *q), (a, p, b, q), IO_WRITE)
+void __real_pc_jev_top(const PcPassEvent *);
+void __wrap_pc_jev_top(const PcPassEvent *ev) {
+    observe_thread = 1;
+    static int fd = -2;
+    if (fd == -2) { const char *s = getenv("SOAK_CONTROL_FD"); fd = s ? atoi(s) : -1; }
+    if (fd >= 0) {
+        int old = enter(CONTROL);
+        char state[1024], packet[1280], err[256];
+        unsigned mask, hold;
+        pc_jev_state_text(state, sizeof(state));
+        int n = snprintf(packet, sizeof(packet), "pass=%u cd=%u since=%u main=%d step=%d screen=%u %s",
+            ev->pass, ev->cd, ev->since, D_800C1B10[0], D_800C1B10[1], D_80098910, state);
+        struct pollfd p = {fd, POLLIN, 0};
+        if (send(fd, packet, n, MSG_NOSIGNAL) != n || poll(&p, 1, 5000) != 1) exit(2);
+        n = recv(fd, packet, sizeof(packet)-1, 0);
+        if (n <= 0) exit(2);
+        packet[n] = 0;
+        if (sscanf(packet, "%u %u", &mask, &hold) != 2 || mask > 65535 || hold > 600) exit(2);
+        if (mask && pc_pad_script_add_pass(ev->pass, mask, hold, err, sizeof(err))) {
+            fprintf(stderr, "soak input: %s\n", err); exit(2);
+        }
+        enter(old);
+    }
+    __real_pc_jev_top(ev);
+}
 static uint64_t previous_cpu;
 static FILE *logfile;
 static PcAudioOut *audio;
@@ -40,7 +145,9 @@ void __wrap_pc_audio_install(PcAudioOut *out) {
 }
 int __real_pc_video_present(PcVideo *, const u8 *, u32, u32, char *, size_t);
 int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n) {
+    int old = enter(PRESENT);
     int result = __real_pc_video_present(v, rgb, w, h, err, n);
+    enter(old);
     PcVideoTiming t = pc_video_timing(v);
     uint64_t now = t.present_ns;
     struct timespec cpu;
@@ -57,6 +164,13 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
             fprintf(stderr, "soak stall elapsed=%.6f ms=%.6f cpu_ms=%.6f draw_ms=%.6f wait_ms=%.6f pass=%u stage=%d vblank=%u\n",
                 (now-begin)/1e9, dt/1e6, (cpu_now-previous_cpu)/1e6, t.draw_ns/1e6, t.wait_ns/1e6,
                 pc_hooks_frames_completed(), (int)Game_stage, pc_clock_vblanks());
+            uint64_t rq = runqueue();
+            fprintf(stderr, "soak phases runqueue_ms=%.6f", (rq-runqueue0)/1e6);
+            for (int i = 0; i < PHASES; ++i)
+                fprintf(stderr, " %s_wall_ms=%.6f %s_cpu_ms=%.6f %s_offcpu_ms=%.6f",
+                    names[i], wall[i]/1e6, names[i], cpu_time[i]/1e6, names[i],
+                    wall[i] > cpu_time[i] ? (wall[i]-cpu_time[i])/1e6 : 0);
+            fputc('\n', stderr);
         }
         if (now - epoch >= 60000000000ULL) {
             struct mallinfo2 heap = mallinfo2();
@@ -76,5 +190,8 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
         }
     }
     previous = now; previous_cpu = cpu_now;
+    runqueue0 = runqueue();
+    for (int i = 0; i < PHASES; ++i) wall[i] = cpu_time[i] = 0;
+    stamp = ns(CLOCK_MONOTONIC); cpu_stamp = ns(CLOCK_THREAD_CPUTIME_ID);
     return result;
 }
