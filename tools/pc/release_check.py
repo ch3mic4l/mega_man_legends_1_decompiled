@@ -1,0 +1,312 @@
+#!/usr/bin/env python3
+"""Replay the documented PC release milestones; no window, real user card, or implicit CD timing.
+
+`make release-check` builds only pc_game; --farm builds/runs it in one isolated farm job.
+Expected facts and their provenance live in config/release_milestones.yaml. Output and
+fresh cards stay in a unique build/pc/release-check directory. Exit 0 all pass, 1 failed
+milestone, 2 setup error. A new lane6 route warns until its documented expectation exists.
+"""
+import argparse
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import game_run as gr
+import pressscript
+import savesum_check
+
+CONFIG = 'config/release_milestones.yaml'
+FACTS = set('stage win x y z yaw hp gmode mode msg ask sel txt stun lock fire rand_calls area step flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag1a title'.split())
+SAMPLE = re.compile(r'^pc_game: release (.*)$', re.M)
+
+
+def load(path=ROOT / CONFIG, root=ROOT):
+    doc = yaml.safe_load(Path(path).read_text())
+    if not isinstance(doc, dict) or doc.get('version') != 1 or not doc.get('milestones'):
+        raise ValueError('expected version: 1 and nonempty milestones')
+    entries = doc['milestones']
+    if not isinstance(entries, list):
+        raise ValueError('milestones must be a list')
+    seen, routes = set(), set()
+    for e in entries:
+        name = e['id']
+        if not re.fullmatch(r'[a-z][a-z0-9_-]{0,63}', name) or name in seen:
+            raise ValueError(f'invalid/duplicate milestone id: {name}')
+        if e.get('start', 'new_game') != 'new_game' and e['start'] not in seen:
+            raise ValueError(f'{name}: card dependency must be an earlier milestone')
+        if e.get('start', 'new_game') != 'new_game':
+            parent = next(x for x in entries if x['id'] == e['start'])
+            if not parent.get('card'):
+                raise ValueError(f'{name}: dependency produces no card')
+        seen.add(name)
+        if type(e['frames']) is not int or not 1 <= e['frames'] <= 2_000_000:
+            raise ValueError(f'{name}: invalid pass bound')
+        if not e.get('evidence') or not e.get('checks') and not e.get('card') and not e.get('windows'):
+            raise ValueError(f'{name}: missing evidence or facts')
+        route_files = e.get('press_files', [e['press_file']] if e.get('press_file') else [])
+        if route_files:
+            e['_presses'] = []
+            for route in route_files:
+                if not re.fullmatch(r'config/(?:release_inputs/)?[a-zA-Z0-9_-]+\.press', route):
+                    raise ValueError(f'{name}: invalid route path')
+                routes.add(route)
+                e['_presses'].extend(pressscript.parse_script((root / route).read_text()))
+        else:
+            e['_presses'] = pressscript.parse_script('\n'.join(e.get('presses', [])))
+        if 'input_sha256' in e and hashlib.sha256(pressscript.format_script(e['_presses']).encode()).hexdigest() != e['input_sha256']:
+            raise ValueError(f'{name}: input checksum changed; review documented replay evidence')
+        if 'press_count' in e:
+            if type(e['press_count']) is not int or not 0 < e['press_count'] <= len(e['_presses']):
+                raise ValueError(f'{name}: invalid press_count')
+            e['_presses'] = e['_presses'][:e['press_count']]
+        if len({c['pass'] for c in e.get('checks', [])}) > 64:
+            raise ValueError(f'{name}: at most 64 checkpoint passes')
+        if e.get('card') and (type(e['card']['files']) is not int or not 1 <= e['card']['files'] <= 15):
+            raise ValueError(f'{name}: invalid card file count')
+        if e.get('card') and e['card'].get('generate'):
+            if type(e['card']['at']) is not int or not 1 <= e['card']['at'] <= e['frames']:
+                raise ValueError(f'{name}: invalid save pass')
+            if e['card']['at'] > e['frames'] or any(c['pass'] >= e['card']['at'] for c in e.get('checks', [])):
+                raise ValueError(f'{name}: card generator exits at save; probes must precede it')
+        if any(type(w) is not int or not 19 <= w <= 49 for w in e.get('windows', [])):
+            raise ValueError(f'{name}: invalid overlay window')
+        for c in e.get('checks', []):
+            if type(c['pass']) is not int or not 1 <= c['pass'] <= e['frames'] or not c.get('evidence'):
+                raise ValueError(f'{name}: invalid checkpoint or missing provenance')
+            if not c.get('facts'):
+                raise ValueError(f'{name}: empty facts')
+            for k, v in c['facts'].items():
+                if k not in FACTS or not (type(v) is int or isinstance(v, list) and len(v) == 2 and all(type(x) is int for x in v) and v[0] <= v[1]):
+                    raise ValueError(f'{name}: invalid fact {k}={v!r}')
+    warnings = [f'route {p.relative_to(root).as_posix()} has no milestone' for p in sorted((root / 'config').glob('pc_play_*.press'))
+                if p.relative_to(root).as_posix() not in routes]
+    return doc, warnings
+
+
+def samples(text):
+    out = {}
+    for line in SAMPLE.findall(text):
+        row = dict((k, int(v)) for k, v in re.findall(r'(\w+)=(-?\d+)', line))
+        p = row.pop('pass')
+        if p in out:
+            raise ValueError(f'duplicate probe at pass {p}')
+        out[p] = row
+    return out
+
+
+def wrong_fact(checks, text):
+    got = samples(text)
+    for c in checks:
+        p = c['pass']
+        if p not in got:
+            return f'pass {p}: missing state probe'
+        for k, expected in c['facts'].items():
+            actual = got[p].get(k)
+            ok = actual is not None and (expected[0] <= actual <= expected[1] if isinstance(expected, list) else actual == expected)
+            if not ok:
+                return f'pass {p}: {k}={actual}, expected {expected}'
+    return None
+
+
+def card_error(path, count):
+    if not path.is_file():
+        return 'card was not written'
+    rows = savesum_check.check_card(path.read_bytes())
+    names = {n for n, _ in rows}
+    expected = {f'BASLUS-00603-DASH{i:02d}' for i in range(count)}
+    if names != expected:
+        return f'card entries {sorted(names)}, expected {sorted(expected)}'
+    for n, wrong in rows:
+        if wrong:
+            return f'{n}: invalid save seal'
+    return None
+
+
+def command(e, a, work, cards, root=ROOT):
+    script = work / (e['id'] + '.press')
+    script.write_text(pressscript.format_script(e['_presses']))
+    cmd = ['nice', '-n', '19', str(a.program), *gr.disc_args(a.cue, [], root, a.chd), '--frames', str(e['frames']),
+           '--no-audio', '--no-card2', '--press-file', str(script), '--trace-state']
+    if a.cd_timing:
+        cmd += ['--cd-timing']
+    for p in sorted({c['pass'] for c in e.get('checks', [])}):
+        cmd += ['--release-probe', str(p)]
+    card = e.get('card', {})
+    if card.get('generate'):
+        cmd += ['--save-at', f"pass:{card['at']}", '0', '--save-card', cards[e['id']].name]
+        for key in ('stage', 'entry', 'pos', 'car'):
+            if key in card:
+                cmd += [f'--save-{key}', str(card[key])]
+    elif e.get('start', 'new_game') != 'new_game':
+        source = cards[e['start']]
+        if card:
+            shutil.copyfile(source, cards[e['id']])
+            cmd += ['--card1', str(cards[e['id']])]
+        else:
+            cmd += ['--card1', str(source), '--card1-scratch']
+    else:
+        cmd += ['--no-card1']
+    return cmd
+
+
+def run_one(e, a, work, cards, guard):
+    start = time.monotonic()
+    log = work / (e['id'] + '.log')
+    env = {**os.environ, 'SDL_VIDEODRIVER': 'dummy', 'SDL_AUDIODRIVER': 'dummy', 'MML_PC_MISSING': 'abort'}
+    why = None
+    try:
+        cmd = command(e, a, work, cards)
+        with log.open('wb') as out:
+            proc = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
+            timed_out = False
+            try:
+                while proc.poll() is None and guard.signum is None:
+                    if time.monotonic() - start >= a.timeout:
+                        timed_out = True
+                        break
+                    time.sleep(0.05)
+            finally:
+                gr.stop_group(proc.pid, 0.3, guard)
+                proc.wait(timeout=5)
+        if timed_out or guard.signum is not None:
+            raise ValueError('replay timed out' if timed_out else 'cancelled')
+        text = log.read_text(errors='replace')
+        if proc.returncode:
+            why = f'process exit {proc.returncode}: ' + next((s for s in reversed(text.splitlines()) if 'setup error' in s or 'pc_missing_' in s or 'ps1:' in s), 'see log')
+        elif e.get('card', {}).get('generate'):
+            if not re.search(r'^pc_game: saved .* result 0', text, re.M):
+                why = 'save did not succeed'
+        elif f'pc_game: frames {e["frames"]} reached' not in text.splitlines():
+            why = 'pass bound was not reached'
+        if not why:
+            # Count actual down events, not releases, and require every recorded press.
+            down = re.findall(r'^pc_game: press (\d+) .* down at pass=', text, re.M)
+            if set(map(int, down)) != set(range(1, len(e['_presses']) + 1)):
+                why = f'{len(set(down))}/{len(e["_presses"])} presses went down'
+        if not why:
+            seen = {int(w, 16) for w in re.findall(r'^pc_game: state at .* window=0x([0-9a-f]+)$', text, re.M)}
+            missing = set(e.get('windows', [])) - seen
+            if missing:
+                why = f'overlay window(s) never loaded: {sorted(missing)}'
+        if not why:
+            why = wrong_fact(e.get('checks', []), text)
+        if not why and e.get('card'):
+            why = card_error(cards[e['id']], e['card']['files'])
+    except (OSError, ValueError, gr.SetupError) as exc:
+        why = str(exc)
+    return {'id': e['id'], 'pass': not why, 'detail': why or 'all facts', 'seconds': round(time.monotonic() - start, 3), 'log': str(log.relative_to(ROOT))}
+
+
+def revision():
+    packed = os.environ.get('MML_RELEASE_REVISION', '')
+    if re.fullmatch(r'[0-9a-f]{40}', packed):
+        return packed
+    return subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+
+
+def run_local(doc, a):
+    workbase = ROOT / 'build/pc/release-check'
+    workbase.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix='run-', dir=workbase))
+    token = work.name
+    carddir = ROOT / 'build/pc/cards'
+    carddir.mkdir(parents=True, exist_ok=True)
+    cards = {e['id']: carddir / f'release-{token}-{e["id"]}.mcd' for e in doc['milestones'] if e.get('card')}
+    results, pending = {}, list(doc['milestones'])
+    started = time.monotonic()
+    # A completed producer unlocks its consumers immediately, including while long-play runs.
+    with gr.smoke.terminate_guard() as guard, ThreadPoolExecutor(max_workers=a.jobs) as pool:
+        active = {}
+        while pending or active:
+            if guard.signum is not None:
+                for f in active:
+                    f.result()  # each worker stops and reaps its own process group
+                guard.check()
+            ready = [e for e in pending if e.get('start', 'new_game') == 'new_game' or e['start'] in results]
+            ready.sort(key=lambda e: e['id'] != 'long-play')
+            for e in ready[:max(0, a.jobs - len(active))]:
+                pending.remove(e)
+                parent = results.get(e.get('start'))
+                if parent and not parent['pass']:
+                    r = {'id': e['id'], 'pass': False, 'detail': f'dependency {parent["id"]} failed', 'seconds': 0, 'log': ''}
+                    results[e['id']] = r
+                    print(f'release-check: FAIL {r["id"]}: {r["detail"]} (0.000s)', flush=True)
+                else:
+                    active[pool.submit(run_one, e, a, work, cards, guard)] = e
+            if not active:
+                if pending and not ready:
+                    raise ValueError('card dependency cycle')
+                continue
+            done, _ = wait(active, timeout=0.1, return_when=FIRST_COMPLETED)
+            for f in done:
+                e = active.pop(f)
+                r = results[e['id']] = f.result()
+                print(f'release-check: {"PASS" if r["pass"] else "FAIL"} {r["id"]}: {r["detail"]} ({r["seconds"]:.3f}s)', flush=True)
+        guard.check()
+    wall = time.monotonic() - started
+    rows = [results[e['id']] for e in doc['milestones']]
+    passed = sum(r['pass'] for r in rows)
+    summary = f'release-check: {"PASS" if passed == len(rows) else "FAIL"} ({passed}/{len(rows)} milestones; {wall:.3f}s wall; cd-timing={"on" if a.cd_timing else "off"})'
+    report = {'results': rows, 'seconds': round(wall, 3), 'summary': summary, 'revision': revision(), 'cd_timing': a.cd_timing}
+    (work / 'results.json').write_text(json.dumps(report, indent=2) + '\n')
+    print(summary, flush=True)
+    print(f'release-check: evidence {work.relative_to(ROOT)}/results.json', flush=True)
+    return 0 if passed == len(rows) else 1
+
+
+def build():
+    subprocess.run([sys.executable, 'tools/pc/configure_pc.py'], cwd=ROOT, check=True)
+    subprocess.run(['nice', '-n', '19', 'ninja', '-f', 'build/pc/build.ninja', '-j8', 'build/pc/pc_game'], cwd=ROOT, check=True)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--config', type=Path, default=ROOT / CONFIG)
+    ap.add_argument('--program', type=Path, default=ROOT / 'build/pc/pc_game')
+    ap.add_argument('--jobs', type=int, default=8, help='parallel replays, 1..8')
+    ap.add_argument('--timeout', type=float, default=1800, help='wall seconds per replay')
+    ap.add_argument('--cd-timing', action='store_true', help='enable the game CD timing model (default off)')
+    ap.add_argument('--no-build', action='store_true')
+    ap.add_argument('--farm', action='store_true', help='one isolated farm job, including the minimal game build')
+    disc = ap.add_mutually_exclusive_group()
+    disc.add_argument('--cue')
+    disc.add_argument('--chd')
+    a = ap.parse_args(argv)
+    if not 1 <= a.jobs <= 8 or not 0 < a.timeout <= 14400:
+        ap.error('--jobs must be 1..8, --timeout in (0,14400]')
+    if a.farm and a.program != ROOT / 'build/pc/pc_game':
+        ap.error('--farm builds its own pc_game; --program is local only')
+    try:
+        doc, warnings = load(a.config, ROOT)
+        for warning in warnings:
+            print(f'release-check: WARN {warning}', flush=True)
+        if a.farm:
+            import release_farm
+            return release_farm.run(a, doc)
+        if not a.no_build:
+            build()
+        if not a.program.is_file():
+            raise ValueError('pc_game missing; run without --no-build')
+        return run_local(doc, a)
+    except gr.smoke.Terminated:
+        print('release-check: cancelled; replay process groups stopped', file=sys.stderr)
+        return 130
+    except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError, subprocess.CalledProcessError, gr.SetupError) as exc:
+        print(f'release-check: setup error: {exc}', file=sys.stderr)
+        return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main())
