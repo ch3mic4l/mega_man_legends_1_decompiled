@@ -1798,10 +1798,8 @@ void func_80109028(StgRec *obj) {
 /* Steps f56 from the player/object positions in states 0 and 1; state 0 also
  * sets animation 1 and clears record f350. A zero low-halfword step sets sub
  * flag mask 0x01. The stage object's identity is unknown, so its name stays. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801090AC(StgRec *record) {
-    StgSub *sub = &record->sub;
+    StgSub *sub = &record->sub; /* D7 R2 (2026-11-11): a real member of its own type, set here and used once (flags) after func_80031BEC; the asm forms this address at the top (addiu s1, s0, 0x348) */
     s32 turn_step;
 
     switch (record->state) {
@@ -1826,9 +1824,6 @@ void func_801090AC(StgRec *record) {
     }
     record->f56 = (record->f56 + turn_step) & 0xFFF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801090AC);
-#endif
 
 /* Switch on state, with fallthrough. 0: sub f4 = 0xF (sub = the block at +0x348), fAC = 0x30,
  * state = 1, f350 = 0, and falls into 1 in the same call. 1: f4 -= 1; while (s16)f4 >= 0 it

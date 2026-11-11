@@ -252,12 +252,13 @@ void func_8010A574(StgRec *rec, s32 unused) {
 
 extern u32 D_8008CE74;
 
-/* The device `s2 = (...)arg0 + 0x308` (taken early for a saved register) is needed for the bytes: the plain form (address at its use, `arg0 + 0x30C`) is 21 differing lines and 344 B against 352 B, so this copy stays FUNCTIONAL (the devicelint ruling, keeping the device C). */
-#ifdef NON_MATCHING
-void func_8010A68C(u8 *h) {
+/* A timed step handler (state byte +9). 0 runs func_80109FA0 and animation 0; 1 waits until the player is bound to the record and func_8010AA1C answers nonzero (else releases him);
+ * 3 starts text slot 4, animation 1 and sound 0x103, then 4 releases the player and sets the counter (byte +0xA) to 1; 5 counts it down and at 0 resets to state 1 with
+ * counter 0x2D and the group word 0x048C0002. The same function as st1d func_80113788 (identical asm, F164). */
+void func_8010A68C(u8 *h) { /* u8 *: the handler table D_8011DFC4 calls it so (tablecheck); st1d's copy is called with a StgRec * */
     StgRec *rec = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *s2 = (u8 *)rec + 0x308 /* PS1-layout */;
+    StgHalves308 *grp = (StgHalves308 *)((u8 *)rec + 0x308); /* PS1-layout; D7 R1 (2026-11-11): one use, the pair store in state 5; the asm forms it once at the top (addiu a0, s0, 0x308 in the delay slot of the f09 range test) */
 
     switch (rec->f09) {
     case 0:
@@ -290,18 +291,15 @@ void func_8010A68C(u8 *h) {
         break;
     case 5:
         rec->state = rec->state - 1; /* reread below, not cached in a local: a local changes 8 lines and shrinks the function from 352 to 348 bytes */
-        if (!(rec->state & 0xFF)) {
+        if (rec->state == 0) {
             rec->f08 = 1;
             rec->f09 = 0;
             rec->state = 0x2D;
-            *(u32 *)(s2 + 4) /* PS1-layout */ = 0x048C0002;
+            STG_SET_HALF_PAIR(grp->f4, grp->f6, 2, 0x48C);
         }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010A68C);
-#endif
 
 void func_8010AAB4(StgRec *);
 s32 func_8010ABFC(StgRec *);
@@ -1042,14 +1040,12 @@ void func_8010BE3C(StgRec *h) {
  * func_80031BEC(pos, D_800B51C4, f56, f382) to f56 (mask 0xFFF), moves the record by f44 (func_8002FEA4) and counts up; at 0xB4
  * it clears the counter, sets f09 = 1 and state 0 and clears fCA bit 7 (mask 0x80). Otherwise it turns f56 the same way with
  * the halfword at +0x382 and moves by f44. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010BED8(StgRec *r) {
-    u8 *sub = (u8 *)r + 0x348; /* PS1-layout */
+    StgTail348 *tail = (StgTail348 *)((u8 *)r + 0x348); /* PS1-layout; D7 R1 (2026-11-11): one use, the f382 step of the last turn; the asm forms the base once at the top (addiu a1, s0, 0x348 in the delay slot of the f03 test) and reads +0x3A through it, with no call on that path */
 
     if (r->f03 == 2 && (*(u32 *)((u8 *)r + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
         if (r->padCB[0] < 0xB4U) {
-            r->f56 = (s16)(((u16)r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f382)) & 0xFFF);
+            r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f382)) & 0xFFF;
             func_8002FEA4((u8 *)r, (s32)r->f44, 0, 0);
             r->padCB[0]++;
             return;
@@ -1060,12 +1056,9 @@ void func_8010BED8(StgRec *r) {
         r->fCA &= 0x7F;
         return;
     }
-    r->f56 = (s16)(((u16)r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, *(s16 *)(sub + 0x3A) /* PS1-layout */)) & 0xFFF);
+    r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, tail->u38.h.f382)) & 0xFFF;
     func_8002FEA4((u8 *)r, (s32)r->f44, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010BED8);
-#endif
 
 extern u32 D_8011E04C[];
 /* An object-loop step: runs the record's per-state handler D_8011E04C[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
@@ -2507,10 +2500,8 @@ s32 func_8010F8E8(StgRec *);
  * func_8010F8E8: a negative result sets f08 = 5 and f09 = 0, a positive one f08 = 2, f09 = 0 and fAC = 0, and both return. With a result of
  * 0 and bit 5 of the sub-record's flags set, it adds the step from func_80031BEC(pos, player's pos, f56, 0x34) to the heading f56 and, when
  * fA7 is negative, sets fAC = 0 and advances f08. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E94C(StgRec *rec) {
-    StgSub *sub = &rec->sub;
+    StgSub *sub = &rec->sub; /* D7 R2 (2026-11-11): a real member of its own type, set here and used once (flags) after the calls; the asm forms this address before func_800302E4 (addiu s1, s0, 0x348) */
     s8 res; /* matching: res stays a signed byte, the conversion of the call result (an uncast s32 result changes six listing lines and shrinks the function by 8 bytes) */
     s32 next;
 
@@ -2535,16 +2526,13 @@ set_state:
     if (sub->flags & 0x20) {
         PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-        rec->f56 = (rec->f56 + (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x34)) & 0xFFF;
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x34)) & 0xFFF;
         if (rec->fA7 < 0) {
             rec->fAC = 0;
             rec->f08 += 1;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010E94C);
-#endif
 
 extern u32 D_8011E110[];
 

@@ -661,6 +661,17 @@ typedef struct {
 } StgChase348;
 PS1_LAYOUT(StgChase348, 0x14);
 
+/* The four halfwords at 0x308..0x30F (StgRec f308, f30A, f30C, f30E) as one group, as the F164 step handlers (st09 func_8010A68C,
+ * st1d func_80113788) reach it from one base held in a register (PS1-layout: offsets from 0x308; reach it as
+ * (StgHalves308 *)((u8 *)r + 0x308)). */
+typedef struct {
+    u16 f0;         /* 0x00 (StgRec f308) */
+    u16 f2;         /* 0x02 (StgRec f30A) */
+    s16 f4;         /* 0x04 (StgRec f30C) */
+    s16 f6;         /* 0x06 (StgRec f30E) */
+} StgHalves308;
+PS1_LAYOUT(StgHalves308, 8);
+
 /* StgSubTail extended through the 8-byte bearing record at +0x1C that func_80031F84 reads (PS1-layout; st0c and st10 use it). */
 typedef struct {
     u8 pad0[0x8];
