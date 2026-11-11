@@ -2083,7 +2083,6 @@ void func_80103828(ObjHdr *obj) {
 void func_80103C90(void *arg0, StgInitA *arg1, s32 arg2);
 
 /* arg1 is the address of the scene record (u16 at +8, u8 at +9, the word at +0x10 are read); the state byte f08 steps the object's animation script. */
-#ifdef NON_MATCHING
 void func_8010390C(StgRec *rec, s32 scene, StgInitA *init) {
     StgPos32Arr v;
     StgPosArr p;
@@ -2103,10 +2102,10 @@ void func_8010390C(StgRec *rec, s32 scene, StgInitA *init) {
         break;
     case 1:
         func_8002FEA4((u8 *)rec, 0x2E, 0, 0);
-        if (*(s32 *)(PS1_P(u8, scene) + 0x10) >= 0xD) { /* PS1-layout */
+        if (PS1_P(StgRec, scene)->f10 >= 0xD) { /* PS1-layout */
             rec->f56 = rec->f56 - 0x16;
         }
-        if (*(s32 *)(PS1_P(u8, scene) + 0x10) == 0x20) { /* PS1-layout */
+        if (PS1_P(StgRec, scene)->f10 == 0x20) { /* PS1-layout */
             rec->fAC = 2;
             rec->f08 = rec->f08 + 1;
         }
@@ -2120,8 +2119,8 @@ void func_8010390C(StgRec *rec, s32 scene, StgInitA *init) {
             ((StgMove *)rec)->fix.x += v.point.x;
             ((StgMove *)rec)->fix.z += v.point.z;
         }
-        if (PS1_P(u8, scene)[9] == 4) { /* PS1-layout: scene record */
-            s32 sel = *(s32 *)(PS1_P(u8, scene) + 0x10); /* PS1-layout */
+        if (PS1_P(StgRec, scene)->f09 == 4) { /* PS1-layout: scene record */
+            s32 sel = PS1_P(StgRec, scene)->f10; /* PS1-layout */
             if (sel == 0x69) {
                 func_80103C90(rec, init, 1);
                 return;
@@ -2132,19 +2131,23 @@ void func_8010390C(StgRec *rec, s32 scene, StgInitA *init) {
             }
         }
         break;
-    case 3:
+    case 3: {
+        StgRec *scene_rec;
+
         if (rec->fA4 == 0x19) {
             func_80103C90(rec, init, 2);
         } else if (rec->fA4 == 0x1A) {
             func_80103C90(rec, init, 3);
         }
-        if (*(u16 *)(PS1_P(u8, scene) + 8) == 1) { /* PS1-layout */
+        scene_rec = PS1_P(StgRec, scene);
+        if (STG_GET_BYTE_PAIR_HALF(scene_rec->f08, scene_rec->f09) == 1) { /* PS1-layout */
             rec->f08 = rec->f08 + 1;
         }
         break;
+    }
     case 4:
-        if (PS1_P(u8, scene)[9] == 1) { /* PS1-layout: scene record */
-            switch (*(s32 *)(PS1_P(u8, scene) + 0x10)) { /* PS1-layout */
+        if (PS1_P(StgRec, scene)->f09 == 1) { /* PS1-layout: scene record */
+            switch (PS1_P(StgRec, scene)->f10) { /* PS1-layout */
             case 0x78:
             case 0xB4:
             case 0x10E:
@@ -2157,16 +2160,16 @@ void func_8010390C(StgRec *rec, s32 scene, StgInitA *init) {
         }
         break;
     case 5:
-        if ((PS1_P(u8, scene)[9] == 2) && (*(s32 *)(PS1_P(u8, scene) + 0x10) == 1)) { /* PS1-layout */
+        if ((PS1_P(StgRec, scene)->f09 == 2) && (PS1_P(StgRec, scene)->f10 == 1)) { /* PS1-layout */
             rec->fAC = 6;
-            *(s16 *)((u8 *)init + 2) = 0; /* PS1-layout */
+            init->f02 = 0;
             rec->f08 = rec->f08 + 1;
         }
         break;
     case 6:
         rec->fAD = 0xFF;
-        if (PS1_P(u8, scene)[9] == 2) { /* PS1-layout: scene record */
-            s32 sel = *(s32 *)(PS1_P(u8, scene) + 0x10); /* PS1-layout */
+        if (PS1_P(StgRec, scene)->f09 == 2) { /* PS1-layout: scene record */
+            s32 sel = PS1_P(StgRec, scene)->f10; /* PS1-layout */
             if ((sel == 0x23) || (sel == 0x46)) {
                 func_80103C90(rec, init, 4);
                 return;
@@ -2177,9 +2180,9 @@ void func_8010390C(StgRec *rec, s32 scene, StgInitA *init) {
         }
         break;
     case 7:
-        if ((PS1_P(u8, scene)[9] == 2) && (*(s32 *)(PS1_P(u8, scene) + 0x10) == 0xE6)) { /* PS1-layout */
+        if ((PS1_P(StgRec, scene)->f09 == 2) && (PS1_P(StgRec, scene)->f10 == 0xE6)) { /* PS1-layout */
             rec->fAC = 4;
-            *(s16 *)((u8 *)init + 2) = 0; /* PS1-layout */
+            init->f02 = 0;
             func_80103C90(rec, init, 5);
             rec->f08 = rec->f08 + 1;
         }
@@ -2197,9 +2200,6 @@ void func_8010390C(StgRec *rec, s32 scene, StgInitA *init) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_8010390C);
-#endif
 
 extern u32 D_8010D7B8[];
 /* Starts a script on init by setting fE and fC to 0, fD to -1 and the word f04 to
