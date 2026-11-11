@@ -1033,6 +1033,7 @@ static const struct {
     {"st0d_func_80104C9C", functest_st0d_func_80104C9C},
     {"st0d_func_8010A670", functest_st0d_func_8010A670},
     {"st0d_func_8010BB48", functest_st0d_func_8010BB48},
+    {"st13_func_8010EFD4", functest_st13_func_8010EFD4},
     {"stepper_low_cursor", functest_stepper_low_cursor},
 };
 

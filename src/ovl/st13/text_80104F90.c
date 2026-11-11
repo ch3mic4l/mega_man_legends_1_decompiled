@@ -5544,21 +5544,11 @@ typedef struct {
 } StgFxTail;
 PS1_LAYOUT(StgFxTail, 0x40);
 
-/* Per frame: fAD = fAC, pos/fix/rot copied to pos2/fix2/rot2, f15E = 0x4210, byte +0x75 = f74, the
- * halfword at +0x34A = rand(), then D_8011852C[f08](r); fix.x/y/z = pos.x/y/z << 16; mask 0x20 of
- * sub.flags set when func_8003648C(r + 0x388, r) is nonzero, else cleared; func_800322A8(r, fAC,
- * 0) when fAC != fAD, else func_80032488(r); func_8004B414(r); ground = func_80048E6C(r). When
- * (s8) f74 == 0: f03 = 0 if |pos.y - ground| > 0x100, and pos.y moves up 0x28 toward ground
- * (clamped to it) when below it, else is set to ground. Then func_8002C8CC(r, 0x80, 0x200, 0);
- * when mask 0x01 of sub.flags: the StgPos at +0x360 = f180[0], func_800341BC(+0x360, 0x6E, ...),
- * and when mask 0x02 too: the halfwords at +0x360 and +0x364 get rsin/rcos(f56 + 0x800) * 0x64 >>
- * 12 added, then func_800341BC(+0x360, 0x50, ...). Ends with the words at +0x368 and +0x378 = 0.
- * MATCHING: the original stores rand() as one aligned halfword (sh at +0x34A, 0x8010F078) over the byte fields
- * sub.f2 and sub.cnt (no halfword field exists); it goes through STG_SET_BYTE_PAIR_HALF as st1a func_8010E6A8 (one rand(), its low 16 bits as the two bytes).
- * The earlier cast halfword store is gone; `rec->sub.f2 = rand();` alone gives 1 differing line (sb vs sh). The FUNCTIONAL fixture is removed on promotion (m7-remb2). */
-/* Runs the state handler, updates motion and ground height, then emits up to
- * two effects from the saved point and clears their heads. The object kind
- * and individual state meanings are unidentified. */
+/* Runs the state handler each frame, updates motion and ground height, then
+ * emits up to two effects from the saved point and clears their heads.
+ * FUNCTIONAL: the overlapping tail word stores and StgPos copy are refused;
+ * object kind and individual state meanings are unidentified. */
+#ifdef NON_MATCHING
 void func_8010EFD4(ObjHdr *header) {
     StgRec *record = (StgRec *)header; /* table handler type */
     StgFxTail *effects;
@@ -5572,7 +5562,7 @@ void func_8010EFD4(ObjHdr *header) {
     ((StgMove *)record)->rot2 = ((StgMove *)record)->rot;
     record->f15E = 0x4210;
     record->pad75[0] = record->f74;
-    STG_SET_BYTE_PAIR_HALF(record->sub.f2, record->sub.cnt, rand()); /* the halfword over sub.f2 and sub.cnt */
+    STG_SET_BYTE_PAIR_HALF(record->sub.f2, record->sub.cnt, rand()); /* sh at +0x34A (8010F078): adjacent real bytes, one rand() evaluation */
     PS1_FN(StgFn, D_8011852C[record->f08])(record);
     effects = (StgFxTail *)((u8 *)record + 0x348); /* PS1-layout */
     /* the fixed-point position from the 16-bit one; stored x, y, z (z first: differing lines) */
@@ -5623,6 +5613,9 @@ void func_8010EFD4(ObjHdr *header) {
     effects->fx0.head = 0;
     effects->fx1.head = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EFD4);
+#endif
 
 extern u8 D_80118520[];
 

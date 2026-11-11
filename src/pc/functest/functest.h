@@ -1072,4 +1072,5 @@ void functest_st0a_func_8010DD20(void);
 void functest_st0d_func_80104C9C(void);
 void functest_st0d_func_8010A670(void);
 void functest_st0d_func_8010BB48(void);
+void functest_st13_func_8010EFD4(void);
 void functest_stepper_low_cursor(void);
