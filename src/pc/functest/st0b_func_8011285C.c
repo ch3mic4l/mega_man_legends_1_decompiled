@@ -15,7 +15,9 @@
  * Every call is logged in order with its arguments; the record, the player, the camera block and the flag words are
  * compared byte for byte. */
 void st0b__func_8011285C(StgRec *, s16 *);
+void st0d__func_80104C9C(StgRec *, s32 *);
 extern s32 D_8011BBCC[5], D_8011BBE0[5], D_8011BC18[5], D_8011BC2C[5];
+extern s32 D_8010DC14[5], D_8010DC28[5], D_8010DC60[5], D_8010DC74[5];
 #define NONE 0x7FFFFFFF
 #define REC 0x140000u
 #define RSZ 0x100u
@@ -75,6 +77,7 @@ static void model_ask(u8 *er, u32 a0, int yes, int no) {
 
 /* typed adapters: each entry point is called through its own declared type (its second parameter is unread) */
 static void call_st0b(StgRec *rec) { st0b__func_8011285C(rec, NULL); }
+static void call_st0d(StgRec *rec) { st0d__func_80104C9C(rec, NULL); }
 static void run_case(void (*fn)(StgRec *), s32 *t_a1, s32 *t_s1, s32 *t_col, s32 *t_a0) {
     u8 save_r[RSZ], save_p[PSZ], save_c[CSZ], save_g[GSZ], save_col[0x50];
     u8 er[RSZ], ep[PSZ], ec[CSZ], eg[GSZ];
@@ -186,4 +189,5 @@ static void run_case(void (*fn)(StgRec *), s32 *t_a1, s32 *t_s1, s32 *t_col, s32
 }
 void functest_st0b_func_8011285C(void) {
     run_case(call_st0b, D_8011BBCC, D_8011BBE0, D_8011BC18, D_8011BC2C);
+    run_case(call_st0d, D_8010DC14, D_8010DC28, D_8010DC60, D_8010DC74);
 }
