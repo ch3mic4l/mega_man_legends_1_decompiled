@@ -1816,7 +1816,8 @@ void func_80105718(StgRec *rec) {
             rec->f0E++;
             ((StgMove *)rec)->pos.x = ((rcos(((s8)rec->f0E * 128) + 0x400) * 0x28) >> 0xC) - 0x100;
             ((StgMove *)rec)->pos.z = ((rsin((s32)((u32)((s8)rec->f0E + 8) << 7)) * 0x28) >> 0xC) + 0x300;
-            *(u16 *)((u8 *)rec + 0x34A) -= 0x80; /* PS1-layout: sub.f2 and sub.cnt */
+            STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt,
+                STG_GET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt) - 0x80);
             if ((s8)rec->f0E >= 0x10) {
                 STG_SET_BYTE_PAIR(rec->sub.f2, rec->sub.cnt, 0, 0xc);
                 ((StgMove *)rec)->pos.z = 0x2D8;
@@ -1834,7 +1835,8 @@ void func_80105718(StgRec *rec) {
             rec->f0E++;
             ((StgMove *)rec)->pos.x = ((rcos(((s8)rec->f0E * 128) + 0xC00) * 0x28) >> 0xC) + 0x100;
             ((StgMove *)rec)->pos.z = ((rsin((s32)((u32)((s8)rec->f0E + 0x18) << 7)) * 0x28) >> 0xC) + 0x300;
-            *(u16 *)((u8 *)rec + 0x34A) -= 0x80; /* PS1-layout */
+            STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt,
+                STG_GET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt) - 0x80);
             if ((s8)rec->f0E >= 0x10) {
                 STG_SET_BYTE_PAIR(rec->sub.f2, rec->sub.cnt, 0, 0x4);
                 ((StgMove *)rec)->pos.z = 0x328;
