@@ -974,16 +974,14 @@ void func_8003D1E0(u8 *rec) {
     }
 }
 
-/* An action handler of an actor record (PS1-layout): the first time (+0xA clear) steps +0xA to 1 and clears the halfword +0xB6 and the byte +0x44D. It picks the turn step (2, 0x20 when the pad word
- * +0x11C shares a bit with +0x134, else 4, 0x48) and the animation: 0x40 / 0x60 (bit 0x80 of +0x174) when one of the bits 0xC0 of +0x174 is set, else 0 when +0x11C holds both words +0x128 and +0x12A, else 0xD.
- * It starts func_80041DDC(rec, pick, 0, 0) and steps func_80042044 with the turn step.
- * One call per animation, as the asm has them: cc1 cross-jumps only their shared `a2`/`a3`/`jal` tail, so each arm keeps its own `a0`/`a1` set-up (the two arms
- * for 0xD included, which the asm keeps apart behind the held & w test). One `pick` local and one call: 25 differing lines, 216 against 248 B. */
+/* An actor's turn action (PS1-layout). On entry (+0xA clear) sets +0xA to 1 and clears +0xB6 and +0x44D. Starts animation 0x40 / 0x60 (bits 0xC0 / 0x80
+ * of +0x174), else 0 (standing) when the buttons +0x11C hold both turn words +0x128 / +0x12A, else 0xD (turning), then steps the turn with func_80042044
+ * (2 up to 0x20 when +0x11C meets +0x134, else 4 up to 0x48). One func_80041DDC call per animation, as in the asm (one shared call: 25 lines off). */
 void func_8003D6DC(u8 *rec) {
     /* a halfword (as s32 or u32: 1 differing line) */
     u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
-    u32 a;
-    s32 b;
+    u32 turn_step;
+    s32 turn_limit;
 
     if (rec[0xA] == 0) {
         rec[0xA]++; /* PS1-layout */
@@ -991,21 +989,21 @@ void func_8003D6DC(u8 *rec) {
         rec[0x44D] = 0;
     }
     if ((held & *(u16 *)(rec + 0x134)) != 0) {
-        a = 2;
-        b = 0x20;
+        turn_step = 2;
+        turn_limit = 0x20;
     } else {
-        a = 4;
-        b = 0x48;
+        turn_step = 4;
+        turn_limit = 0x48;
     }
     if ((*(s8 *)(rec + 0x174) & 0xC0) == 0) {
         /* a halfword (as s32 or u32: 9 differing lines) */
-        u16 w = *(u16 *)(rec + 0x128); /* PS1-layout */
-        u32 both = w | *(u16 *)(rec + 0x12A);
+        u16 left = *(u16 *)(rec + 0x128); /* PS1-layout */
+        u32 turn_buttons = left | *(u16 *)(rec + 0x12A);
 
-        if ((held & both) != both) {
-            /* Same call in both arms: the asm keeps the held & w test as a real beqz with each arm's own
+        if ((held & turn_buttons) != turn_buttons) {
+            /* Same call in both arms: the asm keeps the held & left test as a real beqz with each arm's own
              * a0/a1 set-up (li a1,0xD twice); allowed by the user 2026-11-11 (small Q3). */
-            if (held & w) {
+            if (held & left) {
                 func_80041DDC(rec, 0xD, 0, 0);
             } else {
                 func_80041DDC(rec, 0xD, 0, 0);
@@ -1018,7 +1016,7 @@ void func_8003D6DC(u8 *rec) {
     } else {
         func_80041DDC(rec, 0x40, 0, 0);
     }
-    func_80042044(rec, a, b);
+    func_80042044(rec, turn_step, turn_limit);
 }
 
 /* A turn action of an actor record (like func_8003D960 an action run by func_8003C88C; the play path reaches it with R2, LEFT, CIRCLE), PS1-layout. Phase 0 (byte +0xA) picks the turn by the signed byte

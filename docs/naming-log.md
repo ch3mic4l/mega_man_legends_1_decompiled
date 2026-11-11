@@ -6183,3 +6183,9 @@ No new function names: the object kind is not identified.
 | `func_8002D464` (`Effect_take_prim28` proposed) | `main/game_8002D004.c` | FUNCTIONAL note removed, 2 lines | `n` to `count` | none (proposed only) |
 | `func_8002D4B8` (`Effect_take_prim20` proposed) | `main/game_8002D004.c` | FUNCTIONAL reference removed, 2 lines | `n` to `count` | none (proposed only) |
 | `func_8002DDA0` | `main/game_8002D004.c` | 4 lines, with the carry Q2 reason | `t0` to `word1`; `t1` removed | none (kept) |
+
+## m7-mainr1 r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_8003D6DC` | `main/game_8003BE40.c` | 3 lines, the FUNCTIONAL notes gone; the arms comment cites small Q3 | `a` / `b` to `turn_step` / `turn_limit`, `w` to `left`, `both` to `turn_buttons` | none (kept) |
