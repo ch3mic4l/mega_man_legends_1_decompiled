@@ -3363,7 +3363,9 @@ void func_801071A0(StgRec *rec, s32 *unused) {
 extern u8 D_8011ABFC[];
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
 
-/* Initialise the record, clear six slot markers, and create its three-row table. */
+/* Init of a stage object: scale 0x200 and colour 0x4210, mask 0x02 of f00, func_8002F9C4 and animation 0 (func_800322A8), the slot flags
+ * 3..8 set to -1, f09 = 3, state 0 and f0D += 1; then Stg_rowtab_create(rec, 3, D_8011ABFC) makes its three-row table, whose address goes
+ * to *table_out and whose byte 0xC is set to 7. */
 void func_801071D0(StgRec *rec, s32 *table_out) {
     s32 rowtab_args[3]; /* frame R2 (user 2026-11-11): the asm stores the third argument to sp+0x10 (`sw a2,0x10(sp)` in the
                          * delay slot of the Stg_rowtab_create jal) and nothing reads it back, so the original kept it in a memory

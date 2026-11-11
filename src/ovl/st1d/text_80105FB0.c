@@ -1643,9 +1643,10 @@ void func_801095C0(StgRec *h) {
     r->f56 = (u16)r->f56 & 0xFFF;
 }
 
-/* Turns f56 toward the player position D_800B51C4 (func_80031BEC) and moves with func_8002FEA4. When f03 is 2, f09 is 0 and the state is 6 it
- * does so for up to 0xB4 calls (counter in padCB[0]); after that it clears the counter and the state, sets f09 to 1 and clears mask 0x80 of fCA.
- * In every other case it does one turn and move per call. */
+/* Turns f56 toward the player position D_800B51C4 (func_80031BEC, with f382) and moves by f44 (func_8002FEA4). When f03 is 2, f09 is 0 and
+ * the state is 6 (the word at +0x08 masked 0xFFFF00) it does so for up to 0xB4 calls, counting in padCB[0], then clears the counter and the
+ * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 func_8010BED8, st0e func_80103710,
+ * st14 func_8010A02C, st1d func_8010965C and func_8010E278. */
 void func_8010965C(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a1,s0,0x348)
                                                            * and reads f382 through it (lh a3,0x3A(a1)) on the last path, with no call between */

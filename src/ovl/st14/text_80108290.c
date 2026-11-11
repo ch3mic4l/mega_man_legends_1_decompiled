@@ -247,10 +247,10 @@ void func_801086C8(StgRec *obj, s32 *unused) { /* a StgFn2 handler: the second a
 extern u32 D_8008CE74;
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
-/* Switch on f09. 0: calls func_801080F4, func_800322A8(r, 0, 0), f09 += 1. 1: when Player_work f184 equals this record, f09 += 1 if
- * func_80108B70(r) & 0xFF is non-zero, else f184 = 0. 2: f09 += 1. 3: calls func_8005382C(4, D_8008CE74, -1), func_800322A8(r, 1, 0), plays
- * sound 0x103 at the position, f09 += 1 and falls into 4: f184 = 0, state = 1, f09 += 1. 5: state -= 1; when it reaches 0 sets f08 = 1, f09 = 0,
- * state = 0x2D and the word at +0x30C to 0x048C0002. */
+/* A timed step handler on f09, the state byte its countdown: 0 calls func_801080F4 and animation 0; 1 waits until Player_work f184 holds this
+ * record and func_80108B70 answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
+ * f184 and sets the countdown to 1; 5 counts it down and at 0 sets f08 = 1, f09 = 0, the countdown 0x2D and f30C/f30E = 2/0x48C. Family
+ * F164: st00 func_80107060, st09 func_8010A68C, st0e func_801019DC, st13 func_8010C0DC, st14 func_801087E0, st1a func_8010D124, st1d func_80113788. */
 void func_801087E0(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a0,s0,0x308 in the delay slot before the switch) and stores the f30C/f30E pair through it in case 5, with no call between */
@@ -1071,6 +1071,10 @@ void func_80109F90(StgRec *h) {
     r->f56 = (u16)r->f56 & 0xFFF;
 }
 
+/* Turns f56 toward the player position D_800B51C4 (func_80031BEC, with f382) and moves by f44 (func_8002FEA4). When f03 is 2, f09 is 0 and
+ * the state is 6 (the word at +0x08 masked 0xFFFF00) it does so for up to 0xB4 calls, counting in padCB[0], then clears the counter and the
+ * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 func_8010BED8, st0e func_80103710,
+ * st14 func_8010A02C, st1d func_8010965C and func_8010E278. */
 void func_8010A02C(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a1,s0,0x348)
                                                            * and reads f382 through it (lh a3,0x3A(a1)) on the last path, with no call between */

@@ -203,10 +203,10 @@ void func_801018C4(StgRec *rec, s32 unused) {
     *(u32 *)(blk + 0x18) = 0; /* PS1-layout */
 }
 
-/* On f09 (steps 0, 2, 3 and 4 advance it): 0 - func_801012F0(rec), func_800322A8(rec, 0, 0); 1 - when Player_work f184
- * holds this record: advance if the low byte of func_80101D6C(rec) is nonzero, else clear f184; 3 - func_8005382C(4,
- * D_8008CE74, -1), func_800322A8(rec, 1, 0), func_8001A050(0x103, &pos), then 4 - clear f184, state = 1; 5 - count state
- * down, at 0 f08 = 1, f09 = 0, state = 0x2D and the word at +0x30C = 0x048C0002. */
+/* A timed step handler on f09, the state byte its countdown: 0 calls func_801012F0 and animation 0; 1 waits until Player_work f184 holds this
+ * record and func_80101D6C answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
+ * f184 and sets the countdown to 1; 5 counts it down and at 0 sets f08 = 1, f09 = 0, the countdown 0x2D and f30C/f30E = 2/0x48C. Family
+ * F164: st00 func_80107060, st09 func_8010A68C, st0e func_801019DC, st13 func_8010C0DC, st14 func_801087E0, st1a func_8010D124, st1d func_80113788. */
 void func_801019DC(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a0,s0,0x308 in the delay slot before the switch) and stores the f30C/f30E pair through it in case 5, with no call between */
@@ -1129,9 +1129,10 @@ void func_80103674(StgRec *r) {
     r->f56 = (u16)r->f56 & 0xFFF;
 }
 
-/* Turns f56 toward the vector at D_800B51C4 (func_80031BEC) and moves by f44 (func_8002FEA4). When f03 is 2 and f09 is 0 and the state is 6
- * (the word at +0x08 masked with 0xFFFF00 is 0x60000) it does so only while the counter padCB[0] is below 0xB4, incrementing it; after that
- * it clears the counter and the state, sets f09 to 1 and clears mask 0x80 of fCA. */
+/* Turns f56 toward the player position D_800B51C4 (func_80031BEC, with f382) and moves by f44 (func_8002FEA4). When f03 is 2, f09 is 0 and
+ * the state is 6 (the word at +0x08 masked 0xFFFF00) it does so for up to 0xB4 calls, counting in padCB[0], then clears the counter and the
+ * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 func_8010BED8, st0e func_80103710,
+ * st14 func_8010A02C, st1d func_8010965C and func_8010E278. */
 void func_80103710(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a1,s0,0x348)
                                                            * and reads f382 through it (lh a3,0x3A(a1)) on the last path, with no call between */
@@ -2779,8 +2780,9 @@ void func_801067E8(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x108) = st; /* PS1-layout */
 }
 
-/* Steps the two angle words, wrapping both to 12 bits.
- * Calls func_80106288 when f56 already equals the signed target at +0xD6. */
+/* When the heading f56 has reached the target f0A of the sub-record at +0xCC (record +0xD6), calls func_80106288; otherwise steps a nonzero
+ * f54 by 0x20 (up from 0x800, down below it) and f56 by 0x40 toward the target, both masked 0xFFF. Family F537: st09 func_8011661C,
+ * st0e func_80106898, st13 func_8010405C. */
 void func_80106898(StgRec *actor) {
     StgSubCC *sub = (StgSubCC *)((u8 *)actor + 0xCC); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a1,a0,0xCC in the
                                                        * first branch's delay slot) and reads the target f0A (record +0xD6) through it (lh v0,0xA(a1)), with no call between */
@@ -2996,12 +2998,13 @@ s32 func_80106E78(u8 *arg0) {
     return func_8003648C(arg0 + 0xCC, arg0) == 0;
 }
 
-/* Init: f00 |= 6; func_8002F9C4(arg0, 0); f78 = the address of D_80110480; f74 = 1; f0C = 0; f44 = 0; f56 = rand() & 0xFFF; fB4 = 0x808080; fE4 = 0x02000000; func_80036478(arg0 + 0xCC, 1, -0x60);
- * fEC = 0; fE8 = 0; fDC = rand() & 0xFFF; h = func_80048E6C(arg0); fDE = h. When pos.y is above (s16)h - 0x82: pos.y = h - 0x82 and fE0 = 0x82; otherwise fE0 = pos.y - h.
- * The halfword at 0xE2 = -0x82; f08 += 1. */
+/* Init of a stage object: sets mask 0x06 of f00, f78 = D_80110480, a random heading f56 and phase fDC (rand() & 0xFFF), fB4 and fE4, calls
+ * func_80036478 on the sub-record at +0xCC, and keeps the height func_80048E6C returns in fDE; pos.y is clamped to at most height - 0x82
+ * (fE0 = 0x82), else fE0 = pos.y - height; then the sub-record's f16 = -0x82 and f08 += 1. arg1 is unused. Family F303: st03 func_80112348,
+ * st05 func_801244DC, st0e func_80106E9C, st14 func_80111330, st1a func_801206A0. */
 void func_80106E9C(StgRec *r, s32 arg1) {
     StgSubCC *sub;
-    s32 h;
+    s32 height;
 
     r->f00 |= 6;
     func_8002F9C4((u8 *)r, 0);
@@ -3018,13 +3021,13 @@ void func_80106E9C(StgRec *r, s32 arg1) {
     r->fEC = 0;
     r->fE8 = 0;
     r->fDC = rand() & 0xFFF;
-    h = func_80048E6C((u8 *)r);
-    r->fDE = h;
-    if ((s16)h - 0x82 < r->pos.y) {
-        r->pos.y = h - 0x82;
+    height = func_80048E6C((u8 *)r);
+    r->fDE = height;
+    if ((s16)height - 0x82 < r->pos.y) {
+        r->pos.y = height - 0x82;
         r->fE0 = 0x82;
     } else {
-        r->fE0 = r->pos.y - h;
+        r->fE0 = r->pos.y - height;
     }
     sub->f16 = -0x82;
     r->f08++;
