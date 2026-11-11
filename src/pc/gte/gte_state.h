@@ -55,6 +55,11 @@ void pc_gte_swc2(uint32_t n, void *addr);
  * file cannot; docs/pc-port.md, "GTE", "Measured against PCSX-Redux"). */
 void pc_gte_cmd(uint32_t word);
 
+/* RTPT commands (command 30h, the three-vertex perspective transform) that pc_gte_cmd has run since the program started: a
+ * count that wraps at 2^32 and is never reset (pc_gte_reset leaves it), so the difference of two readings is the count between
+ * them. `pc_game --cd-timing cpu` charges the game threads' time by it (src/pc/runtime/cpu_time.h, PC_CPU_RTPT_DECICYCLES). */
+uint32_t pc_gte_rtpt_count(void);
+
 /* The whole register file as MFC2 (0..31) and CFC2 (32..63) return it, and back. The vector harness replays a
  * vector as set_regs, cmd, get_regs (the Redux comparison replays through mtc2/ctc2/lwc2 instead). set_regs writes each register as MTC2 / CTC2 does, except that it has no side
  * effect on other registers: data 15 (SXYP, no FIFO push), 28 (IRGB, no change of IR1..3), 29 and 31 (read-only,

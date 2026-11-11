@@ -10,6 +10,8 @@
 #include "cd_image.h"
 #include "cd_iso.h"
 #include "cd_model.h"
+#include "clock.h"
+#include "cpu_time.h"
 #include "runtime.h"
 #include "sha1.h"
 
@@ -1317,6 +1319,32 @@ static void test_read_with_position(void) {
     recover();
 }
 
+/* The CPU-time switch's charges (src/pc/runtime/cpu_time.h): nothing while it is off; on, tenths of a cycle carried to whole ticks, and a
+ * counted charge (m7-inphase2, the threads' cost per GTE RTPT) the same as that many single charges. */
+static void test_cpu_time(void) {
+    uint64_t t0;
+
+    pc_cpu_time_enable(0);
+    t0 = pc_clock_now();
+    pc_cpu_time_charge_n(1000, PC_CPU_RTPT_DECICYCLES);
+    pc_cpu_time_charge(PC_CPU_TICK_DECICYCLES);
+    CHECK(pc_clock_now() == t0);
+    pc_cpu_time_enable(1);
+    pc_cpu_time_charge_n(0, PC_CPU_RTPT_DECICYCLES);
+    CHECK(pc_clock_now() == t0);
+    pc_cpu_time_charge_n(55, 6840);                     /* 376,200: 9 ticks of 37,632 and 37,512 carried */
+    CHECK(pc_clock_now() == t0 + 9);
+    pc_cpu_time_charge(119);
+    CHECK(pc_clock_now() == t0 + 9);
+    pc_cpu_time_charge(1);                              /* the carry reaches a whole tick */
+    CHECK(pc_clock_now() == t0 + 10);
+    pc_cpu_time_enable(0);                              /* clears the carry */
+    pc_cpu_time_enable(1);
+    pc_cpu_time_charge(PC_CPU_TICK_DECICYCLES - 1);
+    CHECK(pc_clock_now() == t0 + 10);
+    pc_cpu_time_enable(0);
+}
+
 static void test_seek_and_reset(void) {
     u8 res[8], pos[4], mode;
     uint64_t t0;
@@ -1765,6 +1793,7 @@ int main(int argc, char **argv) {
     test_callback_commands();
     test_bounds();
     test_hle_and_iso();
+    test_cpu_time();
     {
         int exe_checks = 0;
 
