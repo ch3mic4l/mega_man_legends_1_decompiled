@@ -16,7 +16,7 @@
 #include "nearobj.h"
 #include "objhdr.h"
 #include "gamehelpers.h"
-extern u16 Game_stage;
+extern s8 Game_stage[];
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80108834(StgRec *);
@@ -608,7 +608,7 @@ extern u32 D_80098844;
 extern u8 D_80114698[];
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
-/* Init: registers the record (func_8002F9EC on Game_stage 0xA, else the stage bank, func_8002F9C4),
+/* Init: registers the record (func_8002F9EC when the halfword over Game_stage and D_800C1B61 is 0xA: stage 0xA, entry 0; else the stage bank, func_8002F9C4),
  * prepares its +0x2E8 sub-record (func_80036478), initializes the record's height fields (f6E, fB0, fB2)
  * from its descriptor (D_80098844), and calls func_80032304 and func_8003346C.
  * The same function as st0c's func_80106478 (identical asm: tools/families.py). */
@@ -622,7 +622,7 @@ void func_8010619C(u8 *h) {
     obj->f58 = 0;
     obj->f00 |= 2;
     sub = (StgTalkSub *)((u8 *)obj + 0x2E8); /* PS1-layout */
-    if (Game_stage == 0xA) {
+    if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0xA) { /* one lhu over the stage and the entry byte */
         func_8002F9EC((u8 *)obj, NULL);
     } else {
         func_8002F9C4((u8 *)obj, NULL);

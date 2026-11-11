@@ -453,11 +453,9 @@ void func_80036478(u8 *, u8, u32);
 void func_8002F9EC(u8 *, u8 *);
 extern u8 D_8010D668[];
 
-/* Init: f54 = f58 = 0, mask 2 of f00 set; func_8002F9EC(rec, 0) when *Game_stage is 0xA, else func_8002F9C4(rec, 0); f158 = 0x03000300 and the word at 0x15C = 0x300; fills the sub-record at 0x2E8
+/* Init: f54 = f58 = 0, mask 2 of f00 set; func_8002F9EC(rec, 0) when the halfword over Game_stage and D_800C1B61 (stage 0xA, entry 0) is 0xA, else func_8002F9C4(rec, 0); f158 = 0x03000300 and the word at 0x15C = 0x300; fills the sub-record at 0x2E8
  * (f4A = 8, f28 = 2, f2A = 9, f2C = 4, the rest 0); f44 = 0xA0 when f03 is 1; func_80036478(the record at 0x300, 0xB, -0x60); height = byte 8 of the descriptor D_80098844[f02] times 0x10 into f6E, fB0, fB2;
  * fAC = fAD = f09 = f74 = 0, f08 = 1, f15E = 0x4210, f78 = D_8010D668; func_80032304(rec, fAC, 0); func_8003346C(rec). */
-/* FUNCTIONAL: the original tests Game_stage and the entry byte beside it with one lhu against 0xA; the two byte tests give two lb (cast halfword reads refused 2026-11-03). */
-#ifdef NON_MATCHING
 void func_80106478(u8 *h) {
     u32 kind; /* the kind byte f03, read once */
     StgRec *rec = (StgRec *)h;
@@ -468,7 +466,7 @@ void func_80106478(u8 *h) {
     rec->f58 = 0;
     rec->f00 |= 2;
     sub = (StgTalkSub *)((u8 *)rec + 0x2E8); /* PS1-layout */
-    if (Game_stage[0] == 0xA && Game_stage[1] == 0) {
+    if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0xA) {
         func_8002F9EC((u8 *)rec, NULL);
     } else {
         func_8002F9C4((u8 *)rec, NULL);
@@ -512,9 +510,6 @@ void func_80106478(u8 *h) {
     func_80032304((u8 *)rec, (u8)rec->fAC, 0);
     func_8003346C((u8 *)rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80106478);
-#endif
 
 s32 func_8003648C(void *, u8 *);
 extern u8 D_800C4C48[]; /* main's scene record */
