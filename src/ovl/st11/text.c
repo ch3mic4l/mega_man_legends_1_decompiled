@@ -628,24 +628,23 @@ void func_80100EA4(StgRec *obj) {
     obj->f15E = 0x190C;
 }
 
-/* State 0 sets state = 1, f44 = 0xC0, f66 = 0x18 and fAC = 9, then falls into the step; state 1 runs the step; any other state returns. The step
- * sets f56 = (f56 + func_80031BEC(&player pos, &pos, f56, 0x18)) & 0xFFF, calls func_8002FEA4(rec, f44, 0, 0), reads func_8004B414 (hit mask) and
- * stores func_80048E6C (a height) in pos.y and f20 (<< 16). When (hit & 0xF00) is non-zero, or pos.y differs from the saved pos2.y by more than
- * 0x10, pos and fix are restored from pos2 and fix2 and 0x800 is added to f56. Then, when the low nine bits of the halfword at sub-record +2 are 0,
- * it sets f09 = 1 and clears the halfword at +0x0A (state and f0B). */
+/* Step of an st11 stage object: state 0 sets f44 = 0xC0, f66 = 0x18 and fAC = 9, then (as state 1) turns f56 by
+ * func_80031BEC(player pos, pos, f56, 0x18), moves by f44 (func_8002FEA4) and puts the height func_80048E6C gives into pos.y and f20.
+ * A func_8004B414 hit (mask 0xF00) or a height change over 0x10 restores pos/fix from pos2/fix2 and adds 0x800 to f56. When the low
+ * nine bits of sub.f2/sub.cnt are 0 it sets f09 = 1 and clears state and f0B. The same asm as st06 func_80108F6C. */
 void func_80101218(StgRec *rec) {
     StgSub *sub = &rec->sub; /* D7 R2 (2026-11-11): a real member of its own type, set here and used once (the f2/cnt halfword) after the calls; the asm forms this address at the top (addiu s2, s1, 0x348) */
     s32 hit;
-    s32 d;
-    u32 st;
+    s32 ground;
+    u32 state;
     PL_WORK *pl;
-    StgPos *v;
+    StgPos *target;
     s32 y;
 
-    st = rec->state;
-    pl = (PL_WORK *)D_800B51B0; /* read after st: matching order */
-    if (st != 0) {
-        if (st == 1) {
+    state = rec->state;
+    pl = (PL_WORK *)D_800B51B0;
+    if (state != 0) {
+        if (state == 1) {
             goto steer;
         }
         return;
@@ -655,13 +654,13 @@ void func_80101218(StgRec *rec) {
     rec->f66 = 0x18;
     rec->fAC = 9;
 steer: /* shared tail of the first-call setup and state 1 */
-    v = &pl->pos;
-    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)v, (SVECTOR *)&rec->pos, rec->f56, 0x18)) & 0xFFF;
+    target = &pl->pos;
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)target, (SVECTOR *)&rec->pos, rec->f56, 0x18)) & 0xFFF;
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     hit = func_8004B414((u8 *)rec);
-    d = func_80048E6C((u8 *)rec);
-    rec->pos.y = d;
-    rec->f20 = (u32)(s32)d << 16;
+    ground = func_80048E6C((u8 *)rec);
+    rec->pos.y = ground;
+    rec->f20 = (u32)(s32)ground << 16;
     if ((hit & 0xF00) == 0) {
         y = rec->pos.y;
         if ((s32)(y - ((StgMove *)rec)->pos2.y) >= 0) {

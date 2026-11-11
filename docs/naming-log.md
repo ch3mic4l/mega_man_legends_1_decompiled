@@ -6340,3 +6340,23 @@ fields (names only, no naming row needed).
 | Function | Unit | Comment | Locals/parameters renamed | Names given |
 | --- | --- | --- | --- | --- |
 | `func_8010FD88` | `ovl/st09/text_8010A13C.c` | new (the st00 twin's 4 lines) | `c` -> `child` | none |
+
+## m7-rul111c r1
+
+Eleven functions went MATCHING under the 2026-11-11 rulings (D7 R1, D7 R2, small Q5). Their naming pass: short comments (each
+family copy names its twin), readable locals. **Not renamed**: all are steps or set-ups of stage objects whose kind the code
+does not show.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80100CA0` | `ovl/st13/text.c` | kept, twin line added | `res` -> `val` (also the handler index); `chase` (the +0x4E0 sub-record) new | none |
+| `func_80116874` | `ovl/st1a/text_80113460.c` | rewritten as the st13 twin's (4 lines) | `sub` -> `chase`; `val` new | none |
+| `func_8010A68C` | `ovl/st09/text_8010A13C.c` | new (the st1d twin's 3 lines + twin note) | `h`/`s2` -> parameter `rec`, `grp` (StgHalves308) | none |
+| `func_80113788` | `ovl/st1d/text_80113238.c` | kept, twin note added | `grp` (StgHalves308) new | none |
+| `func_8011661C` | `ovl/st09/text_80115014.c` | kept, twin note added | `sub` -> `cc` (StgSubCC); `angle` new | none |
+| `func_8010405C` | `ovl/st13/text.c` | FUNCTIONAL line dropped, twin note added | parameter `actor` -> `r` (the twin's); `cc` new | none |
+| `func_8010BED8` | `ovl/st09/text_8010A13C.c` | kept | `sub` -> `tail` (StgTail348) | none |
+| `func_8010E94C` | `ovl/st09/text_8010A13C.c` | kept | none (`sub`, `res`, `next`, `pl`) | none |
+| `func_801090AC` | `ovl/st05/text_801060D4.c` | kept | none (`record`, `sub`, `turn_step`) | none |
+| `func_80101218` | `ovl/st11/text.c` | rewritten (4 lines), names the st06 twin | `d` -> `ground`, `st` -> `state`, `v` -> `target`; `y` new | none |
+| `func_80111330` | `ovl/st14/text_8010CB98.c` | the st03 twin's (lane3 387c45973) | `h` -> `ground_height`; `y`, `t`, `d`, `lim`, `pad` dropped | none |

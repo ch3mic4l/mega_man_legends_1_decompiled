@@ -430,7 +430,8 @@ extern u32 D_80117518[];
 
 /* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls func_80100DDC, stores 1 (f0C == 0) or
  * func_8003648C(sub-record at +0x4E0) in the word at +0x4F0, then runs the state handler D_80117518[f09];
- * unless f08 == 2 it also calls func_8010103C and func_80100FA4, and func_8002C8CC(0x118, 0x200) when f00 & 2. */
+ * unless f08 == 2 it also calls func_8010103C and func_80100FA4, and func_8002C8CC(0x118, 0x200) when f00 & 2.
+ * The same function as st1a func_80116874 (identical asm, F789). */
 void func_80100CA0(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     u8 *chase = rec->f4E0; /* D7 R1 (2026-11-11): one use, at func_8003648C; the asm forms it once (addiu s1, s0, 0x4E0, in the delay slot of the f0C branch, after func_80100DDC) */
@@ -2150,7 +2151,8 @@ void func_80103FAC(StgRec *rec) {
 }
 
 /* Steps heading f56 toward the target at +0xD6 and eases angle f54 toward zero.
- * When heading already equals the target, calls func_80103A4C before changing either angle. */
+ * When heading already equals the target, calls func_80103A4C before changing either angle.
+ * The same function as st09 func_8011661C (identical asm, F537). */
 void func_8010405C(StgRec *r) {
     StgSubCC *cc = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout; D7 R1 (2026-11-11): one field (f0A, record +0xD6); the asm forms the base once at the top (addiu a1, a0, 0xCC in the delay slot of the func_80103A4C call, which returns) and reads f0A through it on the stepping path */
     s32 angle;

@@ -2612,11 +2612,9 @@ s32 func_8011130C(u8 *record_bytes) {
 
 extern u8 D_80115E90[];
 void func_80036478(u8 *, u8, u32);
-/* f00 |= 6, func_8002F9C4(rec, 0), f78 = the address of D_80115E90, f74 = 1, f0C = 0, f44 = 0, f56
- * = rand() & 0xFFF, fB4 = 0x808080, fE4 = 0x02000000, func_80036478(rec + 0xCC, 1, -0x60), fEC =
- * 0, fE8 = 0, fDC = rand() & 0xFFF. h = func_80048E6C(rec); fDE = h. When (s16)h - 0x82 < pos.y:
- * pos.y = h - 0x82 and fE0 = 0x82; else fE0 = pos.y - h. Then the halfword at +0xCC + 0x16 = -0x82
- * and f08 += 1. */
+/* Initialise the object's animation and motion, then clamp its height against func_80048E6C.
+ * Seed the two phases, set the vertical offset and limit, and advance f08.
+ * The same function as st03 func_80112348 (identical asm, F303). */
 void func_80111330(StgRec *rec) {
     s32 ground_height;
     StgSubCC *sub;
