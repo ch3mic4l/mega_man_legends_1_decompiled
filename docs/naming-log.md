@@ -6552,3 +6552,7 @@ The renamed entry exposes the existing byte-view chase call to extentlint; its c
 ## m7-remb5f r1 st03 comment preservation (2026-11-11)
 
 Restored the original long turn-step summary above `Stg_turn_relative_to_player`, alongside the short naming summary. Its prose and member names are unchanged.
+
+## m7-remh0 r1 st09 naming (2026-11-11)
+
+`func_80111218` becomes `Stg_turn_to_box_midpoint` through the symbol and consumer rename; `r`, `fl`, `pl` become `rec`, `turn_state`, `player`. Existing behaviour/codegen comments and body forms are preserved. The box table identities remain unknown.
