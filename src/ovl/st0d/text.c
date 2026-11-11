@@ -2055,11 +2055,11 @@ void func_801036E0(StgRec *rec, StgInitA *cur) {
     cur->f10 = cur->fF;
 }
 
-void func_8010390C(StgRec *, s32, StgInitA *);
+void Stg_step_scene_animation(StgRec *, s32, StgInitA *);
 void func_80103CB8(StgRec *, StgInitA *);
 
 /* Per frame. Copies pos, fix and rot to pos2, fix2 and rot2 and sets fAD = fAC, then calls
- * func_8010390C(rec, the address of D_800C4C48, the sub-record at +0x4E0) and func_80103CB8(rec,
+ * Stg_step_scene_animation(rec, the address of D_800C4C48, the sub-record at +0x4E0) and func_80103CB8(rec,
  * that sub-record). When fAC now differs from fAD, calls func_800322A8(rec, fAC, 0) and returns;
  * otherwise calls func_80032488(obj).
  */
@@ -2070,7 +2070,7 @@ void func_80103828(ObjHdr *obj) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     ((StgRec *)obj)->fAD = ((StgRec *)obj)->fAC;
-    func_8010390C((StgRec *)obj, (s32)PS1_A(D_800C4C48), (StgInitA *)((StgRec *)obj)->f4E0);
+    Stg_step_scene_animation((StgRec *)obj, (s32)PS1_A(D_800C4C48), (StgInitA *)((StgRec *)obj)->f4E0);
     func_80103CB8((StgRec *)obj, (StgInitA *)((StgRec *)obj)->f4E0);
     animation = (u8)((StgRec *)obj)->fAC; /* NEEDED: unsigned animation byte; without the cast, 1 differing line (lb instead of lbu). */
     if (animation != ((StgRec *)obj)->fAD) {
@@ -2082,10 +2082,10 @@ void func_80103828(ObjHdr *obj) {
 
 void func_80103C90(void *arg0, StgInitA *arg1, s32 arg2);
 
-/* arg1 is the address of the scene record (u16 at +8, u8 at +9, the word at +0x10 are read); the state byte f08 steps the object's animation script. */
-void func_8010390C(StgRec *rec, s32 scene, StgInitA *init) {
-    StgPos32Arr v;
-    StgPosArr p;
+/* Steps the object's animation script from the scene phase/tick, moving or turning it and selecting scripts as f08 advances. */
+void Stg_step_scene_animation(StgRec *rec, s32 scene, StgInitA *init) {
+    StgPos32Arr fixed_step;
+    StgPosArr position_step;
 
     switch (rec->f08) {
     case 0:
@@ -2112,20 +2112,20 @@ void func_8010390C(StgRec *rec, s32 scene, StgInitA *init) {
         break;
     case 2:
         if (rec->fA4 < 0x11U) {
-            Offset_rotate_y(v.values, rec->f56 - 0x1B8, 0x2E, 0, 0);
-            func_80030150(v.values, p.values);
-            rec->pos.x = rec->pos.x + p.point.x;
-            rec->pos.z = rec->pos.z + p.point.z;
-            ((StgMove *)rec)->fix.x += v.point.x;
-            ((StgMove *)rec)->fix.z += v.point.z;
+            Offset_rotate_y(fixed_step.values, rec->f56 - 0x1B8, 0x2E, 0, 0);
+            func_80030150(fixed_step.values, position_step.values);
+            rec->pos.x = rec->pos.x + position_step.point.x;
+            rec->pos.z = rec->pos.z + position_step.point.z;
+            ((StgMove *)rec)->fix.x += fixed_step.point.x;
+            ((StgMove *)rec)->fix.z += fixed_step.point.z;
         }
         if (PS1_P(StgRec, scene)->f09 == 4) { /* PS1-layout: scene record */
-            s32 sel = PS1_P(StgRec, scene)->f10; /* PS1-layout */
-            if (sel == 0x69) {
+            s32 scene_tick = PS1_P(StgRec, scene)->f10; /* PS1-layout */
+            if (scene_tick == 0x69) {
                 func_80103C90(rec, init, 1);
                 return;
             }
-            if (sel == 0xB4) {
+            if (scene_tick == 0xB4) {
                 rec->fAC = 3;
                 rec->f08 = rec->f08 + 1;
             }
@@ -2169,12 +2169,12 @@ void func_8010390C(StgRec *rec, s32 scene, StgInitA *init) {
     case 6:
         rec->fAD = 0xFF;
         if (PS1_P(StgRec, scene)->f09 == 2) { /* PS1-layout: scene record */
-            s32 sel = PS1_P(StgRec, scene)->f10; /* PS1-layout */
-            if ((sel == 0x23) || (sel == 0x46)) {
+            s32 scene_tick = PS1_P(StgRec, scene)->f10; /* PS1-layout */
+            if ((scene_tick == 0x23) || (scene_tick == 0x46)) {
                 func_80103C90(rec, init, 4);
                 return;
             }
-            if (sel == 0x96) {
+            if (scene_tick == 0x96) {
                 rec->f08 = rec->f08 + 1;
             }
         }

@@ -6556,3 +6556,7 @@ Restored the original long turn-step summary above `Stg_turn_relative_to_player`
 ## m7-remh0 r1 st09 naming (2026-11-11)
 
 `func_80111218` becomes `Stg_turn_to_box_midpoint` through the symbol and consumer rename; `r`, `fl`, `pl` become `rec`, `turn_state`, `player`. Existing behaviour/codegen comments and body forms are preserved. The box table identities remain unknown.
+
+## m7-remh0 r1 st0d naming (2026-11-11)
+
+`func_8010390C` becomes `Stg_step_scene_animation` through symbols, declarations, callers and the existing fixture wrapper/double configuration. `v`, `p`, `sel` become `fixed_step`, `position_step`, `scene_tick`. The single summary describes behaviour; body forms and declaration types stay. Script and actor identities remain unknown.
