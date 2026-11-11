@@ -20,6 +20,10 @@ For each moment, in this order of checks:
     list (`config/pc_frame_acknowledged.yaml`: per moment a class (`gpu` with the R items of `make pc-vram`, `timing`, `functional`), a
     one-line reason, and the pixel count) says so; a listed moment whose count changed is a DIFF, one that now matches a `note:`.
 A moment the PC run did not reach (it stopped at a `pc_missing_*` stub first) is `PENDING <name>` (an error with `--require-all`).
+Card moments (m7-cardframe1, `card: NAME`): one pc_game run per card after the run of the moments without one, with `--card1
+build/pc/frame/cards/NAME.mcd --card1-scratch` (tools/pc/frame_card.py makes or reuses it: `card    NAME: made|cached <sha256>`; the card
+is never written), the card's `press:` list, and its log as <out>/pc_game-NAME.log. redux.json must have been taken with the same card
+bytes (its `cards:` record), else a setup error asks for `make pc-frame REDUX=1`.
 
 Last line `pc-frame: N moments, M match, K acknowledged, U unexpected, P pending (Redux <commit> -interpreter -softgpu)`.
 Exit status: 0 every moment reached matches or is acknowledged, 1 an unexpected difference, a PC run that failed (another abort, a signal,
@@ -36,6 +40,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import frame_card  # noqa: E402
 import game_run  # noqa: E402
 import redux_frame as rf  # noqa: E402
 import smoke  # noqa: E402
@@ -365,16 +370,18 @@ def main(argv=None):
     try:
         moments = rf.select_moments(rf.load_moments(a.moments), a.only)
         listed = rf.load_moments(a.moments)
+        cards = rf.load_cards(a.moments, listed)
         acks = load_acknowledged(a.acknowledged, {m["name"] for m in listed})
         alts = {acks[m["name"]].alt for m in moments if m["name"] in acks and acks[m["name"]].alt}
         needed = moments + [m for m in listed if m["name"] in alts and m not in moments]       # the Redux pictures an `alt` compares with
         out = rf.under_build(ROOT / a.out, "--out")
-        log = rf.checked_destination(out / "pc_game.log", "the program log")
+        groups = rf.card_groups(moments)
+        logs = {card: rf.checked_destination(out / ("pc_game.log" if card is None else f"pc_game-{card}.log"), "the program log")
+                for card, _ in groups}
         pc_png = {m["name"]: rf.checked_destination(out / "pc" / f"{m['name']}.png", "a PC picture") for m in moments}
         diff_png = {m["name"]: rf.checked_destination(out / "diff" / f"{m['name']}.png", "a diff picture") for m in moments}
         doc, redux = load_redux(out / "redux.json", needed)
         presses = rf.load_presses(a.moments)
-        ref_events = check_presses(doc, presses, out / "redux.json")
         redux_rgb = {}
         for m in needed:
             p = rf.checked_destination(out / redux[m["name"]]["png"], "a Redux picture")
@@ -386,21 +393,81 @@ def main(argv=None):
             if (w, h) != (rec["w"], rec["h"]) or hashlib.sha1(rgb).hexdigest() != rec["rgb_sha1"]:
                 raise SetupError(f"{p} is not the picture redux.json describes: rerun tools/pc/redux_frame.py")
             redux_rgb[m["name"]] = rgb
+        plan = []
+        for card, ms in groups:
+            for m in ms:
+                if redux[m["name"]].get("card") != m.get("card"):
+                    raise SetupError(f"{out / 'redux.json'}: moment {m['name']} was taken with card {redux[m['name']].get('card')!r}, "
+                                     f"the list says {m.get('card')!r}: rerun tools/pc/redux_frame.py (`make pc-frame REDUX=1`)")
+            if card is None:
+                own = {**doc, "moments": [r for r in doc["moments"] if isinstance(r, dict) and not r.get("card")]}
+                plan.append((card, ms, presses, check_presses(own, presses, out / "redux.json"), game_run.card_args([], "pc_frame")))
+                continue
+            path, sha, made = frame_card.ensure(card, cards[card], program, a.cue)
+            print(f"card    {card}: {'made' if made else 'cached'} {sha[:16]} ({path.relative_to(ROOT) if path.is_relative_to(ROOT) else path})")
+            ref_events = check_card(doc, card, cards[card]["press"], sha, out / "redux.json")
+            plan.append((card, ms, cards[card]["press"], ref_events, ["--card1", str(path), "--card1-scratch"]))
         for d in (out / "pc", out / "diff"):
             d.mkdir(parents=True, exist_ok=True)
         for p in (*pc_png.values(), *diff_png.values()):               # a stale picture of an earlier run is never compared
             p.unlink(missing_ok=True)
-        extra = []
-        for m in moments:
-            extra += ["--dump-at", m["spec"], str(pc_png[m["name"]])]
-        extra += rf.press_args(presses)
-        extra += ["--exit-after-dumps", *game_run.disc_args(a.cue, []), *game_run.card_args([], "pc_frame")]
-        if a.cd_timing:
-            extra += ["--cd-timing", a.cd_timing]
-        ok, msg = game_run.run(program, a.timeout, log, extra)
     except SetupError as e:
         print(f"pc-frame: error: {e}", file=sys.stderr)
         return 2
+    except game_run.SetupError as e:
+        print(f"pc-frame: {e}" if str(e).startswith("skipped") else f"pc-frame: error: {e}", file=sys.stderr)
+        return 2
+    except frame_card.CardError as e:
+        print(f"pc-frame: FAIL ({e})")
+        return 1
+    except smoke.Terminated as e:
+        print(f"pc-frame: interrupted by signal {e.signum}: the program's process group was stopped", file=sys.stderr)
+        return 128 + e.signum
+    counts = [0, 0, 0, 0]                                   # match, acknowledged, unexpected, pending
+    for card, ms, pr, ref_events, card_opts in plan:
+        got = run_group(a, program, ms, pr, ref_events, card_opts, logs[card], redux, redux_rgb, acks, pc_png, diff_png)
+        if isinstance(got, int):
+            return got
+        counts = [x + y for x, y in zip(counts, got)]
+    n_match, n_ack, n_bad, n_pending = counts
+    commit = doc.get("redux", {}).get("commit", "?")
+    bios = doc.get("redux", {}).get("bios")
+    bios_note = "BIOS unknown (not recorded in redux.json)" if bios is None else smoke.bios_text(bios)
+    tail = f"(Redux {commit} -interpreter -softgpu, {bios_note})"
+    summary = f"{len(moments)} moments, {n_match} match, {n_ack} acknowledged, {n_bad} unexpected, {n_pending} pending {tail}"
+    if n_bad or (a.require_all and n_pending):
+        print(f"pc-frame: FAIL {summary}")
+        return 1
+    print(f"pc-frame: {summary}")
+    return 0
+
+
+def check_card(doc, card, presses, sha, path):
+    """The reference's record of a card's run: taken with these card bytes (`sha`, SHA-256) and this input; its observed press events.
+    A SetupError otherwise (the card or its presses changed since: a new reference is needed)."""
+    rec = (doc.get("cards") or {}).get(card)
+    if not isinstance(rec, dict):
+        raise SetupError(f"{path} has no record of card {card}: rerun tools/pc/redux_frame.py (`make pc-frame REDUX=1`)")
+    if rec.get("sha256") != sha:
+        raise SetupError(f"{path} was taken with card {card} {rec.get('sha256')!r}, the PC made {sha}: rerun tools/pc/redux_frame.py "
+                         f"(`make pc-frame REDUX=1`)")
+    own = {"presses": rec.get("presses", []), "press_events": rec.get("press_events"),
+           "moments": [r for r in doc.get("moments", []) if isinstance(r, dict) and r.get("card") == card]}
+    return check_presses(own, presses, f"{path} (card {card})")
+
+
+def run_group(a, program, moments, presses, ref_events, card_opts, log, redux, redux_rgb, acks, pc_png, diff_png):
+    """One pc_game run for the moments of one group (no card, or one card in slot 1) and their comparison: [match, acknowledged,
+    unexpected, pending], or an exit status when the run itself failed."""
+    extra = []
+    for m in moments:
+        extra += ["--dump-at", m["spec"], str(pc_png[m["name"]])]
+    extra += rf.press_args(presses)
+    try:
+        extra += ["--exit-after-dumps", *game_run.disc_args(a.cue, []), *card_opts]
+        if a.cd_timing:
+            extra += ["--cd-timing", a.cd_timing]
+        ok, msg = game_run.run(program, a.timeout, log, extra)
     except game_run.SetupError as e:
         print(f"pc-frame: {e}" if str(e).startswith("skipped") else f"pc-frame: error: {e}", file=sys.stderr)
         return 2
@@ -483,17 +550,7 @@ def main(argv=None):
             n_ack += 1
         else:
             n_bad += 1
-    commit = doc.get("redux", {}).get("commit", "?")
-    bios = doc.get("redux", {}).get("bios")
-    bios_note = "BIOS unknown (not recorded in redux.json)" if bios is None else smoke.bios_text(bios)
-    tail = f"(Redux {commit} -interpreter -softgpu, {bios_note})"
-    summary = f"{len(moments)} moments, {n_match} match, {n_ack} acknowledged, {n_bad} unexpected, {n_pending} pending {tail}"
-    if n_bad or (a.require_all and n_pending):
-        print(f"pc-frame: FAIL {summary}")
-        return 1
-    print(f"pc-frame: {summary}")
-    return 0
-
+    return [n_match, n_ack, n_bad, n_pending]
 
 if __name__ == "__main__":
     sys.exit(main())

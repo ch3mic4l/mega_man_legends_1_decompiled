@@ -393,3 +393,35 @@ GTE change: nothing in P9 differs from Redux in the picture's own geometry.
 `make pc-frame` (13 moments: 8 match, 5 acknowledged) and `make pc-vram` (104
 scenes: 68 match, 36 acknowledged) are unchanged. The card moments cannot join
 `config/pc_frame_moments.yaml` until it can name a card (`docs/pc-playthrough.md`, P4).
+
+## The moments the gate holds: m7-cardframe1 r1
+
+Task `m7-cardframe1-r1`, 2026-11-11, lane swfix, after the master merge
+`543d1f6db` (`pc_game` defaults to `--cd-timing cpu`). `make pc-frame` can now
+name a card (`docs/commands.md`, `make pc-frame`): the PC makes it from a
+committed press file and a save moment, both sides Continue from the same bytes.
+
+| Gate moment | Card (made on the PC, `--cd-timing off`) | P9 picture | PC / Redux pass | Result |
+| --- | --- | --- | --- | --- |
+| `boss-dark-left`, `cd:11+422` | `ruin-boss`: `config/pc_frame_newgame.press`, save at pass 8000, stage 0 entry 3 at `(-479,-385,-1759,2177)`; SHA256 `285be4e6...`, p9pics1's card | `f1-sheet` | 5495 / 5495 | MATCH |
+| `flight-brown`, `cd:15+3537` | `island-top`: `config/pc_play_kattelox.press`, save at pass 15600; SHA256 `4eb19347...`, gpunear1's card | `w4-21500` | 11556 / 11556 | MATCH |
+| `flight-cockpit`, `cd:15+3587` | `island-top` | `br-21550` | 11606 / 11606 | MATCH |
+
+The cards need `--cd-timing off`: both press files were recorded under it, and
+under `cpu` the Kattelox route takes another path (the save lands at CD finish
+24 instead of 61). The Continue runs use the PC's default `cpu` timing, under
+which the PC's pass numbers now equal Redux's at these moments (gpunear1, under
+`off`, had the PC 4 passes later). The new two-boot Redux references are
+RGB-identical to gpunear1's and p9pics1's.
+
+Not in the gate:
+- **Tree, pass 6860.** On this tip the PC picture is RGB-identical to p9pics1's
+  Redux reference (and pass 6861 too): the 706-pixel police car is gone under
+  `cpu`. Its town card (`p9-talk-route.mcd`) came from an uncommitted
+  2,110-press route and a 228-press continuation, so no committed press file
+  makes it yet. Proposed (M): commit the town route as a press file (CD-relative
+  where it crosses loads) and add the tree moment.
+- **Scene 2, pass 7134.** Under `cpu` the continuation's pass-based presses take
+  another path (about 70,000 pixels differ at every sampled pass, frame state
+  agreeing); under `off` it differs by the 286 glyph pixels above. It needs the
+  same committed route, with the presses moved to `cd:N+K` moments.
