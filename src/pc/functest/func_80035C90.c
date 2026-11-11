@@ -72,6 +72,13 @@ void functest_func_80035C90(void) {
     }
     /* Ties within and across pools: earliest record wins. */
     setup();for(i=0;i<20;i++)record(i)[0]=1;run(0,0,0);
+    /* Nonzero headings with extreme turns: the heading sum plus turn wraps (addu at 0x80035D20 / 0x80035D44). */
+    for(i=0;i<8;i++)for(j=0;j<4;j++) {
+        static const s16 h56[]={1,-1,0x7FFF,-0x8000},h116[]={0,0,0x7FFF,-0x8000};
+        setup();wh(a+0x56,h56[j]);wh(a+0x116,h116[j]);
+        for(k=0;k<20;k++){record(k)[0]=3;wh(record(k)+0x14,(s16)((k%5-2)*1000));wh(record(k)+0x18,(s16)((k/5-2)*1000));}
+        run(turns[i],0,0);run(turns[i],0,INT_MIN);
+    }
     for(i=0;i<10000;i++) {
         s32 turn,threshold;u32 limit;
         setup();wh(a+0x14,(s16)(rnd()%10001-5000));wh(a+0x18,(s16)(rnd()%10001-5000));

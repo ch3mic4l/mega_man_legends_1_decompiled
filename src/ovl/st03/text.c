@@ -722,7 +722,7 @@ s32 func_801017D8(TitleCtl *h) {
 }
 
 void func_80101B70(void);
-void func_8001EB98(u8 *);
+u8 *func_8001EB98(u8 *);
 extern u8 D_801151DC[];
 /* When f04 is 0 and Sce_flag_test(0x238) is non-zero: if Sce_flag_test(0x239) is non-zero, func_80101B70(); else func_8001DA8C(0x239), func_8001EB98(D_801151DC).
  * Then func_8001DA8C(0x1FF); returns 0. */

@@ -16,7 +16,7 @@
 #include "nearobj.h"
 #include "objhdr.h"
 #include "gamehelpers.h"
-extern u16 Game_stage;
+extern s8 Game_stage[];
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80108834(StgRec *);
@@ -608,21 +608,20 @@ extern u32 D_80098844;
 extern u8 D_80114698[];
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
-/* Init: registers the record (func_8002F9EC on Game_stage 0xA, else the stage bank, func_8002F9C4),
- * prepares its +0x2E8 sub-record (func_80036478), initializes the record's height fields (f6E, fB0, fB2)
- * from its descriptor (D_80098844), and calls func_80032304 and func_8003346C.
- * The same function as st0c's func_80106478 (identical asm: tools/families.py). */
+/* The same function as st0c's func_80106478 (identical asm: tools/families.py): the init that registers the record
+ * (func_8002F9EC in stage 0xA entry 0, Game_stage and D_800C1B61 read as one halfword; else func_8002F9C4), fills its
+ * StgTalkSub at +0x2E8 and the height fields from the descriptor, then calls func_80032304 and func_8003346C. */
 void func_8010619C(u8 *h) {
     u32 kind; /* the kind byte f03, read once */
     StgRec *obj = (StgRec *)h;
     StgTalkSub *sub;
-    s32 heightRaw;
+    s32 height;
 
     obj->f54 = 0;
     obj->f58 = 0;
     obj->f00 |= 2;
     sub = (StgTalkSub *)((u8 *)obj + 0x2E8); /* PS1-layout */
-    if (Game_stage == 0xA) {
+    if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0xA) { /* one lhu over the stage and the entry byte */
         func_8002F9EC((u8 *)obj, NULL);
     } else {
         func_8002F9C4((u8 *)obj, NULL);
@@ -651,7 +650,7 @@ void func_8010619C(u8 *h) {
     }
     sub->f42 = 0;
     func_80036478((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
-    heightRaw = PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[8]; /* PS1-layout */
+    height = PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[8]; /* PS1-layout */
     obj->fAC = 0;
     obj->f08 = 1;
     obj->f15E = 0x4210;
@@ -659,10 +658,10 @@ void func_8010619C(u8 *h) {
     obj->f09 = 0;
     obj->f74 = 0;
     obj->f78 = (s32)PS1_A(D_80114698);
-    heightRaw = heightRaw * 0x10;
-    obj->f6E = heightRaw;
-    obj->fB0 = heightRaw;
-    obj->fB2 = heightRaw;
+    height = height * 0x10;
+    obj->f6E = height;
+    obj->fB0 = height;
+    obj->fB2 = height;
     func_80032304((u8 *)obj, (u8)obj->fAC, 0);
     func_8003346C((u8 *)obj);
 }
@@ -1174,9 +1173,9 @@ void func_801070C8(StgRec *obj) {
     }
 }
 
-void func_80047148(u8 *, void *, u8 *);
+void func_80047148(void *rec, void *pos);
 void func_80052528(s32 arg0);
-/* fx = func_80031618(); when it is non-null: fx->kind = 5, f2 = 0x80, f3 = 0x40, fx->f38 = f180[1] (three halfwords), func_80047148(obj, &f180, fx). Then, whether or not fx was null, func_80052528(obj); f00 = 1, f02 = 0, f03 = 1, f04 = 1; the words at 0x8 and 0xC = 0; pos = f180[2]; f1C, f20, f24 = f180[1].vx, vy, vz << 16; func_8002FEA4(obj, -0x300, -0x400, 0); rot = rot. */
+/* fx = func_80031618(); when it is non-null: fx->kind = 5, f2 = 0x80, f3 = 0x40, fx->f38 = f180[1] (three halfwords), func_80047148(obj, &f180). Then, whether or not fx was null, func_80052528(obj); f00 = 1, f02 = 0, f03 = 1, f04 = 1; the words at 0x8 and 0xC = 0; pos = f180[2]; f1C, f20, f24 = f180[1].vx, vy, vz << 16; func_8002FEA4(obj, -0x300, -0x400, 0); rot = rot. */
 void func_80107254(StgRec *obj) {
     StgFx *fx;
 
@@ -1186,7 +1185,7 @@ void func_80107254(StgRec *obj) {
         fx->f2 = 0x80;
         fx->f3 = 0x40;
         fx->f38 = *(StgPos *)&obj->f180[1]; /* PS1-layout */
-        func_80047148((u8 *)obj, &obj->f180, (u8 *)fx);
+        func_80047148((u8 *)obj, &obj->f180);
     }
     func_80052528(PS1_A(obj));
     obj->f00 = 1;
@@ -1336,7 +1335,7 @@ void func_8010777C(ObjHdr *h) {
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x50, 0x200, 0);
     }
-    if (*(u8 *)&obj->f36A & 8) {
+    if (obj->f36A & 8) {
         if (*(s32 *)((u8 *)obj + 0x5C) != *(s32 *)&obj->f320) { /* PS1-layout */
             if (*(s8 *)&obj->f370 == 0) {
                 func_8001A050(0x147, &obj->pos);
@@ -1354,10 +1353,9 @@ void func_8010777C(ObjHdr *h) {
     *(u32 *)(s + 0x28) = 0; /* PS1-layout */
 }
 
-/* Initialises an actor, registers it and sets its collision group. Descriptor bytes select the group parameter and height; height is read after setup. */
-/* FUNCTIONAL: PS1-identical (tools/diff.py MATCH), but the zero word over f320.vz and f320.pad goes through STG_SET_HALF_PAIR, whose
- * limits refuse a field named pad (devicelint D16); SVECTOR's fourth halfword awaits a ruling (docs/hard-m7-rul29a.md). */
-#ifdef NON_MATCHING
+/* Actor setup: registers the record (func_8002F9C4), sets scale and colour, flag byte f36A = 8, clears the block at
+ * +0x310..+0x337 (the f320 SVECTOR with it) and the counters f36B, f36C and f370, f364 from descriptor byte 10 and the
+ * height fields f6E/fB0/fB2 from byte 8 * 16. The object's kind is not known. */
 void func_80107940(u8 *record) {
     StgRec *r = (StgRec *)record; /* the actor's whole record (the table passes it as u8 *) */
     s32 height;
@@ -1368,7 +1366,7 @@ void func_80107940(u8 *record) {
     STG_SET_HALF_PAIR(r->f328, r->f32A, 0, 0);
     r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    *(u8 *)&r->f36A = 8;
+    r->f36A = 8;
     r->f366 = 0x28;
     r->sub.f4 = 2;
     r->sub.f6 = 9;
@@ -1383,7 +1381,7 @@ void func_80107940(u8 *record) {
     STG_SET_HALF_PAIR(r->f330, r->f332, 0, 0);
     STG_SET_HALF_PAIR(r->f334, r->f336, 0, 0);
     *(u8 *)&r->f36C = 0;
-    *((u8 *)r + 0x36B) = 0; /* PS1-layout: the byte after the flag byte f36A */
+    r->f36B = 0;
     *(u8 *)&r->f370 = 0;
     r->f368 = r->f328;
     STG_SET_HALF_BYTE_BYTE_WORD(r->sub.flags, r->sub.f2, r->sub.cnt, r->f80);
@@ -1399,9 +1397,6 @@ void func_80107940(u8 *record) {
     r->fB0 = height;
     r->fB2 = height;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80107940);
-#endif
 
 s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2);
 extern u32 D_801146D8[];
@@ -1411,10 +1406,10 @@ void func_80107A7C(u8 *h) {
     u8 *sub = (u8 *)obj + 0x308; /* PS1-layout */
     s32 dmg;
 
-    if (func_800364B0((u8 *)obj + 0x338, (u8 *)obj, obj->f56 + (s16)obj->f320.vy) == 0) { /* PS1-layout */
-        *(u8 *)&obj->f36A = *(u8 *)&obj->f36A & 0xEF;
+    if (func_800364B0((u8 *)obj + 0x338, (u8 *)obj, obj->f56 + obj->f320.vy) == 0) { /* PS1-layout */
+        obj->f36A = obj->f36A & 0xEF;
     } else {
-        *(u8 *)&obj->f36A = (*(u8 *)&obj->f36A | 0x10) & 0xFB;
+        obj->f36A = (obj->f36A | 0x10) & 0xFB;
     }
     dmg = *(u32 *)(sub + 0x28) & 0x00FFFFFF; /* PS1-layout; the low 24 bits of the word at 0x330 are a damage value, not an OT link */
     if (dmg != 0) {
@@ -1448,15 +1443,15 @@ void func_80107BA8(StgRec *actor) {
     if (*(s8 *)&actor->f36C != 0) {
         *(s8 *)&actor->f36C = *(s8 *)&actor->f36C - 1;
     }
-    if (!(*(u8 *)&actor->f36A & 0x10)) {
-        if (*((u8 *)actor + 0x36B) == 0) { /* PS1-layout */
-            *(u8 *)&actor->f36A = *(u8 *)&actor->f36A & 0xEF;
+    if (!(actor->f36A & 0x10)) {
+        if (actor->f36B == 0) {
+            actor->f36A = actor->f36A & 0xEF;
         } else {
-            *((u8 *)actor + 0x36B) = *((u8 *)actor + 0x36B) - 1; /* PS1-layout */
-            *(u8 *)&actor->f36A = *(u8 *)&actor->f36A | 0x10;
+            actor->f36B = actor->f36B - 1;
+            actor->f36A = actor->f36A | 0x10;
         }
     } else {
-        *((u8 *)actor + 0x36B) = 0xB4; /* PS1-layout */
+        actor->f36B = 0xB4;
         if ((u32)(actor->f80 + 0xFFFF7FFF) <= 0xA17FFE) {
             pl->fC4 = pl->pos;
             *(StgPos *)((u8 *)actor + 0xC4) = *(StgPos *)((u8 *)actor + 0x190); /* PS1-layout */
@@ -1546,7 +1541,7 @@ void func_80108018(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if ((*(u8 *)&obj->f36A & 0x14) && (obj->f36E < 0x3C)) {
+    if ((obj->f36A & 0x14) && (obj->f36E < 0x3C)) {
         s32 base = obj->f56 + obj->f320.vy; /* a local: the inline sum masked loads the halfwords unsigned (lhu) */
         s32 turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10);
         obj->f320.vy = (obj->f320.vy + turn) & 0xFFF;

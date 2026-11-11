@@ -38,7 +38,7 @@ void func_80017C30(u32);
 s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32);
 void func_8001DF10(void *);
-void func_8001E390(s32);
+void func_8001E390(u32);
 
 extern u8 D_8010BC98[];
 extern u8 D_8010BDF0[];
@@ -1729,8 +1729,8 @@ void func_80102C00(StgRec *rec, s32 *scene, StgInitA *init) {
             rec->f44 = 0;
             rec->f48 = -0x80;
         } else if (rec->fA7 == -1) {
-            *(s8 *)((u8 *)rec + 0x143) = -1; /* PS1-layout: a byte of pad115 */
-            *(s8 *)((u8 *)rec + 0x147) = -1; /* PS1-layout: a byte of pad115 */
+            rec->f143 = -1;
+            rec->f147 = -1;
             rec->f00 &= 0xFD;
             rec->f09++;
         }

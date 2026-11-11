@@ -21,7 +21,7 @@
 #include "mojislot.h"
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
-extern u16 Game_stage;
+extern s8 Game_stage[];
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80108834(StgRec *);
@@ -347,8 +347,7 @@ void func_80109074(StgRec *rec) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            /* Game_stage is read as a signed byte (lb), the low byte of the u16 */
-            if (*(s8 *)&Game_stage == 0x12 && rec->f0C == 0 && !(D_80098A58 & 0xFF)) {
+            if (Game_stage[0] == 0x12 && rec->f0C == 0 && !(D_80098A58 & 0xFF)) {
                 rec->f09 = 0x14;
             } else {
                 rec->f09++;
@@ -1725,7 +1724,7 @@ PS1_LAYOUT(St05Orb, 0x50);
 extern u8 D_80114930[];
 void func_80031A4C(u8 *arg0);
 /* Init: f00 |= 6; func_8002F9C4(o, o + 3); the matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY((f03 & 3) << 10, m); f40 = 0x808080; f10 = the address of D_80114930; f48, f4C = 0; f09, f0A, f0C = 0; f0F = 0x28; f08++.
- * When Game_stage is 0x105, with t = f0D << 2: if Sce_flag_test(t + 0x681) is nonzero, func_80031A4C(o) and return; if Sce_flag_test(t + 0x682) is nonzero, f0C |= 2, f03 += 4, func_8002F9C4(o, o + 3) and return; if Sce_flag_test(t + 0x683) is nonzero, f0C |= 1. */
+ * When Game_stage and D_800C1B61, read as one halfword, are 0x105 (stage 5, entry 1), with t = f0D << 2: if Sce_flag_test(t + 0x681) is nonzero, func_80031A4C(o) and return; if Sce_flag_test(t + 0x682) is nonzero, f0C |= 2, f03 += 4, func_8002F9C4(o, o + 3) and return; if Sce_flag_test(t + 0x683) is nonzero, f0C |= 1. */
 void func_8010BE48(StgRec *rec) {
     /* unused frame slot shared with the sibling functions func_8010925C, func_8010CF28, func_8010D8FC (in this unit): the same 48 B frame, registers saved at sp+32/36/40/44, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
@@ -1751,7 +1750,7 @@ void func_8010BE48(StgRec *rec) {
     ORB->f0C = 0;
     ORB->f0F = 0x28;
     ORB->f08 = ORB->f08 + 1;
-    if (Game_stage == 0x105) {
+    if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0x105) { /* one lhu: stage 5, entry 1 */
         t = (s32)((u32)(s32)ORB->f0D << 2); /* the signed byte sign-extended, shifted unsigned (no left shift of a negative value) */
         if (Sce_flag_test(t + 0x681) != 0) {
             func_80031A4C((u8 *)ORB);

@@ -224,6 +224,15 @@ def test_d7_a_base_pointer_used_through_the_function_is_clean():
     assert "D7" not in rules(fn(body))
 
 
+def test_d7_raw_pointer_used_twice_after_the_call_gets_no_r2_exception():
+    for declaration in ("u8 *p = (u8 *)a + 0x348;", "u32 *p = (u32 *)&a->f2C;"):
+        single = D7_TYPES + fn(f"    {declaration}\n    advance(a);\n    *p = 1;")
+        assert "D7" in rules(single)
+        twice = single.replace("*p = 1;", "*p = 1;\n    *p = 2;")
+        assert "D7" not in rules(twice)  # the pre-r1 multi-statement base behavior
+    assert "D7" not in rules(D7_TYPES + fn("    u32 *p = &a->f2C;\n    advance(a);\n    *p = 1;"))
+
+
 def test_d7_base_is_a_pointer_local_and_the_use_sits_in_one_case():
     """families16 review P2 (st09 func_8010A68C): `s2 = (u8 *)arg0 + 0x308` with `arg0` a local copy of the parameter, used only in case 5."""
     head = "void f(u8 *h)"
@@ -294,6 +303,137 @@ def test_d7_an_inner_variable_of_the_same_name_is_not_the_base():
 def test_d7_a_pointer_loaded_from_memory_is_not_an_address():
     body = "    u8 *g = a->p;\n    func_8002F9C4(a);\n    g[0] = 1;"
     assert "D7" not in rules(fn(body))
+
+
+D7_TYPES = """
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef int s32;
+typedef struct { u16 flags; u16 count; } StgSub;
+typedef struct { u32 f2C; u8 bytes[8]; StgSub sub; } StgRec;
+typedef struct { u16 flags; u16 count; } OtherSub;
+"""
+
+
+@pytest.mark.parametrize("declaration,use", [
+    ("u32 *p = &a->f2C;", "*p = 1;"),
+    ("StgSub *p = &a->sub;", "p->flags |= 1;"),
+    ("u8 *p = a->bytes;", "consume(p);"),
+    ("StgSub *p = (StgSub *)((u8 *)a + 0x308);", "p->flags = 1;"),
+])
+def test_d7_r1_typed_field_or_view_without_call(declaration, use):
+    source = D7_TYPES + fn(f"    {declaration} /* addiu a1,a0,offset at entry */\n    a->f2C = 0;\n    {use}")
+    assert "D7" not in rules(source)
+
+
+@pytest.mark.parametrize("declaration,use", [
+    ("u32 *p = &a->f2C;", "*p = 1;"),
+    ("StgSub *p = &a->sub;", "p->flags |= 1;"),
+    ("u8 *p = &a->bytes;", "consume(p);"),  # pointer to an array has the wrong type
+])
+def test_d7_r2_real_member_type_after_one_call(declaration, use):
+    source = D7_TYPES + fn(f"    {declaration}\n    advance(a);\n    {use}")
+    assert ("D7" in rules(source)) == ("bytes" in declaration)
+
+
+def test_d7_r2_exclusive_calls_are_one_call_per_path():
+    source = D7_TYPES + fn("    u32 *p = &a->f2C;\n    if (a->sub.flags) {\n        advance(a);\n    } else {\n        retreat(a);\n    }\n    *p = 1;")
+    assert "D7" not in rules(source)
+
+
+def test_d7_r2_call_free_switch_before_exclusive_calls_is_clean():
+    source = D7_TYPES + fn("    StgSub *p = &a->sub;\n    switch (a->f2C) {\n    case 0: a->f2C = 1; break;\n    case 1: break;\n    default: return;\n    }\n    if (a->f2C) { advance(a); } else { retreat(a); }\n    if (a->f2C) { p->flags |= 1; }")
+    assert "D7" not in rules(source)
+
+
+@pytest.mark.parametrize("declaration", [
+    "u8 *p = (u8 *)a + 0x308;",
+    "OtherSub *p = (OtherSub *)&a->sub;",
+    "OtherSub *p = &a->sub;",
+    "StgSub *p = (StgSub *)&a->sub;",
+    "StgSub *p = (StgSub *)((u8 *)a + 0x308);",
+    "s32 *p = &a->f2C;",
+    "StgSub *p; p = &a->sub;",
+])
+def test_d7_r2_raw_cast_wrong_type_view_or_late_set_still_flagged(declaration):
+    assert "D7" in rules(D7_TYPES + fn(f"    {declaration}\n    advance(a);\n    consume(p);"))
+
+
+@pytest.mark.parametrize("use", ["*p = *p + 1;", "consume(p, p);", "*p = 1; *p = 2;"])
+def test_d7_r2_multiple_occurrences_do_not_get_exception(use):
+    source = D7_TYPES + fn(f"    u32 *p = &a->f2C;\n    advance(a);\n    {use}")
+    src = devicelint.Src(source)
+    func = devicelint.Fn(src, "f", src.comment_lines())
+    local = func.locals[0]
+    assert not devicelint.d7_real_member(func, local, local.stmt_idx, min(local.reads), local.init)
+    # D7 historically counts use statements, while R2 requires one occurrence.
+    assert ("D7" in rules(source)) == (use != "*p = 1; *p = 2;")
+
+
+@pytest.mark.parametrize("address", ["MEMMAP_PTR(SCRATCHPAD(1))", "PS1_KUSEG_P(u8, 1)", "SCRATCHPAD(1)"])
+def test_d7_memmap_address_macros_are_not_calls(address):
+    source = D7_TYPES + fn(f"    u32 *p = &a->f2C;\n    *(u8 *){address} = 2;\n    *p = 1;")
+    assert "D7" not in rules(source)
+    assert devicelint.d7_call_count(f"*(u8 *){address} = 2;") == 0
+    assert devicelint.d7_call_count(f"*(u8 *)MEMMAP_PTR(compute_address()) = 2;") == 1
+
+
+@pytest.mark.parametrize("calls", [
+    "advance(a); retreat(a);",
+    "s32 result = advance(a); retreat(a);",
+    "advance(retreat(a));",
+    "if (advance(a)) { retreat(a); }",
+    "if (a->sub.flags) { advance(a); } retreat(a);",
+    "while (a->sub.flags) { advance(a); }",
+    "(*callback)(a); retreat(a);",
+    "callbacks[0](a); retreat(a);",
+    "UNKNOWN_HELPER(a); retreat(a);",
+    "STG_UNKNOWN_HELPER(a); retreat(a);",
+])
+def test_d7_r2_multiple_calls_still_flagged(calls):
+    assert "D7" in rules(D7_TYPES + fn(f"    u32 *p = &a->f2C;\n    {calls}\n    *p = 1;"))
+
+
+@pytest.mark.parametrize("call", ["s32 result = advance(a);", "(*callback)(a);", "callbacks[0](a);"])
+def test_d7_r2_initializer_or_indirect_one_call_is_clean(call):
+    assert "D7" not in rules(D7_TYPES + fn(f"    u32 *p = &a->f2C;\n    {call}\n    *p = 1;"))
+
+
+def test_d7_r2_reassigned_pointer_does_not_get_exception():
+    src = devicelint.Src(D7_TYPES + fn("    u32 *p = &a->f2C;\n    p = &a->f2C;\n    advance(a);\n    *p = 1;"))
+    func = devicelint.Fn(src, "f", src.comment_lines())
+    local = func.locals[0]
+    assert not devicelint.d7_real_member(func, local, 0, len(func.stmts) - 1, local.init)
+
+
+def test_d7_r2_missing_type_information_still_flagged():
+    assert "D7" in rules(fn("    u32 *p = &a->f2C;\n    advance(a);\n    *p = 1;"))
+
+
+@pytest.mark.parametrize("member,pointer,flagged", [
+    ("unsigned int", "unsigned int", False),
+    ("unsigned int", "int", True),
+    ("int", "unsigned int", True),
+    ("int", "int", False),
+    ("const u32", "u32", True),
+    ("const u32", "const u32", False),
+    ("u32", "const u32", True),
+])
+def test_d7_r2_declared_signedness_and_qualifiers(member, pointer, flagged):
+    source = f"typedef unsigned int u32; typedef struct {{ {member} word; }} Rec;\n"
+    source += fn(f"    {pointer} *p = &a->word;\n    advance(a);\n    consume(p);", "void f(Rec *a)")
+    assert ("D7" in rules(source)) == flagged
+
+
+def test_d7_r1_cast_expression_is_not_an_intervening_call():
+    assert "D7" not in rules(D7_TYPES + fn("    StgSub *p = (StgSub *)((u8 *)a + 0x308);\n    a->f2C = *(u32 *)(a->bytes);\n    p->flags = 1;"))
+
+
+def test_d7_r2_exact_member_type_from_header(tmp_path):
+    (tmp_path / "records.h").write_text(D7_TYPES)
+    source = fn("    u32 *p = &a->f2C;\n    advance(a);\n    *p = 1;")
+    assert not any(h[2] == "D7" for h in devicelint.lint_source(None, source, str(tmp_path)))
 
 
 # --- D8 field-offset views ----------------------------------------------------------------------------------------
@@ -1497,3 +1637,65 @@ def test_classify_sees_exactly_the_sites_d16_flags():
     inc = str(ROOT / "include")
     flagged = sum(1 for p in sorted(d.glob("*.c")) for h in devicelint.lint_source(None, p.read_text(), inc) if h[2] == "D16")
     assert flagged and len(devicelint.classify_tree([str(d)], inc)) == flagged
+
+
+# --- the byte-pair read macro and SVECTOR.pad (user rulings 2026-11-10, questions 31 and 33) ----------------------------------------
+
+PAIRREAD = ("typedef struct { s16 vx, vy, vz, pad; } SVECTOR;\n"
+            "typedef struct { s16 m[3][3]; s32 t[3]; } MATRIX;\n"
+            "typedef struct { u16 k; u16 j; SVECTOR v; s16 h; s16 pad; u8 b0; u8 b1; } PrRec;\n"
+            "typedef struct { s16 vx, vy, vz; s16 pad[1]; } NotSvec;\n"
+            "typedef struct { u32 a; NotSvec n; } NsRec;\n"
+            "extern s8 Game_stage[];\nextern s8 D_800C1B61[];\nextern u8 D_80010000[], D_80010001[], D_80010002[], D_80010003[];\n"
+            "extern u16 D_80010004[];\nextern s8 G_unknown_place[];\n")
+PAIRREAD_HEADER = "void f(PrRec *r, PrRec *q, WideRec *a, NsRec *n, s32 i, u8 *p)"
+
+
+def d16r(body):
+    return [h for h in lint(WIDE + PAIRREAD + fn(body, PAIRREAD_HEADER)) if h[2] == "D16"]
+
+
+@pytest.mark.parametrize("body", [
+    "    r->k = (STG_GET_BYTE_PAIR_HALF(a->b0, a->b1) & 0x3F) + 0x10;",
+    "    if (PS1_GET_BYTE_PAIR_HALF(r->b0, r->b1) == 0xA) r->k = 1;",
+    "    if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0xA) r->k = 1;",   # the F356 / st10 func_8010619C form
+    "    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010000[0], D_80010001[0]);",
+    "    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010002[ 0 ], D_80010003[0]);",
+    "    r->k = PS1_GET_BYTE_PAIR_HALF(u->lo, u->hi);",                  # an undeclared base: the layout is not checked, as for the stores
+    "    STG_SET_HALF_PAIR(r->v.vz, r->v.pad, 0, 0);",                   # SVECTOR's fourth halfword is a real field (question 33)
+    "    STG_SET_HALF_PAIR_WORD(r->v.vz, r->v.pad, i);",
+    "    PS1_SET_HALF_PAIR(r->v.vx, r->v.vy, 0, 0);",
+])
+def test_d16_accepts_the_pair_read_and_svector_pad(body):
+    assert d16r(body) == []
+
+
+@pytest.mark.parametrize("body,why", [
+    ("    r->k = STG_GET_BYTE_PAIR_HALF(a->b1, a->b0);", "not aligned"),
+    ("    r->k = STG_GET_BYTE_PAIR_HALF(a->lo, a->hi);", "in that order"),          # halfwords, not bytes
+    ("    r->k = STG_GET_BYTE_PAIR_HALF(a->b0, q->b1);", "same base"),
+    ("    r->k = STG_GET_BYTE_PAIR_HALF(a->b0, a->b0);", "named twice"),
+    ("    r->k = STG_GET_BYTE_PAIR_HALF(a->b0);", "argument(s)"),
+    ("    r->k = STG_GET_BYTE_PAIR_HALF(a->b0, a->b1, 0);", "argument(s)"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(f()->b0, f()->b1);", "side effect"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(D_800C1B61[0], Game_stage[0]);", "not aligned"),   # reversed
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010000[0], D_80010002[0]);", "not adjacent"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010001[0], D_80010002[0]);", "not aligned"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010000[0], D_80010000[0]);", "named twice"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010004[0], D_80010001[0]);", "not a byte object"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(Game_stage, D_800C1B61);", "not a byte object"),   # the whole arrays, not their bytes
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010000[1], D_80010001[0]);", "neither a member"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(p[0], p[1]);", "local or a parameter"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(G_unknown_place[0], D_80010001[0]);", "address"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(G_undeclared[0], D_80010001[0]);", "cannot read the type"),
+    ("    STG_SET_HALF_PAIR(r->h, r->pad, 0, 0);", "pad"),                        # a pad member of any other record stays padding
+    ("    STG_SET_HALF_PAIR(n->n.vz, n->n.pad[0], 0, 0);", "padding"),           # a pad array, even in an SVECTOR look-alike
+])
+def test_d16_refuses_the_pair_read_and_pads_outside_the_limits(body, why):
+    hits = d16r(body)
+    assert len(hits) == 1 and why in hits[0][3], hits
+
+
+def test_matrix_padding_stays_refused_with_svector_pad_allowed():
+    hits = [h for h in lint(WIDE + QUAD + fn("    STG_SET_HALF_PAIR(m->m[2][2], m->m[2][3], 0x1000, 0);", QUAD_HEADER)) if h[2] == "D16"]
+    assert len(hits) == 1 and "out of bounds" in hits[0][3]

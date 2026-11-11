@@ -6274,6 +6274,34 @@ SVECTOR `pad` question in `docs/hard-m7-rul29a.md`), so it keeps `func_` and get
 None is renamed: each is an init or a mode of a stage object whose kind the code does not show, so a `Subsys_verb_noun` name
 would be a guess. `StgRec` +0x52 is now the field `f52` (struct commit of this task, not a naming row).
 
+## m7-rul31a r1
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80106478` | `ovl/st0c/text_80105868.c` | rewritten, short (the stage test as one halfword) | `heightRaw` is `height` | none |
+| `func_801094F8` | `ovl/st0a/text_80108794.c` | kept (points at st0c `func_80106478`) | `heightRaw` is `height` | none |
+| `func_80104DB4` | `ovl/st11/text_801041A4.c` | kept (points at st0c `func_80106478`) | `heightRaw` is `height` | none |
+| `func_8010619C` | `ovl/st10/text_8010558C.c` | rewritten, short (already MATCHING; its u16 `Game_stage` view went) | `heightRaw` is `height` | none |
+| `func_801010D4` | `ovl/st16/text_80100F68.c` | one line: `f0E`/`f0F` read as one halfword | none (`obj`) | none |
+| `func_8010AC9C` | `ovl/st0a/text_80108794.c` | rewritten, short (one wording for the four) | none (`r`, `height`) | none |
+| `func_80107C1C` | `ovl/st0c/text_80105868.c` | rewritten, short | none | none |
+| `func_80107940` | `ovl/st10/text_8010558C.c` | rewritten, short | none (`record`, `r`, `height`) | none |
+| `func_80106558` | `ovl/st11/text_801041A4.c` | rewritten, short | none (`record`, `r`, `height`) | none |
+
+None is renamed: each is an init of a stage object whose kind the code does not show. `StgRec` +0x36A is now the two byte
+fields `f36A` (a flag byte; st04/st05 keep a `rand()` seed halfword over both) and `f36B` (a counter byte): struct commit of
+this task, not a naming row.
+
+## m7-f15ca2 r1
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80110C64` | `ovl/st05/text_80110214.c` | rewritten, short (the st1b `func_80105408` wording) | `h` is `height` | none |
+| `func_8010C5C4` | `ovl/st06/text_80107B94.c` | rewritten, short (the st1b `func_80105408` wording) | `h` is `height` | none |
+| `func_801040D0` | `ovl/st11/text.c` | rewritten, short (the st1b `func_80105408` wording) | `h` is `height` | none |
+
+None is renamed: like the m7-f15ca1 rows, each is the init of a stage object whose kind the code does not show.
+
 ## m7-cgen1a r2
 
 `func_8005BFC0` went MATCHING, so its proposed name is now its name. Its callers' data keep their names (what they count is not read).
@@ -6292,6 +6320,209 @@ spawns it) is not known, so `func_` stays.
 | --- | --- | --- | --- | --- |
 | `func_80105578` | `st14/text_801011D4.c` | new (3 lines) + NEEDED figures | kept | none |
 
+## m7-h1hdr1 r2
+
+st00 `func_801078B8` went MATCHING (the +0x107 store is now the H1 field `f107`). Its naming pass: one comment line names the slot flag;
+the locals (`grp`, `child`, `life`, `height`) were already readable. **Not renamed**: like the m7-f15ca2 rows, it is the set-up of a stage
+object whose kind the code does not show.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_801078B8` | `ovl/st00/text_80106B10.c` | kept, one line added (`f107 = -1` in the f03 branch) | none (`obj`, `grp`, `child`, `life`, `height`) | none |
+
+## m7-padb2 r1
+
+st09 `func_8010FD88` went MATCHING (the +0x107 store is now the H1 field `f107`, st00 `func_801078B8`'s form). Its naming pass: the
+twin's comment, and the child local `c` is `child` as in the twin. **Not renamed**: the set-up of a stage object whose kind the code does
+not show (the `docs/naming.md` row for both twins stays "kept"). The st05 `text_801060D4.c` and st0e `text.c` cast sites became the H1
+fields (names only, no naming row needed).
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_8010FD88` | `ovl/st09/text_8010A13C.c` | new (the st00 twin's 4 lines) | `c` -> `child` | none |
+
+## m7-rul111c r1
+
+Eleven functions went MATCHING under the 2026-11-11 rulings (D7 R1, D7 R2, small Q5). Their naming pass: short comments (each
+family copy names its twin), readable locals. **Not renamed**: all are steps or set-ups of stage objects whose kind the code
+does not show.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80100CA0` | `ovl/st13/text.c` | kept, twin line added | `res` -> `val` (also the handler index); `chase` (the +0x4E0 sub-record) new | none |
+| `func_80116874` | `ovl/st1a/text_80113460.c` | rewritten as the st13 twin's (4 lines) | `sub` -> `chase`; `val` new | none |
+| `func_8010A68C` | `ovl/st09/text_8010A13C.c` | new (the st1d twin's 3 lines + twin note) | `s2` -> `grp` (StgHalves308); parameter `h` kept (u8 *, its table) | none |
+| `func_80113788` | `ovl/st1d/text_80113238.c` | kept, twin note added | `grp` (StgHalves308) new | none |
+| `func_8011661C` | `ovl/st09/text_80115014.c` | kept, twin note added | `sub` -> `cc` (StgSubCC); `angle` new | none |
+| `func_8010405C` | `ovl/st13/text.c` | FUNCTIONAL line dropped, twin note added | parameter `actor` -> `r` (the twin's); `cc` new | none |
+| `func_8010BED8` | `ovl/st09/text_8010A13C.c` | kept | `sub` -> `tail` (StgTail348) | none |
+| `func_8010E94C` | `ovl/st09/text_8010A13C.c` | kept | none (`sub`, `res`, `next`, `pl`) | none |
+| `func_801090AC` | `ovl/st05/text_801060D4.c` | kept | none (`record`, `sub`, `turn_step`) | none |
+| `func_80101218` | `ovl/st11/text.c` | rewritten (4 lines), names the st06 twin | `d` -> `ground`, `st` -> `state`, `v` -> `target`; `y` new | none |
+| `func_80111330` | `ovl/st14/text_8010CB98.c` | the st03 twin's (lane3 387c45973) | `h` -> `ground_height`; `y`, `t`, `d`, `lim`, `pad` dropped | none |
+## m7-cgen1b r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80039A60` | `main/game_80037534.c` | 3 lines | none | field `CameraWork.follow_state` (+5) |
+
+## m7-regperm1 r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `Pool_free_or_shift` (was `func_8002F420`) | `main/game_8002D004.c` | shortened to 4 lines | parameters `id` to `pools`, `v` to `offset`; pointers `rec02` .. `rec100` | the function |
+
+## m7-q34type1 r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_8003B5B4` (`Stage_choice_setup` proposed) | `main/game_8003B5B4.c` | shortened to 4 lines | `sel` to `state`, `ans` to `answer`; the two `stage_byte` pointers (the inner one shadowed the outer) to `units5_byte` / `units6_byte` | none (proposed only: `config/symbols.us.main.txt` is changed on farmhits) |
+
+## m7-q34type1 r2
+- `GameWork` (new type, `include/scene.h`): Game_work's typed view with `f28`..`f3C`, `stage` (+0x50, the `Game_stage` name) and `f66` / `f67`.
+- `func_8003B5B4`: the locals `units5_byte`, `units6_byte` and `record_offset` are gone (fields and the IDX record index `i` replace them).
+
+## m7-sma1 r1
+
+The six F552 copies (st03 `func_80108EC0`, st04 `func_80103498`, st05 `func_8010E73C`, st06 `func_8010A684`, st08 `func_80103ED0`,
+st12 `func_80102E44`) and st0a `func_8010BECC` went MATCHING. Naming pass: the F552 copies' 3-line comment names their 12 MATCHING
+siblings; three locals renamed (the box test is `|pos - home| < size / 2`, so f14 / f16 are the box's full width and depth, and the
+`StgSubBox` comment in the six files now says so instead of "half-sizes"). `func_8010BECC`'s comment and locals were already readable.
+**Not renamed**: like their 12 siblings, the F552 copies are the idle choice of an enemy whose kind the code does not show, and
+`func_8010BECC` is the set-up of a stage object of unknown kind.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| F552 ×6 (above) | st03 `text_801048E0`, st04 `text`, st05 `text_8010C8A0`, st06 `text_80107B94`, st08 `text_80102498`, st12 `text_801018E8` | kept (3 lines: names st0a `func_80105D54`); `StgSubBox` comment: width / depth | `wait` → `pause_row`, `hx` → `box_w`, `hz` → `box_d` | none |
+| `func_8010BECC` | st0a `text_80108794` | kept (4 lines) | none (`blk`, `slot`, `i`, `shade`, `base_shade`, `bright`) | none |
+## m7-rul111a r1
+
+The st0a (0x80108334) and st17 (0x80101A14) `Stg_rowtab_create` copies now match under Carry Q1 (user 2026-11-11).
+The existing function name describes their row-table allocation and initialization. Keep their existing long comments, parameter names,
+and readable counters; rename local `row_ptr` to `row_entries` in both family copies to identify the group of eight 16-byte entries.
+The owner byte remains `f01`: this function only copies it and does not establish its wider meaning. No global or member rename is justified.
+
+## m7-rul111g r1 st0a
+
+`func_80109364` keeps its name: the packet primitive and effect identity are unknown.
+Parameters `s`/`base` become `spark`/`color`; locals `t`/`t1f` become `table_value`/`last_value`.
+The existing behavior comment stays; the added sentence explains the retained names.
+The carry Q1 store form stays unchanged, and the f8 cast records its measured 1-line need.
+
+## m7-rul111g r1 st18
+
+`func_80101A40` keeps its name because the effect identity is unknown, as its existing comment says.
+Parameter `r` becomes `rec`; `position` already names the stack coordinates honestly.
+The existing behavior comment and carry Q1 form stay. No globals or fields are renamed.
+
+## m7-rul111g r1 st1a
+
+`func_80101AC0` keeps its address name because the owning stage object is unidentified.
+The existing behavior comment stays, with one sentence explaining the retained name.
+`rec`, `effect`, and `linked_record` already name their roles; no body, global, or field rename is needed.
+
+## m7-rul111h r1
+
+Carry Q1 promotions keep their address names because the owning actor/effect identities are unproven.
+The original behavior comments and field/global names remain.
+
+- `st17 func_80102A44`: `h` to `entry`, `p` to `spark`, `id` to `table_value`.
+- `st1b func_8010C3EC`: `h` to `header`, `obj` to `rec`.
+- `st00 func_8010388C`: `s` to `group`, `v` to `movement`, `r` to `probe`, `t` to `countdown`, `tab` to `steps`.
+- `st0b func_8010B6D8`: `h` to `group_words`, `grp` to `group`.
+- `st0b func_8010D118`: `h` to `group_words`, `grp` to `group`.
+- `st0b func_8011285C`: `pl` to `player`, `a1` to `event_id`, `s1` to `sequence_id`, `a0` to `flag_id`, `col` to `camera_address`, `c` to `camera_entry`, `sub` to `unused`.
+
+`kind_x4`, `kind_x16`, `color`, `packet`, and `rec` already describe their roles. No shared symbol rename is proposed.
+
+Final linked formlint evidence for st0b `func_8010B6D8`: caching the three `f0E` reads differs by 9 listing lines, 508 to 496 B. The NEEDED comment records these figures.
+## m7-rul111a r1
+
+## m7-rul111d r1
+
+Ten functions went MATCHING under the 2026-11-11 rulings (frame R2, D7 R1, small Q5). Naming pass: each family got one short comment,
+the same text in every copy (own callee names), naming its copies; st0b `func_801071D0`'s one-line comment became three. Locals: st00
+`func_80107060`'s `arg` is `obj` (the table passes the record as `u8 *`), F303's `h` is `height` (func_80048E6C returns a height, as the
+per-frame step `func_80106F9C` uses it). A new view type `StgArea308` (`include/ovl/stgrec.h`) names StgRec f308..f30E for F164.
+**Not renamed**: each is an init, step or turn handler of a stage object whose kind the code does not show, so `func_` stays.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_801071D0` | st0b `text_80101270` | new (3 lines) | none (`rec`, `table_out`, `rowtab_args`, `table`, `i`) | none |
+| F164 `func_80107060`, `func_801019DC`, `func_801087E0`, `func_8010D124` | st00 `text_80106B10`, st0e `text_8010148C`, st14 `text_80108290`, st1a `text_8010C530` | new (4 lines, one text) | st00 `arg` -> `obj` | none (view `StgArea308`) |
+| F301 `func_80103710`, `func_8010A02C`, `func_8010965C` | st0e `text_8010148C`, st14 `text_80108290`, st1d `text_80105FB0` | new (4 lines, one text; st14 had none) | none (`rec`, `tail`) | none |
+| F537 `func_80106898` | st0e `text_8010148C` | new (3 lines) | none (`actor`, `sub`, `turn`) | none |
+| F303 `func_80106E9C` | st0e `text_8010148C` | new (4 lines) | `h` -> `height` | none |
+## m7-rul111b r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_800123FC` (`Frame_vsync_cb` proposed) | `main/game.c` | the FUNCTIONAL notes replaced by one line | none | none (proposed only: `config/symbols.us.main.txt` changed on master) |
+| `func_8002D464` (`Effect_take_prim28` proposed) | `main/game_8002D004.c` | FUNCTIONAL note removed, 2 lines | `n` to `count` | none (proposed only) |
+| `func_8002D4B8` (`Effect_take_prim20` proposed) | `main/game_8002D004.c` | FUNCTIONAL reference removed, 2 lines | `n` to `count` | none (proposed only) |
+| `func_8002DDA0` | `main/game_8002D004.c` | 4 lines, with the carry Q2 reason | `t0` to `word1`; `t1` removed | none (kept) |
+
+## m7-padb2 r1
+
+st09 `func_8010FD88` went MATCHING (the +0x107 store is now the H1 field `f107`, st00 `func_801078B8`'s form). Its naming pass: the
+twin's comment, and the child local `c` is `child` as in the twin. **Not renamed**: the set-up of a stage object whose kind the code does
+not show (the `docs/naming.md` row for both twins stays "kept"). The st05 `text_801060D4.c` and st0e `text.c` cast sites became the H1
+fields (names only, no naming row needed).
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_8010FD88` | `ovl/st09/text_8010A13C.c` | new (the st00 twin's 4 lines) | `c` -> `child` | none |
+## m7-mainr1 r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_8003D6DC` | `main/game_8003BE40.c` | 3 lines, the FUNCTIONAL notes gone; the arms comment cites small Q3 | `a` / `b` to `turn_step` / `turn_limit`, `w` to `left`, `both` to `turn_buttons` | none (kept) |
+
+## m7-rul111e r1
+
+Seven functions went MATCHING under the 2026-11-11 ruling D7 R2 (a real member's own-type pointer, `StgSub *` = `&rec->sub`, used once
+after a call). The st0a/st0c/st10 steering family got one short comment, the same text in each copy; st05 `func_8010CE38` (the same
+step without the absolute height test, plus a sound on frames 0/8) keeps its proposed name in a shortened comment. **Not renamed**: each
+is a scripted or steering step of a stage object whose kind the code does not show, so `func_` stays.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_8010AA28` | st03 `text_8010A5D0` | kept (3 lines) | `r` -> `rec` | none |
+| `func_8010AB8C` | st03 `text_8010A5D0` | kept (4 lines; names `Sce_flag_test`) | none (`sub`, `turn`, `dx`, `dz`) | none |
+| `func_8010CE38` | st05 `text_8010C8A0` | shortened (4 lines) | none (`tail`, `frame`, `collision_flags`, `result`, `pl`) | proposed `Stg_steer_with_ground_limit` kept |
+| `func_801029CC`, `func_801028DC`, `func_80101F5C` | st0a `text`, st0c `text`, st10 `text` | new (3 lines, one text) | none (`tail`, `hit`, `height`, `pl`) | none |
+| `func_8010EB74` | st1a `text_8010C530` | kept (4 lines) | `res` -> `verdict` | none |
+## m7-rul111c r2
+
+The F789 pair went back to FUNCTIONAL (review P1; `docs/hard-m7-rul111c.md`), so r1's count is now nine MATCHING. Their r1
+locals are undone with the pre-r1 bodies; the r1 summary comments stay (each names its twin), plus a 3-line FUNCTIONAL note.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80100CA0` | `ovl/st13/text.c` | r1 comment kept; FUNCTIONAL note (3 lines) | `val` -> `res` again; `chase` gone (pre-r1 body) | none |
+| `func_80116874` | `ovl/st1a/text_80113460.c` | r1 comment kept; FUNCTIONAL note (3 lines) | `chase` -> `sub` again; `val` gone (pre-r1 body) | none |
+
+## m7-rul111i r2
+
+Thirteen promotions received a separate naming pass, grouped by overlay. Existing long comments were kept.
+Unknown object kinds, family-wide symbols and field meanings keep their existing names; no shared header or symbol map changed.
+The byte selector in st13 `func_80107340` was widened in a separate plain-form commit before naming.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80109498` | `st0d/text_80104C9C` | short summary added; prior long comment kept | `uv` to `uv_left` | offset names kept where the object/table meaning is unknown |
+| `func_80113C30` | `st00/text_80111718` | short summary added; prior long comment kept | existing role names kept | offset names kept where the object/table meaning is unknown |
+| `func_801188E4` | `st06/text_80117290` | short summary added; prior long comment kept | `r` to `rec` | offset names kept where the object/table meaning is unknown |
+| `Stg_rowtab_create` | `st0b/text_80101270` | short summary added; prior long comment kept | existing role names kept | offset names kept where the object/table meaning is unknown |
+| `func_8010D908` | `st17/text_8010C36C` | short summary added; prior long comment kept | `base` to `base_y`, `sel` to `selection` | offset names kept where the object/table meaning is unknown |
+| `func_8010C64C` | `st13/text_80104F90` | short summary added; prior long comment kept | `r` to `source_move`, `m` to `new_move` | offset names kept where the object/table meaning is unknown |
+| `func_80107340` | `st13/text_80104F90` | short summary added; prior long comment kept | `k` to `flag_choice` | offset names kept where the object/table meaning is unknown |
+| `Stg_obj_init_child` | `st13/text_80104F90` | short summary added; prior long comment kept | `word_2c` to `timer` | offset names kept where the object/table meaning is unknown |
+| `func_80107640` | `st13/text_80104F90` | short summary added; prior long comment kept | `h` to `header`, `flag` to `scene_flag` | offset names kept where the object/table meaning is unknown |
+| `func_8010F4A0` | `st13/text_80104F90` | short summary added; prior long comment kept | `res` to `result` | offset names kept where the object/table meaning is unknown |
+| `func_8010C0DC` | `st13/text_80104F90` | short summary added; prior long comment kept | `r` to `rec` | offset names kept where the object/table meaning is unknown |
+| `func_801206A0` | `st1a/text_8011C870` | short summary added; prior long comment kept | existing role names kept | offset names kept where the object/table meaning is unknown |
+| `func_801244DC` | `st05/text_8011A194` | short summary added; prior long comment kept | existing role names kept | offset names kept where the object/table meaning is unknown |
 ## m7-smb1 r1
 
 st15 `func_80101DF8` and st1a `func_80119320` went MATCHING (smstudy1 batch B, P1: the pair macros replace the cast stores). Their naming
@@ -6316,3 +6547,40 @@ D7 R2 B4 and small Q5 F303: seven promotions. Function, global and member names 
 | `func_8010B9D0` | `st0e/text_80109094.c` | 3 lines + D7 R2 address + NEEDED figures | `anchor` → `marker_pos`, `flag` → `scene_flag`, `pl` → `player`, `timer` → `scale_word` | none |
 | `func_80103B10` | `st14/text_801011D4.c` | same as family | `flag` → `scene_flag`, `pl` → `player`, `timer` → `scale_word`, `h` → `rec_raw` | none |
 | `func_80112348` | `st03/text_80111524.c` | 2 lines + Q5 + NEEDED figures | `r` → `rec`, `h` → `ground_height` | none |
+
+## m7-remb1f r1 st0d naming (2026-11-11)
+
+`func_80104C9C`: register locals become `player`, `sound_id`, `set_flag_id`, `test_flag_id` and `camera_entry`. The long behaviour comment is preserved with those token names. `func_8010A670` already uses `rec` and `child`; both function names and their unknown globals/fields remain until actor identity is established. No member spelling or body form changes.
+
+## m7-remb1f r1 st05 naming (2026-11-11)
+
+`func_8012916C`: `parent` and `child` describe the two records. The existing long behaviour comment and every member spelling are preserved. The public symbol and unknown field names stay pending actor identification; body forms are unchanged.
+
+## m7-remb3 r1
+
+Separate naming passes retain offset function names where object roles remain unknown.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_801131DC` | `st1a/text_8010C530` | short summary added; prior long comment kept | `r1` to `scene_record`, `v` to `scene_event` | offset name kept; unknown object and scene events |
+| `Stg_reset_linked_records` (was `func_80100D84`) | `st1e/text` | prior FUNCTIONAL proposal replaced by three-line summary | existing `rec`, `child`, `child_address`, `translation` and x/y/z kept | adopts existing proposed function name; actor roles remain unknown |
+## m7-remb5f r1 st03 naming (2026-11-11)
+
+`func_8010641C` becomes `Stg_turn_relative_to_player` through tools/rename.py. Locals `rec`, `sub`, `turn` already describe their roles. The helper uses the real coordinate fields; the early sub address cites every R2 condition. The player pointer and unknown actor fields retain their existing shared names. Unqualified historical mentions listed by rename.py remain history; qualified consumers moved. The fixture registry removal is completed in this commit.
+
+## m7-remb5f r1 st04 naming (2026-11-11)
+
+`func_8010967C`: Allocates and links a companion, copies the parent pose and initializes its matrix. The actor kind and dispatch role are unidentified; function and shared field names stay. Locals `rec` to `parent`. Existing long behaviour comments and member spellings are preserved. No body form or declaration type changes.
+
+## m7-remb5f r1 st05 naming (2026-11-11)
+
+`func_80111CEC`: Initializes the +0x328 object state from its near-object entry, places it on the ground and creates its companion. The object kind and motion table remain unidentified; function and shared field names stay. Locals `comp` to `companion`, `ent` to `entry`. Existing long behaviour comments and member spellings are preserved. No body form or declaration type changes.
+The renamed entry exposes the existing byte-view chase call to extentlint; its comment records the actual 0x10-byte extent at sub+0x24..0x33. The call and types are unchanged.
+
+## m7-remb5f r1 st08 naming (2026-11-11)
+
+`func_8010683C`: Initializes motion and sub-state fields, grounds the record and installs D_80113AE8. The actor kind and table identity remain unidentified; function, global and shared field names stay. Locals `r` to `rec`, `h` to `ground_height`. Existing long behaviour comments and member spellings are preserved. No body form or declaration type changes.
+
+## m7-remb5f r1 st03 comment preservation (2026-11-11)
+
+Restored the original long turn-step summary above `Stg_turn_relative_to_player`, alongside the short naming summary. Its prose and member names are unchanged.

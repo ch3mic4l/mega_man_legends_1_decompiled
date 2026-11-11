@@ -63,7 +63,9 @@ void Stg_entry_setup(void) {
     s32 i;
     s32 off;
     s32 x, y, w, h;
-    func_80022FD4(PS1_P(void, D_80105658[D_800C1B61[0]]));
+    /* D_80105658 has 7 entries: area 7 reads the word after it (0xFF, the first word of D_80105674). Entered from area 5 the PS1 passes
+     * it on and func_80022FD4 returns before reading it (Redux, m7-stagefix3), so it goes through PS1_P_LOW, not PS1_P's abort. */
+    func_80022FD4(PS1_P_LOW(void, D_80105658[D_800C1B61[0]]));
     off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
@@ -1869,12 +1871,14 @@ void func_80103194(StgRec *r) {
 /* Two parallel lists of 4-byte entries, read through the pointers D_80108C10 (counter D_80108C14, calls func_80103138) and D_80108C18 (counter D_80108C1C, calls func_80103194). For each list the halfword at entry+2 is a duration: 0 does nothing; negative adds duration * 4 bytes to the pointer and restarts via the helper; positive counts up and, on reaching the duration, advances the pointer by 4 and restarts via the helper. */
 /* Proposed Stg_step_timed_tracks. Steps the two four-byte command streams, following negative duration
  * jumps and advancing completed positive durations. */
+/* A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at address 2
+ * on Redux, so nothing steps), hence PS1_P_LOW (m7-lowcur1; the st00/st02/st18 copies do the same). */
 void func_801031F0(StgRec *r) {
     s32 dur;
     /* s16 kept: widening `cnt` to s32 gives 13 differing lines (296 -> 288 B) (formlint) */
     s16 cnt;
 
-    dur = PS1_P(s16, D_80108C10)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_80108C10)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_80108C10; /* read-modify-write through the global's address, as the original does (plain `D_80108C10 += ...` is cached) */
@@ -1886,13 +1890,13 @@ void func_801031F0(StgRec *r) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_80108C10)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_80108C10)[1]) { /* PS1-layout: duration halfword */
                 D_80108C10 += 4;
                 func_80103138(r);
             }
         }
     }
-    dur = PS1_P(s16, D_80108C18)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_80108C18)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_80108C18; /* read-modify-write through the global's address, as the original does (plain `D_80108C18 += ...` is cached) */
@@ -1904,7 +1908,7 @@ void func_801031F0(StgRec *r) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_80108C18)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_80108C18)[1]) { /* PS1-layout: duration halfword */
                 D_80108C18 += 4;
                 func_80103194(r);
             }
@@ -2233,11 +2237,14 @@ void func_80103C10(StgRec *r) {
 /* Steps two animation tracks: a track word points at 4-byte entries whose halfword at +2 is the duration (0 = stopped, negative = jump back by that many entries and restart). */
 /* Proposed Stg_step_timed_tracks. Steps the D_80108C28 and D_80108C30 four-byte command streams, handling
  * duration jumps and elapsed durations. */
+/* A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at address 2
+ * on Redux, so nothing steps), hence PS1_P_LOW (m7-lowcur1; the st00/st02/st18 copies do the same). */
 void func_80103C6C(StgRec *r) {
-    s16 dur;
+    s32 dur;
+    /* s16 kept: widening `cnt` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
     s16 cnt;
 
-    dur = PS1_P(s16, D_80108C28)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_80108C28)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_80108C28; /* read-modify-write through the global's address, as the original does (plain `D_80108C28 += ...` is cached) */
@@ -2249,13 +2256,13 @@ void func_80103C6C(StgRec *r) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_80108C28)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_80108C28)[1]) { /* PS1-layout: duration halfword */
                 D_80108C28 += 4;
                 func_80103BB4(r);
             }
         }
     }
-    dur = PS1_P(s16, D_80108C30)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_80108C30)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_80108C30; /* read-modify-write through the global's address, as the original does (plain `D_80108C30 += ...` is cached) */
@@ -2267,7 +2274,7 @@ void func_80103C6C(StgRec *r) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_80108C30)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_80108C30)[1]) { /* PS1-layout: duration halfword */
                 D_80108C30 += 4;
                 func_80103C10(r);
             }

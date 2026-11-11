@@ -676,9 +676,9 @@ void func_8010B988(StgRec *actor) {
     *(u32 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
     *(u32 *)((u8 *)actor + 0x354) = 0; /* PS1-layout */
     if (!(actor->f03 & 0xF0)) {
-        *(s8 *)((u8 *)actor + 0x3B4) = 0x28; /* PS1-layout */
+        actor->f3B4 = 0x28;
     } else {
-        *(s8 *)((u8 *)actor + 0x3B4) = 8; /* PS1-layout */
+        actor->f3B4 = 8;
     }
     *(s16 *)(group + 0x66) = 0; /* PS1-layout */
     tmr->f0 = 0;
@@ -821,13 +821,13 @@ void func_8010BE74(StgRec *rec) {
  * byte at +0x3B4 is set, sets mask 0x20 there, f09 = 2, f0B = 0 and f1D8 = 0. */
 void func_8010BE94(StgRec *rec) {
     u8 *s2 = (u8 *)rec + 0x348; /* PS1-layout */
-    s16 t;
+    s16 t; /* NEEDED: s16: as s32, 17 differing lines, size 400 -> 396 B */
     u32 k;
-    u8 st;
-    u8 flags;
+    u32 st;
+    u32 flags;
     s16 *tmr = &rec->f1D8; /* the stores of 0x78 and 0 go through this pointer, the other accesses name the field: matching form */
 
-    if (*((u8 *)rec + 0x3B4) /* PS1-layout */ & 0x20) {
+    if (rec->f3B4 & 0x20) {
         t = rec->f1D8;
         if (t == 0) {
             k = rec->f3B2 & 0xF;
@@ -861,9 +861,9 @@ void func_8010BE94(StgRec *rec) {
             func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
         }
     }
-    flags = s2[0x6C]; /* PS1-layout: record +0x3B4: the unnamed bytes at 0x3B4 (pad3B4) */
+    flags = s2[0x6C]; /* PS1-layout: f3B4 (+0x3B4) through s2, the record + 0x348 the asm keeps in its own register */
     if (flags & 0x10) {
-        s2[0x6C] = flags | 0x20; /* PS1-layout: record +0x3B4: the unnamed bytes at 0x3B4 (pad3B4) */
+        s2[0x6C] = flags | 0x20; /* PS1-layout: f3B4 (+0x3B4) through s2, the record + 0x348 the asm keeps in its own register */
         rec->f09 = 2;
         rec->f0B = 0;
         *tmr = 0;
@@ -912,7 +912,7 @@ void func_8010C070(StgRec *rec) {
     u8 f; /* kept u8: u32 or s32 gives 1 differing line */
     s32 id;
 
-    if ((*((u8 *)rec + 0x3B4) /* PS1-layout */ & 0x10) || rec->f0B != 0) {
+    if ((rec->f3B4 & 0x10) || rec->f0B != 0) {
         if (rec->f0B < 2U) {
             rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56 & 0xFFF, 0x20)) & 0xFFF;
         }
@@ -1150,7 +1150,7 @@ void func_8010C718(StgRec *r) {
     s32 turn_step;
     u8 *flags;
 
-    flags = (u8 *)r + 0x3B4; /* PS1-layout */
+    flags = &r->f3B4;
     turn_step = func_80031BEC((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)D_800B51C4, r->f56 & 0xFFF, 0x20);
     r->f56 = (r->f56 + turn_step) & 0xFFF;
     if (*flags & 0x10) {
@@ -1173,10 +1173,10 @@ void func_8010C718(StgRec *r) {
 void func_8010C7B0(StgRec *r) {
     u8 *flags;
 
-    flags = (u8 *)r + 0x3B4; /* PS1-layout */
+    flags = &r->f3B4;
     if ((r->fA7 == -1) || (r->state == 1)) {
         r->state = 1;
-        *flags = (u8) (*flags & 0xFB);
+        *flags = *flags & 0xFB;
         if (r->fAD != 1) {
             r->fAC = 1;
             r->fAD = 1;
@@ -1185,7 +1185,7 @@ void func_8010C7B0(StgRec *r) {
         r->f09 = 2;
         r->f0B = 0;
         r->f1D8 = 0;
-        *flags = (u8) (*flags | 0x20);
+        *flags = *flags | 0x20;
     }
 }
 
@@ -1347,52 +1347,54 @@ void func_8010CD64(ObjHdr *h) {
  * x, y and z to 16.16 fixed point in f1C, f20 and f24. The parent remembers the child's slot in f0D (first) or f0E (second).
  * Last it looks up the object the record's f0C names (func_80036294), gives it the two child slots as its f0D and f0E, and
  * moves the record on to state 1 (f08 = 1). What kind 0x48 is has not been read, so the function keeps its func_ name. */
+/* FUNCTIONAL: the raw source offset only matches by steering operand order;
+ * the typed array-element spelling misses. Keep the equivalence fixture. */
 #ifdef NON_MATCHING
-void func_8010CDE4(u8 *hdr) {
-    StgRec *rec = (StgRec *)hdr;
+void func_8010CDE4(u8 *header) {
+    StgRec *parent = (StgRec *)header;
     StgRec *child;
-    StgRec *target;
-    s8 i; /* the child being made: 0 or 1; stays a signed byte: the asm truncates the incremented counter with sll 24 / sra 24 (0x8010CF20-24), and widening it to s32 changes 48 differing lines and the size, 404 -> 388 B (formlint) */
+    StgRec *linked;
+    s8 child_index; /* the child being made: 0 or 1; stays a signed byte: the asm truncates the incremented counter with sll 24 / sra 24 (0x8010CF20-24), and widening it to s32 changes 48 differing lines and the size, 404 -> 388 B (formlint) */
 
-    rec->f00 |= 2;
-    rec->f54 = 0;
-    rec->f58 = 0;
-    func_8002F9C4((u8 *)rec, 0);
-    rec->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is set again below */
-    rec->f15E = 0x4210;
-    rec->f78 = 0;
-    rec->fAC = 0;
-    func_800322A8((u8 *)rec, 0, 0);
-    for (i = 0; i < 2; i++) {
+    parent->f00 |= 2;
+    parent->f54 = 0;
+    parent->f58 = 0;
+    func_8002F9C4((u8 *)parent, 0);
+    parent->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(parent, 0x200, 0); /* f15E is set again below */
+    parent->f15E = 0x4210;
+    parent->f78 = 0;
+    parent->fAC = 0;
+    func_800322A8((u8 *)parent, 0, 0);
+    for (child_index = 0; child_index < 2; child_index++) {
         child = (StgRec *)func_80031418();
         if (child != 0) {
             /* child->f01 is read in each branch: a local holding it is 8 bytes shorter (404 -> 396 B) */
-            if (i == 0) {
-                rec->f0D = child->f01;
+            if (child_index == 0) {
+                parent->f0D = child->f01;
             } else {
-                rec->f0E = child->f01;
+                parent->f0E = child->f01;
             }
             child->f00 = 1;
             child->f02 = 0x48;
-            child->f03 = i;
+            child->f03 = child_index;
             child->f04 = 0;
             child->f05 = 0;
-            child->f56 = rec->f56;
-            child->f0C = rec->f0C;
-            child->f0D = rec->f01;
+            child->f56 = parent->f56;
+            child->f0C = parent->f0C;
+            child->f0D = parent->f01;
             child->f0E = 0;
             child->f0F = 0;
-            child->pos = *(StgPos *)((u8 *)rec + ((u32)(s32)i << 3) + 0x188); /* PS1-layout */
+            child->pos = *(StgPos *)((u8 *)parent + ((u32)(s32)child_index << 3) + 0x188); /* PS1-layout */
             child->f1C = (u32)(s32)child->pos.x << 16;
             child->f20 = (u32)(s32)child->pos.y << 16;
             child->f24 = (u32)(s32)child->pos.z << 16;
         }
     }
-    target = (StgRec *)func_80036294(rec->f0C);
-    target->f0D = rec->f0D;
-    target->f0E = rec->f0E;
-    rec->f08 = 1;
+    linked = (StgRec *)func_80036294(parent->f0C);
+    linked->f0D = parent->f0D;
+    linked->f0E = parent->f0E;
+    parent->f08 = 1;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CDE4);

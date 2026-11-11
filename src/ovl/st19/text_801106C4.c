@@ -1157,13 +1157,14 @@ PS1_LAYOUT(StgScriptCur, 0x10);
  * [D_8011F4BA + 1]; when it is not 0x7E, D_8011F4BA is set to 0 if the code is 0x7F and
  * incremented otherwise. Sets cur->f1 and cur->f0 from the byte of the f8 table at f2; then does
  * the same advance for cur->f5 over the fC table and sets cur->f4 and cur->f3 from the fC table
- * byte. Finally pl->f168 = cur->f0 and pl->f169 = cur->f3. */
+ * byte. Finally pl->f168 = cur->f0 and pl->f169 = cur->f3. The script addresses are 0 until func_80111C08 sets them,
+ * so a first call reads low RAM through them (PS1_P_LOW, as st17's twin; m7-stagefix3). */
 void func_80111C6C(u8 *pl) {
     s8 code;
     /* the asm forms the cursor address once in a1; direct field accesses re-form it each time (276 vs 228 bytes) */
     StgScriptCur *cur = PS1_P(StgScriptCur, PS1_A(&D_8011F4B8)); /* PS1-layout: D_8011F4B8 is the first byte of the 0x10-byte cursor */
 
-    code = PS1_P(s8, D_8011F4C0)[D_8011F4BA + 1];
+    code = PS1_P_LOW(s8, D_8011F4C0)[D_8011F4BA + 1];
     if (code != 0x7E) {
         if (code == 0x7F) {
             D_8011F4BA = 0;
@@ -1171,9 +1172,9 @@ void func_80111C6C(u8 *pl) {
             D_8011F4BA = D_8011F4BA + 1;
         }
     }
-    cur->f1 = cur->f0 = PS1_P(u8, cur->f8)[cur->f2];
+    cur->f1 = cur->f0 = PS1_P_LOW(u8, cur->f8)[cur->f2];
     /* cur->fC is read twice (not cached in a local): caching it changes 7 lines; code is s8 because the asm does lb (a s32 local changes 23 lines) */
-    code = PS1_P(s8, cur->fC)[cur->f5 + 1];
+    code = PS1_P_LOW(s8, cur->fC)[cur->f5 + 1];
     if (code != 0x7E) {
         if (code == 0x7F) {
             cur->f5 = 0;
@@ -1181,7 +1182,7 @@ void func_80111C6C(u8 *pl) {
             cur->f5 = cur->f5 + 1;
         }
     }
-    cur->f4 = cur->f3 = PS1_P(u8, cur->fC)[cur->f5];
+    cur->f4 = cur->f3 = PS1_P_LOW(u8, cur->fC)[cur->f5];
     ((PL_WORK *)pl)->f168 = cur->f0;
     ((PL_WORK *)pl)->f169 = cur->f3;
 }
@@ -1553,8 +1554,8 @@ void func_80111E84(s32 a);
 void func_80111EC0(s32 a);
 
 /* When f10 is 0xA: func_80111E84(1) and func_80111EC0(0). On the record at f28: f10 = 0x19 gives
- * f09 = 8 and state = 0; 0xAA gives f09 = 8 and state = 2; 0xB6 sets f10C = 0x14 and the byte at
- * +0x118 = 0x15; 0xDC sets f10C = 5 and the byte at +0x118 = 8; 0x15E gives f09 = 8 and state = 3;
+ * f09 = 8 and state = 0; 0xAA gives f09 = 8 and state = 2; 0xB6 sets f10C = 0x14 and
+ * f118 = 0x15; 0xDC sets f10C = 5 and f118 = 8; 0x15E gives f09 = 8 and state = 3;
  * 0x1B8 gives f09 = 8 and state = 4. In every case func_80111EFC. */
 void func_801125AC(StgHdlRec *h) {
     StgRec *e;
@@ -1576,12 +1577,12 @@ void func_801125AC(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0xB6) {
         e = PS1_P(StgRec, ((StgRec *)h)->f28);
         e->f10C = 0x14;
-        *((u8 *)e + 0x118) = 0x15; /* PS1-layout */
+        e->f118 = 0x15;
     }
     if (((StgRec *)h)->f10 == 0xDC) {
         e = PS1_P(StgRec, ((StgRec *)h)->f28);
         e->f10C = 5;
-        *((u8 *)e + 0x118) = 8; /* PS1-layout */
+        e->f118 = 8;
     }
     if (((StgRec *)h)->f10 == 0x15E) {
         e = PS1_P(StgRec, ((StgRec *)h)->f28);
@@ -1633,9 +1634,9 @@ void func_80112738(StgHdlRec *h) {
 }
 
 /* Switch on f10 acting on the records at f28, f2C, f30. Case 0: f28 f09 = 0xC, f2C f09 = 3, f30
- * f09 = 1 and mask 0x02 in its f00 (each with state = 0). Case 8: f28 f10C = 0x14 and pad115[3] =
+ * f09 = 1 and mask 0x02 in its f00 (each with state = 0). Case 8: f28 f10C = 0x14 and f118 =
  * 0x15. Case 0x50: f28 f09 = 0xD. Case 0x55: f2C f09 = 4, f30 state = 2. Case 0x58: f28 f10C = 5
- * and pad115[3] = 8. Case 0x62: f2C f09 = 5. Case 0x6D: f28 f09 = 0xE. Case 0x82: f2C f09 = 6.
+ * and f118 = 8. Case 0x62: f2C f09 = 5. Case 0x6D: f28 f09 = 0xE. Case 0x82: f2C f09 = 6.
  * Case 0x98: f30 f09 = 2. The f09 assignments also set state = 0. */
 void func_8011277C(StgHdlRec *h) {
     StgRec *c;
@@ -1655,7 +1656,7 @@ void func_8011277C(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 8) {
         c = PS1_P(StgRec, ((StgRec *)h)->f28);
         c->f10C = 0x14;
-        c->pad115[0x03] = 0x15;
+        c->f118 = 0x15;
     }
     if (((StgRec *)h)->f10 == 0x50) {
         c = PS1_P(StgRec, ((StgRec *)h)->f28);
@@ -1672,7 +1673,7 @@ void func_8011277C(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x58) {
         c = PS1_P(StgRec, ((StgRec *)h)->f28);
         c->f10C = 5;
-        c->pad115[0x03] = 8;
+        c->f118 = 8;
     }
     if (((StgRec *)h)->f10 == 0x62) {
         c = PS1_P(StgRec, ((StgRec *)h)->f2C);

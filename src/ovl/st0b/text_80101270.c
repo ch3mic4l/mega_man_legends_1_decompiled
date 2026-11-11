@@ -1818,7 +1818,7 @@ void func_801042DC(StgRec *rec) {
     }
 }
 
-void func_8002F9EC(u8 *, s32);
+void func_8002F9EC(u8 *rec, u8 *key);
 
 /* When the state is 0: writes constants into f158, f15C and f15E (one word store), sets bit 1 of f00, calls func_8002F9EC, starts animation 0,
  * calls func_80104404 with 0 on the block at +0x4E0 and advances f0D and the state. */
@@ -3081,8 +3081,8 @@ void func_80106838(StgRec *rec) {
         fx->f0D = 2;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x1A0); /* PS1-layout */
     }
-    *(s8 *)((u8 *)rec + 0x107) = -1; /* PS1-layout */
-    *(s8 *)((u8 *)rec + 0x10B) = -1; /* PS1-layout */
+    rec->f107 = -1;
+    rec->f10B = -1;
     *(u8 *)&rec->f0D += 1;
 }
 
@@ -3101,8 +3101,8 @@ void func_801068C8(StgRec *rec) {
         fx->f0D = 2;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x1B0); /* PS1-layout */
     }
-    *(s8 *)((u8 *)rec + 0x10F) = -1; /* PS1-layout */
-    *(s8 *)((u8 *)rec + 0x113) = -1; /* PS1-layout */
+    rec->f10F = -1;
+    rec->f113 = -1;
     *(u8 *)&rec->f0D += 1;
 }
 
@@ -3121,7 +3121,7 @@ void func_80106958(StgRec *rec) {
         fx->f0D = 2;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x1C0); /* PS1-layout */
     }
-    *(s8 *)((u8 *)rec + 0x11B) = -1; /* PS1-layout: byte in pad115 */
+    rec->f11B = -1;
     *(u8 *)&rec->f0D += 1;
 }
 
@@ -3140,7 +3140,7 @@ void func_801069E4(StgRec *rec) {
         fx->f0D = 2;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x1B8); /* PS1-layout */
     }
-    *(s8 *)((u8 *)rec + 0x117) = -1; /* PS1-layout: byte in pad115 */
+    rec->f117 = -1;
     *(u8 *)&rec->f0D += 1;
 }
 
@@ -3363,17 +3363,18 @@ void func_801071A0(StgRec *rec, s32 *unused) {
 extern u8 D_8011ABFC[];
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
 
-/* Initialise the record, clear six slot markers, and create its three-row table. */
-#ifdef NON_MATCHING
-typedef struct { u32 f158, f15C; } StgInitWords;
-STATIC_ASSERT(sizeof(StgInitWords) == 8, stginitwords_size);
+/* Init of a stage object: scale 0x200 and colour 0x4210, mask 0x02 of f00, func_8002F9C4 and animation 0 (func_800322A8), the slot flags
+ * 3..8 set to -1, f09 = 3, state 0 and f0D += 1; then Stg_rowtab_create(rec, 3, D_8011ABFC) makes its three-row table, whose address goes
+ * to *table_out and whose byte 0xC is set to 7. */
 void func_801071D0(StgRec *rec, s32 *table_out) {
+    s32 rowtab_args[3]; /* frame R2 (user 2026-11-11): the asm stores the third argument to sp+0x10 (`sw a2,0x10(sp)` in the
+                         * delay slot of the Stg_rowtab_create jal) and nothing reads it back, so the original kept it in a memory
+                         * local; three words is the smallest aggregate that gives the 0x30 frame (one or two words: 0x28) */
     u8 *table;
     u32 i;
 
-    StgInitWords *words = (StgInitWords *)((u8 *)rec + 0x158); /* PS1-layout */
-    words->f158 = 0x02000200;
-    words->f15C = 0x42100200;
+    rec->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, &rec->f03);
     func_800322A8((u8 *)rec, 0, 0);
@@ -3382,14 +3383,12 @@ void func_801071D0(StgRec *rec, s32 *table_out) {
     }
     rec->f09 = 3;
     rec->state = 0;
-    ((u8 *)rec)[0xD]++; /* PS1-layout: byte increment wraps */
-    table = Stg_rowtab_create(rec, 3, (s32)PS1_A(D_8011ABFC));
+    rec->f0D++;
+    rowtab_args[0] = (s32)PS1_A(D_8011ABFC);
+    table = Stg_rowtab_create(rec, 3, rowtab_args[0]);
     *table_out = (s32)PS1_A(table);
-    table[0xC] = 7; /* PS1-layout: NULL writes to 0xC on PS1; the PC crashes. */
+    PS1_LOW_IF_NULL(u8, table)[0xC] = 7; /* PS1-layout: byte 0xC of the row table; the asm writes it unchecked, so a NULL table writes RAM byte 0xC */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801071D0);
-#endif
 
 /* Empty handler; its arguments are unused and it makes no calls.
  * The owning object is unidentified. */
@@ -4774,19 +4773,19 @@ u8 func_80109C08(StgRec *obj, s32 ahead, s32 margin) {
  * entry groups, 0x80 bytes apart from table + 0x14 + 0x80 * row, each of eight entries 0x10 apart. In every entry the first word is first_word + 8 * row and the bytes +4..+7
  * are cleared; the bytes +8..+15 are not written here. Returns the new record. Its callers and the reader of the table are not
  * identified yet, so the name says only what it builds. */
-#ifdef NON_MATCHING
+/* Builds a row table owned by the supplied stage record; returns NULL on failure.
+ * The table callers and meaning of its tag bytes remain unidentified. */
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     u8 *rec;
     u8 *table;
     u8 *row_ptr;
     u8 *entry;
     u32 row_count;
-    u8 owner_byte1;
     s32 row_idx;
     u32 entry_idx;
 
     rec = func_80031418();
-    row_count = (u8)count_arg;
+    row_count = (u8)count_arg; /* NEEDED: removing (u8): 22 differing lines, 324 -> 340 B. */
     if (rec == NULL) {
         return NULL;
     }
@@ -4803,37 +4802,33 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     *(u32 *)(rec + 0x10) = 0; /* PS1-layout */
     rec[0x89] = 0x3F; /* PS1-layout */
     rec[6] |= 0x20;
-    /* device: carry temp across a store, refused 2026-11-02 */
-    owner_byte1 = owner->f01;
+    /* Carry Q1 (2026-11-11): read owner before the may-alias rec stores. */
+    rec[0x8A] = owner->f01; /* PS1-layout */
     table = rec + 0x88; /* PS1-layout */
     rec[0x8B] = count_arg; /* PS1-layout */
     rec[0x93] = 0; /* PS1-layout */
     *(u32 *)(rec + 0x98) = 0x2E808080; /* PS1-layout */
     *(u32 *)(rec + 0x94) = 0; /* PS1-layout */
-    rec[0x8A] = owner_byte1; /* PS1-layout */
     row_idx = 0;
     if (row_count != 0) {
         do {
-            *(&table[row_idx & 0xFF] + 4) = 7; /* PS1-layout; codegen: the index added to the base first gives the target's addu operand order */
+            *(&table[row_idx & 0xFF] + 4) = 7; /* NEEDED: removing this mask: 13 differing lines, same size. */ /* PS1-layout; codegen: the index added to the base first gives the target's addu operand order */
             entry_idx = 0;
-            row_ptr = table + (((row_idx & 0xFF) << 7) + 0x14); /* PS1-layout */
+            row_ptr = table + (((row_idx & 0xFF) << 7) + 0x14); /* NEEDED: removing this mask: 21 differing lines, same size. */ /* PS1-layout */
             do {
-                entry = row_ptr + ((entry_idx & 0xFF) << 4); /* PS1-layout */
+                entry = row_ptr + ((entry_idx & 0xFF) << 4); /* NEEDED: removing this mask: 5 differing lines, 324 -> 320 B. */ /* PS1-layout */
                 entry_idx += 1;
                 *(s32 *)entry = first_word; /* PS1-layout */
                 entry[4] = 0;
                 entry[5] = 0;
                 *(s16 *)(entry + 6) = 0;
-            } while ((entry_idx & 0xFF) < 8);
+            } while ((entry_idx & 0xFF) < 8); /* NEEDED: removing this mask: 4 differing lines, 324 -> 320 B. */
             row_idx += 1;
             first_word += 8;
-        } while ((row_idx & 0xFF) < row_count);
+        } while ((row_idx & 0xFF) < row_count); /* NEEDED: removing this mask: 4 differing lines, 324 -> 320 B. */
     }
     return rec;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", Stg_rowtab_create);
-#endif
 
 /* Allocates a record with func_80031418 (NULL if that fails). For kind 0, 1 or 3 it sets up a row table at +0x88: constants by kind, the
  * actor's f01, and 8 entries per row whose first word is entry_val, plus 8 for each further row; any other kind releases the record with

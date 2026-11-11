@@ -165,3 +165,38 @@ def test_pc_half_byte_byte_word_stores_the_ps1_bytes(tmp_path):
     assert out == [" aa aa aa aa 65 87 dc fe aa aa aa aa",
                    " aa aa aa aa 0d f0 ad 0b aa aa aa aa",
                    "calls 1 word 0badf00e"]
+
+
+GET_PROGRAM = r"""
+#include <stdio.h>
+#include "common.h"
+#include "ps1ptr.h"
+#include "ps1ops.h"
+
+typedef struct { u8 guard0[2]; u8 lo; u8 hi; } Gh;
+typedef struct { u8 guard0[2]; s8 lo; s8 hi; } Gs;
+static s8 g_lo[1] = { -2 }, g_hi[1] = { 0x12 };
+
+int main(void) {
+    Gh r = { { 0xAA, 0xAA }, 0x65, 0x87 };
+    Gs s = { { 0xAA, 0xAA }, -1, -128 };
+    Gh *lo = &r;                                         /* a base named like the macro's parameter */
+    printf("%04x %04x %04x %04x\n", (unsigned)PS1_GET_BYTE_PAIR_HALF(r.lo, r.hi), (unsigned)PS1_GET_BYTE_PAIR_HALF(s.lo, s.hi),
+           (unsigned)PS1_GET_BYTE_PAIR_HALF(lo->lo, lo->hi), (unsigned)PS1_GET_BYTE_PAIR_HALF(g_lo[0], g_hi[0]));
+    printf("%d %d\n", (int)sizeof(PS1_GET_BYTE_PAIR_HALF(r.lo, r.hi)), (PS1_GET_BYTE_PAIR_HALF(s.lo, s.hi) & 0x3F) + 0x10);
+    return 0;
+}
+"""
+
+
+def test_pc_get_byte_pair_half_reads_the_ps1_halfword(tmp_path):
+    """PS1_GET_BYTE_PAIR_HALF (user ruling 2026-11-10, question 31): the value of the PS1's lhu over the two bytes, the low byte
+    from lo (little-endian), unsigned whatever the fields' signedness, a u16."""
+    src = tmp_path / "t.c"
+    src.write_text(GET_PROGRAM)
+    exe = tmp_path / "t"
+    r = subprocess.run([CC, "-m64", "-std=gnu17", "-Wall", "-Werror", "-DVERSION_PC", "-I", str(ROOT / "include"),
+                        "-o", str(exe), str(src)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    out = subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout.splitlines()
+    assert out == ["8765 80ff 8765 12fe", "2 79"]

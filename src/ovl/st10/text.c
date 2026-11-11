@@ -18,7 +18,7 @@
 #include "ovl/titlectl.h"
 #include "playerpos.h"
 
-extern u16 Game_stage;
+extern s8 Game_stage[];
 typedef struct { u8 b[0x18]; } StgBlob24; /* alignment 1: the copy is a lwl/lwr/swl/swr pair per word */
 extern u16 D_800C1B72;
 extern s8 D_800C356D;
@@ -283,7 +283,7 @@ void func_80100A90(TitleCtl *hdr) {
     }
 }
 
-void func_8001EB98(u8 *);
+u8 *func_8001EB98(u8 *);
 extern u8 D_801149C0[];
 
 /* When the low byte of D_800989FC is 0, scene flag 0x21B is set and flag 0x229 is clear:
@@ -1015,67 +1015,46 @@ enter_fall:
     obj->f15E = 0x190C;
 }
 
-/* State 0 sets state = 1, f44 = 0xC0, f66 = 0x18 and fAC = 9, then falls into the step; state 1 runs the step; any other state returns. The step
- * sets f56 = (f56 + func_80031BEC(&player pos, &pos, f56, 0x18)) & 0xFFF, calls func_8002FEA4(rec, f44, 0, 0), reads func_8004B414 (hit mask) and
- * stores func_80048E6C (a height) in pos.y and f20 (<< 16). When (hit & 0xF00) is non-zero, or pos.y differs from the saved pos2.y by more than
- * 0x10, pos and fix are restored from pos2 and fix2 and 0x800 is added to f56. Then, when the low nine bits of the halfword at sub-record +2 are 0,
- * it sets f09 = 1 and clears the halfword at +0x0A (state and f0B). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: direct fields and a byte copy remove the saved-register pointer device. */
+/* Steering step (state 0 first sets f44 = 0xC0, f66 = 0x18, fAC = 9): turns f56 toward the player (func_80031BEC), moves by f44 and sets
+ * pos.y / f20 from the ground height (func_80048E6C). A wall hit (mask 0xF00) or a height change over 0x10 from pos2 restores pos and fix
+ * and half-turns. When the low nine bits of the sub f2/cnt halfword are 0 it sets f09 = 1 and clears state and f0B. */
+/* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s2 at entry (addiu s2, s1, 0x348) and keeps it across the four calls for its one
+ * read (lhu 0x2(s2), the f2/cnt halfword: STG_GET_BYTE_PAIR_HALF, user 2026-11-10 question 31); tail is a real member's own type. */
 void func_80101F5C(StgRec *rec) {
     s32 hit;
-    s32 turn;
-    SVECTOR own_pos, player_pos;
-    s16 saved_y;
-    s16 d;
-    u8 st;
-    PL_WORK *pl;
+    s32 height;
+    StgSub *tail = &rec->sub;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    st = rec->state;
-    pl = (PL_WORK *)D_800B51B0; /* read after st: matching order */
-    if (st != 0) {
-        if (st == 1) {
-            goto steer;
+    switch (rec->state) {
+    case 0:
+        rec->state = 1;
+        rec->f44 = 0xC0;
+        rec->f66 = 0x18;
+        rec->fAC = 9;
+        /* fallthrough */
+    case 1:
+        rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, 0x18)) & 0xFFF;
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        hit = func_8004B414((u8 *)rec);
+        height = func_80048E6C((u8 *)rec);
+        rec->pos.y = height;
+        rec->f20 = (u32)height << 16;
+        /* pos.y is read again at each use, as the asm does (lh after the store); a local copy: 10 lines off, 388 -> 392 B (formlint) */
+        if ((hit & 0xF00) != 0
+            || (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y
+                                                            : ((StgMove *)rec)->pos2.y - rec->pos.y) >= 0x11) {
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+            rec->f56 = ((u16)rec->f56 + 0x800) & 0xFFF;
         }
-        return;
-    }
-    rec->state = 1;
-    rec->f44 = 0xC0;
-    rec->f66 = 0x18;
-    rec->fAC = 9;
-steer: /* shared tail of the first-call setup and state 1 */
-    memcpy(&player_pos, &pl->pos, sizeof(player_pos));
-    memcpy(&own_pos, &rec->pos, sizeof(own_pos));
-    turn = func_80031BEC(&player_pos, &own_pos, rec->f56, 0x18);
-    rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
-    func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-    hit = func_8004B414((u8 *)rec);
-    d = func_80048E6C((u8 *)rec);
-    rec->pos.y = d;
-    rec->f20 = (u32)(s32)d << 16;
-    saved_y = (s16)(rec->f2C >> 16);
-    if ((hit & 0xF00) == 0) {
-        if ((s32)(rec->pos.y - saved_y) >= 0) {
-            if ((s32)(rec->pos.y - saved_y) >= 0x11) {
-                goto turn;
-            }
-        } else if ((s32)(saved_y - rec->pos.y) >= 0x11) {
-            goto turn;
+        if ((STG_GET_BYTE_PAIR_HALF(tail->f2, tail->cnt) & 0x1FF) == 0) {
+            rec->f09 = 1;
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         }
-    } else {
-turn: /* shared: snap back to the saved position and half-turn */
-        memcpy((u8 *)rec + 0x14 /* PS1-layout */, (u8 *)rec + 0x2C /* PS1-layout */, 0x18); /* PS1-layout */
-        rec->f56 = (rec->f56 + 0x800) & 0xFFF;
-    }
-    if (((rec->sub.f2 | ((u32)rec->sub.cnt << 8)) & 0x1FF) == 0) {
-        rec->f09 = 1;
-        rec->state = 0;
-        rec->f0B = 0;
+        break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80101F5C);
-#endif
 
 extern u8 D_80113EC4[4];
 
@@ -2752,7 +2731,7 @@ void func_801051A0(StgRec *obj) {
 }
 
 /* Always returns 1. When the player's f184 holds record's address: f09 = 1, clears the halfword over
- * state and f0B, clears mask 0x0002 of the halfword at +0x348, f184 = 0; then for the low byte of
+ * state and f0B, clears mask 0x0002 of the halfword at +0x348, f184 = 0; then for
  * Game_stage == 4 calls func_8001DDE4(9) and sets SCENE_STATE_BYTE = 1, else func_8001DDE4(0x1D)
  * and SCENE_STATE_BYTE = 0. */
 s32 func_80105360(StgRec *record) {
@@ -2761,11 +2740,11 @@ s32 func_80105360(StgRec *record) {
     obj = PS1_P(StgRec, ((PL_WORK *)D_800B51B0)->f184);
     if (((PL_WORK *)D_800B51B0)->f184 == PS1_A(record)) {
         obj->f09 = 1;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B cleared by one halfword store */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         /* PS1-layout: the flags halfword at +0x348 read through a raw view, not obj->sub.flags: through the named field cc1 hoists the player's f184 store above it */
         *(u16 *)((u8 *)obj + 0x348) &= 0xFFFD;
         ((PL_WORK *)D_800B51B0)->f184 = 0;
-        if (*(s8 *)&Game_stage == 4) { /* PS1-layout: the low byte of the halfword, as the other st10 files read it */
+        if (Game_stage[0] == 4) {
             func_8001DDE4(9);
             SCENE_STATE_BYTE = 1;
         } else {

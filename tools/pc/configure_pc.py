@@ -204,7 +204,7 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_800485E4.c", "func_8004BDC8", "real"),
                     # func_8003A918 (the lit item), called by func_8003A744 in its own unit (its test records the calls: wraps.c, FTG_3A918)
                     ("src/main/game_80037534.c", "func_8003A918", "real"),
-                    # the four callees of func_8003B5B4 (game_8003B5B4.c, its own -G0 unit since the eighth D1 amendment: src/pc/functest/func_8003B5B4.c; one hook, ft_hook_func_8003B5B4); func_8003B360 and func_8003B540 (FUNCTIONAL) stay in game_80037534.c, func_8003B8B0 and func_8003BA58 (C, MATCHING) moved to game_8003B8B0.c
+                    # the four callees of func_8003B5B4 (game_8003B5B4.c, its own -G0 unit since the eighth D1 amendment: MATCHING since m7-q34type1, its functest dropped; one hook, NULL now, ft_hook_func_8003B5B4); func_8003B360 and func_8003B540 (FUNCTIONAL) stay in game_80037534.c, func_8003B8B0 and func_8003BA58 (C, MATCHING) moved to game_8003B8B0.c
                     ("src/main/game_80037534.c", "func_8003B360", "real"), ("src/main/game_80037534.c", "func_8003B540", "real"), ("src/main/game_8003B8B0.c", "func_8003B8B0", "real"), ("src/main/game_8003B8B0.c", "func_8003BA58", "real"),
                     # the four callees of func_8003DC5C that live in its own translation unit (its test observes every call: wraps.c, ft_obs_pre/ft_obs_post)
                     ("src/main/game_8003BE40.c", "func_800423A0", "real"), ("src/main/game_8003BE40.c", "func_800423C8", "real"),
@@ -443,7 +443,7 @@ FUNCTEST_FX_WRAPS = ["func_80031598", "func_80042734", "func_800426F8"]
 # src/pc/functest/wraps.c holds the strong `<id>__<name>` (FTG_D) that calls the generic hook or the production function
 # st05_func_8012114C.c: retain its next-cell recording double after the callee becomes C (st05, and since m7-lastasm3 st06 and st08 for the two copies).
 # st05_func_80113E6C.c: paired actor helpers; st05_func_80125880.c: hit/spin helpers.
-FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_animation", "func_80103080", "func_80102CCC", "Stg_step_scheduled_actor", "Stg_step_scheduled_actor_alt", "Stg_reset_byte_scripts", "Stg_step_byte_scripts"]), ("st02", ["func_801002C8", "func_80104448", "Stg_scene_init_script", "func_80101C80", "func_8010032C"]), ("st06", ["Stg_cell_select_next", "func_8010338C", "func_801033F8", "func_80116AD4",
+FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_animation", "func_80103080", "func_80102CCC", "Stg_step_scheduled_actor", "Stg_step_scheduled_actor_alt", "Stg_reset_byte_scripts", "Stg_step_byte_scripts"]), ("st02", ["func_801002C8", "func_80104448", "Stg_scene_init_script", "func_80101C80", "func_8010032C"]), ("st06", ["func_8010BC60", "func_8010BC20", "func_8010BC10", "Stg_cell_select_next", "func_8010338C", "func_801033F8", "func_80116AD4",
                                     "func_80105C3C",
                                     "func_80105CE0",
                                     "func_80116A8C",
@@ -451,7 +451,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "func_8011DC0C",
                                     "func_8011DF9C",
                                   "Stg_near_actor_step",
-                                  "func_80108520", "func_8011201C", "func_80117290", "func_8010BC60", "func_8010BC20", "func_8010BC10"]), ("st05", ["Stg_cell_select_next", "Stg_player_in_front_box", "func_8010FCC8", "func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010B5BC", "func_8010FF58", "func_80116B70", "func_8011CF8C", "func_8011D6F8", "func_80123A20", "func_80123F4C", "func_801244B8", "func_80125FBC", "func_80125FF8", "func_801267B0", "func_80116254", "func_80116528", "func_80115E98", "func_801160F8",
+                                  "func_80108520", "func_8011201C", "func_80117290"]), ("st05", ["Stg_cell_select_next", "Stg_player_in_front_box", "func_8010FCC8", "func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010B5BC", "func_8010FF58", "func_80116B70", "func_8011CF8C", "func_8011D6F8", "func_80123A20", "func_80123F4C", "func_801244B8", "func_80125FBC", "func_80125FF8", "func_801267B0", "func_80116254", "func_80116528", "func_80115E98", "func_801160F8",
                                   "func_80120120",
                                   "func_801200DC",
                                   "func_80120268",
@@ -501,7 +501,8 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         ("shl_0d", ["func_800D8A6C", "Shl_probe_beam_path", "Shl_test_beam_contact", "func_800D8AB8", "func_800D8D08"]),
                         ("st12", ["func_801070D0", "func_801075FC",
                                   "Stg_near_actor_step"]),
-                        ("st1b", ["func_8010A528", "func_8010AA54",
+                        # st03_func_8010885C.c (st06, st0c, st1a, st1b copies): each copy's speed/walk/idle helpers, recorded in call order (st06/st0c/st1a/st1b tuples).
+                        ("st1b", ["func_80104DFC", "func_80104DBC", "func_80104DAC", "func_8010A528", "func_8010AA54",
                                   "func_801093EC", "Stg_near_actor_step"]),
                         # st19 func_80114E60 and func_80111458 (src/pc/functest/st19_func_80114E60.c, st19_func_80111458.c): the spawn routine and the sound-slot setter, C in their own translation unit
                         # st03_func_8010885C.c (st19 copy func_80101B4C): its helpers func_8010373C, func_8010374C, func_8010378C.
@@ -513,7 +514,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         # st1a_func_80122268.c: attachment; st1a_func_80102DD8.c: fade;
                         # st1a_func_8010441C.c: camera; st1a_func_801066A0.c: track;
                         # st1a_func_80121968.c and st1a_func_80121C14.c: scaled motion.
-                        ("st1a", ["func_8010D5B4", "func_80114610", "func_80119714", "func_801169B0", "func_80116B78", "func_80116C10", "func_8012067C", "func_80117AB4", "func_80118138", "func_80117910", "func_80117930", "func_80122CC8", "func_8010282C", "func_801025F4", "func_80103B34", "func_80103A14", "func_801039DC", "func_80103A4C", "Stg_sequence_pair_select_first", "Stg_sequence_pair_select_second", "func_80106F38", "func_80122000", "func_80122BC8", "func_8012B320", "func_8012B440", "func_80107110", "func_8010CA38", "func_8010D4B4", "func_8010FB10", "func_8010DA60", "func_8010DDAC", "func_8010DD24",
+                        ("st1a", ["func_8010BE58", "func_8010BE18", "func_8010BE08", "func_8010D5B4", "func_80114610", "func_80119714", "func_801169B0", "func_80116B78", "func_80116C10", "func_8012067C", "func_80117AB4", "func_80118138", "func_80117910", "func_80117930", "func_80122CC8", "func_8010282C", "func_801025F4", "func_80103B34", "func_80103A14", "func_801039DC", "func_80103A4C", "Stg_sequence_pair_select_first", "Stg_sequence_pair_select_second", "func_80106F38", "func_80122000", "func_80122BC8", "func_8012B320", "func_8012B440", "func_80107110", "func_8010CA38", "func_8010D4B4", "func_8010FB10", "func_8010DA60", "func_8010DDAC", "func_8010DD24",
                                     "func_80119114",
                                     "func_80114B20",
                                     "func_80114B48",
@@ -585,18 +586,18 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         ("st04", ["func_80104CB8",
                                   "func_801055F0",
                                   "Stg_near_actor_step", "func_80104A74", "func_80104A34", "func_80104A24"]),
-                        ("st0a", ["func_8010C0A0", "func_801004E4", "func_8010A6C0", "func_80104154",
+                        ("st0a", ["func_801004E4", "func_8010A6C0", "func_80104154",
                                   "func_8010FA0C", "func_8010FBD0",
                                   "Stg_near_actor_step",
                                   "func_80101F80"]),
-                        ("st0c", ["func_80107640", "func_80109B1C", "func_8010A048", "func_80102A60", "func_80100DE8",
+                        ("st0c", ["func_801055D0", "func_80105590", "func_80105580", "func_80107640", "func_80109B1C", "func_8010A048", "func_80102A60", "func_80100DE8",
                                   "func_80101E90",
                                   "Stg_near_actor_step"]), ("st10", ["func_80107364", "func_801020E0",
                                   "func_80101510",
                                   "func_80104EC4"]), ("st11", ["func_80100284", "func_80105F7C", "func_8010139C", "func_80103F0C", "func_80103EBC", "func_80103ECC", "func_80107DBC", "Stg_near_obj_register",
                                   "func_801007CC",
                                   "Stg_near_actor_step"]),
-                        ("st17", ["func_8010ECD4", "func_8010EE0C", "func_8010971C", "func_80109744", "func_8010976C",
+                        ("st17", ["func_8010ECD4", "func_8010EE0C", "func_8010EFC8", "func_8010971C", "func_80109744", "func_8010976C",
                                   "func_801098B4", "func_801098D4", "func_801098F4",
                                   "func_80106E94", "func_80106EBC", "func_80106EE4",
                                   "func_8010EBC0", "Stg_row_table_alloc",
@@ -823,6 +824,12 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     n.comment("generated by tools/pc/configure_pc.py: do not edit")
     n.variable("ninja_required_version", "1.7")
     n.newline()
+    chdr_dir = f"{b}/chdr"
+    from build_libchdr import ARCHIVES
+    chdr_libs = [f"{chdr_dir}/{name}" for name in ARCHIVES]
+    n.variable("chdr", " ".join(chdr_libs))
+    n.rule("chdr", command=f"{PYTHON} tools/pc/build_libchdr.py --build {chdr_dir} "
+           f"{'--sanitize ' if sanitize else ''}-j $${{PC_JOBS:-{JOBS}}}", description="LIBCHDR (static, bundled codecs)")
     n.rule("cc", command="gcc $cflags -MMD -MF $out.d -c $in -o $out", depfile="$out.d", deps="gcc",
            description="CC $in")
     n.rule("ar", command="rm -f $out && ar rcs $out $in", description="AR $out")
@@ -834,25 +841,25 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
            description=f"SDL3 (static, nice 19, at most {JOBS} jobs; `make PC_JOBS=N` lowers it)", pool="console")
     # the SDL3 libraries' flags come from the install's own pkg-config file, at link time (it does not exist before)
     sdl_pc = f"PKG_CONFIG_PATH={sdl_install}/lib/pkgconfig pkg-config --static --libs sdl3"
-    n.rule("link", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $syms -T {ARENA_LD} $$({sdl_pc}) -lm",
+    n.rule("link", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $chdr $syms -T {ARENA_LD} $$({sdl_pc}) -lm",
            description="LINK $out")
     # a test program without SDL3 (and without game code): the runtime archive and the arena script
-    n.rule("linkrt", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs -T {ARENA_LD} -lm",
+    n.rule("linkrt", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $chdr -T {ARENA_LD} -lm",
            description="LINK $out")
     # a test program that never touches ps1ram (the card core works on host buffers): the archive alone, no arena script (its ASSERTs need
     # `ps1ram`, which an archive member is only pulled in for by a reference)
-    n.rule("linkplain", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs -lm", description="LINK $out")
+    n.rule("linkplain", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $chdr -lm", description="LINK $out")
     # the same, with the generated data symbols (a program that reads main's data through them) and still no SDL3
-    n.rule("linksyms", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $syms -T {ARENA_LD} -lm",
+    n.rule("linksyms", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $chdr $syms -T {ARENA_LD} -lm",
            description="LINK $out")
     # the thread test: the runtime archive, the game archive and the data symbols, with the unreferenced sections dropped: the objects are
     # built with -ffunction-sections, so only the game functions the test names (and what they call) are linked, not the whole game
-    n.rule("linkgame", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -o $out $objs $libs $syms -T {ARENA_LD} -lm",
+    n.rule("linkgame", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -o $out $objs $libs $chdr $syms -T {ARENA_LD} -lm",
            description="LINK $out")
     # the game program: the archives in one group (the closure's stubs and R4 table in libpcstubs.a come last: no result may depend on
     # the order, the stub list leaves out everything a C object defines), the unreferenced sections dropped as in the thread test, and
     # the static SDL3 (the window and the pad input, src/pc/sdl/: only `pc_game --window` starts its video)
-    n.rule("linkpcgame", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -o $out $objs -Wl,--start-group $libs -Wl,--end-group "
+    n.rule("linkpcgame", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -o $out $objs -Wl,--start-group $libs -Wl,--end-group $chdr "
                                  f"$syms -T {ARENA_LD} $$({sdl_pc}) -lm", description="LINK $out")
     # the FUNCTIONAL equivalence test: the game link without SDL3 (no window, no pad input)
     # func_800207F8 (the number formatter) is replaced by func_8001FE38's test double, src/pc/functest/func_8001FE38.c: the formatter is defined in the
@@ -861,26 +868,32 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     n.rule("weaken", command="objcopy --weaken-symbol=$sym $alias $in $out", description="WEAKEN $sym in $in")
     # --wrap=func_80049C54, func_80030628, func_80047228 (func_80033F04 is a FUNCTEST_DOUBLES entry since m7-userpath18) the nine callees of st05's `Stg_entry_setup` (was `func_801008F4`) (st05_Stg_entry_setup_dbl.c), the three of st00's func_80102FC0 not in FUNCTEST_GEN_WRAPS (func_8002FEA4, func_8001A050 and, through the real func_80104078, func_80031518; func_8004B414 and func_80048E6C are in both, one wrapper with its own hook and the generic one; st00_func_80102FC0.c) and FUNCTEST_GEN_WRAPS (the callees of st05's func_80103B10, func_80118DE0 and func_80118FF8, st05_func_80103B10.c, st05_func_80118DE0.c, st05_func_80118FF8.c): hooks for a test that replaces a callee (src/pc/functest/wraps.c): without a hook the wrapper calls the
     # real function, so every other test sees the callee as before
-    n.rule("linkfunctest", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_FIXED_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_GEN_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_HIT_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_FX_WRAPS)} -o $out $objs -Wl,--start-group $libs -Wl,--end-group "
+    n.rule("linkfunctest", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_FIXED_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_GEN_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_HIT_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_FX_WRAPS)} -o $out $objs -Wl,--start-group $libs -Wl,--end-group $chdr "
                                    f"$syms -T {ARENA_LD} " + ("-T src/pc/functest/san_large.ld " if sanitize else "") + "-lm", description="LINK $out")
     # the closure (tools/pc/closure.py): the stubs for what libgame.a needs and no C object defines, the R4 table, a JSON. It reads the
     # archives and rewrites a file only when its content changed (restat), so an unrelated commit does not relink the game
     n.rule("closure", command=f"{PYTHON} tools/pc/closure.py --build-dir {b} --elf {elf} --ovl-elf-dir {ovl_dir} --out {b}/closure",
            description="CLOSURE", restat=True)
     # the XA player: the runtime archive, the arena script and the static SDL3, no game code and no data symbols
-    n.rule("linksdl", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs -T {ARENA_LD} $$({sdl_pc}) -lm",
+    n.rule("linksdl", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $chdr -T {ARENA_LD} $$({sdl_pc}) -lm",
            description="LINK $out")
     n.newline()
 
     outputs = []
 
     def edge(out_, rule, inputs, **kw):
+        if rule.startswith("link"):
+            kw["implicit"] = [*kw.get("implicit", []), *chdr_libs]
         n.build(out_, rule, inputs, **kw)
         outputs.append(out_)
         return out_
 
     n.build(sdl_stamp, "sdl3", SDL_MARKER, implicit=["tools/pc/build_sdl3.py"])
     outputs.extend(sdl_stamp)
+    chdr_inputs = [str(p.relative_to(root)) for p in sorted((Path(root) / "tools/libchdr").rglob("*"))
+                   if p.is_file() and (p.suffix in (".c", ".h", ".txt", ".cmake") or p.name == ".git")]
+    n.build(chdr_libs, "chdr", ["tools/pc/build_libchdr.py", *chdr_inputs])
+    outputs.extend(chdr_libs)
     n.newline()
 
     def objects(sources, flags, order_only=None):
@@ -905,7 +918,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         ovl_elfs.append(ovl_elf)
         ovl_objs.append(edge(f"{b}/ovl/{oid}.o", "ovlink", src_objs, implicit=[ovl_elf, "tools/pc/ovl_link.py"],
                              variables={"id": oid, "elf": ovl_elf}))
-    rt_flags = pc_flags + OWN_WARN + RUNTIME_INCLUDES
+    rt_flags = pc_flags + OWN_WARN + RUNTIME_INCLUDES + ["-Itools/libchdr/include"]
     if sanitize:    # ASan does not instrument a common symbol (a tentative definition under -fcommon): the runtime's globals are checked
         rt_flags = rt_flags + ["-fno-common"]
     rt_objs = objects(runtime, lambda rel: rt_flags)
@@ -949,6 +962,9 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     libpcovl = edge(f"{b}/libpcovl.a", "ar", ovl_objs) if ovl_objs else None
     libpcrt = edge(f"{b}/libpcrt.a", "ar", rt_objs)
     libpcsdl = edge(f"{b}/libpcsdl.a", "ar", sdlin_objs) if sdl_src else None
+    chd_check_objs = objects(["tools/pc/chd_check.c"], lambda rel: rt_flags)
+    edge(f"{b}/pc_chdcheck", "linkplain", chd_check_objs, implicit=[libpcrt],
+         variables={"objs": " ".join(chd_check_objs), "libs": libpcrt})
     # the self-test objects are not inputs: they need the SDL3 headers, and a test program defines no game symbol
     syms = edge(f"{b}/syms.ld", "gensyms", game_objs + rt_objs, implicit=[elf, "tools/pc/gen_syms.py", *ovl_elfs],
                 variables={"ovl_elfs": " ".join(f"--overlay-elf {e}" for e in ovl_elfs)})

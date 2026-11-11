@@ -34,6 +34,7 @@ or character literal is one token, its contents kept); a condition holding a cal
 import argparse
 import bisect
 import collections
+import glob
 import os
 import re
 import subprocess
@@ -74,7 +75,9 @@ RULES = [
     ("D7", "early-address",
      "a pointer local set to an address (`&x->f`, `D_x + k`, `(u8 *)p + k`) and first used only after a call that does not take it: the address is computed "
      "early only to land in a saved register; not a typed struct-pointer local with 2+ field accesses (a named sub-record, user 2026-10-26)",
-     "scheduling device (compiler.md s7: an address taken early only to get a saved register)", None),
+     "scheduling device (compiler.md s7: an address taken early only to get a saved register)",
+     "2026-11-11 D7 R1: a typed field/sub-area address used once without an intervening call; R2: initialized once to a real member's own declared "
+     "type, used once after at most one call on each path (m7-devr2 brief); no casts or views across calls. The asm evidence remains a review check"),
     ("D8", "field-offset-view",
      "`(u8 *)&p->a + k` (or `)[k]`) with k > 0: a byte pointer from one member reaching a different one; and an `extern` of a RECORD type whose address is "
      "inside the record of another `extern` of the same file (`D_80099ADA` over `D_80099AD8`; a scalar or byte array at an absolute address inside a record is "
@@ -128,9 +131,12 @@ RULES = [
      "PS1_SET_BYTE_PAIR_HALF, PS1_SET_HALF_BYTE_BYTE_WORD: include/ps1ops.h; their stage aliases STG_SET_... and STG_SET_SCALEZ_COLOUR: include/ovl/stgrec.h; their casts live in "
      "the headers) and every site whose widths the lint cannot tell (an unknown record, a union member, a pad field, an unsized array) are not flagged; "
      "+0x15C word casts are D14's. A named macro call is flagged when it breaks the macros' limits: argument count, fields not on one base or named "
-     "twice, a base with a side effect, a non-constant value for a four-field macro, fields not adjacent, aligned and of the macro's widths",
+     "twice, a base with a side effect, a non-constant value for a four-field macro, fields not adjacent, aligned and of the macro's widths "
+     "(a pad-named member is padding, except SVECTOR's `pad`). The read twin PS1_GET_BYTE_PAIR_HALF / STG_GET_BYTE_PAIR_HALF gets the same limits; "
+     "over two global byte objects (`X[0]`, `Y[0]`) their addresses must be adjacent, the first aligned",
      "hand-written cast store over two typed fields, refused 2026-11-08 (retry18 / pairstudy1 / retry20c rulings; named macros allowed; "
-     "four-field constant and computed-pair macros allowed 2026-11-10; the three-field computed word PS1_SET_HALF_BYTE_BYTE_WORD 2026-11-10, question 21)", None),
+     "four-field constant and computed-pair macros allowed 2026-11-10; the three-field computed word PS1_SET_HALF_BYTE_BYTE_WORD 2026-11-10, question 21; "
+     "the byte-pair read PS1_GET_BYTE_PAIR_HALF and SVECTOR.pad as a pair field 2026-11-10, questions 31 and 33)", None),
 ]
 RULE = {r[0]: r for r in RULES}
 
@@ -612,12 +618,7 @@ def has_call(text):
 
 def addr_rhs(rhs, known):
     """True if the right-hand side computes an ADDRESS (not a loaded value): `&x`, an array name plus an offset, a byte-pointer cast plus an offset."""
-    r = rhs.strip()
-    while True:
-        m = re.match(r"^\(\s*(?:const\s+|volatile\s+)*[A-Za-z_]\w*(?:\s+[A-Za-z_]\w*)?\s*\*+\s*\)\s*(.*)$", r, re.S)
-        if not m:
-            break
-        r = m.group(1).strip()
+    r = re.sub(r"\(\s*(?:const\s+|volatile\s+)*[A-Za-z_]\w*(?:\s+[A-Za-z_]\w*)?\s*\*+\s*\)", "", rhs)
     r = r.strip("() \t\n")
     if r.startswith("&"):
         return True
@@ -629,7 +630,8 @@ def stable_addr(rhs):
     """True if the address expression cannot change under a call: no variable subscript (`&a->items[a->index]` is a snapshot of an index a callee
     may move), no dereference, no call and no pointer loaded from memory on the way (a second `->`)."""
     r = rhs.strip()
-    if re.search(r"\[(?!\s*(?:0[xX][0-9A-Fa-f]+|\d+)\s*\])", r) or "*" in re.sub(r"^\(\s*[^()]*\*+\s*\)", "", r) or r.count("->") > 1:
+    without_casts = re.sub(r"\(\s*(?:const\s+|volatile\s+)*[A-Za-z_]\w*(?:\s+[A-Za-z_]\w*)?\s*\*+\s*\)", "", r)
+    if re.search(r"\[(?!\s*(?:0[xX][0-9A-Fa-f]+|\d+)\s*\])", r) or "*" in without_casts or r.count("->") > 1:
         return False
     return not has_call(r)
 
@@ -692,6 +694,95 @@ def typed_subrecord(lc):
     return bool(re.match(r"^[A-Za-z_]\w*$", base)) and base not in SCALAR_TYPES
 
 
+def d7_call_count(text):
+    """Conservative call count for the narrow R2 exception, including calls in initializers and indirect calls.
+    Known field/PS1 intrinsics are expressions; an unknown macro might call and cannot establish the exception."""
+    text = without_casts(text)
+    pure = {"MEMMAP_PTR", "PS1_KUSEG_P", "SCRATCHPAD"} | {"STG_" + name for name in FIELD_MACROS}
+    return sum(m.group(1) not in KEYWORDS | pure
+               and not m.group(1).startswith(("PS1_", "gte_")) for m in CALL.finditer(text)) + len(re.findall(r"[)\]]\s*\(", text))
+
+
+def d7_path_calls(text):
+    """Upper bound on calls along one path through a structured sequence. Exclusive if/else arms take their maximum.
+    Loops containing calls and jumps cannot prove a one-call bound and deliberately refuse the new exception.
+    A switch uses the sum of its arms (conservative in the presence of fallthrough)."""
+    def statement(i):
+        while i < len(text) and text[i].isspace():
+            i += 1
+        if i == len(text):
+            return i, 0
+        if text[i] == "{":
+            end = match_close(text, i)
+            return end + 1, d7_path_calls(text[i + 1:end])
+        cond = re.match(r"if\s*\(", text[i:])
+        if cond:
+            start = i + cond.end() - 1
+            end = match_close(text, start)
+            after, yes = statement(end + 1)
+            alt = re.match(r"\s*else\b", text[after:])
+            no = 0
+            if alt:
+                after, no = statement(after + alt.end())
+            return after, d7_call_count(text[start + 1:end]) + max(yes, no)
+        control = re.match(r"(for|while|switch)\s*\(", text[i:])
+        if control:
+            start = i + control.end() - 1
+            end = match_close(text, start)
+            body = end + 1
+            while body < len(text) and text[body].isspace():
+                body += 1
+            if body < len(text) and text[body] == "{":
+                after = min(len(text), match_close(text, body) + 1)
+            else:
+                arm = _arm(text, body, len(text))
+                if arm is None:
+                    return len(text), 2
+                after = arm[1]
+            chunk = text[start + 1:after]
+            count = d7_call_count(chunk)
+            if re.search(r"\bgoto\b", chunk) or (count and (control.group(1) != "switch" or re.search(r"\b(?:for|while|do)\b", chunk))):
+                count = 2
+            return after, count
+        if re.match(r"(?:do|goto)\b|\w+\s*:", text[i:]):
+            return len(text), 2
+        arm = _arm(text, i, len(text))
+        if arm is None:
+            return len(text), 2
+        return arm[1], d7_call_count(text[i:arm[1]])
+
+    i, total = 0, 0
+    while i < len(text):
+        i, count = statement(i)
+        total += count
+    return total
+
+
+def d7_real_member(fn, lc, i0, i1, rhs):
+    """R2's type and single-use proof; a cast/view, unknown member type, or later assignment cannot qualify.
+    R1 needs no exception here: without a call the original D7 rule already leaves typed field/sub-area addresses alone."""
+    if i0 != lc.stmt_idx or not lc.init or lc.writes != [i0] or lc.modifies or lc.addr or len(lc.reads) != 1:
+        return False
+    member = re.fullmatch(r"\s*&\s*(\w+\s*->\s*\w+(?:\s*\.\s*\w+)*)\s*", rhs)
+    if member is None:
+        return False
+    tables, scope = file_tables(fn.src), fn_scope(fn)
+    members = []
+    actual = chain_shape(re.sub(r"\s+", "", member.group(1)), scope, tables, members)
+    # Compare the declared types before alias expansion: the older type table intentionally discards scalar signedness.
+    actual = members[-1][0][members[-1][1]] if actual is not None and members else None
+    pointer = scope.get(lc.name)
+    if actual is None or pointer is None or actual[2] or pointer[2]:
+        return False
+    fields, name = members[-1]
+    declared = getattr(fields, "declared_types", {}).get(name)
+    local_type = " ".join((lc.quals + lc.type).split())
+    if pointer != (actual[0], actual[1] + 1, 0) or declared is None or local_type != declared:
+        return False
+    between = fn.src.lit[fn.stmts[i0][1]:fn.stmts[i1][0]]
+    return d7_path_calls(between) <= 1
+
+
 def rule_d7(fn, out):
     bases = fn.params | {l.name for l in fn.locals if l.is_ptr and not l.is_arr}      # `(u8 *)arg0 + 0x308` where `arg0` is a pointer local assigned from the parameter (families16 review P2: st09 func_8010A68C)
     for lc in fn.locals:
@@ -712,8 +803,8 @@ def rule_d7(fn, out):
             continue
         i0 = first[0]
         uses = [j for j in lc.reads + lc.modifies if j > i0]
-        if len(set(uses)) != 1:            # a base pointer used through the function is not the device; the device is an address held for one use
-            continue
+        if len(set(uses)) != 1:
+            continue                        # D7 is an address held for one use, not a base used throughout the function
         i1 = min(uses)
         if typed_subrecord(lc) and len({m.group(1) for st in fn.stmts[i0:] for m in re.finditer(r"(?<![\w.])" + re.escape(lc.name) + r"\s*->\s*(\w+)", st[2])}) >= 2:
             continue                        # a typed sub-record pointer reaching 2+ distinct fields is a named sub-record, MATCHING (user ruling 2026-10-26, docs/d7-study.md); `sub->f04 = sub->f04 + 1` is one field
@@ -722,7 +813,11 @@ def rule_d7(fn, out):
         if any(base_changes_before_use(fn, i0, j, i1, b) for j in range(i0 + 1, i1) for b in held):
             continue                        # a variable of the address expression is reassigned, modified or has its address taken before the use: the held address is a real snapshot of its old value
         calls = [j for j in mids if has_call(fn.stmts[j][2])]
+        # The new allowance must also see a call in another local's initializer or through a callback.
+        calls += [j for j in range(i0 + 1, i1) if d7_call_count(fn.stmts[j][2])]
         if calls and not any(re.search(r"\b" + re.escape(lc.name) + r"\b", fn.stmts[j][2]) for j in mids):
+            if d7_real_member(fn, lc, i0, i1, first[1]):
+                continue
             line = fn.line_of(i0)
             out.append((line, fn.name, "D7", f"pointer `{lc.name}` takes the address `{first[1].strip()[:40]}` and is first used at line {fn.line_of(i1)}, "
                                              "after a call: an early address"))
@@ -838,6 +933,7 @@ class RecordFields(dict):
         super().__init__()
         self.is_union = is_union
         self.union_members = set()
+        self.declared_types = {}             # D7 R2 needs the exact type, including scalar signedness and qualifiers
 
 
 def record_fields(body, is_union=False):
@@ -857,12 +953,15 @@ def record_fields(body, is_union=False):
                 inner, rest = record_fields(mt[b + 1:e], bool(RECORD_KIND_UNION.match(mt))), mt[e + 1:]
                 if not rest.strip():
                     fields.update(inner)
+                    fields.declared_types.update(inner.declared_types)
                     fields.union_members |= set(inner) if inner.is_union else inner.union_members
                 for _, nm, npt, nd in declarators("T " + rest) if rest.strip() else []:
                     fields[nm] = (inner, npt, nd)
             elif mt:
                 for ty, nm, npt, nd in declarators(mt):
                     fields[nm] = (ty, npt, nd)
+                    head = TYPE_HEAD.match(mt)
+                    fields.declared_types[nm] = " ".join(re.sub(r"\b(?:register|static|extern|auto)\b", "", mt[:head.start(2)]).split())
         i += 1
     return fields
 
@@ -1656,7 +1755,7 @@ def _type_layout(ty, bodies, aliases, depth=0):
     if ty in PRIM_SIZE:
         return PRIM_SIZE[ty], PRIM_SIZE[ty], None
     if ty in bodies:
-        return _record_layout(*bodies[ty], bodies, aliases, depth + 1)
+        return _record_layout(*bodies[ty], bodies, aliases, depth + 1, name=ty)
     if ty in aliases and isinstance(aliases[ty][0], str) and not aliases[ty][2]:
         if aliases[ty][1]:
             return 4, 4, None
@@ -1699,11 +1798,18 @@ def _dims_product(dims):
 
 LayoutField = collections.namedtuple("LayoutField", "off size name plain path type")
 
+# Members whose name looks like padding but which hold data, by record type (user ruling 2026-11-10, question 33): SVECTOR's fourth halfword `pad` (the
+# SDK's name; StgRec.f320.pad is read as a y offset in st19). Only a scalar member of that exact record: a `pad[]` array, MATRIX padding and every other
+# pad-named member stay padding.
+REAL_PAD_MEMBERS = {"SVECTOR": ("pad",)}
 
-def _record_layout(kind, body, bodies, aliases, depth=0):
+
+def _record_layout(kind, body, bodies, aliases, depth=0, name=None):
     """(size, alignment, fields) of a struct or union body; the walk stops at the first member it cannot size (the fields before it keep their offsets,
     the size is then None). A union is one opaque field. Fields are `LayoutField`s: `plain` False for a pad or opaque member, `path` the member expression
-    from this record (`pos.x`; None for an array, which has no single lvalue), `type` the declared type (None for a nested or opaque member)."""
+    from this record (`pos.x`; None for an array, which has no single lvalue), `type` the declared type (None for a nested or opaque member). `name` is
+    the record's own type name, when known: an `SVECTOR`'s scalar member `pad` is a real field (REAL_PAD_MEMBERS)."""
+    rec_name = name
     fields, off, align = [], 0, 1
     sizes = []
     for chunk in _body_chunks(body):
@@ -1761,7 +1867,8 @@ def _record_layout(kind, body, bodies, aliases, depth=0):
                     fields += [f._replace(off=off2 + f.off, path=f"{name}.{f.path}" if f.path else None) for f in flat]
                 else:
                     ty = None if flat is not None else "*" if dm and dm.group(1) or fp else m.group(1)
-                    fields.append(LayoutField(off2, size * count, name, not PAD_FIELD.match(name) and flat is None, None if array or flat is not None else name, ty))
+                    real = not PAD_FIELD.match(name) or (not array and name in REAL_PAD_MEMBERS.get(rec_name, ()))
+                    fields.append(LayoutField(off2, size * count, name, real and flat is None, None if array or flat is not None else name, ty))
             sizes.append(size * count)
             off, align = off2 + size * count, max(align, al)
         if not declared:
@@ -1819,7 +1926,8 @@ def rule_d16(fn, out):
 FIELD_MACROS = {"SET_HALF_PAIR": ((2, 2), 2, False), "SET_BYTE_PAIR": ((1, 1), 2, False),
                 "SET_BYTE_QUAD": ((1, 1, 1, 1), 4, True), "SET_HALF_BYTE_BYTE": ((2, 1, 1), 3, True), "SET_BYTE_BYTE_HALF": ((1, 1, 2), 3, True),
                 "SET_HALF_PAIR_WORD": ((2, 2), 1, False), "SET_BYTE_PAIR_HALF": ((1, 1), 1, False),
-                "SET_HALF_BYTE_BYTE_WORD": ((2, 1, 1), 1, False)}
+                "SET_HALF_BYTE_BYTE_WORD": ((2, 1, 1), 1, False),
+                "GET_BYTE_PAIR_HALF": ((1, 1), 0, False)}   # the read twin of SET_BYTE_PAIR_HALF (ruling 2026-11-10, question 31): no value argument
 FIELD_MACRO_CALL = re.compile(r"\b(?:PS1|STG)_(" + "|".join(sorted(FIELD_MACROS, key=len, reverse=True)) + r")\s*\(")
 
 
@@ -1848,6 +1956,13 @@ def field_macro_misuses(fn):
             continue
         fields = [re.sub(r"\s+", " ", _unwrap(a)).strip() for a in args[:len(widths)]]
         parts = [LAST_MEMBER.match(f) for f in fields]
+        if m.group(1) == "GET_BYTE_PAIR_HALF" and not any(parts):
+            if scope is None:
+                scope, tables = fn_scope(fn), file_tables(fn.src)
+            why = _global_byte_pair(fields, scope, tables)
+            if why:
+                out.append((ln, text, why))
+            continue
         if not all(parts):
             out.append((ln, text, "a field argument is not a member of a record"))
             continue
@@ -1884,6 +1999,57 @@ def field_macro_misuses(fn):
     return out
 
 
+GLOBAL_BYTE = re.compile(r"([A-Za-z_]\w*)\s*(?:\[\s*0\s*\])?\Z")
+SYMBOL_LINE = re.compile(r"^\s*([A-Za-z_]\w*)\s*=\s*(0x[0-9A-Fa-f]+)\s*;", re.M)
+_SYMBOLS = None
+
+
+def global_address(name):
+    """The address of a global: from a `D_XXXXXXXX` name, else from config/symbols.us.*.txt (`name = 0x...;`); None when unknown."""
+    global _SYMBOLS
+    m = re.fullmatch(r"D_([0-9A-Fa-f]{8})", name)
+    if m:
+        return int(m.group(1), 16)
+    if _SYMBOLS is None:
+        _SYMBOLS = {}
+        cfg = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config")
+        for path in sorted(glob.glob(os.path.join(cfg, "symbols.us.*.txt"))):
+            with open(path, encoding="utf-8") as f:
+                for sm in SYMBOL_LINE.finditer(f.read()):
+                    _SYMBOLS.setdefault(sm.group(1), int(sm.group(2), 16))
+    return _SYMBOLS.get(name)
+
+
+def _global_byte_pair(fields, scope, tables):
+    """Why a PS1_GET_BYTE_PAIR_HALF call over two global objects is outside the limits, or None (ruling 2026-11-10, question 31: Game_stage and
+    D_800C1B61). Each argument is a global byte object (`X` or `X[0]`, not a local or parameter), declared `s8`/`u8`, the two at adjacent addresses (from
+    their names or the symbol files), the first aligned to the halfword. A call the lint cannot resolve is refused, never passed."""
+    units = []
+    for f in fields:
+        g = GLOBAL_BYTE.match(f)
+        if not g:
+            return f"`{f}` is neither a member of a record nor a global byte object (`X` or `X[0]`)"
+        name = g.group(1)
+        if name in scope:
+            return f"`{name}` is a local or a parameter, not a global byte object"
+        shape = chain_shape(re.sub(r"\s+", "", f), scope, tables)
+        if shape is None:
+            return f"the lint cannot read the type of `{f}` (a global pair is resolved, never assumed)"
+        if shape[1:] != (0, 0) or PRIM_SIZE.get(shape[0]) != 1:
+            return f"`{f}` is not a byte object"
+        addr = global_address(name)
+        if addr is None:
+            return f"the address of `{name}` is unknown (no D_ name, no symbol file entry)"
+        units.append((f, addr))
+    if units[0][0] == units[1][0] or units[0][1] == units[1][1]:
+        return "a field is named twice"
+    if units[0][1] % 2:
+        return f"`{units[0][0]}` is at {units[0][1]:#x}, not aligned to the 2-byte load"
+    if units[1][1] != units[0][1] + 1:
+        return f"`{units[1][0]}` is at {units[1][1]:#x}, not right after `{units[0][0]}` (at {units[0][1] + 1:#x}): not adjacent"
+    return None
+
+
 # A pad member by name anywhere in it (`gpad`, `spare_pad`), not only as a prefix (PAD_FIELD): in a call that names an array element, a false positive
 # can only refuse a call, never pass one.
 PAD_NAME_ANYWHERE = re.compile(r"pad|unk|reserved|filler|dummy", re.I)
@@ -1900,7 +2066,7 @@ def _field_macro_elements(parts, widths, scope, tables, fn):
     cast = BARE_CAST_BASE.match(_unwrap(parent))
     shape = None if cast else _member_shape(parent, scope, tables)
     rec = cast.group(1) if cast else shape[0] if shape and isinstance(shape[0], str) and not shape[2] else None
-    layout = _record_layout(*bodies[rec], bodies, tables[1]) if rec in bodies else None
+    layout = _record_layout(*bodies[rec], bodies, tables[1], name=rec) if rec in bodies else None
     if layout is None:
         return "an array element on a base whose record layout the lint cannot read (array elements are resolved, never assumed)"
     units = []
@@ -2027,7 +2193,7 @@ def _wide_offset_store(parts, width, scope, tables, bodies):
     name = _shape_of_base(base, scope, tables)
     if name is None or name not in bodies:
         return None
-    layout = _record_layout(*bodies[name], bodies, tables[1])
+    layout = _record_layout(*bodies[name], bodies, tables[1], name=name)
     if layout is None:
         return None
     covered = [f for f in layout[2] if f[0] < off + width and off < f[0] + f[1]]
@@ -2375,7 +2541,7 @@ def _array_pair(rec, name, indices, width, bodies, tables):
     for a variable index."""
     dm = re.search(r"\b" + re.escape(name) + r"\s*((?:\[[^\]]*\])+)", bodies[rec][1])
     dims = [c_int(x) for x in re.findall(r"\[([^\]]*)\]", dm.group(1))] if dm else None
-    layout = _record_layout(*bodies[rec], bodies, tables[1])
+    layout = _record_layout(*bodies[rec], bodies, tables[1], name=rec)
     hit = next((f for f in layout[2] if f.name == name), None) if layout else None
     elem = PRIM_SIZE.get(hit.type) if hit else None
     values = [c_int(v) for v in indices]
@@ -2405,7 +2571,7 @@ def _d16_target(site, fn):
     if site.offset_form is not None:
         base, off = site.offset_form
         rec = _shape_of_base(base, site.scope, tables)
-        layout = _record_layout(*bodies[rec], bodies, tables[1])
+        layout = _record_layout(*bodies[rec], bodies, tables[1], name=rec)
         covered = [f for f in layout[2] if f.off < off + site.width and off < f.off + f.size]
         return {"rec": rec, "off": off, "covered": covered, "name": None, "array": False, "elements": None, "accessor": _offset_accessor(base)}
     m = LAST_MEMBER.match(re.sub(r"\s+", " ", _unwrap(site.member)).strip())
@@ -2418,7 +2584,7 @@ def _d16_target(site, fn):
     rec = cast.group(1) if cast else shape[0] if shape and isinstance(shape[0], str) and not shape[2] else None
     if rec is None or rec not in bodies:
         return unknown
-    layout = _record_layout(*bodies[rec], bodies, tables[1])
+    layout = _record_layout(*bodies[rec], bodies, tables[1], name=rec)
     hit = next((f for f in layout[2] if f.name == name), None) if layout else None
     if hit is None:
         return dict(unknown, rec=rec)

@@ -403,7 +403,7 @@ void func_80112CC0(StgHdlRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 s32 Cd_is_busy(void);
 void func_8001E3F0(s32);
-void func_8001F580(s32, s32, s32);
+void func_8001F580(s16, s32, s32);
 void func_80042314(u8 *);
 extern u8 D_80098788[];
 extern s16 D_800C3560;

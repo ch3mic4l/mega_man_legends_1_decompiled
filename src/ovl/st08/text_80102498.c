@@ -72,7 +72,7 @@ void func_80100E48(StgRec *arg0);
 s32 func_80101228(StgRec *arg0);
 extern u8 D_80113190;
 extern u8 D_801131A4;
-void func_8001EB98(u8 *);
+u8 *func_8001EB98(u8 *);
 s32 func_80101280(StgRec *arg0);
 void func_8001E3F0(s32);
 extern u8 D_801131B8[];
@@ -982,7 +982,7 @@ void func_80103E74(StgRec *r) {
 }
 
 /* The tail at 0x348 of the record as func_8010E73C sees it (PS1-layout: offsets from 0x348 in the comments): the home position at +0xC (StgRec f354) and the
- * box half-sizes at +0x14 / +0x16 (f35C / f35E) read unsigned around it, the countdown at +8 (f350) and the flag at +0x1E (f366). */
+ * box width / depth at +0x14 / +0x16 (f35C / f35E; inside means |pos - home| < size / 2), the countdown at +8 (f350) and the flag at +0x1E (f366). */
 typedef struct {
     u8 pad0[0x8];
     s16 f8;         /* 0x08 (StgRec f350) */
@@ -999,26 +999,28 @@ extern u8 D_80113A38[];
 extern u8 D_80113A08[];
 extern u8 D_80113A28[];
 extern u8 D_80113A48[];
-/* Idle-choice step: draws a kind-specific action and sets animation, motion and next state.
+/* Idle-choice step: draws a kind-specific action and sets its animation, motion and next state.
  * The home-box test gates one action; a fresh random draw selects the next pause.
- * Reads the pause table at the final lookup without holding its address across calls. */
-#ifdef NON_MATCHING
+ * The same function as st0a's func_80105D54 (identical asm: tools/families.py). */
 void func_80103ED0(StgRec *enemy) {
     StgSubBox *box = (StgSubBox *)((u8 *)enemy + 0x348); /* PS1-layout */
     u8 *row; /* the action table for this kind of enemy */
     u8 *away; /* the table that decides whether a walk goes away from the player */
-    s32 hx;
-    s32 hz;
-    u16 dx; /* unsigned halfword distance, matching the asm compare */
+    u8 *pause_row; /* the table the next pause (box f8) is drawn from */
+    s32 box_w;
+    s32 box_d;
+    u16 dx; /* u16: the box test is unsigned on the halfword (andi at the compare); widening dx changes 32 lines (552 -> 548 B), dz 22 */
     u16 dz;
-    u8 action; /* byte action, including the 0xFF sentinel */
+    u8 action; /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
 
     if (enemy->f02 == 0x2A) {
         row = D_80113A18;
         away = D_80113A38;
+        pause_row = D_80113A48; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
         row = D_80113A08;
         away = D_80113A28;
+        pause_row = D_80113A48;
     }
     action = row[rand() & 0xF];
     switch (action) {
@@ -1035,11 +1037,11 @@ void func_80103ED0(StgRec *enemy) {
         enemy->fAC = func_8010545C(enemy->f02);
         break;
     case 2:
-        hx = box->f14;
-        hz = box->f16;
-        dx = enemy->pos.x - box->pos.x + ((s16)hx >> 1);
-        dz = enemy->pos.z - box->pos.z + ((s16)hz >> 1);
-        if (dx < (s16)hx && dz < (s16)hz) {
+        box_w = box->f14;
+        box_d = box->f16;
+        dx = enemy->pos.x - box->pos.x + ((s16)box_w >> 1);
+        dz = enemy->pos.z - box->pos.z + ((s16)box_d >> 1);
+        if (dx < (s16)box_w && dz < (s16)box_d) {
             enemy->f44 = func_801054AC(enemy, 1);
             enemy->fAC = 2;
         } else {
@@ -1052,16 +1054,13 @@ void func_80103ED0(StgRec *enemy) {
         box->f1E = 1;
         break;
     }
-    box->f8 = D_80113A48[rand() & 0xF];
+    box->f8 = pause_row[rand() & 0xF];
     if (action != 0xFF) {
         s32 next = enemy->state + 1;
 
         enemy->state = action + next;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80103ED0);
-#endif
 
 /* When func_801054FC(rec, 0x40, 0x64) is nonzero (low byte): if f02 == 0x2A saves state in f360
  * and fAC in f362 and sets state = 6, else sets state = 1; then returns. Otherwise calls
@@ -2293,47 +2292,45 @@ void func_80106770(ObjHdr *h) {
 }
 
 extern u8 D_80113AE8[];
+/* Initializes the object motion and sub-state, grounds it and installs its table.
+ * The actor kind and D_80113AE8 table meaning are unknown, so offset names stay. */
 /* Init: clears f54 and f58, f64 = 0x40, sets mask 0x02 of f00, calls func_8002F9C4(rec, NULL),
  * sets f158 and the word at +0x15C to 0x02000200 and 0x200, f15E = 0x4210 and f78 to the address
  * of D_80113AE8. Sets pos.y and f20 (<< 16) from func_80048E6C(rec), f360 = 0xA, f44 = 0x80,
  * f354 = 0x80, clears the other motion, sub and timer fields, and f09 and f0C = 0. */
-#ifdef NON_MATCHING
-void func_8010683C(StgRec *r) {
-    s32 h;
+void func_8010683C(StgRec *rec) {
+    s32 ground_height;
 
-    r->f54 = 0;
-    r->f58 = 0;
-    r->f64 = 0x40;
-    r->f00 |= 2;
-    func_8002F9C4((u8 *)r, NULL);
-    r->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    r->f15E = 0x4210;
-    r->f78 = PS1_A(D_80113AE8);
-    h = func_80048E6C((u8 *)r);
-    r->pos.y = h;
-    r->f20 = (u32)(s32)(s16)h << 0x10;
-    r->f360 = 0xA;
-    r->f44 = 0x80;
-    r->f6E = 0;
-    r->fB0 = 0;
-    r->fB2 = 0;
-    r->f10 = 0;
-    r->f362 = 0;
-    r->f364 = 0;
-    r->f74 = 0;
-    *(u32 *)&r->sub = 0;
-    *(u32 *)&r->sub.f4 = 0;
-    r->f46 = 0;
-    r->f48 = 0;
-    *(u32 *)((u8 *)r + 0x350) = 0; /* PS1-layout */
-    *(u32 *)&r->f354 = 0x80;
-    r->f09 = 0;
-    r->f0C = 0;
+    rec->f54 = 0;
+    rec->f58 = 0;
+    rec->f64 = 0x40;
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, NULL);
+    rec->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
+    rec->f15E = 0x4210;
+    rec->f78 = PS1_A(D_80113AE8);
+    ground_height = func_80048E6C((u8 *)rec);
+    rec->pos.y = ground_height;
+    rec->f20 = (u32)(s32)(s16)ground_height << 0x10;
+    rec->f360 = 0xA;
+    rec->f44 = 0x80;
+    rec->f6E = 0;
+    rec->fB0 = 0;
+    rec->fB2 = 0;
+    rec->f10 = 0;
+    rec->f362 = 0;
+    rec->f364 = 0;
+    rec->f74 = 0;
+    STG_SET_HALF_BYTE_BYTE(rec->sub.flags, rec->sub.f2, rec->sub.cnt, 0, 0, 0);
+    STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
+    rec->f46 = 0;
+    rec->f48 = 0;
+    STG_SET_HALF_PAIR(rec->f350, rec->f352, 0, 0);
+    STG_SET_HALF_PAIR(rec->f354.x, rec->f354.y, 0x80, 0);
+    rec->f09 = 0;
+    rec->f0C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_8010683C);
-#endif
 
 void func_80106F40(StgRec *arg0);
 void func_80107180(StgRec *arg0, s32 arg1);

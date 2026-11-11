@@ -1913,7 +1913,6 @@ int ft_st1a_wrap;
 FTG_D(FTG_ST1A_69B0, st1a__func_801169B0, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6B78, st1a__func_80116B78, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6C10, st1a__func_80116C10, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST0A_C0A0, st0a__func_8010C0A0, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST0A_4154, st0a__func_80104154, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST0A_FA0C, st0a__func_8010FA0C, (void *a, void *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0A_FBD0, st0a__func_8010FBD0, (void *a, void *b), (a, b), a, b, 0)
@@ -2363,7 +2362,7 @@ s32 st05__func_8010FCC8(s32 a) {
 _Static_assert(FT_SAME_TYPE(__real_st05__Stg_player_in_front_box, st05__Stg_player_in_front_box), "st05 front-box signature");
 _Static_assert(FT_SAME_TYPE(__real_st05__func_8010FCC8, st05__func_8010FCC8), "st05 animation lookup signature");
 
-/* st03_func_80108EC0 (pool-B idle-choice family): the speed, walk-kind and idle-kind
+/* st03_func_8010885C (idle-choice families): the speed, walk-kind and idle-kind
  * helpers of each copy run for real; with the private hook set the call is also
  * reported with its arguments and the real result (c), and the hook's value is
  * returned. st05's idle-kind helper is the func_8010FCC8 double above. */
@@ -2385,9 +2384,12 @@ FtGenHook *ft_hook_idle_choice;
 FT_IDLE_SPEED(st03__func_8010A49C) FT_IDLE_KIND(FTG_IDLE_WALK, st03__func_8010A45C, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st03__func_8010A44C, s32)
 FT_IDLE_SPEED(st04__func_80104A74) FT_IDLE_KIND(FTG_IDLE_WALK, st04__func_80104A34, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st04__func_80104A24, s32)
 FT_IDLE_SPEED(st05__func_8010FD18) FT_IDLE_KIND(FTG_IDLE_WALK, st05__func_8010FCD8, u8)
-FT_IDLE_SPEED(st06__func_8010BC60) FT_IDLE_KIND(FTG_IDLE_WALK, st06__func_8010BC20, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st06__func_8010BC10, s32)
 FT_IDLE_SPEED(st08__func_801054AC) FT_IDLE_KIND(FTG_IDLE_WALK, st08__func_8010546C, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st08__func_8010545C, s32)
 FT_IDLE_SPEED(st0b__func_80109BB8) FT_IDLE_KIND(FTG_IDLE_WALK, st0b__func_80109B78, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st0b__func_80109B68, s32)
+FT_IDLE_SPEED(st06__func_8010BC60) FT_IDLE_KIND(FTG_IDLE_WALK, st06__func_8010BC20, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st06__func_8010BC10, s32)
+FT_IDLE_SPEED(st0c__func_801055D0) FT_IDLE_KIND(FTG_IDLE_WALK, st0c__func_80105590, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st0c__func_80105580, s32)
+FT_IDLE_SPEED(st1a__func_8010BE58) FT_IDLE_KIND(FTG_IDLE_WALK, st1a__func_8010BE18, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st1a__func_8010BE08, s32)
+FT_IDLE_SPEED(st1b__func_80104DFC) FT_IDLE_KIND(FTG_IDLE_WALK, st1b__func_80104DBC, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st1b__func_80104DAC, s32)
 
 /* stagefix1 row tail: signatures from st11/text.c; inactive outside its fixture. */
 FtGenHook *ft_hook_stagefix1;
@@ -2856,7 +2858,7 @@ FTG_D(FTG_ST0D_390C, st0d__func_8010390C, (StgRec *a, s32 b, StgInitA *c), (a, b
 FTG_D(FTG_ST0D_3CB8, st0d__func_80103CB8, (StgRec *a, StgInitA *b), (a, b), a, b, 0)
 FTG_D(FTG_ST0D_3C90, st0d__func_80103C90, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
 
-/* st1d_func_80100720.c and st00_func_801078B8.c: the cross-unit HUD call. */
+/* st1d_func_80100720.c: the cross-unit HUD call. */
 FtHudTake *ft_hook_Hud_row_take;
 void __real_Hud_row_take(u8 *, s32, s32, s32, s32);
 void __wrap_Hud_row_take(u8 *r, s32 a, s32 b, s32 c, s32 d) { if (ft_hook_Hud_row_take) ft_hook_Hud_row_take(r, a, b, c, d); else __real_Hud_row_take(r, a, b, c, d); }

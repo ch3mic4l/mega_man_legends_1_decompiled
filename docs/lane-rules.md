@@ -25,6 +25,14 @@ asks for come as an addendum at the end of your brief. Do them first. Never rese
 Then `make check` and `make pc-check` on the merged tree before the merge commit. List each resolution in your report. Stop BLOCKED only
 when a function your lane's own range changed conflicts with master, and name the function and the master commit.
 
+**Skip rule: sections, not files (user 2026-11-11; replaces the file-level rule in briefs).** You may edit a file that master or another open
+branch also changed. After each function's commit, run `.venv/bin/python tools/branchclash.py` (it test-merges your branch with master
+and every other open lane branch, touching no working tree). If it prints `branchclash: CONFLICT <file> with <branch>` for a game-code file
+(`src/`, `include/`, not the functest registry), `git revert` your commit(s) for that function (never reset), skip the function and name the
+file and branch in your report. Conflicts it lists as "not counted" (docs, registries, config lists) are fine: the orchestrator keeps both
+sides at merge time. Put the last `branchclash:` line in your report. A brief that still says "skip a function whose file another branch
+changed" means this rule.
+
 **Per function** (the loop in `CLAUDE.md`). Tiers: ASM → FUNCTIONAL (`#ifdef NON_MATCHING`, PC build only, with an equivalence test) → MATCHING
 (plain C).
 - **Refused forms checklist (read this first; GPT Sol lanes and swarm workers especially).** Reviews keep finding these in
@@ -166,6 +174,12 @@ when a function your lane's own range changed conflicts with master, and name th
   - Orchestrator 2026-11-03 (retry7c question; existing rules): the same table-address assignment in both arms of an if/else
     (`wait = D_80116FFC;`) is allowed as arm duplication, but the address it holds still survives opaque calls to one use, and that
     stays the D7 / F354 device (11-02 one-use pointer, 11-03 "loads only"). st03 `func_80108EC0` stays FUNCTIONAL.
+    **Superseded by the user 2026-11-10 (sma1 question; the orchestrator's recommendation, user-approved):** the F552 form is
+    allowed, narrowly: a table-address local set **once in each arm** of an if/else, whose two loads cc1 cross-jumps to the join
+    before the call, may be held across opaque calls to its one use, with a comment that says so (st0a `func_80105D54`'s comment).
+    It does not cover a pointer set once before an if or before a call without the two arms. The 12 MATCHING F552 copies stay, and
+    the six FUNCTIONAL copies (st03 `func_80108EC0`, st04 `func_80103498`, st05 `func_8010E73C`, st06 `func_8010A684`, st08
+    `func_80103ED0`, st12 `func_80102E44`) may go MATCHING (m7-sma1).
   - User 2026-11-03 (solsw34 question; the orchestrator's recommendation, user-approved):
     - Refused: splitting one masked halfword read (`lhu +2; andi 0x1FF`, a halfword the dispatcher seeds with one `rand()`) into two
       byte-field tests (`s2->f2 == 0 && (s2->cnt & 1) == 0`) to reach "two distinct field uses". It is still one read, so the early
@@ -227,7 +241,8 @@ when a function your lane's own range changed conflicts with master, and name th
       read of `D_800C1B88` needs a real type too; without one the function stays FUNCTIONAL.
     - Refused, stay FUNCTIONAL: `func_8002FA38` (`table += 4;` before a call and used after it, with `MEMMAP_PTR(ENTRY_NOT_FOUND_TRAP)`);
       one word store of a pointer over two halfword fields (st0d `func_8010A670`, st04 `func_8010967C`, st10 `func_8010D2AC`, st19
-      `func_8010DDB4`); a local word/halfword union for a 16.16 value (shl_09 `Shl09_spawn_forward_effect`); a global's address held in
+      `func_8010DDB4`; superseded 2026-11-10 for a store written with the named computed-pair macro below, classes E and
+      C-wide-computed: such a store is allowed, a raw word store stays refused); a local word/halfword union for a 16.16 value (shl_09 `Shl09_spawn_forward_effect`); a global's address held in
       a saved register for two reads across a call (st19 `func_80113548`, `func_8011327C`).
   - User 2026-11-10 (the orchestrator's recommendations, user-approved):
     - The pair macros (`PS1_SET_HALF_PAIR` / `PS1_SET_BYTE_PAIR`, `STG_` aliases) are the honest form for class A2 too (the offset is
@@ -276,6 +291,35 @@ when a function your lane's own range changed conflicts with master, and name th
       - D1 (measure first, kept only on a MATCH with every neighbour): per-symbol `absolute_externs` for `game_800203A8.c`
         [`D_800987DC`, `D_8009893C`], `game_8002D004.c` [the symbols of 8002E7A8/8002EE90/8002D50C], `game_8001DD88.c`
         [`D_80098B60`] and `game_800485E4.c` [`D_80098934`].
+  - User 2026-11-11 (the orchestrator's recommendations, user-approved; studies `.team/orch/d7study1-report.md`, `ctstudy1-report.md`,
+    `frstudy1-report.md`, `smstudy1-report.md`):
+    - D7 R1, allowed: the 11-02 one-use pointer (set once at the top, held in its own register, no call between the set and the use)
+      may hold a **typed** sub-area or field address of the record parameter, not only a global's address; never a raw `u8 *` + K;
+      the comment cites the early `addiu`.
+    - D7 R2, allowed narrowly: a pointer of a **real member's own declared type** (`StgSub *sub = &rec->sub;`, `u32 *p = &rec->f2C;`),
+      set once at its declaration and used once after a call, when the asm forms that address before the call in a saved register.
+      Real members only (no casts, no views); this narrows the 11-08 one-call refusal for real members only.
+    - Carry Q1, allowed: the 11-09 load-then-store form covers a store written ahead of independent stores that the asm makes first,
+      when the asm loads its value before those stores and that load cannot move above them (a may-alias read by the cc1 rule). The
+      order is then the original's.
+    - Carry Q2, allowed narrowly: a named one-use temp for a value read through one base before a store through another base that may
+      alias it (or a call result, or a byte field against a global), only when no temp-free statement order matches; the comment names
+      the two bases. The 11-02 refusal of a carry temp across a store stands for everything else.
+    - Frame R1, allowed: a frame built by cc1's 8 B slot for each signed narrow value that is tested and stored back narrow, from plain C
+      with the widths the asm's `lh`/`lb` show (no pad, no unused local); such a function, counted by its asm, may be the same-file
+      frame sibling of another (11-07 rule).
+    - Frame R2, allowed narrowly: a typed, named aggregate local where the asm stores a live value into a stack slot nothing reads
+      (st0b `func_801071D0`); only when the asm has the store (a value, not a gap); a comment cites the store. No pad words.
+    - Frame R3, refused: an in-loop scheduling temp (main `func_80037CD8`'s `int roff = rec * 12`); it stays FUNCTIONAL.
+    - Small Q1 (D1 amendment): `Frame_vsync_count` is `extern volatile s32` (a scalar: the vsync interrupt counter) and joins game.c's
+      `absolute_externs` (with `D_80098B1C`); `func_800123FC` MATCHING.
+    - Small Q2 (Q35 covers it, measure first, kept on a MATCH with every neighbour): `D_800988FC` as `extern s32` +
+      `game_8002D004.c` `absolute_externs: [D_800988FC]` (8002D4B8, 8002D464).
+    - Small Q3, allowed narrowly: an if/else whose arms are the same statement when the asm keeps the test (a real branch with each
+      arm's own code, main `func_8003D6DC`). D12 (11-02) still refuses arms cc1 could merge or a test it could drop.
+    - Small Q4, refused: a cast store at a real field's own offset and type chosen for its alias class (st0b `func_801045F8`), as 11-04.
+    - Small Q5, allowed: a typed sub-record pointer used for one pass plus one field store (F303 x5, `StgSubCC *sub`), the 11-02
+      read-and-pass pattern.
   - 2026-11-08, retry16b questions (orchestrator calls from the user's 11-07 "all to C" and earlier rulings):
     - The st13/st14 `func_8010D9F8` tails (entered only through stale jals in copies of st0e spark-ring code): a FUNCTIONAL
       `#ifdef NON_MATCHING` body per symbol that stops on PC through the existing stop path; the PS1 side keeps `INCLUDE_ASM`.

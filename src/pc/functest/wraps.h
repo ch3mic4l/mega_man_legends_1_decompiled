@@ -195,7 +195,7 @@ extern FtGenHook *ft_hook_st08_hit;
 /* st05_func_8010E244: private call boundaries, inactive outside its fixture. */
 extern FtGenHook *ft_hook_st05_countdown;
 enum { FTG_ST05_FRONT = 5301, FTG_ST05_ANIM };
-/* st03_func_80108EC0 family: private recording hook for the idle-choice helpers (c = real result). */
+/* st03_func_8010885C families: private recording hook for the idle-choice helpers (c = real result). */
 extern FtGenHook *ft_hook_idle_choice;
 enum { FTG_IDLE_SPEED = 108201, FTG_IDLE_WALK, FTG_IDLE_IDLE };
 /* st13_func_80102280: private typed call boundaries. */
@@ -311,8 +311,6 @@ enum {
     FTG_ST0E_50A0, FTG_ST0E_5148, FTG_ST0E_51B0,
     /* st19_func_8010B64C.c (a record's turn step): the overlay's two routines (C, FTG_D) */
     FTG_ST19_B7F4, FTG_ST19_BD20,
-    /* st0a_func_8010BECC.c (a stage record's set-up): the overlay's per-frame routine it ends on (C, FTG_D) */
-    FTG_ST0A_C0A0,
     /* st0a_func_80104030.c (a stage record's set-up): the overlay's per-frame wrapper it ends on (C, FTG_D) */
     FTG_ST0A_4154,
     /* st0a_func_8010F774.c (a stage record's step): the overlay's two timer routines it calls (C, FTG_D) */
@@ -680,7 +678,7 @@ typedef long long FtEecHook(int fn, long long a, long long b, long long c, long 
 extern FtEecHook *ft_hook_func_8003EEC0;
 enum { FTE_3F224 = 1, FTE_3F188, FTE_41EF4, FTE_42094, FTE_39630, FTE_31268, FTE_3129C };
 
-/* func_8003B5B4 (src/main/game_8003B5B4.c, FUNCTIONAL; src/pc/functest/func_8003B5B4.c): its four asm callees through ONE recording hook, `ft_hook_func_8003B5B4(fn, a, b, c, d, e)` (FTT_ number, up to five
+/* func_8003B5B4 (src/main/game_8003B5B4.c, MATCHING since m7-q34type1, its functest dropped; the hook is NULL now, kept for a later test): its four asm callees through ONE recording hook, `ft_hook_func_8003B5B4(fn, a, b, c, d, e)` (FTT_ number, up to five
  * arguments, a pointer as the host pointer cast to long long, a value sign-extended); the hook returns the callee's result (func_8003B360's answer; the others: ignored). NULL (every other test)
  * calls the production function. */
 typedef long long FtTimerHook(int fn, long long a, long long b, long long c, long long d, long long e);
@@ -804,7 +802,7 @@ typedef void FtCdReadyHook(void (*cb)(u8 intr, u8 *result));
 extern FtCdReadyHook *ft_hook_cdready;
 
 /* Optional number-formatter recorder (defined in func_8001FE38.c): when set, the func_800207F8 double hands it its four arguments and returns its result. */
-typedef s32 FtNumFmtHook(u32 flags, s32 value, u32 buf, s32 width);
+typedef s32 FtNumFmtHook(u32 flags, u32 value, u32 buf, s32 width);
 extern FtNumFmtHook *ft_hook_numfmt;
 
 /* Optional word-wide sound-ID recorder; NULL preserves the legacy hook. */

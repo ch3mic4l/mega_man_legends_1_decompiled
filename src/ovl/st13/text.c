@@ -260,7 +260,7 @@ void func_80100854(TitleCtl *h) {
 }
 
 void func_801009C8(void);
-void func_8001EB98(u8 *);
+u8 *func_8001EB98(u8 *);
 extern u8 D_8011738C[];
 
 /* When the byte at +4 is 0 and flag 0x238 is set: if flag 0x239 is set, func_801009C8(); otherwise sets flag 0x239
@@ -430,9 +430,12 @@ extern u32 D_80117518[];
 
 /* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls func_80100DDC, stores 1 (f0C == 0) or
  * func_8003648C(sub-record at +0x4E0) in the word at +0x4F0, then runs the state handler D_80117518[f09];
- * unless f08 == 2 it also calls func_8010103C and func_80100FA4, and func_8002C8CC(0x118, 0x200) when f00 & 2. */
+ * unless f08 == 2 it also calls func_8010103C and func_80100FA4, and func_8002C8CC(0x118, 0x200) when f00 & 2.
+ * The same function as st1a func_80116874 (identical asm, F789). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the MATCHING form kept the +0x4E0 address in a pointer local across the call to func_80100DDC (D7, devicelint); this device-free form is the PC body, the PS1 build is INCLUDE_ASM. Tested by src/pc/functest/st13_func_80100CA0.c. */
+/* FUNCTIONAL (m7-rul111c r2): the asm forms the +0x4E0 address in s1 only after func_80100DDC; cc1 puts it in s1 only when the
+ * C sets it before that call (D7 R1 forbids a call between the set and the use). Set after the call it lands in a0: 16 lines
+ * off, 304 B against 316 B (docs/hard-m7-rul111c.md). Device-free PC body; the PS1 build is INCLUDE_ASM. Tested by src/pc/functest/st13_func_80100CA0.c. */
 void func_80100CA0(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     s32 res;
@@ -2154,34 +2157,31 @@ void func_80103FAC(StgRec *rec) {
 
 /* Steps heading f56 toward the target at +0xD6 and eases angle f54 toward zero.
  * When heading already equals the target, calls func_80103A4C before changing either angle.
- * FUNCTIONAL: reads the target directly rather than keeping a one-field sub-record pointer. */
-#ifdef NON_MATCHING
-void func_8010405C(StgRec *actor) {
+ * The same function as st09 func_8011661C (identical asm, F537). */
+void func_8010405C(StgRec *r) {
+    StgSubCC *cc = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout; D7 R1 (2026-11-11): one field (f0A, record +0xD6); the asm forms the base once at the top (addiu a1, a0, 0xCC in the delay slot of the func_80103A4C call, which returns) and reads f0A through it on the stepping path */
     s32 angle;
 
-    if (actor->f56 == ((StgSubCC *)((u8 *)actor + 0xCC))->f0A /* PS1-layout */) {
-        func_80103A4C(actor);
+    if (r->f56 == cc->f0A) {
+        func_80103A4C(r);
         return;
     }
-    angle = actor->f54;
+    angle = r->f54;
     if (angle != 0) {
         if (angle >= 0x800) {
-            actor->f54 += 0x20;
+            r->f54 += 0x20;
         } else {
-            actor->f54 -= 0x20;
+            r->f54 -= 0x20;
         }
-        actor->f54 &= 0xFFF;
+        r->f54 &= 0xFFF;
     }
-    if (((StgSubCC *)((u8 *)actor + 0xCC))->f0A /* PS1-layout */ < actor->f56) {
-        actor->f56 -= 0x40;
+    if (cc->f0A < r->f56) {
+        r->f56 -= 0x40;
     } else {
-        actor->f56 += 0x40;
+        r->f56 += 0x40;
     }
-    actor->f56 &= 0xFFF;
+    r->f56 &= 0xFFF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_8010405C);
-#endif
 
 /* When f54 is nonzero: f54 += 0x20 if f54 >= 0x800, else f54 -= 0x20, then f54 &= 0xFFF. When the low halfword of
  * the word at +0xD0 is 0, calls func_80103A4C(rec) and returns; else decrements it, and calls func_80103AFC(rec)

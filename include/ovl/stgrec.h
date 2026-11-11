@@ -127,6 +127,17 @@ typedef struct StgWave {
 } StgWave;
 PS1_LAYOUT(StgWave, 0x8);
 
+/* The halfwords at 0x308..0x30F of a StgRec as one area. The timed step handlers of family F164 (st00 func_80107060 and its copies)
+ * form its address once at the top (addiu a0,s0,0x308 before the switch) and store the f30C/f30E pair through it (sw 0x4(a0));
+ * the D7 R1 ruling of 2026-11-11 allows that typed one-use pointer. A view of the fields f308..f30E: (StgArea308 *)((u8 *)r + 0x308), tagged PS1-layout. */
+typedef struct StgArea308 {
+    u16 f308;       /* 0x0 (StgRec 0x308) */
+    u16 f30A;       /* 0x2 (0x30A) */
+    s16 f30C;       /* 0x4 (0x30C) */
+    s16 f30E;       /* 0x6 (0x30E) */
+} StgArea308;
+PS1_LAYOUT(StgArea308, 0x8);
+
 typedef struct StgRec {
     u8 f00;         /* 0x00 */
     u8 f01;         /* 0x01 */
@@ -212,13 +223,14 @@ typedef struct StgRec {
     s32 fCC;        /* 0xCC */
     s32 fD0;        /* 0xD0 */
     s32 fD4;        /* 0xD4 */
-    u8 padD8[0x2];
+    u8 fD8;         /* 0xD8 */
+    u8 fD9;         /* 0xD9 */
     u8 fDA;         /* 0xDA */
     u8 fDB;         /* 0xDB, flag bits */
     s16 fDC;        /* 0xDC */
     s16 fDE;        /* 0xDE */
     s16 fE0;        /* 0xE0 */
-    u8 padE2[0x2];
+    s16 fE2;        /* 0xE2 */
     u32 fE4;        /* 0xE4 */
     u32 fE8;        /* 0xE8 */
     u32 fEC;        /* 0xEC */
@@ -229,15 +241,42 @@ typedef struct StgRec {
     u8 padFD[0x2];
     s8 fFF;         /* 0xFF, a flag byte set to 0 or -1 (st00 func_8010648C, st06 func_8010C698) */
     u8 f100;        /* 0x100 */
-    u8 pad101[0x7];
+    u8 pad101[0x2];
+    s8 f103;        /* 0x103, the slot flags at 4n+3 (0x103..0x14F) are s8, mostly set to -1 */
+    u8 pad104[0x3];
+    s8 f107;        /* 0x107 */
     u8 f108;        /* 0x108 */
-    u8 pad109[0x3];
+    u8 f109;        /* 0x109, the upper half of a halfword at 0x108 in some kinds (per-kind, left as casts) */
+    u8 f10A;        /* 0x10A, the low half of a halfword at 0x10A in some kinds (per-kind, left as casts) */
+    s8 f10B;        /* 0x10B */
     u8 f10C;        /* 0x10C */
-    u8 pad10D[0x3];
+    u8 pad10D[0x2];
+    s8 f10F;        /* 0x10F */
     u8 f110;        /* 0x110 */
-    u8 pad111[0x3];
+    u8 pad111[0x2];
+    s8 f113;        /* 0x113 */
     u8 f114;        /* 0x114 */
-    u8 pad115[0x43];
+    u8 pad115[0x2];
+    s8 f117;        /* 0x117 */
+    u8 f118;        /* 0x118 */
+    u8 pad119[0x2];
+    s8 f11B;        /* 0x11B */
+    u8 pad11C[0x3];
+    s8 f11F;        /* 0x11F */
+    u8 pad120[0x3];
+    s8 f123;        /* 0x123 */
+    u8 pad124[0x3];
+    s8 f127;        /* 0x127 */
+    u8 f128;        /* 0x128 */
+    u8 pad129[0x1A];
+    s8 f143;        /* 0x143 */
+    u8 pad144[0x3];
+    s8 f147;        /* 0x147 */
+    u8 pad148[0x3];
+    s8 f14B;        /* 0x14B */
+    u8 pad14C[0x3];
+    s8 f14F;        /* 0x14F */
+    u8 pad150[0x8];
     u32 f158;       /* 0x158, the scale x and y halfwords (StgScale, the view of 0x158..0x15F, taken from the record base); every overlay stores them as one word */
     u16 f15C;       /* 0x15C, the scale z (StgScale.z). The original often stores z and the colour (f15E) as one word: write
                      * that with STG_SET_SCALEZ_COLOUR (below; ruling 2026-11-07); a hand-written cast word store is refused (D14) */
@@ -287,7 +326,8 @@ typedef struct StgRec {
     s16 f364;       /* 0x364 */
     s16 f366;       /* 0x366 */
     u16 f368;       /* 0x368, unsigned for masking (lhu); st11 func_80106E04 and st0c func_801084C8 read it as (s16)r->f368 (lh) and compare it with the signed halfword at 0x328 ((s16)r->f328) */
-    u16 f36A;       /* 0x36A */
+    u8 f36A;        /* 0x36A, a flag byte in st0a/st0c/st10/st11 (masks 4, 8, 0x10); st04/st05 keep a rand() seed halfword in f36A and f36B, read with one lhu (STG_GET_BYTE_PAIR_HALF; user 2026-11-10, question 31) */
+    u8 f36B;        /* 0x36B, a counter byte in st0a/st0c/st10/st11 */
     u16 f36C;       /* 0x36C */
     u8 f36E;        /* 0x36E, a countdown byte in st0a/st0c/st10/st11; st00/st09/st14/st1a/st1d keep a heading halfword in f36E and f36F (STG_SET_BYTE_PAIR_HALF; user 2026-11-10) */
     u8 f36F;        /* 0x36F */
@@ -320,7 +360,8 @@ typedef struct StgRec {
     u8 f395;        /* 0x395 */
     u8 pad396[0x1C];
     u16 f3B2;       /* 0x3B2 */
-    u8 pad3B4[0x2C];
+    u8 f3B4;        /* 0x3B4 */
+    u8 pad3B5[0x2B];
     St1dFx3E0 st1dFx; /* 0x3E0 */
     u16 f440;       /* 0x440 */
     u8 pad442[0x9E];
@@ -330,7 +371,8 @@ typedef struct StgRec {
     u8 pad502[0x66];
     s16 f568;       /* 0x568 */
     s16 f56A;       /* 0x56A */
-    u8 pad56C[0x4];
+    u16 f56C;       /* 0x56C */
+    s16 f56E;       /* 0x56E */
     s16 f570;       /* 0x570 */
 } StgRec;
 STATIC_ASSERT(sizeof(StgRec) == 0x574, stgrec_partial_end);
@@ -372,6 +414,7 @@ STATIC_ASSERT(STG_OFF(StgRec, f4A) == 0x4A, stgrec_off_f4A);
 STATIC_ASSERT(STG_OFF(StgRec, f4C) == 0x4C, stgrec_off_f4C);
 STATIC_ASSERT(STG_OFF(StgRec, f4E) == 0x4E, stgrec_off_f4E);
 STATIC_ASSERT(STG_OFF(StgRec, f50) == 0x50, stgrec_off_f50);
+STATIC_ASSERT(STG_OFF(StgRec, f52) == 0x52, stgrec_off_f52);
 STATIC_ASSERT(STG_OFF(StgRec, f54) == 0x54, stgrec_off_f54);
 STATIC_ASSERT(STG_OFF(StgRec, f56) == 0x56, stgrec_off_f56);
 STATIC_ASSERT(STG_OFF(StgRec, f58) == 0x58, stgrec_off_f58);
@@ -415,11 +458,14 @@ STATIC_ASSERT(STG_OFF(StgRec, fCA) == 0xCA, stgrec_off_fCA);
 STATIC_ASSERT(STG_OFF(StgRec, fCC) == 0xCC, stgrec_off_fCC);
 STATIC_ASSERT(STG_OFF(StgRec, fD0) == 0xD0, stgrec_off_fD0);
 STATIC_ASSERT(STG_OFF(StgRec, fD4) == 0xD4, stgrec_off_fD4);
+STATIC_ASSERT(STG_OFF(StgRec, fD8) == 0xD8, stgrec_off_fD8);
+STATIC_ASSERT(STG_OFF(StgRec, fD9) == 0xD9, stgrec_off_fD9);
 STATIC_ASSERT(STG_OFF(StgRec, fDA) == 0xDA, stgrec_off_fDA);
 STATIC_ASSERT(STG_OFF(StgRec, fDB) == 0xDB, stgrec_off_fDB);
 STATIC_ASSERT(STG_OFF(StgRec, fDC) == 0xDC, stgrec_off_fDC);
 STATIC_ASSERT(STG_OFF(StgRec, fDE) == 0xDE, stgrec_off_fDE);
 STATIC_ASSERT(STG_OFF(StgRec, fE0) == 0xE0, stgrec_off_fE0);
+STATIC_ASSERT(STG_OFF(StgRec, fE2) == 0xE2, stgrec_off_fE2);
 STATIC_ASSERT(STG_OFF(StgRec, fE4) == 0xE4, stgrec_off_fE4);
 STATIC_ASSERT(STG_OFF(StgRec, fE8) == 0xE8, stgrec_off_fE8);
 STATIC_ASSERT(STG_OFF(StgRec, fEC) == 0xEC, stgrec_off_fEC);
@@ -428,10 +474,28 @@ STATIC_ASSERT(STG_OFF(StgRec, fF4) == 0xF4, stgrec_off_fF4);
 STATIC_ASSERT(STG_OFF(StgRec, fF8) == 0xF8, stgrec_off_fF8);
 STATIC_ASSERT(STG_OFF(StgRec, fFC) == 0xFC, stgrec_off_fFC);
 STATIC_ASSERT(STG_OFF(StgRec, f100) == 0x100, stgrec_off_f100);
+STATIC_ASSERT(STG_OFF(StgRec, f103) == 0x103, stgrec_off_f103);
+STATIC_ASSERT(STG_OFF(StgRec, f107) == 0x107, stgrec_off_f107);
 STATIC_ASSERT(STG_OFF(StgRec, f108) == 0x108, stgrec_off_f108);
+STATIC_ASSERT(STG_OFF(StgRec, f109) == 0x109, stgrec_off_f109);
+STATIC_ASSERT(STG_OFF(StgRec, f10A) == 0x10A, stgrec_off_f10A);
+STATIC_ASSERT(STG_OFF(StgRec, f10B) == 0x10B, stgrec_off_f10B);
 STATIC_ASSERT(STG_OFF(StgRec, f10C) == 0x10C, stgrec_off_f10C);
+STATIC_ASSERT(STG_OFF(StgRec, f10F) == 0x10F, stgrec_off_f10F);
 STATIC_ASSERT(STG_OFF(StgRec, f110) == 0x110, stgrec_off_f110);
+STATIC_ASSERT(STG_OFF(StgRec, f113) == 0x113, stgrec_off_f113);
 STATIC_ASSERT(STG_OFF(StgRec, f114) == 0x114, stgrec_off_f114);
+STATIC_ASSERT(STG_OFF(StgRec, f117) == 0x117, stgrec_off_f117);
+STATIC_ASSERT(STG_OFF(StgRec, f118) == 0x118, stgrec_off_f118);
+STATIC_ASSERT(STG_OFF(StgRec, f11B) == 0x11B, stgrec_off_f11B);
+STATIC_ASSERT(STG_OFF(StgRec, f11F) == 0x11F, stgrec_off_f11F);
+STATIC_ASSERT(STG_OFF(StgRec, f123) == 0x123, stgrec_off_f123);
+STATIC_ASSERT(STG_OFF(StgRec, f127) == 0x127, stgrec_off_f127);
+STATIC_ASSERT(STG_OFF(StgRec, f128) == 0x128, stgrec_off_f128);
+STATIC_ASSERT(STG_OFF(StgRec, f143) == 0x143, stgrec_off_f143);
+STATIC_ASSERT(STG_OFF(StgRec, f147) == 0x147, stgrec_off_f147);
+STATIC_ASSERT(STG_OFF(StgRec, f14B) == 0x14B, stgrec_off_f14B);
+STATIC_ASSERT(STG_OFF(StgRec, f14F) == 0x14F, stgrec_off_f14F);
 STATIC_ASSERT(STG_OFF(StgRec, f158) == 0x158, stgrec_off_f158);
 STATIC_ASSERT(STG_OFF(StgRec, f15C) == 0x15C, stgrec_off_f15C);
 STATIC_ASSERT(STG_OFF(StgRec, f15E) == 0x15E, stgrec_off_f15E);
@@ -489,6 +553,7 @@ STATIC_ASSERT(STG_OFF(StgRec, f364) == 0x364, stgrec_off_f364);
 STATIC_ASSERT(STG_OFF(StgRec, f366) == 0x366, stgrec_off_f366);
 STATIC_ASSERT(STG_OFF(StgRec, f368) == 0x368, stgrec_off_f368);
 STATIC_ASSERT(STG_OFF(StgRec, f36A) == 0x36A, stgrec_off_f36A);
+STATIC_ASSERT(STG_OFF(StgRec, f36B) == 0x36B, stgrec_off_f36B);
 STATIC_ASSERT(STG_OFF(StgRec, f36C) == 0x36C, stgrec_off_f36C);
 STATIC_ASSERT(STG_OFF(StgRec, f385) == 0x385, stgrec_off_f385);
 STATIC_ASSERT(STG_OFF(StgRec, f387) == 0x387, stgrec_off_f387);
@@ -499,11 +564,14 @@ STATIC_ASSERT(STG_OFF(StgRec, f38E) == 0x38E, stgrec_off_f38E);
 STATIC_ASSERT(STG_OFF(StgRec, f38F) == 0x38F, stgrec_off_f38F);
 STATIC_ASSERT(STG_OFF(StgRec, f395) == 0x395, stgrec_off_f395);
 STATIC_ASSERT(STG_OFF(StgRec, f3B2) == 0x3B2, stgrec_off_f3B2);
+STATIC_ASSERT(STG_OFF(StgRec, f3B4) == 0x3B4, stgrec_off_f3B4);
 STATIC_ASSERT(STG_OFF(StgRec, f440) == 0x440, stgrec_off_f440);
 STATIC_ASSERT(STG_OFF(StgRec, f4E0) == 0x4E0, stgrec_off_f4E0);
 STATIC_ASSERT(STG_OFF(StgRec, f500) == 0x500, stgrec_off_f500);
 STATIC_ASSERT(STG_OFF(StgRec, f568) == 0x568, stgrec_off_f568);
 STATIC_ASSERT(STG_OFF(StgRec, f56A) == 0x56A, stgrec_off_f56A);
+STATIC_ASSERT(STG_OFF(StgRec, f56C) == 0x56C, stgrec_off_f56C);
+STATIC_ASSERT(STG_OFF(StgRec, f56E) == 0x56E, stgrec_off_f56E);
 STATIC_ASSERT(STG_OFF(StgRec, f570) == 0x570, stgrec_off_f570);
 #endif
 
@@ -523,13 +591,14 @@ STATIC_ASSERT(STG_OFF(StgRec, f570) == 0x570, stgrec_off_f570);
 #define STG_SET_HALF_PAIR(lo_field, hi_field, lo, hi) PS1_SET_HALF_PAIR(lo_field, hi_field, lo, hi)
 #define STG_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) PS1_SET_BYTE_PAIR(lo_field, hi_field, lo, hi)
 
-/* The stage names of the four-field and computed-pair macros, and of the three-field computed word (include/ps1ops.h; rulings of
- * 2026-11-10, limits there). */
+/* The stage names of the four-field and computed-pair macros, of the three-field computed word and of the byte-pair read
+ * (include/ps1ops.h; rulings of 2026-11-10, limits there). */
 #define STG_SET_BYTE_QUAD(f0, f1, f2, f3, v0, v1, v2, v3) PS1_SET_BYTE_QUAD(f0, f1, f2, f3, v0, v1, v2, v3)
 #define STG_SET_HALF_BYTE_BYTE(h0, b2, b3, v0, v2, v3) PS1_SET_HALF_BYTE_BYTE(h0, b2, b3, v0, v2, v3)
 #define STG_SET_BYTE_BYTE_HALF(b0, b1, h2, v0, v1, v2) PS1_SET_BYTE_BYTE_HALF(b0, b1, h2, v0, v1, v2)
 #define STG_SET_HALF_PAIR_WORD(lo_field, hi_field, word) PS1_SET_HALF_PAIR_WORD(lo_field, hi_field, word)
 #define STG_SET_BYTE_PAIR_HALF(lo_field, hi_field, half) PS1_SET_BYTE_PAIR_HALF(lo_field, hi_field, half)
+#define STG_GET_BYTE_PAIR_HALF(lo_field, hi_field) PS1_GET_BYTE_PAIR_HALF(lo_field, hi_field)
 #define STG_SET_HALF_BYTE_BYTE_WORD(h0, b2, b3, word) PS1_SET_HALF_BYTE_BYTE_WORD(h0, b2, b3, word)
 
 /* The four box halfwords of an actor slot at +0x318 of the record (f4 is StgRec f31C, f6 is f31E; PS1-layout). */
@@ -591,6 +660,17 @@ typedef struct {
     s32 hit;        /* 0x10 (StgRec 0x358), func_8003648C's result */
 } StgChase348;
 PS1_LAYOUT(StgChase348, 0x14);
+
+/* The four halfwords at 0x308..0x30F (StgRec f308, f30A, f30C, f30E) as one group, as the F164 step handlers (st09 func_8010A68C,
+ * st1d func_80113788) reach it from one base held in a register (PS1-layout: offsets from 0x308; reach it as
+ * (StgHalves308 *)((u8 *)r + 0x308)). */
+typedef struct {
+    u16 f0;         /* 0x00 (StgRec f308) */
+    u16 f2;         /* 0x02 (StgRec f30A) */
+    s16 f4;         /* 0x04 (StgRec f30C) */
+    s16 f6;         /* 0x06 (StgRec f30E) */
+} StgHalves308;
+PS1_LAYOUT(StgHalves308, 8);
 
 /* StgSubTail extended through the 8-byte bearing record at +0x1C that func_80031F84 reads (PS1-layout; st0c and st10 use it). */
 typedef struct {
@@ -731,7 +811,8 @@ typedef struct {
     u8 fF;          /* 0x0F */
     s8 f10;         /* 0x10 */
     u8 f11;         /* 0x11 */
-    u8 pad12[0x2];
+    u8 f12;         /* 0x12, script-state byte: st1a 8011323C / 8011341C */
+    u8 pad13;
 } StgInit;
 STATIC_ASSERT(sizeof(StgInit) == 0x14, stginit_size);
 #ifndef VERSION_PC /* as for StgRec above */
@@ -739,6 +820,7 @@ STATIC_ASSERT(STG_OFF(StgInit, f08) == 0x08, stginit_off_f08);
 STATIC_ASSERT(STG_OFF(StgInit, fC) == 0x0C, stginit_off_fC);
 STATIC_ASSERT(STG_OFF(StgInit, fF) == 0x0F, stginit_off_fF);
 STATIC_ASSERT(STG_OFF(StgInit, f11) == 0x11, stginit_off_f11);
+STATIC_ASSERT(STG_OFF(StgInit, f12) == 0x12, stginit_off_f12);
 #endif
 typedef StgInit StgInitA;
 typedef StgInit StgInitB;

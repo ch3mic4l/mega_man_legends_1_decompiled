@@ -2056,60 +2056,38 @@ s32 func_8012067C(u8 *record_bytes) {
  * func_80036478 on the sub-record at offset 0xCC with (1, -0x60), clears fEC and fE8, sets fDC
  * to rand() & 0xFFF, and stores func_80048E6C(r) in fDE. When pos.y is above that height minus
  * 0x82 it sets pos.y to the height minus 0x82 and fE0 to 0x82, else fE0 is pos.y minus the
- * height. Sets the halfword at offset 0xE2 to -0x82 and advances f08.
- * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
-#ifdef NON_MATCHING
-void func_801206A0(StgRec *r) {
-    s32 h;
-    s32 y;
-    s32 t;
-    s32 d;
-    s32 lim;
-    u8 *sub;
-    /* unused frame slot shared with the sibling functions Stg_push_step, func_8010F9A8, func_801130D0 (in this unit): the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
-    s32 pad[2];
+ * height. Sets the halfword at offset 0xE2 to -0x82 and advances f08. */
+/* Initializes animation and motion, clamps the height against ground minus 0x82 and seeds the sub-record.
+ * The object kind and motion table are unidentified, so their offset names stay. */
+void func_801206A0(StgRec *rec) {
+    s32 ground_height;
+    StgSubCC *sub;
 
-    r->f00 |= 6;
-    func_8002F9C4((u8 *)r, 0);
-    r->f78 = PS1_A(D_801330AC);
-    r->f74 = 1;
-    r->f0C = 0;
-    r->f44 = 0;
-    r->f56 = rand() & 0xFFF;
-    sub = (u8 *)r + 0xCC; /* PS1-layout: the sub-record starts at +0xCC */
-    r->fB4 = 0x808080;
-    r->fE4 = 0x02000000;
-    func_80036478(sub, 1, -0x60);
-    r->fEC = 0;
-    r->fE8 = 0;
-    r->fDC = rand() & 0xFFF;
-    h = func_80048E6C((u8 *)r);
-    lim = (s16)h - 0x82;
-    y = r->pos.y;
-    t = y;
-    r->fDE = h;
-    if (lim < y) {
-        /* The two arms are identical on purpose: the split makes the compiler copy the y value into its own register. */
-        /* device: identical if/else arms (D12), refused 2026-11-02 */
-        if (t) {
-            r->pos.y = h - 0x82;
-            d = 0x82;
-        } else {
-            r->pos.y = h - 0x82;
-            d = 0x82;
-        }
+    rec->f00 |= 6;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f78 = PS1_A(D_801330AC);
+    rec->f74 = 1;
+    rec->f0C = 0;
+    rec->f44 = 0;
+    rec->f56 = rand() & 0xFFF;
+    sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout; small Q5 (2026-11-11): one pass plus the f16 store. */
+    rec->fB4 = 0x808080;
+    rec->fE4 = 0x02000000;
+    func_80036478((u8 *)sub, 1, -0x60);
+    rec->fEC = 0;
+    rec->fE8 = 0;
+    rec->fDC = rand() & 0xFFF;
+    ground_height = func_80048E6C((u8 *)rec);
+    rec->fDE = ground_height;
+    if ((s16)ground_height - 0x82 < rec->pos.y) { /* NEEDED: signed return halfword (sll/sra 16); removing (s16): 13 lines, 256 -> 244 B. */
+        rec->pos.y = ground_height - 0x82;
+        rec->fE0 = 0x82;
     } else {
-        d = t - h;
+        rec->fE0 = rec->pos.y - ground_height;
     }
-    r->fE0 = d;
-    /* PS1-layout: halfword 0x16 of the sub-record at +0xCC */
-    ((s16 *)(sub + 0x16))[0] = -0x82;
-    r->f08++;
+    sub->f16 = -0x82;
+    rec->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801206A0);
-#endif
 
 /*
  * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
@@ -3020,12 +2998,14 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801226E4);
 
 extern s16 D_80133160[5];
 
-#ifdef NON_MATCHING
 /* Starts a 16-tick fade and, at height -30 or above, emits three or five
  * direction effects toward the player. Later calls count down and free the
  * actor at zero; the countdown also supplies the packed color channels.
  * The stage object kind is unknown. */
 void func_80122A24(StgRec *rec) {
+    /* Unused frame slot: the original's frame leaves sp+0x10..0x27 untouched, and the same-file sibling func_80122268 (frame 0x40,
+     * nothing read, written or address-taken at sp+0x10..0x37) covers it at the same offsets (11-07 rule). */
+    s32 unused[4];
     s32 heading;
     s32 effect_count;
     s32 effect_index;
@@ -3056,11 +3036,8 @@ void func_80122A24(StgRec *rec) {
         rec->state--;
         if (rec->state == 0) func_800318D8((u8 *)rec);
     }
-    rec->fB4 = (rec->state * 8) | ((rec->state << 11) | 0x02000000) | (rec->state << 19);
+    rec->fB4 = 0x02000000 | (rec->state << 3) | (rec->state << 11) | (rec->state << 19);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122A24);
-#endif
 
 /* Calls func_800341BC(&pos, fB2 / 2, 0, 0xA000, f01, the address 0xC4 in the record, flags, 0,
  * 0x80) with flags 0x040A0060 when D_800C1B6B is 2 or more, else 0x040A0040, then clears fC4. */

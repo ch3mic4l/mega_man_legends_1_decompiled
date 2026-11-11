@@ -1648,7 +1648,8 @@ s32 func_80031198(SVECTOR *a, SVECTOR *b);
  * until func_8004B414 mask 0x3F00 or sub f14 mask 0x02000000. State 2: effect kind 7 at pos, f0E |= 1. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_func_80114A18.c). Same function as st00 func_8011085C (docs/hard-m7-families13.md): the
- * C is the same size as the asm and differs in 3 lines, the order of two address set-ups in the prologue (docs/hard-m7-stageasm13.md). */
+ * C is the same size as the asm and differs in 3 lines (score 65), the order of two address set-ups before the first func_80031198 call
+ * (docs/hard-m7-stageasm13.md, docs/hard-m7-cgen1g.md). */
 extern StgPos D_8011E9A0;
 extern StgPos32 D_8011E9A8;
 extern u8 D_800B51CC[]; /* Player_work + 0x1C, see text_8010A13C.c */
@@ -1666,9 +1667,9 @@ void func_80114A18(StgRec *rec) {
     case 0:
         rec->state = 1;
         D_8011E9A0 = pl->pos;
+        mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
         D_8011E9A8 = *(StgPos32 *)D_800B51CC; /* PS1-layout: Player_work + 0x1C */
         plpos = (SVECTOR *)&pl->pos;
-        mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
         rot = pl->rot.y;
         rec->f54 = 0;
         rec->f58 = 0xC00;

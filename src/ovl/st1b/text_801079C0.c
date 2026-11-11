@@ -532,13 +532,15 @@ void func_80108820(StgRec *obj) {
 }
 
 /* The same function as st07's func_801031F0 (identical asm: tools/families.py). */
+/* A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at address 2
+ * on Redux, so nothing steps), hence PS1_P_LOW (m7-lowcur1; the st00/st02/st18 copies do the same). */
 void func_8010887C(void *h) {
     StgRec *obj = (StgRec *)h;
     s32 dur;
     /* s16 kept: widening `cnt` to s32 gives 13 differing lines (296 -> 288 B) (formlint) */
     s16 cnt;
 
-    dur = PS1_P(s16, D_80113E94)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_80113E94)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_80113E94; /* read-modify-write through the global's address, as the original does (plain `D_80113E94 += ...` is cached) */
@@ -550,13 +552,13 @@ void func_8010887C(void *h) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_80113E94)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_80113E94)[1]) { /* PS1-layout: duration halfword */
                 D_80113E94 += 4;
                 func_801087C4(obj);
             }
         }
     }
-    dur = PS1_P(s16, D_80113E9C)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_80113E9C)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_80113E9C; /* read-modify-write through the global's address, as the original does (plain `D_80113E9C += ...` is cached) */
@@ -568,7 +570,7 @@ void func_8010887C(void *h) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_80113E9C)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_80113E9C)[1]) { /* PS1-layout: duration halfword */
                 D_80113E9C += 4;
                 func_80108820(obj);
             }
@@ -890,12 +892,14 @@ void func_8010947C(StgRec *obj) {
 }
 
 /* The same function as st07's func_801031F0 (identical asm: tools/families.py). */
+/* A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at address 2
+ * on Redux, so nothing steps), hence PS1_P_LOW (m7-lowcur1; the st00/st02/st18 copies do the same). */
 void func_801094D8(StgRec *obj) {
     s32 dur;
     /* s16 kept: widening `cnt` to s32 gives 13 differing lines (296 -> 288 B) (formlint) */
     s16 cnt;
 
-    dur = PS1_P(s16, D_80113EAC)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_80113EAC)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_80113EAC; /* read-modify-write through the global's address, as the original does (plain `D_80113EAC += ...` is cached) */
@@ -907,13 +911,13 @@ void func_801094D8(StgRec *obj) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_80113EAC)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_80113EAC)[1]) { /* PS1-layout: duration halfword */
                 D_80113EAC += 4;
                 func_80109420(obj);
             }
         }
     }
-    dur = PS1_P(s16, D_80113EB4)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_80113EB4)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_80113EB4; /* read-modify-write through the global's address, as the original does (plain `D_80113EB4 += ...` is cached) */
@@ -925,7 +929,7 @@ void func_801094D8(StgRec *obj) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_80113EB4)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_80113EB4)[1]) { /* PS1-layout: duration halfword */
                 D_80113EB4 += 4;
                 func_8010947C(obj);
             }

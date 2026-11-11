@@ -52,7 +52,7 @@ void func_8011146C(StgRec *r) {
     g = (St06Lift328 *)((u8 *)r + 0x328); /* PS1-layout */
     r->f44 = 0;
     r->f46 = 0;
-    if (*(u8 *)&r->f36A == 0) {
+    if (r->f36A == 0) {
         from = PS1_P(StgPos, *(u32 *)((u8 *)r + 0x364))[0]; /* PS1-layout: a pointer word over f364 and f366 */
         to = PS1_P(StgPos, *(u32 *)((u8 *)r + 0x364))[1]; /* PS1-layout */
     } else {

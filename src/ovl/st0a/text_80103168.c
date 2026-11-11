@@ -2437,7 +2437,7 @@ u8 func_80107380(StgRec *obj, s32 ahead, s32 margin) {
     return 0;
 }
 
-void func_8002F9EC(u8 *, s32);
+void func_8002F9EC(u8 *rec, u8 *key);
 void func_80032488(void *);
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;

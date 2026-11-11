@@ -3,13 +3,15 @@
  * (both f09 bytes, the 0x40 early return), every switch case and its neighbours, the signed
  * f18 < 0xC0 test, the 0xC0 latch, the 0x40/0x3F restart and the lh/sra-6 wave. Each call to
  * func_8010ECD4 / func_8010EE0C is checked against the full pre-call image, and the callees
- * alter f18, f14, f1C, f140 and f144 to test the asm's reloads. */
+ * alter f18, f14, f1C, f140 and f144 to test the asm's reloads.
+ */
 #include "functest.h"
 #include "runtime.h"
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
 void st17__func_8010D6EC(StgRec *, void *);
+void __real_st17__func_8010EFC8(StgRec *, StgRec *, s32);
 void __real_st17__func_8010ECD4(StgRec *, void *);
 void __real_st17__func_8010EE0C(StgRec *, StgRec *, s32);
 #define BASE 0x140000u
@@ -18,6 +20,7 @@ void __real_st17__func_8010EE0C(StgRec *, StgRec *, s32);
 #define TAB 0xBBCF8u    /* D_800BBCF8, 64 halfwords */
 #define RESET (-1)
 #define PICK (-2)
+#define PICK24 (-3)  /* func_8010EFC8 */
 typedef struct { int id; long long a, b, c; u8 image[SIZE]; } Call;
 static u8 expected[SIZE]; static Call calls[4];
 static unsigned count, seen, seed; static int active;
@@ -58,6 +61,10 @@ void st17__func_8010ECD4(StgRec *obj, void *ctr) {
 void st17__func_8010EE0C(StgRec *obj, StgRec *src, s32 sel) {
     if (active) consume(PICK, (intptr_t)obj, (intptr_t)src, sel);
     else __real_st17__func_8010EE0C(obj, src, sel);
+}
+void st17__func_8010EFC8(StgRec *obj, StgRec *src, s32 sel) {
+    if (active) consume(PICK24, (intptr_t)obj, (intptr_t)src, sel);
+    else __real_st17__func_8010EFC8(obj, src, sel);
 }
 static void model(void) {
     u8 *e = expected; int sel = -1; s32 f, y;

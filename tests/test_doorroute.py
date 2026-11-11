@@ -1,0 +1,277 @@
+"""tools/pc/doorroute.py on synthetic data only (no disc, no build): the Stg_ent decoder on hand-built bytes, the quarter rule and
+the approach points for each quarter, the plan's legs, and the walker's decisions on made-up state lines."""
+import json
+import struct
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import doorroute as dr  # noqa: E402
+
+BASE = 0x80100000
+
+
+def ent(flags, pos, ang, dst=(0, 0, 0), dst_ang=0, b6=0, b7=0, kind=0, h4=0):
+    return struct.pack("<hhhBB4h4h", flags, kind, h4, b6, b7, *pos, ang, *dst, dst_ang)
+
+
+def end():
+    return struct.pack("<h", -1) + bytes(dr.ENT_SIZE - 2)
+
+
+def image():
+    """A table of 3 area pointers at BASE, then the lists: area 0 empty, area 1 a local door and a transfer, area 2 one door."""
+    lists = [end(),
+             ent(0, (-256, 0, -9472), 0) + ent(-0x8000, (-256, 0, -5376), 2048, (-256, -1, 6272), 2048, b7=2) + end(),
+             ent(-0x8000, (100, -384, 200), 1024, (1, 2, 3), 3072, b7=3) + end()]
+    off = 0x10
+    table, body = b"", b""
+    for chunk in lists:
+        table += struct.pack("<I", BASE + off + len(body))
+        body += chunk
+    data = table.ljust(0x10, b"\0") + body
+    return dr.Image(data, BASE)
+
+
+def test_decode_table():
+    out = dr.decode_table(image(), BASE, 3)
+    assert [len(a["doors"]) for a in out] == [0, 2, 1]
+    local, transfer = out[1]["doors"]
+    assert local["transfer"] is False and local["pos"] == [-256, 0, -9472] and local["ang"] == 0
+    assert transfer["transfer"] is True and transfer["flags"] == 0x8000 and transfer["b7"] == 2
+    assert transfer["pos"] == [-256, 0, -5376] and transfer["ang"] == 2048 and transfer["dst"] == [-256, -1, 6272]
+    assert out[2]["doors"][0]["dst_ang"] == 3072 and out[2]["doors"][0]["index"] == 0
+
+
+def test_decode_errors():
+    img = image()
+    with pytest.raises(dr.RouteError):
+        img.u32(BASE - 4)
+    with pytest.raises(dr.RouteError):
+        dr.decode_table(dr.Image(struct.pack("<I", 0x80200000), BASE), BASE, 1)   # a pointer past the image
+    unended = dr.Image(ent(0, (0, 0, 0), 0) * 3, BASE)
+    with pytest.raises(dr.RouteError):
+        dr.decode_list(unended, BASE, limit=3)
+
+
+def test_ram_image_base():
+    data = bytearray(0x200)
+    struct.pack_into("<I", data, 0x100, 0x80000150)
+    data[0x150:0x150 + dr.ENT_SIZE] = end()
+    out = dr.decode_table(dr.Image(bytes(data), dr.RAM_BASE), 0x80000100, 1)
+    assert out == [{"area": 0, "list": "0x80000150", "doors": []}]
+
+
+@pytest.mark.parametrize("ang,q", [(0, 0), (0x1FF, 0), (0x200, 1), (0x400, 1), (0x600, 2), (0x800, 2), (0xC00, 3), (0xE00, 0)])
+def test_quarter(ang, q):
+    assert dr.quarter(ang) == q
+
+
+def test_facing():
+    for ang, want in ((0, (0, -1)), (1024, (-1, 0)), (2048, (0, 1)), (3072, (1, 0))):
+        fx, fz = dr.facing(ang)
+        assert (round(fx), round(fz)) == want
+
+
+@pytest.mark.parametrize("ang", [0, 1024, 2048, 3072, 300, 1800])
+@pytest.mark.parametrize("far", [False, True])
+def test_approach_side_rule(ang, far):
+    door = {"pos": [1000, 0, -2000], "ang": ang}
+    x, z, face = dr.approach(door, far)
+    assert face == (ang + (0x800 if far else 0)) & 0xFFF
+    assert abs(((x - 1000) ** 2 + (z + 2000) ** 2) ** 0.5 - dr.APPROACH) < 1.5
+    assert dr.side_ok(face, door, x, z)
+    # the point ahead of the approach lies toward the door
+    fx, fz = dr.facing(face)
+    assert (1000 - x) * fx + (-2000 - z) * fz > 0
+
+
+def test_side_ok_each_quarter():
+    door = {"pos": [0, 0, 0]}
+    assert dr.side_ok(0, door, 0, 10) and not dr.side_ok(0, door, 0, -10)
+    assert dr.side_ok(1024, door, 10, 0) and not dr.side_ok(1024, door, -10, 0)
+    assert dr.side_ok(2048, door, 0, -10) and not dr.side_ok(2048, door, 0, 10)
+    assert dr.side_ok(3072, door, -10, 0) and not dr.side_ok(3072, door, 10, 0)
+
+
+def test_plan_transfer_and_local():
+    doors = dr.decode_table(image(), BASE, 3)
+    legs = dr.plan(doors, 1, 1, via=[(5, 6)])
+    assert legs[0] == {"x": 5, "z": 6}
+    assert (legs[1]["x"], legs[1]["z"]) == (-256, -5472)
+    assert legs[2]["act"] == "CIRCLE" and legs[2]["yaw"] == 2048 and legs[2]["arrive"] == [-256, 6272]
+    local = dr.plan(doors, 1, 0)
+    assert "arrive" not in local[-1] and local[-1]["yaw"] == 0 and (local[0]["x"], local[0]["z"]) == (-256, -9376)
+    far = dr.plan(doors, 1, 0, far=True)
+    assert far[-1]["yaw"] == 2048 and far[0]["z"] == -9568
+    with pytest.raises(dr.RouteError):
+        dr.plan(doors, 0, 0)
+    with pytest.raises(dr.RouteError):
+        dr.plan(doors, 7, 0)
+
+
+def st(p, x=0, z=0, yaw=0, **kw):
+    s = {"pass": p, "stage": 0, "x": x, "y": 0, "z": z, "yaw": yaw, "hp": 80, "gmode": 3, "msg": 0, "ask": 0, "sel": 0, "stun": 0}
+    s.update(kw)
+    return s
+
+
+def test_walker_steers_and_reaches():
+    w = dr.Walker([{"x": 0, "z": -1000}], fight=False)
+    assert w(st(1, z=0, yaw=0)) == "A UP 6"            # facing -z, the point ahead
+    assert w(st(2, z=-50, yaw=2048)) == "A DOWN 6"     # facing +z, the point behind
+    assert w(st(3, z=-100, yaw=1024)) == "A LEFT 6"    # facing -x, -z is the player's left (y points down)
+    assert w(st(4, z=-980)) == "A - 4"                 # within r: the leg is done
+    assert w(st(5, z=-980)) == "Q route done"
+
+
+def test_walker_jump_then_detour_when_stuck():
+    w = dr.Walker([{"x": 0, "z": -5000}], fight=False)
+    out = [w(st(p, z=0)) for p in range(1, 12)]
+    assert out[:3] == ["A UP 6"] * 3                    # the first state sets the reference; then three still steps
+    assert out[3] == "A UP+CROSS 6" and out[4:6] == ["A UP 6", "A UP 6"]
+    rest = [w(st(p, z=0)) for p in range(12, 30)]
+    slide = [r for r in out[6:] + rest if r.startswith("A UP+LEFT") or r.startswith("A UP+RIGHT")]
+    assert len(slide) >= 4 and len(set(slide[:4])) == 1      # a committed slide of 4 steps to one side
+
+
+def test_walker_message_and_question():
+    w = dr.Walker([{"x": 0, "z": -5000}])
+    assert w(st(1, msg=1)) == "A CROSS 4"
+    assert w(st(2, msg=1)) == "A - 4"
+    assert w(st(3, msg=1, ask=1, sel=0)) == "A RIGHT 4"
+
+
+def test_walker_fight_on_hit():
+    w = dr.Walker([{"x": 0, "z": -5000}])
+    w(st(1))
+    assert w(st(2, hp=70)).startswith("A R2")
+    nofight = dr.Walker([{"x": 0, "z": -5000}], fight=False)
+    nofight(st(1))
+    assert nofight(st(2, hp=70)) == "A UP 6"
+
+
+def test_walker_circle_turns_presses_and_arrives():
+    leg = {"x": 0, "z": 0, "r": 100000, "act": "CIRCLE", "yaw": 2048, "arrive": [0, 9000]}
+    w = dr.Walker([leg])
+    assert w(st(1, yaw=1500)) == "A R1 4"              # turn toward 2048 first
+    assert w(st(2, yaw=2600)) == "A L1 4"
+    out = [w(st(p, yaw=2048)) for p in range(3, 6)]
+    assert out == ["A CIRCLE 4"] * 3
+    assert w(st(6, yaw=2048)) == "A - 4"               # waiting for the transfer
+    assert w(st(7, z=9100, yaw=2048)) == "A - 4"       # arrived: next leg
+    assert w.arrived == [(0, 7)]
+    assert w(st(8, z=9100)) == "Q route done"
+
+
+def test_yaw_to_inverts_facing():
+    for ang in (0, 0x400, 0x800, 0xC00, 300, 3500):
+        fx, fz = dr.facing(ang)
+        assert dr.yaw_to(fx * 1000, fz * 1000) == ang
+
+
+def test_walker_shoot_turns_then_fires_n_shots():
+    leg = {"x": 0, "z": 0, "r": 100000, "act": "SHOOT", "at": [-1000, 0], "n": 3}   # the point at -x: angle 0x400
+    w = dr.Walker([leg], fight=False)
+    assert w(st(1, yaw=0)) == "A R1 4"
+    assert w(st(2, yaw=0x500)) == "A L1 4"
+    assert w(st(3, yaw=0x400 + 40)) == "A L1 4"          # still over 20 units off
+    assert w(st(4, yaw=0x400 - 21)) == "A R1 4"
+    out = [w(st(p, yaw=0x400 + 20)) for p in range(5, 12)]
+    assert out == ["A R2+SQUARE 4", "A R2 4"] * 3 + ["A - 4"]
+    assert w(st(12, yaw=0x400)) == "Q route done"
+
+
+def test_walker_transfer_retries_then_gives_up():
+    legs = [{"x": 0, "z": -50, "r": 48}, {"x": 0, "z": -50, "r": 100000, "act": "CIRCLE", "yaw": 0, "arrive": [0, 9000],
+                                          "door": [2, 1]}]
+    w = dr.Walker(legs, fight=False)
+    w(st(1, z=-40))                                   # leg 0 done at once
+    outs = [w(st(p, z=-40)) for p in range(2, 2000)]
+    assert "A DOWN 6" in outs                          # a retry walks the approach again
+    assert any(o.startswith("Q door [2, 1] did not transfer") for o in outs)
+
+
+def test_walker_explore_is_seeded():
+    leg = [{"x": 0, "z": 0, "r": 100000, "act": "EXPLORE", "n": 40, "seed": 7}]
+    a = [dr.Walker(leg, fight=False)(st(1))]
+    w1, w2 = dr.Walker(leg, fight=False), dr.Walker(leg, fight=False)
+    s1 = [w1(st(p, x=p * 20)) for p in range(1, 60)]
+    s2 = [w2(st(p, x=p * 20)) for p in range(1, 60)]
+    assert s1 == s2 and a
+    assert s1[-1] == "Q route done" and len(w1.seen) >= 1
+    w3 = dr.Walker(leg, fight=False)
+    seq = [w3(st(p)) for p in range(1, 40)]
+    assert "A CIRCLE 4" in seq                         # no move after a walking step: CIRCLE, then a jump and a shot
+    i = seq.index("A CIRCLE 4")
+    assert seq[i + 1:i + 5] == ["A UP+CROSS 6", "A UP 6", "A R2+SQUARE 4", "A R2 4"]
+    assert seq[i + 5] != "A CIRCLE 4"                  # the bump's own presses are not a bump: a new walking leg follows
+
+
+def test_cli_decode_and_plan(tmp_path, capsys):
+    img = image()
+    f = tmp_path / "ovl.bin"
+    f.write_bytes(img.data)
+    assert dr.main(["decode", "--ovl", str(f), "--vram", hex(BASE), "--table", hex(BASE), "--areas", "3"]) == 0
+    doors = json.loads(capsys.readouterr().out)
+    (tmp_path / "d.json").write_text(json.dumps(doors))
+    assert dr.main(["plan", str(tmp_path / "d.json"), "--area", "2", "--door", "0", "--via", "1,2"]) == 0
+    legs = json.loads(capsys.readouterr().out)
+    assert legs[0] == {"x": 1, "z": 2} and legs[-1]["yaw"] == 1024 and legs[-1]["arrive"] == [1, 3]
+    assert dr.main(["plan", str(tmp_path / "d.json"), "--area", "5", "--door", "0"]) == 2
+
+
+def test_walker_no_gain_steers_round():
+    """Moving (more than 8 units a step) but no nearer to the point over 8 steps: a steered way round, jump first, then 4 steps."""
+    w = dr.Walker([{"x": 0, "z": -5000}], fight=False)
+    out = [w(st(p, x=(p % 2) * 20, z=0)) for p in range(1, 10)]
+    assert out[:8] == ["A UP 6"] * 8
+    assert out[8].endswith("+CROSS 6") and "UP" not in out[8]          # turned 70 degrees: sideways, not straight on
+    way = out[8][2:-len("+CROSS 6")]
+    rest = [w(st(p, x=(p % 2) * 20, z=0)) for p in range(10, 15)]
+    assert rest == [f"A {way} 6"] * 5                                    # the jump's follow-up, then the 4-step way round
+
+
+def test_walker_through_walks_in_until_arrival():
+    leg = {"x": 0, "z": 0, "r": 100000, "act": "THROUGH", "to": [0, -1000], "arrive": [0, 9000], "n": 5, "door": [0, 1]}
+    w = dr.Walker([leg], fight=False)
+    assert w(st(1, yaw=0)) == "A UP 6"                 # toward the point past the door
+    assert w(st(2, z=9100)) == "A - 4"                 # moved to the destination: an arrival
+    assert w.arrived == [(0, 2)] and w(st(3, z=9100)) == "Q route done"
+    give_up = dr.Walker([dict(leg, n=2)], fight=False)
+    assert [give_up(st(p)) for p in range(1, 4)] == ["A UP 6", "A UP 6", "Q door [0, 1] did not transfer"]
+
+
+def test_walker_fight_cycles_and_ends_on_a_jump():
+    w = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "FIGHT", "n": 3}])
+    assert [w(st(p)) for p in range(1, 5)] == ["A R2+SQUARE+LEFT 6", "A R2+LEFT 6", "A R2+SQUARE+LEFT 6", "A - 4"]
+    j = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "FIGHT", "seq": ["R2 4"]}])
+    assert j(st(1)) == "A R2 4"
+    assert j(st(2, x=5000)) == "A - 4" and j.arrived == [(0, 2)]
+
+
+def test_walker_kite_fires_far_runs_near_and_ends_on_the_kill():
+    leg = {"x": 0, "z": 0, "r": 100000, "act": "KITE", "near": 900, "turn": 700, "n": 100}
+    w = dr.Walker([leg])
+    assert w(st(1)) == "A - 4"                                              # no life bar yet
+    far = dict(foe=500, fx=0, fz=-2000)
+    assert w(st(2, yaw=0, **far)) == "A R2 4" and w(st(3, yaw=0, **far)) == "A R2+SQUARE 4"
+    near = dict(foe=500, fx=0, fz=-500)
+    assert w(st(4, yaw=0, **near)) == "A DOWN+RIGHT 6"                      # away from the foe (+z), turned to one side
+    assert w(st(5, yaw=0, **near)) == "A DOWN+RIGHT 6"
+    assert w(st(6, yaw=0, **near)) == "A DOWN+LEFT 6"                       # no move twice: the other side
+    assert w(st(7, foe=0, fx=0, fz=-500)) == "A - 4"                        # life 0: the leg is won
+    assert w(st(8)) == "Q route done"
+
+
+def test_walker_kite_skips_the_hit_burst_and_logs_the_foe():
+    import io
+    buf = io.StringIO()
+    w = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "KITE"}], log=buf)
+    near = dict(foe=300, fx=0, fz=-500, fm=0x102)
+    w(st(1, yaw=0, **near))
+    assert w(st(2, yaw=0, hp=70, **near)).startswith("A DOWN")              # a hit: the leg keeps running, no R2 burst
+    assert "foe=300 fx=0 fz=-500 fm=0x102" in buf.getvalue()

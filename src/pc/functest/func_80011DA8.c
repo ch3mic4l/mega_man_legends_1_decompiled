@@ -230,7 +230,7 @@ static void fill_all(int how) {
     fill(ft_logo_images, sizeof ft_logo_images, how);
 }
 
-void functest_func_80011DA8(void) {
+void functest_logo_func_80011DA8(void) {
     int k;
 
     for (k = 0; k < 4; k++) {

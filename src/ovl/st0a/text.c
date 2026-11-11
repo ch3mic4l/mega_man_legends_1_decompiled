@@ -1470,63 +1470,46 @@ void func_80102658(StgRec *r) {
     r->f15E = 0x190C;
 }
 
-/* Steering step: on the first call sets state 1, f44 = 0xC0, f66 = 0x18 and fAC = 9. Each call adds func_80031BEC(player pos, own pos, f56,
- * 0x18) to f56, moves by f44 (func_8002FEA4), reads the hit mask (func_8004B414) and sets pos.y and f20 from the ground height
- * (func_80048E6C). A hit (mask & 0xF00), or a difference of more than 0x10 between pos.y and the saved pos2.y, restores pos and fix from
- * the saved copies and adds 0x800 to f56. When the low nine bits of the sub-record halfword at +2 are 0 it sets f09 to 1 and zeroes the
- * halfword over state and f0B. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Functest: src/pc/functest/st0a_func_801029CC.c. */
+/* Steering step (state 0 first sets f44 = 0xC0, f66 = 0x18, fAC = 9): turns f56 toward the player (func_80031BEC), moves by f44 and sets
+ * pos.y / f20 from the ground height (func_80048E6C). A wall hit (mask 0xF00) or a height change over 0x10 from pos2 restores pos and fix
+ * and half-turns. When the low nine bits of the sub f2/cnt halfword are 0 it sets f09 = 1 and clears state and f0B. */
+/* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s2 at entry (addiu s2, s1, 0x348) and keeps it across the four calls for its one
+ * read (lhu 0x2(s2), the f2/cnt halfword: STG_GET_BYTE_PAIR_HALF, user 2026-11-10 question 31); tail is a real member's own type. */
 void func_801029CC(StgRec *rec) {
-    StgSub *sub = &rec->sub;
     s32 hit;
-    s16 d;
-    u8 st;
-    PL_WORK *pl;
-    StgPos *v;
+    s32 height;
+    StgSub *tail = &rec->sub;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    st = rec->state;
-    pl = (PL_WORK *)D_800B51B0; /* read after st: matching order */
-    if (st != 0) {
-        if (st == 1) {
-            goto steer;
+    switch (rec->state) {
+    case 0:
+        rec->state = 1;
+        rec->f44 = 0xC0;
+        rec->f66 = 0x18;
+        rec->fAC = 9;
+        /* fallthrough */
+    case 1:
+        rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, 0x18)) & 0xFFF;
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        hit = func_8004B414((u8 *)rec);
+        height = func_80048E6C((u8 *)rec);
+        rec->pos.y = height;
+        rec->f20 = (u32)height << 16;
+        /* pos.y is read again at each use, as the asm does (lh after the store); a local copy: 10 lines off, 388 -> 392 B (formlint) */
+        if ((hit & 0xF00) != 0
+            || (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y
+                                                            : ((StgMove *)rec)->pos2.y - rec->pos.y) >= 0x11) {
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+            rec->f56 = ((u16)rec->f56 + 0x800) & 0xFFF;
         }
-        return;
-    }
-    rec->state = 1;
-    rec->f44 = 0xC0;
-    rec->f66 = 0x18;
-    rec->fAC = 9;
-steer: /* shared tail of the first-call setup and state 1 */
-    v = &pl->pos;
-    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)v, (SVECTOR *)&rec->pos, rec->f56, 0x18)) & 0xFFF;
-    func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-    hit = func_8004B414((u8 *)rec);
-    d = func_80048E6C((u8 *)rec);
-    rec->pos.y = d;
-    rec->f20 = (u32)(s32)d << 16;
-    if ((hit & 0xF00) == 0) {
-        if ((s32)(rec->pos.y - ((StgMove *)rec)->pos2.y) >= 0) {
-            if ((s32)(rec->pos.y - ((StgMove *)rec)->pos2.y) >= 0x11) {
-                goto turn;
-            }
-        } else if ((s32)(((StgMove *)rec)->pos2.y - rec->pos.y) >= 0x11) {
-            goto turn;
+        if ((STG_GET_BYTE_PAIR_HALF(tail->f2, tail->cnt) & 0x1FF) == 0) {
+            rec->f09 = 1;
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         }
-    } else {
-turn: /* shared: snap back to the saved position and half-turn */
-        ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
-        ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
-        rec->f56 = (rec->f56 + 0x800) & 0xFFF;
-    }
-    if ((*(u16 *)((u8 *)sub + 2) /* PS1-layout */ & 0x1FF) == 0) {
-        rec->f09 = 1;
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
+        break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_801029CC);
-#endif
 
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_80115934[];

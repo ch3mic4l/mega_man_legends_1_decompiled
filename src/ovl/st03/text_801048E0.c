@@ -1037,14 +1037,17 @@ void func_80106398(StgRec *rec) {
     }
 }
 
+/* Turns the record relative to the player using f66 as the step limit.
+ * States 0/1 advance f56, setting sub.flags mask 0x01 when the turn finishes.
+ * f03/f0C select the position order; the remaining actor fields are unidentified. */
 /* Turn step: on state 0 sets fAC to 1, the state to 1 and clears f350. Then adds the step from func_80031BEC (limit f66) to f56 (& 0xFFF):
  * with arguments (own pos, player pos), or (player pos, own pos) when f03 < 2 and f0C is 0. When the step is 0 it sets bit 0 (mask 0x1) of
  * the sub-record's flags instead. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the PS1 build retains the assembly; the PC body is checked against assembly-derived cases. */
-void func_8010641C(StgRec *rec) {
+void Stg_turn_relative_to_player(StgRec *rec) {
+    /* D7 R2: own declared StgSub member, initialized once, one flags RMW after
+     * one call; asm addiu s1,s0,0x348 at 8010643C precedes jal at 801064B0. */
+    StgSub *sub = &rec->sub;
     s32 turn;
-    SVECTOR own_pos, player_pos;
 
     switch (rec->state) {
     case 0:
@@ -1057,23 +1060,18 @@ void func_8010641C(StgRec *rec) {
     default:
         return;
     }
-    /* The turn helper reads coordinates only. Copy the distinct record types into its vector type. */
-    memcpy(&own_pos, &rec->pos, sizeof(own_pos));
-    memcpy(&player_pos, &((PL_WORK *)D_800B51B0)->pos, sizeof(player_pos));
     if (rec->f03 < 2 && rec->f0C == 0) {
-        turn = func_80031BEC(&player_pos, &own_pos, rec->f56, rec->f66);
+        turn = func_80031BEC((SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (SVECTOR *)&rec->pos, rec->f56, rec->f66);
     } else {
-        turn = func_80031BEC(&own_pos, &player_pos, rec->f56, rec->f66);
+        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, rec->f66);
     }
+    /* NEEDED (formlint): removing (s16) changes 4 lines, 236 -> 232 B. */
     if ((s16)turn == 0) {
-        rec->sub.flags |= 1;
+        sub->flags |= 1;
         return;
     }
-    rec->f56 = ((u16)rec->f56 + (u16)turn) & 0xFFF;
+    rec->f56 = (rec->f56 + turn) & 0xFFF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_8010641C);
-#endif
 
 /* Per frame: state 0 sets sub.f4 = 0xF, fAC = 0x30, state = 1 and f350 = 0, then falls into
  * state 1, which counts sub.f4 down and leaves while it is not negative as an s16. Then, on the
@@ -2547,7 +2545,7 @@ void func_80108E64(StgRec *rec) {
 extern u8 D_80116FBC[], D_80116FCC[], D_80116FDC[], D_80116FEC[], D_80116FFC[];
 
 /* The tail at 0x348 of the record as func_80108EC0 sees it (PS1-layout: offsets from 0x348 in the comments): the home position at +0xC (StgRec f354) and the
- * box half-sizes at +0x14 / +0x16 (f35C / f35E) read unsigned around it, the countdown at +8 (f350) and the flag at +0x1E (f366). */
+ * box width / depth at +0x14 / +0x16 (f35C / f35E; inside means |pos - home| < size / 2), the countdown at +8 (f350) and the flag at +0x1E (f366). */
 typedef struct {
     u8 pad0[0x8];
     s16 f8;         /* 0x08 (StgRec f350) */
@@ -2562,24 +2560,26 @@ PS1_LAYOUT(StgSubBox, 0x20);
 
 /* Idle-choice step: draws a kind-specific action and sets its animation, motion and next state.
  * The home-box test gates one action; a fresh random draw selects the next pause.
- * FUNCTIONAL: reads the pause table at the final lookup without holding its address across calls. */
-#ifdef NON_MATCHING
+ * The same function as st0a's func_80105D54 (identical asm: tools/families.py). */
 void func_80108EC0(StgRec *enemy) {
     StgSubBox *box = (StgSubBox *)((u8 *)enemy + 0x348); /* PS1-layout */
     u8 *row; /* the action table for this kind of enemy */
     u8 *away; /* the table that decides whether a walk goes away from the player */
-    s32 hx;
-    s32 hz;
-    u16 dx; /* unsigned halfword distance, matching the asm compare */
+    u8 *pause_row; /* the table the next pause (box f8) is drawn from */
+    s32 box_w;
+    s32 box_d;
+    u16 dx; /* u16: the box test is unsigned on the halfword (andi at the compare); widening dx changes 32 lines (552 -> 548 B), dz 22 */
     u16 dz;
-    u8 action; /* byte action, including the 0xFF sentinel */
+    u8 action; /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
 
     if (enemy->f02 == 0x2A) {
         row = D_80116FCC;
         away = D_80116FEC;
+        pause_row = D_80116FFC; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
         row = D_80116FBC;
         away = D_80116FDC;
+        pause_row = D_80116FFC;
     }
     action = row[rand() & 0xF];
     switch (action) {
@@ -2596,11 +2596,11 @@ void func_80108EC0(StgRec *enemy) {
         enemy->fAC = func_8010A44C(enemy->f02);
         break;
     case 2:
-        hx = box->f14;
-        hz = box->f16;
-        dx = enemy->pos.x - box->pos.x + ((s16)hx >> 1);
-        dz = enemy->pos.z - box->pos.z + ((s16)hz >> 1);
-        if (dx < (s16)hx && dz < (s16)hz) {
+        box_w = box->f14;
+        box_d = box->f16;
+        dx = enemy->pos.x - box->pos.x + ((s16)box_w >> 1);
+        dz = enemy->pos.z - box->pos.z + ((s16)box_d >> 1);
+        if (dx < (s16)box_w && dz < (s16)box_d) {
             enemy->f44 = func_8010A49C(enemy, 1);
             enemy->fAC = 2;
         } else {
@@ -2613,16 +2613,13 @@ void func_80108EC0(StgRec *enemy) {
         box->f1E = 1;
         break;
     }
-    box->f8 = D_80116FFC[rand() & 0xF];
+    box->f8 = pause_row[rand() & 0xF];
     if (action != 0xFF) {
         s32 next = enemy->state + 1;
 
         enemy->state = action + next;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80108EC0);
-#endif
 
 /* When func_8010A4EC(rec, 0x40, 0x64) (low byte) is nonzero: if f02 == 0x2A saves state in f360
  * and fAC in f362 and sets state = 6, else sets state = 1; returns either way. Otherwise calls

@@ -445,13 +445,14 @@ void func_80106F48(StgRec *rec) {
 
 extern u32 D_8008CE74;
 
-/* A timed step handler (state byte +9). 0 runs func_80106974 and animation 0; 1 waits until the player is bound to the record and func_801073F0 answers nonzero (else releases him);
- * 3 starts text slot 4, animation 1 and sound 0x103, then 4 releases the player and sets the counter (byte +0xA) to 1; 5 counts it down and at 0 resets to state 1 with
- * counter 0x2D and the group word 0x048C0002. */
-#ifdef NON_MATCHING /* device-free body: the group word is stored where it is used (21 lines differ, 344 B vs 352 B); the matching form needs an early pointer to +0x308 kept only for scheduling */
-void func_80107060(u8 *arg) {
-    StgRec *rec = (StgRec *)arg;
+/* A timed step handler on f09, the state byte its countdown: 0 calls func_80106974 and animation 0; 1 waits until Player_work f184 holds this
+ * record and func_801073F0 answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
+ * f184 and sets the countdown to 1; 5 counts it down and at 0 sets f08 = 1, f09 = 0, the countdown 0x2D and f30C/f30E = 2/0x48C. Family
+ * F164: st00 func_80107060, st09 func_8010A68C, st0e func_801019DC, st13 func_8010C0DC, st14 func_801087E0, st1a func_8010D124, st1d func_80113788. */
+void func_80107060(u8 *obj) {
+    StgRec *rec = (StgRec *)obj; /* the table passes the record as u8 * */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a0,s0,0x308 in the delay slot before the switch) and stores the f30C/f30E pair through it in case 5, with no call between */
 
     switch (rec->f09) {
     case 0:
@@ -461,7 +462,7 @@ void func_80107060(u8 *arg) {
         break;
     case 1:
         if (pl->f184 == PS1_A(rec)) {
-            if (func_801073F0((u8 *)rec) & 0xFF) { /* low-byte mask of the s32 answer (as above): without it 11 lines differ, 348 B vs 352 B */
+            if (func_801073F0((u8 *)rec) & 0xFF) { /* the mask is the original's (andi 0xFF on the s32 answer): without it 11 lines differ, 348 B vs 352 B */
                 rec->f09 = rec->f09 + 1;
             } else {
                 pl->f184 = 0;
@@ -479,23 +480,20 @@ void func_80107060(u8 *arg) {
         /* fallthrough */
     case 4:
         pl->f184 = 0;
-        ((u8 *)rec)[0xA] = 1; /* PS1-layout: byte of f0A, a counter */
+        rec->state = 1;
         rec->f09 = rec->f09 + 1;
         break;
     case 5:
-        ((u8 *)rec)[0xA] = ((u8 *)rec)[0xA] - 1; /* PS1-layout: byte of f0A, a counter */
-        if (((u8 *)rec)[0xA] == 0) { /* PS1-layout: byte of f0A, a counter */
+        rec->state = rec->state - 1;
+        if (rec->state == 0) { /* reread of the stored state: caching it in a u8 local gives 8 differing lines, 352 -> 348 B (formlint) */
             rec->f08 = 1;
             rec->f09 = 0;
-            ((u8 *)rec)[0xA] = 0x2D; /* PS1-layout: byte of f0A, a counter */
-            *(u32 *)((u8 *)rec + 0x30C) = 0x048C0002; /* PS1-layout: the word over f30C and f30E */
+            rec->state = 0x2D;
+            PS1_SET_HALF_PAIR(group->f30C, group->f30E, 2, 0x48C);
         }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107060);
-#endif
 
 void func_80107488(StgRec *);
 /* The same function as st09's func_8010A7EC (identical asm: tools/families.py). */
@@ -771,10 +769,7 @@ void Hud_row_take(u8 *, s32, s32, s32, s32);
 
 /* Set-up of a stage object with two child objects (from func_80031518, type 0x25): the links are the group's at +0x4E0; a failed take
  * lets go of the children (func_8003187C, func_800318D8). Sets the group flags, draw words, state row, life (descriptor byte << 5) and the ground
- * height. Byte f03 non-zero: mode 1, animation 0 and the HUD row (Hud_row_take); else mode 4, f09 = 0xE, animation 1. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C builds the target bytes (m7-cgen1c), but only through the hand-written s8 cast store at +0x107 (StgRec pad101[6]): the byte
- * needs a named s8 field (pad101 split in include/ovl/stgrec.h; docs/hard-m7-st19tail1.md, docs/hard-m7-cgen1c.md). The PS1 build is INCLUDE_ASM. */
+ * height. Byte f03 non-zero: slot flag f107 = -1, mode 1, animation 0 and the HUD row (Hud_row_take); else mode 4, f09 = 0xE, animation 1. */
 void func_801078B8(StgRec *obj) {
     Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)obj + 0x4E0); /* PS1-layout */
     u8 *child;
@@ -836,7 +831,7 @@ void func_801078B8(StgRec *obj) {
     ((StgMove *)obj)->pos.y = height;
     ((StgMove *)obj)->fix.y = (u32)(s32)height << 16;
     if (obj->f03 != 0) {
-        *(s8 *)&obj->pad101[6] = -1; /* +0x107: a u8 store of 0xFF builds li 0xff, the target li -1 */
+        obj->f107 = -1;
         obj->f08 = 1;
         obj->f09 = 0;
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
@@ -850,9 +845,6 @@ void func_801078B8(StgRec *obj) {
     }
     obj->f15E = 0x4210;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801078B8);
-#endif
 
 s32 func_8010A448(StgRec *);
 extern u32 D_8011C068[];

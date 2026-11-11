@@ -158,11 +158,11 @@ void func_80110400(StgRec *r) {
         r->fAC = 1;
         r->f366 = 0x200;
         *(s16 *)&r->f368 = -0x301; /* PS1-layout */
-        r->f36A = 0x1400;
+        STG_SET_BYTE_PAIR(r->f36A, r->f36B, 0, 0x14);
         return;
     }
     delta = func_80031BEC((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)((u8 *)r + 0x366), /* PS1-layout */ r->f56, 0x10);
-    r->f56 = (s16)(((u16)r->f56 + delta) & 0xFFF);
+    r->f56 = (r->f56 + delta) & 0xFFF;
     if (((u32)delta << 16) == 0) {
         r->f32C |= 1;
     }
@@ -471,9 +471,9 @@ void func_80110CFC(StgRec *r) {
     r->f344 = 0;
     STG_SET_HALF_PAIR(r->f354.x, r->f354.y, 0, 0);
     *(u8 *)&r->f36C = 0;
-    *(u8 *)((u8 *)r + 0x36B) = 0; /* PS1-layout */
+    r->f36B = 0;
     STG_SET_HALF_PAIR_WORD(r->f364, r->f366, PS1_A(D_80125278) + r->f03 * 0x50);
-    *(u8 *)&r->f36A = r->f32E & 1;
+    r->f36A = r->f32E & 1;
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 0x10;
     r->f78 = PS1_A(D_8012526C);
     r->f6E = hit_points;

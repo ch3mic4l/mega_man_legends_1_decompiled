@@ -74,7 +74,7 @@ void func_80100E48(StgRec *arg0);
 s32 func_80101228(StgRec *arg0);
 extern u8 D_80113190;
 extern u8 D_801131A4;
-void func_8001EB98(u8 *);
+u8 *func_8001EB98(u8 *);
 s32 func_80101280(StgRec *arg0);
 void func_8001E3F0(s32);
 extern u8 D_801131B8[];
@@ -1025,8 +1025,8 @@ extern u8 D_80118468[];
 extern u8 D_80118469[];
 extern u8 D_8011846A[];
 extern u8 D_8011846B[];
-void func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-void func_8002DD1C(u8 *arg0, s32 arg1, s32 arg2);
+s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
 /* Per-frame step of the five animated tiles of this object (the twin of Stg_tile_anim_step): each slot counts its ticks down and, at zero, takes the

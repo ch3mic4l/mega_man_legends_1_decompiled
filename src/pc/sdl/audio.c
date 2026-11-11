@@ -403,6 +403,10 @@ PcAudioOut *pc_audio_open(int want_device, u32 target_frames, PcWavOut *wav, cha
     return out;
 }
 
+PcAudioOut *pc_audio_open_null(void) {
+    return alloc_out(0); /* no stream, no WAV, ring off: pc_audio_put only counts */
+}
+
 /* The producer side: what fits under the cap goes into the ring, the newest rest is dropped and counted. No lock, no SDL call. */
 static void put_ring(PcAudioOut *out, const s16 *lr, u32 nframes) {
     AudioRing *ring = &out->ring;

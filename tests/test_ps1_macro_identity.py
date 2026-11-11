@@ -243,6 +243,18 @@ P_PAIRS = [
          "typedef struct { s32 a; u16 h; u8 b2, b3; s32 src; } HbwB;\n"
          "extern u32 g_half_byte_byte_word;\n"
          "s32 f_half_byte_byte_word(HbwB *r) { ((struct { u32 w; } *)&r->h)->w = r->src; return g_half_byte_byte_word; }\n"),
+    # the read twin (user ruling 2026-11-10, question 31): one lhu, masked and added as st05 func_8010BE64 does with +0x36A
+    Pair("get_pair_half_mask",
+         "typedef struct { u8 pad[2]; u8 lo, hi; } GhA;\n"
+         "s32 f_get_pair_half_mask(GhA *r) { return (PS1_GET_BYTE_PAIR_HALF(r->lo, r->hi) & 0x3F) + 0x10; }\n",
+         "typedef struct { u8 pad[2]; u8 lo, hi; } GhB;\n"
+         "s32 f_get_pair_half_mask(GhB *r) { return (*(u16 *)&r->lo & 0x3F) + 0x10; }\n"),
+    # two adjacent byte globals tested as one halfword (the Game_stage / D_800C1B61 form)
+    Pair("get_pair_half_globals",
+         "extern s8 g_ghp_lo[], g_ghp_hi[];\nvoid g_ghp_call(void);\n"
+         "void f_get_pair_half_globals(void) { if (PS1_GET_BYTE_PAIR_HALF(g_ghp_lo[0], g_ghp_hi[0]) == 0xA) g_ghp_call(); }\n",
+         "extern s8 g_ghp_lo[], g_ghp_hi[];\nvoid g_ghp_call(void);\n"
+         "void f_get_pair_half_globals(void) { if (*(u16 *)&g_ghp_lo[0] == 0xA) g_ghp_call(); }\n"),
 ]
 
 # --- C6: the libgpu link macros ----------------------------------------------------------------------------------
@@ -744,3 +756,4 @@ def test_the_pairs_are_unique_and_cover_every_link_macro():
     assert re.search(r"\bSTG_SET_SCALEZ_COLOUR\(", p_text)
     for m in ("BYTE_QUAD", "HALF_BYTE_BYTE", "BYTE_BYTE_HALF", "HALF_PAIR_WORD", "BYTE_PAIR_HALF", "HALF_BYTE_BYTE_WORD"):
         assert re.search(rf"\bPS1_SET_{m}\(", p_text), m
+    assert re.search(r"\bPS1_GET_BYTE_PAIR_HALF\(", p_text)

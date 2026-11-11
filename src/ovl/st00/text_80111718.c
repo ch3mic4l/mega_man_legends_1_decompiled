@@ -921,12 +921,12 @@ void func_80112568(StgRec *rec) {
     }
     if (rec->f0D == 4 && rec->f03 != 0 && Sce_flag_test(0x7E1U) != 0) {
         u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-        s32 n = D_800988FC[0];
+        s32 n = D_800988FC;
         u32 a = *prim_ptr;
         p = PS1_P(Fx28, a);
         D_800BE6D8[n] = a;
         *prim_ptr = a + 0x28;
-        D_800988FC[0] = n + 1;
+        D_800988FC = n + 1;
         PS1_ORDER(); /* the record may lie on the count word: byte +9 is loaded after the count store */
         t = rec->f09;
         x = D_8011C918[t];
@@ -1284,13 +1284,19 @@ void func_80112E80(StgRec *rec) {
 /* The matrix at 0x18 becomes the rotation of 0x400 about x (func_80112E80's rotation without the actor's matrix); the position is the halfwords
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the original frame is 0x80 bytes with 0x48 unused above `ang` and 0x10 below; only unused locals (a D5 device) reproduce that, so this device-free form is kept as the PC body
- * (functest st00_func_80112F70) and the PS1 build is INCLUDE_ASM. */
+/* FUNCTIONAL (functest st00_func_80112F70; the PS1 build is INCLUDE_ASM): this body builds the original byte for byte (m7-frc4), but the word
+ * stores mat[6..13] over the MATRIX at +0x18 include mat[10], which writes m[2][2] and the MATRIX padding together (refused 11-10). */
 void func_80112F70(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x34 of the record hold a MATRIX; the actor's halfword position at 0x180..0x184 */
     s32 *mat = (s32 *)rec;
     u8 *actor = PS1_P(u8, D_800C4C6C[0]);
+    /* sc, res, rot and mul are unused: frame slots of the same-file sibling func_80112D14, whose asm frame holds its sc, res, rot and mul at
+     * the same sp+0x10, sp+0x28, sp+0x30 and sp+0x50, around the same ang at sp+0x20 (local area sp+0x10..0x6F in both) */
+    VECTOR sc;
     SVECTOR ang;
+    SVECTOR res;
+    MATRIX rot;
+    MATRIX mul;
     mat[6] = 0x1000;
     mat[8] = 0x1000;
     mat[10] = 0x1000;
@@ -1716,10 +1722,8 @@ void func_80113BF0(StgRec *rec) {
     rec->f38.z = src->f38.z;
 }
 
-/* Spawns a kind-1 effect (sub-kind 4) at the record's f38 x and z, y 0.
- * FUNCTIONAL: the stores in the original's order (f1E clear, then the f38.x copy) build a nop after the f38.x load, 108 B vs 104 B
- * (the load cannot rise above the f1E store); f1C first matches but swaps two independent stores (review m7-retry22a r1). */
-#ifdef NON_MATCHING
+/* Spawns a kind-1, sub-kind-4 effect at the record's f38 x/z position, y 0.
+ * The owning object and its caller are unidentified, so the function keeps its offset name. */
 void func_80113C30(StgRec *rec) {
     StgFx *fx;
     fx = (StgFx *)func_80031618();
@@ -1729,16 +1733,14 @@ void func_80113C30(StgRec *rec) {
         fx->f3 = 0;
         fx->f0C = 4;
         fx->f0D = 0;
-        fx->f1E = 0;
+        /* Carry Q1 (2026-11-11): fx comes from a call and may alias rec. */
         fx->f1C = rec->f38.x;
+        fx->f1E = 0;
         fx->f20 = rec->f38.z;
         fx->f08 = 0;
         fx->f09 = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80113C30);
-#endif
 
 /* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x182 or + 0x182 by a random bit, y is f38.y + (rand() & 0x1FF) - 0xCF,
  * z is f38.z - 0x40 or + 0x40 by a random bit. The first rand() result is not used. */

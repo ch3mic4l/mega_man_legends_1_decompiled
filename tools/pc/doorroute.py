@@ -1,0 +1,520 @@
+#!/usr/bin/env python3
+"""The door-table route maker (m7-pcplay2; docs/pc-playthrough.md, P1; docs/emulator.md, "Where an exit is").
+
+A stage's door lists are `Stg_ent` entries (0x18 bytes, src/main/game_800485E4.c): s16 flags, s16 kind, s16 h4, u8 b6, u8 b7,
+s16 pos[4] (x, y, z, angle of the trigger), s16 dst[4] (where a transfer leads); a first halfword of -1 ends a list. A table of
+u32 pointers (stage 0: `D_8011AC40`, indexed by the area byte `D_800C1B61[0]`) gives each area's list. Flags 0x8000 makes a door a
+transfer (to the area in b7), else it is a local door. The game opens a door with CIRCLE when the player stands in its cell facing
+its angle (or that plus 0x800) on the right side of its point: the quarter q = ((a + 0x200) >> 10) & 3 of the player's angle a
+wants z >= door z (q 0), x >= door x (1), z <= door z (2), x <= door x (3) (`func_80050C2C`, case 3).
+
+Nothing from the disc is kept: `decode` reads the bytes at run time, from the extracted overlay file (`--ovl`, gitignored
+`extract/`) or a RAM dump (`--ram`, 2 MiB from 0x80000000), and prints the doors as JSON. Only a route's press file (button
+timings) is meant to be committed.
+
+  doorroute.py decode [--ovl FILE --vram ADDR | --ram FILE] [--table ADDR] [--areas N]
+  doorroute.py plan DOORS.json --area A --door I [--from X,Z] [--far] [--via X,Z ...] > ROUTE.json
+  doorroute.py walk ROUTE.json OUTDIR --preamble PRESS --from-pass P --end-pass E [--press-out FILE] [--no-fight] [--timeout S]
+
+`plan` turns one door into walker legs: optional via points, then the approach point 96 units in front of the door (on the side
+the quarter rule accepts for the facing; `--far` the other side, facing angle + 0x800), then CIRCLE facing the door; a transfer
+door's leg waits for the arrival near its destination and tries again (up to 3 times) when the player did not move there.
+`walk` drives `pc_game` live (`jev_pcrun`, no network) with the waypoint walker below and writes OUTDIR/script.txt, probe.log,
+walker.log (and `--press-out`, the same presses with a header). Its exit status is 0 when the route was done, 1 otherwise.
+
+The walker (from m7-pcplay1's local helper): message windows alternate nothing / CROSS (RIGHT first on a question); a hit starts
+an R2 + SQUARE burst (not with --no-fight); a walking leg steers with the d-pad toward its point; stuck (no move over 3 steps)
+it first jumps (UP + CROSS, then UP; the first ruin's platforms need it), then slides along the wall (UP + LEFT or RIGHT for
+4, 4, 8, 8, 16 ... steps, the side alternating), and so on. A route leg {"act": "SHOOT", "at": [X, Z], "n": N} (m7-p5wall1) turns
+the player toward the point (L1 / R1, to within 20 units) and then fires N R2 + SQUARE shots: the first ruin's area-2 barrier opens
+only when two breakable objects are shot down (docs/pc-playthrough.md, P5).
+
+m7-pcplay3: a walking leg that moves but gains nothing toward its point over 8 steps (a slide along a wall) is stuck too, and goes round
+on a steered way (the point's direction turned 70 degrees, the side alternating, with a jump first). `walk` runs pc_game with
+`--jev-foe`, so each state line carries the HUD enemy's life and point (foe=, fx=, fz=, fm=; foe=-1 with no life bar). Three more
+acts: {"act": "FIGHT", "n": N, "seq": [...]} cycles its presses for N steps; {"act": "KITE", "near": D, "turn": T, "n": N} runs away
+from the foe on a circle while it is nearer than D (the away vector turned T units, the side flipping when the run is stuck) and
+fires (R2 + SQUARE) when it is farther, until its life is 0 (the first ruin's area-3 boss); {"act": "THROUGH", "to": [X, Z],
+"arrive": [X, Z], "n": N} walks on toward a point past a walk-in door (a trigger cell that transfers without CIRCLE) until the
+arrival. FIGHT and KITE end early, as an arrival, when the player is moved more than 1,500 units in one step; the hit burst is off
+during them. A door whose lock flag 0x7E0 + (flags & 0x1F) is set does not open (`func_800519E4`; CIRCLE then shows the door's
+own message, h4): `decode` prints the flags, and the lock flags are scene flags of the save.
+"""
+import argparse
+import json
+import math
+import random
+import struct
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+ENT_SIZE = 0x18
+RAM_BASE = 0x80000000
+STAGE0_TABLE = 0x8011AC40    # D_8011AC40 (st00): the area byte's door lists
+STAGE0_VRAM = 0x80100000     # st00's load address (config/overlays.us.yaml)
+STAGE0_AREAS = 5             # D_8011AC54 follows the table
+APPROACH = 96                # the approach point's distance in front of the door's point
+TRANSFER = 0x8000
+
+
+class RouteError(Exception):
+    pass
+
+
+# ---- decode ---------------------------------------------------------------------------------------------------------
+
+class Image:
+    """Bytes loaded at a base address (an overlay file at its vram, or a RAM dump at 0x80000000)."""
+
+    def __init__(self, data, base):
+        self.data, self.base = data, base
+
+    def u32(self, addr):
+        off = addr - self.base
+        if off < 0 or off + 4 > len(self.data):
+            raise RouteError(f"0x{addr:08X} is outside the image (0x{self.base:08X}, {len(self.data)} bytes)")
+        return struct.unpack_from("<I", self.data, off)[0]
+
+    def entry(self, addr):
+        off = addr - self.base
+        if off < 0 or off + ENT_SIZE > len(self.data):
+            raise RouteError(f"entry at 0x{addr:08X} is outside the image")
+        return struct.unpack_from("<hhhBB4h4h", self.data, off)
+
+
+def decode_list(img, addr, limit=64):
+    """The doors of one list (until the -1 halfword)."""
+    doors = []
+    for i in range(limit):
+        e = img.entry(addr + i * ENT_SIZE)
+        if e[0] == -1:
+            return doors
+        flags = e[0] & 0xFFFF
+        doors.append({"index": i, "flags": flags, "kind": e[1], "h4": e[2] & 0xFFFF, "b6": e[3], "b7": e[4],
+                      "transfer": bool(flags & TRANSFER), "pos": list(e[5:8]), "ang": e[8] & 0xFFF,
+                      "dst": list(e[9:12]), "dst_ang": e[12] & 0xFFF})
+    raise RouteError(f"list at 0x{addr:08X}: no end within {limit} entries")
+
+
+def decode_table(img, table, areas):
+    out = []
+    for a in range(areas):
+        ptr = img.u32(table + 4 * a)
+        out.append({"area": a, "list": f"0x{ptr:08X}", "doors": decode_list(img, ptr)})
+    return out
+
+
+# ---- plan ---------------------------------------------------------------------------------------------------------------
+
+def quarter(ang):
+    return ((ang + 0x200) >> 10) & 3
+
+
+def facing(ang):
+    """The unit vector of a player angle (angle 0 faces -z, 0x400 faces -x)."""
+    th = 2 * math.pi * (ang & 0xFFF) / 4096.0
+    return -math.sin(th), -math.cos(th)
+
+
+def side_ok(ang, door, px, pz):
+    """The quarter rule of func_80050C2C's case 3 for a player at (px, pz) with angle ang."""
+    q = quarter(ang)
+    dx, dz = door["pos"][0], door["pos"][2]
+    return (q == 0 and pz >= dz) or (q == 1 and px >= dx) or (q == 2 and pz <= dz) or (q == 3 and px <= dx)
+
+
+def approach(door, far=False):
+    """(x, z, face): the point APPROACH units behind the door's point along the facing, and the facing angle."""
+    face = (door["ang"] + (0x800 if far else 0)) & 0xFFF
+    fx, fz = facing(face)
+    x = int(round(door["pos"][0] - fx * APPROACH))
+    z = int(round(door["pos"][2] - fz * APPROACH))
+    if not side_ok(face, door, x, z):
+        raise RouteError(f"approach ({x}, {z}) facing {face} fails the side rule")   # never for a whole quarter
+    return x, z, face
+
+
+def plan(doors, area, index, far=False, via=()):
+    lists = {d["area"]: d["doors"] for d in doors}
+    if area not in lists:
+        raise RouteError(f"no area {area}")
+    found = [d for d in lists[area] if d["index"] == index]
+    if not found:
+        raise RouteError(f"area {area} has no door {index} ({len(lists[area])} doors)")
+    door = found[0]
+    x, z, face = approach(door, far)
+    legs = [{"x": vx, "z": vz} for vx, vz in via]
+    legs.append({"x": x, "z": z, "r": 48, "note": f"approach area {area} door {index}"})
+    leg = {"x": x, "z": z, "r": 100000, "act": "CIRCLE", "yaw": face, "door": [area, index]}
+    if door["transfer"]:
+        leg["arrive"] = [door["dst"][0], door["dst"][2]]
+    legs.append(leg)
+    return legs
+
+
+# ---- the walker -------------------------------------------------------------------------------------------------------
+
+def yaw_wrap(e):
+    return (e + 2048) % 4096 - 2048
+
+
+def yaw_to(dx, dz):
+    """The player angle that faces the direction (dx, dz): the inverse of `facing`."""
+    return round(math.atan2(-dx, -dz) * 4096 / (2 * math.pi)) & 0xFFF
+
+
+class Walker:
+    """One decision per state line (jev_pcrun live mode): returns 'A BUTTONS HOLD' or 'Q why'."""
+
+    def __init__(self, route, fight=True, log=None):
+        self.route, self.fight_on, self.log = route, fight, log
+        self.i, self.phase, self.k = 0, "walk", 0
+        self.last, self.still, self.hp, self.fight, self.side = None, 0, None, 0, 1
+        self.queue = []          # presses queued by a jump or a sidestep
+        self.stuck_n = 0         # stuck events on this leg: even jump, odd sidestep
+        self.tapped = False
+        self.tries = {}          # transfer attempts per CIRCLE leg
+        self.arrived = []        # (leg index, pass) of each transfer arrival
+        self.rng = None          # an EXPLORE leg's random source
+        self.seen = set()        # the 512-unit cells an EXPLORE leg visited
+        self.best = None         # [leg, best distance to the point, steps without a gain] of a walking leg
+        self.fpos = None         # a FIGHT / KITE leg's previous position
+        self.foe_seen = False    # a KITE leg saw its foe's life bar
+        self.klast, self.kstill, self.kside = None, 0, 1    # a KITE leg's run: last position, steps without a move, circle side
+
+    def __call__(self, s):
+        r = self.decide(s)
+        if self.log is not None:
+            self.log.write(f"{s['pass']} i={self.i} ph={self.phase} x={s['x']} y={s['y']} z={s['z']} yaw={s['yaw']} hp={s['hp']} "
+                           f"msg={s['msg']} st={s['stage']} gm={s['gmode']}"
+                           + (f" foe={s['foe']} fx={s.get('fx')} fz={s.get('fz')} fm={s.get('fm', 0):#x}" if s.get("foe", -1) >= 0 else "") + f" -> {r}\n")
+        return r
+
+    def decide(self, s):
+        x, z = s["x"], s["z"]
+        moved = self.last is None or abs(x - self.last[0]) + abs(z - self.last[1]) > 8
+        self.last = (x, z)
+        hit = s["stun"] or (self.hp is not None and s["hp"] < self.hp)
+        self.hp = s["hp"]
+        if s["msg"]:
+            self.queue = []
+            self.tapped = not self.tapped
+            if not self.tapped:
+                return "A - 4"
+            return "A RIGHT 4" if s["ask"] and s["sel"] == 0 else "A CROSS 4"
+        own = self.i < len(self.route) and self.route[self.i].get("act") in ("FIGHT", "KITE")   # a fight leg does its own fighting
+        if hit and self.fight <= 0 and self.fight_on and not own:
+            self.fight = 10
+        if self.fight > 0:
+            self.fight -= 1
+            return "A R2+SQUARE 4" if self.fight % 2 else "A R2 4"
+        if self.queue:
+            return self.queue.pop(0)
+        if self.i >= len(self.route):
+            return "Q route done"
+        leg = self.route[self.i]
+        if self.phase == "walk":
+            dx, dz = leg["x"] - x, leg["z"] - z
+            d = math.hypot(dx, dz)
+            if d < leg.get("r", 90):
+                self.phase, self.k = "act", 0
+                return self.act(s, leg)
+            if not moved:
+                self.still += 1
+                if self.still >= 3:
+                    self.still = 0
+                    self.stuck_n += 1
+                    if self.stuck_n % 2:
+                        self.queue = ["A UP 6", "A UP 6"]
+                        return "A UP+CROSS 6"
+                    self.queue = self.detour()
+                    return self.queue.pop(0)
+            else:
+                self.still = 0
+            # no gain toward the point over 8 steps (a slide along a wall jitters more than the 8 units of `moved`): stuck too. The way
+            # round is steered (the target direction turned 70 degrees to one side, the side alternating), which also holds under a
+            # fixed camera (stage 3's field, where UP is not the player's forward)
+            if self.best is None or self.best[0] != self.i or d < self.best[1] - 16:
+                self.best = [self.i, d, 0]
+            else:
+                self.best[2] += 1
+                if self.best[2] >= 8:
+                    self.best = [self.i, d, 0]
+                    self.stuck_n += 1
+                    self.side = -self.side
+                    th = self.side * 70 * math.pi / 180
+                    rx, rz = dx * math.cos(th) - dz * math.sin(th), dx * math.sin(th) + dz * math.cos(th)
+                    way = steer(rx, rz, d, s["yaw"])
+                    n = min(64, 4 << ((self.stuck_n - 1) // 2))
+                    self.queue = [f"A {way}+CROSS 6", f"A {way} 6"] + [f"A {way} 6"] * n
+                    return self.queue.pop(0)
+            return "A " + steer(dx, dz, d, s["yaw"]) + " 6"
+        return self.act(s, leg)
+
+    def explore(self, s, leg):
+        """Random d-pad legs (3..15 steps; turns 4..30) for leg['n'] steps from leg['seed']; at a bump: CIRCLE, a jump, a shot."""
+        if self.rng is None:
+            self.rng = random.Random(leg.get("seed", 1))
+            self.dirn, self.left, self.prev = "UP", 0, None
+        self.k += 1
+        if self.k > leg.get("n", 3000):
+            self.rng = None
+            return self.next_leg()
+        x, z = s["x"], s["z"]
+        self.seen.add((x >> 9, z >> 9))
+        # a bump is judged only after a walking step (prev is set by one), so the bump's own presses never count as one
+        bumped = self.prev is not None and abs(x - self.prev[0]) + abs(z - self.prev[1]) <= 8
+        self.prev = None
+        if bumped:
+            self.left = 0
+            self.queue = ["A UP+CROSS 6", "A UP 6", "A R2+SQUARE 4", "A R2 4"]
+            return "A CIRCLE 4"
+        if self.left <= 0:
+            self.dirn = self.rng.choice(["UP", "UP", "UP", "DOWN", "LEFT", "RIGHT", "UP+LEFT", "UP+RIGHT", "L1", "R1"])
+            self.left = self.rng.randint(4, 30) if self.dirn in ("L1", "R1") else self.rng.randint(3, 15)
+        self.left -= 1
+        if self.dirn not in ("L1", "R1"):
+            self.prev = (x, z)
+        return f"A {self.dirn} 6"
+
+    def detour(self):
+        """A committed slide along the wall: sideways plus UP for 4, 4, 8, 8, 16, 16 ... steps (up to 64), the side alternating, so an
+        opening a few cells to either side is found and the walk toward the point does not pull the player straight back."""
+        n = (self.stuck_n // 2) - 1
+        self.side = -self.side
+        side = "RIGHT" if self.side > 0 else "LEFT"
+        return [f"A UP+{side} 6"] * min(64, 4 << (n // 2))
+
+    def next_leg(self):
+        self.i += 1
+        self.phase, self.k, self.stuck_n = "walk", 0, 0
+        return "A - 4"
+
+    def act(self, s, leg):
+        act = leg.get("act")
+        if act == "CIRCLE":
+            err = yaw_wrap(leg["yaw"] - s["yaw"])
+            if self.k < 30 and abs(err) > 120:
+                self.k += 1
+                return f"A {'R1' if err > 0 else 'L1'} 4"
+            self.k = max(self.k, 30) + 1
+            if self.k <= 33:
+                return "A CIRCLE 4"
+            if "arrive" not in leg:
+                return "A - 4" if self.k < 45 else self.next_leg()
+            ax, az = leg["arrive"]
+            if math.hypot(ax - s["x"], az - s["z"]) < 300:
+                self.arrived.append((self.i, s["pass"]))
+                return self.next_leg()
+            if self.k < 120:
+                return "A - 4"
+            self.tries[self.i] = self.tries.get(self.i, 0) + 1
+            if self.tries[self.i] >= 3:
+                return f"Q door {leg.get('door')} did not transfer"
+            if self.i > 0 and self.route[self.i - 1].get("act") is None:
+                self.i -= 1      # walk the approach leg again
+            self.phase, self.k = "walk", 0
+            return "A DOWN 6"
+        if act == "THROUGH":
+            # a walk-in door (trigger types 2/4/5/6/8 of func_80050C2C: no CIRCLE, the cell itself transfers): keep walking toward
+            # leg["to"] (past the door's point) until the player arrives near leg["arrive"], for leg["n"] steps at most
+            ax, az = leg["arrive"]
+            if math.hypot(ax - s["x"], az - s["z"]) < 300:
+                self.arrived.append((self.i, s["pass"]))
+                return self.next_leg()
+            self.k += 1
+            if self.k > leg.get("n", 100):
+                return f"Q door {leg.get('door')} did not transfer"
+            tx, tz = leg["to"]
+            dx, dz = tx - s["x"], tz - s["z"]
+            d = math.hypot(dx, dz)
+            return "A - 4" if d < 30 else "A " + steer(dx, dz, d, s["yaw"]) + " 6"
+        if act == "EXPLORE":
+            return self.explore(s, leg)
+        if act == "SHOOT":
+            tx, tz = leg["at"]
+            err = yaw_wrap(yaw_to(tx - s["x"], tz - s["z"]) - s["yaw"])
+            if self.k < 150 and abs(err) > 20:
+                # L1 / R1 turn 10 units a pass and a press holds 4 passes at least (JEV_MIN_HOLD): 40 units a step, so the aim
+                # ends within 20 units (a breakable pillar is narrow; the old CIRCLE bound of 120 shot past it)
+                self.k += 1
+                return f"A {'R1' if err > 0 else 'L1'} 4"
+            self.k = max(self.k, 150) + 1
+            shot = self.k - 151
+            if shot >= 2 * leg.get("n", 20):
+                return self.next_leg()
+            return "A R2+SQUARE 4" if shot % 2 == 0 else "A R2 4"
+        if act == "FIGHT":
+            return self.fight_leg(s, leg)
+        if act == "KITE":
+            return self.kite_leg(s, leg)
+        if act == "WAIT":
+            self.k += 1
+            return "A - 4" if self.k < leg.get("n", 10) else self.next_leg()
+        return self.next_leg()
+
+    def fight_leg(self, s, leg):
+        """A FIGHT leg: the presses of leg['seq'] in turn ('BUTTONS HOLD' each, default R2+SQUARE+LEFT / R2+LEFT: locked on, circling
+        the target while firing) for leg['n'] steps. It ends early, as an arrival, when the player is moved more than 1,500 units in one
+        step (the game put the player elsewhere: an area change after the fight)."""
+        seq = leg.get("seq", ["R2+SQUARE+LEFT 6", "R2+LEFT 6"])
+        if self.k > 0 and self.fpos is not None and abs(s["x"] - self.fpos[0]) + abs(s["z"] - self.fpos[1]) > 1500:
+            self.arrived.append((self.i, s["pass"]))
+            self.fpos = None
+            return self.next_leg()
+        self.fpos = (s["x"], s["z"])
+        self.k += 1
+        if self.k > leg.get("n", 600):
+            self.fpos = None
+            return self.next_leg()
+        return "A " + seq[(self.k - 1) % len(seq)]
+
+    def kite_leg(self, s, leg):
+        """A KITE leg (a boss of the HUD's life bar: the state line's foe= fields, `pc_game --jev-foe`): while the foe is nearer than
+        leg['near'] the player runs away from it on a circle (the run direction is the away vector turned by leg['turn'] units, the
+        side flipping when the run is stuck); farther, it locks on and fires (R2+SQUARE / R2). The leg ends when the foe's life is 0 or
+        its row is gone after a sighting (the fight is won), after leg['n'] steps, or as an arrival when the player is moved more than
+        1,500 units in one step."""
+        if self.k > 0 and self.fpos is not None and abs(s["x"] - self.fpos[0]) + abs(s["z"] - self.fpos[1]) > 1500:
+            self.arrived.append((self.i, s["pass"]))
+            self.fpos = None
+            return self.next_leg()
+        self.fpos = (s["x"], s["z"])
+        self.k += 1
+        foe = s.get("foe", -1)
+        if foe >= 0:
+            self.foe_seen = True
+        if self.k > leg.get("n", 3000) or (self.foe_seen and foe <= 0):
+            self.fpos, self.foe_seen = None, False
+            return self.next_leg()
+        if foe < 0:
+            return "A - 4"
+        dx, dz = s["x"] - s["fx"], s["z"] - s["fz"]
+        d = math.hypot(dx, dz) or 1.0
+        if d >= leg.get("near", 900):
+            self.kstill = 0
+            return "A R2+SQUARE 4" if self.k % 2 else "A R2 4"
+        if self.klast is not None and abs(s["x"] - self.klast[0]) + abs(s["z"] - self.klast[1]) <= 8:
+            self.kstill += 1
+            if self.kstill >= 2:
+                self.kside, self.kstill = -self.kside, 0
+        else:
+            self.kstill = 0
+        self.klast = (s["x"], s["z"])
+        th = self.kside * leg.get("turn", 700) * 2 * math.pi / 4096
+        rx = dx * math.cos(th) - dz * math.sin(th)
+        rz = dx * math.sin(th) + dz * math.cos(th)
+        return "A " + steer(rx, rz, d, s["yaw"]) + " 6"
+
+
+def steer(dx, dz, d, yaw):
+    """The d-pad toward (dx, dz) for a camera behind the player at angle yaw: UP/DOWN along the facing, LEFT/RIGHT across it."""
+    fx, fz = facing(yaw)
+    lx, lz = -fz, fx      # the player's left: the facing turned by +0x400
+    fa, la = (dx * fx + dz * fz) / d, (dx * lx + dz * lz) / d
+    b = []
+    if fa > 0.38:
+        b.append("UP")
+    elif fa < -0.38:
+        b.append("DOWN")
+    if la > 0.38:
+        b.append("LEFT")
+    elif la < -0.38:
+        b.append("RIGHT")
+    return "+".join(b or ["UP"])
+
+
+# ---- the commands -------------------------------------------------------------------------------------------------------
+
+def parse_xz(text):
+    try:
+        x, z = (int(v, 0) for v in text.split(","))
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(f"{text!r}: want X,Z") from e
+    return x, z
+
+
+def cmd_decode(a):
+    if a.ram:
+        img = Image(Path(a.ram).read_bytes(), RAM_BASE)
+    else:
+        img = Image(Path(a.ovl).read_bytes(), a.vram)
+    json.dump(decode_table(img, a.table, a.areas), sys.stdout, indent=1)
+    print()
+    return 0
+
+
+def cmd_plan(a):
+    doors = json.loads(Path(a.doors).read_text())
+    json.dump(plan(doors, a.area, a.door, a.far, a.via), sys.stdout)
+    print()
+    return 0
+
+
+def cmd_walk(a):
+    sys.path.insert(0, str(ROOT / "tools" / "pc"))
+    import jev_pcrun  # noqa: E402  (the PC backend; imported here so decode/plan and the tests need no build)
+    import jev_play  # noqa: E402
+    import pressscript  # noqa: E402
+    route = json.loads(Path(a.route).read_text())
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    pre = jev_play.load_script_file(a.preamble)
+    with open(out / "walker.log", "w") as log:
+        w = Walker(route, fight=not a.no_fight, log=log)
+        res = jev_pcrun.run_pc("live", pre, out, end_pass=a.end_pass, from_pass=a.from_pass, step=a.step, decide=w,
+                               timeout=a.timeout, foe=True)
+    end = res.log["end"]
+    acts = [(p, b, h) for p, b, h in res.log["acts"] if b != "-"]
+    presses = jev_play.presses_from_acts(pre, acts)
+    head = [f"doorroute.py walk {a.route} from pass {a.from_pass} (preamble {a.preamble})",
+            "end " + " ".join(f"{k}={end.get(k)}" for k in ("pass", "stage", "x", "y", "z", "hp", "gmode", "reason"))]
+    (out / "script.txt").write_text(pressscript.format_script(presses, head))
+    if a.press_out:
+        Path(a.press_out).write_text(pressscript.format_script(presses, a.header + head))
+    done = w.i >= len(route)
+    if w.seen:
+        print(f"doorroute: explored {len(w.seen)} cells: {sorted(w.seen)}")
+    print(f"doorroute: {'route done' if done else 'route not done'}: leg {w.i} of {len(route)}, arrivals {w.arrived}, "
+          f"end pass {end.get('pass')} stage {end.get('stage')} at ({end.get('x')}, {end.get('y')}, {end.get('z')}), "
+          f"stop: {res.stop_reason}")
+    return 0 if done else 1
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    d = sub.add_parser("decode")
+    d.add_argument("--ovl", default=str(ROOT / "extract/us/ovl/st00.bin"))
+    d.add_argument("--vram", type=lambda v: int(v, 0), default=STAGE0_VRAM)
+    d.add_argument("--ram")
+    d.add_argument("--table", type=lambda v: int(v, 0), default=STAGE0_TABLE)
+    d.add_argument("--areas", type=int, default=STAGE0_AREAS)
+    p = sub.add_parser("plan")
+    p.add_argument("doors")
+    p.add_argument("--area", type=int, required=True)
+    p.add_argument("--door", type=int, required=True)
+    p.add_argument("--far", action="store_true")
+    p.add_argument("--via", type=parse_xz, nargs="*", default=[])
+    w = sub.add_parser("walk")
+    w.add_argument("route")
+    w.add_argument("out")
+    w.add_argument("--preamble", required=True)
+    w.add_argument("--from-pass", type=int, required=True)
+    w.add_argument("--end-pass", type=int, required=True)
+    w.add_argument("--step", type=int, default=6)
+    w.add_argument("--timeout", type=float, default=900)
+    w.add_argument("--no-fight", action="store_true")
+    w.add_argument("--press-out")
+    w.add_argument("--header", nargs="*", default=[])
+    a = ap.parse_args(argv)
+    try:
+        return {"decode": cmd_decode, "plan": cmd_plan, "walk": cmd_walk}[a.cmd](a)
+    except (OSError, RouteError, json.JSONDecodeError) as e:
+        print(f"doorroute: {e}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

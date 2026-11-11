@@ -42,6 +42,7 @@ textual (a literal in a `#if 0` block still counts); `extern-ptr` sees only the 
 given (one `VERSION_PC` preprocess per unit).
 """
 import argparse
+import functools
 import json
 import os
 import re
@@ -92,32 +93,36 @@ def strip_text(text):
     out, i, n = [], 0, len(text)
 
     def blank(s):
-        return "".join(c if c == "\n" else " " for c in s)
+        return NOT_NL.sub(" ", s)
 
     while i < n:
-        two = text[i:i + 2]
-        if two == "/*":
+        m = STRIP_START.search(text, i)       # the next comment or literal; the text before it is kept as is
+        if m is None:
+            out.append(text[i:])
+            break
+        if m.start() > i:
+            out.append(text[i:m.start()])
+            i = m.start()
+        if text.startswith("/*", i):
             j = text.find("*/", i + 2)
             j = n if j < 0 else j + 2
-            out.append(blank(text[i:j]))
-            i = j
-        elif two == "//":
-            j = i
-            while j < n and not (text[j] == "\n" and text[j - 1] != "\\"):
-                j += 1
-            out.append(blank(text[i:j]))
-            i = j
-        elif text[i] in "\"'":
+        elif text.startswith("//", i):
+            j = text.find("\n", i)                # up to a newline that no backslash continues
+            while j > 0 and text[j - 1] == "\\":
+                j = text.find("\n", j + 1)
+            j = n if j < 0 else j
+        else:
             quote, j = text[i], i + 1
             while j < n and text[j] != quote and text[j] != "\n":
                 j += 2 if text[j] == "\\" else 1
             j = min(j + 1, n)
-            out.append(blank(text[i:j]))
-            i = j
-        else:
-            out.append(text[i])
-            i += 1
+        out.append(blank(text[i:j]))
+        i = j
     return "".join(out)
+
+
+STRIP_START = re.compile(r"/[*/]|[\"']")
+NOT_NL = re.compile(r"[^\n]")
 
 
 def line_of(text, pos):
@@ -432,6 +437,35 @@ def gcc_flags(root, rel):
     return ["-DVERSION_PC" if f == "-DVERSION_US" else f for f in flags if f not in DROPPED_CPP_FLAGS]
 
 
+def gcc_flags_memo(root):
+    """`flags(root, rel)`: gcc_flags(root, rel), computed once per (compiler, per-file override): the settings depend on
+    nothing else, and one gcc_flags call reads and validates the YAML files (about 40 ms, 9 s over the tree). A file
+    whose key cannot be found is looked up on its own (and raises SetupError as gcc_flags does)."""
+    try:
+        import configure, m2ctx
+        names = {}
+        cfg = root / "objdiff.json"
+        if cfg.is_file():
+            for u in json.loads(cfg.read_text())["units"]:
+                names.setdefault(u.get("metadata", {}).get("source_path"), u["name"])   # m2ctx.unit_name_for: the first
+        units, compilers = configure.load_units("us"), configure.load_yaml("config/compilers.yaml")
+    except Exception:
+        return gcc_flags
+    memo = {}
+
+    def flags(root_, rel):
+        try:
+            name = names.get(rel) or m2ctx.unit_name_for(root, root / rel)
+            comp = units[name.split("/")[0]]["compiler"]
+            key = (comp, rel if rel in (compilers["units"][comp].get("files") or {}) else None)
+        except Exception:
+            return gcc_flags(root_, rel)
+        if key not in memo:
+            memo[key] = gcc_flags(root_, rel)
+        return list(memo[key])
+    return flags
+
+
 def bare_flags(root, rel):
     """The preprocessor flags of --lint-only: just the include path (no unit settings, so no build is needed)."""
     return ["-Iinclude"]
@@ -470,16 +504,85 @@ def tree_path(root, path):
     return rel.as_posix() if rel.parts[0] in ("src", "include") else None
 
 
-def unit_externs(root, rel, flags, stdin=None):
-    """(extern pointer sites of one unit as {(file, name): {(line, n)}}, the repo files it includes). The unit is the
-    file `rel`, or the text `stdin` (a synthetic unit named `rel`)."""
+def preprocess(root, rel, flags, stdin=None):
+    """(the preprocessed text of one unit, the repo files it includes). The unit is the file `rel`, or the text
+    `stdin` (a synthetic unit named `rel`)."""
     cmd = ["-E", *BASE_DEFS, "-DPS1_NO_GENERIC", *flags] + (["-x", "c", "-"] if stdin is not None else [rel])
     r = run_gcc(root, cmd, stdin)
     if r.returncode:
         raise SetupError(f"{rel}: the preprocessor failed: {(r.stderr.strip().splitlines() or ['no output'])[0]}")
-    seen = {f for f in (tree_path(root, m) for m in MARKER.findall(r.stdout)) if f}
-    ast = parse_unit(r.stdout, rel)
-    return extern_pointers(ast, lambda path: tree_path(root, path)), seen
+    return r.stdout, {f for f in (tree_path(root, m) for m in MARKER.findall(r.stdout)) if f}
+
+
+def parse_sites(root, rel, text):
+    """[(file, name, line, n)] extern pointer sites of one preprocessed unit (extern_pointers, flattened so that a
+    worker process can return it and the cache can hold it)."""
+    ext = extern_pointers(parse_unit(text, rel), lambda path: tree_path(root, path))
+    return sorted((f, name, line, n) for (f, name), lines in ext.items() for line, n in lines)
+
+
+# The parse is most of the check's time (about 0.25 s a unit, pure Python: threads do not run it in parallel), so a
+# unit's sites are kept in build/pc_check_cache.json under a hash of its preprocessed text, this file and the parser:
+# the same text gives the same sites. A miss is parsed in a process pool. No build/ directory: no cache.
+CACHE_FILE = "build/pc_check_cache.json"
+
+
+@functools.lru_cache(maxsize=None)
+def cache_salt():
+    import hashlib
+    from importlib import metadata
+    try:
+        version = metadata.version("m2c_pycparser")
+    except Exception:
+        version = "?"
+    return hashlib.sha256(Path(__file__).read_bytes() + version.encode()).hexdigest()
+
+
+def cache_key(root, text):
+    import hashlib
+    h = hashlib.sha256(f"{cache_salt()}\0{root}\0".encode())
+    h.update(text.encode("utf-8", "surrogateescape"))
+    return h.hexdigest()
+
+
+def load_cache(root):
+    try:
+        data = json.loads((root / CACHE_FILE).read_text())
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_cache(root, entries):
+    path = root / CACHE_FILE
+    if not path.parent.is_dir():
+        return
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+    try:
+        tmp.write_text(json.dumps(entries, separators=(",", ":")))
+        os.replace(tmp, path)                  # atomic: a concurrent run reads the old or the new file, whole
+    except OSError:
+        tmp.unlink(missing_ok=True)
+
+
+def parse_all(root, units, jobs):
+    """[[(file, name, line, n)], ...] for [(rel, preprocessed text)], from the cache or parsed (a process pool)."""
+    cached = load_cache(root) if (root / "build").is_dir() else None
+    keys = [cache_key(root, text) for _, text in units]
+    out = [cached.get(k) if cached is not None else None for k in keys]
+    miss = [i for i, r in enumerate(out) if r is None]
+    if len(miss) > 1 and jobs > 1:
+        from concurrent.futures import ProcessPoolExecutor
+        with ProcessPoolExecutor(max_workers=min(jobs, len(miss))) as pool:
+            done = list(pool.map(parse_sites, [root] * len(miss), *zip(*(units[i] for i in miss))))
+    else:
+        done = [parse_sites(root, *units[i]) for i in miss]
+    for i, r in zip(miss, done):
+        out[i] = r
+    if cached is not None and miss:
+        save_cache(root, {**cached, **{k: r for k, r in zip(keys, out)}} if len(cached) < 4 * len(keys) + 64
+                   else dict(zip(keys, out)))     # the cache grows by edits; past four trees' worth, keep this run's
+    return [[tuple(x) for x in r] for r in out]
 
 
 def analyse(root, sources, flags_of, jobs, compile_):
@@ -489,19 +592,16 @@ def analyse(root, sources, flags_of, jobs, compile_):
     def one(rel, flags):
         diags = compile_one(root, rel, flags) if compile_ else []
         try:
-            return diags, *unit_externs(root, rel, flags)
+            return diags, *preprocess(root, rel, flags)
         except SetupError:
             if diags:                       # the compile error already says it (a header that does not exist)
-                return diags, {}, set()
+                return diags, None, set()
             raise
 
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         results = list(pool.map(lambda a: one(*a), todo))
-    sites, seen = {}, set()
-    for _, ext, inc in results:
-        seen |= inc
-        for k, lines in ext.items():
-            sites.setdefault(k, set()).update(lines)
+    seen = set().union(*(inc for _, _, inc in results))
+    units = [(rel, text) for (rel, _), (_, text, _) in zip(todo, results) if text is not None]
     # a header under include/ that no unit includes (a libgpu.h that only LOGO uses) is parsed on its own,
     # after common.h when there is one, with the first unit's flags
     flags = todo[0][1] if todo else []
@@ -509,8 +609,11 @@ def analyse(root, sources, flags_of, jobs, compile_):
         if hdr not in seen:
             text = ('#if __has_include("common.h")\n#include "common.h"\n#endif\n'
                     f'#include "{hdr[len("include/"):]}"\n')
-            for k, lines in unit_externs(root, hdr, flags, text)[0].items():
-                sites.setdefault(k, set()).update(lines)
+            units.append((hdr, preprocess(root, hdr, flags, text)[0]))
+    sites = {}
+    for found in parse_all(root, units, jobs):
+        for f, name, line, n in found:
+            sites.setdefault((f, name), set()).add((line, n))
     findings = [d for diags, _, _ in results for d in diags]
     return sum(1 for diags, _, _ in results if not diags), findings, sites
 
@@ -537,7 +640,7 @@ def main(argv=None):
                     help="skip the compile and the unit settings (-Iinclude only): needs no build")
     args = ap.parse_args(argv)
     root = Path(args.root).resolve()
-    flags_of = bare_flags if args.lint_only else gcc_flags
+    flags_of = bare_flags if args.lint_only else gcc_flags_memo(root)
     try:
         every = sorted(p.relative_to(root).as_posix() for p in (root / "src").rglob("*.c")
                        if p.relative_to(root / "src").parts[0] not in NOT_CHECKED_UNITS)
