@@ -286,7 +286,7 @@ void func_80105918(StgRec *rec) {
  * The owning event is unknown. */
 void func_8010599C(StgRec *rec) {
     if (rec->f10 == 0) {
-        *PS1_P(u8, *(u32 *)((u8 *)rec + 0x50)) &= 0xFD; /* PS1-layout: a word over f50 and pad52 */
+        *PS1_P(u8, *(u32 *)((u8 *)rec + 0x50)) &= 0xFD; /* PS1-layout: a word over f50 and f52 */
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
         *PS1_P(u8, rec->f24) |= 2;
         func_80106F38(0xF);

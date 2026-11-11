@@ -162,7 +162,7 @@ typedef struct StgRec {
     s16 f4C;        /* 0x4C */
     s16 f4E;        /* 0x4E */
     s16 f50;        /* 0x50 */
-    u8 pad52[0x2];
+    s16 f52;        /* 0x52, cleared with f50 as one word (st14 func_8010C70C); st1a reads the word at 0x50 as an address */
     s16 f54;        /* 0x54 */
     s16 f56;        /* 0x56 */
     s16 f58;        /* 0x58 */
