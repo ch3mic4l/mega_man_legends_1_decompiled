@@ -24,7 +24,7 @@ job IDs were lost across the reboot; their durable run-folder identifiers and
 | main `func_80053B40` | `unused[2]`, sp+0x20..0x27, covered by same-file `func_8006147C` | `pf-89bea724a82059fd`, chris-box; farm job ID unavailable | 1,500 s / unavailable | 2,615 to 2,155 | FUNCTIONAL; best introduces a narrow hcells temporary across the width store, rejected |
 | main `func_80051F08` | Existing pad-free form; no sibling explanation found | `bur4517g`, chris-box; `pf-fe1d9276572008c1` | 1,500 s / 2,593.97 s | 1,160 to 690 | FUNCTIONAL; best parks 0x200 in a reused local, rejected |
 | main `func_8005D39C` | Existing correct frame; no pad | `bwanh1ml`, big-box; `pf-1bb7e98a9872c9dc` | 1,500 s / 1,526.71 s | 740 to 100 | FUNCTIONAL; best narrows the right-edge coordinate to unsigned char and retains cast-word stores, rejected |
-| st14 `func_801059A8` | No unused local after r2 measurement: `unused[4]` gives a 0x68 frame, not 0x60; removed as directed | `bx7f9n48`, aramis-farm; `pf-674da1090870dd49` | 1,500 s / 1,759.72 s | 2,485 to 1,260 | FUNCTIONAL; best narrows computed brightness to short without supporting lh/lb evidence, rejected; r2 retained form: 93 differing lines, score 2,731, 828 / 864 bytes |
+| st14 `func_801059A8` | `unused[2]`, sp+0x28..0x37 covered by same-file `func_80104808`, frame 0x60 (r2: 0x58 without the local, 0x68 with `unused[4]`) | `bx7f9n48`, aramis-farm; `pf-674da1090870dd49` | 1,500 s / 1,759.72 s | 2,485 to 1,260 | FUNCTIONAL; best narrows computed brightness to short without supporting lh/lb evidence, rejected |
 | st17 `func_80111780` | `unused[2]` above v, sp+0x18..0x1F, covered by same-file `func_801144B4` | `by94x23q`, dl360; `pf-bef05b82d2a38be9` | 1,500 s / 1,561.36 s | 1,735 to 965 | FUNCTIONAL; best moves the packet[4] store earlier; no match or clarity gain, existing order retained |
 
 One earlier `func_80051F08` attempt was interrupted by reboot. Counting that
@@ -71,17 +71,19 @@ unsigned values before the signed interpretation. Its source comment cites
 the address-resolved 64-line measurement above instead of 48 lines.
 
 For st14 `func_801059A8`, same-file sibling `func_80104808` has no stack
-access below sp+0x48, covering the target's gap sp+0x28..0x37. Nevertheless,
-the requested `s32 unused[4]` probe compiled to `addiu sp,sp,-0x68`, rather
-than the target's `addiu sp,sp,-0x60`. It had 93 differing lines, score 2,731,
-and 828 / 864 built / expected bytes. Following the r2 brief's fallback,
-the unused local and its frame claim were removed. The retained no-local
-form compiles to `addiu sp,sp,-0x58`, also 93 differing lines, score 2,731,
-and 828 / 864 bytes; it remains FUNCTIONAL. These measurements supersede
-the st14 r1 row in the linked-measurement table above; the search figures
-remain historical. Both probes used
+access below sp+0x48, covering the target's gap sp+0x28..0x37. The r2
+`s32 unused[4]` probe gave a 0x68 frame and no local gave 0x58; both had
+93 differing lines, score 2,731, and 828 / 864 built / expected bytes.
+These measurements show that the original `unused[2]` was right and the
+r1 review's frame arithmetic was wrong. The local was restored in r3:
+8 bytes of locals give `addiu sp,sp,-0x60`, 71 differing lines, score 2,561,
+and 828 / 864 bytes, confirming the st14 r1 linked-measurement row above.
+The function remains FUNCTIONAL and the search figures remain historical.
+The r2 probes and r3 confirmation used
 `tools/diff.py func_801059A8 --unit st14/text_801011D4 --nonmatching`, with
 address resolution and the configured compiler unchanged.
 
 R2 evidence is local and ignored under `/tmp/mml-m7-frc3-r2/`; the final
 revision and check results are in `.team/m7-frc3-r2-report.md`.
+R3 restoration evidence is under `/tmp/mml-m7-frc3-r3/`; its final revision
+and check results are in `.team/m7-frc3-r3-report.md`.
