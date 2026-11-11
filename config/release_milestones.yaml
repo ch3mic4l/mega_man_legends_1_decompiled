@@ -1,0 +1,1471 @@
+# Expected facts: docs/pc-playthrough.md Milestones. Input timings only; no cards/game data.
+# Probe at loop top: choose after documented transitions, when initialization has finished.
+version: 1
+limitations:
+- Rows 17 (Redux pictures), 18 (listening) and keyboard/window row 19 require human
+  or separate comparison acceptance.
+- Row 15 proves overlay loading/running, not playable spawns. Stage 31 is outside
+  the game table.
+- Pass probes run at loop top; stage/window can switch before player setup. Positions
+  use +/-16 world units, while documented stage/flags/HP are exact.
+milestones:
+- id: boot-title
+  milestone: 1
+  start: new_game
+  frames: 300
+  evidence: docs/pc-playthrough.md, Milestones row 1
+  checks:
+  - facts:
+      stage: 1
+      win: 20
+    evidence: docs/pc-playthrough.md, Milestones row 1
+    pass: 300
+- id: menu-options-cancel
+  milestone: 2
+  start: new_game
+  frames: 4300
+  evidence: docs/pc-playthrough.md, Milestones row 2
+  press_file: config/pc_r5_bgm.press
+  checks:
+  - pass: 4000
+    facts:
+      win: 20
+      title: 4
+    evidence: 'docs/pc-playthrough.md, Milestones row 2; src/main/game.c Title_menu_step:
+      kind 4 menu, kind 6 Options'
+  - pass: 4100
+    facts:
+      win: 20
+      title: 6
+    evidence: docs/pc-playthrough.md, Milestones row 2
+  - pass: 4300
+    facts:
+      win: 20
+      title: 4
+    evidence: docs/pc-playthrough.md, Milestones row 2
+  press_count: 9
+- id: first-ruin
+  milestone: 3
+  start: new_game
+  frames: 5000
+  evidence: docs/pc-playthrough.md, Milestones row 3
+  press_file: config/pc_r5_bgm.press
+  checks:
+  - facts:
+      stage: 0
+      win: 19
+      area: 1
+      hp: 80
+      x:
+      - 2806
+      - 2838
+      y:
+      - -17
+      - 15
+      z:
+      - -4849
+      - -4817
+    evidence: docs/pc-playthrough.md, Milestones row 3
+    pass: 5000
+  press_count: 11
+- id: tutorial-question
+  milestone: 4
+  start: new_game
+  frames: 4400
+  evidence: docs/pc-playthrough.md, Milestones row 4
+  press_file: config/pc_play_area2.press
+  checks:
+  - pass: 781
+    facts:
+      msg:
+      - 1
+      - 31
+      ask: 0
+    evidence: docs/pc-playthrough.md, Milestones row 4
+  - pass: 1351
+    facts:
+      msg:
+      - 1
+      - 31
+      ask:
+      - 1
+      - 31
+      sel: 1
+    evidence: docs/pc-playthrough.md, Milestones row 4
+  - pass: 1400
+    facts:
+      msg: 0
+      ask: 0
+      hp: 80
+    evidence: docs/pc-playthrough.md, Milestones row 4
+  - pass: 4400
+    facts:
+      stage: 0
+      area: 2
+      hp: 70
+    evidence: docs/pc-playthrough.md, Milestones row 9
+- id: pause-return
+  milestone: 5
+  start: new_game
+  frames: 10800
+  evidence: docs/pc-playthrough.md, Milestones row 5
+  press_file: config/pc_r5_bgm.press
+  checks:
+  - pass: 10500
+    facts:
+      gmode: 4
+      hp: 80
+    evidence: docs/pc-playthrough.md, Milestones row 5; src/main/game.c state 4 pause
+  - pass: 10800
+    facts:
+      gmode: 3
+      hp: 80
+      x:
+      - 2806
+      - 2838
+      y:
+      - -17
+      - 15
+      z:
+      - -4849
+      - -4817
+    evidence: docs/pc-playthrough.md, Milestones row 5
+  press_count: 13
+- id: reset-attract-second-game
+  milestone: 6
+  start: new_game
+  frames: 40000
+  evidence: docs/pc-playthrough.md, Milestones row 6
+  press_file: config/pc_r5_bgm.press
+  checks:
+  - pass: 12110
+    facts:
+      stage: 7
+      win: 26
+    evidence: docs/pc-playthrough.md, Milestones row 6
+  - pass: 14725
+    facts:
+      stage: 1
+      win: 20
+    evidence: docs/pc-playthrough.md, Milestones row 6
+  - pass: 40000
+    facts:
+      stage: 0
+      win: 19
+      area: 1
+      hp: 80
+      x:
+      - 2806
+      - 2838
+      y:
+      - -17
+      - 15
+      z:
+      - -4849
+      - -4817
+    evidence: docs/pc-playthrough.md, Milestones row 6
+- id: first-fights
+  milestone: 7
+  start: new_game
+  frames: 4400
+  evidence: docs/pc-playthrough.md, Milestones row 7
+  press_file: config/pc_play_area2.press
+  checks:
+  - pass: 1400
+    facts:
+      hp: 80
+      fire: 1
+    evidence: docs/pc-playthrough.md, Milestones row 7
+  - pass: 3100
+    facts:
+      lock: 1
+      fire: 1
+    evidence: docs/pc-playthrough.md, Milestones row 7
+  - pass: 4400
+    facts:
+      stage: 0
+      area: 2
+      hp: 70
+    evidence: docs/pc-playthrough.md, Milestones row 7
+- id: two-local-doors
+  milestone: 8
+  start: new_game
+  frames: 4400
+  evidence: docs/pc-playthrough.md, Milestones row 8
+  press_file: config/pc_play_area2.press
+  checks:
+  - pass: 2820
+    facts:
+      stage: 0
+      area: 1
+      z:
+      - -9471
+      - -8449
+    evidence: docs/pc-playthrough.md, Milestones row 8; crossed z -9472
+  - pass: 2920
+    facts:
+      stage: 0
+      area: 1
+      z:
+      - -8447
+      - -7800
+    evidence: docs/pc-playthrough.md, Milestones row 8; crossed z -8448
+  - pass: 4400
+    facts:
+      stage: 0
+      area: 2
+    evidence: docs/pc-playthrough.md, Milestones row 9
+- id: transfer-area2
+  milestone: 9
+  start: new_game
+  frames: 4400
+  evidence: docs/pc-playthrough.md, Milestones row 9
+  press_file: config/pc_play_area2.press
+  checks:
+  - pass: 3900
+    facts:
+      gmode: 2
+      z: 6272
+    evidence: docs/pc-playthrough.md, Milestones row 9
+  - pass: 4350
+    facts:
+      stage: 0
+      area: 2
+    evidence: docs/pc-playthrough.md, Milestones row 9
+  - pass: 4400
+    facts:
+      stage: 0
+      area: 2
+      hp: 70
+    evidence: docs/pc-playthrough.md, Milestones row 9
+- id: area2-barrier
+  milestone: 10
+  start: new_game
+  frames: 6560
+  evidence: docs/pc-playthrough.md, Milestones row 10
+  press_file: config/pc_play_area2_barrier.press
+  checks:
+  - facts:
+      stage: 0
+      win: 19
+      area: 2
+      hp: 70
+      x:
+      - -75
+      - -43
+      y:
+      - -401
+      - -369
+      z:
+      - 14527
+      - 14559
+    evidence: docs/pc-playthrough.md, Milestones row 10
+    pass: 6560
+- id: pillars-area3
+  milestone: 10
+  start: new_game
+  frames: 9850
+  evidence: docs/pc-playthrough.md, Milestones row 10
+  press_file: config/pc_play_area3.press
+  checks:
+  - facts:
+      stage: 0
+      win: 19
+      area: 3
+      hp: 70
+      x:
+      - -272
+      - -240
+      y:
+      - -401
+      - -369
+      z:
+      - -1648
+      - -1616
+      flag608: 1
+      flag609: 1
+    evidence: docs/pc-playthrough.md, Milestones row 10
+    pass: 9850
+- id: boss-kattelox
+  milestone: 11
+  start: new_game
+  frames: 26500
+  evidence: docs/pc-playthrough.md, Milestones row 11
+  press_file: config/pc_play_kattelox.press
+  checks:
+  - pass: 14200
+    facts:
+      stage: 0
+      area: 3
+      hp: 70
+      flag606: 1
+    evidence: docs/pc-playthrough.md, Milestones row 11; flag after boss-death animation,
+      before func_80102058 clears it for area 4
+  - pass: 18000
+    facts:
+      stage: 2
+      win: 21
+    evidence: docs/pc-playthrough.md, Milestones row 11
+  - pass: 26500
+    facts:
+      stage: 3
+      win: 22
+      area: 1
+      hp: 80
+      x:
+      - -4591
+      - -4559
+      y:
+      - -17
+      - 15
+      z:
+      - 1407
+      - 1439
+    evidence: docs/pc-playthrough.md, Milestones row 11
+- id: citygate-locked
+  milestone: 11
+  start: new_game
+  frames: 32031
+  evidence: docs/pc-playthrough.md, Milestones row 11
+  press_file: config/pc_play_citygate.press
+  checks:
+  - facts:
+      stage: 3
+      win: 22
+      area: 2
+      hp: 80
+      x:
+      - 6161
+      - 6193
+      y:
+      - -17
+      - 15
+      z:
+      - 24655
+      - 24687
+      flag4: 1
+      flag605: 1
+      flag7e1: 1
+    evidence: docs/pc-playthrough.md, Milestones row 11
+    pass: 32031
+- id: cave-stage12
+  milestone: 11
+  start: new_game
+  frames: 29780
+  evidence: docs/pc-playthrough.md, Milestones row 11
+  press_file: config/pc_play_stage12.press
+  checks:
+  - facts:
+      stage: 12
+      win: 31
+      hp: 80
+      x:
+      - -6928
+      - -6896
+      y:
+      - -17
+      - 15
+      z:
+      - 8560
+      - 8592
+    evidence: docs/pc-playthrough.md, Milestones row 11
+    pass: 29780
+- id: story-gate-stage4
+  milestone: 11
+  start: new_game
+  frames: 34250
+  evidence: docs/pc-playthrough.md, Milestones row 11
+  press_file: config/pc_play_stage4.press
+  checks:
+  - facts:
+      stage: 4
+      win: 23
+      area: 0
+      hp: 80
+      x:
+      - -3600
+      - -3568
+      y:
+      - -17
+      - 15
+      z:
+      - 8688
+      - 8720
+      flag0: 1
+    evidence: docs/pc-playthrough.md, Milestones row 11
+    pass: 34250
+- id: long-play
+  milestone: 12
+  start: new_game
+  frames: 483262
+  evidence: docs/pc-playthrough.md, Milestones row 12
+  checks:
+  - facts:
+      stage: 0
+      area: 1
+      hp: 80
+      x:
+      - -177
+      - -145
+      z:
+      - -9423
+      - -9391
+    evidence: docs/pc-playthrough.md, Milestones row 12
+    pass: 483262
+  press_files:
+  - config/release_inputs/jev58-0.press
+  - config/release_inputs/jev58-1.press
+  - config/release_inputs/jev58-2.press
+  - config/release_inputs/jev58-3.press
+  - config/release_inputs/jev58-4.press
+  input_sha256: 9c972f86a87f0a7977a018cfdaef161befb489ea5500a463ed715726a14ee539
+- id: death-gameover-title
+  milestone: 13
+  start: new_game
+  frames: 9000
+  evidence: docs/pc-playthrough.md, Milestones row 13
+  press_file: config/pc_play_death.press
+  checks:
+  - pass: 2195
+    facts:
+      hp: 0
+    evidence: docs/pc-playthrough.md, Milestones row 13
+  - pass: 2797
+    facts:
+      gmode: 9
+      step: 6
+    evidence: docs/pc-playthrough.md, Milestones row 13
+  - pass: 3840
+    facts:
+      stage: 7
+      win: 26
+    evidence: docs/pc-playthrough.md, Milestones row 13
+  - pass: 9000
+    facts:
+      stage: 1
+      win: 20
+    evidence: docs/pc-playthrough.md, Milestones row 13
+- id: stage00-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: &id001
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 0
+- id: stage00-continue
+  milestone: 14
+  start: stage00-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 14; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks:
+  - pass: 20000
+    facts:
+      stage: 0
+      area: 1
+      hp: 80
+    evidence: docs/pc-playthrough.md Milestones rows 14/15; tools/pc/ssweep.sh Continue
+      stage-0 card
+  presses: &id002
+  - cd:9+400 START
+  - cd:9+700 DOWN
+  - cd:9+800 CROSS
+  - cd:9+1100 CROSS
+  - cd:9+1300 CROSS
+  - cd:9+1500 CROSS
+  windows:
+  - 19
+- id: stage01-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 1
+- id: stage01-continue
+  milestone: 15
+  start: stage01-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 20
+- id: stage02-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 2
+- id: stage02-continue
+  milestone: 15
+  start: stage02-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 21
+- id: stage03-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 3
+- id: stage03-continue
+  milestone: 15
+  start: stage03-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 22
+- id: stage04-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 4
+- id: stage04-continue
+  milestone: 15
+  start: stage04-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 23
+- id: stage05-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 5
+- id: stage05-continue
+  milestone: 15
+  start: stage05-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 24
+- id: stage06-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 6
+- id: stage06-continue
+  milestone: 15
+  start: stage06-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 25
+- id: stage07-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 7
+- id: stage07-continue
+  milestone: 15
+  start: stage07-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 26
+- id: stage08-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 8
+- id: stage08-continue
+  milestone: 15
+  start: stage08-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 27
+- id: stage09-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 9
+- id: stage09-continue
+  milestone: 15
+  start: stage09-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 28
+- id: stage10-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 10
+- id: stage10-continue
+  milestone: 15
+  start: stage10-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 29
+- id: stage11-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 11
+- id: stage11-continue
+  milestone: 15
+  start: stage11-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 30
+- id: stage12-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 12
+- id: stage12-continue
+  milestone: 15
+  start: stage12-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 31
+- id: stage13-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 13
+- id: stage13-continue
+  milestone: 15
+  start: stage13-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 32
+- id: stage14-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 14
+- id: stage14-continue
+  milestone: 15
+  start: stage14-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 33
+- id: stage15-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 15
+- id: stage15-continue
+  milestone: 15
+  start: stage15-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 34
+- id: stage16-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 16
+- id: stage16-continue
+  milestone: 15
+  start: stage16-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 35
+- id: stage17-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 17
+- id: stage17-continue
+  milestone: 15
+  start: stage17-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 36
+- id: stage18-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 18
+    entry: 0
+- id: stage18-continue
+  milestone: 15
+  start: stage18-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 37
+- id: stage19-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 19
+- id: stage19-continue
+  milestone: 15
+  start: stage19-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 38
+- id: stage20-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 20
+- id: stage20-continue
+  milestone: 15
+  start: stage20-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 39
+- id: stage21-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 21
+- id: stage21-continue
+  milestone: 15
+  start: stage21-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 40
+- id: stage22-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 22
+- id: stage22-continue
+  milestone: 15
+  start: stage22-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 41
+- id: stage23-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 23
+- id: stage23-continue
+  milestone: 15
+  start: stage23-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 42
+- id: stage24-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 24
+- id: stage24-continue
+  milestone: 15
+  start: stage24-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 43
+- id: stage25-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 25
+- id: stage25-continue
+  milestone: 15
+  start: stage25-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 44
+- id: stage26-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 26
+- id: stage26-continue
+  milestone: 15
+  start: stage26-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 45
+- id: stage27-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 27
+- id: stage27-continue
+  milestone: 15
+  start: stage27-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 46
+- id: stage28-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 28
+- id: stage28-continue
+  milestone: 15
+  start: stage28-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 47
+- id: stage29-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 29
+- id: stage29-continue
+  milestone: 15
+  start: stage29-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 48
+- id: stage30-card
+  milestone: 15
+  start: new_game
+  frames: 8000
+  evidence: docs/pc-playthrough.md, Milestones row 15
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh: New
+      Game save at 8000'
+  presses: *id001
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 30
+- id: stage30-continue
+  milestone: 15
+  start: stage30-card
+  frames: 20000
+  evidence: docs/pc-playthrough.md, Milestones row 15; tools/pc/ssweep.sh (load window,
+    then reach 20000; stages may transition again)
+  checks: []
+  presses: *id002
+  windows:
+  - 49
+- id: support-card
+  milestone: 16
+  start: new_game
+  frames: 26560
+  evidence: docs/pc-playthrough.md, Milestones row 16
+  press_file: config/pc_play_citygate.press
+  checks:
+  - pass: 26550
+    facts:
+      stage: 3
+      hp: 80
+    evidence: docs/pc-playthrough.md, Milestones row 16
+  press_count: 1915
+  card:
+    generate: true
+    at: 26560
+    files: 1
+    entry: 1
+    pos: -3306,-1,1664,1024
+    car: 3,1
+- id: support-save2
+  milestone: 16
+  start: support-card
+  frames: 12500
+  evidence: docs/pc-playthrough.md, Milestones row 16
+  press_file: config/pc_play_savepoint.press
+  checks:
+  - facts:
+      stage: 3
+      area: 1
+      hp: 80
+      flag1a: 1
+      x:
+      - -3120
+      - -3088
+      y:
+      - -17
+      - 15
+      z:
+      - 1648
+      - 1680
+    evidence: docs/pc-playthrough.md, Milestones row 16
+    pass: 12500
+  card:
+    files: 2
+- id: support-continue-save3
+  milestone: 16
+  start: support-save2
+  frames: 15000
+  evidence: docs/pc-playthrough.md, Milestones row 16
+  press_file: config/pc_play_savepoint_load.press
+  checks:
+  - pass: 6000
+    facts:
+      stage: 3
+      area: 1
+      hp: 80
+      flag1a: 1
+      x:
+      - -3120
+      - -3088
+      y:
+      - -17
+      - 15
+      z:
+      - 1648
+      - 1680
+    evidence: docs/pc-playthrough.md, Milestones row 16
+  - pass: 15000
+    facts:
+      stage: 3
+      area: 1
+      hp: 80
+      flag1a: 1
+      x:
+      - -3120
+      - -3088
+      y:
+      - -17
+      - 15
+      z:
+      - 1648
+      - 1680
+    evidence: docs/pc-playthrough.md, Milestones row 16
+  card:
+    files: 3
+- id: city-shop-northgate
+  milestone: 19
+  start: new_game
+  frames: 36540
+  evidence: docs/pc-playthrough.md, Milestones row 19
+  press_file: config/pc_play_city_northgate.press
+  checks:
+  - facts:
+      stage: 4
+      win: 23
+      area: 0
+      hp: 80
+      x:
+      - -3592
+      - -3560
+      y:
+      - -17
+      - 15
+      z:
+      - 2961
+      - 2993
+    evidence: docs/pc-playthrough.md, Milestones row 19
+    pass: 36540
