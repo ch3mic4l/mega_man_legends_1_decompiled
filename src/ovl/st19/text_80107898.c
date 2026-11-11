@@ -1220,7 +1220,7 @@ extern u8 D_80118065[11]; /* the odd bytes of D_80118064 */
  * (func_800341BC) and probes for hits (func_80049C24); a hit advances its state. */
 void func_80109D78(StgRec *rec) {
     s32 res;
-    u32 idx;
+    s32 idx;
     u32 bits;
     /* Widening `count`: u8 -> u32: formlint 19 differing lines, size 616 -> 608 B. */
     /* Widening `count`: u8 -> s32: formlint 18 differing lines, size 616 -> 612 B. */
