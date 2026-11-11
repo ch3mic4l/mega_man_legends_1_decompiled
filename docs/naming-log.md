@@ -6319,3 +6319,13 @@ spawns it) is not known, so `func_` stays.
 | function | unit | comment | locals | new names |
 | --- | --- | --- | --- | --- |
 | `func_80105578` | `st14/text_801011D4.c` | new (3 lines) + NEEDED figures | kept | none |
+
+## m7-h1hdr1 r2
+
+st00 `func_801078B8` went MATCHING (the +0x107 store is now the H1 field `f107`). Its naming pass: one comment line names the slot flag;
+the locals (`grp`, `child`, `life`, `height`) were already readable. **Not renamed**: like the m7-f15ca2 rows, it is the set-up of a stage
+object whose kind the code does not show.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_801078B8` | `ovl/st00/text_80106B10.c` | kept, one line added (`f107 = -1` in the f03 branch) | none (`obj`, `grp`, `child`, `life`, `height`) | none |
