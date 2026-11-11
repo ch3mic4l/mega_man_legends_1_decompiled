@@ -659,7 +659,7 @@ u8 *func_80031418(void);
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     u8 *rec;
     u8 *table;
-    u8 *row_ptr;
+    u8 *row_entries;
     u8 *entry;
     u32 row_count;
     s32 row_idx;
@@ -696,9 +696,9 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
         do {
             *(&table[row_idx & 0xFF] + 4) = 7; /* PS1-layout; codegen: the index added to the base first gives the target's addu operand order; NEEDED (formlint): without the mask, 13 differing lines */
             entry_idx = 0;
-            row_ptr = table + (((row_idx & 0xFF) << 7) + 0x14); /* PS1-layout; NEEDED (formlint): without the mask, 21 differing lines */
+            row_entries = table + (((row_idx & 0xFF) << 7) + 0x14); /* PS1-layout; NEEDED (formlint): without the mask, 21 differing lines */
             do {
-                entry = row_ptr + ((entry_idx & 0xFF) << 4); /* PS1-layout; NEEDED (formlint): without the mask, 5 differing lines, size 324 -> 320 B */
+                entry = row_entries + ((entry_idx & 0xFF) << 4); /* PS1-layout; NEEDED (formlint): without the mask, 5 differing lines, size 324 -> 320 B */
                 entry_idx += 1;
                 *(s32 *)entry = first_word; /* PS1-layout */
                 entry[4] = 0;

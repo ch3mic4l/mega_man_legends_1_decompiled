@@ -2724,3 +2724,5 @@ add rows of the table above here.
 | `st13 0x8010FD0C` | `func_8010FD0C` | func | kept (m7-frc2): forward drift along the +0x354 heading word, then on the animation's end an effect plus mode 7, or the fAC choice by sub flags mask 0x08; the object is unknown. Its twins st09 `func_8010F1B8` and st1a `func_8010F3E0` (other lanes' files) take one name together later. Locals `r`, `sub`, `fx`. |
 | `st1a 0x80122A24` | `func_80122A24` | func | kept (m7-frc2, MATCHING now): the fade, the three or five heading effects toward the player and the countdown packed into the fB4 colour word; the object kind is unknown (the m7-swfixst1a proposal was dropped in review). Locals `heading`, `effect_count`, `effect_index`, `effect`. |
 | `st0d 0x80108468` | `Stg_rowtab_create` | func | kept (m7-frc2, MATCHING now; the name and the long comment stand). Locals already readable. |
+
+| `st0a 0x80108334`, `st17 0x80101A14` | `Stg_rowtab_create` | func | kept (m7-rul111a r1, Carry Q1 MATCHING family); behaviour and existing long comments stand; `row_entries` names the current row's group of eight entries. See [naming audit](naming-log.md#m7-rul111a-r1). |
