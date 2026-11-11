@@ -1042,8 +1042,9 @@ void func_80101DB4(ObjHdr *h) {
     func_80101D4C((StgRec *)h);
 }
 
-/* Initialises a record: calls func_8002F9C4, writes the f158/f15C constants, calls func_800322A8(rec, 0, 0), sets the pad of the six f180
- * entries to 0x4210 (bit 15 on entry 3), clears f0E/f0F and advances f08. */
+/* Init step of the spinning object func_80101FA4 (run while f08 == 0): the model (func_8002F9C4), scale constants in f158/f15C,
+ * func_800322A8(rec, 0, 0), the grey 0x4210 in the pad of the six f180 entries (mask 0x8000 on entry 3), clears the spin angle
+ * f0E/f0F and advances f08. The object kind is unknown, so the name stays. */
 void func_80101DF8(StgRec *rec) {
     s32 i;
 

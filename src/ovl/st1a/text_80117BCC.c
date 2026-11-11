@@ -838,16 +838,14 @@ static inline void Foe_set_tint(StgRec *rec, u16 c) {
     }
 }
 
-/* Initialises a foe record: sets bit 1 of f00, calls func_8002F9C4, sets the pad halfwords of the 16 vectors from 0x180 to 0x4210 and
- * clears fields of the record and of the block at +0x440 (f00 = 0x26, f7A = -1). Four times it calls func_80031518 and stores the result in
- * f58/f5C/f60/f64 of the block; when it is non-null it sets *e = 1, f02 = 0x34, fC = the record's f01, fD = 5/0xA/6/0xB and bit 5 of f06.
- * It sets f6E/fB0/fB2 to byte 8 of the entry D_8009884C[f02] shifted left 7, fills D_80139738 with f6E/10 times 9, 6, 4 and 1 followed by
- * -1 and stores its address in the block's f74, sets f08 = 1 and f09 = 0, and calls func_800322A8(rec, 0, 0), Hud_row_take(rec, 0, 0, 0x81,
- * 0x805058) and func_80119714. */
+/* Set-up of a foe record: f00 mask 0x02, the model (func_8002F9C4) and scale, the grey tint 0x4210 on the 16 vectors from 0x180, and
+ * clears of the record and its block at +0x440. Takes four effect objects (func_80031518) into the block, hit points from byte 8 of
+ * D_8009884C[f02] (<< 7) into f6E/fB0/fB2 and their 90/60/40/10 % thresholds into D_80139738 (block f74); sets f08 = 1, then calls
+ * func_800322A8, Hud_row_take and func_80119714. The caller is not in C yet; the foe kind is unknown, so the name stays. */
 void func_80119320(StgRec *rec) {
-    StgFoeInit *s = (StgFoeInit *)((u8 *)rec + 0x440); /* PS1-layout */
-    u8 *e;
-    s32 hp;
+    StgFoeInit *blk = (StgFoeInit *)((u8 *)rec + 0x440); /* PS1-layout */
+    u8 *effect;
+    s32 hit_points;
 
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
@@ -860,82 +858,82 @@ void func_80119320(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
     STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
-    s->f00 = 0x26;
-    s->f04 = 0;
-    s->f08 = 0;
-    s->f18 = 0;
-    s->f1C = 0;
-    func_80036478((u8 *)s + 0x28 /* PS1-layout */, 0, -0x60);
-    s->fC = 0;
-    s->f52 = 0;
-    s->f53 = 0;
-    s->f54 = 0;
-    s->f70 = 0;
-    s->f72 = 0;
-    s->f73 = 0;
-    s->f7A = -1;
-    s->f78 = 0;
-    s->f7E = 0;
-    s->f7C = 0;
-    s->f7D = 0;
-    s->f7F = 0;
-    e = func_80031518();
-    s->f58 = PS1_A(e);
-    if (e != NULL) {
-        *e = 1;
-        /* s->f58 read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
-        PS1_P(StgFoeEff, s->f58)->f02 = 0x34;
-        PS1_P(StgFoeEff, s->f58)->fC = rec->f01;
-        PS1_P(StgFoeEff, s->f58)->fD = 5;
+    blk->f00 = 0x26;
+    blk->f04 = 0;
+    blk->f08 = 0;
+    blk->f18 = 0;
+    blk->f1C = 0;
+    func_80036478((u8 *)blk + 0x28 /* PS1-layout */, 0, -0x60);
+    blk->fC = 0;
+    blk->f52 = 0;
+    blk->f53 = 0;
+    blk->f54 = 0;
+    blk->f70 = 0;
+    blk->f72 = 0;
+    blk->f73 = 0;
+    blk->f7A = -1;
+    blk->f78 = 0;
+    blk->f7E = 0;
+    blk->f7C = 0;
+    blk->f7D = 0;
+    blk->f7F = 0;
+    effect = func_80031518();
+    blk->f58 = PS1_A(effect);
+    if (effect != NULL) {
+        *effect = 1;
+        /* blk->f58 read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
+        PS1_P(StgFoeEff, blk->f58)->f02 = 0x34;
+        PS1_P(StgFoeEff, blk->f58)->fC = rec->f01;
+        PS1_P(StgFoeEff, blk->f58)->fD = 5;
         *(s8 *)((u8 *)rec + 0x10F) = -1; /* PS1-layout */
-        PS1_P(StgFoeEff, s->f58)->f06 |= 0x20;
+        PS1_P(StgFoeEff, blk->f58)->f06 |= 0x20;
     }
-    e = func_80031518();
-    s->f5C = PS1_A(e);
-    if (e != NULL) {
-        *e = 1;
-        /* s->f5C read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
-        PS1_P(StgFoeEff, s->f5C)->f02 = 0x34;
-        PS1_P(StgFoeEff, s->f5C)->fC = rec->f01;
-        PS1_P(StgFoeEff, s->f5C)->fD = 0xA;
+    effect = func_80031518();
+    blk->f5C = PS1_A(effect);
+    if (effect != NULL) {
+        *effect = 1;
+        /* blk->f5C read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
+        PS1_P(StgFoeEff, blk->f5C)->f02 = 0x34;
+        PS1_P(StgFoeEff, blk->f5C)->fC = rec->f01;
+        PS1_P(StgFoeEff, blk->f5C)->fD = 0xA;
         *(s8 *)((u8 *)rec + 0x123) = -1; /* PS1-layout */
-        PS1_P(StgFoeEff, s->f5C)->f06 |= 0x20;
+        PS1_P(StgFoeEff, blk->f5C)->f06 |= 0x20;
     }
-    e = func_80031518();
-    s->f60 = PS1_A(e);
-    if (e != NULL) {
-        *e = 1;
-        /* s->f60 read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
-        PS1_P(StgFoeEff, s->f60)->f02 = 0x34;
-        PS1_P(StgFoeEff, s->f60)->fC = rec->f01;
-        PS1_P(StgFoeEff, s->f60)->fD = 6;
+    effect = func_80031518();
+    blk->f60 = PS1_A(effect);
+    if (effect != NULL) {
+        *effect = 1;
+        /* blk->f60 read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
+        PS1_P(StgFoeEff, blk->f60)->f02 = 0x34;
+        PS1_P(StgFoeEff, blk->f60)->fC = rec->f01;
+        PS1_P(StgFoeEff, blk->f60)->fD = 6;
         *(s8 *)((u8 *)rec + 0x113) = -1; /* PS1-layout */
-        PS1_P(StgFoeEff, s->f60)->f06 |= 0x20;
+        PS1_P(StgFoeEff, blk->f60)->f06 |= 0x20;
     }
-    e = func_80031518();
-    s->f64 = PS1_A(e);
-    if (e != NULL) {
-        *e = 1;
-        /* s->f64 read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
-        PS1_P(StgFoeEff, s->f64)->f02 = 0x34;
-        PS1_P(StgFoeEff, s->f64)->fC = rec->f01;
-        PS1_P(StgFoeEff, s->f64)->fD = 0xB;
+    effect = func_80031518();
+    blk->f64 = PS1_A(effect);
+    if (effect != NULL) {
+        *effect = 1;
+        /* blk->f64 read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
+        PS1_P(StgFoeEff, blk->f64)->f02 = 0x34;
+        PS1_P(StgFoeEff, blk->f64)->fC = rec->f01;
+        PS1_P(StgFoeEff, blk->f64)->fD = 0xB;
         *(s8 *)((u8 *)rec + 0x127) = -1; /* PS1-layout */
-        PS1_P(StgFoeEff, s->f64)->f06 |= 0x20;
+        PS1_P(StgFoeEff, blk->f64)->f06 |= 0x20;
     }
-    hp = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[8] << 7; /* PS1-layout: entry of the table, byte +8 */
-    rec->f6E = hp;
+    hit_points = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[8] << 7; /* PS1-layout: entry of the table, byte +8 */
+    rec->f6E = hit_points;
     rec->f78 = 0;
     rec->f10 = 0;
-    rec->fB0 = hp;
-    rec->fB2 = hp;
+    rec->fB0 = hit_points;
+    rec->fB2 = hit_points;
     /* rec->f6E read again for each threshold: cached in a local, 75 differing lines (1012 -> 884 B) */
     D_80139738[0] = rec->f6E / 10 * 9;
     D_80139738[1] = rec->f6E / 10 * 6;
     D_80139738[2] = rec->f6E / 10 * 4;
     D_80139738[3] = rec->f6E / 10;
     D_80139738[4] = -1;
-    s->f74 = PS1_A(D_80139738);
+    blk->f74 = PS1_A(D_80139738);
     rec->f08 = 1;
     rec->f09 = 0;
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);

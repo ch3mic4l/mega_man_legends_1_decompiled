@@ -6291,3 +6291,14 @@ spawns it) is not known, so `func_` stays.
 | function | unit | comment | locals | new names |
 | --- | --- | --- | --- | --- |
 | `func_80105578` | `st14/text_801011D4.c` | new (3 lines) + NEEDED figures | kept | none |
+
+## m7-smb1 r1
+
+st15 `func_80101DF8` and st1a `func_80119320` went MATCHING (smstudy1 batch B, P1: the pair macros replace the cast stores). Their naming
+pass: short comments, readable locals. **Not renamed**: neither object kind is known (st15's is the Y-spinning object `func_80101FA4`,
+st1a's a foe with a HUD row and hit-point thresholds), so `func_` stays; `D_8009884C` and `D_80139738` keep their names too.
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80101DF8` | `st15/text.c` | rewritten (3 lines) | kept (`rec`, `i`, `bright`) | none |
+| `func_80119320` | `st1a/text_80117BCC.c` | rewritten (4 lines) + NEEDED figures kept | `s` → `blk`, `e` → `effect`, `hp` → `hit_points` | none |
