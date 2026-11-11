@@ -32,3 +32,28 @@ no ruling covers (question below). Figures are `tools/diff.py --nonmatching` on 
   so `check_tools` passes and the job dies on the node in about a second (`func_800137D4`, job `az8blt0r`: `pfjob rc=1 secs=1`; the farm
   copy `/farm/home/chris/mml` has no `tools/extern_absolute.py`). Every farm permuter run of a `game.c` function fails until the manifest
   names the file and `permfarm.sh cluster-setup` copies it.
+
+## m7-cgen1b r2 (review fixes)
+
+Base `5da1faf77` (no master merge). No other open branch (farmhits, lane3, lane4, swfix, lane6) changes `game_80037534.c` or
+`game_8002D004.c`.
+
+- **`func_80039A60`, typed externs (P1).** `D_800A3958` and `D_8009A478` are now one `extern CameraWork D_800A3958, D_8009A478;`
+  (`CameraWork` and `Vec16` moved ahead of their first user). Sizes: `D_800A3958` starts the 0xE4-byte camera block (splat cuts it into
+  field symbols, all inside 0xE4); `D_8009A478` is 0x120 bytes of bss up to `D_8009A598`, and only `func_80039A60` uses it, as this
+  record. `CameraWork` holds no pointer type (the target object's address at +0xE0 sits in a `u8` pad), so C8 needs no native
+  definition. The copies are plain assignments (`D_8009A478 = D_800A3958;` and back). The `CameraWork *camera = &D_800A3958;` users
+  (`func_800394AC`, `func_80039630`, FUNCTIONAL `func_8003A264`) lose their casts. The PS1-layout byte-offset macros of the FUNCTIONAL
+  camera functions and of MATCHING `func_800392CC` address `(u8 *)&D_800A3958` and are otherwise unchanged. No other file declares either
+  symbol. Result: `func_80039A60` MATCH; `make check` all 251 files byte-identical (`cd7c99923`). It stays MATCHING; its functest stays
+  removed.
+- **`func_8002D9A0`, `addPrimLen` (P2).** Both ordering-table sites are `addPrimLen(slot, rec, 9)` (`640f061a9`). The macro puts the length
+  first (`(9 << 24) | *slot`), so the FUNCTIONAL score moves from 121 / 7677 to 125 / 7712 lines / score (824 / 740 B, same size). The
+  stored words and their order are unchanged. Its functest passes (3,907 checks).
+- **`func_80067E6C` (r1 question 1), orchestrator ruling under the existing rules.** A word read or store over typed fields through a cast
+  or a flat word index is refused (11-03 cast word read, 11-04 cast word store), so the byte-identical flat-index form is not MATCHING.
+  It stays FUNCTIONAL with its functest; no user question.
+
+Found work: `func_800394AC` and `func_80039630` are MATCHING but still have registered functests (`src/pc/functest/func_800394AC.c`,
+`func_80039630.c`; `func_800394AC`'s comment says the test was kept on purpose). r2 changes only their cast. The rule now says a MATCHING
+function has no functest, so whether to drop them is the orchestrator's call.
