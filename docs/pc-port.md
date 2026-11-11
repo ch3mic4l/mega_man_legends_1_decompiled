@@ -2841,8 +2841,10 @@ depends on the carried fraction of the charges, which the RTPT charge of earlier
 unchanged. Charging the pass's time outside the threads (inphase2's sized next step) would not help: the 6-tick tail after `Cd_supervise` makes the
 margin smaller, not larger. **Acknowledged deviation** (inphase3 review fix, m7-cdflip1 r1): the user's decision of 2026-11-11 11:25
 (`docs/lane-rules.md`) keeps the 150-tick vblank (Redux 149.978 and psx-spx 150.43 disagree) and acknowledges Clozer's one-pass CD finish 11 until a
-real-console measurement exists; finish 24 has the same cause (the vblank period) and was before the user as inphase2's "CD finish 24 a pass early",
-so it is acknowledged on the same terms: PC 6136 against Redux 6137, `cd` 24 against 23 at pass 6137. Neither of inphase2's review's alternatives
+real-console measurement exists. Finish 24 has the same measured cause (76 vblanks at 150 instead of 149.978 ticks) and is acknowledged on the same
+terms by the orchestrator's explicit revision of that acceptance, "Orchestrator 2026-11-11 12:25, applying that vblank decision (m7-cdflip1 question 1)"
+(`docs/lane-rules.md`, under "User 2026-11-11 11:25"; master f4901034e): PC 6136 against Redux 6137, `cd` 24 against 23 at pass 6137; the RTPT charge
+stays and there is no runtime deferral. Neither of inphase2's review's alternatives
 fits that decision: at 150 ticks the finish falls in 6136 whenever the PC's spans are right (above), so holding it at 6137 would need spans
 that are wrong on both sides again, and deferring the RTPT charge would give back what it bought (P9 on Redux's pass, 57 of 58 tree edges,
 Clozer's 8156 split, A4 Clozer equal). Nothing is landed for it.
@@ -2924,7 +2926,7 @@ until enabled, so the function tests, `pc_cdtest` and `pc_gtetest` are unchanged
 - **The vblank period**: 150 ticks against Redux's 149.978 (564,398 cycles) and psx-spx's 150.43 (59.826 Hz); the three disagree, and the user kept 150.
   Its edges: Clozer's CD finish 11 one pass early (PC 5065 against 5066, `Game_work` from 5067; "Clozer's finish 11" above), Clozer's
   `rand_calls` from pass 5354, and finish 24 of cdlag2's script one pass early (6136 against 6137, `cd` 24 against 23 at 6137; "Finish 24"
-  above). A scratch 149.978-tick vblank closes all three (inphase1, inphase3; not landed).
+  above; acknowledged by "Orchestrator 2026-11-11 12:25" in `docs/lane-rules.md`). A scratch 149.978-tick vblank closes all three (inphase1, inphase3; not landed).
 - **The Seek bit**: the default follows **Redux** (no Seek bit; a read shows Read from its first response, as Redux's status reads), not psx-spx,
   whose "only ONE of these bits can be set at a time" gives Seek during a read's implicit seek. The drive model keeps psx-spx's bit
   (`pc_cd_set_seek_bit`, `docs/pc-cd.md`); `--cd-timing off` shows it. So the 2026-10-07 "kept on purpose" ruling of "Same-moment frames" now
