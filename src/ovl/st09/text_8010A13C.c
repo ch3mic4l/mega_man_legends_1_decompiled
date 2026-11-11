@@ -2015,7 +2015,7 @@ void func_8010DB84(StgRec *r) {
     if ((s8)r->f74 == 0) {
         v = func_80048E6C((u8 *)r);
         if (v != *(s16 *)((u8 *)r + 0x2E)) { /* PS1-layout */
-            if ((s8)r->pad75[0] == 0) {
+            if ((s8)r->f75 == 0) {
                 ((StgMove *)r)->pos = ((StgMove *)r)->pos2; /* PS1-layout */
                 ((StgMove *)r)->fix = ((StgMove *)r)->fix2; /* PS1-layout */
                 *(u32 *)((u8 *)r + 0x35C) |= 4; /* PS1-layout */
@@ -2391,8 +2391,8 @@ void func_8010E480(ObjHdr *obj) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
-    rec->pad75[0] = rec->f74;
-    *(u16 *)((u8 *)rec + 0x34A) = rand(); /* PS1-layout */
+    rec->f75 = rec->f74;
+    STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand());
     PS1_FN(StgFn, D_8011E0F0[rec->f08])(rec);
     s = (Stg09Eff *)((u8 *)rec + 0x348); /* PS1-layout */
     ((StgMove *)rec)->fix.x = (u32)(s32)rec->pos.x << 16;
@@ -2431,7 +2431,7 @@ drop_target:
         s->f18 = *(StgPos *)&rec->f180[0]; /* PS1-layout: the 8-byte vector at 0x180 */
         func_800341BC((u8 *)s + 0x18 /* PS1-layout */, 0x6E, 0, 0x8000, rec->f01, (u8 *)s + 0x20 /* PS1-layout */, s->f10 | 0x04880000, 0x800000, 0);
         if (s->flags & 2) {
-            s->f18.x = (u16)s->f18.x + ((rsin(rec->f56 + 0x800) * 0x64) >> 12);
+            s->f18.x = s->f18.x + ((rsin(rec->f56 + 0x800) * 0x64) >> 12);
             s->f18.z = (u16)s->f18.z + ((rcos(rec->f56 + 0x800) * 0x64) >> 12);
             func_800341BC((u8 *)s + 0x18 /* PS1-layout */, 0x50, 0, 0x8000, rec->f01, (u8 *)s + 0x30 /* PS1-layout */, s->f14 | 0x04880000, 0x800000, 0);
         }
