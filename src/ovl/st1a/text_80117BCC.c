@@ -844,7 +844,6 @@ static inline void Foe_set_tint(StgRec *rec, u16 c) {
  * It sets f6E/fB0/fB2 to byte 8 of the entry D_8009884C[f02] shifted left 7, fills D_80139738 with f6E/10 times 9, 6, 4 and 1 followed by
  * -1 and stores its address in the block's f74, sets f08 = 1 and f09 = 0, and calls func_800322A8(rec, 0, 0), Hud_row_take(rec, 0, 0, 0x81,
  * 0x805058) and func_80119714. */
-#ifdef NON_MATCHING
 void func_80119320(StgRec *rec) {
     StgFoeInit *s = (StgFoeInit *)((u8 *)rec + 0x440); /* PS1-layout */
     u8 *e;
@@ -853,15 +852,14 @@ void func_80119320(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: word over f15C and f15E; the halfword store of f15E below overlaps it, as the original has it; matching: this halfword store stays although the word store already clears those bits (removing it changes ten listing lines and shrinks the function by 4 bytes) */
-    rec->f15E = 0;
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
+    rec->f15E = 0; /* the original clears f15E again after the pair store (without it: ten listing lines differ, 4 bytes shorter) */
     Foe_set_tint(rec, 0x4210);
     rec->f54 = 0;
     rec->f58 = 0;
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: word over f64 and f66 */
-    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout: word over f44 and f46 */
-    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout: word over f48 and f4A */
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
     s->f00 = 0x26;
     s->f04 = 0;
     s->f08 = 0;
@@ -940,14 +938,11 @@ void func_80119320(StgRec *rec) {
     s->f74 = PS1_A(D_80139738);
     rec->f08 = 1;
     rec->f09 = 0;
-    ((StgStateHw *)rec)->state_f0B = 0; /* matching: the combined state/f0B halfword clear (two named byte clears change three listing lines and add 4 bytes) */
+    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     func_800322A8((u8 *)rec, 0, 0);
     Hud_row_take((u8 *)rec, 0, 0, 0x81, 0x805058);
     func_80119714(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80119320);
-#endif
 
 /* Per-tick update of a foe record: copies fAC to fAD and pos/fix/rot to pos2/fix2/rot2, sets the pad halfwords of the 16 vectors from 0x180
  * to 0x4210, stores rand() in f02 of the block at +0x440, calls func_8005D4C0, calls func_8011C260 when bit 2 of the block's f00 is set and
