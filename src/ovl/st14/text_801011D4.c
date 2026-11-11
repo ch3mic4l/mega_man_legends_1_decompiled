@@ -2402,6 +2402,9 @@ void func_801059A8(StgRec *effect) {
             s32 yaw = ents[i].f0 << 7;
             s32 radial, height, brightness;
             SVECTOR p0, p1;
+            /* The asm leaves sp+0x28..0x37 unused, covered by same-file
+             * func_80104808 (11-07 rule); 8 bytes of locals give the 0x60 frame. */
+            s32 unused[2];
             radial = (rsin(angle) * ents[i].f6) >> 12;
             height = (rcos(angle) * ents[i].f6) >> 12;
             p0.vx = owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12);
