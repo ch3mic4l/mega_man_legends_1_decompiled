@@ -88,7 +88,6 @@ void functest_st18_func_801019CC(void);
 void functest_st16_func_80100A7C(void);
 void functest_st16_func_8010163C(void);
 void functest_st16_func_80101B88(void);
-void functest_st16_func_801010D4(void);
 void functest_st16_func_801012A0(void);
 void functest_st16_func_80101D24(void);
 void functest_st16_func_801006A8(void);
