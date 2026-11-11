@@ -145,3 +145,13 @@ exceptions:
       2.7.2's scheduler, so each lhu stays behind the store before it); text_80107898.c follows. text_80112D00.c keeps its
       scalar declarations because the farmhits branch changes that file; its constant stores match either way. Drop this entry
       when that file moves to the array form after farmhits merges.
+  - globals: [D_800C1B74, D_800C1B75]
+    files:
+      - src/main/game_8003B5B4.c
+      - src/main/game_80064060.c
+      - src/main/game_80037534.c
+    reason: >-
+      the stage 5 / stage 6 timer set-up request bytes (Game_work +0x64 / +0x65), two u8 objects (user ruling 2026-11-10, question 34; scene.h):
+      the -G0 unit game_8003B5B4.c (func_8003B5B4, D1 amendment 2026-10-18, eighth) matches only with the u8 scalars, whose every access is its own
+      lui (the [] form keeps the address in v1: 13 lines differ); the -G32 units game_80064060.c (func_80065AA8) and game_80037534.c need the
+      unsized form for absolute addressing (the scalar is $gp-relative: 12 lines differ, 860 vs 864 B, and the link fails on R_MIPS_GPREL16)

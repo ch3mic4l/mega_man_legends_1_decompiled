@@ -1855,6 +1855,7 @@ extern s16 D_8015D554[], D_8015D7A0[]; /* two vectors of three halfwords in the 
 s32 func_8003AC24(s32 key);
 s32 func_8003B2D4(s32 stage, s32 rec);
 void func_8003B5B4(void);
+extern u8 D_800C1B74[], D_800C1B75[]; /* Game_work +0x64 / +0x65, the timer set-up request bytes (scene.h): unsized, absolute at -G32 */
 
 /* Picks, for each of the 0x800 records of D_8015C008 (see Stage_idx_hed_init; it stops at the first record whose address word is 0), one of four
  * table entries: a 2-bit choice from the stage's choice words (0: the record's halfword +6 to 0; 3: nothing; 1 and 2: the halfword to 0x64 / 0xC8 and the word
@@ -1868,7 +1869,7 @@ void func_8003AD14(void) {
     u32 bits;
     s32 *base;
 
-    if (*(u16 *)D_800C1B74 != 0) { /* PS1-layout: the low halfword of the word D_800C1B74, the bytes D_800C1B74 / D_800C1B75 */
+    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
         func_8003B5B4();
     }
     stage = Game_stage[0];
