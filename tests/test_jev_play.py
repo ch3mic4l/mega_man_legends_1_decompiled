@@ -4058,3 +4058,42 @@ def test_the_cross_check_text_tolerance_option_reaches_the_comparison(monkeypatc
     assert jev_play.main(common) == 1 and "first at pass 1 (same to pass 0): txt PC 1000 vs Redux 1003" in capsys.readouterr().out
     assert jev_play.main(common + ["--text-tolerance", "64"]) == 0
     assert "cross-check: SAME except text to pass 1" in capsys.readouterr().out
+
+
+def test_survey_card_replay_uses_private_redux_copy(monkeypatch, tmp_path):
+    card = tmp_path / 'survey.mcd'
+    original = bytes(range(256)) * 512
+    card.write_bytes(original)
+    seen = []
+
+    def run_group(cmd, cwd, env, timeout, grace=5.0, log=None, **kw):
+        private = Path(cwd) / 'mc1.mcd'
+        assert private.read_bytes() == original
+        private.write_bytes(bytes(131072))
+        seen.append(private)
+        Path(log).write_text('')
+        Path(env['MML_JEV_LOG']).write_text('jev mode=replay\nend pass=5 errors=0 midpass=0 reason=end_pass\n')
+        Path(env['MML_SMOKE_RESULT']).write_text('jev-probe ok\n')
+        return FakeRun()
+
+    kw = fake_redux(monkeypatch, tmp_path, run_group)
+    jev_run.run_probe('replay', [], 'build/pc/jev/test-survey-card', end_pass=5, card1=card, **kw)
+    assert card.read_bytes() == original and not seen[0].exists()
+    card.write_bytes(b'invalid')
+    with pytest.raises(jev_run.SetupError, match='a memory card image has 131072'):
+        jev_run.run_probe('replay', [], 'build/pc/jev/test-survey-card', end_pass=5, card1=card, **kw)
+    assert len(seen) == 1
+
+
+def test_pc_survey_card_is_explicit_and_always_scratch(tmp_path, monkeypatch):
+    monkeypatch.setattr(jev_pcrun.game_run, 'disc_args', lambda *a: [])
+    card = tmp_path / 'survey.mcd'
+    card.write_bytes(bytes(131072))
+    options = dict(end_pass=5, from_pass=0, step=1, wait_s=120, card1=card)
+    extra = jev_pcrun.program_args(tmp_path, [], 'replay', **options)
+    assert extra[extra.index('--card1') + 1] == str(card.resolve())
+    assert extra.count('--card1') == 1 and '--card1-scratch' in extra
+    card.write_bytes(b'invalid')
+    # the size check is jev_run.input_card's (via card_image), run by run_pc before program_args: one error text for both backends
+    with pytest.raises(jev_run.SetupError, match='a memory card image has 131072'):
+        jev_run.input_card(card)
