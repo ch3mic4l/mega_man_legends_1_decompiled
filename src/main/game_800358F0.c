@@ -226,9 +226,10 @@ void func_8003606C(void) {
     PS1_LAYOUT(Pool4, 0x5A4);
     typedef struct { u8 flags, pad01[0x13]; StgPos pos; u8 pad1C[0x64]; u32 distance[2]; u8 tail[0x84]; } Pool32;
     PS1_LAYOUT(Pool32, 0x10C);
+    PL_WORK *players = (PL_WORK *)D_800B51B0;
     s32 p, i;
     for (p = 0; p < 2; ++p) {
-        StgPos at = ((PL_WORK *)D_800B51B0)[p].pos;
+        StgPos at = players[p].pos;
         {
             Pool16 *next = (Pool16 *)D_8009F108;
             for (i = 0; i < 16; i++) {
