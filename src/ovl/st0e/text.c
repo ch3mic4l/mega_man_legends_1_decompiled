@@ -487,7 +487,7 @@ void func_80100E00(StgRec *r) {
         r->f117 = -1;
         r->f143 = 0;
         r->f147 = 0;
-        r->state = (u8)(r->state + 1);
+        r->state = r->state + 1;
     }
     switch (D_800C4C58) {
     case 0xBF:

@@ -2491,7 +2491,7 @@ void func_8010A21C(StgRec *record) {
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
         func_80030934((u8 *)obj, (u8 *)PS1_P(StgRec, D_801380A0[(s8)record->f0E]), 0x18, 0);
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-        PS1_P(StgRec, D_801380A0[(s8)PS1_P(StgRec, D_801380A0[(s8)record->f0E])->f0D])->f0F &= 0xBF;
+        PS1_P(StgRec, D_801380A0[PS1_P(StgRec, D_801380A0[(s8)record->f0E])->f0D])->f0F &= 0xBF;
         /* fallthrough */
     case 2:
         sub->f4--;
