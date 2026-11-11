@@ -30,7 +30,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st06__func_8011CEB4(StgRec *arg0, s16 arg1);
+void st06__func_8011CEB4(StgRec *arg0, s32 arg1);
 s32 func_8004920C(s16 *p);
 s32 func_8004E304(s16 *box, s32 type);
 
@@ -112,7 +112,7 @@ static int run_case(const char *what, u32 seed, u32 k, u32 arg1, s32 f4c, u32 f5
     sp_model(r, arg1, 0);
     fm_save(&want_img);
     fm_load(&base_img);
-    st06__func_8011CEB4((StgRec *)r, (s16)arg1);
+    st06__func_8011CEB4((StgRec *)r, (s32)arg1);
     fm_save(&got_img);
 
     if (fm_cmp(what, "st06 func_8011CEB4", &want_img, &got_img))

@@ -765,7 +765,7 @@ void func_8011C5D8(StgRec *arg0);
 s32 func_8011C890(u8 *);
 void func_8011CA58(u8 *);
 void func_8011CBE4(u8 *);
-void func_8011CEB4(StgRec *, s16);
+void func_8011CEB4(StgRec *, s32);
 void Stg_cell_select_next(StgRec *);
 s32 func_8011DC0C(StgRec *arg0);
 void Stg_integrate_clamped_velocity(StgRec *arg0);
