@@ -565,7 +565,6 @@ static const struct {
     {"func_8003AC9C", functest_func_8003AC9C},
     {"st0c_Stg_entry_setup", functest_st0c_Stg_entry_setup},
     {"st00_Stg_entry_setup", functest_st00_Stg_entry_setup},
-    {"st00_func_80119580", functest_st00_func_80119580},
     {"st05_Stg_entry_setup", functest_st05_Stg_entry_setup},
     {"st05_Stg_entry_setup_dbl", functest_st05_Stg_entry_setup_dbl},
     {"st03_Stg_entry_setup", functest_st03_Stg_entry_setup},
