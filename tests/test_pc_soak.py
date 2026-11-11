@@ -57,10 +57,10 @@ def test_measurement_slopes_and_budgets():
 
 
 def test_coverage_rejects_frozen_route_and_missing_save(tmp_path):
-    # The three-hour route's final probes changed only their pass number.
+    # The observed inactive prompt still changed its question/selection fields.
     (tmp_path / 'game.jev').write_text(''.join(
-        f'S pass={p} cd=209 stage=0 hp=0 rand_calls=1016517\n'
-        for p in (1800, 3600, 5400)))
+        f'S pass={p} cd=209 stage=0 hp=0 ask={ask} sel={sel} rand_calls=1016517\n'
+        for p, ask, sel in ((1800, 4, 1), (3600, 0, 0), (5400, 4, 0))))
     facts, failures = soak.coverage(tmp_path, 'route')
     assert facts['unchanged_tail_passes'] == 3600
     assert failures

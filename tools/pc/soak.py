@@ -146,9 +146,11 @@ def coverage(directory, mode):
     if not probes:
         return facts, ['missing scenario state probes']
     if mode == 'route':
-        last = {k:v for k,v in probes[-1].items() if k != 'pass'}
+        # Moving a prompt selection is not renewed route/gameplay progress.
+        ignored = ('pass', 'ask', 'sel')
+        last = {k:v for k,v in probes[-1].items() if k not in ignored}
         first_same = len(probes)-1
-        while first_same and {k:v for k,v in probes[first_same-1].items() if k != 'pass'} == last:
+        while first_same and {k:v for k,v in probes[first_same-1].items() if k not in ignored} == last:
             first_same -= 1
         facts['unchanged_tail_passes'] = int(probes[-1]['pass'])-int(probes[first_same]['pass'])
         if facts['unchanged_tail_passes'] >= 3600:
