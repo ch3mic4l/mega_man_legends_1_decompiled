@@ -19,6 +19,11 @@ with jumps). It climbs area 2's two platforms (CROSS jumps: Roll says "Huh? A pl
 door's height and column, (-59, -385, 14543), 1,073 units short of the door's point (-256, -384, 15616). There a wall drawn
 with garbage texels closes the corridor (`config/pc_play_area2_barrier.press`; row 10, P5). The first ruin is not left yet.
 
+**m7-p5wall1 update (2026-11-11, lane6).** The wall is the game's own gate, not a PC bug: an energy barrier (an st00 stage
+object, an additive lightning texture) that opens when two breakable pillars in area 2's west room are shot down. The route now
+shoots them (a `SHOOT` leg in `doorroute.py walk`), the barriers go, and area 2's second door leads to **area 3 of the first ruin**
+(`config/pc_play_area3.press`, pass 9782). The black left half of `a2-1.png` is the game's back-face rule, also not a PC bug (P5).
+
 ## Milestones
 
 | # | milestone | reached | evidence (under `build/pc/play/`) | problem | suggested fix task |
@@ -32,14 +37,14 @@ with garbage texels closes the corridor (`config/pc_play_area2_barrier.press`; r
 | 7 | the first fights (R2 lock-on, SQUARE buster) | Y | `walker-walk3.log`, legs 2, 5, 6, 17, 19, 21, 22; hp 80 -> 70, the route goes on | which enemies died is not checked (no field for it) | none |
 | 8 | the two local doors of area 1 (CIRCLE at the door) | Y | `walker-walk3.log`: through z -9472 after CIRCLE at (-376, -9505), through z -8448 after CIRCLE at (-239, -8513) | none | none |
 | 9 | the transfer door, area 1 -> area 2 | Y | `config/pc_play_area2.press` replayed (`verify.jev`): gmode 2 and z 6272 at pass 3900, cd 36, area 2 at pass 4350 | none | none |
-| 10 | area 2 explored | partly | pcplay1: `walker-ex1..4.log` (4 seeds, 6,000 random d-pad legs each, CIRCLE on every wall bump, to pass ~40,400): 20-21 cells, x -1536..1023, z 5632..8703, no jump. pcplay2 (`route/`): `doorroute.py walk` toward the second door (the door table's (-256, -384, 15616), angle 2048, a transfer to area 3 at (-256, -385, -1920)) jumps the platforms at z 8704 and 11776 and reaches (-59, -385, 14543) at pass 6560 (`config/pc_play_area2_barrier.press`, replayed: all 687 presses, the same state). Four EXPLORE seeds from there (1, 2, 4, 5; 3,000 legs each: CIRCLE, a jump and a shot at each bump; 41-85 cells, west to x -6351), and an earlier seed-3 run of a buggier walker (13 cells, a Reaverbot alert at (-2053, 13857)), never pass z 14543; no stop, no crash | the corridor to the second door is closed at z 14592 by a wall drawn with garbage texels (`route/w2-a.png`, `w2-b.png`): whether it is a gate the game opens (an event not found) or a PC bug is not known | P1, P5 |
-| 11 | leaving the first ruin (the stage change), then Kattelox Island | N | none | area 2's second door not reached (row 10). Areas 3 and 4 of stage 0 have empty door lists, so the way out of the ruin past area 3 is not a door of the table (an event or a trigger of another type) | P1, P5 |
+| 10 | area 2 explored | Y | pcplay1: `walker-ex1..4.log` (4 seeds of random legs). pcplay2: `doorroute.py walk` climbs the platforms at z 8704 and 11776 to the barrier at (-59, -385, 14543), pass 6560 (`config/pc_play_area2_barrier.press`). m7-p5wall1: west along the corridor and up to (-6078, -577, 12417), two `SHOOT` legs (40 R2 + SQUARE shots each) at the breakable pillars (-5888, 12032) and (-5888, 13056) set events 0x609 and 0x608 (gdb on the replay: both set, pool slots 1-6 freed), back east, the second door at pass 9680, area 3 at pass 9782 (`config/pc_play_area3.press`, replayed: all 1,116 presses, end (-256, -385, -1632), hp 70; `open-9600.png` shows the player past z 14592) | none: the wall was the game's barrier (P5) | none |
+| 11 | leaving the first ruin (the stage change), then Kattelox Island | partly | m7-p5wall1: area 3 of stage 0 reached (row 10). Standing idle there the player is killed by area 3's enemies (hp 70 to -20, GAME OVER, by pass ~16000 in a 6,000-pass WAIT with the fight on) | areas 3 and 4 of stage 0 have empty door lists, so the way out of the ruin past area 3 is not a door of the table (an event or a trigger of another type); area 3 needs a fight route | P1 |
 | 12 | long play | Y | Jev loop `0058-jev` (`/home/chris/MML1-jev/build/pc/jev/loop/0058-jev/script.txt`, 80,176 presses) replayed on this tree (`jev58.jev`): 483,262 passes, end state equal to the recorded one (x -161, z -9407, hp 80), 880 s | stays in area 1 | none |
 | 13 | death, GAME OVER, back to the title | Y | `die-wav.log` (`--audio-wav`): hp 0 at pass ~2190 standing in the first fight, main state 9, `seq 0/0 playing` at 2765, state 9 step 6 at 2797, attract (stage 7) at 3829, title at 6453. pcplay2: `die2-null.log` (`--no-audio`, the null sink) and `die2-wav.log` (`--audio-wav`, same tree): the same state trace (attract at 3829, title at 6453), Jev state logs equal line for line (182 lines every 50 passes, `rand_calls` included), the same audio counters (13,338,005 frames over 18,147 vblanks). With neither flag the run still stays in state 9 (`die2-none.log`, gmode 9 at pass 9001) | none (P2 fixed by m7-pcplay2) | none |
 | 14 | Continue from a memory card | Y | `stages/sN.log`: the six Continue presses load the card made by `--save-at` and its stage | none | none |
 | 15 | every stage overlay loads and runs (forged cards, stages 0-30) | partly | `sweep/all.txt` (`tools/pc/ssweep.sh N`, 20,000 frames): 31 of 31 run to the frame bound, no stop. `stages/sN.log` + `--trace-state`: each loads its own window (0x13 + N); `sheet-b.png` (pass 19,000 of each). Stage 31 aborts (`pc_ps1_fn: R4: 0x00030054`): past the game's stage table, a forged-card artifact | the forged card keeps stage 0's start position, so in most stages the player falls in a void (arms up, black screen); stage 3 places the player itself (forest), stage 6 shows a room with NPCs. This proves the overlays run, not that the stages play | P3 |
 | 16 | the game's own save (in-game save point) | N | none | not reached: no save point in the first ruin. The save/load screens are covered by the T9 card harness (`docs/pc-card-t9.md`) | P1 |
-| 17 | pictures against Redux on the play path | partly | title/menu/options/stage/pause pictures look right by eye; area 2's arrival picture (`a2-1.png`) shows the room with the left half black | not compared: Redux does not follow a closed-loop walk script (it ends at (-306, -12255) in area 1, `redux-walk3/`), because the PC's one-pass CD-finish lag shifts `rand()` (`docs/emulator.md`, m7-jevdiv) | P4 |
+| 17 | pictures against Redux on the play path | partly | title/menu/options/stage/pause pictures look right by eye. m7-p5wall1: area 2's arrival picture (`a2-1.png`, pcplay1's walker turned back to the entry door) has its left half drawn by map back faces in the original's fixed colour 0x2C010101 (P5); the barrier picture is the game's energy barrier (P5) | not compared on Redux: Redux does not follow a closed-loop walk script (it ends at (-306, -12255) in area 1, `redux-walk3/`), because the PC's one-pass CD-finish lag shifts `rand()` (`docs/emulator.md`, m7-jevdiv); the two verdicts rest on the code and the asm, not on a Redux picture | P4 |
 | 18 | sound | Y (by ear) | user check 2026-11-10 (`docs/pc-port.md`, "Listening list"): menu SE, stage score, XA door scene, game-over jingle sound good | reverb not yet measured against Redux | none here (D9 tasks) |
 | 19 | play with keyboard in a window | Y (old build) | the user played `pc_game --window` to the second door of area 1 on 2026-10-18 (`docs/emulator.md`, "The user's route on both backends") | not repeated on this tree (needs the user) | none |
 
@@ -66,13 +71,26 @@ with garbage texels closes the corridor (`config/pc_play_area2_barrier.press`; r
    playable from a card.
 4. **P4: no same-moment Redux pictures past the first fight (size M).** A closed-loop script made on the PC diverges on Redux
    (the CD-finish lag of `docs/pc-port.md`, "Boot-rung RAM comparison", Timing). Either remove the lag, or make the moments on
-   Redux first (a route recorded on Redux, as the user's was) and add them to `config/pc_frame_moments.yaml`. Until then area 2's
-   black left half (`a2-1.png`) is unverified.
-5. **P5: the barrier in area 2 (size S to M; new in m7-pcplay2).** At z 14592, between the player at (-59, -385, 14543) and area
-   2's second door, a wall drawn with garbage texels closes the corridor (`route/w2-a.png`, `w2-b.png`). Next: replay
-   `config/pc_play_area2_barrier.press` on Redux (it follows a PC script only to the first fight, P4) or record the way there on
-   Redux, and compare the picture; read which object owns that wall (its state byte, what opens it). A PC texture or object
-   bug here would be the first behaviour bug on the play path.
+   Redux first (a route recorded on Redux, as the user's was) and add them to `config/pc_frame_moments.yaml`. *m7-p5wall1:* area 2's
+   black left half (`a2-1.png`) is explained from the code (P5), still not compared on Redux.
+5. **P5, solved by m7-p5wall1: the barrier in area 2 is the game's gate.** The "garbage texel" wall at z 14592 is drawn by
+   the placed-model pool `D_800BF118` (32 slots of 0x50 B; `func_80029B94` -> `Model_draw_placed` -> `func_8002A6E8`, found with
+   a gdb watchpoint on the packet words): additive (abr 1) quads from texture page (640, 256) 4 bpp with CLUT (0, 502), whose texels
+   (u 148..211, v 192..254) are a lightning pattern beside the room's own tiles in VRAM, mirrored over the wall. Nothing in that
+   VRAM is garbage. The slot is an st00 stage object spawned from the area's entry list (`Stg_entry_setup` -> `Spawn_head`) and run by
+   `func_80115EAC`: its key byte `+3` is >= 0x80 (area 2 has four such layers: keys 0xA0 and 0xE0 at the door (-256, -384, 14592),
+   0x81 and 0xC1 at (-6400, -576, 12544)), and such an object is released only when **scene events 0x608 and 0x609 are both set**
+   (it also gives the map tile at its point back its node, so it blocks walking too). Two objects of the same handler with keys
+   0x60 and 0x61 (100 hit points in byte +0xA) are breakable pillars at (-5888, -608, 13056) and (-5888, -608, 12032):
+   `func_801161D4` takes the damage collected in `D_80122620[key & 1]` and, at 0, sets 0x608 (key & 0x1F zero) or 0x609. Roll's
+   messages of `func_80115210` / `func_80115330` (flag 0x61B was set at the barrier) are shown while one of the two is still up.
+   The walker's shots never hit them: R2 does not lock onto a pillar and its aim bound (120 units, about 11 degrees) shot past;
+   with the `SHOOT` leg's 20-unit aim both fall within 40 shots, and the route goes on to area 3 (rows 10, 11). **The black left
+   half of `a2-1.png`** is not a PC bug either: pcplay1's walker had turned back toward the entry door, and the polygons there are
+   the map's own quads (`func_80025900`, textures (896, 256) / (768, 256), real wall tiles) drawn with the colour word 0x2C010101,
+   which is the drawer's back-face rule (NCLIP negative, nearest depth over the scratchpad word 0x1C0, flag bit 24 clear: drawn
+   near black instead of culled), the constant at 0x80025EAC of the original asm. At pass 4300 of the barrier script (the player facing into the room)
+   the same arrival has no black area (`a2-4300.png`). Neither picture was compared on Redux (P4).
 6. **Tooling note (size S).** This worktree's `bin/pcsx-redux/pcsx-redux` (built 2026-09-27) no longer starts on the Ubuntu
    26.04 host (`libcapstone.so.4`, `libavcodec.so.60` ... not found); `~/MML1`'s (rebuilt 2026-11-05) works and was used here.
    `make redux` in each lane worktree, or one shared binary.
@@ -121,6 +139,25 @@ mkdir -p build/pc/play/route && R=build/pc/play/route
 N=1; echo "[{\"x\":0,\"z\":0,\"r\":100000,\"act\":\"EXPLORE\",\"n\":3000,\"seed\":$N}]" > $R/ex$N.json
 .venv/bin/python tools/pc/doorroute.py walk $R/ex$N.json $R/x$N --preamble config/pc_play_area2_barrier.press \
     --from-pass 6560 --end-pass 30000
+# 10, 11 (m7-p5wall1): the pillars shot (route 1, from the barrier), then area 2's second door (route 2), the committed result replayed
+# (config/pc_play_area3.press is route 2's --press-out); the gate flags 0x608/0x609 were read with gdb on the replay (pool slots of D_800BF118)
+cat > $R/shoot.json <<'J'
+[{"x": -59, "z": 14200}, {"x": -800, "z": 14250}, {"x": -1544, "z": 14303}, {"x": -2900, "z": 14303}, {"x": -2100, "z": 12758},
+ {"x": -3125, "z": 12680}, {"x": -4028, "z": 12321}, {"x": -4800, "z": 12200}, {"x": -5991, "z": 12201, "r": 160},
+ {"x": -6100, "z": 12544, "r": 160}, {"x": -6100, "z": 12544, "r": 100000, "act": "SHOOT", "at": [-5888, 12032], "n": 40},
+ {"x": -6100, "z": 12544, "r": 100000, "act": "SHOOT", "at": [-5888, 13056], "n": 40}]
+J
+cat > $R/door2.json <<'J'
+[{"x": -5300, "z": 12200, "r": 160}, {"x": -4028, "z": 12321}, {"x": -3125, "z": 12680}, {"x": -2100, "z": 12758},
+ {"x": -2900, "z": 14303}, {"x": -1544, "z": 14303}, {"x": -800, "z": 14250}, {"x": -256, "z": 14300, "r": 200},
+ {"x": -256, "z": 15450, "r": 120}, {"x": -256, "z": 15450, "r": 100000, "act": "CIRCLE", "yaw": 2048, "door": [2, 1],
+ "arrive": [-256, -1920]}, {"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 10}]
+J
+.venv/bin/python tools/pc/doorroute.py walk $R/shoot.json $R/s1 --preamble config/pc_play_area2_barrier.press --from-pass 6560 \
+    --end-pass 14000
+.venv/bin/python tools/pc/doorroute.py walk $R/door2.json $R/s2 --preamble $R/s1/script.txt --from-pass 8690 --end-pass 12000
+.venv/bin/python tools/pc/game_run.py --press-file config/pc_play_area3.press --frames 9850 --timeout 400 \
+    --log $R/a3-replay.log -- --no-audio --jev-log $R/a3-replay.jev --jev-step 20 --dump-at pass:9600 $R/open-9600.png
 # 15: the stage sweep, 8 at a time (cards in build/pc/cards/up61sN.mcd; each worker's output in build/pc/play/sweep/ssN.out),
 # one line a stage in sweep/all.txt
 export SSWEEP_OUT=build/pc/play/sweep
