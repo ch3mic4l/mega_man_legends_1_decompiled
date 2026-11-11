@@ -251,55 +251,50 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
  * func_80108B70(r) & 0xFF is non-zero, else f184 = 0. 2: f09 += 1. 3: calls func_8005382C(4, D_8008CE74, -1), func_800322A8(r, 1, 0), plays
  * sound 0x103 at the position, f09 += 1 and falls into 4: f184 = 0, state = 1, f09 += 1. 5: state -= 1; when it reaches 0 sets f08 = 1, f09 = 0,
  * state = 0x2D and the word at +0x30C to 0x048C0002. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_801087E0(StgRec *r) {
+void func_801087E0(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
+    StgArea308 *group = (StgArea308 *)&rec->f308; /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a0,s0,0x308 in the delay slot before the switch) and stores the f30C/f30E pair through it in case 5, with no call between */
 
-    switch (r->f09) {
+    switch (rec->f09) {
     case 0:
-        func_801080F4(r);
-        func_800322A8((u8 *)r, 0, 0);
-        r->f09 = r->f09 + 1;
+        func_801080F4(rec);
+        func_800322A8((u8 *)rec, 0, 0);
+        rec->f09 = rec->f09 + 1;
         break;
     case 1:
-        if (pl->f184 == PS1_A(r)) {
-            if (func_80108B70(r) & 0xFF) { /* the byte-result test is kept: without the mask 11 lines and the size change */
-                r->f09 = r->f09 + 1;
+        if (pl->f184 == PS1_A(rec)) {
+            if (func_80108B70(rec) & 0xFF) { /* the mask is the original's (andi 0xFF on the s32 answer): without it 11 lines differ, 348 B vs 352 B */
+                rec->f09 = rec->f09 + 1;
             } else {
                 pl->f184 = 0;
             }
         }
         break;
     case 2:
-        r->f09 = r->f09 + 1;
+        rec->f09 = rec->f09 + 1;
         break;
     case 3:
         func_8005382C(4, D_8008CE74, -1);
-        func_800322A8((u8 *)r, 1, 0);
-        func_8001A050(0x103, &r->pos);
-        r->f09 = r->f09 + 1;
+        func_800322A8((u8 *)rec, 1, 0);
+        func_8001A050(0x103, &rec->pos);
+        rec->f09 = rec->f09 + 1;
         /* fallthrough */
     case 4:
         pl->f184 = 0;
-        r->state = 1;
-        r->f09 = r->f09 + 1;
+        rec->state = 1;
+        rec->f09 = rec->f09 + 1;
         break;
     case 5:
-        r->state = r->state - 1;
-        if (!(r->state & 0xFF)) {
-            r->f08 = 1;
-            r->f09 = 0;
-            r->state = 0x2D;
-            *(u32 *)(sub + 4) = 0x048C0002; /* PS1-layout */
+        rec->state = rec->state - 1;
+        if (rec->state == 0) {
+            rec->f08 = 1;
+            rec->f09 = 0;
+            rec->state = 0x2D;
+            PS1_SET_HALF_PAIR(group->f30C, group->f30E, 2, 0x48C);
         }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_801087E0);
-#endif
 
 void func_80108C08(StgRec *);
 

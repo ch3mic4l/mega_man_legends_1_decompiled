@@ -207,30 +207,28 @@ void func_801018C4(StgRec *rec, s32 unused) {
  * holds this record: advance if the low byte of func_80101D6C(rec) is nonzero, else clear f184; 3 - func_8005382C(4,
  * D_8008CE74, -1), func_800322A8(rec, 1, 0), func_8001A050(0x103, &pos), then 4 - clear f184, state = 1; 5 - count state
  * down, at 0 f08 = 1, f09 = 0, state = 0x2D and the word at +0x30C = 0x048C0002. */
-/* The device `sub = (...)arg0 + 0x308` (taken early for a saved register) is needed for the bytes: the plain form (address at its use, `arg0 + 0x30C`) is 21 differing lines and 344 B against 352 B, so this copy stays FUNCTIONAL (the devicelint ruling, keeping the device C). */
-#ifdef NON_MATCHING
 void func_801019DC(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u32 *sub = (u32 *)((u8 *)rec + 0x308); /* PS1-layout */
+    StgArea308 *group = (StgArea308 *)&rec->f308; /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a0,s0,0x308 in the delay slot before the switch) and stores the f30C/f30E pair through it in case 5, with no call between */
 
     switch (rec->f09) {
     case 0:
         func_801012F0(rec);
         func_800322A8((u8 *)rec, 0, 0);
         rec->f09 = rec->f09 + 1;
-        return;
+        break;
     case 1:
         if (pl->f184 == PS1_A(rec)) {
-            if (func_80101D6C(rec) & 0xFF) {
+            if (func_80101D6C(rec) & 0xFF) { /* the mask is the original's (andi 0xFF on the s32 answer): without it 11 lines differ, 348 B vs 352 B */
                 rec->f09 = rec->f09 + 1;
-                return;
+            } else {
+                pl->f184 = 0;
             }
-            pl->f184 = 0;
         }
-        return;
+        break;
     case 2:
         rec->f09 = rec->f09 + 1;
-        return;
+        break;
     case 3:
         func_8005382C(4, D_8008CE74, -1);
         func_800322A8((u8 *)rec, 1, 0);
@@ -241,21 +239,18 @@ void func_801019DC(StgRec *rec) {
         pl->f184 = 0;
         rec->state = 1;
         rec->f09 = rec->f09 + 1;
-        return;
+        break;
     case 5:
         rec->state = rec->state - 1;
         if (rec->state == 0) {
             rec->f08 = 1;
             rec->f09 = 0;
             rec->state = 0x2D;
-            sub[1] = 0x048C0002;
+            PS1_SET_HALF_PAIR(group->f30C, group->f30E, 2, 0x48C);
         }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801019DC);
-#endif
 
 void func_80101E04(StgRec *);
 /* Step f09 0: f09++, then falls into step 1: the byte at 0x0A counts down; at 0, f08 = 3 and f09 = 0. Ends with func_80101E04(rec). */
