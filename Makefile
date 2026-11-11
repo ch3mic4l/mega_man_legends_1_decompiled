@@ -1,7 +1,7 @@
 # Mega Man Legends decompilation. See README.md and docs/PLAN.md.
 
 VERSION  ?= us
-VENV_PYTHON ?= $(HOME)/.pyenv/versions/3.14.3/bin/python3
+VENV_PYTHON ?= python3
 PYTHON   := .venv/bin/python
 DISK_DIR := disks/$(VERSION)
 CHD      := $(DISK_DIR)/MEGAMAN_LEGENDS.chd
@@ -227,7 +227,7 @@ maspsx-patch:
 tools:
 	python3 tools/fetch.py
 	cmake -S tools/mkpsxiso -B bin/.build/mkpsxiso -DCMAKE_BUILD_TYPE=Release > /dev/null
-	cmake --build bin/.build/mkpsxiso -j > /dev/null
+	nice -n 19 cmake --build bin/.build/mkpsxiso --parallel 8 > /dev/null
 	cp bin/.build/mkpsxiso/dumpsxiso bin/.build/mkpsxiso/mkpsxiso bin/
 
 extract: $(BIN)
