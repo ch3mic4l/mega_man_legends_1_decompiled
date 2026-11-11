@@ -507,3 +507,48 @@ def test_all_failed_ninja_commands_is_a_setup_error(tmp_path):
     (tmp_path / "build/pc/build.ninja").write_text("rule cc\n  command = true\nbuild x.o: cc x.c\n")
     rc, out, err = run("--all", "--root", str(tmp_path))
     assert rc == 2 and "lists no src/pc/ compile command" in err, out + err
+
+
+# m7-xdeclall2: make pc-check runs --all --no-pc with an explicit allowlist (config/xdecl_allow.txt)
+def _allow_tree(tmp_path):
+    _all_tree(tmp_path)
+    (tmp_path / "src/ovl/st02/c.c").write_text(
+        '#include "common.h"\nvoid other(u8 *r) {\n    void func_80010000(u8 *);\n    func_80010000(r);\n}\n')
+    allow = tmp_path / "allow.txt"
+    allow.write_text("# known sites\nsrc/ovl/st02/c.c func_80010000 PTRINT  # a reason\n")
+    return allow
+
+
+def test_all_allow_lists_known_sites_and_a_new_mismatch_still_fails(tmp_path):
+    allow = _allow_tree(tmp_path)
+    rc, out, err = run("--all", "--root", str(tmp_path), "--no-pc", "--allow", str(allow))
+    assert rc == 0, out + err
+    assert "src/ovl/st02/c.c:3: XDECL-ALLOWED crash [PTRINT] func_80010000 (main):" in out and "-- allowed: a reason" in out
+    assert "0 mismatch(es) (crash 0, value 0, type 0), 1 allowed" in out
+    (tmp_path / "src/ovl/st02/d.c").write_text('#include "common.h"\ns32 func_80010010(s32);\n')     # a new site: fails
+    rc, out, _ = run("--all", "--root", str(tmp_path), "--no-pc", "--allow", str(allow))
+    assert rc == 1 and "src/ovl/st02/d.c:2: XDECL-ALL value [WIDTH] func_80010010" in out and "1 allowed" in out, out
+    allow.write_text("src/ovl/st02/c.c func_80010000 COUNT  # another class: not this site\n")
+    rc, out, _ = run("--all", "--root", str(tmp_path), "--no-pc", "--allow", str(allow))
+    assert rc == 1 and "src/ovl/st02/c.c:3: XDECL-ALL crash [PTRINT]" in out
+    assert "allow entry `src/ovl/st02/c.c func_80010000 COUNT` matches no site: remove it" in out
+
+
+def test_all_allow_entry_needs_a_reason(tmp_path):
+    allow = _allow_tree(tmp_path)
+    allow.write_text("src/ovl/st02/c.c func_80010000 PTRINT\n")
+    rc, out, err = run("--all", "--root", str(tmp_path), "--no-pc", "--allow", str(allow))
+    assert rc == 2 and "expected `<file> <name> <CLASSES>  # reason`" in err, out + err
+
+
+def test_pc_check_runs_the_whole_tree_check_with_the_allowlist():
+    mk = (ROOT / "Makefile").read_text()
+    recipe = mk[mk.index("\npc-check:\n"):].split("\n\n")[0]
+    assert "$(PYTHON) tools/xdeclcheck.py --all --no-pc --allow config/xdecl_allow.txt" in recipe
+
+
+def test_real_allowlist_holds_only_the_st02_func_800334C4_sites():
+    allowed = xdeclcheck.load_allow(ROOT / "config/xdecl_allow.txt")
+    assert sorted(a[:3] for a in allowed) == [("src/ovl/st02/text.c", "func_800334C4", "PTRINT"),
+                                             ("src/ovl/st02/text_80103D8C.c", "func_800334C4", "PTRINT")]
+    assert all("lane6" in a[3] for a in allowed)

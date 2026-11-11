@@ -3,7 +3,7 @@
                                  added file-scope declarations against the other *.c files of the same directory, in B. Reads everything from git (any checkout
                                  that has both commits). Exit 0 clean, 1 conflicts, 2 usage or setup error.
    xdeclcheck.py ORIG NEW OTHERDIR : the same for one file (the swarm's call): cross-file declaration rule for an overlay split into several translation units.
-   xdeclcheck.py --all [--no-pc] [--summary] [-j N] [--root DIR] : the whole tree, every function declaration (file or block scope, in src/ or a header)
+   xdeclcheck.py --all [--no-pc] [--summary] [--allow FILE] [-j N] [--root DIR] : the whole tree, every function declaration (file or block scope, in src/ or a header)
                                  against the real signature of the function it names, in its link scope. See "--all" below. Exit 0 clean, 1 mismatches, 2 setup error.
 
 Every file-scope declaration or definition in NEW that is not in ORIG (a changed or added line) is compared with the declarations and
@@ -211,7 +211,9 @@ def main_range(a, b):
 # Output `<file>:<line>: XDECL-ALL <crash|value|type> [CLASSES] <name> (<scope>): `<declared>` here, `<real>` at <file>:<line>
 # (definition|header|majority declaration|other declaration)`, then one summary line. src/pc/ needs build/pc/build.ninja
 # (its units are compiled with the PC build's own commands): without it, or when `ninja -t commands` fails or lists no
-# src/pc/ unit, --all is a setup error (exit 2); --no-pc skips src/pc/ on purpose.
+# src/pc/ unit, --all is a setup error (exit 2); --no-pc skips src/pc/ on purpose. `--allow FILE` (make pc-check:
+# config/xdecl_allow.txt) lists known sites as `<file> <name> <CLASSES>  # reason`: such a site prints as XDECL-ALLOWED
+# and does not fail; an entry no site uses prints a note (remove it).
 #
 # Each unit is compiled with the host gcc's `-fsyntax-only -aux-info FILE -save-temps`: gcc then lists every function
 # declaration and definition the unit sees, block-scope ones included, with its source file and line, as the compiler
@@ -220,7 +222,7 @@ def main_range(a, b):
 # typedefs come from HOST_TYPES): file-scope ones for the whole unit, a block-scope one for the rest of its block. Every
 # parameter and return type is reduced to its class on the PC in that context (x86-64, -funsigned-char): integer (width,
 # sign), pointer, float, void, aggregate, before declarations from different units are compared. Pointee types are not
-# compared (any pointer passes as a pointer).
+# compared (any pointer passes as a pointer). gcc runs niced, at most 16 at once.
 
 AUX = re.compile(r"^/\* (?P<file>[^:]+):(?P<line>\d+):(?P<style>[NOI])(?P<kind>[CF]) \*/ (?P<decl>.*?);(?: /\*.*\*/)?$")
 FIRST_CALL = re.compile(r"([A-Za-z_]\w*) \((?!\*)")             # the name: `void (*f (u32)) (void)` names f, not void
@@ -522,6 +524,40 @@ def show_sig(name, sig):
     return f"{ret} {name}({p})"
 
 
+def settings_flags(root, pc_check):
+    """`flags(rel)`: pc_check.gcc_flags(root, rel) (pc-check's flags for a game unit), computed once per (compiler, per-file
+    override): the settings depend on nothing else, and one call reads and validates the YAML files (about 40 ms, 9 s over
+    the tree). A file whose key cannot be found is looked up on its own."""
+    def direct(rel):
+        try:
+            return pc_check.gcc_flags(root, rel)
+        except Exception:
+            return ["-Iinclude", "-DVERSION_PC"]
+    try:
+        import configure, json, m2ctx
+        names = {}
+        cfg = root / "objdiff.json"
+        if cfg.is_file():
+            for u in json.loads(cfg.read_text())["units"]:
+                names.setdefault(u.get("metadata", {}).get("source_path"), u["name"])   # m2ctx.unit_name_for: the first
+        units, compilers = configure.load_units("us"), configure.load_yaml("config/compilers.yaml")
+    except Exception:
+        return direct
+    memo = {}
+
+    def flags(rel):
+        try:
+            name = names.get(rel) or m2ctx.unit_name_for(root, root / rel)
+            comp = units[name.split("/")[0]]["compiler"]
+            key = (comp, rel if rel in (compilers["units"][comp].get("files") or {}) else None)
+        except Exception:
+            return direct(rel)
+        if key not in memo:
+            memo[key] = direct(rel)
+        return list(memo[key])
+    return flags
+
+
 def all_units(root, pc):
     """([(rel, scope, gcc argv)], [setup errors]) of every unit: game units with pc-check's flags, src/pc/ ones with the
     PC build's own command. With `pc`, a missing build/pc/build.ninja, a failed `ninja -t commands` or one that lists no
@@ -532,12 +568,7 @@ def all_units(root, pc):
     base = ["gcc", "-m64", "-std=gnu17", "-fsyntax-only", "-funsigned-char", "-DVERSION_PC", "-DNON_MATCHING", "-DM2CTX"]
     try:
         import pc_check
-
-        def flags(rel):
-            try:
-                return pc_check.gcc_flags(root, rel)
-            except Exception:
-                return ["-Iinclude", "-DVERSION_PC"]
+        flags = settings_flags(root, pc_check)
     except Exception:
         def flags(rel):
             return ["-Iinclude", "-DVERSION_PC"]
@@ -594,7 +625,7 @@ def aux_records(root, unit, tmp):
     rel, scope, argv = unit
     stem = rel.replace("/", "__")
     out, dump = Path(tmp) / (stem + ".aux"), Path(tmp) / (stem + "-")
-    r = subprocess.run([*argv, "-aux-info", str(out), "-save-temps", "-dumpdir", str(dump)],
+    r = subprocess.run(["nice", *argv, "-aux-info", str(out), "-save-temps", "-dumpdir", str(dump)],
                        cwd=root, capture_output=True, text=True)
     pre = Path(str(dump) + Path(rel).stem + ".i")
     if r.returncode or not out.exists() or not pre.exists():
@@ -615,11 +646,32 @@ def aux_records(root, unit, tmp):
     return (recs, td), None
 
 
-def main_all(root, jobs, pc=True, show=True):
+def load_allow(path):
+    """[(file, name, CLASSES, reason)] of an --allow file: `<file> <name> <CLASSES>  # reason` per line (the reason is
+    required); blank lines and lines starting with `#` are comments. Raises ValueError on a bad line."""
+    out = []
+    for i, line in enumerate(Path(path).read_text().splitlines(), 1):
+        s = line.strip()
+        if not s or s.startswith("#"):
+            continue
+        site, _, reason = s.partition("#")
+        fields = site.split()
+        if len(fields) != 3 or not reason.strip():
+            raise ValueError(f"{path}:{i}: expected `<file> <name> <CLASSES>  # reason`, got {s!r}")
+        out.append((*fields, reason.strip()))
+    return out
+
+
+def main_all(root, jobs, pc=True, show=True, allow=None):
     import tempfile
     from concurrent.futures import ThreadPoolExecutor
     from collections import Counter, defaultdict
     root = Path(root).resolve()
+    try:
+        allowed = load_allow(allow) if allow else []
+    except (OSError, ValueError) as e:
+        print(f"xdeclcheck --all: error: {e}", file=sys.stderr)
+        return 2
     units, errors = all_units(root, pc)
     for e in errors:
         print(f"xdeclcheck --all: error: {e}", file=sys.stderr)
@@ -636,7 +688,7 @@ def main_all(root, jobs, pc=True, show=True):
             owned[parts[2]] |= names
         elif parts[1] == "main":
             main_names |= names
-    with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(max_workers=jobs) as pool:
+    with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(max_workers=max(1, min(16, jobs))) as pool:
         results = list(pool.map(lambda u: aux_records(root, u, tmp), units))
     failed = [(u[0], err) for u, (res, err) in zip(units, results) if res is None]
     for rel, err in failed:
@@ -722,18 +774,28 @@ def main_all(root, jobs, pc=True, show=True):
             cl = diff_resolved(recs[k][1], recs[ref][1])
             if cl:
                 findings.append((k, ns, name, cl, recs[k][0], ref, label, recs[ref][0]))
-    out = []
+    out, ok, used = [], [], set()
     for k, ns, name, cl, sig, ref, label, rsig in sorted(findings, key=lambda x: (x[0], x[2])):
         tag = "crash" if cl & CRASH else "value" if cl & VALUE else "type"
-        out.append(f"{k[0]}:{k[1]}: XDECL-ALL {tag} [{','.join(sorted(cl))}] {name} ({ns}): `{show_sig(name, sig)}` here, "
-                   f"`{show_sig(name, rsig)}` at {ref[0]}:{ref[1]} ({label})")
-    out = list(dict.fromkeys(out))                # a macro that declares a wrapper and its real twin on one line: one site
+        classes = ",".join(sorted(cl))
+        line = (f"{k[0]}:{k[1]}: XDECL-ALL {tag} [{classes}] {name} ({ns}): `{show_sig(name, sig)}` here, "
+                f"`{show_sig(name, rsig)}` at {ref[0]}:{ref[1]} ({label})")
+        hit = [i for i, a in enumerate(allowed) if a[:3] == (k[0], name, classes)]
+        if hit:
+            used.add(hit[0])
+            ok.append(line.replace(" XDECL-ALL ", " XDECL-ALLOWED ", 1) + f" -- allowed: {allowed[hit[0]][3]}")
+        else:
+            out.append(line)
+    out, ok = list(dict.fromkeys(out)), list(dict.fromkeys(ok))   # a macro that declares a wrapper and its real twin on one line: one site
     if show:
-        for l in out:
+        for l in ok + out:
             print(l)
+    for i, a in enumerate(allowed):
+        if i not in used:
+            print(f"xdeclcheck --all: note: allow entry `{a[0]} {a[1]} {a[2]}` matches no site: remove it from {allow}")
     by = Counter(l.split()[2] for l in out)
     print(f"xdeclcheck --all: {len(units)} units, {ndecl} declaration sites, {len(out)} mismatch(es)"
-          f" (crash {by['crash']}, value {by['value']}, type {by['type']})")
+          f" (crash {by['crash']}, value {by['value']}, type {by['type']})" + (f", {len(ok)} allowed" if allowed else ""))
     return 1 if out else 0
 
 
@@ -744,11 +806,12 @@ def main():
         ap = argparse.ArgumentParser(prog="xdeclcheck.py --all")
         ap.add_argument("--all", action="store_true")
         ap.add_argument("--root", default=str(Path(__file__).resolve().parent.parent))
-        ap.add_argument("-j", "--jobs", type=int, default=min(16, os.cpu_count() or 1))
+        ap.add_argument("-j", "--jobs", type=int, default=min(16, os.cpu_count() or 1), help="parallel gcc runs (at most 16)")
         ap.add_argument("--no-pc", action="store_true", help="leave src/pc/ out (no PC build needed); without it a missing PC build is an error")
-        ap.add_argument("--summary", action="store_true", help="the summary line only (setup errors still print)")
+        ap.add_argument("--summary", action="store_true", help="the summary line only (errors and allow notes still print)")
+        ap.add_argument("--allow", metavar="FILE", help="known sites, `<file> <name> <CLASSES>  # reason` per line (config/xdecl_allow.txt)")
         o = ap.parse_args(args)
-        return main_all(o.root, o.jobs, pc=not o.no_pc, show=not o.summary)
+        return main_all(o.root, o.jobs, pc=not o.no_pc, show=not o.summary, allow=o.allow)
     if args[:1] == ["--range"]:
         if len(args) != 3:
             print("usage: xdeclcheck.py --range A B", file=sys.stderr)

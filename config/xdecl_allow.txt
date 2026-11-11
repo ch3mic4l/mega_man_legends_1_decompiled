@@ -1,0 +1,8 @@
+# Known sites of `tools/xdeclcheck.py --all --no-pc` (make pc-check), one per line: `<file> <name> <CLASSES>  # reason`.
+# A listed site prints as XDECL-ALLOWED and does not fail; any other mismatch fails make pc-check. An entry that matches no
+# site prints a note: remove it. Add an entry only with the orchestrator's approval and the reason; never for a new site.
+#
+# st02 func_800334C4: main defines it on `u8 *` (src/main/actor_anim.c); st02 still declares `(s32)` (m7-pcplay3 P8). Fixed
+# on lane6 (not on master yet): remove both entries when lane6's fix is on master.
+src/ovl/st02/text.c func_800334C4 PTRINT  # st02 declares (s32) against main's (u8 *): fixed on lane6, remove once it is on master
+src/ovl/st02/text_80103D8C.c func_800334C4 PTRINT  # st02 declares (s32) against main's (u8 *): fixed on lane6, remove once it is on master
