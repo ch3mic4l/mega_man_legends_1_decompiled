@@ -1299,21 +1299,23 @@ void func_80107338(StgRec *rec) {}
 
 /* For f05 of 0, 1 or 2 takes scene flag 0x605, 0x606 or 0x604: if it is clear, plays sound 0x11E at f38; then sets it. Then sets f2C to
  * 0x10, f09 to 2 and f0B to 0x80. */
+/* Checks scene flags for the record selection, plays its sound and sets its timer.
+ * The scripted object is unidentified, so its offset name stays. */
 void func_80107340(StgRec *rec) {
-    u32 k = rec->f05;
+    u32 flag_choice = rec->f05;
     u32 *timer = &rec->f2C; /* D7 R2 (2026-11-11): addiu s1,s0,0x2C before the flag/sound calls; real member, one later store. */
 
-    if (k == 0) {
+    if (flag_choice == 0) {
         if (Sce_flag_test(0x605) == 0) {
             func_8001A050(0x11E, &rec->f38);
         }
         func_8001DA8C(0x605);
-    } else if (k == 1) {
+    } else if (flag_choice == 1) {
         if (Sce_flag_test(0x606) == 0) {
             func_8001A050(0x11E, &rec->f38);
         }
         func_8001DA8C(0x606);
-    } else if (k == 2) {
+    } else if (flag_choice == 2) {
         if (Sce_flag_test(0x604) == 0) {
             func_8001A050(0x11E, &rec->f38);
         }
@@ -1375,9 +1377,11 @@ void func_80107640(u8 *);
  * and, if there is one, initialises it: f00 = 1, type f02 = 0x16, the bytes f03, f0C..f0F, the mode and sub-mode and the state set to 0 and the position f38 set to a point the stage chooses
  * ((0x4FE, -0x256, 0xB00) in stage 0xE, (-0x100, -0xDC, 0x300) otherwise); no other field of the child is written here. The child's address is stored at obj +0x48, then
  * the overlay's next setup routine is called with obj. What the child is for is not known. */
+/* Initializes the object and its child, then runs the next setup step.
+ * The child purpose and the remaining offset fields are unidentified. */
 void Stg_obj_init_child(u8 *obj_raw) {
     StgRec *obj = (StgRec *)obj_raw;
-    u32 *word_2c = &obj->f2C; /* D7 R2 (2026-11-11): addiu s2,s0,0x2C before func_8002F9C4; real member, one later store. */
+    u32 *timer = &obj->f2C; /* D7 R2 (2026-11-11): addiu s2,s0,0x2C before func_8002F9C4; real member, one later store. */
     StgRec *child;
 
     PS1_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
@@ -1398,7 +1402,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
     obj->f08 = 1;
     obj->f09 = 0;
     obj->state = 0;
-    *word_2c = 0x1000;
+    *timer = 0x1000;
     child = (StgRec *)func_80031734();
     if (child != NULL) {
         child->f00 = 1;
@@ -1432,10 +1436,12 @@ void Stg_obj_init_child(u8 *obj_raw) {
  * then if f2C is non-zero it subtracts 0x40 from f2C and returns, otherwise it sets f08 = 2, clears bit 6 of Player_work fBD, sets scene flag 0x1E (stage 0xE)
  * or 0x27, sets f08 = 2 on the object whose address is at +0x48, calls func_80017C30(8) and returns. In every other state-1 case it clears bit 6 of
  * fBD, sets state = 0 and clears scene flag 0x608 (stage 0xE) or 0x605 (stage 0x14). */
-void func_80107640(u8 *h) {
-    StgRec *rec = (StgRec *)h; /* table handler type */
+/* Runs the scene-flag wait and timer step, updating the player and child on completion.
+ * The owning scripted object is unidentified, so its offset name stays. */
+void func_80107640(u8 *header) {
+    StgRec *rec = (StgRec *)header; /* table handler type */
     StgPos marker_pos;
-    u32 flag;
+    u32 scene_flag;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 *timer = &rec->f2C; /* D7 R2 (2026-11-11): addiu s4,s0,0x2C before func_800341BC; real member, later timer access. */
 
@@ -1443,24 +1449,24 @@ void func_80107640(u8 *h) {
     marker_pos.y -= 0x96;
     func_800341BC((u8 *)&marker_pos, 0x96, 0, 0x8000, rec->f01, (u8 *)rec + 0x30 /* PS1-layout */, 0x04000001, 0, 0x80);
     if (rec->state == 0) {
-        flag = 0x605;
+        scene_flag = 0x605;
         if (Game_stage[0] == 0xE) {
-            flag = 0x608;
+            scene_flag = 0x608;
         }
-        if (Sce_flag_test(flag) != 0) {
+        if (Sce_flag_test(scene_flag) != 0) {
             Moji_work_stop_all();
             func_80053A08(0, 9);
             rec->state = 1;
             D_800B526D |= 0x40;
         }
     }
-    flag = 0x608;
+    scene_flag = 0x608;
     if (Game_stage[0] == 0xE) {
-        flag = 0x60B;
+        scene_flag = 0x60B;
     }
     if (rec->state == 1 && (s32)D_80098A58 >= 0) {
-        if (Sce_flag_test(flag) != 0) {
-            if ((u8)D_80098A58 == 0) {
+        if (Sce_flag_test(scene_flag) != 0) {
+            if ((u8)D_80098A58 == 0) { /* NEEDED: removing (u8): 1 differing line, same size. */
                 if (rec->f0B == 0) {
                     func_8001A050(0x17A, &rec->f38);
                     rec->f0B++;
@@ -3885,45 +3891,48 @@ extern u32 D_8008CE74;
  * func_8010C46C(r) & 0xFF is non-zero, else f184 = 0. 2: f09 += 1. 3: calls func_8005382C(4, D_8008CE74, -1), func_800322A8(r, 1, 0), plays
  * sound 0x103 at the position, f09 += 1 and falls into 4: f184 = 0, state = 1, f09 += 1. 5: state -= 1; when it reaches 0 sets f08 = 1, f09 = 0,
  * state = 0x2D and the word at +0x30C to 0x048C0002. */
-void func_8010C0DC(StgRec *r) {
+/* Runs the record state step, including player checks, sound and control-field updates.
+ * The object kind is unidentified, so its offset name stays. */
+void func_8010C0DC(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgArea308 *group = (StgArea308 *)((u8 *)r + 0x308); /* PS1-layout; D7 R1 (2026-11-11): addiu a0,s0,0x308 before the switch; case 5 has no intervening call. */
+    StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout; D7 R1 (2026-11-11): addiu a0,s0,0x308 before the switch; case 5 has no intervening call. */
 
-    switch (r->f09) {
+    switch (rec->f09) {
     case 0:
-        func_8010B9F0(r);
-        func_800322A8((u8 *)r, 0, 0);
-        r->f09 = r->f09 + 1;
+        func_8010B9F0(rec);
+        func_800322A8((u8 *)rec, 0, 0);
+        rec->f09 = rec->f09 + 1;
         break;
     case 1:
-        if (pl->f184 == PS1_A(r)) {
-            if (func_8010C46C(r) & 0xFF) {
-                r->f09 = r->f09 + 1;
+        if (pl->f184 == PS1_A(rec)) {
+            if (func_8010C46C(rec) & 0xFF) { /* NEEDED: removing this mask: 11 differing lines, 352 -> 348 B. */
+                rec->f09 = rec->f09 + 1;
             } else {
                 pl->f184 = 0;
             }
         }
         break;
     case 2:
-        r->f09 = r->f09 + 1;
+        rec->f09 = rec->f09 + 1;
         break;
     case 3:
         func_8005382C(4, D_8008CE74, -1);
-        func_800322A8((u8 *)r, 1, 0);
-        func_8001A050(0x103, &r->pos);
-        r->f09 = r->f09 + 1;
+        func_800322A8((u8 *)rec, 1, 0);
+        func_8001A050(0x103, &rec->pos);
+        rec->f09 = rec->f09 + 1;
         /* fall through */
     case 4:
         pl->f184 = 0;
-        r->state = 1;
-        r->f09 = r->f09 + 1;
+        rec->state = 1;
+        rec->f09 = rec->f09 + 1;
         break;
     case 5:
-        r->state = r->state - 1;
-        if (r->state == 0) {
-            r->f08 = 1;
-            r->f09 = 0;
-            r->state = 0x2D;
+        /* NEEDED: caching the state reload: 8 differing lines, 352 -> 348 B. */
+        rec->state = rec->state - 1;
+        if (rec->state == 0) {
+            rec->f08 = 1;
+            rec->f09 = 0;
+            rec->state = 0x2D;
             PS1_SET_HALF_PAIR(group->f30C, group->f30E, 2, 0x48C);
         }
         break;
@@ -4109,31 +4118,33 @@ void *func_8010C56C(void *dst, s32 yaw, s16 dz, s16 dy, s32 dx) {
  * record, sets its words +0x9C = 0x20, +0xA0 = 0x10 and halfword +0x64 = f56, restores r's pos and
  * fix from pos2 and fix2 and calls func_8001A050(0xB2, &pos). Returns 1 when a record was taken,
  * else 0. */
+/* Spawns a positioned effect, restores the source pose and plays sound 0xB2.
+ * Returns whether allocation succeeded; the owning object is unidentified. */
 s32 func_8010C64C(StgRec *rec) {
     u8 *obj;
-    StgMove *r;
-    StgMove *m;
+    StgMove *source_move;
+    StgMove *new_move;
 
     obj = func_80031518();
     if (obj != NULL) {
-        m = (StgMove *)obj;
-        r = (StgMove *)rec;
+        new_move = (StgMove *)obj;
+        source_move = (StgMove *)rec;
         obj[0] = 3;
         obj[2] = 6;
         obj[3] = 0;
         func_8002FEA4((u8 *)rec, 0x6E, 0, 0);
-        r->pos.y -= 0x3C;
-        m->pos = r->pos;
-        m->fix.x = (s32)((u32)m->pos.x << 0x10);
-        m->fix.y = (s32)((u32)m->pos.y << 0x10);
-        m->fix.z = (s32)((u32)m->pos.z << 0x10);
+        source_move->pos.y -= 0x3C;
+        new_move->pos = source_move->pos;
+        new_move->fix.x = (s32)((u32)new_move->pos.x << 0x10);
+        new_move->fix.y = (s32)((u32)new_move->pos.y << 0x10);
+        new_move->fix.z = (s32)((u32)new_move->pos.z << 0x10);
         /* Carry Q1 (2026-11-11): read rec before the may-alias obj stores. */
         *(u16 *)(obj + 0x64) = rec->f56; /* PS1-layout */
         *(u32 *)(obj + 0x9C) = 0x20; /* PS1-layout */
         *(u32 *)(obj + 0xA0) = 0x10; /* PS1-layout */
-        r->pos = r->pos2;
-        r->fix = r->fix2;
-        func_8001A050(0xB2, &r->pos);
+        source_move->pos = source_move->pos2;
+        source_move->fix = source_move->fix2;
+        func_8001A050(0xB2, &source_move->pos);
     }
     return obj != NULL;
 }
@@ -5672,18 +5683,20 @@ s32 func_8011043C(StgRec *);
 /* When f03 is non-zero and func_800302E4 of pos and the position at +0x398 is >= 0xB, sets f08 = 6 and f09 = 0. Otherwise func_8011043C(rec) as
  * a signed byte: negative sets f08 = 5 and f09 = 0; positive sets f08 = 2, f09 = 0 and fAC = 0; zero, with bit 5 (0x20) of sub.flags set,
  * sets f56 = (f56 + func_80031BEC(pos, player pos, f56, 0x34)) & 0xFFF and, when fA7 is negative, fAC = 0 and f08 += 1. */
+/* Advances the motion action and chooses the next state from its collision result and flags.
+ * The object kind is unidentified, so its offset name stays. */
 void func_8010F4A0(StgRec *rec) {
     StgSub *sub = &rec->sub; /* D7 R2 (2026-11-11): addiu s1,s0,0x348 before func_800302E4 / func_8011043C; real member, one flags read. */
-    s8 res; /* matching: res stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
+    s8 result; /* matching: res stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
 
     if (rec->f03 != 0 && func_800302E4((u8 *)&rec->pos, (u8 *)rec + 0x398 /* PS1-layout */) >= 0xB) {
         rec->f08 = 6;
         rec->f09 = 0;
         return;
     }
-    res = func_8011043C(rec);
-    if (res != 0) {
-        if (res < 0) {
+    result = func_8011043C(rec);
+    if (result != 0) {
+        if (result < 0) {
             rec->f08 = 5;
             rec->f09 = 0;
         } else {
