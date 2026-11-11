@@ -1187,7 +1187,6 @@ void functest_st17_func_8010130C(void);
 void functest_st17_func_80102B28(void);
 void functest_st17_func_80102D3C(void);
 void functest_st17_func_801050C8(void);
-void functest_st17_Stg_rowtab_create(void);
 void functest_st0a_func_8010DD20(void);
 void functest_st0b_func_8011285C(void);
 void functest_st0d_func_8010A670(void);

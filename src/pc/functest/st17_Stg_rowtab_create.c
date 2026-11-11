@@ -1,7 +1,6 @@
 /* DATA-OK: synthetic pool slots, in-use word and owner bytes; no game data.
- * PS1-layout: assembly model of st17 Stg_rowtab_create (FUNCTIONAL, src/ovl/st17/text_80101130.c) and its copies
- * st0a Stg_rowtab_create (src/ovl/st0a/text_801077D4.c), st0b Stg_rowtab_create (src/ovl/st0b/text_80101270.c; wrapped for
- * st0b_func_80111E90.c, so called as __real_), each run on every case by its own entry (st0d's copy is MATCHING). The slot comes from the real
+ * PS1-layout: assembly model of st0b Stg_rowtab_create (FUNCTIONAL, src/ovl/st0b/text_80101270.c; wrapped for
+ * st0b_func_80111E90.c, so called as __real_). The st0a, st0d and st17 copies are MATCHING. The slot comes from the real
  * allocator func_80031418 (its own test: func_80031418.c; pool D_8009F108, in-use word D_800987E8), modelled here by its documented
  * effects. Covers the full pool (NULL, no call), the count byte 0 / 7..0xFF (func_80031824 frees the slot, NULL), 1..6 rows, the
  * first-word wrap, and owners inside the slot: the owner byte is read after the +0..+0x10, +0x88, +0x89 and +6 stores and before
@@ -15,8 +14,6 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-u8 *st17__Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
-u8 *st0a__Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
 /* st0b's copy is wrapped behind the generic hook in wraps.c: call the real one. */
 u8 *__real_st0b__Stg_rowtab_create(u8 *owner, s8 count, s32 first);
 typedef u8 *RowtabFn(StgRec *owner, s8 count, s32 first);
@@ -98,6 +95,4 @@ static void run_case(RowtabFn *fn) {
     p32(ps1ram, INUSE, inuse_saved);
     free(pool_saved);
 }
-void functest_st17_Stg_rowtab_create(void) { run_case(st17__Stg_rowtab_create); }
-void functest_st0a_Stg_rowtab_create(void) { run_case(st0a__Stg_rowtab_create); }
 void functest_st0b_Stg_rowtab_create(void) { run_case(st0b_rowtab); }
