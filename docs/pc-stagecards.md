@@ -55,16 +55,20 @@ scene moved the player to stage 19), then with 1 and 2; `auto` now picks 1 for i
 **28 of 31 stages stand** at their start for 20,000 frames: all but 1, 2 and 7, which fall. One of the 28, stage 29, stands until
 enemies kill the player.
 
+m7-stagefix2: stages 1, 2 and 7 are not play stages (title, a scene stage, the attract demo and story scenes), so **all 28 play stages
+stand from a card**. Stage 24 area 0 no longer stops (its scene runs to stage 27, as on Redux). The pale sheet of stage 23 and the
+transfers of stage 22 are what Redux shows too ("Stops 1, 2, 4 and 5 against Redux" below).
+
 | stage | overlay | start (candidate) | area | Continue, 20,000 frames | verdict | window | note |
 |---|---|---|---|---|---|---|---|
 | 0 | st00 | 0: spawn st00 area 1 | 1 | frame bound | STANDS | 0x00000013 | the New Game area (area 1 of the first ruin) |
-| 1 | st01 | 0: fallback (origin) | 0 | frame bound | FALLS | 0x00000014 | no table names a point: the fallback origin is over a void |
-| 2 | st02 | 0: fallback (origin) | 0 | frame bound | FALLS | 0x00000015 | no table names a point: the fallback origin is over a void |
+| 1 | st01 | 0: fallback (origin) | 0 | frame bound | FALLS | 0x00000014 | **not a play stage**: the title screen (m7-stagefix2, stop 1) |
+| 2 | st02 | 0: fallback (origin) | 0 | frame bound | FALLS | 0x00000015 | **not a play stage**: a scene stage, entered from stage 0's controller (m7-stagefix2, stop 1) |
 | 3 | st03 | 0: spawn st03 area 0 | 0 | frame bound | STANDS | 0x00000016 |  |
 | 4 | st04 | 0: spawn st04 area 0 | 0 | frame bound | STANDS | 0x00000017 |  |
 | 5 | st05 | 0: spawn st05 area 0 | 0 | frame bound | STANDS | 0x00000018 | the stage moves the player at once (a scene); stands where it leaves the player |
 | 6 | st06 | 0: spawn st06 area 0 | 0 | frame bound | STANDS | 0x00000019 |  |
-| 7 | st07 | 0: fallback (origin) | 0 | frame bound | FALLS | 0x0000001A | no table names a point: the fallback origin is over a void |
+| 7 | st07 | 0: fallback (origin) | 0 | frame bound | FALLS | 0x0000001A | **not a play stage**: the attract demo and story scenes (title controller), entered from the title, stage 10 and stage 25 (m7-stagefix2, stop 1) |
 | 8 | st08 | 0: spawn st08 area 0 | 0 | frame bound | STANDS | 0x0000001B |  |
 | 9 | st09 | 0: spawn st09 area 0 | 0 | frame bound | STANDS | 0x0000001C |  |
 | 10 | st0a | 0: spawn st0a area 0 | 0 | frame bound | STANDS | 0x0000001D |  |
@@ -79,9 +83,9 @@ enemies kill the player.
 | 19 | st13 | 0: spawn st13 area 0 | 0 | frame bound | STANDS | 0x00000026 |  |
 | 20 | st14 | 0: spawn st14 area 0 | 0 | frame bound | STANDS | 0x00000027 |  |
 | 21 | st15 | 0: spawn st15 area 0 | 0 | frame bound | STANDS | 0x00000028 |  |
-| 22 | st16 | 1: spawn st16 area 1 | 1 | frame bound (`SSWEEP_SPAWN=1` run) | STANDS | 0x00000029 | area 1 (auto); areas 0 and 2 run a scene that transfers to stage 19 / 27 within ~1,000 passes (both stand there) |
-| 23 | st17 | 0: spawn st17 area 0 | 0 | frame bound | STANDS | 0x0000002A | stands; the picture has a pale semi-transparent sheet over the lower half (both sweeps, pass 19,500) |
-| 24 | st18 | 1: spawn st18 area 1 | 1 | frame bound | STANDS | 0x0000002B | area 1 (auto); area 0 stops: SIGSEGV in `st18:func_80100878` (below) |
+| 22 | st16 | 1: spawn st16 area 1 | 1 | frame bound (`SSWEEP_SPAWN=1` run) | STANDS | 0x00000029 | area 1 (auto); areas 0 and 2 run a scene that transfers to stage 19 (area 11) / 27 (area 6) within ~1,500 passes (both stand there); Redux does the same at the same passes (m7-stagefix2, stop 5) |
+| 23 | st17 | 0: spawn st17 area 0 | 0 | frame bound | STANDS | 0x0000002A | stands; the pale semi-transparent sheet over the lower half is the stage's own: Redux shows it too (m7-stagefix2, stop 4) |
+| 24 | st18 | 1: spawn st18 area 1 | 1 | frame bound | STANDS | 0x0000002B | area 1 (auto); area 0 stopped (SIGSEGV in `st18:func_80100878`) until m7-stagefix2: it now runs a scene and moves to stage 27 (area 6) at pass ~8,000, as on Redux (stop 2) |
 | 25 | st19 | 0: spawn st19 area 0 | 0 | frame bound | STANDS | 0x0000002C |  |
 | 26 | st1a | 0: spawn st1a area 0 | 0 | frame bound | STANDS | 0x0000002D |  |
 | 27 | st1b | 0: spawn st1b area 0 | 0 | frame bound | STANDS | 0x0000002E |  |
@@ -121,6 +125,48 @@ Each stop is written as a proposed task; none of them is fixed here (game code i
    which stays in stage 22.
 6. **Stage 30 (st1e): standing at a fallback point.** No table names a point of stage 30 either, but the origin happens to be
    over ground (a forest), so it stands. It belongs with task 1: a real start point would make the card honest.
+
+## Stops 1, 2, 4 and 5 against Redux (m7-stagefix2, 2026-11-11)
+
+The same forged cards (`SSWEEP_SPAWN=0` for stage 24, `0` and `2` for stage 22, `auto` for stage 23) were continued in PCSX-Redux
+(interpreter, soft GPU, the SCPH-7001 BIOS) with the sweep's presses at the same game moments (`cd:9+K`), a state line every 250 passes
+and the display area at the same `pass:P` moments as `pc_game --dump-at`. Pictures and logs stay under `build/` (game output).
+
+- **Stop 1 (stages 1, 2, 7): not play stages.** None has a player spawn record or a door in or out (also counting doors whose
+  destination point is all zero, which `stage_spawns.py` skips); the game enters each by code that fills the request record
+  `D_800C3558` itself (stage `D_800C356E`, area `D_800C356F`, point and angle 0):
+  - Stage 1 (`st01`) is the title screen. Only the title task `func_80013578` (`src/main/game.c`) sets it (it toggles `Game_stage`
+    between 1 and 7, area 0). A New Game run goes from stage 1 straight to stage 0.
+  - Stage 7 (`st07`, 8 areas) runs the title controller (`TitleCtl`), not stage records: the attract demo from the title task, and
+    the story scenes that stage 10 (`st0a` `text_80114268.c`, area 5) and stage 25 (`st19` `func_80111FE4`, area = its argument)
+    transfer to; `st07` moves between its own areas the same way.
+  - Stage 2 (`st02`, 4 areas) is a scene stage: stage 0's controller `func_8010194C` (`st00` `text_801010C4.c`, its step 7) sends the
+    player there (area 0), and its entry picks one of its scenes by scene flags (`func_80100238`).
+  So a card into them starts a scene, not play; the origin fallback is what the game itself uses, and the "FALLS" verdict only says
+  the player record is not standing on anything there. The table marks the three "not a play stage".
+- **Stop 2 (stage 24, area 0): fixed.** On Redux the cursors `D_801078B4` and `D_801078BC` (and the slot-6 pair `D_801078CC` /
+  `D_801078D4`) are 0 at the first 245 calls of `st18:func_80100878` (pass 5,059 on); the PS1 reads the halfword at address 2,
+  which is 0 (low RAM holds `03 00 00 00` there), so nothing steps; the schedule then matches and sets the cursors, and area 0 runs
+  on. The cursors are 0 on every fresh load of the overlay (zero words in its data), so any entry into area 0 reads them, not only
+  a forged card. The steppers now read the cursor through `PS1_P_LOW`, as the st00/st02 copies of the family do (a plain cast on
+  the PS1; `make check` byte-identical). The PC then plays the same scene as Redux and both move the player to stage 27, area 6, at
+  (-64, -1, 192), angle 2048, between pass 8,000 and 8,250; the pictures at pass 6,000 / 7,500 / 9,000 differ in 0.8 / 0.0 / 0.4 %
+  of pixels. `auto` keeps area 1, which stays in stage 24.
+  *Census of the same pattern* (a cursor that is 0 at load and read every frame before a schedule sets it): the stepper family has 15
+  copies; st00 (3) and st02 (2) already use `PS1_P_LOW`, st18 (2) now does, and 8 MATCHING copies still read through `PS1_P`: st07
+  `func_801031F0` / `func_80103C6C`, st15 `func_80100D80` / `func_801012B4`, st1b `func_8010887C` / `func_801094D8`, st1e
+  `func_8010200C` / `func_80102818` (4 reads each). Each would stop the same way when its object runs before its first match. Their
+  setters (one per cursor) read through the cursor only after a match or a step, and the halfword at address 2 is 0, so they never
+  see a low cursor. The broad upper bound: 273 `PS1_P` sites in 108 functions read through 111 globals that are 0 at load (method in
+  the m7-stagefix2 report); most are set by an init before any read.
+- **Stop 5 (stage 22, areas 0 and 2): equal, closed.** Redux runs the same scene and transfers at the same passes: area 0 to stage
+  19 (area 11) between 5,750 and 6,250, area 2 to stage 27 (area 6) between 6,000 and 6,500, both at (-64, -1, 192). The state
+  lines match the PC's at every 250-pass sample. The picture at pass 5,500 (the airship shot) is the same shot; 24 % of pixels
+  differ by shading on the moving green foreground plane (6.5 % by more than 24 levels), 1.6 % at pass 7,000.
+- **Stop 4 (stage 23, the pale sheet): equal, closed.** Redux shows the same pale semi-transparent sheet over the lower half from
+  the same card: the stage's own effect, not a `gpu_soft` fault. At pass 5,500 1.5 % of pixels differ (0.3 % by more than 24 levels);
+  at pass 10,000 12.7 % differ, almost all in the back-wall panel at the top left, whose brightness pulses (a phase difference
+  of that animation, not the sheet).
 
 ## How to reproduce
 
