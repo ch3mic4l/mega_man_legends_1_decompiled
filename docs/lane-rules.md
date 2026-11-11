@@ -166,6 +166,12 @@ when a function your lane's own range changed conflicts with master, and name th
   - Orchestrator 2026-11-03 (retry7c question; existing rules): the same table-address assignment in both arms of an if/else
     (`wait = D_80116FFC;`) is allowed as arm duplication, but the address it holds still survives opaque calls to one use, and that
     stays the D7 / F354 device (11-02 one-use pointer, 11-03 "loads only"). st03 `func_80108EC0` stays FUNCTIONAL.
+    **Superseded by the user 2026-11-10 (sma1 question; the orchestrator's recommendation, user-approved):** the F552 form is
+    allowed, narrowly: a table-address local set **once in each arm** of an if/else, whose two loads cc1 cross-jumps to the join
+    before the call, may be held across opaque calls to its one use, with a comment that says so (st0a `func_80105D54`'s comment).
+    It does not cover a pointer set once before an if or before a call without the two arms. The 12 MATCHING F552 copies stay, and
+    the six FUNCTIONAL copies (st03 `func_80108EC0`, st04 `func_80103498`, st05 `func_8010E73C`, st06 `func_8010A684`, st08
+    `func_80103ED0`, st12 `func_80102E44`) may go MATCHING (m7-sma1).
   - User 2026-11-03 (solsw34 question; the orchestrator's recommendation, user-approved):
     - Refused: splitting one masked halfword read (`lhu +2; andi 0x1FF`, a halfword the dispatcher seeds with one `rand()`) into two
       byte-field tests (`s2->f2 == 0 && (s2->cnt & 1) == 0`) to reach "two distinct field uses". It is still one read, so the early
