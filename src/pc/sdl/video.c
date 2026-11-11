@@ -9,6 +9,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 #define FRAME_NS (1000000000ull / 60u)
 #define MIN_PRESENT_NS 15000000ull
@@ -44,8 +47,28 @@ static void set_err(char *err, size_t n, const char *fmt, ...) {
     }
 }
 
+/* Xlib can exit inside GLX setup, before SDL can return a failure. Probe before
+ * the parent starts SDL (and its threads), so that exit cannot kill the player. */
+static int probe_video(void) {
+    pid_t child = fork();
+    int status;
+    if (child == 0) {
+        SDL_Window *window = NULL;
+        SDL_Renderer *renderer = NULL;
+        int ok = SDL_Init(SDL_INIT_VIDEO) && SDL_CreateWindowAndRenderer(
+            "Video probe", WINDOW_W, WINDOW_H, SDL_WINDOW_HIDDEN, &window, &renderer);
+        _exit(ok ? 0 : 1);
+    }
+    if (child < 0) return 0;
+    while (waitpid(child, &status, 0) < 0) {
+        if (errno != EINTR) return 0;
+    }
+    return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+}
+
 PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size) {
     PcVideo *v;
+    int probe_failed;
 
     if (scale < 1 || scale > 8) {
         set_err(err, err_size, "the window scale %d is not in 1..8", scale);
@@ -57,6 +80,8 @@ PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size) {
         return NULL;
     }
     v->pace = pace;
+    probe_failed = !probe_video();
+    if (probe_failed) SDL_SetHintWithPriority(SDL_HINT_VIDEO_FORCE_EGL, "1", SDL_HINT_OVERRIDE);
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
         set_err(err, err_size, "SDL_Init: %s", SDL_GetError());
         free(v);
@@ -77,7 +102,7 @@ PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size) {
         if (SDL_CreateWindowAndRenderer("Mega Man Legends (PC port)", WINDOW_W * scale, WINDOW_H * scale,
                                        SDL_WINDOW_RESIZABLE, &v->window, &v->renderer)) {
             fprintf(stderr, "pc_game: video=%s renderer=%s startup=%s\n", SDL_GetCurrentVideoDriver(),
-                    SDL_GetRendererName(v->renderer), attempt == 0 ? "default" : attempt == 1 ? "EGL" : "software/EGL");
+                    SDL_GetRendererName(v->renderer), attempt == 0 && !probe_failed ? "default" : attempt < 2 ? "EGL" : "software/EGL");
             break;
         }
     }

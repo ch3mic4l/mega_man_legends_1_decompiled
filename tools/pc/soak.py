@@ -66,7 +66,7 @@ def menu_script(seconds):
     # CD anchors follow boot and resets; large pass gaps exercise idle/attract.
     # Savepoint seed is made separately by the existing stage-card generator.
     source = (ROOT / 'config/pc_play_savepoint.press').read_text()
-    return source + '\npass:10000 START,6\npass:10300 TRIANGLE,6\npass:10600 START,6\npass:17000 SELECT+START,150\n' + '\n'.join(
+    return source + '\npass:12500 START,6\npass:12800 TRIANGLE,6\npass:13100 START,6\npass:17000 SELECT+START,150\n' + '\n'.join(
         f'pass:{p} {button},6' for p in range(35000, int(seconds * 60) + 1, 18000)
         for p, button in [(p, 'START'), (p + 300, 'TRIANGLE'), (p + 600, 'START'),
                           (p + 900, 'START')]) + '\n'
@@ -97,10 +97,13 @@ def assess(samples, metrics, duration, requested, returncode):
     tail = samples[len(samples)//2:]
     if len(tail) > 1:
         if tail[-1]['rss_bytes'] - tail[0]['rss_bytes'] > 8*1024*1024: failures.append('late RSS growth >8 MiB')
+        if endpoints(samples, 'rss_bytes')['late_per_hour'] > 4*1024*1024: failures.append('late RSS slope >4 MiB/h')
         if tail[-1]['fds'] > tail[0]['fds']: failures.append('late fd growth')
     heap_tail = metrics[len(metrics)//2:]
     if len(heap_tail) > 1 and int(heap_tail[-1]['heap_bytes']) - int(heap_tail[0]['heap_bytes']) > 8*1024*1024:
         failures.append('late allocated heap growth >8 MiB')
+    if endpoints(metrics, 'heap_bytes') and endpoints(metrics, 'heap_bytes')['late_per_hour'] > 4*1024*1024:
+        failures.append('late allocated heap slope >4 MiB/h')
     if samples and any(size > 128*1024*1024 for size in samples[-1]['files'].values()):
         failures.append('output file exceeds 128 MiB budget')
     return failures
@@ -238,6 +241,8 @@ def main():
     if args.mode in ('menu', 'both') and (not args.card or not args.card.is_file()):
         p.error('--menu/--both needs --card pointing to a scratch stage-3 support-car seed (docs/pc-playthrough.md, row 16)')
     args.disc = args.disc.resolve(); args.out = args.out.resolve()
+    if not args.out.is_relative_to(ROOT / 'build/pc'):
+        p.error('--out must be under build/pc/')
     args.out.mkdir(parents=True, exist_ok=False)
     binary = build_observed(args.out)
     modes = ['route','menu'] if args.mode == 'both' else [args.mode]

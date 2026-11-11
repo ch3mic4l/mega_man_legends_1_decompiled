@@ -30,7 +30,7 @@ def test_menu_uses_game_save_load_and_idle():
 
 def test_assess_catches_real_failures():
     samples = [{'rss_bytes':100, 'fds':7, 'elapsed_s':0, 'files':{}} for _ in range(20)]
-    metrics = [dict(mean_hz='60', stalls50='0', drift_ppm='0', underruns='0', dropped='0', heap_bytes='100') for _ in range(20)]
+    metrics = [dict(elapsed_s=i*60, mean_hz='60', stalls50='0', drift_ppm='0', underruns='0', dropped='0', heap_bytes='100') for i in range(20)]
     assert soak.assess(samples, metrics, 1200.1, 1200, 0) == []
     metrics[-1]['stalls50'] = '1'
     samples[-1] = {'rss_bytes':10*1024*1024, 'fds':8, 'elapsed_s':1200, 'files':{}}
@@ -48,12 +48,32 @@ def test_measurement_slopes_and_budgets():
     result = soak.endpoints(rows, 'value')
     assert result == dict(start=100, end=118, per_hour=7200, late_per_hour=7200)
     samples = [dict(elapsed_s=0, rss_bytes=100, fds=7, files={'log':200*1024*1024})]
-    metrics = [dict(mean_hz=60, stalls50=0, drift_ppm=0, underruns=0, dropped=0, heap_bytes=v)
-               for v in (1, 1, 1, 20*1024*1024)]
+    metrics = [dict(elapsed_s=i*60, mean_hz=60, stalls50=0, drift_ppm=0, underruns=0, dropped=0, heap_bytes=v)
+               for i, v in enumerate((1, 1, 1, 20*1024*1024))]
     failures = soak.assess(samples, metrics, 240, 240, 0)
     assert 'late allocated heap growth >8 MiB' in failures
     assert 'output file exceeds 128 MiB budget' in failures
     assert 'missing process telemetry' in failures
+
+
+def test_rate_catches_slow_leak_below_endpoint_budget():
+    samples = [dict(elapsed_s=i*60, rss_bytes=i*100000, fds=7, files={}) for i in range(20)]
+    metrics = [dict(elapsed_s=i*60, mean_hz=60, stalls50=0, drift_ppm=0,
+                    underruns=0, dropped=0, heap_bytes=i*100000) for i in range(20)]
+    failures = soak.assess(samples, metrics, 1200, 1200, 0)
+    assert 'late RSS slope >4 MiB/h' in failures
+    assert 'late allocated heap slope >4 MiB/h' in failures
+    assert 'late RSS growth >8 MiB' not in failures
+
+
+def test_output_confined_before_creating_files(tmp_path, monkeypatch):
+    import pytest
+    import sys
+    out = tmp_path / 'outside'
+    monkeypatch.setattr(sys, 'argv', ['soak', '--mode', 'route', '--out', str(out), '--disc', __file__])
+    with pytest.raises(SystemExit, match='2'):
+        soak.main()
+    assert not out.exists()
 
 
 def test_coverage_rejects_frozen_route_and_missing_save(tmp_path):

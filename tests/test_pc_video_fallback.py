@@ -27,10 +27,12 @@ def fallback_program(tmp_path_factory):
     return program
 
 
-@pytest.mark.parametrize("failures", range(4))
+@pytest.mark.parametrize("failures", range(5))
 def test_backend_fallback(fallback_program, failures):
     p = subprocess.run([str(fallback_program), str(failures)], capture_output=True, text=True, timeout=20)
     assert p.returncode == 0, p.stdout + p.stderr
     assert f"video-fallback: PASS ({failures} failures" in p.stdout
     if failures < 3:
         assert f"startup={('default', 'EGL', 'software/EGL')[failures]}" in p.stderr
+    if failures == 4:
+        assert "startup=EGL" in p.stderr
