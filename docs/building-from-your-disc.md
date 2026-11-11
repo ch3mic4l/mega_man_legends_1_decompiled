@@ -137,9 +137,7 @@ The CD-finish timing/`rand()` divergence remains an open timing-model issue (P16
 though the compared saves are valid. See the playthrough log and its later updates for current
 evidence; its opening survey describes an earlier, shorter route. Sound/reverb acceptance also
 retains the limits recorded there and in [pc-port.md](pc-port.md). This checklist is a release gate,
-not a claim that the dry run completes those items. The dry run also found a window-close audio
-cleanup abort, documented in [playing.md](playing.md#first-run); that runtime defect must be fixed
-before a release tag. Release 1.0 keeps the original gameplay and menus.
+not a claim that the dry run completes those items. Release 1.0 keeps the original gameplay and menus.
 
 ## Local equality checks
 

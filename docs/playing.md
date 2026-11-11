@@ -16,11 +16,6 @@ The first run creates a commented config file and prints its path with instructi
 disc. Set `disc` there, then run again. The game opens a window with keyboard/gamepad input and sound.
 Close the window or press Escape to quit; F11 toggles desktop fullscreen.
 
-Known release blocker from the Linux dry run: closing a window can print `free(): invalid pointer`
-and abort during audio cleanup, after `pc_game: window closed`. This reproduced both at the title
-and after New Game. The backtrace reaches `SDL_DestroyAudioQueue` from `pc_audio_close` after video
-shutdown has called `SDL_Quit`. Clean shutdown still needs a runtime fix before release.
-
 At the title, press Return (Start), then use the arrow keys to choose New Game and Z (Cross)
 to confirm the menus. Wait through the opening scene, or use Start to skip it. The first ruin
 then shows the player, HUD and Roll's tutorial messages; Z also advances those messages.
