@@ -1,0 +1,5 @@
+# m7-cardframe1: New Game from the title (START on the title, CROSS on the menu), the preamble of a forged card for `make pc-frame`'s
+# card moments (config/pc_frame_moments.yaml, `cards:`; tools/pc/frame_card.py): with --save-at pass:8000 0 --save-stage 0 --save-entry 3
+# --save-pos=-479,-385,-1759,2177 --cd-timing off it makes m7-p9pics1's boss card byte for byte. Button timings only; no game data.
+cd:9+400 START
+cd:9+700 CROSS
