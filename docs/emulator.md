@@ -963,7 +963,7 @@ so the run is 4,000 frames past the old limit. A 300-pass replay with `MML_SMOKE
 | the user's route, 172 presses, 3,262 passes | `SAME except text to pass 3262` with `--text-tolerance 64` (109 state lines; `txt` differs at 14, by at most 9 bytes), strict `DIFFERENT, first at pass 781: txt`, nothing outside `txt`; see the table above |
 | `play --dry-run --preamble ROUTE --from-pass 3262 --end-pass 15000` (2,094 presses) | `SAME to pass 15000` (1,957 state lines) |
 | the real Jev run from the route (3,174 presses, to pass 21,274) | `SAME to pass 15616` (2,060 state lines), where Redux died (frame 32,760) |
-| `play --dry-run` from the default preamble, `--end-pass 12000` (1,227 presses) | **DIFFERENT, first at pass 5208** (same to 5202); cause: the PC's CD-finish lag shifts the `rand()` draws (m7-jevdiv, below) |
+| `play --dry-run` from the default preamble, `--end-pass 12000` (1,227 presses) | **DIFFERENT, first at pass 5208** (same to 5202); cause: the PC's CD-finish lag shifts the `rand()` draws (m7-jevdiv, below); the lag's own cause, the loader's unmodelled CPU time, is the m7-cdlag1 paragraph below |
 
 The last one is a real difference between the backends, the first the Jev player found. Replayed with a state line every pass (`replay SCRIPT
 --from-pass 5160 --step 1` on both), the two are the same to pass 5204: x=2900 z=-6956 yaw=3832, UP held since 5202, the player walking into the wall
@@ -982,6 +982,30 @@ stays 14 (+14 a pass on both) until the hit at 5205, where the yaw splits. So th
 state lines differ` printed with it counts the end state as a difference but not as a compared line; an old quirk of that line, not changed.) The recorded rt-3 script (3 START presses
 and three walks, 4,800 passes; `pc` and `redux` replays) agrees in `rand_calls` to the end: its only difference is `txt` by 1 byte from pass 4596 (`first difference outside txt:
 none`), the known text lag.
+
+**Why the PC finishes request 14 a pass late (m7-cdlag1 r1, 2026-11-11; not fixed: the fix charges game CPU time, a user decision).** The script was made
+again with `play --backend pc --dry-run --end-pass 12000 --check-replay 0` (the same 1,227 presses) and replayed with `--step 1` on both backends, Redux with
+`--watch` and a scratch Lua probe (cycle counter at `Cd_supervise`, `Cd_ready_cb_ring`, `LoadImage`, the libcd calls and the loader's copy routines), the PC with a
+scratch tracer (nothing kept). Request 14 is a `func_8001BB4C` chunk load (ReadN, then state 3 empties the 10-slot sector ring every pass, `while (Cd_ring_flags[slot] == 1)`,
+until a record of type -1). The drive agrees: on both the sectors come every 60 ticks with the same counts, ReadN to the first sector 122.9 ticks on Redux and 122 on
+the PC. The end-marker sector arrives early in a pass, just after `Cd_supervise` has started: at vblank + 16.1 ticks on Redux (`Cd_supervise` at + 8.8) and at vblank
++ 4 on the PC (`Cd_supervise` at + 1). In that pass (4480) the loader copies the last 1,515 bytes (0x5EB) of a type-0 record with its byte loop (`*dst++ = *src++`),
+which takes Redux about 7 ticks (~17.9 CPU cycles a byte), so the end marker's interrupt lands during the copy and the same loop takes it: state 4 is set in pass
+4480, `Cd_request_finish` runs in 4481 and `cd` is 14 from pass 4482. The PC spends no model time on game code, so the loop ends before the sector, which waits
+for pass 4481; the finish runs in 4482 and `cd` is 14 from 4483. Pass 4470 shows the same thing (a 624-byte tail, about 3 ticks; the next sector, at + 15.5, lands
+during it on Redux). **Proof** (a scratch patch, reverted): charging 17.9 cycles a byte of that loop to the PC's clock (`pc_clock_advance`, which delivers the
+ring callback) moves only finish 14, to pass 4482 like Redux (finishes 1-13 and 15-21 stay on their passes; every PC state line before pass 4482 is unchanged;
+`make pc-ramhash` still 6 of 6 MATCH); adding the block copy's cost (~3,650 cycles a 2 KB sector) and the ReadN pass's CPU time before the ReadN (~2.8 ticks)
+changes nothing more on this run. The replay against a Redux log of passes 4400-12000 (step 2): unpatched, the player fields (x/z/yaw) first differ at pass 5206
+(hp 5334); with the charge, x/y/z/yaw/hp/stun/lock/fire agree to the death and differ first at pass 6482, the game-over jingle (`SsIsEos`, above). Not a strict
+`SAME`: four other differences remain, none from request 14: `rand_calls` in 4400-4421 (a 3-draw phase offset of a draw every 4 passes, equal again at 81 before
+`cd` 13), `txt` from 4550 (the text lag), `ask` from 5096, and finishes 15-20 one to five passes late on the PC (Redux 4549-4550, 4611-4612, <=4712, <=4774,
+<=4848, <=4950; PC 4551, 4614, 4714, 4778, 4853, 4955). Finish 15 was probed (passes 4520-4556): a `func_8001B89C` XA read whose Setmode, Setfilter, Setloc,
+ReadS and finish all fall in Redux's pass 4549 (status 0x20 at once), where the PC's first ReadS response carries the Seek bit and the finish comes a pass later:
+the kept psx-spx deviation of `docs/pc-port.md`, "Same-moment frames". Finishes 16-20 were not examined. **What the fix needs:** the CPU time of the game code itself, which no `src/pc/` code sees: the byte loop is plain C with no
+library call in or after it before the ring flag is read again. So the charge needs a `PC_HOOK` in `func_8001BB4C`'s PC body (FUNCTIONAL, so PS1 codegen is untouched),
+which this task's brief (`src/pc/` only) did not allow, and a per-routine CPU cost is a new timing-model choice (the user's: `docs/pc-port.md`, "Boot-rung RAM
+comparison", Timing).
 
 **Runs of the player on the PC backend (2026-10-18)** (wall = the game's run, not the whole command; the machine was shared with other jobs, load 30+ on 24 cores, at the end):
 

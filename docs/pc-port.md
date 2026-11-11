@@ -2634,6 +2634,17 @@ of Redux's pass timing, comparing at state-based moments) are possible experimen
 has bit 8 or `func_8001A0A8(0)` (`SsIsEos` of the jingle) answers 0; Redux steps on at pass 6481 (the script has no START there, so the jingle's end), the PC's sequence "never reaches its end by itself" (`SsIsEos` stays 1, "libsnd/libspu stubs", retired by the sequencer D9), so the PC
 waits at step 4 for START. Both are one-pass or sound-model limits, not game-code bugs.
 
+**Cause of request 14's lag (m7-cdlag1 r1, 2026-11-11):** the CPU time of the chunk loader's own work, not the drive. Request 14 is a `func_8001BB4C` load whose
+state 3 empties the sector ring each pass (`while (Cd_ring_flags[slot] == 1)`). The sectors arrive at the same intervals and in the same counts on both backends.
+In pass 4480 Redux spends about 7 ticks on the byte-wise copy of a type-0 record's last 1,515 bytes, and the end-marker sector's interrupt (vblank + 16.1 ticks,
+7.3 after `Cd_supervise` began) lands during it, so the loop takes the marker in that pass. On the PC the copy takes no model time and the marker (vblank + 4,
+3 ticks after `Cd_supervise`) waits a pass. A scratch charge of 17.9 cycles a byte for that loop (reverted) moves finish 14 alone to Redux's pass and makes the
+player fields agree to the death (pass ~6480) with nothing else of the jevdiv replay or `make pc-ramhash` (6 of 6) getting worse. The charge needs a `PC_HOOK` in
+`func_8001BB4C`'s PC body: game code, outside `src/pc/`. Figures and the four differences left are in `docs/emulator.md`, "Why the PC finishes request 14 a pass late".
+Finish 15 (pass 4549 on Redux, 4550 on the PC) is late for a different, known reason: it is a `func_8001B89C` XA read (Setmode, Setfilter, Setloc,
+ReadS and the finish in one Redux pass), and the PC's first ReadS response carries the Seek bit, the kept psx-spx deviation of "Same-moment frames" (the door
+scene). Finishes 16-20 (1-5 passes late on the PC) were not examined.
+
 Next (user's call, with the timing paragraph's options as possible experiments): until the finish lag is understood and modelled, the measured agreement of the default-preamble script is the unpatched window 5160-5230 to pass 5204 and, with the scratch draw skip, the strict `SAME` over 5160-5230 plus field agreement in x/y/z/yaw/hp/gmode/stun/lock/fire to pass ~6480 with the `txt` and `cd` differences above; whether a per-pass CPU constant or a Redux pass replay would give a longer strict agreement is untested. The sequencer (D9) would end the game-over jingle. A press script that gives START in the GAME OVER screen avoids the second difference.
 
 Tests: `tests/test_redux_ramhash.py` (the Lua hash against Python, the log, the runner with Redux mocked, output confinement, the
