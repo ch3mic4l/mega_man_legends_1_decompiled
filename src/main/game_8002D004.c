@@ -1224,13 +1224,11 @@ void func_8002F928(u8 *rec, s16 *v);
 void func_8002F998(u8 *rec, s16 *v);
 void func_800319F4(u8 *rec);
 
-/* Releases or services the in-use slots of the pools `id` selects: 0x2 D_8009F108, 0x4 D_800C3580, 0x8 D_800BFB20, 0x10 D_8009CF88, 0x20 the
- * 64 records of D_800A3B40 whose byte +2 is >= 0x80, 0x40 the same pool's records below 0x80, 0x80 D_800A2D08, 0x100 D_800BF118. A slot with
- * bit 5 of its byte +6 set gets the pool's handler with `v` (nothing when `v` is NULL), any other slot is passed to the pool's release
- * function. Each in-use word is read once, before its loop (the 64-record pool's two words once per pass of the outer loop).
- * MATCHING (m7-regperm1; was FUNCTIONAL): each pool has a record pointer of its own (the two 64-record loops share theirs), those loops count
- * the bank with `i` and the slot with `j`, and the bank word is `D_80098838[i]`; with one shared pointer the registers differed (s3/s4). */
-void func_8002F420(s32 id, s16 *v) {
+/* Frees or shifts the live slots of the pools set in `pools` (0x2 D_8009F108, 0x4 D_800C3580, 0x8 D_800BFB20, 0x10 D_8009CF88, 0x20 / 0x40
+ * the 64 records of D_800A3B40 with byte +2 >= 0x80 / below it, 0x80 D_800A2D08, 0x100 D_800BF118): a slot with mask 0x20 of byte +6 goes to
+ * the pool's shift handler with `offset` (skipped when NULL), any other to the pool's free function. Game_play_state calls it with the camera
+ * move or NULL. MATCHING (m7-regperm1): one record pointer per pool, the bank word read as `D_80098838[i]` on each outer pass. */
+void Pool_free_or_shift(s32 pools, s16 *offset) {
     s32 i;
     s32 j;
     u8 *rec02;
@@ -1242,14 +1240,14 @@ void func_8002F420(s32 id, s16 *v) {
     u8 *rec100;
     u32 bits;
 
-    if (id & 2) {
+    if (pools & 2) {
         rec02 = D_8009F108;
         bits = D_800987E8[0];
         for (i = 0; i < 0x10; i++, rec02 += 0x3C0) { /* PS1-layout */
             if ((s32)(bits << i) < 0) {
                 if (rec02[6] & 0x20) {
-                    if (v != NULL) {
-                        func_8002F884(rec02, v);
+                    if (offset != NULL) {
+                        func_8002F884(rec02, offset);
                     }
                 } else {
                     func_80031824(rec02);
@@ -1257,14 +1255,14 @@ void func_8002F420(s32 id, s16 *v) {
             }
         }
     }
-    if (id & 4) {
+    if (pools & 4) {
         rec04 = D_800C3580;
         bits = D_80098B20[0];
         for (i = 0; i < 4; i++, rec04 += 0x5A4) {
             if ((s32)(bits << i) < 0) {
                 if (rec04[6] & 0x20) {
-                    if (v != NULL) {
-                        func_8002F884(rec04, v);
+                    if (offset != NULL) {
+                        func_8002F884(rec04, offset);
                     }
                 } else {
                     func_8003187C(rec04);
@@ -1272,14 +1270,14 @@ void func_8002F420(s32 id, s16 *v) {
             }
         }
     }
-    if (id & 8) {
+    if (pools & 8) {
         rec08 = D_800BFB20;
         bits = D_800989F0[0];
         for (i = 0; i < 0x10; i++, rec08 += 0x10C) {
             if ((s32)(bits << i) < 0) {
                 if (rec08[6] & 0x20) {
-                    if (v != NULL) {
-                        func_8002F884(rec08, v);
+                    if (offset != NULL) {
+                        func_8002F884(rec08, offset);
                     }
                 } else {
                     func_80031930(rec08);
@@ -1287,14 +1285,14 @@ void func_8002F420(s32 id, s16 *v) {
             }
         }
     }
-    if (id & 0x10) {
+    if (pools & 0x10) {
         rec10 = D_8009CF88;
         bits = D_800987CC[0];
         for (i = 0; i < 0x20; i++, rec10 += 0x10C) {
             if ((s32)(bits << i) < 0) {
                 if (rec10[6] & 0x20) {
-                    if (v != NULL) {
-                        func_8002F884(rec10, v);
+                    if (offset != NULL) {
+                        func_8002F884(rec10, offset);
                     }
                 } else {
                     func_800318D8(rec10);
@@ -1302,15 +1300,15 @@ void func_8002F420(s32 id, s16 *v) {
             }
         }
     }
-    if (id & 0x20) {
+    if (pools & 0x20) {
         rec64 = D_800A3B40;
         for (i = 0; i < 2; i++) {
             bits = D_80098838[i];
             for (j = 0; j < 0x20; j++, rec64 += 0x48) {
                 if ((s32)(bits << j) < 0 && rec64[2] >= 0x80) {
                     if (rec64[6] & 0x20) {
-                        if (v != NULL) {
-                            func_8002F928(rec64, v);
+                        if (offset != NULL) {
+                            func_8002F928(rec64, offset);
                         }
                     } else {
                         func_80031988(rec64);
@@ -1319,15 +1317,15 @@ void func_8002F420(s32 id, s16 *v) {
             }
         }
     }
-    if (id & 0x40) {
+    if (pools & 0x40) {
         rec64 = D_800A3B40;
         for (i = 0; i < 2; i++) {
             bits = D_80098838[i];
             for (j = 0; j < 0x20; j++, rec64 += 0x48) {
                 if ((s32)(bits << j) < 0 && rec64[2] < 0x80) {
                     if (rec64[6] & 0x20) {
-                        if (v != NULL) {
-                            func_8002F928(rec64, v);
+                        if (offset != NULL) {
+                            func_8002F928(rec64, offset);
                         }
                     } else {
                         func_80031988(rec64);
@@ -1336,14 +1334,14 @@ void func_8002F420(s32 id, s16 *v) {
             }
         }
     }
-    if (id & 0x80) {
+    if (pools & 0x80) {
         rec80 = D_800A2D08;
         bits = D_800987EC[0];
         for (i = 0; i < 0x10; i++, rec80 += 0x24) {
             if ((s32)(bits << i) < 0) {
                 if (rec80[6] & 0x20) {
-                    if (v != NULL) {
-                        func_8002F998(rec80, v);
+                    if (offset != NULL) {
+                        func_8002F998(rec80, offset);
                     }
                 } else {
                     func_800319F4(rec80);
@@ -1351,14 +1349,14 @@ void func_8002F420(s32 id, s16 *v) {
             }
         }
     }
-    if (id & 0x100) {
+    if (pools & 0x100) {
         rec100 = D_800BF118;
         bits = D_800989CC[0];
         for (i = 0; i < 0x20; i++, rec100 += 0x50) {
             if ((s32)(bits << i) < 0) {
                 if (rec100[6] & 0x20) {
-                    if (v != NULL) {
-                        func_8002F928(rec100, v);
+                    if (offset != NULL) {
+                        func_8002F928(rec100, offset);
                     }
                 } else {
                     func_80031A4C(rec100);
