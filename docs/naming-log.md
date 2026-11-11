@@ -6424,3 +6424,8 @@ fields (names only, no naming row needed).
 | Function | Unit | Comment | Locals/parameters renamed | Names given |
 | --- | --- | --- | --- | --- |
 | `func_8010FD88` | `ovl/st09/text_8010A13C.c` | new (the st00 twin's 4 lines) | `c` -> `child` | none |
+## m7-mainr1 r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_8003D6DC` | `main/game_8003BE40.c` | 3 lines, the FUNCTIONAL notes gone; the arms comment cites small Q3 | `a` / `b` to `turn_step` / `turn_limit`, `w` to `left`, `both` to `turn_buttons` | none (kept) |

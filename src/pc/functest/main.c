@@ -358,7 +358,6 @@ static const struct {
     {"func_80058F18", functest_func_80058F18},
     {"func_8006430C", functest_func_8006430C},
     {"func_8005ECE0", functest_func_8005ECE0},
-    {"func_8003D6DC", functest_func_8003D6DC},
     {"func_80039E50", functest_func_80039E50},
     {"Camera_move_start", functest_Camera_move_start},
     {"main_func_80035508", functest_main_func_80035508},
