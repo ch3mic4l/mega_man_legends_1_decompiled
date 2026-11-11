@@ -421,8 +421,8 @@ void func_80047DD8(u8 *rec) {
  * Reads player attachments and heading, draws randomized line segments
  * through the primitive allocator, and emits sound 0x8D. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 45 differing lines (score 911), 928 / 928 B; eight radial arms. Left: the spill slots of the arm pointer and
- * amplitude are swapped and the packet pointer sits in another register (docs/hard-m7-cgen1g.md).
+/* FUNCTIONAL: 23 differing lines (score 136), 928 / 928 B; eight radial arms. Left: the spill slots of the arm pointer and
+ * amplitude are swapped (docs/hard-m7-cgen1g.md).
  * Equivalence test: src/pc/functest/func_80047EC8.c. */
 u32 *func_8002D4B8(void);
 extern s16 D_800B55B0[], D_800B55B2[], D_800B55B4[], D_800B55C8[], D_800B55CA[], D_800B55CC[];
@@ -474,12 +474,12 @@ void func_80047EC8(u8 *rec) {
             end.vy = (u16)(*(u16 *)(rec + 0x1E) - ((rsin(phase) * amplitude >> 12) - 16));
             if (rand() & 1) {
                 u32 *packet = func_8002D4B8();
-                packet[1] = 0x52104080;
                 packet[0] = ((u32)(s32)start.vy << 16) + (u32)(s32)start.vx;
+                packet[1] = 0x52104080;
                 packet[2] = ((u32)(s32)end.vy << 16) + (u32)(s32)end.vx;
                 packet[3] = last ? 0x104080 : 0x10101;
-                packet[6] = 0xE1000020;
                 packet[4] = ((u32)(s32)start.vz << 16) + (u32)(s32)end.vz;
+                packet[6] = 0xE1000020;
                 last = 1;
             } else last = 0;
         }

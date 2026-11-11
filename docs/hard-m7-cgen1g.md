@@ -1,0 +1,36 @@
+# m7-cgen1g: codegen census retries with the farm permuter (swfix)
+
+Lane 5, task m7-cgen1g r1, base `f4e28d193` (no master merge). Figures are `tools/diff.py FUNC --nonmatching` differing lines
+(score), bytes built / expected, measured by address on a built tree. Rulings: `docs/lane-rules.md` (master's copy, through
+"User 2026-11-10").
+
+Result: 10 of the 11 census rows retried, 0 MATCHING gained. Four improved and stay FUNCTIONAL with their functests: main
+`func_80047354` 9548 -> 2210, main `func_80047EC8` 3785 -> 136, st05 `func_801188C0` 1500 -> 755, st09 `func_80114A18` 210 -> 65.
+Six unchanged. shl_0d `func_800D8D08` skipped: lane6 changes `src/ovl/shl_0d/text.c`. None of the eleven is MATCHING on master
+or on `farmhits decomp lane3 lane4 lane6`, and no family member of any of them is MATCHING (`tools/families.py --json`).
+
+## Improved, still FUNCTIONAL
+
+| Unit | Function | Before -> after | Form (ruling) | Farm permuter | What is left |
+| --- | --- | --- | --- | --- | --- |
+| st09/text_80111650 | `func_80114A18` | 3 (210) -> 3 (65), 836 / 836 | the own-position pointer (`mypos`) set between the two player copies instead of after `plpos` (11-02: independent statement order) | job bcx6pk70 (big-box, 8 cores, `--time 25m --deadline 1800`, ran 1500 s of the 1800 s deadline, 25 min wall), 172,178 iterations, base 70, best 70: ties only (the `mypos` set moved later, a duplicated `if (rot) break; else break;`), nothing applied | the target sets up `rec + 0x14` (`s1`) after `pl->pos` (`s4`) right before the first `func_80031198` call; the C still uses the StgFx view at +0x14 and `*(StgPos32 *)D_800B51CC`, so even a match would need typing first |
+| st05/text_80116F7C | `func_801188C0` | 24 (1500) -> 12 (755), 796 / 784 | case 0: the `f46` read before the `f4E`/`f0E`/`f0F` stores; `D_800B526D` (Player_work +0xBD) written as `pl->fBD` (the same byte the function clears through `pl`); `rec->f0E++` in each arm, as the asm repeats it (11-02 order; duplicated arms) | job bdu4x5n2 (white-box, 8 cores, `--time 25m --deadline 1800`, 679 s in the queue, then 1500 s of the 1800 s deadline; 16:30 to 17:06 wall), 158,467 iterations, base 790, best 345: `rec->f44 >>= new_var` with `new_var = 2` (360, 490: the same on f48): a shift count in a named local where the asm shifts by the immediate, a named-constant device outside the 11-01/11-04 limits; not applied | the hit path's `rec->f48 >>= 2; rec->f44 >>= 2;` fold into `lhu`/`sll 16`/`sra 18` where the original keeps `lh`/`sra 2` (tried `(s32)` casts, `x = x >> 2`, `/ 4`: 535 but adds the `bgez` rounding, so not the same code); the f46 table read through `D_801318B8[(s8)rec->f0E]` gives the same code as the `PS1_P` form but the function is not near enough to change that line |
+| main/game_80047318 | `func_80047EC8` | 81 (3785) -> 45 (911) -> 23 (136), 928 / 928 | `u16 amplitude` (the asm spills it as a halfword, `sh`/`lhu` at sp+0x20: narrow local the asm shows); `vy` stored through a `(u16)` wrap; the packet words add the shifted high half first; then, from the permuter, `packet[0]` stored before `packet[1]` and `packet[6]` after `packet[4]` (11-01: independent store order is never a device), 911 -> 136 | job bf5npce2 (aramis-farm, 8 cores, `--time 25m --deadline 1800`, 363 s in the queue, then 1500 s of the 1800 s deadline; 17:07 to 17:38 wall), 59,950 iterations, base 650, best 20: the two store moves plus the `packet[0]` value computed into a temp before the `packet[1]` store (a carry temp across a store: refused 11-02); the store moves alone are applied | the spill slots of the arm pointer and amplitude are swapped (target: amplitude at sp+0x20, the arm pointer at sp+0x28); amplitude declared at function scope before or after `arms` ties (136), `arms` assigned after the gate call (483) or before the loop (473) is worse; an inline arms view (1815) and the arms pointer declared in the loop (1085, a loop-invariant recompute: refused 11-02) are worse or refused |
+| main/game_80047318 | `func_80047354` | (9548) -> 39 (2210), 804 / 848 | rewritten after `rec[0] \|= 2` in the asm's shape: the 0x20 arm makes its own `func_8002F9C4` call and the two child spawns (child position as one `StgPos` assignment); cases 4/5/6 store their own constants; the matrix as eight words with the diagonal then cleared; the velocity pair through `s16 *vel = (s16 *)(rec + 0x44)` | not run | gcc cross-jumps the identical tails of cases 4/5/6 and of the 0x80 arm into the default's `entry = 0`, which the original keeps apart (44 B short); the `rec[3]` reload is hoisted above the `rec[0]` store. A `goto` past the common call gives the same score |
+
+## Unchanged
+
+| Unit | Function | Figures | Forms tried | Why it stays FUNCTIONAL |
+| --- | --- | --- | --- | --- |
+| st17/text_80106B70 | `func_80106B70` | MATCH in the nonmatching build; FUNCTIONAL for typing | a `SceneRec *` for the scene reads (`f09`, `f10`) with the byte at +7 as `D_800C4C48[7]` (70 lines, 1518), or through a second `u8 *` to the same record (64 lines, 1285); only `((u8 *)sc)[7] = n` (a cast byte store, D14: refused) matches | the function writes scene byte +7, inside `SceneRec.f04` (s32, `include/scene.h`); an honest form needs a byte field there (found work: a decision on splitting f04) |
+| st17/text_8010C36C | `func_801114E4` | 94 (3249), 676 / 668 | the rise/angle/radius order (5416, 5476), the `t`/`d` narrowing order and `t = d = ...` (3249, ties) | the target frame is 0x58 against 0x50, and it spills `t` at sp+0x18 where ours uses sp+0x20: the gap is a reload spill slot left by the original's register pressure, not a local, so no honest form adds it; same family as st19 `func_8010A924` (identical asm, 3249) and st0a `func_80110AC4`, st0b `func_801102A4` (all FUNCTIONAL) |
+| st19/text_80107898 | `func_8010A924` | 94 (3249), 676 / 668 | as `func_801114E4` (identical asm) | as above |
+| st0a/text_8010F1F0 | `func_80110D60` | 110 (2340) | none beyond reading the asm against the ring form | the same reload-spill frame gap in the 764 B sibling family (st0b `func_80110540`, st17 `func_80111780`, st19 `func_8010ABC0`, all FUNCTIONAL) |
+| st09/text_801178B4 | `func_801196C0` | 180 (8777), 880 / 924 | the dead 8-byte copy of the tile position to sp+0x10 (`StgPos tile_pos = *PS1_P(StgPos, STAGE_IDX + off)`, block-local or function-local): 174 lines (7384) but 928 B and the copy is unused, an unread local only there to make a frame slot (not committed) | far from the asm (44 B short, many spill slots at sp+0x18..0x50); not a permuter candidate |
+| support/text | `func_801DA7DC` | 196 (11631), 856 / 892 | none: written in the PS1_ORDER / `sup_*` helper style shared by the four support FUNCTIONALs; a match needs a full rewrite (swfix15's best natural C was 129 lines) | out of this task's time box |
+
+## Skipped
+
+| Unit | Function | Why |
+| --- | --- | --- |
+| shl_0d/text | `func_800D8D08` | lane6 changes `src/ovl/shl_0d/text.c` (`git diff --name-only master...lane6`) |
