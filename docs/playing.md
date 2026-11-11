@@ -107,11 +107,11 @@ option keeps the persistent card untouched. Further developer options are in [co
 The current port models 60 fields per second: 16.667 ms per field. The virtual clock checks that
 contract in `src/pc/runtime/clock.c`; many game passes span two fields. In a window,
 `src/pc/sdl/video.c` disables SDL renderer vsync and uses `SDL_DelayNS` to pace presentation at that
-rate. It finishes drawing before waiting for the next presentation, then anchors the following
-deadline at presentation completion. This prevents alternating long/short presentation bursts when
-consecutive fields take different amounts of game work. Presentation cost and scheduling delays
-can lower the attained rate below 60 Hz. Headless developer runs advance virtual time without
-wall-clock pacing.
+rate. It finishes drawing before waiting for an absolute deadline, then advances that deadline by
+one field. A 15 ms floor between presentation completions bounds recovery after a late field.
+Lag greater than eight fields re-anchors the schedule once; `reanchors` counts these events.
+The synthetic `--test-late` delay also re-anchors once. Sustained overload can still lower the
+attained rate. Headless developer runs advance virtual time without wall-clock pacing.
 
 For a timing capture, build the PC program and run from the checkout:
 
@@ -143,10 +143,13 @@ backend counters: empty-ring incidents, faded stops, and discarded sample frames
 with `device=0` does not establish audio playback quality. The summary reports counter increments
 inside the selected fields, plus final totals, and nearest-rank p50/p95/p99/max for times and queue
 depth. Filters `--first`, `--last`, `--stage` and `--window` are inclusive; window IDs accept `0x`.
+The summary also reports mean fields/s, minimum interval, intervals below 15 ms, re-anchor
+increments and ending-minus-starting queue depth. Older logs without `reanchors` remain readable;
+their re-anchor count is unknown.
 The log stops at 216,000 rows (about one hour at 60 Hz, typically ~16 MB, at most 64 MB),
 closes with one stderr message, and play continues. An interrupted capture can leave an incomplete buffered tail, which the summary refuses.
 
-A single desktop measurement on 2026-11-11 (Ryzen 9 5900XT, Wayland/OpenGL, scale 2, live audio)
+A historical desktop measurement on 2026-11-11 (Ryzen 9 5900XT, Wayland/OpenGL, scale 2, live audio)
 compared the old timer with the completion-anchored timer. These are field intervals, not game-pass
 times or guarantees for other systems:
 
@@ -163,3 +166,38 @@ thread CPU. A supplementary quiet replay with temporary SDL phase wrappers recor
 events, with maximum intervals of 33.227 ms before and 30.872 ms after; no wrapped SDL call exceeded
 50 ms. This does not resolve the earlier delay's cause or establish smooth audio in every scene.
 Baseline logger revision: `7b91543bf`; final timing revision: `c3b90c79a`.
+
+The subsequent absolute-deadline measurement (m7-pcperf2, timing revision `04bb90fc4`) used the
+merged game at `cfbcd57d9`, Wayland/OpenGL, scale 2 and live audio. Both timers used CPUs 16-23
+and `LP_NUM_THREADS=4`; the before binary substituted only the merged base's video implementation,
+keeping the new timing-struct ABI. Each row covers 8,400 fields (about 140 seconds). These controlled
+reruns supersede the historical numbers for the current timer; they do not reproduce its host load.
+
+| Scene | fields/s before / after | after p50 / p95 / p99 / max ms | queue drift before / after (sample frames) |
+|---|---|---|---|
+| Title | 59.340955 / 60.000006 | 16.666 / 16.718 / 16.748 / 18.856 | +217 / +12 |
+| New Game through area 2 | 59.231385 / 60.000072 | 16.666 / 16.714 / 16.750 / 19.351 | +144 / +220 |
+| Continue, stage 16 | 59.295980 / 59.999989 | 16.666 / 16.720 / 16.761 / 21.230 | +40 / +264 |
+| Continue, stage 3 | 59.245522 / 59.999975 | 16.666 / 16.708 / 16.741 / 18.484 | -269 / +431 |
+| Continue, stage 27 | 59.021396 / 60.000031 | 16.666 / 16.717 / 17.219 / 23.043 | +70 / -25 |
+| Longer stage-3 replay | 59.148123 / 60.000003 | 16.666 / 16.719 / 16.880 / 20.114 | +97 / +26 |
+| Kattelox press-file replay | 59.259064 / 60.000017 | 16.666 / 16.709 / 16.747 / 18.656 | +133 / -24 |
+
+All after selections met 60 Hz within 0.1%, with zero intervals below 15 ms, re-anchors, underruns,
+audio stalls or dropped samples. Their queues peaked at 4,128 frames. Endpoint queue differences
+include device callback timing and do not establish a long-term drift rate. The seven paired game
+event recordings were byte-identical. Kattelox used `config/pc_play_kattelox.press` through pass
+27,000, with passes 22,800-26,999 selected in stage 3, window `0x16`.
+
+The earlier 304.546 ms area-2 delay was not reproduced. Temporary wrappers around texture creation,
+upload, draw, present, event polling, delay and `realloc` found no call over 20 ms during the selected
+area-2 interval, under either concurrent tool tests or a quiet replay. Quiet maximum interval was
+18.644 ms; concurrent maximum was 30.277 ms. A separate before-timer stage-27 run did stall for
+326.343 ms (309.891 ms frontend/render wall time, 8.829 ms thread CPU), so the symptom is not tied
+to area-2 loading. The evidence suggests an intermittent display/driver or scheduling wait; it does
+not distinguish shader work, upload synchronization or compositor blocking. No production rendering
+change is justified by this evidence. The bounded recovery handles a synthetic 288 ms present stall
+with one re-anchor and no burst; it does not prevent an external stall itself.
+
+Raw captures, command manifests, binary hashes, phase wrappers and summaries are retained locally
+under `build/pc/perf/m7-pcperf2/`; the task report records the full validation range.
