@@ -6608,3 +6608,7 @@ The remb5f pass restored the original long turn-step summary above `Stg_turn_rel
 ## m7-remh0b r1 row 32 naming (2026-11-11)
 
 `Stg_init_fixed_position_object`: `rec` to `object`, `m` to `motion`. The short behaviour comment and codegen evidence remain; declaration types, field tokens and body forms stay. Actor identity and undecoded global names remain unknown.
+
+## m7-remh0b r1 row 118 naming (2026-11-11)
+
+`Stg_init_animated_object`: `rec` to `object`, `tail` to `animation_state`. The short behaviour comment and codegen evidence remain; declaration types, field tokens and body forms stay. Actor identity and undecoded global names remain unknown.

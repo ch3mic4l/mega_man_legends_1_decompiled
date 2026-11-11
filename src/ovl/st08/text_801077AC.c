@@ -603,38 +603,38 @@ PS1_LAYOUT(St08AnimTail, 0x14);
  * motion words, sets scale 0x200 and colour 0x4210, copies position and rotation
  * to their saved copies and the position to both fixed-point copies, starts
  * animation D_80113B1C[0], points f10 at D_80113B24 and advances to state 1. */
-void Stg_init_animated_object(StgRec *rec) {
-    St08AnimTail *tail = (St08AnimTail *)((u8 *)rec + 0x348); /* PS1-layout */
+void Stg_init_animated_object(StgRec *object) {
+    St08AnimTail *animation_state = (St08AnimTail *)((u8 *)object + 0x348); /* PS1-layout */
 
-    rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, NULL);
+    object->f00 |= 2;
+    func_8002F9C4((u8 *)object, NULL);
     /* NEEDED: the original stores this word twice; a cached local of f64 gives 28 differing lines, 320 -> 328 B (f66 is an lvalue macro argument, not a read) */
-    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    rec->f5C = 0;
-    rec->f54 = 0;
-    STG_SET_HALF_PAIR(rec->f58, rec->f5A, 0, 0);
-    STG_SET_HALF_PAIR(rec->f60, rec->f62, 0, 0);
-    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
-    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
-    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
-    STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
-    rec->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
-    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    tail->index = 0;
+    STG_SET_HALF_PAIR(object->f64, object->f66, 0, 0);
+    object->f5C = 0;
+    object->f54 = 0;
+    STG_SET_HALF_PAIR(object->f58, object->f5A, 0, 0);
+    STG_SET_HALF_PAIR(object->f60, object->f62, 0, 0);
+    STG_SET_HALF_PAIR(object->f44, object->f46, 0, 0);
+    STG_SET_HALF_PAIR(object->f48, object->f4A, 0, 0);
+    STG_SET_HALF_PAIR(object->f64, object->f66, 0, 0);
+    STG_SET_BYTE_QUAD(object->f70, object->f71, object->f72, object->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(object->f74, object->f75, object->f76, object->f77, 0, 0, 0, 0);
+    object->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(object, 0x200, 0x4210);
+    ((StgMove *)object)->rot2 = ((StgMove *)object)->rot;
+    ((StgMove *)object)->pos2 = ((StgMove *)object)->pos;
+    animation_state->index = 0;
     /* fix2 before fix, components x, z, y: the order of the st08 motion inits (text_8010B248.c); x, y, z changes six lines */
-    ((StgMove *)rec)->fix.x = ((StgMove *)rec)->fix2.x = (u32)(s32)rec->pos.x << 16;
-    ((StgMove *)rec)->fix.z = ((StgMove *)rec)->fix2.z = (u32)(s32)rec->pos.z << 16;
-    ((StgMove *)rec)->fix.y = ((StgMove *)rec)->fix2.y = (u32)(s32)rec->pos.y << 16;
-    tail->anim = D_80113B1C[0];
-    tail->count = D_80113B1D[tail->index * 2];
-    func_800322A8((u8 *)rec, tail->anim, 0);
-    rec->f78 = 0;
-    rec->f10 = (s32)PS1_A(D_80113B24);
-    tail->f0 = 0;
-    rec->f08 = rec->f08 + 1;
+    ((StgMove *)object)->fix.x = ((StgMove *)object)->fix2.x = (u32)(s32)object->pos.x << 16;
+    ((StgMove *)object)->fix.z = ((StgMove *)object)->fix2.z = (u32)(s32)object->pos.z << 16;
+    ((StgMove *)object)->fix.y = ((StgMove *)object)->fix2.y = (u32)(s32)object->pos.y << 16;
+    animation_state->anim = D_80113B1C[0];
+    animation_state->count = D_80113B1D[animation_state->index * 2];
+    func_800322A8((u8 *)object, animation_state->anim, 0);
+    object->f78 = 0;
+    object->f10 = (s32)PS1_A(D_80113B24);
+    animation_state->f0 = 0;
+    object->f08 = object->f08 + 1;
 }
 
 void func_80051B68(u8 *, s32, s32, u32);
