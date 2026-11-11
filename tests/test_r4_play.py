@@ -1,0 +1,77 @@
+"""R4 runner: isolated playback, protected inputs, and completion evidence."""
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/pc"))
+import r4_play as play  # noqa: E402
+
+
+@pytest.fixture
+def world(tmp_path, monkeypatch):
+    for name in ("build/pc/r4-state/pre-jingle.state", "build/us/MML.cue",
+                 "bin/pcsx-redux/Scph7001.bin", "redux/r4_play.lua", "bin/redux"):
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("input")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(play, "ROOT", tmp_path)
+    monkeypatch.setattr(play.libsnd, "BUILD", tmp_path / "build")
+    monkeypatch.setattr(play.libsnd, "REDUX", tmp_path / "bin/redux")
+    return tmp_path
+
+
+def fake_run(monkeypatch, text=None, **status):
+    calls = []
+
+    def run(cmd, cwd, env, **kw):
+        calls.append((cmd, cwd, env))
+        assert (cwd / "pcsx.json").read_text() == "{}\n"
+        assert "-no-debugger" in cmd and "-debugger" not in cmd
+        assert "-bios" in cmd and cmd[cmd.index("-bios") + 1].endswith("Scph7001.bin")
+        kw["log"].write_text(text if text is not None else (
+            "r4-play: jingle-key frame=320 mask=0x000007\n"
+            "r4-play: PASS frames=1200 game_seconds=20.000\n"))
+        return SimpleNamespace(**dict(dict(returncode=0, timed_out=False, exception=None, seconds=1.5, bios="test"), **status))
+
+    monkeypatch.setattr(play.smoke, "run_group", run)
+    return calls
+
+
+def test_headroom_run_uses_dynarec_and_publishes_evidence(world, monkeypatch, capsys):
+    calls = fake_run(monkeypatch)
+    assert play.main(["--headless", "--unlimited"]) == 0
+    cmd, cwd, env = calls[0]
+    assert "-dynarec" in cmd and "-interpreter" not in cmd and "-no-ui" in cmd
+    assert env["MML_R4_UNLIMITED"] == "1" and not cwd.exists()
+    assert "jingle-key" in (world / "build/pc/r4-state/playback.log").read_text()
+    assert "wall=1.500s game=20.000s" in capsys.readouterr().out
+
+
+def test_windowed_playback_is_paced(world, monkeypatch):
+    calls = fake_run(monkeypatch)
+    assert play.main([]) == 0
+    assert "-no-ui" not in calls[0][0] and calls[0][2]["MML_R4_UNLIMITED"] == "0"
+
+
+@pytest.mark.parametrize("extra", [["--timeout", "nan"], ["--timeout", "inf"], ["--frames", "100"],
+                                   ["--unlimited"], ["--log", "build/pc/r4-state/pre-jingle.state"],
+                                   ["--log", "build/us/MML.cue"], ["--log", "outside.log"]])
+def test_setup_errors_never_start_redux_or_overwrite_inputs(world, monkeypatch, extra):
+    calls = fake_run(monkeypatch)
+    assert play.main(extra) == 2 and not calls
+    assert (world / "build/us/MML.cue").read_text() == "input"
+    assert (world / "build/pc/r4-state/pre-jingle.state").read_text() == "input"
+
+
+@pytest.mark.parametrize("text,status", [
+    ("r4-play: PASS frames=1200 game_seconds=20.000\n", {}),
+    ("", {}), (None, {"timed_out": True}), (None, {"returncode": 1}), (None, {"exception": "ReservedInstruction"}),
+    ("r4-play: jingle-key frame=320 mask=7\nr4-play: FAIL no tail\n", {}),
+])
+def test_incomplete_or_failed_playback_cannot_pass(world, monkeypatch, text, status):
+    fake_run(monkeypatch, text, **status)
+    assert play.main(["--headless"]) == 1

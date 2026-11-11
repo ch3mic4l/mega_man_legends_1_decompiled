@@ -615,6 +615,8 @@ end
 --                                            SPU RAM written to <dir>/<name> (game data: the runner keeps it under build/)
 local SNAPS = frame_set(os.getenv("MML_LIBSND_SNAPS"))
 local SNAP_DIR = os.getenv("MML_LIBSND_SNAP_DIR")
+local SAVE_FRAME = tonumber(os.getenv("MML_LIBSND_SAVE_FRAME"))
+local SAVE_FILE = os.getenv("MML_LIBSND_SAVE_FILE")
 local RAM_LO, RAM_HI
 do
     local spec = os.getenv("MML_LIBSND_SNAP_RAM")
@@ -708,6 +710,13 @@ end
 SMOKE.vsync_listener(guarded(function()      -- through vsync_rotate.lua: a plain listener dies of Redux's stack leak (R5 at vsync ~21,800)
     P.vsync = P.vsync + 1
     if P.finished then return end
+    if SAVE_FRAME and P.vsync == SAVE_FRAME then
+        local slice = PCSX.createSaveState()
+        local out = assert(io.open(assert(SAVE_FILE), "wb"))
+        assert(out:write(ffi.string(slice.data, slice.size)))
+        assert(out:close())
+        print(string.format("libsnd: saved state at opening frame %d (%d bytes)", P.vsync, slice.size))
+    end
     if READS and P.vsync == READS_LO then
         P.read_bp = PCSX.addBreakpoint(SPU_LO, "Read", 0x1A0, "libsnd envx", guarded(on_spu_read))
     elseif P.read_bp and P.vsync > READS_HI then
