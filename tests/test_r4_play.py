@@ -57,6 +57,36 @@ def test_windowed_playback_is_paced(world, monkeypatch):
     assert "-no-ui" not in calls[0][0] and calls[0][2]["MML_R4_UNLIMITED"] == "0"
 
 
+@pytest.mark.parametrize("bios_args", [[], ["--bios", "bin/pcsx-redux/Scph7001.bin"],
+                                      ["-bios", "bin/pcsx-redux/Scph7001.bin"]])
+def test_relative_bios_resolves_from_repo_outside_cwd(world, monkeypatch, tmp_path, bios_args):
+    elsewhere = world / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)
+    calls = fake_run(monkeypatch)
+    assert play.main(bios_args) == 0
+    cmd = calls[0][0]
+    assert cmd[cmd.index("-bios") + 1] == str(world / "bin/pcsx-redux/Scph7001.bin")
+
+
+@pytest.mark.parametrize("part,marker", [("bgm", "bgm-key"), ("door-xa", "xa-sector")])
+@pytest.mark.parametrize("present", [False, True])
+def test_each_part_requires_its_own_headless_evidence(world, monkeypatch, part, marker, present):
+    text = "r4-play: PASS frames=5400 game_seconds=90.000\n"
+    text += f"r4-play: {marker if present else 'jingle-key'} frame=300\n"
+    calls = fake_run(monkeypatch, text)
+    assert play.main(["--part", part, "--frames", "5400", "--headless"]) == (0 if present else 1)
+    assert calls[0][2]["MML_R4_PART"] == part
+    assert calls[0][2]["MML_R4_FRAMES"] == "5400"
+    assert calls[0][2]["MML_R4_VERIFY_XA"] == ("1" if part == "door-xa" else "0")
+
+
+def test_windowed_xa_avoids_spu_restarting_snapshots(world, monkeypatch):
+    calls = fake_run(monkeypatch, "r4-play: PASS frames=1200 game_seconds=20.000\n")
+    assert play.main(["--part", "door-xa"]) == 0
+    assert calls[0][2]["MML_R4_VERIFY_XA"] == "0"
+
+
 @pytest.mark.parametrize("extra", [["--timeout", "nan"], ["--timeout", "inf"], ["--frames", "100"],
                                    ["--unlimited"], ["--log", "build/pc/r4-state/pre-jingle.state"],
                                    ["--log", "build/us/MML.cue"], ["--log", "outside.log"]])
