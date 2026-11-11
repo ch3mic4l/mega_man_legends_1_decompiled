@@ -1777,7 +1777,7 @@ void func_8011C198(StgRec *obj) {
                         }
                     }
                 }
-                obj->f56 = (obj->f56 + (u16)obj->f52) & 0xFFF;
+                obj->f56 = (obj->f56 + obj->f52) & 0xFFF;
                 func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
                 return;
             }

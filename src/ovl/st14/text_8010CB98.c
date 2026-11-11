@@ -936,13 +936,13 @@ void func_8010E304(StgRec *r) {
     StgRec *sub;
 
     sub = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */
-    if (*(u8 *)((u8 *)r + 0x0A) == 0) { /* PS1-layout */
+    if (r->state == 0) {
         func_800322A8((u8 *)r, 0x11, 0);
         r->f10B = -1;
         r->f117 = -1;
         r->f143 = 0;
         r->f147 = 0;
-        *(u8 *)((u8 *)r + 0x0A) = (u8)(*(u8 *)((u8 *)r + 0x0A) + 1); /* PS1-layout */
+        r->state += 1;
     }
     switch (D_800C4C58) {
     case 0xBF:
@@ -980,7 +980,7 @@ void func_8010E454(StgRec *r) {
     u8 *scene = D_800C4C48; /* the scene address is held in a register from the start, as the original does; reading D_800C4C48 + 0x10 directly folds to a lone lw */
 
     sub = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */
-    if (*(u8 *)((u8 *)r + 0x0A) == 0) { /* PS1-layout */
+    if (r->state == 0) {
         if (r->f03 == 0) {
             r->f56 = 0x100;
         } else {
@@ -994,7 +994,7 @@ void func_8010E454(StgRec *r) {
         r->f143 = -1;
         r->f14F = -1;
         func_8010E594((s32)PS1_A(r), (void *)sub, 8);
-        *(u8 *)((u8 *)r + 0x0A) = (u8)(*(u8 *)((u8 *)r + 0x0A) + 1); /* PS1-layout */
+        r->state += 1;
     }
     switch (*(s32 *)(scene + 0x10) /* PS1-layout */) {
     case 0xA0:
