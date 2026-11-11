@@ -1070,7 +1070,6 @@ void functest_st00_func_8010F0B4(void);
 void functest_st00_func_8010E928(void);
 void functest_st04_func_801051EC(void);
 void functest_st04_func_80106048(void);
-void functest_st04_func_80104BA8(void);
 void functest_st11_func_80104DB4(void);
 void functest_st04_Stg_near_actor_init(void);
 void functest_st05_Stg_near_actor_init(void);

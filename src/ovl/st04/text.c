@@ -2448,14 +2448,25 @@ void func_80104B6C(ObjHdr *hdr) {
 
 void func_80104CB8(StgRec *arg0);
 
+/* The sub-record at +0x368 of the object func_80104BA8 starts (PS1-layout; the layout of st05 func_8010FE4C's St05Sub368, with
+ * StgRec's byte fields at +0x36E/+0x36F): a flag halfword, a halfword and two bytes cleared together, and a position at +0xC. */
+typedef struct {
+    u16 flags;      /* 0x0 (StgRec 0x368) */
+    u8 pad2[2];
+    u16 f4;         /* 0x4 (0x36C) */
+    u8 f6;          /* 0x6 (0x36E) */
+    u8 f7;          /* 0x7 (0x36F) */
+    u8 pad8[4];
+    StgPos pos;     /* 0xC (0x374) */
+} St04Sub368;
+PS1_LAYOUT(St04Sub368, 0x14);
+
 /* The first step of a stage object (twin of st05 func_8010FE4C): marks the record live (bit 1 of the first byte), looks its entry up with func_8002F9C4 (the address of
  * byte +3 as the key, or 0 when that byte is 0), clears its work words and the sub-record at +0x368, moves the record to step 1 (+8 = 1, +9 = 0), starts animation 2
- * (func_800322A8), runs func_8001DA8C(0xF) and one frame (func_80104CB8). codegen: the original copies the fixed-point position (+0x1C..+0x2B) into a local it never reads;
- * kept for the match. */
-/* FUNCTIONAL: the original keeps the sub-record at +0x368 in a register, clears its word at +4 (f36C and the pad) and +0x44, +0x48 with one sw each and state/f0B with one sh; the field stores give sh/sb (cast word stores refused 2026-11-04). */
-#ifdef NON_MATCHING
+ * (func_800322A8), runs func_8001DA8C(0xF) and one frame (func_80104CB8). codegen: the dead copy of fix into a local is the original's. */
 void func_80104BA8(StgRec *obj) {
-    StgPos32 pos;
+    St04Sub368 *sub = (St04Sub368 *)((u8 *)obj + 0x368); /* PS1-layout */
+    StgPos32 unused_fix;
 
     obj->f00 |= 2;
     if (obj->f03 != 0) {
@@ -2466,20 +2477,16 @@ void func_80104BA8(StgRec *obj) {
     obj->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
-    obj->f368 = 0;
-    obj->f36C = 0;
-    obj->f36E = 0; /* the original's word store clears f36E and f36F too */
-    obj->f36F = 0;
-    pos = *(StgPos32 *)((u8 *)obj + 0x1C); /* PS1-layout: never read; the original copies it to the stack, kept for the match */
-    obj->f374 = -0xDFC;
-    obj->f378 = 0xB90;
-    obj->f376 = 0;
+    sub->flags = 0;
+    STG_SET_HALF_BYTE_BYTE(sub->f4, sub->f6, sub->f7, 0, 0, 0);
+    unused_fix = ((StgMove *)obj)->fix; /* an unused read, the original's dead copy of the 16-byte position: the asm loads it and nothing reads it */
+    sub->pos.x = -0xDFC;
+    sub->pos.z = 0xB90;
+    sub->pos.y = 0;
     obj->f54 = 0;
     obj->f58 = 0;
-    obj->f44 = 0;
-    obj->f46 = 0;
-    obj->f48 = 0;
-    obj->f4A = 0;
+    ((StgMove *)obj)->ang.x = 0;
+    ((StgMove *)obj)->ang.y = 0;
     obj->f6E = 0;
     obj->fB0 = 0;
     obj->fB2 = 0;
@@ -2487,15 +2494,11 @@ void func_80104BA8(StgRec *obj) {
     obj->f10 = 0;
     obj->f08 = 1;
     obj->f09 = 0;
-    obj->state = 0;
-    obj->f0B = 0;
+    STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     func_800322A8((u8 *)obj, 2, 0);
     func_8001DA8C(0xF);
     func_80104CB8(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80104BA8);
-#endif
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 extern u32 D_8010C980[];
