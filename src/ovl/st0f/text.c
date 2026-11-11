@@ -1999,14 +1999,14 @@ s32 func_80103E08(void);
  * sets state = 0 and f09++. 3: once D_800987B0[0] is 0, calls Camera_move_end_scene_restore and f09++. 4: f56 is stepped by func_80031D5C(sub flags,
  * f56, f64); when that step is 0 and func_8003A13C() returns 0, clears bit 6 of Player_work fBD, sets bit 1 of its f00 and sets f09 = 1.
  * Every call ends with func_80051B68(rec, 1, -1, 0). */
-void func_80103A74(StgRec *rec) {
+void Stg_step_player_turn_sequence(StgRec *rec) {
     StgSub *sub = &rec->sub; /* R1: set once, early addiu a0,s0,0x348 at 80103AA0; case-4 lh at 80103B98, no call between set and use.
                               * Other switch arms break without reaching this use. */
-    PL_WORK *pl;
+    PL_WORK *player;
     s32 turn;
     s32 phase;
 
-    pl = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)D_800B51B0;
     phase = rec->f09;
     switch (phase) {
     case 0:
@@ -2019,7 +2019,7 @@ void func_80103A74(StgRec *rec) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f64);
+        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, rec->f64);
         rec->f56 = (rec->f56 + (u32)turn) & 0xFFF;
         if ((u32)turn << 16 == 0) {
             if (func_8003A13C() == 0) {
@@ -2042,8 +2042,8 @@ void func_80103A74(StgRec *rec) {
         rec->f56 = (rec->f56 + (u32)turn) & 0xFFF;
         if ((u32)turn << 16 == 0) {
             if (func_8003A13C() == 0) {
-                pl->fBD &= 0xBF;
-                pl->f00 |= 2;
+                player->fBD &= 0xBF;
+                player->f00 |= 2;
                 rec->f09 = 1;
             }
         }

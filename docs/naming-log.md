@@ -6560,3 +6560,7 @@ Restored the original long turn-step summary above `Stg_turn_relative_to_player`
 ## m7-remh0 r1 st0d naming (2026-11-11)
 
 `func_8010390C` becomes `Stg_step_scene_animation` through symbols, declarations, callers and the existing fixture wrapper/double configuration. `v`, `p`, `sel` become `fixed_step`, `position_step`, `scene_tick`. The single summary describes behaviour; body forms and declaration types stay. Script and actor identities remain unknown.
+
+## m7-remh0 r1 st0f naming (2026-11-11)
+
+`func_80103A74` becomes `Stg_step_player_turn_sequence` through the symbols and definition. `pl` becomes `player`. The existing behaviour summary, R1 evidence and signed-load comment remain; body forms, declaration types and shared field spellings stay.
