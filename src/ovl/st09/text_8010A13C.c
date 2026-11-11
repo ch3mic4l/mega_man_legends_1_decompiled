@@ -252,12 +252,12 @@ void func_8010A574(StgRec *rec, s32 unused) {
 
 extern u32 D_8008CE74;
 
-/* The device `s2 = (...)arg0 + 0x308` (taken early for a saved register) is needed for the bytes: the plain form (address at its use, `arg0 + 0x30C`) is 21 differing lines and 344 B against 352 B, so this copy stays FUNCTIONAL (the devicelint ruling, keeping the device C). */
-#ifdef NON_MATCHING
-void func_8010A68C(u8 *h) {
-    StgRec *rec = (StgRec *)h;
+/* A timed step handler (state byte +9). 0 runs func_80109FA0 and animation 0; 1 waits until the player is bound to the record and func_8010AA1C answers nonzero (else releases him);
+ * 3 starts text slot 4, animation 1 and sound 0x103, then 4 releases the player and sets the counter (byte +0xA) to 1; 5 counts it down and at 0 resets to state 1 with
+ * counter 0x2D and the group word 0x048C0002. */
+void func_8010A68C(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *s2 = (u8 *)rec + 0x308 /* PS1-layout */;
+    StgHalves308 *grp = (StgHalves308 *)&rec->f308; /* PS1-layout; D7 R1 (2026-11-11): one use, the pair store in state 5; the asm forms it once at the top (addiu a0, s0, 0x308 in the delay slot of the f09 range test) */
 
     switch (rec->f09) {
     case 0:
@@ -290,18 +290,15 @@ void func_8010A68C(u8 *h) {
         break;
     case 5:
         rec->state = rec->state - 1; /* reread below, not cached in a local: a local changes 8 lines and shrinks the function from 352 to 348 bytes */
-        if (!(rec->state & 0xFF)) {
+        if (rec->state == 0) {
             rec->f08 = 1;
             rec->f09 = 0;
             rec->state = 0x2D;
-            *(u32 *)(s2 + 4) /* PS1-layout */ = 0x048C0002;
+            STG_SET_HALF_PAIR(grp->f4, grp->f6, 2, 0x48C);
         }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010A68C);
-#endif
 
 void func_8010AAB4(StgRec *);
 s32 func_8010ABFC(StgRec *);
