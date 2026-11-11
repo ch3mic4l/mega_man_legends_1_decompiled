@@ -1042,23 +1042,23 @@ void func_80101A38(StgRec *r) {}
 
 /* Switch on state. Case 0 advances state and calls StgFx_spawn_type_0E with the triple (fix.x >> 16, 0, fix.z >> 16), 0x1F4
  * and 0; case 1 lowers fix.y (f20) by 1.0 (16.16), case 2 by 2.0. What the effect is, is not known, so the name stays. */
-void func_80101A40(StgRec *r) {
+void func_80101A40(StgRec *rec) {
     s16 position[4];
 
-    switch (r->state) {
+    switch (rec->state) {
     case 0:
-        r->state++;
-        /* Carry Q1 (2026-11-11): read r before the may-alias position store. */
-        position[0] = ((StgMove *)r)->fix.x >> 16;
+        rec->state++;
+        /* Carry Q1 (2026-11-11): read rec before the may-alias position store. */
+        position[0] = ((StgMove *)rec)->fix.x >> 16;
         position[1] = 0;
-        position[2] = ((StgMove *)r)->fix.z >> 16;
+        position[2] = ((StgMove *)rec)->fix.z >> 16;
         StgFx_spawn_type_0E((u16 *)position, 0x1F4, 0);
         break;
     case 1:
-        r->f20 += 0xFFFF0000;
+        rec->f20 += 0xFFFF0000;
         break;
     case 2:
-        r->f20 += 0xFFFE0000;
+        rec->f20 += 0xFFFE0000;
         break;
     }
 }

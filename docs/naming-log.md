@@ -6371,3 +6371,9 @@ siblings; three locals renamed (the box test is `|pos - home| < size / 2`, so f1
 Parameters `s`/`base` become `spark`/`color`; locals `t`/`t1f` become `table_value`/`last_value`.
 The existing behavior comment stays; the added sentence explains the retained names.
 The carry Q1 store form stays unchanged, and the f8 cast records its measured 1-line need.
+
+## m7-rul111g r1 st18
+
+`func_80101A40` keeps its name because the effect identity is unknown, as its existing comment says.
+Parameter `r` becomes `rec`; `position` already names the stack coordinates honestly.
+The existing behavior comment and carry Q1 form stay. No globals or fields are renamed.
