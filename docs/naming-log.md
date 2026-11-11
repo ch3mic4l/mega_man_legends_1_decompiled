@@ -6604,3 +6604,7 @@ The remb5f pass restored the original long turn-step summary above `Stg_turn_rel
 ## m7-remh0b r1 row 115 naming (2026-11-11)
 
 `Stg_init_inward_slide`: `rec` to `object`, `sub` to `slide_state`, `child` to `helper`, `x0` to `initial_fixed_x`, `y0` to `initial_fixed_y`, `z0` to `initial_fixed_z`, `x1` to `placed_fixed_x`, `y1` to `placed_fixed_y`, `z1` to `placed_fixed_z`. The short behaviour comment and codegen evidence remain; declaration types, field tokens and body forms stay. Actor identity and undecoded global names remain unknown.
+
+## m7-remh0b r1 row 32 naming (2026-11-11)
+
+`Stg_init_fixed_position_object`: `rec` to `object`, `m` to `motion`. The short behaviour comment and codegen evidence remain; declaration types, field tokens and body forms stay. Actor identity and undecoded global names remain unknown.

@@ -321,34 +321,34 @@ void func_8010B63C(StgRec *rec) {
 
 /* Places the record at its start: f03 = 1, f00 |= 2, motion block cleared, colour words set, facing 0x800 (rot2 = rot),
  * position (-0x9C0, -1, -0x5277) with fix = fix2 = pos << 16, then frame setup, animation 0 and the next f08 step.
- * `m` is the StgMove view of the same record. */
-void func_8010B6D0(StgRec *rec) {
-    StgMove *m = (StgMove *)rec;
+ * `motion` is the StgMove view of the same record. */
+void Stg_init_fixed_position_object(StgRec *object) {
+    StgMove *motion = (StgMove *)object;
 
-    rec->f03 = 1;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
-    rec->f158 = 0x02000200;
-    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    STG_SET_HALF_PAIR(rec->f54, rec->f56, 0, 0);
-    STG_SET_HALF_PAIR(rec->f58, rec->f5A, 0, 0);
-    m->ang.x = 0;
-    m->ang.y = 0;
-    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
-    STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
-    m->rot.y = 0x800;
-    rec->f00 |= 2;
-    m->rot2 = m->rot;
-    m->pos.x = -0x9C0;
-    m->pos.y = -1;
-    m->pos.z = -0x5277;
-    rec->f15E = 0x4210;
-    m->fix.x = m->fix2.x = (u32)m->pos.x << 0x10;
-    m->fix.z = m->fix2.z = (u32)m->pos.z << 0x10; /* z before y (Q3); in x, y, z order 6 lines differ (score 30) */
-    m->fix.y = m->fix2.y = (u32)m->pos.y << 0x10;
-    func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
-    func_800322A8((u8 *)rec, 0, 0);
-    rec->f08 = rec->f08 + 1;
+    object->f03 = 1;
+    STG_SET_SCALEZ_COLOUR(object, 0x200, 0);
+    object->f158 = 0x02000200;
+    STG_SET_HALF_PAIR(object->f64, object->f66, 0, 0);
+    STG_SET_HALF_PAIR(object->f54, object->f56, 0, 0);
+    STG_SET_HALF_PAIR(object->f58, object->f5A, 0, 0);
+    motion->ang.x = 0;
+    motion->ang.y = 0;
+    STG_SET_HALF_PAIR(object->f64, object->f66, 0, 0);
+    STG_SET_BYTE_QUAD(object->f70, object->f71, object->f72, object->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(object->f74, object->f75, object->f76, object->f77, 0, 0, 0, 0);
+    motion->rot.y = 0x800;
+    object->f00 |= 2;
+    motion->rot2 = motion->rot;
+    motion->pos.x = -0x9C0;
+    motion->pos.y = -1;
+    motion->pos.z = -0x5277;
+    object->f15E = 0x4210;
+    motion->fix.x = motion->fix2.x = (u32)motion->pos.x << 0x10;
+    motion->fix.z = motion->fix2.z = (u32)motion->pos.z << 0x10; /* z before y (Q3); in x, y, z order 6 lines differ (score 30) */
+    motion->fix.y = motion->fix2.y = (u32)motion->pos.y << 0x10;
+    func_8002F9C4((u8 *)object, (u8 *)object + 3); /* PS1-layout */
+    func_800322A8((u8 *)object, 0, 0);
+    object->f08 = object->f08 + 1;
 }
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);

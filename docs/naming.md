@@ -532,6 +532,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st03 0x8010B6D0` | `Stg_init_fixed_position_object` | func | m7-remh0b r1: Initializes the stage object at a fixed position and facing, then starts animation zero. |
 | `st08 0x80106254` | `Stg_init_inward_slide` | func | m7-remh0b r1: Initializes a mover from a random side facing inward and allocates its helper. |
 | `st08 0x801055A4` | `Stg_init_paired_mover` | func | m7-remh0b r1: initializes the side-dependent mover and its linked helper; observed behaviour. |
 | `st17 0x80102A44` | `func_80102A44` (retained) | func | m7-rul111h r1: spark packet; primitive identity unproven. Readable parameters/locals; [log](naming-log.md#m7-rul111h-r1). |
