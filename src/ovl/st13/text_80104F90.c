@@ -6035,7 +6035,9 @@ void func_8010FBF8(StgRec *r) {
     }
 }
 
-/* Forward drift that spawns an effect or sets the mode when the animation ends. */
+/* Forward drift: pos.x / pos.z move by 5 along the heading word at +0x354 (rsin / rcos). When the animation ends (fA7 < 0):
+ * with f6E zero it spawns a kind-5 effect at pos (func_80031618) and sets f08 = 7, f09 = 0; otherwise fAC = 0xC, or 0xF
+ * with sub flags mask 0x08, sub.f4 = 0 and f09 advances. Twins: st09 func_8010F1B8, st1a func_8010F3E0. */
 void func_8010FD0C(StgRec *r) {
     StgSub *sub = &r->sub; /* typed sub-record, two fields (flags, f4) used through it (10-26 rule) */
     StgFx *fx;
