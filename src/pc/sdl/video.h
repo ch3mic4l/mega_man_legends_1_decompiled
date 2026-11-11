@@ -17,14 +17,16 @@ typedef struct PcVideo PcVideo;
 /* Opt-in measurements; present_ns is sampled immediately after SDL_RenderPresent; draw_ns excludes the pacing wait. */
 typedef struct {
     uint64_t present_ns, draw_ns, wait_ns;
+    u32 reanchors;
 } PcVideoTiming;
 NATIVE_ONLY(PcVideoTiming);
 void pc_video_measure(PcVideo *v);
 PcVideoTiming pc_video_timing(const PcVideo *v);
 
 /* Opens the window (`scale` times the PS1's 320x240 as its first size, 1..8; resizable, the picture letterboxed with nearest-neighbour
- * scaling) and the pad input. `pace`: pc_video_present sleeps so that it returns no more than 60 times a second (the PS1's frame rate:
- * a real-time window); 0 for tests. NULL with a message in err (SDL's own) when SDL, the window or the renderer cannot start. */
+ * scaling) and the pad input. `pace`: pc_video_present uses absolute 60 Hz deadlines (the PS1's frame rate:
+ * a real-time window), with a 15 ms minimum completion interval. Lag over eight fields re-anchors once (counted); 0 for unpaced tests.
+ * NULL with a message in err (SDL's own) when SDL, the window or the renderer cannot start. */
 PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size);
 /* Desktop fullscreen; 0, or -1 with SDL's error. F11 toggles this at run time. */
 int pc_video_set_fullscreen(PcVideo *v, int fullscreen, char *err, size_t err_size);
@@ -36,7 +38,8 @@ int pc_video_bind(int gamepad, u16 bit, const char *name);
 int pc_video_pump(PcVideo *v);
 
 /* Shows the picture rgb[w * h * 3] (R, G, B per pixel, row-major; 1..PC_DISPLAY_MAX of each): uploads it, draws it letterboxed, presents it
- * after, with `pace`, waiting out the rest of the 1/60 s before presentation. A size that differs from the last one makes a new texture.
+ * after, with `pace`, waiting for the absolute deadline or the 15 ms completion floor, whichever is later.
+ * A size that differs from the last one makes a new texture.
  * 0, or -1 with a message. */
 int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t err_size);
 

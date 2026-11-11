@@ -56,6 +56,20 @@ def test_wrong_header_fails(tmp_path):
     assert perf.main([str(path)]) == 2
 
 
+def test_cadence_queue_drift_and_reanchors(tmp_path):
+    path = log(tmp_path, [{}, {"interval_ns": 15_000_000, "queued_frames": 3000},
+                          {"interval_ns": 18_333_334, "queued_frames": 3100, "reanchors": 1}])
+    result = perf.summarize(path)
+    assert result["cadence"]["mean_hz"] == pytest.approx(60, rel=1e-6)
+    assert result["cadence"]["below_15ms"] == 0
+    assert result["cadence"]["reanchors"] == 1
+    assert result["queue_drift_frames"] == 100
+    # Archived pcperf1 logs lack the counter; absence must not claim zero re-anchors.
+    lines = path.read_text().splitlines()
+    path.write_text("\n".join(line.rsplit(",", 1)[0] for line in lines) + "\n")
+    assert perf.summarize(path)["cadence"]["reanchors"] is None
+
+
 @pytest.fixture
 def game(tmp_path):
     program, disc = ROOT / "build/pc/pc_game", ROOT / "disks/us/MEGAMAN_LEGENDS.chd"

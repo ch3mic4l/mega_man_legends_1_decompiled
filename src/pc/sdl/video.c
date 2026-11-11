@@ -11,6 +11,8 @@
 #include <string.h>
 
 #define FRAME_NS (1000000000ull / 60u)
+#define MIN_PRESENT_NS 15000000ull
+#define MAX_LAG_NS (8 * FRAME_NS)
 #define WINDOW_W 320
 #define WINDOW_H 240
 
@@ -22,7 +24,8 @@ struct PcVideo {
     u8 *last;               /* the picture of the last present */
     u32 last_w, last_h;
     int pace, quit, pad;
-    Uint64 next_ns;            /* when the next present may start, SDL_GetTicksNS time */
+    Uint64 next_ns, last_ns;   /* absolute 60 Hz deadline and last presentation completion */
+    u32 reanchors;
     Uint64 late_ns;            /* pc_video_set_late: added to the next present's interval, once */
     u32 presented;
     int measure;
@@ -155,14 +158,15 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
     }
     if (v->pace) {
         Uint64 now = SDL_GetTicksNS();
+        Uint64 due = v->next_ns;
 
-        if (v->next_ns > now) {
-            SDL_DelayNS(v->next_ns - now);
+        if (v->last_ns && due < v->last_ns + MIN_PRESENT_NS) due = v->last_ns + MIN_PRESENT_NS;
+        if (due > now) {
+            SDL_DelayNS(due - now);
         }
         if (v->late_ns != 0) {
-            /* the measured-run hook: this vblank lasts late_ns longer, the next interval starts after it */
+            /* The measured-run hook re-anchors once; its synthetic delay is never paid back. */
             SDL_DelayNS(v->late_ns);
-            v->late_ns = 0;
         }
         if (v->measure) waited = SDL_GetTicksNS() - now;
     }
@@ -171,12 +175,19 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
         return -1;
     }
     v->presented++;
-    /* SDL presentation can itself stall. Start the next interval at its completion, so neither game nor display stalls cause a burst. */
-    v->next_ns = SDL_GetTicksNS() + FRAME_NS;
+    v->last_ns = SDL_GetTicksNS();
+    if (v->presented == 1 || v->late_ns || v->last_ns > v->next_ns + MAX_LAG_NS) {
+        if (v->presented > 1) v->reanchors++;
+        v->next_ns = v->last_ns + FRAME_NS;
+    } else {
+        v->next_ns += FRAME_NS;
+    }
+    v->late_ns = 0;
     if (v->measure) {
-        v->timing.present_ns = v->next_ns - FRAME_NS;
+        v->timing.present_ns = v->last_ns;
         v->timing.draw_ns = v->timing.present_ns - begin - waited;
         v->timing.wait_ns = waited;
+        v->timing.reanchors = v->reanchors;
     }
     return 0;
 }

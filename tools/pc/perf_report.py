@@ -14,6 +14,7 @@ from pathlib import Path
 TIMES = ("interval_ns", "game_cpu_ns", "thread_cpu_ns", "render_present_ns", "wait_ns")
 COUNTERS = ("underruns", "stalls", "dropped")
 FIELDS = ("vblank", "pass", "stage", "window", *TIMES, "queued_frames", "device", *COUNTERS)
+FIELDS = (*FIELDS, "reanchors")
 
 
 def quantiles(values, scale=1):
@@ -26,33 +27,43 @@ def summarize(path, first=0, last=None, stage=None, window=None):
     selected, previous, increments = [], None, dict.fromkeys(COUNTERS, 0)
     with Path(path).open(newline="") as stream:
         reader = csv.DictReader(stream)
-        if reader.fieldnames != list(FIELDS):
+        if reader.fieldnames not in (list(FIELDS), list(FIELDS[:-1])):
             raise ValueError("unexpected perf CSV header")
+        has_reanchors = "reanchors" in reader.fieldnames
+        counters = (*COUNTERS, "reanchors") if has_reanchors else COUNTERS
+        increments = dict.fromkeys(counters, 0)
         for line, raw in enumerate(reader, 2):
             try:
-                row = {key: int(raw[key]) for key in FIELDS}
+                row = {key: int(raw.get(key, 0)) for key in FIELDS}
             except (ValueError, TypeError) as e:
                 raise ValueError(f"line {line}: invalid integer") from e
             if any(row[key] < 0 for key in FIELDS if key != "stage"):
                 raise ValueError(f"line {line}: negative measurement")
             if previous is not None and (row["vblank"] <= previous["vblank"] or
-                                        any(row[k] < previous[k] for k in COUNTERS)):
+                                        any(row[k] < previous[k] for k in counters)):
                 raise ValueError(f"line {line}: counter went backwards")
             if (previous is not None and first <= row["pass"] and (last is None or row["pass"] <= last)
                     and (stage is None or row["stage"] == stage) and (window is None or row["window"] == window)):
                 selected.append(row)
-                for key in COUNTERS:
+                for key in counters:
                     increments[key] += row[key] - previous[key]
             previous = row
     if not selected:
         raise ValueError("no measured intervals selected")
+    intervals = [r["interval_ns"] for r in selected]
+    mean_ns = sum(intervals) / len(intervals)
     return {"file": str(path), "frames": len(selected),
             "passes": [selected[0]["pass"], selected[-1]["pass"]],
             "target_ms": 1000 / 60,
             "ms": {key[:-3]: quantiles([r[key] for r in selected], 1e6) for key in TIMES},
             "queue_frames": quantiles([r["queued_frames"] for r in selected]),
+            "cadence": {"mean_hz": 1e9 / mean_ns if mean_ns else 0,
+                        "mean_ms": mean_ns / 1e6, "min_ms": min(intervals) / 1e6,
+                        "below_15ms": sum(t < 15000000 for t in intervals),
+                        "reanchors": increments.get("reanchors")},
+            "queue_drift_frames": selected[-1]["queued_frames"] - selected[0]["queued_frames"],
             "device_frames": sum(r["device"] != 0 for r in selected),
-            "events": increments, "cumulative_end": {k: selected[-1][k] for k in COUNTERS}}
+            "events": increments, "cumulative_end": {k: selected[-1][k] for k in counters}}
 
 
 def main(argv=None):
