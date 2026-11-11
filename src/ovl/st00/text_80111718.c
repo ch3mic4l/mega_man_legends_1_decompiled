@@ -1723,6 +1723,8 @@ void func_80113BF0(StgRec *rec) {
 }
 
 /* Spawns a kind-1 effect (sub-kind 4) at the record's f38 x and z, y 0. */
+/* Spawns a kind-1, sub-kind-4 effect at the record's f38 x/z position.
+ * The owning object and its caller are unidentified, so the function keeps its offset name. */
 void func_80113C30(StgRec *rec) {
     StgFx *fx;
     fx = (StgFx *)func_80031618();
