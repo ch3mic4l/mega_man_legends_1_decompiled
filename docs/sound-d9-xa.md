@@ -1,4 +1,12 @@
-# D9 S22: door XA against R4b (m7-sndxa2 / m7-sndxa3 r1)
+# D9 S22: door XA against R4b (m7-sndxa2 / m7-sndxa3 / m7-sndxa4 r1)
+
+**Current level verdict (sndxa4): PASS after compensating the Redux reference's CD packet cadence.**
+All **732/732** original active channel-windows meet ±1 dB and **42/42** third-octave channel-bands meet ±3 dB.
+The reference inserts 97 isolated silent frames on one XA packet-boundary lattice, about **59 ppm** accumulated
+content delay; the native documented decoder/resampler and all gains stay unchanged. See the sndxa4 section below
+for the declared compensation, controls and source attribution. Command-to-onset start remains **PASS +9.804 samples,
+drive path only; scene-to-command scheduling untested (±1 vblank)**. Full scene-start acceptance is still unproved;
+this does not establish an unconditional S22 PASS or reverb acceptance.
 
 Original sndxa2 measurement, 2026-11-11 in lane3, BASE `aa7e3c056d08139546d4d78a60f8fe293ef7bfb5`.
 **Original S22 level FAIL:** 604/732 active channel/100 ms windows meet ±1 dB; third-octave bands pass 21/21 on each channel.
@@ -7,7 +15,7 @@ Original start acceptance is **not established** at sector precision: scene-stat
 The content-aligned −69 samples is a self-consistency check, not a start measurement.
 The sndxa3 follow-up below measures command-to-onset start **PASS, +9.804 samples native later**, against a
 new marked **interpreter** reference; it does not retroactively timestamp the original dynarec R4b.
-Level remains **FAIL 604/732** on the original fixed alignment. Named cause: documented zigzag attenuation
+Level was **FAIL 604/732** on the original fixed alignment. Named cause: documented zigzag attenuation
 plus CD content-rate drift against the reference; independent models reproduce the native path exactly.
 No native sink defect established and no production change. Reverb stays **unverified**.
 
@@ -105,7 +113,7 @@ established resampler defect or a measurement of Redux's internal interpolator. 
 are frequency dependent and do not justify a uniform gain patch. No CD-volume mismatch or sink drop
 is observed. Preserve the psx-spx table implementation; do not adjust gain or replace it with a curve
 chosen to pass Redux. Next obtain a declared-input XA response and phase trace to distinguish
-reference interpolation from native table/rounding behavior before a sink change. S22 remains FAIL;
+reference interpolation from native table/rounding behavior before a sink change. At this stage S22 level was FAIL;
 S20/reverb remains unverified. The original R4b mixed WAV remains available; CD-only acceptance here
 addresses XA and does not establish full mixed-output equivalence.
 
@@ -354,7 +362,7 @@ The independent source/rate/boundary checks are stronger than a correlation alon
   frequency responses, not just one gain knob. Redux's internal interpolation algorithm was not read or inferred
   as a particular implementation. The native table stays psx-spx-first.
 
-**Level verdict: FAIL on the declared comparison; no sink-side defect found.** Named cause is the documented
+**sndxa3 level verdict: FAIL on that declared comparison; no sink-side defect found.** Named cause is the documented
 37.8→44.1 kHz zigzag attenuation combined with reference-relative CD content-rate drift and fixed-window
 misregistration. The internal source of the reference drift remains unlocalized. Proposed follow-up only:
 **S22 reference CD cadence/SRC calibration, 0.5–1 day**. Use passive command/sector/queue timestamps and isolated
@@ -398,3 +406,112 @@ New interpreter tap: 2204679 frames / 3000 vsyncs / 1693194011 CPU cycles, `cd_f
 `cd_used 2051530`, `cd_max_depth 2352`. Native counts are unchanged from sndxa2. Logs are `native.log`,
 `redux.log`, `redux-control.log`, their `*-run.log` files, `decode-c.log`, `decode-ref.log`, `study.log`;
 statistics are `study.json` and `failed-windows.tsv`. No emulator/BIOS implementation was read for this study.
+
+## sndxa4: reference CD cadence localized
+
+Task `m7-sndxa4-r1` explicitly permits read-only Redux source inspection to localize its reference drift.
+Only timing/count facts were taken from the existing patched checkout, HEAD
+`6a5223a169b6fff6001128f505c5906f586a424d`; no emulator implementation was copied or ported, and no production
+source/header changed. The preceding sndxa2/sndxa3 studies used black-box evidence. No BIOS or SDK was read.
+
+**Cause: accumulating CD read-interrupt delivery lateness, visible as CD-queue underflow in the reference.**
+The source-backed attribution and the measured effective cadence are distinct: there is no per-interrupt
+timestamp trace here, so the overshoot of each particular interrupt was not measured.
+
+| Candidate | Source/count check in the local Redux checkout | Conclusion |
+|---|---|---|
+| CD delivery cadence | `src/core/cdrom.cc:134–136,1188–1194`: nominal period is CPU clock / 75 (halved at double speed), with the next read scheduled from the callback's current cycle. `src/core/r3000a.h:309–315` uses current cycle plus delay; `src/core/r3000a.cc:364–389` polls due interrupts after their target. Late delivery therefore carries into the next deadline. | Accumulating lateness is possible; measured packet gaps below show it in this capture. |
+| XA output count | `src/spu/xa.cc:42`: 2,016 stereo input frames at 37,800 Hz produce exactly 2,352 output frames. Each sector resets its interpolation phase; quantization within a sector cannot accumulate an output-count error. The log has 2,053,296 CD frames = 873 × 2,352. | No fractional sample-count drift for this format. This does not assert that Redux and native interpolation waveforms are identical. |
+| Capture tap | `src/spu/spu.cc:893–905,908–914,947–970` and `src/spu/xa.cc:35,158–160`: capture advances on emulated CPU cycles, carries the fractional remainder, and consumes queued CD frames or silence. CPU clock is 33,868,800 (`src/core/psxemulator.h:235`), exactly 768 cycles/output frame. | No host resampling or capture-clock rounding drift. `floor((7252471390−5559277380)/768) = 2204679`, exactly the captured frame count, remainder 538 cycles. |
+
+From the original dynarec reference's principal onset (sample 198,505) through reference 42 s, there are
+**97 stereo-zero frames, all isolated**. If their ordered positions are `g[i]`, every `(g[i]−i) mod 2352`
+equals **1519**. First/last gaps are 201,439 / 1,840,879; every spacing is a whole number of packets plus
+one inserted frame. There are no other stereo-zero runs in that interval. The 96 extra frames between those
+endpoints imply **58.5566 ppm** content delay. Across the corrected native 144.5..179.5 s endpoints, the gap
+count grows by **91**, **58.9569 ppm**; the old uncorrected waveform diagnostic measured 92 samples / 35 s.
+This is about 13 CPU cycles of average lateness per nominal 225,792-cycle double-speed physical sector,
+an inference from the effective rate, not an interrupt trace. The native independent model is continuous
+through all judged boundaries, so the two clocks' displacement is reference delivery rather than native SRC.
+
+The marked **interpreter** control (sndxa3) has **301 silent frames in 246 runs**, first/last 213,959 /
+1,844,195, same packet-lattice test with phase 2279 after subtracting preceding gap lengths. Run lengths
+1/2/3/4/5/8 have counts 228/3/4/3/7/1; effective endpoint delay is **184.0224 ppm**. This control establishes
+core-dependent cadence; it does not replace the original dynarec level reference or timestamp its ReadS.
+
+## sndxa4: declared compensation and level acceptance
+
+The method was stated before re-judging: remove **only** the isolated stereo-zero frames on the verified
+packet lattice, then choose **one global integer waveform anchor** on native 145..153 s, within ±294 samples
+of the old anchor. No sample interpolation, gain fit, per-window alignment or native audio change. This
+specialized method requires every zero run in the inspected sustained-content interval to pass the lattice
+test; it is not suitable for arbitrary material with natural silence. A malformed lattice or longer run
+fails setup. Capture hashes and all original 732 level deltas are checked before judging.
+Of the 97 inspected gaps, 95 fall inside the compensated 36.6 s judged span; the final two are after it.
+
+The one anchor is **+69 samples**, normalized stereo waveform correlation **0.999948406**, after removing
+the gaps. Its sign and value describe content alignment only; this is not a new start measurement.
+Diagnostic one-second searches at every native second 144..179 all choose **+69** (correlation
+0.998878..0.999986); these searches are not fed into acceptance. The same 366 original native 100 ms windows,
+global samples **6,320,026..7,934,086** (143.311247166..179.911247166 s), are judged on each channel.
+
+| Compensated result (native minus Redux) | Left | Right |
+|---|---:|---:|
+| Active windows meeting ±1 dB | **366/366** | **366/366** |
+| Minimum / maximum (dB) | -0.903396 / -0.583322 | -0.899238 / -0.469488 |
+| Mean / standard deviation (dB) | -0.876742 / 0.026672 | -0.874082 / 0.035434 |
+| Third-octave bands meeting ±3 dB | **21/21** | **21/21** |
+| Band delta range, 100 Hz..10 kHz (dB) | -0.888893..+2.523799 | -0.889199..+2.520679 |
+
+Bands use the original R4 method: 8,192-point periodic-Hann Welch, half overlap, the same 21 centres and
+±1/6-octave band edges, independently per channel over the matched 36.6 s span. The tool's vectorized power
+calculation is tested against `wet_compare.spectrum` / `bands`. All original thresholds remain unchanged.
+As a negative control, multiplying native by **0.8** after alignment fails **732/732** RMS checks. Synthetic
+tests also reject a stray natural zero and an excessive gap, retain a real gain defect, and check band equivalence.
+
+**Compensated S22 level: PASS, 732/732 RMS and 42/42 bands.** Keep the psx-spx decoder, zigzag table, sample
+clock and measured gains. The roughly −0.88 dB baseline remains, consistent with the documented zigzag
+attenuation; native matched the independent model on 1,662,159 frames in sndxa3. Under the psx-spx-first
+hybrid rule, Redux's packet-cadence delay is an **acknowledged reference deviation**, not a reason to introduce
+native gaps or a gain adjustment. The original fixed-anchor FAIL remains a historical result; it is superseded
+for level acceptance by this task's explicitly authorized drift compensation.
+
+**Start scope unchanged:** command-to-onset **PASS +9.804 samples**, against marked interpreter Redux,
+**drive path only; scene-to-command scheduling untested (±1 vblank)**. The original dynarec command marker
+is unmeasured. The full door-scene start-within-one-sector criterion is still unproved; no unconditional
+whole-S22 PASS and no reverb acceptance follow from this level result.
+
+## sndxa4 reproduction and evidence identities
+
+The existing original captures are reused; no new game audio or source data is committed. With the pinned
+venv and sndxa2/sndxa3 inputs above, run from the checkout root (output directory must exist):
+
+```
+mkdir -p build/pc/sndxa4
+OPENBLAS_NUM_THREADS=1 .venv/bin/python tools/pc/xa_drift_study.py
+OPENBLAS_NUM_THREADS=1 .venv/bin/python -m pytest tests/test_xa_drift_study.py -q
+```
+
+Exit 0 means compensated level PASS (start scope is unchanged); exit 1 means level FAIL, exit 2 setup/input
+failure. Statistics only: `build/pc/sndxa4/drift.json` contains hashes, gap counts, clock arithmetic, all
+band deltas, the one anchor and residual diagnostics; `windows.tsv` lists all 732 deltas and their native
+and original-reference coordinates; `gaps.tsv` lists the 97 removed frame coordinates. No corrected audio is saved.
+
+| Input | SHA256 |
+|---|---|
+| sndxa3/native.parts | `285bd1a9093bffaaca686c367dbc0795e2306ef36fcc3ceb427baa0e4289a12f` |
+| sndxa2/redux.parts (original dynarec) | `d9ba59fa794aa728da0c66459ba18f2d2a05928dfc295aa00b49e11de9e79b16` |
+| sndxa3/redux.parts (marked interpreter control) | `c185bdd45037a8408e52189aab5e6ca0aa07685e9870b81ca8e237831b606d3a` |
+| sndxa2/redux.log | `9ca8a73a568a8274285211e5c6e867e0d7efb06d9ac690afba5d1067ddae6837` |
+
+The read-only source identity is also saved locally in `build/pc/sndxa4/redux-source-identity.json`.
+Because the Redux checkout has local tap patches, HEAD alone is not its full identity:
+
+| Inspected Redux file | SHA256 |
+|---|---|
+| src/spu/xa.cc | `7e1e66265228e4214d4396761e6b5497b3bbb8b3deecb5dbf3ba1d24870e45d6` |
+| src/spu/spu.cc | `0feb6f923b0d0a9a231a72a62897465ff40bef643a717f7df320f72eed2cfe2a` |
+| src/core/cdrom.cc | `2a74140bb71a3c8064c81fcc4197d1066f1e5426e078a4473f763b064b1af926` |
+| src/core/r3000a.h | `20173780ebdb5c6262b3aea15fe2660dcf2fa58edf75ef270b50d0f7c9cc14dd` |
+| src/core/r3000a.cc | `56403219ea36cd2a16309c92f5d3f31ab455affc8615c6029a94f1271ef0d0d3` |
+| src/core/psxemulator.h | `18a9825c651fdd514eecd25e5bf1de24e46490b5c414fc34865f3fefac63862f` |

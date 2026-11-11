@@ -1193,7 +1193,7 @@ sounds in vblanks 456..6,596 (before the title) and 8,598..11,205 (after New Gam
 door scene (`door-pre` `cd:12+940` at vblank 10,405 to `door-end` `cd:12+1010` at 10,545) has XA in all 141 vblanks (RMS 715 with
 it, peak 2,778, 49 without; r1's linear resampler gave 788: the zigzag tables' DC gain, about 0.906, "XA into the sink"; the exit
 line's counts are the same with both resamplers, re-run sndxa1 r2), and runs stopped there count `xa_to_sink` 2,513 and 2,557: 44 sectors in 140 vblanks, one 37,800 Hz stereo stream
-at double speed (18.75 sectors a second). S22's comparison is recorded in `docs/sound-d9-xa.md`: sndxa3 command-to-onset start PASS +9.804 samples native later against marked interpreter Redux (294-sample sector); the original dynarec start remains unestablished at command precision. Original level FAIL 604/732 RMS channel-windows; independent models reproduce native output exactly, with documented zigzag attenuation plus reference-relative content-rate drift/window misregistration; no sink change.
+at double speed (18.75 sectors a second). S22's comparison is recorded in `docs/sound-d9-xa.md`: command-to-onset start PASS +9.804 samples native later against marked interpreter Redux (294-sample sector), drive path only; scene-to-command scheduling untested (±1 vblank), and original dynarec command timing unmeasured. sndxa4 compensated level PASS 732/732 RMS channel-windows and 42/42 bands, superseding the original fixed-anchor 604/732: Redux's CD delivery cadence inserts about 59 ppm of silent packet-boundary frames. Native follows the documented model, no sink change; the reference cadence difference is acknowledged below. Full scene-start acceptance remains unproved.
 
 **Test** (`pc_selftest`, `audio_sink_test.c`, `test_xa`; synthetic): after `pc_audio_install` + `pc_audio_install_xa` the drive
 holds `pc_xa_sink_sector` (`pc_cd_get_xa_sink`, a test getter); four hand-built sectors, one per rate and channel mode (37,800 /
@@ -1800,11 +1800,13 @@ The original scene-state start is +0.51 vblank (≈+372 samples native later), �
 is only a self-consistency check. The follow-up independently timestamps ReadS: command-to-onset start **PASS,
 +9.804 samples native later**, against marked **interpreter** Redux, within the 294-sample double-speed sector.
 This does not timestamp the original dynarec recording or test scene-to-command scheduling.
-Original XA-only level **FAILS**, 604/732 active 100 ms channel-windows within ±1 dB (mean −0.877 dB), bands 21/21
-each. Independent ADPCM and zigzag/gain models reproduce native output exactly. Named cause: documented zigzag
-attenuation plus reference-relative CD content-rate drift and window misregistration on decays; diagnostic local
-realignment is not acceptance. Proposed reference cadence/SRC calibration: 0.5–1 day. No sink change; reverb stays
-**unverified**.
+The sndxa4 cadence study supersedes the original fixed-anchor level FAIL (604/732): **PASS 732/732** active
+100 ms channel-windows within ±1 dB and **42/42** channel-bands within ±3 dB after removing only 97 isolated
+silent packet-boundary frames from the original Redux reference and choosing one waveform anchor. CD read
+interrupt delivery lateness explains its roughly 59 ppm accumulated content delay; native independent-model
+agreement and gains are unchanged. This is an acknowledged reference deviation under the psx-spx-first rule,
+not a native sink fix. Drive-path start passes, but scene-to-command scheduling remains untested (±1 vblank)
+and full scene-start acceptance unproved. Reverb stays **unverified**.
 
 **4. The game-over jingle with reverb** (`gameover-jingle.wav`, 4:02.3, 42.8 MB). The game-over route of "Game-over jingle
 (D9 S13)" above, with S20's reverb registers, stopped about 6 s after the jingle's echo dies away.
@@ -1906,7 +1908,7 @@ from SPU RAM Timing" (the voice order), "Flag Bits" (code 1 "Force Release and s
 One PCSX-Redux run (black box, never its source): the DMA block size (`docs/sound-d9-study.md`). Each source file names its
 sections; a choice psx-spx leaves open is marked [A] in the code.
 
-**Acknowledged deviations.** Choices where psx-spx is silent or the core is not complete yet:
+**Acknowledged deviations.** Choices where psx-spx is silent, incomplete core features, and reference differences kept:
 - The DMA block is 64 bytes: observed in PCSX-Redux (1,120 logical bytes moved 1,152), not given by psx-spx.
 - [A] Filters 5..7 decode as filter 0 (psx-spx lists 0..4 only).
 - [A] The ADPCM "/64" is a floor (an arithmetic shift), as in the XA decoder (`src/pc/cd/xa.c`).
@@ -1928,6 +1930,13 @@ sections; a choice psx-spx leaves open is marked [A] in the code.
   decrease is not special-cased; the 0x76~0x6A rate oddity psx-spx mentions is not modelled.
 - [A] The CD input queue holds 18,816 frames (two sectors of 18,900 Hz mono XA at 44,100 Hz; 4,096 until m7-sndxadrop1); an empty
   queue gives silence, a full one refuses more (no drive timing).
+- Redux reference XA cadence (m7-sndxa4): its CD read interrupts accumulate delivery lateness, inserting 97 isolated
+  silent frames on a 2,352-frame packet lattice in the inspected original S22 sustained-content interval (95 in the
+  judged span; about 59 ppm; interpreter control
+  about 184 ppm). Native keeps the documented sample clock/zigzag path and does not imitate those gaps. With only
+  reference packet-gap compensation and one global content anchor, S22 level passes 732/732 RMS and 42/42 bands
+  at the original tolerances (`docs/sound-d9-xa.md`). Drive-path start only passes; scene-to-command scheduling is
+  untested (±1 vblank), so whole-scene start acceptance remains unproved. No production change.
 - [A] The main volume and the CD volume are 0 after `pc_spu_reset` (the game sets them: `SsSetMVol`, `SsSetSerialVol`, D9 S8).
 - [A] Envelope: the step and the counter increment are worked out afresh every tick from the current level; bit 15 of the
   counter is cleared when the level steps; each phase starts its counter at zero; the exponential decrease rounds down
