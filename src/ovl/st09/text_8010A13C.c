@@ -3246,10 +3246,7 @@ extern u32 D_8009884C;
 extern u8 D_8011E1A4[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
-/* The same function as st00's func_801078B8 (identical asm: tools/families.py).
- * FUNCTIONAL: this C builds byte-identical (retry25a), but the +0x107 byte store is a hand-written cast; an s8 field there needs pad101
- * split in include/ovl/stgrec.h. The PS1 build is INCLUDE_ASM. */
-#ifdef NON_MATCHING
+/* The same function as st00's func_801078B8 (identical asm: tools/families.py). */
 void func_8010FD88(StgRec *obj) {
     Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)obj + 0x4E0); /* PS1-layout */
     u8 *c;
@@ -3311,7 +3308,7 @@ void func_8010FD88(StgRec *obj) {
     ((StgMove *)obj)->pos.y = height;
     ((StgMove *)obj)->fix.y = (u32)(s32)height << 16;
     if (obj->f03 != 0) {
-        *(s8 *)((u8 *)obj + 0x107) = -1; /* PS1-layout: no StgRec field at +0x107 yet */
+        obj->f107 = -1;
         obj->f08 = 1;
         obj->f09 = 0;
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
@@ -3325,9 +3322,6 @@ void func_8010FD88(StgRec *obj) {
     }
     obj->f15E = 0x4210;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010FD88);
-#endif
 
 void func_8005D6E8(u8 *);
 s32 func_80112918(StgRec *);
