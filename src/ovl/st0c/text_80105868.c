@@ -2099,55 +2099,62 @@ void func_80109814(StgRec *rec) {
 /* Stg_route_turn_step (proposed): turns the route walker toward its next point, runs its arrival and contact handlers,
  * adjusts its speed, then refreshes the route heading from the current position. */
 #ifdef NON_MATCHING
+/* The route block at 0xCC of the walker record (PS1-layout; offsets from 0xCC), as st03's St03Route. */
+typedef struct {
+    u8 pad0[0x18];
+    s16 heading; /* 0x18 (StgRec +0xE4) */
+    s16 f1A;     /* 0x1A */
+    s16 f1C;     /* 0x1C */
+    u8 pad1E[0x2];
+    u8 point;    /* 0x20, index into D_8010D738 (8 B each) */
+} St0cRoute;
+PS1_LAYOUT(St0cRoute, 0x22);
+
 void func_80109B1C(StgRec *rec);
 
+/* facing and heading are s16 as the asm's lh/sh show (st03's form): the two narrow test-and-store values give the
+ * original's 0x48 frame (m7-frstudy1 B1). */
 void func_80109974(StgRec *rec) {
-    s16 heading = (s16)rec->fE4;
-    s32 difference = rec->f56 - heading;
-    SVECTOR position, point;
-    s32 bearing;
-
-    if ((difference < 0 ? -difference : difference) >= 0x800) {
-        if (heading < rec->f56) {
-            rec->f56 = (rec->f56 + 0x14) & 0xFFF;
-            difference = rec->f56 - heading;
-            if ((difference < 0 ? -difference : difference) < 0x800 && rec->f56 >= heading) {
-                goto arrived;
-            }
+    St0cRoute *route = (St0cRoute *)((u8 *)rec + 0xCC); /* PS1-layout */
+    s16 facing = rec->f56;
+    s16 heading = route->heading;
+    s32 gap = facing - heading;
+    gap = abs(gap);
+    if (gap >= 0x800) {
+        if (heading < facing) {
+            rec->f56 = (facing + 0x14) & 0xFFF;
+            heading = route->heading;
+            gap = rec->f56 - heading;
+            if (gap < 0) gap = -gap;
+            if (gap >= 0x800 || rec->f56 < heading) goto move;
         } else {
-            rec->f56 = (rec->f56 - 0x14) & 0xFFF;
-            difference = rec->f56 - heading;
-            if ((difference < 0 ? -difference : difference) < 0x800 && rec->f56 <= heading) {
-                goto arrived;
-            }
+            rec->f56 = (facing - 0x14) & 0xFFF;
+            heading = route->heading;
+            gap = rec->f56 - heading;
+            if (gap < 0) gap = -gap;
+            if (gap >= 0x800 || heading < rec->f56) goto move;
         }
-    } else if (heading < rec->f56) {
-        rec->f56 = (rec->f56 - 0x14) & 0xFFF;
-        if (rec->f56 <= heading) {
-            goto arrived;
-        }
+    } else if (heading < facing) {
+        rec->f56 = (facing - 0x14) & 0xFFF;
+        heading = route->heading;
+        if (heading < rec->f56) goto move;
     } else {
-        rec->f56 = (rec->f56 + 0x14) & 0xFFF;
-        if (rec->f56 >= heading) {
-arrived:
-            rec->f56 = heading;
-            rec->f09 = 3;
-            func_80109B1C(rec);
-        }
+        rec->f56 = (facing + 0x14) & 0xFFF;
+        heading = route->heading;
+        if (rec->f56 < heading) goto move;
     }
-    /* The route halfwords share the record's E4/E8 words; use their values
-     * without introducing another struct type over the same storage. */
-    if ((s16)rec->fE8 < (s16)(rec->fE4 >> 16)) {
+    rec->f56 = heading;
+    rec->f09 = 3;
+    func_80109B1C(rec);
+move:
+    if (route->f1A > route->f1C) {
         rec->f44 = rec->f44 - rec->f4C;
     } else {
         rec->f44 = rec->f44 + rec->f4C;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     func_8010A048(rec);
-    memcpy(&position, &rec->pos, sizeof position);
-    memcpy(&point, D_8010D738 + (u8)rec->fEC * 8, sizeof point);
-    bearing = func_80031198(&position, &point);
-    rec->fE4 = (rec->fE4 & 0xFFFF0000u) | ((u32)bearing & 0xFFF);
+    route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_8010D738 + route->point * 8)) & 0xFFF;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80109974);
