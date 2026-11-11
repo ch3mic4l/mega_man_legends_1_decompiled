@@ -2294,13 +2294,13 @@ void func_801059A8(StgRec *rec) {
     MATRIX *mtx;
 
     *(StgPos *)((u8 *)rec + 0xAC) = rec->pos; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x54) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f54, rec->f56, 0, 0);
     STG_SET_HALF_PAIR(rec->f58, rec->f5A, 0, 0);
-    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    rec->f70 = 0;
-    *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     rec->f54 = 0x400;
     rec->f58 = 0;
     rec->f00 |= 6;
@@ -3289,11 +3289,11 @@ void func_801078A8(StgRec *rec) {
     *(StgPos *)((u8 *)rec + 0xAC) = rec->pos; /* PS1-layout */
     rec->f54 = 0;
     rec->f58 = 0;
-    *(s32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    rec->f70 = 0;
-    *(s32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, NULL);
     m = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
@@ -3607,11 +3607,11 @@ void func_8010834C(StgRec *rec) {
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)&rec->pos; /* PS1-layout: an 8-byte copy over fAC, fAD, fAE, fB0 and fB2 */
     rec->f54 = 0;
     rec->f58 = 0;
-    *(s32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout: f44 as s32 */
-    *(s32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout: f48 as s32 */
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    rec->f70 = 0;
-    *(s32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout: f74 as s32 */
+    STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     *(u8 *)rec |= 6;
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout: the address of f03 passed to func_8002F9C4 as a byte pointer */
     rec->f08 = 1;
@@ -3877,11 +3877,11 @@ void func_80108D30(StgRec *rec) {
     rec->f54 = 0;
     rec->f56 = 0;
     rec->f58 = 0;
-    *(s32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    rec->f70 = 0;
-    *(s32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     rec->f00 |= 2;
     rec->f08++;
     if (rec->f03 != 0) {
