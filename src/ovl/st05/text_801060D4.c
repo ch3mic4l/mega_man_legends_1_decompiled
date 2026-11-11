@@ -1458,10 +1458,10 @@ void func_801085CC(StgRec *obj) {
             i++;
         } while (i < 6);
         *(s8 *)((u8 *)obj + 0xFB) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)obj + 0x103) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)obj + 0x107) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)obj + 0x10B) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)obj + 0x10F) = -1; /* PS1-layout */
+        obj->f103 = -1;
+        obj->f107 = -1;
+        obj->f10B = -1;
+        obj->f10F = -1;
         func_80047148(obj, obj->f180);
         /* fall through */
     case 1:
@@ -1798,10 +1798,8 @@ void func_80109028(StgRec *obj) {
 /* Steps f56 from the player/object positions in states 0 and 1; state 0 also
  * sets animation 1 and clears record f350. A zero low-halfword step sets sub
  * flag mask 0x01. The stage object's identity is unknown, so its name stays. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801090AC(StgRec *record) {
-    StgSub *sub = &record->sub;
+    StgSub *sub = &record->sub; /* D7 R2 (2026-11-11): a real member of its own type, set here and used once (flags) after func_80031BEC; the asm forms this address at the top (addiu s1, s0, 0x348) */
     s32 turn_step;
 
     switch (record->state) {
@@ -1826,9 +1824,6 @@ void func_801090AC(StgRec *record) {
     }
     record->f56 = (record->f56 + turn_step) & 0xFFF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801090AC);
-#endif
 
 /* Switch on state, with fallthrough. 0: sub f4 = 0xF (sub = the block at +0x348), fAC = 0x30,
  * state = 1, f350 = 0, and falls into 1 in the same call. 1: f4 -= 1; while (s16)f4 >= 0 it
@@ -2329,8 +2324,8 @@ void func_80109E84(StgRec *obj) {
         obj->f00 |= 2;
         sub->f4 = 8;
         sub->f8 = 0;
-        *(s8 *)((u8 *)obj + 0x10B) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)obj + 0x10F) = -1; /* PS1-layout */
+        obj->f10B = -1;
+        obj->f10F = -1;
     case 2:
         sub->f4--;
         if (sub->f4 < 0) {
@@ -2379,8 +2374,8 @@ void func_80109F84(StgRec *obj) {
         sub->f4 = 0xF;
         obj->state = 1;
         obj->f350 = 0;
-        *(s8 *)((u8 *)obj + 0x10B) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)obj + 0x10F) = -1; /* PS1-layout */
+        obj->f10B = -1;
+        obj->f10F = -1;
         obj->f00 |= 2;
         /* fall through */
     case 1:
@@ -2452,8 +2447,8 @@ void func_8010A21C(StgRec *record) {
     case 0:
         record->state = 1;
         record->fAC = 0x30;
-        *(s8 *)((u8 *)record + 0x10B) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)record + 0x10F) = -1; /* PS1-layout */
+        record->f10B = -1;
+        record->f10F = -1;
         sub->f4 = 0xF;
         record->f0D = 0;
         record->f350 = 0;
@@ -2491,7 +2486,7 @@ void func_8010A21C(StgRec *record) {
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
         func_80030934((u8 *)obj, (u8 *)PS1_P(StgRec, D_801380A0[(s8)record->f0E]), 0x18, 0);
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-        PS1_P(StgRec, D_801380A0[(s8)PS1_P(StgRec, D_801380A0[(s8)record->f0E])->f0D])->f0F &= 0xBF;
+        PS1_P(StgRec, D_801380A0[PS1_P(StgRec, D_801380A0[(s8)record->f0E])->f0D])->f0F &= 0xBF;
         /* fallthrough */
     case 2:
         sub->f4--;

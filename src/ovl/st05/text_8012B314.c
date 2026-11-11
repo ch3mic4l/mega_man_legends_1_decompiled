@@ -1009,21 +1009,20 @@ u8 func_8012B788(StgRec *r) {
     StgPos *pos = &r->pos;
     s32 i;
     s16 xs;
-    u16 x;
-    s32 n, a, b, mid;
+    s32 n, a, mid;
+    s16 b; /* the asm truncates b to 16 bits (sll/sra 16) before the product */
 
     for (i = 0; ; i++, e++) {
         xs = e->x;
         if (xs == 0)
             return 0;
-        x = xs;
         n = e->sub + 1;
         if (e->flat == 0) {
             mid = (pl->pos.z + pl->pos2.z) >> 1;
             if (e->z + n * 64 < mid || mid < e->z - n * 64)
                 continue;
-            a = x - (u16)pl->pos2.x;
-            b = x - (u16)pos->x;
+            a = xs - (u16)pl->pos2.x;
+            b = xs - (u16)pos->x;
         } else {
             mid = (pl->pos.x + pl->pos2.x) >> 1;
             if (xs + n * 64 < mid || mid < xs - n * 64)
@@ -1031,7 +1030,7 @@ u8 func_8012B788(StgRec *r) {
             a = (u16)e->z - (u16)pl->pos2.z;
             b = (u16)e->z - (u16)pos->z;
         }
-        if ((s16)a * (s16)b < 0 || (s16)a == 0)
+        if ((s16)a * b < 0 || (s16)a == 0)
             break;
     }
     if (i != r->f0C)

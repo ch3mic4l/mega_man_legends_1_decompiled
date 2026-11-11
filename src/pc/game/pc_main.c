@@ -6,7 +6,8 @@
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]
  *             [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]]
  *             [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]
- *             [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...] [--save-entry N ...]] [--state-at MOMENT STATE SUB]
+ *             [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...] [--save-entry N ...] [--save-pos X,Y,Z,ANG ...]]
+ *             [--state-at MOMENT STATE SUB]
  *             [--support-at MOMENT] [--audio-wav FILE] [--no-audio]
  *
  * What the PS1's boot does before the game's own code, done here by C: the disc image (--cue, default <repository root>/disks/us/MML.cue)
@@ -91,6 +92,10 @@
  * per --save-at (the k-th for the k-th). --save-entry N (0..127; given as --save-stage is) sets the title-controller entry D_800C1B61[0] to N just before
  * the packer runs, the entry a card made in the game has (the scripted New Game path leaves 1, and a stage whose entry table has one word, as stage 18's
  * D_80108410 has, then indexes past it: docs/hard-m7-sweep72.md, "Stage 18"); without it the save holds the live entry, as before.
+ * --save-pos X,Y,Z,ANG (four integers -32768..32767; given as --save-stage is) sets the player's position (Player_work +0x14, x y z) and angle
+ * (rot.y, +0x56) just before the packer: the save keeps them and the load's unpacker makes them the spawn record's (D_800C3560.., D_800C356A),
+ * where Continue puts the player. With --save-stage and --save-entry it makes a card that starts at a real spawn point of another stage
+ * (tools/pc/stage_spawns.py picks one from the stage's own tables; docs/pc-stagecards.md); without it the save holds the live position.
  *
  * --state-at MOMENT STATE SUB (once; src/pc/runtime/state_at.h; docs/pc-card-t9.md, "T9l") is the harness that reaches a game screen no press reaches:
  * at the moment (pass:P / cd:N+K) it writes the state byte and the sub byte of the game record D_800C1B10 (STATE, SUB digits, 0..255) and, for STATE 6
@@ -106,11 +111,13 @@
  * the frames the sound clock makes due (44,100 Hz s16 stereo, floor(ticks x 49 / 10), 735 a vblank) go to a WAV (FILE under build/, the rule of
  * --ramhash; its sizes rewritten after every write, so any exit leaves a complete WAV; a write error stops the WAV with one message, not the run)
  * and/or the SDL audio device. A headless run never opens a device; --window opens one unless --no-audio (a device that cannot be opened is a
- * warning). With neither, no sink is installed. Until the software SPU's mixer (S5) exists the frames are silence and the CD input is dropped.
+ * warning). --no-audio without --audio-wav installs the null sink (audio.h, pc_audio_open_null; m7-pcplay2): the frames are rendered and
+ * discarded and the sequencer ticks at the same pace, so SsIsEos turns and a death reaches GAME OVER and the title headless. With neither
+ * --audio-wav nor --no-audio a headless run installs no sink (the sequencer never ticks).
  * At exit one `pc_game: audio: ...` line on stderr gives the frames, ticks, vblanks, WAV bytes and the device's dropped frames.
  *
  * --spu-snaps LIST DIR (D9 S20, src/pc/game/spu_snap.h; repeatable lists, one DIR): the reverb work area and the unit's buffer address at the
- * listed vblanks' sequencer ticks, under build/, for tools/pc/reverb_area.py. Read only; needs --audio-wav or a window's device (a sink).
+ * listed vblanks' sequencer ticks, under build/, for tools/pc/reverb_area.py. Read only; needs a sink (--audio-wav, --no-audio or a window's device).
  * D9 S17 (docs/pc-port.md, "Output timing (D9 S17)"): the device plays the ring through a rate control, so a slow game slows the audio
  * instead of cutting it; with a device a second line `pc_game: audio: output: ...` gives its underruns, stalls, ratio and latency.
  * --audio-latency MS (with the device; 20..180) sets its trough target (default 4 vblanks, 66.7 ms). --test-late FIRST:COUNT:US (with
@@ -124,6 +131,7 @@
 #include "card_host.h"
 #include "kernel.h"
 #include "pc_card.h"
+#include "plwork.h"
 #include "clock.h"
 #include "r4.h"
 
@@ -198,6 +206,7 @@ static int usage(const char *why) {
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
                     "                           [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
+                    "                [--save-pos X,Y,Z,ANG ...] (with --save-at: the saved player point and angle)\n"
                     "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...] [--save-entry N ...]] [--state-at MOMENT STATE SUB]\n"
                     "                [--support-at MOMENT] [--audio-wav FILE] [--no-audio] [--spu-snaps LIST DIR]\n");
     return 2;
@@ -283,6 +292,8 @@ typedef struct {
     int index;                           /* the file: D_800980AC[index] */
     int stage;                           /* Game_stage for the save, -1 = the live one */
     int entry;                           /* D_800C1B61[0] for the save, -1 = the live one */
+    int has_pos;                         /* --save-pos given: pos[] for the save, else the live position */
+    s16 pos[4];                          /* x, y, z, angle */
 } PcSave;
 static PcSave saves[PC_SAVE_MAX];
 static int nsaves;                       /* --save-at count */
@@ -293,11 +304,36 @@ void Save_image_build(void);                /* the packer */
 void func_80065384(void);                /* the checksums */
 s32 Card_file_write(s32 slot, const char *name, void *buf, s32 n);
 
+/* --save-pos's value: "X,Y,Z,ANG", four decimal integers in the s16 range; 0 and out[] filled, or -1 */
+static int parse_save_pos(const char *text, s16 out[4]) {
+    const char *p = text;
+    int k;
+
+    for (k = 0; k < 4; k++) {
+        char *end;
+        long v;
+
+        if (*p != '-' && (*p < '0' || *p > '9')) {   /* a sign or a digit: strtol would skip blanks and take '+' */
+            return -1;
+        }
+        v = strtol(p, &end, 10);
+        if (end == p || v < -32768 || v > 32767 || *end != (k == 3 ? 0 : ',')) {
+            return -1;
+        }
+        out[k] = (s16)v;
+        p = end + 1;
+    }
+    return 0;
+}
+
 static void save_now(const PcPassEvent *ev) {
     const PcSave *sv = &saves[saves_done];
     const char *name = PS1_P(const char, D_800980AC[sv->index]);
     s8 live = Game_stage;
     s8 live_entry = D_800C1B61[0];
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgPos live_pos = pl->pos;
+    s16 live_ang = pl->rot.y;
     s32 r;
 
     if (sv->stage >= 0) {
@@ -305,6 +341,12 @@ static void save_now(const PcPassEvent *ev) {
     }
     if (sv->entry >= 0) {
         D_800C1B61[0] = (s8)sv->entry;
+    }
+    if (sv->has_pos) {
+        pl->pos.x = sv->pos[0];
+        pl->pos.y = sv->pos[1];
+        pl->pos.z = sv->pos[2];
+        pl->rot.y = sv->pos[3];
     }
     Save_image_build();
     func_80065384();
@@ -316,8 +358,10 @@ static void save_now(const PcPassEvent *ev) {
     if (r != 0 || saves_done == nsaves) {
         exit(r == 0 ? 0 : 1);
     }
-    Game_stage = live;                   /* the run goes on to the next save: the game's own stage and entry again */
+    Game_stage = live;                   /* the run goes on to the next save: the game's own stage, entry and position again */
     D_800C1B61[0] = live_entry;
+    pl->pos = live_pos;
+    pl->rot.y = live_ang;
 }
 
 static void state_at_now(const PcPassEvent *ev) {
@@ -521,11 +565,13 @@ int main(int argc, char **argv) {
     const char *save_card = NULL;   /* --save-card: the generator's card, a plain name in build/pc/cards/ */
     int save_stage_text[PC_SAVE_MAX], nsave_stages = 0;      /* the --save-stage values, in order */
     int save_entry_text[PC_SAVE_MAX], nsave_entries = 0;     /* the --save-entry values, in order */
+    s16 save_pos_text[PC_SAVE_MAX][4];                       /* the --save-pos values, in order */
+    int nsave_poses = 0;
     PcOutName ram_names[PC_RAMHASH_NAMES + 1];                  /* the RAM writer's results, then the WAV's name */
     PcOutName avoid[PC_RAMHASH_NAMES + 1 + PC_CARDHOST_NAMES];  /* those, then the cards' files: no output may be one */
     int nram_names = 0, navoid, nwav = 0;
     const char *audio_wav = NULL;   /* --audio-wav FILE */
-    int no_audio = 0;               /* --no-audio: no device with --window */
+    int no_audio = 0;               /* --no-audio: no device with --window; without --audio-wav, the null sink */
     u32 audio_target = 0;           /* --audio-latency MS as frames, 0 = the default (audio.h) */
     PcExeLoad exe;
     PcFrontendOptions fe_opts;
@@ -694,6 +740,7 @@ int main(int argc, char **argv) {
             saves[nsaves].index = (int)idx;
             saves[nsaves].stage = -1;
             saves[nsaves].entry = -1;
+            saves[nsaves].has_pos = 0;
             nsaves++;
             i += 2;
         } else if (strcmp(argv[i], "--save-card") == 0 && i + 1 < argc) {
@@ -721,6 +768,15 @@ int main(int argc, char **argv) {
                 return usage("--save-entry at most 5 times");
             }
             save_entry_text[nsave_entries++] = (int)n;
+            i += 1;
+        } else if (strcmp(argv[i], "--save-pos") == 0 && i + 1 < argc) {
+            if (nsave_poses == PC_SAVE_MAX) {
+                return usage("--save-pos at most 5 times");
+            }
+            if (parse_save_pos(argv[i + 1], save_pos_text[nsave_poses]) != 0) {
+                return usage("--save-pos is not X,Y,Z,ANG (four integers -32768..32767)");
+            }
+            nsave_poses++;
             i += 1;
         } else if (strcmp(argv[i], "--state-at") == 0 && i + 3 < argc) {
             if (have_state_at) {
@@ -766,7 +822,17 @@ int main(int argc, char **argv) {
     if (nsave_entries > 1 && nsave_entries != nsaves) {
         return usage("--save-entry once (for every save) or once per --save-at (the k-th for the k-th)");
     }
+    if (nsave_poses != 0 && nsaves == 0) {
+        return usage("--save-pos needs --save-at");
+    }
+    if (nsave_poses > 1 && nsave_poses != nsaves) {
+        return usage("--save-pos once (for every save) or once per --save-at (the k-th for the k-th)");
+    }
     for (i = 0; i < nsaves; i++) {
+        if (nsave_poses != 0) {
+            saves[i].has_pos = 1;
+            memcpy(saves[i].pos, save_pos_text[nsave_poses == 1 ? 0 : i], sizeof(saves[i].pos));
+        }
         if (nsave_stages != 0) {
             saves[i].stage = save_stage_text[nsave_stages == 1 ? 0 : i];
         }
@@ -915,9 +981,17 @@ int main(int argc, char **argv) {
     pc_r4_install(&pc_r4_main);
     pc_r4_install_overlays(&pc_r4_ovl);
     pc_r4_install_twins(pc_fn_twins, pc_fn_twins_count);
-    if (audio_wav != NULL || (fe_opts.window && !no_audio)) {
-        /* the sound output (audio.h): a headless run never opens a device, --window does unless --no-audio; neither a device nor a WAV, no
-         * sink. A device that cannot be opened is a warning (the run goes on without it); a WAV that cannot be created is a setup error. */
+    if (no_audio && audio_wav == NULL) {
+        /* --no-audio alone: the null sink (audio.h), rendered and discarded at the real sink's pace, so the sequencer ticks */
+        audio = pc_audio_open_null();
+        if (audio == NULL) {
+            return setup_error("--no-audio", "out of memory");
+        }
+        atexit(close_audio);
+    } else if (audio_wav != NULL || (fe_opts.window && !no_audio)) {
+        /* the sound output (audio.h): a headless run never opens a device, --window does unless --no-audio; neither a device nor a WAV nor
+         * --no-audio, no sink. A device that cannot be opened is a warning (the run goes on without it); a WAV that cannot be created is a
+         * setup error. */
         PcWavOut *wav = NULL;
 
         if (audio_wav != NULL && (wav = pc_wav_open(PC_REPO_ROOT, audio_wav, err, sizeof(err))) == NULL) {
@@ -950,7 +1024,7 @@ int main(int argc, char **argv) {
             atexit(report_spu_snaps);
         }
     } else if (pc_spu_snap_wanted()) {
-        return setup_error("--spu-snaps", "needs a sound sink (--audio-wav FILE, or --window with a device)");
+        return setup_error("--spu-snaps", "needs a sound sink (--audio-wav FILE, --no-audio, or --window with a device)");
     }
     if (ramhash != NULL) {
         /* checkpoint 0 comes before any game code: its output failing is a setup error, like the open above */

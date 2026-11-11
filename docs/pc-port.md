@@ -220,6 +220,8 @@ Decisions:
 - **`PS1_P_LOW` accepts KUSEG RAM** (0x00000000-0x001FFFFF, m7-stagefam6 r2): it is the accessor for an address the original follows
   without a null test, and such a 0 is stepped like any other (the sequence cursors of st00 `func_8010C6B8`/`func_8010D9A8`/`func_8010E6E0`
   and st02 `func_80102ADC` go from 0 to 4 on a match), so the whole low mirror is the bottom of the image there. `PS1_P` still aborts on it.
+  The st18 steppers `func_80100878` / `func_801013D4` read their 0 cursors the same way (m7-stagefix2: on Redux the halfword at address 2
+  is 0 for the first 245 frames of area 0; eight more MATCHING copies in st07, st15, st1b and st1e still use `PS1_P`, `docs/pc-stagecards.md`).
 - **End addresses are fatal** (0x80200000, 0x1F802000, one past either image): an end bound is compared as an integer, not
   translated. `ps1_from_host` of one-past-the-end would also be ambiguous with the start of the next object.
 - **The scratchpad is 0x2000 bytes**, not 1 KiB: literals up to 0x1D80 occur in the game (docs/PLAN.md §2.7). The
@@ -1436,6 +1438,8 @@ Moved to [`docs/pc-card.md`](pc-card.md) (the whole section, unchanged, with its
 measured record, "Measured record, T1" and "T1 r2", "T2: image core", "T3: operation model and BIOS-call HLE", "T4: host
 side", "T5: replay check", "What this settles of \"Kernel and events\""); T7-T8 (the card layer and the screens in C) are now in
 [`docs/pc-card.md`](pc-card.md) and T9a on (the load and Continue paths) in [`docs/pc-card-t9.md`](pc-card-t9.md).
+Cards that start each stage at one of its own spawn points (`pc_game --save-pos`, `tools/pc/stage_spawns.py`, `SSWEEP_SPAWN=auto tools/pc/ssweep.sh N`)
+and the per-stage table of what Continue from them does: [`docs/pc-stagecards.md`](pc-stagecards.md).
 
 ## BIOS random generator
 
@@ -1638,8 +1642,11 @@ below; no START), main state 9 (`func_80016798`) plays `m_gover.sep` at step 2 a
 end; `pc_game` now plays it through the HLE and the software SPU. `--trace-state` also prints `pc_game: main state S/T at
 pass=.. vblank=..` on each state-9 step and `pc_game: seq 0/0 playing|ended at ...` for access 0, sequence 0.
 
-**The sound clock needs a sink.** Without a WAV or a device the sequencer never ticks (S6), so `SsIsEos` never turns: a
-headless run to GAME OVER needs `--audio-wav` (follow-up: a null sink that ticks).
+**The sound clock needs a sink.** Without a WAV or a device the sequencer never ticks (S6), so `SsIsEos` never turns. Since
+m7-pcplay2, `--no-audio` without `--audio-wav` installs a null sink (`pc_audio_open_null`, `src/pc/sdl/audio.h`): it renders the
+frames due and discards them, and the sequencer ticks at the same points, so a headless death reaches GAME OVER and the title
+(`config/pc_play_death.press`: the same state trace and Jev state log as the `--audio-wav` run). A headless run with neither
+flag still has no sink.
 
 **Timing** (one local and one farm run, headless with `--audio-wav`; two Redux captures with
 `tools/pc/redux_libsnd.py`, byte-identical). The jingle starts at `SsSepOpen(0x8013B000, 4, 1)` on both sides

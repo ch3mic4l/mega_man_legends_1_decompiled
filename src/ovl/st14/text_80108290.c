@@ -247,59 +247,54 @@ void func_801086C8(StgRec *obj, s32 *unused) { /* a StgFn2 handler: the second a
 extern u32 D_8008CE74;
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
-/* Switch on f09. 0: calls func_801080F4, func_800322A8(r, 0, 0), f09 += 1. 1: when Player_work f184 equals this record, f09 += 1 if
- * func_80108B70(r) & 0xFF is non-zero, else f184 = 0. 2: f09 += 1. 3: calls func_8005382C(4, D_8008CE74, -1), func_800322A8(r, 1, 0), plays
- * sound 0x103 at the position, f09 += 1 and falls into 4: f184 = 0, state = 1, f09 += 1. 5: state -= 1; when it reaches 0 sets f08 = 1, f09 = 0,
- * state = 0x2D and the word at +0x30C to 0x048C0002. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_801087E0(StgRec *r) {
+/* A timed step handler on f09, the state byte its countdown: 0 calls func_801080F4 and animation 0; 1 waits until Player_work f184 holds this
+ * record and func_80108B70 answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
+ * f184 and sets the countdown to 1; 5 counts it down and at 0 sets f08 = 1, f09 = 0, the countdown 0x2D and f30C/f30E = 2/0x48C. Family
+ * F164: st00 func_80107060, st09 func_8010A68C, st0e func_801019DC, st13 func_8010C0DC, st14 func_801087E0, st1a func_8010D124, st1d func_80113788. */
+void func_801087E0(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
+    StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a0,s0,0x308 in the delay slot before the switch) and stores the f30C/f30E pair through it in case 5, with no call between */
 
-    switch (r->f09) {
+    switch (rec->f09) {
     case 0:
-        func_801080F4(r);
-        func_800322A8((u8 *)r, 0, 0);
-        r->f09 = r->f09 + 1;
+        func_801080F4(rec);
+        func_800322A8((u8 *)rec, 0, 0);
+        rec->f09 = rec->f09 + 1;
         break;
     case 1:
-        if (pl->f184 == PS1_A(r)) {
-            if (func_80108B70(r) & 0xFF) { /* the byte-result test is kept: without the mask 11 lines and the size change */
-                r->f09 = r->f09 + 1;
+        if (pl->f184 == PS1_A(rec)) {
+            if (func_80108B70(rec) & 0xFF) { /* the mask is the original's (andi 0xFF on the s32 answer): without it 11 lines differ, 348 B vs 352 B */
+                rec->f09 = rec->f09 + 1;
             } else {
                 pl->f184 = 0;
             }
         }
         break;
     case 2:
-        r->f09 = r->f09 + 1;
+        rec->f09 = rec->f09 + 1;
         break;
     case 3:
         func_8005382C(4, D_8008CE74, -1);
-        func_800322A8((u8 *)r, 1, 0);
-        func_8001A050(0x103, &r->pos);
-        r->f09 = r->f09 + 1;
+        func_800322A8((u8 *)rec, 1, 0);
+        func_8001A050(0x103, &rec->pos);
+        rec->f09 = rec->f09 + 1;
         /* fallthrough */
     case 4:
         pl->f184 = 0;
-        r->state = 1;
-        r->f09 = r->f09 + 1;
+        rec->state = 1;
+        rec->f09 = rec->f09 + 1;
         break;
     case 5:
-        r->state = r->state - 1;
-        if (!(r->state & 0xFF)) {
-            r->f08 = 1;
-            r->f09 = 0;
-            r->state = 0x2D;
-            *(u32 *)(sub + 4) = 0x048C0002; /* PS1-layout */
+        rec->state = rec->state - 1;
+        if (rec->state == 0) { /* reread of the stored state: caching it in a u8 local gives 8 differing lines, 352 -> 348 B (formlint) */
+            rec->f08 = 1;
+            rec->f09 = 0;
+            rec->state = 0x2D;
+            PS1_SET_HALF_PAIR(group->f30C, group->f30E, 2, 0x48C);
         }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_801087E0);
-#endif
 
 void func_80108C08(StgRec *);
 
@@ -1076,14 +1071,17 @@ void func_80109F90(StgRec *h) {
     r->f56 = (u16)r->f56 & 0xFFF;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* Turns f56 toward the player position D_800B51C4 (func_80031BEC, with f382) and moves by f44 (func_8002FEA4). When f03 is 2, f09 is 0 and
+ * the state is 6 (the word at +0x08 masked 0xFFFF00) it does so for up to 0xB4 calls, counting in padCB[0], then clears the counter and the
+ * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 func_8010BED8, st0e func_80103710,
+ * st14 func_8010A02C, st1d func_8010965C and func_8010E278. */
 void func_8010A02C(StgRec *rec) {
-    u8 *sub = (u8 *)rec + 0x348; /* PS1-layout */
+    StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a1,s0,0x348)
+                                                           * and reads f382 through it (lh a3,0x3A(a1)) on the last path, with no call between */
 
     if (rec->f03 == 2 && (*(u32 *)((u8 *)rec + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
         if (rec->padCB[0] < 0xB4U) {
-            rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF);
+            rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF;
             func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
             rec->padCB[0]++;
             return;
@@ -1094,12 +1092,9 @@ void func_8010A02C(StgRec *rec) {
         rec->fCA &= 0x7F;
         return;
     }
-    rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, *(s16 *)(sub + 0x3A) /* PS1-layout */)) & 0xFFF);
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, tail->u38.h.f382)) & 0xFFF;
     func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010A02C);
-#endif
 
 extern u32 D_80115B84[];
 /* An object-loop step: runs the record's per-state handler D_80115B84[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is

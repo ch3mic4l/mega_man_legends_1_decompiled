@@ -667,10 +667,10 @@ s32 func_80118884(StgRec *r) {
 }
 
 /* A record from func_80031498() gets flag = 1, kind = 0xD, sub = 1, f03 = 0, f0F = 1, f0C = fA4, fix = pos << 16 per axis, f56 = f56, pos from fix via func_80030150, fB0 = 0, f6E = 0, then Hud_row_take(rec, 0, 0, 0x50, 0x305880). Returns 1 when func_80031498 gave none, else 0. */
-#ifdef NON_MATCHING
-s32 func_801188E4(StgRec *r) {
+/* Allocates a record, copies pose fields and initializes its HUD row.
+ * Returns 1 on allocation failure. The owning object is unidentified. */
+s32 func_801188E4(StgRec *rec) {
     StgRec *new_obj;
-    s32 fa4;
 
     new_obj = (StgRec *)func_80031498();
     if (new_obj != NULL) {
@@ -678,14 +678,13 @@ s32 func_801188E4(StgRec *r) {
         ((ObjHdr *)new_obj)->kind = 0xD;
         ((ObjHdr *)new_obj)->sub = 1;
         new_obj->f03 = 0;
-        /* device: carry temp across a store, refused 2026-11-02 */
-        fa4 = r->fA4;
+        /* Carry Q1 (2026-11-11): read r before stores through the may-alias new_obj. */
+        new_obj->f0C = rec->fA4;
         new_obj->f0F = 1;
-        new_obj->f0C = fa4;
-        ((StgMove *)new_obj)->fix.x = (s32)((u32)r->pos.x << 16);
-        ((StgMove *)new_obj)->fix.y = (s32)((u32)r->pos.y << 16);
-        ((StgMove *)new_obj)->fix.z = (s32)((u32)r->pos.z << 16);
-        new_obj->f56 = r->f56;
+        ((StgMove *)new_obj)->fix.x = (s32)((u32)rec->pos.x << 16);
+        ((StgMove *)new_obj)->fix.y = (s32)((u32)rec->pos.y << 16);
+        ((StgMove *)new_obj)->fix.z = (s32)((u32)rec->pos.z << 16);
+        new_obj->f56 = rec->f56;
         func_80030150(((StgMotionArr *)new_obj)->fix.values, ((StgMotionArr *)new_obj)->pos.values);
         new_obj->fB0 = 0;
         new_obj->f6E = 0;
@@ -695,9 +694,6 @@ s32 func_801188E4(StgRec *r) {
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_801188E4);
-#endif
 
 extern u8 D_801258D4[];
 extern u16 D_801258C8[];
@@ -2265,7 +2261,7 @@ extern u32 D_8012B648[];
 #define ST06_ENT(r) PS1_P(u8, (r)->f0D * 8 + (r)->fD0) /* PS1-layout: 8-byte table entries */
 
 /* Init from the 8-byte entry ST06_ENT (f0C * 8 + fD0, after fCC, fD0 and fD4 come from D_8012B5F0, D_8012B61C and D_8012B648 by f0C):
- * pos.x and pos.z from bytes 0 and 1 ((b - 0x40) << 9), f56 and padD8[0..1] from byte 3 mask 0x30, fDC = byte 2 << 4, f03 = byte 4; pos.y =
+ * pos.x and pos.z from bytes 0 and 1 ((b - 0x40) << 9), f56, fD8 and fD9 from byte 3 mask 0x30, fDC = byte 2 << 4, f03 = byte 4; pos.y =
  * func_8004920C, func_8011CEB4(rec, 0x100), the matrix at +0x8C = RotMatrix of +0x54 scaled by 0x200, fB4 = 0x808080, func_8002F9C4, f08 += 1. */
 void func_8011C1E8(StgRec *rec) {
     VECTOR scale;
@@ -2520,7 +2516,7 @@ void func_8011CA58(u8 *rec) {
     }
     cosv = rcos(*(s16 *)(track + 0x12)) * 0x2000; /* PS1-layout */
     sinv = rsin(*(s16 *)(track + 0x12)); /* PS1-layout */
-    x = (u32)(*(s16 *)(rec + 0xE2) * 0x10000); /* PS1-layout */
+    x = (u32)(((StgRec *)rec)->fE2 * 0x10000);
     z = (u32)(*(s16 *)(rec + 0xE4) * 0x10000); /* PS1-layout */
     s = (u32)(sinv * 0x2000);
     c = (u32)(sign * cosv);
