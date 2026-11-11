@@ -729,7 +729,7 @@ void func_80111D78(void) {
                                 else
                                     o->f03 = 2;
                                 o->f0D = row->kind[1];
-                                func_8002F9C4((u8 *)o, (u8 *)&o->f0D);
+                                func_8002F9C4((u8 *)o, (u8 *)o + 0xD); /* PS1-layout: the address of f0D as a byte pointer */
                                 o->f0C = row->kind[0];
                                 STG_SET_HALF_PAIR(o->pos.z, o->pos.w, 0x1000, 0);
                                 o->f1C = 0;
@@ -739,7 +739,7 @@ void func_80111D78(void) {
                                 o->f38.x = IDX_TILE_X(off) + row->dx;
                                 o->f38.z = (*PS1_P(u16, STAGE_IDX + 4 + (off))) + row->dz;
                                 o->f38.y = (*PS1_P(u16, STAGE_IDX + 2 + (off)));
-                                RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)&o->pos.z);
+                                RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
                                 STG_SET_HALF_PAIR(o->f44, o->f46, cell, 0);
                                 o->f2C = (*PS1_P(u32, STAGE_IDX + 8 + (off)));
                                 o->f30 = func_8003AC24(row->head);
@@ -766,7 +766,7 @@ void func_80111D78(void) {
                                 else
                                     o->f03 = 2;
                                 o->f0D = row->kind[1];
-                                func_8002F9C4((u8 *)o, (u8 *)&o->f0D);
+                                func_8002F9C4((u8 *)o, (u8 *)o + 0xD); /* PS1-layout: the address of f0D as a byte pointer */
                                 o->f0C = row->kind[0];
                                 STG_SET_HALF_PAIR(o->pos.z, o->pos.w, 0x1000, 0);
                                 o->f1C = 0;
@@ -776,7 +776,7 @@ void func_80111D78(void) {
                                 o->f38.x = IDX_TILE_X(off) + row->dx;
                                 o->f38.z = (*PS1_P(u16, STAGE_IDX + 4 + (off))) + row->dz;
                                 o->f38.y = (*PS1_P(u16, STAGE_IDX + 2 + (off)));
-                                RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)&o->pos.z);
+                                RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
                                 STG_SET_HALF_PAIR(o->f44, o->f46, cell, 0);
                                 o->f2C = (*PS1_P(u32, STAGE_IDX + 8 + (off)));
                                 o->f30 = func_8003AC24(row->head);
