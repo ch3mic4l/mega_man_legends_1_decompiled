@@ -49,3 +49,19 @@ def test_in_subscript():
     assert signidx.in_subscript("a[b + c]", 5)
     assert not signidx.in_subscript("a[b] + c", 7)
     assert signidx.in_subscript("a[b[c] + d]", 9)
+
+
+def test_compile_failure_is_setup_error(tmp_path):
+    with pytest.raises(signidx.pc_check.SetupError, match="gcc failed on src/x.c"):
+        sites(tmp_path, '#include "missing_header.h"\nint f(void) { return 0; }\n')
+
+
+def test_main_exit_2_on_compile_failure(tmp_path, monkeypatch, capsys):
+    (tmp_path / "src").mkdir()
+    bad = tmp_path / "src" / "bad.c"
+    bad.write_text("int f(void) { return }\n")
+    monkeypatch.setattr(signidx.pc_check, "ROOT", tmp_path)
+    monkeypatch.setattr(signidx.pc_check, "gcc_flags_memo", lambda root: (lambda r, rel: []))
+    monkeypatch.setattr(sys, "argv", ["signidx.py", str(bad)])
+    assert signidx.main() == 2
+    assert "signidx: setup error: gcc failed on src/bad.c" in capsys.readouterr().err

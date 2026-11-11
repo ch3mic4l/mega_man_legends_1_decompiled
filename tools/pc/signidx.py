@@ -15,7 +15,8 @@ The class sweep and its verdicts are in docs/pc-playthrough.md ("P-S6.2 class sw
 
 Limits: pointer arithmetic outside `[]` (`p + u`) and an explicit `(u32)` cast (gcc does not warn about it) are not
 seen, nor is a u32 index whose signed source is more than one assignment away; a `[` or `]` inside a string or comment on the line can misplace the
-column. Exit 0 always (a report, `make pc-check` prints it), 2 on a setup error.
+column. Exit 0 always (a report, `make pc-check` prints it), 2 on a setup error (gcc missing, or gcc failing on a file:
+the report would be partial, so it is not printed).
 """
 import argparse
 import os
@@ -57,6 +58,10 @@ def used_as_index(lines, start, var):
 
 def sites_of(root, rel, flags_of, lines_of):
     r = pc_check.run_gcc(root, [*FLAGS, *flags_of(root, rel), rel])
+    if r.returncode != 0:
+        errs = [ln for ln in r.stderr.splitlines() if ": error:" in ln or ": fatal error:" in ln]
+        detail = "; ".join(errs[:3]) or (r.stderr.strip().splitlines() or ["no diagnostics"])[-1]
+        raise pc_check.SetupError(f"gcc failed on {rel} (rc {r.returncode}): {detail}")
     out = set()
     for line in r.stderr.splitlines():
         m = WARN.match(line.translate(QUOTES))
