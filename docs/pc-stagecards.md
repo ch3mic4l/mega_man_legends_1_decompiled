@@ -1,0 +1,135 @@
+# PC port: a playable card for each stage (m7-stagecard1, 2026-11-11)
+
+Problem P3 of the playthrough survey (lane6's `docs/pc-playthrough.md`, milestone 15): a card made with `pc_game --save-stage N`
+keeps stage 0's start position, so Continue loads stage N's overlay with the player at stage 0's coordinates, and in most stages
+the player falls through a void. The stage sweep proved that every overlay loads, not that the stages play. This task makes
+the forged card start at a real spawn point of stage N. Runs and pictures stay under `build/` (game output, never committed);
+no coordinate taken from the disc is written in this file.
+
+## Where Continue puts the player
+
+The save keeps the player's position and angle. `Save_image_build` copies Player_work `+0x14` (x, y, z and the fourth halfword,
+eight bytes) to the image's `+0x1C0` and `rot.y` (`+0x56`) to `+0x1C8`. On a load the unpacker `func_80065AA8` copies them into the
+spawn record `D_800C3558`: the point `D_800C3560..64` (from the image's `+0x1C0`, `D_800B5F70`), the angle `D_800C356A` (from
+`+0x1C8`), the stage `D_800C356E` and the area `D_800C356F` (the save's `Game_stage` and `D_800C1B61[0]`). It also clears
+`D_800C356D`. Main state 2 (`func_80015840`, step 0) then puts the player at the spawn record's point and angle
+(`func_80015EE8`). Because `D_800C356D` is 0, the stage's `Stg_entry_setup` passes `place` = 0 to `func_8002EA50`, and the
+stage's own spawn list does not move the player again. So the point and the area the save holds are where Continue starts.
+A door transfer fills the same record from the door entry, and a scripted entry (place set) uses the spawn list.
+
+So the fix is on the card side only, and it changes no game code:
+- **`pc_game --save-pos X,Y,Z,ANG`** (`src/pc/game/pc_main.c`) sets `pl->pos.x/y/z` and `pl->rot.y` just before the packer, as
+  `--save-stage` sets `Game_stage` and `--save-entry` sets the area byte `D_800C1B61[0]`. It is given once, or once per
+  `--save-at`. The live values are put back after each save. `tools/pc/game_run.py` passes it on.
+- **`tools/pc/stage_spawns.py`** finds the points. It reads the matching build's overlays (`build/us/ovl/stNN.bin` and `.elf`,
+  identical to the disc's; read at run time only) and the two per-area tables that each stage's `Stg_entry_setup` names in its
+  C. The **door lists** are the tables put in scratchpad 0x50: 0x18-byte `Stg_ent` records, where byte `+6` is the destination
+  stage, `+7` the destination area and `+0x10..+0x16` the destination point and angle, which `func_80050C2C` copies into the
+  spawn record. The **spawn lists** are the tables passed to `func_8002EA50`: 0x14-byte records, and a kind-0x00 record for
+  player 0 is where a scripted entry puts the player (angle = byte `+7` × 16). Each table ends at the next symbol of the ELF.
+  The candidates of stage N are its own spawn-list player entries, then every door entry of all 31 overlays that leads into
+  stage N, sorted by area. `args N auto` gives `--save-entry A --save-pos X,Y,Z,ANG` for candidate 0, except where `AUTO_PICK`
+  names another one (stages 22 and 24 → 1, "Stops" below).
+- **`SSWEEP_SPAWN=auto tools/pc/ssweep.sh N`** builds the card from those options. During Continue it logs the player's state
+  line every 250 passes (`--jev-log`), dumps a picture at pass 19,500, and ends its line with the verdict.
+
+A stage that no table names a point of gets one `fallback` candidate: area 0 at the origin (0, -1, 0). It is not a table's
+point, and the table marks it.
+
+## Verdict
+
+`stage_spawns.py verdict` reads the `S pass=...` lines. It takes the play samples: game state 3, in the stage the run ended in.
+**STANDS** means the second half of those samples moves y by at most 64. **FALLS** means y moves more than that (a fall through a
+void runs y over the whole s16 range, -32,000 to +31,000, again and again). **NOT IN PLAY** means fewer than four play samples.
+A run that ends outside state 3 after standing gets `then left play: state S from pass P` added. The positions in the table are
+the last play sample's. A y below -1 means the floor under the spawn point is higher than the point: the player was put on that
+floor and stood there.
+
+## The table (20,000 frames from Continue, `SSWEEP_SPAWN=auto`)
+
+Tree: `70bbe4480` plus this task's tools (no game code changed), 2026-11-11, headless (`--no-audio`), 8 stages at a time.
+"start" is the candidate `auto` picked (its index and source, from `stage_spawns.py list N`); "window" is the last play sample's window
+(`0x13 + stage`) and, where the run ended in another stage, that stage. Stage 22 was swept with `SSWEEP_SPAWN=0` first (area 0: a
+scene moved the player to stage 19), then with 1 and 2; `auto` now picks 1 for it.
+
+**28 of 31 stages stand** at their start for 20,000 frames: all but 1, 2 and 7, which fall. One of the 28, stage 29, stands until
+enemies kill the player.
+
+| stage | overlay | start (candidate) | area | Continue, 20,000 frames | verdict | window | note |
+|---|---|---|---|---|---|---|---|
+| 0 | st00 | 0: spawn st00 area 1 | 1 | frame bound | STANDS | 0x00000013 | the New Game area (area 1 of the first ruin) |
+| 1 | st01 | 0: fallback (origin) | 0 | frame bound | FALLS | 0x00000014 | no table names a point: the fallback origin is over a void |
+| 2 | st02 | 0: fallback (origin) | 0 | frame bound | FALLS | 0x00000015 | no table names a point: the fallback origin is over a void |
+| 3 | st03 | 0: spawn st03 area 0 | 0 | frame bound | STANDS | 0x00000016 |  |
+| 4 | st04 | 0: spawn st04 area 0 | 0 | frame bound | STANDS | 0x00000017 |  |
+| 5 | st05 | 0: spawn st05 area 0 | 0 | frame bound | STANDS | 0x00000018 | the stage moves the player at once (a scene); stands where it leaves the player |
+| 6 | st06 | 0: spawn st06 area 0 | 0 | frame bound | STANDS | 0x00000019 |  |
+| 7 | st07 | 0: fallback (origin) | 0 | frame bound | FALLS | 0x0000001A | no table names a point: the fallback origin is over a void |
+| 8 | st08 | 0: spawn st08 area 0 | 0 | frame bound | STANDS | 0x0000001B |  |
+| 9 | st09 | 0: spawn st09 area 0 | 0 | frame bound | STANDS | 0x0000001C |  |
+| 10 | st0a | 0: spawn st0a area 0 | 0 | frame bound | STANDS | 0x0000001D |  |
+| 11 | st0b | 0: spawn st0b area 0 | 0 | frame bound | STANDS | 0x0000001E | the area-0 spawn point at the room's centre puts the player on top of a console; it stands there |
+| 12 | st0c | 0: spawn st0c area 0 | 0 | frame bound | STANDS | 0x0000001F |  |
+| 13 | st0d | 0: spawn st0d area 0 | 0 | frame bound | STANDS | 0x00000020 |  |
+| 14 | st0e | 0: spawn st0e area 0 | 0 | frame bound | STANDS | 0x00000021 |  |
+| 15 | st0f | 0: spawn st0f area 0 | 0 | frame bound | STANDS | 0x00000022 |  |
+| 16 | st10 | 0: spawn st10 area 0 | 0 | frame bound | STANDS | 0x00000023 |  |
+| 17 | st11 | 0: spawn st11 area 0 | 0 | frame bound | STANDS | 0x00000024 |  |
+| 18 | st12 | 0: spawn st12 area 0 | 0 | frame bound | STANDS | 0x00000025 |  |
+| 19 | st13 | 0: spawn st13 area 0 | 0 | frame bound | STANDS | 0x00000026 |  |
+| 20 | st14 | 0: spawn st14 area 0 | 0 | frame bound | STANDS | 0x00000027 |  |
+| 21 | st15 | 0: spawn st15 area 0 | 0 | frame bound | STANDS | 0x00000028 |  |
+| 22 | st16 | 1: spawn st16 area 1 | 1 | frame bound (`SSWEEP_SPAWN=1` run) | STANDS | 0x00000029 | area 1 (auto); areas 0 and 2 run a scene that transfers to stage 19 / 27 within ~1,000 passes (both stand there) |
+| 23 | st17 | 0: spawn st17 area 0 | 0 | frame bound | STANDS | 0x0000002A | stands; the picture has a pale semi-transparent sheet over the lower half (both sweeps, pass 19,500) |
+| 24 | st18 | 1: spawn st18 area 1 | 1 | frame bound | STANDS | 0x0000002B | area 1 (auto); area 0 stops: SIGSEGV in `st18:func_80100878` (below) |
+| 25 | st19 | 0: spawn st19 area 0 | 0 | frame bound | STANDS | 0x0000002C |  |
+| 26 | st1a | 0: spawn st1a area 0 | 0 | frame bound | STANDS | 0x0000002D |  |
+| 27 | st1b | 0: spawn st1b area 0 | 0 | frame bound | STANDS | 0x0000002E |  |
+| 28 | st1c | 0: spawn st1c area 0 | 0 | frame bound | STANDS | 0x0000002F |  |
+| 29 | st1d | 0: spawn st1d area 0 | 0 | frame bound | STANDS, then game over (state 9 from pass 7,000) | 0x00000030 | stands, is attacked and dies: game over (state 9) from pass 7,000, then the headless hang of P2 |
+| 30 | st1e | 0: fallback (origin) | 0 | frame bound | STANDS | 0x00000031 | no table names a point: the fallback origin stands (a forest) |
+
+## Stops, and the proposed fix tasks
+
+Each stop is written as a proposed task; none of them is fixed here (game code is out of this task's scope).
+
+1. **Stages 1, 2 and 7: no table names a point (FALLS).** No overlay's door list has an entry whose destination stage is 1, 2
+   or 7, and their own spawn lists have no player-0 record. So these stages are entered some other way: by a scene or an event
+   that fills the spawn record `D_800C3558` itself (stage `D_800C356E`, point `D_800C3560`), or by a door list that the two table
+   symbols don't cover. The origin fallback is over a void, and the player falls through it for the whole run.
+   *Proposed task:* find the writers of `D_800C356E` / `D_800C3560` that set stage 1, 2 or 7 (main and every overlay's C; a Redux
+   write watch on `D_800C356E` during a playthrough that reaches them is the fallback). Add their points to `stage_spawns.py` as a
+   third source. If no code names a point, use a ground point read from the stage's collision map at run time.
+2. **Stage 24 (st18), area 0: SIGSEGV.** Continue into area 0 stops in `st18:func_80100878` (`src/ovl/st18/text.c:389`), reading
+   `PS1_P(s16, D_801078B4)[1]`. The cursors `D_801078B4`, `D_801078B8` and `D_801078BC` are all still 0 there. Call path:
+   `Game_play_state` → `func_80015DB4` → `func_80017094` → `func_801010FC` → `func_801009A0` → `func_80100878`. On the PS1 a 0
+   cursor reads low RAM and goes on; on the PC `PS1_P(T, 0)` is NULL. A save made in the game probably never reaches area 0 with
+   the cursors unset (a scene sets them on the way in), but a card can. *Proposed task:* in Redux, Continue from the same card
+   (`SSWEEP_SPAWN=0 tools/pc/ssweep.sh 24`'s card) and see what the PS1 reads at the 0 cursor and whether area 0 then runs. Then
+   either map low RAM for `PS1_P(T, 0)` reads (a PC-side change), or add a `PC_HOOK` at that site. `auto` uses area 1 until then.
+3. **Stage 29 (st1d): game over from pass 7,000.** The player stands at the start, enemies attack it and kill it; the run then
+   sits in state 9 (game over). The headless game-over stall is the playthrough survey's P2, so this is not a new stop.
+   *Proposed task:* none beyond P2. To play the stage from a card, pick a start away from the enemies (`stage_spawns.py list 29`,
+   `SSWEEP_SPAWN=K`), or give the card a full life and weapon state.
+4. **Stage 23 (st17): a pale sheet over the lower half of the picture.** The player stands, but the picture at pass 19,500 has
+   a pale semi-transparent layer over its lower half in both sweeps. This could be the stage's own effect (water, glass, a fog
+   plane) or a blend-mode fault of `gpu_soft`. *Proposed task:* take the same picture in Redux from the same card and compare;
+   if they differ, it is a GPU task.
+5. **Stage 22 (st16), areas 0 and 2: a scene moves the player on.** Within about 1,000 passes, Continue into area 0 ends in
+   stage 19 and area 2 ends in stage 27, standing in both. That is most likely the game's own scripted transfer (a cut-scene
+   stage), not a PC fault. *Proposed task (small):* confirm the same transfer in Redux from the same cards. `auto` uses area 1,
+   which stays in stage 22.
+6. **Stage 30 (st1e): standing at a fallback point.** No table names a point of stage 30 either, but the origin happens to be
+   over ground (a forest), so it stands. It belongs with task 1: a real start point would make the card honest.
+
+## How to reproduce
+
+```
+make && make pc-game
+mkdir -p build/pc/sc/final
+seq 0 30 | SSWEEP_OUT=build/pc/sc/final SSWEEP_SPAWN=auto nice xargs -P 8 -I{} tools/pc/ssweep.sh {} 20000 300
+.venv/bin/python tools/pc/stage_spawns.py list 24        # every candidate of a stage; SSWEEP_SPAWN=K picks one
+```
+
+Each stage takes 20 to 60 s. The cards are `build/pc/cards/up61sN.mcd`. Run each stage once at a time: two runs of the same
+stage share that card and the picture.
