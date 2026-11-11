@@ -1289,6 +1289,8 @@ s32 func_8004B414(u8 *);
  * Reads the player and D_801318B8 motion table; updates the record, player and control globals,
  * and calls movement, sound and effect helpers. The actor's game identity is unknown. */
 #ifdef NON_MATCHING
+/* FUNCTIONAL: 12 differing lines (score 755), 796 / 784 B. Left: the hit path's f48/f44 >>= 2 fold into lhu/sll/sra (the original
+ * keeps lh/sra), and the case-0 f46 read sits above the f4E/f0E stores, an order the 11-04 ruling refuses (docs/hard-m7-cgen1g.md). */
 void func_801188C0(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 hit;
@@ -1301,11 +1303,11 @@ void func_801188C0(StgRec *rec) {
         func_800322A8((u8 *)rec, 0x16, 0);
         rec->f48 = (s16)(-(rcos(pl->rot.y) * 1024) >> 12);
         rec->f44 = (s16)(-(rsin(pl->rot.y) * 1024) >> 12);
+        rec->f46 = D_801318B8[0];
         rec->f4E = 0x80;
         rec->f0E = 0;
         rec->f0F++;
-        rec->f46 = D_801318B8[0];
-        D_800B526D |= 0x20;
+        pl->fBD |= 0x20;
         func_8001D854(0x10);
         func_8001E3F0(3);
         D_800AD146 = 0x64;
@@ -1336,7 +1338,7 @@ void func_801188C0(StgRec *rec) {
         if (hit & 0x1000) {
             count = (s8)rec->f0E;
             if (count >= 2) {
-                rec->f0E = count + 1;
+                rec->f0E++;
                 rec->f44 = 0;
                 rec->f46 = 0;
                 rec->f48 = 0;
@@ -1346,7 +1348,7 @@ void func_801188C0(StgRec *rec) {
                 rec->f54 = 0;
                 return;
             }
-            rec->f0E = count + 1;
+            rec->f0E++;
             /* The signed byte selects a halfword even before this symbol. */
             rec->f46 = *PS1_P(s16, PS1_A(D_801318B8) + (u32)((s32)(s8)rec->f0E * 2));
             rec->f48 >>= 2;
