@@ -257,7 +257,7 @@ extern u32 D_8008CE74;
  * counter 0x2D and the group word 0x048C0002. */
 void func_8010A68C(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgHalves308 *grp = (StgHalves308 *)&rec->f308; /* PS1-layout; D7 R1 (2026-11-11): one use, the pair store in state 5; the asm forms it once at the top (addiu a0, s0, 0x308 in the delay slot of the f09 range test) */
+    StgHalves308 *grp = (StgHalves308 *)((u8 *)rec + 0x308); /* PS1-layout; D7 R1 (2026-11-11): one use, the pair store in state 5; the asm forms it once at the top (addiu a0, s0, 0x308 in the delay slot of the f09 range test) */
 
     switch (rec->f09) {
     case 0:
