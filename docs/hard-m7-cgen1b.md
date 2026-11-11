@@ -54,6 +54,13 @@ Base `5da1faf77` (no master merge). No other open branch (farmhits, lane3, lane4
   or a flat word index is refused (11-03 cast word read, 11-04 cast word store), so the byte-identical flat-index form is not MATCHING.
   It stays FUNCTIONAL with its functest; no user question.
 
-Found work: `func_800394AC` and `func_80039630` are MATCHING but still have registered functests (`src/pc/functest/func_800394AC.c`,
-`func_80039630.c`; `func_800394AC`'s comment says the test was kept on purpose). r2 changes only their cast. The rule now says a MATCHING
-function has no functest, so whether to drop them is the orchestrator's call.
+r2 left the functests of the MATCHING `func_800394AC` and `func_80039630` in place (the r2 review's P2).
+
+## r3 (review of r2)
+
+- **`func_800394AC`, `func_80039630`: functests dropped (P2).** Both are MATCHING, so they have no functest (the brief's rule, the
+  orchestrator's decision). `src/pc/functest/func_800394AC.c` and `func_80039630.c` are deleted, with their declarations in
+  `functest.h` and registrations in `main.c`; `func_800394AC`'s comment no longer says the test was kept. The `func_80039630` callee
+  double in `wraps.c` (`FTE_39630`, used by `func_8003EEC0`'s test) and its `configure_pc.py` wrap entry stay: they belong to
+  `func_8003EEC0`'s fixture, which still passes (6,047 checks). Every FUNCTIONAL fixture stays (`func_8002D9A0` included). `make check`
+  all 251 files byte-identical (`62f8d3c80`).
