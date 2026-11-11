@@ -2492,8 +2492,8 @@ void Stg_step_swaying_transform(StgRec *r) {
     switch (r->state) {
     case 0:
         r->f44 = 0;
-        *(s16 *)((u8 *)r + 0xC) = 0; /* PS1-layout: the halfwords at +0xC and +0xE */
-        *(s16 *)((u8 *)r + 0xE) = 0xC00; /* PS1-layout */
+        STG_SET_BYTE_PAIR(r->f0C, r->f0D, 0, 0);
+        STG_SET_BYTE_PAIR(r->f0E, r->f0F, 0, 0xc);
         r->state += 1;
         /* fallthrough */
     case 1:
@@ -2557,8 +2557,8 @@ void func_8010453C(ObjHdr *h) {
         func_8002F9C4((u8 *)r, &mode);
         r->f40 = 0x808080;
         *(s16 *)((u8 *)r + 0x10) = 0; /* PS1-layout */
-        *(s16 *)((u8 *)r + 0xC) = 0; /* PS1-layout */
-        *(s16 *)((u8 *)r + 0xE) = 0xC00; /* PS1-layout */
+        STG_SET_BYTE_PAIR(r->f0C, r->f0D, 0, 0);
+        STG_SET_BYTE_PAIR(r->f0E, r->f0F, 0, 0xc);
         r->f44 = 0;
         r->f46 = 0;
         r->f08++;
@@ -2566,7 +2566,7 @@ void func_8010453C(ObjHdr *h) {
         PS1_FN(StgFn, D_80106C08[r->f09])(r);
     }
     /* the MATRIX at +0x18 set to the identity, word by word (see the stack matrix below) */
-    *(s32 *)((u8 *)r + 0x18) = 0x1000; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
     *(s32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout */
     *(s32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
     *(s32 *)((u8 *)r + 0x24) = 0; /* PS1-layout */

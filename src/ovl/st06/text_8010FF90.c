@@ -158,11 +158,11 @@ void func_80110400(StgRec *r) {
         r->fAC = 1;
         r->f366 = 0x200;
         *(s16 *)&r->f368 = -0x301; /* PS1-layout */
-        r->f36A = 0x1400;
+        STG_SET_BYTE_PAIR(r->f36A, r->f36B, 0, 0x14);
         return;
     }
     delta = func_80031BEC((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)((u8 *)r + 0x366), /* PS1-layout */ r->f56, 0x10);
-    r->f56 = (s16)(((u16)r->f56 + delta) & 0xFFF);
+    r->f56 = (r->f56 + delta) & 0xFFF;
     if (((u32)delta << 16) == 0) {
         r->f32C |= 1;
     }
@@ -451,36 +451,34 @@ void func_80110BA4(ObjHdr *h) {
 extern u8 D_8012526C[];
 extern u8 D_80125278[];
 
-/* Initialises the record: f54, f58, the word at +0x64, +0x330, +0x334, f340, f344, f354, f36C and +0x36B = 0, ORs 2 into f00,
- * func_8002F9C4(record, &f03), f158 = 0x02000200, the word at +0x15C = 0x200, f32C = 0x5E, the word at +0x364 = &D_80125278 + f03 * 0x50,
- * f36A = f32E & 1. f6E = byte 8 of the entry D_80098844[f02] * 0x10; fB0 and fB2 = f6E; f78 = &D_8012526C. f08 = 3 when mask 0x10
- * of f0C is set, else 1; f09, state and f0B = 0. Ends with func_800322A8(record, 4, 0) and f15E = 0x4210. */
-#ifdef NON_MATCHING
+/* Init of an st06 record: clears its motion and link fields, registers it in the bank (func_8002F9C4 with &f03),
+ * points +0x364 at the 0x50-byte entry f03 of D_80125278 and sets f36A = f32E & 1. Hit points are byte 8 of its kind
+ * row (D_80098844[f02]) times 0x10; mode 3 when f0C mask 0x10 is set, else 1; animation 4. */
 void func_80110CFC(StgRec *r) {
-    s32 hp;
+    s32 hit_points;
 
     r->f54 = 0;
     r->f58 = 0;
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     r->f00 |= 2;
-    func_8002F9C4((u8 *)r, (u8 *)r + 3); /* PS1-layout */
+    func_8002F9C4((u8 *)r, &r->f03);
     r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f32C = 0x5E;
-    *(u32 *)((u8 *)r + 0x330) = 0; /* PS1-layout: a word over f330 and f332 */
-    *(u32 *)((u8 *)r + 0x334) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f330, r->f332, 0, 0);
+    STG_SET_HALF_PAIR(r->f334, r->f336, 0, 0);
     r->f340 = 0;
     r->f344 = 0;
-    *(u32 *)&r->f354 = 0;
+    STG_SET_HALF_PAIR(r->f354.x, r->f354.y, 0, 0);
     *(u8 *)&r->f36C = 0;
-    *(u8 *)((u8 *)r + 0x36B) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x364) = PS1_A(D_80125278) + r->f03 * 0x50; /* PS1-layout: a pointer word over f364 and f366 */
-    *(u8 *)&r->f36A = r->f32E & 1;
-    hp = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 0x10;
+    r->f36B = 0;
+    STG_SET_HALF_PAIR_WORD(r->f364, r->f366, PS1_A(D_80125278) + r->f03 * 0x50);
+    r->f36A = r->f32E & 1;
+    hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 0x10;
     r->f78 = PS1_A(D_8012526C);
-    r->f6E = hp;
-    r->fB0 = hp;
-    r->fB2 = hp;
+    r->f6E = hit_points;
+    r->fB0 = hit_points;
+    r->fB2 = hit_points;
     if (r->f0C & 0x10) {
         r->f08 = 3;
     } else {
@@ -492,9 +490,6 @@ void func_80110CFC(StgRec *r) {
     func_800322A8((u8 *)r, 4, 0);
     r->f15E = 0x4210;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_80110CFC);
-#endif
 
 /* Mode handler. When mask 2 of f32C is set calls func_80111DF0(record); calls the handler D_8012525C[f09]. Unless mask 0x200 of f32C
  * is set or f09 is 3: calls func_80111A30(record) when mask 0x80 of f32C is set and the word at +0x360 is below 0x800, else

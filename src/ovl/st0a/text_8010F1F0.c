@@ -699,7 +699,7 @@ void func_8010FD54(StgRec *r) {
     }
     r->f10 = 0;
     r->f78 = 0;
-    *(u32 *)((u8 *)r + 0xBC) /* PS1-layout */ = 0;
+    STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
     func_800341BC((u8 *)&r->pos, *(u16 *)((u8 *)r + 0x98) /* PS1-layout */, 0, 0xA000, r->f01, (u8 *)r + 0xBC /* PS1-layout */,
                   *(s8 *)&r->f0E | 0x08000000, 0, 0x80);
     if (func_80049C24((u8 *)r) != 0) {
@@ -770,12 +770,12 @@ void func_8010FF18(StgRec *r) {
         func_800318D8((u8 *)r);
     }
     if (*(u32 *)((u8 *)r + 0xBC) & 0x02000000) { /* PS1-layout */
-        *(u32 *)((u8 *)r + 0xBC) = 0; /* PS1-layout */
+        STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
         r->f08 = r->f08 + 1;
         return;
     }
     func_800341BC((u8 *)&r->pos, ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f98, 0, 0xA000, r->f01, (u8 *)r + 0xBC /* PS1-layout */, (s8)r->f0E | 0x08000000, 0, 0x80);
-    *(u32 *)((u8 *)r + 0xBC) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
     ret = func_80049C24((u8 *)r);
     if (ret != 0) {
         r->f08 = r->f08 + 1;
@@ -1481,11 +1481,11 @@ void func_80111A44(StgRec *r) {
     r->f08++;
 }
 
-void func_80112638(StgRec *arg0);
+void Stg_integrate_clamped_velocity(StgRec *arg0);
 void func_8011272C(StgRec *arg0, StgFx *arg1);
 /* The per-frame step of a thrown piece (stage 0a; the object is unknown). Bit 0x20000000 of the hit word f9C launches it (velocity f44/f48 from the player heading, f46 = -0x1000, state 1); a hit
  * word with 0x1C000000 (state 1) or 0x1A000000 (state 0), or the flag f7C, makes it spawn an effect (func_8011272C) and removes it (func_800318D8). Otherwise it saves its
- * positions, sets the colour word 0x2C808080 and the two colour bytes from a table by the signed f0F (bit 0x80 of f03 picks the table), steps the motion (func_80112638,
+ * positions, sets the colour word 0x2C808080 and the two colour bytes from a table by the signed f0F (bit 0x80 of f03 picks the table), steps the motion (Stg_integrate_clamped_velocity,
  * func_80030150 for both positions), ends after 0x96 frames or on a hit (state 3) and saves its rounded position at 0x90..0x94 (y raised by 0x10). The matching form keeps
  * the gotos (the spawn block sits before the step body), an unused 0x18-byte frame local and the permuter's empty loop. */
 #define FX(o) ((StgFxView *)((u8 *)(o) + 0x8C)) /* PS1-layout */
@@ -1493,7 +1493,7 @@ void func_80111C3C(StgRec *obj);
 /* State 1 of the record's handler row (see func_8010F47C): the flags +0x9C decide. Bit 0x20000000 starts a throw along the player's yaw (speeds +0x44/+0x48
  * = -sin/-cos * 32 >> 4, +0x46 = -0x1000, state 1). Else any of the hit flags (0x1C000000 in state 1, 0x1A000000 in state 0) or, with flag 1 of byte +3
  * clear, a set +0x7C ends the record: effect func_8011272C, byte +0 = 0 and func_800318D8. Otherwise +0x34 takes the fixed position +0x1C and +0x2C the
- * 16-bit one, the shape bytes +0x96/+0x97 come from the frame tables as in func_8010F47C, func_80112638 steps, func_8011239C and the counter +0xC (0x96
+ * 16-bit one, the shape bytes +0x96/+0x97 come from the frame tables as in func_8010F47C, Stg_integrate_clamped_velocity steps, func_8011239C and the counter +0xC (0x96
  * steps, then state 3) may end the motion, and +0x90..+0x94 get the position (+0x92 less 0x10).
  * The same function as st00's func_8010F674 (identical asm: tools/families.py). */
 void func_80111C3C(StgRec *r) {
@@ -1544,7 +1544,7 @@ hit:
         *((u8 *)r + 0x96) = D_80116500[*(s8 *)&r->f0F * 2]; /* PS1-layout */
         *((u8 *)r + 0x97) = D_80116502[*(s8 *)&r->f0F * 2]; /* PS1-layout */
     }
-    func_80112638(r);
+    Stg_integrate_clamped_velocity(r);
     func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values); /* PS1-layout */
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
     if ((s16)func_8011239C(r)) { /* kept as written: cast `(s16)` removed changes 6 lines (628 -> 624 B) */
@@ -1610,7 +1610,7 @@ void func_80111EB0(StgRec *r) {
  * Bit 0x20000000 starts a throw along the player's yaw (speeds +0x44/+0x48 = -sin/-cos * 32 >> 4, +0x46 = -0x1000, states +8 and +0xA = 1, +0x4E = 0x200).
  * Else any hit flag (0x1C000000 in state 1, 0x1A000000 in state 0) ends the record: effect func_8011272C, byte +0 = 0 and func_800318D8. Otherwise
  * the shape bytes +0x96/+0x97 come from the frame tables (as in func_8010F47C) while the speeds +0x44/+0x48 are not both 0, +0x34/+0x2C take the
- * positions, func_80112638 steps, func_8011239C may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
+ * positions, Stg_integrate_clamped_velocity steps, func_8011239C may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
  * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code, written out at each of its three places (a goto to one copy does not match).
  * The same function as st00's func_8010F9F4 (identical asm: tools/families.py). */
 void func_80111FBC(StgRec *r) {
@@ -1663,7 +1663,7 @@ void func_80111FBC(StgRec *r) {
     }
     *(StgPos32 *)((u8 *)r + 0x34) = *(StgPos32 *)((u8 *)r + 0x1C); /* PS1-layout */
     *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout */
-    func_80112638(r);
+    Stg_integrate_clamped_velocity(r);
     func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values); /* PS1-layout */
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
     func_8011239C(r);
@@ -1797,7 +1797,7 @@ s32 func_8011239C(StgRec *rec) {
 
 /* Velocity step: adds the accelerations f4C/f4E/f50 to the speeds f44/f46/f48, clamps each to +-0x6000 and adds each << 8 to the fixed-point position
  * f1C/f20/f24. The original then rewrites pos unchanged (STG_REWRITE_HALF). */
-void func_80112638(StgRec *rec) {
+void Stg_integrate_clamped_velocity(StgRec *rec) {
     rec->f44 += rec->f4C;
     rec->f46 += rec->f4E;
     rec->f48 += rec->f50;

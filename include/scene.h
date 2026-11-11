@@ -42,10 +42,36 @@ extern s32 D_800C4C4C;
  * one needs an explicit (s8) cast. */
 extern u8 D_800C1B89[], D_800C1B8A[], D_800C1B8B[];
 
-/* Game_work's stage 5 / stage 6 counters (+0x38, +0x3C) and the word at +0x64 whose low halfword holds the two timer set-up request bytes (D_800C1B74, D_800C1B75; the bytes at +0x66 / +0x67 follow
- * as D_800C1B76 / D_800C1B77): signed words, as the save loader (game_80064060.c) copies them, one declaration for every unit (unsized: outside the gp window, `[]` keeps absolute addressing at
- * -G32). The counters are divided as unsigned and the requests are tested and cleared as bytes or a halfword: those views are taken at the access site (game_80037534.c). */
-extern s32 D_800C1B48[], D_800C1B4C[], D_800C1B74[];
+/* Game_work's stage 5 / stage 6 counters (+0x38, +0x3C): signed words, as the save loader (game_80064060.c) copies them, one declaration for every unit (unsized: outside the gp
+ * window, `[]` keeps absolute addressing at -G32). The counters are divided as unsigned at the access site (game_8003B5B4.c). */
+extern s32 D_800C1B48[], D_800C1B4C[];
+
+/* A typed view of Game_work (D_800C1B10, 0x210 bytes, the block the save copies) for code that reaches several of its fields from one base, as
+ * func_8003B5B4's asm does (every access below is an offset of one register): f28..f3C the six stage 5 / stage 6 counters (st06 reads them as
+ * D_800C1B38..D_800C1B4C; f28..f34 go to func_8003B8B0 / func_8003BA58 as their u32 records, f38 / f3C are D_800C1B48 / D_800C1B4C), stage the
+ * stage index (Game_stage), f66 / f67 the stage 5 / stage 6 unit counts (D_800C1B76 / D_800C1B77). The other units keep their own declarations of
+ * D_800C1B10 (config/xdecl_exceptions.yaml); the request bytes at +0x64 / +0x65 stay their own objects (D_800C1B74 / D_800C1B75, question 34). */
+typedef struct {
+    u8 pad00[0x28];
+    u32 f28;
+    u32 f2C;
+    u32 f30;
+    u32 f34;
+    s32 f38;
+    s32 f3C;
+    u8 pad40[0x10];
+    s8 stage;
+    u8 pad51[0x15];
+    u8 f66;
+    u8 f67;
+    u8 pad68[0x210 - 0x68];
+} GameWork;
+PS1_LAYOUT(GameWork, 0x210);
+
+/* Game_work +0x64 / +0x65 (D_800C1B74, D_800C1B75): the stage 5 and stage 6 timer set-up request bytes, two u8 objects as splat's bss labels have them
+ * (user ruling 2026-11-10, question 34), not a word; the bytes at +0x66 / +0x67 follow as D_800C1B76 / D_800C1B77. Not declared here: each unit declares
+ * them as its -G needs (config/xdecl_exceptions.yaml): the -G0 unit game_8003B5B4.c as the plain u8 scalars, the -G32 units game_80064060.c and
+ * game_80037534.c unsized (`[]`, absolute addressing; a scalar is $gp-relative there). */
 
 /* The entry point index (Game_work +0x51, Game_stage + 1): a signed byte, one declaration for every unit (an unsized array: main's -G32 unit game_800485E4.c
  * addresses it absolutely; the overlays and the other main units declare it themselves, the same type). */

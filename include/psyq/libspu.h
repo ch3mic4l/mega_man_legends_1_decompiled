@@ -40,7 +40,8 @@ PS1_LAYOUT(SpuVoiceAttrRecord, 0x40);
 
 /* on_off: SPU_OFF 0, SPU_ON 1 (public constants); voice_bit: a mask over the 24 voices */
 void SpuSetKey(s32 on_off, u32 voice_bit);
-/* 1 keyed on by the library (its key shadow), 0 otherwise; 3 (returned once in the recorded runs) never produced (libspu.c) */
+/* the mask's lowest voice: 1 keyed on (the key written) with ENVX above 0, 3 keyed on with ENVX 0, 2 keyed off with ENVX above 0,
+ * 0 keyed off with ENVX 0; -1 for an empty mask (D9 S19, libspu.c) */
 s32 SpuGetKeyStatus(s32 voice_bit);
 void SpuSetKeyOnWithAttr(const SpuVoiceAttrRecord *attr);
 

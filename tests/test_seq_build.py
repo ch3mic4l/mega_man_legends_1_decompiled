@@ -80,7 +80,7 @@ def test_data_offsets():
     (lambda d: d[:-3] + b"\xff\x01\x00", "meta"),
     (lambda d: d + b"\x00", "after the end"),
     (lambda d: d[:15] + b"\x00\x40" + d[16:], "running status"),
-    (lambda d: d[:15] + b"\x00\xe0" + d[17:], "unsupported"),
+    (lambda d: d[:15] + b"\x00\xa0" + d[17:], "unsupported"),
 ])
 def test_parse_errors(mutate, msg):
     with pytest.raises(ValueError, match=msg):
@@ -155,3 +155,27 @@ def test_notes_seq_orders_releases_before_key_ons_and_round_trips():
 def test_notes_seq_refuses(notes, programs):
     with pytest.raises(ValueError):
         sb.build_notes_seq(notes, programs)
+
+
+def test_bend_events_round_trip_as_14_bit_values():
+    seq = sb.Seq(events=[sb.Event(0, "bend", 3, 0x0000), sb.Event(4, "bend", 3, 0x2000), sb.Event(4, "bend", 3, 0x3FFF),
+                         sb.Event(0, "end")])
+    data = sb.build(seq)
+    assert data[15:] == b"\x00\xe3\x00\x00\x04\x00\x40\x04\x7f\x7f\x00\xff\x2f\x00"   # running status, LSB first
+    assert [(e.kind, e.channel, e.a) for e in sb.parse(data).events[:-1]] == [("bend", 3, 0), ("bend", 3, 0x2000),
+                                                                               ("bend", 3, 0x3FFF)]
+    with pytest.raises(ValueError, match="bend value"):
+        sb.build(sb.Seq(events=[sb.Event(0, "bend", 0, 0x4000), sb.Event(0, "end")]))
+
+
+def test_build_timed_seq_orders_by_tick_and_keeps_the_list_order_at_one_tick():
+    seq = sb.build_timed_seq([(32, "note_on", 0, 60, 0), (0, "control", 0, 10, 0), (0, "note_on", 0, 60, 100),
+                              (16, "bend", 1, 0x3FFF, 0)], {0: 1, 1: 2}, tail=8)
+    got = [(e.delta, e.kind, e.channel, e.a, e.b) for e in seq.events]
+    assert got == [(0, "program", 0, 1, 0), (0, "program", 1, 2, 0), (0, "control", 0, 10, 0), (0, "note_on", 0, 60, 100),
+                   (16, "bend", 1, 0x3FFF, 0), (16, "note_on", 0, 60, 0), (8, "end", 0, 0, 0)]
+    assert sb.parse(sb.build(seq)).events[-2].kind == "note_on"
+    with pytest.raises(ValueError, match="no program"):
+        sb.build_timed_seq([(0, "note_on", 5, 60, 100)], {0: 1})
+    with pytest.raises(ValueError, match="bad event"):
+        sb.build_timed_seq([(0, "tempo", 0, 1, 0)], {0: 1})

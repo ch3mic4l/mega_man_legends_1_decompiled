@@ -879,12 +879,12 @@ void func_8010E0B0(StgRec *rec) {
     func_8002F9C4((u8 *)rec, NULL);
     func_800322A8((u8 *)rec, 0, 0);
     func_8010E594((s32)PS1_A(rec), (void *)sub, 0);
-    rec->pad109[2] = 0; /* +0x10B */
-    rec->pad115[2] = 0; /* +0x117 */
-    *(s8 *)&rec->pad115[0x2E] = -1; /* +0x143 */
-    *(s8 *)&rec->pad115[0x32] = -1; /* +0x147 */
-    *(s8 *)&rec->pad115[0x36] = -1; /* +0x14B */
-    *(s8 *)&rec->pad115[0x3A] = -1; /* +0x14F */
+    rec->f10B = 0;
+    rec->f117 = 0;
+    rec->f143 = -1;
+    rec->f147 = -1;
+    rec->f14B = -1;
+    rec->f14F = -1;
     rec->state = 0;
     rec->f0D++;
 }
@@ -936,13 +936,13 @@ void func_8010E304(StgRec *r) {
     StgRec *sub;
 
     sub = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */
-    if (*(u8 *)((u8 *)r + 0x0A) == 0) { /* PS1-layout */
+    if (r->state == 0) {
         func_800322A8((u8 *)r, 0x11, 0);
-        *(s8 *)((u8 *)r + 0x10B) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)r + 0x117) = -1; /* PS1-layout */
-        *(u8 *)((u8 *)r + 0x143) = 0; /* PS1-layout */
-        *(u8 *)((u8 *)r + 0x147) = 0; /* PS1-layout */
-        *(u8 *)((u8 *)r + 0x0A) = (u8)(*(u8 *)((u8 *)r + 0x0A) + 1); /* PS1-layout */
+        r->f10B = -1;
+        r->f117 = -1;
+        r->f143 = 0;
+        r->f147 = 0;
+        r->state += 1;
     }
     switch (D_800C4C58) {
     case 0xBF:
@@ -953,8 +953,8 @@ void func_8010E304(StgRec *r) {
         return;
     case 0xCD:
         func_8010E594((s32)PS1_A(r), sub, 4);
-        *(u8 *)((u8 *)r + 0x14B) = 0; /* PS1-layout */
-        *(u8 *)((u8 *)r + 0x14F) = 0; /* PS1-layout */
+        r->f14B = 0;
+        r->f14F = 0;
         return;
     }
 }
@@ -980,21 +980,21 @@ void func_8010E454(StgRec *r) {
     u8 *scene = D_800C4C48; /* the scene address is held in a register from the start, as the original does; reading D_800C4C48 + 0x10 directly folds to a lone lw */
 
     sub = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */
-    if (*(u8 *)((u8 *)r + 0x0A) == 0) { /* PS1-layout */
+    if (r->state == 0) {
         if (r->f03 == 0) {
             r->f56 = 0x100;
         } else {
             r->f56 = 0x400;
         }
         func_800322A8((u8 *)r, 0x14, 0);
-        *(u8 *)((u8 *)r + 0x117) = 0; /* PS1-layout */
-        *(u8 *)((u8 *)r + 0x10B) = 0; /* PS1-layout */
-        *(s8 *)((u8 *)r + 0x14B) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)r + 0x147) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)r + 0x143) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)r + 0x14F) = -1; /* PS1-layout */
+        r->f117 = 0;
+        r->f10B = 0;
+        r->f14B = -1;
+        r->f147 = -1;
+        r->f143 = -1;
+        r->f14F = -1;
         func_8010E594((s32)PS1_A(r), (void *)sub, 8);
-        *(u8 *)((u8 *)r + 0x0A) = (u8)(*(u8 *)((u8 *)r + 0x0A) + 1); /* PS1-layout */
+        r->state += 1;
     }
     switch (*(s32 *)(scene + 0x10) /* PS1-layout */) {
     case 0xA0:
@@ -1097,28 +1097,23 @@ void func_8010E728(ObjHdr *h) {
     }
 }
 
-/* When state == 0: mask 0x02 set in f00, func_8002F9C4(rec, rec + 3), f158 = 0x02000200, the word
- * at +0x15C = 0x200 and then f15E = 0x4210, f56 = 0x800, func_800322A8(rec, 0, 0), f0D += 1, f0E
- * += 1, state += 1. */
-#ifdef NON_MATCHING
-void func_8010E800(StgRec *r) {
-    if (r->state == 0) {
-        r->f00 |= 2;
-        func_8002F9C4((u8 *)r, (u8 *)r + 3); /* PS1-layout */
-        r->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout; matching: the word clear at f15C followed by the overlapping f15E halfword store (named halfword assignments turn the word store into a halfword store, one listing line) */
-        r->f15E = 0x4210;
-        r->f56 = 0x800;
-        func_800322A8((u8 *)r, 0, 0);
-        r->f0D++;
-        r->f0E++;
-        r->state++;
+/* When state == 0: mask 0x02 set in f00, func_8002F9C4(rec, &f03), f158 = 0x02000200, f15C = 0x200
+ * (with f15E as one word) and then f15E = 0x4210, f56 = 0x800, func_800322A8(rec, 0, 0), f0D += 1,
+ * f0E += 1, state += 1. */
+void func_8010E800(StgRec *rec) {
+    if (rec->state == 0) {
+        rec->f00 |= 2;
+        func_8002F9C4((u8 *)rec, &rec->f03);
+        rec->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is set again below */
+        rec->f15E = 0x4210;
+        rec->f56 = 0x800;
+        func_800322A8((u8 *)rec, 0, 0);
+        rec->f0D++;
+        rec->f0E++;
+        rec->state++;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010E800);
-#endif
 
 /* When (s8)f0E == 0: pos.y -= 6. */
 void func_8010E8A0(StgRec *r) {
@@ -1332,7 +1327,7 @@ void func_8010ED0C(StgRec *r) {
 
     sub = (u8 *)r + 0x4E0 /* PS1-layout */;
     tick = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3; /* read into a local first so the store below fills the branch delay slot, as in the original */
-    *(s16 *)((u8 *)r + 0x56E) /* PS1-layout */ = 0;
+    r->f56E = 0;
     if (!tick) {
         t = r->fB2;
         if (t != 0) {
@@ -1551,7 +1546,7 @@ void func_8010F268(StgRec *rec) {
     }
     if (rec->fA4 == 0x15) {
         func_8001A050(0x19C, &rec->pos);
-        rec->f44 = (*(u16 *)((u8 *)rec + 0x56C) /* PS1-layout */ + 1) * 0x140;
+        rec->f44 = (rec->f56C + 1) * 0x140;
         *(u32 *)((u8 *)rec + 0x54C) /* PS1-layout */ = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xA] /* PS1-layout */ | 0x01000000;
         *(u32 *)((u8 *)rec + 0x550) /* PS1-layout */ = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xA] /* PS1-layout */ | 0x01000000;
     }
@@ -1783,7 +1778,7 @@ s32 func_8010F934(StgRec *rec) {
     u8 *sub = (u8 *)rec + 0x4E0;
     u32 i;
 
-    if (*(s16 *)((u8 *)rec + 0x56E) == 0) { /* PS1-layout */
+    if (rec->f56E == 0) {
         return 0;
     }
     rec->fB2 = 0;
@@ -1923,7 +1918,7 @@ void func_8010FBB8(StgRec *rec) {
     rec->f08++;
 }
 
-void func_801107AC(StgRec *arg0);
+void Stg_integrate_clamped_velocity(StgRec *arg0);
 void func_801108A0(StgRec *arg0, StgFx *arg1);
 
 /* When f9C has mask 0x20000000: f44 = (-rsin(player yaw) * 0x20) >> 4, f46 = -0x1000, f48 =
@@ -1934,7 +1929,7 @@ void func_801108A0(StgRec *arg0, StgFx *arg1);
  * sequence (and return) when f7C != 0; when f03 has mask 0x01, f7C = 0. Then: the fix words at +0x1C are copied to
  * +0x34 and pos
  * to +0x2C, f8C = 0x2C808080, the bytes at +0x96 and +0x97 = D_80115E48 and D_80115E4A when f03
- * has mask 0x80, else D_80115E30 and D_80115E32, indexed by (s8)f0F * 2. func_801107AC(rec),
+ * has mask 0x80, else D_80115E30 and D_80115E32, indexed by (s8)f0F * 2. Stg_integrate_clamped_velocity(rec),
  * func_80030150 on (+0x34, +0x2C) and on (+0x1C, +0x14). When func_80110510(rec) is nonzero (the
  * result << 0x10): f08 = 3, f0D = 0. When (u8)f0C >= 0x96: f08 = 3, f0D = 0; else f0C +=
  * 1. Last: the halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y - 0x10, pos.z, and the byte at +0x76
@@ -2005,7 +2000,7 @@ void func_8010FDB0(StgRec *rec) {
         *((u8 *)rec + 0x96) = D_80115E30[(s8)rec->f0F * 2]; /* PS1-layout */
         *((u8 *)rec + 0x97) = D_80115E32[(s8)rec->f0F * 2]; /* PS1-layout */
     }
-    func_801107AC(rec);
+    Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
     if ((func_80110510(rec) << 0x10) != 0) {
@@ -2070,7 +2065,7 @@ extern s16 D_800B5206[];
  * Bit 0x20000000 starts a throw along the player's yaw (speeds +0x44/+0x48 = -sin/-cos * 32 >> 4, +0x46 = -0x1000, states +8 and +0xA = 1, +0x4E = 0x200).
  * Else any hit flag (0x1C000000 in state 1, 0x1A000000 in state 0) ends the record: effect func_801108A0, byte +0 = 0 and func_800318D8. Otherwise
  * the shape bytes +0x96/+0x97 come from the frame tables (as in func_8010F47C) while the speeds +0x44/+0x48 are not both 0, +0x34/+0x2C take the
- * positions, func_801107AC steps, func_80110510 may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
+ * positions, Stg_integrate_clamped_velocity steps, func_80110510 may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
  * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code, written out at each of its three places (a goto to one copy does not match).
  * The same function as st00's func_8010F9F4 (identical asm: tools/families.py). */
 void func_80110130(StgRec *rec) {
@@ -2123,7 +2118,7 @@ void func_80110130(StgRec *rec) {
     }
     *(StgPos32 *)((u8 *)rec + 0x34) = *(StgPos32 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0x2C) = rec->pos; /* PS1-layout */
-    func_801107AC(rec);
+    Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values); /* PS1-layout */
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
     func_80110510(rec);
@@ -2264,7 +2259,7 @@ s32 func_80110510(StgRec *rec) {
 
 /* Velocity step: adds the accelerations f4C/f4E/f50 to the speeds f44/f46/f48, clamps each to +-0x6000 and adds each << 8 to the fixed-point position
  * f1C/f20/f24. The original then rewrites pos unchanged (STG_REWRITE_HALF). */
-void func_801107AC(StgRec *rec) {
+void Stg_integrate_clamped_velocity(StgRec *rec) {
     rec->f44 += rec->f4C;
     rec->f46 += rec->f4E;
     rec->f48 += rec->f50;
@@ -2617,64 +2612,38 @@ s32 func_8011130C(u8 *record_bytes) {
 
 extern u8 D_80115E90[];
 void func_80036478(u8 *, u8, u32);
-/* f00 |= 6, func_8002F9C4(rec, 0), f78 = the address of D_80115E90, f74 = 1, f0C = 0, f44 = 0, f56
- * = rand() & 0xFFF, fB4 = 0x808080, fE4 = 0x02000000, func_80036478(rec + 0xCC, 1, -0x60), fEC =
- * 0, fE8 = 0, fDC = rand() & 0xFFF. h = func_80048E6C(rec); fDE = h. When (s16)h - 0x82 < pos.y:
- * pos.y = h - 0x82 and fE0 = 0x82; else fE0 = pos.y - h. Then the halfword at +0xCC + 0x16 = -0x82
- * and f08 += 1.
- * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
-#ifdef NON_MATCHING
-void func_80111330(StgRec *r) {
-    s32 h;
-    s32 y;
-    s32 t;
-    s32 d;
-    s32 lim;
-    u8 *sub;
-    /* unused frame slot shared with the sibling functions func_8010A298, func_8010AC08, func_8010C830 (in this unit): the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
-    s32 pad[2];
+/* Initialise the object's animation and motion, then clamp its height against func_80048E6C.
+ * Seed the two phases, set the vertical offset and limit, and advance f08.
+ * The same function as st03 func_80112348 (identical asm, F303). */
+void func_80111330(StgRec *rec) {
+    s32 ground_height;
+    StgSubCC *sub;
 
-    r->f00 |= 6;
-    func_8002F9C4((u8 *)r, 0);
-    r->f78 = PS1_A(D_80115E90);
-    r->f74 = 1;
-    r->f0C = 0;
-    r->f44 = 0;
-    r->f56 = rand() & 0xFFF;
-    sub = (u8 *)r + 0xCC; /* PS1-layout: the sub-record starts at +0xCC */
-    r->fB4 = 0x808080;
-    r->fE4 = 0x02000000;
-    func_80036478(sub, 1, -0x60);
-    r->fEC = 0;
-    r->fE8 = 0;
-    r->fDC = rand() & 0xFFF;
-    h = func_80048E6C((u8 *)r);
-    lim = (s16)h - 0x82;
-    y = r->pos.y;
-    t = y;
-    r->fDE = h;
-    if (lim < y) {
-        /* The two arms are identical on purpose: the split makes the compiler copy the y value into its own register. */
-        /* device: identical if/else arms (D12), refused 2026-11-02 */
-        if (t) {
-            r->pos.y = h - 0x82;
-            d = 0x82;
-        } else {
-            r->pos.y = h - 0x82;
-            d = 0x82;
-        }
+    rec->f00 |= 6;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f78 = PS1_A(D_80115E90);
+    rec->f74 = 1;
+    rec->f0C = 0;
+    rec->f44 = 0;
+    rec->f56 = rand() & 0xFFF;
+    sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout; small Q5 (2026-11-11): one pass plus the f16 store. */
+    rec->fB4 = 0x808080;
+    rec->fE4 = 0x02000000;
+    func_80036478((u8 *)sub, 1, -0x60);
+    rec->fEC = 0;
+    rec->fE8 = 0;
+    rec->fDC = rand() & 0xFFF;
+    ground_height = func_80048E6C((u8 *)rec);
+    rec->fDE = ground_height;
+    if ((s16)ground_height - 0x82 < rec->pos.y) { /* NEEDED: signed return halfword (sll/sra 16); removing (s16): 13 lines, 256 -> 244 B. */
+        rec->pos.y = ground_height - 0x82;
+        rec->fE0 = 0x82;
     } else {
-        d = t - h;
+        rec->fE0 = rec->pos.y - ground_height;
     }
-    r->fE0 = d;
-    /* PS1-layout: halfword 0x16 of the sub-record at +0xCC */
-    ((s16 *)(sub + 0x16))[0] = -0x82;
-    r->f08++;
+    sub->f16 = -0x82;
+    rec->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80111330);
-#endif
 
 s32 func_801112E8(u8 *arg0);
 /*

@@ -127,6 +127,11 @@ PcCdXaSink pc_cd_set_xa_sink(PcCdXaSink sink, void *user) {
     return old;
 }
 
+void pc_cd_get_xa_sink(PcCdXaSink *sink, void **user) {
+    *sink = g.sink;
+    *user = g.sink_user;
+}
+
 void pc_cd_get_stats(PcCdStats *out) {
     *out = g.stats;
 }

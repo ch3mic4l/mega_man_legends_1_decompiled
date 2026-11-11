@@ -269,8 +269,8 @@ void func_801205C4(StgRec *r) {
     *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
     r->f54 = 0;
     r->f58 = 0;
-    *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
+    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
     STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
@@ -332,14 +332,14 @@ void Stg_facing_check(StgRec *obj) {
 /* Switch on the state byte (pl = Player_work). Case 0: state += 1, the words at +0x44 and +0x48 = 0, then falls into case 1. Case 1: when pl->f184 is this record, func_80063BC8(pos, 0, 0, f0C) and state += 1. Case 2: when D_800987B0[0] is 0, state = 1. */
 void func_801207D4(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 st = r->state;
-    s32 sw = st & 0xFF;
+    u32 st = r->state;
+    s32 sw = st & 0xFF; /* the mask stays: without it 10 differing lines, 188 -> 184 B */
 
     switch (sw) {
     case 0:
-        r->state = (u8)(st + 1);
-        *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
-        *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
+        r->state = st + 1;
+        STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
+        STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(r)) {

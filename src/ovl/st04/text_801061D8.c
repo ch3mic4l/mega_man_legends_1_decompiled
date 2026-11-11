@@ -431,39 +431,29 @@ extern u8 D_8010CA70[];
 /* Init: f54 = f58 = 0, word at +0x64 cleared, f00 |= 2, f56 = (f0C << 9) & 0xE00, func_8002F9C4, words at +0x158/+0x15C set, sub flags = 0x1E, words at +0x34C, +0x350 and +0x35C cleared,
  * func_80036478(rec + 0x36C, 0, -0x60), halfwords at +0x384/+0x386 cleared. The descriptor D_80098844[f02] gives its byte 8 to f6E, fB0 and fB2; f78 = D_8010CA64, f10 = D_8010CA70.
  * Switch on f03: 0 -> f08 = 1, f09 = 2, animation 1; 1 -> f08 = 5, f09 = 0, animation 0; 2 -> f08 = 4, f09 = 3, animation 0. Every case sets f15E = 0x4210; cases 0 to 2 also clear the state halfword (state and f0B). */
-/* FUNCTIONAL: the original clears +0x64, +0x34C, +0x350 and +0x35C with one sw each, +0x384/+0x386 and state/f0B with one sh each; the field stores give sh/sb (cast word stores refused 2026-11-04). */
+/* FUNCTIONAL (m7-retry25d): the pair macros give the original's word and halfword clears; 6 lines short, 368 B: the original loads
+ * D_80098844 before the two +0x384/+0x386 stores, which the macro (non-field) stores keep in front. Writing the descriptor read first
+ * is the refused read-above-stores order (11-04) and gives 7 lines; the old idx/tab locals were that device. */
 #ifdef NON_MATCHING
 void func_801067A8(StgRec *obj) {
     s32 descriptor_value;
-    u8 *desc;
-    u32 *tab;
-    u32 idx;
 
     obj->f54 = 0;
     obj->f58 = 0;
-    obj->f64 = 0;
-    obj->f66 = 0;
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f00 |= 2;
     obj->f56 = (u32)obj->f0C << 9 & 0xE00;
     func_8002F9C4((u8 *)obj, &obj->f03); /* PS1-layout */
     obj->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->sub.flags = 0x1E;
-    obj->sub.f4 = 0;
-    obj->sub.f6 = 0;
-    obj->f350 = 0;
-    obj->f352 = 0;
-    obj->f35C = 0;
-    obj->f35E = 0;
+    STG_SET_HALF_PAIR(obj->sub.f4, obj->sub.f6, 0, 0);
+    STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
+    STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
     func_80036478((u8 *)obj + 0x36C, 0, -0x60); /* PS1-layout */
-    idx = obj->f02; /* read before the table pointer: fixes the lbu/lui/lw order of the original */
-    tab = PS1_P(u32, D_80098844); /* table pointer held in a local so the two halfword stores follow its load */
-    obj->pad384[0] = 0;
-    obj->f385 = 0;
-    obj->pad386[0] = 0;
-    obj->f387 = 0;
-    desc = PS1_P(u8, tab[idx]);
-    descriptor_value = desc[8]; /* PS1-layout: descriptor byte +8 */
+    STG_SET_BYTE_PAIR(obj->pad384[0], obj->f385, 0, 0);
+    STG_SET_BYTE_PAIR(obj->pad386[0], obj->f387, 0, 0);
+    descriptor_value = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8]; /* PS1-layout: descriptor byte +8 */
     obj->f78 = PS1_A(D_8010CA64);
     obj->f10 = PS1_A(D_8010CA70);
     obj->f6E = descriptor_value;
@@ -473,24 +463,21 @@ void func_801067A8(StgRec *obj) {
     case 0:
         obj->f08 = 1;
         obj->f09 = 2;
-        obj->state = 0;
-        obj->f0B = 0;
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         func_800322A8((u8 *)obj, 1, 0);
         obj->f15E = 0x4210;
         break;
     case 1:
         obj->f08 = 5;
         obj->f09 = 0;
-        obj->state = 0;
-        obj->f0B = 0;
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         func_800322A8((u8 *)obj, 0, 0);
         obj->f15E = 0x4210;
         break;
     case 2:
         obj->f08 = 4;
         obj->f09 = 3;
-        obj->state = 0;
-        obj->f0B = 0;
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         func_800322A8((u8 *)obj, 0, 0);
         obj->f15E = 0x4210;
         break;
@@ -1445,7 +1432,7 @@ void func_801083E4(ObjHdr *obj) {
     /* unused frame slot shared with the sibling functions st02:func_8010628C, st02:func_8010636C, st02:func_8010644C (in other stage overlays): the same 56 B frame, registers saved at sp+48/52, unused local area sp+36..47 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger */
     PS1_FN(StgFn, D_8010CBB0[record->f08])(record);
-    *(u32 *)((u8 *)record + 0xBC) = 0; /* PS1-layout: the word over fBC/fBE, the near-object slot cleared */
+    STG_SET_HALF_PAIR(record->fBC, record->fBE, 0, 0);
     *(StgPos *)((u8 *)record + 0xAC) = record->pos; /* PS1-layout */
     func_800341BC((u8 *)&record->pos, 0x20, 0, 0x8000, record->f01, (u8 *)record + 0xBC, 0x04000000, 0, 0x80); /* PS1-layout */
     func_8002C8CC((u8 *)record, 0x14, 0x200, 0);
@@ -1737,7 +1724,7 @@ void func_80108D18(StgRec *obj) {
         /* raw word stores for the matrix, as in the original: typed halfword stores change 16 lines and grow the function */
         *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout: the St05Cube matrix words */
         *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+        STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
         *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
         *(s16 *)((u8 *)obj + 0x20) /* PS1-layout */ = (s32)((u32)obj->f0B << 0xC) / 24;
@@ -1786,7 +1773,7 @@ void func_80108EAC(StgRec *obj) {
         /* raw word stores for the matrix, as in the original (func_80108D18 has the same form) */
         *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout: the matrix words at +0x18 */
         *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+        STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
         *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
         *(s16 *)((u8 *)obj + 0x20) /* PS1-layout */ = (s32)((u32)obj->f0B << 0xC) / 24;
@@ -1901,7 +1888,7 @@ void func_801090CC(StgRec *obj) {
         /* PS1-layout: record views use the explicit byte offsets below. */
         func_800341BC((u8 *)&tmp, 0x28, 0, 0x8000, *(u8 *)((u8 *)obj + 1), (u8 *)obj + 0x48, 0x04000000, 0, 0x80);
         /* PS1-layout: record views use the explicit byte offsets below. */
-        *(u32 *)((u8 *)obj + 0x48) = 0;
+        STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
     }
 }
 

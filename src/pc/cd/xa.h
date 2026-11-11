@@ -72,31 +72,46 @@ void pc_xa_sink_remove(void);
 
 /* ---- XA into the sound clock (D9 S6; docs/pc-port.md, "Sound clock (D9 S6)") ---- */
 
-/* The output rate (= PC_SOUND_RATE) over the input rate, reduced: 44,100 / 37,800 = 7/6, 44,100 / 18,900 = 7/3. */
-#define PC_XA_RESAMPLE_UP 7u
+/* The hardware's XA conversion to 44,100 Hz, from psx-spx, CDROM format chapter, "25-point Zigzag Interpolation":
+ *   Output37800Hz(sample): ringbuf[p AND 1Fh]=sample, p=p+1, sixstep=sixstep-1; if sixstep=0: sixstep=6 and output
+ *   ZigZagInterpolate(p,Table1) .. ZigZagInterpolate(p,Table7) (seven 44,100 Hz samples per six 37,800 Hz ones);
+ *   ZigZagInterpolate(p,TableX): sum of (ringbuf[(p-i) AND 1Fh]*TableX[i])/8000h for i=1..29, MinMax(-8000h,+7FFFh).
+ * Where psx-spx is silent (docs/pc-port.md, "Sound clock (D9 S6)", "XA into the sink"):
+ * [A] one ring per output side (left, right); a mono sample goes into both rings, so mono gives left = right.
+ * [A] 18,900 Hz: each input sample goes through Output37800Hz twice (psx-spx: "lower-pitch zigzag ... spread across about
+ *     fifty 44100Hz samples"; it gives no 18,900 Hz table), so 6 input frames make 14 output frames.
+ * [A] "/8000h" is a floor (an arithmetic shift by 15), per term, as the ADPCM "/64" in the decoder above.
+ * [A] start-up (reset): rings zero, p = 0, sixstep = 6 (psx-spx: the counter is "uninitialized random" on power-up).
+ *     Nothing is cleared at a rate change, a channel-mode change, a new file/channel or a seek: the rings, p and sixstep carry.
+ * The output count after n frames at 37,800 Hz from a reset is floor(n / 6) * 7 (at 18,900 Hz floor(2n / 6) * 7), whatever
+ * the burst sizes; a sector (2016 or 4032 frames per side) is a multiple of six. */
+#define PC_XA_ZIGZAG_RING 32u
+#define PC_XA_ZIGZAG_TAPS 29u
+#define PC_XA_ZIGZAG_PHASES 7u
 #define PC_XA_RESAMPLE_CHUNK 1024u   /* output frames per emit call, at most */
 
-/* [A] host resampling, ours (psx-spx is silent on it): exact rational, linear interpolation, one input frame of latency. With
- * D = 6 (37,800 Hz) or 3 (18,900 Hz) and U = 7, the output count after `in` input frames at one rate is floor(in * U / D)
- * whatever the burst sizes, and output frame m (0-based) is the input signal at input time (m + 1) * D / U - 1, linearly
- * between its two neighbouring input frames (input frame -1 is the last frame before the run, 0 at the start), rounded to the
- * nearest (half away from zero). A rate change restarts the counts at the new rate; the last input frame carries. */
 typedef struct {
-    u32 rate;          /* the input rate the counts run at; 0 = none yet */
-    uint64_t in;       /* input frames taken at that rate */
-    uint64_t out;      /* output frames made at that rate */
-    s16 prev[2];       /* the last input frame taken (left, right) */
+    s16 ring[2][PC_XA_ZIGZAG_RING];  /* ringbuf, left and right */
+    u32 p;                           /* the ring position (p AND 1Fh is the next slot) */
+    u32 sixstep;                     /* 1..6 */
+    uint64_t in;                     /* input frames taken (any rate) */
+    uint64_t out;                    /* output frames made */
+    u32 n;                           /* frames in buf not yet emitted (only inside pc_xa_resample) */
     s16 buf[PC_XA_RESAMPLE_CHUNK * 2];
 } PcXaResampler;
 
-typedef void (*PcXaEmitFn)(const s16 *lr, u32 frames, void *user);
+/* `lr` is the resampler's own buffer: the callback may change it in place (pc_xa_to_sound applies CdMix there). */
+typedef void (*PcXaEmitFn)(s16 *lr, u32 frames, void *user);
 
 void pc_xa_resampler_reset(PcXaResampler *r);
-/* Takes `frames` stereo frames at `rate` (37,800 or 18,900; any other rate is dropped, returns 0) and emits the 44,100 Hz
- * frames they complete, in pieces of at most PC_XA_RESAMPLE_CHUNK. Returns the number of frames emitted. */
-u32 pc_xa_resample(PcXaResampler *r, const s16 *stereo, u32 frames, u32 rate, PcXaEmitFn emit, void *user);
-/* A PcXaOutFn (pc_xa_sink_init's `out`, after CdMix: no second volume step) with `user` = a PcXaResampler: resamples and hands
- * the frames to pc_sound_cd_input. */
-void pc_xa_to_sound(const s16 *stereo, u32 frames, u32 rate, void *user);
+/* Takes `frames` frames of `channels` (1 or 2) samples at `rate` (37,800 or 18,900; any other rate or channel count is
+ * dropped, returns 0), in the decoder's native layout, and emits the 44,100 Hz stereo frames they complete, in pieces of at
+ * most PC_XA_RESAMPLE_CHUNK. Returns the number of frames emitted. */
+u32 pc_xa_resample(PcXaResampler *r, const s16 *in, int channels, u32 frames, u32 rate, PcXaEmitFn emit, void *user);
+/* A PcXaRawFn (pc_xa_sink_init's `raw`: the decoder's output, before the volume matrix) with `user` = a PcXaResampler:
+ * resamples, then applies pc_xa_mix with the volumes CdMix last stored to each 44,100 Hz piece, and hands it to
+ * pc_sound_cd_input. [A] the volume matrix after the conversion: psx-spx resamples "the 37800Hz XA-ADPCM output" and gives
+ * ATV0..ATV3 as the CD's output volumes (CD-DA, 44,100 Hz, goes through them too); it does not state the order. */
+void pc_xa_to_sound(const s16 *samples, int channels, u32 frames, u32 rate, void *user);
 
 #endif /* PC_XA_H */

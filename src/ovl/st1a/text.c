@@ -710,7 +710,7 @@ void func_8010189C(StgRec *rec) {
 
     entry_index = 0xE;
     if (rec->f10 == 0) {
-        linked_motion = PS1_P(StgMove, *(u32 *)((u8 *)rec + 0x50)); /* PS1-layout: a word over f50 and pad52 */
+        linked_motion = PS1_P(StgMove, *(u32 *)((u8 *)rec + 0x50)); /* PS1-layout: a word over f50 and f52 */
         linked_motion->pos.y = -1;
         linked_motion->pos.z = 0x400;
         linked_motion->fix.y = -0x10000;
@@ -789,30 +789,27 @@ void func_80101A8C(StgRec *rec) {
 /* When f10 == 0, makes a func_80031618() object and, when non-NULL, sets flag = 1, kind =
  * 0x1C, f3 = 2, f0C = byte f01 of the object at f24 and f0D = 0. Always calls
  * St1a_draw_screen_flash(rec, 0). */
-#ifdef NON_MATCHING
+/* The owning stage object is unidentified, so the function keeps its address name. */
 void func_80101AC0(StgRec *rec) {
     StgFx *effect;
     StgRec *linked_record;
-    u32 linked_byte;
 
     if (rec->f10 == 0) {
         effect = (StgFx *)func_80031618();
         if (effect != NULL) {
+            /* Carry Q2 (2026-11-11): rec and effect (the call result) may alias.
+             * Keep the f24 value before effect stores; the study's pointer-free forms differ by 8 / 12 lines. */
             linked_record = PS1_P(StgRec, rec->f24);
             ((ObjHdr *)effect)->flag = 1;
             ((ObjHdr *)effect)->kind = 0x1C;
             effect->f3 = 2;
-            /* device: carry temp across a store, refused 2026-11-02 */
-            linked_byte = linked_record->f01;
+            /* Carry Q1: linked_record and effect may alias; store at the read. */
+            effect->f0C = linked_record->f01;
             effect->f0D = 0;
-            effect->f0C = linked_byte;
         }
     }
     St1a_draw_screen_flash((s32)PS1_A(rec), 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80101AC0);
-#endif
 
 /* Calls St1a_draw_screen_flash(rec, 1). */
 void func_80101B38(StgRec *rec) {
@@ -851,7 +848,7 @@ void func_80101BF0(StgRec *rec) {
     u16 next_z;
     StgMove *linked_motion;
 
-    linked_motion = PS1_P(StgMove, *(u32 *)((u8 *)rec + 0x50)); /* PS1-layout: a word over f50 and pad52 */
+    linked_motion = PS1_P(StgMove, *(u32 *)((u8 *)rec + 0x50)); /* PS1-layout: a word over f50 and f52 */
     next_z = linked_motion->pos.z + 3;
     linked_motion->pos.z = next_z;
     linked_motion->fix.z = (s32)((u32)next_z << 0x10);
@@ -1612,7 +1609,7 @@ void func_80102F20(StgRec *rec) {
         func_8010282C(rec, 3);
         spawned_record = (StgRec *)func_8001EAE8(D_8012F7E0);
         spawned_record->f09 = 1;
-        *(u32 *)((u8 *)spawned_record + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
+        STG_SET_HALF_PAIR(spawned_record->f48, spawned_record->f4A, 0, 0);
         D_800BBAC8 = 3;
         D_800BBAD4 = 0;
         D_800BBAD6 = 0;
@@ -1637,7 +1634,7 @@ void func_80102FEC(StgRec *rec) {
         func_80031988(PS1_P(u8, rec->fA0));
         spawned_record = (StgRec *)func_8001EAE8(D_8012F7F4);
         spawned_record->f09 = 2;
-        *(u32 *)((u8 *)spawned_record + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
+        STG_SET_HALF_PAIR(spawned_record->f48, spawned_record->f4A, 0, 0);
         D_800BBAC8 = 0;
         D_800BBB00 = 3;
         D_800BBB0C = 0;

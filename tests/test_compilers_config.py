@@ -95,7 +95,9 @@ POOLFREE = "src/main/game_80031618.c"     # D1 amendment 2026-10-26, thirteenth 
 TITLEBG = "src/main/game_80013FB8.c"      # D1 amendment 2026-10-27, fourteenth (Title_draw_backdrop)
 DBGMENU = "src/main/game_80063058.c"      # D1 amendment 2026-10-28, fifteenth (the four cursor-menu steps)
 TWOQUAD = "src/main/game_80014394.c"      # D1 amendment 2026-10-28, sixteenth (func_80014394, the two-quad overlay)
-TASKREC = "src/main/game.c"               # D1 amendment 2026-11-04, twenty-first (D_80098B1C absolute: func_800131FC)
+TASKREC = "src/main/game.c"               # D1 amendments 2026-11-04, twenty-first (D_80098B1C absolute: func_800131FC), and 2026-11-11, twenty-fourth (Frame_vsync_count: func_800123FC)
+TABLEREC = "src/main/game_80043F34.c"     # D1 amendment 2026-11-10, twenty-second (D_80098844 absolute: func_80047148, func_80047228)
+QUEUECNT = "src/main/game_8002D004.c"     # D1 amendment 2026-11-11, twenty-third (D_800988FC absolute: func_8002D464, func_8002D4B8)
 LOGOCUT = "src/logo/main_80011940.c"     # D1 amendment 2026-11-02 (logo func_80011940, its own opt)
 
 
@@ -104,10 +106,12 @@ def test_the_g0_files_are_the_only_overrides_and_only_set_g():
     assert CONFIG["units"]["main"]["files"] == {LOADER: {"g": 0}, ZONE: {"g": 0}, POOL: {"g": 0}, NEAROBJ: {"g": 0},
                                                   NEARMASK: {"g": 0}, STARTSCR: {"g": 0}, TIMERS: {"g": 0}, QUEUE: {"g": 0}, DEBUGQ: {"g": 0}, LOADER2: {"g": 0},
                                                   DEBUGFMT: {"g": 0}, POOLFREE: {"g": 0}, TITLEBG: {"g": 0}, DBGMENU: {"g": 0}, TWOQUAD: {"g": 0},
-                                                  TASKREC: {"absolute_externs": ["D_80098B1C"]}}
+                                                  TASKREC: {"absolute_externs": ["D_80098B1C", "Frame_vsync_count"]},
+                                                  TABLEREC: {"absolute_externs": ["D_80098844"]},
+                                                  QUEUECNT: {"absolute_externs": ["D_800988FC"]}}
     assert "files" not in CONFIG["units"]["overlays"]
     assert CONFIG["units"]["logo"]["files"] == {LOGOCUT: {"opt": "-O2 -fno-expensive-optimizations"}}
-    assert all((ROOT / f).is_file() for f in (LOADER, ZONE, POOL, NEAROBJ, NEARMASK, STARTSCR, TIMERS, QUEUE, DEBUGQ, LOADER2, DEBUGFMT, POOLFREE, TITLEBG, DBGMENU, TWOQUAD, TASKREC, LOGOCUT))
+    assert all((ROOT / f).is_file() for f in (LOADER, ZONE, POOL, NEAROBJ, NEARMASK, STARTSCR, TIMERS, QUEUE, DEBUGQ, LOADER2, DEBUGFMT, POOLFREE, TITLEBG, DBGMENU, TWOQUAD, TASKREC, TABLEREC, QUEUECNT, LOGOCUT))
 
 
 def test_unit_compiler_resolves_a_files_g_and_leaves_the_rest_alone():
@@ -248,10 +252,14 @@ def test_absolute_externs_wrap_maspsx_and_change_nothing_else():
     unit's, and the file keeps the unit's provisional -G (it is still probed)."""
     task = configure.unit_compiler(CONFIG, "main", TASKREC)
     main = configure.unit_compiler(CONFIG, "main", "src/main/game_80014AC0.c")
-    assert task["absolute_externs"] == ["D_80098B1C"] and task["g"] == 32 and task["g_provisional"] is True
+    assert task["absolute_externs"] == ["D_80098B1C", "Frame_vsync_count"] and task["g"] == 32 and task["g_provisional"] is True
     cpp, cc1, maspsx, asm = configure.cc_stages(task, task["g"])
     pcpp, pcc1, pmaspsx, pasm = configure.cc_stages(main, main["g"])
     assert (cpp, cc1, asm) == (pcpp, pcc1, pasm)
-    assert maspsx[:5] == [configure.PYTHON, configure.EXTERN_ABSOLUTE, "--symbol", "D_80098B1C", "--"]
-    assert maspsx[5:] == pmaspsx
-    assert configure.cc_rule("main", configure.unit_compiler(CONFIG, "main"), TASKREC) == "cc_main_abs_d_80098b1c"
+    assert maspsx[:7] == [configure.PYTHON, configure.EXTERN_ABSOLUTE, "--symbol", "D_80098B1C", "--symbol", "Frame_vsync_count", "--"]
+    assert maspsx[7:] == pmaspsx
+    assert configure.cc_rule("main", configure.unit_compiler(CONFIG, "main"), TASKREC) == "cc_main_abs_d_80098b1c_frame_vsync_count"
+    queue = configure.unit_compiler(CONFIG, "main", QUEUECNT)
+    assert queue["absolute_externs"] == ["D_800988FC"] and queue["g"] == 32
+    assert configure.cc_stages(queue, queue["g"])[2][:5] == [configure.PYTHON, configure.EXTERN_ABSOLUTE, "--symbol", "D_800988FC", "--"]
+    assert configure.cc_rule("main", configure.unit_compiler(CONFIG, "main"), QUEUECNT) == "cc_main_abs_d_800988fc"

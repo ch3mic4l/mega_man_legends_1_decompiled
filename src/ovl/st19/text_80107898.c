@@ -870,7 +870,7 @@ void func_80108F5C(StgRec *r) {
     /* unused frame slot shared with the sibling functions st06:func_8011B5F0, st0b:func_8010E8DC, st10:func_80109AA8 (in other stage overlays): the same 104 B frame, registers saved at sp+88/92/96/100, unused local area sp+36..39 */
     s32 pad[8]; /* unused: the original frame is 0x20 bytes larger */
 
-    *(u32 *)((u8 *)r + 0xBC) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
     r->fC0 = 0;
     r->fC4 = 0;
     *(u32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
@@ -1199,7 +1199,7 @@ void func_80109BB4(StgRec *r) {
     }
     r->f10 = 0;
     r->f78 = 0;
-    *(u32 *)((u8 *)r + 0xBC) /* PS1-layout */ = 0;
+    STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
     func_800341BC((u8 *)&r->pos, *(u16 *)((u8 *)r + 0x98) /* PS1-layout */, 0, 0xA000, r->f01, (u8 *)r + 0xBC /* PS1-layout */,
                   *(s8 *)&r->f0E | 0x08000000, 0, 0x80);
     if (func_80049C24((u8 *)r) != 0) {
@@ -1262,13 +1262,13 @@ void func_80109D78(StgRec *rec) {
         func_800318D8((u8 *)rec);
     }
     if (*(u32 *)((u8 *)rec + 0xBC) & 0x02000000) { /* PS1-layout */
-        *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout */
+        STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
         rec->f08++;
         return;
     }
     func_800341BC((u8 *)&rec->pos, *(u16 *)&rec->f98, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC, /* PS1-layout */
                   *(s8 *)&rec->f0E | 0x08000000, 0, 0x80);
-    *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
     res = func_80049C24((u8 *)rec);
     if (res != 0) {
         rec->f08++;
@@ -1718,8 +1718,8 @@ void func_8010B040(u8 *h) {
     r->f54 = 0;
     r->f56 = 0;
     r->f58 = 0;
-    *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
+    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
     STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */

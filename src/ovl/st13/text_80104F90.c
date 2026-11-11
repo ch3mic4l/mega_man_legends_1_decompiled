@@ -1793,21 +1793,33 @@ void func_80107DDC(ObjHdr *h) {
     }
 }
 
+/* The three scene-flag words at +0x2C, +0x30 and +0x34 of the stage record (StgRec f2C, f30, f34; PS1-layout), as func_80108090 reads them
+ * through one pointer. */
+typedef struct {
+    u32 f0; /* 0x00 (StgRec f2C) */
+    u32 f4; /* 0x04 (StgRec f30) */
+    u32 f8; /* 0x08 (StgRec f34) */
+} StgSpawnFlags2C;
+PS1_LAYOUT(StgSpawnFlags2C, 0xC);
+
 /* Walks the spawn rows, preserving the skip latch only across kind-0x20 rows.
  * Actor pools share the field-copy path; kind 0xE0 initializes a separate record layout. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 32 differing lines (score 1696), 688/700 B at -G0; retained direct StgRec fields.
+/* FUNCTIONAL: 21 differing lines (score 110), 700/700 B at -G0: only s1/s2 swapped (row cursor, latch). The s8 latch gives the
+ * asm's copy into v0 before each test (no sign-extension pair: an open question, docs/hard-m7-retry26c.md); the flag words are
+ * read through one StgSpawnFlags2C pointer, as the asm keeps rec + 0x2C in s3.
  * Equivalence fixture: src/pc/functest/st13_func_80108090.c runs all three family copies.
  * The st0e/st14 copies keep Stg_row_spawn_walk; no foreign body changes without a match. */
 void func_80108090(StgRec *rec, u32 table) {
+    s8 skip = 0; /* kept from row to row only across 0x20 rows */
+    StgSpawnFlags2C *flags = (StgSpawnFlags2C *)((u8 *)rec + 0x2C); /* PS1-layout */
     StgSpawnRow14 *row = PS1_P(StgSpawnRow14, table);
-    u32 skip = 0; /* kept from row to row only across 0x20 rows */
 
     do {
         StgRowObj *obj;
 
         if (row->kind == 0x20) {
-            if (row->f02 == 0x35 && Sce_flag_test(rec->f34) != 0) {
+            if (row->f02 == 0x35 && Sce_flag_test(flags->f8) != 0) {
                 skip = 1;
             }
             if (skip != 0) {
@@ -1823,9 +1835,9 @@ void func_80108090(StgRec *rec, u32 table) {
             if (row->kind == 0x60) {
                 if (row->f02 == 0x2A) {
                     if (row->f08 == 2) {
-                        skip = Sce_flag_test(rec->f2C);
+                        skip = Sce_flag_test(flags->f0) != 0;
                     } else if (row->f08 == 1) {
-                        if (Sce_flag_test(rec->f30) != 0) {
+                        if (Sce_flag_test(flags->f4) != 0) {
                             skip = 1;
                         }
                     }
@@ -2301,7 +2313,6 @@ void Stg_near_actor_step(StgRec *);
  * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
  * of the table whose handler is Stg_near_actor_step), state = 0, f0B = 0 and f09 = f0D & 7 (the mode), starts animation 0 (func_800322A8) and runs
  * Stg_near_actor_step once. Argument: the actor record. Returns nothing. */
-#ifdef NON_MATCHING
 void Stg_near_actor_init(StgRec *actor) {
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;
@@ -2327,8 +2338,7 @@ void Stg_near_actor_init(StgRec *actor) {
         actor->f158 = 0x2000200;
         size_b = 0x200;
     }
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)actor + 0x15C) = size_b; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, size_b, 0);
     actor->f15E = 0x4210;
     sub->flags = 2;
     sub->f8 = 0;
@@ -2356,9 +2366,6 @@ void Stg_near_actor_init(StgRec *actor) {
     func_800322A8((u8 *)actor, 0, 0);
     Stg_near_actor_step(actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_near_actor_init);
-#endif
 
 u8 func_8010B87C(StgRec *, s32, s32);
 extern u8 D_80117CAC[];
@@ -5561,11 +5568,11 @@ PS1_LAYOUT(StgFxTail, 0x40);
  * when mask 0x01 of sub.flags: the StgPos at +0x360 = f180[0], func_800341BC(+0x360, 0x6E, ...),
  * and when mask 0x02 too: the halfwords at +0x360 and +0x364 get rsin/rcos(f56 + 0x800) * 0x64 >>
  * 12 added, then func_800341BC(+0x360, 0x50, ...). Ends with the words at +0x368 and +0x378 = 0.
- * FUNCTIONAL: this C was MATCHING with a hand-written cast halfword store of rand() at +0x34A over the byte fields sub.f2 and sub.cnt (no halfword field exists); the real field, `rec->sub.f2 = rand();`, gives 1 differing line (sb vs sh).
- * Kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence proof: this typed body, built as plain C, is a MATCH (m7-liftsub1); only the store above keeps it FUNCTIONAL (typed as rec->sub.f2 = rand(): 1 differing line, sb vs sh). */
+ * FUNCTIONAL: the PC body; the PS1 build is INCLUDE_ASM. The original stores rand() as one aligned halfword (sh at +0x34A, 0x8010F078) over the byte fields
+ * sub.f2 and sub.cnt (no halfword field exists); it goes through STG_SET_BYTE_PAIR_HALF as st1a func_8010E6A8 (one rand(), its low 16 bits as the two bytes).
+ * The earlier cast halfword store is gone; `rec->sub.f2 = rand();` alone gives 1 differing line (sb vs sh). Equivalence test: st13_func_8010EFD4 (m7-liftsub1). */
 #ifdef NON_MATCHING
 void func_8010EFD4(ObjHdr *h) {
-    /* device: cast halfword store over the byte fields sub.f2 / sub.cnt, refused */
     StgRec *rec = (StgRec *)h; /* table handler type */
     StgFxTail *tail;
     u8 next;
@@ -5578,14 +5585,14 @@ void func_8010EFD4(ObjHdr *h) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     rec->pad75[0] = rec->f74;
-    *(s16 *)&rec->sub.f2 = rand(); /* the halfword over sub.f2 and sub.cnt (device, see above) */
+    STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand()); /* the halfword over sub.f2 and sub.cnt */
     PS1_FN(StgFn, D_8011852C[rec->f08])(rec);
     tail = (StgFxTail *)((u8 *)rec + 0x348); /* PS1-layout */
     /* the fixed-point position from the 16-bit one; stored x, y, z (z first: differing lines) */
     ((StgMove *)rec)->fix.x = (u32)(s32)rec->pos.x << 16;
     ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 16;
     ((StgMove *)rec)->fix.z = (u32)(s32)rec->pos.z << 16;
-    if (func_8003648C(rec->pad388, (u8 *)rec)) {
+    if (func_8003648C((u8 *)rec + 0x388 /* PS1-layout: the 0x10-byte chase record at +0x388..+0x397, wider than f388 */, (u8 *)rec)) {
         rec->sub.flags = rec->sub.flags | 0x20;
     } else {
         rec->sub.flags = rec->sub.flags & 0xFFDF;

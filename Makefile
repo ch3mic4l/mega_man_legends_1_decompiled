@@ -17,7 +17,7 @@ SHIFT_DEFAULT_SEED := 1
 NONMATCHING_DIR ?= build/$(VERSION)-nonmatching
 
 .DEFAULT_GOAL := all
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-sndcensus pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -94,6 +94,8 @@ help:
 	@echo "               needs make extract and make; not part of make, make check, make pc-test)"
 	@echo "make pc-libsnd  the libsnd/libspu stubs' returns against the original library's recorded ones (tools/pc/libsnd_check.py; needs the probe's file"
 	@echo "               build/pc/libsnd/libsnd.json from tools/pc/redux_libsnd.py; not part of make, make check, make pc-test)"
+	@echo "make pc-sndcensus  every VAB and SEP of the extracted disc through the native libsnd (D9 S16: tools/sound_census.py --join, then"
+	@echo "               pc_sndtest --census; figures under build/pc/sndcensus/; needs make extract; not part of make, make check, make pc-test)"
 	@echo "make pc-libcard  the memory-card HLE's returns, end vectors and waits against the retained Redux captures of tools/pc/redux_libcard.py, step by step,"
 	@echo "               with the acknowledged differences of config/pc_libcard_acknowledged.yaml (tools/pc/libcard_check.py; needs make and the captures in"
 	@echo "               build/pc/libcard and build/pc/libcard-old; builds only pc_cardtest; not part of make, make check, make pc-test)"
@@ -404,10 +406,23 @@ pc-gtelib:
 # the libsnd/libspu stubs against the original library's recorded returns (docs/pc-port.md, "libsnd/libspu stubs"): replays the game's calls from
 # build/pc/libsnd/libsnd.json (tools/pc/redux_libsnd.py writes it; needs make redux) through pc_sndtest --replay, then the bank replay (D9 S12,
 # information only: the real sequencer on the extracted disc's VABs and score against the recorded key masks; skipped with a reason when they
-# cannot be rebuilt); builds only pc_sndtest (no SDL3); never part of make, make check, make pc-test
+# cannot be rebuilt); then D9 S21's R5 (tools/pc/libsnd_bgm.py: build/pc/libsnd-bgm/libsnd.json replayed, and the live pc_game run of
+# config/pc_r5_bgm.press against it when make pc built pc_game; a SKIP without the recording); builds only pc_sndtest (no SDL3); never part
+# of make, make check, make pc-test
 pc-libsnd:
 	$(PYTHON) tools/pc/configure_pc.py
 	$(PYTHON) tools/pc/libsnd_check.py
+	$(PYTHON) tools/pc/libsnd_bgm.py
+
+# D9 S16, the census (docs/sound-d9-plan.md, S16): every VAB and SEP occurrence of the extracted disc through the native libsnd; the join list
+# (tools/sound_census.py --join: extents, counts, names) into pc_sndtest --census, which reads the archives under extract/ and writes figures only
+# to build/pc/sndcensus/census.txt; needs make extract; builds only pc_sndtest (no SDL3); never part of make, make check, make pc-test
+pc-sndcensus:
+	$(PYTHON) tools/pc/configure_pc.py
+	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/pc_sndtest
+	@mkdir -p build/pc/sndcensus
+	$(PYTHON) tools/sound_census.py --join > build/pc/sndcensus/join.txt
+	build/pc/pc_sndtest --census build/pc/sndcensus/join.txt extract/us/disc/CDDATA/DAT build/pc/sndcensus/census.txt
 
 # the memory-card HLE against the retained Redux captures (docs/pc-card.md, "Memory card", "T5: replay check"): every variant's plan played through
 # pc_cardtest --libcard-replay, judged against the logs with the acknowledged list; builds only pc_cardtest (no SDL3); never part of make, make check, make pc-test

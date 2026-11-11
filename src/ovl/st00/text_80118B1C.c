@@ -169,7 +169,7 @@ extern u32 D_8011BE9C[];
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
  * on them. Clears the word +0x33C. */
 void func_8010226C(ObjHdr *h);
-extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
+extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_8011BED4[];
 s32 func_80048E6C(u8 *);
 void func_80036478(u8 *, u8, u32);
@@ -237,7 +237,7 @@ extern u32 D_8011BF2C[];
 /* The same wrapper as func_801062EC for the actor slots whose record has no matrix (state handler row D_8011BF2C): after the handler, func_8002C8CC
  * runs only with flag bit 2 of the record, and the effect func_800341BC (0x30, no last argument) only with record flag bit 1 and group flag 4. */
 void func_80104864(ObjHdr *h);
-void func_80104A08(StgRec *actor);
+void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
 void func_80104BE4(StgRec *rec);
@@ -357,12 +357,11 @@ s32 func_8010FDD4(StgRec *);
  * shape bytes +0x96/+0x97 from the frame table (D_8011C834 with flag 0x80 of byte +3, else D_8011C81C), and starts the motion: func_8010FDD4 may
  * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped. */
 void func_8010F47C(StgRec *rec);
-void func_80110070(StgRec *);
 void func_80110164(StgRec *, StgFx *);
 /* State 1 of the record's handler row (see func_8010F47C): the flags +0x9C decide. Bit 0x20000000 starts a throw along the player's yaw (speeds +0x44/+0x48
  * = -sin/-cos * 32 >> 4, +0x46 = -0x1000, state 1). Else any of the hit flags (0x1C000000 in state 1, 0x1A000000 in state 0) or, with flag 1 of byte +3
  * clear, a set +0x7C ends the record: effect func_80110164, byte +0 = 0 and func_800318D8. Otherwise +0x34 takes the fixed position +0x1C and +0x2C the
- * 16-bit one, the shape bytes +0x96/+0x97 come from the frame tables as in func_8010F47C, func_80110070 steps, func_8010FDD4 and the counter +0xC (0x96
+ * 16-bit one, the shape bytes +0x96/+0x97 come from the frame tables as in func_8010F47C, Stg_integrate_clamped_velocity steps, func_8010FDD4 and the counter +0xC (0x96
  * steps, then state 3) may end the motion, and +0x90..+0x94 get the position (+0x92 less 0x10). */
 void func_8010F674(StgRec *rec);
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
@@ -376,7 +375,7 @@ void func_801101BC(StgRec *, StgFx *);
 s32 func_8010FDD4(StgRec *rec);
 /* Steps the record's speeds and position: the speed halfwords +0x44/+0x46/+0x48 grow by the accelerations +0x4C/+0x4E/+0x50, are clamped to +-0x6000, and the
  * fixed-point position +0x1C/+0x20/+0x24 moves by them << 8. The three halfword self-stores of the position (+0x14..+0x18) are in the original's code. */
-void func_80110070(StgRec *rec);
+void Stg_integrate_clamped_velocity(StgRec *rec);
 void func_80110164(StgRec *rec, StgFx *fx);
 void func_801101BC(StgRec *rec, StgFx *fx);
 void func_80110834(StgRec *rec);
@@ -895,19 +894,19 @@ void func_8011917C(StgRec *rec) {
     u32 j;
     u32 k;
     u32 i;
-    s32 n;
+    u32 n;
 
     a->phase += 0x1000;
     if (a->phase > 0x3FFFF) {
         a->phase -= 0x40000;
         wrapped = 1;
     }
-    add = (a->phase >> 12) & 0x3F;
+    j = (a->phase >> 12) & 0x3F;
     a->count++;
     if (a->count * 128 >= 0x800) {
         a->count = 0;
     }
-    add |= add << 16;
+    add = j | (j << 16);
     for (k = 0; k < 3; k++) {
         u32 *dst = PS1_KUSEG_P(u32, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->sets[k])->sub18)->src & PSX_TAG_ADDR_MASK);
         for (j = 0; j < 8; j += 2) {

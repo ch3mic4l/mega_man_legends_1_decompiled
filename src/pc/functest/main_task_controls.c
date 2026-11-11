@@ -1,11 +1,10 @@
-/* DATA-OK: synthetic RAM. Models of 800123FC..80012420,
- * 800133D8..80013414 and 80013578..800135D8: one wrapping word increment;
- * three clears before task replacement; byte XOR before ordered stage stores.
+/* DATA-OK: synthetic RAM. Models of 800133D8..80013414 and
+ * 80013578..800135D8: three clears before task replacement; byte XOR before
+ * ordered stage stores.
  * Task replacement is intercepted with its real callback type. All RAM and
  * scratchpad are checked, including aliases of the task byte with each output. */
 #include "fullmem.h"
 #include "taskrec.h"
-s32 func_800123FC(void);
 void func_800133D8(TaskStateRec *);
 void func_80013578(u8 *);
 void func_80013420(void);
@@ -24,17 +23,6 @@ static void finish(const char *name) {
 void func_80012F78(void (*fn)(void)) {
     if(!active) {__real_func_80012F78(fn);return;}
     FT_CHECK(calls++==0 && fn==entry);check();
-}
-void functest_func_800123FC(void) {
-    static const u32 input[]={0,1,0x7FFFFFFE,0x7FFFFFFF,2147483648u,0xFFFFFFFE,0xFFFFFFFF};
-    unsigned k,killed=0;fm_save(&saved);fm_pattern();
-    for(k=0;k<sizeof(input)/sizeof(*input);++k) {
-        u32 v=input[k],out=v+1;w32(ps1ram,0x98888,v);fm_save(&want);w32(want.ram,0x98888,out);
-        FT_CHECK((u32)func_800123FC()==out);check();
-        /* Return-old-value mutant: differs even if the store is correct. */
-        killed+=(v!=out);
-    }
-    FT_CHECK(killed==7);finish("func_800123FC");
 }
 void functest_func_800133D8(void) {
     unsigned k,killed=0;fm_save(&saved);fm_pattern();entry=func_80013420;

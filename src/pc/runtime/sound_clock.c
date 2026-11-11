@@ -104,9 +104,18 @@ void pc_sound_vblank_cover(void) {
     s.cover_gen = ++s.gen;
 }
 
+static void (*tick_observer)(void);
+
+void pc_sound_set_tick_observer(void (*observer)(void)) {
+    tick_observer = observer;
+}
+
 static void seq_tick(void) {
     s.seq_ticks++;
     if (s.have_sink && s.sink.seq_tick != NULL) {
+        if (tick_observer != NULL) {
+            tick_observer();
+        }
         s.sink.seq_tick(s.sink.ctx);
     }
 }

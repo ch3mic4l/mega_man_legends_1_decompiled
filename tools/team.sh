@@ -24,6 +24,14 @@
 # MML_CODER6=0 leaves coder6 out; MML_CODER6_DIR is its worktree (default $HOME/MML1-lane6); MML_CODER6_MODEL its model (default claude-opus-5-5).
 # MML_REVIEWER2=0 / MML_REVIEWER3=0 / MML_REVIEWER4=0 / MML_REVIEWER5=0 / MML_REVIEWER6=0 leave reviewer2 .. reviewer6 out (started like
 # the reviewer, but their failure is not fatal). Lane 6 (coder6 | reviewer6) has the tab "MML Lane 6", built like lane 5's. Every worker pane is closed and recreated fresh on each run.
+# MML_CODER_DIR is mml-coder's worktree (default $HOME/MML1-farmhits, branch farmhits: Servbot does not dispatch to mml-coder in our own
+# checkout); missing or unusable, mml-coder starts in our directory as before.
+# Each coder and reviewer starts with the agent, model, effort and flags its pane has under the ACTIVE profile of
+# config/team-profiles.yaml (m7-teammix1, user 2026-11-10; tools/team_profile.py resolves it, MML_TEAM_PROFILES names
+# another file): a Claude pane gets `--model M --effort E -n TITLE --remote-control TITLE`, a Codex pane `-m M -c ...` and
+# a `/rename TITLE` after it starts. With no profile file (or an unusable one: a WARN) the built-in lines below are used,
+# which are profile opus. MML_CODER_MODEL / MML_CODER5_MODEL / MML_CODER6_MODEL still override a Claude coder's model and
+# MML_REVIEWER_MODEL / MML_REVIEWER_EFFORT a Codex reviewer's.
 # Run with --background (as the SessionStart hook does) to detach and return immediately.
 set -euo pipefail
 
@@ -160,14 +168,14 @@ CODER2_NAME="$TEAM_PREFIX-coder2"
 CODER3_NAME="$TEAM_PREFIX-coder3"
 CODER4_NAME="$TEAM_PREFIX-coder4"
 CODER5_NAME="$TEAM_PREFIX-coder5"
-# The coders (user 2026-11-01, config/team-profiles.yaml profile opus): every coder Claude Opus 5.5 at high effort
-# (was Sonnet 5.5 for coders 1-4). MML_CODER_MODEL overrides coders 1-4; MML_CODER5_MODEL / MML_CODER6_MODEL their own.
+# The built-in start lines (config/team-profiles.yaml profile opus, user 2026-11-01), used only when the profile file is
+# missing or unusable (see default_start): every coder Claude Opus 5.5 at high effort. MML_CODER_MODEL overrides coders 1-4;
+# MML_CODER5_MODEL / MML_CODER6_MODEL their own.
 CODER_MODEL=${MML_CODER_MODEL:-claude-opus-5-5}
 CODER5_MODEL=${MML_CODER5_MODEL:-claude-opus-5-5}     # MML_CODER5_MODEL overrides (user 2026-10-22: Opus 5.5 trial)
 CODER6_NAME="$TEAM_PREFIX-coder6"
 CODER6_MODEL=${MML_CODER6_MODEL:-claude-opus-5-5}     # lane 6 (user 2026-10-23): Opus 5.5 on main's big FUNCTIONALs
-# The reviewers (user 2026-11-01, config/team-profiles.yaml profile opus): Codex gpt-6.1-sol at medium effort, reviewing the
-# Claude coders' work (Claude Opus 5.5 medium 2026-10-30..11-01, profile cross). MML_REVIEWER_MODEL / MML_REVIEWER_EFFORT override.
+# The built-in reviewer line (profile opus): Codex gpt-6.1-sol at medium effort. MML_REVIEWER_MODEL / MML_REVIEWER_EFFORT override.
 REVIEWER_MODEL=${MML_REVIEWER_MODEL:-gpt-6.1-sol}
 REVIEWER_EFFORT=${MML_REVIEWER_EFFORT:-medium}
 REVIEWER_NAME="$TEAM_PREFIX-reviewer"
@@ -269,6 +277,8 @@ REVIEWER_START_ATTEMPTS=3
 TITLE_RENAMES=3
 TITLE_POLLS=5
 TITLE_SLEEP="${MML_TEAM_TITLE_SLEEP:-1}"
+CODER_DIR_WANTED="${MML_CODER_DIR:-$HOME/MML1-farmhits}"   # mml-coder's worktree (CODER_DIR, set below, falls back to CWD)
+CODER_BRANCH=farmhits
 CODER2_DIR="${MML_CODER2_DIR:-$HOME/MML1-decomp}"
 CODER2_BRANCH=decomp
 CODER3_DIR="${MML_CODER3_DIR:-$HOME/MML1-lane3}"
@@ -599,38 +609,48 @@ reviewer3_enabled=0
 reviewer4_enabled=0
 reviewer5_enabled=0
 # check_extra_coder LABEL NAME DISABLE_VAR DIR BRANCH: succeeds (0) only when the coder is part of this run.
+# check_extra_coder LABEL NAME DISABLE_VAR DIR BRANCH [OUTCOME]: succeeds when DIR is a usable worktree of this repository on
+# BRANCH (and DISABLE_VAR, when named, is not 0). OUTCOME is what a refusal means, for the WARN (default: the team is built without NAME).
 check_extra_coder() {
-  local label="$1" name="$2" disable_var="$3" dir="$4" want_branch="$5" ours theirs top branch
-  if [[ "${!disable_var:-}" == "0" ]]; then
+  local label="$1" name="$2" disable_var="$3" dir="$4" want_branch="$5" outcome="${6:-building the team without $2}" ours theirs top branch
+  if [[ -n "$disable_var" && "${!disable_var:-}" == "0" ]]; then
     log "$name disabled ($disable_var=0)"
     return 1
   fi
   if [[ ! -d "$dir" ]]; then
-    log "WARN: $label worktree $dir does not exist; building the team without $name"
+    log "WARN: $label worktree $dir does not exist; $outcome"
     return 1
   fi
   ours="$(git -C "$CWD" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || ours=""
   theirs="$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || theirs=""
   if [[ -z "$ours" || "$ours" != "$theirs" ]]; then
-    log "WARN: $dir is not a worktree of this repository; building the team without $name"
+    log "WARN: $dir is not a worktree of this repository; $outcome"
     return 1
   fi
   top="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" || top=""
   if [[ -z "$top" || "$(realpath "$top")" != "$(realpath "$dir")" ]]; then
-    log "WARN: $dir is not the top of a worktree; building the team without $name"
+    log "WARN: $dir is not the top of a worktree; $outcome"
     return 1
   fi
   branch="$(git -C "$dir" symbolic-ref -q --short HEAD 2>/dev/null)" || branch=""
   if [[ "$branch" != "$want_branch" ]]; then
-    log "WARN: $dir is on branch '${branch:-<detached>}', not $want_branch; building the team without $name"
+    log "WARN: $dir is on branch '${branch:-<detached>}', not $want_branch; $outcome"
     return 1
   fi
   if [[ "$(realpath "$dir")" == "$(realpath "$CWD")" ]]; then
-    log "WARN: the $label worktree is our own working directory; building the team without $name"
+    log "WARN: the $label worktree is our own working directory; $outcome"
     return 1
   fi
   log "$name will work in $dir (branch $want_branch)"
 }
+# mml-coder works in its own worktree (~/MML1-farmhits, branch farmhits; Servbot does not dispatch to it in our checkout). The
+# default one missing is only a note (a box without it, the tests); any other problem is a WARN. Either way it starts in CWD.
+CODER_DIR="$CWD"
+if [[ -z "${MML_CODER_DIR:-}" && ! -d "$CODER_DIR_WANTED" ]]; then
+  log "note: $CODER_DIR_WANTED does not exist; $CODER_NAME starts in $CWD"
+elif check_extra_coder coder "$CODER_NAME" "" "$CODER_DIR_WANTED" "$CODER_BRANCH" "$CODER_NAME starts in $CWD"; then
+  CODER_DIR="$CODER_DIR_WANTED"
+fi
 if check_extra_coder coder2 "$CODER2_NAME" MML_CODER2 "$CODER2_DIR" "$CODER2_BRANCH"; then coder2_enabled=1; fi
 if check_extra_coder coder3 "$CODER3_NAME" MML_CODER3 "$CODER3_DIR" "$CODER3_BRANCH"; then coder3_enabled=1; fi
 if check_extra_coder coder4 "$CODER4_NAME" MML_CODER4 "$CODER4_DIR" "$CODER4_BRANCH"; then coder4_enabled=1; fi
@@ -665,6 +685,79 @@ lane5_wanted=0
 [[ "$coder4_enabled" == "1" || "$coder5_enabled" == "1" || "$reviewer4_enabled" == "1" || "$reviewer5_enabled" == "1" ]] && lane5_wanted=1
 lane6_wanted=0
 [[ "$coder6_enabled" == "1" || "$reviewer6_enabled" == "1" ]] && lane6_wanted=1
+
+# Start lines per pane (m7-teammix1, user 2026-11-10). Each role key (coder .. coder6, reviewer .. reviewer6) gets pkind_KEY
+# (claude|codex) and the array pargs_KEY (the words after `agent start NAME --kind KIND --`), from the ACTIVE profile of
+# config/team-profiles.yaml through tools/team_profile.py; the built-in lines (profile opus) stand when the file is missing
+# (a note) or unusable (a WARN: the team still comes up).
+ROLE_KEYS=(coder coder2 coder3 coder4 coder5 coder6 reviewer reviewer2 reviewer3 reviewer4 reviewer5 reviewer6)
+TEAM_PROFILES="${MML_TEAM_PROFILES:-$CWD/config/team-profiles.yaml}"
+TEAM_TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TEAM_PYTHON="${MML_TEAM_PYTHON:-$TEAM_TOOLS_DIR/../.venv/bin/python}"
+title_of() {  # KEY -> the pane's session title (coder -> "MML Coder", reviewer3 -> "MML Reviewer 3")
+  local base="MML Coder" n="${1#coder}"
+  if [[ "$1" == reviewer* ]]; then base="MML Reviewer"; n="${1#reviewer}"; fi
+  printf '%s' "$base${n:+ $n}"
+}
+set_start() {  # KEY KIND ARGS...
+  local -n ss_args="pargs_$1"
+  printf -v "pkind_$1" '%s' "$2"
+  ss_args=("${@:3}")
+}
+default_start() {  # KEY: the built-in line (profile opus, with the environment overrides)
+  local model="$CODER_MODEL" title
+  title="$(title_of "$1")"
+  case "$1" in
+    reviewer*)
+      set_start "$1" codex -m "$REVIEWER_MODEL" -c model_reasoning_effort="$REVIEWER_EFFORT" -c model_auto_compact_token_limit=150000 \
+        -c service_tier=default --disable fast_mode
+      return ;;
+    coder5) model="$CODER5_MODEL" ;;
+    coder6) model="$CODER6_MODEL" ;;
+  esac
+  set_start "$1" claude --model "$model" --effort high -n "$title" --remote-control "$title"
+}
+for key in "${ROLE_KEYS[@]}"; do default_start "$key"; done
+team_profile="opus (built in)"
+if [[ ! -f "$TEAM_PROFILES" ]]; then
+  log "note: no $TEAM_PROFILES; the built-in start lines (profile opus) are used"
+else
+  prof_err="$(mktemp)"
+  prof_rc=0
+  prof_out="$("$TEAM_PYTHON" "$TEAM_TOOLS_DIR/team_profile.py" --file "$TEAM_PROFILES" "${ROLE_KEYS[@]}" 2>"$prof_err")" || prof_rc=$?
+  if [[ "$prof_rc" -eq 0 ]]; then
+    # One record per line, fields split at the unit separator (0x1F): `profile NAME`, then `KEY KIND ARGS...` per role key. A
+    # record with an unknown key or kind is refused as a whole (fail closed: the built-in lines stay).
+    declare -A prof_seen=()
+    prof_bad=""
+    prof_name=""
+    while IFS=$'\x1f' read -r -a prof_rec; do
+      [[ "${#prof_rec[@]}" -gt 0 ]] || continue
+      if [[ "${prof_rec[0]}" == "profile" && "${#prof_rec[@]}" -eq 2 ]]; then prof_name="${prof_rec[1]}"; continue; fi
+      if [[ " ${ROLE_KEYS[*]} " != *" ${prof_rec[0]} "* || ! "${prof_rec[1]:-}" =~ ^(claude|codex)$ || "${#prof_rec[@]}" -lt 3 ]]; then
+        prof_bad="unusable record for '${prof_rec[0]}'"
+        break
+      fi
+      prof_seen["${prof_rec[0]}"]="${prof_rec[*]:1}"
+    done <<< "$prof_out"
+    for key in "${ROLE_KEYS[@]}"; do [[ -n "$prof_bad" || -n "${prof_seen[$key]:-}" ]] || prof_bad="no record for $key"; done
+    [[ -n "$prof_bad" || -n "$prof_name" ]] || prof_bad="no profile record"
+    if [[ -n "$prof_bad" ]]; then
+      log "WARN: tools/team_profile.py answered oddly for $TEAM_PROFILES ($prof_bad); the built-in start lines (profile opus) are used"
+    else
+      while IFS=$'\x1f' read -r -a prof_rec; do
+        [[ "${#prof_rec[@]}" -gt 0 && "${prof_rec[0]}" != "profile" ]] || continue
+        set_start "${prof_rec[@]}"
+      done <<< "$prof_out"
+      team_profile="$prof_name"
+    fi
+  else
+    log "WARN: could not resolve $TEAM_PROFILES (exit $prof_rc: $(tr '\n' ' ' < "$prof_err")); the built-in start lines (profile opus) are used"
+  fi
+  rm -f "$prof_err"
+fi
+start_kind() { local v="pkind_$1"; printf '%s' "${!v}"; }
+log "model profile: $team_profile ($(for key in "${ROLE_KEYS[@]}"; do printf '%s=%s ' "$key" "$(start_kind "$key")"; done))"
 
 # Step 2: close any live coder / coder2 / coder3 / coder4 / coder5 / reviewer .. reviewer5 panes so the team restarts fresh.
 # The optional workers only when they are part of this run: a disabled or workless one is the user's own pane to
@@ -1023,7 +1116,7 @@ add_lane() {
   if [[ -n "$top" ]]; then lane_top+=("$top"); lane_bot+=("$bot"); fi
   return 0
 }
-add_lane coder 1 "$CODER_NAME" "$CWD" reviewer 1 "$REVIEWER_NAME"
+add_lane coder 1 "$CODER_NAME" "$CODER_DIR" reviewer 1 "$REVIEWER_NAME"
 add_lane coder2 "$coder2_enabled" "$CODER2_NAME" "$CODER2_DIR" reviewer2 "$reviewer2_enabled" "$REVIEWER2_NAME"
 add_lane coder3 "$coder3_enabled" "$CODER3_NAME" "$CODER3_DIR" reviewer3 "$reviewer3_enabled" "$REVIEWER3_NAME"
 n_workers=${#w_label[@]}
@@ -1385,62 +1478,9 @@ lane5_discard() {
   esac
 }
 
-# Step 4: start the agents.
-log "starting ${CODER_NAME} agent"
-run_herdr herdr_write "$coder_pane" "$coder_terminal" "@none" "start $CODER_NAME" start "$CODER_NAME" --kind claude --timeout "$AGENT_TIMEOUT_MS" -- \
-  --model "$CODER_MODEL" --effort high -n "MML Coder" --remote-control "MML Coder" >/dev/null \
-  || die "herdr agent start ${CODER_NAME}"
-log "${CODER_NAME} ready"
-
-# coder2 .. coder5 (and reviewer2 .. reviewer5, below) are the workers whose failure is not fatal: the team is usable
-# without them, so a failed start or brief is a WARN (their panes are recorded in STATE_FILE, the next run closes
-# them) and the run carries on.
-# start_extra_coder NAME PANE TERMINAL TITLE [MODEL]: succeeds when the coder started (a Claude agent, the coder's flags; MODEL defaults to
-# CODER_MODEL). coder5 runs on CODER5_MODEL (user 2026-10-22: an Opus 5.5 trial on the swarm's hard give-ups).
-start_extra_coder() {
-  log "starting $1 agent"
-  if run_herdr herdr_write "$2" "$3" "@none" "start $1" start "$1" --kind claude --timeout "$AGENT_TIMEOUT_MS" -- \
-      --model "${5:-$CODER_MODEL}" --effort high -n "$4" --remote-control "$4" >/dev/null; then
-    log "$1 ready"
-    return 0
-  fi
-  log "WARN: could not start $1 (non-fatal); carrying on without it"
-  return 1
-}
-coder2_ready=0
-if [[ "$coder2_enabled" == "1" ]] && start_extra_coder "$CODER2_NAME" "$coder2_pane" "$coder2_terminal" "MML Coder 2"; then coder2_ready=1; fi
-coder3_ready=0
-if [[ "$coder3_enabled" == "1" ]] && start_extra_coder "$CODER3_NAME" "$coder3_pane" "$coder3_terminal" "MML Coder 3"; then coder3_ready=1; fi
-coder4_ready=0
-if [[ -n "$coder4_pane" ]]; then
-  if start_extra_coder "$CODER4_NAME" "$coder4_pane" "$coder4_terminal" "MML Coder 4"; then
-    coder4_ready=1
-  else
-    lane5_discard "$CODER4_NAME" "$coder4_pane" "$coder4_terminal"
-    coder4_pane="" coder4_terminal=""
-  fi
-fi
-coder5_ready=0
-if [[ -n "$coder5_pane" ]]; then
-  if start_extra_coder "$CODER5_NAME" "$coder5_pane" "$coder5_terminal" "MML Coder 5" "$CODER5_MODEL"; then
-    coder5_ready=1
-  else
-    lane5_discard "$CODER5_NAME" "$coder5_pane" "$coder5_terminal"
-    coder5_pane="" coder5_terminal=""
-  fi
-fi
-coder6_ready=0
-if [[ -n "$coder6_pane" ]]; then
-  if start_extra_coder "$CODER6_NAME" "$coder6_pane" "$coder6_terminal" "MML Coder 6" "$CODER6_MODEL"; then
-    coder6_ready=1
-  else
-    lane5_discard "$CODER6_NAME" "$coder6_pane" "$coder6_terminal"
-    coder6_pane="" coder6_terminal=""
-  fi
-fi
-
-# The reviewer functions below act on the reviewer selected by rv_name / rv_pane / rv_terminal / rv_title (the
-# reviewer, or reviewer2 .. reviewer5 in a subshell of its own; see select_reviewer).
+# The reviewer functions below act on the worker selected by rv_name / rv_pane / rv_terminal / rv_title / rv_key (the
+# reviewer, or reviewer2 .. reviewer6 in a subshell of its own; see select_reviewer; or a Codex coder, see select_coder:
+# its /rename and self-update restarts are the reviewers' own).
 select_reviewer() {
   case "$1" in
     1) rv_name="$REVIEWER_NAME"; rv_pane="$reviewer_pane"; rv_terminal="$reviewer_terminal"; rv_title="MML Reviewer"; rv_verify_title=0 ;;
@@ -1450,17 +1490,24 @@ select_reviewer() {
     5) rv_name="$REVIEWER5_NAME"; rv_pane="$reviewer5_pane"; rv_terminal="$reviewer5_terminal"; rv_title="MML Reviewer 5"; rv_verify_title=1 ;;
     6) rv_name="$REVIEWER6_NAME"; rv_pane="$reviewer6_pane"; rv_terminal="$reviewer6_terminal"; rv_title="MML Reviewer 6"; rv_verify_title=1 ;;
   esac
+  rv_key=reviewer
+  [[ "$1" == "1" ]] || rv_key="reviewer$1"
+}
+# select_coder NAME PANE TERMINAL KEY: a coder as the selected worker (its title is not read back: cosmetic, as the reviewer's).
+select_coder() {
+  rv_name="$1"; rv_pane="$2"; rv_terminal="$3"; rv_key="$4"; rv_title="$(title_of "$4")"; rv_verify_title=0
 }
 select_reviewer 1
 
 # Codex can self-update at startup ("Update ran successfully! Please restart Codex.") and exit
 # right after, before or during our own agent start / rename / brief calls. start_reviewer_agent() is
 # reused by every retry (start, /rename, brief) so a self-update caught at any point is handled the
-# same way: restart the agent in the same pane.
+# same way: restart the agent in the same pane. It starts the selected worker as its profile says (pkind_KEY, pargs_KEY):
+# a Codex or, under profiles cross and mixed, a Claude reviewer; a Codex coder's restart comes here too.
 start_reviewer_agent() {
-  herdr_write "$rv_pane" "$rv_terminal" "@none|@unnamed|$rv_name" "start $rv_name" start "$rv_name" --kind codex --timeout "$AGENT_TIMEOUT_MS" -- \
-    -m "$REVIEWER_MODEL" -c model_reasoning_effort="$REVIEWER_EFFORT" -c service_tier=default -c model_auto_compact_token_limit=150000 \
-    --disable fast_mode
+  local -n rv_args="pargs_$rv_key"
+  herdr_write "$rv_pane" "$rv_terminal" "@none|@unnamed|$rv_name" "start $rv_name" start "$rv_name" --kind "$(start_kind "$rv_key")" \
+    --timeout "$AGENT_TIMEOUT_MS" -- "${rv_args[@]}"
 }
 
 # Narrow retries: only for two specific, well-understood failures, never for arbitrary errors, which
@@ -1688,15 +1735,19 @@ rename_reviewer() {
   die "${rv_name}: session title is still not \"$rv_title\" after $TITLE_RENAMES /rename prompts"
 }
 
-# Steps 4 + 5 for the reviewer: start Codex in our pane, then rename it. Run once at setup and again
-# by brief_reviewer() when Codex exits between the rename and the brief.
+# Steps 4 + 5 for the reviewer: start its agent in our pane, then (a Codex one) rename it. Run once at setup and again
+# by brief_reviewer() when the agent exits between the rename and the brief.
 RV_STARTED_FILE=""   # when set, written once the agent has started (lane 5's reviewers: a start that never succeeded closes the pane)
 bring_up_reviewer() {
   log "starting ${rv_name} agent"
   ensure_reviewer_started
   [[ -z "$RV_STARTED_FILE" ]] || printf 1 > "$RV_STARTED_FILE"
   log "${rv_name} ready"
-  rename_reviewer
+  if [[ "$(start_kind "$rv_key")" == "codex" ]]; then
+    rename_reviewer
+  else
+    log "${rv_name} is a Claude agent: -n set its title \"$rv_title\", no /rename"
+  fi
 }
 
 # Step 6, reviewer half: the brief shares the bounded retry (REVIEWER_START_ATTEMPTS total brief
@@ -1724,11 +1775,80 @@ brief_reviewer() {
   done
 }
 
+# Step 4: start the agents, each as the active profile says (pkind_KEY, pargs_KEY). A Codex coder has no -n, so it is
+# renamed with /rename like a Codex reviewer (select_coder; the same bounded self-update restarts).
+# start_coder_agent NAME PANE TERMINAL KEY: dies (fatal or, under NONFATAL_WORKER, the subshell's) when the start or rename fails.
+# A Codex coder goes through the reviewers' path (select_coder): ensure_reviewer_started (bounded restarts on a Codex
+# self-update only), then send_rename_reviewer. A Claude coder is one start (-n names it).
+start_coder_agent() {
+  local -n sc_args="pargs_$4"
+  if [[ "$(start_kind "$4")" == "codex" ]]; then
+    select_coder "$1" "$2" "$3" "$4"
+    ensure_reviewer_started
+    send_rename_reviewer
+    return 0
+  fi
+  run_herdr herdr_write "$2" "$3" "@none" "start $1" start "$1" --kind claude --timeout "$AGENT_TIMEOUT_MS" -- "${sc_args[@]}" >/dev/null \
+    || die "herdr agent start $1"
+}
+log "starting ${CODER_NAME} agent"
+start_coder_agent "$CODER_NAME" "$coder_pane" "$coder_terminal" coder
+log "${CODER_NAME} ready"
+
+# coder2 .. coder6 (and reviewer2 .. reviewer6, below) are the workers whose failure is not fatal: the team is usable
+# without them, so a failed start or brief is a WARN (their panes are recorded in STATE_FILE, the next run closes
+# them) and the run carries on.
+# start_extra_coder NAME PANE TERMINAL KEY: succeeds when the coder started (in a subshell, so a die() ends only it).
+start_extra_coder() {
+  log "starting $1 agent"
+  if ( NONFATAL_WORKER="$1"; start_coder_agent "$@" ); then
+    log "$1 ready"
+    return 0
+  fi
+  log "WARN: could not start $1 (non-fatal); carrying on without it"
+  return 1
+}
+coder2_ready=0
+if [[ "$coder2_enabled" == "1" ]] && start_extra_coder "$CODER2_NAME" "$coder2_pane" "$coder2_terminal" coder2; then coder2_ready=1; fi
+coder3_ready=0
+if [[ "$coder3_enabled" == "1" ]] && start_extra_coder "$CODER3_NAME" "$coder3_pane" "$coder3_terminal" coder3; then coder3_ready=1; fi
+coder4_ready=0
+if [[ -n "$coder4_pane" ]]; then
+  if start_extra_coder "$CODER4_NAME" "$coder4_pane" "$coder4_terminal" coder4; then
+    coder4_ready=1
+  else
+    lane5_discard "$CODER4_NAME" "$coder4_pane" "$coder4_terminal"
+    coder4_pane="" coder4_terminal=""
+  fi
+fi
+coder5_ready=0
+if [[ -n "$coder5_pane" ]]; then
+  if start_extra_coder "$CODER5_NAME" "$coder5_pane" "$coder5_terminal" coder5; then
+    coder5_ready=1
+  else
+    lane5_discard "$CODER5_NAME" "$coder5_pane" "$coder5_terminal"
+    coder5_pane="" coder5_terminal=""
+  fi
+fi
+coder6_ready=0
+if [[ -n "$coder6_pane" ]]; then
+  if start_extra_coder "$CODER6_NAME" "$coder6_pane" "$coder6_terminal" coder6; then
+    coder6_ready=1
+  else
+    lane5_discard "$CODER6_NAME" "$coder6_pane" "$coder6_terminal"
+    coder6_pane="" coder6_terminal=""
+  fi
+fi
+
+select_reviewer 1
 bring_up_reviewer
 
 # Step 6: brief the workers.
 log "sending brief to ${CODER_NAME}"
-run_herdr herdr_write "$coder_pane" "$coder_terminal" "$CODER_NAME" "brief $CODER_NAME" prompt "Read docs/team.md, section 'Coder brief', and follow it; reply 'ready'." \
+# mml-coder in a worktree of its own (CODER_DIR) reads the orchestrator checkout's copy by absolute path, like the extra coders.
+coder_team_md=docs/team.md
+[[ "$CODER_DIR" == "$CWD" ]] || coder_team_md="$CWD/docs/team.md"
+run_herdr herdr_write "$coder_pane" "$coder_terminal" "$CODER_NAME" "brief $CODER_NAME" prompt "Read $coder_team_md, section 'Coder brief', and follow it; reply 'ready'." \
   --wait --timeout "$PROMPT_TIMEOUT_MS" >/dev/null \
   || die "herdr agent prompt "$CODER_NAME" (brief)"
 log "${CODER_NAME} briefed"

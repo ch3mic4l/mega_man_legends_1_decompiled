@@ -705,15 +705,16 @@ void func_8010AE94(StgRec *rec, StgTabRec *state_data) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x01000100;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x100; /* PS1-layout: word over f15C/f15E */
+    STG_SET_SCALEZ_COLOUR(rec, 0x100, 0);
     rec->f15E = 0x4210;
     rec->f0D = 5;
     rec->f78 = 0;
     rec->f0E = 0x14;
     if (rec->f03 != 0) {
         rec->f0C = 0x1C;
-        *(s8 *)&rec->f0F = -0x10; /* signed byte store in each arm */
+        /* device: s8 cast store (D16); StgRec.f0F is u8, so the plain store builds li 0xF0 for li -0x10
+         * (1 line, m7-retry25d). Needs f0F retyped s8 in stgrec.h (struct work, found work) */
+        *(s8 *)&rec->f0F = -0x10;
     } else {
         rec->f0C = 0x20;
         rec->f0F = 0x10;
@@ -770,6 +771,8 @@ void func_8010B0B8(ObjHdr *h) {
  * state = 0, f0D++. */
 #ifdef NON_MATCHING
 void func_8010B118(StgRec *rec) {
+    /* device: the scene address is held in s1 across two calls for one read at +0x24 (D7 one-use pointer,
+     * refused 2026-11-02/11-09); D_800C4C6C[0] instead: 15 lines, 356 vs 368 B (m7-retry25d) */
     u8 *scene = D_800C4C48;
     StgMove *o;
 
@@ -778,8 +781,7 @@ void func_8010B118(StgRec *rec) {
     switch (D_800C4C50) {
     case 0:
         rec->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: word store over f15C/f15E, then f15E is stored again */
+        STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
         rec->f15E = 0x4210;
         func_800322A8((u8 *)rec, 2, 0);
         rec->f09 = 1;
@@ -788,8 +790,7 @@ void func_8010B118(StgRec *rec) {
     case 4:
     case 6:
         rec->f158 = 0x04000400;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)rec + 0x15C) = 0x400; /* PS1-layout: word store over f15C/f15E, then f15E is stored again; both stores stay for the match, a single final-word store fails the diff */
+        STG_SET_SCALEZ_COLOUR(rec, 0x400, 0);
         rec->f15E = 0x4210;
         func_800322A8((u8 *)rec, 0, 0);
         o = PS1_P(StgMove, *(u32 *)(scene + 0x24)); /* PS1-layout: the word at 0x24 is an object address */
@@ -851,24 +852,20 @@ void func_8010B394(ObjHdr *h) {
     }
 }
 
-/* Init: f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x02000200, the word at +0x15C = 0x200 then
- * f15E = 0x4210, func_800322A8(rec, 1, 0), f09 = 1, state = 0, f0D++. */
-#ifdef NON_MATCHING
+/* Init step of a stage object: sets mask 0x02 of f00, calls func_8002F9C4, sets the scale to 0x200
+ * on each axis and the colour to 0x4210, calls func_800322A8(rec, 1, 0), then f09 = 1, state = 0
+ * and f0D++. Object kind unknown, so func_ stays. */
 void func_8010B3F4(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) /* PS1-layout */ = 0x200;
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     func_800322A8((u8 *)rec, 1, 0);
     rec->f09 = 1;
     rec->state = 0;
-    rec->f0D = (u8) (rec->f0D + 1);
+    rec->f0D++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010B3F4);
-#endif
 
 /* When state is 0: func_800322A8(rec, 1, 0), state++. */
 void func_8010B470(StgRec *rec) {
@@ -989,7 +986,7 @@ void func_8010B6D8(StgRec *rec, s32 *h) {
     *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: word over f64/f66 */
     func_8010B8D4(rec, 0x4210);
     if (rec->f03 == 1) {
-        *(s8 *)((u8 *)rec + 0x107) = -1; /* PS1-layout */
+        rec->f107 = -1;
     }
     rec->fAD = 0xFF;
     rec->fAC = 0;
@@ -1730,29 +1727,37 @@ void func_8010CC58(ObjHdr *hdr) {
 }
 
 void func_8010CD90(StgRec *);
-extern s32 D_80120350[4];
+extern StgPos32Arr D_80120350[];
 
-/* Init: func_8002F9C4(rec, NULL), f158 = 0x02000200, the word at +0x15C = 0x200 then f15E =
- * 0x4210, sub.flags = 0, the word sub.f4 = 0; D_80120350 = fix, f354 = pos, func_8002FFC4(&f354,
- * D_80120350, f56, 0x100, 0, 0); f54, f58, the words at f44 and f48, f6E, fB0, fB2, f78, f10 =
- * 0; f08 = 1, f09 = 0, the halfword at state = 0, func_800322A8(rec, 0, 0), then
- * func_8010CD90(rec). */
-#ifdef NON_MATCHING
+/* The record's second position at +0x354 (StgRec f354) as an array, for func_8002FFC4 (main), which indexes its pos argument [0..2]
+ * (PS1-layout view over the record, as StgMotionArr). */
+typedef struct {
+    u8 pad0[0x354];
+    StgPosArr pos354; /* 0x354 */
+} St0bPos354Arr;
+PS1_LAYOUT(St0bPos354Arr, 0x35C);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(St0bPos354Arr, pos354) == 0x354, st0bpos354arr_pos354);
+#endif
+
+/* Init of a stage object: scale 0x200 and colour 0x4210, clears sub; copies fix to D_80120350 and
+ * pos to f354, then calls func_8002FFC4(&f354, D_80120350, f56, 0x100, 0, 0). Clears the angles
+ * and the motion fields, sets f08 = 1, f09 = 0, then calls func_800322A8 and func_8010CD90 (its
+ * next step). Object kind unknown, so func_ stays. */
 void func_8010CC94(StgRec *rec) {
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) /* PS1-layout */ = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     rec->sub.flags = 0;
-    *(u32 *)&rec->sub.f4 = 0; /* PS1-layout */
-    *(StgPos32 *)D_80120350 = ((StgMove *)rec)->fix;
-    rec->f354 = ((StgMove *)rec)->pos;
-    func_8002FFC4((s16 *)((u8 *)rec + 0x354), D_80120350, rec->f56, 0x100, 0, 0);
+    STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
+    D_80120350[0].point = ((StgMove *)rec)->fix;
+    ((St0bPos354Arr *)rec)->pos354.point = ((StgMove *)rec)->pos;
+    func_8002FFC4(((St0bPos354Arr *)rec)->pos354.values, D_80120350[0].values, rec->f56, 0x100, 0, 0);
     rec->f54 = 0;
     rec->f58 = 0;
-    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+    ((StgMove *)rec)->ang.x = 0;
+    ((StgMove *)rec)->ang.y = 0;
     rec->f6E = 0;
     rec->fB0 = 0;
     rec->fB2 = 0;
@@ -1760,13 +1765,10 @@ void func_8010CC94(StgRec *rec) {
     rec->f10 = 0;
     rec->f08 = 1;
     rec->f09 = 0;
-    *(u16 *)((u8 *)rec + 0x0A) = 0; /* PS1-layout */
+    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     func_800322A8((u8 *)rec, 0, 0);
     func_8010CD90(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010CC94);
-#endif
 
 extern u32 D_8011B438[];
 
@@ -1938,7 +1940,7 @@ extern u32 D_8011B448[];
  * It runs the helpers for the flags, advances the mode byte fAC (0 -> 1 -> 2 -> 3), calls the handler of the sub-state f09 and, when flag bit 1 is set,
  * moves f09 on (0 -> 1 or 2, 1 -> 0 or 2, 2 -> 0 with f08 = 2) and clears that bit. */
 void func_8010D288(StgRec *rec, s32 *h) {
-    u16 flags;
+    u32 flags;
 
     if (*(u16 *)((u8 *)h + 0x14) & 2) { /* PS1-layout */
         func_8010D494(rec, (StgRec *)h);
@@ -1958,7 +1960,7 @@ void func_8010D288(StgRec *rec, s32 *h) {
         }
         break;
     case 1:
-        if (rec->fA7 == -1) {
+        if (rec->fA7 == -1) { /* fA7 is read again in case 2: one cached local changes 25 lines, 524 -> 532 B */
             if (*(u16 *)((u8 *)h + 0x14) & 4) { /* PS1-layout */
                 rec->fAC = 1;
                 rec->fAD = 0xFF;
@@ -1976,7 +1978,7 @@ void func_8010D288(StgRec *rec, s32 *h) {
         }
         break;
     }
-    PS1_FN(StgFnSub, D_8011B448[rec->f09])(rec, (u8 *)h);
+    PS1_FN(StgFnSub, D_8011B448[rec->f09])(rec, (u8 *)h); /* f09 is read again for the switch: one cached local changes 43 lines */
     flags = *(u16 *)((u8 *)h + 0x14); /* PS1-layout */
     if (flags & 1) {
         switch (rec->f09) {
@@ -2537,13 +2539,12 @@ set_y: /* the shared tail of the two sway arms: the height is the table base plu
     func_80032488(rec);
 }
 
-/* Sets f158 = 0x02000200, the word at +0x15C = 0x200 then f15E = 0x4210, f00 |= 2,
- * func_8002F9C4(arg0, arg0 + 3), func_800322A8(arg0, 0, 0), f0D = 0, state = 0, f0B = 0, f09++. */
-#ifdef NON_MATCHING
+/* Init step of a stage object: sets the scale to 0x200 on each axis, the colour to 0x4210 and mask
+ * 0x02 of f00, calls func_8002F9C4 and func_800322A8(rec, 0, 0), clears f0D, state and f0B, and
+ * advances f09. Object kind unknown, so func_ stays. */
 void func_8010E574(StgRec *rec) {
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) /* PS1-layout */ = 0x200;
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3);
@@ -2551,11 +2552,8 @@ void func_8010E574(StgRec *rec) {
     rec->f0D = 0;
     rec->state = 0;
     rec->f0B = 0;
-    rec->f09 = (u8) (rec->f09 + 1);
+    rec->f09++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010E574);
-#endif
 
 /* When state is 0: func_800322A8(rec, 0, 0), f0D++ if D_800C4C50 == 2 else f0D = 0, state++.
  * Every call: f0D = 0 when the byte at +8 of D_800C4C48 is 2 and the word at +0x10 is 0xDE. */
@@ -3534,7 +3532,7 @@ void func_80110964(StgRec *rec) {
 
 /* Two tables of 4-byte rows (halfword pairs, f0F rows each; PS1-layout: D_8011B72A and D_8011B742 are the second column of D_8011B728 and D_8011B740) */
 
-void func_80111558(StgRec *);
+void Stg_integrate_clamped_velocity(StgRec *);
 void func_8011164C(StgRec *, StgFx *);
 
 /* f9C is read as flags. Mask 0x20000000: f44 = (-rsin(player rot.y) * 0x20) >> 4, f46 = -0x1000,
@@ -3545,7 +3543,7 @@ void func_8011164C(StgRec *, StgFx *);
  * func_80031618() record (if non-NULL: func_8011164C(rec, it)), f00 = 0, func_800318D8(rec),
  * return. Otherwise: fix2 = fix, pos2 = pos, f8C = 0x2C808080; bytes +0x96, +0x97 from
  * D_8011B740/D_8011B742 (f03 mask 0x80 set) or D_8011B728/D_8011B72A at (s8)f0F * 2;
- * func_80111558(rec); func_80030150 on (fix2, pos2) and (fix, pos); when func_801112BC(rec) is
+ * Stg_integrate_clamped_velocity(rec); func_80030150 on (fix2, pos2) and (fix, pos); when func_801112BC(rec) is
  * nonzero, f08 = 3 and f0D = 0; when (u8)f0C >= 0x96 likewise f08 = 3, f0D = 0, else f0C++; the
  * halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y - 0x10, pos.z; byte +0x76 = 0. */
 void func_80110B5C(StgRec *rec) {
@@ -3601,7 +3599,7 @@ spawn_fx_and_free:
         *(u8 *)((u8 *)rec + 0x96) = D_8011B728[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
         *(u8 *)((u8 *)rec + 0x97) = D_8011B72A[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     }
-    func_80111558(rec);
+    Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
     if ((func_801112BC(rec) << 0x10) != 0) {
@@ -3665,7 +3663,7 @@ extern s16 D_800B5206[];
  * Bit 0x20000000 starts a throw along the player's yaw (speeds +0x44/+0x48 = -sin/-cos * 32 >> 4, +0x46 = -0x1000, states +8 and +0xA = 1, +0x4E = 0x200).
  * Else any hit flag (0x1C000000 in state 1, 0x1A000000 in state 0) ends the record: effect func_8011164C, byte +0 = 0 and func_800318D8. Otherwise
  * the shape bytes +0x96/+0x97 come from the frame tables (as in func_8010F47C) while the speeds +0x44/+0x48 are not both 0, +0x34/+0x2C take the
- * positions, func_80111558 steps, func_801112BC may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
+ * positions, Stg_integrate_clamped_velocity steps, func_801112BC may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
  * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code, written out at each of its three places (a goto to one copy does not match).
  * The same function as st00's func_8010F9F4 (identical asm: tools/families.py). */
 void func_80110EDC(StgRec *rec) {
@@ -3718,7 +3716,7 @@ void func_80110EDC(StgRec *rec) {
     }
     *(StgPos32 *)((u8 *)rec + 0x34) = *(StgPos32 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0x2C) = rec->pos; /* PS1-layout */
-    func_80111558(rec);
+    Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values); /* PS1-layout */
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
     func_801112BC(rec);
@@ -3855,7 +3853,7 @@ s32 func_801112BC(StgRec *rec) {
 
 /* Velocity step: adds the accelerations f4C/f4E/f50 to the speeds f44/f46/f48, clamps each to +-0x6000 and adds each << 8 to the fixed-point position
  * f1C/f20/f24. The original then rewrites pos unchanged (STG_REWRITE_HALF). */
-void func_80111558(StgRec *rec) {
+void Stg_integrate_clamped_velocity(StgRec *rec) {
     rec->f44 += rec->f4C;
     rec->f46 += rec->f4E;
     rec->f48 += rec->f50;

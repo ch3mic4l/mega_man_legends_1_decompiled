@@ -55,3 +55,6 @@ HANDOFF-*.md
 
 # Agent team report files are local session state, never committed (see docs/team.md "Loop")
 /.team/
+
+# IDE project settings (JetBrains), local to each checkout
+.idea/

@@ -32,7 +32,7 @@ void func_801108AC(StgRec *obj) {
     *(s8 *)((u8 *)obj + 0x1D) = -1; /* PS1-layout */
     *(s8 *)((u8 *)obj + 0x1C) = -1; /* PS1-layout */
     start = PS1_P(u32, D_80114F30[Game_stage[0]])[D_800C1B61[0]];
-    *(u32 *)((u8 *)obj + 0x18) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0, 0);
     *(u32 *)((u8 *)obj + 0x14) = start; /* PS1-layout */
     *(s8 *)D_8011A6D8 = -1;
     D_8011A6D9 = 0xFF;
@@ -591,7 +591,7 @@ void func_801118E0(StgRec *obj) {
  * Runs each frame while the tile object returns to its original state. */
 void Stg_tile_restore_tick(StgRec *obj) {
     /* PS1-layout: the matrix words at 0x18..0x28 of the record and the word f44 */
-    *(s32 *)((u8 *)obj + 0x18) = 0x1000;
+    STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
     *(s32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
     *(s32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
     obj->f1C = 0;
@@ -667,8 +667,9 @@ void func_80111D6C(StgRec *rec) {
 extern StgSpawnMap D_80115220[];
 extern u32 D_8011A758;
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1d_func_80111D78.c); not matched (docs/hard-m7-sweep74.md): the two groups are one macro (SPAWN_GROUP),
- * the map-index form is 142 differing lines, 1220 B against 1248 (the earlier group loop: 912 B), the registers and the stack slots of the window differ.
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1d_func_80111D78.c); not matched (docs/hard-m7-cgen1h.md): this form (two written-out
+ * groups, numeric STAGE_IDX tile reads, s8 done flags) is 32 differing lines, 1252 B against 1248, all but one only relocation names: group 1's `li` of match is not in the
+ * branch delay slot. The word store over f44/f46 (tile index, 0) needs the computed-pair macro (2026-11-10, not written yet), so it cannot be MATCHING before that.
  * The spawn pass of the stage-object step func_8011174C (a variant of func_801113A4's tile walk): when the table D_80115220 has an entry for the stage and entry point
  * (Game_stage[0], [1]), it walks the tiles of the scratchpad window and, for each tile index > 0, publishes the tile's node key in D_8011A758 and looks at two groups of the
  * entry's rows (row 0 and row 1 of the list, 0x10 bytes each): a group that has not made an object yet and whose head word or key word equals D_8011A758 makes two objects
@@ -677,76 +678,112 @@ extern u32 D_8011A758;
  * its turn f0C and f0D from the row's two kind bytes, a position from the tile plus the row's dx, dz (the y is the tile's), the matrix turned about Y by the turn, the tile index in f44, the tile's
  * node in f2C and func_8003AC24(head) in f30. A group is done once one of its allocations succeeded. */
 void func_80111D78(void) {
-    s32 mapIndex;
+    StgSpawnRow *list = NULL;
     StgSpawnRow *row;
-    StgSpawnRow *sr;
     StgRec *o;
-    s16 *tiles;
-    u32 rows = 0;
     s32 found = 0;
-    u8 done0 = 0, done1 = 0;
-    s32 x, y, x0, y0, x1, y1, j, cell, off, match;
+    s32 mi;
+    s32 x0, x1, y0, y1;
+    s32 x, y;
+    s32 i;
+    s32 cell;
+    s32 off;
+    u8 match;
+    s8 done0 = 0, done1 = 0;
 
-    for (mapIndex = 0; D_80115220[mapIndex].stage != 0xFF; mapIndex++) {
-        if (Game_stage[0] == D_80115220[mapIndex].stage && Game_stage[1] == D_80115220[mapIndex].entry) {
-            rows = D_80115220[mapIndex].rows;
+    for (mi = 0; D_80115220[mi].stage != 0xFF; mi++) {
+        if (Game_stage[0] == D_80115220[mi].stage && Game_stage[1] == D_80115220[mi].entry) {
+            list = PS1_P(StgSpawnRow, D_80115220[mi].rows);
             found = 1;
             break;
         }
     }
     if (found) {
-        y0 = TILEWIN_Y0;
-        y1 = TILEWIN_Y1;
         x0 = TILEWIN_X0;
         x1 = TILEWIN_X1;
+        y0 = TILEWIN_Y0;
+        y1 = TILEWIN_Y1;
         func_8001DCD0(0x5F);
         for (y = y0; y < y1; y++) {
             for (x = x0; x < x1; x++) {
-                tiles = PS1_P(s16, TILEWIN_MAP);
-                cell = tiles[(y - y0) * TILEWIN_WIDTH + (x - x0)];
-                if (cell <= 0)
-                    continue;
-                off = cell * 12;
-                D_8011A758 = *PS1_P(u32, IDX_TILE_NODE(off));
-#define SPAWN_GROUP(G, DONE)                                                  \
-    row = PS1_P(StgSpawnRow, rows) + (G);                                   \
-    if ((DONE) == 0 && (row->head == D_8011A758 || row->key == D_8011A758)) { \
-        match = row->head == D_8011A758;                                    \
-        for (j = 0; j < 2; j++) {                                           \
-            sr = row + 2 * j;                                               \
-            if (match & 0xFF) {                                             \
-                D_8011A758 = sr->head;                                      \
-                IDX_TILE_NODE(off) = func_8003AC24(sr->key);                \
-            }                                                               \
-            o = (StgRec *)func_80031734();                                  \
-            if (o != NULL) {                                                \
-                (DONE) = 1;                                                 \
-                o->f00 = 5;                                                 \
-                o->f02 = 0x35;                                              \
-                if (j == 0)                                                 \
-                    o->f03 = 0;                                             \
-                else                                                        \
-                    o->f03 = 2;                                             \
-                o->f0D = sr->kind[1];                                       \
-                func_8002F9C4((u8 *)o, (u8 *)o + 0xD); /* PS1-layout: the address of f0D as a byte pointer */ \
-                *(s32 *)((u8 *)o + 0x18) = 0x1000; /* PS1-layout */         \
-                o->f1C = 0;                                                 \
-                o->f20 = 0x1000;                                            \
-                o->f24 = 0;                                                 \
-                o->f28 = 0x1000;                                            \
-                o->f0C = sr->kind[0];                                       \
-                o->f38.x = IDX_TILE_X(off) + sr->dx;                        \
-                o->f38.z = IDX_TILE_Z(off) + sr->dz;                        \
-                o->f38.y = IDX_TILE_Y(off);                                 \
-                RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */); \
-                *(s32 *)((u8 *)o + 0x44) = cell; /* PS1-layout: a word over f44/f46 */ \
-                o->f2C = IDX_TILE_NODE(off);                                \
-                o->f30 = func_8003AC24(sr->head);                           \
-            }                                                               \
-        }                                                                   \
-    }
-                SPAWN_GROUP(0, done0)
-                SPAWN_GROUP(1, done1)
+                cell = (PS1_P(s16, TILEWIN_MAP) + (x - x0))[(y - y0) * TILEWIN_WIDTH];
+                if (cell > 0) {
+                    D_8011A758 = *PS1_P(u32, (*PS1_P(u32, STAGE_IDX + 8 + cell * 12)));
+                    if (done0 == 0 && (list[0].head == D_8011A758 || list[0].key == D_8011A758)) {
+                        i = 0;
+                        match = list[0].head == D_8011A758;
+                        off = cell * 12;
+                        for (; i < 4; i += 2) {
+                            row = &list[i];
+                            if (match) {
+                                D_8011A758 = row->head;
+                                (*PS1_P(u32, STAGE_IDX + 8 + (off))) = func_8003AC24(row->key);
+                            }
+                            o = (StgRec *)func_80031734();
+                            if (o != NULL) {
+                                done0 = 1;
+                                o->f00 = 5;
+                                o->f02 = 0x35;
+                                if (i == 0)
+                                    o->f03 = 0;
+                                else
+                                    o->f03 = 2;
+                                o->f0D = row->kind[1];
+                                func_8002F9C4((u8 *)o, (u8 *)o + 0xD); /* PS1-layout: the address of f0D as a byte pointer */
+                                o->f0C = row->kind[0];
+                                STG_SET_HALF_PAIR(o->pos.z, o->pos.w, 0x1000, 0);
+                                o->f1C = 0;
+                                o->f20 = 0x1000;
+                                o->f24 = 0;
+                                o->f28 = 0x1000;
+                                o->f38.x = IDX_TILE_X(off) + row->dx;
+                                o->f38.z = (*PS1_P(u16, STAGE_IDX + 4 + (off))) + row->dz;
+                                o->f38.y = (*PS1_P(u16, STAGE_IDX + 2 + (off)));
+                                RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
+                                STG_SET_HALF_PAIR(o->f44, o->f46, cell, 0);
+                                o->f2C = (*PS1_P(u32, STAGE_IDX + 8 + (off)));
+                                o->f30 = func_8003AC24(row->head);
+                            }
+                        }
+                    }
+                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
+                        i = 1;
+                        match = list[1].head == D_8011A758;
+                        off = cell * 12;
+                        for (; i < 4; i += 2) {
+                            row = &list[i];
+                            if (match) {
+                                D_8011A758 = row->head;
+                                (*PS1_P(u32, STAGE_IDX + 8 + (off))) = func_8003AC24(row->key);
+                            }
+                            o = (StgRec *)func_80031734();
+                            if (o != NULL) {
+                                done1 = 1;
+                                o->f00 = 5;
+                                o->f02 = 0x35;
+                                if (i == 1)
+                                    o->f03 = 0;
+                                else
+                                    o->f03 = 2;
+                                o->f0D = row->kind[1];
+                                func_8002F9C4((u8 *)o, (u8 *)o + 0xD); /* PS1-layout: the address of f0D as a byte pointer */
+                                o->f0C = row->kind[0];
+                                STG_SET_HALF_PAIR(o->pos.z, o->pos.w, 0x1000, 0);
+                                o->f1C = 0;
+                                o->f20 = 0x1000;
+                                o->f24 = 0;
+                                o->f28 = 0x1000;
+                                o->f38.x = IDX_TILE_X(off) + row->dx;
+                                o->f38.z = (*PS1_P(u16, STAGE_IDX + 4 + (off))) + row->dz;
+                                o->f38.y = (*PS1_P(u16, STAGE_IDX + 2 + (off)));
+                                RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
+                                STG_SET_HALF_PAIR(o->f44, o->f46, cell, 0);
+                                o->f2C = (*PS1_P(u32, STAGE_IDX + 8 + (off)));
+                                o->f30 = func_8003AC24(row->head);
+                            }
+                        }
+                    }
+                }
             }
         }
     }

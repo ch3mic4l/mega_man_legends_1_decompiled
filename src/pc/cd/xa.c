@@ -214,78 +214,103 @@ void pc_xa_sink_remove(void) {
 
 /* ---- XA into the sound clock (xa.h, "XA into the sound clock") ---- */
 
-static u32 resample_down(u32 rate) {
-    return rate == 37800u ? 6u : rate == 18900u ? 3u : 0u;
-}
+/* psx-spx, CDROM format chapter, "25-point Zigzag Interpolation": Table1..Table7, Index 1..29 (zigzag[X - 1][i - 1]); written
+ * from the document's table, one row here per column there. */
+static const s16 zigzag[PC_XA_ZIGZAG_PHASES][PC_XA_ZIGZAG_TAPS] = {
+    {0, 0, 0, 0, 0, -0x0002, 0x000A, -0x0022, 0x0041, -0x0054, 0x0034, 0x0009, -0x010A, 0x0400, -0x0A78, 0x234C, 0x6794,
+     -0x1780, 0x0BCD, -0x0623, 0x0350, -0x016D, 0x006B, 0x000A, -0x0010, 0x0011, -0x0008, 0x0003, -0x0001},
+    {0, 0, 0, -0x0002, 0, 0x0003, -0x0013, 0x003C, -0x004B, 0x00A2, -0x00E3, 0x0132, -0x0043, -0x0267, 0x0C9D, 0x74BB,
+     -0x11B4, 0x09B8, -0x05BF, 0x0372, -0x01A8, 0x00A6, -0x001B, 0x0005, 0x0006, -0x0008, 0x0003, -0x0001, 0},
+    {0, 0, -0x0001, 0x0003, -0x0002, -0x0005, 0x001F, -0x004A, 0x00B3, -0x0192, 0x02B1, -0x039E, 0x04F8, -0x05A6, 0x7939,
+     -0x05A6, 0x04F8, -0x039E, 0x02B1, -0x0192, 0x00B3, -0x004A, 0x001F, -0x0005, -0x0002, 0x0003, -0x0001, 0, 0},
+    {0, -0x0001, 0x0003, -0x0008, 0x0006, 0x0005, -0x001B, 0x00A6, -0x01A8, 0x0372, -0x05BF, 0x09B8, -0x11B4, 0x74BB, 0x0C9D,
+     -0x0267, -0x0043, 0x0132, -0x00E3, 0x00A2, -0x004B, 0x003C, -0x0013, 0x0003, 0, -0x0002, 0, 0, 0},
+    {-0x0001, 0x0003, -0x0008, 0x0011, -0x0010, 0x000A, 0x006B, -0x016D, 0x0350, -0x0623, 0x0BCD, -0x1780, 0x6794, 0x234C,
+     -0x0A78, 0x0400, -0x010A, 0x0009, 0x0034, -0x0054, 0x0041, -0x0022, 0x000A, -0x0001, 0, 0x0001, 0, 0, 0},
+    {0x0002, -0x0008, 0x0010, -0x0023, 0x002B, 0x001A, -0x00EB, 0x027B, -0x0548, 0x0AFA, -0x16FA, 0x53E0, 0x3C07, -0x1249,
+     0x080E, -0x0347, 0x015B, -0x0044, -0x0017, 0x0046, -0x0023, 0x0011, -0x0005, 0, 0, 0, 0, 0, 0},
+    {-0x0005, 0x0011, -0x0023, 0x0046, -0x0017, -0x0044, 0x015B, -0x0347, 0x080E, -0x1249, 0x3C07, 0x53E0, -0x16FA, 0x0AFA,
+     -0x0548, 0x027B, -0x00EB, 0x001A, 0x002B, -0x0023, 0x0010, -0x0008, 0x0002, 0, 0, 0, 0, 0, 0},
+};
 
 void pc_xa_resampler_reset(PcXaResampler *r) {
-    r->rate = 0;
+    memset(r->ring, 0, sizeof(r->ring));
+    r->p = 0;
+    r->sixstep = 6;
     r->in = 0;
     r->out = 0;
-    r->prev[0] = 0;
-    r->prev[1] = 0;
+    r->n = 0;
 }
 
-static s16 lerp_round(s32 a, s32 b, u32 f) {
-    s32 num = a * (s32)(PC_XA_RESAMPLE_UP - f) + b * (s32)f;
-    s32 half = (s32)(PC_XA_RESAMPLE_UP / 2u);
+/* ZigZagInterpolate(p, TableX) on one ring */
+static s16 zigzag_interpolate(const s16 *ring, u32 p, const s16 *table) {
+    s32 sum = 0;
+    u32 i;
 
-    return (s16)(num >= 0 ? (num + half) / (s32)PC_XA_RESAMPLE_UP : -((-num + half) / (s32)PC_XA_RESAMPLE_UP));
+    for (i = 1; i <= PC_XA_ZIGZAG_TAPS; i++) {
+        sum += asr((s32)ring[(p - i) & (PC_XA_ZIGZAG_RING - 1u)] * table[i - 1u], 15);
+    }
+    return (s16)clamp16(sum);
 }
 
-u32 pc_xa_resample(PcXaResampler *r, const s16 *stereo, u32 frames, u32 rate, PcXaEmitFn emit, void *user) {
-    u32 down = resample_down(rate);
-    uint64_t base;
-    uint64_t total;
-    u32 made = 0;
-    u32 n = 0;
+/* Output37800Hz for one frame (left, right); emits when the buffer fills */
+static void output_37800(PcXaResampler *r, s16 l, s16 rt, PcXaEmitFn emit, void *user) {
+    u32 j;
 
-    if (down == 0 || frames == 0) {
+    r->ring[0][r->p & (PC_XA_ZIGZAG_RING - 1u)] = l;
+    r->ring[1][r->p & (PC_XA_ZIGZAG_RING - 1u)] = rt;
+    r->p++;
+    if (--r->sixstep != 0) {
+        return;
+    }
+    r->sixstep = 6;
+    for (j = 0; j < PC_XA_ZIGZAG_PHASES; j++) {
+        r->buf[r->n * 2u] = zigzag_interpolate(r->ring[0], r->p, zigzag[j]);
+        r->buf[r->n * 2u + 1u] = zigzag_interpolate(r->ring[1], r->p, zigzag[j]);
+        r->out++;
+        if (++r->n == PC_XA_RESAMPLE_CHUNK) {
+            emit(r->buf, r->n, user);
+            r->n = 0;
+        }
+    }
+}
+
+u32 pc_xa_resample(PcXaResampler *r, const s16 *in, int channels, u32 frames, u32 rate, PcXaEmitFn emit, void *user) {
+    uint64_t before = r->out;
+    u32 repeat = rate == 37800u ? 1u : rate == 18900u ? 2u : 0u;
+    u32 k;
+
+    if (repeat == 0 || (channels != 1 && channels != 2) || frames == 0) {
         return 0;
     }
-    if (rate != r->rate) {
-        r->rate = rate;
-        r->in = 0;
-        r->out = 0;
-    }
-    base = r->in;
-    total = (base + frames) * PC_XA_RESAMPLE_UP / down;
-    while (r->out < total) {
-        /* output frame m = r->out sits at input time q / U - 1, q = (m + 1) * D: between input frames i and i + 1 */
-        uint64_t q = (r->out + 1u) * down;
-        uint64_t i1 = q / PC_XA_RESAMPLE_UP;   /* i + 1 */
-        u32 f = (u32)(q % PC_XA_RESAMPLE_UP);
-        int c;
+    r->n = 0;
+    for (k = 0; k < frames; k++) {
+        s16 l = in[k * (u32)channels];
+        s16 rt = channels == 2 ? in[k * 2u + 1u] : l;    /* mono into both rings */
+        u32 t;
 
-        for (c = 0; c < 2; c++) {
-            s32 a = i1 == base ? r->prev[c] : stereo[(i1 - 1u - base) * 2u + (u32)c];
-            s32 b = f != 0 ? stereo[(i1 - base) * 2u + (u32)c] : 0;
-
-            r->buf[n * 2u + (u32)c] = lerp_round(a, b, f);
-        }
-        r->out++;
-        n++;
-        if (n == PC_XA_RESAMPLE_CHUNK) {
-            emit(r->buf, n, user);
-            made += n;
-            n = 0;
+        for (t = 0; t < repeat; t++) {
+            output_37800(r, l, rt, emit, user);
         }
     }
-    if (n > 0) {
-        emit(r->buf, n, user);
-        made += n;
+    if (r->n > 0) {
+        emit(r->buf, r->n, user);
+        r->n = 0;
     }
-    r->in = base + frames;
-    r->prev[0] = stereo[(frames - 1u) * 2u];
-    r->prev[1] = stereo[(frames - 1u) * 2u + 1u];
-    return made;
+    r->in += frames;
+    return (u32)(r->out - before);
 }
 
-static void emit_to_sound(const s16 *lr, u32 frames, void *user) {
+/* CdMix at 44,100 Hz, in place (pc_xa_mix reads each frame before it writes it), then the sound sink */
+static void emit_to_sound(s16 *lr, u32 frames, void *user) {
+    CdlATV vol;
+
     (void)user;
+    pc_cd_get_mix(&vol);
+    pc_xa_mix(&vol, lr, 2, frames, lr);
     pc_sound_cd_input(lr, frames);
 }
 
-void pc_xa_to_sound(const s16 *stereo, u32 frames, u32 rate, void *user) {
-    pc_xa_resample((PcXaResampler *)user, stereo, frames, rate, emit_to_sound, NULL);
+void pc_xa_to_sound(const s16 *samples, int channels, u32 frames, u32 rate, void *user) {
+    pc_xa_resample((PcXaResampler *)user, samples, channels, frames, rate, emit_to_sound, NULL);
 }

@@ -1,0 +1,69 @@
+"""tools/branchclash.py: the section-level skip rule check, on a throwaway repository."""
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+import branchclash  # noqa: E402
+
+
+def run(repo, *args):
+    subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
+
+
+def write(repo, path, text):
+    p = repo / path
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text)
+
+
+def make_repo(tmp_path):
+    repo = tmp_path / "r"
+    repo.mkdir()
+    run(repo, "init", "-q", "-b", "master")
+    run(repo, "config", "user.email", "t@example.invalid")
+    run(repo, "config", "user.name", "t")
+    write(repo, "src/a.c", "".join(f"line {i}\n" for i in range(40)))
+    write(repo, "docs/naming.md", "row 0\n")
+    run(repo, "add", "-A")
+    run(repo, "commit", "-q", "-m", "base")
+    return repo
+
+
+def commit_edit(repo, branch, path, old, new, start=None):
+    run(repo, "checkout", "-q", "-B", branch, *( [start] if start else [] ))
+    p = repo / path
+    p.write_text(p.read_text().replace(old, new))
+    run(repo, "commit", "-q", "-am", f"{branch} edit")
+
+
+def test_different_sections_of_one_file_are_ok(tmp_path, capsys):
+    repo = make_repo(tmp_path)
+    commit_edit(repo, "other", "src/a.c", "line 2\n", "other 2\n", "master")
+    commit_edit(repo, "mine", "src/a.c", "line 30\n", "mine 30\n", "master")
+    assert branchclash.main(["--repo", str(repo), "--branches", "master,other"]) == 0
+    assert capsys.readouterr().out.splitlines()[-1].startswith("branchclash: OK")
+
+
+def test_same_section_is_a_conflict(tmp_path, capsys):
+    repo = make_repo(tmp_path)
+    commit_edit(repo, "other", "src/a.c", "line 2\n", "other 2\n", "master")
+    commit_edit(repo, "mine", "src/a.c", "line 2\n", "mine 2\n", "master")
+    assert branchclash.main(["--repo", str(repo), "--branches", "master,other"]) == 1
+    assert capsys.readouterr().out.splitlines()[-1] == "branchclash: CONFLICT src/a.c with other"
+
+
+def test_a_docs_conflict_is_listed_but_not_counted(tmp_path, capsys):
+    repo = make_repo(tmp_path)
+    commit_edit(repo, "other", "docs/naming.md", "row 0\n", "row 0\nother row\n", "master")
+    commit_edit(repo, "mine", "docs/naming.md", "row 0\n", "row 0\nmy row\n", "master")
+    assert branchclash.main(["--repo", str(repo), "--branches", "other"]) == 0
+    out = capsys.readouterr().out
+    assert "not counted: docs/naming.md" in out
+
+
+def test_a_missing_branch_is_ignored(tmp_path, capsys):
+    repo = make_repo(tmp_path)
+    commit_edit(repo, "mine", "src/a.c", "line 2\n", "mine 2\n", "master")
+    assert branchclash.main(["--repo", str(repo), "--branches", "nosuch"]) == 0
+    assert "nosuch: no such branch, ignored" in capsys.readouterr().out

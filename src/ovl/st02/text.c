@@ -1330,11 +1330,11 @@ void func_80102040(StgRec *rec) {
 /* f44 = 0xFF9C0000, f48 = 0xF4000000, f4C = 0x01000000, f0C = -0x4C, state++. */
 /* Proposed: Stg_scene_init_actor_drift. */
 void func_80102080(StgRec *r) {
-    *(u32 *)&r->f44 = 0xFF9C0000;
-    *(u32 *)&r->f48 = 0xF4000000;
-    *(u32 *)&r->f4C = 0x01000000;
+    STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0xff9c);
+    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0xf400);
+    STG_SET_HALF_PAIR(r->f4C, r->f4E, 0, 0x100);
     r->f0C = -0x4C;
-    r->state = (u8)(r->state + 1);
+    r->state = r->state + 1;
 }
 
 /* Adds to the StgMove fields as doubles: fix.x += -233016.888918016, ang.x += 36408.88918016, ang.y += 279620.26622976,
@@ -1438,9 +1438,9 @@ void func_80102338(StgRec *rec) {
 /* f48 = 0x04000000, f4C = 0xFF000000, f44 = 0, f0C = 1, state++. */
 /* Proposed: Stg_scene_init_actor_spin. */
 void func_80102394(StgRec *rec) {
-    *(u32 *)&rec->f48 = 0x04000000; /* PS1-layout */
-    *(u32 *)&rec->f4C = (u32)-0x1000000; /* PS1-layout */
-    *(u32 *)&rec->f44 = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0x400);
+    STG_SET_HALF_PAIR(rec->f4C, rec->f4E, 0, 0xff00);
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
     rec->f0C = 1;
     rec->state = rec->state + 1;
 }
@@ -1500,9 +1500,9 @@ void Stg_scene_step_spinning_actor(StgRec *rec) {
 /* f44 = 0, f48 = 0x08000000, f4C = 0, f0C = 0, state++. */
 /* Proposed: Stg_scene_init_actor_ascent. */
 void func_80102514(StgRec *rec) {
-    *(u32 *)&rec->f44 = 0; /* PS1-layout */
-    *(u32 *)&rec->f48 = 0x08000000; /* PS1-layout */
-    *(u32 *)&rec->f4C = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0x800);
+    STG_SET_HALF_PAIR(rec->f4C, rec->f4E, 0, 0);
     rec->f0C = 0;
     rec->state = rec->state + 1;
 }
@@ -1774,22 +1774,21 @@ void func_80102C44(StgRec *rec) {
 extern u8 D_80107644[];
 extern u8 D_80107688[];
 
-/* func_8002F9C4(arg0, NULL), func_800322A8(arg0, 0x10, 0), f158 = 0x02000200, the word at 0x15C = 0x42100200, D_8010A608 = D_80107644,
- * D_8010A60C = D_80107688 (both as PS1 addresses), f56 = 0x800, f08++. */
-#ifdef NON_MATCHING
+/* Init handler of a st02 scene object: calls func_8002F9C4 and func_800322A8(rec, 0x10, 0), sets scale 0x200 on each axis and
+ * colour 0x4210, points the cursors D_8010A608 / D_8010A60C at the tables D_80107644 / D_80107688, sets the y angle f56 = 0x800 and
+ * advances f08. Object kind unknown, so func_ stays. */
 void func_80102D54(StgRec *rec) {
+    StgScale *scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
+
     func_8002F9C4((u8 *)rec, NULL);
     func_800322A8((u8 *)rec, 0x10, 0);
-    *(u32 *)((u8 *)rec + 0x158) = 0x02000200; /* PS1-layout: f158 through a byte offset (the field store moves: 6 differing lines) */
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
+    STG_SET_HALF_PAIR(scale->x, scale->y, 0x200, 0x200);
+    STG_SET_HALF_PAIR(scale->z, scale->colour, 0x200, 0x4210);
     D_8010A608 = PS1_A(D_80107644);
     D_8010A60C = PS1_A(D_80107688);
     rec->f56 = 0x800;
-    rec->f08 = rec->f08 + 1;
+    rec->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80102D54);
-#endif
 
 /* func_800322A8(rec, 0x10, 0), f0B = 0, state++. */
 /* Proposed: Stg_scene_start_animation_10. */
@@ -2091,22 +2090,36 @@ void func_801035F4(StgRec *rec) {
 extern StgTrig D_80107868[]; /* the two scene-trigger tables func_801035F4 walks (6-byte entries, 0xFF-terminated) */
 extern StgTrig D_801078D0[];
 typedef void RegisterFn3(u8 *, u8 *, s32); /* func_8002F9C4 as func_80103704 calls it, with a third argument */
+/* Two bytes inside StgRec's pad115 that func_80103704 sets to -1 at init (PS1-layout: the view starts at record +0x140). */
+typedef struct {
+    u8 pad0[3];
+    s8 f143; /* 0x143 */
+    u8 pad4[3];
+    s8 f147; /* 0x147 */
+} St02Bytes140;
+PS1_LAYOUT(St02Bytes140, 0x8);
 
 /* Init step of the record (func_80103D18 runs it while the state byte +8 is 0): takes its stage-bank entry (func_8002F9C4, no key), sets the
  * words +0x158 and +0x15C, the bytes +0x143 and +0x147 to -1, rewinds both trigger cursors of func_801035F4 and steps the state. */
 #ifdef NON_MATCHING
 void func_80103704(StgRec *h) {
+    StgScale *scale = (StgScale *)((u8 *)h + 0x158); /* PS1-layout */
+    St02Bytes140 *bytes = (St02Bytes140 *)((u8 *)h + 0x140); /* PS1-layout */
+
     /* The original passes a third argument (a2 = 0) that func_8002F9C4 ignores. The PS1 build keeps that call for the match (through a
-     * three-parameter type); the PC build makes the compatible two-argument call through the shared hook, as func_80103F08 does. */
+     * three-parameter type); the PC build makes the compatible two-argument call through the shared hook, as func_80103F08 does.
+     * Open question (m7-retry25d): an extra argument through a cast function type is not covered by the rulings (11-02 refused one
+     * through an unprototyped declaration); the plain two-argument call is 4 lines short (128 vs 132 B), so the function stays
+     * FUNCTIONAL; with this call it MATCHES. */
 #ifdef VERSION_PC
     PC_HOOK(stage_entry_register, h);
 #else
     PS1_FN(RegisterFn3, PS1_FN_ADDR(func_8002F9C4))((u8 *)h, NULL, 0);
 #endif
-    *(u32 *)((u8 *)h + 0x158) = 0x02000200; /* PS1-layout: f158 through a byte offset: the field store (h->f158) moves after the cursor stores, 6 differing lines, 132 -> 128 B */
-    STG_SET_SCALEZ_COLOUR(h, 0x200, 0x4210);
-    *(s8 *)((u8 *)h + 0x147) = -1; /* PS1-layout: a byte of pad115 */
-    *(s8 *)((u8 *)h + 0x143) = -1; /* PS1-layout: a byte of pad115 */
+    STG_SET_HALF_PAIR(scale->x, scale->y, 0x200, 0x200);
+    STG_SET_HALF_PAIR(scale->z, scale->colour, 0x200, 0x4210);
+    bytes->f147 = -1;
+    bytes->f143 = -1;
     D_8010A620 = PS1_A(D_80107868);
     D_8010A624 = PS1_A(D_801078D0);
     h->f08 += 1;

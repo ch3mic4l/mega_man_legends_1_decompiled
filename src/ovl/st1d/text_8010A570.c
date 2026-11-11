@@ -295,8 +295,8 @@ void func_8010AD08(ObjHdr *h) {
     rec->f56 = (func_80031198((SVECTOR *)(func_80036294(rec->f0C) + 0x14), (SVECTOR *)&rec->pos) + 0x800) & 0xFFF;  /* PS1-layout: the target object's position at +0x14 */
     PS1_FN(StgFnU8, D_80114D50[rec->f08])((u8 *)rec);
     *(u32 *)&rec->f320 = 0;
-    *(u32 *)((u8 *)rec + 0x328) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x330) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f328, rec->f32A, 0, 0);
+    STG_SET_HALF_PAIR(rec->f330, rec->f332, 0, 0);
     rec->f338 = 0;
 }
 
@@ -676,9 +676,9 @@ void func_8010B988(StgRec *actor) {
     *(u32 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
     *(u32 *)((u8 *)actor + 0x354) = 0; /* PS1-layout */
     if (!(actor->f03 & 0xF0)) {
-        *(s8 *)((u8 *)actor + 0x3B4) = 0x28; /* PS1-layout */
+        actor->f3B4 = 0x28;
     } else {
-        *(s8 *)((u8 *)actor + 0x3B4) = 8; /* PS1-layout */
+        actor->f3B4 = 8;
     }
     *(s16 *)(group + 0x66) = 0; /* PS1-layout */
     tmr->f0 = 0;
@@ -821,13 +821,13 @@ void func_8010BE74(StgRec *rec) {
  * byte at +0x3B4 is set, sets mask 0x20 there, f09 = 2, f0B = 0 and f1D8 = 0. */
 void func_8010BE94(StgRec *rec) {
     u8 *s2 = (u8 *)rec + 0x348; /* PS1-layout */
-    s16 t;
+    s16 t; /* NEEDED: s16: as s32, 17 differing lines, size 400 -> 396 B */
     u32 k;
-    u8 st;
-    u8 flags;
+    u32 st;
+    u32 flags;
     s16 *tmr = &rec->f1D8; /* the stores of 0x78 and 0 go through this pointer, the other accesses name the field: matching form */
 
-    if (*((u8 *)rec + 0x3B4) /* PS1-layout */ & 0x20) {
+    if (rec->f3B4 & 0x20) {
         t = rec->f1D8;
         if (t == 0) {
             k = rec->f3B2 & 0xF;
@@ -861,9 +861,9 @@ void func_8010BE94(StgRec *rec) {
             func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
         }
     }
-    flags = s2[0x6C]; /* PS1-layout: record +0x3B4: the unnamed bytes at 0x3B4 (pad3B4) */
+    flags = s2[0x6C]; /* PS1-layout: f3B4 (+0x3B4) through s2, the record + 0x348 the asm keeps in its own register */
     if (flags & 0x10) {
-        s2[0x6C] = flags | 0x20; /* PS1-layout: record +0x3B4: the unnamed bytes at 0x3B4 (pad3B4) */
+        s2[0x6C] = flags | 0x20; /* PS1-layout: f3B4 (+0x3B4) through s2, the record + 0x348 the asm keeps in its own register */
         rec->f09 = 2;
         rec->f0B = 0;
         *tmr = 0;
@@ -912,7 +912,7 @@ void func_8010C070(StgRec *rec) {
     u8 f; /* kept u8: u32 or s32 gives 1 differing line */
     s32 id;
 
-    if ((*((u8 *)rec + 0x3B4) /* PS1-layout */ & 0x10) || rec->f0B != 0) {
+    if ((rec->f3B4 & 0x10) || rec->f0B != 0) {
         if (rec->f0B < 2U) {
             rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56 & 0xFFF, 0x20)) & 0xFFF;
         }
@@ -1150,7 +1150,7 @@ void func_8010C718(StgRec *r) {
     s32 turn_step;
     u8 *flags;
 
-    flags = (u8 *)r + 0x3B4; /* PS1-layout */
+    flags = &r->f3B4;
     turn_step = func_80031BEC((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)D_800B51C4, r->f56 & 0xFFF, 0x20);
     r->f56 = (r->f56 + turn_step) & 0xFFF;
     if (*flags & 0x10) {
@@ -1173,10 +1173,10 @@ void func_8010C718(StgRec *r) {
 void func_8010C7B0(StgRec *r) {
     u8 *flags;
 
-    flags = (u8 *)r + 0x3B4; /* PS1-layout */
+    flags = &r->f3B4;
     if ((r->fA7 == -1) || (r->state == 1)) {
         r->state = 1;
-        *flags = (u8) (*flags & 0xFB);
+        *flags = *flags & 0xFB;
         if (r->fAD != 1) {
             r->fAC = 1;
             r->fAD = 1;
@@ -1185,7 +1185,7 @@ void func_8010C7B0(StgRec *r) {
         r->f09 = 2;
         r->f0B = 0;
         r->f1D8 = 0;
-        *flags = (u8) (*flags | 0x20);
+        *flags = *flags | 0x20;
     }
 }
 

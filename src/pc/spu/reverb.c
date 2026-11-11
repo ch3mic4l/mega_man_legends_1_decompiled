@@ -83,8 +83,11 @@ static const int16_t fir[FIR_TAPS] = {
 };
 
 typedef struct ReverbState {
-    PcSpuReverb cfg;
-    const ReverbPreset *preset;             /* NULL: mode 0 or an unknown type, the unit does nothing */
+    PcSpuReverb cfg;                        /* vol_l/vol_r = vLOUT/vROUT, on_mask = EON, enable = SPUCNT bit 7 */
+    int active;                             /* 0: no work area yet (reset), or a type without a preset given to pc_spu_reverb_set */
+    u16 reg[R_COUNT];                       /* the 32 registers 1F801DC0h..1F801DFEh as written */
+    u16 mbase;                              /* the mBASE register (8-byte units) */
+    u16 spucnt;                             /* SPUCNT as last written through pc_spu_reverb_reg_write (only bit 7 is the unit's) */
     u32 base;                               /* mBASE in bytes */
     u32 cur;                                /* BufferAddress in bytes */
     u32 frame;                              /* 44,100 Hz frames since reset: even = left, odd = right */
@@ -95,6 +98,7 @@ typedef struct ReverbState {
 NATIVE_ONLY(ReverbState);
 
 static ReverbState rv;
+static PcSpuRegObserver reg_observer;       /* kept across pc_spu_reverb_reset, like the key observer */
 
 static s32 clamp16(int64_t x) {
     return x < S16_MIN ? S16_MIN : x > S16_MAX ? S16_MAX : (s32)x;
@@ -106,7 +110,7 @@ static int64_t vmul(int64_t a, s32 b) {
 }
 
 static s32 reg_vol(int r) {
-    return (s32)(int16_t)rv.preset->reg[r];
+    return (s32)(int16_t)rv.reg[r];
 }
 
 /* [P] A byte offset from BufferAddress, wrapped within mBASE..7FFFEh. */
@@ -129,7 +133,15 @@ static void wr(int64_t offset, int64_t value) {
 }
 
 static int64_t reg_off(int r) {
-    return (int64_t)rv.preset->reg[r] * ADDR_UNIT;
+    return (int64_t)rv.reg[r] * ADDR_UNIT;
+}
+
+/* The IIR write of SAME and DIFF. [P] the formula (in + [d]*vWALL - [m-2])*vIIR + [m-2]; [R] its rounding (D9 S20, recording R3:
+ * psx-spx gives none): the product with vIIR and the one with 8000h - vIIR are floored apart, (in + [d]*vWALL)*vIIR + [m-2]*(8000h
+ * - vIIR). Every SAME/DIFF pair of R3's newest steps (324) fits this form; one floor over the difference fits 209
+ * (docs/sound-d9-reverb.md, "Work area: native against R3"). */
+static int64_t iir(int64_t in, s32 wall_src, s32 prev, s32 viir, s32 vwall) {
+    return vmul(in + vmul(wall_src, vwall), viir) + vmul(prev, 0x8000 - viir);
 }
 
 /* One channel's 22,050 Hz step, c = 0 left, 1 right: the formula's expressions, the memory accesses in the order of "Reverb
@@ -143,10 +155,10 @@ static s32 step(int c, s32 input) {
     s32 diff_prev, comb1, comb2, comb3, comb4, apf1, apf2;
     int64_t lout, stage;
 
-    wr(reg_off(R_MSAME + c), vmul(in + vmul(dsame, vwall) - same_prev, viir) + same_prev);
+    wr(reg_off(R_MSAME + c), iir(in, dsame, same_prev, viir, vwall));
     diff_prev = rd(reg_off(R_MDIFF + c) - 2);
     comb1 = rd(reg_off(R_MCOMB1 + c));
-    wr(reg_off(R_MDIFF + c), vmul(in + vmul(ddiff, vwall) - diff_prev, viir) + diff_prev);
+    wr(reg_off(R_MDIFF + c), iir(in, ddiff, diff_prev, viir, vwall));
     comb2 = rd(reg_off(R_MCOMB2 + c));
     comb3 = rd(reg_off(R_MCOMB3 + c));
     comb4 = rd(reg_off(R_MCOMB4 + c));
@@ -187,12 +199,82 @@ void pc_spu_reverb_set(const PcSpuReverb *p) {
     rv.cfg.on_mask &= (1u << PC_SPU_VOICES) - 1;
     if (rv.cfg.mode != old_mode) {
         /* [A] type 0 and an unknown type: no processing (psx-spx's "Reverb off" example is silent in a 16-byte dummy area). */
-        rv.preset = rv.cfg.mode < PC_SPU_REVERB_MODES && presets[rv.cfg.mode].size != 0 ? &presets[rv.cfg.mode] : NULL;
-        if (rv.preset != NULL) {
-            rv.base = PC_SPU_RAM_SIZE - rv.preset->size;
+        const ReverbPreset *preset = rv.cfg.mode < PC_SPU_REVERB_MODES && presets[rv.cfg.mode].size != 0 ? &presets[rv.cfg.mode]
+                                                                                                         : NULL;
+
+        rv.active = preset != NULL;
+        if (preset != NULL) {
+            memcpy(rv.reg, preset->reg, sizeof(rv.reg));
+            rv.base = PC_SPU_RAM_SIZE - preset->size;
+            rv.mbase = (u16)(rv.base / ADDR_UNIT);
             rv.cur = rv.base;                   /* [P] writing mBASE also sets the buffer address */
         }
     }
+}
+
+int pc_spu_reverb_preset(u32 type, u16 *regs, u16 *mbase) {
+    if (type >= PC_SPU_REVERB_MODES || presets[type].size == 0) {
+        return -1;
+    }
+    memcpy(regs, presets[type].reg, sizeof(presets[type].reg));
+    *mbase = (u16)((PC_SPU_RAM_SIZE - presets[type].size) / ADDR_UNIT);
+    return 0;
+}
+
+void pc_spu_observe_reverb_regs(PcSpuRegObserver observer) {
+    reg_observer = observer;
+}
+
+/* D9 S20: the library's stores, as the port sees them. [P] the register map; [P] an mBASE write sets the buffer address too; the
+ * unit then runs on the registers as written, whatever they hold (psx-spx: the hardware has no reverb off; a silent setting is
+ * zero volumes in a small dummy area, which is what the library's type 0 writes, R1). */
+void pc_spu_reverb_reg_write(u32 reg, u16 value) {
+    if (reg_observer) {
+        reg_observer(reg, value);
+    }
+    switch (reg) {
+    case PC_SPU_REG_VLOUT: rv.cfg.vol_l = (int16_t)value; break;
+    case PC_SPU_REG_VROUT: rv.cfg.vol_r = (int16_t)value; break;
+    case PC_SPU_REG_EON_LO: rv.cfg.on_mask = (rv.cfg.on_mask & ~0xFFFFu) | value; break;
+    case PC_SPU_REG_EON_HI: rv.cfg.on_mask = (rv.cfg.on_mask & 0xFFFFu) | ((u32)value << 16 & ((1u << PC_SPU_VOICES) - 1)); break;
+    case PC_SPU_REG_MBASE:
+        rv.mbase = value;
+        rv.base = (u32)value * ADDR_UNIT;
+        rv.cur = rv.base;
+        rv.active = 1;
+        break;
+    case PC_SPU_REG_SPUCNT:
+        rv.spucnt = value;
+        rv.cfg.enable = value >> 7 & 1u;
+        break;
+    default:
+        if (reg >= PC_SPU_REG_REVERB && reg < PC_SPU_REG_REVERB + 2u * R_COUNT && (reg & 1u) == 0) {
+            rv.reg[(reg - PC_SPU_REG_REVERB) / 2u] = value;
+        }
+        break;
+    }
+}
+
+u16 pc_spu_reverb_reg_read(u32 reg) {
+    switch (reg) {
+    case PC_SPU_REG_VLOUT: return (u16)rv.cfg.vol_l;
+    case PC_SPU_REG_VROUT: return (u16)rv.cfg.vol_r;
+    case PC_SPU_REG_EON_LO: return (u16)rv.cfg.on_mask;
+    case PC_SPU_REG_EON_HI: return (u16)(rv.cfg.on_mask >> 16);
+    case PC_SPU_REG_MBASE: return rv.mbase;
+    case PC_SPU_REG_SPUCNT: return (u16)((rv.spucnt & ~0x80u) | (rv.cfg.enable ? 0x80u : 0u));
+    default:
+        if (reg >= PC_SPU_REG_REVERB && reg < PC_SPU_REG_REVERB + 2u * R_COUNT && (reg & 1u) == 0) {
+            return rv.reg[(reg - PC_SPU_REG_REVERB) / 2u];
+        }
+        return 0;
+    }
+}
+
+void pc_spu_reverb_position(u32 *base, u32 *cur, u32 *frame) {
+    *base = rv.base;
+    *cur = rv.cur;
+    *frame = rv.frame;
 }
 
 PcSpuReverb pc_spu_reverb_get(void) {
@@ -211,7 +293,7 @@ void pc_spu_reverb_voice(int v, int on) {
 }
 
 int pc_spu_reverb_active(void) {
-    return rv.preset != NULL;
+    return rv.active;
 }
 
 /* [P] one 44,100 Hz cycle for the left calculation, the next for the right; the buffer address moves after the pair.
@@ -222,7 +304,7 @@ void pc_spu_reverb_frame(s32 in_l, s32 in_r, s32 *wet) {
     s32 made;
 
     wet[0] = wet[1] = 0;
-    if (rv.preset == NULL) {
+    if (!rv.active) {
         return;
     }
     rv.pos = (rv.pos + 1) % FIR_TAPS;

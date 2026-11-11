@@ -464,13 +464,17 @@ void func_801009A0(StgRec *r) {
 extern u8 D_801023C8[];
 extern u8 D_80102418[];
 
-/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the flag words at +0x158 and +0x15C, points the two
- * schedule cursors at their tables, sets the 24 brightness halfwords to 0x4210 and steps to the next state (f08). */
-/* Proposed Stg_init_vertex_schedule_and_brightness: initializes the slot-5 schedule cursors and fills
- * 24 brightness halfwords with 0x4210. Functest st18_func_80100AE8.c.
- */
-/* FUNCTIONAL: the original clears f0E and f0F with one sh (two sb from the field stores; cast halfword stores refused 2026-11-04), and its loop writes 24 brightness halfwords at +0x186 + 8 * i, past the 11 typed f180 vectors. */
-#ifdef NON_MATCHING
+/* This file's vertex records as their init handler uses them (PS1-layout, partial): 24 eight-byte vectors from +0x180, where
+ * StgRec f180 types the first 11; the pad halfword of each is a brightness. */
+typedef struct {
+    u8 pad000[0x180];
+    SVECTOR f180[24]; /* 0x180 */
+} StgVertexRec;
+PS1_LAYOUT(StgVertexRec, 0x240);
+
+/* Init handler: clears the record's scratch state (func_8002F9C4), sets the scale (0x200), points the slot-5 schedule cursors
+ * at their tables, sets the 24 vertex brightness halfwords to 0x4210, clears f0E/f0F and advances f08. Proposed name
+ * Stg_init_vertex_schedule_and_brightness, not applied: the handler table's owner is not read yet. */
 void func_80100AE8(StgRec *r) {
     s32 i;
 
@@ -484,16 +488,12 @@ void func_80100AE8(StgRec *r) {
          * (11-01 named-constant ruling, as st15 func_80101DF8). Not const: const folds it into the loop and breaks the match. */
         u32 bright = 0x4210;
         for (i = 0x17; i >= 0; i--) {
-            *(u16 *)((u8 *)r + 0x186 + i * 8) = bright; /* PS1-layout */
+            ((StgVertexRec *)r)->f180[i].pad = bright; /* PS1-layout */
         }
     }
-    r->f0E = 0;
-    r->f0F = 0;
+    STG_SET_BYTE_PAIR(r->f0E, r->f0F, 0, 0);
     r->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80100AE8);
-#endif
 
 /* When state is 0, calls func_800322A8(rec, 0x10, 0) and adds 1 to state. */
 /* Proposed Stg_start_animation_10: selects animation 0x10 through func_800322A8 once at state zero,
@@ -769,7 +769,7 @@ void func_801010FC(StgRec *rec) {
         }
         break;
     }
-    if ((s8) rec->pad115[0x36] != -1) {
+    if (rec->f14B != -1) {
         if ((s8) rec->f0F == 0) {
             brightened = rec->f0E + 1;
             rec->f0E = brightened;
@@ -902,20 +902,20 @@ void func_801014FC(StgRec *r) {
 
 extern u8 D_80102688[], D_801026DC[];
 
-/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the two flag words at +0x158 and +0x15C, points the stage's two schedule cursors (Stg_vertex6_schedule_10 and Stg_vertex6_schedule_12) at their first entries and steps to the next state (f08). */
-/* FUNCTIONAL: with the plain f158 field store the compiler schedules it after the two cursor stores; the original stores it before them, as with the cast word store (refused 2026-11-04). */
-#ifdef NON_MATCHING
+/* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour
+ * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (Stg_vertex6_schedule_10 / _12)
+ * at their first entries and advances f08. Name kept: reached through a handler table not read yet. */
 void func_80101644(StgRec *rec) {
+    StgScale *scale;
+
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
+    scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
+    STG_SET_HALF_PAIR(scale->x, scale->y, 0x200, 0x200);
+    STG_SET_HALF_PAIR(scale->z, scale->colour, 0x200, 0x4210);
     Stg_vertex6_schedule_10 = PS1_A(D_80102688);
     Stg_vertex6_schedule_12 = PS1_A(D_801026DC);
     rec->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101644);
-#endif
 
 /* When state is 0, calls func_800322A8(rec, 1, 0) and adds 1 to state. */
 /* Proposed Stg_start_animation_1: selects animation 0x1 through func_800322A8 once at state zero, then
@@ -1040,41 +1040,28 @@ void func_801019CC(StgRec *r) {
 /* Empty: the body does nothing. */
 void func_80101A38(StgRec *r) {}
 
-/* Switch on state (read once as a byte). Case 0 adds 1 to state, builds a halfword triple from
- * the halfwords at +0x1E and +0x26 (middle entry 0) and calls StgFx_spawn_type_0E(position, 0x1F4, 0).
- * Case 1 adds 0xFFFF0000 to f20, case 2 adds 0xFFFE0000. */
-#ifdef NON_MATCHING
-void func_80101A40(StgRec *r) {
+/* Switch on state. Case 0 advances state and calls StgFx_spawn_type_0E with the triple (fix.x >> 16, 0, fix.z >> 16), 0x1F4
+ * and 0; case 1 lowers fix.y (f20) by 1.0 (16.16), case 2 by 2.0. What the effect is, is not known, so the name stays. */
+void func_80101A40(StgRec *rec) {
     s16 position[4];
-    s32 x;
-    s32 z;
-    u8 state_byte; /* narrow byte local: a u32/s32 local changes 14 lines and shrinks the function from 164 to 156 bytes (the state is read once, state_byte + 1 is stored back) */
-    s32 state;
 
-    state_byte = r->state;
-    state = state_byte;
-    switch (state) {
+    switch (rec->state) {
     case 0:
-        r->state = state_byte + 1;
-        /* device: carry temp across a store, refused 2026-11-02 */
-        x = *(s16 *)((u8 *)r + 0x1E); /* PS1-layout; an s32 temp makes the load sign-extending (lh), the direct s16 copy gives lhu */
+        rec->state++;
+        /* Carry Q1 (2026-11-11): read rec before the may-alias position store. */
+        position[0] = ((StgMove *)rec)->fix.x >> 16;
         position[1] = 0;
-        position[0] = x;
-        z = *(s16 *)((u8 *)r + 0x26); /* PS1-layout */
-        position[2] = z;
+        position[2] = ((StgMove *)rec)->fix.z >> 16;
         StgFx_spawn_type_0E((u16 *)position, 0x1F4, 0);
         break;
     case 1:
-        r->f20 += 0xFFFF0000;
+        rec->f20 += 0xFFFF0000;
         break;
     case 2:
-        r->f20 += 0xFFFE0000;
+        rec->f20 += 0xFFFE0000;
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101A40);
-#endif
 
 s32 rsin(s32);
 /* When state is 0, clears f0C and adds 1 to state and returns. Otherwise increments the byte f0C

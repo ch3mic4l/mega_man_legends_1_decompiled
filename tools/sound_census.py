@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Read-only US sound census: print metadata and resource names, never payload bytes.
 
-Run from the repository: .venv/bin/python tools/sound_census.py
-Requires the local make-extract output; does not extract, build or write any files.
+Run from the repository: .venv/bin/python tools/sound_census.py [--check | --join]
+Requires the local make-extract output; does not extract, build or write any files. `--join` prints the census join list
+that `pc_sndtest --census` reads (D9 S16, `make pc-sndcensus`): extents, counts and resource names only.
 """
 
 from collections import Counter
@@ -44,8 +45,10 @@ def tally(counts):
     return ",".join(f"{key}:{counts[key]}" for key in sorted(counts)) or "none"
 
 
-def score(data, start, end):
-    """Walk one public-format score; retain counts and CC99 marker ticks only."""
+def score(data, start, end, trace=None):
+    """Walk one public-format score; retain counts and CC99 marker ticks only.
+
+    With a list as `trace`, also append one (tick, status, args) tuple per event, EOT as (tick, 255, (47,)): numbers only."""
     pos, running, ticks, peak = start, None, 0, 0
     events, controls, bends, active = Counter(), Counter(), Counter(), set()
     loop_ticks = {20: [], 30: []}
@@ -78,6 +81,8 @@ def score(data, start, end):
             if meta != 47 or length or pos != end:
                 raise ValueError("unexpected meta event")
             events["eot"] += 1
+            if trace is not None:
+                trace.append((ticks, 255, (47,)))
             continue
         if status is None or not 128 <= status < 240:
             raise ValueError("unexpected event")
@@ -89,6 +94,8 @@ def score(data, start, end):
             raise ValueError("invalid event arguments")
         pos += length
         events[kind] += 1
+        if trace is not None:
+            trace.append((ticks, status, tuple(args)))
         if kind == 9:
             key = (channel, args[0])
             if args[1]:
@@ -280,14 +287,109 @@ def census(root=ROOT):
     return lines
 
 
+def hook(time, tempo, resolution):
+    """The sequencer hook (1-based, 60 per second) that dispatches an event at score time `time`: the first h >= 1 with
+    h * resolution * 1e6 >= time * tempo * 60 (src/pc/psyq/libsnd_seq.c, the per-hook budget; a play's first events run on hook 1)."""
+    return max(1, -(-time * tempo * 60 // (resolution * 1000000)))
+
+
+def window(trace, tempo, resolution):
+    """Play one score's events as the format defines them (psx-spx and loveemu's PSX_SEQ notes: CC99 20 marks the loop start,
+    CC6 after it on that channel the count, 127 infinite and 0 none, CC99 30 the end) for its linear length plus one loop: to
+    EOT, or through the hook of the second loop rewind. Returns (end kind, first rewind hook or 0, end hook, events and note
+    ons dispatched by the end of that hook). An infinite loop whose rewinds land on the same score time never reaches a later
+    hook: ValueError (invalid input) instead of looping forever."""
+    nrpn, loop, left, rewinds, first, stop, rewound = [0] * 16, None, 0, 0, 0, None, None
+    i = time = events = notes = 0
+    while True:
+        tick, status, args = trace[i]
+        time += tick - (trace[i - 1][0] if i else 0)   # after a rewind: the delta from the loop point's event
+        at = hook(time, tempo, resolution)
+        if stop is not None and at > stop:
+            return "loop", first, stop, events, notes
+        events += 1
+        if status == 255:
+            return "eot", first, at, events, notes
+        kind, channel = status >> 4, status & 15
+        notes += kind == 9 and args[1] > 0
+        i += 1
+        if kind == 11 and args[0] == 99:
+            nrpn[channel] = args[1]
+            if args[1] == 20:
+                loop, left = i, 0
+            elif args[1] == 30 and loop is not None and left:
+                if left == 127 and rewound == time:
+                    raise ValueError("zero-time infinite loop")
+                left -= left != 127
+                rewound = time
+                rewinds += 1
+                first, stop = (at, None) if rewinds == 1 else (first, stop if stop is not None else at)
+                i = loop
+        elif kind == 11 and args[0] == 6 and nrpn[channel] == 20 and loop is not None:
+            loop, left = i, args[1]
+
+
+def join(root=ROOT):
+    """The census join list (`--join`): every VAB and SEP occurrence with its extents in its archive and, per sequence, what
+    one play window must show. Numbers and resource names only. A `vab` line counts the tone records of its programs and
+    those with an empty key range (low above high), which no note can select. Each SEP is joined to one VAB: the one with the same stem
+    in its own archive (`stem`), else the same stem elsewhere on the disc (`disc`), else for a name ending `_N` the bank in
+    slot N of its own archive (`slot`, an [A] reading of the name: the game's bank comes from its sound command)."""
+    archives = sorted((root / "extract/us/disc/CDDATA/DAT").glob("*.BIN"))
+    if not archives:
+        raise ValueError("missing archives")
+    vab_lines, sep_lines, seq_lines, vabs, seps = [], [], [], [], []
+    for archive in archives:
+        for chunk in walk_archive(archive.read_bytes()):
+            h, payload = chunk.header, chunk.payload
+            if h.type == 5:
+                programs = u16(payload, 18)
+                head = 0xA20 + 0x200 * programs
+                body_at = (head + 2047) // 2048 * 2048
+                records = [0x820 + program * 0x200 + tone * 32
+                           for program in range(programs) for tone in range(payload[32 + program * 16])]
+                empty = sum(payload[base + 6] > payload[base + 7] for base in records)   # key range low > high
+                vabs.append((archive.name, h.param, name(h.path)))
+                vab_lines.append(f"vab {len(vabs) - 1} {archive.name} {chunk.offset + 0x800} {head} "
+                                 f"{chunk.offset + 0x800 + body_at} {h.size - head} {h.param} {h.unknown_fields[1]} "
+                                 f"{programs} {u16(payload, 22)} {len(records)} {empty} {name(h.path)}")
+            elif h.type == 8:
+                seps.append((archive.name, chunk, name(h.path)))
+    for index, (archive, chunk, sep_name) in enumerate(seps):
+        h, stem = chunk.header, sep_name.rsplit(".", 1)[0]
+        local = [i for i, v in enumerate(vabs) if v[0] == archive]
+        found = [(i, "stem") for i in local if vabs[i][2].rsplit(".", 1)[0] == stem]
+        found = found or [(i, "disc") for i, v in enumerate(vabs) if v[2].rsplit(".", 1)[0] == stem][:1]
+        if not found and stem[-2:-1] == "_" and stem[-1].isdigit():
+            found = [(i, "slot") for i in local if vabs[i][1] == int(stem[-1])]
+        if len(found) != 1:
+            raise ValueError("no single bank for a score")
+        data = chunk.payload[:h.size]
+        pos = 6
+        count = 0
+        while pos < len(data):
+            end = pos + 13 + int.from_bytes(data[pos + 9:pos + 13], "big")
+            resolution = int.from_bytes(data[pos + 2:pos + 4], "big")
+            tempo = int.from_bytes(data[pos + 4:pos + 7], "big")
+            trace = []
+            ticks = score(data, pos + 13, end, trace)[4]
+            kind, first, last, events, notes = window(trace, tempo, resolution)
+            seq_lines.append(f"seq {index} {count} {resolution} {tempo} {ticks} {len(trace)} {kind} {first} {last} "
+                             f"{events} {notes}")
+            pos, count = end, count + 1
+        sep_lines.append(f"sep {index} {archive} {chunk.offset + 0x800} {h.size} {count} {h.unknown_fields[1]} "
+                         f"{found[0][0]} {found[0][1]} {sep_name}")
+    return ["sndcensus-join 1"] + vab_lines + sep_lines + seq_lines
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    if argv not in ([], ["--check"]):
-        print("usage: .venv/bin/python tools/sound_census.py [--check]", file=sys.stderr)
+    if argv not in ([], ["--check"], ["--join"]):
+        print("usage: .venv/bin/python tools/sound_census.py [--check | --join]", file=sys.stderr)
         return 2
     try:
-        lines = census()
-        if argv:
+        lines = join() if argv == ["--join"] else census()
+        if argv == ["--check"]:
             doc = (ROOT / "docs/sound-d9-study.md").read_text()
             expected = doc.split(BEGIN, 1)[1].split(END, 1)[0].splitlines()
             if lines != expected:

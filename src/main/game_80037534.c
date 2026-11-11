@@ -492,11 +492,29 @@ void func_800384F0(s32 *eye, s32 pitch, s32 yaw) {
     D_800A39F0[2] = (s16)z; /* codegen: the cast is needed: without it 4 differing lines, 344 -> 336 B */
 }
 
+typedef struct {
+    s32 w[4];
+} Vec16; /* the camera block's 16-byte vectors */
+PS1_LAYOUT(Vec16, 16);
+/* The scene camera block at D_800A3958; named fields are used by its startup paths. follow_state (+5): the state byte func_80038894 switches
+ * on (0..6), set to 0, 4 or 6 by the queued commands of func_80039A60. */
+typedef struct {
+    u8 f00; s8 mode; u8 pad02[3], follow_state, lock, pad07, state; s8 transition, ticks; u8 pad0B;
+    s32 followDistance, heading, cameraDistance; u8 pad18[0xC];
+    s32 f24, yaw, f2C; u8 pad30[0xC];
+    s32 distance, goal, f44; Vec16 home; u8 pad58[4];
+    s32 height; u8 pad60[8]; Vec16 position; u8 pad78[0x10];
+    Vec16 target; u8 pad98[0x4C];
+} CameraWork;
+PS1_LAYOUT(CameraWork, 0xE4);
+/* The camera block, and D_8009A478, the copy that func_80039A60's commands 3 and 4 save it to and restore it from (0x120 bytes up to
+ * D_8009A598; only those 0xE4 are used). The byte-offset users below are PS1-layout and address the block through &D_800A3958. */
+extern CameraWork D_800A3958, D_8009A478;
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 /* m7-mainfix1: 86 differing lines, 628/588 B; independent assembly model
  * and mutant checks in src/pc/functest/func_80038648.c. */
-extern u32 D_800A3958[]; /* the camera block (0xE4 bytes, PS1-layout): offsets below are from it */
 extern s32 D_80098668, D_8009866C, D_80098670, D_80098674, D_8009867C, D_80098680, D_80098688, D_8009868C, D_80098690, D_80098694,
     D_80098698;
 extern s32 D_80097D28, D_80097D2C, D_80097D30, D_80097D34, D_80097D38, D_80097D3C, D_80097D40, D_80097D44, D_80097D48, D_80097D4C, D_80097D50,
@@ -506,14 +524,14 @@ extern u8 D_80097D58[];
 void func_80039A38(s32 rec);
 void Camera_distances_reset(void);
 
-#define CAMW(off) (*(s32 *)((u8 *)D_800A3958 + (off))) /* PS1-layout */
+#define CAMW(off) (*(s32 *)((u8 *)&D_800A3958 + (off))) /* PS1-layout */
 
 /* Resets the scene camera block to its start state: clears it, sets mode byte 1, the three rates (0x200, 0x30 and the 0x96 at +0x5C),
  * puts the player's position (D_800B51C4/C6/C8) in the four vector slots (+0x48, +0x68, +0x88, +0x98), zeroes the camera's globals,
  * sets their tuning words, clears the 16-word table ending at D_8009A598 and starts the aim (func_80037FB4 on the +0x48 vector), the
  * record queue (func_80039A38) and the mode (Camera_distances_reset). */
 void func_80038648(void) {
-    u8 *b = (u8 *)D_800A3958;
+    u8 *b = (u8 *)&D_800A3958;
     s32 x = D_800B51C4[0];
     s32 y = D_800B51C6[0];
     s32 z = D_800B51C8[0];
@@ -618,7 +636,7 @@ s32 Camera_yaw_distance(s32 yaw); /* reads the camera block's word D_800A3968 it
 #define CAMW(off) (*(s32 *)(cam + (off))) /* PS1-layout: through the block pointer `cam` */
 #define CAMB(off) (*(cam + (off)))
 #define CAMS8(off) (*(s8 *)(cam + (off)))
-#define CAMG(off) (*((u8 *)D_800A3958 + (off))) /* a byte of the block addressed absolutely */
+#define CAMG(off) (*((u8 *)&D_800A3958 + (off))) /* a byte of the block addressed absolutely */
 #define CAM_FOLLOW_PLAYER()                                  \
     CAMW(0x48) = D_800B51C4[0];                              \
     CAMW(0x4C) = D_800B51C6[0] - CAMW(0x5C);                 \
@@ -646,7 +664,7 @@ void func_80038894(void) {
      * vector `ang` / `speed` / `goal` and the aim's arguments `step` / `gap` / `wrap` */
     s32 ang, goal, other, step, gap, wrap, total, fade, rest, speed;
     s32 vec[4]; /* a VECTOR: func_80037FB4 copies four words; the original leaves the fourth unwritten (stack garbage reaches D_80098678[3]) */
-    u8 *cam = (u8 *)D_800A3958;
+    u8 *cam = (u8 *)&D_800A3958;
 
     func_80039A60();
     if (CAMG(4) != 1) {
@@ -882,20 +900,19 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038894);
 extern s32 D_800A3968[], D_800A39A4[], D_800A39A8[];
 extern u8 D_800A3960[];
 extern u16 D_800C0C2A[];
-extern u32 D_800A3958[];
 extern s16 D_800B5206[];
 extern s32 D_80097D4C, D_80097D50, D_80097D54;
 
 /* PS1-layout: fields of the camera block at D_800A3958 by byte offset. These two read-modify-written fields must be
  * addressed from the block symbol (one lui per access, as the original); through `cam` the address is CSE'd into a register. */
-#define CAMW4(o) (*(s32 *)((u8 *)D_800A3958 + (o))) /* PS1-layout: a word of the 0xE4-byte camera block */
-#define CAMB4(o) (*((u8 *)D_800A3958 + (o))) /* PS1-layout: a byte of the camera block */
+#define CAMW4(o) (*(s32 *)((u8 *)&D_800A3958 + (o))) /* PS1-layout: a word of the 0xE4-byte camera block */
+#define CAMB4(o) (*((u8 *)&D_800A3958 + (o))) /* PS1-layout: a byte of the camera block */
 /* The scene camera's step while the hold byte +6 is set (func_80038894 calls it): the camera sits behind the player (+0x48 vector from
  * Player_work's position, 0xD2 up; yaw +0x10 = the player's + 0x800). Pad bit 1 of D_800C0C2A cycles +6 between 1 and 2, which blends the
  * distance word +0xC over 16 frames to 0x4B0 or 0x190 (counter D_80097D50, goal D_80097D54, busy flag D_80097D4C). Then it aims with
  * func_80037FB4, the shake byte +7 taken off the height and counted down by 10, as the caller's plain aim does. */
 void func_800392CC(void) {
-    u8 *cam = (u8 *)D_800A3958; /* PS1-layout */
+    u8 *cam = (u8 *)&D_800A3958; /* PS1-layout */
 
     D_800A39A0[0] = D_800B51C4[0];
     D_800A39A4[0] = D_800B51C6[0] - 0xD2;
@@ -949,10 +966,6 @@ void func_800394A4(void) {
 extern s32 D_800A396C[], D_800A3964[], D_800A39B4[];
 extern s8 D_800A3962[], D_800A3959[];
 extern s32 D_80097D2C;
-typedef struct {
-    s32 w[4];
-} Vec16; /* the camera block's 16-byte vectors */
-PS1_LAYOUT(Vec16, 16);
 extern u8 D_800A395E[];
 extern s8 D_800A3961[];
 extern s32 D_800A3968[], D_800A397C[], D_800A3980[], D_800A3984[], D_800A3994[], D_800A3998[], D_800A399C[];
@@ -968,16 +981,6 @@ typedef struct {
 PS1_LAYOUT(CamPos, 0x30);
 extern CamPos D_800A39C0[];
 
-/* The scene camera block at D_800A3958; named fields are used by its startup paths. */
-typedef struct {
-    u8 f00; s8 mode; u8 pad02[4], lock, pad07, state; s8 transition, ticks; u8 pad0B;
-    s32 followDistance, heading, cameraDistance; u8 pad18[0xC];
-    s32 f24, yaw, f2C; u8 pad30[0xC];
-    s32 distance, goal, f44; Vec16 home; u8 pad58[4];
-    s32 height; u8 pad60[8]; Vec16 position; u8 pad78[0x10];
-    Vec16 target; u8 pad98[0x4C];
-} CameraWork;
-PS1_LAYOUT(CameraWork, 0xE4);
 
 /* On an active camera move, reverses its tick count (0x40 - ticks) and restores the
  * saved view while retaining heading and offsetting target height from the player.
@@ -986,9 +989,9 @@ PS1_LAYOUT(CameraWork, 0xE4);
 /* MATCHING: coherent CameraWork fields remove carried input loads. The complete
  * target-height store precedes the independent state-byte clear (11-01/11-02
  * independent-store/read rulings); the target copy still precedes its Y edit.
- * The existing assembly-derived functest remains registered. */
+ * MATCHING, so it has no functest (removed in m7-cgen1b r3). */
 void func_800394AC(void) {
-    CameraWork *camera = (CameraWork *)D_800A3958;
+    CameraWork *camera = &D_800A3958;
 
     if (camera->state != 0) {
         s32 heading;
@@ -1030,7 +1033,7 @@ void func_800395E8(void) {
  * state or follows the player's position with the stored height offset.
  * The second argument is unused; the wider role of these camera states is unknown. */
 void func_80039630(s32 cam_dist, s32 unused) {
-    CameraWork *camera = (CameraWork *)D_800A3958;
+    CameraWork *camera = &D_800A3958;
     s32 heading;
     if (camera->lock != 0) {
         camera->cameraDistance = cam_dist;
@@ -1160,52 +1163,35 @@ void func_80039A38(s32 rec) {
     func_800399EC(rec);
 }
 
-extern u32 D_800A3958[], D_8009A478[]; /* two 0xE4-byte blocks, copied between by commands 3 and 4 */
-
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_80039A60.c (pc_functest: every count and command, the mode byte included; the byte D_800A395D lies at +5 inside the block D_800A3958, so it is written through the block, after the copy, as the asm does); the title-rung RAM compare (M7) is pending. A
- * jump table (cases 0..6) at 4 mod 8 of this file's .rodata, so it cannot match yet (docs/rodata.md). */
-/* Takes the oldest queued record off the ring (func_800399EC fills it; the record's first word is a command) and runs it: 1 clears the mode
- * byte D_800A395D; 2 sets it to 4; 3 copies D_800A3958 to D_8009A478 and sets the mode 6; 4 copies D_8009A478 back to D_800A3958 and sets
- * the mode 4; any other command does nothing. */
-#define MODE (*((u8 *)D_800A3958 + 5)) /* PS1-layout: the mode byte is inside the block the commands copy, so it is accessed through the block */
+/* Runs the oldest command queued by func_800399EC, at the start of the camera step func_80038894: 1 sets the camera's follow state to 0, 2 to 4;
+ * 3 saves the whole camera block to D_8009A478 and sets the state 6; 4 restores the block and sets the state 4; others do nothing
+ * (cases 0 and 6 are written out: the jump table spans 0..6). */
 void func_80039A60(void) {
-    u32 *src, *dst;
-    s32 i;
-
     if (D_80097D70 == 0) {
         return;
     }
     D_80097D70--;
     switch (*(u32 *)PS1_P(u8, D_8009869C[D_80097D6C])) {
+    case 0:
+        break;
     case 1:
-        MODE = 0;
+        D_800A3958.follow_state = 0;
         break;
     case 3:
-        src = D_800A3958;
-        dst = D_8009A478;
-        for (i = 0; i < 0x39; i++) {
-            dst[i] = src[i];
-        }
-        MODE = 6;
+        D_8009A478 = D_800A3958;
+        D_800A3958.follow_state = 6;
         break;
     case 4:
-        src = D_8009A478;
-        dst = D_800A3958;
-        for (i = 0; i < 0x39; i++) {
-            dst[i] = src[i];
-        }
-        MODE = 4;
+        D_800A3958 = D_8009A478;
+        D_800A3958.follow_state = 4;
         break;
     case 2:
-        MODE = 4;
+        D_800A3958.follow_state = 4;
+        break;
+    case 6:
         break;
     }
 }
-#undef MODE
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039A60);
-#endif
 
 extern s8 D_800A395A[], D_800A395B[];
 
@@ -1330,10 +1316,9 @@ s32 Camera_move_end_scene_restore(void) {
     func_80039E50();
 }
 
-extern u32 D_800A3958[]; /* the camera block (0xE4 bytes, PS1-layout): offsets below are from it */
 #ifndef CAMW
-#define CAMW(off) (*(s32 *)((u8 *)D_800A3958 + (off))) /* PS1-layout */
-#define CAMB(off) (*((u8 *)D_800A3958 + (off)))
+#define CAMW(off) (*(s32 *)((u8 *)&D_800A3958 + (off))) /* PS1-layout */
+#define CAMB(off) (*((u8 *)&D_800A3958 + (off)))
 #endif
 
 #ifdef NON_MATCHING
@@ -1538,7 +1523,7 @@ s32 Camera_yaw_distance(s32 yaw) {
 /* FUNCTIONAL: 24 differing lines, 336 / 336 B; only the D_80098688 load is scheduled above li 0x200 (f24 stored early).
  * Equivalence test: src/pc/functest/func_8003A264.c. */
 void func_8003A264(void) {
-    CameraWork *camera = (CameraWork *)D_800A3958;
+    CameraWork *camera = &D_800A3958;
     s32 current, goal;
     camera->mode = 2;
     camera->ticks = 0x40;
@@ -1870,6 +1855,7 @@ extern s16 D_8015D554[], D_8015D7A0[]; /* two vectors of three halfwords in the 
 s32 func_8003AC24(s32 key);
 s32 func_8003B2D4(s32 stage, s32 rec);
 void func_8003B5B4(void);
+extern u8 D_800C1B74[], D_800C1B75[]; /* Game_work +0x64 / +0x65, the timer set-up request bytes (scene.h): unsized, absolute at -G32 */
 
 /* Picks, for each of the 0x800 records of D_8015C008 (see Stage_idx_hed_init; it stops at the first record whose address word is 0), one of four
  * table entries: a 2-bit choice from the stage's choice words (0: the record's halfword +6 to 0; 3: nothing; 1 and 2: the halfword to 0x64 / 0xC8 and the word
@@ -1883,7 +1869,7 @@ void func_8003AD14(void) {
     u32 bits;
     s32 *base;
 
-    if (*(u16 *)D_800C1B74 != 0) { /* PS1-layout: the low halfword of the word D_800C1B74, the bytes D_800C1B74 / D_800C1B75 */
+    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
         func_8003B5B4();
     }
     stage = Game_stage[0];

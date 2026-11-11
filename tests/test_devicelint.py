@@ -628,6 +628,161 @@ def test_d16_leaves_reads_equal_widths_and_the_macros(body):
     assert d16(body) == []
 
 
+QUAD = ("typedef struct { u8 c0; u8 c1; u8 c2; u8 c3; s16 h; u8 d2; u8 d3; u8 e0; u8 e1; u16 eh; u8 g0; u8 gpad[2]; u8 g3; } QuadRec;\n"
+        "typedef struct { s16 m[3][3]; s32 t[3]; } MATRIX;\n"
+        "typedef struct { u16 k; MATRIX mat; } MatHolder;\n"
+        "s32 rand(void);\n")
+QUAD_HEADER = "void f(WideRec *a, QuadRec *q, QuadRec *r, s32 v, s32 *p, s32 i, MATRIX *m, MatHolder *h)"
+
+
+def d16q(body):
+    return [h for h in lint(WIDE + QUAD + fn(body, QUAD_HEADER)) if h[2] == "D16"]
+
+
+@pytest.mark.parametrize("body", [
+    "    STG_SET_BYTE_QUAD(q->c0, q->c1, q->c2, q->c3, 0, 0x80, 1, 2);",
+    "    PS1_SET_BYTE_QUAD(q->c0, q->c1, q->c2, q->c3, -1, 0, 0, 0x2A);",
+    "    PS1_SET_HALF_BYTE_BYTE(q->h, q->d2, q->d3, 0x1000, 0, 0);",
+    "    STG_SET_BYTE_BYTE_HALF(q->e0, q->e1, q->eh, 1, 2, 0x8000);",
+    "    STG_SET_HALF_PAIR_WORD(a->lo, a->hi, v + 1);",
+    "    PS1_SET_HALF_PAIR_WORD(a->lo, a->hi, *p++);",                 # the value is evaluated once on both sides: a side effect is fine
+    "    PS1_SET_BYTE_PAIR_HALF(a->b0, a->b1, rand());",
+    "    STG_SET_HALF_PAIR_WORD(((WideRec *)q)->lo, ((WideRec *)q)->hi, PS1_A(p));",
+    "    STG_SET_HALF_PAIR_WORD(u->lo, u->hi, v);",                    # an undeclared base: the layout is not checked
+    "    STG_SET_HALF_BYTE_BYTE_WORD(q->h, q->d2, q->d3, v);",         # the three-field computed word (ruling 2026-11-10, question 21)
+    "    PS1_SET_HALF_BYTE_BYTE_WORD(q->h, q->d2, q->d3, *p);",
+])
+def test_d16_accepts_the_four_field_and_computed_pair_macros(body):
+    assert d16q(body) == []
+
+
+@pytest.mark.parametrize("body,why", [
+    ("    STG_SET_BYTE_QUAD(q->c0, q->c1, q->c2, q->c3, v, 0, 0, 0);", "not a constant"),
+    ("    STG_SET_HALF_BYTE_BYTE(q->h, q->d2, q->d3, v, 0, 0);", "not a constant"),
+    ("    STG_SET_BYTE_QUAD(q->c1, q->c0, q->c2, q->c3, 0, 0, 0, 0);", "not aligned"),
+    ("    STG_SET_BYTE_QUAD(q->c0, q->c2, q->c1, q->c3, 0, 0, 0, 0);", "in that order"),
+    ("    STG_SET_BYTE_QUAD(q->c0, r->c1, q->c2, q->c3, 0, 0, 0, 0);", "same base"),
+    ("    STG_SET_BYTE_QUAD(q->c0, q->c0, q->c2, q->c3, 0, 0, 0, 0);", "named twice"),
+    ("    STG_SET_BYTE_QUAD(q[i++].c0, q[i++].c1, q[i++].c2, q[i++].c3, 0, 0, 0, 0);", "side effect"),
+    ("    STG_SET_HALF_PAIR_WORD(q[i++].h, q[i++].d2, v);", "side effect"),
+    ("    STG_SET_HALF_PAIR_WORD(f()->lo, f()->hi, v);", "side effect"),
+    ("    STG_SET_BYTE_QUAD(q->c0, q->c1, q->c2, 0, 0, 0, 0);", "argument(s)"),
+    ("    STG_SET_HALF_PAIR_WORD(a->lo, a->hi);", "argument(s)"),
+    ("    STG_SET_HALF_PAIR_WORD(a->hi, a->b0, v);", "not aligned"),
+    ("    STG_SET_HALF_BYTE_BYTE_WORD(q->h, q->d2, v);", "argument(s)"),
+    ("    STG_SET_HALF_BYTE_BYTE_WORD(q->c0, q->c2, q->c3, v);", "in that order"),  # c0 is a byte, not a halfword
+    ("    STG_SET_HALF_BYTE_BYTE_WORD(q->h, q->d2, r->d3, v);", "same base"),
+    ("    STG_SET_BYTE_QUAD(q->g0, q->gpad[0], q->gpad[1], q->g3, 0, 0, 0, 0);", "padding"),   # MATRIX-padding stores refused 2026-11-10; no ruling allows pad arrays
+    ("    STG_SET_HALF_BYTE_BYTE(q->c0, q->c2, q->c3, 0, 0, 0);", "in that order"),      # c0 is a byte, not a halfword
+    ("    STG_SET_HALF_PAIR(a->lo, a->b0, 1, 2);", "in that order"),                     # the 2026-11-08 macros get the same checks
+    ("    STG_SET_BYTE_PAIR_HALF(v, a->b1, 0);", "not a member"),
+])
+def test_d16_flags_a_macro_call_outside_the_limits(body, why):
+    hits = d16q(body)
+    if why is None:
+        assert hits == []
+    else:
+        assert len(hits) == 1 and why in hits[0][3], hits
+
+
+@pytest.mark.parametrize("body", [
+    "    STG_SET_HALF_PAIR(m->m[0][0], m->m[0][1], 0x1000, 0);",       # the four MATRIX words of shl_09 func_800D8F50's identity
+    "    STG_SET_HALF_PAIR(m->m[0][2], m->m[1][0], 0, 0);",            # adjacent real elements across the inner bound
+    "    STG_SET_HALF_PAIR(m->m[1][1], m->m[1][2], 0x1000, 0);",
+    "    PS1_SET_HALF_PAIR(m->m[2][0], m->m[2][1], 0, 0);",
+    "    STG_SET_HALF_PAIR_WORD(m->m[0][0], m->m[0][1], v);",
+    "    STG_SET_HALF_PAIR(h->mat.m[0][0], h->mat.m[0][1], 0x1000, 0);",   # a MATRIX inside another record
+    "    STG_SET_HALF_PAIR(m->m[0x1][0x1], m->m[1][2], 0x1000, 0);",
+])
+def test_d16_accepts_matrix_element_pairs(body):
+    assert d16q(body) == []
+
+
+@pytest.mark.parametrize("body,why", [
+    # review m7-d16macros1 r1 P1: the two calls that passed
+    ("    STG_SET_BYTE_PAIR_HALF(q->g0, q->gpad[1], v);", "padding"),
+    ("    STG_SET_BYTE_QUAD(q->g0, q->gpad[1], q->gpad[0], q->g3, 0, 1, 2, 3);", "padding"),
+    # non-adjacent, reversed, out of bounds
+    ("    STG_SET_HALF_PAIR(m->m[0][0], m->m[0][2], 0x1000, 0);", "not adjacent"),
+    ("    STG_SET_HALF_PAIR_WORD(m->m[1][0], m->m[1][2], v);", "not aligned"),
+    ("    STG_SET_HALF_PAIR(m->m[1][1], m->m[1][0], 0, 0);", "not adjacent"),          # reversed, the first aligned
+    ("    STG_SET_HALF_PAIR(m->m[0][1], m->m[0][0], 0, 0);", "not aligned"),
+    ("    STG_SET_HALF_PAIR(m->m[2][2], m->m[2][3], 0x1000, 0);", "out of bounds"),     # the MATRIX pad after m, named as m[2][3]
+    ("    STG_SET_HALF_PAIR(m->m[0][3], m->m[1][1], 0, 0);", "out of bounds"),          # an inner-bound overrun at a valid flat offset
+    ("    STG_SET_HALF_PAIR(m->m[3][0], m->m[3][1], 0, 0);", "out of bounds"),
+    ("    STG_SET_HALF_PAIR(m->m[i][0], m->m[i][1], 0, 0);", "variable index"),
+    ("    STG_SET_HALF_PAIR(m->m[0], m->m[1], 0, 0);", "bounds"),                       # a row, not an element
+    # mixed scalar + array
+    ("    STG_SET_BYTE_PAIR(q->g0, q->gpad[0], 1, 2);", "padding"),
+    ("    STG_SET_BYTE_PAIR(q->gpad[1], q->g3, 1, 2);", "padding"),
+    ("    PS1_SET_HALF_PAIR(m->m[2][2], m->t[0], 0, 0);", "widths"),
+    ("    STG_SET_BYTE_PAIR(a->b1, a->arr[0], 1, 2);", "class B"),                    # a real array, but not a MATRIX
+    ("    STG_SET_BYTE_PAIR(a->arr[0], a->arr[1], 1, 2);", "class B"),
+    ("    STG_SET_HALF_PAIR(u->m[0][0], u->m[0][1], 0, 0);", "cannot read"),          # an undeclared base: refused, not passed
+    ("    STG_SET_BYTE_PAIR(((WideRec *)q)->arr[0], ((WideRec *)q)->arr[1], 1, 2);", "class B"),
+    ("    STG_SET_HALF_PAIR(m->m[0][0], m->m[0][0], 0, 0);", "named twice"),
+])
+def test_d16_resolves_array_element_arguments(body, why):
+    hits = d16q(body)
+    assert len(hits) == 1 and why in hits[0][3], hits
+
+
+# review m7-d16macros1 r2 P2: indices and dimensions are C integer constants (Python's int(v, 0) rejected `01` and stopped the run)
+@pytest.mark.parametrize("tok,value", [
+    ("0", 0), ("1", 1), ("10", 10), ("01", 1), ("010", 8), ("00", 0), ("0x1F", 31), ("0X1f", 31), ("2u", 2), ("2U", 2), ("3l", 3),
+    ("3UL", 3), ("3lu", 3), ("010u", 8), ("0x10ll", 16), ("4LLU", 4), (" 7 ", 7),
+    ("08", None), ("09", None), ("0x", None), ("1uu", None), ("1lul", None), ("1.0", None), ("i", None), ("1 + 1", None), ("", None), ("-1", None),
+])
+def test_c_int_follows_c_rules(tok, value):
+    assert devicelint.c_int(tok) == value
+
+
+def test_int_macros_reads_octal_and_drops_what_is_not_c():
+    assert devicelint.int_macros("#define N 010\n#define H 0x10\n#define D 12\n#define B 08\n") == {"N": 8, "H": 16, "D": 12}
+
+
+@pytest.mark.parametrize("body", [
+    "    STG_SET_HALF_PAIR(m->m[0][0], m->m[0][01], 0, 0);",           # the review's call
+    "    STG_SET_HALF_PAIR(m->m[00][02], m->m[01][00], 0, 0);",
+    "    PS1_SET_HALF_PAIR(m->m[1u][1], m->m[1][2UL], 0x1000, 0);",
+])
+def test_d16_accepts_leading_zero_and_suffixed_indices(body):
+    assert d16q(body) == []
+
+
+@pytest.mark.parametrize("body,why", [
+    ("    STG_SET_HALF_PAIR(m->m[010][0], m->m[010][1], 0, 0);", "out of bounds"),     # 010 is 8 (the review's case)
+    ("    STG_SET_HALF_PAIR(m->m[0][03], m->m[1][1], 0, 0);", "out of bounds"),
+    ("    STG_SET_HALF_PAIR(m->m[0][0], m->m[0][08], 0, 0);", "`08` is not a C integer constant"),   # not octal: reported, no traceback
+    ("    STG_SET_HALF_PAIR(m->m[0x][0], m->m[0][1], 0, 0);", "`0x` is not a C integer constant"),
+    ("    STG_SET_HALF_PAIR(m->m[0][0], m->m[0][1uu], 0, 0);", "`1uu` is not a C integer constant"),
+])
+def test_d16_reports_octal_and_unparsable_indices(body, why):
+    hits = d16q(body)
+    assert len(hits) == 1 and why in hits[0][3], hits
+
+
+def test_d16_unparsable_index_does_not_stop_the_run():
+    """A bad index is one finding for its call; the calls after it are still checked."""
+    hits = d16q("    STG_SET_HALF_PAIR(m->m[0][0], m->m[0][08], 0, 0);\n"
+                "    STG_SET_HALF_PAIR(m->m[0][01], m->m[0][2], 0, 0);")
+    assert [("not a C integer constant" in h[3], "not aligned" in h[3]) for h in hits] == [(True, False), (False, True)], hits
+
+
+@pytest.mark.parametrize("decl,why", [
+    ("s16 m[03][03]; s32 t[03];", None),                          # octal bounds read as C reads them
+    ("s16 m[0x3][3u]; s32 t[3];", None),
+    ("s16 m[08][3]; s32 t[3];", "not one member"),                # not a C constant: the layout cannot place m, so refused, not a traceback
+])
+def test_d16_reads_matrix_bounds_by_c_rules(decl, why):
+    src = WIDE + "typedef struct { " + decl + " } MATRIX;\n" + fn("    STG_SET_HALF_PAIR(m->m[0][2], m->m[1][0], 0, 0);", "void f(MATRIX *m)")
+    hits = [h for h in lint(src) if h[2] == "D16"]
+    if why is None:
+        assert hits == []
+    else:
+        assert len(hits) == 1 and why in hits[0][3], hits
+
+
 def test_d16_says_nothing_when_it_cannot_tell():
     assert d16("    *(u32 *)&a->lo = 0;", "void f(Unknown *a)") == []       # an undeclared record
     assert d16("    *(u32 *)((u8 *)a + 4) = 0;", "void f(u8 *a)") == []     # a byte pointer has no fields
@@ -1060,6 +1215,10 @@ def test_d11_narrowing_cast_is_not_always_true():
 
 # --- the D16 census by class (--classify) -------------------------------------------------------------------------------------------
 
+HAND_COMPOUND = "by hand: a compound store reads the word (no allowed form)"
+HAND_WIDE = "by hand: a computed value over three or four fields (no allowed form)"
+
+
 CLASSIFY_TYPES = ("#define K 0x10\n"
                   "typedef struct { s16 x, y, z, w; } Vec;\n"
                   "typedef struct { u8 r0, g0, b0, code; } Colour;\n"
@@ -1073,6 +1232,8 @@ CLASSIFY_TYPES = ("#define K 0x10\n"
                   "    u16 wa; u16 wb;\n"                                  # 0x1C .. 0x1F
                   "    u8 arr[2]; u16 tail;\n"                             # 0x20 .. 0x23
                   "    u16 list[4];\n"                                     # 0x24 .. 0x2B
+                  "    s16 hb; u8 hb2; u8 hb3;\n"                          # 0x2C .. 0x2F
+                  "    u8 bh0; u8 bh1; u16 bh2;\n"                         # 0x30 .. 0x33
                   "} Rec;\n")
 
 
@@ -1136,11 +1297,11 @@ def test_classify_matrix_elements(tmp_path, body, fields, macro):
 
 
 @pytest.mark.parametrize("body,cls,fields,macro", [
-    ("    *(u32 *)&m->m[1][0] = 0x1000;", "C-wide", "m[1][0],m[1][1]", ""),                                       # offset 6: not aligned
-    ("    *(u32 *)&m->m[0][1] = 0;", "C-wide", "m[0][1],m[0][2]", ""),                                            # offset 2
+    ("    *(u32 *)&m->m[1][0] = 0x1000;", "C-wide", "m[1][0],m[1][1]", "by hand: not aligned to the word"),       # offset 6: not aligned
+    ("    *(u32 *)&m->m[0][1] = 0;", "C-wide", "m[0][1],m[0][2]", "by hand: not aligned to the word"),            # offset 2
     ("    *(u32 *)&m->m[0][0] = 0x8000;", "A-neg", "m[0][0],m[0][1]", "STG_SET_HALF_PAIR(m->m[0][0], m->m[0][1], 0x8000, 0)"),  # as for a signed scalar pair
     ("    *(u32 *)&m->m[2][2] = 0x8000;", "A-neg", "m", "by hand: no second array element for the high half"),
-    ("    *(u32 *)&m->m[0][0] += 0x1000;", "E", "m[0][0],m[0][1]", ""),                                           # the macro would overwrite, not add
+    ("    *(u32 *)&m->m[0][0] += 0x1000;", "E", "m[0][0],m[0][1]", HAND_COMPOUND),                                # the macro would overwrite, not add
     ("    *(u32 *)&m->m[0][0] = 0x18000;", "A-neg", "m[0][0],m[0][1]", "STG_SET_HALF_PAIR(m->m[0][0], m->m[0][1], 0x8000, 0x1)"),
 ])
 def test_classify_matrix_elements_take_the_scalar_checks(tmp_path, body, cls, fields, macro):
@@ -1148,10 +1309,20 @@ def test_classify_matrix_elements_take_the_scalar_checks(tmp_path, body, cls, fi
     assert (r.cls, r.fields, r.macro) == (cls, fields, macro)
 
 
+@pytest.mark.parametrize("body,cls,fields,macro", [
+    ("    *(u32 *)&m->m[01][01] = 0x1000;", "A1", "m[1][1],m[1][2]", "STG_SET_HALF_PAIR(m->m[1][1], m->m[1][2], 0x1000, 0)"),   # octal: review r2 P2
+    ("    *(u32 *)&m->m[0][02u] = 0;", "A1", "m[0][2],m[1][0]", "STG_SET_HALF_PAIR(m->m[0][2], m->m[1][0], 0, 0)"),
+    ("    *(u32 *)&m->m[0][08] = 0;", "B", "", ""),                                                                         # not a C constant: no traceback
+])
+def test_classify_matrix_indices_by_c_rules(tmp_path, body, cls, fields, macro):
+    r = one(tmp_path, body, header="void f{n}(MATRIX *m)")
+    assert (r.cls, r.fields if cls != "B" else "", r.macro) == (cls, fields, macro)
+
+
 def test_classify_matrix_computed_is_e_and_a_variable_index_has_no_macro(tmp_path):
     rows = classify(tmp_path, "    *(u32 *)&m->m[0][0] = v;", "    *(u32 *)&m->m[v][0] = 0;", "    *(u32 *)&m->m[v][0] += 1;",
                     header="void f{n}(MATRIX *m, s32 v)")
-    assert [(r.cls, r.macro) for r in rows] == [("E", ""), ("B", ""), ("E", "")]
+    assert [(r.cls, r.macro) for r in rows] == [("E", "STG_SET_HALF_PAIR_WORD(m->m[0][0], m->m[0][1], v)"), ("B", ""), ("E", HAND_COMPOUND)]
 
 
 def test_classify_matrix_word_evidence_makes_it_a2(tmp_path):
@@ -1171,23 +1342,52 @@ def test_classify_a_base_with_a_side_effect_is_written_by_hand(tmp_path):
     assert r.macro.startswith("by hand: the base has a side effect")
 
 
-@pytest.mark.parametrize("body,cls", [
-    ("    *(u32 *)&a->h4 = 0;", "B"),                         # the span holds a pad
-    ("    *(u32 *)&a->list[0] = 0;", "B"),                    # an element of an array that is not a MATRIX
-    ("    *(u32 *)&a->c0 = 0;", "C-wide"),                    # four byte fields
-    ("    *(u32 *)((u8 *)a + 2) = 0;", "C-wide"),             # a pair, but not aligned
-    ("    *(u32 *)&a->c0 = v;", "C-wide-computed"),
-    ("    *(u32 *)&a->lo = v;", "E"),
-    ("    *(u32 *)&a->lo = v + 1;", "E"),
-    ("    *(u32 *)&a->lo += 0x100;", "E"),                    # a compound store of a constant is still a computed word
+@pytest.mark.parametrize("body,cls,macro", [
+    ("    *(u32 *)&a->h4 = 0;", "B", ""),                                 # the span holds a pad
+    ("    *(u32 *)&a->list[0] = 0;", "B", ""),                            # an element of an array that is not a MATRIX
+    ("    *(u32 *)&a->c0 = 0;", "C-wide", "STG_SET_BYTE_QUAD(a->c0, a->c1, a->c2, a->c3, 0, 0, 0, 0)"),     # four byte fields
+    ("    *(u32 *)((u8 *)a + 2) = 0;", "C-wide", "by hand: not aligned to the word"),                         # a pair, but not aligned
+    ("    *(u32 *)&a->c0 = v;", "C-wide-computed", HAND_WIDE),
+    ("    *(u32 *)&a->lo = v;", "E", "STG_SET_HALF_PAIR_WORD(a->lo, a->hi, v)"),
+    ("    *(u32 *)&a->lo = v + 1;", "E", "STG_SET_HALF_PAIR_WORD(a->lo, a->hi, v + 1)"),
+    ("    *(u32 *)((u8 *)a + 0x2C) = v;", "C-wide-computed", "STG_SET_HALF_BYTE_BYTE_WORD(a->hb, a->hb2, a->hb3, v)"),  # half, byte, byte
+    ("    *(u32 *)&a->bh0 = v;", "C-wide-computed", HAND_WIDE),               # byte, byte, half: no computed form
+    ("    *(u32 *)&a->lo += 0x100;", "E", HAND_COMPOUND),                  # a compound store of a constant is still a computed word
 ])
-def test_classify_other_classes(tmp_path, body, cls):
+def test_classify_other_classes(tmp_path, body, cls, macro):
     r = one(tmp_path, body)
-    assert (r.cls, r.macro) == (cls, "")
+    assert (r.cls, r.macro) == (cls, macro)
+
+
+@pytest.mark.parametrize("body,cls,macro", [
+    ("    *(u32 *)&a->c0 = 0x2A808080;", "C-wide", "STG_SET_BYTE_QUAD(a->c0, a->c1, a->c2, a->c3, 0x80, 0x80, 0x80, 0x2a)"),
+    ("    *(u32 *)&a->c0 = -1;", "C-wide", "STG_SET_BYTE_QUAD(a->c0, a->c1, a->c2, a->c3, 0xff, 0xff, 0xff, 0xff)"),
+    ("    *(u32 *)((u8 *)a + 0x2C) = 0x1000;", "C-wide", "STG_SET_HALF_BYTE_BYTE(a->hb, a->hb2, a->hb3, 0x1000, 0, 0)"),   # half, byte, byte
+    ("    *(u32 *)&a->bh0 = 0x80000201;", "C-wide", "STG_SET_BYTE_BYTE_HALF(a->bh0, a->bh1, a->bh2, 0x1, 0x2, 0x8000)"),  # byte, byte, half
+    ("    *(u32 *)&a->c0 -= 1;", "C-wide", "by hand: a compound store reads the word (the four-field macros set constants)"),
+    ("    *(u16 *)&a->b0 = rand();", "E", "STG_SET_BYTE_PAIR_HALF(a->b0, a->b1, rand())"),
+    ("    *(u32 *)((u8 *)a + 0x18) = PS1_A(v);", "E", "STG_SET_HALF_PAIR_WORD(a->pos.z, a->pos.w, PS1_A(v))"),
+    ("    *(u32 *)&a[v++].lo = v;", "E", "by hand: the base has a side effect (the PC expansion evaluates it once per field)"),
+    ("    *(u32 *)((u8 *)a + 0x20) = v;", "E", "by hand: a field is an array"),
+])
+def test_classify_four_field_and_computed_pair_macros(tmp_path, body, cls, macro):
+    r = one(tmp_path, body)
+    assert (r.cls, r.macro) == (cls, macro)
+
+
+def test_classify_four_field_macro_follows_the_file(tmp_path):
+    d = tmp_path / "src" / "main"
+    d.mkdir(parents=True)
+    (tmp_path / "include").mkdir()
+    (d / "text.c").write_text(CLASSIFY_TYPES + fn("    *(u32 *)&a->c0 = 0;\n    *(u32 *)&a->lo = v;", "void f0(Rec *a, s32 v)"))
+    rows = devicelint.classify_tree([str(tmp_path / "src")], str(tmp_path / "include"))
+    assert [r.macro for r in rows] == ["PS1_SET_BYTE_QUAD(a->c0, a->c1, a->c2, a->c3, 0, 0, 0, 0)", "PS1_SET_HALF_PAIR_WORD(a->lo, a->hi, v)"]
 
 
 def test_classify_primitive_colour_word(tmp_path):
-    assert one(tmp_path, "    *(u32 *)&c->r0 = 0x2C808080;", header="void f{n}(Colour *c)").cls == "C-prim"
+    r = one(tmp_path, "    *(u32 *)&c->r0 = 0x2C808080;", header="void f{n}(Colour *c)")
+    assert (r.cls, r.macro) == ("C-prim", "STG_SET_BYTE_QUAD(c->r0, c->g0, c->b0, c->code, 0x80, 0x80, 0x80, 0x2c)")
+    assert one(tmp_path, "    *(u32 *)&c->r0 = v | 0x2C000000;", header="void f{n}(Colour *c, s32 v)").macro == HAND_WIDE
 
 
 def test_classify_value_is_the_text_and_keeps_a_compound_operator(tmp_path):
@@ -1234,7 +1434,7 @@ def test_classify_const_value(rhs, value):
     ("    *(u32 *)&a->lo = (u16)0x18000;", "A1", "STG_SET_HALF_PAIR(a->lo, a->hi, 0x8000, 0)"),
     ("    *(u32 *)&a->lo = (s16)0x8000;", "A1", "STG_SET_HALF_PAIR(a->lo, a->hi, 0x8000, 0xffff)"),       # sign-extended into the high half
     ("    *(u32 *)&a->lo = -3 / 2;", "A1", "STG_SET_HALF_PAIR(a->lo, a->hi, 0xffff, 0xffff)"),            # -1, not Python's -2
-    ("    *(u32 *)&a->lo = 0x7FFFFFFF + 1;", "E", ""),                                                     # undefined: no replacement is claimed
+    ("    *(u32 *)&a->lo = 0x7FFFFFFF + 1;", "E", "by hand: the value is a constant expression C leaves undefined"),                                                     # undefined: no replacement is claimed
 ])
 def test_classify_macro_value_is_the_value_c_stores(tmp_path, body, cls, macro):
     r = one(tmp_path, body)
@@ -1258,7 +1458,7 @@ def test_classify_cli_rows_and_tsv(tmp_path):
     code, out, _ = run("--classify", "--tsv", cwd=tmp_path)
     lines = out.splitlines()
     assert code == 0 and lines[0] == "file\tline\tfunction\tclass\tfields\tvalue\tmacro" and len(lines) == 4
-    assert lines[1].split("\t")[2:] == ["f3", "C-wide-computed", "c0,c1,c2,c3", "v", ""]
+    assert lines[1].split("\t")[2:] == ["f3", "C-wide-computed", "c0,c1,c2,c3", "v", HAND_WIDE]
 
 
 def test_classify_cli_filters_keep_the_whole_tree_evidence(tmp_path):
@@ -1297,3 +1497,65 @@ def test_classify_sees_exactly_the_sites_d16_flags():
     inc = str(ROOT / "include")
     flagged = sum(1 for p in sorted(d.glob("*.c")) for h in devicelint.lint_source(None, p.read_text(), inc) if h[2] == "D16")
     assert flagged and len(devicelint.classify_tree([str(d)], inc)) == flagged
+
+
+# --- the byte-pair read macro and SVECTOR.pad (user rulings 2026-11-10, questions 31 and 33) ----------------------------------------
+
+PAIRREAD = ("typedef struct { s16 vx, vy, vz, pad; } SVECTOR;\n"
+            "typedef struct { s16 m[3][3]; s32 t[3]; } MATRIX;\n"
+            "typedef struct { u16 k; u16 j; SVECTOR v; s16 h; s16 pad; u8 b0; u8 b1; } PrRec;\n"
+            "typedef struct { s16 vx, vy, vz; s16 pad[1]; } NotSvec;\n"
+            "typedef struct { u32 a; NotSvec n; } NsRec;\n"
+            "extern s8 Game_stage[];\nextern s8 D_800C1B61[];\nextern u8 D_80010000[], D_80010001[], D_80010002[], D_80010003[];\n"
+            "extern u16 D_80010004[];\nextern s8 G_unknown_place[];\n")
+PAIRREAD_HEADER = "void f(PrRec *r, PrRec *q, WideRec *a, NsRec *n, s32 i, u8 *p)"
+
+
+def d16r(body):
+    return [h for h in lint(WIDE + PAIRREAD + fn(body, PAIRREAD_HEADER)) if h[2] == "D16"]
+
+
+@pytest.mark.parametrize("body", [
+    "    r->k = (STG_GET_BYTE_PAIR_HALF(a->b0, a->b1) & 0x3F) + 0x10;",
+    "    if (PS1_GET_BYTE_PAIR_HALF(r->b0, r->b1) == 0xA) r->k = 1;",
+    "    if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0xA) r->k = 1;",   # the F356 / st10 func_8010619C form
+    "    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010000[0], D_80010001[0]);",
+    "    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010002[ 0 ], D_80010003[0]);",
+    "    r->k = PS1_GET_BYTE_PAIR_HALF(u->lo, u->hi);",                  # an undeclared base: the layout is not checked, as for the stores
+    "    STG_SET_HALF_PAIR(r->v.vz, r->v.pad, 0, 0);",                   # SVECTOR's fourth halfword is a real field (question 33)
+    "    STG_SET_HALF_PAIR_WORD(r->v.vz, r->v.pad, i);",
+    "    PS1_SET_HALF_PAIR(r->v.vx, r->v.vy, 0, 0);",
+])
+def test_d16_accepts_the_pair_read_and_svector_pad(body):
+    assert d16r(body) == []
+
+
+@pytest.mark.parametrize("body,why", [
+    ("    r->k = STG_GET_BYTE_PAIR_HALF(a->b1, a->b0);", "not aligned"),
+    ("    r->k = STG_GET_BYTE_PAIR_HALF(a->lo, a->hi);", "in that order"),          # halfwords, not bytes
+    ("    r->k = STG_GET_BYTE_PAIR_HALF(a->b0, q->b1);", "same base"),
+    ("    r->k = STG_GET_BYTE_PAIR_HALF(a->b0, a->b0);", "named twice"),
+    ("    r->k = STG_GET_BYTE_PAIR_HALF(a->b0);", "argument(s)"),
+    ("    r->k = STG_GET_BYTE_PAIR_HALF(a->b0, a->b1, 0);", "argument(s)"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(f()->b0, f()->b1);", "side effect"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(D_800C1B61[0], Game_stage[0]);", "not aligned"),   # reversed
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010000[0], D_80010002[0]);", "not adjacent"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010001[0], D_80010002[0]);", "not aligned"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010000[0], D_80010000[0]);", "named twice"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010004[0], D_80010001[0]);", "not a byte object"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(Game_stage, D_800C1B61);", "not a byte object"),   # the whole arrays, not their bytes
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(D_80010000[1], D_80010001[0]);", "neither a member"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(p[0], p[1]);", "local or a parameter"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(G_unknown_place[0], D_80010001[0]);", "address"),
+    ("    r->k = PS1_GET_BYTE_PAIR_HALF(G_undeclared[0], D_80010001[0]);", "cannot read the type"),
+    ("    STG_SET_HALF_PAIR(r->h, r->pad, 0, 0);", "pad"),                        # a pad member of any other record stays padding
+    ("    STG_SET_HALF_PAIR(n->n.vz, n->n.pad[0], 0, 0);", "padding"),           # a pad array, even in an SVECTOR look-alike
+])
+def test_d16_refuses_the_pair_read_and_pads_outside_the_limits(body, why):
+    hits = d16r(body)
+    assert len(hits) == 1 and why in hits[0][3], hits
+
+
+def test_matrix_padding_stays_refused_with_svector_pad_allowed():
+    hits = [h for h in lint(WIDE + QUAD + fn("    STG_SET_HALF_PAIR(m->m[2][2], m->m[2][3], 0x1000, 0);", QUAD_HEADER)) if h[2] == "D16"]
+    assert len(hits) == 1 and "out of bounds" in hits[0][3]

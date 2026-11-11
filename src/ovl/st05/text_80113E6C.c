@@ -1594,7 +1594,7 @@ s32 func_80116380(StgRec *obj) {
             /* obj->f33C read again below, not kept: cached in a local, 11 differing lines (424 -> 416 B) */
             PS1_P(u8, obj->f33C)[0xF] |= 1;
             left = *(s32 *)((u8 *)obj + 0x35C) - dmg; /* PS1-layout */
-            *(s32 *)((u8 *)obj + 0x35C) = left; /* PS1-layout */
+            STG_SET_HALF_PAIR_WORD(obj->f35C, obj->f35E, left);
             if (left <= 0 && !(*(s8 *)(PS1_P(u8, obj->f33C) + 0xE) & 0x80)) {
                 func_8001A050(0xA2, &obj->pos);
                 func_8001DA8C(0x605);
@@ -1730,7 +1730,7 @@ void func_801167C0(StgRec *obj) {
     u8 step; /* codegen: the state byte copy; a 32-bit local gives 7 differing lines, 224 -> 220 B */
 
     distance_steps = func_800302E4((u8 *)&obj->pos, (u8 *)obj + 0x364 /* PS1-layout */) >> 7;
-    *(s32 *)((u8 *)obj + 0x350) = distance_steps; /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(obj->f350, obj->f352, distance_steps);
     step = obj->f09;
     switch (step) {
     case 0:
@@ -1803,19 +1803,29 @@ void func_801169F0(ObjHdr *hdr) {
     PS1_FN(StgFn, D_801317FC[obj->f08])(obj);
 }
 
-extern s32 D_80137F58[4];
+extern StgPos32 D_80137F58[];
 extern u32 D_80131814[];
 
-/* Register this actor, initialize its support flags and positions, then start
- * its animation and run the first frame. Proposed name:
- * Stg_init_support_choice_actor; the concrete object is still unknown. */
+/* The area at 0x348 of the record as func_80116A2C addresses it, through one pointer (PS1-layout: the same bytes as StgRec's sub, f350, f352
+ * and f354). */
+typedef struct {
+    StgSub sub;     /* 0x00 (StgRec 0x348) */
+    s16 f8;         /* 0x08 (StgRec f350) */
+    u16 fA;         /* 0x0A (StgRec f352) */
+    StgPos pos;     /* 0x0C (StgRec f354) */
+} St05SupportArea;
+PS1_LAYOUT(St05SupportArea, 0x14);
+
+/* Init of a stage object (not known; proposed name Stg_init_support_choice_actor): sets mask 0x02 of f00, func_8002F9C4 (with &f03
+ * when f03 != 0), the scale words and colour 0x4210, clears the +0x348 area, places it at pos moved from the fixed-point position
+ * (func_8002FFC4, f56, 0x100), f6E/fB0/fB2 = 0x80, f78 = D_80131814, mode 1; then animation 0 and the step func_80116B70. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: raw support view and overlapping field stores remain. A genuine
- * typed tail is 6 lines / score 225 / 324 B versus 5 lines / 324 B and fails
- * nine overlapping-placement checks without the memory-order barrier. The
- * existing independent fixture passes 15,700 checks. */
+/* FUNCTIONAL: the fixed-point position is copied to D_80137F58 through a snapshot, since the two overlap partly when the record sits just
+ * below D_80137F58 (a partly overlapping struct assignment is undefined). The PS1 compiler keeps the StgPos32 snapshot on the stack:
+ * 25 differing lines, 356 B against 324 B; four s32 locals: 17 lines, 336 B (stores through absolute addresses). */
 void func_80116A2C(StgRec *rec) {
-    u8 *support = (u8 *)rec + 0x348; /* PS1-layout: the support-record (flag halfword, word, a position at +0xC) */
+    St05SupportArea *support = (St05SupportArea *)((u8 *)rec + 0x348); /* PS1-layout */
+    StgPos32 fix;
 
     rec->f00 |= 2;
     if (rec->f03 != 0) {
@@ -1826,25 +1836,25 @@ void func_80116A2C(StgRec *rec) {
     rec->f158 = 0x021A021A;
     STG_SET_SCALEZ_COLOUR(rec, 0x21A, 0);
     rec->f15E = 0x4210;
-    *(u16 *)support = 0;
-    *(u32 *)(support + 4) /* PS1-layout */ = 0;
-    *(StgPos32 *)D_80137F58 = *(StgPos32 *)&rec->f1C; /* PS1-layout: the fixed-point position */
-    PS1_ORDER(); /* the original reads pos after those stores (they reach it when the record sits just below D_80137F58) */
-    *(StgPos *)(support + 0xC) = rec->pos; /* PS1-layout */
-    func_8002FFC4((s16 *)(support + 0xC) /* PS1-layout */, D_80137F58, rec->f56, 0x100, 0, 0);
-    *(u16 *)(support + 0xA) /* PS1-layout */ = 0;
+    support->sub.flags = 0;
+    STG_SET_HALF_PAIR(support->sub.f4, support->sub.f6, 0, 0);
+    fix = ((StgMove *)rec)->fix; /* all four words read before any store, as the asm does */
+    D_80137F58[0] = fix;
+    support->pos = rec->pos; /* read after those stores (in the overlapping placements they reach it) */
+    func_8002FFC4((s16 *)&support->pos, (s32 *)D_80137F58, rec->f56, 0x100, 0, 0);
+    support->fA = 0;
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;
     rec->f78 = PS1_A(D_80131814);
     rec->f54 = 0;
     rec->f58 = 0;
-    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout: the words over f44/f46 and f48/f4A, formed from the record */
-    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
     rec->f10 = 0;
     rec->f08 = 1;
     rec->f09 = 0;
-    *(u16 *)((u8 *)rec + 0x0A) = 0; /* PS1-layout: the halfword over state and f0B, formed from the record */
+    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     func_800322A8((u8 *)rec, 0, 0);
     func_80116B70(rec);
 }
@@ -1867,12 +1877,12 @@ void func_80116B70(StgRec *arg0) {
     arg0->fAD = arg0->fAC;
     *(StgPos *)((u8 *)arg0 + 0x2C) = arg0->pos; /* PS1-layout */
     arg0->f34 = arg0->f1C;
-    *(s32 *)((u8 *)arg0 + 0x38) = arg0->f20; /* PS1-layout */
-    *(s32 *)((u8 *)arg0 + 0x3C) = arg0->f24; /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(arg0->f38.x, arg0->f38.y, arg0->f20);
+    STG_SET_HALF_PAIR_WORD(arg0->f38.z, arg0->f38.w, arg0->f24);
     arg0->f40 = arg0->f28;
     *(StgPos *)((u8 *)arg0 + 0x5C) = *(StgPos *)((u8 *)arg0 + 0x54); /* PS1-layout */
     arg0->f15E = 0x4210;
-    *(u16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
+    STG_SET_BYTE_PAIR_HALF(arg0->sub.f2, arg0->sub.cnt, rand());
     PS1_FN(StgFn, D_80131808[arg0->f09])(arg0);
     if (*(u16 *)((u8 *)arg0 + 0x348) & 1) {
         arg0->f09 = 0;

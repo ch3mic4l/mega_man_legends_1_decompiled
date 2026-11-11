@@ -10,6 +10,7 @@
 # The PC programs are built on the farm too: when STEPS name a -farm step, pc-farm-build is added (ci_local.sh runs it first after
 # pc-check; tools/pc/pc_farm_build.py --local-in-window), so this machine never builds build/pc or build/pc-san outside the local window.
 # FARMTEST_PC_BUILD=local leaves it out (the old local `make pc` / `make pc-san` inside the test steps).
+# Before it queues, a run prunes ci_local.sh test trees over 2 days old from the cache (tools/ci_prune.sh, under ci-prune.lock).
 # Usage: tools/servbot_farmtest.sh REV [STEPS]   (STEPS default pc-check,pc-test-farm,pc-san-test-farm; exit status = ci_local.sh's)
 set -u
 [[ $# -ge 1 && $# -le 2 ]] || { echo "usage: $0 REV [STEPS]" >&2; exit 2; }
@@ -23,6 +24,14 @@ slots=${FARMTEST_SLOTS:-2}
 lockdir="${XDG_CACHE_HOME:-$HOME/.cache}/mml-ci"
 mkdir -p "$lockdir"
 echo "farmtest: steps $steps"
+# old test trees out of the cache first (tools/ci_prune.sh, task m7-ciprune1): best effort (its exit status never fails the run), its
+# output in this run's log, and at most one prune at a time (non-blocking flock: a run that finds the lock taken skips its prune)
+(cd "$root" && flock -n -E 75 "$lockdir/ci-prune.lock" tools/ci_prune.sh) 2>&1
+case $? in
+  0) ;;
+  75) echo "farmtest: prune skipped (another run is pruning)" ;;
+  *) echo "farmtest: prune failed (ignored)" ;;
+esac
 echo "farmtest: $rev waiting for one of $slots build slots"
 queue="$lockdir/farmtest-queue"
 mkdir -p "$queue"

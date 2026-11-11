@@ -401,7 +401,7 @@ void func_801008BC(StgRec *r) {
             D_800BBAC8 |= 3;
             func_8002EE90(0x56, 0x80);
             func_80017C30(2);
-            *(s32 *)((u8 *)r + 0xC) = 0; /* PS1-layout */
+            STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
             r->f05++;
         }
         break;
@@ -418,7 +418,7 @@ void func_801008BC(StgRec *r) {
             *flags &= 0xFC;
             D_800BBB00 |= 3;
             func_80017C30(2);
-            *(s32 *)((u8 *)r + 0xC) = 0; /* PS1-layout */
+            STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
             r->f05++;
             func_80067B7C();
             func_8005382C(0, D_8008CE90, -1);
@@ -507,7 +507,7 @@ void func_80100B34(StgRec *rec) {
         if (func_8001D878() == 0) {
             return;
         }
-        *(s32 *)((u8 *)rec + 0xC) = 1; /* PS1-layout */
+        STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0x1, 0, 0, 0);
         rec->f04++;
         return;
     case 2:
@@ -638,20 +638,20 @@ void func_80100EA8(StgRec *rec) {
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80102C54[], D_80102C8C[];
 
-/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the two flag words at +0x158 and +0x15C, points the stage's two schedule cursors (D_80108504 and D_80108508) at their first entries and steps to the next state (f08). */
-/* FUNCTIONAL: with the plain f158 field store the compiler schedules it after the two cursor stores; the original stores it before them, as with the cast word store (refused 2026-11-04). */
-#ifdef NON_MATCHING
+/* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour to 0x4210 (the
+ * StgScale halfwords at +0x158), points the stage's two schedule cursors (D_80108504, D_80108508) at their first entries and
+ * advances f08. Same form as st18 func_80101644. */
 void func_80100FF0(StgRec *rec) {
+    StgScale *scale;
+
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
+    scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
+    STG_SET_HALF_PAIR(scale->x, scale->y, 0x200, 0x200);
+    STG_SET_HALF_PAIR(scale->z, scale->colour, 0x200, 0x4210);
     D_80108504 = PS1_A(D_80102C54);
     D_80108508 = PS1_A(D_80102C8C);
     rec->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100FF0);
-#endif
 
 /* If state == 0: func_800322A8(rec, 1, 0), state++. */
 void func_80101064(StgRec *r) {

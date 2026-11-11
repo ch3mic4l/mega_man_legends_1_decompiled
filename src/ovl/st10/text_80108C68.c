@@ -21,7 +21,7 @@
 #include "mojislot.h"
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
-extern u16 Game_stage;
+extern s8 Game_stage[];
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80108834(StgRec *);
@@ -299,7 +299,7 @@ void func_80108FC4(StgRec *obj) {
 
     distance = func_80030254(D_800B51B0, obj);
     step = obj->f09;
-    *(u32 *)((u8 *)obj + 0x350) = distance; /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(obj->f350, obj->f352, distance);
     switch (step) {
     case 0:
         if (distance < 0x12C) {
@@ -347,8 +347,7 @@ void func_80109074(StgRec *rec) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            /* Game_stage is read as a signed byte (lb), the low byte of the u16 */
-            if (*(s8 *)&Game_stage == 0x12 && rec->f0C == 0 && !(D_80098A58 & 0xFF)) {
+            if (Game_stage[0] == 0x12 && rec->f0C == 0 && !(D_80098A58 & 0xFF)) {
                 rec->f09 = 0x14;
             } else {
                 rec->f09++;
@@ -628,7 +627,7 @@ void func_8010988C(StgRec *obj, s32 advance) {
             obj->sub.flags = 0;
             r = (rand() & 0x3F) + 0x7D0;
             obj->f09 = 0x14;
-            *(s16 *)((u8 *)obj + 0x34A) = (s16)(((u16)obj->f56 + r) & 0xFFF); /* PS1-layout */
+            STG_SET_BYTE_PAIR_HALF(obj->sub.f2, obj->sub.cnt, (s16)(((u16)obj->f56 + r) & 0xFFF));
         }
     }
 }
@@ -667,7 +666,7 @@ s32 func_801098FC(StgRec *r) {
                 if (n >= 0x3D) {
                     func_800322A8((u8 *)r, 1, 0);
                     r->f09 = 0x14;
-                    *(s16 *)((u8 *)r + 0x34A) = (r->f56 + 0x800) & 0xFFF; /* PS1-layout */
+                    STG_SET_BYTE_PAIR_HALF(r->sub.f2, r->sub.cnt, (r->f56 + 0x800) & 0xFFF);
                 }
             }
             return 0;
@@ -707,7 +706,7 @@ void func_80109AA8(StgRec *obj) {
     /* unused frame slot shared with the sibling functions st0b:func_8010E8DC, st10:func_80109AA8, st17:func_8010FB1C (in other stage overlays): the same 104 B frame, registers saved at sp+88/92/96/100, unused local area sp+36..39 */
     s32 pad[8]; /* unused: the original frame is 0x20 bytes larger */
 
-    *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
     obj->fC0 = 0;
     obj->fC4 = 0;
     *(u32 *)((u8 *)obj + 0xC8) = 0; /* PS1-layout */
@@ -735,7 +734,7 @@ void func_80109AA8(StgRec *obj) {
     obj->f50 = (sv.vz * m) >> 4;
     obj->f02 = D_80114748[obj->f03 * 0x2C];
     func_8002F9C4((u8 *)obj, PS1_P(u8, PS1_A(D_80114758) - 0xF + obj->f03 * 0x2C)); /* PS1-layout: D_80114758 - 0xF is D_80114748 + 1, byte +1 of the 0x2C-byte descriptor rows that start at D_80114748 */
-    *(u16 *)((u8 *)obj + 0xAC) = obj->pos.x; /* PS1-layout */
+    STG_SET_BYTE_PAIR_HALF(obj->fAC, obj->fAD, obj->pos.x);
     obj->fAE = obj->pos.y;
     obj->fB0 = obj->pos.z;
     obj->f1C = (u32)(s32)obj->pos.x << 0x10; /* store order kept for the match (the halfword copies first) */
@@ -777,9 +776,9 @@ void func_80109E50(StgRec *proj) {
     s32 speed_max;
     s32 turn_a;
     s32 turn_b;
-    u16 hx;
-    u16 hy;
-    u16 hz;
+    u32 hx;
+    u32 hy;
+    u32 hz;
 
     hit = func_80037694((u8 *)proj, D_8011476A[proj->f03 * 0x2C]);
     if (hit != 0) {
@@ -798,7 +797,7 @@ void func_80109E50(StgRec *proj) {
     *(StgPos *)((u8 *)proj + 0xDC) = *(StgPos *)((u8 *)proj + 0xD4); /* PS1-layout */
     *(StgPos *)((u8 *)proj + 0xD4) = proj->pos; /* PS1-layout */
     if (proj->f0B-- != 0) {
-        to_target[0] = PS1_P(StgPos, proj->fB8)->x - proj->pos.x;
+        to_target[0] = PS1_P(StgPos, proj->fB8)->x - proj->pos.x; /* fB8 read 3 times: one cached local gives 31 differing lines, 1144 -> 1128 B (formlint) */
         to_target[1] = PS1_P(StgPos, proj->fB8)->y - proj->pos.y;
         to_target[2] = PS1_P(StgPos, proj->fB8)->z - proj->pos.z;
         if ((u32)(to_target[0] + 0x687E) > 0xD0FC || (u32)(to_target[1] + 0x687E) > 0xD0FC || (u32)(to_target[2] + 0x687E) > 0xD0FC) {
@@ -812,7 +811,7 @@ void func_80109E50(StgRec *proj) {
         turn_b = *(s32 *)(D_80114754 + proj->f03 * 0x2C);
         func_80033F04(&heading, &dir, (SVECTOR *)((u8 *)proj + 0xCC), turn_a, turn_b); /* PS1-layout */
         *(SVECTOR *)((u8 *)proj + 0xCC) = heading; /* PS1-layout */
-        speed = proj->f6E;
+        speed = proj->f6E; /* f6E read again below: one cached local gives 18 differing lines, 1144 -> 1140 B (formlint) */
         proj->f44 = (heading.vx * speed) >> 4;
         proj->f46 = (heading.vy * speed) >> 4;
         proj->f48 = (heading.vz * speed) >> 4;
@@ -831,7 +830,7 @@ void func_80109E50(StgRec *proj) {
         hy = *(u16 *)((u8 *)proj + 0x22); /* PS1-layout */
         hz = *(u16 *)((u8 *)proj + 0x26); /* PS1-layout */
         proj->pos.x = hx;
-        *(u16 *)((u8 *)proj + 0xAC) = hx; /* PS1-layout */
+        STG_SET_BYTE_PAIR_HALF(proj->fAC, proj->fAD, hx);
         proj->pos.y = hy;
         proj->fAE = hy;
         proj->pos.z = hz;
@@ -1155,8 +1154,8 @@ void func_8010AC08(ObjHdr *hdr) {
     fixed_z = r->f24;
     saved_f28 = r->f28;
     r->f34 = fixed_x;
-    *(u32 *)((u8 *)r + 0x38) = fixed_y; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x3C) = fixed_z; /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(r->f38.x, r->f38.y, fixed_y);
+    STG_SET_HALF_PAIR_WORD(r->f38.z, r->f38.w, fixed_z);
     r->f40 = saved_f28;
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
@@ -1356,7 +1355,7 @@ void Stg_shot_init(StgRec *shot) {
     position_y = *(u16 *)((u8 *)shot + 0x22); /* PS1-layout */
     position_z = *(u16 *)((u8 *)shot + 0x26); /* PS1-layout */
     shot->pos.x = position_x;
-    *(u16 *)((u8 *)shot + 0xAC) = position_x; /* PS1-layout: fAC/fAD as one halfword */
+    STG_SET_BYTE_PAIR_HALF(shot->fAC, shot->fAD, position_x); /* fAC/fAD as one halfword */
     shot->pos.y = position_y;
     shot->fAE = position_y;
     shot->pos.z = position_z;
@@ -1376,9 +1375,9 @@ void Stg_shot_init(StgRec *shot) {
 
 /* When func_80037694(r, 0) is nonzero or f7C is nonzero: calls func_800318D8(r) if f03 has mask 0x40, otherwise func_80031930(r); then func_8010B660(r, 1) and returns. Otherwise f34, 0x38, 0x3C, f40 = f1C, f20, f24, f28 and the position at 0x2C = pos. Then f0B--: when it was nonzero, f1C += f44 << 8, f20 += f46 << 8, f24 += f48 << 8; pos.x, y, z and the halfwords at 0xAC, fAE, fB0 = the high halfwords of f1C, f20, f24; Stg_near_obj_register(r). When f0B was 0: func_800318D8(r) if f03 has mask 0x40, otherwise func_80031930(r). */
 void func_8010B3A4(StgRec *r) {
-    u16 x;
-    u16 y;
-    u16 z;
+    u32 x;
+    u32 y;
+    u32 z;
 
     if ((func_80037694((u8 *)r, 0) != 0) || (r->f7C != 0)) {
         if (r->f03 & 0x40) {
@@ -1390,8 +1389,8 @@ void func_8010B3A4(StgRec *r) {
         return;
     }
     r->f34 = r->f1C;
-    *(u32 *)((u8 *)r + 0x38) = r->f20; /* PS1-layout: the words at +0x38 and +0x3C */
-    *(u32 *)((u8 *)r + 0x3C) = r->f24; /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(r->f38.x, r->f38.y, r->f20); /* the words at +0x38 and +0x3C */
+    STG_SET_HALF_PAIR_WORD(r->f38.z, r->f38.w, r->f24);
     r->f40 = r->f28;
     *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
     if (r->f0B-- != 0) {
@@ -1402,7 +1401,7 @@ void func_8010B3A4(StgRec *r) {
         y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
         z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
         r->pos.x = x;
-        *(u16 *)((u8 *)r + 0xAC) = x; /* PS1-layout: fAC/fAD as one halfword */
+        STG_SET_BYTE_PAIR_HALF(r->fAC, r->fAD, x); /* fAC/fAD as one halfword */
         r->pos.y = y;
         r->fAE = y;
         r->pos.z = z;
@@ -1725,7 +1724,7 @@ PS1_LAYOUT(St05Orb, 0x50);
 extern u8 D_80114930[];
 void func_80031A4C(u8 *arg0);
 /* Init: f00 |= 6; func_8002F9C4(o, o + 3); the matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY((f03 & 3) << 10, m); f40 = 0x808080; f10 = the address of D_80114930; f48, f4C = 0; f09, f0A, f0C = 0; f0F = 0x28; f08++.
- * When Game_stage is 0x105, with t = f0D << 2: if Sce_flag_test(t + 0x681) is nonzero, func_80031A4C(o) and return; if Sce_flag_test(t + 0x682) is nonzero, f0C |= 2, f03 += 4, func_8002F9C4(o, o + 3) and return; if Sce_flag_test(t + 0x683) is nonzero, f0C |= 1. */
+ * When Game_stage and D_800C1B61, read as one halfword, are 0x105 (stage 5, entry 1), with t = f0D << 2: if Sce_flag_test(t + 0x681) is nonzero, func_80031A4C(o) and return; if Sce_flag_test(t + 0x682) is nonzero, f0C |= 2, f03 += 4, func_8002F9C4(o, o + 3) and return; if Sce_flag_test(t + 0x683) is nonzero, f0C |= 1. */
 void func_8010BE48(StgRec *rec) {
     /* unused frame slot shared with the sibling functions func_8010925C, func_8010CF28, func_8010D8FC (in this unit): the same 48 B frame, registers saved at sp+32/36/40/44, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
@@ -1751,7 +1750,7 @@ void func_8010BE48(StgRec *rec) {
     ORB->f0C = 0;
     ORB->f0F = 0x28;
     ORB->f08 = ORB->f08 + 1;
-    if (Game_stage == 0x105) {
+    if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0x105) { /* one lhu: stage 5, entry 1 */
         t = (s32)((u32)(s32)ORB->f0D << 2); /* the signed byte sign-extended, shifted unsigned (no left shift of a negative value) */
         if (Sce_flag_test(t + 0x681) != 0) {
             func_80031A4C((u8 *)ORB);

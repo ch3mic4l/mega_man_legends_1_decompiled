@@ -1550,7 +1550,7 @@ void func_8011F578(StgRec *record) {
     }
     record->f10 = 0;
     record->f78 = 0;
-    *(u32 *)((u8 *)record + 0xBC) /* PS1-layout */ = 0;
+    STG_SET_HALF_PAIR(record->fBC, record->fBE, 0, 0);
     func_800341BC((u8 *)&record->pos, *(u16 *)((u8 *)record + 0x98) /* PS1-layout */, 0, 0xA000, record->f01, (u8 *)record + 0xBC /* PS1-layout */,
                   *(s8 *)&record->f0E | 0x08000000, 0, 0x80);
     if (func_80049C24((u8 *)record) != 0) {
@@ -1614,12 +1614,12 @@ void func_8011F73C(StgRec *record) {
         func_800318D8((u8 *)record);
     }
     if (*(u32 *)((u8 *)record + 0xBC) & 0x02000000) { /* PS1-layout */
-        *(u32 *)((u8 *)record + 0xBC) = 0; /* PS1-layout */
+        STG_SET_HALF_PAIR(record->fBC, record->fBE, 0, 0);
         record->f08 = record->f08 + 1;
         return;
     }
     func_800341BC((u8 *)&record->pos, *(u16 *)&record->f98, 0, 0xA000, record->f01, (u8 *)record + 0xBC /* PS1-layout */, *(s8 *)&record->f0E | 0x08000000, 0, 0x80);
-    *(u32 *)((u8 *)record + 0xBC) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(record->fBC, record->fBE, 0, 0);
     r = func_80049C24((u8 *)record);
     if (r != 0) {
         record->f08 = record->f08 + 1;
@@ -3224,11 +3224,11 @@ void func_801231A0(StgRec *obj) {
     own = func_80036294(obj->f0C);
     p->fF0 = PS1_A(own);
     p->f00 |= 0x26;
-    *(u32 *)((u8 *)p + 0x54) = 0; /* PS1-layout: word stores over the s16 fields at 0x54, 0x58, 0x64 */
+    STG_SET_HALF_PAIR(p->f54, p->f56, 0, 0);
     STG_SET_HALF_PAIR(p->f58, p->f5A, 0, 0);
     STG_SET_HALF_PAIR(p->f64, p->f66, 0, 0);
     p->f88 = PS1_P(StgRec, p->fF0)->f88;
-    p->fB2 = (s8)p->f0D;
+    p->fB2 = p->f0D;
     p->fBC = 0x50;
     p->fF4 = 0x1000;
     p->fF8 = 0x1000;
