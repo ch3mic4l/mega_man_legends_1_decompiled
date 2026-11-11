@@ -762,7 +762,6 @@ void func_80110B98(ObjHdr *h) {
 
 extern u8 D_80131374[];
 /* The same function as st08's func_8010683C (identical asm: tools/families.py). */
-#ifdef NON_MATCHING
 void func_80110C64(StgRec *obj) {
     s32 h;
 
@@ -772,8 +771,7 @@ void func_80110C64(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = PS1_A(D_80131374);
     h = func_80048E6C((u8 *)obj);
@@ -788,15 +786,12 @@ void func_80110C64(StgRec *obj) {
     obj->f362 = 0;
     obj->f364 = 0;
     obj->f74 = 0;
-    *(u32 *)&obj->sub = 0;
-    *(u32 *)&obj->sub.f4 = 0;
+    STG_SET_HALF_BYTE_BYTE(obj->sub.flags, obj->sub.f2, obj->sub.cnt, 0, 0, 0);
+    STG_SET_HALF_PAIR(obj->sub.f4, obj->sub.f6, 0, 0);
     obj->f46 = 0;
     obj->f48 = 0;
-    *(u32 *)((u8 *)obj + 0x350) = 0; /* PS1-layout */
-    *(u32 *)&obj->f354 = 0x80;
+    STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
+    STG_SET_HALF_PAIR(obj->f354.x, obj->f354.y, 0x80, 0);
     obj->f09 = 0;
     obj->f0C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", func_80110C64);
-#endif

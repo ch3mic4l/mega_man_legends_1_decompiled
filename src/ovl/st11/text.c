@@ -2255,8 +2255,6 @@ extern u8 D_8010A404[];
  * func_80048E6C(record) and f20 to h shifted left by 16, sets f360 to 0xA and f44 to 0x80, and
  * zeroes f6E, fB0, fB2, f10, f362, f364, f74, f46, f48, f09 and f0C, the words at +0x348, +0x34C
  * and +0x350, and sets the word at +0x354 to 0x80. */
-/* FUNCTIONAL: the original clears the words at +0x348, +0x34C, +0x350 and f354 with one sw each; the field stores give sh/sb (cast word stores refused 2026-11-04). */
-#ifdef NON_MATCHING
 void func_801040D0(StgRec *obj) {
     s32 h;
 
@@ -2281,20 +2279,12 @@ void func_801040D0(StgRec *obj) {
     obj->f362 = 0;
     obj->f364 = 0;
     obj->f74 = 0;
-    obj->sub.flags = 0;
-    obj->sub.f2 = 0;
-    obj->sub.cnt = 0;
-    obj->sub.f4 = 0;
-    obj->sub.f6 = 0;
+    STG_SET_HALF_BYTE_BYTE(obj->sub.flags, obj->sub.f2, obj->sub.cnt, 0, 0, 0);
+    STG_SET_HALF_PAIR(obj->sub.f4, obj->sub.f6, 0, 0);
     obj->f46 = 0;
     obj->f48 = 0;
-    obj->f350 = 0;
-    obj->f352 = 0;
-    obj->f354.x = 0x80;
-    obj->f354.y = 0;
+    STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
+    STG_SET_HALF_PAIR(obj->f354.x, obj->f354.y, 0x80, 0);
     obj->f09 = 0;
     obj->f0C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_801040D0);
-#endif
