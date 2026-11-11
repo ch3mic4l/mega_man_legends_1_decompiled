@@ -74,3 +74,55 @@ void functest_Actor_anim_select(void) {
     for (t = 0; t < 6; ++t)
         memset(ps1ram + tables[t] - PS1_KSEG0_BASE, 0, 0x400);
 }
+
+/* Integration regression for the sibling's unconditional LW and the pose
+ * reader's unconditional LBU. Synthetic zero packed frames and bone offsets
+ * keep both real pose callees active; their detailed models have separate tests.
+ * Only the animation caches and completion of the two pose stages are checked. */
+void Actor_anim_start(void *rec, u32 anim_id, s32 entry_idx);
+extern u32 D_800DD600[];
+extern s32 D_80097CFC;
+
+void functest_Actor_anim_start(void) {
+    u8 *r = ps1ram + REC_OFF;
+    unsigned kind, index, frame, k;
+    u32 old_bones = D_800DD600[0];
+    s32 old_scale = D_80097CFC;
+    for (kind = 0; kind < 3; ++kind)
+        for (index = 0; index < 3; ++index)
+            for (frame = 0; frame < 4; ++frame) {
+                u32 anim = kind == 0 ? PS1_KSEG0_BASE + DATA_OFF : kind == 1 ? 0 : 8;
+                u32 entry = anim + index * 8u;
+                u32 off = kind == 0 ? entry - PS1_KSEG0_BASE : entry;
+                u32 word = frame | 0x00010000u;
+                memset(r, 0, 0x450);
+                memset(g_scratch, 0, PS1_SCRATCH_SIZE);
+                memset(g_scratch + 0x120, 0xCD, 0xE0);
+                memset(r + 0x1A8, 0xCD, 0x20);
+                memset(ps1ram + DATA_OFF + 0x600, 0, 0x600);
+                put32(ps1ram + ANIM_TABLE_8 - PS1_KSEG0_BASE + 0x80 * 4, anim);
+                put32(ps1ram + POSE_TABLE_8 - PS1_KSEG0_BASE, PS1_KSEG0_BASE + DATA_OFF + 0x600);
+                for (k = 0; k < 4; ++k)
+                    put32(ps1ram + DATA_OFF + 0x600 + k * 4, PS1_KSEG0_BASE + DATA_OFF + 0x700);
+                put32(ps1ram + off, word);
+                /* The second frame is already on the same low/nonzero entry. */
+                r[0x104] = 0x80;
+                put32(r + 0xFC, entry);
+                D_800DD600[0] = PS1_KSEG0_BASE + DATA_OFF + 0xB00;
+                D_80097CFC = 0x1000;
+                Actor_anim_start(r, 0x80, (s32)index);
+                FT_CHECK(get32(r + 0x94) == anim);
+                FT_CHECK(get32(r + 0x98) == entry);
+                FT_CHECK(get32(r + 0xA4) == word);
+                FT_CHECK(r[0xAC] == 0x80);
+                FT_CHECK(get32(g_scratch + 0x120) == 0);
+                FT_CHECK(get32(r + 0x1A8) != 0xCDCDCDCDu);
+                FT_CHECK(get32(ps1ram + off) == word);
+            }
+    memset(r, 0, 0x450);
+    memset(ps1ram, 0, 0x20);
+    memset(ps1ram + DATA_OFF, 0, 0xC00);
+    memset(g_scratch, 0, PS1_SCRATCH_SIZE);
+    D_800DD600[0] = old_bones;
+    D_80097CFC = old_scale;
+}
