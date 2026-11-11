@@ -108,7 +108,7 @@ void func_80047354(u8 *rec) {
     if (rec[3] & 0x80) {
         entry = 0;
         func_8002F9C4(rec, (u8 *)&entry);
-    } else if (rec[3] & 0x20) {
+    } else if (rec[3] & 0x20) { /* PS1-layout: kind byte +3 */
         entry = 2;
         func_8002F9C4(rec, (u8 *)&entry);
         func_800398E0(30);
@@ -127,7 +127,7 @@ void func_80047354(u8 *rec) {
             }
         }
     } else {
-        switch (rec[3] & 15) {
+        switch (rec[3] & 15) { /* PS1-layout: kind byte +3 */
         case 4:
             entry = 4;
             break;
