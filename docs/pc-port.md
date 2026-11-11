@@ -49,7 +49,7 @@ after the user's two checks (the human listen and the real controller, below; bo
 
 | # | Criterion (§F.4) | Command, last line, exit, time | What it proves | What it leaves open |
 |---|---|---|---|---|
-| 1 | A TIM-textured polygon from an ordering table built with the PC libgpu macros, drawn through `gpu_classic` → `gpu_soft`; VRAM equals a Redux reference | `make pc-test` (the `pc_gpusoft` run): `pc-gpusoft: PASS (5061 checks)`, hash `0x4dd49c95`, 0, 6 s. `make pc-vram`: `pc-vram: 98 scenes, 44 match, 54 acknowledged, 0 unexpected (Redux 6a5223a1 -interpreter -softgpu)`, 0, 59 s | The exit scene (`test_tim_scene`, "Software GPU"): a `POLY_FT4` from `setPolyFT4`/`setXY4`/`setUV4`/`getTPage`/`getClut`, a `TILE` and a `DR_MODE` linked with `addPrim` into a `ClearOTagR` table, `DrawOTag`, every pixel of the 80 × 64 area hand-derived; run once with table, primitives and TIM in `ps1ram` and once in `PRIM_BUF` buffers: equal VRAM hashes. Redux replays the same GP0/GP1 words and `ot-scene` and `tim-scene` are both `MATCH` | The TIM is synthetic (built in the test), not a disc texture. Redux is fed the **GP0 word stream through its ports**, not the linked list: it proves the rasterizer, not the OT walk (that is the hand-derived pixels and `pc_gputest`; the original `DrawOTag`/DMA is measured separately, "libgpu HLE"). 54 of 98 scenes are ACK, not MATCH: **35** because Redux contradicts a stated psx-spx rule (R1, R2, R3, R5, R7, R8, R11, R12, R13: fill and transfer wrap and size masks, mask on transfers, line and textured dither, line end pixels, rectangle flips; `config/pc_vram_acknowledged.yaml` gives each psx-spx statement) and **19** (R9, two with R10) because the copied 16.16 gradient fit is inexact: one 5-bit step or one texel off at ties, 2,543 pixels in all, **a deviation of ours with no psx-spx reason** (psx-spx gives no algorithm; the rule is copied from Redux where psx-spx is silent: `docs/pc-redux.md`, "What was applied"). Neither renderer is hardware |
+| 1 | A TIM-textured polygon from an ordering table built with the PC libgpu macros, drawn through `gpu_classic` → `gpu_soft`; VRAM equals a Redux reference | `make pc-test` (the `pc_gpusoft` run): `pc-gpusoft: PASS (5061 checks)`, hash `0x4dd49c95`, 0, 6 s. `make pc-vram`: `pc-vram: 98 scenes, 44 match, 54 acknowledged, 0 unexpected (Redux 6a5223a1 -interpreter -softgpu)`, 0, 59 s (task gpusat1, two R15 probes added: `100 scenes, 46 match, 54 acknowledged, 0 unexpected`) | The exit scene (`test_tim_scene`, "Software GPU"): a `POLY_FT4` from `setPolyFT4`/`setXY4`/`setUV4`/`getTPage`/`getClut`, a `TILE` and a `DR_MODE` linked with `addPrim` into a `ClearOTagR` table, `DrawOTag`, every pixel of the 80 × 64 area hand-derived; run once with table, primitives and TIM in `ps1ram` and once in `PRIM_BUF` buffers: equal VRAM hashes. Redux replays the same GP0/GP1 words and `ot-scene` and `tim-scene` are both `MATCH` | The TIM is synthetic (built in the test), not a disc texture. Redux is fed the **GP0 word stream through its ports**, not the linked list: it proves the rasterizer, not the OT walk (that is the hand-derived pixels and `pc_gputest`; the original `DrawOTag`/DMA is measured separately, "libgpu HLE"). 54 of 98 scenes are ACK, not MATCH: **35** because Redux contradicts a stated psx-spx rule (R1, R2, R3, R5, R7, R8, R11, R12, R13: fill and transfer wrap and size masks, mask on transfers, line and textured dither, line end pixels, rectangle flips; `config/pc_vram_acknowledged.yaml` gives each psx-spx statement) and **19** (R9, two with R10) because the copied 16.16 gradient fit is inexact: one 5-bit step or one texel off at ties, 2,543 pixels in all, **a deviation of ours with no psx-spx reason** (psx-spx gives no algorithm; the rule is copied from Redux where psx-spx is silent: `docs/pc-redux.md`, "What was applied"). Neither renderer is hardware |
 | 2 | GTE results equal PCSX-Redux vectors | `make pc-gte`: `pc-gte: 60001 vectors, 58201 match, 1800 acknowledged, 0 unexpected (Redux 6a5223a1 -interpreter)`, 0, 43 s | All 64 registers before and after, and what each operation returns, over 11.7 million operations: every documented command with sf/lm, all 256 MVMVA words, the 28 command words the game uses, boundary-biased inputs, register round trips, FIFOs, FLAG | One class is acknowledged (1800 vectors, "UNNAMED op:cmd"): for the 42 unnamed command numbers Redux raises a ReservedInstruction exception and the PC GTE does nothing (all registers agree); psx-spx is silent, so the reason is "the game uses none of them" (measured: 28 words, 262 sites), not a statement. Equal to Redux is not equal to hardware. No game function drives the GTE yet |
 | 3 | `ROCK_NEO.EXE` read by LBA, SHA-1 right, copied into `ps1ram`, two `D_` symbols read the expected bytes | `make pc-cd`: `pc-cd: PASS (2 image(s), ROCK_NEO.EXE at LBA 172, SHA-1 per config/disc.us.yaml, 2 symbols, wrong LBA and wrong SHA-1 fail)`, 0, 2 s | The EXE found through the ISO 9660 directory and read with the game's own libcd call pattern over the drive model, on the original and on the rebuilt image; its 823,296-byte text segment at `ps1ram+0x10000`; two symbols reached through `syms.ld` equal bytes taken from the extracted EXE at run time; the two negative runs fail | The CD model is psx-spx-first with seven kept differences from Redux ("CD layer", "Assumptions"); no game code runs on it yet. Nothing here reads a stage overlay or a second EXE |
 | 4 | An XA file decoded by the C decoder equals the Python reference; a human listen | `make pc-xa`: `pc-xa: PASS (2 image(s), XA1812E.XA at LBA 52979 (672 sectors), 40 streams, 1975680 samples sample-exact equal, a wrong filter and a history reset make the comparison fail)`, 0, 6 s (40 = 20 streams on each of the two images) | Every (file, channel) of `XA1812E.XA`, through the CD layer driven like the game, equals `xa_ref.py` sample for sample; two negative references differ in every stream | The reference is our own second reading of psx-spx (the same project, not Redux: Lua cannot capture the SPU's input). **The human listen passed (user check 1, 2026-10-17):** all 20 WAVs of `disks-us-MML` played with `paplay` on the user's headset, clear, at normal pitch and speed, no crackle, hiss bursts or clicks; and the streams through `pc_xaplay --listen` (the CD layer, the decoder, CdMix and SDL3) each printed PASS and sounded as good. CdMix, timing against the frame clock and the other XA files are not covered |
@@ -418,7 +418,7 @@ round 3a ("Comparing with PCSX-Redux", now `docs/pc-redux.md`) compares VRAM wit
 "hybrid" ruling of 2026-10-02 to the result (`docs/pc-redux.md`, "What was applied"). Written from psx-spx (the GPU pages: rendering attributes,
 polygon/line/rectangle commands, memory transfer commands, other commands, display control, status register, versions,
 texture caching, and the CDROM file formats page for the TIM layout); psx-spx gives no rasterizer arithmetic, so where it is
-silent `gpu_soft` copies the behaviour PCSX-Redux was measured to have (the R items of `docs/pc-redux.md`, "What Redux does", marked **R4, R6, R9, R10, R14** in the code and the
+silent `gpu_soft` copies the behaviour PCSX-Redux was measured to have (the R items of `docs/pc-redux.md`, "What Redux does", marked **R4, R6, R9, R10, R14, R15** in the code and the
 choices), and where Redux contradicts psx-spx it keeps psx-spx. The GPU modelled is the late retail one (GP1(10h)
 index 7 reads 2) with 1 MB VRAM.
 
@@ -1195,7 +1195,7 @@ sounds in vblanks 456..6,596 (before the title) and 8,598..11,205 (after New Gam
 door scene (`door-pre` `cd:12+940` at vblank 10,405 to `door-end` `cd:12+1010` at 10,545) has XA in all 141 vblanks (RMS 715 with
 it, peak 2,778, 49 without; r1's linear resampler gave 788: the zigzag tables' DC gain, about 0.906, "XA into the sink"; the exit
 line's counts are the same with both resamplers, re-run sndxa1 r2), and runs stopped there count `xa_to_sink` 2,513 and 2,557: 44 sectors in 140 vblanks, one 37,800 Hz stereo stream
-at double speed (18.75 sectors a second). No Redux comparison yet: the start vblank and the level are S22's.
+at double speed (18.75 sectors a second). S22's comparison is recorded in `docs/sound-d9-xa.md`: command-to-onset start PASS +9.804 samples native later against marked interpreter Redux (294-sample sector), drive path only; scene-to-command scheduling untested (±1 vblank), and original dynarec command timing unmeasured. sndxa4 compensated level PASS 732/732 RMS channel-windows and 42/42 bands, superseding the original fixed-anchor 604/732: Redux's CD delivery cadence inserts about 59 ppm of silent packet-boundary frames. Native follows the documented model, no sink change; the reference cadence difference is acknowledged below. Full scene-start acceptance remains unproved.
 
 **Test** (`pc_selftest`, `audio_sink_test.c`, `test_xa`; synthetic): after `pc_audio_install` + `pc_audio_install_xa` the drive
 holds `pc_xa_sink_sector` (`pc_cd_get_xa_sink`, a test getter); four hand-built sectors, one per rate and channel mode (37,800 /
@@ -1805,7 +1805,18 @@ aplay build/pc/listen/door-xa.wav
 After New Game (2:17) the streamed audio starts at 2:23.3 (vblank 8,598) and is loud until about 2:50. The door scene (2:53.4 to
 2:55.8, vblanks 10,405 to 10,545) is a quiet stretch of it. Listen for a clean start at 2:23, normal pitch and speed, and no
 crackle, hiss bursts or dropouts, in the quiet part too. (The streamed audio before the title, from 0:07.6, is the same path.)
-Neither the start time nor the level has been compared with Redux yet; that is S22.
+S22's original sample-clock R4b comparison and sndxa3 follow-up are in `docs/sound-d9-xa.md`.
+The original scene-state start is +0.51 vblank (≈+372 samples native later), ±1 vblank; content-aligned −69 samples
+is only a self-consistency check. The follow-up independently timestamps ReadS: command-to-onset start **PASS,
++9.804 samples native later**, against marked **interpreter** Redux, within the 294-sample double-speed sector.
+This does not timestamp the original dynarec recording or test scene-to-command scheduling.
+The sndxa4 cadence study supersedes the original fixed-anchor level FAIL (604/732): **PASS 732/732** active
+100 ms channel-windows within ±1 dB and **42/42** channel-bands within ±3 dB after removing only 97 isolated
+silent packet-boundary frames from the original Redux reference and choosing one waveform anchor. CD read
+interrupt delivery lateness explains its roughly 59 ppm accumulated content delay; native independent-model
+agreement and gains are unchanged. This is an acknowledged reference deviation under the psx-spx-first rule,
+not a native sink fix. Drive-path start passes, but scene-to-command scheduling remains untested (±1 vblank)
+and full scene-start acceptance unproved. Reverb stays **unverified**.
 
 **4. The game-over jingle with reverb** (`gameover-jingle.wav`, 4:02.3, 42.8 MB). The game-over route of "Game-over jingle
 (D9 S13)" above, with S20's reverb registers, stopped about 6 s after the jingle's echo dies away.
@@ -1823,7 +1834,15 @@ aplay build/pc/listen/gameover-jingle.wav
 
 The jingle starts at 3:48.0 (vblank 13,679). Its notes stop at 3:55.3 (vblank 14,119), and the reverb's echo fades out by about
 3:56.5. The echo should sound like a room and die away smoothly, with no click, buzz or sudden cut. The reverb is still
-**unverified** against Redux (`docs/sound-d9-reverb.md`; it waits for R4). Q20's pair (`build/pc/gover-reverb.wav` beside
+**unverified** against Redux: R4a remains FAIL (122/167 judged channel-windows within ±1 dB, both spectra 21/21).
+The component experiment (`docs/sound-d9-reverb.md`, "R4a component attribution") uses corrected wet/dry counterfactuals: 35 wet-only, 9 both, 1 dry-only
+(234.3 R), no unexplained; 44/45 pass wet replacement, which locates wet-path sensitivity
+without proving a reverb-core defect; CD is zero and key offsets stay
+within −10 to +32 samples. The dry-only 234.3 R difference is relative KON timing: using the measured per-note
+offsets puts the dry sum within 0.1 dB (+0.078835). Attribute the 42-sample spread to Redux batching versus native
+scheduling (S18 rule T) before changing it. The wet-input/history replay (`docs/sound-d9-reverb.md`, "R4a wet input and history")
+leaves 235.3–235.5 L and four silent-input R tail failures after reference-input substitution; no native defect is established.
+Q20's pair (`build/pc/gover-reverb.wav` beside
 `build/pc/gover-no-reverb.wav`, "Game-over jingle (D9 S13)") stays the reverb against no-reverb check. Both were made before S15 (no
 XA) and before S19/S20, so their jingle differs from this file's in almost every sample: compare within the pair, not across.
 Until m7-sndxadrop1 this route's exit line counted `cd_dropped 308096`: from 2:34.6 to 3:24.4 the game plays 18,900 Hz mono XA, and
@@ -1899,7 +1918,7 @@ from SPU RAM Timing" (the voice order), "Flag Bits" (code 1 "Force Release and s
 One PCSX-Redux run (black box, never its source): the DMA block size (`docs/sound-d9-study.md`). Each source file names its
 sections; a choice psx-spx leaves open is marked [A] in the code.
 
-**Acknowledged deviations.** Choices where psx-spx is silent or the core is not complete yet:
+**Acknowledged deviations.** Choices where psx-spx is silent, incomplete core features, and reference differences kept:
 - The DMA block is 64 bytes: observed in PCSX-Redux (1,120 logical bytes moved 1,152), not given by psx-spx.
 - [A] Filters 5..7 decode as filter 0 (psx-spx lists 0..4 only).
 - [A] The ADPCM "/64" is a floor (an arithmetic shift), as in the XA decoder (`src/pc/cd/xa.c`).
@@ -1921,6 +1940,13 @@ sections; a choice psx-spx leaves open is marked [A] in the code.
   decrease is not special-cased; the 0x76~0x6A rate oddity psx-spx mentions is not modelled.
 - [A] The CD input queue holds 18,816 frames (two sectors of 18,900 Hz mono XA at 44,100 Hz; 4,096 until m7-sndxadrop1); an empty
   queue gives silence, a full one refuses more (no drive timing).
+- Redux reference XA cadence (m7-sndxa4): its CD read interrupts accumulate delivery lateness, inserting 97 isolated
+  silent frames on a 2,352-frame packet lattice in the inspected original S22 sustained-content interval (95 in the
+  judged span; about 59 ppm; interpreter control
+  about 184 ppm). Native keeps the documented sample clock/zigzag path and does not imitate those gaps. With only
+  reference packet-gap compensation and one global content anchor, S22 level passes 732/732 RMS and 42/42 bands
+  at the original tolerances (`docs/sound-d9-xa.md`). Drive-path start only passes; scene-to-command scheduling is
+  untested (±1 vblank), so whole-scene start acceptance remains unproved. No production change.
 - [A] The main volume and the CD volume are 0 after `pc_spu_reset` (the game sets them: `SsSetMVol`, `SsSetSerialVol`, D9 S8).
 - [A] Envelope: the step and the counter increment are worked out afresh every tick from the current level; bit 15 of the
   counter is cleared when the level steps; each phase starts its counter at zero; the exponential decrease rounds down
@@ -2201,9 +2227,13 @@ referenced by C code (st01: 20 functions, 14 C and 6 stubs; the 14 the title run
 ## pc_game start-up
 
 What the PS1's BIOS and crt0 do before the game's first function, done by C in `src/pc/game/pc_main.c` (M7 task 10). The program is
-`pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--checkpoints N] [--margin N]]` (`--frames`: "Idle hook" below).
+`pc_game [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--checkpoints N] [--margin N]]` (`--frames`: "Idle hook" below).
+No arguments, or `--play` with options, loads user config and opens a window; see [Playing on Linux](playing.md).
+The repository disc defaults below apply to developer invocations (flags without `--play`).
 
-1. **The disc.** `--cue` (default `<repository root>/disks/us/MML.cue`, the root baked in at build time) is opened read-only through the CD
+1. **The disc.** `--cue` or `--chd` (one only; default `<repository root>/disks/us/MML.cue`, or
+   `<repository root>/disks/us/MEGAMAN_LEGENDS.chd` when that CUE is absent; the root baked in at build time;
+   [build from your own disc](building-from-your-disc.md)) is opened read-only through the CD
    layer; `CdInit`, then `pc_cd_iso_read_file` (`src/pc/cd/cd_iso.c`) finds `ROCK_NEO.EXE` through the ISO 9660 walk and reads it with the
    libcd HLE calls the game's own loader uses. `--exe-sha1` (the runner passes `config/disc.us.yaml`'s) is compared with the SHA-1 of what was
    read (`pc_sha1_hex_of`, our FIPS 180-4 code); a mismatch is a setup error. Without `--exe-sha1` the check is skipped (the hand-run case).
@@ -2640,6 +2670,20 @@ differs before 4500. The evidence points to no correction in the hit code or the
 of Redux's pass timing, comparing at state-based moments) are possible experiments, not known fixes: this experiment moves the random state, not either timing model, so it cannot say which one would remove the 14-draw offset. A second, independent difference follows in the same replay: after the death the game-over scene (`func_80016798`, main state 9) steps on from its step 4 when the pad word
 has bit 8 or `func_8001A0A8(0)` (`SsIsEos` of the jingle) answers 0; Redux steps on at pass 6481 (the script has no START there, so the jingle's end), the PC's sequence "never reaches its end by itself" (`SsIsEos` stays 1, "libsnd/libspu stubs", retired by the sequencer D9), so the PC
 waits at step 4 for START. Both are one-pass or sound-model limits, not game-code bugs.
+
+**Cause of request 14's lag (m7-cdlag1 r1, 2026-11-11):** the CPU time of the chunk loader's own work, not the drive. Request 14 is a `func_8001BB4C` load whose
+state 3 empties the sector ring each pass (`while (Cd_ring_flags[slot] == 1)`). The sectors arrive at the same intervals and in the same counts on both backends.
+In pass 4480 Redux spends about 7 ticks on the byte-wise copy of a type-0 record's last 1,515 bytes, and the end-marker sector's interrupt (vblank + 16.1 ticks,
+7.3 after `Cd_supervise` began) lands during it, so the loop takes the marker in that pass. On the PC the copy takes no model time and the marker (vblank + 4,
+3 ticks after `Cd_supervise`) waits a pass. A scratch charge of 17.9 cycles a byte for that loop (reverted) moves finish 14 alone to Redux's pass and makes the
+player fields agree to the death (pass ~6480) with nothing else of the jevdiv replay or `make pc-ramhash` (6 of 6) getting worse. The charge needs a `PC_HOOK` in
+`func_8001BB4C`'s PC body: game code, outside `src/pc/`. Figures and the four differences left are in `docs/emulator.md`, "Why the PC finishes request 14 a pass late".
+Finish 15 (pass 4549 on Redux, 4550 on the PC) is late for a different, known reason: it is a `func_8001B89C` XA read (Setmode, Setfilter, Setloc,
+ReadS and the finish in one Redux pass), and the PC's first ReadS response carries the Seek bit, the kept psx-spx deviation of "Same-moment frames" (the door
+scene). Finishes 16-20 (m7-cdlag2 r1): XA reads 16-19 are late by the same Seek bit, and the lag grows by one a clip (the text command
+`Moji_cmd_8F_cd_load` tests the same status byte, so it enqueues the next clip a pass later each time); 20 (a Pause the text issues) inherits +5. In scratch,
+the byte charge, the Seek bit dropped and the thread time of `func_80012C80` in passes 4119/4120 (charged as Redux spends it) give every finish 1-15 and
+every jev field from pass 142 to 6480 equal to Redux. Figures, the per-finish table and what a timing model needs: `docs/emulator.md`, "Why finishes 15-20 are late".
 
 Next (user's call, with the timing paragraph's options as possible experiments): until the finish lag is understood and modelled, the measured agreement of the default-preamble script is the unpatched window 5160-5230 to pass 5204 and, with the scratch draw skip, the strict `SAME` over 5160-5230 plus field agreement in x/y/z/yaw/hp/gmode/stun/lock/fire to pass ~6480 with the `txt` and `cd` differences above; whether a per-pass CPU constant or a Redux pass replay would give a longer strict agreement is untested. The sequencer (D9) would end the game-over jingle. A press script that gives START in the GAME OVER screen avoids the second difference.
 

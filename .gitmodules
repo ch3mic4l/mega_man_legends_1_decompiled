@@ -11,3 +11,6 @@
 [submodule "tools/mkpsxiso"]
 	path = tools/mkpsxiso
 	url = https://github.com/Lameguy64/mkpsxiso
+[submodule "tools/libchdr"]
+	path = tools/libchdr
+	url = https://github.com/rtissera/libchdr.git

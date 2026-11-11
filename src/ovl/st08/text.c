@@ -578,7 +578,7 @@ s32 func_80101228(StgRec *r) {
 
 extern u8 D_80113190;
 extern u8 D_801131A4;
-void func_8001EB98(u8 *);
+u8 *func_8001EB98(u8 *);
 
 /* When f04 is 0: if D_800C1B62[0] < 8 it calls func_8001DCD0(0x22D); scene flag 0x22D set and 0x22E clear -> func_8001DDE4(0x55); 0x22E and 0x22F both set -> func_8001EB98(&D_80113190); 0x55 set and 0x233 clear -> func_8001EB98(&D_801131A4); then func_8001DA8C(0x7E6). Always calls func_8001DA8C(0x1FF); returns 0. */
 s32 func_80101280(StgRec *r) {
@@ -602,7 +602,7 @@ s32 func_80101280(StgRec *r) {
 }
 
 void func_8001E3F0(s32);
-void func_8001EB98(u8 *);
+u8 *func_8001EB98(u8 *);
 extern u8 D_801131B8[];
 extern u8 D_801131CC[];
 extern u8 D_801131E0[];

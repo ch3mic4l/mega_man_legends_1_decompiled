@@ -300,43 +300,41 @@ void func_801094D8(StgRec *obj) {
 
 u8 *func_80031734(void);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-#ifdef NON_MATCHING
 /* Spawns a child record from func_80031734(): it copies rec's f00/f02 and f38 (raised by 0x50),
  * links back to rec through the word at +0x44 and starts at state 2. rec then moves to state 1,
  * resets its matrix at +0x18 to the identity and turns it about Y by (s8)f0F * 64.
- * Nothing happens when no record is free. FUNCTIONAL: the asm stores +0x44 and +0x18 as words over
- * s16 field pairs (f44/f46, pos.z/pos.w); the typed halfword forms do not match (docs/hard-m7-retry17c.md). */
-void func_8010967C(StgRec *rec) {
+ * Nothing happens when no record is free. */
+void func_8010967C(StgRec *parent) {
     StgRec *child;
 
     child = (StgRec *)func_80031734();
     if (child != NULL) {
-        child->f00 = rec->f00;
+        /* Carry Q1: allocator-returned child may alias parent; asm reads f00 before
+         * its independent child f03 store, so this direct assignment goes first. */
+        child->f00 = parent->f00;
         child->f03 = 2;
-        child->f02 = rec->f02;
-        child->f38 = rec->f38;
-        child->f38.y = rec->f38.y - 0x50;
+        child->f02 = parent->f02;
+        child->f38 = parent->f38;
+        child->f38.y = parent->f38.y - 0x50;
         child->f09 = 0;
         child->f0B = 0;
-        *(u32 *)((u8 *)child + 0x44) = PS1_A(rec); /* PS1-layout */
+        STG_SET_HALF_PAIR_WORD(child->f44, child->f46, PS1_A(parent));
         func_8002F9C4((u8 *)child, &child->f03);
-        rec->f03 = 1;
-        func_8002F9C4((u8 *)rec, &rec->f03);
-        *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout: word over pos.z and pos.w, the matrix start */
-        rec->f1C = 0;
-        rec->f20 = 0x1000;
-        rec->f24 = 0;
-        rec->f28 = 0x1000;
-        rec->f2C = 0;
-        rec->f30 = 0;
-        rec->f34 = 0;
-        RotMatrixY((s8)rec->f0F * 64, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte call */
-        rec->f09 = 0;
+        parent->f03 = 1;
+        func_8002F9C4((u8 *)parent, &parent->f03);
+        STG_SET_HALF_PAIR(parent->pos.z, parent->pos.w, 0x1000, 0);
+        parent->f1C = 0;
+        parent->f20 = 0x1000;
+        parent->f24 = 0;
+        parent->f28 = 0x1000;
+        parent->f2C = 0;
+        parent->f30 = 0;
+        parent->f34 = 0;
+        /* NEEDED (formlint): removing (s8) changes 1 line, 216 -> 216 B. */
+        RotMatrixY((s8)parent->f0F * 64, (MATRIX *)((u8 *)parent + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte call */
+        parent->f09 = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801094D8", func_8010967C);
-#endif
 
 
 /* Rebuilds the object's matrix at 0x18: identity, rolled by the table angle of f0B & 7 (quarter units), then turned by f0B * 64 around Y. */

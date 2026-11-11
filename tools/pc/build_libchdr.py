@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Build the pinned libchdr and its bundled codecs with the host compiler; no system libraries or downloads."""
+import argparse
+import subprocess
+from pathlib import Path
+
+import jobs
+
+ROOT = Path(__file__).resolve().parents[2]
+ARCHIVES = ("libchdr-static.a", "deps/lzma-25.01/libchdr-lzma.a",
+            "deps/miniz-3.1.1/libminiz.a", "deps/zstd-1.5.7/libzstd.a")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--build", default="build/pc/chdr")
+    parser.add_argument("--sanitize", action="store_true")
+    parser.add_argument("-j", type=int, default=jobs.PC_JOBS)
+    args = parser.parse_args()
+    source = ROOT / "tools/libchdr"
+    if not (source / "CMakeLists.txt").is_file():
+        parser.error("missing tools/libchdr: git submodule update --init tools/libchdr")
+    flags = "-fPIC" + (" -fsanitize=address,undefined -fno-omit-frame-pointer" if args.sanitize else "")
+    commands = [
+        ["cmake", "-S", str(source), "-B", args.build, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
+         "-DCMAKE_C_COMPILER=gcc", f"-DCMAKE_C_FLAGS={flags}", "-DBUILD_SHARED_LIBS=OFF",
+         "-DWITH_SYSTEM_ZLIB=OFF", "-DWITH_SYSTEM_ZSTD=OFF", "-DCHDR_WANT_RAW_DATA_SECTOR=ON",
+         "-DCHDR_WANT_SUBCODE=ON", "-DCHDR_VERIFY_BLOCK_CRC=ON", "-DBUILD_FUZZER=OFF", "-DBUILD_LTO=OFF"],
+        ["cmake", "--build", args.build, "--target", "chdr-static", "--parallel", str(min(max(args.j, 1), jobs.PC_JOBS))],
+    ]
+    for command in commands:
+        subprocess.run(["nice", "-n", "19", *command], cwd=ROOT, check=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -1443,7 +1443,17 @@ def test_the_probe_presses_from_the_vsync_not_from_a_breakpoint():
     assert "MML_FRAME_PRESS" in PROBE and "setOverride" in PROBE and "clearOverride" in PROBE
     body = PROBE[PROBE.index("local function apply_wanted"):PROBE.index("-- the loop top")]
     assert "setOverride" in body
-    assert "apply_wanted" in PROBE[PROBE.index("P.vsync = "):]
+    # the GPU::Vsync listener, registered through vsync_rotate.lua's SMOKE.vsync_listener since 023c2ddb3 (D9 R5; it
+    # was `P.vsync = PCSX.Events.createEventListener(...)`), is the one place that calls apply_wanted, and apply_wanted
+    # is the one place that touches the pad: the breakpoints only set P.want
+    start = PROBE.index("SMOKE.vsync_listener(function()")
+    vsync = (start, PROBE.index("\nend)", start))
+    assert "pcall(apply_wanted)" in PROBE[vsync[0]:vsync[1]]
+    code = re.sub(r"--[^\n]*", lambda m: " " * len(m.group()), PROBE)      # Lua comments blanked, offsets kept
+    defn = (PROBE.index("local function apply_wanted"), PROBE.index("-- the loop top"))
+    for word, (lo, hi) in (("apply_wanted", vsync), ("Override", defn)):
+        sites = [m.start() for m in re.finditer(r"\b\w*" + word + r"\b", code) if not defn[0] <= m.start() < defn[0] + 40]
+        assert sites and all(lo <= s < hi for s in sites), (word, sites)
 
 
 @needs_game

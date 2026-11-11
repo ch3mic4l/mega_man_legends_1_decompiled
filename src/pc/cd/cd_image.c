@@ -1,5 +1,6 @@
-/* The CUE/BIN reader (docs/pc-port.md, "CD layer"). Written from psx-spx, "CDROM File Formats" and "CDROM Sector
- * Encoding"; no other implementation was read. */
+/* CUE/BIN and CHD sectors (docs/pc-port.md, "CD layer"). The CUE reader follows psx-spx,
+ * "CDROM File Formats" and "CDROM Sector Encoding". The CHD backend uses libchdr; CD track padding,
+ * pregaps and audio byte order follow the CHD format in MAME's src/lib/util/cdrom.cpp. */
 #define _FILE_OFFSET_BITS 64
 #include "cd_image.h"
 
@@ -10,10 +11,23 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <libchdr/chd.h>
+
+#define CHD_FRAME_SIZE 2448  /* raw sector followed by 96 subcode bytes */
+#define CHD_MAX_TRACKS 99
+
+typedef struct {
+    u32 start, frames, stored_start, pregap, postgap;
+    int audio;
+} ChdTrack;
 
 struct PcCdImage {
     FILE *bin;
     u32 sectors;
+    chd_file *chd;
+    u8 *hunk;
+    u32 hunkbytes, cached_hunk, tracks;
+    ChdTrack track[CHD_MAX_TRACKS];
 };
 
 static void set_err(char *err, size_t n, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
@@ -260,6 +274,116 @@ static int join_path(const char *cue_path, const char *name, char *out, size_t s
     return (n < 0 || (size_t)n >= size) ? -1 : 0;
 }
 
+/* Bounded decimal metadata fields; unlike scanf integer conversions, overflow is an ordinary error. */
+static int chd_uint(const char *text, unsigned *value) {
+    char *end;
+    unsigned long n;
+
+    errno = 0;
+    n = strtoul(text, &end, 10);
+    if (errno || *text == 0 || *end != 0 || n > UINT32_MAX) {
+        return -1;
+    }
+    *value = (unsigned)n;
+    return 0;
+}
+
+/* CHTR/CHT2 formats are declared by libchdr's public chd.h. Each stored track is rounded up to four
+ * frames; that padding is not a disc sector. Keep subcode in the hunk, pass only the raw 2352 bytes on.
+ * Raw MODE1/MODE2 and AUDIO tracks are accepted; cooked tracks would need sector reconstruction. */
+static PcCdImage *open_chd(const char *path, char *err, size_t err_size) {
+    PcCdImage *image = calloc(1, sizeof(*image));
+    const chd_header *header;
+    chd_error result;
+    uint64_t stored = 0, sectors = 0;
+    u32 i;
+
+    if (image == NULL) {
+        set_err(err, err_size, "out of memory");
+        return NULL;
+    }
+    result = chd_open(path, CHD_OPEN_READ, NULL, &image->chd);
+    if (result != CHDERR_NONE) {
+        set_err(err, err_size, "CHD: %s: %s", path, chd_error_string(result));
+        free(image);
+        return NULL;
+    }
+    header = chd_get_header(image->chd);
+    if (header->unitbytes != CHD_FRAME_SIZE || header->hunkbytes == 0 ||
+        header->hunkbytes % CHD_FRAME_SIZE != 0 || header->hunkbytes > 64 * 1024 * 1024 ||
+        header->logicalbytes % CHD_FRAME_SIZE != 0) {
+        set_err(err, err_size, "CHD: expected 2448-byte CD frames and whole-frame hunks (at most 64 MiB)");
+        goto fail;
+    }
+    for (i = 0; i <= CHD_MAX_TRACKS; i++) {
+        char text[256], type[32], subtype[32], pgtype[32], pgsub[32];
+        char num[32], count[32], pre[32] = "0", post[32] = "0";
+        unsigned number, frames, pregap = 0, postgap = 0;
+        uint32_t length;
+        int fields, used = 0, modern = 1;
+        ChdTrack *track;
+
+        result = chd_get_metadata(image->chd, CDROM_TRACK_METADATA2_TAG, i, text, sizeof(text), &length, NULL, NULL);
+        if (result == CHDERR_METADATA_NOT_FOUND) {
+            modern = 0;
+            result = chd_get_metadata(image->chd, CDROM_TRACK_METADATA_TAG, i, text, sizeof(text), &length, NULL, NULL);
+        }
+        if (result == CHDERR_METADATA_NOT_FOUND) {
+            break;
+        }
+        if (result != CHDERR_NONE || length == 0 || length >= sizeof(text) || i == CHD_MAX_TRACKS) {
+            set_err(err, err_size, "CHD: invalid CD track metadata");
+            goto fail;
+        }
+        text[length] = 0;
+        if (modern) {
+            fields = sscanf(text, "TRACK:%31[0-9] TYPE:%31s SUBTYPE:%31s FRAMES:%31[0-9] PREGAP:%31[0-9] PGTYPE:%31s PGSUB:%31s POSTGAP:%31[0-9]%n",
+                            num, type, subtype, count, pre, pgtype, pgsub, post, &used);
+        } else {
+            fields = sscanf(text, "TRACK:%31[0-9] TYPE:%31s SUBTYPE:%31s FRAMES:%31[0-9]%n", num, type, subtype, count, &used);
+        }
+        if (fields != (modern ? 8 : 4) || text[used] != 0 || chd_uint(num, &number) || chd_uint(count, &frames) ||
+            chd_uint(pre, &pregap) || chd_uint(post, &postgap) || number != i + 1 || frames == 0 ||
+            (modern && pgtype[0] == 'V' && pregap > frames) || (strcmp(type, "MODE2_RAW") && strcmp(type, "MODE1_RAW") && strcmp(type, "AUDIO")) ||
+            (strcmp(subtype, "NONE") && strcmp(subtype, "RW") && strcmp(subtype, "RW_RAW"))) {
+            set_err(err, err_size, "CHD: track %u: expected sequential raw CD tracks", i + 1);
+            goto fail;
+        }
+        /* A V-prefixed PGTYPE means the pregap's frames are stored in the CHD. Otherwise it is a
+         * generated gap before the stored frames. POSTGAP is generated after them. */
+        track = &image->track[i];
+        track->start = (u32)sectors;
+        track->stored_start = (u32)stored;
+        track->pregap = modern && pgtype[0] != 'V' ? pregap : 0;
+        track->postgap = postgap;
+        track->audio = strcmp(type, "AUDIO") == 0;
+        sectors += (uint64_t)frames + track->pregap + postgap;
+        stored += ((uint64_t)frames + 3) & ~(uint64_t)3;
+        if (sectors > 0x7FFFFFFF - PC_CD_PREGAP || stored > header->logicalbytes / CHD_FRAME_SIZE) {
+            set_err(err, err_size, "CHD: track extents exceed the image or LBA range");
+            goto fail;
+        }
+        track->frames = frames + track->pregap + postgap;
+        image->tracks++;
+    }
+    if (image->tracks == 0 || stored != header->logicalbytes / CHD_FRAME_SIZE) {
+        set_err(err, err_size, "CHD: missing CD metadata or inconsistent track storage size");
+        goto fail;
+    }
+    image->sectors = (u32)sectors;
+    image->hunkbytes = header->hunkbytes;
+    image->cached_hunk = (u32)-1;
+    image->hunk = malloc(image->hunkbytes);
+    if (image->hunk == NULL) {
+        set_err(err, err_size, "CHD: out of memory for hunk");
+        goto fail;
+    }
+    return image;
+fail:
+    pc_cd_image_close(image);
+    return NULL;
+}
+
 PcCdImage *pc_cd_image_open(const char *cue_path, char *err, size_t err_size) {
     char path[1024];
     PcCdCue cue;
@@ -268,6 +392,21 @@ PcCdImage *pc_cd_image_open(const char *cue_path, char *err, size_t err_size) {
     PcCdImage *image;
     long long size;
     int r;
+
+    /* Detect by magic as well as suffix, so renamed CHDs work and a damaged .chd fails as a CHD. */
+    unsigned char magic[8];
+    size_t len = strlen(cue_path);
+    FILE *probe = fopen(cue_path, "rb");
+    int is_chd = len >= 4 && strcasecmp(cue_path + len - 4, ".chd") == 0;
+    if (probe != NULL) {
+        if (fread(magic, 1, sizeof(magic), probe) == sizeof(magic) && memcmp(magic, "MComprHD", 8) == 0) {
+            is_chd = 1;
+        }
+        fclose(probe);
+    }
+    if (is_chd) {
+        return open_chd(cue_path, err, err_size);
+    }
 
     text = read_cue_file(cue_path, err, err_size);
     if (text == NULL) {
@@ -298,7 +437,7 @@ PcCdImage *pc_cd_image_open(const char *cue_path, char *err, size_t err_size) {
         fclose(bin);
         return NULL;
     }
-    image = malloc(sizeof(*image));
+    image = calloc(1, sizeof(*image));
     if (image == NULL) {
         set_err(err, err_size, "out of memory");
         fclose(bin);
@@ -306,18 +445,39 @@ PcCdImage *pc_cd_image_open(const char *cue_path, char *err, size_t err_size) {
     }
     image->bin = bin;
     image->sectors = (u32)(size / PC_CD_SECTOR_SIZE);
+    image->tracks = 1;
+    image->track[0].frames = image->sectors;
     return image;
 }
 
 void pc_cd_image_close(PcCdImage *image) {
     if (image != NULL) {
-        fclose(image->bin);
+        if (image->bin != NULL) {
+            fclose(image->bin);
+        }
+        if (image->chd != NULL) {
+            chd_close(image->chd);
+        }
+        free(image->hunk);
         free(image);
     }
 }
 
 u32 pc_cd_image_sector_count(const PcCdImage *image) {
     return image->sectors;
+}
+
+u32 pc_cd_image_track_count(const PcCdImage *image) {
+    return image->tracks;
+}
+
+int pc_cd_image_track(const PcCdImage *image, u32 track, u32 *start, u32 *frames) {
+    if (track >= image->tracks) {
+        return -1;
+    }
+    *start = image->track[track].start;
+    *frames = image->track[track].frames;
+    return 0;
 }
 
 int pc_cd_image_read(PcCdImage *image, s32 lba, u8 *out, char *err, size_t err_size) {
@@ -328,6 +488,49 @@ int pc_cd_image_read(PcCdImage *image, s32 lba, u8 *out, char *err, size_t err_s
     if ((u32)lba >= image->sectors) {
         set_err(err, err_size, "sector %d is past the end of the image (%u sectors)", (int)lba, (unsigned)image->sectors);
         return -1;
+    }
+    if (image->chd != NULL) {
+        u32 i, relative, hunk;
+        uint64_t offset;
+        const ChdTrack *track = NULL;
+        chd_error result;
+
+        for (i = 0; i < image->tracks; i++) {
+            if ((u32)lba - image->track[i].start < image->track[i].frames) {
+                track = &image->track[i];
+                break;
+            }
+        }
+        if (track == NULL) {
+            set_err(err, err_size, "CHD: sector %d has no track", (int)lba);
+            return -1;
+        }
+        relative = (u32)lba - track->start;
+        if (relative < track->pregap || relative >= track->frames - track->postgap) {
+            memset(out, 0, PC_CD_SECTOR_SIZE);
+            return 0;
+        }
+        offset = ((uint64_t)track->stored_start + relative - track->pregap) * CHD_FRAME_SIZE;
+        hunk = (u32)(offset / image->hunkbytes);
+        if (hunk != image->cached_hunk) {
+            image->cached_hunk = (u32)-1;
+            result = chd_read(image->chd, hunk, image->hunk);
+            if (result != CHDERR_NONE) {
+                set_err(err, err_size, "CHD: reading sector %d: %s", (int)lba, chd_error_string(result));
+                return -1;
+            }
+            image->cached_hunk = hunk;
+        }
+        memcpy(out, image->hunk + offset % image->hunkbytes, PC_CD_SECTOR_SIZE);
+        /* CHD's CD audio samples are big endian; BINARY CUE sectors use little endian samples. */
+        if (track->audio) {
+            for (i = 0; i < PC_CD_SECTOR_SIZE; i += 2) {
+                u8 byte = out[i];
+                out[i] = out[i + 1];
+                out[i + 1] = byte;
+            }
+        }
+        return 0;
     }
     if (fseeko(image->bin, (off_t)lba * PC_CD_SECTOR_SIZE, SEEK_SET) != 0 ||
         fread(out, 1, PC_CD_SECTOR_SIZE, image->bin) != PC_CD_SECTOR_SIZE) {

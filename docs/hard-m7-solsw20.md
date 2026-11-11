@@ -89,7 +89,7 @@ The promoted main function has no family in `tools/families.py`. No copies outsi
 - `st09:func_8011661C` (168 B): `st0e:func_80106898`, `st13:func_8010405C`.
 - `st0d:func_801042D0` (372 B): `st0b:func_80111E90`.
 - `st14:func_8010E0B0` (252 B): `st0e:func_80100BAC`.
-- `st05:func_801090AC` (236 B): `st03:func_8010641C`.
+- `st05:func_801090AC` (236 B): `st03:Stg_turn_relative_to_player`.
 - `main:func_800123FC` (40 B): `logo:Logo_vsync_cb`.
 
 ## Questions

@@ -561,7 +561,7 @@ void func_80101280(StgRec *rec) {
     }
 }
 
-void func_8001EB98(u8 *);
+u8 *func_8001EB98(u8 *);
 extern u8 D_8010D874[];
 
 /* When the byte at D_800989FC is 0, Sce_flag_test(0x21B) != 0 and Sce_flag_test(0x22A) == 0:

@@ -5,13 +5,11 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-void st17__func_80102A44(u8 *, s32);
 void st17__func_801069BC(void *, s32);
-void st0d__func_80109498(u8 *, s32);
 void st17__func_80102974(u8 *, s32);
 void st17__func_801068EC(void *, s32);
 void st17__func_80106AA0(void *, s32);
-extern u8 D_8011AF44[], D_8011B534[], D_8010E4C0[];
+extern u8 D_8011AF44[], D_8011B534[];
 #define REC 0x1a0000u
 #define PKT 0x1b0000u
 #define TAB 20u /* the tables are read at 0..19 (life 0..79) */
@@ -23,9 +21,7 @@ static int ungated; /* 1: the ungated members (no byte +4 test) */
 static void put16(u8 *p,unsigned n,u16 v){memcpy(p+n,&v,2);}
 static u16 get16(const u8 *p,unsigned n){u16 v;memcpy(&v,p+n,2);return v;}
 static u32 get32(const u8 *p,unsigned n){u32 v;memcpy(&v,p+n,4);return v;}
-static void a44(void *h,s32 c){st17__func_80102A44((u8 *)h,c);}
 static void b9bc(void *h,s32 c){st17__func_801069BC(h,c);}
-static void d498(void *h,s32 c){st0d__func_80109498((u8 *)h,c);}
 static void a974(void *h,s32 c){st17__func_80102974((u8 *)h,c);}
 static void b8ec(void *h,s32 c){st17__func_801068EC(h,c);}
 static void baa0(void *h,s32 c){st17__func_80106AA0(h,c);}
@@ -84,19 +80,10 @@ static void run_case(void (*fn)(void *,s32),u8 *tab,u32 k){
     ft_gen_hook=old;memcpy(tab,tab_saved,TAB);
     memcpy(ps1ram,saved,PS1_RAM_SIZE);free(saved);free(initial);
 }
-/* func_80102A44 (text.c): table D_8011AF44, word 5 from `lui $v1, 0x2E` (K = 0x2E0000). */
-void functest_st17_func_80102A44(void){
-    run_case(a44,D_8011AF44,0x2e0000u);
-}
 /* func_801069BC (text_80105A0C.c): registered as its own fixture (its asm is not a relocation-only copy of
  * func_80102A44), with its own table D_8011B534 and word 5 constant K = 0x4E0000. */
 void functest_st17_func_801069BC(void){
     run_case(b9bc,D_8011B534,0x4e0000u);
-}
-/* st0d func_80109498 (text_80104C9C.c): its 57 instructions equal func_80102A44's but for the table
- * relocation (D_8010E4C0) and the call; K = 0x2E0000 from the same `lui $v1, 0x2E`. */
-void functest_st0d_func_80109498(void){
-    run_case(d498,D_8010E4C0,0x2e0000u);
 }
 /* The ungated members (byte +4 not read; otherwise the asm of func_801069BC): func_80102974 (text_80101E74.c, table D_8011AF44),
  * func_801068EC and func_80106AA0 (text_80105A0C.c, table D_8011B534), word 5 from `lui 0x4E` (K = 0x4E0000). */

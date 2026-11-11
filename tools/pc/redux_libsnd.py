@@ -4,6 +4,7 @@
     .venv/bin/python tools/pc/redux_libsnd.py [--cue build/us/MML.cue] [--elf build/us/main.elf] [--frames 450]
                                               [--timeout 300] [--out build/pc/libsnd] [--redux PATH] [--log FILE]
                                               [--press MOMENT BUTTON[+BUTTON...][,HOLD] ... | --press-file FILE ...  --until-pass P]
+                                              [--save-state FRAME FILE]
 
 Runs the boot smoke (redux/boot_smoke.lua: title -> New Game menu -> first stage -> --frames live frames, headless, interpreter)
 with redux/libsnd_probe.lua loaded through MML_SMOKE_PROBE. The probe is passive. It puts an Exec breakpoint on each of the 36
@@ -43,6 +44,9 @@ symlinks, checked before anything starts. Redux's stdout is captured in the priv
 the final log and JSON) afterwards through redux_libcd.write_output_file, which opens without following a link and checks the open
 descriptor before it truncates: a link substituted during the run is a setup error and its target stays unchanged.
 
+--save-state FRAME FILE saves the whole emulator at the vsync opening FRAME (positive decimal) for R4's plain playback.
+FILE stays under build/, distinct from inputs and recording outputs; a missed frame is a failed run, not an old state's success.
+
 Exit status: 0 the run completed, 1 the smoke failed or the probe's log is malformed, incomplete or reports an error, 2 setup error
 (no Redux, disc image or ELF, a function missing from the ELF, an --out, --log or output outside build/ or a symlink), 128+n a
 terminating signal n.
@@ -54,6 +58,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import sys
 import tempfile
 from pathlib import Path
@@ -93,8 +98,9 @@ WATCHED = (
 )
 EOS_FN = "SsIsEos"
 TICK_FN = "SsSeqCalledTbyT"     # the library's sequencer tick (its VSync callback's call): a `tick` line per entry (D9 R1)
-# the opt-in measurement variables of the D9 recordings R1/R3 (--reads, --snaps, --snap-ram): run() sets them from its arguments
-MEASURE_ENV = ("MML_LIBSND_READS", "MML_LIBSND_SNAPS", "MML_LIBSND_SNAP_RAM", "MML_LIBSND_SNAP_DIR")
+# Opt-in D9 measurements and R4 state capture: run() sets these only from its arguments.
+MEASURE_ENV = ("MML_LIBSND_READS", "MML_LIBSND_SNAPS", "MML_LIBSND_SNAP_RAM", "MML_LIBSND_SNAP_DIR",
+               "MML_LIBSND_SAVE_FRAME", "MML_LIBSND_SAVE_FILE")
 SPU_RAM = 0x80000
 # the opt-in fixture mode's variables (redux/libsnd_fixture.lua; tools/pc/redux_libsnd_fixtures.py sets them through run()'s extra_env)
 FIXTURE_ENV = ("MML_LIBSND_FIXTURE", "MML_LIBSND_FIXTURE_PLAN", "MML_LIBSND_FIXTURE_LOG")
@@ -675,22 +681,25 @@ def parse_span(spec):
 def publish_bytes(path, data, what):
     """Write a snapshot's bytes to a checked destination under build/ (no link followed: O_NOFOLLOW, one hard link checked)."""
     p = checked_destination(path, what)
-    fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o644)
+    fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o644)
     with os.fdopen(fd, "wb") as f:
-        if os.fstat(f.fileno()).st_nlink != 1:
-            raise SetupError(f"{what} {p} has more than one hard link")
+        info = os.fstat(f.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise SetupError(f"{what} {p} must be a plain file with one hard link")
+        f.truncate(0)
         f.write(data)
 
 
 def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), until_pass=None, exe=None, extra_env=None,
-        reads=None, snaps=None, snap_ram=None, any_window=False, frame_text_out=None):
+        reads=None, snaps=None, snap_ram=None, any_window=False, frame_text_out=None, save_state=None):
     """Returns (ok, message, log text, the BIOS Redux says it loaded); a scripted run appends the frame probe's log text to
     `frame_text_out` (a list) when given, and run() itself writes no frame log. `presses` (redux_frame.load_presses' dicts) with `until_pass`
     (the game pass at which the run ends) is the scripted-input mode. `extra_env` (only redux_libsnd_fixtures.py passes it) adds the
     opt-in fixture mode's variables (FIXTURE_ENV); without it they are removed, so a plain run is always the passive probe.
     `reads` / `snaps` (frame lists) and `snap_ram` ((lo, hi), with snaps) are the D9 R1/R3 measurements (MEASURE_ENV): the library's
     ENVX/ENDX loads in those frames, and SPU save-state figures with that span of SPU RAM, copied to --out/spuram-<frame>.bin. `any_window` (with
-    presses) lets the route leave the first stage (MML_SMOKE_LIVE_ANY_WINDOW: the smoke's LIVE state keeps only its heartbeat)."""
+    presses) lets the route leave the first stage (MML_SMOKE_LIVE_ANY_WINDOW: the smoke's LIVE state keeps only its heartbeat).
+    `save_state` is (opening vsync frame, destination under build/): the full emulator state for R4 playback."""
     cue, elf, redux = Path(cue).resolve(), Path(elf).resolve(), Path(redux).resolve()
     for what, p in (("Redux binary (make redux)", redux), ("disc image cue (make disc)", cue), ("ELF (make)", elf),
                     ("boot script", SCRIPT), ("probe script", PROBE), *((("frame probe script", FRAME_PROBE),) if presses else ())):
@@ -706,6 +715,18 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
         checked_destination(out / "frame-failed.log", "the failed run's frame-probe log")
     if log:
         log = checked_destination(log, "--log")     # preliminary: the file itself is only opened at the end, by write_output()
+    if save_state:
+        save_frame, save_file = save_state
+        if save_frame < 1:
+            raise SetupError("--save-state FRAME must be positive")
+        save_file = checked_destination(save_file, "--save-state FILE")
+        destinations = [final_log, out / "libsnd.json", out / "frame.log", out / "frame-failed.log"]
+        if save_file in destinations or (log and save_file == log):
+            raise SetupError("--save-state FILE must differ from the recording logs and JSON")
+        if save_file in (cue, elf, redux) or (exe and save_file == Path(exe).resolve()):
+            raise SetupError("--save-state FILE must differ from the disc, ELF, EXE and Redux inputs")
+        if snap_ram and save_file.parent == out and re.fullmatch(r"spuram-\d+\.bin", save_file.name):
+            raise SetupError("--save-state FILE must differ from the SPU RAM snapshots")
     parent = under_build(SCRATCH_PARENT, "the scratch directory")
     try:
         funcs, tiers, calls, symbols = universe(elf)
@@ -750,6 +771,9 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
         for k in FIXTURE_ENV + MEASURE_ENV:
             env.pop(k, None)
         snap_dir = work / "snaps"
+        state_path = work / "playback.state"
+        if save_state:
+            env.update(MML_LIBSND_SAVE_FRAME=str(save_frame), MML_LIBSND_SAVE_FILE=str(state_path))
         if reads:
             env["MML_LIBSND_READS"] = reads
         if snaps:
@@ -789,6 +813,11 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
         text = result.read_text() if result.is_file() else ""
         frame_text = frame_log.read_text(errors="replace") if presses and frame_log.is_file() else ""     # read before the scratch directory goes
         log_text = publish()
+        if save_state:
+            if not state_path.is_file() or not state_path.stat().st_size:
+                return False, f"no save state at frame {save_frame} (requested state was not published)", log_text, r.bios
+            save_file.parent.mkdir(parents=True, exist_ok=True)
+            publish_bytes(save_file, state_path.read_bytes(), "--save-state FILE")
         if frame_text_out is not None and presses:
             # the press events on Redux's clock: main() publishes them with the JSON once the run is validated (frame.log and the
             # JSON's frame_log binding), or as frame-failed.log for a failed run (never beside another run's JSON)
@@ -919,10 +948,17 @@ def main(argv=None):
     ap.add_argument("--reads", metavar="FRAMES", help="log the library's ENVX/ENDX loads, with their values, in these frames (A,B-C; D9 R1)")
     ap.add_argument("--snaps", metavar="FRAMES", help="SPU save-state figures at the vsync opening these frames (A,B-C; D9 R1/R3)")
     ap.add_argument("--snap-ram", metavar="0xLO-0xHI", help="with --snaps: also copy this SPU RAM span to --out/spuram-<frame>.bin (D9 R3)")
+    ap.add_argument("--save-state", nargs=2, metavar=("FRAME", "FILE"),
+                    help="save the whole emulator at the vsync opening FRAME for plain Redux playback; FILE must be under build/")
     args = ap.parse_args(argv)
     try:
         reads, snaps = parse_frames(args.reads, "--reads"), parse_frames(args.snaps, "--snaps")
         snap_ram = parse_span(args.snap_ram) if args.snap_ram else None
+        save_state = None
+        if args.save_state:
+            if not args.save_state[0].isdecimal() or int(args.save_state[0]) < 1:
+                raise SetupError("--save-state FRAME must be a positive decimal integer")
+            save_state = (int(args.save_state[0]), args.save_state[1])
         if snap_ram and not snaps:
             raise SetupError("--snap-ram needs --snaps")
         presses = parse_presses(list(args.press) + press_file_pairs(args.press_file))
@@ -934,7 +970,7 @@ def main(argv=None):
         with smoke.terminate_guard() as guard:
             ok, msg, text, bios = run(args.cue, args.elf, args.frames, args.timeout, args.out, args.redux, args.log, args.grace,
                                       presses, args.until_pass, args.exe, reads=reads, snaps=snaps, snap_ram=snap_ram,
-                                      any_window=args.live_any_window, frame_text_out=frame_box)
+                                      any_window=args.live_any_window, frame_text_out=frame_box, save_state=save_state)
             guard.check()
         frame_text = frame_box[0] if frame_box else None
 

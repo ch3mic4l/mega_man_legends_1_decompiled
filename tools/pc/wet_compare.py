@@ -2,7 +2,7 @@
 """D9 S20: the wet audio, pc_game's WAV against recording R4 (Redux's audio output), with the tolerances ruled 2026-11-10
 (docs/sound-d9-reverb.md, "Wet audio: what R4's comparison runs").
 
-  wet_compare.py --redux WAV --native WAV --start SEC --end SEC [--floor DB] [--require]
+  wet_compare.py --redux WAV --native WAV --start SEC --end SEC [--floor DB] [--realign-ms MS] [--require]
 
 The native window [start, end) (the jingle and its tail) is found in the Redux recording by the best normalized correlation
 of the 10 ms RMS envelopes (the recording starts at an unknown moment and Redux's SPU is not vblank-locked, so no clock
@@ -16,6 +16,13 @@ arithmetic). Then, on the aligned window, per channel:
   edges at centre * 2^(+-1/6)); a band with no power in both inputs counts as equal, in one only as a failure.
 No level normalisation: R4 must be recorded at unity gain (Redux's volume and the monitored sink at 100 %); the mean level
 difference is printed so a gain error shows as one constant offset.
+
+--realign-ms is a recording diagnostic: each 100 ms RMS window gets one common stereo lag, in 10 ms steps within the
+requested radius of the global alignment, chosen by envelope correlation over up to 1 s of surrounding native audio.
+Constant envelopes retain the global lag. Both channels use the same lag; no gain correction or time stretching is done.
+The long-term bands still use the original globally aligned segment, without splicing locally shifted windows. The local
+RMS result is printed separately; the final verdict and exit code always use the global RMS and bands. Local alignment can
+select different content and cannot recover dropped samples, so its result is not S20 acceptance.
 
 Both WAVs: 16-bit PCM, stereo, 44,100 Hz (record R4 with `pw-record --rate 44100 --channels 2 --format s16`). Absent files
 are a SKIP (exit 0), with --require a FAIL (exit 1). Last line `wet-compare: PASS|FAIL|SKIP (...)`; exit 0 pass/skip, 1 fail,
@@ -77,6 +84,34 @@ def align(native_env, redux_env):
     return best
 
 
+def local_lags(native_env, redux_env, off, frames, radius):
+    """(lag in ENV bins, correlation) per complete WIN. Prefer the global lag on ties or constant context."""
+    out = []
+    for k in range(frames // WIN):
+        centre = k * (WIN // ENV)
+        lo, hi = max(0, centre - 45), min(len(native_env), centre + 55)
+        context = native_env[lo:hi]
+        mean = sum(context) / len(context)
+        a = [x - mean for x in context]
+        norm = math.sqrt(sum(x * x for x in a))
+        best = (0, 0.0 if norm == 0 else -2.0)
+        if norm:
+            for lag in sorted(range(-radius, radius + 1), key=lambda x: (abs(x), x)):
+                pos = off + lo + lag
+                window = (off + centre + lag) * ENV
+                if pos < 0 or pos + len(context) > len(redux_env) or window < 0 or window + WIN > len(redux_env) * ENV:
+                    continue
+                b = redux_env[pos:pos + len(context)]
+                bm = sum(b) / len(b)
+                b = [x - bm for x in b]
+                bn = math.sqrt(sum(x * x for x in b))
+                r = sum(x * y for x, y in zip(a, b)) / (norm * bn) if bn else 0.0
+                if r > best[1] + 1e-12:
+                    best = (lag, r)
+        out.append(best)
+    return out
+
+
 def db(x):
     return 20 * math.log10(x) if x > 0 else -math.inf
 
@@ -134,23 +169,13 @@ def bands(power):
     return out
 
 
-def compare(redux, native, start, end, floor):
-    """(ok, lines)."""
-    s, e = round(start * RATE), round(end * RATE)
-    if not 0 <= s < e <= len(native[0]):
-        raise Setup(f"window {start}..{end} s outside the native WAV ({len(native[0]) / RATE:.2f} s)")
-    nat = (native[0][s:e], native[1][s:e])
-    off, r = align(envelope(*nat), envelope(*redux))
-    rs = off * ENV
-    if rs + (e - s) > len(redux[0]):
-        raise Setup("the aligned window runs past the Redux WAV")
-    rdx = (redux[0][rs:rs + e - s], redux[1][rs:rs + e - s])
-    lines = [f"aligned: native {start:.3f} s = Redux {rs / RATE:.3f} s (envelope correlation {r:.3f})"]
-    ok = True
+def compare_rms(nat, redux, rs, floor, lags=()):
+    """(inside, judged, detail line) for global or locally shifted RMS windows."""
     diffs, judged, inside, quiet, tails = [], 0, 0, 0, []
     for ch in (0, 1):
-        for k in range(0, e - s - WIN + 1, WIN):
-            a, b = db(rms(nat[ch][k:k + WIN])), db(rms(rdx[ch][k:k + WIN]))
+        for k in range(0, len(nat[ch]) - WIN + 1, WIN):
+            pos = rs + k + (lags[k // WIN][0] * ENV if lags else 0)
+            a, b = db(rms(nat[ch][k:k + WIN])), db(rms(redux[ch][pos:pos + WIN]))
             if a < floor and b < floor:
                 quiet += 1
                 continue
@@ -169,10 +194,46 @@ def compare(redux, native, start, end, floor):
         if tails:
             line += (f"; {len(tails)} with native above the floor against Redux below it (fail), native "
                      f"{min(tails):.2f}..{max(tails):.2f} dBFS")
-        lines.append(line)
     else:
-        lines.append(f"RMS per 100 ms: no window above {floor:g} dBFS in either")
-    ok &= judged > 0 and inside == judged
+        line = f"RMS per 100 ms: no window above {floor:g} dBFS in either"
+    return inside, judged, line
+
+
+def compare(redux, native, start, end, floor, realign_ms=0):
+    """(global_ok, lines), including optional local RMS diagnostics."""
+    if not all(math.isfinite(x) for x in (start, end, floor, realign_ms)) or not 0 <= realign_ms <= 1000:
+        raise Setup("start, end and floor must be finite; --realign-ms must be finite and in 0..1000")
+    s, e = round(start * RATE), round(end * RATE)
+    if not 0 <= s < e <= len(native[0]):
+        raise Setup(f"window {start}..{end} s outside the native WAV ({len(native[0]) / RATE:.2f} s)")
+    nat = (native[0][s:e], native[1][s:e])
+    ne, re = envelope(*nat), envelope(*redux)
+    if not ne or len(re) < len(ne):
+        raise Setup("Redux WAV is shorter than the native window, or the window is shorter than 10 ms")
+    off, r = align(ne, re)
+    rs = off * ENV
+    if rs + (e - s) > len(redux[0]):
+        raise Setup("the aligned window runs past the Redux WAV")
+    rdx = (redux[0][rs:rs + e - s], redux[1][rs:rs + e - s])
+    lines = [f"aligned: native {start:.3f} s = Redux {rs / RATE:.3f} s (envelope correlation {r:.3f})"]
+    lags = local_lags(ne, re, off, e - s, math.floor(realign_ms / 10)) if realign_ms else []
+    if lags:
+        lines.append(f"local alignment diagnostic: radius {realign_ms:g} ms, grid 10 ms, context up to 1 s; "
+                     f"lags {min(x[0] for x in lags) * 10:+d}..{max(x[0] for x in lags) * 10:+d} ms, "
+                     f"correlation {min(x[1] for x in lags):.3f}..{max(x[1] for x in lags):.3f}; "
+                     "same lag for L/R; bands retain global alignment; not S20 acceptance")
+        radius = math.floor(realign_ms / 10)
+        lines.append(f"local alignment quality: {sum(abs(lag) == radius for lag, _ in lags) if radius else 0}/{len(lags)} "
+                     f"at search boundary; {sum(r < 0.8 for _, r in lags)}/{len(lags)} contexts below correlation 0.8 "
+                     "(includes quiet contexts)")
+    inside, judged, line = compare_rms(nat, redux, rs, floor)
+    lines.append(line)
+    ok = judged > 0 and inside == judged
+    if realign_ms:
+        local_inside, local_judged, local_line = compare_rms(nat, redux, rs, floor, lags)
+        lines.append("local " + local_line)
+        lines.append(f"local alignment result: {local_inside}/{local_judged} within ±{RMS_DB:g} dB "
+                     f"(±{realign_ms:g} ms; diagnostic, not S20 acceptance)")
     for ch, name in ((0, "L"), (1, "R")):
         pn, pr = bands(spectrum(nat[ch])), bands(spectrum(rdx[ch]))
         bd = [0.0 if a == 0 and b == 0 else 10 * math.log10(a / b) if a > 0 and b > 0 else math.copysign(math.inf, a - b)
@@ -192,6 +253,7 @@ def main(argv=None):
     ap.add_argument("--end", type=float, required=True, help="native window end, seconds")
     ap.add_argument("--floor", type=float, default=-60.0, help="absolute floor, dBFS: windows with both below it are not judged; native at or above it against Redux below it fails")
     ap.add_argument("--require", action="store_true", help="absent files fail instead of skipping")
+    ap.add_argument("--realign-ms", type=float, default=0, help="diagnostic local RMS alignment radius, 0..1000 ms; 10 ms grid, 1 s context; bands stay globally aligned")
     a = ap.parse_args(argv)
     missing = [str(p) for p in (a.redux, a.native) if not p.is_file()]
     if missing:
@@ -199,7 +261,7 @@ def main(argv=None):
         print(f"wet-compare: {word} (absent: {', '.join(missing)}; R4 is the user's recording, docs/sound-d9-plan.md)")
         return 1 if a.require else 0
     try:
-        ok, lines = compare(read_wav(a.redux), read_wav(a.native), a.start, a.end, a.floor)
+        ok, lines = compare(read_wav(a.redux), read_wav(a.native), a.start, a.end, a.floor, a.realign_ms)
     except (Setup, OSError, wave.Error) as e:
         print(f"wet-compare: setup error: {e}")
         return 2

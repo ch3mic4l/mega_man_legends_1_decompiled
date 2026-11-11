@@ -667,10 +667,10 @@ s32 func_80118884(StgRec *r) {
 }
 
 /* A record from func_80031498() gets flag = 1, kind = 0xD, sub = 1, f03 = 0, f0F = 1, f0C = fA4, fix = pos << 16 per axis, f56 = f56, pos from fix via func_80030150, fB0 = 0, f6E = 0, then Hud_row_take(rec, 0, 0, 0x50, 0x305880). Returns 1 when func_80031498 gave none, else 0. */
-#ifdef NON_MATCHING
-s32 func_801188E4(StgRec *r) {
+/* Allocates a record, copies pose fields and initializes its HUD row.
+ * Returns 1 on allocation failure. The owning object is unidentified. */
+s32 func_801188E4(StgRec *rec) {
     StgRec *new_obj;
-    s32 fa4;
 
     new_obj = (StgRec *)func_80031498();
     if (new_obj != NULL) {
@@ -678,14 +678,13 @@ s32 func_801188E4(StgRec *r) {
         ((ObjHdr *)new_obj)->kind = 0xD;
         ((ObjHdr *)new_obj)->sub = 1;
         new_obj->f03 = 0;
-        /* device: carry temp across a store, refused 2026-11-02 */
-        fa4 = r->fA4;
+        /* Carry Q1 (2026-11-11): read r before stores through the may-alias new_obj. */
+        new_obj->f0C = rec->fA4;
         new_obj->f0F = 1;
-        new_obj->f0C = fa4;
-        ((StgMove *)new_obj)->fix.x = (s32)((u32)r->pos.x << 16);
-        ((StgMove *)new_obj)->fix.y = (s32)((u32)r->pos.y << 16);
-        ((StgMove *)new_obj)->fix.z = (s32)((u32)r->pos.z << 16);
-        new_obj->f56 = r->f56;
+        ((StgMove *)new_obj)->fix.x = (s32)((u32)rec->pos.x << 16);
+        ((StgMove *)new_obj)->fix.y = (s32)((u32)rec->pos.y << 16);
+        ((StgMove *)new_obj)->fix.z = (s32)((u32)rec->pos.z << 16);
+        new_obj->f56 = rec->f56;
         func_80030150(((StgMotionArr *)new_obj)->fix.values, ((StgMotionArr *)new_obj)->pos.values);
         new_obj->fB0 = 0;
         new_obj->f6E = 0;
@@ -695,9 +694,6 @@ s32 func_801188E4(StgRec *r) {
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_801188E4);
-#endif
 
 extern u8 D_801258D4[];
 extern u16 D_801258C8[];
@@ -1766,7 +1762,7 @@ void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
  * Then the same for 4 entries of func_8002DC84(words, f1C, 1, 2), subtracting when the first pass did. */
 void func_8011ADD0(StgRec *rec) {
     u8 bytes[8];
-    s32 words[3];
+    s32 words[4]; /* func_8002DC84 stores four words (the fourth lands in the frame's unused slot at sp+0x24) */
     s16 i; /* s16: the asm sign-extends the counter with an sll/sra 0x10 pair before each use (an s32 would shrink 512 -> 456 B) */
     s16 shifted; /* s16: the asm sign-extends the flag with an sll/sra 0x10 pair (an s32 would shrink 512 -> 504 B) */
 

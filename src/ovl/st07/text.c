@@ -63,7 +63,9 @@ void Stg_entry_setup(void) {
     s32 i;
     s32 off;
     s32 x, y, w, h;
-    func_80022FD4(PS1_P(void, D_80105658[D_800C1B61[0]]));
+    /* D_80105658 has 7 entries: area 7 reads the word after it (0xFF, the first word of D_80105674). Entered from area 5 the PS1 passes
+     * it on and func_80022FD4 returns before reading it (Redux, m7-stagefix3), so it goes through PS1_P_LOW, not PS1_P's abort. */
+    func_80022FD4(PS1_P_LOW(void, D_80105658[D_800C1B61[0]]));
     off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;

@@ -7,6 +7,8 @@ import struct
 import wave
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("wet_compare", ROOT / "tools/pc/wet_compare.py")
 wc = importlib.util.module_from_spec(SPEC)
@@ -122,3 +124,82 @@ def test_a_native_tail_below_the_floor_is_not_judged(tmp_path, capsys):
     assert wc.main(tail_args(tmp_path, 10)) == 0
     out = capsys.readouterr().out
     assert "10 with both below the floor" in out and "native above the floor" not in out
+
+
+def timing_step_args(tmp_path):
+    # Two separate phrases: the recording delays the second by 100 ms. Neither one global lag nor a gain change fixes it.
+    a, b, quiet = signal(1, 7), signal(1, 8), [0] * RATE
+    native = a + quiet + b + quiet
+    redux = a + quiet + [0] * (RATE // 10) + b + quiet[:9 * RATE // 10]
+    write(tmp_path / "n.wav", native, [-x for x in native])
+    write(tmp_path / "r.wav", redux, [-x for x in redux])
+    return ["--native", str(tmp_path / "n.wav"), "--redux", str(tmp_path / "r.wav"), "--start", "0", "--end", "4"]
+
+
+def test_local_alignment_recovers_a_timing_step_without_changing_bands(tmp_path, capsys):
+    args = timing_step_args(tmp_path)
+    assert wc.main(args) == 1
+    original = capsys.readouterr().out
+    assert wc.main(args + ["--realign-ms", "200"]) == 1
+    out = capsys.readouterr().out
+    assert "local alignment result: 40/40 within ±1 dB (±200 ms; diagnostic, not S20 acceptance)" in out.splitlines()
+    assert "lags +0..+100 ms" in out and "not S20 acceptance" in out
+    assert [s for s in out.splitlines() if s.startswith("RMS per")] == [
+        s for s in original.splitlines() if s.startswith("RMS per")]
+    assert [s for s in out.splitlines() if s.startswith("third-octave")] == [
+        s for s in original.splitlines() if s.startswith("third-octave")]
+    assert out.splitlines()[-1] == original.splitlines()[-1] == "wet-compare: FAIL (native 0..4 s)"
+
+
+def test_a_realigned_global_failure_never_prints_pass(tmp_path, capsys):
+    assert wc.main(timing_step_args(tmp_path) + ["--realign-ms", "200"]) == 1
+    lines = capsys.readouterr().out.splitlines()
+    # Even when every locally aligned RMS window passes, callers must see the global failure.
+    assert "local alignment result: 40/40 within ±1 dB (±200 ms; diagnostic, not S20 acceptance)" in lines
+    assert not any("wet-compare: PASS" in line for line in lines)
+    assert lines[-1] == "wet-compare: FAIL (native 0..4 s)"
+
+
+def test_local_alignment_preserves_a_gain_failure(tmp_path, capsys):
+    args = setup(tmp_path, lambda s: [x * 10 ** (4 / 20) for x in s])
+    assert wc.main(args + ["--realign-ms", "200"]) == 1
+    out = capsys.readouterr().out
+    assert "mean -4.00 dB" in out
+    assert "local alignment result: 0/30 within ±1 dB (±200 ms; diagnostic, not S20 acceptance)" in out.splitlines()
+    assert out.splitlines()[-1] == "wet-compare: FAIL (native 1..2.5 s)"
+
+
+def test_local_alignment_limits_edges_ties_and_negative_lags():
+    rng = random.Random(17)
+    env = [rng.uniform(1, 10) for _ in range(100)]
+    lags = wc.local_lags(env, [0] * 20 + env + [0] * 20, 30, len(env) * wc.ENV, 20)
+    assert all(lag == -10 and r == pytest.approx(1) for lag, r in lags)
+    assert wc.local_lags([0] * 100, [0] * 100, 0, 100 * wc.ENV, 20) == [(0, 0)] * 10
+    # At file edges an out-of-file context must never win through Python's negative slicing.
+    assert all(lag == 0 for lag, _ in wc.local_lags(env, env, 0, 100 * wc.ENV, 20))
+
+
+def test_an_exponential_tail_cannot_choose_a_gain_by_shifting():
+    # Every lag of a pure exponential has correlation 1, despite a different RMS. Floating roundoff must not pick a lag.
+    env = [math.exp(-i / 20) for i in range(100)]
+    ref = [math.exp(-(i - 20) / 20) for i in range(140)]
+    assert all(lag == 0 for lag, _ in wc.local_lags(env, ref, 20, 100 * wc.ENV, 20))
+
+
+@pytest.mark.parametrize("radius", [-1, 1001, float("nan"), float("inf")])
+def test_invalid_local_radius_is_a_setup_error(radius):
+    with pytest.raises(wc.Setup, match="realign-ms"):
+        wc.compare(([0] * RATE,) * 2, ([0] * RATE,) * 2, 0, 1, -60, radius)
+
+
+def test_short_reference_is_a_setup_error():
+    with pytest.raises(wc.Setup, match="shorter"):
+        wc.compare(([0] * (RATE // 2),) * 2, ([0] * RATE,) * 2, 0, 1, -60, 200)
+
+
+def test_local_alignment_does_not_hide_a_native_tail(tmp_path, capsys):
+    assert wc.main(tail_args(tmp_path, 100) + ["--realign-ms", "200"]) == 1
+    out = capsys.readouterr().out
+    assert "native above the floor against Redux below it (fail)" in out
+    assert "local alignment result: 30/40 within ±1 dB (±200 ms; diagnostic, not S20 acceptance)" in out.splitlines()
+    assert out.splitlines()[-1] == "wet-compare: FAIL (native 1..3 s)"

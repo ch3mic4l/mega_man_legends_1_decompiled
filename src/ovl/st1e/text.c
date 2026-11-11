@@ -595,13 +595,14 @@ void func_80100C9C(StgRec *r) {
 
 void Stg_request_entry(s32);
 
-/* Proposed Stg_reset_linked_records (FUNCTIONAL): at f10 == 0 requests entry 5 of
- * stage 0x1E, clears mask 0x02 in three linked records and resets the f24 record.
- * The linked actors and their game roles are unknown; this prepares a request, not a timer. */
-#ifdef NON_MATCHING
-void func_80100D84(StgRec *rec) {
+/* At f10 == 0, requests stage entry 5 and clears mask 0x02 in three links.
+ * Resets the f24 record's pose, scale and action fields.
+ * The linked actors and their game roles remain unidentified. */
+void Stg_reset_linked_records(StgRec *rec) {
     StgRec *child;
     u32 child_address;
+    /* Actual sh stores (Frame R2); widening x/y/z changes 3/8/1 lines. */
+    struct { s16 x, y, z; } translation;
 
     if (rec->f10 == 0) {
         Stg_request_entry(5);
@@ -611,22 +612,23 @@ void func_80100D84(StgRec *rec) {
         *(s8 *)PS1_P(u8, child_address) &= ~2;
         child_address = rec->f30;
         *(s8 *)PS1_P(u8, child_address) &= ~2;
-        child = PS1_P(StgRec, rec->f24);
+        child_address = rec->f24;
+        child = PS1_P(StgRec, child_address);
         child->f09 = 3;
         child->f15C = 0x20;
-        ((u16 *)&child->f158)[1] = 0x20; /* PS1-layout: the half-word at 0x15A */
-        ((u16 *)&child->f158)[0] = 0x20; /* PS1-layout: the half-word at 0x158 */
+        ((StgScale *)((u8 *)child + 0x158))->y = 0x20; /* PS1-layout */
+        ((StgScale *)((u8 *)child + 0x158))->x = 0x20; /* PS1-layout */
         child->f1C = 0xFED40000;
         child->f20 = 0xFE700000;
         child->state = 0;
         child->f24 = 0;
         child->f56 = 0xDAC;
         child->f00 |= 2;
+        /* Frame R2: sh at 80100E40/44/48 to sp+14/10/12. */
+        translation.x = translation.z = 0;
+        translation.y = -200;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80100D84);
-#endif
 
 /* When f10 is 0, calls Stg_request_entry(3), then the record at f24 gets f09 = 2, f15C and both
  * halfwords of f158 = 0x200, f20 = 0xFEA20000, state = 0, f1C = 0, its own f24 = 0x0FA00000 and

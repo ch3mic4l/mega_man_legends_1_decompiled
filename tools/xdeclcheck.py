@@ -3,6 +3,8 @@
                                  added file-scope declarations against the other *.c files of the same directory, in B. Reads everything from git (any checkout
                                  that has both commits). Exit 0 clean, 1 conflicts, 2 usage or setup error.
    xdeclcheck.py ORIG NEW OTHERDIR : the same for one file (the swarm's call): cross-file declaration rule for an overlay split into several translation units.
+   xdeclcheck.py --all [--no-pc] [--summary] [--allow FILE] [-j N] [--root DIR] : the whole tree, every function declaration (file or block scope, in src/ or a header)
+                                 against the real signature of the function it names, in its link scope. See "--all" below. Exit 0 clean, 1 mismatches, 2 setup error.
 
 Every file-scope declaration or definition in NEW that is not in ORIG (a changed or added line) is compared with the declarations and
 definitions of the same name in the *.c files of OTHERDIR (the other files of the same overlay). One global must be declared the same way
@@ -193,8 +195,658 @@ def main_range(a, b):
     return bad
 
 
+# --- --all: every function declaration in the tree against its function's real signature --------------------------
+#
+# --range only judges declarations a range changes, so an old wrong prototype is never seen (m7-pcplay3 P8: st02 declared
+# `void func_800334C4(s32)` while main defines it on `u8 *`; the PC passed a truncated pointer). --all judges every one.
+# Link scopes: main (src/main/, and src/pc/ for the names main defines or a header outside include/ovl/ declares), each
+# overlay (src/ovl/<id>/: the names it defines or splices with INCLUDE_ASM; any other name main defines is main's), LOGO,
+# and the port's own functions (src/pc/; `<id>__name` and `__real_`/`__wrap_` names map to the overlay's or main's name;
+# an overlay's function under its plain name in src/pc/ is skipped). The reference: the C definition (FUNCTIONAL bodies
+# count: the units are compiled as pc-check does, -DNON_MATCHING -DM2CTX); without one, the header declarations; without
+# those, the most common declaration; an old-style (K&R) definition's narrow parameters count as promoted (int, double), the
+# types its callers pass. `static` functions are skipped (one unit: gcc sees every use). Classes: crash =
+# PTRINT (a pointer against an integer: truncation or a PS1 address used as a host pointer on x86-64); value = COUNT,
+# RET (void against a value), WIDTH, SIGN, FLOAT, AGG; type = anything else. A `()` declaration matches any arguments.
+# Output `<file>:<line>: XDECL-ALL <crash|value|type> [CLASSES] <name> (<scope>): `<declared>` here, `<real>` at <file>:<line>
+# (definition|header|majority declaration|other declaration)`, then one summary line. src/pc/ needs build/pc/build.ninja
+# (its units are compiled with the PC build's own commands): without it, or when `ninja -t commands` fails or lists no
+# src/pc/ unit, --all is a setup error (exit 2); --no-pc skips src/pc/ on purpose. `--allow FILE` (make pc-check:
+# config/xdecl_allow.txt) lists known sites as `<file> <name> <CLASSES>  # reason`: such a site prints as XDECL-ALLOWED
+# and does not fail; an entry no site uses prints a note (remove it).
+#
+# Each unit is compiled with the host gcc's `-fsyntax-only -aux-info FILE -save-temps`: gcc then lists every function
+# declaration and definition the unit sees, block-scope ones included, with its source file and line, as the compiler
+# parsed it (macros, `#if` and includes exact), and keeps the unit's preprocessed text. The type names stay as written, so
+# each declaration's typedefs are read from its own unit's preprocessed text (the tree's files only; the host's own
+# typedefs come from HOST_TYPES): file-scope ones for the whole unit, a block-scope one from its `;` to the `}` that closes
+# its block, by position in the preprocessed text (a declaration's position: its name on the line gcc gives, so two
+# declarations on one line, or one after a `}` on its line, keep their order; see Positions). Every
+# parameter and return type is reduced to its class on the PC in that context (x86-64, -funsigned-char): integer (width,
+# sign), pointer, float, void, aggregate, before declarations from different units are compared. Pointee types are not
+# compared (any pointer passes as a pointer). gcc runs niced, at most 16 at once.
+
+AUX = re.compile(r"^/\* (?P<file>[^:]+):(?P<line>\d+):(?P<style>[NOI])(?P<kind>[CF]) \*/ (?P<decl>.*?);(?: /\*.*\*/)?$")
+FIRST_CALL = re.compile(r"([A-Za-z_]\w*) \((?!\*)")             # the name: `void (*f (u32)) (void)` names f, not void
+PC_NAME = re.compile(r"^(?:__real_|__wrap_)?(?:(?P<ovl>st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)__)?(?P<name>[A-Za-z_]\w*)$")
+OVL_ADDR = re.compile(r"^(?:func|D)_80(?:0[CDEF]|1[0-9A-F])[0-9A-F]{4}$")         # the overlay windows' addresses
+INCLUDE_ASM = re.compile(r"INCLUDE_ASM\s*\(\s*\"[^\"]*\"\s*,\s*([A-Za-z_]\w*)\s*\)")
+TYPE_QUAL = {"const", "volatile", "register", "restrict", "__restrict", "__restrict__", "extern", "static", "inline",
+             "__inline", "__inline__", "__extension__", "signed_", "__const"}
+INT_WORDS = {"char", "short", "int", "long", "signed", "unsigned", "_Bool", "__signed__"}
+HOST_TYPES = {                                    # the host libc's typedefs the tree's code names (x86-64)
+    "int8_t": ("i", 8, "s"), "uint8_t": ("i", 8, "u"), "int16_t": ("i", 16, "s"), "uint16_t": ("i", 16, "u"),
+    "int32_t": ("i", 32, "s"), "uint32_t": ("i", 32, "u"), "int64_t": ("i", 64, "s"), "uint64_t": ("i", 64, "u"),
+    "intptr_t": ("i", 64, "s"), "uintptr_t": ("i", 64, "u"), "size_t": ("i", 64, "u"), "ssize_t": ("i", 64, "s"),
+    "ptrdiff_t": ("i", 64, "s"), "bool": ("i", 8, "u"), "va_list": ("p",), "__builtin_va_list": ("p",),
+    "__gnuc_va_list": ("p",), "FILE": ("agg", "FILE"), "time_t": ("i", 64, "s"), "off_t": ("i", 64, "s"),
+}
+CRASH = {"PTRINT"}                                # a pointer passed or returned as an integer (or back): truncation on x86-64
+VALUE = {"COUNT", "RET", "WIDTH", "SIGN", "FLOAT", "AGG"}
+
+
+def int_class(words):
+    """(kind, width, sign) of the base type words of a C integer, float or void type (x86-64, -funsigned-char)."""
+    if "void" in words:
+        return ("void",)
+    if "float" in words or "double" in words:
+        return ("f", 64 if "double" in words else 32)
+    if "_Bool" in words:
+        return ("i", 8, "u")
+    longs = words.count("long")
+    width = 8 if "char" in words else 16 if "short" in words else 64 if longs >= 2 else "L" if longs else 32
+    sign = "u" if "unsigned" in words or (width == 8 and "signed" not in words) else "s"
+    return ("i", width, sign)
+
+
+def strip_c(text):
+    """`text` with its comments, strings and preprocessor lines blanked (the typedef reader's input)."""
+    text = re.sub(r"/\*.*?\*/|//[^\n]*|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'", " ", text, flags=re.S)
+    return re.sub(r"^\s*#.*?(?<!\\)$", " ", text, flags=re.M | re.S)
+
+
+def typedef_statements(code):
+    """(start, end, body) of every `typedef ... ;` in comment- and string-free C text (end: the `;`)."""
+    for m in re.finditer(r"\btypedef\b", code):
+        s, j = m.end(), code.find(";", m.end())
+        while j != -1 and code.count("{", s, j) != code.count("}", s, j):
+            j = code.find(";", j + 1)
+        j = len(code) if j == -1 else j
+        yield m.start(), j, code[s:j].strip()
+
+
+@functools.lru_cache(maxsize=None)
+def typedef_entries(body):
+    """((name, raw definition), ...) of one typedef's body: ('base', words) or ('res', class) or ('p',) or ('fn',).
+    Cached by text: the same header typedef reaches most units."""
+    out = []
+    if "{" in body:
+        head, tail = body[:body.index("{")], body[body.rindex("}") + 1:]
+        hw = re.findall(r"\w+", head)
+        base = ("i", 32, "s") if hw[:1] == ["enum"] else ("agg", hw[1] if len(hw) > 1 else "anon")
+        for part in tail.split(","):
+            nm = re.findall(r"[A-Za-z_]\w*", part)
+            if nm:
+                out.append((nm[-1], ("p",) if "*" in part or "[" in part else ("res", base)))
+        return tuple(out)
+    if "(" in body:                               # a function or function-pointer type
+        fp = re.search(r"\(\s*\*\s*([A-Za-z_]\w*)\s*\)", body)
+        fn = re.search(r"([A-Za-z_]\w*)\s*\(", body)
+        if fp:
+            out.append((fp.group(1), ("p",)))
+        elif fn:
+            out.append((fn.group(1), ("fn",)))
+        return tuple(out)
+    parts = body.split(",")
+    first = re.findall(r"[A-Za-z_]\w*|\*|\[", parts[0])
+    names = [t for t in first if t not in "*["]
+    if len(names) < 2:
+        return ()
+    base_words = names[:-1]
+    for part in parts:
+        toks = re.findall(r"[A-Za-z_]\w*|\*|\[", part)
+        nm = [t for t in toks if t not in "*["]
+        if nm:
+            out.append((nm[-1], ("p",) if "*" in toks or "[" in toks else ("base", tuple(base_words))))
+    return tuple(out)
+
+
+def read_typedefs(texts):
+    """{typedef name: its raw definition} from C texts (the first definition of a name wins): ('base', words) or
+    ('res', class) or ('p',) or ('fn',). One scope; --all reads each unit's own (unit_typedefs)."""
+    out = {}
+    for text in texts:
+        for _, _, body in typedef_statements(strip_c(text)):
+            for name, d in typedef_entries(body):
+                out.setdefault(name, d)
+    return out
+
+
+LINEMARK = re.compile(r'#\s*(\d+)\s+"((?:\\.|[^"\\])*)"')
+C_STR = re.compile(r"\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'")
+
+
+def in_tree(f):
+    return f.startswith("src/") or f.startswith("include/")
+
+
+def unit_typedefs(itext):
+    """The typedefs one unit sees, from its preprocessed text (gcc -E output, linemarkers kept), the tree's files only:
+    ({name: def} at file scope, [(after, until, name, def)] in a block: the name means `def` for a declaration that
+    stands after offset `after` (the typedef's `;`) and before offset `until` (the `}` that closes its block), both
+    offsets in the unit's preprocessed text, so two declarations on one line keep their order, Positions or None (None
+    when there is no block-scope typedef)). A block typedef's `def` is ('res', class), resolved where the typedef
+    stands (C11 6.7.8p3): a later or inner typedef that shadows a name it uses cannot change it."""
+    code, where, f, n = [], [], "", 0
+    for raw in itext.split("\n"):
+        if raw.startswith("#"):
+            m = LINEMARK.match(raw)
+            if m:
+                f, n = m[2][2:] if m[2].startswith("./") else m[2], int(m[1])
+            else:
+                n += 1                            # a #pragma or #ident line stands for its own source line
+            code.append("")
+            where.append(None)
+            continue
+        code.append(C_STR.sub(" ", raw) if in_tree(f) else "")
+        where.append((f, n))
+        n += 1
+    starts, pos = [], 0
+    for line in code:
+        starts.append(pos)
+        pos += len(line) + 1
+    text = "\n".join(code)
+    filescope, blocks, depth, last, open_ = {}, [], 0, 0, []
+    for s, e, body in typedef_statements(text):
+        depth += text.count("{", last, s) - text.count("}", last, s)
+        last = s
+        entries = typedef_entries(body)
+        if depth <= 0:
+            for name, d in entries:
+                filescope.setdefault(name, d)
+            continue
+        close, d_ = len(text), depth                # the `}` that closes the typedef's block
+        for b in re.finditer(r"[{}]", text[e:]):
+            d_ += 1 if b.group() == "{" else -1
+            if d_ < depth:
+                close = e + b.start()
+                break
+        # the names this typedef can see: the file scope, and the earlier block typedefs whose block is still open here
+        # (in source order, so an inner one hides an outer one); its dependencies resolve there, once
+        seen = [(n, b) for ps, pc, n, b in open_ if ps < s and pc >= e]
+        types = Types(filescope)                  # fresh: the file scope may have grown since the last one
+        types = Types(dict(seen), types) if seen else types
+        for name, d in entries:                   # the declarator's own name is not in scope in its specifiers
+            r = d if d[0] in ("p", "res") else ("res", ("fn", name) if d[0] == "fn" else types.words(list(d[1])))
+            blocks.append((e, close, name, r))
+            open_.append((e, close, name, r))
+    return filescope, blocks, (Positions(text, starts, where) if blocks else None)
+
+
+DECL_PREV = re.compile(r"([A-Za-z_]\w*|\S)\s*$")
+NOT_A_TYPE = {"return", "else", "do", "case", "sizeof", "goto", "_Alignof", "__alignof__"}
+
+
+class Positions:
+    """Where an aux-info declaration stands in one unit's preprocessed text. gcc gives only (file, line) of the
+    declarator's name, so the name is looked up on that line: the k-th record of (file, line, name), in parse order,
+    is the k-th place on that line (or on the line's later copies, when the unit includes it again) where `name (` reads
+    as a declarator (after a type word or `*`, not after an operator or `return`: a call on the same line is not it)."""
+
+    def __init__(self, text, starts, where):
+        self.text, self.starts, self.lines = text, starts, {}
+        for i, w in enumerate(where):
+            if w is not None:
+                self.lines.setdefault(w, []).append(i)
+        self.seen = {}
+
+    def candidates(self, f, line, name):
+        decl, any_ = [], []
+        pat = re.compile(r"\b" + re.escape(name) + r"\s*(\)\s*)*\(")     # `void (f)(A)`: a parenthesized name too
+        for i in self.lines.get((f, line), ()):
+            s = self.starts[i]
+            e = self.starts[i + 1] - 1 if i + 1 < len(self.starts) else len(self.text)
+            for m in pat.finditer(self.text, s, e):
+                any_.append(m.start())
+                lead = m.start()
+                if m[1]:                          # before `(f)`: the token ahead of its `(`s
+                    while lead > 0 and (self.text[lead - 1].isspace() or self.text[lead - 1] == "("):
+                        lead -= 1
+                prev = DECL_PREV.search(self.text, max(0, lead - 200), lead)
+                if prev and (prev[1] == "*" or (prev[1][0].isalpha() or prev[1][0] == "_") and prev[1] not in NOT_A_TYPE):
+                    decl.append(m.start())
+        return decl or any_
+
+    def at(self, f, line, name):
+        """The offset of the next record of `name` at (f, line), or None (the line is not in the text)."""
+        key = (f, line, name)
+        k = self.seen.get(key, 0)
+        self.seen[key] = k + 1
+        c = self.candidates(f, line, name)
+        if c:
+            return c[min(k, len(c) - 1)]
+        lines = self.lines.get((f, line))
+        return self.starts[lines[0]] if lines else None
+
+
+class Types:
+    """Type classes of the tree: `cls(type text)` -> ('i', width, sign) | ('p',) | ('f', w) | ('void',) | ('agg', tag) | ('?', name)."""
+
+    def __init__(self, typedefs, outer=None):
+        self.td = typedefs
+        self.outer = outer                        # the enclosing scope's Types: a name this scope does not define
+        self.memo = {}
+
+    def name(self, n, seen=()):
+        if self.outer is not None and n not in self.td:
+            return self.outer.name(n, seen)
+        if n in HOST_TYPES and n not in self.td:
+            return HOST_TYPES[n]
+        if n in self.memo:
+            return self.memo[n]
+        d = self.td.get(n)
+        if d is None or n in seen:
+            r = HOST_TYPES.get(n, ("?", n))
+        elif d[0] in ("p",):
+            r = ("p",)
+        elif d[0] == "fn":
+            r = ("fn", n)
+        elif d[0] == "res":
+            r = d[1]
+        else:
+            r = self.words(list(d[1]), seen + (n,))
+        self.memo[n] = r
+        return r
+
+    def words(self, words, seen=()):
+        words = [w for w in words if w not in TYPE_QUAL]
+        if not words:
+            return ("i", 32, "s")                 # implicit int
+        if words[0] in ("struct", "union"):
+            return ("agg", words[1] if len(words) > 1 else "anon")
+        if words[0] == "enum":
+            return ("i", 32, "s")
+        if set(words) <= INT_WORDS | {"void", "float", "double"}:
+            return int_class(words)
+        named = [w for w in words if w not in INT_WORDS]
+        return self.name(named[-1], seen) if len(named) == 1 else ("?", " ".join(words))
+
+    def cls(self, t):
+        t = re.sub(r"__attribute__\s*\(\(.*?\)\)", "", t).strip()
+        if "(" in t or "*" in t or "[" in t:
+            return ("p",)
+        r = self.words(re.findall(r"[A-Za-z_]\w*", t))
+        return ("p",) if r[0] == "fn" else r
+
+
+def split_top(s):
+    out, depth, cur = [], 0, ""
+    for ch in s:
+        depth += ch == "("
+        depth -= ch == ")"
+        if ch == "," and depth == 0:
+            out.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    return out + [cur] if cur.strip() or out else out
+
+
+def parse_aux_decl(decl, definition):
+    """(name, return type text, [param type texts] or None, variadic, static) of one aux-info declaration, or None."""
+    m = FIRST_CALL.search(decl)
+    if not m:
+        return None
+    i, depth = m.end() - 1, 0
+    for j in range(i, len(decl)):
+        depth += decl[j] == "("
+        depth -= decl[j] == ")"
+        if depth == 0:
+            break
+    else:
+        return None
+    inner = decl[i + 1:j].strip()
+    ret = (decl[:m.start()] + decl[j + 1:]).strip()
+    words = ret.split()
+    static = "static" in words
+    ret = " ".join(w for w in words if w not in ("extern", "static", "inline", "__inline", "__inline__"))
+    if inner in ("/* ??? */", ""):
+        return m.group(1), ret, None, False, static
+    params = [p.strip() for p in split_top(inner)]
+    variadic = params[-1:] == ["..."]
+    params = params[:-1] if variadic else params
+    if params == ["void"]:
+        params = []
+    if definition:                                # a definition's parameters carry their names: drop them
+        params = [re.sub(r"\(\s*\*\s*[A-Za-z_]\w*\s*\)", "(*)", p) if "(" in p else re.sub(r"\s*\b[A-Za-z_]\w*\s*((?:\[[^\]]*\]\s*)*)$", r" \1", p).strip()
+                  for p in params]
+    return m.group(1), ret, params, variadic, static
+
+
+def promote(types, t):
+    """The default argument promotion of a parameter type: a narrow integer passes as int, float as double."""
+    c = types.cls(t)
+    if c[0] == "i" and c[1] in (8, 16):
+        return "int"
+    return "double" if c == ("f", 32) else t
+
+
+def resolve(types, sig):
+    """A signature (ret, params|None, variadic) with its type texts reduced to classes in `types`' scope."""
+    ret, params, variadic = sig
+    return types.cls(ret), None if params is None else tuple(types.cls(p) for p in params), variadic
+
+
+def diff_classes(types, decl, ref):
+    """The mismatch classes between a declaration and the real signature, both (ret, params|None, variadic), in one scope."""
+    return diff_resolved(resolve(types, decl), resolve(types, ref))
+
+
+def diff_resolved(decl, ref):
+    """The mismatch classes between two resolved signatures (`resolve`), each resolved in its own unit's scope."""
+    out = set()
+
+    def one(ca, cb, where):
+        if ca == cb:
+            return
+        ka, kb = ca[0], cb[0]
+        if "void" in (ka, kb):
+            out.add("RET" if where == "ret" else "COUNT")
+        elif {ka, kb} == {"p", "i"}:
+            out.add("PTRINT")
+        elif ka == kb == "i":
+            out.add("WIDTH" if ca[1] != cb[1] else "SIGN")
+        elif "f" in (ka, kb):
+            out.add("FLOAT")
+        elif "agg" in (ka, kb):
+            out.add("AGG")
+        else:
+            out.add("TYPE")
+
+    one(decl[0], ref[0], "ret")
+    if decl[1] is not None and ref[1] is not None:
+        if len(decl[1]) != len(ref[1]) or decl[2] != ref[2]:
+            out.add("COUNT")
+        for a, b in zip(decl[1], ref[1]):
+            one(a, b, "param")
+    return out
+
+
+def show_sig(name, sig):
+    ret, params, variadic = sig
+    p = "" if params is None else ", ".join(params + (["..."] if variadic else [])) or "void"
+    return f"{ret} {name}({p})"
+
+
+def settings_flags(root, pc_check):
+    """`flags(rel)`: pc_check.gcc_flags(root, rel) (pc-check's flags for a game unit), from pc_check's memo (one call per
+    compiler and per-file override); a unit with no settings gets `-Iinclude -DVERSION_PC`."""
+    memo = pc_check.gcc_flags_memo(root)
+
+    def flags(rel):
+        try:
+            return memo(root, rel)
+        except Exception:
+            return ["-Iinclude", "-DVERSION_PC"]
+    return flags
+
+
+def all_units(root, pc):
+    """([(rel, scope, gcc argv)], [setup errors]) of every unit: game units with pc-check's flags, src/pc/ ones with the
+    PC build's own command. With `pc`, a missing build/pc/build.ninja, a failed `ninja -t commands` or one that lists no
+    src/pc/ unit is an error: the check cannot cover what it was asked to (--no-pc leaves src/pc/ out on purpose)."""
+    sys.path.insert(0, str(root / "tools" / "pc"))
+    sys.path.insert(0, str(root / "tools"))
+    sys.path.insert(0, str(root))
+    base = ["gcc", "-m64", "-std=gnu17", "-fsyntax-only", "-funsigned-char", "-DVERSION_PC", "-DNON_MATCHING", "-DM2CTX"]
+    try:
+        import pc_check
+        flags = settings_flags(root, pc_check)
+    except Exception:
+        def flags(rel):
+            return ["-Iinclude", "-DVERSION_PC"]
+    units = []
+    for p in sorted((root / "src").rglob("*.c")):
+        rel = p.relative_to(root).as_posix()
+        parts = rel.split("/")
+        if parts[1] in ("main", "logo"):
+            units.append((rel, parts[1], base + flags(rel) + [rel]))
+        elif parts[1] == "ovl" and len(parts) > 3:
+            units.append((rel, "ovl:" + parts[2], base + flags(rel) + [rel]))
+    errors = []
+    if pc:
+        ninja = root / "build" / "pc" / "build.ninja"
+        if not ninja.exists():
+            errors.append("no build/pc/build.ninja: src/pc/ cannot be checked (run `make pc` once; --no-pc leaves src/pc/ out)")
+            return units, errors
+        import shlex
+        try:
+            r = subprocess.run(["ninja", "-f", str(ninja), "-t", "commands"], cwd=root, capture_output=True, text=True)
+        except OSError as e:
+            errors.append(f"ninja -t commands: {e} (--no-pc leaves src/pc/ out)")
+            return units, errors
+        if r.returncode:
+            first = (r.stderr.strip().splitlines() or r.stdout.strip().splitlines() or ["no output"])[0]
+            errors.append(f"`ninja -f build/pc/build.ninja -t commands` failed (exit {r.returncode}): {first}")
+            return units, errors
+        seen = set()
+        for line in r.stdout.splitlines():
+            if not line.startswith("gcc ") or " -c src/pc/" not in line:
+                continue
+            argv = shlex.split(line)
+            rel = argv[argv.index("-c") + 1]
+            if rel in seen or not rel.endswith(".c") or not (root / rel).exists():
+                continue
+            seen.add(rel)
+            keep, skip = [], False
+            for a in argv[1:]:
+                if skip:
+                    skip = False
+                elif a in ("-o", "-MF"):
+                    skip = True
+                elif a not in ("-c", "-MMD", "-MD", "-g") and not a.startswith("-O") and not a.startswith("-W"):
+                    keep.append(a)
+            units.append((rel, "pc", ["gcc", "-fsyntax-only", *keep]))
+        if not seen:
+            errors.append("build/pc/build.ninja lists no src/pc/ compile command: src/pc/ cannot be checked (--no-pc leaves it out)")
+    return units, errors
+
+
+def aux_records(root, unit, tmp):
+    """([(file, line, kind, decl text)], unit_typedefs(...)) of one unit (aux-info, its files limited to src/ and include/,
+    and the typedefs of its preprocessed text), or (None, the first error line)."""
+    rel, scope, argv = unit
+    stem = rel.replace("/", "__")
+    out, dump = Path(tmp) / (stem + ".aux"), Path(tmp) / (stem + "-")
+    r = subprocess.run(["nice", *argv, "-aux-info", str(out), "-save-temps", "-dumpdir", str(dump)],
+                       cwd=root, capture_output=True, text=True)
+    pre = Path(str(dump) + Path(rel).stem + ".i")
+    if r.returncode or not out.exists() or not pre.exists():
+        return None, (r.stderr.strip().splitlines() or ["no output"])[0]
+    recs = []
+    for line in out.read_text(errors="replace").splitlines():
+        m = AUX.match(line)
+        if not m or m["style"] == "I":
+            continue
+        f = m["file"]
+        if f.startswith("./"):
+            f = f[2:]
+        if not in_tree(f):
+            continue
+        recs.append((f, int(m["line"]), m["kind"] if m["style"] == "N" or m["kind"] == "C" else "K", m["decl"]))   # K: an old-style definition
+    td = unit_typedefs(pre.read_text(errors="replace"))
+    pre.unlink()
+    return (recs, td), None
+
+
+def load_allow(path):
+    """[(file, name, CLASSES, reason)] of an --allow file: `<file> <name> <CLASSES>  # reason` per line (the reason is
+    required); blank lines and lines starting with `#` are comments. Raises ValueError on a bad line."""
+    out = []
+    for i, line in enumerate(Path(path).read_text().splitlines(), 1):
+        s = line.strip()
+        if not s or s.startswith("#"):
+            continue
+        site, _, reason = s.partition("#")
+        fields = site.split()
+        if len(fields) != 3 or not reason.strip():
+            raise ValueError(f"{path}:{i}: expected `<file> <name> <CLASSES>  # reason`, got {s!r}")
+        out.append((*fields, reason.strip()))
+    return out
+
+
+def main_all(root, jobs, pc=True, show=True, allow=None):
+    import tempfile
+    from concurrent.futures import ThreadPoolExecutor
+    from collections import Counter, defaultdict
+    root = Path(root).resolve()
+    try:
+        allowed = load_allow(allow) if allow else []
+    except (OSError, ValueError) as e:
+        print(f"xdeclcheck --all: error: {e}", file=sys.stderr)
+        return 2
+    units, errors = all_units(root, pc)
+    for e in errors:
+        print(f"xdeclcheck --all: error: {e}", file=sys.stderr)
+    if errors:
+        return 2
+    if not units:
+        print("xdeclcheck --all: no units under src/", file=sys.stderr)
+        return 2
+    owned, main_names = defaultdict(set), set()
+    for p in sorted((root / "src").rglob("*.c")):
+        parts = p.relative_to(root).parts
+        names = set(INCLUDE_ASM.findall(p.read_text(errors="replace")))
+        if parts[1] == "ovl" and len(parts) > 3:
+            owned[parts[2]] |= names
+        elif parts[1] == "main":
+            main_names |= names
+    with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(max_workers=max(1, min(16, jobs))) as pool:
+        results = list(pool.map(lambda u: aux_records(root, u, tmp), units))
+    failed = [(u[0], err) for u, (res, err) in zip(units, results) if res is None]
+    for rel, err in failed:
+        print(f"xdeclcheck --all: {rel}: the compile failed: {err}", file=sys.stderr)
+    if failed:
+        return 2
+    raw = []                                      # (unit scope, file, line, kind, name, sig, resolved sig, ovl hint)
+    for (rel, scope, _), ((recs, (filescope, blocks, loc)), _) in zip(units, results):
+        unit_types, scoped = Types(filescope), {}
+
+        def types_at(f, line, name):
+            """The unit's Types where the declaration of `name` at (f, line) stands: its file scope, plus the block-scope
+            typedefs whose block holds that position (Positions: the position on the line, not the line)."""
+            if not blocks:
+                return unit_types
+            at = loc.at(f, line, name)
+            inner = tuple(i for i, b in enumerate(blocks) if at is not None and b[0] < at < b[1])
+            if not inner:
+                return unit_types
+            if inner not in scoped:
+                # block typedefs come resolved where they stand ('res'); a file-scope one resolves in the file scope
+                scoped[inner] = Types({blocks[i][2]: blocks[i][3] for i in inner}, unit_types)
+            return scoped[inner]
+        for f, line, kind, decl in recs:
+            parsed = parse_aux_decl(decl, kind in ("F", "K"))
+            if not parsed:
+                continue
+            name, ret, params, variadic, static = parsed
+            types = types_at(f, line, name)
+            if kind == "K":                       # an old-style definition: callers pass the promoted types (C11 6.5.2.2p6)
+                kind = "F"
+                params = [promote(types, t) for t in params] if params is not None else None
+            if static:
+                continue                          # internal linkage: the unit's own, the compiler sees every use
+            hint = None
+            if scope == "pc":
+                m = PC_NAME.match(name)
+                if m:
+                    name, hint = m["name"], m["ovl"]
+            if name == "main":
+                continue                          # every program under src/pc/ has its own
+            if scope in ("main", "ovl") or scope.startswith("ovl:"):     # the game's units say which names are main's
+                if kind == "F":
+                    (owned[scope[4:]] if scope.startswith("ovl:") else main_names).add(name)
+                elif f.startswith("include/") and not f.startswith("include/ovl/"):
+                    main_names.add(name)
+            sig = (ret, params, variadic)
+            raw.append((scope, f, line, kind, name, sig, resolve(types, sig), hint))
+    groups = defaultdict(dict)
+    for scope, f, line, kind, name, sig, rsig, hint in raw:
+        if scope == "logo":
+            ns = "logo"
+        elif hint:
+            ns = "ovl:" + hint
+        elif scope.startswith("ovl:"):
+            o = scope[4:]
+            ns = scope if name in owned[o] or name not in main_names else "main"
+        elif scope == "pc":
+            if name in main_names:
+                ns = "main"
+            elif f.startswith("include/ovl/") or OVL_ADDR.match(name):
+                continue                          # an overlay's function under its plain name: which overlay is the test's business
+            else:
+                ns = "pc"                         # the port's own functions
+        else:
+            ns = "main"
+        # one site per resolution: a header line its units read through different typedefs is judged in each meaning
+        groups[(ns, name)].setdefault((f, line, kind, repr(rsig)), (sig, rsig))
+    findings, ndecl = [], 0
+    for (ns, name), recs in sorted(groups.items()):
+        ndecl += len({k[:3] for k in recs})
+        defs = sorted(k for k in recs if k[2] == "F")
+        heads = sorted(k for k in recs if k[2] == "C" and k[0].startswith("include/"))
+        if defs:
+            ref, label = defs[0], "definition"
+        else:
+            pool_ = heads or sorted(recs)
+            proto = [k for k in pool_ if recs[k][1][1] is not None] or pool_
+            counts = Counter(k[3] for k in proto)
+            ref = max(proto, key=lambda k: (counts[k[3]], [-ord(c) for c in k[0]], -k[1]))
+            label = "header" if heads else "majority declaration" if counts[ref[3]] > 1 else "other declaration"
+        for k in sorted(recs):
+            if k == ref:
+                continue
+            cl = diff_resolved(recs[k][1], recs[ref][1])
+            if cl:
+                findings.append((k, ns, name, cl, recs[k][0], ref, label, recs[ref][0]))
+    out, ok, used = [], [], set()
+    for k, ns, name, cl, sig, ref, label, rsig in sorted(findings, key=lambda x: (x[0], x[2])):
+        tag = "crash" if cl & CRASH else "value" if cl & VALUE else "type"
+        classes = ",".join(sorted(cl))
+        line = (f"{k[0]}:{k[1]}: XDECL-ALL {tag} [{classes}] {name} ({ns}): `{show_sig(name, sig)}` here, "
+                f"`{show_sig(name, rsig)}` at {ref[0]}:{ref[1]} ({label})")
+        hit = [i for i, a in enumerate(allowed) if a[:3] == (k[0], name, classes)]
+        if hit:
+            used.add(hit[0])
+            ok.append(line.replace(" XDECL-ALL ", " XDECL-ALLOWED ", 1) + f" -- allowed: {allowed[hit[0]][3]}")
+        else:
+            out.append(line)
+    out, ok = list(dict.fromkeys(out)), list(dict.fromkeys(ok))   # a macro that declares a wrapper and its real twin on one line: one site
+    if show:
+        for l in ok + out:
+            print(l)
+    for i, a in enumerate(allowed):
+        if i not in used:
+            print(f"xdeclcheck --all: note: allow entry `{a[0]} {a[1]} {a[2]}` matches no site: remove it from {allow}")
+    by = Counter(l.split()[2] for l in out)
+    print(f"xdeclcheck --all: {len(units)} units, {ndecl} declaration sites, {len(out)} mismatch(es)"
+          f" (crash {by['crash']}, value {by['value']}, type {by['type']})" + (f", {len(ok)} allowed" if allowed else ""))
+    return 1 if out else 0
+
+
 def main():
     args = sys.argv[1:]
+    if args[:1] == ["--all"]:
+        import argparse, os
+        ap = argparse.ArgumentParser(prog="xdeclcheck.py --all")
+        ap.add_argument("--all", action="store_true")
+        ap.add_argument("--root", default=str(Path(__file__).resolve().parent.parent))
+        ap.add_argument("-j", "--jobs", type=int, default=min(16, os.cpu_count() or 1), help="parallel gcc runs (at most 16)")
+        ap.add_argument("--no-pc", action="store_true", help="leave src/pc/ out (no PC build needed); without it a missing PC build is an error")
+        ap.add_argument("--summary", action="store_true", help="the summary line only (errors and allow notes still print)")
+        ap.add_argument("--allow", metavar="FILE", help="known sites, `<file> <name> <CLASSES>  # reason` per line (config/xdecl_allow.txt)")
+        o = ap.parse_args(args)
+        return main_all(o.root, o.jobs, pc=not o.no_pc, show=not o.summary, allow=o.allow)
     if args[:1] == ["--range"]:
         if len(args) != 3:
             print("usage: xdeclcheck.py --range A B", file=sys.stderr)

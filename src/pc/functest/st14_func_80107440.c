@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic record, step tables and descriptor rows; no game data.
  * PS1-layout: assembly model of the four-state step mover shared by st14 func_80107440,
- * st1a func_80108958, st1d func_80106BA0, st00 func_8010388C and st09 func_80104A70
+ * st1a func_80108958, st1d func_80106BA0 and st09 func_80104A70
  * (byte-identical asm apart from the two table addresses, each copy called directly).
  * Every state, both 0x40 table choices, the f6E/f04/f32C sign tests, each probe mask and the
  * u8 wrap of f0B; each call is checked against the full pre-call record image, and callees
@@ -16,10 +16,9 @@
 void st14__func_80107440(StgRec *);
 void st1a__func_80108958(StgRec *);
 void st1d__func_80106BA0(StgRec *);
-void st00__func_8010388C(StgRec *);
 void st09__func_80104A70(StgRec *);
 extern u8 D_80115ADC[], D_80115AD0[], D_8013161C[], D_80131610[], D_80114C64[], D_80114C58[];
-extern u8 D_8011BEF8[], D_8011BEEC[], D_8011DE98[], D_8011DE8C[];
+extern u8 D_8011DE98[], D_8011DE8C[];
 extern u32 D_80098844;
 #define BASE 0x140000u
 #define SIZE 0x400u
@@ -118,7 +117,6 @@ static void run(void) {
     case 0: st14__func_80107440(rec); break;
     case 1: st1a__func_80108958(rec); break;
     case 2: st1d__func_80106BA0(rec); break;
-    case 3: st00__func_8010388C(rec); break;
     default: st09__func_80104A70(rec); break;
     }
 }
@@ -130,22 +128,22 @@ void functest_st14_func_80107440(void) {
     static const u16 f32e[] = {0, 1, 0xFFFF, 0xFFFE};
     static const s32 probes[] = {0, 1, 0x100, 0x1000, 0x1100, 0x1F00, (s32)(1u << 31), -1, 0xEFFF};
     static const s32 deltas[] = {0, 1, -1, 0x7FFF, -0x8000, 0x12345678};
-    static u8 *const tabs[5][2] = {{D_80115ADC, D_80115AD0}, {D_8013161C, D_80131610}, {D_80114C64, D_80114C58},
-                                   {D_8011BEF8, D_8011BEEC}, {D_8011DE98, D_8011DE8C}};
-    static u8 saved[SIZE], tsave[5][0x140], tabsave[0x400], ptsave[0x400], dbsave[0x4000];
+    static u8 *const tabs[4][2] = {{D_80115ADC, D_80115AD0}, {D_8013161C, D_80131610}, {D_80114C64, D_80114C58},
+                                   {D_8011DE98, D_8011DE8C}};
+    static u8 saved[SIZE], tsave[4][0x140], tabsave[0x400], ptsave[0x400], dbsave[0x4000];
     u32 root = D_80098844; unsigned i, s, k;
     FtGenHook *old=ft_gen_hook; FtMove *oldmove=ft_hook_func_8002FEA4; FtProbeRec *oldprobe=ft_hook_func_8004B414;
     FtSound *oldsound=ft_hook_func_8001A050; FtSoundWord *oldword=ft_hook_func_8001A050_word; FtTurn *oldturn=ft_hook_func_80031BEC;
     memcpy(saved,ps1ram+BASE,SIZE); memcpy(tabsave,ps1ram+TAB,0x400); memcpy(ptsave,ps1ram+PT,0x400); memcpy(dbsave,ps1ram+DB,0x4000);
-    for (i = 0; i < 5; i++) memcpy(tsave[i], tabs[i][1], 0x140);
-    for (i = 0; i < 5; i++) for (k = 0; k < 0x140; k++) tabs[i][1][k] = (u8)(k * 29 + i * 101 + 3);
+    for (i = 0; i < 4; i++) memcpy(tsave[i], tabs[i][1], 0x140);
+    for (i = 0; i < 4; i++) for (k = 0; k < 0x140; k++) tabs[i][1][k] = (u8)(k * 29 + i * 101 + 3);
     for (k = 0; k < 0x400; k++) ps1ram[TAB + k] = (u8)(k * 53 + 17);
     for (i = 0; i < 256; i++) { u32 p = PS1_KSEG0_BASE | (DB + i * 0x40 + 0x20); memcpy(ps1ram + PT + i * 4, &p, 4); }
     for (k = 0; k < 0x4000; k++) ps1ram[DB + k] = (u8)(k * 7 + (k >> 6) * 13);
     D_80098844 = PS1_KSEG0_BASE | PT;
     ft_gen_hook=nogen; ft_hook_func_8002FEA4=move; ft_hook_func_8004B414=probe; ft_hook_func_8001A050=sound;
     ft_hook_func_8001A050_word=NULL; ft_hook_func_80031BEC=turn;
-    for (which = 0; which < 5; which++) {
+    for (which = 0; which < 4; which++) {
         tab_a = tabs[which][0]; tab_b = tabs[which][1];
         for (s = 0; s < sizeof(states); s++) for (k = 0; k < 512; k++) {
             unsigned h;
@@ -165,6 +163,6 @@ void functest_st14_func_80107440(void) {
     }
     ft_gen_hook=old; ft_hook_func_8002FEA4=oldmove; ft_hook_func_8004B414=oldprobe; ft_hook_func_8001A050=oldsound;
     ft_hook_func_8001A050_word=oldword; ft_hook_func_80031BEC=oldturn; D_80098844 = root;
-    for (i = 0; i < 5; i++) memcpy(tabs[i][1], tsave[i], 0x140);
+    for (i = 0; i < 4; i++) memcpy(tabs[i][1], tsave[i], 0x140);
     memcpy(ps1ram+BASE,saved,SIZE); memcpy(ps1ram+TAB,tabsave,0x400); memcpy(ps1ram+PT,ptsave,0x400); memcpy(ps1ram+DB,dbsave,0x4000);
 }
