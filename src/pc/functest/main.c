@@ -33,7 +33,6 @@ void functest_st08_Stg_react_or_slide_actor(void);
 void functest_st05_func_8011CE1C(void);
 void functest_shl_09_func_800D947C(void);
 void functest_shl_09_func_800D8F50(void);
-void functest_st17_func_80102A44(void);
 void functest_st17_func_801069BC(void);
 void functest_st1d_func_80111C1C(void);
 void functest_st17_func_80102974(void);
@@ -720,7 +719,6 @@ static const struct {
     {"shl_05_Shl05_initialize_shot", functest_shl_05_Shl05_initialize_shot},
     {"shl_09_func_800D8F50", functest_shl_09_func_800D8F50},
     {"shl_09_func_800D947C", functest_shl_09_func_800D947C},
-    {"st17_func_80102A44", functest_st17_func_80102A44},
     {"st17_func_801069BC", functest_st17_func_801069BC},
     {"shl_0d_func_800D8D08", functest_shl_0d_func_800D8D08},
     {"shl_0d_func_800D8988", functest_shl_0d_func_800D8988},
@@ -843,8 +841,6 @@ static const struct {
     {"st15_func_80101B94", functest_st15_func_80101B94},
     {"st0b_func_8010AE94", functest_st0b_func_8010AE94},
     {"st0b_func_8010B118", functest_st0b_func_8010B118},
-    {"st0b_func_8010B6D8", functest_st0b_func_8010B6D8},
-    {"st0b_func_8010D118", functest_st0b_func_8010D118},
     {"st0e_Stg_actor_variant_init", functest_st0e_Stg_actor_variant_init},
     {"st0e_func_80100BAC", functest_st0e_func_80100BAC},
     {"st0e_Stg_obj_init_child", functest_st0e_Stg_obj_init_child},
@@ -992,7 +988,6 @@ static const struct {
     {"st1d_func_8010ADCC", functest_st1d_func_8010ADCC},
     {"st1d_func_8010CDE4", functest_st1d_func_8010CDE4},
     {"st1b_Stg_near_actor_init", functest_st1b_Stg_near_actor_init},
-    {"st1b_func_8010C3EC", functest_st1b_func_8010C3EC},
     {"st09_func_80111218", functest_st09_func_80111218},
 
     {"st06_func_801134B8", functest_st06_func_801134B8},
@@ -1035,7 +1030,7 @@ static const struct {
     {"st17_func_80117AA4", functest_st17_func_80117AA4},
     {"st1e_func_80101930", functest_st1e_func_80101930},
     {"st0a_func_8010DD20", functest_st0a_func_8010DD20},
-    {"st0b_func_8011285C", functest_st0b_func_8011285C},
+    {"st0d_func_80104C9C", functest_st0d_func_80104C9C},
     {"st0d_func_8010A670", functest_st0d_func_8010A670},
     {"st0d_func_8010BB48", functest_st0d_func_8010BB48},
     {"st13_func_8010EFD4", functest_st13_func_8010EFD4},

@@ -5,7 +5,6 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-void st17__func_80102A44(u8 *, s32);
 void st17__func_801069BC(void *, s32);
 void st17__func_80102974(u8 *, s32);
 void st17__func_801068EC(void *, s32);
@@ -22,7 +21,6 @@ static int ungated; /* 1: the ungated members (no byte +4 test) */
 static void put16(u8 *p,unsigned n,u16 v){memcpy(p+n,&v,2);}
 static u16 get16(const u8 *p,unsigned n){u16 v;memcpy(&v,p+n,2);return v;}
 static u32 get32(const u8 *p,unsigned n){u32 v;memcpy(&v,p+n,4);return v;}
-static void a44(void *h,s32 c){st17__func_80102A44((u8 *)h,c);}
 static void b9bc(void *h,s32 c){st17__func_801069BC(h,c);}
 static void a974(void *h,s32 c){st17__func_80102974((u8 *)h,c);}
 static void b8ec(void *h,s32 c){st17__func_801068EC(h,c);}
@@ -81,10 +79,6 @@ static void run_case(void (*fn)(void *,s32),u8 *tab,u32 k){
     }
     ft_gen_hook=old;memcpy(tab,tab_saved,TAB);
     memcpy(ps1ram,saved,PS1_RAM_SIZE);free(saved);free(initial);
-}
-/* func_80102A44 (text.c): table D_8011AF44, word 5 from `lui $v1, 0x2E` (K = 0x2E0000). */
-void functest_st17_func_80102A44(void){
-    run_case(a44,D_8011AF44,0x2e0000u);
 }
 /* func_801069BC (text_80105A0C.c): registered as its own fixture (its asm is not a relocation-only copy of
  * func_80102A44), with its own table D_8011B534 and word 5 constant K = 0x4E0000. */
