@@ -2,7 +2,7 @@
  *
  *     pc_game [--play [--headless]] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]
  *             [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
- *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]
+ *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]
  *             [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]]
  *             [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]
@@ -12,6 +12,8 @@
  *
  * No arguments, or --play with other options, loads user settings and opens a window (docs/playing.md). --play --headless keeps
  * the player's disc and card paths for bounded checks. Existing flag-only invocations keep their developer defaults and do not read config.
+ * --perf-log FILE (under build/; docs/playing.md, "Performance") records one CSV row per vblank, up to 216,000 rows (~one hour).
+ * Headless logging installs the software GPU and is unpaced. Reaching the limit closes the log and play continues.
  *
  * What the PS1's boot does before the game's own code, done here by C: the disc image (--cue or --chd; developer default disks/us/MML.cue, else disks/us/MEGAMAN_LEGENDS.chd)
  * is opened read-only through the CD layer, ROCK_NEO.EXE is found through ISO 9660 and read through the libcd HLE (src/pc/cd/cd_exe.c,

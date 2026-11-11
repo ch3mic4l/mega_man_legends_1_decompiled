@@ -22,6 +22,7 @@ struct PcFrontend {
     unsigned char done[PC_FRONTEND_MAX_DUMPS];
     PcVideo *video;
     FILE *perf;
+    u32 perf_rows;
     PcAudioOut *audio;
     uint64_t last_present, last_cpu;
 };
@@ -243,6 +244,12 @@ static void perf_row(PcFrontend *f, u32 vblank, uint64_t cpu, uint64_t draw_begi
     }
     f->last_present = t.present_ns;
     f->last_cpu = stamp(CLOCK_THREAD_CPUTIME_ID);
+    if (++f->perf_rows == 216000u) {
+        int failed = fclose(f->perf) != 0;
+        f->perf = NULL;
+        if (failed) ps1_fatal("--perf-log: close failed");
+        fprintf(stderr, "pc_game: --perf-log: 216000-row limit reached; logging stopped\n");
+    }
 }
 
 /* "--dump-frame N" / "--dump-at MOMENT" for the messages of dump i */

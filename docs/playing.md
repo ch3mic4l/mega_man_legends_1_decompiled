@@ -143,7 +143,8 @@ backend counters: empty-ring incidents, faded stops, and discarded sample frames
 with `device=0` does not establish audio playback quality. The summary reports counter increments
 inside the selected fields, plus final totals, and nearest-rank p50/p95/p99/max for times and queue
 depth. Filters `--first`, `--last`, `--stage` and `--window` are inclusive; window IDs accept `0x`.
-An interrupted capture can leave an incomplete buffered tail, which the summary refuses.
+The log stops at 216,000 rows (about one hour at 60 Hz, typically ~16 MB, at most 64 MB),
+closes with one stderr message, and play continues. An interrupted capture can leave an incomplete buffered tail, which the summary refuses.
 
 A single desktop measurement on 2026-11-11 (Ryzen 9 5900XT, Wayland/OpenGL, scale 2, live audio)
 compared the old timer with the completion-anchored timer. These are field intervals, not game-pass
