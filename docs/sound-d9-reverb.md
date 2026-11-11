@@ -799,15 +799,23 @@ For dry samples before main gain, the mean-square identity is
 | Dry/wet cross term | −4089676.733787 | 301393.540136 |
 
 The intervoice cross difference is **100.4%** of the summed-dry energy difference; the
-slightly larger native individual energy offsets 0.4%. This identifies **relative phase /
-interference at the fixed global alignment**, rather than an envelope, key-off or per-note
-gain deficit, as the dry cause class. The much more negative native dry/wet cross term also
-explains why separate dry/wet RMS values cannot predict the mixed-window delta (−1.36 dB).
-The wet-swap remains −1.08 dB; dry-swap −0.13 dB. This does not establish whether the phase
-origin is key timing, startup, interpolation or earlier decoder history, nor a native defect.
-No gain or scheduling correction is justified. Further wet input/history work belongs to
-**m7-r4wet1**; it should retain these fixed-anchor records and distinguish input phase from
-reverb state before proposing a DSP change.
+slightly larger native individual energy offsets 0.4%. The review correction (`m7-r4wet1-r1`)
+identifies **relative key-on timing (class a)**: measured KON offsets are −10 samples for v3,
++8 for v8 and +32 for v5/v10/v14, a **42-sample spread between notes**. Summing each Redux
+dry R trace at `rsample - delta`, with no search or fit, gives the second diagnostic line
+**"KON-aligned (measured offsets, no fit)"**: −21.649286 dBFS, mean-square 7344652.640136,
+native minus Redux **+0.078835 dB**, within 0.1 dB. Per-note raw correlations after those
+measured offsets are v3 +0.999270, v8 +0.981876, v5 +0.265214, v10 +0.963614,
+v14 +0.350384. The remaining low v5/v14 correlations may involve interpolation/decoder
+history; they do not overturn the summed-energy result.
+
+`r4_dry.py` now rejects a selected-note filter that omits any voice with non-zero dry R,
+even if omitted voices cancel. The existing records pass that check on both sides. The
+much more negative native dry/wet cross term explains why separate component RMS cannot
+predict the mixed delta (−1.36 dB); wet-swap remains −1.08 dB and dry-swap −0.13 dB.
+Next attribute the 42-sample relative KON spread to **Redux batch granularity versus native
+scheduling (S18 rule T)** before changing scheduling. This establishes the timing cause of
+the dry-energy difference, without establishing which implementation has a defect.
 
 New ignored sidecar SHA-256:
 
@@ -827,3 +835,128 @@ build, prepared jingle state and `$P` press script above:
 .venv/bin/python tools/pc/r4_play.py --headless --unlimited --spu-wav build/pc/r4dry1/redux.wav --spu-parts build/pc/r4dry1/redux.parts --spu-voices build/pc/r4dry1/redux.voices --log build/pc/r4dry1/redux.log
 .venv/bin/python tools/pc/r4_dry.py --native-voices build/pc/r4dry1/native.voices --redux-voices build/pc/r4dry1/redux.voices --native-parts build/pc/r4dry1/native.parts --redux-parts build/pc/r4dry1/redux.parts --native-log build/pc/r4dry1/native.log --redux-log build/pc/r4dry1/redux.log
 ```
+
+### R4a wet input and history (m7-r4wet1-r1)
+
+**R4a remains FAIL: 122/167 RMS channel-windows, 33 quiet, 21/21 spectrum bands per channel.**
+No production source or DSP change. The two r4dry1 review fixes above precede this work in
+separate commits. The fixed anchor remains native 228.000 = Redux 5.170; no phase search,
+per-window alignment or gain fit is used in these wet experiments.
+
+The extended observation-only taps record the EON register mask and exact sum of selected
+post-volume voice products. Native also records that sum immediately before its input clamp
+and the actual wet output. The reference input below is this measured EON sum, fed through
+the native signed-16 input clamp; Redux's internal input resampler is not observed. At
+235.3–235.5 and 236.1–236.5 both masks are **0x007fff** (voices 0–14); reference SPUCNT is
+0xc081, mBASE 0xfc18, vLOUT/vROUT 0x4080 throughout those windows. This is not an omitted
+EON voice in the current window. Physical voice masks elsewhere can differ with allocation;
+note identity, not physical voice number, remains the pairing rule.
+
+Native `--wet` writes five s32LE per frame: mask, unclipped input L/R, wet output L/R.
+Its `.state` records precede each global 100 ms sample: u64 sample, u32 native structure size,
+the native state object and all 512 KiB sound RAM. These are host-ABI scratch records.
+Redux `--spu-wet` writes six u32LE registers per frame (EON low/high, SPUCNT, mBASE,
+vLOUT/vROUT), plus `.state` records of u32 sample and the 8000-byte physical work area
+7e0c0..80000. Redux checkpoints are sample 0 and samples congruent to 3087 mod 4410,
+which coincide with the declared global anchor. The patch does not read, replace or change
+the reference DSP algorithm. Native and Redux WAV/parts/voice files are byte-identical to
+r4dry1; a Redux repeat also has identical new register/history bytes.
+
+`r4_wet.py` reconstructs all **529,200** native EON sums exactly from the voice rows and
+masks, then replays the unchanged native DSP from the 227.0 s state. Native input plus saved
+state reproduces **all 529,200 stereo wet frames exactly**. Local saved-state replays also
+equal the continuous replay. This verifies the diagnostic, not the DSP against hardware.
+The tool writes the exact inputs and replay outputs plus `history-vectors.json`: all 120
+native state vectors, native FIR in/out arrays and cursor/phase, and both physical work-area
+hashes/first 16 words. Reference cursor/FIR histories are not captured, so raw physical RAM
+differences are not treated as equivalent logical-state comparisons.
+
+At K9 (native KON **10150198**, reference KON **323392**) the existing group-9 ENVX
+ruling stands: retain the native/psx-spx ended-voice behaviour; do not change allocation to
+imitate Redux's retained envelope. For example, the fixed-anchor samples immediately around
+that KON have the following unclipped EON sums; reference samples are the global counterparts,
+not a local KON alignment:
+
+| Native / Redux sample | Native input L/R | Redux input L/R | EON both |
+|---|---|---|---|
+| 10150196 / 323393 | −678 / 2335 | −2309 / 3399 | 0x7fff |
+| 10150197 / 323394 | 71 / 2373 | −1600 / 4068 | 0x7fff |
+| 10150198 / 323395 | 703 / 2509 | −967 / 4041 | 0x7fff |
+| 10150199 / 323396 | 1175 / 3138 | −789 / 3370 | 0x7fff |
+| 10150200 / 323397 | 1466 / 4139 | −987 / 2693 | 0x7fff |
+
+**Input versus history controls.** All wet levels below include the native main gain;
+reference wet uses the reference gain. "Reference input" runs from 227 s with saved native
+state and unchanged native operations, substituting only the fixed-anchor reference EON sum.
+This changes 20 original failing mix windows to passing, but introduces 18 failures: **124/167**
+on the original 167 active windows, with 33 original quiet windows excluded. It is a
+counterfactual sensitivity result, not a new R4a verdict. Clearing native work RAM and both
+FIR histories at 227 s gives the same counts; its target-window outputs around K9 and
+235.3–236.5 are **bit-identical** to saved-initial-history outputs. Earlier native history
+therefore does not explain these target failures in this replay.
+
+| Native window / ch | EON input N/R dBFS; correlation | Actual wet N/R dBFS | Native wet with reference input dBFS | Mix delta actual / reference-input dB |
+|---|---|---|---:|---|
+| 230.1 L (contains K9) | −23.031/−23.100; +0.670706 | −18.283/−20.521 | −18.159 | +1.731/+1.804 |
+| 235.3 L | −22.415/−22.676; +0.824491 | −20.376/−24.417 | −20.362 | +3.692/+3.032 |
+| 235.4 L | −25.729/−25.853; +0.758728 | −21.431/−25.783 | −21.799 | +3.508/+3.032 |
+| 235.5 L | −28.788/−29.030; +0.699776 | −23.284/−26.379 | −23.873 | +2.068/+1.215 |
+| 236.1 R | zero/zero | −40.292/−42.902 | −41.634 | +2.615/+1.270 |
+| 236.2 R | zero/zero | −46.264/−48.947 | −47.461 | +2.691/+1.490 |
+| 236.3 R | zero/zero | −52.173/−54.692 | −53.323 | +2.533/+1.375 |
+| 236.4 R | zero/zero | −58.108/−60.896 | −59.184 | +1.811/+0.725 |
+
+Mix deltas apply the −60 dB floor to both levels as in the swap diagnostic. The last row
+still fails: reference mixed RMS is below the floor while the substituted output is above
+it. All four original pure-wet R windows therefore remain failing. Prior input differences
+account for roughly 1.1–1.3 dB of their wet-level difference, leaving 1.27–1.71 dB in the
+wet component. The three named L windows also remain failing.
+
+To distinguish **current** input from already accumulated history, restart each window
+from its own saved native state and run only its 4410 samples. At 235.3/235.4/235.5 L,
+replacing only that window's input yields wet −20.485/−21.304/−23.401 dBFS, compared
+with original −20.376/−21.431/−23.284. With that window's input zero but saved history,
+wet is −21.641/−22.202/−23.603 dBFS; with its history zero and native input retained,
+wet is −28.224/−30.767/−34.053 dBFS. These are separate nonlinear/quantized controls,
+not additive energies. They locate substantial accumulated wet history before each window.
+For 236.1–236.5 both captured EON inputs are exactly zero: saved history plus zero input
+reproduces the original wet exactly, while clearing local history gives exactly zero output.
+The late tail is wholly history-driven at that point, not a newly routed input.
+
+**Cause class and next step.** The dry exception is relative KON timing. The wet failures
+contain input-history sensitivity, with a residual in state evolution/operations after
+reference-input substitution through the native DSP. Current input level, missing EON routing
+and pre-227 native history do not explain the named residuals. This does **not** establish a
+native arithmetic defect: reference FIR/cursor state and its internal resampling input are
+not known, and the two engines have not run with identical complete state. Next obtain an
+observation-only reference impulse/step trace with declared zero work/FIR history, sample
+phase and cursor, and compare the native response using that same input; locate the first
+divergent stage against psx-spx before any DSP correction. Keep R3's cell-level agreement
+separate from full-path equivalence. Retain **reverb unverified** and S18 rule T.
+
+Reproduce after `make pc`, the prepared jingle state and the same `$P` route above:
+
+```sh
+ulimit -v 4194304
+REDUX_NO_CGROUP=1 JOBS=8 nice -n 19 make redux
+.venv/bin/python tools/pc/native_sound_probe.py --out build/pc/r4wet1/pc_game_probe --parts build/pc/r4wet1/native.parts --voices build/pc/r4wet1/native.voices --wet build/pc/r4wet1/native.wet --start 10010700 --end 10539900
+.venv/bin/python tools/pc/game_run.py --program build/pc/r4wet1/pc_game_probe --frames 7600 --timeout 1500 --log build/pc/r4wet1/native.log $P --trace-state -- --trace-sound --audio-wav build/pc/r4wet1/native.wav
+.venv/bin/python tools/pc/r4_play.py --headless --unlimited --spu-wav build/pc/r4wet1/redux.wav --spu-parts build/pc/r4wet1/redux.parts --spu-voices build/pc/r4wet1/redux.voices --spu-wet build/pc/r4wet1/redux.wet --log build/pc/r4wet1/redux.log
+.venv/bin/python tools/pc/r4_wet.py build/pc/r4wet1
+.venv/bin/python tools/pc/wet_compare.py --redux build/pc/r4wet1/redux.wav --native build/pc/r4wet1/native.wav --start 228 --end 238
+```
+
+The cap applies to the Redux build shell; use a fresh shell for the native capture. Patched
+Redux expected/actual source trees both equal `2690b54db11a8eeb0f3fb6596f327ed7e776a306`.
+Ignored evidence is under `build/pc/r4wet1/` (`wet-analysis.log`, `r4a.log`, capture logs).
+Existing WAV/parts/voice hashes are unchanged; new SHA-256 values:
+
+| File | SHA-256 |
+|---|---|
+| native.wet | `8bd2945000006e23b8950f53625f7217b6942c821bdfc4eddf02c5d372cc10de` |
+| native.wet.state | `e4f9863f550486841f9c10bf38d2d7ad9117ab1f650e8c20cd3e018853e23fce` |
+| redux.wet | `393e17c20ed3d3945f9cfe8c0b67c7948a73d926c3c89a8a36846856322fdddd` |
+| redux.wet.state | `7cd8641b72038c72d9fe50288bb139ba49eeea1dee4dc7c8be6f796b1e288aa6` |
+| native.input | `7fead25229c5ff6df1eb1983d2e1c44a81573eca597417f27d4c1d4dfe7fa080` |
+| redux.input | `5854a41f9ddfc3647555fcfa65452651dfba544fa1b9cd85a49dc1d4a5920bce` |
+| history-vectors.json | `235b106c138230598d1e79cca672af5f188c2641e401d29a015712ceb885249c` |

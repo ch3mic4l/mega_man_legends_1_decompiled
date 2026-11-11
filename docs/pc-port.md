@@ -1817,7 +1817,11 @@ The jingle starts at 3:48.0 (vblank 13,679). Its notes stop at 3:55.3 (vblank 14
 The component experiment (`docs/sound-d9-reverb.md`, "R4a component attribution") uses corrected wet/dry counterfactuals: 35 wet-only, 9 both, 1 dry-only
 (234.3 R), no unexplained; 44/45 pass wet replacement, which locates wet-path sensitivity
 without proving a reverb-core defect; CD is zero and key offsets stay
-within −10 to +32 samples. No native fix is established. Q20's pair (`build/pc/gover-reverb.wav` beside
+within −10 to +32 samples. The dry-only 234.3 R difference is relative KON timing: using the measured per-note
+offsets puts the dry sum within 0.1 dB (+0.078835). Attribute the 42-sample spread to Redux batching versus native
+scheduling (S18 rule T) before changing it. The wet-input/history replay (`docs/sound-d9-reverb.md`, "R4a wet input and history")
+leaves 235.3–235.5 L and four silent-input R tail failures after reference-input substitution; no native defect is established.
+Q20's pair (`build/pc/gover-reverb.wav` beside
 `build/pc/gover-no-reverb.wav`, "Game-over jingle (D9 S13)") stays the reverb against no-reverb check. Both were made before S15 (no
 XA) and before S19/S20, so their jingle differs from this file's in almost every sample: compare within the pair, not across.
 Until m7-sndxadrop1 this route's exit line counted `cd_dropped 308096`: from 2:34.6 to 3:24.4 the game plays 18,900 Hz mono XA, and
