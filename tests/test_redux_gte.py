@@ -433,7 +433,8 @@ def build_replay(d, cc="gcc", ar="ar", cflags=(), ldflags=(), lib_args=()):
     import configure_pc
     runtime = [ROOT / s for s in configure_pc.pc_sources(ROOT)[1]]
     incs = ["-I" + str(ROOT / i[2:]) for i in configure_pc.RUNTIME_INCLUDES]
-    flags = configure_pc.PC_FLAGS + configure_pc.OWN_WARN + incs + list(cflags)
+    # cd_image.c is a runtime archive member; use its bundled CHD header as the real build does.
+    flags = configure_pc.PC_FLAGS + configure_pc.OWN_WARN + incs + ["-I" + str(ROOT / "tools/libchdr/include")] + list(cflags)
     exe = d / "pc_gtetest"
     objs = d / "obj"
     objs.mkdir(exist_ok=True)

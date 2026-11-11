@@ -2,7 +2,8 @@
  * Oracle: main/game/func_80011C90.s. Two complete passes, every non-trap
  * branch, unsigned wait boundaries, all callee arguments/order and stores.
  * The runtime's existing frame bound exits through longjmp at the next top.
- * Debug break 1 is deliberately excluded: C documents it as a PC no-op. */
+ * Debug break 1 is deliberately excluded: the init double clears the debug
+ * flag before the loop; PS1_BREAK stops through the PC trap hook. */
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
