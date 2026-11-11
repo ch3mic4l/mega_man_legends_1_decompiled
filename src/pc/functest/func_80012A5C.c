@@ -29,7 +29,7 @@ static NumLog want, alt_log;
 static const char fmt_w[] = "A%xB%xC%x", fmt_h[] = "H%xI%xJ%xK%xL%x";
 static const char fmt_b[] = "%08x %02x %02x %02x %02x %02x %02x %02x %02x";
 static void word(u8 *ram, unsigned o, u32 v) { memcpy(ram + o, &v, 4); }
-static s32 numfmt(u32 flags, s32 value, u32 buf, s32 width) {
+static s32 numfmt(u32 flags, u32 value, u32 buf, s32 width) {
     u8 *p = PS1_P(u8, buf);
     FT_CHECK(cur->n < NLOG);
     if (cur->n < NLOG) {

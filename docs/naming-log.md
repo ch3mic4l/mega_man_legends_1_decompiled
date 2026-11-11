@@ -6523,6 +6523,38 @@ The byte selector in st13 `func_80107340` was widened in a separate plain-form c
 | `func_8010C0DC` | `st13/text_80104F90` | short summary added; prior long comment kept | `r` to `rec` | offset names kept where the object/table meaning is unknown |
 | `func_801206A0` | `st1a/text_8011C870` | short summary added; prior long comment kept | existing role names kept | offset names kept where the object/table meaning is unknown |
 | `func_801244DC` | `st05/text_8011A194` | short summary added; prior long comment kept | existing role names kept | offset names kept where the object/table meaning is unknown |
+## m7-smb1 r1
+
+st15 `func_80101DF8` and st1a `func_80119320` went MATCHING (smstudy1 batch B, P1: the pair macros replace the cast stores). Their naming
+pass: short comments, readable locals. **Not renamed**: neither object kind is known (st15's is the Y-spinning object `func_80101FA4`,
+st1a's a foe with a HUD row and hit-point thresholds), so `func_` stays; `D_8009884C` and `D_80139738` keep their names too.
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80101DF8` | `st15/text.c` | rewritten (3 lines) | kept (`rec`, `i`, `bright`) | none |
+| `func_80119320` | `st1a/text_80117BCC.c` | rewritten (4 lines) + NEEDED figures kept | `s` → `blk`, `e` → `effect`, `hp` → `hit_points` | none |
+
+## m7-rul111f r1
+
+D7 R2 B4 and small Q5 F303: seven promotions. Function, global and member names stay: the object kinds and the unresolved callee meanings do not support further names. The st0e/st14 pairs share comments and local names, retaining their existing table argument types.
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_8010B6D0` | `st0e/text_80109094.c` | 2 lines + D7 R2 address | `p` → `scale_word`, `k` → `variant` | none |
+| `func_80103810` | `st14/text_801011D4.c` | same as family | same as family | none |
+| `Stg_obj_init_child` | `st0e/text_80109094.c` | 3 lines + D7 R2 address | `word_2c` → `scale_word` | none |
+| `Stg_obj_init_child` | `st14/text_801011D4.c` | same as family | same as family | none |
+| `func_8010B9D0` | `st0e/text_80109094.c` | 3 lines + D7 R2 address + NEEDED figures | `anchor` → `marker_pos`, `flag` → `scene_flag`, `pl` → `player`, `timer` → `scale_word` | none |
+| `func_80103B10` | `st14/text_801011D4.c` | same as family | `flag` → `scene_flag`, `pl` → `player`, `timer` → `scale_word`, `h` → `rec_raw` | none |
+| `func_80112348` | `st03/text_80111524.c` | 2 lines + Q5 + NEEDED figures | `r` → `rec`, `h` → `ground_height` | none |
+
+## m7-remb1f r1 st0d naming (2026-11-11)
+
+`func_80104C9C`: register locals become `player`, `sound_id`, `set_flag_id`, `test_flag_id` and `camera_entry`. The long behaviour comment is preserved with those token names. `func_8010A670` already uses `rec` and `child`; both function names and their unknown globals/fields remain until actor identity is established. No member spelling or body form changes.
+
+## m7-remb1f r1 st05 naming (2026-11-11)
+
+`func_8012916C`: `parent` and `child` describe the two records. The existing long behaviour comment and every member spelling are preserved. The public symbol and unknown field names stay pending actor identification; body forms are unchanged.
 
 ## m7-remb3 r1
 
@@ -6532,3 +6564,23 @@ Separate naming passes retain offset function names where object roles remain un
 | --- | --- | --- | --- | --- |
 | `func_801131DC` | `st1a/text_8010C530` | short summary added; prior long comment kept | `r1` to `scene_record`, `v` to `scene_event` | offset name kept; unknown object and scene events |
 | `Stg_reset_linked_records` (was `func_80100D84`) | `st1e/text` | prior FUNCTIONAL proposal replaced by three-line summary | existing `rec`, `child`, `child_address`, `translation` and x/y/z kept | adopts existing proposed function name; actor roles remain unknown |
+## m7-remb5f r1 st03 naming (2026-11-11)
+
+`func_8010641C` becomes `Stg_turn_relative_to_player` through tools/rename.py. Locals `rec`, `sub`, `turn` already describe their roles. The helper uses the real coordinate fields; the early sub address cites every R2 condition. The player pointer and unknown actor fields retain their existing shared names. Unqualified historical mentions listed by rename.py remain history; qualified consumers moved. The fixture registry removal is completed in this commit.
+
+## m7-remb5f r1 st04 naming (2026-11-11)
+
+`func_8010967C`: Allocates and links a companion, copies the parent pose and initializes its matrix. The actor kind and dispatch role are unidentified; function and shared field names stay. Locals `rec` to `parent`. Existing long behaviour comments and member spellings are preserved. No body form or declaration type changes.
+
+## m7-remb5f r1 st05 naming (2026-11-11)
+
+`func_80111CEC`: Initializes the +0x328 object state from its near-object entry, places it on the ground and creates its companion. The object kind and motion table remain unidentified; function and shared field names stay. Locals `comp` to `companion`, `ent` to `entry`. Existing long behaviour comments and member spellings are preserved. No body form or declaration type changes.
+The renamed entry exposes the existing byte-view chase call to extentlint; its comment records the actual 0x10-byte extent at sub+0x24..0x33. The call and types are unchanged.
+
+## m7-remb5f r1 st08 naming (2026-11-11)
+
+`func_8010683C`: Initializes motion and sub-state fields, grounds the record and installs D_80113AE8. The actor kind and table identity remain unidentified; function, global and shared field names stay. Locals `r` to `rec`, `h` to `ground_height`. Existing long behaviour comments and member spellings are preserved. No body form or declaration type changes.
+
+## m7-remb5f r1 st03 comment preservation (2026-11-11)
+
+Restored the original long turn-step summary above `Stg_turn_relative_to_player`, alongside the short naming summary. Its prose and member names are unchanged.

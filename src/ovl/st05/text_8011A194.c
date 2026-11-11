@@ -1346,7 +1346,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B534);
 /* Empty stage handler; returns without reading or changing state. */
 void func_8011B8F0(StgRec *obj) {}
 
-void func_800398F8(s32 a, s32 b, s32 c, u8 *d);
+void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
 
 /* A state handler of a stage object (PS1-layout: a sub-block at +0x440 with a step counter at +4, a start position at +0xB8, a target at +0xC0 and a mode byte at +0xE8). The first call of a
  * state (f0B == 0) sets the animation fAC to 0x10, 0x11 (with sound 0xC9 at the position) or 0x12 for state 0, 1 or 2. Later calls move on from state 0 and 1 when fA7 is -1 (state 0 also sets
@@ -1436,7 +1436,7 @@ void func_8011B8F8(StgRec *obj) {
             obj->fAC = 0x13;
             func_8001A050(0xCA, &obj->pos);
             func_8011CF8C(obj);
-            func_800398F8(0x1E, 0x400, 0x2800, (u8 *)&obj->pos);
+            func_800398F8(0x1E, 0x400, 0x2800, (s16 *)&obj->pos);
         }
         /* matching form: y (0x20) is stored before z (0x24) */
         obj->f1C = (u32)(s32)obj->pos.x << 0x10;
@@ -8528,54 +8528,41 @@ void func_80128FC8(StgRec *rec) {
     }
 }
 
-/* Allocates a record (func_80031734); when that works, the new record gets f03 = 2, f00 and f02 copied from this one, the position at +0x38 with y lowered by 0x50,
- * f09 and f0B 0, its word at +0x44 set to this record's address, and func_8002F9C4(new, new + 3). This record then gets f03 = 1, func_8002F9C4(rec, rec + 3), an
- * identity matrix at +0x18 turned about Y by the signed byte f0F times 64, and f09 = 0. */
-#ifdef NON_MATCHING
-void func_8012916C(StgRec *obj) {
+/* Spawns a companion with func_80031734, copying the parent's f00/f02 and pose with y lowered by 0x50.
+ * Links the companion to the parent, starts it at state 2 and advances the parent to state 1.
+ * Calls func_8002F9C4 for both records and initializes the parent's matrix with its f0F Y rotation.
+ * Nothing happens when no record is free. */
+void func_8012916C(StgRec *parent) {
     StgRec *child;
 
     child = (StgRec *)func_80031734();
     if (child != NULL) {
-        /* device: carry temp across a store, refused 2026-11-02 */
-        u8 f00 = obj->f00;
-
+        /* Carry Q1: child may alias parent. The asm reads parent->f00 before the child
+         * state store, and parent->f38.y before the child link/byte stores below. */
+        child->f00 = parent->f00;
         child->f03 = 2;
-        child->f00 = f00;
-        child->f02 = obj->f02;
-        child->f38 = obj->f38;
-        child->f38.y = (s16)(obj->f38.y - 0x50);
+        child->f02 = parent->f02;
+        child->f38 = parent->f38;
+        child->f38.y = parent->f38.y - 0x50;
         child->f09 = 0;
         child->f0B = 0;
-        *(u32 *)((u8 *)child + 0x44) = PS1_A(obj); /* PS1-layout */
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        func_8002F9C4((u8 *)child, (u8 *)child + 3);
-        obj->f03 = 1;
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        func_8002F9C4((u8 *)obj, (u8 *)obj + 3);
-        *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(u32 *)((u8 *)obj + 0x1C) = 0;
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(u32 *)((u8 *)obj + 0x20) = 0x1000;
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(u32 *)((u8 *)obj + 0x24) = 0;
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(u32 *)((u8 *)obj + 0x28) = 0x1000;
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(u32 *)((u8 *)obj + 0x2C) = 0;
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(u32 *)((u8 *)obj + 0x30) = 0;
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(u32 *)((u8 *)obj + 0x34) = 0;
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        RotMatrixY(((s32)*(s8 *)((u8 *)obj + 0xF)) * 64, (MATRIX *)((u8 *)obj + 0x18));
-        obj->f09 = 0;
+        STG_SET_HALF_PAIR_WORD(child->f44, child->f46, PS1_A(parent));
+        func_8002F9C4((u8 *)child, &child->f03);
+        parent->f03 = 1;
+        func_8002F9C4((u8 *)parent, &parent->f03);
+        STG_SET_HALF_PAIR(parent->pos.z, parent->pos.w, 0x1000, 0); /* the matrix start: m[0][0] = 0x1000, m[0][1] = 0 */
+        parent->f1C = 0;
+        parent->f20 = 0x1000;
+        parent->f24 = 0;
+        parent->f28 = 0x1000;
+        parent->f2C = 0;
+        parent->f30 = 0;
+        parent->f34 = 0;
+        /* NEEDED (formlint): removing the signed-byte cast changes 1 instruction line. */
+        RotMatrixY((s8)parent->f0F * 64, (MATRIX *)((u8 *)parent + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte call */
+        parent->f09 = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012916C);
-#endif
 
 /* Builds the matrix at +0x18 as identity, turns it about Z by the entry (f0B & 7) of D_801376C0 (cast to s16) shifted right by 2 and then about Y by f0B times 64. */
 void func_80129244(StgRec *obj) {

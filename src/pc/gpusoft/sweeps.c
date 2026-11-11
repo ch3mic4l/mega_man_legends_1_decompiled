@@ -1513,6 +1513,51 @@ static void sc_tex_semi(void) {
     }
 }
 
+/* R15 probe: semi-transparent modulated texels whose product exceeds 1Fh (colours over 80h), over the stripes, in each
+ * blend mode (one column per ABR). Rows: 15-bit page with STP on every other 4x4 texel block (so each primitive has
+ * blended and opaque texels), then 4-bit and 8-bit CLUTs with STP entries, and a raw row (no modulation: the control);
+ * each row as a polygon and as a rectangle (E1's page). Dither off: flat polygons. Dither on: Gouraud polygons with four
+ * equal colours (Redux does not dither a flat-modulated polygon, R11, which would hide this rule) and a flat raw control
+ * (a raw Gouraud one is another question: Redux dithers it, gpu_soft does not); rectangles never dither. */
+static void tex_semi_bright(u32 dither) {
+    static const struct {
+        u32 col, depth, raw;
+    } rows[] = {
+        {0xC0C0C0u, 2, 0}, {WHITE, 2, 0}, {0xC0FFA0u, 2, 0}, {0x909090u, 2, 0}, {0x808080u, 2, 0},
+        {0x40E0C0u, 2, 0}, {0xC0C0C0u, 0, 0}, {WHITE, 1, 0}, {0xC0C0C0u, 2, 1},
+    };
+    u32 m;
+
+    load_all_tex();
+    env_tex(dither ? E1_DITHER : 0);
+    for (m = 0; m < 4; m++) {
+        s32 ox = (s32)m * 144;
+        u32 k;
+
+        stripes((u32)ox, 0, 144, 436);
+        for (k = 0; k < sizeof(rows) / sizeof(rows[0]); k++) {
+            Poly p;
+            s32 y0 = (s32)k * 48 + 4;
+            u32 d = rows[k].depth;
+            u32 cmd = rows[k].raw ? 0x2Fu : (dither ? 0x3Eu : 0x2Eu);   /* the raw control flat: no dither either way */
+            u32 tpage = d == 2 ? TP15B(m) : (d == 0 ? TP4(m) : TP8(m));
+            u32 clut = d == 2 ? 0u : (d == 0 ? CL4S : CL8S);
+
+            p.x[0] = p.x[2] = ox + 4; p.x[1] = p.x[3] = ox + 68;
+            p.y[0] = p.y[1] = y0; p.y[2] = p.y[3] = y0 + 40;
+            p.u[0] = p.u[2] = 8; p.u[1] = p.u[3] = 72;
+            p.v[0] = p.v[1] = 8 + 4 * k; p.v[2] = p.v[3] = 48 + 4 * k;
+            p.c[0] = p.c[1] = p.c[2] = p.c[3] = rows[k].col;
+            poly(cmd, &p, clut, tpage);
+            GP0(E1PAGE(d == 2 ? 12 : (d == 0 ? 9 : 10), d == 2 ? 1 : 0, m, d) | (dither ? E1_DITHER : 0u));
+            rect(0x66u | rows[k].raw, rows[k].col, ox + 76, y0, 8 + 4 * k, 8, clut, 56, 40);
+        }
+    }
+}
+
+static void sc_tex_semi_bright(void) { tex_semi_bright(0); }
+static void sc_tex_semi_bright_dither(void) { tex_semi_bright(1); }
+
 static void sc_tex_window(void) {
     static const u32 mo[][4] = {{1, 1, 0, 0}, {1, 1, 1, 1}, {3, 3, 1, 2}, {7, 0, 2, 0}, {0, 7, 0, 3}, {2, 2, 3, 3},
                                 {31, 31, 0, 0}, {31, 31, 5, 5}, {4, 4, 9, 9}, {5, 3, 6, 1}, {16, 16, 3, 3}, {8, 1, 31, 31}};
@@ -1792,6 +1837,8 @@ static const Sweep sweeps[] = {
     {"tex-modulate", sc_tex_modulate, NO_CELLS},
     {"tex-modulate-dither", sc_tex_modulate_dither, NO_CELLS},
     {"tex-semi", sc_tex_semi, NO_CELLS},
+    {"tex-semi-bright", sc_tex_semi_bright, NO_CELLS},
+    {"tex-semi-bright-dither", sc_tex_semi_bright_dither, NO_CELLS},
     {"tex-window", sc_tex_window, NO_CELLS},
     {"tex-rect-15", sc_trect_15, 64, 64},
     {"tex-rect-8", sc_trect_8, 64, 64},

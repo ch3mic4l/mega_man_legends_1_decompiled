@@ -205,7 +205,7 @@ void func_8010070C(StgRec *obj) {
     }
 }
 
-void func_8001EB98(u8 *);
+u8 *func_8001EB98(u8 *);
 extern u8 D_801087F0[];
 
 /* Controller-table handler: conditionally pass D_801087F0 to func_8001EB98 using

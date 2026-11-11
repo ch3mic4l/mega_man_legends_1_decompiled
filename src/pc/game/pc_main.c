@@ -214,7 +214,7 @@ static int usage(const char *why) {
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
-                    "                           [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
+                    "                           [--jev-foe] [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
                     "                [--save-pos X,Y,Z,ANG ...] (with --save-at: the saved player point and angle)\n"
                     "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...] [--save-entry N ...]] [--state-at MOMENT STATE SUB]\n"
@@ -714,6 +714,8 @@ int main(int argc, char **argv) {
                 jev.log = argv[++i];
             } else if (strcmp(name, "record") == 0) {
                 jev.record = 1;
+            } else if (strcmp(name, "foe") == 0) {
+                jev.foe = 1;
             } else if (strcmp(name, "synth") == 0 && i + 1 < argc) {
                 jev.synth = argv[++i];
             } else if (strcmp(name, "live") == 0 && i + 2 < argc) {

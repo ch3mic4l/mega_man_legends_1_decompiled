@@ -1037,14 +1037,17 @@ void func_80106398(StgRec *rec) {
     }
 }
 
+/* Turns the record relative to the player using f66 as the step limit.
+ * States 0/1 advance f56, setting sub.flags mask 0x01 when the turn finishes.
+ * f03/f0C select the position order; the remaining actor fields are unidentified. */
 /* Turn step: on state 0 sets fAC to 1, the state to 1 and clears f350. Then adds the step from func_80031BEC (limit f66) to f56 (& 0xFFF):
  * with arguments (own pos, player pos), or (player pos, own pos) when f03 < 2 and f0C is 0. When the step is 0 it sets bit 0 (mask 0x1) of
  * the sub-record's flags instead. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the PS1 build retains the assembly; the PC body is checked against assembly-derived cases. */
-void func_8010641C(StgRec *rec) {
+void Stg_turn_relative_to_player(StgRec *rec) {
+    /* D7 R2: own declared StgSub member, initialized once, one flags RMW after
+     * one call; asm addiu s1,s0,0x348 at 8010643C precedes jal at 801064B0. */
+    StgSub *sub = &rec->sub;
     s32 turn;
-    SVECTOR own_pos, player_pos;
 
     switch (rec->state) {
     case 0:
@@ -1057,23 +1060,18 @@ void func_8010641C(StgRec *rec) {
     default:
         return;
     }
-    /* The turn helper reads coordinates only. Copy the distinct record types into its vector type. */
-    memcpy(&own_pos, &rec->pos, sizeof(own_pos));
-    memcpy(&player_pos, &((PL_WORK *)D_800B51B0)->pos, sizeof(player_pos));
     if (rec->f03 < 2 && rec->f0C == 0) {
-        turn = func_80031BEC(&player_pos, &own_pos, rec->f56, rec->f66);
+        turn = func_80031BEC((SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (SVECTOR *)&rec->pos, rec->f56, rec->f66);
     } else {
-        turn = func_80031BEC(&own_pos, &player_pos, rec->f56, rec->f66);
+        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, rec->f66);
     }
+    /* NEEDED (formlint): removing (s16) changes 4 lines, 236 -> 232 B. */
     if ((s16)turn == 0) {
-        rec->sub.flags |= 1;
+        sub->flags |= 1;
         return;
     }
-    rec->f56 = ((u16)rec->f56 + (u16)turn) & 0xFFF;
+    rec->f56 = (rec->f56 + turn) & 0xFFF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_8010641C);
-#endif
 
 /* Per frame: state 0 sets sub.f4 = 0xF, fAC = 0x30, state = 1 and f350 = 0, then falls into
  * state 1, which counts sub.f4 down and leaves while it is not negative as an s16. Then, on the

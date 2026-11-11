@@ -175,9 +175,9 @@ static long long h_gen(int kind, long long a, long long b, long long c) {
     return 0;
 }
 
-/* the asm routine func_80103CC4 of the overlay: the weak stub of the closure is replaced by this one (a call outside the test aborts like the stub) */
-void st03__func_80103CC4(s32 arg0);
-void st03__func_80103CC4(s32 arg0) {
+/* the overlay's func_80103CC4 (s8, as st03 defines it): the closure's weak copy is replaced by this one (a call outside the test aborts like the stub) */
+void st03__func_80103CC4(s8 arg0);
+void st03__func_80103CC4(s8 arg0) {
     if (!active) {
         fprintf(stderr, "st03__func_80103CC4 called outside its test\n");
         abort();

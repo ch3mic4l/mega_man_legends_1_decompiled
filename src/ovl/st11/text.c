@@ -181,7 +181,7 @@ void func_80100524(StgRec *obj) {
     }
 }
 
-void func_8001EB98(u8 *);
+u8 *func_8001EB98(u8 *);
 extern u8 D_8010E1B8[];
 extern u8 D_8010E1CC[];
 

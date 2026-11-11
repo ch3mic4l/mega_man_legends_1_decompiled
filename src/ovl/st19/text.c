@@ -3440,7 +3440,7 @@ body:
 }
 
 void func_80037738(s32 a, s32 b);
-void func_80037BB4(s32);
+s32 func_80037BB4(s32);
 s32 func_80049C24(u8 *);
 
 /* Calls func_80049C24(rec); when the result is nonzero calls func_80037BB4 with the record and

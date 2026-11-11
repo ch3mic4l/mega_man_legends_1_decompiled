@@ -501,7 +501,7 @@ void func_801149A8(StgRec *rec) {
     }
 }
 
-void func_80043340(s16 arg0, s32 arg1);
+void func_80043340(s32 arg0, s32 arg1);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 s32 func_8005382C(s32 slot, u32 text, s32 entry);
 extern s32 D_8008CE04;

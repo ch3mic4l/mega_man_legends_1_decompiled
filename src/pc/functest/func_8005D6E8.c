@@ -6,7 +6,7 @@
 #include "common.h"
 #include "runtime.h"
 #include <string.h>
-void func_8005D6E8(u32 object);
+void func_8005D6E8(void *object);
 #define HUD 0xBBD78u
 #define COUNT 0x98AF0u
 static void wr(u8 *p,u32 w) {memcpy(p,&w,4);}
@@ -16,7 +16,8 @@ void functest_func_8005D6E8(void) {
     unsigned mode,active,matching,k,j,r;
     for(mode=1;mode<256;mode++) for(active=0;active<8;active++)
     for(matching=0;matching<8;matching++) for(k=0;k<4;k++) {
-        u32 obj=(matching&1)?0:0x87654321u,remaining=seeds[k];
+        u8 *objp=ps1ram+((matching&1)?0x1000u:0x87650u);        /* two objects; the rows hold their PS1 addresses */
+        u32 obj=PS1_A(objp),remaining=seeds[k];
         int found=-1;
         for(j=0;j<sizeof(image);j++)image[j]=(u8)(j*47+mode);
         for(j=0;j<sizeof(counts);j++)counts[j]=(u8)(j*13+active);
@@ -30,7 +31,7 @@ void functest_func_8005D6E8(void) {
         for(r=0;r<3;r++)if((active&(1u<<r))&&(matching&(1u<<r))){found=(int)r;break;}
         if(found>=0){memset(want+16+36*(found+2),0,32);wr(wc+4,remaining-1u);}
         memcpy(ps1ram+HUD-16,image,sizeof(image));memcpy(ps1ram+COUNT-4,counts,sizeof(counts));
-        func_8005D6E8(obj);
+        func_8005D6E8(objp);
         FT_CHECK(memcmp(ps1ram+HUD-16,want,sizeof(want))==0);
         FT_CHECK(memcmp(ps1ram+COUNT-4,wc,sizeof(wc))==0);
     }
