@@ -53,6 +53,7 @@ def test_measurement_slopes_and_budgets():
     failures = soak.assess(samples, metrics, 240, 240, 0)
     assert 'late allocated heap growth >8 MiB' in failures
     assert 'output file exceeds 128 MiB budget' in failures
+    assert 'missing process telemetry' in failures
 
 
 def test_coverage_rejects_frozen_route_and_missing_save(tmp_path):

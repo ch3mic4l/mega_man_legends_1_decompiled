@@ -86,6 +86,7 @@ def assess(samples, metrics, duration, requested, returncode):
     failures = []
     if duration < requested: failures.append('ended before requested duration')
     if returncode not in (0, -signal.SIGTERM): failures.append(f'exit {returncode}')
+    if len(samples) < int(requested // 60) - 1: failures.append('missing process telemetry')
     if len(metrics) < int(requested // 60) - 1: failures.append('missing minute telemetry')
     if not metrics: failures.append('no frame measurements')
     if any(abs(float(m['mean_hz']) - 60) > .6 for m in metrics): failures.append('mean pacing outside 60 Hz +/-1%')
@@ -196,7 +197,7 @@ def run_one(mode, out, binary, args):
                 now = time.monotonic()
                 if now >= next_sample:
                     try: row = snapshot(p.pid, directory, now-start)
-                    except FileNotFoundError: break
+                    except (FileNotFoundError, ProcessLookupError, PermissionError): break
                     samples.append(row); log.write(json.dumps(row)+'\n'); log.flush()
                     next_sample += 60
                 time.sleep(min(1, max(0, start + args.seconds - time.monotonic())))
