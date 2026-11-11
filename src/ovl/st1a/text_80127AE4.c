@@ -1334,9 +1334,11 @@ void func_8012A118(StgRec *h) {
     fx->kind |= 2;
     /* f03 is read again below (not cached in a local): caching it changes 21 lines and shrinks the function from 344 to 336 bytes */
     t = fx->f03 & 0xF;
-    /* f0D is read twice (not cached in a local): caching it changes 14 lines and shrinks the function from 344 to 332 bytes */
-    fx->f44 = *(u16 *)&D_80138E10[t * 16 + fx->f0D * 4];
-    fx->f46 = *(u16 *)&D_80138E12[t * 16 + fx->f0D * 4];
+    /* f0D is read twice (not cached in a local): caching it changes 14 lines and shrinks the function from 344 to 332 bytes.
+       The index is signed: f0D can be negative (-128 at the Main Gate boss, so 464 bytes before the table); a u32 index
+       would read 4 GB past it on the PC (P-S6.2). */
+    fx->f44 = *(u16 *)&D_80138E10[(s32)t * 16 + fx->f0D * 4];
+    fx->f46 = *(u16 *)&D_80138E12[(s32)t * 16 + fx->f0D * 4];
     fx->f40 = 0x2808080;
     fx->f0A = 0;
     fx->f3E = 0;
