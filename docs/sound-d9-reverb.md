@@ -290,6 +290,93 @@ at −59.8 dBFS against digital silence (m7-sndreverb2 r3; r2 clamped both level
 window with R4 at or above the floor is judged within ±1 dB, a native level below the floor counting as the floor. The RMS line counts
 the failing tail windows apart (`N with native above the floor against Redux below it (fail)`, with their native levels).
 
+### R4a monitor result and the missing sample tap (m7-r4cmp1 r1)
+
+The user's 2026-11-11 00:27 R4a recording is `build/pc/r4-redux.wav`: 2,408,448 frames, 54.613333 s,
+44,100 Hz s16 stereo, recorded from the G935 monitor (the physical sink runs at 48 kHz). The native
+`build/pc/s20-reverb.wav` has 11,279,917 frames, 255.780431 s. SHA-256, to identify the local inputs:
+
+- monitor: `cd9ef0dffab3a53917091a83c19671363dbdc7fc8d4287e9b2ace8c005f5125d`;
+- native: `39088ec91a9aebb6a0a0693f920052741decca5c9cffd4696a323acf1dc22e1b`.
+
+Reproduce from the repository (both commands **FAIL**, exit 1; logs under `build/pc/r4cmp/`):
+
+```sh
+.venv/bin/python tools/pc/wet_compare.py --redux build/pc/r4-redux.wav --native build/pc/s20-reverb.wav --start 228 --end 238 --require
+.venv/bin/python tools/pc/wet_compare.py --redux build/pc/r4-redux.wav --native build/pc/s20-reverb.wav --start 228 --end 238 --realign-ms 200 --require
+```
+
+| measurement (native minus Redux) | global alignment | local RMS alignment diagnostic |
+|---|---|---|
+| Native 228.000 s = Redux | 38.730 s, envelope correlation 0.920 | same global anchor |
+| 100 ms RMS, floor −60 dBFS | 83/168 within ±1 dB, −4.38..+6.26 dB, mean +0.01 dB | 81/168 within ±1 dB, −4.78..+10.61 dB, mean +0.51 dB |
+| Windows with both below floor | 32 | 32 |
+| Left bands within ±3 dB | 21/21, −1.93..+1.75 dB | unchanged, globally aligned |
+| Right bands within ±3 dB | 21/21, −0.57..+0.71 dB | unchanged, globally aligned |
+
+`--realign-ms 200` re-finds a common stereo lag for each 100 ms RMS window, at 10 ms steps within ±200 ms
+of the global anchor, using up to 1 s of surrounding envelope. Both channels retain that lag; there is no gain
+normalisation or resampling. Constant contexts and numerical correlation ties prefer zero lag. Spectra retain
+the original global segment: stitching shifted windows would add discontinuities. Lags here are −180..+200 ms,
+correlations −0.013..0.999; 8/100 contexts hit the search boundary and 51/100 are below correlation 0.8
+(including quiet contexts). This diagnostic does not recover missing samples or establish S20 acceptance.
+The data do not distinguish output pacing/resampling from sequencer timing. The tests use a known 100 ms timing
+step between two phrases, a gain error, an extra native tail, negative lags, file edges, constant envelopes and
+exponential-tail correlation ties; passing the synthetic timing step does not validate this recording.
+
+**No sample-exact capture was made.** The pinned Redux source revision is
+`6a5223a169b6fff6001128f505c5906f586a424d` (`tools/redux.lock`, also the local checkout's HEAD).
+The running binary's SHA-256 is `d61ea8aefe16304c7b9117dc920e1e47d3dd236e0c321816301c984d09b62737`
+(the local binary can include the build script's patches). A headless Lua capability probe of that binary,
+using a private empty configuration, scratch cards, the explicit retail BIOS and SDL's dummy driver, enumerated
+`PCSX.SPU`: its sole member is `playAudio`, a function; the only audio/sound/SPU-named member of `PCSX` is
+`SPU`. Log: `build/pc/r4cmp/api.log` (clean exit 0). The declared Lua interface
+`src/spu/playbackffi.lua` and SPU interfaces `src/core/spu.h`, `src/spu/sdlaudio.h`, `src/spu/settings.h`
+in the local pinned checkout expose playback, RAM/capture-buffer controls, settings and output queues, but no
+mixed-output recorder. `resetCaptureBuffer` concerns the PS1's partial voice/CD capture buffers, not a stereo
+post-main-volume WAV. No SPU DSP implementation was consulted or copied for this work.
+
+**Smallest proposed local Redux patch; not implemented or built.** Add an opt-in binary PCM/WAV writer at the
+producer of the final 44,100 Hz s16 stereo frames: after the emulated main-volume scale and final saturation,
+before enqueueing into the host output path (before host gain, pacing, skipping, SDL conversion and the sound
+card). Add start/stop controls usable on state load and shutdown, plus a monotonically increasing sample count,
+short-write/error reporting and WAV size finalisation. State load must stop/join the producer, discard the old
+capture, then arm the writer before restarting; writing from a Lua vsync callback would miss samples. Preserve
+the existing SPU arithmetic and pacing. For S20, verify the jingle has no CD contribution and capture that final
+voice-plus-reverb stream, at unity host volume; write `build/pc/r4a-redux-spu.wav`. Native's matching tap is
+`pc_spu_render` output in `src/pc/sdl/audio.c`'s `sink_render` → `pc_audio_put` → `pc_wav_write`: after main
+volume and saturation (`src/pc/spu/mix.c`), before its device ring/rate control.
+
+The public sink interface has **two** input streams (`SDLAudio::feedStreamData`, stream 0 voices, stream 1 CD),
+so a generic SDL call interception or a dump of only one queue cannot be assumed to include the complete game
+mix. Before extending this patch to S22, establish where the CD stream and voices can be captured together at
+44,100 Hz after the emulated gains, preserving their sample indices and final saturation. The exact insertion
+site and cross-stream handling require a separate, authorised local Redux change; an enqueue boundary alone
+does not prove the desired tap point. Validate sample counts, no duplicate/missing frames at state load,
+silence, a known tone, and repeat captures before judging the game recording. No existing binary was replaced,
+and `make redux` was not run.
+
+**Tail 235.5..237.5 s: unresolved.** No sample-exact WAV exists, so neither per-channel nor per-band tail
+measurements from that source are available. The dispatcher's supplied monitor analysis found the 236 s tail
+at lag −45 ms, correlation 0.98, native −48.9 dBFS versus Redux −44.5 dBFS (−4.4 dB); 237 s was about −84 dBFS
+in both. These are monitor measurements, not new SPU-tap results. A correlation-selected lag through an
+exponential decay is particularly ambiguous: changing time changes level while correlation can remain 1.
+Thus even a high tail correlation cannot establish a 4.4 dB wet-gain error without a trusted time reference.
+
+R1 records both output registers as 0x4080 through the jingle, equal to native (above); that rules out the
+previous missing-depth-store defect as the explanation, but is no audio-gain measurement. A 4.4 dB difference
+would be a factor of about 1.66 in amplitude, not an implied register correction. R3's 648/648 APF cells and
+324/324 SAME/DIFF pairs support the documented COMB/APF and IIR computations locally; its aggregate work-area
+power difference was −0.40 dB, with uncertain sample timing. They do not measure the final output filter or
+mixer. Output FIR order/rounding, saturation, input history and timing remain unresolved; **no stage is
+identified as faulty and no DSP fix is proposed from the monitor**. Follow-up: implement/validate the tap,
+compare the complete jingle and 235.5..237.5 s tail per channel and band, and only then isolate a surviving
+difference with stage measurements. Keep “reverb unverified”.
+
+**R4b/R4c remain useful.** This run does not make the user's door-XA and BGM monitor recordings unnecessary.
+A validated complete-mix tap could replace their numerical reference recordings for S22/S23, while monitoring
+still exercises audible device output and supplies listening evidence. It is not available in the pinned binary.
+
 ### S19 and S20: where the volume scale stops
 
 S19 (`m7-sndfix2-r1`, R2 `r2_vol`) fixed the output volume's scale only. It is `v * 7FFFh / 7Fh` computed in 32 bits and stored in 16,
@@ -304,7 +391,8 @@ only, so the second call of the game's pair (both 0x40) leaves the level unchang
 
 ## Status: unverified against Redux
 
-The registers (R1) and the work area's cells (R3) are measured (above). No capture holds wet audio, so the audio is labeled
+The registers (R1) and the work area's cells (R3) are measured (above). The R4a monitor WAV fails the comparison
+(above); a sample-exact mixed-output reference is unavailable, so the audio is labeled
 **"reverb unverified"** until R4's comparison passes, and the label
 "no reverb" is not dropped as a *measured* claim. Own render, jingle window 228.0..236.5 s of `build/pc/gover-reverb.wav`
 against the dry `gover-no-reverb.wav`: RMS per second +26 % to +37 %, 192 of 749,700 samples at the post-main-volume ceiling
@@ -325,6 +413,6 @@ Scheduled by the orchestrator, not run by a lane. Input script: the `$P` presses
    same vblanks; written under `build/` only. Compare 7E0C0h..7FFFEh modulo the buffer rotation.
 3. **Wet audio** (the pass criterion). **R4; the comparison is ready ("Wet audio: what R4's comparison runs").** No tool in the repo records Redux's audio. Either run Redux with its window and record
    the monitor of its audio output (`parec`/`pw-record`) using **R4a's 20-second state procedure above**. R4b (50 s) and
-   R4c (90 s) separately supply S22/S23. Alternatively add a capture if Redux's Lua API offers one (not checked). Compare against `gover-reverb.wav` after aligning on the
+   R4c (90 s) separately supply S22/S23. The pinned binary has no exposed mixed-output tap (checked in m7-r4cmp1, above); the proposed local patch is not built. Compare against `gover-reverb.wav` after aligning on the
    first key on: RMS per 100 ms window within 1 dB over the jingle and its tail, and the long-term spectrum within 3 dB per
    third-octave band from 100 Hz to 10 kHz. **Those tolerances are ruled (user, 2026-11-10): they are S20's pass line.**
