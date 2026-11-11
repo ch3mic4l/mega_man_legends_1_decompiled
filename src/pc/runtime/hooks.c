@@ -51,6 +51,16 @@ void pc_hook_cpu_copy_byte(void) {
     pc_cpu_time_charge(PC_CPU_COPY_BYTE_DECICYCLES);
 }
 
+/* The ring loop of func_8001BB4C works on the sectors one at a time and looks at the ring again after each, so a sector that the drive delivers
+ * while the loop copies is taken in the same pass, as on the PS1 (m7-inphase4, Main Gate's pass 5088). */
+void pc_hook_cpu_sector_copy(void) {
+    pc_cpu_time_charge(PC_CPU_SECTOR_COPY_DECICYCLES);
+}
+
+void pc_hook_cpu_vab_body(void) {
+    pc_cpu_time_charge(PC_CPU_VAB_BODY_DECICYCLES);
+}
+
 void pc_hook_cpu_clear_word(void) {
     pc_cpu_time_charge(PC_CPU_CLEAR_WORD_DECICYCLES);
 }
