@@ -19,8 +19,7 @@ import walk_farm
 
 def script(args, disc_option):
     runargs = ['--no-build', '--config', 'release-config.yaml', '--jobs', str(args.jobs), '--timeout', str(args.timeout)]
-    if args.cd_timing:
-        runargs.append('--cd-timing')
+    runargs += ['--cd-timing', args.cd_timing]
     # The disc is outside tree/, but inside this invocation's owned run folder.
     runargs += [disc_option, '../MML.chd' if disc_option == '--chd' else '../MML.cue']
     return '''#!/bin/bash

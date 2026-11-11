@@ -60,6 +60,7 @@ def test_new_route_warning_keeps_success_exit(tmp_path, monkeypatch, capsys):
     (tmp_path / 'config/pc_play_future.press').write_text('pass:1 START\n')
     monkeypatch.setattr(rc, 'ROOT', tmp_path)
     monkeypatch.setattr(rc, 'run_local', lambda *args: 0)
+    monkeypatch.setattr(rc, 'check_timing_option', lambda *args: None)
     assert rc.main(['--config', str(p), '--no-build', '--program', sys.executable]) == 0
     assert 'WARN route config/pc_play_future.press' in capsys.readouterr().out
 
@@ -106,7 +107,7 @@ def test_fact_missing_and_wrong_mutants_fail():
 
 
 def args(program):
-    return Namespace(program=program, cue=None, chd=None, cd_timing=False, jobs=2, timeout=1)
+    return Namespace(program=program, cue=None, chd=None, cd_timing='off', jobs=2, timeout=1)
 
 
 @pytest.fixture
@@ -164,9 +165,10 @@ def test_command_is_null_sink_timing_opt_in_and_scratch_card(isolated):
     cmd = rc.command(e, a, work, {'earlier': root / 'own.mcd'})
     assert cmd[:3] == ['nice', '-n', '19']
     assert '--no-audio' in cmd and '--no-card2' in cmd and '--card1-scratch' in cmd
-    assert '--cd-timing' not in cmd
-    a.cd_timing = True
-    assert '--cd-timing' in rc.command(e, a, work, {'earlier': root / 'own.mcd'})
+    assert cmd[cmd.index('--cd-timing') + 1] == 'off'
+    a.cd_timing = 'cpu'
+    cmd = rc.command(e, a, work, {'earlier': root / 'own.mcd'})
+    assert cmd[cmd.index('--cd-timing') + 1] == 'cpu'
 
 
 def test_timeout_kills_even_forked_descendant(isolated):
@@ -209,10 +211,10 @@ def test_farm_script_builds_only_game_and_one_runner():
     assert 'ninja -f build/pc/build.ninja -j8 build/pc/pc_game' in text
     assert text.count('tools/pc/release_check.py') == 1
     assert '--no-build' in text and '--jobs 2' in text
-    assert '--cd-timing' not in text and 'pc-san' not in text
+    assert '--cd-timing off' in text and 'pc-san' not in text
     assert subprocess.run(['bash', '-n'], input=text, text=True).returncode == 0
-    a.cd_timing = True
-    assert '--cd-timing' in rf.script(a, '--cue')
+    a.cd_timing = 'cpu'
+    assert '--cd-timing cpu' in rf.script(a, '--cue')
 
 
 def test_local_build_caps_nested_builds_even_with_larger_inherited_limit(monkeypatch):
@@ -273,3 +275,23 @@ def test_existing_jev_probe_reads_release_facts(tmp_path):
         rows = rc.samples(log.read_text())
         assert {1, 2} <= rows.keys()
         assert set('area step title flag1a flag0 flag4 flag605 flag606 flag608 flag609 flag7e1'.split()) <= rows[1].keys()
+
+
+def test_optional_release_observer_fields_compare_only_when_shared():
+    import jev_run
+    base = {'pass': 5, 'stage': 0, 'hp': 80}
+    newer = {**base, **{k: 0 for k in jev_run.OPTIONAL_KEYS}}
+    old = {'states': [base], 'end': base}
+    pc = {'states': [newer], 'end': newer}
+    assert jev_run.compare_trajectories(old, pc) == []
+    assert jev_run.compare_trajectories(pc, old) == []
+    changed = {**newer, 'area': 1}
+    assert jev_run.compare_trajectories(pc, {'states': [changed], 'end': changed})
+
+
+def test_missing_game_timing_option_is_setup_error(monkeypatch):
+    monkeypatch.setattr(rc.subprocess, 'run', lambda *a, **k: Namespace(stdout='', stderr='usage: pc_game'))
+    with pytest.raises(ValueError, match='lacks --cd-timing off'):
+        rc.check_timing_option(Path('old_pc_game'))
+    monkeypatch.setattr(rc.subprocess, 'run', lambda *a, **k: Namespace(stdout='', stderr='--cd-timing off|cpu'))
+    rc.check_timing_option(Path('new_pc_game'))

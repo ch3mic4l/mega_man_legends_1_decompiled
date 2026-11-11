@@ -140,8 +140,7 @@ def command(e, a, work, cards, root=ROOT):
     script.write_text(pressscript.format_script(e['_presses']))
     cmd = ['nice', '-n', '19', str(a.program), *gr.disc_args(a.cue, [], root, a.chd), '--frames', str(e['frames']),
            '--no-audio', '--no-card2', '--press-file', str(script), '--trace-state']
-    if a.cd_timing:
-        cmd += ['--cd-timing']
+    cmd += ['--cd-timing', a.cd_timing]
     passes = sorted({c['pass'] for c in e.get('checks', [])})
     if passes:
         # Existing Jev observer: sparse arithmetic sampling covers every requested loop top.
@@ -263,12 +262,18 @@ def run_local(doc, a):
     wall = time.monotonic() - started
     rows = [results[e['id']] for e in doc['milestones']]
     passed = sum(r['pass'] for r in rows)
-    summary = f'release-check: {"PASS" if passed == len(rows) else "FAIL"} ({passed}/{len(rows)} milestones; {wall:.3f}s wall; cd-timing={"on" if a.cd_timing else "off"})'
+    summary = f'release-check: {"PASS" if passed == len(rows) else "FAIL"} ({passed}/{len(rows)} milestones; {wall:.3f}s wall; cd-timing={a.cd_timing})'
     report = {'results': rows, 'seconds': round(wall, 3), 'summary': summary, 'revision': revision(), 'cd_timing': a.cd_timing}
     (work / 'results.json').write_text(json.dumps(report, indent=2) + '\n')
     print(summary, flush=True)
     print(f'release-check: evidence {work.relative_to(ROOT)}/results.json', flush=True)
     return 0 if passed == len(rows) else 1
+
+
+def check_timing_option(program):
+    usage = subprocess.run([str(program), '--help'], capture_output=True, text=True, timeout=10)
+    if '--cd-timing off|cpu' not in usage.stdout + usage.stderr:
+        raise ValueError('pc_game lacks --cd-timing off|cpu; rebuild with m7-cdlag3 or later')
 
 
 def build():
@@ -284,7 +289,7 @@ def main(argv=None):
     ap.add_argument('--program', type=Path, default=ROOT / 'build/pc/pc_game')
     ap.add_argument('--jobs', type=int, default=8, help='parallel replays, 1..8')
     ap.add_argument('--timeout', type=float, default=1800, help='wall seconds per replay')
-    ap.add_argument('--cd-timing', action='store_true', help='enable the game CD timing model (default off)')
+    ap.add_argument('--cd-timing', choices=('off', 'cpu'), default='off', help='game CD timing mode (default off)')
     ap.add_argument('--no-build', action='store_true')
     ap.add_argument('--farm', action='store_true', help='one isolated farm job, including the minimal game build')
     disc = ap.add_mutually_exclusive_group()
@@ -306,6 +311,7 @@ def main(argv=None):
             build()
         if not a.program.is_file():
             raise ValueError('pc_game missing; run without --no-build')
+        check_timing_option(a.program)
         return run_local(doc, a)
     except gr.smoke.Terminated:
         print('release-check: cancelled; replay process groups stopped', file=sys.stderr)
