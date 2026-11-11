@@ -6208,3 +6208,68 @@ No new function names: the object kinds are not identified.
 | function | unit | comment | locals | new names |
 | --- | --- | --- | --- | --- |
 | `Shl05_initialize_shot` (was `func_800D8928`) | `shl_05/text.c` | the two stacked comments become one short one (what it sets, the sound, the contact exit, the Q25 self-store) | none (`shot`, `direction`, `rotation`, `velocity`, `matrix` kept) | the function: the m7-solsw92 proposal, applied now that it is MATCHING |
+## m7-padfields1 r1
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80107C38` | `ovl/st17/text_8010702C.c` | rewritten, short | `h` is `hdr`, `t` is `cursor`, `a` is `anim` | none |
+| `func_80108B28` | `ovl/st17/text_8010702C.c` | rewritten, short | `blk` is `cursor_arg`, `init` is `cursor` | none |
+
+## m7-macretry1 r1
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80115128` | `ovl/st06/text_801142A8.c` | rewritten, short | `v` is `mode` (u32: formlint PLAIN MATCH) | none |
+| `func_80110CFC` | `ovl/st06/text_8010FF90.c` | rewritten, short | `hp` is `hit_points` | none |
+| `func_8010A788` | `ovl/st03/text_8010A5D0.c` | rewritten, short | none (`anim`); the `(u8)` cast on fAC dropped (formlint PLAIN MATCH) | none |
+| `func_8010C7E8` | `ovl/st03/text_8010BB0C.c` | rewritten, short | none (`anim`) | none |
+| `func_8010D268` | `ovl/st03/text_8010CD68.c` | rewritten, short | none | none |
+| `func_8010DAE8` | `ovl/st03/text_8010CD68.c` | rewritten, short | none (`anim`) | none |
+| `func_8010A670` | `ovl/st0d/text_80104C9C.c` | kept (already short; FUNCTIONAL note dropped) | none (`child`) | none |
+
+## m7-retry25f r1
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80107970` | `ovl/st17/text_8010702C.c` | rewritten, short | `r` is `obj` | none |
+| `func_80116A2C` | `ovl/st05/text_80113E6C.c` | rewritten, short (proposed name `Stg_init_support_choice_actor` kept in it) | none (`rec`, `support`) | none; new file-local view `St05SupportArea` |
+| `Stg_obj_init_links` | `ovl/st1d/text.c` | rewritten, short | none (`scale`, `link_a`, `links`) | already named; new file-local view `St1dLinks` |
+| `func_80105794` | `ovl/st0c/text.c` | rewritten, short | `h` is `height` | none |
+| `func_80101D04` | `ovl/st0c/text.c` | rewritten, short | `h` is `hdr` | none |
+| `func_8010BA38` | `ovl/st03/text_8010B444.c` | rewritten, short | `h` is `height` | none |
+| `func_80107700` | `ovl/st0a/text_80103168.c` | rewritten, short | `h` is `height` | none |
+| `func_80104030` | `ovl/st0a/text_80103168.c` | rewritten, short | `h` is `hdr`, `tabval` is `entry28` | none; new file-local view `St0aTail35C` |
+| `func_801054B8` | `ovl/st10/text.c` | rewritten, short | `h` is `height` | none |
+| `func_80104D84` | `ovl/st10/text.c` | rewritten, short | none (`obj`, `sub`, `fix`) | none |
+| `func_80101384` | `ovl/st10/text.c` | rewritten, short | `h` is `hdr` | none |
+| `func_801054B0` | `ovl/st04/text.c` | rewritten, short | none (`obj`, `sub`, `fix`) | none |
+
+None is renamed: each is an init or step of a stage object whose kind the code does not show, so a `Subsys_verb_noun` name would be a guess.
+
+## m7-rul29a r2
+
+| Function | File | Comment | Locals | Names |
+|---|---|---|---|---|
+| `Stg_kind_actor_init` (was `func_80104A08`) | `ovl/st00/text_80102C9C.c` | kept (4 lines); `D_80098844[0][f02]` now `D_80098844[f02]` (the scalar) | none (`actor`, `hit_points`, `effect`) | function renamed (symbols file, 5 st00 prototypes); globals unchanged |
+| `Stg_kind_actor_init` (was `func_801088B0`) | `ovl/st09/text_801059D4.c` | kept (4 lines); same `[0]` fix | none (`obj`, `actor`, `hit_points`, `effect`) | function renamed (symbols file); globals unchanged |
+
+The F360 family (st0a `func_8010AC9C`, st0c `func_80107C1C`, st10 `func_80107940`, st11 `func_80106558`) is FUNCTIONAL again (the
+SVECTOR `pad` question in `docs/hard-m7-rul29a.md`), so it keeps `func_` and gets no row.
+
+## m7-f15ca1 r1
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_8010B8B0` | `ovl/st05/text_8010AECC.c` | rewritten, short | `dy` is `ground_offset` | none |
+| `func_8010C70C` | `ovl/st14/text_80108290.c` | rewritten, short; NEEDED comment for the `rec->f02` rereads (22 lines) | `g` is `group`, `v` is `life` (as st14 `func_80105FC4`) | none; file-local view `StgGrp350` comment says what +4 covers |
+| `func_80100FF0` | `ovl/st15/text.c` | rewritten, short (the st18 `func_80101644` wording) | none (`rec`, `scale`) | none |
+| `func_801078F0` | `ovl/st17/text_8010702C.c` | rewritten, short | none (`obj`) | none |
+| `func_80108864` | `ovl/st17/text_8010702C.c` | rewritten, short | `h` is `hdr` | none |
+| `func_80108998` | `ovl/st17/text_8010702C.c` | rewritten, short | `h` is `hdr` | none |
+| `func_8010C014` | `ovl/st17/text_80109334.c` | rewritten, short | none (`obj`, `unused_1`, `sub`) | none |
+| `func_80104BA8` | `ovl/st04/text.c` | rewritten, short | none (`obj`, `sub`, `unused_fix`) | none; new file-local view `St04Sub368` |
+| `func_80105408` | `ovl/st1b/text_801022D4.c` | rewritten, short | `h` is `height` | none |
+| `func_801045E4` | `ovl/st12/text_801018E8.c` | rewritten, short | `h` is `height` | none |
+
+None is renamed: each is an init or a mode of a stage object whose kind the code does not show, so a `Subsys_verb_noun` name
+would be a guess. `StgRec` +0x52 is now the field `f52` (struct commit of this task, not a naming row).

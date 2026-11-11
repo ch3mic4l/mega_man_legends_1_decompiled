@@ -910,7 +910,7 @@ void func_80101C1C(StgRec *rec) {
             pl->savedRot.y = 0;
             pl->savedRot.z = 0;
             pl->f448 = 0x30;
-            *(s32 *)((u8 *)rec + 0xC) = 0xA; /* PS1-layout */
+            STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0xa, 0, 0, 0);
             rec->f06 += 1;
             func_80053A08(1, 0);
         }
@@ -1053,7 +1053,10 @@ void func_8010215C(ObjHdr *hdr) {
  * f354 and f368). */
 typedef struct {
     u16 flags;      /* 0x00 */
-    u8 pad2[0x6];
+    u8 f2;          /* 0x02 (StgRec sub.f2) */
+    u8 cnt;         /* 0x03 (StgRec sub.cnt) */
+    s16 f4;         /* 0x04 (StgRec sub.f4) */
+    s16 f6;         /* 0x06 (StgRec sub.f6) */
     s16 f8;         /* 0x08 (StgRec f350) */
     u16 fA;         /* 0x0A (StgRec f352) */
     StgPos pos;     /* 0x0C (StgRec f354) */
@@ -2445,14 +2448,25 @@ void func_80104B6C(ObjHdr *hdr) {
 
 void func_80104CB8(StgRec *arg0);
 
-/* The first step of a stage object (twin of st05 func_8010FE4C): marks the record live (bit 1 of the first byte), looks its entry up with func_8002F9C4 (the address of
- * byte +3 as the key, or 0 when that byte is 0), clears its work words and the sub-record at +0x368, moves the record to step 1 (+8 = 1, +9 = 0), starts animation 2
- * (func_800322A8), runs func_8001DA8C(0xF) and one frame (func_80104CB8). codegen: the original copies the fixed-point position (+0x1C..+0x2B) into a local it never reads;
- * kept for the match. */
-/* FUNCTIONAL: the original keeps the sub-record at +0x368 in a register, clears its word at +4 (f36C and the pad) and +0x44, +0x48 with one sw each and state/f0B with one sh; the field stores give sh/sb (cast word stores refused 2026-11-04). */
-#ifdef NON_MATCHING
+/* The sub-record at +0x368 of the object func_80104BA8 starts (PS1-layout; the layout of st05 func_8010FE4C's St05Sub368, with
+ * StgRec's byte fields at +0x36E/+0x36F): a flag halfword, a halfword and two bytes cleared together, and a position at +0xC. */
+typedef struct {
+    u16 flags;      /* 0x0 (StgRec 0x368) */
+    u8 pad2[2];
+    u16 f4;         /* 0x4 (0x36C) */
+    u8 f6;          /* 0x6 (0x36E) */
+    u8 f7;          /* 0x7 (0x36F) */
+    u8 pad8[4];
+    StgPos pos;     /* 0xC (0x374) */
+} St04Sub368;
+PS1_LAYOUT(St04Sub368, 0x14);
+
+/* Step 0 of a stage object (kind not known; twin of st05 func_8010FE4C): mask 0x02 of f00, func_8002F9C4 (key f03 when nonzero),
+ * the scale words and colour 0x4210, sub-record +0x368 cleared with its position at (-0xDFC, 0, 0xB90), the motion words cleared,
+ * f08 = 1, f09 = 0, animation 2, func_8001DA8C(0xF) and one frame (func_80104CB8). The dead copy of fix is the original's. */
 void func_80104BA8(StgRec *obj) {
-    StgPos32 pos;
+    St04Sub368 *sub = (St04Sub368 *)((u8 *)obj + 0x368); /* PS1-layout */
+    StgPos32 unused_fix;
 
     obj->f00 |= 2;
     if (obj->f03 != 0) {
@@ -2463,20 +2477,16 @@ void func_80104BA8(StgRec *obj) {
     obj->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
-    obj->f368 = 0;
-    obj->f36C = 0;
-    obj->pad36E[0] = 0; /* the original's word store clears the pad too */
-    obj->pad36E[1] = 0;
-    pos = *(StgPos32 *)((u8 *)obj + 0x1C); /* PS1-layout: never read; the original copies it to the stack, kept for the match */
-    obj->f374 = -0xDFC;
-    obj->f378 = 0xB90;
-    obj->f376 = 0;
+    sub->flags = 0;
+    STG_SET_HALF_BYTE_BYTE(sub->f4, sub->f6, sub->f7, 0, 0, 0);
+    unused_fix = ((StgMove *)obj)->fix; /* an unused read, the original's dead copy of the 16-byte position: the asm loads it and nothing reads it */
+    sub->pos.x = -0xDFC;
+    sub->pos.z = 0xB90;
+    sub->pos.y = 0;
     obj->f54 = 0;
     obj->f58 = 0;
-    obj->f44 = 0;
-    obj->f46 = 0;
-    obj->f48 = 0;
-    obj->f4A = 0;
+    ((StgMove *)obj)->ang.x = 0;
+    ((StgMove *)obj)->ang.y = 0;
     obj->f6E = 0;
     obj->fB0 = 0;
     obj->fB2 = 0;
@@ -2484,15 +2494,11 @@ void func_80104BA8(StgRec *obj) {
     obj->f10 = 0;
     obj->f08 = 1;
     obj->f09 = 0;
-    obj->state = 0;
-    obj->f0B = 0;
+    STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     func_800322A8((u8 *)obj, 2, 0);
     func_8001DA8C(0xF);
     func_80104CB8(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80104BA8);
-#endif
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 extern u32 D_8010C980[];
@@ -2753,21 +2759,13 @@ void func_80105474(ObjHdr *hdr) {
 
 void func_801055F0(StgRec *);
 extern u8 D_8010C9C0[];
-typedef struct {
-    s32 a, b, c, d;
-} Quad4;
-PS1_LAYOUT(Quad4, 0x10);
 
-/* Initializer: sets mask 0x02 of f00, calls func_8002F9C4(obj, &f03) (or with 0 when f03 == 0), sets f158 =
- * 0x2000200, the word at +0x15C = 0x200 and f15E = 0x4210, sub flags = 2, clears the words at +0x34C and +0x350,
- * copies pos to the vector at +0x354 and moves it with func_8002FFC4 (using the fix-point quad, f56, 0x100). Sets
- * f6E, fB0 and fB2 to 0x80, f10 to the address of D_8010C9C0, clears f78, f44, f46, f48, f09 and the halfword over
- * state and f0B, sets f08 = 1, calls func_800322A8(obj, 0, 0) and then func_801055F0(obj). */
-/* FUNCTIONAL: the original clears +0x34C and +0x350 with one sw each and state/f0B with one sh; the field stores give sh/sb (cast word stores refused 2026-11-04). */
-#ifdef NON_MATCHING
+/* Init of a stage object (not known): mask 0x02 of f00, func_8002F9C4 (with &f03 when f03 != 0), the scale words and colour 0x4210,
+ * sub flags 2, the +0x354 position at pos moved from the fixed-point position (func_8002FFC4, f56, 0x100), f6E/fB0/fB2 = 0x80,
+ * f10 = D_8010C9C0, mode 1, the work fields cleared; then animation 0 and the step func_801055F0. Same asm as st10 func_80104D84. */
 void func_801054B0(StgRec *obj) {
     StgSub348 *sub = (StgSub348 *)((u8 *)obj + 0x348); /* PS1-layout */
-    Quad4 fix;
+    StgPos32 fix;
 
     obj->f00 |= 2;
     if (obj->f03 != 0) {
@@ -2779,11 +2777,9 @@ void func_801054B0(StgRec *obj) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     sub->flags = 2;
-    obj->sub.f4 = 0;
-    obj->sub.f6 = 0;
-    sub->f8 = 0;
-    sub->fA = 0;
-    fix = *(Quad4 *)((u8 *)obj + 0x1C); /* PS1-layout */
+    STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
+    STG_SET_HALF_PAIR(sub->f8, sub->fA, 0, 0);
+    fix = ((StgMove *)obj)->fix;
     sub->pos = obj->pos;
     func_8002FFC4((s16 *)&sub->pos, (s32 *)&fix, obj->f56, 0x100, 0, 0);
     obj->f6E = 0x80;
@@ -2796,14 +2792,10 @@ void func_801054B0(StgRec *obj) {
     obj->f48 = 0;
     obj->f08 = 1;
     obj->f09 = 0;
-    obj->state = 0;
-    obj->f0B = 0;
+    STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     func_800322A8((u8 *)obj, 0, 0);
     func_801055F0(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801054B0);
-#endif
 
 extern u32 D_8010C9B8[];
 s32 func_80105A8C(s32 arg0);
@@ -2826,7 +2818,7 @@ void func_801055F0(StgRec *obj) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
-    *(u16 *)&obj->sub.f2 = rand(); /* PS1-layout: the halfword over f2 and cnt */
+    STG_SET_BYTE_PAIR_HALF(obj->sub.f2, obj->sub.cnt, rand()); /* the halfword over f2 and cnt */
     sub = &obj->sub;
     if (sub->flags & 2) {
         func_80105A8C((s32)PS1_A(obj));

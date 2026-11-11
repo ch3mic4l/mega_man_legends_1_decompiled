@@ -162,7 +162,7 @@ typedef struct StgRec {
     s16 f4C;        /* 0x4C */
     s16 f4E;        /* 0x4E */
     s16 f50;        /* 0x50 */
-    u8 pad52[0x2];
+    s16 f52;        /* 0x52, cleared with f50 as one word (st14 func_8010C70C); st1a reads the word at 0x50 as an address */
     s16 f54;        /* 0x54 */
     s16 f56;        /* 0x56 */
     s16 f58;        /* 0x58 */
@@ -289,9 +289,9 @@ typedef struct StgRec {
     u16 f368;       /* 0x368, unsigned for masking (lhu); st11 func_80106E04 and st0c func_801084C8 read it as (s16)r->f368 (lh) and compare it with the signed halfword at 0x328 ((s16)r->f328) */
     u16 f36A;       /* 0x36A */
     u16 f36C;       /* 0x36C */
-    u8 pad36E[0x2];
-    u16 f370;       /* 0x370, st0a and st0c read a signed byte at 0x370 (*(s8 *)&r->f370) */
-    u16 f372;       /* 0x372 */
+    u8 f36E;        /* 0x36E, a countdown byte in st0a/st0c/st10/st11; st00/st09/st14/st1a/st1d keep a heading halfword in f36E and f36F (STG_SET_BYTE_PAIR_HALF; user 2026-11-10) */
+    u8 f36F;        /* 0x36F */
+    u32 f370;       /* 0x370, one word (user 2026-11-10); st0a, st0c, st10 and st11 use its low byte as a signed counter (*(s8 *)&r->f370) */
     u16 f374;       /* 0x374, a word over f374 and f376 in st19: *(u32 *)&r->f374 */
     u16 f376;       /* 0x376 */
     u16 f378;       /* 0x378, a word over f378 and f37A in st09 and st1a: *(u32 *)&r->f378 */
@@ -300,11 +300,23 @@ typedef struct StgRec {
     s16 f37E;       /* 0x37E */
     s16 f380;       /* 0x380 */
     s16 f382;       /* 0x382 */
-    u8 pad384[0x1];
+    /* 0x384..0x387: four bytes in most kinds (lbu/sb at 0x384, lb at 0x385 and 0x386); some kinds use 0x384 and 0x386 as
+     * halfwords (st04, st09/st14/st1a) and st09 func_80105870 / st00 func_8010648C store all four as one word. pad384 and
+     * pad386 are real bytes; they keep their pad names because the swfix branch stores them by name (rename on its merge). */
+    u8 pad384[0x1]; /* 0x384 */
     s8 f385;        /* 0x385 */
-    u8 pad386[0x1];
+    s8 pad386[0x1]; /* 0x386, a signed countdown (lb) */
     u8 f387;        /* 0x387 */
-    u8 pad388[0xD];
+    /* 0x388..0x38F: in some kinds the start of a 0x10-byte chase record (func_800364B0: three s16 position halfwords, the
+     * kind byte and the state byte); st09 keeps a height offset at 0x38C, st0b a countdown at 0x38C and a turret index at
+     * 0x38E, st19 two words at 0x388 and 0x38C (its own view). The chase record runs past f38F into pad390 and f395, which
+     * other kinds use, so it has no type of its own: callers pass (u8 *)r + 0x388 (PS1-layout), never &r->f388. */
+    s16 f388;       /* 0x388 */
+    s16 f38A;       /* 0x38A */
+    s16 f38C;       /* 0x38C */
+    u8 f38E;        /* 0x38E */
+    u8 f38F;        /* 0x38F */
+    u8 pad390[0x5];
     u8 f395;        /* 0x395 */
     u8 pad396[0x1C];
     u16 f3B2;       /* 0x3B2 */
@@ -452,8 +464,9 @@ STATIC_ASSERT(STG_OFF(StgRec, f338) == 0x338, stgrec_off_f338);
 STATIC_ASSERT(STG_OFF(StgRec, f33C) == 0x33C, stgrec_off_f33C);
 STATIC_ASSERT(STG_OFF(StgRec, f340) == 0x340, stgrec_off_f340);
 STATIC_ASSERT(STG_OFF(StgRec, f344) == 0x344, stgrec_off_f344);
+STATIC_ASSERT(STG_OFF(StgRec, f36E) == 0x36E, stgrec_off_f36E);
+STATIC_ASSERT(STG_OFF(StgRec, f36F) == 0x36F, stgrec_off_f36F);
 STATIC_ASSERT(STG_OFF(StgRec, f370) == 0x370, stgrec_off_f370);
-STATIC_ASSERT(STG_OFF(StgRec, f372) == 0x372, stgrec_off_f372);
 STATIC_ASSERT(STG_OFF(StgRec, f374) == 0x374, stgrec_off_f374);
 STATIC_ASSERT(STG_OFF(StgRec, f376) == 0x376, stgrec_off_f376);
 STATIC_ASSERT(STG_OFF(StgRec, f378) == 0x378, stgrec_off_f378);
@@ -479,6 +492,11 @@ STATIC_ASSERT(STG_OFF(StgRec, f36A) == 0x36A, stgrec_off_f36A);
 STATIC_ASSERT(STG_OFF(StgRec, f36C) == 0x36C, stgrec_off_f36C);
 STATIC_ASSERT(STG_OFF(StgRec, f385) == 0x385, stgrec_off_f385);
 STATIC_ASSERT(STG_OFF(StgRec, f387) == 0x387, stgrec_off_f387);
+STATIC_ASSERT(STG_OFF(StgRec, f388) == 0x388, stgrec_off_f388);
+STATIC_ASSERT(STG_OFF(StgRec, f38A) == 0x38A, stgrec_off_f38A);
+STATIC_ASSERT(STG_OFF(StgRec, f38C) == 0x38C, stgrec_off_f38C);
+STATIC_ASSERT(STG_OFF(StgRec, f38E) == 0x38E, stgrec_off_f38E);
+STATIC_ASSERT(STG_OFF(StgRec, f38F) == 0x38F, stgrec_off_f38F);
 STATIC_ASSERT(STG_OFF(StgRec, f395) == 0x395, stgrec_off_f395);
 STATIC_ASSERT(STG_OFF(StgRec, f3B2) == 0x3B2, stgrec_off_f3B2);
 STATIC_ASSERT(STG_OFF(StgRec, f440) == 0x440, stgrec_off_f440);
@@ -504,6 +522,15 @@ STATIC_ASSERT(STG_OFF(StgRec, f570) == 0x570, stgrec_off_f570);
  * ruling of 2026-11-08, limits there). Hand-written cast stores stay refused (devicelint D14). */
 #define STG_SET_HALF_PAIR(lo_field, hi_field, lo, hi) PS1_SET_HALF_PAIR(lo_field, hi_field, lo, hi)
 #define STG_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) PS1_SET_BYTE_PAIR(lo_field, hi_field, lo, hi)
+
+/* The stage names of the four-field and computed-pair macros, and of the three-field computed word (include/ps1ops.h; rulings of
+ * 2026-11-10, limits there). */
+#define STG_SET_BYTE_QUAD(f0, f1, f2, f3, v0, v1, v2, v3) PS1_SET_BYTE_QUAD(f0, f1, f2, f3, v0, v1, v2, v3)
+#define STG_SET_HALF_BYTE_BYTE(h0, b2, b3, v0, v2, v3) PS1_SET_HALF_BYTE_BYTE(h0, b2, b3, v0, v2, v3)
+#define STG_SET_BYTE_BYTE_HALF(b0, b1, h2, v0, v1, v2) PS1_SET_BYTE_BYTE_HALF(b0, b1, h2, v0, v1, v2)
+#define STG_SET_HALF_PAIR_WORD(lo_field, hi_field, word) PS1_SET_HALF_PAIR_WORD(lo_field, hi_field, word)
+#define STG_SET_BYTE_PAIR_HALF(lo_field, hi_field, half) PS1_SET_BYTE_PAIR_HALF(lo_field, hi_field, half)
+#define STG_SET_HALF_BYTE_BYTE_WORD(h0, b2, b3, word) PS1_SET_HALF_BYTE_BYTE_WORD(h0, b2, b3, word)
 
 /* The four box halfwords of an actor slot at +0x318 of the record (f4 is StgRec f31C, f6 is f31E; PS1-layout). */
 typedef struct { s16 f0, f2, f4, f6; } StgBox318;

@@ -931,7 +931,7 @@ void func_8010226C(ObjHdr *h) {
     *(u32 *)(s + 0x14) = 0;
 }
 
-extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
+extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_8011BED4[];
 s32 func_80048E6C(u8 *);
 void func_80036478(u8 *, u8, u32);
@@ -968,7 +968,7 @@ void func_80102410(StgRec *rec) {
     group->f14 = 0;
     group->f18 = 0;
     /* NEEDED (formlint): rec->f02 is read again at each use; caching it gives 70 differing lines, 496 -> 500 B. */
-    func_80036478((u8 *)group + 0x24 /* PS1-layout */, PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[group->f06 * 16 + 0xF], -0x60);
+    func_80036478((u8 *)group + 0x24 /* PS1-layout */, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 0xF], -0x60);
     group->f34 = 0;
     group->f36 = 0;
     group->f38 = 4;
@@ -976,7 +976,7 @@ void func_80102410(StgRec *rec) {
     group->f40 = 0;
     group->f44 = 0;
     group->f48 = 0;
-    hit_points = (PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[group->f06 * 16 + 8] << 4) * ((rec->f0F & 0x7F) + 1);
+    hit_points = (PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 8] << 4) * ((rec->f0F & 0x7F) + 1);
     rec->f10 = 0;
     rec->f78 = PS1_A(D_8011BED4);
     rec->f6E = hit_points;

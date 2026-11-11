@@ -1355,42 +1355,49 @@ void func_8010777C(ObjHdr *h) {
 }
 
 /* Initialises an actor, registers it and sets its collision group. Descriptor bytes select the group parameter and height; height is read after setup. */
+/* FUNCTIONAL: PS1-identical (tools/diff.py MATCH), but the zero word over f320.vz and f320.pad goes through STG_SET_HALF_PAIR, whose
+ * limits refuse a field named pad (devicelint D16); SVECTOR's fourth halfword awaits a ruling (docs/hard-m7-rul29a.md). */
 #ifdef NON_MATCHING
 void func_80107940(u8 *record) {
-    StgRec *r = (StgRec *)record;
+    StgRec *r = (StgRec *)record; /* the actor's whole record (the table passes it as u8 *) */
     s32 height;
     r->f54 = 0;
     r->f58 = 0;
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
-    r->f328 = r->f32A = 0;
+    STG_SET_HALF_PAIR(r->f328, r->f32A, 0, 0);
     r->f158 = 0x02000200;
-    r->f15C = 0x200;
-    r->f15E = 0;
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     *(u8 *)&r->f36A = 8;
     r->f366 = 0x28;
     r->sub.f4 = 2;
     r->sub.f6 = 9;
     r->f350 = 4;
-    r->f310 = r->f312 = 0;
-    r->f314 = r->f318 = 0;
-    r->f31C = r->f31E = 0;
-    r->f320.vx = r->f320.vy = r->f320.vz = r->f320.pad = 0;
-    r->f32C = r->f32E = 0;
-    r->f330 = r->f332 = r->f334 = r->f336 = 0;
+    STG_SET_HALF_PAIR(r->f310, r->f312, 0, 0);
+    r->f314 = 0;
+    r->f318 = 0;
+    STG_SET_HALF_PAIR(r->f31C, r->f31E, 0, 0);
+    STG_SET_HALF_PAIR(r->f320.vx, r->f320.vy, 0, 0);
+    STG_SET_HALF_PAIR(r->f320.vz, r->f320.pad, 0, 0);
+    STG_SET_HALF_PAIR(r->f32C, r->f32E, 0, 0);
+    STG_SET_HALF_PAIR(r->f330, r->f332, 0, 0);
+    STG_SET_HALF_PAIR(r->f334, r->f336, 0, 0);
     *(u8 *)&r->f36C = 0;
-    ((u8 *)&r->f36A)[1] = 0;
+    *((u8 *)r + 0x36B) = 0; /* PS1-layout: the byte after the flag byte f36A */
     *(u8 *)&r->f370 = 0;
     r->f368 = r->f328;
-    memcpy(&r->sub, &r->f80, sizeof(r->f80));
+    STG_SET_HALF_BYTE_BYTE_WORD(r->sub.flags, r->sub.f2, r->sub.cnt, r->f80);
     r->f364 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[10];
     func_80036478((u8 *)r + 0x338, 12, (u32)-0x60); /* PS1-layout */
     height = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 16;
     r->f08 = 1;
-    r->f09 = r->state = 0;
+    r->f09 = 0;
+    r->state = 0;
     r->f15E = 0x4210;
     r->f78 = 0;
-    r->f6E = r->fB0 = r->fB2 = height;
+    r->f6E = height;
+    r->fB0 = height;
+    r->fB2 = height;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80107940);
@@ -1456,7 +1463,7 @@ void func_80107BA8(StgRec *actor) {
             if ((func_80030628((u8 *)actor, D_800B51B0, (SVECTOR *)((u8 *)actor + 0x34C /* PS1-layout */), (VECTOR *)((u8 *)actor + 0x354 /* PS1-layout */), actor->f56 + actor->f320.vy) & 2) /* PS1-layout */
                 && *(s8 *)&actor->f36C == 0) {
                 actor->f09 = 1;
-                *((u8 *)actor + 0x36E) = 0; /* PS1-layout */
+                actor->f36E = 0;
                 *((u8 *)actor + 0x36D) = 3; /* PS1-layout */
             }
         }
@@ -1524,7 +1531,7 @@ void func_80107D4C(StgRec *r) {
             fx->f20 = r->f180[3].vz;
         }
     }
-    sub[0x66] = 0x46; /* PS1-layout */
+    r->f36E = 0x46;
     sub[0x65]--; /* PS1-layout */
     r->f09 = 2;
 }
@@ -1533,19 +1540,19 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80107D4C);
 #endif
 
 
-/* pl is Player_work. When f36A has mask 0x14 and the byte at 0x36E is below 0x3C: turn = func_80031BEC(&pos, &pl->pos, (f56 + f320.vy) & 0xFFF, 0x10); f320.vy = (f320.vy + turn) & 0xFFF; func_801081EC(obj).
- * Then on the byte at 0x36E: when it is 0 and the signed byte at 0x36D is nonzero, f09 = 1; when it is 0 and that byte is 0, byte 0x36D = 3, byte 0x36C = 0x3C, f09 = 0. Otherwise the byte at 0x36E is decremented. */
+/* pl is Player_work. When f36A has mask 0x14 and f36E is below 0x3C: turn = func_80031BEC(&pos, &pl->pos, (f56 + f320.vy) & 0xFFF, 0x10); f320.vy = (f320.vy + turn) & 0xFFF; func_801081EC(obj).
+ * Then on f36E: when it is 0 and the signed byte at 0x36D is nonzero, f09 = 1; when it is 0 and that byte is 0, byte 0x36D = 3, byte 0x36C = 0x3C, f09 = 0. Otherwise f36E is decremented. */
 void func_80108018(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if ((*(u8 *)&obj->f36A & 0x14) && (*(u8 *)((u8 *)obj + 0x36E) < 0x3C)) { /* PS1-layout */
+    if ((*(u8 *)&obj->f36A & 0x14) && (obj->f36E < 0x3C)) {
         s32 base = obj->f56 + obj->f320.vy; /* a local: the inline sum masked loads the halfwords unsigned (lhu) */
         s32 turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10);
         obj->f320.vy = (obj->f320.vy + turn) & 0xFFF;
         func_801081EC(obj);
     }
-    if (sub[0x66] == 0) { /* PS1-layout */
+    if (sub[0x66] == 0) { /* PS1-layout: f36E through the +0x308 base; obj->f36E here and at the decrement costs 2 lines / 20 (lbu/sb 0x36e(s0) for 0x66(s1); m7-rul28a r2) */
         if (*(s8 *)(sub + 0x65) != 0) { /* PS1-layout */
             obj->f09 = 1;
             return;
@@ -1555,7 +1562,7 @@ void func_80108018(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    sub[0x66] = sub[0x66] - 1; /* PS1-layout */
+    sub[0x66] = sub[0x66] - 1; /* PS1-layout: f36E, see the test above */
 }
 
 /* Hand an effect the third stored point, then initialize or advance the stage record. */

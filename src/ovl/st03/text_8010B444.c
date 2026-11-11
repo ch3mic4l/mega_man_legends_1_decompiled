@@ -436,13 +436,12 @@ void func_8010B96C(ObjHdr *h) {
 }
 
 extern u8 D_801170D4[];
-/* Set-up: f54 = f58 = 0, f64 = 0x40, f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = the address of D_801170D4.
- * pos.y = func_80048E6C(rec) and f20 = that value << 16. f360 = 0xA, f44 = 0x80, the word at f354 = 0x80; f6E, fB0, fB2, f10, f362, f364, f74, the two words of sub,
- * f46, f48 and the word at +0x350 are cleared, f09 = 0, f0C = 0. */
-#ifdef NON_MATCHING
+/* Init of a stage object (not known): f54/f58 = 0, f64 = 0x40, mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210,
+ * f78 = D_801170D4; pos.y and the 16.16 f20 take the height func_80048E6C gives; f360 = 0xA, f44 = 0x80, f354.x = 0x80; the work fields (sub,
+ * f350/f352, f362/f364, f6E, fB0, fB2, f10, f74, f46, f48, f09, f0C) are cleared. Same asm in st03, st0a, st0c and st10 (family F92). */
 void func_8010BA38(u8 *rec) {
     StgRec *obj = (StgRec *)rec;
-    s32 h;
+    s32 height;
 
     obj->f54 = 0;
     obj->f58 = 0;
@@ -453,9 +452,9 @@ void func_8010BA38(u8 *rec) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = PS1_A(D_801170D4);
-    h = func_80048E6C((u8 *)obj);
-    obj->pos.y = h;
-    obj->f20 = (u32)(s32)(s16)h << 0x10;
+    height = func_80048E6C((u8 *)obj);
+    obj->pos.y = height;
+    obj->f20 = (u32)(s32)(s16)height << 0x10;
     obj->f360 = 0xA;
     obj->f44 = 0x80;
     obj->f6E = 0;
@@ -465,15 +464,12 @@ void func_8010BA38(u8 *rec) {
     obj->f362 = 0;
     obj->f364 = 0;
     obj->f74 = 0;
-    *(u32 *)&obj->sub = 0;
-    *(u32 *)&obj->sub.f4 = 0;
+    STG_SET_HALF_BYTE_BYTE(obj->sub.flags, obj->sub.f2, obj->sub.cnt, 0, 0, 0);
+    STG_SET_HALF_PAIR(obj->sub.f4, obj->sub.f6, 0, 0);
     obj->f46 = 0;
     obj->f48 = 0;
-    *(u32 *)((u8 *)obj + 0x350) = 0; /* PS1-layout */
-    *(u32 *)&obj->f354 = 0x80;
+    STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
+    STG_SET_HALF_PAIR(obj->f354.x, obj->f354.y, 0x80, 0);
     obj->f09 = 0;
     obj->f0C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010B444", func_8010BA38);
-#endif

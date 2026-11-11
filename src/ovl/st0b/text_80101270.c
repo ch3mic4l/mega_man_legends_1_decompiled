@@ -2738,7 +2738,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801058E4);
 /* Takes the 8-byte entry at +0x424 + (byte at +0x38E) * 8, clears its halfwords at +4 and +6 and
  * increments its byte 0. */
 void func_80105DC8(StgRec *rec) {
-    u8 *ent = (u8 *)rec + *((u8 *)rec + 0x38E) * 8; /* PS1-layout */
+    u8 *ent = (u8 *)rec + rec->f38E * 8; /* PS1-layout */
 
     ent += 0x424; /* separate add: folded into the three accesses (offsets 0x424/0x428/0x42A) cc1 drops the addiu and the function is 40 B, not 44 */
     *(u16 *)(ent + 4) = 0; /* PS1-layout */
@@ -2841,9 +2841,9 @@ s32 func_80106B08(StgRec *, s32);
 void func_801060F8(StgRec *rec) {
     u8 *sub = (u8 *)rec + 0x380; /* PS1-layout */
     u8 *g = (u8 *)rec + 0x434; /* PS1-layout */
-    u8 st = *(u8 *)((u8 *)rec + 0x435); /* PS1-layout */
-    u8 n;
-    u16 w;
+    u8 st = *(u8 *)((u8 *)rec + 0x435); /* PS1-layout; NEEDED u8: u32 gives 14 differing lines (304 -> 280 B), s32 11 (304 -> 300 B) */
+    u8 n; /* NEEDED u8: u32 or s32 gives 10 differing lines (304 -> 296 B) */
+    u32 w;
 
     switch (st) {
     case 0:
@@ -2866,7 +2866,7 @@ void func_801060F8(StgRec *rec) {
             *(u8 *)((u8 *)rec + 0x437) = n; /* PS1-layout */
             if (n == 0) {
                 *(u8 *)((u8 *)rec + 0x435) = 1; /* PS1-layout */
-                *(u16 *)((u8 *)rec + 0x38C) = 0x78; /* PS1-layout */
+                rec->f38C = 0x78;
             } else {
                 func_80106B08(rec, n & 1);
             }

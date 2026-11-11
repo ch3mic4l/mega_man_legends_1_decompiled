@@ -5568,11 +5568,11 @@ PS1_LAYOUT(StgFxTail, 0x40);
  * when mask 0x01 of sub.flags: the StgPos at +0x360 = f180[0], func_800341BC(+0x360, 0x6E, ...),
  * and when mask 0x02 too: the halfwords at +0x360 and +0x364 get rsin/rcos(f56 + 0x800) * 0x64 >>
  * 12 added, then func_800341BC(+0x360, 0x50, ...). Ends with the words at +0x368 and +0x378 = 0.
- * FUNCTIONAL: this C was MATCHING with a hand-written cast halfword store of rand() at +0x34A over the byte fields sub.f2 and sub.cnt (no halfword field exists); the real field, `rec->sub.f2 = rand();`, gives 1 differing line (sb vs sh).
- * Kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence proof: this typed body, built as plain C, is a MATCH (m7-liftsub1); only the store above keeps it FUNCTIONAL (typed as rec->sub.f2 = rand(): 1 differing line, sb vs sh). */
+ * FUNCTIONAL: the PC body; the PS1 build is INCLUDE_ASM. The original stores rand() as one aligned halfword (sh at +0x34A, 0x8010F078) over the byte fields
+ * sub.f2 and sub.cnt (no halfword field exists); it goes through STG_SET_BYTE_PAIR_HALF as st1a func_8010E6A8 (one rand(), its low 16 bits as the two bytes).
+ * The earlier cast halfword store is gone; `rec->sub.f2 = rand();` alone gives 1 differing line (sb vs sh). Equivalence test: st13_func_8010EFD4 (m7-liftsub1). */
 #ifdef NON_MATCHING
 void func_8010EFD4(ObjHdr *h) {
-    /* device: cast halfword store over the byte fields sub.f2 / sub.cnt, refused */
     StgRec *rec = (StgRec *)h; /* table handler type */
     StgFxTail *tail;
     u8 next;
@@ -5585,14 +5585,14 @@ void func_8010EFD4(ObjHdr *h) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     rec->pad75[0] = rec->f74;
-    *(s16 *)&rec->sub.f2 = rand(); /* the halfword over sub.f2 and sub.cnt (device, see above) */
+    STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand()); /* the halfword over sub.f2 and sub.cnt */
     PS1_FN(StgFn, D_8011852C[rec->f08])(rec);
     tail = (StgFxTail *)((u8 *)rec + 0x348); /* PS1-layout */
     /* the fixed-point position from the 16-bit one; stored x, y, z (z first: differing lines) */
     ((StgMove *)rec)->fix.x = (u32)(s32)rec->pos.x << 16;
     ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 16;
     ((StgMove *)rec)->fix.z = (u32)(s32)rec->pos.z << 16;
-    if (func_8003648C(rec->pad388, (u8 *)rec)) {
+    if (func_8003648C((u8 *)rec + 0x388 /* PS1-layout: the 0x10-byte chase record at +0x388..+0x397, wider than f388 */, (u8 *)rec)) {
         rec->sub.flags = rec->sub.flags | 0x20;
     } else {
         rec->sub.flags = rec->sub.flags & 0xFFDF;

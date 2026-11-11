@@ -250,7 +250,7 @@ void func_8010A1A8(StgRec *obj) {
     *((u8 *)obj + 0x9) /* PS1-layout */ = 1;
     point_offset = *((u8 *)obj + 0xEC) /* PS1-layout */ * 8;
     distance = func_800302E4(D_8010EA98 + point_offset - 8, D_8010EA98 + point_offset);
-    *(s32 *)((u8 *)obj + 0xDC) /* PS1-layout */ = distance;
+    STG_SET_HALF_PAIR_WORD(obj->fDC, obj->fDE, distance);
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = distance;
 }
 
@@ -280,7 +280,7 @@ void func_8010A220(StgRec *obj) {
     pos_bytes = (u8 *)obj + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)obj + 0xDC) /* PS1-layout */;
     distance = func_800302E4(pos_bytes, D_8010EA98 + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */);
-    *(s32 *)((u8 *)obj + 0xDC) /* PS1-layout */ = distance;
+    STG_SET_HALF_PAIR_WORD(obj->fDC, obj->fDE, distance);
     if (*(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ < distance) {
         next_point = *((u8 *)obj + 0xEC) /* PS1-layout */ + 1;
         *((u8 *)obj + 0xEC) /* PS1-layout */ = next_point;
@@ -299,7 +299,7 @@ void func_8010A220(StgRec *obj) {
         if (wrapped_turn >= 0x800) {
             *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ = 0x1000 - wrapped_turn;
         }
-        *(s16 *)((u8 *)obj + 0xE8) /* PS1-layout */ = ((s16) (u16) *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ / 2);
+        *(s16 *)((u8 *)obj + 0xE8) /* PS1-layout */ = (s16) (u16) *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ / 2;
     }
 }
 

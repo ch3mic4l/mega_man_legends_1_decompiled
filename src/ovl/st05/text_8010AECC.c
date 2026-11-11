@@ -582,25 +582,22 @@ void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 
-/* The first two steps of a stage object's handler (the object's mode f08 selects it): sub-state 0 marks the record live, registers it (func_8002F9C4), sets the draw size words
- * f158 / f15C / f15E, clears f0C and f78, puts the object on the ground (pos.y plus the ground height func_80048E6C, the fixed-point copy in f20), makes the previous-frame copies of its
- * position, fix and heading, starts animation 0xC (func_800322A8) and goes to sub-state 1; sub-state 1 plays the animation (func_80032488) until the end flag fA7 is -1, then returns
- * to sub-state 0 and steps the mode f08. Which object it drives is not known. */
-#ifdef NON_MATCHING
+/* A mode of a stage object (kind not known; f08 selects it). Sub-state 0: mask 0x02 of f00, func_8002F9C4, the scale words and colour
+ * 0x4210, the object put on the ground (func_80048E6C, f20 its 16.16 copy), the previous-frame copies of pos/fix/rot, animation 0xC.
+ * Sub-state 1 plays it (func_80032488) until fA7 is -1, then returns to sub-state 0 and advances f08. */
 void func_8010B8B0(StgRec *obj) {
-    s32 dy;
+    s32 ground_offset;
 
     if (obj->f09 == 0) {
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, NULL);
         obj->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout */
+        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
         obj->f0C = 0;
         obj->f15E = 0x4210;
         obj->f78 = 0;
-        dy = func_80048E6C((u8 *)obj); /* called before pos.y is read, as in the asm */
-        obj->pos.y = obj->pos.y + dy;
+        ground_offset = func_80048E6C((u8 *)obj); /* called before pos.y is read, as in the asm */
+        obj->pos.y = obj->pos.y + ground_offset;
         obj->f20 = (u32)(s32)obj->pos.y << 16;
         ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
         ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
@@ -615,9 +612,6 @@ void func_8010B8B0(StgRec *obj) {
     }
     func_80032488(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010B8B0);
-#endif
 
 /* The next mode handler of the object of func_8010B8B0 (sub-state f09): 0 starts animation 0xD, 1 plays it until fA7 is -1, 2 starts animation 0x2A, 3 plays it while the counter f0C
  * counts 32 frames, then resets f09 and f0C and steps the mode f08. */
@@ -974,7 +968,7 @@ void func_8010C37C(StgRec *obj) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
-    *(u16 *)((u8 *)obj + 0x34A) = rand(); /* PS1-layout: the halfword over sub.f2 and sub.cnt, taken from the record base */
+    STG_SET_BYTE_PAIR_HALF(obj->sub.f2, obj->sub.cnt, rand()); /* the halfword over sub.f2 and sub.cnt, taken from the record base */
     tail = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout: the StgSub and the tail (+0xC position, +0x14 flags/link) from the record base */
     if (!(tail->flags & 0x20) && func_8003648C((u8 *)obj + 0x36C, (u8 *)obj) != 0) { /* PS1-layout */
         tail->flags |= 0x10;

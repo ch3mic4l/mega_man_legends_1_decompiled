@@ -1085,7 +1085,7 @@ void func_80101DA8(ObjHdr *obj) {
 
 void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
-extern u32 D_80098844[];
+extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_80115914[]; /* data whose address goes to +0x78 */
 void func_800322A8(u8 *, s32, s32);
 void func_80101F80(u8 *obj);
@@ -1117,7 +1117,7 @@ void func_80101DF4(u8 *h) {
     func_80036478((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
     obj->f37E = 0x12C;
     {
-        s32 entry18 = PS1_P(u8, PS1_P(u32, D_80098844[0])[obj->f02])[0x18];
+        s32 entry18 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x18];
         obj->f78 = PS1_A(D_80115914);
         obj->f6E = entry18;
         obj->fB0 = entry18;
@@ -1528,7 +1528,7 @@ turn: /* shared: snap back to the saved position and half-turn */
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_801029CC);
 #endif
 
-extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
+extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_80115934[];
 
 /* Always returns 1. Takes the word at +0x35C; when its low 24 bits (cnt) are not 0 and its mask 0x38000000 is set, copies f6E to fB2 and subtracts cnt from f6E. When f6E reaches 0
@@ -1553,7 +1553,7 @@ s32 func_80102B50(StgRec *rec) {
                 rec->fB2 = -1;
                 rec->f6E = -1;
                 rec->sub.flags &= 0xFFF3;
-                cnt = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[0x19];
+                cnt = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0x19];
                 for (i = 0; i < 4; i++) {
                     fx = (StgFx *)func_80031618();
                     if (fx == NULL) {
@@ -1572,7 +1572,7 @@ s32 func_80102B50(StgRec *rec) {
             if (sub->flags & 8) {
                 sub->fA += cnt;
                 if ((*(u32 *)((u8 *)sub + 0x14) & 0x20000000) || /* PS1-layout: word at 0x35C */
-                    sub->fA >= PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[0x19]) {
+                    sub->fA >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0x19]) {
                     pos = &rec->pos;
                     func_8001A050(0xA2, pos);
                     r = func_80031F84(pos, (u8 *)sub + 0x1C, rec->f56, 0); /* PS1-layout */
