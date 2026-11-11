@@ -1703,10 +1703,13 @@ void func_80116C10(StgRec *r);
  * func_8003648C(sub-record at +0x4E0) in the word at +0x4F0, then runs the state handler D_80132AEC[f09];
  * unless f08 == 2 it also calls func_80116C10 and func_80116B78, and func_8002C8CC(0x118, 0x200) when f00 & 2.
  * The same function as st13 func_80100CA0 (identical asm, F789). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL (m7-rul111c r2): the asm forms the +0x4E0 address in s1 only after func_801169B0; cc1 puts it in s1 only when the
+ * C sets it before that call (D7 R1 forbids a call between the set and the use). Set after the call it lands in a0: 16 lines
+ * off, 304 B against 316 B (docs/hard-m7-rul111c.md). Device-free PC body; the PS1 build is INCLUDE_ASM. Tested by src/pc/functest/st1a_func_80116874.c. */
 void func_80116874(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
-    u8 *chase = rec->f4E0; /* D7 R1 (2026-11-11): one use, at func_8003648C; the asm forms it once (addiu s1, s0, 0x4E0, in the delay slot of the f0C branch, after func_801169B0) */
-    s32 val;
+    u8 *sub;
 
     m->pos2 = m->pos;
     m->fix2 = m->fix;
@@ -1715,14 +1718,9 @@ void func_80116874(StgRec *rec) {
     rec->fAD = rec->fAC;
     *((u8 *)rec + 0x75) /* PS1-layout */ = rec->f74;
     func_801169B0(rec);
-    if (rec->f0C == 0) {
-        val = 1;
-    } else {
-        val = func_8003648C(chase, (u8 *)rec);
-    }
-    *(s32 *)((u8 *)rec + 0x4F0) /* PS1-layout: the word at +0x10 of the sub-record */ = val;
-    val = rec->f09; /* val is reused for the handler index (11-02 local reuse: the result above is fully used) */
-    PS1_FN(StgFn, D_80132AEC[val])(rec);
+    sub = (u8 *)rec + 0x4E0; /* PS1-layout: the sub-record at +0x4E0 */
+    *(s32 *)((u8 *)rec + 0x4F0) /* PS1-layout: the word at +0x10 of the sub-record */ = (rec->f0C == 0) ? 1 : func_8003648C(sub, (u8 *)rec);
+    PS1_FN(StgFn, D_80132AEC[rec->f09])(rec);
     if (rec->f08 != 2) {
         func_80116C10(rec);
         func_80116B78(rec);
@@ -1731,6 +1729,9 @@ void func_80116874(StgRec *rec) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80116874);
+#endif
 
 /* Actor sub-record at +0x4E0 (PS1-layout), through the pursuit counters at +0x518.
  * The hit response reads f20, clears f30 and passes the position at +0x28 to the bearing helper. */
