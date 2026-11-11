@@ -2856,7 +2856,7 @@ FTG_D(FTG_ST0D_390C, st0d__func_8010390C, (StgRec *a, s32 b, StgInitA *c), (a, b
 FTG_D(FTG_ST0D_3CB8, st0d__func_80103CB8, (StgRec *a, StgInitA *b), (a, b), a, b, 0)
 FTG_D(FTG_ST0D_3C90, st0d__func_80103C90, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
 
-/* st1d_func_80100720.c and st00_func_801078B8.c: the cross-unit HUD call. */
+/* st1d_func_80100720.c: the cross-unit HUD call. */
 FtHudTake *ft_hook_Hud_row_take;
 void __real_Hud_row_take(u8 *, s32, s32, s32, s32);
 void __wrap_Hud_row_take(u8 *r, s32 a, s32 b, s32 c, s32 d) { if (ft_hook_Hud_row_take) ft_hook_Hud_row_take(r, a, b, c, d); else __real_Hud_row_take(r, a, b, c, d); }

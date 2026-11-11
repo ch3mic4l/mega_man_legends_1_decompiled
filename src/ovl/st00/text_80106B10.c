@@ -772,9 +772,6 @@ void Hud_row_take(u8 *, s32, s32, s32, s32);
 /* Set-up of a stage object with two child objects (from func_80031518, type 0x25): the links are the group's at +0x4E0; a failed take
  * lets go of the children (func_8003187C, func_800318D8). Sets the group flags, draw words, state row, life (descriptor byte << 5) and the ground
  * height. Byte f03 non-zero: mode 1, animation 0 and the HUD row (Hud_row_take); else mode 4, f09 = 0xE, animation 1. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C builds the target bytes (m7-cgen1c), but only through the hand-written s8 cast store at +0x107 (StgRec pad101[6]): the byte
- * needs a named s8 field (pad101 split in include/ovl/stgrec.h; docs/hard-m7-st19tail1.md, docs/hard-m7-cgen1c.md). The PS1 build is INCLUDE_ASM. */
 void func_801078B8(StgRec *obj) {
     Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)obj + 0x4E0); /* PS1-layout */
     u8 *child;
@@ -836,7 +833,7 @@ void func_801078B8(StgRec *obj) {
     ((StgMove *)obj)->pos.y = height;
     ((StgMove *)obj)->fix.y = (u32)(s32)height << 16;
     if (obj->f03 != 0) {
-        *(s8 *)&obj->pad101[6] = -1; /* +0x107: a u8 store of 0xFF builds li 0xff, the target li -1 */
+        obj->f107 = -1;
         obj->f08 = 1;
         obj->f09 = 0;
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
@@ -850,9 +847,6 @@ void func_801078B8(StgRec *obj) {
     }
     obj->f15E = 0x4210;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801078B8);
-#endif
 
 s32 func_8010A448(StgRec *);
 extern u32 D_8011C068[];
