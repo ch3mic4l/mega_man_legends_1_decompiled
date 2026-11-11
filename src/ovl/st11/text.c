@@ -2249,14 +2249,11 @@ void func_80104004(ObjHdr *h) {
 }
 
 extern u8 D_8010A404[];
-/* Initialises a record. It zeroes f54 and f58, sets f64 to 0x40 and mask 0x02 of f00, calls
- * func_8002F9C4(record, NULL), writes f158 as 0x02000200, the word at +0x15C as 0x200 and f15E as
- * 0x4210, and sets f78 to the address of D_8010A404. It sets pos.y to the result h of
- * func_80048E6C(record) and f20 to h shifted left by 16, sets f360 to 0xA and f44 to 0x80, and
- * zeroes f6E, fB0, fB2, f10, f362, f364, f74, f46, f48, f09 and f0C, the words at +0x348, +0x34C
- * and +0x350, and sets the word at +0x354 to 0x80. */
+/* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, f64 = 0x40,
+ * f78 = D_8010A404, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
+ * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c func_80105794. */
 void func_801040D0(StgRec *obj) {
-    s32 h;
+    s32 height;
 
     obj->f54 = 0;
     obj->f58 = 0;
@@ -2267,9 +2264,9 @@ void func_801040D0(StgRec *obj) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = PS1_A(D_8010A404);
-    h = func_80048E6C((u8 *)obj);
-    obj->pos.y = h;
-    obj->f20 = (u32)(s32)(s16)h << 0x10;
+    height = func_80048E6C((u8 *)obj);
+    obj->pos.y = height;
+    obj->f20 = (u32)(s32)(s16)height << 0x10;
     obj->f360 = 0xA;
     obj->f44 = 0x80;
     obj->f6E = 0;

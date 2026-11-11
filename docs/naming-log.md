@@ -6159,3 +6159,13 @@ would be a guess. `StgRec` +0x52 is now the field `f52` (struct commit of this t
 None is renamed: each is an init of a stage object whose kind the code does not show. `StgRec` +0x36A is now the two byte
 fields `f36A` (a flag byte; st04/st05 keep a `rand()` seed halfword over both) and `f36B` (a counter byte): struct commit of
 this task, not a naming row.
+
+## m7-f15ca2 r1
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80110C64` | `ovl/st05/text_80110214.c` | rewritten, short (the st1b `func_80105408` wording) | `h` is `height` | none |
+| `func_8010C5C4` | `ovl/st06/text_80107B94.c` | rewritten, short (the st1b `func_80105408` wording) | `h` is `height` | none |
+| `func_801040D0` | `ovl/st11/text.c` | rewritten, short (the st1b `func_80105408` wording) | `h` is `height` | none |
+
+None is renamed: like the m7-f15ca1 rows, each is the init of a stage object whose kind the code does not show.

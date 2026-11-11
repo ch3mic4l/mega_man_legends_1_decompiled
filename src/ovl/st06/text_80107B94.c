@@ -2374,11 +2374,11 @@ void func_8010C4F8(ObjHdr *h) {
     }
 }
 
-/* The same function as st08's func_8010683C (identical asm: tools/families.py). */
-/* Set-up: clears the rotation and motion fields, sets f00 mask 0x02, calls func_8002F9C4, sets f158..f15E, points f78 at
- * D_80125178 and takes pos.y (and f20) from func_80048E6C. */
+/* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, f64 = 0x40,
+ * f78 = D_80125178, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
+ * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c func_80105794 and st08 func_8010683C. */
 void func_8010C5C4(StgRec *r) {
-    s32 h;
+    s32 height;
 
     r->f54 = 0;
     r->f58 = 0;
@@ -2389,9 +2389,9 @@ void func_8010C5C4(StgRec *r) {
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = PS1_A(D_80125178);
-    h = func_80048E6C((u8 *)r);
-    r->pos.y = h;
-    r->f20 = (u32)(s32)(s16)h << 0x10;
+    height = func_80048E6C((u8 *)r);
+    r->pos.y = height;
+    r->f20 = (u32)(s32)(s16)height << 0x10;
     r->f360 = 0xA;
     r->f44 = 0x80;
     r->f6E = 0;
