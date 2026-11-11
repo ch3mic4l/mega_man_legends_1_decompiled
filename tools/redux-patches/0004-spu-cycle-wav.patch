@@ -1,12 +1,21 @@
-# MML1 opt-in mixed SPU WAV reference, against PCSX_REDUX_COMMIT
-# 6a5223a169b6fff6001128f505c5906f586a424d plus ordered local patches 0001-0003.
-# Generated with git diff using a temporary index holding that baseline (modify-only).
-# MML_REDUX_SPU_WAV=<path>: CPU-clocked, single-sample existing Redux synthesis;
-# raw CD/XA frames join before final saturation and fixed main-volume scaling.
-# No host queue, pace, skip, resample or device contributes. Ordinary mode is unchanged.
-# Starts on SPU state load; closes/finalizes on exit; errors fail the process.
-# Main-volume sweeps and CD reverb fail explicitly, rather than produce false references.
-# No DSP implementation is copied into MML1 production code; this changes Redux itself.
+# MML1 patch, applied by tools/build_redux.sh after checkout of PCSX_REDUX_COMMIT.
+#
+# What: Opt-in MML_REDUX_SPU_WAV capture in the SPU, counter, register, DMA, state-load
+# and CD feed paths. CPU-clocked synthesis mixes voice/reverb plus attenuated CD/XA,
+# saturates, applies fixed main volume and writes stereo PCM without the host queue.
+# Main-volume sweeps and CD reverb fail explicitly. Ordinary mode is unchanged.
+#
+# Why: S20/S22/S23 need a sample-exact reference independent of host pacing (m7-r4tap1).
+# No DSP implementation is copied into MML1 production code.
+#
+# Generated from PCSX_REDUX_COMMIT 6a5223a169b6fff6001128f505c5906f586a424d plus 0001-0003 via:
+#   tap_index=$(mktemp)
+#   GIT_INDEX_FILE="$tap_index" git -C bin/pcsx-redux read-tree 6a5223a169b6fff6001128f505c5906f586a424d
+#   for patch in "$PWD"/tools/redux-patches/000[123]-*.patch; do
+#     GIT_INDEX_FILE="$tap_index" git -C bin/pcsx-redux apply --cached "$patch"
+#   done
+#   GIT_INDEX_FILE="$tap_index" git -C bin/pcsx-redux diff -- src/core/psxcounters.cc src/core/spu.h src/spu/dma.cc src/spu/freeze.cc src/spu/impl.h src/spu/registers.cc src/spu/spu.cc src/spu/xa.cc
+#   rm -f "$tap_index"
 diff --git a/src/core/psxcounters.cc b/src/core/psxcounters.cc
 index e30ebfb7..2b7e60c0 100644
 --- a/src/core/psxcounters.cc
@@ -387,7 +396,7 @@ index 24130302..546e4f4d 100644
 +
 +void PCSX::SPU::impl::captureFrame() {
 +    if (!m_capture) return;
-+    // FeedXA has already applied the CD controller's four mixer coefficients. Consume its
++    // CDRom::attenuate (core/cdrom.cc) applied the CD controller's four coefficients before FeedXA. Consume its
 +    // decoded/resampled frames on this SAME CPU-driven sample clock as the voices and reverb.
 +    SDLAudio::Frame cd;
 +    if (!m_captureCD.empty()) { cd = m_captureCD.front(); m_captureCD.pop_front(); }

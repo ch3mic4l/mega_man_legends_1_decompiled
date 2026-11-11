@@ -399,8 +399,9 @@ voice/reverb producer (`src/spu/spu.cc`, `SPU::impl::MainThread`) runs in host-p
 CD/XA is separately enqueued by `src/spu/xa.cc`, `FeedXA`, and the two first meet in SDL's host callback.
 That callback cannot provide this reference. In capture mode `syncCapture` advances the existing synthesis
 one sample per 768 emulated CPU cycles (33,868,800 Hz / 44,100 Hz), before SPU register/DMA accesses,
-CD feeds and counter updates. It bypasses both host streams and host pacing. `FeedXA` retains its existing
-emulated-rate conversion and CD-controller attenuation, then queues decoded stereo frames for that same
+CD feeds and counter updates. It bypasses both host streams and host pacing. `CDRom::attenuate`
+(`src/core/cdrom.cc`) applies the CD-controller coefficients before `FeedXA`; `FeedXA` resamples and queues
+the already attenuated decoded stereo frames for that same
 sample clock. `captureFrame` consumes one CD frame (zero on an empty queue), applies signed SPU CD-input
 gain when enabled, adds it to the unclipped voice-plus-reverb accumulators, saturates to s16, applies the
 fixed signed main-volume gain, saturates again, and writes little-endian stereo PCM. Host volume,
