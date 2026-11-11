@@ -535,3 +535,54 @@ presses. Their headers say how they were made. So do m7-pcplay3's `config/pc_pla
 likewise m7-pcplay4's `config/pc_play_city_northgate.press` (2,672), m7-pcplay5's `config/pc_play_subgate.press` (3,032) and m7-pcplay6's
 `config/pc_play_husband.press` (3,507), `config/pc_play_uptown.press` (5,379) and `config/pc_play_cityhall.press` (5,657); m7-pcplay7's `config/pc_play_mayor.press`
 (5,715) and `config/pc_play_flutter2.press` (6,421), whose own presses are partly hand-placed (their headers say which).
+
+
+## Segments
+
+These start from regenerated story cards, separately from the New Game route above. A partial segment does not establish
+its sub-gate's completion, and a forged card does not establish the story leading to its starting state.
+
+### Clozer Woods start, stage 10 / chapter 6 (m7-segroute2-r1)
+
+| Segment | Start | Verified end | Redux | Blockers |
+| --- | --- | --- | --- | --- |
+| `config/pc_play_seg_clozer_approach.press` (77 presses) | Fresh save, stage 10 (st0a), entry/area 0, chapter 6, `(2783,-1537,6362,0)` | Pass 5790, stage 10 / area 0, `(-5903,-1,6384)`, yaw 0, HP 80; western entrance cliff, no transfer or key | Same card and inputs; first compared difference at 5067 (load timing); same end pose/HP, unequal `rand_calls` | P-S2.1, P-S2.2 |
+
+The route uses `doorroute.Walker`, with hand-chosen waypoints south of the central wall and up its western slope, then a
+held westward jump. PC `--cd-timing cpu` replay takes every press. A passive PC observer at pass 5790 reads area 0,
+chapter 6 and the relevant A7 flags clear (`44`, `4C`, `534`..`536`, `63E`, `63F`, `640`). The saved player selector
+`+0x16B` is zero; no interaction or completion flag was forged. The fresh card retains New Game's other saved flags.
+No st13 transfer, boss activation/kill, live key acquisition (`44`) or exit after completion is credited. st13/st14's
+sub-gate names remain provisional as in `pc-ahead.md`; this segment's confirmed location is its stage-10 woods start.
+
+| Problem | Size | Evidence and next work |
+| --- | --- | --- |
+| P-S2.1 — western entrance approach remains incomplete | M, about half a day of route work | The table's area-0 door 1 is at `(-6704,-1536,6280)` and targets st13. The route ends on the lower ground at y=-1. Direct steering, northern detours, short and held jumps did not produce a transfer. A separate diagnostic card with saved selector `+0x16B=1` crosses the first ledge but returns to lower ground; CIRCLE near the door's x/z still does not transfer. That altered card is excluded from the segment and its Redux claim. Find and replay a walkable approach at the required height, checking passive stage/area changes after CIRCLE, then continue A7's live events. This is a wayfinding/height coverage gap; no PC-only game defect is established. |
+| P-S2.2 — strict PC/Redux state agreement fails during the Continue load | M, a bounded timing investigation | With CPU timing, PC's `cd` reaches 11 at pass 5066, Redux's at 5067. The comparator excludes `cd`; its first difference is 5067, `gmode` PC 2 / Redux 1 (same compared fields through 5066). Class: CD/load timing, preceding movement; no renderer cause for this first state difference. First pose difference is 5553. End pose/HP agree, but `rand_calls` are PC 157 / Redux 174. Later propagation has not been causally traced, so equality is not claimed. Diagnose against the accepted timing model before changing runtime timing; this sample is PC one pass early, not evidence for the older one-pass-late claim. |
+
+Regenerate the input locally (the `--save-card` name must be unused; it creates a new card). Both replays use the **same**
+resulting card; no card or RAM data is tracked. This exact recipe was repeated under a second output name and produced the
+same SHA-256, `be9a45694ca091324410ac98aa8849739d256664a7e9c98ff0feefe4061afe2f`.
+
+```sh
+mkdir -p build/pc/segroute2
+nice -n 19 .venv/bin/python tools/pc/game_run.py \
+    --press cd:9+400 START --press cd:9+700 CROSS --frames 8100 \
+    --save-at pass:8000 0 --save-card segroute2-base.mcd --save-stage 10 --save-entry 0 \
+    --save-pos=2783,-1537,6362,0 --timeout 120 --log build/pc/segroute2/generate.log \
+    -- --no-audio --cd-timing cpu
+.venv/bin/python tools/pc/story_card.py build/pc/cards/segroute2-base.mcd \
+    build/pc/segroute2/clozer.mcd --chapter 6
+nice -n 19 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_clozer_approach.press \
+    --backend pc --card1 build/pc/segroute2/clozer.mcd --cd-timing cpu \
+    --end-pass 5790 --from-pass 1 --step 1 --out build/pc/segroute2/final-pc
+nice -n 19 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_clozer_approach.press \
+    --backend redux --card1 build/pc/segroute2/clozer.mcd \
+    --redux ~/MML1/bin/pcsx-redux/pcsx-redux --compare build/pc/segroute2/final-pc/probe.log \
+    --watch 0x800C1B60:0x4,0x800BE378:0x100 --watch-from 5788 --watch-every 1 \
+    --shots 5300,5789 --out build/pc/segroute2/final-redux
+```
+
+`replay --compare` exits 1 for P-S2.2; a successfully completed replay is not a SAME verdict. Ignored evidence is under
+`build/pc/segroute2/`: `final-pc/`, `final-redux/`, `final-pc-watch.jsonl` and the route experiments' `walker.log` files.
+`release-check` is absent at the task's merge base `6350c6280166009bb0733ad2e855b4e1b0552f89`; no release milestone is added.
