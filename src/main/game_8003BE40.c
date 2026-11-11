@@ -978,10 +978,7 @@ void func_8003D1E0(u8 *rec) {
  * +0x11C shares a bit with +0x134, else 4, 0x48) and the animation: 0x40 / 0x60 (bit 0x80 of +0x174) when one of the bits 0xC0 of +0x174 is set, else 0 when +0x11C holds both words +0x128 and +0x12A, else 0xD.
  * It starts func_80041DDC(rec, pick, 0, 0) and steps func_80042044 with the turn step.
  * One call per animation, as the asm has them: cc1 cross-jumps only their shared `a2`/`a3`/`jal` tail, so each arm keeps its own `a0`/`a1` set-up (the two arms
- * for 0xD included, which the asm keeps apart behind the held & w test). One `pick` local and one call: 25 differing lines, 216 against 248 B.
- * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
-#ifdef NON_MATCHING
+ * for 0xD included, which the asm keeps apart behind the held & w test). One `pick` local and one call: 25 differing lines, 216 against 248 B. */
 void func_8003D6DC(u8 *rec) {
     /* a halfword (as s32 or u32: 1 differing line) */
     u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
@@ -1006,7 +1003,8 @@ void func_8003D6DC(u8 *rec) {
         u32 both = w | *(u16 *)(rec + 0x12A);
 
         if ((held & both) != both) {
-            /* device: identical if/else arms (D12), refused 2026-11-02 */
+            /* Same call in both arms: the asm keeps the held & w test as a real beqz with each arm's own
+             * a0/a1 set-up (li a1,0xD twice); allowed by the user 2026-11-11 (small Q3). */
             if (held & w) {
                 func_80041DDC(rec, 0xD, 0, 0);
             } else {
@@ -1022,9 +1020,6 @@ void func_8003D6DC(u8 *rec) {
     }
     func_80042044(rec, a, b);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D6DC);
-#endif
 
 /* A turn action of an actor record (like func_8003D960 an action run by func_8003C88C; the play path reaches it with R2, LEFT, CIRCLE), PS1-layout. Phase 0 (byte +0xA) picks the turn by the signed byte
  * +0x112: 1 gives the step -0x80 and the wanted button word +0x12C, 2 gives +0x100 and +0x126, 3 gives +0x80 and +0x12E (any other value leaves the step and the word as they were) and goes on to phase 1.
