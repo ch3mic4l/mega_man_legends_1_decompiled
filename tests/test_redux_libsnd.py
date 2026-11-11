@@ -2,6 +2,8 @@
 counts per state, the VAB transfers against the sizes the header implies, the head-read runs), the symbol hand-over to the Lua side,
 the JSON file, the rule that outputs stay under build/, the runner with Redux mocked (smoke.run_group), and static checks of the Lua
 file."""
+import errno
+import hashlib
 import json
 import os
 import re
@@ -766,6 +768,75 @@ def test_a_failed_rerun_over_an_existing_capture_leaves_the_recording_whole(pres
                                                                                                                   drop=("1 up",))),
                           *SCRIPTED_ARGS)
     assert rc == 1 and (out / "frame.log").read_text() == first_frame and (out / "libsnd.json").read_text() == first_json
+
+
+def legacy_pair(press_world, capsys):
+    """A recording made before the JSON bound frame.log: a scripted run's, with `frame_log` taken out of the JSON."""
+    assert run_main(press_world, capsys, scripted(), *SCRIPTED_ARGS)[0] == 0
+    out = press_world["build"] / "pc" / "libsnd"
+    doc = json.loads((out / "libsnd.json").read_text())
+    del doc["frame_log"]
+    (out / "libsnd.json").write_text(json.dumps(doc))
+    return out, (out / "libsnd.json").read_bytes(), (out / "frame.log").read_bytes()
+
+
+def rerun_log():
+    """Another valid run's frame-probe log: the same presses, press 1 stamped one frame later."""
+    text = frame_log().replace("pass=4400 cd=9 since=400 frame=17600", "pass=4400 cd=9 since=400 frame=17601")
+    assert text != frame_log()
+    return text
+
+
+def test_a_failure_while_publishing_over_a_legacy_pair_leaves_it_whole(press_world, capsys, monkeypatch):
+    # m7-sndbgm1 r2 review, P2: r2 replaced frame.log, then wrote the JSON; a failure there left a new frame.log beside the old,
+    # unbound JSON. Now both are written whole first: a write that fails (the disc full on the JSON) replaces nothing
+    out, old_json, old_frame = legacy_pair(press_world, capsys)
+    real_write = os.write
+
+    def full(fd, data):
+        if bytes(data[:1]) == b"{":
+            raise OSError(errno.ENOSPC, "No space left on device")
+        return real_write(fd, data)
+    monkeypatch.setattr(os, "write", full)
+    fake = Fake(result="PASS frame-probe moments=1", log_text=SCRIPTED_LOG, frame_log=rerun_log())
+    rc, _, err = run_main(press_world, capsys, fake, *SCRIPTED_ARGS)
+    monkeypatch.setattr(os, "write", real_write)
+    assert rc == 2 and "No space left on device" in err
+    assert (out / "frame.log").read_bytes() == old_frame and (out / "libsnd.json").read_bytes() == old_json
+    assert not [x for x in out.iterdir() if x.name.startswith(".publish-")]          # the private directory is gone
+
+
+def test_a_publication_cut_between_its_renames_is_refused_by_the_reader(press_world, capsys, monkeypatch):
+    # the renames are the one window: cut after frame.log, the legacy JSON stays beside the new frame.log, and libsnd_live refuses
+    # the pair (the trusted digests name the old one). r2 wrote the new recording in place, with no rename to cut
+    import libsnd_live
+    out, old_json, old_frame = legacy_pair(press_world, capsys)
+    trusted = out.parent / "recordings.yaml"
+    trusted.write_text(f"- json {hashlib.sha256(old_json).hexdigest()} frame {hashlib.sha256(old_frame).hexdigest()}\n")
+    monkeypatch.setattr(libsnd_live, "TRUSTED", str(trusted))
+    real_replace = os.replace
+
+    def cut(src, dst, *a, **k):
+        if str(dst).endswith("libsnd.json"):
+            raise OSError(errno.EIO, "Input/output error")
+        return real_replace(src, dst, *a, **k)
+    monkeypatch.setattr(os, "replace", cut)
+    fake = Fake(result="PASS frame-probe moments=1", log_text=SCRIPTED_LOG, frame_log=rerun_log())
+    rc, _, err = run_main(press_world, capsys, fake, *SCRIPTED_ARGS)
+    monkeypatch.setattr(os, "replace", real_replace)
+    assert rc == 2 and "Input/output error" in err
+    assert (out / "libsnd.json").read_bytes() == old_json and (out / "frame.log").read_text() == rerun_log()
+    assert not [x for x in out.iterdir() if x.name.startswith(".publish-")]
+    with pytest.raises(libsnd_live.SetupError, match="does not name it with"):
+        libsnd_live.redux_presses(json.loads(old_json), out / "libsnd.json", [])
+    # the uncut pair is the trusted one and is taken
+    (out / "frame.log").write_bytes(old_frame)
+    assert libsnd_live.load_trusted(str(trusted)) and libsnd_live.redux_presses(json.loads(old_json), out / "libsnd.json",
+                                                                                 FAKE_PASS_CLOCK)
+
+
+# the legacy pair's pass clock: one SsSetMVol a pass, pass n at frame 4n (frame_log stamps press frames as 4 x pass)
+FAKE_PASS_CLOCK = [{"fn": "SsSetMVol", "frame": 4 * n} for n in range(1, 7700)]
 
 
 def test_live_any_window_lets_a_scripted_route_leave_the_stage_and_is_off_otherwise(press_world, capsys, monkeypatch):

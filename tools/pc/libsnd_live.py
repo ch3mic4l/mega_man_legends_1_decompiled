@@ -220,6 +220,7 @@ PRESS = re.compile(r"press (\d+) (\S+) (\S+) (down|up) at pass=(\d+) cd=(\d+) si
 IDENTITY = ("addr", "pitch", "adsr1", "adsr2")     # a key-on's note: its sample start, pitch and envelope (the voice it got aside)
 SE_REGS = ("voice", "addr", "pitch", "adsr1", "adsr2", "vl", "vr")
 VOICE_ACK = "config/pc_libsnd_bgm_voices.yaml"     # the own-cause voice differences of R5 kept on purpose (rule E), exact
+TRUSTED = "config/pc_libsnd_bgm_recordings.yaml"   # the recordings made before the JSON bound frame.log: (JSON, frame.log) sha256 pairs
 
 
 def read_extras(path):
@@ -259,12 +260,29 @@ def first_after(calls, fn, frame):
     return next((c["frame"] for c in calls if c["fn"] == fn and c["frame"] > frame), None)
 
 
+def load_trusted(path):
+    """{(JSON sha256, frame.log sha256)} of TRUSTED: one `- json SHA frame SHA` line per pair."""
+    out = set()
+    p = ROOT / path
+    if not p.is_file():
+        return out
+    for n, line in enumerate(p.read_text().splitlines(), 1):
+        line = line.split("#", 1)[0].strip()
+        if not line:
+            continue
+        m = re.fullmatch(r"- json ([0-9a-f]{64}) frame ([0-9a-f]{64})", line)
+        if not m:
+            raise SetupError(f"{path}:{n}: not `- json SHA256 frame SHA256`")
+        out.add((m[1], m[2]))
+    return out
+
+
 def redux_presses(doc, json_path, rgame):
     """Redux's press events, from the recording itself. A recording made since m7-sndbgm1 r2 carries them (`frame_log`: the validated
     frame-probe log's sha256 and presses, published with the JSON by tools/pc/redux_libsnd.py); frame.log beside it must then be that
-    log. An older recording has only frame.log: it is taken when its press events sit on the recording's own pass clock (the frame the
-    probe stamped pass n with lies from the (n-1)-th SsSetMVol's frame to the n-th's: the game calls it once a pass) and its endpoint is
-    the pass after the recording's last, else it is another run's."""
+    log. An older recording has only frame.log: it is taken only when TRUSTED names the pair (the sha256 of the JSON and of frame.log),
+    and then its press events must still sit on the recording's own pass clock (the frame the probe stamped pass n with lies from the
+    (n-1)-th SsSetMVol's frame to the n-th's: the game calls it once a pass) with its endpoint the pass after the recording's last."""
     import hashlib
     frame_log = Path(json_path).with_name("frame.log")
     bound = doc.get("frame_log")
@@ -275,7 +293,12 @@ def redux_presses(doc, json_path, rgame):
                 raise SetupError(f"{frame_log} is not the frame-probe log recorded with {json_path} (sha256 {got[:16]}, the recording "
                                  f"names {str(bound.get('sha256'))[:16]}): another run's; record again")
         return [{"k": p["k"], "what": p["what"], "pass": p["pass"]} for p in bound["presses"]]
-    text = frame_log.read_text(errors="replace")
+    data = frame_log.read_bytes()
+    pair = (hashlib.sha256(Path(json_path).read_bytes()).hexdigest(), hashlib.sha256(data).hexdigest())
+    if pair not in load_trusted(TRUSTED):
+        raise SetupError(f"{json_path} binds no frame-probe log (recorded before m7-sndbgm1 r2) and {TRUSTED} does not name it with "
+                         f"{frame_log} (sha256 {pair[0][:16]} and {pair[1][:16]}): record again")
+    text = data.decode(errors="replace")
     parsed = redux_frame.parse_log(text)
     starts = pass_starts(rgame)
     clock = {n: rgame[i]["frame"] for n, i in starts.items()}

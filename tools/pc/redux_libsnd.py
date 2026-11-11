@@ -846,15 +846,56 @@ def press_file_pairs(paths):
     return out
 
 
-def write_json(path, log, bios="?", frame_text=None):
-    """Write the sequence and the analysis; the destination was checked before the run. With `frame_text` (a scripted run's
-    validated frame-probe log, published as frame.log just before) the JSON binds it: `frame_log` holds its sha256 and press events."""
+def json_text(log, bios="?", frame_text=None):
+    """The JSON of the sequence and the analysis. With `frame_text` (a scripted run's validated frame-probe log) it binds that log:
+    `frame_log` holds its sha256 and press events."""
     doc = to_json(log, bios=bios)
     if frame_text is not None:
         presses = redux_frame.parse_log(frame_text)["presses"]
         doc["frame_log"] = {"sha256": hashlib.sha256(frame_text.encode()).hexdigest(),
                             "presses": [{k: p[k] for k in ("k", "spec", "what", "pass", "frame")} for p in presses]}
-    write_output(path, json.dumps(doc, indent=1, sort_keys=True) + "\n", "the JSON file")
+    return json.dumps(doc, indent=1, sort_keys=True) + "\n"
+
+
+def write_json(path, log, bios="?", frame_text=None):
+    """Publish the JSON alone (publish_recording); the destination was checked before the run."""
+    publish_recording(Path(path).parent, [(Path(path).name, json_text(log, bios, frame_text), "the JSON file")])
+
+
+def publish_recording(out, files):
+    """Publishes `files` [(name, text, what)] into the directory `out` as one recording: every destination is checked first (a plain
+    file with one hard link, or missing; no link followed), every file is written whole to a fresh private directory inside `out`
+    (created exclusively) and fsync'd, and only then renamed into place in the order given (the JSON that binds frame.log last).
+    A failure while writing leaves every destination as it was; the renames are the only window, and a pair cut there (a new
+    frame.log beside the old JSON) is refused by its reader (libsnd_live.redux_presses: the bound sha256, or the trusted digests of
+    an older recording). The private directory is removed in every case."""
+    out = Path(out)
+    for name, _, what in files:
+        buildpath.check_output_file(out / name, what, SetupError)
+    try:
+        tmp = Path(tempfile.mkdtemp(prefix=".publish-", dir=out))
+    except OSError as e:
+        raise SetupError(f"the recording's private directory in {out}: {e.strerror or e}") from e
+    try:
+        for name, text, what in files:
+            try:
+                fd = os.open(tmp / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0), 0o644)
+                try:
+                    data = text.encode()
+                    while data:
+                        data = data[os.write(fd, data):]
+                    os.fsync(fd)
+                finally:
+                    os.close(fd)
+            except OSError as e:
+                raise SetupError(f"{what} {out / name}: {e.strerror or e} (nothing replaced)") from e
+        for name, _, what in files:
+            try:
+                os.replace(tmp / name, out / name)
+            except OSError as e:
+                raise SetupError(f"{what} {out / name}: {e.strerror or e}") from e
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def main(argv=None):
@@ -929,9 +970,9 @@ def main(argv=None):
             for pr in problems:
                 print(f"redux_libsnd: FAILED: probe log: {pr} (raw log: {raw})", file=sys.stderr)
             return failed()
-        if frame_text is not None:       # one recording: the validated frame log, then the JSON that binds it (written last)
-            write_output(Path(args.out) / "frame.log", frame_text, "the frame-probe log")
-        write_json(Path(args.out) / "libsnd.json", log, bios, frame_text=frame_text)
+        # one recording: the validated frame log and the JSON that binds it, written whole, then renamed into place (the JSON last)
+        publish_recording(args.out, ([("frame.log", frame_text, "the frame-probe log")] if frame_text is not None else [])
+                          + [("libsnd.json", json_text(log, bios, frame_text=frame_text), "the JSON file")])
         print(f"redux_libsnd: {len(log['calls'])} calls, {len(log['vabs'])} VAB open(s); {Path(args.out) / 'libsnd.json'}")
         return 0
     except SetupError as e:

@@ -181,7 +181,8 @@ def test_the_score_timetable_follows_the_delays_and_the_loop():
 
 
 def bgm_world(tmp_path, monkeypatch, *, late_keys=0, live_voices=None, pause_extra=False, reopen_args=None, markers=None, marker_shift=0,
-              extra_marker=None, stop_args=None, se_live=None, redux_first_late=False, bind=True, acks=(), offs=None, se_records=True):
+              extra_marker=None, stop_args=None, se_live=None, redux_first_late=False, bind=True, acks=(), offs=None, se_records=True,
+              trust=True):
     """A synthetic R5: pass p at Redux frame 2p (live 2p + 10), the score (bgm_score) opened and played at pass 10 and 150, its key ons
     on both sides at the timetable's tick + 1 (the voices of NOTES; `live_voices` {(play, tick, note): voice} moves live ones;
     `late_keys` moves the live key ons after play 1's first loop end; `redux_first_late` keys Redux's first chord a frame later, rule T),
@@ -190,7 +191,7 @@ def bgm_world(tmp_path, monkeypatch, *, late_keys=0, live_voices=None, pause_ext
     SsUtKeyOffV and an SE (SpuSetKeyOnWithAttr; `se_live` changes the live key on's fields, `se_records=False` drops its voice record
     on both sides), and the stop at pass 120 (`stop_args`: the live stop's) with a bank reload. `offs` {(play, tick): voice mask} keys
     those voices off on both sides in that tick, before its key ons. Redux's presses are bound into the JSON (`bind`) or left to
-    frame.log alone."""
+    frame.log alone (then listed as a trusted pair unless `trust` is false)."""
     monkeypatch.setattr(live, "score_bytes", lambda args: bgm_score())
     ack = tmp_path / "voices.yaml"
     ack.write_text("".join(f"- play {p} tick {t} redux {r} live {lv}\n" for p, t, r, lv in acks))
@@ -302,6 +303,10 @@ def bgm_world(tmp_path, monkeypatch, *, late_keys=0, live_voices=None, pause_ext
         doc["frame_log"] = {"sha256": hashlib.sha256(flog.encode()).hexdigest(),
                             "presses": [{"k": k, "spec": "cd:14+1", "what": what, "pass": p, "frame": 2 * p - 1} for k, p, what in presses]}
     jp.write_text(json.dumps(doc))
+    trusted = tmp_path / "recordings.yaml"
+    trusted.write_text(f"- json {hashlib.sha256(jp.read_bytes()).hexdigest()} frame {hashlib.sha256(flog.encode()).hexdigest()}\n"
+                       if trust and not bind else "")
+    monkeypatch.setattr(live, "TRUSTED", str(trusted))
     return lp, jp
 
 
@@ -492,19 +497,33 @@ def test_bgm_a_frame_log_of_another_run_is_a_setup_error(tmp_path, capsys, monke
     assert "is not the frame-probe log recorded with" in capsys.readouterr().out
 
 
-def test_bgm_a_recording_without_a_binding_takes_frame_log_only_on_its_pass_clock(tmp_path, capsys, monkeypatch):
+def test_bgm_a_recording_without_a_binding_takes_frame_log_only_as_a_trusted_pair_on_its_pass_clock(tmp_path, capsys, monkeypatch):
     lp, jp = bgm_world(tmp_path, monkeypatch, bind=False)
     assert live.main(["--bgm", str(lp), str(jp)]) == 0, capsys.readouterr().out
     capsys.readouterr()
     fl = tmp_path / "frame.log"
     good = fl.read_text()
-    fl.write_text(good.replace("pass=60 cd=14 since=1 frame=119", "pass=60 cd=14 since=1 frame=123"))     # another run's timing
+    # m7-sndbgm1 r2 review, P2: a sidecar whose changed press stamps still satisfy the pass clock (press 12 down one pass later, on a
+    # frame inside that pass): r2 took it and moved the pause; the pair is no longer the trusted one
+    moved = good.replace("press 12 cd:14+1 START down pass=60 cd=14 since=1 frame=119", "press 12 cd:14+1 START down pass=61 cd=14 since=1 frame=121")
+    assert moved != good
+    fl.write_text(moved)
     assert live.main(["--bgm", str(lp), str(jp)]) == 2
     out = capsys.readouterr().out
-    assert "does not belong to" in out and "press 12 down at pass 60 frame 123" in out
-    fl.write_text(good.replace("pass:201 pass=201", "pass:301 pass=301"))                                    # a longer run's log
-    assert live.main(["--bgm", str(lp), str(jp)]) == 2
-    assert "the endpoint" in capsys.readouterr().out
+    assert "binds no frame-probe log" in out and "does not name it with" in out and "record again" in out
+    # the right frame.log but no trusted pair listed: refused as well
+    fl.write_text(good)
+    lp, jp = bgm_world(tmp_path, monkeypatch, bind=False, trust=False)
+    assert live.main(["--bgm", str(lp), str(jp)]) == 2 and "does not name it with" in capsys.readouterr().out
+    # a listed pair still has to sit on the recording's own pass clock (another run's timing, then a longer run's endpoint)
+    for change, what in ((("pass=60 cd=14 since=1 frame=119", "pass=60 cd=14 since=1 frame=123"), "press 12 down at pass 60 frame 123"),
+                         (("pass:201 pass=201", "pass:301 pass=301"), "the endpoint")):
+        fl.write_text(good.replace(*change))
+        (tmp_path / "recordings.yaml").write_text(f"- json {hashlib.sha256(jp.read_bytes()).hexdigest()} frame "
+                                                  f"{hashlib.sha256(fl.read_bytes()).hexdigest()}\n")
+        assert live.main(["--bgm", str(lp), str(jp)]) == 2
+        out = capsys.readouterr().out
+        assert "does not belong to" in out and what in out
 
 
 def test_bgm_without_the_frame_log_or_the_anchor_is_a_setup_error(tmp_path, capsys, monkeypatch):
