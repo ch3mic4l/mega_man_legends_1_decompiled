@@ -38,7 +38,7 @@ void func_80017C30(u32);
 s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32);
 void func_8001DF10(void *);
-void func_8001E390(s32);
+void func_8001E390(u32);
 
 extern u8 D_8010BC98[];
 extern u8 D_8010BDF0[];

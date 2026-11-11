@@ -9471,13 +9471,14 @@ found:
  * Decrements its count and clears its 32-byte payload, keeping the object word. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: removes the first occupied HUD row with the requested object.
- * Only rows 2..4 are searched; the saved object word survives the clear.
+ * Only rows 2..4 are searched; the saved object word survives the clear. Every caller passes the
+ * object's pointer (m7-xdeclall1: a u32 here truncated it on the PC), compared with the row's PS1 address word.
  * Equivalence test: src/pc/functest/func_8005D6E8.c. */
-void func_8005D6E8(u32 object) {
+void func_8005D6E8(void *object) {
     s32 i;
     for (i = 2; i < 5; i++) {
         HudRow *row = &D_800BBD78[0].row[i];
-        if (row->mode != 0 && row->obj == object) {
+        if (row->mode != 0 && row->obj == PS1_A(object)) {
             D_80098AF0 = (s32)((u32)D_80098AF0 - 1);
             memset(row, 0, 0x20);
             return;

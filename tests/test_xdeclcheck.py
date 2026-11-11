@@ -337,3 +337,304 @@ def test_single_file_scratch_new_is_excused_only_with_an_explicit_target(tmp_pat
     assert rc == 0 and out.startswith("XDECL-OK")
     rc, out, _ = run(str(tmp_path / "o.c"), str(tmp_path / "n.c"), str(d), "src/ovl/st0c/text_80105994.c")
     assert rc == 1
+
+
+# --- --all: every declaration in the tree against the function's real signature (gcc -aux-info) -----------------------
+
+def _types(extra=""):
+    return xdeclcheck.Types(xdeclcheck.read_typedefs([
+        "typedef signed int sint32;\ntypedef unsigned int uint32;\ntypedef signed short sint16;\ntypedef unsigned char uint8;\n"
+        "typedef sint32 s32;\ntypedef uint32 u32;\ntypedef sint16 s16;\ntypedef uint8 u8;\n"
+        "typedef struct Rec { s32 a; } Rec, *RecPtr;\ntypedef void (*Hook)(s32);\ntypedef enum { A, B } Kind;\n" + extra]))
+
+
+def test_all_type_classes_resolve_typedef_chains():
+    t = _types()
+    assert t.cls("s32") == t.cls("int") == t.cls("signed") == ("i", 32, "s")
+    assert t.cls("u32") == t.cls("unsigned int") == ("i", 32, "u")
+    assert t.cls("const u8") == t.cls("char") == ("i", 8, "u")              # -funsigned-char
+    assert t.cls("s16") == ("i", 16, "s") and t.cls("long") == ("i", "L", "s")
+    assert t.cls("u8 *") == t.cls("RecPtr") == t.cls("Hook") == t.cls("void (*) (void)") == ("p",)
+    assert t.cls("Rec") == t.cls("struct Rec") == ("agg", "Rec") and t.cls("Kind") == ("i", 32, "s")
+
+
+def test_all_parses_aux_info_declarations_and_definitions():
+    p = xdeclcheck.parse_aux_decl
+    assert p("extern void func_80010000 (u8 *, s32, ...)", False) == ("func_80010000", "void", ["u8 *", "s32"], True, False)
+    assert p("extern s32 f (u8 *rec, void (*cb) (s32), u8 tab[4])", True) == ("f", "s32", ["u8 *", "void (*) (s32)", "u8 [4]"], False, False)
+    assert p("extern void g (void)", False)[2] == [] and p("extern void g (/* ??? */)", False)[2] is None
+    assert p("static s32 h (s32 x)", True)[4] is True
+    assert p("extern void (*pc_ps1_fn (u32)) (void)", False)[:3] == ("pc_ps1_fn", "void (*) (void)", ["u32"])
+
+
+def test_all_mismatch_classes():
+    t = _types()
+    d = lambda a, b: xdeclcheck.diff_classes(t, a, b)
+    assert d(("void", ["s32"], False), ("void", ["u8 *"], False)) == {"PTRINT"}
+    assert d(("void", ["u8 *"], False), ("void", ["Rec *"], False)) == set()             # pointee types are not compared
+    assert d(("void", ["s16"], False), ("void", ["s32"], False)) == {"WIDTH"}
+    assert d(("void", ["u32"], False), ("void", ["s32"], False)) == {"SIGN"}
+    assert d(("void", ["s32"], False), ("void", ["s32", "s32"], False)) == {"COUNT"}
+    assert d(("void", None, False), ("void", ["s32", "s32"], False)) == set()              # K&R `()`: any arguments
+    assert d(("s32", None, False), ("void", ["s32"], False)) == {"RET"}
+    assert d(("u8 *", ["s32"], False), ("s32", ["s32"], False)) == {"PTRINT"}
+
+
+def _all_tree(tmp_path, st02_extra=""):
+    (tmp_path / "include").mkdir()
+    (tmp_path / "include" / "common.h").write_text(
+        "typedef signed int s32;\ntypedef unsigned int u32;\ntypedef signed short s16;\ntypedef unsigned char u8;\n")
+    (tmp_path / "include" / "h.h").write_text('#include "common.h"\nvoid Hdr_fn(u8 *p);\n')
+    for d in ("src/main", "src/ovl/st02", "src/ovl/st03"):
+        (tmp_path / d).mkdir(parents=True)
+    (tmp_path / "src/main/a.c").write_text(
+        '#include "h.h"\nvoid func_80010000(u32 x) { (void)x; }\ns32 func_80010010(s16 v) { return v; }\n'
+        "void Hdr_fn(u8 *p) { (void)p; }\n")
+    (tmp_path / "src/ovl/st02/text.c").write_text(
+        '#include "common.h"\nvoid func_80100000(s32 a) { (void)a; }\n'
+        "void caller(void) {\n    s32 func_80010010(s16);\n    func_80010010(1);\n}\n" + st02_extra)
+    (tmp_path / "src/ovl/st02/b.c").write_text(
+        '#include "h.h"\nvoid func_80100000(s32);\nvoid func_80010000();\nvoid Hdr_fn(u8 *);\n')
+    (tmp_path / "src/ovl/st03/text.c").write_text(       # st03's own func_80100000: another function than st02's
+        '#include "common.h"\nvoid func_80100000(u8 *p);\nvoid user(void) { func_80100000(0); }\n')
+
+
+def test_all_clean_tree_exits_0(tmp_path):
+    _all_tree(tmp_path)
+    rc, out, err = run("--all", "--root", str(tmp_path), "--no-pc")
+    assert rc == 0, out + err
+    assert "4 units" in out and "0 mismatch(es)" in out
+
+
+def test_all_finds_block_scope_and_file_scope_mismatches_in_their_link_scope(tmp_path):
+    _all_tree(tmp_path)
+    (tmp_path / "src/ovl/st02/c.c").write_text(          # one unit cannot hold both prototypes: gcc itself rejects that
+        '#include "common.h"\nvoid other(u8 *r) {\n    void func_80010000(u8 *);\n    func_80010000(r);\n}\n'
+        "s32 func_80010010(s32);\n")
+    rc, out, _ = run("--all", "--root", str(tmp_path), "--no-pc")
+    lines = [l for l in out.splitlines() if "XDECL-ALL" in l]
+    assert rc == 1 and len(lines) == 2, out
+    assert lines[0].startswith("src/ovl/st02/c.c:3: XDECL-ALL crash [PTRINT] func_80010000 (main):")
+    assert "src/main/a.c:2 (definition)" in lines[0]
+    assert lines[1].startswith("src/ovl/st02/c.c:6: XDECL-ALL value [WIDTH] func_80010010 (main):")
+    assert "crash 1, value 1" in out
+
+
+def test_all_without_a_definition_compares_with_the_header(tmp_path):
+    _all_tree(tmp_path)
+    (tmp_path / "src/main/a.c").write_text('#include "h.h"\nvoid func_80010000(u32 x) { (void)x; }\ns32 func_80010010(s16 v) { return v; }\n')
+    (tmp_path / "src/main/c.c").write_text('#include "common.h"\nvoid Hdr_fn(s32);\n')
+    rc, out, _ = run("--all", "--root", str(tmp_path), "--no-pc")
+    assert rc == 1 and "src/main/c.c:2: XDECL-ALL crash [PTRINT] Hdr_fn (main):" in out and "include/h.h:2 (header)" in out
+
+
+def test_all_old_style_definition_takes_promoted_arguments(tmp_path):
+    _all_tree(tmp_path)
+    (tmp_path / "src/main/k.c").write_text('#include "common.h"\ns32 func_80010030(a, b)\nu8 *a;\ns16 b;\n{ return a[b]; }\n')
+    (tmp_path / "src/ovl/st02/k.c").write_text('#include "common.h"\ns32 func_80010030(u8 *, s32);\n')
+    rc, out, _ = run("--all", "--root", str(tmp_path), "--no-pc")
+    assert rc == 0, out                                  # s32 is the prototype an old-style s16 parameter is called through
+    (tmp_path / "src/ovl/st02/k.c").write_text('#include "common.h"\ns32 func_80010030(u8 *, s16);\n')
+    rc, out, _ = run("--all", "--root", str(tmp_path), "--no-pc")
+    assert rc == 1 and "[WIDTH] func_80010030" in out
+
+
+# xdeclall1 review finding 1: each declaration's typedefs are its own unit's, as preprocessed (not one tree-wide map)
+@pytest.mark.parametrize("decl_t, def_t, cls", [
+    ("unsigned int", "unsigned char *", "crash [PTRINT]"),
+    ("unsigned short", "unsigned int", "value [WIDTH]"),
+    ("signed int", "unsigned int", "value [SIGN]"),
+])
+def test_all_same_alias_defined_differently_in_two_units(tmp_path, decl_t, def_t, cls):
+    _all_tree(tmp_path)
+    (tmp_path / "src/main/x.c").write_text(f"typedef {decl_t} Arg;\nvoid func_80010040(Arg);\n")
+    (tmp_path / "src/main/y.c").write_text(f"typedef {def_t} Arg;\nvoid func_80010040(Arg a) {{ (void)a; }}\n")
+    rc, out, _ = run("--all", "--root", str(tmp_path), "--no-pc")
+    assert rc == 1 and f"src/main/x.c:2: XDECL-ALL {cls} func_80010040 (main):" in out, out
+    assert "src/main/y.c:2 (definition)" in out
+
+
+def test_all_conditional_typedef_is_read_as_each_unit_preprocesses_it(tmp_path):
+    _all_tree(tmp_path)
+    (tmp_path / "include/cond.h").write_text(
+        '#include "common.h"\n#ifdef WIDE\ntypedef u8 *CArg;\n#else\ntypedef u32 CArg;\n#endif\nvoid func_80010050(CArg);\n')
+    (tmp_path / "src/main/c1.c").write_text('#define WIDE\n#include "cond.h"\nvoid func_80010050(CArg p) { (void)p; }\n')
+    (tmp_path / "src/main/c2.c").write_text('#include "cond.h"\nvoid use(void) { func_80010050(0); }\n')
+    rc, out, _ = run("--all", "--root", str(tmp_path), "--no-pc")
+    lines = [l for l in out.splitlines() if "XDECL-ALL" in l]
+    assert rc == 1 and len(lines) == 1, out              # c1 reads the header line as u8 *, c2 as u32
+    assert lines[0].startswith("include/cond.h:7: XDECL-ALL crash [PTRINT] func_80010050 (main):") and "src/main/c1.c:3" in lines[0]
+
+
+@pytest.mark.parametrize("def_t, rc_", [("u8 *p", 0), ("u32 p", 1)])
+def test_all_block_scope_typedef_hides_the_file_scope_one_in_its_block(tmp_path, def_t, rc_):
+    _all_tree(tmp_path)
+    (tmp_path / "src/main/z.c").write_text(
+        '#include "common.h"\ntypedef u32 B;\nvoid f(void) {\n    typedef u8 *B;\n    void func_80010060(B);\n}\nB g(void) { return 0; }\n')
+    (tmp_path / "src/main/w.c").write_text(f'#include "common.h"\nvoid func_80010060({def_t}) {{ (void)p; }}\n')
+    rc, out, _ = run("--all", "--root", str(tmp_path), "--no-pc")
+    assert rc == rc_, out
+    if rc_:
+        assert "src/main/z.c:5: XDECL-ALL crash [PTRINT] func_80010060 (main):" in out
+
+
+
+# xdeclall2 review finding 1: an alias keeps the meaning of the names it used where it was defined; an inner
+# typedef that shadows one of them cannot change it (C11 6.7.8p3)
+_SHADOW = {
+    # the review's exact example: B is the outer A (unsigned int) inside the block too
+    "file": "typedef unsigned int A;\ntypedef A B;\nvoid caller(void) {\n    typedef unsigned char *A;\n"
+            "    void func_80010060(B);\n}\n",
+    # the same one level down: an outer block's alias, shadowed in an inner block
+    "block": "void caller(void) {\n    typedef unsigned int A;\n    typedef A B;\n    {\n"
+             "        typedef unsigned char *A;\n        void func_80010060(B);\n    }\n}\n",
+    # a block's `typedef A A;` reads the outer A: its own name is not in scope in its specifiers
+    "self": "typedef unsigned int A;\nvoid caller(void) {\n    typedef A A;\n    void func_80010060(A);\n}\n",
+}
+
+
+@pytest.mark.parametrize("case", sorted(_SHADOW))
+@pytest.mark.parametrize("def_t, rc_", [("u32 p", 0), ("u8 *p", 1)])
+def test_all_alias_resolves_where_it_was_defined(tmp_path, case, def_t, rc_):
+    _all_tree(tmp_path)
+    (tmp_path / "src/main/z.c").write_text(_SHADOW[case])
+    (tmp_path / "src/main/w.c").write_text(f'#include "common.h"\nvoid func_80010060({def_t}) {{ (void)p; }}\n')
+    rc, out, _ = run("--all", "--root", str(tmp_path), "--no-pc")
+    assert rc == rc_, out
+    if rc_:
+        assert "XDECL-ALL crash [PTRINT] func_80010060 (main):" in out and "src/main/z.c:" in out, out
+
+
+def test_all_unit_typedefs_resolve_block_aliases_where_they_stand():
+    text = ('# 1 "src/main/a.c"\ntypedef unsigned int A;\nvoid f(void) {\n  typedef A B;\n  {\n  typedef char *A;\n'
+            '  typedef A C;\n  }\n}\n')
+    filescope, blocks, _ = xdeclcheck.unit_typedefs(text)
+    assert [(b[2], b[3]) for b in blocks] == [("B", ("res", ("i", 32, "u"))), ("A", ("p",)), ("C", ("res", ("p",)))]
+
+def test_all_unit_typedefs_scopes():
+    text = ('# 1 "src/main/a.c"\ntypedef unsigned int T;\nvoid f(void) {\n  typedef char *T;\n  int x;\n}\nint y;\n'
+            '# 1 "/usr/include/stdint.h" 1 3 4\ntypedef unsigned long int uint64_t;\n')
+    filescope, blocks, loc = xdeclcheck.unit_typedefs(text)
+    assert filescope == {"T": ("base", ("unsigned", "int"))}           # the host header's typedef is not read
+    assert [(b[2], b[3]) for b in blocks] == [("T", ("p",))]
+    after, until = blocks[0][:2]                                       # offsets: the typedef's `;`, its block's `}`
+    line = lambda n: loc.starts[loc.lines[("src/main/a.c", n)][0]]
+    assert line(3) < after < line(4) <= until == line(5)
+
+
+def test_all_positions_pick_the_declaration_not_a_call_and_follow_repeated_lines():
+    text = ('# 1 "src/main/a.c"\nvoid g(int);\nvoid f(void) { typedef char *T; g(1); void g(int); }\n'
+            '# 1 "include/h.h" 1\nvoid g(int);\n# 4 "src/main/a.c" 2\nvoid k(void) {\n# 1 "include/h.h" 1\nvoid g(int);\n')
+    _, blocks, loc = xdeclcheck.unit_typedefs(text)
+    code = loc.text                                                    # offsets: linemarker lines blanked
+    assert loc.at("src/main/a.c", 2, "g") == code.index("g(int); }")      # the declaration, not the call before it
+    h1, h2 = loc.at("include/h.h", 1, "g"), loc.at("include/h.h", 1, "g")   # the header's two copies, in order
+    assert code.index("void f") < h1 < code.index("void k") < h2
+    assert loc.at("src/main/a.c", 99, "g") is None
+
+
+# xdeclall1 review finding 2: missing PC coverage is a setup error unless --no-pc asks for it
+@pytest.mark.parametrize("extra", [[], ["--summary"]])
+def test_all_without_a_pc_build_fails_unless_no_pc(tmp_path, extra):
+    _all_tree(tmp_path)
+    rc, out, err = run("--all", "--root", str(tmp_path), *extra)
+    assert rc == 2 and "no build/pc/build.ninja" in err and "--no-pc" in err, out + err
+    rc, out, err = run("--all", "--root", str(tmp_path), "--no-pc", *extra)
+    assert rc == 0, out + err
+
+
+def test_all_failed_ninja_commands_is_a_setup_error(tmp_path):
+    _all_tree(tmp_path)
+    (tmp_path / "build/pc").mkdir(parents=True)
+    (tmp_path / "build/pc/build.ninja").write_text("this is not ninja syntax\n")
+    rc, out, err = run("--all", "--root", str(tmp_path), "--summary")
+    assert rc == 2 and "ninja -f build/pc/build.ninja -t commands` failed" in err, out + err
+    (tmp_path / "build/pc/build.ninja").write_text("rule cc\n  command = true\nbuild x.o: cc x.c\n")
+    rc, out, err = run("--all", "--root", str(tmp_path))
+    assert rc == 2 and "lists no src/pc/ compile command" in err, out + err
+
+
+# m7-xdeclall2: make pc-check runs --all --no-pc with an explicit allowlist (config/xdecl_allow.txt)
+def _allow_tree(tmp_path):
+    _all_tree(tmp_path)
+    (tmp_path / "src/ovl/st02/c.c").write_text(
+        '#include "common.h"\nvoid other(u8 *r) {\n    void func_80010000(u8 *);\n    func_80010000(r);\n}\n')
+    allow = tmp_path / "allow.txt"
+    allow.write_text("# known sites\nsrc/ovl/st02/c.c func_80010000 PTRINT  # a reason\n")
+    return allow
+
+
+def test_all_allow_lists_known_sites_and_a_new_mismatch_still_fails(tmp_path):
+    allow = _allow_tree(tmp_path)
+    rc, out, err = run("--all", "--root", str(tmp_path), "--no-pc", "--allow", str(allow))
+    assert rc == 0, out + err
+    assert "src/ovl/st02/c.c:3: XDECL-ALLOWED crash [PTRINT] func_80010000 (main):" in out and "-- allowed: a reason" in out
+    assert "0 mismatch(es) (crash 0, value 0, type 0), 1 allowed" in out
+    (tmp_path / "src/ovl/st02/d.c").write_text('#include "common.h"\ns32 func_80010010(s32);\n')     # a new site: fails
+    rc, out, _ = run("--all", "--root", str(tmp_path), "--no-pc", "--allow", str(allow))
+    assert rc == 1 and "src/ovl/st02/d.c:2: XDECL-ALL value [WIDTH] func_80010010" in out and "1 allowed" in out, out
+    allow.write_text("src/ovl/st02/c.c func_80010000 COUNT  # another class: not this site\n")
+    rc, out, _ = run("--all", "--root", str(tmp_path), "--no-pc", "--allow", str(allow))
+    assert rc == 1 and "src/ovl/st02/c.c:3: XDECL-ALL crash [PTRINT]" in out
+    assert "allow entry `src/ovl/st02/c.c func_80010000 COUNT` matches no site: remove it" in out
+
+
+def test_all_allow_entry_needs_a_reason(tmp_path):
+    allow = _allow_tree(tmp_path)
+    allow.write_text("src/ovl/st02/c.c func_80010000 PTRINT\n")
+    rc, out, err = run("--all", "--root", str(tmp_path), "--no-pc", "--allow", str(allow))
+    assert rc == 2 and "expected `<file> <name> <CLASSES>  # reason`" in err, out + err
+
+
+def test_pc_check_runs_the_whole_tree_check_with_the_allowlist():
+    mk = (ROOT / "Makefile").read_text()
+    recipe = mk[mk.index("\npc-check:\n"):].split("\n\n")[0]
+    assert "$(PYTHON) tools/xdeclcheck.py --all --no-pc --allow config/xdecl_allow.txt" in recipe
+
+
+def test_real_allowlist_is_empty():
+    # m7-xdeclall3: lane6's st02 func_800334C4 fix removed the last two sites; the file stays for the next approved one
+    assert xdeclcheck.load_allow(ROOT / "config/xdecl_allow.txt") == []
+
+
+# xdeclall3 review finding 1: scopes are ordered by position in the preprocessed text, not by line: a prototype after a
+# typedef on the same line sees it, one after the `}` that closes its block on the same line does not
+_SAMELINE = {
+    # the review's example: the block's pointer A, declared on the prototype's own line, before it
+    "after": ("typedef unsigned int A;\nvoid caller(void) {\n    typedef unsigned char *A; void func_80010060(A);\n}\n", "p"),
+    # the converse: the block closes on the prototype's line, before it; A is the file-scope unsigned int again
+    "closed": ("typedef unsigned int A;\nvoid caller(void) {\n    {\n        typedef unsigned char *A;\n"
+               "    } void func_80010060(A);\n}\n", "u"),
+    # the converse at file scope: `}` of the function, then the prototype on the same line
+    "closed_file": ("typedef unsigned int A;\nvoid caller(void) {\n    typedef unsigned char *A;\n} void func_80010060(A);\n", "u"),
+    # the prototype before the typedef on one line: the outer A
+    "before": ("typedef unsigned int A;\nvoid caller(void) {\n    void func_80010060(A); typedef unsigned char *A;\n"
+               "    (void)(A)0;\n}\n", "u"),
+    # a macro that emits the typedef and the prototype together (one preprocessed line)
+    "macro": ("typedef unsigned int A;\n#define DECL_PTR(f) typedef unsigned char *A; void f(A);\n"
+              "void caller(void) {\n    DECL_PTR(func_80010060)\n}\n", "p"),
+    # the same macro after a block closed on its line: the block's typedef is gone
+    "macro_closed": ("typedef unsigned int A;\n#define DECL_INT(f) } void f(A);\n"
+                     "void caller(void) {\n    {\n        typedef unsigned char *A;\n    DECL_INT(func_80010060)\n}\n", "u"),
+    # a call to the function earlier on the declaration's line does not stand for the declaration
+    # a parenthesized declarator name after the typedef on its line, and a declaration that spans two lines
+    "paren": ("typedef unsigned int A;\nvoid caller(void) {\n    typedef unsigned char *A; void (func_80010060)(A);\n}\n", "p"),
+    "two_lines": ("typedef unsigned int A;\nvoid caller(void) {\n    typedef unsigned char *A; void func_80010070(A),\n"
+                  "        func_80010060(A);\n}\n", "p"),
+    "call_first": ("typedef unsigned int A;\nvoid func_80010060();\nvoid caller(void) {\n"
+                   "    func_80010060(0); { typedef unsigned char *A; void func_80010060(A); }\n}\n", "p"),
+}
+
+
+@pytest.mark.parametrize("case", sorted(_SAMELINE))
+@pytest.mark.parametrize("def_t", ["u32 p", "u8 *p"])
+def test_all_same_line_scope_follows_position(tmp_path, case, def_t):
+    _all_tree(tmp_path)
+    src, means = _SAMELINE[case]
+    (tmp_path / "src/main/z.c").write_text(src)
+    (tmp_path / "src/main/w.c").write_text(f'#include "common.h"\nvoid func_80010060({def_t}) {{ (void)p; }}\n')
+    rc, out, err = run("--all", "--root", str(tmp_path), "--no-pc")
+    compatible = (means == "p") == ("*" in def_t)
+    assert rc == (0 if compatible else 1), out + err
+    if not compatible:
+        assert "XDECL-ALL crash [PTRINT] func_80010060 (main):" in out and "src/main/z.c:" in out, out
