@@ -34,6 +34,14 @@ def trace(data, start, count, voice, field):
     return data[start*STRIDE+voice*4+field:(start+count)*STRIDE:STRIDE]
 
 
+def kon_aligned(data, start, count, voice, field, delta):
+    """Use only the measured key offset: reference sample = global sample - delta."""
+    start -= delta
+    if start < 0 or start + count > len(data) // STRIDE:
+        raise ValueError('KON-aligned window outside voice sidecar')
+    return trace(data, start, count, voice, field)
+
+
 def correlation(a, b):
     denom = math.sqrt(sum(x*x for x in a)*sum(x*x for x in b))
     return sum(x*y for x,y in zip(a,b))/denom if denom else 0.0
@@ -72,7 +80,7 @@ def analyze(args):
     print(f'Full-identity keys: {len(pairs)} pairs, {len(missing)} missing, {extra} extra.')
     print('| Native/Redux voice | KON samples | Previous KON samples | KOFF samples since KON | ENV mean N/R | ENV max absolute difference | Raw RMS Δ dB / correlation | Dry R RMS N/R dBFS |')
     print('|---|---|---|---|---|---:|---|---|')
-    voices_n, voices_r = [], []
+    voices_n, voices_r, aligned_r = [], [], []
     for n,r,delta in pairs:
         if n[0]>nsample or r[0]>rsample:
             continue
@@ -92,7 +100,11 @@ def analyze(args):
               f'{attrib.number(attrib.level(xn)-attrib.level(xr))} / {correlation(xn,xr):+.6f} | '
               f'{attrib.level(dn):.3f}/{attrib.level(dr):.3f} |')
         print(f'  identity: start={n[2]} pitch={n[3]} adsr1={n[4]} adsr2={n[5]} vl={n[6]} vr={n[7]}')
-        voices_n.append(dn); voices_r.append(dr)
+        ar = kon_aligned(rv,ri,count,r[1],3,delta)
+        ax = kon_aligned(rv,ri,count,r[1],1,delta)
+        print(f'  KON-aligned (measured offsets, no fit): raw correlation={correlation(xn,ax):+.6f}, '
+              f'dry R correlation={correlation(dn,ar):+.6f}, offset={delta:+d} samples.')
+        voices_n.append(dn); voices_r.append(dr); aligned_r.append(ar)
     for label,data,pos,vs in [('native',nd,ni,voices_n),('Redux',rd,ri,voices_r)]:
         dry = [data[i*8+4] for i in range(pos,pos+count)]
         wet = [data[i*8+5] for i in range(pos,pos+count)]
@@ -101,7 +113,12 @@ def analyze(args):
         cross = 2*sum(x*y for x,y in zip(dry,wet))/count
         print(f'{label}: dry R={attrib.level(dry):.6f} dBFS; mean-square dry={energy:.6f}, '
               f'sum individual={individual:.6f}, intervoice cross={energy-individual:.6f}, dry/wet cross={cross:.6f}.')
-    for flag in ('native_voices','redux_voices','native_parts','redux_parts','native_log','redux_log'):
+    aligned_sum = [sum(x) for x in zip(*aligned_r)]
+    native_sum = [nd[i*8+4] for i in range(ni,ni+count)]
+    print(f'KON-aligned (measured offsets, no fit): Redux dry R={attrib.level(aligned_sum):.6f} dBFS; '
+          f'mean-square dry={sum(x*x for x in aligned_sum)/count:.6f}; '
+          f'native minus Redux={attrib.level(native_sum)-attrib.level(aligned_sum):+.6f} dB.')
+    for flag in ('native_voices' ,'redux_voices','native_parts','redux_parts','native_log','redux_log'):
         path=getattr(args,flag)
         with path.open('rb') as file:
             print(f'{flag}: {path} sha256 {hashlib.file_digest(file,"sha256").hexdigest()}')

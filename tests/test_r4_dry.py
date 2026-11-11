@@ -42,3 +42,14 @@ def test_truncated_voice_frame_is_rejected(tmp_path):
     assert len(dry.read_voices(path,1)) == 96
     with pytest.raises(ValueError, match='384 bytes'):
         dry.read_voices(path,2)
+
+
+def test_kon_alignment_uses_measured_signed_offset_without_fit():
+    values = array('i', [0] * (8 * dry.STRIDE))
+    for i, value in enumerate([5, 7, 11, 13, 17, 19, 23, 29]):
+        values[i*dry.STRIDE+3] = value
+    assert list(dry.kon_aligned(values,3,3,0,3,2)) == [7,11,13]
+    assert list(dry.kon_aligned(values,3,3,0,3,-1)) == [17,19,23]
+    assert dry.correlation([7,11,13],dry.kon_aligned(values,3,3,0,3,2)) == 1
+    with pytest.raises(ValueError,match='outside voice sidecar'):
+        dry.kon_aligned(values,0,3,0,3,1)
