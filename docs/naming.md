@@ -2586,7 +2586,7 @@ add rows of the table above here.
 | `st18 80101C08` | `Stg_build_object_matrix` | func | The proposed name denotes object-matrix and intensity construction. |
 | `st18 80101D94` | `Stg_spawn_type_0B` | func | The proposed name denotes allocation of a type-0x0B small-pool slot. |
 | `StgInitA.f04/fC/fD/fE; StgInitB.f08/fF/f10/f11` | `first_{script,value,previous,index}; second_{script,value,previous,index}` | fields | The proposed names describe first and second vertex-script cursor fields. |
-| `st1e/text` `func_80100D84` | `Stg_reset_linked_records` | func | proposed (m7-stageasm53; retained m7-solsw91): at frame zero requests entry 5, resets f24 and clears mask 0x02 in three linked records; FUNCTIONAL, own fixture. |
+| `st1e/text` `func_80100D84` | `Stg_reset_linked_records` | func | adopted m7-remb3 r1 (MATCHING, fixture removed); see the m7-remb3 adoption row below. At frame zero requests entry 5, resets f24 and clears mask 0x02 in three linked records. |
 | `shl_0a func_800D8854` | `Shl_initialize_ballistic_shell` | func | behaviour: state 0 of D_800D8F50; player pitch and record heading form velocity, player variant selects width/damage, sound 0x12F. Unique body; callers/table are in this unit. |
 | `shl_0a func_800D8A88` | `Shl_update_ballistic_shell` | func | proposed; behaviour: hit/f7C termination with radial burst and sound 0x130, otherwise ballistic motion and size animation. Rename deferred: existing D12 identical arms cannot be changed in this naming-only task. |
 | `shl_0a func_800D8BE8` | `Shl_spawn_shell_burst` | func | proposed; behaviour: termination helper allocates a central effect and four/eight radial effects selected by D_800B56F4. Unique body; rename would modify the D12 flight caller. |
