@@ -463,8 +463,9 @@ and are superseded by the measured rules R9, R6, R4 and R9, noted in each item):
    Now R6's geometry (drawn from the left vertex, the x-major/y-major formulas) and Gouraud colours; both end pixels are still
    drawn (psx-spx), a line of two equal vertices is one pixel in the first colour, lines are still dithered (psx-spx; Redux does not, R7).
 4. The draw area's right/bottom coordinates are inclusive.
-5. A quad is the triangles 0,1,2 and 1,2,3, each size-checked on its own three edges, so an oversize triangle does not take
-   the other with it (vertices 0 and 3 are never compared).
+5. A quad is the triangles 0,1,2 and 1,2,3; vertices 0 and 3 are never compared. **Superseded in part by task gpuquad1:**
+   an oversize edge in either triangle leaves the whole quad undrawn (psx-spx: the polygon is not rendered; Redux agrees,
+   scene `quad-oversize`); only the 0-3 pair stays a CHOICE (`docs/pc-redux.md`, "Oversize quads").
 6. B/2+F/2 is `(B+F) >> 1` (one rounding), F/4 is `F >> 2`.
 7. VRAM→VRAM copy (**superseded by R4**, task pcfid): was read-all-first, direction-independent. Now forward, row by row and pixel
    by pixel, reading the live VRAM, so an overlapping copy smears.

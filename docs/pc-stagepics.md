@@ -34,6 +34,9 @@ compared at three moments after the stage load: the picture and the state line. 
 
 ## Results
 
+**Re-run after R9's rule (task gpuquad1): 64 of the 84 moments MATCH, 14 differ only by R16 (35 px), stages 5 and 18 by the
+CD lag (+5 R16 px); section "The table re-run with R9's rule".** The table below is the r1 / rendres1 measurement.
+
 Summary (review fix): **no moment is ACK, and only stage 29 at +5,000 is a MATCH** (game over on both sides). Under the pc-frame rule
 every other moment is unexpected. What is known: on 26 stages the whole cd-aligned difference is the **renderer** on identical
 words at all three moments (redux_gpucap; 30 to 992 px, steady over the moments), and on stages 5 and 18 part of it is **above the
@@ -164,9 +167,60 @@ pixels (one per moment) came from a sliver triangle; they led to the ±1000h flo
 
 
 
-The cd-aligned table at the top is still the rendres1 measurement (its renderer column is this table's "before"); it is not re-run
-here. Under the pc-frame rule a moment is ACK only with an acknowledgement in `config/pc_frame_acknowledged.yaml`; the renderer part
-is now R16 alone (0 to 5 px a moment).
+## The table re-run with R9's rule (task gpuquad1)
+
+Task m7-gpuquad1 r1 (lane swfix, 2026-11-11) re-ran the cd-aligned table with the current `gpu_soft` (R9's rule, and the
+whole-quad size rule of the same task, which changes none of these pictures). The game code is unchanged and every capture is exact
+(the replay's VRAM hash equals the game run's), so the PC's picture at each moment is the capture replayed through
+`pc_gpusoft --play-scenes`; it is compared with Redux's picture of the same card, presses and cd-anchored moment (the
+`--redux-picture` of the table above) and with Redux's GPU on the same words. A scratch build with Redux's quad triangle order
+(R16 reversed, never committed) splits the renderer part. Exact px of the 320×240 display area:
+
+| stage | PC vs Redux, cd-aligned px (+300 / +1,500 / +5,000) | of it gpu_soft vs Redux's GPU (all R16) | Redux's GPU on the words vs Redux's picture | in Redux's quad order | class under the rule |
+|---|---|---|---|---|---|
+| 0 | 0 / 0 / 3 | 0 / 0 / 3 | 0 / 0 / 0 | 0 / 0 / 0 | MATCH / MATCH / R16 |
+| 3 | 0 / 3 / 0 | 0 / 3 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | MATCH / R16 / MATCH |
+| 4 | 0 / 1 / 0 | 0 / 1 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | MATCH / R16 / MATCH |
+| 5 | 1098 / 797 / 2215 | 0 / 5 / 0 | 1098 / 792 / 2215 | 1098 / 792 / 2215 | lag / lag+R16 / lag |
+| 6 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | MATCH (all three) |
+| 8 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | MATCH (all three) |
+| 9 | 0 / 3 / 0 | 0 / 3 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | MATCH / R16 / MATCH |
+| 10 | 1 / 1 / 4 | 1 / 1 / 4 | 0 / 0 / 0 | 0 / 0 / 0 | R16 / R16 / R16 |
+| 11 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | MATCH (all three) |
+| 12 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | MATCH (all three) |
+| 13 | 3 / 0 / 0 | 3 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | R16 / MATCH / MATCH |
+| 14 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | MATCH (all three) |
+| 15 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | MATCH (all three) |
+| 16 | 3 / 0 / 0 | 3 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | R16 / MATCH / MATCH |
+| 17 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | MATCH (all three) |
+| 18 | 18 / 183 / 187 | 0 / 0 / 0 | 18 / 183 / 187 | 18 / 183 / 187 | lag / lag / lag |
+| 19 | 0 / 0 / 3 | 0 / 0 / 3 | 0 / 0 / 0 | 0 / 0 / 0 | MATCH / MATCH / R16 |
+| 20 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | MATCH (all three) |
+| 21 | 1 / 0 / 0 | 1 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | R16 / MATCH / MATCH |
+| 22 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | MATCH (all three) |
+| 23 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | MATCH (all three) |
+| 24 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | MATCH (all three) |
+| 25 | 0 / 3 / 0 | 0 / 3 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | MATCH / R16 / MATCH |
+| 26 | 3 / 0 / 0 | 3 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | R16 / MATCH / MATCH |
+| 27 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | MATCH (all three) |
+| 28 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | MATCH (all three) |
+| 29 | 3 / 0 / 0 | 3 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | R16 / MATCH / MATCH |
+| 30 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | MATCH (all three) |
+| P9 boss | - | 0 | - | - | renderer MATCH |
+| P9 flight | - | 0 | - | - | renderer MATCH |
+| P9 tree | - | 0 | - | - | renderer MATCH |
+| P9 scene 2 | - | 0 | - | - | renderer MATCH |
+| **total (84 / 4)** | **4533** | **40** | 4493 | 4493 | 64 MATCH, 14 R16 only |
+
+**64 of the 84 moments MATCH** (r1: 1, stage 29 at +5,000). **14 differ only by R16** (1 to 4 px each, 35 px; 0 in Redux's quad
+order). Stages **5 and 18** keep their part above the GPU (findings 2 and 3, the CD lag: 4,493 px, the same counts as before), and
+stage 5 at +1,500 has 5 R16 px on top. No other residual: every renderer pixel is R16, every other pixel is the lag. The four P9
+captures are 0 px against Redux's GPU in either order.
+
+Acknowledgements: these 84 moments are not `make pc-frame` moments (`config/pc_frame_moments.yaml` holds the 13 boot moments), so
+`config/pc_frame_acknowledged.yaml` has no entry for them to change; `make pc-frame` after this task gives the same 13 results
+(8 match, 5 acknowledged, unchanged counts). Writing the 20 non-MATCH moments as acknowledgements (14 under R16, 6 under timing)
+needs them to become pc-frame moments first (card + presses per stage), a separate task.
 
 ## Findings
 
@@ -211,6 +265,8 @@ is now R16 alone (0 to 5 px a moment).
    are final, acknowledgements in `config/pc_frame_acknowledged.yaml` with the exact counts, so these moments become ACK.
    **Done (r9rule1):** R9's rule is derived and applied: 25,810 → 40 px, all R16 (quad triangle order, psx-spx kept); section
    "The R9 rule". The frame acks (S) now carry R16 counts of 0 to 5 px a moment instead of R9's.
+   **Re-run (gpuquad1):** the cd-aligned table with R9's rule: 64 of 84 moments MATCH, 14 R16 only, stages 5 and 18 the lag
+   (section "The table re-run with R9's rule").
 
 Findings 2-4 need nothing beyond what the CD-finish timing work already proposes (docs/emulator.md, "what a timing model needs"):
 the PC's late CD finishes are the single cause of every state difference seen here.
