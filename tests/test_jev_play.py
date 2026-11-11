@@ -3760,6 +3760,54 @@ def test_run_pc_without_the_program_is_a_setup_error(tmp_path):
         jev_pcrun.run_pc("replay", [], "build/pc/jev/test-pcrun-none", program=tmp_path / "absent")
 
 
+def test_explicit_card_is_scratch_on_pc_and_private_on_redux(monkeypatch, tmp_path):
+    card = tmp_path / "input.mcd"
+    original = bytes(range(256)) * 512
+    card.write_bytes(original)
+    args = jev_pcrun.program_args(tmp_path, [], "replay", end_pass=0, from_pass=1, step=6, wait_s=120,
+                                 card1=jev_run.input_card(card))
+    assert args[args.index("--card1") + 1] == str(card.resolve())
+    assert "--card1-scratch" in args
+
+    def run_group(cmd, cwd, env, timeout, **kw):
+        scratch = Path(cwd) / "mc1.mcd"
+        assert scratch.read_bytes() == original and scratch.resolve() != card.resolve()
+        scratch.write_bytes(b"changed by the emulator")
+        Path(kw["log"]).write_text("")
+        Path(env["MML_JEV_LOG"]).write_text("jev mode=replay\nend pass=5 errors=0 midpass=0 reason=end_pass " + PC_LINE + "\n")
+        Path(env["MML_SMOKE_RESULT"]).write_text("jev-probe ok\n")
+        return FakeRun()
+
+    kw = fake_redux(monkeypatch, tmp_path, run_group)
+    jev_run.run_probe("replay", [], "build/pc/jev/test-input-card", end_pass=5, card1=card, **kw)
+    assert card.read_bytes() == original
+
+
+def test_explicit_card_refuses_missing_or_wrong_size(tmp_path):
+    card = tmp_path / "input.mcd"
+    with pytest.raises(jev_run.SetupError, match="--card1"):
+        jev_run.input_card(card)
+    card.write_bytes(b"short")
+    with pytest.raises(jev_run.SetupError, match="a memory card image has 131072"):
+        jev_run.input_card(card)
+
+
+@pytest.mark.parametrize("backend", ["pc", "redux"])
+def test_cli_forwards_input_card_to_the_selected_backend(monkeypatch, tmp_path, backend):
+    script = tmp_path / "route.press"
+    script.write_text("pass:1 CROSS,6\n")
+    card = str(tmp_path / "input.mcd")
+    seen = []
+
+    def run(*args, **kw):
+        seen.append(kw["card1"])
+        raise jev_run.RunFailed("intentional test stop", "")
+
+    monkeypatch.setattr(jev_pcrun if backend == "pc" else jev_run, "run_pc" if backend == "pc" else "run_probe", run)
+    assert jev_play.main(["replay", str(script), "--backend", backend, "--card1", card, "--end-pass", "9"]) == 1
+    assert seen == [card]
+
+
 def test_the_backend_switch_picks_the_runner(monkeypatch, tmp_path):
     seen = []
     script = tmp_path / "s.txt"

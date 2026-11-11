@@ -320,6 +320,16 @@ def card_image(path):
     return data
 
 
+def input_card(path):
+    """An explicit input card must exist; callers play a scratch copy, never save to it. The resolved path, after `card_image`'s check
+    (one error text for both backends), or None."""
+    if path is None:
+        return None
+    p = Path(path).resolve()
+    card_image(p)
+    return p
+
+
 def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", decide=None, timeout=900.0, redux=REDUX,
               cue=None, elf=None, exe=None, window=False, wait_s=120, grace=5.0, log=None, watch=None, watch_every=6, watch_from=0, shots=(), wwatch=None, wwatch_from=0, wwatch_max=20000,
               on_log=None, on_stop=None, join_s=40.0, card1=None):
@@ -343,6 +353,7 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
         raise SetupError(f"mode {mode!r}")
     if mode == "live" and decide is None:
         raise SetupError("live mode needs a player")
+    card1 = input_card(card1)
     if presses and len(pressscript.press_env(presses)) > PRESS_ENV_MAX:
         raise SetupError(f"{len(presses)} presses are too many for Redux: the list travels in one environment string, which Linux caps at "
                          f"131,072 bytes (about 4,200 presses); the PC backend (--backend pc) has no such limit")
@@ -476,6 +487,8 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
                     env["MML_JEV_STATE_FIFO"], env["MML_JEV_ACTION_FIFO"] = str(sp), str(ap)
                     service = PipeService(sfd, afd, decide, stop)
                     service.start()
+                if card1 is not None:
+                    (work / "mc1.mcd").write_bytes(card1.read_bytes())
                 cmd = smoke.redux_command(redux, cue, BOOT, (work / "mc1.mcd", work / "mc2.mcd"))
                 if window:
                     cmd.remove("-no-ui")

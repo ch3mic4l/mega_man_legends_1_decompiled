@@ -124,6 +124,7 @@ def run_pc(mode, presses, out, *, end_pass=0, from_pass=0, step=6, decide=None, 
         raise SetupError(f"mode {mode!r}")
     if mode == "live" and decide is None:
         raise SetupError("live mode needs a player")
+    card1 = jev_run.input_card(card1)
     if window and mode != "record":
         raise SetupError("--window is for record")
     program = Path(program or PROGRAM)
