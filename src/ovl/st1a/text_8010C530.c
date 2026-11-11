@@ -734,7 +734,7 @@ void func_8010D914(StgRec *rec) {
     mv->rot2 = mv->rot;
     rec->f15E = 0x4210;
     rec->fAD = rec->fAC;
-    rec->pad75[0] = rec->f74; /* PS1-layout: the byte after f74, copied */
+    rec->f75 = rec->f74; /* PS1-layout: the byte after f74, copied */
     func_8010DA60(rec);
     if (rec->f08 != 2) {
         tail->hit = func_8003648C(tail->chase, (u8 *)rec);
@@ -880,7 +880,7 @@ void func_8010DDAC(StgRec *r) {
     if ((s8)r->f74 == 0) {
         v = func_80048E6C((u8 *)r);
         if (v != *(s16 *)((u8 *)r + 0x2E)) { /* PS1-layout */
-            if ((s8)r->pad75[0] == 0) {
+            if ((s8)r->f75 == 0) {
                 ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
                 ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
                 *(u32 *)((u8 *)r + 0x35C) |= 4; /* PS1-layout */
@@ -2045,7 +2045,7 @@ void func_8010FDE0(ObjHdr *h) {
         m->ang.x = 0;
         m->ang.y = 0;
         *(s32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: stored a second time, as the original does */
-        obj->f70 = 0;
+        STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
         *(s32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
         obj->f158 = 0x02000200;
         /* device: cast word store at +0x15C, refused 2026-11-04 */
@@ -3114,7 +3114,7 @@ void func_80111E44(ObjHdr *h) {
         STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
         STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
         STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0); /* matching: the original stores f64/f66 twice */
-        obj->f70 = 0;
+        STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
         /* device: cast word store over f74 and pad75 (D16); no pair of real fields covers +0x74..0x77, so it stays FUNCTIONAL until
          * StgRec types that word (found work, m7-retry26d) */
         *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */

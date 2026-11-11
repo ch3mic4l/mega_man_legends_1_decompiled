@@ -5,7 +5,7 @@
     .venv/bin/python tools/pc/jev_play.py play    [--dry-run [--seed N]] [--from-pass 4500] [--step 6] [--max-queries 3000]
                                                   [--max-seconds 3600] [--max-dollars 1.00] [--preamble FILE]
     .venv/bin/python tools/pc/jev_play.py replay  SCRIPT [--end-pass N] [--from-pass F --step K] [--compare PROBE.LOG]
-    (all: [--backend redux|pc] [--redux PATH] [--out DIR] [--timeout S] [--check-replay N] [--script FILE];
+    (all: [--backend redux|pc [--cd-timing off|cpu]] [--redux PATH] [--out DIR] [--timeout S] [--check-replay N] [--script FILE];
      play: [--crosscheck redux [--text-tolerance BYTES]]; replay: [--compare LOG [--text-tolerance BYTES]])
 
 Every mode leaves a press script (`pressscript.py`: `pass:P BUTTON[+BUTTON],HOLD`, the spelling of `pc_game --press`) under build/:
@@ -104,7 +104,7 @@ def preamble_presses(args):
 def run_game(args, mode, presses, out, **kw):
     """One run of the chosen backend: jev_run.run_probe (Redux) or jev_pcrun.run_pc (the PC build). Same arguments, same Result."""
     if getattr(args, "backend", "redux") == "pc":
-        return jev_pcrun.run_pc(mode, presses, out, timeout=args.timeout, **kw)
+        return jev_pcrun.run_pc(mode, presses, out, timeout=args.timeout, cd_timing=getattr(args, "cd_timing", None), **kw)
     return jev_run.run_probe(mode, presses, out, timeout=args.timeout, redux=args.redux, cue=args.cue, elf=args.elf, exe=args.exe, **kw)
 
 
@@ -462,6 +462,8 @@ def main(argv=None):
         p.add_argument("--exe", default=None)
         p.add_argument("--out", default=None, help="output directory under build/ (default build/pc/jev/<mode>-<time>)")
         p.add_argument("--timeout", type=float, default=None, help="wall-clock limit of one Redux run, seconds")
+        p.add_argument("--cd-timing", choices=("off", "cpu"), default=None,
+                       help="--backend pc: pc_game's --cd-timing (m7-cdlag3: cpu = the CPU-time model and no Seek bit; default: pc_game's, off)")
         p.add_argument("--script", default=None, help="where to write the press script (under build/; default <out>/script.txt)")
         p.add_argument("--check-replay", type=int, default=2, help="replay the recorded script this many times and compare (default 2)")
 

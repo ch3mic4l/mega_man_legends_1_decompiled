@@ -1938,7 +1938,7 @@ void func_8010B840(StgRec *rec) {
     mv->rot2 = mv->rot;
     rec->f15E = 0x4210;
     rec->fAD = rec->fAC;
-    rec->pad75[0] = rec->f74; /* PS1-layout: the byte after f74, copied */
+    rec->f75 = rec->f74; /* PS1-layout: the byte after f74, copied */
     func_8010B98C(rec);
     if (rec->f08 != 2) {
         tail->hit = func_8003648C(tail->chase, (u8 *)rec);
@@ -2097,7 +2097,7 @@ void func_8010BCD8(StgRec *r) {
     if ((s8)r->f74 == 0) {
         v = func_80048E6C((u8 *)r);
         if (v != *(s16 *)((u8 *)r + 0x2E)) { /* PS1-layout */
-            if ((s8)r->pad75[0] == 0) {
+            if ((s8)r->f75 == 0) {
                 ((StgMove *)r)->pos = ((StgMove *)r)->pos2; /* PS1-layout */
                 ((StgMove *)r)->fix = ((StgMove *)r)->fix2; /* PS1-layout */
                 *(u32 *)((u8 *)r + 0x35C) |= 4; /* PS1-layout */

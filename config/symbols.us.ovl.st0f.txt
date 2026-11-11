@@ -3,3 +3,4 @@ Stg_turn_step = 0x80101F8C; // type:func
 Stg_entry_setup = 0x801000CC; // type:func
 Stg_near_actor_init = 0x80100FB0; // type:func
 Stg_near_actor_step = 0x80101170; // type:func
+Stg_step_player_turn_sequence = 0x80103A74; // type:func

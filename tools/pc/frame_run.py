@@ -3,7 +3,7 @@
 
     .venv/bin/python tools/pc/frame_run.py [--program build/pc/pc_game] [--cue disks/us/MML.cue] [--timeout 180] [--out build/pc/frame]
                                            [--moments config/pc_frame_moments.yaml] [--only NAME ...]
-                                           [--acknowledged config/pc_frame_acknowledged.yaml] [--require-all]
+                                           [--acknowledged config/pc_frame_acknowledged.yaml] [--require-all] [--cd-timing off|cpu]
 
 Runs `pc_game --dump-at SPEC <out>/pc/<name>.png ... --exit-after-dumps` (`tools/pc/game_run.py`'s way: its own process group, no core dump,
 a wall-clock timeout, the disc image and the EXE's SHA-1 from config/disc.us.yaml; output in <out>/pc_game.log) for the moments of
@@ -355,6 +355,8 @@ def main(argv=None):
     ap.add_argument("--only", action="append", default=[], metavar="NAME")
     ap.add_argument("--acknowledged", default=str(ACK_FILE), metavar="FILE")
     ap.add_argument("--require-all", action="store_true", help="a moment the PC run did not reach is a failure, not PENDING")
+    ap.add_argument("--cd-timing", choices=("off", "cpu"), default=None,
+                    help="pc_game's --cd-timing (m7-cdlag3: cpu = the CPU-time model and no Seek bit; default: pc_game's, off)")
     a = ap.parse_args(argv)
     program = ROOT / a.program
     if not program.is_file():
@@ -393,6 +395,8 @@ def main(argv=None):
             extra += ["--dump-at", m["spec"], str(pc_png[m["name"]])]
         extra += rf.press_args(presses)
         extra += ["--exit-after-dumps", *game_run.disc_args(a.cue, []), *game_run.card_args([], "pc_frame")]
+        if a.cd_timing:
+            extra += ["--cd-timing", a.cd_timing]
         ok, msg = game_run.run(program, a.timeout, log, extra)
     except SetupError as e:
         print(f"pc-frame: error: {e}", file=sys.stderr)

@@ -176,7 +176,7 @@ extern u32 D_8010D714[];
 void func_80103690(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8010D748[];
 void func_801036B8(void *arg0, StgInitA *arg1, s32 arg2);
-void func_8010390C(StgRec *, s32, StgInitA *);
+void Stg_step_scene_animation(StgRec *, s32, StgInitA *);
 void func_80103CB8(StgRec *, StgInitA *);
 void func_80103828(ObjHdr *h);
 extern u32 D_8010D7B8[];
@@ -2712,7 +2712,7 @@ void func_80109944(StgRec *rec) {
     *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
     *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
     *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout; stored twice, as in the original (kept for the match) */
-    rec->f70 = 0;
+    STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
     *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
     m->pos.z = -0xED;
     m->pos.y = func_80048E6C((u8 *)rec);

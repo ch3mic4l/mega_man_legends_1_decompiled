@@ -268,8 +268,8 @@ void func_8010A2A4(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
     STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    rec->f70 = 0;
-    *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f78 = (s32)PS1_A(D_8010D7AC);

@@ -373,8 +373,9 @@ void func_80102B94(ObjHdr *hdr) {
  * f354 and f368). */
 typedef struct {
     u16 flags;      /* 0x00 */
-    u16 f2;         /* 0x02 (StgRec f2 and cnt as one halfword) */
-    u16 f4;         /* 0x04 (StgRec f4) */
+    u8 f2;          /* 0x02 (StgRec sub.f2) */
+    u8 cnt;         /* 0x03 (StgRec sub.cnt) */
+    s16 f4;         /* 0x04 (StgRec sub.f4) */
     u8 pad6[0x2];
     s16 f8;         /* 0x08 (StgRec f350) */
     u16 fA;         /* 0x0A (StgRec f352) */
@@ -1719,7 +1720,7 @@ u8 func_801054FC(StgRec *obj, s32 ahead, s32 margin) {
     return 0;
 }
 
-/* The two words at +0x70 and +0x74 as these actors clear them (PS1-layout; StgRec has f70 and a byte at 0x74). */
+/* The two words at +0x70 and +0x74 as these actors clear them (PS1-layout; StgRec f70..f73 and f74..f77 bytes). */
 typedef struct {
     s32 w0;         /* 0x00 (StgRec f70) */
     u32 w4;         /* 0x04 (StgRec 0x74) */
@@ -1740,60 +1741,54 @@ PS1_LAYOUT(St08Helper, 0x48);
 /* Init state of one of a pair of moving stage objects (f03 picks which, 0 or 1): places it at
  * x = (f03 ^ 1) << 8, z = 0x328 and a height by f03, sets its motion words and spawns a linked
  * helper record (func_80031734) that points back at it. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the St08Words70 view over f74 + pad75 has no ruling, and st08 gives no real field (+0x74 is only cleared as a word, never read as one; +0x75..0x77 are never touched); kept as the PC body, the PS1 build is INCLUDE_ASM. */
-void func_801055A4(StgRec *rec) {
-    StgSub348 *sub;
-    St08Words70 *words = (St08Words70 *)((u8 *)rec + 0x70); /* PS1-layout */
+void Stg_init_paired_mover(StgRec *object) {
+    StgSub348 *motion_state;
     St08Helper *helper;
 
-    rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, &rec->f03);
-    rec->pos.z = 0x328;
-    rec->pos.x = (u32)(rec->f03 ^ 1) << 8; /* f03 is read at each use (a local for it: 14 lines differ, 372 -> 368 B) */
-    sub = (StgSub348 *)((u8 *)rec + 0x348); /* PS1-layout */
+    object->f00 |= 2;
+    func_8002F9C4((u8 *)object, &object->f03);
+    object->pos.z = 0x328;
+    object->pos.x = (u32)(object->f03 ^ 1) << 8; /* f03 is read at each use (a local for it: 14 lines differ, 372 -> 368 B) */
+    motion_state = (StgSub348 *)((u8 *)object + 0x348); /* PS1-layout */
     /* NEEDED: the original stores this word twice; a cached local of f64 gives 26 differing lines, 372 -> 380 B (f66 is an lvalue macro argument, not a read) */
-    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    STG_SET_HALF_PAIR(rec->f54, rec->f56, 0, 0);
-    STG_SET_HALF_PAIR(rec->f58, rec->f5A, 0, 0);
-    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
-    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
-    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    words->w0 = 0;
-    words->w4 = 0;
-    rec->f0F = 0;
-    sub->flags = 0;
-    rec->f56 = 0x400;
-    sub->f2 = 0x400;
-    sub->f4 = 0;
-    if (rec->f03 == 0) {
-        rec->f158 = 0x5000500;
-        STG_SET_SCALEZ_COLOUR(rec, 0x500, 0);
-        rec->pos.y = -0x64;
+    STG_SET_HALF_PAIR(object->f64, object->f66, 0, 0);
+    STG_SET_HALF_PAIR(object->f54, object->f56, 0, 0);
+    STG_SET_HALF_PAIR(object->f58, object->f5A, 0, 0);
+    STG_SET_HALF_PAIR(object->f44, object->f46, 0, 0);
+    STG_SET_HALF_PAIR(object->f48, object->f4A, 0, 0);
+    STG_SET_HALF_PAIR(object->f64, object->f66, 0, 0);
+    STG_SET_BYTE_QUAD(object->f70, object->f71, object->f72, object->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(object->f74, object->f75, object->f76, object->f77, 0, 0, 0, 0);
+    object->f0F = 0;
+    motion_state->flags = 0;
+    object->f56 = 0x400;
+    STG_SET_BYTE_PAIR_HALF(object->sub.f2, object->sub.cnt, 0x400);
+    motion_state->f4 = 0;
+    if (object->f03 == 0) {
+        object->f158 = 0x5000500;
+        STG_SET_SCALEZ_COLOUR(object, 0x500, 0);
+        object->pos.y = -0x64;
     } else {
-        rec->f158 = 0x3000300;
-        STG_SET_SCALEZ_COLOUR(rec, 0x300, 0);
-        rec->pos.y = -0x96;
+        object->f158 = 0x3000300;
+        STG_SET_SCALEZ_COLOUR(object, 0x300, 0);
+        object->pos.y = -0x96;
     }
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    rec->f15E = 0x4210;
-    ((StgMove *)rec)->fix.x = ((StgMove *)rec)->fix2.x = (u32)(s32)rec->pos.x << 0x10;
-    /* the axes in the order x, z, y, as in st08's other motion inits (func_80108040) */
-    ((StgMove *)rec)->fix.z = ((StgMove *)rec)->fix2.z = (u32)(s32)rec->pos.z << 0x10;
-    ((StgMove *)rec)->fix.y = ((StgMove *)rec)->fix2.y = (u32)(s32)rec->pos.y << 0x10;
-    func_800322A8((u8 *)rec, 0, 0);
+    ((StgMove *)object)->pos2 = ((StgMove *)object)->pos;
+    object->f15E = 0x4210;
+    ((StgMove *)object)->fix.x = ((StgMove *)object)->fix2.x = (u32)(s32)object->pos.x << 0x10;
+    /* the axes in the order x, z, y, as in st08's other motion inits (Stg_init_animated_object) */
+    ((StgMove *)object)->fix.z = ((StgMove *)object)->fix2.z = (u32)(s32)object->pos.z << 0x10;
+    ((StgMove *)object)->fix.y = ((StgMove *)object)->fix2.y = (u32)(s32)object->pos.y << 0x10;
+    func_800322A8((u8 *)object, 0, 0);
     helper = (St08Helper *)func_80031734();
     if (helper != NULL) {
         helper->f00 = 1;
         helper->f02 = 0x1F;
-        helper->parent = PS1_A(rec);
+        helper->parent = PS1_A(object);
     }
-    STG_SET_HALF_PAIR(sub->f8, sub->fA, 0, 0);
-    rec->f09++;
+    STG_SET_HALF_PAIR(motion_state->f8, motion_state->fA, 0, 0);
+    object->f09++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_801055A4);
-#endif
 
 extern u8 D_800C4C48[]; /* the scene record: +0x0A and +0x0B are the two bytes the message-window code steps */
 
@@ -1821,7 +1816,8 @@ void func_80105718(StgRec *rec) {
             rec->f0E++;
             ((StgMove *)rec)->pos.x = ((rcos(((s8)rec->f0E * 128) + 0x400) * 0x28) >> 0xC) - 0x100;
             ((StgMove *)rec)->pos.z = ((rsin((s32)((u32)((s8)rec->f0E + 8) << 7)) * 0x28) >> 0xC) + 0x300;
-            *(u16 *)((u8 *)rec + 0x34A) -= 0x80; /* PS1-layout: sub.f2 and sub.cnt */
+            STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt,
+                STG_GET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt) - 0x80);
             if ((s8)rec->f0E >= 0x10) {
                 STG_SET_BYTE_PAIR(rec->sub.f2, rec->sub.cnt, 0, 0xc);
                 ((StgMove *)rec)->pos.z = 0x2D8;
@@ -1839,7 +1835,8 @@ void func_80105718(StgRec *rec) {
             rec->f0E++;
             ((StgMove *)rec)->pos.x = ((rcos(((s8)rec->f0E * 128) + 0xC00) * 0x28) >> 0xC) + 0x100;
             ((StgMove *)rec)->pos.z = ((rsin((s32)((u32)((s8)rec->f0E + 0x18) << 7)) * 0x28) >> 0xC) + 0x300;
-            *(u16 *)((u8 *)rec + 0x34A) -= 0x80; /* PS1-layout */
+            STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt,
+                STG_GET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt) - 0x80);
             if ((s8)rec->f0E >= 0x10) {
                 STG_SET_BYTE_PAIR(rec->sub.f2, rec->sub.cnt, 0, 0x4);
                 ((StgMove *)rec)->pos.z = 0x328;
@@ -1847,7 +1844,7 @@ void func_80105718(StgRec *rec) {
             }
             break;
         }
-        /* the axes in the order x, z, y, as in st08's other motion inits (func_80108040) */
+        /* the axes in the order x, z, y, as in st08's other motion inits (Stg_init_animated_object) */
         ((StgMove *)rec)->fix.x = (u32)(s32)((StgMove *)rec)->pos.x << 0x10;
         ((StgMove *)rec)->fix.z = (u32)(s32)((StgMove *)rec)->pos.z << 0x10;
         ((StgMove *)rec)->fix.y = (u32)(s32)((StgMove *)rec)->pos.y << 0x10;
@@ -2093,93 +2090,87 @@ void func_80106218(StgRec *obj) {
 /* The +0x348 block as Stg_init_inward_slide resets it (PS1-layout). */
 typedef struct {
     u16 f0;
-    u16 f2;         /* 0x02: set to the facing (StgRec f56) */
+    u8 f2;         /* 0x02: low byte of facing */
+    u8 cnt;        /* 0x03: high byte of facing */
     u16 f4;
     u8 pad6[2];
-    u32 f8;
+    s16 f8;        /* 0x08: StgRec f350 */
+    u16 fA;        /* 0x0A: StgRec f352 */
 } StgInward348;
 PS1_LAYOUT(StgInward348, 0xC);
 
 /* Init state of an object that enters from a random side (x = +-700, z = 600) facing inward (f56) and drifting toward
  * the middle (f44). Clears its motion, places it at y = -1 then y = -100, resets the +0x348 block, allocates an optional
  * child that points back at it, then advances f09. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the PS1 code of this body is byte-identical, and St08Words70 is allowed since 11-10 (both words used); what is left is
- * StgInward348.f2, a u16 at +0x34A over StgSub's bytes f2/cnt (refused 11-10), which needs the computed-pair macro (m7-d16macros1, not
- * yet in stgrec.h), and a +0x348 view that also reaches f350/f352 (+8). Kept as the PC body, the PS1 build is INCLUDE_ASM. */
-void Stg_init_inward_slide(StgRec *rec) {
-    StgInward348 *sub;
-    St08Words70 *words = (St08Words70 *)((u8 *)rec + 0x70); /* PS1-layout */
-    St08Helper *child;
-    s32 x0, y0, z0, x1, y1, z1;
+void Stg_init_inward_slide(StgRec *object) {
+    StgInward348 *slide_state;
+    St08Helper *helper;
+    s32 initial_fixed_x, initial_fixed_y, initial_fixed_z, placed_fixed_x, placed_fixed_y, placed_fixed_z;
 
-    rec->f03 = 0;
-    rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, &rec->f03);
+    object->f03 = 0;
+    object->f00 |= 2;
+    func_8002F9C4((u8 *)object, &object->f03);
     /* NEEDED: the original stores this word twice; a cached local of f64 gives 19 differing lines, 468 -> 476 B (f66 is an lvalue macro argument, not a read) */
-    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    STG_SET_HALF_PAIR(rec->f54, rec->f56, 0, 0);
-    STG_SET_HALF_PAIR(rec->f58, rec->f5A, 0, 0);
-    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
-    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
-    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    words->w0 = 0;
-    words->w4 = 0;
-    sub = (StgInward348 *)((u8 *)rec + 0x348); /* PS1-layout */
+    STG_SET_HALF_PAIR(object->f64, object->f66, 0, 0);
+    STG_SET_HALF_PAIR(object->f54, object->f56, 0, 0);
+    STG_SET_HALF_PAIR(object->f58, object->f5A, 0, 0);
+    STG_SET_HALF_PAIR(object->f44, object->f46, 0, 0);
+    STG_SET_HALF_PAIR(object->f48, object->f4A, 0, 0);
+    STG_SET_HALF_PAIR(object->f64, object->f66, 0, 0);
+    STG_SET_BYTE_QUAD(object->f70, object->f71, object->f72, object->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(object->f74, object->f75, object->f76, object->f77, 0, 0, 0, 0);
+    slide_state = (StgInward348 *)((u8 *)object + 0x348); /* PS1-layout */
     if (rand() & 1) {
-        rec->pos.x = 0x2BC;
-        rec->f44 = -0x1E;
-        rec->f56 = 0x400;
+        object->pos.x = 0x2BC;
+        object->f44 = -0x1E;
+        object->f56 = 0x400;
     } else {
-        rec->pos.x = -0x2BC;
-        rec->f44 = 0x1E;
-        rec->f56 = 0xC00;
+        object->pos.x = -0x2BC;
+        object->f44 = 0x1E;
+        object->f56 = 0xC00;
     }
-    rec->pos.y = -1;
-    rec->pos.z = 0x258;
+    object->pos.y = -1;
+    object->pos.z = 0x258;
     /* fix and fix2 take one temporary per axis, x then z then y (each value is stored twice) */
-    x0 = (u32)(s32)rec->pos.x << 0x10;
-    ((StgMove *)rec)->fix2.x = x0;
-    ((StgMove *)rec)->fix.x = x0;
-    z0 = (u32)(s32)rec->pos.z << 0x10; /* pos.z is read back from memory: a cached local changes 24 lines and shrinks the function from 468 to 460 bytes */
-    ((StgMove *)rec)->fix2.z = z0;
-    ((StgMove *)rec)->fix.z = z0;
-    y0 = (u32)(s32)rec->pos.y << 0x10;
-    ((StgMove *)rec)->fix2.y = y0;
-    ((StgMove *)rec)->fix.y = y0;
-    sub->f0 = 0;
-    sub->f2 = rec->f56;
-    sub->f4 = 0;
-    STG_SET_SCALEZ_COLOUR(rec, 0x500, 0);
-    rec->f158 = 0x05000500; /* the two stores before pos.y: the other order loads pos.x earlier */
-    rec->pos.y = -0x64;
+    initial_fixed_x = (u32)(s32)object->pos.x << 0x10; /* NEEDED: a cached pos.x changes 33 lines, 468 -> 460 B. */
+    ((StgMove *)object)->fix2.x = initial_fixed_x;
+    ((StgMove *)object)->fix.x = initial_fixed_x;
+    initial_fixed_z = (u32)(s32)object->pos.z << 0x10; /* pos.z is read back from memory: a cached local changes 24 lines and shrinks the function from 468 to 460 bytes */
+    ((StgMove *)object)->fix2.z = initial_fixed_z;
+    ((StgMove *)object)->fix.z = initial_fixed_z;
+    initial_fixed_y = (u32)(s32)object->pos.y << 0x10;
+    ((StgMove *)object)->fix2.y = initial_fixed_y;
+    ((StgMove *)object)->fix.y = initial_fixed_y;
+    slide_state->f0 = 0;
+    STG_SET_BYTE_PAIR_HALF(slide_state->f2, slide_state->cnt, object->f56);
+    slide_state->f4 = 0;
+    STG_SET_SCALEZ_COLOUR(object, 0x500, 0);
+    object->f158 = 0x05000500; /* the two stores before pos.y: the other order loads pos.x earlier */
+    object->pos.y = -0x64;
     /* the same fix/fix2 update again after y changed, with its own temporaries */
-    x1 = (u32)(s32)rec->pos.x << 0x10;
-    ((StgMove *)rec)->fix2.x = x1;
-    ((StgMove *)rec)->fix.x = x1;
-    z1 = (u32)(s32)rec->pos.z << 0x10;
-    ((StgMove *)rec)->fix2.z = z1;
-    ((StgMove *)rec)->fix.z = z1;
-    y1 = (u32)(s32)rec->pos.y << 0x10;
-    ((StgMove *)rec)->fix2.y = y1;
-    ((StgMove *)rec)->fix.y = y1;
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    rec->f15E = 0x4210;
-    func_800322A8((u8 *)rec, 0, 0);
-    child = (St08Helper *)func_80031734();
-    if (child != NULL) {
-        child->f00 = 1;
-        child->f02 = 0x1F;
-        child->parent = PS1_A(rec);
-        child->f03 = 0;
+    placed_fixed_x = (u32)(s32)object->pos.x << 0x10;
+    ((StgMove *)object)->fix2.x = placed_fixed_x;
+    ((StgMove *)object)->fix.x = placed_fixed_x;
+    placed_fixed_z = (u32)(s32)object->pos.z << 0x10;
+    ((StgMove *)object)->fix2.z = placed_fixed_z;
+    ((StgMove *)object)->fix.z = placed_fixed_z;
+    placed_fixed_y = (u32)(s32)object->pos.y << 0x10;
+    ((StgMove *)object)->fix2.y = placed_fixed_y;
+    ((StgMove *)object)->fix.y = placed_fixed_y;
+    ((StgMove *)object)->pos2 = ((StgMove *)object)->pos;
+    ((StgMove *)object)->rot2 = ((StgMove *)object)->rot;
+    object->f15E = 0x4210;
+    func_800322A8((u8 *)object, 0, 0);
+    helper = (St08Helper *)func_80031734();
+    if (helper != NULL) {
+        helper->f00 = 1;
+        helper->f02 = 0x1F;
+        helper->parent = PS1_A(object);
+        helper->f03 = 0;
     }
-    sub->f8 = 0;
-    rec->f09 += 1;
+    STG_SET_HALF_PAIR(slide_state->f8, slide_state->fA, 0, 0);
+    object->f09 += 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", Stg_init_inward_slide);
-#endif
 
 extern u8 D_800C4C52[]; /* the scene record's byte counter at +0x52 (the addend is D_800C4C53) */
 extern s32 D_800C4C54[];
@@ -2292,12 +2283,9 @@ void func_80106770(ObjHdr *h) {
 }
 
 extern u8 D_80113AE8[];
-/* Initializes the object motion and sub-state, grounds it and installs its table.
- * The actor kind and D_80113AE8 table meaning are unknown, so offset names stay. */
-/* Init: clears f54 and f58, f64 = 0x40, sets mask 0x02 of f00, calls func_8002F9C4(rec, NULL),
- * sets f158 and the word at +0x15C to 0x02000200 and 0x200, f15E = 0x4210 and f78 to the address
- * of D_80113AE8. Sets pos.y and f20 (<< 16) from func_80048E6C(rec), f360 = 0xA, f44 = 0x80,
- * f354 = 0x80, clears the other motion, sub and timer fields, and f09 and f0C = 0. */
+/* Initializes motion, sub-state and timers, enables f00 mask 0x02 and installs D_80113AE8.
+ * func_80048E6C supplies the ground height for pos.y and fix.y.
+ * Sets scale/colour and the initial movement values, then clears f09 and f0C. */
 void func_8010683C(StgRec *rec) {
     s32 ground_height;
 

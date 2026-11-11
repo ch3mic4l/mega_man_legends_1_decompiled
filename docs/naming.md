@@ -532,6 +532,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st08 0x80108040` | `Stg_init_animated_object` | func | m7-remh0b r1: Initializes the animated object from the first table entry and stores its continuation table. |
+| `st03 0x8010B6D0` | `Stg_init_fixed_position_object` | func | m7-remh0b r1: Initializes the stage object at a fixed position and facing, then starts animation zero. |
+| `st08 0x80106254` | `Stg_init_inward_slide` | func | m7-remh0b r1: Initializes a mover from a random side facing inward and allocates its helper. |
+| `st08 0x801055A4` | `Stg_init_paired_mover` | func | m7-remh0b r1: initializes the side-dependent mover and its linked helper; observed behaviour. |
 | `st17 0x80102A44` | `func_80102A44` (retained) | func | m7-rul111h r1: spark packet; primitive identity unproven. Readable parameters/locals; [log](naming-log.md#m7-rul111h-r1). |
 | `st1b 0x8010C3EC` | `func_8010C3EC` (retained) | func | m7-rul111h r1: stage-change handler; owning actor identity unproven. Readable parameters/locals; [log](naming-log.md#m7-rul111h-r1). |
 | `st00 0x8010388C` | `func_8010388C` (retained) | func | m7-rul111h r1: step mover; owning actor identity unproven. Readable parameters/locals; [log](naming-log.md#m7-rul111h-r1). |
@@ -2779,3 +2783,6 @@ add rows of the table above here.
 | `st04 0x8010967C` | `func_8010967C` | func | kept (m7-remb5f r1, MATCHING): Allocates and links a companion, copies the parent pose and initializes its matrix. The actor kind and dispatch role are unidentified; function and shared field names stay. Locals: `parent`. |
 | `st05 0x80111CEC` | `func_80111CEC` | func | kept (m7-remb5f r1, MATCHING): Initializes the +0x328 object state from its near-object entry, places it on the ground and creates its companion. The object kind and motion table remain unidentified; function and shared field names stay. Locals: `companion`, `entry`. |
 | `st08 0x8010683C` | `func_8010683C` | func | kept (m7-remb5f r1, MATCHING): Initializes motion and sub-state fields, grounds the record and installs D_80113AE8. The actor kind and table identity remain unidentified; function, global and shared field names stay. Locals: `rec`, `ground_height`. |
+| `st09 0x80111218` | `Stg_turn_to_box_midpoint` | func | behaviour (m7-remh0 r1, MATCHING): chooses a box midpoint from the facing/player turn test, derives a twelve-frame yaw step, then turns and marks the sub-record complete. Locals `rec`, `turn_state`, `player`, `goal`; box tables and shared fields retain offset names. |
+| `st0d 0x8010390C` | `Stg_step_scene_animation` | func | behaviour (m7-remh0 r1, MATCHING): advances the animation script against the scene phase/tick, applies movement and yaw, and selects the next script. Locals `fixed_step`, `position_step`, `scene_tick` describe their values; actor identity, script tables and shared fields retain offset names. |
+| `st0f 0x80103A74` | `Stg_step_player_turn_sequence` | func | behaviour (m7-remh0 r1, MATCHING): turns toward the player, waits for the scene camera, turns back toward the saved sub-record yaw, and restores player flags. `pl` becomes `player`; `rec`, `sub`, `turn`, `phase` already describe their roles. Actor identity and shared fields retain offset names. |

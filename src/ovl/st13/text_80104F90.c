@@ -5561,7 +5561,7 @@ void func_8010EFD4(ObjHdr *header) {
     ((StgMove *)record)->fix2 = ((StgMove *)record)->fix;
     ((StgMove *)record)->rot2 = ((StgMove *)record)->rot;
     record->f15E = 0x4210;
-    record->pad75[0] = record->f74;
+    record->f75 = record->f74;
     STG_SET_BYTE_PAIR_HALF(record->sub.f2, record->sub.cnt, rand()); /* sh at +0x34A (8010F078): adjacent real bytes, one rand() evaluation */
     PS1_FN(StgFn, D_8011852C[record->f08])(record);
     effects = (StgFxTail *)((u8 *)record + 0x348); /* PS1-layout */
