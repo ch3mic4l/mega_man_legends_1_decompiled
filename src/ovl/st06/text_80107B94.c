@@ -1415,26 +1415,28 @@ typedef struct {
     u16 f1E;        /* 0x1E (StgRec f366) */
 } StgSubBox;
 PS1_LAYOUT(StgSubBox, 0x20);
-/* Idle-choice step: draws a kind-specific action and sets animation, motion and next state.
+/* Idle-choice step: draws a kind-specific action and sets its animation, motion and next state.
  * The home-box test gates one action; a fresh random draw selects the next pause.
- * Reads the pause table at the final lookup without holding its address across calls. */
-#ifdef NON_MATCHING
+ * The same function as st0a's func_80105D54 (identical asm: tools/families.py). */
 void func_8010A684(StgRec *enemy) {
     StgSubBox *box = (StgSubBox *)((u8 *)enemy + 0x348); /* PS1-layout */
     u8 *row; /* the action table for this kind of enemy */
     u8 *away; /* the table that decides whether a walk goes away from the player */
+    u8 *wait;
     s32 hx;
     s32 hz;
-    u16 dx; /* unsigned halfword distance, matching the asm compare */
+    u16 dx; /* u16: the box test is unsigned on the halfword (andi at the compare); widening dx changes 32 lines (552 -> 548 B), dz 22 */
     u16 dz;
-    u8 action; /* byte action, including the 0xFF sentinel */
+    u8 action; /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
 
     if (enemy->f02 == 0x2A) {
         row = D_8012509C;
         away = D_801250BC;
+        wait = D_801250CC; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
         row = D_8012508C;
         away = D_801250AC;
+        wait = D_801250CC;
     }
     action = row[rand() & 0xF];
     switch (action) {
@@ -1468,16 +1470,13 @@ void func_8010A684(StgRec *enemy) {
         box->f1E = 1;
         break;
     }
-    box->f8 = D_801250CC[rand() & 0xF];
+    box->f8 = wait[rand() & 0xF];
     if (action != 0xFF) {
         s32 next = enemy->state + 1;
 
         enemy->state = action + next;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010A684);
-#endif
 
 /* When func_8010BCB0(r, 0x40, 0x64) & 0xFF is nonzero it returns after either (f02 is 0x2A) f360
  * = the old state, f362 = (u8)fAC and state = 6, or (otherwise) state = 1. Else calls

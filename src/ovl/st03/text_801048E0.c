@@ -2562,24 +2562,26 @@ PS1_LAYOUT(StgSubBox, 0x20);
 
 /* Idle-choice step: draws a kind-specific action and sets its animation, motion and next state.
  * The home-box test gates one action; a fresh random draw selects the next pause.
- * FUNCTIONAL: reads the pause table at the final lookup without holding its address across calls. */
-#ifdef NON_MATCHING
+ * The same function as st0a's func_80105D54 (identical asm: tools/families.py). */
 void func_80108EC0(StgRec *enemy) {
     StgSubBox *box = (StgSubBox *)((u8 *)enemy + 0x348); /* PS1-layout */
     u8 *row; /* the action table for this kind of enemy */
     u8 *away; /* the table that decides whether a walk goes away from the player */
+    u8 *wait;
     s32 hx;
     s32 hz;
-    u16 dx; /* unsigned halfword distance, matching the asm compare */
+    u16 dx; /* u16: the box test is unsigned on the halfword (andi at the compare); widening dx changes 32 lines (552 -> 548 B), dz 22 */
     u16 dz;
-    u8 action; /* byte action, including the 0xFF sentinel */
+    u8 action; /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
 
     if (enemy->f02 == 0x2A) {
         row = D_80116FCC;
         away = D_80116FEC;
+        wait = D_80116FFC; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
         row = D_80116FBC;
         away = D_80116FDC;
+        wait = D_80116FFC;
     }
     action = row[rand() & 0xF];
     switch (action) {
@@ -2613,16 +2615,13 @@ void func_80108EC0(StgRec *enemy) {
         box->f1E = 1;
         break;
     }
-    box->f8 = D_80116FFC[rand() & 0xF];
+    box->f8 = wait[rand() & 0xF];
     if (action != 0xFF) {
         s32 next = enemy->state + 1;
 
         enemy->state = action + next;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80108EC0);
-#endif
 
 /* When func_8010A4EC(rec, 0x40, 0x64) (low byte) is nonzero: if f02 == 0x2A saves state in f360
  * and fAC in f362 and sets state = 6, else sets state = 1; returns either way. Otherwise calls

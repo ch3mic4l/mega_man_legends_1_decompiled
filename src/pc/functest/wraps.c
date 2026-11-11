@@ -2363,7 +2363,7 @@ s32 st05__func_8010FCC8(s32 a) {
 _Static_assert(FT_SAME_TYPE(__real_st05__Stg_player_in_front_box, st05__Stg_player_in_front_box), "st05 front-box signature");
 _Static_assert(FT_SAME_TYPE(__real_st05__func_8010FCC8, st05__func_8010FCC8), "st05 animation lookup signature");
 
-/* st03_func_80108EC0 (pool-B idle-choice family): the speed, walk-kind and idle-kind
+/* st03_func_8010885C (idle-choice families): the speed, walk-kind and idle-kind
  * helpers of each copy run for real; with the private hook set the call is also
  * reported with its arguments and the real result (c), and the hook's value is
  * returned. st05's idle-kind helper is the func_8010FCC8 double above. */
@@ -2385,7 +2385,6 @@ FtGenHook *ft_hook_idle_choice;
 FT_IDLE_SPEED(st03__func_8010A49C) FT_IDLE_KIND(FTG_IDLE_WALK, st03__func_8010A45C, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st03__func_8010A44C, s32)
 FT_IDLE_SPEED(st04__func_80104A74) FT_IDLE_KIND(FTG_IDLE_WALK, st04__func_80104A34, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st04__func_80104A24, s32)
 FT_IDLE_SPEED(st05__func_8010FD18) FT_IDLE_KIND(FTG_IDLE_WALK, st05__func_8010FCD8, u8)
-FT_IDLE_SPEED(st06__func_8010BC60) FT_IDLE_KIND(FTG_IDLE_WALK, st06__func_8010BC20, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st06__func_8010BC10, s32)
 FT_IDLE_SPEED(st08__func_801054AC) FT_IDLE_KIND(FTG_IDLE_WALK, st08__func_8010546C, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st08__func_8010545C, s32)
 FT_IDLE_SPEED(st0b__func_80109BB8) FT_IDLE_KIND(FTG_IDLE_WALK, st0b__func_80109B78, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st0b__func_80109B68, s32)
 

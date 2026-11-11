@@ -195,7 +195,7 @@ extern FtGenHook *ft_hook_st08_hit;
 /* st05_func_8010E244: private call boundaries, inactive outside its fixture. */
 extern FtGenHook *ft_hook_st05_countdown;
 enum { FTG_ST05_FRONT = 5301, FTG_ST05_ANIM };
-/* st03_func_80108EC0 family: private recording hook for the idle-choice helpers (c = real result). */
+/* st03_func_8010885C families: private recording hook for the idle-choice helpers (c = real result). */
 extern FtGenHook *ft_hook_idle_choice;
 enum { FTG_IDLE_SPEED = 108201, FTG_IDLE_WALK, FTG_IDLE_IDLE };
 /* st13_func_80102280: private typed call boundaries. */

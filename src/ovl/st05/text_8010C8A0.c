@@ -1288,26 +1288,28 @@ typedef struct {
 } StgSubBox;
 PS1_LAYOUT(StgSubBox, 0x20);
 extern u8 D_8013127C[], D_8013128C[], D_8013129C[], D_801312AC[], D_801312BC[]; /* 16-byte random rows */
-/* Idle-choice step: draws a kind-specific action and sets animation, motion and next state.
+/* Idle-choice step: draws a kind-specific action and sets its animation, motion and next state.
  * The home-box test gates one action; a fresh random draw selects the next pause.
- * Reads the pause table at the final lookup without holding its address across calls. */
-#ifdef NON_MATCHING
+ * The same function as st0a's func_80105D54 (identical asm: tools/families.py). */
 void func_8010E73C(StgRec *enemy) {
     StgSubBox *box = (StgSubBox *)((u8 *)enemy + 0x348); /* PS1-layout */
     u8 *row; /* the action table for this kind of enemy */
     u8 *away; /* the table that decides whether a walk goes away from the player */
+    u8 *wait;
     s32 hx;
     s32 hz;
-    u16 dx; /* unsigned halfword distance, matching the asm compare */
+    u16 dx; /* u16: the box test is unsigned on the halfword (andi at the compare); widening dx changes 32 lines (552 -> 548 B), dz 22 */
     u16 dz;
-    u8 action; /* byte action, including the 0xFF sentinel */
+    u8 action; /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
 
     if (enemy->f02 == 0x2A) {
         row = D_8013128C;
         away = D_801312AC;
+        wait = D_801312BC; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
         row = D_8013127C;
         away = D_8013129C;
+        wait = D_801312BC;
     }
     action = row[rand() & 0xF];
     switch (action) {
@@ -1341,16 +1343,13 @@ void func_8010E73C(StgRec *enemy) {
         box->f1E = 1;
         break;
     }
-    box->f8 = D_801312BC[rand() & 0xF];
+    box->f8 = wait[rand() & 0xF];
     if (action != 0xFF) {
         s32 next = enemy->state + 1;
 
         enemy->state = action + next;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010E73C);
-#endif
 
 /* When Stg_player_in_front_box(rec, 0x40, 0x64) & 0xFF is nonzero: f02 == 0x2A sets f360 = state, f362 = (u8)fAC,
  * state = 6; any other f02 sets state = 1; either way returns. Otherwise func_8002FEA4(rec, f44, 0, 0), then per
