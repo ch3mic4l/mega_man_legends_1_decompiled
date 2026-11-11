@@ -101,7 +101,7 @@ words. The harness compiles `gpu_soft.c` with probes (scratch, not committed); `
   and opaque, with its own E2-E5 and vertices, over a 15-bit texture whose texel at (u,v) is `u | v<<8`, so Redux's VRAM records the
   (u,v) it sampled at each pixel (157 + 20 + 9 + 12 batch scenes). The replay then gives each of those primitives Redux's (u,v)
   instead of its own and keeps everything else of gpu_soft (texel and CLUT fetch, modulation, blend, mask, dither). With the drawing
-  primitives alone: 25,810 → 760 px; adding the layers under them (a blended 2Eh/2Ah over a texel that was itself one off): 69;
+  primitives alone: 25,810 → 760 px; adding the layers under them (a blended 2Eh/2Ah over a texel that was itself one off): 70;
   adding the later textured primitives whose transparent texel (0000h) lets the pixel through on one side only: 24; with every
   textured primitive that visits the pixel: **0 on all 88**. Every renderer pixel is R9.
 - **The ">4-step" and 2Eh suspects** are R9: a texel one off in a 4-bit texture can be any other colour (up to 247 in a channel); the
