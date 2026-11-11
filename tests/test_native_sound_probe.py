@@ -18,7 +18,8 @@ def test_anchor_drift_fails_closed(tmp_path):
         p.instrument('static void render_frame(int16_t *out) {}',0,1,tmp_path/'parts')
 
 
-def test_actual_mix_capture_known_dry_wet_cd_and_main_gain(tmp_path):
+@pytest.mark.parametrize('voices', [False, True])
+def test_actual_mix_capture_known_dry_wet_cd_and_main_gain(tmp_path, voices):
     cc = shutil.which('cc')
     if not cc:
         pytest.skip('C compiler unavailable')
@@ -27,7 +28,7 @@ def test_actual_mix_capture_known_dry_wet_cd_and_main_gain(tmp_path):
     # This exercises the instrumentation's placement in the current mixer, including CD subtraction.
     begin = source.index('static void render_frame(int16_t *out) {')
     end = source.index('\n}\n',begin)+3
-    source = p.instrument(source,0,1,tmp_path/'parts')
+    source = p.instrument(source,0,1,tmp_path/'parts', tmp_path/'voices' if voices else None)
     begin = source.index('#define PROBE_START')
     end = source.index('\n}\n',source.index('static void render_frame(int16_t *out) {'))+3
     stub = r'''
@@ -47,6 +48,7 @@ static void pc_spu_reverb_frame(int l,int r,s32 *wet){wet[0]=l/2;wet[1]=r/2;}
 static s32 pc_spu_voice_step(int v,int16_t *o){o[0]=o[1]=v?1000:2000; return 32768;}
 static void pc_spu_voice_regs(int v,PcSpuVoice *p){(void)v;*p=(PcSpuVoice){0};}
 void __real_pc_spu_key_on(u32 mask){(void)mask;}
+void __real_pc_spu_key_off(u32 mask){(void)mask;}
 '''
     driver = r'''
 int main(void){
@@ -57,9 +59,16 @@ int main(void){
 }
 '''
     cfile,binary = tmp_path/'probe.c',tmp_path/'probe'
+    if voices:
+        driver = driver.replace('render_frame(out);', '__wrap_pc_spu_key_off(2);render_frame(out);')
     cfile.write_text(stub+source[begin:end]+driver)
     subprocess.run([cc,'-std=gnu17','-Wall','-Werror',str(cfile),'-o',str(binary)],check=True,capture_output=True,text=True)
     result = subprocess.run([binary],capture_output=True,text=True)
     assert result.returncode == 0, result.stderr
     assert struct.unpack('<8i',(tmp_path/'parts').read_bytes()) == (3000,1000,100,16384,3000,1000,-200,16384)
     assert 'sound-probe: complete samples=1' in result.stderr
+    if voices:
+        assert struct.unpack('<8i', (tmp_path/'voices').read_bytes()) == (32768,2000,2000,2000,32768,1000,1000,1000)
+        assert 'native-off: sample=0 voice=1' in result.stderr
+    else:
+        assert not (tmp_path/'voices').exists()

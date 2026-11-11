@@ -130,10 +130,12 @@ def test_tap_requires_finalized_clock_matched_pcm(tmp_path):
 def test_tap_publish_and_environment_isolation(world, monkeypatch):
     monkeypatch.setenv("MML_REDUX_SPU_WAV", "/outside.wav")
     monkeypatch.setenv("MML_REDUX_SPU_PARTS", "/outside.parts")
+    monkeypatch.setenv("MML_REDUX_SPU_VOICES", "/outside.voices")
     calls = fake_run(monkeypatch)
     assert play.main(["--headless"]) == 0
     assert "MML_REDUX_SPU_WAV" not in calls[0][2]
     assert "MML_REDUX_SPU_PARTS" not in calls[0][2]
+    assert "MML_REDUX_SPU_VOICES" not in calls[0][2]
     assert calls[0][2]["SDL_AUDIODRIVER"] == "dummy"
 
     def run(cmd, cwd, env, **kw):
@@ -162,6 +164,29 @@ def test_failed_tap_preserves_previous_capture(world, monkeypatch):
     fake_run(monkeypatch)
     assert play.main(["--headless", "--spu-wav", "build/pc/tap.wav"]) == 2
     assert destination.read_bytes() == b"previous result"
+
+
+@pytest.mark.parametrize('extra', [[], ['--spu-wav','build/pc/voices'],
+                                  ['--spu-wav','build/pc/out.wav','--spu-parts','build/pc/voices']])
+def test_voice_path_must_have_wav_and_be_distinct(world, monkeypatch, extra):
+    calls = fake_run(monkeypatch)
+    assert play.main(['--headless','--spu-voices','build/pc/voices',*extra]) == 2
+    assert not calls
+
+
+def test_truncated_voice_capture_preserves_previous_wav(world, monkeypatch):
+    destination = world/'build/pc/tap.wav'
+    destination.write_bytes(b'old result')
+    def run(cmd,cwd,env,**kw):
+        assert env['MML_REDUX_SPU_VOICES'] == str(cwd/'spu.voices')
+        text = tap_fixture(cwd/'spu.wav')
+        (cwd/'spu.voices').write_bytes(bytes(384))
+        kw['log'].write_text(text+'r4-play: jingle-key frame=320 mask=7\nr4-play: PASS frames=1200 game_seconds=20.000\n')
+        return SimpleNamespace(returncode=0,timed_out=False,exception=None,seconds=1,bios='test')
+    monkeypatch.setattr(play.smoke,'run_group',run)
+    assert play.main(['--headless','--spu-wav','build/pc/tap.wav','--spu-voices','build/pc/voices']) == 2
+    assert destination.read_bytes() == b'old result'
+    assert not (world/'build/pc/voices').exists()
 
 
 def test_tap_cd_counters_and_door_xa_require_consumed_frames(tmp_path):

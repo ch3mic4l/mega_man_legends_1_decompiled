@@ -39,7 +39,8 @@ struct impl {
  uint8_t spuBuffer[1024] = {};
  int16_t *pS = nullptr;
  int iCycle = 0, gauss_ptr = 0, gauss_window[8] = {};
- FILE *m_capture = nullptr, *m_captureParts = nullptr;
+ FILE *m_capture = nullptr, *m_captureParts = nullptr, *m_captureVoices = nullptr;
+ int32_t m_captureVoice[24][4] = {};
  int m_captureDry[2] = {};
  uint64_t m_captureCycle = 0;
  uint32_t m_captureFrames = 0;
@@ -62,6 +63,11 @@ int main(int argc, char **argv) {
     spu.regArea[0xc0] = spu.regArea[0xc1] = 0x2000; // half main gain
     spu.regArea[0xd8] = spu.regArea[0xd9] = 0x4000; // half CD gain
     spu.beginCapture();
+    spu.m_captureVoice[23][0] = 32767;
+    spu.m_captureVoice[23][1] = -12345;
+    spu.m_captureVoice[23][2] = 678;
+    spu.m_captureVoice[23][3] = -90;
+    spu.captureKey(0xd8e, 0x180); // voice 23 off only when voice capture is enabled
     cpu.m_regs.cycle = 767;
     spu.syncCapture(); // no sample due
     cpu.m_regs.cycle = 768;
@@ -127,6 +133,18 @@ def test_known_mix_gain_saturation_clock_and_header(harness, tmp_path):
         assert struct.unpack("<8h", wav.readframes(4)) == (0, 0, 5500, -6000, 16383, -16384, 0, -1)
     assert path.stat().st_size == 60
     assert "complete frames=4 rate=44100 cycle=3072 cd_frames=1 cd_used=1 cd_max_depth=1" in result.stderr
+
+
+def test_voice_records_and_key_off_are_opt_in(harness, tmp_path):
+    voices = tmp_path / 'voices'
+    result = subprocess.run([harness], env=dict(os.environ, MML_REDUX_SPU_WAV=str(tmp_path/'out.wav'),
+                            MML_REDUX_SPU_VOICES=str(voices)), capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    values = struct.unpack('<384i', voices.read_bytes())
+    assert values[92:96] == (32767, -12345, 678, -90)
+    assert values[:92] == (0,)*92
+    assert result.stderr.count('spu-off:') == 1
+    assert 'spu-off: sample=0 voice=23' in result.stderr
 
 
 @pytest.mark.parametrize("mode,reason", [("sweep", "main-volume sweep"), ("cdreverb", "CD reverb")])

@@ -81,6 +81,7 @@ def main(argv=None):
     ap.add_argument("--log", default="build/pc/r4-state/playback.log")
     ap.add_argument("--spu-wav", help="patched Redux sample-clock PCM, a plain file under build/; requires --headless")
     ap.add_argument("--spu-parts", help="optional raw s32 component sidecar under build/; requires --spu-wav")
+    ap.add_argument("--spu-voices", help="optional 24 x (env, raw, dry L, dry R) s32 per frame; requires --spu-wav")
     args = ap.parse_args(argv)
     try:
         if not 1200 <= args.frames <= 16000 or not math.isfinite(args.timeout) or args.timeout <= 0:
@@ -91,6 +92,9 @@ def main(argv=None):
         log = libsnd.checked_destination(ROOT / args.log, "--log")
         wav = libsnd.checked_destination(ROOT / args.spu_wav, "--spu-wav") if args.spu_wav else None
         parts = libsnd.checked_destination(ROOT / args.spu_parts, "--spu-parts") if args.spu_parts else None
+        voices = libsnd.checked_destination(ROOT / args.spu_voices, "--spu-voices") if args.spu_voices else None
+        if voices and (not wav or voices in (wav, parts, state, log)):
+            raise libsnd.SetupError("--spu-voices needs --spu-wav and a distinct output")
         if parts and (not wav or parts == wav or parts in (state, log)):
             raise libsnd.SetupError("--spu-parts needs --spu-wav and a distinct output")
         if wav and not args.headless:
@@ -103,6 +107,8 @@ def main(argv=None):
                 raise libsnd.SetupError(f"missing input: {path}")
         if log in (state, cue, bios, libsnd.REDUX, script):
             raise libsnd.SetupError("--log must differ from the playback inputs")
+        if voices in (cue, bios, libsnd.REDUX, script):
+            raise libsnd.SetupError("--spu-voices must differ from playback inputs")
         if wav in (state, cue, bios, libsnd.REDUX, script, log):
             raise libsnd.SetupError("--spu-wav must differ from inputs and --log")
         parent = libsnd.under_build(ROOT / "build/pc/r4-state", "scratch directory")
@@ -124,6 +130,9 @@ def main(argv=None):
                        MML_R4_VERIFY_XA="1" if args.headless and args.part == "door-xa" else "0")
             env.pop("MML_REDUX_SPU_WAV", None)
             env.pop("MML_REDUX_SPU_PARTS", None)
+            env.pop("MML_REDUX_SPU_VOICES", None)
+            if voices:
+                env["MML_REDUX_SPU_VOICES"] = str(work / "spu.voices")
             if parts:
                 env["MML_REDUX_SPU_PARTS"] = str(work / "spu.parts")
             if args.headless:
@@ -143,10 +152,17 @@ def main(argv=None):
                 marker = {"jingle": "jingle-key", "door-xa": "xa-sector", "bgm": "bgm-key"}[args.part]
                 if f"r4-play: {marker} " not in text:
                     raise libsnd.SetupError("playback lacks sound evidence; WAV not published (see --log)")
+                if voices:
+                    with wave.open(str(work / "spu.wav"), "rb") as captured:
+                        if (work / "spu.voices").stat().st_size != captured.getnframes() * 384:
+                            raise libsnd.SetupError("SPU voice count differs from WAV")
                 if parts:
                     with wave.open(str(work / "spu.wav"), "rb") as captured:
                         if (work / "spu.parts").stat().st_size != captured.getnframes() * 32:
                             raise libsnd.SetupError("SPU component count differs from WAV")
+                if voices:
+                    publish_wav(work / "spu.voices", voices)
+                if parts:
                     publish_wav(work / "spu.parts", parts)
                 publish_wav(work / "spu.wav", wav)
                 libsnd.write_output(log, text + metadata + "\n", "--log")
