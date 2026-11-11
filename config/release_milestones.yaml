@@ -1499,7 +1499,7 @@ milestones:
   frames: 9132
   evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2)
   press_file: config/pc_play_seg_lake_workshop.press
-  input_sha256: 083c4de3815c81c0b10e76932ee4128f7bcdae87c259424ecaf09af08be299e8
+  input_sha256: e3092c6f820e2f8de1baab88b9d4eb3dfee3fa844de307926947e41f6be307af
   checks:
   - pass: 5400
     facts:
