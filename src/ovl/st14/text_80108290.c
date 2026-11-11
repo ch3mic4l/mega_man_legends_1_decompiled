@@ -1071,10 +1071,9 @@ void func_80109F90(StgRec *h) {
     r->f56 = (u16)r->f56 & 0xFFF;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010A02C(StgRec *rec) {
-    u8 *sub = (u8 *)rec + 0x348; /* PS1-layout */
+    StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a1,s0,0x348)
+                                                           * and reads f382 through it (lh a3,0x3A(a1)) on the last path, with no call between */
 
     if (rec->f03 == 2 && (*(u32 *)((u8 *)rec + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
         if (rec->padCB[0] < 0xB4U) {
@@ -1089,12 +1088,9 @@ void func_8010A02C(StgRec *rec) {
         rec->fCA &= 0x7F;
         return;
     }
-    rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, *(s16 *)(sub + 0x3A) /* PS1-layout */)) & 0xFFF);
+    rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, tail->u38.h.f382)) & 0xFFF);
     func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010A02C);
-#endif
 
 extern u32 D_80115B84[];
 /* An object-loop step: runs the record's per-state handler D_80115B84[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is

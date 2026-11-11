@@ -865,7 +865,6 @@ static const struct {
     {"st0e_Stg_actor_reaction_begin", functest_st0e_Stg_actor_reaction_begin},
     {"st0e_func_8010645C", functest_st0e_func_8010645C},
     {"st1a_func_8010DDAC", functest_st1a_func_8010DDAC},
-    {"st0e_func_80103710", functest_st0e_func_80103710},
     {"st0e_func_80106380", functest_st0e_func_80106380},
     {"st0e_func_8010B6D0", functest_st0e_func_8010B6D0},
     {"st1e_func_80101AF0", functest_st1e_func_80101AF0},
