@@ -163,6 +163,9 @@ from a card on both backends ("Continue after GAME OVER" below).
    both under `--cd-timing off` and byte-identical to p9pics1's and gpunear1's, give three gate moments: `boss-dark-left`
    (`cd:11+422`), `flight-brown` (`cd:15+3537`) and `flight-cockpit` (`cd:15+3587`), all MATCH (16 moments, 16 match). The tree and
    scene-2 moments are not in the gate yet: their town card came from an uncommitted 2,110-press route (`docs/pc-p9.md`).
+   *m7-cardframe2:* the route is `config/pc_play_town.press` (CD-relative; its card is made under `off`), the walk to the tree
+   `config/pc_frame_tree.press` (a card's `run_press_file`): `tree-green` (`cd:11+1774`) MATCH, 17 moments, 17 match. Scene 2
+   stays out: under `cpu` the PC's player jumps one pass after Redux's at pass 6020 (input phase; `docs/pc-p9.md`).
 5. **P5, solved by m7-p5wall1: the barrier in area 2 is the game's gate.** The "garbage texel" wall at z 14592 is drawn by
    the placed-model pool `D_800BF118` (32 slots of 0x50 B; `func_80029B94` -> `Model_draw_placed` -> `func_8002A6E8`, found with
    a gdb watchpoint on the packet words): additive (abr 1) quads from texture page (640, 256) 4 bpp with CLUT (0, 502), whose texels
