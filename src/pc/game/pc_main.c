@@ -1,7 +1,7 @@
 /* The PC game program's entry point (docs/pc-port.md, "Closure" and "pc_game start-up"; M7 tasks 8 and 10).
  *
- *     pc_game [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]
- *             [--window [--scale N] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
+ *     pc_game [--play [--headless]] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]
+ *             [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
  *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]
  *             [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]]
@@ -10,7 +10,10 @@
  *             [--state-at MOMENT STATE SUB]
  *             [--support-at MOMENT] [--audio-wav FILE] [--no-audio]
  *
- * What the PS1's boot does before the game's own code, done here by C: the disc image (--cue or --chd; default disks/us/MML.cue, else disks/us/MEGAMAN_LEGENDS.chd)
+ * No arguments, or --play with other options, loads user settings and opens a window (docs/playing.md). --play --headless keeps
+ * the player's disc and card paths for bounded checks. Existing flag-only invocations keep their developer defaults and do not read config.
+ *
+ * What the PS1's boot does before the game's own code, done here by C: the disc image (--cue or --chd; developer default disks/us/MML.cue, else disks/us/MEGAMAN_LEGENDS.chd)
  * is opened read-only through the CD layer, ROCK_NEO.EXE is found through ISO 9660 and read through the libcd HLE (src/pc/cd/cd_exe.c,
  * which `pc_cdcheck` shares), its SHA-1 is compared with --exe-sha1 (the runner passes config/disc.us.yaml's), the text segment is
  * loaded into ps1ram at the header's address and the bss range cleared, and the loaded image is checked against the file. Then the R4
@@ -154,6 +157,8 @@
 #include "support_at.h"
 #include "../psyq/libsnd_seq.h"
 #include "wav_out.h"
+#include "user_config.h"
+#include "video.h"
 
 #include <limits.h>
 #include <stdio.h>
@@ -201,8 +206,8 @@ static void close_audio(void) {
 
 static int usage(const char *why) {
     fprintf(stderr, "pc_game: setup error: %s\n", why);
-    fprintf(stderr, "usage: pc_game [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
-                    "                [--window [--scale N] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
+    fprintf(stderr, "usage: pc_game [--play [--headless]] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
+                    "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
@@ -577,13 +582,22 @@ int main(int argc, char **argv) {
     u32 audio_target = 0;           /* --audio-latency MS as frames, 0 = the default (audio.h) */
     PcExeLoad exe;
     PcFrontendOptions fe_opts;
+    PcUserPaths user_paths;
+    PcUserConfig user_config;
+    int player = argc == 1, headless = 0;
 
     CardOpt card[2] = {{NULL, 0, 0}, {NULL, 0, 0}};
 
     pc_frontend_options_init(&fe_opts);
 
     for (i = 1; i < argc; i++) {
-        if ((strcmp(argv[i], "--cue") == 0 || strcmp(argv[i], "--chd") == 0) && i + 1 < argc) {
+        if (strcmp(argv[i], "--play") == 0) {
+            player = 1;
+        } else if (strcmp(argv[i], "--headless") == 0) {
+            headless = 1;
+        } else if (strcmp(argv[i], "--fullscreen") == 0) {
+            fe_opts.fullscreen = 1;
+        } else if ((strcmp(argv[i], "--cue") == 0 || strcmp(argv[i], "--chd") == 0) && i + 1 < argc) {
             if (disc_option) {
                 return usage("give only one --cue or --chd");
             }
@@ -883,6 +897,43 @@ int main(int argc, char **argv) {
             return usage("--gpu-lead needs --dump-gpu-at");
         }
     }
+    if (headless && (!player || fe_opts.window)) {
+        return usage("--headless needs --play and excludes --window");
+    }
+    if (player) {
+        if (pc_user_paths(&user_paths, err, sizeof(err)) != 0 ||
+            pc_user_config_load(user_paths.config, &user_config, err, sizeof(err)) != 0) {
+            return setup_error("player settings", err);
+        }
+        fe_opts.window = !headless;
+        if (!headless) {
+            if (fe_opts.scale == 0) fe_opts.scale = user_config.scale;
+            fe_opts.fullscreen |= user_config.fullscreen;
+            if (audio_target == 0 && !no_audio) audio_target = (u32)(user_config.audio_latency * 441u / 10u);
+        }
+        for (i = 0; i < PC_USER_BUTTONS; i++) {
+            if (user_config.keyboard[i][0] != 0 && pc_video_bind(0, (u16)(1u << i), user_config.keyboard[i]) != 0) {
+                fprintf(stderr, "pc_game: config %s: invalid keyboard.%s; using default\n", user_paths.config, pc_user_button_name(i));
+            }
+            if (user_config.gamepad[i][0] != 0 && pc_video_bind(1, (u16)(1u << i), user_config.gamepad[i]) != 0) {
+                fprintf(stderr, "pc_game: config %s: invalid gamepad.%s; using default\n", user_paths.config, pc_user_button_name(i));
+            }
+        }
+        if (!disc_option) {
+            if (user_config.disc[0] == 0) {
+                fprintf(stderr, "pc_game: Choose your own disc with disc=/absolute/path/to/disc.chd (or disc.cue) in %s, "
+                                "or run pc_game --play --chd FILE or --play --cue FILE. See docs/playing.md.\n", user_paths.config);
+                return 2;
+            }
+            cue = user_config.disc;
+        }
+        if (nsaves == 0 && !card[0].none && card[0].path == NULL) {
+            card[0].path = user_paths.card1;
+        }
+    }
+    if (fe_opts.fullscreen && !fe_opts.window) {
+        return usage("--fullscreen needs a window");
+    }
     if (fe_opts.scale != 0 && !fe_opts.window) {
         return usage("--scale needs --window");
     }
@@ -901,7 +952,7 @@ int main(int argc, char **argv) {
     if (fe_opts.exit_after_dumps && (fe_opts.ndumps == 0 || fe_opts.window || ramhash_file != NULL)) {
         return usage("--exit-after-dumps needs --dump-frame or --dump-at, and neither --window nor --ramhash");
     }
-    if (!disc_option) {
+    if (!disc_option && !player) {
         FILE *default_cue = fopen(DEFAULT_CUE, "rb");
         if (default_cue != NULL) {
             fclose(default_cue);
