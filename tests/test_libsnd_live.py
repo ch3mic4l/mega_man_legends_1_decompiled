@@ -181,14 +181,16 @@ def test_the_score_timetable_follows_the_delays_and_the_loop():
 
 
 def bgm_world(tmp_path, monkeypatch, *, late_keys=0, live_voices=None, pause_extra=False, reopen_args=None, markers=None, marker_shift=0,
-              extra_marker=None, stop_args=None, se_live=None, redux_first_late=False, bind=True, acks=()):
+              extra_marker=None, stop_args=None, se_live=None, redux_first_late=False, bind=True, acks=(), offs=None, se_records=True):
     """A synthetic R5: pass p at Redux frame 2p (live 2p + 10), the score (bgm_score) opened and played at pass 10 and 150, its key ons
     on both sides at the timetable's tick + 1 (the voices of NOTES; `live_voices` {(play, tick, note): voice} moves live ones;
     `late_keys` moves the live key ons after play 1's first loop end; `redux_first_late` keys Redux's first chord a frame later, rule T),
     the live `snd rewind` markers at the loop ends (`markers` the play-1 loop ends that get one, `marker_shift` moves only marker 1,
     `extra_marker` adds one at that score tick), the pause screen (press 12 down at pass 60, press 13 up at pass 80) with an
-    SsUtKeyOffV and an SE (SpuSetKeyOnWithAttr; `se_live` changes the live key on's fields), and the stop at pass 120 (`stop_args`: the
-    live stop's) with a bank reload. Redux's presses are bound into the JSON (`bind`) or left to frame.log alone."""
+    SsUtKeyOffV and an SE (SpuSetKeyOnWithAttr; `se_live` changes the live key on's fields, `se_records=False` drops its voice record
+    on both sides), and the stop at pass 120 (`stop_args`: the live stop's) with a bank reload. `offs` {(play, tick): voice mask} keys
+    those voices off on both sides in that tick, before its key ons. Redux's presses are bound into the JSON (`bind`) or left to
+    frame.log alone."""
     monkeypatch.setattr(live, "score_bytes", lambda args: bgm_score())
     ack = tmp_path / "voices.yaml"
     ack.write_text("".join(f"- play {p} tick {t} redux {r} live {lv}\n" for p, t, r, lv in acks))
@@ -214,8 +216,8 @@ def bgm_world(tmp_path, monkeypatch, *, late_keys=0, live_voices=None, pause_ext
         r_calls.append({"seq": seq[0], "frame": f, "from": "lib", "fn": "SpuSetKey", "args": [on, mask, 0, 0], "ra": ra, "v0": 0})
         return seq[0]
 
-    def score_tick(f, notes):
-        lib_key(f, lc.SEP_RA_TICK_OFF, 0, 0)
+    def score_tick(f, notes, off=0):
+        lib_key(f, lc.SEP_RA_TICK_OFF, 0, off)
         inner = lib_key(f, lc.SEP_RA_TICK_ON, 1, sum(1 << NOTES[n][0] for n in notes))
         keys.append({"frame": f, "inner": inner, "mask": sum(1 << NOTES[n][0] for n in notes), "on": True, "pc": 0})
         for n in notes:
@@ -223,8 +225,10 @@ def bgm_world(tmp_path, monkeypatch, *, late_keys=0, live_voices=None, pause_ext
             voices.append({"frame": f, "voice": v, "addr": addr, "pitch": pitch, "adsr1": 0x80FF, "adsr2": 0x1FC0, "vl": 0, "vr": 0,
                            "key": len(keys) - 1})
 
-    def live_tick(lf, play, t, notes):
+    def live_tick(lf, play, t, notes, off=0):
         vs = {n: live_voices.get((play, t, n), NOTES[n][0]) for n in notes}
+        if off:
+            l_lines.append((lf, f"pc_game: snd key vblank={lf} tick={lf - 1} in=1 off mask=0x{off:06x}"))
         l_lines.append((lf, f"pc_game: snd key vblank={lf} tick={lf - 1} in=1 on mask=0x{sum(1 << v for v in vs.values()):06x}"))
         for n in notes:
             _, addr, pitch = NOTES[n]
@@ -243,12 +247,15 @@ def bgm_world(tmp_path, monkeypatch, *, late_keys=0, live_voices=None, pause_ext
             call(p, "SpuSetKeyOnWithAttr", (0x801FF000,), largs=(1 << 20, 0x60093))
             inner = lib_key(2 * p, lc.SEP_RA_SE_ON, 1, 1 << SE_REC["voice"])
             keys.append({"frame": 2 * p, "inner": inner, "mask": 1 << SE_REC["voice"], "on": True, "pc": 0})
-            voices.append(dict(SE_REC, frame=2 * p, key=len(keys) - 1))
+            if se_records:
+                voices.append(dict(SE_REC, frame=2 * p, key=len(keys) - 1))
             lr = dict(SE_REC, **(se_live or {}))
             lf = 2 * p + LIVE_SHIFT
             l_lines.append((lf, f"pc_game: snd key vblank={lf} tick={lf} in=0 on mask=0x{1 << lr['voice']:06x}"))
-            l_lines.append((lf, f"pc_game: snd voice vblank={lf} tick={lf} v={lr['voice']} start=0x{lr['addr']:x} pitch=0x{lr['pitch']:04x} "
-                                f"adsr1=0x{lr['adsr1']:04x} adsr2=0x{lr['adsr2']:04x} vl=0x{lr['vl']:04x} vr=0x{lr['vr']:04x}"))
+            if se_records:
+                l_lines.append((lf, f"pc_game: snd voice vblank={lf} tick={lf} v={lr['voice']} start=0x{lr['addr']:x} "
+                                    f"pitch=0x{lr['pitch']:04x} adsr1=0x{lr['adsr1']:04x} adsr2=0x{lr['adsr2']:04x} vl=0x{lr['vl']:04x} "
+                                    f"vr=0x{lr['vr']:04x}"))
         if p == 120:
             call(p, "_SsSndPlay_8007013c", (0, 0), largs=stop_args)
             call(p, "SsVabClose", (0,))
@@ -266,8 +273,9 @@ def bgm_world(tmp_path, monkeypatch, *, late_keys=0, live_voices=None, pause_ext
             for t, notes in ticks:
                 if t + 1 > end:
                     continue
-                score_tick(base + t + 1 + (1 if redux_first_late and first else 0), notes)
-                live_tick(base + t + 1 + LIVE_SHIFT + (late_keys if play == 1 and t > 76 else 0), play, t, notes)
+                off = (offs or {}).get((play, t), 0)
+                score_tick(base + t + 1 + (1 if redux_first_late and first else 0), notes, off)
+                live_tick(base + t + 1 + LIVE_SHIFT + (late_keys if play == 1 and t > 76 else 0), play, t, notes, off)
                 first = False
             for k, t in enumerate(x for x in (76, 146, 216) if x + 1 <= end):
                 if play == 1 and markers is not None and t not in markers:
@@ -342,6 +350,19 @@ def test_bgm_a_missing_or_extra_marker_fails(tmp_path, capsys, monkeypatch):
     assert "missing: no live marker" in out
     rc, out = bgm_run(tmp_path, capsys, monkeypatch, extra_marker=100)
     assert rc == 1 and "live rewind 9 at score tick 100 has no loop end on Redux" in last(out)
+    # m7-sndbgm1 r2 review, P1: a marker between the first stop (live vblank 250) and the reopen (310), outside every compared
+    # window: r2 dropped it and passed with 4 of 4 rewinds
+    lp, jp = bgm_world(tmp_path, monkeypatch)
+    lp.write_text(lp.read_text() + "pc_game: snd rewind vblank=280 tick=280 acc=0 seq=0 n=4\n")
+    assert live.main(["--bgm", str(lp), str(jp)]) == 1
+    out = capsys.readouterr().out
+    assert "1 live rewind marker(s) not on any play's compared loop ends (first: marker 4 at vblank 281)" in last(out)
+    assert "live rewind marker 4 (tick 280, vblank 281, access 0 sequence 0): outside every live play of the score (play 1 30..250, " \
+           "play 2 310..410)" in out
+    # one before the first open fails the same way
+    lp, jp = bgm_world(tmp_path, monkeypatch)
+    lp.write_text("pc_game: snd rewind vblank=5 tick=5 acc=0 seq=0 n=7\n" + lp.read_text())
+    assert live.main(["--bgm", str(lp), str(jp)]) == 1 and "(first: marker 7 at vblank 6)" in last(capsys.readouterr().out)
 
 
 def test_bgm_key_ons_off_the_timetable_fail(tmp_path, capsys, monkeypatch):
@@ -380,6 +401,33 @@ def test_bgm_a_listed_same_state_difference_passes_and_a_stale_line_fails(tmp_pa
     assert rc == 1 and "1 group(s) of" in last(out) and "did not occur (first: play 1 tick 10)" in last(out)
 
 
+def test_bgm_a_swapped_chord_after_an_acknowledged_difference_fails(tmp_path, capsys, monkeypatch):
+    # m7-sndbgm1 r2 review, P1: the listed difference (note 60 of tick 4 on live voice 5) leaves voices 0 and 5 differing; the chord
+    # of tick 10 then swapped on voices 1 and 2 touches neither: r2 called it rule B's cascade and passed
+    moved = {(1, 4, 60): 5}
+    rc, out = bgm_run(tmp_path, capsys, monkeypatch, live_voices=moved, acks=((1, 4, "0", "5"),))
+    assert rc == 0, out                                       # the listed difference alone passes
+    rc, out = bgm_run(tmp_path, capsys, monkeypatch, live_voices={**moved, (1, 10, 61): 2, (1, 10, 62): 1}, acks=((1, 4, "0", "5"),))
+    assert rc == 1 and "1 voice difference(s) on voices the earlier difference does not reach, not in" in last(out)
+    assert "not listed: play 1 tick    +10" in out and "(moves R1/L2, R2/L1 touch no voice whose state differed)" in out
+    # a move that does touch the differing voices is the cascade: note 60 of tick 40 on voice 5 too (voice 5 differed)
+    rc, out = bgm_run(tmp_path, capsys, monkeypatch, live_voices={**moved, (1, 40, 60): 5}, acks=((1, 4, "0", "5"),))
+    assert rc == 0, out
+    assert "from a state left different on the voices it left different: 1 (B)" in out
+
+
+def test_bgm_a_key_off_ends_a_difference_so_the_next_one_is_its_own(tmp_path, capsys, monkeypatch):
+    # the listed swap of tick 10 leaves voices 1 and 2 holding other notes; both sides key them off in tick 80, so before that tick's
+    # chord every voice is in the same state again: the same swap there is its own cause (r2 kept the old notes and called it B)
+    swap = {(1, 10, 61): 2, (1, 10, 62): 1, (1, 80, 61): 2, (1, 80, 62): 1}
+    rc, out = bgm_run(tmp_path, capsys, monkeypatch, live_voices=swap, acks=((1, 10, "1,2", "2,1"),), offs={(1, 80): 0b110})
+    assert rc == 1 and "1 voice difference(s) from the same state not in" in last(out)
+    assert "not listed: play 1 tick    +80" in out
+    rc, out = bgm_run(tmp_path, capsys, monkeypatch, live_voices=swap, acks=((1, 10, "1,2", "2,1"), (1, 80, "1,2", "2,1")),
+                      offs={(1, 80): 0b110})
+    assert rc == 0, out
+
+
 def test_bgm_a_key_on_without_its_voice_record_fails(tmp_path, capsys, monkeypatch):
     lp, jp = bgm_world(tmp_path, monkeypatch)
     lines = lp.read_text().splitlines()
@@ -409,6 +457,17 @@ def test_bgm_another_pause_se_with_the_same_call_order_fails(tmp_path, capsys, m
     assert rc == 1 and "the pause screen's calls differ" in last(out)
     assert "SpuSetKeyOnWithAttr      Redux     1 live     1\n" in out          # the same calls, the same order: only the key on differs
     assert "<- differs" in next(ln for ln in out.splitlines() if ln.strip().startswith("SE key on:"))
+
+
+def test_bgm_a_pause_se_without_its_voice_records_on_both_sides_fails(tmp_path, capsys, monkeypatch):
+    # m7-sndbgm1 r2 review, P1: the call order and both masks intact, the keyed voice's record gone on both sides: r2 compared
+    # `mask 0x100000 []` with itself and passed
+    rc, out = bgm_run(tmp_path, capsys, monkeypatch, se_records=False)
+    assert rc == 1, out
+    assert "SE key on: Redux mask 0x100000 [], live mask 0x100000 []" in out
+    assert "Redux SE key on mask 0x100000: voice records for no voice, not one for each voice of the mask" in out
+    assert ("1 Redux pause SE key on(s) without a voice record for each voice of the mask; 1 live pause SE key on(s) without a voice "
+            "record for each voice of the mask") in last(out)
 
 
 def test_bgm_a_pause_call_more_fails(tmp_path, capsys, monkeypatch):

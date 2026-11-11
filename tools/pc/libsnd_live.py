@@ -58,11 +58,13 @@ RULES = {
          "then the older key on, then the lower index, docs/sound-d9-alloc.md; a live one left is a tie reached at another "
          "render phase)",
     "B": "another choice among free or releasing voices on the run's own release state, after an earlier different "
-         "choice (no rule of its own: it follows rule A)",
+         "choice and on the voices it left different (no rule of its own: it follows rule A; --bgm: a move that touches no voice "
+         "whose state differed is not B)",
     "R": "a pitch one step apart on the same sample (the floored step table; resolved in m7-sndalloc2-r1)",
     "L": "bank transfer pacing: a SsVabTransBodyPartly/SsVabTransCompleted pair at another frame, same totals",
-    "E": "--bgm: a voice difference from the same state that config/pc_libsnd_bgm_voices.yaml lists exactly (docs/sound-d9-alloc.md, "
-         "\"R5 and S21\": Redux's ENVX ignores a code-1 sample end, group 9's class)",
+    "E": "--bgm: a voice difference of its own cause (from the same state, or on voices an earlier difference does not reach) "
+         "that config/pc_libsnd_bgm_voices.yaml lists exactly (docs/sound-d9-alloc.md, \"R5 and S21\": Redux's ENVX ignores a "
+         "code-1 sample end, group 9's class)",
 }
 
 
@@ -217,7 +219,7 @@ REWIND = re.compile(r"snd rewind vblank=(\d+) tick=(\d+) acc=(\d+) seq=(\d+) n=(
 PRESS = re.compile(r"press (\d+) (\S+) (\S+) (down|up) at pass=(\d+) cd=(\d+) since=(\d+) vblank=(\d+)")
 IDENTITY = ("addr", "pitch", "adsr1", "adsr2")     # a key-on's note: its sample start, pitch and envelope (the voice it got aside)
 SE_REGS = ("voice", "addr", "pitch", "adsr1", "adsr2", "vl", "vr")
-VOICE_ACK = "config/pc_libsnd_bgm_voices.yaml"     # the same-state voice differences of R5 kept on purpose (rule E), exact
+VOICE_ACK = "config/pc_libsnd_bgm_voices.yaml"     # the own-cause voice differences of R5 kept on purpose (rule E), exact
 
 
 def read_extras(path):
@@ -384,7 +386,7 @@ def phase(frames, ticks, end, late_first_ok):
 
 
 def match_rewinds(expected, marks):
-    """Each expected loop end (score ticks) against the live markers [(score tick, n, acc, seq)], one to one: equal ticks first, the
+    """Each expected loop end (score ticks) against the live markers [(score tick, n, acc, seq, index)], one to one: equal ticks first, the
     rest paired in order (displaced), what is left over missing or extra. Returns [(expected or None, mark or None)]."""
     left = sorted(marks)
     out = []
@@ -419,19 +421,70 @@ def identity(v):
     return tuple(v[k] for k in IDENTITY)
 
 
-def bgm_groups(rside, lside, rt, lt):
+def allocator_states(ticks, c):
+    """A side's voice states, advanced one score tick at a time: step(s) applies the key offs of every tick up to score tick s (a
+    tick's frame minus the side's phase c; a key off before the key on of its tick) and returns the state map, which the caller
+    updates with the group's key ons. A voice keyed on holds ("on", note identity, score tick); a key off turns it into ("rel",
+    envelope (ADSR), key-on tick, key-off tick): its note no longer counts, the release it follows does (the allocator weighs it)."""
+    st, todo = {}, sorted(ticks)
+
+    def step(s):
+        while todo and todo[0][0] - c <= s:
+            f, offm, _ = todo.pop(0)
+            for v in range(15):
+                if offm >> v & 1 and st.get(v, ("free",))[0] == "on":
+                    _, ident, s_on = st[v]
+                    st[v] = ("rel", ident[2:], s_on, f - c)
+        return st
+    return step
+
+
+def voice_moves(rr, ll):
+    """The notes of one group that got another voice: [(Redux voice, live voice)], one pair per note keyed on both sides (by
+    identity) but on a different voice. A note only one side keys is no move (its tag, addr or pitch, says so)."""
+    rby, lby = collections.defaultdict(list), collections.defaultdict(list)
+    for v in rr:
+        rby[identity(v)].append(v["voice"])
+    for v in ll:
+        lby[identity(v)].append(v["voice"])
+    moves = []
+    for ident in sorted(set(rby) & set(lby)):
+        rv, lv = collections.Counter(rby[ident]), collections.Counter(lby[ident])
+        moves += zip(sorted((rv - lv).elements()), sorted((lv - rv).elements()))
+    return moves
+
+
+def unreached(moves, differ):
+    """The moves the prior difference cannot explain. The allocator picks from the voices' states: with every state equal but on
+    the voices `differ`, two sides that pick different voices pick at least one of `differ` (the rest rank the same on both). A move
+    explained so adds its two voices to the difference for the group's next notes (their order unknown: repeated to a fixpoint)."""
+    d, left = set(differ), list(moves)
+    while True:
+        hit = [m for m in left if m[0] in d or m[1] in d]
+        if not hit:
+            return left
+        for m in hit:
+            d.update(m)
+            left.remove(m)
+
+
+def bgm_groups(rside, lside, rt, lt, c_r=0, c_l=0):
     """The key-on groups of one play paired by score tick (rside/lside: {tick: (frame, key-on mask, [voice records], late)}), each
     group's notes matched by identity (start address, pitch, ADSR) and the voice each one got compared. Returns (lines, tally,
-    same, rows): same = the key ons whose note is on the same voice on both sides; a row is (tags, line, same state, key) where same
-    state means every voice held the same note on both sides before the group and key names the group's assignment (VOICE_ACK)."""
+    same, rows): same = the key ons whose note is on the same voice on both sides; a row is (tags, line, same state, key, left)
+    where same state means every voice was in the same state on both sides before the group (allocator_states: the note it holds,
+    or the release it follows, with their ticks), key names the group's assignment (VOICE_ACK) and left the voice moves the voices
+    whose state differed cannot explain (unreached; all of them from the same state)."""
     tally = collections.Counter()
     same_total = 0
     rows, lines = [], []
-    rmap, lmap = {}, {}          # voice -> (score tick, identity): the note it holds
+    rstep, lstep = allocator_states(rt, c_r), allocator_states(lt, c_l)
     for s in sorted(set(rside) | set(lside)):
         rf, rmask, rr, late = rside.get(s, (None, 0, [], False))
         lf, lmask, ll, _ = lside.get(s, (None, 0, [], False))
-        same_state = rmap == lmap
+        rmap, lmap = rstep(s), lstep(s)
+        differ = {v for v in set(rmap) | set(lmap) if rmap.get(v) != lmap.get(v)}
+        same_state = not differ
         tags = []
         if rf is None or lf is None:
             tags.append("unpaired")
@@ -463,9 +516,10 @@ def bgm_groups(rside, lside, rt, lt):
                 rst, lst = voice_states(rt, rf), voice_states(lt, lf)
                 re_key = [f"R{v}" for v in only_r if rst.get(v) == "on"] + [f"L{v}" for v in only_l if lst.get(v) == "on"]
                 tags.append("A(" + ",".join(re_key) + ")" if re_key else "B")
+        left = unreached(voice_moves(rr, ll), differ)
         for recs, m in ((rr, rmap), (ll, lmap)):
             for v in recs:
-                m[v["voice"]] = (s, identity(v))
+                m[v["voice"]] = ("on", identity(v), s)
         base = [t.split("(")[0] for t in tags]
         for t in base:
             tally[t] += 1
@@ -481,7 +535,7 @@ def bgm_groups(rside, lside, rt, lt):
         if sorted(map(identity, rr)) == sorted(map(identity, ll)):
             key = (s, tuple(v["voice"] for v in sorted(rr, key=lambda v: (identity(v), v["voice"]))),
                    tuple(v["voice"] for v in sorted(ll, key=lambda v: (identity(v), v["voice"]))))
-        rows.append((base, line, same_state, key))
+        rows.append((base, line, same_state, key, left))
     return lines, tally, same_total, rows
 
 
@@ -593,12 +647,16 @@ def bgm(a):
     total_keys = total_same = 0
     tally_all = collections.Counter()
     expected_all = rewind_ok = 0
-    heads_all = follows_all = 0
+    heads_all = loose_all = follows_all = 0
     acked_seen, same_state_new = set(), []
+    # every live rewind marker (its frame: the vblank its tick's key lines print at) must be consumed by one play's comparison
+    marker_frames = [m + key_lag for m, _, _, _ in rewinds]
+    consumed, intervals = set(), []
     for i, (red0, live0) in enumerate(zip(ropen, lopen)):
         play = i + 1
         rstop, lstop = first_after(rgame, "_SsSndPlay_8007013c", red0), first_after(lgame, "_SsSndPlay_8007013c", live0)
         end = min((rstop if rstop is not None else r_last) - red0, (lstop if lstop is not None else l_last) - live0)
+        intervals.append((play, live0, lstop if lstop is not None else l_last, end))
         print(f"play {play}: Redux frame {red0}, live vblank {live0} (Redux minus live {red0 - live0}); compared to +{end} "
               f"({'the stop' if rstop is not None and lstop is not None else 'the end of a run'}; {end / 60:.1f} s)")
         rplay, lplay = play_of(rgame, red0), play_of(lgame, live0)
@@ -644,9 +702,12 @@ def bgm(a):
             problems.append(f"play {play}: the live key ons {c_l - c_r:+d} frame(s) from Redux's (BGM_STAMP {BGM_STAMP:+d})")
         # the loop rewinds: each loop end of the timetable in the window (Redux's boundary) against the live markers, one to one
         expected = [t for t in ends if 0 < t + c_r <= end]
-        marks = [(m + key_lag - live0 - c_l, n, ma, ms) for m, ma, ms, n in rewinds if 0 < m + key_lag - live0 <= end]
+        marks = [(f - live0 - c_l, n, ma, ms, j) for j, (f, (_, ma, ms, n)) in enumerate(zip(marker_frames, rewinds))
+                 if 0 < f - live0 <= end]
         expected_all += len(expected)
         for t, mk in match_rewinds(expected, marks):
+            if mk is not None:
+                consumed.add(mk[4])
             if mk is not None and (mk[2], mk[3]) != (acc, seq):
                 problems.append(f"play {play}: a rewind of access {mk[2]} sequence {mk[3]} (live marker {mk[1]}), not the play's")
             if t is not None and mk is not None and mk[0] == t and (mk[2], mk[3]) == (acc, seq):
@@ -679,34 +740,47 @@ def bgm(a):
             for f in frames:
                 lag = c + (1 if first_late and f == first else 0)
                 out.setdefault(f - lag, (f, masks.get(f, 0), by.get(f, []), first_late and f == first))
-        lines, tally, same, rows = bgm_groups(rside, lside, [(f, o, n) for f, o, n in rt], [(f, o, n) for f, o, n in lt])
+        lines, tally, same, rows = bgm_groups(rside, lside, [(f, o, n) for f, o, n in rt], [(f, o, n) for f, o, n in lt], c_r, c_l)
         tally_all.update(tally)
         total_keys += len(rv)
         total_same += same
         print(f"  key-on voice records (voices 0..14): Redux {len(rv)}, live {len(lv)}; groups: Redux {len(rside)}, live {len(lside)}; "
               f"{same} key ons on Redux's voice; tally: " + (", ".join(f"{k} x{n}" for k, n in sorted(tally.items())) or "none"))
-        heads = follows = 0
-        for tags, ln, same_state, key in rows:
+        heads = loose = follows = 0
+        for tags, ln, same_state, key, left in rows:
             if any(t in ("A", "B") for t in tags):
-                if same_state:
-                    heads += 1
+                if same_state or left:           # its own cause: listed exactly (rule E) or a failure
+                    heads += same_state
+                    loose += not same_state
                     ack = (play, *key) if key else None
                     if ack in acked:
                         acked_seen.add(ack)
                     else:
-                        same_state_new.append((play, ln))
+                        same_state_new.append((play, ln, same_state, left))
                 else:
                     follows += 1
         heads_all += heads
+        loose_all += loose
         follows_all += follows
-        print(f"  groups on other voices: {heads + follows}: {heads} from the same state (every voice holding the same note on both sides: "
-              f"each its own cause, rule E when {VOICE_ACK} lists it), {follows} from a state an earlier choice left different (rule B's "
-              f"cascade)")
+        print(f"  groups on other voices: {heads + loose + follows}: {heads} from the same state (every voice in the same state on both "
+              f"sides: each its own cause, rule E when {VOICE_ACK} lists it), {follows} from a state an earlier choice left different "
+              f"and on the voices it left different (rule B's cascade), {loose} on voices the earlier difference does not reach "
+              f"(listed like rule E or a failure)")
         shown = collections.Counter()
-        for tags, ln, _, _ in rows:
+        for tags, ln, _, _, _ in rows:
             if any(shown[t] < a.show for t in tags):
                 shown.update(tags)
                 print("  " + ln.strip())
+    left = [j for j in range(len(rewinds)) if j not in consumed]
+    for j in left[:a.show]:
+        f = marker_frames[j]
+        inside = next(((p, l0, e) for p, l0, l1, e in intervals if l0 <= f <= l1), None)
+        where = (f"in play {inside[0]} at +{f - inside[1]}, outside its compared window (+1..+{inside[2]})" if inside else
+                 "outside every live play of the score (" + ", ".join(f"play {p} {l0}..{l1}" for p, l0, l1, _ in intervals) + ")")
+        print(f"  live rewind marker {rewinds[j][3]} (tick {rewinds[j][0]}, vblank {f}, access {rewinds[j][1]} sequence {rewinds[j][2]}): {where}")
+    if left:
+        problems.append(f"{len(left)} live rewind marker(s) not on any play's compared loop ends (first: marker {rewinds[left[0]][3]} at "
+                        f"vblank {marker_frames[left[0]]})")
     share = total_same / total_keys if total_keys else 0.0
     print(f"score key ons: Redux {total_keys}, {total_same} with the same note on Redux's voice ({100 * share:.1f} %; at least "
           f"{100 * MIN_SAME_VOICE:.0f} % wanted)")
@@ -721,12 +795,18 @@ def bgm(a):
     if unexplained:
         problems.append("voice-group differences without a rule: " + ", ".join(f"{k} x{tally_all[k]}" for k in unexplained))
     stale = sorted(acked - acked_seen)
-    print(f"groups on other voices from the same state: {heads_all} ({len(acked_seen)} listed in {VOICE_ACK}, rule E; "
-          f"{len(same_state_new)} not), from a state left different: {follows_all} (B)")
-    for play, ln in same_state_new[:a.show]:
-        print(f"  not listed: play {play} {ln.strip()}")
-    if same_state_new:
-        problems.append(f"{len(same_state_new)} voice difference(s) from the same state not in {VOICE_ACK}")
+    new_same = [x for x in same_state_new if x[2]]
+    new_loose = [x for x in same_state_new if not x[2]]
+    print(f"groups on other voices from the same state: {heads_all}, on voices an earlier difference does not reach: {loose_all} "
+          f"({len(acked_seen)} listed in {VOICE_ACK}, rule E; {len(same_state_new)} not), from a state left different on the voices "
+          f"it left different: {follows_all} (B)")
+    for play, ln, same_state, left in same_state_new[:a.show]:
+        print(f"  not listed: play {play} {ln.strip()}" + ("" if same_state else
+              " (moves " + ", ".join(f"R{r}/L{lv}" for r, lv in left) + " touch no voice whose state differed)"))
+    if new_same:
+        problems.append(f"{len(new_same)} voice difference(s) from the same state not in {VOICE_ACK}")
+    if new_loose:
+        problems.append(f"{len(new_loose)} voice difference(s) on voices the earlier difference does not reach, not in {VOICE_ACK}")
     if stale:
         problems.append(f"{len(stale)} group(s) of {VOICE_ACK} did not occur (first: play {stale[0][0]} tick {stale[0][1]})")
 
@@ -775,6 +855,14 @@ def bgm(a):
               f"({SE_REGS}){'' if x == y else '   <- differs'}")
     if any(fn == "SpuSetKeyOnWithAttr" and not x[1] for fn, x in rpc + lpc):
         problems.append("a pause SE with no effective key on recorded")
+    # the evidence of each key on: one voice record for every voice of its mask, on each side (masks alone compare nothing)
+    for side, calls_ in (("Redux", rpc), ("live", lpc)):
+        short = [(x[1], [r[0] for r in x[2]]) for fn, x in calls_ if fn == "SpuSetKeyOnWithAttr" and x[1] and
+                 sorted(r[0] for r in x[2]) != [v for v in range(24) if x[1] >> v & 1]]
+        for mask, got in short[:a.show]:
+            print(f"  {side} SE key on mask 0x{mask:06x}: voice records for {got or 'no voice'}, not one for each voice of the mask")
+        if short:
+            problems.append(f"{len(short)} {side} pause SE key on(s) without a voice record for each voice of the mask")
     if rpc != lpc:
         sm = difflib.SequenceMatcher(None, rpc, lpc, autojunk=False)
         for op, i1, i2, j1, j2 in [o for o in sm.get_opcodes() if o[0] != "equal"][:a.show]:
