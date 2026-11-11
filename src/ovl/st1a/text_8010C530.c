@@ -2143,9 +2143,9 @@ void func_80110090(u8 *p) {
     *(u32 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
     *(u32 *)((u8 *)actor + 0x354) = 0; /* PS1-layout */
     if (!(actor->f03 & 0xF0)) {
-        *(s8 *)((u8 *)actor + 0x3B4) = 0x28; /* PS1-layout */
+        actor->f3B4 = 0x28;
     } else {
-        *(s8 *)((u8 *)actor + 0x3B4) = 8; /* PS1-layout */
+        actor->f3B4 = 8;
     }
     *(s16 *)(group + 0x66) = 0; /* PS1-layout */
     tmr->f0 = 0;
@@ -2197,9 +2197,9 @@ void func_801101F4(u8 *h) {
     s1 = (u8 *)rec + 0x348; /* PS1-layout */
     s2 = (u8 *)rec + 0x1D8; /* PS1-layout */
     if (func_8003648C((u8 *)rec + 0x360, (u8 *)rec) == 0) { /* PS1-layout */
-        *((u8 *)rec + 0x3B4) = *((u8 *)rec + 0x3B4) & 0xEF; /* PS1-layout */
+        rec->f3B4 = rec->f3B4 & 0xEF;
     } else {
-        *((u8 *)rec + 0x3B4) = *((u8 *)rec + 0x3B4) | 0x10; /* PS1-layout */
+        rec->f3B4 = rec->f3B4 | 0x10;
     }
     if (*(u16 *)(s1 + 0x66) != 0) { /* PS1-layout */
         *(u16 *)(s1 + 0x66) = *(u16 *)(s1 + 0x66) - 1; /* PS1-layout */
@@ -2298,7 +2298,7 @@ void func_8011059C(StgRec *rec) {
     u8 flags;
     s16 *tmr = &rec->f1D8; /* the stores of 0x78 and 0 go through this pointer, the other accesses name the field: matching form */
 
-    if (*((u8 *)rec + 0x3B4) /* PS1-layout */ & 0x20) {
+    if (rec->f3B4 & 0x20) {
         t = rec->f1D8;
         if (t == 0) {
             k = rec->f3B2 & 0xF;
@@ -2332,9 +2332,9 @@ void func_8011059C(StgRec *rec) {
             func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
         }
     }
-    flags = s2[0x6C]; /* PS1-layout: record +0x3B4: the unnamed bytes at 0x3B4 (pad3B4) */
+    flags = s2[0x6C]; /* PS1-layout: f3B4 (+0x3B4) through s2, the record + 0x348 the asm keeps in its own register */
     if (flags & 0x10) {
-        s2[0x6C] = flags | 0x20; /* PS1-layout: record +0x3B4: the unnamed bytes at 0x3B4 (pad3B4) */
+        s2[0x6C] = flags | 0x20; /* PS1-layout: f3B4 (+0x3B4) through s2, the record + 0x348 the asm keeps in its own register */
         rec->f09 = 2;
         rec->f0B = 0;
         *tmr = 0;
@@ -2384,7 +2384,7 @@ PS1_LAYOUT(Stg1D8, 8);
 void func_80110778(StgRec *rec) {
     Stg1D8 *t = (Stg1D8 *)((u8 *)rec + 0x1D8); /* PS1-layout */
 
-    if ((*((u8 *)rec + 0x3B4) /* PS1-layout */ & 0x10) || (rec->f0B != 0)) {
+    if ((rec->f3B4 & 0x10) || (rec->f0B != 0)) {
         if (rec->f0B < 2U) {
             rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56 & 0xFFF, 0x20)) & 0xFFF);
         }
@@ -2621,7 +2621,7 @@ void func_80110E20(StgRec *r) {
     s32 temp_v0;
     u8 *flags;
 
-    flags = (u8 *)r + 0x3B4; /* PS1-layout */
+    flags = &r->f3B4;
     temp_v0 = func_80031BEC((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)D_800B51C4, r->f56 & 0xFFF, 0x20);
     r->f56 = (s16) ((r->f56 + temp_v0) & 0xFFF);
     if (*flags & 0x10) {
@@ -2644,7 +2644,7 @@ void func_80110E20(StgRec *r) {
 void func_80110EB8(StgRec *r) {
     u8 *flags;
 
-    flags = (u8 *)r + 0x3B4; /* PS1-layout */
+    flags = &r->f3B4;
     if ((r->fA7 == -1) || (r->state == 1)) {
         r->state = 1;
         *flags = (u8) (*flags & 0xFB);
