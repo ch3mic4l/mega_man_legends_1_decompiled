@@ -61,6 +61,7 @@ static void run(unsigned free_slot, u16 x, u16 y, u16 z, u8 fa4, u16 f56, unsign
     if (free_slot < 4) {
         u8 *n = w();
         want_inuse |= (1u << 31) >> free_slot; /* the allocator: in-use bit, then its header clears */
+        /* PS1-layout: the new record's +0x10, +0x78, +2, +4, +0xC, +8, +6, +0x74 (allocator), then +0, +2, +4, +3, +0xC, +0xF, +0x1C, +0x20, +0x24, +0x56 */
         p32(n + 0x10, 0); p32(n + 0x78, 0); p16(n + 2, 0); p32(n + 4, 0); p32(n + 0xC, 0); p32(n + 8, 0); n[6] = 3; p32(n + 0x74, 0);
         n[0] = 1; n[2] = 0xD; n[4] = 1; n[3] = 0; n[0xC] = fa4; n[0xF] = 1;
         p32(n + 0x1C, (u32)x << 16); p32(n + 0x20, (u32)y << 16); p32(n + 0x24, (u32)z << 16); p16(n + 0x56, g16(want_owner + 0x56));
