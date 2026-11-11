@@ -443,7 +443,7 @@ FUNCTEST_FX_WRAPS = ["func_80031598", "func_80042734", "func_800426F8"]
 # src/pc/functest/wraps.c holds the strong `<id>__<name>` (FTG_D) that calls the generic hook or the production function
 # st05_func_8012114C.c: retain its next-cell recording double after the callee becomes C (st05, and since m7-lastasm3 st06 and st08 for the two copies).
 # st05_func_80113E6C.c: paired actor helpers; st05_func_80125880.c: hit/spin helpers.
-FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_animation", "func_80103080", "func_80102CCC", "Stg_step_scheduled_actor", "Stg_step_scheduled_actor_alt", "Stg_reset_byte_scripts", "Stg_step_byte_scripts"]), ("st02", ["func_801002C8", "func_80104448", "Stg_scene_init_script", "func_80101C80", "func_8010032C"]), ("st06", ["Stg_cell_select_next", "func_8010338C", "func_801033F8", "func_80116AD4",
+FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_animation", "func_80103080", "func_80102CCC", "Stg_step_scheduled_actor", "Stg_step_scheduled_actor_alt", "Stg_reset_byte_scripts", "Stg_step_byte_scripts"]), ("st02", ["func_801002C8", "func_80104448", "Stg_scene_init_script", "func_80101C80", "func_8010032C"]), ("st06", ["func_8010BC60", "func_8010BC20", "func_8010BC10", "Stg_cell_select_next", "func_8010338C", "func_801033F8", "func_80116AD4",
                                     "func_80105C3C",
                                     "func_80105CE0",
                                     "func_80116A8C",
@@ -501,7 +501,8 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         ("shl_0d", ["func_800D8A6C", "Shl_probe_beam_path", "Shl_test_beam_contact", "func_800D8AB8", "func_800D8D08"]),
                         ("st12", ["func_801070D0", "func_801075FC",
                                   "Stg_near_actor_step"]),
-                        ("st1b", ["func_8010A528", "func_8010AA54",
+                        # st03_func_8010885C.c (st06, st0c, st1a, st1b copies): each copy's speed/walk/idle helpers, recorded in call order (st06/st0c/st1a/st1b tuples).
+                        ("st1b", ["func_80104DFC", "func_80104DBC", "func_80104DAC", "func_8010A528", "func_8010AA54",
                                   "func_801093EC", "Stg_near_actor_step"]),
                         # st19 func_80114E60 and func_80111458 (src/pc/functest/st19_func_80114E60.c, st19_func_80111458.c): the spawn routine and the sound-slot setter, C in their own translation unit
                         # st03_func_8010885C.c (st19 copy func_80101B4C): its helpers func_8010373C, func_8010374C, func_8010378C.
@@ -513,7 +514,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         # st1a_func_80122268.c: attachment; st1a_func_80102DD8.c: fade;
                         # st1a_func_8010441C.c: camera; st1a_func_801066A0.c: track;
                         # st1a_func_80121968.c and st1a_func_80121C14.c: scaled motion.
-                        ("st1a", ["func_8010D5B4", "func_80114610", "func_80119714", "func_801169B0", "func_80116B78", "func_80116C10", "func_8012067C", "func_80117AB4", "func_80118138", "func_80117910", "func_80117930", "func_80122CC8", "func_8010282C", "func_801025F4", "func_80103B34", "func_80103A14", "func_801039DC", "func_80103A4C", "Stg_sequence_pair_select_first", "Stg_sequence_pair_select_second", "func_80106F38", "func_80122000", "func_80122BC8", "func_8012B320", "func_8012B440", "func_80107110", "func_8010CA38", "func_8010D4B4", "func_8010FB10", "func_8010DA60", "func_8010DDAC", "func_8010DD24",
+                        ("st1a", ["func_8010BE58", "func_8010BE18", "func_8010BE08", "func_8010D5B4", "func_80114610", "func_80119714", "func_801169B0", "func_80116B78", "func_80116C10", "func_8012067C", "func_80117AB4", "func_80118138", "func_80117910", "func_80117930", "func_80122CC8", "func_8010282C", "func_801025F4", "func_80103B34", "func_80103A14", "func_801039DC", "func_80103A4C", "Stg_sequence_pair_select_first", "Stg_sequence_pair_select_second", "func_80106F38", "func_80122000", "func_80122BC8", "func_8012B320", "func_8012B440", "func_80107110", "func_8010CA38", "func_8010D4B4", "func_8010FB10", "func_8010DA60", "func_8010DDAC", "func_8010DD24",
                                     "func_80119114",
                                     "func_80114B20",
                                     "func_80114B48",
@@ -589,14 +590,14 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_8010FA0C", "func_8010FBD0",
                                   "Stg_near_actor_step",
                                   "func_80101F80"]),
-                        ("st0c", ["func_80107640", "func_80109B1C", "func_8010A048", "func_80102A60", "func_80100DE8",
+                        ("st0c", ["func_801055D0", "func_80105590", "func_80105580", "func_80107640", "func_80109B1C", "func_8010A048", "func_80102A60", "func_80100DE8",
                                   "func_80101E90",
                                   "Stg_near_actor_step"]), ("st10", ["func_80107364", "func_801020E0",
                                   "func_80101510",
                                   "func_80104EC4"]), ("st11", ["func_80100284", "func_80105F7C", "func_8010139C", "func_80103F0C", "func_80103EBC", "func_80103ECC", "func_80107DBC", "Stg_near_obj_register",
                                   "func_801007CC",
                                   "Stg_near_actor_step"]),
-                        ("st17", ["func_8010ECD4", "func_8010EE0C", "func_8010971C", "func_80109744", "func_8010976C",
+                        ("st17", ["func_8010ECD4", "func_8010EE0C", "func_8010EFC8", "func_8010971C", "func_80109744", "func_8010976C",
                                   "func_801098B4", "func_801098D4", "func_801098F4",
                                   "func_80106E94", "func_80106EBC", "func_80106EE4",
                                   "func_8010EBC0", "Stg_row_table_alloc",

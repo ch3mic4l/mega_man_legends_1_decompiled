@@ -6042,17 +6042,15 @@ void func_8010FBF8(StgRec *r) {
     }
 }
 
-/* Forward drift that spawns an effect or sets the mode when the animation ends.
- * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
-#ifdef NON_MATCHING
+/* Forward drift: pos.x / pos.z move by 5 along the heading word at +0x354 (rsin / rcos). When the animation ends (fA7 < 0):
+ * with f6E zero it spawns a kind-5 effect at pos (func_80031618) and sets f08 = 7, f09 = 0; otherwise fAC = 0xC, or 0xF
+ * with sub flags mask 0x08, sub.f4 = 0 and f09 advances. Twins: st09 func_8010F1B8, st1a func_8010F3E0. */
 void func_8010FD0C(StgRec *r) {
-    StgSub *sub;
+    StgSub *sub = &r->sub; /* typed sub-record, two fields (flags, f4) used through it (10-26 rule) */
     StgFx *fx;
 
-    r->pos.x = (u16)r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * 5) >> 0xC);
-    r->pos.z = (u16)r->pos.z + ((rcos(*(s32 *)&r->f354 + 0x800) * 5) >> 0xC);
-    sub = &r->sub;
+    r->pos.x = r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * 5) >> 0xC);
+    r->pos.z = r->pos.z + ((rcos(*(s32 *)&r->f354 + 0x800) * 5) >> 0xC);
     if (r->fA7 < 0) {
         if (r->f6E == 0) {
             fx = (StgFx *)func_80031618();
@@ -6062,19 +6060,11 @@ void func_8010FD0C(StgRec *r) {
                 fx->f3 = 0x41;
                 fx->f38 = r->pos;
             }
-            /* The two arms are identical on purpose: they reproduce the original's two return paths; one shared return changes the code. */
-            /* device: identical if/else arms (D12), refused 2026-11-02 */
-            if (sub) {
-                r->f08 = 7;
-                r->f09 = 0;
-                return;
-            } else {
-                r->f08 = 7;
-                r->f09 = 0;
-                return;
-            }
+            r->f08 = 7;
+            r->f09 = 0;
+            return;
         }
-        if (!(r->sub.flags & 8)) {
+        if (!(sub->flags & 8)) {
             r->fAC = 0xC;
         } else {
             r->fAC = 0xF;
@@ -6083,9 +6073,6 @@ void func_8010FD0C(StgRec *r) {
         r->f09++;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010FD0C);
-#endif
 
 /* Stg_push_step: per-frame step of a stage record (obj) that is pushed along its heading f354, a mode handler reached through the overlay's handler table.
  * The frame counter sub.f4 (step) gives the push distance: 0 below 5, 0x15 below 0xB, 0xA below 0xE, 0 from then on. The counter is incremented, and obj's position x and z

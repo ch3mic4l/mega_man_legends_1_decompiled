@@ -1656,7 +1656,7 @@ void Stg_run_periodic_spawn(StgRec *rec) {
     func_8011D0E8(rec, 2, mode);
 }
 
-/* A state handler of a stage object (PS1-layout: a sub-block at +0x440 with flags +0, a halfword +2, a counter +4, mode bytes +0xE8/+0xE9, and a halfword spin at record +0x52). The first call of
+/* A state handler of a stage object (PS1-layout: a sub-block at +0x440 with flags +0, a halfword +2, a counter +4, mode bytes +0xE8/+0xE9, and the halfword spin f52). The first call of
  * a state sets the animation fAC to 2, 3 (with sound 0xCC) or 4 for state 0, 1 or 3. State 0, once fA7 is -1, sets the counter to 0x3C (0x78 when the flag 0x400 is set), clears the spin and
  * goes to state 1. State 1 runs the counter down (calling func_8011CF8C on odd values) and at 0 goes to state 2 with the counter 0x70 or 0x90 by the mode byte (the low bit of the halfword +2);
  * it calls func_8011D0E8(rec, 2, 0x10 or 8) and, when that returns the mask 2 and the byte +0xE9 is 0, goes to state 4 with the counter 0x40. State 2 runs the counter down, plays sound 0xCD every 10th
@@ -1703,7 +1703,7 @@ void func_8011C198(StgRec *obj) {
                     *(u16 *)(s0 + 4) = 0x78; /* PS1-layout */
                     s0[0xE9] = 0; /* PS1-layout */
                 }
-                *(s16 *)((u8 *)obj + 0x52) = 0; /* PS1-layout */
+                obj->f52 = 0;
                 obj->state = 1;
                 obj->f0B = 0;
             }
@@ -1746,8 +1746,8 @@ void func_8011C198(StgRec *obj) {
             *(u16 *)(s0 + 4) = cnt - 1; /* PS1-layout */
             if (cnt != 0) {
                 if (s0[0xE8] != 0) { /* PS1-layout */
-                    if (*(s16 *)((u8 *)obj + 0x52) /* PS1-layout */ < 0x80) {
-                        *(s16 *)((u8 *)obj + 0x52) += 4; /* PS1-layout */
+                    if (obj->f52 < 0x80) {
+                        obj->f52 += 4;
                     } else {
                         if (!(*(u16 *)s0 & 0x200)) {
                             obj->f44 = *(u16 *)(s0 + 2) & 0x3FF; /* PS1-layout */
@@ -1762,8 +1762,8 @@ void func_8011C198(StgRec *obj) {
                         }
                     }
                 } else {
-                    if (*(s16 *)((u8 *)obj + 0x52) /* PS1-layout */ < 0x40) {
-                        *(s16 *)((u8 *)obj + 0x52) += 2; /* PS1-layout */
+                    if (obj->f52 < 0x40) {
+                        obj->f52 += 2;
                     } else {
                         if (!(*(u16 *)s0 & 0x200)) {
                             obj->f44 = *(u16 *)(s0 + 2) & 0x1FF; /* PS1-layout */
@@ -1777,12 +1777,12 @@ void func_8011C198(StgRec *obj) {
                         }
                     }
                 }
-                obj->f56 = (obj->f56 + *(u16 *)((u8 *)obj + 0x52)) & 0xFFF; /* PS1-layout */
+                obj->f56 = (obj->f56 + obj->f52) & 0xFFF;
                 func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
                 return;
             }
             obj->f44 = 0;
-            *(s16 *)((u8 *)obj + 0x52) = 0; /* PS1-layout */
+            obj->f52 = 0;
             obj->state = 3;
             obj->f0B = 0;
             return;
@@ -1811,7 +1811,7 @@ void func_8011C198(StgRec *obj) {
                 }
             } else {
                 obj->f44 = 0;
-                *(s16 *)((u8 *)obj + 0x52) = 0; /* PS1-layout */
+                obj->f52 = 0;
                 obj->state = 3;
                 obj->f0B = 0;
                 return;
@@ -9159,7 +9159,7 @@ PS1_LAYOUT(StgBox, 8);
 
 s16 func_8012A5E0(StgBox *arg0, s16 arg1, s16 arg2, s16 arg3);
 
-/* Whether the move of the stage record `a` (heading `padD8[1]`) stays inside the cells the record `b` allows: a four-halfword box of `a`'s cell and
+/* Whether the move of the stage record `a` (heading `fD9`) stays inside the cells the record `b` allows: a four-halfword box of `a`'s cell and
  * `b`'s cell is tested by func_8012A5E0 once per flag bit of the cell's table entry (`f`); returns 0 as soon as one test fails. */
 s16 func_8012A3A8(StgRec *a, StgRec *b) {
     StgBox box;

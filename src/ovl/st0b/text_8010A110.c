@@ -986,7 +986,7 @@ void func_8010B6D8(StgRec *rec, s32 *h) {
     *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: word over f64/f66 */
     func_8010B8D4(rec, 0x4210);
     if (rec->f03 == 1) {
-        *(s8 *)((u8 *)rec + 0x107) = -1; /* PS1-layout */
+        rec->f107 = -1;
     }
     rec->fAD = 0xFF;
     rec->fAC = 0;

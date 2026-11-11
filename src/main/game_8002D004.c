@@ -167,50 +167,41 @@ s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3) {
 
 extern u32 D_800BE6D8[]; /* the queued effect records (addresses; 256 entries) */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: native test src/pc/functest/func_8002D464.c (covers both functions). The original has no branch-free matching form: the plain early return gives 5 differing lines (score 225:
- * one `lui` for the count's load and store where the original has two); a never-false test `n >= 0` before the cursor read matched it (permuter 8 min) but is a
- * scheduling device, so the PS1 build keeps the asm. */
-
 /* Takes the next 0x28-byte primitive (the cursor at scratchpad 0x70, a PS1 address) for an effect record, queues its address in D_800BE6D8 for func_8002D50C and returns
  * it; 0 when the queue (count D_800988FC) already holds 0x100. The queue is drawn and emptied by func_8002D50C. */
 u32 *func_8002D464(void) {
-    s32 n = D_800988FC[0];
+    s32 count = D_800988FC;
     u32 *cursor;
     u32 prim;
 
-    if ((u32)n >= 0x100) {
+    if ((u32)count >= 0x100) {
         return PS1_P_LOW(u32, 0); /* the caller never tests it: on the PS1 it then writes low RAM */
     }
     cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
     prim = *cursor;
-    D_800988FC[0] = n + 1;
-    D_800BE6D8[n] = prim;
+    D_800988FC = count + 1;
+    D_800BE6D8[count] = prim;
     *cursor = prim + 0x28;
     return PS1_P(u32, prim);
 }
 
 /* func_8002D464 for the 0x20-byte primitives (the line buffer; shl_08's trail uses it): takes the next one from the cursor at scratchpad 0x70, queues its address in D_800BE6D8 and returns it;
- * 0 when the queue (count D_800988FC) already holds 0x100. FUNCTIONAL for the same reason as func_8002D464 (the test `func_8002D464` covers both). */
+ * 0 when the queue (count D_800988FC) already holds 0x100. */
 u32 *func_8002D4B8(void) {
-    s32 n = D_800988FC[0];
+    s32 count = D_800988FC;
     u32 *cursor;
     u32 prim;
 
-    if ((u32)n >= 0x100) {
+    if ((u32)count >= 0x100) {
         return PS1_P_LOW(u32, 0); /* the caller never tests it */
     }
     cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
     prim = *cursor;
-    D_800988FC[0] = n + 1;
-    D_800BE6D8[n] = prim;
+    D_800988FC = count + 1;
+    D_800BE6D8[count] = prim;
     *cursor = prim + 0x20;
     return PS1_P(u32, prim);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D464);
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D4B8);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL; equivalence test: src/pc/functest/func_8002D50C.c. 75 differing lines, score 1,869, 1,176 B against 1,172 B (tools/diff.py
@@ -245,7 +236,7 @@ void func_8002D50C(void) {
     s32 r, x, y, z;
     u32 xy, zw;
 
-    n = D_800988FC[0];
+    n = D_800988FC;
     id = SPAD(0x100);
     id[0] = 0x1000;
     id[1] = 0;
@@ -255,7 +246,7 @@ void func_8002D50C(void) {
     id[5] = 0;
     id[6] = 0;
     id[7] = 0;
-    D_800988FC[0] = 0;
+    D_800988FC = 0;
     gte_ctc2_rt(SPAD(8));
     gte_ctc2_tr(SPAD(8));
     for (i = 0; i < n; i++) {
@@ -370,8 +361,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D50C);
  * Equivalence test: src/pc/functest/func_8002D9A0.c. */
 extern MATRIX D_80097CD4[];
 void func_8002D9A0(void) {
-    u32 count = (u32)D_800988FC[0], i;
-    D_800988FC[0] = 0;
+    u32 count = (u32)D_800988FC, i;
+    D_800988FC = 0;
     for (i = 0; i < count; i++) {
         u8 *rec;
         s32 center[3], depth;
@@ -508,24 +499,19 @@ typedef struct { u8 b[12]; } Bytes12; /* byte-aligned: three lwl/lwr/swl/swr pai
 typedef struct { u32 w[4]; } Row16x4;
 
 /* Copies words 1..3 of row `i` of the 16-byte-row table `tbl` to `dst` (which need not be word-aligned) and returns `dst`: func_8002DD68's twin for the last three words of the row.
- * The words go through a stack temporary as in func_8002DD68. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: native test src/pc/functest/func_8002DDA0.c. This C matches, but only because t0 carries word 1 across the t.b store and the word 3 read, the carry temp refused 2026-11-02;
- * the two temp-free forms miss (a 12-byte struct assignment 8 lines, score 283; the plain three stores 7 lines, score 435). docs/hard-m7-retry19c.md. */
+ * The words go through a stack temporary as in func_8002DD68. `word1` (carry Q2, user 2026-11-11): word 1 is read through `tbl` before the
+ * store `t.b` through the address-taken stack temporary `t`, which cc1 treats as a may-alias store; no temp-free order of the three stores
+ * matches (abc 7 lines/435, acb 10/448, bac 7/429, bca 9/447, cab 10/443, cba 9/448; a 12-byte struct copy 8/283). */
 Bytes12 *func_8002DDA0(Bytes12 *dst, Row16x4 *tbl, s32 i) {
-    u32 t0 = tbl[i].w[1];
-    u32 t1 = tbl[i].w[2];
+    u32 word1 = tbl[i].w[1];
     struct { u32 a, b, c; } t;
 
-    t.b = t1;
+    t.b = tbl[i].w[2];
     t.c = tbl[i].w[3];
-    t.a = t0;
+    t.a = word1;
     *dst = *(Bytes12 *)&t;
     return dst;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DDA0);
-#endif
 
 /* Copies the two words at src into row `row` of `table` (rows of two words). */
 void func_8002DE04(s32 (*table)[2], s32 row, s32 *src) {

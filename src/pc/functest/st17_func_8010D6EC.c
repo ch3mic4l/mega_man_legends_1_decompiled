@@ -3,13 +3,16 @@
  * (both f09 bytes, the 0x40 early return), every switch case and its neighbours, the signed
  * f18 < 0xC0 test, the 0xC0 latch, the 0x40/0x3F restart and the lh/sra-6 wave. Each call to
  * func_8010ECD4 / func_8010EE0C is checked against the full pre-call image, and the callees
- * alter f18, f14, f1C, f140 and f144 to test the asm's reloads. */
+ * alter f18, f14, f1C, f140 and f144 to test the asm's reloads.
+ * Its sibling func_8010D908 (the 0x100-step ramp) shares the doubles: model_d908 below. */
 #include "functest.h"
 #include "runtime.h"
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
 void st17__func_8010D6EC(StgRec *, void *);
+void st17__func_8010D908(StgRec *, void *);
+void __real_st17__func_8010EFC8(StgRec *, StgRec *, s32);
 void __real_st17__func_8010ECD4(StgRec *, void *);
 void __real_st17__func_8010EE0C(StgRec *, StgRec *, s32);
 #define BASE 0x140000u
@@ -18,6 +21,7 @@ void __real_st17__func_8010EE0C(StgRec *, StgRec *, s32);
 #define TAB 0xBBCF8u    /* D_800BBCF8, 64 halfwords */
 #define RESET (-1)
 #define PICK (-2)
+#define PICK24 (-3)  /* func_8010EFC8 */
 typedef struct { int id; long long a, b, c; u8 image[SIZE]; } Call;
 static u8 expected[SIZE]; static Call calls[4];
 static unsigned count, seen, seed; static int active;
@@ -58,6 +62,10 @@ void st17__func_8010ECD4(StgRec *obj, void *ctr) {
 void st17__func_8010EE0C(StgRec *obj, StgRec *src, s32 sel) {
     if (active) consume(PICK, (intptr_t)obj, (intptr_t)src, sel);
     else __real_st17__func_8010EE0C(obj, src, sel);
+}
+void st17__func_8010EFC8(StgRec *obj, StgRec *src, s32 sel) {
+    if (active) consume(PICK24, (intptr_t)obj, (intptr_t)src, sel);
+    else __real_st17__func_8010EFC8(obj, src, sel);
 }
 static void model(void) {
     u8 *e = expected; int sel = -1; s32 f, y;
@@ -120,6 +128,64 @@ void functest_st17_func_8010D6EC(void) {
                     memcpy(ps1ram + BASE, expected, SIZE);
                     count = seen = 0; model();
                     st17__func_8010D6EC((StgRec *)(ps1ram + BASE), ps1ram + BASE + C);
+                    FT_CHECK(seen == count && memcmp(ps1ram + BASE, expected, SIZE) == 0);
+                }
+    active = 0;
+    memcpy(ps1ram + BASE, saved, SIZE); memcpy(ps1ram + TAB, tab, sizeof(tab));
+}
+/* func_8010D908's asm: state 0 (step byte +0xA): load pos.y (+0x16), the byte C+0x13E and C+0x14; store C+0x18 = 0, C+0x1C = pos.y,
+ * C+0x13E + 1; with mask 0x40 of the loaded C+0x14 store it | 1 and return, else step + 1. Then f = (s16)C+0x18: f < 0x100: when
+ * f < 0xC0 and the signed remainder f % 24 is 0, sel = f / 24 (truncated, so -24 gives -1: no call); C+0x18 reloaded + 1; else
+ * C+0x18 = 0 and func_8010ECD4(obj, ctr). sel != -1: func_8010EFC8(obj, ctr, sel). Mask 0x40 of C+0x14 (reloaded) and C+0x18 & 0x3F
+ * zero: C+0x18 = 0, C+0x14 | 1. Then the lh/sra-6 wave of D_800BBCF8 on C+0x1C into pos.y and +0x20 (<< 16). */
+static void model_d908(void) {
+    u8 *e = expected; s32 sel = -1, f, y;
+    if (e[0xA] == 0) { /* PS1-layout: +0xA the step byte, C+0x13E the counter byte */
+        u32 py = g16(e, 0x16), fl = g16(e, C + 0x14);
+        p16(e, C + 0x18, 0); p16(e, C + 0x1C, py); e[C + 0x13E]++;
+        if (fl & 0x40) { p16(e, C + 0x14, fl | 1); return; }
+        e[0xA]++; /* PS1-layout: the step byte */
+    }
+    f = (s16)g16(e, C + 0x18);
+    if (f < 0x100) {
+        if (f < 0xC0 && f % 24 == 0) sel = (s16)(f / 24);
+        p16(e, C + 0x18, g16(e, C + 0x18) + 1);
+    } else {
+        p16(e, C + 0x18, 0);
+        logcall(RESET, ptr(0), ptr(C), 0);
+    }
+    if (sel != -1) logcall(PICK24, ptr(0), ptr(C), sel);
+    if ((g16(e, C + 0x14) & 0x40) && !(g16(e, C + 0x18) & 0x3F)) {
+        u32 fl = g16(e, C + 0x14);
+        p16(e, C + 0x18, 0); p16(e, C + 0x14, fl | 1);
+    }
+    y = (s32)g16(e, C + 0x1C) + ((s16)g16(ps1ram, TAB + (g16(e, C + 0x18) & 0x3F) * 2) >> 6);
+    p16(e, 0x16, (u32)y); p32(e, 0x20, (u32)y << 16);
+}
+void functest_st17_func_8010D908(void) {
+    /* every multiple of 24 below 0xC0 and its neighbours, the 0xC0 and 0x100 bounds, negative multiples (-24: sel -1, no call) */
+    static const u16 f18s[] = {0, 1, 0x17, 0x18, 0x19, 0x30, 0x48, 0x60, 0x78, 0x90, 0xA8, 0xA9, 0xBF, 0xC0, 0xC1, 0xD8, 0xFF,
+                               0x100, 0x101, 0x3F, 0x40, 0x7FFF, 0x8000, 0xFFE8, 0xFFD0, 0xFFFF, 0xFF00};
+    static const u8 states[] = {0, 1, 0xFF};
+    static const u16 f14s[] = {0, 0x40, 0x41, 0xFFBF, 0xFFFF};
+    u8 saved[SIZE], tab[0x80];
+    unsigned i, s, k, j;
+    memcpy(saved, ps1ram + BASE, SIZE); memcpy(tab, ps1ram + TAB, sizeof(tab));
+    for (i = 0; i < 64; i++) p16(ps1ram, TAB + i * 2, (i * 0x2D17u) ^ (i & 1 ? 0x8003u : 0x51));
+    active = 1;
+    for (i = 0; i < sizeof(f18s) / sizeof(f18s[0]); i++)
+        for (s = 0; s < 3; s++)
+            for (k = 0; k < 5; k++)
+                for (j = 0; j < 12; j++) {
+                    unsigned n;
+                    seed = 7 + i * 1000 + s * 100 + k * 30 + j;
+                    for (n = 0; n < SIZE; n++) expected[n] = (u8)(n * 41 + seed * 29 + (n >> 4));
+                    expected[0xA] = states[s];
+                    p16(expected, C + 0x18, f18s[i]); p16(expected, C + 0x14, f14s[k]);
+                    if (j & 4) expected[C + 0x13E] = 0xFF;
+                    memcpy(ps1ram + BASE, expected, SIZE);
+                    count = seen = 0; model_d908();
+                    st17__func_8010D908((StgRec *)(ps1ram + BASE), ps1ram + BASE + C);
                     FT_CHECK(seen == count && memcmp(ps1ram + BASE, expected, SIZE) == 0);
                 }
     active = 0;

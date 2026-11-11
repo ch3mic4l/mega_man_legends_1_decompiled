@@ -1695,17 +1695,18 @@ void func_80116780(StgRec *rec) {
     rec->f0B = 0;
 }
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_func_80116874.c). The best plain form is 16 differing lines (304 B against 316 B, docs/hard-m7-sweep82.md): the target
- * forms the sub-record address +0x4E0 (kept in s1) only after the call of func_801169B0, in the delay slot of the branch on f0C, where cc1 computes it at its use.
- *
- * The per-frame step of an actor record (PS1-layout): the motion block is saved (pos2 = pos, fix2 = fix, rot2 = rot), f15E = 0x4210, the bytes +0xAC / +0x74 are copied to +0xAD / +0x75, func_801169B0 runs;
- * the word +0x4F0 of the sub-record at +0x4E0 is 1 when the signed byte f0C is 0 and else func_8003648C(sub-record, record). Then the handler D_80132AEC[f09] runs and, unless the state f08 is 2,
- * func_80116C10 and func_80116B78; with bit 1 of the first byte set the record is drawn by func_8002C8CC(record, 0x118, 0x200, 0). */
-#ifdef NON_MATCHING
 void func_801169B0(StgRec *arg0);
 void func_80116B78(StgRec *arg0);
 void func_80116C10(StgRec *r);
 
+/* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls func_801169B0, stores 1 (f0C == 0) or
+ * func_8003648C(sub-record at +0x4E0) in the word at +0x4F0, then runs the state handler D_80132AEC[f09];
+ * unless f08 == 2 it also calls func_80116C10 and func_80116B78, and func_8002C8CC(0x118, 0x200) when f00 & 2.
+ * The same function as st13 func_80100CA0 (identical asm, F789). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL (m7-rul111c r2): the asm forms the +0x4E0 address in s1 only after func_801169B0; cc1 puts it in s1 only when the
+ * C sets it before that call (D7 R1 forbids a call between the set and the use). Set after the call it lands in a0: 16 lines
+ * off, 304 B against 316 B (docs/hard-m7-rul111c.md). Device-free PC body; the PS1 build is INCLUDE_ASM. Tested by src/pc/functest/st1a_func_80116874.c. */
 void func_80116874(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     u8 *sub;

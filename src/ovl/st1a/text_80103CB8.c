@@ -346,8 +346,8 @@ void func_80104740(StgRec *record) {
         m->pos.y = -0x190;
         m->pos.z = -0x50;
         ((s8 *)c)[0xFB] = -1; /* PS1-layout */
-        ((s8 *)c)[0x103] = -1; /* PS1-layout */
-        ((s8 *)c)[0x107] = -1; /* PS1-layout */
+        c->f103 = -1;
+        c->f107 = -1;
         c->f46 = 4;
         m->pos.x = 0;
         c->f44 = 0;

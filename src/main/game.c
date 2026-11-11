@@ -99,13 +99,15 @@ extern GameDB D_800C0C48[]; /* the two display buffers */
 extern u32 D_80098934[]; /* the address of the buffer being filled */
 extern u8 D_80098A8C;
 extern u32 D_80098158; /* a code address (the callback func_80012C80 runs); PS1-layout, stored with PS1_FN_ADDR */
+/* vsyncs since the last frame ended: the VSync callback func_800123FC adds 1, the frame loop waits on it and clears it. volatile because an
+ * interrupt writes it; reached by lui/%lo: `absolute_externs` in config/compilers.yaml (D1 amendment, user 2026-11-11 small Q1). */
+extern volatile s32 Frame_vsync_count;
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. The
  * matching attempt stopped at 14 differing lines: the wait loop's volatile scalar (the func_800123FC problem), docs/hard.md. */
 /* The objects below lie outside the gp window or are read as full addresses by the original; unsized arrays keep that
  * addressing for the NON_MATCHING link only, no layout claim. */
-extern volatile s32 Frame_vsync_count[]; /* vsyncs since the last frame ended: the VSync callback adds 1 */
 extern s32 D_800D9BCC[], D_800D9BD0[];   /* both set from VSync(1) each frame */
 extern s32 D_80098A90;                   /* the last DrawSync(1) result */
 extern s32 D_80098810[];                 /* nonzero: skip DrawOTag */
@@ -149,9 +151,9 @@ void func_80011C90(void) {
         /* wait until `scratchpad[1]` vsyncs have passed since the last frame */
         lim = *vsync_lim;
         do {
-            PC_HOOK(idle, Frame_vsync_count[0] < lim);
-        } while (Frame_vsync_count[0] < lim);
-        Frame_vsync_count[0] = 0;
+            PC_HOOK(idle, Frame_vsync_count < lim);
+        } while (Frame_vsync_count < lim);
+        Frame_vsync_count = 0;
         D_800D9BCC[0] = D_800D9BD0[0] = VSync(1);
         D_80098A90 = DrawSync(1);
         DrawSync(0);
@@ -340,18 +342,11 @@ void Pad_double_tap_button(PadState *pad, s32 mask, s32 slot) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
- * Matches only at -G0 with the volatile count (docs/hard.md): the VSync callback adds 1 to the frame's vsync count and returns it. */
-/* m7-mainfix1: 7 differing lines, 36/40 B; independent assembly model
- * and mutant checks in src/pc/functest/main_task_controls.c. */
+/* The VSync callback: adds 1 to the frame's vsync count and returns it (the reload is the volatile object's). */
 s32 func_800123FC(void) {
-    Frame_vsync_count[0] += 1;
-    return Frame_vsync_count[0];
+    Frame_vsync_count += 1;
+    return Frame_vsync_count;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800123FC);
-#endif
 
 extern u16 D_800C0C26[], D_800C0D8E[]; /* `now` (+0x26) of the two PadState records at D_800C0C00 and D_800C0D68; [] keeps lui addressing (outside the gp window) */
 /* Toggles the debug flag D_80097864 when the current-button halfword of the first pad record, D_800C0C26, has all of 0xF00 set and that of the second, D_800C0D8E,

@@ -6,7 +6,8 @@
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]
  *             [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]]
  *             [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]
- *             [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...] [--save-entry N ...]] [--state-at MOMENT STATE SUB]
+ *             [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...] [--save-entry N ...] [--save-pos X,Y,Z,ANG ...]]
+ *             [--state-at MOMENT STATE SUB]
  *             [--support-at MOMENT] [--audio-wav FILE] [--no-audio]
  *
  * What the PS1's boot does before the game's own code, done here by C: the disc image (--cue, default <repository root>/disks/us/MML.cue)
@@ -91,6 +92,10 @@
  * per --save-at (the k-th for the k-th). --save-entry N (0..127; given as --save-stage is) sets the title-controller entry D_800C1B61[0] to N just before
  * the packer runs, the entry a card made in the game has (the scripted New Game path leaves 1, and a stage whose entry table has one word, as stage 18's
  * D_80108410 has, then indexes past it: docs/hard-m7-sweep72.md, "Stage 18"); without it the save holds the live entry, as before.
+ * --save-pos X,Y,Z,ANG (four integers -32768..32767; given as --save-stage is) sets the player's position (Player_work +0x14, x y z) and angle
+ * (rot.y, +0x56) just before the packer: the save keeps them and the load's unpacker makes them the spawn record's (D_800C3560.., D_800C356A),
+ * where Continue puts the player. With --save-stage and --save-entry it makes a card that starts at a real spawn point of another stage
+ * (tools/pc/stage_spawns.py picks one from the stage's own tables; docs/pc-stagecards.md); without it the save holds the live position.
  *
  * --state-at MOMENT STATE SUB (once; src/pc/runtime/state_at.h; docs/pc-card-t9.md, "T9l") is the harness that reaches a game screen no press reaches:
  * at the moment (pass:P / cd:N+K) it writes the state byte and the sub byte of the game record D_800C1B10 (STATE, SUB digits, 0..255) and, for STATE 6
@@ -126,6 +131,7 @@
 #include "card_host.h"
 #include "kernel.h"
 #include "pc_card.h"
+#include "plwork.h"
 #include "clock.h"
 #include "r4.h"
 
@@ -200,6 +206,7 @@ static int usage(const char *why) {
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
                     "                           [--jev-foe] [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
+                    "                [--save-pos X,Y,Z,ANG ...] (with --save-at: the saved player point and angle)\n"
                     "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...] [--save-entry N ...]] [--state-at MOMENT STATE SUB]\n"
                     "                [--support-at MOMENT] [--audio-wav FILE] [--no-audio] [--spu-snaps LIST DIR]\n");
     return 2;
@@ -285,6 +292,8 @@ typedef struct {
     int index;                           /* the file: D_800980AC[index] */
     int stage;                           /* Game_stage for the save, -1 = the live one */
     int entry;                           /* D_800C1B61[0] for the save, -1 = the live one */
+    int has_pos;                         /* --save-pos given: pos[] for the save, else the live position */
+    s16 pos[4];                          /* x, y, z, angle */
 } PcSave;
 static PcSave saves[PC_SAVE_MAX];
 static int nsaves;                       /* --save-at count */
@@ -295,11 +304,36 @@ void Save_image_build(void);                /* the packer */
 void func_80065384(void);                /* the checksums */
 s32 Card_file_write(s32 slot, const char *name, void *buf, s32 n);
 
+/* --save-pos's value: "X,Y,Z,ANG", four decimal integers in the s16 range; 0 and out[] filled, or -1 */
+static int parse_save_pos(const char *text, s16 out[4]) {
+    const char *p = text;
+    int k;
+
+    for (k = 0; k < 4; k++) {
+        char *end;
+        long v;
+
+        if (*p != '-' && (*p < '0' || *p > '9')) {   /* a sign or a digit: strtol would skip blanks and take '+' */
+            return -1;
+        }
+        v = strtol(p, &end, 10);
+        if (end == p || v < -32768 || v > 32767 || *end != (k == 3 ? 0 : ',')) {
+            return -1;
+        }
+        out[k] = (s16)v;
+        p = end + 1;
+    }
+    return 0;
+}
+
 static void save_now(const PcPassEvent *ev) {
     const PcSave *sv = &saves[saves_done];
     const char *name = PS1_P(const char, D_800980AC[sv->index]);
     s8 live = Game_stage;
     s8 live_entry = D_800C1B61[0];
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgPos live_pos = pl->pos;
+    s16 live_ang = pl->rot.y;
     s32 r;
 
     if (sv->stage >= 0) {
@@ -307,6 +341,12 @@ static void save_now(const PcPassEvent *ev) {
     }
     if (sv->entry >= 0) {
         D_800C1B61[0] = (s8)sv->entry;
+    }
+    if (sv->has_pos) {
+        pl->pos.x = sv->pos[0];
+        pl->pos.y = sv->pos[1];
+        pl->pos.z = sv->pos[2];
+        pl->rot.y = sv->pos[3];
     }
     Save_image_build();
     func_80065384();
@@ -318,8 +358,10 @@ static void save_now(const PcPassEvent *ev) {
     if (r != 0 || saves_done == nsaves) {
         exit(r == 0 ? 0 : 1);
     }
-    Game_stage = live;                   /* the run goes on to the next save: the game's own stage and entry again */
+    Game_stage = live;                   /* the run goes on to the next save: the game's own stage, entry and position again */
     D_800C1B61[0] = live_entry;
+    pl->pos = live_pos;
+    pl->rot.y = live_ang;
 }
 
 static void state_at_now(const PcPassEvent *ev) {
@@ -523,6 +565,8 @@ int main(int argc, char **argv) {
     const char *save_card = NULL;   /* --save-card: the generator's card, a plain name in build/pc/cards/ */
     int save_stage_text[PC_SAVE_MAX], nsave_stages = 0;      /* the --save-stage values, in order */
     int save_entry_text[PC_SAVE_MAX], nsave_entries = 0;     /* the --save-entry values, in order */
+    s16 save_pos_text[PC_SAVE_MAX][4];                       /* the --save-pos values, in order */
+    int nsave_poses = 0;
     PcOutName ram_names[PC_RAMHASH_NAMES + 1];                  /* the RAM writer's results, then the WAV's name */
     PcOutName avoid[PC_RAMHASH_NAMES + 1 + PC_CARDHOST_NAMES];  /* those, then the cards' files: no output may be one */
     int nram_names = 0, navoid, nwav = 0;
@@ -698,6 +742,7 @@ int main(int argc, char **argv) {
             saves[nsaves].index = (int)idx;
             saves[nsaves].stage = -1;
             saves[nsaves].entry = -1;
+            saves[nsaves].has_pos = 0;
             nsaves++;
             i += 2;
         } else if (strcmp(argv[i], "--save-card") == 0 && i + 1 < argc) {
@@ -725,6 +770,15 @@ int main(int argc, char **argv) {
                 return usage("--save-entry at most 5 times");
             }
             save_entry_text[nsave_entries++] = (int)n;
+            i += 1;
+        } else if (strcmp(argv[i], "--save-pos") == 0 && i + 1 < argc) {
+            if (nsave_poses == PC_SAVE_MAX) {
+                return usage("--save-pos at most 5 times");
+            }
+            if (parse_save_pos(argv[i + 1], save_pos_text[nsave_poses]) != 0) {
+                return usage("--save-pos is not X,Y,Z,ANG (four integers -32768..32767)");
+            }
+            nsave_poses++;
             i += 1;
         } else if (strcmp(argv[i], "--state-at") == 0 && i + 3 < argc) {
             if (have_state_at) {
@@ -770,7 +824,17 @@ int main(int argc, char **argv) {
     if (nsave_entries > 1 && nsave_entries != nsaves) {
         return usage("--save-entry once (for every save) or once per --save-at (the k-th for the k-th)");
     }
+    if (nsave_poses != 0 && nsaves == 0) {
+        return usage("--save-pos needs --save-at");
+    }
+    if (nsave_poses > 1 && nsave_poses != nsaves) {
+        return usage("--save-pos once (for every save) or once per --save-at (the k-th for the k-th)");
+    }
     for (i = 0; i < nsaves; i++) {
+        if (nsave_poses != 0) {
+            saves[i].has_pos = 1;
+            memcpy(saves[i].pos, save_pos_text[nsave_poses == 1 ? 0 : i], sizeof(saves[i].pos));
+        }
         if (nsave_stages != 0) {
             saves[i].stage = save_stage_text[nsave_stages == 1 ? 0 : i];
         }

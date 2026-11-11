@@ -311,14 +311,21 @@ def test_save_options_several_saves_are_checked_before_anything_is_made(home, ge
              ([*two, "--save-entry", "0", "--save-entry", "1", "--save-entry", "2"], "--save-entry once"),
              (["--save-at", "pass:8000", "0", "--save-card", TEST_NAME, "--save-entry", "0", "--save-entry", "1"], "--save-entry once"),
              ([*two, *[w for _ in range(6) for w in ("--save-entry", "0")]], "--save-entry at most 5 times"),
-             (["--save-entry", "0", "--save-card", TEST_NAME], "--save-entry needs --save-at")]
+             (["--save-entry", "0", "--save-card", TEST_NAME], "--save-entry needs --save-at"),
+             # --save-pos X,Y,Z,ANG (the player's position and angle the save holds, m7-stagecard1): four s16 integers, given as --save-stage is
+             *[([*two, "--save-pos", bad], "--save-pos is not X,Y,Z,ANG") for bad in ("1,2,3", "1,2,3,4,5", "1,,3,4", "1,2,3,x", "32768,0,0,0",
+                                                                                    "0,-32769,0,0", "", "1, 2,3,4", "1,2,3,4,", "\t1,2,3,4", "+1,2,3,4")],
+             ([*two, "--save-pos", "0,0,0,0", "--save-pos", "1,1,1,1", "--save-pos", "2,2,2,2"], "--save-pos once"),
+             ([*two, *[w for _ in range(6) for w in ("--save-pos", "0,0,0,0")]], "--save-pos at most 5 times"),
+             (["--save-pos", "0,-1,0,0", "--save-card", TEST_NAME], "--save-pos needs --save-at")]
     for args, text in cases:
         p = run(home, *args, "--frames", "1")
         assert p.returncode == 2 and any(t in p.stderr for t in text.split("|")), (args, p.returncode, p.stderr)
     assert outside_state() == before and files(home) == []
     # the accepted forms: one --save-stage for both saves, one per save, none; --frames 1 ends before the first moment: the blank card is the effect
     for stages in ([], ["--save-stage", "5"], ["--save-stage", "5", "--save-stage", "3"], ["--save-entry", "0"], ["--save-entry", "0", "--save-entry", "2"],
-                   ["--save-stage", "18", "--save-entry", "0"]):
+                   ["--save-stage", "18", "--save-entry", "0"], ["--save-stage", "6", "--save-entry", "0", "--save-pos", "0,-1,0,0"],
+                   ["--save-pos", "-32768,32767,-1,2048", "--save-pos", "512,-1,-9728,2048"]):
         for n in (TEST_NAME, TEST_NAME + ".lock"):
             (CARDS / n).unlink(missing_ok=True)
         p = run(home, *two, *stages, "--frames", "1")
@@ -342,6 +349,15 @@ def test_the_wrapper_passes_save_entry_on(monkeypatch):
     assert extra.count("--save-entry") == 2 and extra[extra.index("--save-entry"):][:4] == ["--save-entry", "0", "--save-entry", "2"]
     none, _ = capture_forwarded(monkeypatch, ["--frames", "5", "--save-at", "pass:8000", "0", "--save-card", "x.mcd"])
     assert "--save-entry" not in none                                  # the default is unchanged: nothing is passed on
+
+
+def test_the_wrapper_passes_save_pos_on(monkeypatch):
+    extra, _ = capture_forwarded(monkeypatch, ["--frames", "5", "--save-at", "pass:8000", "0", "--save-at", "pass:8200", "1", "--save-card", "x.mcd",
+                                               "--save-stage", "6", "--save-pos", "0,-1,0,0", "--save-pos", "512,-1,-9728,2048"])
+    assert "--card1" not in extra and "--card1-scratch" not in extra
+    assert extra.count("--save-pos") == 2 and extra[extra.index("--save-pos"):][:4] == ["--save-pos", "0,-1,0,0", "--save-pos", "512,-1,-9728,2048"]
+    none, _ = capture_forwarded(monkeypatch, ["--frames", "5", "--save-at", "pass:8000", "0", "--save-card", "x.mcd"])
+    assert "--save-pos" not in none
 
 
 @needs_game
