@@ -594,14 +594,12 @@ s32 func_8004B414(u8 *);
  * sets +0x46 and moves the record (func_8002FEA4) by the table byte +0xB+1 less the counter; func_8004B414's result goes to +0x48: 0x1000 plays sound 0xDE and
  * steps +0xB by 2: below 0xA back to phase 1 with the next table byte as the counter, else flag 1 (when +0x6E is not positive) or phase 3 (animation 0x11, counter 0x12).
  * Phase 3 counts +0x4 down (flags 9 when it goes negative), else turns +0x56 by func_80031BEC's angle toward the player. */
-#ifdef NON_MATCHING
 void func_8010388C(StgRec *rec) {
     u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
     s32 v;
     s32 r;
     s32 t;
     u8 *tab;
-    u8 b;
 
     switch (rec->state) {
     case 0:
@@ -613,10 +611,10 @@ void func_8010388C(StgRec *rec) {
             rec->f44 = 8;
             tab = D_8011BEF8;
             *(u32 *)(s + 0x3C) = PS1_A(tab);
-            /* device: carry temp across a store, refused 2026-11-02 */
-            b = *tab;
+            /* Carry Q1 (user 2026-11-11): tab may alias s. The asm reads *tab
+             * before s+2; a later byte load cannot move above that store. */
+            *(u16 *)(s + 4) = *tab; /* PS1-layout: group counter at +4 */
             *(s16 *)(s + 2) = 7;
-            *(u16 *)(s + 4) = b;
             /* PS1-layout: s16 at s + 0x6 and s + 0x8 */
             *(s16 *)(s + 8) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)(s + 6) * 16 + 0xB];
         } else {
@@ -679,9 +677,6 @@ void func_8010388C(StgRec *rec) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_8010388C);
-#endif
 
 extern s16 D_800B5206[];
 s32 func_80031198(SVECTOR *, SVECTOR *);
