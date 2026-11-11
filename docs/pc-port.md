@@ -2696,8 +2696,9 @@ every jev field from pass 142 to 6480 equal to Redux. Figures, the per-finish ta
 
 Next (user's call, with the timing paragraph's options as possible experiments): until the finish lag is understood and modelled, the measured agreement of the default-preamble script is the unpatched window 5160-5230 to pass 5204 and, with the scratch draw skip, the strict `SAME` over 5160-5230 plus field agreement in x/y/z/yaw/hp/gmode/stun/lock/fire to pass ~6480 with the `txt` and `cd` differences above; whether a per-pass CPU constant or a Redux pass replay would give a longer strict agreement is untested. The sequencer (D9) would end the game-over jingle. A press script that gives START in the GAME OVER screen avoids the second difference.
 
-**The CPU-time switch: `pc_game --cd-timing cpu` (m7-cdlag3 r1, m7-cdlag4 r1; off by default, user decision open).** Behind one switch, `--cd-timing off|cpu`
-(default `off`, the behaviour above; `jev_play.py --cd-timing`, `frame_run.py --cd-timing`, `ramhash_run.py --cd-timing` pass it on), the PC clock charges
+**The CPU-time switch: `pc_game --cd-timing cpu` (m7-cdlag3 r1, m7-cdlag4 r1; the default since 2026-11-11, the user's decision, m7-cdflip1:
+"The default since 2026-11-11" below).** Behind one switch, `--cd-timing off|cpu`
+(default `cpu` since 2026-11-11; `off`, the behaviour above, was the default until then and stays for comparisons; `jev_play.py --cd-timing`, `frame_run.py --cd-timing`, `ramhash_run.py --cd-timing` pass it on), the PC clock charges
 game CPU time as m7-cdlag1/cdlag2/cdlag4 measured it on Redux (`-interpreter`, one constant each in `src/pc/runtime/cpu_time.h`, in tenths of a cycle, carried to whole
 model ticks of 3,763.2 cycles): `PC_HOOK(cpu_threads)` after `func_80012C80` in the main loop, 0.7 ticks a pass (the quiet-pass thread time),
 `PC_HOOK(cpu_copy_byte)` in `func_8001BB4C`'s three byte-copy loops, 17.9 cycles a byte, and (cdlag4) `PC_HOOK(cpu_clear_word)` in `func_800177CC`'s word
@@ -2762,6 +2763,8 @@ loop end, the libcd calls and `Cd_ready_cb_ring`), gdb on `pc_game` for the same
   ticks), and "Clock and pad" takes 60 Hz (150); Redux's 60.009 Hz contradicts psx-spx, so following Redux here is a fidelity decision
   for the user (the gpu-fidelity rule: a Redux/psx-spx contradiction is an acknowledged deviation). Size if chosen: S, about 15 lines
   (a carried fraction in `clock.c`'s boundary step, the constant in `cpu_time.h`, the switch's tests), plus re-measuring this table.
+  **Acknowledged deviation** (the user, 2026-11-11 11:25): the vblank stays 150 ticks and Clozer's one-pass-early finish 11 is acknowledged until a
+  real-console measurement exists ("The default since 2026-11-11" below).
 - **P9 and Clozer's 8156: passes longer than two vblanks.** The loop waits at its top until `Frame_vsync_count` reaches `scratchpad[1]`
   (2 in all passes measured), then reads the pad. A press set at the top of pass N reaches the pad at the next vsync; it is read in pass N
   only when that top waits for a vsync. On the tree route (Redux passes 5000-6870) 339 of 1,870 tops do not wait: the pass before ran
@@ -2899,6 +2902,36 @@ only with Redux's 149.978-tick vblank, which psx-spx contradicts (150.43); the o
 larger play-phase model or more study, whatever the vblank. The coder's recommendation: flip the default to `cpu`, and take the vblank period as a
 separate fidelity call.
 
+**The default since 2026-11-11** (m7-cdflip1 r1; the user's decision of 2026-11-11 11:25, `docs/lane-rules.md`). `pc_game` runs with `--cd-timing cpu`
+unless told otherwise (`src/pc/game/pc_main.c` enables the CPU-time model and hides the Seek bit before it reads its options); `--cd-timing off`
+gives the pre-2026-11-11 run for comparisons (it prints `pc_game: cd timing: off (...)`) and replays it byte for byte (the area-3 route's
+state log, 10,310 passes, identical to the old default's; the new default's identical to the old `--cd-timing cpu`'s). The model itself stays off
+until enabled, so the function tests, `pc_cdtest` and `pc_gtetest` are unchanged (only `pc_game` links `pc_main.c`). The vblank period stays
+**150 ticks** (60 Hz, "Clock and pad"). What moved:
+
+| check | before (default `off`) | after (default `cpu`) |
+|---|---|---|
+| `make pc-frame` | 13 moments: 8 match, 5 acknowledged (load-first-slip, door-pre, door-a, door-b, door-end; all class timing) | **13 match, 0 acknowledged**; `config/pc_frame_acknowledged.yaml` is empty (`frame_run.py --cd-timing off` needs the five back: the file before m7-cdflip1) |
+| `make pc-ramhash` | PASS 6 of 6 | PASS 6 of 6 (5 `timing`-class words still masked) |
+| `make pc-vram` | 104 scenes: 68 match, 36 acknowledged | not a `pc_game` run (`pc_gpusoft`): unchanged by construction |
+| `pc_cdtest`, `pc_gtetest`, function tests | PASS | the same binaries (no `pc_main.c`): unchanged; `pc_cdtest` 35,341 checks, `pc_gtetest` 807 |
+| tool tests (`test_jev_play`, `test_pc_frame`, `test_pc_ramhash`, `test_redux_ramhash`, `test_ramhash_compare`) | pass | 912 passed, 6 skipped (help texts and one comment only) |
+| lane6's 15 New Game press routes (`config/pc_play_*.press`, pass moments) | their documented end states | **every one leaves its route at pass 1680** (`death` at 1500): the first fight, where the scripts' headers already say Redux stops following them (`rand()`); the PC now behaves as Redux does there. They replay as made with `--cd-timing off` |
+| `config/pc_play_death.press` | hp 0 at 2190, GAME OVER (gmode 9) at 2440 | hp 0 at 2340, no GAME OVER by pass 5000 (no second hit at hp 0) |
+| `config/pc_play_savepoint*.press` (`cd:N+K` moments) | three saves, `savesum_check` 3 ok | on the documented card (made with `off`): all presses go down, 3 saves ok, the same end state (`rand_calls` 5,826 against 5,827); the card's generator (`pc_play_citygate.press --save-at pass:26560`) needs `--cd-timing off` |
+
+**Acknowledged deviations of the default** (until a real-console measurement exists):
+- **The vblank period**: 150 ticks against Redux's 149.978 (564,398 cycles) and psx-spx's 150.43 (59.826 Hz); the three disagree, and the user kept 150.
+  Its edges: Clozer's CD finish 11 one pass early (PC 5065 against 5066, `Game_work` from 5067; "Clozer's finish 11" above), Clozer's
+  `rand_calls` from pass 5354, and finish 24 of cdlag2's script one pass early (6136 against 6137, `cd` 24 against 23 at 6137; "Finish 24"
+  above). A scratch 149.978-tick vblank closes all three (inphase1, inphase3; not landed).
+- **The Seek bit**: the default follows **Redux** (no Seek bit; a read shows Read from its first response, as Redux's status reads), not psx-spx,
+  whose "only ONE of these bits can be set at a time" gives Seek during a read's implicit seek. The drive model keeps psx-spx's bit
+  (`pc_cd_set_seek_bit`, `docs/pc-cd.md`); `--cd-timing off` shows it. So the 2026-10-07 "kept on purpose" ruling of "Same-moment frames" now
+  holds only for `--cd-timing off`, and the psx-spx-first rule has one more acknowledged Redux-side choice, the user's.
+- Not deviations of the default, but open edges with it on: the tree route's input edge at 6502 (chain phase) and Main Gate's pass 5088 (a CD
+  copy a pass apart): "The last edges with the switch on" above.
+
 Tests: `tests/test_redux_ramhash.py` (the Lua hash against Python, the log, the runner with Redux mocked, output confinement, the
 determinism failure, the line mode: the lines log, `--no-lines`, run-to-run line differences; hard-linked outputs, the all-or-nothing writer under write/fsync/rename failures,
 stale results removed by a failing rerun and by a failed publication), `tests/test_ramhash_compare.py` (the list, the window rule, the verdicts, the line files' coverage, the report's
@@ -3023,6 +3056,8 @@ no cause below is proven for a moment that differs:
    its target must be another moment of the list, whose Redux picture is loaded even when `--only` leaves that moment out. `menu-new-game` (`cd:9+500`, 320 px, row 201)
    is class `gpu`, R9, by the geometry of item 5 (not replayed). The other new moments match.
    *Kept on purpose.* The Seek bit stays as psx-spx has it (the user's hybrid rule of 2026-10-02; orchestrator ruling on the bufphase question, 2026-10-07): no runtime change, the phase slip is acknowledged, not fixed.
+   *Since 2026-11-11* (m7-cdflip1, the user's decision): `pc_game` hides the bit by default (`--cd-timing cpu`, Redux's status), all 13 moments match and the five
+   acknowledgements are gone; the slip above, and its acknowledgements, belong to `--cd-timing off` only ("The default since 2026-11-11").
 
 Result (`make pc-frame`): `pc-frame: 13 moments, 6 match, 7 acknowledged, 0 unexpected, 0 pending (Redux 6a5223a1 -interpreter -softgpu)`; the Redux side (`REDUX=1 make pc-frame`: two boots, 249 s and 202 s, ~8 min with the PC run) now runs
 `MML_SMOKE_LIVE_FRAMES=1000000` (the smoke's own 450-frame end of a run would cut off the door scene); ~30 s with `redux.json` kept. The pictures are game output under `build/` and are not committed.
