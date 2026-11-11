@@ -6544,3 +6544,7 @@ The byte selector in st13 `func_80107340` was widened in a separate plain-form c
 
 `func_80111CEC`: Initializes the +0x328 object state from its near-object entry, places it on the ground and creates its companion. The object kind and motion table remain unidentified; function and shared field names stay. Locals `comp` to `companion`, `ent` to `entry`. Existing long behaviour comments and member spellings are preserved. No body form or declaration type changes.
 The renamed entry exposes the existing byte-view chase call to extentlint; its comment records the actual 0x10-byte extent at sub+0x24..0x33. The call and types are unchanged.
+
+## m7-remb5f r1 st08 naming (2026-11-11)
+
+`func_8010683C`: Initializes motion and sub-state fields, grounds the record and installs D_80113AE8. The actor kind and table identity remain unidentified; function, global and shared field names stay. Locals `r` to `rec`, `h` to `ground_height`. Existing long behaviour comments and member spellings are preserved. No body form or declaration type changes.
