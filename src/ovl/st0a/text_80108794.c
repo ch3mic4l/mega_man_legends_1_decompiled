@@ -628,7 +628,7 @@ void func_80109364(StgSpark *spark, s32 color) {
 
     if (spark->phase < 2U) {
         table_value = D_80116174[(s32)((u32)(u16)spark->life << 0x10) >> 0x12];
-        packet = func_8002D464(); /* PS1-layout: the allocated packet'spark word slots 1..9 */
+        packet = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
         packet[1] = color - spark->step * 0x10101;
         packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 0x10);
         /* Carry Q1 (2026-11-11): spark and packet may alias; write at the read. */
