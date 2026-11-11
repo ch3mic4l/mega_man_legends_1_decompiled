@@ -38,11 +38,19 @@ st19 sites (func_8010556C's guard was `PS1_KUSEG_P(StgRec, 0)`, the same host ad
 
 | function | figures (unchanged) | other blockers | result |
 | --- | --- | --- | --- |
-| st19 `St19_fire_muzzle` | 25 lines, score 148, 540 / 540 B | the s3/s4 swap of the player and shot-work pointers (hard-m7-retry20a), byte-offset casts on the raw shot-work pointer | FUNCTIONAL |
-| st19 `func_8010556C` | 8 lines, score 40: all eight are relocation display (`lui 0x8011` / `%hi(D_80117ACC)`, `D_80098844`), the instructions are equal | master devicelint D16 at +0x64 (a word over `f64`/`f66`); `sub + 0x34` a word over `f31C`/`f31E`; the byte store at +0x73 inside `s32 f70` (waits for the Q28 f70 change); the word clear at +0x74 over `f74` and the pad (waits for the Q26 +0x70..+0x77 byte fields, lane6's rul28a) | FUNCTIONAL |
+| st19 `St19_fire_muzzle` | 25 lines, score 148, 540 / 540 B (r1/r2 body; r3 figures below) | the s3/s4 swap of the player and shot-work pointers (hard-m7-retry20a), byte-offset casts on the raw shot-work pointer (removed in r3) | FUNCTIONAL |
+| st19 `func_8010556C` | 8 lines, score 40: all eight are relocation display (`lui 0x8011` / `%hi(D_80117ACC)`, `D_80098844`), the instructions are equal | master devicelint D16 at +0x64 (a word over `f64`/`f66`); `sub + 0x34` a word over `f31C`/`f31E`; the byte store at +0x73 inside `s32 f70` (waits for the Q28 f70 change); the word clear at +0x74 over `f74` and the pad (waits for the Q26 +0x70..+0x77 byte fields, lane6's rul28a); the word clear at +0x70 (`r->f70 = 0;`, `sw $zero, 0x70($s0)`) and the word clear at +0x324 (`*(u32 *)(sub + 0x3C) = 0;`, `sw $zero, 0x3C($s1)`, over `f320.vz` and `f320.pad`; see r3) | FUNCTIONAL |
 
 Found work: once rul28a (+0x70..+0x77 byte fields) and the Q28 f70 change are merged, `func_8010556C` may become MATCHING with
-the pair macros at +0x64 and +0x31C and the four-field macro at +0x74 (its instructions already match).
+the pair macros at +0x64 and +0x31C and the four-field macro at +0x74 (its instructions already match). Two more word clears need
+an allowed form before that retry (r2 review, finding 2):
+- +0x70: `r->f70 = 0;` is a plain store today, but once Q28 splits `f70` into the byte fields it is a constant word over four fields
+  and needs the four-field macro (11-10), like +0x74.
+- +0x324: `*(u32 *)(sub + 0x3C) = 0;` (`sw $zero, 0x3C($s1)`, `$s1` = record +0x2E8) is a hand-written cast word store over
+  `f320.vz` and `f320.pad`. It needs the pair macro on two real fields (`f320` is an `SVECTOR`, so its `pad` must be a field the
+  game uses on its own) or a per-kind type; otherwise it stays FUNCTIONAL. The other `sub + K` word clears of that block: +0x314 is the
+  real `s32 f314` (a plain field store); +0x31C (`f31C`/`f31E`) and +0x32C (`f32C`/`f32E`) are pairs for the pair macro; +0x2E8,
+  +0x2EC and +0x2F0 fall in `pad2E0` (no fields yet), so they need named fields first.
 
 ## r2: `Shl05_initialize_shot` back to FUNCTIONAL until the +0xC8 conversion
 
@@ -52,10 +60,26 @@ shows the width but does not make the form honest. The function is FUNCTIONAL ag
 same C with `STG_REWRITE_FLAGS`, the name kept), and its functest is back as `shl_05_Shl05_initialize_shot` (the r1-deleted fixture,
 renamed).
 
-It matches (the r1 figures: 0 lines) once that store has an honest form: the planned +0xC8 conversion, split fields
+The 0-line match (the r1 figures) was measured on the r1 body, with the refused cast store still in place: it is evidence for that
+body only. A re-promotion must remeasure after the store is replaced; the function can match only once that store has an honest form: the planned +0xC8 conversion, split fields
 `s16 fC8; u8 fCA; u8 fCB;` plus a word-clear macro, which lane6 owns (after lane6's merge, `.team/orch/hitmask1-report.md`).
 When that lands, a re-promotion should also check the whole-record views the function writes through (`StgDisp` stores at
 +0x90..+0x98 and `Shl05Motion` at +0x14..+0x43): the review did not flag them, but they are casts of `shot` to another record type.
 
 Other rul28b sites checked: the r1 diffs add no other cast store. `STG_REWRITE_FLAGS` and `PS1_LOW_IF_NULL` are the only new
 forms; the two st19 sites read through `PS1_LOW_IF_NULL` (no store), and both functions stay FUNCTIONAL.
+
+## r3: `St19_fire_muzzle` without cross-object indexing (r2 review, finding 1)
+
+`func_8002FFC4` and its `func_80030150` index both arguments [0..2] (`src/main/game_8002D004.c`), so the piece's position and 16.16
+position are now passed as the `StgMotionArr` arrays `pos.values` / `fix.values` (record +0x14 / +0x1C, the same offsets). The
+made-up `s16 *shot_work` array at +0x2E8 is gone: the shot counts are `f354.z` / `f354.w` (+0x358 / +0x35A, `lh`), the muzzle
+angle is `f350` / `f352` (+0x350 / +0x352, `lh`, so `(s16)f352`) chosen by the reloaded byte selector, and the selector bytes stay
+byte accesses on the record (`f364` low byte, +0x365, `f366` low byte). Behaviour: `pc_functest --only st19_St19_fire_muzzle` PASS
+(948 checks); its `func_8002FFC4` hook now logs the call and runs the real callee (`__real_func_8002FFC4`), and the model calls it
+too. Hand mutants killed: `f350`/`f352` swapped (102 of 948 checks fail), the low-RAM fallback replaced by the actor (12 fail).
+
+Figures (r3 body, `tools/diff.py --nonmatching`): 81 lines, score 2110, 548 vs 540 B (r1/r2 body: 25 lines, 148, 540 B). The
+indexed `lh 0x68(sel*2 + shot work)` has no honest field form (`f350` and `f352` are two fields, not an array), so the ternary
+costs codegen; with the s3/s4 swap it stays FUNCTIONAL.
+
