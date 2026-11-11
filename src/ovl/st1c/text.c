@@ -1591,11 +1591,11 @@ void func_80102E3C(StgRec *r) {
     m->ang.y = 0;
     r->f64 = 0;
     r->f66 = 0;
-    STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
+    r->f70 = 0;
     r->f74 = 0;
-    r->f75 = 0;
-    r->f76 = 0;
-    r->f77 = 0;
+    r->pad75[0] = 0;
+    r->pad75[1] = 0;
+    r->pad75[2] = 0;
     r->f158 = 0x2000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     m->rot2 = m->rot;

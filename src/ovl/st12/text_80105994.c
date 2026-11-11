@@ -724,8 +724,8 @@ void func_8010691C(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
     STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
-    STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
-    STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
+    obj->f70 = 0;
+    *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
     obj->f4C = 2;
     func_8002F9C4((u8 *)obj, NULL);
     *(u8 *)((u8 *)obj + 0xEC) = 1; /* PS1-layout */

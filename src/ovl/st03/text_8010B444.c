@@ -335,7 +335,7 @@ void func_8010B6D0(StgRec *rec) {
     m->ang.x = 0;
     m->ang.y = 0;
     *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: the original stores this word twice */
-    STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
+    rec->f70 = 0;
     *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
     m->rot.y = 0x800;
     rec->f00 |= 2;

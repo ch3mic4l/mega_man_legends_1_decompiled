@@ -2712,7 +2712,7 @@ void func_80109944(StgRec *rec) {
     *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
     *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
     *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout; stored twice, as in the original (kept for the match) */
-    STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
+    rec->f70 = 0;
     *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
     m->pos.z = -0xED;
     m->pos.y = func_80048E6C((u8 *)rec);

@@ -1279,7 +1279,7 @@ void func_8010EB70(StgRec *rec) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     rec->fAD = rec->fAC;
-    rec->f75 = rec->f74;
+    rec->pad75[0] = rec->f74;
     func_8010ED0C(rec);
     body->threshold_hits = 0;
     for (i = 0; i < 6; i++) {
@@ -1431,7 +1431,7 @@ void func_8010EFF8(StgRec *rec) {
     if (*(s8 *)&rec->f74 == 0) {
         h = func_80048E6C((u8 *)rec);
         if (h != ((StgMove *)rec)->pos2.y) {
-            if (*(s8 *)&rec->f75 == 0) {
+            if (*(s8 *)&rec->pad75[0] == 0) {
                 ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
                 ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
                 *flags |= 4;

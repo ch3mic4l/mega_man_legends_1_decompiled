@@ -2954,11 +2954,11 @@ void func_80110244(StgRec *rec) {
     if (!(rec->f0E & 1)) {
         rec->f00 |= 2;
     }
-    STG_SET_HALF_PAIR(rec->f54, rec->f56, 0, 0);
-    STG_SET_HALF_PAIR(rec->f58, rec->f5A, 0, 0);
-    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
-    STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
+    *(u32 *)((u8 *)rec + 0x54) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x58) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
+    rec->f70 = 0;
+    *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
     rec->f88 = *(s32 *)(PS1_P(u8, rec->fF0) + 0x88); /* PS1-layout */
     rec->fB2 = rec->f0D;
     rec->fBC = 0x10;

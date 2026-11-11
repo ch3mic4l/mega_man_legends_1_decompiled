@@ -1804,7 +1804,7 @@ void func_801039B8(u8 *obj) {
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
-    STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
+    rec->f70 = 0;
     *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
     func_80036478((u8 *)rec + 0x300, 0, -0x60); /* PS1-layout */
     rec->f330 = 0;
@@ -2668,7 +2668,7 @@ void func_8010556C(u8 *h) {
     /* Matching forms: the +0x15C and +0x64 words stay combined stores (named halfword stores change five listing lines and the size). */
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
-    STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
+    r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
     r->f78 = PS1_A(D_80117ACC);
     func_80036478((u8 *)r + 0x334, 0, -0x60); /* PS1-layout */

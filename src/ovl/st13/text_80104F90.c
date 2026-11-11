@@ -5569,7 +5569,7 @@ void func_8010EFD4(ObjHdr *h) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
-    rec->f75 = rec->f74;
+    rec->pad75[0] = rec->f74;
     STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand()); /* the halfword over sub.f2 and sub.cnt */
     PS1_FN(StgFn, D_8011852C[rec->f08])(rec);
     tail = (StgFxTail *)((u8 *)rec + 0x348); /* PS1-layout */

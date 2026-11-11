@@ -373,15 +373,15 @@ void func_801158E4(StgRec *r) {
     r->f54 = 0;
     r->f58 = 0;
     STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
-    STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
-    STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
+    r->f70 = 0;
+    *(s32 *)((u8 *)r + 0x74) = 0; /* PS1-layout: word at 0x74 */
     func_8002F9C4((u8 *)r, &flag);
     mat = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout: the matrix from 0x8C */
     r->f6E = 0x400;
     r->fB4 = 0x808080;
     r->f08 = 1;
     *(s16 *)((u8 *)r + 0xCC) = 0; /* PS1-layout: halfword at 0xCC */
-    STG_SET_BYTE_PAIR_HALF(r->fD8, r->fD9, 0);
+    *(s16 *)((u8 *)r + 0xD8) = 0; /* PS1-layout: halfword at 0xD8 */
     r->f78 = 0;
     r->f09 = 0;
     STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
@@ -392,7 +392,7 @@ void func_801158E4(StgRec *r) {
     *(s16 *)((u8 *)r + 0xD4) = (s8)r->f0E; /* PS1-layout */
     /* the narrow (s8) cast is kept: the plain form (no cast) drops the sll/sra 24 sign extension of f0F and changes 12 lines, shrinking the function from 296 to 288 bytes */
     *(s16 *)((u8 *)r + 0xD6) = (s8)r->f0F; /* PS1-layout */
-    STG_SET_BYTE_PAIR_HALF(r->fDA, r->fDB, r->f56);
+    *(u16 *)((u8 *)r + 0xDA) = r->f56; /* PS1-layout: halfword at 0xDA */
     RotMatrix((SVECTOR *)((u8 *)r + 0x54), mat); /* PS1-layout: the rotation, 3 halfwords from 0x54 */
     scale.vx = 0x200;
     scale.vy = 0x200;
