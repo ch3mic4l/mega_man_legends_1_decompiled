@@ -576,7 +576,7 @@ the title (stage 1) at 24128. This shows the ending runs on PC to the title; it 
 
 | Problem | Size | Evidence and next work |
 | --- | --- | --- |
-| P-S4.1 — the Main Gate boss can't be won with a forged card's New Game equipment | Phase 1 done (m7-segroute6-r1); phase 2 is P-S6.1 | **m7-segroute6-r1:** the saved equipment fields are named from the code (`docs/pc-ahead.md`, "Equipment fields"), `story_card.py --equipment maingate` forges a late-game loadout, and `config/pc_play_seg_maingate_win.press` wins the arena boss's first phase from it (below). The loadout is forged: a live route's equipment at the Main Gate is still unproved. Before: 144 of 10240 against the player's 80 in about 500 passes. A live route arrives with the buster parts, life and armour the game hands out on the way; `story_card.py` can't forge those (its `--player-byte` selectors are unnamed on purpose, `pc-ahead.md`). Next: name the saved equipment fields (`Save_image_build`'s Player_work copies, the item and equipment flags 0x500..0x57F of `func_8001DA8C`), add an evidenced equipment recipe to `story_card.py`, then a fight leg that wins, and on to flags `58`/`6C` and scenes `45`/`46`. No PC difference is involved (both backends play the segment and the lost fight alike, state line for line). |
+| P-S4.1 — the Main Gate boss can't be won with a forged card's New Game equipment | Won on the forged loadout: phase 1 (m7-segroute6-r1), phase 2 (m7-segroute7-r1, P-S6.1) | **m7-segroute6-r1:** the saved equipment fields are named from the code (`docs/pc-ahead.md`, "Equipment fields"), `story_card.py --equipment maingate` forges a late-game loadout, and `config/pc_play_seg_maingate_win.press` wins the arena boss's first phase from it (below). The loadout is forged: a live route's equipment at the Main Gate is still unproved. Before: 144 of 10240 against the player's 80 in about 500 passes. A live route arrives with the buster parts, life and armour the game hands out on the way; `story_card.py` can't forge those (its `--player-byte` selectors are unnamed on purpose, `pc-ahead.md`). Next: name the saved equipment fields (`Save_image_build`'s Player_work copies, the item and equipment flags 0x500..0x57F of `func_8001DA8C`), add an evidenced equipment recipe to `story_card.py`, then a fight leg that wins, and on to flags `58`/`6C` and scenes `45`/`46`. No PC difference is involved (both backends play the segment and the lost fight alike, state line for line). |
 | P-S4.2 — a death in a `jev_play` PC run never reaches GAME OVER | Fixed by m7-gotitle1 (on master, `4182e4c5c`) | `jev_pcrun.program_args` passes neither `--no-audio` nor `--audio-wav`, so the PC run has no sound sink and stays in main state 9 after a death (P2's "neither flag" case): the fight file's replay is still at state 9 at pass 11000 on PC, while `game_run.py ... -- --no-audio` with the same presses reaches state 9 step 6 at 10400 and leaves area 15 at 11432. Redux, with the same card and presses to pass 11000, clears the player record at 10496 (`replay --compare` against the `jev_play` PC log: `DIFFERENT, first at pass 10496`, 86 of 951 lines). A PC run of the same presses with `--no-audio` and `--jev-log` matches Redux's log at all 951 state lines (stage, window, position, yaw, HP, game mode, mode, message, stun, `rand_calls`). Fix: pass `--no-audio` in headless `jev_pcrun` runs (when no WAV is asked), and check that the existing same-backend replays still match. A harness gap, not a game difference. |
 | P-S4.3 — the Main Gate's front half and its key doors are not routed | Part of A7's key task (M) | The segment starts in area 2 from a forged card. The real way there passes the doors with flags 0x8001..0x8003 (area 0 to 5, area 3 to 1, area 1 to 2; lock slots 1-3, set up from the chapter and story flags at entry), which the three sub-gates' keys open; key acquisition is unproved (A7). Next: after the keys, a route from area 0 (the entry from Kattelox, st09) through those doors to area 2. |
 
@@ -614,7 +614,8 @@ ending's pictures `e*.png`.
 | Segment | Start | Verified end | Redux | Blockers |
 | --- | --- | --- | --- | --- |
 | `config/pc_play_seg_maingate_win.press` (154 presses) | The Main Gate card above, forged again with `story_card.py --equipment maingate`; the first 11 presses are `pc_play_seg_maingate.press`'s | Pass 12560, stage 26 / area 15, HP 8, main state 3: the boss's first phase won (its life 0 at pass 10352), the scene after it (areas 2, 11, 2, 11) and back in the arena at 12536 | Same card and presses: `cross-check: SAME to pass 12560` (1,211 state lines) | P-S4.3, P-S6.1 |
-| `config/pc_play_seg_maingate_phase2.press` (227 presses; a reproducer) | The same card; the first 154 presses are the file above | On PC: killed by SIGSEGV at pass 12962-12968 (P-S6.2). Redux, and PC with the P-S6.2 fix: HP -16 at 13038, main state 9 at 13068 | Against PC with the P-S6.2 fix applied locally (then reverted): `cross-check: SAME to pass 13400` (1,351 state lines) | P-S6.1, P-S6.2 |
+| `config/pc_play_seg_maingate_phase2.press` (227 presses; a reproducer) | The same card; the first 154 presses are the file above | Before m7-segroute7, PC was killed by SIGSEGV at pass 12962-12968 (P-S6.2). Now PC and Redux: HP -16 at 13038, main state 9 at 13068 | Against PC with the P-S6.2 fix (109c39516): `cross-check: SAME to pass 13400` (1,351 state lines) | P-S6.1 and P-S6.2, both fixed |
+| `config/pc_play_seg_maingate_phase2_win.press` (232 presses; m7-segroute7-r1) | The same card; the first 227 presses are the file above | Pass 22000, stage 27 (st1b) / area 1, main state 3, player mode 13, a black screen: the boss's second phase won (its life 0 at pass 13004), flag `6C` (13082) and scene `46` (13083), the scenes through areas 13, 12, 15, 13, 12, 14, 15, 16, 2, 16, 2, and stage 27 at 21696, with no input after pass 12998 | Same card and presses: `cross-check: SAME to pass 22000` (2,784 state lines), and with no input `SAME to pass 24000` (1,834); Redux's picture at 21900 is black too | P-S7.1 |
 
 **The loadout.** `docs/pc-ahead.md`, "Equipment fields", names the saved equipment from the code, and its recipe
 `--equipment maingate` sets buster parts 0x502/0x505/0x514 in three slots (attack level 7: 90 a shot), the life item (96),
@@ -632,18 +633,30 @@ code above; the flag was not read here): areas 2 (pass 11048), 11, 2, 11 and bac
 **Phase 2.** Standing still is fatal: one attack takes the player to exactly 0 from both 8 and 48 (after the Energy Canteen,
 below) about 70 passes in; HP 0 is not yet a death, the next hit is. KITE with `near` 1200 and TRIANGLE held when far keeps the
 player clear much longer: the boss's life is 4224 at pass 12968 with the player at HP 0, still in main state 3; then PC crashes
-(P-S6.2). With the crash fixed locally (not committed) PC and Redux both play the presses to the same death. Not reached:
-the boss's second defeat, scene `46` (flag `6C`), and the way on to st1e.
+(P-S6.2). With the crash fixed (m7-segroute7) PC and Redux both play these presses to the same death (HP -16 at 13038); the
+win is below ("Phase 2 won").
+
 
 **The Energy Canteen** (not in the recipe). Shop item 0x24 (`func_800572C8`) sets the canteen count and its capacity
 (Game_work +0x7C/+0x7D, saved at image +0x200/+0x201) to 3 and flag 0x524; a scratch card with that loaded 3/3, and the
 START screen's Special Items, first entry, refilled 48 in the fight (`func_8005F3D0`: 16 a unit). It does not help against
 phase 2's attack, so the recipe leaves it out.
 
+**Phase 2 won, and on to stage 27 (m7-segroute7-r1).** With P-S6.2 fixed PC plays on past pass 12962, and the same KITE leg
+(`near` 1200, `turn` 700, TRIANGLE held when far), run live again from pass 12968, takes the boss's life from 4224 to 1920 (12986),
+384 (12998) and 0 (13004); the player stays at HP 0 throughout. With no input after pass 12998 (gdb on the replay, breakpoints on
+`func_8001DA8C` and `func_8001DDE4`): flag `6C` at pass 13082 and scene `46` at 13083 (st1a `func_80100CD4`, case 2), then scenes
+through areas 13, 12 and 15 (control at 14306; Kattelox at 14000, Data at 17000 on the dumped frames), 13, 12, 14, 15, 16, 2, 16
+and 2, and stage 27 (st1b) area 1 at pass 21696 (main state 1, 2, then 3 at 21834). There the screen stays black in player
+mode 13 (`D_800B5320`) to pass 40000 at least: no scene starts (no `func_8001DDE4` call), no CD request after 21826 (P-S7.1).
+Area 15 has no doors (st1a's door table `D_8012E4CC`, areas 12-16 empty): the way out is the scenes. The player still has
+HP 0 in stage 27; setting it to 80 with gdb at pass 21000 changes nothing there.
+
 | Problem | Size | Evidence and next work |
 | --- | --- | --- |
-| P-S6.1 — the boss's second phase is not won | M | Above: 16384 to 4224 with the KITE leg before P-S6.2 stops PC; the player is at HP 0 from about pass 12700, so the next hit ends the run. Next, after P-S6.2: a leg that dodges the attack that sets HP to 0 (it comes about 70 passes after a standstill), or plays phase 1 with fewer hits taken; then flag `6C`, scene `46` and the way to st1e. |
-| P-S6.2 — PC crash in st1a `func_8012A118` (`src/ovl/st1a/text_80127AE4.c:1338`) | S, one line plus a check | `u32 t` makes `t * 16 + fx->f0D * 4` unsigned; with `f0D` = -128 (0x80, seen in gdb: f03 3, so 48 - 512) the index is 0xFFFFFE30, which on the PS1 wraps to 464 bytes before `D_80138E10` (a harmless read) and on the 64-bit PC reads 4 GB past it (SIGSEGV; gdb: `func_8012A118` ← `func_800172F4` ← `func_80015DB4` ← `Game_play_state`). `config/pc_play_seg_maingate_phase2.press` reproduces it at pass 12962. Changing `t` to `s32` fixes PC (tested locally, then reverted; the sibling at line 1416 notes that an `s32` there changes the PS1 code, so the fix needs `make check`, perhaps a PC-only form of the index). Line 1339 (`D_80138E12`) has the same index; no other overlay has this form (grep). |
+| P-S6.1 — the boss's second phase is not won | Fixed (m7-segroute7-r1) | The KITE leg of the phase-2 file, continued live from pass 12968 once P-S6.2 was fixed, takes the boss from 4224 to 0 by pass 13004 with the player still at HP 0 (`config/pc_play_seg_maingate_phase2_win.press`, below). The win is on the forged loadout (P-S4.1's caveat stands). Flag `6C` and scene `46` follow with no input, then the scenes to stage 27 (P-S7.1). |
+| P-S6.2 — PC crash in st1a `func_8012A118` (`src/ovl/st1a/text_80127AE4.c:1338`) | Fixed (m7-segroute7-r1) | `u32 t` made `t * 16 + fx->f0D * 4` unsigned; with `f0D` = -128 (gdb: f03 3, so 48 - 512) the index 0xFFFFFE30 wrapped on the PS1 to 464 bytes before `D_80138E10` and read 4 GB past it on the 64-bit PC. Fix: `(s32)t * 16 + fx->f0D * 4` (PS1 MATCH, `make check` byte-identical; the overlay's data lives in `ps1ram`, so the PC now reads the same bytes). `config/pc_play_seg_maingate_phase2.press` plays to pass 13400 on PC and Redux: `cross-check: SAME to pass 13400` (1,351 state lines). The class is swept below ("P-S6.2 class sweep"): four more sites fixed, `tools/pc/signidx.py` reports the rest in `make pc-check`. |
+| P-S7.1 — stage 27 (st1b) stops on a black screen after the Main Gate | M (open; not a PC difference) | Both emulators: `config/pc_play_seg_maingate_phase2_win.press` replays `cross-check: SAME to pass 22000` (2,784 state lines) and, with no input, `SAME to pass 24000` (1,834); Redux's display area at pass 21900 is one colour (black), as PC's frames at 21900, 23000 and 40000 are. Stage 27 (st1b) area 1, chapter (`D_800C1B62`) 9, flag `1FF` set, main state 3, player mode 13, the player at (0, 0, 0): the chapter-9 controller (`D_8010D204[9]` = `0x8010D174`, entry 1 `func_8010106C`) only spawns the 8 records of `D_8010D8F0`; no `func_8001DDE4` (scene) call and no CD request after pass 21826. UP / DOWN move the player (z -384 / +480 by 22500); CIRCLE, SQUARE, TRIANGLE, CROSS, L1, R1 change nothing, START and SELECT open screens. Area 1's doors (`D_8010CD7C`, `doorroute.py decode --ovl extract/us/ovl/st1b.bin --table 0x8010CD7C --areas 9`) are local ones at y -1008, far from (0, 0, 0). HP 80 (gdb, pass 21000) changes nothing. Next: the forged card's story flags (P-S4.1's caveat; `func_80101340`'s flag `235`, chapter 8's controllers), the 8 spawned records (kinds 0x62, 0x10, 0x13, 0x0A), or a walk to area 1's door 0 with `doorroute.Walker` in the dark. |
 
 Regenerate the card (the Main Gate card of the recipe above first), then replay. The forged card's SHA-256 is
 `4b531bfb56a86b08225802567fbf1bdbb58ca9d4c872593e94be1b432cdef095`; it is never tracked.
@@ -651,7 +664,7 @@ Regenerate the card (the Main Gate card of the recipe above first), then replay.
 ```sh
 S=build/pc/segroute6; mkdir -p $S
 .venv/bin/python tools/pc/story_card.py build/pc/segroute4/maingate.mcd $S/maingate-eq.mcd --equipment maingate
-# NAME END = maingate_win 12560, maingate_phase2 13400 (FAIL on PC until P-S6.2 is fixed)
+# NAME END = maingate_win 12560, maingate_phase2 13400, maingate_phase2_win 22000
 nice -n 19 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_$NAME.press --backend pc --card1 $S/maingate-eq.mcd \
     --cd-timing cpu --end-pass $END --from-pass 5300 --step 6 --out $S/cfg-$NAME
 nice -n 19 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_$NAME.press --backend redux --card1 $S/maingate-eq.mcd \
@@ -663,3 +676,37 @@ foe=True, card1=CARD)`: one sending R2 + L1 + TRIANGLE every 6 passes (phase 1),
 in the phase-2 file's header. Ignored evidence is under `build/pc/segroute6/`: `f1/`..`f3/` (the lost buster and aimed-beam
 fights), `btn-*/` (one button each), `sweep1/` (the win), `ph2/`, `can*/`, `pic-*/` (the START screen), `p2-1200/`, `rep-p2fix/`
 (the local fix), `rx-*/`.
+
+The phase-2 win file's presses after the first 227 come from the same scratch driver (the KITE route above, live from pass 12968;
+the walker re-pressed 12968, kept once). m7-segroute7's ignored evidence is under `build/pc/segroute7/`: `k2a/` (the live leg),
+`w2a/` (a walker WAIT leg after it), `cfg-*/`, `final-*/` (the three files on the final tree), `rx-*/` (`rx-s27shot/`
+holds Redux's black display area), `s27/` (the stage-27 button sweep), `gdb/`, `st1a-doors.json`, `st1b-doors*.json`, `p*.png` (dumped
+frames).
+
+#### P-S6.2 class sweep (m7-segroute7-r1)
+
+The class: an unsigned (u32) index or offset term combined with a signed narrow value, so that a negative result wraps on 32 bits
+(harmless on the PS1: it lands just before the table) and lands 4 GB away on the PC. A `u16` term is not in it (it promotes to
+`int`). Found with host gcc `-Wsign-conversion` over every PC-built file (now `tools/pc/signidx.py`, printed by `make pc-check`),
+a scan for `u32` locals assigned a signed value and then used as an index, and a grep for explicit `(u32)` casts inside `[]`
+(24 sites; gcc does not warn about a cast).
+
+| Site | Negative in play? | Verdict | Evidence |
+| --- | --- | --- | --- |
+| st1a `func_8012A118` (`t * 16 + f0D * 4`, `u32 t`) | Yes: f0D -128 at pass 12962 | Fixed: `(s32)t` | P-S6.2 above |
+| st11 `func_80107364`, st0c `func_80108EA0` (`(u32)idx << 1`, idx = (0xF0 - (count & 0xFF)) % 6) | Can't be ruled out: a count byte above 0xF0 (a spawner's seed, or 0 stepped once more) makes idx -1..-5 | Fixed: `idx * 2` (the form of the 7 other copies; MATCH) | the copies st05/st0a/st0b/st10/st17/st1a/st1d use `s32 idx` and `idx * 2` |
+| st19 `func_80109D78` (`u32 idx = (0xF0 - count) % 6`, then `idx * 2`) | Same as above (computed in `int`, held in a `u32`) | Fixed: `s32 idx` (MATCH) | as above |
+| st08 `func_801018CC` (`(u32)D_800C1C30 * 8`) | Unknown: Game_work +0x120 has no named C writer | Fixed: `D_800C1C30 * 8` (MATCH) | its other uses are `== 3`, `+ 9`, `+ 0x2D` |
+| st1a `func_8012A374` (`u32 t`, kept for matching) | t is never an index: `t = state += step; if (t <= 0x80) a = 0x80 - t;` | Safe | the same arithmetic on both machines |
+| main `game_80037534.c:1155` (`(D_80097D6C + n) & 7`) | Masked to 0..7 | Safe | |
+| st19 `text.c:3037` (`work->direction * 4 + 2 + ...`) | `direction` is a `u8` | Safe | |
+| main `game_8002C794.c:55/92/129`, `nearobj_table.c:14/61` (`u32 n` = a count) | Counts set to 0 and increased; the three `game_8002C794.c` functions test the count `< 0x40` unsigned before the index | Safe | `D_800987D8`, `D_800988E0` writers |
+| main `Map_cell_tile`, `func_80048D08` (`u32 cell_z`, `dz` from a signed difference) | Yes, but an unsigned bounds test (`< width/height`) rejects it before the index | Safe | `game_800485E4.c:308`, `:337` |
+| main `game_800485E4.c:9781/9782` | The index is `(s32)(w * y + x) >> 3` | Safe | |
+| sup `text.c:745` (`D_801DC268 += ...`) | Wrapped to 0..12 by two `(s32)` tests before the index | Safe | |
+| explicit `(u32)` casts in `[]` (24) | st05 `text.c:249/250` under `(u32)(f10 - 3) < 3`; main `func_8002DC84`'s `pair` is a constant or table byte at every caller; `game_80037534.c:60-75`'s `slot_no` also indexes `D_80089EAC` itself; the rest masked or under an outer `(s32)` | Safe | |
+
+`tools/pc/signidx.py` prints 12 sites today, all in the safe rows above. Not seen by it (size M, about 300-400 lines: a type pass
+over the preprocessed unit with m2c's pycparser, as `pc_check.py`'s extern-ptr rule does, to find a real pointer plus a `u32`
+operand that holds a converted signed value): pointer arithmetic outside `[]` and explicit `(u32)` casts. The gcc tree dump
+(`-fdump-tree-original`) does not tell a zero-extended `u32` from a sign-extended `int` (`(long unsigned int) i` for both).
