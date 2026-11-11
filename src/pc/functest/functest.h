@@ -807,7 +807,6 @@ void functest_st1d_Stg_actor_reaction_begin(void);
 void functest_st1d_Stg_actor_reaction_begin_alt(void);
 
 
-void functest_st14_func_80103810(void);
 
 void functest_st1d_func_8010253C(void);
 
@@ -869,7 +868,6 @@ void functest_st0e_func_80103710(void);
 
 void functest_st0e_func_80106380(void);
 
-void functest_st0e_func_8010B6D0(void);
 void functest_st1e_func_80101AF0(void);
 void functest_st1e_func_80101350(void);
 void functest_st1e_func_801016EC(void);
