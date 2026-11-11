@@ -811,7 +811,8 @@ typedef struct {
     u8 fF;          /* 0x0F */
     s8 f10;         /* 0x10 */
     u8 f11;         /* 0x11 */
-    u8 pad12[0x2];
+    u8 f12;         /* 0x12, script-state byte: st1a 8011323C / 8011341C */
+    u8 pad13;
 } StgInit;
 STATIC_ASSERT(sizeof(StgInit) == 0x14, stginit_size);
 #ifndef VERSION_PC /* as for StgRec above */
@@ -819,6 +820,7 @@ STATIC_ASSERT(STG_OFF(StgInit, f08) == 0x08, stginit_off_f08);
 STATIC_ASSERT(STG_OFF(StgInit, fC) == 0x0C, stginit_off_fC);
 STATIC_ASSERT(STG_OFF(StgInit, fF) == 0x0F, stginit_off_fF);
 STATIC_ASSERT(STG_OFF(StgInit, f11) == 0x11, stginit_off_f11);
+STATIC_ASSERT(STG_OFF(StgInit, f12) == 0x12, stginit_off_f12);
 #endif
 typedef StgInit StgInitA;
 typedef StgInit StgInitB;
