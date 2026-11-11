@@ -104,7 +104,9 @@ def parse_probe_log(text):
 
 
 STATE_KEYS = ("stage", "win", "x", "y", "z", "yaw", "hp", "gmode", "mode", "msg", "ask", "sel", "txt", "stun", "lock", "fire", "rand_calls")
-OPTIONAL_KEYS = ("rand_calls",)        # in the logs since m7-jevtools: compared only when both sides have it (an older log has no such field)
+# Compare newer observer fields only when both logs contain them (Redux and old PC logs omit them).
+OPTIONAL_KEYS = ("rand_calls", "area", "step", "title", "flag1a", "flag0", "flag4",
+                 "flag605", "flag606", "flag608", "flag609", "flag7e1")
 
 
 def rand_symbol(symbols):

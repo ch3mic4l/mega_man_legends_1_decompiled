@@ -6583,4 +6583,32 @@ The renamed entry exposes the existing byte-view chase call to extentlint; its c
 
 ## m7-remb5f r1 st03 comment preservation (2026-11-11)
 
-Restored the original long turn-step summary above `Stg_turn_relative_to_player`, alongside the short naming summary. Its prose and member names are unchanged.
+The remb5f pass restored the original long turn-step summary above `Stg_turn_relative_to_player` alongside the short naming summary. The m7-remh0 r1 review fix supersedes that arrangement with one short behaviour comment, and also removes duplicate summaries on st05 `func_80111CEC` and st08 `func_8010683C`.
+
+## m7-remh0 r1 st09 naming (2026-11-11)
+
+`func_80111218` becomes `Stg_turn_to_box_midpoint` through the symbol and consumer rename; `r`, `fl`, `pl` become `rec`, `turn_state`, `player`. Existing behaviour/codegen comments and body forms are preserved. The box table identities remain unknown.
+
+## m7-remh0 r1 st0d naming (2026-11-11)
+
+`func_8010390C` becomes `Stg_step_scene_animation` through symbols, declarations, callers and the existing fixture wrapper/double configuration. `v`, `p`, `sel` become `fixed_step`, `position_step`, `scene_tick`. The single summary describes behaviour; body forms and declaration types stay. Script and actor identities remain unknown.
+
+## m7-remh0 r1 st0f naming (2026-11-11)
+
+`func_80103A74` becomes `Stg_step_player_turn_sequence` through the symbols and definition. `pl` becomes `player`. The existing behaviour summary, R1 evidence and signed-load comment remain; body forms, declaration types and shared field spellings stay.
+
+## m7-remh0b r1 row 113 naming (2026-11-11)
+
+`func_801055A4` becomes `Stg_init_paired_mover`; `rec` and `sub` become `object` and `motion_state`. The three-line behaviour comment stays. Field meanings and actor identity remain unknown. Historical task rows retain the old identifier as provenance.
+
+## m7-remh0b r1 row 115 naming (2026-11-11)
+
+`Stg_init_inward_slide`: `rec` to `object`, `sub` to `slide_state`, `child` to `helper`, `x0` to `initial_fixed_x`, `y0` to `initial_fixed_y`, `z0` to `initial_fixed_z`, `x1` to `placed_fixed_x`, `y1` to `placed_fixed_y`, `z1` to `placed_fixed_z`. The short behaviour comment and codegen evidence remain; declaration types, field tokens and body forms stay. Actor identity and undecoded global names remain unknown.
+
+## m7-remh0b r1 row 32 naming (2026-11-11)
+
+`Stg_init_fixed_position_object`: `rec` to `object`, `m` to `motion`. The short behaviour comment and codegen evidence remain; declaration types, field tokens and body forms stay. Actor identity and undecoded global names remain unknown.
+
+## m7-remh0b r1 row 118 naming (2026-11-11)
+
+`Stg_init_animated_object`: `rec` to `object`, `tail` to `animation_state`. The short behaviour comment and codegen evidence remain; declaration types, field tokens and body forms stay. Actor identity and undecoded global names remain unknown.

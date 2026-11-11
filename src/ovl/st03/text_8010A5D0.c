@@ -372,6 +372,9 @@ extern SVECTOR D_8011709C[];
  * toward D_8011709C (0x40 per step) and, once it faces it, sets scene flag 0x607 and fAC = 0x11. Each step advances the step byte. */
 /* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s1 at entry (addiu s1, s0, 0x348) and keeps it across Sce_flag_test /
  * func_8001DCD0 for its one store; sub is a real member's own type, set at its declaration. */
+/* FUNCTIONAL: D7 R2 (user 2026-11-11 11:25) allows exactly one intervening call;
+ * the saved member address crosses 2 calls before its use here. */
+#ifdef NON_MATCHING
 void func_8010AA28(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s32 turn;
@@ -420,6 +423,9 @@ void func_8010AA28(StgRec *rec) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010AA28);
+#endif
 
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 s32 func_8004B414(u8 *rec);
@@ -432,6 +438,9 @@ extern s16 D_801170A8;
  * (func_8001DA8C) and advances the state; it also plays sound 0x10B when fA6 is 1. */
 /* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s0 at entry and keeps it across Sce_flag_test / func_8001DCD0 for its one store;
  * sub is a real member's own type, set at its declaration. */
+/* FUNCTIONAL: D7 R2 (user 2026-11-11 11:25) allows exactly one intervening call;
+ * the saved member address crosses 2 calls before its use here. */
+#ifdef NON_MATCHING
 void func_8010AB8C(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s32 turn;
@@ -467,6 +476,9 @@ void func_8010AB8C(StgRec *rec) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010AB8C);
+#endif
 
 /* Player-bound object script: 0 waits for message flag 0x200000 of D_80098A58 (fAC = 8, step 1), 1 drops back to 0 when fA7 goes negative; from either,
  * once the player is bound to this record (PL_WORK f184) it releases him and jumps to 2, which sets scene flag 0x604, f0B = 0x10, fAC = 0, clears the

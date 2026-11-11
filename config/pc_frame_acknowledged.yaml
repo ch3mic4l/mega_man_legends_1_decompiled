@@ -7,16 +7,6 @@
 # the display buffer's phase; the stage, the window word, the display mode and the pass counter are never coverable (docs/pc-port.md, "Buffer phase"). `alt` (class timing, with `state`): the other moment whose Redux picture the PC's is compared with, `px` counting against that picture (for a scene that alternates every pass: the same-moment count is then printed, not pinned). A listed moment that now matches is printed as a note: remove its entry.
 # No game data: moment names and counts only. Plain YAML (a repeated key, a merge key, an anchor or an alias is a setup error).
 moments:
-  title-logo:
-    class: gpu
-    items: [R9]
-    note: "two exact ties of the 16.16 fit: the 0x38 background gradient's green at row 201 is 255/2 (127 against 128 crosses a 5-bit step; the tie rows 175 and 227 do not), and the 0x2C text quad's u at x=160 is 255/2 (the only tie column; Redux takes texel 159, ours 161)"
-    px: 322
-  menu-new-game:
-    class: gpu
-    items: [R9]
-    note: "one row, y=201, the middle of the full-width 0x38 background quad (y 162-240): the same interpolation tie as title-logo; attributed by geometry and by the 320-px count of the GPU capture at cd:9+450 (renderer difference on the PC's own words), not replayed primitive by primitive"
-    px: 320
   load-first-slip:
     class: timing
     state: [buf, db, sy]
@@ -25,22 +15,22 @@ moments:
   door-pre:
     class: timing
     state: [buf, db, sy]
-    note: "the other display buffer, pass 5200 against 5197 (3 passes apart at the same CD event; the picture is the same scene, 70 px of animation phase)"
-    px: 70
+    note: "the other display buffer, pass 5200 against 5197 (3 passes apart at the same CD event); the picture is the same (its 70 px were R9, matched since task r9rule1)"
+    px: 0
   door-a:
     class: timing
     state: [buf, db, sy]
     alt: door-b
     note: "the scene alternates every pass and the PC is on the other buffer phase: the PC's door-a is compared with Redux's door-b (the same scene state one pass on), the residue the 3-pass offset's animation advance"
-    px: 6195
+    px: 6075
   door-b:
     class: timing
     state: [buf, db, sy]
     alt: door-a
     note: "opposite phase of the corridor/dark alternation, see door-a: the PC's door-b against Redux's door-a"
-    px: 11086
+    px: 11139
   door-end:
     class: timing
     state: [buf, db, sy]
-    note: "the other display buffer, 3 passes apart; 52 px of animation phase"
-    px: 52
+    note: "the other display buffer, 3 passes apart; the picture is the same (its 52 px were R9, matched since task r9rule1)"
+    px: 0

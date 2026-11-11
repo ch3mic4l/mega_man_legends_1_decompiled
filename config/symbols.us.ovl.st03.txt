@@ -7,3 +7,4 @@ Stg_near_actor_init = 0x80107BC0; // type:func
 Stg_near_actor_step = 0x80107D80; // type:func
 Stg_anim_palette_step = 0x801134F4; // type:func
 Stg_turn_relative_to_player = 0x8010641C; // type:func
+Stg_init_fixed_position_object = 0x8010B6D0; // type:func

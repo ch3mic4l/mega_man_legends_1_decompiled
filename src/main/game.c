@@ -3,6 +3,7 @@
 #include "taskrec.h"
 #include "mojislot.h"
 #include "ps1ptr.h"
+#include "ps1ops.h"
 #include "memmap.h"
 #include "psyq/libapi.h"
 #include "psyq/libetc.h"
@@ -96,7 +97,9 @@ extern s32 D_800979D8;
 extern u32 D_801F8300[]; /* one word, the address of a ThreadSlot; incomplete array keeps absolute addressing */
 extern s32 D_80097864; /* the debug flag; at gp itself */
 extern GameDB D_800C0C48[]; /* the two display buffers */
-extern u32 D_80098934[]; /* the address of the buffer being filled */
+/* D1 amendment, user 2026-11-11 11:25 Q-F1: scalar display-buffer address,
+ * reached absolutely through game.c absolute_externs. */
+extern u32 D_80098934; /* the address of the buffer being filled */
 extern u8 D_80098A8C;
 extern u32 D_80098158; /* a code address (the callback func_80012C80 runs); PS1-layout, stored with PS1_FN_ADDR */
 /* vsyncs since the last frame ended: the VSync callback func_800123FC adds 1, the frame loop waits on it and clears it. volatile because an
@@ -104,8 +107,9 @@ extern u32 D_80098158; /* a code address (the callback func_80012C80 runs); PS1-
 extern volatile s32 Frame_vsync_count;
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. The
- * matching attempt stopped at 14 differing lines: the wait loop's volatile scalar (the func_800123FC problem), docs/hard.md. */
+/* FUNCTIONAL: user 2026-11-11 11:25 Q-F1/Q-F2 applied; Q-F3 keeps this body
+ * FUNCTIONAL for the DrawSync result-store delay slot (15 differing lines,
+ * 9 by name; 624 vs 628 bytes). A scheduling-only volatile is refused; docs/hard-m7-frloop1.md. */
 /* The objects below lie outside the gp window or are read as full addresses by the original; unsized arrays keep that
  * addressing for the NON_MATCHING link only, no layout claim. */
 extern s32 D_800D9BCC[], D_800D9BD0[];   /* both set from VSync(1) each frame */
@@ -159,19 +163,19 @@ void func_80011C90(void) {
         DrawSync(0);
         ResetGraph(1);
         if (D_80098A8C == 0) {
-            PutDispEnv(PS1_P(GameDB, D_80098934[0]));
-            PutDrawEnv(&PS1_P(GameDB, D_80098934[0])->draw);
+            PutDispEnv(PS1_P(GameDB, D_80098934));
+            PutDrawEnv(&PS1_P(GameDB, D_80098934)->draw);
         }
         func_80017734();
         if (D_80098810[0] == 0) {
-            DrawOTag(&PS1_P(GameDB, D_80098934[0])->ot[7]);
+            DrawOTag(&PS1_P(GameDB, D_80098934)->ot[7]);
         }
         Pads_update();
         /* flip the buffer: the other display buffer and ordering tables are cleared and become current */
         buf = *cur_buf ^ 1;
         db = &D_800C0C48[buf];
         *cur_buf = buf;
-        D_80098934[0] = PS1_A(db);
+        D_80098934 = PS1_A(db);
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + ((u32)buf << 12));
         ClearOTagR(db->ot, 8);
         ClearOTagR(D_800A4D40 + (*cur_buf << 12), 0x1000);
@@ -180,6 +184,7 @@ void func_80011C90(void) {
         row = D_800806EC + D_80098864[0] * 2;
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = row[*cur_buf];
         func_80012C80();
+        PC_HOOK(cpu_threads);
         func_8001A110();
         Cd_supervise();
         func_800203A8();
@@ -189,7 +194,8 @@ void func_80011C90(void) {
         func_80017B24();
         func_800178FC();
         if (D_80097864 != 0) {
-            /* the original executes `break 1,0` here (a debugger trap); no C form, a no-op on the PC */
+            /* Q-F2, user 2026-11-11 11:25: the original debug trap is break 1,0. */
+            PS1_BREAK(1, 0);
         }
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) += 1;
     }
@@ -235,7 +241,7 @@ void Game_system_init(void) {
     ChangeClearPAD(0);
     Game_display_setup();
     func_80012BC4();
-    D_80098934[0] = PS1_A(D_800C0C48);
+    D_80098934 = PS1_A(D_800C0C48);
     D_800D9B00[0] = 0;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) = 0;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
@@ -423,12 +429,12 @@ s32 func_8001246C(void) {
     for (;;) {
         PC_HOOK(frame);
         VSync(0);
-        PutDispEnv(&PS1_P(GameDB, D_80098934[0])->disp); /* the asm reloads D_80098934 for each call */
-        PutDrawEnv(&PS1_P(GameDB, D_80098934[0])->draw);
-        DrawOTag(&PS1_P(GameDB, D_80098934[0])->ot[7]);
+        PutDispEnv(&PS1_P(GameDB, D_80098934)->disp); /* the asm reloads D_80098934 for each call */
+        PutDrawEnv(&PS1_P(GameDB, D_80098934)->draw);
+        DrawOTag(&PS1_P(GameDB, D_80098934)->ot[7]);
         Pads_update();
         buf = *cur_buf ^ 1;
-        D_80098934[0] = PS1_A(&D_800C0C48[buf]);
+        D_80098934 = PS1_A(&D_800C0C48[buf]);
         *cur_buf = buf;
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + (buf << 12));
         ClearOTagR(D_800C0C48[buf].ot, 8);
@@ -1061,7 +1067,7 @@ void func_800137D4(void) {
     func_800175FC();
     func_80028DE0();
     ot = (u8 *)D_800A4D40 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 14); /* PS1-layout: 0x4000 bytes per buffer */
-    db = PS1_P(GameDB, D_80098934[0]);
+    db = PS1_P(GameDB, D_80098934);
     /* PS1-layout: each buffer has 4096 ordering-table words. */
     addPrims(&db->ot[4], &((u32 (*)[0x1000])D_800A4D40)[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][0xFFF], ot);
 }

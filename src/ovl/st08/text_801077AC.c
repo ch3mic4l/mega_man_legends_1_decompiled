@@ -582,13 +582,6 @@ extern u8 D_80113B1C[]; /* declared as an array: with a scalar declaration cc1 m
 extern u8 D_80113B1D[];
 extern u8 D_80113B24[];
 
-/* The two words at +0x70 and +0x74 as this actor clears them (PS1-layout; StgRec has f70 and a byte at 0x74). */
-typedef struct {
-    s32 w0;         /* 0x00 (StgRec f70) */
-    u32 w4;         /* 0x04 (StgRec 0x74) */
-} St08Words70;
-PS1_LAYOUT(St08Words70, 8);
-
 /* This actor's record tail from +0x348 (PS1-layout: reached with a cast of the record, tagged at the site). */
 typedef struct {
     u32 f0;         /* 0x00 (StgRec 0x348), cleared as a word */
@@ -603,45 +596,39 @@ PS1_LAYOUT(St08AnimTail, 0x14);
  * motion words, sets scale 0x200 and colour 0x4210, copies position and rotation
  * to their saved copies and the position to both fixed-point copies, starts
  * animation D_80113B1C[0], points f10 at D_80113B24 and advances to state 1. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the St08Words70 view over f74 + pad75 has no ruling, and st08 gives no real field (+0x74 is only cleared as a word, never read as one; +0x75..0x77 are never touched); kept as the PC body, the PS1 build is INCLUDE_ASM. */
-void Stg_init_animated_object(StgRec *rec) {
-    St08Words70 *words = (St08Words70 *)((u8 *)rec + 0x70); /* PS1-layout */
-    St08AnimTail *tail = (St08AnimTail *)((u8 *)rec + 0x348); /* PS1-layout */
+void Stg_init_animated_object(StgRec *object) {
+    St08AnimTail *animation_state = (St08AnimTail *)((u8 *)object + 0x348); /* PS1-layout */
 
-    rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, NULL);
+    object->f00 |= 2;
+    func_8002F9C4((u8 *)object, NULL);
     /* NEEDED: the original stores this word twice; a cached local of f64 gives 28 differing lines, 320 -> 328 B (f66 is an lvalue macro argument, not a read) */
-    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    rec->f5C = 0;
-    rec->f54 = 0;
-    STG_SET_HALF_PAIR(rec->f58, rec->f5A, 0, 0);
-    STG_SET_HALF_PAIR(rec->f60, rec->f62, 0, 0);
-    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
-    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
-    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    words->w0 = 0;
-    words->w4 = 0;
-    rec->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
-    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    tail->index = 0;
+    STG_SET_HALF_PAIR(object->f64, object->f66, 0, 0);
+    object->f5C = 0;
+    object->f54 = 0;
+    STG_SET_HALF_PAIR(object->f58, object->f5A, 0, 0);
+    STG_SET_HALF_PAIR(object->f60, object->f62, 0, 0);
+    STG_SET_HALF_PAIR(object->f44, object->f46, 0, 0);
+    STG_SET_HALF_PAIR(object->f48, object->f4A, 0, 0);
+    STG_SET_HALF_PAIR(object->f64, object->f66, 0, 0);
+    STG_SET_BYTE_QUAD(object->f70, object->f71, object->f72, object->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(object->f74, object->f75, object->f76, object->f77, 0, 0, 0, 0);
+    object->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(object, 0x200, 0x4210);
+    ((StgMove *)object)->rot2 = ((StgMove *)object)->rot;
+    ((StgMove *)object)->pos2 = ((StgMove *)object)->pos;
+    animation_state->index = 0;
     /* fix2 before fix, components x, z, y: the order of the st08 motion inits (text_8010B248.c); x, y, z changes six lines */
-    ((StgMove *)rec)->fix.x = ((StgMove *)rec)->fix2.x = (u32)(s32)rec->pos.x << 16;
-    ((StgMove *)rec)->fix.z = ((StgMove *)rec)->fix2.z = (u32)(s32)rec->pos.z << 16;
-    ((StgMove *)rec)->fix.y = ((StgMove *)rec)->fix2.y = (u32)(s32)rec->pos.y << 16;
-    tail->anim = D_80113B1C[0];
-    tail->count = D_80113B1D[tail->index * 2];
-    func_800322A8((u8 *)rec, tail->anim, 0);
-    rec->f78 = 0;
-    rec->f10 = (s32)PS1_A(D_80113B24);
-    tail->f0 = 0;
-    rec->f08 = rec->f08 + 1;
+    ((StgMove *)object)->fix.x = ((StgMove *)object)->fix2.x = (u32)(s32)object->pos.x << 16;
+    ((StgMove *)object)->fix.z = ((StgMove *)object)->fix2.z = (u32)(s32)object->pos.z << 16;
+    ((StgMove *)object)->fix.y = ((StgMove *)object)->fix2.y = (u32)(s32)object->pos.y << 16;
+    animation_state->anim = D_80113B1C[0];
+    animation_state->count = D_80113B1D[animation_state->index * 2];
+    func_800322A8((u8 *)object, animation_state->anim, 0);
+    object->f78 = 0;
+    object->f10 = (s32)PS1_A(D_80113B24);
+    animation_state->f0 = 0;
+    object->f08 = object->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", Stg_init_animated_object);
-#endif
 
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_800C4C6C[];
@@ -1902,8 +1889,8 @@ void func_8010A7E4(StgRec *r, u32 unused) {
     STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
     STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
     STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
-    r->f70 = 0;
-    *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
     r->f54 = 0;
     r->f58 = 0;
     r->f00 = cur00 | 6;
@@ -1984,8 +1971,8 @@ void func_8010AA94(StgRec *r) {
     STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
     STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
     STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
-    r->f70 = 0;
-    *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
     r->f4C = 2;
     func_8002F9C4((u8 *)r, NULL);
     *(u8 *)((u8 *)r + 0xEC) = 1; /* PS1-layout */

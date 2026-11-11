@@ -1409,7 +1409,7 @@ void func_80108C18(StgRec *rec) {
 
 extern u16 D_8011C0F0[4];
 extern u16 D_8011C0CC[4];
-/* The same function as st09's func_80111218 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_turn_to_box_midpoint (identical asm: tools/families.py). */
 void func_80108D48(StgRec *rec) {
     u16 *fl = (u16 *)((u8 *)rec + 0x4E0); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the switch, as the original does */

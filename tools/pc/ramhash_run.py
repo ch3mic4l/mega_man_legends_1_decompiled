@@ -3,7 +3,7 @@
 "pc_game start-up"; M7 task 10).
 
     .venv/bin/python tools/pc/ramhash_run.py [--program build/pc/pc_game] [--cue disks/us/MML.cue] [--timeout 60]
-                                             [--out build/pc/ramhash] [--checkpoints N] [--margin N] [--excluded FILE]
+                                             [--out build/pc/ramhash] [--checkpoints N] [--margin N] [--excluded FILE] [--cd-timing off|cpu]
 
 Runs `pc_game --ramhash <out>/pc.json` (`tools/pc/game_run.py`'s way: its own process group, no core dump, a wall-clock timeout, the
 disc image and the EXE's SHA-1 from config/disc.us.yaml passed; its output in <out>/pc_game.log), then compares `<out>/redux.json`
@@ -71,6 +71,8 @@ def main(argv=None):
     ap.add_argument("--checkpoints", type=int, default=0, help="pc_game's --checkpoints (0: the title rule; must match redux.json's)")
     ap.add_argument("--margin", type=int, default=1, help="pc_game's --margin (must match redux.json's)")
     ap.add_argument("--excluded", default=str(ramhash_compare.EXCLUDED_FILE))
+    ap.add_argument("--cd-timing", choices=("off", "cpu"), default=None,
+                    help="pc_game's --cd-timing (m7-cdlag3: cpu = the CPU-time model and no Seek bit; default: pc_game's, off)")
     a = ap.parse_args(argv)
     program, out = ROOT / a.program, ROOT / a.out
     if not program.is_file():
@@ -141,6 +143,8 @@ def main(argv=None):
         f.with_name(f.name + ".tmp").unlink(missing_ok=True)
     report.unlink(missing_ok=True)
     try:
+        if a.cd_timing:
+            extra += ["--cd-timing", a.cd_timing]
         ok, msg = game_run.run(program, a.timeout, log, extra)
     except smoke.Terminated as e:
         print(f"pc-ramhash: interrupted by {signal.Signals(e.signum).name}: the program's process group was stopped", file=sys.stderr)
