@@ -437,3 +437,73 @@ def test_all_old_style_definition_takes_promoted_arguments(tmp_path):
     (tmp_path / "src/ovl/st02/k.c").write_text('#include "common.h"\ns32 func_80010030(u8 *, s16);\n')
     rc, out, _ = run("--all", "--root", str(tmp_path), "--no-pc")
     assert rc == 1 and "[WIDTH] func_80010030" in out
+
+
+# xdeclall1 review finding 1: each declaration's typedefs are its own unit's, as preprocessed (not one tree-wide map)
+@pytest.mark.parametrize("decl_t, def_t, cls", [
+    ("unsigned int", "unsigned char *", "crash [PTRINT]"),
+    ("unsigned short", "unsigned int", "value [WIDTH]"),
+    ("signed int", "unsigned int", "value [SIGN]"),
+])
+def test_all_same_alias_defined_differently_in_two_units(tmp_path, decl_t, def_t, cls):
+    _all_tree(tmp_path)
+    (tmp_path / "src/main/x.c").write_text(f"typedef {decl_t} Arg;\nvoid func_80010040(Arg);\n")
+    (tmp_path / "src/main/y.c").write_text(f"typedef {def_t} Arg;\nvoid func_80010040(Arg a) {{ (void)a; }}\n")
+    rc, out, _ = run("--all", "--root", str(tmp_path), "--no-pc")
+    assert rc == 1 and f"src/main/x.c:2: XDECL-ALL {cls} func_80010040 (main):" in out, out
+    assert "src/main/y.c:2 (definition)" in out
+
+
+def test_all_conditional_typedef_is_read_as_each_unit_preprocesses_it(tmp_path):
+    _all_tree(tmp_path)
+    (tmp_path / "include/cond.h").write_text(
+        '#include "common.h"\n#ifdef WIDE\ntypedef u8 *CArg;\n#else\ntypedef u32 CArg;\n#endif\nvoid func_80010050(CArg);\n')
+    (tmp_path / "src/main/c1.c").write_text('#define WIDE\n#include "cond.h"\nvoid func_80010050(CArg p) { (void)p; }\n')
+    (tmp_path / "src/main/c2.c").write_text('#include "cond.h"\nvoid use(void) { func_80010050(0); }\n')
+    rc, out, _ = run("--all", "--root", str(tmp_path), "--no-pc")
+    lines = [l for l in out.splitlines() if "XDECL-ALL" in l]
+    assert rc == 1 and len(lines) == 1, out              # c1 reads the header line as u8 *, c2 as u32
+    assert lines[0].startswith("include/cond.h:7: XDECL-ALL crash [PTRINT] func_80010050 (main):") and "src/main/c1.c:3" in lines[0]
+
+
+@pytest.mark.parametrize("def_t, rc_", [("u8 *p", 0), ("u32 p", 1)])
+def test_all_block_scope_typedef_hides_the_file_scope_one_in_its_block(tmp_path, def_t, rc_):
+    _all_tree(tmp_path)
+    (tmp_path / "src/main/z.c").write_text(
+        '#include "common.h"\ntypedef u32 B;\nvoid f(void) {\n    typedef u8 *B;\n    void func_80010060(B);\n}\nB g(void) { return 0; }\n')
+    (tmp_path / "src/main/w.c").write_text(f'#include "common.h"\nvoid func_80010060({def_t}) {{ (void)p; }}\n')
+    rc, out, _ = run("--all", "--root", str(tmp_path), "--no-pc")
+    assert rc == rc_, out
+    if rc_:
+        assert "src/main/z.c:5: XDECL-ALL crash [PTRINT] func_80010060 (main):" in out
+
+
+def test_all_unit_typedefs_scopes():
+    text = ('# 1 "src/main/a.c"\ntypedef unsigned int T;\nvoid f(void) {\n  typedef char *T;\n  int x;\n}\nint y;\n'
+            '# 1 "/usr/include/stdint.h" 1 3 4\ntypedef unsigned long int uint64_t;\n')
+    filescope, blocks, loc = xdeclcheck.unit_typedefs(text)
+    assert filescope == {"T": ("base", ("unsigned", "int"))}           # the host header's typedef is not read
+    assert [(b[2], b[3]) for b in blocks] == [("T", ("p",))]
+    after, until = blocks[0][:2]
+    assert after < loc[("src/main/a.c", 4)] <= until < loc[("src/main/a.c", 6)]
+
+
+# xdeclall1 review finding 2: missing PC coverage is a setup error unless --no-pc asks for it
+@pytest.mark.parametrize("extra", [[], ["--summary"]])
+def test_all_without_a_pc_build_fails_unless_no_pc(tmp_path, extra):
+    _all_tree(tmp_path)
+    rc, out, err = run("--all", "--root", str(tmp_path), *extra)
+    assert rc == 2 and "no build/pc/build.ninja" in err and "--no-pc" in err, out + err
+    rc, out, err = run("--all", "--root", str(tmp_path), "--no-pc", *extra)
+    assert rc == 0, out + err
+
+
+def test_all_failed_ninja_commands_is_a_setup_error(tmp_path):
+    _all_tree(tmp_path)
+    (tmp_path / "build/pc").mkdir(parents=True)
+    (tmp_path / "build/pc/build.ninja").write_text("this is not ninja syntax\n")
+    rc, out, err = run("--all", "--root", str(tmp_path), "--summary")
+    assert rc == 2 and "ninja -f build/pc/build.ninja -t commands` failed" in err, out + err
+    (tmp_path / "build/pc/build.ninja").write_text("rule cc\n  command = true\nbuild x.o: cc x.c\n")
+    rc, out, err = run("--all", "--root", str(tmp_path))
+    assert rc == 2 and "lists no src/pc/ compile command" in err, out + err

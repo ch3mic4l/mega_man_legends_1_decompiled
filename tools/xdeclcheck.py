@@ -210,13 +210,17 @@ def main_range(a, b):
 # RET (void against a value), WIDTH, SIGN, FLOAT, AGG; type = anything else. A `()` declaration matches any arguments.
 # Output `<file>:<line>: XDECL-ALL <crash|value|type> [CLASSES] <name> (<scope>): `<declared>` here, `<real>` at <file>:<line>
 # (definition|header|majority declaration|other declaration)`, then one summary line. src/pc/ needs build/pc/build.ninja
-# (its units are compiled with the PC build's own commands); --no-pc skips them.
+# (its units are compiled with the PC build's own commands): without it, or when `ninja -t commands` fails or lists no
+# src/pc/ unit, --all is a setup error (exit 2); --no-pc skips src/pc/ on purpose.
 #
-# Each unit is compiled with the host gcc's `-fsyntax-only -aux-info FILE`: gcc then lists every function declaration and
-# definition the unit sees, block-scope ones included, with its source file and line, as the compiler parsed it (macros,
-# `#if` and includes exact). The type names stay as written, so the typedefs of the tree are read from its text and
-# every parameter and return type is reduced to its class on the PC (x86-64, -funsigned-char): integer (width, sign),
-# pointer, float, void, aggregate. Pointee types are not compared (any pointer passes as a pointer).
+# Each unit is compiled with the host gcc's `-fsyntax-only -aux-info FILE -save-temps`: gcc then lists every function
+# declaration and definition the unit sees, block-scope ones included, with its source file and line, as the compiler
+# parsed it (macros, `#if` and includes exact), and keeps the unit's preprocessed text. The type names stay as written, so
+# each declaration's typedefs are read from its own unit's preprocessed text (the tree's files only; the host's own
+# typedefs come from HOST_TYPES): file-scope ones for the whole unit, a block-scope one for the rest of its block. Every
+# parameter and return type is reduced to its class on the PC in that context (x86-64, -funsigned-char): integer (width,
+# sign), pointer, float, void, aggregate, before declarations from different units are compared. Pointee types are not
+# compared (any pointer passes as a pointer).
 
 AUX = re.compile(r"^/\* (?P<file>[^:]+):(?P<line>\d+):(?P<style>[NOI])(?P<kind>[CF]) \*/ (?P<decl>.*?);(?: /\*.*\*/)?$")
 FIRST_CALL = re.compile(r"([A-Za-z_]\w*) \((?!\*)")             # the name: `void (*f (u32)) (void)` names f, not void
@@ -257,49 +261,119 @@ def strip_c(text):
     return re.sub(r"^\s*#.*?(?<!\\)$", " ", text, flags=re.M | re.S)
 
 
+def typedef_statements(code):
+    """(start, end, body) of every `typedef ... ;` in comment- and string-free C text (end: the `;`)."""
+    for m in re.finditer(r"\btypedef\b", code):
+        s, j = m.end(), code.find(";", m.end())
+        while j != -1 and code.count("{", s, j) != code.count("}", s, j):
+            j = code.find(";", j + 1)
+        j = len(code) if j == -1 else j
+        yield m.start(), j, code[s:j].strip()
+
+
+@functools.lru_cache(maxsize=None)
+def typedef_entries(body):
+    """((name, raw definition), ...) of one typedef's body: ('base', words) or ('res', class) or ('p',) or ('fn',).
+    Cached by text: the same header typedef reaches most units."""
+    out = []
+    if "{" in body:
+        head, tail = body[:body.index("{")], body[body.rindex("}") + 1:]
+        hw = re.findall(r"\w+", head)
+        base = ("i", 32, "s") if hw[:1] == ["enum"] else ("agg", hw[1] if len(hw) > 1 else "anon")
+        for part in tail.split(","):
+            nm = re.findall(r"[A-Za-z_]\w*", part)
+            if nm:
+                out.append((nm[-1], ("p",) if "*" in part or "[" in part else ("res", base)))
+        return tuple(out)
+    if "(" in body:                               # a function or function-pointer type
+        fp = re.search(r"\(\s*\*\s*([A-Za-z_]\w*)\s*\)", body)
+        fn = re.search(r"([A-Za-z_]\w*)\s*\(", body)
+        if fp:
+            out.append((fp.group(1), ("p",)))
+        elif fn:
+            out.append((fn.group(1), ("fn",)))
+        return tuple(out)
+    parts = body.split(",")
+    first = re.findall(r"[A-Za-z_]\w*|\*|\[", parts[0])
+    names = [t for t in first if t not in "*["]
+    if len(names) < 2:
+        return ()
+    base_words = names[:-1]
+    for part in parts:
+        toks = re.findall(r"[A-Za-z_]\w*|\*|\[", part)
+        nm = [t for t in toks if t not in "*["]
+        if nm:
+            out.append((nm[-1], ("p",) if "*" in toks or "[" in toks else ("base", tuple(base_words))))
+    return tuple(out)
+
+
 def read_typedefs(texts):
-    """{typedef name: its raw definition} from C texts: ('base', words, ptr) or ('agg', tag) or ('p',) or ('fn',)."""
+    """{typedef name: its raw definition} from C texts (the first definition of a name wins): ('base', words) or
+    ('res', class) or ('p',) or ('fn',). One scope; --all reads each unit's own (unit_typedefs)."""
     out = {}
     for text in texts:
-        text = strip_c(text)
-        for m in re.finditer(r"\btypedef\b", text):
-            i, depth = m.end(), 0
-            while i < len(text) and not (text[i] == ";" and depth == 0):
-                depth += text[i] == "{"
-                depth -= text[i] == "}"
-                i += 1
-            body = text[m.end():i].strip()
-            if "{" in body:
-                head, tail = body[:body.index("{")], body[body.rindex("}") + 1:]
-                hw = re.findall(r"\w+", head)
-                base = ("i", 32, "s") if hw[:1] == ["enum"] else ("agg", hw[1] if len(hw) > 1 else "anon")
-                for part in tail.split(","):
-                    nm = re.findall(r"[A-Za-z_]\w*", part)
-                    if nm:
-                        out.setdefault(nm[-1], ("p",) if "*" in part or "[" in part else ("res", base))
-                continue
-            if "(" in body:                       # a function or function-pointer type
-                fp = re.search(r"\(\s*\*\s*([A-Za-z_]\w*)\s*\)", body)
-                fn = re.search(r"([A-Za-z_]\w*)\s*\(", body)
-                if fp:
-                    out.setdefault(fp.group(1), ("p",))
-                elif fn:
-                    out.setdefault(fn.group(1), ("fn",))
-                continue
-            parts = body.split(",")
-            first = re.findall(r"[A-Za-z_]\w*|\*|\[", parts[0])
-            names = [t for t in first if t not in "*["]
-            if len(names) < 2:
-                continue
-            base_words = names[:-1]
-            for k, part in enumerate(parts):
-                toks = re.findall(r"[A-Za-z_]\w*|\*|\[", part)
-                nm = [t for t in toks if t not in "*["]
-                if not nm:
-                    continue
-                ptr = "*" in toks or "[" in toks
-                out.setdefault(nm[-1], ("p",) if ptr else ("base", tuple(base_words)))
+        for _, _, body in typedef_statements(strip_c(text)):
+            for name, d in typedef_entries(body):
+                out.setdefault(name, d)
     return out
+
+
+LINEMARK = re.compile(r'#\s*(\d+)\s+"((?:\\.|[^"\\])*)"')
+C_STR = re.compile(r"\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'")
+
+
+def in_tree(f):
+    return f.startswith("src/") or f.startswith("include/")
+
+
+def unit_typedefs(itext):
+    """The typedefs one unit sees, from its preprocessed text (gcc -E output, linemarkers kept), the tree's files only:
+    ({name: def} at file scope, [(after, until, name, def)] in a block: the name means `def` for a declaration on a
+    preprocessed line after `after` up to `until`, the line that closes its block, {(file, line): preprocessed line}
+    (only when there is a block-scope typedef))."""
+    code, where, f, n = [], [], "", 0
+    for raw in itext.split("\n"):
+        if raw.startswith("#"):
+            m = LINEMARK.match(raw)
+            if m:
+                f, n = m[2][2:] if m[2].startswith("./") else m[2], int(m[1])
+            else:
+                n += 1                            # a #pragma or #ident line stands for its own source line
+            code.append("")
+            where.append(None)
+            continue
+        code.append(C_STR.sub(" ", raw) if in_tree(f) else "")
+        where.append((f, n))
+        n += 1
+    starts, pos = [], 0
+    for line in code:
+        starts.append(pos)
+        pos += len(line) + 1
+    text = "\n".join(code)
+    import bisect
+    filescope, blocks, depth, last = {}, [], 0, 0
+    for s, e, body in typedef_statements(text):
+        depth += text.count("{", last, s) - text.count("}", last, s)
+        last = s
+        entries = typedef_entries(body)
+        if depth <= 0:
+            for name, d in entries:
+                filescope.setdefault(name, d)
+            continue
+        close, d_ = len(text), depth                # the `}` that closes the typedef's block
+        for b in re.finditer(r"[{}]", text[e:]):
+            d_ += 1 if b.group() == "{" else -1
+            if d_ < depth:
+                close = e + b.start()
+                break
+        after, until = bisect.bisect_right(starts, e) - 1, bisect.bisect_right(starts, close) - 1
+        blocks.extend((after, until, name, d) for name, d in entries)
+    loc = {}
+    if blocks:
+        for i, w in enumerate(where):
+            if w is not None:
+                loc.setdefault(w, i)
+    return filescope, blocks, loc
 
 
 class Types:
@@ -401,12 +475,22 @@ def promote(types, t):
     return "double" if c == ("f", 32) else t
 
 
+def resolve(types, sig):
+    """A signature (ret, params|None, variadic) with its type texts reduced to classes in `types`' scope."""
+    ret, params, variadic = sig
+    return types.cls(ret), None if params is None else tuple(types.cls(p) for p in params), variadic
+
+
 def diff_classes(types, decl, ref):
-    """The mismatch classes between a declaration and the real signature, both (ret, params|None, variadic)."""
+    """The mismatch classes between a declaration and the real signature, both (ret, params|None, variadic), in one scope."""
+    return diff_resolved(resolve(types, decl), resolve(types, ref))
+
+
+def diff_resolved(decl, ref):
+    """The mismatch classes between two resolved signatures (`resolve`), each resolved in its own unit's scope."""
     out = set()
 
-    def one(a, b, where):
-        ca, cb = types.cls(a), types.cls(b)
+    def one(ca, cb, where):
         if ca == cb:
             return
         ka, kb = ca[0], cb[0]
@@ -439,7 +523,9 @@ def show_sig(name, sig):
 
 
 def all_units(root, pc):
-    """[(rel, scope, gcc argv)] of every unit: game units with pc-check's flags, src/pc/ ones with the PC build's own command."""
+    """([(rel, scope, gcc argv)], [setup errors]) of every unit: game units with pc-check's flags, src/pc/ ones with the
+    PC build's own command. With `pc`, a missing build/pc/build.ninja, a failed `ninja -t commands` or one that lists no
+    src/pc/ unit is an error: the check cannot cover what it was asked to (--no-pc leaves src/pc/ out on purpose)."""
     sys.path.insert(0, str(root / "tools" / "pc"))
     sys.path.insert(0, str(root / "tools"))
     sys.path.insert(0, str(root))
@@ -463,41 +549,55 @@ def all_units(root, pc):
             units.append((rel, parts[1], base + flags(rel) + [rel]))
         elif parts[1] == "ovl" and len(parts) > 3:
             units.append((rel, "ovl:" + parts[2], base + flags(rel) + [rel]))
-    notes = []
+    errors = []
     if pc:
         ninja = root / "build" / "pc" / "build.ninja"
         if not ninja.exists():
-            notes.append("note: no build/pc/build.ninja (run make pc once): src/pc/ is not checked")
-        else:
-            import shlex
+            errors.append("no build/pc/build.ninja: src/pc/ cannot be checked (run `make pc` once; --no-pc leaves src/pc/ out)")
+            return units, errors
+        import shlex
+        try:
             r = subprocess.run(["ninja", "-f", str(ninja), "-t", "commands"], cwd=root, capture_output=True, text=True)
-            seen = set()
-            for line in r.stdout.splitlines():
-                if not line.startswith("gcc ") or " -c src/pc/" not in line:
-                    continue
-                argv = shlex.split(line)
-                rel = argv[argv.index("-c") + 1]
-                if rel in seen or not rel.endswith(".c") or not (root / rel).exists():
-                    continue
-                seen.add(rel)
-                keep, skip = [], False
-                for a in argv[1:]:
-                    if skip:
-                        skip = False
-                    elif a in ("-o", "-MF"):
-                        skip = True
-                    elif a not in ("-c", "-MMD", "-MD", "-g") and not a.startswith("-O") and not a.startswith("-W"):
-                        keep.append(a)
-                units.append((rel, "pc", ["gcc", "-fsyntax-only", *keep]))
-    return units, notes
+        except OSError as e:
+            errors.append(f"ninja -t commands: {e} (--no-pc leaves src/pc/ out)")
+            return units, errors
+        if r.returncode:
+            first = (r.stderr.strip().splitlines() or r.stdout.strip().splitlines() or ["no output"])[0]
+            errors.append(f"`ninja -f build/pc/build.ninja -t commands` failed (exit {r.returncode}): {first}")
+            return units, errors
+        seen = set()
+        for line in r.stdout.splitlines():
+            if not line.startswith("gcc ") or " -c src/pc/" not in line:
+                continue
+            argv = shlex.split(line)
+            rel = argv[argv.index("-c") + 1]
+            if rel in seen or not rel.endswith(".c") or not (root / rel).exists():
+                continue
+            seen.add(rel)
+            keep, skip = [], False
+            for a in argv[1:]:
+                if skip:
+                    skip = False
+                elif a in ("-o", "-MF"):
+                    skip = True
+                elif a not in ("-c", "-MMD", "-MD", "-g") and not a.startswith("-O") and not a.startswith("-W"):
+                    keep.append(a)
+            units.append((rel, "pc", ["gcc", "-fsyntax-only", *keep]))
+        if not seen:
+            errors.append("build/pc/build.ninja lists no src/pc/ compile command: src/pc/ cannot be checked (--no-pc leaves it out)")
+    return units, errors
 
 
 def aux_records(root, unit, tmp):
-    """[(file, line, kind, decl text)] of one unit (aux-info), its files limited to src/ and include/."""
+    """([(file, line, kind, decl text)], unit_typedefs(...)) of one unit (aux-info, its files limited to src/ and include/,
+    and the typedefs of its preprocessed text), or (None, the first error line)."""
     rel, scope, argv = unit
-    out = Path(tmp) / (rel.replace("/", "__") + ".aux")
-    r = subprocess.run(argv + ["-aux-info", str(out)], cwd=root, capture_output=True, text=True)
-    if r.returncode or not out.exists():
+    stem = rel.replace("/", "__")
+    out, dump = Path(tmp) / (stem + ".aux"), Path(tmp) / (stem + "-")
+    r = subprocess.run([*argv, "-aux-info", str(out), "-save-temps", "-dumpdir", str(dump)],
+                       cwd=root, capture_output=True, text=True)
+    pre = Path(str(dump) + Path(rel).stem + ".i")
+    if r.returncode or not out.exists() or not pre.exists():
         return None, (r.stderr.strip().splitlines() or ["no output"])[0]
     recs = []
     for line in out.read_text(errors="replace").splitlines():
@@ -507,23 +607,27 @@ def aux_records(root, unit, tmp):
         f = m["file"]
         if f.startswith("./"):
             f = f[2:]
-        if not (f.startswith("src/") or f.startswith("include/")):
+        if not in_tree(f):
             continue
         recs.append((f, int(m["line"]), m["kind"] if m["style"] == "N" or m["kind"] == "C" else "K", m["decl"]))   # K: an old-style definition
-    return recs, None
+    td = unit_typedefs(pre.read_text(errors="replace"))
+    pre.unlink()
+    return (recs, td), None
 
 
 def main_all(root, jobs, pc=True, show=True):
-    import os, tempfile
+    import tempfile
     from concurrent.futures import ThreadPoolExecutor
     from collections import Counter, defaultdict
     root = Path(root).resolve()
-    units, notes = all_units(root, pc)
+    units, errors = all_units(root, pc)
+    for e in errors:
+        print(f"xdeclcheck --all: error: {e}", file=sys.stderr)
+    if errors:
+        return 2
     if not units:
         print("xdeclcheck --all: no units under src/", file=sys.stderr)
         return 2
-    texts = [p.read_text(errors="replace") for d in ("include", "src") for p in sorted((root / d).rglob("*")) if p.suffix in (".c", ".h")]
-    types = Types(read_typedefs(texts))
     owned, main_names = defaultdict(set), set()
     for p in sorted((root / "src").rglob("*.c")):
         parts = p.relative_to(root).parts
@@ -534,18 +638,32 @@ def main_all(root, jobs, pc=True, show=True):
             main_names |= names
     with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(max_workers=jobs) as pool:
         results = list(pool.map(lambda u: aux_records(root, u, tmp), units))
-    failed = [(u[0], err) for u, (recs, err) in zip(units, results) if recs is None]
+    failed = [(u[0], err) for u, (res, err) in zip(units, results) if res is None]
     for rel, err in failed:
         print(f"xdeclcheck --all: {rel}: the compile failed: {err}", file=sys.stderr)
     if failed:
         return 2
-    raw = []                                      # (unit scope, file, line, kind, name, sig, ovl hint)
-    for (rel, scope, _), (recs, _) in zip(units, results):
+    raw = []                                      # (unit scope, file, line, kind, name, sig, resolved sig, ovl hint)
+    for (rel, scope, _), ((recs, (filescope, blocks, loc)), _) in zip(units, results):
+        unit_types, scoped = Types(filescope), {}
+
+        def types_at(f, line):
+            """The unit's Types where (f, line) stands: its file scope, plus the block-scope typedefs whose block holds it."""
+            if not blocks:
+                return unit_types
+            at = loc.get((f, line))
+            inner = tuple(i for i, b in enumerate(blocks) if at is not None and b[0] < at <= b[1])
+            if not inner:
+                return unit_types
+            if inner not in scoped:
+                scoped[inner] = Types({**filescope, **{blocks[i][2]: blocks[i][3] for i in inner}})
+            return scoped[inner]
         for f, line, kind, decl in recs:
             parsed = parse_aux_decl(decl, kind in ("F", "K"))
             if not parsed:
                 continue
             name, ret, params, variadic, static = parsed
+            types = types_at(f, line)
             if kind == "K":                       # an old-style definition: callers pass the promoted types (C11 6.5.2.2p6)
                 kind = "F"
                 params = [promote(types, t) for t in params] if params is not None else None
@@ -563,9 +681,10 @@ def main_all(root, jobs, pc=True, show=True):
                     (owned[scope[4:]] if scope.startswith("ovl:") else main_names).add(name)
                 elif f.startswith("include/") and not f.startswith("include/ovl/"):
                     main_names.add(name)
-            raw.append((scope, f, line, kind, name, (ret, params, variadic), hint))
+            sig = (ret, params, variadic)
+            raw.append((scope, f, line, kind, name, sig, resolve(types, sig), hint))
     groups = defaultdict(dict)
-    for scope, f, line, kind, name, sig, hint in raw:
+    for scope, f, line, kind, name, sig, rsig, hint in raw:
         if scope == "logo":
             ns = "logo"
         elif hint:
@@ -582,26 +701,27 @@ def main_all(root, jobs, pc=True, show=True):
                 ns = "pc"                         # the port's own functions
         else:
             ns = "main"
-        groups[(ns, name)].setdefault((f, line, kind), sig)
+        # one site per resolution: a header line its units read through different typedefs is judged in each meaning
+        groups[(ns, name)].setdefault((f, line, kind, repr(rsig)), (sig, rsig))
     findings, ndecl = [], 0
     for (ns, name), recs in sorted(groups.items()):
-        ndecl += len(recs)
+        ndecl += len({k[:3] for k in recs})
         defs = sorted(k for k in recs if k[2] == "F")
         heads = sorted(k for k in recs if k[2] == "C" and k[0].startswith("include/"))
         if defs:
             ref, label = defs[0], "definition"
         else:
             pool_ = heads or sorted(recs)
-            proto = [k for k in pool_ if recs[k][1] is not None] or pool_
-            counts = Counter(repr(recs[k]) for k in proto)
-            ref = max(proto, key=lambda k: (counts[repr(recs[k])], [-ord(c) for c in k[0]], -k[1]))
-            label = "header" if heads else "majority declaration" if counts[repr(recs[ref])] > 1 else "other declaration"
+            proto = [k for k in pool_ if recs[k][1][1] is not None] or pool_
+            counts = Counter(k[3] for k in proto)
+            ref = max(proto, key=lambda k: (counts[k[3]], [-ord(c) for c in k[0]], -k[1]))
+            label = "header" if heads else "majority declaration" if counts[ref[3]] > 1 else "other declaration"
         for k in sorted(recs):
             if k == ref:
                 continue
-            cl = diff_classes(types, recs[k], recs[ref])
+            cl = diff_resolved(recs[k][1], recs[ref][1])
             if cl:
-                findings.append((k, ns, name, cl, recs[k], ref, label, recs[ref]))
+                findings.append((k, ns, name, cl, recs[k][0], ref, label, recs[ref][0]))
     out = []
     for k, ns, name, cl, sig, ref, label, rsig in sorted(findings, key=lambda x: (x[0], x[2])):
         tag = "crash" if cl & CRASH else "value" if cl & VALUE else "type"
@@ -609,8 +729,6 @@ def main_all(root, jobs, pc=True, show=True):
                    f"`{show_sig(name, rsig)}` at {ref[0]}:{ref[1]} ({label})")
     out = list(dict.fromkeys(out))                # a macro that declares a wrapper and its real twin on one line: one site
     if show:
-        for n in notes:
-            print(n)
         for l in out:
             print(l)
     by = Counter(l.split()[2] for l in out)
@@ -627,8 +745,8 @@ def main():
         ap.add_argument("--all", action="store_true")
         ap.add_argument("--root", default=str(Path(__file__).resolve().parent.parent))
         ap.add_argument("-j", "--jobs", type=int, default=min(16, os.cpu_count() or 1))
-        ap.add_argument("--no-pc", action="store_true", help="skip src/pc/ (no PC build needed)")
-        ap.add_argument("--summary", action="store_true", help="the summary line only")
+        ap.add_argument("--no-pc", action="store_true", help="leave src/pc/ out (no PC build needed); without it a missing PC build is an error")
+        ap.add_argument("--summary", action="store_true", help="the summary line only (setup errors still print)")
         o = ap.parse_args(args)
         return main_all(o.root, o.jobs, pc=not o.no_pc, show=not o.summary)
     if args[:1] == ["--range"]:
