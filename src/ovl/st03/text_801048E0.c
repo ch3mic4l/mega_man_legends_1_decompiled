@@ -1037,10 +1037,10 @@ void func_80106398(StgRec *rec) {
     }
 }
 
-/* Turn step: on state 0 sets fAC to 1, the state to 1 and clears f350. Then adds the step from func_80031BEC (limit f66) to f56 (& 0xFFF):
- * with arguments (own pos, player pos), or (player pos, own pos) when f03 < 2 and f0C is 0. When the step is 0 it sets bit 0 (mask 0x1) of
- * the sub-record's flags instead. */
-void func_8010641C(StgRec *rec) {
+/* Turns the record relative to the player using f66 as the step limit.
+ * States 0/1 advance f56, setting sub.flags mask 0x01 when the turn finishes.
+ * f03/f0C select the position order; the remaining actor fields are unidentified. */
+void Stg_turn_relative_to_player(StgRec *rec) {
     /* D7 R2: own declared StgSub member, initialized once, one flags RMW after
      * one call; asm addiu s1,s0,0x348 at 8010643C precedes jal at 801064B0. */
     StgSub *sub = &rec->sub;

@@ -6531,3 +6531,7 @@ The byte selector in st13 `func_80107340` was widened in a separate plain-form c
 ## m7-remb1f r1 st05 naming (2026-11-11)
 
 `func_8012916C`: `parent` and `child` describe the two records. The existing long behaviour comment and every member spelling are preserved. The public symbol and unknown field names stay pending actor identification; body forms are unchanged.
+
+## m7-remb5f r1 st03 naming (2026-11-11)
+
+`func_8010641C` becomes `Stg_turn_relative_to_player` through tools/rename.py. Locals `rec`, `sub`, `turn` already describe their roles. The helper uses the real coordinate fields; the early sub address cites every R2 condition. The player pointer and unknown actor fields retain their existing shared names. Unqualified historical mentions listed by rename.py remain history; qualified consumers moved. The fixture registry removal is completed in this commit.
