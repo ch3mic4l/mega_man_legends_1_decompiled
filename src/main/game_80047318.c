@@ -24,8 +24,9 @@ void func_80047318(u8 *rec) {
  * advances state and emits the distance-gated sound when appropriate. */
 #ifdef NON_MATCHING
 #include "stgpos.h"
-/* FUNCTIONAL: initializes the scale effect or its special spray variant. 39 differing lines (score 2210), 804 / 848 B: gcc
- * cross-jumps the identical tails of cases 4/5/6 and of the 0x80 arm, which the original keeps apart (docs/hard-m7-cgen1g.md).
+/* FUNCTIONAL: initializes the scale effect or its special spray variant. 71 differing lines (score 3948), 868 / 848 B: gcc
+ * cross-jumps the identical tails of cases 4/5/6 and of the 0x80 arm, which the original keeps apart, and the child position
+ * goes through an eight-byte stack temporary (parent and child records may overlap; docs/hard-m7-cgen1g.md).
  * Equivalence test: src/pc/functest/func_80047354.c. */
 void func_80047C84(u8 *rec);
 void StgFx_spray(void *pos, u32 count, u32 odds, u32 row);
@@ -114,16 +115,20 @@ void func_80047354(u8 *rec) {
         func_800398E0(30);
         {
             u8 *child = func_80031618();
+            u32 position[2]; /* both source words are read before either store: the records may overlap */
             if (child != 0) {
                 child[0] = 5; child[2] = 0x80; child[3] = 5;
-                *(StgPos *)(child + 0x38) = *(StgPos *)(rec + 0x38); /* PS1-layout: position +0x38 */
+                memcpy(position, rec + 0x38, 8); /* PS1-layout: position +0x38 */
+                memcpy(child + 0x38, position, 8);
             }
         }
         {
             u8 *child = func_80031618();
+            u32 position[2]; /* both source words are read before either store: the records may overlap */
             if (child != 0) {
                 child[0] = 5; child[2] = 0x80; child[3] = 6;
-                *(StgPos *)(child + 0x38) = *(StgPos *)(rec + 0x38); /* PS1-layout: position +0x38 */
+                memcpy(position, rec + 0x38, 8); /* PS1-layout: position +0x38 */
+                memcpy(child + 0x38, position, 8);
             }
         }
     } else {
