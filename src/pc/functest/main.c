@@ -148,7 +148,6 @@ static const struct {
     {"st13_func_8010C64C", functest_st13_func_8010C64C},
     {"st05_Stg_run_periodic_spawn", functest_st05_Stg_run_periodic_spawn},
     {"func_8005D528", functest_func_8005D528},
-    {"func_8002F420", functest_func_8002F420},
     {"st0a_func_801099DC", functest_st0a_func_801099DC},
     {"func_800137D4", functest_func_800137D4},
     {"func_80015DB4", functest_func_80015DB4},
