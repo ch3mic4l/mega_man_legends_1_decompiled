@@ -102,6 +102,11 @@ For a bounded headless check using the player config and paths:
 This suppresses the configured window, scale, fullscreen and audio-device latency. The scratch-card
 option keeps the persistent card untouched. Further developer options are in [commands.md](commands.md).
 
+Window startup first probes SDL video and a hidden renderer in a child process. A fatal GLX error
+in that probe makes the parent select EGL before its own SDL initialization. Returned failures
+still retry EGL and then software rendering; startup logs the selected backend. The desktop
+check is plain `SDL_VIDEO_DRIVER=x11 build/pc/pc_game` on the user's X11 session.
+
 ## Performance
 
 The current port models 60 fields per second: 16.667 ms per field. The virtual clock checks that
