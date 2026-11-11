@@ -2590,35 +2590,31 @@ void func_801093C8(StgPos *entry, s32 color) {
 
 /* Like func_801093C8 but only when phase < 2 (unsigned compare), with 0x2E0000 in place of
  * 0x4E0000. */
-#ifdef NON_MATCHING
+/* Writes a spark quad from the life-indexed UV table and the supplied color.
+ * It runs only in the first two phases; the spark family has no established name. */
 void func_80109498(StgPos *rec, s32 color) {
     StgSpark *spark = (StgSpark *)rec; /* the table passes the spark as a StgPos pointer */
-    s32 uv;
+    s32 uv_left;
     s32 uv_right;
-    s32 spark_fe;
     u8 *packet;
 
     if (spark->phase < 2U) {
-        uv = D_8010E4C0[spark->life >> 2];
+        uv_left = D_8010E4C0[spark->life >> 2];
         packet = (u8 *)func_8002D464();
         /* PS1-layout: the packet from func_8002D464, words at +0x04, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x1C, 0x20, 0x24 */
         *(s32 *)(packet + 4) = color - spark->step * 0x10101;
-        *(s32 *)(packet + 8) = (u16)spark->fA | ((u32)(s32)spark->fC << 0x10);
-        /* device: carry temp across a store, refused 2026-11-02 */
-        spark_fe = spark->fE; /* matching form: read here, stored after the 0x24 word (the plain store did not match) */
-        uv_right = uv + 0x1F;
-        *(s32 *)(packet + 0xC) = uv | 0x3D480000;
+        *(s32 *)(packet + 8) = (u16)spark->fA | ((u32)(s32)spark->fC << 0x10); /* NEEDED: removing (u16): 1 differing line, same size. */
+        /* Carry Q1 (2026-11-11): read spark before the may-alias packet stores. */
+        *(s32 *)(packet + 0x10) = spark->fE; /* PS1-layout */
+        uv_right = uv_left + 0x1F;
+        *(s32 *)(packet + 0xC) = uv_left | 0x3D480000;
         *(s32 *)(packet + 0x14) = uv_right | 0x2E0000;
-        *(s32 *)(packet + 0x1C) = uv | 0x1F00;
+        *(s32 *)(packet + 0x1C) = uv_left | 0x1F00;
         *(s32 *)(packet + 0x24) = uv_right | 0x1F00;
-        *(s32 *)(packet + 0x10) = spark_fe;
-        *(s32 *)(packet + 0x18) = (u16)spark->f8; /* matching form: stored before the constant 8 so the scheduler orders them as the original */
+        *(s32 *)(packet + 0x18) = (u16)spark->f8; /* NEEDED: removing (u16): 1 differing line, same size. Carry Q1: read spark before the may-alias constant packet store. */
         *(s32 *)(packet + 0x20) = 8;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109498);
-#endif
 
 void func_8010964C(StgRec *arg0, s16 *arg1);
 void func_80109714(StgRec *r, StgTabRec *h);

@@ -23,6 +23,10 @@
  * other reason (`run_ended`, written at exit); an abort at a closure stub (`pc_missing_*`) writes no end line (abort() runs no exit function): the
  * runner reads the stop line from the program's output.
  *
+ * --jev-foe adds ` foe=<life> fx=<x> fy=<y> fz=<z> fm=<mode>` to the state line: the object of the first taken enemy row (rows 2..4) of the HUD block D_800BBD78
+ * (Hud_row_take, src/main/game_800485E4.c; a boss's life bar, e.g. the first ruin's area-3 boss in the big-actor pool D_800C3580), its life halfword
+ * +0x6E, point +0x14/+0x16/+0x18 (the PL_WORK offsets) and `fm` = byte +8 << 8 | byte +9 (StgRec f08, f09: its handler row and mode), or ` foe=-1` when no row is taken. jev_run's comparisons ignore the extra keys.
+ *
  * --jev-record (mode=record, also with --window; not with --jev-live): the recorder of redux/jev_probe.lua on the PC build. At the first pad
  * refresh (vertical blank) after each top of the frame loop it reads the mask the game is shown and logs `pad <pass> 0x<mask>` when it differs from
  * the last one logged (bits as pad.h, 1 = down); a later refresh of the same pass that differs from the pass's first is only counted (`midpass=`
@@ -40,6 +44,8 @@ typedef struct {
     int have_step;
     int record;                 /* --jev-record: log the pad the game sees (`pad <pass> 0x<mask>`), also with --window */
     const char *synth;          /* --jev-synth "PASS|BUTTON[+BUTTON]|HOLD;...": a synthetic pad source for a headless --jev-record (tests) */
+    int foe;                    /* --jev-foe: the state line ends with the HUD's enemy, ` foe=<life> fx=.. fy=.. fz=.. fm=..` (foe=-1 and no position when
+                                 * no HUD enemy row is taken); the route walker's fights (tools/pc/doorroute.py, FIGHT legs). Not in Redux's probe. */
 } PcJevOptions;
 
 void pc_jev_options_init(PcJevOptions *o);

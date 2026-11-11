@@ -75,8 +75,9 @@ def stop_reason(stop):
     return f"{stop[0]}: {stop[1]} ({stop[2]})"
 
 
-def program_args(work, presses, mode, *, end_pass, from_pass, step, wait_s, synth="", window=False, root=ROOT):
-    """The arguments of one run: the disc, a scratch card, the preamble as a press file, the jev options. Relative to the repository root
+def program_args(work, presses, mode, *, end_pass, from_pass, step, wait_s, synth="", window=False, foe=False, root=ROOT):
+    """The arguments of one run: the disc, a scratch card, the preamble as a press file, the jev options (`foe`: --jev-foe, the HUD enemy's
+    life and point on each state line). Relative to the repository root
     (the run's working directory) so that the log stays under build/ whatever the checkout is called."""
     extra = [*game_run.disc_args(game_run.DEFAULT_CUE, []), *game_run.card_args([], CARD_NAME)]
     if presses:
@@ -86,6 +87,8 @@ def program_args(work, presses, mode, *, end_pass, from_pass, step, wait_s, synt
     extra += ["--jev-log", os.path.relpath(work / "probe.log", root), "--jev-from", str(from_pass), "--jev-step", str(step)]
     if end_pass:
         extra += ["--jev-end-pass", str(end_pass)]
+    if foe:
+        extra += ["--jev-foe"]
     if mode == "live":
         extra += ["--jev-live", str(work / "state.fifo"), str(work / "action.fifo"), "--jev-wait", str(wait_s)]
     if mode in ("record", "replay") and end_pass >= 2 and not window:
@@ -102,7 +105,7 @@ def program_args(work, presses, mode, *, end_pass, from_pass, step, wait_s, synt
 
 
 def run_pc(mode, presses, out, *, end_pass=0, from_pass=0, step=6, decide=None, timeout=900.0, wait_s=120, program=None,
-           on_log=None, on_stop=None, join_s=40.0, synth="", window=False, **_unused):
+           on_log=None, on_stop=None, join_s=40.0, synth="", window=False, foe=False, **_unused):
     """One `pc_game` run in `mode` ('replay' | 'live' | 'record': the pad recorder of src/pc/game/jev_link.c, fed by `synth`
     ("PASS|BUTTON[+BUTTON]|HOLD;...", headless) or by the keyboard of `window`). Same contract as jev_run.run_probe: a
     Result, SetupError for a setup problem, RunFailed for a run that did not end by itself (the program's output tail is in the message,
@@ -156,7 +159,7 @@ def run_pc(mode, presses, out, *, end_pass=0, from_pass=0, step=6, decide=None, 
         try:
             try:
                 extra = program_args(work, presses, mode, end_pass=end_pass, from_pass=from_pass, step=step, wait_s=wait_s, synth=synth,
-                                     window=window)
+                                     window=window, foe=foe)
                 if mode == "live":
                     sp, ap = work / "state.fifo", work / "action.fifo"
                     os.mkfifo(sp, 0o600)

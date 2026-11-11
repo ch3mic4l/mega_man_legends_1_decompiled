@@ -6421,6 +6421,23 @@ The existing behavior comment and carry Q1 form stay. No globals or fields are r
 The existing behavior comment stays, with one sentence explaining the retained name.
 `rec`, `effect`, and `linked_record` already name their roles; no body, global, or field rename is needed.
 
+## m7-rul111h r1
+
+Carry Q1 promotions keep their address names because the owning actor/effect identities are unproven.
+The original behavior comments and field/global names remain.
+
+- `st17 func_80102A44`: `h` to `entry`, `p` to `spark`, `id` to `table_value`.
+- `st1b func_8010C3EC`: `h` to `header`, `obj` to `rec`.
+- `st00 func_8010388C`: `s` to `group`, `v` to `movement`, `r` to `probe`, `t` to `countdown`, `tab` to `steps`.
+- `st0b func_8010B6D8`: `h` to `group_words`, `grp` to `group`.
+- `st0b func_8010D118`: `h` to `group_words`, `grp` to `group`.
+- `st0b func_8011285C`: `pl` to `player`, `a1` to `event_id`, `s1` to `sequence_id`, `a0` to `flag_id`, `col` to `camera_address`, `c` to `camera_entry`, `sub` to `unused`.
+
+`kind_x4`, `kind_x16`, `color`, `packet`, and `rec` already describe their roles. No shared symbol rename is proposed.
+
+Final linked formlint evidence for st0b `func_8010B6D8`: caching the three `f0E` reads differs by 9 listing lines, 508 to 496 B. The NEEDED comment records these figures.
+## m7-rul111a r1
+
 ## m7-rul111d r1
 
 Ten functions went MATCHING under the 2026-11-11 rulings (frame R2, D7 R1, small Q5). Naming pass: each family got one short comment,
@@ -6484,3 +6501,49 @@ locals are undone with the pre-r1 bodies; the r1 summary comments stay (each nam
 | --- | --- | --- | --- | --- |
 | `func_80100CA0` | `ovl/st13/text.c` | r1 comment kept; FUNCTIONAL note (3 lines) | `val` -> `res` again; `chase` gone (pre-r1 body) | none |
 | `func_80116874` | `ovl/st1a/text_80113460.c` | r1 comment kept; FUNCTIONAL note (3 lines) | `chase` -> `sub` again; `val` gone (pre-r1 body) | none |
+
+## m7-rul111i r2
+
+Thirteen promotions received a separate naming pass, grouped by overlay. Existing long comments were kept.
+Unknown object kinds, family-wide symbols and field meanings keep their existing names; no shared header or symbol map changed.
+The byte selector in st13 `func_80107340` was widened in a separate plain-form commit before naming.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80109498` | `st0d/text_80104C9C` | short summary added; prior long comment kept | `uv` to `uv_left` | offset names kept where the object/table meaning is unknown |
+| `func_80113C30` | `st00/text_80111718` | short summary added; prior long comment kept | existing role names kept | offset names kept where the object/table meaning is unknown |
+| `func_801188E4` | `st06/text_80117290` | short summary added; prior long comment kept | `r` to `rec` | offset names kept where the object/table meaning is unknown |
+| `Stg_rowtab_create` | `st0b/text_80101270` | short summary added; prior long comment kept | existing role names kept | offset names kept where the object/table meaning is unknown |
+| `func_8010D908` | `st17/text_8010C36C` | short summary added; prior long comment kept | `base` to `base_y`, `sel` to `selection` | offset names kept where the object/table meaning is unknown |
+| `func_8010C64C` | `st13/text_80104F90` | short summary added; prior long comment kept | `r` to `source_move`, `m` to `new_move` | offset names kept where the object/table meaning is unknown |
+| `func_80107340` | `st13/text_80104F90` | short summary added; prior long comment kept | `k` to `flag_choice` | offset names kept where the object/table meaning is unknown |
+| `Stg_obj_init_child` | `st13/text_80104F90` | short summary added; prior long comment kept | `word_2c` to `timer` | offset names kept where the object/table meaning is unknown |
+| `func_80107640` | `st13/text_80104F90` | short summary added; prior long comment kept | `h` to `header`, `flag` to `scene_flag` | offset names kept where the object/table meaning is unknown |
+| `func_8010F4A0` | `st13/text_80104F90` | short summary added; prior long comment kept | `res` to `result` | offset names kept where the object/table meaning is unknown |
+| `func_8010C0DC` | `st13/text_80104F90` | short summary added; prior long comment kept | `r` to `rec` | offset names kept where the object/table meaning is unknown |
+| `func_801206A0` | `st1a/text_8011C870` | short summary added; prior long comment kept | existing role names kept | offset names kept where the object/table meaning is unknown |
+| `func_801244DC` | `st05/text_8011A194` | short summary added; prior long comment kept | existing role names kept | offset names kept where the object/table meaning is unknown |
+## m7-smb1 r1
+
+st15 `func_80101DF8` and st1a `func_80119320` went MATCHING (smstudy1 batch B, P1: the pair macros replace the cast stores). Their naming
+pass: short comments, readable locals. **Not renamed**: neither object kind is known (st15's is the Y-spinning object `func_80101FA4`,
+st1a's a foe with a HUD row and hit-point thresholds), so `func_` stays; `D_8009884C` and `D_80139738` keep their names too.
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80101DF8` | `st15/text.c` | rewritten (3 lines) | kept (`rec`, `i`, `bright`) | none |
+| `func_80119320` | `st1a/text_80117BCC.c` | rewritten (4 lines) + NEEDED figures kept | `s` → `blk`, `e` → `effect`, `hp` → `hit_points` | none |
+
+## m7-rul111f r1
+
+D7 R2 B4 and small Q5 F303: seven promotions. Function, global and member names stay: the object kinds and the unresolved callee meanings do not support further names. The st0e/st14 pairs share comments and local names, retaining their existing table argument types.
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_8010B6D0` | `st0e/text_80109094.c` | 2 lines + D7 R2 address | `p` → `scale_word`, `k` → `variant` | none |
+| `func_80103810` | `st14/text_801011D4.c` | same as family | same as family | none |
+| `Stg_obj_init_child` | `st0e/text_80109094.c` | 3 lines + D7 R2 address | `word_2c` → `scale_word` | none |
+| `Stg_obj_init_child` | `st14/text_801011D4.c` | same as family | same as family | none |
+| `func_8010B9D0` | `st0e/text_80109094.c` | 3 lines + D7 R2 address + NEEDED figures | `anchor` → `marker_pos`, `flag` → `scene_flag`, `pl` → `player`, `timer` → `scale_word` | none |
+| `func_80103B10` | `st14/text_801011D4.c` | same as family | `flag` → `scene_flag`, `pl` → `player`, `timer` → `scale_word`, `h` → `rec_raw` | none |
+| `func_80112348` | `st03/text_80111524.c` | 2 lines + Q5 + NEEDED figures | `r` → `rec`, `h` → `ground_height` | none |
