@@ -580,8 +580,6 @@ def test_pc_check_runs_the_whole_tree_check_with_the_allowlist():
     assert "$(PYTHON) tools/xdeclcheck.py --all --no-pc --allow config/xdecl_allow.txt" in recipe
 
 
-def test_real_allowlist_holds_only_the_st02_func_800334C4_sites():
-    allowed = xdeclcheck.load_allow(ROOT / "config/xdecl_allow.txt")
-    assert sorted(a[:3] for a in allowed) == [("src/ovl/st02/text.c", "func_800334C4", "PTRINT"),
-                                             ("src/ovl/st02/text_80103D8C.c", "func_800334C4", "PTRINT")]
-    assert all("lane6" in a[3] for a in allowed)
+def test_real_allowlist_is_empty():
+    # m7-xdeclall3: lane6's st02 func_800334C4 fix removed the last two sites; the file stays for the next approved one
+    assert xdeclcheck.load_allow(ROOT / "config/xdecl_allow.txt") == []
