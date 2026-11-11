@@ -6548,3 +6548,7 @@ The renamed entry exposes the existing byte-view chase call to extentlint; its c
 ## m7-remb5f r1 st08 naming (2026-11-11)
 
 `func_8010683C`: Initializes motion and sub-state fields, grounds the record and installs D_80113AE8. The actor kind and table identity remain unidentified; function, global and shared field names stay. Locals `r` to `rec`, `h` to `ground_height`. Existing long behaviour comments and member spellings are preserved. No body form or declaration type changes.
+
+## m7-remb5f r1 st03 comment preservation (2026-11-11)
+
+Restored the original long turn-step summary above `Stg_turn_relative_to_player`, alongside the short naming summary. Its prose and member names are unchanged.
