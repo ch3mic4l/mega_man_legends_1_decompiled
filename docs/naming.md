@@ -532,6 +532,12 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st17 0x80102A44` | `func_80102A44` (retained) | func | m7-rul111h r1: spark packet; primitive identity unproven. Readable parameters/locals; [log](naming-log.md#m7-rul111h-r1). |
+| `st1b 0x8010C3EC` | `func_8010C3EC` (retained) | func | m7-rul111h r1: stage-change handler; owning actor identity unproven. Readable parameters/locals; [log](naming-log.md#m7-rul111h-r1). |
+| `st00 0x8010388C` | `func_8010388C` (retained) | func | m7-rul111h r1: step mover; owning actor identity unproven. Readable parameters/locals; [log](naming-log.md#m7-rul111h-r1). |
+| `st0b 0x8010B6D8` | `func_8010B6D8` (retained) | func | m7-rul111h r1: group initializer; owning actor identity unproven. Readable parameters/locals; [log](naming-log.md#m7-rul111h-r1). |
+| `st0b 0x8010D118` | `func_8010D118` (retained) | func | m7-rul111h r1: group initializer; owning actor identity unproven. Readable parameters/locals; [log](naming-log.md#m7-rul111h-r1). |
+| `st0b 0x8011285C` | `func_8011285C` (retained) | func | m7-rul111h r1: camera sequence handler; owning actor identity unproven. Readable parameters/locals; [log](naming-log.md#m7-rul111h-r1). |
 | `st1a 0x80101AC0` | `func_80101AC0` (retained) | func | m7-rul111g r1: initializes an effect and calls the screen flash helper; owning stage object unidentified. `rec`, `effect`, `linked_record` already describe their roles; [log](naming-log.md#m7-rul111g-r1-st1a). |
 | `st18 0x80101A40` | `func_80101A40` (retained) | func | m7-rul111g r1: spawns an effect then lowers its fixed height; effect identity unknown. Parameter `rec`, local `position`; [log](naming-log.md#m7-rul111g-r1-st18). |
 | `st0a 0x80109364` | `func_80109364` (retained) | func | m7-rul111g r1: table-driven spark packet; primitive/effect identity unknown. Locals `spark`, `color`, `table_value`, `last_value`; [log](naming-log.md#m7-rul111g-r1-st0a). |

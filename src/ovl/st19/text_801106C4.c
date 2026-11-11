@@ -1157,13 +1157,14 @@ PS1_LAYOUT(StgScriptCur, 0x10);
  * [D_8011F4BA + 1]; when it is not 0x7E, D_8011F4BA is set to 0 if the code is 0x7F and
  * incremented otherwise. Sets cur->f1 and cur->f0 from the byte of the f8 table at f2; then does
  * the same advance for cur->f5 over the fC table and sets cur->f4 and cur->f3 from the fC table
- * byte. Finally pl->f168 = cur->f0 and pl->f169 = cur->f3. */
+ * byte. Finally pl->f168 = cur->f0 and pl->f169 = cur->f3. The script addresses are 0 until func_80111C08 sets them,
+ * so a first call reads low RAM through them (PS1_P_LOW, as st17's twin; m7-stagefix3). */
 void func_80111C6C(u8 *pl) {
     s8 code;
     /* the asm forms the cursor address once in a1; direct field accesses re-form it each time (276 vs 228 bytes) */
     StgScriptCur *cur = PS1_P(StgScriptCur, PS1_A(&D_8011F4B8)); /* PS1-layout: D_8011F4B8 is the first byte of the 0x10-byte cursor */
 
-    code = PS1_P(s8, D_8011F4C0)[D_8011F4BA + 1];
+    code = PS1_P_LOW(s8, D_8011F4C0)[D_8011F4BA + 1];
     if (code != 0x7E) {
         if (code == 0x7F) {
             D_8011F4BA = 0;
@@ -1171,9 +1172,9 @@ void func_80111C6C(u8 *pl) {
             D_8011F4BA = D_8011F4BA + 1;
         }
     }
-    cur->f1 = cur->f0 = PS1_P(u8, cur->f8)[cur->f2];
+    cur->f1 = cur->f0 = PS1_P_LOW(u8, cur->f8)[cur->f2];
     /* cur->fC is read twice (not cached in a local): caching it changes 7 lines; code is s8 because the asm does lb (a s32 local changes 23 lines) */
-    code = PS1_P(s8, cur->fC)[cur->f5 + 1];
+    code = PS1_P_LOW(s8, cur->fC)[cur->f5 + 1];
     if (code != 0x7E) {
         if (code == 0x7F) {
             cur->f5 = 0;
@@ -1181,7 +1182,7 @@ void func_80111C6C(u8 *pl) {
             cur->f5 = cur->f5 + 1;
         }
     }
-    cur->f4 = cur->f3 = PS1_P(u8, cur->fC)[cur->f5];
+    cur->f4 = cur->f3 = PS1_P_LOW(u8, cur->fC)[cur->f5];
     ((PL_WORK *)pl)->f168 = cur->f0;
     ((PL_WORK *)pl)->f169 = cur->f3;
 }
