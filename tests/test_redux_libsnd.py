@@ -1370,6 +1370,66 @@ def test_a_plain_run_has_no_measurement_environment(world, capsys, monkeypatch):
     assert rc == 0 and all(k not in fake.calls[0][1] for k in rl.MEASURE_ENV)
 
 
+def test_save_state_is_published_from_this_run(world, capsys):
+    target = world["build"] / "pc" / "r4" / "before.state"
+    fake = Fake()
+
+    def run_group(cmd, cwd, env, timeout, **kw):
+        assert env["MML_LIBSND_SAVE_FRAME"] == "14580"
+        assert Path(env["MML_LIBSND_SAVE_FILE"]) != target
+        Path(env["MML_LIBSND_SAVE_FILE"]).write_bytes(b"whole emulator state")
+        return fake(cmd, cwd, env, timeout, **kw)
+
+    rc, _, err = run_main(world, capsys, run_group, "--save-state", "14580", str(target))
+    assert rc == 0 and not err and target.read_bytes() == b"whole emulator state"
+
+
+def test_a_missed_save_frame_fails_even_if_an_old_state_exists(world, capsys):
+    target = world["build"] / "before.state"
+    target.write_bytes(b"old state")
+    rc, _, err = run_main(world, capsys, Fake(), "--save-state", "99999", str(target))
+    assert rc == 1 and "no save state at frame 99999" in err
+    assert target.read_bytes() == b"old state"
+
+
+@pytest.mark.parametrize("frame", ["0", "-1", "1.5", "abc"])
+def test_bad_save_frames_fail_before_starting_redux(world, capsys, frame):
+    fake = Fake()
+    rc, _, err = run_main(world, capsys, fake, "--save-state", frame, str(world["build"] / "before.state"))
+    assert rc == 2 and "positive decimal integer" in err and not fake.calls
+
+
+def test_save_state_refuses_outside_build_and_recording_collision(world, capsys):
+    fake = Fake()
+    for target in (world["build"].parent / "outside.state", world["build"] / "pc/libsnd/libsnd.log",
+                   world["build"] / "us/main.elf", world["build"] / "us/MML.cue"):
+        rc, _, _ = run_main(world, capsys, fake, "--save-state", "14580", str(target))
+        assert rc == 2 and not fake.calls
+
+
+def test_binary_publication_checks_a_substituted_hard_link_before_truncating(world, tmp_path, monkeypatch):
+    outside, target = tmp_path / "keep.bin", world["build"] / "before.state"
+    outside.write_bytes(b"keep me")
+    original_open = os.open
+
+    def substituted_open(path, flags, mode):
+        os.link(outside, target)
+        return original_open(path, flags, mode)
+
+    monkeypatch.setattr(os, "open", substituted_open)
+    with pytest.raises(rl.SetupError, match="one hard link"):
+        rl.publish_bytes(target, b"new state", "--save-state FILE")
+    assert outside.read_bytes() == b"keep me"
+
+
+def test_save_state_cannot_replace_the_frame_probes_exe(world, capsys):
+    target = world["build"] / "us/ROCK_NEO.EXE"
+    target.write_bytes(b"keep the executable")
+    fake = Fake()
+    rc, _, _ = run_main(world, capsys, fake, "--exe", str(target), "--save-state", "14580", str(target))
+    assert rc == 2 and not fake.calls and target.read_bytes() == b"keep the executable"
+
+
 @pytest.mark.parametrize("extra, what", [
     (("--reads", "20-10"), "--reads 20-10"),
     (("--snaps", "a"), "--snaps a"),

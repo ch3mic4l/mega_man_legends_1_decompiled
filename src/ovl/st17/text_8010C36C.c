@@ -2934,6 +2934,8 @@ void func_80111780(u8 *obj) {
             s32 height, radial;
             s16 angle;
             SVECTOR v;
+            s32 unused[2]; /* Original sibling: func_801144B4 (same file) leaves sp+0x10..0x27 unused, covering this
+                            * function's sp+0x18..0x1F above v. */
             if (elapsed < (u32)base) {
                 red = 0x60;
                 green = 0xe0;
