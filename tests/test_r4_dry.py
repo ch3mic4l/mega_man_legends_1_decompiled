@@ -53,3 +53,14 @@ def test_kon_alignment_uses_measured_signed_offset_without_fit():
     assert dry.correlation([7,11,13],dry.kon_aligned(values,3,3,0,3,2)) == 1
     with pytest.raises(ValueError,match='outside voice sidecar'):
         dry.kon_aligned(values,0,3,0,3,1)
+
+
+def test_filter_rejects_omitted_contributors_even_when_they_cancel():
+    values = array('i', [0] * (2 * dry.STRIDE))
+    values[3], values[7] = 11, -11
+    with pytest.raises(ValueError, match=r'native:.*\[0, 1\]'):
+        dry.check_contributors(values,0,2,set(),'native')
+    with pytest.raises(ValueError, match=r'Redux:.*\[1\]'):
+        dry.check_contributors(values,0,2,{0},'Redux')
+    dry.check_contributors(values,0,2,{0,1},'native')
+    dry.check_contributors(values,1,1,set(),'native')

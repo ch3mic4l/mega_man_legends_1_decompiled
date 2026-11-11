@@ -54,6 +54,14 @@ def dry_sum(data, parts, start, count):
                 raise ValueError(f'voice dry sum differs from parts at {i}, {channel}')
 
 
+def check_contributors(data, start, count, selected, label):
+    """Reject omitted R contributors even when their samples cancel in the sum."""
+    missing = [v for v in range(24) if v not in selected and
+               any(trace(data, start, count, v, 3))]
+    if missing:
+        raise ValueError(f'{label}: non-zero dry R voices omitted from selected notes: {missing}')
+
+
 def events(text):
     return [tuple(map(int,m.groups())) for m in attrib.KEY.finditer(text)]
 
@@ -81,6 +89,7 @@ def analyze(args):
     print('| Native/Redux voice | KON samples | Previous KON samples | KOFF samples since KON | ENV mean N/R | ENV max absolute difference | Raw RMS Δ dB / correlation | Dry R RMS N/R dBFS |')
     print('|---|---|---|---|---|---:|---|---|')
     voices_n, voices_r, aligned_r = [], [], []
+    selected_n, selected_r = set(), set()
     for n,r,delta in pairs:
         if n[0]>nsample or r[0]>rsample:
             continue
@@ -105,6 +114,10 @@ def analyze(args):
         print(f'  KON-aligned (measured offsets, no fit): raw correlation={correlation(xn,ax):+.6f}, '
               f'dry R correlation={correlation(dn,ar):+.6f}, offset={delta:+d} samples.')
         voices_n.append(dn); voices_r.append(dr); aligned_r.append(ar)
+        selected_n.add(n[1]); selected_r.add(r[1])
+    check_contributors(nv,ni,count,selected_n,'native')
+    check_contributors(rv,ri,count,selected_r,'Redux')
+    print('Voice-filter check: every non-zero dry R contributor is selected on both sides.')
     for label,data,pos,vs in [('native',nd,ni,voices_n),('Redux',rd,ri,voices_r)]:
         dry = [data[i*8+4] for i in range(pos,pos+count)]
         wet = [data[i*8+5] for i in range(pos,pos+count)]
