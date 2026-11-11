@@ -639,19 +639,17 @@ void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80102C54[], D_80102C8C[];
 
 /* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the two flag words at +0x158 and +0x15C, points the stage's two schedule cursors (D_80108504 and D_80108508) at their first entries and steps to the next state (f08). */
-/* FUNCTIONAL: with the plain f158 field store the compiler schedules it after the two cursor stores; the original stores it before them, as with the cast word store (refused 2026-11-04). */
-#ifdef NON_MATCHING
 void func_80100FF0(StgRec *rec) {
+    StgScale *scale;
+
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
+    scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
+    STG_SET_HALF_PAIR(scale->x, scale->y, 0x200, 0x200);
+    STG_SET_HALF_PAIR(scale->z, scale->colour, 0x200, 0x4210);
     D_80108504 = PS1_A(D_80102C54);
     D_80108508 = PS1_A(D_80102C8C);
     rec->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100FF0);
-#endif
 
 /* If state == 0: func_800322A8(rec, 1, 0), state++. */
 void func_80101064(StgRec *r) {
