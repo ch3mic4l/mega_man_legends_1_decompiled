@@ -413,16 +413,14 @@ void func_8002D9A0(void) {
         gte_rtpt();
         slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + (depth >> 3);
         if (*(u32 *)(PS1_P(u8, D_800BE6D8[i]) + 0x20) & 8) {
-            *(u32 *)rec = *slot | 0x09000000;
-            *slot = PSX_LINK(rec);
+            addPrimLen(slot, rec, 9);
         } else {
             fog = (u32)D_800C0DC0[(depth / 512) & 31] * 65536;
             *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0)) = fog;
             gte_lwc2(6, PS1_P(u8, D_800BE6D8[i]) + 4, 0);
             gte_ld_wait();
             gte_dpcs();
-            *(u32 *)rec = *slot | 0x09000000;
-            *slot = PSX_LINK(rec);
+            addPrimLen(slot, rec, 9);
             /* PS1-layout: 40-byte square: color +4, screen corners +8/+10/+18/+20 and fog/UV word +C. */
             gte_swc2(22, rec + 4, 0);
             *(u32 *)(rec + 0xC) |= *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
