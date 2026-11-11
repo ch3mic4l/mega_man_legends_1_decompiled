@@ -114,9 +114,9 @@ the Gouraud scenes got worse (27 → 49 px for `gouraud-tri`) because the exact 
 particular scenes while the fit does not (every difference is one 5-bit step, in either direction: e.g. 27 channels where Redux is higher and
 22 where it is lower in `gouraud-tri`; `semi-poly` 170 and 44). Variants of the fit were tried on these scenes and the specified rule won (below).
 
-**Task gpusat1 (R15):** `pc-vram: 100 scenes, 45 match, 55 acknowledged, 0 unexpected`: the two R15 probes are new,
-`tex-semi-bright-dither` matches and `tex-semi-bright` is acknowledged (100 px, R15 residual, above); the other 98 scenes and their
-acknowledged counts are unchanged.
+**Task gpusat1 (R15):** `pc-vram: 100 scenes, 46 match, 54 acknowledged, 0 unexpected`: the two R15 probes are new and both
+match (r1 acknowledged 100 px of `tex-semi-bright`; the review fix copies Redux's lone-pixel rule, above); the other 98 scenes and
+their acknowledged counts are unchanged.
 
 ### Results before the ruling (task pcredux r3, gpu_soft unchanged)
 
@@ -263,10 +263,17 @@ kept, the scenes acknowledged; R1, R2, R3, R5, R7, R8, R11, R12, R13).
   (B + ((texel >> 2) · colour >> 7)); the result is saturated to 0..1Fh. **With dither** the blend works on 8-bit values (B·8, and
   F = texel·8 · colour >> 7, unsaturated; B+F/4 is B + (F >> 2)), then the dither offset, the saturation to 0..FFh and >> 3. A texel
   without STP (or an opaque command) is saturated as before. The game case (stagepic1 finding 1, GP0 2Eh, C0C0C0h, mode 0, blue texel
-  30 over 12): (12 + 45) >> 1 = 28, where saturating first gave 21. **Applied** (`blend_modulated`): `tex-semi-bright-dither` matches;
-  `tex-semi-bright` keeps 100 px, acknowledged under R15: edge pixels of an undithered flat quad's second triangle (its diagonal and
-  right edge) in B-F and B+F/4, Redux one step higher; 70 of the 100 fit Redux's 8-bit (dithered-path) blend with no offset, the
-  other 30 are not explained. Observed in passing, not ruled: Redux dithers a **raw** Gouraud-textured polygon (3Dh/3Fh) when E1h
+  30 over 12): (12 + 45) >> 1 = 28, where saturating first gave 21. **Lone pixels** (gpusat1 review fix, measured on
+  `tex-semi-bright`'s 100 px that r1 left: a per-pixel log of back, texel and colour against Redux's VRAM): Redux walks a polygon
+  span in pairs from its first pixel, and when the span's length is odd its last pixel is drawn alone. A lone undithered pixel
+  blends each channel at its own bit position in the 15-bit word, so it keeps 5·c fraction bits (R 0, G 5, B 10): with
+  F = (texel << 5c) · colour >> 7 and B << 5c, the same four formulas, then >> 5c and the saturation. Every one of the 100 px is
+  such a lone pixel (the right end of the second triangle's spans, or the first triangle's span ending at the diagonal, when the
+  length is odd), and on the lone pixels R always follows the 5-bit rule while G and B follow the fraction-bit one (no exception
+  among the 1,632 lone-pixel channel samples; no paired pixel deviates from the 5-bit rule). B/2+F/2 and B+F give the same
+  result either way; B-F and B+F/4 differ by one step. **Applied** (`blend_modulated`, `lone` from the triangle's span walk):
+  both probes match, nothing acknowledged under R15. The lone rule is applied to every undithered triangle span; the probe covers
+  flat-modulated quads (rectangles draw even widths in the probe and get no lone pixel; lines are not covered). Observed in passing, not ruled: Redux dithers a **raw** Gouraud-textured polygon (3Dh/3Fh) when E1h
   dither is on, where `gpu_soft` never dithers a raw texture (CHOICE); the scene's raw control is therefore a flat raw polygon.
 * **Polyline terminator**: Redux also tests the command word of a shaded polyline against `(w & F000F000h) == 50005000h` and stops
   there; the sweeps avoid such a colour (psx-spx looks from the third vertex on). Not a rendering rule: `gpu_soft` follows psx-spx.
