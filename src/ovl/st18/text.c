@@ -385,7 +385,8 @@ void func_8010081C(StgRec *r) {
  * address 2 on Redux, so nothing steps), hence PS1_P_LOW (m7-stagefix2; st00/st02 copies do the same).
  */
 void func_80100878(StgRec *r) {
-    s16 dur;
+    s32 dur;
+    /* s16 kept: widening `cnt` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
     s16 cnt;
 
     dur = PS1_P_LOW(s16, D_801078B4)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
@@ -828,7 +829,8 @@ void func_80101378(StgRec *r) {
  * address 2 on Redux, so nothing steps), hence PS1_P_LOW (m7-stagefix2; st00/st02 copies do the same).
  */
 void func_801013D4(StgRec *r) {
-    s16 dur;
+    s32 dur;
+    /* s16 kept: widening `cnt` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
     s16 cnt;
 
     dur = PS1_P_LOW(s16, D_801078CC)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
