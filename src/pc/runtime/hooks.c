@@ -45,9 +45,13 @@ void pc_hook_idle(int waiting) {
     }
 }
 
-/* The CPU-time model's two charges (cpu_time.h): nothing while `--cd-timing cpu` is off. */
+/* The CPU-time model's three charges (cpu_time.h): nothing while `--cd-timing cpu` is off. */
 void pc_hook_cpu_copy_byte(void) {
     pc_cpu_time_charge(PC_CPU_COPY_BYTE_DECICYCLES);
+}
+
+void pc_hook_cpu_clear_word(void) {
+    pc_cpu_time_charge(PC_CPU_CLEAR_WORD_DECICYCLES);
 }
 
 void pc_hook_cpu_threads(void) {
