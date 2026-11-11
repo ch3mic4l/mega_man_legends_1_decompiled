@@ -1047,8 +1047,9 @@ variant, the unpatched one too). With (1) alone, finish 10 lands right only beca
 
 **12k replay** (PC passes 4400-12000, step 2, against `cdlag-rx-12k`): unpatched, the player first differs at 5206. With (1), or (1) and (3), the Seek
 bit kept: the player fields agree to 6480 and first differ at 6482 (the game-over jingle, `SsIsEos`, D9); `cd` and `txt` differ from 4550 and `ask` from 5096
-(the Seek chain above), and `rand_calls` agrees to 6748. With (1), (2) and (3): **every field equal from 4400 to 6480**; the first difference is at 6482 in
-every field, the jingle. So on this script the PC's remaining CD-timing differences are the game's own CPU time (a) and the kept Seek-bit deviation (b).
+(the Seek chain above), and `rand_calls` agrees to 6748. With (1), (2) and (3): **every field equal from 4400 to 6480**; the first difference across the compared
+fields is at 6482, the jingle, field by field: cd/x/y/z/yaw/hp/stun 6482, gmode 6556, rand_calls 6750, msg/txt 9844, ask 10698, sel 11216,
+lock/fire 11452. So on this script the PC's remaining CD-timing differences are the game's own CPU time (a) and the kept Seek-bit deviation (b).
 
 **What a timing model would need** (Redux cycles; a tick is 3,763.2 cycles, a vblank 150 ticks): the byte-copy loops of `func_8001BB4C` (three sites,
 ~17.9 cycles a byte; this script copies 248 to 10,884 bytes a load); the game threads run by `func_80012C80` (0.7 ticks in a quiet pass, 12.4 and 28
