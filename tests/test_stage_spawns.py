@@ -1,0 +1,156 @@
+"""tools/pc/stage_spawns.py on synthetic overlays (no game bytes): the two per-area tables bounded by the next symbol, the spawn lists' player-0
+entries, the door entries of every overlay that lead into the stage (local doors with an all-zero destination left out), the order and the
+duplicates, the fallback, the `auto` pick, the C table names, and the verdict on --jev-log lines (m7-stagecard1)."""
+import struct
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import stage_spawns as ss  # noqa: E402
+
+BASE = ss.BASE
+
+
+def ent(flags, b6, b7, pos, dst):
+    return struct.pack("<HhhBB4h4h", flags, 0, 0, b6, b7, *pos, *dst)
+
+
+END_ENT = struct.pack("<h", -1) + bytes(ss.ENT_SIZE - 2)
+
+
+def spawn(kind, player, x, y, z, b7=0, flag=0):
+    return struct.pack("<bBBBHBBIhhhh", flag, kind, 0, player, 0, 0, b7, 0, x, y, z, 0)
+
+
+END_SPAWN = struct.pack("<b", -1) + bytes(ss.SPAWN_SIZE - 1)
+
+
+def overlay(n, ent_lists, spawn_lists, extra_tables=0):
+    """an overlay image: the entry table, the spawn table (each followed by a symbol), then the lists"""
+    blobs = [b"".join(lst) + END_ENT for lst in ent_lists] + [b"".join(lst) + END_SPAWN for lst in spawn_lists]
+    ent_table = BASE + 0x100
+    spawn_table = ent_table + 4 * (len(ent_lists) + extra_tables)
+    after = spawn_table + 4 * len(spawn_lists)
+    cursor, ptrs = after + 0x40, []
+    for b in blobs:
+        ptrs.append(cursor)
+        cursor += len(b)
+    data = bytearray(cursor - BASE)
+    for k, p in enumerate(ptrs[:len(ent_lists)]):
+        struct.pack_into("<I", data, ent_table - BASE + 4 * k, p)
+    for k in range(extra_tables):                  # words past the table's own areas, before the next symbol: they are counted as areas
+        struct.pack_into("<I", data, ent_table - BASE + 4 * (len(ent_lists) + k), ptrs[0])
+    for k, p in enumerate(ptrs[len(ent_lists):]):
+        struct.pack_into("<I", data, spawn_table - BASE + 4 * k, p)
+    for p, b in zip(ptrs, blobs):
+        data[p - BASE:p - BASE + len(b)] = b
+    return ss.Overlay(n, bytes(data), [BASE, ent_table, spawn_table, after], ent_table, spawn_table)
+
+
+def world(own, others=None):
+    """an overlay dict for every stage: `own` for its stage, the given others, empty overlays for the rest"""
+    ovl = {n: overlay(n, [[]], [[]]) for n in range(ss.NSTAGES)}
+    ovl.update(own)
+    ovl.update(others or {})
+    return ovl
+
+
+def test_spawn_entries_doors_order_and_duplicates():
+    st5 = overlay(5, [[ent(0x8000, 5, 1, (1, 2, 3, 0), (100, -1, 200, 2048)),    # a door into area 1 of its own stage
+                       ent(0, 5, 0, (9, 9, 9, 0), (0, 0, 0, 0))],                 # a local door: no arrival
+                      [ent(0x8000, 5, 0, (4, 5, 6, 0), (-50, -1, -60, 1024))]],   # a door into area 0
+                  [[spawn(0x20, 0, 7, 7, 7), spawn(0, 1, 8, 8, 8), spawn(0, 0, 10, -1, 20, b7=0x40)],   # pool, player 1, player 0
+                   [spawn(0, 0, 30, -1, 40)]])
+    other = overlay(9, [[ent(3, 5, 1, (0, 0, 0, 0), (100, -1, 200, 2048)),        # the same arrival again: dropped
+                         ent(3, 5, 0, (0, 0, 0, 0), (500, -1, 600, -0x1000)),     # a negative angle halfword
+                         ent(3, 6, 0, (0, 0, 0, 0), (1, 1, 1, 0))]],              # another stage's
+                    [[]])
+    got = ss.candidates(ROOT, 5, world({5: st5}, {9: other}))
+    assert [(c["area"], c["x"], c["y"], c["z"], c["ang"]) for c in got] == [
+        (0, 10, -1, 20, 0x400), (0, -50, -1, -60, 1024), (0, 500, -1, 600, -0x1000), (1, 30, -1, 40, 0), (1, 100, -1, 200, 2048)]
+    assert got[0]["source"] == "spawn st05 area 0" and got[1]["source"].startswith("door st05 area 1 #0") and "st09" in got[2]["source"]
+
+
+def test_area_past_the_stage_tables_and_the_fallback():
+    st7 = overlay(7, [[]], [[]])                                                  # one area, no point
+    door = overlay(3, [[ent(3, 7, 2, (0, 0, 0, 0), (5, -1, 5, 0))]], [[]])       # area 2: past stage 7's one area
+    got = ss.candidates(ROOT, 7, world({7: st7}, {3: door}))
+    assert len(got) == 1 and got[0]["source"].startswith("fallback") and (got[0]["area"], got[0]["y"]) == (0, -1)
+
+
+def test_the_table_ends_at_the_next_symbol():
+    st2 = overlay(2, [[ent(0x8000, 2, 3, (0, 0, 0, 0), (1, -1, 1, 0))]], [[spawn(0, 0, 2, -1, 2)]] * 4, extra_tables=3)
+    assert len(st2.table(st2.ent_table)) == 4 and len(st2.table(st2.spawn_table)) == 4
+    got = ss.candidates(ROOT, 2, world({2: st2}))
+    assert [(c["area"], c["x"]) for c in got] == [(0, 2), (1, 2), (2, 2), (3, 2), (3, 1)]  # the words up to the next symbol are areas 0..3
+
+
+def test_a_list_running_out_of_the_overlay_is_a_setup_error():
+    bad = overlay(4, [[ent(0x8000, 4, 0, (0, 0, 0, 0), (1, -1, 1, 0))]], [[]])
+    data = bytearray(bad.data)
+    p = struct.unpack_from("<I", data, bad.ent_table - BASE)[0]
+    data = data[:p - BASE + ss.ENT_SIZE + 4]                                      # cut inside the terminator's entry: no -1 before the end
+    struct.pack_into("<h", data, p - BASE + ss.ENT_SIZE, 0)
+    cut = ss.Overlay(4, bytes(data), bad.syms, bad.ent_table, bad.spawn_table)
+    with pytest.raises(ss.SetupError, match="runs out"):
+        cut.entries()
+
+
+def test_table_symbol_from_the_c():
+    assert ss.table_symbol("    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8011AC40[D_800C1B61[0]];", ss.ENT_RE, "x") == 0x8011AC40
+    assert ss.table_symbol("    extra = &D_801195EC[entry];\n", ss.ENT_RE, "x") == 0x801195EC
+    assert ss.table_symbol("    func_8002EA50(PS1_P(u8, D_80106940[D_800C1B61[0]]), D_800C356D);", ss.SPAWN_RE, "x") == 0x80106940
+    with pytest.raises(ss.SetupError, match="2 candidates"):
+        ss.table_symbol("extra = &D_80100000[a];\nextra = &D_80100004[b];\n", ss.ENT_RE, "x")
+    with pytest.raises(ss.SetupError, match="0 candidates"):
+        ss.table_symbol("nothing", ss.SPAWN_RE, "x")
+
+
+def test_args_auto_pick_and_range(monkeypatch, capsys):
+    cands = [{"area": a, "x": a, "y": -1, "z": 0, "ang": 0, "source": "s"} for a in range(3)]
+    monkeypatch.setattr(ss, "candidates", lambda root, n: cands)
+    assert ss.main(["args", "5"]) == 0 and capsys.readouterr().out.strip() == "--save-entry 0 --save-pos 0,-1,0,0"
+    assert ss.main(["args", "24"]) == 0 and capsys.readouterr().out.strip() == "--save-entry 1 --save-pos 1,-1,0,0"   # AUTO_PICK
+    assert ss.main(["args", "5", "2"]) == 0 and capsys.readouterr().out.strip() == "--save-entry 2 --save-pos 2,-1,0,0"
+    assert ss.main(["args", "5", "3"]) == 2 and "no candidate 3" in capsys.readouterr().err
+    assert ss.main(["args", "5", "-1"]) == 2
+    assert ss.main(["list", "5"]) == 0 and capsys.readouterr().out.splitlines()[1] == "1 area 1 1 -1 0 0 s"
+
+
+def line(pas, stage, y, gmode, x=0, z=0):
+    return f"S pass={pas} cd=9 stage={stage} win={19 + stage} x={x} y={y} z={z} yaw=0 hp=80 gmode={gmode} mode=0 msg=0 rand_calls=0"
+
+
+def test_verdict_stands_falls_and_not_in_play():
+    head = [line(250, 0, 0, 3), line(500, 1, 0, 1)]                              # the boot's own stages are not the run's
+    _, v = ss.verdict(head + [line(1000 + 250 * k, 6, -769, 3) for k in range(8)])
+    assert v.startswith("STANDS (y -769..-769 over the last 4") and "stage 6 window 0x00000019" in v
+    _, v = ss.verdict(head + [line(1000 + 250 * k, 6, -1 + 3000 * k, 3) for k in range(8)])
+    assert v.startswith("FALLS")
+    _, v = ss.verdict(head + [line(1000, 24, -1, 1), line(1250, 24, -1, 1)])
+    assert v.startswith("NOT IN PLAY (0 play samples")
+    _, v = ss.verdict([line(1000 + 250 * k, 29, -1, 3) for k in range(8)] + [line(3000, 29, -1, 9), line(3250, 29, -1, 9)] +
+                      ["end pass=3301 errors=0 midpass=0 reason=run_ended stage=29 win=48 x=0 y=-1 z=0 yaw=0 hp=0 gmode=9 mode=0"])
+    assert v.startswith("STANDS") and "then left play: state 9 from pass 3000" in v
+    samples, v = ss.verdict(["jev 1 mode=replay backend=pc"])
+    assert samples == [] and v == "no state line"
+
+
+def test_elf_symbols_reads_the_symtab(tmp_path):
+    """a minimal 32-bit little-endian ELF: a null section and a .symtab of four symbols (values below BASE are left out, duplicates merged)"""
+    syms = b"".join(struct.pack("<IIIBBH", 0, v, 0, 0, 0, 1) for v in (0, BASE + 0x40, BASE + 0x10, BASE + 0x40, BASE - 4))
+    shoff = 0x34 + len(syms)
+    head = bytearray(0x34)
+    head[:6] = b"\x7fELF\x01\x01"
+    struct.pack_into("<I", head, 0x20, shoff)
+    struct.pack_into("<HH", head, 0x2E, 40, 2)
+    sections = bytes(40) + struct.pack("<10I", 0, 2, 0, 0, 0x34, len(syms), 0, 0, 4, 16)
+    elf = tmp_path / "x.elf"
+    elf.write_bytes(bytes(head) + syms + sections)
+    assert ss.elf_symbols(elf) == [BASE + 0x10, BASE + 0x40]
+    (tmp_path / "y.elf").write_bytes(b"\x7fELF\x02\x01" + bytes(0x40))
+    with pytest.raises(ss.SetupError, match="32-bit"):
+        ss.elf_symbols(tmp_path / "y.elf")

@@ -82,3 +82,52 @@ def test_generation_gets_the_timeout_and_the_good_run_continues(tmp_path, script
     assert len(calls) == 2
     assert "--save-card" in calls[0] and "--timeout 77" in calls[0]
     assert "--card1" in calls[1] and "--timeout 77" in calls[1]
+
+
+SPAWN_STUB = r'''#!%(py)s
+import os, sys
+argv = sys.argv[1:]
+open("spawn_calls.txt", "a").write(" ".join(argv) + "\n")
+if argv[0] == "args":
+    if os.environ.get("SPAWN_MODE") == "bad":
+        print("stage_spawns: stage 5: no candidate 9", file=sys.stderr)
+        sys.exit(2)
+    print("--save-entry 1 --save-pos 100,-1,-200,2048")
+    sys.exit(0)
+print("STANDS (stub verdict on " + argv[1] + ")")
+'''
+
+
+def _spawn_tree(tmp_path):
+    root = _tree(tmp_path)
+    stub = root / "tools" / "pc" / "stage_spawns.py"
+    stub.write_text(SPAWN_STUB % {"py": sys.executable})
+    return root
+
+
+def test_spawn_mode_forges_the_spawn_and_logs_the_verdict(tmp_path, monkeypatch):
+    """SSWEEP_SPAWN (m7-stagecard1): the generation gets stage_spawns.py's --save-entry/--save-pos, the Continue run a --jev-log and a dump, the line the verdict"""
+    root = _spawn_tree(tmp_path)
+    monkeypatch.setenv("SSWEEP_SPAWN", "auto")
+    r, calls = _run(root, "ssweep.sh", ["5", "1000", "77"], "ok")
+    assert len(calls) == 2, (r.stdout, r.stderr)
+    assert "--save-stage 5 --save-entry 1 --save-pos 100,-1,-200,2048" in calls[0]
+    assert "--card1" in calls[1] and "-- --no-audio --jev-log" in calls[1] and "ss5.jev" in calls[1] and "--dump-at pass:975" in calls[1]
+    assert (root / "spawn_calls.txt").read_text().splitlines()[0] == "args 5 auto"
+    assert "spawn --save-entry 1 --save-pos 100,-1,-200,2048; STANDS (stub verdict on" in r.stdout
+
+
+def test_spawn_mode_without_a_candidate_runs_nothing(tmp_path, monkeypatch):
+    root = _spawn_tree(tmp_path)
+    monkeypatch.setenv("SSWEEP_SPAWN", "9")
+    monkeypatch.setenv("SPAWN_MODE", "bad")
+    r, calls = _run(root, "ssweep.sh", ["5", "1000", "77"], "ok")
+    assert calls == [] and "FAIL: no spawn candidate 9" in r.stdout
+
+
+def test_without_spawn_mode_the_card_is_the_old_one(tmp_path, monkeypatch):
+    root = _spawn_tree(tmp_path)
+    monkeypatch.delenv("SSWEEP_SPAWN", raising=False)
+    r, calls = _run(root, "ssweep.sh", ["5", "1000", "77"], "ok")
+    assert len(calls) == 2 and "--save-pos" not in calls[0] and "--jev-log" not in calls[1]
+    assert not (root / "spawn_calls.txt").exists() and "spawn" not in r.stdout
