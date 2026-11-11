@@ -143,7 +143,7 @@ static BRes construct(const BIn *in) {
     return r;
 }
 
-static const BTest T = {"func_8004F150", call_c, model, construct, {-1, -1, -1, -1}, BT_NOFLIP, 0x4F150u, 0};
+static const BTest T = {"func_8004F150", call_c, model, construct, {-1, -1, -1, -1}, BT_NOFLIP, 0x4F150u, 0, 0};
 
 /* a literal row: the stored box, the offsets (sp 0x126, 0x124, 0x12A, 0x128), P, the result, the box halfwords after the call, whether the four outputs are
  * written and their values (sp 0xF0, 0xF4, 0xF8, 0xFC) */

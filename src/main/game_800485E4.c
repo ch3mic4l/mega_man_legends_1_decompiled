@@ -2442,7 +2442,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004E750);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004EA10.c (pc_functest: the box test of type nibble 4 on every box position, both signs, the scratchpad offsets and the 32-bit products); the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004EA10.c (pc_functest: the box test of type nibble 4 on every box position, both signs, the scratchpad offsets and the 32-bit products, the zero extents); the title-rung RAM compare (M7) is pending.
+ * The divisions are PS1_DIV (include/ps1ops.h): a zero extent stops the PC build with the asm's break 7, after the box stores. */
 /* The box test of the types 0x40..0x4F of func_8004B6AC's table D_8008AA24 (type == 0x45 flips the sign of the offsets): a right-leaning slanted wall like
  * func_8004E750 but with the right edge and the bottom edge trimmed. Moves the box box[0..1] (x), box[2..3] (y) by the scratchpad offsets (0x126, 0x124,
  * 0x12A, 0x128), trims its right edge to the line through the point (halfwords 0xC0, 0xC4) and its bottom edge likewise, stores the trimmed box in 0xF0,
@@ -2466,20 +2467,20 @@ s32 func_8004EA10(s16 *box, s32 type) {
     py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
     dx = x1 - x0;
     dy = y1 - y0;
-    xr = (x1 - ((py - y0) * dx) / dy) + 4;
+    xr = (x1 - PS1_DIV((py - y0) * dx, dy)) + 4;
     if (x1 < xr) {
         xr = x1;
     }
     px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
-    yb = (y1 - ((px - x0) * dy) / dx) + 4;
+    yb = (y1 - PS1_DIV((px - x0) * dy, dx)) + 4;
     if (y1 < yb) {
         yb = y1;
     }
     if (x0 < px && px < xr && y0 < py && py < yb) {
         qy = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xCC));
-        qa = ((qy - y0) * dx) / dy;
+        qa = PS1_DIV((qy - y0) * dx, dy);
         qx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC8));
-        qb = ((qx - x0) * dy) / dx;
+        qb = PS1_DIV((qx - x0) * dy, dx);
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = x0;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = xr;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = y0;
@@ -2969,7 +2970,7 @@ s32 func_8004FBE8(s16 *pos, s16 *dst, s32 edge_sel) {
  * of func_8004F44C.
  * Moves the position pos (halfwords x y z) by the contact distances to the scratchpad's edges, for `mode` (0..3; another mode returns 0): dx = S+0xF8 (modes 0, 2)
  * or S+0xF0 (1, 3) minus (x - 4 for 0 and 2, x + 4 for 1 and 3), dz = S+0xF4 (0, 1) or S+0xFC (2, 3) minus (z + 4 for 0 and 1, z - 4 for 2 and 3) (32-bit); t = dx * dz,
- * den = dx * dx + dz * dz (a zero den traps in the asm), e[0] = (t * dz) / den and e[2] = (t * dx) / den (the products wrap in 32 bits, each quotient is kept in 16 bits),
+ * den = dx * dx + dz * dz (a zero den is the asm's break 7: PS1_DIV, include/ps1ops.h), e[0] = (t * dz) / den and e[2] = (t * dx) / den (the products wrap in 32 bits, each quotient is kept in 16 bits),
  * e[1] = (S+0xD2 > 0 ? S+0xF2 : S+0xFA) - S+0xC2. With S+0xD2 nonzero, |e[0]| >= |e[1]| and |e[2]| >= |e[1]| (the second test only when the first fails) the y move is
  * made: pos[1] += e[1], S+0xFF = 0x20, S+0x102 = -e[1], result 1; every other case pos[0] += e[0], pos[2] += e[2], S+0x10C = -e[0], S+0x110 = -e[2],
  * func_80050B74(e), func_80050BB4(e), result 0. */
@@ -3014,8 +3015,8 @@ s32 func_8004FF14(s16 *pos, s32 mode) {
     t = (u32)dx * (u32)dz;
     den = (u32)dx * (u32)dx;
     den += (u32)dz * (u32)dz;
-    e[0] = (s32)((u32)t * (u32)dz) / den;
-    e[2] = (s32)((u32)t * (u32)dx) / den;
+    e[0] = PS1_DIV((s32)((u32)t * (u32)dz), den);
+    e[2] = PS1_DIV((s32)((u32)t * (u32)dx), den);
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) > 0) {
         e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     } else {

@@ -15,7 +15,10 @@
  * row run through the actual row runner with a deliberately wrong model, production C, construction and literal row unchanged, must fail; `bt_control_model` takes a test's
  * own wrong model). The aggregate counts the tests assert are return and pass totals, not a hit count per model path. Random and swept cases: model == C on
  * the image, and construction == model (where no product reaches 2^31; the overflowing cases, counted, are judged by the model alone: the asm's mult wraps and the
- * PC build is -fwrapv). A zero extent (the asm traps: break after the divisor test) and an INT_MIN dividend by -1 are not run. */
+ * PC build is -fwrapv). A zero extent (the asm traps: `break 7` after the divisor test) and an INT_MIN dividend by -1 (`break 6`) are run only for a test whose C
+ * guards its divisions with PS1_DIV (include/ps1ops.h; `BTest.run_traps`): the C must stop through the fatal hook with the asm's break code, after the box
+ * stores and before any output (`bt_trap_run`, the literal trap rows `bt_trap_row`, the negative control `bt_trap_control`). For the others they are skipped
+ * (counted): their C still divides by the zero. */
 #ifndef BOXTEST_H
 #define BOXTEST_H
 
@@ -27,6 +30,7 @@
 #include "ps1ptr.h"
 #include "runtime.h"
 
+#include <setjmp.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -54,7 +58,7 @@ typedef struct {
     int wrote;  /* the four outputs are written */
     u16 out[4]; /* the words at sp 0xF0, 0xF4, 0xF8, 0xFC */
     int fits;   /* every product the path computes stays below 2^31 in size */
-    int trap;   /* the asm would trap: not run */
+    int trap;   /* the asm would trap: 7 (zero divisor) or 6 (INT_MIN / -1) from bt_divtrap, or 1 from a model that does not tell the code */
 } BRes;
 
 /* one literal row: the inputs, and everything the call must do, written by hand */
@@ -75,7 +79,15 @@ typedef struct {
     s32 flip;   /* the mode value that flips every sign (BT_NOFLIP: none) */
     u32 seed;
     int has_mode;
+    int run_traps; /* the C guards its divisions (PS1_DIV): trapping inputs run and must stop with the asm's break code */
 } BTest;
+
+/* one literal trap row: the inputs, the break code the asm stops with, the box halfwords stored before the trap (nothing else is written) */
+typedef struct {
+    BIn in;
+    int code;
+    u16 box[4];
+} BTrapFix;
 
 static u32 bt_rng_state;
 static u32 bt_rng(void) {
@@ -131,9 +143,9 @@ static s32 bt_mul(s32 a, s32 b) {
     return (s32)((u32)a * (u32)b);
 }
 
-/* 1 when the asm's divide would trap (zero divisor: break 7; INT_MIN / -1: break 6) */
+/* nonzero when the asm's divide would trap: its break code, 7 for a zero divisor, 6 for INT_MIN / -1 */
 static int __attribute__((unused)) bt_divtrap(s32 n, s32 d) {
-    return d == 0 || (d == -1 && n == INT32_MIN);
+    return d == 0 ? 7 : (d == -1 && n == INT32_MIN) ? 6 : 0;
 }
 
 static void bt_sentinels(u8 *img) {
@@ -210,6 +222,69 @@ static BIn bt_mk(const BTest *t, s32 mode, s32 x0, s32 x1, s32 y0, s32 y1, u16 s
     return i;
 }
 
+static jmp_buf bt_trap_jb;
+static char bt_trap_msg[320];
+static int bt_ntraprun;
+
+static void bt_on_fatal(const char *msg) {
+    snprintf(bt_trap_msg, sizeof(bt_trap_msg), "%s", msg);
+    longjmp(bt_trap_jb, 1);
+}
+
+/* the C on the loaded image under the fatal hook: 1 when it stopped through ps1_fatal (PS1_DIV's PS1_BREAK), its message in bt_trap_msg; 0 when it returned */
+static __attribute__((noinline)) int bt_call_trapped(const BTest *t, s32 mode) {
+    Ps1FatalHook old = ps1_set_fatal_hook(bt_on_fatal);
+    volatile int stopped = 0;
+
+    bt_trap_msg[0] = 0;
+    if (setjmp(bt_trap_jb) == 0)
+        (void)t->call((s16 *)(ps1ram + BT_BOX_OFF), mode);
+    else
+        stopped = 1;
+    ps1_set_fatal_hook(old);
+    return stopped;
+}
+
+/* a trapping input on the C: it must stop with `break <code>, 0`, the image holding the snapshot plus the box halfwords `box` and nothing else */
+static int bt_trap_run(const BTest *t, const BIn *in, int code, const u16 box[4]) {
+    u8 snap[BT_IMG_LEN], want[BT_IMG_LEN], got[BT_IMG_LEN];
+    char needle[24];
+    int stopped, ok;
+
+    bt_snapshot(snap, in);
+    memcpy(want, snap, BT_IMG_LEN);
+    bt_apply(want, box, 0, NULL);
+    bt_load(snap);
+    stopped = bt_call_trapped(t, in->mode);
+    bt_read(got);
+    bt_ntraprun++;
+    snprintf(needle, sizeof(needle), "break %d, 0", code);
+    ok = stopped && strstr(bt_trap_msg, needle) != NULL && memcmp(got, want, BT_IMG_LEN) == 0;
+    if (!ok)
+        fprintf(stderr, "%s: trap case mode 0x%X box raw 0x%X 0x%X 0x%X 0x%X P (%d, %d) Q (%d, %d): %s (want break %d), image %s\n", t->name, (unsigned)in->mode,
+                in->bx[0], in->bx[1], in->bx[2], in->bx[3], in->px, in->py, in->qx, in->qy, stopped ? bt_trap_msg : "returned", code,
+                memcmp(got, want, BT_IMG_LEN) == 0 ? "same" : "differs");
+    return ok;
+}
+
+/* a literal trap row: the model traps with the row's code and box, the construction traps, the C stops the same way */
+static void __attribute__((unused)) bt_trap_row(const BTest *t, const BTrapFix *f) {
+    BRes m = t->model(&f->in), w = t->construct(&f->in);
+
+    FT_CHECK(m.trap == f->code && w.trap != 0);
+    FT_CHECK(memcmp(m.box, f->box, sizeof(m.box)) == 0);
+    FT_CHECK(bt_trap_run(t, &f->in, f->code, f->box));
+}
+
+/* the negative control of the trap check: a row that does not trap returns through the same harness, with no message */
+static void __attribute__((unused)) bt_trap_control(const BTest *t, const BIn *in) {
+    u8 snap[BT_IMG_LEN];
+
+    bt_snapshot(snap, in);
+    bt_load(snap);
+    FT_CHECK(bt_call_trapped(t, in->mode) == 0 && bt_trap_msg[0] == 0);
+}
+
 /* one swept or random case: model == C on the result and the complete image, construction == model where no product overflows */
 static void bt_case(const BTest *t, const BIn *in) {
     BRes m = t->model(in), w = t->construct(in);
@@ -220,6 +295,10 @@ static void bt_case(const BTest *t, const BIn *in) {
     if (w.trap || m.trap) {
         FT_CHECK(w.trap && m.trap);
         bt_ntrap++;
+        if (t->run_traps) {
+            FT_CHECK(m.trap == 6 || m.trap == 7);
+            FT_CHECK(bt_trap_run(t, in, m.trap, m.box));
+        }
         return;
     }
     if (!w.fits) {

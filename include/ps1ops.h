@@ -30,6 +30,12 @@
  *
  * The two asm forms are allowed for func_80017820 and func_80017860 only (user ruling 2026-11-07). Under M2CTX and
  * PERMUTER (no asm in their parsers) each is a call of a declared, never defined function, as in include/gte.h. */
+/*
+ * PS1_DIV(n, d): a signed 32-bit division whose divisor the original does not test. cc1 follows every signed `div`
+ * with its own checks: `break 7` for a zero divisor and `break 6` for INT_MIN / -1. On the PS1 (and under M2CTX and
+ * PERMUTER) it is the plain `n / d`, so cc1 emits the same div and checks. On the PC both cases are undefined in C (and
+ * trap on x86), so they stop through PS1_BREAK(7, 0) / PS1_BREAK(6, 0) first, with the asm's code: everything stored
+ * before the division stays stored, nothing after it happens. Signed operands only (`divu` has no `break 6`). */
 #ifdef VERSION_PC
 #define PS1_SLLV(x, n) ((x) << ((n) & 31))
 #define PS1_SRAV(x, n) ((x) >> ((n) & 31))
@@ -58,6 +64,21 @@ u32 ps1_sp_below_(u32 limit);
 void ps1_break_(u32 hi, u32 lo);
 #define PS1_SP_BELOW(limit) ps1_sp_below_((u32)(limit))
 #define PS1_BREAK(hi, lo) ps1_break_((hi), (lo))
+#endif
+
+#ifdef VERSION_PC
+static inline int ps1_div_(int n, int d) {
+    if (d == 0) {
+        PS1_BREAK(7, 0);
+    }
+    if (d == -1 && n == -0x7FFFFFFF - 1) {
+        PS1_BREAK(6, 0);
+    }
+    return n / d;
+}
+#define PS1_DIV(n, d) ps1_div_((n), (d))
+#else
+#define PS1_DIV(n, d) ((n) / (d))
 #endif
 
 #endif
