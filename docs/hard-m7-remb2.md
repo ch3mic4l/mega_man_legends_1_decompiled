@@ -1,7 +1,7 @@
 # m7-remb2 r1: Batch 2 ruling retries
 
 Base: `cbaf735b956175d0425951c62f739d28eb8425fa` (master merged into lane4).
-Two promotions, ten unchanged FUNCTIONAL misses, no skips. No shared header,
+After review: zero promotions, twelve FUNCTIONAL misses, no skips. No shared header,
 compiler setting or out-of-pool function changed. Each search was bounded below
 25 minutes; the one farm permuter ran for 180 seconds on eight cores.
 
@@ -12,8 +12,7 @@ is: **“Device-free scheduling/register-allocation retry; keep only legal field
 macros and original reads/calls/stores.”** The accompanying gate is **“Existing
 raw cross-field stores must first become approved real-field macros; do not
 reuse an invalid historical low-score form.”** R054's separate condition is below.
-No new class-b view was introduced. Existing R038's complete 0x40-byte effect
-view was checked against its fields and both 0x10-byte effect slots before use.
+Review found that R038's effect view re-types real fields and is not honest; its extent alone does not satisfy the gate.
 The approved computed random halfword-pair macro was already present after merge.
 
 Scratch measurements use each unit's normal compiler and `-G` setting through
@@ -21,30 +20,24 @@ Scratch measurements use each unit's normal compiler and `-G` setting through
 They use `tools.diff`'s expected object, linked ELF and original symbols for
 address comparison. Counts are differing display lines / score; sizes are
 candidate bytes / expected bytes. Equal sizes are written once. These scratch
-figures are search evidence, not promotion proof. Both promotions additionally
-passed the normal linked `tools/diff.py` and whole-game `make check`.
+figures are search evidence, not promotion proof. Both attempted promotions passed the normal linked `tools/diff.py` and whole-game
+`make check`, but review refused their forms; they are FUNCTIONAL again.
 The retained driver, variants and output are under `/tmp/remb2/` (`probe.py`,
 `variants1.py`..`variants3.py`, `callback_fix.py`, `tail_probe.py`, `tail2.py`,
 `actor2.py`, `actor3.py`, and their logs); compile errors are excluded from the
-figures below. No invalid historical form was committed.
+figures below. The review found refused forms in both attempted promotions.
+Their guards, fixtures and registrations were restored in m7-remb3 r1.
 
-## Promotions
+## Review demotions
 
-- R178 `func_8010CDE4`, st1d/text_8010A570: normal linked MATCH, 404 bytes.
-  Keep the existing real-field `STG_SET_SCALEZ_COLOUR`; use an eight-byte memcpy
-  from the enclosing record at `0x188 + 8*i`, where i is 0 or 1. This removes the
-  StgPos/SVECTOR type pun without crossing the source object's extent. A typed
-  array-element alternative was one line / score 10; the byte-offset memcpy
-  matched. Remove the fixture and registration. Separate naming pass.
-- R038 `func_8010EFD4`, st13/text_80104F90: normal linked MATCH, 828 bytes.
-  Pre-edit branchclash clean. Keep the existing approved
-  `STG_SET_BYTE_PAIR_HALF(sub.f2, sub.cnt, rand())`: adjacent real bytes,
-  aligned halfword, one rand evaluation. Read f74 with a value cast to s8.
-  The existing effect view covers +0x348..+0x387, including both effect slots;
-  it is set after the state callback and has multiple distinct field accesses
-  and typed passes. The full eight-byte point copy remains an established
-  PS1 layout view; memcpy gives eight lines / score 1200 and 812/828 bytes.
-  Remove the fixture and registration. Separate naming pass.
+R178 and R038 are FUNCTIONAL again. The linked byte matches below are historical
+measurements, not accepted promotions. The naming passes are retained. The
+m7-remb3 r1 report records the restoration commits and focused fixture results.
+
+| Row / function / unit | Historical measurement | Blocking ruling after review |
+| --- | --- | --- |
+| R178 `func_8010CDE4`, st1d/text_8010A570 | Refused byte-offset form matched, 404 B; typed array-element memcpy differs 1 line / score 10 | Raw `(u8 *)parent + 0x188 + 8*i` exists to flip addition operand order. Use of a byte offset instead of the real `f180[i + 1]` field is refused; cross-type memcpy is not a ruled promotion form. Keep FUNCTIONAL. |
+| R038 `func_8010EFD4`, st13/text_80104F90 | Refused view form matched, 828 B | Gate G fails: +368/+378 head clears overlay real fields instead of approved macros; the +360 whole-StgPos copy overlays four real halfwords and puns an SVECTOR. Keep FUNCTIONAL. The short comment is merged; computed random half-pair rationale remains. |
 
 ## Unchanged misses
 
@@ -80,4 +73,4 @@ Logs: `/home/chris/.local/share/servbot/jobs/j1051/out.log` and
 **farm test: lane tip (orchestrator)**.
 
 Per-function commit IDs, branchclash and exact-tip validation are in
-`.team/m7-remb2-r1-report.md`. Neither promotion needed a new ruling question.
+`.team/m7-remb2-r1-report.md`. The review supersedes the original promotion claims. No refused form is retried in Batch 3.
