@@ -120,7 +120,7 @@ All rows are unchanged FUNCTIONAL. A zero score here is not a promotion.
 | st02 func_8010469C | 7 | 580 | 468/468 | Untried: early OT/tag loads across clut/tpage stores are still the carry-temp device; no opaque call makes 11-03 applicable. Prior stageasm19, retry10b, solsw20. |
 | st02 func_80105AB8 | 0 | 0 | 368/368 | Untried: unused private frame pads; no single original sibling covers the gap. Prior devsweep2, retry10b, solsw20. |
 | st1d func_8010965C | 0 | 0 | 268/268 | Untried: early +0x348 pointer has only f382 as a distinct field use. Prior stagerule1, devsweep2, solsw16. |
-| st1e func_80100D84 | 23 | 512 | 204/220 | Untried: missing write-only vector/frame stores; a non-const mask cannot justify those locals. Prior sw29, retry10b, solsw17. |
+| st1e Stg_reset_linked_records | 23 | 512 | 204/220 | Untried: missing write-only vector/frame stores; a non-const mask cannot justify those locals. Prior sw29, retry10b, solsw17. |
 | st05 func_801188C0 | 24 | 1500 | 788/784 | Fresh miss above; explicit st05 unit selection. |
 
 ## Family boundaries and questions

@@ -6,3 +6,4 @@ Stg_init_sprite_scroll = 0x80102FA4; // type:func
 Stg_finish_sprite_scroll = 0x801031D8; // type:func
 Stg_draw_scroll_sprite = 0x8010320C; // type:func
 Stg_scroll_sprite_data = 0x80105330;
+Stg_reset_linked_records = 0x80100D84; // type:func

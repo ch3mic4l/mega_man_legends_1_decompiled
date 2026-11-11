@@ -595,10 +595,10 @@ void func_80100C9C(StgRec *r) {
 
 void Stg_request_entry(s32);
 
-/* Proposed Stg_reset_linked_records (FUNCTIONAL): at f10 == 0 requests entry 5 of
- * stage 0x1E, clears mask 0x02 in three linked records and resets the f24 record.
- * The linked actors and their game roles are unknown; this prepares a request, not a timer. */
-void func_80100D84(StgRec *rec) {
+/* At f10 == 0, requests stage entry 5 and clears mask 0x02 in three links.
+ * Resets the f24 record's pose, scale and action fields.
+ * The linked actors and their game roles remain unidentified. */
+void Stg_reset_linked_records(StgRec *rec) {
     StgRec *child;
     u32 child_address;
     /* Actual sh stores (Frame R2); widening x/y/z changes 3/8/1 lines. */
