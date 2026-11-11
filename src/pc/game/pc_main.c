@@ -106,11 +106,13 @@
  * the frames the sound clock makes due (44,100 Hz s16 stereo, floor(ticks x 49 / 10), 735 a vblank) go to a WAV (FILE under build/, the rule of
  * --ramhash; its sizes rewritten after every write, so any exit leaves a complete WAV; a write error stops the WAV with one message, not the run)
  * and/or the SDL audio device. A headless run never opens a device; --window opens one unless --no-audio (a device that cannot be opened is a
- * warning). With neither, no sink is installed. Until the software SPU's mixer (S5) exists the frames are silence and the CD input is dropped.
+ * warning). --no-audio without --audio-wav installs the null sink (audio.h, pc_audio_open_null; m7-pcplay2): the frames are rendered and
+ * discarded and the sequencer ticks at the same pace, so SsIsEos turns and a death reaches GAME OVER and the title headless. With neither
+ * --audio-wav nor --no-audio a headless run installs no sink (the sequencer never ticks).
  * At exit one `pc_game: audio: ...` line on stderr gives the frames, ticks, vblanks, WAV bytes and the device's dropped frames.
  *
  * --spu-snaps LIST DIR (D9 S20, src/pc/game/spu_snap.h; repeatable lists, one DIR): the reverb work area and the unit's buffer address at the
- * listed vblanks' sequencer ticks, under build/, for tools/pc/reverb_area.py. Read only; needs --audio-wav or a window's device (a sink).
+ * listed vblanks' sequencer ticks, under build/, for tools/pc/reverb_area.py. Read only; needs a sink (--audio-wav, --no-audio or a window's device).
  * D9 S17 (docs/pc-port.md, "Output timing (D9 S17)"): the device plays the ring through a rate control, so a slow game slows the audio
  * instead of cutting it; with a device a second line `pc_game: audio: output: ...` gives its underruns, stalls, ratio and latency.
  * --audio-latency MS (with the device; 20..180) sets its trough target (default 4 vblanks, 66.7 ms). --test-late FIRST:COUNT:US (with
@@ -525,7 +527,7 @@ int main(int argc, char **argv) {
     PcOutName avoid[PC_RAMHASH_NAMES + 1 + PC_CARDHOST_NAMES];  /* those, then the cards' files: no output may be one */
     int nram_names = 0, navoid, nwav = 0;
     const char *audio_wav = NULL;   /* --audio-wav FILE */
-    int no_audio = 0;               /* --no-audio: no device with --window */
+    int no_audio = 0;               /* --no-audio: no device with --window; without --audio-wav, the null sink */
     u32 audio_target = 0;           /* --audio-latency MS as frames, 0 = the default (audio.h) */
     PcExeLoad exe;
     PcFrontendOptions fe_opts;
@@ -915,9 +917,17 @@ int main(int argc, char **argv) {
     pc_r4_install(&pc_r4_main);
     pc_r4_install_overlays(&pc_r4_ovl);
     pc_r4_install_twins(pc_fn_twins, pc_fn_twins_count);
-    if (audio_wav != NULL || (fe_opts.window && !no_audio)) {
-        /* the sound output (audio.h): a headless run never opens a device, --window does unless --no-audio; neither a device nor a WAV, no
-         * sink. A device that cannot be opened is a warning (the run goes on without it); a WAV that cannot be created is a setup error. */
+    if (no_audio && audio_wav == NULL) {
+        /* --no-audio alone: the null sink (audio.h), rendered and discarded at the real sink's pace, so the sequencer ticks */
+        audio = pc_audio_open_null();
+        if (audio == NULL) {
+            return setup_error("--no-audio", "out of memory");
+        }
+        atexit(close_audio);
+    } else if (audio_wav != NULL || (fe_opts.window && !no_audio)) {
+        /* the sound output (audio.h): a headless run never opens a device, --window does unless --no-audio; neither a device nor a WAV nor
+         * --no-audio, no sink. A device that cannot be opened is a warning (the run goes on without it); a WAV that cannot be created is a
+         * setup error. */
         PcWavOut *wav = NULL;
 
         if (audio_wav != NULL && (wav = pc_wav_open(PC_REPO_ROOT, audio_wav, err, sizeof(err))) == NULL) {
@@ -950,7 +960,7 @@ int main(int argc, char **argv) {
             atexit(report_spu_snaps);
         }
     } else if (pc_spu_snap_wanted()) {
-        return setup_error("--spu-snaps", "needs a sound sink (--audio-wav FILE, or --window with a device)");
+        return setup_error("--spu-snaps", "needs a sound sink (--audio-wav FILE, --no-audio, or --window with a device)");
     }
     if (ramhash != NULL) {
         /* checkpoint 0 comes before any game code: its output failing is a setup error, like the open above */

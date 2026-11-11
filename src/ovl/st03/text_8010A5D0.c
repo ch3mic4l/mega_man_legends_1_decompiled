@@ -370,93 +370,86 @@ extern SVECTOR D_8011709C[];
 /* Six-step script: 0 arms the step byte; 1 waits for scene flag 0x609, clears it, sets fAC = 0x14 and the sub timer 0x46; 2 waits for fA7 to go
  * negative (fAC = 0x15); 3 waits for 0x609 again (fAC = 0x11, heading 0x800); 4 waits for 0x609 once more (fAC = 1); 5 turns the object
  * toward D_8011709C (0x40 per step) and, once it faces it, sets scene flag 0x607 and fAC = 0x11. Each step advances the step byte. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: assembly-derived state and call checks cover the PC body. */
-void func_8010AA28(StgRec *r) {
+/* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s1 at entry (addiu s1, s0, 0x348) and keeps it across Sce_flag_test /
+ * func_8001DCD0 for its one store; sub is a real member's own type, set at its declaration. */
+void func_8010AA28(StgRec *rec) {
+    StgSub *sub = &rec->sub;
     s32 turn;
-    SVECTOR own_pos;
 
-    switch (r->state) {
+    switch (rec->state) {
     case 0:
-        r->state = r->state + 1;
+        rec->state = rec->state + 1;
         /* fallthrough */
     case 1:
         if (Sce_flag_test(0x609U) != 0) {
             func_8001DCD0(0x609U);
-            r->fAC = 0x14;
-            r->state = r->state + 1;
-            r->sub.f4 = 0x46;
+            rec->fAC = 0x14;
+            rec->state = rec->state + 1;
+            sub->f4 = 0x46;
         }
         break;
     case 2:
-        if (r->fA7 < 0) {
-            r->fAC = 0x15;
-            r->state = r->state + 1;
+        if (rec->fA7 < 0) {
+            rec->fAC = 0x15;
+            rec->state = rec->state + 1;
         }
         break;
     case 3:
         if (Sce_flag_test(0x609U) != 0) {
             func_8001DCD0(0x609U);
-            r->fAC = 0x11;
-            r->f56 = 0x800;
-            r->state = r->state + 1;
+            rec->fAC = 0x11;
+            rec->f56 = 0x800;
+            rec->state = rec->state + 1;
         }
         break;
     case 4:
         if (Sce_flag_test(0x609U) != 0) {
             func_8001DCD0(0x609U);
-            r->fAC = 1;
-            r->state = r->state + 1;
+            rec->fAC = 1;
+            rec->state = rec->state + 1;
         }
         break;
     case 5:
-        memcpy(&own_pos, &r->pos, sizeof(own_pos));
-        turn = func_80031BEC(&own_pos, D_8011709C, r->f56, 0x40);
-        r->f56 = ((u16) r->f56 + (u16)turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&rec->pos, D_8011709C, rec->f56, 0x40);
+        rec->f56 = ((u16) rec->f56 + (u16)turn) & 0xFFF;
         if ((s16) turn == 0) {
             func_8001DA8C(0x607U);
-            r->fAC = 0x11;
-            r->state = r->state + 1;
+            rec->fAC = 0x11;
+            rec->state = rec->state + 1;
         }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010AA28);
-#endif
 
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 s32 func_8004B414(u8 *rec);
 extern SVECTOR D_801170A4;
 extern s16 D_801170A8;
 
-/* Scripted walk on scene flag 0x609. State 0 advances to 1; state 1 waits for the flag (func_8001DA58), clears it (func_8001DCD0), sets fAC
+/* Scripted walk on scene flag 0x609. State 0 advances to 1; state 1 waits for the flag (Sce_flag_test), clears it (func_8001DCD0), sets fAC
  * = 2, advances the state and sets sub.f4 = 0x5A. State 2 adds the step from func_80031BEC(own pos, D_801170A4, f56, 0x50) to f56, moves by
  * 0x140 (func_8002FEA4), calls func_8004B414 and, once the squared x/z distance to D_801170A4 is under 0x800, sets scene flag 0x607
  * (func_8001DA8C) and advances the state; it also plays sound 0x10B when fA6 is 1. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL (18 lines, 364 B vs 368 B): the asm keeps &rec->sub in s0 from entry for its one store (a single-use early pointer, the D7 device:
- * with it 5 lines, score 25, relocation spelling only); direct access is used instead. */
+/* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s0 at entry and keeps it across Sce_flag_test / func_8001DCD0 for its one store;
+ * sub is a real member's own type, set at its declaration. */
 void func_8010AB8C(StgRec *rec) {
+    StgSub *sub = &rec->sub;
     s32 turn;
     s32 dx;
     s32 dz;
-    u8 cur_state;
 
-    cur_state = rec->state;
-    switch (cur_state) {
+    switch (rec->state) {
     case 0:
-        rec->state = (u8) (cur_state + 1);
+        rec->state = rec->state + 1;
         /* fallthrough */
     case 1:
         if (Sce_flag_test(0x609U) != 0) {
             func_8001DCD0(0x609);
             rec->fAC = 2;
-            rec->state = (u8) (rec->state + 1);
-            rec->sub.f4 = 0x5A;
-            return;
+            rec->state = rec->state + 1;
+            sub->f4 = 0x5A;
         }
-        return;
+        break;
     case 2:
         turn = func_80031BEC((SVECTOR *)&rec->pos, &D_801170A4, rec->f56, 0x50);
         rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
@@ -466,7 +459,7 @@ void func_8010AB8C(StgRec *rec) {
         dz = rec->pos.z - D_801170A4.vz;
         if ((s32)((u32)dx * (u32)dx + (u32)dz * (u32)dz) < 0x800) {
             func_8001DA8C(0x607U);
-            rec->state = (u8) (rec->state + 1);
+            rec->state = rec->state + 1;
         }
         if (rec->fA6 == 1) {
             func_8001A008(0x10B, 0, 0);
@@ -474,9 +467,6 @@ void func_8010AB8C(StgRec *rec) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010AB8C);
-#endif
 
 /* Player-bound object script: 0 waits for message flag 0x200000 of D_80098A58 (fAC = 8, step 1), 1 drops back to 0 when fA7 goes negative; from either,
  * once the player is bound to this record (PL_WORK f184) it releases him and jumps to 2, which sets scene flag 0x604, f0B = 0x10, fAC = 0, clears the

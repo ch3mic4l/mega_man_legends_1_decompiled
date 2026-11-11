@@ -9,7 +9,6 @@
 #include "runtime.h"
 #include <string.h>
 
-void st0c__func_801028DC(StgRec *);
 void st11__func_80101218(StgRec *);
 #define REC 0x140000u
 #define SIZE 0x400u
@@ -86,5 +85,4 @@ static void run(void (*step)(StgRec *)) {
     ft_hook_func_8004B414 = NULL; ft_hook_func_80048E6C = NULL;
     memcpy(r, saved, SIZE);
 }
-void functest_st0c_func_801028DC(void) { run(st0c__func_801028DC); }
 void functest_st11_func_80101218(void) { run(st11__func_80101218); }

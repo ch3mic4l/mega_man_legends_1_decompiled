@@ -6429,3 +6429,18 @@ fields (names only, no naming row needed).
 | function | unit | comment | locals | new names |
 | --- | --- | --- | --- | --- |
 | `func_8003D6DC` | `main/game_8003BE40.c` | 3 lines, the FUNCTIONAL notes gone; the arms comment cites small Q3 | `a` / `b` to `turn_step` / `turn_limit`, `w` to `left`, `both` to `turn_buttons` | none (kept) |
+
+## m7-rul111e r1
+
+Seven functions went MATCHING under the 2026-11-11 ruling D7 R2 (a real member's own-type pointer, `StgSub *` = `&rec->sub`, used once
+after a call). The st0a/st0c/st10 steering family got one short comment, the same text in each copy; st05 `func_8010CE38` (the same
+step without the absolute height test, plus a sound on frames 0/8) keeps its proposed name in a shortened comment. **Not renamed**: each
+is a scripted or steering step of a stage object whose kind the code does not show, so `func_` stays.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_8010AA28` | st03 `text_8010A5D0` | kept (3 lines) | `r` -> `rec` | none |
+| `func_8010AB8C` | st03 `text_8010A5D0` | kept (4 lines; names `Sce_flag_test`) | none (`sub`, `turn`, `dx`, `dz`) | none |
+| `func_8010CE38` | st05 `text_8010C8A0` | shortened (4 lines) | none (`tail`, `frame`, `collision_flags`, `result`, `pl`) | proposed `Stg_steer_with_ground_limit` kept |
+| `func_801029CC`, `func_801028DC`, `func_80101F5C` | st0a `text`, st0c `text`, st10 `text` | new (3 lines, one text) | none (`tail`, `hit`, `height`, `pl`) | none |
+| `func_8010EB74` | st1a `text_8010C530` | kept (4 lines) | `res` -> `verdict` | none |

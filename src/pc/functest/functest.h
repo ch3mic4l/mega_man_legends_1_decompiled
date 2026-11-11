@@ -480,7 +480,6 @@ void functest_st0a_func_8010CB1C(void);
 void functest_st0a_Stg_timed_retreat_step(void);
 void functest_st0a_func_8010B444(void);
 void functest_st0a_func_801056F0(void);
-void functest_st0a_func_801029CC(void);
 void functest_st0a_Stg_entry_setup(void);
 void functest_st01_Stg_entry_setup(void);
 void functest_st02_Stg_entry_setup(void);
@@ -618,10 +617,7 @@ void functest_st03_func_8010AFC0(void);
 void functest_st1c_func_801010C0(void);
 void functest_st12_func_801027E0(void);
 void functest_st0f_func_80101C4C(void);
-void functest_st03_func_8010AA28(void);
-void functest_st10_func_80101F5C(void);
 void functest_st0f_func_80103A74(void);
-void functest_st03_func_8010AB8C(void);
 void functest_st03_func_8010641C(void);
 void functest_st03_Stg_anim_palette_step(void);
 void functest_st03_func_80113DB8(void);
@@ -651,13 +647,11 @@ void functest_st04_Stg_pick_weighted_branch(void);
 void functest_st05_Title_intro_camera_request(void);
 void functest_st05_func_80110214(void);
 void functest_st08_Stg_init_animated_object(void);
-void functest_st05_func_8010CE38(void);
 
 void functest_st0a_func_801099DC(void);
 
 void functest_func_8005D528(void);
 
-void functest_st0c_func_801028DC(void);
 void functest_st11_func_80101218(void);
 
 void functest_st11_func_801022CC(void);
@@ -865,7 +859,6 @@ void functest_st0e_Stg_obj_init_child(void);
 
 
 
-void functest_st1a_func_8010EB74(void);
 
 void functest_st1a_func_8010FB10(void);
 
