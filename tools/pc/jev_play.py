@@ -84,9 +84,9 @@ def publish(path, text, what):
     return p
 
 
-def load_script_file(path):
+def load_script_file(path, min_hold=pressscript.MIN_REDUX_HOLD):
     try:
-        return pressscript.parse_script(Path(path).read_text())
+        return pressscript.parse_script(Path(path).read_text(), min_hold=min_hold)
     except (OSError, pressscript.ScriptError) as e:
         raise SetupError(f"{path}: {e}") from e
 

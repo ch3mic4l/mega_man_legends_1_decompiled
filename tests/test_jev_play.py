@@ -458,6 +458,21 @@ def test_script_rejects_bad_lines(line):
         ps.parse_script(line)
 
 
+def test_script_min_hold_for_pc_only_scripts(tmp_path):
+    # m7-pcplay8: a pc_game-only script (a hand-placed 3-pass hold) loads with min_hold 1; the Redux default still refuses it
+    assert ps.parse_script("pass:5 UP,3", min_hold=1) == [{"spec": "pass:5", "button": "UP", "hold": 3}]
+    assert ps.format_script(ps.parse_script("pass:5 UP,3", min_hold=1), min_hold=1) == "pass:5 UP,3\n"
+    with pytest.raises(ps.ScriptError, match="out of range"):
+        ps.format_script([{"spec": "pass:5", "button": "UP", "hold": 3}])
+    with pytest.raises(ps.ScriptError, match="1..1000000"):
+        ps.parse_script("pass:5 UP,0", min_hold=1)
+    f = tmp_path / "pre.press"
+    f.write_text("pass:5 UP,3\n")
+    assert jev_play.load_script_file(f, min_hold=1)[0]["hold"] == 3
+    with pytest.raises(jev_play.SetupError, match="four frames"):
+        jev_play.load_script_file(f)
+
+
 def test_script_to_other_spellings():
     p = ps.parse_script("pass:10 UP+CROSS,7\ncd:9+400 START")
     assert ps.script_to_pc_args(p) == ["--press", "pass:10", "UP+CROSS,7", "--press", "cd:9+400", "START,6"]
