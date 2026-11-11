@@ -218,6 +218,20 @@ def test_walker_message_and_question():
     assert w(st(3, msg=1, ask=1, sel=0)) == "A RIGHT 4"
 
 
+def test_walker_answers_the_legs_choice():
+    w = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 50, "sel": 0}], fight=False)
+    assert w(st(1, msg=1, ask=1, sel=0)) == "A CROSS 4"   # sel 0 wanted: CROSS at once ("Yes")
+    assert w(st(2, msg=1, ask=1, sel=0)) == "A - 4"       # every other step: nothing
+    w = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 50, "sel": 2}], fight=False)
+    assert w(st(1, msg=1, ask=1, sel=0)) == "A RIGHT 4"
+    w(st(2, msg=1, ask=1, sel=1))
+    assert w(st(3, msg=1, ask=1, sel=2)) == "A CROSS 4"
+    w(st(4, msg=1, ask=1, sel=3))
+    assert w(st(5, msg=1, ask=1, sel=3)) == "A LEFT 4"
+    w = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 50}], fight=False)
+    assert w(st(1, msg=1, ask=1, sel=0)) == "A RIGHT 4"   # the default: 1, as before
+
+
 def test_walker_fight_on_hit():
     w = dr.Walker([{"x": 0, "z": -5000}])
     w(st(1))

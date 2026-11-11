@@ -22,7 +22,7 @@ door's leg waits for the arrival near its destination and tries again (up to 3 t
 `walk` drives `pc_game` live (`jev_pcrun`, no network) with the waypoint walker below and writes OUTDIR/script.txt, probe.log,
 walker.log (and `--press-out`, the same presses with a header). Its exit status is 0 when the route was done, 1 otherwise.
 
-The walker (from m7-pcplay1's local helper): message windows alternate nothing / CROSS (RIGHT first on a question); a hit starts
+The walker (from m7-pcplay1's local helper): message windows alternate nothing / CROSS (on a question the cursor first goes to the leg's "sel", default 1: RIGHT once); a hit starts
 an R2 + SQUARE burst (not with --no-fight); a walking leg steers with the d-pad toward its point. Wall contact (m7-pcplay5, P13):
 a walking press that gains no more than 8 units along its own direction (a stop, or a slide along a wall) 3 steps running, or 8 steps
 with no gain toward the point, is a stuck event. Odd events jump toward the blocked direction (the first ruin's platforms need it);
@@ -209,7 +209,11 @@ class Walker:
             self.tapped = not self.tapped
             if not self.tapped:
                 return "A - 4"
-            return "A RIGHT 4" if s["ask"] and s["sel"] == 0 else "A CROSS 4"
+            # a question: move the cursor to the leg's "sel" (default 1, RIGHT once from the first choice), then CROSS
+            want = self.route[self.i].get("sel", 1) if self.i < len(self.route) else 1
+            if s["ask"] and s["sel"] != want:
+                return "A RIGHT 4" if s["sel"] < want else "A LEFT 4"
+            return "A CROSS 4"
         own = self.i < len(self.route) and self.route[self.i].get("act") in ("FIGHT", "KITE")   # a fight leg does its own fighting
         if hit and self.fight <= 0 and self.fight_on and not own:
             self.fight = 10
