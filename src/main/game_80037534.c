@@ -56,24 +56,24 @@ void func_80037594(void) {
 }
 
 /* Halfword 0 of the entry the slot `slot_no` of the player record `player` points at (the slot's `f0` (+0x4F4) selects the entry of the slot's table D_80089EAC).
- * In these four `slot_no` stays signed (`slot_no << 3`, as in func_80037594), so a negative slot addresses the same bytes on PC as on PS1. */
+ * In these four the offset stays signed (`(s32)((u32)slot_no << 3)`, a defined shift), so a negative slot addresses the same bytes on PC as on PS1. */
 s32 func_800375D4(u8 *player, s32 slot_no) {
-    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (slot_no << 3) + 0x4F4) * 4];
+    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (s32)((u32)slot_no << 3) + 0x4F4) * 4];
 }
 
 /* Halfword 1 of the entry the slot `slot_no` of the player record `player` points at (the slot's `idx` (+0x4F5) selects the entry of the slot's table D_80089EAC). */
 s32 func_80037604(u8 *player, s32 slot_no) {
-    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (slot_no << 3) + 0x4F5) * 4 + 1];
+    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (s32)((u32)slot_no << 3) + 0x4F5) * 4 + 1];
 }
 
 /* Halfword 2 of the entry the slot `slot_no` of the player record `player` points at (the slot's `f2` (+0x4F6) selects the entry of the slot's table D_80089EAC). */
 s32 func_80037634(u8 *player, s32 slot_no) {
-    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (slot_no << 3) + 0x4F6) * 4 + 2];
+    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (s32)((u32)slot_no << 3) + 0x4F6) * 4 + 2];
 }
 
 /* Halfword 3 of the entry the slot `slot_no` of the player record `player` points at (the slot's `f3` (+0x4F7) selects the entry of the slot's table D_80089EAC). */
 s32 func_80037664(u8 *player, s32 slot_no) {
-    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (slot_no << 3) + 0x4F7) * 4 + 3];
+    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (s32)((u32)slot_no << 3) + 0x4F7) * 4 + 3];
 }
 
 void Stage_idx_damage(u16 rec_no, s32 damage);
