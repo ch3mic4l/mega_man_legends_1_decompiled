@@ -55,6 +55,8 @@ def load(path=ROOT / CONFIG, root=ROOT):
         seen.add(name)
         if type(e['frames']) is not int or not 1 <= e['frames'] <= 2_000_000:
             raise ValueError(f'{name}: invalid pass bound')
+        if 'cd_timing' in e and e['cd_timing'] not in ('off', 'cpu'):
+            raise ValueError(f'{name}: cd_timing must be off or cpu')
         if not e.get('evidence') or not e.get('checks') and not e.get('card') and not e.get('windows'):
             raise ValueError(f'{name}: missing evidence or facts')
         route_files = e.get('press_files', [e['press_file']] if e.get('press_file') else [])
@@ -85,6 +87,16 @@ def load(path=ROOT / CONFIG, root=ROOT):
         if 'chapter' in e.get('card', {}):
             if not e['card'].get('generate') or type(e['card']['chapter']) is not int or not 0 <= e['card']['chapter'] <= 127:
                 raise ValueError(f'{name}: chapter requires a generated card and a value in 0..127')
+        card = e.get('card', {})
+        for key in ('set_flags', 'clear_flags'):
+            if key in card:
+                flags = card[key]
+                if (not card.get('generate') or not isinstance(flags, list)
+                        or any(type(f) is not int or not 0 <= f < 2048 for f in flags)
+                        or len(set(flags)) != len(flags)):
+                    raise ValueError(f'{name}: {key} requires a generated card and distinct flags in 0..2047')
+        if set(card.get('set_flags', [])) & set(card.get('clear_flags', [])):
+            raise ValueError(f'{name}: a flag cannot be both set and cleared')
         if any(type(w) is not int or not 19 <= w <= 49 for w in e.get('windows', [])):
             raise ValueError(f'{name}: invalid overlay window')
         for c in e.get('checks', []):
@@ -144,7 +156,7 @@ def command(e, a, work, cards, root=ROOT):
     script.write_text(pressscript.format_script(e['_presses']))
     cmd = ['nice', '-n', '19', str(a.program), *gr.disc_args(a.cue, [], root, a.chd), '--frames', str(e['frames']),
            '--no-audio', '--no-card2', '--press-file', str(script), '--trace-state']
-    cmd += ['--cd-timing', a.cd_timing]
+    cmd += ['--cd-timing', e.get('cd_timing', a.cd_timing)]
     passes = sorted({c['pass'] for c in e.get('checks', [])})
     if passes:
         # Existing Jev observer: sparse arithmetic sampling covers every requested loop top.
@@ -210,16 +222,19 @@ def run_one(e, a, work, cards, guard):
         if not why:
             state = work / (e['id'] + '.jev')
             why = wrong_fact(e.get('checks', []), state.read_text() if state.is_file() else '')
-        if not why and 'chapter' in e.get('card', {}):
+        card = e.get('card', {})
+        if not why and any(k in card for k in ('chapter', 'set_flags', 'clear_flags')):
             # Forge only this invocation's fresh survey card, before unlocking consumers.
             path = cards[e['id']]
-            forged = story_card.forge(path.read_bytes(), chapter=e['card']['chapter'])
+            forged = story_card.forge(path.read_bytes(), chapter=card.get('chapter'),
+                                      sets=card.get('set_flags', ()), clears=card.get('clear_flags', ()))
             story_card.buildpath.publish_confined(path, forged, 'release survey card', build=ROOT / 'build', error=ValueError)
         if not why and e.get('card'):
             why = card_error(cards[e['id']], e['card']['files'])
     except (OSError, ValueError, gr.SetupError) as exc:
         why = str(exc)
-    return {'id': e['id'], 'pass': not why, 'detail': why or 'all facts', 'seconds': round(time.monotonic() - start, 3), 'log': str(log.relative_to(ROOT))}
+    return {'id': e['id'], 'pass': not why, 'detail': why or 'all facts', 'seconds': round(time.monotonic() - start, 3),
+            'cd_timing': e.get('cd_timing', a.cd_timing), 'log': str(log.relative_to(ROOT))}
 
 
 def revision():
@@ -271,7 +286,7 @@ def run_local(doc, a):
     wall = time.monotonic() - started
     rows = [results[e['id']] for e in doc['milestones']]
     passed = sum(r['pass'] for r in rows)
-    summary = f'release-check: {"PASS" if passed == len(rows) else "FAIL"} ({passed}/{len(rows)} milestones; {wall:.3f}s wall; cd-timing={a.cd_timing})'
+    summary = f'release-check: {"PASS" if passed == len(rows) else "FAIL"} ({passed}/{len(rows)} milestones; {wall:.3f}s wall; default cd-timing={a.cd_timing})'
     report = {'results': rows, 'seconds': round(wall, 3), 'summary': summary, 'revision': revision(), 'cd_timing': a.cd_timing}
     (work / 'results.json').write_text(json.dumps(report, indent=2) + '\n')
     print(summary, flush=True)
@@ -298,7 +313,7 @@ def main(argv=None):
     ap.add_argument('--program', type=Path, default=ROOT / 'build/pc/pc_game')
     ap.add_argument('--jobs', type=int, default=8, help='parallel replays, 1..8')
     ap.add_argument('--timeout', type=float, default=1800, help='wall seconds per replay')
-    ap.add_argument('--cd-timing', choices=('off', 'cpu'), default='off', help='game CD timing mode (default off)')
+    ap.add_argument('--cd-timing', choices=('off', 'cpu'), default='off', help='mode for entries without cd_timing (default off)')
     ap.add_argument('--no-build', action='store_true')
     ap.add_argument('--farm', action='store_true', help='one isolated farm job, including the minimal game build')
     disc = ap.add_mutually_exclusive_group()

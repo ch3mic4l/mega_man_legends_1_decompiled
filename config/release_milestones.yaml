@@ -1571,3 +1571,228 @@ milestones:
       yaw: 720
     evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay
       with --cd-timing off, state probe at loop top.
+- id: seg_lake_dock
+  cd_timing: cpu
+  milestone: seg_lake_dock
+  start: seg_lake_card
+  frames: 13482
+  evidence: docs/pc-playthrough.md, Lake Jyun m7-segroute5-r1
+  press_file: config/pc_play_seg_lake_dock.press
+  input_sha256: 8a3b5c04749436519a869ce102eb52bd66a3507695fcbabb531e734618c72bc1
+  checks:
+  - pass: 13482
+    facts:
+      stage: 13
+      win: 32
+      area: 0
+      hp: 80
+      gmode: 3
+      x: 1664
+      y: -129
+      z: 384
+      yaw: 0
+      msg: 0
+      flag7e1: 0
+    evidence: CPU replay and same-card Redux comparison; workshop rear door now exits.
+- id: seg_lake_cardon_card
+  milestone: seg_lake_cardon_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md, Lake Jyun m7-segroute5-r1; forged Cardon prerequisite
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 13
+    entry: 0
+    pos: -1280,-129,1280,0
+    chapter: 4
+    set_flags:
+    - 30
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: New Game save-at recipe; chapter edit is applied after the game writes
+      its sealed card.
+- id: seg_lake_boat
+  cd_timing: cpu
+  milestone: seg_lake_boat
+  start: seg_lake_cardon_card
+  frames: 15966
+  evidence: docs/pc-playthrough.md, Lake Jyun m7-segroute5-r1; boat repair survey
+  press_file: config/pc_play_seg_lake_boat.press
+  input_sha256: 04bfbfea0dad9fea93627a1d009b0a35c5a3b2b504583f86529ff8f4e5e12381
+  checks:
+  - facts:
+      stage: 13
+      win: 32
+      area: 0
+      hp: 80
+      gmode: 3
+      x: 1800
+      y: -129
+      z: -40
+      yaw: 0
+      msg: 0
+      flag606: 0
+    evidence: CPU replay; chapter and story flags independently read from PC RAM after
+      the repair scene.
+    pass: 15966
+- id: seg_lake_battle
+  cd_timing: cpu
+  milestone: seg_lake_battle
+  start: seg_lake_cardon_card
+  frames: 17796
+  evidence: docs/pc-playthrough.md, Lake Jyun m7-segroute5-r1; boarded boat, battle entry
+  press_file: config/pc_play_seg_lake_battle.press
+  input_sha256: 1d6a07513193bf5de68431bbb3417b8f2150a51e4816b98741d6f4834fa734d2
+  checks:
+  - pass: 17796
+    facts:
+      stage: 11
+      win: 30
+      area: 2
+      hp: 80
+      gmode: 3
+      x: 2074
+      y: -610
+      z: 3218
+      yaw: 2048
+      msg: 0
+      flag605: 0
+    evidence: CPU replay after repair and boarding inputs; battle not won.
+- id: seg_lake_waves
+  cd_timing: cpu
+  milestone: seg_lake_waves
+  start: seg_lake_cardon_card
+  frames: 26000
+  evidence: docs/pc-playthrough.md, Lake Jyun m7-segroute5-r1; first boat waves only
+  press_file: config/pc_play_seg_lake_waves.press
+  input_sha256: d75afab20b6c0f77d16ffd07ddeaaf7c6768167ce8492894ea5a4df7d846121f
+  checks:
+  - pass: 26000
+    facts:
+      stage: 11
+      win: 30
+      area: 0
+      hp: 80
+      gmode: 3
+      x: 0
+      y: -129
+      z: 0
+      yaw: 0
+      msg: 0
+    evidence: CPU replay and own-game story trace; natural flag 0x1b at pass 25859, scene 0x21 next.
+- id: seg_lake_key_card
+  milestone: seg_lake_key_card
+  start: new_game
+  frames: 8100
+  evidence: 'docs/pc-playthrough.md, Lake Jyun key survey: explicit later card'
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 20
+    entry: 4
+    pos: -256,-1,400,2048
+    chapter: 5
+    set_flags:
+    - 30
+    - 31
+    - 1329
+    - 1330
+    - 1331
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: New Game save before later-card edits; no key-completion flag forged.
+- id: seg_lake_key
+  cd_timing: cpu
+  milestone: seg_lake_key
+  start: seg_lake_key_card
+  frames: 6790
+  evidence: docs/pc-playthrough.md, Lake Jyun key interaction survey
+  press_file: config/pc_play_seg_lake_key.press
+  input_sha256: 201d1bfcf64a3aea3c1b452869400f8d4f28f4318f8738a951ec9cc8c4fa3c90
+  checks:
+  - pass: 6790
+    facts:
+      stage: 20
+      win: 39
+      area: 4
+      hp: 80
+      gmode: 3
+      x: -256
+      y: -97
+      z: 321
+      yaw: 48
+      msg: 0
+      flag605: 1
+      flag608: 1
+    evidence: CPU replay; own-game RAM trace separately confirms key flag 0x27, not forged.
+- id: seg_lake_boss_card
+  milestone: seg_lake_boss_card
+  start: new_game
+  frames: 8100
+  evidence: 'docs/pc-playthrough.md, Lake Jyun boss survey: explicit chapter-6 later
+    card'
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 20
+    entry: 4
+    pos: -256,-1,400,2048
+    chapter: 6
+    set_flags:
+    - 30
+    - 31
+    - 1329
+    - 1330
+    - 1331
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: New Game save before later-card edits; no key-completion flag forged.
+- id: seg_lake_boss
+  cd_timing: cpu
+  milestone: seg_lake_boss
+  start: seg_lake_boss_card
+  frames: 10700
+  evidence: docs/pc-playthrough.md, Lake Jyun active sub-gate boss entry
+  press_file: config/pc_play_seg_lake_boss.press
+  input_sha256: c92363c61730201c08b5be4d9722d6b9bdd54d63c15bdf65f40c1149cc36e852
+  checks:
+  - pass: 10700
+    facts:
+      stage: 20
+      win: 39
+      area: 4
+      hp: 80
+      gmode: 3
+      x: -231
+      y: -1
+      z: -3835
+      yaw: 48
+      msg: 0
+      flag608: 1
+    evidence: CPU replay; own-game trace separately confirms natural flags 0x27 and
+      0x41, active boss HP 2048; not a kill.
