@@ -411,59 +411,54 @@ void func_8010D00C(StgRec *obj) {
     *(s32 *)(group + 0x18) = 0; /* PS1-layout */
 }
 
-/* Switch on f09. 0: calls func_8010CA38 and func_800322A8(rec, 0, 0) and advances f09. 1: when the player's f184 holds this record,
- * advances f09 if func_8010D4B4 returns nonzero in its low byte, else clears f184. 2: advances f09. 3: calls func_8005382C(4, D_8008CE74,
- * -1), func_800322A8(rec, 1, 0) and func_8001A050(0x103, &pos), advances f09 and continues into 4. 4: clears f184, sets the state to 1 and
- * advances f09. 5: decrements the state; at 0 sets f08 = 1, f09 = 0, the state to 0x2D and the word at record +0x30C to 0x048C0002. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* A timed step handler on f09, the state byte its countdown: 0 calls func_8010CA38 and animation 0; 1 waits until Player_work f184 holds this
+ * record and func_8010D4B4 answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
+ * f184 and sets the countdown to 1; 5 counts it down and at 0 sets f08 = 1, f09 = 0, the countdown 0x2D and f30C/f30E = 2/0x48C. Family
+ * F164: st00 func_80107060, st09 func_8010A68C, st0e func_801019DC, st13 func_8010C0DC, st14 func_801087E0, st1a func_8010D124, st1d func_80113788. */
 void func_8010D124(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *sub = (u8 *)rec + 0x308; /* PS1-layout: the sub-record, its address is formed before the switch as in the original */
+    StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a0,s0,0x308 in the delay slot before the switch) and stores the f30C/f30E pair through it in case 5, with no call between */
 
     switch (rec->f09) {
     case 0:
         func_8010CA38(rec);
         func_800322A8((u8 *)rec, 0, 0);
-        rec->f09++;
+        rec->f09 = rec->f09 + 1;
         break;
     case 1:
         if (pl->f184 == PS1_A(rec)) {
-            if (func_8010D4B4(rec) & 0xFF) { /* matching form: the mask tests the byte result (without it the test is on the full word) */
-                rec->f09++;
+            if (func_8010D4B4(rec) & 0xFF) { /* the mask is the original's (andi 0xFF on the s32 answer): without it 11 lines differ, 348 B vs 352 B */
+                rec->f09 = rec->f09 + 1;
             } else {
                 pl->f184 = 0;
             }
         }
         break;
     case 2:
-        rec->f09++;
+        rec->f09 = rec->f09 + 1;
         break;
     case 3:
         func_8005382C(4, D_8008CE74, -1);
         func_800322A8((u8 *)rec, 1, 0);
         func_8001A050(0x103, &rec->pos);
-        rec->f09++;
+        rec->f09 = rec->f09 + 1;
         /* fallthrough */
     case 4:
         pl->f184 = 0;
         rec->state = 1;
-        rec->f09++;
+        rec->f09 = rec->f09 + 1;
         break;
     case 5:
-        rec->state--;
-        if (rec->state == 0) {
+        rec->state = rec->state - 1;
+        if (rec->state == 0) { /* reread of the stored state: caching it in a u8 local gives 8 differing lines, 352 -> 348 B (formlint) */
             rec->f08 = 1;
             rec->f09 = 0;
             rec->state = 0x2D;
-            *(u32 *)(sub + 4) = 0x048C0002; /* PS1-layout */
+            PS1_SET_HALF_PAIR(group->f30C, group->f30E, 2, 0x48C);
         }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D124);
-#endif
 
 /* Switch on f09: case 0 steps f09 and falls into case 1, which decrements the byte at +0x0A and,
  * when it reaches 0, sets f08 = 3 and f09 = 0. Always ends with func_8010D54C(rec). */
@@ -1363,23 +1358,21 @@ s32 func_800302E4(u8 *, u8 *);
  * decides: a negative result gives f08 = 5, a positive one f08 = 2 and fAC = 0, both with f09 = 0. With a zero result and sub-record flag
  * 0x20 set, it adds func_80031BEC(own pos, player pos, f56, 0x34) to f56 (mod 0x1000) and, when fA7 is negative, clears fAC and increments
  * f08. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* D7 R2 (user 2026-11-11): the asm forms &rec->sub at entry (addiu s1, s0, 0x348) and keeps it in s1 across func_800302E4 /
+ * func_8010FB10 for its one read (the flags test); sub is a real member's own type, set at its declaration. */
 void func_8010EB74(StgRec *rec) {
     StgSub *sub = &rec->sub;
-    s8 res; /* matching: res stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
-    s32 next;
+    s8 verdict; /* matching: verdict stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
 
     if (rec->f03 != 0 && func_800302E4((u8 *)&rec->pos, (u8 *)rec + 0x398 /* PS1-layout */) >= 0xB) {
-        next = 6;
-        goto set_state;
+        rec->f08 = 6;
+        rec->f09 = 0;
+        return;
     }
-    res = func_8010FB10(rec);
-    if (res != 0) {
-        if (res < 0) {
-            next = 5;
-set_state:
-            rec->f08 = next;
+    verdict = func_8010FB10(rec);
+    if (verdict != 0) {
+        if (verdict < 0) {
+            rec->f08 = 5;
             rec->f09 = 0;
         } else {
             rec->f08 = 2;
@@ -1391,16 +1384,13 @@ set_state:
     if (sub->flags & 0x20) {
         PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-        rec->f56 = (rec->f56 + (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x34)) & 0xFFF;
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x34)) & 0xFFF;
         if (rec->fA7 < 0) {
             rec->fAC = 0;
             rec->f08 += 1;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010EB74);
-#endif
 
 /* Calls func_8010FB10(obj) (read as an s8): when negative, sets f08 = 5, f09 = 0 and returns.
  * Otherwise calls D_80131EB8[f09](obj), then decrements sub.f4 and f350, each only when

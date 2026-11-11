@@ -23,7 +23,7 @@ void func_8002BD48(StgModelRec *rec, s32 flags);
 void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags);
 
 /* The effect queue's length (read by the appenders and func_8002D50C in src/main/game_8002D004.c, cleared by func_8002CFA4 in src/main/game_8002C794.c): one declaration
- * for both files; [] because the FUNCTIONAL users in game_8002D004.c, compiled at -G32, must not reach it through $gp, and the count is element 0. */
-extern s32 D_800988FC[];
+ * for both files. A scalar word: game_8002D004.c (-G32) reaches it by lui/%lo through its `absolute_externs` entry (config/compilers.yaml, D1); game_8002C794.c is -G0. */
+extern s32 D_800988FC;
 
 #endif

@@ -488,15 +488,16 @@ void func_8010CA98(StgRec *obj) {
     }
 }
 
-/* Proposed Stg_steer_with_ground_limit: steers toward the player and restores
- * prior motion on collision or a signed height increase of at least 17.
- * Low nine tail bits finish the state; sound 215 runs on animation bytes 0/8. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: single-field saved tail pointer remains a D7 device. Fixture
- * st05_func_8010CE38 passes; plain motion view: 17 lines off, 396 / 396 B. */
+/* Steering step (state 0 first sets f44 = 0xC0, f66 = 0x18, fAC = 9): turns f56 toward the player (func_80031BEC), moves by f44 and sets
+ * pos.y / f20 from the ground height. A wall hit (mask 0xF00) or a rise of 0x11 or more over pos2 restores pos and fix and half-turns; the
+ * low nine bits of the sub f2/cnt halfword at 0 set f09 = 1 and clear state and f0B. Plays sound 0xD7 on animation frames 0 and 8.
+ * Proposed name Stg_steer_with_ground_limit. */
+/* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s2 at entry (addiu s2, s1, 0x348) and keeps it across the four calls for its one
+ * read (lhu 0x2(s2), the f2/cnt halfword: STG_GET_BYTE_PAIR_HALF, user 2026-11-10 question 31); tail is a real member's own type. */
 void func_8010CE38(StgRec *rec) {
     s32 collision_flags;
     s32 result;
+    u32 frame;
     StgSub *tail = &rec->sub;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -508,31 +509,29 @@ void func_8010CE38(StgRec *rec) {
         rec->fAC = 9;
         /* falls into the running state */
     case 1:
-        result = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&((StgMove *)rec)->pos, rec->f56, 0x18);
-        *(u16 *)&rec->f56 = (*(u16 *)&rec->f56 + result) & 0xFFF;
+        result = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, 0x18);
+        rec->f56 = ((u16)rec->f56 + result) & 0xFFF;
         func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
         collision_flags = func_8004B414((u8 *)rec);
         result = func_80048E6C((u8 *)rec);
-        ((StgMove *)rec)->pos.y = (s16)result;
+        rec->pos.y = result;
         rec->f20 = (u32)result << 16;
-        if ((collision_flags & 0xF00) != 0 || ((StgMove *)rec)->pos.y - ((StgMove *)rec)->pos2.y >= 0x11) {
+        if ((collision_flags & 0xF00) != 0 || rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x11) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
-            *(u16 *)&rec->f56 = (*(u16 *)&rec->f56 + 0x800) & 0xFFF;
+            rec->f56 = ((u16)rec->f56 + 0x800) & 0xFFF;
         }
-        if ((*(u16 *)((u8 *)tail + 2) & 0x1FF) == 0) { /* PS1-layout */
+        if ((STG_GET_BYTE_PAIR_HALF(tail->f2, tail->cnt) & 0x1FF) == 0) {
             rec->f09 = 1;
-            ((StgStateHw *)rec)->state_f0B = 0;
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         }
         break;
     }
-    if (*((u8 *)rec + 0xA4) == 0 || *((u8 *)rec + 0xA4) == 8) { /* PS1-layout */
-        func_8001A050(0xD7, &((StgMove *)rec)->pos);
+    frame = rec->fA4;
+    if (frame == 0 || frame == 8) {
+        func_8001A050(0xD7, &rec->pos);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010CE38);
-#endif
 
 /* A four-state attack handler of the st05 boss (the twin of func_8010C8A0 with animation 0x21..0x23): state 0 sets animation 0x21, the step f44 = 0x12 / f46 = -0x40,
  * the group 7, the countdown sub.f4 = 4 and clears flag bit 3; state 1 counts sub.f4 down and moves the object (func_8002FEA4, func_8004B414) on its last two

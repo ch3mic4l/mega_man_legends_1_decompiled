@@ -1638,8 +1638,11 @@ below; no START), main state 9 (`func_80016798`) plays `m_gover.sep` at step 2 a
 end; `pc_game` now plays it through the HLE and the software SPU. `--trace-state` also prints `pc_game: main state S/T at
 pass=.. vblank=..` on each state-9 step and `pc_game: seq 0/0 playing|ended at ...` for access 0, sequence 0.
 
-**The sound clock needs a sink.** Without a WAV or a device the sequencer never ticks (S6), so `SsIsEos` never turns: a
-headless run to GAME OVER needs `--audio-wav` (follow-up: a null sink that ticks).
+**The sound clock needs a sink.** Without a WAV or a device the sequencer never ticks (S6), so `SsIsEos` never turns. Since
+m7-pcplay2, `--no-audio` without `--audio-wav` installs a null sink (`pc_audio_open_null`, `src/pc/sdl/audio.h`): it renders the
+frames due and discards them, and the sequencer ticks at the same points, so a headless death reaches GAME OVER and the title
+(`config/pc_play_death.press`: the same state trace and Jev state log as the `--audio-wav` run). A headless run with neither
+flag still has no sink.
 
 **Timing** (one local and one farm run, headless with `--audio-wav`; two Redux captures with
 `tools/pc/redux_libsnd.py`, byte-identical). The jingle starts at `SsSepOpen(0x8013B000, 4, 1)` on both sides

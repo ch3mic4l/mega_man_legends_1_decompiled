@@ -76,6 +76,12 @@ NATIVE_ONLY(PcAudioStats);
  * without it. Returns NULL, owning nothing, when it has neither a device nor a WAV (no sink to install). */
 PcAudioOut *pc_audio_open(int want_device, u32 target_frames, PcWavOut *wav, char *warn, size_t warn_size);
 
+/* The null output (pc_game --no-audio; docs/pc-port.md, "Sound output (D9 S7)"): neither a device nor a WAV. Installed like any
+ * output, it renders the frames due through pc_spu_render, counts them and discards them, and ticks the sequencer at the same
+ * points as a WAV or a device would, so a run without sound keeps the sound clock's pace (SsIsEos turns, the game-over jingle
+ * ends). NULL only when out of memory. */
+PcAudioOut *pc_audio_open_null(void);
+
 /* Puts nframes frames (2 x nframes s16): all to the WAV, as many as fit under the cap into the ring. Never blocks; game thread
  * only (the one producer). */
 void pc_audio_put(PcAudioOut *out, const s16 *lr, u32 nframes);
