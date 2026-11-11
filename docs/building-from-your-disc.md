@@ -7,7 +7,7 @@ are not supported by this build. See [legal.md](legal.md) for the data rules.
 ## Dependencies
 
 Use Linux x86-64, Git, GNU Make, GCC/G++, CMake 3.25 or newer, Ninja, pkg-config,
-Python 3.12 or newer with venv support, MIPS binutils and a C preprocessor. Internet access is
+Python 3.14 with venv support (Python 3.12+ is untested), MIPS binutils and a C preprocessor. Internet access is
 needed for pinned submodules, Python packages and tool downloads. No system SDL3 or libchdr
 installation is needed. Allow several GB of free space for disc extraction and both builds.
 
@@ -29,7 +29,8 @@ not needed to build or play the native game. No build step installs system packa
 The dry run was performed on Ubuntu 26.04 with Python 3.14; other distributions need equivalent
 packages. `make setup` uses `python3` from PATH, or an explicit interpreter such as
 `make setup VENV_PYTHON=/usr/bin/python3`. It creates this clone's `.venv`; no pyenv installation
-is required. If your system Python is older than 3.12, supply a newer interpreter.
+is required. Setup prefers the team's pinned pyenv Python 3.14.3 when installed, otherwise
+`python3` from PATH. Use `VENV_PYTHON=/path/to/python3` to select another interpreter.
 
 ## First build
 

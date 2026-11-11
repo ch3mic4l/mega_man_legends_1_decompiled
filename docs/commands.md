@@ -12,8 +12,8 @@ rows are unchanged. Run project Python as `.venv/bin/python` (see `CLAUDE.md`, "
 | `make report` | `objdiff-cli report generate` over `objdiff.json` → `build/us/report.json` (a still-`INCLUDE_ASM` function counts as unmatched: objdiff reads the `.NON_MATCHING` symbol) |
 | `make progress` | `tools/progress.py`: functions and bytes per category by tier ASM / FUNCTIONAL / MATCHING (from the C sources; SDK excluded). Prints only; `make progress-record` also appends a dated row to `docs/progress.csv` |
 | `make clean` | remove `build/us`, `expected/`, `build.ninja`, `objdiff.json` and the ninja logs (keeps `asm/` and the rest of `build/`) |
-| `make setup` | git hooks, submodules, `.venv` (Python 3.12+ from PATH, or `VENV_PYTHON=/path/to/python3`; pinned `requirements.txt`) |
-| `make tools` | sha256-pinned downloads into `bin/` (`tools/fetch.py`, `tools/tools.lock`; includes the SDL3 source tarball for the PC build, unpacked to `bin/sdl3-src`, not built); builds dumpsxiso/mkpsxiso |
+| `make setup` | git hooks, submodules, `.venv` (prefers `~/.pyenv/versions/3.14.3/bin/python3` when installed, else `python3` from PATH; override with `VENV_PYTHON=/path/to/python3`; tested with Python 3.14, Python 3.12+ untested; pinned `requirements.txt`) |
+| `make tools` | sha256-pinned downloads into `bin/` (`tools/fetch.py`, `tools/tools.lock`; includes the SDL3 source tarball for the PC build, unpacked to `bin/sdl3-src`, not built); builds dumpsxiso/mkpsxiso at `nice -n 19`, 8 jobs |
 | `make extract` | CHD → `disks/us/MML.{bin,cue}`, verify, dumpsxiso → `extract/us/disc/` (+ `disc.xml` with LBAs) |
 | `make verify` | re-check the BIN and extracted EXEs against `config/disc.us.yaml` |
 | `make redux` | build PCSX-Redux + OpenBIOS from source into `bin/` (30–60 min, needs apt packages; `tools/build_redux.sh`, pins in `tools/redux.lock`; see `docs/emulator.md`). Redux uses a `Scph7001.bin` next to its binary when there is one (the user's, never committed; the measurements here ran on it), else OpenBIOS: `docs/emulator.md`, "Which BIOS Redux runs" |

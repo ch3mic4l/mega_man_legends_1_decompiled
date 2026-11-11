@@ -13,10 +13,10 @@ Build and play: [Build from your own disc](docs/building-from-your-disc.md), the
 ## Quick start (Linux x86-64)
 
 Install the [build dependencies](docs/building-from-your-disc.md#dependencies) first. From a fresh
-clone, with Python 3.12 or newer on PATH:
+clone, with Python 3.14 and venv support (Python 3.12+ is untested):
 
 ```bash
-make setup      # git hooks, pinned submodules, local Python venv (VENV_PYTHON overrides python3)
+make setup      # git hooks, pinned submodules, local Python venv (VENV_PYTHON overrides the default)
 make tools      # downloads pinned compilers and tools into bin/
 mkdir -p disks/us
 ln -s /absolute/path/to/MEGAMAN_LEGENDS.chd disks/us/MEGAMAN_LEGENDS.chd

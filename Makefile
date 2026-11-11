@@ -1,7 +1,7 @@
 # Mega Man Legends decompilation. See README.md and docs/PLAN.md.
 
 VERSION  ?= us
-VENV_PYTHON ?= python3
+VENV_PYTHON ?= $(firstword $(wildcard $(HOME)/.pyenv/versions/3.14.3/bin/python3) python3)
 PYTHON   := .venv/bin/python
 DISK_DIR := disks/$(VERSION)
 CHD      := $(DISK_DIR)/MEGAMAN_LEGENDS.chd
