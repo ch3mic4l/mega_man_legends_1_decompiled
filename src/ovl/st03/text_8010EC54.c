@@ -1570,6 +1570,7 @@ void func_80111524(StgRec *obj);
  * Reloads route->heading after each facing store, as the assembly does. */
 void func_8011137C(StgRec *rec) {
     St03Route *route = (St03Route *)((u8 *)rec + 0xCC); /* PS1-layout */
+    /* s16 as the asm's lh/sh show (signed compares, narrow stores back; the 10-23 narrow rule); this gives the original 0x48 frame. */
     s16 facing = rec->f56;
     s16 heading = route->heading;
     s32 gap = facing - heading;

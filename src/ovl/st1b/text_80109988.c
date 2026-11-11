@@ -322,37 +322,39 @@ void func_8010A528(StgRec *obj);
  * func_8002FEA4, func_8010AA54 and the new heading from func_80031198 against route point D_8010EA98[point]. */
 void func_8010A380(StgRec *rec) {
     St1bRoute *route = (St1bRoute *)((u8 *)rec + 0xCC); /* PS1-layout */
-    s32 diff = rec->f56 - route->heading;
-
-    if ((diff < 0 ? -diff : diff) >= 0x800) {
-        if (route->heading < rec->f56) {
-            rec->f56 = (rec->f56 + 0x14) & 0xFFF;
-            diff = rec->f56 - route->heading;
-            if ((diff < 0 ? -diff : diff) < 0x800 && !(rec->f56 < route->heading)) {
-                goto snap;
-            }
+    /* s16 as the asm's lh/sh show (signed compares, narrow stores back; the 10-23 narrow rule); this gives the original 0x48 frame. */
+    s16 facing = rec->f56;
+    s16 heading = route->heading;
+    s32 gap = facing - heading;
+    gap = abs(gap);
+    if (gap >= 0x800) {
+        if (heading < facing) {
+            rec->f56 = (facing + 0x14) & 0xFFF;
+            heading = route->heading;
+            gap = rec->f56 - heading;
+            if (gap < 0) gap = -gap;
+            if (gap >= 0x800 || rec->f56 < heading) goto move;
         } else {
-            rec->f56 = (rec->f56 - 0x14) & 0xFFF;
-            diff = rec->f56 - route->heading;
-            if ((diff < 0 ? -diff : diff) < 0x800 && !(route->heading < rec->f56)) {
-                goto snap;
-            }
+            rec->f56 = (facing - 0x14) & 0xFFF;
+            heading = route->heading;
+            gap = rec->f56 - heading;
+            if (gap < 0) gap = -gap;
+            if (gap >= 0x800 || heading < rec->f56) goto move;
         }
-    } else if (route->heading < rec->f56) {
-        rec->f56 = (rec->f56 - 0x14) & 0xFFF;
-        if (!(route->heading < rec->f56)) {
-            goto snap;
-        }
+    } else if (heading < facing) {
+        rec->f56 = (facing - 0x14) & 0xFFF;
+        heading = route->heading;
+        if (heading < rec->f56) goto move;
     } else {
-        rec->f56 = (rec->f56 + 0x14) & 0xFFF;
-        if (!(rec->f56 < route->heading)) {
-snap:
-            rec->f56 = route->heading;
-            rec->f09 = 3;
-            func_8010A528(rec);
-        }
+        rec->f56 = (facing + 0x14) & 0xFFF;
+        heading = route->heading;
+        if (rec->f56 < heading) goto move;
     }
-    if (route->f1C < route->f1A) {
+    rec->f56 = heading;
+    rec->f09 = 3;
+    func_8010A528(rec);
+move:
+    if (route->f1A > route->f1C) {
         rec->f44 = rec->f44 - rec->f4C;
     } else {
         rec->f44 = rec->f44 + rec->f4C;
