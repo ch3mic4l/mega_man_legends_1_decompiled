@@ -2265,7 +2265,7 @@ extern u32 D_8012B648[];
 #define ST06_ENT(r) PS1_P(u8, (r)->f0D * 8 + (r)->fD0) /* PS1-layout: 8-byte table entries */
 
 /* Init from the 8-byte entry ST06_ENT (f0C * 8 + fD0, after fCC, fD0 and fD4 come from D_8012B5F0, D_8012B61C and D_8012B648 by f0C):
- * pos.x and pos.z from bytes 0 and 1 ((b - 0x40) << 9), f56 and padD8[0..1] from byte 3 mask 0x30, fDC = byte 2 << 4, f03 = byte 4; pos.y =
+ * pos.x and pos.z from bytes 0 and 1 ((b - 0x40) << 9), f56, fD8 and fD9 from byte 3 mask 0x30, fDC = byte 2 << 4, f03 = byte 4; pos.y =
  * func_8004920C, func_8011CEB4(rec, 0x100), the matrix at +0x8C = RotMatrix of +0x54 scaled by 0x200, fB4 = 0x808080, func_8002F9C4, f08 += 1. */
 void func_8011C1E8(StgRec *rec) {
     VECTOR scale;
@@ -2518,7 +2518,7 @@ void func_8011CA58(u8 *rec) {
     }
     cosv = rcos(*(s16 *)(track + 0x12)) * 0x2000; /* PS1-layout */
     sinv = rsin(*(s16 *)(track + 0x12)); /* PS1-layout */
-    x = (u32)(*(s16 *)(rec + 0xE2) * 0x10000); /* PS1-layout */
+    x = (u32)(((StgRec *)rec)->fE2 * 0x10000);
     z = (u32)(*(s16 *)(rec + 0xE4) * 0x10000); /* PS1-layout */
     s = (u32)(sinv * 0x2000);
     c = (u32)(sign * cosv);
