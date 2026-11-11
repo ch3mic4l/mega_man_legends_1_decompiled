@@ -170,17 +170,17 @@ extern u32 D_800BE6D8[]; /* the queued effect records (addresses; 256 entries) *
 /* Takes the next 0x28-byte primitive (the cursor at scratchpad 0x70, a PS1 address) for an effect record, queues its address in D_800BE6D8 for func_8002D50C and returns
  * it; 0 when the queue (count D_800988FC) already holds 0x100. The queue is drawn and emptied by func_8002D50C. */
 u32 *func_8002D464(void) {
-    s32 n = D_800988FC;
+    s32 count = D_800988FC;
     u32 *cursor;
     u32 prim;
 
-    if ((u32)n >= 0x100) {
+    if ((u32)count >= 0x100) {
         return PS1_P_LOW(u32, 0); /* the caller never tests it: on the PS1 it then writes low RAM */
     }
     cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
     prim = *cursor;
-    D_800988FC = n + 1;
-    D_800BE6D8[n] = prim;
+    D_800988FC = count + 1;
+    D_800BE6D8[count] = prim;
     *cursor = prim + 0x28;
     return PS1_P(u32, prim);
 }
@@ -188,17 +188,17 @@ u32 *func_8002D464(void) {
 /* func_8002D464 for the 0x20-byte primitives (the line buffer; shl_08's trail uses it): takes the next one from the cursor at scratchpad 0x70, queues its address in D_800BE6D8 and returns it;
  * 0 when the queue (count D_800988FC) already holds 0x100. */
 u32 *func_8002D4B8(void) {
-    s32 n = D_800988FC;
+    s32 count = D_800988FC;
     u32 *cursor;
     u32 prim;
 
-    if ((u32)n >= 0x100) {
+    if ((u32)count >= 0x100) {
         return PS1_P_LOW(u32, 0); /* the caller never tests it */
     }
     cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
     prim = *cursor;
-    D_800988FC = n + 1;
-    D_800BE6D8[n] = prim;
+    D_800988FC = count + 1;
+    D_800BE6D8[count] = prim;
     *cursor = prim + 0x20;
     return PS1_P(u32, prim);
 }
