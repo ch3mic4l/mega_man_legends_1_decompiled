@@ -2424,6 +2424,8 @@ void func_801059A8(StgRec *effect) {
             s32 yaw = ents[i].f0 << 7;
             s32 radial, height, brightness;
             SVECTOR p0, p1;
+            s32 unused[2]; /* Original sibling: func_80104808 (same file) leaves sp+0x10..0x47 unused, covering this
+                            * function's sp+0x28..0x37 above p0 and p1. */
             radial = (rsin(angle) * ents[i].f6) >> 12;
             height = (rcos(angle) * ents[i].f6) >> 12;
             p0.vx = owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12);
