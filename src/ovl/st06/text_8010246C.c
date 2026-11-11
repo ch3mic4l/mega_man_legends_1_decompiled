@@ -301,7 +301,7 @@ void func_80102CE8(StgRec *r) {
     r->f00 = 0;
 }
 
-void func_8001F580(s32 a, s32 b, s32 c);
+void func_8001F580(s16 a, s32 b, s32 c);
 extern u8 D_801234AC[];
 
 /* Sets up the next scene step: func_8002EE90(0x1A, 0x80), func_8001E6C0(0, 0, 0), D_800BC7F0 = D_801238CC[f0B] and fA4 =

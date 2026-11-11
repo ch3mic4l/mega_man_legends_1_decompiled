@@ -1,0 +1,19 @@
+# m7-pcsave1 (docs/pc-playthrough.md, milestone 16): the game's own save at the support car, a press script for pc_game --press-file.
+# The card: config/pc_play_citygate.press saved at pass 26560 as a stage card by the support car of stage 3, area 1 (game_run.py --save-at pass:26560 0
+# --save-entry 1 --save-pos -3306,-1,1664,1024 --save-car 3,1). Title -> Continue (the six presses of the stage-card sweep), CIRCLE at the car (the SUPPORT
+# screen), "Talk to Data", "Save", Memory card 1, file 2, "Yes". Moments are cd:N+K (game events), so the same file drives Redux. Button timings only.
+cd:9+400 START,6
+cd:9+700 DOWN,6
+cd:9+800 CROSS,6
+cd:9+1100 CROSS,6
+cd:9+1300 CROSS,6
+cd:9+1500 CROSS,6
+cd:11+1911 CIRCLE,6
+cd:13+1527 DOWN,6
+cd:13+1727 CROSS,6
+cd:13+2227 DOWN,6
+cd:13+2427 CROSS,6
+cd:13+2927 CROSS,6
+cd:13+3327 DOWN,6
+cd:13+3527 CROSS,6
+cd:13+3927 CROSS,6

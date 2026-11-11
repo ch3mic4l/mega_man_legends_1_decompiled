@@ -260,7 +260,7 @@ void func_80100854(TitleCtl *h) {
 }
 
 void func_801009C8(void);
-void func_8001EB98(u8 *);
+u8 *func_8001EB98(u8 *);
 extern u8 D_8011738C[];
 
 /* When the byte at +4 is 0 and flag 0x238 is set: if flag 0x239 is set, func_801009C8(); otherwise sets flag 0x239

@@ -260,7 +260,7 @@ s32 func_801072E0(s32 arg0);
 s32 func_801072F0(u8 arg0);
 extern u8 D_80115E74[];
 s16 func_80107330(StgRec *arg0, s32 arg1);
-void func_8002F9EC(u8 *, s32);
+void func_8002F9EC(u8 *rec, u8 *key);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void func_8002FEA4(u8 *, s32, s32, s32);
@@ -1245,7 +1245,7 @@ void func_8010A424(StgRec *rec) {
     }
 }
 
-void func_80047148(u8 *, void *, u8 *);
+void func_80047148(void *rec, void *pos);
 void func_80052528(s32 arg0);
 
 /* Setup of a record from its point pair at f180: asks func_80031618 for an effect record (when it gets one: kind 5, f2 0x80, f3 0x40, f38 copied from f180[1], and
@@ -1260,7 +1260,7 @@ void func_8010A5B0(StgRec *r) {
         fx->f2 = 0x80;
         fx->f3 = 0x40;
         fx->f38 = *(StgPos *)&r->f180[1]; /* PS1-layout */
-        func_80047148((u8 *)r, &r->f180, (u8 *)fx);
+        func_80047148((u8 *)r, &r->f180);
     }
     func_80052528(PS1_A(r));
     r->f00 = 1;
@@ -1648,7 +1648,7 @@ void func_8010B444(StgRec *rec) {
         fx->f2 = 0x80;
         fx->f3 = 0x40;
         fx->f38 = *(StgPos *)&rec->f180[2]; /* PS1-layout */
-        func_80047148((u8 *)rec, &rec->f180, (u8 *)fx);
+        func_80047148((u8 *)rec, &rec->f180);
     }
     if (rec->f03 == 0) {
         rec->f00 = 1;

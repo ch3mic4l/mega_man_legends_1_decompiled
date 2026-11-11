@@ -1562,7 +1562,7 @@ void func_8010BF78(StgFx *h) {
 extern s32 D_80110698;
 extern StgPos D_80110CF4[4][16];
 
-void Model_table_entry_set(u32 model, s32 idx, u8 *colour);
+void Model_table_entry_set(u32 model, u32 idx, u8 *colour);
 extern u16 D_80110F42[][25];
 
 /* Init: f30 = 0x400, f34 = 0, f00 |= 6, func_8002F9C4(rec, rec + 3), f40 = 0x02808080. When Sce_flag_test(0x62D)

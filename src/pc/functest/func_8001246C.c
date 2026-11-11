@@ -78,7 +78,7 @@ static unsigned long long state(void) {
     h = hash_area(h, ps1ram, BUF, BUF + 0x4000); h = hash_area(h, g_scratch, 0, 0x100);
     return mix(mix(h, (u32)lh ^ (u32)(lh >> 32)), ln);
 }
-static s32 numfmt(u32 flags, s32 value, u32 buf, s32 width) {
+static s32 numfmt(u32 flags, u32 value, u32 buf, s32 width) {
     u8 *p = PS1_P(u8, buf);
     lh = mix(mix(mix(lh, flags), (u32)value), (u32)width); ln++;
     /* PS1-layout: two bytes of the text buffer */

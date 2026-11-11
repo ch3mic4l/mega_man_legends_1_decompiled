@@ -2929,7 +2929,7 @@ void func_80111E10(StgRec *h) {
     func_80051B68(arg0, 1, -1, 0);
 }
 
-void Camera_move_end_scene_restore(void);
+s32 Camera_move_end_scene_restore(void);
 u32 func_8003A13C(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);

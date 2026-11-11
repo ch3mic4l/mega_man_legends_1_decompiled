@@ -347,7 +347,7 @@ void func_8010098C(StgRec *ctl) {
     func_8001F070();
 }
 
-void func_8001E3F0(s16);
+void func_8001E3F0(s32);
 void func_8003187C(u8 *arg0);
 void func_8003697C(void);
 void func_80039820(void);
