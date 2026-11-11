@@ -127,8 +127,7 @@ void func_801048E0(StgRec *rec) {
         target = D_80100108;
         turn = func_80031BEC((SVECTOR *)&pl->pos, &target, pl->rot.y, 0x40);
         pl->savedRot.y = (pl->savedRot.y + turn) & 0xFFF;
-        /* NEEDED (formlint): removing (s16) changes 4 lines, 236 -> 232 B. */
-    if ((s16)turn == 0) {
+        if ((s16)turn == 0) {
             pl->f448 = 0xC;
             pl->pad0E[0] = 0xA; /* PS1-layout: the byte at +0x0E, a countdown */
             pl->f0D++;
@@ -1063,6 +1062,7 @@ void Stg_turn_relative_to_player(StgRec *rec) {
     } else {
         turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, rec->f66);
     }
+    /* NEEDED (formlint): removing (s16) changes 4 lines, 236 -> 232 B. */
     if ((s16)turn == 0) {
         sub->flags |= 1;
         return;
