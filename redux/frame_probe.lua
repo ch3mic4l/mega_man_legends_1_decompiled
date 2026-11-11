@@ -386,7 +386,7 @@ local function dump(final)
     return closed and true or false
 end
 
-P.vsync = PCSX.Events.createEventListener("GPU::Vsync", function()
+SMOKE.vsync_listener(function()      -- through vsync_rotate.lua (boot_smoke.lua): fresh listeners every 8,192 events, Redux leaks stack slots
     pcall(function() if SMOKE.frame % DUMP_EVERY == 0 then dump(false) end end)
     if want_differs() then
         local ok, err = pcall(apply_wanted)

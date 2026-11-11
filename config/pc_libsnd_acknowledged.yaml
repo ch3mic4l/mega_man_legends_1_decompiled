@@ -13,7 +13,7 @@
 #     redux:  the reference values the original may have returned in such a call: a list of integers, or `nonzero` (any value but 0)
 functions:
   SpuGetKeyStatus:
-    reason: "a replay difference, not a game one: the original returned 1 for the voice (0x20000) a sound had keyed on and nothing keyed off (83 of the 88 calls of the scripted run: 27 in the menu, 41 in the live stage, 15 in the stage load; 0 on four; 3 once). libspu.c answers from its key shadow (D9 S8, libspu1), which the live game feeds; the replay cannot, as the recordings hold SpuSetKeyOnWithAttr's record address and not its fields, and the library's own key writes are not replayed, so every replayed status is 0 ([A] for the 3, never produced: S2 fixtures, libspu.c). The shadow is checked by pc_sndtest's direct tests (test_spu_key_status); the real-sound replay (S12, with the record's fields recorded) would let it reproduce the 1s"
+    reason: "a replay difference, not a game one: the original returned 1 for the voice (0x20000) a sound had keyed on and nothing keyed off (83 of the 88 calls of the scripted run: 27 in the menu, 41 in the live stage, 15 in the stage load; 0 on four; 3 once). libspu.c answers from its key shadow and the voice's ENVX (D9 S8, libspu1; S19, R2 r2_ks: 1 keyed with ENVX above 0, 3 keyed with ENVX 0, 2 releasing), which the live game feeds; the replay cannot, as the recordings hold SpuSetKeyOnWithAttr's record address and not its fields, and the library's own key writes are not replayed, so every replayed status is 0. The shadow is checked by pc_sndtest's direct tests (test_spu_key_status); the real-sound replay (S12, with the record's fields recorded) would let it reproduce the 1s"
     count: 85
     ours: 0
     redux: [1, 3]

@@ -894,19 +894,19 @@ void func_8011917C(StgRec *rec) {
     u32 j;
     u32 k;
     u32 i;
-    s32 n;
+    u32 n;
 
     a->phase += 0x1000;
     if (a->phase > 0x3FFFF) {
         a->phase -= 0x40000;
         wrapped = 1;
     }
-    add = (a->phase >> 12) & 0x3F;
+    j = (a->phase >> 12) & 0x3F;
     a->count++;
     if (a->count * 128 >= 0x800) {
         a->count = 0;
     }
-    add |= add << 16;
+    add = j | (j << 16);
     for (k = 0; k < 3; k++) {
         u32 *dst = PS1_KUSEG_P(u32, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->sets[k])->sub18)->src & PSX_TAG_ADDR_MASK);
         for (j = 0; j < 8; j += 2) {

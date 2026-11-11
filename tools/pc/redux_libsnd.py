@@ -3,7 +3,7 @@
 
     .venv/bin/python tools/pc/redux_libsnd.py [--cue build/us/MML.cue] [--elf build/us/main.elf] [--frames 450]
                                               [--timeout 300] [--out build/pc/libsnd] [--redux PATH] [--log FILE]
-                                              [--press MOMENT BUTTON[+BUTTON...][,HOLD] ...  --until-pass P]
+                                              [--press MOMENT BUTTON[+BUTTON...][,HOLD] ... | --press-file FILE ...  --until-pass P]
 
 Runs the boot smoke (redux/boot_smoke.lua: title -> New Game menu -> first stage -> --frames live frames, headless, interpreter)
 with redux/libsnd_probe.lua loaded through MML_SMOKE_PROBE. The probe is passive. It puts an Exec breakpoint on each of the 36
@@ -28,7 +28,13 @@ holds every call in order and the analysis (tools/pc/libsnd_check.py reads it: t
 With --press the boot smoke runs without its own pad taps (MML_SMOKE_NO_INPUT=1) and redux/frame_probe.lua, loaded by the libsnd
 probe, presses the pad at game events exactly as `pc_game --press` does (`pass:P` / `cd:N+K`, docs/pc-port.md "Scripted input"), so
 the calls of a path the smoke's own taps do not take can be measured (the sequence calls of the first stage's sound commands): the run
-ends at --until-pass (required with --press) instead of after --frames live frames, and no LIVE frame is demanded.
+ends at --until-pass (required with --press) instead of after --frames live frames, and no LIVE frame is demanded. --press-file FILE
+reads the presses from a press script (tools/pc/pressscript.py; the file `pc_game --press-file` reads, e.g. config/pc_r5_bgm.press, D9 R5);
+its presses follow the --press ones, file by file. A scripted run also keeps the frame probe's log (its `press K ... down|up pass=..
+cd=.. since=.. frame=..` events: where each press went down on Redux's clock; tools/pc/libsnd_live.py --bgm reads them) as one
+recording with the JSON: only a validated run writes --out/frame.log, and then the JSON last, which carries `frame_log` (the sha256 of
+that file and its press events), so a frame.log beside a JSON of another run is detected; a failed run leaves both as they were and
+writes its frame-probe log as --out/frame-failed.log (the diagnostic).
 
 The disc image is the one `make disc` builds, the ELF its main. A run only counts if the smoke itself passes (the log of a failed run
 is kept). Everything the tool writes stays under build/ (an outside --out is a setup error); Redux runs under `nice -n 10` in a
@@ -43,6 +49,7 @@ terminating signal n.
 """
 import argparse
 import collections
+import hashlib
 import json
 import os
 import re
@@ -57,6 +64,7 @@ sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import redux_fncov  # noqa: E402
 import buildpath  # noqa: E402
 import redux_frame  # noqa: E402
+import pressscript  # noqa: E402
 import redux_libcd  # noqa: E402
 import smoke  # noqa: E402
 
@@ -675,12 +683,14 @@ def publish_bytes(path, data, what):
 
 
 def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), until_pass=None, exe=None, extra_env=None,
-        reads=None, snaps=None, snap_ram=None):
-    """Returns (ok, message, log text, the BIOS Redux says it loaded). `presses` (redux_frame.load_presses' dicts) with `until_pass`
+        reads=None, snaps=None, snap_ram=None, any_window=False, frame_text_out=None):
+    """Returns (ok, message, log text, the BIOS Redux says it loaded); a scripted run appends the frame probe's log text to
+    `frame_text_out` (a list) when given, and run() itself writes no frame log. `presses` (redux_frame.load_presses' dicts) with `until_pass`
     (the game pass at which the run ends) is the scripted-input mode. `extra_env` (only redux_libsnd_fixtures.py passes it) adds the
     opt-in fixture mode's variables (FIXTURE_ENV); without it they are removed, so a plain run is always the passive probe.
     `reads` / `snaps` (frame lists) and `snap_ram` ((lo, hi), with snaps) are the D9 R1/R3 measurements (MEASURE_ENV): the library's
-    ENVX/ENDX loads in those frames, and SPU save-state figures with that span of SPU RAM, copied to --out/spuram-<frame>.bin."""
+    ENVX/ENDX loads in those frames, and SPU save-state figures with that span of SPU RAM, copied to --out/spuram-<frame>.bin. `any_window` (with
+    presses) lets the route leave the first stage (MML_SMOKE_LIVE_ANY_WINDOW: the smoke's LIVE state keeps only its heartbeat)."""
     cue, elf, redux = Path(cue).resolve(), Path(elf).resolve(), Path(redux).resolve()
     for what, p in (("Redux binary (make redux)", redux), ("disc image cue (make disc)", cue), ("ELF (make)", elf),
                     ("boot script", SCRIPT), ("probe script", PROBE), *((("frame probe script", FRAME_PROBE),) if presses else ())):
@@ -691,6 +701,9 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
     out = under_build(out, "--out")
     final_log = checked_destination(out / "libsnd.log", "the final log")
     checked_destination(out / "libsnd.json", "the JSON file")
+    if presses:
+        checked_destination(out / "frame.log", "the frame-probe log")
+        checked_destination(out / "frame-failed.log", "the failed run's frame-probe log")
     if log:
         log = checked_destination(log, "--log")     # preliminary: the file itself is only opened at the end, by write_output()
     parent = under_build(SCRATCH_PARENT, "the scratch directory")
@@ -719,6 +732,7 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
         env.pop("MML_SMOKE_SHOTS", None)
         env.pop("MML_SMOKE_MENU_DWELL", None)
         env.pop("MML_SMOKE_NO_INPUT", None)       # only redux_frame.py and --press play without the smoke's taps
+        env.pop("MML_SMOKE_LIVE_ANY_WINDOW", None)  # only --live-any-window
         if presses:
             raw_dir = work / "raw"
             raw_dir.mkdir()
@@ -728,6 +742,8 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
             env.update(MML_SMOKE_LIVE_FRAMES=str(max(frames, 4 * until_pass)), MML_SMOKE_NO_INPUT="1", MML_LIBSND_FRAME_PROBE=str(FRAME_PROBE), MML_FRAME_LOG=str(frame_log),
                        MML_FRAME_SYMS=str(frame_syms), MML_FRAME_OUT=str(raw_dir), MML_FRAME_MOMENTS=f"pass:{until_pass}",
                        MML_FRAME_PRESS=redux_frame.press_env(presses))
+            if any_window:
+                env["MML_SMOKE_LIVE_ANY_WINDOW"] = "1"
         else:
             for k in ("MML_FRAME_PRESS", "MML_FRAME_MOMENTS", "MML_LIBSND_FRAME_PROBE"):
                 env.pop(k, None)
@@ -773,6 +789,10 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
         text = result.read_text() if result.is_file() else ""
         frame_text = frame_log.read_text(errors="replace") if presses and frame_log.is_file() else ""     # read before the scratch directory goes
         log_text = publish()
+        if frame_text_out is not None and presses:
+            # the press events on Redux's clock: main() publishes them with the JSON once the run is validated (frame.log and the
+            # JSON's frame_log binding), or as frame-failed.log for a failed run (never beside another run's JSON)
+            frame_text_out.append(frame_text)
         if snap_ram and snap_dir.is_dir():
             for f in sorted(snap_dir.iterdir()):
                 if re.fullmatch(r"spuram-\d+\.bin", f.name) and f.is_file() and not f.is_symlink():
@@ -814,9 +834,68 @@ def parse_presses(pairs):
     return out
 
 
-def write_json(path, log, bios="?"):
-    """Write the sequence and the analysis; the destination was checked before the run."""
-    write_output(path, json.dumps(to_json(log, bios=bios), indent=1, sort_keys=True) + "\n", "the JSON file")
+def press_file_pairs(paths):
+    """The (MOMENT, BUTTON[,HOLD]) pairs of press scripts, split as `pc_game --press-file` splits them (pressscript.file_pairs), in the
+    order of the files; an unreadable file or a malformed line is a SetupError naming the file."""
+    out = []
+    for path in paths:
+        try:
+            out += pressscript.file_pairs(Path(path).read_text())
+        except (OSError, UnicodeDecodeError, pressscript.ScriptError) as e:
+            raise SetupError(f"--press-file {path}: {e}") from None
+    return out
+
+
+def json_text(log, bios="?", frame_text=None):
+    """The JSON of the sequence and the analysis. With `frame_text` (a scripted run's validated frame-probe log) it binds that log:
+    `frame_log` holds its sha256 and press events."""
+    doc = to_json(log, bios=bios)
+    if frame_text is not None:
+        presses = redux_frame.parse_log(frame_text)["presses"]
+        doc["frame_log"] = {"sha256": hashlib.sha256(frame_text.encode()).hexdigest(),
+                            "presses": [{k: p[k] for k in ("k", "spec", "what", "pass", "frame")} for p in presses]}
+    return json.dumps(doc, indent=1, sort_keys=True) + "\n"
+
+
+def write_json(path, log, bios="?", frame_text=None):
+    """Publish the JSON alone (publish_recording); the destination was checked before the run."""
+    publish_recording(Path(path).parent, [(Path(path).name, json_text(log, bios, frame_text), "the JSON file")])
+
+
+def publish_recording(out, files):
+    """Publishes `files` [(name, text, what)] into the directory `out` as one recording: every destination is checked first (a plain
+    file with one hard link, or missing; no link followed), every file is written whole to a fresh private directory inside `out`
+    (created exclusively) and fsync'd, and only then renamed into place in the order given (the JSON that binds frame.log last).
+    A failure while writing leaves every destination as it was; the renames are the only window, and a pair cut there (a new
+    frame.log beside the old JSON) is refused by its reader (libsnd_live.redux_presses: the bound sha256, or the trusted digests of
+    an older recording). The private directory is removed in every case."""
+    out = Path(out)
+    for name, _, what in files:
+        buildpath.check_output_file(out / name, what, SetupError)
+    try:
+        tmp = Path(tempfile.mkdtemp(prefix=".publish-", dir=out))
+    except OSError as e:
+        raise SetupError(f"the recording's private directory in {out}: {e.strerror or e}") from e
+    try:
+        for name, text, what in files:
+            try:
+                fd = os.open(tmp / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0), 0o644)
+                try:
+                    data = text.encode()
+                    while data:
+                        data = data[os.write(fd, data):]
+                    os.fsync(fd)
+                finally:
+                    os.close(fd)
+            except OSError as e:
+                raise SetupError(f"{what} {out / name}: {e.strerror or e} (nothing replaced)") from e
+        for name, _, what in files:
+            try:
+                os.replace(tmp / name, out / name)
+            except OSError as e:
+                raise SetupError(f"{what} {out / name}: {e.strerror or e}") from e
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def main(argv=None):
@@ -831,7 +910,11 @@ def main(argv=None):
     ap.add_argument("--grace", type=float, default=5.0)
     ap.add_argument("--press", nargs=2, action="append", default=[], metavar=("MOMENT", "BUTTON[,HOLD]"),
                     help="scripted pad input at a game event, as pc_game --press (repeatable; needs --until-pass; the smoke's own taps are off)")
+    ap.add_argument("--press-file", action="append", default=[], metavar="FILE",
+                    help="presses from a press script (tools/pc/pressscript.py, as pc_game --press-file; repeatable), after the --press ones")
     ap.add_argument("--until-pass", type=int, metavar="P", help="with --press: end the run at the P-th pass of the game's frame loop")
+    ap.add_argument("--live-any-window", action="store_true",
+                    help="with --press: the route may leave the first stage (a soft reset, D9 R5); the smoke still needs its heartbeat")
     ap.add_argument("--exe", default=str(ROOT / "build/us/ROCK_NEO.EXE"), help="the EXE the frame-loop check reads (--press)")
     ap.add_argument("--reads", metavar="FRAMES", help="log the library's ENVX/ENDX loads, with their values, in these frames (A,B-C; D9 R1)")
     ap.add_argument("--snaps", metavar="FRAMES", help="SPU save-state figures at the vsync opening these frames (A,B-C; D9 R1/R3)")
@@ -842,24 +925,36 @@ def main(argv=None):
         snap_ram = parse_span(args.snap_ram) if args.snap_ram else None
         if snap_ram and not snaps:
             raise SetupError("--snap-ram needs --snaps")
-        presses = parse_presses(args.press)
+        presses = parse_presses(list(args.press) + press_file_pairs(args.press_file))
         if bool(presses) != (args.until_pass is not None):
             raise SetupError("--press and --until-pass go together")
+        if args.live_any_window and not presses:
+            raise SetupError("--live-any-window needs --press or --press-file")
+        frame_box = []
         with smoke.terminate_guard() as guard:
             ok, msg, text, bios = run(args.cue, args.elf, args.frames, args.timeout, args.out, args.redux, args.log, args.grace,
-                                      presses, args.until_pass, args.exe, reads=reads, snaps=snaps, snap_ram=snap_ram)
+                                      presses, args.until_pass, args.exe, reads=reads, snaps=snaps, snap_ram=snap_ram,
+                                      any_window=args.live_any_window, frame_text_out=frame_box)
             guard.check()
+        frame_text = frame_box[0] if frame_box else None
+
+        def failed():
+            """A failed run: its frame-probe log is kept as the diagnostic, apart from the recording (frame.log and the JSON stay
+            as the last validated run left them)."""
+            if frame_text is not None:
+                write_output(Path(args.out) / "frame-failed.log", frame_text, "the failed run's frame-probe log")
+            return 1
         print(f"== libsnd: {msg}")
         raw = Path(args.out) / "libsnd.log"
         try:
             log = parse_log(text)
         except ValueError as e:
             print(f"redux_libsnd: malformed probe log: {e} (raw log: {raw})", file=sys.stderr)
-            return 1
+            return failed()
         print(describe(log))
         if not ok:
             print(f"redux_libsnd: FAILED: {msg}", file=sys.stderr)
-            return 1
+            return failed()
         problems = validate_log(log, need_live=not presses)
         if snaps:
             want = {int(x) for part in snaps.split(",") for x in range(int(part.split("-")[0]), int(part.split("-")[-1]) + 1)}
@@ -874,8 +969,10 @@ def main(argv=None):
         if problems:
             for pr in problems:
                 print(f"redux_libsnd: FAILED: probe log: {pr} (raw log: {raw})", file=sys.stderr)
-            return 1
-        write_json(Path(args.out) / "libsnd.json", log, bios)
+            return failed()
+        # one recording: the validated frame log and the JSON that binds it, written whole, then renamed into place (the JSON last)
+        publish_recording(args.out, ([("frame.log", frame_text, "the frame-probe log")] if frame_text is not None else [])
+                          + [("libsnd.json", json_text(log, bios, frame_text=frame_text), "the JSON file")])
         print(f"redux_libsnd: {len(log['calls'])} calls, {len(log['vabs'])} VAB open(s); {Path(args.out) / 'libsnd.json'}")
         return 0
     except SetupError as e:

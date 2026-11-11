@@ -6281,3 +6281,13 @@ would be a guess. `StgRec` +0x52 is now the field `f52` (struct commit of this t
 | function | unit | comment | locals | new names |
 | --- | --- | --- | --- | --- |
 | `Timer_write_glyphs` (was `func_8005BFC0`) | `main/game_800485E4.c` | 3 lines: the five glyph positions and what each digit is | `frames`, `out`, `idx` (already readable) | the function |
+
+## m7-cgen1c r1
+
+st14 `func_80105578` went MATCHING (codegen census retry). Its naming pass: a short comment, the six halfwords at +0x2C named as the
+file-local view `St14Motion` (seeded by `func_801053F0`), locals already readable. **Not renamed**: what the effect is (which stage object
+spawns it) is not known, so `func_` stays.
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80105578` | `st14/text_801011D4.c` | new (3 lines) + NEEDED figures | kept | none |

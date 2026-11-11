@@ -2,6 +2,8 @@
 counts per state, the VAB transfers against the sizes the header implies, the head-read runs), the symbol hand-over to the Lua side,
 the JSON file, the rule that outputs stay under build/, the runner with Redux mocked (smoke.run_group), and static checks of the Lua
 file."""
+import errno
+import hashlib
 import json
 import os
 import re
@@ -13,6 +15,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 sys.path.insert(0, str(ROOT / "tools"))
+import pressscript  # noqa: E402
 import redux_frame  # noqa: E402
 import redux_libsnd as rl  # noqa: E402
 import smoke  # noqa: E402
@@ -643,6 +646,42 @@ def test_parse_presses_refuses_what_pc_game_or_the_redux_pad_would_not_take(pair
         rl.parse_presses([pair])
 
 
+
+def test_press_file_pairs_reads_a_press_script_in_file_order(tmp_path):
+    a, b = tmp_path / "a.press", tmp_path / "b.press"
+    a.write_text("# a comment\ncd:9+400 START   # the title\n\npass:4400 CROSS+START,9\n")
+    b.write_text("cd:14+5 SELECT+START,120\n")
+    pairs = rl.press_file_pairs([a, b])
+    assert pairs == [("cd:9+400", "START"), ("pass:4400", "CROSS+START,9"), ("cd:14+5", "SELECT+START,120")]
+    assert rl.parse_presses(pairs)[2] == {"spec": "cd:14+5", "button": "SELECT+START", "hold": 120}
+
+
+@pytest.mark.parametrize("text", ["cd:9+400\n", "cd:9+400 START extra\n"])
+def test_press_file_pairs_refuses_a_malformed_line_or_a_missing_file(tmp_path, text):
+    f = tmp_path / "bad.press"
+    f.write_text(text)
+    with pytest.raises(rl.SetupError, match="line 1"):
+        rl.press_file_pairs([f])
+    with pytest.raises(rl.SetupError, match="--press-file"):
+        rl.press_file_pairs([tmp_path / "missing.press"])
+
+
+def test_the_r5_route_parses_on_both_sides():
+    """config/pc_r5_bgm.press (D9 R5): every line is a press both pc_game and the Redux pad take, all on CD-request anchors."""
+    text = (ROOT / "config" / "pc_r5_bgm.press").read_text()
+    presses = rl.parse_presses(rl.press_file_pairs([ROOT / "config" / "pc_r5_bgm.press"]))
+    assert presses == pressscript.parse_script(text) and len(presses) == 17
+    assert all(p["spec"].startswith("cd:") for p in presses)
+    assert {"spec": "cd:15+600", "button": "SELECT+START", "hold": 120} in presses
+
+
+def test_press_file_without_until_pass_is_a_setup_error(world, capsys, tmp_path):
+    f = tmp_path / "r.press"
+    f.write_text("cd:9+400 START\n")
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake, "--press-file", str(f))
+    assert rc == 2 and "go together" in err and fake.calls == []
+
 def test_press_and_until_pass_go_together(world, capsys):
     fake = Fake()
     rc, out, err = run_main(world, capsys, fake, "--press", "cd:9+400", "START")
@@ -701,6 +740,126 @@ def test_a_scripted_run_turns_the_smokes_taps_off_loads_the_frame_probe_and_ends
     assert env["MML_FRAME_PRESS"] == "cd:9+400|START|6;cd:9+700|CROSS|8" and env["MML_FRAME_MOMENTS"] == "pass:7700"
     assert int(env["MML_SMOKE_LIVE_FRAMES"]) >= 4 * 7700 and env["MML_SMOKE_PROBE"] == str(rl.PROBE)
     assert "-softgpu" in cmd and cmd.index("-softgpu") == cmd.index("-interpreter") + 1
+    # the press events stay, as --out/frame.log (libsnd_live.py --bgm places the pause on Redux's clock with them)
+    assert (press_world["build"] / "pc" / "libsnd" / "frame.log").read_text() == frame_log()
+
+
+def test_a_scripted_run_publishes_the_frame_log_and_the_json_as_one_recording(press_world, capsys):
+    import hashlib
+    assert run_main(press_world, capsys, scripted(), *SCRIPTED_ARGS)[0] == 0
+    out = press_world["build"] / "pc" / "libsnd"
+    doc = json.loads((out / "libsnd.json").read_text())
+    assert doc["frame_log"]["sha256"] == hashlib.sha256((out / "frame.log").read_bytes()).hexdigest()
+    assert [(p["k"], p["what"], p["pass"]) for p in doc["frame_log"]["presses"]] == [(1, "down", 4400), (1, "up", 4406), (2, "down", 5100),
+                                                                                       (2, "up", 5108)]
+
+
+def test_a_failed_rerun_over_an_existing_capture_leaves_the_recording_whole(press_world, capsys):
+    # m7-sndbgm1 r1 review, P2: a failed rerun replaced frame.log before validation and left the previous run's libsnd.json beside it
+    assert run_main(press_world, capsys, scripted(), *SCRIPTED_ARGS)[0] == 0
+    out = press_world["build"] / "pc" / "libsnd"
+    first_json, first_frame = (out / "libsnd.json").read_text(), (out / "frame.log").read_text()
+    rerun = scripted(drop=("2 up",))                    # another run: its press 2 is never released, so the run fails validation
+    rc, _, err = run_main(press_world, capsys, rerun, *SCRIPTED_ARGS)
+    assert rc == 1 and "press 2 was not released" in err
+    assert (out / "frame.log").read_text() == first_frame and (out / "libsnd.json").read_text() == first_json
+    assert (out / "frame-failed.log").read_text() == frame_log(drop=("2 up",)) != first_frame      # the failed run's diagnostic, apart
+    rc, _, err = run_main(press_world, capsys, Fake(result="FAIL boot", log_text=SCRIPTED_LOG, frame_log=frame_log(end_pass=7700,
+                                                                                                                  drop=("1 up",))),
+                          *SCRIPTED_ARGS)
+    assert rc == 1 and (out / "frame.log").read_text() == first_frame and (out / "libsnd.json").read_text() == first_json
+
+
+def legacy_pair(press_world, capsys):
+    """A recording made before the JSON bound frame.log: a scripted run's, with `frame_log` taken out of the JSON."""
+    assert run_main(press_world, capsys, scripted(), *SCRIPTED_ARGS)[0] == 0
+    out = press_world["build"] / "pc" / "libsnd"
+    doc = json.loads((out / "libsnd.json").read_text())
+    del doc["frame_log"]
+    (out / "libsnd.json").write_text(json.dumps(doc))
+    return out, (out / "libsnd.json").read_bytes(), (out / "frame.log").read_bytes()
+
+
+def rerun_log():
+    """Another valid run's frame-probe log: the same presses, press 1 stamped one frame later."""
+    text = frame_log().replace("pass=4400 cd=9 since=400 frame=17600", "pass=4400 cd=9 since=400 frame=17601")
+    assert text != frame_log()
+    return text
+
+
+def test_a_failure_while_publishing_over_a_legacy_pair_leaves_it_whole(press_world, capsys, monkeypatch):
+    # m7-sndbgm1 r2 review, P2: r2 replaced frame.log, then wrote the JSON; a failure there left a new frame.log beside the old,
+    # unbound JSON. Now both are written whole first: a write that fails (the disc full on the JSON) replaces nothing
+    out, old_json, old_frame = legacy_pair(press_world, capsys)
+    real_write = os.write
+
+    def full(fd, data):
+        if bytes(data[:1]) == b"{":
+            raise OSError(errno.ENOSPC, "No space left on device")
+        return real_write(fd, data)
+    monkeypatch.setattr(os, "write", full)
+    fake = Fake(result="PASS frame-probe moments=1", log_text=SCRIPTED_LOG, frame_log=rerun_log())
+    rc, _, err = run_main(press_world, capsys, fake, *SCRIPTED_ARGS)
+    monkeypatch.setattr(os, "write", real_write)
+    assert rc == 2 and "No space left on device" in err
+    assert (out / "frame.log").read_bytes() == old_frame and (out / "libsnd.json").read_bytes() == old_json
+    assert not [x for x in out.iterdir() if x.name.startswith(".publish-")]          # the private directory is gone
+
+
+def test_a_publication_cut_between_its_renames_is_refused_by_the_reader(press_world, capsys, monkeypatch):
+    # the renames are the one window: cut after frame.log, the legacy JSON stays beside the new frame.log, and libsnd_live refuses
+    # the pair (the trusted digests name the old one). r2 wrote the new recording in place, with no rename to cut
+    import libsnd_live
+    out, old_json, old_frame = legacy_pair(press_world, capsys)
+    trusted = out.parent / "recordings.yaml"
+    trusted.write_text(f"- json {hashlib.sha256(old_json).hexdigest()} frame {hashlib.sha256(old_frame).hexdigest()}\n")
+    monkeypatch.setattr(libsnd_live, "TRUSTED", str(trusted))
+    real_replace = os.replace
+
+    def cut(src, dst, *a, **k):
+        if str(dst).endswith("libsnd.json"):
+            raise OSError(errno.EIO, "Input/output error")
+        return real_replace(src, dst, *a, **k)
+    monkeypatch.setattr(os, "replace", cut)
+    fake = Fake(result="PASS frame-probe moments=1", log_text=SCRIPTED_LOG, frame_log=rerun_log())
+    rc, _, err = run_main(press_world, capsys, fake, *SCRIPTED_ARGS)
+    monkeypatch.setattr(os, "replace", real_replace)
+    assert rc == 2 and "Input/output error" in err
+    assert (out / "libsnd.json").read_bytes() == old_json and (out / "frame.log").read_text() == rerun_log()
+    assert not [x for x in out.iterdir() if x.name.startswith(".publish-")]
+    with pytest.raises(libsnd_live.SetupError, match="does not name it with"):
+        libsnd_live.redux_presses(json.loads(old_json), out / "libsnd.json", [])
+    # the uncut pair is the trusted one and is taken
+    (out / "frame.log").write_bytes(old_frame)
+    assert libsnd_live.load_trusted(str(trusted)) and libsnd_live.redux_presses(json.loads(old_json), out / "libsnd.json",
+                                                                                 FAKE_PASS_CLOCK)
+
+
+# the legacy pair's pass clock: one SsSetMVol a pass, pass n at frame 4n (frame_log stamps press frames as 4 x pass)
+FAKE_PASS_CLOCK = [{"fn": "SsSetMVol", "frame": 4 * n} for n in range(1, 7700)]
+
+
+def test_live_any_window_lets_a_scripted_route_leave_the_stage_and_is_off_otherwise(press_world, capsys, monkeypatch):
+    monkeypatch.setenv("MML_SMOKE_LIVE_ANY_WINDOW", "1")          # never inherited: only the flag sets it
+    fake = scripted()
+    assert run_main(press_world, capsys, fake, *SCRIPTED_ARGS)[0] == 0
+    assert "MML_SMOKE_LIVE_ANY_WINDOW" not in fake.calls[0][1]
+    fake = scripted()
+    assert run_main(press_world, capsys, fake, *SCRIPTED_ARGS, "--live-any-window")[0] == 0
+    assert fake.calls[0][1]["MML_SMOKE_LIVE_ANY_WINDOW"] == "1"
+    lua = (ROOT / "redux" / "boot_smoke.lua").read_text()
+    assert 'os.getenv("MML_SMOKE_LIVE_ANY_WINDOW") == "1"' in lua and "~= live.word and not LIVE_ANY_WINDOW" in lua
+
+
+def test_live_any_window_without_presses_is_a_setup_error(world, capsys):
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake, "--live-any-window")
+    assert rc == 2 and "--live-any-window needs --press" in err and fake.calls == []
+
+
+def test_a_plain_run_writes_no_frame_log(world, capsys):
+    rc, out, err = run_main(world, capsys, Fake())
+    assert rc == 0 and not (world["build"] / "pc" / "libsnd" / "frame.log").exists()
 
 
 def test_a_scripted_run_that_the_smoke_ended_before_the_pass_is_exit_1(press_world, capsys):
@@ -1221,3 +1380,12 @@ def test_bad_measurement_options_are_setup_errors(world, capsys, extra, what):
     fake = Fake()
     rc, out, err = run_main(world, capsys, fake, *extra)
     assert rc != 0 and what in err and fake.calls == []
+
+
+@pytest.mark.parametrize("probe", ["libsnd_probe.lua", "frame_probe.lua"])
+def test_the_probes_vsync_listeners_go_through_the_rotation(probe):
+    """Redux leaks Lua stack slots on every event of a plain GPU::Vsync listener (docs/emulator.md, "Redux's limits seen by the
+    cross-check"): R5's libsnd probe died of it at vsync ~21,800. Both probes of a recording register through MML_SMOKE.vsync_listener."""
+    text = (ROOT / "redux" / probe).read_text()
+    assert 'createEventListener("GPU::Vsync"' not in text
+    assert "SMOKE.vsync_listener(" in text
