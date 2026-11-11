@@ -12,12 +12,20 @@ void st05__func_8010E0D8(StgRec *);
 void st08__func_8010386C(StgRec *);
 void st0b__func_80107F78(StgRec *);
 void st19__func_80101B4C(StgRec *);
+void st06__func_8010A020(StgRec *);
+void st0c__func_80103990(StgRec *);
+void st1a__func_8010A218(StgRec *);
+void st1b__func_801031BC(StgRec *);
 extern u8 D_80116F60[], D_80116F70[][16], D_80116DAC[];
 extern u8 D_8010C874[], D_8010C884[][16], D_8010C6C0[];
 extern u8 D_80131220[], D_80131230[][16], D_8013106C[];
 extern u8 D_801139AC[], D_801139BC[][16], D_801137F8[];
 extern u8 D_8011B2A8[], D_8011B2B8[][16], D_8011B0F4[];
 extern u8 D_801178CC[], D_801178DC[][16], D_80117718[];
+extern u8 D_80125030[], D_80125040[][16], D_80124E7C[];
+extern u8 D_8010D54C[], D_8010D55C[][16], D_8010D398[];
+extern u8 D_80131CC8[], D_80131CD8[][16], D_80131B14[];
+extern u8 D_8010E5EC[], D_8010E5FC[][16], D_8010E438[];
 #define REC 0x140000u
 #define SIZE 0x400u
 /* Two call logs. log_: every call in order, rand (kind FTG_RAND) and the speed/walk/idle helpers of the copies that run
@@ -47,8 +55,8 @@ static s32 st19_helper(s32 which,StgRec *rec,s32 arg) {
     return which==0x378C ? 0x500+arg : which==0x374C ? 0x14C : 0x13C;
 }
 static void w16(u8 *p,u16 v) { memcpy(p,&v,2); }
-/* One family member: its own routine, selector table, row table and speed lookup (the st04, st05, st08, st0b and st19
- * copies have byte-identical asm, only the relocations differ). The asm's call order per action:
+/* One family member: its own routine, selector table, row table and speed lookup (the st04, st05, st06, st08, st0b, st0c, st19, st1a
+ * and st1b copies have byte-identical asm, only the relocations differ). The asm's call order per action:
  * 0, f0D&8: rand, speed(rec,2), rand; 0 else: rand, speed(rec,1), walk(f02), rand; 1: rand, idle(f02), rand;
  * 2: rand, walk(f02), rand; 3: rand, rand. Unlogged copies run their helpers for real and log_ records the sequence
  * (st05 has no idle helper of its own: its count-1 copy func_8010FCC8 is recorded as the idle call). `logged` (st19)
@@ -118,11 +126,30 @@ static void run_kept(void (*fn)(StgRec *),u8 *sel_tab,u8 (*rows)[16],u8 *lookup,
              && ft_hook_st19_helper==helper_sentinel); /* every hook restored, not cleared */
     ft_gen_hook=old_gen; ft_hook_idle_choice=old_idle; ft_hook_st05_countdown=old_anim; ft_hook_st19_helper=old_helper;
 }
+/* One registry row per copy (the census credits a copy by its row: a function pointer passed through run_kept is no credit). */
 void functest_st03_func_8010885C(void) {
     run_kept(st03__func_8010885C,D_80116F60,D_80116F70,D_80116DAC,0);
+}
+void functest_st04_func_80102E34(void) {
     run_kept(st04__func_80102E34,D_8010C874,D_8010C884,D_8010C6C0,0);
+}
+void functest_st05_func_8010E0D8(void) {
     run_kept(st05__func_8010E0D8,D_80131220,D_80131230,D_8013106C,0);
+}
+void functest_st06_func_8010A020(void) {
+    run_kept(st06__func_8010A020,D_80125030,D_80125040,D_80124E7C,0);
+}
+void functest_st0c_func_80103990(void) {
+    run_kept(st0c__func_80103990,D_8010D54C,D_8010D55C,D_8010D398,0);
+}
+void functest_st19_func_80101B4C(void) {
     run_kept(st19__func_80101B4C,D_801178CC,D_801178DC,D_80117718,1);
+}
+void functest_st1a_func_8010A218(void) {
+    run_kept(st1a__func_8010A218,D_80131CC8,D_80131CD8,D_80131B14,0);
+}
+void functest_st1b_func_801031BC(void) {
+    run_kept(st1b__func_801031BC,D_8010E5EC,D_8010E5FC,D_8010E438,0);
 }
 void functest_st08_func_8010386C(void) {
     run_kept(st08__func_8010386C,D_801139AC,D_801139BC,D_801137F8,0);
