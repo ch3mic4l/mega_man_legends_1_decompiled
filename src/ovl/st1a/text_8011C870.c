@@ -2057,6 +2057,8 @@ s32 func_8012067C(u8 *record_bytes) {
  * to rand() & 0xFFF, and stores func_80048E6C(r) in fDE. When pos.y is above that height minus
  * 0x82 it sets pos.y to the height minus 0x82 and fE0 to 0x82, else fE0 is pos.y minus the
  * height. Sets the halfword at offset 0xE2 to -0x82 and advances f08. */
+/* Initializes animation and motion, clamps the height against ground minus 0x82 and seeds the sub-record.
+ * The object kind and motion table are unidentified, so their offset names stay. */
 void func_801206A0(StgRec *rec) {
     s32 ground_height;
     StgSubCC *sub;
