@@ -151,7 +151,13 @@ Flutter in stage 3 (scene 8, flag 0x1F) and Roll's talk, whose scene sets flags 
    Redux first (a route recorded on Redux, as the user's was) and add them to `config/pc_frame_moments.yaml`. *m7-p5wall1:* area 2's
    black left half (`a2-1.png`) is explained from the code (P5). *m7-pcplay4:* a card at the pose (`--save-stage`,
    `--save-entry`, `--save-pos`) continued on both sides gives same-moment pictures without a route: `a2-1.png`'s black half is on
-   Redux too (P5).
+   Redux too (P5). *m7-gpunear1:* a card saved on the PC route itself works the same way past the first fight: one saved in area 4
+   (`config/pc_play_kattelox.press`, `--save-at pass:15600`) continues into the island top, the takeoff and the flight with no
+   input, and both P9 flight moments (`cd:15+3537`, `cd:15+3587`) are RGB-identical on the PC and Redux (`docs/pc-p9.md`). They
+   cannot join `config/pc_frame_moments.yaml` yet: the list has no card (the PC runs a scratch card, Redux a blank one). Proposed
+   (S-M): a per-moment `card:` key naming a committed press file and `--save-at` moment, from which `make pc-frame` makes the card
+   on the PC (deterministic, about 15 s) and hands the same bytes to both sides; then the flight pair and p9pics1's boss moment
+   (`cd:11+422`, now RGB-identical too) can join.
 5. **P5, solved by m7-p5wall1: the barrier in area 2 is the game's gate.** The "garbage texel" wall at z 14592 is drawn by
    the placed-model pool `D_800BF118` (32 slots of 0x50 B; `func_80029B94` -> `Model_draw_placed` -> `func_8002A6E8`, found with
    a gdb watchpoint on the packet words): additive (abr 1) quads from texture page (640, 256) 4 bpp with CLUT (0, 502), whose texels
@@ -190,12 +196,16 @@ Flutter in stage 3 (scene 8, flag 0x1F) and Roll's talk, whose scene sets flags 
    `include/poseangles.h` takes `u8 *`. They now pass the record. Same PS1 code. Proposed (S): a whole-tree mode for
    `tools/xdeclcheck.py`, which compares only the declarations a range changes, so a wrong local prototype written before the
    lint (this one) is never compared with main's definition.
-9. **P9: odd pictures with geometry next to the camera, not compared on Redux (size M, with P4).** In the area-3 boss fight, with the camera against
-   the room's walls, the left part of the picture is black (`f1-sheet.png`), most likely the back-face rule of P5. In the flight
-   scene's cockpit shots a large flat dark-red and brown shape covers half of the picture (`br-21550.png`, passes 21350 to 21650)
-   and one picture is all brown (`w4-21500.png`); on Kattelox a flat green quad covers the left of the picture when a tree is next to
-   the camera (`talk-27760.png`), and scene 2's message stands on an all-green screen (`v-s4-28400.png`). They all look like geometry next to or behind the camera, which the PS1 may draw the same way; only
-   a Redux picture of the same moment can say (the scene is input-free, but a Redux run of these press scripts diverges, P4).
+9. **P9, closed by m7-p9pics1 and m7-gpunear1: the pictures with geometry next to the camera are the game's own.** In the area-3
+   boss fight the left part of the picture is black (`f1-sheet.png`); in the flight scene's cockpit a flat dark-red and brown shape
+   covers half of the picture (`br-21550.png`) and one picture is all brown (`w4-21500.png`); on Kattelox a flat green quad covers the
+   left of the picture when a tree is next to the camera (`talk-27760.png`), and scene 2's message stands on an all-green screen
+   (`v-s4-28400.png`). Same-card comparisons on the PC and Redux (`docs/pc-p9.md`) show every one of these shapes on Redux too.
+   On this tip (gpunear1, the R9/R15/oversize-quad renderer fixes in) the boss and both flight pictures are RGB-identical to Redux;
+   the tree picture differs only by a moving police car (706 px, world state from the input/vblank phase) and scene 2 only by
+   message glyphs (286 px, the CD-finish lag), both outside the focal shapes and both explained in `docs/pc-p9.md`. No renderer or
+   GTE fix is needed. The flight pair was reached from a card saved in area 4 (P4), where lane3's stage-2 card could not resume the
+   cockpit scene.
 10. **Tooling note (size S).** `doorroute.py walk` writes `script.txt` only when the run ends normally: a crash (`RunFailed`) left
    the presses only in `probe.log` (rebuilt here with `jev_play.presses_from_acts`). Writing `script.txt` before raising would keep
    a crash's route replayable. A `CIRCLE` leg turns with R1/L1 while the state line's `yaw` is off by more than 120; it does turn (P11 was
