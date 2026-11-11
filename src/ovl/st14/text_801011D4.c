@@ -2269,6 +2269,7 @@ void func_801053F0(StgRec *r) {
 
 /* The six halfwords at +0x2C that func_801053F0 seeds from its tables (PS1-layout; meanings not known beyond their use below). */
 typedef struct { s16 v0, v1, v2, v3, v4, v5; } St14Motion;
+PS1_LAYOUT(St14Motion, 0x0C);
 
 /* Per-frame step of the effect func_801053F0 sets up: steps the motion halfwords at +0x2C and the colour word f40 (f03 != 0: shade from f0B,
  * counting down; else shade from state, falling by 0x10, after a grow phase whose end spawns one kind-5 effect via func_80031618).
