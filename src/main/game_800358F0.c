@@ -129,48 +129,79 @@ extern u8 D_8009F108[], D_800C3580[]; /* pools of 16 records of 0x3C0 and 4 of 0
  * Applies flag, distance and turned-side gates with normalized XZ direction;
  * keeps the first candidate on a tie and writes no actor data. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: selects the strongest forward target in a turned half plane.
- * Equivalence test: src/pc/functest/func_80035C90.c. */
+/* FUNCTIONAL: selects the strongest forward target in a turned half plane. Equivalence test: src/pc/functest/func_80035C90.c.
+ * m7-frc4: written as the asm runs it (two pool loops, the heading re-read for each rsin/rcos, the winner's position copied to the stack
+ * with pad 1): 226 -> 110 differing lines, 584 -> 980 of 988 B. The locals take the original's order, but its frame is 0xA8 against 0x78:
+ * 0x28 bytes below origin and 8 between forward and side that no local explains and no same-file sibling covers; nearly every
+ * remaining line is a stack offset (docs/hard-m7-frc4.md). */
 extern u8 D_8009F108[], D_800C3580[];
 u8 *func_80035C90(u8 *actor, s32 turn, u32 limit, s32 min_dot) {
+    typedef struct { u8 flags, pad01[0x13]; SVECTOR pos; u8 pad1C[0x64]; u32 distance; u8 tail[0x33C]; } Pick16;
+    PS1_LAYOUT(Pick16, 0x3C0);
+    typedef struct { u8 flags, pad01[0x13]; SVECTOR pos; u8 pad1C[0x64]; u32 distance; u8 tail[0x520]; } Pick4;
+    PS1_LAYOUT(Pick4, 0x5A4);
     u8 *best = 0;
     s32 best_dot = 0;
-    s32 angle, side_angle;
-    s16 forward_x, forward_z, side_x, side_z;
-    s32 pool, i;
-    SVECTOR origin, position, direction;
+    s32 best_i = -1;
+    u32 i;
+    s32 dot;
+    SVECTOR origin, forward, side, direction, position, picked;
     VECTOR delta;
-    /* PS1-layout: actor position +0x14, heading halfwords +0x56/+0x116. */
-    angle = *(s16 *)(actor + 0x56) + *(s16 *)(actor + 0x116);
-    side_angle = (s32)((u32)angle + (u32)turn);
-    forward_x = -rsin(angle);
-    forward_z = -rcos(angle);
-    side_x = -rsin(side_angle);
-    side_z = -rcos(side_angle);
-    memcpy(&origin, actor + 0x14, sizeof(origin));
-    for (pool = 0; pool < 2; pool++) {
-        s32 count = pool == 0 ? 16 : 4;
-        s32 stride = pool == 0 ? 0x3C0 : 0x5A4;
-        u8 *records = pool == 0 ? D_8009F108 : D_800C3580;
-        for (i = 0; i < count; i++) {
-            /* PS1-layout: complete actor pool, flags +0, distance +0x80. */
-            u8 *record = records + i * stride;
-            if ((record[0] & 3) && *(u32 *)(record + 0x80) <= limit) {
-                s32 dot;
-                /* PS1-layout: candidate actor position halfwords X/Y/Z at +14/+16/+18, copied as eight bytes including pad. */
-                memcpy(&position, record + 0x14, sizeof(position));
-                delta.vx = position.vx - origin.vx;
-                delta.vy = 0;
-                delta.vz = position.vz - origin.vz;
-                VectorNormalS(&delta, &direction);
-                if (side_x * direction.vx + side_z * direction.vz < 0) continue;
-                dot = forward_x * direction.vx + forward_z * direction.vz;
+
+    /* PS1-layout: actor position +0x14, heading halfwords +0x56/+0x116 */
+    forward.vx = -rsin(*(s16 *)(actor + 0x56) + *(s16 *)(actor + 0x116));
+    forward.vy = 0;
+    forward.vz = -rcos(*(s16 *)(actor + 0x56) + *(s16 *)(actor + 0x116));
+    side.vx = -rsin(*(s16 *)(actor + 0x56) + *(s16 *)(actor + 0x116) + turn);
+    side.vy = 0;
+    side.vz = -rcos(*(s16 *)(actor + 0x56) + *(s16 *)(actor + 0x116) + turn);
+    origin = *(SVECTOR *)(actor + 0x14);
+    for (i = 0; i < 16; i++) {
+        Pick16 *rec = &((Pick16 *)D_8009F108)[i];
+        if ((rec->flags & 3) && rec->distance <= limit) {
+            position = rec->pos;
+            delta.vx = position.vx - origin.vx;
+            delta.vy = 0;
+            delta.vz = position.vz - origin.vz;
+            VectorNormalS(&delta, &direction);
+            if (side.vx * direction.vx + side.vz * direction.vz >= 0) {
+                dot = forward.vx * direction.vx + forward.vz * direction.vz;
                 if (dot >= min_dot && dot > best_dot) {
                     best_dot = dot;
-                    best = record;
+                    best_i = i;
                 }
             }
         }
+    }
+    if (best_i >= 0) {
+        Pick16 *won = &((Pick16 *)D_8009F108)[best_i];
+        picked = won->pos;
+        picked.pad = 1;
+        best = (u8 *)won;
+    }
+    best_i = -1;
+    for (i = 0; i < 4; i++) {
+        Pick4 *rec = &((Pick4 *)D_800C3580)[i];
+        if ((rec->flags & 3) && rec->distance <= limit) {
+            position = rec->pos;
+            delta.vx = position.vx - origin.vx;
+            delta.vy = 0;
+            delta.vz = position.vz - origin.vz;
+            VectorNormalS(&delta, &direction);
+            if (side.vx * direction.vx + side.vz * direction.vz >= 0) {
+                dot = forward.vx * direction.vx + forward.vz * direction.vz;
+                if (dot >= min_dot && dot > best_dot) {
+                    best_dot = dot;
+                    best_i = i;
+                }
+            }
+        }
+    }
+    if (best_i >= 0) {
+        Pick4 *won = &((Pick4 *)D_800C3580)[best_i];
+        picked = won->pos;
+        picked.pad = 1;
+        best = (u8 *)won;
     }
     return best;
 }
