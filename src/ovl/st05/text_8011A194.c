@@ -4284,7 +4284,8 @@ void func_80120F50(StgRec *rec) {
 /* Proposed name: Stg_route_check_entry.
  * Checks whether the actor has reached its route entry and prepares the next turn.
  * The cell sub-record receives the corner position, direction and turn distance.
- * Mask 0xE0 equal to 0x40 selects the next entry and returns 0; a reached entry returns 1. */
+ * Mask 0xE0 equal to 0x40 selects the next entry and returns 0; a reached entry returns 1.
+ * FUNCTIONAL: 10 differing lines (score 100): the asm reloads sub->dir into v1, this C into a0 (docs/hard-m7-regperm2.md). */
 #ifdef NON_MATCHING
 s32 func_8012114C(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;
@@ -4295,6 +4296,7 @@ s32 func_8012114C(u8 *record_bytes) {
     s16 cell_x;
     s32 cell_offset_sum;
     s32 at_corner;
+    s32 step; /* 0 or 2: step - 1 is the -1 / +1 edge offset */
 
     if ((sub->flags & 0xE0) == 0x40) {
         Stg_cell_select_next(obj);
@@ -4321,7 +4323,8 @@ s32 func_8012114C(u8 *record_bytes) {
         sub->f16 = cell_x - 0x40;
         sub->f18 = cell_z - 0x40;
         if (sub->dir & 1) {
-            sub->f18 = (((turn_bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2) - 1 + sub->f18;
+            step = ((turn_bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2;
+            sub->f18 = sub->f18 + (step - 1);
         } else {
             sub->f16 += (((turn_bit + ((sub->dir >> 1) & 1)) & 1) * 2) - 1;
         }
