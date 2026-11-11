@@ -2836,7 +2836,13 @@ whenever its other spans are right; cdlag4's 6137 came from spans that were shor
 depends on the carried fraction of the charges, which the RTPT charge of earlier passes changed). A scratch build (reverted) with Redux's
 149.978-tick vblank under the switch and the RTPT charge kept puts finish 24 in 6137 with a PC margin of 2.0 ticks and leaves finishes 1-23
 unchanged. Charging the pass's time outside the threads (inphase2's sized next step) would not help: the 6-tick tail after `Cd_supervise` makes the
-margin smaller, not larger. The row waits for the vblank-period decision ("Clozer's finish 11" above); nothing is landed for it.
+margin smaller, not larger. **Acknowledged deviation** (inphase3 review fix, m7-cdflip1 r1): the user's decision of 2026-11-11 11:25
+(`docs/lane-rules.md`) keeps the 150-tick vblank (Redux 149.978 and psx-spx 150.43 disagree) and acknowledges Clozer's one-pass CD finish 11 until a
+real-console measurement exists; finish 24 has the same cause (the vblank period) and was before the user as inphase2's "CD finish 24 a pass early",
+so it is acknowledged on the same terms: PC 6136 against Redux 6137, `cd` 24 against 23 at pass 6137. Neither of inphase2's review's alternatives
+fits that decision: at 150 ticks the finish falls in 6136 whenever the PC's spans are right (above), so holding it at 6137 would need spans
+that are wrong on both sides again, and deferring the RTPT charge would give back what it bought (P9 on Redux's pass, 57 of 58 tree edges,
+Clozer's 8156 split, A4 Clozer equal). Nothing is landed for it.
 
 **The last edges with the switch on** (m7-inphase3 r1; no code change: the switch is inphase2's; scratch Redux Lua and gdb on `pc_game` as above, a
 scratch build (reverted) with Redux's 149.978-tick vblank under the switch, nothing kept; measured on the merged tree e2da73fb7). Four edges were left:
@@ -2884,7 +2890,8 @@ cross-check windows, stagepic1's lags, p9drift1's off figures). If Redux's vblan
 fraction of 820 tenths of a cycle a vblank in `clock.c`, the constant in `cpu_time.h`, the switch's tests), no further re-acknowledgement known.
 
 **For the user's decision** (the default and the vblank period). With `--cd-timing cpu` the PC follows Redux pass for pass over cdlag2's whole
-script up to the known jingle end (every field at every pass 4100-6481), the two save seals are byte-identical, 80 of 84 stage moments land on
+script up to the known jingle end (every compared field, all but `cd`, at every pass 4100-6481; `cd` itself differs at 6137, finish 24,
+and 6481, finish 25 at the jingle end), the two save seals are byte-identical, 80 of 84 stage moments land on
 Redux's pass, Cardon's and Lake's walks are equal in every field and Clozer's in every field but the `rand()` count; with it off the same script
 differs from pass 4120. Flipping the default costs one line plus deleting the five `pc-frame`
 acknowledgements (all 13 moments then match). Of the four edges left, two (finish 24 and Clozer's `rand()` count, with Clozer's finish 11) close
