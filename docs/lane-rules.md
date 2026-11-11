@@ -241,7 +241,8 @@ changed" means this rule.
       read of `D_800C1B88` needs a real type too; without one the function stays FUNCTIONAL.
     - Refused, stay FUNCTIONAL: `func_8002FA38` (`table += 4;` before a call and used after it, with `MEMMAP_PTR(ENTRY_NOT_FOUND_TRAP)`);
       one word store of a pointer over two halfword fields (st0d `func_8010A670`, st04 `func_8010967C`, st10 `func_8010D2AC`, st19
-      `func_8010DDB4`); a local word/halfword union for a 16.16 value (shl_09 `Shl09_spawn_forward_effect`); a global's address held in
+      `func_8010DDB4`; superseded 2026-11-10 for a store written with the named computed-pair macro below, classes E and
+      C-wide-computed: such a store is allowed, a raw word store stays refused); a local word/halfword union for a 16.16 value (shl_09 `Shl09_spawn_forward_effect`); a global's address held in
       a saved register for two reads across a call (st19 `func_80113548`, `func_8011327C`).
   - User 2026-11-10 (the orchestrator's recommendations, user-approved):
     - The pair macros (`PS1_SET_HALF_PAIR` / `PS1_SET_BYTE_PAIR`, `STG_` aliases) are the honest form for class A2 too (the offset is

@@ -825,7 +825,8 @@ typedef struct {
 
 /* Look up the three image sets D_8011CE7C names (func_8003AC24 gives their addresses, none loaded: delete the object) and store them at +0x18, +0x1C
  * and +0x20; then advance the state byte, clear the tick/entry fields, and copy the first words of each set's two sub-records to D_80122640 (32 bytes
- * apiece). */
+ * apiece). The stored addresses and the sub-records' data words are masked to 24 bits (KUSEG on the PS1), so they are followed with PS1_KUSEG_P (on the
+ * PC PS1_P aborts on KUSEG: area 4 of the first ruin, m7-pcplay3). */
 void func_80118FF4(StgRec *rec) {
     StgAnim *a = (StgAnim *)rec; /* the slot viewed as an animation record */
     u32 i = 0;
@@ -841,12 +842,12 @@ void func_80118FF4(StgRec *rec) {
     *(u32 *)((u8 *)a + 0xC) = 0; /* PS1-layout */
     a->prev_image = 0;
     *((u8 *)a + 0xB) = 0; /* PS1-layout */
-    func_800176DC(PS1_P(void, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->cur_image)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640, 1);
-    func_800176DC(PS1_P(void, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->cur_image)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x20, 1);
-    func_800176DC(PS1_P(void, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->script)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x40, 1);
-    func_800176DC(PS1_P(void, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->script)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x60, 1);
-    func_800176DC(PS1_P(void, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->entry)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x80, 1);
-    func_800176DC(PS1_P(void, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->entry)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0xA0, 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->cur_image)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640, 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->cur_image)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x20, 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->script)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x40, 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->script)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x60, 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->entry)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x80, 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->entry)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0xA0, 1);
 }
 
 /* The animation slot as func_8011917C uses it (PS1-layout): the state counter at +0xB, the phase at +0xC and the three image sets at +0x18. */
@@ -908,7 +909,7 @@ void func_8011917C(StgRec *rec) {
     }
     add = j | (j << 16);
     for (k = 0; k < 3; k++) {
-        u32 *dst = PS1_KUSEG_P(u32, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->sets[k])->sub18)->src & PSX_TAG_ADDR_MASK);
+        u32 *dst = PS1_KUSEG_P(u32, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->sets[k])->sub18)->src & PSX_TAG_ADDR_MASK);
         for (j = 0; j < 8; j += 2) {
             dst[j] = *(u32 *)(D_80122640 + k * 0x40 + j * 4) + add;
             dst[j + 1] = *(u32 *)(D_80122640 + 4 + j * 4 + k * 0x40) + add;

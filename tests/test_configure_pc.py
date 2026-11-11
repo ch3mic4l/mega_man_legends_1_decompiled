@@ -310,7 +310,7 @@ def test_link_command_order_and_flags(tmp_path):
     text, _ = generate(tmp_path)
     rule = text[text.index("rule link"):].split("\n\n")[0].replace("$\n      ", "")
     cmd = [ln for ln in rule.splitlines() if "command" in ln][0]
-    assert "-m64 -no-pie -o $out $objs $libs $syms -T src/pc/runtime/arena.ld" in cmd
+    assert "-m64 -no-pie -o $out $objs $libs $chdr $syms -T src/pc/runtime/arena.ld" in cmd
     assert "pkg-config --static --libs sdl3" in cmd and "PKG_CONFIG_PATH=build/pc/sdl3/install/lib/pkgconfig" in cmd
     e = edges(text)["build/pc/pc_selftest"][2]
     assert e["libs"] == "build/pc/libpcsdl.a build/pc/libpcrt.a build/pc/libgame.a" and e["syms"] == "build/pc/syms.ld"
@@ -330,7 +330,7 @@ def test_gputest_links_the_runtime_only(tmp_path):
     assert "||" not in obj                                      # no SDL3 header first
     assert "-Isrc/pc/gpu" in e["build/pc/obj/src/pc/gputest/gputest.o"][2]["cflags"].split()
     rule = text[text.index("rule linkrt"):].split("\nrule ")[0].replace("$\n      ", "")
-    assert "-m64 -no-pie -o $out $objs $libs -T src/pc/runtime/arena.ld -lm" in rule and "pkg-config" not in rule
+    assert "-m64 -no-pie -o $out $objs $libs $chdr -T src/pc/runtime/arena.ld -lm" in rule and "pkg-config" not in rule
     assert "build pc: phony build/pc/pc_selftest build/pc/pc_gputest build/pc/pc_gpusoft build/pc/pc_gtetest build/pc/pc_cdtest build/pc/pc_xatest build/pc/pc_xaplay build/pc/pc_padtest build/pc/pc_padinput" in flat
     phony = flat.split("build pc: phony")[1].split("\n")[0]
     assert "build/pc/pc_cdcheck" not in phony and "build/pc/pc_xacheck" not in phony
@@ -801,7 +801,7 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (tmp_path / "build" / "us" / "ovl").mkdir()
     for f in ("st05.elf", "st05.bin"):
         (tmp_path / "build" / "us" / "ovl" / f).write_text("")
-    for f in ("gen_syms.py", "build_sdl3.py", "closure.py", "redux_fncov.py", "ovl_link.py"):
+    for f in ("gen_syms.py", "build_sdl3.py", "build_libchdr.py", "closure.py", "redux_fncov.py", "ovl_link.py"):
         (tmp_path / "tools" / "pc" / f).write_text("")
     (tmp_path / "tools" / "progress.py").write_text("")
     (tmp_path / "objdiff.json").write_text("{}")

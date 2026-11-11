@@ -17,14 +17,16 @@ model follows it, and a contradicting Redux result is a recorded kept deviation 
 the interrupt numbers INT1–INT5, Setmode, Setfilter; "CDROM Sector Encoding" and "CDROM XA Audio ADPCM" for the sector layout and the audio
 sectors; "CDROM File Formats" for the CUE sheet); the libcd API level (what `CdControl`/`CdSync` and the callbacks take and return) from
 psx-spx plus the game's own use of the calls (`src/main/game_80017618.c`); ISO 9660 from ECMA-119. Where those do not settle a behaviour it
-is an [A] choice, marked where it is made and listed below. No other implementation, no Sony header or library was read. The code cites the
-psx-spx section for each behaviour.
+is an [A] choice, marked where it is made and listed below. The CHD layout follows MAME's BSD-3-Clause format description in
+`src/lib/util/cdrom.cpp` and libchdr's public metadata definitions; no code copied (see `docs/legal.md`). No Sony header or library was read.
+The code cites the psx-spx section for each hardware behaviour.
 
 ### Sources in the tree
 
 | File | What |
 |---|---|
-| `src/pc/cd/cd_image.{h,c}` | CUE parser (strict: one `FILE "x" BINARY`, one `TRACK 01 MODE2/2352`, one `INDEX 01 00:00:00`, `REM` and blank lines; anything else is an error naming the line), raw 2352-byte sector read by LBA, MSF/LBA with the 150-sector pregap (LBA = (MM·60 + SS)·75 + FF − 150), BCD helpers |
+| `src/pc/cd/cd_image.{h,c}` | CUE parser (strict: one `FILE "x" BINARY`, one `TRACK 01 MODE2/2352`, one `INDEX 01 00:00:00`, `REM` and blank lines; anything else is an error naming the line), raw 2352-byte sector read by LBA, MSF/LBA with the 150-sector pregap (LBA = (MM·60 + SS)·75 + FF − 150), BCD helpers; or a CHD through pinned libchdr (`tools/libchdr`): 2448-byte frames, CHTR/CHT2 metadata, four-frame padding excluded, stored/generated gaps; see [building from your disc](building-from-your-disc.md) |
+| `tools/pc/chd_check.c`, `tests/test_chd_input.py` | sector and track equality checks, synthetic CHD layouts and malformed-input tests |
 | `src/pc/cd/cd_model.h` | every model number, one table, each marked [P] (psx-spx), [R] (measured in Redux) or [A] |
 | `tools/pc/redux_libcd.py`, `redux/libcd_probe.lua`, `tools/pc/redux/libcd_stub.{S,ld}`, `tests/test_redux_libcd.py` | the libcd probe (part 3; `docs/emulator.md`, "libcd probe"; "Measured record" below) |
 | `src/pc/cd/cd_drive.{h,c}` | the drive model and the host API (`pc_cd_open_image`, `pc_cd_advance`, `pc_cd_set_xa_sink`, `pc_cd_get_stats`, `pc_cd_get_mix`) |
@@ -371,6 +373,6 @@ emphasis filter.
 
 ### Non-goals
 
-CHD input (use `make extract`'s BIN/CUE), CDDA and multi-track images, `CdRead`/`CdReadSync` and the other libcd calls (nothing calls them: the inventory above), a faithful ReadN retry on errors,
+CDDA and multi-track images in the drive model, `CdRead`/`CdReadSync` and the other libcd calls (nothing calls them: the inventory above), a faithful ReadN retry on errors,
 the lid and the disc-change state, the real controller's FIFOs and registers (the HLE is at the Psy-Q API, D8), the XA decoder and its player are part 2 (above), the audio mixing with the SPU is not here. The vsync clock that moves the model in the running game is task 10 ("Clock and pad").
 

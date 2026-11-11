@@ -17,6 +17,10 @@ typedef struct PcVideo PcVideo;
  * scaling) and the pad input. `pace`: pc_video_present sleeps so that it returns no more than 60 times a second (the PS1's frame rate:
  * a real-time window); 0 for tests. NULL with a message in err (SDL's own) when SDL, the window or the renderer cannot start. */
 PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size);
+/* Desktop fullscreen; 0, or -1 with SDL's error. F11 toggles this at run time. */
+int pc_video_set_fullscreen(PcVideo *v, int fullscreen, char *err, size_t err_size);
+/* SDL-free binding interface for the game launcher; bit is a PC_PAD_* mask. Before opening the window. */
+int pc_video_bind(int gamepad, u16 bit, const char *name);
 
 /* Handles the pending events: keyboard and gamepad to the pad core, a click on the window's close button, SDL_EVENT_QUIT or the Escape
  * key to the quit flag. Returns 1 once a quit was asked for (and from then on), else 0. */
