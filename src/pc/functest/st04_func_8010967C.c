@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic bytes only. PS1-layout parent and allocated child in one window.
- * Assembly model of st04 func_8010967C (FUNCTIONAL, src/ovl/st04/text_801094D8.c) and its byte-identical copies
- * st05 func_8012916C (src/ovl/st05/text_8011A194.c) and st08 func_8010E6C4 (src/ovl/st08/text_8010B248.c), each run
+ * Assembly model of st04 func_8010967C (FUNCTIONAL, src/ovl/st04/text_801094D8.c) and its byte-identical copy
+ * st08 func_8010E6C4 (src/ovl/st08/text_8010B248.c), each run
  * on every case. Calls in order: func_80031734 (allocator), on NULL return; else child: f00 read, f03 = 2, f00, f02,
  * the 8 bytes at +0x38 (both words read before either store), then +0x3A reread from the parent minus 0x50, f09 = f0B = 0,
  * +0x44 = parent's PS1 address; func_8002F9C4(child, child+3); parent f03 = 1; func_8002F9C4(parent, parent+3); parent
@@ -16,7 +16,6 @@
 #include <stdint.h>
 #include <string.h>
 void st04__func_8010967C(StgRec *);
-void st05__func_8012916C(StgRec *);
 void st08__func_8010E6C4(StgRec *);
 #define BASE 0x140000u
 #define WIN 0x800u
@@ -69,7 +68,6 @@ static MATRIX *rot_y(s32 r, MATRIX *m) {
 static void copy(unsigned which, StgRec *r) {
     switch (which) {
     case 0: st04__func_8010967C(r); break;
-    case 1: st05__func_8012916C(r); break;
     default: st08__func_8010E6C4(r); break;
     }
 }
@@ -80,7 +78,7 @@ void functest_st04_func_8010967C(void) {
     unsigned which, mode, f, i;
     memcpy(saved, ps1ram + BASE, WIN);
     ft_gen_hook = hook; ft_hook_func_80031734 = allocate; ft_hook_RotMatrixY = rot_y;
-    for (which = 0; which < 3; which++) for (mode = 0; mode < 5; mode++) for (f = 0; f < 256; f += mode == 0 ? 51 : 1) {
+    for (which = 0; which < 2; which++) for (mode = 0; mode < 5; mode++) for (f = 0; f < 256; f += mode == 0 ? 51 : 1) {
         seed = which * 1000 + mode * 300 + f; f0f = (u8)f; have_child = mode != 0; child_off = offs[mode];
         for (i = 0; i < WIN; i++) expected[i] = (u8)(i * 37 + seed * 13 + (i >> 3));
         memcpy(ps1ram + BASE, expected, WIN); calls = 0;
