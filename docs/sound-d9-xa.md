@@ -1,10 +1,14 @@
-# D9 S22: door XA against R4b (m7-sndxa2 r1)
+# D9 S22: door XA against R4b (m7-sndxa2 / m7-sndxa3 r1)
 
-Measured 2026-11-11 in lane3, BASE `aa7e3c056d08139546d4d78a60f8fe293ef7bfb5`.
-**S22 FAIL:** 604/732 active channel/100 ms windows meet ±1 dB; third-octave bands pass 21/21 on each channel.
-Start acceptance is **not established** at sector precision: scene-state-anchored +0.51 vblank
+Original sndxa2 measurement, 2026-11-11 in lane3, BASE `aa7e3c056d08139546d4d78a60f8fe293ef7bfb5`.
+**Original S22 level FAIL:** 604/732 active channel/100 ms windows meet ±1 dB; third-octave bands pass 21/21 on each channel.
+Original start acceptance is **not established** at sector precision: scene-state-anchored +0.51 vblank
 (≈+372 samples, native later), ±1 vblank quantization; double-speed sector time is 294 samples.
 The content-aligned −69 samples is a self-consistency check, not a start measurement.
+The sndxa3 follow-up below measures command-to-onset start **PASS, +9.804 samples native later**, against a
+new marked **interpreter** reference; it does not retroactively timestamp the original dynarec R4b.
+Level remains **FAIL 604/732** on the original fixed alignment. Named cause: documented zigzag attenuation
+plus CD content-rate drift against the reference; independent models reproduce the native path exactly.
 No native sink defect established and no production change. Reverb stays **unverified**.
 
 ## Captures and gains
@@ -231,3 +235,166 @@ p.build(root/'pc_game_gain_probe',root/'native-gains.parts',135*44100,180*44100)
 | redux.parts | `d9ba59fa794aa728da0c66459ba18f2d2a05928dfc295aa00b49e11de9e79b16` |
 | native.wav | `ba1583574b091300544c6e5a619b8c13d232bedc974dd8a3afbf5cac9ecfbca4` |
 | redux-cd.wav | `ba672d4de98314cd21085e3a0f827bc67d1f0305a65659a1d9c3173eba51d3aa` |
+
+
+## sndxa3 follow-up: independently anchored start
+
+2026-11-11, task BASE `3a0939ab3da538c98e1bf3b7192483fd09ff95dd`; review correction first committed as
+`92210313ff194fc0a642d2bf945774f200dcfbaf`. The earlier scene-state and content-alignment statements above
+are retained as historical evidence. The new start anchor is the **ReadS command**, independent of audio.
+
+`native_sound_probe.py --xa-markers` inserts a passive `fprintf` immediately after `issue(ReadS)` in a private
+CD-drive object (10 nonblank added C lines including includes, default off). It records the unchanged drive tick and
+rendered-frame count. No call advances time, no game source changes, no production object is replaced.
+The principal command has no implicit Setloc delay: LBA 91731, mode 200, file 1/channel 3.
+`r4_play.py --xa-markers` observes the byte command write at `0x1f801801`, CD index zero, through a Lua Write
+breakpoint. The store instruction supplies the command value; CPU cycles supply time. It never writes game RAM
+or registers. The option enables the debugger and interpreter; ordinary playback retains its selected core.
+The runner refuses missing ReadS evidence and markers outside the captured sample clock before publishing WAVs.
+
+A dynarec attempt produced **no breakpoint callbacks** and was refused, so the new measured reference is explicitly
+interpreter-mode R4b playback. It differs from the original dynarec WAV. An unmarked interpreter control has the
+**identical complete WAV and sidecar hashes** to the marked run; native marked output is identical to sndxa2.
+These controls establish observation neutrality within each selected core, not equivalence of the two Redux cores.
+
+| Clock / onset evidence | Native | Redux interpreter |
+|---|---:|---:|
+| WAV clock origin | tick 27331 | cycle 5559277380 |
+| Principal ReadS issue | tick 1306074 | cycle 5670759111 (relative frame 197) |
+| Issue coordinate in WAV samples | 6265840.700000 | 145158.50390625 |
+| Principal CD-only onset, absolute sample, threshold 256 | 6319957 | 199265 |
+| Command-to-onset latency, samples | 54116.300000 | 54106.49609375 |
+
+Native sample coordinate is `(issue_tick - origin_tick) * 49/10`; rendered count is its floor 6265840.
+Redux coordinate is `(issue_cycle - begin_cycle) / 768`. The CD lane includes recorded effective main gain,
+as in sndxa2. Search begins at native 140 s / reference 3 s to exclude title/save-state replay.
+No envelope alignment or gain fit participates in this subtraction.
+**Native minus Redux = +9.803906 samples (+0.222311 ms), PASS against 294 samples at double speed.**
+The native drive tick resolves 4.9 samples and a Redux CPU cycle resolves 1/768 sample; the observed issue is an
+exact native model tick, with its fractional sample phase retained. Even allowing one native tick plus sample
+threshold quantization leaves ample sector margin. This measures play-command-to-audible-onset latency; it does
+not measure scene entry to play-command scheduling.
+
+| Onset threshold (absolute PCM16 amplitude) | Native-minus-Redux latency, samples |
+|---:|---:|
+| 64 | +10.803906 |
+| 128 | +9.803906 |
+| 256 (declared criterion) | +9.803906 |
+| 512 | +19.803906 |
+| 1024 | +55.803906 |
+
+## sndxa3 follow-up: the 128 level failures
+
+This analysis keeps the **original sndxa2 dynarec reference, global 138.810 s envelope anchor and all 732
+channel-windows**, with no gain fit. `tools/pc/xa_level_study.py` reproduces every original delta to 1e-10 dB.
+`build/pc/sndxa3/failed-windows.tsv` enumerates all 128 failures by native/reference time, channel, delta,
+local amplitude-ramp diagnostic and sector phase; `study.json` contains statistics, lags and hashes.
+All failures are native below reference. They are distributed throughout sustained content, rather than only
+at the principal onset or the last quiet stretch.
+
+| Native interval start (s); length | L failures | R failures | Mean delta L / R (dB) |
+|---|---:|---:|---:|
+| 143.311247; 5 s | 6/50 | 9/50 | -0.8694 / -0.8898 |
+| 148.311247; 5 s | 10/50 | 8/50 | -0.8852 / -0.8843 |
+| 153.311247; 5 s | 7/50 | 8/50 | -0.8671 / -0.8931 |
+| 158.311247; 5 s | 8/50 | 9/50 | -0.8621 / -0.8469 |
+| 163.311247; 5 s | 6/50 | 7/50 | -0.8530 / -0.8629 |
+| 168.311247; 5 s | 10/50 | 9/50 | -0.8905 / -0.8784 |
+| 173.311247; 5 s | 10/50 | 10/50 | -0.8918 / -0.8882 |
+| 178.311247; 1.6 s | 4/16 | 7/16 | -0.8974 / -0.8883 |
+| Total, 36.6 s | **61/366** | **67/366** | **-0.8752 / -0.8782** |
+
+Worst L: 179.811247..179.911247 s, **-1.377106 dB**; worst R: 157.011247..157.111247 s,
+**-1.795421 dB**. All-window minima/maxima: L -1.377106..-0.333297 dB, R -1.795421..-0.324122 dB.
+Standard deviation is 0.14825 / 0.16955 dB. The mean is nearly constant across the clip, with ramp-dependent scatter.
+The first/last 10 ms RMS difference within each reference window gives a positive correlation with level delta
+of 0.4485 / 0.4212: **107/128 failed windows are falling ramps** (56 L, 51 R). A fixed time displacement on a
+decay compares lower native energy with earlier, louder reference energy. Rising ramps tend toward the opposite error.
+
+The single 10 ms envelope anchor also leaves growing waveform displacement. Diagnostic per-second correlation
+searches (every third sample, both channels, one-second windows, integer lags 40..240) find:
+
+| Native second | Additional reference lag beyond original anchor (samples) | Correlation |
+|---:|---:|---:|
+| 144 | 72 | 0.99940 |
+| 150 | 88 | 0.99873 |
+| 156 | 106 | 0.99930 |
+| 162 | 125 | 0.99821 |
+| 168 | 136 | 0.99751 |
+| 174 | 152 | 0.99946 |
+| 179 | 164 | 0.99962 |
+
+The endpoint change is 92 samples / 35 s, about **60 ppm apparent CD content-rate drift**, distinct from the
+unchanged 44.1 kHz WAV clock. A single sustained-waveform anchor on 145..153 s chooses +81 samples and reduces
+failures to **43/732** (18 L, 25 R), but does not remove drift. For diagnosis only, following the independently
+measured per-second lags with linear interpolation at window midpoints yields **0/732 failures**: L range
+-0.90340..-0.58332 dB, R -0.89924..-0.46949 dB; means -0.87655 / -0.87386 dB, SD 0.02681 / 0.03550.
+**This local realignment is not the acceptance method and does not promote the 604/732 result.** It isolates the
+failure mechanism: modest constant attenuation leaves little room below -1 dB, and clock/window misregistration
+pushes decaying windows past it. No gain correction was applied in any diagnostic.
+
+The independent source/rate/boundary checks are stronger than a correlation alone:
+
+- Read LBA 91731..97730, filter file 1/channel 3: **750 sectors**, 1512000 stereo frames at **37800 Hz**, coding
+  byte 0x01 throughout, no reserved formats or stream resets. The C decoder and `xa_ref.py` PCM are byte-identical,
+  SHA256 `c979ed153093ce4fda879b1865d44c3862143b96c4a3f2c71957709a5ed613ba`.
+- Every ADPCM filter is exercised: sound-unit counts for filters 0/1/2/3 are **2899 / 3784 / 99627 / 1690**.
+  This rules out an implemented filter/history error against the documented independent decoder for this material.
+- The independent `xa_zigzag_ref.TABLE`, vectorized with the same documented per-term floor, zero initial history,
+  six-input/seven-output conversion, clamps and observed CdMix/CD/main gains reproduces **1662159 consecutive
+  native stereo frames exactly** from global sample **6275841 (142.309319728 s)** to 180 s. This includes the
+  entire judged interval and all its sector boundaries. There is no native sector-gap, history-reset or SRC defect
+  relative to that independent psx-spx model. No dropped native CD frames were recorded.
+- Failures occupy all eight eighth-sector start-phase bins: totals **16,14,18,12,13,26,13,16** out of 90 or 92
+  channel-windows each. There is no isolated boundary-only failure class; content and phase are not independent
+  enough to infer causation from these counts alone. Exact continuous model agreement is the boundary check.
+- Table-only phase-averaged sinusoidal amplitude response is **-0.854745 dB at DC**, -0.854851 at 100 Hz,
+  -0.864688 at 1 kHz, -0.925576 at 5 kHz, -0.868680 at 10 kHz. This explains the roughly -0.88 dB baseline.
+  The original native/reference band deltas still rise to about +2.1 dB near 10 kHz: the two paths have differing
+  frequency responses, not just one gain knob. Redux's internal interpolation algorithm was not read or inferred
+  as a particular implementation. The native table stays psx-spx-first.
+
+**Level verdict: FAIL on the declared comparison; no sink-side defect found.** Named cause is the documented
+37.8→44.1 kHz zigzag attenuation combined with reference-relative CD content-rate drift and fixed-window
+misregistration. The internal source of the reference drift remains unlocalized. Proposed follow-up only:
+**S22 reference CD cadence/SRC calibration, 0.5–1 day**. Use passive command/sector/queue timestamps and isolated
+CD captures to separate cadence from SRC, keep interpreter/dynarec identities explicit, and agree a documented
+single clock/alignment policy before rerunning acceptance. If hardware documentation conflicts, resolve that
+first; do not fit a gain or warp into the native sink to imitate the reference. No task was queued here.
+
+## sndxa3 reproduction and local evidence
+
+Both investigations completed within their 1 h / 1.5 h boxes: marker work 04:32–04:46 PST and level diagnosis
+04:37–04:45 PST, overlapping capture/control work (local log and statistic timestamps).
+All outputs remain ignored under `build/pc/sndxa3/`; only tools and numeric findings are committed.
+Use the existing prepared pre-door state, patched tap and locally configured PC build:
+
+```sh
+make pc
+.venv/bin/python tools/pc/native_sound_probe.py --xa-markers --out build/pc/sndxa3/pc_game_probe --parts build/pc/sndxa3/native.parts --start 5953500 --end 7938000
+.venv/bin/python tools/pc/game_run.py --program build/pc/sndxa3/pc_game_probe --timeout 1500 --press cd:9+400 START --press cd:9+700 START --frames 5420 --log build/pc/sndxa3/native.log --trace-state -- --audio-wav build/pc/sndxa3/native.wav
+.venv/bin/python tools/pc/r4_play.py --xa-markers --headless --unlimited --state build/pc/r4-state/pre-door-xa.state --part door-xa --frames 3000 --spu-wav build/pc/sndxa3/redux.wav --spu-parts build/pc/sndxa3/redux.parts --log build/pc/sndxa3/redux.log --timeout 240
+.venv/bin/python tools/pc/r4_play.py --interpreter --headless --unlimited --state build/pc/r4-state/pre-door-xa.state --part door-xa --frames 3000 --spu-wav build/pc/sndxa3/redux-control.wav --spu-parts build/pc/sndxa3/redux-control.parts --log build/pc/sndxa3/redux-control.log --timeout 240
+mkdir -p build/pc/sndxa3/decoded
+ninja -f build/pc/build.ninja -j2 build/pc/pc_xacheck
+build/pc/pc_xacheck --cue build/us/MML.cue --lba 91731 --count 6000 --out build/pc/sndxa3/decoded --stream 1:3
+.venv/bin/python tools/pc/xa_ref.py decode --cue build/us/MML.cue --lba 91731 --count 6000 --file 1 --channel 3 --out build/pc/sndxa3/reference.pcm
+OPENBLAS_NUM_THREADS=1 python3 tools/pc/xa_level_study.py
+```
+
+The statistics tool uses system Python / NumPy 2.4.4; the repository venv has no NumPy. Exit zero validates inputs,
+original deltas, independent decoder identity and native resampler identity; it does **not** mean level acceptance.
+It preserves the original `build/pc/sndxa2/analysis.json` and reference sidecar. A stale farm-built `pc_xacheck`
+initially refused the local output root; rebuilding its configured local target fixed setup before measurement.
+
+| New local artifact | SHA256 |
+|---|---|
+| native.wav (same as sndxa2) | `ba1583574b091300544c6e5a619b8c13d232bedc974dd8a3afbf5cac9ecfbca4` |
+| native.parts (same as sndxa2) | `285bd1a9093bffaaca686c367dbc0795e2306ef36fcc3ceb427baa0e4289a12f` |
+| redux.wav = redux-control.wav (interpreter) | `8d45dcb0c93c1d5b0fa5e0f430e1e6877c2d6a0fb85451818c2420b6fda38b9e` |
+| redux.parts = redux-control.parts (interpreter) | `c185bdd45037a8408e52189aab5e6ca0aa07685e9870b81ca8e237831b606d3a` |
+
+New interpreter tap: 2204679 frames / 3000 vsyncs / 1693194011 CPU cycles, `cd_frames 2053296`,
+`cd_used 2051530`, `cd_max_depth 2352`. Native counts are unchanged from sndxa2. Logs are `native.log`,
+`redux.log`, `redux-control.log`, their `*-run.log` files, `decode-c.log`, `decode-ref.log`, `study.log`;
+statistics are `study.json` and `failed-windows.tsv`. No emulator/BIOS implementation was read for this study.

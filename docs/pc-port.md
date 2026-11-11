@@ -1193,7 +1193,7 @@ sounds in vblanks 456..6,596 (before the title) and 8,598..11,205 (after New Gam
 door scene (`door-pre` `cd:12+940` at vblank 10,405 to `door-end` `cd:12+1010` at 10,545) has XA in all 141 vblanks (RMS 715 with
 it, peak 2,778, 49 without; r1's linear resampler gave 788: the zigzag tables' DC gain, about 0.906, "XA into the sink"; the exit
 line's counts are the same with both resamplers, re-run sndxa1 r2), and runs stopped there count `xa_to_sink` 2,513 and 2,557: 44 sectors in 140 vblanks, one 37,800 Hz stereo stream
-at double speed (18.75 sectors a second). S22's R4b comparison is recorded in `docs/sound-d9-xa.md`: start not established at sector precision (scene-state-anchored +0.51 vblank ≈ +372 samples, native later, ±1 vblank; double-speed sector 294 samples); content-aligned −69 samples is a self-consistency check, S22 start acceptance unproved; level FAIL 604/732 RMS channel-windows; no sink change.
+at double speed (18.75 sectors a second). S22's comparison is recorded in `docs/sound-d9-xa.md`: sndxa3 command-to-onset start PASS +9.804 samples native later against marked interpreter Redux (294-sample sector); the original dynarec start remains unestablished at command precision. Original level FAIL 604/732 RMS channel-windows; independent models reproduce native output exactly, with documented zigzag attenuation plus reference-relative content-rate drift/window misregistration; no sink change.
 
 **Test** (`pc_selftest`, `audio_sink_test.c`, `test_xa`; synthetic): after `pc_audio_install` + `pc_audio_install_xa` the drive
 holds `pc_xa_sink_sector` (`pc_cd_get_xa_sink`, a test getter); four hand-built sectors, one per rate and channel mode (37,800 /
@@ -1795,13 +1795,16 @@ aplay build/pc/listen/door-xa.wav
 After New Game (2:17) the streamed audio starts at 2:23.3 (vblank 8,598) and is loud until about 2:50. The door scene (2:53.4 to
 2:55.8, vblanks 10,405 to 10,545) is a quiet stretch of it. Listen for a clean start at 2:23, normal pitch and speed, and no
 crackle, hiss bursts or dropouts, in the quiet part too. (The streamed audio before the title, from 0:07.6, is the same path.)
-S22 measured this route against the sample-clock R4b capture (`docs/sound-d9-xa.md`): start is not established at sector precision.
-Scene-state-anchored start is +0.51 vblank (≈+372 samples, native later), ±1 vblank quantization;
-the applicable double-speed sector time is 294 samples. Content-aligned −69 samples is a self-consistency
-check, not a start measurement; S22 start acceptance unproved.
-XA-only level **FAILS**: 604/732 active 100 ms channel-windows meet ±1 dB (mean −0.877 dB); all 21 third-octave bands
-pass on each channel. CdMix 127/0/127/0 and CD/main gains agree. No native defect established; the published zigzag
-tables' −0.86 dB DC gain is a candidate explanation, not a reason to fit a gain patch. No sink change; reverb stays **unverified**.
+S22's original sample-clock R4b comparison and sndxa3 follow-up are in `docs/sound-d9-xa.md`.
+The original scene-state start is +0.51 vblank (≈+372 samples native later), ±1 vblank; content-aligned −69 samples
+is only a self-consistency check. The follow-up independently timestamps ReadS: command-to-onset start **PASS,
++9.804 samples native later**, against marked **interpreter** Redux, within the 294-sample double-speed sector.
+This does not timestamp the original dynarec recording or test scene-to-command scheduling.
+Original XA-only level **FAILS**, 604/732 active 100 ms channel-windows within ±1 dB (mean −0.877 dB), bands 21/21
+each. Independent ADPCM and zigzag/gain models reproduce native output exactly. Named cause: documented zigzag
+attenuation plus reference-relative CD content-rate drift and window misregistration on decays; diagnostic local
+realignment is not acceptance. Proposed reference cadence/SRC calibration: 0.5–1 day. No sink change; reverb stays
+**unverified**.
 
 **4. The game-over jingle with reverb** (`gameover-jingle.wav`, 4:02.3, 42.8 MB). The game-over route of "Game-over jingle
 (D9 S13)" above, with S20's reverb registers, stopped about 6 s after the jingle's echo dies away.
