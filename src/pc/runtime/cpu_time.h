@@ -3,9 +3,9 @@
 
 #include "common.h"
 
-/* The CPU-time model of `pc_game --cd-timing cpu` (m7-cdlag3; docs/pc-port.md, "Timing"). Off by default: whether the PC clock charges the
- * game's CPU time is an open user decision, so the default run spends no model time on CPU work (only VSync(1), CD polls, blocking CD
- * commands and the idle wait move the clock). When on, four measured costs move the virtual clock, and the CD model drops its Seek bit
+/* The CPU-time model of `pc_game --cd-timing cpu` (m7-cdlag3; docs/pc-port.md, "Timing"). Off until enabled: the function tests and pc_cdtest
+ * keep it off; pc_game enables it by default since 2026-11-11 (the user's decision, m7-cdflip1), and `--cd-timing off` keeps the old run, where
+ * no model time goes to CPU work (only VSync(1), CD polls, blocking CD commands and the idle wait move the clock). When on, four measured costs move the virtual clock, and the CD model drops its Seek bit
  * (cd_drive.h, pc_cd_set_seek_bit). Every constant is a Redux `-interpreter` measurement (m7-cdlag1, m7-cdlag2, m7-cdlag4) in tenths of a CPU cycle;
  * 1 model tick = 3,763.2 cycles (docs/pc-port.md, Timing: Redux cycles / 3763.2). */
 #define PC_CPU_TICK_DECICYCLES 37632u            /* one model tick */

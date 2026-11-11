@@ -72,7 +72,7 @@ def main(argv=None):
     ap.add_argument("--margin", type=int, default=1, help="pc_game's --margin (must match redux.json's)")
     ap.add_argument("--excluded", default=str(ramhash_compare.EXCLUDED_FILE))
     ap.add_argument("--cd-timing", choices=("off", "cpu"), default=None,
-                    help="pc_game's --cd-timing (m7-cdlag3: cpu = the CPU-time model and no Seek bit; default: pc_game's, off)")
+                    help="pc_game's --cd-timing (m7-cdlag3: cpu = the CPU-time model and no Seek bit; default: pc_game's, cpu since 2026-11-11)")
     a = ap.parse_args(argv)
     program, out = ROOT / a.program, ROOT / a.out
     if not program.is_file():

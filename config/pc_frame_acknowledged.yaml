@@ -6,31 +6,7 @@
 # fails, so a change is looked at, not absorbed). `state` (class timing only, optional): the state words (buf, db, sx, sy) the moment may differ in,
 # the display buffer's phase; the stage, the window word, the display mode and the pass counter are never coverable (docs/pc-port.md, "Buffer phase"). `alt` (class timing, with `state`): the other moment whose Redux picture the PC's is compared with, `px` counting against that picture (for a scene that alternates every pass: the same-moment count is then printed, not pinned). A listed moment that now matches is printed as a note: remove its entry.
 # No game data: moment names and counts only. Plain YAML (a repeated key, a merge key, an anchor or an alias is a setup error).
-moments:
-  load-first-slip:
-    class: timing
-    state: [buf, db, sy]
-    note: "the display buffer's phase: at the 12th Cd_request_finish the PC is 3 passes behind Redux (2 before), because the ReadS first response carries the Seek bit on the PC (psx-spx) and the loader polls for 0x20 one pass longer; both frames are the same black picture"
-    px: 0
-  door-pre:
-    class: timing
-    state: [buf, db, sy]
-    note: "the other display buffer, pass 5200 against 5197 (3 passes apart at the same CD event); the picture is the same (its 70 px were R9, matched since task r9rule1)"
-    px: 0
-  door-a:
-    class: timing
-    state: [buf, db, sy]
-    alt: door-b
-    note: "the scene alternates every pass and the PC is on the other buffer phase: the PC's door-a is compared with Redux's door-b (the same scene state one pass on), the residue the 3-pass offset's animation advance"
-    px: 6075
-  door-b:
-    class: timing
-    state: [buf, db, sy]
-    alt: door-a
-    note: "opposite phase of the corridor/dark alternation, see door-a: the PC's door-b against Redux's door-a"
-    px: 11139
-  door-end:
-    class: timing
-    state: [buf, db, sy]
-    note: "the other display buffer, 3 passes apart; the picture is the same (its 52 px were R9, matched since task r9rule1)"
-    px: 0
+# Empty since m7-cdflip1 (2026-11-11): with `pc_game --cd-timing cpu` the default, all 13 moments match Redux; the five timing entries
+# (load-first-slip, door-pre, door-a, door-b, door-end: the Seek bit's buffer-phase slip) are gone. `frame_run.py --cd-timing off` needs them back
+# (git history: the file before m7-cdflip1).
+moments: {}
