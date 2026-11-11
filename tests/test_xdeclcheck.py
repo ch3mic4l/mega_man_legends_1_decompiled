@@ -337,3 +337,92 @@ def test_single_file_scratch_new_is_excused_only_with_an_explicit_target(tmp_pat
     assert rc == 0 and out.startswith("XDECL-OK")
     rc, out, _ = run(str(tmp_path / "o.c"), str(tmp_path / "n.c"), str(d), "src/ovl/st0c/text_80105994.c")
     assert rc == 1
+
+
+# --- --all: every declaration in the tree against the function's real signature (gcc -aux-info) -----------------------
+
+def _types(extra=""):
+    return xdeclcheck.Types(xdeclcheck.read_typedefs([
+        "typedef signed int sint32;\ntypedef unsigned int uint32;\ntypedef signed short sint16;\ntypedef unsigned char uint8;\n"
+        "typedef sint32 s32;\ntypedef uint32 u32;\ntypedef sint16 s16;\ntypedef uint8 u8;\n"
+        "typedef struct Rec { s32 a; } Rec, *RecPtr;\ntypedef void (*Hook)(s32);\ntypedef enum { A, B } Kind;\n" + extra]))
+
+
+def test_all_type_classes_resolve_typedef_chains():
+    t = _types()
+    assert t.cls("s32") == t.cls("int") == t.cls("signed") == ("i", 32, "s")
+    assert t.cls("u32") == t.cls("unsigned int") == ("i", 32, "u")
+    assert t.cls("const u8") == t.cls("char") == ("i", 8, "u")              # -funsigned-char
+    assert t.cls("s16") == ("i", 16, "s") and t.cls("long") == ("i", "L", "s")
+    assert t.cls("u8 *") == t.cls("RecPtr") == t.cls("Hook") == t.cls("void (*) (void)") == ("p",)
+    assert t.cls("Rec") == t.cls("struct Rec") == ("agg", "Rec") and t.cls("Kind") == ("i", 32, "s")
+
+
+def test_all_parses_aux_info_declarations_and_definitions():
+    p = xdeclcheck.parse_aux_decl
+    assert p("extern void func_80010000 (u8 *, s32, ...)", False) == ("func_80010000", "void", ["u8 *", "s32"], True, False)
+    assert p("extern s32 f (u8 *rec, void (*cb) (s32), u8 tab[4])", True) == ("f", "s32", ["u8 *", "void (*) (s32)", "u8 [4]"], False, False)
+    assert p("extern void g (void)", False)[2] == [] and p("extern void g (/* ??? */)", False)[2] is None
+    assert p("static s32 h (s32 x)", True)[4] is True
+    assert p("extern void (*pc_ps1_fn (u32)) (void)", False)[:3] == ("pc_ps1_fn", "void (*) (void)", ["u32"])
+
+
+def test_all_mismatch_classes():
+    t = _types()
+    d = lambda a, b: xdeclcheck.diff_classes(t, a, b)
+    assert d(("void", ["s32"], False), ("void", ["u8 *"], False)) == {"PTRINT"}
+    assert d(("void", ["u8 *"], False), ("void", ["Rec *"], False)) == set()             # pointee types are not compared
+    assert d(("void", ["s16"], False), ("void", ["s32"], False)) == {"WIDTH"}
+    assert d(("void", ["u32"], False), ("void", ["s32"], False)) == {"SIGN"}
+    assert d(("void", ["s32"], False), ("void", ["s32", "s32"], False)) == {"COUNT"}
+    assert d(("void", None, False), ("void", ["s32", "s32"], False)) == set()              # K&R `()`: any arguments
+    assert d(("s32", None, False), ("void", ["s32"], False)) == {"RET"}
+    assert d(("u8 *", ["s32"], False), ("s32", ["s32"], False)) == {"PTRINT"}
+
+
+def _all_tree(tmp_path, st02_extra=""):
+    (tmp_path / "include").mkdir()
+    (tmp_path / "include" / "common.h").write_text(
+        "typedef signed int s32;\ntypedef unsigned int u32;\ntypedef signed short s16;\ntypedef unsigned char u8;\n")
+    (tmp_path / "include" / "h.h").write_text('#include "common.h"\nvoid Hdr_fn(u8 *p);\n')
+    for d in ("src/main", "src/ovl/st02", "src/ovl/st03"):
+        (tmp_path / d).mkdir(parents=True)
+    (tmp_path / "src/main/a.c").write_text(
+        '#include "h.h"\nvoid func_80010000(u32 x) { (void)x; }\ns32 func_80010010(s16 v) { return v; }\n'
+        "void Hdr_fn(u8 *p) { (void)p; }\n")
+    (tmp_path / "src/ovl/st02/text.c").write_text(
+        '#include "common.h"\nvoid func_80100000(s32 a) { (void)a; }\n'
+        "void caller(void) {\n    s32 func_80010010(s16);\n    func_80010010(1);\n}\n" + st02_extra)
+    (tmp_path / "src/ovl/st02/b.c").write_text(
+        '#include "h.h"\nvoid func_80100000(s32);\nvoid func_80010000();\nvoid Hdr_fn(u8 *);\n')
+    (tmp_path / "src/ovl/st03/text.c").write_text(       # st03's own func_80100000: another function than st02's
+        '#include "common.h"\nvoid func_80100000(u8 *p);\nvoid user(void) { func_80100000(0); }\n')
+
+
+def test_all_clean_tree_exits_0(tmp_path):
+    _all_tree(tmp_path)
+    rc, out, err = run("--all", "--root", str(tmp_path), "--no-pc")
+    assert rc == 0, out + err
+    assert "4 units" in out and "0 mismatch(es)" in out
+
+
+def test_all_finds_block_scope_and_file_scope_mismatches_in_their_link_scope(tmp_path):
+    _all_tree(tmp_path)
+    (tmp_path / "src/ovl/st02/c.c").write_text(          # one unit cannot hold both prototypes: gcc itself rejects that
+        '#include "common.h"\nvoid other(u8 *r) {\n    void func_80010000(u8 *);\n    func_80010000(r);\n}\n'
+        "s32 func_80010010(s32);\n")
+    rc, out, _ = run("--all", "--root", str(tmp_path), "--no-pc")
+    lines = [l for l in out.splitlines() if "XDECL-ALL" in l]
+    assert rc == 1 and len(lines) == 2, out
+    assert lines[0].startswith("src/ovl/st02/c.c:3: XDECL-ALL crash [PTRINT] func_80010000 (main):")
+    assert "src/main/a.c:2 (definition)" in lines[0]
+    assert lines[1].startswith("src/ovl/st02/c.c:6: XDECL-ALL value [WIDTH] func_80010010 (main):")
+    assert "crash 1, value 1" in out
+
+
+def test_all_without_a_definition_compares_with_the_header(tmp_path):
+    _all_tree(tmp_path)
+    (tmp_path / "src/main/a.c").write_text('#include "h.h"\nvoid func_80010000(u32 x) { (void)x; }\ns32 func_80010010(s16 v) { return v; }\n')
+    (tmp_path / "src/main/c.c").write_text('#include "common.h"\nvoid Hdr_fn(s32);\n')
+    rc, out, _ = run("--all", "--root", str(tmp_path), "--no-pc")
+    assert rc == 1 and "src/main/c.c:2: XDECL-ALL crash [PTRINT] Hdr_fn (main):" in out and "include/h.h:2 (header)" in out
