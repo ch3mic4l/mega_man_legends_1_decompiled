@@ -1818,7 +1818,7 @@ void func_801042DC(StgRec *rec) {
     }
 }
 
-void func_8002F9EC(u8 *, s32);
+void func_8002F9EC(u8 *rec, u8 *key);
 
 /* When the state is 0: writes constants into f158, f15C and f15E (one word store), sets bit 1 of f00, calls func_8002F9EC, starts animation 0,
  * calls func_80104404 with 0 on the block at +0x4E0 and advances f0D and the state. */
