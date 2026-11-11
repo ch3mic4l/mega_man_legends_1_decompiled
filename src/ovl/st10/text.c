@@ -2752,7 +2752,7 @@ void func_801051A0(StgRec *obj) {
 }
 
 /* Always returns 1. When the player's f184 holds record's address: f09 = 1, clears the halfword over
- * state and f0B, clears mask 0x0002 of the halfword at +0x348, f184 = 0; then for the low byte of
+ * state and f0B, clears mask 0x0002 of the halfword at +0x348, f184 = 0; then for
  * Game_stage == 4 calls func_8001DDE4(9) and sets SCENE_STATE_BYTE = 1, else func_8001DDE4(0x1D)
  * and SCENE_STATE_BYTE = 0. */
 s32 func_80105360(StgRec *record) {
@@ -2761,7 +2761,7 @@ s32 func_80105360(StgRec *record) {
     obj = PS1_P(StgRec, ((PL_WORK *)D_800B51B0)->f184);
     if (((PL_WORK *)D_800B51B0)->f184 == PS1_A(record)) {
         obj->f09 = 1;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B cleared by one halfword store */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         /* PS1-layout: the flags halfword at +0x348 read through a raw view, not obj->sub.flags: through the named field cc1 hoists the player's f184 store above it */
         *(u16 *)((u8 *)obj + 0x348) &= 0xFFFD;
         ((PL_WORK *)D_800B51B0)->f184 = 0;
