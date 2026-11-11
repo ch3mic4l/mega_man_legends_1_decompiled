@@ -907,6 +907,14 @@ int main(int argc, char **argv) {
             fclose(default_cue);
         } else if (errno == ENOENT) {
             cue = DEFAULT_CHD;
+            FILE *default_chd = fopen(DEFAULT_CHD, "rb");
+            if (default_chd == NULL && errno == ENOENT) {
+                return setup_error("the disc image", "neither " DEFAULT_CUE " nor " DEFAULT_CHD
+                                   " exists; give --cue FILE or --chd FILE from your own disc");
+            }
+            if (default_chd != NULL) {
+                fclose(default_chd);
+            }
         }
     }
     if (pc_cd_open_image(cue, err, sizeof(err)) != 0) {

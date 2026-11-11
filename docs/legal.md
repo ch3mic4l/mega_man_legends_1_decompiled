@@ -40,7 +40,8 @@ the game in PCSX-Redux as a black box. PCSX-Redux source is GPL and is neither c
 (zlib) is fetched pinned by sha256, never committed. CHD input uses libchdr (BSD-3-Clause), pinned as
 `tools/libchdr` at release v0.3.0 (`93d8c239ff0d4e8d7722985992649fce12d2463b`), built statically with
 its bundled codecs; its `LICENSE.txt` and the bundled dependency license notices remain in the submodule. Library code from the game binary
-stays assembly and is never compiled into the PC build.
+stays assembly and is never compiled into the PC build. The CHD track layout in `src/pc/cd/cd_image.c` follows MAME's
+`src/lib/util/cdrom.cpp` (BSD-3-Clause), read for the format only; no code copied.
 
 BIOS images (retail or OpenBIOS) are a black box like the Psy-Q libraries: their behaviour is observed through PCSX-Redux
 and psx-spx, and an image is never read, disassembled or copied (user decision, 2026-10-04). Only results may be recorded:
