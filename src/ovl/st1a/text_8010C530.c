@@ -3658,6 +3658,9 @@ void func_8011318C(ObjHdr *h) {
     PS1_FN(StgFnArgs, PS1_P(u32, D_80132370[obj->f03])[obj->f08])(obj, D_800C4C48, (u8 *)obj + 0x4E0 /* PS1-layout */);
 }
 
+/* Advances the scene-driven script reset and its two cursors.
+ * On completion, restores the object pose and starts the next action.
+ * The object kind and scene event meanings remain unidentified. */
 /* Steps on f09. At 0 it clears the byte at cursors + 0x12, calls func_80114478(obj, cursors, 0),
  * func_801144A0(obj, cursors, 0) and func_80114610, and increments f09. At 1 it calls
  * func_801144A0 with 0x11 or 0 chosen by scene f09 and f10 (0x12C also increments f09), then
@@ -3665,9 +3668,9 @@ void func_8011318C(ObjHdr *h) {
  * the word at +0x15C, f15E, fAC = 0x10, f78, fAD), calls func_80114478(.., 1), func_801144A0(..,
  * 0) and func_801144C8, sets the byte at cursors + 0x12 to 1, clears f09, state and f0B, increments
  * f08 and calls func_800322A8(rec, fAC, halfword at cursors + 2). */
-void func_801131DC(StgRec *obj, void *r1, void *cursors) {
-    StgRec *scene = (StgRec *)r1;
-    s32 v;
+void func_801131DC(StgRec *obj, void *scene_record, void *cursors) {
+    StgRec *scene = (StgRec *)scene_record;
+    s32 scene_event;
 
     switch (obj->f09) {
     case 0:
@@ -3679,10 +3682,10 @@ void func_801131DC(StgRec *obj, void *r1, void *cursors) {
         return;
     case 1:
         if (scene->f09 == 1) {
-            v = scene->f10;
-            if (v == 1) {
+            scene_event = scene->f10;
+            if (scene_event == 1) {
                 func_801144A0(obj, cursors, 0x11);
-            } else if (v == 0x23) {
+            } else if (scene_event == 0x23) {
                 func_801144A0(obj, cursors, 0);
             }
         } else if (scene->f09 == 2) {

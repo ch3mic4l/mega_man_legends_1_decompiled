@@ -6523,3 +6523,11 @@ The byte selector in st13 `func_80107340` was widened in a separate plain-form c
 | `func_8010C0DC` | `st13/text_80104F90` | short summary added; prior long comment kept | `r` to `rec` | offset names kept where the object/table meaning is unknown |
 | `func_801206A0` | `st1a/text_8011C870` | short summary added; prior long comment kept | existing role names kept | offset names kept where the object/table meaning is unknown |
 | `func_801244DC` | `st05/text_8011A194` | short summary added; prior long comment kept | existing role names kept | offset names kept where the object/table meaning is unknown |
+
+## m7-remb3 r1
+
+Separate naming passes retain offset function names where object roles remain unknown.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_801131DC` | `st1a/text_8010C530` | short summary added; prior long comment kept | `r1` to `scene_record`, `v` to `scene_event` | offset name kept; unknown object and scene events |
