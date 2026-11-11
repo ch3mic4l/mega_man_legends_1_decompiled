@@ -496,6 +496,7 @@ void func_8010CA98(StgRec *obj) {
 void func_8010CE38(StgRec *rec) {
     s32 collision_flags;
     s32 result;
+    u8 frame;
     StgSub *tail = &rec->sub;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -525,7 +526,8 @@ void func_8010CE38(StgRec *rec) {
         }
         break;
     }
-    if (rec->fA4 == 0 || rec->fA4 == 8) {
+    frame = rec->fA4;
+    if (frame == 0 || frame == 8) {
         func_8001A050(0xD7, &rec->pos);
     }
 }

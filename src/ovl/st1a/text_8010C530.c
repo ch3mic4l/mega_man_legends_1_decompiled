@@ -1358,8 +1358,8 @@ s32 func_800302E4(u8 *, u8 *);
  * decides: a negative result gives f08 = 5, a positive one f08 = 2 and fAC = 0, both with f09 = 0. With a zero result and sub-record flag
  * 0x20 set, it adds func_80031BEC(own pos, player pos, f56, 0x34) to f56 (mod 0x1000) and, when fA7 is negative, clears fAC and increments
  * f08. */
-/* D7 R2 (user 2026-11-11): the asm forms &rec->sub in a saved register at entry and keeps it across func_800302E4 / func_8010FB10 for its
- * one read (the flags test); sub is a real member's own type, set at its declaration. */
+/* D7 R2 (user 2026-11-11): the asm forms &rec->sub at entry (addiu s1, s0, 0x348) and keeps it in s1 across func_800302E4 /
+ * func_8010FB10 for its one read (the flags test); sub is a real member's own type, set at its declaration. */
 void func_8010EB74(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s8 res; /* matching: res stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
@@ -1384,7 +1384,7 @@ void func_8010EB74(StgRec *rec) {
     if (sub->flags & 0x20) {
         PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-        rec->f56 = (rec->f56 + (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x34)) & 0xFFF;
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x34)) & 0xFFF;
         if (rec->fA7 < 0) {
             rec->fAC = 0;
             rec->f08 += 1;

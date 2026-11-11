@@ -437,22 +437,19 @@ void func_8010AB8C(StgRec *rec) {
     s32 turn;
     s32 dx;
     s32 dz;
-    u8 cur_state;
 
-    cur_state = rec->state;
-    switch (cur_state) {
+    switch (rec->state) {
     case 0:
-        rec->state = (u8) (cur_state + 1);
+        rec->state = rec->state + 1;
         /* fallthrough */
     case 1:
         if (Sce_flag_test(0x609U) != 0) {
             func_8001DCD0(0x609);
             rec->fAC = 2;
-            rec->state = (u8) (rec->state + 1);
+            rec->state = rec->state + 1;
             sub->f4 = 0x5A;
-            return;
         }
-        return;
+        break;
     case 2:
         turn = func_80031BEC((SVECTOR *)&rec->pos, &D_801170A4, rec->f56, 0x50);
         rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
@@ -462,7 +459,7 @@ void func_8010AB8C(StgRec *rec) {
         dz = rec->pos.z - D_801170A4.vz;
         if ((s32)((u32)dx * (u32)dx + (u32)dz * (u32)dz) < 0x800) {
             func_8001DA8C(0x607U);
-            rec->state = (u8) (rec->state + 1);
+            rec->state = rec->state + 1;
         }
         if (rec->fA6 == 1) {
             func_8001A008(0x10B, 0, 0);

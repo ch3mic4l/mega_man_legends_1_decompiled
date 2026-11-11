@@ -1338,6 +1338,7 @@ void func_801028DC(StgRec *rec) {
         height = func_80048E6C((u8 *)rec);
         rec->pos.y = height;
         rec->f20 = (u32)height << 16;
+        /* pos.y is read again at each use, as the asm does (lh after the store); a local copy: 10 lines off, 388 -> 392 B (formlint) */
         if ((hit & 0xF00) != 0
             || (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y
                                                             : ((StgMove *)rec)->pos2.y - rec->pos.y) >= 0x11) {
