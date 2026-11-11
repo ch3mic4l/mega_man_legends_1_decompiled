@@ -88,6 +88,9 @@ void functest_Actor_anim_start(void) {
     unsigned kind, index, frame, k;
     u32 old_bones = D_800DD600[0];
     s32 old_scale = D_80097CFC;
+    u8 *anim_slot = ps1ram + ANIM_TABLE_8 - PS1_KSEG0_BASE + 0x80 * 4;
+    u8 *pose_slot = ps1ram + POSE_TABLE_8 - PS1_KSEG0_BASE;
+    u32 old_anim = get32(anim_slot), old_pose = get32(pose_slot);
     for (kind = 0; kind < 3; ++kind)
         for (index = 0; index < 3; ++index)
             for (frame = 0; frame < 4; ++frame) {
@@ -98,7 +101,7 @@ void functest_Actor_anim_start(void) {
                 memset(r, 0, 0x450);
                 memset(g_scratch, 0, PS1_SCRATCH_SIZE);
                 memset(g_scratch + 0x120, 0xCD, 0xE0);
-                memset(r + 0x1A8, 0xCD, 0x20);
+                memset(r + 0x1A8, 0xCD, 0x20); /* PS1-layout */
                 memset(ps1ram + DATA_OFF + 0x600, 0, 0x600);
                 put32(ps1ram + ANIM_TABLE_8 - PS1_KSEG0_BASE + 0x80 * 4, anim);
                 put32(ps1ram + POSE_TABLE_8 - PS1_KSEG0_BASE, PS1_KSEG0_BASE + DATA_OFF + 0x600);
@@ -106,17 +109,17 @@ void functest_Actor_anim_start(void) {
                     put32(ps1ram + DATA_OFF + 0x600 + k * 4, PS1_KSEG0_BASE + DATA_OFF + 0x700);
                 put32(ps1ram + off, word);
                 /* The second frame is already on the same low/nonzero entry. */
-                r[0x104] = 0x80;
-                put32(r + 0xFC, entry);
+                r[0x104] = 0x80; /* PS1-layout */
+                put32(r + 0xFC, entry); /* PS1-layout */
                 D_800DD600[0] = PS1_KSEG0_BASE + DATA_OFF + 0xB00;
                 D_80097CFC = 0x1000;
                 Actor_anim_start(r, 0x80, (s32)index);
-                FT_CHECK(get32(r + 0x94) == anim);
-                FT_CHECK(get32(r + 0x98) == entry);
-                FT_CHECK(get32(r + 0xA4) == word);
-                FT_CHECK(r[0xAC] == 0x80);
+                FT_CHECK(get32(r + 0x94) == anim); /* PS1-layout */
+                FT_CHECK(get32(r + 0x98) == entry); /* PS1-layout */
+                FT_CHECK(get32(r + 0xA4) == word); /* PS1-layout */
+                FT_CHECK(r[0xAC] == 0x80); /* PS1-layout */
                 FT_CHECK(get32(g_scratch + 0x120) == 0);
-                FT_CHECK(get32(r + 0x1A8) != 0xCDCDCDCDu);
+                FT_CHECK(get32(r + 0x1A8) != 0xCDCDCDCDu); /* PS1-layout */
                 FT_CHECK(get32(ps1ram + off) == word);
             }
     memset(r, 0, 0x450);
@@ -125,4 +128,6 @@ void functest_Actor_anim_start(void) {
     memset(g_scratch, 0, PS1_SCRATCH_SIZE);
     D_800DD600[0] = old_bones;
     D_80097CFC = old_scale;
+    put32(anim_slot, old_anim);
+    put32(pose_slot, old_pose);
 }

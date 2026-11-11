@@ -519,7 +519,8 @@ static inline s32 *Pose_frame(u8 *r, u32 slot, u32 ent_off) {
     /* The animation entry is unconditionally followed, including zero. */
     u32 f = *PS1_P_LOW(u8, *(u32 *)(r + ent_off));
 
-    return PS1_P(s32, *PS1_P(u32, frames + f * 4));
+    /* The frame list and selected packed frame are unconditional follows too. */
+    return PS1_P_LOW(s32, *PS1_P_LOW(u32, frames + f * 4));
 }
 
 /* The 12-bit little-endian field k of a packed byte stream. */

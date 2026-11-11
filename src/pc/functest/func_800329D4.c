@@ -141,7 +141,8 @@ static void run_case(u8 sel, u8 f, u8 f170, u8 f171, int fill, unsigned low) {
     u32 old1, old2;
     u8 *t1 = ps1ram + (slot1 & PS1_RAM_MASK), *t2 = ps1ram + (slot2 & PS1_RAM_MASK);
     int ok;
-    u8 old_low = ps1ram[0];
+    u8 old_low[0x100], low_snapshot[0x100];
+    memcpy(old_low, ps1ram, sizeof(old_low));
     ps1ram[0] = (u8)(rng() % 4);
     if (low & 1) i1 = ps1ram[0];
     if (low & 2) i2 = ps1ram[0];
@@ -151,8 +152,8 @@ static void run_case(u8 sel, u8 f, u8 f170, u8 f171, int fill, unsigned low) {
     rec[0x104] = f;
     rec[0x170] = f170;
     rec[0x171] = f171;
-    put32(rec + 0x98, (low & 1) ? 0 : PS1_KSEG0_BASE + IDX1_OFF);
-    put32(rec + 0xFC, (low & 2) ? 0 : PS1_KSEG0_BASE + IDX2_OFF);
+    put32(rec + 0x98, (low & 1) ? 0 : PS1_KSEG0_BASE + IDX1_OFF); /* PS1-layout */
+    put32(rec + 0xFC, (low & 2) ? 0 : PS1_KSEG0_BASE + IDX2_OFF); /* PS1-layout */
     ps1ram[IDX1_OFF] = (u8)i1;
     ps1ram[IDX2_OFF] = (u8)i2;
     for (k = 0; k < 4; k++) {
@@ -166,6 +167,18 @@ static void run_case(u8 sel, u8 f, u8 f170, u8 f171, int fill, unsigned low) {
     old2 = get32(t2);
     put32(t1, PS1_KSEG0_BASE + FL1_OFF);
     put32(t2, PS1_KSEG0_BASE + FL2_OFF); /* the same slot: both frames use the second list */
+    /* Low lists and packed frames are independent of the entry-byte cases.
+     * Construct each chain in RAM, then let both instruction models read it. */
+    if (low & 0x30)
+        for (k = 0; k < sizeof(low_snapshot); ++k) ps1ram[k] = (u8)rng();
+    if (low & 0x0C)
+        for (k = 0; k < 4; ++k)
+            put32(ps1ram + k * 4, PS1_KSEG0_BASE + FR_OFF + k * FR_SZ);
+    if (low & 4) put32(t1, 0);
+    if (low & 8) put32(t2, 0);
+    if (low & 16) put32(ps1ram + (get32(t1) & PS1_RAM_MASK) + i1 * 4, 0);
+    if (low & 32) put32(ps1ram + (get32(t2) & PS1_RAM_MASK) + i2 * 4, 0);
+    memcpy(low_snapshot, ps1ram, sizeof(low_snapshot));
     p1 = get32(ps1ram + (get32(t1) & PS1_RAM_MASK) + i1 * 4); /* the frame the first selection reaches */
     p2 = get32(ps1ram + (get32(t2) & PS1_RAM_MASK) + i2 * 4);
     for (k = 0; k < sizeof(sc); k++)
@@ -209,7 +222,8 @@ static void run_case(u8 sel, u8 f, u8 f170, u8 f171, int fill, unsigned low) {
     /* put the table words back (the two slots may be one) */
     put32(t2, old2);
     put32(t1, old1);
-    ps1ram[0] = old_low;
+    FT_CHECK(memcmp(ps1ram, low_snapshot, sizeof(low_snapshot)) == 0);
+    memcpy(ps1ram, old_low, sizeof(old_low));
 }
 
 void functest_func_800329D4(void) {
@@ -234,6 +248,17 @@ void functest_func_800329D4(void) {
             run_case(0x80, 0, flags & 1, flags >> 1, 0, sel);
             run_case(0, 0x80, flags & 1, flags >> 1, 1, sel);
         }
+    /* A zero list, zero packed frame, or both: each unconditional pointer
+     * follow is tested without relying on the entry-zero setup above. */
+    {
+        static const unsigned chains[] = {4, 8, 12, 16, 32, 48, 60};
+        unsigned c;
+        for (c = 0; c < sizeof(chains) / sizeof(chains[0]); ++c)
+            for (flags = 0; flags < 4; ++flags) {
+                run_case(0x80, 0x81, flags & 1, flags >> 1, 2, chains[c]);
+                run_case(0x80, 0x80, flags & 1, flags >> 1, 0, chains[c]);
+            }
+    }
     memset(g_scratch + SC_LO, 0, SC_HI - SC_LO);
     memset(ps1ram + REC_OFF, 0, REC_SZ);
 }
