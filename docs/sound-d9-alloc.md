@@ -272,11 +272,43 @@ inside its pass, the endpoint at pass 21,000 = the last + 1); a frame.log from a
 | close/reopen on the stage change | 29 calls equal (the stop's arguments not compared) | the 29 score and bank calls from the first stop to the reopen equal in order and arguments, `_SsSndPlay_8007013c` now with its stop target (access 0, sequence 0 on both sides, ×7) |
 | the pause menu's calls equal | 1,358 calls equal by name (the SE's key on not compared) | press 12's down to press 13's release plus 30 passes (Redux passes 10,398..10,736, live 10,402..10,740): 1,358 calls each, equal in order and arguments, and the SE's effective key on equal: mask 0x100000 (voice 20), start 0x174E0, pitch 0x5CE, ADSR 0x80FF / 0x1FC0, volumes 0xF1D / 0xF3C |
 
+**r3** (m7-sndbgm1 r3, after the r2 review) closes four ways a wrong run could still pass:
+- **Every live rewind marker is assigned.** Each play's live interval runs from its open to the next stop (or the run's end); a marker
+  the play's comparison window does not consume fails, with its place: between two plays (the stop at vblank 22,137 and the reopen at
+  38,093), before the first open, or inside a play but past the compared window. r2 dropped such a marker and passed.
+- **A cascade must reach its voices.** The voice states before each group are kept per side as the allocator sees them: a voice keyed
+  on holds its note (identity and key-on tick); a key off turns that into the release it follows (ADSR, key-on and key-off ticks), so
+  a different note keyed off on both sides at once no longer counts as different. A group's moves (a note keyed on both sides, on
+  another voice) pass as rule B only when they reach a voice whose state differed: with every other voice in the same state, two sides
+  that pick different voices must pick at least one of the differing ones, and each move explained so widens the set for the group's
+  next notes (a fixpoint, the order inside a group being unknown). A move that reaches none is its own cause, like a same-state one:
+  listed exactly in `config/pc_libsnd_bgm_voices.yaml` or a failure. r2 passed every group after the first difference as B (its maps
+  kept the last keyed note forever), so the review's swap of voices 1 and 2 at live vblank 42,007 passed; it now fails.
+- **The pause SE needs its voice records.** Each effective key on must carry one voice record for every voice of its mask, on each
+  side, before the registers are compared (r2 compared an empty record list with an empty one).
+- **R5 is bound by digests.** A recording made before the JSON bound frame.log is taken only when
+  `config/pc_libsnd_bgm_recordings.yaml` names the pair (the sha256 of the JSON and of frame.log; R5's pair is listed), and then still
+  on its own pass clock. A moved press stamp that stays inside its pass (press 12 down at pass 10,399, frame 22,329) was taken by r2;
+  it is now a setup error. `redux_libsnd.py` publishes frame.log and the JSON together: both are written whole into a private
+  directory inside `--out`, fsync'd, then renamed into place, the JSON last; a failed write replaces nothing, and a cut between the
+  two renames (a new frame.log beside the old JSON) is refused by the reader through either binding.
+
+r3 figures on R5 (r2 → r3): rewinds **3 of 3 on Redux's tick → 3 of 3** (no marker outside a window: R5 has exactly the three);
+key ons on Redux's voice **4,947 of 5,056 → 4,947 of 5,056** (97.8 %); groups on other voices 79: from the same state **19 → 19**,
+rule B **60 → 55**, and **5** on voices the earlier difference does not reach, now listed (24 lines): Redux voice 5 against native 3 at
+score tick 3,097 and every 3,072 ticks (6,169, 9,241, 12,313; play 2's 3,097), 60 ticks after the seven-voice chord of tick 3,037,
+whose voices 4, 6 and 8 still differ then; neither 3 nor 5 is one of them. They are the 768-tick shape below at the five places r2's
+list skipped; so it now occurs 19 times (play 1 ×15, play 2 ×4), every place it is due. The pause: 1,358 calls each, equal, and the
+SE's voice 20 recorded on both sides. No native defect found; `libsnd_seq.c` is unchanged. The review's four mutations of the real R5
+inputs each fail now (a marker at live tick 23,000; voices 1 and 2 swapped at vblank 42,007; the pause SE's voice record removed on
+both sides; press 12 down moved to pass 10,399).
+
 The plain replay of R5's returns: 19,501 equal, 146 `SpuGetKeyStatus` acknowledged (`config/pc_libsnd_bgm_acknowledged.yaml`, the
 known replay class: the replay cannot feed the key shadow).
 
-**The 19 first differences.** Two shapes, at fixed places of the score (score ticks; Redux keys them a frame later): Redux keys voice 5
-where native keys 3 (score tick 1,561 and every 768 ticks: 2,329, 3,865, 4,633, 5,401, ... 14 times), and in the seven-voice chord of
+**The 24 own-cause differences** (19 in r2). Two shapes, at fixed places of the score (score ticks; Redux keys them a frame later): Redux
+keys voice 5 where native keys 3 (score tick 1,561 and every 768 ticks: 2,329, 3,097, 3,865, 4,633, ... 19 times; r2 had 14, the five at
+3,097 + 3,072k counted as rule B), and in the seven-voice chord of
 score tick 3,037 (each loop pass: 6,109, 9,181, 12,253; play 2's 3,037) two notes land elsewhere: the note Redux keys on voice 8 goes to
 native voice 4, and the one Redux keys on voice 6 to native voice 8 (r1, comparing voice sets, saw one voice: Redux's 6 against native's
 4). In every one, the voice native takes holds a note whose sample has already ended on a code-1 block (psx-spx "Force Release and set
@@ -288,4 +320,5 @@ ignores the sample end (R1, group 9 above): voice 3 just keyed off from sustain,
 This is group 9's Redux-against-psx-spx deviation, already acknowledged; native keeps psx-spx, as ruled there (E3, the other choice, is
 the user's). No native defect was found in S21 (r1 or r2), so `libsnd_seq.c` is unchanged.
 
-What remains: the 79 groups above (19 of group 9's class, listed; 60 rule B), each play's first chord a frame later on Redux (rule T).
+What remains: the 79 groups above (24 of group 9's class, listed; 55 rule B, each reaching a voice an earlier difference left
+different), each play's first chord a frame later on Redux (rule T).
