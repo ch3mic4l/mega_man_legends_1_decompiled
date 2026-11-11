@@ -3665,14 +3665,13 @@ void func_8011318C(ObjHdr *h) {
  * the word at +0x15C, f15E, fAC = 0x10, f78, fAD), calls func_80114478(.., 1), func_801144A0(..,
  * 0) and func_801144C8, sets the byte at cursors + 0x12 to 1, clears f09, state and f0B, increments
  * f08 and calls func_800322A8(rec, fAC, halfword at cursors + 2). */
-#ifdef NON_MATCHING
 void func_801131DC(StgRec *obj, void *r1, void *cursors) {
     StgRec *scene = (StgRec *)r1;
     s32 v;
 
     switch (obj->f09) {
     case 0:
-        *((u8 *)cursors + 0x12) = 0; /* PS1-layout */
+        ((StgInit *)cursors)->f12 = 0; /* PS1-layout */
         func_80114478(obj, cursors, 0);
         func_801144A0(obj, cursors, 0);
         func_80114610((u8 *)obj, cursors);
@@ -3712,26 +3711,23 @@ void func_801131DC(StgRec *obj, void *r1, void *cursors) {
             obj->f00 |= 2;
             func_8002F9C4((u8 *)obj, NULL);
             obj->f158 = 0x02000200;
-            /* device: cast word store at +0x15C, refused 2026-11-04 */
-            *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+            STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
             obj->f15E = 0x4210;
             obj->fAC = 0x10;
             obj->f78 = 0;
             obj->fAD = 0xFF;
-            *(s16 *)((u8 *)cursors + 0x2) = 0; /* PS1-layout */
+            ((StgInit *)cursors)->f02 = 0; /* PS1-layout */
             func_80114478(obj, cursors, 1);
             func_801144A0(obj, cursors, 0);
             func_801144C8((u8 *)obj, cursors);
-            *((u8 *)cursors + 0x12) = 1; /* PS1-layout */
+            ((StgInit *)cursors)->f12 = 1; /* PS1-layout */
             obj->f09 = 0;
             obj->state = 0;
             obj->f0B = 0;
             obj->f08 += 1;
-            func_800322A8((u8 *)obj, (u8)obj->fAC, *(s16 *)((u8 *)cursors + 0x2) /* PS1-layout */);
+            /* lbu at 80113420: removing the u8 value cast changes 1 line. */
+            func_800322A8((u8 *)obj, (u8)obj->fAC, ((StgInit *)cursors)->f02 /* PS1-layout */);
         }
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_801131DC);
-#endif
