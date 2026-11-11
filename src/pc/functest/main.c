@@ -31,7 +31,6 @@ void functest_st13_func_80102280(void);
 void functest_st08_Stg_react_with_periodic_effect(void);
 void functest_st08_Stg_react_or_slide_actor(void);
 void functest_st05_func_8011CE1C(void);
-void functest_st13_func_8010C64C(void);
 void functest_shl_09_func_800D947C(void);
 void functest_shl_09_func_800D8F50(void);
 void functest_st17_func_80102A44(void);
@@ -121,7 +120,6 @@ static const struct {
     {"st08_Stg_react_or_slide_actor", functest_st08_Stg_react_or_slide_actor},
     {"st05_func_8011CE1C", functest_st05_func_8011CE1C},
     {"st13_func_801102D4", functest_st13_func_801102D4},
-    {"st13_func_8010C64C", functest_st13_func_8010C64C},
     {"st05_Stg_run_periodic_spawn", functest_st05_Stg_run_periodic_spawn},
     {"func_8005D528", functest_func_8005D528},
     {"st0a_func_801099DC", functest_st0a_func_801099DC},

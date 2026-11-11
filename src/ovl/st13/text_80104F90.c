@@ -4128,12 +4128,10 @@ void *func_8010C56C(void *dst, s32 yaw, s16 dz, s16 dy, s32 dx) {
  * record, sets its words +0x9C = 0x20, +0xA0 = 0x10 and halfword +0x64 = f56, restores r's pos and
  * fix from pos2 and fix2 and calls func_8001A050(0xB2, &pos). Returns 1 when a record was taken,
  * else 0. */
-#ifdef NON_MATCHING
 s32 func_8010C64C(StgRec *rec) {
     u8 *obj;
     StgMove *r;
     StgMove *m;
-    u32 f56;
 
     obj = func_80031518();
     if (obj != NULL) {
@@ -4148,21 +4146,16 @@ s32 func_8010C64C(StgRec *rec) {
         m->fix.x = (s32)((u32)m->pos.x << 0x10);
         m->fix.y = (s32)((u32)m->pos.y << 0x10);
         m->fix.z = (s32)((u32)m->pos.z << 0x10);
-        /* matching form: the `(u16)` cast (without it: 1 differing line) */
-        /* device: carry temp across a store, refused 2026-11-02 */
-        f56 = (u16)rec->f56;
+        /* Carry Q1 (2026-11-11): read rec before the may-alias obj stores. */
+        *(u16 *)(obj + 0x64) = rec->f56; /* PS1-layout */
         *(u32 *)(obj + 0x9C) = 0x20; /* PS1-layout */
         *(u32 *)(obj + 0xA0) = 0x10; /* PS1-layout */
-        *(u16 *)(obj + 0x64) = f56; /* PS1-layout */
         r->pos = r->pos2;
         r->fix = r->fix2;
         func_8001A050(0xB2, &r->pos);
     }
     return obj != NULL;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010C64C);
-#endif
 
 extern u32 D_80118480[];
 
