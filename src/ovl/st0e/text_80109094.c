@@ -2306,8 +2306,8 @@ void func_8010D9D8(StgRec *rec) {
 }
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0e_func_8010D9F8.c). Defined C (m7-cgen1c r2): each arm reads its row through the
- * row's own type into a local StgSparkHead, the row words +0xC / +0x10 go to the named halfwords of f38, the halfwords +0x28..+0x2E are byte copies into the halves of
- * the StgFx words f28 / f2C, and count 0 stops through PC_HOOK(break_trap) where the asm traps. Masked objdiff: 97 lines, 588 B vs 520 (score 6563; r1's union-cast form
+ * row's own type into a local StgSparkHead, the row words +0xC / +0x10 go to the named halfwords of f38, the halfwords +0x28..+0x2E are masked stores of the named
+ * StgFx words f28 / f2C, and count 0 stops through PC_HOOK(break_trap) where the asm traps. Masked objdiff: 133 lines, 656 B vs 520 (score 9694; r1's union-cast form
  * was score 15). The two blockers for MATCHING: the class-E word stores over f38 (computed-pair macro, m7-d16macros1) and the halfword stores over f28 / f2C
  * (docs/hard-m7-cgen1c.md).
  *
@@ -2411,13 +2411,14 @@ void func_8010D9F8(s32 kind, s32 idx, s32 count, void *pos) {
                 fx->f22 = a->fC;
                 fx->f23 = a->fD;
             }
-            /* PS1-layout: halfword stores into the halves of the StgFx words f28 / f2C (+0x28, +0x2C, +0x2A, +0x2E, in the asm's order), as byte copies */
+            /* the asm's halfword stores into the halves of the StgFx words f28 / f2C (+0x28, +0x2C, +0x2A, +0x2E, in its order), each as a masked
+             * store of the named word that keeps the other half (low half at the lower address, as on the PS1) */
             speed_sin = (rsin(angle) * head.speed) >> 12;
-            memcpy((u8 *)&fx->f28, &speed_sin, 2);
+            fx->f28 = (fx->f28 & ~0xFFFF) | (u16)speed_sin;
             speed_cos = (rcos(angle) * head.speed) >> 12;
-            memcpy((u8 *)&fx->f2C, &speed_cos, 2);
-            memcpy((u8 *)&fx->f28 + 2, &head.f2, 2);
-            memcpy((u8 *)&fx->f2C + 2, &head.f4, 2);
+            fx->f2C = (fx->f2C & ~0xFFFFu) | (u16)speed_cos;
+            fx->f28 = (fx->f28 & 0xFFFF) | (s32)((u32)head.f2 << 16);
+            fx->f2C = (fx->f2C & 0xFFFFu) | ((u32)head.f4 << 16);
             fx->f24 = head.f6;
         }
         angle += step + (rand() & 0x3F);
