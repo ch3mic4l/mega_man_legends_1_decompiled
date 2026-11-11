@@ -661,7 +661,6 @@ void functest_st04_Stg_pick_weighted_branch(void);
 void functest_st05_Title_intro_camera_request(void);
 void functest_st05_func_80110214(void);
 void functest_st08_Stg_init_animated_object(void);
-void functest_st05_func_8010CE38(void);
 
 void functest_st0a_func_801099DC(void);
 
