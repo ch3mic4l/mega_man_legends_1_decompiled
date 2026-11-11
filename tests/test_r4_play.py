@@ -112,7 +112,7 @@ def tap_fixture(path, frames=882000):
     with wave.open(str(path), "wb") as wav:
         wav.setparams((2, 2, 44100, frames, "NONE", "not compressed"))
         wav.writeframes(bytes(frames * 4))
-    return f"spu-wav: begin cycle=1000 rate=44100\nspu-wav: complete frames={frames} rate=44100 cycle={1000 + frames * 768}\n"
+    return f"spu-wav: begin cycle=1000 rate=44100\nspu-wav: complete frames={frames} rate=44100 cycle={1000 + frames * 768} cd_frames=2352 cd_used=2352 cd_max_depth=2352\n"
 
 
 def test_tap_requires_finalized_clock_matched_pcm(tmp_path):
@@ -129,9 +129,11 @@ def test_tap_requires_finalized_clock_matched_pcm(tmp_path):
 
 def test_tap_publish_and_environment_isolation(world, monkeypatch):
     monkeypatch.setenv("MML_REDUX_SPU_WAV", "/outside.wav")
+    monkeypatch.setenv("MML_REDUX_SPU_PARTS", "/outside.parts")
     calls = fake_run(monkeypatch)
     assert play.main(["--headless"]) == 0
     assert "MML_REDUX_SPU_WAV" not in calls[0][2]
+    assert "MML_REDUX_SPU_PARTS" not in calls[0][2]
     assert calls[0][2]["SDL_AUDIODRIVER"] == "dummy"
 
     def run(cmd, cwd, env, **kw):
@@ -160,3 +162,33 @@ def test_failed_tap_preserves_previous_capture(world, monkeypatch):
     fake_run(monkeypatch)
     assert play.main(["--headless", "--spu-wav", "build/pc/tap.wav"]) == 2
     assert destination.read_bytes() == b"previous result"
+
+
+def test_tap_cd_counters_and_door_xa_require_consumed_frames(tmp_path):
+    path = tmp_path / "tap.wav"
+    text = tap_fixture(path)
+    assert "cd_used=2352" in play.validate_tap(path, text, 1200, "door-xa")
+    for old, new in [("cd_used=2352", "cd_used=0"), ("cd_used=2352", "cd_used=2353"),
+                     ("cd_max_depth=2352", "cd_max_depth=2353")]:
+        with pytest.raises(play.libsnd.SetupError):
+            play.validate_tap(path, text.replace(old, new), 1200, "door-xa")
+
+
+@pytest.mark.parametrize("complete", [True,False])
+def test_component_sidecar_is_validated_before_publication(world, monkeypatch, complete):
+    destination = world / "build/pc/tap.wav"
+    destination.write_bytes(b"old result")
+    def run(cmd,cwd,env,**kw):
+        assert env["MML_REDUX_SPU_PARTS"] == str(cwd / "spu.parts")
+        text = tap_fixture(cwd / "spu.wav")
+        (cwd / "spu.parts").write_bytes(bytes(882000*32-(0 if complete else 4)))
+        kw["log"].write_text(text + "r4-play: jingle-key frame=320 mask=7\nr4-play: PASS frames=1200 game_seconds=20.000\n")
+        return SimpleNamespace(returncode=0,timed_out=False,exception=None,seconds=1,bios="test")
+    monkeypatch.setattr(play.smoke,"run_group",run)
+    result = play.main(["--headless","--spu-wav","build/pc/tap.wav","--spu-parts","build/pc/tap.parts"])
+    assert result == (0 if complete else 2)
+    if complete:
+        assert (world / "build/pc/tap.parts").stat().st_size == 882000*32
+    else:
+        assert destination.read_bytes() == b"old result"
+        assert not (world / "build/pc/tap.parts").exists()

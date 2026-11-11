@@ -23,13 +23,18 @@ smoke = libsnd.smoke
 ROOT = libsnd.ROOT
 
 
-def validate_tap(path, text, vsyncs):
+def validate_tap(path, text, vsyncs, part="jingle"):
     """Require finalized PCM and a sample count tied to Redux's CPU clock."""
     starts = re.findall(r"^spu-wav: begin cycle=(\d+) rate=44100$", text, re.M)
-    ends = re.findall(r"^spu-wav: complete frames=(\d+) rate=44100 cycle=(\d+)$", text, re.M)
+    ends = re.findall(r"^spu-wav: complete frames=(\d+) rate=44100 cycle=(\d+) cd_frames=(\d+) cd_used=(\d+) cd_max_depth=(\d+)$", text, re.M)
     if len(starts) != 1 or len(ends) != 1 or "spu-wav: FAIL" in text:
         raise libsnd.SetupError("WAV tap did not complete exactly once")
-    frames, end = map(int, ends[0])
+    frames, end, cd_frames, cd_used, cd_max_depth = map(int, ends[0])
+    if not (0 <= cd_used <= min(cd_frames, frames) and
+            0 <= cd_max_depth <= min(cd_frames, 44100 * 4)):
+        raise libsnd.SetupError("WAV tap CD queue counters are inconsistent")
+    if part == "door-xa" and cd_used == 0:
+        raise libsnd.SetupError("door-xa tap consumed no CD frames")
     if frames != (end - int(starts[0])) // 768:
         raise libsnd.SetupError("WAV sample count differs from elapsed CPU cycles / 768")
     try:
@@ -42,7 +47,7 @@ def validate_tap(path, text, vsyncs):
         raise libsnd.SetupError(f"invalid WAV tap: {e}") from e
     if abs(frames / 44100 - vsyncs / 60) > vsyncs / 60 * .01:
         raise libsnd.SetupError("WAV duration differs from nominal vsync duration by over 1%")
-    return f"r4-play: spu-wav rate=44100 channels=2 bits=16 samples={frames} seconds={frames / 44100:.9f} vsyncs={vsyncs} cycles={end - int(starts[0])}"
+    return f"r4-play: spu-wav rate=44100 channels=2 bits=16 samples={frames} seconds={frames / 44100:.9f} vsyncs={vsyncs} cycles={end - int(starts[0])} cd_frames={cd_frames} cd_used={cd_used} cd_max_depth={cd_max_depth}"
 
 
 def publish_wav(source, destination):
@@ -75,6 +80,7 @@ def main(argv=None):
     ap.add_argument("--timeout", type=float, default=120)
     ap.add_argument("--log", default="build/pc/r4-state/playback.log")
     ap.add_argument("--spu-wav", help="patched Redux sample-clock PCM, a plain file under build/; requires --headless")
+    ap.add_argument("--spu-parts", help="optional raw s32 component sidecar under build/; requires --spu-wav")
     args = ap.parse_args(argv)
     try:
         if not 1200 <= args.frames <= 16000 or not math.isfinite(args.timeout) or args.timeout <= 0:
@@ -84,6 +90,9 @@ def main(argv=None):
         state = libsnd.under_build(ROOT / args.state, "--state")
         log = libsnd.checked_destination(ROOT / args.log, "--log")
         wav = libsnd.checked_destination(ROOT / args.spu_wav, "--spu-wav") if args.spu_wav else None
+        parts = libsnd.checked_destination(ROOT / args.spu_parts, "--spu-parts") if args.spu_parts else None
+        if parts and (not wav or parts == wav or parts in (state, log)):
+            raise libsnd.SetupError("--spu-parts needs --spu-wav and a distinct output")
         if wav and not args.headless:
             raise libsnd.SetupError("--spu-wav requires --headless")
         bios = (ROOT / args.bios).resolve()
@@ -114,6 +123,9 @@ def main(argv=None):
                        MML_R4_UNLIMITED="1" if args.unlimited else "0", MML_R4_PART=args.part,
                        MML_R4_VERIFY_XA="1" if args.headless and args.part == "door-xa" else "0")
             env.pop("MML_REDUX_SPU_WAV", None)
+            env.pop("MML_REDUX_SPU_PARTS", None)
+            if parts:
+                env["MML_REDUX_SPU_PARTS"] = str(work / "spu.parts")
             if args.headless:
                 env["SDL_AUDIODRIVER"] = "dummy"
             if wav:
@@ -125,12 +137,17 @@ def main(argv=None):
             if wav:
                 if result.returncode or result.timed_out or result.exception or "r4-play: FAIL" in text:
                     raise libsnd.SetupError("playback failed; WAV not published (see --log)")
-                metadata = validate_tap(work / "spu.wav", text, args.frames)
+                metadata = validate_tap(work / "spu.wav", text, args.frames, args.part)
                 if not re.search(rf"^r4-play: PASS frames={args.frames} game_seconds={args.frames / 60:.3f}\s*$", text, re.M):
                     raise libsnd.SetupError("playback incomplete; WAV not published (see --log)")
                 marker = {"jingle": "jingle-key", "door-xa": "xa-sector", "bgm": "bgm-key"}[args.part]
                 if f"r4-play: {marker} " not in text:
                     raise libsnd.SetupError("playback lacks sound evidence; WAV not published (see --log)")
+                if parts:
+                    with wave.open(str(work / "spu.wav"), "rb") as captured:
+                        if (work / "spu.parts").stat().st_size != captured.getnframes() * 32:
+                            raise libsnd.SetupError("SPU component count differs from WAV")
+                    publish_wav(work / "spu.parts", parts)
                 publish_wav(work / "spu.wav", wav)
                 libsnd.write_output(log, text + metadata + "\n", "--log")
                 print(metadata)

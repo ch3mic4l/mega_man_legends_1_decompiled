@@ -39,13 +39,15 @@ struct impl {
  uint8_t spuBuffer[1024] = {};
  int16_t *pS = nullptr;
  int iCycle = 0, gauss_ptr = 0, gauss_window[8] = {};
- FILE *m_capture = nullptr;
+ FILE *m_capture = nullptr, *m_captureParts = nullptr;
+ int m_captureDry[2] = {};
  uint64_t m_captureCycle = 0;
  uint32_t m_captureFrames = 0;
+ uint64_t m_captureCDFrames = 0, m_captureCDUsed = 0, m_captureCDMaxDepth = 0;
  bool m_captureRendering = false, m_captureRestoring = false, spuIsOpen = true;
  std::deque<SDLAudio::Frame> m_captureCD;
  void beginCapture(); void finishCapture(); bool syncCapture();
- void captureFrame(); void captureCD(const SDLAudio::Frame *, size_t);
+ void captureFrame(); void captureKey(uint32_t, uint16_t); void captureCD(const SDLAudio::Frame *, size_t);
  void MainThread(){captureFrame();}
 };}}
 using PCSX::g_emulator;
@@ -65,6 +67,9 @@ int main(int argc, char **argv) {
     cpu.m_regs.cycle = 768;
     spu.syncCapture(); // silence
     spu.m_captureMix[0] = 10000; spu.m_captureMix[1] = -10000;
+    spu.m_captureDry[0] = 6000; spu.m_captureDry[1] = -7000;
+    spu.regArea[23*8+3] = 123; spu.regArea[23*8+2] = 4096;
+    spu.captureKey(0xd8a, 0x180); // voice 23 only; bit 8 is outside the SPU
     PCSX::SPU::SDLAudio::Frame cd{2000, -4000};
     spu.captureCD(&cd, 1);
     cpu.m_regs.cycle += 768;
@@ -121,7 +126,7 @@ def test_known_mix_gain_saturation_clock_and_header(harness, tmp_path):
         assert wav.getparams()[:4] == (2, 2, 44100, 4)
         assert struct.unpack("<8h", wav.readframes(4)) == (0, 0, 5500, -6000, 16383, -16384, 0, -1)
     assert path.stat().st_size == 60
-    assert "complete frames=4 rate=44100 cycle=3072" in result.stderr
+    assert "complete frames=4 rate=44100 cycle=3072 cd_frames=1 cd_used=1 cd_max_depth=1" in result.stderr
 
 
 @pytest.mark.parametrize("mode,reason", [("sweep", "main-volume sweep"), ("cdreverb", "CD reverb")])
@@ -141,3 +146,24 @@ def test_signed_gains_and_cd_enable(harness, tmp_path, mode, expected):
     with wave.open(str(path), "rb") as wav:
         wav.setpos(4)
         assert struct.unpack("<2h", wav.readframes(1)) == expected
+
+
+def test_components_and_key_indices_are_opt_in_and_reconstruct_mix(harness, tmp_path):
+    wav_path, parts = tmp_path / "tap.wav", tmp_path / "tap.parts"
+    result = subprocess.run([harness], env=dict(os.environ, MML_REDUX_SPU_WAV=str(wav_path),
+                            MML_REDUX_SPU_PARTS=str(parts)), capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    values = struct.unpack("<32i", parts.read_bytes())
+    assert values[8:16] == (6000, 4000, 1000, 16384, -7000, -3000, -2000, 16384)
+    output = []
+    for i in range(0, len(values), 4):
+        dry, wet, cd, gain = values[i:i+4]
+        output.append(max(-32768, min(32767, max(-32768, min(32767, dry+wet+cd))*gain//32768)))
+    with wave.open(str(wav_path)) as wav:
+        assert struct.unpack("<8h", wav.readframes(4)) == tuple(output)
+    assert "spu-key: sample=1 voice=23 start=984 pitch=4096" in result.stderr
+    assert result.stderr.count("spu-key:") == 1
+    ordinary = subprocess.run([harness], env={k: v for k, v in dict(os.environ,
+                              MML_REDUX_SPU_WAV=str(wav_path)).items() if k != "MML_REDUX_SPU_PARTS"},
+                             capture_output=True, text=True)
+    assert ordinary.returncode == 0 and "spu-key:" not in ordinary.stderr
