@@ -144,6 +144,7 @@ void func_800177CC(void *first, void *last) {
 
     do {
         *p = 0;
+        PC_HOOK(cpu_clear_word);
     } while (end != p++);
 }
 #else

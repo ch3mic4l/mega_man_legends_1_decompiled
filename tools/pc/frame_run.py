@@ -356,7 +356,7 @@ def main(argv=None):
     ap.add_argument("--acknowledged", default=str(ACK_FILE), metavar="FILE")
     ap.add_argument("--require-all", action="store_true", help="a moment the PC run did not reach is a failure, not PENDING")
     ap.add_argument("--cd-timing", choices=("off", "cpu"), default=None,
-                    help="pc_game's --cd-timing (m7-cdlag3: cpu = the CPU-time model and no Seek bit; default: pc_game's, off)")
+                    help="pc_game's --cd-timing (m7-cdlag3: cpu = the CPU-time model and no Seek bit; default: pc_game's, cpu since 2026-11-11)")
     a = ap.parse_args(argv)
     program = ROOT / a.program
     if not program.is_file():

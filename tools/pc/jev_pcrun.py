@@ -91,7 +91,7 @@ def program_args(work, presses, mode, *, end_pass, from_pass, step, wait_s, synt
     if foe:
         extra += ["--jev-foe"]
     if cd_timing:
-        extra += ["--cd-timing", cd_timing]   # m7-cdlag3: pc_game's CPU-time model, off by default
+        extra += ["--cd-timing", cd_timing]   # m7-cdlag3: pc_game's CPU-time model (pc_game's default since 2026-11-11, m7-cdflip1)
     if mode == "live":
         extra += ["--jev-live", str(work / "state.fifo"), str(work / "action.fifo"), "--jev-wait", str(wait_s)]
     if mode in ("record", "replay") and end_pass >= 2 and not window:

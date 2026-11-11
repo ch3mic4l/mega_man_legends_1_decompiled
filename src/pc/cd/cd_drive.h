@@ -68,9 +68,10 @@ uint64_t pc_cd_now(void);    /* ticks since the model was created */
 typedef void (*PcCdTimeHook)(u32 ticks);
 PcCdTimeHook pc_cd_set_time_hook(PcCdTimeHook hook);
 
-/* The Seek status bit (stat_byte in cd_drive.c). Shown by default (psx-spx; the kept deviation from Redux, which never shows it). With 0, as
- * `pc_game --cd-timing cpu` sets it (m7-cdlag3, m7-cdlag2's variant, src/pc/runtime/cpu_time.h), the bit is never set and a read shows the Read
- * bit from its first response, as on Redux; the drive's timing is unchanged. Survives a new image and a power-on; returns the previous setting. */
+/* The Seek status bit (stat_byte in cd_drive.c). Shown unless set to 0 (psx-spx). With 0, as `pc_game` sets it by default since 2026-11-11
+ * (`--cd-timing cpu`, the user's decision, m7-cdflip1; m7-cdlag3, m7-cdlag2's variant, src/pc/runtime/cpu_time.h; `--cd-timing off` shows it),
+ * the bit is never set and a read shows the Read bit from its first response, as on Redux; the drive's timing is unchanged. Survives a new
+ * image and a power-on; returns the previous setting. */
 int pc_cd_set_seek_bit(int shown);
 
 /* An audio sector the drive does not hand to the CPU. */

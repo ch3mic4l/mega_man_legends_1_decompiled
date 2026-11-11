@@ -3700,7 +3700,7 @@ def test_run_pc_hands_the_preamble_to_the_program_as_a_press_file(monkeypatch, t
     assert "--jev-foe" not in x
     jev_pcrun.run_pc("replay", pre, "build/pc/jev/test-pcrun-pre", program=prog, end_pass=9, from_pass=3, step=2, foe=True)
     assert "--jev-foe" in seen["extra"]          # doorroute.py walk's KITE leg reads the HUD enemy's life and point
-    assert "--cd-timing" not in x                # m7-cdlag3: pc_game's own default (off) unless asked
+    assert "--cd-timing" not in x                # m7-cdlag3: pc_game's own default (cpu since m7-cdflip1) unless asked
     jev_pcrun.run_pc("replay", pre, "build/pc/jev/test-pcrun-pre", program=prog, end_pass=9, from_pass=3, step=2, cd_timing="cpu")
     y = seen["extra"]
     assert y[y.index("--cd-timing") + 1] == "cpu"

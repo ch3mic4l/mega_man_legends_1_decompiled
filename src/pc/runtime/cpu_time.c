@@ -25,3 +25,11 @@ void pc_cpu_time_charge(u32 decicycles) {
         pc_clock_advance(1);
     }
 }
+
+/* One charge at a time, never a sum: a tick's pc_clock_advance may run a callback that charges too, and that charge adds to the carry. */
+void pc_cpu_time_charge_n(u32 count, u32 decicycles) {
+    while (count > 0) {
+        pc_cpu_time_charge(decicycles);
+        count--;
+    }
+}
