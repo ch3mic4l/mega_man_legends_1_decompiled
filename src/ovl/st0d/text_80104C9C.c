@@ -201,16 +201,10 @@ extern s32 D_8010DC28[];
 extern u32 D_8010DC60[];
 extern s32 D_8010DC74[];
 
-/* Switches on f09 using sound_id = D_8010DC14[f0D], set_flag_id = D_8010DC28[f0D], test_flag_id = D_8010DC74[f0D]
- * (0x7FFFFFFF means none). Case 0, when the player's f184 equals the record's address: f184 =
- * 0, sets mask 0x40 of fBD, f09++. Case 1: func_80053A08(0, sound_id) when sound_id != 0x7FFFFFFF; f09++.
- * Case 2 (when sound_id != 0x7FFFFFFF it first waits for mask 0x08000000 of D_80098A58 to be clear) sets f09 = 4
- * when test_flag_id == 0x7FFFFFFF, else f09 = 3 after func_80017C30(0xA) when Sce_flag_test(test_flag_id) != 0, else f0E = 0 and f09 = 4.
- * Case 3: f09++ when D_80098A72 == 0. Case 4: clears mask 0x40 of fBD,
- * f09++. Case 5: func_8001DA8C(set_flag_id) when set_flag_id != 0x7FFFFFFF and (test_flag_id == 0x7FFFFFFF or the flag test_flag_id
- * is set); when (s8)f0E == 1 it copies the entry at D_8010DC60[f0D] (when not 0x7FFFFFFF) into
- * the D_800C356x camera words and calls func_80052528 and func_800318D8(rec), else f0E = 1,
- * f09 = 0. */
+/* Runs the f09 camera-handover sequence when the player's f184 selects this record.
+ * Reads the f0D sound/scene-flag tables, calls the sound and flag helpers, and updates fBD/f0E.
+ * When f0E is 1, loads the selected camera entry into D_800C3560..71 and calls
+ * func_80052528 and func_800318D8; the sequence advances or resets f09. */
 void func_80104C9C(StgRec *rec, s32 *unused) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 sound_id = D_8010DC14[rec->f0D];

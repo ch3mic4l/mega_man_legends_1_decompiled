@@ -8528,9 +8528,10 @@ void func_80128FC8(StgRec *rec) {
     }
 }
 
-/* Allocates a record (func_80031734); when that works, the new record gets f03 = 2, f00 and f02 copied from this one, the position at +0x38 with y lowered by 0x50,
- * f09 and f0B 0, its word at +0x44 set to this record's address, and func_8002F9C4(new, new + 3). This record then gets f03 = 1, func_8002F9C4(rec, rec + 3), an
- * identity matrix at +0x18 turned about Y by the signed byte f0F times 64, and f09 = 0. */
+/* Spawns a companion with func_80031734, copying the parent's f00/f02 and pose with y lowered by 0x50.
+ * Links the companion to the parent, starts it at state 2 and advances the parent to state 1.
+ * Calls func_8002F9C4 for both records and initializes the parent's matrix with its f0F Y rotation.
+ * Nothing happens when no record is free. */
 void func_8012916C(StgRec *parent) {
     StgRec *child;
 
