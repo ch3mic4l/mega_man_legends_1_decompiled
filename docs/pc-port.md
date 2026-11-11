@@ -2674,7 +2674,8 @@ Next (user's call, with the timing paragraph's options as possible experiments):
 game CPU time as m7-cdlag1/cdlag2/cdlag4 measured it on Redux (`-interpreter`, one constant each in `src/pc/runtime/cpu_time.h`, in tenths of a cycle, carried to whole
 model ticks of 3,763.2 cycles): `PC_HOOK(cpu_threads)` after `func_80012C80` in the main loop, 0.7 ticks a pass (the quiet-pass thread time),
 `PC_HOOK(cpu_copy_byte)` in `func_8001BB4C`'s three byte-copy loops, 17.9 cycles a byte, and (cdlag4) `PC_HOOK(cpu_clear_word)` in `func_800177CC`'s word
-clear, 7 cycles a word; the same switch hides the drive's Seek bit (`pc_cd_set_seek_bit(0)`,
+clear, 7 cycles a word, and (m7-inphase2) at `PC_HOOK(cpu_threads)` 684 cycles for each GTE RTPT run since the previous pass (`pc_gte_rtpt_count`,
+below); the same switch hides the drive's Seek bit (`pc_cd_set_seek_bit(0)`,
 `src/pc/cd/cd_drive.h`: Read from a read's first response, as Redux shows it, cdlag2's variant). The hooks are PC-only (`PC_HOOK`; the three functions are
 `INCLUDE_ASM` on the PS1 side). Measured off against on (same cards and presses; Redux references as named; "cdlag3" is the switch with the first two charges,
 "cdlag4" adds the clear):
@@ -2757,6 +2758,56 @@ loop end, the libcd calls and `Cd_ready_cb_ring`), gdb on `pc_game` for the same
 | A4 Redux script on the PC, every state line from 5300 | Cardon 802/802, Lake 974/974 equal; Clozer x/z/yaw 8156, rand 5354 | the same; Clozer rand 8312 |
 | P9 tree-actual input edges (Redux 58) | 48 on Redux's pass, 10 a pass early (6346 first) | the same |
 | cdlag2's script, finishes 1-24 and the 12,000 state lines | 1-24 equal (the cdlag4 rows above stand) | identical to cdlag4's run |
+
+**The threads' RTPT charge: play passes over two vblanks** (m7-inphase2 r1; scratch Redux Lua over the tree-actual route 5000-6870, the Clozer walk
+5000-8300 and P4's first fight 4400-6600, `func_80012C80`'s cycles per pass and the main-loop points above, gdb and a reverted stats patch on `pc_game`
+for the PC's GTE commands, primitives and calls per pass; nothing kept). Redux's thread time in a play pass is close to linear in the number of GTE RTPT
+commands the PC runs in that pass (on all three routes every RTPT runs inside `func_80012C80`): over the tree route R² 0.982, median error 4.4 ticks;
+NCLIP, RTPS, MVMVA, primitive and call counts add little near the threshold. Fitted through the 0.7-tick base the cost per RTPT is 683.7 cycles on the tree
+route, 719.6 in the fight, 707.0 on the Clozer walk (pooled about 698); it stands for the whole polygon path (transform, NCLIP, OT insert, primitive), not
+the command. **Landed:** `PC_CPU_RTPT_DECICYCLES` = 684 cycles in `src/pc/runtime/cpu_time.h`, charged by `pc_hook_cpu_threads` through
+`pc_cpu_time_charge_n` on the RTPT count since the previous pass (`pc_gte_rtpt_count`, `src/pc/gte/gte_state.h`; read while the switch is off too, so
+switching it on charges no backlog). **Classifier:** a pass is long when the next loop top does not wait for its vsync. Confusion over the 7,367
+tops of the three routes (rows Redux, columns PC; wait / long):
+
+| cost per RTPT | Redux waits: PC waits / PC long | Redux long: PC waits / PC long | tree-route edges on Redux's pass (of 58) |
+|---|---|---|---|
+| 0 (cdlag4) | 6,936 / 0 | 431 / 0 | 48 |
+| 650 cycles | 6,907 / 29 | 27 / 404 | 57 |
+| **684 (landed)** | **6,875 / 61** | **10 / 421** | **57** |
+| 698 (pooled fit) | 6,818 / 118 | 3 / 428 | 56 (6574/6575 a pass late) |
+
+At 684 the tree route is 1,486 / 44, 2 / 337, the fight 2,199 / 0, 0 / 0 (no long pass on either side) and the Clozer walk 3,190 / 17, 8 / 84. The false
+long passes are near the deadline (Redux about 270 ticks of thread time against about 279 predicted): Redux's effective deadline itself moves (tops
+that do not wait follow 259+ ticks from the wake, tops that wait up to 294), most likely the vblank interrupt's latency, which the PC does not model.
+The 2,421-tick stage set-up pass (5087, no RTPT) is not modelled and moves no edge. Measured with the switch on (cards, presses and Redux references as in
+the tables above):
+
+| item | cdlag4 (inphase1's column) | + RTPT charge (inphase2) |
+|---|---|---|
+| P9 tree-actual input edges (Redux 58) | 48 on Redux's pass, 10 a pass early (6346 UP first) | **57**: all 10 on Redux's pass (UP in 6347 = Redux); one other edge goes a pass late, the consumed mask 0 to 512 in 6503 against Redux's 6502 (the one the oracle left) |
+| Clozer walk input edges 8000-8200 (Redux 3) | 2 (8150 a pass early) | **3** |
+| A4 Clozer, Redux's script on the PC, every state line from 5300 (662) | x/z/yaw split from 8156 (813/9868/292 against 786/9894/220), `rand_calls` from 5354 | **662 of 662 equal** outside `rand_calls`; `rand_calls` from 5354 (the vblank period above) |
+| A4 Cardon / Lake | 802/802, 974/974 equal | the same |
+| CD finishes, cdlag2's 1,227-press script | 1-24 equal | 1-23 equal; **24 a pass early** (6136 against 6137; below) |
+| strict cross-check, every pass 4100-4400 and the sampled even passes 4400-6480 | SAME | SAME (finish 24 shows only at the unsampled pass 6137); first sampled difference 6482, as before |
+| P4, the fight's same-moment range | to pass 6480 | the same (no long fight pass on either side) |
+| save seals (both saves against Redux's cards) | byte-identical | byte-identical |
+| 84 stage moments (28 stage cards) | 80 at 0, 3 at -1, 1 at +2 | the same (every card's CD finish passes identical to cdlag4's) |
+| `frame_run.py --cd-timing cpu` | 7 match, 4 acknowledged, 2 unexpected (door-a/b 155 / 438 px) | the same |
+| `ramhash_run.py --cd-timing cpu` | PASS 6 of 6 | PASS 6 of 6 |
+| switch off: `make pc-ramhash` / `make pc-frame` / `make pc-vram` | 6 of 6 / 13, 6, 7, 0 / 98, 44, 54, 0 | unchanged |
+
+**Finish 24, a sub-tick edge.** The read is issued in pass 6097 (`CdControlB` 6) and the last sector's callback issues `Pause` (`CdControl` 9) 11,403.7 ticks
+later on Redux, 11,402 on the PC; the finish is seen in the pass after the one in which `Pause` is issued. On Redux the `Pause` comes 1.3 ticks after the
+top of 6136 (in its vsync wait; the pass before ran 6.1 ticks from `Cd_supervise` to its end), so the finish falls in 6137. On the PC it comes 2 ticks
+after `Cd_supervise` of 6135, and whether the top of 6136 comes first is decided by the carried fraction of the charges after `Cd_supervise` (the byte
+copies): cdlag4's top came first, this model's does not, so the finish falls in 6136. Neither PC model has a margin there; the PC charges nothing for
+the pass outside the threads (on Redux about 2.7 ticks from the wake to `func_80012C80`: `VSync`, `DrawOTag`, `Pads_update`, `ClearOTagR`; 6-10 ticks
+from `func_80012C80`'s return to the loop end) and runs the 150-tick vblank (1.7 ticks over this read). **Next step** (sized, not landed): charge the
+pass's non-thread time at the existing `PC_HOOK(frame)` / `PC_HOOK(cpu_threads)` sites (two Redux-measured constants, or a per-pass fit of the tail on
+its primitive count) and re-measure this table; M, about a day. Together with the vblank-period decision above it would give the PC the same
+geometry as Redux around such edges (here a 1.3-tick margin); the deadline's latency (the 61 / 10 above) would remain.
 
 Tests: `tests/test_redux_ramhash.py` (the Lua hash against Python, the log, the runner with Redux mocked, output confinement, the
 determinism failure, the line mode: the lines log, `--no-lines`, run-to-run line differences; hard-linked outputs, the all-or-nothing writer under write/fsync/rename failures,
