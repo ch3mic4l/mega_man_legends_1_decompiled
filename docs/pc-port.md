@@ -1193,7 +1193,7 @@ sounds in vblanks 456..6,596 (before the title) and 8,598..11,205 (after New Gam
 door scene (`door-pre` `cd:12+940` at vblank 10,405 to `door-end` `cd:12+1010` at 10,545) has XA in all 141 vblanks (RMS 715 with
 it, peak 2,778, 49 without; r1's linear resampler gave 788: the zigzag tables' DC gain, about 0.906, "XA into the sink"; the exit
 line's counts are the same with both resamplers, re-run sndxa1 r2), and runs stopped there count `xa_to_sink` 2,513 and 2,557: 44 sectors in 140 vblanks, one 37,800 Hz stereo stream
-at double speed (18.75 sectors a second). No Redux comparison yet: the start vblank and the level are S22's.
+at double speed (18.75 sectors a second). S22's R4b comparison is recorded in `docs/sound-d9-xa.md`: content-aligned onset −69 samples, level FAIL 604/732 RMS channel-windows; no sink change.
 
 **Test** (`pc_selftest`, `audio_sink_test.c`, `test_xa`; synthetic): after `pc_audio_install` + `pc_audio_install_xa` the drive
 holds `pc_xa_sink_sector` (`pc_cd_get_xa_sink`, a test getter); four hand-built sectors, one per rate and channel mode (37,800 /
@@ -1795,7 +1795,11 @@ aplay build/pc/listen/door-xa.wav
 After New Game (2:17) the streamed audio starts at 2:23.3 (vblank 8,598) and is loud until about 2:50. The door scene (2:53.4 to
 2:55.8, vblanks 10,405 to 10,545) is a quiet stretch of it. Listen for a clean start at 2:23, normal pitch and speed, and no
 crackle, hiss bursts or dropouts, in the quiet part too. (The streamed audio before the title, from 0:07.6, is the same path.)
-Neither the start time nor the level has been compared with Redux yet; that is S22.
+S22 measured this route against the sample-clock R4b capture (`docs/sound-d9-xa.md`): sustained-content alignment gives
+a start residual of −69 samples (−1.565 ms), within one CD sector; absolute drive-command timing remains unproved.
+XA-only level **FAILS**: 604/732 active 100 ms channel-windows meet ±1 dB (mean −0.877 dB); all 21 third-octave bands
+pass on each channel. CdMix 127/0/127/0 and CD/main gains agree. No native defect established; the published zigzag
+tables' −0.86 dB DC gain is a candidate explanation, not a reason to fit a gain patch. No sink change; reverb stays **unverified**.
 
 **4. The game-over jingle with reverb** (`gameover-jingle.wav`, 4:02.3, 42.8 MB). The game-over route of "Game-over jingle
 (D9 S13)" above, with S20's reverb registers, stopped about 6 s after the jingle's echo dies away.
