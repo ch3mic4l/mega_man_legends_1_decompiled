@@ -347,6 +347,34 @@ lag; `docs/pc-stagepics.md`). R9, R10, R14 and R15 (psx-spx silent) are copied a
 one renderer rule that still shows is R16, a few pixels where a quad folds over itself; turning it would be a user ruling
 (psx-spx states the order explicitly).
 
+### Later-stage captures (task gpures2)
+
+Task m7-gpures2 r1 (lane swfix, 2026-11-11) took lane3's m7-ahead1 A3: four later-game moments with 53 / 128 / 339 / 471 px
+between `gpu_soft` and Redux's GPU on the same words (Cardon 14/3 `cd:10+1200`, Lake Jyun 13/4, Clozer 10/6 and Main Gate 26/8
+`cd:11+1200`; ahead1's forged cards, `docs/pc-ahead.md` on lane3). **Every pixel is R9 or R16, so no new rule and no change to
+`gpu_soft`.** lane3's tree (`f14751f15`) did not have r9rule1 or gpuquad1 yet, so ahead1 measured the old interpolation.
+
+| capture | ahead1's stream, `gpu_soft` at `f14751f15` | the same stream, R9 rule only (`6a2c21329`) | the same stream, this tree | recaptured on this tree (same card) | this tree in Redux's quad order |
+|---|---|---|---|---|---|
+| Cardon | 53 | 0 | 0 | 0 | 0 |
+| Lake Jyun | 128 | 0 | 0 | 0 | 0 |
+| Clozer | 339 | 1 | 1 | 1 | 0 |
+| Main Gate | 471 | 0 | 0 | 0 | 0 |
+
+- **Method.** Each stream was replayed through `pc_gpusoft --play-scenes` built from `gpu_soft.c` at each revision, and the display area
+  was compared with Redux's GPU on the same words (ahead1's `b-*.png`). The before column reproduces ahead1's counts exactly.
+  The recapture reran ahead1's capture (`redux_gpucap.py` with the same card, presses and moment) with this tree's `pc_game`, and
+  Redux's GPU was run again on the new words.
+- **990 of the 991 px are R9.** The R9 rule alone removes them; the oversize rule (gpuquad1) changes none of these four.
+- **The last pixel is R16.** Clozer display (116,57) is covered only by quad 1043 (GP0 2Ch, vertices (116,313), (87,295), (121,316),
+  (95,301) after the offset). Its vertices 0 and 3 lie on the same side of the 1-2 diagonal, so the quad folds over itself, and
+  triangle 0,1,2 (a sliver, area 1.5 px) overlaps 1,2,3 at vertex 0. `gpu_soft` draws psx-spx's order (1,2,3 last), Redux draws
+  0,1,2 last. With the two `raster_tri` calls swapped (a scratch build), all four captures match. The pixel is acknowledged
+  (R16 is kept as psx-spx).
+- **Regressions** (this tree, renderer unchanged): `pc-vram: 104 scenes, 68 match, 36 acknowledged, 0 unexpected`;
+  `pc-frame: 13 moments, 8 match, 5 acknowledged, 0 unexpected`; the 88 stage and P9 captures 40 px on 15, all R16 (as gpuquad1).
+- So the renderer status above holds for these later stages too: the one rule that shows in game pictures is R16.
+
 ### What was applied (task pcfid r1; formerly "Proposals")
 
 User ruling of 2026-10-02 ("hybrid"): `gpu_soft` follows psx-spx; where psx-spx is silent it copies Redux's measured behaviour; where Redux

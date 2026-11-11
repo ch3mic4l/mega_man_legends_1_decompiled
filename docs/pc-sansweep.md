@@ -206,6 +206,26 @@ One cause (R14) is left as a proposed task. The other stops are K1 and K2 again.
     - If it is zero there too, this is a card artifact like K1/K2: the forged save is in an area the game loads no message data for.
       The PC may still want the 2 MB KSEG0 mirror for such reads, a `ps1_to_host` design question (`docs/pc-port.md`).
     - If Redux has the data, a PC loader path misses the area's message file. That is a real bug to trace from the area load.
+  - **Answer (m7-gpures2 item 0, 2026-11-11): a card artifact.** The w26a13, w26a12 and w26a0 cards were continued on Redux
+    (black box, `-interpreter -softgpu`, the Continue presses above, the jev probe's RAM watch every 100 passes) and on the PC (gdb at
+    pass 5,600):
+
+    | card | Redux, 0x80153000 at pass 5,600 | PC, same pass |
+    |---|---|---|
+    | stage 26 area 13 | no message data: the words `8410 8410 ...`, unchanged from pass 10 | all zero |
+    | stage 26 area 12 | the same as area 13 | all zero |
+    | stage 26 area 0 (control) | the message table `01D2 01EA 0256 030B ...`, from pass 5,200 | the same table |
+
+    Neither side loads message data for areas 12 and 13 from this card, so the empty data is a forged-card artifact like K1/K2.
+    The bytes left there differ: Redux keeps `8410` words that are there from its first samples at pass 10, before the game writes
+    anything. The one CPU store Redux logs there (write watch, passes 0-4,000) runs at pc 0x8004F858 before the game's first
+    frame, when that RAM still holds the BIOS shell's code. So it is most likely boot residue of the real BIOS, which the PC's BIOS
+    HLE does not reproduce (not proven). On Redux the parser therefore meets byte 0x84 at once and takes another path. The PC's
+    path to `Moji_draw_89_color` cannot happen on the PS1 with this card.
+  - **The 8 MB mirror (applied, m7-gpures2).** Independently of the card, `ps1_to_host` now maps the RAM mirrors through the first
+    8 MB (`docs/pc-port.md`, "Address translation"). The R14 read is `PS1_P(u8, slot->draw)[1]`, a host pointer stepped past
+    the image, not an address translated at 0x80200000, so the mirror alone does not change R14 (by reading the code; the run was not repeated). Changing
+    that game C to translate `slot->draw + 1` is left out: it is a MATCHING function, and the state cannot happen on the PS1 (above).
 - **K1, K2.** As in the first sweep. This build reports K1 as `ps1_to_host: address 0x87654321` and K2 as `pc_ps1_fn: R4`.
 
 ### Before and after
@@ -223,3 +243,61 @@ had master's R1 patch, applied temporarily so the stage 23 runs get past R1.
 
 As above, plus `--press-file presses/<run>.txt --frames 25400 --jev-step 100`. The generator is described in "Method". The cards and
 press scripts stay local or on the farm, and are never committed.
+
+## Story cards (m7-sanstory1)
+
+Task m7-sanstory1 r1 (lane swfix, 2026-11-11). The sanplay1 sweep started every stage from a forged **stage** card: chapter 0, no
+story flags, no items, so most of the story state never ran. This sweep plays the same way from lane3's **story cards**: the four story
+points m7-ahead1 used, each with the player placed at every area entry of its stage.
+
+**Summary.** All 48 runs reach the frame bound. They give one new distinct report (two sites), a UBSan array bound in st1a, fixed here
+byte-identically. No ASan report, no LeakSanitizer report, no hang, no assert, no `ps1_to_host` or `pc_ps1_fn` stop. The sanplay1
+reports R4-R13 and R16, fixed earlier on this branch, did not come back. m7-ahead2's later story points were not available yet.
+
+### Method
+
+- **Cards.** lane3's `tools/pc/story_card.py` (lane3 `7d8a02cd6`, read-only scratch worktree, removed afterwards) applied to
+  sanplay1's area cards: `--chapter N` only, no flags, as ahead1. The stage, area and point stay those of the area card
+  (`docs/pc-stagecards.md`). The area-0 cards are byte-identical to ahead1's four verified cards.
+
+  | story point | stage / chapter | areas | runs |
+  |---|---|---|---|
+  | Cardon | 14 / 3 | 0, 1, 2 | 6 |
+  | Lake Jyun | 13 / 4 | 0, 1, 4 | 6 |
+  | Clozer Sub-Gate | 10 / 6 | 0 | 2 |
+  | Main Gate | 26 / 8 | 0-16 | 34 |
+
+- **Program and input.** As sanplay1: the sanitizer `pc_game` of swfix `6c7e61a83`, built on the farm with UBSan recovering (scratch
+  copy only), the six Continue presses, then sanplay1's seeded press generator for passes 5,400 to 25,399. Seeds `1000 * s + n`,
+  s = 3, 4 (new seeds, not sanplay1's) and n = 1..24, the card's place in the list.
+- **Where it ran.** One 8-core farm job, 48 runs in 6 min 57 s.
+
+### Results
+
+| story point | runs | bound | health 0 | sub-screen | stage changed | reports |
+|---|---|---|---|---|---|---|
+| Cardon | 6 | 6 | 4 | 6 | 4 (one door to stage 12; three only after health 0) | - |
+| Lake Jyun | 6 | 6 | 0 | 6 | 3 (doors to stages 8 and 11) | - |
+| Clozer Sub-Gate | 2 | 2 | 0 | 2 | 2 (to stage 17) | - |
+| Main Gate | 34 | 34 | 17 | 34 | 18 (17 after health 0, one door to stage 18) | area 2, both seeds: S1 |
+
+In Main Gate areas 10 to 16 the play stays in states 3 and 4 (no fight, no door) in both seeds.
+
+### S1: UBSan index 11 out of bounds for `SVECTOR [11]` (fixed)
+
+- **Where.** st1a `func_80123260` ← `func_80123154` ← `func_80017210`, `src/ovl/st1a/text_8011C870.c` 3281 and 3282 (`6c7e61a83`): the
+  x and z reads of `PS1_P(StgRec, part->fF0)->f180[part->f0D]`. Main Gate area 2 at chapter 8, both seeds; seed 3 between passes
+  9,200 and 9,300, in a fight (health 16, lock-on fire). The chapter-0 card of the same area (sanplay1) never reached it.
+- **Cause.** The function steps one part of a multi-part object. The part's index f0D picks an 8-byte vector of the owner's table at
+  +0x180, and this owner kind has more parts than StgRec's `f180[11]` declares (the function's own comment has parts from 8 up). Part 11
+  reads +0x1D8, inside the same owner record: the PS1 reads the same bytes, so this is a C bound only, not a behaviour difference.
+- **Fix (`9a910db30`).** A view `StgPartOwner` (a 0x180-byte head and an open `SVECTOR vec[0]` table, the GNU form cc1 2.7.2
+  accepts) for the three reads of the owner's table. MATCH, `make check` byte-identical. A `u32 + 0x180` form flipped one `addu`.
+  StgRec's own `f180[11]` stays: per-kind record types are post-1.0 work.
+- **After.** A farm sanitizer build of `9a910db30` (UBSan recovering) ran all 48 runs again in one job (7 min 3 s): all reach the
+  bound with no report, and every run's state log (`--jev-log`, every 100 passes) is byte-identical to the run before the fix.
+
+### How to reproduce
+
+As sanplay1, with the story cards above and `--card1 <story card>`. The cards, press scripts and logs stay local or on the farm, and
+are never committed.
