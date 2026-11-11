@@ -16,6 +16,6 @@ int pc_user_paths(PcUserPaths *paths, char *err, size_t size);
 /* Creates the parent directories of a file, including missing HOME/XDG parents. */
 int pc_user_ensure_parent(const char *file, char *err, size_t size);
 /* A config disc path is absolute, or relative to the config's directory. */
-int pc_user_disc_path(const char *config, const char *value, char *out, size_t size);
+int pc_user_disc_path(const char *config, const char value[], char *out, size_t size);
 
 #endif

@@ -10,7 +10,7 @@
 #include <direct.h>
 #endif
 
-static int absolute(const char *path) {
+static int absolute(const char path[]) {
     if (path == NULL) {
         return 0;
     }
@@ -88,7 +88,7 @@ int pc_user_ensure_parent(const char *file, char *err, size_t size) {
     return 0;
 }
 
-int pc_user_disc_path(const char *config, const char *value, char *out, size_t size) {
+int pc_user_disc_path(const char *config, const char value[], char *out, size_t size) {
     const char *slash = strrchr(config, '/');
     int n;
 

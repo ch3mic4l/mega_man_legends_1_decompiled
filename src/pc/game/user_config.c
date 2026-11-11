@@ -37,7 +37,7 @@ static void warning(const char *path, unsigned line, const char *key) {
     fprintf(stderr, "pc_game: config %s:%u: invalid %s; using default\n", path, line, key);
 }
 
-static int number(const char *value, int low, int high, int fallback) {
+static int number(const char value[], int low, int high, int fallback) {
     char *end;
     long n;
 
@@ -87,7 +87,7 @@ int pc_user_config_parse(FILE *file, const char *path, PcUserConfig *config) {
         if (*key == '[') {
             if (strcmp(key, "[game]") == 0 || strcmp(key, "[keyboard]") == 0 || strcmp(key, "[gamepad]") == 0) {
                 key[strlen(key) - 1] = 0;
-                snprintf(section, sizeof(section), "%s", key + 1);
+                snprintf(section, sizeof(section), "%s", key + 1); /* PS1-layout: native INI line buffer; skip its opening '['. */
             } else {
                 strcpy(section, "unknown");
                 warning(path, lineno, "section");
@@ -100,7 +100,7 @@ int pc_user_config_parse(FILE *file, const char *path, PcUserConfig *config) {
             continue;
         }
         *eq = 0;
-        value = trim(eq + 1);
+        value = trim(eq + 1); /* PS1-layout: native INI line buffer; the value starts after '='. */
         key = trim(key);
         if (strcmp(section, "game") == 0) {
             if (strcmp(key, "disc") == 0) {
@@ -123,7 +123,8 @@ int pc_user_config_parse(FILE *file, const char *path, PcUserConfig *config) {
         } else if (strcmp(section, "keyboard") == 0 || strcmp(section, "gamepad") == 0) {
             char (*bindings)[PC_USER_BINDING_MAX] = strcmp(section, "keyboard") == 0 ? config->keyboard : config->gamepad;
             for (j = 0; j < PC_USER_BUTTONS && strcmp(key, buttons[j]) != 0; j++) {}
-            valid = j < PC_USER_BUTTONS && value[0] != 0 && strlen(value) < PC_USER_BINDING_MAX;
+            size_t length = strlen(value);
+            valid = j < PC_USER_BUTTONS && length != 0 && length < PC_USER_BINDING_MAX;
             if (j < PC_USER_BUTTONS) {
                 snprintf(bindings[j], PC_USER_BINDING_MAX, "%s", valid ? value : "");
             }
