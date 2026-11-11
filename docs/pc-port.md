@@ -2789,7 +2789,7 @@ the tables above):
 | Clozer walk input edges 8000-8200 (Redux 3) | 2 (8150 a pass early) | **3** |
 | A4 Clozer, Redux's script on the PC, every state line from 5300 (662) | x/z/yaw split from 8156 (813/9868/292 against 786/9894/220), `rand_calls` from 5354 | **662 of 662 equal** outside `rand_calls`; `rand_calls` from 5354 (the vblank period above) |
 | A4 Cardon / Lake | 802/802, 974/974 equal | the same |
-| CD finishes, cdlag2's 1,227-press script | 1-24 equal | 1-23 equal; **24 a pass early** (6136 against 6137; below) |
+| CD finishes, cdlag2's 1,227-press script | 1-24 equal | 1-23 equal; **24 a pass early** (6136 against 6137: the 150-tick vblank, below) |
 | strict cross-check, every pass 4100-4400 and the sampled even passes 4400-6480 | SAME | SAME (finish 24 shows only at the unsampled pass 6137); first sampled difference 6482, as before |
 | P4, the fight's same-moment range | to pass 6480 | the same (no long fight pass on either side) |
 | save seals (both saves against Redux's cards) | byte-identical | byte-identical |
@@ -2798,16 +2798,18 @@ the tables above):
 | `ramhash_run.py --cd-timing cpu` | PASS 6 of 6 | PASS 6 of 6 |
 | switch off: `make pc-ramhash` / `make pc-frame` / `make pc-vram` | 6 of 6 / 13, 6, 7, 0 / 98, 44, 54, 0 | unchanged |
 
-**Finish 24, a sub-tick edge.** The read is issued in pass 6097 (`CdControlB` 6) and the last sector's callback issues `Pause` (`CdControl` 9) 11,403.7 ticks
-later on Redux, 11,402 on the PC; the finish is seen in the pass after the one in which `Pause` is issued. On Redux the `Pause` comes 1.3 ticks after the
-top of 6136 (in its vsync wait; the pass before ran 6.1 ticks from `Cd_supervise` to its end), so the finish falls in 6137. On the PC it comes 2 ticks
-after `Cd_supervise` of 6135, and whether the top of 6136 comes first is decided by the carried fraction of the charges after `Cd_supervise` (the byte
-copies): cdlag4's top came first, this model's does not, so the finish falls in 6136. Neither PC model has a margin there; the PC charges nothing for
-the pass outside the threads (on Redux about 2.7 ticks from the wake to `func_80012C80`: `VSync`, `DrawOTag`, `Pads_update`, `ClearOTagR`; 6-10 ticks
-from `func_80012C80`'s return to the loop end) and runs the 150-tick vblank (1.7 ticks over this read). **Next step** (sized, not landed): charge the
-pass's non-thread time at the existing `PC_HOOK(frame)` / `PC_HOOK(cpu_threads)` sites (two Redux-measured constants, or a per-pass fit of the tail on
-its primitive count) and re-measure this table; M, about a day. Together with the vblank-period decision above it would give the PC the same
-geometry as Redux around such edges (here a 1.3-tick margin); the deadline's latency (the 61 / 10 above) would remain.
+**Finish 24: the vblank period** (inphase2 review fix; scratch Redux Lua and gdb on `pc_game` at the main-loop points above, nothing kept). The read is
+issued in pass 6097 (`CdControlB` 6) and the last sector's callback issues `Pause` (`CdControl` 9); the finish is seen in the pass after the one in which
+`Pause` is issued. On Redux (ticks from each pass's wake) the read goes out 5.4 after the wake of 6097, `Pause` comes 11,403.7 later, the 76 vblanks to the
+wake of 6135 take 11,398.4 (149.978 each), so `Pause` falls 10.7 after that wake, while pass 6135 ends 9.5 after it: a margin of 1.2 ticks, and the finish
+falls in 6137. The margin is smaller than the vblank period's drift over the same 76 vblanks (0.022 x 76 = 1.67 ticks): with every Redux span kept and a
+150-tick vblank, `Pause` would fall 0.47 ticks before the top of 6136 and the finish in 6136. So under the 150-tick vblank the PC's finish 24 is in 6136
+whenever its other spans are right; cdlag4's 6137 came from spans that were short on both sides of the edge and cancelled (PC, from the wake: the read
+2.0 after it, `Pause` 11,402 later, 11,400 to the wake of 6135, so `Pause` 4.0 after that wake, and pass 6135 ends 5.0 after it; the side that wins
+depends on the carried fraction of the charges, which the RTPT charge of earlier passes changed). A scratch build (reverted) with Redux's
+149.978-tick vblank under the switch and the RTPT charge kept puts finish 24 in 6137 with a PC margin of 2.0 ticks and leaves finishes 1-23
+unchanged. Charging the pass's time outside the threads (inphase2's sized next step) would not help: the 6-tick tail after `Cd_supervise` makes the
+margin smaller, not larger. The row waits for the vblank-period decision ("Clozer's finish 11" above); nothing is landed for it.
 
 Tests: `tests/test_redux_ramhash.py` (the Lua hash against Python, the log, the runner with Redux mocked, output confinement, the
 determinism failure, the line mode: the lines log, `--no-lines`, run-to-run line differences; hard-linked outputs, the all-or-nothing writer under write/fsync/rename failures,
