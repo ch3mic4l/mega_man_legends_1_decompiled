@@ -24,7 +24,8 @@ void func_80047318(u8 *rec) {
  * advances state and emits the distance-gated sound when appropriate. */
 #ifdef NON_MATCHING
 #include "stgpos.h"
-/* FUNCTIONAL: initializes the scale effect or its special spray variant.
+/* FUNCTIONAL: initializes the scale effect or its special spray variant. 39 differing lines (score 2210), 804 / 848 B: gcc
+ * cross-jumps the identical tails of cases 4/5/6 and of the 0x80 arm, which the original keeps apart (docs/hard-m7-cgen1g.md).
  * Equivalence test: src/pc/functest/func_80047354.c. */
 void func_80047C84(u8 *rec);
 void StgFx_spray(void *pos, u32 count, u32 odds, u32 row);
@@ -38,7 +39,7 @@ extern s16 D_800B51C4[];
 /* PS1-layout: 0x48-byte effect records, state bytes +0..C, matrix +18,
  * position +38, scale +3E, colour +40 and velocity halfwords +44/+46. */
 void func_80047354(u8 *rec) {
-    s32 mode, entry, spawn;
+    s32 mode, entry;
     /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
     if (rec[3] == 0xFF) {
         /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
@@ -56,83 +57,95 @@ void func_80047354(u8 *rec) {
     else rec[0xC] = 1;
     rec[0] |= 2;
     mode = rec[3] & 15;
-    switch (mode) {
-    case 1:
-        *(s16 *)(rec + 0x44) = 55; /* PS1-layout: effect velocity halfword +0x44. */
-        *(s16 *)(rec + 0x46) = -5; /* PS1-layout: effect acceleration halfword +0x46. */
-        *(u32 *)(rec + 0x40) = 0x02808080; /* PS1-layout: effect color word +0x40. */
-        break;
-    case 2:
-        *(s16 *)(rec + 0x44) = 70; /* PS1-layout: effect velocity halfword +0x44. */
-        *(s16 *)(rec + 0x46) = -5; /* PS1-layout: effect acceleration halfword +0x46. */
-        *(u32 *)(rec + 0x40) = 0x02808080; /* PS1-layout: effect color word +0x40. */
-        break;
-    case 4:
-        *(s16 *)(rec + 0x44) = 140; /* PS1-layout: effect velocity halfword +0x44. */
-        *(s16 *)(rec + 0x46) = -5; /* PS1-layout: effect acceleration halfword +0x46. */
-        *(u32 *)(rec + 0x40) = 0x02808080; /* PS1-layout: effect color word +0x40. */
-        break;
-    case 5:
-        *(s16 *)(rec + 0x44) = 174; /* PS1-layout: effect velocity halfword +0x44. */
-        *(s16 *)(rec + 0x46) = -6; /* PS1-layout: effect acceleration halfword +0x46. */
-        *(u32 *)(rec + 0x40) = 0x02808080; /* PS1-layout: effect color word +0x40. */
-        break;
-    case 6:
-        *(s16 *)(rec + 0x44) = 280; /* PS1-layout: effect velocity halfword +0x44. */
-        *(s16 *)(rec + 0x46) = 0; /* PS1-layout: effect acceleration halfword +0x46. */
-        *(u32 *)(rec + 0x40) = 0x02808080; /* PS1-layout: effect color word +0x40. */
-        break;
-    default:
-        *(s16 *)(rec + 0x44) = 55; /* PS1-layout: effect velocity halfword +0x44. */
-        *(s16 *)(rec + 0x46) = -5; /* PS1-layout: effect acceleration halfword +0x46. */
-        *(u32 *)(rec + 0x40) = 0x02808080; /* PS1-layout: effect color word +0x40. */
-        break;
+    {
+        s16 *vel = (s16 *)(rec + 0x44); /* PS1-layout: effect velocity halfword +0x44, acceleration +0x46. */
+        switch (mode) {
+        case 0:
+        default:
+            vel[0] = 55;
+            vel[1] = -5;
+            *(u32 *)(rec + 0x40) = 0x02808080; /* PS1-layout: effect color word +0x40. */
+            break;
+        case 1:
+            vel[0] = 55;
+            vel[1] = -5;
+            *(u32 *)(rec + 0x40) = 0x02808080; /* PS1-layout: effect color word +0x40. */
+            break;
+        case 2:
+            vel[0] = 70;
+            vel[1] = -5;
+            *(u32 *)(rec + 0x40) = 0x02808080; /* PS1-layout: effect color word +0x40. */
+            break;
+        case 4:
+            vel[0] = 140;
+            vel[1] = -5;
+            *(u32 *)(rec + 0x40) = 0x02808080; /* PS1-layout: effect color word +0x40. */
+            break;
+        case 5:
+            vel[0] = 174;
+            vel[1] = -6;
+            *(u32 *)(rec + 0x40) = 0x02808080; /* PS1-layout: effect color word +0x40. */
+            break;
+        case 6:
+            vel[0] = 280;
+            vel[1] = 0;
+            *(u32 *)(rec + 0x40) = 0x02808080; /* PS1-layout: effect color word +0x40. */
+            break;
+        }
     }
     rec[0xA] = 0;
     *(s16 *)(rec + 0x3E) = 0;
-    ((u32 *)(rec + 0x18))[0] = 0; /* PS1-layout: effect matrix word +0x18. */
-    ((u32 *)(rec + 0x18))[1] = 0; /* PS1-layout: effect matrix word +0x1c. */
-    ((u32 *)(rec + 0x18))[2] = 0; /* PS1-layout: effect matrix word +0x20. */
-    ((u32 *)(rec + 0x18))[3] = 0; /* PS1-layout: effect matrix word +0x24. */
-    ((u32 *)(rec + 0x18))[4] = 0; /* PS1-layout: effect matrix word +0x28. */
-    ((u32 *)(rec + 0x18))[5] = 0; /* PS1-layout: effect matrix word +0x2c. */
-    ((u32 *)(rec + 0x18))[6] = 0; /* PS1-layout: effect matrix word +0x30. */
-    ((u32 *)(rec + 0x18))[7] = 0; /* PS1-layout: effect matrix word +0x34. */
-    spawn = (rec[3] & 0xA0) == 0x20;
-    if (rec[3] & 0x80) entry = 0;
-    else if (rec[3] & 0x20) entry = 2;
-    else if (mode >= 4 && mode <= 6) entry = mode;
-    else {
-        /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
-        s32 height = func_8004920C((s16 *)(rec + 0x38));
-        entry = (s32)((u32)height - (u32)*(s16 *)(rec + 0x3A)) < 30 ? 0 : 1;
-    }
-    func_8002F9C4(rec, (u8 *)&entry);
-    if (spawn) {
+    /* PS1-layout: the matrix at +0x18 set to the identity as words, then its diagonal set to the scale (+0x3E, just cleared). */
+    ((u32 *)(rec + 0x18))[0] = 0x1000;
+    ((u32 *)(rec + 0x18))[1] = 0;
+    ((u32 *)(rec + 0x18))[2] = 0x1000;
+    ((u32 *)(rec + 0x18))[3] = 0;
+    ((u32 *)(rec + 0x18))[4] = 0x1000;
+    ((u32 *)(rec + 0x18))[5] = 0;
+    ((u32 *)(rec + 0x18))[6] = 0;
+    ((u32 *)(rec + 0x18))[7] = 0;
+    *(s16 *)(rec + 0x18) = *(s16 *)(rec + 0x20) = *(s16 *)(rec + 0x28) = 0;
+    if (rec[3] & 0x80) {
+        entry = 0;
+        func_8002F9C4(rec, (u8 *)&entry);
+    } else if (rec[3] & 0x20) {
+        entry = 2;
+        func_8002F9C4(rec, (u8 *)&entry);
         func_800398E0(30);
         {
             u8 *child = func_80031618();
             if (child != 0) {
-                u32 position[2];
-                /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
                 child[0] = 5; child[2] = 0x80; child[3] = 5;
-                /* Load both words before either store, including overlapping records. */
-                memcpy(position, rec + 0x38, 8);
-                memcpy(child + 0x38, position, 8);
+                *(StgPos *)(child + 0x38) = *(StgPos *)(rec + 0x38); /* PS1-layout: position +0x38 */
             }
         }
         {
             u8 *child = func_80031618();
             if (child != 0) {
-                u32 position[2];
-                /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
                 child[0] = 5; child[2] = 0x80; child[3] = 6;
-                /* Load both words before either store, including overlapping records. */
-                memcpy(position, rec + 0x38, 8);
-                memcpy(child + 0x38, position, 8);
+                *(StgPos *)(child + 0x38) = *(StgPos *)(rec + 0x38); /* PS1-layout: position +0x38 */
             }
         }
-
+    } else {
+        switch (rec[3] & 15) {
+        case 4:
+            entry = 4;
+            break;
+        case 5:
+            entry = 5;
+            break;
+        case 6:
+            entry = 6;
+            break;
+        default:
+            /* PS1-layout: position +0x38, y +0x3A; modular difference as on the PS1 (no signed overflow). */
+            if ((s32)((u32)func_8004920C((s16 *)(rec + 0x38)) - (u32)*(s16 *)(rec + 0x3A)) < 30)
+                entry = 0;
+            else
+                entry = 1;
+            break;
+        }
+        func_8002F9C4(rec, (u8 *)&entry);
     }
     /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
     rec[0xB] = 0;
