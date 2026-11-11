@@ -879,12 +879,12 @@ void func_8010E0B0(StgRec *rec) {
     func_8002F9C4((u8 *)rec, NULL);
     func_800322A8((u8 *)rec, 0, 0);
     func_8010E594((s32)PS1_A(rec), (void *)sub, 0);
-    rec->pad109[2] = 0; /* +0x10B */
-    rec->pad115[2] = 0; /* +0x117 */
-    *(s8 *)&rec->pad115[0x2E] = -1; /* +0x143 */
-    *(s8 *)&rec->pad115[0x32] = -1; /* +0x147 */
-    *(s8 *)&rec->pad115[0x36] = -1; /* +0x14B */
-    *(s8 *)&rec->pad115[0x3A] = -1; /* +0x14F */
+    rec->f10B = 0;
+    rec->f117 = 0;
+    rec->f143 = -1;
+    rec->f147 = -1;
+    rec->f14B = -1;
+    rec->f14F = -1;
     rec->state = 0;
     rec->f0D++;
 }

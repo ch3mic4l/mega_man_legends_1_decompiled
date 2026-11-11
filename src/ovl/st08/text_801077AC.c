@@ -1399,8 +1399,8 @@ void func_8010974C(StgRec *r) {
     r->f56 = (ST06_ENT(r)[3] & 0x30) << 6;
     r->f58 = 0;
     dir = (u32)(ST06_ENT(r)[3] & 0x30) >> 4;
-    r->padD8[1] = dir;
-    r->padD8[0] = dir;
+    r->fD9 = dir;
+    r->fD8 = dir;
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     *(Bytes8 *)((u8 *)r + 0x2C) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
     *(Bytes8 *)((u8 *)r + 0x5C) = *(Bytes8 *)((u8 *)r + 0x54); /* PS1-layout */
@@ -1529,10 +1529,10 @@ void func_80109BF8(StgRec *rec, u32 unused) {
         rec->fDE = rec->fDE - 0x400;
         if (PS1_P(u8, rec->fCC)[rec->fDA * 8 + 2] & 0x10) {
             side = -1;
-            rec->f56 = ((rec->padD8[0] << 10) + 0xC00) & 0xFFF;
+            rec->f56 = ((rec->fD8 << 10) + 0xC00) & 0xFFF;
         } else {
             side = 1;
-            rec->f56 = ((rec->padD8[0] << 10) + 0x400) & 0xFFF;
+            rec->f56 = ((rec->fD8 << 10) + 0x400) & 0xFFF;
         }
         rec->pos.x = cell->f16;
         rec->pos.z = cell->f18;
@@ -1635,13 +1635,13 @@ void func_80109FBC(StgRec *rec) {
     sinv = rsin(rec->fDE) * 8192;
     rec->f1C = sub->f16 * 65536; /* PS1-layout */
     rec->f24 = sub->f18 * 65536; /* PS1-layout */
-    if (rec->padD8[0] == 0) {
+    if (rec->fD8 == 0) {
         rec->f24 -= sinv;
         rec->f1C += sign * cosv;
-    } else if (rec->padD8[0] == 1) {
+    } else if (rec->fD8 == 1) {
         rec->f1C -= sinv;
         rec->f24 -= sign * cosv;
-    } else if (rec->padD8[0] == 2) {
+    } else if (rec->fD8 == 2) {
         rec->f24 += sinv;
         rec->f1C -= sign * cosv;
     } else {
