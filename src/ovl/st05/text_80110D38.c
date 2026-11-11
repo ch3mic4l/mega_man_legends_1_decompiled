@@ -914,6 +914,8 @@ void func_80111898(ObjHdr *h) {
 
 extern u32 D_801313BC[];
 extern s32 D_80138024;
+/* Sets up the near-object record, its motion state and its companion.
+ * The actor kind and D_801313BC table meaning are unknown, so offset names stay. */
 /* Entry 0 of the mode table D_80131380 (func_80111898 calls it while the mode byte +8 is 0): the set-up of a stage object with the sub-record at +0x328. The sub-record's flags get
  * 0xB2 (and 0x200 when bit 6 of the kind byte +3 is set), the kind is cut to its low five bits, the heading +0x56 comes from the low three bits of byte +0xC, the near-object entry of
  * the id in byte +0xD (func_80036294) is linked at sub-record +0x34 and func_80036478 takes the sub-record at +0x24 with the byte +0xF of the type's table entry (D_80098844 by the
@@ -922,8 +924,8 @@ extern s32 D_80138024;
  * lowered by 0x180, its rotation copied from +0x54) and linked at sub-record +0x44; with none free the set-up ends there. */
 void func_80111CEC(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
-    u8 *comp;
-    u8 *ent;
+    u8 *companion;
+    u8 *entry;
     s32 ground;
     u32 kind;
 
@@ -949,9 +951,10 @@ void func_80111CEC(StgRec *obj) {
     sub->f14 = 0;
     sub->f18 = 0;
     sub->flags |= 0xB2;
-    ent = func_80036294(obj->f0D);
-    sub->f34 = PS1_A(ent);
-    func_80036478((u8 *)sub + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[ent[2]])[0xF], -0x60);
+    entry = func_80036294(obj->f0D);
+    sub->f34 = PS1_A(entry);
+    /* PS1-layout: chase record at sub+0x24 occupies 0x10 bytes through +0x33. */
+    func_80036478((u8 *)sub + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[entry[2]])[0xF], -0x60);
     sub->f3C = PS1_A(&sub->f40[0]);
     sub->f40[0] = 0;
     sub->f40[1] = 0;
@@ -988,10 +991,10 @@ void func_80111CEC(StgRec *obj) {
     }
     func_800322A8((u8 *)obj, 0, 0);
     obj->f15E = 0x4210;
-    comp = func_80031418();
-    sub->f44 = PS1_A(comp);
-    if (comp != 0) {
-        *comp = 1;
+    companion = func_80031418();
+    sub->f44 = PS1_A(companion);
+    if (companion != 0) {
+        *companion = 1;
         PS1_P(StgRec, sub->f44)->f02 = 0;
         PS1_P(StgRec, sub->f44)->f03 = 0x40;
         STG_SET_BYTE_QUAD(PS1_P(StgRec, sub->f44)->f08, PS1_P(StgRec, sub->f44)->f09, PS1_P(StgRec, sub->f44)->state, PS1_P(StgRec, sub->f44)->f0B, 0, 0, 0, 0);
