@@ -165,53 +165,111 @@ voices decide: the jingle's notes are not cell-for-cell the same moment in the t
 
 ## Wet audio: what R4's comparison runs
 
-R4 is the user's recording (`docs/sound-d9-plan.md`, R4 row). Prepare a full state once with the `$P` route from
-`docs/pc-port.md`, "Game-over jingle", headless with the instrumented interpreter:
+R4 is three separate user recordings (`docs/sound-d9-plan.md`, R4 row): **R4a jingle (S20, state 14,580)**,
+**R4b door XA (S22)** and **R4c stage BGM (S23)**. Full states and audio stay under `build/`, never in git.
+The prepared states live in `/home/chris/MML1-lane3/build/pc/r4-state/`. Run the commands from that checkout, or prepare
+states in the checkout you use. Set `$P` to the presses in `docs/pc-port.md`, "Game-over jingle" (the full route, including
+both initial START presses). Each preparation uses the instrumented interpreter with the SCPH-7001 BIOS; playback uses the
+existing Redux binary, without rebuilding it.
 
-```
+For each part, start the recorder **first**, in one terminal, with the G935 sink at 100 % and other audio quiet. Run its playback
+command in a second terminal. Stop the recorder with Ctrl-C after playback closes. Record all three parts; the jingle alone
+cannot supply S22 or S23. Never use `--unlimited` for recording.
+
+### R4a jingle (S20, state 14,580)
+
+Prepare once (already captured by lane3, 21,161,385 bytes):
+
+```sh
 .venv/bin/python tools/pc/redux_libsnd.py $P --until-pass 7600 --timeout 1500 \
     --out build/pc/r4-state/capture --log build/pc/r4-state/capture-redux.log \
     --save-state 14580 build/pc/r4-state/pre-jingle.state
 ```
 
-The 2026-11-11 lane3 capture passed in 282 s with **SCPH-7001 (US) (502224b6)**, Redux's printed BIOS identity
-(`Scph7001.bin`). Its state is 21,161,385 bytes at the vsync opening frame 14,580: 309 frames (5.15 game seconds) before
-`SsSepOpen(0x8013B000, 4, 1)` at 14,889. The state, logs and audio are game data under `build/`, never committed. The prepared
-state currently lives in `/home/chris/MML1-lane3/build/pc/r4-state/`; run the commands below from that checkout, or prepare it in
-the checkout you use.
+This is 309 frames / 5.15 game seconds before `SsSepOpen` at 14,889. Record **20 game seconds**, including the jingle's tail:
 
-Record the monitor of the user's G935 sink at 100 %, with other audio quiet. In one terminal, start the recorder first:
-
-```
-PULSE_SERVER=unix:/run/user/1000/pulse/native parec -d alsa_output.usb-Logitech_G935_Gaming_Headset-00.analog-stereo.monitor --file-format=wav --rate=44100 --channels=2 --format=s16le build/pc/r4-redux.wav
+```sh
+PULSE_SERVER=unix:/run/user/1000/pulse/native parec -d alsa_output.usb-Logitech_G935_Gaming_Headset-00.analog-stereo.monitor --file-format=wav --rate=44100 --channels=2 --format=s16le build/pc/r4a-jingle.wav
 ```
 
-In a second terminal in the same checkout, load and play windowed:
-
-```
+```sh
 PULSE_SERVER=unix:/run/user/1000/pulse/native .venv/bin/python tools/pc/r4_play.py -bios bin/pcsx-redux/Scph7001.bin
 ```
 
-The helper passes Redux **`-dynarec -no-debugger -softgpu -bios <absolute path to bin/pcsx-redux/Scph7001.bin>`** and loads the
-raw state with `PCSX.loadSaveState(Support.File.open(...))` on the first running vsync. Loading directly during startup failed;
-deferring until that vsync passed. It uses private settings and scratch cards under `build/`, sets unity volume, stereo and
-real-time audio pacing, and closes after 1,200 vsyncs (20 game seconds). Stop the recorder with Ctrl-C after the window closes.
-The explicit BIOS overrides the user's global OpenBIOS preference. **Do not open Configuration > Emulation:** this Redux build
-aborts in ImGui (`src/gui/gui.cc:2278`, BIOS text box lacks room for its NUL).
+The r1 filename `build/pc/r4-redux.wav` means **R4a only** and remains accepted by `wet_compare.py --redux`; the new name
+makes its role explicit. The default state and playback command remain compatible with r1.
 
-Headless `r4_play.py --headless --unlimited` passed in **1.203 wall seconds for 20.000 game seconds** (16.6× real time,
-including startup/shutdown), dynarec without debugger. The passive vsync log sampled the jingle's SPU key-on mask `0x000007`
-at playback frame 320, then reached game-over state 9/6 at frame 814 and finished at 1,200 without a crash. Real-time pacing
-also passed, 20.738 wall seconds for the same interval. Logs: `build/pc/r4-state/playback-final-dynarec.log` and
-`playback-paced.log`. The local save-state fix described in `docs/emulator.md` avoids
-[Redux #2175](https://github.com/grumpycoders/pcsx-redux/issues/2175); upstream closed that issue on 2026-10-05 via #2218.
-This verifies playback and headroom; the user's monitored WAV and R4's wet-audio verdict are still pending. `--interpreter`
-is available as a fallback; never use `--unlimited` for the recording.
+### R4b door XA (S22)
 
-Compare the recording:
+Prepare at opening frame **9,850**, after New Game's confirmation and before the streamed door scene:
+
+```sh
+.venv/bin/python tools/pc/redux_libsnd.py $P --until-pass 7600 --timeout 1500 \
+    --out build/pc/r4-state/capture-door-xa --log build/pc/r4-state/capture-door-xa-redux.log \
+    --save-state 9850 build/pc/r4-state/pre-door-xa.state
+```
+
+The captured state is 21,158,454 bytes. Playback supplies no pad input and leaves the door scene unskipped. Headless playback
+first samples decoded XA at +240 vsyncs (4 game seconds). Record **50 game seconds** for the lead-in, XA and door scene:
+
+```sh
+PULSE_SERVER=unix:/run/user/1000/pulse/native parec -d alsa_output.usb-Logitech_G935_Gaming_Headset-00.analog-stereo.monitor --file-format=wav --rate=44100 --channels=2 --format=s16le build/pc/r4b-door-xa.wav
+```
+
+```sh
+PULSE_SERVER=unix:/run/user/1000/pulse/native .venv/bin/python tools/pc/r4_play.py --part door-xa --state build/pc/r4-state/pre-door-xa.state --frames 3000 -bios bin/pcsx-redux/Scph7001.bin --log build/pc/r4-state/playback-door-xa.log
+```
+
+R4b is **to be compared by S22** for the XA start, CD volume and `CdMix` level. The headless verification samples advancing
+XA sector positions with positive decoder frequency/sample count and logs the CD input volumes and four mixer coefficients.
+These snapshots restart the SPU thread, so they are headless-only; the windowed recording path takes none. The 60-vsync sampling
+is playback evidence, not S22's sector-resolution start-time comparison. No dedicated R4b WAV comparison tool exists yet.
+
+### R4c stage BGM (S23)
+
+Prepare at opening frame **10,350**, after `$P` skips the door scene with START at pass 4,400, before the first stage's BGM:
+
+```sh
+.venv/bin/python tools/pc/redux_libsnd.py $P --until-pass 7600 --timeout 1500 \
+    --out build/pc/r4-state/capture-bgm --log build/pc/r4-state/capture-bgm-redux.log \
+    --save-state 10350 build/pc/r4-state/pre-bgm.state
+```
+
+The captured state is 21,158,439 bytes. The first stage is st00. Its `SsSepOpen`/`SsSepPlay` is at frame 10,499, 149 frames / 2.48 game seconds after
+this state. Playback supplies no pad input, leaving the player standing. Record **90 game seconds** to include the first score
+rewind (about 74 s after the music starts) and several seconds afterward:
+
+```sh
+PULSE_SERVER=unix:/run/user/1000/pulse/native parec -d alsa_output.usb-Logitech_G935_Gaming_Headset-00.analog-stereo.monitor --file-format=wav --rate=44100 --channels=2 --format=s16le build/pc/r4c-bgm.wav
+```
+
+```sh
+PULSE_SERVER=unix:/run/user/1000/pulse/native .venv/bin/python tools/pc/r4_play.py --part bgm --state build/pc/r4-state/pre-bgm.state --frames 5400 -bios bin/pcsx-redux/Scph7001.bin --log build/pc/r4-state/playback-bgm.log
+```
+
+R4c is **to be compared by S23**, beside `build/pc/listen/stage1-bgm.wav` (`docs/pc-port.md`, "Listening list (D9 S23)").
+`libsnd_bgm.py` checks R5's event trace for S21; it does not compare R4c's monitored WAV. The 90-second playback verifies key-ons
+and reaches past the expected first loop; its passive key-on samples alone do not prove an exact rewind tick.
+
+### Playback verification and the user's window
+
+The helper uses `-dynarec -no-debugger -softgpu -bios <absolute path>` and loads the full state on the first running vsync.
+It uses private settings and scratch cards, unity stereo output and real-time pacing. The explicit BIOS overrides the user's
+OpenBIOS preference. **Do not open Configuration > Emulation:** this build aborts in ImGui (`src/gui/gui.cc:2278`, BIOS text
+box lacks room for its NUL). Relative BIOS, state and log paths resolve against the repository root.
+
+**windowed mode not exercised by the lane; headless paced run passed**. The user will exercise the recording window.
+R4a's headless unlimited run passed in 1.203 wall seconds for 20.000 game seconds; its paced run passed in 20.738 s. It sampled
+the jingle key-on at playback frame 320 and reached state 9/6 at 814. R4b's paced run passed in 50.737 wall seconds for 50 game
+seconds, with advancing decoded XA at +240/+300 vsyncs. R4c's paced run passed in 90.689 wall seconds for 90 game seconds,
+sampling a changed score key-on mask `0x000003` at playback frame 177. Capture and playback details are in the lane's
+`.team/m7-r4state1-r2-report.md`, with logs under `build/pc/r4-state/`. All use SCPH-7001 (US), printed identity 502224b6.
+`--interpreter` remains available as a fallback. The monitored WAVs and the S20/S22 comparisons and S23 listening remain pending.
+
+Compare **R4a** for S20:
 
 ```
-.venv/bin/python tools/pc/wet_compare.py --redux build/pc/r4-redux.wav --native build/pc/s20-reverb.wav --start 228.0 --end 238.0
+.venv/bin/python tools/pc/wet_compare.py --redux build/pc/r4a-jingle.wav --native build/pc/s20-reverb.wav --start 228.0 --end 238.0
 ```
 
 `build/pc/s20-reverb.wav` is the first command of the previous section; 228.0..238.0 s is the jingle (vblank 13,679 = 227.98 s at 735
@@ -266,7 +324,7 @@ Scheduled by the orchestrator, not run by a lane. Input script: the `$P` presses
    (`docs/sound-d9-study.md`, "Bank RAM and SPU RAM"), at a few vblanks inside the jingle, against `pc_game`'s work area at the
    same vblanks; written under `build/` only. Compare 7E0C0h..7FFFEh modulo the buffer rotation.
 3. **Wet audio** (the pass criterion). **R4; the comparison is ready ("Wet audio: what R4's comparison runs").** No tool in the repo records Redux's audio. Either run Redux with its window and record
-   the monitor of its audio output (`parec`/`pw-record`, real time, about 4 minutes from boot to the end of the jingle), or add
-   a capture to the probe if Redux's Lua API offers one (not checked). Compare against `gover-reverb.wav` after aligning on the
+   the monitor of its audio output (`parec`/`pw-record`) using **R4a's 20-second state procedure above**. R4b (50 s) and
+   R4c (90 s) separately supply S22/S23. Alternatively add a capture if Redux's Lua API offers one (not checked). Compare against `gover-reverb.wav` after aligning on the
    first key on: RMS per 100 ms window within 1 dB over the jingle and its tail, and the long-term spectrum within 3 dB per
    third-octave band from 100 Hz to 10 kHz. **Those tolerances are ruled (user, 2026-11-10): they are S20's pass line.**
