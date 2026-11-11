@@ -493,7 +493,6 @@ void functest_st0a_Stg_step_angle_away(void);
 void functest_st0a_func_8010CB1C(void);
 void functest_st0a_Stg_timed_retreat_step(void);
 void functest_st0a_func_8010B444(void);
-void functest_st0a_func_8010BECC(void);
 void functest_st0a_func_801056F0(void);
 void functest_st0a_func_801029CC(void);
 void functest_st0a_Stg_entry_setup(void);
