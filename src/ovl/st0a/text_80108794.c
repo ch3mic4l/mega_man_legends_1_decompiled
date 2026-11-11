@@ -1616,7 +1616,7 @@ void func_8010B0A8(StgRec *r) {
             fx->f20 = r->f180[3].vz;
         }
     }
-    sub[0x66] = 0x46; /* PS1-layout */
+    r->f36E = 0x46;
     sub[0x65]--; /* PS1-layout */
     r->f09 = 2;
 }
@@ -1626,8 +1626,8 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B0A8);
 
 
 
-/* State handler: while any bit of mask 0x14 of f36A is set and the byte at 0x36E is below 0x3C, f320.vy is turned towards the player (func_80031BEC, step 0x10)
- * and func_8010B548 is called. Then the counter at 0x36E counts down; at 0 f09 becomes 1 if the byte at 0x36D is not 0, else 0x36D = 3, 0x36C = 0x3C and f09 = 0. */
+/* State handler: while any bit of mask 0x14 of f36A is set and f36E is below 0x3C, f320.vy is turned towards the player (func_80031BEC, step 0x10)
+ * and func_8010B548 is called. Then the countdown f36E counts down by one; at 0 f09 becomes 1 if the byte at 0x36D is not 0, else 0x36D = 3, 0x36C = 0x3C and f09 = 0. */
 void func_8010B374(StgRec *r) {
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1638,7 +1638,7 @@ void func_8010B374(StgRec *r) {
         r->f320.vy = (r->f320.vy + turn) & 0xFFF;
         func_8010B548(r);
     }
-    if (sub[0x66] == 0) { /* PS1-layout */
+    if (sub[0x66] == 0) { /* PS1-layout: f36E through the +0x308 base; r->f36E here and at the decrement costs 2 lines / 20 (lbu/sb 0x36e(s0) for 0x66(s1); m7-rul28a r2) */
         if (*(s8 *)(sub + 0x65) != 0) { /* PS1-layout */
             r->f09 = 1;
             return;
@@ -1648,7 +1648,7 @@ void func_8010B374(StgRec *r) {
         r->f09 = 0;
         return;
     }
-    sub[0x66] = sub[0x66] - 1; /* PS1-layout */
+    sub[0x66] = sub[0x66] - 1; /* PS1-layout: f36E, see the test above */
 }
 
 #ifdef NON_MATCHING
