@@ -29,7 +29,7 @@ static void call_effects(u8 *r,unsigned stage) {
     put16(r+0x54 /* PS1-layout */,stage?0x3579:0x2468);
     put32(r+FLAG_OFF /* PS1-layout */,stage?0x800:(0x10u<<effects));
     if(stage==0) { ((StgRec *)r)->f74=effects==2?255:0;return; }
-    ((StgRec *)r)->pad75[0]=effects==4?128:0;
+    ((StgRec *)r)->f75=effects==4?128:0;
     put16(r+0x2C /* PS1-layout */,0x1357);
     put16(r+0x2E /* PS1-layout */,effects==3?(u32)ground:0x1234);
     put32(r+0x30 /* PS1-layout */,0xa1b2c3d4);

@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "clock.h"
+#include "cpu_time.h"
 #include "pc_hooks.h"
 #include "memmap.h"
 #include "ps1ptr.h"
@@ -42,6 +43,15 @@ void pc_hook_idle(int waiting) {
     if (waiting) {
         pc_clock_advance(pc_clock_ticks_to_vblank());
     }
+}
+
+/* The CPU-time model's two charges (cpu_time.h): nothing while `--cd-timing cpu` is off. */
+void pc_hook_cpu_copy_byte(void) {
+    pc_cpu_time_charge(PC_CPU_COPY_BYTE_DECICYCLES);
+}
+
+void pc_hook_cpu_threads(void) {
+    pc_cpu_time_charge(PC_CPU_THREADS_PASS_DECICYCLES);
 }
 
 /* libpcrt.a is linked by programs without the game; the hook is called only from game code, which defines func_8001A008 (src/main/game_80017618.c), so the reference is weak:

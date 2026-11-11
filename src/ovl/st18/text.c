@@ -381,12 +381,15 @@ void func_8010081C(StgRec *r) {
  * halfword, adds 4 to the cursor and calls the function. */
 /* Proposed Stg_step_slot5_vertex_scripts: steps each four-byte vertex-script cursor by its signed
  * duration, with zero hold and negative relative jumps. Other overlay copies defer the family rename.
+ * A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at
+ * address 2 on Redux, so nothing steps), hence PS1_P_LOW (m7-stagefix2; st00/st02 copies do the same).
  */
 void func_80100878(StgRec *r) {
-    s16 dur;
+    s32 dur;
+    /* s16 kept: widening `cnt` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
     s16 cnt;
 
-    dur = PS1_P(s16, D_801078B4)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_801078B4)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_801078B4; /* read-modify-write through the global's address, as the original does (plain `D_801078B4 += ...` is cached) */
@@ -398,13 +401,13 @@ void func_80100878(StgRec *r) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_801078B4)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_801078B4)[1]) { /* PS1-layout: duration halfword */
                 D_801078B4 += 4;
                 func_801007C0(r);
             }
         }
     }
-    dur = PS1_P(s16, D_801078BC)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_801078BC)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_801078BC; /* read-modify-write through the global's address, as the original does (plain `D_801078BC += ...` is cached) */
@@ -416,7 +419,7 @@ void func_80100878(StgRec *r) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_801078BC)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_801078BC)[1]) { /* PS1-layout: duration halfword */
                 D_801078BC += 4;
                 func_8010081C(r);
             }
@@ -822,12 +825,15 @@ void func_80101378(StgRec *r) {
  * halfword, adds 4 to the cursor and calls the function. */
 /* Proposed Stg_step_slot6_vertex_scripts: steps each four-byte vertex-script cursor by its signed
  * duration, with zero hold and negative relative jumps. Other overlay copies defer the family rename.
+ * A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at
+ * address 2 on Redux, so nothing steps), hence PS1_P_LOW (m7-stagefix2; st00/st02 copies do the same).
  */
 void func_801013D4(StgRec *r) {
-    s16 dur;
+    s32 dur;
+    /* s16 kept: widening `cnt` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
     s16 cnt;
 
-    dur = PS1_P(s16, D_801078CC)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_801078CC)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_801078CC; /* read-modify-write through the global's address, as the original does (plain `D_801078CC += ...` is cached) */
@@ -839,13 +845,13 @@ void func_801013D4(StgRec *r) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_801078CC)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_801078CC)[1]) { /* PS1-layout: duration halfword */
                 D_801078CC += 4;
                 func_8010131C(r);
             }
         }
     }
-    dur = PS1_P(s16, D_801078D4)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_801078D4)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_801078D4; /* read-modify-write through the global's address, as the original does (plain `D_801078D4 += ...` is cached) */
@@ -857,7 +863,7 @@ void func_801013D4(StgRec *r) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_801078D4)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_801078D4)[1]) { /* PS1-layout: duration halfword */
                 D_801078D4 += 4;
                 func_80101378(r);
             }

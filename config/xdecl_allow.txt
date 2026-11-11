@@ -1,0 +1,6 @@
+# Known sites of `tools/xdeclcheck.py --all --no-pc` (make pc-check), one per line: `<file> <name> <CLASSES>  # reason`.
+# A listed site prints as XDECL-ALLOWED and does not fail; any other mismatch fails make pc-check. An entry that matches no
+# site prints a note: remove it. Add an entry only with the orchestrator's approval and the reason; never for a new site.
+#
+# Empty since m7-xdeclall3 (2026-11-11): lane6's st02 func_800334C4 fix (00423530c) removed the last two sites. The
+# file and its make pc-check hook stay for the next approved site.

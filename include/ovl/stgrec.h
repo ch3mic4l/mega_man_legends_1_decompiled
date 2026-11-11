@@ -186,9 +186,14 @@ typedef struct StgRec {
     s16 f66;        /* 0x66 */
     u8 pad68[0x6];
     s16 f6E;        /* 0x6E */
-    s32 f70;        /* 0x70 */
+    u8 f70;         /* 0x70 */
+    u8 f71;         /* 0x71 */
+    u8 f72;         /* 0x72 */
+    u8 f73;         /* 0x73 */
     u8 f74;         /* 0x74 */
-    u8 pad75[0x3];
+    u8 f75;         /* 0x75 */
+    u8 f76;         /* 0x76 */
+    u8 f77;         /* 0x77 */
     s32 f78;        /* 0x78 */
     s16 f7C;        /* 0x7C */
     u8 pad7E[0x2];
@@ -427,6 +432,12 @@ STATIC_ASSERT(STG_OFF(StgRec, f64) == 0x64, stgrec_off_f64);
 STATIC_ASSERT(STG_OFF(StgRec, f66) == 0x66, stgrec_off_f66);
 STATIC_ASSERT(STG_OFF(StgRec, f6E) == 0x6E, stgrec_off_f6E);
 STATIC_ASSERT(STG_OFF(StgRec, f70) == 0x70, stgrec_off_f70);
+STATIC_ASSERT(STG_OFF(StgRec, f71) == 0x71, stgrec_off_f71);
+STATIC_ASSERT(STG_OFF(StgRec, f72) == 0x72, stgrec_off_f72);
+STATIC_ASSERT(STG_OFF(StgRec, f73) == 0x73, stgrec_off_f73);
+STATIC_ASSERT(STG_OFF(StgRec, f75) == 0x75, stgrec_off_f75);
+STATIC_ASSERT(STG_OFF(StgRec, f76) == 0x76, stgrec_off_f76);
+STATIC_ASSERT(STG_OFF(StgRec, f77) == 0x77, stgrec_off_f77);
 STATIC_ASSERT(STG_OFF(StgRec, f74) == 0x74, stgrec_off_f74);
 STATIC_ASSERT(STG_OFF(StgRec, f78) == 0x78, stgrec_off_f78);
 STATIC_ASSERT(STG_OFF(StgRec, f7C) == 0x7C, stgrec_off_f7C);
@@ -811,7 +822,8 @@ typedef struct {
     u8 fF;          /* 0x0F */
     s8 f10;         /* 0x10 */
     u8 f11;         /* 0x11 */
-    u8 pad12[0x2];
+    u8 f12;         /* 0x12, script-state byte: st1a 8011323C / 8011341C */
+    u8 pad13;
 } StgInit;
 STATIC_ASSERT(sizeof(StgInit) == 0x14, stginit_size);
 #ifndef VERSION_PC /* as for StgRec above */
@@ -819,6 +831,7 @@ STATIC_ASSERT(STG_OFF(StgInit, f08) == 0x08, stginit_off_f08);
 STATIC_ASSERT(STG_OFF(StgInit, fC) == 0x0C, stginit_off_fC);
 STATIC_ASSERT(STG_OFF(StgInit, fF) == 0x0F, stginit_off_fF);
 STATIC_ASSERT(STG_OFF(StgInit, f11) == 0x11, stginit_off_f11);
+STATIC_ASSERT(STG_OFF(StgInit, f12) == 0x12, stginit_off_f12);
 #endif
 typedef StgInit StgInitA;
 typedef StgInit StgInitB;

@@ -595,13 +595,14 @@ void func_80100C9C(StgRec *r) {
 
 void Stg_request_entry(s32);
 
-/* Proposed Stg_reset_linked_records (FUNCTIONAL): at f10 == 0 requests entry 5 of
- * stage 0x1E, clears mask 0x02 in three linked records and resets the f24 record.
- * The linked actors and their game roles are unknown; this prepares a request, not a timer. */
-#ifdef NON_MATCHING
-void func_80100D84(StgRec *rec) {
+/* At f10 == 0, requests stage entry 5 and clears mask 0x02 in three links.
+ * Resets the f24 record's pose, scale and action fields.
+ * The linked actors and their game roles remain unidentified. */
+void Stg_reset_linked_records(StgRec *rec) {
     StgRec *child;
     u32 child_address;
+    /* Actual sh stores (Frame R2); widening x/y/z changes 3/8/1 lines. */
+    struct { s16 x, y, z; } translation;
 
     if (rec->f10 == 0) {
         Stg_request_entry(5);
@@ -611,22 +612,23 @@ void func_80100D84(StgRec *rec) {
         *(s8 *)PS1_P(u8, child_address) &= ~2;
         child_address = rec->f30;
         *(s8 *)PS1_P(u8, child_address) &= ~2;
-        child = PS1_P(StgRec, rec->f24);
+        child_address = rec->f24;
+        child = PS1_P(StgRec, child_address);
         child->f09 = 3;
         child->f15C = 0x20;
-        ((u16 *)&child->f158)[1] = 0x20; /* PS1-layout: the half-word at 0x15A */
-        ((u16 *)&child->f158)[0] = 0x20; /* PS1-layout: the half-word at 0x158 */
+        ((StgScale *)((u8 *)child + 0x158))->y = 0x20; /* PS1-layout */
+        ((StgScale *)((u8 *)child + 0x158))->x = 0x20; /* PS1-layout */
         child->f1C = 0xFED40000;
         child->f20 = 0xFE700000;
         child->state = 0;
         child->f24 = 0;
         child->f56 = 0xDAC;
         child->f00 |= 2;
+        /* Frame R2: sh at 80100E40/44/48 to sp+14/10/12. */
+        translation.x = translation.z = 0;
+        translation.y = -200;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80100D84);
-#endif
 
 /* When f10 is 0, calls Stg_request_entry(3), then the record at f24 gets f09 = 2, f15C and both
  * halfwords of f158 = 0x200, f20 = 0xFEA20000, state = 0, f1C = 0, its own f24 = 0x0FA00000 and
@@ -1245,11 +1247,14 @@ void func_80101FB0(StgRec *r) {
  * the cursor by dur * 4 bytes and restarts it with func_80101F54 (then func_80101FB0). A positive
  * dur counts D_801098EC (then D_801098F4) up by one and, when it equals dur, moves the cursor on
  * by 4 and restarts it the same way. */
+/* A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at address 2
+ * on Redux, so nothing steps), hence PS1_P_LOW (m7-lowcur1; the st00/st02/st18 copies do the same). */
 void func_8010200C(StgRec *r) {
-    s16 dur;
+    s32 dur;
+    /* s16 kept: widening `cnt` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
     s16 cnt;
 
-    dur = PS1_P(s16, D_801098E8)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_801098E8)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_801098E8; /* read-modify-write through the global's address, as the original does (plain `D_801098E8 += ...` is cached) */
@@ -1261,13 +1266,13 @@ void func_8010200C(StgRec *r) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_801098E8)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_801098E8)[1]) { /* PS1-layout: duration halfword */
                 D_801098E8 += 4;
                 func_80101F54(r);
             }
         }
     }
-    dur = PS1_P(s16, D_801098F0)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_801098F0)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_801098F0; /* read-modify-write through the global's address, as the original does (plain `D_801098F0 += ...` is cached) */
@@ -1279,7 +1284,7 @@ void func_8010200C(StgRec *r) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_801098F0)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_801098F0)[1]) { /* PS1-layout: duration halfword */
                 D_801098F0 += 4;
                 func_80101FB0(r);
             }
@@ -1527,11 +1532,14 @@ void func_801027BC(StgRec *r) {
  * (restart func_80102760) and D_80109908 with counter D_8010990C (restart func_801027BC). A zero
  * dur does nothing, a negative one moves the cursor by dur * 4 bytes and restarts it, and a
  * positive one counts up and, on reaching dur, moves the cursor on by 4 and restarts it. */
+/* A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at address 2
+ * on Redux, so nothing steps), hence PS1_P_LOW (m7-lowcur1; the st00/st02/st18 copies do the same). */
 void func_80102818(StgRec *r) {
-    s16 dur;
+    s32 dur;
+    /* s16 kept: widening `cnt` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
     s16 cnt;
 
-    dur = PS1_P(s16, D_80109900)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_80109900)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_80109900; /* read-modify-write through the global's address, as the original does (plain `D_80109900 += ...` is cached) */
@@ -1543,13 +1551,13 @@ void func_80102818(StgRec *r) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_80109900)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_80109900)[1]) { /* PS1-layout: duration halfword */
                 D_80109900 += 4;
                 func_80102760(r);
             }
         }
     }
-    dur = PS1_P(s16, D_80109908)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_80109908)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_80109908; /* read-modify-write through the global's address, as the original does (plain `D_80109908 += ...` is cached) */
@@ -1561,7 +1569,7 @@ void func_80102818(StgRec *r) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_80109908)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_80109908)[1]) { /* PS1-layout: duration halfword */
                 D_80109908 += 4;
                 func_801027BC(r);
             }

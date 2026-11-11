@@ -1279,7 +1279,7 @@ void func_8010EB70(StgRec *rec) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     rec->fAD = rec->fAC;
-    rec->pad75[0] = rec->f74;
+    rec->f75 = rec->f74;
     func_8010ED0C(rec);
     body->threshold_hits = 0;
     for (i = 0; i < 6; i++) {
@@ -1431,7 +1431,7 @@ void func_8010EFF8(StgRec *rec) {
     if (*(s8 *)&rec->f74 == 0) {
         h = func_80048E6C((u8 *)rec);
         if (h != ((StgMove *)rec)->pos2.y) {
-            if (*(s8 *)&rec->pad75[0] == 0) {
+            if (*(s8 *)&rec->f75 == 0) {
                 ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
                 ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
                 *flags |= 4;
@@ -2929,7 +2929,7 @@ void func_80111E10(StgRec *h) {
     func_80051B68(arg0, 1, -1, 0);
 }
 
-void Camera_move_end_scene_restore(void);
+s32 Camera_move_end_scene_restore(void);
 u32 func_8003A13C(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);

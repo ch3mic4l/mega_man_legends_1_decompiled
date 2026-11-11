@@ -89,7 +89,7 @@ work is shared and is not summed as per-function time.
 | st0c func_80101E90 | 7 / 285 | 640 / 644 | No fresh form; dependent shadow copy/y update and argument setup. Typed pointer, arithmetic and memcpy already tried: prior solsw11/19/22/45, stagerule1. |
 | st0a func_80101F80 | 7 / 285 | 640 / 644 | Same 644 B family; prior solsw12/17/30/49 and retry2a. No dependent-store reversal or reload barrier. |
 | support func_801D8490 | 8 / 250 | 148 / 148 | No fresh form; OT base/index operand allocation. Inline, cursor, head/tail and argument-order forms already exhausted: swfix15/18, leftover1, stageasm54, prior solsw36/53. |
-| st03 func_8010641C | 39 / 2545 | 276 / 236 | No fresh form; solsw30 review explicitly refused manufacturing a second field through the overlapping tail view. Prior solsw27/30/47, retry7c. |
+| st03 Stg_turn_relative_to_player | 39 / 2545 | 276 / 236 | No fresh form; solsw30 review explicitly refused manufacturing a second field through the overlapping tail view. Prior solsw27/30/47, retry7c. |
 | st03 func_80108EC0 | 42 / 739 | 540 / 552 | No fresh form; explicit retry7c ruling refuses the one-use wait-table address across calls, including duplicated arms. Prior solsw27/30/47. |
 | main func_80037440 | 44 / 2560 | 240 / 244 | No fresh form; mixed gp byte/word addressing; earlier structural cut failed. Prior solsw10/17/30, mainretry2/3, mainrule1. |
 | main func_8003606C | 78 / 3795 | 452 / 552 | No fresh form; original strength reduction, cursor/register/frame gaps. Typed array/two-cursor loops already tried: mainuntried1, mainretry4/5, prior solsw10/17/30/48. |
@@ -113,7 +113,7 @@ The current `tools/families.py --json` inventory reports four pool families:
 - 388 B: pool-listed st0c func_801028DC, protected by the explicit family exclusion;
   others st05 func_8010B438, st06 func_80108F6C, st0a func_801029CC,
   st10 func_80101F5C, st11 func_80101218.
-- 236 B: owned st03 func_8010641C; other st05 func_801090AC (explicitly excluded).
+- 236 B: owned st03 Stg_turn_relative_to_player; other st05 func_801090AC (explicitly excluded).
 
 No new form matched, so none was ported. All foreign members remain untouched.
 The task's func_80018534 and func_8001246C measure-first compiler approvals are

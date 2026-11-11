@@ -76,7 +76,7 @@ void func_80100E48(StgRec *arg0);
 s32 func_80101228(StgRec *arg0);
 extern u8 D_80113190;
 extern u8 D_801131A4;
-void func_8001EB98(u8 *);
+u8 *func_8001EB98(u8 *);
 s32 func_80101280(StgRec *arg0);
 void func_8001E3F0(s32);
 extern u8 D_801131B8[];
@@ -554,8 +554,8 @@ void func_8010B9D0(StgRec *r, u32 unused) {
     STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
     STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
     STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
-    r->f70 = 0;
-    *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
     r->f00 |= 6;
     func_8002F9C4((u8 *)r, NULL);
     r->f78 = (s32)PS1_A(D_801140A8);
@@ -682,8 +682,8 @@ void func_8010BDC0(StgRec *r) {
     m->ang.x = 0;
     m->ang.y = 0;
     STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0); /* the repeated zero store stays for the match, removing the second one changes three lines */
-    r->f70 = 0;
-    *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
     r->f00 |= 6;
     m->fix.x = m->fix2.x = (u32)(s32)m->pos.x << 0x10; /* the copy is stored first; the x, z, y component order is the original's, any other order changes six lines */
     m->fix.z = m->fix2.z = (u32)(s32)m->pos.z << 0x10;
@@ -892,8 +892,8 @@ void func_8010C670(StgRec *r, u8 *unused_arg) { /* unused_arg is unused: the han
     STG_SET_HALF_PAIR(m->rot.x, m->rot.y, 0, 0);
     STG_SET_HALF_PAIR(m->rot.z, m->rot.w, 0, 0);
     STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0); /* the repeated zero store stays for the match, removing the second one changes four lines */
-    r->f70 = 0;
-    *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
     r->f56 = 0x400;
     r->f00 |= 6;
     m->pos2 = m->pos;

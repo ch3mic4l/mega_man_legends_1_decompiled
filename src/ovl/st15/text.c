@@ -556,11 +556,14 @@ void func_80100D24(StgRec *r) {
 
 /* Steps two scripts of 4-byte entries (halfword duration at entry +2): first at D_801084F4 with counter D_801084F8, second at D_801084FC with counter D_80108500.
  * For each: if the duration is nonzero and negative, the pointer += duration * 4 and func_80100CC8 (func_80100D24 for the second) is called; if positive, the counter is incremented and, when it equals the duration, the pointer += 4 and the same call is made. */
+/* A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at address 2
+ * on Redux, so nothing steps), hence PS1_P_LOW (m7-lowcur1; the st00/st02/st18 copies do the same). */
 void func_80100D80(StgRec *r) {
-    s16 dur;
+    s32 dur;
+    /* s16 kept: widening `cnt` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
     s16 cnt;
 
-    dur = PS1_P(s16, D_801084F4)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_801084F4)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_801084F4; /* read-modify-write through the global's address, as the original does (plain `D_801084F4 += ...` is cached) */
@@ -572,13 +575,13 @@ void func_80100D80(StgRec *r) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_801084F4)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_801084F4)[1]) { /* PS1-layout: duration halfword */
                 D_801084F4 += 4;
                 func_80100CC8(r);
             }
         }
     }
-    dur = PS1_P(s16, D_801084FC)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_801084FC)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_801084FC; /* read-modify-write through the global's address, as the original does (plain `D_801084FC += ...` is cached) */
@@ -590,7 +593,7 @@ void func_80100D80(StgRec *r) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_801084FC)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_801084FC)[1]) { /* PS1-layout: duration halfword */
                 D_801084FC += 4;
                 func_80100D24(r);
             }
@@ -716,11 +719,14 @@ void func_80101258(StgRec *r) {
 
 /* Steps two scripts of 4-byte entries (halfword duration at entry +2): first at D_8010850C with counter D_80108510, second at D_80108514 with counter D_80108518.
  * For each: if the duration is nonzero and negative, the pointer += duration * 4 and func_801011FC (func_80101258 for the second) is called; if positive, the counter is incremented and, when it equals the duration, the pointer += 4 and the same call is made. */
+/* A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at address 2
+ * on Redux, so nothing steps), hence PS1_P_LOW (m7-lowcur1; the st00/st02/st18 copies do the same). */
 void func_801012B4(StgRec *r) {
-    s16 dur;
+    s32 dur;
+    /* s16 kept: widening `cnt` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
     s16 cnt;
 
-    dur = PS1_P(s16, D_8010850C)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_8010850C)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_8010850C; /* read-modify-write through the global's address, as the original does (plain `D_8010850C += ...` is cached) */
@@ -732,13 +738,13 @@ void func_801012B4(StgRec *r) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_8010850C)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_8010850C)[1]) { /* PS1-layout: duration halfword */
                 D_8010850C += 4;
                 func_801011FC(r);
             }
         }
     }
-    dur = PS1_P(s16, D_80108514)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_80108514)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_80108514; /* read-modify-write through the global's address, as the original does (plain `D_80108514 += ...` is cached) */
@@ -750,7 +756,7 @@ void func_801012B4(StgRec *r) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_80108514)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_80108514)[1]) { /* PS1-layout: duration halfword */
                 D_80108514 += 4;
                 func_80101258(r);
             }
@@ -1042,10 +1048,9 @@ void func_80101DB4(ObjHdr *h) {
     func_80101D4C((StgRec *)h);
 }
 
-/* Initialises a record: calls func_8002F9C4, writes the f158/f15C constants, calls func_800322A8(rec, 0, 0), sets the pad of the six f180
- * entries to 0x4210 (bit 15 on entry 3), clears f0E/f0F and advances f08. */
-/* FUNCTIONAL: the original clears f0E and f0F with one sh; the two field stores give two sb (cast halfword stores refused 2026-11-04). */
-#ifdef NON_MATCHING
+/* Init step of the spinning object func_80101FA4 (run while f08 == 0): the model (func_8002F9C4), scale constants in f158/f15C,
+ * func_800322A8(rec, 0, 0), the grey 0x4210 in the pad of the six f180 entries (mask 0x8000 on entry 3), clears the spin angle
+ * f0E/f0F and advances f08. The object kind is unknown, so the name stays. */
 void func_80101DF8(StgRec *rec) {
     s32 i;
 
@@ -1061,14 +1066,10 @@ void func_80101DF8(StgRec *rec) {
             rec->f180[i].pad = bright;
         }
     }
-    rec->f0E = 0;
-    rec->f0F = 0;
+    STG_SET_BYTE_PAIR(rec->f0E, rec->f0F, 0, 0);
     rec->f180[3].pad |= 0x8000;
     rec->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101DF8);
-#endif
 
 /* Switch on state. Case 0: func_800322A8(rec, 0, 0) and state++. Case 1: nothing. Case 2: f24 +=
  * 0xFFFF0000 (u32 arithmetic). After the switch, always: f0C = (u8)(f0C + 1) and f20 =

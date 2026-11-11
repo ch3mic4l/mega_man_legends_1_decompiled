@@ -180,6 +180,7 @@ void func_80011C90(void) {
         row = D_800806EC + D_80098864[0] * 2;
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = row[*cur_buf];
         func_80012C80();
+        PC_HOOK(cpu_threads);
         func_8001A110();
         Cd_supervise();
         func_800203A8();

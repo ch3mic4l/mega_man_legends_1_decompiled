@@ -4862,6 +4862,8 @@ void func_80053B40(void) {
     DR_MODE *mode;
     SPRT *spr;
     RECT rect;
+    s32 unused[2]; /* Original sibling: func_8006147C (same file) leaves sp+0x10..0x27 unused, covering this function's
+                    * sp+0x20..0x27 above rect. */
     RECT *clip; /* the whole-screen clip rectangle of this display buffer */
     u32 *next; /* the scratchpad word of the next free primitive */
     u8 cmd;
@@ -9106,7 +9108,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C9BC);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8005CCF4.c (pc_functest, through the production func_8005D298). Matching: 54 differing lines at 504 vs 520 bytes after a 25 minute permuter run (best score 930, never 0); the asm keeps a second copy of x in s3 for every call but the last and the player block's address in s0 across the first call, which no form tried reproduced. */
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8005CCF4.c (pc_functest, through the production func_8005D298). Matching: 64 differing lines (address-resolved, docs/hard-m7-frc3.md) at 504 vs 520 bytes with the original 0x38 frame (m7-frc3: a 25 minute farm permuter run from 1480 reached 790 only with a narrow `short` copy of x, a refused form; docs/hard-m7-frc3.md); the asm keeps a second copy of x in s3 for every call but the last and the player block's address in s0 across the first call, which no form tried reproduced. */
 extern u32 D_80089EAC[]; /* table of addresses of s16 arrays (C1); extent unknown */
 extern u8 D_80089A8C[]; /* 12-byte records, the shift at +0 */
 extern u8 D_8008D610[], D_8008D624[], D_8008D638[], D_8008D660[], D_8008D674[]; /* sprite records (PS1-layout, 0x14 bytes each) */
@@ -9117,10 +9119,12 @@ extern u16 D_8008D640[], D_8008D668[];
  * its byte +0x4F5 the entry of D_80089EAC's table, its halfword +0x4FA the second quantity) the filled part of the bar: D_8008D638 and its successor for the
  * remainder, D_8008D660 for the value, D_8008D674 when the entry is 0x7FFF; and D_8008D624 at the end. */
 void func_8005CCF4(u8 *arg0) {
+    s32 unused[2]; /* Original sibling: func_80062118 (same file, the same 0x38 frame) leaves exactly sp+0x10..0x17 unused,
+                    * this function's slot; the twin func_8005C9BC leaves it unused too. */
     s32 x, y, h, v, x2;
     s32 i, r, t, sh;
     u8 *p;
-    u8 *pl = D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 top;
     extern u32 D_80098B18;
 
@@ -9138,22 +9142,22 @@ void func_8005CCF4(u8 *arg0) {
     }
     x2 = x;
     func_8005D298(D_8008D610, x2, y, 0);
-    i = (s8)pl[0x170];
-    p = pl + i * 8;
+    i = pl->f170;
+    p = (u8 *)pl + i * 8; /* PS1-layout: per-player bytes 8 apart */
     v = PS1_P(s16, D_80089EAC[i])[(s8)p[0x4F5] * 4 + 1];
-    t = *(s16 *)(p + 0x4FA) - 1;
     sh = D_80089A8C[i * 12];
-    r = (t + ((1 << sh) >> 16)) << 16 >> sh;
+    t = *(s16 *)(p + 0x4FA) - 1;
+    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
     if (v == 0x7FFF) {
         func_8005D298(D_8008D674, x2, (s16)(y + h), 0);
     } else {
-        v = (v << 16) >> sh;
+        v = (s32)((u32)v << 16) >> sh;
         if (r != 0) {
             top = (y + h) - r;
-            func_8005D298(D_8008D638, x2, (s16)(top + 1), (u16)(D_8008D640[0] | ((r - 1) << 8)));
+            func_8005D298(D_8008D638, x2, (s16)(top + 1), (u16)(D_8008D640[0] | ((u32)(r - 1) << 8)));
             func_8005D298(D_8008D638 + 0x14, x2, (s16)top, 0);
         }
-        func_8005D298(D_8008D660, x2, (s16)((y + h) - v), (u16)(D_8008D668[0] | (v << 8)));
+        func_8005D298(D_8008D660, x2, (s16)((y + h) - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
     }
     func_8005D298(D_8008D624, x, (s16)((y + h) - v), 0);
 }
@@ -9307,7 +9311,9 @@ void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
 }
 
 /* Draws the 2D sprite record `rec` like func_8005D298 (a POLY_FT4 at the offset (x, y), `size` overriding the on-screen size), but with the colour word `extra` (its low 24 bits: red, green, blue)
- * instead of the record's own. As in the asm, the texture page is read before the sums and the display buffer pointer before the right-edge x and texture page stores. */
+ * instead of the record's own. As in the asm, the texture page is read before the sums and the display buffer pointer before the right-edge x and texture page stores.
+ * In func_8005D298's plain statement order the PS1 build matches byte for byte (m7-frc3), but that C reads D_80098934 after those stores (another result
+ * when it lies inside the primitive), and its two word stores over r0..code and u0/v0/clut have no allowed macro (devicelint D16); docs/hard-m7-frc3.md. */
 #ifdef NON_MATCHING
 void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
     u16 page;
@@ -9465,13 +9471,14 @@ found:
  * Decrements its count and clears its 32-byte payload, keeping the object word. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: removes the first occupied HUD row with the requested object.
- * Only rows 2..4 are searched; the saved object word survives the clear.
+ * Only rows 2..4 are searched; the saved object word survives the clear. Every caller passes the
+ * object's pointer (m7-xdeclall1: a u32 here truncated it on the PC), compared with the row's PS1 address word.
  * Equivalence test: src/pc/functest/func_8005D6E8.c. */
-void func_8005D6E8(u32 object) {
+void func_8005D6E8(void *object) {
     s32 i;
     for (i = 2; i < 5; i++) {
         HudRow *row = &D_800BBD78[0].row[i];
-        if (row->mode != 0 && row->obj == object) {
+        if (row->mode != 0 && row->obj == PS1_A(object)) {
             D_80098AF0 = (s32)((u32)D_80098AF0 - 1);
             memset(row, 0, 0x20);
             return;

@@ -364,6 +364,54 @@ def test_unparsable_unit_is_an_error_not_a_pass(tmp_path, capsys):
     assert code == 2 and "a.c" in err
 
 
+
+def test_unparsable_unit_in_the_process_pool_is_an_error(tmp_path, capsys):
+    make_tree(tmp_path, {"a.c": "this is not C at all {{{\n", "b.c": "int x;\n", "c.c": "int y;\n"})
+    code, _, err = run(tmp_path, capsys, "-j", "2")
+    assert code == 2 and "a.c" in err
+
+
+# --- m7-xdeclall3: the parse cache (build/pc_check_cache.json, keyed by the preprocessed text) --------------
+
+def _cached_tree(tmp_path):
+    make_tree(tmp_path, {"a.c": '#include "h.h"\n', "b.c": '#include "h.h"\nextern int *own;\n',
+                         "include/h.h": "extern int *p;\n"})
+    (tmp_path / "build").mkdir()
+    return tmp_path / pc_check.CACHE_FILE
+
+
+def test_cache_warm_run_matches_and_a_header_edit_misses(tmp_path, capsys):
+    cache = _cached_tree(tmp_path)
+    cold = run(tmp_path, capsys)
+    assert cold[0] == 1 and extern_names(cold[1]) == ["p", "own"] and cache.is_file()
+    assert run(tmp_path, capsys) == cold                             # warm: every unit from the cache
+    (tmp_path / "include/h.h").write_text("extern int *q;\n")      # both units' text changes: both miss
+    code, out, _ = run(tmp_path, capsys)
+    assert code == 1 and extern_names(out) == ["q", "own"]
+
+
+def test_cache_hit_is_what_the_run_reports(tmp_path, capsys):
+    import json
+    cache = _cached_tree(tmp_path)
+    run(tmp_path, capsys)
+    data = json.loads(cache.read_text())
+    cache.write_text(json.dumps({k: [["src/main/a.c", "planted", 1, 0]] for k in data}))
+    code, out, _ = run(tmp_path, capsys)
+    assert code == 1 and extern_names(out) == ["planted"]             # the hit was used, not parsed again
+
+
+def test_no_build_directory_no_cache(tmp_path, capsys):
+    make_tree(tmp_path, {"a.c": "extern int *p;\n", "b.c": "int x;\n"})
+    assert run(tmp_path, capsys)[0] == 1 and not (tmp_path / "build").exists()
+
+
+def test_cache_key_covers_the_text_the_root_and_the_tool():
+    root = Path("/r")
+    assert pc_check.cache_key(root, "int x;") == pc_check.cache_key(root, "int x;")
+    assert pc_check.cache_key(root, "int x;") != pc_check.cache_key(root, "int y;")
+    assert pc_check.cache_key(root, "int x;") != pc_check.cache_key(Path("/s"), "int x;")
+    assert len(pc_check.cache_salt()) == 64                          # this file and the parser's version
+
 # --- the literal rules --------------------------------------------------------------------------------------
 
 def test_literal_rules(tmp_path, capsys):

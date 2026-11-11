@@ -8,11 +8,12 @@
 #include "plwork.h"
 #include "scene.h"
 #include "actorhelpers.h"
-#include "ovl/st1a_decls.h"
 extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
 void func_800334C4(u8 *arg0);
+void func_8002D320(u32, u32, s32);
+s32 func_8002D404(u32, s32, s32, u32);
 void func_8010B7A4(u8 *arg0);
 void func_8010534C(StgRec *);
 void func_80105388(StgRec *);

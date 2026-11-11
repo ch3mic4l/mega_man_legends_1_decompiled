@@ -169,7 +169,7 @@ void func_801040E8(StgRec *arg0);
 void func_801041A8(StgRec *arg0);
 void func_80104254(StgRec *arg0);
 void func_801042DC(StgRec *arg0);
-void func_8002F9EC(u8 *, s32);
+void func_8002F9EC(u8 *rec, u8 *key);
 void func_80104364(StgRec *arg0);
 extern s32 D_8011AA90[];
 extern s32 D_8011AAC0[];
@@ -943,54 +943,56 @@ extern u32 D_80098844;
 /* Initialises a record and its sub-block h: fills the halfword fields at 0x14-0x28 from f56, f0C, f0D, f0E and f0F, initialises the
  * sub-record at h+0x3C (func_80036478), writes constants to f158, +0x15C and +0x64, calls func_8010B8D4 with 0x4210, clears f78, f44, f09,
  * the state and f0B, raises pos.y by 0x100 (f20 follows) and sets f6E/fB0/fB2 from byte 8 of D_80098844[f02] times 4. */
-#ifdef NON_MATCHING
-void func_8010B6D8(StgRec *rec, s32 *h) {
-    u8 *grp = (u8 *)h;
+/* Address name retained: group initializer; owning actor identity unproven. */
+void func_8010B6D8(StgRec *rec, s32 *group_words) {
+    u8 *group = (u8 *)group_words;
     s32 kind_x4;
 
     /* PS1-layout: grp is a group of s16/s32 fields (0x14..0x3C) with a record at 0x3C */
-    *(u16 *)(grp + 0x14) = 0; /* PS1-layout */
-    *(s16 *)(grp + 0x18) = 0; /* PS1-layout */
-    *(s16 *)(grp + 0x1A) = ((u16)rec->f56 + 0x800) & 0xFFF; /* PS1-layout */
-    *(s16 *)(grp + 0x1E) = rec->f0C * 0x10; /* PS1-layout */
-    *(s16 *)(grp + 0x1C) = rec->f0D * 0x64; /* PS1-layout */
-    /* NEEDED: f0E is read at each test; one cached read is 7 lines, 496 B */
+    *(u16 *)(group + 0x14) = 0; /* PS1-layout */
+    *(s16 *)(group + 0x18) = 0; /* PS1-layout */
+    *(s16 *)(group + 0x1A) = (rec->f56 + 0x800) & 0xFFF; /* PS1-layout */
+    *(s16 *)(group + 0x1E) = rec->f0C * 0x10; /* PS1-layout */
+    *(s16 *)(group + 0x1C) = rec->f0D * 0x64; /* PS1-layout */
+    /* NEEDED: f0E is read at each test; one cached read is 9 lines, 496 B (original 508 B) */
     if (rec->f0E & 1) {
-        *(u16 *)(grp + 0x14) |= 0x80; /* PS1-layout */
+        *(u16 *)(group + 0x14) |= 0x80; /* PS1-layout */
     } else if (rec->f0E & 2) {
-        *(u16 *)(grp + 0x14) |= 0x100; /* PS1-layout */
+        *(u16 *)(group + 0x14) |= 0x100; /* PS1-layout */
     }
-    if (*(u16 *)(grp + 0x14) & 0x180) { /* PS1-layout */
+    if (*(u16 *)(group + 0x14) & 0x180) { /* PS1-layout */
         if (rec->f0E & 4) {
-            *(s16 *)(grp + 0x20) = 1; /* PS1-layout */
-            *(s16 *)(grp + 0x22) = 0x200; /* PS1-layout */
+            *(s16 *)(group + 0x20) = 1; /* PS1-layout */
+            *(s16 *)(group + 0x22) = 0x200; /* PS1-layout */
         } else {
-            *(s16 *)(grp + 0x20) = 2; /* PS1-layout */
-            *(s16 *)(grp + 0x22) = 0x100; /* PS1-layout */
+            *(s16 *)(group + 0x20) = 2; /* PS1-layout */
+            *(s16 *)(group + 0x22) = 0x100; /* PS1-layout */
         }
     } else {
-        *(s16 *)(grp + 0x20) = 0; /* PS1-layout */
-        *(s16 *)(grp + 0x22) = 0; /* PS1-layout */
+        *(s16 *)(group + 0x20) = 0; /* PS1-layout */
+        *(s16 *)(group + 0x22) = 0; /* PS1-layout */
     }
-    *(s16 *)(grp + 0x28) = *(s8 *)&rec->f0F * 0x14; /* PS1-layout */
-    *(s16 *)(grp + 0x24) = 0x2D; /* PS1-layout */
-    *(s16 *)(grp + 0x26) = 0; /* PS1-layout */
-    *(s32 *)(grp + 0x34) = 0; /* PS1-layout */
-    *(s32 *)(grp + 0x38) = 0; /* PS1-layout */
-    *(u16 *)(grp + 0x14) |= 8; /* PS1-layout */
-    func_80036478(grp + 0x3C, 0xA, 0); /* PS1-layout */
+    *(s16 *)(group + 0x28) = *(s8 *)&rec->f0F * 0x14; /* PS1-layout */
+    *(s16 *)(group + 0x24) = 0x2D; /* PS1-layout */
+    *(s16 *)(group + 0x26) = 0; /* PS1-layout */
+    *(s32 *)(group + 0x34) = 0; /* PS1-layout */
+    *(s32 *)(group + 0x38) = 0; /* PS1-layout */
+    *(u16 *)(group + 0x14) |= 8; /* PS1-layout */
+    func_80036478(group + 0x3C, 0xA, 0); /* PS1-layout */
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: word over f15C/f15E */
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: word over f64/f66 */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     func_8010B8D4(rec, 0x4210);
     if (rec->f03 == 1) {
         rec->f107 = -1;
     }
     rec->fAD = 0xFF;
     rec->fAC = 0;
-    kind_x4 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] * 4; /* PS1-layout: byte +8 of the translated per-kind record */
+    /* Carry Q1 (user 2026-11-11): the per-kind byte may alias rec. The asm
+     * loads it before the independent rec stores; a later load cannot move above them.
+     * kind_x4 is also used for fB0/fB2. */
+    rec->f6E = kind_x4 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] * 4; /* PS1-layout: byte +8 of the translated per-kind record */
     rec->f78 = 0;
     rec->f44 = 0;
     rec->f09 = 0;
@@ -999,13 +1001,9 @@ void func_8010B6D8(StgRec *rec, s32 *h) {
     ((StgMove *)rec)->pos.y += 0x100;
     rec->f20 = (u32)(s32)((StgMove *)rec)->pos.y << 0x10;
     rec->f08 = 1;
-    rec->f6E = kind_x4;
     rec->fB0 = kind_x4;
     rec->fB2 = kind_x4;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010B6D8);
-#endif
 
 /* When f03 is 0: f15E = value and return. Otherwise f15E = 0, the halfword at +0x186 of each of
  * the three 8-byte entries starting at +0 (offsets 0x186, 0x18E, 0x196) = value, and the halfword
@@ -1882,52 +1880,50 @@ extern u8 D_8011B454[];
 
 /* Initialisation: sets up the group at h (fields +0x14 to +0x3C) and calls func_80036478(h + 0x40, 0xB, 0). Writes f158, the word at +0x15C
  * and f15E, and sets f6E, fB0 and fB2 from byte 0xB of D_80098844[f02], times 16. */
-#ifdef NON_MATCHING
-void func_8010D118(StgRec *rec, s32 *h) {
-    u8 *grp = (u8 *)h;
+/* Address name retained: group initializer; owning actor identity unproven. */
+void func_8010D118(StgRec *rec, s32 *group_words) {
+    u8 *group = (u8 *)group_words;
     s32 kind_x16;
 
     /* PS1-layout: grp is a group of s16/s32 fields (0x14..0x3C) with a record at 0x40 */
-    *(s16 *)(grp + 0x14) = 2; /* PS1-layout */
-    *(s16 *)(grp + 0x18) = 0; /* PS1-layout */
-    *(s16 *)(grp + 0x1A) = 0; /* PS1-layout */
-    *(s16 *)(grp + 0x1E) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA]; /* PS1-layout: the +0x1E store, and the model record's byte +0xA */
+    *(s16 *)(group + 0x14) = 2; /* PS1-layout */
+    *(s16 *)(group + 0x18) = 0; /* PS1-layout */
+    *(s16 *)(group + 0x1A) = 0; /* PS1-layout */
+    *(s16 *)(group + 0x1E) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA]; /* PS1-layout: the +0x1E store, and the model record's byte +0xA */
     if (rec->f0C == 1) {
-        *(s16 *)(grp + 0x26) = rec->f0D * 0x200; /* PS1-layout */
+        *(s16 *)(group + 0x26) = rec->f0D * 0x200; /* PS1-layout */
     } else {
-        *(s16 *)(grp + 0x26) = 0; /* PS1-layout */
+        *(s16 *)(group + 0x26) = 0; /* PS1-layout */
     }
-    *(s16 *)(grp + 0x22) = 8; /* PS1-layout: the speed, +0x22 then +0x20 */
-    *(s16 *)(grp + 0x20) = 8; /* PS1-layout */
-    *(s16 *)(grp + 0x28) = *(s8 *)&rec->f0E * 0xC8 - 0x6A4; /* PS1-layout */
-    *(s32 *)(grp + 0x2C) = 0; /* PS1-layout */
-    *(s32 *)(grp + 0x30) = 0; /* PS1-layout */
-    *(s32 *)(grp + 0x34) = 0; /* PS1-layout */
-    *(s16 *)(grp + 0x2A) = -1; /* PS1-layout */
-    *(s32 *)(grp + 0x38) = 0; /* PS1-layout */
-    *(s32 *)(grp + 0x3C) = 0; /* PS1-layout */
-    func_80036478(grp + 0x40, 0xB, 0); /* PS1-layout */
+    *(s16 *)(group + 0x22) = 8; /* PS1-layout: the speed, +0x22 then +0x20 */
+    *(s16 *)(group + 0x20) = 8; /* PS1-layout */
+    *(s16 *)(group + 0x28) = *(s8 *)&rec->f0E * 0xC8 - 0x6A4; /* PS1-layout */
+    *(s32 *)(group + 0x2C) = 0; /* PS1-layout */
+    *(s32 *)(group + 0x30) = 0; /* PS1-layout */
+    *(s32 *)(group + 0x34) = 0; /* PS1-layout */
+    *(s16 *)(group + 0x2A) = -1; /* PS1-layout */
+    *(s32 *)(group + 0x38) = 0; /* PS1-layout */
+    *(s32 *)(group + 0x3C) = 0; /* PS1-layout */
+    func_80036478(group + 0x40, 0xB, 0); /* PS1-layout */
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: word store over f15C/f15E, then f15E is stored again; both stores stay for the match, a single final-word store fails the diff */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     rec->fAD = 0xFF;
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: word over f64/f66 */
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     rec->fAC = 0;
-    kind_x16 = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB] << 4; /* PS1-layout: the model record's byte +0xB */
+    /* Carry Q1 (user 2026-11-11): the per-kind byte may alias rec. The asm
+     * loads it before the independent rec stores; a later load cannot move above them.
+     * kind_x16 is also used for fB0/fB2. */
+    rec->f6E = kind_x16 = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB] << 4; /* PS1-layout: the model record's byte +0xB */
     rec->f78 = PS1_A(D_8011B454);
     rec->f08 = 1;
     rec->f09 = 0;
     rec->state = 0;
-    rec->f6E = kind_x16;
     rec->fB0 = kind_x16;
     rec->fB2 = kind_x16;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010D118);
-#endif
 
 void func_8010D494(StgRec *, StgRec *);
 void func_8010D8D0(StgRec *, u8 *);
@@ -4424,34 +4420,34 @@ extern s32 D_8011BC2C[5];
  * D_800C356A and its bytes at +8, +9, +0xA to D_800C356C, D_800C356E, D_800C356F, sets
  * D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 0xFF (f0D == 4) or 2; then func_80052528(rec)
  * and func_800318D8(rec); otherwise f0E = 1, f09 = 0. */
-#ifdef NON_MATCHING
-void func_8011285C(StgRec *rec, s16 *sub) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 a1 = D_8011BBCC[rec->f0D];
-    s32 s1 = D_8011BBE0[rec->f0D];
-    u32 a0 = D_8011BC2C[rec->f0D];
+/* Address name retained: camera sequence handler; owning actor identity unproven. */
+void func_8011285C(StgRec *rec, s16 *unused) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s32 event_id = D_8011BBCC[rec->f0D];
+    s32 sequence_id = D_8011BBE0[rec->f0D];
+    u32 flag_id = D_8011BC2C[rec->f0D];
 
     switch (rec->f09) {
     case 0:
-        if (pl->f184 == PS1_A(rec)) {
-            pl->f184 = 0;
-            pl->fBD |= 0x40;
+        if (player->f184 == PS1_A(rec)) {
+            player->f184 = 0;
+            player->fBD |= 0x40;
             rec->f09++;
         }
         return;
     case 1:
-        if (a1 != 0x7FFFFFFF) {
-            func_80053A08(0, a1);
+        if (event_id != 0x7FFFFFFF) {
+            func_80053A08(0, event_id);
         }
         rec->f09++;
         return;
     case 2:
-        if (a1 != 0x7FFFFFFF) {
+        if (event_id != 0x7FFFFFFF) {
             if (D_80098A58 & 0x08000000) {
                 return;
             }
-            if (a0 != 0x7FFFFFFF) {
-                if (Sce_flag_test(a0) != 0) {
+            if (flag_id != 0x7FFFFFFF) {
+                if (Sce_flag_test(flag_id) != 0) {
                     func_80017C30(0xA);
                     rec->f09 = 3;
                     return;
@@ -4463,8 +4459,8 @@ void func_8011285C(StgRec *rec, s16 *sub) {
             rec->f09 = 4;
             return;
         }
-        if (a0 != a1) {
-            if (Sce_flag_test(a0) != 0) {
+        if (flag_id != event_id) {
+            if (Sce_flag_test(flag_id) != 0) {
                 func_80017C30(0xA);
                 rec->f09 = 3;
                 return;
@@ -4482,29 +4478,28 @@ void func_8011285C(StgRec *rec, s16 *sub) {
         rec->f09++;
         return;
     case 4:
-        pl->fBD &= 0xBF;
+        player->fBD &= 0xBF;
         rec->f09++;
         return;
     case 5:
-        if ((s1 != 0x7FFFFFFF) && ((a0 == 0x7FFFFFFF) || (Sce_flag_test(a0) != 0))) {
-            func_8001DA8C(s1);
+        if ((sequence_id != 0x7FFFFFFF) && ((flag_id == 0x7FFFFFFF) || (Sce_flag_test(flag_id) != 0))) {
+            func_8001DA8C(sequence_id);
         }
         if (*(s8 *)&rec->f0E == 1) {
-            u32 col = D_8011BC18[rec->f0D];
-            if (col != 0x7FFFFFFF) {
-                u8 *c = PS1_P(u8, col); /* a 10-byte entry (PS1-layout): s16 x, y, z, f06, then r, g, b */
-                u32 f06; /* read before the 0x356D/0x3571 stores: kept for the match, a direct store after them puts the 0xFF in another register */
-                D_800C356C = c[8]; /* PS1-layout */
-                D_800C356E = c[9]; /* PS1-layout */
-                D_800C356F = c[0xA]; /* PS1-layout */
-                D_800C3560 = *(u16 *)c; /* PS1-layout */
-                D_800C3562 = *(u16 *)(c + 2); /* PS1-layout */
-                D_800C3564 = *(u16 *)(c + 4); /* PS1-layout */
-                /* device: carry temp across a store, refused 2026-11-02 */
-                f06 = *(u16 *)(c + 6); /* PS1-layout */
+            u32 camera_address = D_8011BC18[rec->f0D];
+            if (camera_address != 0x7FFFFFFF) {
+                u8 *camera_entry = PS1_P(u8, camera_address); /* a 10-byte entry (PS1-layout): s16 x, y, z, f06, then r, g, b */
+                D_800C356C = camera_entry[8]; /* PS1-layout */
+                D_800C356E = camera_entry[9]; /* PS1-layout */
+                D_800C356F = camera_entry[0xA]; /* PS1-layout */
+                D_800C3560 = *(u16 *)camera_entry; /* PS1-layout */
+                D_800C3562 = *(u16 *)(camera_entry + 2); /* PS1-layout */
+                D_800C3564 = *(u16 *)(camera_entry + 4); /* PS1-layout */
+                /* Carry Q1 (user 2026-11-11): camera_entry may alias the camera globals. The asm
+                 * loads camera_entry+6 before D_800C356D/D_800C3571; a later load cannot move above them. */
+                D_800C356A = *(u16 *)(camera_entry + 6); /* PS1-layout */
                 D_800C356D = 0;
                 D_800C3571 = 0xFF;
-                D_800C356A = f06;
                 if (rec->f0D == 4) {
                     D_800C3570 = 0xFF;
                 } else {
@@ -4522,9 +4517,6 @@ void func_8011285C(StgRec *rec, s16 *sub) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8011285C);
-#endif
 
 typedef struct {
     u8 b[8];

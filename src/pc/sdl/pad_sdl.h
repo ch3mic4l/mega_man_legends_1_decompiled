@@ -30,6 +30,10 @@
 typedef bool (*PcPadSdlAdmit)(SDL_JoystickID id, void *user);
 void pc_pad_sdl_set_admit_filter(PcPadSdlAdmit admit, void *user);
 
+/* Replace one PS1 button's sources before init. SDL scancode names, SDL button names, left_trigger/right_trigger, or none.
+ * Escape and F11 belong to the window. Invalid values return -1 and leave the mapping alone. */
+int pc_pad_sdl_bind(int gamepad, u16 bit, const char *name);
+
 /* Opens the gamepads that are present (those the filter admits), clears the keyboard state, installs pc_pad_sdl_mask as the pad core's source. 0, or -1. */
 int pc_pad_sdl_init(void);
 /* Closes the gamepads and removes the source. */

@@ -5,7 +5,7 @@
 
 #include <stddef.h>
 
-/* The disc image reader: a CUE sheet and the one BIN file it names, raw 2352-byte sectors, read by LBA
+/* The disc image reader: CHD, or a CUE sheet and the one BIN file it names; raw 2352-byte sectors read by LBA
  * (docs/pc-port.md, "CD layer"). Sources: psx-spx, "CDROM File Formats" (CUE/BIN) and "CDROM Sector Encoding"
  * (the sector formats and the MSF/LBA relation). */
 
@@ -30,11 +30,16 @@ typedef struct {
 /* Parses the text of a CUE sheet. 0 on success; -1 with a message ("cue line N: ...") in err. */
 int pc_cd_cue_parse(const char *text, PcCdCue *out, char *err, size_t err_size);
 
-/* Opens a CUE sheet and its BIN file (read-only; a relative FILE name is relative to the cue's directory). The BIN
+/* Opens a CHD (identified by its magic or .chd suffix), or a CUE sheet and its BIN file (read-only;
+ * a relative FILE name is relative to the cue's directory). The BIN
  * must hold a whole number of sectors. NULL with a message in err on any failure. */
 PcCdImage *pc_cd_image_open(const char *cue_path, char *err, size_t err_size);
 void pc_cd_image_close(PcCdImage *image);
 u32 pc_cd_image_sector_count(const PcCdImage *image);
+
+/* Track extents exclude CHD's four-frame storage padding. The CUE reader has one track. */
+u32 pc_cd_image_track_count(const PcCdImage *image);
+int pc_cd_image_track(const PcCdImage *image, u32 track, u32 *start, u32 *frames);
 
 /* Reads the sector at `lba` (a negative one is in the pregap, which the image does not hold) into out[2352]. 0 on
  * success; -1 with a message when `lba` is outside [0, sector count) or the read fails. Never silent. */

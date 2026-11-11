@@ -82,7 +82,7 @@ static CallLog log_c, log_m;
 static s32 g_script[NCALL];
 
 FtNumFmtHook *ft_hook_numfmt;
-s32 func_800207F8(u32 flags, s32 value, u32 buf, s32 width) {
+s32 func_800207F8(u32 flags, u32 value, u32 buf, s32 width) {
     s32 r = g_script[log_c.n % NCALL];
     s32 i;
 

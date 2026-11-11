@@ -19,4 +19,5 @@ toml==0.10.2
 
 # Tests and equivalence checks
 pytest==9.1.1
+numpy==2.4.4
 unicorn==2.1.4

@@ -3682,6 +3682,13 @@ def test_run_pc_hands_the_preamble_to_the_program_as_a_press_file(monkeypatch, t
     assert "cd:9+400 START" in seen["file"] and "pass:4400 UP,12" in seen["file"]
     assert x[x.index("--jev-from") + 1] == "3" and x[x.index("--jev-step") + 1] == "2" and x[x.index("--jev-end-pass") + 1] == "9"
     assert x[x.index("--jev-log") + 1].startswith("build/pc/jev-work/") and "--jev-live" not in x and "--card1-scratch" in x
+    assert "--jev-foe" not in x
+    jev_pcrun.run_pc("replay", pre, "build/pc/jev/test-pcrun-pre", program=prog, end_pass=9, from_pass=3, step=2, foe=True)
+    assert "--jev-foe" in seen["extra"]          # doorroute.py walk's KITE leg reads the HUD enemy's life and point
+    assert "--cd-timing" not in x                # m7-cdlag3: pc_game's own default (off) unless asked
+    jev_pcrun.run_pc("replay", pre, "build/pc/jev/test-pcrun-pre", program=prog, end_pass=9, from_pass=3, step=2, cd_timing="cpu")
+    y = seen["extra"]
+    assert y[y.index("--cd-timing") + 1] == "cpu"
     import shutil
     shutil.rmtree(jev_pcrun.ROOT / "build/pc/jev/test-pcrun-pre", ignore_errors=True)
 
