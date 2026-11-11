@@ -532,6 +532,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a 0x80101AC0` | `func_80101AC0` (retained) | func | m7-rul111g r1: initializes an effect and calls the screen flash helper; owning stage object unidentified. `rec`, `effect`, `linked_record` already describe their roles; [log](naming-log.md#m7-rul111g-r1-st1a). |
 | `st18 0x80101A40` | `func_80101A40` (retained) | func | m7-rul111g r1: spawns an effect then lowers its fixed height; effect identity unknown. Parameter `rec`, local `position`; [log](naming-log.md#m7-rul111g-r1-st18). |
 | `st0a 0x80109364` | `func_80109364` (retained) | func | m7-rul111g r1: table-driven spark packet; primitive/effect identity unknown. Locals `spark`, `color`, `table_value`, `last_value`; [log](naming-log.md#m7-rul111g-r1-st0a). |
 | `st00 0x80104A08`, `st09 0x801088B0` | `Stg_kind_actor_init` | func | m7-rul29a r2: MATCHING (F730); every path sets the actor up from its per-kind descriptor (`D_80098844[f02]`: effect byte 0xF, hit points byte 8), then grounds it or, as variant 1 with its scene flag clear, hides it. Same name as the twins in both overlays. Locals `actor`, `hit_points`, `effect`; `D_8011BF50` / `D_8011DFAC` (stored in f78) and `D_80098844` keep their names. [Log](naming-log.md#m7-rul29a-r2) |

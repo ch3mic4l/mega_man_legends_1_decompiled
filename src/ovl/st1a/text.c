@@ -789,6 +789,7 @@ void func_80101A8C(StgRec *rec) {
 /* When f10 == 0, makes a func_80031618() object and, when non-NULL, sets flag = 1, kind =
  * 0x1C, f3 = 2, f0C = byte f01 of the object at f24 and f0D = 0. Always calls
  * St1a_draw_screen_flash(rec, 0). */
+/* The owning stage object is unidentified, so the function keeps its address name. */
 void func_80101AC0(StgRec *rec) {
     StgFx *effect;
     StgRec *linked_record;

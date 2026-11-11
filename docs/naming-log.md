@@ -6377,3 +6377,9 @@ The carry Q1 store form stays unchanged, and the f8 cast records its measured 1-
 `func_80101A40` keeps its name because the effect identity is unknown, as its existing comment says.
 Parameter `r` becomes `rec`; `position` already names the stack coordinates honestly.
 The existing behavior comment and carry Q1 form stay. No globals or fields are renamed.
+
+## m7-rul111g r1 st1a
+
+`func_80101AC0` keeps its address name because the owning stage object is unidentified.
+The existing behavior comment stays, with one sentence explaining the retained name.
+`rec`, `effect`, and `linked_record` already name their roles; no body, global, or field rename is needed.
