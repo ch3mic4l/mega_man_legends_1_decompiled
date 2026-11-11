@@ -1299,10 +1299,9 @@ void func_80107338(StgRec *rec) {}
 
 /* For f05 of 0, 1 or 2 takes scene flag 0x605, 0x606 or 0x604: if it is clear, plays sound 0x11E at f38; then sets it. Then sets f2C to
  * 0x10, f09 to 2 and f0B to 0x80. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the device-free form is 196 B vs 208 B; the target keeps &rec->f2C in s1 across the calls (a pointer local held in a saved register is D7). Byte-identical with that device at commit 359cd9866. Test: src/pc/functest/st13_func_80107340.c. */
 void func_80107340(StgRec *rec) {
     u8 k = rec->f05;
+    u32 *timer = &rec->f2C; /* D7 R2 (2026-11-11): addiu s1,s0,0x2C before the flag/sound calls; real member, one later store. */
 
     if (k == 0) {
         if (Sce_flag_test(0x605) == 0) {
@@ -1320,13 +1319,10 @@ void func_80107340(StgRec *rec) {
         }
         func_8001DA8C(0x604);
     }
-    rec->f2C = 0x10;
+    *timer = 0x10;
     rec->f09 = 2;
     rec->f0B = 0x80;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107340);
-#endif
 
 /* While f0B is nonzero, decrements it and returns. Then sets the word at +0x2C to 0x1000 and f09 =
  * 0, and calls func_8001DCD0(0x605), (0x606) or (0x604) for f05 == 0, 1 or 2 (nothing for other

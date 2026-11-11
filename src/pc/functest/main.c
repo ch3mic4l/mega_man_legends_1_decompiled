@@ -600,7 +600,6 @@ static const struct {
     {"st13_func_8010E30C", functest_st13_func_8010E30C},
     {"st13_func_8010DEF4", functest_st13_func_8010DEF4},
     {"st13_Stg_actor_reaction_begin", functest_st13_Stg_actor_reaction_begin},
-    {"st13_func_80107340", functest_st13_func_80107340},
     {"st13_func_8010D928", functest_st13_func_8010D928},
     {"st13_func_80103B44", functest_st13_func_80103B44},
     {"st14_func_8010A948", functest_st14_func_8010A948},
