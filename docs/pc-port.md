@@ -2742,7 +2742,7 @@ loop end, the libcd calls and `Cd_ready_cb_ring`), gdb on `pc_game` for the same
   pad edges, the 48 Redux takes in the PC's pass include 47 that waited; **all 10 it takes a pass later (6346 UP, 6364, 6478, ... 6508) follow
   a pass of 312-337 ticks**; the PC charges 0.7 ticks (plus clears and copies), so its top always waits and the press is read at once. An
   oracle (scratch, reverted: Redux's per-pass wake-to-end time charged at `PC_HOOK(cpu_threads)` for passes 5000-6870) put 57 of 58 edges
-  on Redux's passes (the left one, a release at 6502, a pass early). Clozer's walk: 26 of 200 Redux tops (8000-8200) do not wait, and
+  on Redux's passes (the one left: the consumed mask goes 0 to 512 at Redux pass 6502 and at PC pass 6503, the PC a pass late). Clozer's walk: 26 of 200 Redux tops (8000-8200) do not wait, and
   the first input edge that differs is 8150 (pass 8149: 303 ticks), six passes before the 8156 observation. Moving the press to the next
   vsync on the PC would not help (the PC's top always waits); the thread time of play passes is what decides, and cdlag4's predictors miss
   it by a median 16-37 ticks against a threshold near 260-295 ticks that the 10 passes before the late edges (312-337) cross by 18-43. **Proposal** (not narrow, not landed): a play-phase
