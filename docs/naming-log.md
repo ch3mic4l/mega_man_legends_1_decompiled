@@ -6401,3 +6401,13 @@ The st0a (0x80108334) and st17 (0x80101A14) `Stg_rowtab_create` copies now match
 The existing function name describes their row-table allocation and initialization. Keep their existing long comments, parameter names,
 and readable counters; rename local `row_ptr` to `row_entries` in both family copies to identify the group of eight 16-byte entries.
 The owner byte remains `f01`: this function only copies it and does not establish its wider meaning. No global or member rename is justified.
+
+## m7-rul111c r2
+
+The F789 pair went back to FUNCTIONAL (review P1; `docs/hard-m7-rul111c.md`), so r1's count is now nine MATCHING. Their r1
+locals are undone with the pre-r1 bodies; the r1 summary comments stay (each names its twin), plus a 3-line FUNCTIONAL note.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_80100CA0` | `ovl/st13/text.c` | r1 comment kept; FUNCTIONAL note (3 lines) | `val` -> `res` again; `chase` gone (pre-r1 body) | none |
+| `func_80116874` | `ovl/st1a/text_80113460.c` | r1 comment kept; FUNCTIONAL note (3 lines) | `chase` -> `sub` again; `val` gone (pre-r1 body) | none |
