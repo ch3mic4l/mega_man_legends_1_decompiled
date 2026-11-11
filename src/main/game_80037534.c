@@ -989,7 +989,7 @@ extern CamPos D_800A39C0[];
 /* MATCHING: coherent CameraWork fields remove carried input loads. The complete
  * target-height store precedes the independent state-byte clear (11-01/11-02
  * independent-store/read rulings); the target copy still precedes its Y edit.
- * The existing assembly-derived functest remains registered. */
+ * MATCHING, so it has no functest (removed in m7-cgen1b r3). */
 void func_800394AC(void) {
     CameraWork *camera = &D_800A3958;
 
