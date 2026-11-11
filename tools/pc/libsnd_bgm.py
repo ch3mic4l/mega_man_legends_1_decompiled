@@ -18,8 +18,10 @@ R5 is local: `tools/pc/redux_libsnd.py --press-file config/pc_r5_bgm.press --unt
    Redux's tick, the score's key ons on Redux's voice at least 65 %, the stage change's score and bank calls and the pause screen's calls
    equal (its last line `libsnd-live: bgm PASS|FAIL`).
 
-Last line `pc-libsnd-bgm: PASS (...)`, `FAIL (...)` or `SKIP (...)`; exit 0 a pass or a SKIP, 1 a failure, 2 a setup error. Figures only:
-the recording, the live log and the WAV stay under build/.
+Last line `pc-libsnd-bgm: PASS (...)`, `FAIL (...)` or `SKIP (...)`; exit 0 a pass or a SKIP, 1 a failure, 2 a setup error. PASS only
+after a live comparison that passed (and the replay): with the recording but no live run (--no-live, or no build/pc/pc_game) the last
+line is `pc-libsnd-bgm: SKIP (the live comparison did not run; ...)`, the replay's verdict inside it (a replay failure is still a FAIL).
+Figures only: the recording, the live log and the WAV stay under build/.
 """
 import argparse
 import subprocess
@@ -99,6 +101,10 @@ def main(argv=None):
     if any(ok is False for _, ok, _ in results):
         print(f"pc-libsnd-bgm: FAIL ({summary})")
         return 1
+    if any(ok is None for _, ok, _ in results):
+        # the S21 acceptance is the live comparison: without it nothing was judged against R5's sound, so this is no PASS
+        print(f"pc-libsnd-bgm: SKIP (the live comparison did not run; {summary})")
+        return 0
     print(f"pc-libsnd-bgm: PASS ({summary})")
     return 0
 
