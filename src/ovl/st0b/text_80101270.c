@@ -3081,8 +3081,8 @@ void func_80106838(StgRec *rec) {
         fx->f0D = 2;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x1A0); /* PS1-layout */
     }
-    *(s8 *)((u8 *)rec + 0x107) = -1; /* PS1-layout */
-    *(s8 *)((u8 *)rec + 0x10B) = -1; /* PS1-layout */
+    rec->f107 = -1;
+    rec->f10B = -1;
     *(u8 *)&rec->f0D += 1;
 }
 
@@ -3101,8 +3101,8 @@ void func_801068C8(StgRec *rec) {
         fx->f0D = 2;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x1B0); /* PS1-layout */
     }
-    *(s8 *)((u8 *)rec + 0x10F) = -1; /* PS1-layout */
-    *(s8 *)((u8 *)rec + 0x113) = -1; /* PS1-layout */
+    rec->f10F = -1;
+    rec->f113 = -1;
     *(u8 *)&rec->f0D += 1;
 }
 
@@ -3121,7 +3121,7 @@ void func_80106958(StgRec *rec) {
         fx->f0D = 2;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x1C0); /* PS1-layout */
     }
-    *(s8 *)((u8 *)rec + 0x11B) = -1; /* PS1-layout: byte in pad115 */
+    rec->f11B = -1;
     *(u8 *)&rec->f0D += 1;
 }
 
@@ -3140,7 +3140,7 @@ void func_801069E4(StgRec *rec) {
         fx->f0D = 2;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x1B8); /* PS1-layout */
     }
-    *(s8 *)((u8 *)rec + 0x117) = -1; /* PS1-layout: byte in pad115 */
+    rec->f117 = -1;
     *(u8 *)&rec->f0D += 1;
 }
 
