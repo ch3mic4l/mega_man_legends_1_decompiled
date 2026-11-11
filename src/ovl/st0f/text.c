@@ -1999,12 +1999,11 @@ s32 func_80103E08(void);
  * sets state = 0 and f09++. 3: once D_800987B0[0] is 0, calls Camera_move_end_scene_restore and f09++. 4: f56 is stepped by func_80031D5C(sub flags,
  * f56, f64); when that step is 0 and func_8003A13C() returns 0, clears bit 6 of Player_work fBD, sets bit 1 of its f00 and sets f09 = 1.
  * Every call ends with func_80051B68(rec, 1, -1, 0). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80103A74(StgRec *rec) {
+    StgSub *sub = &rec->sub; /* R1: set once, early addiu a0,s0,0x348 at 80103AA0; case-4 lh at 80103B98, no call between set and use.
+                              * Other switch arms break without reaching this use. */
     PL_WORK *pl;
     s32 turn;
-    SVECTOR own_pos, player_pos;
     s32 phase;
 
     pl = (PL_WORK *)D_800B51B0;
@@ -2020,10 +2019,8 @@ void func_80103A74(StgRec *rec) {
         }
         break;
     case 2:
-        memcpy(&own_pos, &rec->pos, sizeof(own_pos));
-        memcpy(&player_pos, &pl->pos, sizeof(player_pos));
-        turn = func_80031BEC(&own_pos, &player_pos, rec->f56, rec->f64);
-        rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f64);
+        rec->f56 = (rec->f56 + (u32)turn) & 0xFFF;
         if ((u32)turn << 16 == 0) {
             if (func_8003A13C() == 0) {
                 func_80063BC8((s32)PS1_A(&rec->pos), 3, 0, func_80103E08());
@@ -2040,8 +2037,9 @@ void func_80103A74(StgRec *rec) {
         }
         break;
     case 4:
-        turn = func_80031D5C((s16)rec->sub.flags, rec->f56, rec->f64);
-        rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
+        /* NEEDED: (s16) keeps lh instead of lhu; removing it differs by 1 line. */
+        turn = func_80031D5C((s16)sub->flags, rec->f56, rec->f64);
+        rec->f56 = (rec->f56 + (u32)turn) & 0xFFF;
         if ((u32)turn << 16 == 0) {
             if (func_8003A13C() == 0) {
                 pl->fBD &= 0xBF;
@@ -2053,9 +2051,6 @@ void func_80103A74(StgRec *rec) {
     }
     func_80051B68((u8 *)rec, 1, -1, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80103A74);
-#endif
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);

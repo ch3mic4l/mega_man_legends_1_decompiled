@@ -749,7 +749,6 @@ static const struct {
     {"st11_func_80101218", functest_st11_func_80101218},
     {"st11_func_801022CC", functest_st11_func_801022CC},
     {"st11_Stg_shot_init", functest_st11_Stg_shot_init},
-    {"st0f_func_80103A74", functest_st0f_func_80103A74},
     {"st03_Stg_anim_palette_step", functest_st03_Stg_anim_palette_step},
     {"st03_func_80113DB8", functest_st03_func_80113DB8},
     {"st11_func_8010011C", functest_st11_func_8010011C},
