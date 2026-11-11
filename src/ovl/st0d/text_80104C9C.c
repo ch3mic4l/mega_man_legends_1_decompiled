@@ -2041,14 +2041,12 @@ INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80108040);
  * entry groups, 0x80 bytes apart from table + 0x14 + 0x80 * row, each of eight entries 0x10 apart. In every entry the first word is first_word + 8 * row and the bytes +4..+7
  * are cleared; the bytes +8..+15 are not written here. Returns the new record. Its callers and the reader of the table are not
  * identified yet, so the name says only what it builds. */
-#ifdef NON_MATCHING
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     u8 *rec;
     u8 *table;
     u8 *row_ptr;
     u8 *entry;
     u32 row_count;
-    u8 owner_byte1;
     s32 row_idx;
     u32 entry_idx;
 
@@ -2070,14 +2068,12 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     *(u32 *)(rec + 0x10) = 0; /* PS1-layout */
     rec[0x89] = 0x3F; /* PS1-layout */
     rec[6] |= 0x20;
-    /* device: carry temp across a store, refused 2026-11-02 */
-    owner_byte1 = owner->f01;
+    rec[0x8A] = owner->f01; /* PS1-layout; here in the source: the asm loads owner->f01 before the +0x8B..+0x98 stores (another base, so no compiler moves the load above them) */
     table = rec + 0x88; /* PS1-layout */
     rec[0x8B] = count_arg; /* PS1-layout */
     rec[0x93] = 0; /* PS1-layout */
     *(u32 *)(rec + 0x98) = 0x2E808080; /* PS1-layout */
     *(u32 *)(rec + 0x94) = 0; /* PS1-layout */
-    rec[0x8A] = owner_byte1; /* PS1-layout */
     row_idx = 0;
     if (row_count != 0) {
         do {
@@ -2098,9 +2094,6 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     }
     return rec;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", Stg_rowtab_create);
-#endif
 
 /* Allocates a record (func_80031418; NULL if none), stores kind in rec[3] and, for kind 0, 1 or 3, fills the table at +0x88: byte +0x88 is
  * 0, 1 or 4, the row count at +0x8B is 3, 6 or 6, +0x93 is 1, 1 or 2 and the word at +0x98 is 0x2E808080 (kind 0) or 0x2E404040; +0x89 is
