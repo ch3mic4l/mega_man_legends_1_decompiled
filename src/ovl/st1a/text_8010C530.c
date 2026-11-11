@@ -1362,16 +1362,16 @@ s32 func_800302E4(u8 *, u8 *);
  * func_8010FB10 for its one read (the flags test); sub is a real member's own type, set at its declaration. */
 void func_8010EB74(StgRec *rec) {
     StgSub *sub = &rec->sub;
-    s8 res; /* matching: res stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
+    s8 verdict; /* matching: verdict stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
 
     if (rec->f03 != 0 && func_800302E4((u8 *)&rec->pos, (u8 *)rec + 0x398 /* PS1-layout */) >= 0xB) {
         rec->f08 = 6;
         rec->f09 = 0;
         return;
     }
-    res = func_8010FB10(rec);
-    if (res != 0) {
-        if (res < 0) {
+    verdict = func_8010FB10(rec);
+    if (verdict != 0) {
+        if (verdict < 0) {
             rec->f08 = 5;
             rec->f09 = 0;
         } else {

@@ -1311,11 +1311,9 @@ void func_80102568(StgRec *obj) {
     obj->f15E = 0x190C;
 }
 
-/* Step: in state 0 sets the state to 1, f44 = 0xC0, f66 = 0x18 and fAC = 9; states 0 and 1 then set f56 to (f56 + func_80031BEC(player pos,
- * own pos, f56, 0x18)) & 0xFFF, move the record by f44 (func_8002FEA4), read the hit mask (func_8004B414) and set pos.y and f20 from the
- * ground height (func_80048E6C). A hit (mask & 0xF00), or a pos.y more than 0x10 away from the saved pos2.y, restores pos and fix from pos2
- * and fix2 and adds 0x800 to f56. When the low nine bits of the sub-record halfword at +2 are 0 it sets f09 to 1 and clears the state and
- * f0B. */
+/* Steering step (state 0 first sets f44 = 0xC0, f66 = 0x18, fAC = 9): turns f56 toward the player (func_80031BEC), moves by f44 and sets
+ * pos.y / f20 from the ground height (func_80048E6C). A wall hit (mask 0xF00) or a height change over 0x10 from pos2 restores pos and fix
+ * and half-turns. When the low nine bits of the sub f2/cnt halfword are 0 it sets f09 = 1 and clears state and f0B. */
 /* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s2 at entry (addiu s2, s1, 0x348) and keeps it across the four calls for its one
  * read (lhu 0x2(s2), the f2/cnt halfword: STG_GET_BYTE_PAIR_HALF, user 2026-11-10 question 31); tail is a real member's own type. */
 void func_801028DC(StgRec *rec) {

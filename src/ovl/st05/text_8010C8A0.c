@@ -488,9 +488,10 @@ void func_8010CA98(StgRec *obj) {
     }
 }
 
-/* Proposed Stg_steer_with_ground_limit: steers toward the player and restores
- * prior motion on collision or a signed height increase of at least 17.
- * Low nine tail bits finish the state; sound 215 runs on animation bytes 0/8. */
+/* Steering step (state 0 first sets f44 = 0xC0, f66 = 0x18, fAC = 9): turns f56 toward the player (func_80031BEC), moves by f44 and sets
+ * pos.y / f20 from the ground height. A wall hit (mask 0xF00) or a rise of 0x11 or more over pos2 restores pos and fix and half-turns; the
+ * low nine bits of the sub f2/cnt halfword at 0 set f09 = 1 and clear state and f0B. Plays sound 0xD7 on animation frames 0 and 8.
+ * Proposed name Stg_steer_with_ground_limit. */
 /* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s2 at entry (addiu s2, s1, 0x348) and keeps it across the four calls for its one
  * read (lhu 0x2(s2), the f2/cnt halfword: STG_GET_BYTE_PAIR_HALF, user 2026-11-10 question 31); tail is a real member's own type. */
 void func_8010CE38(StgRec *rec) {
