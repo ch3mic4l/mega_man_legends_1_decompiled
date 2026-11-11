@@ -2099,74 +2099,74 @@ PS1_LAYOUT(StgInward348, 0xC);
 /* Init state of an object that enters from a random side (x = +-700, z = 600) facing inward (f56) and drifting toward
  * the middle (f44). Clears its motion, places it at y = -1 then y = -100, resets the +0x348 block, allocates an optional
  * child that points back at it, then advances f09. */
-void Stg_init_inward_slide(StgRec *rec) {
-    StgInward348 *sub;
-    St08Helper *child;
-    s32 x0, y0, z0, x1, y1, z1;
+void Stg_init_inward_slide(StgRec *object) {
+    StgInward348 *slide_state;
+    St08Helper *helper;
+    s32 initial_fixed_x, initial_fixed_y, initial_fixed_z, placed_fixed_x, placed_fixed_y, placed_fixed_z;
 
-    rec->f03 = 0;
-    rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, &rec->f03);
+    object->f03 = 0;
+    object->f00 |= 2;
+    func_8002F9C4((u8 *)object, &object->f03);
     /* NEEDED: the original stores this word twice; a cached local of f64 gives 19 differing lines, 468 -> 476 B (f66 is an lvalue macro argument, not a read) */
-    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    STG_SET_HALF_PAIR(rec->f54, rec->f56, 0, 0);
-    STG_SET_HALF_PAIR(rec->f58, rec->f5A, 0, 0);
-    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
-    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
-    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
-    STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
-    sub = (StgInward348 *)((u8 *)rec + 0x348); /* PS1-layout */
+    STG_SET_HALF_PAIR(object->f64, object->f66, 0, 0);
+    STG_SET_HALF_PAIR(object->f54, object->f56, 0, 0);
+    STG_SET_HALF_PAIR(object->f58, object->f5A, 0, 0);
+    STG_SET_HALF_PAIR(object->f44, object->f46, 0, 0);
+    STG_SET_HALF_PAIR(object->f48, object->f4A, 0, 0);
+    STG_SET_HALF_PAIR(object->f64, object->f66, 0, 0);
+    STG_SET_BYTE_QUAD(object->f70, object->f71, object->f72, object->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(object->f74, object->f75, object->f76, object->f77, 0, 0, 0, 0);
+    slide_state = (StgInward348 *)((u8 *)object + 0x348); /* PS1-layout */
     if (rand() & 1) {
-        rec->pos.x = 0x2BC;
-        rec->f44 = -0x1E;
-        rec->f56 = 0x400;
+        object->pos.x = 0x2BC;
+        object->f44 = -0x1E;
+        object->f56 = 0x400;
     } else {
-        rec->pos.x = -0x2BC;
-        rec->f44 = 0x1E;
-        rec->f56 = 0xC00;
+        object->pos.x = -0x2BC;
+        object->f44 = 0x1E;
+        object->f56 = 0xC00;
     }
-    rec->pos.y = -1;
-    rec->pos.z = 0x258;
+    object->pos.y = -1;
+    object->pos.z = 0x258;
     /* fix and fix2 take one temporary per axis, x then z then y (each value is stored twice) */
-    x0 = (u32)(s32)rec->pos.x << 0x10;
-    ((StgMove *)rec)->fix2.x = x0;
-    ((StgMove *)rec)->fix.x = x0;
-    z0 = (u32)(s32)rec->pos.z << 0x10; /* pos.z is read back from memory: a cached local changes 24 lines and shrinks the function from 468 to 460 bytes */
-    ((StgMove *)rec)->fix2.z = z0;
-    ((StgMove *)rec)->fix.z = z0;
-    y0 = (u32)(s32)rec->pos.y << 0x10;
-    ((StgMove *)rec)->fix2.y = y0;
-    ((StgMove *)rec)->fix.y = y0;
-    sub->f0 = 0;
-    STG_SET_BYTE_PAIR_HALF(sub->f2, sub->cnt, rec->f56);
-    sub->f4 = 0;
-    STG_SET_SCALEZ_COLOUR(rec, 0x500, 0);
-    rec->f158 = 0x05000500; /* the two stores before pos.y: the other order loads pos.x earlier */
-    rec->pos.y = -0x64;
+    initial_fixed_x = (u32)(s32)object->pos.x << 0x10;
+    ((StgMove *)object)->fix2.x = initial_fixed_x;
+    ((StgMove *)object)->fix.x = initial_fixed_x;
+    initial_fixed_z = (u32)(s32)object->pos.z << 0x10; /* pos.z is read back from memory: a cached local changes 24 lines and shrinks the function from 468 to 460 bytes */
+    ((StgMove *)object)->fix2.z = initial_fixed_z;
+    ((StgMove *)object)->fix.z = initial_fixed_z;
+    initial_fixed_y = (u32)(s32)object->pos.y << 0x10;
+    ((StgMove *)object)->fix2.y = initial_fixed_y;
+    ((StgMove *)object)->fix.y = initial_fixed_y;
+    slide_state->f0 = 0;
+    STG_SET_BYTE_PAIR_HALF(slide_state->f2, slide_state->cnt, object->f56);
+    slide_state->f4 = 0;
+    STG_SET_SCALEZ_COLOUR(object, 0x500, 0);
+    object->f158 = 0x05000500; /* the two stores before pos.y: the other order loads pos.x earlier */
+    object->pos.y = -0x64;
     /* the same fix/fix2 update again after y changed, with its own temporaries */
-    x1 = (u32)(s32)rec->pos.x << 0x10;
-    ((StgMove *)rec)->fix2.x = x1;
-    ((StgMove *)rec)->fix.x = x1;
-    z1 = (u32)(s32)rec->pos.z << 0x10;
-    ((StgMove *)rec)->fix2.z = z1;
-    ((StgMove *)rec)->fix.z = z1;
-    y1 = (u32)(s32)rec->pos.y << 0x10;
-    ((StgMove *)rec)->fix2.y = y1;
-    ((StgMove *)rec)->fix.y = y1;
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    rec->f15E = 0x4210;
-    func_800322A8((u8 *)rec, 0, 0);
-    child = (St08Helper *)func_80031734();
-    if (child != NULL) {
-        child->f00 = 1;
-        child->f02 = 0x1F;
-        child->parent = PS1_A(rec);
-        child->f03 = 0;
+    placed_fixed_x = (u32)(s32)object->pos.x << 0x10;
+    ((StgMove *)object)->fix2.x = placed_fixed_x;
+    ((StgMove *)object)->fix.x = placed_fixed_x;
+    placed_fixed_z = (u32)(s32)object->pos.z << 0x10;
+    ((StgMove *)object)->fix2.z = placed_fixed_z;
+    ((StgMove *)object)->fix.z = placed_fixed_z;
+    placed_fixed_y = (u32)(s32)object->pos.y << 0x10;
+    ((StgMove *)object)->fix2.y = placed_fixed_y;
+    ((StgMove *)object)->fix.y = placed_fixed_y;
+    ((StgMove *)object)->pos2 = ((StgMove *)object)->pos;
+    ((StgMove *)object)->rot2 = ((StgMove *)object)->rot;
+    object->f15E = 0x4210;
+    func_800322A8((u8 *)object, 0, 0);
+    helper = (St08Helper *)func_80031734();
+    if (helper != NULL) {
+        helper->f00 = 1;
+        helper->f02 = 0x1F;
+        helper->parent = PS1_A(object);
+        helper->f03 = 0;
     }
-    STG_SET_HALF_PAIR(sub->f8, sub->fA, 0, 0);
-    rec->f09 += 1;
+    STG_SET_HALF_PAIR(slide_state->f8, slide_state->fA, 0, 0);
+    object->f09 += 1;
 }
 
 extern u8 D_800C4C52[]; /* the scene record's byte counter at +0x52 (the addend is D_800C4C53) */
