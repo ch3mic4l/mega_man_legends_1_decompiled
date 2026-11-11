@@ -6364,3 +6364,9 @@ siblings; three locals renamed (the box test is `|pos - home| < size / 2`, so f1
 | --- | --- | --- | --- | --- |
 | F552 ×6 (above) | st03 `text_801048E0`, st04 `text`, st05 `text_8010C8A0`, st06 `text_80107B94`, st08 `text_80102498`, st12 `text_801018E8` | kept (3 lines: names st0a `func_80105D54`); `StgSubBox` comment: width / depth | `wait` → `pause_row`, `hx` → `box_w`, `hz` → `box_d` | none |
 | `func_8010BECC` | st0a `text_80108794` | kept (4 lines) | none (`blk`, `slot`, `i`, `shade`, `base_shade`, `bright`) | none |
+## m7-rul111a r1
+
+The st0a (0x80108334) and st17 (0x80101A14) `Stg_rowtab_create` copies now match under Carry Q1 (user 2026-11-11).
+The existing function name describes their row-table allocation and initialization. Keep their existing long comments, parameter names,
+and readable counters; rename local `row_ptr` to `row_entries` in both family copies to identify the group of eight 16-byte entries.
+The owner byte remains `f01`: this function only copies it and does not establish its wider meaning. No global or member rename is justified.
