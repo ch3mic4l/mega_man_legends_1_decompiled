@@ -3879,12 +3879,9 @@ extern u16 D_8011E1CC[4];
 extern u16 D_8011E1F0[4];
 
 /* State 0: state = 1, fAC = 3. A goal point (y 0, x = [0] + [2] / 2, z = [1] + [3] / 2 of a halfword box) is taken from D_8011E1F0 when (f56 > 0x800 and func_80031DCC (+0x1C, f56, 0x400, player fix, player rot.y, 0x800) is 0) or (f56 <= 0x800 and it is nonzero), else from D_8011E1CC. f66 = func_80031BEC (pos, goal, f56, 0x800) / 12; the halfwords at +0x4E4 = 0xC and +0x4E8 = 0; then state 1. State 1: f56 = (f56 + f66) & 0xFFF; with mask 1 in fA4: func_8001A050 (0xC8, pos); the halfword at +0x4E4 counts down and, at 0 or below, f56 = 0xC00 (when f56 > 0x800) or 0x400, and mask 1 is set in the flags at +0x4E0.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
-#ifdef NON_MATCHING
+ */
 void func_80111218(StgRec *r) {
-    /* device: early address held across calls (D7), refused */
-    u16 *fl = (u16 *)((u8 *)r + 0x4E0); /* PS1-layout */
+    StgTabRec *fl = (StgTabRec *)((u8 *)r + 0x4E0); /* PS1-layout: distinct flags, countdown and reset fields within f4E0[0x14]. */
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the switch, as the original does */
     SVECTOR goal;
 
@@ -3911,29 +3908,26 @@ near_box:
             goal.vz = D_8011E1CC[1] + ((s16)D_8011E1CC[3] >> 1);
         }
         r->f66 = func_80031BEC((SVECTOR *)&r->pos, &goal, r->f56, 0x800) / 12;
-        fl[2] = 0xC;
-        fl[4] = 0;
+        fl->f04 = 0xC;
+        fl->f08 = 0;
         /* fallthrough */
     case 1:
         r->f56 = (r->f56 + r->f66) & 0xFFF;
         if (r->fA4 & 1) {
             func_8001A050(0xC8, &r->pos);
         }
-        fl[2]--;
-        if ((s16)fl[2] <= 0) {
+        fl->f04--;
+        if (fl->f04 <= 0) {
             if (r->f56 > 0x800) {
                 r->f56 = 0xC00;
             } else {
                 r->f56 = 0x400;
             }
-            fl[0] |= 1;
+            fl->f00 |= 1;
         }
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_80111218);
-#endif
 
 /* The same function as st00's func_80108F80 (identical asm: tools/families.py). */
 void func_80111450(StgRec *r) {
