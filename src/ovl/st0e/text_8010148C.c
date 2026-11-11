@@ -2779,13 +2779,13 @@ void func_801067E8(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x108) = st; /* PS1-layout */
 }
 
-#ifdef NON_MATCHING
 /* Steps the two angle words, wrapping both to 12 bits.
  * Calls func_80106288 when f56 already equals the signed target at +0xD6. */
-/* FUNCTIONAL: direct reads remove the single-use early byte pointer.
- * Best direct form: 168/168 bytes, 5 lines off (load base and register allocation). */
 void func_80106898(StgRec *actor) {
-    if (actor->f56 == *(s16 *)((u8 *)actor + 0xD6) /* PS1-layout */) {
+    StgSubCC *sub = (StgSubCC *)((u8 *)actor + 0xCC); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a1,a0,0xCC in the
+                                                       * first branch's delay slot) and reads the target f0A (record +0xD6) through it (lh v0,0xA(a1)), with no call between */
+
+    if (actor->f56 == sub->f0A) {
         func_80106288(actor);
         return;
     }
@@ -2797,16 +2797,13 @@ void func_80106898(StgRec *actor) {
         }
         actor->f54 &= 0xFFF;
     }
-    if (*(s16 *)((u8 *)actor + 0xD6) /* PS1-layout: record +0xD6 */ < actor->f56) {
+    if (sub->f0A < actor->f56) {
         actor->f56 -= 0x40;
     } else {
         actor->f56 += 0x40;
     }
     actor->f56 &= 0xFFF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106898);
-#endif
 
 /* When f54 is nonzero: f54 += 0x20 if it is >= 0x800, else -= 0x20, then & 0xFFF. Then, with the halfword counter at
  * +0xD0: when it is 0, func_80106288(rec) and return; otherwise decrements it and calls func_80106338(rec) if f09 == 2. */
