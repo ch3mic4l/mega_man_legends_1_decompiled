@@ -924,10 +924,8 @@ extern u8 D_800C3570;
 extern u8 D_800C3571;
 
 /* Switch on f08. 0: if Sce_flag_test(D_80113E5C[f03]) != 0: D_800B526D[0] |= 0x40, f08++. 1: if D_80098A58 mask 0x08000000 is clear: func_80017C30(0xA); func_8001D854(0x10); f08++. 2: if D_80098A72 == 0 and D_80098788 == 0: D_800C356C = 2; D_800C356E = 0x16; D_800C3560, D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0; D_800C3570 and D_800C3571 = 0xFF; D_800C356F = 2 if f03 == 0 else 0; func_800319F4(rec). */
-#ifdef NON_MATCHING
 void func_8010C3EC(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    s32 sel;
 
     switch (obj->f08) {
     case 0:
@@ -947,8 +945,9 @@ void func_8010C3EC(ObjHdr *h) {
         if ((D_80098A72 == 0) && (D_80098788 == 0)) {
             D_800C356C = 2;
             D_800C356E = 0x16;
-            /* device: carry temp across a store, refused 2026-11-02 */
-            sel = (obj->f03 == 0) * 2;
+            /* Carry Q1 (user 2026-11-11): obj may alias the camera globals. The asm
+             * loads f03 before the clears; a later byte load cannot move above them. */
+            D_800C356F = (obj->f03 == 0) * 2;
             D_800C3560 = 0;
             D_800C3562 = 0;
             D_800C3564 = 0;
@@ -956,12 +955,8 @@ void func_8010C3EC(ObjHdr *h) {
             D_800C356D = 0;
             D_800C3571 = 0xFF;
             D_800C3570 = 0xFF;
-            D_800C356F = sel;
             func_800319F4((u8 *)obj);
         }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_8010A528", func_8010C3EC);
-#endif
