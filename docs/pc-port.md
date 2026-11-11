@@ -194,10 +194,10 @@ the 2 MiB take no file space. `PS1_ARENA_OFF(p)` (`ps1_arena_off`) is a pointer'
 | PS1 address | `ps1_to_host` gives |
 |---|---|
 | 0 | `NULL` (and `NULL` gives 0) |
-| KSEG0 0x80000000-0x801FFFFF | `ps1ram + (addr & 0x1FFFFF)` |
-| KSEG1 0xA0000000-0xA01FFFFF | the same byte of `ps1ram` (the uncached view of the same RAM) |
+| KSEG0 0x80000000-0x807FFFFF | `ps1ram + (addr & 0x1FFFFF)`: the 2 MB and its three mirrors up to 8 MB (`PS1_RAM_MIRROR_SIZE`) |
+| KSEG1 0xA0000000-0xA07FFFFF | the same byte of `ps1ram` (the uncached view of the same RAM, mirrors included) |
 | 0x1F800000-0x1F801FFF | `g_scratch + (addr - 0x1F800000)` |
-| anything else, including KUSEG 0x00000000-0x001FFFFF | **fatal**: a message naming the value, then `abort()` |
+| anything else, including KUSEG 0x00000000-0x001FFFFF and 0x80800000 / 0xA0800000 on | **fatal**: a message naming the value, then `abort()` |
 
 `ps1_from_host` accepts a pointer inside `ps1ram` (gives the KSEG0 address) or inside `g_scratch`; `NULL` gives 0; any other
 pointer (including a `PRIM_BUF` buffer, which lives in the arena but is not PS1 RAM, and one-past-the-end of either image)
@@ -222,8 +222,14 @@ Decisions:
   and st02 `func_80102ADC` go from 0 to 4 on a match), so the whole low mirror is the bottom of the image there. `PS1_P` still aborts on it.
   The st18 steppers `func_80100878` / `func_801013D4` read their 0 cursors the same way (m7-stagefix2: on Redux the halfword at address 2
   is 0 for the first 245 frames of area 0; eight more MATCHING copies in st07, st15, st1b and st1e still use `PS1_P`, `docs/pc-stagecards.md`).
-- **End addresses are fatal** (0x80200000, 0x1F802000, one past either image): an end bound is compared as an integer, not
-  translated. `ps1_from_host` of one-past-the-end would also be ambiguous with the start of the next object.
+- **The RAM mirrors through the first 8 MB are accepted** (m7-gpures2, sanplay1's R14). psx-spx, "Memory Map": "2MB RAM can be
+  mirrored to the first 8MB (strangely, enabled by default)" (the size "can be configured by software", psx-spx "Memory Control"). So 0x80200000-0x807FFFFF and
+  0xA0200000-0xA07FFFFF are the same bytes as 0x80000000 + (addr & 0x1FFFFF); the way back is the first KSEG0 copy. Only an address
+  that reaches `ps1_to_host` is mirrored: a host pointer stepped past the image (`PS1_P(u8, p)[1]` at `p` = 0x801FFFFF) is still
+  past the image, which ASan reports. 8 MB on is fatal (`pc_selftest`, `tests/test_pc_runtime.py`).
+- **End addresses are fatal** (0x80800000, 0x1F802000, one past the last mirror or the scratchpad): an end bound is compared as an
+  integer, not translated. `ps1_from_host` of one-past-the-end of the image (`ps1ram + 0x200000`) is fatal too: it would be ambiguous
+  with the start of the next object.
 - **The scratchpad is 0x2000 bytes**, not 1 KiB: literals up to 0x1D80 occur in the game (docs/PLAN.md §2.7). The
   hardware registers at 0x1F801000 are not modelled; an access is a scratchpad access here.
 - A test hook (`ps1_set_fatal_hook`, `src/pc/runtime/runtime.h`) lets a test catch the error instead of aborting; game code

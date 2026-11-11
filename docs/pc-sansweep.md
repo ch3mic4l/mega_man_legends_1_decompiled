@@ -206,6 +206,26 @@ One cause (R14) is left as a proposed task. The other stops are K1 and K2 again.
     - If it is zero there too, this is a card artifact like K1/K2: the forged save is in an area the game loads no message data for.
       The PC may still want the 2 MB KSEG0 mirror for such reads, a `ps1_to_host` design question (`docs/pc-port.md`).
     - If Redux has the data, a PC loader path misses the area's message file. That is a real bug to trace from the area load.
+  - **Answer (m7-gpures2 item 0, 2026-11-11): a card artifact.** The w26a13, w26a12 and w26a0 cards were continued on Redux
+    (black box, `-interpreter -softgpu`, the Continue presses above, the jev probe's RAM watch every 100 passes) and on the PC (gdb at
+    pass 5,600):
+
+    | card | Redux, 0x80153000 at pass 5,600 | PC, same pass |
+    |---|---|---|
+    | stage 26 area 13 | no message data: the words `8410 8410 ...`, unchanged from pass 10 | all zero |
+    | stage 26 area 12 | the same as area 13 | all zero |
+    | stage 26 area 0 (control) | the message table `01D2 01EA 0256 030B ...`, from pass 5,200 | the same table |
+
+    Neither side loads message data for areas 12 and 13 from this card, so the empty data is a forged-card artifact like K1/K2.
+    The bytes left there differ: Redux keeps `8410` words that are there from its first samples at pass 10, before the game writes
+    anything. The one CPU store Redux logs there (write watch, passes 0-4,000) runs at pc 0x8004F858 before the game's first
+    frame, when that RAM still holds the BIOS shell's code. So it is most likely boot residue of the real BIOS, which the PC's BIOS
+    HLE does not reproduce (not proven). On Redux the parser therefore meets byte 0x84 at once and takes another path. The PC's
+    path to `Moji_draw_89_color` cannot happen on the PS1 with this card.
+  - **The 8 MB mirror (applied, m7-gpures2).** Independently of the card, `ps1_to_host` now maps the RAM mirrors through the first
+    8 MB (`docs/pc-port.md`, "Address translation"). The R14 read is `PS1_P(u8, slot->draw)[1]`, a host pointer stepped past
+    the image, not an address translated at 0x80200000, so the mirror alone does not change R14 (by reading the code; the run was not repeated). Changing
+    that game C to translate `slot->draw + 1` is left out: it is a MATCHING function, and the state cannot happen on the PS1 (above).
 - **K1, K2.** As in the first sweep. This build reports K1 as `ps1_to_host: address 0x87654321` and K2 as `pc_ps1_fn: R4`.
 
 ### Before and after
