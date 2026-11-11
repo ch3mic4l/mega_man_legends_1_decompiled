@@ -5,7 +5,7 @@
 # Made with doorroute.py walk --card1 CARD: Continue preamble, east.json to pass 7632, then wily4.json.
 # East: (-400,1280), (800,1360), (936,1360), CIRCLE yaw 3072, wait 300 decisions.
 # Wily: (-415,33), CIRCLE yaw 0, CIRCLE yaw 808 (answer 0), wait 100 decisions.
-# Recorded under pc_game default CD timing off. Times and button names only; no game bytes.
+# Recorded with --cd-timing off. Times and button names only; no game bytes.
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

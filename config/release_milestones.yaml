@@ -1499,7 +1499,7 @@ milestones:
   frames: 9132
   evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2)
   press_file: config/pc_play_seg_lake_workshop.press
-  input_sha256: e3092c6f820e2f8de1baab88b9d4eb3dfee3fa844de307926947e41f6be307af
+  input_sha256: 083c4de3815c81c0b10e76932ee4128f7bcdae87c259424ecaf09af08be299e8
   checks:
   - pass: 5400
     facts:
@@ -1518,7 +1518,7 @@ milestones:
       - 1264
       - 1296
     evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay
-      default CD timing off, state probe at loop top.
+      with --cd-timing off, state probe at loop top.
   - pass: 7632
     facts:
       stage: 13
@@ -1536,7 +1536,7 @@ milestones:
       - 368
       - 400
     evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay
-      default CD timing off, state probe at loop top.
+      with --cd-timing off, state probe at loop top.
   - pass: 8250
     facts:
       stage: 13
@@ -1548,7 +1548,7 @@ milestones:
       ask: 0
       flag7e1: 0
     evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay
-      default CD timing off, state probe at loop top.
+      with --cd-timing off, state probe at loop top.
   - pass: 9132
     facts:
       stage: 13
@@ -1570,4 +1570,4 @@ milestones:
       - 49
       yaw: 720
     evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay
-      default CD timing off, state probe at loop top.
+      with --cd-timing off, state probe at loop top.
