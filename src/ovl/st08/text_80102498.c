@@ -1740,11 +1740,8 @@ PS1_LAYOUT(St08Helper, 0x48);
 /* Init state of one of a pair of moving stage objects (f03 picks which, 0 or 1): places it at
  * x = (f03 ^ 1) << 8, z = 0x328 and a height by f03, sets its motion words and spawns a linked
  * helper record (func_80031734) that points back at it. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the St08Words70 view over f74 + pad75 has no ruling, and st08 gives no real field (+0x74 is only cleared as a word, never read as one; +0x75..0x77 are never touched); kept as the PC body, the PS1 build is INCLUDE_ASM. */
 void func_801055A4(StgRec *rec) {
     StgSub348 *sub;
-    St08Words70 *words = (St08Words70 *)((u8 *)rec + 0x70); /* PS1-layout */
     St08Helper *helper;
 
     rec->f00 |= 2;
@@ -1759,12 +1756,12 @@ void func_801055A4(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
     STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    words->w0 = 0;
-    words->w4 = 0;
+    STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     rec->f0F = 0;
     sub->flags = 0;
     rec->f56 = 0x400;
-    sub->f2 = 0x400;
+    STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, 0x400);
     sub->f4 = 0;
     if (rec->f03 == 0) {
         rec->f158 = 0x5000500;
@@ -1791,9 +1788,6 @@ void func_801055A4(StgRec *rec) {
     STG_SET_HALF_PAIR(sub->f8, sub->fA, 0, 0);
     rec->f09++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_801055A4);
-#endif
 
 extern u8 D_800C4C48[]; /* the scene record: +0x0A and +0x0B are the two bytes the message-window code steps */
 
