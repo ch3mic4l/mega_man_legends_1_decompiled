@@ -162,9 +162,11 @@ def read_package(d):
 
 def toolchain_manifest(root, compile_sh):
     """Sorted tree-relative paths of the files whose bytes decide a score: the two launchers, the maspsx and permuter modules, and the compiler binaries the
-    package's compile.sh names (every bin/gcc-*/cc1 when it names none)."""
+    package's compile.sh names (every bin/gcc-*/cc1 when it names none), plus its absolute-extern wrapper when used."""
     root = Path(root)
     rels = set(SIGNED) | set(DATA_FILES)
+    if b"tools/extern_absolute.py" in compile_sh:
+        rels.add("tools/extern_absolute.py")
     for tree in PY_TREES:
         rels.update(str(f.relative_to(root)) for f in (root / tree).rglob("*.py") if f.is_file() and "__pycache__" not in f.parts and "tests" not in f.parts and "test" not in f.parts)
     named = CC1_RE.findall(compile_sh.decode(errors="replace"))
@@ -246,7 +248,7 @@ class Run:
         theirs = {l.split(None, 1)[1].strip().lstrip("*"): l.split()[0] for l in out.splitlines() if len(l.split(None, 1)) == 2}
         for rel in rels:
             if theirs.get(rel) != sha1_file(ROOT / rel):
-                raise ff.FarmError(f"{rel} differs from the toolchain folder's copy (or is missing there): re-run `permfarm.sh cluster-setup` (or use tools/permute.sh)")
+                raise ff.FarmError(f"{rel} differs from the toolchain folder's copy (or is missing there): refresh it with `tools/permute_farm_toolchain.sh` (docs/commands.md; or use tools/permute.sh)")
 
     def setup_node(self):
         """`any` and `local` use the node's own copy of the files: find its paths and put the toolchain there (once; again only when it differs from the container's, which
