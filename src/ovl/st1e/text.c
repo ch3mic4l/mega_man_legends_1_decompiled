@@ -1245,11 +1245,13 @@ void func_80101FB0(StgRec *r) {
  * the cursor by dur * 4 bytes and restarts it with func_80101F54 (then func_80101FB0). A positive
  * dur counts D_801098EC (then D_801098F4) up by one and, when it equals dur, moves the cursor on
  * by 4 and restarts it the same way. */
+/* A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at address 2
+ * on Redux, so nothing steps), hence PS1_P_LOW (m7-lowcur1; the st00/st02/st18 copies do the same). */
 void func_8010200C(StgRec *r) {
     s16 dur;
     s16 cnt;
 
-    dur = PS1_P(s16, D_801098E8)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_801098E8)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_801098E8; /* read-modify-write through the global's address, as the original does (plain `D_801098E8 += ...` is cached) */
@@ -1261,13 +1263,13 @@ void func_8010200C(StgRec *r) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_801098E8)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_801098E8)[1]) { /* PS1-layout: duration halfword */
                 D_801098E8 += 4;
                 func_80101F54(r);
             }
         }
     }
-    dur = PS1_P(s16, D_801098F0)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_801098F0)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_801098F0; /* read-modify-write through the global's address, as the original does (plain `D_801098F0 += ...` is cached) */
@@ -1279,7 +1281,7 @@ void func_8010200C(StgRec *r) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_801098F0)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_801098F0)[1]) { /* PS1-layout: duration halfword */
                 D_801098F0 += 4;
                 func_80101FB0(r);
             }
@@ -1527,11 +1529,13 @@ void func_801027BC(StgRec *r) {
  * (restart func_80102760) and D_80109908 with counter D_8010990C (restart func_801027BC). A zero
  * dur does nothing, a negative one moves the cursor by dur * 4 bytes and restarts it, and a
  * positive one counts up and, on reaching dur, moves the cursor on by 4 and restarts it. */
+/* A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at address 2
+ * on Redux, so nothing steps), hence PS1_P_LOW (m7-lowcur1; the st00/st02/st18 copies do the same). */
 void func_80102818(StgRec *r) {
     s16 dur;
     s16 cnt;
 
-    dur = PS1_P(s16, D_80109900)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_80109900)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_80109900; /* read-modify-write through the global's address, as the original does (plain `D_80109900 += ...` is cached) */
@@ -1543,13 +1547,13 @@ void func_80102818(StgRec *r) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_80109900)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_80109900)[1]) { /* PS1-layout: duration halfword */
                 D_80109900 += 4;
                 func_80102760(r);
             }
         }
     }
-    dur = PS1_P(s16, D_80109908)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P_LOW(s16, D_80109908)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_80109908; /* read-modify-write through the global's address, as the original does (plain `D_80109908 += ...` is cached) */
@@ -1561,7 +1565,7 @@ void func_80102818(StgRec *r) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_80109908)[1]) { /* PS1-layout: duration halfword */
+            if (cnt == PS1_P_LOW(s16, D_80109908)[1]) { /* PS1-layout: duration halfword */
                 D_80109908 += 4;
                 func_801027BC(r);
             }
