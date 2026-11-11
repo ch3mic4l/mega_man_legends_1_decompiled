@@ -141,8 +141,6 @@
 #include "kernel.h"
 #include "pc_card.h"
 #include "plwork.h"
-#include "scene.h"
-#include "taskrec.h"
 #include "clock.h"
 #include "r4.h"
 
@@ -197,8 +195,6 @@ extern s8 D_800C1B61[];                  /* the title-controller entry point, [0
 static PcRamhash *ramhash;
 static PcFrontend *frontend;
 static u32 frame_limit;                  /* --frames, 0 = none */
-static u32 release_probes[64];          /* --release-probe PASS: read-only state samples on stdout */
-static int nrelease_probes;
 static PcAudioOut *audio;                /* the sound output (--audio-wav, the device of --window), NULL = none */
 
 static void report_spu_snaps(void) {
@@ -219,7 +215,7 @@ static int usage(const char *why) {
     fprintf(stderr, "usage: pc_game [--play [--headless]] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
                     "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]\n"
-                    "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound] [--release-probe PASS]...\n"
+                    "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
                     "                           [--jev-foe] [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
@@ -449,24 +445,6 @@ static void print_state(const char *what, const PcPassEvent *ev) {
     fflush(stdout);
 }
 
-/* Release-gate facts at named loop tops. The area/entry byte is the door table's index (doorroute.py);
- * scene flags use the game's reader, and the remaining fields share Jev's existing probe. No game state is written. */
-static void release_probe(const PcPassEvent *ev) {
-    int i;
-    char state[512];
-
-    for (i = 0; i < nrelease_probes; i++) {
-        if (ev->pass == release_probes[i]) {
-            pc_jev_state_text(state, sizeof(state));
-            printf("pc_game: release pass=%u %s area=%d step=%d title=%d flag1a=%d flag0=%d flag4=%d flag605=%d flag606=%d flag608=%d flag609=%d flag7e1=%d\n",
-                   ev->pass, state, (int)(u8)D_800C1B61[0], (int)(u8)D_800C1B10[1], (int)D_80098AA8.b.state, Sce_flag_test(0x1A) != 0,
-                   Sce_flag_test(0) != 0, Sce_flag_test(4) != 0, Sce_flag_test(0x605) != 0,
-                   Sce_flag_test(0x606) != 0, Sce_flag_test(0x608) != 0, Sce_flag_test(0x609) != 0, Sce_flag_test(0x7E1) != 0);
-            fflush(stdout);
-        }
-    }
-}
-
 /* --trace-sound: the library's calls and the SPU's key events, one line each (the doc comment at the top) */
 static void on_sound_call(PcSndFn fn, s32 a, s32 b, s32 c, s32 d) {
     printf("pc_game: snd call vblank=%u tick=%u in=%d %s %d %d %d %d\n", pc_clock_vblanks(), pc_snd_seq_now(), pc_snd_seq_in_tick(),
@@ -528,7 +506,6 @@ static void on_input_pass(const PcPassEvent *ev) {
         support_at_now(ev);
     }
 
-    release_probe(ev);
     pc_jev_top(ev);                      /* the Jev player's state line and reply: a press it asks for is fired by the step below */
     if (pc_pad_script_count() != 0) {
         u16 mask = pc_pad_script_step(ev, &changed);
@@ -677,11 +654,6 @@ int main(int argc, char **argv) {
             if (pc_hooks_parse_frames(argv[++i], &frame_limit) != 0) {
                 return usage("--frames is not a count of at least 1");
             }
-        } else if (strcmp(argv[i], "--release-probe") == 0 && i + 1 < argc) {
-            if (nrelease_probes == 64 || pc_hooks_parse_frames(argv[++i], &release_probes[nrelease_probes]) != 0) {
-                return usage("--release-probe requires a positive pass (at most 64 probes)");
-            }
-            nrelease_probes++;
         } else if (strcmp(argv[i], "--ramhash") == 0 && i + 1 < argc) {
             ramhash_file = argv[++i];
         } else if (strcmp(argv[i], "--ramlines") == 0 && i + 1 < argc) {
@@ -1135,7 +1107,7 @@ int main(int argc, char **argv) {
     if (have_jev && pc_jev_start(&jev, PC_REPO_ROOT, err, sizeof(err)) != 0) {
         return setup_error("--jev-log", err);
     }
-    if (pc_pad_script_count() != 0 || trace_state || nsaves != 0 || have_state_at || have_support_at || have_jev || nrelease_probes != 0) {
+    if (pc_pad_script_count() != 0 || trace_state || nsaves != 0 || have_state_at || have_support_at || have_jev) {
         pc_hooks_set_input_observer(on_input_pass);
     }
     if (trace_sound) {
