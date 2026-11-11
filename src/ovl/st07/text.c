@@ -2238,7 +2238,8 @@ void func_80103C10(StgRec *r) {
 /* A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at address 2
  * on Redux, so nothing steps), hence PS1_P_LOW (m7-lowcur1; the st00/st02/st18 copies do the same). */
 void func_80103C6C(StgRec *r) {
-    s16 dur;
+    s32 dur;
+    /* s16 kept: widening `cnt` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
     s16 cnt;
 
     dur = PS1_P_LOW(s16, D_80108C28)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
