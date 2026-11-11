@@ -2497,7 +2497,8 @@ void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
 extern u8 D_80115C4C[];
 
-/* The group at 0x350 of the record (PS1-layout, 0x18 bytes seen). */
+/* The group at 0x350 of the record (PS1-layout, 0x18 bytes seen): StgRec f350, f352, a word at +4 (StgRec f354.x/.y, which
+ * func_8010C70C clears as one word) and, at +0x16, f366. */
 typedef struct {
     s16 f00;
     u16 f02;
@@ -2514,7 +2515,6 @@ PS1_LAYOUT(StgGrp350, 0x18);
  * D_80115C4C; f08 = 1, f09 = 1; the halfword at +0xA (state and f0B) = 0; f6E, fB0 and fB2 =
  * v; func_800322A8(rec, 1, 0); f15E = 0x4210; f44 = 0x180; f48, f46 and the words at +0x4C
  * and +0x50 = 0. */
-#ifdef NON_MATCHING
 void func_8010C70C(StgRec *rec) {
     StgGrp350 *g = (StgGrp350 *)((u8 *)rec + 0x350); /* PS1-layout */
     s32 v;
@@ -2522,15 +2522,14 @@ void func_8010C70C(StgRec *rec) {
     rec->f0F = 1;
     rec->f54 = 0;
     rec->f58 = 0;
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, &rec->f03);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E (f15E is set below), kept as a combined store for matching: component stores change eight lines and the size */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is set again below */
     rec->f32C = 0x5A;
-    *(u32 *)((u8 *)rec + 0x330) = 0; /* PS1-layout: a word over f330 and f332, kept as a combined store for matching: component stores change eight lines and the size */
-    *(u32 *)((u8 *)rec + 0x334) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f330, rec->f332, 0, 0);
+    STG_SET_HALF_PAIR(rec->f334, rec->f336, 0, 0);
     func_80036478((u8 *)g, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xF] /* PS1-layout: descriptor byte +0xF */, -0x60);
     rec->f340 = 0;
     rec->f344 = 0;
@@ -2540,7 +2539,7 @@ void func_8010C70C(StgRec *rec) {
     rec->f78 = PS1_A(D_80115C4C);
     rec->f08 = 1;
     rec->f09 = 1;
-    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the halfword over state and f0B, kept as a combined store for matching: component stores change eight lines and the size */
+    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     rec->f6E = v;
     rec->fB0 = v;
     rec->fB2 = v;
@@ -2549,12 +2548,9 @@ void func_8010C70C(StgRec *rec) {
     rec->f44 = 0x180;
     rec->f48 = 0;
     rec->f46 = 0;
-    *(u32 *)((u8 *)rec + 0x4C) = 0; /* PS1-layout: a word over f4C and f4E */
-    *(u32 *)((u8 *)rec + 0x50) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f4C, rec->f4E, 0, 0);
+    STG_SET_HALF_PAIR(rec->f50, rec->f52, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010C70C);
-#endif
 
 void func_8010D984(StgRec *, s32);
 void func_8010DB28(StgRec *);
