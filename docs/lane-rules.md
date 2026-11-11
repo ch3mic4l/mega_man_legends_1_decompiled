@@ -262,6 +262,20 @@ when a function your lane's own range changed conflicts with master, and name th
       - Question 29: `D_80098844` (one word in main RAM holding the per-kind table's address) is a scalar `u32` in every unit
         (main measured first; kept only if no MATCHING function is lost). The 10-28 refusal of a scalar extern for an array object
         still holds for real arrays.
+    - Evening (questions 31-35, the orchestrator's recommendations, user-approved):
+      - Allowed: one named read macro for a halfword read over two real byte fields, the read twin of `PS1_SET_BYTE_PAIR_HALF`
+        (`PS1_GET_BYTE_PAIR_HALF(lo, hi)`: one `u16` load on PS1, `lo | hi << 8` on PC), on the pair-macro terms (adjacent, same
+        base, aligned, both real fields). It covers `Game_stage`/`D_800C1B61` (st10 `func_8010619C`, the F356 family, st16
+        `func_801010D4`) and the st04/st05 `rand()` seed reads of `StgRec` +0x36A, which becomes two byte fields like +0x36E.
+      - `StgRec` gets the majority-layout fields of m7-padstudy1's H1 (`s16 f52`, `u8 fD8`/`fD9`, `s16 fE2`, the `s8` slot flags
+        `f103`..`f14F`, `u8 f109`/`f10A`/`f118`/`f128`/`f3B4`, `u16 f56C`, `s16 f56E`); minority kinds keep their views and casts.
+        The 0x108/0x10A halfwords, the 0xE0 and 0xFC/0x100 words and the slot area as an array wait for the per-kind types.
+      - `SVECTOR.pad` is a real field for the pair macros (an `SVECTOR` member, not padding; `StgRec.f320.pad` holds data).
+        `MATRIX` padding stays refused.
+      - `D_800C1B74` and `D_800C1B75` are two `u8` objects (splat's separate bss labels), not a word array.
+      - D1 (measure first, kept only on a MATCH with every neighbour): per-symbol `absolute_externs` for `game_800203A8.c`
+        [`D_800987DC`, `D_8009893C`], `game_8002D004.c` [the symbols of 8002E7A8/8002EE90/8002D50C], `game_8001DD88.c`
+        [`D_80098B60`] and `game_800485E4.c` [`D_80098934`].
   - 2026-11-08, retry16b questions (orchestrator calls from the user's 11-07 "all to C" and earlier rulings):
     - The st13/st14 `func_8010D9F8` tails (entered only through stale jals in copies of st0e spark-ring code): a FUNCTIONAL
       `#ifdef NON_MATCHING` body per symbol that stops on PC through the existing stop path; the PS1 side keeps `INCLUDE_ASM`.
