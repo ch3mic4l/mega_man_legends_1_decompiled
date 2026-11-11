@@ -620,12 +620,9 @@ void func_80109294(StgSpark *spark, s32 color) {
  * packet = func_8002D464(), and its words: [1] = base - step * 0x10101, [2] = fA (low
  * halfword) | fC << 16, [3] = t | 0x3D480000, [4] = fE, [5] = (t + 0x1F) | 0x2E0000, [6] = f8
  * (as u16), [7] = t | 0x1F00, [8] = 8, [9] = (t + 0x1F) | 0x1F00. */
-#ifdef NON_MATCHING
 void func_80109364(StgSpark *s, s32 base) {
     s32 t1f;
     u32 *packet;
-    s32 fe;
-    s32 f8;
     s32 t;
 
     if (s->phase < 2U) {
@@ -633,23 +630,17 @@ void func_80109364(StgSpark *s, s32 base) {
         packet = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
         packet[1] = base - s->step * 0x10101;
         packet[2] = (u16)s->fA | ((u32)(s32)s->fC << 0x10);
-        /* device: carry temp across a store, refused 2026-11-02 */
-        fe = s->fE; /* read early into a local: the match keeps this load before the packet stores */
+        /* Carry Q1 (2026-11-11): s and packet may alias; write at the read. */
+        packet[4] = s->fE;
         t1f = t + 0x1F;
         packet[3] = t | 0x3D480000;
         packet[5] = t1f | 0x2E0000;
         packet[7] = t | 0x1F00;
         packet[9] = t1f | 0x1F00;
-        packet[4] = fe;
-        /* device: carry temp across a store, refused 2026-11-02 */
-        f8 = (u16)s->f8; /* read before the constant store: the match keeps this load ahead of packet[8] */
+        packet[6] = (u16)s->f8; /* NEEDED: zero-extend the signed halfword for the packet word. */
         packet[8] = 8;
-        packet[6] = f8;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80109364);
-#endif
 
 extern u32 D_80116194[];
 
