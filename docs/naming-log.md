@@ -6535,3 +6535,7 @@ The byte selector in st13 `func_80107340` was widened in a separate plain-form c
 ## m7-remb5f r1 st03 naming (2026-11-11)
 
 `func_8010641C` becomes `Stg_turn_relative_to_player` through tools/rename.py. Locals `rec`, `sub`, `turn` already describe their roles. The helper uses the real coordinate fields; the early sub address cites every R2 condition. The player pointer and unknown actor fields retain their existing shared names. Unqualified historical mentions listed by rename.py remain history; qualified consumers moved. The fixture registry removal is completed in this commit.
+
+## m7-remb5f r1 st04 naming (2026-11-11)
+
+`func_8010967C`: Allocates and links a companion, copies the parent pose and initializes its matrix. The actor kind and dispatch role are unidentified; function and shared field names stay. Locals `rec` to `parent`. Existing long behaviour comments and member spellings are preserved. No body form or declaration type changes.
