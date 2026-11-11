@@ -30,6 +30,7 @@ compared at three moments after the stage load: the picture and the state line. 
   through Redux's GPU. "gpu_soft vs Redux's GPU on the same words" is the **renderer** part; "Redux's GPU on the words vs Redux's
   picture" is the part **above the GPU** (the game handed the GPUs different words or VRAM). Task rendres1 then attributed every
   renderer pixel: **all of them are R9** (the texture coordinate Redux samples at ties), none R11 (section "Renderer attribution").
+  Task r9rule1 derived and applied R9's rule: 25,810 → 40 px, all R16 (section "The R9 rule").
 
 ## Results
 
@@ -152,6 +153,21 @@ triangles, the first consisting of vertices 1,2,3, and the second of vertices 2,
 u/v. Silent, so Redux's rule is to be copied (R9), but no rule found reproduces it (`docs/pc-redux.md`, R9: the probes of this task
 and what they rule out). The 25,810 px stay **acknowledged under R9** with the exact counts above.
 
+## The R9 rule (task r9rule1)
+
+Task m7-r9rule1 r1 (lane swfix, 2026-11-11) derived Redux's interpolation rule from Redux's output alone (UV-ID and Gouraud probe
+scenes; the closed form is in `docs/pc-redux.md`, R9) and applied it in `gpu_soft`. The same 88 scenes, replayed through
+`pc_gpusoft --play-scenes` against the same Redux pictures: **25,810 → 40 px**. Every one of the 40 is **R16**, Redux drawing a quad's
+triangle 1-2-3 before 0-1-2 where the two overlap (psx-spx gives the other order; kept, `docs/pc-redux.md` R16): with Redux's order
+all 88 are 0 px. rendres1's UV-ID replays of the stage primitives agree (49 px in psx-spx's order, 0 in Redux's). Three stage-21
+pixels (one per moment) came from a sliver triangle; they led to the ±1000h floor of R9's `longest` (`docs/pc-redux.md`, R9).
+
+
+
+The cd-aligned table at the top is still the rendres1 measurement (its renderer column is this table's "before"); it is not re-run
+here. Under the pc-frame rule a moment is ACK only with an acknowledgement in `config/pc_frame_acknowledged.yaml`; the renderer part
+is now R16 alone (0 to 5 px a moment).
+
 ## Findings
 
 1. **Real drawing difference: semi-transparent modulated texels brighter than 1Fh (stage 0's minimap, stage 26's map).** Redux draws
@@ -193,6 +209,8 @@ and what they rule out). The 25,810 px stay **acknowledged under R9** with the e
    proposed: **R9 row start (M)**: derive the per-row start of Redux's u/v (with our x step 8,847 of 8,857 probe rows admit one
    start; the start is what differs), copy it, re-run these 88 scenes and the R9 pc-vram scenes; **frame acks (S)**: once R9's counts
    are final, acknowledgements in `config/pc_frame_acknowledged.yaml` with the exact counts, so these moments become ACK.
+   **Done (r9rule1):** R9's rule is derived and applied: 25,810 → 40 px, all R16 (quad triangle order, psx-spx kept); section
+   "The R9 rule". The frame acks (S) now carry R16 counts of 0 to 5 px a moment instead of R9's.
 
 Findings 2-4 need nothing beyond what the CD-finish timing work already proposes (docs/emulator.md, "what a timing model needs"):
 the PC's late CD finishes are the single cause of every state difference seen here.

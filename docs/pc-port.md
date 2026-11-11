@@ -457,6 +457,8 @@ and are superseded by the measured rules R9, R6, R4 and R9, noted in each item):
 2. Interpolation (**superseded by R9**, task pcfid): was exact barycentric integers, round-half-up
    (`floor((2 * sum + area) / (2 * area))`). Now the 16.16 fixed-point stepping of R9 (gradient truncated towards zero, +0.5,
    from the first vertex); a flat colour is still exact. R10 adds the colour pairs of an undithered textured Gouraud polygon.
+   Task r9rule1 replaced that fit with Redux's exact rule (x gradient from the row through the middle vertex, rows started on
+   the left edge; `docs/pc-redux.md`, R9).
 3. Lines (**superseded by R6**, task pcfid): was a DDA along the major axis with round-half-up minor coordinate and colours.
    Now R6's geometry (drawn from the left vertex, the x-major/y-major formulas) and Gouraud colours; both end pixels are still
    drawn (psx-spx), a line of two equal vertices is one pixel in the first colour, lines are still dithered (psx-spx; Redux does not, R7).
@@ -2732,7 +2734,12 @@ no cause below is proven for a moment that differs:
    u runs 0..255 over 256 pixels, so u = 255/2 at x = 160, the only column with a tie. Redux samples texel 159's column (the pixels equal their left neighbours'), `gpu_soft` texel
    161's; only the two rows whose neighbouring texels differ show it: (160,222) and (160,224). That is the "inexact at ties" residual of R9 that `config/pc_vram_acknowledged.yaml`
    lists scene by scene (`gouraud-quad`, `tex-quad-*`), so it is acknowledged here as class `gpu`, R9, 322 px (not a replay of these two primitives through `make pc-vram`'s player:
-   the arithmetic above is the demonstration, and a count that moves is a DIFF).
+   the arithmetic above is the demonstration, and a count that moves is a DIFF). **Task r9rule1:** with R9's exact rule the title logo
+   and `menu-new-game` (item 7) MATCH; both acknowledgements are removed. The door moments' pixels were R9 too: `door-pre` 70 → 0 and
+   `door-end` 52 → 0 px (every changed PC pixel now equals Redux's; the state words still differ, so they stay class timing with
+   px 0); `door-a` against Redux's `door-b` 6,195 → 6,075 and `door-b` against Redux's `door-a` 11,086 → 11,139: these compare
+   with another moment's picture, so a renderer pixel that now equals Redux's own can stop equalling the neighbour moment's
+   (`door-b`: 64 PC pixels changed, 5 now agree with Redux's `door-a`, 58 no longer do).
 
 5. **The New Game menu, `cd:9+405`, `+450`, `+700`** (reached by pressing START at `cd:9+400` on both sides, "Scripted input"; own moments file, `Game_stage` 0, window `0x14`, buffer, display start and mode
    agree; Redux pass = PC pass - 2 at the CD event, as before): 320 px each, one row, `0,201-319,201`, max channel difference 9, the same row as item 4(a). At `cd:9+450` the GPU input of the
