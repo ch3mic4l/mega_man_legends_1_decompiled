@@ -5562,7 +5562,7 @@ PS1_LAYOUT(StgFxTail, 0x40);
 void func_8010EFD4(ObjHdr *header) {
     StgRec *record = (StgRec *)header; /* table handler type */
     StgFxTail *effects;
-    u8 next_action;
+    u8 next_action; /* NEEDED (formlint): widening to s32 or u32 gives 2 differing lines, 828 -> 828 B. */
     s32 ground_y;
     s16 step_y; /* s16: an s32 is 24 differing lines, 828 -> 824 B (formlint) */
 
