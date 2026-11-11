@@ -2296,7 +2296,6 @@ extern u8 D_80113AE8[];
  * sets f158 and the word at +0x15C to 0x02000200 and 0x200, f15E = 0x4210 and f78 to the address
  * of D_80113AE8. Sets pos.y and f20 (<< 16) from func_80048E6C(rec), f360 = 0xA, f44 = 0x80,
  * f354 = 0x80, clears the other motion, sub and timer fields, and f09 and f0C = 0. */
-#ifdef NON_MATCHING
 void func_8010683C(StgRec *r) {
     s32 h;
 
@@ -2321,18 +2320,15 @@ void func_8010683C(StgRec *r) {
     r->f362 = 0;
     r->f364 = 0;
     r->f74 = 0;
-    *(u32 *)&r->sub = 0;
-    *(u32 *)&r->sub.f4 = 0;
+    STG_SET_HALF_BYTE_BYTE(r->sub.flags, r->sub.f2, r->sub.cnt, 0, 0, 0);
+    STG_SET_HALF_PAIR(r->sub.f4, r->sub.f6, 0, 0);
     r->f46 = 0;
     r->f48 = 0;
-    *(u32 *)((u8 *)r + 0x350) = 0; /* PS1-layout */
-    *(u32 *)&r->f354 = 0x80;
+    STG_SET_HALF_PAIR(r->f350, r->f352, 0, 0);
+    STG_SET_HALF_PAIR(r->f354.x, r->f354.y, 0x80, 0);
     r->f09 = 0;
     r->f0C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_8010683C);
-#endif
 
 void func_80106F40(StgRec *arg0);
 void func_80107180(StgRec *arg0, s32 arg1);
