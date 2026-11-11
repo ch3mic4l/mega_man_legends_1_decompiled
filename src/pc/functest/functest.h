@@ -1031,7 +1031,6 @@ void functest_st1d_func_8010B988(void);
 
 void functest_st1d_func_8010ADCC(void);
 
-void functest_st1d_func_8010CDE4(void);
 
 void functest_st1b_Stg_near_actor_init(void);
 
