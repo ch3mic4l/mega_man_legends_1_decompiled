@@ -2731,6 +2731,7 @@ void func_8001BB4C(void) {
             case 1: /* plain data: w[0] bytes to the address in w[2] */
                 if ((u32)w[0] >= 0x800) {
                     func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, w[2]), 0x40);
+                    PC_HOOK(cpu_sector_copy);
                     w[0] -= 0x800;
                     w[2] += 0x800;
                 } else {
@@ -2786,6 +2787,7 @@ void func_8001BB4C(void) {
                     }
                 } else if (r[-2] >= 0x800) {
                     func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, r[-1]), 0x40);
+                    PC_HOOK(cpu_sector_copy);
                     r[-1] += 0x800;
                     r[-2] -= 0x800;
                 } else if (r[-2] != 0) {
@@ -2797,12 +2799,14 @@ void func_8001BB4C(void) {
                         D_800989C8 = 0;
                     }
                     SsVabTransCompleted(1);
+                    PC_HOOK(cpu_vab_body);
                 }
                 break;
             case 8: /* sequence data (type 7): w[0] bytes to the address in w[4], when w[5] says so */
                 if ((u32)w[0] >= 0x800) {
                     if (*(u8 *)&w[5] != 0) {
                         func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, w[4]), 0x40);
+                        PC_HOOK(cpu_sector_copy);
                     }
                     w[0] -= 0x800;
                     w[4] += 0x800;
@@ -2825,6 +2829,7 @@ void func_8001BB4C(void) {
                 if ((u32)w[0] >= 0x800) {
                     if (*(u8 *)&w[6] != 0) {
                         func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, w[5]), 0x40);
+                        PC_HOOK(cpu_sector_copy);
                     }
                     w[0] -= 0x800;
                     w[5] += 0x800;
