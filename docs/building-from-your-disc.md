@@ -125,12 +125,10 @@ A release tag must pass all of the following at that exact revision:
   in a desktop window after `disc` is configured. New Game reaches the first ruin; input, sound,
   persistent save, Continue and clean window shutdown are checked. A dummy-driver run is recorded as headless evidence
   and does not replace the desktop check.
-- Run [`make release-check`](commands.md) for the replayable milestones in
-  [pc-playthrough.md](pc-playthrough.md#milestones): menus, New Game, tutorial/fights/doors,
-  pause, reset/attract/second New Game, Kattelox/city routes, death and generated save/Continue.
-  Retain its timed per-entry results and logs at the release revision. Review any WARN for a
-  newly added route. Keep the documented picture, listening and desktop acceptance checks;
-  the stage 0..30 overlay-load sweep does not prove playable spawns or a full playthrough.
+- Replay the milestones in [pc-playthrough.md](pc-playthrough.md#milestones): front-end menus,
+  New Game, tutorial/fights/doors, pause, soft reset/attract/second New Game, first-ruin exit,
+  Kattelox/city routes, death/GAME OVER and return, plus in-game save/Continue. Keep the evidence
+  and limitations for each milestone; an overlay-load sweep is not a playthrough.
 
 Still open for 1.0: a full Linux playthrough beyond the measured city route (M10), Windows validation
 (M11), real play coverage for stages only tested by forged-card loads (P3), broader same-moment Redux
