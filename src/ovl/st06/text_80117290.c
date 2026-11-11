@@ -667,7 +667,9 @@ s32 func_80118884(StgRec *r) {
 }
 
 /* A record from func_80031498() gets flag = 1, kind = 0xD, sub = 1, f03 = 0, f0F = 1, f0C = fA4, fix = pos << 16 per axis, f56 = f56, pos from fix via func_80030150, fB0 = 0, f6E = 0, then Hud_row_take(rec, 0, 0, 0x50, 0x305880). Returns 1 when func_80031498 gave none, else 0. */
-s32 func_801188E4(StgRec *r) {
+/* Allocates a record, copies pose fields and initializes its HUD row.
+ * Returns 1 on allocation failure. The owning object is unidentified. */
+s32 func_801188E4(StgRec *rec) {
     StgRec *new_obj;
 
     new_obj = (StgRec *)func_80031498();
@@ -677,12 +679,12 @@ s32 func_801188E4(StgRec *r) {
         ((ObjHdr *)new_obj)->sub = 1;
         new_obj->f03 = 0;
         /* Carry Q1 (2026-11-11): read r before stores through the may-alias new_obj. */
-        new_obj->f0C = r->fA4;
+        new_obj->f0C = rec->fA4;
         new_obj->f0F = 1;
-        ((StgMove *)new_obj)->fix.x = (s32)((u32)r->pos.x << 16);
-        ((StgMove *)new_obj)->fix.y = (s32)((u32)r->pos.y << 16);
-        ((StgMove *)new_obj)->fix.z = (s32)((u32)r->pos.z << 16);
-        new_obj->f56 = r->f56;
+        ((StgMove *)new_obj)->fix.x = (s32)((u32)rec->pos.x << 16);
+        ((StgMove *)new_obj)->fix.y = (s32)((u32)rec->pos.y << 16);
+        ((StgMove *)new_obj)->fix.z = (s32)((u32)rec->pos.z << 16);
+        new_obj->f56 = rec->f56;
         func_80030150(((StgMotionArr *)new_obj)->fix.values, ((StgMotionArr *)new_obj)->pos.values);
         new_obj->fB0 = 0;
         new_obj->f6E = 0;
