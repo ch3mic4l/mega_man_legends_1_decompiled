@@ -82,11 +82,35 @@ helpers kept in `.team/pcplay1/` (gitignored): `walker.py ROUTE.json OUTDIR --pr
 .venv/bin/python tools/pc/game_run.py --timeout 3000 --log build/pc/play/jev58.log \
     --press-file /home/chris/MML1-jev/build/pc/jev/loop/0058-jev/script.txt --frames 483262 -- --no-audio \
     --jev-log build/pc/play/jev58.jev --jev-step 600
+# 10: the four area-2 explorations (seeds 1-4; each route ends after its 6,000 random legs at pass 40,429, before the --end-pass
+# bound). Each writes build/pc/play/exN/{script.txt,probe.log,pc_game.log} and build/pc/play/walker-exN.log (the walker's own
+# log name follows the out directory's name)
+for N in 1 2 3 4; do
+    .venv/bin/python .team/pcplay1/walker.py .team/pcplay1/routes/explore$N.json build/pc/play/ex$N \
+        --preamble .team/pcplay1/routes/pre751.txt --end-pass 45000 --timeout 3000
+done
+# 10, replayed without the walker: the recorded presses of seed N, with the state trace
+.venv/bin/python tools/pc/game_run.py --press-file build/pc/play/ex1/script.txt --frames 40500 --timeout 1500 \
+    --log build/pc/play/ex1-replay.log --trace-state -- --no-audio --jev-log build/pc/play/ex1-replay.jev --jev-step 600
 # 13: death and GAME OVER (config/pc_play_death.press, with a WAV sink)
 .venv/bin/python tools/pc/game_run.py --timeout 900 --log build/pc/play/die-wav.log --press-file config/pc_play_death.press \
     --trace-state --frames 9000 -- --audio-wav build/pc/play/die.wav
-# 15: the stage sweep, 8 at a time (cards in build/pc/cards/up61sN.mcd), then a traced Continue per stage
-SSWEEP_OUT=build/pc/play/sweep seq 0 31 | xargs -P 8 -I{} bash tools/pc/ssweep.sh {} 20000 600
+# 15: the stage sweep, 8 at a time (cards in build/pc/cards/up61sN.mcd; each worker's output in build/pc/play/sweep/ssN.out),
+# one line a stage in sweep/all.txt
+export SSWEEP_OUT=build/pc/play/sweep
+mkdir -p "$SSWEEP_OUT"
+seq 0 31 | xargs -P 8 -I{} bash tools/pc/ssweep.sh {} 20000 600 > "$SSWEEP_OUT/all.txt" 2>&1
+sort -t' ' -k2,2n "$SSWEEP_OUT/all.txt"
+# 15, then a traced Continue per stage from the card the sweep made: stages/sN.log (window per --trace-state), two pictures
+# (sN-a.png at pass 9000, sN-b.png at pass 19000; sheet-b.png is the montage of the -b ones) and sN.jev
+mkdir -p build/pc/play/stages
+for N in $(seq 0 30); do
+    O=build/pc/play/stages
+    nice .venv/bin/python tools/pc/game_run.py --card1 "build/pc/cards/up61s$N.mcd" --card1-scratch --press cd:9+400 START \
+        --press cd:9+700 DOWN --press cd:9+800 CROSS --press cd:9+1100 CROSS --press cd:9+1300 CROSS --press cd:9+1500 CROSS \
+        --trace-state --log $O/s$N.log --frames 20000 --timeout 600 -- --no-audio --dump-at pass:9000 $O/s$N-a.png \
+        --dump-at pass:19000 $O/s$N-b.png --jev-log $O/s$N.jev --jev-step 1000 > $O/s$N.out 2>&1
+done
 ```
 
 `config/pc_play_area2.press` (387 presses) and `config/pc_play_death.press` (63) hold button timings only: the user's six title presses, then the walker's
