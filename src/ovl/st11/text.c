@@ -633,15 +633,14 @@ void func_80100EA4(StgRec *obj) {
  * stores func_80048E6C (a height) in pos.y and f20 (<< 16). When (hit & 0xF00) is non-zero, or pos.y differs from the saved pos2.y by more than
  * 0x10, pos and fix are restored from pos2 and fix2 and 0x800 is added to f56. Then, when the low nine bits of the halfword at sub-record +2 are 0,
  * it sets f09 = 1 and clears the halfword at +0x0A (state and f0B). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101218(StgRec *rec) {
-    StgSub *sub = &rec->sub;
+    StgSub *sub = &rec->sub; /* D7 R2 (2026-11-11): a real member of its own type, set here and used once (the f2/cnt halfword) after the calls; the asm forms this address at the top (addiu s2, s1, 0x348) */
     s32 hit;
-    s16 d;
-    u8 st;
+    s32 d;
+    u32 st;
     PL_WORK *pl;
     StgPos *v;
+    s32 y;
 
     st = rec->state;
     pl = (PL_WORK *)D_800B51B0; /* read after st: matching order */
@@ -664,11 +663,12 @@ steer: /* shared tail of the first-call setup and state 1 */
     rec->pos.y = d;
     rec->f20 = (u32)(s32)d << 16;
     if ((hit & 0xF00) == 0) {
-        if ((s32)(rec->pos.y - ((StgMove *)rec)->pos2.y) >= 0) {
-            if ((s32)(rec->pos.y - ((StgMove *)rec)->pos2.y) >= 0x11) {
+        y = rec->pos.y;
+        if ((s32)(y - ((StgMove *)rec)->pos2.y) >= 0) {
+            if ((s32)(y - ((StgMove *)rec)->pos2.y) >= 0x11) {
                 goto turn;
             }
-        } else if ((s32)(((StgMove *)rec)->pos2.y - rec->pos.y) >= 0x11) {
+        } else if ((s32)(((StgMove *)rec)->pos2.y - y) >= 0x11) {
             goto turn;
         }
     } else {
@@ -677,14 +677,11 @@ turn: /* shared: snap back to the saved position and half-turn */
         ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         rec->f56 = (rec->f56 + 0x800) & 0xFFF;
     }
-    if ((*(u16 *)((u8 *)sub + 2) /* PS1-layout */ & 0x1FF) == 0) {
+    if ((STG_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) & 0x1FF) == 0) {
         rec->f09 = 1;
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_80101218);
-#endif
 
 extern u8 D_80109C5C[4];
 
