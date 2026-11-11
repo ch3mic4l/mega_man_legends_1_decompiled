@@ -417,6 +417,25 @@ restart synthesis or reset the file. Existing save-state interpolation/reverb-hi
 these prepared states precede the sounds being measured. Sample-exact here describes repeatable output
 indices on Redux's emulated clock, not verified equality to physical SPU output.
 
+`spu-wav: complete` also reports `cd_frames` (frames queued), `cd_used` (frames dequeued,
+including silence or disabled CD input), and `cd_max_depth` (peak frames waiting). The runner checks
+these counts; `--part door-xa` requires `cd_used > 0`. Consumption proves that the capture exercised
+the CD path, not that every consumed sample was audible. Queue depth divided by 44,100 is its delay:
+a 2,352-frame burst is 53.333 ms. It can retain a backlog across feed boundaries; the counters are
+needed before interpreting XA onset as the decoder's onset. Redux's `src/core/sstate.cc` calls
+`playADPCMchannel(&m_xa)` after `SPU::impl::load`, replaying the last saved decoded XA block into the
+fresh capture queue. A prepared state can therefore begin with replayed CD audio. S22 must distinguish
+that replay and queue delay from a native start error; these counters do not establish S22 acceptance.
+
+`--spu-parts FILE` additionally enables private `MML_REDUX_SPU_PARTS` output and per-key `spu-key:`
+lines. Each stereo frame has eight little-endian signed 32-bit values: L dry, L wet, L CD, L main gain,
+then the same four for R. Dry is the voice sum; wet already includes reverb output gain and CD already
+includes SPU CD input gain. All three precede final saturation and main gain. The runner checks exactly
+32 bytes per WAV frame and publishes the validated sidecar. A key line's `sample` is the number of
+frames rendered before the KON write; start address, pitch, both ADSRs and both voice volumes identify
+the note independently of its allocated physical voice. This measures register-write timing, not audible
+onset. The sidecar is diagnostic; the complete WAV remains the acceptance input.
+
 The tests execute the patch's added final-mix/writer functions with supplied voice/reverb sums and CD
 frames, independent of its DSP: silence, CD gain, addition before clipping, main gain, negative rounding,
 clock boundaries, header finalization and rejected unsupported modes. Runner tests reject incomplete,
@@ -538,6 +557,158 @@ a programmed wet-output gain mismatch; R3's 648/648 APF cells and 324/324 SAME/D
 local operations, but neither prove the full history nor attribute the remaining time-varying RMS failures.
 A follow-up should investigate the remaining global RMS differences; no native source changed in this task.
 
+
+### R4a component attribution (m7-r4cmp2 r1)
+
+The component experiment leaves R4a **FAIL: 122/167** judged channel-windows within ±1 dB;
+33 channel-windows are below the −60 dBFS floor on both sides. Both spectra still pass 21/21 bands.
+Of the original 45 failures, classes are **(a) timing 0, (b) ADSR/level 0, (c) wet output 4,
+(d) CD 0, (e) unexplained 41**. Four right-channel tail windows have dry below the floor and a wet
+excess of 2.61–2.82 dB. The other 41 contain both dry and wet output: separate RMS levels do not
+prove a cause in ADSR, synthesis, phase, reverb input or reverb history. CD is exactly zero in every
+failing window. No native DSP change follows; the render stays **reverb unverified**.
+
+`tools/pc/native_sound_probe.py` builds a diagnostic executable using scratch copies of the native
+mixer and a key-on wrapper, with the production compiler/link flags and production runtime archive.
+It preserves the original DSP statements and leaves production sources/objects untouched. The diagnostic
+and control full-route WAVs are byte-identical. The measured jingle (228–238 native seconds) is also
+byte-identical to the earlier R4a native jingle, despite the intervening XA queue fix elsewhere in the route.
+`tools/pc/r4_attrib.py` verifies every captured frame reconstructs its WAV with the actual two saturation
+steps and main gain, then uses `wet_compare.py`'s unchanged global anchor, floor and windows.
+Individual component dB deltas exclude intermediate saturation and are diagnostics, not additive powers.
+
+The 38 jingle key records pair by full programmed note identity, in 15 groups, with no unmatched records
+inside the compared intervals. With native 228.000 s aligned to Redux 5.170 s (correlation 0.985089),
+KON offsets range from −10 to +32 samples (−0.227 to +0.726 ms). The declared diagnostic threshold
+is N = 441 samples (10 ms, the global alignment grid): no group exceeds it. The total
+spread across the groups is only 42 samples; absolute offsets inherit the global anchor's quantization.
+This does not exclude sub-threshold phase differences
+or claim that jitter caused none of the mixed failures. The S18/S21 `libsnd_live.py --require-evidence`
+companion trace check passes, with all 15 group tick offsets zero; the known group-9 voice allocation
+difference remains. Sample offsets are measured afresh at the mixer API/KON writes rather than inferred
+from those coarser ticks. K9 has native/Redux voice pairs 7/11, 11/12, 14/14; comparing physical voice
+numbers alone would mismatch two notes.
+
+The final reference uses patched tree `d4a9dd0a9fd46f11edf7d33692a59f3cb000f1d1` (the pin plus
+0001–0004; expected and actual trees agree). R4a and its repeat have identical WAV and sidecar bytes;
+the WAV also equals the original r4tap1 R4a WAV. Component reconstruction is exact over 529,200 native
+frames and all 881,871 Redux frames. SHA-256:
+
+| File | SHA-256 |
+|---|---|
+| native diagnostic/control full WAV | `4c92f81234db02363ab1ff2ace6f60ec239632d242b7785c4fe5e08e475229cc` |
+| native parts | `5adbb985ad8fd693cab378d512f420171c2a52641d4c9c81ed1e7dac6f9c8691` |
+| Redux R4a WAV | `8101c0a634d01a5efb7441b73d4f729701f023e3cfb7eec3730260d7eb61a973` |
+| Redux R4a parts | `e6d8ff6f18beb10a474d05c4c9d8b35cb8e4f5b201e867683b48374ef3f35736` |
+
+The final door-XA 3,000-vsync capture reports `frames=2204679 cd_frames=2053296 cd_used=2052513
+cd_max_depth=2352`: 53.333 ms peak queue depth, with 783 frames remaining at completion. Its CD
+component is nonzero in 2,006,351 frames, first at sample 0, peak 30,995 before main gain; the WAV
+SHA-256 is `5a0f3653b4e8d26189b7edfe8bbb3f1da48cea37bbad6aa1c633ef7e425d5ed4`. The jingle
+capture instead reports `cd_frames=9408 cd_used=9408 cd_max_depth=9408` (213.333 ms peak depth),
+but its post-CD-gain CD component is zero for the entire file. Queue consumption alone is not audible
+CD evidence. Door sample 0 includes the save-state replay described above; no S22 start/level verdict
+is made here.
+
+Reproduce after the current native build and the prepared R4 state, using the press script `$P` in
+`docs/pc-port.md`, "Game-over jingle with reverb":
+
+```sh
+ulimit -v 4194304
+REDUX_NO_CGROUP=1 JOBS=8 nice -n 19 make redux
+.venv/bin/python tools/pc/native_sound_probe.py --out build/pc/r4cmp2/pc_game_probe --parts build/pc/r4cmp2/native.parts --start 10010700 --end 10539900
+.venv/bin/python tools/pc/game_run.py --program build/pc/r4cmp2/pc_game_probe --frames 7600 --timeout 1500 --log build/pc/r4cmp2/native.log $P --trace-state -- --trace-sound --audio-wav build/pc/r4cmp2/native.wav
+.venv/bin/python tools/pc/r4_play.py --headless --unlimited --spu-wav build/pc/r4cmp2/redux.wav --spu-parts build/pc/r4cmp2/redux.parts --log build/pc/r4cmp2/redux.log
+.venv/bin/python tools/pc/r4_attrib.py --native-wav build/pc/r4cmp2/native.wav --native-parts build/pc/r4cmp2/native.parts --native-log build/pc/r4cmp2/native.log --redux-wav build/pc/r4cmp2/redux.wav --redux-parts build/pc/r4cmp2/redux.parts --redux-log build/pc/r4cmp2/redux.log
+.venv/bin/python tools/pc/wet_compare.py --native build/pc/r4cmp2/native.wav --redux build/pc/r4cmp2/redux.wav --start 228 --end 238 --require
+```
+
+The last comparison is expected to exit 1 (the measured acceptance failure). Attribution exit 0 means
+the diagnostic inputs were valid, not that the audio passed. The complete 45-window and 15-key-group
+tables follow; times are on the native and Redux WAV clocks, mix Δ is native minus Redux dB. The key
+column is the latest group by the window end, not a claim of causation. "Inactive" means both below
+−60 dBFS. Class c locates wet output, not a defect in the reverb core.
+
+| Key group | Native sample (s) | Redux sample (s) | Offset samples (ms) | Native/Redux voices |
+|---|---|---|---|---|
+| K1 | 10061263 (228.146553) | 234458 (5.316508) | +2 (+0.045) | 0/0, 1/1, 2/2 |
+| K2 | 10061998 (228.163220) | 235205 (5.333447) | -10 (-0.227) | 3/3, 4/4 |
+| K3 | 10065673 (228.246553) | 238865 (5.416440) | +5 (+0.113) | 5/5 |
+| K4 | 10069348 (228.329887) | 242554 (5.500091) | -9 (-0.204) | 6/6 |
+| K5 | 10073758 (228.429887) | 246963 (5.600068) | -8 (-0.181) | 7/7 |
+| K6 | 10111978 (229.296553) | 285178 (6.466621) | -3 (-0.068) | 2/2, 5/5, 6/6 |
+| K7 | 10112713 (229.313220) | 285900 (6.482993) | +10 (+0.227) | 8/8, 9/9, 10/10 |
+| K8 | 10149463 (230.146553) | 322645 (7.316213) | +15 (+0.340) | 11/11, 12/12, 13/13 |
+| K9 | 10150198 (230.163220) | 323392 (7.333152) | +3 (+0.068) | 7/11, 11/12, 14/14 |
+| K10 | 10186948 (230.996553) | 360137 (8.166372) | +8 (+0.181) | 2/2, 5/5, 6/6 |
+| K11 | 10188418 (231.029887) | 361607 (8.199705) | +8 (+0.181) | 8/8, 9/9, 10/10 |
+| K12 | 10225168 (231.863220) | 398351 (9.032902) | +14 (+0.317) | 1/1, 4/4, 7/7 |
+| K13 | 10225903 (231.879887) | 399074 (9.049297) | +26 (+0.590) | 11/11, 12/12, 13/13 |
+| K14 | 10262653 (232.713220) | 435819 (9.882517) | +31 (+0.703) | 5/5, 6/6, 9/9 |
+| K15 | 10264123 (232.746553) | 437288 (9.915828) | +32 (+0.726) | 5/5, 10/10, 14/14 |
+
+
+| Native / Redux window (s) | Ch | Mix Δ dB | Class | Dry Δ dB | Wet Δ dB | CD peak | Key |
+|---|---|---:|---|---:|---:|---:|---|
+| 229.0–229.1 / 6.17–6.27 | L | +1.31 | e (unexplained) | -0.09 | +1.25 | 0 | K5 |
+| 229.1–229.2 / 6.27–6.37 | L | +1.00 | e (unexplained) | -0.11 | +1.35 | 0 | K5 |
+| 229.6–229.7 / 6.77–6.87 | L | -1.31 | e (unexplained) | -0.20 | -1.47 | 0 | K7 |
+| 229.8–229.9 / 6.97–7.07 | L | +1.02 | e (unexplained) | +0.06 | +0.70 | 0 | K7 |
+| 230.1–230.2 / 7.27–7.37 | L | +1.73 | e (unexplained) | +0.07 | +2.24 | 0 | K9 |
+| 230.5–230.6 / 7.67–7.77 | L | +2.53 | e (unexplained) | +0.50 | +4.34 | 0 | K9 |
+| 230.6–230.7 / 7.77–7.87 | L | +2.98 | e (unexplained) | +0.49 | +3.99 | 0 | K9 |
+| 230.7–230.8 / 7.87–7.97 | L | +2.42 | e (unexplained) | +0.13 | +2.96 | 0 | K9 |
+| 230.8–230.9 / 7.97–8.07 | L | +2.49 | e (unexplained) | +0.23 | +3.35 | 0 | K9 |
+| 230.9–231.0 / 8.07–8.17 | L | +2.26 | e (unexplained) | +0.48 | +2.34 | 0 | K10 |
+| 231.0–231.1 / 8.17–8.27 | L | +1.19 | e (unexplained) | +0.33 | +1.63 | 0 | K11 |
+| 231.1–231.2 / 8.27–8.37 | L | +1.17 | e (unexplained) | +0.20 | +1.48 | 0 | K11 |
+| 231.2–231.3 / 8.37–8.47 | L | +1.55 | e (unexplained) | +0.19 | +1.38 | 0 | K11 |
+| 231.3–231.4 / 8.47–8.57 | L | +1.17 | e (unexplained) | -0.01 | +1.13 | 0 | K11 |
+| 231.6–231.7 / 8.77–8.87 | R | -1.10 | e (unexplained) | -0.59 | -0.88 | 0 | K11 |
+| 231.7–231.8 / 8.87–8.97 | L | +1.33 | e (unexplained) | -0.10 | +3.20 | 0 | K11 |
+| 231.7–231.8 / 8.87–8.97 | R | -1.24 | e (unexplained) | -0.62 | -0.25 | 0 | K11 |
+| 231.8–231.9 / 8.97–9.07 | L | +2.78 | e (unexplained) | -0.08 | +4.71 | 0 | K13 |
+| 231.9–232.0 / 9.07–9.17 | L | +1.70 | e (unexplained) | +0.06 | +3.48 | 0 | K13 |
+| 232.3–232.4 / 9.47–9.57 | R | +1.18 | e (unexplained) | +0.57 | +2.35 | 0 | K13 |
+| 232.9–233.0 / 10.07–10.17 | L | +1.39 | e (unexplained) | +0.08 | +2.62 | 0 | K15 |
+| 233.0–233.1 / 10.17–10.27 | L | +2.14 | e (unexplained) | +0.20 | +3.17 | 0 | K15 |
+| 233.2–233.3 / 10.37–10.47 | R | +1.98 | e (unexplained) | +0.32 | +2.47 | 0 | K15 |
+| 233.7–233.8 / 10.87–10.97 | L | -1.22 | e (unexplained) | -0.18 | -0.64 | 0 | K15 |
+| 233.8–233.9 / 10.97–11.07 | L | -1.57 | e (unexplained) | -0.23 | -0.77 | 0 | K15 |
+| 233.9–234.0 / 11.07–11.17 | L | -1.64 | e (unexplained) | -0.35 | -0.58 | 0 | K15 |
+| 234.0–234.1 / 11.17–11.27 | L | -1.28 | e (unexplained) | -0.32 | -0.03 | 0 | K15 |
+| 234.0–234.1 / 11.17–11.27 | R | +1.18 | e (unexplained) | +0.88 | +2.07 | 0 | K15 |
+| 234.1–234.2 / 11.27–11.37 | R | +1.30 | e (unexplained) | +0.59 | +2.41 | 0 | K15 |
+| 234.2–234.3 / 11.37–11.47 | L | +1.18 | e (unexplained) | -0.01 | -0.33 | 0 | K15 |
+| 234.3–234.4 / 11.47–11.57 | L | +1.22 | e (unexplained) | -0.04 | +1.39 | 0 | K15 |
+| 234.3–234.4 / 11.47–11.57 | R | -1.36 | e (unexplained) | -0.77 | +0.84 | 0 | K15 |
+| 235.1–235.2 / 12.27–12.37 | L | +1.42 | e (unexplained) | -0.10 | +2.64 | 0 | K15 |
+| 235.2–235.3 / 12.37–12.47 | L | +2.54 | e (unexplained) | +0.18 | +3.50 | 0 | K15 |
+| 235.2–235.3 / 12.37–12.47 | R | -1.05 | e (unexplained) | -0.59 | -0.39 | 0 | K15 |
+| 235.3–235.4 / 12.47–12.57 | L | +3.69 | e (unexplained) | +0.26 | +4.04 | 0 | K15 |
+| 235.4–235.5 / 12.57–12.67 | L | +3.51 | e (unexplained) | +0.12 | +4.35 | 0 | K15 |
+| 235.5–235.6 / 12.67–12.77 | L | +2.07 | e (unexplained) | +0.24 | +3.10 | 0 | K15 |
+| 235.8–235.9 / 12.97–13.07 | R | +1.27 | e (unexplained) | +0.44 | +1.70 | 0 | K15 |
+| 235.9–236.0 / 13.07–13.17 | R | +1.96 | e (unexplained) | +1.22 | +2.28 | 0 | K15 |
+| 236.0–236.1 / 13.17–13.27 | R | +2.46 | e (unexplained) | +0.89 | +2.52 | 0 | K15 |
+| 236.1–236.2 / 13.27–13.37 | R | +2.61 | c (wet output) | inactive | +2.61 | 0 | K15 |
+| 236.2–236.3 / 13.37–13.47 | R | +2.69 | c (wet output) | inactive | +2.68 | 0 | K15 |
+| 236.3–236.4 / 13.47–13.57 | R | +2.53 | c (wet output) | inactive | +2.52 | 0 | K15 |
+| 236.4–236.5 / 13.57–13.67 | R | +2.82 | c (wet output) | inactive | +2.79 | 0 | K15 |
+
+
+The displayed +1.00 dB failure exceeds +1 dB before rounding.
+
+No majority class has an established native cause, so no ≤30-line production fix is justified.
+Proposed bounded follow-ups (names only, not queued here):
+
+- `m7-r4wet-input1` (2–3 h): capture EON input, wet input and history around K9 and the tail;
+  separate differences entering reverb from differences in its state/operations. Existing R3 cell
+  agreement does not establish full-path equivalence. Deliver exact vectors and a native defect/test
+  only if one is found.
+- `m7-r4dry-phase1` (2–3 h): pair per-note dry output, ADSR, key-off and reuse records for the 41 mixed
+  failures without fitting a separate local phase. Establish whether envelope or phase/history explains
+  them before proposing a level or scheduling change.
 
 ### S19 and S20: where the volume scale stops
 

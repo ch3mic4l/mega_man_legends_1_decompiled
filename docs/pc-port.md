@@ -1813,7 +1813,10 @@ aplay build/pc/listen/gameover-jingle.wav
 
 The jingle starts at 3:48.0 (vblank 13,679). Its notes stop at 3:55.3 (vblank 14,119), and the reverb's echo fades out by about
 3:56.5. The echo should sound like a room and die away smoothly, with no click, buzz or sudden cut. The reverb is still
-**unverified** against Redux (`docs/sound-d9-reverb.md`; it waits for R4). Q20's pair (`build/pc/gover-reverb.wav` beside
+**unverified** against Redux: R4a remains FAIL (122/167 judged channel-windows within ±1 dB, both spectra 21/21).
+The component experiment (`docs/sound-d9-reverb.md`, "R4a component attribution") locates four failures
+in wet-only output and leaves 41 mixed dry/wet failures unexplained; CD is zero and key offsets stay
+within −10 to +32 samples. No native fix is established. Q20's pair (`build/pc/gover-reverb.wav` beside
 `build/pc/gover-no-reverb.wav`, "Game-over jingle (D9 S13)") stays the reverb against no-reverb check. Both were made before S15 (no
 XA) and before S19/S20, so their jingle differs from this file's in almost every sample: compare within the pair, not across.
 Until m7-sndxadrop1 this route's exit line counted `cd_dropped 308096`: from 2:34.6 to 3:24.4 the game plays 18,900 Hz mono XA, and
