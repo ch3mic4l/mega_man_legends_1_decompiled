@@ -954,7 +954,7 @@ void func_8010B6D8(StgRec *rec, s32 *group_words) {
     *(s16 *)(group + 0x1A) = (rec->f56 + 0x800) & 0xFFF; /* PS1-layout */
     *(s16 *)(group + 0x1E) = rec->f0C * 0x10; /* PS1-layout */
     *(s16 *)(group + 0x1C) = rec->f0D * 0x64; /* PS1-layout */
-    /* NEEDED: f0E is read at each test; one cached read is 7 lines, 496 B (original 508 B) */
+    /* NEEDED: f0E is read at each test; one cached read is 9 lines, 496 B (original 508 B) */
     if (rec->f0E & 1) {
         *(u16 *)(group + 0x14) |= 0x80; /* PS1-layout */
     } else if (rec->f0E & 2) {

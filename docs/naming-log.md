@@ -6397,3 +6397,5 @@ The original behavior comments and field/global names remain.
 - `st0b func_8011285C`: `pl` to `player`, `a1` to `event_id`, `s1` to `sequence_id`, `a0` to `flag_id`, `col` to `camera_address`, `c` to `camera_entry`, `sub` to `unused`.
 
 `kind_x4`, `kind_x16`, `color`, `packet`, and `rec` already describe their roles. No shared symbol rename is proposed.
+
+Final linked formlint evidence for st0b `func_8010B6D8`: caching the three `f0E` reads differs by 9 listing lines, 508 to 496 B. The NEEDED comment records these figures.
