@@ -16,6 +16,27 @@ The first run creates a commented config file and prints its path with instructi
 disc. Set `disc` there, then run again. The game opens a window with keyboard/gamepad input and sound.
 Close the window or press Escape to quit; F11 toggles desktop fullscreen.
 
+Known release blocker from the Linux dry run: closing a window can print `free(): invalid pointer`
+and abort during audio cleanup, after `pc_game: window closed`. This reproduced both at the title
+and after New Game. The backtrace reaches `SDL_DestroyAudioQueue` from `pc_audio_close` after video
+shutdown has called `SDL_Quit`. Clean shutdown still needs a runtime fix before release.
+
+At the title, press Return (Start), then use the arrow keys to choose New Game and Z (Cross)
+to confirm the menus. Wait through the opening scene, or use Start to skip it. The first ruin
+then shows the player, HUD and Roll's tutorial messages; Z also advances those messages.
+Keep the default controls below in mind: the arrow keys move, and Q/W (L1/R1) turn.
+
+If an X11 launch exits with `X_GLXCreateContext` / `BadValue` on a remote or restricted display,
+try SDL's EGL context path and software renderer:
+
+```sh
+SDL_VIDEO_DRIVER=x11 SDL_VIDEO_FORCE_EGL=1 SDL_RENDER_DRIVER=software /path/to/MML1/build/pc/pc_game
+```
+
+This still opens a desktop window and uses the same player settings. If no desktop is available,
+the bounded headless command at the end of this guide can check startup; it does not verify display,
+keyboard/gamepad interaction or audible output.
+
 To choose an image for one run, use player mode explicitly:
 
 ```sh

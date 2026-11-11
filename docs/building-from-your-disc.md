@@ -4,23 +4,65 @@ Use your own NTSC-U Mega Man Legends disc (SLUS-00603), as a CHD or a raw BIN/CU
 The repository supplies source and metadata; the disc supplies the game files. Other regions and revisions
 are not supported by this build. See [legal.md](legal.md) for the data rules.
 
+## Dependencies
+
+Use Linux x86-64, Git, GNU Make, GCC/G++, CMake 3.25 or newer, Ninja, pkg-config,
+Python 3.12 or newer with venv support, MIPS binutils and a C preprocessor. Internet access is
+needed for pinned submodules, Python packages and tool downloads. No system SDL3 or libchdr
+installation is needed. Allow several GB of free space for disc extraction and both builds.
+
+On Ubuntu, the user installs the build packages with:
+
+```sh
+sudo apt install build-essential git python3 python3-venv python3-dev cmake ninja-build pkg-config \
+    binutils-mipsel-linux-gnu cpp-12 mame-tools
+sudo apt install libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev \
+    libxss-dev libasound2-dev libpulse-dev
+```
+
+The second line supplies a desktop X11 video backend and ALSA/PulseAudio backends for SDL3;
+SDL detects available backends during `make pc`. A running desktop display is needed for a window.
+`mame-tools` supplies `chdman` for CHD extraction. `configure.py` uses the cross preprocessor when
+installed, otherwise `cpp-12`; do not install the cross GCC package. GDB, FUSE and an emulator are
+not needed to build or play the native game. No build step installs system packages.
+
+The dry run was performed on Ubuntu 26.04 with Python 3.14; other distributions need equivalent
+packages. `make setup` uses `python3` from PATH, or an explicit interpreter such as
+`make setup VENV_PYTHON=/usr/bin/python3`. It creates this clone's `.venv`; no pyenv installation
+is required. If your system Python is older than 3.12, supply a newer interpreter.
+
 ## First build
 
-Use the development environment in the [README](../README.md), plus the host C compiler, CMake and Ninja
-for the native build. `make setup` initializes the pinned submodules and Python environment; `make tools`
+Clone the source repository into a new directory and change into it (replace `REPOSITORY_URL` with
+your source repository's URL or local path):
+
+```sh
+git clone REPOSITORY_URL MML1
+cd MML1
+```
+
+`make setup` initializes the pinned submodules and Python environment; `make tools`
 fetches the pinned PS1 compilers, disc tools and SDL3 source. No system libchdr, zlib or zstd is needed:
 the PC build compiles `tools/libchdr` and its bundled codecs with the host compiler.
 
-For a CHD, place your image at `disks/us/MEGAMAN_LEGENDS.chd` (or make a local symbolic link to it):
+For a CHD, use an absolute path to your own image in the symbolic-link command below. Run each
+command once, in order, from the clone's root:
 
 ```sh
 make setup
 make tools
+mkdir -p disks/us
+ln -s /absolute/path/to/MEGAMAN_LEGENDS.chd disks/us/MEGAMAN_LEGENDS.chd
 make extract
 make
 make check
 make pc
 ```
+
+The first build downloads dependencies and compiles SDL3 from source; this can take several minutes.
+Extraction and `make check` also read/write large disc files. Leave the commands running until their
+exit status is known. Later builds reuse local outputs. If a download fails, fix connectivity and retry
+the same command; no source edits or changes to the pinned versions are required.
 
 `make extract` needs `chdman` for this initial CHD-to-BIN/CUE extraction. It verifies the disc against the
 existing version metadata and extracts files under `extract/us/`; the matching build needs these inputs
@@ -70,6 +112,34 @@ to the existing BIN interface. Cooked tracks and parent-dependent CHDs are rejec
 and CD-DA consumers continue to read the same 2352-byte sector interface. Layout details follow the
 [MAME CD format implementation](https://github.com/mamedev/mame/blob/master/src/lib/util/cdrom.cpp)
 and libchdr's public metadata definitions.
+
+## Release checklist
+
+A release tag must pass all of the following at that exact revision:
+
+- A fresh Linux x86-64 clone builds using this guide and the user's own disc, then a second fresh
+  clone confirms any setup fixes. No generated assets or tools are copied from another checkout.
+- `make check`, `make pc-check`, `make hygiene`, tool tests and the range lints pass. The
+  orchestrator's lane-tip farm suites and merge-gate sanitizer suite pass for the release revision.
+- From outside the clone, no-argument `pc_game` creates a new player's config, then opens the title
+  in a desktop window after `disc` is configured. New Game reaches the first ruin; input, sound,
+  persistent save, Continue and clean window shutdown are checked. A dummy-driver run is recorded as headless evidence
+  and does not replace the desktop check.
+- Replay the milestones in [pc-playthrough.md](pc-playthrough.md#milestones): front-end menus,
+  New Game, tutorial/fights/doors, pause, soft reset/attract/second New Game, first-ruin exit,
+  Kattelox/city routes, death/GAME OVER and return, plus in-game save/Continue. Keep the evidence
+  and limitations for each milestone; an overlay-load sweep is not a playthrough.
+
+Still open for 1.0: a full Linux playthrough beyond the measured city route (M10), Windows validation
+(M11), real play coverage for stages only tested by forged-card loads (P3), broader same-moment Redux
+pictures and the near-camera geometry cases (P4/P9), and remaining story-route/walker work (P12/P13).
+The CD-finish timing/`rand()` divergence remains an open timing-model issue (P16's explanation), even
+though the compared saves are valid. See the playthrough log and its later updates for current
+evidence; its opening survey describes an earlier, shorter route. Sound/reverb acceptance also
+retains the limits recorded there and in [pc-port.md](pc-port.md). This checklist is a release gate,
+not a claim that the dry run completes those items. The dry run also found a window-close audio
+cleanup abort, documented in [playing.md](playing.md#first-run); that runtime defect must be fixed
+before a release tag. Release 1.0 keeps the original gameplay and menus.
 
 ## Local equality checks
 
