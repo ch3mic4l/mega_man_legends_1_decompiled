@@ -105,6 +105,10 @@ def test_ram_views_translate_to_the_same_byte(driver):
     assert out(driver, "to", "801fffff") == "ram+1fffff"
     assert out(driver, "to", "a0000000") == "ram+0"           # KSEG1: the same RAM
     assert out(driver, "to", "a01b51b0") == "ram+1b51b0"
+    assert out(driver, "to", "80200000") == "ram+0"           # the mirrors through the first 8 MB (psx-spx, R14)
+    assert out(driver, "to", "806b51b0") == "ram+b51b0"
+    assert out(driver, "to", "807fffff") == "ram+1fffff"
+    assert out(driver, "to", "a0400010") == "ram+10"
     assert out(driver, "to", "0") == "null"
     assert out(driver, "to", "1f800000") == "scratch+0"
     assert out(driver, "to", "1f801fff") == "scratch+1fff"
@@ -113,7 +117,7 @@ def test_ram_views_translate_to_the_same_byte(driver):
     assert out(driver, "from", "scratch", "48") == "1f800048"
 
 
-@pytest.mark.parametrize("addr", ["80200000", "a0200000", "1000", "1fffff", "1f7fffff", "1f802000", "ffffffff",
+@pytest.mark.parametrize("addr", ["80800000", "a0800000", "809fffff", "1000", "1fffff", "1f7fffff", "1f802000", "ffffffff",
                                   "12345678", "7fffffff", "9fffffff", "bfc00000"])
 def test_any_other_address_is_fatal_and_names_the_value(driver, addr):
     r = run(driver, "to", addr, hook=True)

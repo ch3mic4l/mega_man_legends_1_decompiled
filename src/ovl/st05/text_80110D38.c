@@ -914,14 +914,9 @@ void func_80111898(ObjHdr *h) {
 
 extern u32 D_801313BC[];
 extern s32 D_80138024;
-/* Sets up the near-object record, its motion state and its companion.
- * The actor kind and D_801313BC table meaning are unknown, so offset names stay. */
-/* Entry 0 of the mode table D_80131380 (func_80111898 calls it while the mode byte +8 is 0): the set-up of a stage object with the sub-record at +0x328. The sub-record's flags get
- * 0xB2 (and 0x200 when bit 6 of the kind byte +3 is set), the kind is cut to its low five bits, the heading +0x56 comes from the low three bits of byte +0xC, the near-object entry of
- * the id in byte +0xD (func_80036294) is linked at sub-record +0x34 and func_80036478 takes the sub-record at +0x24 with the byte +0xF of the type's table entry (D_80098844 by the
- * entry's byte 2). The object is put on the ground (func_80048E6C). Mode and sub-state: 5 / 4 when the entry's byte +0xF has bit 2, else 1 / 3 for kind 2 (which also sets
- * D_80138024), else 1 / 1. The animation is started (func_800322A8, 0) and a companion object is made (func_80031418: byte +0 = 1, +2 = 0, +3 = 0x40, its position the vector +0x180 with y
- * lowered by 0x180, its rotation copied from +0x54) and linked at sub-record +0x44; with none free the set-up ends there. */
+/* Initializes the stage object and its +0x328 sub-record from the kind and near-object tables.
+ * Grounds the object, selects its mode and sub-state, and starts its animation.
+ * Allocates and links a companion with the saved position and rotation when a slot is free. */
 void func_80111CEC(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     u8 *companion;

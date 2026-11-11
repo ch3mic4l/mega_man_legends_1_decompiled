@@ -1269,7 +1269,7 @@ hit:
     /* Independent stores to the screen position and its flag byte. */
     *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x92) = rec->pos.y - 0x10; /* PS1-layout */
-    rec->pad75[1] = 0;
+    rec->f76 = 0;
     *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
 }
 #else
@@ -1414,7 +1414,7 @@ void func_80102894(StgRec *rec) {
     rec->f88 = 0x3D48000E;
     rec->f8C = 0x2C808080;
     rec->f7C = 0;
-    rec->pad75[1] = 0;
+    rec->f76 = 0;
     func_80030150(((StgMotionArr *)m)->fix.values, ((StgMotionArr *)m)->pos.values); /* kept as written: reread `m->fix` x2 cached in a local changes 31 lines (332 -> 364 B) */
     *(u16 *)((u8 *)rec + 0x90) = m->pos.x; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x92) = m->pos.y - 0x10; /* PS1-layout */
@@ -1902,7 +1902,7 @@ void func_801038A0(StgRec *rec) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->fB4 = 0x808080;
-    rec->pad75[0] = rec->f74;
+    rec->f75 = rec->f74;
     func_80103B44(rec);
     rec->fE8 = func_8003648C((u8 *)rec + 0xD8 /* PS1-layout */, (u8 *)rec);
     PS1_FN(StgFn, D_801175C4[rec->f09])(rec);

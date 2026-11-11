@@ -551,7 +551,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_801036B8",
                                   "func_8010288C",
                                   "func_801036E0",
-                                  "func_8010390C",
+                                  "Stg_step_scene_animation",
                                   "func_80103CB8",
                                   "func_80103C90",
                                   "Stg_near_actor_step", "func_80100358"]),

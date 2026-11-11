@@ -163,12 +163,24 @@ static void test_translation(void) {
     CHECK(*(u8 *)MEMMAP_PTR(PS1_KSEG0_BASE + 0x2000) == 0x5A);
     CHECK(*(u8 *)MEMMAP_PTR(PS1_KSEG1_BASE + 0x2000) == 0x5A);
     ps1ram[0x2000] = 0;
+    /* the RAM mirrors through the first 8 MB (psx-spx): each copy is the same byte, and the way back is the first KSEG0 copy */
+    for (i = 1; i < PS1_RAM_MIRROR_SIZE / PS1_RAM_SIZE; i++) {
+        u32 copy = i * PS1_RAM_SIZE;
+
+        CHECK(ps1_to_host(PS1_KSEG0_BASE + copy) == (void *)ps1ram);
+        CHECK(ps1_to_host(PS1_KSEG0_BASE + copy + 0x1234) == (void *)(ps1ram + 0x1234));
+        CHECK(ps1_to_host(PS1_KSEG1_BASE + copy + PS1_RAM_SIZE - 1) == (void *)(ps1ram + PS1_RAM_SIZE - 1));
+        CHECK(ps1_from_host(ps1_to_host(PS1_KSEG0_BASE + copy + 0x40)) == PS1_KSEG0_BASE + 0x40);
+    }
+    /* Moji_draw_89_color's R14 read (m7-sanplay1): the byte after 0x801FFFFF is RAM 0 */
+    CHECK(PS1_P(u8, PS1_KSEG0_BASE + PS1_RAM_SIZE - 1 + 1) == ps1ram);
 }
 
 static void test_errors(void) {
     u32 bad[] = {
-        PS1_KSEG0_BASE + PS1_RAM_SIZE,         /* one past the end of KSEG0 RAM */
-        PS1_KSEG1_BASE + PS1_RAM_SIZE,
+        PS1_KSEG0_BASE + PS1_RAM_MIRROR_SIZE,  /* one past the last mirror of KSEG0 RAM (8 MB) */
+        PS1_KSEG1_BASE + PS1_RAM_MIRROR_SIZE,
+        PS1_KSEG0_BASE + PS1_RAM_MIRROR_SIZE + PS1_RAM_SIZE - 1,
         PS1_KUSEG_BASE + 0x1000,               /* KUSEG: not accepted (docs/pc-port.md) */
         PS1_KUSEG_BASE + PS1_RAM_SIZE - 1,
         PS1_SCRATCH_BASE - 1,

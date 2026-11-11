@@ -1580,7 +1580,7 @@ void Hud_row_take(u8 *, s32, s32, s32, s32);
 /* The hit reaction of a stage object with the sub-record at +0x308, the variant with a damage counter at +0x35C (the sibling of func_80116254, called by func_801144D4 while bit 1 of the sub-record's
  * flags is set). The word at +0x31C is the hit it took: the low 24 bits are the damage, bits 27 to 29 say the hit hurts (else only the sound 0xA3 plays). A hurting hit sets bit 0 of the byte +0xF of
  * the companion object (+0x33C) and takes the damage off the counter +0x35C; while the counter is above 0, or the companion's byte +0xE has bit 7, the sound is 0xA0. When it is used up the sound is
- * 0xA2, scene flag 0x605 is cleared and, if flag 0x610 was not set, the request (4, 5) of func_80053A08 is made, flag 0x610 is cleared and the globals D_80138078, D_80138080 and D_80138020 are set
+ * 0xA2, scene flag 0x605 is set and, if flag 0x610 was not set, the request (4, 5) of func_80053A08 is made, flag 0x610 is set and the globals D_80138078, D_80138080 and D_80138020 are set
  * to 0, 8 and the scratchpad byte 0. Either way the colour +0x15E is white (0x7FFF) and bit 1 of the companion's byte +0xF is set. Last, whenever scene flag 0x605 is set the object goes to mode 1,
  * state 5, its and the companion's state and halfword at +9 / +0xA are cleared and Hud_row_take is called (what that does is not known). It always returns 1. */
 s32 func_80116380(StgRec *obj) {

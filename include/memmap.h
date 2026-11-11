@@ -18,6 +18,9 @@
  * view; the native port's ps1_to_host takes KSEG0 and KSEG1, see docs/pc-port.md) */
 #define PS1_RAM_SIZE 0x200000
 #define PS1_RAM_MASK (PS1_RAM_SIZE - 1)
+/* psx-spx "Memory Map": the 2 MB of RAM are mirrored through the first 8 MB of each segment (the BIOS's RAM size setting, on by
+ * default); the native port's ps1_to_host maps that whole window of KSEG0 and KSEG1 onto the image */
+#define PS1_RAM_MIRROR_SIZE (4 * PS1_RAM_SIZE)
 #define PS1_KUSEG_BASE 0x00000000
 #define PS1_KSEG0_BASE 0x80000000
 #define PS1_KSEG1_BASE 0xA0000000

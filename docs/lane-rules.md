@@ -320,6 +320,16 @@ changed" means this rule.
     - Small Q4, refused: a cast store at a real field's own offset and type chosen for its alias class (st0b `func_801045F8`), as 11-04.
     - Small Q5, allowed: a typed sub-record pointer used for one pass plus one field store (F303 x5, `StgSubCC *sub`), the 11-02
       read-and-pass pattern.
+  - User 2026-11-11 11:25 (the orchestrator's recommendations, user-approved):
+    - D7 R2 scope: **exactly one call** between the set and the use, as written above. A site with 2 or more calls between them is
+      not covered: it goes FUNCTIONAL, keeping its C (the device-C rule, no new functest). The six from the devr2 triage: st09
+      `func_8010E94C`, st03 `func_8010AA28`/`func_8010AB8C`, st1a `func_8010EB74`, st0e `func_8010B6D0`, st14 `func_80103810`.
+    - Frame loop `func_80011C90` (m7-frloop1): Q-F1 allowed (D1 amendment: game.c `absolute_externs` + scalar `D_80098934`,
+      measured byte-identical); Q-F2 allowed (`PS1_BREAK(1, 0)` for its `break 1,0`). The last delay-slot choice has no honest form
+      (a volatile `D_80098A90` is refused, written only here, never read), so it stays FUNCTIONAL.
+    - PC timing: `pc_game --cd-timing cpu` becomes the default once m7-inphase3 is approved (with its hidden Seek bit). The vblank
+      period stays 150 ticks (Redux 149.978 and psx-spx 150.43 disagree); Clozer's one-pass-late CD finish 11 is an acknowledged
+      deviation until a real-console measurement exists.
   - 2026-11-08, retry16b questions (orchestrator calls from the user's 11-07 "all to C" and earlier rulings):
     - The st13/st14 `func_8010D9F8` tails (entered only through stale jals in copies of st0e spark-ring code): a FUNCTIONAL
       `#ifdef NON_MATCHING` body per symbol that stops on PC through the existing stop path; the PS1 side keeps `INCLUDE_ASM`.

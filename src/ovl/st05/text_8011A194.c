@@ -5103,17 +5103,17 @@ void func_80122A9C(StgRec *obj) {
     MATRIX *mtx;
 
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x54) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f54, obj->f56, 0, 0);
     STG_SET_HALF_PAIR(obj->f58, obj->f5A, 0, 0);
-    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
+    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
-    obj->f70 = 0;
-    *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
     obj->f54 = 0x400;
     obj->f58 = 0;
     obj->f00 |= 6;
-    obj->f56 = ((u8)obj->f0C << 9) & 0xE00;
+    obj->f56 = ((u32)(s32)obj->f0C << 9) & 0xE00;
     func_8002F9C4((u8 *)obj, NULL);
     mtx = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
     obj->fBC = 0;
@@ -5355,11 +5355,11 @@ void func_8012326C(StgRec *obj) {
     obj->f54 = 0;
     obj->f56 = 0;
     obj->f58 = 0;
-    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
+    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
-    obj->f70 = 0;
-    *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
     obj->f4C = 2;
     func_8002F9C4((u8 *)obj, NULL);
     *(u8 *)((u8 *)obj + 0xEC) = 1; /* PS1-layout */
@@ -5869,11 +5869,11 @@ void func_801241A8(StgRec *obj) {
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
     obj->f54 = 0;
     obj->f58 = 0;
-    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
+    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
-    obj->f70 = 0;
-    *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
     obj->f00 |= 6;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f78 = (s32)PS1_A(D_80132264);
@@ -6264,14 +6264,14 @@ void func_80124E88(StgRec *arg0) {
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     *(StgPos *)((u8 *)arg0 + 0xAC) /* PS1-layout */ = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->rot.x = 0;
-    *(u32 *)&((StgMove *)arg0)->rot.z = 0;
+    STG_SET_HALF_PAIR(arg0->f58, arg0->f5A, 0, 0);
     ((StgMove *)arg0)->ang.x = 0;
     ((StgMove *)arg0)->ang.y = 0;
     STG_SET_HALF_PAIR(arg0->f64, arg0->f66, 0, 0);
-    arg0->f70 = 0;
-    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(arg0->f70, arg0->f71, arg0->f72, arg0->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(arg0->f74, arg0->f75, arg0->f76, arg0->f77, 0, 0, 0, 0);
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    *(u32 *)&arg0->fBC = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(arg0->fBC, arg0->fBE, 0, 0);
     func_80124E28((u8 *)arg0, 0x200);
     func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3);
     arg0->fB4 = 0x808080;
@@ -6408,9 +6408,9 @@ void func_80125400(StgRec *obj) {
     m->ang.x = 0;
     m->ang.y = 0;
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
-    obj->f70 = 0;
-    *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout: fBC/fBE as one word */
+    STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
+    STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
     m->fix2.x = (u32)(s32)m->pos.x << 16;
     m->fix.x = m->fix2.x;
     m->fix2.y = (u32)(s32)m->pos.y << 16;
