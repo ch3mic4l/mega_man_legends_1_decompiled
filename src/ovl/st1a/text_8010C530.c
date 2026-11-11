@@ -734,7 +734,7 @@ void func_8010D914(StgRec *rec) {
     mv->rot2 = mv->rot;
     rec->f15E = 0x4210;
     rec->fAD = rec->fAC;
-    rec->pad75[0] = rec->f74; /* PS1-layout: the byte after f74, copied */
+    rec->f75 = rec->f74; /* PS1-layout: the byte after f74, copied */
     func_8010DA60(rec);
     if (rec->f08 != 2) {
         tail->hit = func_8003648C(tail->chase, (u8 *)rec);
@@ -880,7 +880,7 @@ void func_8010DDAC(StgRec *r) {
     if ((s8)r->f74 == 0) {
         v = func_80048E6C((u8 *)r);
         if (v != *(s16 *)((u8 *)r + 0x2E)) { /* PS1-layout */
-            if ((s8)r->pad75[0] == 0) {
+            if ((s8)r->f75 == 0) {
                 ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
                 ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
                 *(u32 *)((u8 *)r + 0x35C) |= 4; /* PS1-layout */
@@ -2045,7 +2045,7 @@ void func_8010FDE0(ObjHdr *h) {
         m->ang.x = 0;
         m->ang.y = 0;
         *(s32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: stored a second time, as the original does */
-        obj->f70 = 0;
+        STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
         *(s32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
         obj->f158 = 0x02000200;
         /* device: cast word store at +0x15C, refused 2026-11-04 */
@@ -3114,7 +3114,7 @@ void func_80111E44(ObjHdr *h) {
         STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
         STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
         STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0); /* matching: the original stores f64/f66 twice */
-        obj->f70 = 0;
+        STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
         /* device: cast word store over f74 and pad75 (D16); no pair of real fields covers +0x74..0x77, so it stays FUNCTIONAL until
          * StgRec types that word (found work, m7-retry26d) */
         *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
@@ -3658,21 +3658,17 @@ void func_8011318C(ObjHdr *h) {
     PS1_FN(StgFnArgs, PS1_P(u32, D_80132370[obj->f03])[obj->f08])(obj, D_800C4C48, (u8 *)obj + 0x4E0 /* PS1-layout */);
 }
 
-/* Steps on f09. At 0 it clears the byte at cursors + 0x12, calls func_80114478(obj, cursors, 0),
- * func_801144A0(obj, cursors, 0) and func_80114610, and increments f09. At 1 it calls
- * func_801144A0 with 0x11 or 0 chosen by scene f09 and f10 (0x12C also increments f09), then
- * func_80114610. At 2, when scene f09 is 8, it re-initializes the record (f00 mask 0x02, f158,
- * the word at +0x15C, f15E, fAC = 0x10, f78, fAD), calls func_80114478(.., 1), func_801144A0(..,
- * 0) and func_801144C8, sets the byte at cursors + 0x12 to 1, clears f09, state and f0B, increments
- * f08 and calls func_800322A8(rec, fAC, halfword at cursors + 2). */
-#ifdef NON_MATCHING
-void func_801131DC(StgRec *obj, void *r1, void *cursors) {
-    StgRec *scene = (StgRec *)r1;
-    s32 v;
+/* A table state of func_8011318C: scene f09/f10 drive the script reset.
+ * Reads cursor f02, writes cursor f12, and restores the object pose/scale.
+ * Calls the cursor helpers and func_80114610/func_801144C8, then starts
+ * the next action through func_800322A8. */
+void func_801131DC(StgRec *obj, void *scene_record, void *cursors) {
+    StgRec *scene = (StgRec *)scene_record;
+    s32 scene_event;
 
     switch (obj->f09) {
     case 0:
-        *((u8 *)cursors + 0x12) = 0; /* PS1-layout */
+        ((StgInit *)cursors)->f12 = 0; /* PS1-layout */
         func_80114478(obj, cursors, 0);
         func_801144A0(obj, cursors, 0);
         func_80114610((u8 *)obj, cursors);
@@ -3680,10 +3676,10 @@ void func_801131DC(StgRec *obj, void *r1, void *cursors) {
         return;
     case 1:
         if (scene->f09 == 1) {
-            v = scene->f10;
-            if (v == 1) {
+            scene_event = scene->f10;
+            if (scene_event == 1) {
                 func_801144A0(obj, cursors, 0x11);
-            } else if (v == 0x23) {
+            } else if (scene_event == 0x23) {
                 func_801144A0(obj, cursors, 0);
             }
         } else if (scene->f09 == 2) {
@@ -3712,26 +3708,23 @@ void func_801131DC(StgRec *obj, void *r1, void *cursors) {
             obj->f00 |= 2;
             func_8002F9C4((u8 *)obj, NULL);
             obj->f158 = 0x02000200;
-            /* device: cast word store at +0x15C, refused 2026-11-04 */
-            *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+            STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
             obj->f15E = 0x4210;
             obj->fAC = 0x10;
             obj->f78 = 0;
             obj->fAD = 0xFF;
-            *(s16 *)((u8 *)cursors + 0x2) = 0; /* PS1-layout */
+            ((StgInit *)cursors)->f02 = 0; /* PS1-layout */
             func_80114478(obj, cursors, 1);
             func_801144A0(obj, cursors, 0);
             func_801144C8((u8 *)obj, cursors);
-            *((u8 *)cursors + 0x12) = 1; /* PS1-layout */
+            ((StgInit *)cursors)->f12 = 1; /* PS1-layout */
             obj->f09 = 0;
             obj->state = 0;
             obj->f0B = 0;
             obj->f08 += 1;
-            func_800322A8((u8 *)obj, (u8)obj->fAC, *(s16 *)((u8 *)cursors + 0x2) /* PS1-layout */);
+            /* lbu at 80113420: removing the u8 value cast changes 1 line. */
+            func_800322A8((u8 *)obj, (u8)obj->fAC, ((StgInit *)cursors)->f02 /* PS1-layout */);
         }
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_801131DC);
-#endif

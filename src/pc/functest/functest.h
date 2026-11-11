@@ -312,7 +312,6 @@ void functest_st1a_func_8012C1C0(void);
 void functest_st1a_func_8011FFAC(void);
 void functest_st19_St19_fire_muzzle(void);
 void functest_st14_Stg_test_flag529_scene_zero(void);
-void functest_st1e_func_80100D84(void);
 void functest_st1e_func_80102FD8(void);
 void functest_st04_func_80106C5C(void);
 void functest_st04_func_80107264(void);
@@ -602,7 +601,6 @@ void functest_shl_06_Shl06_update_shot(void);
 void functest_shl_06_func_800D8854(void);
 void functest_shl_03_Shl03_update_shot(void);
 void functest_st12_func_801019EC(void);
-void functest_st03_func_8010B6D0(void);
 void functest_shl_05_Shl05_initialize_shot(void);
 void functest_shl_0d_func_800D8D08(void);
 void functest_st03_func_8010885C(void);
@@ -622,8 +620,6 @@ void functest_st03_func_8010AFC0(void);
 void functest_st1c_func_801010C0(void);
 void functest_st12_func_801027E0(void);
 void functest_st0f_func_80101C4C(void);
-void functest_st0f_func_80103A74(void);
-void functest_st03_func_8010641C(void);
 void functest_st03_Stg_anim_palette_step(void);
 void functest_st03_func_80113DB8(void);
 void functest_st11_func_8010011C(void);
@@ -650,7 +646,6 @@ void functest_st09_Stg_turn_toward_player(void);
 void functest_st04_Stg_pick_weighted_branch(void);
 void functest_st05_Title_intro_camera_request(void);
 void functest_st05_func_80110214(void);
-void functest_st08_Stg_init_animated_object(void);
 
 void functest_st0a_func_801099DC(void);
 
@@ -671,7 +666,6 @@ void functest_st0e_func_80105228(void);
 
 void functest_st0e_func_80107C94(void);
 
-void functest_st08_Stg_init_inward_slide(void);
 
 void functest_st05_func_80101420(void);
 void functest_st04_func_801061D8(void);
@@ -949,7 +943,6 @@ void functest_st0f_Stg_near_actor_init(void);
 void functest_st0d_func_80102068(void);
 void functest_st0d_func_80103828(void);
 void functest_st0d_func_80103474(void);
-void functest_st0d_func_8010390C(void);
 
 void functest_st1e_func_801013FC(void);
 void functest_st1e_func_801014A8(void);
@@ -997,8 +990,6 @@ void functest_st0c_Stg_near_actor_init(void);
 
 void functest_st1b_func_80106A54(void);
 void functest_st08_func_80107620(void);
-void functest_st08_func_8010683C(void);
-void functest_st08_func_801055A4(void);
 void functest_st13_func_80111E90(void);
 
 
@@ -1017,17 +1008,16 @@ void functest_st04_func_80107C24(void);
 void functest_st0b_func_8010DB7C(void);
 
 void functest_st04_func_801067A8(void);
-void functest_st04_func_8010967C(void);
+void functest_st08_func_8010E6C4(void);
 
 void functest_st1d_func_8010B988(void);
 
 void functest_st1d_func_8010ADCC(void);
-
 void functest_st1d_func_8010CDE4(void);
+
 
 void functest_st1b_Stg_near_actor_init(void);
 
-void functest_st09_func_80111218(void);
 
 
 
@@ -1040,7 +1030,6 @@ void functest_st05_func_8010BBFC(void);
 void functest_st05_func_8012C6A0(void);
 void functest_st05_func_8012C344(void);
 void functest_st05_func_8012BF74(void);
-void functest_st05_func_80111CEC(void);
 
 void functest_st0a_func_80102F58(void);
 void functest_st11_Stg_near_actor_init(void);
@@ -1061,8 +1050,7 @@ void functest_st17_func_8010130C(void);
 void functest_st17_func_80102D3C(void);
 void functest_st17_func_801050C8(void);
 void functest_st0a_func_8010DD20(void);
-void functest_st0d_func_80104C9C(void);
-void functest_st0d_func_8010A670(void);
+void functest_st10_func_8010D2AC(void);
 void functest_st0d_func_8010BB48(void);
 void functest_st13_func_8010EFD4(void);
 void functest_stepper_low_cursor(void);

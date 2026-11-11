@@ -5103,17 +5103,17 @@ void func_80122A9C(StgRec *obj) {
     MATRIX *mtx;
 
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x54) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f54, obj->f56, 0, 0);
     STG_SET_HALF_PAIR(obj->f58, obj->f5A, 0, 0);
-    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
+    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
-    obj->f70 = 0;
-    *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
     obj->f54 = 0x400;
     obj->f58 = 0;
     obj->f00 |= 6;
-    obj->f56 = ((u8)obj->f0C << 9) & 0xE00;
+    obj->f56 = ((u32)(s32)obj->f0C << 9) & 0xE00;
     func_8002F9C4((u8 *)obj, NULL);
     mtx = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
     obj->fBC = 0;
@@ -5355,11 +5355,11 @@ void func_8012326C(StgRec *obj) {
     obj->f54 = 0;
     obj->f56 = 0;
     obj->f58 = 0;
-    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
+    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
-    obj->f70 = 0;
-    *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
     obj->f4C = 2;
     func_8002F9C4((u8 *)obj, NULL);
     *(u8 *)((u8 *)obj + 0xEC) = 1; /* PS1-layout */
@@ -5869,11 +5869,11 @@ void func_801241A8(StgRec *obj) {
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
     obj->f54 = 0;
     obj->f58 = 0;
-    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
+    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
-    obj->f70 = 0;
-    *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
     obj->f00 |= 6;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f78 = (s32)PS1_A(D_80132264);
@@ -6264,14 +6264,14 @@ void func_80124E88(StgRec *arg0) {
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     *(StgPos *)((u8 *)arg0 + 0xAC) /* PS1-layout */ = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->rot.x = 0;
-    *(u32 *)&((StgMove *)arg0)->rot.z = 0;
+    STG_SET_HALF_PAIR(arg0->f58, arg0->f5A, 0, 0);
     ((StgMove *)arg0)->ang.x = 0;
     ((StgMove *)arg0)->ang.y = 0;
     STG_SET_HALF_PAIR(arg0->f64, arg0->f66, 0, 0);
-    arg0->f70 = 0;
-    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(arg0->f70, arg0->f71, arg0->f72, arg0->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(arg0->f74, arg0->f75, arg0->f76, arg0->f77, 0, 0, 0, 0);
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    *(u32 *)&arg0->fBC = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(arg0->fBC, arg0->fBE, 0, 0);
     func_80124E28((u8 *)arg0, 0x200);
     func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3);
     arg0->fB4 = 0x808080;
@@ -6408,9 +6408,9 @@ void func_80125400(StgRec *obj) {
     m->ang.x = 0;
     m->ang.y = 0;
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
-    obj->f70 = 0;
-    *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout: fBC/fBE as one word */
+    STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
+    STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
     m->fix2.x = (u32)(s32)m->pos.x << 16;
     m->fix.x = m->fix2.x;
     m->fix2.y = (u32)(s32)m->pos.y << 16;
@@ -8528,54 +8528,41 @@ void func_80128FC8(StgRec *rec) {
     }
 }
 
-/* Allocates a record (func_80031734); when that works, the new record gets f03 = 2, f00 and f02 copied from this one, the position at +0x38 with y lowered by 0x50,
- * f09 and f0B 0, its word at +0x44 set to this record's address, and func_8002F9C4(new, new + 3). This record then gets f03 = 1, func_8002F9C4(rec, rec + 3), an
- * identity matrix at +0x18 turned about Y by the signed byte f0F times 64, and f09 = 0. */
-#ifdef NON_MATCHING
-void func_8012916C(StgRec *obj) {
+/* Spawns a companion with func_80031734, copying the parent's f00/f02 and pose with y lowered by 0x50.
+ * Links the companion to the parent, starts it at state 2 and advances the parent to state 1.
+ * Calls func_8002F9C4 for both records and initializes the parent's matrix with its f0F Y rotation.
+ * Nothing happens when no record is free. */
+void func_8012916C(StgRec *parent) {
     StgRec *child;
 
     child = (StgRec *)func_80031734();
     if (child != NULL) {
-        /* device: carry temp across a store, refused 2026-11-02 */
-        u8 f00 = obj->f00;
-
+        /* Carry Q1: child may alias parent. The asm reads parent->f00 before the child
+         * state store, and parent->f38.y before the child link/byte stores below. */
+        child->f00 = parent->f00;
         child->f03 = 2;
-        child->f00 = f00;
-        child->f02 = obj->f02;
-        child->f38 = obj->f38;
-        child->f38.y = (s16)(obj->f38.y - 0x50);
+        child->f02 = parent->f02;
+        child->f38 = parent->f38;
+        child->f38.y = parent->f38.y - 0x50;
         child->f09 = 0;
         child->f0B = 0;
-        *(u32 *)((u8 *)child + 0x44) = PS1_A(obj); /* PS1-layout */
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        func_8002F9C4((u8 *)child, (u8 *)child + 3);
-        obj->f03 = 1;
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        func_8002F9C4((u8 *)obj, (u8 *)obj + 3);
-        *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(u32 *)((u8 *)obj + 0x1C) = 0;
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(u32 *)((u8 *)obj + 0x20) = 0x1000;
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(u32 *)((u8 *)obj + 0x24) = 0;
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(u32 *)((u8 *)obj + 0x28) = 0x1000;
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(u32 *)((u8 *)obj + 0x2C) = 0;
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(u32 *)((u8 *)obj + 0x30) = 0;
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(u32 *)((u8 *)obj + 0x34) = 0;
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        RotMatrixY(((s32)*(s8 *)((u8 *)obj + 0xF)) * 64, (MATRIX *)((u8 *)obj + 0x18));
-        obj->f09 = 0;
+        STG_SET_HALF_PAIR_WORD(child->f44, child->f46, PS1_A(parent));
+        func_8002F9C4((u8 *)child, &child->f03);
+        parent->f03 = 1;
+        func_8002F9C4((u8 *)parent, &parent->f03);
+        STG_SET_HALF_PAIR(parent->pos.z, parent->pos.w, 0x1000, 0); /* the matrix start: m[0][0] = 0x1000, m[0][1] = 0 */
+        parent->f1C = 0;
+        parent->f20 = 0x1000;
+        parent->f24 = 0;
+        parent->f28 = 0x1000;
+        parent->f2C = 0;
+        parent->f30 = 0;
+        parent->f34 = 0;
+        /* NEEDED (formlint): removing the signed-byte cast changes 1 instruction line. */
+        RotMatrixY((s8)parent->f0F * 64, (MATRIX *)((u8 *)parent + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte call */
+        parent->f09 = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012916C);
-#endif
 
 /* Builds the matrix at +0x18 as identity, turns it about Z by the entry (f0B & 7) of D_801376C0 (cast to s16) shifted right by 2 and then about Y by f0B times 64. */
 void func_80129244(StgRec *obj) {

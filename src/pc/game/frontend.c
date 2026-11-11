@@ -431,6 +431,12 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
             free(f);
             return NULL;
         }
+        if (o->fullscreen && pc_video_set_fullscreen(f->video, 1, why, sizeof(why)) != 0) {
+            snprintf(err, err_size, "--fullscreen: %s", why);
+            pc_video_close(f->video);
+            free(f);
+            return NULL;
+        }
     }
     gpu_soft_reset();
     gpu_soft_install();

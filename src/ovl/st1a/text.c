@@ -1257,7 +1257,9 @@ PS1_LAYOUT(StgScriptCur, 0x10);
  * hold or restart each cursor; the sequence meanings are unknown. */
 void func_801024A8(void) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
-    StgScriptCur *cursors = (StgScriptCur *)&D_80139700; /* PS1-layout */
+    /* PS1-layout: D_80139700 is the first byte of the 0x10-byte cursor block (declared as one u8, so the block is reached through its PS1
+     * address, as the st17/st19 copies do: a plain cast reads past the u8 object, UBSan object-size; m7-sanplay1) */
+    StgScriptCur *cursors = PS1_P(StgScriptCur, PS1_A(&D_80139700));
     s8 next_byte; /* matching: next_byte stays a signed byte (widening it changes twenty listing lines, including load/store scheduling, and shrinks the function from 232 to 224 bytes) */
     s32 current_byte;
 

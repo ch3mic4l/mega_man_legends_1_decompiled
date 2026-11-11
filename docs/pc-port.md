@@ -49,7 +49,7 @@ after the user's two checks (the human listen and the real controller, below; bo
 
 | # | Criterion (§F.4) | Command, last line, exit, time | What it proves | What it leaves open |
 |---|---|---|---|---|
-| 1 | A TIM-textured polygon from an ordering table built with the PC libgpu macros, drawn through `gpu_classic` → `gpu_soft`; VRAM equals a Redux reference | `make pc-test` (the `pc_gpusoft` run): `pc-gpusoft: PASS (5061 checks)`, hash `0x4dd49c95`, 0, 6 s. `make pc-vram`: `pc-vram: 98 scenes, 44 match, 54 acknowledged, 0 unexpected (Redux 6a5223a1 -interpreter -softgpu)`, 0, 59 s | The exit scene (`test_tim_scene`, "Software GPU"): a `POLY_FT4` from `setPolyFT4`/`setXY4`/`setUV4`/`getTPage`/`getClut`, a `TILE` and a `DR_MODE` linked with `addPrim` into a `ClearOTagR` table, `DrawOTag`, every pixel of the 80 × 64 area hand-derived; run once with table, primitives and TIM in `ps1ram` and once in `PRIM_BUF` buffers: equal VRAM hashes. Redux replays the same GP0/GP1 words and `ot-scene` and `tim-scene` are both `MATCH` | The TIM is synthetic (built in the test), not a disc texture. Redux is fed the **GP0 word stream through its ports**, not the linked list: it proves the rasterizer, not the OT walk (that is the hand-derived pixels and `pc_gputest`; the original `DrawOTag`/DMA is measured separately, "libgpu HLE"). 54 of 98 scenes are ACK, not MATCH: **35** because Redux contradicts a stated psx-spx rule (R1, R2, R3, R5, R7, R8, R11, R12, R13: fill and transfer wrap and size masks, mask on transfers, line and textured dither, line end pixels, rectangle flips; `config/pc_vram_acknowledged.yaml` gives each psx-spx statement) and **19** (R9, two with R10) because the copied 16.16 gradient fit is inexact: one 5-bit step or one texel off at ties, 2,543 pixels in all, **a deviation of ours with no psx-spx reason** (psx-spx gives no algorithm; the rule is copied from Redux where psx-spx is silent: `docs/pc-redux.md`, "What was applied"). Neither renderer is hardware |
+| 1 | A TIM-textured polygon from an ordering table built with the PC libgpu macros, drawn through `gpu_classic` → `gpu_soft`; VRAM equals a Redux reference | `make pc-test` (the `pc_gpusoft` run): `pc-gpusoft: PASS (5061 checks)`, hash `0x4dd49c95`, 0, 6 s. `make pc-vram`: `pc-vram: 98 scenes, 44 match, 54 acknowledged, 0 unexpected (Redux 6a5223a1 -interpreter -softgpu)`, 0, 59 s (task gpusat1, two R15 probes added: `100 scenes, 46 match, 54 acknowledged, 0 unexpected`) | The exit scene (`test_tim_scene`, "Software GPU"): a `POLY_FT4` from `setPolyFT4`/`setXY4`/`setUV4`/`getTPage`/`getClut`, a `TILE` and a `DR_MODE` linked with `addPrim` into a `ClearOTagR` table, `DrawOTag`, every pixel of the 80 × 64 area hand-derived; run once with table, primitives and TIM in `ps1ram` and once in `PRIM_BUF` buffers: equal VRAM hashes. Redux replays the same GP0/GP1 words and `ot-scene` and `tim-scene` are both `MATCH` | The TIM is synthetic (built in the test), not a disc texture. Redux is fed the **GP0 word stream through its ports**, not the linked list: it proves the rasterizer, not the OT walk (that is the hand-derived pixels and `pc_gputest`; the original `DrawOTag`/DMA is measured separately, "libgpu HLE"). 54 of 98 scenes are ACK, not MATCH: **35** because Redux contradicts a stated psx-spx rule (R1, R2, R3, R5, R7, R8, R11, R12, R13: fill and transfer wrap and size masks, mask on transfers, line and textured dither, line end pixels, rectangle flips; `config/pc_vram_acknowledged.yaml` gives each psx-spx statement) and **19** (R9, two with R10) because the copied 16.16 gradient fit is inexact: one 5-bit step or one texel off at ties, 2,543 pixels in all, **a deviation of ours with no psx-spx reason** (psx-spx gives no algorithm; the rule is copied from Redux where psx-spx is silent: `docs/pc-redux.md`, "What was applied"). Neither renderer is hardware |
 | 2 | GTE results equal PCSX-Redux vectors | `make pc-gte`: `pc-gte: 60001 vectors, 58201 match, 1800 acknowledged, 0 unexpected (Redux 6a5223a1 -interpreter)`, 0, 43 s | All 64 registers before and after, and what each operation returns, over 11.7 million operations: every documented command with sf/lm, all 256 MVMVA words, the 28 command words the game uses, boundary-biased inputs, register round trips, FIFOs, FLAG | One class is acknowledged (1800 vectors, "UNNAMED op:cmd"): for the 42 unnamed command numbers Redux raises a ReservedInstruction exception and the PC GTE does nothing (all registers agree); psx-spx is silent, so the reason is "the game uses none of them" (measured: 28 words, 262 sites), not a statement. Equal to Redux is not equal to hardware. No game function drives the GTE yet |
 | 3 | `ROCK_NEO.EXE` read by LBA, SHA-1 right, copied into `ps1ram`, two `D_` symbols read the expected bytes | `make pc-cd`: `pc-cd: PASS (2 image(s), ROCK_NEO.EXE at LBA 172, SHA-1 per config/disc.us.yaml, 2 symbols, wrong LBA and wrong SHA-1 fail)`, 0, 2 s | The EXE found through the ISO 9660 directory and read with the game's own libcd call pattern over the drive model, on the original and on the rebuilt image; its 823,296-byte text segment at `ps1ram+0x10000`; two symbols reached through `syms.ld` equal bytes taken from the extracted EXE at run time; the two negative runs fail | The CD model is psx-spx-first with seven kept differences from Redux ("CD layer", "Assumptions"); no game code runs on it yet. Nothing here reads a stage overlay or a second EXE |
 | 4 | An XA file decoded by the C decoder equals the Python reference; a human listen | `make pc-xa`: `pc-xa: PASS (2 image(s), XA1812E.XA at LBA 52979 (672 sectors), 40 streams, 1975680 samples sample-exact equal, a wrong filter and a history reset make the comparison fail)`, 0, 6 s (40 = 20 streams on each of the two images) | Every (file, channel) of `XA1812E.XA`, through the CD layer driven like the game, equals `xa_ref.py` sample for sample; two negative references differ in every stream | The reference is our own second reading of psx-spx (the same project, not Redux: Lua cannot capture the SPU's input). **The human listen passed (user check 1, 2026-10-17):** all 20 WAVs of `disks-us-MML` played with `paplay` on the user's headset, clear, at normal pitch and speed, no crackle, hiss bursts or clicks; and the streams through `pc_xaplay --listen` (the CD layer, the decoder, CdMix and SDL3) each printed PASS and sounded as good. CdMix, timing against the frame clock and the other XA files are not covered |
@@ -194,10 +194,10 @@ the 2 MiB take no file space. `PS1_ARENA_OFF(p)` (`ps1_arena_off`) is a pointer'
 | PS1 address | `ps1_to_host` gives |
 |---|---|
 | 0 | `NULL` (and `NULL` gives 0) |
-| KSEG0 0x80000000-0x801FFFFF | `ps1ram + (addr & 0x1FFFFF)` |
-| KSEG1 0xA0000000-0xA01FFFFF | the same byte of `ps1ram` (the uncached view of the same RAM) |
+| KSEG0 0x80000000-0x807FFFFF | `ps1ram + (addr & 0x1FFFFF)`: the 2 MB and its three mirrors up to 8 MB (`PS1_RAM_MIRROR_SIZE`) |
+| KSEG1 0xA0000000-0xA07FFFFF | the same byte of `ps1ram` (the uncached view of the same RAM, mirrors included) |
 | 0x1F800000-0x1F801FFF | `g_scratch + (addr - 0x1F800000)` |
-| anything else, including KUSEG 0x00000000-0x001FFFFF | **fatal**: a message naming the value, then `abort()` |
+| anything else, including KUSEG 0x00000000-0x001FFFFF and 0x80800000 / 0xA0800000 on | **fatal**: a message naming the value, then `abort()` |
 
 `ps1_from_host` accepts a pointer inside `ps1ram` (gives the KSEG0 address) or inside `g_scratch`; `NULL` gives 0; any other
 pointer (including a `PRIM_BUF` buffer, which lives in the arena but is not PS1 RAM, and one-past-the-end of either image)
@@ -222,8 +222,14 @@ Decisions:
   and st02 `func_80102ADC` go from 0 to 4 on a match), so the whole low mirror is the bottom of the image there. `PS1_P` still aborts on it.
   The st18 steppers `func_80100878` / `func_801013D4` read their 0 cursors the same way (m7-stagefix2: on Redux the halfword at address 2
   is 0 for the first 245 frames of area 0; eight more MATCHING copies in st07, st15, st1b and st1e still use `PS1_P`, `docs/pc-stagecards.md`).
-- **End addresses are fatal** (0x80200000, 0x1F802000, one past either image): an end bound is compared as an integer, not
-  translated. `ps1_from_host` of one-past-the-end would also be ambiguous with the start of the next object.
+- **The RAM mirrors through the first 8 MB are accepted** (m7-gpures2, sanplay1's R14). psx-spx, "Memory Map": "2MB RAM can be
+  mirrored to the first 8MB (strangely, enabled by default)" (the size "can be configured by software", psx-spx "Memory Control"). So 0x80200000-0x807FFFFF and
+  0xA0200000-0xA07FFFFF are the same bytes as 0x80000000 + (addr & 0x1FFFFF); the way back is the first KSEG0 copy. Only an address
+  that reaches `ps1_to_host` is mirrored: a host pointer stepped past the image (`PS1_P(u8, p)[1]` at `p` = 0x801FFFFF) is still
+  past the image, which ASan reports. 8 MB on is fatal (`pc_selftest`, `tests/test_pc_runtime.py`).
+- **End addresses are fatal** (0x80800000, 0x1F802000, one past the last mirror or the scratchpad): an end bound is compared as an
+  integer, not translated. `ps1_from_host` of one-past-the-end of the image (`ps1ram + 0x200000`) is fatal too: it would be ambiguous
+  with the start of the next object.
 - **The scratchpad is 0x2000 bytes**, not 1 KiB: literals up to 0x1D80 occur in the game (docs/PLAN.md §2.7). The
   hardware registers at 0x1F801000 are not modelled; an access is a scratchpad access here.
 - A test hook (`ps1_set_fatal_hook`, `src/pc/runtime/runtime.h`) lets a test catch the error instead of aborting; game code
@@ -418,7 +424,7 @@ round 3a ("Comparing with PCSX-Redux", now `docs/pc-redux.md`) compares VRAM wit
 "hybrid" ruling of 2026-10-02 to the result (`docs/pc-redux.md`, "What was applied"). Written from psx-spx (the GPU pages: rendering attributes,
 polygon/line/rectangle commands, memory transfer commands, other commands, display control, status register, versions,
 texture caching, and the CDROM file formats page for the TIM layout); psx-spx gives no rasterizer arithmetic, so where it is
-silent `gpu_soft` copies the behaviour PCSX-Redux was measured to have (the R items of `docs/pc-redux.md`, "What Redux does", marked **R4, R6, R9, R10, R14** in the code and the
+silent `gpu_soft` copies the behaviour PCSX-Redux was measured to have (the R items of `docs/pc-redux.md`, "What Redux does", marked **R4, R6, R9, R10, R14, R15** in the code and the
 choices), and where Redux contradicts psx-spx it keeps psx-spx. The GPU modelled is the late retail one (GP1(10h)
 index 7 reads 2) with 1 MB VRAM.
 
@@ -459,12 +465,15 @@ and are superseded by the measured rules R9, R6, R4 and R9, noted in each item):
 2. Interpolation (**superseded by R9**, task pcfid): was exact barycentric integers, round-half-up
    (`floor((2 * sum + area) / (2 * area))`). Now the 16.16 fixed-point stepping of R9 (gradient truncated towards zero, +0.5,
    from the first vertex); a flat colour is still exact. R10 adds the colour pairs of an undithered textured Gouraud polygon.
+   Task r9rule1 replaced that fit with Redux's exact rule (x gradient from the row through the middle vertex, rows started on
+   the left edge; `docs/pc-redux.md`, R9).
 3. Lines (**superseded by R6**, task pcfid): was a DDA along the major axis with round-half-up minor coordinate and colours.
    Now R6's geometry (drawn from the left vertex, the x-major/y-major formulas) and Gouraud colours; both end pixels are still
    drawn (psx-spx), a line of two equal vertices is one pixel in the first colour, lines are still dithered (psx-spx; Redux does not, R7).
 4. The draw area's right/bottom coordinates are inclusive.
-5. A quad is the triangles 0,1,2 and 1,2,3, each size-checked on its own three edges, so an oversize triangle does not take
-   the other with it (vertices 0 and 3 are never compared).
+5. A quad is the triangles 0,1,2 and 1,2,3; vertices 0 and 3 are never compared. **Superseded in part by task gpuquad1:**
+   an oversize edge in either triangle leaves the whole quad undrawn (psx-spx: the polygon is not rendered; Redux agrees,
+   scene `quad-oversize`); only the 0-3 pair stays a CHOICE (`docs/pc-redux.md`, "Oversize quads").
 6. B/2+F/2 is `(B+F) >> 1` (one rounding), F/4 is `F >> 2`.
 7. VRAM→VRAM copy (**superseded by R4**, task pcfid): was read-all-first, direction-independent. Now forward, row by row and pixel
    by pixel, reading the live VRAM, so an overlapping copy smears.
@@ -2227,9 +2236,13 @@ referenced by C code (st01: 20 functions, 14 C and 6 stubs; the 14 the title run
 ## pc_game start-up
 
 What the PS1's BIOS and crt0 do before the game's first function, done by C in `src/pc/game/pc_main.c` (M7 task 10). The program is
-`pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--checkpoints N] [--margin N]]` (`--frames`: "Idle hook" below).
+`pc_game [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--checkpoints N] [--margin N]]` (`--frames`: "Idle hook" below).
+No arguments, or `--play` with options, loads user config and opens a window; see [Playing on Linux](playing.md).
+The repository disc defaults below apply to developer invocations (flags without `--play`).
 
-1. **The disc.** `--cue` (default `<repository root>/disks/us/MML.cue`, the root baked in at build time) is opened read-only through the CD
+1. **The disc.** `--cue` or `--chd` (one only; default `<repository root>/disks/us/MML.cue`, or
+   `<repository root>/disks/us/MEGAMAN_LEGENDS.chd` when that CUE is absent; the root baked in at build time;
+   [build from your own disc](building-from-your-disc.md)) is opened read-only through the CD
    layer; `CdInit`, then `pc_cd_iso_read_file` (`src/pc/cd/cd_iso.c`) finds `ROCK_NEO.EXE` through the ISO 9660 walk and reads it with the
    libcd HLE calls the game's own loader uses. `--exe-sha1` (the runner passes `config/disc.us.yaml`'s) is compared with the SHA-1 of what was
    read (`pc_sha1_hex_of`, our FIPS 180-4 code); a mismatch is a setup error. Without `--exe-sha1` the check is skipped (the hand-run case).
@@ -2667,6 +2680,20 @@ of Redux's pass timing, comparing at state-based moments) are possible experimen
 has bit 8 or `func_8001A0A8(0)` (`SsIsEos` of the jingle) answers 0; Redux steps on at pass 6481 (the script has no START there, so the jingle's end), the PC's sequence "never reaches its end by itself" (`SsIsEos` stays 1, "libsnd/libspu stubs", retired by the sequencer D9), so the PC
 waits at step 4 for START. Both are one-pass or sound-model limits, not game-code bugs.
 
+**Cause of request 14's lag (m7-cdlag1 r1, 2026-11-11):** the CPU time of the chunk loader's own work, not the drive. Request 14 is a `func_8001BB4C` load whose
+state 3 empties the sector ring each pass (`while (Cd_ring_flags[slot] == 1)`). The sectors arrive at the same intervals and in the same counts on both backends.
+In pass 4480 Redux spends about 7 ticks on the byte-wise copy of a type-0 record's last 1,515 bytes, and the end-marker sector's interrupt (vblank + 16.1 ticks,
+7.3 after `Cd_supervise` began) lands during it, so the loop takes the marker in that pass. On the PC the copy takes no model time and the marker (vblank + 4,
+3 ticks after `Cd_supervise`) waits a pass. A scratch charge of 17.9 cycles a byte for that loop (reverted) moves finish 14 alone to Redux's pass and makes the
+player fields agree to the death (pass ~6480) with nothing else of the jevdiv replay or `make pc-ramhash` (6 of 6) getting worse. The charge needs a `PC_HOOK` in
+`func_8001BB4C`'s PC body: game code, outside `src/pc/`. Figures and the four differences left are in `docs/emulator.md`, "Why the PC finishes request 14 a pass late".
+Finish 15 (pass 4549 on Redux, 4550 on the PC) is late for a different, known reason: it is a `func_8001B89C` XA read (Setmode, Setfilter, Setloc,
+ReadS and the finish in one Redux pass), and the PC's first ReadS response carries the Seek bit, the kept psx-spx deviation of "Same-moment frames" (the door
+scene). Finishes 16-20 (m7-cdlag2 r1): XA reads 16-19 are late by the same Seek bit, and the lag grows by one a clip (the text command
+`Moji_cmd_8F_cd_load` tests the same status byte, so it enqueues the next clip a pass later each time); 20 (a Pause the text issues) inherits +5. In scratch,
+the byte charge, the Seek bit dropped and the thread time of `func_80012C80` in passes 4119/4120 (charged as Redux spends it) give every finish 1-15 and
+every jev field from pass 142 to 6480 equal to Redux. Figures, the per-finish table and what a timing model needs: `docs/emulator.md`, "Why finishes 15-20 are late".
+
 Next (user's call, with the timing paragraph's options as possible experiments): until the finish lag is understood and modelled, the measured agreement of the default-preamble script is the unpatched window 5160-5230 to pass 5204 and, with the scratch draw skip, the strict `SAME` over 5160-5230 plus field agreement in x/y/z/yaw/hp/gmode/stun/lock/fire to pass ~6480 with the `txt` and `cd` differences above; whether a per-pass CPU constant or a Redux pass replay would give a longer strict agreement is untested. The sequencer (D9) would end the game-over jingle. A press script that gives START in the GAME OVER screen avoids the second difference.
 
 **The CPU-time switch: `pc_game --cd-timing cpu` (m7-cdlag3 r1, m7-cdlag4 r1; off by default, user decision open).** Behind one switch, `--cd-timing off|cpu`
@@ -2890,7 +2917,12 @@ no cause below is proven for a moment that differs:
    u runs 0..255 over 256 pixels, so u = 255/2 at x = 160, the only column with a tie. Redux samples texel 159's column (the pixels equal their left neighbours'), `gpu_soft` texel
    161's; only the two rows whose neighbouring texels differ show it: (160,222) and (160,224). That is the "inexact at ties" residual of R9 that `config/pc_vram_acknowledged.yaml`
    lists scene by scene (`gouraud-quad`, `tex-quad-*`), so it is acknowledged here as class `gpu`, R9, 322 px (not a replay of these two primitives through `make pc-vram`'s player:
-   the arithmetic above is the demonstration, and a count that moves is a DIFF).
+   the arithmetic above is the demonstration, and a count that moves is a DIFF). **Task r9rule1:** with R9's exact rule the title logo
+   and `menu-new-game` (item 7) MATCH; both acknowledgements are removed. The door moments' pixels were R9 too: `door-pre` 70 → 0 and
+   `door-end` 52 → 0 px (every changed PC pixel now equals Redux's; the state words still differ, so they stay class timing with
+   px 0); `door-a` against Redux's `door-b` 6,195 → 6,075 and `door-b` against Redux's `door-a` 11,086 → 11,139: these compare
+   with another moment's picture, so a renderer pixel that now equals Redux's own can stop equalling the neighbour moment's
+   (`door-b`: 64 PC pixels changed, 5 now agree with Redux's `door-a`, 58 no longer do).
 
 5. **The New Game menu, `cd:9+405`, `+450`, `+700`** (reached by pressing START at `cd:9+400` on both sides, "Scripted input"; own moments file, `Game_stage` 0, window `0x14`, buffer, display start and mode
    agree; Redux pass = PC pass - 2 at the CD event, as before): 320 px each, one row, `0,201-319,201`, max channel difference 9, the same row as item 4(a). At `cd:9+450` the GPU input of the

@@ -156,16 +156,22 @@ static u16 blend(u16 back, u16 front, u32 abr) {
  * no display-area write protection, a pixel inside the displayed region is written whatever DFE says. psx-spx's DFE
  * definition describes a prohibition but its draw-to-display page questions the hardware behaviour; pending the
  * round-3 comparison with PCSX-Redux (implementing a protection is not wanted). */
-static void write_pixel(s32 x, s32 y, u16 px, int semi) {
+static u16 *pixel_target(s32 x, s32 y) {
     u16 *dst;
-    u16 v;
 
     if (x < g.area_x1 || x > g.area_x2 || y < g.area_y1 || y > g.area_y2 || x < 0 || x >= VRAM_W || y < 0
         || y >= VRAM_H) {
-        return;
+        return NULL;
     }
     dst = &vram[(u32)y * VRAM_W + (u32)x];
-    if (g.mask_check && (*dst & 0x8000u) != 0) {
+    return g.mask_check && (*dst & 0x8000u) != 0 ? NULL : dst;
+}
+
+static void write_pixel(s32 x, s32 y, u16 px, int semi) {
+    u16 *dst = pixel_target(x, y);
+    u16 v;
+
+    if (dst == NULL) {
         return;
     }
     v = (u16)(px & 0x7FFFu);
@@ -255,19 +261,53 @@ static u32 modulate(u32 texel, const s32 *rgb, int dither, s32 x, s32 y) {
     return out;
 }
 
+/* R15 (copied from PCSX-Redux, measured: probe scenes tex-semi-bright and tex-semi-bright-dither; psx-spx saturates
+ * "the 5bit values written to the framebuffer" and gives the blend formulas, and does not say whether a modulated texel
+ * brighter than 1Fh is saturated before it is blended): a semi-transparent modulated texel enters the blend
+ * unsaturated, and only the blend's result is saturated. Without dither, F = texel * colour / 128 on 5 bits (floor) and
+ * B+F/4 quarters the texel before the modulation; with dither, the blend works on 8-bit values (B * 8 and the texel * 8
+ * modulated), then the dither offset, the saturation to 0..255 and the shift right by 3 (to5). A `lone` pixel (the last
+ * pixel of a polygon span of odd length, drawn without dither) keeps fraction bits: channel c is blended at 5 * c bits
+ * (R at 0, G at 5, B at 10), then shifted down and saturated; it differs from the 5-bit result only for B-F and B+F/4. */
+static u16 blend_modulated(u16 back, u32 texel, const s32 *rgb, int dither, int lone, s32 x, s32 y) {
+    u32 abr = (g.draw_mode >> 5) & 3u;
+    u32 out = 0;
+    u32 c;
+
+    for (c = 0; c < 3; c++) {
+        u32 b = ((u32)back >> (5 * c)) & 31u, t = (texel >> (5 * c)) & 31u;
+        u32 sh = dither ? 3u : (lone ? 5u * c : 0u);   /* fraction bits: 8-bit values when dithered */
+        s32 bb = (s32)(b << sh), tt = (s32)(t << sh);   /* at most 31 << 10: the signed blend below cannot overflow */
+        s32 f = (tt * rgb[c]) >> 7;
+        s32 r = abr == 0 ? (bb + f) >> 1 : abr == 1 ? bb + f : abr == 2 ? bb - f
+                : bb + (dither ? f >> 2 : ((tt >> 2) * rgb[c]) >> 7);
+
+        out |= (dither ? to5(r, 1, x, y) : (u32)imin(31, imax(0, r) >> sh)) << (5 * c);
+    }
+    return (u16)out;
+}
+
 /* an interpolated (or flat) colour to a pixel. A textured primitive fetches its texel from the interpolated u and v
  * (a[3], a[4]; round-half-up like the colours, at the pixel's integer position: CHOICE, psx-spx gives no sub-texel
  * rule). psx-spx, "Texture Bitmaps": texel 0000h is fully transparent (nothing is written), bit 15 of any other texel
  * marks it semi-transparent for a semi-transparent command (it is written as it is when the command is opaque, or
  * the texel's bit is clear), and, with "set mask while drawing" off, becomes the stored pixel's bit 15 (psx-spx,
  * "GP0(E6h)"). Raw texels are not modulated and not dithered; modulated ones are dithered when the draw mode says so. */
-static void shade_pixel(s32 x, s32 y, const s32 *attr, const Shade *sh) {
+static void shade_pixel(s32 x, s32 y, const s32 *attr, const Shade *sh, int lone) {
     u32 px;
 
     if (sh->textured) {
         u16 t = fetch_texel(sh, (u32)attr[3], (u32)attr[4]);
 
         if (t == 0) {
+            return;
+        }
+        if (!sh->raw && sh->semi && (t & 0x8000u) != 0) {
+            u16 *dst = pixel_target(x, y);
+
+            if (dst != NULL) {
+                *dst = (u16)(blend_modulated(*dst, t, attr, sh->dither, lone, x, y) | 0x8000u);
+            }
             return;
         }
         px = sh->raw ? (u32)(t & 0x7FFFu) : modulate(t, attr, sh->dither, x, y);
@@ -327,12 +367,23 @@ static void add_offset(Vtx *v) {
  * it is inside, or on an edge that is a top edge (horizontal, interior below) or a left edge (interior to its
  * right), never on a bottom or right edge. The two triangles of a quad therefore never draw a pixel of the shared
  * diagonal twice and never leave one out. Edge functions in 64 bits.
- * Interpolation (R9, copied from PCSX-Redux: psx-spx gives no rasterizer arithmetic): an attribute is linear in screen
- * space (no perspective correction: psx-spx, "Perspective (in-)correct Rendering") with a 16.16 fixed-point gradient
- * truncated towards zero, `dx = trunc(delta * 65536 / area)`, started at the first vertex plus one half:
- * value = (a0 * 65536 + 32768 + dx * (x - x0) + dy * (y - y0)) >> 16 (a floor), x0, y0 the first vertex of the triangle
- * as given (a clockwise one swaps its second and third, the first stays). A flat colour is exact. u and v ride in a[3],
- * a[4] whatever the shading mode: only the colours are flat in a flat polygon.
+ * Interpolation (R9, measured on PCSX-Redux as a black box: psx-spx gives no rasterizer arithmetic, only "linear
+ * interpolations"): an attribute is linear in screen space (no perspective correction: psx-spx, "Perspective (in-)correct
+ * Rendering"), in 16.16 fixed point. With the vertices sorted by y (t, m, b; h = b.y - t.y):
+ *   temp = trunc((m.y - t.y) * 65536 / h), longest = temp * (b.x - t.x) + (t.x - m.x) * 65536 (the row through m),
+ *   a longest of magnitude below 1000h is taken as +-1000h (its sign kept),
+ *   dx = trunc((temp * (b.a - t.a) + (t.a - m.a) * 65536) * 65536 / longest) (0 when longest is 0: CHOICE, unmeasured).
+ * Each row y starts on the left edge: the segment (p, q) of the left chain (t, m, b when m lies left of t-b, else t, b)
+ * with p.y <= y < q.y, n = y - p.y, hs = q.y - p.y:
+ *   xl = p.x * 65536 + trunc(n * (q.x - p.x) * 65536 / hs),
+ *   al = p.a * 65536 + n * trunc((q.a - p.a) * 65536 / hs) for u and v (a stepped edge),
+ *   al = p.a * 65536 + trunc(n * (q.a - p.a) * 65536 / hs) for the colours,
+ *   value(x) = floor((al + floor(dx * (x * 65536 - xl) / 65536) + 32768) / 65536).
+ * Fitted to Redux's output only (task r9rule1, docs/pc-redux.md R9): UV-ID textures give every pixel's (u, v), Gouraud
+ * scenes with dither off every pixel's 5-bit colours; each form above explains all probe rows and the other one does not.
+ * The gradient from the plane equation (trunc(delta * 65536 / area)) that this replaces missed ties.
+ * A flat colour is exact. u and v ride in a[3], a[4] whatever the shading mode: only the colours are flat in a flat
+ * polygon.
  * R10 (copied from PCSX-Redux): with dither off, a textured Gouraud polygon takes its colour once per pair of pixels,
  * `x_colour = x_first + ((x - x_first) & ~1)`, x_first the first pixel of the span on that row; with dither on, per pixel.
  * A span clipped by the draw area (or VRAM) starts at its first pixel inside the clip (measured with the scene
@@ -341,7 +392,11 @@ static void raster_tri(const Vtx *in0, const Vtx *in1, const Vtx *in2, const Sha
     Vtx v[3];
     int64_t area;
     int64_t dwdx[3], dwdy[3], w_start[3];
-    int64_t gx[NATTR], gy[NATTR];
+    int64_t gx[NATTR], al[NATTR];
+    int64_t temp, longest, xl;
+    const Vtx *s[3], *chain[3];
+    int nchain;
+    s32 height;
     int tl[3];
     s32 x0, y0, x1, y1, x, y;
     int k, i;
@@ -381,20 +436,65 @@ static void raster_tri(const Vtx *in0, const Vtx *in1, const Vtx *in2, const Sha
         w_start[k] = ex * (y0 - a->y) - ey * (x0 - a->x);
         tl[k] = ey < 0 || (ey == 0 && ex > 0);
     }
-    /* R9: the gradients of every interpolated attribute; the numerators are the plane through the three vertices */
-    for (i = 0; i < sh->nattr; i++) {
-        int64_t d1 = v[1].a[i] - v[0].a[i];
-        int64_t d2 = v[2].a[i] - v[0].a[i];
-        int64_t nx = d1 * (v[2].y - v[0].y) - d2 * (v[1].y - v[0].y);
-        int64_t ny = d2 * (v[1].x - v[0].x) - d1 * (v[2].x - v[0].x);
+    /* R9: the vertices sorted by y (stable), the x gradient of every attribute from the row through the middle vertex, and
+     * the left chain the rows start on */
+    s[0] = &v[0];
+    s[1] = &v[1];
+    s[2] = &v[2];
+    for (k = 1; k < 3; k++) {
+        for (i = k; i > 0 && s[i - 1]->y > s[i]->y; i--) {
+            const Vtx *t = s[i];
 
-        gx[i] = nx * 65536 / area;      /* C division: towards zero */
-        gy[i] = ny * 65536 / area;
+            s[i] = s[i - 1];
+            s[i - 1] = t;
+        }
+    }
+    height = s[2]->y - s[0]->y;
+    temp = (int64_t)(s[1]->y - s[0]->y) * 65536 / height;
+    longest = temp * (s[2]->x - s[0]->x) + (int64_t)(s[0]->x - s[1]->x) * 65536;
+    if (longest != 0 && longest > -0x1000 && longest < 0x1000) {
+        longest = longest > 0 ? 0x1000 : -0x1000;       /* a row narrower than 1/16 pixel counts as 1/16 */
+    }
+    for (i = 0; i < sh->nattr; i++) {
+        int64_t num = temp * (s[2]->a[i] - s[0]->a[i]) + (int64_t)(s[0]->a[i] - s[1]->a[i]) * 65536;
+
+        gx[i] = longest != 0 ? num * 65536 / longest : 0;      /* C division: towards zero */
+    }
+    chain[0] = s[0];
+    if ((int64_t)s[1]->x * height < (int64_t)s[0]->x * height + (int64_t)(s[2]->x - s[0]->x) * (s[1]->y - s[0]->y)) {
+        chain[1] = s[1];
+        chain[2] = s[2];
+        nchain = 3;
+    } else {
+        chain[1] = s[2];
+        nchain = 2;
     }
     pairs = sh->textured && sh->gouraud && !sh->dither;
     for (y = y0; y <= y1; y++) {
-        int first = 1;
+        int first = 1, next_inside;
         s32 x_first = 0;
+        const Vtx *p = NULL, *q = NULL;
+
+        /* R9: the row's start on its segment of the left chain (no segment: the row draws no pixel) */
+        for (k = 0; k + 1 < nchain; k++) {
+            if (chain[k]->y <= y && y < chain[k + 1]->y) {
+                p = chain[k];
+                q = chain[k + 1];
+            }
+        }
+        if (p == NULL) {
+            continue;
+        }
+        xl = (int64_t)p->x * 65536 + (int64_t)(y - p->y) * (q->x - p->x) * 65536 / (q->y - p->y);
+        for (i = 0; i < sh->nattr; i++) {
+            int64_t delta = (int64_t)(q->a[i] - p->a[i]) * 65536;
+
+            if (i < NATTR_RGB) {
+                al[i] = (int64_t)p->a[i] * 65536 + (y - p->y) * delta / (q->y - p->y);
+            } else {
+                al[i] = (int64_t)p->a[i] * 65536 + (y - p->y) * (delta / (q->y - p->y));
+            }
+        }
 
         for (x = x0; x <= x1; x++) {
             s32 attr[NATTR];
@@ -417,14 +517,23 @@ static void raster_tri(const Vtx *in0, const Vtx *in1, const Vtx *in2, const Sha
             for (i = 0; i < sh->nattr; i++) {
                 if (sh->gouraud || i >= NATTR_RGB) {
                     s32 xs = (pairs && i < NATTR_RGB) ? x_first + ((x - x_first) & ~1) : x;
-                    int64_t val = (int64_t)v[0].a[i] * 65536 + 32768 + gx[i] * (xs - v[0].x) + gy[i] * (y - v[0].y);
+                    int64_t val = al[i] + floor_div(gx[i] * ((int64_t)xs * 65536 - xl), 65536) + 32768;
 
                     attr[i] = (s32)floor_div(val, 65536);
                 } else {
                     attr[i] = v[0].a[i];
                 }
             }
-            shade_pixel(x, y, attr, sh);
+            /* R15: the last pixel of a span of odd length is a lone pixel (the span counted from its first pixel) */
+            next_inside = x < x1;
+            for (k = 0; k < 3; k++) {
+                int64_t w = w_start[k] + dwdy[k] * (y - y0) + dwdx[k] * (x + 1 - x0);
+
+                if (w < 0 || (w == 0 && !tl[k])) {
+                    next_inside = 0;
+                }
+            }
+            shade_pixel(x, y, attr, sh, !next_inside && (x - x_first) % 2 == 0);
         }
     }
 }
@@ -478,7 +587,7 @@ static void raster_line(const Vtx *a, const Vtx *b, const Shade *sh) {
                 attr[c] += (s32)floor_div((int64_t)(b->a[c] - a->a[c]) * i, n);
             }
         }
-        shade_pixel(x, y, attr, sh);
+        shade_pixel(x, y, attr, sh, 0);
     }
 }
 
@@ -551,18 +660,17 @@ static void exec_polygon(const u32 *w) {
         /* psx-spx: polygons are dithered only when Gouraud shaded or modulated */
         sh.dither = gouraud && ((g.draw_mode >> 9) & 1u) != 0;
     }
-    /* CHOICE: a quad is the triangles 0,1,2 and 1,2,3 and each is size-checked on its own three edges (psx-spx: edges
-     * longer than 1023 x 511 are not drawn; vertices 0 and 3 of a quad are never compared), so one oversize triangle
-     * does not take the other with it */
-    if (big0) {
+    /* psx-spx, "Size Restriction": "Polygons and lines that are exceeding that dimensions are NOT rendered". A quad is one
+     * polygon, so an oversize edge in either of its triangles 0,1,2 and 1,2,3 leaves the whole quad undrawn (counted once;
+     * Redux agrees, scene quad-oversize, task gpuquad1). CHOICE: vertices 0 and 3 share no triangle and are not compared
+     * (psx-spx does not say which pairs of a quad count; Redux does not compare them). The order 0,1,2 then 1,2,3 is
+     * psx-spx's ("the first consisting of vertices 1,2,3, and the second of vertices 2,3,4"); Redux draws 1,2,3 first,
+     * which shows where the two triangles overlap (R16, kept as psx-spx) */
+    if (big0 || big1) {
         g.stats.dropped_size++;
     } else {
         raster_tri(&v[0], &v[1], &v[2], &sh);
-    }
-    if (quad) {
-        if (big1) {
-            g.stats.dropped_size++;
-        } else {
+        if (quad) {
             raster_tri(&v[1], &v[2], &v[3], &sh);
         }
     }
@@ -694,7 +802,7 @@ static void exec_rect(const u32 *w) {
                 attr[3] = (s32)((xflip ? (uv & 0xFFu) - dx : (uv & 0xFFu) + dx) & 0xFFu);
                 attr[4] = (s32)((yflip ? ((uv >> 8) & 0xFFu) - dy : ((uv >> 8) & 0xFFu) + dy) & 0xFFu);
             }
-            shade_pixel(xx, yy, attr, &sh);
+            shade_pixel(xx, yy, attr, &sh, 0);
         }
     }
 }

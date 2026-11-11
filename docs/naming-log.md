@@ -6547,3 +6547,68 @@ D7 R2 B4 and small Q5 F303: seven promotions. Function, global and member names 
 | `func_8010B9D0` | `st0e/text_80109094.c` | 3 lines + D7 R2 address + NEEDED figures | `anchor` → `marker_pos`, `flag` → `scene_flag`, `pl` → `player`, `timer` → `scale_word` | none |
 | `func_80103B10` | `st14/text_801011D4.c` | same as family | `flag` → `scene_flag`, `pl` → `player`, `timer` → `scale_word`, `h` → `rec_raw` | none |
 | `func_80112348` | `st03/text_80111524.c` | 2 lines + Q5 + NEEDED figures | `r` → `rec`, `h` → `ground_height` | none |
+
+## m7-remb1f r1 st0d naming (2026-11-11)
+
+`func_80104C9C`: register locals become `player`, `sound_id`, `set_flag_id`, `test_flag_id` and `camera_entry`. The long behaviour comment is preserved with those token names. `func_8010A670` already uses `rec` and `child`; both function names and their unknown globals/fields remain until actor identity is established. No member spelling or body form changes.
+
+## m7-remb1f r1 st05 naming (2026-11-11)
+
+`func_8012916C`: `parent` and `child` describe the two records. The existing long behaviour comment and every member spelling are preserved. The public symbol and unknown field names stay pending actor identification; body forms are unchanged.
+
+## m7-remb3 r1
+
+Separate naming passes retain offset function names where object roles remain unknown.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_801131DC` | `st1a/text_8010C530` | short summary added; prior long comment kept | `r1` to `scene_record`, `v` to `scene_event` | offset name kept; unknown object and scene events |
+| `Stg_reset_linked_records` (was `func_80100D84`) | `st1e/text` | prior FUNCTIONAL proposal replaced by three-line summary | existing `rec`, `child`, `child_address`, `translation` and x/y/z kept | adopts existing proposed function name; actor roles remain unknown |
+## m7-remb5f r1 st03 naming (2026-11-11)
+
+`func_8010641C` becomes `Stg_turn_relative_to_player` through tools/rename.py. Locals `rec`, `sub`, `turn` already describe their roles. The helper uses the real coordinate fields; the early sub address cites every R2 condition. The player pointer and unknown actor fields retain their existing shared names. Unqualified historical mentions listed by rename.py remain history; qualified consumers moved. The fixture registry removal is completed in this commit.
+
+## m7-remb5f r1 st04 naming (2026-11-11)
+
+`func_8010967C`: Allocates and links a companion, copies the parent pose and initializes its matrix. The actor kind and dispatch role are unidentified; function and shared field names stay. Locals `rec` to `parent`. Existing long behaviour comments and member spellings are preserved. No body form or declaration type changes.
+
+## m7-remb5f r1 st05 naming (2026-11-11)
+
+`func_80111CEC`: Initializes the +0x328 object state from its near-object entry, places it on the ground and creates its companion. The object kind and motion table remain unidentified; function and shared field names stay. Locals `comp` to `companion`, `ent` to `entry`. Existing long behaviour comments and member spellings are preserved. No body form or declaration type changes.
+The renamed entry exposes the existing byte-view chase call to extentlint; its comment records the actual 0x10-byte extent at sub+0x24..0x33. The call and types are unchanged.
+
+## m7-remb5f r1 st08 naming (2026-11-11)
+
+`func_8010683C`: Initializes motion and sub-state fields, grounds the record and installs D_80113AE8. The actor kind and table identity remain unidentified; function, global and shared field names stay. Locals `r` to `rec`, `h` to `ground_height`. Existing long behaviour comments and member spellings are preserved. No body form or declaration type changes.
+
+## m7-remb5f r1 st03 comment preservation (2026-11-11)
+
+The remb5f pass restored the original long turn-step summary above `Stg_turn_relative_to_player` alongside the short naming summary. The m7-remh0 r1 review fix supersedes that arrangement with one short behaviour comment, and also removes duplicate summaries on st05 `func_80111CEC` and st08 `func_8010683C`.
+
+## m7-remh0 r1 st09 naming (2026-11-11)
+
+`func_80111218` becomes `Stg_turn_to_box_midpoint` through the symbol and consumer rename; `r`, `fl`, `pl` become `rec`, `turn_state`, `player`. Existing behaviour/codegen comments and body forms are preserved. The box table identities remain unknown.
+
+## m7-remh0 r1 st0d naming (2026-11-11)
+
+`func_8010390C` becomes `Stg_step_scene_animation` through symbols, declarations, callers and the existing fixture wrapper/double configuration. `v`, `p`, `sel` become `fixed_step`, `position_step`, `scene_tick`. The single summary describes behaviour; body forms and declaration types stay. Script and actor identities remain unknown.
+
+## m7-remh0 r1 st0f naming (2026-11-11)
+
+`func_80103A74` becomes `Stg_step_player_turn_sequence` through the symbols and definition. `pl` becomes `player`. The existing behaviour summary, R1 evidence and signed-load comment remain; body forms, declaration types and shared field spellings stay.
+
+## m7-remh0b r1 row 113 naming (2026-11-11)
+
+`func_801055A4` becomes `Stg_init_paired_mover`; `rec` and `sub` become `object` and `motion_state`. The three-line behaviour comment stays. Field meanings and actor identity remain unknown. Historical task rows retain the old identifier as provenance.
+
+## m7-remh0b r1 row 115 naming (2026-11-11)
+
+`Stg_init_inward_slide`: `rec` to `object`, `sub` to `slide_state`, `child` to `helper`, `x0` to `initial_fixed_x`, `y0` to `initial_fixed_y`, `z0` to `initial_fixed_z`, `x1` to `placed_fixed_x`, `y1` to `placed_fixed_y`, `z1` to `placed_fixed_z`. The short behaviour comment and codegen evidence remain; declaration types, field tokens and body forms stay. Actor identity and undecoded global names remain unknown.
+
+## m7-remh0b r1 row 32 naming (2026-11-11)
+
+`Stg_init_fixed_position_object`: `rec` to `object`, `m` to `motion`. The short behaviour comment and codegen evidence remain; declaration types, field tokens and body forms stay. Actor identity and undecoded global names remain unknown.
+
+## m7-remh0b r1 row 118 naming (2026-11-11)
+
+`Stg_init_animated_object`: `rec` to `object`, `tail` to `animation_state`. The short behaviour comment and codegen evidence remain; declaration types, field tokens and body forms stay. Actor identity and undecoded global names remain unknown.

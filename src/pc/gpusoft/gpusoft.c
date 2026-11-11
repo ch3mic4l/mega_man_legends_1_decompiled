@@ -722,13 +722,13 @@ static void test_area_offset_limits(void) {
             CHECK((px(x, y) != 0) == (y >= 1 && y <= 5));
         }
     }
-    /* the quad (-600,0) (-600,6) (-100,0) (600,6): the diagonal v1-v3 is 1200 wide, so the second triangle is not
-     * drawn (counted) and the first, with the offset 700 (100,0) (100,6) (600,0), is (the per-triangle choice): row 3
-     * runs from x = 100 to its hypotenuse at 350 */
+    /* the quad (-600,0) (-600,6) (-100,0) (600,6): the edge v1-v3 of the second triangle is 1200 wide, so the whole quad is
+     * undrawn (psx-spx: the polygon is not rendered; Redux agrees, task gpuquad1), the first triangle (100,0) (100,6)
+     * (600,0) at offset 700 included, and it is counted once */
     setup();
     GP0(E5(700, 0));
     GP0(CMD(0x28, RGB(255, 255, 255)), XY(-600, 0), XY(-600, 6), XY(-100, 0), XY(600, 6));
-    CHECK(stats().dropped_size == 1 && px(200, 3) != 0 && px(500, 3) == 0 && px(900, 3) == 0);
+    CHECK(stats().dropped_size == 1 && count_all() == 0);
 }
 
 /* ---- lines -------------------------------------------------------------------------------------------------- */
@@ -1445,22 +1445,24 @@ static void test_measured_rules(void) {
     CHECK(px(2, 1) == GRAY5(31) && px(2, 2) == GRAY5(23) && px(2, 3) == GRAY5(15) && px(2, 4) == GRAY5(7) && px(2, 5) == 0
           && count_all() == 4);
 
-    /* R9 colour stepping: the gradient is trunc(delta * 65536 / area) and the value (c0 * 65536 + 32768 + gx * x) >> 16. A grey
-     * triangle (0,0) 07h, (6,0) 08h, (0,6) 07h: area 36, nx = 1 * 6, gx = trunc(6 * 65536 / 36) = 10922 (10922.67), gy = 0.
-     * Row 0: 32768 + 10922 x = 32768, 43690, 54612, 65534, 76456, 87378 for x = 0..5: / 65536 = 0, 0, 0, 0 (65534 is just under
-     * 1: the exact tie 7.5 that a round-half-up rounds to 8), 1, 1: the channels 7, 7, 7, 7, 8, 8, so 5-bit 0, 0, 0, 0, 1, 1. */
+    /* R9 colour stepping (gpu_soft.c raster_tri): the x gradient comes from the row through the middle vertex,
+     * dx = trunc((temp * (b - t) + (t - m) * 65536) * 65536 / longest), and the value floor(start + dx * x + 32768) >> 16. A grey
+     * triangle (0,0) 07h, (6,0) 08h, (0,6) 07h: top (0,0), middle (6,0), temp = 0, longest = -6 * 65536, dx = trunc(65536 / 6) = 10922
+     * (10922.67). Row 0 starts at (0,0) on the left edge: 32768 + 10922 x = 32768, 43690, 54612, 65534, 76456, 87378 for x = 0..5:
+     * / 65536 = 0, 0, 0, 0 (65534 is just under 1: the exact tie 7.5 that a round-half-up rounds to 8), 1, 1: the channels
+     * 7, 7, 7, 7, 8, 8, so 5-bit 0, 0, 0, 0, 1, 1. */
     setup();
     GP0(CMD(0x30, RGB(7, 7, 7)), XY(0, 0), RGB(8, 8, 8), XY(6, 0), RGB(7, 7, 7), XY(0, 6));
     CHECK(count_in(0, 0, 6, 1) == 2 && px(4, 0) == GRAY5(1) && px(5, 0) == GRAY5(1) && px(3, 0) == 0);
-    /* R9, a falling ramp: (0,0) 08h, (6,0) 07h, (0,6) 08h: gx = -10922 (truncated towards zero; a floor would give -10923).
+    /* R9, a falling ramp: (0,0) 08h, (6,0) 07h, (0,6) 08h: dx = -10922 (truncated towards zero; a floor would give -10923).
      * 8 * 65536 + 32768 - 10922 x = 557056, 546134, 535212, 524290 (x = 3: 8.00003, a floor of the gradient would give 524287, 7),
      * 513368, 502446 for x = 0..5 -> 8, 8, 8, 8, 7, 7: 5-bit 1, 1, 1, 1, 0, 0 */
     setup();
     GP0(CMD(0x30, RGB(8, 8, 8)), XY(0, 0), RGB(7, 7, 7), XY(6, 0), RGB(8, 8, 8), XY(0, 6));
     CHECK(count_in(0, 0, 6, 1) == 4 && px(3, 0) == GRAY5(1) && px(4, 0) == 0 && px(5, 0) == 0);
     /* R9 for u: a raw triangle (100,100) u 0, (106,100) u 1, (100,106) v 6 with the 16 x 16 test texture: u(x) = (32768 + 10922 x) >> 16
-     * = 0, 0, 0, 0, 1, 1 for x = 0..5 (x = 3 is the tie again), v(y) = (32768 + 65536 y) >> 16 = y (gy = 36 * 65536 / 36), and
-     * the pixels with x + y < 6 are drawn */
+     * = 0, 0, 0, 0, 1, 1 for x = 0..5 (x = 3 is the tie again), v(y) = (32768 + 65536 y) >> 16 = y (the left edge steps v by
+     * trunc(6 * 65536 / 6) a row), and the pixels with x + y < 6 are drawn */
     setup();
     upload_tex15(192, 0);
     GP0(CMD(0x25, 0), XY(100, 100), UV(0, 0, 0), XY(106, 100), UV(1, 0, PAGE(3, 0, 0, 2)), XY(100, 106), UV(0, 6, 0));
@@ -1533,13 +1535,13 @@ static void test_measured_rules(void) {
     GP0(E5(-1000, 0));
     GP0(CMD(0x20, RGB(255, 255, 255)), XY(-1000, 100), XY(1000, 100), XY(-1000, 120));
     CHECK(count_all() == 0 && stats().dropped_size == 1);
-    /* the same for a quad whose two triangles are judged on their own: offset (-100,0), v0 (1000,60) v1 (-1000,100) v2 (-960,100)
-     * v3 (-1000,140). Triangle v0 v1 v2 has the edge v0-v1 of 2000: undrawn (wrapped it would be (900,60) (948,100) (988,100),
-     * 88 apart, and be drawn). Triangle v1 v2 v3 is the 40 x 40 one above, drawn at x = 948: 820 pixels, nothing else */
+    /* the same for a quad: offset (-100,0), v0 (1000,60) v1 (-1000,100) v2 (-960,100) v3 (-1000,140). Triangle v0 v1 v2 has
+     * the edge v0-v1 of 2000 (wrapped it would be (900,60) (948,100) (988,100), 88 apart, and be drawn), so the whole quad is
+     * undrawn, the 40 x 40 triangle v1 v2 v3 included (task gpuquad1: one oversize triangle takes the quad) */
     setup();
     GP0(E5(-100, 0));
     GP0(CMD(0x28, RGB(255, 255, 255)), XY(1000, 60), XY(-1000, 100), XY(-960, 100), XY(-1000, 140));
-    CHECK(count_all() == 820 && px(948, 100) != 0 && px(987, 100) != 0 && px(900, 60) == 0 && stats().dropped_size == 1);
+    CHECK(count_all() == 0 && stats().dropped_size == 1);
     /* a line is wrapped the same way: (-1000,50)-(-960,50) at offset (-100,0) is (948,50)-(988,50) */
     setup();
     GP0(E5(-100, 0));
@@ -1551,6 +1553,55 @@ static void test_measured_rules(void) {
     GP0(E5(-100, 0));
     GP0(CMD(0x60, RGB(255, 255, 255)), XY(-1000, 100), WH(40, 20));
     CHECK(count_all() == 0);
+
+    /* R15 (measured, scenes tex-semi-bright and -dither): a semi-transparent modulated texel enters the blend unsaturated. Back
+     * 60h (5-bit 12), texel (30,3,13) with bit 15, colour C0h, no dither: F = t * 192 >> 7 = (45,4,19). Mode 0 (12+F)>>1 =
+     * (28,8,15) (saturating F first gave 21 for red); mode 1 (31,16,31); mode 2 12-F = (0,8,0); mode 3 quarters the texel first,
+     * 12 + ((t >> 2) * 192 >> 7) = (22,12,16). The texel without bit 15 is saturated as before: (31,4,19), written as it is */
+    {
+        const u16 img[2] = {0x8000 | (u16)P5(30, 3, 13), (u16)P5(30, 3, 13)};
+        const u32 want[4] = {P5(28, 8, 15), P5(31, 16, 31), P5(0, 8, 0), P5(22, 12, 16)};
+        u32 abr;
+
+        setup();
+        upload(192, 0, 2, 1, img);
+        GP0(CMD(0x02, RGB(0x60, 0x60, 0x60)), XY(48, 48), WH(16, 16));
+        ok = 1;
+        for (abr = 0; abr < 4; abr++) {
+            GP0(E1PAGE(3, 0, abr, 2));
+            GP0(CMD(0x66, RGB(0xC0, 0xC0, 0xC0)), XY(50, 50 + (s32)abr), UV(0, 0, 0), WH(2, 1));
+            ok &= px(50, 50 + abr) == (0x8000u | want[abr]) && px(51, 50 + abr) == P5(31, 4, 19);
+        }
+        CHECK(ok);
+        /* with dither, the blend works on 8-bit values and the dither comes after it: B = 96, F = t * 8 * 192 >> 7 = (360,36,156),
+         * (100,100) has offset -4. Mode 0 ((96+F)>>1) - 4 = (224,62,122) >> 3 = (28,7,15); mode 2 96-F-4 = (0,56,0) -> (0,7,0) */
+        setup();
+        upload(192, 0, 2, 1, img);
+        GP0(CMD(0x02, RGB(0x60, 0x60, 0x60)), XY(96, 96), WH(16, 16));
+        GP0(E1(E1_DITHER));
+        GP0(CMD(0x36, RGB(0xC0, 0xC0, 0xC0)), XY(100, 100), UV(0, 0, 0), RGB(0xC0, 0xC0, 0xC0), XY(104, 100),
+            UV(0, 0, PAGE(3, 0, 0, 2)), RGB(0xC0, 0xC0, 0xC0), XY(100, 104), UV(0, 0, 0));
+        GP0(CMD(0x36, RGB(0xC0, 0xC0, 0xC0)), XY(100, 104), UV(0, 0, 0), RGB(0xC0, 0xC0, 0xC0), XY(104, 104),
+            UV(0, 0, PAGE(3, 0, 2, 2)), RGB(0xC0, 0xC0, 0xC0), XY(100, 108), UV(0, 0, 0));
+        CHECK(px(100, 100) == (0x8000u | P5(28, 7, 15)) && px(100, 104) == (0x8000u | P5(0, 7, 0)));
+        /* a lone pixel (the last of a polygon span of odd length, no dither) keeps 5 * c fraction bits: the flat triangle
+         * (200,200) (203,200) (200,203) has rows of 3, 2 and 1 pixels, so (202,200) and (200,202) are lone. Mode 2: G is
+         * (12 << 5) - ((3 << 5) * 192 >> 7) = 240, >> 5 = 7 (8 on 5 bits), R and B go below 0. Mode 3: G is
+         * 384 + ((96 >> 2) * 192 >> 7) = 420, >> 5 = 13; B (12 << 10) + ((13 << 10 >> 2) * 192 >> 7) = 17280, >> 10 = 16 */
+        for (abr = 2; abr < 4; abr++) {
+            const u32 lone = abr == 2 ? P5(0, 7, 0) : P5(22, 13, 16);
+
+            setup();
+            upload(192, 0, 2, 1, img);
+            GP0(CMD(0x02, RGB(0x60, 0x60, 0x60)), XY(192, 192), WH(16, 16));
+            GP0(CMD(0x26, RGB(0xC0, 0xC0, 0xC0)), XY(200, 200), UV(0, 0, 0), XY(203, 200), UV(0, 0, PAGE(3, 0, abr, 2)),
+                XY(200, 203), UV(0, 0, 0));
+            CHECK(px(200, 200) == (0x8000u | want[abr]) && px(201, 200) == (0x8000u | want[abr])
+                  && px(202, 200) == (0x8000u | lone) && px(200, 201) == (0x8000u | want[abr])
+                  && px(201, 201) == (0x8000u | want[abr]) && px(200, 202) == (0x8000u | lone)
+                  && px(203, 200) == P5(12, 12, 12) && px(202, 201) == P5(12, 12, 12));
+        }
+    }
 }
 
 /* a textured polygon's page attribute rewrites GP0(E1h) bits 0-8 and 11 (GPUSTAT shows them) and leaves 9-10 and

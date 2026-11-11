@@ -5544,82 +5544,74 @@ typedef struct {
 } StgFxTail;
 PS1_LAYOUT(StgFxTail, 0x40);
 
-/* Per frame: fAD = fAC, pos/fix/rot copied to pos2/fix2/rot2, f15E = 0x4210, byte +0x75 = f74, the
- * halfword at +0x34A = rand(), then D_8011852C[f08](r); fix.x/y/z = pos.x/y/z << 16; mask 0x20 of
- * sub.flags set when func_8003648C(r + 0x388, r) is nonzero, else cleared; func_800322A8(r, fAC,
- * 0) when fAC != fAD, else func_80032488(r); func_8004B414(r); ground = func_80048E6C(r). When
- * (s8) f74 == 0: f03 = 0 if |pos.y - ground| > 0x100, and pos.y moves up 0x28 toward ground
- * (clamped to it) when below it, else is set to ground. Then func_8002C8CC(r, 0x80, 0x200, 0);
- * when mask 0x01 of sub.flags: the StgPos at +0x360 = f180[0], func_800341BC(+0x360, 0x6E, ...),
- * and when mask 0x02 too: the halfwords at +0x360 and +0x364 get rsin/rcos(f56 + 0x800) * 0x64 >>
- * 12 added, then func_800341BC(+0x360, 0x50, ...). Ends with the words at +0x368 and +0x378 = 0.
- * FUNCTIONAL: the PC body; the PS1 build is INCLUDE_ASM. The original stores rand() as one aligned halfword (sh at +0x34A, 0x8010F078) over the byte fields
- * sub.f2 and sub.cnt (no halfword field exists); it goes through STG_SET_BYTE_PAIR_HALF as st1a func_8010E6A8 (one rand(), its low 16 bits as the two bytes).
- * The earlier cast halfword store is gone; `rec->sub.f2 = rand();` alone gives 1 differing line (sb vs sh). Equivalence test: st13_func_8010EFD4 (m7-liftsub1). */
+/* Runs the state handler each frame, updates motion and ground height, then
+ * emits up to two effects from the saved point and clears their heads.
+ * FUNCTIONAL: the overlapping tail word stores and StgPos copy are refused;
+ * object kind and individual state meanings are unidentified. */
 #ifdef NON_MATCHING
-void func_8010EFD4(ObjHdr *h) {
-    StgRec *rec = (StgRec *)h; /* table handler type */
-    StgFxTail *tail;
-    u8 next;
-    s32 ground;
-    s16 y; /* s16: an s32 is 24 differing lines, 828 -> 824 B (formlint) */
+void func_8010EFD4(ObjHdr *header) {
+    StgRec *record = (StgRec *)header; /* table handler type */
+    StgFxTail *effects;
+    u8 next_action; /* NEEDED (formlint): widening to s32 or u32 gives 2 differing lines, 828 -> 828 B. */
+    s32 ground_y;
+    s16 step_y; /* s16: an s32 is 24 differing lines, 828 -> 824 B (formlint) */
 
-    rec->fAD = rec->fAC;
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
-    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    rec->f15E = 0x4210;
-    rec->pad75[0] = rec->f74;
-    STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand()); /* the halfword over sub.f2 and sub.cnt */
-    PS1_FN(StgFn, D_8011852C[rec->f08])(rec);
-    tail = (StgFxTail *)((u8 *)rec + 0x348); /* PS1-layout */
+    record->fAD = record->fAC;
+    ((StgMove *)record)->pos2 = ((StgMove *)record)->pos;
+    ((StgMove *)record)->fix2 = ((StgMove *)record)->fix;
+    ((StgMove *)record)->rot2 = ((StgMove *)record)->rot;
+    record->f15E = 0x4210;
+    record->f75 = record->f74;
+    STG_SET_BYTE_PAIR_HALF(record->sub.f2, record->sub.cnt, rand()); /* sh at +0x34A (8010F078): adjacent real bytes, one rand() evaluation */
+    PS1_FN(StgFn, D_8011852C[record->f08])(record);
+    effects = (StgFxTail *)((u8 *)record + 0x348); /* PS1-layout */
     /* the fixed-point position from the 16-bit one; stored x, y, z (z first: differing lines) */
-    ((StgMove *)rec)->fix.x = (u32)(s32)rec->pos.x << 16;
-    ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 16;
-    ((StgMove *)rec)->fix.z = (u32)(s32)rec->pos.z << 16;
-    if (func_8003648C((u8 *)rec + 0x388 /* PS1-layout: the 0x10-byte chase record at +0x388..+0x397, wider than f388 */, (u8 *)rec)) {
-        rec->sub.flags = rec->sub.flags | 0x20;
+    ((StgMove *)record)->fix.x = (u32)(s32)record->pos.x << 16;
+    ((StgMove *)record)->fix.y = (u32)(s32)record->pos.y << 16;
+    ((StgMove *)record)->fix.z = (u32)(s32)record->pos.z << 16;
+    if (func_8003648C((u8 *)record + 0x388 /* PS1-layout: the 0x10-byte chase record at +0x388..+0x397, wider than f388 */, (u8 *)record)) {
+        record->sub.flags = record->sub.flags | 0x20;
     } else {
-        rec->sub.flags = rec->sub.flags & 0xFFDF;
+        record->sub.flags = record->sub.flags & 0xFFDF;
     }
-    next = rec->fAC;
-    if (rec->fAD != next) {
-        func_800322A8((u8 *)rec, next, 0);
+    next_action = record->fAC;
+    if (record->fAD != next_action) {
+        func_800322A8((u8 *)record, next_action, 0);
     } else {
-        func_80032488(rec);
+        func_80032488(record);
     }
-    func_8004B414((u8 *)rec);
-    ground = func_80048E6C((u8 *)rec);
-    if (*(s8 *)&rec->f74 == 0) {
-        s32 d = rec->pos.y - (s16)ground;
+    func_8004B414((u8 *)record);
+    ground_y = func_80048E6C((u8 *)record);
+    if ((s8)record->f74 == 0) {
+        s32 height_delta = record->pos.y - (s16)ground_y;
 
         /* the distance test written as a conditional with the two differences, as the original branches on the sign first */
-        if (d >= 0 ? d > 0x100 : (s16)ground - rec->pos.y > 0x100) {
-            rec->f03 = 0;
+        if (height_delta >= 0 ? height_delta > 0x100 : (s16)ground_y - record->pos.y > 0x100) {
+            record->f03 = 0;
         }
-        y = rec->pos.y;
-        if (y < (s16)ground) {
-            rec->pos.y = y + 0x28;
-            if ((s16)ground < rec->pos.y) {
-                rec->pos.y = ground;
+        step_y = record->pos.y;
+        if (step_y < (s16)ground_y) {
+            record->pos.y = step_y + 0x28;
+            if ((s16)ground_y < record->pos.y) {
+                record->pos.y = ground_y;
             }
         } else {
-            rec->pos.y = ground;
+            record->pos.y = ground_y;
         }
     }
-    func_8002C8CC((u8 *)rec, 0x80, 0x200, 0);
-    /* the flag halfword is read through tail (the original keeps the group's address in a register; rec->sub.flags would use the record's base) */
-    if (tail->sub.flags & 1) {
-        tail->at = *(StgPos *)&rec->f180[0];
-        func_800341BC((u8 *)&tail->at, 0x6E, 0, 0x8000, rec->f01, (u8 *)&tail->fx0, tail->attr0 | 0x04880000, 0x800000, 0);
-        if (tail->sub.flags & 2) {
-            tail->at.x = tail->at.x + (rsin(rec->f56 + 0x800) * 0x64 >> 12);
-            tail->at.z = tail->at.z + (rcos(rec->f56 + 0x800) * 0x64 >> 12);
-            func_800341BC((u8 *)&tail->at, 0x50, 0, 0x8000, rec->f01, (u8 *)&tail->fx1, tail->attr1 | 0x04880000, 0x800000, 0);
+    func_8002C8CC((u8 *)record, 0x80, 0x200, 0);
+    /* the flag halfword is read through effects (the original keeps the group's address in a register; record->sub.flags would use the record's base) */
+    if (effects->sub.flags & 1) {
+        effects->at = *(StgPos *)&record->f180[0]; /* PS1-layout: the whole 8-byte vector, including pad; memcpy gives 8 differing lines, 812 vs 828 B. */
+        func_800341BC((u8 *)&effects->at, 0x6E, 0, 0x8000, record->f01, (u8 *)&effects->fx0, effects->attr0 | 0x04880000, 0x800000, 0);
+        if (effects->sub.flags & 2) {
+            effects->at.x = effects->at.x + (rsin(record->f56 + 0x800) * 0x64 >> 12);
+            effects->at.z = effects->at.z + (rcos(record->f56 + 0x800) * 0x64 >> 12);
+            func_800341BC((u8 *)&effects->at, 0x50, 0, 0x8000, record->f01, (u8 *)&effects->fx1, effects->attr1 | 0x04880000, 0x800000, 0);
         }
     }
-    tail->fx0.head = 0;
-    tail->fx1.head = 0;
+    effects->fx0.head = 0;
+    effects->fx1.head = 0;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EFD4);
@@ -5687,7 +5679,7 @@ s32 func_8011043C(StgRec *);
  * The object kind is unidentified, so its offset name stays. */
 void func_8010F4A0(StgRec *rec) {
     StgSub *sub = &rec->sub; /* D7 R2 (2026-11-11): addiu s1,s0,0x348 before func_800302E4 / func_8011043C; real member, one flags read. */
-    s8 result; /* matching: res stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
+    s8 result; /* matching: result stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
 
     if (rec->f03 != 0 && func_800302E4((u8 *)&rec->pos, (u8 *)rec + 0x398 /* PS1-layout */) >= 0xB) {
         rec->f08 = 6;

@@ -440,9 +440,10 @@ static void sc_tri_oversize(void) {
     tri(0x20, 120, -1, 130, -1, 120, 511, 0xFF40FFu, 0, 0);         /* 512 tall: not drawn */
     tri(0x20, 140, 0, 150, 0, 140, 512, 0x40FFFFu, 0, 0);           /* 512 tall by the bottom edge: not drawn */
     area(0, 0, 1023, 511);
-    /* a quad: the triangle 012 is small, 123 has one oversize edge (vertex 1 at x = -500, vertex 3 at 500) */
+    /* a quad whose vertices 1 and 3 (x = -500, 500) are 1000 apart, under the limit: drawn (scene quad-oversize has the
+     * limit cases) */
     quad(0x28, (s32[]){300, -500, 300, 500}, (s32[]){200, 200, 210, 210}, 0xFF8000u, 0, 0, 0);
-    /* a quad whose edges between 0 and 3 are oversize: those two vertices are never compared with each other */
+    /* a quad whose vertices 0 and 3 are 1023 apart (at the limit; quad-oversize has them 1024 apart, never compared) */
     quad(0x28, (s32[]){0, 20, 40, 1023}, (s32[]){300, 300, 320, 320}, 0x8000FFu, 0, 0, 0);
     quad(0x28, (s32[]){0, 20, 0, 20}, (s32[]){400, 400, 430, 430}, 0x00FF80u, 0, 0, 0);
     /* negative coordinates spanning zero, with and without an offset */
@@ -450,6 +451,54 @@ static void sc_tri_oversize(void) {
     GP0(E5(500, 0));
     tri(0x20, -500, 480, 500, 480, 0, 490, 0xFF0080u, 0, 0);
     GP0(E5(0, 0));
+}
+
+/* Oversize quads (task gpuquad1): a 16x16 quad (vertices 0 TL, 1 TR, 2 BL, 3 BR) in a 64x64 cell, the drawing area
+ * clipped to the cell, with one vertex pair pulled apart to exactly the limit (1023 wide / 511 tall: drawn) or one past
+ * it (1024 / 512). Pairs 0-1 and 0-2 are edges of the triangle 0,1,2 only, 1-3 and 2-3 of 1,2,3 only, 1-2 of both,
+ * and 0-3 of neither. The other vertices stay within 600 of each other, so only the named pair reaches the limit.
+ * Flat colour: one quad's two triangles cannot be told apart by colour, but the pixel count in the cell can (R16's
+ * triangle order does not show). Every cell's x stays below 512 so that x + 512 fits the 11-bit range. */
+static void oversize_quad(s32 cell, s32 a, s32 b, s32 dx, s32 dy, u32 col) {
+    s32 cx = (cell % 8) * 64 + 32, cy = (cell / 8) * 64 + 32;
+    s32 x[4] = {cx - 8, cx + 8, cx - 8, cx + 8};
+    s32 y[4] = {cy - 8, cy - 8, cy + 8, cy + 8};
+
+    if (dx != 0) {
+        x[a] = cx - dx / 2;
+        x[b] = x[a] + dx;
+    }
+    if (dy != 0) {
+        y[a] = cy - dy / 2;
+        y[b] = y[a] + dy;
+    }
+    area(cx - 32, cy - 32, cx + 31, cy + 31);
+    quad(0x28, x, y, col, 0, 0, 0);
+}
+
+static void sc_quad_oversize(void) {
+    static const s32 pairs[6][2] = {{0, 1}, {0, 2}, {1, 2}, {1, 3}, {2, 3}, {0, 3}};
+    static const s32 sizes[4][2] = {{1023, 0}, {1024, 0}, {0, 511}, {0, 512}};
+    static const u32 cols[6] = {0xFF4040u, 0x40FF40u, 0x4040FFu, 0xFFFF40u, 0xFF40FFu, 0x40FFFFu};
+    s32 p, s, cell = 0;
+
+    env(0);
+    for (p = 0; p < 6; p++) {
+        for (s = 0; s < 4; s++) {
+            oversize_quad(cell++, pairs[p][0], pairs[p][1], sizes[s][0], sizes[s][1], cols[p]);
+        }
+    }
+    /* neither pair pulled (control), then two pairs at once, one in each triangle: 0-1 1024 wide, 2-3 512 tall */
+    oversize_quad(cell++, 0, 1, 0, 0, 0xC0C0C0u);
+    {
+        s32 cx = (cell % 8) * 64 + 32, cy = (cell / 8) * 64 + 32;
+        s32 x[4] = {cx - 512, cx + 512, cx - 8, cx + 8};
+        s32 y[4] = {cy - 8, cy - 8, cy - 256, cy + 256};
+
+        area(cx - 32, cy - 32, cx + 31, cy + 31);
+        quad(0x28, x, y, 0x808080u, 0, 0, 0);
+    }
+    area(0, 0, 1023, 511);
 }
 
 /* ---- Gouraud ------------------------------------------------------------------------------------------------ */
@@ -1416,6 +1465,122 @@ static void sc_tq_15_gouraud_dither(void) { tex_grid(0x3C, 2, 0, 1, 38); }
 static void sc_tq_4_gouraud_dither(void) { tex_grid(0x3C, 0, 0, 1, 39); }
 static void sc_tt_15_gouraud(void) { tex_grid(0x34, 2, 0, 0, 40); }
 static void sc_tt_15_gouraud_dither(void) { tex_grid(0x34, 2, 0, 1, 40); }
+
+/* R9 probes (task r9rule1): a 15-bit "UV-ID" texture whose texel at (u, v) is u | v << 8 (0 becomes 1), so every pixel of a raw
+ * textured polygon shows the (u, v) it sampled. */
+static void load_uvid(void) {
+    u32 u, v;
+
+    for (v = 0; v < 256; v++) {
+        for (u = 0; u < 256; u++) {
+            tex_buf[v * 256 + u] = (u16)((u | (v << 8)) != 0u ? (u | (v << 8)) : 1u);
+        }
+    }
+    up(P15A_X, 0, 256, 256, tex_buf);
+}
+
+static void uvid_poly(u32 cmd, const s32 *x, const s32 *y) {
+    Poly p = {{0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}};
+    u32 i;
+
+    for (i = 0; i < 4; i++) {
+        p.x[i] = x[i];
+        p.y[i] = y[i];
+        p.u[i] = (u32)rr(0, 255);
+        p.v[i] = (u32)rr(0, 255);
+    }
+    poly(cmd, &p, 0, TP15A(0));
+}
+
+/* the side of the edge 1-2 that vertex k lies on (sign of the cross product) */
+static s32 side(const s32 *x, const s32 *y, int k) {
+    s32 c = (x[2] - x[1]) * (y[k] - y[1]) - (y[2] - y[1]) * (x[k] - x[1]);
+
+    return c > 0 ? 1 : (c < 0 ? -1 : 0);
+}
+
+/* random raw triangles and convex quads (two rows of 64 x 60 cells each; the quads' corners stay in their own quadrant) */
+static void sc_uvid_polys(void) {
+    s32 cx, cy;
+
+    seed(61);
+    env_tex(0);
+    load_uvid();
+    for (cy = 0; cy < 8; cy++) {
+        for (cx = 0; cx < 9; cx++) {
+            s32 ox = cx * 64, oy = cy * 60;
+            s32 x[4] = {0, 0, 0, 0}, y[4] = {0, 0, 0, 0}; /* a triangle leaves [3] at 0 */
+
+            if ((cx + cy) & 1) {
+                x[0] = ox + rr(1, 62); y[0] = oy + rr(1, 58);
+                x[1] = ox + rr(1, 62); y[1] = oy + rr(1, 58);
+                x[2] = ox + rr(1, 62); y[2] = oy + rr(1, 58);
+                uvid_poly(0x25, x, y);
+            } else {
+                do {        /* convex: 0 and 3 on either side of the shared edge 1-2, so the triangle order (R16) cannot show */
+                    x[0] = ox + rr(1, 28);  y[0] = oy + rr(1, 27);
+                    x[1] = ox + rr(34, 62); y[1] = oy + rr(1, 27);
+                    x[2] = ox + rr(1, 28);  y[2] = oy + rr(32, 58);
+                    x[3] = ox + rr(34, 62); y[3] = oy + rr(32, 58);
+                } while (side(x, y, 0) * side(x, y, 3) >= 0);
+                uvid_poly(0x2D, x, y);
+            }
+        }
+    }
+}
+
+/* slivers: tall raw triangles whose middle vertex lies about 1/16 pixel off the long edge, so the row through it ("longest" in
+ * docs/pc-redux.md R9) is near the 1000h floor (kept when 3000 <= |longest| <= 5500, 16.16) */
+static void sc_uvid_slivers(void) {
+    s32 cx, cy;
+
+    seed(62);
+    env_tex(0);
+    load_uvid();
+    for (cy = 0; cy < 2; cy++) {
+        for (cx = 0; cx < 18; cx++) {
+            s32 x[4] = {0, 0, 0, 0}, y[4] = {0, 0, 0, 0}; /* uvid_poly copies all four */
+
+            for (;;) {
+                s32 h = rr(30, 230), ty = cy * 240 + rr(1, 238 - h), tx = cx * 32 + rr(8, 24);
+                s32 by = ty + h, bx = tx + rr(-8, 8), my = ty + rr(1, h - 1);
+                s32 mx = tx + (s32)(((int64_t)(bx - tx) * (my - ty) * 2 + h) / (2 * h));
+                int64_t temp = (int64_t)(my - ty) * 65536 / h;
+                int64_t longest = temp * (bx - tx) + (int64_t)(tx - mx) * 65536;
+                int64_t mag = longest < 0 ? -longest : longest;
+
+                if (mag >= 3000 && mag <= 5500 && (int64_t)(mx - tx) * (by - ty) != (int64_t)(my - ty) * (bx - tx)) {
+                    x[0] = tx; y[0] = ty;
+                    x[1] = mx; y[1] = my;
+                    x[2] = bx; y[2] = by;
+                    break;
+                }
+            }
+            uvid_poly(0x25, x, y);
+        }
+    }
+}
+
+/* quads whose two triangles overlap (folded, bow-tie): Redux draws triangle 1-2-3 first and 0-1-2 over it (R16) */
+static void sc_uvid_quad_fold(void) {
+    s32 cx, cy;
+
+    seed(63);
+    env_tex(0);
+    load_uvid();
+    for (cy = 0; cy < 8; cy++) {
+        for (cx = 0; cx < 9; cx++) {
+            s32 ox = cx * 64, oy = cy * 60;
+            s32 x[4], y[4];
+
+            x[0] = ox + rr(1, 28);  y[0] = oy + rr(1, 27);
+            x[1] = ox + rr(34, 62); y[1] = oy + rr(1, 27);
+            x[2] = ox + rr(34, 62); y[2] = oy + rr(32, 58);   /* 0 and 3 on the same side of the diagonal 1-2 */
+            x[3] = ox + rr(1, 28);  y[3] = oy + rr(32, 58);
+            uvid_poly(0x2D, x, y);
+        }
+    }
+}
 /* R10 probe: a textured Gouraud quad (colour ramp 10h..F0h across 48 pixels, 1:1 15-bit texture, dither off) whose span is cut by
  * the draw area's left edge at 0, 1, 2 and 3 pixels from the quad's left edge. Redux colours the pixel pairs from the span's
  * first pixel (R10); this scene tells whether that is the first pixel inside the draw area or the first pixel of the unclipped
@@ -1512,6 +1677,51 @@ static void sc_tex_semi(void) {
         }
     }
 }
+
+/* R15 probe: semi-transparent modulated texels whose product exceeds 1Fh (colours over 80h), over the stripes, in each
+ * blend mode (one column per ABR). Rows: 15-bit page with STP on every other 4x4 texel block (so each primitive has
+ * blended and opaque texels), then 4-bit and 8-bit CLUTs with STP entries, and a raw row (no modulation: the control);
+ * each row as a polygon and as a rectangle (E1's page). Dither off: flat polygons. Dither on: Gouraud polygons with four
+ * equal colours (Redux does not dither a flat-modulated polygon, R11, which would hide this rule) and a flat raw control
+ * (a raw Gouraud one is another question: Redux dithers it, gpu_soft does not); rectangles never dither. */
+static void tex_semi_bright(u32 dither) {
+    static const struct {
+        u32 col, depth, raw;
+    } rows[] = {
+        {0xC0C0C0u, 2, 0}, {WHITE, 2, 0}, {0xC0FFA0u, 2, 0}, {0x909090u, 2, 0}, {0x808080u, 2, 0},
+        {0x40E0C0u, 2, 0}, {0xC0C0C0u, 0, 0}, {WHITE, 1, 0}, {0xC0C0C0u, 2, 1},
+    };
+    u32 m;
+
+    load_all_tex();
+    env_tex(dither ? E1_DITHER : 0);
+    for (m = 0; m < 4; m++) {
+        s32 ox = (s32)m * 144;
+        u32 k;
+
+        stripes((u32)ox, 0, 144, 436);
+        for (k = 0; k < sizeof(rows) / sizeof(rows[0]); k++) {
+            Poly p;
+            s32 y0 = (s32)k * 48 + 4;
+            u32 d = rows[k].depth;
+            u32 cmd = rows[k].raw ? 0x2Fu : (dither ? 0x3Eu : 0x2Eu);   /* the raw control flat: no dither either way */
+            u32 tpage = d == 2 ? TP15B(m) : (d == 0 ? TP4(m) : TP8(m));
+            u32 clut = d == 2 ? 0u : (d == 0 ? CL4S : CL8S);
+
+            p.x[0] = p.x[2] = ox + 4; p.x[1] = p.x[3] = ox + 68;
+            p.y[0] = p.y[1] = y0; p.y[2] = p.y[3] = y0 + 40;
+            p.u[0] = p.u[2] = 8; p.u[1] = p.u[3] = 72;
+            p.v[0] = p.v[1] = 8 + 4 * k; p.v[2] = p.v[3] = 48 + 4 * k;
+            p.c[0] = p.c[1] = p.c[2] = p.c[3] = rows[k].col;
+            poly(cmd, &p, clut, tpage);
+            GP0(E1PAGE(d == 2 ? 12 : (d == 0 ? 9 : 10), d == 2 ? 1 : 0, m, d) | (dither ? E1_DITHER : 0u));
+            rect(0x66u | rows[k].raw, rows[k].col, ox + 76, y0, 8 + 4 * k, 8, clut, 56, 40);
+        }
+    }
+}
+
+static void sc_tex_semi_bright(void) { tex_semi_bright(0); }
+static void sc_tex_semi_bright_dither(void) { tex_semi_bright(1); }
 
 static void sc_tex_window(void) {
     static const u32 mo[][4] = {{1, 1, 0, 0}, {1, 1, 1, 1}, {3, 3, 1, 2}, {7, 0, 2, 0}, {0, 7, 0, 3}, {2, 2, 3, 3},
@@ -1722,6 +1932,7 @@ static const Sweep sweeps[] = {
     {"tri-offset-overflow", sc_tri_offset_overflow, NO_CELLS},
     {"rect-offset-overflow", sc_rect_offset_overflow, NO_CELLS},
     {"tri-oversize", sc_tri_oversize, NO_CELLS},
+    {"quad-oversize", sc_quad_oversize, NO_CELLS},
     {"gouraud-tri", sc_gouraud_tri, 32, 32},
     {"gouraud-tri-dither", sc_gouraud_tri_dither, 32, 32},
     {"gouraud-quad", sc_gouraud_quad, 40, 40},
@@ -1786,12 +1997,17 @@ static const Sweep sweeps[] = {
     {"tex-quad-4-gouraud-dither", sc_tq_4_gouraud_dither, 64, 64},
     {"tex-tri-15-gouraud", sc_tt_15_gouraud, 64, 64},
     {"tex-tri-15-gouraud-dither", sc_tt_15_gouraud_dither, 64, 64},
+    {"tex-uvid-polys", sc_uvid_polys, NO_CELLS},
+    {"tex-uvid-slivers", sc_uvid_slivers, NO_CELLS},
+    {"tex-uvid-quad-fold", sc_uvid_quad_fold, NO_CELLS},
     {"tex-gouraud-clip", sc_tex_gouraud_clip, NO_CELLS},
     {"tex-quad-15-flat", sc_tq_15_flatcolor, 64, 64},
     {"tex-quad-8-flat-dither", sc_tq_8_flat_dither, 64, 64},
     {"tex-modulate", sc_tex_modulate, NO_CELLS},
     {"tex-modulate-dither", sc_tex_modulate_dither, NO_CELLS},
     {"tex-semi", sc_tex_semi, NO_CELLS},
+    {"tex-semi-bright", sc_tex_semi_bright, NO_CELLS},
+    {"tex-semi-bright-dither", sc_tex_semi_bright_dither, NO_CELLS},
     {"tex-window", sc_tex_window, NO_CELLS},
     {"tex-rect-15", sc_trect_15, 64, 64},
     {"tex-rect-8", sc_trect_8, 64, 64},

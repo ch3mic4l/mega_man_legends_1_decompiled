@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic parent/child records. Asm A670 (st0d) and its copies st04 967C, st10 D2AC, st19 DDB4:
+/* DATA-OK: synthetic parent/child records. Asm copies st10 D2AC and st19 DDB4:
  * a null allocation does nothing; otherwise the child gets f00/f02, state 2, rec's f38..f3F with y - 0x50,
  * f09/f0B cleared and the word at +0x44 = rec, before F9C4(child, child+3); then rec state 1 before
  * F9C4(rec, rec+3), the identity words at rec+0x18..0x34 (+0x18 a word, so +0x1A is cleared) before
@@ -10,8 +10,6 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st0d__func_8010A670(StgRec *);
-void st04__func_8010967C(StgRec *);
 void st10__func_8010D2AC(StgRec *);
 void st19__func_8010DDB4(StgRec *);
 #define REC 0x140000u
@@ -80,11 +78,9 @@ static void run_case(void (*fn)(StgRec *)) {
             snapshot();
         }
 }
-void functest_st0d_func_8010A670(void) {
+void functest_st10_func_8010D2AC(void) {
     memcpy(saved, ps1ram, sizeof(saved));
     ft_gen_hook = call; ft_hook_func_80031734 = allocate; ft_hook_RotMatrixY = rot;
-    run_case(st0d__func_8010A670);
-    run_case(st04__func_8010967C);
     run_case(st10__func_8010D2AC);
     run_case(st19__func_8010DDB4);
     ft_gen_hook = NULL; ft_hook_func_80031734 = NULL; ft_hook_RotMatrixY = NULL;

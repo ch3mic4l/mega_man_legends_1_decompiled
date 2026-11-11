@@ -102,7 +102,7 @@ random-sample reuse and guarded do-loop forms from prior solsw9/15 were not repe
 The argument save/copy order still differs, and reuse adds register differences.
 Original FUNCTIONAL source and fixture stay.
 
-### st03 func_8010641C (about 2 minutes)
+### st03 Stg_turn_relative_to_player (about 2 minutes)
 
 The 10-26/11-03 typed-sub-record rule motivated the existing `StgTail348` for
 both the state-0 f8 reset (+0x350) and the later flags update (+0x348): two real,

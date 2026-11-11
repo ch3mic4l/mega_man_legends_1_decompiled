@@ -85,8 +85,6 @@ static void run_case(void (*fn)(void *,s32),u8 *tab,u32 k){
 void functest_st17_func_801069BC(void){
     run_case(b9bc,D_8011B534,0x4e0000u);
 }
-/* st0d func_80109498 (text_80104C9C.c): its 57 instructions equal func_80102A44's but for the table
- * relocation (D_8010E4C0) and the call; K = 0x2E0000 from the same `lui $v1, 0x2E`. */
 /* The ungated members (byte +4 not read; otherwise the asm of func_801069BC): func_80102974 (text_80101E74.c, table D_8011AF44),
  * func_801068EC and func_80106AA0 (text_80105A0C.c, table D_8011B534), word 5 from `lui 0x4E` (K = 0x4E0000). */
 void functest_st17_func_80102974(void){

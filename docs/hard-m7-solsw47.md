@@ -97,7 +97,7 @@ Each screened row took under one focused minute, excluding shared setup/history 
 | 268 | `st09:func_801161E0`, `st0e:func_8010645C` | `st13:func_80103C20` |
 | 220 | `st09:func_80116104`, `st0e:func_80106380` | `st13:func_80103B44` |
 | 168 | `st09:func_8011661C`, `st0e:func_80106898` | `st13:func_8010405C` |
-| 236 | `st03:func_8010641C` | `st05:func_801090AC` |
+| 236 | `st03:Stg_turn_relative_to_player` | `st05:func_801090AC` |
 
 No new ruling question. No function received a naming pass because none was promoted.
 The task's measure-first approvals for main func_80018534 and func_8001246C are outside this pool and were not exercised.
