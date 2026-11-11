@@ -2784,16 +2784,18 @@ void func_801067E8(StgRec *rec) {
 void func_80106898(StgRec *actor) {
     StgSubCC *sub = (StgSubCC *)((u8 *)actor + 0xCC); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a1,a0,0xCC in the
                                                        * first branch's delay slot) and reads the target f0A (record +0xD6) through it (lh v0,0xA(a1)), with no call between */
+    s16 turn;
 
     if (actor->f56 == sub->f0A) {
         func_80106288(actor);
         return;
     }
-    if (actor->f54 != 0) {
-        if (actor->f54 >= 0x800) {
-            actor->f54 += 0x20;
+    turn = actor->f54;
+    if (turn != 0) {
+        if (turn >= 0x800) {
+            actor->f54 = turn + 0x20;
         } else {
-            actor->f54 -= 0x20;
+            actor->f54 = turn - 0x20;
         }
         actor->f54 &= 0xFFF;
     }
