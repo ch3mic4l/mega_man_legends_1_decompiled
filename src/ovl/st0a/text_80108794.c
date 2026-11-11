@@ -2043,8 +2043,6 @@ extern u32 D_8009884C;
 /* Initialiser of a multi-part record: sets bits 0x42 of f00, the 0x4210 brightness of the 15 entries from +0x186, f64/f66/f56, clears
  * most of the +0x440 block and takes shades from the descriptor D_8009884C[f02] (bytes 0xE and 8, << 5). Then f08 = 1, f09 = 0,
  * animation 0 starts (func_800322A8) and func_8010C0A0 runs. */
-/* FUNCTIONAL: the original clears +0x44, +0x48 and +0x64 with one sw each and state/f0B with one sh; the field stores give sh/sb (cast word stores refused 2026-11-04). */
-#ifdef NON_MATCHING
 void func_8010BECC(StgRec *rec) {
     u8 *blk = (u8 *)rec + 0x440; /* PS1-layout: the second block of the record, words and halfwords through byte views */
     u8 *slot;
@@ -2063,18 +2061,15 @@ void func_8010BECC(StgRec *rec) {
             *PS1_P(u16, PS1_A(rec) + 0x186 + i * 8) = bright; /* PS1-layout: the pad halfword of the 8-byte entries from 0x186 */
         }
     }
-    rec->f64 = 0;
-    rec->f66 = 0;
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0); /* one sw clears both */
     rec->f64 = 0xC;
     rec->f66 = 0x400;
     rec->f56 = 0xC00;
     rec->f54 = 0;
     rec->f58 = 0;
-    rec->f44 = 0;
-    rec->f46 = 0;
-    rec->f48 = 0;
-    rec->f4A = 0;
-    rec->f440 = 0x180C;
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    *(u16 *)blk = 0x180C; /* PS1-layout: f440, written through blk like the rest of the block (rec->f440 changes the base register) */
     *(u16 *)(blk + 0xF2) = 0; /* PS1-layout */
     *(u32 *)(blk + 0x4) = 0; /* PS1-layout */
     *(u32 *)(blk + 0x8) = 0; /* PS1-layout */
@@ -2113,14 +2108,10 @@ void func_8010BECC(StgRec *rec) {
     *(u16 *)(blk + 0xF8) = rec->f6E; /* PS1-layout */
     rec->f08 = 1;
     rec->f09 = 0;
-    rec->state = 0;
-    rec->f0B = 0;
+    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0); /* one sh clears both */
     func_800322A8((u8 *)rec, 0, 0);
     func_8010C0A0(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010BECC);
-#endif
 
 /* The record's flag word at 0x440, its counter word at 0x482 and the word at 0x484 (PS1-layout; StgRec ends at 0x398). */
 typedef struct {
