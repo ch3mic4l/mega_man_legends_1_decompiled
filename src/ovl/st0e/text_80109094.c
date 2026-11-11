@@ -1314,13 +1314,11 @@ u8 *Model_table_entry(u32, u32);
  * and, if there is one, initialises it: f00 = 1, type f02 = 0x16, the bytes f03, f0C..f0F, the mode and sub-mode and the state set to 0 and the position f38 set to a point the stage chooses
  * ((0x4FE, -0x256, 0xB00) in stage 0xE, (-0x100, -0xDC, 0x300) otherwise); no other field of the child is written here. The child's address is stored at obj +0x48, then
  * the overlay's next setup routine is called with obj. What the child is for is not known. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Stg_obj_init_child(StgRec *obj) {
-    u32 *word_2c = &obj->f2C; /* the second store to +0x2C goes through this pointer, taken once at the top as in the original */
+    u32 *word_2c = &obj->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s2, s0, 0x2C at 0x8010B8F4 precedes func_8002F9C4. */
     StgRec *child;
 
-    *(u32 *)((u8 *)obj + 0x18) /* PS1-layout */ = 0x1000;
+    STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
     obj->f1C = 0;
     obj->f20 = 0x1000;
     obj->f24 = 0;
@@ -1329,7 +1327,7 @@ void Stg_obj_init_child(StgRec *obj) {
     obj->f30 = 0;
     obj->f34 = 0;
     obj->f00 |= 6;
-    if (Game_stage[0] == 0xE) { /* codegen: one call per arm keeps a0 untouched in the first arm, as the original does */
+    if (Game_stage[0] == 0xE) {
         func_8002F9C4((u8 *)obj, &obj->f03);
     } else {
         func_8002F9C4((u8 *)obj, &obj->f0C);
@@ -1360,13 +1358,10 @@ void Stg_obj_init_child(StgRec *obj) {
             child->f38.y = -0xDC;
             child->f38.z = 0x300;
         }
-        *(u32 *)((u8 *)obj + 0x48) /* PS1-layout */ = PS1_A(child);
+        STG_SET_HALF_PAIR_WORD(obj->f48, obj->f4A, PS1_A(child));
     }
     func_8010B9D0(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_obj_init_child);
-#endif
 
 /* State step of a record: calls func_800341BC with the position f38 lowered by 0x96 and the address of +0x30. In state 0, when scene flag
  * 0x605 (0x608 in stage 0xE) is set, calls func_80053A30 and func_80053A08(0, 9), sets state = 1 and sets bit 6 of D_800B526D. In state 1

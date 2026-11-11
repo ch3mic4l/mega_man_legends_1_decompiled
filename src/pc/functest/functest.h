@@ -820,7 +820,6 @@ void functest_st14_Stg_actor_variant_init(void);
 
 void functest_st1d_Stg_actor_variant_init(void);
 
-void functest_st14_Stg_obj_init_child(void);
 
 void functest_st14_func_80103B10(void);
 
@@ -884,7 +883,6 @@ void functest_st0e_Stg_actor_variant_init(void);
 
 void functest_st0e_func_80100BAC(void);
 
-void functest_st0e_Stg_obj_init_child(void);
 
 void functest_st1a_func_8010D124(void);
 
