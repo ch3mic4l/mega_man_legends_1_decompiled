@@ -43,6 +43,12 @@
  * All six: PS1 (also PERMUTER and M2CTX) one store with the cast only here, PC plain field stores. Stage code also
  * names them STG_... (include/ovl/stgrec.h). A hand-written cast store stays refused (devicelint D16).
  *
+ * PS1_GET_BYTE_PAIR_HALF(lo, hi): the read twin of PS1_SET_BYTE_PAIR_HALF, the halfword the original loads (one `lhu`)
+ * over two adjacent byte fields (user ruling 2026-11-10, question 31): a u16 value. PS1 (also PERMUTER and M2CTX): that
+ * one load, with the cast only here; PC: (u16)(lo | hi << 8), the PS1's little-endian order. The pair-macro terms: two
+ * real byte fields on the same base (or two adjacent byte objects, Game_stage and D_800C1B61), adjacent, the pair
+ * aligned, a base without side effects (the PC form reads each field once). Stage code also names it STG_GET_BYTE_PAIR_HALF.
+ *
  * PS1_SP_BELOW(limit): nonzero when the stack pointer is below `limit` (an unsigned compare of $sp, func_80017820). On
  * the PS1 it is one `sltu` in a volatile asm statement, which cc1 keeps before the return (a register-variable $sp lets
  * cc1 move the compare into the return's delay slot: docs/hard.md). On the PC the game runs on the host's stack, which
@@ -90,6 +96,7 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
     ps1_set_byte_pair_half_(PS1_BYTE_FIELD_(lo_field), PS1_BYTE_FIELD_(hi_field), (u16)(half))
 #define PS1_SET_HALF_BYTE_BYTE_WORD(h0, b2, b3, word) \
     ps1_set_half_byte_byte_word_(PS1_HALF_FIELD_(h0), PS1_BYTE_FIELD_(b2), PS1_BYTE_FIELD_(b3), (u32)(word))
+#define PS1_GET_BYTE_PAIR_HALF(lo, hi) ((u16)(*PS1_BYTE_FIELD_(lo) | *PS1_BYTE_FIELD_(hi) << 8))
 #else
 #define PS1_SET_BYTE_QUAD(f0, f1, f2, f3, v0, v1, v2, v3) \
     (*(u32 *)&(f0) = (u32)(u8)(v0) | ((u32)(u8)(v1) << 8) | ((u32)(u8)(v2) << 16) | ((u32)(u8)(v3) << 24))
@@ -100,6 +107,7 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
 #define PS1_SET_HALF_PAIR_WORD(lo_field, hi_field, word) (*(u32 *)&(lo_field) = (u32)(word))
 #define PS1_SET_BYTE_PAIR_HALF(lo_field, hi_field, half) (*(u16 *)&(lo_field) = (u16)(half))
 #define PS1_SET_HALF_BYTE_BYTE_WORD(h0, b2, b3, word) (((struct { u32 w; } *)&(h0))->w = (u32)(word))
+#define PS1_GET_BYTE_PAIR_HALF(lo, hi) (*(u16 *)&(lo))
 #endif
 
 #if !defined(VERSION_PC) && !defined(PERMUTER) && !defined(M2CTX)
