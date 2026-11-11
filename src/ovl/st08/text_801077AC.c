@@ -1529,7 +1529,7 @@ void func_80109BF8(StgRec *rec, u32 unused) {
         rec->fDE = rec->fDE - 0x400;
         if (PS1_P(u8, rec->fCC)[rec->fDA * 8 + 2] & 0x10) {
             side = -1;
-            rec->f56 = ((rec->fD8 << 10) + 0xC00) & 0xFFF;
+            rec->f56 = ((rec->fD8 << 10) + 0xC00) & 0xFFF; /* NEEDED: fD8 read in each arm, as the asm does: cached in one local it changes 15 differing lines, size 508 -> 496 B */
         } else {
             side = 1;
             rec->f56 = ((rec->fD8 << 10) + 0x400) & 0xFFF;
