@@ -998,7 +998,7 @@ void func_8003D6DC(u8 *rec) {
     if ((*(s8 *)(rec + 0x174) & 0xC0) == 0) {
         /* a halfword (as s32 or u32: 9 differing lines) */
         u16 left = *(u16 *)(rec + 0x128); /* PS1-layout */
-        u32 turn_buttons = left | *(u16 *)(rec + 0x12A);
+        u32 turn_buttons = left | *(u16 *)(rec + 0x12A); /* PS1-layout */
 
         if ((held & turn_buttons) != turn_buttons) {
             /* Same call in both arms: the asm keeps the held & left test as a real beqz with each arm's own
