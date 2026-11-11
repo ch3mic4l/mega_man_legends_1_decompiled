@@ -551,7 +551,7 @@ void func_8010770C(StgRec *arg0) {
     u32 f;
     s32 y;
 
-    *(s16 *)((u8 *)arg0 + 0x36E) = func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&arg0->pos) - *(u16 *)D_800B5206;
+    STG_SET_BYTE_PAIR_HALF(arg0->f36E, arg0->f36F, func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&arg0->pos) - *(u16 *)D_800B5206); /* the heading halfword over f36E and f36F */
     switch (arg0->state) {
     case 0:
         arg0->state = 1;

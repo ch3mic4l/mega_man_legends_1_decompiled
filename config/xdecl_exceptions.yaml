@@ -124,17 +124,6 @@ exceptions:
       Scene_work's first byte: the loader tail in game_80017618.c reaches it through the `u8 []` form its matching functions were written against,
       game_800155A4.c tests it as the plain scalar; both declarations predate the loader cut and its undo (d1lane1 r2, 2026-10-28), which only moved
       the pair back into one file
-  - globals: [D_80098844]
-    files:
-      - src/ovl/st09/text.c
-      - src/ovl/st09/text_80103E80.c
-      - src/ovl/st09/text_801059D4.c
-      - src/ovl/st09/text_8010A13C.c
-    reason: >-
-      stagerule1-r2 corrects text_801059D4.c to the real array and reads element zero before translating its stored PS1 address.
-      The other three units retain their pre-existing first-word scalar declarations: changing all four to arrays changes
-      Stg_ground_obj_init from 400 to 408 B (14 differing lines), outside this finding. This exception covers those legacy
-      declarations only; func_801088B0 uses the real array and remains FUNCTIONAL (6 differing lines).
   - globals: [D_800C3560, D_800C3562, D_800C3564, D_800C356A]
     files:
       - src/ovl/st19/text_801106C4.c

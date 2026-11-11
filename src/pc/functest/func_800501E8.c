@@ -57,7 +57,7 @@ static s32 call(s16 *a0, s16 *a1, s32 m) {
     return func_800501E8(a0, m);
 }
 
-static const WTest T = {"func_800501E8", call, model, 0, 0x501E8u, 0xEEu};
+static const WTest T = {"func_800501E8", call, model, 0, 0x501E8u, 0xEEu, 0};
 
 /* Rows: IN(mode, a x y z, b x y z, D0 D2 D4, FF, F0 F2 F4 F8 FA FC, C0 C2 C4), the result, the changes. x 100, y 2, z 200 unless said. */
 static const WFix fixtures[] = {

@@ -1592,17 +1592,12 @@ void func_80104518(ObjHdr *obj) {
 }
 
 extern u8 D_80109388[];
-/* Initialises the record: f54, f58 = 0, f64 = 0x40, sets mask 0x02 of f00, calls
- * func_8002F9C4(obj, NULL), writes the word 0x02000200 at f158, the word 0x200 at +0x15C and then
- * f15E = 0x4210, f78 = the address of D_80109388. With h = func_80048E6C(obj): pos.y = h and the
- * word at +0x20 = (s16)h << 16. Sets f360 = 0xA, f44 = 0x80; zeroes f6E, fB0, fB2, f10, f362, f364,
- * f74, the word at +0x348, the word at +0x34C, f46, f48 and the word at +0x350; writes the word
- * 0x80 over f354 (x = 0x80, y = 0), and zeroes f09 and f0C. */
-/* FUNCTIONAL: the original clears the words at +0x348, +0x34C, +0x350 and f354 with one sw each; the field stores give sh/sb (cast word stores refused 2026-11-04). */
-#ifdef NON_MATCHING
+/* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, f64 = 0x40,
+ * f78 = D_80109388, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
+ * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c func_80105794. */
 void func_801045E4(u8 *rec) {
     StgRec *obj = (StgRec *)rec;
-    s32 h;
+    s32 height;
 
     obj->f54 = 0;
     obj->f58 = 0;
@@ -1613,9 +1608,9 @@ void func_801045E4(u8 *rec) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = PS1_A(D_80109388);
-    h = func_80048E6C((u8 *)obj);
-    obj->pos.y = h;
-    obj->f20 = (u32)(s32)(s16)h << 0x10;
+    height = func_80048E6C((u8 *)obj);
+    obj->pos.y = height;
+    obj->f20 = (u32)(s32)(s16)height << 0x10;
     obj->f360 = 0xA;
     obj->f44 = 0x80;
     obj->f6E = 0;
@@ -1625,20 +1620,12 @@ void func_801045E4(u8 *rec) {
     obj->f362 = 0;
     obj->f364 = 0;
     obj->f74 = 0;
-    obj->sub.flags = 0;
-    obj->sub.f2 = 0;
-    obj->sub.cnt = 0;
-    obj->sub.f4 = 0;
-    obj->sub.f6 = 0;
+    STG_SET_HALF_BYTE_BYTE(obj->sub.flags, obj->sub.f2, obj->sub.cnt, 0, 0, 0);
+    STG_SET_HALF_PAIR(obj->sub.f4, obj->sub.f6, 0, 0);
     obj->f46 = 0;
     obj->f48 = 0;
-    obj->f350 = 0;
-    obj->f352 = 0;
-    obj->f354.x = 0x80;
-    obj->f354.y = 0;
+    STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
+    STG_SET_HALF_PAIR(obj->f354.x, obj->f354.y, 0x80, 0);
     obj->f09 = 0;
     obj->f0C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_801045E4);
-#endif

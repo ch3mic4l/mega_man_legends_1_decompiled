@@ -867,9 +867,9 @@ void func_8010876C(StgRec *rec) {
     rec->state = 0;
     rec->f0B = 0;
     rec->sub.flags = 0;
-    *(u32 *)&rec->f354.x = 0;
-    *(u32 *)&rec->f354.z = 0;
-    *(s32 *)((u8 *)rec + 0x350) = 0x7FFFFFFF; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f354.x, rec->f354.y, 0, 0);
+    STG_SET_HALF_PAIR(rec->f354.z, rec->f354.w, 0, 0);
+    STG_SET_HALF_PAIR(rec->f350, rec->f352, 0xffff, 0x7fff);
     switch (rec->f03) {
     case 0:
     default:
@@ -1399,8 +1399,8 @@ void func_8010974C(StgRec *r) {
     r->f56 = (ST06_ENT(r)[3] & 0x30) << 6;
     r->f58 = 0;
     dir = (u32)(ST06_ENT(r)[3] & 0x30) >> 4;
-    r->padD8[1] = dir;
-    r->padD8[0] = dir;
+    r->fD9 = dir;
+    r->fD8 = dir;
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     *(Bytes8 *)((u8 *)r + 0x2C) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
     *(Bytes8 *)((u8 *)r + 0x5C) = *(Bytes8 *)((u8 *)r + 0x54); /* PS1-layout */
@@ -1529,10 +1529,10 @@ void func_80109BF8(StgRec *rec, u32 unused) {
         rec->fDE = rec->fDE - 0x400;
         if (PS1_P(u8, rec->fCC)[rec->fDA * 8 + 2] & 0x10) {
             side = -1;
-            rec->f56 = ((rec->padD8[0] << 10) + 0xC00) & 0xFFF;
+            rec->f56 = ((rec->fD8 << 10) + 0xC00) & 0xFFF; /* NEEDED: fD8 read in each arm, as the asm does: cached in one local it changes 15 differing lines, size 508 -> 496 B */
         } else {
             side = 1;
-            rec->f56 = ((rec->padD8[0] << 10) + 0x400) & 0xFFF;
+            rec->f56 = ((rec->fD8 << 10) + 0x400) & 0xFFF;
         }
         rec->pos.x = cell->f16;
         rec->pos.z = cell->f18;
@@ -1562,8 +1562,8 @@ void func_80109BF8(StgRec *rec, u32 unused) {
 }
 
 /* Checks whether the record has reached its route cell and prepares the next turn (the st05 func_8012114C copy).
- * FUNCTIONAL; equivalence test: src/pc/functest/st05_func_8012114C.c. The st05 copy's C, ported unchanged: x and z sit in
- * swapped registers, 12 differing lines (docs/hard-m7-arrarg1.md, docs/hard-m7-families9.md). */
+ * FUNCTIONAL; equivalence test: src/pc/functest/st05_func_8012114C.c. The st05 copy's C, ported unchanged: 6 differing lines
+ * (score 80): the asm reloads sub->dir into v1, this C into a0 (docs/hard-m7-regperm2.md). */
 #ifdef NON_MATCHING
 s32 func_80109DF4(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;
@@ -1574,6 +1574,7 @@ s32 func_80109DF4(u8 *record_bytes) {
     s16 cell_x;
     s32 cell_offset_sum;
     s32 at_corner;
+    s32 step; /* 0 or 2: step - 1 is the -1 / +1 edge offset */
 
     if ((sub->flags & 0xE0) == 0x40) {
         Stg_cell_select_next(obj);
@@ -1600,7 +1601,8 @@ s32 func_80109DF4(u8 *record_bytes) {
         sub->f16 = cell_x - 0x40;
         sub->f18 = cell_z - 0x40;
         if (sub->dir & 1) {
-            sub->f18 = (((turn_bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2) - 1 + sub->f18;
+            step = ((turn_bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2;
+            sub->f18 = sub->f18 + (step - 1);
         } else {
             sub->f16 += (((turn_bit + ((sub->dir >> 1) & 1)) & 1) * 2) - 1;
         }
@@ -1635,13 +1637,13 @@ void func_80109FBC(StgRec *rec) {
     sinv = rsin(rec->fDE) * 8192;
     rec->f1C = sub->f16 * 65536; /* PS1-layout */
     rec->f24 = sub->f18 * 65536; /* PS1-layout */
-    if (rec->padD8[0] == 0) {
+    if (rec->fD8 == 0) {
         rec->f24 -= sinv;
         rec->f1C += sign * cosv;
-    } else if (rec->padD8[0] == 1) {
+    } else if (rec->fD8 == 1) {
         rec->f1C -= sinv;
         rec->f24 -= sign * cosv;
-    } else if (rec->padD8[0] == 2) {
+    } else if (rec->fD8 == 2) {
         rec->f24 += sinv;
         rec->f1C -= sign * cosv;
     } else {
@@ -1895,10 +1897,10 @@ void func_8010A7E4(StgRec *r, u32 unused) {
     r->f02 = 4;
     cur00 = r->f00;
     cur0c = (u8)r->f0C; /* the (u8) is needed: without it one line differs */
-    *(u32 *)((u8 *)r + 0x54) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f54, r->f56, 0, 0);
     STG_SET_HALF_PAIR(r->f58, r->f5A, 0, 0);
-    *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
+    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
     STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
@@ -1979,8 +1981,8 @@ void func_8010AA94(StgRec *r) {
     r->f54 = 0;
     r->f56 = 0;
     r->f58 = 0;
-    *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
+    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
     STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */

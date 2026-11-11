@@ -498,33 +498,29 @@ void func_8002F9C4(u8 *, u8 *);
 s32 func_80048E6C(u8 *);
 void func_800322A8(u8 *, s32, s32);
 
-/* Init: f00 |= 2; func_8002F9C4; f158 = 0x02000200, word at +0x15C = 0x200, f15E = 0x4210; f78 = 0; the halfword at +0x16 += func_80048E6C(rec) - 0x4C0 and f20 = that << 16;
- * motion: word at +4 = 0x88000, halfword at +0 = 0; func_800322A8(rec, 0, 0); f08++. */
-#ifdef NON_MATCHING
+/* Step 0 of the D_80131344 table (func_801103D8 runs it with the counter record at +0x348): marks the record live, scale 0x200
+ * and colour 0x4210, f78 = 0, adds func_80048E6C's result less 0x4C0 to pos.y and sets the 16.16 f20 from it,
+ * sets the counter's accumulator to 0x88000 and its step to 0, starts animation 0 and steps f08. `owner` is not read. */
 void func_8011049C(StgRec *obj, StgRec *owner, StgCnt *motion) {
-    u32 start_y;
-    s32 dy;
+    s32 start_y;
+    s32 ground;
 
     obj->f00 |= 2;
     func_8002F9C4((u8 *) obj, 0);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *) ((u8 *) obj + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = 0;
-    dy = func_80048E6C((u8 *) obj); /* called before the halfword at +0x16 is read, as in the asm */
-    start_y = (*(u16 *) ((u8 *) obj + 0x16) + dy) - 0x4C0; /* PS1-layout */
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    *(u16 *) ((u8 *) obj + 0x16) = start_y;
-    obj->f20 = (u32) start_y << 0x10;
-    ((u32 *) motion)[1] = 0x88000;
-    *(u16 *) motion = 0;
+    ground = func_80048E6C((u8 *) obj); /* called before pos.y is read, as in the asm */
+    /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line (lh for the asm's lhu). */
+    start_y = (u16)obj->pos.y + ground - 0x4C0;
+    obj->pos.y = start_y;
+    obj->f20 = (u32)start_y << 0x10;
+    motion->f04 = 0x88000;
+    motion->f00 = 0;
     func_800322A8((u8 *) obj, 0, 0);
     obj->f08 = obj->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", func_8011049C);
-#endif
 
 /* While motion f04 > 0x8000: pos.y += f04 >> 16, f20 += f04, motion f00++ and at 0x10 motion f00 = 0, f04 -= 0x8000. Otherwise, when owner f09 == 4 and owner f10 >= 0x79: motion f08 = 0, f0A = 0xE, f0C = 0, obj f08++.
  * Then func_80032488 (always). */
@@ -761,10 +757,11 @@ void func_80110B98(ObjHdr *h) {
 }
 
 extern u8 D_80131374[];
-/* The same function as st08's func_8010683C (identical asm: tools/families.py). */
-#ifdef NON_MATCHING
+/* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, f64 = 0x40,
+ * f78 = D_80131374, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
+ * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c func_80105794 and st08 func_8010683C. */
 void func_80110C64(StgRec *obj) {
-    s32 h;
+    s32 height;
 
     obj->f54 = 0;
     obj->f58 = 0;
@@ -772,13 +769,12 @@ void func_80110C64(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = PS1_A(D_80131374);
-    h = func_80048E6C((u8 *)obj);
-    obj->pos.y = h;
-    obj->f20 = (u32)(s32)(s16)h << 0x10;
+    height = func_80048E6C((u8 *)obj);
+    obj->pos.y = height;
+    obj->f20 = (u32)(s32)(s16)height << 0x10;
     obj->f360 = 0xA;
     obj->f44 = 0x80;
     obj->f6E = 0;
@@ -788,15 +784,12 @@ void func_80110C64(StgRec *obj) {
     obj->f362 = 0;
     obj->f364 = 0;
     obj->f74 = 0;
-    *(u32 *)&obj->sub = 0;
-    *(u32 *)&obj->sub.f4 = 0;
+    STG_SET_HALF_BYTE_BYTE(obj->sub.flags, obj->sub.f2, obj->sub.cnt, 0, 0, 0);
+    STG_SET_HALF_PAIR(obj->sub.f4, obj->sub.f6, 0, 0);
     obj->f46 = 0;
     obj->f48 = 0;
-    *(u32 *)((u8 *)obj + 0x350) = 0; /* PS1-layout */
-    *(u32 *)&obj->f354 = 0x80;
+    STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
+    STG_SET_HALF_PAIR(obj->f354.x, obj->f354.y, 0x80, 0);
     obj->f09 = 0;
     obj->f0C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", func_80110C64);
-#endif

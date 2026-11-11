@@ -67,7 +67,7 @@ extern u32 D_8011B978[];
 void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2);
 void func_8010971C(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80109744(void *arg0, StgInitB *arg1, s32 arg2);
-void func_8010976C(u8 *, StgTabRec *);
+void func_8010976C(u8 *, void *);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);
 void func_80032488(void *rec);
@@ -79,36 +79,35 @@ extern u8 D_800C4C48[];
 #ifdef NON_MATCHING
 void func_80109334(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    StgTabRec *t;
-    u8 *sc;
+    StgInit *t;
+    SceneRec *scene;
     s32 a;
     s32 v;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    sc = D_800C4C48;
+    scene = (SceneRec *)D_800C4C48; /* FUNCTIONAL: the asm keeps this address in a saved register for f09 and f10 across calls (refused 2026-11-09, st19 func_80113548) */
     obj->fAD = obj->fAC;
-    t = (StgTabRec *)((u8 *)obj + 0x4E0) /* PS1-layout */;
+    t = (StgInit *)obj->f4E0;
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, 0);
         obj->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match */
+        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is stored again next, as in the original */
         obj->f15E = 0x4210;
         obj->fAC = 1;
         obj->f78 = 0;
         obj->fAD = 0xFF;
         t->f02 = 0;
-        func_8010971C(obj, (StgInitA *)t, 5);
-        func_80109744(obj, (StgInitB *)t, 5);
+        func_8010971C(obj, t, 5);
+        func_80109744(obj, t, 5);
         obj->f08 += 1;
         break;
     case 1:
         if (obj->fA4 == 0x1D) {
-            func_8010971C(obj, (StgInitA *)t, 6);
+            func_8010971C(obj, t, 6);
             obj->fAD = 0xFF;
             t->f02 = 0x1D;
             obj->f08 += 1;
@@ -116,44 +115,44 @@ void func_80109334(ObjHdr *h) {
         break;
     case 2:
         obj->fAD = 0xFF;
-        v = *(s32 *)(sc + 0x10); /* PS1-layout */
+        v = scene->f10;
         if (v == 0x32) {
-            func_80109744(obj, (StgInitB *)t, 0xA);
+            func_80109744(obj, t, 0xA);
         } else if (v == 0x5A) {
-            func_8010971C(obj, (StgInitA *)t, 0);
-            func_80109744(obj, (StgInitB *)t, 6);
+            func_8010971C(obj, t, 0);
+            func_80109744(obj, t, 6);
             obj->f08 += 1;
         } else if (v == 0xA0) {
             obj->f08 += 1;
         }
         break;
     case 3:
-        switch (sc[9]) { /* PS1-layout: scene byte +9 */
+        switch (scene->f09) {
         case 1:
             break;
         case 2:
-            if (*(s32 *)(sc + 0x10) == 1) { /* PS1-layout */
+            if (scene->f10 == 1) {
                 obj->fAC = 2;
                 t->f02 = 0;
-                func_80109744(obj, (StgInitB *)t, 0);
+                func_80109744(obj, t, 0);
                 obj->f08 += 1;
             }
             break;
         }
         break;
     case 4:
-        switch (*(s32 *)(sc + 0x10)) { /* PS1-layout */
+        switch (scene->f10) {
         case 0xA:
-            func_8010971C(obj, (StgInitA *)t, 7);
-            func_80109744(obj, (StgInitB *)t, 7);
+            func_8010971C(obj, t, 7);
+            func_80109744(obj, t, 7);
             break;
         case 0x3C:
-            func_8010971C(obj, (StgInitA *)t, 8);
-            func_80109744(obj, (StgInitB *)t, 8);
+            func_8010971C(obj, t, 8);
+            func_80109744(obj, t, 8);
             break;
         case 0x82:
-            func_8010971C(obj, (StgInitA *)t, 2);
-            func_80109744(obj, (StgInitB *)t, 2);
+            func_8010971C(obj, t, 2);
+            func_80109744(obj, t, 2);
             obj->fAC = 3;
             t->f02 = 0;
             obj->f08 += 1;
@@ -161,17 +160,17 @@ void func_80109334(ObjHdr *h) {
         }
         break;
     case 5:
-        if (sc[9] == 2) { /* PS1-layout: scene byte +9 */
-            v = *(s32 *)(sc + 0x10); /* PS1-layout */
+        if (scene->f09 == 2) {
+            v = scene->f10;
             if (v == 0x96) {
-                func_8010971C(obj, (StgInitA *)t, 8);
-                func_80109744(obj, (StgInitB *)t, 8);
+                func_8010971C(obj, t, 8);
+                func_80109744(obj, t, 8);
             } else if (v == 0xC8) {
-                func_8010971C(obj, (StgInitA *)t, 2);
-                func_80109744(obj, (StgInitB *)t, 2);
+                func_8010971C(obj, t, 2);
+                func_80109744(obj, t, 2);
             }
-        } else if (sc[9] == 3) {
-            if (*(s32 *)(sc + 0x10) == 1) { /* PS1-layout */
+        } else if (scene->f09 == 3) {
+            if (scene->f10 == 1) {
                 obj->fAC = 4;
                 t->f02 = 0;
                 obj->f08 += 1;
@@ -179,13 +178,13 @@ void func_80109334(ObjHdr *h) {
         }
         break;
     case 6:
-        v = *(s32 *)(sc + 0x10); /* PS1-layout */
+        v = scene->f10;
         if (v == 1) {
-            func_8010971C(obj, (StgInitA *)t, 9);
-            func_80109744(obj, (StgInitB *)t, 9);
+            func_8010971C(obj, t, 9);
+            func_80109744(obj, t, 9);
         } else if (v == 0x3C) {
-            func_8010971C(obj, (StgInitA *)t, 4);
-            func_80109744(obj, (StgInitB *)t, 4);
+            func_8010971C(obj, t, 4);
+            func_80109744(obj, t, 4);
         }
         break;
     }
@@ -240,7 +239,7 @@ s32 func_8002D404(u32, s32, s32, u32);
 void func_8002D320(u32, u32, s32);
 /* The same function as st17's func_801091EC (identical asm: tools/families.py).
  * The same function as st0a's func_8010FA88 (identical asm: tools/families.py). */
-void func_8010976C(u8 *h, StgTabRec *cur) {
+void func_8010976C(u8 *h, void *cur) {
     StgRec *obj = (StgRec *)h;
     StgScriptCur *cursor = (StgScriptCur *)cur;
     s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
@@ -1586,16 +1585,14 @@ void func_8010BF20(ObjHdr *h) {
 }
 s32 func_80105A0C(StgRec *arg0, s32 arg1, void *arg2);
 
-/* Initialize object flags, animation fields and movement; store the record
- * returned by func_80105A0C in the supplied sub-record, then advance f08.
- * The scene argument is unused; the object kind is not identified. */
-#ifdef NON_MATCHING
+/* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, fAD = 0xFF,
+ * f44 = 0x300, the work fields cleared; stores what func_80105A0C(obj, 2, sub + 1) returns in sub[0], then f09 = 0 and advances
+ * f08. The second argument is unused. */
 void func_8010C014(StgRec *obj, StgRec *unused_1, u32 *sub) {
     obj->f00 = obj->f00 | 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->fAD = 0xFF;
     obj->f78 = 0;
@@ -1605,13 +1602,10 @@ void func_8010C014(StgRec *obj, StgRec *unused_1, u32 *sub) {
     obj->f48 = 0;
     obj->f0C = 0;
     obj->f0D = 0;
-    *sub = func_80105A0C(obj, 2, (u8 *)sub + 4); /* PS1-layout */
+    *sub = func_80105A0C(obj, 2, sub + 1);
     obj->f09 = 0;
     obj->f08 = obj->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010C014);
-#endif
 
 
 void func_8003187C(u8 *arg0);

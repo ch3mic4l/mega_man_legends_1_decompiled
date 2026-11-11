@@ -1165,7 +1165,7 @@ void func_80102F24(ObjHdr *h) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80102F24);
 #endif
 
-/* Writes 0x02000200 into f158 and 0x42100200 into the word at +0x15C, sets mask 0x02 of f00, calls
+/* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
  * func_8002F9C4(rec, NULL), func_800322A8(rec, 1, 0) and func_801033C8(rec, rec + 0x4E0, 0), then
  * sets f09 to 1, state to 0 and increments f0D. */
 void func_80102F98(StgRec *rec) {
@@ -1202,7 +1202,7 @@ void func_80103020(StgRec *rec) {
     }
 }
 
-/* Writes 0x02000200 into f158 and 0x42100200 into the word at +0x15C, sets mask 0x02 of f00, calls
+/* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
  * func_8002F9C4(rec, NULL), func_800322A8(rec, 2, 0) and func_801033C8(rec, rec + 0x4E0, 0xB),
  * then sets f09 to 3, state to 0 and increments f0D. */
 void func_801030BC(StgRec *rec) {
@@ -1641,7 +1641,7 @@ void func_80103D5C(ObjHdr *h) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80103D5C);
 #endif
 
-/* Writes 0x02000200 into f158 and 0x42100200 into the word at +0x15C, sets mask 0x02 of f00, calls
+/* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
  * func_8002F9C4(rec, NULL), func_800322A8(rec, 1, 0) and func_80104404(rec, rec + 0x4E0, 0), then
  * sets f09 to 1, state to 0 and increments f0D. */
 void func_80103DE0(StgRec *rec) {
@@ -1700,7 +1700,7 @@ void func_80103F3C(StgRec *rec) {
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 
-/* Writes 0x02000200 into f158 and 0x42100200 into the word at +0x15C, sets mask 0x02 of f00, calls
+/* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
  * func_8002F9C4(rec, NULL) and func_800322A8(rec, 3, 0), then sets f09 to 4, state to 0 and
  * increments f0D. */
 void func_80103FC4(StgRec *rec) {
@@ -2738,7 +2738,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801058E4);
 /* Takes the 8-byte entry at +0x424 + (byte at +0x38E) * 8, clears its halfwords at +4 and +6 and
  * increments its byte 0. */
 void func_80105DC8(StgRec *rec) {
-    u8 *ent = (u8 *)rec + *((u8 *)rec + 0x38E) * 8; /* PS1-layout */
+    u8 *ent = (u8 *)rec + rec->f38E * 8; /* PS1-layout */
 
     ent += 0x424; /* separate add: folded into the three accesses (offsets 0x424/0x428/0x42A) cc1 drops the addiu and the function is 40 B, not 44 */
     *(u16 *)(ent + 4) = 0; /* PS1-layout */
@@ -2841,9 +2841,9 @@ s32 func_80106B08(StgRec *, s32);
 void func_801060F8(StgRec *rec) {
     u8 *sub = (u8 *)rec + 0x380; /* PS1-layout */
     u8 *g = (u8 *)rec + 0x434; /* PS1-layout */
-    u8 st = *(u8 *)((u8 *)rec + 0x435); /* PS1-layout */
-    u8 n;
-    u16 w;
+    u8 st = *(u8 *)((u8 *)rec + 0x435); /* PS1-layout; NEEDED u8: u32 gives 14 differing lines (304 -> 280 B), s32 11 (304 -> 300 B) */
+    u8 n; /* NEEDED u8: u32 or s32 gives 10 differing lines (304 -> 296 B) */
+    u32 w;
 
     switch (st) {
     case 0:
@@ -2866,7 +2866,7 @@ void func_801060F8(StgRec *rec) {
             *(u8 *)((u8 *)rec + 0x437) = n; /* PS1-layout */
             if (n == 0) {
                 *(u8 *)((u8 *)rec + 0x435) = 1; /* PS1-layout */
-                *(u16 *)((u8 *)rec + 0x38C) = 0x78; /* PS1-layout */
+                rec->f38C = 0x78;
             } else {
                 func_80106B08(rec, n & 1);
             }
@@ -3081,8 +3081,8 @@ void func_80106838(StgRec *rec) {
         fx->f0D = 2;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x1A0); /* PS1-layout */
     }
-    *(s8 *)((u8 *)rec + 0x107) = -1; /* PS1-layout */
-    *(s8 *)((u8 *)rec + 0x10B) = -1; /* PS1-layout */
+    rec->f107 = -1;
+    rec->f10B = -1;
     *(u8 *)&rec->f0D += 1;
 }
 
@@ -3101,8 +3101,8 @@ void func_801068C8(StgRec *rec) {
         fx->f0D = 2;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x1B0); /* PS1-layout */
     }
-    *(s8 *)((u8 *)rec + 0x10F) = -1; /* PS1-layout */
-    *(s8 *)((u8 *)rec + 0x113) = -1; /* PS1-layout */
+    rec->f10F = -1;
+    rec->f113 = -1;
     *(u8 *)&rec->f0D += 1;
 }
 
@@ -3121,7 +3121,7 @@ void func_80106958(StgRec *rec) {
         fx->f0D = 2;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x1C0); /* PS1-layout */
     }
-    *(s8 *)((u8 *)rec + 0x11B) = -1; /* PS1-layout: byte in pad115 */
+    rec->f11B = -1;
     *(u8 *)&rec->f0D += 1;
 }
 
@@ -3140,7 +3140,7 @@ void func_801069E4(StgRec *rec) {
         fx->f0D = 2;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x1B8); /* PS1-layout */
     }
-    *(s8 *)((u8 *)rec + 0x117) = -1; /* PS1-layout: byte in pad115 */
+    rec->f117 = -1;
     *(u8 *)&rec->f0D += 1;
 }
 
@@ -3338,7 +3338,7 @@ void func_801070D0(ObjHdr *h) {
     }
 }
 
-/* Writes 0x02000200 into f158 and 0x42100200 into the word at +0x15C, sets mask 0x02 of f00, calls
+/* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
  * func_8002F9C4(rec, &f03) and func_800322A8(rec, 0, 0), then clears f0D, sets f09 to 1 and state
  * to 0. unused is unused. */
 void func_80107130(StgRec *rec, s32 *unused) {

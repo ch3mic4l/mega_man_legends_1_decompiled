@@ -19,6 +19,36 @@
  * (include/ovl/stgrec.h). Hand-written cast stores stay refused (devicelint D14); there is no macro for a wide store
  * that names one field.
  *
+ * PS1_SET_BYTE_QUAD(f0, f1, f2, f3, v0, v1, v2, v3), PS1_SET_HALF_BYTE_BYTE(h0, b2, b3, v0, v2, v3) and
+ * PS1_SET_BYTE_BYTE_HALF(b0, b1, h2, v0, v1, v2): set three or four adjacent fields of one record to constants where
+ * the original writes them as one word store. Each field gets its own value, in address order; the word is built from
+ * them here (each value masked to its field's width). A word over a halfword and two bytes takes a three-field shape
+ * of its own: naming the halfword as two bytes would invent fields the record does not have. Constant values only
+ * (user ruling 2026-11-10; devicelint checks it). Limits for these and the two below: real named fields, the same
+ * base, adjacent in address order with no padding between, the first aligned to the store's width, no field named
+ * twice, and a base without side effects (the PC form evaluates it once per field).
+ *
+ * PS1_SET_HALF_PAIR_WORD(lo_field, hi_field, word) / PS1_SET_BYTE_PAIR_HALF(lo_field, hi_field, half): store a
+ * computed value over two adjacent fields where the original stores it as one word (over two halfwords) or one
+ * halfword (over two bytes): a variable, an address, a field read, rand() (user ruling 2026-11-10, classes E and
+ * C-wide-computed over a pair). The value is evaluated exactly once: PS1, the one store; PC, two plain stores of its
+ * halves, the low half to lo_field (the PS1's little-endian order), through an inline function so that no macro
+ * temporary can capture a caller's identifier.
+ *
+ * PS1_SET_HALF_BYTE_BYTE_WORD(h0, b2, b3, word): the computed-pair macro over three fields, a halfword and two bytes
+ * (user ruling 2026-11-10, question 21: each a real field used on its own elsewhere, the computed-pair terms): the word
+ * is stored whole on the PS1 (as a member of a one-word struct laid over h0) and as its three parts on the PC, the low
+ * halfword to h0, bits 16-23 to b2, bits 24-31 to b3.
+ *
+ * All six: PS1 (also PERMUTER and M2CTX) one store with the cast only here, PC plain field stores. Stage code also
+ * names them STG_... (include/ovl/stgrec.h). A hand-written cast store stays refused (devicelint D16).
+ *
+ * PS1_GET_BYTE_PAIR_HALF(lo, hi): the read twin of PS1_SET_BYTE_PAIR_HALF, the halfword the original loads (one `lhu`)
+ * over two adjacent byte fields (user ruling 2026-11-10, question 31): a u16 value. PS1 (also PERMUTER and M2CTX): that
+ * one load, with the cast only here; PC: (u16)(lo | hi << 8), the PS1's little-endian order. The pair-macro terms: two
+ * real byte fields on the same base (or two adjacent byte objects, Game_stage and D_800C1B61), adjacent, the pair
+ * aligned, a base without side effects (the PC form reads each field once). Stage code also names it STG_GET_BYTE_PAIR_HALF.
+ *
  * PS1_SP_BELOW(limit): nonzero when the stack pointer is below `limit` (an unsigned compare of $sp, func_80017820). On
  * the PS1 it is one `sltu` in a volatile asm statement, which cc1 keeps before the return (a register-variable $sp lets
  * cc1 move the compare into the return's delay slot: docs/hard.md). On the PC the game runs on the host's stack, which
@@ -30,6 +60,12 @@
  *
  * The two asm forms are allowed for func_80017820 and func_80017860 only (user ruling 2026-11-07). Under M2CTX and
  * PERMUTER (no asm in their parsers) each is a call of a declared, never defined function, as in include/gte.h. */
+/*
+ * PS1_DIV(n, d): a signed 32-bit division whose divisor the original does not test. cc1 follows every signed `div`
+ * with its own checks: `break 7` for a zero divisor and `break 6` for INT_MIN / -1. On the PS1 (and under M2CTX and
+ * PERMUTER) it is the plain `n / d`, so cc1 emits the same div and checks. On the PC both cases are undefined in C (and
+ * trap on x86), so they stop through PS1_BREAK(7, 0) / PS1_BREAK(6, 0) first, with the asm's code: everything stored
+ * before the division stays stored, nothing after it happens. Signed operands only (`divu` has no `break 6`). */
 #ifdef VERSION_PC
 #define PS1_SLLV(x, n) ((x) << ((n) & 31))
 #define PS1_SRAV(x, n) ((x) >> ((n) & 31))
@@ -46,6 +82,40 @@
 #define PS1_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) (*(u16 *)&(lo_field) = (u16)((u32)(lo) | ((u32)(hi) << 8)))
 #endif
 
+#ifdef VERSION_PC
+#define PS1_SET_BYTE_QUAD(f0, f1, f2, f3, v0, v1, v2, v3) ((f0) = (v0), (f1) = (v1), (f2) = (v2), (f3) = (v3))
+#define PS1_SET_HALF_BYTE_BYTE(h0, b2, b3, v0, v2, v3) ((h0) = (v0), (b2) = (v2), (b3) = (v3))
+#define PS1_SET_BYTE_BYTE_HALF(b0, b1, h2, v0, v1, v2) ((b0) = (v0), (b1) = (v1), (h2) = (v2))
+/* The value and both field addresses are arguments of an inline function: the macro declares no identifier in the
+ * caller's scope, so no caller name can be captured (a temporary the macro declared would be in scope in its own
+ * initialiser). A field of another width does not compile (a negative array size; pc_check's C parser has no _Generic). */
+static inline void ps1_set_half_pair_word_(u16 *lo, u16 *hi, u32 word) { *lo = (u16)word; *hi = (u16)(word >> 16); }
+static inline void ps1_set_byte_pair_half_(u8 *lo, u8 *hi, u32 half) { *lo = (u8)half; *hi = (u8)(half >> 8); }
+static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 word) {
+    *h0 = (u16)word; *b2 = (u8)(word >> 16); *b3 = (u8)(word >> 24);
+}
+#define PS1_HALF_FIELD_(f) ((u16 *)&(f) + 0 * sizeof(char[1 - 2 * (sizeof(f) != 2)]))
+#define PS1_BYTE_FIELD_(f) ((u8 *)&(f) + 0 * sizeof(char[1 - 2 * (sizeof(f) != 1)]))
+#define PS1_SET_HALF_PAIR_WORD(lo_field, hi_field, word) \
+    ps1_set_half_pair_word_(PS1_HALF_FIELD_(lo_field), PS1_HALF_FIELD_(hi_field), (u32)(word))
+#define PS1_SET_BYTE_PAIR_HALF(lo_field, hi_field, half) \
+    ps1_set_byte_pair_half_(PS1_BYTE_FIELD_(lo_field), PS1_BYTE_FIELD_(hi_field), (u16)(half))
+#define PS1_SET_HALF_BYTE_BYTE_WORD(h0, b2, b3, word) \
+    ps1_set_half_byte_byte_word_(PS1_HALF_FIELD_(h0), PS1_BYTE_FIELD_(b2), PS1_BYTE_FIELD_(b3), (u32)(word))
+#define PS1_GET_BYTE_PAIR_HALF(lo, hi) ((u16)(*PS1_BYTE_FIELD_(lo) | *PS1_BYTE_FIELD_(hi) << 8))
+#else
+#define PS1_SET_BYTE_QUAD(f0, f1, f2, f3, v0, v1, v2, v3) \
+    (*(u32 *)&(f0) = (u32)(u8)(v0) | ((u32)(u8)(v1) << 8) | ((u32)(u8)(v2) << 16) | ((u32)(u8)(v3) << 24))
+#define PS1_SET_HALF_BYTE_BYTE(h0, b2, b3, v0, v2, v3) \
+    (*(u32 *)&(h0) = (u32)(u16)(v0) | ((u32)(u8)(v2) << 16) | ((u32)(u8)(v3) << 24))
+#define PS1_SET_BYTE_BYTE_HALF(b0, b1, h2, v0, v1, v2) \
+    (*(u32 *)&(b0) = (u32)(u8)(v0) | ((u32)(u8)(v1) << 8) | ((u32)(u16)(v2) << 16))
+#define PS1_SET_HALF_PAIR_WORD(lo_field, hi_field, word) (*(u32 *)&(lo_field) = (u32)(word))
+#define PS1_SET_BYTE_PAIR_HALF(lo_field, hi_field, half) (*(u16 *)&(lo_field) = (u16)(half))
+#define PS1_SET_HALF_BYTE_BYTE_WORD(h0, b2, b3, word) (((struct { u32 w; } *)&(h0))->w = (u32)(word))
+#define PS1_GET_BYTE_PAIR_HALF(lo, hi) (*(u16 *)&(lo))
+#endif
+
 #if !defined(VERSION_PC) && !defined(PERMUTER) && !defined(M2CTX)
 #define PS1_SP_BELOW(limit) ({ u32 ps1_below_; __asm__ volatile("sltu\t%0,$sp,%1" : "=r"(ps1_below_) : "r"(limit)); ps1_below_; })
 /* `break hi, lo` (the disassembler's spelling): opcode 0, hi in bits 16-25, lo in bits 6-15, funct 0x0D */
@@ -58,6 +128,21 @@ u32 ps1_sp_below_(u32 limit);
 void ps1_break_(u32 hi, u32 lo);
 #define PS1_SP_BELOW(limit) ps1_sp_below_((u32)(limit))
 #define PS1_BREAK(hi, lo) ps1_break_((hi), (lo))
+#endif
+
+#ifdef VERSION_PC
+static inline int ps1_div_(int n, int d) {
+    if (d == 0) {
+        PS1_BREAK(7, 0);
+    }
+    if (d == -1 && n == -0x7FFFFFFF - 1) {
+        PS1_BREAK(6, 0);
+    }
+    return n / d;
+}
+#define PS1_DIV(n, d) ps1_div_((n), (d))
+#else
+#define PS1_DIV(n, d) ((n) / (d))
 #endif
 
 #endif

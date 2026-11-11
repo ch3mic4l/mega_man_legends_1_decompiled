@@ -42,6 +42,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import libsnd_r2  # noqa: E402
 import redux_libsnd as rl  # noqa: E402
 import seq_build  # noqa: E402
 import smoke  # noqa: E402
@@ -51,10 +52,13 @@ DEFAULT_OUT = rl.BUILD / "pc" / "libsnd-fixtures"
 SetupError = rl.SetupError
 
 REQUIRED = ("VSync", "SsVabClose", "SsIsEos", "SpuGetKeyStatus", "SsSeqOpen", "SsSeqPlay", "SsSeqClose", "_gp")
-OPTIONAL = ("SsSeqCalledTbyT", "_SsSeqCalledTbyT_1per2", "_SsTrapIntrVSync", "SsSeqStop", "SsSeqPause", "SsSeqReplay")
+OPTIONAL = ("SsSeqCalledTbyT", "_SsSeqCalledTbyT_1per2", "_SsTrapIntrVSync", "SsSeqStop", "SsSeqPause", "SsSeqReplay") + \
+    libsnd_r2.FUNCTIONS
 # the scratch region the Lua side uses (REGION in libsnd_fixture.lua) and where the SEQ sits in it
 REGION = 0x200
 SEQ_OFFSET = 0x100
+R2_STUB_OFFSET = 0x110            # D9 R2: 16 called functions plus the ENVX stub's slot fill 0x110 bytes; the stub, then the SEQ
+R2_SEQ_OFFSET = 0x120
 DEFAULT_SCRATCH = 0x800D8400      # the tail of main's last BSS object, zero and unwritten through the menu (checked by the Lua side)
 RAM_END = 0x80200000
 # A tick line is written by the GPU::Vsync listener after the probe's vblank counter has advanced, so what was counted (or
@@ -153,38 +157,71 @@ def parse_tone(spec):
     return out
 
 
-def build_plan(addr, scratch=DEFAULT_SCRATCH, settle=30, gap=30, suppress=(8, 10), seq=None, alloc=None, adsr=None, tone=None):
+def r2_plan(addr, only=None):
+    """(fixtures, drops) of the D9 R2 batch (tools/pc/libsnd_r2.py): a fixture whose function is not linked is dropped, and a
+    fixture's own SEQ must fit the slot."""
+    try:
+        fx = libsnd_r2.select(only)
+    except ValueError as e:
+        raise SetupError(str(e)) from None
+    keep, drops = [], []
+    for f in fx:
+        missing = sorted({s["fn"] for s in f["steps"] if s["fn"] != "envx" and s["fn"] not in addr})
+        if missing:
+            drops.append((f["name"], "not_linked_" + "_".join(missing)))
+            continue
+        if f.get("seq_hex") and len(f["seq_hex"]) // 2 > REGION - R2_SEQ_OFFSET:
+            raise SetupError(f"{f['name']}: its SEQ is {len(f['seq_hex']) // 2} bytes, the slot holds {REGION - R2_SEQ_OFFSET}")
+        keep.append(f)
+    return keep, drops
+
+
+def build_plan(addr, scratch=DEFAULT_SCRATCH, settle=30, gap=30, suppress=(8, 10), seq=None, alloc=None, adsr=None, tone=None,
+               r2=None):
     """The plan handed to the Lua side (a dict; lua_plan writes it). Fixtures whose function is not linked are dropped. With
     `alloc` (parse_alloc notes) the plan is the one allocator fixture, its SEQ played as written (no patch offsets) and only on
     the VAB of ALLOC_VAB's shape; `adsr` (parse_adsr entries, alloc runs only) has the Lua side poke those ADSR words into every
     tone of the named programs in that VAB's header in RAM, logged, and write the old words back when the run ends; `tone`
-    (parse_tone entries, alloc runs only) does the same with those programs' centre note and fine bytes."""
+    (parse_tone entries, alloc runs only) does the same with those programs' centre note and fine bytes. `r2` (a list of R2
+    fixture names, empty for all) makes the plan the D9 R2 batch instead (r2_plan), on the allocator fixtures' VAB, each fixture
+    with its own SEQ and header pokes, and the Lua side logs programs 1 and 2's header fields."""
     if adsr and not alloc:
         raise SetupError("--adsr needs --alloc")
     if tone and not alloc:
         raise SetupError("--tone needs --alloc")
     if scratch % 16 or not 0x80010000 <= scratch or scratch + REGION > RAM_END:
         raise SetupError(f"--scratch {scratch:#x}: must be 16-byte aligned and the region of {REGION:#x} bytes in main RAM")
+    if r2 is not None and (alloc or adsr or tone):
+        raise SetupError("--r2 runs alone (no --alloc, --adsr or --tone)")
     if alloc:
         seq = seq_build.build_notes_seq(alloc, ALLOC_PROGRAMS)
     data = seq_build.build(seq or seq_build.build_fixture_seq())
-    if len(data) > REGION - SEQ_OFFSET:
-        raise SetupError(f"the SEQ is {len(data)} bytes, the region holds {REGION - SEQ_OFFSET}")
-    fx, drops = ([alloc_fixture(alloc)], []) if alloc else fixtures(*suppress)
-    if "SsSeqStop" not in addr:
+    seq_off = R2_SEQ_OFFSET if r2 is not None else SEQ_OFFSET
+    if len(data) > REGION - seq_off:
+        raise SetupError(f"the SEQ is {len(data)} bytes, the region holds {REGION - seq_off}")
+    if r2 is not None:
+        fx, drops = r2_plan(addr, r2)
+    else:
+        fx, drops = ([alloc_fixture(alloc)], []) if alloc else fixtures(*suppress)
+    if "SsSeqStop" not in addr and r2 is None:
         drops.append(("b_stop", "SsSeqStop_not_linked_in_the_EXE"))
-    if "SsSeqCalledTbyT" not in addr:
+    if "SsSeqCalledTbyT" not in addr and r2 is None:
         fx = [f for f in fx if f["name"] != "d_tick"]
         drops.append(("d_tick", "SsSeqCalledTbyT_not_linked_in_the_EXE"))
-    offs = {"program": [], "note": []} if alloc else seq_build.data_offsets(data)
-    fns = sorted({addr[s["fn"]] for f in fx for s in f["steps"]} | {addr["SsIsEos"], addr["SpuGetKeyStatus"]})
+    offs = {"program": [], "note": []} if alloc or r2 is not None else seq_build.data_offsets(data)
+    fns = sorted({addr[s["fn"]] for f in fx for s in f["steps"] if s["fn"] != "envx"} | {addr["SsIsEos"], addr["SpuGetKeyStatus"]})
     funcs = {k: v for k, v in addr.items() if k != "_gp"}
+    stub_off = R2_STUB_OFFSET if r2 is not None else 0x80
+    if 16 * (len(fns) + 1) > stub_off:
+        raise SetupError(f"{len(fns)} called functions and the stub need {16 * (len(fns) + 1):#x} bytes of slots, {stub_off:#x} free")
     return {
-        "addr": funcs, "main_gp": addr["_gp"], "scratch": scratch, "seq_addr": scratch + SEQ_OFFSET, "seq_hex": data.hex(),
+        "addr": funcs, "main_gp": addr["_gp"], "scratch": scratch, "seq_addr": scratch + seq_off, "seq_hex": data.hex(),
         "offsets": {"program": offs["program"], "note": offs["note"]}, "settle": settle, "gap": gap, "fixtures": fx,
         "drops": drops, "slot_fns": fns, "watched": sorted(a for n, a in funcs.items() if n in rl.WATCHED),
-        "names": {a: n for n, a in funcs.items()}, "seq_len": len(data),
-        **({"vab_shape": ALLOC_VAB} if alloc else {}), **({"adsr": adsr} if adsr else {}), **({"tone": tone} if tone else {}),
+        "names": {a: n for n, a in funcs.items()}, "seq_len": len(data), "seq_room": REGION - seq_off,
+        **({"stub_offset": stub_off} if r2 is not None else {}),
+        **({"vab_shape": ALLOC_VAB} if alloc or r2 is not None else {}), **({"adsr": adsr} if adsr else {}),
+        **({"tone": tone} if tone else {}), **({"dump": [1, 2]} if r2 is not None else {}),
     }
 
 
@@ -237,7 +274,7 @@ def parse_fixture_log(text):
     """The fixture log (libsnd_fixture.lua's grammar) as a dict: header facts, pokes, drops, errors, the per-fixture events (t
     relative), the region check and the done line. ValueError on a line it does not know."""
     log = {"version": None, "env": None, "vab": None, "pokes": [], "restores": [], "drops": [], "drop_all": None, "errors": [],
-           "fixtures": {}, "order": [], "outside_keys": [], "region": None, "done": None}
+           "fixtures": {}, "order": [], "outside_keys": [], "region": None, "done": None, "vabdump": []}
 
     def fx(name):
         if name not in log["fixtures"]:
@@ -255,6 +292,8 @@ def parse_fixture_log(text):
                 log["env"] = _kv(line)
             elif w[0] == "vab":
                 log["vab"] = {**(log["vab"] or {}), **_kv(line)}    # `vab id=..` then, with a shape check, `vab shape ..`
+            elif w[0] in ("vabbank", "vabprog", "vabtone"):
+                log["vabdump"].append({"what": w[0], **_kv(line)})       # D9 R2: header fields, numbers only
             elif w[0] == "poke":
                 log["pokes"].append({"what": w[1], **_kv(line)})
             elif w[0] == "restore":
@@ -262,7 +301,8 @@ def parse_fixture_log(text):
             elif w[0] == "start":
                 name = w[1]
                 log["fixtures"][name] = {"frame": _kv(line)["frame"], "calls": [], "rets": [], "keys": [], "eos": [], "ks": [],
-                                         "polls": [], "ticks": [], "end": None, "incomplete": None, "dropped": None}
+                                         "polls": [], "ticks": [], "end": None, "incomplete": None, "dropped": None,
+                                         "regs": [], "voices": []}
                 log["order"].append(name)
             elif w[0] == "error":
                 log["errors"].append(line[6:])
@@ -296,6 +336,12 @@ def parse_fixture_log(text):
                     fx(w[2])["ks"].append(_kv(line))
                 elif kind == "poll":
                     fx(w[2])["polls"].append(_kv(line))
+                elif kind == "reg":
+                    r = _kv(line)
+                    r["old"] = None if r["old"] == "?" else r["old"]
+                    fx(w[2])["regs"].append(r)
+                elif kind == "voice":
+                    fx(w[2])["voices"].append({k: (None if v == "?" else v) for k, v in _kv(line).items()})
                 elif kind == "tick":
                     fx(w[2])["ticks"].append(_kv(line))
                 elif kind == "end":
@@ -523,7 +569,8 @@ def tick_runs(ticks):
 def summarize(f):
     """The frame-relative facts of one fixture, the form the runs are compared in (absolute frames left out)."""
     return {
-        "calls": [[c["fn"], c["t"]] + [c.get(f"a{i}") for i in range(3)] for c in f["calls"]],
+        "calls": [[c["fn"], c["t"]] + [c.get(f"a{i}") for i in range(3)] + [c[f"a{i}"] for i in range(3, 8) if f"a{i}" in c]
+                  for c in f["calls"]],
         "rets": [[r["fn"], r["t"], _s16(r["v0"])] for r in f["rets"]],
         "keys": [["on" if k["on"] else "off", f"0x{k['mask']:06x}", k["t"], k["main"]] for k in f["keys"]],
         "eos": [[e["t"], e["v0"]] for e in f["eos"]],
@@ -531,6 +578,11 @@ def summarize(f):
         "polls": [[p["t"], p["eos"], f"0x{p['ks']:06x}"] for p in f["polls"]],
         "ticks": tick_runs(f["ticks"]),
         "end": f["end"], "incomplete": list(f["incomplete"]) if f["incomplete"] else None, "dropped": f["dropped"],
+        **({"regs": [[r["t"], r["tk"], f"0x{r['addr']:08x}", None if r["old"] is None else f"0x{r['old']:04x}",
+                      f"0x{r['new']:04x}", r["by"]] for r in f["regs"]]} if f.get("regs") else {}),
+        **({"voices": [[x["t"], x["tk"], x["v"]] + [None if x.get(k) is None else f"0x{x[k]:x}"
+                                                    for k in ("vl", "vr", "pitch", "addr", "adsr1", "adsr2")]
+                       for x in f["voices"]]} if f.get("voices") else {}),
     }
 
 
@@ -557,6 +609,8 @@ def figures(log, summary):
     lines = []
     v = log["vab"] or {}
     lines.append(f"vab id={v.get('id')} prog={v.get('prog')} note={v.get('note')} tones={v.get('tones')}")
+    for d in log.get("vabdump", []):
+        lines.append(" ".join([d["what"]] + [f"{k}={x}" for k, x in d.items() if k != "what"]))
     for p in log["pokes"]:
         lines.append("poke " + " ".join(f"{k}={x}" for k, x in p.items()))
     for name, reason in log["drops"]:
@@ -566,11 +620,20 @@ def figures(log, summary):
         lines.append(f"\n[{name}] end={s['end']} incomplete={s['incomplete']} dropped={s['dropped']}")
         lines.append("  rets: " + ", ".join(f"{fn}@{t}={v0}" for fn, t, v0 in s["rets"] if fn != "SpuGetKeyStatus"
                                             and not fn.startswith("0x")))
+        calls = [c for c in s["calls"] if c[0] in ("SpuGetKeyStatus", "envx")]
+        if calls and len(s["calls"]) == len(s["rets"]):
+            lines.append("  status: " + ", ".join(f"{c[0]}({c[2]:#x})@{c[1]}={r[2]}" for c, r in zip(s["calls"], s["rets"])
+                                                   if c[0] in ("SpuGetKeyStatus", "envx")))
         lines.append("  keys: " + ", ".join(f"{o} {m} t={t}" for o, m, t, _ in s["keys"]))
         lines.append("  eos:  " + ", ".join(f"t={t}:{x}" for t, x in s["eos"]))
         if s["ks"]:
             lines.append("  ks:   " + ", ".join(f"t={t} v{vo}={x} envx={e}" for t, vo, x, e in s["ks"]))
         lines.append("  tick: " + ", ".join(f"t={a}-{b} tbyt={x} half={h} trap={tr} supp={su}" for a, b, x, h, tr, su in s["ticks"]))
+        if s.get("voices"):
+            lines.append("  voice: " + ", ".join(f"t={t} tk={tk} v{v} vl={vl} vr={vr} pitch={pi} addr={ad}"
+                                                  for t, tk, v, vl, vr, pi, ad, _a1, _a2 in s["voices"]))
+        for t, tk, addr, old, new, by in s.get("regs", []):
+            lines.append(f"  reg: t={t} tk={tk} {addr} {old}->{new} by={by}")
     return "\n".join(lines) + "\n"
 
 
@@ -627,6 +690,8 @@ def main(argv=None):
                     "into every tone of those menu VAB programs, restored at the end (a slow attack for rule A)")
     ap.add_argument("--tone", metavar="SPEC", help="with --alloc: probe-only poke of comma-separated PROG:CENTER:FINE (decimal) into "
                     "every tone of those menu VAB programs, restored at the end (the pitch rule)")
+    ap.add_argument("--r2", nargs="?", const="", metavar="NAMES", help="run the D9 R2 batch (tools/pc/libsnd_r2.py) instead, "
+                    "or the comma-separated fixtures of it named")
     args = ap.parse_args(argv)
     try:
         if not 1 <= args.runs <= 4:
@@ -641,7 +706,8 @@ def main(argv=None):
         plan = build_plan(resolve(smoke.elf_symbols(Path(args.elf))), args.scratch, args.settle, args.gap, tuple(args.suppress),
                           alloc=parse_alloc(args.alloc) if args.alloc else None,
                           adsr=parse_adsr(args.adsr) if args.adsr else None,
-                          tone=parse_tone(args.tone) if args.tone else None)
+                          tone=parse_tone(args.tone) if args.tone else None,
+                          r2=None if args.r2 is None else [n for n in args.r2.split(",") if n])
         out.mkdir(parents=True, exist_ok=True)
         results = []
         for n in range(1, args.runs + 1):

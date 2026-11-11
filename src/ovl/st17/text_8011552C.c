@@ -958,7 +958,7 @@ void func_80116B04(StgRec *rec) {
         func_8002EE90(0x5E, 0x80);
         func_8001E6C0(0, 0, 0);
         rec->state = 0x80;
-        *(u32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */
+        STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(D_80121318);
         ((StgHdlRec *)rec)->fA4 = PS1_A(D_801218D0);
         func_8001EAE8(D_8012123C);
@@ -1009,7 +1009,7 @@ void func_80116B04(StgRec *rec) {
              * (f04 and state loaded, then the three zero stores, then the two stores back). Keep the order. */
             {
                 u8 next = rec->f04 + 1;
-                u8 flags = rec->state & 1;
+                u32 flags = rec->state & 1;
                 rec->f05 = 0;
                 rec->f06 = 0;
                 rec->f07 = 0;
@@ -1608,7 +1608,7 @@ void func_80117CEC(StgRec *rec) {
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80121ABC);
         ((StgHdlRec *)rec)->fA4 = PS1_A(D_80121B08);
-        *(u32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */
+        STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         func_8001EAE8(D_80121A44);
         func_8001EAE8(D_80121A44 + 0x14);
         rec->state = 0x80;
@@ -2213,7 +2213,7 @@ void func_80118CD0(StgRec *r) {
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80122088);
         ((StgHdlRec *)r)->fA4 = PS1_A(D_801220D4);
-        *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout */
+        STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         func_8001EAE8(D_80121FE8);
         r->state = 0x80;
         r->f05 = r->f05 + 1;
@@ -2252,7 +2252,7 @@ void func_80118CD0(StgRec *r) {
             r->f05 = 0;
             r->f06 = 0;
             r->f07 = 0;
-            r->f04 = (u8) (r->f04 + 1);
+            r->f04 = r->f04 + 1;
         }
         break;
     }

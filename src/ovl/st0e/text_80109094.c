@@ -2305,13 +2305,16 @@ void func_8010D9D8(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0e_func_8010D9F8.c). Plain C stays 61 differing lines short (520 B equal size; farm permuter 20 min, best score 160): cc1 hoists the
- * whole table row address out of the loop in every form tried, the target only `idx * 0x14` (docs/hard-m7-families10.md).
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0e_func_8010D9F8.c). Defined C (m7-cgen1c r2): each arm reads its row through the
+ * row's own type into a local StgSparkHead, the row words +0xC / +0x10 go to the named halfwords of f38, the halfwords +0x28..+0x2E are masked stores of the named
+ * StgFx words f28 / f2C, and count 0 stops through PC_HOOK(break_trap) where the asm traps. Masked objdiff: 133 lines, 656 B vs 520 (score 9694; r1's union-cast form
+ * was score 15). The two blockers for MATCHING: the class-E word stores over f38 (computed-pair macro, m7-d16macros1) and the halfword stores over f28 / f2C
+ * (docs/hard-m7-cgen1c.md).
  *
  * A ring of `count` sparks around the position `pos` (three halfwords): the first angle is rand() & 0xFFF, each spark advances it by 0x1000 / count plus rand() & 0x3F (drawn after a missing record too).
  * Every spark takes a record from func_80031618 (none: skipped) and sets kind 1, 0x11, the byte f3 = `kind`, the byte f0C = `idx` and the word f18 = 0x2E808080. `kind` 0 reads the row `idx` of the 0x10-byte table
  * D_80110B3C (word +8 to f14, bytes +C / +D to f22 / f23), any other kind the row of the 0x14-byte table D_80110BDC (words +8, +C, +0x10 to +0x34, +0x38, +0x3C); both rows begin with a signed speed, three
- * halfwords: the speeds f28 / f2C are the row speed times rsin / rcos of the angle >> 12, f2A / f2E / f24 the row halfwords +2 / +4 / +6. count 0 divides by zero (the asm traps). */
+ * halfwords: the speeds f28 / f2C are the row speed times rsin / rcos of the angle >> 12, f2A / f2E / f24 the row halfwords +2 / +4 / +6. count 0 traps after the first draw. */
 typedef struct {
     s16 speed;
     u16 f2;
@@ -2362,11 +2365,17 @@ extern StgSparkRowB D_80110BDC[];
 void func_8010D9F8(s32 kind, s32 idx, s32 count, void *pos) {
     s16 *origin = pos;
     s32 angle = rand() & 0xFFF;
-    s32 step = 0x1000 / count;
+    s32 step;
     s32 i;
     StgFx *fx;
-    s16 *speed_row;
+    StgSparkHead head; /* the row's common prefix, copied from the row's own type */
+    s16 speed_sin, speed_cos;
 
+    /* count 0: the asm's `div` traps (`break 7`) after the first draw; the PC build stops there (ps1_fatal), never dividing by zero */
+    if (count == 0) {
+        PC_HOOK(break_trap, 0, 7);
+    }
+    step = 0x1000 / count;
     for (i = 0; i < count; i++) {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
@@ -2379,25 +2388,38 @@ void func_8010D9F8(s32 kind, s32 idx, s32 count, void *pos) {
             fx->f1E = origin[1];
             fx->f20 = origin[2];
             if (kind != 0) {
-                StgSparkRowB *b = &D_80110BDC[idx];
+                const StgSparkRowB *b = &D_80110BDC[idx];
 
+                head.speed = b->speed;
+                head.f2 = b->f2;
+                head.f4 = b->f4;
+                head.f6 = b->f6;
                 fx->f34 = b->f8;
-                *(u32 *)((u8 *)fx + 0x38) /* PS1-layout */ = b->fC;
-                *(u32 *)((u8 *)fx + 0x3C) /* PS1-layout */ = b->f10;
-                speed_row = (s16 *)b;
+                /* the row words +0xC / +0x10 over the four halfwords of f38, low half first */
+                fx->f38.x = (u16)b->fC;
+                fx->f38.y = (u16)(b->fC >> 16);
+                fx->f38.z = (u16)b->f10;
+                fx->f38.w = (u16)(b->f10 >> 16);
             } else {
-                StgSparkRowA *a = &D_80110B3C[idx];
+                const StgSparkRowA *a = &D_80110B3C[idx];
 
+                head.speed = a->speed;
+                head.f2 = a->f2;
+                head.f4 = a->f4;
+                head.f6 = a->f6;
                 fx->f14 = a->f8;
                 fx->f22 = a->fC;
                 fx->f23 = a->fD;
-                speed_row = (s16 *)a;
             }
-            *(s16 *)((u8 *)fx + 0x28) /* PS1-layout */ = (rsin(angle) * speed_row[0]) >> 12;
-            *(s16 *)((u8 *)fx + 0x2C) /* PS1-layout */ = (rcos(angle) * speed_row[0]) >> 12;
-            *(u16 *)((u8 *)fx + 0x2A) /* PS1-layout */ = speed_row[1];
-            *(u16 *)((u8 *)fx + 0x2E) /* PS1-layout */ = speed_row[2];
-            fx->f24 = speed_row[3];
+            /* the asm's halfword stores into the halves of the StgFx words f28 / f2C (+0x28, +0x2C, +0x2A, +0x2E, in its order), each as a masked
+             * store of the named word that keeps the other half (low half at the lower address, as on the PS1) */
+            speed_sin = (rsin(angle) * head.speed) >> 12;
+            fx->f28 = (fx->f28 & ~0xFFFF) | (u16)speed_sin;
+            speed_cos = (rcos(angle) * head.speed) >> 12;
+            fx->f2C = (fx->f2C & ~0xFFFFu) | (u16)speed_cos;
+            fx->f28 = (fx->f28 & 0xFFFF) | (s32)((u32)head.f2 << 16);
+            fx->f2C = (fx->f2C & 0xFFFFu) | ((u32)head.f4 << 16);
+            fx->f24 = head.f6;
         }
         angle += step + (rand() & 0x3F);
     }

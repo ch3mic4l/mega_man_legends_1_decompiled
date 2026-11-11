@@ -96,7 +96,7 @@ s32 func_80105A0C(StgRec *record, s32 kind, void *base) {
         func_8003187C((u8 *)obj);
         return 0;
     }
-    *(u16 *)((u8 *)sub + 0xC) = 0x3FF; /* PS1-layout */
+    STG_SET_BYTE_PAIR(sub->f0C, sub->f0D, 0xff, 0x3);
     sub->f01 = record->f01; /* store order kept for the match: storing f12 first changes 14 lines */
     *(u16 *)((u8 *)sub + 0x12) = 0; /* PS1-layout */
     if (type == 0) {

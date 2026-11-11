@@ -155,8 +155,8 @@ static void tweak(WIn *in) {
         in->d2 = (s16)(in->d2 >= 0 ? iabs(e1) + (s32)(wm_rng() % 3u) - 1 : -(iabs(e1) + (s32)(wm_rng() % 3u) + 1));
 }
 
-static const WTest T = {"func_8004F44C", call, model, 1, 0xF44Cu, 0xFFFu};
-static const WTest TA = {"func_8004F44C (aliased)", call, model, 1, 0xA1A6u, 0x800u};
+static const WTest T = {"func_8004F44C", call, model, 1, 0xF44Cu, 0xFFFu, 0};
+static const WTest TA = {"func_8004F44C (aliased)", call, model, 1, 0xA1A6u, 0x800u, 0};
 
 /* Rows: IN(arg2, a x y z, b x y z, D0 D2 D4, FF, F0 F2 F4 F8 FA FC, C0 C2 C4), the result, the changes. a is (10, 20, 30), b (1, 2, 3), the working position S+0xC0.. (100, 50, 200).
  * With D0, D4 >= 0 the edges are F0 and F4 (e0 = F0 - 100, e2 = F4 - 200), with D0, D4 < 0 F8 and FC; e1 = F2 - 50 (D2 >= 0 or arg2 bit 1) or FA - 50. */

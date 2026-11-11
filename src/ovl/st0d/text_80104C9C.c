@@ -3186,25 +3186,25 @@ u8 *func_80031734(void);
 /* Spawns a child record from func_80031734(): it copies rec's f00/f02 and f38 (raised by 0x50),
  * links back to rec through the word at +0x44 and starts at state 2. rec then moves to state 1,
  * resets its matrix at +0x18 to the identity and turns it about Y by (s8)f0F * 64.
- * Nothing happens when no record is free. FUNCTIONAL: the asm stores +0x44 and +0x18 as words over
- * s16 field pairs (f44/f46, pos.z/pos.w); the typed halfword forms do not match (docs/hard-m7-retry17c.md). */
+ * Nothing happens when no record is free. FUNCTIONAL: the stores are written in the asm's order
+ * (f03 before f00; f09, f0B, +0x44, then f38.y), which does not match (docs/hard-m7-macretry1.md). */
 void func_8010A670(StgRec *rec) {
     StgRec *child;
 
     child = (StgRec *)func_80031734();
     if (child != NULL) {
-        child->f00 = rec->f00;
         child->f03 = 2;
+        child->f00 = rec->f00;
         child->f02 = rec->f02;
         child->f38 = rec->f38;
-        child->f38.y = rec->f38.y - 0x50;
         child->f09 = 0;
         child->f0B = 0;
-        *(u32 *)((u8 *)child + 0x44) = PS1_A(rec); /* PS1-layout */
+        STG_SET_HALF_PAIR_WORD(child->f44, child->f46, PS1_A(rec));
+        child->f38.y = rec->f38.y - 0x50;
         func_8002F9C4((u8 *)child, &child->f03);
         rec->f03 = 1;
         func_8002F9C4((u8 *)rec, &rec->f03);
-        *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout: word over pos.z and pos.w, the matrix start */
+        STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0); /* the matrix start: m[0][0] = 0x1000, m[0][1] = 0 */
         rec->f1C = 0;
         rec->f20 = 0x1000;
         rec->f24 = 0;

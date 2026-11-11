@@ -769,7 +769,7 @@ void func_801010FC(StgRec *rec) {
         }
         break;
     }
-    if ((s8) rec->pad115[0x36] != -1) {
+    if (rec->f14B != -1) {
         if ((s8) rec->f0F == 0) {
             brightened = rec->f0E + 1;
             rec->f0E = brightened;

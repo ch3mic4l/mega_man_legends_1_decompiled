@@ -50,6 +50,9 @@ void pc_snd_reset(void);
 
 /* S6 calls once per nominal 60 Hz sound tick, after the game vsync callback. No SDL clock dependence. */
 void pc_snd_seq_tick(void);
+/* D9 S18: write the key ons/offs the last tick dispatched, as the next tick's start would (pc_snd_seq_in_tick reads 1 meanwhile);
+ * for a caller that stops ticking a sequence, the census (sndtest.c) */
+void pc_snd_seq_flush(void);
 /* the sound ticks since pc_snd_seq_reset, and 1 while pc_snd_seq_tick runs (its queued key flush included), else 0 */
 u32 pc_snd_seq_now(void);
 int pc_snd_seq_in_tick(void);
@@ -65,14 +68,17 @@ int pc_snd_seq_open(s32 acc);
 int pc_snd_seq_playing(s32 acc, s32 seq);
 
 /* libspu.c's library state (D9 S8): the 24-bit key shadow SpuGetKeyStatus answers from, and the key offs SsUtKeyOffV queued.
- * reset clears both (pc_snd_reset calls it); key_off clears the shadow bits now and queues the SPU key off; flush writes the queued
- * key offs (pc_snd_seq_tick calls it first); key_shadow reads the shadow, for the tests. */
+ * reset clears both (pc_snd_reset calls it); key_off queues the SPU key off (the shadow changes when it is written, D9 S19); flush
+ * writes the queued keys (pc_snd_seq_tick calls it first); key_shadow reads the shadow, for the tests. */
 void pc_snd_spu_reset(void);
 void pc_snd_spu_key_off(u32 mask);
 void pc_snd_spu_flush(void);
-/* D9 S11: SsUtKeyOnV's queued key on (the shadow bits now, the SPU key on at the next flush; it and key_off cancel each other's queued
- * request for a voice), and the voices with a request still queued (the sequencer allocates none of them). */
+/* D9 S11: SsUtKeyOnV's queued key on (written at the next flush; it and key_off cancel each other's queued request for a voice), and
+ * the voices with a request still queued (the sequencer allocates none of them). */
 void pc_snd_spu_key_on(u32 mask);
+/* D9 S19: write the key registers (off, then on) and update the key shadow SpuGetKeyStatus reads, as the library's own key writes
+ * do (pc_snd_spu_flush, SpuSetKey, the sequencer's key flush). */
+void pc_snd_spu_write_keys(u32 off, u32 on);
 u32 pc_snd_spu_pending(void);
 u32 pc_snd_spu_key_shadow(void);
 

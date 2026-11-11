@@ -63,29 +63,28 @@ extern s32 D_800C4C58;
 #ifdef NON_MATCHING
 void func_8010702C(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    StgTabRec *t;
+    StgInit *t;
     u8 a;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    obj->fAD = *(u8 *)&obj->fAC; /* fAC is s8 in StgRec; the original loads it unsigned */
-    t = (StgTabRec *)((u8 *)obj + 0x4E0) /* PS1-layout */;
+    obj->fAD = obj->fAC;
+    t = (StgInit *)obj->f4E0;
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, 0);
         obj->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
+        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is stored again next, as in the original */
         obj->f15E = 0x4210;
         obj->fAC = 6;
         obj->fAD = 0xFF;
         obj->f78 = 0;
         t->f02 = 0x37;
         t->f00 = 0;
-        func_801072E0(obj, (StgInitA *)t, 0);
-        func_80107308(obj, (StgInitB *)t, 0);
+        func_801072E0(obj, t, 0);
+        func_80107308(obj, t, 0);
         obj->f08 += 1;
         /* fall through */
     case 1:
@@ -113,25 +112,25 @@ void func_8010702C(ObjHdr *h) {
     *(u16 *)t += 1; /* PS1-layout: a bare halfword store; a struct-field store lets cc1 hoist the D_800C4C58 load above it */
     switch (D_800C4C58) { /* the arms with identical bodies (0x1E, 0x37, 0x91) are kept apart: merged, cc1 compiles them to one shared block */
     case 0x1E:
-        func_80107308(obj, (StgInitB *)t, 1);
+        func_80107308(obj, t, 1);
         break;
     case 0x37:
-        func_80107308(obj, (StgInitB *)t, 1);
+        func_80107308(obj, t, 1);
         break;
     case 0x87:
-        func_801072E0(obj, (StgInitA *)t, 1);
-        func_80107308(obj, (StgInitB *)t, 0);
+        func_801072E0(obj, t, 1);
+        func_80107308(obj, t, 0);
         break;
     case 0x91:
-        func_80107308(obj, (StgInitB *)t, 1);
+        func_80107308(obj, t, 1);
         break;
     case 0xAF:
     case 0x2D:
-        func_80107308(obj, (StgInitB *)t, 0);
+        func_80107308(obj, t, 0);
         break;
     }
     func_80107330((u8 *)obj, t);
-    a = *(u8 *)&obj->fAC;
+    a = obj->fAC;
     if (a != obj->fAD) {
         func_800322A8((u8 *)obj, a, t->f02);
         return;
@@ -377,59 +376,50 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_8010787C);
 
 void func_80107AA4(StgRec *unused, StgTabRec *t, s32 arg2);
 
-/* Init: f158 = 0x02000200, word at f15C = 0x42100200, f00 |= 2, func_8002F9C4(rec, 0), func_800322A8(rec, 1, 0), func_80107AA4(rec, rec + 0x4E0, 6), f0D = 0, f09++. */
-#ifdef NON_MATCHING
+/* Init step of a stage object (kind not known): the scale words and colour 0x4210, mask 0x02 of f00, func_8002F9C4, animation 1,
+ * then the table record at +0x4E0 set up by func_80107AA4 with 6; clears f0D and advances f09. */
 void func_801078F0(StgRec *obj) {
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f00 |= 0x2;
     func_8002F9C4((u8 *)obj, 0);
     func_800322A8((u8 *)obj, 1, 0);
-    func_80107AA4(obj, (StgTabRec *)((u8 *)obj + 0x4E0) /* PS1-layout */, 6);
+    func_80107AA4(obj, (StgTabRec *)obj->f4E0, 6);
     obj->f0D = 0;
     obj->f09 += 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_801078F0);
-#endif
 
-/* By the scene counter D_800C4C58: selects script 0..5 of the StgTabRec cursor at +0x4E0 (func_80107AA4); at 0x1E it also starts
- * animation 2, and at 0x78 it starts animation 3 alone.
- * FUNCTIONAL: this C matches, but the asm has one handler jal (the six argument paths merge on it), so the 2+ calls ruling does not
- * cover the early pointer until the user rules on merged call sites (docs/hard-m7-ptrpass3.md); the PS1 build is INCLUDE_ASM. */
-#ifdef NON_MATCHING
-void func_80107970(StgRec *r) {
-    StgTabRec *cursor = (StgTabRec *)r->f4E0;
+/* By the scene counter D_800C4C58, starts script 0..5 of the StgTabRec cursor at +0x4E0 (func_80107AA4) and animation 2 (at 0x1E) or
+ * 3 (at 0x78, alone) with func_800322A8. What the object is is not known. The cursor goes unchanged to six C calls, which the asm
+ * merges onto one jal ("two calls" counts C calls, user 2026-11-10). */
+void func_80107970(StgRec *obj) {
+    StgTabRec *cursor = (StgTabRec *)obj->f4E0;
 
     switch (D_800C4C58) {
     case 0x1E:
-        func_800322A8((u8 *)r, 2, 0);
-        func_80107AA4(r, cursor, 0);
+        func_800322A8((u8 *)obj, 2, 0);
+        func_80107AA4(obj, cursor, 0);
         break;
     case 0x2D:
-        func_80107AA4(r, cursor, 1);
+        func_80107AA4(obj, cursor, 1);
         break;
     case 0x5F:
-        func_80107AA4(r, cursor, 2);
+        func_80107AA4(obj, cursor, 2);
         break;
     case 0x64:
-        func_80107AA4(r, cursor, 3);
+        func_80107AA4(obj, cursor, 3);
         break;
     case 0x78:
-        func_800322A8((u8 *)r, 3, 0);
+        func_800322A8((u8 *)obj, 3, 0);
         break;
     case 0x8C:
-        func_80107AA4(r, cursor, 4);
+        func_80107AA4(obj, cursor, 4);
         break;
     case 0xBE:
-        func_80107AA4(r, cursor, 5);
+        func_80107AA4(obj, cursor, 5);
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80107970);
-#endif
 
 extern u32 D_8011B700[];
 extern u32 D_8011B71C[];
@@ -491,76 +481,70 @@ void func_80107ED0(void *arg0, StgInitB *arg1, s32 arg2);
 void func_80107EF8(u8 *rec, void *cur);
 extern u8 D_800C4C51;
 
-/* State handler. Copies pos, fix, rot to pos2, fix2, rot2 and fAC to fAD (unsigned), then switches on f08 with t = rec + 0x4E0.
- * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 1, f78 = 0, fAD = 0xFF, t f02 = 0, func_80107EA8(rec, t, 0), func_80107ED0(rec, t, 0), f08++.
- * 1: fAD = 0xFF; if D_800C4C51 == 3 and D_800C4C58 == 0xA: func_80107EA8(rec, t, 2), f08++.
- * 2: by D_800C4C58: 0x1E, 0x46: func_80107ED0(rec, t, 2); 0x32: func_80107EA8(rec, t, 2); 0x8C: func_80107EA8(rec, t, 2) and then as 0x3C: func_80107ED0(rec, t, 1).
- * Then func_80107EF8(rec, t). If fAC differs from fAD, func_800322A8(rec, fAC, t f02); else func_80032488(rec). */
-#ifdef NON_MATCHING
-void func_80107C38(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
-    StgTabRec *t;
-    u8 a;
+/* State handler of an st17 scripted actor: saves pos/fix/rot to pos2/fix2/rot2, then steps f08. Step 0 sets the record up and starts
+ * both script cursors of the StgInit record at +0x4E0 (func_80107EA8 / func_80107ED0); steps 1 and 2 pick new scripts from the
+ * scene bytes D_800C4C51 / D_800C4C58. Every call then steps the cursor record (func_80107EF8) and calls func_800322A8
+ * (animation fAC) when fAC differs from fAD, else func_80032488. */
+void func_80107C38(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    StgInit *cursor;
+    u8 anim; /* NEEDED (formlint): u32 or s32 gives 1 differing line */
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    obj->fAD = *(u8 *)&obj->fAC; /* fAC is s8 in StgRec; the original loads it unsigned */
-    t = (StgTabRec *)((u8 *)obj + 0x4E0) /* PS1-layout */;
+    obj->fAD = obj->fAC;
+    cursor = (StgInit *)obj->f4E0;
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, 0);
         obj->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
+        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is stored again next, as in the original */
         obj->f15E = 0x4210;
         obj->fAC = 1;
         obj->f78 = 0;
         obj->fAD = 0xFF;
-        t->f02 = 0;
-        func_80107EA8(obj, (StgInitA *)t, 0);
-        func_80107ED0(obj, (StgInitB *)t, 0);
+        cursor->f02 = 0;
+        func_80107EA8(obj, cursor, 0);
+        func_80107ED0(obj, cursor, 0);
         obj->f08 += 1;
         break;
     case 1:
         obj->fAD = 0xFF;
         if (D_800C4C51 == 3 && D_800C4C58 == 0xA) {
-            func_80107EA8(obj, (StgInitA *)t, 2);
+            func_80107EA8(obj, cursor, 2);
             obj->f08 += 1;
         }
         break;
     case 2:
         switch (D_800C4C58) { /* 0x1E and 0x46 have identical bodies, kept apart as in the original layout */
         case 0x1E:
-            func_80107ED0(obj, (StgInitB *)t, 2);
+            func_80107ED0(obj, cursor, 2);
             break;
         case 0x32:
-            func_80107EA8(obj, (StgInitA *)t, 2);
+            func_80107EA8(obj, cursor, 2);
             break;
         case 0x46:
-            func_80107ED0(obj, (StgInitB *)t, 2);
+            func_80107ED0(obj, cursor, 2);
             break;
         case 0x8C:
-            func_80107EA8(obj, (StgInitA *)t, 2);
+            func_80107EA8(obj, cursor, 2);
             /* fall through */
         case 0x3C:
-            func_80107ED0(obj, (StgInitB *)t, 1);
+            func_80107ED0(obj, cursor, 1);
             break;
         }
         break;
     }
-    func_80107EF8((u8 *)obj, t);
-    a = *(u8 *)&obj->fAC;
-    if (a != obj->fAD) {
-        func_800322A8((u8 *)obj, a, t->f02);
+    func_80107EF8((u8 *)obj, cursor);
+    anim = obj->fAC;
+    if (anim != obj->fAD) {
+        func_800322A8((u8 *)obj, anim, cursor->f02);
         return;
     }
     func_80032488(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80107C38);
-#endif
 
 extern u32 D_8011B774[];
 /* Resets the first script cursor of cursor: fE = fC = 0, fD = -1, f04 = D_8011B774[script_index]. */
@@ -639,51 +623,50 @@ void func_8010837C(u8 *rec, void *cur);
 #ifdef NON_MATCHING
 void func_80108040(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    StgTabRec *t;
-    u8 *sc;
+    StgInit *t;
+    SceneRec *scene;
     u8 a;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    sc = D_800C4C48;
-    obj->fAD = *(u8 *)&obj->fAC; /* fAC is s8 in StgRec; the original loads it unsigned */
-    t = (StgTabRec *)((u8 *)obj + 0x4E0) /* PS1-layout */;
+    scene = (SceneRec *)D_800C4C48; /* FUNCTIONAL: the asm keeps this address in a saved register for f09 and f10 (refused 2026-11-09, st19 func_80113548) */
+    obj->fAD = obj->fAC;
+    t = (StgInit *)obj->f4E0;
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, 0);
         obj->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
+        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is stored again next, as in the original */
         obj->f15E = 0x4210;
         obj->fAC = 1;
         obj->f78 = 0;
         obj->fAD = 0xFF;
         t->f02 = 0;
-        func_8010832C(obj, (StgInitA *)t, 1);
-        func_80108354(obj, (StgInitB *)t, 0);
+        func_8010832C(obj, t, 1);
+        func_80108354(obj, t, 0);
         obj->f08 += 1;
         break;
     case 1:
         obj->fAD = 0xFF;
         if (D_800C4C51 == 3) {
             if (D_800C4C58 == 0x37) {
-                func_8010832C(obj, (StgInitA *)t, 3);
+                func_8010832C(obj, t, 3);
             } else if (D_800C4C58 == 0x41) {
-                func_80108354(obj, (StgInitB *)t, 2);
+                func_80108354(obj, t, 2);
                 obj->f08 += 1;
             }
         }
         break;
     case 2:
         if (D_800C4C51 == 3 && D_800C4C58 == 0x73) {
-            func_80108354(obj, (StgInitB *)t, 0);
-        } else if (sc[9] == 4) {
-            if (*(u32 *)(sc + 0x10) == 1) { /* PS1-layout */
+            func_80108354(obj, t, 0);
+        } else if (scene->f09 == 4) {
+            if (scene->f10 == 1) {
                 obj->fAC = 2;
-                func_8010832C(obj, (StgInitA *)t, 1);
-                func_80108354(obj, (StgInitB *)t, 1);
+                func_8010832C(obj, t, 1);
+                func_80108354(obj, t, 1);
                 obj->f08 += 1;
             }
         }
@@ -692,20 +675,20 @@ void func_80108040(ObjHdr *h) {
         switch (D_800C4C58) {
         case 0x28:
         case 0xA:
-            func_80108354(obj, (StgInitB *)t, 3);
+            func_80108354(obj, t, 3);
             break;
         case 0x4B:
         case 0x1E:
-            func_80108354(obj, (StgInitB *)t, 1);
+            func_80108354(obj, t, 1);
             break;
         case 0x5A:
-            func_8010832C(obj, (StgInitA *)t, 3);
+            func_8010832C(obj, t, 3);
             break;
         }
         break;
     }
     func_8010837C((u8 *)obj, t);
-    a = *(u8 *)&obj->fAC;
+    a = obj->fAC;
     if (a != obj->fAD) {
         func_800322A8((u8 *)obj, a, t->f02);
         return;
@@ -903,59 +886,52 @@ set_second:
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108668);
 #endif
 
-/* State handler. Copies pos, fix, rot to pos2, fix2, rot2, then switches on f08. 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, f78, f44, f46, f48, f0C, f0D = 0, func_800322A8(rec, 1, 0), f08++. 1: nothing. 2: func_80032488(rec). */
-#ifdef NON_MATCHING
-void func_80108864(ObjHdr *h) {
-    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
-    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
-    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    switch (((StgRec *)h)->f08) {
+/* State handler of a stage object (kind not known): copies pos/fix/rot to their previous-frame copies, then by mode f08: 0 sets
+ * mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, clears the work fields, starts animation 1 and advances f08;
+ * 1 waits; 2 plays the animation (func_80032488). */
+void func_80108864(ObjHdr *hdr) {
+    ((StgMove *)hdr)->pos2 = ((StgMove *)hdr)->pos;
+    ((StgMove *)hdr)->fix2 = ((StgMove *)hdr)->fix;
+    ((StgMove *)hdr)->rot2 = ((StgMove *)hdr)->rot;
+    switch (((StgRec *)hdr)->f08) {
     case 0:
-        ((StgRec *)h)->f00 |= 2;
-        func_8002F9C4((u8 *)h, 0);
-        ((StgRec *)h)->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)h + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
-        ((StgRec *)h)->f15E = 0x4210;
-        ((StgRec *)h)->f78 = 0;
-        ((StgRec *)h)->f44 = 0;
-        ((StgRec *)h)->f46 = 0;
-        ((StgRec *)h)->f48 = 0;
-        ((StgRec *)h)->f0C = 0;
-        ((StgRec *)h)->f0D = 0;
-        func_800322A8((u8 *)h, 1, 0);
-        ((StgRec *)h)->f08 += 1;
+        ((StgRec *)hdr)->f00 |= 2;
+        func_8002F9C4((u8 *)hdr, 0);
+        ((StgRec *)hdr)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)hdr, 0x200, 0);
+        ((StgRec *)hdr)->f15E = 0x4210;
+        ((StgRec *)hdr)->f78 = 0;
+        ((StgRec *)hdr)->f44 = 0;
+        ((StgRec *)hdr)->f46 = 0;
+        ((StgRec *)hdr)->f48 = 0;
+        ((StgRec *)hdr)->f0C = 0;
+        ((StgRec *)hdr)->f0D = 0;
+        func_800322A8((u8 *)hdr, 1, 0);
+        ((StgRec *)hdr)->f08 += 1;
         break;
     case 1:
         break;
     case 2:
-        func_80032488((StgRec *)h);
+        func_80032488((StgRec *)hdr);
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108864);
-#endif
 
-/* If f08 == 0: f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x02000200, word at f15C = 0x42100200, f78 = 0, func_800322A8(rec, 0, 0), f08++; else func_80032488(rec). */
-#ifdef NON_MATCHING
-void func_80108998(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        ((StgRec *)h)->f00 |= 0x2;
-        func_8002F9C4((u8 *)h, NULL);
-        ((StgRec *)h)->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)h + 0x15C) = 0x42100200; /* PS1-layout */
-        ((StgRec *)h)->f78 = 0;
-        func_800322A8((u8 *)h, 0, 0);
-        ((StgRec *)h)->f08 += 1;
+/* State handler of a stage object (kind not known): in mode 0 sets mask 0x02 of f00, func_8002F9C4, the scale words and colour
+ * 0x4210, clears f78, starts animation 0 and advances f08; in any other mode plays the animation (func_80032488). */
+void func_80108998(ObjHdr *hdr) {
+    if (((StgRec *)hdr)->f08 == 0) {
+        ((StgRec *)hdr)->f00 |= 0x2;
+        func_8002F9C4((u8 *)hdr, NULL);
+        ((StgRec *)hdr)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)hdr, 0x200, 0x4210);
+        ((StgRec *)hdr)->f78 = 0;
+        func_800322A8((u8 *)hdr, 0, 0);
+        ((StgRec *)hdr)->f08 += 1;
     } else {
-        func_80032488((StgRec *)h);
+        func_80032488((StgRec *)hdr);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108998);
-#endif
 
 typedef void StgFnArgs(StgRec *, void *, void *);
 extern u32 D_8011B844[];
@@ -993,25 +969,24 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108A28);
 void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2);
 
-/* Init: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 9, f78 = 0, fAD = 0xFF, the first two halfwords of blk = 0, func_8010919C(rec, blk, 6), func_801091C4(rec, blk, 9), f09 = 0, f08++. */
-#ifdef NON_MATCHING
-void func_80108B28(StgRec *rec, void *unused, void *blk) {
+/* An init step of an st17 scripted actor: marks the record live, looks its entry up (func_8002F9C4), sets scale and colour,
+ * animation 9, clears the first two halfwords of the StgInit cursor record it is given and starts its two scripts
+ * (func_8010919C index 6, func_801091C4 index 9), then moves to step 1 (f08++, f09 = 0). */
+void func_80108B28(StgRec *rec, void *unused, void *cursor_arg) {
+    StgInit *cursor = cursor_arg;
+
     rec->f00 |= 0x2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is stored again next, as in the original */
     rec->f15E = 0x4210;
     rec->fAC = 9;
     rec->f78 = 0;
     rec->fAD = 0xFF;
-    *(u16 *)blk = 0;
-    *(u16 *)((u8 *)blk + 2) = 0; /* PS1-layout */
-    func_8010919C(rec, (StgInitA *)blk, 6);
-    func_801091C4(rec, (StgInitB *)blk, 9);
+    cursor->f00 = 0;
+    cursor->f02 = 0;
+    func_8010919C(rec, cursor, 6);
+    func_801091C4(rec, cursor, 9);
     rec->f09 = 0;
     rec->f08 += 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108B28);
-#endif

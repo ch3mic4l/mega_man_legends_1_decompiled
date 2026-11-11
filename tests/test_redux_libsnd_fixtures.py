@@ -500,3 +500,84 @@ def test_parse_tone():
             rf.parse_tone(bad)
     with pytest.raises(rf.SetupError, match="--tone needs --alloc"):
         rf.build_plan(0x80100000, tone=[{"prog": 1, "center": 60, "fine": 0}])
+
+
+# --- D9 R2 (tools/pc/libsnd_r2.py) -----------------------------------------------------------------------------------------
+
+def r2_symbols(skip=()):
+    return symbols() + [(n, 0x80074000 + 0x40 * i, 0x20, "func") for i, n in enumerate(rf.libsnd_r2.FUNCTIONS) if n not in skip]
+
+
+def test_r2_plan_is_the_batch_on_the_alloc_vab_with_its_own_slot_layout():
+    plan = rf.build_plan(rf.resolve(r2_symbols()), r2=[])
+    names = [f["name"] for f in plan["fixtures"]]
+    assert names[0] == "r2_ks" and names[-1] == "r2_vol" and len(names) == len(set(names)) == 21
+    assert plan["drops"] == [] and plan["vab_shape"] == rf.ALLOC_VAB and plan["dump"] == [1, 2]
+    assert plan["stub_offset"] == rf.R2_STUB_OFFSET and plan["seq_addr"] == rf.DEFAULT_SCRATCH + rf.R2_SEQ_OFFSET
+    assert plan["seq_room"] == rf.REGION - rf.R2_SEQ_OFFSET and plan["offsets"] == {"program": [], "note": []}
+    assert 16 * (len(plan["slot_fns"]) + 1) <= plan["stub_offset"]
+    for f in plan["fixtures"]:
+        assert len(f.get("seq_hex", "")) // 2 <= plan["seq_room"], f["name"]
+        assert all(p["width"] in (1, 2) and p["area"] in ("tone", "prog", "bank") for p in f["pokes"]), f["name"]
+    text = rf.lua_plan(plan)
+    assert "stub_offset = 272" in text and "dump = {1, 2}" in text
+
+
+def test_r2_plan_drops_a_fixture_whose_function_is_not_linked_and_names_only_known_fixtures():
+    plan = rf.build_plan(rf.resolve(r2_symbols(skip=("SsSetMono",))), r2=[])
+    assert ("r2_mono", "not_linked_SsSetMono") in plan["drops"] and "r2_mono" not in [f["name"] for f in plan["fixtures"]]
+    assert [f["name"] for f in rf.build_plan(rf.resolve(r2_symbols()), r2=["r2_vol", "r2_ks"])["fixtures"]] == ["r2_ks", "r2_vol"]
+    with pytest.raises(rf.SetupError, match="unknown R2 fixture"):
+        rf.build_plan(rf.resolve(r2_symbols()), r2=["r2_nope"])
+    with pytest.raises(rf.SetupError, match="--r2 runs alone"):
+        rf.build_plan(rf.resolve(r2_symbols()), r2=[], alloc=[(0, 0, 60)])
+
+
+def test_r2_fixture_seqs_hold_their_events_in_vblanks():
+    fx = {f["name"]: f for f in rf.libsnd_r2.fixtures()}
+    seq = rf.seq_build.parse(bytes.fromhex(fx["r2_bend"]["seq_hex"]))
+    bends = [e for e in seq.events if e.kind == "bend"]
+    assert bends[0].a == 0x0000 and bends[-1].a == 0x2000 and len(bends) == 14
+    assert fx["r2_hold"]["steps"][0] == {"at": 0, "fn": "SsUtKeyOnV", "args": [0, "vab", 1, 0, 60, 0, 127, 127]}
+    assert [s["at"] for s in fx["r2_vol"]["steps"]] == sorted(s["at"] for s in fx["r2_vol"]["steps"])
+
+
+R2LOG = """\
+fixture 1 probe-only
+env sp=0x801ffe00 region=0x800d8400 zero=1
+vab id=0 head=0x8014b000 prog=0 tones=16 min=60 max=60 note=60
+vabbank mvol=100 pan=64
+vabprog p=1 tones=16 vol=127 pan=64
+vabtone p=1 t=0 pri=0 mode=0 vol=16 pan=64 center=78 fine=57 min=60 max=60 pbmin=0 pbmax=0 adsr1=0x80ff adsr2=0x1fc0
+poke slots addr=0x800d8400 n=256 fns=16
+start r2_x frame=2317
+poke field addr=0x8014b822 n=1 fx=r2_x area=tone prog=1 tone=0 off=2 old=16 new=127
+fx call r2_x SsUtKeyOnV t=0 tk=0 a0=0 a1=0 a2=1 a3=0 a4=60 a5=0 a6=127 a7=127
+fx ret r2_x SsUtKeyOnV t=0 v0=0x0 s=0
+fx call r2_x SsSetMVol t=0 tk=0 a0=64 a1=127
+fx reg r2_x t=0 tk=0 addr=0x1f801d80 old=0x3fff new=0x2040 by=SsSetMVol
+fx ret r2_x SsSetMVol t=0 v0=0x0 s=0
+fx reg r2_x t=1 tk=16 addr=0x1f801c00 old=? new=0x0659 by=-
+fx voice r2_x t=1 tk=16 v=0 vl=0x659 vr=0x659 pitch=0x5cd addr=0x13d4 adsr1=? adsr2=?
+fx key r2_x on 0x000001 t=1 frame=2318 main=0
+restore field fx=r2_x n=1
+fx end r2_x t=4
+region foreign_writes=0 seq_intact=1 slots_intact=1
+done errors=0 fixtures=1 calls=2
+"""
+
+
+def test_r2_log_lines_parse_summarize_and_print():
+    log = rf.parse_fixture_log(R2LOG)
+    assert [d["what"] for d in log["vabdump"]] == ["vabbank", "vabprog", "vabtone"]
+    assert log["vabdump"][2]["center"] == 78 and log["vabdump"][2]["adsr2"] == 0x1FC0
+    f = log["fixtures"]["r2_x"]
+    assert f["regs"][0] == {"t": 0, "tk": 0, "addr": 0x1F801D80, "old": 0x3FFF, "new": 0x2040, "by": "SsSetMVol"}
+    assert f["regs"][1]["old"] is None and f["voices"][0]["adsr1"] is None and f["voices"][0]["pitch"] == 0x5CD
+    s = rf.summarize(f)
+    assert s["calls"][0] == ["SsUtKeyOnV", 0, 0, 0, 1, 0, 60, 0, 127, 127]
+    assert s["regs"][0] == [0, 0, "0x1f801d80", "0x3fff", "0x2040", "SsSetMVol"]
+    assert s["voices"] == [[1, 16, 0, "0x659", "0x659", "0x5cd", "0x13d4", None, None]]
+    text = rf.figures(log, {"r2_x": s})
+    assert "vabtone p=1 t=0 pri=0" in text and "voice: t=1 tk=16 v0 vl=0x659" in text
+    assert "reg: t=0 tk=0 0x1f801d80 0x3fff->0x2040 by=SsSetMVol" in text

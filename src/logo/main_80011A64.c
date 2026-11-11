@@ -255,7 +255,6 @@ void Logo_fade_draw(u8 val) {
 /* Scene 0, the logo fade: Logo_scene_step is its step. Step 0 raises the grey level Logo_fade_level by 4 a frame to 0x80, step 1 holds it 100 frames
  * (Logo_fade_hold), step 2 lowers it by 4 a frame to below 0; each frame draws the logo at that level (Logo_fade_draw). After the fade the scene
  * number Logo_scene moves on. */
-#ifdef NON_MATCHING
 void Logo_scene_fade(void) {
     switch (Logo_scene_step) {
     case 0:
@@ -269,11 +268,9 @@ void Logo_scene_fade(void) {
     case 1:
         Logo_fade_hold += 1;
         if (Logo_fade_hold == 0x64) {
-            /* device: carry temp across a store, refused 2026-11-02 */
-            u8 next_step = Logo_scene_step + 1; /* u8: the original masks the step before the two stores (s32/u32: 328 B) */
             Logo_fade_level = 0x80;
             Logo_fade_hold = 0;
-            Logo_scene_step = next_step;
+            Logo_scene_step++;
         }
         Logo_fade_draw(0x80);
         break;
@@ -288,9 +285,6 @@ void Logo_scene_fade(void) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/logo/nonmatchings/main_80011A64", Logo_scene_fade);
-#endif
 
 /* Scene 1: sets the display up for width index 0 (320 wide) and waits until the command queue is empty, then moves to the next scene. */
 void Logo_scene_wait(void) {

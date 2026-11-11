@@ -1,0 +1,32 @@
+# D9 R5 (docs/sound-d9-plan.md, "Redux recordings wanted"): the long stage-music route, a press script
+# (tools/pc/pressscript.py) replayed by `pc_game --press-file` and `tools/pc/redux_libsnd.py --press-file`.
+# Every moment is a CD-request anchor (cd:N+K), the same game event on both sides.
+#
+# The title menu: cursor moves, a confirm and a cancel (no CD read while the menu or the Options screen is up).
+cd:9+400 START          # the title: the menu comes up (NEW GAME / CONTINUE / OPTION)
+cd:9+480 DOWN,4         # cursor to CONTINUE
+cd:9+540 DOWN,4         # cursor to OPTION
+cd:9+600 CROSS          # confirm: the Options screen
+cd:9+660 DOWN,4         # its cursor: Free Look
+cd:9+700 DOWN,4         # its cursor: Sound (no value changed: no LEFT/RIGHT)
+cd:9+760 TRIANGLE       # cancel: back to the menu, cursor on OPTION
+cd:9+820 UP,4           # cursor to CONTINUE
+cd:9+860 UP,4           # cursor to NEW GAME
+cd:9+920 START          # confirm: New Game
+cd:12+140 START         # as the game-over route's pass:4400 START; the stage score opens near cd:14+3
+#
+# The first stage, idle (the player is not attacked): about 190 s of m_op01b.sep sequence 0 (loop rewinds at 74.0 s, then every 51.2 s).
+cd:14+5700 START        # the pause screen (it reads the CD once: request 15)
+cd:15+300 START         # closed again
+#
+# The stage change: SELECT+START held past the game's 0x3D count (func_80016BF4) resets to the attract; func_8001B33C stops the score,
+# the banks reload. The chord's START also opens the pause screen first (request 16).
+cd:15+600 SELECT+START,120
+#
+# Back through the boot intro to the title (stage 1 at request 23; the title is up at request 27, as at request 9 after boot; without a
+# press the attract starts again at cd:27+943) and into the first stage again: the slot's SEP is closed and reopened (func_8001AC58),
+# the score plays again.
+cd:27+400 START         # the title: the menu (cursor on NEW GAME)
+cd:27+700 START         # New Game
+cd:30+140 START
+# the run ends about 60 s into the reopened score (redux_libsnd.py --until-pass; pc_game --frames)
