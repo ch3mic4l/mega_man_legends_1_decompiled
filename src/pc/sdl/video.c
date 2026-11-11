@@ -62,9 +62,28 @@ PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size) {
         free(v);
         return NULL;
     }
-    if (!SDL_CreateWindowAndRenderer("Mega Man Legends (PC port)", WINDOW_W * scale, WINDOW_H * scale, SDL_WINDOW_RESIZABLE, &v->window,
-                                     &v->renderer)) {
+    /* Reinitialise video after a failed backend: X11 may otherwise retain its GLX selection. */
+    for (int attempt = 0; attempt < 3; attempt++) {
+        if (attempt) {
+            SDL_DestroyRenderer(v->renderer);
+            SDL_DestroyWindow(v->window);
+            v->renderer = NULL;
+            v->window = NULL;
+            SDL_QuitSubSystem(SDL_INIT_VIDEO);
+            SDL_SetHintWithPriority(SDL_HINT_VIDEO_FORCE_EGL, "1", SDL_HINT_OVERRIDE);
+            if (attempt == 2) SDL_SetHintWithPriority(SDL_HINT_RENDER_DRIVER, "software", SDL_HINT_OVERRIDE);
+            if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) continue;
+        }
+        if (SDL_CreateWindowAndRenderer("Mega Man Legends (PC port)", WINDOW_W * scale, WINDOW_H * scale,
+                                       SDL_WINDOW_RESIZABLE, &v->window, &v->renderer)) {
+            fprintf(stderr, "pc_game: video=%s renderer=%s startup=%s\n", SDL_GetCurrentVideoDriver(),
+                    SDL_GetRendererName(v->renderer), attempt == 0 ? "default" : attempt == 1 ? "EGL" : "software/EGL");
+            break;
+        }
+    }
+    if (!v->renderer) {
         set_err(err, err_size, "cannot create the window: %s", SDL_GetError());
+        SDL_DestroyWindow(v->window);
         SDL_Quit();
         free(v);
         return NULL;
