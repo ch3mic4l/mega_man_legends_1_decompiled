@@ -845,7 +845,7 @@ void functest_func_80012A5C(void);
 void functest_func_8001246C(void);
 void functest_func_80018534(void);
 void functest_func_80011C90(void);
-void functest_func_80011DA8(void);
+void functest_logo_func_80011DA8(void);
 
 void functest_st0e_Stg_actor_reaction_begin(void);
 
