@@ -204,7 +204,10 @@ At pass 5500 the Game_work timer at `+0x0C` is PC 10419, Redux 10422.
 
 For completeness, the first raw message-window bytes differ during boot at
 **133**, each window's `+0xC2` byte PC 0 versus Redux 255; these bytes are not
-interpreted as message progress. The first raw Scene_work difference is
+interpreted as message progress. Actor activation first differs at **210**,
+`0x8009F108 +0`, PC 0 versus Redux 3; the first position difference in slots
+live on both sides is **214**, `0x8009F108 +0x14`, PC 860 versus Redux 859.
+CPB+NOSEEK removes these early actor differences too. The first raw Scene_work difference is
 **202**, `+0` PC 0 versus Redux 1, and state `+4` 0 versus 1. The first
 window-0 flags/count/draw/parse difference is the earlier menu at **4226**:
 flags PC 0 versus Redux `0xA6000000`, count 0 versus 1, draw/parse 0 versus
