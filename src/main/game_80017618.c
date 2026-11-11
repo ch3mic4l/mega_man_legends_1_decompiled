@@ -2739,6 +2739,7 @@ void func_8001BB4C(void) {
                         do {
                             *dst++ = *src++;
                             w[0] -= 1;
+                            PC_HOOK(cpu_copy_byte);
                         } while (w[0] != 0);
                     }
                 }
@@ -2812,6 +2813,7 @@ void func_8001BB4C(void) {
                             do {
                                 *dst++ = *src++;
                                 w[0] -= 1;
+                                PC_HOOK(cpu_copy_byte);
                             } while (w[0] != 0);
                         }
                     }
@@ -2833,6 +2835,7 @@ void func_8001BB4C(void) {
                             do {
                                 *dst++ = *src++;
                                 w[0] -= 1;
+                                PC_HOOK(cpu_copy_byte);
                             } while (w[0] != 0);
                         }
                     }

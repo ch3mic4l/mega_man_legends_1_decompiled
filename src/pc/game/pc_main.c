@@ -142,6 +142,7 @@
 #include "r4.h"
 
 #include "cd_drive.h"
+#include "cpu_time.h"
 #include "cd_exe.h"
 #include "frontend.h"
 #include "fntwins.h"
@@ -215,7 +216,7 @@ static int usage(const char *why) {
                     "                [--save-pos X,Y,Z,ANG ...] (with --save-at: the saved player point and angle)\n"
                     "                [--save-car STAGE,AREA ...] (with --save-at: where the saved support car is parked)\n"
                     "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...] [--save-entry N ...]] [--state-at MOMENT STATE SUB]\n"
-                    "                [--support-at MOMENT] [--audio-wav FILE] [--no-audio] [--spu-snaps LIST DIR]\n");
+                    "                [--support-at MOMENT] [--audio-wav FILE] [--no-audio] [--spu-snaps LIST DIR] [--cd-timing off|cpu]\n");
     return 2;
 }
 
@@ -699,6 +700,23 @@ int main(int argc, char **argv) {
             audio_wav = argv[++i];
         } else if (strcmp(argv[i], "--no-audio") == 0) {
             no_audio = 1;
+        } else if (strcmp(argv[i], "--cd-timing") == 0 && i + 1 < argc) {
+            /* m7-cdlag3: the CPU-time model (src/pc/runtime/cpu_time.h) and Redux's CD status, off by default (user decision open) */
+            const char *mode = argv[++i];
+            int cpu;
+
+            if (strcmp(mode, "cpu") == 0) {
+                cpu = 1;
+            } else if (strcmp(mode, "off") == 0) {
+                cpu = 0;
+            } else {
+                return usage("--cd-timing is not off or cpu");
+            }
+            pc_cpu_time_enable(cpu);
+            pc_cd_set_seek_bit(!cpu);
+            if (cpu) {
+                printf("pc_game: cd timing: cpu (CPU-time charges on, no Seek bit; m7-cdlag3, off by default)\n");
+            }
         } else if (strcmp(argv[i], "--audio-latency") == 0 && i + 1 < argc) {
             /* D9 S17: the device side's trough target in ms (audio.h) */
             const char *t = argv[++i];
