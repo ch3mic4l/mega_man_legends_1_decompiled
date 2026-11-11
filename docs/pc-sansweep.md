@@ -93,3 +93,133 @@ build/pc-san/pc_game --cue disks/us/MML.cue --exe-sha1 <exe sha1> --card1 <card>
 - To get UBSan recovering, set `SAN_LINK_FLAGS` in `tools/pc/configure_pc.py` to `-fsanitize-recover=undefined`, in a scratch copy
   only.
 - The cards come from decomp's lowcur1 card list (`docs/pc-stagecards.md`).
+
+## With play (m7-sanplay1)
+
+Task m7-sanplay1 r1 (lane swfix, 2026-11-11). The same 145 starts, now with **seeded random play** after the Continue: two seeds per
+start, 290 runs, each 20,000 passes of random input (passes 5,400 to 25,399; every start is in play by pass 5,250) under ASan+UBSan.
+
+**Summary.** 271 runs reach the frame bound. The 290 runs give 16 distinct reports, from 6 causes. Two causes are fixed here, byte-identically:
+- R16: a NULL second spawn, in st17 and its st0b/st05 twins.
+- R4-R13: a UBSan object-size finding in st1a.
+
+Three causes (R1, R2/R3, R15) are already fixed on master. This branch is 127 master commits behind `1a73671ce`, which sansweep1 ran.
+One cause (R14) is left as a proposed task. The other stops are K1 and K2 again. No LeakSanitizer report, no hang, no assert.
+
+### Method
+
+- **Program.** `pc_game` from the sanitizer tree of swfix `183c4ea0e`, built on the farm (`pc_farm_build.py --cpus 8`, gcc 13.3), with
+  UBSan recovering (`-fsanitize-recover=undefined`, scratch copy only), as in the first sweep. Options as above, `--jev-step 100`.
+- **Input.** The six Continue presses, then a press script per run from a small seeded generator (button timings only; Python
+  `random.Random(seed)`, seed `1000 * s + n` for seed s = 1, 2 and start number n = 1..145 in the list's order). Four overlapping tracks:
+  - d-pad moves (UP mostly, diagonals, DOWN, LEFT/RIGHT sidesteps) held 10-120 passes;
+  - L1/R1 turns;
+  - fire (SQUARE), lock-on fire (R2+SQUARE held 20-120), jump (CROSS), CIRCLE, TRIANGLE, L2/R2;
+  - START or SELECT every 1,200-3,000 passes, with 2-8 menu presses and a closing press.
+
+  About 1,100 presses per run. `walkgen.py` and the Jev/doorroute walkers need a live loop or other legs. A plain press script runs
+  in one farm job.
+- **Where it ran.** One 8-core farm job, 8 runs at a time: 290 runs in 38 min 25 s.
+- **What the play reached.** In 259 runs the game entered state 4 (the sub-screen or menu). In 68 runs the stage changed (a door or an
+  area exit). In 56 runs health reached 0.
+
+### Results (per stage, both seeds)
+
+"Bound" is the run reaching pass 25,400. A stop's pass is the last 100-pass state sample before it.
+
+| stage | areas | runs | bound | health 0 | sub-screen | stage changed | other ends |
+|---|---|---|---|---|---|---|---|
+| 0 | 3 | 6 | 6 | 3 | 6 | 0 | - |
+| 1 | 4 | 8 | 8 | 0 | 0 | 0 | - |
+| 2 | 4 | 8 | 4 | 0 | 0 | 0 | areas 2, 3 (both seeds): R15 at 5,000 (stage load, before input) |
+| 3 | 9 | 18 | 18 | 0 | 18 | 0 | - |
+| 4 | 6 | 12 | 12 | 0 | 12 | 0 | - |
+| 5 | 5 | 10 | 10 | 2 | 10 | 3 | - |
+| 6 | 6 | 12 | 10 | 2 | 10 | 4 | area 5: K1 at 6,200 / 7,400 |
+| 8 | 6 | 12 | 12 | 0 | 12 | 0 | - |
+| 9 | 9 | 18 | 18 | 6 | 18 | 6 | - |
+| 10 | 1 | 2 | 2 | 0 | 2 | 0 | - |
+| 11 | 8 | 16 | 16 | 0 | 16 | 2 | - |
+| 12 | 4 | 8 | 8 | 0 | 8 | 0 | - |
+| 13 | 3 | 6 | 6 | 0 | 6 | 2 | - |
+| 14 | 3 | 6 | 6 | 2 | 6 | 2 | - |
+| 15 | 4 | 8 | 8 | 0 | 8 | 2 | - |
+| 16 | 6 | 12 | 12 | 0 | 12 | 0 | - |
+| 17 | 1 | 2 | 2 | 0 | 2 | 0 | - |
+| 18 | 5 | 10 | 2 | 0 | 2 | 0 | areas 1-4 (both seeds): K2 at 5,000 |
+| 19 | 14 | 28 | 28 | 11 | 28 | 12 | - |
+| 20 | 5 | 10 | 10 | 7 | 10 | 7 | - |
+| 22 | 3 | 6 | 6 | 0 | 6 | 4 | - |
+| 23 | 4 | 8 | 6 | 0 | 6 | 0 | area 3 (both seeds): R1 at 5,600 |
+| 24 | 3 | 6 | 4 | 0 | 4 | 0 | area 0 (both seeds): R2 + R3 at 5,000 (stage load, before input) |
+| 25 | 4 | 8 | 8 | 0 | 8 | 0 | - |
+| 26 | 17 | 34 | 33 | 17 | 33 | 17 | area 13 seed 1: R14 at 6,800; area 2 seed 2: R4-R13 (UBSan, run went on to the bound) |
+| 28 | 2 | 4 | 4 | 0 | 4 | 1 | - |
+| 29 | 6 | 12 | 12 | 6 | 12 | 6 | - |
+
+### Distinct reports
+
+| id | kind | top frames | file:line (HEAD) | first |
+|---|---|---|---|---|
+| R1 | ASan SEGV, read at 0x1 | st17 `func_80117B08` ← `func_80116D94` ← `func_8001D990` | src/ovl/st17/text_8011552C.c:1532 | stage 23 area 3, 5,600 |
+| R2 | ASan SEGV, read at 0x2 | st18 `func_80100878` ← `func_801010FC` ← `func_80017094` | src/ovl/st18/text.c:389 | stage 24 area 0, 5,000 |
+| R3 | UBSan load of null pointer (s16) | same as R2 | src/ovl/st18/text.c:389 | stage 24 area 0, 5,000 |
+| R4-R13 | UBSan load/store "with insufficient space for an object" (u32, s8, u8; 10 sites) | st1a `func_801024A8` ← `func_8010358C` ← `func_8001D990` | src/ovl/st1a/text.c:1272-1287 | stage 26 area 2, seed 2 |
+| R14 | ASan SEGV, read at the RAM image + 0x200000 | `Moji_draw_89_color` ← `func_80053B40` (the text command dispatch) ← `func_80011C90` | src/main/game_800485E4.c:5153 | stage 26 area 13, 6,800 |
+| R15 | ASan SEGV, wild read | `RotMatrixYXZ` ← `func_800334C4` ← `func_80016FD4` | src/pc/psyq/libgte.c:211 | stage 2 areas 2 and 3, 5,000 |
+| R16 | UBSan member access within null `StgRec`, then ASan SEGV at 0x14 | `func_8001A050` ← st17 `func_80104900` ← `func_801036EC` | src/ovl/st17/text_801039E0.c:777 | stage 23 area 3 on master (behind R1 here) |
+
+### Per report
+
+- **R1, R2/R3, R15: fixed on master.** All three are wild reads of the PC build that master's later tasks already fixed. That is why
+  sansweep1, on master `1a73671ce`, never saw them. Master's sanitizer binary runs stage 2 area 2 and stage 24 area 0 to pass 5,600 with
+  no report.
+  - R15, stage 2: `func_800334C4` got the record's PS1 address as an `s32`. Master passes the record pointer (m7-pcplay3).
+  - R2/R3, st18: a vertex-script cursor that is still 0 is read through. Master reads low RAM with `PS1_P_LOW` (m7-stagefix2).
+  - R1, st17: the script addresses are 0 before their first set. Master uses `PS1_P_LOW` (m7-stagefix3).
+  - Merging master brings all three. Nothing was changed here.
+- **R16: fixed.**
+  - **Seen on master only.** On master the stage 23 area 3 runs get past R1 and stop here: a UBSan "member access within null
+    pointer of type `StgRec`", then an ASan SEGV at address 0x14.
+  - **Cause.** st17 `func_80104900` makes two spawns and calls `func_8001A050(0xD0, &o->pos)` when either succeeded. `o` is the
+    second spawn, which is NULL when the pool was full. The asm tests only the counter (`beqz s3`) and passes `s1 + 0x14`. So the
+    PS1 queues sound 0xD0 with the 8 bytes at RAM 0x14 as its position, and the PC dereferences NULL + 0x14.
+  - **Twins.** st0b `func_8010D6AC` and st05 `func_8011986C` (`o2`) have the same unchecked call, also only `beqz s2`.
+  - **Fix.** `&PS1_LOW_IF_NULL(StgRec, o)->pos` at all three sites: the 11-10 NULL-guard macro, whose PS1 code is unchanged. All
+    three functions still MATCH, and `make check` is byte-identical.
+  - No Redux check: the asm decides it (no null test), and what the PS1 reads at 0x14 only places a sound.
+- **R4-R13: fixed.**
+  - **Cause.** st1a `func_801024A8` views the 0x10-byte cursor block at `D_80139700` as `StgScriptCur`, through
+    `(StgScriptCur *)&D_80139700`, but `D_80139700` is declared as one `u8`. The memory is right: the overlay's data sits in the RAM
+    image at its PS1 address. Each field past byte 0 is still an access outside the declared object, which is UB (UBSan object-size).
+  - **Fix.** `PS1_P(StgScriptCur, PS1_A(&D_80139700))`, the form the st17 and st19 copies of this function already use. The function
+    still MATCHES, and `make check` is byte-identical.
+- **R14: left, proposed task.**
+  - **What happens.** In stage 26 areas 12 and 13, the area's message data at `STAGE_MSG_DATA` (0x80153000) is all zero after the
+    Continue. Area 0 has it.
+  - A stage request opens a window on that data (`func_80063C30` → `func_80053A08` → `func_8005382C`), so the text is 0x80153000
+    itself. The parser walks about 36 KB of RAM as text and meets byte 0xF3. The original's command table really maps 0xF3 to
+    `Moji_draw_89_color`: `D_8008A91C[0xF3]` = 0x80054694 in the EXE's data.
+  - That handler reads `draw[1]` with `draw` = 0x801FFFFF, which is RAM 0x200000. On the PS1 that is the RAM mirror, so it reads
+    RAM 0. On the PC it is past the image.
+  - **Proposed task, size S-M.** Continue the stage 26 area 13 card on Redux and read 0x80153000 at pass 5,600.
+    - If it is zero there too, this is a card artifact like K1/K2: the forged save is in an area the game loads no message data for.
+      The PC may still want the 2 MB KSEG0 mirror for such reads, a `ps1_to_host` design question (`docs/pc-port.md`).
+    - If Redux has the data, a PC loader path misses the area's message file. That is a real bug to trace from the area load.
+- **K1, K2.** As in the first sweep. This build reports K1 as `ps1_to_host: address 0x87654321` and K2 as `pc_ps1_fn: R4`.
+
+### Before and after
+
+The runs before are the sweep's. The runs after use a farm sanitizer build of the fix commits, with UBSan recovering. That build also
+had master's R1 patch, applied temporarily so the stage 23 runs get past R1.
+
+| run | before (HEAD `183c4ea0e`) | after (`d51f42e4c` + master's R1 patch) |
+|---|---|---|
+| stage 23 area 3, seeds 1 and 2 | R1 at 5,600 (on master: R16 at the same point) | bound 25,400, no report. Under gdb, seed 1 takes R16's NULL path 14 times by pass 8,000 (`ps1_to_host_low(0)` from `func_80104900`) |
+| stage 26 area 2, seed 2 | R4-R13 (10 UBSan sites), bound | bound 25,400, no report |
+| stage 26 area 13, seed 1 | R14 at 6,800 | R14 at 6,800 (left: proposed task) |
+
+### How to reproduce
+
+As above, plus `--press-file presses/<run>.txt --frames 25400 --jev-step 100`. The generator is described in "Method". The cards and
+press scripts stay local or on the farm, and are never committed.

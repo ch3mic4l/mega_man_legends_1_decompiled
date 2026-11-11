@@ -70,6 +70,7 @@ static Drive g;
 /* The time hook (pc_cd_set_time_hook): where the drive's own waits and polls move time. Not part of Drive: a new image or a
  * power-on does not remove it. */
 static PcCdTimeHook time_hook;
+static int seek_bit_hidden;   /* pc_cd_set_seek_bit(0): no Seek bit (m7-cdlag3); not part of Drive, like the hook */
 
 /* ---- the host's side ---- */
 
@@ -100,6 +101,13 @@ PcCdImage *pc_cd_image(void) {
 
 uint64_t pc_cd_now(void) {
     return g.now;
+}
+
+int pc_cd_set_seek_bit(int shown) {
+    int old = !seek_bit_hidden;
+
+    seek_bit_hidden = !shown;
+    return old;
 }
 
 PcCdTimeHook pc_cd_set_time_hook(PcCdTimeHook hook) {
@@ -160,6 +168,12 @@ static u8 stat_byte(void) {
 
     if (g.inited) {
         s |= PC_CD_STAT_MOTOR;
+    }
+    if (seek_bit_hidden) {        /* pc_cd_set_seek_bit(0): Redux's status, no Seek bit and Read from a read's first response */
+        if (g.read_active) {
+            s |= PC_CD_STAT_READ;
+        }
+        return s;
     }
     if (g.read_active && !g.read_seeking) {
         s |= PC_CD_STAT_READ;

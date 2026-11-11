@@ -773,8 +773,9 @@ void func_80104900(void *src, void *sub) {
         func_80104B34((s16 *)&o->pos);
     }
     if (made != 0) {
-        /* o is the second spawn (NULL if only the first succeeded), as in the original */
-        func_8001A050(0xD0, &o->pos);
+        /* o is the second spawn (NULL if only the first succeeded): the original passes o + 0x14 unchecked, so a failed second
+         * spawn reads the position from RAM 0x14 (PS1_LOW_IF_NULL; m7-sanplay1) */
+        func_8001A050(0xD0, &PS1_LOW_IF_NULL(StgRec, o)->pos);
     }
 }
 

@@ -1,0 +1,341 @@
+# P9: pictures with geometry beside the camera
+
+Task `m7-p9pics1-r1`, 2026-11-11. The boss's black area, the tree's green quad,
+and scene 2's green background also appear on Redux. The flight cards do not
+resume the cockpit scene: the permitted nearest card-reachable comparison is
+the falling player in stage 2. The two original brown cockpit pictures remain
+unverified. Small PC raster differences remain in the compared views; they do
+not account for the large black or green shapes.
+
+## Builds and method
+
+The lane base is `15fa351012332002c65749e5937ac574a93a2406`. It lacks the stage-card
+options. As the brief requests, cards and final PC comparisons use a detached
+scratch build of master, `1a73671ce64b9ef07c7a40ca47850d9bd0be90e4`, including
+the merged P7/P8 fixes. No master merge or game-code edit was made on lane3.
+An earlier scratch build at `e15fb5913a46b3f2888e79691500ccee8747c75a` supplied
+the initial cards; each final comparison reuses exactly the same card bytes on
+the current PC build and Redux.
+`make pc-game` on the final scratch build passed, including its 600-frame smoke.
+
+Redux is the shared executable `~/MML1/bin/pcsx-redux/pcsx-redux`, version
+`6a5223a1`, interpreter and software GPU, BIOS reported as
+`SCPH-7001 (US) (502224b6) [Scph7001.bin]`. Each final Redux reference comes from
+two fresh boots with identical moment records and RGB pictures. Source cards
+are copied into disposable emulator slots; PC runs use `--card1-scratch`.
+No save state, RAM injection, emulator-source reading, or BIOS reading is used.
+Read-only RAM sampling records poses; diagnostic copies of our GPU trace final
+pixel stores. Game data, cards and pictures remain ignored.
+
+The method follows `tools/pc/redux_frame.py` and `frame_run.py`: capture the
+320 by 240 display, compare RGB bytes, validate the stage/window, display buffer,
+draw environment, display start/mode and pass-counter relationship, and check
+every down/up event reached by the moment. All selected comparison moments have
+no state or press problems under those checks; player poses are checked
+separately below. These are measured comparisons, not a claim that the unchanged
+`make pc-frame` reference set passes these new pictures.
+The six Continue presses are `cd:9+400 START`, `+700 DOWN`, `+800 CROSS`,
+`+1100 CROSS`, `+1300 CROSS`, `+1500 CROSS`, each held six passes. Town routes
+then use absolute pass presses, identically on both sides.
+
+The ignored evidence root is `build/pc/p9/m7-p9pics1-r1/`: `captures/` holds
+YAML presses, pictures, logs, JSON comparisons and GP0 scenes; `cards/` holds
+native cards; `drivers/` holds the small drivers; `logs/` holds build/check
+logs. Its README identifies the authoritative runs and the manifest hashes
+the evidence. The scratch worktree is removed after archiving.
+
+## Same-card results
+
+Positions below are measured player coordinates, with yaw in the game's units.
+Differences count any unequal RGB pixel out of 76,800, without an added tolerance.
+
+| P9 picture | Card and route | Comparison moment and pose | Result |
+| --- | --- | --- | --- |
+| Boss fight, `f1-sheet` black left | Stage 0, entry 3, saved point `(-479,-385,-1759,2177)`; six Continue presses | `cd:11+422`, PC pass 5497, Redux 5495; `(-479,-477,-1759)`, yaw 2177, area 3 | **Game.** 20 pixels differ (0.0260%), bounding box `(123,39)-(318,233)`, largest channel difference 148. Both have 16,040 near-black pixels in the left 140 columns; masks identical, no differing pixel inside that black mask. |
+| Flight half brown, `br-21550` | Stage 2, entry 0, origin fallback `(0,-1,0,0)`; six Continue presses | Fallback `cd:10+3587`, PC pass 8628, Redux 8626; `(0,258,0)`, yaw 0, area 0 | **Original unverified; permitted fallback is the same game view.** 4 pixels differ (0.0052%), box `(137,148)-(151,165)`, max channel difference 90. The falling sky view agrees; neither brown cockpit shape is reached. |
+| Flight all brown, `w4-21500` | Same card and presses | Fallback `cd:10+3537`, PC pass 8578, Redux 8576; `(0,15497,0)`, yaw 0, area 0 | **Original unverified; permitted fallback is the same game view.** 4 pixels differ (0.0052%), the same box and maximum as above. The falling sky view agrees; the all-brown scene is not reached. |
+| Tree, `talk-27760` | Native town card, stage 3 entry 1 at `(-4575,-1,1423,1255)`, saved after arrival/talk; 228 presses including Continue | Absolute pass 6860, both `(-2496,-1,5065)`, yaw 2240, area 1, display buffer 1 | **Game.** 1,276 pixels differ (1.6615%), box whole display, max channel difference 231. Left-140 green pixels: PC 30,481, Redux 30,478, mask XOR 3. Both have the large green quad. GPU replay isolates 571 pixels; a separate 706-pixel moving-car/world-state difference remains (one pixel overlaps). |
+| Scene 2, `v-s4-28400` | Same town-card bytes; police scene then CIRCLE at the Flutter actor, 195 presses including Continue | Absolute pass 7134, both `(-2924,-1,1164)`, yaw 2092, area 1, display buffer 1 | **Game.** 1,260 pixels differ (1.6406%), bounding box whole display, max channel difference 157. Left-140 green pixels: PC 27,649, Redux 27,650, mask XOR 9. The difference separates into 974 GPU pixels and 286 text-timing pixels below. |
+
+Near-black means all RGB channels at most 16. Green means G exceeds both R and B
+by more than 16; masks above are restricted to the left 140 columns. Supporting
+scene-2 moments at passes 7100, 7126 and 7150 differ by 960, 1,118 and 1,043 pixels.
+The final JSONs retain all measurements, not just the selected moments.
+
+### Flight limitation
+
+Stage 2 has no ordinary playable spawn; `stage_spawns.py` reports an origin
+fallback. Continue from the fresh stage-2 card puts the player in the sky and
+falling, on both PC and Redux, rather than in the cockpit. The same comparison
+at `cd:10+422` has only two differing pixels. A second card saved during an
+actual current-master flight at pass 18000 also continued into the falling
+view on the PC. It was not substituted for the final same-card Redux pair.
+
+The stage selector `st02:func_80100238` only calls `func_80100204` when
+`D_800989FC` is zero; that initializer sets event `0x600`. In the investigated
+Continue path the initializer is skipped and the cockpit scene is not selected.
+A native card is not a suspended scene/camera/timer snapshot. This establishes
+why these tested cards cannot supply the original cockpit poses; it does not
+establish whether either original brown image is a GPU bug. Both original
+images need a scene-entry Redux replay or a supported scene-resume fixture.
+
+### Tree route and buffer phase
+
+The original `talk-27760.png` came from `e3p.log`, not the later `talk/script.txt`.
+Rebuilding the full 2,110-press prefix from that log on current master gives an
+RGB-identical original image at pass 27760. The town-card route uses that run's
+tail from pass 26400, shifted to pass 5500. At pass 6860 it reaches the original
+pose and the same green quad; compared with the original PC image only 423 sky
+pixels in rows 0 through 4 differ. This checks that the route identifies the
+requested picture rather than another green view near a tree.
+
+The adjacent pass 6861 has the same pose but the other buffer and a normal tree
+trunk. A CD-relative comparison that lands on the other phase can therefore
+invent a large error. The exact-pose pair at 6860 is used for the verdict.
+Diagnostic passes 6790 and 6950 are rejected as whole-frame comparisons: their
+player poses/yaws differ, despite the narrower frame-state and press checks
+passing. At 6860 the CD-relative ages are PC `11+1771` and Redux `11+1774`.
+Replaying the PC commands on Redux leaves 706 differing pixels in
+`(108,0)-(313,69)`: chiefly a moving police car present in the Redux picture.
+This is separate from the green geometry.
+
+Read-only snapshots at pass 6860 confirm upstream world-state drift. The live
+kind-`0x0E` record at `0x8009CF88` has position `(313,-1,8164)` on PC and
+`(-840,-1,8445)` on Redux; its rotation is `(0,1344,4080)` versus `(0,759,4068)`.
+The player still agrees, and both scene headers report scene 1, script 8,
+step 4. The diagnostic Redux screenshot is RGB-identical to the authoritative
+two-boot reference. Thus the residual is not evidence of a GTE error: the world
+inputs already differ. The precise update or timing branch causing the drift
+is not isolated, and the three-pass CD-age difference alone does not prove it.
+
+### Scene 2 and text timing
+
+Scene 2 is card-reachable by saving before the police/Flutter route, rather than
+saving the middle of the scene. The player pose and buffer phase agree at all
+four final absolute-pass moments. At pass 7134 the PC is at `cd:24+10`, Redux at
+`cd:24+19`; the CD load timing differs by nine passes. Replaying the PC's GP0
+stream through Redux's GPU leaves 286 pixels different from the Redux game,
+all in `(43,77)-(105,97)`, where additional message glyphs have appeared.
+The 974 GPU differences are disjoint from those glyph pixels. Both sides have
+the large green background. No upstream GTE error is established by this pair.
+
+## GPU isolation and follow-up
+
+`redux_gpucap.py` captures the PC's GP0 stream with a three-pass lead, including
+VRAM start state, and sends exactly those words to our `gpu_soft` and Redux's
+GPU as a black box. Its `gpu_soft` picture is RGB-identical to the current PC
+picture in all four cases. This isolates the following residuals to rasterizing
+the same commands, rather than different GTE transforms or game logic:
+
+| Captured case | Current pass / VRAM hash | Frame words / primitives | `gpu_soft` versus Redux GPU | Redux GPU versus Redux game |
+| --- | --- | --- | --- | --- |
+| Boss | 5497 / `a80578db` | 31,680 / 1,676 | 20 pixels; final writers: 11 semitransparent textured triangles `0x26`, 7 textured quads `0x2C`, 2 textured triangles `0x24` | RGB identical |
+| Flight fallback | 8628 / `783eafcb` | 18,858 / 664 | 4 pixels; all final writers textured quads `0x2C` | RGB identical |
+| Tree | 6860 / `eed67ed8` | 35,745 / 2,144 | 571 pixels, max channel difference 66; all final writers textured quads `0x2C` | 706 pixels, box `(108,0)-(313,69)`; separate world-state difference, not attributed to the rasterizer |
+| Scene 2 | 7134 / `9eef5060` | 49,107 / 3,263 | 974 pixels, max channel difference 41; 914 final writers `0x2C`, 60 semitransparent flat quads `0x2A` | 286 message pixels, timing difference above |
+
+Final writers come from instrumenting actual pixel stores in a scratch copy of
+our GPU, not from testing unwrapped vertex bounding boxes. The traced renderer's
+whole VRAM output equals the normal renderer's. The tree's green region includes
+command 1311, a `0x2C` quad with raw GP0 vertices `(-243,740)`, `(74,589)`,
+`(-328,1023)`, `(156,1023)`; draw offset and signed-coordinate wrap matter.
+Scene 2's large green region likewise comes from `0x2C` quads in both GPUs.
+Those facts identify the primitive paths, without claiming the small colour
+differences are the cause of the large shapes.
+
+No production fix is justified within the brief's 40-line bound. Proposed
+follow-up **M: reduce P9 GP0 residuals**: minimize the four ignored scene captures
+to single textured triangle/quad and semitransparent flat-quad cases, compare
+coverage, UV interpolation/rounding, texture modulation and blend order against
+Redux as a black box, then fix the demonstrated rule and add an independent
+GPU regression. Estimate one to two days including reduction and verification;
+the eventual code size is not established. Propose **M: scene-1 actor drift**:
+trace the kind-`0x0E` object updates from the first differing pose on this card
+route, distinguish CD/scene timing from arithmetic or control-flow divergence,
+and add an assembly-derived regression for the demonstrated cause. Estimate
+one day for diagnosis; fix size remains unknown. Separately retain **M: original
+flight cockpit comparison** using a reproducible scene-entry Redux route,
+estimated one day to establish the replay and compare both cockpit moments.
+No texture, clipping or culling change should be inferred from the focal shapes.
+
+Only this document is committed. No pictures, cards, scenes, generated data,
+headers or game functions change. Lane checks apply to the lane commit; the
+scratch master SHA above identifies the executable actually used for P9.
+
+## First state divergence: m7-p9drift1 r1
+
+This follow-up reuses the p9pics1 town card and the exact two press scripts.
+The lane base is `36fa055260c939442d7597a62381efd75a26a54c`; master was **not
+merged**. The own scratch worktree pins the same comparison-master commit as
+p9pics1, `1a73671ce64b9ef07c7a40ca47850d9bd0be90e4`, so the investigation
+starts with the executable that produced the reported 706/286 upstream pixels.
+It is not a measurement of today's moving master. The town card SHA256 remains
+`fb5ec8d9f904e0b5c076c458ee5f39e891db734ec774ac00a251d167a1f073de`.
+
+Read-only traces sample **before** each loop-top press update, from pass 1
+through tree 6860 / scene-2 7134. They retain the CD finish counter, the first
+`0x100` bytes at Game_work, `0x50` at Scene_work, five `0xC4` message windows,
+the first `0x100` player bytes and the first `0x80` bytes of each actor slot:
+16 at `0x8009F108` (stride `0x3C0`), 32 at `0x8009CF88` (stride `0x10C`),
+16 at `0x800BFB20` (stride `0x10C`), four at `0x800C3580` (stride `0x5A4`).
+Actor comparisons include activation/state bytes `+0,+2,+3,+4,+8,+9`, position
+halfwords `+0x14,+0x16,+0x18` and rotation `+0x54,+0x56,+0x58`; fields of
+inactive slots are not interpreted as actors. Message comparisons include
+flags, count/index, cursor x, draw/start/parse pointers and command step.
+These are bounded state comparisons, not whole-RAM equivalence.
+
+An independent fresh Redux boot with extra pad observations repeats every
+original traced byte and the final picture. Redux remains the interpreter,
+software GPU and SCPH-7001 US BIOS identified above. The rebuilt scratch PC
+baseline also repeats the archived executable's entire trace byte for byte.
+Scene-2's press at 7142 is beyond the selected moment; the second diagnostic
+boot omits only that unreachable future press (194 reached presses).
+
+### Earliest differences and the known CD effect
+
+Both scripts share the boot and Continue prefix. The first CD counter
+difference is pass **43**, PC `1`, Redux `2`. The first difference in the
+sampled Game_work window is pass **133**, `Game_stage` at `0x800C1B60`,
+PC `0`, Redux `1`. The stage-3 transition is PC 4940, Redux 4938. Actor-slot
+activation already differs at 4938 (`0x8009F108 + 0`: PC 3, Redux 0), during
+that transition; after both have loaded, the first live actor position
+difference is pass **5093**, `0x8009F4C8 + 0x14`, PC -4896, Redux -4892.
+At pass 5500 the Game_work timer at `+0x0C` is PC 10419, Redux 10422.
+
+For completeness, the first raw message-window bytes differ during boot at
+**133**, each window's `+0xC2` byte PC 0 versus Redux 255; these bytes are not
+interpreted as message progress. Actor activation first differs at **210**,
+`0x8009F108 +0`, PC 0 versus Redux 3; the first position difference in slots
+live on both sides is **214**, `0x8009F108 +0x14`, PC 860 versus Redux 859.
+CPB+NOSEEK removes these early actor differences too. The first raw Scene_work difference is
+**202**, `+0` PC 0 versus Redux 1, and state `+4` 0 versus 1. The first
+window-0 flags/count/draw/parse difference is the earlier menu at **4226**:
+flags PC 0 versus Redux `0xA6000000`, count 0 versus 1, draw/parse 0 versus
+`0x8008B511`. The player window first differs during initialization at **134**,
+including halfword `+0x6E` PC 0 versus Redux 80. These precede town entry and
+belong to the same CD-dependent
+transition timing; CPB+NOSEEK removes them.
+
+After both town loads, the scene-2 message first differs at **6153**, window 0:
+flags PC
+`0xA7000000`, Redux `0xA6040000`; count PC 0, Redux 5; draw and parse pointers
+PC `0x801540E1`, Redux `0x801540E6`. At 6323 Scene_work state `+4` is
+`0x00020002` versus `0x00030002`, counter `+0x10` 0 versus 1. By 7134 the
+counter is 467 versus 471, and the parse pointer `0x80154534` versus
+`0x8015453E`. A raw Scene_work byte at `+1` differs earlier, at 5088; it is
+not used here as a scene-state or timer diagnosis.
+
+This is the known cdlag2 timing family, not a new message-body bug.
+The cdlag2 report (`m7-cdlag2-r1`, swfix, docs commit
+`354a22e314f4d1ccf93140345182b125b412ab05`) measured approximately **17.9
+cycles/byte** in all three `func_8001BB4C` copy loops and ReadS status
+**0x42 (Seek)** on PC versus **0x22 (Read)** on Redux. On its different route,
+XA finishes 15–19 accumulate lags 1,2,3,4,5 passes; finish 20 inherits five.
+It also measured scheduler work of 28 and 12.4 CD ticks in passes 4119/4120,
+against about 0.7 on quiet passes. Those pass-specific charges are not copied
+to these routes.
+
+Own scratch ablations use CPB = the 17.9-cycle byte charge and NOSEEK = Read
+from the initial read response. Neither is committed or accepted as a new
+timing/Seek ruling. Entries below are the first loop top observing a finish,
+not the instruction timestamp of Cd_request_finish.
+
+| Diagnostic | First differing CD-counter pass | Finish 2 / 7 / 9 / 10 / 11 first observed |
+| --- | --- | --- |
+| Original PC | 43 | 44 / 205 / 3420 / 5011 / 5090 |
+| CPB only | 203 | 43 / 204 / 3419 / 5010 / 5088 |
+| NOSEEK only | 43 | 44 / 204 / 3419 / 5010 / 5089 |
+| CPB + NOSEEK | None through either target | 43 / 203 / 3418 / 5009 / 5087 |
+| Redux | Reference | 43 / 203 / 3418 / 5009 / 5087 |
+
+CPB+NOSEEK aligns **every** CD counter and byte of the sampled Game_work
+window at every pass on both routes. For scene 2 it also aligns every byte
+of the sampled Scene_work and message windows from pass 1 through 7134,
+removing all 286 extra text
+pixels: the image difference changes from 1260 to the prior 974 GPU pixels.
+This establishes the causal timing dependency on these routes without
+claiming that two switches implement a general CPU model.
+
+### Tree residual: loop and input phase
+
+CD alignment alone leaves the tree's 706 upstream pixels. Its first remaining
+player position difference is pass **6347**: PC x/z `(-6096,-177)`, Redux
+`(-6111,-205)`; both were `(-6111,-205)` at 6346. Read-only observations at
+the scheduler entry, after Pads_update, locate the preceding cause at **6346**:
+PC raw pad `0xFFEF`, now `0x0010` (UP), pressed `0x0010`, released `0x0400`;
+Redux raw `0xFBFF`, now `0x0400` (L1), pressed/released zero. Redux sees UP
+in 6347. Thus the same scripted edge becomes visible to game logic a pass
+later. All earlier pad observations agree in the CD-aligned replay.
+
+Scene 2 has the same phenomenon earlier, at **5864**: PC raw `0xFF3F`,
+now/pressed `0x00C0` (DOWN+LEFT), versus Redux raw `0xFFFF`, now/pressed zero;
+Redux sees the chord at 5865. Player x/z first differ at 5865, PC
+`(-2464,5085)` versus Redux `(-2496,5065)`. This transient input difference
+does not cause its selected text residual: CPB+NOSEEK already removes that.
+
+On the tree route the later effects are Scene_work at **6748**, state
+`0x0001000A` versus `1`, counter 20 versus 0; message window 0 at **6765**;
+and the car at **6831**, state byte 5 versus 7, position `(479,-1,7990)`
+versus `(458,-1,8020)`, yaw 0 versus 1504. It reaches the previously reported
+different car poses at 6860 even though the player has reconverged.
+
+For a causal control, a scratch PC pad source consumes the **observed Redux
+now-mask per pass**, through normal packet encoding and Pads_update. Combined
+with CPB+NOSEEK this removes every compared player position, actor
+activation/state/position/rotation, scene and message difference after town
+load through both target moments. Tree's final image difference becomes
+570 pixels (scene 2 stays 974); the car pose now equals Redux's. This control
+changes input delivery, so it is diagnostic evidence, not a successful
+same-script production replay or a portable fix.
+
+The reduced trace locates the cause more precisely than packet latency:
+the loop's phase relative to vblank differs. At Redux pass 6346, loop top is
+CPU cycle 8375220846, Pads_update 8375227656 and scheduler 8375234276, all
+GPU frame 14839, still holding L1. The next GPU::Vsync applies the UP override
+at cycle 8375623409, frame 14840: **after** Pads_update. Packet writes then
+follow, and the next pass consumes UP. In the CD-aligned PC run, pass 6346
+starts at vblank 13131, waits through vblanks 13132 and 13133, then executes
+Pads_update and the scheduler at 13133 with UP already received. Thus a
+packet-transfer-delay patch alone would not address the observed Redux
+ordering. Loop-top pass is not a common input-sampling phase on the two
+machines. This is a timing/probe boundary before the FUNCTIONAL game bodies;
+the trace does not establish a new game-body bug.
+
+A uniform one-pass input delay would change the many earlier edges that
+already agree. No such patch, route-specific delay, measured mask table or
+game-state injection is proposed for production. Proposed follow-up **M:
+model loop/vblank input phase**: measure the frame counter and work time
+before the loop's vblank wait and between loop top, Pads_update and vblank
+around these two reduced edges; distinguish missing CPU elapsed time from
+the probe's edge contract, then implement the demonstrated general timing
+rule. Regressions must cover agreeing and late edges, overlapping holds and
+releases. Estimate one day, roughly 80–150 lines across runtime/probe and
+tests; the final model needs measurement and is not an established <=40-line
+repair. Keep the CPU-time/Seek decision with cdlag2. This investigation
+supplies before/after controls without changing any C body, PS1 codegen,
+shared type or accepted GPU reference.
+
+### Original cockpit scene-entry attempt
+
+Both original New Game input prefixes were reconstructed from their recorded
+press events and replayed from a fresh native card. The original PC executable
+reproduces `br-21550` and `w4-21500` pixel for pixel, including stage-2 entry
+at pass 17858, window 21 at 17865 and game mode 3 at 17961. At the selected
+moments it is stage 2, window 21, player `(0,0,0)`, yaw 0, HP 80, CD finish 64.
+
+Both complete Redux replays reach 21550 and validate all scripted press,
+release and capture markers, but **do not reproduce scene entry**. At 21500
+and 21550 Redux remains stage 0, window 19, player `(3824,-1,-11743)`, yaw 47,
+scene/script/step 0, CD finish 24. These are different scenes; the resulting
+pictures cannot accept or reject either cockpit focal point. The original
+flight comparison therefore remains open. A follow-up must establish a
+Redux scene-entry route with checked story milestones and input timing,
+then repeat both moments; it must not substitute game-state injection or
+the prior origin-camera fallback. Estimate one day to establish that route
+and perform the comparison.
+
+Ignored evidence is under `build/pc/p9/m7-p9drift1-r1/`: drivers, exact input
+scripts and cards, per-pass binary traces, timing CSVs, diagnostic source
+patch, both executables, captures and check logs. Its README describes record
+layout, reruns and the changed-input control; its SHA256 manifest identifies
+the local artifacts. No pictures, cards, RAM or generated data are committed.
