@@ -22,7 +22,8 @@ with garbage texels closes the corridor (`config/pc_play_area2_barrier.press`; r
 **m7-p5wall1 update (2026-11-11, lane6).** The wall is the game's own gate, not a PC bug: an energy barrier (an st00 stage
 object, an additive lightning texture) that opens when two breakable pillars in area 2's west room are shot down. The route now
 shoots them (a `SHOOT` leg in `doorroute.py walk`), the barriers go, and area 2's second door leads to **area 3 of the first ruin**
-(`config/pc_play_area3.press`, pass 9782). The black left half of `a2-1.png` is the game's back-face rule, also not a PC bug (P5).
+(`config/pc_play_area3.press`, pass 9782). The black left half of `a2-1.png` is the game's back-face rule, also not a PC bug (P5); m7-pcplay4 showed the same black half on
+Redux from the same card (P5).
 
 **m7-pcplay3 update (2026-11-11, lane6).** The route leaves the first ruin and reaches **Kattelox Island**. Area 3's gate is a boss
 (the big-actor pool `D_800C3580`, kind 2, st00 `func_801076E8`; its life bar is a HUD enemy row): the walker's new `KITE` leg runs from it
@@ -54,7 +55,7 @@ after the police-car scene the player walks without turning (P11).
 | 14 | Continue from a memory card | Y | `stages/sN.log`: the six Continue presses load the card made by `--save-at` and its stage | none | none |
 | 15 | every stage overlay loads and runs (forged cards, stages 0-30) | partly | `sweep/all.txt` (`tools/pc/ssweep.sh N`, 20,000 frames): 31 of 31 run to the frame bound, no stop. `stages/sN.log` + `--trace-state`: each loads its own window (0x13 + N); `sheet-b.png` (pass 19,000 of each). Stage 31 aborts (`pc_ps1_fn: R4: 0x00030054`): past the game's stage table, a forged-card artifact | the forged card keeps stage 0's start position, so in most stages the player falls in a void (arms up, black screen); stage 3 places the player itself (forest), stage 6 shows a room with NPCs. This proves the overlays run, not that the stages play | P3 |
 | 16 | the game's own save (in-game save point) | N | none | not reached: none in the first ruin, and none on the reached part of Kattelox (stage 3's areas 0, 1, 2, stage 12, and stage 4 only at its entrance); the Flutter's inside (areas 5 to 8 of stage 3) is behind lock flag 0x7E8. The save/load screens are covered by the T9 card harness (`docs/pc-card-t9.md`) | P1 |
-| 17 | pictures against Redux on the play path | partly | title/menu/options/stage/pause pictures look right by eye. m7-p5wall1: area 2's arrival picture (`a2-1.png`, pcplay1's walker turned back to the entry door) has its left half drawn by map back faces in the original's fixed colour 0x2C010101 (P5); the barrier picture is the game's energy barrier (P5) | not compared on Redux: Redux does not follow a closed-loop walk script (it ends at (-306, -12255) in area 1, `redux-walk3/`), because the PC's one-pass CD-finish lag shifts `rand()` (`docs/emulator.md`, m7-jevdiv); the two verdicts rest on the code and the asm, not on a Redux picture | P4 |
+| 17 | pictures against Redux on the play path | partly | title/menu/options/stage/pause pictures look right by eye. m7-p5wall1: area 2's arrival picture (`a2-1.png`, pcplay1's walker turned back to the entry door) has its left half drawn by map back faces in the original's fixed colour 0x2C010101 (P5), and Redux shows the same black half from a card at that pose (m7-pcplay4: 0.35 % of pixels differ, none in the black area); the barrier picture is the game's energy barrier (P5) | Redux does not follow a closed-loop walk script (it ends at (-306, -12255) in area 1, `redux-walk3/`), because the PC's one-pass CD-finish lag shifts `rand()` (`docs/emulator.md`, m7-jevdiv); a card at the pose (stage card + `--save-pos`) is the way to a same-moment Redux picture past the first fight; the barrier picture rests on the code | P4 |
 | 18 | sound | Y (by ear) | user check 2026-11-10 (`docs/pc-port.md`, "Listening list"): menu SE, stage score, XA door scene, game-over jingle sound good | reverb not yet measured against Redux | none here (D9 tasks) |
 | 19 | play with keyboard in a window | Y (old build) | the user played `pc_game --window` to the second door of area 1 on 2026-10-18 (`docs/emulator.md`, "The user's route on both backends") | not repeated on this tree (needs the user) | none |
 
@@ -100,7 +101,9 @@ after the police-car scene the player walks without turning (P11).
 4. **P4: no same-moment Redux pictures past the first fight (size M).** A closed-loop script made on the PC diverges on Redux
    (the CD-finish lag of `docs/pc-port.md`, "Boot-rung RAM comparison", Timing). Either remove the lag, or make the moments on
    Redux first (a route recorded on Redux, as the user's was) and add them to `config/pc_frame_moments.yaml`. *m7-p5wall1:* area 2's
-   black left half (`a2-1.png`) is explained from the code (P5), still not compared on Redux.
+   black left half (`a2-1.png`) is explained from the code (P5). *m7-pcplay4:* a card at the pose (`--save-stage`,
+   `--save-entry`, `--save-pos`) continued on both sides gives same-moment pictures without a route: `a2-1.png`'s black half is on
+   Redux too (P5).
 5. **P5, solved by m7-p5wall1: the barrier in area 2 is the game's gate.** The "garbage texel" wall at z 14592 is drawn by
    the placed-model pool `D_800BF118` (32 slots of 0x50 B; `func_80029B94` -> `Model_draw_placed` -> `func_8002A6E8`, found with
    a gdb watchpoint on the packet words): additive (abr 1) quads from texture page (640, 256) 4 bpp with CLUT (0, 502), whose texels
@@ -118,7 +121,13 @@ after the police-car scene the player walks without turning (P11).
    the map's own quads (`func_80025900`, textures (896, 256) / (768, 256), real wall tiles) drawn with the colour word 0x2C010101,
    which is the drawer's back-face rule (NCLIP negative, nearest depth over the scratchpad word 0x1C0, flag bit 24 clear: drawn
    near black instead of culled), the constant at 0x80025EAC of the original asm. At pass 4300 of the barrier script (the player facing into the room)
-   the same arrival has no black area (`a2-4300.png`). Neither picture was compared on Redux (P4).
+   the same arrival has no black area (`a2-4300.png`). **Redux shows the same black half (m7-pcplay4, the p5wall1 review's P2):**
+   a card made at `a2-1.png`'s pose (`--save-stage 0 --save-entry 2 --save-pos -479,-1,6433,2048`: pcplay1's walker at pass 4300),
+   continued on the PC and on Redux (interpreter, soft GPU, SCPH-7001 BIOS) with the sweep's six presses, gives the black left half on
+   both at `cd:11+422` and `cd:11+1922` (passes 5500 / 7000 on the PC, 5498 / 6998 on Redux): the same 27,243 / 27,300 near-black pixels
+   in the left 140 columns on both sides, 0.35 % of all pixels different (the minimap's blinking dot and a few HUD pixels, none in the
+   black area). So the dark back faces are the original game's picture at this pose; the polygon results were not compared, since the
+   pictures agree (`build/pc/play/p4/`).
 6. **Tooling note (size S).** This worktree's `bin/pcsx-redux/pcsx-redux` (built 2026-09-27) no longer starts on the Ubuntu
    26.04 host (`libcapstone.so.4`, `libavcodec.so.60` ... not found); `~/MML1`'s (rebuilt 2026-11-05) works and was used here.
    `make redux` in each lane worktree, or one shared binary.
