@@ -2838,6 +2838,60 @@ depends on the carried fraction of the charges, which the RTPT charge of earlier
 unchanged. Charging the pass's time outside the threads (inphase2's sized next step) would not help: the 6-tick tail after `Cd_supervise` makes the
 margin smaller, not larger. The row waits for the vblank-period decision ("Clozer's finish 11" above); nothing is landed for it.
 
+**The last edges with the switch on** (m7-inphase3 r1; no code change: the switch is inphase2's; scratch Redux Lua and gdb on `pc_game` as above, a
+scratch build (reverted) with Redux's 149.978-tick vblank under the switch, nothing kept; measured on the merged tree e2da73fb7). Four edges were left:
+- **Finish 24** (6136 against 6137): the vblank period, above.
+- **The tree route's one edge** (consumed mask 0 to 512, PC 6503 against Redux 6502; the press is set at the top of 6502): the phase of a chain of
+  passes over two vblanks. Redux's tops 6497-6502 do not wait; the top of 6502 comes 1.8 ticks before a vblank, and that vblank's interrupt (5.5
+  ticks) lands between `DrawSync(0)` and `Pads_update` (7.2 ticks after the top), so the press is read in 6502. On the PC the top of 6502 comes
+  21.5 ticks before the vblank (each of 6499-6501 is 6-7 ticks longer than Redux's, from a chain start that differs), so `Pads_update`, a tick after
+  the top, comes first. The vblank period does not move it (scratch: 6503). It is the RTPT predictor's per-pass error summed over the chain, plus
+  the vblank interrupt's cost, which the PC does not charge; no narrow fix. Size: the play-phase model of "P9 and Clozer's 8156" (L) with the
+  interrupt's cost (about 5.5 ticks a vblank inside the work) charged at the vblank; the oracle left this edge too, so the interrupt part is needed.
+- **Clozer's `rand_calls`** (first difference 5354): the vblank period. With the scratch vblank all 662 A4 lines are equal in every field,
+  `rand_calls` included (inphase1, without the RTPT charge: 8312).
+- **Main Gate's pass 5088** (A2, `Game_work` +0x1D8..+0x1DE): a CD copy a pass apart, partly. On the PC `func_8001BB4C` (the CD loader's
+  byte copy) writes +0x1D8..+0x1DF at the end of pass 5088; on Redux +0x1DA..+0x1DE already hold their values at the top of 5088 and +0x1D8
+  follows by 5089. The vblank period does not move it (scratch: still 5088 only). Not attributed further (a Redux trace of the copy's sector
+  deliveries in 5086-5088 is next; S, an hour with the existing probe).
+
+**Strict cross-check at step 1** (`jev_play.py replay --compare` against a new Redux run of cdlag2's 1,227-press script at step 1, 4100-6482, every
+pass observed): every field but `cd` is the same at all 2,382 passes 4100-6481 (the tool leaves `cd` out: the two counters differ by design); the
+`cd` field compared separately differs at 6137 (finish 24) and 6481 (finish 25, Redux leaving GAME OVER at 6480, the jingle end); with the scratch
+vblank only at 6481. The tree route at step 1 is the consumed mask at every pass 5000-6870: 1,869 of 1,870 passes the same (6502).
+
+| item | off | on, inphase2 (= this task: no code change; re-measured on the merge) | on + 149.978-tick vblank (scratch, not landed) |
+|---|---|---|---|
+| CD finishes, cdlag2's script (Redux 14, 42, ..., 5114, 6027, 6096, 6137) | 10-20 each 1-5 passes late, 13 and 21 equal (step 1 from 4100); 22-24 at 6551/6609/6612 | 1-23 equal; 24 in 6136 | **1-24 equal** |
+| strict cross-check, every pass 4100-6481, all fields but `cd` | from 4120 (2,087 of 2,383 lines differ) | **SAME** to 6481; `cd` at 6137 and 6481 | SAME; `cd` at 6481 |
+| P4 (the same script in step with Redux) | to 4119 | to 6481 | to 6481 |
+| save seals (both saves against Redux's cards) | 112 bytes each | byte-identical | (not run) |
+| 84 stage moments (28 stage cards) | stage 5: 4/14/14, stage 18: 2/2/2 | 80 at 0, 3 at -1, 1 at +2 (every card's finish passes identical to inphase2's) | (not run) |
+| P9 tree-actual input edges (58) | UP in 6346, a pass early (p9drift1) | 57 (6502 edge a pass late) | 57 |
+| Clozer walk input edges 8000-8200 (3) | (not measured off) | 3 | (not run) |
+| A2 `Game_work` 1-5300 | every card from 82 | Cardon, Lake equal; Main Gate 5088; Clozer from 5067 (finish 11) | Cardon, Lake, Clozer equal; Main Gate 5088 (inphase1) |
+| A4 every state line from 5300 | Cardon `txt` 7556, Lake x 8078, Clozer 8156 | Cardon 802/802, Lake 974/974, Clozer 662/662 equal outside `rand_calls`; Clozer `rand_calls` from 5354 | Clozer 662/662 in every field |
+| `make pc-frame` (off) / `frame_run.py --cd-timing cpu` | 13 moments: 8 match, 5 acknowledged (since r9rule1) | **13 of 13 match** | (not run) |
+| `make pc-ramhash` (off) / `ramhash_run.py --cd-timing cpu` | PASS 6 of 6 | PASS 6 of 6 | (not run) |
+| `make pc-vram` (off) | 104 scenes: 68 match, 36 acknowledged, 0 unexpected | (not a `pc_game` run with the setting) | |
+
+**Cost of flipping the default** (final, m7-inphase3): one line in `src/pc/game/pc_main.c` (the `--cd-timing` default), nothing for a player.
+Re-acknowledgements: `make pc-frame` only: with the switch on all 13 moments match (door-a and door-b too, since r9rule1's R9 fix on
+master), so all five entries of `config/pc_frame_acknowledged.yaml` (load-first-slip, door-pre, door-a, door-b, door-end, every one a timing
+acknowledgement) are removed and nothing new is acknowledged; this replaces cdlag4's estimate above (door-a/b no longer need a renderer study). `make pc-ramhash`, `make pc-vram`, `make pc-test`, the functests and `pc_cdtest`: none (the functests keep the
+hooks off; the switch's own tests are in `pc_cdtest` and `pc_gtetest`). Stale documentation: the figures measured with the switch off (the Jev
+cross-check windows, stagepic1's lags, p9drift1's off figures). If Redux's vblank period were chosen as well: S, about 15 lines (a carried
+fraction of 820 tenths of a cycle a vblank in `clock.c`, the constant in `cpu_time.h`, the switch's tests), no further re-acknowledgement known.
+
+**For the user's decision** (the default and the vblank period). With `--cd-timing cpu` the PC follows Redux pass for pass over cdlag2's whole
+script up to the known jingle end (every field at every pass 4100-6481), the two save seals are byte-identical, 80 of 84 stage moments land on
+Redux's pass, Cardon's and Lake's walks are equal in every field and Clozer's in every field but the `rand()` count; with it off the same script
+differs from pass 4120. Flipping the default costs one line plus deleting the five `pc-frame`
+acknowledgements (all 13 moments then match). Of the four edges left, two (finish 24 and Clozer's `rand()` count, with Clozer's finish 11) close
+only with Redux's 149.978-tick vblank, which psx-spx contradicts (150.43); the other two (the tree route's 6502 edge, Main Gate's 5088) need the
+larger play-phase model or more study, whatever the vblank. The coder's recommendation: flip the default to `cpu`, and take the vblank period as a
+separate fidelity call.
+
 Tests: `tests/test_redux_ramhash.py` (the Lua hash against Python, the log, the runner with Redux mocked, output confinement, the
 determinism failure, the line mode: the lines log, `--no-lines`, run-to-run line differences; hard-linked outputs, the all-or-nothing writer under write/fsync/rename failures,
 stale results removed by a failing rerun and by a failed publication), `tests/test_ramhash_compare.py` (the list, the window rule, the verdicts, the line files' coverage, the report's
