@@ -290,9 +290,9 @@ void func_80113460(StgRec *record, void *scene, void *cursor_data) {
     }
 }
 
-/* The message cursor record of this handler (PS1-layout): the animation id to start at +2 and a flag byte at +0x12. */
+/* The message cursor record of this handler (PS1-layout): a halfword at +0, the animation id to start at +2 and a flag byte at +0x12. */
 typedef struct {
-    u8 pad0[0x2];
+    s16 f00;        /* 0x00 */
     s16 f02;        /* 0x02 */
     u8 pad4[0xE];
     u8 f12;         /* 0x12 */
@@ -303,15 +303,13 @@ PS1_LAYOUT(StgMsgCur, 0x14);
 /* Init step of an st1a stage object (caller not visible in C): sets the record up (flag 2, func_8002F9C4, the f158 group, f15E = 0x4210, animation 0x1A, f108 and f114),
  * starts the message cursor (f12 = 1, f02 = 0), runs the three sub-record initialisers (func_80114478 with 0xB, func_801144A0 with 0xC, func_801144C8), clears f09, state and f0B,
  * advances f08 and starts the animation at the cursor's f02. */
-#ifdef NON_MATCHING
 void func_80113E04(StgRec *record, void *unused, void *cursor_data) {
     StgMsgCur *cursor = (StgMsgCur *)cursor_data;
 
     record->f00 |= 2;
     func_8002F9C4((u8 *)record, 0);
     record->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)record + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+    STG_SET_SCALEZ_COLOUR(record, 0x200, 0);
     record->f15E = 0x4210;
     record->fAC = 0x1A;
     record->fAD = 0xFF;
@@ -327,11 +325,8 @@ void func_80113E04(StgRec *record, void *unused, void *cursor_data) {
     record->state = 0;
     record->f0B = 0;
     record->f08++;
-    func_800322A8((u8 *)record, *(u8 *)&record->fAC /* lbu: fAC is s8 */, cursor->f02);
+    func_800322A8((u8 *)record, (u8)record->fAC /* NEEDED: lbu of the s8 fAC; without the cast 1 line differs */, cursor->f02);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80113E04);
-#endif
 
 /* Per-tick handler like func_80113460 (same motion copy, switch on f09 for 0 to 17, same message
  * scripts). Cases 14, 15 and 16 call func_8002FEA4(rec, 0x200, 0, 0) every tick. Afterwards,
@@ -852,34 +847,30 @@ void func_80114CB8(ObjHdr *header) {
     }
 }
 
-/* Init step: f00 |= 2 (mask 0x02), func_8002F9C4(rec, 0), f158 = 0x02000200, the word over f15C
- * and f15E = 0x200 and then f15E = 0x4210, fAC = 1, f78 = 0, fAD = 0xFF. Clears the halfwords at
- * +0 and +2 and the byte at +0x12 of cursor, calls func_801157D8 and func_80115800 with index 0,
- * clears f09, state and f0B, and increments f08. */
-#ifdef NON_MATCHING
-void func_80114DD8(StgRec *record, void *unused, void *cursor) {
+/* Init step: f00 mask 0x02, func_8002F9C4, scale 0x200, colour 0x4210, animation 1 (fAC, fAD = 0xFF), f78 = 0;
+ * clears the cursor's f00, f02 and f12, starts its two scripts at index 0 (func_801157D8, func_80115800),
+ * clears f09, state and f0B and advances f08. */
+void func_80114DD8(StgRec *record, void *unused, void *cursor_data) {
+    StgMsgCur *cursor = (StgMsgCur *)cursor_data;
+
     record->f00 |= 2;
     func_8002F9C4((u8 *)record, NULL);
     record->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)record + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+    STG_SET_SCALEZ_COLOUR(record, 0x200, 0);
     record->f15E = 0x4210;
     record->fAC = 1;
     record->f78 = 0;
     record->fAD = 0xFF;
-    *(s16 *)((u8 *)cursor + 0x0) = 0; /* PS1-layout */
-    *(s16 *)((u8 *)cursor + 0x2) = 0; /* PS1-layout */
-    *((u8 *)cursor + 0x12) = 0; /* PS1-layout */
-    func_801157D8(record, cursor, 0);
-    func_80115800(record, (StgInitB *)cursor, 0);
+    cursor->f00 = 0;
+    cursor->f02 = 0;
+    cursor->f12 = 0;
+    func_801157D8(record, cursor_data, 0);
+    func_80115800(record, (StgInitB *)cursor_data, 0);
     record->f09 = 0;
     record->state = 0;
     record->f0B = 0;
-    record->f08 = (u8)(record->f08 + 1);
+    record->f08 = record->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80114DD8);
-#endif
 
 /* The input record this handler reads (PS1-layout): a step byte at +9 and a word at +0x10. */
 typedef struct {
@@ -1263,34 +1254,28 @@ void func_80115970(ObjHdr *header) {
     }
 }
 
-/* Init step as in func_80114DD8: f00 |= 2 (mask 0x02), func_8002F9C4(rec, 0), f158 = 0x02000200,
- * the word over f15C and f15E = 0x200 and then f15E = 0x4210, fAC = 1, f78 = 0, fAD = 0xFF; clears
- * the halfwords at +0 and +2 and the byte at +0x12 of cursor; calls func_801165AC and func_801165D4
- * with index 0; clears f09, state and f0B; f08++. */
-#ifdef NON_MATCHING
-void func_80115A90(StgRec *record, void *unused, void *cursor) {
+/* Init step as func_80114DD8, with the script starters func_801165AC and func_801165D4. */
+void func_80115A90(StgRec *record, void *unused, void *cursor_data) {
+    StgMsgCur *cursor = (StgMsgCur *)cursor_data;
+
     record->f00 |= 2;
     func_8002F9C4((u8 *)record, NULL);
     record->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)record + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+    STG_SET_SCALEZ_COLOUR(record, 0x200, 0);
     record->f15E = 0x4210;
     record->fAC = 1;
     record->f78 = 0;
     record->fAD = 0xFF;
-    *(s16 *)((u8 *)cursor + 0x0) = 0; /* PS1-layout */
-    *(s16 *)((u8 *)cursor + 0x2) = 0; /* PS1-layout */
-    *((u8 *)cursor + 0x12) = 0; /* PS1-layout */
-    func_801165AC(record, cursor, 0);
-    func_801165D4(record, (StgInitB *)cursor, 0);
+    cursor->f00 = 0;
+    cursor->f02 = 0;
+    cursor->f12 = 0;
+    func_801165AC(record, cursor_data, 0);
+    func_801165D4(record, (StgInitB *)cursor_data, 0);
     record->f09 = 0;
     record->state = 0;
     record->f0B = 0;
-    record->f08 = (u8)(record->f08 + 1);
+    record->f08 = record->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80115A90);
-#endif
 
 /* Message-driven state handler: switches on f09 (0 to 22), nothing runs after the switch. Most
  * cases test byte +9 and the word at +0x10 of scene (or fA4 / fA7) and then restart the cursors of
@@ -2289,40 +2274,6 @@ void func_801178F0(StgRec *rec) {
     func_8003187C((u8 *)rec);
 }
 
-/* f08 = 0, f09 = 0 and the word at +0 = D_80132B2C[index]. */
-#ifdef NON_MATCHING
-void func_80117910(StgRec *rec, s32 index) {
-    u32 v;
-
-    rec->f08 = 0;
-    /* device: carry temp across a store, refused 2026-11-02 */
-    v = D_80132B2C[index];
-    rec->f09 = 0;
-    *(u32 *)((u8 *)rec + 0x0) = v; /* PS1-layout: a word over f00 and the bytes after it */
-}
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117910);
-#endif
-
-extern u32 D_80132BAC[];
-
-/* state = 0, f0B = 0 and the word at +4 = D_80132BAC[index]. */
-#ifdef NON_MATCHING
-void func_80117930(void *record, s32 index) {
-    StgRec *r = (StgRec *)record;
-
-    u32 v;
-
-    r->state = 0;
-    /* device: carry temp across a store, refused 2026-11-02 */
-    v = D_80132BAC[index]; /* load kept before the f0B store: the original stores f0B between the load and the f04 store */
-    r->f0B = 0;
-    *(u32 *)((u8 *)r + 0x4) /* PS1-layout */ = v;
-}
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117930);
-#endif
-
 /* Two message-script tracks of one record (PS1-layout): script pointer, position, frames left. */
 typedef struct {
     u32 tab0;       /* 0x00 */
@@ -2333,6 +2284,28 @@ typedef struct {
     s8 wait1;       /* 0x0B */
 } StgScriptPair;
 PS1_LAYOUT(StgScriptPair, 0xC);
+
+/* Starts script track 0 of the owner's track pair (func_80117950 runs it): position and wait 0, script =
+ * D_80132B2C[script]. Called by the owner's stage handlers. */
+void func_80117910(StgRec *owner, s32 script) {
+    StgScriptPair *tracks = (StgScriptPair *)owner;
+
+    tracks->pos0 = 0;
+    tracks->tab0 = D_80132B2C[script];
+    tracks->wait0 = 0;
+}
+
+extern u32 D_80132BAC[];
+
+/* Starts script track 1 of the owner's track pair, as func_80117910 does track 0: position and wait 0,
+ * script = D_80132BAC[script]. */
+void func_80117930(void *owner, s32 script) {
+    StgScriptPair *tracks = (StgScriptPair *)owner;
+
+    tracks->pos1 = 0;
+    tracks->tab1 = D_80132BAC[script];
+    tracks->wait1 = 0;
+}
 
 /* Runs two script tracks of tracks (script pointer, position, wait count). For each track, when its
  * wait is 0 and the script byte at its position is not 0x7E: if the byte is 0x7F the position is
@@ -2369,8 +2342,8 @@ void func_80117950(StgRec *record, s32 cur) {
     }
 }
 
-/* f00 |= 2 (mask 0x02), func_8002F9C4(rec, 0), f158 = 0x02000200, the word over f15C and f15E =
- * 0x200 and then f15E = 0x4210, f78 = 0. */
+/* Shared set-up of a stage record: f00 mask 0x02, func_8002F9C4(record, 0), scale 0x200 on all three axes,
+ * colour 0x4210, f78 = 0. Called by func_80117B0C. */
 void func_80117AB4(StgRec *record) {
     record->f00 |= 2;
     func_8002F9C4((u8 *)record, 0);

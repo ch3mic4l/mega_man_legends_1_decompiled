@@ -101,7 +101,7 @@ void Shl_initialize_timed_effect(u8 *effect_ptr) {
     effect->f78 = PS1_A(D_800D8F7C);
     effect->f74 = 1;
     effect->fCC = 0xF0;
-    PS1_SET_HALF_PAIR(effect->fBC, effect->fBE, 0, 0); /* the word at +0xBC (fBC is a halfword in StgRec) */
+    STG_SET_HALF_PAIR(effect->fBC, effect->fBE, 0, 0);
     effect->fC0 = 0;
     effect->fC4 = 0;
     *(u32 *)((u8 *)effect + 0xC8) = 0; /* PS1-layout */

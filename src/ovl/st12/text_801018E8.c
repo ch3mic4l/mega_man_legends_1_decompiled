@@ -52,11 +52,11 @@ void func_801018E0(StgRec *arg0);
  * below -0x95. Case 22 adds 2 to f38.x and sets state to 2 when it is >= 0x96. Other states do
  * nothing. */
 void func_801018E8(StgRec *obj) {
-    u16 t;
+    u32 t;
 
     switch (obj->state) {
     case 0:
-        *(u16 *)((u8 *)obj + 0x0C) /* PS1-layout */ = 0;
+        STG_SET_BYTE_PAIR(obj->f0C, obj->f0D, 0, 0);
         obj->state++;
         break;
     case 1:

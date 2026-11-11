@@ -360,12 +360,11 @@ s32 func_8010FDD4(StgRec *);
  * shape bytes +0x96/+0x97 from the frame table (D_8011C834 with flag 0x80 of byte +3, else D_8011C81C), and starts the motion: func_8010FDD4 may
  * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped. */
 void func_8010F47C(StgRec *rec);
-void func_80110070(StgRec *);
 void func_80110164(StgRec *, StgFx *);
 /* State 1 of the record's handler row (see func_8010F47C): the flags +0x9C decide. Bit 0x20000000 starts a throw along the player's yaw (speeds +0x44/+0x48
  * = -sin/-cos * 32 >> 4, +0x46 = -0x1000, state 1). Else any of the hit flags (0x1C000000 in state 1, 0x1A000000 in state 0) or, with flag 1 of byte +3
  * clear, a set +0x7C ends the record: effect func_80110164, byte +0 = 0 and func_800318D8. Otherwise +0x34 takes the fixed position +0x1C and +0x2C the
- * 16-bit one, the shape bytes +0x96/+0x97 come from the frame tables as in func_8010F47C, func_80110070 steps, func_8010FDD4 and the counter +0xC (0x96
+ * 16-bit one, the shape bytes +0x96/+0x97 come from the frame tables as in func_8010F47C, Stg_integrate_clamped_velocity steps, func_8010FDD4 and the counter +0xC (0x96
  * steps, then state 3) may end the motion, and +0x90..+0x94 get the position (+0x92 less 0x10). */
 void func_8010F674(StgRec *rec);
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
@@ -379,7 +378,7 @@ void func_801101BC(StgRec *, StgFx *);
 s32 func_8010FDD4(StgRec *rec);
 /* Steps the record's speeds and position: the speed halfwords +0x44/+0x46/+0x48 grow by the accelerations +0x4C/+0x4E/+0x50, are clamped to +-0x6000, and the
  * fixed-point position +0x1C/+0x20/+0x24 moves by them << 8. The three halfword self-stores of the position (+0x14..+0x18) are in the original's code. */
-void func_80110070(StgRec *rec);
+void Stg_integrate_clamped_velocity(StgRec *rec);
 void func_80110164(StgRec *rec, StgFx *fx);
 void func_801101BC(StgRec *rec, StgFx *fx);
 void func_80110834(StgRec *rec);

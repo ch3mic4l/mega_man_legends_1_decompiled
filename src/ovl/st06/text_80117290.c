@@ -2816,7 +2816,7 @@ void func_8011D2B4(StgRec *r) {
  * the object gets a velocity (f44, f46 = -0x1000, f48) from the player's heading D_800B5206 (-rsin and -rcos scaled by 2^5 / 2^4) and state 1. The flags 0x1A000000 (state 0) or
  * 0x1C000000 (other states), or a nonzero f7C while f03 bit 0 is clear, end the object: func_8011DF9C(rec, ...) is called with the object func_80031618 returns (when there is one), f00
  * is cleared and the record is released (func_800318D8). Otherwise it saves the fixed-point position and position (fix2, pos2), picks the two bytes at +0x96 and +0x97 from a table
- * (D_8012B690/92, or D_8012B6A8/AA with f03 bit 7), runs func_8011DEA8 and func_80030150 on both copies, and ends the object by f08 = 3 when func_8011DC0C reports a hit
+ * (D_8012B690/92, or D_8012B6A8/AA with f03 bit 7), runs Stg_integrate_clamped_velocity and func_80030150 on both copies, and ends the object by f08 = 3 when func_8011DC0C reports a hit
  * or the counter f0C (a frame count) reaches 0x96; the last stores copy the position to +0x90..+0x94 with y lowered by 0x10.
  * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
  * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
@@ -2872,7 +2872,7 @@ kill:
         *(u8 *)((u8 *)rec + 0x96) = D_8012B690[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
         *(u8 *)((u8 *)rec + 0x97) = D_8012B692[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     }
-    func_8011DEA8(rec);
+    Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
     if ((s16)func_8011DC0C(rec) != 0) { /* kept as written: cast `(s16)` removed changes 6 lines (628 -> 624 B) */
@@ -2935,7 +2935,7 @@ void func_8011D720(StgRec *r) {
  * Bit 0x20000000 starts a throw along the player's yaw (speeds +0x44/+0x48 = -sin/-cos * 32 >> 4, +0x46 = -0x1000, states +8 and +0xA = 1, +0x4E = 0x200).
  * Else any hit flag (0x1C000000 in state 1, 0x1A000000 in state 0) ends the record: effect func_8011DF9C, byte +0 = 0 and func_800318D8. Otherwise
  * the shape bytes +0x96/+0x97 come from the frame tables (as in func_8010F47C) while the speeds +0x44/+0x48 are not both 0, +0x34/+0x2C take the
- * positions, func_8011DEA8 steps, func_8011DC0C may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
+ * positions, Stg_integrate_clamped_velocity steps, func_8011DC0C may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
  * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code, written out at each of its three places (a goto to one copy does not match).
  * The same function as st00's func_8010F9F4 (identical asm: tools/families.py). */
 void func_8011D82C(StgRec *r) {
@@ -2988,7 +2988,7 @@ void func_8011D82C(StgRec *r) {
     }
     *(StgPos32 *)((u8 *)r + 0x34) = *(StgPos32 *)((u8 *)r + 0x1C); /* PS1-layout */
     *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout */
-    func_8011DEA8(r);
+    Stg_integrate_clamped_velocity(r);
     func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values); /* PS1-layout */
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
     func_8011DC0C(r);
@@ -3111,7 +3111,7 @@ s32 func_8011DC0C(StgRec *rec) {
 
 /* Velocity step: adds the accelerations f4C/f4E/f50 to the speeds f44/f46/f48, clamps each to +-0x6000 and adds each << 8 to the fixed-point position
  * f1C/f20/f24. The original then rewrites pos unchanged (STG_REWRITE_HALF). */
-void func_8011DEA8(StgRec *rec) {
+void Stg_integrate_clamped_velocity(StgRec *rec) {
     rec->f44 += rec->f4C;
     rec->f46 += rec->f4E;
     rec->f48 += rec->f50;

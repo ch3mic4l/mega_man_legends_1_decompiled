@@ -67,22 +67,19 @@ typedef struct {
 } StgDisp;
 PS1_LAYOUT(StgDisp, 0x9A);
 
-/* Initializes a shot using the player-selected scale and the current aim.
- * Sets its velocity, previous motion and display state, registers it, then
- * queues the firing sound. A landing selects the landing handler. */
-/* Initializes a shot using the player-selected scale and current aim.
- * Sets motion history and display, updates distance and queues the firing sound.
- * A landing selects the landed state; runs as state 0.
- * Proposed Shl05_initialize_shot; FUNCTIONAL. */
+/* State 0 of a shot: velocity from the current aim times the player-selected scale,
+ * previous motion, display fields and distance; queues sound 0x127 and goes to state 3
+ * on an immediate contact. The flags byte at +0 is stored back unchanged
+ * (STG_REWRITE_FLAGS, user ruling 2026-11-10, question 25). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 15 lines off, 608 / 616 B; the target loads the flags byte at +0 before
- * the clears and stores it back unchanged (8 B, a cancelling op: D2). The scale entry
- * is read again for each axis. The assembly-derived fixture checks the real arguments. */
+/* FUNCTIONAL: matches, but the word clear at +0xC8 is a hand-written cast store across
+ * StgRec padC8/fCA/padCB (refused 11-08). It waits for the +0xC8 conversion (split
+ * fields plus a word-clear macro, lane6); docs/hard-m7-rul28b.md. */
 typedef union { StgPos point; s16 values[4]; } Shl05Pos;
 typedef union { StgPos32 point; s32 values[4]; } Shl05Fix;
 typedef struct { u8 prefix[0x14]; Shl05Pos pos; Shl05Fix fix; Shl05Pos previous_pos; Shl05Fix previous_fix; } Shl05Motion;
 PS1_LAYOUT(Shl05Motion, 0x44);
-void func_800D8928(StgRec *shot) {
+void Shl05_initialize_shot(StgRec *shot) {
     SVECTOR direction;
     SVECTOR rotation;
     VECTOR velocity;
@@ -91,6 +88,7 @@ void func_800D8928(StgRec *shot) {
     PS1_RESIDUE(rotation.pad);
     PS1_RESIDUE(direction.pad);
     Nearobj_mask_clear(shot->f0C);
+    STG_REWRITE_FLAGS(shot->f00);
     shot->f09 = 0;
     shot->f0B = 0;
     shot->state = 0;
@@ -136,22 +134,23 @@ void func_800D8928(StgRec *shot) {
     shot->f0E &= 0xFB;
     shot->f08++;
     func_8001A050(0x127, &shot->pos);
+    /* NEEDED: the asm tests only the low halfword of the result (sll 16); without the (s16): 3 differing lines, 616 -> 612 B (formlint) */
     if ((s16)Shl05_resolve_shot_contact(shot) != 0) {
         shot->f08 = 3;
         shot->f0D = 0;
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D8928);
+INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", Shl05_initialize_shot);
 #endif
 
 extern s8 Game_stage[];
-void func_800D935C(StgRec *rec);
+void Stg_integrate_clamped_velocity(StgRec *rec);
 void Shl05_fill_impact_effect(StgRec *, StgRec *);
 
 /* Per-frame step of the object: a hit (func_80037694) or a set f7C ends it (an effect record from the pool, if one is free, is set up by
  * Shl05_fill_impact_effect; then the record is cleared and released); otherwise the previous fix/pos are saved at 0x34/0x2C, the display word reset,
- * the motion stepped (func_800D935C) and both positions refreshed. In stages 0x10/0x11 at or above y -1 the object is released too.
+ * the motion stepped (Stg_integrate_clamped_velocity) and both positions refreshed. In stages 0x10/0x11 at or above y -1 the object is released too.
  * A landing (Shl05_resolve_shot_contact) or the 150th frame of the state counter switches to handler 3; otherwise the counter and the 6-frame size
  * cycle f09 advance. The display position at 0x90 follows pos (y raised by 8) with the size pair of the cycle at 0x96/0x97. */
 /* Advances the flying shot, motion history and six-frame display cycle.
@@ -175,7 +174,7 @@ void Shl05_update_flying_shot(StgRec *shot) {
     motion->fix2 = motion->fix;
     motion->pos2 = motion->pos;
     shot->f8C = 0x2C808080;
-    func_800D935C(shot);
+    Stg_integrate_clamped_velocity(shot);
     func_80030150(((StgMoveArr *)motion)->fix2.values, ((StgMoveArr *)motion)->pos2.values); /* PS1-layout: three words from 0x34, three halfwords from 0x2C */
     func_80030150(((StgMotionArr *)motion)->fix.values, ((StgMotionArr *)motion)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
     if ((u32)((u8)Game_stage[0] - 0x10) < 2 && shot->pos.y >= -1) {
@@ -242,7 +241,7 @@ void Shl05_release_shot(StgRec *rec) {
 
 /* Per-frame step of the object once it has landed: a hit (func_80037694) or a set f7C releases it (an effect record from the pool, if one is
  * free, is set up by Shl05_fill_impact_effect, then the record is cleared and released); otherwise the previous fix/pos are saved at 0x34/0x2C, the
- * motion stepped (func_800D935C) and both positions refreshed. In stages 0x10/0x11 at or above y -1 the record is cleared and released at
+ * motion stepped (Stg_integrate_clamped_velocity) and both positions refreshed. In stages 0x10/0x11 at or above y -1 the record is cleared and released at
  * once. Then the landing test (Shl05_resolve_shot_contact), the display position at 0x90 (y raised by 8) with the size pair of the cycle f09 at
  * 0x96/0x97 (the cycle advances while the x speed f44 is not zero), Shl05_update_distance_value, and for 30 frames of f0D the display word 0x8C blinks
  * (every frame for the first 15, every other frame after) between 0x2C808080 and 0x2CFFFFFF; after them the record is released. */
@@ -261,7 +260,7 @@ void Shl05_update_landed_shot(StgRec *shot) {
     } else {
         motion->fix2 = motion->fix;
         motion->pos2 = motion->pos;
-        func_800D935C(shot);
+        Stg_integrate_clamped_velocity(shot);
         func_80030150(((StgMoveArr *)motion)->fix2.values, ((StgMoveArr *)motion)->pos2.values); /* PS1-layout: three words from 0x34, three halfwords from 0x2C */
         func_80030150(((StgMotionArr *)motion)->fix.values, ((StgMotionArr *)motion)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
         if ((u32)((u8)Game_stage[0] - 0x10) < 2 && shot->pos.y >= -1) {
@@ -424,7 +423,7 @@ s32 Shl05_resolve_shot_contact(StgRec *rec) {
 
 /* Velocity step: adds the accelerations f4C/f4E/f50 to the speeds f44/f46/f48, clamps each to +-0x6000 and adds each << 8 to the fixed-point position
  * f1C/f20/f24. The original then rewrites pos unchanged (STG_REWRITE_HALF). Called by the flying and landed states. */
-void func_800D935C(StgRec *rec) {
+void Stg_integrate_clamped_velocity(StgRec *rec) {
     rec->f44 += rec->f4C;
     rec->f46 += rec->f4E;
     rec->f48 += rec->f50;

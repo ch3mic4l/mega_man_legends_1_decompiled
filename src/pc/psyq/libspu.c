@@ -3,10 +3,9 @@
  * wrote in PCSX-Redux (tools/pc/redux_libsnd.py, docs/sound-d9-study.md), [R] the game's own code at the call site, [A] an
  * assumption (each names the S2 fixture that settles it, docs/sound-d9-plan.md). Every call is still recorded (src/pc/runtime/snd.h).
  *
- * The library keeps a 24-bit key shadow (bit n = voice n keyed on by the library and not keyed off by it since): SpuGetKeyStatus
- * answers from it, not from the voice's envelope. [M] The recorded runs read ENVX 0 at all 88 status calls while the status was 1 on
- * 83 of them (docs/sound-d9-study.md, "Results that control gameplay"; build/pc/d9-envelope-snapshot): the library's answer follows
- * its own key state. The shadow reproduces the 4 plain recorded values (0, 0, 0, 1). */
+ * The library keeps a 24-bit key shadow (bit n = voice n's last key register write was a key on): SpuGetKeyStatus answers from it
+ * and the voice's envelope (ENVX), D9 S19 [M] (R2 r2_ks, docs/sound-d9-study.md, "R2 fixture observations"). The shadow follows
+ * the writes, not the requests: libsnd's queued SsUtKeyOnV/SsUtKeyOffV change it when the next tick writes them. */
 #include "psyq/libspu.h"
 #include "psyq/libsnd.h"
 
@@ -33,37 +32,46 @@ void pc_snd_spu_reset(void) {
     }
 }
 
-/* [M] SsUtKeyOffV: the library's request and its SPU write are apart. The status (the shadow) is cleared at the call; the key off
- * reached the SPU on the next maintenance pair, about 553,000 cycles (~0.016 s) later (docs/sound-d9-study.md, "Keep the library
- * request separate from its SPU write"). Here it is queued and written at the start of the next pc_snd_seq_tick. */
+/* [M] SsUtKeyOffV: the library's request and its SPU write are apart. The key off reached the SPU on the next maintenance pair, about
+ * 553,000 cycles (~0.016 s) later (docs/sound-d9-study.md, "Keep the library request separate from its SPU write"); here it is queued
+ * and written at the start of the next pc_snd_seq_tick. [M] (S19, R2 r2_ks) the status keeps its value until that write: 1 in the
+ * same frame as the call, 2 (the release) after it. [M] (R2 r2_pair) an off after an on of the same voice in one tick drops the on:
+ * the voice never starts, and the off is still written. */
 void pc_snd_spu_key_off(u32 mask) {
     mask &= VOICE_MASK;
-    key_shadow &= ~mask;
     pending_off |= mask;
-    pending_on &= ~mask;    /* [A] an off after an on in one tick: the voice never starts (S2 fixture: SsUtKeyOnV, SsUtKeyOffV, one frame) */
+    pending_on &= ~mask;
 }
 
-/* D9 S11, SsUtKeyOnV: the status rises at the call, as SsUtKeyOffV's drops at its call [A: by symmetry with the [M] key off; S2
- * fixture: SsUtKeyOnV, then SpuGetKeyStatus in one frame], and the key on is queued with the key offs. [A] A key on in the same tick
- * cancels the queued off of that voice, as SpuSetKey(1) and SpuSetKeyOnWithAttr do. */
+/* D9 S11, SsUtKeyOnV: the key on is queued with the key offs [M] (S19, R2 r2_ks/r2_pair: written at the next tick; the status is 0
+ * in the frame of the call, 1 after the write). [M] (R2 r2_pair) a key on in the same tick cancels the queued off of that voice:
+ * only the on is written. */
 void pc_snd_spu_key_on(u32 mask) {
     mask &= VOICE_MASK;
-    key_shadow |= mask;
     pending_on |= mask;
     pending_off &= ~mask;
 }
 
-/* The queued key offs reach the SPU, then the queued key ons [A: the masks are disjoint (each request cancels the other), so the order
- * only matters for the KOFF/KON writes themselves; psx-spx "Key On": a key on starts the voice from its start address]. */
+/* The key registers as the library's key flush writes them (SpuSetKey(0, off), then SpuSetKey(1, on): R1); the shadow follows. */
+void pc_snd_spu_write_keys(u32 off, u32 on) {
+    off &= VOICE_MASK;
+    on &= VOICE_MASK;
+    if (off != 0) {
+        pc_spu_key_off(off);
+        key_shadow &= ~off;
+    }
+    if (on != 0) {
+        pc_spu_key_on(on);
+        key_shadow |= on;
+    }
+}
+
+/* The queued key offs reach the SPU, then the queued key ons [M: the masks are disjoint (each request cancels the other)]. */
 void pc_snd_spu_flush(void) {
-    if (pending_off != 0) {
-        pc_spu_key_off(pending_off);
-        pending_off = 0;
-    }
-    if (pending_on != 0) {
-        pc_spu_key_on(pending_on);
-        pending_on = 0;
-    }
+    u32 off = pending_off, on = pending_on;
+
+    pending_off = pending_on = 0;
+    pc_snd_spu_write_keys(off, on);
 }
 
 u32 pc_snd_spu_pending(void) {
@@ -82,24 +90,17 @@ void SpuSetEnv(void *env) {
 }
 
 /* [R] the game's one caller is func_8001B314: SpuSetKey(0, 0xFF8000), the direct-effect voices 15..23 off. on_off 1 keys the mask
- * on, 0 keys it off (SPU_ON / SPU_OFF), both written at once (psx-spx KON/KOFF). [A] any other on_off is ignored, as neither key
- * register is named by it (S2 fixture: SpuSetKey(2, m) and a status read). The shadow follows. [A] A key on drops the key off of
- * the same voices that SsUtKeyOffV queued and the SPU has not seen yet, as SpuSetKeyOnWithAttr does (S2 fixture: SsUtKeyOffV, then
- * SpuSetKey(1), in one frame). */
+ * on, 0 keys it off (SPU_ON / SPU_OFF), both written at once (psx-spx KON/KOFF) [M] (S19, R2 r2_ks: the key write in the frame of the
+ * call, the status 3 (on, ENVX 0) or 2 (off, releasing) at once). [M] (R2 r2_ks) any other on_off is ignored: SpuSetKey(2, m) wrote
+ * no key and left the status 1. The shadow follows. [M] (R2 r2_pair) libsnd's queue is not touched: a SsUtKeyOnV queued before
+ * SpuSetKey(0) in one frame is still written at the next tick (the voice starts again), and a SsUtKeyOffV queued before SpuSetKey(1)
+ * still keys the voice off there. */
 void SpuSetKey(s32 on_off, u32 voice_bit) {
-    u32 mask = voice_bit & VOICE_MASK;
-
     pc_snd_note(PC_SND_SpuSetKey, on_off, (s32)voice_bit, 0);
     if (on_off == 1) {
-        pc_spu_key_on(mask);
-        key_shadow |= mask;
-        pending_off &= ~mask;
-        pending_on &= ~mask;    /* written now: the queued SsUtKeyOnV of these voices is done */
+        pc_snd_spu_write_keys(0, voice_bit);
     } else if (on_off == 0) {
-        pc_spu_key_off(mask);
-        key_shadow &= ~mask;
-        pending_off &= ~mask;
-        pending_on &= ~mask;    /* [A] an immediate off also drops a queued SsUtKeyOnV (S2 fixture: SsUtKeyOnV, SpuSetKey(0)) */
+        pc_snd_spu_write_keys(voice_bit, 0);
     }
 }
 
@@ -111,7 +112,8 @@ void SpuSetKey(s32 on_off, u32 voice_bit) {
  * mask 0x1). [A] The bit of each field: include/psyq/libspu.h. A voice the SPU refuses (an address of 512 KiB or more) is still
  * keyed on [A], as the key register is written separately (S2 fixture: an address past sound RAM). [A] A key off of the voice that
  * SsUtKeyOffV queued and the SPU has not seen yet is dropped, so the new sound is not cut (S2 fixture: SsUtKeyOffV, then this, in one
- * frame). */
+ * frame). R2 measured the same pair with SpuSetKey(1) (r2_pair): there the queued off is still written (SpuSetKey above), which
+ * argues that this call leaves libsnd's queue alone too; kept until a fixture calls this one (not an S19 item). */
 void SpuSetKeyOnWithAttr(const SpuVoiceAttrRecord *attr) {
     u32 voices = attr->voice & VOICE_MASK;
     u32 m = attr->mask;
@@ -167,18 +169,24 @@ void SpuSetKeyOnWithAttr(const SpuVoiceAttrRecord *attr) {
 }
 
 /* [R] func_8001A834 compares the result with 1 (keyed on): a keyed-on voice is only taken over by a command of at least its priority.
- * [M] 1 for a voice the library keyed on and has not keyed off, 0 otherwise (never keyed, SpuSetKey(0), SsUtKeyOffV): the shadow,
- * not the envelope (the header). [A] 3, the value the library returned once in the recorded runs, is never produced: the study
- * gives it no meaning ("do not assign status 3 a meaning from those field names alone"); S2 fixtures (a) a short non-looping sample
- * keyed on and read after its end, (b) key on, key off, read during the release. [A] A mask of several voices answers for its lowest
- * voice; an empty mask gives 0 (S2 fixture: a two-bit mask with one voice on). */
+ * D9 S19 [M] (R2 r2_ks: 17 status reads beside the voice's ENVX): the lowest voice of the mask answers, from its key (the shadow)
+ * and its envelope: keyed on with ENVX above 0 -> 1 (SPU_ON), keyed on with ENVX 0 -> 3 (the frame of the key on, or an envelope
+ * decayed to 0 with the key held), keyed off with ENVX above 0 -> 2 (the release), keyed off with ENVX 0 -> 0; an empty mask -> -1.
+ * This replaces the S8 reading that the status follows the shadow alone: the ENVX the recorded game runs read beside their status
+ * calls came from a register file that did not hold the live envelope (docs/sound-d9-study.md). */
 s32 SpuGetKeyStatus(s32 voice_bit) {
     u32 mask = (u32)voice_bit & VOICE_MASK;
+    int v, env;
 
     pc_snd_note(PC_SND_SpuGetKeyStatus, voice_bit, 0, 0);
     if (mask == 0) {
-        return 0;
+        return -1;
     }
-    mask &= ~mask + 1u; /* the lowest voice */
-    return (key_shadow & mask) != 0 ? 1 : 0;
+    for (v = 0; (mask >> v & 1u) == 0; v++) {
+    }
+    env = pc_spu_voice_state(v).envx != 0;
+    if (key_shadow >> v & 1u) {
+        return env ? 1 : 3;
+    }
+    return env ? 2 : 0;
 }

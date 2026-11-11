@@ -773,7 +773,8 @@ void Hud_row_take(u8 *, s32, s32, s32, s32);
  * lets go of the children (func_8003187C, func_800318D8). Sets the group flags, draw words, state row, life (descriptor byte << 5) and the ground
  * height. Byte f03 non-zero: mode 1, animation 0 and the HUD row (Hud_row_take); else mode 4, f09 = 0xE, animation 1. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the +0x107 store is a hand-written cast; an s8 field needs pad101 split in include/ovl/stgrec.h (docs/hard-m7-st19tail1.md); kept as the PC body, the PS1 build is INCLUDE_ASM. */
+/* FUNCTIONAL: this C builds the target bytes (m7-cgen1c), but only through the hand-written s8 cast store at +0x107 (StgRec pad101[6]): the byte
+ * needs a named s8 field (pad101 split in include/ovl/stgrec.h; docs/hard-m7-st19tail1.md, docs/hard-m7-cgen1c.md). The PS1 build is INCLUDE_ASM. */
 void func_801078B8(StgRec *obj) {
     Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)obj + 0x4E0); /* PS1-layout */
     u8 *child;
@@ -835,16 +836,16 @@ void func_801078B8(StgRec *obj) {
     ((StgMove *)obj)->pos.y = height;
     ((StgMove *)obj)->fix.y = (u32)(s32)height << 16;
     if (obj->f03 != 0) {
-        *(s8 *)&obj->pad101[6] = -1; /* +0x107 */
+        *(s8 *)&obj->pad101[6] = -1; /* +0x107: a u8 store of 0xFF builds li 0xff, the target li -1 */
         obj->f08 = 1;
         obj->f09 = 0;
-        ((StgStateHw *)obj)->state_f0B = 0; /* PS1-layout: state and f0B together */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         func_800322A8((u8 *)obj, 0, 0);
         Hud_row_take((u8 *)obj, 0, 0, 0x51, 0x203050);
     } else {
         obj->f08 = 4;
         obj->f09 = 0xE;
-        ((StgStateHw *)obj)->state_f0B = 0; /* PS1-layout: state and f0B together */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         func_800322A8((u8 *)obj, 1, 0);
     }
     obj->f15E = 0x4210;
@@ -2279,67 +2280,78 @@ void func_8010A68C(ObjHdr *hdr) {
 extern u8 D_8011C1B4[];
 s32 func_80049448(u8 *);
 
-/* Matching: the byte +2 is read right after func_8002F9C4 (the asm loads it before the store of +0x158), the table word D_8009884C between the group's
- * stores +8 and +0x14, +0x158 is stored as a plain word, and the airborne branch stores the height as +0x3E, y, then the fixed-point y. Without the early
- * byte read: 3 differing lines; without the table local: 8; +0x158 through the field f158: 6; the fixed-point y first: 6 lines, 388 -> 384 B. */
-/* Sets an actor slot up (PS1-layout; the twin of func_80102410 with the group at +0x4E0 and its record at +0x4E4..+0x51E): flag bit 1, size words 0x200, the group's
- * flags 0x2E, func_80036478 on +0x504 with the descriptor byte +0xF of the table D_8009884C (by the byte +2, then the record index +0xD times 16), the group's
- * halfword +0x3C = +0x1A, the halfwords +0x6E, +0xB0, +0xB2 = descriptor byte +8 * 16 (`life`), the state handler row D_8011C1B4. With the low bits of +3 clear: state 1, mode 1
- * and the height from func_80049448 (also in the group's +0x3E); else on the ground (func_80048E6C), mode 0. */
-#ifdef NON_MATCHING
+/* The actor slot's group at +0x4E0 as this setup writes it (PS1-layout; the same view as st13's text_80110A10.c, whose
+ * func_801119CC is this function's twin). */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad02[0x2];
+    s16 f04;        /* 0x04, a countdown */
+    s16 f06;        /* 0x06, its reload */
+    s16 f08;        /* 0x08 */
+    s16 f0A;        /* 0x0A, a countdown */
+    u8 pad0C[0x8];
+    u32 f14;        /* 0x14, the hit word */
+    u32 f18;        /* 0x18 */
+    u8 pad1C[0x8];
+    u8 f24[0x10];   /* 0x24, set up by func_80036478 */
+    s16 f34;        /* 0x34, a countdown */
+    s16 f36;        /* 0x36, a countdown */
+    s16 f38;        /* 0x38 */
+    s16 f3A;        /* 0x3A, the step of f38 */
+    u16 f3C;        /* 0x3C, the flag id (set from the record's pos.w) */
+    s16 f3E;        /* 0x3E, the height */
+} StgSlot4E0;
+PS1_LAYOUT(StgSlot4E0, 0x40);
+/* Sets an actor slot up: mask 0x02 of f00, the scale and colour, its group at +0x4E0 (flags 0x2E, counters cleared, func_80036478 on
+ * f24), life from the descriptor D_8009884C[f02] row f0D (byte 8 * 16) into f6E, fB0 and fB2, and the handler row D_8011C1B4. With the
+ * low bits of f03 clear the height comes from func_80049448 and f09 = 1, else the ground height (func_80048E6C) and f09 = 0.
+ * The same function as st13's func_801119CC (identical asm: tools/families.py). */
 void func_8010A844(StgRec *obj) {
-    u8 *grp;
+    StgSlot4E0 *grp;
     s32 life;
     s16 height; /* codegen: s16 (s32: 21 differing lines) */
-    u32 tbl;
-    u32 kind;
 
-    *(u16 *)((u8 *)obj + 0x54) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0x58) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout */
+    obj->f54 = 0;
+    obj->f58 = 0;
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
-    kind = obj->f02;
-    *(u32 *)((u8 *)obj + 0x158) = 0x02000200; /* PS1-layout: f158 through a byte offset (the field store moves: 6 differing lines) */
-    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
-    grp = (u8 *)obj + 0x4E0; /* PS1-layout */
-    *(u16 *)grp = 0x2E;
-    *(u32 *)(grp + 4) = 0; /* PS1-layout */
-    *(u32 *)(grp + 8) = 0; /* PS1-layout */
-    tbl = D_8009884C;
-    *(u32 *)(grp + 0x14) = 0; /* PS1-layout */
-    *(u32 *)(grp + 0x18) = 0; /* PS1-layout */
-    /* codegen: obj->f0D is read at each use (cached in a local: 69 differing lines, 388 -> 392 B) */
-    func_80036478(grp + 0x24, PS1_P(u8, PS1_P(u32, tbl)[kind])[(s8)obj->f0D * 16 + 0xF], -0x60); /* PS1-layout */
-    *(u32 *)(grp + 0x34) = 0; /* PS1-layout */
-    *(u32 *)(grp + 0x38) = 0; /* PS1-layout */
-    *(u16 *)(grp + 0x3C) = *(u16 *)((u8 *)obj + 0x1A); /* PS1-layout */
-    life = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[(s8)obj->f0D * 16 + 8] << 4;
+    obj->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is set again at the end */
+    grp = (StgSlot4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout: the group runs past f4E0 to +0x51F */
+    grp->flags = 0x2E;
+    STG_SET_HALF_PAIR(grp->f04, grp->f06, 0, 0);
+    STG_SET_HALF_PAIR(grp->f08, grp->f0A, 0, 0);
+    grp->f14 = 0;
+    grp->f18 = 0;
+    /* codegen: obj->f02 and obj->f0D are read at each use (f02 cached in a local: 67 differing lines; f0D: 69, 388 -> 392 B) */
+    func_80036478(grp->f24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 0xF], -0x60);
+    STG_SET_HALF_PAIR(grp->f34, grp->f36, 0, 0);
+    STG_SET_HALF_PAIR(grp->f38, grp->f3A, 0, 0);
+    grp->f3C = obj->pos.w;
+    life = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 8] << 4;
     obj->f78 = PS1_A(D_8011C1B4);
     obj->f10 = 0;
-    *(u16 *)((u8 *)obj + 0x6E) = life; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0xB0) = life; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0xB2) = life; /* PS1-layout */
+    obj->f6E = life;
+    obj->fB0 = life;
+    obj->fB2 = life;
     if ((obj->f03 & 0x7F) == 0) {
         height = func_80049448((u8 *)obj);
-        *(s16 *)(grp + 0x3E) = height; /* PS1-layout */
-        ((StgMove *)obj)->pos.y = height;
-        ((StgMove *)obj)->fix.y = (u32)(s32)height << 16;
+        grp->f3E = height;
+        obj->pos.y = height;
+        obj->f20 = (u32)(s32)height << 16;
         obj->f08 = 1;
         obj->f09 = 1;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         func_800322A8((u8 *)obj, 1, 0);
     } else {
-        height = *(s16 *)(grp + 0x3E) = func_80048E6C((u8 *)obj); /* PS1-layout */
-        ((StgMove *)obj)->fix.y = (u32)(s32)height << 16;
-        ((StgMove *)obj)->pos.y = height;
+        height = grp->f3E = func_80048E6C((u8 *)obj);
+        obj->f20 = (u32)(s32)height << 16;
+        obj->pos.y = height;
         obj->f08 = 1;
         obj->f09 = 0;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         func_800322A8((u8 *)obj, 0, 0);
     }
     obj->f15E = 0x4210;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_8010A844);
-#endif

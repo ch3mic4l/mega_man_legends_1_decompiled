@@ -296,7 +296,7 @@ void func_801076BC(ObjHdr *h) {
 /* Init: f54, f56, f58 = 0; f64 = 0x40; f00 |= 2; func_8002F9C4(rec, NULL); v = D_8010E818[f0E]; f15E = 0x4210; f78 = D_8010E80C; f15C, the halfword at +0x15A and the low halfword of f158 = v; pos.y = func_80048E6C(rec), f20 = pos.y << 16; pos is copied to +0x36C; f10 = D_8010E800; f6E, fB0, fB2, f44, f46, f48, f74, f0E, f0F, f08, f09, state, f0B, sub.flags = 0; the words at f354.x and f354.z = 0; the word at +0x350 = 0x7FFFFFFF.
  Then switch on f03. 1: func_800322A8(rec, 3, 0), f08 = 3. 2: func_800322A8(rec, 2, 0), f08 = 7, f00 &= 0xFD. Otherwise (0 and default): func_800322A8(rec, 1, 0), f08 = 1. */
 void func_80107820(StgRec *obj) {
-    u16 packed_value;
+    u32 packed_value;
 
     obj->f54 = 0;
     obj->f56 = 0;
@@ -329,9 +329,9 @@ void func_80107820(StgRec *obj) {
     obj->state = 0;
     obj->f0B = 0;
     obj->sub.flags = 0;
-    *(u32 *)&obj->f354.x = 0;
-    *(u32 *)&obj->f354.z = 0;
-    *(s32 *)((u8 *)obj + 0x350) = 0x7FFFFFFF; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f354.x, obj->f354.y, 0, 0);
+    STG_SET_HALF_PAIR(obj->f354.z, obj->f354.w, 0, 0);
+    STG_SET_HALF_PAIR(obj->f350, obj->f352, 0xffff, 0x7fff);
     switch (obj->f03) {
     case 0: /* its own label on the default arm (matching form: gives the extra "kind < 2" test) */
     default:

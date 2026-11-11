@@ -679,7 +679,7 @@ void func_80104A4C(StgFx *fx) {
     *(u32 *)&fx->f38 = 0xA0000; /* PS1-layout: the word at 0x38 of the StgPos */
     fx->f26 = 0;
     fx->f34 = 0;
-    *(u32 *)((u8 *)fx + 0x3C) = 0xFFFF0000; /* PS1-layout: the word at 0x3C, the second half of f38 */
+    STG_SET_HALF_PAIR(fx->f38.z, fx->f38.w, 0, 0xffff);
     fx->f08++;
 }
 

@@ -472,7 +472,7 @@ def write_new_bytes(path, data):
 def parse_trace(text):
     """The program's --trace file: {"ticks": [(tick, off, on, want_off, want_on)], "voices": [...], "plays": [...], "attrs": [...]}
     (a tick line without `mismatch` wants what it got; the program prints only ticks that keyed something or differ)."""
-    t = {"ticks": [], "voices": [], "plays": [], "attrs": [], "eos_wants": [], "summary": None}
+    t = {"ticks": [], "voices": [], "plays": [], "attrs": [], "eos_wants": [], "rewinds": [], "summary": None}
     for ln in text.splitlines():
         w = ln.split()
         if not w:
@@ -485,6 +485,8 @@ def parse_trace(text):
             t["voices"].append((int(w[1]), int(w[2]), int(w[3], 16), int(w[4]), int(w[5], 16), int(w[6], 16), int(w[7]), int(w[8])))
         elif w[0] in ("play", "eos"):
             t["plays"].append((w[0], int(w[1]), int(w[2]), int(w[3])))
+        elif w[0] == "rewind":
+            t["rewinds"].append((int(w[1]), int(w[2]), int(w[3]), int(w[4])))
         elif w[0] == "attr":
             got, _, want = ln.partition(" want ")
             g, h = got.split(), want.split()
@@ -546,6 +548,32 @@ def aligned_key_ons(rec, native):
     return lines
 
 
+def rewind_lines(rec, native, rewinds):
+    """Each native CC99 loop rewind (D9 S21; `rewind TICK ACC SEQ N` in the trace) against the recording: the key ons paired in order
+    (aligned_key_ons' pairing), the last one keyed by the tick of the rewind and the first after it, each with the native minus recorded
+    tick. Redux logs no rewind; its rewind is on the native tick when the first key on after it is on the same tick on both sides (the
+    score's own delay after the loop start is the same data), and the score after it keeps that tick until the next rewind."""
+    pairs = list(zip(key_on_events(rec), key_on_events(native)))
+    lines = []
+    for k, (tick, acc, seq, n) in enumerate(rewinds):
+        until = rewinds[k + 1][0] if k + 1 < len(rewinds) else None
+        before = [p for p in pairs if p[1][0] <= tick]
+        after = [p for p in pairs if p[1][0] > tick and (until is None or p[1][0] <= until)]
+        text = f"rewind {n} of access {acc} sequence {seq} at native tick {tick}: "
+        if not after:
+            lines.append(text + "no paired key on after it")
+            continue
+        a = after[0]
+        offs = collections.Counter(q[1][0] - q[0][0] for q in after)
+        same = sum(1 for q in after if q[0][1] == q[1][1])
+        last = f"last key on before it native tick {before[-1][1][0]} recorded {before[-1][0][0]}; " if before else ""
+        verdict = "on Redux's tick (+0)" if a[1][0] == a[0][0] else f"Redux's tick {a[1][0] - a[0][0]:+d}"
+        lines.append(text + last + f"first after it native tick {a[1][0]} recorded {a[0][0]}: {verdict}; the {len(after)} key ons to "
+                     f"{'the next rewind' if until is not None else 'the end'}: native minus recorded tick "
+                     + ", ".join(f"{d:+d} x{c}" for d, c in sorted(offs.items())) + f", {same} on the recorded voice")
+    return lines
+
+
 def bank_report(doc, trace):
     """The lines that compare the native sequencer's ticks and the SE key ons with the recording (sizes, masks and counts only)."""
     rec = recorded_ticks(doc)
@@ -562,6 +590,7 @@ def bank_report(doc, trace):
     for t in extra:
         lines.append(f"  tick {t[0]}: native off {t[1]:06x} on {t[2]:06x}, recorded nothing")
     lines += aligned_key_ons(rec, trace["ticks"])
+    lines += rewind_lines(rec, trace["ticks"], trace.get("rewinds", []))
     a = trace["attrs"]
     lines.append(f"SE key ons {len(a)}: {sum(not x['bad'] for x in a)} same voice and address, {sum(x['bad'] for x in a)} differ")
     for x in a:

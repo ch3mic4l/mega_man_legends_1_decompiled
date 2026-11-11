@@ -89,10 +89,11 @@ class Unit:
         same_d = self.get(self.units(f"d{sd}SAME"))
         same_1 = self.get(self.units(f"m{sd}SAME") - 2)
         diff_d = self.get(self.units(f"d{other}DIFF"))
-        self.put(self.units(f"m{sd}SAME"), m(lin + m(same_d, wall) - same_1, iir) + same_1)
+        # the IIR's rounding is recorded (R3, D9 S20; psx-spx gives the formula only): the two products floored apart
+        self.put(self.units(f"m{sd}SAME"), m(lin + m(same_d, wall), iir) + m(same_1, 0x8000 - iir))
         diff_1 = self.get(self.units(f"m{sd}DIFF") - 2)
         c1 = self.get(self.units(f"m{sd}COMB1"))
-        self.put(self.units(f"m{sd}DIFF"), m(lin + m(diff_d, wall) - diff_1, iir) + diff_1)
+        self.put(self.units(f"m{sd}DIFF"), m(lin + m(diff_d, wall), iir) + m(diff_1, 0x8000 - iir))
         c2 = self.get(self.units(f"m{sd}COMB2"))
         c3 = self.get(self.units(f"m{sd}COMB3"))
         c4 = self.get(self.units(f"m{sd}COMB4"))

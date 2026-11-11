@@ -10,7 +10,10 @@
  * snapshot plus the changes the row lists (every other byte, unchanged ones included, stays as it was); the model's image is the snapshot plus what the model, the asm
  * read register by register with the callees written out again from their asm, does to it; the C's image is what the memory holds after the call. Per row:
  * literal == model == C on the return value and the complete image, and the collateral-store control (`fi_control`, fullimg.h). Swept and random cases: model == C.
- * A model that is deliberately wrong (`wm_model_broken`) must make the row runner fail: the model-only control. */
+ * A model that is deliberately wrong (`wm_model_broken`) must make the row runner fail: the model-only control. An input on which the asm traps (a division's
+ * `break 7` / `break 6`; the model sets `*trap` to the code) is skipped (counted), except for a test whose C guards its divisions with PS1_DIV
+ * (include/ps1ops.h; `WTest.run_traps`): there the C runs under the fatal hook and must stop with the asm's code, the image holding what the model stored
+ * before the trap (`wm_trap_run`; the literal trap rows `wm_trap_row`, the negative control `wm_trap_control`). */
 #ifndef WMTEST_H
 #define WMTEST_H
 
@@ -24,6 +27,7 @@
 #include "ps1ptr.h"
 #include "runtime.h"
 
+#include <setjmp.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -74,6 +78,7 @@ typedef struct {
     int two; /* the function has the second record */
     u32 seed;
     u32 cover; /* the path ids the random cases must reach */
+    int run_traps; /* the C guards its divisions (PS1_DIV): trapping inputs run and must stop with the asm's break code */
 } WTest;
 
 /* optional hooks of a test, set before wm_run and cleared after: a nonzero wm_modes makes the random mode rng & wm_modes (flag words) instead of -1..5, wm_tweak reshapes
@@ -211,8 +216,49 @@ static s32 wm_call(const WTest *t, const u8 *snap, s32 mode, u8 *out) {
     return r;
 }
 
-static int wm_ncalls, wm_ntrap;
+static int wm_ncalls, wm_ntrap, wm_ntraprun;
 static int wm_paths[16];
+
+static jmp_buf wm_trap_jb;
+static char wm_trap_msg[320];
+
+static void wm_on_fatal(const char *msg) {
+    snprintf(wm_trap_msg, sizeof(wm_trap_msg), "%s", msg);
+    longjmp(wm_trap_jb, 1);
+}
+
+/* the C on the image `snap` under the fatal hook, the memory afterwards in `out`: 1 when it stopped through ps1_fatal (PS1_DIV's PS1_BREAK), its message in
+ * wm_trap_msg; 0 when it returned */
+static __attribute__((noinline)) int wm_call_trapped(const WTest *t, const u8 *snap, s32 mode, u8 *out) {
+    Ps1FatalHook old = ps1_set_fatal_hook(wm_on_fatal);
+    volatile int stopped = 0;
+
+    wm_trap_msg[0] = 0;
+    wm_load(snap);
+    if (setjmp(wm_trap_jb) == 0)
+        (void)t->call((s16 *)(ps1ram + WM_A0), (s16 *)(ps1ram + WM_A1), mode);
+    else
+        stopped = 1;
+    ps1_set_fatal_hook(old);
+    wm_read(out);
+    return stopped;
+}
+
+/* a trapping input on the C: it must stop with `break <code>, 0` and leave the image `want` (the snapshot plus what is stored before the trap) */
+static int wm_trap_run(const WTest *t, const WIn *in, const u8 *snap, const u8 *want, int code) {
+    u8 got[WM_IMG_LEN];
+    char needle[24];
+    int stopped, ok;
+
+    stopped = wm_call_trapped(t, snap, in->mode, got);
+    wm_ntraprun++;
+    snprintf(needle, sizeof(needle), "break %d, 0", code);
+    ok = stopped && strstr(wm_trap_msg, needle) != NULL && memcmp(got, want, WM_IMG_LEN) == 0;
+    if (!ok)
+        fprintf(stderr, "%s: trap case mode %d a (%d, %d, %d) F0 0x%X F4 0x%X F8 0x%X FC 0x%X: %s (want break %d), image %s\n", t->name, (int)in->mode, in->a[0],
+                in->a[1], in->a[2], in->f0, in->f4, in->f8, in->fc, stopped ? wm_trap_msg : "returned", code, memcmp(got, want, WM_IMG_LEN) == 0 ? "same" : "differs");
+    return ok;
+}
 
 /* one swept or random case: model == C on the result and the complete image */
 static void wm_case(const WTest *t, const WIn *in) {
@@ -225,6 +271,10 @@ static void wm_case(const WTest *t, const WIn *in) {
     mr = t->model(want, in->mode, &trap, &path);
     if (trap) {
         wm_ntrap++;
+        if (t->run_traps) {
+            WM_OK(trap == 6 || trap == 7);
+            WM_OK(wm_trap_run(t, in, snap, want, trap));
+        }
         return;
     }
     cr = wm_call(t, snap, in->mode, got);
@@ -271,6 +321,26 @@ static void wm_row(const WTest *t, const WFix *f) {
     WM_OK(!fi_differs(lit, mi, WM_IMG_LEN));
     WM_OK(!fi_differs(lit, ci, WM_IMG_LEN));
     WM_OK(fi_control(lit, ci, mi, WM_IMG_LEN));
+}
+
+/* a literal trap row: the model traps with `code` and stores nothing (the literal image is the snapshot), the C stops the same way */
+static void wm_trap_row(const WTest *t, const WIn *in, int code) {
+    u8 snap[WM_IMG_LEN], mi[WM_IMG_LEN];
+    int trap = 0, path = 0;
+
+    wm_snapshot(snap, in);
+    memcpy(mi, snap, WM_IMG_LEN);
+    (void)t->model(mi, in->mode, &trap, &path);
+    FT_CHECK(trap == code && memcmp(mi, snap, WM_IMG_LEN) == 0);
+    FT_CHECK(wm_trap_run(t, in, snap, snap, code));
+}
+
+/* the negative control of the trap check: a row that does not trap returns through the same harness, with no message */
+static void wm_trap_control(const WTest *t, const WIn *in) {
+    u8 snap[WM_IMG_LEN], got[WM_IMG_LEN];
+
+    wm_snapshot(snap, in);
+    FT_CHECK(wm_call_trapped(t, snap, in->mode, got) == 0 && wm_trap_msg[0] == 0);
 }
 
 /* the model-only control: the same row run with the broken model must fail the runner (quiet: the failures are expected) */
@@ -336,7 +406,7 @@ static void wm_run(const WTest *t, const WFix *rows, int nrows, int ctl, int nca
 
     wm_rng_state = t->seed;
     wm_nrows = 0;
-    wm_ncalls = wm_ntrap = 0;
+    wm_ncalls = wm_ntrap = wm_ntraprun = 0;
     memset(wm_paths, 0, sizeof(wm_paths));
     for (i = 0; i < nrows; i++)
         wm_row(t, &rows[i]);
@@ -355,7 +425,7 @@ static void wm_run(const WTest *t, const WFix *rows, int nrows, int ctl, int nca
             FT_CHECK(wm_paths[i] >= 200);
         }
     FT_CHECK(wm_ncalls > ncases / 2);
-    fprintf(stderr, "%s: %d rows, %d cases (%d skipped as traps)\n", t->name, nrows, wm_ncalls, wm_ntrap);
+    fprintf(stderr, "%s: %d rows, %d cases (%d traps, %s)\n", t->name, nrows, wm_ncalls, wm_ntrap, t->run_traps ? "run on the C" : "skipped");
 }
 
 #endif

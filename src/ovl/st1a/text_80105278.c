@@ -424,33 +424,34 @@ void func_80105DA0(StgRec *rec) {
     }
 }
 
-/* A stage-event step. On its first tick (f10 == 0) it sets D_800B55F8 = 0x30 and D_800BBB38 = 3, clears bit 1 of the player's
- * f00 and of the flag byte whose address is at +0x54, sets bit 1 of the byte at f28 and calls func_80106F38(0xD). Every tick
- * runs func_80107110(3). Which event this is, is not known. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the PS1 build is INCLUDE_ASM. This body is byte-identical, but it reads the +0x54 word through a cast over the
- * s16 f54/f56 pair, which the 11-03 ruling refuses; typing the field means a union over thousands of halfword users
- * (review m7-lockmask1 r1). Equivalence proof: byte-identical at bafd29120; no functest. */
+/* The 13 record addresses (PS1 words) a stage-event record of this file holds at +0x24..+0x57, over StgRec f24..f50 and the
+ * f54/f56 halfwords (func_80106018 frees all 13 and clears them). */
+typedef struct {
+    u32 rec[13]; /* 0x00 (StgRec +0x24): address of a StgRec */
+} StgEventLinks;
+PS1_LAYOUT(StgEventLinks, 0x34);
+
+/* A stage-event step. On its first tick (f10 == 0) it sets the player's f448 = 0x30 and D_800BBB38 = 3, clears mask 0x02 of the
+ * player's f00 and of the byte at link 12 (+0x54), sets mask 0x02 of the byte at link 1 (f28) and calls func_80106F38(0xD).
+ * Every tick runs func_80107110(3). Which event this is, is not known, so the name stays. */
 void func_80105DD8(StgRec *rec) {
     PL_WORK *pl;
+    StgEventLinks *links = (StgEventLinks *)((u8 *)rec + 0x24); /* PS1-layout */
     /* The asm holds ~2 in its own register for both masked stores; `const` folds it back to andi (user ruling 2026-11-03,
      * lock_clear mask local). */
     s32 lock_clear = ~2;
 
     if (rec->f10 == 0) {
         pl = (PL_WORK *)D_800B51B0;
-        D_800B55F8 = 0x30;
+        pl->f448 = 0x30;
         pl->f00 &= lock_clear;
-        *PS1_P(u8, *(u32 *)((u8 *)rec + 0x54)) &= lock_clear; /* PS1-layout: a word over f54 and f56 */
-        *PS1_P(u8, rec->f28) |= 2;
+        *PS1_P(u8, links->rec[12]) &= lock_clear;
+        *PS1_P(u8, links->rec[1]) |= 2;
         D_800BBB38 = 3;
         func_80106F38(0xD);
     }
     func_80107110(3);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80105DD8);
-#endif
 
 /* At age zero, sets mask 0x02 in nine linked bytes and resets the
  * fade counter and phase. Runs fade mode 2 until completion advances f06;

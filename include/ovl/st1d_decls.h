@@ -394,7 +394,7 @@ void func_80112B18(ObjHdr *arg0);
 void func_80112B54(StgRec *arg0);
 void func_80112B90(StgRec *arg0);
 void func_80112ED0(StgFx *h);
-void *func_80113C18(void *, s32, s16, s16, s32);
+void *func_80113C18(void *, s32, s16, s16, s16);
 s32 rcos(s32);
 s32 rsin(s32);
 extern u8 D_80113FC0[];

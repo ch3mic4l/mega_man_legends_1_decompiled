@@ -325,39 +325,34 @@ void func_80118440(ObjHdr *header) {
 /* An init step of a stage object (st1a): sets the record's flags, pose and the two colour words (f158, f15C/f15E), clears f78, sets
  * fAD to 0xFF and the first two halfwords of the init block to 0, runs the two init calls func_801190C4 / func_801190EC on the
  * block, then splits on f03: 0 gives colour 0x421, fAC 1, init byte 0x12 = 0 and state f08 = 1; otherwise colour 0x4210, fAC 0,
- * byte 0x12 = 1 and f08 = 2. Ends with f09, state and f0B cleared. rec: the object; scene: unused (the scene record); init: its
- * 0x14-byte init block. What the init block holds is not known, so the name stays. */
-#ifdef NON_MATCHING
+ * byte 0x12 = 1 and f08 = 2. Ends with f09, state and f0B cleared. rec: the object; scene: unused (the scene record); block: its
+ * 0x14-byte init block (StgAnimCursorBlock). What the init block holds is not known, so the name stays. */
 void func_80118560(StgRec *rec, void *scene, void *block) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f78 = 0;
     rec->fAD = 0xFF;
-    *(s16 *)((u8 *)block + 0x0) = 0; /* PS1-layout */
-    *(s16 *)((u8 *)block + 0x2) = 0; /* PS1-layout */
+    ((StgAnimCursorBlock *)block)->f00 = 0;
+    ((StgAnimCursorBlock *)block)->f02 = 0;
     func_801190C4(rec, block, 0);
     func_801190EC(rec, block, 0);
     if (rec->f03 == 0) {
         rec->f15E = 0x421;
         rec->fAC = 1;
-        *((u8 *)block + 0x12) = 0; /* PS1-layout */
+        ((StgAnimCursorBlock *)block)->f12 = 0;
         rec->f08 = 1;
     } else {
         rec->f15E = 0x4210;
         rec->fAC = 0;
-        *((u8 *)block + 0x12) = 1; /* PS1-layout */
+        ((StgAnimCursorBlock *)block)->f12 = 1;
         rec->f08 = 2;
     }
     rec->f09 = 0;
     rec->state = 0;
     rec->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80118560);
-#endif
 
 /* Table handler: switch on f09 (0 to 17), keyed on the other record scene's f09 and f10. Most
  * states wait for particular (scene->f09, scene->f10) values, then call func_801190C4 /
@@ -2384,28 +2379,33 @@ void func_800177CC(void *, void *);
 typedef struct ActAnimColor ActAnimColor; /* defined in src/main/actor_anim.c; only passed by pointer here */
 void func_80033500(ActAnimColor *);
 
-/* Init: sets mask 0x42 in f00, calls func_8002F9C4(rec, NULL), func_80033500 and func_800177CC
- * (sub-record at +0x440, +0x520), then stores words at +0x158, +0x15C, +0x51C, and +0x520 (1
- * when D_800C1B6B >= 2, else 0). Sets pos = (0, -0x33, 0x400) with pos2 copy, fix = (0xFFCD0000
- * on y, 0, 0x04000000 on z) with fix2 copy, f08 = 1, clears f54, f58, f64/f66, f44 to f4A, f56,
- * f78, f10, f09. Sets sub f98 = 1, f9A = f9B = 0, then (f98 > 0 always here) f98 = 0 and
- * func_800322A8(rec, f9A, f9B); the func_80032488(rec) branch is dead. */
-#ifdef NON_MATCHING
+/* The tail of this record from 0x440 (PS1-layout view over the record from its base, like StgMove): the 0x440 sub-record, the flag
+ * word at 0x51C and the colour row word at 0x520 (both read by the text_8011C870 handlers). */
+typedef struct {
+    u8 pad0[0x440];
+    StgSub440 sub; /* 0x440 */
+    u32 flags;     /* 0x51C */
+    u32 row;       /* 0x520 */
+} St1aRecTail;
+PS1_LAYOUT(St1aRecTail, 0x524);
+
+/* Init of a stage record: f00 mask 0x42, func_8002F9C4, func_80033500, zeroes 0x440..0x520 (func_800177CC); then scale/colour,
+ * flags 0, row 1 when D_800C1B6B >= 2 (else 0), pos, fix and their copies, f08 = 1, clears f44..f4A, f54..f58, f64/f66, f78,
+ * f10, f09. Last it posts an animation request (0, 0) in the sub-record and serves it at once (func_800322A8). Kind not known. */
 void func_8011C620(StgRec *record) {
-    StgSub440 *s = (StgSub440 *)((u8 *)record + 0x440); /* PS1-layout */
+    StgSub440 *sub = &((St1aRecTail *)record)->sub;
 
     record->f00 |= 0x42;
     func_8002F9C4((u8 *)record, NULL);
     func_80033500((ActAnimColor *)record);
-    func_800177CC(s, (u8 *)record + 0x520 /* PS1-layout */);
-    *(u32 *)((u8 *)record + 0x158) = 0x02000200; /* PS1-layout; matching: the byte-based store (the plain record->f158 store is scheduled below the D_800C1B6B load: 11 differing lines, 364 vs 368 bytes) */
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)record + 0x15C) = 0x42100200; /* PS1-layout: word over f15C and f15E */
-    *(u32 *)((u8 *)record + 0x51C) = 0; /* PS1-layout */
-    if (D_800C1B6B >= 2) {
-        *(u32 *)((u8 *)record + 0x520) = 1; /* PS1-layout */
+    func_800177CC(sub, &((St1aRecTail *)record)->row);
+    record->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(record, 0x200, 0x4210);
+    ((St1aRecTail *)record)->flags = 0;
+    if (D_800C1B6B[0] >= 2) {
+        ((St1aRecTail *)record)->row = 1;
     } else {
-        *(u32 *)((u8 *)record + 0x520) = 0; /* PS1-layout */
+        ((St1aRecTail *)record)->row = 0;
     }
     ((StgMove *)record)->pos.y = -0x33;
     ((StgMove *)record)->pos.x = 0;
@@ -2418,26 +2418,23 @@ void func_8011C620(StgRec *record) {
     record->f08 = 1;
     record->f54 = 0;
     record->f58 = 0;
-    *(u32 *)((u8 *)record + 0x64) = 0; /* PS1-layout: word over f64 and f66 */
-    *(u32 *)((u8 *)record + 0x44) = 0; /* PS1-layout: word over f44 and f46 */
-    *(u32 *)((u8 *)record + 0x48) = 0; /* PS1-layout: word over f48 and f4A */
+    STG_SET_HALF_PAIR(record->f64, record->f66, 0, 0);
+    STG_SET_HALF_PAIR(record->f44, record->f46, 0, 0);
+    STG_SET_HALF_PAIR(record->f48, record->f4A, 0, 0);
     record->f56 = 0;
     record->f78 = 0;
     record->f10 = 0;
     record->f09 = 0;
-    s->f98 = 1;
-    s->f9A = 0;
-    s->f9B = 0;
-    if (s->f98 > 0) {
-        s->f98 = 0;
-        func_800322A8((u8 *)record, *(s8 *)&s->f9A, *(s8 *)&s->f9B);
-    } else if (s->f98 == 0) {
+    sub->f98 = 1;
+    sub->f9A = 0;
+    sub->f9B = 0;
+    if (sub->f98 > 0) {
+        sub->f98 = 0;
+        func_800322A8((u8 *)record, (s8)sub->f9A, (s8)sub->f9B); /* NEEDED: lb of the u8 fields; without either cast 1 line differs */
+    } else if (sub->f98 == 0) {
         func_80032488(record);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C620);
-#endif
 
 void func_8011EAFC(StgRec *, s32);
 void func_8011ED6C(StgRec *);

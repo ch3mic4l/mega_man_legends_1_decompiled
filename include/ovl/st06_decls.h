@@ -349,7 +349,7 @@ extern u8 D_8012BA00;
 extern s16 D_8012BA08;
 extern s16 D_8012BA30;
 extern s16 D_8012BA38;
-extern s32 D_8012BA50[];
+extern StgPos32 D_8012BA50; /* the 16.16 position func_80111EE4 hands func_8002FFC4 */
 extern s16 D_8012BA70;
 extern s16 D_8012BA88;
 extern u16 D_8012BAA0;
@@ -768,7 +768,7 @@ void func_8011CBE4(u8 *);
 void func_8011CEB4(StgRec *, s32);
 void Stg_cell_select_next(StgRec *);
 s32 func_8011DC0C(StgRec *arg0);
-void func_8011DEA8(StgRec *arg0);
+void Stg_integrate_clamped_velocity(StgRec *arg0);
 void func_8011DF9C(StgRec *arg0, StgFx *arg1);
 void func_8011DFF4(StgRec *, StgFx *);
 void func_8011E228(StgRec *r);

@@ -283,7 +283,7 @@ enum {
     FTG_ST05_D6F8,
     /* Stage_idx_damage.c (the damage to an IDX record): its two callees, C in its own unit (FTG_D) */
     FTG_37818, FTG_37C50,
-    /* st00_func_8010A844.c (a stage object's set-up, group at +0x4E0): the height probe func_80049448 (main, asm, called across objects from the overlay) */
+    /* st00_func_8010C35C.c (the damage step of an actor slot, group at +0x4E0): the height probe func_80049448 (main, asm, called across objects from the overlay) */
     FTG_49448,
     /* func_80037818.c (kills an IDX record): its one callee, C in its own unit now (FTG_D) */
     FTG_37890,

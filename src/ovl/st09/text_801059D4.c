@@ -801,7 +801,9 @@ extern u8 D_8011DF24[];
  * the table row `kind_row` = D_8011C9A0[byte +0xC * 0x14] (byte and word copies, the position halfwords widened to words at +0x1C..+0x3C, the clears at +0x54..+0x60);
  * a failed take gives everything back here too. Then it clears the motion words and the group's words, sets the hit points f6E / fB0 / fB2 from byte +8 of
  * the per-kind record D_80098844[byte +2] shifted left 4, the height from the ground (func_80048E6C), f08 = 1, f09 = 2 with flag 0x40 else 0, and the colour
- * f15E = 0x4210. What the slots stand for is not decoded. */
+ * f15E = 0x4210. What the slots stand for is not decoded.
+ * FUNCTIONAL: the copy of the table row's word +8 into the extra record's +0xC is one word store over its bytes f0C..f0F; a
+ * table-word copy macro is refused (user 2026-11-10; docs/hard-m7-retry21a.md). The PS1 build is INCLUDE_ASM. */
 #ifdef NON_MATCHING
 void func_80107334(StgRec *actor) {
     s32 hit_points;
@@ -844,6 +846,7 @@ void func_80107334(StgRec *actor) {
             PS1_P(u8, *(u32 *)(group + 0x4C))[3] = kind_row[3]; /* PS1-layout */
             PS1_P(u8, *(u32 *)(group + 0x4C))[4] = kind_row[4]; /* PS1-layout */
             PS1_P(u8, *(u32 *)(group + 0x4C))[5] = kind_row[5]; /* PS1-layout */
+            /* device: table-word copy over f0C..f0F, refused 2026-11-10 */
             *(u32 *)(PS1_P(u8, *(u32 *)(group + 0x4C)) + 0xC) = *(u32 *)(kind_row + 8); /* PS1-layout */
             extra_rec = PS1_P(u8, *(u32 *)(group + 0x4C)); /* PS1-layout */
             *(P8 *)(extra_rec + 0x2C) = *(P8 *)(kind_row + 0xC); /* PS1-layout */

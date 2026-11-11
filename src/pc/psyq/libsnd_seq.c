@@ -28,7 +28,7 @@ typedef struct {
     u16 bend;
 } Channel;
 typedef struct {
-    u32 start, end, initial_tempo, tempo, events;
+    u32 start, end, initial_tempo, tempo, events, rewinds;   /* rewinds: CC99 loop rewinds since the play (D9 S16) */
     u16 resolution;
     Reader reader;
     Event next;
@@ -47,6 +47,7 @@ typedef struct {
 typedef struct {
     int active, access, sequence, channel, note, velocity;
     u32 on_tick, off_tick;            /* sound_tick of the key on / of the key off (S11 allocator) */
+    u32 serial;                       /* the order of the key on among all key ons (S19: the allocator's age) */
     PcSndTone tone;
     PcSpuVoice params;
 } Note;
@@ -61,7 +62,10 @@ static Note notes[PC_SPU_VOICES];
 static int access_limit, track_limit;
 static int tick_start;               /* flattened (access, track) slot after the last capped track */
 static u32 sound_tick;
-static u32 held;                     /* voices SsUtKeyOnV keyed on and SsUtKeyOffV has not released [A] */
+static u32 held;                     /* voices SsUtKeyOnV keyed on, not released by SsUtKeyOffV nor taken by a score since */
+static u32 key_serial;               /* key ons so far (Note.serial) */
+static PcSpuVoice util_regs[PC_SPU_VOICES];   /* SsUtKeyOnV's registers, written at the next tick (S19) */
+static u32 util_set, util_rvb;
 static PcSndSeqObserver observer;
 
 static u32 be(const u8 *p, int n) {
@@ -205,22 +209,79 @@ static double table_pitch(int note, const PcSndTone *tone, int fine) {
     else if (sh < -31) sh = -31;
     return sh >= 0 ? (double)(step << sh) : (double)(step >> -sh);
 }
-/* [A] bend endpoints are +/- the tone ranges, scaling the table pitch. Gain is linear with additive centred pans. */
-static void parameters(Note *n) {
+/* D9 S19 [M] (R2 fixtures, docs/sound-d9-study.md, "R2 fixture observations").
+ * Bend (r2_bend, r2_bend_s: 12 values from 0 to 3FFFh, ranges 12/2 and 2/12): only the 14-bit value's high 7 bits m count; the bend
+ * is (m - 64) * down * 128 / 64 below the centre and (m - 64) * up * 128 / 63 above it, in 1/128 semitone (down = tone byte +12,
+ * up = +13), added to the tone's fine tune before the table, so it keeps the table's 1/16-semitone steps (0 -> -down, 7Fh -> +up
+ * exactly; 2080h moves nothing). A note keyed on a bent channel starts at its plain pitch: the bend reaches the notes already keyed
+ * when it is sent (r2_bend: bend 3FFFh, then a note on that channel in the same tick: pitch 5CDh, the unbent value) [M]; [A] a later
+ * update of that note (another controller) is taken to apply the channel's bend then.
+ * Gain (r2_gain*, r2_svol, and every score note of r2_hold, r2_over and r2_prio: 41 register values): a = velocity * CC7 / 127, then a
+ * 15-bit level 129 * a (16383 * a / 127) scaled by CC11, the bank, tone and program volumes and the sequence's own volume
+ * (func_80070634/func_80070694), each x / 127 truncated, and the register is level * level / 16383: the sequencer's gain is the
+ * square of the product. [A] the order of the truncations past "bank before tone" (r2_hold) is not measured: other orders differ by
+ * at most a few units.
+ * Pan (r2_pan*: 13 CC10 values, tone pan 32, program pan 96, bank pan 32): CC10, the tone pan and the program pan each attenuate the
+ * opposite side alone, p / 63 on the right for p below 64 and (127 - p) / 63 on the left above it (63 and 64 are both centre), before
+ * the square; the bank pan is not used. A note already keyed that a controller re-volumes (update) takes CC10 0 as 1 [M] (r2_pan,
+ * r2_mono: CC10 0 sent to a sounding note gives the right side 2 at level 12900 and 4 at 16383, pan 1's values, where a note keyed
+ * at CC10 0 gets 0) [A: the other updates (CC7, CC11, bend, the sequence volume) are taken to do the same; only CC10 was sent]. */
+static int bend_fine(const Channel *c, const PcSndTone *tone) {
+    int m = c->bend >> 7;
+    return m < 64 ? (m - 64) * tone->bend_down * 128 / 64 : (m - 64) * tone->bend_up * 128 / 63;
+}
+static void pan_side(int p, int64_t *l, int64_t *r) {
+    if (p < 64) *r = *r * p / 63;
+    else if (p > 64) *l = *l * (127 - p) / 63;
+}
+/* int64_t: the bank, tone and program volume bytes are not limited to 127 (pc_snd_bank_tone), so with all three at 255 the level
+ * reaches 132618 and its square passes INT_MAX. The register takes the low 16 bits of the wide result, C's defined conversion; R2
+ * measured no byte above 127, so that value is no claim about the original library (seqtest.c, wide_volume_bytes). */
+static void parameters(Note *n, int live) {
     Track *t = track(n->access, n->sequence);
     Channel *c = &t->channel[n->channel];
     PcSndTone *tone = &n->tone;
-    double bend = ((int)c->bend - 8192) * (c->bend < 8192 ? tone->bend_down / 8192.0 : tone->bend_up / 8191.0);
-    double pitch = table_pitch(n->note, tone, 0) * (bend ? exp2(bend / 12.0) : 1.0);
-    double gain = 16383.0 * n->velocity / 127 * c->volume / 127 * c->expression / 127 *
-        tone->volume / 127 * tone->program_volume / 127 * tone->bank_volume / 127;
-    int pan = clamp(c->pan + tone->pan + tone->program_pan + tone->bank_pan - 3 * 64, 127);
+    double pitch = table_pitch(n->note, tone, live ? bend_fine(c, tone) : 0);
+    int64_t level = 129 * (n->velocity * c->volume / 127), l, r;
+    level = level * c->expression / 127;
+    level = level * tone->bank_volume / 127;
+    level = level * tone->volume / 127;
+    level = level * tone->program_volume / 127;
+    l = level * t->left / 127;
+    r = level * t->right / 127;
+    pan_side(live && c->pan == 0 ? 1 : c->pan, &l, &r);
+    pan_side(tone->pan, &l, &r);
+    pan_side(tone->program_pan, &l, &r);
     n->params.pitch = pitch >= PC_SPU_PITCH_MAX ? PC_SPU_PITCH_MAX : (u16)(pitch + 0.5);
-    n->params.vol_l = (u16)(gain * (pan <= 64 ? 1.0 : (127 - pan) / 63.0) * t->left / 127 + 0.5);
-    n->params.vol_r = (u16)(gain * (pan >= 64 ? 1.0 : pan / 64.0) * t->right / 127 + 0.5);
+    n->params.vol_l = (u16)(l * l / 16383);
+    n->params.vol_r = (u16)(r * r / 16383);
+}
+/* D9 S18 (R1, docs/sound-d9-alloc.md "Rule T"): the sequencer's key ons and offs are not written in the tick that dispatches them.
+ * They collect in two masks, and the next tick writes them at its start, after the queued SsUtKeyOffV/SsUtKeyOnV keys (seq_tick):
+ * Redux's tick (SsSeqCalledTbyT) calls its key write (func_800725E0: SpuSetKey(0, off), SpuSetKey(1, on), then
+ * SpuSetReverbVoice, the EON write) before it walks the scores [M]. So a keyed voice's EON bit (the tone's mode byte) is written
+ * with its key on, after it [M]. A key on cancels an off of the same voice still in the masks and an off an on [A], as the
+ * library's request queue does (libspu.c). */
+static u32 seq_off, seq_on, seq_rvb;
+static void seq_key_off(u32 mask) { seq_off |= mask; seq_on &= ~mask; }
+static void seq_key_on(u32 mask, int reverb) {
+    seq_on |= mask;
+    seq_off &= ~mask;
+    seq_rvb = reverb ? seq_rvb | mask : seq_rvb & ~mask;
+}
+/* S20: the EON write is whole registers, EON_lo then EON_hi [A: R1 logs value changes only, and only EON_lo changes], after the
+ * key on, in a tick that keys a voice [A: whether a tick with no key on stores EON again is not visible in R1; no value differs]. */
+static void seq_key_flush(void) {
+    u32 o = seq_off, n = seq_on, eon;
+    seq_off = seq_on = 0;
+    pc_snd_spu_write_keys(o, n);    /* the library's flush calls SpuSetKey: its key shadow follows (S19) */
+    if (n == 0) return;
+    eon = (pc_spu_reverb_get().on_mask & ~n) | (seq_rvb & n);
+    pc_spu_reverb_reg_write(PC_SPU_REG_EON_LO, (u16)eon);
+    pc_spu_reverb_reg_write(PC_SPU_REG_EON_HI, (u16)(eon >> 16));
 }
 static void off(int v) {
-    pc_spu_key_off(1u << v);
+    seq_key_off(1u << v);
     notes[v].active = 0;             /* the voice keeps its release tail: pick() leaves it alone until its envelope ends */
     notes[v].off_tick = sound_tick;
 }
@@ -233,7 +294,8 @@ static void silence(int a, int s) {
  * its end keys off every voice the score has keyed on since it was opened, sounding or not, and the mask is kept after the key off
  * [M: Redux fixtures nm0 0xF, A5 0x1FFF, A2-A4 0x7FFF at the end and again at the close; the capture's SpuSetKey(0, 0x7FFF) after
  * the game's stop at -84, at frame 0 (+1, the stopped menu music had keyed all 15 voices) and at the end (+440)]. A stop from the game reaches the SPU at the next tick, as
- * SsUtKeyOffV does (libspu.c, pc_snd_spu_key_off); the end, found inside a tick, is written at once with the tick's note offs.
+ * SsUtKeyOffV does (libspu.c, pc_snd_spu_key_off), and cancels the score's key ons still queued; the end, found inside a tick, joins
+ * that tick's note offs, written at the next tick's start (S18).
  * [A] a loop rewind and a pause key off only the sequence's own notes (silence), and a rewind keeps the mask. [A] every fixture
  * plays one score: the mask also keys off a voice another score or SsUtKeyOnV has taken since, while that voice's note stays active
  * for its new owner. */
@@ -248,8 +310,11 @@ static void release_all(int a, int s) {
             notes[v].active = 0;
             notes[v].off_tick = sound_tick;
         }
-    if (in_tick) pc_spu_key_off(mask);
-    else pc_snd_spu_key_off(mask);
+    if (in_tick) seq_key_off(mask);
+    else {
+        seq_on &= ~mask;            /* [A] one set of request masks, as in pc_snd_seq_util_on */
+        pc_snd_spu_key_off(mask);
+    }
 }
 static void note_off(int a, int s, int ch, int key) {
     int v;
@@ -261,38 +326,44 @@ static void note_off(int a, int s, int ch, int key) {
  * or a release at level 0 (psx-spx "SPU Volume and ADSR Generator": the release runs down to zero) [P]. Rules, in order
  * (rule A, docs/sound-d9-alloc.md):
  *  1. the lowest free voice, never one a sequence holds or SsUtKeyOnV keyed [M: the 81 music key ons of the scripted capture never
- *     land on a keyed voice nor skip a never-used one; 10 of them pass over a lower voice released earlier, whose tail had not ended];
+ *     land on a keyed voice nor skip a never-used one; 10 of them pass over a lower voice released earlier, whose tail had not ended;
+ *     S19, R2 r2_hold: 15 notes in one tick pass over voice 0, keyed by SsUtKeyOnV, for voices 1..14];
  *  2. [M: Redux fixtures A1-A5, replay groups] else steal the voice with the lowest current envelope level, held or releasing
  *     alike (a just-keyed voice still in its attack goes before older sustained ones, and a releasing voice at a high level is
- *     passed over), then the one keyed on first, then the lowest;
+ *     passed over), then the one keyed on first, then the lowest. A voice SsUtKeyOnV keyed is a candidate too [M: r2_hold, the 15th
+ *     note takes it (keyed 5 vblanks before), and that note is the score's from then on];
  *  3. voices keyed on in this same tick are the last resort: only with no other candidate [M: A4a, the 16th note of one tick takes
  *     voice 0; the jingle replay, 13 of 15 groups if these voices compete in rule 2, 14 of 15 with this rule]; among them the same
- *     order [A: A4a is a full tie, voice 0]. [?] a second overflow in one tick (17 notes) is unmeasured.
- * A held voice whose tone priority (VAB tone byte +0) is above the new note's is never taken, and a lower priority goes first
- * [?: the fixtures' tones are all priority 0]; with no candidate the new note is dropped. */
+ *     order. "Keyed on first" counts key ons, not ticks [M: S19, R2 r2_over: of 17 notes in one tick on 15 voices, the 16th takes
+ *     voice 0 and the 17th voice 1, the voice keyed first after voice 0's new note].
+ * A held voice whose tone priority (VAB tone byte +0) is above the new note's is never taken, an equal one may be, and a lower
+ * priority goes first; with no candidate the new note is dropped [M: S19, R2 r2_prio_a/b/c (priorities 10 and 0 on 15 voices): a
+ * priority-10 note takes the oldest priority-0 voice over older priority-10 ones, a priority-0 note takes a priority-0 voice, and a
+ * priority-0 note facing 15 priority-10 voices is dropped, its release too]. */
 static int voice_free(int v) {
     PcSpuVoiceState st = pc_spu_voice_state(v);
     return st.phase == PC_SPU_PHASE_OFF || (st.phase == PC_SPU_PHASE_RELEASE && st.envx == 0);
 }
-/* tick a came before tick b, across the 32-bit wrap */
+/* key on a came before key on b, across the 32-bit wrap */
 static int older(u32 a, u32 b) {
     return (s32)(a - b) < 0;
 }
 static int pick(int limit, int priority) {
-    u32 busy = held | pc_snd_spu_pending();   /* [A] a voice with a library key on/off still queued is not the sequencer's */
+    u32 busy = pc_snd_spu_pending();   /* [A] a voice with a library key on/off still queued is not the sequencer's */
     int v, same_tick, best = -1;
     u16 best_env = 0;
     for (v = 0; v < limit; v++)
-        if (!notes[v].active && !(busy >> v & 1u) && voice_free(v)) return v;
+        if (!notes[v].active && !((busy | held) >> v & 1u) && voice_free(v)) return v;
     for (same_tick = 0; same_tick < 2 && best < 0; same_tick++)   /* rule 2 over the older voices, then rule 3 */
         for (v = 0; v < limit; v++) {
+            int keyed = notes[v].active || (held >> v & 1u);
             u16 env;
-            if ((busy >> v & 1u) || (notes[v].active && notes[v].tone.priority > priority) ||
-                (notes[v].active && notes[v].on_tick == sound_tick) != same_tick) continue;
+            if ((busy >> v & 1u) || (keyed && notes[v].tone.priority > priority) ||
+                (keyed && notes[v].on_tick == sound_tick) != same_tick) continue;
             env = pc_spu_voice_state(v).envx;
             if (best < 0 || notes[v].tone.priority < notes[best].tone.priority ||
                 (notes[v].tone.priority == notes[best].tone.priority &&
-                 (env < best_env || (env == best_env && older(notes[v].on_tick, notes[best].on_tick))))) {
+                 (env < best_env || (env == best_env && older(notes[v].serial, notes[best].serial))))) {
                 best = v;
                 best_env = env;
             }
@@ -311,38 +382,49 @@ static void note_on(int a, int s, int ch, int key, int velocity) {
         if (address < 0) continue;
         v = pick(limit, tone.priority);
         if (v < 0) continue;            /* [A] a later layered tone of higher priority may still steal */
+        held &= ~(1u << v);             /* a voice SsUtKeyOnV keyed is the score's now (r2_hold) */
+        util_set &= ~(1u << v);
         notes[v] = (Note){.active=1, .access=a, .sequence=s, .channel=ch, .note=key, .velocity=velocity, .on_tick=sound_tick,
-            .off_tick=sound_tick, .tone=tone,
+            .off_tick=sound_tick, .serial=++key_serial, .tone=tone,
             .params={.set=PC_SPU_SET_ALL, .start=address, .repeat=address, .adsr1=tone.adsr1, .adsr2=tone.adsr2}};
-        parameters(&notes[v]);
+        parameters(&notes[v], 0);
         if (pc_spu_voice_set(v, &notes[v].params)) { notes[v].active = 0; continue; }
-        pc_spu_reverb_voice(v, (tone.mode & 4) != 0);   /* [P] the tone's mode byte; [A] set at key on */
-        pc_spu_key_on(1u << v);
+        seq_key_on(1u << v, (tone.mode & 4) != 0);   /* [P] the tone's mode byte, written after the key on (seq_key_flush) [M] */
         t->keyed |= 1u << v;
     }
 }
-/* D9 S11 SsUtKeyOnV / SsUtKeyOffV (libsnd.c). [A] the voice leaves any sequence that held it (that sequence's later key off no
- * longer touches it) and stays out of pick() until SsUtKeyOffV; its key on is queued to the next tick (pc_snd_spu_key_on).
+/* D9 S11 SsUtKeyOnV / SsUtKeyOffV (libsnd.c). The voice leaves any sequence that held it (that sequence's later key off no longer
+ * touches it). D9 S19 [M] (R2 r2_hold): it is not held against the scores: pick() passes over it while a free voice is left (rule 1)
+ * and may take it like any keyed voice after that (rules 2/3, with the tone's priority and the call as its key on). Its registers
+ * and its key on are written at the next tick [M] (r2_pair: the registers at the tick even when SsUtKeyOffV dropped the key on in
+ * the same frame; two calls in one frame write the second's registers and one key on). The gain is linear [M] (r2_ks/r2_pair:
+ * 16383 * vol / 127 * tone / 127 * bank / 127, as written; no square, unlike a score's note).
  * SsUtKeyOffV on any voice, held or a sequence's, ends the sequence's ownership too: pick() then treats it as releasing (rules 1/2). */
 int pc_snd_seq_util_on(int v, const PcSndTone *tone, u32 address, int key, int fine, int voll, int volr) {
     PcSpuVoice p = {.set=PC_SPU_SET_ALL, .start=address, .repeat=address, .adsr1=tone->adsr1, .adsr2=tone->adsr2};
     double pitch = table_pitch(key, tone, fine);
     double gain = 16383.0 * tone->volume / 127 * tone->program_volume / 127 * tone->bank_volume / 127;
 
-    if (v < 0 || v >= PC_SPU_VOICES) return -1;
+    if (v < 0 || v >= PC_SPU_VOICES || address >= PC_SPU_RAM_SIZE) return -1;
     p.pitch = pitch >= PC_SPU_PITCH_MAX ? PC_SPU_PITCH_MAX : (u16)(pitch + 0.5);
-    p.vol_l = (u16)(gain * clamp(voll, 127) / 127 + 0.5);
-    p.vol_r = (u16)(gain * clamp(volr, 127) / 127 + 0.5);
-    if (pc_spu_voice_set(v, &p)) return -1;
-    pc_spu_reverb_voice(v, (tone->mode & 4) != 0);      /* as note_on */
-    notes[v].active = 0;
+    /* through int64_t: with the three volume bytes at 255 the gain is about 132618, past u16, and a double out of the target's
+     * range converts with undefined behaviour; the register takes the low 16 bits, as parameters() does */
+    p.vol_l = (u16)(int64_t)(gain * clamp(voll, 127) / 127 + 0.5);
+    p.vol_r = (u16)(int64_t)(gain * clamp(volr, 127) / 127 + 0.5);
+    util_regs[v] = p;
+    util_set |= 1u << v;
+    util_rvb = (tone->mode & 4) != 0 ? util_rvb | 1u << v : util_rvb & ~(1u << v);   /* as note_on */
+    notes[v] = (Note){.on_tick=sound_tick, .off_tick=sound_tick, .serial=++key_serial, .tone=*tone};
     held |= 1u << v;
+    seq_off &= ~(1u << v);          /* [A] one set of request masks: the library's key on cancels the score's queued key of the voice */
+    seq_on &= ~(1u << v);
     pc_snd_spu_key_on(1u << v);
     return v;
 }
 void pc_snd_seq_util_off(int v) {
     if (v < 0 || v >= PC_SPU_VOICES) return;
     held &= ~(1u << v);
+    seq_on &= ~(1u << v);           /* [A] as above: the key off (queued by libsnd.c) cancels the score's queued key on */
     notes[v].active = 0;            /* also a voice a sequence holds: that sequence no longer owns it, and its tail frees it */
     notes[v].off_tick = sound_tick;
 }
@@ -351,7 +433,7 @@ static void update(int a, int s, int ch) {
     for (v = 0; v < PC_SPU_VOICES; v++) {
         if (notes[v].active && notes[v].access == a && notes[v].sequence == s && (ch < 0 || notes[v].channel == ch)) {
             PcSpuVoice p;
-            parameters(&notes[v]);
+            parameters(&notes[v], 1);
             p = notes[v].params;
             p.set = PC_SPU_SET_VOL | PC_SPU_SET_PITCH;
             pc_spu_voice_set(v, &p);
@@ -404,6 +486,7 @@ static void dispatch(int a, int s) {
             if (e.b == 30 && t->loop_valid && t->loop_left) {
                 if (t->loop_left != 127) t->loop_left--;
                 t->reader = t->loop;
+                t->rewinds++;
             }
             break;
         case 6: if (c->nrpn == 20 && t->loop_valid) { t->loop_left = e.b; t->loop = t->reader; } break;
@@ -413,13 +496,26 @@ static void dispatch(int a, int s) {
     if (!next(t)) release_all(a, s);   /* mutated live RAM is checked again at every event */
 }
 /* Consume all events due in the given time budget; leftover sub-delta time crosses tempo changes exactly.
- * A play starts zero-delta events on the first hook (tick 1), not inside the API call [A; S2 will measure].
+ * A play starts zero-delta events on the first hook (tick 1), not inside the API call [A]; the hooks count from the first tick after
+ * the play [M: R1, the game-over jingle's first note (8.57 hooks) keyed on at the 10th tick after SsSepPlay, dispatched at the 9th].
  * At 65,536 dispatches, drop this tick's remaining time, including for unvisited tracks. Cursors
  * survive; the next hook starts past the capped track. Every live track is visited within at most
  * ACCESS_MAX * TRACK_MAX hooks, even if every visited track exhausts the cap. */
+/* SsUtKeyOnV's registers (and EON bit), written before the queued keys (S19) */
+static void util_flush(void) {
+    int v;
+    for (v = 0; v < PC_SPU_VOICES; v++)
+        if (util_set >> v & 1u) {
+            (void)pc_spu_voice_set(v, &util_regs[v]);
+            pc_spu_reverb_voice(v, (util_rvb >> v & 1u) != 0);
+        }
+    util_set = 0;
+}
 static void seq_tick(void) {
     int i, events = 0;
+    util_flush();
     pc_snd_spu_flush(); /* the key offs SsUtKeyOffV queued since the last tick reach the SPU first (libspu.c) [M] */
+    seq_key_flush();    /* then the previous tick's own note keys (S18) [M] */
     sound_tick++;
     for (i = 0; i < ACCESS_MAX * TRACK_MAX; i++) {
         int slot = (tick_start + i) % (ACCESS_MAX * TRACK_MAX);
@@ -444,6 +540,11 @@ void pc_snd_seq_tick(void) {
     seq_tick();
     in_tick = 0;
 }
+void pc_snd_seq_flush(void) {
+    in_tick = 1;
+    seq_key_flush();
+    in_tick = 0;
+}
 u32 pc_snd_seq_now(void) { return sound_tick; }
 int pc_snd_seq_in_tick(void) { return in_tick; }
 /* [A] S2 will measure: mode 0 pauses and keys off, mode 1 resumes a paused cursor or restarts otherwise;
@@ -456,7 +557,7 @@ static void play(int a, int s, int mode, int repeats) {
         if (t->state != 2) {
             silence(a, s);
             t->repeats = repeats < 0 ? 1 : repeats;
-            t->events = 0;
+            t->events = t->rewinds = 0;
             if (!rewind_track(t)) return;
         }
         t->state = 1;
@@ -495,9 +596,13 @@ s16 SsIsEos(s16 a, s16 s) {
     pc_snd_note(PC_SND_SsIsEos, a, s, 0);
     return pc_snd_seq_playing(a, s);
 }
-static void volume(int a, int s, int left, int right) {
+/* The sequence's own volume per side, a factor of the gain (parameters) [M] (S19, R2 r2_svol: 127/100/64/0/1 per side, a held note
+ * follows at the next tick). [M] a value above 127 is 127, -1 too (r2_svol: 200 and 0xFFFFFFFF): the original compares unsigned.
+ * Native writes the held notes at the call, the original at its next tick. */
+static int seq_volume(s16 x) { return (u16)x > 127 ? 127 : x; }
+static void volume(int a, int s, s16 left, s16 right) {
     Track *t = track(a, s);
-    if (t) { t->left = clamp(left, 127); t->right = clamp(right, 127); update(a, s, -1); }
+    if (t) { t->left = seq_volume(left); t->right = seq_volume(right); update(a, s, -1); }
 }
 void func_80070634(s16 a, s16 left, s16 right) {
     pc_snd_note(PC_SND_func_80070634, a, left, right);
@@ -510,12 +615,17 @@ void func_80070694(s16 a, s16 s, s16 left, s16 right) {
 void pc_snd_seq_reset(void) {
     int v;
     for (v = 0; v < PC_SPU_VOICES; v++) if (notes[v].active) off(v);
+    seq_on = 0;         /* a reset writes its key offs at once and drops the key ons not yet written */
+    seq_key_flush();
+    seq_rvb = 0;
     memset(accesses, 0, sizeof(accesses));
     memset(notes, 0, sizeof(notes));
     access_limit = track_limit = 0;
     tick_start = 0;
     sound_tick = 0;
     held = 0;
+    key_serial = 0;
+    util_set = util_rvb = 0;
     observer = NULL;
 }
 void pc_snd_seq_limits(int a, int s) { access_limit = clamp(a, ACCESS_MAX); track_limit = clamp(s, TRACK_MAX); }
@@ -523,6 +633,7 @@ s32 pc_snd_seq_table_max(void) { return access_limit; }
 int pc_snd_seq_open(s32 a) { return a >= 0 && a < ACCESS_MAX && accesses[a].open; }
 int pc_snd_seq_playing(s32 a, s32 s) { Track *t = track(a, s); return t && t->state == 1; }
 u32 pc_snd_seq_event_count(int a, int s) { Track *t = track(a, s); return t ? t->events : 0; }
+u32 pc_snd_seq_rewind_count(int a, int s) { Track *t = track(a, s); return t ? t->rewinds : 0; }
 int pc_snd_seq_voice(int v, PcSpuVoice *p) {
     if (v < 0 || v >= PC_SPU_VOICES || !notes[v].active) return 0;
     *p = notes[v].params;

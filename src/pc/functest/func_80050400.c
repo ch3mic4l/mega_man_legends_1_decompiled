@@ -45,8 +45,8 @@ static void tweak(WIn *in) {
         in->f4 = (u16)(a2 + ((s32)in->f0 - a0));
 }
 
-static const WTest T = {"func_80050400", call, model, 1, 0x50400u, 0x3FFu};
-static const WTest TA = {"func_80050400 (aliased)", call, model, 1, 0xA1A5u, 0x3FFu};
+static const WTest T = {"func_80050400", call, model, 1, 0x50400u, 0x3FFu, 0};
+static const WTest TA = {"func_80050400 (aliased)", call, model, 1, 0xA1A5u, 0x3FFu, 0};
 
 /* Rows: IN(flags, a x y z, b x y z, D0 D2 D4, FF, F0 F2 F4 F8 FA FC, C0 C2 C4), the result, the changes. The record a is (100, 50, 200), b (10, 20, 30), the working position
  * S+0xC0.. (0x11, 0x22, 0x33) which the function does not read. */

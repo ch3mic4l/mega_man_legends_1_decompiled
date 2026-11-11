@@ -1756,7 +1756,7 @@ void func_801071A0(StgRec *obj) {
     }
     obj->f10 = 0;
     obj->f78 = 0;
-    *(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ = 0;
+    STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
     func_800341BC((u8 *)&obj->pos, *(u16 *)((u8 *)obj + 0x98) /* PS1-layout */, 0, 0xA000, obj->f01, (u8 *)obj + 0xBC /* PS1-layout */,
                   *(s8 *)&obj->f0E | 0x08000000, 0, 0x80);
     if (func_80049C24((u8 *)obj) != 0) {
@@ -1819,12 +1819,12 @@ void func_80107364(StgRec *obj) {
         func_800318D8((u8 *)obj);
     }
     if (*(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ & 0x02000000) {
-        *(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ = 0;
+        STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
         obj->f08 = obj->f08 + 1;
         return;
     }
     func_800341BC((u8 *)&obj->pos, (u16)obj->f98, 0, 0xA000, obj->f01, (u8 *)obj + 0xBC /* PS1-layout */, (s8)obj->f0E | 0x08000000, 0, 0x80);
-    *(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ = 0;
+    STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
     r = func_80049C24((u8 *)obj);
     if (r != 0) {
         obj->f08 = obj->f08 + 1;

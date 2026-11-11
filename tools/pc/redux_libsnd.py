@@ -3,7 +3,7 @@
 
     .venv/bin/python tools/pc/redux_libsnd.py [--cue build/us/MML.cue] [--elf build/us/main.elf] [--frames 450]
                                               [--timeout 300] [--out build/pc/libsnd] [--redux PATH] [--log FILE]
-                                              [--press MOMENT BUTTON[+BUTTON...][,HOLD] ...  --until-pass P]
+                                              [--press MOMENT BUTTON[+BUTTON...][,HOLD] ... | --press-file FILE ...  --until-pass P]
 
 Runs the boot smoke (redux/boot_smoke.lua: title -> New Game menu -> first stage -> --frames live frames, headless, interpreter)
 with redux/libsnd_probe.lua loaded through MML_SMOKE_PROBE. The probe is passive. It puts an Exec breakpoint on each of the 36
@@ -28,7 +28,13 @@ holds every call in order and the analysis (tools/pc/libsnd_check.py reads it: t
 With --press the boot smoke runs without its own pad taps (MML_SMOKE_NO_INPUT=1) and redux/frame_probe.lua, loaded by the libsnd
 probe, presses the pad at game events exactly as `pc_game --press` does (`pass:P` / `cd:N+K`, docs/pc-port.md "Scripted input"), so
 the calls of a path the smoke's own taps do not take can be measured (the sequence calls of the first stage's sound commands): the run
-ends at --until-pass (required with --press) instead of after --frames live frames, and no LIVE frame is demanded.
+ends at --until-pass (required with --press) instead of after --frames live frames, and no LIVE frame is demanded. --press-file FILE
+reads the presses from a press script (tools/pc/pressscript.py; the file `pc_game --press-file` reads, e.g. config/pc_r5_bgm.press, D9 R5);
+its presses follow the --press ones, file by file. A scripted run also keeps the frame probe's log (its `press K ... down|up pass=..
+cd=.. since=.. frame=..` events: where each press went down on Redux's clock; tools/pc/libsnd_live.py --bgm reads them) as one
+recording with the JSON: only a validated run writes --out/frame.log, and then the JSON last, which carries `frame_log` (the sha256 of
+that file and its press events), so a frame.log beside a JSON of another run is detected; a failed run leaves both as they were and
+writes its frame-probe log as --out/frame-failed.log (the diagnostic).
 
 The disc image is the one `make disc` builds, the ELF its main. A run only counts if the smoke itself passes (the log of a failed run
 is kept). Everything the tool writes stays under build/ (an outside --out is a setup error); Redux runs under `nice -n 10` in a
@@ -43,6 +49,7 @@ terminating signal n.
 """
 import argparse
 import collections
+import hashlib
 import json
 import os
 import re
@@ -57,6 +64,7 @@ sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import redux_fncov  # noqa: E402
 import buildpath  # noqa: E402
 import redux_frame  # noqa: E402
+import pressscript  # noqa: E402
 import redux_libcd  # noqa: E402
 import smoke  # noqa: E402
 
@@ -84,11 +92,16 @@ WATCHED = (
     "SsSeqOpen", "SsSeqPlay",
 )
 EOS_FN = "SsIsEos"
+TICK_FN = "SsSeqCalledTbyT"     # the library's sequencer tick (its VSync callback's call): a `tick` line per entry (D9 R1)
+# the opt-in measurement variables of the D9 recordings R1/R3 (--reads, --snaps, --snap-ram): run() sets them from its arguments
+MEASURE_ENV = ("MML_LIBSND_READS", "MML_LIBSND_SNAPS", "MML_LIBSND_SNAP_RAM", "MML_LIBSND_SNAP_DIR")
+SPU_RAM = 0x80000
 # the opt-in fixture mode's variables (redux/libsnd_fixture.lua; tools/pc/redux_libsnd_fixtures.py sets them through run()'s extra_env)
 FIXTURE_ENV = ("MML_LIBSND_FIXTURE", "MML_LIBSND_FIXTURE_PLAN", "MML_LIBSND_FIXTURE_LOG")
 # what extra_env may set: the fixture variables and the smoke's menu dwell (the fixtures run while the New Game menu is held)
 FIXTURE_EXTRA = FIXTURE_ENV + ("MML_SMOKE_MENU_DWELL",)
 VERSIONS = (1, 2)           # the probe formats parse_log reads
+R1_LINES = ("tick", "reg", "spuread", "snap", "snapv", "snapram")     # format-2 lines added for the D9 recordings R1/R3
 VAB_OPEN, VAB_TRANS, VAB_CLOSE = "SsVabOpenHeadSticky", "SsVabTransBodyPartly", "SsVabClose"
 RESERVED = "SsSetReservedVoice"
 MORE = 0xFFFFFFFE           # SsVabTransBodyPartly's "more is expected": -2
@@ -115,11 +128,12 @@ def merge_ranges(ranges):
 
 def probe_symbols(funcs, tiers, calls, symbols):
     """The chunk the probe loads, as a dict: Funcs {name: addr}, Sites [(return address, name)], Lib [(lo, hi)] (main's functions
-    that are in no C unit: the Psy-Q library), Game_stage, Main_gp, Vab_open, Vab_close. `funcs`: elf_functions' result, `tiers`:
+    that are in no C unit: the Psy-Q library), Tick (the sequencer tick, TICK_FN), Game_stage, Main_gp, Vab_open, Vab_close.
+    `funcs`: elf_functions' result, `tiers`:
     the game functions' names, `calls`: objdump_calls' result, `symbols`: smoke.elf_symbols' result. A watched function or a
     symbol missing from the ELF is a SetupError."""
     by_name = {n: (a, s) for n, a, s in funcs}
-    missing = [n for n in WATCHED if n not in by_name]
+    missing = [n for n in WATCHED + (TICK_FN,) if n not in by_name]
     data = {n: a for n, a, _, _ in symbols}
     for need in ("Game_stage", "_gp"):
         if need not in data:
@@ -131,13 +145,14 @@ def probe_symbols(funcs, tiers, calls, symbols):
     sites = sorted({(src + 8, rev[t]) for src, t in calls if t in rev})
     lib = merge_ranges((a, a + s) for n, a, s in funcs if n not in tiers and s)
     return {"Funcs": fn_addr, "Sites": sites, "Lib": lib, "Game_stage": data["Game_stage"], "Main_gp": data["_gp"],
-            "Vab_open": VAB_OPEN, "Vab_close": VAB_CLOSE}
+            "Tick": by_name[TICK_FN][0], "Vab_open": VAB_OPEN, "Vab_close": VAB_CLOSE}
 
 
 def lua_text(syms):
     """The text of the chunk MML_LIBSND_SYMS names."""
     lines = ["-- generated by tools/pc/redux_libsnd.py from the build's ELF; do not edit", "return {",
              f"    Game_stage = 0x{syms['Game_stage']:08X},", f"    Main_gp = 0x{syms['Main_gp']:08X},",
+             f"    Tick = 0x{syms['Tick']:08X},",
              f"    Vab_open = \"{syms['Vab_open']}\",", f"    Vab_close = \"{syms['Vab_close']}\",", "    Funcs = {"]
     lines += [f"        {n} = 0x{a:08X}," for n, a in sorted(syms["Funcs"].items())]
     lines += ["    },", "    Sites = {"]
@@ -151,6 +166,7 @@ def lua_text(syms):
 # --- the log ---------------------------------------------------------------------------------------------------------------
 
 HEX = r"0x[0-9a-f]{8}"
+SNAP_KEYS = ("endx", "ctrl", "stat", "vlout", "vrout", "eon", "mbase")
 VOICE_REGS = ("vl", "vr", "pitch", "addr", "adsr1", "adsr2", "repeat")
 PHASE = r"(?P<phase>[A-Z]+/win=0x[0-9a-f]+/gs=-?\d+)"
 LINE_RES = {
@@ -169,6 +185,15 @@ LINE_RES = {
     "voice": re.compile(r"voice (?P<frame>\d+) (?P<v>\d+) " + " ".join(
         rf"{k}=(?P<{k}>0x[0-9a-f]+|\?)" for k in VOICE_REGS) + "$"),
     "spu": re.compile(rf"spu (?P<reg>{HEX}) (?P<n>\d+)$"),
+    "tick": re.compile(r"tick (?P<frame>\d+) (?P<n>\d+) after=(?P<after>\d+)$"),
+    "reg": re.compile(rf"reg (?P<frame>\d+) (?P<reg>{HEX}) (?P<old>0x[0-9a-f]{{4}}|\?) (?P<new>0x[0-9a-f]{{4}}) in=(?P<inn>\d+|-) "
+                      rf"gp=(?P<gp>main|other) pc=(?P<pc>{HEX})$"),
+    "spuread": re.compile(rf"spuread (?P<frame>\d+) (?P<addr>{HEX}) w=(?P<w>[124]) v=(?P<v>0x[0-9a-f]+|\?) in=(?P<inn>\d+|-) "
+                          rf"tick=(?P<tick>\d+) pc=(?P<pc>{HEX})$"),
+    "snap": re.compile(r"snap (?P<frame>\d+) " + " ".join(rf"{k}=(?P<{k}>0x[0-9a-f]+)" for k in SNAP_KEYS) + "$"),
+    "snapv": re.compile(r"snapv (?P<frame>\d+) (?P<v>\d+) state=(?P<state>\d) env=(?P<env>0x[0-9a-f]+) on=(?P<on>[01]) "
+                        r"stop=(?P<stop>[01]) rvb=(?P<rvb>[01]) cur=(?P<cur>-?\d+) loop=(?P<loop>-?\d+)$"),
+    "snapram": re.compile(r"snapram (?P<frame>\d+) (?P<lo>0x[0-9a-f]+)-(?P<hi>0x[0-9a-f]+) file=(?P<file>spuram-\d+\.bin)$"),
     "bios_writes": re.compile(r"bios_writes (?P<n>\d+)$"),
     "error": re.compile(r"error (?P<k>\d+) (?P<text>.+)$"),
     "end": re.compile(r"end errors=(?P<errors>\d+) calls=(?P<calls>\d+) rets=(?P<rets>\d+)$"),
@@ -185,7 +210,7 @@ def parse_log(text):
     a call that is not a SsVabOpenHeadSticky, a `voice` line that follows no key-on of its voice in the same frame, a register
     listed twice, a second `bios_writes` line, a format-2 line in a format-1 log and a format-2 call without its frame are a ValueError naming it."""
     out = {"version": None, "calls": [], "vabs": [], "reads": [], "frames": {}, "keys": [], "voices": [], "spu_writes": {},
-           "bios_writes": None, "errors": [], "end": None, "after_end": False}
+           "bios_writes": None, "errors": [], "end": None, "after_end": False, "ticks": [], "regs": [], "spu_reads": [], "snaps": {}}
     by_seq = {}
     for n, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
@@ -199,7 +224,7 @@ def parse_log(text):
         word = line.split(None, 1)[0]
         if out["end"] is not None:
             out["after_end"] = True
-        if word in ("key", "voice", "spu", "bios_writes") and out["version"] == 1:
+        if word in ("key", "voice", "spu", "bios_writes") + R1_LINES and out["version"] == 1:
             raise ValueError(f"line {n}: a format-2 `{word}` line in a `libsnd 1` log")
         if word == "libsnd":
             out["version"] = int(d["version"])
@@ -252,6 +277,36 @@ def parse_log(text):
             if reg in out["spu_writes"]:
                 raise ValueError(f"line {n}: SPU register {reg:#010x} listed twice")
             out["spu_writes"][reg] = int(d["n"])
+        elif word == "tick":
+            t = {"frame": int(d["frame"]), "n": int(d["n"]), "after": int(d["after"])}
+            if t["n"] != len(out["ticks"]) + 1:
+                raise ValueError(f"line {n}: tick {t['n']} after {len(out['ticks'])} tick line(s)")
+            out["ticks"].append(t)
+        elif word == "reg":
+            out["regs"].append({"frame": int(d["frame"]), "reg": int(d["reg"], 16), "old": None if d["old"] == "?" else int(d["old"], 16),
+                                "new": int(d["new"], 16), "inner": None if d["inn"] == "-" else int(d["inn"]), "gp": d["gp"],
+                                "pc": int(d["pc"], 16)})
+        elif word == "spuread":
+            out["spu_reads"].append({"frame": int(d["frame"]), "addr": int(d["addr"], 16), "w": int(d["w"]),
+                                     "v": None if d["v"] == "?" else int(d["v"], 16),
+                                     "inner": None if d["inn"] == "-" else int(d["inn"]), "tick": int(d["tick"]), "pc": int(d["pc"], 16)})
+        elif word in ("snap", "snapv", "snapram"):
+            f = int(d["frame"])
+            if word == "snap":
+                if f in out["snaps"]:
+                    raise ValueError(f"line {n}: frame {f} snapped twice")
+                out["snaps"][f] = {**{k: int(d[k], 16) for k in SNAP_KEYS}, "voices": [], "ram": None}
+                continue
+            snap = out["snaps"].get(f)
+            if snap is None:
+                raise ValueError(f"line {n}: a `{word}` line for frame {f}, which has no `snap` line")
+            if word == "snapv":
+                if int(d["v"]) != len(snap["voices"]):
+                    raise ValueError(f"line {n}: voice {d['v']} of frame {f} out of order")
+                snap["voices"].append({"state": int(d["state"]), "env": int(d["env"], 16), "on": d["on"] == "1",
+                                       "stop": d["stop"] == "1", "rvb": d["rvb"] == "1", "cur": int(d["cur"]), "loop": int(d["loop"])})
+            else:
+                snap["ram"] = {"lo": int(d["lo"], 16), "hi": int(d["hi"], 16), "file": d["file"]}
         elif word == "bios_writes":
             if out["bios_writes"] is not None:
                 raise ValueError(f"line {n}: a second `bios_writes` line")
@@ -300,6 +355,7 @@ def validate_log(log, need_live=True):
         out.append("no `bios_writes` line in a format-2 log (the probe's final dump is incomplete)")
     if log["version"] == 2 and log["calls"] and not log["spu_writes"]:
         out.append("no SPU register write was seen (the probe's Write breakpoint on 0x1F801C00..0x1F801DFF never fired)")
+    out += ticks_problems(log)
     opened = {v["seq"] for v in log["vabs"]}
     lost = [c["seq"] for c in log["calls"] if c["fn"] == VAB_OPEN and c["seq"] not in opened]
     if lost:
@@ -473,7 +529,32 @@ def describe(log, frames_note=""):
                         if log.get("bios_writes") is not None else ""))
         for e in eos_changes(log):
             lines.append(f"{EOS_FN}(access {e['access']}, seq {e['sequence']}) = {e['value']} from frame {e['frame']} (call {e['seq']})")
+    if log.get("ticks"):
+        t = log["ticks"]
+        lines.append(f"{TICK_FN}: {len(t)} tick(s), frames {t[0]['frame']}..{t[-1]['frame']}")
+    if log.get("regs"):
+        lines.append(f"reverb registers: {len(log['regs'])} store line(s) of {len({r['reg'] for r in log['regs']})} register(s)")
+    if log.get("spu_reads"):
+        r = log["spu_reads"]
+        lines.append(f"ENVX/ENDX reads: {len(r)} ({sum(1 for x in r if x['v'] is None)} without a value), frames "
+                     f"{r[0]['frame']}..{r[-1]['frame']}")
+    if log.get("snaps"):
+        f = sorted(log["snaps"])
+        lines.append(f"SPU snapshots: {len(f)}, frames {f[0]}..{f[-1]}, {sum(1 for x in f if log['snaps'][x]['ram'])} with SPU RAM")
     return "\n".join(lines)
+
+
+def ticks_problems(log):
+    """[problem, ...] of the D9 R1/R3 lines (empty = fine): ticks never go back in frame, a snapshot has its 24 voices."""
+    out = []
+    t = log.get("ticks", [])
+    back = [b for a, b in zip(t, t[1:]) if b["frame"] < a["frame"]]
+    if back:
+        out.append(f"tick {back[0]['n']} lies at an earlier frame than the tick before it")
+    bad = [f for f, sn in sorted(log.get("snaps", {}).items()) if len(sn["voices"]) != 24]
+    if bad:
+        out.append("snapshot(s) without their 24 voice lines: frames " + ", ".join(map(str, bad[:5])))
+    return out
 
 
 def to_json(log, redux_note="", bios="?"):
@@ -496,6 +577,10 @@ def to_json(log, redux_note="", bios="?"):
         "head_reads": [{"phase": k[0], "id": k[1], "from": k[2], "distinct": r["distinct"], "total": r["total"], "runs": r["runs"]}
                        for k, r in sorted(runs.items())],
         "frames": log["frames"],
+        "ticks": [[t["frame"], t["after"]] for t in log.get("ticks", [])],
+        "regs": log.get("regs", []),
+        "spu_reads": log.get("spu_reads", []),
+        "snaps": {str(f): sn for f, sn in sorted(log.get("snaps", {}).items())},
     }
 
 
@@ -565,10 +650,47 @@ def frame_problems(text, presses, until_pass):
     return out
 
 
-def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), until_pass=None, exe=None, extra_env=None):
-    """Returns (ok, message, log text, the BIOS Redux says it loaded). `presses` (redux_frame.load_presses' dicts) with `until_pass`
+def parse_frames(spec, what):
+    """A frame list "A,B-C" (decimal vsync numbers) checked and normalized, or None for None; a bad one is a SetupError."""
+    if spec is None:
+        return None
+    parts = []
+    for part in spec.split(","):
+        m = re.fullmatch(r"(\d+)(?:-(\d+))?", part)
+        if not m or (m.group(2) and int(m.group(2)) < int(m.group(1))) or (m.group(2) and int(m.group(2)) - int(m.group(1)) > 100000):
+            raise SetupError(f"{what} {spec}: not a frame list A,B-C")
+        parts.append(part)
+    return ",".join(parts)
+
+
+def parse_span(spec):
+    """--snap-ram 0xLO-0xHI: an SPU RAM byte span (hi exclusive, at most 512 KiB), as (lo, hi)."""
+    m = re.fullmatch(r"0x([0-9a-fA-F]+)-0x([0-9a-fA-F]+)", spec or "")
+    lo, hi = (int(m.group(1), 16), int(m.group(2), 16)) if m else (0, 0)
+    if not m or not lo < hi <= SPU_RAM:
+        raise SetupError(f"--snap-ram {spec}: not 0xLO-0xHI with LO < HI <= 0x{SPU_RAM:x}")
+    return lo, hi
+
+
+def publish_bytes(path, data, what):
+    """Write a snapshot's bytes to a checked destination under build/ (no link followed: O_NOFOLLOW, one hard link checked)."""
+    p = checked_destination(path, what)
+    fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o644)
+    with os.fdopen(fd, "wb") as f:
+        if os.fstat(f.fileno()).st_nlink != 1:
+            raise SetupError(f"{what} {p} has more than one hard link")
+        f.write(data)
+
+
+def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), until_pass=None, exe=None, extra_env=None,
+        reads=None, snaps=None, snap_ram=None, any_window=False, frame_text_out=None):
+    """Returns (ok, message, log text, the BIOS Redux says it loaded); a scripted run appends the frame probe's log text to
+    `frame_text_out` (a list) when given, and run() itself writes no frame log. `presses` (redux_frame.load_presses' dicts) with `until_pass`
     (the game pass at which the run ends) is the scripted-input mode. `extra_env` (only redux_libsnd_fixtures.py passes it) adds the
-    opt-in fixture mode's variables (FIXTURE_ENV); without it they are removed, so a plain run is always the passive probe."""
+    opt-in fixture mode's variables (FIXTURE_ENV); without it they are removed, so a plain run is always the passive probe.
+    `reads` / `snaps` (frame lists) and `snap_ram` ((lo, hi), with snaps) are the D9 R1/R3 measurements (MEASURE_ENV): the library's
+    ENVX/ENDX loads in those frames, and SPU save-state figures with that span of SPU RAM, copied to --out/spuram-<frame>.bin. `any_window` (with
+    presses) lets the route leave the first stage (MML_SMOKE_LIVE_ANY_WINDOW: the smoke's LIVE state keeps only its heartbeat)."""
     cue, elf, redux = Path(cue).resolve(), Path(elf).resolve(), Path(redux).resolve()
     for what, p in (("Redux binary (make redux)", redux), ("disc image cue (make disc)", cue), ("ELF (make)", elf),
                     ("boot script", SCRIPT), ("probe script", PROBE), *((("frame probe script", FRAME_PROBE),) if presses else ())):
@@ -579,6 +701,9 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
     out = under_build(out, "--out")
     final_log = checked_destination(out / "libsnd.log", "the final log")
     checked_destination(out / "libsnd.json", "the JSON file")
+    if presses:
+        checked_destination(out / "frame.log", "the frame-probe log")
+        checked_destination(out / "frame-failed.log", "the failed run's frame-probe log")
     if log:
         log = checked_destination(log, "--log")     # preliminary: the file itself is only opened at the end, by write_output()
     parent = under_build(SCRATCH_PARENT, "the scratch directory")
@@ -607,6 +732,7 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
         env.pop("MML_SMOKE_SHOTS", None)
         env.pop("MML_SMOKE_MENU_DWELL", None)
         env.pop("MML_SMOKE_NO_INPUT", None)       # only redux_frame.py and --press play without the smoke's taps
+        env.pop("MML_SMOKE_LIVE_ANY_WINDOW", None)  # only --live-any-window
         if presses:
             raw_dir = work / "raw"
             raw_dir.mkdir()
@@ -616,11 +742,21 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
             env.update(MML_SMOKE_LIVE_FRAMES=str(max(frames, 4 * until_pass)), MML_SMOKE_NO_INPUT="1", MML_LIBSND_FRAME_PROBE=str(FRAME_PROBE), MML_FRAME_LOG=str(frame_log),
                        MML_FRAME_SYMS=str(frame_syms), MML_FRAME_OUT=str(raw_dir), MML_FRAME_MOMENTS=f"pass:{until_pass}",
                        MML_FRAME_PRESS=redux_frame.press_env(presses))
+            if any_window:
+                env["MML_SMOKE_LIVE_ANY_WINDOW"] = "1"
         else:
             for k in ("MML_FRAME_PRESS", "MML_FRAME_MOMENTS", "MML_LIBSND_FRAME_PROBE"):
                 env.pop(k, None)
-        for k in FIXTURE_ENV:
+        for k in FIXTURE_ENV + MEASURE_ENV:
             env.pop(k, None)
+        snap_dir = work / "snaps"
+        if reads:
+            env["MML_LIBSND_READS"] = reads
+        if snaps:
+            env["MML_LIBSND_SNAPS"] = snaps
+            if snap_ram:
+                snap_dir.mkdir()
+                env.update(MML_LIBSND_SNAP_RAM=f"0x{snap_ram[0]:x}-0x{snap_ram[1]:x}", MML_LIBSND_SNAP_DIR=str(snap_dir))
         if extra_env:
             unknown = sorted(set(extra_env) - set(FIXTURE_EXTRA))
             if unknown:
@@ -653,6 +789,14 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
         text = result.read_text() if result.is_file() else ""
         frame_text = frame_log.read_text(errors="replace") if presses and frame_log.is_file() else ""     # read before the scratch directory goes
         log_text = publish()
+        if frame_text_out is not None and presses:
+            # the press events on Redux's clock: main() publishes them with the JSON once the run is validated (frame.log and the
+            # JSON's frame_log binding), or as frame-failed.log for a failed run (never beside another run's JSON)
+            frame_text_out.append(frame_text)
+        if snap_ram and snap_dir.is_dir():
+            for f in sorted(snap_dir.iterdir()):
+                if re.fullmatch(r"spuram-\d+\.bin", f.name) and f.is_file() and not f.is_symlink():
+                    publish_bytes(out / f.name, f.read_bytes(), "a snapshot's SPU RAM")
     finally:
         shutil.rmtree(work, ignore_errors=True)
     res = smoke.parse_result(text)
@@ -690,9 +834,68 @@ def parse_presses(pairs):
     return out
 
 
-def write_json(path, log, bios="?"):
-    """Write the sequence and the analysis; the destination was checked before the run."""
-    write_output(path, json.dumps(to_json(log, bios=bios), indent=1, sort_keys=True) + "\n", "the JSON file")
+def press_file_pairs(paths):
+    """The (MOMENT, BUTTON[,HOLD]) pairs of press scripts, split as `pc_game --press-file` splits them (pressscript.file_pairs), in the
+    order of the files; an unreadable file or a malformed line is a SetupError naming the file."""
+    out = []
+    for path in paths:
+        try:
+            out += pressscript.file_pairs(Path(path).read_text())
+        except (OSError, UnicodeDecodeError, pressscript.ScriptError) as e:
+            raise SetupError(f"--press-file {path}: {e}") from None
+    return out
+
+
+def json_text(log, bios="?", frame_text=None):
+    """The JSON of the sequence and the analysis. With `frame_text` (a scripted run's validated frame-probe log) it binds that log:
+    `frame_log` holds its sha256 and press events."""
+    doc = to_json(log, bios=bios)
+    if frame_text is not None:
+        presses = redux_frame.parse_log(frame_text)["presses"]
+        doc["frame_log"] = {"sha256": hashlib.sha256(frame_text.encode()).hexdigest(),
+                            "presses": [{k: p[k] for k in ("k", "spec", "what", "pass", "frame")} for p in presses]}
+    return json.dumps(doc, indent=1, sort_keys=True) + "\n"
+
+
+def write_json(path, log, bios="?", frame_text=None):
+    """Publish the JSON alone (publish_recording); the destination was checked before the run."""
+    publish_recording(Path(path).parent, [(Path(path).name, json_text(log, bios, frame_text), "the JSON file")])
+
+
+def publish_recording(out, files):
+    """Publishes `files` [(name, text, what)] into the directory `out` as one recording: every destination is checked first (a plain
+    file with one hard link, or missing; no link followed), every file is written whole to a fresh private directory inside `out`
+    (created exclusively) and fsync'd, and only then renamed into place in the order given (the JSON that binds frame.log last).
+    A failure while writing leaves every destination as it was; the renames are the only window, and a pair cut there (a new
+    frame.log beside the old JSON) is refused by its reader (libsnd_live.redux_presses: the bound sha256, or the trusted digests of
+    an older recording). The private directory is removed in every case."""
+    out = Path(out)
+    for name, _, what in files:
+        buildpath.check_output_file(out / name, what, SetupError)
+    try:
+        tmp = Path(tempfile.mkdtemp(prefix=".publish-", dir=out))
+    except OSError as e:
+        raise SetupError(f"the recording's private directory in {out}: {e.strerror or e}") from e
+    try:
+        for name, text, what in files:
+            try:
+                fd = os.open(tmp / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0), 0o644)
+                try:
+                    data = text.encode()
+                    while data:
+                        data = data[os.write(fd, data):]
+                    os.fsync(fd)
+                finally:
+                    os.close(fd)
+            except OSError as e:
+                raise SetupError(f"{what} {out / name}: {e.strerror or e} (nothing replaced)") from e
+        for name, _, what in files:
+            try:
+                os.replace(tmp / name, out / name)
+            except OSError as e:
+                raise SetupError(f"{what} {out / name}: {e.strerror or e}") from e
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def main(argv=None):
@@ -707,34 +910,69 @@ def main(argv=None):
     ap.add_argument("--grace", type=float, default=5.0)
     ap.add_argument("--press", nargs=2, action="append", default=[], metavar=("MOMENT", "BUTTON[,HOLD]"),
                     help="scripted pad input at a game event, as pc_game --press (repeatable; needs --until-pass; the smoke's own taps are off)")
+    ap.add_argument("--press-file", action="append", default=[], metavar="FILE",
+                    help="presses from a press script (tools/pc/pressscript.py, as pc_game --press-file; repeatable), after the --press ones")
     ap.add_argument("--until-pass", type=int, metavar="P", help="with --press: end the run at the P-th pass of the game's frame loop")
+    ap.add_argument("--live-any-window", action="store_true",
+                    help="with --press: the route may leave the first stage (a soft reset, D9 R5); the smoke still needs its heartbeat")
     ap.add_argument("--exe", default=str(ROOT / "build/us/ROCK_NEO.EXE"), help="the EXE the frame-loop check reads (--press)")
+    ap.add_argument("--reads", metavar="FRAMES", help="log the library's ENVX/ENDX loads, with their values, in these frames (A,B-C; D9 R1)")
+    ap.add_argument("--snaps", metavar="FRAMES", help="SPU save-state figures at the vsync opening these frames (A,B-C; D9 R1/R3)")
+    ap.add_argument("--snap-ram", metavar="0xLO-0xHI", help="with --snaps: also copy this SPU RAM span to --out/spuram-<frame>.bin (D9 R3)")
     args = ap.parse_args(argv)
     try:
-        presses = parse_presses(args.press)
+        reads, snaps = parse_frames(args.reads, "--reads"), parse_frames(args.snaps, "--snaps")
+        snap_ram = parse_span(args.snap_ram) if args.snap_ram else None
+        if snap_ram and not snaps:
+            raise SetupError("--snap-ram needs --snaps")
+        presses = parse_presses(list(args.press) + press_file_pairs(args.press_file))
         if bool(presses) != (args.until_pass is not None):
             raise SetupError("--press and --until-pass go together")
+        if args.live_any_window and not presses:
+            raise SetupError("--live-any-window needs --press or --press-file")
+        frame_box = []
         with smoke.terminate_guard() as guard:
             ok, msg, text, bios = run(args.cue, args.elf, args.frames, args.timeout, args.out, args.redux, args.log, args.grace,
-                                      presses, args.until_pass, args.exe)
+                                      presses, args.until_pass, args.exe, reads=reads, snaps=snaps, snap_ram=snap_ram,
+                                      any_window=args.live_any_window, frame_text_out=frame_box)
             guard.check()
+        frame_text = frame_box[0] if frame_box else None
+
+        def failed():
+            """A failed run: its frame-probe log is kept as the diagnostic, apart from the recording (frame.log and the JSON stay
+            as the last validated run left them)."""
+            if frame_text is not None:
+                write_output(Path(args.out) / "frame-failed.log", frame_text, "the failed run's frame-probe log")
+            return 1
         print(f"== libsnd: {msg}")
         raw = Path(args.out) / "libsnd.log"
         try:
             log = parse_log(text)
         except ValueError as e:
             print(f"redux_libsnd: malformed probe log: {e} (raw log: {raw})", file=sys.stderr)
-            return 1
+            return failed()
         print(describe(log))
         if not ok:
             print(f"redux_libsnd: FAILED: {msg}", file=sys.stderr)
-            return 1
+            return failed()
         problems = validate_log(log, need_live=not presses)
+        if snaps:
+            want = {int(x) for part in snaps.split(",") for x in range(int(part.split("-")[0]), int(part.split("-")[-1]) + 1)}
+            reached = {f for f in want if f <= max([c["frame"] or 0 for c in log["calls"]] + [0])}
+            missing = sorted(reached - set(log["snaps"]))
+            if missing:
+                problems.append(f"{len(missing)} requested snapshot(s) missing in frames the run reached: " + ", ".join(map(str, missing[:5])))
+            if snap_ram:
+                lost = sorted(f for f, sn in log["snaps"].items() if not sn["ram"] or not (Path(args.out) / sn["ram"]["file"]).is_file())
+                if lost:
+                    problems.append("snapshot(s) whose SPU RAM file is missing: frames " + ", ".join(map(str, lost[:5])))
         if problems:
             for pr in problems:
                 print(f"redux_libsnd: FAILED: probe log: {pr} (raw log: {raw})", file=sys.stderr)
-            return 1
-        write_json(Path(args.out) / "libsnd.json", log, bios)
+            return failed()
+        # one recording: the validated frame log and the JSON that binds it, written whole, then renamed into place (the JSON last)
+        publish_recording(args.out, ([("frame.log", frame_text, "the frame-probe log")] if frame_text is not None else [])
+                          + [("libsnd.json", json_text(log, bios, frame_text=frame_text), "the JSON file")])
         print(f"redux_libsnd: {len(log['calls'])} calls, {len(log['vabs'])} VAB open(s); {Path(args.out) / 'libsnd.json'}")
         return 0
     except SetupError as e:

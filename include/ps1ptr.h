@@ -115,4 +115,9 @@ void *ps1_fn_mark(u32 v);
 
 #endif
 
+/* A pointer the original reads through even when an allocation returned 0 (no null test in the asm): p itself, or low RAM address 0 when p is
+ * NULL (PS1_P_LOW: the start of the RAM image on the PC, plain 0 on the PS1, where the codegen is that of the bare `p != NULL ? p : 0`).
+ * Allowed in MATCHING code by the user's 2026-11-10 ruling (question 27); p is evaluated twice, so pass a local. */
+#define PS1_LOW_IF_NULL(T, p) ((p) != NULL ? (p) : PS1_P_LOW(T, 0))
+
 #endif /* PS1PTR_H */

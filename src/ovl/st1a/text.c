@@ -1612,7 +1612,7 @@ void func_80102F20(StgRec *rec) {
         func_8010282C(rec, 3);
         spawned_record = (StgRec *)func_8001EAE8(D_8012F7E0);
         spawned_record->f09 = 1;
-        *(u32 *)((u8 *)spawned_record + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
+        STG_SET_HALF_PAIR(spawned_record->f48, spawned_record->f4A, 0, 0);
         D_800BBAC8 = 3;
         D_800BBAD4 = 0;
         D_800BBAD6 = 0;
@@ -1637,7 +1637,7 @@ void func_80102FEC(StgRec *rec) {
         func_80031988(PS1_P(u8, rec->fA0));
         spawned_record = (StgRec *)func_8001EAE8(D_8012F7F4);
         spawned_record->f09 = 2;
-        *(u32 *)((u8 *)spawned_record + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
+        STG_SET_HALF_PAIR(spawned_record->f48, spawned_record->f4A, 0, 0);
         D_800BBAC8 = 0;
         D_800BBB00 = 3;
         D_800BBB0C = 0;

@@ -425,7 +425,7 @@ void func_801086F4(StgRec *obj) {
         /* raw word stores for the matrix, as in the original: typed halfword stores change 16 lines and grow the function */
         *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout: the St05Cube matrix words */
         *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+        STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
         *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
         *(s16 *)((u8 *)obj + 0x20) /* PS1-layout */ = (s32)((u32)obj->f0B << 0xC) / 24;
@@ -475,7 +475,7 @@ void func_80108888(StgRec *obj) {
         /* raw word stores for the matrix, as in the original (func_80108D18 has the same form) */
         *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout: the matrix words at +0x18 */
         *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+        STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
         *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
         *(s16 *)((u8 *)obj + 0x20) /* PS1-layout */ = (s32)((u32)obj->f0B << 0xC) / 24;
@@ -511,7 +511,7 @@ extern u32 D_8010E178[];
 void func_801089BC(ObjHdr *hdr) {
     StgRec *r = (StgRec *)hdr;
     PS1_FN(StgFn, D_8010E178[r->f08])(r);
-    *(u32 *)&r->f48 = 0;
+    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
 }
 
 void func_80031A4C(u8 *arg0);
@@ -545,7 +545,7 @@ void func_80108A08(StgRec *obj) {
         obj->f00 = flags | 6;
         func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
         /* the matrix is cleared as words in this order: typed halfword stores (with the alignment halfword and the translation words) change 39 listing lines and the size */
-        *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+        STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
         *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
@@ -573,7 +573,7 @@ void func_80108A08(StgRec *obj) {
         *(u8 *)((u8 *)obj + 0x23) = D_8010E210[obj->f03][1]; /* PS1-layout */
         *(s16 *)((u8 *)obj + 0x24) = D_8010E210[obj->f03][2]; /* PS1-layout */
         *(u16 *)((u8 *)obj + 0x26) = D_8010E210[obj->f03][3]; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x18) = 0x808080; /* PS1-layout; the store order of 0x18/0x1C/0x1E/0x20 is the one that matches */
+        STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x8080, 0x80); /* the store order of 0x18/0x1C/0x1E/0x20 is the one that matches */
         *(s16 *)((u8 *)obj + 0x1C) = obj->f38.x; /* PS1-layout */
         *(s16 *)((u8 *)obj + 0x1E) = obj->f38.y; /* PS1-layout */
         *(s16 *)((u8 *)obj + 0x20) = obj->f38.z; /* PS1-layout */
@@ -588,8 +588,8 @@ void func_80108A08(StgRec *obj) {
         }
     }
     obj->f10 = (s32)PS1_A(D_8010E184);
-    *(s32 *)((u8 *)obj + 0x48) /* PS1-layout */ = 0;
-    *(s32 *)((u8 *)obj + 0x4C) /* PS1-layout */ = 0;
+    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0);
     obj->f08++;
 }
 

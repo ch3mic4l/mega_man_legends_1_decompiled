@@ -247,6 +247,35 @@ when a function your lane's own range changed conflicts with master, and name th
       at +0x34A over two byte fields (the computed pair macro covers such stores).
     - Process: the sanitizer suite runs at the merge gate only; a lane's farm test is `--arg steps=pc-check,pc-test-farm`. If Codex is
       out of usage, Opus reviewers review. Decomp work may go to any lane.
+    - Later the same day (questions 21-28):
+      - Allowed: a named computed-word macro over three fields, on the computed-pair terms (every covered field is a real field used
+        on its own elsewhere). The named self-store macro also covers the flags byte at +0, for shl_05 `func_800D8928`, st05
+        `func_80110214` and st17 `func_8010B7A4` only. A NULL guard `p != NULL ? p : PS1_P_LOW(StgRec, 0)` in MATCHING code, through
+        one named macro, when PS1 codegen is unchanged.
+      - A byte the game only ever writes as part of a word clear is a real named field when it sits in the game's own record (the
+        logo state record of `func_80011DA8`; `StgRec` +0x70..+0x77 as eight byte fields, `f74` stays `u8`). `MATRIX` padding stays
+        refused. No st19 byte view that overlaps a sub-record.
+      - `StgRec` +0x36E is two byte fields plus the computed-pair macro (no `u16` with byte views).
+      - st06 `text_8011335C.c` and `text_80113EA0.c` may be merged for same-file frame siblings only if there is no alignment padding
+        at their boundary (measure first).
+      - Refused, stay FUNCTIONAL until the post-1.0 per-kind record types: a whole `StgPos` copy to +0x364 through a view.
+      - Question 29: `D_80098844` (one word in main RAM holding the per-kind table's address) is a scalar `u32` in every unit
+        (main measured first; kept only if no MATCHING function is lost). The 10-28 refusal of a scalar extern for an array object
+        still holds for real arrays.
+    - Evening (questions 31-35, the orchestrator's recommendations, user-approved):
+      - Allowed: one named read macro for a halfword read over two real byte fields, the read twin of `PS1_SET_BYTE_PAIR_HALF`
+        (`PS1_GET_BYTE_PAIR_HALF(lo, hi)`: one `u16` load on PS1, `lo | hi << 8` on PC), on the pair-macro terms (adjacent, same
+        base, aligned, both real fields). It covers `Game_stage`/`D_800C1B61` (st10 `func_8010619C`, the F356 family, st16
+        `func_801010D4`) and the st04/st05 `rand()` seed reads of `StgRec` +0x36A, which becomes two byte fields like +0x36E.
+      - `StgRec` gets the majority-layout fields of m7-padstudy1's H1 (`s16 f52`, `u8 fD8`/`fD9`, `s16 fE2`, the `s8` slot flags
+        `f103`..`f14F`, `u8 f109`/`f10A`/`f118`/`f128`/`f3B4`, `u16 f56C`, `s16 f56E`); minority kinds keep their views and casts.
+        The 0x108/0x10A halfwords, the 0xE0 and 0xFC/0x100 words and the slot area as an array wait for the per-kind types.
+      - `SVECTOR.pad` is a real field for the pair macros (an `SVECTOR` member, not padding; `StgRec.f320.pad` holds data).
+        `MATRIX` padding stays refused.
+      - `D_800C1B74` and `D_800C1B75` are two `u8` objects (splat's separate bss labels), not a word array.
+      - D1 (measure first, kept only on a MATCH with every neighbour): per-symbol `absolute_externs` for `game_800203A8.c`
+        [`D_800987DC`, `D_8009893C`], `game_8002D004.c` [the symbols of 8002E7A8/8002EE90/8002D50C], `game_8001DD88.c`
+        [`D_80098B60`] and `game_800485E4.c` [`D_80098934`].
   - 2026-11-08, retry16b questions (orchestrator calls from the user's 11-07 "all to C" and earlier rulings):
     - The st13/st14 `func_8010D9F8` tails (entered only through stale jals in copies of st0e spark-ring code): a FUNCTIONAL
       `#ifdef NON_MATCHING` body per symbol that stops on PC through the existing stop path; the PS1 side keeps `INCLUDE_ASM`.
@@ -285,25 +314,25 @@ when a function your lane's own range changed conflicts with master, and name th
 - **Farm first** (user 2026-11-01: local function-test suites slow the host). Never run `make pc-test-quick`, a full `make pc-test`,
   `make pc-san-test` or `tools/pc/functest_par.py` in the pane, nor `tools/ci_remote.sh`. Iterate with `build/pc/pc_functest --only NAME`,
   one function at a time, only your range's functions. A wider check mid-task is `make pc-test-farm 2>&1 | tail -n 3` with
-  `run_in_background` (the suite runs on the farm; slow is fine). The full verdict comes from the farmtest you park on.
+  `run_in_background` (the suite runs on the farm; slow is fine). The full verdict comes from the orchestrator's lane-tip farm test.
   **Local window** (user 2026-11-01, host local time): every day 23:00–24:00, Mon–Fri 00:00–06:00, Sat–Sun 00:00–07:00. Outside it,
   never run a suite locally, even with the farm down: wait and retry the farm. Inside it, you may run `make pc-test-quick` once, and
   only when the farm can't give a verdict (a `functest_farm:` error and no `pc-functest FARM:` line) or its wait is over 2 hours; say
   so in the report. `tools/local_window.py` checks the window (exit 0 inside, 1 outside); the `-farm` targets apply the rule themselves
   (`functest_farm.py --local-in-window`: a `pc-functest LOCAL:` line naming its reason).
 
-**Parking on the final tests.** When every commit is in and the checks above have results:
-1. Write the report with everything except the final-test lines and the `STATUS:` line, plus a line `Tested: <full sha of HEAD>`.
-2. Run `servbot job launch --kind command --type farmtest --arg rev=$(git rev-parse HEAD) --task ID` (it prints `jN`), then
-   `servbot park ID --job jN`. Reply with one line in the pane and stop. Your lane takes its next queued task meanwhile.
-   Codex lanes: run the `servbot job launch` outside the sandbox (escalated). Inside it `~/.cache` is read-only, so the job dies at
-   once with "farmtest-slot-1.lock: Read-only file system" and the task comes back with no verdict.
-3. When the task comes back RESUMED:
-   - PASS: add the final-test summary lines and `STATUS: DONE`, then `servbot done ID --report PATH`.
-   - FAIL: fix it in new commits and park again.
-   - A docs-only task needs no farmtest. Say so on the `Tested:` line.
-   - A fix round that changes no code (report corrections, comments, claims rows, docs) needs no farmtest either: `make check` and the
-     lints only (user 2026-11-09). Any change to code under `src/`, `include/` or `tools/` keeps the farmtest.
+**Finishing a task: one farm test per lane tip (user 2026-11-10).** A task no longer runs its own farm test and no longer parks on one.
+Your lane's branch stacks its tasks, so the orchestrator runs one farm test (`pc-check,pc-test-farm`) on the lane's tip, which covers
+every task under it, while the reviews run. When every commit is in and the checks above have results:
+1. Write the report with every check result and a line `Tested: <full sha of HEAD> (make check, make pc-check; farm test: lane tip, orchestrator)`.
+2. The claims row carries no farm figures: write `farm test: lane tip (orchestrator)` where the figures went.
+3. End the report with `STATUS: DONE`, run `servbot done ID --report PATH`, reply one line in the pane and stop. The review starts at once.
+   If the lane-tip farm test fails, the orchestrator queues a fix task on your lane with the failing lines.
+- Exception: a brief that says "this task runs its own farm test" (tooling that changes how farm tests run) keeps the old steps: write
+  the report without `STATUS:`, `servbot job launch --kind command --type farmtest --arg rev=$(git rev-parse HEAD) --arg
+  steps=pc-check,pc-test-farm --task ID`, `servbot park ID --job jN`, and on RESUMED add the summary lines and `STATUS: DONE`. Codex lanes
+  run that `servbot job launch` outside the sandbox (inside it `~/.cache` is read-only and the job dies at once).
+- A task RESUMED from a farm test it started before this rule follows the resume note at the end of its brief.
 
 **The report.** Start it with a summary of at most 5 lines: what landed, what did not, any questions for the orchestrator. Then the details:
 commits, figures, check results. End with `STATUS: DONE` or `STATUS: BLOCKED` (the reason on the line above), then reply one line in the pane.

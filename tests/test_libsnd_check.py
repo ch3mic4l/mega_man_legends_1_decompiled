@@ -457,8 +457,9 @@ def test_replay_applies_sample_sizes_before_open(tmp_path):
 
 
 # The bank replay (D9 S12) on a built-in bank and score, as pc_sndtest's own test_replay_synthetic builds them: one tone (VAG 1,
-# 64 bytes), one SEP record that keys note 60 on at delta 0, off 2 ticks later, and ends 2 ticks after that. Natively voice 0 keys
-# on in tick 1 and off in tick 2, and the sequence ends in tick 4.
+# 64 bytes), one SEP record that keys note 60 on at delta 0, off 2 ticks later, and ends 2 ticks after that. Natively the note is
+# dispatched in tick 1, its off in tick 2 and the end in tick 4; each tick's keys reach the SPU at the next tick's start (D9 S18):
+# voice 0 on in tick 2, off in tick 3, off again in tick 5.
 def put(b, off, v, n):
     b[off:off + n] = v.to_bytes(n, "little")
 
@@ -494,20 +495,20 @@ def key(seq, ra, mask):
     return k
 
 
-def bank_doc(off2=1, eos=(1, 1, 1, 0)):
+def bank_doc(off3=1, eos=(1, 1, 1, 0)):
     """The recording the native replay reproduces: tick N is the pair (key off, key on) of library SpuSetKey calls, a game SsIsEos
-    poll after each tick (`eos` its answers); `off2` the recorded key-off mask of tick 2. Tick 4, the end of the score, keys off
-    voice 0 again: rule K, every voice the score keyed (docs/sound-d9-alloc.md)."""
+    poll after each of the first four ticks (`eos` its answers); `off3` the recorded key-off mask of tick 3. Tick 5 writes the end of the score
+    (tick 4) and keys off voice 0 again: rule K, every voice the score keyed (docs/sound-d9-alloc.md)."""
     calls = [c(1, "SsVabOpenHeadSticky", (0x80100000, 0, 0x2000, 0), v0=0),
              c(2, "SsSetTableSize", (0, 4, 4, 0)),
              c(3, "SsSetReservedVoice", (3, 0, 0, 0), v0=3),
              c(4, "SsSepOpen", (0x80150000, 0, 1, 0), v0=0),
              c(6, "SsSepPlay", (0, 0, 1, 1))]
-    offs, ons = (0, off2, 0, 1), (1, 0, 0, 0)
+    offs, ons = (0, 0, off3, 0, 1), (0, 1, 0, 0, 0)
     seq = 10
-    for i in range(4):
-        calls += [key(seq, lc.SEP_RA_TICK_OFF, offs[i]), key(seq + 1, lc.SEP_RA_TICK_ON, ons[i]),
-                  c(seq + 2, "SsIsEos", (0, 0, 0, 0), v0=eos[i])]
+    for i in range(5):
+        calls += [key(seq, lc.SEP_RA_TICK_OFF, offs[i]), key(seq + 1, lc.SEP_RA_TICK_ON, ons[i])]
+        calls += [c(seq + 2, "SsIsEos", (0, 0, 0, 0), v0=eos[i])] if i < len(eos) else []
         seq += 3
     return {"schema": 1, "calls": calls, "vabs": [dict(BANK_VAB)]}
 
@@ -525,7 +526,7 @@ def run_bank(monkeypatch, capsys, tmp_path, document, ack=None, *extra):
     return rc, capsys.readouterr().out
 
 
-TICK2_DROPPED = "tick 2: native off 000001 on 000000, recorded off 000000 on 000000"
+TICK3_DROPPED = "tick 3: native off 000001 on 000000, recorded off 000000 on 000000"
 
 
 @needs_program
@@ -537,7 +538,7 @@ def test_the_bank_replay_passes_a_recording_it_reproduces(monkeypatch, capsys, t
 
 @needs_program
 def test_a_dropped_key_off_fails_the_command(monkeypatch, capsys, tmp_path):
-    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(off2=0))
+    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(off3=0))
     assert rc == 1 and "pc-libsnd: FAIL" in out and "DIFF   bank libsnd tick: 1 difference(s)" in out, out
 
 
@@ -550,18 +551,18 @@ def test_an_eos_one_tick_off_fails_the_command(monkeypatch, capsys, tmp_path, eo
 
 @needs_program
 def test_the_bank_diagnostic_reports_and_passes(monkeypatch, capsys, tmp_path):
-    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(off2=0), None, "--bank-diagnostic")
+    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(off3=0), None, "--bank-diagnostic")
     assert rc == 0 and "INFO   bank libsnd tick: 1 difference(s)" in out and "DIFF" not in out, out
 
 
 @needs_program
 def test_a_bank_entry_acknowledges_its_exact_identities_only(monkeypatch, capsys, tmp_path):
-    # The identity is the whole line: tick 2's native key-off mask 1 against the recorded mask 0.
-    good = {"count": 1, "digest": lc.bank_digest([TICK2_DROPPED]), "reason": "test"}
-    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(off2=0), {"bank": {"libsnd": {"tick": good}}})
+    # The identity is the whole line: tick 3's native key-off mask 1 against the recorded mask 0.
+    good = {"count": 1, "digest": lc.bank_digest([TICK3_DROPPED]), "reason": "test"}
+    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(off3=0), {"bank": {"libsnd": {"tick": good}}})
     assert rc == 0 and "ACK    bank libsnd tick: 1" in out, out
-    bad = dict(good, digest=lc.bank_digest(["tick 3: native off 000000 on 000000, recorded off 000000 on 000000"]))
-    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(off2=0), {"bank": {"libsnd": {"tick": bad}}})
+    bad = dict(good, digest=lc.bank_digest(["tick 4: native off 000000 on 000000, recorded off 000000 on 000000"]))
+    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(off3=0), {"bank": {"libsnd": {"tick": bad}}})
     assert rc == 1 and "DIFF   bank libsnd tick" in out, out
     rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(), {"bank": {"libsnd": {"tick": good}}})
     assert rc == 0 and "no longer differs" in out, out
@@ -569,12 +570,12 @@ def test_a_bank_entry_acknowledges_its_exact_identities_only(monkeypatch, capsys
 
 @needs_program
 def test_another_mask_at_an_acknowledged_tick_fails_the_command(monkeypatch, capsys, tmp_path):
-    """r2 P1: the acknowledgment of tick 2 with the recorded key-off mask 0 does not admit tick 2 with the recorded mask 2: same
+    """r2 P1: the acknowledgment of tick 3 with the recorded key-off mask 0 does not admit tick 3 with the recorded mask 2: same
     position, another value, so the identity (and the digest) differ and the difference is not acknowledged."""
-    good = {"count": 1, "digest": lc.bank_digest([TICK2_DROPPED]), "reason": "test"}
-    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(off2=2), {"bank": {"libsnd": {"tick": good}}})
+    good = {"count": 1, "digest": lc.bank_digest([TICK3_DROPPED]), "reason": "test"}
+    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(off3=2), {"bank": {"libsnd": {"tick": good}}})
     assert rc == 1 and "DIFF   bank libsnd tick: 1 difference(s)" in out and "ACK    bank libsnd tick" not in out, out
-    other = lc.bank_digest(["tick 2: native off 000001 on 000000, recorded off 000002 on 000000"])
+    other = lc.bank_digest(["tick 3: native off 000001 on 000000, recorded off 000002 on 000000"])
     assert f"digest {other} (listed as 1 digest {good['digest']})" in out, out
 
 
@@ -737,10 +738,10 @@ def test_the_gover_acknowledged_list_loads_with_the_exact_known_counts():
 
 
 def evidence_doc():
-    """bank_doc with one sequencer voice record: all the evidence the mode asks for (tick 1's key on, call 11, keys voice 0)."""
+    """bank_doc with one sequencer voice record: all the evidence the mode asks for (tick 2's key on, call 14, keys voice 0)."""
     d = bank_doc()
     d["schema"] = 2
-    d["keys"] = [{"frame": 5, "on": True, "mask": 1, "inner": 11, "pc": 0}]
+    d["keys"] = [{"frame": 5, "on": True, "mask": 1, "inner": 14, "pc": 0}]
     d["voices"] = [{"frame": 5, "voice": 0, "key": 0, "vl": 0x3FFF, "vr": 0x3FFF, "pitch": 0x1000, "addr": 0x1010, "adsr1": 0x80FF,
                     "adsr2": 0x1FC0, "repeat": 0}]
     return d
@@ -837,3 +838,22 @@ def test_required_evidence_fails_on_a_native_replay_without_keys_voices_or_an_eo
     monkeypatch.setattr(lc, "parse_trace", lambda text: strip(real(text)))
     rc, out = run_evidence(monkeypatch, capsys, tmp_path, evidence_doc(), "--require-evidence")
     assert rc == 1 and f"EVIDENCE MISSING libsnd: no {what}" in out and "PASS" not in out
+
+
+# --- D9 S21: the loop rewinds of the bank replay ---------------------------------------------------------------------------------
+
+def test_parse_trace_reads_rewind_lines():
+    t = lc.parse_trace("rewind 4441 0 0 1\nrewind 7513 0 0 2\n")
+    assert t["rewinds"] == [(4441, 0, 0, 1), (7513, 0, 0, 2)]
+
+
+def test_rewind_lines_place_each_rewind_against_the_recorded_key_ons():
+    rec = [(10, 0, 1), (20, 0, 2), (30, 0, 1), (40, 0, 2)]
+    same = lc.rewind_lines(rec, list(rec), [(25, 0, 0, 1)])
+    assert len(same) == 1 and "rewind 1 of access 0 sequence 0 at native tick 25: last key on before it native tick 20 recorded 20; " \
+        "first after it native tick 30 recorded 30: on Redux's tick (+0); the 2 key ons to the end: native minus recorded tick +0 x2, " \
+        "2 on the recorded voice" == same[0]
+    late = [(10, 0, 1), (20, 0, 2), (31, 0, 1), (41, 0, 4)]
+    out = lc.rewind_lines(rec, late, [(25, 0, 0, 1)])
+    assert "first after it native tick 31 recorded 30: Redux's tick +1" in out[0] and "+1 x2, 1 on the recorded voice" in out[0]
+    assert lc.rewind_lines(rec, rec, [(45, 0, 0, 1)])[0].endswith("no paired key on after it")

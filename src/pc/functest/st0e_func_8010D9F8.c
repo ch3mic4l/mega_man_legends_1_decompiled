@@ -16,7 +16,9 @@
  * on a shadow of the image, the real rsin / rcos, a second generator seeded alike, the draws in the asm's order; after the call the whole of ps1ram, the scratchpad and the next 8 draws of the
  * generator (pins the number of draws) must equal the model's. Model-only controls (each must differ from the asm model on at least three cases): the kind test inverted, the 0x10-byte stride used
  * for the other table, sin and cos swapped, the step 0x1000 / (count + 1), the rand drawn only for a pass with a record, kind and idx stored swapped, the speed read unsigned, the shift 11, pos[0]
- * and pos[2] swapped, +0x24 from the row's +4, +0x34 from the row's +0xC, the first angle masked to 11 bits (rand & 0x7FF), the step's random part & 0x7F. */
+ * and pos[2] swapped, +0x24 from the row's +4, +0x34 from the row's +0xC, the first angle masked to 11 bits (rand & 0x7FF), the step's random part & 0x7F.
+ * (3) By construction, byte by byte, the record's +0x26..+0x47 around f28 / f2C / f38 (check_bytes). (4) count 0 (zero_case): the asm traps after one draw, the
+ * PC build stops through PC_HOOK(break_trap) with `break 0, 7`, no store. */
 #include "functest.h"
 
 #include "common.h"
@@ -26,6 +28,7 @@
 #include "kernel.h"
 #include "psyq/libgte.h"
 
+#include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -153,6 +156,28 @@ static void fill_pat(u32 seed) {
     }
 }
 
+/* by construction, byte by byte around f28 / f2C (+0x26..+0x2F) and f38 (+0x30..+0x47) of one taken record `e` (`pre`: its bytes before the call, `row`: its table row).
+ * Kept: +0x26/+0x27 and +0x30..+0x33 (no store), +0x34..+0x3F for kind 0, +0x40..+0x47 always; +0x2A/+0x2B and +0x2E/+0x2F are the row's bytes +2/+3 and +4/+5
+ * (the high halves of the words f28 / f2C); kind != 0: +0x38..+0x3F are the row's bytes +0xC..+0x13 in order (f38.x, .y, .z, .w low byte first). Returns the bad bytes. */
+static u32 check_bytes(const u8 *e, const u8 *pre, const u8 *row, s32 kind) {
+    u32 k, bad = 0;
+
+    /* PS1-layout: the record's bytes +0x26..+0x47, the row's bytes +2..+5 and +0xC..+0x13 */
+    bad += e[0x26] != pre[0x26];
+    bad += e[0x27] != pre[0x27];
+    bad += e[0x2A] != row[2];
+    bad += e[0x2B] != row[3];
+    bad += e[0x2E] != row[4];
+    bad += e[0x2F] != row[5];
+    for (k = 0x30; k < 0x34; k++)
+        bad += e[k] != pre[k];
+    for (k = 0x34; k < 0x40; k++)
+        bad += kind != 0 ? (k >= 0x38 && e[k] != row[0xC + (k - 0x38)]) : e[k] != pre[k];
+    for (k = 0x40; k < REC; k++)
+        bad += e[k] != pre[k];
+    return bad;
+}
+
 static int run_case(const char *what, u32 seed, s32 kind, s32 idx, s32 count, u32 b0, u32 b1, const u16 posv[3], unsigned seen[NFLAW + 1]) {
     static u8 alt_ram[PS1_RAM_SIZE];
     u32 k, free_slots = 0, taken = 0;
@@ -218,6 +243,7 @@ static int run_case(const char *what, u32 seed, s32 kind, s32 idx, s32 count, u3
                 if (kind != 0 ? (rd32(e + 0x34) != rd32(row + 8) || rd32(e + 0x38) != rd32(row + 0xC) || rd32(e + 0x3C) != rd32(row + 0x10))
                               : (rd32(e + 0x14) != rd32(row + 8) || e[0x22] != row[0xC] || e[0x23] != row[0xD]))
                     nb++;
+                nb += check_bytes(e, keep_ram + POOL_OFF + k * REC, row, kind);
                 taken++;
             }
         }
@@ -234,6 +260,65 @@ static int run_case(const char *what, u32 seed, s32 kind, s32 idx, s32 count, u3
             if (memcmp(alt_ram, exp_ram, PS1_RAM_SIZE) != 0 || memcmp(tail_alt, tail_model, sizeof tail_alt) != 0)
                 seen[f]++;
         }
+    return ok;
+}
+
+static jmp_buf zero_jb;
+static char zero_msg[320];
+static void zero_on_fatal(const char *msg) {
+    snprintf(zero_msg, sizeof zero_msg, "%s", msg);
+    longjmp(zero_jb, 1);
+}
+
+/* count 0: the asm draws the first angle (one rand()), then its `div` by zero traps (`break 7`) before any record or store. The PC build stops through ps1_fatal
+ * (PC_HOOK(break_trap)); the test catches the stop with the fatal hook and checks: it stopped, the message names `break 0, 7`, exactly one draw was taken (the next
+ * draw is the seed's second), ps1ram and the scratchpad are unchanged, and the hook is restored. */
+static __attribute__((noinline)) int call_zero(s32 kind, s32 idx, int *hook_restored) {
+    Ps1FatalHook old = ps1_set_fatal_hook(zero_on_fatal);
+    volatile int stopped = 0;
+
+    if (setjmp(zero_jb) == 0)
+        st0e__func_8010D9F8(kind, idx, 0, ps1ram + POS_OFF);
+    else
+        stopped = 1;
+    ps1_set_fatal_hook(old);
+    *hook_restored = ps1_fatal_hook() == old;
+    return stopped;
+}
+
+static int zero_case(u32 seed, s32 kind, s32 idx, u32 b0, u32 b1) {
+    int stopped, restored, second, got;
+    int ok = 1;
+
+    fill_pat(seed);
+    wr32(ps1ram + BITS_OFF, b0);
+    wr32(ps1ram + BITS_OFF + 4, b1);
+    memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
+    memset(g_scratch, 0x6B, PS1_SCRATCH_SIZE);
+    memcpy(keep_scr, g_scratch, PS1_SCRATCH_SIZE);
+    psyq_srand(seed);
+    (void)psyq_rand();
+    second = psyq_rand();
+
+    zero_msg[0] = 0;
+    psyq_srand(seed);
+    stopped = call_zero(kind, idx, &restored);
+    got = psyq_rand();
+
+    if (!stopped || strstr(zero_msg, "break 0, 7") == NULL) {
+        fprintf(stderr, "st0e func_8010D9F8 (count 0, seed %u): stopped %d, message \"%s\" (want a stop naming break 0, 7)\n", seed, stopped, zero_msg);
+        ok = 0;
+    }
+    if (got != second) {
+        fprintf(stderr, "st0e func_8010D9F8 (count 0, seed %u): the next draw is 0x%X, want 0x%X (one draw before the trap)\n", seed, (unsigned)got, (unsigned)second);
+        ok = 0;
+    }
+    if (memcmp(ps1ram, keep_ram, PS1_RAM_SIZE) != 0 || memcmp(g_scratch, keep_scr, PS1_SCRATCH_SIZE) != 0) {
+        fprintf(stderr, "st0e func_8010D9F8 (count 0, seed %u): a store before the trap\n", seed);
+        ok = 0;
+    }
+    if (!restored)
+        ok = 0;
     return ok;
 }
 
@@ -278,6 +363,8 @@ void functest_st0e_func_8010D9F8(void) {
         snprintf(name, sizeof name, "random %u", i);
         FT_CHECK(run_case(name, seed, kind, idx, count, b0, b1, posv, seen));
     }
+    for (i = 0; i < 8; i++) /* count 0 with free and full pools, both kinds */
+        FT_CHECK(zero_case(0x51ED270Bu + i * 7919u, (i & 1) ? 0 : (s32)(1 + i), (s32)(i % NIDX), (i & 2) ? 0xFFFFFFFFu : 0, (i & 4) ? 0xFFFFFFFFu : 0));
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
             fprintf(stderr, "st0e func_8010D9F8: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
