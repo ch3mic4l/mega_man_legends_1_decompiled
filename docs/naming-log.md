@@ -6555,3 +6555,12 @@ D7 R2 B4 and small Q5 F303: seven promotions. Function, global and member names 
 ## m7-remb1f r1 st05 naming (2026-11-11)
 
 `func_8012916C`: `parent` and `child` describe the two records. The existing long behaviour comment and every member spelling are preserved. The public symbol and unknown field names stay pending actor identification; body forms are unchanged.
+
+## m7-remb3 r1
+
+Separate naming passes retain offset function names where object roles remain unknown.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_801131DC` | `st1a/text_8010C530` | short summary added; prior long comment kept | `r1` to `scene_record`, `v` to `scene_event` | offset name kept; unknown object and scene events |
+| `Stg_reset_linked_records` (was `func_80100D84`) | `st1e/text` | prior FUNCTIONAL proposal replaced by three-line summary | existing `rec`, `child`, `child_address`, `translation` and x/y/z kept | adopts existing proposed function name; actor roles remain unknown |

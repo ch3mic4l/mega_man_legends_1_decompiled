@@ -41,6 +41,7 @@ typedef struct PcFrontend PcFrontend;
 /* The options as parsed; fill with pc_frontend_options_init, pc_frontend_add_dump, and the two fields. */
 typedef struct {
     int window;
+    int fullscreen;                         /* player's config or --fullscreen */
     int exit_after_dumps;                   /* --exit-after-dumps */
     int scale;                              /* 0 = the default, 2 */
     int ndumps;

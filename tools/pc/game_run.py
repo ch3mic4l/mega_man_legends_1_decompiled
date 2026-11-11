@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Runs `build/pc/pc_game` and says where it stopped (`make pc-game`; docs/pc-port.md, "Closure", "How to read a stop line").
 
-    .venv/bin/python tools/pc/game_run.py [--program build/pc/pc_game] [--cue disks/us/MML.cue] [--timeout 20]
+    .venv/bin/python tools/pc/game_run.py [--program build/pc/pc_game] [--cue FILE | --chd FILE] [--timeout 20]
                                           [--log build/pc/pc_game.log] [--frames 600] [--dump N [N ...]]
                                           [--dump-frame N FILE]... [--press MOMENT BUTTON[,HOLD]]... [--press-file FILE]... [--trace-state] [-- ARG ...]
 
-The program is given the disc: `--cue FILE` (default `disks/us/MML.cue`, the image `make extract` writes) and `--exe-sha1` from
-`config/disc.us.yaml` (ROCK_NEO.EXE), unless ARG ... already has a `--cue` (then that one is used, with the SHA-1 still passed) or no
+The program is given the disc: `--cue FILE` or `--chd FILE` (default `disks/us/MML.cue`, else `disks/us/MEGAMAN_LEGENDS.chd`)
+and `--exe-sha1` from `config/disc.us.yaml` (ROCK_NEO.EXE), unless ARG ... already has `--cue` or `--chd` (then that one is used,
+with the SHA-1 still passed) or no
 image exists: that is a skipped run, `pc-game: skipped: ...`, exit 2. The program loads ROCK_NEO.EXE from it (docs/pc-port.md,
 "pc_game start-up"). Its own exit status 2 (`pc_game: setup error: ...` on stderr: another EXE than the SHA-1, a malformed EXE, an
 unusable `--ramhash` path) is this script's exit 2 too: the run did not happen.
@@ -109,6 +110,7 @@ DUMP_DIR = "build/pc/frames"
 SETUP_RE = re.compile(r"^pc_game: setup error: .*$", re.M)
 DISC_CONFIG = "config/disc.us.yaml"
 DEFAULT_CUE = "disks/us/MML.cue"
+DEFAULT_CHD = "disks/us/MEGAMAN_LEGENDS.chd"
 EXE_NAME = "ROCK_NEO.EXE"
 DEFAULT_FRAMES = 600
 DEFAULT_PRESS_HOLD = 6              # passes, pc_game --press's default hold (src/pc/runtime/pad_script.h)
@@ -137,16 +139,23 @@ def exe_sha1(root=ROOT):
     return sha
 
 
-def disc_args(cue, extra, root=ROOT):
-    """The arguments that give the program its disc: [--cue FILE --exe-sha1 SHA] (the --cue only when `extra` has none). A missing image
-    is a SetupError saying the run is skipped."""
+def disc_args(cue, extra, root=ROOT, chd=None):
+    """Select an explicit CUE/CHD, or the default CUE then CHD; preserve a disc option in `extra`.
+    A missing image is a SetupError saying the run is skipped."""
     sha = exe_sha1(root)
-    if "--cue" in extra:
+    if "--cue" in extra or "--chd" in extra:
         return ["--exe-sha1", sha] if "--exe-sha1" not in extra else []
+    option = "--cue"
+    if chd is not None:
+        cue, option = chd, "--chd"
+    elif cue is None:
+        cue = DEFAULT_CUE
+        if not (Path(root) / cue).exists():
+            cue, option = DEFAULT_CHD, "--chd"
     path = Path(cue) if Path(cue).is_absolute() else Path(root) / cue
     if not path.is_file():
         raise SetupError(f"skipped: the disc image {cue} does not exist (`make extract` writes it)")
-    return ["--cue", str(path), *(["--exe-sha1", sha] if "--exe-sha1" not in extra else [])]
+    return [option, str(path), *(["--exe-sha1", sha] if "--exe-sha1" not in extra else [])]
 
 
 CARD_DIR = "build/pc/cards"
@@ -393,7 +402,9 @@ def own_presses(order):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Run pc_game and print where it stopped.")
     ap.add_argument("--program", default="build/pc/pc_game")
-    ap.add_argument("--cue", default=DEFAULT_CUE, help="the disc image's CUE sheet (default disks/us/MML.cue)")
+    disc = ap.add_mutually_exclusive_group()
+    disc.add_argument("--cue", help="the disc image's CUE sheet (default disks/us/MML.cue, else MEGAMAN_LEGENDS.chd)")
+    disc.add_argument("--chd", help="read this CHD directly")
     ap.add_argument("--timeout", type=float, default=20.0, help="wall-clock seconds (default 20)")
     ap.add_argument("--log", default="build/pc/pc_game.log", help="its output (must be under build/)")
     ap.add_argument("--frames", type=int, default=None,
@@ -464,7 +475,8 @@ def main(argv=None):
                  *[w for n in (a.save_pos or []) for w in ("--save-pos", n)]]
         presses += ["--state-at", *a.state_at] if a.state_at else []
         presses += ["--support-at", a.support_at] if a.support_at else []
-        extra = [*a.args, *dumps, *presses, *saves, *more, *disc_args(a.cue, a.args), *cards, *([] if saves or any(o in a.args for o in ("--save-at", "--save-card")) else card_args([*a.args, *cards], "game_run")),
+        disc_options = disc_args(a.cue, a.args) if a.chd is None else disc_args(None, a.args, chd=a.chd)
+        extra = [*a.args, *dumps, *presses, *saves, *more, *disc_options, *cards, *([] if saves or any(o in a.args for o in ("--save-at", "--save-card")) else card_args([*a.args, *cards], "game_run")),
                  *frames_args(frames, a.args)]
         if a.dump:
             (ROOT / DUMP_DIR).mkdir(parents=True, exist_ok=True)

@@ -78,6 +78,18 @@ PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size) {
     return v;
 }
 
+int pc_video_set_fullscreen(PcVideo *v, int fullscreen, char *err, size_t err_size) {
+    if (!SDL_SetWindowFullscreen(v->window, fullscreen != 0)) {
+        set_err(err, err_size, "cannot change fullscreen: %s", SDL_GetError());
+        return -1;
+    }
+    return 0;
+}
+
+int pc_video_bind(int gamepad, u16 bit, const char *name) {
+    return pc_pad_sdl_bind(gamepad, bit, name);
+}
+
 int pc_video_pump(PcVideo *v) {
     SDL_Event ev;
 
@@ -86,6 +98,13 @@ int pc_video_pump(PcVideo *v) {
         if (ev.type == SDL_EVENT_QUIT || ev.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED ||
             (ev.type == SDL_EVENT_KEY_DOWN && ev.key.key == SDLK_ESCAPE)) {
             v->quit = 1;
+        } else if ((ev.type == SDL_EVENT_KEY_DOWN || ev.type == SDL_EVENT_KEY_UP) && ev.key.scancode == SDL_SCANCODE_F11) {
+            if (ev.type == SDL_EVENT_KEY_DOWN && !ev.key.repeat) {
+                char err[256];
+                if (pc_video_set_fullscreen(v, !(SDL_GetWindowFlags(v->window) & SDL_WINDOW_FULLSCREEN), err, sizeof(err)) != 0) {
+                    fprintf(stderr, "pc_game: %s\n", err);
+                }
+            }
         } else {
             pc_pad_sdl_handle_event(&ev);
         }
