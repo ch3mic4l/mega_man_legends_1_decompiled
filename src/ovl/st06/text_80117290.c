@@ -1766,7 +1766,7 @@ void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
  * Then the same for 4 entries of func_8002DC84(words, f1C, 1, 2), subtracting when the first pass did. */
 void func_8011ADD0(StgRec *rec) {
     u8 bytes[8];
-    s32 words[3];
+    s32 words[4]; /* func_8002DC84 stores four words (the fourth lands in the frame's unused slot at sp+0x24) */
     s16 i; /* s16: the asm sign-extends the counter with an sll/sra 0x10 pair before each use (an s32 would shrink 512 -> 456 B) */
     s16 shifted; /* s16: the asm sign-extends the flag with an sll/sra 0x10 pair (an s32 would shrink 512 -> 504 B) */
 
