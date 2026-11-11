@@ -3,6 +3,10 @@
 # FRAMES frames (default 20000; the wall-clock limit TIMEOUT_S, default 120: on a loaded machine the game_run default of 20 s reports a hang) -> one line "stage N: pc-game: exited ... / stopped ... / FAIL ..." (the run's output is in $SSWEEP_OUT/ssN.out).
 # The entry of the save is the one a card made in the game for that stage has: --save-entry 0 for stage 18 (its entry table, D_80108410 of st12, has one word,
 # and the New Game path's entry 1 indexes past it: docs/hard-m7-sweep72.md); every other stage keeps the live entry. docs/commands.md has the row.
+# SSWEEP_SPAWN=auto|K (m7-stagecard1, docs/pc-stagecards.md): the card starts at a spawn point of stage N instead (`tools/pc/stage_spawns.py args N auto|K`: its
+# area as --save-entry and its point as --save-pos), the Continue run logs the player's state line every 250 passes ($OUT/ssN.jev), dumps the picture
+# at 39/40 of FRAMES (pass 19,500 of 20,000: $OUT/ssN.png; game output, never committed; $OUT must be under build/ in this mode) and the line ends with
+# `stage_spawns.py verdict`'s (STANDS / FALLS / NOT IN PLAY). Unset: the old forged card (stage 0's position).
 set -u
 cd "$(dirname "$0")/../.."
 N=$1
@@ -14,6 +18,17 @@ case $N in
     18) ENTRY=(--save-entry 0) ;;
     *) ENTRY=() ;;
 esac
+JEV=()
+if [ -n "${SSWEEP_SPAWN:-}" ]; then
+    if ! SPAWN=$(.venv/bin/python tools/pc/stage_spawns.py args "$N" "$SSWEEP_SPAWN" 2>&1); then
+        echo "stage $N: pc-game: FAIL: no spawn candidate $SSWEEP_SPAWN: $SPAWN"
+        exit 0
+    fi
+    read -r -a ENTRY <<< "$SPAWN"
+    rm -f "$OUT/ss$N.jev"
+    rm -f "$OUT/ss$N.png"
+    JEV=(-- --no-audio --jev-log "$OUT/ss$N.jev" --jev-step 250 --dump-at "pass:$((FRAMES - FRAMES / 40))" "$OUT/ss$N.png")
+fi
 rm -f "build/pc/cards/up61s$N.mcd" "build/pc/cards/up61s$N.mcd.lock"
 # the card generation: its output is kept in $OUT/ssN.gen.out, it gets the sweep's timeout, and the Continue run starts only when it exited 0 and the
 # card was saved (a timeout, a setup error or a failed save would otherwise sweep an absent card and the frame limit would say nothing about stage N)
@@ -23,5 +38,9 @@ if [ "$GEN" != 0 ] || [ ! -s "build/pc/cards/up61s$N.mcd" ] || ! grep -aq 'pc_ga
     echo "stage $N: pc-game: FAIL: card generation (status $GEN, card $([ -s "build/pc/cards/up61s$N.mcd" ] && echo saved || echo absent)): $(grep -a 'pc-game:' "$OUT/ss$N.gen.out" | head -1)"
     exit 0
 fi
-nice .venv/bin/python tools/pc/game_run.py --card1 "build/pc/cards/up61s$N.mcd" --card1-scratch --press cd:9+400 START --press cd:9+700 DOWN --press cd:9+800 CROSS --press cd:9+1100 CROSS --press cd:9+1300 CROSS --press cd:9+1500 CROSS --log "build/pc/rt/ss$N.log" --frames "$FRAMES" --timeout "$TIMEOUT" > "$OUT/ss$N.out" 2>&1
-echo "stage $N: $(grep -a 'pc-game: \(exited\|stopped\|FAIL\)' "$OUT/ss$N.out" | head -1)"
+nice .venv/bin/python tools/pc/game_run.py --card1 "build/pc/cards/up61s$N.mcd" --card1-scratch --press cd:9+400 START --press cd:9+700 DOWN --press cd:9+800 CROSS --press cd:9+1100 CROSS --press cd:9+1300 CROSS --press cd:9+1500 CROSS --log "build/pc/rt/ss$N.log" --frames "$FRAMES" --timeout "$TIMEOUT" "${JEV[@]}" > "$OUT/ss$N.out" 2>&1
+LINE="stage $N: $(grep -a 'pc-game: \(exited\|stopped\|FAIL\)' "$OUT/ss$N.out" | head -1)"
+if [ -n "${SSWEEP_SPAWN:-}" ]; then
+    LINE="$LINE; spawn ${ENTRY[*]}; $(.venv/bin/python tools/pc/stage_spawns.py verdict "$OUT/ss$N.jev" 2>&1)"
+fi
+echo "$LINE"
