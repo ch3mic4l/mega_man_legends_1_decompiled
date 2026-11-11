@@ -920,7 +920,6 @@ extern s32 D_80138024;
  * entry's byte 2). The object is put on the ground (func_80048E6C). Mode and sub-state: 5 / 4 when the entry's byte +0xF has bit 2, else 1 / 3 for kind 2 (which also sets
  * D_80138024), else 1 / 1. The animation is started (func_800322A8, 0) and a companion object is made (func_80031418: byte +0 = 1, +2 = 0, +3 = 0x40, its position the vector +0x180 with y
  * lowered by 0x180, its rotation copied from +0x54) and linked at sub-record +0x44; with none free the set-up ends there. */
-#ifdef NON_MATCHING
 void func_80111CEC(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     u8 *comp;
@@ -935,19 +934,18 @@ void func_80111CEC(StgRec *obj) {
     }
     obj->f54 = 0;
     obj->f58 = 0;
-    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
-    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
-    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
+    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
+    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
     obj->f00 |= 2;
     obj->f03 = obj->f03 & 0x1F;
     obj->f56 = ((u32)obj->f0C << 9) & 0xE00;
     obj->f0C = obj->f0C & 0xF0;
     func_8002F9C4((u8 *)obj, &obj->f03);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     sub->f4.w = 0;
-    *(u32 *)((u8 *)sub + 8) = 0; /* PS1-layout: a word over f8 and fA */
+    STG_SET_HALF_PAIR(sub->f8, sub->fA, 0, 0);
     sub->f14 = 0;
     sub->f18 = 0;
     sub->flags |= 0xB2;
@@ -975,17 +973,17 @@ void func_80111CEC(StgRec *obj) {
     if (PS1_P(u8, sub->f34)[0xF] & 4) {
         obj->f08 = 5;
         obj->f09 = 4;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     } else {
         obj->f08 = 1;
         kind = obj->f03;
         if (kind == 2) {
             obj->f09 = 3;
             D_80138024 = kind;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         } else {
             obj->f09 = 1;
-            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         }
     }
     func_800322A8((u8 *)obj, 0, 0);
@@ -996,8 +994,8 @@ void func_80111CEC(StgRec *obj) {
         *comp = 1;
         PS1_P(StgRec, sub->f44)->f02 = 0;
         PS1_P(StgRec, sub->f44)->f03 = 0x40;
-        *(u32 *)((u8 *)PS1_P(StgRec, sub->f44) + 0x8) = 0; /* PS1-layout: a word over f08 and f09 and the halfword at +0xA */
-        *(u32 *)((u8 *)PS1_P(StgRec, sub->f44) + 0xC) = 0; /* PS1-layout */
+        STG_SET_BYTE_QUAD(PS1_P(StgRec, sub->f44)->f08, PS1_P(StgRec, sub->f44)->f09, PS1_P(StgRec, sub->f44)->state, PS1_P(StgRec, sub->f44)->f0B, 0, 0, 0, 0);
+        STG_SET_BYTE_QUAD(PS1_P(StgRec, sub->f44)->f0C, PS1_P(StgRec, sub->f44)->f0D, PS1_P(StgRec, sub->f44)->f0E, PS1_P(StgRec, sub->f44)->f0F, 0, 0, 0, 0);
         PS1_P(StgRec, sub->f44)->f1C = (u32)obj->f180[0].vx << 16;
         PS1_P(StgRec, sub->f44)->f20 = ((u32)(s32)obj->f180[0].vy - 0x180u) << 16;
         PS1_P(StgRec, sub->f44)->f24 = (u32)obj->f180[0].vz << 16;
@@ -1005,6 +1003,3 @@ void func_80111CEC(StgRec *obj) {
         *(St05P8 *)((u8 *)PS1_P(StgRec, sub->f44) + 0x54) = *(St05P8 *)((u8 *)obj + 0x54); /* PS1-layout */
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110D38", func_80111CEC);
-#endif
