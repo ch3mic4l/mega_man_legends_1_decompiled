@@ -23,11 +23,23 @@ def test_reconstruction_preserves_saturation_and_signed_floor():
         a.reconstruct(data, ([], []))
 
 
-def test_isolated_paths_are_distinguished_without_assigning_mixed_or_dry_causes():
-    assert a.classify([-80,-30,-100], [-81,-33,-100]) == 'c (wet output)'
-    assert a.classify([-80,-90,-20], [-80,-90,-23]) == 'd (CD output)'
-    for n,r in [([-20,-30,-100],[-20,-33,-100]), ([-20,-90,-100],[-23,-90,-100])]:
-        assert a.classify(n,r) == 'e (unexplained)'
+@pytest.mark.parametrize('wet,dry,expected', [
+    (True, False, 'c (wet output)'), (True, True, 'c (both)'),
+    (False, True, 'b/a candidate'), (False, False, 'e (unexplained)'),
+])
+def test_classify_swaps(wet, dry, expected):
+    assert a.classify(wet, dry) == expected
+
+
+def test_swap_preserves_saturation_signed_gain_and_floor():
+    native = [60000, -100, 1, 16384, -5, 0, 0, 16384]
+    redux = [1000, -20000, 0, -16384, 0, 0, 0, 16384]
+    ref = a.level([16383])
+    assert a.swap_delta(native, redux, 0, 0, 1, 0, True, ref) == (0, True)
+    expected = a.level([-450]) - ref
+    delta, passed = a.swap_delta(native, redux, 0, 0, 1, 0, False, ref)
+    assert delta == pytest.approx(expected) and not passed
+    assert a.swap_delta(native, redux, 0, 0, 1, 1, True, -100)[1]
 
 
 def test_keys_match_full_identity_and_repeated_notes_without_requiring_same_voice():

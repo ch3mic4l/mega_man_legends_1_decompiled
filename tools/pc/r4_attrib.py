@@ -5,8 +5,9 @@ Sidecar: eight little-endian s32 per stereo frame: L dry,wet,CD,main-gain,
 R dry,wet,CD,main-gain. Parts are before final saturation and main gain, with
 wet/CD input gains already applied. Every frame must reconstruct the WAV exactly.
 Uses wet_compare's alignment, floor and RMS rule; never changes its acceptance.
-Pure-wet failures identify the wet output path, not a defect in the reverb core.
-Mixed failures remain unexplained: RMS alone cannot identify ADSR or timing causes.
+Counterfactual wet/dry swaps retain integer saturation and each receiving main gain.
+A successful wet swap locates the wet output path, not a defect in its core.
+Both swaps passing is ambiguous; dry-only passes are b/a candidates, neither is e.
 """
 import argparse
 from array import array
@@ -77,13 +78,28 @@ def level(values):
     return wc.db(wc.rms(values))
 
 
-def classify(native_levels, redux_levels, floor=-60):
-    active = [max(n, r) >= floor for n, r in zip(native_levels, redux_levels)]
-    if active == [False, True, False]:
-        return 'c (wet output)'
-    if active == [False, False, True]:
-        return 'd (CD output)'
-    return 'e (unexplained)'
+def swap_delta(receiver, donor, rstart, dstart, count, channel, wet, reference):
+    """Swap wet into receiver, or dry+CD into donor, then apply the real mixer."""
+    audio = []
+    for i in range(count):
+        n = (rstart+i)*8 + channel*4
+        r = (dstart+i)*8 + channel*4
+        if wet:
+            total, gain = receiver[n] + donor[r+1] + receiver[n+2], receiver[n+3]
+        else:
+            total, gain = donor[r] + receiver[n+1] + donor[r+2], donor[r+3]
+        audio.append(clamp(clamp(total) * gain // 32768))
+    value = level(audio)
+    # Both-quiet is a successful diagnostic replacement, as in the global floor rule.
+    delta = max(value, -60) - max(reference, -60)
+    passed = max(value, reference) < -60 or (reference >= -60 and abs(delta) <= 1)
+    return delta, passed
+
+
+def classify(wet_pass, dry_pass):
+    if wet_pass:
+        return 'c (both)' if dry_pass else 'c (wet output)'
+    return 'b/a candidate' if dry_pass else 'e (unexplained)'
 
 
 def key_pairs(native_text, redux_text, start, reference, frames=10*RATE):
@@ -144,9 +160,10 @@ def analyze(args):
         voices = ', '.join(f'{a}/{b}' for a, b in groups[key])
         print(f'| K{i} | {n} ({n/RATE:.6f}) | {r} ({r/RATE:.6f}) | {delta:+d} ({delta/RATE*1000:+.3f}) | {voices} |')
     print('\nComponent deltas are native minus Redux dB after main gain; inactive means both below −60 dBFS. '
+          'Swaps reconstruct with both saturations and receiving gain; Δ is against Redux (−60 dB floor). '
           'The key column lists the latest paired group at the end of the window (not an attribution).')
-    print('\n| Native / Redux window (s) | Ch | Mix Δ dB | Class | Dry Δ dB | Wet Δ dB | CD peak | Key |')
-    print('|---|---|---:|---|---:|---:|---:|---|')
+    print('\n| Native / Redux window (s) | Ch | Mix Δ dB | Class | Dry Δ dB | Wet Δ dB | Wet-swap Δ dB | Dry-swap Δ dB | CD peak | Key |')
+    print('|---|---|---:|---|---:|---:|---:|---:|---:|---|')
     counts = defaultdict(int)
     judged = passed = quiet = 0
     for k in range((end-start) // wc.WIN):
@@ -164,7 +181,9 @@ def analyze(args):
             nv = [component(nd, npos, wc.WIN, c, p) for p in range(3)]
             rv = [component(rd, rpos, wc.WIN, c, p) for p in range(3)]
             nl, rl = [level(v) for v in nv], [level(v) for v in rv]
-            category = classify(nl, rl)
+            wet_delta, wet_pass = swap_delta(nd, rd, npos, rpos, wc.WIN, c, True, rlev)
+            dry_delta, dry_pass = swap_delta(nd, rd, npos, rpos, wc.WIN, c, False, rlev)
+            category = classify(wet_pass, dry_pass)
             counts[category] += 1
             diffs = ['inactive' if max(a,b)<-60 else number(a-b) for a,b in zip(nl,rl)]
             cd_peak = max(abs(x) for v in (nv[2],rv[2]) for x in v)
@@ -172,7 +191,7 @@ def analyze(args):
             key = keys[-1] if keys else '—'
             t, rt = (start+k*wc.WIN)/RATE, rpos/RATE
             print(f'| {t:.1f}–{t+.1:.1f} / {rt:.2f}–{rt+.1:.2f} | {"LR"[c]} | {number(delta)} | {category} | '
-                  f'{diffs[0]} | {diffs[1]} | {cd_peak:g} | {key} |')
+                  f'{diffs[0]} | {diffs[1]} | {number(wet_delta)} | {number(dry_delta)} | {cd_peak:g} | {key} |')
     print(f'\nRMS: {passed}/{judged} within ±1 dB; {quiet} quiet; failing classes: {dict(counts)}.')
     print('Keys beyond N: ' + ', '.join(f'K{i} ({d:+d})' for i,(_,_,d) in enumerate(group_rows,1) if abs(d)>args.jitter))
     for label, path in [('native WAV',args.native_wav), ('Redux WAV',args.redux_wav),
