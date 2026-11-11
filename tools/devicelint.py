@@ -698,7 +698,7 @@ def d7_call_count(text):
     """Conservative call count for the narrow R2 exception, including calls in initializers and indirect calls.
     Known field/PS1 intrinsics are expressions; an unknown macro might call and cannot establish the exception."""
     text = without_casts(text)
-    pure = {"SCRATCHPAD"} | {"STG_" + name for name in FIELD_MACROS}
+    pure = {"MEMMAP_PTR", "PS1_KUSEG_P", "SCRATCHPAD"} | {"STG_" + name for name in FIELD_MACROS}
     return sum(m.group(1) not in KEYWORDS | pure
                and not m.group(1).startswith(("PS1_", "gte_")) for m in CALL.finditer(text)) + len(re.findall(r"[)\]]\s*\(", text))
 
@@ -803,8 +803,8 @@ def rule_d7(fn, out):
             continue
         i0 = first[0]
         uses = [j for j in lc.reads + lc.modifies if j > i0]
-        if not uses:
-            continue
+        if len(set(uses)) != 1:
+            continue                        # D7 is an address held for one use, not a base used throughout the function
         i1 = min(uses)
         if typed_subrecord(lc) and len({m.group(1) for st in fn.stmts[i0:] for m in re.finditer(r"(?<![\w.])" + re.escape(lc.name) + r"\s*->\s*(\w+)", st[2])}) >= 2:
             continue                        # a typed sub-record pointer reaching 2+ distinct fields is a named sub-record, MATCHING (user ruling 2026-10-26, docs/d7-study.md); `sub->f04 = sub->f04 + 1` is one field

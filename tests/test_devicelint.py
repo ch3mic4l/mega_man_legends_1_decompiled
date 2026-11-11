@@ -219,9 +219,18 @@ def test_d7_used_before_the_call_or_passed_to_it_is_clean():
     assert "D7" not in rules(fn("    u8 *g = (u8 *)a + 0x348;\n    func_8002F9C4(g);\n    g[0] = 1;"))
 
 
-def test_d7_raw_pointer_used_twice_after_the_call_stays_flagged():
+def test_d7_a_base_pointer_used_through_the_function_is_clean():
     body = "    u8 *g = (u8 *)a + 0x348;\n    func_8002F9C4(a);\n    g[0] = 1;\n    g[1] = 2;"
-    assert "D7" in rules(fn(body))
+    assert "D7" not in rules(fn(body))
+
+
+def test_d7_raw_pointer_used_twice_after_the_call_gets_no_r2_exception():
+    for declaration in ("u8 *p = (u8 *)a + 0x348;", "u32 *p = (u32 *)&a->f2C;"):
+        single = D7_TYPES + fn(f"    {declaration}\n    advance(a);\n    *p = 1;")
+        assert "D7" in rules(single)
+        twice = single.replace("*p = 1;", "*p = 1;\n    *p = 2;")
+        assert "D7" not in rules(twice)  # the pre-r1 multi-statement base behavior
+    assert "D7" not in rules(D7_TYPES + fn("    u32 *p = &a->f2C;\n    advance(a);\n    *p = 1;"))
 
 
 def test_d7_base_is_a_pointer_local_and_the_use_sits_in_one_case():
@@ -236,8 +245,8 @@ def test_d7_base_is_a_pointer_local_and_the_use_sits_in_one_case():
 def test_d7_pointer_local_base_near_misses_stay_clean():
     head = "void f(u8 *h)"
     pre = "    StgRec *arg0 = (StgRec *)h;\n"
-    # Raw offsets do not gain the R1/R2 exception merely by having several uses.
-    assert "D7" in rules(fn(pre + "    u8 *s2 = (u8 *)arg0 + 0x308;\n    switch (arg0->f09) {\n    case 0:\n        func_80109FA0(arg0);\n        *(u32 *)(s2 + 4) = 1;\n"
+    # the address is used in two cases: a base held for several uses is not the device
+    assert "D7" not in rules(fn(pre + "    u8 *s2 = (u8 *)arg0 + 0x308;\n    switch (arg0->f09) {\n    case 0:\n        func_80109FA0(arg0);\n        *(u32 *)(s2 + 4) = 1;\n"
                                 "        break;\n    case 5:\n        *(u32 *)(s2 + 8) = 1;\n        break;\n    }", head))
     # used before any call
     assert "D7" not in rules(fn(pre + "    u8 *s2 = (u8 *)arg0 + 0x308;\n    *(u32 *)(s2 + 4) = 1;\n    func_80109FA0(arg0);", head))
@@ -353,8 +362,21 @@ def test_d7_r2_raw_cast_wrong_type_view_or_late_set_still_flagged(declaration):
 
 @pytest.mark.parametrize("use", ["*p = *p + 1;", "consume(p, p);", "*p = 1; *p = 2;"])
 def test_d7_r2_multiple_occurrences_do_not_get_exception(use):
-    hits = rules(D7_TYPES + fn(f"    u32 *p = &a->f2C;\n    advance(a);\n    {use}"))
-    assert "D7" in hits
+    source = D7_TYPES + fn(f"    u32 *p = &a->f2C;\n    advance(a);\n    {use}")
+    src = devicelint.Src(source)
+    func = devicelint.Fn(src, "f", src.comment_lines())
+    local = func.locals[0]
+    assert not devicelint.d7_real_member(func, local, local.stmt_idx, min(local.reads), local.init)
+    # D7 historically counts use statements, while R2 requires one occurrence.
+    assert ("D7" in rules(source)) == (use != "*p = 1; *p = 2;")
+
+
+@pytest.mark.parametrize("address", ["MEMMAP_PTR(SCRATCHPAD(1))", "PS1_KUSEG_P(u8, 1)", "SCRATCHPAD(1)"])
+def test_d7_memmap_address_macros_are_not_calls(address):
+    source = D7_TYPES + fn(f"    u32 *p = &a->f2C;\n    *(u8 *){address} = 2;\n    *p = 1;")
+    assert "D7" not in rules(source)
+    assert devicelint.d7_call_count(f"*(u8 *){address} = 2;") == 0
+    assert devicelint.d7_call_count(f"*(u8 *)MEMMAP_PTR(compute_address()) = 2;") == 1
 
 
 @pytest.mark.parametrize("calls", [
