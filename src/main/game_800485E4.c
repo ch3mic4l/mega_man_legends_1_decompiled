@@ -8628,29 +8628,23 @@ void Moji_write_number(s32 mode, u32 value, s32 dst) {
     PS1_P(u8, dst)[6] = D_8008D028[0];
 }
 
-/* Timer_write_glyphs (proposed). Converts a 30 Hz frame count to five timer glyphs.
- * Writes positions 6, 5, 3, 2 and 0 in instruction order, including overlap. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: writes the five timer glyphs from an unsigned 30 Hz count. m7-cgen1a: 35 differing lines (28 alone), 292 = 292 bytes, registers only
- * (docs/hard-m7-cgen1a.md). Equivalence test: src/pc/functest/func_8005BFC0.c. */
+/* Timer_write_glyphs (proposed). Converts a 30 Hz frame count to five timer glyphs, written in this order: out[6] the frame within
+ * the tenth ((frames % 3) * 3), out[5] the tenths, out[3] and out[2] the seconds' units and tens, out[0] the minutes' units. The one
+ * local idx holds each table index in turn, each fully used before the next (mainrule1 ruling, 2026-11-02). */
 void func_8005BFC0(u32 frames, u8 *out) {
     u32 idx;
-    /* PS1-layout: the glyph positions are +6, +5, +3, +2, +0. */
-    out[6] = D_8008D028[(frames % 3) * 3];
+
+    idx = (frames % 3) * 3;
+    out[6] = D_8008D028[idx];
     idx = (frames % 30) / 3;
-    PS1_ORDER(); /* Output may overlap the digit table; keep each read/store. */
     out[5] = D_8008D028[idx];
-    PS1_ORDER();
     idx = (frames / 30) % 10;
     out[3] = D_8008D028[idx];
-    PS1_ORDER();
-    out[2] = D_8008D028[((frames / 30) % 60) / 10];
-    PS1_ORDER();
-    out[0] = D_8008D028[((frames / 30) / 60) % 10];
+    idx = ((frames / 30) % 60) / 10;
+    out[2] = D_8008D028[idx];
+    idx = ((frames / 30) / 60) % 10;
+    out[0] = D_8008D028[idx];
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005BFC0);
-#endif
 
 /* Writes the two glyph bytes of a number below 100 to out[0] (tens) and out[1] (units) through the digit table D_8008D028; a tens glyph that is the glyph of 0 becomes 0x4F (which glyph that is was not read; it replaces a leading zero). */
 void func_8005C0E4(u32 value, u8 *out) {
