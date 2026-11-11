@@ -1,0 +1,117 @@
+"""Single release-gate farm job. Reuse the build runner's ownership/key/reconcile/cleanup contract.
+
+Only the game target is built. The user's disc is uploaded read-only into this invocation's
+owned folder and removed on every exit. No shared farm data, foreign jobs, or Servbot calls.
+"""
+from argparse import Namespace
+import json
+import os
+from pathlib import Path
+import shlex
+import tempfile
+import time
+
+import functest_farm as ff
+import game_run as gr
+import pc_farm_build as pb
+import walk_farm
+
+
+def script(args, disc_option):
+    runargs = ['--no-build', '--config', 'release-config.yaml', '--jobs', str(args.jobs), '--timeout', str(args.timeout)]
+    runargs += ['--cd-timing', args.cd_timing]
+    # The disc is outside tree/, but inside this invocation's owned run folder.
+    runargs += [disc_option, '../MML.chd' if disc_option == '--chd' else '../MML.cue']
+    return '''#!/bin/bash
+set -uo pipefail
+D=$(pwd -P)
+exec >"$D/build.log" 2>&1
+fail() { echo "release farm setup: $*"; echo 2 > "$D/status"; exit 2; }
+mkdir tree && cd tree || fail mkdir
+zstd -dc ../src.tar.zst | tar --no-same-owner -xf - || fail unpack
+cp ../release-config.yaml . || fail config
+export UV_CACHE_DIR=$D/.uv UV_PYTHON_INSTALL_DIR=$D/.uvpy MML_CPP=cpp MML_SDL3_HEADLESS=1 PC_JOBS=8
+uv venv -q --python '>=3.12' .venv || fail venv
+uv pip install -q --python .venv/bin/python ''' + ' '.join(map(shlex.quote, pb.PIPS)) + ''' || fail dependencies
+export PATH=$PWD/.venv/bin:$PATH
+command -v ninja >/dev/null || uv pip install -q --python .venv/bin/python ninja || fail ninja
+.venv/bin/python tools/pc/configure_pc.py --repo-root "$PWD" || fail configure
+nice -n19 ninja -f build/pc/build.ninja -j8 build/pc/pc_game || fail build
+.venv/bin/python tools/pc/release_check.py ''' + shlex.join(runargs) + ''' > "$D/release.log" 2>&1
+rc=$?
+# The local runner writes exactly one result directory in this fresh tree.
+for f in build/pc/release-check/run-*/results.json; do cp "$f" "$D/results.json" || exit 2; done
+cat "$D/release.log"
+printf '%s\n' "$rc" > "$D/status"
+exit "$rc"
+'''
+
+
+def upload(b, name, source):
+    rc, out, err = b.rem.text(f'cd -- {ff.q(b.dir)} && cat > {ff.q(name)}', stdin_path=source, timeout=1800)
+    if rc:
+        raise ff.FarmError(f'upload {name}: exit {rc}: {(err or out)[:200]}')
+
+
+def run(a, doc):
+    # Explicit tag prevents pc_farm_build.Build from asking `servbot current`.
+    opts = Namespace(remote=ff.REMOTE, runs_dir=ff.RUNS_DIR, cpus=8, mem='4G', time='90m', deadline=14400,
+                     repo_root=str(gr.ROOT), local_in_window=False, tag=os.environ.get('SERVBOT_TASK_ID', ''), farm_wait=ff.FARM_WAIT)
+    zstd = pb.find_zstd()
+    if not zstd:
+        raise ValueError('farm packing needs zstd')
+    disc = gr.disc_args(a.cue, [], gr.ROOT, a.chd)
+    disc_option, source = disc[:2]
+    with ff.Signals() as sig:
+        rem = ff.Remote(shlex.split(os.environ.get('FARM_SSH', 'ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30')), opts.remote, sig, pb.say)
+        b = pb.Build(opts, rem, gr.ROOT)
+        base = gr.ROOT / 'build/pc/release-check'
+        base.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(prefix='farm-', dir=base))
+        try:
+            b.check_reachable()
+            pack, job = work / 'src.tar.zst', work / 'job.sh'
+            pb.make_pack(gr.ROOT, pack, zstd)
+            job.write_text(script(a, disc_option).replace('set -uo pipefail', 'set -uo pipefail\nexport MML_RELEASE_REVISION=' + shlex.quote(b.rev)))
+            b.stage(pack, job)
+            pack.unlink()
+            # Use the validated manifest, with private parser data removed.
+            config = work / 'release-config.yaml'
+            config.write_text(json.dumps({**doc, 'milestones': [{k: v for k, v in e.items() if not k.startswith('_')} for e in doc['milestones']]}))
+            upload(b, config.name, config)
+            if disc_option == '--chd':
+                upload(b, 'MML.chd', source)
+            else:
+                cue, image = walk_farm.cue_text(source)
+                localcue = work / 'MML.cue'
+                localcue.write_text(cue)
+                upload(b, 'MML.cue', localcue)
+                upload(b, 'MML.bin', image)
+            print(f'release-check: farm job {b.submit()} (8 cores, one job; waiting)', flush=True)
+            b.wait(time.monotonic() + opts.deadline)
+            rec = b.status()
+            output = b.read('release.log')
+            print(output, end='', flush=True)
+            (work / 'release.log').write_text(output or b.read('build.log'))
+            raw = b.read('results.json')
+            if raw:
+                (work / 'results.json').write_text(raw)
+            status = b.read('status').strip()
+            if rec.get('state') != 'done' or status not in ('0', '1') or rec.get('exit') not in (int(status), None):
+                raise ff.FarmError(f'job {b.job} {rec.get("state")}, exit {rec.get("exit")}; see {work.relative_to(gr.ROOT)}/release.log')
+            data = json.loads(raw)
+            expected = [e['id'] for e in doc['milestones']]
+            if data.get('revision') != b.rev or [r['id'] for r in data['results']] != expected or (status == '0') != all(r['pass'] for r in data['results']):
+                raise ff.FarmError('farm result does not cover this manifest or contradicts its exit status')
+            print(f'release-check: farm evidence {work.relative_to(gr.ROOT)}/results.json (job {b.job}, {rec.get("node")})', flush=True)
+            return int(status)
+        except ff.Cancelled:
+            return 130
+        except (ff.FarmError, json.JSONDecodeError) as exc:
+            print(f'release-check: farm error: {exc}', flush=True)
+            return 2
+        finally:
+            problems = b.cleanup()
+            if problems:
+                # A cleanup failure must never turn into PASS.
+                raise ValueError('farm cleanup: ' + '; '.join(problems))

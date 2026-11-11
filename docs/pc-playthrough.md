@@ -42,11 +42,6 @@ with the d-pad, which strafes; only L1/R1 turn the player. From the city's marke
 shop) and reaches the **north gate**, which asks for a Citizen's card and stays shut (P12; `config/pc_play_city_northgate.press`).
 No PC bug on the way. The walker stalls at a storefront on the way to the fifth shop door (P13).
 
-**m7-gotitle1 update (2026-11-11, swfix).** After GAME OVER the title is the game's own and equal on Redux: the attract demo, then
-the "PRESS START BUTTON" title for 900 passes, then the opening intro. Stage 1 / window 0x14 (milestone 1's "title", and the title
-sanroute1 pressed START on) is the intro; START skips it back to the title. `config/pc_play_death_continue.press` dies and continues
-from a card on both backends ("Continue after GAME OVER" below).
-
 **m7-pcplay5 update (2026-11-11, lane6).** The walker's stall is fixed (P13): a press that gains nothing along its own direction
 counts as wall contact, and the detour backs off, then side-steps, steered in world directions from the current facing. The north
 gate's story gate is mapped from the game's own code and text (P12): the junk shop's lady (stage 4 area 1) asks the player to find
@@ -71,6 +66,11 @@ one card (the locked-door line, then the talk: the same lock, area and flag chan
 with Paprika barking below (her talk sets event 0x640; Paprika's then sets 0x641 and the area controller sets flag 1), back to the
 Flutter in stage 3 (scene 8, flag 0x1F) and Roll's talk, whose scene sets flags 6 and 0xB (the card;
 `config/pc_play_flutter2.press`). No PC bug on the way.
+
+**m7-gotitle1 update (2026-11-11, swfix).** After GAME OVER the title is the game's own and equal on Redux: the attract demo, then
+the "PRESS START BUTTON" title for 900 passes, then the opening intro. Stage 1 / window 0x14 (milestone 1's "title", and the title
+sanroute1 pressed START on) is the intro; START skips it back to the title. `config/pc_play_death_continue.press` dies and continues
+from a card on both backends ("Continue after GAME OVER" below).
 
 ## Milestones
 
@@ -327,6 +327,11 @@ first file. lane6's route and a `make release-check` step can use the file as it
 Build: `make pc-game`. Every run writes under `build/pc/play/` (make it first). The walker and the montage tool are local
 helpers kept in `.team/pcplay1/` (gitignored): `walker.py ROUTE.json OUTDIR --preamble FILE` drives `pc_game` live through
 `tools/pc/jev_pcrun.py` (no network) along waypoints (`routes/area1.json`, `explore1..4.json`, `die.json`).
+
+**CD timing** (m7-cdflip1, 2026-11-11): `pc_game`'s default is now `--cd-timing cpu`. Every New Game route below (`pass:` moments) was made
+with the earlier default and leaves its script at the first fight under the new one (pass 1680; `death` 1500), so those commands need
+`--cd-timing off` after `game_run.py`'s `--` to give the documented results (the savepoint scripts, `cd:` moments, still work on their card;
+the card's generator, a `pass:` route, needs it too); `docs/pc-port.md`, "The default since 2026-11-11".
 
 ```
 # 1-6: the front end, pause, soft reset, attract, second New Game (40,000 passes, about 90 s)

@@ -16,10 +16,11 @@ void pc_hook_idle(int waiting);
 /* the top of the frame loop (func_80011C90): counts the passes that completed, for `pc_game --frames N` */
 void pc_hook_frame(void);
 
-/* The CPU-time model (`pc_game --cd-timing cpu`, src/pc/runtime/cpu_time.h; off by default, then both do nothing): one byte of func_8001BB4C's
- * byte-copy loops (src/main/game_80017618.c, its three `*dst++ = *src++` loops), and the game threads' work of one pass, right after the frame
- * loop's func_80012C80 (src/main/game.c). Each charges its measured cost to the virtual clock. */
+/* The CPU-time model (`pc_game --cd-timing cpu`, pc_game's default since 2026-11-11, src/pc/runtime/cpu_time.h; while it is off all three do nothing): one byte of func_8001BB4C's
+ * byte-copy loops (src/main/game_80017618.c, its three `*dst++ = *src++` loops), one word of func_800177CC's clear (the same file), and the game
+ * threads' base work of one pass, right after the frame loop's func_80012C80 (src/main/game.c). Each charges its measured cost to the virtual clock. */
 void pc_hook_cpu_copy_byte(void);
+void pc_hook_cpu_clear_word(void);
 void pc_hook_cpu_threads(void);
 
 /* A MATRIX (include/psyq/libgte.h) whose translation part the game's code never sets but copies on (src/ovl/st00/text.c, func_80112D14: the

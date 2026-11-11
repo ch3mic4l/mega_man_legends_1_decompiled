@@ -93,7 +93,7 @@ def program_args(work, presses, mode, *, end_pass, from_pass, step, wait_s, synt
     if foe:
         extra += ["--jev-foe"]
     if cd_timing:
-        extra += ["--cd-timing", cd_timing]   # m7-cdlag3: pc_game's CPU-time model, off by default
+        extra += ["--cd-timing", cd_timing]   # m7-cdlag3: pc_game's CPU-time model (pc_game's default since 2026-11-11, m7-cdflip1)
     if not window:
         # m7-gotitle1: a headless run needs a sound sink, or main state 9 (GAME OVER) never ends (P2, docs/pc-playthrough.md);
         # --no-audio is the null sink (the same state trace as --audio-wav, m7-pcplay2). A window run keeps pc_game's own audio.

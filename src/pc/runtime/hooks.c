@@ -14,6 +14,7 @@
 #include "runtime.h"
 #include "support.h"
 #include "psyq/libgte.h"
+#include "gte_state.h"
 
 static PcHookFn checkpoint_fn;
 static PcPassObserver pass_observer;
@@ -45,13 +46,26 @@ void pc_hook_idle(int waiting) {
     }
 }
 
-/* The CPU-time model's two charges (cpu_time.h): nothing while `--cd-timing cpu` is off. */
+/* The CPU-time model's charges (cpu_time.h): nothing while the model is off (`--cd-timing off`, the function tests). */
 void pc_hook_cpu_copy_byte(void) {
     pc_cpu_time_charge(PC_CPU_COPY_BYTE_DECICYCLES);
 }
 
+void pc_hook_cpu_clear_word(void) {
+    pc_cpu_time_charge(PC_CPU_CLEAR_WORD_DECICYCLES);
+}
+
+/* After func_80012C80: the threads' pass, the quiet base plus a cost per RTPT run since the previous pass (m7-inphase2: on the three routes
+ * measured every RTPT of a pass ran inside func_80012C80). A play pass long enough to cross the second vblank then makes the next loop top
+ * skip its wait, as on the PS1 (docs/pc-port.md, "The CPU-time switch"). The count is read even while the model is off, so switching it
+ * on never charges a backlog. */
 void pc_hook_cpu_threads(void) {
+    static u32 rtpt_seen;
+    u32 rtpt = pc_gte_rtpt_count();
+
     pc_cpu_time_charge(PC_CPU_THREADS_PASS_DECICYCLES);
+    pc_cpu_time_charge_n(rtpt - rtpt_seen, PC_CPU_RTPT_DECICYCLES);
+    rtpt_seen = rtpt;
 }
 
 /* libpcrt.a is linked by programs without the game; the hook is called only from game code, which defines func_8001A008 (src/main/game_80017618.c), so the reference is weak:

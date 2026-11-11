@@ -1345,6 +1345,9 @@ void func_80103808(StgRec *unused) {}
 
 /* Set the scene flag selected by f05, playing sound 0x11E if it was clear.
  * Collapse the vertical scale and start the f09/f0B transition. */
+/* FUNCTIONAL: D7 R2 (user 2026-11-11 11:25) allows exactly one intervening call;
+ * the saved member address crosses up to 3 calls before its use here. */
+#ifdef NON_MATCHING
 void func_80103810(StgRec *rec) {
     u32 *scale_word = &rec->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s1, s0, 0x2C at 0x80103830 precedes Sce_flag_test. */
     u32 variant = rec->f05;
@@ -1369,6 +1372,9 @@ void func_80103810(StgRec *rec) {
     rec->f09 = 2;
     rec->f0B = 0x80;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80103810);
+#endif
 
 void func_8001DCD0(u32 arg0);
 /* If f0B != 0: f0B--, return. Otherwise word +0x2C = 0x1000, f09 = 0, then func_8001DCD0(0x605) if f05 == 0, 0x606 if f05 == 1, 0x604 if f05 == 2. */
@@ -1469,6 +1475,9 @@ void Moji_work_stop_all(void);
 /* Test the lowered object position and advance the scene-flag transition.
  * Stop the message display when activated, play sound 0x17A once, and shrink the vertical scale.
  * On completion advance both objects; cancellation clears the player bit and scene flag. */
+/* FUNCTIONAL: D7 R2 (user 2026-11-11 11:25) allows exactly one intervening call;
+ * the saved member address crosses up to 5 calls before its use here. */
+#ifdef NON_MATCHING
 void func_80103B10(u8 *rec_raw) {
     StgRec *rec = (StgRec *)rec_raw; /* table handler type */
     StgPos marker_pos;
@@ -1535,6 +1544,9 @@ void func_80103B10(u8 *rec_raw) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80103B10);
+#endif
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80103D84(u8 *rec) {

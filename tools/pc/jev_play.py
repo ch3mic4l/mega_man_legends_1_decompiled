@@ -465,7 +465,7 @@ def main(argv=None):
         p.add_argument("--out", default=None, help="output directory under build/ (default build/pc/jev/<mode>-<time>)")
         p.add_argument("--timeout", type=float, default=None, help="wall-clock limit of one Redux run, seconds")
         p.add_argument("--cd-timing", choices=("off", "cpu"), default=None,
-                       help="--backend pc: pc_game's --cd-timing (m7-cdlag3: cpu = the CPU-time model and no Seek bit; default: pc_game's, off)")
+                       help="--backend pc: pc_game's --cd-timing (m7-cdlag3: cpu = the CPU-time model and no Seek bit; default: pc_game's, cpu since 2026-11-11)")
         p.add_argument("--card1", default=None,
                        help="a memory card image (raw 128 KiB .mcd) as card 1 on either backend, never written (default: a blank card on "
                             "Redux, the scratch card on the PC)")
