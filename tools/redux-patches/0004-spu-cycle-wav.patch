@@ -7,6 +7,8 @@
 # completion records count CD frames queued, consumed and maximum depth.
 # MML_REDUX_SPU_VOICES adds per-sample envelope/raw/dry L/R records for all voices
 # and key-off records (m7-r4dry1); no synthesis arithmetic is changed.
+# MML_REDUX_SPU_WET observes EON/control/volume registers per sample and fixed-anchor
+# work-area checkpoints before mixing (m7-r4wet1); it never changes reverb input or state.
 # Main-volume sweeps and CD reverb fail explicitly. Ordinary mode is unchanged.
 #
 # Why: S20/S22/S23 need a sample-exact reference independent of host pacing (m7-r4tap1).
@@ -96,7 +98,7 @@ index a6de50b9b..37db2b963 100644
 +    if (captureMode()) beginCapture();
  }
 diff --git a/src/spu/interface.h b/src/spu/interface.h
-index cdc0d295e..99f0146d5 100644
+index cdc0d295e..1e53d9964 100644
 --- a/src/spu/interface.h
 +++ b/src/spu/interface.h
 @@ -22,6 +22,9 @@
@@ -119,7 +121,7 @@ index cdc0d295e..99f0146d5 100644
      // SPU functions.
      long init(void) final;
      long shutdown(void) final;
-@@ -181,6 +187,25 @@ class impl final : public SPUInterface {
+@@ -181,6 +187,27 @@ class impl final : public SPUInterface {
 
      // SPU.
      void MainThread();
@@ -133,6 +135,8 @@ index cdc0d295e..99f0146d5 100644
 +    int m_captureDry[2] = {};
 +    FILE *m_captureParts = nullptr;
 +    FILE *m_captureVoices = nullptr;
++    FILE *m_captureWet = nullptr, *m_captureHistory = nullptr;
++    void captureWet();
 +    int32_t m_captureVoice[24][4] = {};
 +    FILE *m_capture = nullptr;
 +    uint64_t m_captureCycle = 0;
@@ -169,7 +173,7 @@ index 7f6f4c584..570fb1100 100644
 
      if (r >= 0x0c00 && r < 0x0d80) {
 diff --git a/src/spu/spu.cc b/src/spu/spu.cc
-index 24130302d..ad9545cd5 100644
+index 24130302d..c43fa0a6d 100644
 --- a/src/spu/spu.cc
 +++ b/src/spu/spu.cc
 @@ -121,12 +121,12 @@ void PCSX::SPU::impl::captureVoiceSilence(int ch, int32_t &capVoice1Index, int32
@@ -278,12 +282,13 @@ index 24130302d..ad9545cd5 100644
              if (capBufVoiceIndex & kCaptureHalfMarker)
                  spuStat |= StatusFlags::CBIndex;
              else
-@@ -496,12 +506,16 @@ void PCSX::SPU::impl::MainThread() {
+@@ -496,12 +506,17 @@ void PCSX::SPU::impl::MainThread() {
          ///////////////////////////////////////////////////////
          // Mix all channels, including reverb, into one buffer.
 
 -        for (ns = 0; ns < NSSIZE; ns++) {
 +        for (ns = 0; ns < batchSize(); ns++) {
++            if (m_captureWet) captureWet();
 +            if (captureMode()) m_captureDry[0] = SSumL[ns];
              SSumL[ns] += m_reverb.mixLeft(ns, spuMem, spuCtrl);
 +            if (captureMode()) m_captureMix[0] = SSumL[ns];
@@ -296,7 +301,7 @@ index 24130302d..ad9545cd5 100644
              *pS++ = std::clamp(SSumR[ns] / volumeDivisor, -kMixSampleClamp, kMixSampleClamp);
              SSumR[ns] = 0;
          }
-@@ -529,7 +543,7 @@ void PCSX::SPU::impl::MainThread() {
+@@ -529,7 +544,7 @@ void PCSX::SPU::impl::MainThread() {
          // so nothing in here takes another lock. The hold is NSSIZE * 4 compares.
          std::unique_lock<std::mutex> irqLock(cbMtx);
          if (mixIrqAddress) {
@@ -305,7 +310,7 @@ index 24130302d..ad9545cd5 100644
                  if ((spuCtrl & ControlFlags::IRQEnable) && irqAddress && irqAddress < spuRamBase + 0x1000) {
                      for (ch = 0; ch < 4; ch++) {
                          if (irqAddress >= mixIrqAddress + (ch * 0x400) &&
-@@ -545,11 +559,16 @@ void PCSX::SPU::impl::MainThread() {
+@@ -545,11 +560,16 @@ void PCSX::SPU::impl::MainThread() {
          }
          irqLock.unlock();
 
@@ -323,7 +328,7 @@ index 24130302d..ad9545cd5 100644
          if (iCycle++ > 16) {
              bool done = false;
              while (!done) {
-@@ -629,6 +648,8 @@ void PCSX::SPU::impl::wipeChannels() {
+@@ -629,6 +649,8 @@ void PCSX::SPU::impl::wipeChannels() {
 
  // Initialization of certain buffers and of the mixing thread.
  void PCSX::SPU::impl::SetupThread() {
@@ -332,7 +337,7 @@ index 24130302d..ad9545cd5 100644
      // Initialize the mixing buffers.
      memset(SSumR, 0, NSSIZE * sizeof(int));
      memset(SSumL, 0, NSSIZE * sizeof(int));
-@@ -648,6 +669,7 @@ void PCSX::SPU::impl::SetupThread() {
+@@ -648,6 +670,7 @@ void PCSX::SPU::impl::SetupThread() {
 
  // Kill the mixing thread.
  void PCSX::SPU::impl::RemoveThread() {
@@ -340,7 +345,7 @@ index 24130302d..ad9545cd5 100644
      // Raise the flag to end the thread.
      endThread = 1;
 
-@@ -737,6 +759,8 @@ long PCSX::SPU::impl::close(void) {
+@@ -737,6 +760,8 @@ long PCSX::SPU::impl::close(void) {
      // Guard against closing when not open.
      if (!spuIsOpen) return 0;
 
@@ -349,7 +354,7 @@ index 24130302d..ad9545cd5 100644
      spuIsOpen = 0;
 
      // No more feeding.
-@@ -778,3 +802,151 @@ void PCSX::SPU::impl::setLua(Lua L) {
+@@ -778,3 +803,172 @@ void PCSX::SPU::impl::setLua(Lua L) {
      L.pop();
      m_audioOut.setLua(L);
  }
@@ -391,6 +396,12 @@ index 24130302d..ad9545cd5 100644
 +        m_captureVoices = std::fopen(voices, "wb");
 +        if (!m_captureVoices) captureFailure("voices open");
 +    }
++    if (const char *wet = std::getenv("MML_REDUX_SPU_WET")) {
++        m_captureWet = std::fopen(wet, "wb");
++        const std::string history = std::string(wet) + ".state";
++        m_captureHistory = std::fopen(history.c_str(), "wb");
++        if (!m_captureWet || !m_captureHistory) captureFailure("wet open");
++    }
 +    m_captureFrames = 0;
 +    m_captureCDFrames = m_captureCDUsed = m_captureCDMaxDepth = 0;
 +    m_captureCycle = g_emulator->m_cpu->m_regs.cycle;
@@ -426,6 +437,9 @@ index 24130302d..ad9545cd5 100644
 +    m_captureParts = nullptr;
 +    if (m_captureVoices && std::fclose(m_captureVoices)) captureFailure("voices close");
 +    m_captureVoices = nullptr;
++    if (m_captureWet && std::fclose(m_captureWet)) captureFailure("wet close");
++    if (m_captureHistory && std::fclose(m_captureHistory)) captureFailure("history close");
++    m_captureWet = m_captureHistory = nullptr;
 +    std::fprintf(stderr, "spu-wav: complete frames=%u rate=44100 cycle=%llu cd_frames=%llu cd_used=%llu cd_max_depth=%llu\n", m_captureFrames,
 +                 (unsigned long long)g_emulator->m_cpu->m_regs.cycle, (unsigned long long)m_captureCDFrames,
 +                 (unsigned long long)m_captureCDUsed, (unsigned long long)m_captureCDMaxDepth);
@@ -470,6 +484,18 @@ index 24130302d..ad9545cd5 100644
 +        const auto *r = regArea + voice * 8;
 +        std::fprintf(stderr, "spu-key: sample=%u voice=%u start=%u pitch=%u adsr1=%u adsr2=%u vl=%u vr=%u\n",
 +                     m_captureFrames, voice, unsigned(r[3]) * 8, r[2], r[4], r[5], r[0], r[1]);
++    }
++}
++
++void PCSX::SPU::impl::captureWet() {
++    // Observe the register mask and RAM only. Do not inspect or alter the reverb implementation.
++    for (unsigned address : {0xd98u, 0xd9au, 0xdaau, 0xda2u, 0xd84u, 0xd86u})
++        wavU32(m_captureWet, regArea[(address - 0xc00) / 2]);
++    // Fixed existing anchor: native .000 = Redux .170. Before this sample's operation.
++    if (m_captureFrames == 0 || m_captureFrames % 4410 == 3087) {
++        wavU32(m_captureHistory, m_captureFrames);
++        for (unsigned a = 0x7e0c0 / 2; a < 0x80000 / 2; ++a)
++            wavU32(m_captureHistory, spuMem[a], 2);
 +    }
 +}
 +

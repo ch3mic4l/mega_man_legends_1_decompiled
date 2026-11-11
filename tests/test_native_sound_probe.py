@@ -18,8 +18,8 @@ def test_anchor_drift_fails_closed(tmp_path):
         p.instrument('static void render_frame(int16_t *out) {}',0,1,tmp_path/'parts')
 
 
-@pytest.mark.parametrize('voices', [False, True])
-def test_actual_mix_capture_known_dry_wet_cd_and_main_gain(tmp_path, voices):
+@pytest.mark.parametrize('voices,wet', [(False,False),(True,False),(True,True)])
+def test_actual_mix_capture_known_dry_wet_cd_and_main_gain(tmp_path, voices,wet):
     cc = shutil.which('cc')
     if not cc:
         pytest.skip('C compiler unavailable')
@@ -28,7 +28,8 @@ def test_actual_mix_capture_known_dry_wet_cd_and_main_gain(tmp_path, voices):
     # This exercises the instrumentation's placement in the current mixer, including CD subtraction.
     begin = source.index('static void render_frame(int16_t *out) {')
     end = source.index('\n}\n',begin)+3
-    source = p.instrument(source,0,1,tmp_path/'parts', tmp_path/'voices' if voices else None)
+    source = p.instrument(source,0,1,tmp_path/'parts', tmp_path/'voices' if voices else None,
+                          tmp_path/'wet' if wet else None)
     begin = source.index('#define PROBE_START')
     end = source.index('\n}\n',source.index('static void render_frame(int16_t *out) {'))+3
     stub = r'''
@@ -49,6 +50,7 @@ static s32 pc_spu_voice_step(int v,int16_t *o){o[0]=o[1]=v?1000:2000; return 327
 static void pc_spu_voice_regs(int v,PcSpuVoice *p){(void)v;*p=(PcSpuVoice){0};}
 void __real_pc_spu_key_on(u32 mask){(void)mask;}
 void __real_pc_spu_key_off(u32 mask){(void)mask;}
+void probe_reverb_snapshot(uint64_t sample){if(sample) __builtin_trap();}
 '''
     driver = r'''
 int main(void){
@@ -72,3 +74,5 @@ int main(void){
         assert 'native-off: sample=0 voice=1' in result.stderr
     else:
         assert not (tmp_path/'voices').exists()
+    if wet:
+        assert struct.unpack('<5i',(tmp_path/'wet').read_bytes()) == (1,2000,2000,1000,1000)

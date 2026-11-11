@@ -36,10 +36,12 @@ struct impl {
  unsigned spuCtrl = 1;
  int m_captureMix[2] = {}, SSumL[45] = {}, SSumR[45] = {}, fmodInput[45] = {};
  uint16_t regArea[256] = {};
+ uint16_t spuMem[0x40000] = {};
  uint8_t spuBuffer[1024] = {};
  int16_t *pS = nullptr;
  int iCycle = 0, gauss_ptr = 0, gauss_window[8] = {};
  FILE *m_capture = nullptr, *m_captureParts = nullptr, *m_captureVoices = nullptr;
+ FILE *m_captureWet = nullptr, *m_captureHistory = nullptr;
  int32_t m_captureVoice[24][4] = {};
  int m_captureDry[2] = {};
  uint64_t m_captureCycle = 0;
@@ -49,7 +51,8 @@ struct impl {
  std::deque<SDLAudio::Frame> m_captureCD;
  void beginCapture(); void finishCapture(); bool syncCapture();
  void captureFrame(); void captureKey(uint32_t, uint16_t); void captureCD(const SDLAudio::Frame *, size_t);
- void MainThread(){captureFrame();}
+ void captureWet();
+ void MainThread(){if(m_captureWet)captureWet();captureFrame();}
 };}}
 using PCSX::g_emulator;
 '''
@@ -62,6 +65,8 @@ int main(int argc, char **argv) {
     PCSX::SPU::impl spu;
     spu.regArea[0xc0] = spu.regArea[0xc1] = 0x2000; // half main gain
     spu.regArea[0xd8] = spu.regArea[0xd9] = 0x4000; // half CD gain
+    spu.regArea[0xcc] = 0x1234; spu.regArea[0xcd] = 0x56;
+    spu.spuMem[0x7e0c0/2] = 0xfedc;
     spu.beginCapture();
     spu.m_captureVoice[23][0] = 32767;
     spu.m_captureVoice[23][1] = -12345;
@@ -145,6 +150,22 @@ def test_voice_records_and_key_off_are_opt_in(harness, tmp_path):
     assert values[:92] == (0,)*92
     assert result.stderr.count('spu-off:') == 1
     assert 'spu-off: sample=0 voice=23' in result.stderr
+
+
+def test_wet_registers_and_before_sample_work_ram_are_observation_only(harness,tmp_path):
+    path,wet = tmp_path/'out.wav',tmp_path/'wet'
+    env = dict(os.environ,MML_REDUX_SPU_WAV=str(path),MML_REDUX_SPU_WET=str(wet))
+    result = subprocess.run([harness],env=env,capture_output=True,text=True)
+    assert result.returncode == 0,result.stderr
+    assert struct.unpack('<24I',wet.read_bytes()) == (0x1234,0x56,0,0,0,0)*4
+    history=Path(str(wet)+'.state').read_bytes()
+    assert len(history)==8004
+    assert struct.unpack_from('<IH',history)==(0,0xfedc)
+    assert history[6:]==bytes(7998)
+    before=path.read_bytes()
+    env.pop('MML_REDUX_SPU_WET')
+    result=subprocess.run([harness],env=env,capture_output=True,text=True)
+    assert result.returncode==0 and path.read_bytes()==before
 
 
 @pytest.mark.parametrize("mode,reason", [("sweep", "main-volume sweep"), ("cdreverb", "CD reverb")])

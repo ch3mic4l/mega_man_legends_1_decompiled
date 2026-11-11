@@ -189,6 +189,27 @@ def test_truncated_voice_capture_preserves_previous_wav(world, monkeypatch):
     assert not (world/'build/pc/voices').exists()
 
 
+@pytest.mark.parametrize('extra',[[],['--spu-wav','build/pc/wet'],
+    ['--spu-wav','build/pc/wet.state'],['--spu-wav','build/pc/out.wav','--spu-voices','build/pc/wet.state']])
+def test_wet_and_history_paths_need_distinct_capture_outputs(world,monkeypatch,extra):
+    calls=fake_run(monkeypatch)
+    assert play.main(['--headless','--spu-wet','build/pc/wet',*extra])==2
+    assert not calls
+
+
+def test_truncated_wet_capture_preserves_prior_outputs(world,monkeypatch):
+    destination=world/'build/pc/tap.wav';destination.write_bytes(b'previous')
+    def run(cmd,cwd,env,**kw):
+        assert env['MML_REDUX_SPU_WET']==str(cwd/'spu.wet')
+        text=tap_fixture(cwd/'spu.wav')
+        (cwd/'spu.wet').write_bytes(bytes(24))
+        kw['log'].write_text(text+'r4-play: jingle-key frame=320 mask=7\nr4-play: PASS frames=1200 game_seconds=20.000\n')
+        return SimpleNamespace(returncode=0,timed_out=False,exception=None,seconds=1,bios='test')
+    monkeypatch.setattr(play.smoke,'run_group',run)
+    assert play.main(['--headless','--spu-wav','build/pc/tap.wav','--spu-wet','build/pc/wet'])==2
+    assert destination.read_bytes()==b'previous' and not (world/'build/pc/wet').exists()
+
+
 def test_tap_cd_counters_and_door_xa_require_consumed_frames(tmp_path):
     path = tmp_path / "tap.wav"
     text = tap_fixture(path)

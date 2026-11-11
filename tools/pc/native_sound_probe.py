@@ -63,7 +63,7 @@ void __wrap_pc_spu_key_on(u32 mask) {
 '''
 
 
-def instrument(source, start, end, parts, voices=None):
+def instrument(source, start, end, parts, voices=None, wet=None):
     """Text anchors fail closed if production code changes; retain every DSP statement."""
     def replace(old, new):
         nonlocal source
@@ -115,16 +115,46 @@ void __wrap_pc_spu_key_off(u32 mask) {
                 '        s32 env = pc_spu_voice_step(v, o);\n        probe_voice[v][0] = env; probe_voice[v][1] = o[0];')
         replace('            sum[c] += part;', '            probe_voice[v][2+c] = part;\n            sum[c] += part;')
         replace('    probe_frame(dry_cd, probe_wet, cd);', '    probe_voice_frame();\n    probe_frame(dry_cd, probe_wet, cd);')
+    if wet is not None:
+        config = '#define PROBE_WET ' + json.dumps(str(wet)) + '\n'
+        helper = r"""
+static FILE *probe_wet_file;
+void probe_reverb_snapshot(uint64_t sample);
+static void probe_wet_frame(u32 mask, const s32 *input, const s32 *wet) {
+    if (probe_sample < PROBE_START || probe_sample >= PROBE_END) return;
+    if (!probe_wet_file) {
+        probe_wet_file = fopen(PROBE_WET, "wb");
+        if (!probe_wet_file) { perror("wet-probe open"); exit(2); }
+    }
+    s32 values[5] = {(s32)mask, input[0], input[1], wet[0], wet[1]};
+    for (int k = 0; k < 5; k++) for (int b = 0; b < 4; b++)
+        if (fputc(((uint32_t)values[k] >> (8*b)) & 255, probe_wet_file) == EOF) {
+            perror("wet-probe write"); exit(2);
+        }
+}
+"""
+        replace('static void probe_close(void) {', config + 'static FILE *probe_wet_file;\nstatic void probe_close(void) {\n'
+                '    if (probe_wet_file && fclose(probe_wet_file)) { perror("wet-probe close"); exit(2); }')
+        helper = helper.replace('static FILE *probe_wet_file;\n', '')
+        replace('static void render_frame(int16_t *out) {', helper + '\nstatic void render_frame(int16_t *out) {')
+        replace('    dry_cd[0] = sum[0];', '    probe_reverb_snapshot(probe_sample);\n    dry_cd[0] = sum[0];')
+        replace('    probe_frame(dry_cd, probe_wet, cd);', '    probe_wet_frame(eon, rev_in, probe_wet);\n    probe_frame(dry_cd, probe_wet, cd);')
     return source
 
 
-def build(out, parts, start, end, voices=None):
+def build(out, parts, start, end, voices=None, wet=None):
     out, parts = checked_destination(out, '--out'), checked_destination(parts, '--parts')
     if voices is not None:
         voices = checked_destination(voices, '--voices')
         voices.parent.mkdir(parents=True, exist_ok=True)
     if out == parts or voices in (out, parts):
         raise SetupError('program, parts and voices destinations must differ')
+    if wet is not None:
+        wet = checked_destination(wet, '--wet')
+        state = checked_destination(Path(str(wet) + '.state'), '--wet state')
+        wet.parent.mkdir(parents=True, exist_ok=True)
+        if wet in (out, parts, voices) or state in (out, parts, voices, wet):
+            raise SetupError('wet/state destinations must differ from program, parts and voices')
     out.parent.mkdir(parents=True, exist_ok=True)
     parts.parent.mkdir(parents=True, exist_ok=True)
     dry_run = subprocess.check_output(['ninja', '-f', 'build/pc/build.ninja', '-n',
@@ -140,10 +170,18 @@ def build(out, parts, start, end, voices=None):
     with tempfile.TemporaryDirectory(prefix='native-sound-probe-') as scratch:
         folder = Path(scratch)
         src, obj = folder / 'mix.c', folder / 'mix.o'
-        src.write_text(instrument((ROOT / 'src/pc/spu/mix.c').read_text(), start, end, parts, voices))
+        src.write_text(instrument((ROOT / 'src/pc/spu/mix.c').read_text(), start, end, parts, voices, wet))
         replacements = {'src/pc/spu/mix.c': str(src), 'build/pc/obj/src/pc/spu/mix.o': str(obj),
                         'build/pc/obj/src/pc/spu/mix.o.d': str(folder / 'mix.d')}
         subprocess.run([replacements.get(x, x) for x in compile_cmd], cwd=ROOT, check=True)
+        if wet is not None:
+            import r4_wet
+            revsrc, revobj = folder / 'reverb.c', folder / 'reverb.o'
+            revsrc.write_text(r4_wet.instrument_reverb((ROOT / 'src/pc/spu/reverb.c').read_text(), start, end, Path(str(wet) + '.state')))
+            revcmd = next(shlex.split(c) for c in commands if ' -c src/pc/spu/reverb.c ' in c)
+            repl = {'src/pc/spu/reverb.c': str(revsrc), 'build/pc/obj/src/pc/spu/reverb.o': str(revobj),
+                    'build/pc/obj/src/pc/spu/reverb.o.d': str(folder / 'reverb.d')}
+            subprocess.run([repl.get(x,x) for x in revcmd], cwd=ROOT, check=True)
         # Expand the build's sole pkg-config substitution without invoking a shell.
         prefix, suffix = link_cmd.split('$(PKG_CONFIG_PATH=', 1)
         _, tail = suffix.split(')', 1)
@@ -152,6 +190,8 @@ def build(out, parts, start, end, voices=None):
         args = shlex.split(prefix) + libs + shlex.split(tail)
         args[args.index('build/pc/pc_game')] = str(out)
         args[args.index('-Wl,--start-group'):args.index('-Wl,--start-group')] = [str(obj), '-Wl,--wrap=pc_spu_key_on']
+        if wet is not None:
+            args[args.index('-Wl,--start-group'):args.index('-Wl,--start-group')] = [str(revobj)]
         if voices is not None:
             args.append('-Wl,--wrap=pc_spu_key_off')
         subprocess.run(args, cwd=ROOT, check=True)
@@ -162,6 +202,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--out', type=Path, default=ROOT / 'build/pc/r4cmp2/pc_game_probe')
     ap.add_argument('--parts', type=Path, default=ROOT / 'build/pc/r4cmp2/native.parts')
+    ap.add_argument('--wet', type=Path, help='EON mask/input/output s32 frames plus native state checkpoints')
     ap.add_argument('--voices', type=Path, help='optional 24 x (env, raw, dry L, dry R) s32 per frame; key-off log')
     ap.add_argument('--start', type=int, default=227 * 44100)
     ap.add_argument('--end', type=int, default=239 * 44100)
@@ -169,7 +210,7 @@ def main():
     try:
         if not 0 <= args.start < args.end:
             raise SetupError('need 0 <= start < end')
-        build(args.out, args.parts, args.start, args.end, args.voices)
+        build(args.out, args.parts, args.start, args.end, args.voices, args.wet)
     except (SetupError, OSError, subprocess.CalledProcessError, ValueError, StopIteration) as e:
         print(f'native-sound-probe: setup error: {e}', file=sys.stderr)
         return 2

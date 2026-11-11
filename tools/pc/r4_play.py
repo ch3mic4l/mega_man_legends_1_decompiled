@@ -82,6 +82,7 @@ def main(argv=None):
     ap.add_argument("--spu-wav", help="patched Redux sample-clock PCM, a plain file under build/; requires --headless")
     ap.add_argument("--spu-parts", help="optional raw s32 component sidecar under build/; requires --spu-wav")
     ap.add_argument("--spu-voices", help="optional 24 x (env, raw, dry L, dry R) s32 per frame; requires --spu-wav")
+    ap.add_argument("--spu-wet", help="optional EON/control registers per frame and work-RAM checkpoints; requires --spu-wav")
     args = ap.parse_args(argv)
     try:
         if not 1200 <= args.frames <= 16000 or not math.isfinite(args.timeout) or args.timeout <= 0:
@@ -93,6 +94,12 @@ def main(argv=None):
         wav = libsnd.checked_destination(ROOT / args.spu_wav, "--spu-wav") if args.spu_wav else None
         parts = libsnd.checked_destination(ROOT / args.spu_parts, "--spu-parts") if args.spu_parts else None
         voices = libsnd.checked_destination(ROOT / args.spu_voices, "--spu-voices") if args.spu_voices else None
+        wet = libsnd.checked_destination(ROOT / args.spu_wet, "--spu-wet") if args.spu_wet else None
+        history = Path(str(wet) + '.state') if wet else None
+        if wet:
+            history = libsnd.checked_destination(history, "--spu-wet state")
+            if not wav or any(x in (wav, parts, voices, state, log) for x in (wet, history)):
+                raise libsnd.SetupError("--spu-wet needs --spu-wav and distinct outputs")
         if voices and (not wav or voices in (wav, parts, state, log)):
             raise libsnd.SetupError("--spu-voices needs --spu-wav and a distinct output")
         if parts and (not wav or parts == wav or parts in (state, log)):
@@ -107,6 +114,8 @@ def main(argv=None):
                 raise libsnd.SetupError(f"missing input: {path}")
         if log in (state, cue, bios, libsnd.REDUX, script):
             raise libsnd.SetupError("--log must differ from the playback inputs")
+        if wet in (cue, bios, libsnd.REDUX, script) or history in (cue, bios, libsnd.REDUX, script):
+            raise libsnd.SetupError("--spu-wet must differ from playback inputs")
         if voices in (cue, bios, libsnd.REDUX, script):
             raise libsnd.SetupError("--spu-voices must differ from playback inputs")
         if wav in (state, cue, bios, libsnd.REDUX, script, log):
@@ -131,6 +140,9 @@ def main(argv=None):
             env.pop("MML_REDUX_SPU_WAV", None)
             env.pop("MML_REDUX_SPU_PARTS", None)
             env.pop("MML_REDUX_SPU_VOICES", None)
+            env.pop("MML_REDUX_SPU_WET", None)
+            if wet:
+                env["MML_REDUX_SPU_WET"] = str(work / "spu.wet")
             if voices:
                 env["MML_REDUX_SPU_VOICES"] = str(work / "spu.voices")
             if parts:
@@ -152,6 +164,13 @@ def main(argv=None):
                 marker = {"jingle": "jingle-key", "door-xa": "xa-sector", "bgm": "bgm-key"}[args.part]
                 if f"r4-play: {marker} " not in text:
                     raise libsnd.SetupError("playback lacks sound evidence; WAV not published (see --log)")
+                if wet:
+                    import r4_wet
+                    with wave.open(str(work / "spu.wav"), "rb") as captured:
+                        try:
+                            r4_wet.validate_redux(work / "spu.wet", captured.getnframes())
+                        except ValueError as error:
+                            raise libsnd.SetupError(str(error)) from error
                 if voices:
                     with wave.open(str(work / "spu.wav"), "rb") as captured:
                         if (work / "spu.voices").stat().st_size != captured.getnframes() * 384:
@@ -160,6 +179,9 @@ def main(argv=None):
                     with wave.open(str(work / "spu.wav"), "rb") as captured:
                         if (work / "spu.parts").stat().st_size != captured.getnframes() * 32:
                             raise libsnd.SetupError("SPU component count differs from WAV")
+                if wet:
+                    publish_wav(work / "spu.wet", wet)
+                    publish_wav(work / "spu.wet.state", history)
                 if voices:
                     publish_wav(work / "spu.voices", voices)
                 if parts:
