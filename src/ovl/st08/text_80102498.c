@@ -2087,23 +2087,20 @@ void func_80106218(StgRec *obj) {
 /* The +0x348 block as Stg_init_inward_slide resets it (PS1-layout). */
 typedef struct {
     u16 f0;
-    u16 f2;         /* 0x02: set to the facing (StgRec f56) */
+    u8 f2;         /* 0x02: low byte of facing */
+    u8 cnt;        /* 0x03: high byte of facing */
     u16 f4;
     u8 pad6[2];
-    u32 f8;
+    s16 f8;        /* 0x08: StgRec f350 */
+    u16 fA;        /* 0x0A: StgRec f352 */
 } StgInward348;
 PS1_LAYOUT(StgInward348, 0xC);
 
 /* Init state of an object that enters from a random side (x = +-700, z = 600) facing inward (f56) and drifting toward
  * the middle (f44). Clears its motion, places it at y = -1 then y = -100, resets the +0x348 block, allocates an optional
  * child that points back at it, then advances f09. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the PS1 code of this body is byte-identical, and St08Words70 is allowed since 11-10 (both words used); what is left is
- * StgInward348.f2, a u16 at +0x34A over StgSub's bytes f2/cnt (refused 11-10), which needs the computed-pair macro (m7-d16macros1, not
- * yet in stgrec.h), and a +0x348 view that also reaches f350/f352 (+8). Kept as the PC body, the PS1 build is INCLUDE_ASM. */
 void Stg_init_inward_slide(StgRec *rec) {
     StgInward348 *sub;
-    St08Words70 *words = (St08Words70 *)((u8 *)rec + 0x70); /* PS1-layout */
     St08Helper *child;
     s32 x0, y0, z0, x1, y1, z1;
 
@@ -2117,8 +2114,8 @@ void Stg_init_inward_slide(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
     STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    words->w0 = 0;
-    words->w4 = 0;
+    STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     sub = (StgInward348 *)((u8 *)rec + 0x348); /* PS1-layout */
     if (rand() & 1) {
         rec->pos.x = 0x2BC;
@@ -2142,7 +2139,7 @@ void Stg_init_inward_slide(StgRec *rec) {
     ((StgMove *)rec)->fix2.y = y0;
     ((StgMove *)rec)->fix.y = y0;
     sub->f0 = 0;
-    sub->f2 = rec->f56;
+    STG_SET_BYTE_PAIR_HALF(sub->f2, sub->cnt, rec->f56);
     sub->f4 = 0;
     STG_SET_SCALEZ_COLOUR(rec, 0x500, 0);
     rec->f158 = 0x05000500; /* the two stores before pos.y: the other order loads pos.x earlier */
@@ -2168,12 +2165,9 @@ void Stg_init_inward_slide(StgRec *rec) {
         child->parent = PS1_A(rec);
         child->f03 = 0;
     }
-    sub->f8 = 0;
+    STG_SET_HALF_PAIR(sub->f8, sub->fA, 0, 0);
     rec->f09 += 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", Stg_init_inward_slide);
-#endif
 
 extern u8 D_800C4C52[]; /* the scene record's byte counter at +0x52 (the addend is D_800C4C53) */
 extern s32 D_800C4C54[];
