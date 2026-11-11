@@ -61,3 +61,8 @@ No candidate type or scheduling device was landed.
 
 Final exact-SHA checks, per-function lint evidence, branch check and the
 complete commit/range list are recorded in .team/m7-remh0b-r1-report.md.
+
+Final form review records the two ID115 position rereads separately: caching
+pos.x changes 33 lines and pos.z changes 24, each 468 -> 460 bytes. The
+pos.x figures were added in comment-only commit `5ec88bbcb`; no C behavior
+or compiled bytes changed. This documentation addendum is committed last.
