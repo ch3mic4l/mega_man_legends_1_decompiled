@@ -377,21 +377,16 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_8010787C);
 void func_80107AA4(StgRec *unused, StgTabRec *t, s32 arg2);
 
 /* Init: f158 = 0x02000200, word at f15C = 0x42100200, f00 |= 2, func_8002F9C4(rec, 0), func_800322A8(rec, 1, 0), func_80107AA4(rec, rec + 0x4E0, 6), f0D = 0, f09++. */
-#ifdef NON_MATCHING
 void func_801078F0(StgRec *obj) {
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f00 |= 0x2;
     func_8002F9C4((u8 *)obj, 0);
     func_800322A8((u8 *)obj, 1, 0);
-    func_80107AA4(obj, (StgTabRec *)((u8 *)obj + 0x4E0) /* PS1-layout */, 6);
+    func_80107AA4(obj, (StgTabRec *)obj->f4E0, 6);
     obj->f0D = 0;
     obj->f09 += 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_801078F0);
-#endif
 
 /* By the scene counter D_800C4C58, starts script 0..5 of the StgTabRec cursor at +0x4E0 (func_80107AA4) and animation 2 (at 0x1E) or
  * 3 (at 0x78, alone) with func_800322A8. What the object is is not known. The cursor goes unchanged to six C calls, which the asm
