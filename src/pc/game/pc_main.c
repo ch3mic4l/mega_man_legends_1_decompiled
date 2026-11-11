@@ -1,6 +1,6 @@
 /* The PC game program's entry point (docs/pc-port.md, "Closure" and "pc_game start-up"; M7 tasks 8 and 10).
  *
- *     pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]
+ *     pc_game [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]
  *             [--window [--scale N] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
  *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]
@@ -10,7 +10,7 @@
  *             [--state-at MOMENT STATE SUB]
  *             [--support-at MOMENT] [--audio-wav FILE] [--no-audio]
  *
- * What the PS1's boot does before the game's own code, done here by C: the disc image (--cue, default <repository root>/disks/us/MML.cue)
+ * What the PS1's boot does before the game's own code, done here by C: the disc image (--cue or --chd; default disks/us/MML.cue, else disks/us/MEGAMAN_LEGENDS.chd)
  * is opened read-only through the CD layer, ROCK_NEO.EXE is found through ISO 9660 and read through the libcd HLE (src/pc/cd/cd_exe.c,
  * which `pc_cdcheck` shares), its SHA-1 is compared with --exe-sha1 (the runner passes config/disc.us.yaml's), the text segment is
  * loaded into ps1ram at the header's address and the bss range cleared, and the loaded image is checked against the file. Then the R4
@@ -157,6 +157,7 @@
 
 #include <limits.h>
 #include <stdio.h>
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -167,6 +168,7 @@
 
 #define EXE_NAME "ROCK_NEO.EXE"
 #define DEFAULT_CUE PC_REPO_ROOT "/disks/us/MML.cue"
+#define DEFAULT_CHD PC_REPO_ROOT "/disks/us/MEGAMAN_LEGENDS.chd"
 
 void func_80011C90(void);          /* main_TEXT_START: crt0's `main`, an alias in the matching build's link */
 
@@ -199,7 +201,7 @@ static void close_audio(void) {
 
 static int usage(const char *why) {
     fprintf(stderr, "pc_game: setup error: %s\n", why);
-    fprintf(stderr, "usage: pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
+    fprintf(stderr, "usage: pc_game [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
                     "                [--window [--scale N] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]\n"
@@ -560,7 +562,7 @@ static int check_outputs(const PcFrontendOptions *fe_opts, const PcOutName *ram_
 
 int main(int argc, char **argv) {
     const char *cue = DEFAULT_CUE, *want_sha = NULL, *ramhash_file = NULL, *ramlines_file = NULL, *rammask_file = NULL, *ramowned_file = NULL;
-    int checkpoints = 0, margin = 1, i;
+    int checkpoints = 0, margin = 1, i, disc_option = 0;
     char err[512];                  /* room for two long paths in a message of the output checks */
     const char *save_card = NULL;   /* --save-card: the generator's card, a plain name in build/pc/cards/ */
     int save_stage_text[PC_SAVE_MAX], nsave_stages = 0;      /* the --save-stage values, in order */
@@ -581,7 +583,11 @@ int main(int argc, char **argv) {
     pc_frontend_options_init(&fe_opts);
 
     for (i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--cue") == 0 && i + 1 < argc) {
+        if ((strcmp(argv[i], "--cue") == 0 || strcmp(argv[i], "--chd") == 0) && i + 1 < argc) {
+            if (disc_option) {
+                return usage("give only one --cue or --chd");
+            }
+            disc_option = 1;
             cue = argv[++i];
         } else if (strcmp(argv[i], "--exe-sha1") == 0 && i + 1 < argc) {
             want_sha = argv[++i];
@@ -894,6 +900,14 @@ int main(int argc, char **argv) {
     }
     if (fe_opts.exit_after_dumps && (fe_opts.ndumps == 0 || fe_opts.window || ramhash_file != NULL)) {
         return usage("--exit-after-dumps needs --dump-frame or --dump-at, and neither --window nor --ramhash");
+    }
+    if (!disc_option) {
+        FILE *default_cue = fopen(DEFAULT_CUE, "rb");
+        if (default_cue != NULL) {
+            fclose(default_cue);
+        } else if (errno == ENOENT) {
+            cue = DEFAULT_CHD;
+        }
     }
     if (pc_cd_open_image(cue, err, sizeof(err)) != 0) {
         return setup_error("the disc image", err);
