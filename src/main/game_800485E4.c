@@ -1285,8 +1285,8 @@ s32 func_8004AE88(u16 *angle, s32 flags) {
 extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard-m7-cgen1a.md: 12 differing lines, 696 = 696 bytes, only s1/s2 swapped between the box cursor and the part
- * pointer); equivalence test: src/pc/functest/func_8004AF28.c. */
+/* FUNCTIONAL: not matched (docs/hard-m7-cgen1a.md: 54 differing lines, 728 / 696 bytes; the point goes through a snapshot because pos may overlap
+ * 0xC0, which a direct struct copy does not allow in C: that copy gives 12 lines, only s1/s2 swapped); equivalence test: src/pc/functest/func_8004AF28.c. */
 /* The collision probe of a point (8 bytes at pos, copied to scratchpad 0xC0): clears the scratchpad words 0x124, 0x128, 0x12C, then walks the cells
  * Map_cells_around_point lists (the halfwords from 0x118, last to first). A cell with a tile at or below 0 is a flat floor: when it is the cell of the point
  * and the point's y (0xC2) equals the floor height ~((tile & 0x1F00) >> 1) minus the offset at 0x12E, the result is 0. A tile above 0 selects a record of the
@@ -1306,8 +1306,12 @@ s32 func_8004AF28(SVECTOR *pos) {
     s16 box[6];
     u16 org[3];
     s32 n;
+    Bytes8 point;
 
-    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *(Bytes8 *)pos;
+    /* both words are read before either is stored: pos may overlap 0xC0 (the asm's two loads, then two stores) */
+    point = *(Bytes8 *)pos;
+    PS1_ORDER();
+    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
     n = Map_cells_around_point((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x124)) = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = 0;
