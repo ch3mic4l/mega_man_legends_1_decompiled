@@ -52,11 +52,15 @@ Tree: `70bbe4480` plus this task's tools (no game code changed), 2026-11-11, hea
 (`0x13 + stage`) and, where the run ended in another stage, that stage. Stage 22 was swept with `SSWEEP_SPAWN=0` first (area 0: a
 scene moved the player to stage 19), then with 1 and 2; `auto` now picks 1 for it.
 
-**28 of 31 stages stand** at their start for 20,000 frames: all but 1, 2 and 7, which fall. One of the 28, stage 29, stands until
-enemies kill the player.
+Of the 31 stages, 1, 2 and 7 fall at the origin fallback; m7-stagefix2 found they are not play stages (title, a scene stage, the
+attract demo and story scenes). Of the 28 play stages:
+- **26 stand in play for the full 20,000 frames at a table start**: stages 0, 3, 4, 5, 6 and 8 to 28 (22 and 24 at area 1, `auto`).
+- **Stage 29** stands at its table start, but enemies kill the player: game over (state 9) from pass 7,000 to the end of the run,
+  so it is in play only until then (stop 3).
+- **Stage 30** stands for the full 20,000 frames, but at the origin fallback, not at a point a table names (stop 6).
 
-m7-stagefix2: stages 1, 2 and 7 are not play stages (title, a scene stage, the attract demo and story scenes), so **all 28 play stages
-stand from a card**. Stage 24 area 0 no longer stops (its scene runs to stage 27, as on Redux). The pale sheet of stage 23 and the
+So 27 stages stay in play with a steady y to the frame bound, 26 of them from a table start (m7-lowcur1, the stagecard1 review's
+count). Stage 24 area 0 no longer stops (m7-stagefix2: its scene runs to stage 27, as on Redux). The pale sheet of stage 23 and the
 transfers of stage 22 are what Redux shows too ("Stops 1, 2, 4 and 5 against Redux" below).
 
 | stage | overlay | start (candidate) | area | Continue, 20,000 frames | verdict | window | note |
@@ -155,7 +159,10 @@ and the display area at the same `pass:P` moments as `pc_game --dump-at`. Pictur
   *Census of the same pattern* (a cursor that is 0 at load and read every frame before a schedule sets it): the stepper family has 15
   copies; st00 (3) and st02 (2) already use `PS1_P_LOW`, st18 (2) now does, and 8 MATCHING copies still read through `PS1_P`: st07
   `func_801031F0` / `func_80103C6C`, st15 `func_80100D80` / `func_801012B4`, st1b `func_8010887C` / `func_801094D8`, st1e
-  `func_8010200C` / `func_80102818` (4 reads each). Each would stop the same way when its object runs before its first match. Their
+  `func_8010200C` / `func_80102818` (4 reads each). Each would stop the same way when its object runs before its first match;
+  m7-lowcur1 moved all 8 to `PS1_P_LOW` (PS1 byte-identical, still MATCHING), and the functest `stepper_low_cursor` runs the 10
+  `PS1_P_LOW` copies outside st00/st02 with 0 cursors (with `PS1_P` each stops with SIGSEGV at its first read). No card start of
+  stages 7, 21, 27 or 30 (every area) runs these 8: their objects belong to scenes a card does not start. Their
   setters (one per cursor) read through the cursor only after a match or a step, and the halfword at address 2 is 0, so they never
   see a low cursor. The broad upper bound: 273 `PS1_P` sites in 108 functions read through 111 globals that are 0 at load (method in
   the m7-stagefix2 report); most are set by an init before any read.
