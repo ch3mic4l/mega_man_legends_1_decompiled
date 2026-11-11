@@ -537,36 +537,15 @@ def show_sig(name, sig):
 
 
 def settings_flags(root, pc_check):
-    """`flags(rel)`: pc_check.gcc_flags(root, rel) (pc-check's flags for a game unit), computed once per (compiler, per-file
-    override): the settings depend on nothing else, and one call reads and validates the YAML files (about 40 ms, 9 s over
-    the tree). A file whose key cannot be found is looked up on its own."""
-    def direct(rel):
-        try:
-            return pc_check.gcc_flags(root, rel)
-        except Exception:
-            return ["-Iinclude", "-DVERSION_PC"]
-    try:
-        import configure, json, m2ctx
-        names = {}
-        cfg = root / "objdiff.json"
-        if cfg.is_file():
-            for u in json.loads(cfg.read_text())["units"]:
-                names.setdefault(u.get("metadata", {}).get("source_path"), u["name"])   # m2ctx.unit_name_for: the first
-        units, compilers = configure.load_units("us"), configure.load_yaml("config/compilers.yaml")
-    except Exception:
-        return direct
-    memo = {}
+    """`flags(rel)`: pc_check.gcc_flags(root, rel) (pc-check's flags for a game unit), from pc_check's memo (one call per
+    compiler and per-file override); a unit with no settings gets `-Iinclude -DVERSION_PC`."""
+    memo = pc_check.gcc_flags_memo(root)
 
     def flags(rel):
         try:
-            name = names.get(rel) or m2ctx.unit_name_for(root, root / rel)
-            comp = units[name.split("/")[0]]["compiler"]
-            key = (comp, rel if rel in (compilers["units"][comp].get("files") or {}) else None)
+            return memo(root, rel)
         except Exception:
-            return direct(rel)
-        if key not in memo:
-            memo[key] = direct(rel)
-        return list(memo[key])
+            return ["-Iinclude", "-DVERSION_PC"]
     return flags
 
 
