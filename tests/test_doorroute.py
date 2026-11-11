@@ -232,6 +232,31 @@ def test_walker_answers_the_legs_choice():
     assert w(st(1, msg=1, ask=1, sel=0)) == "A RIGHT 4"   # the default: 1, as before
 
 
+def test_walker_vertical_menu():
+    """Roll's menu (m7-pcplay6): RIGHT leaves the cursor at 0, so the walker goes on with DOWN to the leg's sel (4: Leave)."""
+    w = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 50, "sel": 4}], fight=False)
+    assert w(st(1, msg=3, ask=1, sel=0)) == "A RIGHT 4"
+    w(st(2, msg=3, ask=1, sel=0))
+    assert w(st(3, msg=3, ask=1, sel=0)) == "A DOWN 4"    # RIGHT did nothing
+    w(st(4, msg=3, ask=1, sel=1))
+    assert w(st(5, msg=3, ask=1, sel=1)) == "A DOWN 4"
+    w(st(6, msg=3, ask=1, sel=4))
+    assert w(st(7, msg=3, ask=1, sel=4)) == "A CROSS 4"
+    w(st(8, msg=0))                                       # the window closed: the next question starts with RIGHT again
+    w(st(9, msg=1, ask=1, sel=0))
+    assert w(st(10, msg=1, ask=1, sel=0)) == "A RIGHT 4"
+
+
+def test_walker_choice_past_the_last():
+    """The Yes / No before Roll's menu under the same leg (sel 4): RIGHT moves to No, then stops; the walker takes No."""
+    w = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 50, "sel": 4}], fight=False)
+    assert w(st(1, msg=1, ask=1, sel=0)) == "A RIGHT 4"
+    w(st(2, msg=1, ask=1, sel=1))
+    assert w(st(3, msg=1, ask=1, sel=1)) == "A RIGHT 4"   # moved: still sideways
+    w(st(4, msg=1, ask=1, sel=1))
+    assert w(st(5, msg=1, ask=1, sel=1)) == "A CROSS 4"   # stopped at the last choice: take it
+
+
 def test_walker_fight_on_hit():
     w = dr.Walker([{"x": 0, "z": -5000}])
     w(st(1))

@@ -22,7 +22,9 @@ door's leg waits for the arrival near its destination and tries again (up to 3 t
 `walk` drives `pc_game` live (`jev_pcrun`, no network) with the waypoint walker below and writes OUTDIR/script.txt, probe.log,
 walker.log (and `--press-out`, the same presses with a header). Its exit status is 0 when the route was done, 1 otherwise.
 
-The walker (from m7-pcplay1's local helper): message windows alternate nothing / CROSS (on a question the cursor first goes to the leg's "sel", default 1: RIGHT once); a hit starts
+The walker (from m7-pcplay1's local helper): message windows alternate nothing / CROSS (on a question the cursor first goes to the leg's "sel", default 1: RIGHT once;
+a list whose cursor the first RIGHT / LEFT leaves where it was is walked with DOWN / UP, and a cursor that moved and then
+stops takes the choice it stopped at); a hit starts
 an R2 + SQUARE burst (not with --no-fight); a walking leg steers with the d-pad toward its point. Wall contact (m7-pcplay5, P13):
 a walking press that gains no more than 8 units along its own direction (a stop, or a slide along a wall) 3 steps running, or 8 steps
 with no gain toward the point, is a stuck event. Odd events jump toward the blocked direction (the first ruin's platforms need it);
@@ -178,6 +180,9 @@ class Walker:
         self.plan = []           # a detour's moves: [ux, uz, steps, done], steered from the current yaw at each step
         self.dside = 0           # the detour's side-step side on this leg (0: not chosen yet)
         self.tapped = False
+        self.vmenu = False       # this question's list moves with DOWN / UP (its first RIGHT / LEFT press left sel unchanged)
+        self.csel = None         # sel when the last cursor press went out
+        self.moved = False       # a cursor press of this question moved sel
         self.tries = {}          # transfer attempts per CIRCLE leg
         self.arrived = []        # (leg index, pass) of each transfer arrival
         self.rng = None          # an EXPLORE leg's random source
@@ -204,15 +209,30 @@ class Walker:
         self.last = (x, z)
         hit = s["stun"] or (self.hp is not None and s["hp"] < self.hp)
         self.hp = s["hp"]
+        if not (s["msg"] and s["ask"]):
+            self.vmenu, self.csel, self.moved = False, None, False
         if s["msg"]:
             self.queue = []
             self.tapped = not self.tapped
             if not self.tapped:
                 return "A - 4"
-            # a question: move the cursor to the leg's "sel" (default 1, RIGHT once from the first choice), then CROSS
+            # a question: move the cursor to the leg's "sel" (default 1, RIGHT once from the first choice), then CROSS. A list whose
+            # cursor the first RIGHT / LEFT leaves where it was (Roll's menu in the Flutter, m7-pcplay6) is walked with DOWN / UP;
+            # a cursor that moved and then stops (the leg's sel lies past the last choice) takes the choice it stopped at
             want = self.route[self.i].get("sel", 1) if self.i < len(self.route) else 1
             if s["ask"] and s["sel"] != want:
+                if self.csel is not None and s["sel"] == self.csel:
+                    if self.vmenu or self.moved:
+                        self.csel = None
+                        return "A CROSS 4"
+                    self.vmenu = True
+                elif self.csel is not None:
+                    self.moved = True
+                self.csel = s["sel"]
+                if self.vmenu:
+                    return "A DOWN 4" if s["sel"] < want else "A UP 4"
                 return "A RIGHT 4" if s["sel"] < want else "A LEFT 4"
+            self.csel = None
             return "A CROSS 4"
         own = self.i < len(self.route) and self.route[self.i].get("act") in ("FIGHT", "KITE")   # a fight leg does its own fighting
         if hit and self.fight <= 0 and self.fight_on and not own:
