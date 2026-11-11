@@ -496,7 +496,7 @@ void func_8010CA98(StgRec *obj) {
 void func_8010CE38(StgRec *rec) {
     s32 collision_flags;
     s32 result;
-    u8 frame;
+    u32 frame;
     StgSub *tail = &rec->sub;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
