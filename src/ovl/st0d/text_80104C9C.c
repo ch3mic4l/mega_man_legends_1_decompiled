@@ -211,13 +211,11 @@ extern s32 D_8010DC74[];
  * is set); when (s8)f0E == 1 it copies the entry at D_8010DC60[f0D] (when not 0x7FFFFFFF) into
  * the D_800C356x camera words and calls func_80052528 and func_800318D8(rec), else f0E = 1,
  * f09 = 0. */
-#ifdef NON_MATCHING
 void func_80104C9C(StgRec *rec, s32 *unused) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 a1 = D_8010DC14[rec->f0D];
     u32 s1 = D_8010DC28[rec->f0D];
     u32 a0 = D_8010DC74[rec->f0D];
-    u32 ang;
     u8 *ent; /* the camera setup entry (PS1-layout: s16 words at 0, 2, 4, 6, bytes at 8, 9, 0xA) */
 
     switch (rec->f09) {
@@ -284,11 +282,11 @@ void func_80104C9C(StgRec *rec, s32 *unused) {
                 D_800C3560 = *(u16 *)(ent + 0); /* PS1-layout */
                 D_800C3562 = *(u16 *)(ent + 2); /* PS1-layout */
                 D_800C3564 = *(u16 *)(ent + 4); /* PS1-layout */
-                /* device: carry temp across a store, refused 2026-11-02 */
-                ang = *(u16 *)(ent + 6); /* PS1-layout; matching form: read before the two constant stores (the plain store after them did not match) */
+                /* Carry Q1: ent may alias the camera globals. The asm loads ent+6 before
+                 * D_800C356D/D_800C3571; a later load cannot move above those stores. */
+                D_800C356A = *(u16 *)(ent + 6); /* PS1-layout */
                 D_800C356D = 0;
                 D_800C3571 = 0xFF;
-                D_800C356A = ang;
                 if (rec->f0D == 4) {
                     D_800C3570 = 0xFF;
                 } else {
@@ -304,9 +302,6 @@ void func_80104C9C(StgRec *rec, s32 *unused) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80104C9C);
-#endif
 
 extern u32 D_8010DBF8[];
 
