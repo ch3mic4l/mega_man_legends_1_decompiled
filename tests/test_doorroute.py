@@ -130,12 +130,85 @@ def test_walker_steers_and_reaches():
 
 def test_walker_jump_then_detour_when_stuck():
     w = dr.Walker([{"x": 0, "z": -5000}], fight=False)
-    out = [w(st(p, z=0)) for p in range(1, 12)]
-    assert out[:3] == ["A UP 6"] * 3                    # the first state sets the reference; then three still steps
-    assert out[3] == "A UP+CROSS 6" and out[4:6] == ["A UP 6", "A UP 6"]
-    rest = [w(st(p, z=0)) for p in range(12, 30)]
-    slide = [r for r in out[6:] + rest if r.startswith("A UP+LEFT") or r.startswith("A UP+RIGHT")]
-    assert len(slide) >= 4 and len(set(slide[:4])) == 1      # a committed slide of 4 steps to one side
+    out = [w(st(p, z=0)) for p in range(1, 7)]
+    assert out[:3] == ["A UP 6"] * 3                    # the first state sets the reference; then three blocked steps
+    assert out[3] == "A UP+CROSS 6" and out[4:6] == ["A UP 6", "A UP 6"]     # a jump toward the wall's direction
+    rest = [w(st(p, z=0)) for p in range(7, 13)]
+    assert rest[:3] == ["A UP 6"] * 3                   # walking again: three blocked steps
+    side = rest[5]
+    assert rest[3:5] == ["A DOWN 6"] * 2 and side in ("A LEFT 6", "A RIGHT 6")     # back off (blocked: dropped), then side-step
+    # the side-step goes on while it moves (60 units a step across the facing)
+    x = 0
+    for p in range(13, 16):
+        x += 60 if side == "A LEFT 6" else -60
+        assert w(st(p, x=x, z=40)) == side
+
+
+def test_walker_detour_drops_a_blocked_move():
+    w = dr.Walker([{"x": 0, "z": -5000}], fight=False)
+    for p in range(1, 7):
+        w(st(p, z=0))
+    for p in range(7, 11):
+        w(st(p, z=0))
+    assert w.plan and w.plan[0][3] == 1                  # the back-off's first step
+    assert w(st(11, z=0)) == "A DOWN 6"                 # its second step (not judged before 2 presses)
+    side = w(st(12, z=0))                               # blocked on its second press: dropped, the side-step starts
+    assert side in ("A LEFT 6", "A RIGHT 6") and len(w.plan) == 1
+
+
+def test_pad_dir_inverts_steer():
+    for yaw in (0, 1024, 2048, 3072, 512):
+        for way in ("UP", "DOWN", "LEFT", "RIGHT", "UP+LEFT", "DOWN+RIGHT"):
+            ux, uz = dr.pad_dir(way, yaw)
+            assert dr.steer(ux, uz, 1, yaw) == way
+    assert dr.pad_dir("CIRCLE", 0) is None
+
+
+def wall_world(route, start, yaw, walls, steps, speed=60):
+    """The walker in a flat world of axis-aligned wall boxes (x0, x1, z0, z1): the d-pad moves `speed` units a step along
+    `pad_dir`, a move into a box keeps only its free axis (a slide), jumps and turns do not move. Returns the walker and the path."""
+    def free(x, z):
+        return not any(x0 <= x <= x1 and z0 <= z <= z1 for x0, x1, z0, z1 in walls)
+    w = dr.Walker(route, fight=False)
+    x, z = start
+    path = []
+    for p in range(steps):
+        r = w(st(p, x=round(x), z=round(z), yaw=yaw))
+        path.append((round(x), round(z), r))
+        if not r.startswith("A "):
+            break
+        way = r.split()[1]
+        v = None if "CROSS" in way else dr.pad_dir(way, yaw)
+        if v is None:
+            continue
+        nx, nz = x + v[0] * speed, z + v[1] * speed
+        if free(nx, nz):
+            x, z = nx, nz
+        elif free(nx, z):
+            x = nx
+        elif free(x, nz):
+            z = nz
+    return w, path
+
+
+# P13 (m7-pcplay4's shops run): facing -x (yaw 1024), the player stands at the storefront (-4127, 7041) and its approach point
+# (-4064, 7608) is on the far side of a shopfront that sticks out into the street (to x -3950, from z 7080 to 7300); the
+# shop wall itself runs at x -4130. The walk toward the point presses RIGHT (+z) into the shopfront.
+P13_WALLS = [(-5000, -4131, 6000, 9000), (-5000, -3950, 7080, 7300)]
+
+
+def test_walker_p13_storefront_detour_reaches_the_point():
+    w, path = wall_world([{"x": -4064, "z": 7608, "r": 48}], (-4127, 7041), 1024, P13_WALLS, 200)
+    assert w.i == 1, path[-5:]                          # the leg is done
+    assert len(path) < 60
+    assert any(r == "A DOWN 6" for _, _, r in path)     # the side-step went +x (DOWN for a facing of -x), the point's side
+
+
+def test_walker_p13_far_shopfront_needs_the_second_side():
+    """A shopfront too long to pass on the point's side (to x 0): the side-steps alternate and grow until the other side is taken."""
+    walls = [(-5000, -4131, 6000, 9000), (-5000, 0, 7080, 7300), (-4500, -4131, 6000, 9000)]
+    w, path = wall_world([{"x": -4064, "z": 6600, "r": 48}, {"x": -4064, "z": 6000, "r": 48}], (-3500, 7041), 1024, walls, 300)
+    assert w.i == 2, path[-5:]
 
 
 def test_walker_message_and_question():
@@ -224,15 +297,14 @@ def test_cli_decode_and_plan(tmp_path, capsys):
     assert dr.main(["plan", str(tmp_path / "d.json"), "--area", "5", "--door", "0"]) == 2
 
 
-def test_walker_no_gain_steers_round():
-    """Moving (more than 8 units a step) but no nearer to the point over 8 steps: a steered way round, jump first, then 4 steps."""
+def test_walker_no_gain_is_stuck_too():
+    """Moving along the press's direction but no nearer to the point over 8 steps (a circle round it): a stuck event, a jump first."""
     w = dr.Walker([{"x": 0, "z": -5000}], fight=False)
-    out = [w(st(p, x=(p % 2) * 20, z=0)) for p in range(1, 10)]
+    out = []
+    for p in range(1, 10):
+        out.append(w(st(p, z=-((p % 2) * 20))))   # each UP press gains 20 units, then loses them: moving, never nearer
     assert out[:8] == ["A UP 6"] * 8
-    assert out[8].endswith("+CROSS 6") and "UP" not in out[8]          # turned 70 degrees: sideways, not straight on
-    way = out[8][2:-len("+CROSS 6")]
-    rest = [w(st(p, x=(p % 2) * 20, z=0)) for p in range(10, 15)]
-    assert rest == [f"A {way} 6"] * 5                                    # the jump's follow-up, then the 4-step way round
+    assert out[8] == "A UP+CROSS 6"
 
 
 def test_walker_through_walks_in_until_arrival():

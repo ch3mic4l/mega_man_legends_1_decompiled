@@ -23,14 +23,15 @@ door's leg waits for the arrival near its destination and tries again (up to 3 t
 walker.log (and `--press-out`, the same presses with a header). Its exit status is 0 when the route was done, 1 otherwise.
 
 The walker (from m7-pcplay1's local helper): message windows alternate nothing / CROSS (RIGHT first on a question); a hit starts
-an R2 + SQUARE burst (not with --no-fight); a walking leg steers with the d-pad toward its point; stuck (no move over 3 steps)
-it first jumps (UP + CROSS, then UP; the first ruin's platforms need it), then slides along the wall (UP + LEFT or RIGHT for
-4, 4, 8, 8, 16 ... steps, the side alternating), and so on. A route leg {"act": "SHOOT", "at": [X, Z], "n": N} (m7-p5wall1) turns
+an R2 + SQUARE burst (not with --no-fight); a walking leg steers with the d-pad toward its point. Wall contact (m7-pcplay5, P13):
+a walking press that gains no more than 8 units along its own direction (a stop, or a slide along a wall) 3 steps running, or 8 steps
+with no gain toward the point, is a stuck event. Odd events jump toward the blocked direction (the first ruin's platforms need it);
+even ones detour: back off from the wall, then side-step along it for 4, 4, 8, 8, 16, 16, 32 steps (the first to the point's side,
+then alternating), steered from the current yaw at each step. A route leg {"act": "SHOOT", "at": [X, Z], "n": N} (m7-p5wall1) turns
 the player toward the point (L1 / R1, to within 20 units) and then fires N R2 + SQUARE shots: the first ruin's area-2 barrier opens
 only when two breakable objects are shot down (docs/pc-playthrough.md, P5).
 
-m7-pcplay3: a walking leg that moves but gains nothing toward its point over 8 steps (a slide along a wall) is stuck too, and goes round
-on a steered way (the point's direction turned 70 degrees, the side alternating, with a jump first). `walk` runs pc_game with
+m7-pcplay3: `walk` runs pc_game with
 `--jev-foe`, so each state line carries the HUD enemy's life and point (foe=, fx=, fz=, fm=; foe=-1 with no life bar). Three more
 acts: {"act": "FIGHT", "n": N, "seq": [...]} cycles its presses for N steps; {"act": "KITE", "near": D, "turn": T, "n": N} runs away
 from the foe on a circle while it is nearer than D (the away vector turned T units, the side flipping when the run is stuck) and
@@ -170,9 +171,12 @@ class Walker:
     def __init__(self, route, fight=True, log=None):
         self.route, self.fight_on, self.log = route, fight, log
         self.i, self.phase, self.k = 0, "walk", 0
-        self.last, self.still, self.hp, self.fight, self.side = None, 0, None, 0, 1
+        self.last, self.still, self.hp, self.fight = None, 0, None, 0
         self.queue = []          # presses queued by a jump or a sidestep
-        self.stuck_n = 0         # stuck events on this leg: even jump, odd sidestep
+        self.stuck_n = 0         # stuck events on this leg: odd a jump, even a detour (back off, then a side-step)
+        self.cmd = None          # the world direction (unit) of the last walking press, for the wall-contact rule
+        self.plan = []           # a detour's moves: [ux, uz, steps, done], steered from the current yaw at each step
+        self.dside = 0           # the detour's side-step side on this leg (0: not chosen yet)
         self.tapped = False
         self.tries = {}          # transfer attempts per CIRCLE leg
         self.arrived = []        # (leg index, pass) of each transfer arrival
@@ -193,7 +197,10 @@ class Walker:
 
     def decide(self, s):
         x, z = s["x"], s["z"]
-        moved = self.last is None or abs(x - self.last[0]) + abs(z - self.last[1]) > 8
+        # wall contact: the last walking press made no headway (8 units) along its own direction: a stop, or a slide along a wall
+        wall, self.cmd = self.cmd, None
+        blocked = (wall is not None and self.last is not None
+                   and (x - self.last[0]) * wall[0] + (z - self.last[1]) * wall[1] <= 8)
         self.last = (x, z)
         hit = s["stun"] or (self.hp is not None and s["hp"] < self.hp)
         self.hp = s["hp"]
@@ -218,38 +225,28 @@ class Walker:
             dx, dz = leg["x"] - x, leg["z"] - z
             d = math.hypot(dx, dz)
             if d < leg.get("r", 90):
+                self.plan = []
                 self.phase, self.k = "act", 0
                 return self.act(s, leg)
-            if not moved:
+            if self.plan:
+                r = self.detour_step(s, blocked)
+                if r:
+                    return r
+            elif blocked:
                 self.still += 1
                 if self.still >= 3:
                     self.still = 0
-                    self.stuck_n += 1
-                    if self.stuck_n % 2:
-                        self.queue = ["A UP 6", "A UP 6"]
-                        return "A UP+CROSS 6"
-                    self.queue = self.detour()
-                    return self.queue.pop(0)
+                    return self.stuck(s, wall, dx / d, dz / d)
             else:
                 self.still = 0
-            # no gain toward the point over 8 steps (a slide along a wall jitters more than the 8 units of `moved`): stuck too. The way
-            # round is steered (the target direction turned 70 degrees to one side, the side alternating), which also holds under a
-            # fixed camera (stage 3's field, where UP is not the player's forward)
+            # no gain toward the point over 8 steps (moving, but round and round): stuck too, the point's direction taken as the wall's
             if self.best is None or self.best[0] != self.i or d < self.best[1] - 16:
                 self.best = [self.i, d, 0]
             else:
                 self.best[2] += 1
                 if self.best[2] >= 8:
-                    self.best = [self.i, d, 0]
-                    self.stuck_n += 1
-                    self.side = -self.side
-                    th = self.side * 70 * math.pi / 180
-                    rx, rz = dx * math.cos(th) - dz * math.sin(th), dx * math.sin(th) + dz * math.cos(th)
-                    way = steer(rx, rz, d, s["yaw"])
-                    n = min(64, 4 << ((self.stuck_n - 1) // 2))
-                    self.queue = [f"A {way}+CROSS 6", f"A {way} 6"] + [f"A {way} 6"] * n
-                    return self.queue.pop(0)
-            return "A " + steer(dx, dz, d, s["yaw"]) + " 6"
+                    return self.stuck(s, None, dx / d, dz / d)
+            return self.walk_press(s, dx / d, dz / d)
         return self.act(s, leg)
 
     def explore(self, s, leg):
@@ -278,17 +275,50 @@ class Walker:
             self.prev = (x, z)
         return f"A {self.dirn} 6"
 
-    def detour(self):
-        """A committed slide along the wall: sideways plus UP for 4, 4, 8, 8, 16, 16 ... steps (up to 64), the side alternating, so an
-        opening a few cells to either side is found and the walk toward the point does not pull the player straight back."""
-        n = (self.stuck_n // 2) - 1
-        self.side = -self.side
-        side = "RIGHT" if self.side > 0 else "LEFT"
-        return [f"A UP+{side} 6"] * min(64, 4 << (n // 2))
+    def walk_press(self, s, ux, uz):
+        """A walking press toward the world direction (ux, uz), remembered for the wall-contact rule."""
+        way = steer(ux, uz, 1, s["yaw"])
+        self.cmd = pad_dir(way, s["yaw"])
+        return f"A {way} 6"
+
+    def stuck(self, s, wall, tx, tz):
+        """A stuck event (m7-pcplay5, P13): odd ones jump toward the wall's direction (the first ruin's platforms need it), even ones
+        detour: back off from the wall for n / 2 steps (2 at least), then side-step along it for n = 4, 4, 8, 8, 16, 16, 32 steps.
+        The first side-step goes to the side of the point (tx, tz) and later ones alternate. Both moves are world directions, steered
+        from the current yaw at each step (the d-pad is relative to the facing, P11), so no turn is needed; a move that is itself
+        blocked is dropped. `wall` is the blocked press's direction, else the point's."""
+        self.stuck_n += 1
+        self.best = None
+        cx, cz = wall or (tx, tz)
+        if self.stuck_n % 2:
+            way = steer(cx, cz, 1, s["yaw"])
+            self.queue = [f"A {way} 6"] * 2
+            return f"A {way}+CROSS 6"
+        n = min(32, 4 << ((self.stuck_n // 2 - 1) // 2))
+        px, pz = -cz, cx
+        if self.dside == 0:
+            self.dside = 1 if px * tx + pz * tz >= 0 else -1
+        else:
+            self.dside = -self.dside
+        self.plan = [[-cx, -cz, max(2, n // 2), 0], [self.dside * px, self.dside * pz, n, 0]]
+        return self.detour_step(s, False)
+
+    def detour_step(self, s, blocked):
+        """The detour's next press, or None when it is over (the walk goes on toward the point)."""
+        if blocked and self.plan[0][3] >= 2:
+            self.plan.pop(0)
+        while self.plan and self.plan[0][3] >= self.plan[0][2]:
+            self.plan.pop(0)
+        if not self.plan:
+            return None
+        move = self.plan[0]
+        move[3] += 1
+        return self.walk_press(s, move[0], move[1])
 
     def next_leg(self):
         self.i += 1
         self.phase, self.k, self.stuck_n = "walk", 0, 0
+        self.plan, self.dside = [], 0
         return "A - 4"
 
     def act(self, s, leg):
@@ -406,6 +436,18 @@ class Walker:
         rx = dx * math.cos(th) - dz * math.sin(th)
         rz = dx * math.sin(th) + dz * math.cos(th)
         return "A " + steer(rx, rz, d, s["yaw"]) + " 6"
+
+
+def pad_dir(way, yaw):
+    """The world direction (unit) a d-pad press 'UP+LEFT' moves the player for a facing yaw: the inverse of `steer`."""
+    fx, fz = facing(yaw)
+    lx, lz = -fz, fx
+    vx = vz = 0.0
+    for b, (ax, az) in (("UP", (fx, fz)), ("DOWN", (-fx, -fz)), ("LEFT", (lx, lz)), ("RIGHT", (-lx, -lz))):
+        if b in way.split("+"):
+            vx, vz = vx + ax, vz + az
+    n = math.hypot(vx, vz)
+    return (vx / n, vz / n) if n else None
 
 
 def steer(dx, dz, d, yaw):
