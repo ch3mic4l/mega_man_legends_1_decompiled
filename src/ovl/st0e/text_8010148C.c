@@ -3263,7 +3263,7 @@ void func_8010766C(ObjHdr *h) {
     *(s32 *)((u8 *)rec + 0x100) = scale; /* PS1-layout: f100 as s32 */
     *(s32 *)((u8 *)rec + 0xFC) = scale; /* PS1-layout: fFC as s32 */
     rec->fF8 = scale;
-    ScaleMatrix(mtx, (VECTOR *)((u8 *)rec + 0xF8)); /* PS1-layout: a VECTOR over 0xF8..0x107 (fF8 to f107; the slot area stays bytes until the per-kind types) */
+    ScaleMatrix(mtx, (VECTOR *)((u8 *)rec + 0xF8)); /* PS1-layout: a VECTOR over fF8, fFC, padFD, f100 and pad101 */
     rmtx[0] = 0x1000;
     rmtx[1] = 0;
     rmtx[2] = 0x1000;
