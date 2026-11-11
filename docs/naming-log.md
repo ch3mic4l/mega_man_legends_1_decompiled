@@ -6302,3 +6302,17 @@ st1a's a foe with a HUD row and hit-point thresholds), so `func_` stays; `D_8009
 | --- | --- | --- | --- | --- |
 | `func_80101DF8` | `st15/text.c` | rewritten (3 lines) | kept (`rec`, `i`, `bright`) | none |
 | `func_80119320` | `st1a/text_80117BCC.c` | rewritten (4 lines) + NEEDED figures kept | `s` → `blk`, `e` → `effect`, `hp` → `hit_points` | none |
+
+## m7-rul111f r1
+
+D7 R2 B4 and small Q5 F303: seven promotions. Function, global and member names stay: the object kinds and the unresolved callee meanings do not support further names. The st0e/st14 pairs share comments and local names, retaining their existing table argument types.
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_8010B6D0` | `st0e/text_80109094.c` | 2 lines + D7 R2 address | `p` → `scale_word`, `k` → `variant` | none |
+| `func_80103810` | `st14/text_801011D4.c` | same as family | same as family | none |
+| `Stg_obj_init_child` | `st0e/text_80109094.c` | 3 lines + D7 R2 address | `word_2c` → `scale_word` | none |
+| `Stg_obj_init_child` | `st14/text_801011D4.c` | same as family | same as family | none |
+| `func_8010B9D0` | `st0e/text_80109094.c` | 3 lines + D7 R2 address + NEEDED figures | `anchor` → `marker_pos`, `flag` → `scene_flag`, `pl` → `player`, `timer` → `scale_word` | none |
+| `func_80103B10` | `st14/text_801011D4.c` | same as family | `flag` → `scene_flag`, `pl` → `player`, `timer` → `scale_word`, `h` → `rec_raw` | none |
+| `func_80112348` | `st03/text_80111524.c` | 2 lines + Q5 + NEEDED figures | `r` → `rec`, `h` → `ground_height` | none |

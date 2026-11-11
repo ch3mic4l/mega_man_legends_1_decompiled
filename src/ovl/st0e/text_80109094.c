@@ -1236,29 +1236,29 @@ void func_8010B6A8(u8 *rec) {
 /* Empty handler; the argument is unused. */
 void func_8010B6C8(StgRec *unused) {}
 
-/* For f05 of 0, 1 or 2 takes scene flag 0x605, 0x606 or 0x604: if it is clear, plays sound 0x11E at f38; then sets it. Then sets f2C to
- * 0x10, f09 to 2 and f0B to 0x80. */
+/* Set the scene flag selected by f05, playing sound 0x11E if it was clear.
+ * Collapse the vertical scale and start the f09/f0B transition. */
 void func_8010B6D0(StgRec *rec) {
-    u32 *p = &rec->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s1, s0, 0x2C at 0x8010B6F0 precedes Sce_flag_test. */
-    u32 k = rec->f05;
+    u32 *scale_word = &rec->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s1, s0, 0x2C at 0x8010B6F0 precedes Sce_flag_test. */
+    u32 variant = rec->f05;
 
-    if (k == 0) {
+    if (variant == 0) {
         if (Sce_flag_test(0x605) == 0) {
             func_8001A050(0x11E, &rec->f38);
         }
         func_8001DA8C(0x605);
-    } else if (k == 1) {
+    } else if (variant == 1) {
         if (Sce_flag_test(0x606) == 0) {
             func_8001A050(0x11E, &rec->f38);
         }
         func_8001DA8C(0x606);
-    } else if (k == 2) {
+    } else if (variant == 2) {
         if (Sce_flag_test(0x604) == 0) {
             func_8001A050(0x11E, &rec->f38);
         }
         func_8001DA8C(0x604);
     }
-    *p = 0x10;
+    *scale_word = 0x10;
     rec->f09 = 2;
     rec->f0B = 0x80;
 }
@@ -1307,15 +1307,11 @@ void func_8010B810(StgFx *fx) {
 
 u8 *Model_table_entry(u32, u32);
 
-/* Stg_obj_init_child: first-mode handler of a stage record (obj), reached through the overlay's handler table. Sets the words +0x18, +0x20 and +0x28 to 0x1000 and
- * +0x1C, +0x24, +0x30 and +0x34 to 0, and sets the word +0x2C to 0 and, later in the function, to 0x1000 through a saved pointer (the original
- * stores through a pointer); ORs 6 into the flags byte f00, calls func_8002F9C4(obj, &f03) in stage 0xE (Game_stage[0]) and with &f0C in any other
- * stage, sets f40 = 0x2E808080, mode 1, sub-mode 0 and state 0, makes a child record with func_80031734 (which clears some of its header fields and sets its byte +6 to 3)
- * and, if there is one, initialises it: f00 = 1, type f02 = 0x16, the bytes f03, f0C..f0F, the mode and sub-mode and the state set to 0 and the position f38 set to a point the stage chooses
- * ((0x4FE, -0x256, 0xB00) in stage 0xE, (-0x100, -0xDC, 0x300) otherwise); no other field of the child is written here. The child's address is stored at obj +0x48, then
- * the overlay's next setup routine is called with obj. What the child is for is not known. */
+/* Initialise the first-mode object and create its child at the stage-specific position.
+ * Set the matrix, flags and state, retain the child address at f48/f4A, then run the state step.
+ * The child kind is unknown. */
 void Stg_obj_init_child(StgRec *obj) {
-    u32 *word_2c = &obj->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s2, s0, 0x2C at 0x8010B8F4 precedes func_8002F9C4. */
+    u32 *scale_word = &obj->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s2, s0, 0x2C at 0x8010B8F4 precedes func_8002F9C4. */
     StgRec *child;
 
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
@@ -1336,7 +1332,7 @@ void Stg_obj_init_child(StgRec *obj) {
     obj->f08 = 1;
     obj->f09 = 0;
     obj->state = 0;
-    *word_2c = 0x1000;
+    *scale_word = 0x1000;
     child = (StgRec *)func_80031734();
     if (child != NULL) {
         child->f00 = 1;
@@ -1363,51 +1359,47 @@ void Stg_obj_init_child(StgRec *obj) {
     func_8010B9D0(obj);
 }
 
-/* State step of a record: calls func_800341BC with the position f38 lowered by 0x96 and the address of +0x30. In state 0, when scene flag
- * 0x605 (0x608 in stage 0xE) is set, calls func_80053A30 and func_80053A08(0, 9), sets state = 1 and sets bit 6 of D_800B526D. In state 1
- * (while the signed D_80098A58 is >= 0), when scene flag 0x608 (0x60B in stage 0xE) is set and the low byte of D_80098A58 is 0: plays sound
- * 0x17A once (f0B), then, while f2C is non-zero, subtracts 0x40 from it and returns; once it is zero sets f08 = 2, clears bit 6 of
- * Player_work fBD, sets scene flag 0x1E (stage 0xE) or 0x27, sets f08 = 2 on the object whose address is at +0x48, calls func_80017C30(8)
- * and returns. In every other state-1 case it clears bit 6 of fBD, sets state = 0 and clears scene flag 0x608 (stage 0xE) or 0x605 (stage
- * 0x14). */
+/* Test the lowered object position and advance the scene-flag transition.
+ * Stop the message display when activated, play sound 0x17A once, and shrink the vertical scale.
+ * On completion advance both objects; cancellation clears the player bit and scene flag. */
 void func_8010B9D0(StgRec *rec) {
-    StgPos anchor;
-    u32 flag;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u32 *timer = &rec->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s4, s0, 0x2C at 0x8010BA6C precedes Sce_flag_test. */
+    StgPos marker_pos;
+    u32 scene_flag;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    u32 *scale_word = &rec->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s4, s0, 0x2C at 0x8010BA6C precedes Sce_flag_test. */
 
-    anchor = rec->f38;
-    anchor.y -= 0x96;
-    func_800341BC((u8 *)&anchor, 0x96, 0, 0x8000, rec->f01, (u8 *)rec + 0x30 /* PS1-layout */, 0x04000001, 0, 0x80);
+    marker_pos = rec->f38;
+    marker_pos.y -= 0x96;
+    func_800341BC((u8 *)&marker_pos, 0x96, 0, 0x8000, rec->f01, (u8 *)rec + 0x30 /* PS1-layout */, 0x04000001, 0, 0x80);
     if (rec->state == 0) {
-        flag = 0x605;
+        scene_flag = 0x605;
         if (Game_stage[0] == 0xE) {
-            flag = 0x608;
+            scene_flag = 0x608;
         }
-        if (Sce_flag_test(flag) != 0) {
+        if (Sce_flag_test(scene_flag) != 0) {
             Moji_work_stop_all();
             func_80053A08(0, 9);
             rec->state = 1;
             D_800B526D |= 0x40;
         }
     }
-    flag = 0x608;
+    scene_flag = 0x608;
     if (Game_stage[0] == 0xE) {
-        flag = 0x60B;
+        scene_flag = 0x60B;
     }
     if (rec->state == 1 && (s32)D_80098A58 >= 0) {
-        if (Sce_flag_test(flag) != 0) {
-            if ((u8)D_80098A58 == 0) {
+        if (Sce_flag_test(scene_flag) != 0) {
+            if ((u8)D_80098A58 == 0) { /* NEEDED: low-byte test; removing (u8) changes 1 line. */
                 if (rec->f0B == 0) {
                     func_8001A050(0x17A, &rec->f38);
                     rec->f0B++;
                 }
-                if (*timer != 0) {
-                    *timer -= 0x40;
+                if (*scale_word != 0) {
+                    *scale_word -= 0x40;
                     return;
                 }
                 rec->f08 = 2;
-                pl->fBD &= 0xBF;
+                player->fBD &= 0xBF;
                 if (Game_stage[0] == 0xE) {
                     func_8001DA8C(0x1E);
                 } else {
@@ -1417,7 +1409,7 @@ void func_8010B9D0(StgRec *rec) {
                 func_80017C30(8);
                 return;
             }
-            pl->fBD &= 0xBF;
+            player->fBD &= 0xBF;
             rec->state = 0;
             if (Game_stage[0] == 0xE) {
                 func_8001DCD0(0x608);
@@ -1425,7 +1417,7 @@ void func_8010B9D0(StgRec *rec) {
                 func_8001DCD0(0x605);
             }
         } else {
-            pl->fBD &= 0xBF;
+            player->fBD &= 0xBF;
             rec->state = 0;
             if (Game_stage[0] == 0xE) {
                 func_8001DCD0(0x608);

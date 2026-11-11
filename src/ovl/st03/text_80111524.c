@@ -779,34 +779,34 @@ extern u8 D_8011743C[];
 void func_80036478(u8 *, u8, u32);
 /* Initialise the object's animation and motion, then clamp its height against func_80048E6C.
  * Seed the two phases, set the vertical offset and limit, and advance f08. */
-void func_80112348(StgRec *r) {
-    s32 h;
+void func_80112348(StgRec *rec) {
+    s32 ground_height;
     StgSubCC *sub;
 
-    r->f00 |= 6;
-    func_8002F9C4((u8 *)r, 0);
-    r->f78 = PS1_A(D_8011743C);
-    r->f74 = 1;
-    r->f0C = 0;
-    r->f44 = 0;
-    r->f56 = rand() & 0xFFF;
-    sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout; small Q5 (2026-11-11): one pass plus the f16 store. */
-    r->fB4 = 0x808080;
-    r->fE4 = 0x02000000;
+    rec->f00 |= 6;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f78 = PS1_A(D_8011743C);
+    rec->f74 = 1;
+    rec->f0C = 0;
+    rec->f44 = 0;
+    rec->f56 = rand() & 0xFFF;
+    sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout; small Q5 (2026-11-11): one pass plus the f16 store. */
+    rec->fB4 = 0x808080;
+    rec->fE4 = 0x02000000;
     func_80036478((u8 *)sub, 1, -0x60);
-    r->fEC = 0;
-    r->fE8 = 0;
-    r->fDC = rand() & 0xFFF;
-    h = func_80048E6C((u8 *)r);
-    r->fDE = h;
-    if ((s16)h - 0x82 < r->pos.y) {
-        r->pos.y = h - 0x82;
-        r->fE0 = 0x82;
+    rec->fEC = 0;
+    rec->fE8 = 0;
+    rec->fDC = rand() & 0xFFF;
+    ground_height = func_80048E6C((u8 *)rec);
+    rec->fDE = ground_height;
+    if ((s16)ground_height - 0x82 < rec->pos.y) { /* NEEDED: signed return halfword (sll/sra 16); removing (s16): 13 lines, 256 -> 244 B. */
+        rec->pos.y = ground_height - 0x82;
+        rec->fE0 = 0x82;
     } else {
-        r->fE0 = r->pos.y - h;
+        rec->fE0 = rec->pos.y - ground_height;
     }
     sub->f16 = -0x82;
-    r->f08++;
+    rec->f08++;
 }
 
 s32 func_80112300(u8 *rec);
