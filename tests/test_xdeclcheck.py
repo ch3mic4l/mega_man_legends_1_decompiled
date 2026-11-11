@@ -426,3 +426,14 @@ def test_all_without_a_definition_compares_with_the_header(tmp_path):
     (tmp_path / "src/main/c.c").write_text('#include "common.h"\nvoid Hdr_fn(s32);\n')
     rc, out, _ = run("--all", "--root", str(tmp_path), "--no-pc")
     assert rc == 1 and "src/main/c.c:2: XDECL-ALL crash [PTRINT] Hdr_fn (main):" in out and "include/h.h:2 (header)" in out
+
+
+def test_all_old_style_definition_takes_promoted_arguments(tmp_path):
+    _all_tree(tmp_path)
+    (tmp_path / "src/main/k.c").write_text('#include "common.h"\ns32 func_80010030(a, b)\nu8 *a;\ns16 b;\n{ return a[b]; }\n')
+    (tmp_path / "src/ovl/st02/k.c").write_text('#include "common.h"\ns32 func_80010030(u8 *, s32);\n')
+    rc, out, _ = run("--all", "--root", str(tmp_path), "--no-pc")
+    assert rc == 0, out                                  # s32 is the prototype an old-style s16 parameter is called through
+    (tmp_path / "src/ovl/st02/k.c").write_text('#include "common.h"\ns32 func_80010030(u8 *, s16);\n')
+    rc, out, _ = run("--all", "--root", str(tmp_path), "--no-pc")
+    assert rc == 1 and "[WIDTH] func_80010030" in out

@@ -204,7 +204,8 @@ def main_range(a, b):
 # and the port's own functions (src/pc/; `<id>__name` and `__real_`/`__wrap_` names map to the overlay's or main's name;
 # an overlay's function under its plain name in src/pc/ is skipped). The reference: the C definition (FUNCTIONAL bodies
 # count: the units are compiled as pc-check does, -DNON_MATCHING -DM2CTX); without one, the header declarations; without
-# those, the most common declaration. `static` functions are skipped (one unit: gcc sees every use). Classes: crash =
+# those, the most common declaration; an old-style (K&R) definition's narrow parameters count as promoted (int, double), the
+# types its callers pass. `static` functions are skipped (one unit: gcc sees every use). Classes: crash =
 # PTRINT (a pointer against an integer: truncation or a PS1 address used as a host pointer on x86-64); value = COUNT,
 # RET (void against a value), WIDTH, SIGN, FLOAT, AGG; type = anything else. A `()` declaration matches any arguments.
 # Output `<file>:<line>: XDECL-ALL <crash|value|type> [CLASSES] <name> (<scope>): `<declared>` here, `<real>` at <file>:<line>
@@ -392,6 +393,14 @@ def parse_aux_decl(decl, definition):
     return m.group(1), ret, params, variadic, static
 
 
+def promote(types, t):
+    """The default argument promotion of a parameter type: a narrow integer passes as int, float as double."""
+    c = types.cls(t)
+    if c[0] == "i" and c[1] in (8, 16):
+        return "int"
+    return "double" if c == ("f", 32) else t
+
+
 def diff_classes(types, decl, ref):
     """The mismatch classes between a declaration and the real signature, both (ret, params|None, variadic)."""
     out = set()
@@ -500,7 +509,7 @@ def aux_records(root, unit, tmp):
             f = f[2:]
         if not (f.startswith("src/") or f.startswith("include/")):
             continue
-        recs.append((f, int(m["line"]), m["kind"], m["decl"]))
+        recs.append((f, int(m["line"]), m["kind"] if m["style"] == "N" or m["kind"] == "C" else "K", m["decl"]))   # K: an old-style definition
     return recs, None
 
 
@@ -533,10 +542,13 @@ def main_all(root, jobs, pc=True, show=True):
     raw = []                                      # (unit scope, file, line, kind, name, sig, ovl hint)
     for (rel, scope, _), (recs, _) in zip(units, results):
         for f, line, kind, decl in recs:
-            parsed = parse_aux_decl(decl, kind == "F")
+            parsed = parse_aux_decl(decl, kind in ("F", "K"))
             if not parsed:
                 continue
             name, ret, params, variadic, static = parsed
+            if kind == "K":                       # an old-style definition: callers pass the promoted types (C11 6.5.2.2p6)
+                kind = "F"
+                params = [promote(types, t) for t in params] if params is not None else None
             if static:
                 continue                          # internal linkage: the unit's own, the compiler sees every use
             hint = None
