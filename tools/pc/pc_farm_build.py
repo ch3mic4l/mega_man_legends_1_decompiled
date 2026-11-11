@@ -1,27 +1,30 @@
 #!/usr/bin/env python3
 """Build build/pc and build/pc-san as one farm job and fetch their programs (the farmtest's PC builds, off this host).
 
-    .venv/bin/python tools/pc/pc_farm_build.py [--local-in-window]     # from the tree whose build/us is built (`make`)
+    .venv/bin/python tools/pc/pc_farm_build.py [--local-in-window] [--where any|nfs|local]    # from the tree whose build/us is built (`make`)
 
 What it does, in this order (every farm command runs from inside /farm/home/chris, as the farm wants):
-1. one `true` over the farm's ssh (unreachable: see the local window below);
+1. one `true` over the farm's ssh (unreachable: see the local window below); with `--where any` (the default) or `local`, the node (below);
 2. packs the tree's sources: `git ls-files`, the PS1 build outputs configure_pc reads (build/us main.elf, the linker scripts and
    undefined-symbol files, build/us/ovl, objdiff.json), the splat inputs and outputs and the SDL3 source (bin/sdl3-src) into a tar.zst
    (~40 MB) in build/pc-farm/;
 3. makes one run folder `<runs>/pcb-<rev12>-<token>`, owned before it is visible: one command, under the flock of `.pcb-<rev12>-<token>.lock`
    beside it, refuses a lock that is not empty or a staging folder or run folder of that name already there, records a per-invocation
    nonce (in no name) in the lock, makes `.pcb-<rev12>-<token>.stage`, records `made`, writes `.owner` = the nonce into it and renames it
-   to the run folder in one step (`mv -T`); a `.lease` names this host, pid, time and Servbot task), uploads the pack and job.sh, and submits ONE `farm run -d --key mml-pcb-<token>-a1[@TASK] -c 16 -m 4G
-   -t 45m --where nfs --no-venv`; a doubtful reply is settled by sending the identical command again (same key), then by the farm's
-   records, never with a new key;
-4. the job (job.sh, in the run folder on the NFS: the farm's /scratch is a tmpfs sized to -m) unpacks the tree, makes a uv venv with
+   to the run folder in one step (`mv -T`); a `.lease` names this host, pid, time and Servbot task), uploads the pack and job.sh (the same
+   in the node's copy when the node is used, below), and submits ONE `farm run -d --key mml-pcb-<token>-a1[@TASK] -c 16 -m 4G -t 45m
+   --where WHERE --no-venv` (WHERE always said: `any`, `nfs` or `local`); a doubtful reply is settled by sending the identical command
+   again (same key), then by the farm's records, never with a new key;
+4. the job (job.sh, in the run folder of the copy it was placed on: the farm's /scratch is a tmpfs sized to -m) unpacks the tree, makes a uv venv with
    requirements.txt's pins, runs `configure_pc.py --repo-root <this tree>` and `--sanitize` (PC_REPO_ROOT names this tree, where the
    programs run), `ninja -j16` for build/pc (`pc` plus DISC_PROGRAMS, the disc checks' programs outside `pc`) and then
    build/pc-san (pc-san reuses build/pc's SDL3), records memory.peak and packs the top-level programs (build/pc/pc_*, build/pc-san/pc_*) and each tree's syms.ld into out.tar.zst with its sha256;
 5. waits (`farm wait ID` in 300 s steps), judges the job by `farm status --json` and job.sh's status file, fetches out.tar.zst,
-   checks its sha256 and unpacks it here;
+   checks its sha256 and unpacks it here: the status file, build.log, out.tar.zst and out.sha256 are read from the side the farm's
+   record says the job ran on (its `node`: the node's copy for the node, the share for a lab machine; a record naming the node when
+   its copy was not staged is a farm error, exit 2), never from the other;
 6. on every exit path (PASS, FAIL, Ctrl-C/SIGTERM, deadline, a farm error) cancels only this run's own job and deletes the run folder
-   and its lock; the intent to create it is recorded before the creation, so a lost or cancelled reply is reconciled under the same lock
+   and its lock on each side (said: `deleted the run folder D and its lock (the share)` / `... on NODE`); the intent to create it is recorded before the creation, so a lost or cancelled reply is reconciled under the same lock
    (waiting up to 120 s for a creation command still running there): an empty lock gets `closed` (a creation arriving later refuses),
    the staging folder is deleted when the lock records this nonce and `made`, the run folder when its `.owner` holds the nonce; a
    creation still holding the lock, a staging folder made but not yet recorded (cut off between its mkdir and `made`) or a path that
@@ -34,7 +37,18 @@ What it does, in this order (every farm command runs from inside /farm/home/chri
    `job` file, written after the submit): a folder whose status file says ok/fail, or whose job the farm reports ended or forgot, or that
    the list must cover, is swept; one it cannot tell about (its job may be past the cap) is kept and said, and a farm error keeps them
    all. "deleted" is said only when that rm exits 0 and the path is gone, else "cannot delete" (kept for a later run; the sweep never
-   changes the exit code).
+   changes the exit code). The sweep covers the node's copy too (the farm is asked by the path the job sees, the same on both sides).
+
+The node. `chris-box` (chris-compiler, `chris@192.168.0.108`) is a farm node with its OWN copy of the farm folder (MODE `local`:
+`<home_root>/chris` there is `/farm/home/chris` in a job, home_root from its `~/.config/farm-node/node.json`); it takes a job only when
+the job's folder exists in that copy, and only this user's jobs reach it. `--where any` (the default) and `local` look at it first
+(functest_farm's probe_node over the node's own ssh, no data_root needed, plus `farm nodes`, which lists only the online machines) and
+then stage the run folder in BOTH copies under the same name with the SAME protocol (step 3 run on the node over its ssh: its own
+flock'd lock, staging folder, `.owner` nonce, `mv -T`, lease, reconcile; one nonce for both sides), so every ownership guarantee above
+holds for the node's copy as it does for the share; the farm then places the one job (`any`: a lab machine or the node, whichever has
+room first; `local`: the node only). A node that cannot be used (its ssh or config fails, no home_root, not MODE local, offline) is
+said and the run goes on with `--where nfs`; with `--where local` that is exit 2 (no verdict). `--where nfs` is the old behaviour
+(the lab machines only; the node is not looked at).
 
 A failed farm build fails this command (exit 1) with the last 60 lines of the job's build.log on stderr.
 
@@ -220,6 +234,19 @@ def make_pack(root, dest, zstd):
     return len(files), dest.stat().st_size
 
 
+class Side:
+    """One copy of the farm folder that holds this run's folder: the container's NFS share (`on` = "") or the node's own copy (`on` = " on NODE",
+    reached over the node's own ssh). Each side gets the same creation protocol (lock, stage, OWNER nonce, mv -T, lease, reconcile) and the
+    same checked removal; `dir` is where the files are on that side, the job always sees them at the NFS path."""
+
+    def __init__(self, rem, runs, name, on=""):
+        self.rem, self.runs, self.on = rem, runs, on
+        self.dir = f"{runs}/{name}"
+        self.lock = f"{runs}/.{name}.lock"     # the creation's flock, and its record: line 1 = nonce (or `closed`), then `made`
+        self.staging = f"{runs}/.{name}.stage"   # made, given OWNER, then renamed to self.dir in one step
+        self.creating = self.created = False
+
+
 class Build:
     def __init__(self, a, rem, root):
         self.a, self.rem, self.root = a, rem, Path(root)
@@ -231,11 +258,15 @@ class Build:
         self.key = ff.tagged_key(self.prefix, 1, self.tag)
         self.rev = self.git_rev()
         self.name = f"{RUN_PREFIX}{self.rev[:12]}-{self.token}"
-        self.dir = f"{self.runs}/{self.name}"
-        self.lock = f"{self.runs}/.{self.name}.lock"     # the creation's flock, and its record: line 1 = nonce (or `closed`), then `made`
-        self.staging = f"{self.runs}/.{self.name}.stage"   # made, given OWNER, then renamed to self.dir in one step
-        self.creating = self.created = self.submitting = False
+        self.nfs = Side(rem, self.runs, self.name)      # the container's share: every farm command runs in its run folder
+        self.node = None                                # the node's Side (setup_node()), None: `nfs` only
+        self.where = a.where                            # what the submit says; `any` becomes `nfs` when the node cannot be used
+        self.dir, self.lock, self.staging = self.nfs.dir, self.nfs.lock, self.nfs.staging    # the job's view of its folder (the farm's records' cwd)
+        self.submitting = False
         self.job = None
+
+    def sides(self):
+        return [self.nfs] + ([self.node] if self.node else [])
 
     def git_rev(self):
         r = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.root, capture_output=True, text=True)
@@ -248,72 +279,107 @@ class Build:
         """functest_farm's probe_farm: retried, and only a confirmed outage inside the window with --local-in-window builds here."""
         ff.probe_farm(self.rem, say, bool(os.environ.get("PC_FARM_BUILD_FAST")), self.a.local_in_window)
 
+    def node_online(self):
+        """Whether `farm nodes` (which lists only the online machines) lists the node as a local-copy machine. -> (online, why not)."""
+        rc, out, err = self.rem.farm(os.path.dirname(self.runs), "nodes", timeout=60)
+        if rc != 0:
+            return False, f"`farm nodes` gave exit {rc}: {(err or out).strip()[:120]}"
+        for line in out.splitlines():
+            f = line.split()
+            if f and f[0] == self.a.node_name:
+                return ("local" in f[1:]), f"`farm nodes` lists {self.a.node_name} without MODE local"
+        return False, f"{self.a.node_name} is offline (`farm nodes` does not list it)"
+
+    def setup_node(self):
+        """`any` and `local` also put the run folder in the node's own copy of the farm folder (functest_farm's probe_node: its home_root from
+        its own config, over its own ssh; no data_root needed). A node that cannot be used (its ssh or config fails, no home_root, offline):
+        `any` says so and goes on with `nfs`, `local` fails (exit 2)."""
+        if self.where == "nfs":
+            return
+        try:
+            node = ff.probe_node(self.a, ff.Remote(shlex.split(self.a.ssh), self.a.node_host, self.rem.sig, None), need_data=False)
+            online, why = self.node_online()
+            if not online:
+                raise ff.NodeError(why)
+        except ff.NodeError as e:
+            if self.where == "local":
+                raise ff.FarmError(f"--where local: the node {self.a.node_name} cannot be used: {e}") from e
+            say(f"the node {self.a.node_name} is not used for this run ({e}); going on with --where nfs (the lab machines)")
+            self.where = "nfs"
+            return
+        self.node = Side(node.rem, node.runs_dir, self.name, f" on {node.name}")
+        say(f"the node {node.name} takes the job from its own copy ({node.runs_dir}); the run folder goes to both copies; --where {self.where}")
+
     def expire_stale(self):
         """Delete .pcb- creation locks and staging folders older than 12 h (no job ever runs in them), and pcb- folders older than 12 h
-        that no farm job uses (a run killed with SIGKILL leaves one). Which run folders are in use is ff.FarmView's verdict over the
-        whole `farm ls -a` list plus `farm status` of each folder's recorded job id (its `job` file): a folder whose job may have fallen
-        past the list's cap is kept and said ("cannot tell"), never swept; a farm error keeps them all."""
-        rc, out, err = self.rem.text(f"cd {ff.q(self.runs)} 2>/dev/null || exit 0; for d in {RUN_PREFIX}* .{RUN_PREFIX}*; do [ -e \"$d\" ] && "
-                                     f"[ -n \"$(find \"$d\" -maxdepth 0 -mmin +{STALE_MIN})\" ] || continue; "
-                                     f"o=$(stat -c %Y -- \"$d/{OWNER}\" 2>/dev/null); j=$(head -c 64 -- \"$d/{JOB_FILE}\" 2>/dev/null | tr -cd 0-9a-z); "
-                                     f"s=$(head -n1 -- \"$d/status\" 2>/dev/null | cut -d' ' -f1 | tr -cd a-z); "
-                                     f"echo \"$d ${{o:--}} ${{j:--}} ${{s:--}}\"; done; true", timeout=60)
-        found = [f for f in (l.split() for l in (out.splitlines() if rc == 0 else [])) if len(f) == 4]
-        for n in (f[0] for f in found if AUX_RE.match(f[0])):
-            self.sweep(f"{self.runs}/{n}", "stale creation leftover")
-        runs = [f for f in found if RUN_RE.match(f[0])]
+        that no farm job uses (a run killed with SIGKILL leaves one), in the container's share and in the node's copy. Which run folders are
+        in use is ff.FarmView's verdict over the whole `farm ls -a` list plus `farm status` of each folder's recorded job id (its `job` file),
+        asked of the farm once for both sides by the path the job sees (the NFS path: a node folder's job has the same cwd): a folder whose
+        job may have fallen past the list's cap is kept and said ("cannot tell"), never swept; a farm error keeps them all."""
+        runs = []
+        for side in self.sides():
+            rc, out, err = side.rem.text(f"cd {ff.q(side.runs)} 2>/dev/null || exit 0; for d in {RUN_PREFIX}* .{RUN_PREFIX}*; do [ -e \"$d\" ] && "
+                                         f"[ -n \"$(find \"$d\" -maxdepth 0 -mmin +{STALE_MIN})\" ] || continue; "
+                                         f"o=$(stat -c %Y -- \"$d/{OWNER}\" 2>/dev/null); j=$(head -c 64 -- \"$d/{JOB_FILE}\" 2>/dev/null | tr -cd 0-9a-z); "
+                                         f"s=$(head -n1 -- \"$d/status\" 2>/dev/null | cut -d' ' -f1 | tr -cd a-z); "
+                                         f"echo \"$d ${{o:--}} ${{j:--}} ${{s:--}}\"; done; true", timeout=60)
+            found = [f for f in (l.split() for l in (out.splitlines() if rc == 0 else [])) if len(f) == 4]
+            for n in (f[0] for f in found if AUX_RE.match(f[0])):
+                self.sweep(side, f"{side.runs}/{n}", "stale creation leftover")
+            runs += [(side, *f) for f in found if RUN_RE.match(f[0])]
         if not runs:
             return
         try:
-            view = self.rem.view(self.runs, [j for _, _, j, _ in runs if j != "-"])
+            view = self.rem.view(self.runs, [j for _, _, _, j, _ in runs if j != "-"])
         except ff.FarmError as e:
             say(f"cannot read the farm's jobs ({e}): {len(runs)} stale run folder(s) kept")
             return
-        for n, owner, job, word in runs:
-            d = f"{self.runs}/{n}"
-            v = view.verdict(d, created=float(owner) if owner.isdigit() else None, ids=[] if job == "-" else [job],
+        for side, n, owner, job, word in runs:
+            d = f"{side.runs}/{n}"
+            v = view.verdict(f"{self.runs}/{n}", created=float(owner) if owner.isdigit() else None, ids=[] if job == "-" else [job],
                              ended=word in ("ok", "fail"), ids_complete=True)   # one keyed submit per folder: its job id is its only job
             if v == "free":
-                self.sweep(d, "stale run folder")
+                self.sweep(side, d, "stale run folder")
             elif v == "unknown":
-                say(f"stale run folder {d} kept: cannot tell whether a farm job still uses it (its job is past the `farm ls` cap)")
+                say(f"stale run folder {d}{side.on} kept: cannot tell whether a farm job still uses it (its job is past the `farm ls` cap)")
 
-    def sweep(self, path, what):
+    def sweep(self, side, path, what):
         """expire_stale()'s removal: "deleted" only when rm succeeded and the path is gone, else the failure is said (the sweep is best
         effort: a later run tries again)."""
-        rc, out, err = self.rem.text(f"rm -rf -- {ff.q(path)} && test ! -e {ff.q(path)} && test ! -L {ff.q(path)}", timeout=300)
+        rc, out, err = side.rem.text(f"rm -rf -- {ff.q(path)} && test ! -e {ff.q(path)} && test ! -L {ff.q(path)}", timeout=300)
         if rc == 0:
-            say(f"deleted a {what} {path}")
+            say(f"deleted a {what} {path}{side.on}")
         else:
-            say(f"cannot delete a {what} {path} (exit {rc}: {err.strip()[:120]}): kept, a later run tries again")
+            say(f"cannot delete a {what} {path}{side.on} (exit {rc}: {err.strip()[:120]}): kept, a later run tries again")
 
-    def stage(self, pack, jobsh):
+    def stage(self, side, pack, jobsh):
         # the intent first: a lost or cancelled reply may still have made the folder, so cleanup() reconciles it. Ownership exists before the
         # folder is visible: under the run's lock the command records the nonce, makes the staging folder (records `made`), writes OWNER =
         # the nonce into it and renames it to the run folder in one step (mv -T: rename(2)). A lock that is not empty (reconcile()'s `closed`,
-        # or a name collision) or a stage or folder of that name already there refuses the creation before anything is made.
-        self.creating = True
-        lk, sg, d = (ff.q(os.path.basename(x)) for x in (self.lock, self.staging, self.dir))
-        rc, out, err = self.rem.text(f"mkdir -p -- {ff.q(self.runs)} && cd -- {ff.q(self.runs)} && exec 9>>{lk} && flock -w 30 9"
+        # or a name collision) or a stage or folder of that name already there refuses the creation before anything is made. The same
+        # command on each side (the share, then the node's copy over its own ssh), each with its own lock.
+        side.creating = True
+        lk, sg, d = (ff.q(os.path.basename(x)) for x in (side.lock, side.staging, side.dir))
+        rc, out, err = side.rem.text(f"mkdir -p -- {ff.q(side.runs)} && cd -- {ff.q(side.runs)} && exec 9>>{lk} && flock -w 30 9"
                                      f" && [ ! -s {lk} ] && [ ! -e {sg} ] && [ ! -e {d} ] && echo {self.nonce} >&9 && mkdir -- {sg} && echo made >&9"
                                      f" && printf '%s\\n' {self.nonce} > {sg}/{OWNER} && mv -T -- {sg} {d} && cd -- {d}"
                                      f" && [ \"$(cat -- {OWNER})\" = {self.nonce} ] && pwd -P", timeout=60)
-        if rc != 0 or out.strip() != self.dir:
-            raise ff.FarmError(f"cannot create the run folder {self.dir} (exit {rc}): {(err or out).strip()[:200]}")
-        self.created = True
+        if rc != 0 or out.strip() != side.dir:
+            raise ff.FarmError(f"cannot create the run folder {side.dir}{side.on} (exit {rc}): {(err or out).strip()[:200]}")
+        side.created = True
         lease = json.dumps({"host": os.uname().nodename, "pid": os.getpid(), "time": int(time.time()), "task": self.tag, "rev": self.rev})
         for name, src, data in ((".lease", None, lease), ("job.sh", jobsh, None), ("src.tar.zst", pack, None)):
             if data is not None:
-                cmd = f"cd -- {ff.q(self.dir)} && printf '%s\\n' {ff.q(data)} > {name}"
+                cmd = f"cd -- {ff.q(side.dir)} && printf '%s\\n' {ff.q(data)} > {name}"
             else:
-                cmd = f"cd -- {ff.q(self.dir)} && cat > {name}.part && mv -f {name}.part {name}"
-            rc, out, err = self.rem.text(cmd, stdin_path=src, timeout=900)
+                cmd = f"cd -- {ff.q(side.dir)} && cat > {name}.part && mv -f {name}.part {name}"
+            rc, out, err = side.rem.text(cmd, stdin_path=src, timeout=900)
             if rc != 0:
-                raise ff.FarmError(f"cannot upload {name} (exit {rc}): {(err or out).strip()[:200]}")
+                raise ff.FarmError(f"cannot upload {name}{side.on} (exit {rc}): {(err or out).strip()[:200]}")
 
     def submit(self):
         force = "1" if os.environ.get("PC_FARM_BUILD_FORCE_FAIL") == "1" else "0"
-        cmd = (f"run -d --key {ff.q(self.key)} -c {self.a.cpus} -m {self.a.mem} -t {self.a.time} --where nfs --no-venv -n mml-pcb"
+        cmd = (f"run -d --key {ff.q(self.key)} -c {self.a.cpus} -m {self.a.mem} -t {self.a.time} --where {self.where} --no-venv -n mml-pcb"
                f" bash job.sh {ff.q(self.a.repo_root)} {force} {self.a.cpus}")
         self.submitting = True
         for k in range(4):
@@ -335,11 +401,12 @@ class Build:
         return self.job
 
     def record_job(self):
-        """The job id into the run folder's JOB_FILE, so a later run's expire_stale() can ask the farm about this folder by id (a folder
-        without one is kept while the farm cannot tell). Best effort: a failure is said, never fatal."""
-        rc, out, err = self.rem.text(f"cd -- {ff.q(self.dir)} && printf '%s\\n' {ff.q(self.job)} > {JOB_FILE}", timeout=60)
-        if rc != 0:
-            say(f"cannot record the job id in {self.dir}/{JOB_FILE} (exit {rc}: {(err or out).strip()[:120]}): a later sweep may keep the folder")
+        """The job id into the run folder's JOB_FILE on each side, so a later run's expire_stale() can ask the farm about this folder by id (a
+        folder without one is kept while the farm cannot tell). Best effort: a failure is said, never fatal."""
+        for side in self.sides():
+            rc, out, err = side.rem.text(f"cd -- {ff.q(side.dir)} && printf '%s\\n' {ff.q(self.job)} > {JOB_FILE}", timeout=60)
+            if rc != 0:
+                say(f"cannot record the job id in {side.dir}/{JOB_FILE}{side.on} (exit {rc}: {(err or out).strip()[:120]}): a later sweep may keep the folder")
 
     def status(self):
         rc, out, err = self.rem.farm(self.dir, f"status --json {ff.q(self.job)}", timeout=60)
@@ -350,6 +417,21 @@ class Build:
         except ValueError as e:
             raise ff.FarmError(f"`farm status --json` gave unparsable output: {e}") from e
         return rec[0] if isinstance(rec, list) and rec else rec
+
+    def side_of(self, rec):
+        """The Side whose copy the job used, from the farm's record (`node`): the node's copy when it ran on the node, the share otherwise;
+        None when the record names no machine (it never reached one: nothing was written anywhere). A record naming the node when this run
+        did not stage its copy, or a machine that is not a name, is a farm error: the results are never read from a side the job did not use."""
+        node = rec.get("node")
+        if node is None or node == "":
+            return None
+        if not isinstance(node, str):
+            raise ff.FarmError(f"the farm's record of job {self.job} names an unknown machine ({node!r})")
+        if node == self.a.node_name:
+            if not self.node:
+                raise ff.FarmError(f"the farm's record says job {self.job} ran on {node}, whose copy this run did not stage")
+            return self.node
+        return self.nfs
 
     def wait_started(self, deadline_at):
         """--local-in-window: functest_farm's wait_queued on this job (PC_FARM_BUILD_TEST_FORCE_FULL / _TEST_CLOCK, TEST ONLY). Past the deadline
@@ -375,34 +457,43 @@ class Build:
                 raise ff.FarmError(f"`farm wait` failed {errors} times in a row (last exit {rc})")
             time.sleep(0 if os.environ.get("PC_FARM_BUILD_FAST") else 5)
 
-    def read(self, name, timeout=60):
-        rc, out, err = self.rem.text(f"cat -- {ff.q(self.dir + '/' + name)}", timeout=timeout)
+    def read(self, side, name, timeout=60):
+        rc, out, err = side.rem.text(f"cat -- {ff.q(side.dir + '/' + name)}", timeout=timeout)
         return out if rc == 0 else ""
 
     def judge(self):
-        """-> (status fields, record) of a job that ended OK; BuildFailed with the build log's tail otherwise."""
+        """-> (status fields, record, side) of a job that ended OK, read from the side the farm's record says it ran on; BuildFailed with the
+        build log's tail otherwise."""
         rec = self.status()
-        rc, out, err = self.rem.text(f"cd -- {ff.q(self.dir)} && {{ head -n1 -- status; echo; echo {GCC_SEP}; head -n1 -- gcc; }} 2>/dev/null; true",
-                                     timeout=60)
-        status, _, gcc = (out if rc == 0 else "").partition(GCC_SEP)
+        side = self.side_of(rec)
+        if side is None and rec.get("state") == "done":
+            raise ff.FarmError(f"the farm's record of job {self.job} says done but names no machine: its results cannot be found")
+        out = ""
+        if side is not None:
+            say(f"job {self.job} ran on {rec.get('node')}: its results are read from {side.dir}{side.on or ' (the share)'}")
+            rc, out, err = side.rem.text(f"cd -- {ff.q(side.dir)} && {{ head -n1 -- status; echo; echo {GCC_SEP}; head -n1 -- gcc; }} 2>/dev/null; true",
+                                         timeout=60)
+            out = out if rc == 0 else ""
+        status, _, gcc = out.partition(GCC_SEP)
         st = status.split()
         gcc_line(gcc.strip(), rec.get("node"))
         if rec.get("state") != "done" or rec.get("exit") not in (0, None) or not st or st[0] != "ok":
-            tail = "\n".join(self.read("build.log", timeout=120).splitlines()[-LOG_TAIL:])
+            tail = "\n".join(self.read(side, "build.log", timeout=120).splitlines()[-LOG_TAIL:]) if side else "(the job reached no machine: no build.log)"
             print(f"--- farm job {self.job} ({rec.get('node') or '?'}): state {rec.get('state')}, exit {rec.get('exit')}, "
                   f"reason {rec.get('reason')!r}; last {LOG_TAIL} lines of build.log:\n{tail}\n---", file=sys.stderr, flush=True)
             why = " ".join(st[1:]) if st and st[0] == "fail" else f"job {rec.get('state')}, exit {rec.get('exit')}"
             raise BuildFailed(f"{self.rev[:12]}: job {self.job} on {rec.get('node') or '?'}: {why}")
-        return st, rec
+        return st, rec, side
 
-    def fetch(self, zstd):
-        """out.tar.zst -> build/pc-farm/, its sha256 checked, unpacked into the tree (build/pc/pc_*, build/pc-san/pc_*, both syms.ld)."""
+    def fetch(self, side, zstd):
+        """out.tar.zst and out.sha256 from `side` (the one judge() found the job ran on) -> build/pc-farm/, its sha256 checked, unpacked into the
+        tree (build/pc/pc_*, build/pc-san/pc_*, both syms.ld)."""
         work = self.root / WORK
         dest = work / "out.tar.zst"
-        want = self.read("out.sha256").split()
-        rc, blob, err = self.rem.run(f"cat -- {ff.q(self.dir + '/out.tar.zst')}", timeout=900)
+        want = self.read(side, "out.sha256").split()
+        rc, blob, err = side.rem.run(f"cat -- {ff.q(side.dir + '/out.tar.zst')}", timeout=900)
         if rc != 0 or not want:
-            raise ff.FarmError(f"cannot fetch the programs (exit {rc}): {err.strip()[:200]}")
+            raise ff.FarmError(f"cannot fetch the programs{side.on} (exit {rc}): {err.strip()[:200]}")
         if hashlib.sha256(blob).hexdigest() != want[0]:
             raise ff.FarmError("the fetched programs' sha256 does not match the job's (a broken transfer)")
         dest.write_bytes(blob)
@@ -415,9 +506,13 @@ class Build:
         return len(blob)
 
     def cleanup(self):
-        """Every exit path: cancel this run's own job (by its key), delete the run folder and its lock (remove_created(): both removals
-        checked), or reconcile() a creation whose reply was lost. -> problems (empty: all clean)."""
-        self.rem.cancellable = False
+        """Every exit path: cancel this run's own job (by its key), then on each side (the share, the node's copy) delete the run folder and its
+        lock (remove_created(): both removals checked, the removal said) or reconcile() a creation whose reply was lost. A job not confirmed
+        cancelled keeps both folders (it may still use one). -> problems (empty: all clean)."""
+        remotes = [s.rem for s in self.sides()]
+        was = [r.cancellable for r in remotes]
+        for r in remotes:                   # after a signal the shared flag stays set: neither client may abort the cleanup
+            r.cancellable = False
         problems = []
         try:
             if self.submitting:
@@ -431,50 +526,55 @@ class Build:
                         problems.append("jobs still active: " + " ".join(r["id"] for r in left))
                 except ff.FarmError as e:
                     problems.append(f"cannot list or cancel this run's job: {e}")
-            if self.created:
-                if problems:
-                    problems.append(f"run folder kept: {self.dir}")
-                else:
-                    problems += self.remove_created()
-            elif self.creating:
-                problems += self.reconcile()
+            busy = bool(problems)
+            for side in self.sides():
+                if side.created:
+                    if busy:
+                        problems.append(f"run folder kept: {side.dir}{side.on}")
+                    else:
+                        problems += self.remove_created(side)
+                elif side.creating:
+                    problems += self.reconcile(side)
         finally:
-            self.rem.cancellable = True
+            for r, c in zip(remotes, was):
+                r.cancellable = c
         return problems
 
-    def remove_created(self):
-        """cleanup() of a run folder this run made: delete it, then its lock; each removal counts only when its rm succeeded and the path
-        is gone afterwards (a lock that will not go is a cleanup problem like the folder). -> problems."""
-        d, lk = ff.q(self.dir), ff.q(self.lock)
+    def remove_created(self, side):
+        """cleanup() of a run folder this run made on `side`: delete it, then its lock; each removal counts only when its rm succeeded and the
+        path is gone afterwards (a lock that will not go is a cleanup problem like the folder); a clean removal is said. -> problems."""
+        d, lk = ff.q(side.dir), ff.q(side.lock)
         gone = "{ [ ! -e %s ] && [ ! -L %s ]; }"
         script = (f"if rm -rf -- {d} && {gone % (d, d)}; then r=removed; else r=stuck; fi\n"
                   f"if rm -f -- {lk} && {gone % (lk, lk)}; then l=removed; else l=stuck; fi\n"
                   f"echo \"dir=$r lock=$l\"\n")
-        rc, out, err = self.rem.text(script, timeout=300)
+        rc, out, err = side.rem.text(script, timeout=300)
         m = re.fullmatch(r"dir=(removed|stuck) lock=(removed|stuck)", out.strip())
         if rc != 0 or not m:
-            return [f"run folder {self.dir} and its lock not confirmed removed (exit {rc}: {(err or out).strip()[:120]})"]
+            return [f"run folder {side.dir}{side.on} and its lock not confirmed removed (exit {rc}: {(err or out).strip()[:120]})"]
         problems = []
         if m.group(1) == "stuck":
-            problems.append(f"run folder {self.dir} still exists after rm -rf")
+            problems.append(f"run folder {side.dir}{side.on} still exists after rm -rf")
         if m.group(2) == "stuck":
-            problems.append(f"lock {self.lock} still exists after rm -f")
+            problems.append(f"lock {side.lock}{side.on} still exists after rm -f")
+        if not problems:
+            say(f"deleted the run folder {side.dir} and its lock{side.on or ' (the share)'}")
         return problems
 
     LOCK_WAIT = 120                     # reconcile(): how long a still-running creation command may hold the lock (tests lower it)
 
-    def reconcile(self):
-        """The creation's reply was lost or cancelled (its command may still run there): settle it, then reconcile every path it may have
-        made. Under the run's lock (waiting LOCK_WAIT s for a creation still running) it reads the record: a lock without the nonce gets
+    def reconcile(self, side):
+        """The creation's reply on `side` was lost or cancelled (its command may still run there): settle it, then reconcile every path it may
+        have made. Under the run's lock (waiting LOCK_WAIT s for a creation still running) it reads the record: a lock without the nonce gets
         `closed`, so a creation that starts later refuses; the staging folder is deleted when the record says this run made it (`made`), is
         an unresolved ownership when the record has the nonce but not `made` (cut off between the mkdir and recording it), and is foreign
         otherwise; the run folder is deleted only when its OWNER holds this run's nonce. Removed and foreign paths are said; a creation that
         still holds the lock, an unresolved ownership or a path that would not go is a cleanup problem (kept; expire_stale() of a later run
         deletes the leftovers after STALE_MIN minutes). The lock goes once the nonce's creation is settled and nothing is left; a lock whose
         rm fails or that is still there afterwards is a cleanup problem too. -> problems."""
-        lk, sg, d = (ff.q(os.path.basename(x)) for x in (self.lock, self.staging, self.dir))
-        n = self.nonce
-        script = (f"mkdir -p -- {ff.q(self.runs)} && cd -- {ff.q(self.runs)} || exit 3\n"
+        lk, sg, d = (ff.q(os.path.basename(x)) for x in (side.lock, side.staging, side.dir))
+        n, on = self.nonce, side.on
+        script = (f"mkdir -p -- {ff.q(side.runs)} && cd -- {ff.q(side.runs)} || exit 3\n"
                   f"exec 9>>{lk} || exit 3\n"
                   f"flock -w {self.LOCK_WAIT} 9 || {{ echo busy; exit 0; }}\n"
                   f"first=$(head -n 1 -- {lk}); made=\n"
@@ -490,33 +590,33 @@ class Build:
                   f"l=kept; if [ \"$first\" = {n} ] && [ \"$s\" != unresolved ] && [ \"$s\" != stuck ] && [ \"$r\" != stuck ]; then\n"
                   f"  if rm -f -- {lk} && [ ! -e {lk} ] && [ ! -L {lk} ]; then l=removed; else l=stuck; fi; fi\n"
                   f"echo \"stage=$s dir=$r lock=$l\"\n")
-        rc, out, err = self.rem.text(script, timeout=self.LOCK_WAIT + 300)
+        rc, out, err = side.rem.text(script, timeout=self.LOCK_WAIT + 300)
         what = out.strip()
         if rc == 0 and what == "busy":
-            return [f"run folder {self.dir}: ownership unresolved: its creation command still held {self.lock} after {self.LOCK_WAIT} s "
+            return [f"run folder {side.dir}{on}: ownership unresolved: its creation command still held {side.lock} after {self.LOCK_WAIT} s "
                     f"(whatever it makes is kept; expire_stale() deletes it after {STALE_MIN} min)"]
         m = re.fullmatch(r"stage=(absent|removed|stuck|unresolved|foreign) dir=(absent|removed|stuck|foreign) lock=(kept|removed|stuck)", what)
         if rc != 0 or not m:
-            return [f"run folder {self.dir} not reconciled after a lost mkdir reply (exit {rc}: {(err or what).strip()[:120]})"]
+            return [f"run folder {side.dir}{on} not reconciled after a lost mkdir reply (exit {rc}: {(err or what).strip()[:120]})"]
         st, dr, lock = m.groups()
         problems = []
         if st == "removed":
-            say(f"the mkdir reply was lost, but the staging folder was made: deleted {self.staging}")
+            say(f"the mkdir reply was lost, but the staging folder was made: deleted {side.staging}{on}")
         elif st == "foreign":
-            say(f"staging folder {self.staging} kept: this run's lock does not record making it (not made by this run)")
+            say(f"staging folder {side.staging}{on} kept: this run's lock does not record making it (not made by this run)")
         elif st == "unresolved":
-            problems.append(f"staging folder {self.staging} kept: ownership unresolved (the creation was cut off between its mkdir and "
+            problems.append(f"staging folder {side.staging}{on} kept: ownership unresolved (the creation was cut off between its mkdir and "
                             f"recording it; expire_stale() deletes it after {STALE_MIN} min)")
         elif st == "stuck":
-            problems.append(f"staging folder {self.staging} still exists after rm -rf")
+            problems.append(f"staging folder {side.staging}{on} still exists after rm -rf")
         if dr == "removed":
-            say(f"the mkdir reply was lost, but the run folder was made: deleted {self.dir}")
+            say(f"the mkdir reply was lost, but the run folder was made: deleted {side.dir}{on}")
         elif dr == "foreign":
-            say(f"run folder {self.dir} kept: it does not hold this run's {OWNER} (not made by this run)")
+            say(f"run folder {side.dir}{on} kept: it does not hold this run's {OWNER} (not made by this run)")
         elif dr == "stuck":
-            problems.append(f"run folder {self.dir} still exists after rm -rf")
+            problems.append(f"run folder {side.dir}{on} still exists after rm -rf")
         if lock == "stuck":
-            problems.append(f"lock {self.lock} still exists after rm -f")
+            problems.append(f"lock {side.lock}{on} still exists after rm -f")
         return problems
 
     def run(self, zstd):
@@ -525,19 +625,21 @@ class Build:
         work.mkdir(parents=True, exist_ok=True)
         try:
             self.check_reachable()
+            self.setup_node()
             pack, jobsh = work / "src.tar.zst", work / "job.sh"
             nfiles, nbytes = make_pack(self.root, pack, zstd)
             jobsh.write_text(job_script())
-            say(f"{self.rev[:12]}: packed {nfiles} files ({nbytes / 1e6:.1f} MB); uploading to {self.dir}")
+            say(f"{self.rev[:12]}: packed {nfiles} files ({nbytes / 1e6:.1f} MB); uploading to {self.dir}" + (f" and {self.node.dir}{self.node.on}" if self.node else ""))
             self.expire_stale()
-            self.stage(pack, jobsh)
+            for side in self.sides():
+                self.stage(side, pack, jobsh)
             pack.unlink()
-            say(f"job {self.submit()} submitted (key {self.key}, -c {self.a.cpus} -m {self.a.mem} -t {self.a.time}); waiting")
+            say(f"job {self.submit()} submitted (key {self.key}, -c {self.a.cpus} -m {self.a.mem} -t {self.a.time} --where {self.where}); waiting")
             if self.a.local_in_window:
                 self.wait_started(deadline_at)
             self.wait(deadline_at)
-            st, rec = self.judge()
-            fetched = self.fetch(zstd)
+            st, rec, side = self.judge()
+            fetched = self.fetch(side, zstd)
             nprog, wall, peak = st[1], st[2], int(st[3]) // (1 << 20)
             say(f"build/pc {st[4]}, build/pc-san {st[5]} (wall,user,sys s on the farm)")
             return f"PASS ({self.rev[:12]}: job {self.job} on {rec.get('node') or '?'}, {nprog} programs, build {wall} s wall, peak {peak} MB, fetched {fetched / 1e6:.1f} MB)"
@@ -561,6 +663,12 @@ def main(argv=None, root=ROOT):
     ap.add_argument("--ssh", default=os.environ.get("FARM_SSH", "ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30"))
     ap.add_argument("--runs-dir", default=ff.RUNS_DIR, help="the farm folder that holds the run folders (default %(default)s)")
     ap.add_argument("--repo-root", default=str(root), help="PC_REPO_ROOT of the programs: the tree they run in (default this tree)")
+    ap.add_argument("--where", choices=ff.WHERE, default="any", help="which copy of the files the job may use, said in the submit: any = the lab machines "
+                    "and the node (the run folder goes to both copies; default), nfs = the lab machines only (the share), local = the node only")
+    ap.add_argument("--node-host", default=ff.NODE_HOST, help="user@host of the farm node, reached from this machine (default $FARM_NODE_HOST or %(default)s)")
+    ap.add_argument("--node-name", default=ff.NODE_NAME, help="the node's id in the farm (default %(default)s)")
+    ap.add_argument("--node-config", default=ff.NODE_CONFIG, help="the node's own config on the node, for its home_root (default %(default)s)")
+    ap.add_argument("--node-runs-dir", default=None, help="the run folders' parent in the node's copy (default: home_root + the --runs-dir path below /farm/home)")
     ap.add_argument("--cpus", type=int, default=16, help="-c of the job and ninja's -j (1..16, default 16)")
     ap.add_argument("--mem", default="4G", help="-m of the job (default 4G: measured peak 2.3 GB with -c 16, x1.5)")
     ap.add_argument("--time", default="45m", help="-t of the job (default 45m)")
@@ -572,6 +680,10 @@ def main(argv=None, root=ROOT):
     ff.check_farm_wait(ap, a, "PC_FARM_BUILD")
     if not 1 <= a.cpus <= 16 or not ff.SIZE_RE.match(a.mem) or not re.fullmatch(r"[1-9][0-9]*[smh]?", a.time) or not os.path.isabs(a.repo_root):
         print("pc_farm_build: error: --cpus 1..16, --mem like 6G, --time like 45m and an absolute --repo-root", file=sys.stderr)
+        return 2
+    nr = a.node_runs_dir
+    if not ff.HOST_RE.match(a.node_host) or (nr is not None and (not ff.PATH_RE.match(nr) or ".." in nr or nr.endswith("/") or "//" in nr)):
+        print("pc_farm_build: error: --node-host like user@host and --node-runs-dir an absolute path of plain names", file=sys.stderr)
         return 2
     zstd = find_zstd()
     if not zstd:

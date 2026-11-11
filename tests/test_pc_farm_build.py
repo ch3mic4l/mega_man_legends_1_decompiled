@@ -36,6 +36,7 @@ pfb = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pfb)
 
 INSIDE, OUTSIDE = "2026-11-02T05:30", "2026-11-02T06:30"
+NODE_HOST = "chris@fakenode"
 ZSTD = pfb.find_zstd()
 needs_zstd = pytest.mark.skipif(ZSTD is None, reason="no zstd")
 
@@ -59,6 +60,13 @@ class FakeFarm:
         self.ls_all_cap = None          # None: uncapped
         self.gcc = "13.3.0"             # what job.sh's `gcc -dumpfullversion` leaves in the run folder (None: no gcc file)
         self.job_files = []             # the run folder's job file at each `farm wait` (record_job() ran before it)
+        self.node_runs = None           # the node's copy of the runs folder (the fixture sets it)
+        self.node_online = True         # `farm nodes` lists chris-box (MODE local)
+        self.any_lands = "big-box"      # where a `--where any` job runs
+        self.force_node = None          # the machine every job's record names, whatever --where said (a farm that misplaces a job)
+        self.decoy = False              # job.sh's outputs are also planted, with other programs, on the side the job did NOT use
+        self.node_staged = []           # at each `farm run`: whether the node's copy of the run folder existed
+        self.decoys = 0                 # how many decoys were planted
 
     def record(self, jid):
         return self.jobs[jid]
@@ -74,8 +82,11 @@ class FakeFarm:
             else:
                 jid = f"job{len(self.jobs) + 1:04d}"
                 job = argv[argv.index("bash"):]           # bash job.sh REPO_ROOT FORCE JOBS
-                self.jobs[jid] = {"id": jid, "key": key, "cwd": cwd, "state": "queued", "exit": None, "node": "big-box", "reason": None,
-                                  "argv": job, "polls": 0, "submitted": time.time()}
+                where = argv[argv.index("--where") + 1]
+                node = self.force_node or {"local": "chris-box", "nfs": "big-box"}.get(where, self.any_lands)
+                self.node_staged.append(bool(self.node_runs) and (self.node_runs / Path(cwd).name).is_dir())
+                self.jobs[jid] = {"id": jid, "key": key, "cwd": cwd, "state": "queued", "exit": None, "node": node, "reason": None,
+                                  "argv": job, "polls": 0, "submitted": time.time(), "where": where}
                 self.run_job(cwd, job[3] == "1")
             if self.lose_run_reply:
                 self.lose_run_reply -= 1
@@ -104,6 +115,12 @@ class FakeFarm:
             if "--active" in argv:
                 recs = [r for r in recs if r["state"] in ("queued", "running")]
             return 0, json.dumps(recs).encode(), ""
+        if cmd == "nodes":
+            lines = ["NODE            CPU                AVX2  DATA  MODE   USERS      ORDER        FREE CPU   FREE MEM   RUNNING",
+                     "big-box         Ryzen 9 7950X3D    yes   ro    nfs    all        first        16/16      6.0G/6.0G  0 job(s)"]
+            if self.node_online:
+                lines.append("chris-box       AMD Ryzen 9 3900X  yes   ro    local  chris      first        22/22      58G/58G    0 job(s)")
+            return 0, ("\n".join(lines) + "\n").encode(), ""
         if cmd == "cancel":
             j = self.jobs[argv[-1]]
             j["state"] = "cancelled"
@@ -118,48 +135,83 @@ class FakeFarm:
         self.calls.append(["status", jid, "--json"])
         return ([r for r in self.listable() if r["id"] == jid] or [None])[0]
 
+    def side_dir(self, cwd, node):
+        """The run folder as it is on the machine's side: the node's copy for chris-box, the share for the lab machines."""
+        return self.node_runs / Path(cwd).name if node == "chris-box" else Path(cwd)
+
     def run_job(self, cwd, force_fail):
-        """What job.sh leaves in the run folder."""
-        d = Path(cwd)
+        """What job.sh leaves in the run folder, on the side of the machine the job ran on (nothing when that copy has no run folder: the
+        job fails). With `decoy`, other programs with a matching sha256 and an ok status are planted on the other side."""
         j = [j for j in self.jobs.values() if j["cwd"] == cwd][-1]
-        if self.gcc:
-            (d / "gcc").write_text(self.gcc + "\n")
-        if force_fail:
-            log = "".join(f"compile line {i}\n" for i in range(100)) + 'selftest.c:1: error: #error "PC_FARM_BUILD_FORCE_FAIL=1"\n== FAILED: ninja build/pc\n'
-            (d / "build.log").write_text(log)
-            (d / "status").write_text("fail ninja build/pc\n")
+        d = self.side_dir(cwd, j["node"])
+        if not d.is_dir():
             j["ok"] = False
             return
+        if self.decoy:
+            other = self.side_dir(cwd, "big-box" if j["node"] == "chris-box" else "chris-box")
+            if other.is_dir():
+                self.write_outputs(other, "DECOY", "== decoy log\n")
+                self.decoys += 1
+        self.write_job(d, j, force_fail)
+
+    def write_outputs(self, d, tag, log):
         buf = io.BytesIO()
         with tarfile.open(fileobj=buf, mode="w") as t:
             for name in ("build/pc/pc_selftest", "build/pc-san/pc_selftest"):
-                data = f"#!/bin/sh\necho {name}\n".encode()
+                data = f"#!/bin/sh\necho {name}{tag}\n".encode()
                 ti = tarfile.TarInfo(name)
                 ti.size, ti.mode = len(data), 0o755
                 t.addfile(ti, io.BytesIO(data))
         blob = subprocess.run([ZSTD, "-q", "-c"], input=buf.getvalue(), capture_output=True, check=True).stdout
         (d / "out.tar.zst").write_bytes(blob)
         (d / "out.sha256").write_text(f"{hashlib.sha256(blob).hexdigest()}  out.tar.zst\n")
-        (d / "build.log").write_text("== ok\n")
+        (d / "build.log").write_text(log)
         (d / "status").write_text("ok 2 300 3221225472 100,900,60 200,1900,90\n")
+
+    def write_job(self, d, j, force_fail):
+        tag = " on chris-box" if j["node"] == "chris-box" else ""
+        if self.gcc:
+            (d / "gcc").write_text(self.gcc + "\n")
+        if force_fail:
+            log = "".join(f"compile line {i}{tag}\n" for i in range(100)) + 'selftest.c:1: error: #error "PC_FARM_BUILD_FORCE_FAIL=1"\n== FAILED: ninja build/pc\n'
+            (d / "build.log").write_text(log)
+            (d / "status").write_text("fail ninja build/pc\n")
+            j["ok"] = False
+            return
+        self.write_outputs(d, tag, "== ok\n")
         j["ok"] = True
 
 
 class FakeRemote(ff.Remote):
-    """ff.Remote with `run` replaced: `cd DIR && farm ARGS` goes to the fake farm, the rest runs with bash here."""
+    """ff.Remote with `run` replaced: `cd DIR && farm ARGS` goes to the fake farm, the rest runs with bash here. `node`: the node's own ssh
+    (never a farm command; its own `node_down`, `node_mkdir` and `node_rewrites`)."""
 
-    def __init__(self, fake, sig=None):
+    def __init__(self, fake, sig=None, node=False):
         super().__init__([], "fake", sig, lambda m: None)
-        self.fake = fake
+        self.fake, self.node = fake, node
         self.cmds = []
 
     def run(self, cmd, stdin_path=None, timeout=120):
         self.cmds.append(cmd)
+        if self.node:
+            assert not re.match(r"^cd \S+ && (for j in .*)?farm ", cmd), f"a farm command over the node's ssh: {cmd}"
+            if self.fake.node_down:
+                return 255, b"", "ssh: connect to host 192.168.0.108 port 22: No route to host"
+            return self.bash(cmd, stdin_path, self.fake.node_mkdir, self.fake.node_rewrites, self.fake.node_runs)
         if cmd == "true" and self.fake.probes:
             return self.fake.probes.pop(0)
         if self.fake.unreachable:
             return 255, b"", "ssh: connect to host chris port 22: No route to host"
-        mk = self.fake.mkdir if cmd.startswith("mkdir -p -- ") and " && echo made >&9" in cmd else None   # the creation, not reconcile()
+        m = re.match(r"^cd (\S+) && for j in (.*?); do printf '%s ' \"\$j\"; farm status \"\$j\" --json \|\| exit; echo; done$", cmd)
+        if m:                           # functest_farm's statuses(): one ssh, `ID json` per id
+            return 0, "".join(f"{j} {json.dumps(self.fake.lookup(j))}\n" for j in shlex.split(m.group(2))).encode(), ""
+        m = re.match(r"^cd (\S+) && farm (.*)$", cmd)
+        if m:
+            return self.fake.farm(shlex.split(m.group(1))[0], shlex.split(m.group(2)))
+        return self.bash(cmd, stdin_path, self.fake.mkdir, self.fake.rewrites, self.fake.runs)
+
+    def bash(self, cmd, stdin_path, mkdir, rewrites, runs):
+        mk = mkdir if cmd.startswith("mkdir -p -- ") and " && echo made >&9" in cmd else None   # the creation, not reconcile()
         if mk == "cancel-first":
             raise ff.Cancelled()
         if mk == "cut":                 # Ctrl-C killed the creation's shell at fake.cut_at: what ran before it stays done
@@ -170,16 +222,10 @@ class FakeRemote(ff.Remote):
             self.fake.proc = subprocess.Popen(["bash", "-c", f"{cmd[:i]} && sleep {self.fake.sleep}{cmd[i:]}"], start_new_session=True,
                                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             end = time.monotonic() + 10
-            while not any(p.stat().st_size for p in self.fake.runs.glob(".pcb-*.lock")) and time.monotonic() < end:
+            while not any(p.stat().st_size for p in runs.glob(".pcb-*.lock")) and time.monotonic() < end:
                 time.sleep(0.02)
             raise ff.Cancelled()
-        m = re.match(r"^cd (\S+) && for j in (.*?); do printf '%s ' \"\$j\"; farm status \"\$j\" --json \|\| exit; echo; done$", cmd)
-        if m:                           # functest_farm's statuses(): one ssh, `ID json` per id
-            return 0, "".join(f"{j} {json.dumps(self.fake.lookup(j))}\n" for j in shlex.split(m.group(2))).encode(), ""
-        m = re.match(r"^cd (\S+) && farm (.*)$", cmd)
-        if m:
-            return self.fake.farm(shlex.split(m.group(1))[0], shlex.split(m.group(2)))
-        for pat, rep in self.fake.rewrites:
+        for pat, rep in rewrites:
             cmd = re.sub(pat, rep, cmd)
         stdin = open(stdin_path, "rb") if stdin_path else subprocess.DEVNULL
         try:
@@ -200,11 +246,22 @@ def env(tmp_path, monkeypatch):
     tree.mkdir()
     runs = (tmp_path / "runs").resolve()
     fake = FakeFarm(runs)
+    fake.node_runs = (tmp_path / "nodehome/chris/ftruns").resolve()
+    fake.node_down, fake.node_mkdir, fake.node_rewrites = False, None, []
+    node_cfg = tmp_path / "node.json"
     made = {}
 
     def remote(ssh, host, sig, log):
+        if host == NODE_HOST:
+            made["node"] = FakeRemote(fake, sig, node=True)
+            return made["node"]
         made["rem"] = FakeRemote(fake, sig)
         return made["rem"]
+
+    def node_ok(**cfg):
+        """The node's config: usable (home_root, no data_root needed) unless `cfg` overrides its keys (None drops one)."""
+        c = {"id": "chris-box", "home_mode": "local", "home_root": str((tmp_path / "nodehome").resolve()), **cfg}
+        node_cfg.write_text(json.dumps({k: v for k, v in c.items() if v is not None}))
 
     def pack(root, dest, zstd):
         dest.write_bytes(b"pack")
@@ -218,9 +275,10 @@ def env(tmp_path, monkeypatch):
         monkeypatch.delenv(v, raising=False)
 
     def main(*extra):
-        return pfb.main(["--runs-dir", str(runs), "--tag", "", "--repo-root", str(tree), *extra], root=tree)
+        return pfb.main(["--runs-dir", str(runs), "--tag", "", "--repo-root", str(tree), "--node-host", NODE_HOST, "--node-config", str(node_cfg),
+                         "--node-runs-dir", str(fake.node_runs), *extra], root=tree)
 
-    return {"tree": tree, "runs": runs, "fake": fake, "main": main, "made": made}
+    return {"tree": tree, "runs": runs, "fake": fake, "main": main, "made": made, "node_ok": node_ok, "node_runs": fake.node_runs}
 
 
 def run_dirs(env):
@@ -735,3 +793,188 @@ def test_a_window_that_closed_during_the_cleanup_builds_nothing_here(env, capsys
     assert "but the window closed before the local build (outside the local window" in cap.err and "no local build" in cap.err
     assert "pc-farm-build: no verdict (nothing was built here; retry the farm)" in cap.out
     assert env["fake"].jobs["job0001"]["state"] == "cancelled" and run_dirs(env) == []
+
+
+# --- the node chris-box (m7-farmnode1): its own copy of the farm folder, reached over its own ssh ---------------------------------------
+
+def node_dirs(env):
+    return sorted(p.name for p in env["node_runs"].iterdir()) if env["node_runs"].exists() else []
+
+
+def submits(env):
+    return [c for c in env["fake"].calls if c[0] == "run"]
+
+
+@needs_zstd
+@pytest.mark.parametrize("where", ["any", "local"])
+def test_a_build_that_lands_on_the_node_is_read_from_the_nodes_copy(env, capsys, where):
+    env["node_ok"]()
+    env["fake"].any_lands = "chris-box"
+    assert env["main"](*([] if where == "any" else ["--where", "local"])) == 0
+    cap = capsys.readouterr()
+    assert re.search(r"^pc-farm-build: PASS \(000000000000: job job0001 on chris-box, 2 programs", cap.out, re.M)
+    assert [s[s.index("--where") + 1] for s in submits(env)] == [where]
+    assert env["fake"].node_staged == [True]
+    assert (env["tree"] / "build/pc/pc_selftest").read_text() == "#!/bin/sh\necho build/pc/pc_selftest on chris-box\n"
+    assert run_dirs(env) == [] and node_dirs(env) == []
+    assert re.search(r"deleted the run folder \S+ and its lock on chris-box", cap.err)
+    assert re.search(r"deleted the run folder \S+ and its lock \(the share\)", cap.err)
+
+
+@needs_zstd
+def test_a_build_that_lands_on_nfs_with_the_node_staged_is_read_from_the_share(env, capsys):
+    env["node_ok"]()
+    assert env["main"]() == 0
+    cap = capsys.readouterr()
+    assert "job job0001 on big-box" in cap.out
+    assert [s[s.index("--where") + 1] for s in submits(env)] == ["any"]
+    assert env["fake"].node_staged == [True]                 # the node's copy was there too: the farm could have placed it on chris-box
+    assert (env["tree"] / "build/pc/pc_selftest").read_text() == "#!/bin/sh\necho build/pc/pc_selftest\n"
+    assert run_dirs(env) == [] and node_dirs(env) == []
+
+
+@needs_zstd
+@pytest.mark.parametrize("case", ["no config", "ssh down", "offline", "no home_root", "not local"])
+def test_a_node_that_cannot_be_used_goes_on_with_nfs(env, capsys, case):
+    if case != "no config":
+        env["node_ok"](**({"home_root": None} if case == "no home_root" else {"home_mode": "nfs"} if case == "not local" else {}))
+    env["fake"].node_down = case == "ssh down"
+    env["fake"].node_online = case != "offline"
+    env["fake"].any_lands = "chris-box"                      # would land there if the submit said any
+    assert env["main"]() == 0
+    cap = capsys.readouterr()
+    assert "job job0001 on big-box" in cap.out
+    assert "the node chris-box is not used for this run" in cap.err and "going on with --where nfs" in cap.err
+    assert [s[s.index("--where") + 1] for s in submits(env)] == ["nfs"]
+    assert not env["node_runs"].exists()                     # nothing was staged on the node
+    assert run_dirs(env) == []
+
+
+@needs_zstd
+@pytest.mark.parametrize("case", ["ssh down", "offline", "no config"])
+def test_where_local_with_the_node_unusable_is_exit_2(env, capsys, case):
+    if case != "no config":
+        env["node_ok"]()
+    env["fake"].node_down = case == "ssh down"
+    env["fake"].node_online = case != "offline"
+    assert env["main"]("--where", "local") == 2
+    cap = capsys.readouterr()
+    assert "pc-farm-build: no verdict" in cap.out and "--where local: the node chris-box cannot be used" in cap.err
+    assert submits(env) == [] and run_dirs(env) == [] and not env["node_runs"].exists()
+
+
+@needs_zstd
+def test_a_failed_build_on_the_node_shows_the_nodes_log_and_cleans_both_sides(env, capsys, monkeypatch):
+    env["node_ok"]()
+    env["fake"].any_lands = "chris-box"
+    monkeypatch.setenv("PC_FARM_BUILD_FORCE_FAIL", "1")
+    assert env["main"]() == 1
+    cap = capsys.readouterr()
+    assert "pc-farm-build: FAIL (000000000000: job job0001 on chris-box: ninja build/pc)" in cap.out
+    assert "compile line 99 on chris-box" in cap.err                # the log of the side the job ran on
+    assert run_dirs(env) == [] and node_dirs(env) == []
+
+
+@needs_zstd
+@pytest.mark.parametrize("lands", ["chris-box", "big-box"])
+def test_ctrl_c_cancels_the_job_and_cleans_both_sides(env, capsys, lands):
+    env["node_ok"]()
+    env["fake"].any_lands = lands
+    env["fake"].cancel_on_wait = True
+    assert env["main"]() == 130
+    cap = capsys.readouterr()
+    assert env["fake"].jobs["job0001"]["state"] == "cancelled"
+    assert run_dirs(env) == [] and node_dirs(env) == []
+    assert re.search(r"deleted the run folder \S+ and its lock on chris-box", cap.err)
+
+
+@needs_zstd
+@pytest.mark.parametrize("lands", ["chris-box", "big-box"])
+def test_the_results_are_never_read_from_the_side_the_job_did_not_use(env, capsys, lands):
+    env["node_ok"]()
+    env["fake"].any_lands = lands
+    env["fake"].decoy = True                                 # a valid out.tar.zst (other programs) on the other side
+    assert env["main"]() == 0
+    cap = capsys.readouterr()
+    assert env["fake"].decoys == 1                           # the other side really held valid programs
+    want = " on chris-box" if lands == "chris-box" else ""
+    assert (env["tree"] / "build/pc/pc_selftest").read_text() == f"#!/bin/sh\necho build/pc/pc_selftest{want}\n"
+    assert f"job job0001 on {lands}" in cap.out
+    assert run_dirs(env) == [] and node_dirs(env) == []
+
+
+@needs_zstd
+def test_a_record_naming_the_node_when_its_copy_was_not_staged_is_a_farm_error(env, capsys):
+    env["fake"].force_node = "chris-box"                     # the farm says the job ran on the node, but this run used --where nfs
+    assert env["main"]("--where", "nfs") == 2
+    cap = capsys.readouterr()
+    assert "whose copy this run did not stage" in cap.err and "pc-farm-build: no verdict" in cap.out
+    assert not (env["tree"] / "build/pc/pc_selftest").exists()
+    assert run_dirs(env) == [] and not env["node_runs"].exists()
+
+
+@needs_zstd
+def test_the_stale_sweep_covers_the_nodes_copy(env, capsys):
+    env["node_ok"]()
+    nr = env["node_runs"]
+    nr.mkdir(parents=True)
+    old = time.time() - 13 * 3600
+    stale = nr / "pcb-0123456789ab-0123456789abcdef"
+    stale.mkdir()
+    (stale / "status").write_text("ok 2 300 1 1,1,1 1,1,1\n")
+    lock = nr / ".pcb-0123456789ab-fedcba9876543210.lock"
+    lock.write_text("")
+    young = nr / "pcb-0123456789ab-1111111111111111"
+    young.mkdir()
+    for p in (stale, lock):
+        os.utime(p, (old, old))
+    assert env["main"]() == 0
+    cap = capsys.readouterr()
+    assert f"deleted a stale run folder {stale} on chris-box" in cap.err
+    assert f"deleted a stale creation leftover {lock} on chris-box" in cap.err
+    assert node_dirs(env) == [young.name]                    # under 12 h: kept
+
+
+@needs_zstd
+def test_a_lost_mkdir_reply_on_the_node_is_reconciled_on_the_node(env, capsys):
+    env["node_ok"]()
+    env["fake"].node_mkdir = "lost"
+    assert env["main"]() == 2
+    cap = capsys.readouterr()
+    assert re.search(r"the mkdir reply was lost, but the run folder was made: deleted \S+ on chris-box", cap.err)
+    assert submits(env) == [] and run_dirs(env) == [] and node_dirs(env) == []
+
+
+@needs_zstd
+def test_ctrl_c_during_the_nodes_mkdir_cleans_both_sides(env, capsys):
+    env["node_ok"]()
+    env["fake"].node_mkdir = "cancel"
+    assert env["main"]() == 130
+    assert submits(env) == [] and run_dirs(env) == [] and node_dirs(env) == []
+
+
+@needs_zstd
+def test_a_node_folder_that_will_not_go_is_a_cleanup_error(env, capsys):
+    env["node_ok"]()
+    env["fake"].any_lands = "chris-box"
+    env["fake"].node_rewrites = [(r"if rm -rf -- (\S+) &&", r"if true &&")]
+    assert env["main"]() == 2
+    cap = capsys.readouterr()
+    assert re.search(r"run folder \S+ on chris-box still exists after rm -rf", cap.err)
+    assert "pc-farm-build: PASS" not in cap.out
+    assert run_dirs(env) == []                               # the share's side is still cleaned
+    assert len(node_dirs(env)) == 1                          # kept, never reported deleted
+
+
+@needs_zstd
+def test_the_job_id_is_recorded_on_both_sides(env, capsys, monkeypatch):
+    env["node_ok"]()
+    seen = []
+    real = pfb.Build.wait
+
+    def wait(self, deadline_at):
+        seen.append([(Path(s.dir) / pfb.JOB_FILE).read_text() for s in self.sides()])
+        return real(self, deadline_at)
+    monkeypatch.setattr(pfb.Build, "wait", wait)
+    assert env["main"]() == 0
+    assert seen == [["job0001\n", "job0001\n"]]
