@@ -14,6 +14,7 @@ import shlex
 import shutil
 import stat
 import subprocess
+import tarfile
 import time
 import sys
 from pathlib import Path
@@ -336,6 +337,66 @@ def _both(env, rel, text_tree, text_tool):
     for base, text in ((env.tree, text_tree), (env.tool, text_tool)):
         (base / rel).parent.mkdir(parents=True, exist_ok=True)
         (base / rel).write_text(text)
+
+
+def use_absolute_externs(env):
+    script = env.pkg / "compile.sh"
+    script.write_text(script.read_text().replace('cc1 "$INPUT"',
+                      '.venv/bin/python tools/extern_absolute.py --symbol D_test -- cc1 "$INPUT"'))
+    return "tools/extern_absolute.py"
+
+
+def test_absolute_extern_wrapper_is_in_the_manifest_when_used(env):
+    rel = "tools/extern_absolute.py"
+    script = env.pkg / "compile.sh"
+    assert rel not in pf.toolchain_manifest(env.tree, script.read_bytes())
+    use_absolute_externs(env)
+    assert rel in pf.toolchain_manifest(env.tree, script.read_bytes())
+
+
+def test_toolchain_upload_archive_ships_the_absolute_extern_wrapper(tmp_path):
+    tree = tmp_path / "slot tree"
+    shipped = ("bin/gcc-test/cc1", "include/common.h", "tools/maspsx/maspsx.py",
+               "tools/decomp-permuter/permuter.py", "tools/extern_absolute.py")
+    excluded = ("extract/game.bin", "tools/maspsx/.git/config",
+                "tools/maspsx/__pycache__/cached.pyc")
+    for rel in shipped + excluded:
+        path = tree / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(rel + "\n")
+    archive = tmp_path / "toolchain.tar"
+    with archive.open("wb") as out:
+        subprocess.run(["bash", str(ROOT / "tools/permute_farm_toolchain.sh"), str(tree)],
+                       stdout=out, check=True, cwd=tmp_path)
+    with tarfile.open(archive) as uploaded:
+        files = {m.name: uploaded.extractfile(m).read() for m in uploaded if m.isfile()}
+    assert files == {rel: (rel + "\n").encode() for rel in shipped}
+
+
+def test_absolute_extern_wrapper_missing_or_changed_is_refused(env, capsys):
+    rel = use_absolute_externs(env)
+    (env.tree / rel).write_text("wrapper\n")
+    assert env.run() == 2 and env.st()["jobs"] == []
+    assert rel in capsys.readouterr().err
+    (env.tool / rel).write_text("stale\n")
+    assert env.run() == 2 and env.st()["jobs"] == []
+    assert rel in capsys.readouterr().err
+    (env.tool / rel).write_text("wrapper\n")
+    assert env.run() == 0 and len(env.st()["jobs"]) == 1
+
+
+def test_absolute_extern_wrapper_is_shipped_to_a_new_node_version(env):
+    rel = use_absolute_externs(env)
+    _both(env, rel, "wrapper\n", "wrapper\n")
+    env.cfg(node_all=True, scores=[0])
+    assert env.run(*env.node_args()) == 0
+    (first,) = node_versions(env)
+    assert (first / rel).read_text() == "wrapper\n"
+    _both(env, rel, "updated wrapper\n", "updated wrapper\n")
+    assert env.run(*env.node_args()) == 0 and tool_copies(env) == 2
+    (second,) = [v for v in node_versions(env) if v != first]
+    assert (second / rel).read_text() == "updated wrapper\n"
+    assert (first / rel).read_text() == "wrapper\n"
 
 
 @pytest.mark.parametrize("rel", ["tools/maspsx/maspsx/__init__.py", "tools/decomp-permuter/src/main.py", "tools/decomp-permuter/perm_pycparser/ast.py", "tools/maspsx/aspsx/assemble.py"])

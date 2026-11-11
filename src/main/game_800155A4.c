@@ -240,7 +240,7 @@ void func_80063C30(void);
 void func_80019C20(void);
 void func_80019D18(void);
 void Camera_translate(s16 *v);
-void func_8002F420(s32 id, s16 *v);
+void Pool_free_or_shift(s32 pools, s16 *offset);
 void func_8003B140(void);
 void func_80063F28(s32 arg0);
 void func_8002EE90(s32 a, s32 b);
@@ -290,9 +290,9 @@ void Game_play_state(GameRec *rec) {
                     D_800A39F8 += vec[2];
                     Camera_translate(vec);
                     func_8002EE90(0x200, 0x80);
-                    func_8002F420(0x1FE, vec);
+                    Pool_free_or_shift(0x1FE, vec);
                 } else {
-                    func_8002F420(0x1FE, NULL);
+                    Pool_free_or_shift(0x1FE, NULL);
                 }
                 rec->b51 = spawn->b17;
                 rec->b52 = rec->b53;

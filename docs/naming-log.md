@@ -6360,3 +6360,44 @@ does not show.
 | `func_801090AC` | `ovl/st05/text_801060D4.c` | kept | none (`record`, `sub`, `turn_step`) | none |
 | `func_80101218` | `ovl/st11/text.c` | rewritten (4 lines), names the st06 twin | `d` -> `ground`, `st` -> `state`, `v` -> `target`; `y` new | none |
 | `func_80111330` | `ovl/st14/text_8010CB98.c` | the st03 twin's (lane3 387c45973) | `h` -> `ground_height`; `y`, `t`, `d`, `lim`, `pad` dropped | none |
+## m7-cgen1b r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_80039A60` | `main/game_80037534.c` | 3 lines | none | field `CameraWork.follow_state` (+5) |
+
+## m7-regperm1 r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `Pool_free_or_shift` (was `func_8002F420`) | `main/game_8002D004.c` | shortened to 4 lines | parameters `id` to `pools`, `v` to `offset`; pointers `rec02` .. `rec100` | the function |
+
+## m7-q34type1 r1
+
+| function | unit | comment | locals | new names |
+| --- | --- | --- | --- | --- |
+| `func_8003B5B4` (`Stage_choice_setup` proposed) | `main/game_8003B5B4.c` | shortened to 4 lines | `sel` to `state`, `ans` to `answer`; the two `stage_byte` pointers (the inner one shadowed the outer) to `units5_byte` / `units6_byte` | none (proposed only: `config/symbols.us.main.txt` is changed on farmhits) |
+
+## m7-q34type1 r2
+- `GameWork` (new type, `include/scene.h`): Game_work's typed view with `f28`..`f3C`, `stage` (+0x50, the `Game_stage` name) and `f66` / `f67`.
+- `func_8003B5B4`: the locals `units5_byte`, `units6_byte` and `record_offset` are gone (fields and the IDX record index `i` replace them).
+
+## m7-sma1 r1
+
+The six F552 copies (st03 `func_80108EC0`, st04 `func_80103498`, st05 `func_8010E73C`, st06 `func_8010A684`, st08 `func_80103ED0`,
+st12 `func_80102E44`) and st0a `func_8010BECC` went MATCHING. Naming pass: the F552 copies' 3-line comment names their 12 MATCHING
+siblings; three locals renamed (the box test is `|pos - home| < size / 2`, so f14 / f16 are the box's full width and depth, and the
+`StgSubBox` comment in the six files now says so instead of "half-sizes"). `func_8010BECC`'s comment and locals were already readable.
+**Not renamed**: like their 12 siblings, the F552 copies are the idle choice of an enemy whose kind the code does not show, and
+`func_8010BECC` is the set-up of a stage object of unknown kind.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| F552 ×6 (above) | st03 `text_801048E0`, st04 `text`, st05 `text_8010C8A0`, st06 `text_80107B94`, st08 `text_80102498`, st12 `text_801018E8` | kept (3 lines: names st0a `func_80105D54`); `StgSubBox` comment: width / depth | `wait` → `pause_row`, `hx` → `box_w`, `hz` → `box_d` | none |
+| `func_8010BECC` | st0a `text_80108794` | kept (4 lines) | none (`blk`, `slot`, `i`, `shade`, `base_shade`, `bright`) | none |
+## m7-rul111a r1
+
+The st0a (0x80108334) and st17 (0x80101A14) `Stg_rowtab_create` copies now match under Carry Q1 (user 2026-11-11).
+The existing function name describes their row-table allocation and initialization. Keep their existing long comments, parameter names,
+and readable counters; rename local `row_ptr` to `row_entries` in both family copies to identify the group of eight 16-byte entries.
+The owner byte remains `f01`: this function only copies it and does not establish its wider meaning. No global or member rename is justified.

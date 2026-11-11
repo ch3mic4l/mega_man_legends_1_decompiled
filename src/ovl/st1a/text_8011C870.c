@@ -3020,12 +3020,14 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801226E4);
 
 extern s16 D_80133160[5];
 
-#ifdef NON_MATCHING
 /* Starts a 16-tick fade and, at height -30 or above, emits three or five
  * direction effects toward the player. Later calls count down and free the
  * actor at zero; the countdown also supplies the packed color channels.
  * The stage object kind is unknown. */
 void func_80122A24(StgRec *rec) {
+    /* Unused frame slot: the original's frame leaves sp+0x10..0x27 untouched, and the same-file sibling func_80122268 (frame 0x40,
+     * nothing read, written or address-taken at sp+0x10..0x37) covers it at the same offsets (11-07 rule). */
+    s32 unused[4];
     s32 heading;
     s32 effect_count;
     s32 effect_index;
@@ -3056,11 +3058,8 @@ void func_80122A24(StgRec *rec) {
         rec->state--;
         if (rec->state == 0) func_800318D8((u8 *)rec);
     }
-    rec->fB4 = (rec->state * 8) | ((rec->state << 11) | 0x02000000) | (rec->state << 19);
+    rec->fB4 = 0x02000000 | (rec->state << 3) | (rec->state << 11) | (rec->state << 19);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122A24);
-#endif
 
 /* Calls func_800341BC(&pos, fB2 / 2, 0, 0xA000, f01, the address 0xC4 in the record, flags, 0,
  * 0x80) with flags 0x040A0060 when D_800C1B6B is 2 or more, else 0x040A0040, then clears fC4. */
