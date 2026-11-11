@@ -330,7 +330,8 @@ static int parse_save_car(const char *text, int out[2]) {
             return -1;
         }
         out[k] = (int)v;
-        p = end + 1;
+        p = end;
+        p++;                                 /* past the ',' (the option string) */
     }
     return 0;
 }
