@@ -1118,6 +1118,9 @@ void func_801151E8(StgRec *obj) {
  * route links/flags and calls the direction, movement and cleanup helpers. */
 #ifdef NON_MATCHING
 void func_80115430(StgRec *rec) {
+    /* Unused frame slot sp+0x10..0x1F, shared at the same offsets with the same-file siblings func_801143D8 and func_801144D4
+     * (11-07 rule): their original frames are also 0x30 with s0 at 0x20, and nothing touches sp+0x10..0x1F. */
+    s32 unused[2];
     St05WalkSub *route = (St05WalkSub *)((u8 *)rec + 0x308); /* PS1-layout */
     St05WalkRow *row;
     s32 dx, dz;
@@ -1215,6 +1218,9 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80115430);
  * retreats, then expires the pause through the same route flags and helpers. */
 #ifdef NON_MATCHING
 void func_801157E4(StgRec *rec) {
+    /* Unused frame slot sp+0x10..0x1F, shared at the same offsets with the same-file siblings func_801143D8 and func_801144D4
+     * (11-07 rule): their original frames are also 0x30 with s0 at 0x20, and nothing touches sp+0x10..0x1F. */
+    s32 unused[2];
     St05WalkSub *route = (St05WalkSub *)((u8 *)rec + 0x308); /* PS1-layout */
     St05WalkRow *row;
     s32 dx, dz;
