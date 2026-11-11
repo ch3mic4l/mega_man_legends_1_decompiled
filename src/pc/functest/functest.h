@@ -871,7 +871,6 @@ void functest_st0e_Stg_obj_init_child(void);
 
 
 
-void functest_st1a_func_8010EB74(void);
 
 void functest_st1a_func_8010FB10(void);
 
