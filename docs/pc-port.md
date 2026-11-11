@@ -2703,6 +2703,8 @@ game CPU time as m7-cdlag1/cdlag2/cdlag4 measured it on Redux (`-interpreter`, o
 model ticks of 3,763.2 cycles): `PC_HOOK(cpu_threads)` after `func_80012C80` in the main loop, 0.7 ticks a pass (the quiet-pass thread time),
 `PC_HOOK(cpu_copy_byte)` in `func_8001BB4C`'s three byte-copy loops, 17.9 cycles a byte, and (cdlag4) `PC_HOOK(cpu_clear_word)` in `func_800177CC`'s word
 clear, 7 cycles a word, and (m7-inphase2) at `PC_HOOK(cpu_threads)` 684 cycles for each GTE RTPT run since the previous pass (`pc_gte_rtpt_count`,
+below), and (m7-inphase4) in `func_8001BB4C`'s ring loop `PC_HOOK(cpu_sector_copy)` after each whole sector `func_800176DC` copies (3,725
+cycles) and `PC_HOOK(cpu_vab_body)` after each sector of a sound bank's body sent to the SPU (6,638 cycles; "Main Gate's pass 5088, closed"
 below); the same switch hides the drive's Seek bit (`pc_cd_set_seek_bit(0)`,
 `src/pc/cd/cd_drive.h`: Read from a read's first response, as Redux shows it, cdlag2's variant). The hooks are PC-only (`PC_HOOK`; the three functions are
 `INCLUDE_ASM` on the PS1 side). Measured off against on (same cards and presses; Redux references as named; "cdlag3" is the switch with the first two charges,
@@ -2863,8 +2865,8 @@ scratch build (reverted) with Redux's 149.978-tick vblank under the switch, noth
   `rand_calls` included (inphase1, without the RTPT charge: 8312).
 - **Main Gate's pass 5088** (A2, `Game_work` +0x1D8..+0x1DE): a CD copy a pass apart, partly. On the PC `func_8001BB4C` (the CD loader's
   byte copy) writes +0x1D8..+0x1DF at the end of pass 5088; on Redux +0x1DA..+0x1DE already hold their values at the top of 5088 and +0x1D8
-  follows by 5089. The vblank period does not move it (scratch: still 5088 only). Not attributed further (a Redux trace of the copy's sector
-  deliveries in 5086-5088 is next; S, an hour with the existing probe).
+  follows by 5089. The vblank period does not move it (scratch: still 5088 only). **Closed by m7-inphase4** (the ring loop's per-sector CPU
+  time; "Main Gate's pass 5088, closed" below).
 
 **Strict cross-check at step 1** (`jev_play.py replay --compare` against a new Redux run of cdlag2's 1,227-press script at step 1, 4100-6482, every
 pass observed): every field but `cd` is the same at all 2,382 passes 4100-6481 (the tool leaves `cd` out: the two counters differ by design); the
@@ -2922,6 +2924,39 @@ until enabled, so the function tests, `pc_cdtest` and `pc_gtetest` are unchanged
 | `config/pc_play_death.press` | hp 0 at 2190, GAME OVER (gmode 9) at 2440 | hp 0 at 2340, no GAME OVER by pass 5000 (no second hit at hp 0) |
 | `config/pc_play_savepoint*.press` (`cd:N+K` moments) | three saves, `savesum_check` 3 ok | on the documented card (made with `off`): all presses go down, 3 saves ok, the same end state (`rand_calls` 5,826 against 5,827); the card's generator (`pc_play_citygate.press --save-at pass:26560`) needs `--cd-timing off` |
 
+**Main Gate's pass 5088, closed** (m7-inphase4 r1). A Redux trace of Main Gate's card over 5030-5100 (`-interpreter`, Exec breakpoints on
+`CdControlB`, the ring callback, `func_8001BB4C`'s entry and the slot release at its `next:` label, `Cd_supervise` and the loop's wake, each with
+`PCSX.getCPUCycles()`) against the PC's (gdb on `pc_game`, the drive model's clock) gives the cause. Redux takes the sound slot's record header
+(ring slot 9, type 5: `D_800C1CC8[4].id`/`.w4`, +0x1DA..+0x1DF) in pass 5087 and the bank's head (`SsVabOpenHeadSticky`, `.v` at +0x1D8) in
+5088; the PC took both in 5088. The PC ran one sector behind from the stream's start at 5044: Redux enters `func_8001BB4C` 3.3 ticks after the
+loop's wake and its ring loop spends real time on each sector (the copy of a whole sector by `func_800176DC` is 3,725 cycles, a sector of a
+bank's body sent to the SPU 6,638), so a sector that the drive delivers while the loop works is taken in the same pass; on the PC the loop cost
+nothing, and the sector that arrived 2-3 ticks after the loop's entry waited a pass. Redux's per-sector costs (cycles, the loop's turn
+included): sector copy 3,725 (41 of 55 turns; 14 at 3,784), bank body 6,638 (82 of 110; 26 at 6,697), a
+`LoadImage` block about 969, record headers 300-900, the bank's head open about 16,689; a ring interrupt inside the loop adds 1,900-4,000.
+
+The fix charges the two that dominate, at `PC_HOOK` sites in the FUNCTIONAL `func_8001BB4C`'s ring loop, behind the CPU-time model
+(`PC_CPU_SECTOR_COPY_DECICYCLES` 37250 and `PC_CPU_VAB_BODY_DECICYCLES` 66380 in `src/pc/runtime/cpu_time.h`; `pc_cpu_time_charge` advances
+whole ticks, so a sector that arrives during the charge is in the ring when the loop looks again, as on the PS1). PS1 code is unchanged
+(`make check`). Over 5030-5100 the passes whose consumed ring slots differ from Redux's fall from 46 of 65 to 5 of 65: 5069/5070 and
+5078/5079 are one-sector early catches on the PC that re-converge a pass later (the PC's sectors still come 1-3 ticks earlier against the
+loop's entry: its `ReadN` is issued at the wake, Redux's 3.6 ticks later, plus the vblank period's drift), and 5100 is the window's edge;
+no state field shows them. The other costs (headers, `LoadImage`, the head open) are not charged: no compared field needs them.
+
+Every earlier row re-checked with the fix (the default `cpu`; "before" is m7-inphase3's final run of the same inputs):
+
+| item | before (inphase3 / cdflip1) | with the fix |
+|---|---|---|
+| A2 `Game_work` 1-5300 (ahead1's four cards against Redux) | Cardon, Lake equal; Main Gate 5088; Clozer from 5067 (finish 11, the vblank period) | Cardon, Lake equal; **Main Gate equal at all 5,300 passes**; Clozer from 5067 (unchanged) |
+| CD finishes 1-25, cdlag2's script (step 1 to 12000) | 1-23 equal; 24 in 6136 | the same: the state log is byte-identical (12,002 lines) |
+| strict cross-check, every pass 4100-6481, all fields but `cd` | SAME to 6481; `cd` at 6137 and 6481 | the same: SAME to 6481 (the tool's first difference is 6482, the end pass, Redux's state there empty, as before); the PC's log byte-identical to inphase3's, off's too |
+| P9 tree-actual route 4990-6880 (consumed mask every pass, 58 edges) | 57 of 58; 1,869 of 1,870 passes (6502) | the same (the per-pass file is byte-identical) |
+| A4 every state line from 5300 | Cardon 802/802, Lake 974/974, Clozer 662/662 outside `rand_calls` (from 5354) | the same |
+| 84 stage moments (28 stage cards, 10,000 passes each) | 80 at 0, 3 at -1, 1 at +2 | 27 cards' state logs byte-identical; stage 29's differs at one pass: its finish 14 at 6989, Redux's pass (was 6990); every other field equal at all 10,000 passes |
+| `make pc-frame` | 13 of 13 match, 0 acknowledged | 13 of 13 match, 0 acknowledged |
+| `make pc-ramhash` | PASS 6 of 6 | PASS 6 of 6 |
+| `--cd-timing off`: `frame_run.py` with the five acknowledgements before m7-cdflip1; Main Gate's A2 watch | 8 match, 5 acknowledged | 8 match, 5 acknowledged; Main Gate's watch byte-identical before and after (the hooks charge only under the model) |
+
 **Acknowledged deviations of the default** (until a real-console measurement exists):
 - **The vblank period**: 150 ticks against Redux's 149.978 (564,398 cycles) and psx-spx's 150.43 (59.826 Hz); the three disagree, and the user kept 150.
   Its edges: Clozer's CD finish 11 one pass early (PC 5065 against 5066, `Game_work` from 5067; "Clozer's finish 11" above), Clozer's
@@ -2931,8 +2966,8 @@ until enabled, so the function tests, `pc_cdtest` and `pc_gtetest` are unchanged
   whose "only ONE of these bits can be set at a time" gives Seek during a read's implicit seek. The drive model keeps psx-spx's bit
   (`pc_cd_set_seek_bit`, `docs/pc-cd.md`); `--cd-timing off` shows it. So the 2026-10-07 "kept on purpose" ruling of "Same-moment frames" now
   holds only for `--cd-timing off`, and the psx-spx-first rule has one more acknowledged Redux-side choice, the user's.
-- Not deviations of the default, but open edges with it on: the tree route's input edge at 6502 (chain phase) and Main Gate's pass 5088 (a CD
-  copy a pass apart): "The last edges with the switch on" above.
+- Not a deviation of the default, but the open edge with it on: the tree route's input edge at 6502 (chain phase): "The last edges with the
+  switch on" above. Main Gate's pass 5088 was the other one until m7-inphase4 closed it ("Main Gate's pass 5088, closed").
 
 Tests: `tests/test_redux_ramhash.py` (the Lua hash against Python, the log, the runner with Redux mocked, output confinement, the
 determinism failure, the line mode: the lines log, `--no-lines`, run-to-run line differences; hard-linked outputs, the all-or-nothing writer under write/fsync/rename failures,
