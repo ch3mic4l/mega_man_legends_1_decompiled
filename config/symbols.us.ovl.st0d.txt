@@ -7,3 +7,4 @@ Stg_entry_setup = 0x801001EC; // type:func
 Stg_near_actor_init = 0x80105408; // type:func
 Stg_near_actor_step = 0x801055C8; // type:func
 Stg_row_table_alloc = 0x801085AC; // type:func
+Stg_step_scene_animation = 0x8010390C; // type:func
