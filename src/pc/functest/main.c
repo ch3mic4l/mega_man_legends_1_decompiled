@@ -35,7 +35,6 @@ void functest_shl_09_func_800D947C(void);
 void functest_shl_09_func_800D8F50(void);
 void functest_st17_func_80102A44(void);
 void functest_st17_func_801069BC(void);
-void functest_st0b_Stg_rowtab_create(void);
 void functest_st1d_func_80111C1C(void);
 void functest_st17_func_80102974(void);
 void functest_st17_func_801068EC(void);
@@ -1030,7 +1029,6 @@ static const struct {
     {"st17_func_8010130C", functest_st17_func_8010130C},
     {"st17_func_80102D3C", functest_st17_func_80102D3C},
     {"st17_func_801050C8", functest_st17_func_801050C8},
-    {"st0b_Stg_rowtab_create", functest_st0b_Stg_rowtab_create},
     {"st1d_func_80111C1C", functest_st1d_func_80111C1C},
     {"st17_func_80102974", functest_st17_func_80102974},
     {"st17_func_801068EC", functest_st17_func_801068EC},
