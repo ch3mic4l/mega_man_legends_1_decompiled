@@ -215,6 +215,16 @@ def test_farm_script_builds_only_game_and_one_runner():
     assert '--cd-timing' in rf.script(a, '--cue')
 
 
+def test_local_build_caps_nested_builds_even_with_larger_inherited_limit(monkeypatch):
+    calls = []
+    monkeypatch.setenv('PC_JOBS', '16')
+    monkeypatch.setattr(rc.subprocess, 'run', lambda cmd, **kw: calls.append((cmd, kw)))
+    rc.build()
+    assert len(calls) == 2
+    assert all(cmd[:3] == ['nice', '-n', '19'] and kw['env']['PC_JOBS'] == '8' and kw['check'] for cmd, kw in calls)
+    assert calls[1][0][-2:] == ['-j8', 'build/pc/pc_game']
+
+
 @pytest.mark.parametrize('failed_upload, contradictory, expected', [(True, False, 2), (False, True, 2), (False, False, 0)])
 def test_farm_cleanup_on_failure_and_success(tmp_path, monkeypatch, failed_upload, contradictory, expected):
     doc = dict(version=1, milestones=[entry()])

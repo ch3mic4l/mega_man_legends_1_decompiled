@@ -272,8 +272,10 @@ def run_local(doc, a):
 
 
 def build():
-    subprocess.run([sys.executable, 'tools/pc/configure_pc.py'], cwd=ROOT, check=True)
-    subprocess.run(['nice', '-n', '19', 'ninja', '-f', 'build/pc/build.ninja', '-j8', 'build/pc/pc_game'], cwd=ROOT, check=True)
+    # The outer ninja limit does not cap nested SDL3/libchdr builds.
+    env = {**os.environ, 'PC_JOBS': '8'}
+    subprocess.run(['nice', '-n', '19', sys.executable, 'tools/pc/configure_pc.py'], cwd=ROOT, env=env, check=True)
+    subprocess.run(['nice', '-n', '19', 'ninja', '-f', 'build/pc/build.ninja', '-j8', 'build/pc/pc_game'], cwd=ROOT, env=env, check=True)
 
 
 def main(argv=None):
