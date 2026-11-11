@@ -300,9 +300,27 @@ class PipeService(threading.Thread):
             self.error = self.error or e
 
 
+CARD_BYTES = 131072                     # a raw memory card image (.mcd): 16 blocks of 8 KiB, the size pc_game's --card1 and Redux read
+
+
+def card_image(path):
+    """The bytes of the memory card image `path` (m7-gotitle1: `--card1`, the same card for both backends): a regular file of exactly
+    CARD_BYTES; anything else is a SetupError. The caller never writes the file."""
+    p = Path(path)
+    try:
+        if not p.is_file():
+            raise SetupError(f"--card1 {path}: not a file")
+        data = p.read_bytes()
+    except OSError as e:
+        raise SetupError(f"--card1 {path}: {e.strerror or e}") from e
+    if len(data) != CARD_BYTES:
+        raise SetupError(f"--card1 {path}: {len(data)} bytes, a memory card image has {CARD_BYTES}")
+    return data
+
+
 def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", decide=None, timeout=900.0, redux=REDUX,
               cue=None, elf=None, exe=None, window=False, wait_s=120, grace=5.0, log=None, watch=None, watch_every=6, watch_from=0, shots=(), wwatch=None, wwatch_from=0, wwatch_max=20000,
-              on_log=None, on_stop=None, join_s=40.0):
+              on_log=None, on_stop=None, join_s=40.0, card1=None):
     """One Redux run in `mode` ('replay' | 'record' | 'live'). `presses` = pressscript presses (pass: and cd: moments). `out` = a directory
     under build/ that receives probe.log and redux.log. `decide` is the player (live). Returns a Result; raises SetupError for a setup
     problem and RunFailed for a run that did not end by the probe (the probe's log text is kept in the exception and in `out`).
@@ -315,7 +333,10 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
 
     The terminating signals are held from the start of Redux's run to the return (and after it, by the caller's own guard): the join, the
     publication of probe.log / redux.log / `log` (on every path out, a refusal on a non-normal path is a stderr note and never replaces the
-    outcome in flight) and the removal of the scratch directory finish, then `smoke.Terminated` is raised."""
+    outcome in flight) and the removal of the scratch directory finish, then `smoke.Terminated` is raised.
+
+    `card1`: a memory card image (a raw 128 KiB .mcd, `card_image`) that Redux gets as card 1, as a copy in the scratch directory (the
+    file itself is never written); default a blank card."""
     if mode not in MODES:
         raise SetupError(f"mode {mode!r}")
     if mode == "live" and decide is None:
@@ -331,6 +352,7 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
                     ("boot script", BOOT), ("probe script", PROBE), ("write-watch module", WWATCH_LUA)):
         if not Path(p).is_file():
             raise SetupError(f"no {what}: {p}")
+    card1_bytes = card_image(card1) if card1 else None
     out = redux_otmap.under_build(out, "the output directory")
     final_log = redux_otmap.checked_destination(out / "probe.log", "the probe log")
     final_redux_log = redux_otmap.checked_destination(out / "redux.log", "the Redux log")
@@ -343,6 +365,8 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
         parent = redux_otmap.under_build(SCRATCH_PARENT, "the scratch directory")
         parent.mkdir(parents=True, exist_ok=True)
         work = Path(tempfile.mkdtemp(prefix="mml-jev-", dir=parent))
+        if card1_bytes is not None:
+            (work / "mc1.mcd").write_bytes(card1_bytes)
     except OSError as e:
         raise SetupError(f"{e.filename or out}: {e.strerror or e}") from e
     res = Result()
@@ -416,7 +440,11 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
                 env = dict(os.environ, MML_SMOKE_RESULT=str(result), MML_SMOKE_SYMS=str(smoke_syms), MML_SMOKE_NO_INPUT="1",
                            MML_SMOKE_LIVE_FRAMES=str(LIVE_FRAMES), MML_SMOKE_PROBE=str(PROBE), MML_JEV_LOG=str(probe_log),
                            MML_JEV_OUT=str(raw_dir), MML_JEV_SYMS=str(jev_syms), MML_JEV_MODE=mode, MML_JEV_END_PASS=str(end_pass),
-                           MML_JEV_FROM=str(from_pass), MML_JEV_STEP=str(step), MML_JEV_WAIT_S=str(wait_s))
+                           MML_JEV_FROM=str(from_pass), MML_JEV_STEP=str(step), MML_JEV_WAIT_S=str(wait_s),
+                           # m7-gotitle1: the probe ends the run, so the smoke's LIVE state must not fail when the play leaves the first
+                           # stage (a death, GAME OVER and the attract, a Continue into another stage); it keeps its heartbeat check
+                           # while the stage is up (redux/boot_smoke.lua). The PC backend has no such limit.
+                           MML_SMOKE_LIVE_ANY_WINDOW="1")
                 for k in ("MML_SMOKE_SHOTS", "MML_SMOKE_MENU_DWELL", "MML_JEV_PRESS", "MML_JEV_SYNTH", "MML_JEV_WATCH", "MML_JEV_WATCH_FROM", "MML_JEV_WWATCH", "MML_JEV_WWATCH_FROM", "MML_JEV_WWATCH_MAX", "MML_JEV_WWATCH_LIB", "MML_JEV_SHOTS", "MML_FRAME_PRESS"):
                     env.pop(k, None)
                 if presses:
