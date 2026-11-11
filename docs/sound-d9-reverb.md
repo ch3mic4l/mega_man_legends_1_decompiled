@@ -753,3 +753,77 @@ Scheduled by the orchestrator, not run by a lane. Input script: the `$P` presses
    a separate listening check. RMS per 100 ms window must be within 1 dB over the jingle and tail, and the
    long-term spectrum within 3 dB per third-octave band from 100 Hz to 10 kHz.
    **Those tolerances are ruled (user, 2026-11-10): they are S20's pass line.**
+
+
+### 234.3 R: bounded per-note dry diagnostic (m7-r4dry1-r1)
+
+The addendum limits the dry work to native **234.300–234.400 s R**, Redux
+**11.470–11.570 s R**, at the existing global anchor native 228.000 = Redux 5.170.
+Investigation stopped after the cause class was identified (03:13–03:17 PST, 2026-11-11,
+within 45 minutes). No independent local lag, phase or gain was fitted. No production
+native code changed; R4a remains **FAIL 122/167**, both spectra 21/21.
+
+Optional `--voices` / `--spu-voices` diagnostics record 24 × (envelope, interpolated raw,
+dry L, dry R) s32 little-endian per sample, plus KON/KOFF sample indices. The scratch native
+mixer and patch 0004 only observe the existing synthesis arithmetic. Voice dry sums exactly
+reconstruct both component channels in the chosen window. All 38 jingle key identities pair
+with zero missing/extra; native and Redux WAVs and component sidecars are byte-identical to
+the preceding R4a capture (hashes in the component section above). This links the new records
+to the existing failure rather than to a changed render.
+
+Five notes contribute to the right-channel dry output. All five have envelope **32767 on
+every one of the 4,410 samples on both sides** (maximum envelope difference 0). Neither trace
+has a KOFF since these current KONs through the end of the window. The previous KON on each
+physical voice is listed explicitly: prior reuse exists, but no note replacement occurs during
+this window. Identity includes start address, pitch, both ADSRs and L/R volumes, not just voice.
+All five use ADSR1=45055, ADSR2=24526, L volume=0; voice 3 uses R volume=2497, the others 1519.
+
+| Native/Redux voice | Start / pitch | Current KON N/R samples | Previous KON N/R samples | Raw correlation at global anchor | Dry R RMS N/R dBFS |
+|---|---|---|---|---:|---|
+| 3/3 | 286192 / 2048 | 10061998 / 235205 | before native tap / 159499 | +0.976136 | −25.190 / −25.190 |
+| 8/8 | 306240 / 4096 | 10188418 / 361607 | 10112713 / 285900 | +0.981909 | −28.554 / −28.556 |
+| 5/5 | 389936 / 6137 | 10264123 / 437288 | 10262653 / 435819 | −0.503969 | −32.681 / −32.695 |
+| 10/10 | 306240 / 6137 | 10264123 / 437288 | 10188418 / 361607 | +0.552576 | −29.462 / −29.467 |
+| 14/14 | 342256 / 6137 | 10264123 / 437288 | 10150198 / 323392 | −0.197771 | −33.145 / −33.163 |
+
+Individual dry RMS deltas are at most 0.018 dB; raw RMS deltas at most 0.02 dB. The
+**summed dry** R RMS is −21.570451 native versus −20.801952 Redux (−0.768499 dB).
+For dry samples before main gain, the mean-square identity is
+`E[(sum voices)^2] = sum E[voice^2] + 2 sum E[voice_i * voice_j]`:
+
+| Mean-square term (sample units squared) | Native | Redux |
+|---|---:|---:|
+| Sum of individual voice energies | 7063095.014739 | 7056814.609297 |
+| Intervoice cross term | 416098.301134 | 1870167.315646 |
+| Summed dry energy | 7479193.315873 | 8926981.924943 |
+| Dry/wet cross term | −4089676.733787 | 301393.540136 |
+
+The intervoice cross difference is **100.4%** of the summed-dry energy difference; the
+slightly larger native individual energy offsets 0.4%. This identifies **relative phase /
+interference at the fixed global alignment**, rather than an envelope, key-off or per-note
+gain deficit, as the dry cause class. The much more negative native dry/wet cross term also
+explains why separate dry/wet RMS values cannot predict the mixed-window delta (−1.36 dB).
+The wet-swap remains −1.08 dB; dry-swap −0.13 dB. This does not establish whether the phase
+origin is key timing, startup, interpolation or earlier decoder history, nor a native defect.
+No gain or scheduling correction is justified. Further wet input/history work belongs to
+**m7-r4wet1**; it should retain these fixed-anchor records and distinguish input phase from
+reverb state before proposing a DSP change.
+
+New ignored sidecar SHA-256:
+
+| File | SHA-256 |
+|---|---|
+| `build/pc/r4dry1/native.voices` | `cf00d00a5b4e2db662e43bd7b4f7ff59814b73bb331a9075dff139d8fc65d3ed` |
+| `build/pc/r4dry1/redux.voices` | `dbf113ad9554ed1dcc8ec8e283f6218d5d7859a789e984dec96741faaec3dfec` |
+
+Patched Redux expected/actual source trees both equal
+`748943608efd1de7a13b0c1568aa150bb5bfd867`. Build under the same cap as r4tap1
+(`ulimit -v 4194304; REDUX_NO_CGROUP=1 JOBS=8 nice -n 19 make redux`). After the current native
+build, prepared jingle state and `$P` press script above:
+
+```sh
+.venv/bin/python tools/pc/native_sound_probe.py --out build/pc/r4dry1/pc_game_probe --parts build/pc/r4dry1/native.parts --voices build/pc/r4dry1/native.voices --start 10010700 --end 10539900
+.venv/bin/python tools/pc/game_run.py --program build/pc/r4dry1/pc_game_probe --frames 7600 --timeout 1500 --log build/pc/r4dry1/native.log $P --trace-state -- --trace-sound --audio-wav build/pc/r4dry1/native.wav
+.venv/bin/python tools/pc/r4_play.py --headless --unlimited --spu-wav build/pc/r4dry1/redux.wav --spu-parts build/pc/r4dry1/redux.parts --spu-voices build/pc/r4dry1/redux.voices --log build/pc/r4dry1/redux.log
+.venv/bin/python tools/pc/r4_dry.py --native-voices build/pc/r4dry1/native.voices --redux-voices build/pc/r4dry1/redux.voices --native-parts build/pc/r4dry1/native.parts --redux-parts build/pc/r4dry1/redux.parts --native-log build/pc/r4dry1/native.log --redux-log build/pc/r4dry1/redux.log
+```
