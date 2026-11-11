@@ -1436,9 +1436,6 @@ void func_8010AAD8(StgRec *r) {
 }
 
 /* Initialises an actor, registers it and sets its collision group. Descriptor bytes select the group parameter and height; height is read after setup. */
-/* FUNCTIONAL: PS1-identical (tools/diff.py MATCH), but the zero word over f320.vz and f320.pad goes through STG_SET_HALF_PAIR, whose
- * limits refuse a field named pad (devicelint D16); SVECTOR's fourth halfword awaits a ruling (docs/hard-m7-rul29a.md). */
-#ifdef NON_MATCHING
 void func_8010AC9C(StgRec *r) {
     s32 height;
     r->f54 = 0;
@@ -1479,9 +1476,6 @@ void func_8010AC9C(StgRec *r) {
     r->fB0 = height;
     r->fB2 = height;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010AC9C);
-#endif
 
 extern u32 D_801161C8[];
 

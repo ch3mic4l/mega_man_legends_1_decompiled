@@ -1323,9 +1323,6 @@ void func_80106394(StgRec *obj) {
 /* Actor setup: registers the record (func_8002F9C4), clears its motion and
  * collision fields, takes the group parameter from descriptor byte 10 and the
  * height from byte 8 (* 16) into f6E/fB0/fB2. Actor identity unknown. */
-/* FUNCTIONAL: PS1-identical (tools/diff.py MATCH), but the zero word over f320.vz and f320.pad goes through STG_SET_HALF_PAIR, whose
- * limits refuse a field named pad (devicelint D16); SVECTOR's fourth halfword awaits a ruling (docs/hard-m7-rul29a.md). */
-#ifdef NON_MATCHING
 void func_80106558(u8 *record) {
     StgRec *r = (StgRec *)record; /* the actor's whole record (the table passes it as u8 *) */
     s32 height;
@@ -1367,9 +1364,6 @@ void func_80106558(u8 *record) {
     r->fB0 = height;
     r->fB2 = height;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80106558);
-#endif
 
 extern u32 D_8010A450[];
 /* The same function as st0a's func_8010ADD8 (identical asm: tools/families.py). */
