@@ -638,7 +638,9 @@ void func_80100EA8(StgRec *rec) {
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80102C54[], D_80102C8C[];
 
-/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the two flag words at +0x158 and +0x15C, points the stage's two schedule cursors (D_80108504 and D_80108508) at their first entries and steps to the next state (f08). */
+/* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour to 0x4210 (the
+ * StgScale halfwords at +0x158), points the stage's two schedule cursors (D_80108504, D_80108508) at their first entries and
+ * advances f08. Same form as st18 func_80101644. */
 void func_80100FF0(StgRec *rec) {
     StgScale *scale;
 

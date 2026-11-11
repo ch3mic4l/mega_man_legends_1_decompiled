@@ -2461,9 +2461,9 @@ typedef struct {
 } St04Sub368;
 PS1_LAYOUT(St04Sub368, 0x14);
 
-/* The first step of a stage object (twin of st05 func_8010FE4C): marks the record live (bit 1 of the first byte), looks its entry up with func_8002F9C4 (the address of
- * byte +3 as the key, or 0 when that byte is 0), clears its work words and the sub-record at +0x368, moves the record to step 1 (+8 = 1, +9 = 0), starts animation 2
- * (func_800322A8), runs func_8001DA8C(0xF) and one frame (func_80104CB8). codegen: the dead copy of fix into a local is the original's. */
+/* Step 0 of a stage object (kind not known; twin of st05 func_8010FE4C): mask 0x02 of f00, func_8002F9C4 (key f03 when nonzero),
+ * the scale words and colour 0x4210, sub-record +0x368 cleared with its position at (-0xDFC, 0, 0xB90), the motion words cleared,
+ * f08 = 1, f09 = 0, animation 2, func_8001DA8C(0xF) and one frame (func_80104CB8). The dead copy of fix is the original's. */
 void func_80104BA8(StgRec *obj) {
     St04Sub368 *sub = (St04Sub368 *)((u8 *)obj + 0x368); /* PS1-layout */
     StgPos32 unused_fix;

@@ -582,12 +582,11 @@ void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 
-/* The first two steps of a stage object's handler (the object's mode f08 selects it): sub-state 0 marks the record live, registers it (func_8002F9C4), sets the draw size words
- * f158 / f15C / f15E, clears f0C and f78, puts the object on the ground (pos.y plus the ground height func_80048E6C, the fixed-point copy in f20), makes the previous-frame copies of its
- * position, fix and heading, starts animation 0xC (func_800322A8) and goes to sub-state 1; sub-state 1 plays the animation (func_80032488) until the end flag fA7 is -1, then returns
- * to sub-state 0 and steps the mode f08. Which object it drives is not known. */
+/* A mode of a stage object (kind not known; f08 selects it). Sub-state 0: mask 0x02 of f00, func_8002F9C4, the scale words and colour
+ * 0x4210, the object put on the ground (func_80048E6C, f20 its 16.16 copy), the previous-frame copies of pos/fix/rot, animation 0xC.
+ * Sub-state 1 plays it (func_80032488) until fA7 is -1, then returns to sub-state 0 and advances f08. */
 void func_8010B8B0(StgRec *obj) {
-    s32 dy;
+    s32 ground_offset;
 
     if (obj->f09 == 0) {
         obj->f00 |= 2;
@@ -597,8 +596,8 @@ void func_8010B8B0(StgRec *obj) {
         obj->f0C = 0;
         obj->f15E = 0x4210;
         obj->f78 = 0;
-        dy = func_80048E6C((u8 *)obj); /* called before pos.y is read, as in the asm */
-        obj->pos.y = obj->pos.y + dy;
+        ground_offset = func_80048E6C((u8 *)obj); /* called before pos.y is read, as in the asm */
+        obj->pos.y = obj->pos.y + ground_offset;
         obj->f20 = (u32)(s32)obj->pos.y << 16;
         ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
         ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;

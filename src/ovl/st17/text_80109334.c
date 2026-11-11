@@ -1585,9 +1585,9 @@ void func_8010BF20(ObjHdr *h) {
 }
 s32 func_80105A0C(StgRec *arg0, s32 arg1, void *arg2);
 
-/* Initialize object flags, animation fields and movement; store the record
- * returned by func_80105A0C in the supplied sub-record, then advance f08.
- * The scene argument is unused; the object kind is not identified. */
+/* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, fAD = 0xFF,
+ * f44 = 0x300, the work fields cleared; stores what func_80105A0C(obj, 2, sub + 1) returns in sub[0], then f09 = 0 and advances
+ * f08. The second argument is unused. */
 void func_8010C014(StgRec *obj, StgRec *unused_1, u32 *sub) {
     obj->f00 = obj->f00 | 2;
     func_8002F9C4((u8 *)obj, 0);

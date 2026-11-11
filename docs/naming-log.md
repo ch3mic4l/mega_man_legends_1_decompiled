@@ -6123,3 +6123,21 @@ None is renamed: each is an init or step of a stage object whose kind the code d
 
 The F360 family (st0a `func_8010AC9C`, st0c `func_80107C1C`, st10 `func_80107940`, st11 `func_80106558`) is FUNCTIONAL again (the
 SVECTOR `pad` question in `docs/hard-m7-rul29a.md`), so it keeps `func_` and gets no row.
+
+## m7-f15ca1 r1
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_8010B8B0` | `ovl/st05/text_8010AECC.c` | rewritten, short | `dy` is `ground_offset` | none |
+| `func_8010C70C` | `ovl/st14/text_80108290.c` | rewritten, short; NEEDED comment for the `rec->f02` rereads (22 lines) | `g` is `group`, `v` is `life` (as st14 `func_80105FC4`) | none; file-local view `StgGrp350` comment says what +4 covers |
+| `func_80100FF0` | `ovl/st15/text.c` | rewritten, short (the st18 `func_80101644` wording) | none (`rec`, `scale`) | none |
+| `func_801078F0` | `ovl/st17/text_8010702C.c` | rewritten, short | none (`obj`) | none |
+| `func_80108864` | `ovl/st17/text_8010702C.c` | rewritten, short | `h` is `hdr` | none |
+| `func_80108998` | `ovl/st17/text_8010702C.c` | rewritten, short | `h` is `hdr` | none |
+| `func_8010C014` | `ovl/st17/text_80109334.c` | rewritten, short | none (`obj`, `unused_1`, `sub`) | none |
+| `func_80104BA8` | `ovl/st04/text.c` | rewritten, short | none (`obj`, `sub`, `unused_fix`) | none; new file-local view `St04Sub368` |
+| `func_80105408` | `ovl/st1b/text_801022D4.c` | rewritten, short | `h` is `height` | none |
+| `func_801045E4` | `ovl/st12/text_801018E8.c` | rewritten, short | `h` is `height` | none |
+
+None is renamed: each is an init or a mode of a stage object whose kind the code does not show, so a `Subsys_verb_noun` name
+would be a guess. `StgRec` +0x52 is now the field `f52` (struct commit of this task, not a naming row).

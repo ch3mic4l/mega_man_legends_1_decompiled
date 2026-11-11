@@ -2508,16 +2508,12 @@ typedef struct {
 } StgGrp350;
 PS1_LAYOUT(StgGrp350, 0x18);
 
-/* Sets f0F = 1; f54, f58 and the word at +0x64 = 0; f00 |= 0x02; func_8002F9C4(rec, &f03);
- * f158 = 0x02000200; the word at +0x15C = 0x200; f32C = 0x5A; the words at +0x330 and +0x334 =
- * 0; func_80036478(+0x350, byte 0xF of the descriptor D_80098844[f02], -0x60); f340, f344, the
- * word at +0x354 and the halfword at +0x366 = 0; v = byte 8 of the descriptor << 4; f78 =
- * D_80115C4C; f08 = 1, f09 = 1; the halfword at +0xA (state and f0B) = 0; f6E, fB0 and fB2 =
- * v; func_800322A8(rec, 1, 0); f15E = 0x4210; f44 = 0x180; f48, f46 and the words at +0x4C
- * and +0x50 = 0. */
+/* Init of a stage object (kind not known): f0F = 1, mask 0x02 of f00, func_8002F9C4 (key &f03), the scale words and colour 0x4210,
+ * f32C = 0x5A, the group at +0x350 set up by func_80036478 with the kind descriptor's byte 0xF, life (f6E/fB0/fB2) = descriptor
+ * byte 8 << 4, f78 = D_80115C4C, mode 1/1, animation 1, f44 = 0x180; the links f340/f344 and the work fields cleared. */
 void func_8010C70C(StgRec *rec) {
-    StgGrp350 *g = (StgGrp350 *)((u8 *)rec + 0x350); /* PS1-layout */
-    s32 v;
+    StgGrp350 *group = (StgGrp350 *)((u8 *)rec + 0x350); /* PS1-layout */
+    s32 life;
 
     rec->f0F = 1;
     rec->f54 = 0;
@@ -2530,19 +2526,20 @@ void func_8010C70C(StgRec *rec) {
     rec->f32C = 0x5A;
     STG_SET_HALF_PAIR(rec->f330, rec->f332, 0, 0);
     STG_SET_HALF_PAIR(rec->f334, rec->f336, 0, 0);
-    func_80036478((u8 *)g, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xF] /* PS1-layout: descriptor byte +0xF */, -0x60);
+    /* NEEDED: the descriptor bytes read rec->f02 again at each use (a cached local: 22 differing lines) */
+    func_80036478((u8 *)group, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xF] /* PS1-layout: descriptor byte +0xF */, -0x60);
     rec->f340 = 0;
     rec->f344 = 0;
-    g->f04 = 0;
-    g->f16 = 0;
-    v = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] /* PS1-layout: descriptor byte +8 */ << 4;
+    group->f04 = 0;
+    group->f16 = 0;
+    life = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] /* PS1-layout: descriptor byte +8 */ << 4;
     rec->f78 = PS1_A(D_80115C4C);
     rec->f08 = 1;
     rec->f09 = 1;
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-    rec->f6E = v;
-    rec->fB0 = v;
-    rec->fB2 = v;
+    rec->f6E = life;
+    rec->fB0 = life;
+    rec->fB2 = life;
     func_800322A8((u8 *)rec, 1, 0);
     rec->f15E = 0x4210;
     rec->f44 = 0x180;

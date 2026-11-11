@@ -376,7 +376,8 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_8010787C);
 
 void func_80107AA4(StgRec *unused, StgTabRec *t, s32 arg2);
 
-/* Init: f158 = 0x02000200, word at f15C = 0x42100200, f00 |= 2, func_8002F9C4(rec, 0), func_800322A8(rec, 1, 0), func_80107AA4(rec, rec + 0x4E0, 6), f0D = 0, f09++. */
+/* Init step of a stage object (kind not known): the scale words and colour 0x4210, mask 0x02 of f00, func_8002F9C4, animation 1,
+ * then the table record at +0x4E0 set up by func_80107AA4 with 6; clears f0D and advances f09. */
 void func_801078F0(StgRec *obj) {
     obj->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
@@ -885,47 +886,50 @@ set_second:
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108668);
 #endif
 
-/* State handler. Copies pos, fix, rot to pos2, fix2, rot2, then switches on f08. 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, f78, f44, f46, f48, f0C, f0D = 0, func_800322A8(rec, 1, 0), f08++. 1: nothing. 2: func_80032488(rec). */
-void func_80108864(ObjHdr *h) {
-    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
-    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
-    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    switch (((StgRec *)h)->f08) {
+/* State handler of a stage object (kind not known): copies pos/fix/rot to their previous-frame copies, then by mode f08: 0 sets
+ * mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, clears the work fields, starts animation 1 and advances f08;
+ * 1 waits; 2 plays the animation (func_80032488). */
+void func_80108864(ObjHdr *hdr) {
+    ((StgMove *)hdr)->pos2 = ((StgMove *)hdr)->pos;
+    ((StgMove *)hdr)->fix2 = ((StgMove *)hdr)->fix;
+    ((StgMove *)hdr)->rot2 = ((StgMove *)hdr)->rot;
+    switch (((StgRec *)hdr)->f08) {
     case 0:
-        ((StgRec *)h)->f00 |= 2;
-        func_8002F9C4((u8 *)h, 0);
-        ((StgRec *)h)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0);
-        ((StgRec *)h)->f15E = 0x4210;
-        ((StgRec *)h)->f78 = 0;
-        ((StgRec *)h)->f44 = 0;
-        ((StgRec *)h)->f46 = 0;
-        ((StgRec *)h)->f48 = 0;
-        ((StgRec *)h)->f0C = 0;
-        ((StgRec *)h)->f0D = 0;
-        func_800322A8((u8 *)h, 1, 0);
-        ((StgRec *)h)->f08 += 1;
+        ((StgRec *)hdr)->f00 |= 2;
+        func_8002F9C4((u8 *)hdr, 0);
+        ((StgRec *)hdr)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)hdr, 0x200, 0);
+        ((StgRec *)hdr)->f15E = 0x4210;
+        ((StgRec *)hdr)->f78 = 0;
+        ((StgRec *)hdr)->f44 = 0;
+        ((StgRec *)hdr)->f46 = 0;
+        ((StgRec *)hdr)->f48 = 0;
+        ((StgRec *)hdr)->f0C = 0;
+        ((StgRec *)hdr)->f0D = 0;
+        func_800322A8((u8 *)hdr, 1, 0);
+        ((StgRec *)hdr)->f08 += 1;
         break;
     case 1:
         break;
     case 2:
-        func_80032488((StgRec *)h);
+        func_80032488((StgRec *)hdr);
         break;
     }
 }
 
-/* If f08 == 0: f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x02000200, word at f15C = 0x42100200, f78 = 0, func_800322A8(rec, 0, 0), f08++; else func_80032488(rec). */
-void func_80108998(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        ((StgRec *)h)->f00 |= 0x2;
-        func_8002F9C4((u8 *)h, NULL);
-        ((StgRec *)h)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0x4210);
-        ((StgRec *)h)->f78 = 0;
-        func_800322A8((u8 *)h, 0, 0);
-        ((StgRec *)h)->f08 += 1;
+/* State handler of a stage object (kind not known): in mode 0 sets mask 0x02 of f00, func_8002F9C4, the scale words and colour
+ * 0x4210, clears f78, starts animation 0 and advances f08; in any other mode plays the animation (func_80032488). */
+void func_80108998(ObjHdr *hdr) {
+    if (((StgRec *)hdr)->f08 == 0) {
+        ((StgRec *)hdr)->f00 |= 0x2;
+        func_8002F9C4((u8 *)hdr, NULL);
+        ((StgRec *)hdr)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)hdr, 0x200, 0x4210);
+        ((StgRec *)hdr)->f78 = 0;
+        func_800322A8((u8 *)hdr, 0, 0);
+        ((StgRec *)hdr)->f08 += 1;
     } else {
-        func_80032488((StgRec *)h);
+        func_80032488((StgRec *)hdr);
     }
 }
 
