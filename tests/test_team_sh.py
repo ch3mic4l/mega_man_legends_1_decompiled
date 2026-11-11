@@ -415,8 +415,9 @@ STUB = textwrap.dedent(
         pane = args[args.index("--pane") + 1]
         if name in st["start_fail_names"]:
             fail("agent_start_failed", "simulated")
-        if name in ("mml-reviewer", "mml-reviewer2", "mml-reviewer3"):
-            sc = st[{"mml-reviewer": "start_failures", "mml-reviewer2": "start_failures2", "mml-reviewer3": "start_failures3"}[name]]
+        named = st["start_failures_named"].get(name)  # m7-teammix1: start failures of any other agent (a Codex coder)
+        if name in ("mml-reviewer", "mml-reviewer2", "mml-reviewer3") or named:
+            sc = named if named else st[{"mml-reviewer": "start_failures", "mml-reviewer2": "start_failures2", "mml-reviewer3": "start_failures3"}[name]]
             sc = sc.pop(0) if sc else None
             if sc:
                 if sc.get("stale"):
@@ -494,7 +495,7 @@ STUB = textwrap.dedent(
 ).lstrip()
 
 
-WORKTREES = {"coder2": ("MML1-decomp", "decomp"), "coder3": ("MML1-lane3", "lane3"), "coder4": ("MML1-lane4", "lane4"),
+WORKTREES = {"coder": ("MML1-farmhits", "farmhits"), "coder2": ("MML1-decomp", "decomp"), "coder3": ("MML1-lane3", "lane3"), "coder4": ("MML1-lane4", "lane4"),
              "coder5": ("MML1-swfix", "swfix"), "coder6": ("MML1-lane6", "lane6")}
 
 
@@ -537,7 +538,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
              flip_on_agent_get=None, after_brief=None, rebind_name_on_prompt=None, layout_edit=None, third_ratio=0.5, on_layout=None, fresh_untitled=0,
              coder5=None, reviewer4=False, reviewer5=False, lane5_hand=(), lane5_foreign=None, lane5_second_tab=False,
              tab_list_mode=None, tab_create_fails=False, tab_create_mode=None, own_tab_label=None, close_fail_panes=(), other_ws=False, move_pane=None, last_pane="drops",
-             coder6=None, reviewer6=False):
+             coder6=None, reviewer6=False, coder=None, profiles=None, start_failures_named=None):
     stub_dir = tmp_path / "bin"
     stub_dir.mkdir()
     stub = stub_dir / "herdr"
@@ -624,6 +625,11 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         project, _ = make_worktree(tmp_path, coder5, "coder5")
     if coder6:
         project, _ = make_worktree(tmp_path, coder6, "coder6")
+    if coder:  # mml-coder's own worktree, $HOME/MML1-farmhits on `farmhits` (m7-teammix1)
+        project, _ = make_worktree(tmp_path, coder, "coder")
+    if profiles is not None:  # config/team-profiles.yaml in the project dir (m7-teammix1); absent, team.sh uses its built-in lines
+        (project / "config").mkdir(exist_ok=True)
+        (project / "config" / "team-profiles.yaml").write_text(profiles)
     state.write_text(json.dumps({
         "calls": [], "next": 10, "nsplit": 0, "panes": panes, "pane_tab": {}, "tabs": tabs,
         "agents": agents, "resize_fails": resize_fails, "split_returns": list(split_returns),
@@ -632,7 +638,8 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         "start_fail_names": list(start_fail_names),
         "brief_fail_names": list(brief_fail_names),
         "split_fails": list(split_fails),
-        "start_failures": list(start_failures), "start_failures2": list(start_failures2), "start_failures3": list(start_failures3), "prompt_failures": list(prompt_failures),
+        "start_failures": list(start_failures), "start_failures2": list(start_failures2), "start_failures3": list(start_failures3),
+        "start_failures_named": {k: list(v) for k, v in (start_failures_named or {}).items()}, "prompt_failures": list(prompt_failures),
         "brief_failures": list(brief_failures), "clear_failures": list(clear_failures),
         "rename_ignore": dict(rename_ignore or {}), "name_on_get": dict(name_on_get or {}),
         "pane_get_fails": list(pane_get_fails), "agent_fields": dict(agent_fields or {}),
@@ -1926,8 +1933,9 @@ def test_reviewer2_is_started_renamed_and_briefed_like_the_reviewer(tmp_path):
     (start1,) = [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-reviewer"]]
     (start2,) = [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-reviewer2"]]
     assert opt(start2, "--kind") == "codex" and opt(start2, "--pane") == "w9:p12"
-    assert start1[start1.index("--") + 1:] == ["-m", "gpt-6.1-sol", "-c", "model_reasoning_effort=medium", "-c", "service_tier=default",
-                                               "-c", "model_auto_compact_token_limit=150000", "--disable", "fast_mode"]
+    assert start1[start1.index("--") + 1:] == ["-m", "gpt-6.1-sol", "-c", "model_reasoning_effort=medium",
+                                               "-c", "model_auto_compact_token_limit=150000", "-c", "service_tier=default",
+                                               "--disable", "fast_mode"]
     assert start2[start2.index("--") + 1:] == start1[start1.index("--") + 1:]  # the same Codex flags
     prompts_ = [c for c in st["calls"] if c[:2] == ["agent", "prompt"] and c[2] == "mml-reviewer2"]
     assert [c[3] for c in prompts_][0] == "/rename MML Reviewer 2"
@@ -2989,7 +2997,7 @@ TEXTUAL_EXEMPT = {
     'log "WARN: ${tag}layout: herdr pane resize failed (exit $ec); leaving the layout as is"': _WRITE_FAILURE,
     '|| die "herdr tab create ($LANE5_TAB_LABEL)"': _WRITE_FAILURE,
     '[[ "$rc" -eq 0 ]] || die "herdr pane split ($label)"': _WRITE_FAILURE,
-    '|| die "herdr agent start ${CODER_NAME}"': _WRITE_FAILURE,
+    '|| die "herdr agent start $1"': _WRITE_FAILURE,
     'clear_stale_reviewer_name || die "herdr agent rename $rv_pane --clear (stale ${rv_name} name)"': _WRITE_FAILURE,
     'die "herdr agent start ${rv_name}: $err"': _WRITE_FAILURE,
     '[[ "$rename_ok" == "1" ]] || die "herdr agent prompt "$rv_name" (/rename): $rename_err"': _WRITE_FAILURE,
@@ -4438,3 +4446,203 @@ def test_a_lane6_agent_that_does_not_start_closes_its_new_pane(tmp_path):
     assert "WARN: could not start mml-coder6" in proc.stderr and "lane 6's tab" in proc.stderr
     assert "w9:p13" in closes(st) and agent_pane(st, "mml-coder6") is None
     assert agent_pane(st, "mml-reviewer6") == "w9:p14"
+
+
+# ---- model profiles per pane (m7-teammix1, user 2026-11-10): each coder and reviewer starts with the agent, model, effort and flags
+# its pane has under the ACTIVE profile of config/team-profiles.yaml (tools/team_profile.py resolves it). The fixture is a copy of the
+# live file of 2026-11-10 (active: mixed); a case switches the profile by rewriting its `active:` line.
+
+PROFILES = (REPO / "tests" / "fixtures" / "team-profiles.yaml").read_text()
+EVERYONE = dict(coder2="ok", coder3="ok", reviewer2=True, reviewer3=True, coder4="ok", coder6="ok", reviewer6=True, **LANE5)
+ROLES = ["coder", "coder2", "coder3", "coder4", "coder5", "coder6",
+         "reviewer", "reviewer2", "reviewer3", "reviewer4", "reviewer5", "reviewer6"]
+
+
+def with_active(name):
+    out = re.sub(r"(?m)^active: .*$", f"active: {name}", PROFILES)
+    assert out != PROFILES or name == "mixed"
+    return out
+
+
+def title(role):
+    base, n = ("MML Reviewer", role[8:]) if role.startswith("reviewer") else ("MML Coder", role[5:])
+    return f"{base} {n}" if n else base
+
+
+def claude_line(role, model="claude-opus-5-5"):
+    return ("claude", ["--model", model, "--effort", "high", "-n", title(role), "--remote-control", title(role)])
+
+
+def codex_coder_line(home):
+    roots = f'sandbox_workspace_write.writable_roots=["{home}/MML1/.git/worktrees","{home}/.local/share/servbot"]'
+    return ("codex", ["-m", "gpt-6.1-sol", "-c", "model_reasoning_effort=high", "-c", "model_auto_compact_token_limit=120000",
+                      "-c", "service_tier=default", "--disable", "fast_mode", "-c", roots,
+                      "-c", "sandbox_workspace_write.network_access=true"])
+
+
+def codex_reviewer_line(model="gpt-6.1-sol", effort="medium"):
+    return ("codex", ["-m", model, "-c", f"model_reasoning_effort={effort}", "-c", "model_auto_compact_token_limit=150000",
+                      "-c", "service_tier=default", "--disable", "fast_mode"])
+
+
+def start_lines(st):
+    """{role: (kind, args after `--`)} of every `agent start` call (the last one per name)."""
+    out = {}
+    for c in st["calls"]:
+        if c[:2] == ["agent", "start"] and c[2].startswith("mml-"):
+            out[c[2][4:]] = (opt(c, "--kind"), c[c.index("--") + 1:])
+    return out
+
+
+def renames_of(st, name):
+    return [c[3] for c in st["calls"] if c[:3] == ["agent", "prompt", name] and c[3].startswith("/rename")]
+
+
+def test_profile_mixed_starts_each_of_the_twelve_panes_as_its_profile_says(tmp_path):
+    proc, st = run_team(tmp_path, profiles=PROFILES, **EVERYONE)
+    assert proc.returncode == 0, proc.stderr
+    assert "model profile: mixed (" in proc.stderr and "WARN" not in proc.stderr
+    want = {r: codex_coder_line(tmp_path) for r in ("coder", "coder3", "coder4")}
+    want.update({r: claude_line(r) for r in ("coder2", "coder5", "coder6", "reviewer", "reviewer2")})
+    want.update({r: codex_reviewer_line() for r in ("reviewer3", "reviewer4", "reviewer5", "reviewer6")})
+    assert start_lines(st) == want
+    # a Codex pane has no -n: the Codex coders are renamed like the Codex reviewers; a Claude pane is not renamed
+    for r in ROLES:
+        assert renames_of(st, f"mml-{r}") == ([f"/rename {title(r)}"] if want[r][0] == "codex" else []), r
+    # every worker is briefed after its start, and all twelve agents are up
+    for r in ROLES:
+        assert any(c[:3] == ["agent", "prompt", f"mml-{r}"] and "brief" in c[3] for c in st["calls"]), r
+        assert agent_pane(st, f"mml-{r}") is not None, r
+
+
+@pytest.mark.parametrize("source", ["file", "built-in"])
+def test_profile_opus_and_the_built_in_lines_are_the_same(tmp_path, source):
+    proc, st = run_team(tmp_path, profiles=with_active("opus") if source == "file" else None, **EVERYONE)
+    assert proc.returncode == 0, proc.stderr
+    if source == "file":
+        assert "model profile: opus (" in proc.stderr
+    else:
+        assert "note: no " in proc.stderr and "model profile: opus (built in)" in proc.stderr
+    want = {r: claude_line(r) for r in ROLES if r.startswith("coder")}
+    want.update({r: codex_reviewer_line() for r in ROLES if r.startswith("reviewer")})
+    assert start_lines(st) == want
+    assert all(renames_of(st, f"mml-coder{n}") == [] for n in ("", "2", "3", "4", "5", "6"))
+
+
+def test_profile_classic_still_works(tmp_path):
+    proc, st = run_team(tmp_path, profiles=with_active("classic"), **EVERYONE)
+    assert proc.returncode == 0, proc.stderr
+    lines = start_lines(st)
+    assert all(lines[r] == claude_line(r, "claude-sonnet-5-5") for r in ("coder", "coder2", "coder3", "coder4"))
+    assert lines["coder5"] == claude_line("coder5") and lines["coder6"] == claude_line("coder6")
+    assert all(lines[r] == codex_reviewer_line() for r in ROLES if r.startswith("reviewer"))
+
+
+def test_profile_cross_still_works(tmp_path):
+    proc, st = run_team(tmp_path, profiles=with_active("cross"), **EVERYONE)
+    assert proc.returncode == 0, proc.stderr
+    lines = start_lines(st)
+    assert all(lines[r] == codex_coder_line(tmp_path) for r in ROLES if r.startswith("coder"))
+    assert all(lines[r] == claude_line(r) for r in ROLES if r.startswith("reviewer"))
+    assert all(renames_of(st, f"mml-{r}") == [] for r in ROLES if r.startswith("reviewer"))
+    assert all(renames_of(st, f"mml-{r}") == [f"/rename {title(r)}"] for r in ROLES if r.startswith("coder"))
+
+
+def test_profile_mixed_keeps_the_environment_overrides_for_the_panes_that_still_match_them(tmp_path):
+    env = {"MML_CODER_MODEL": "claude-x", "MML_CODER5_MODEL": "claude-five", "MML_REVIEWER_MODEL": "gpt-y",
+           "MML_REVIEWER_EFFORT": "low"}
+    proc, st = run_team(tmp_path, profiles=PROFILES, env_extra=env, **EVERYONE)
+    assert proc.returncode == 0, proc.stderr
+    lines = start_lines(st)
+    assert lines["coder2"] == claude_line("coder2", "claude-x")             # a Claude coder: MML_CODER_MODEL
+    assert lines["coder"] == codex_coder_line(tmp_path)                     # a Codex coder: not a Claude model's pane
+    assert lines["coder5"] == claude_line("coder5", "claude-five") and lines["coder6"] == claude_line("coder6")
+    assert lines["reviewer3"] == codex_reviewer_line("gpt-y", "low")        # a Codex reviewer: MML_REVIEWER_MODEL / _EFFORT
+    assert lines["reviewer"] == claude_line("reviewer")                     # a Claude reviewer: not a Codex model's pane
+
+
+def test_built_in_lines_keep_the_environment_overrides(tmp_path):
+    env = {"MML_CODER_MODEL": "claude-x", "MML_CODER6_MODEL": "claude-six", "MML_REVIEWER_EFFORT": "high"}
+    proc, st = run_team(tmp_path, env_extra=env, **EVERYONE)
+    assert proc.returncode == 0, proc.stderr
+    lines = start_lines(st)
+    assert lines["coder"] == claude_line("coder", "claude-x") and lines["coder5"] == claude_line("coder5")
+    assert lines["coder6"] == claude_line("coder6", "claude-six") and lines["reviewer2"] == codex_reviewer_line(effort="high")
+
+
+@pytest.mark.parametrize("text,why", [
+    ("active: nosuch\nprofiles:\n  opus: {}\n", "active profile 'nosuch'"),
+    (PROFILES.replace("        mml-coder3: cross.coders", "        mml-coder3: cross"), "is not profile.group"),
+    (PROFILES.replace("        mml-reviewer5: opus.reviewers\n", ""), "no entry for mml-reviewer5"),
+    ("profiles: [\n", "not YAML"),
+])
+def test_an_unusable_profile_file_is_a_warn_and_the_built_in_lines_stand(tmp_path, text, why):
+    proc, st = run_team(tmp_path, profiles=text, **EVERYONE)
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN: could not resolve" in proc.stderr and why in proc.stderr and "model profile: opus (built in)" in proc.stderr
+    assert start_lines(st)["coder"] == claude_line("coder") and start_lines(st)["reviewer"] == codex_reviewer_line()
+
+
+def test_a_codex_extra_coder_whose_rename_fails_is_a_warn_and_is_not_briefed(tmp_path):
+    proc, st = run_team(tmp_path, profiles=PROFILES, coder3="ok", brief_fail_names=["mml-coder3"])
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN: could not start mml-coder3 (non-fatal)" in proc.stderr
+    assert [c[3] for c in st["calls"] if c[:3] == ["agent", "prompt", "mml-coder3"]] == ["/rename MML Coder 3"]
+    assert agent_pane(st, "mml-reviewer") is not None and "team setup complete" in proc.stderr
+
+
+def test_a_codex_coder_whose_rename_fails_ends_the_run(tmp_path):
+    proc, st = run_team(tmp_path, profiles=PROFILES, brief_fail_names=["mml-coder"])
+    assert proc.returncode != 0
+    assert "FAILED: herdr agent prompt" in proc.stderr and "/rename" in proc.stderr
+
+
+@pytest.mark.parametrize("name", ["mml-coder", "mml-coder3"])
+def test_a_codex_coder_that_self_updates_at_start_is_restarted_like_a_reviewer(tmp_path, name):
+    proc, st = run_team(tmp_path, profiles=PROFILES, coder3="ok",
+                        start_failures_named={name: [{"code": "agent_not_running"}]})
+    assert proc.returncode == 0, proc.stderr
+    assert len([c for c in st["calls"] if c[:3] == ["agent", "start", name]]) == 2
+    assert f"{name} process exited before it could start (likely a Codex self-update)" in proc.stderr
+    assert start_lines(st)[name[4:]] == codex_coder_line(tmp_path) and agent_pane(st, name) is not None
+    assert renames_of(st, name) == [f"/rename {title(name[4:])}"] and f"could not start {name}" not in proc.stderr
+
+
+def test_a_codex_coder_that_keeps_exiting_at_start_ends_the_run_after_the_bounded_attempts(tmp_path):
+    proc, st = run_team(tmp_path, profiles=PROFILES, start_failures_named={"mml-coder": [{"code": "agent_not_running"}] * 5})
+    assert proc.returncode != 0
+    assert len([c for c in st["calls"] if c[:3] == ["agent", "start", "mml-coder"]]) == 3
+    assert "FAILED: herdr agent start mml-coder" in proc.stderr
+
+
+def test_mml_coder_works_in_its_farmhits_worktree_and_reads_our_team_md(tmp_path):
+    proc, st = run_team(tmp_path, coder="ok", profiles=PROFILES)
+    assert proc.returncode == 0, proc.stderr
+    coder = splits_of(st)[0]
+    assert opt(coder, "--cwd") == str(tmp_path / "MML1-farmhits") and "mml-coder will work in" in proc.stderr
+    (brief,) = [c for c in st["calls"] if c[:3] == ["agent", "prompt", "mml-coder"] and "brief" in c[3]]
+    assert str(tmp_path / "main" / "docs" / "team.md") in brief[3]
+    reviewer = splits_of(st)[1]
+    assert opt(reviewer, "--cwd") == str(tmp_path / "main")
+
+
+@pytest.mark.parametrize("kind", ["wrong_branch", "not_worktree"])
+def test_a_farmhits_worktree_problem_is_a_warn_and_mml_coder_starts_in_our_directory(tmp_path, kind):
+    proc, st = run_team(tmp_path, coder=kind, coder2="ok")
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN:" in proc.stderr and "mml-coder starts in" in proc.stderr
+    assert opt(splits_of(st)[0], "--cwd") == str(tmp_path / "main")
+    (brief,) = [c for c in st["calls"] if c[:3] == ["agent", "prompt", "mml-coder"] and "brief" in c[3]]
+    assert brief[3].startswith("Read docs/team.md, section 'Coder brief'")
+
+
+def test_team_profile_helper_show_lists_every_pane(tmp_path):
+    f = tmp_path / "p.yaml"
+    f.write_text(PROFILES)
+    out = subprocess.run([sys.executable, str(REPO / "tools" / "team_profile.py"), "--file", str(f), "--show"],
+                         capture_output=True, text=True, check=True, env={**os.environ, "HOME": "/h"}).stdout.splitlines()
+    assert out[0] == "profile mixed" and len(out) == 13
+    assert out[1].startswith("mml-coder: --kind codex -- -m gpt-6.1-sol ") and '"/h/MML1/.git/worktrees"' in out[1]
+    missing = subprocess.run([sys.executable, str(REPO / "tools" / "team_profile.py"), "--file", str(tmp_path / "none.yaml")],
+                             capture_output=True, text=True)
+    assert missing.returncode == 3

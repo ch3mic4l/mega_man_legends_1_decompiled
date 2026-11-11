@@ -2446,8 +2446,8 @@ void func_8011C694(StgRec *rec, u32 dispatch_arg) {
 
 
 /* Checks whether the record has reached its route cell and prepares the next turn (the st05 func_8012114C copy).
- * FUNCTIONAL; equivalence test: src/pc/functest/st05_func_8012114C.c. The st05 copy's C, ported unchanged: x and z sit in
- * swapped registers, 12 differing lines (docs/hard-m7-arrarg1.md, docs/hard-m7-families9.md). */
+ * FUNCTIONAL; equivalence test: src/pc/functest/st05_func_8012114C.c. The st05 copy's C, ported unchanged: 6 differing lines
+ * (score 80): the asm reloads sub->dir into v1, this C into a0 (docs/hard-m7-regperm2.md). */
 #ifdef NON_MATCHING
 s32 func_8011C890(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;
@@ -2458,6 +2458,7 @@ s32 func_8011C890(u8 *record_bytes) {
     s16 cell_x;
     s32 cell_offset_sum;
     s32 at_corner;
+    s32 step; /* 0 or 2: step - 1 is the -1 / +1 edge offset */
 
     if ((sub->flags & 0xE0) == 0x40) {
         Stg_cell_select_next(obj);
@@ -2484,7 +2485,8 @@ s32 func_8011C890(u8 *record_bytes) {
         sub->edge_x = cell_x - 0x40;
         sub->edge_z = cell_z - 0x40;
         if (sub->dir & 1) {
-            sub->edge_z = (((turn_bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2) - 1 + sub->edge_z;
+            step = ((turn_bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2;
+            sub->edge_z = sub->edge_z + (step - 1);
         } else {
             sub->edge_x += (((turn_bit + ((sub->dir >> 1) & 1)) & 1) * 2) - 1;
         }

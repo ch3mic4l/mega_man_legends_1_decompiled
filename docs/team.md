@@ -6,14 +6,27 @@
 "Reviewer rules" section, and briefs cite it instead of the sections below. A rule change goes into both.
 
 **Model profiles (user 2026-10-29).** `config/team-profiles.yaml` records each pane group's agent, model and effort
-for three setups, and `active:` names the one the team runs: **opus** (user 2026-11-01, active: all six coders Claude Opus 5.5
-high, reviewers Codex `gpt-6.1-sol` medium; `MML_CODER_MODEL` overrides coders 1–4 in `tools/team.sh`), **classic** (coders Claude Sonnet 5.5 high, coder5/6 Claude
-Opus 5.5 high, reviewers Codex `gpt-6.1-sol` medium) and **cross** (coders 1–4 Codex `gpt-6.1-terra` high, coder5/6 Codex
-`gpt-6.1-sol` high, reviewers Claude Opus 5.5; Servbot's `cross_provider_reviews` keeps every review on the other
-provider). To switch: set `active:`, make the `start`/`start_extra_coder`/`start_reviewer_agent` lines in `tools/team.sh`
-and the pane models in `config/servbot.yaml` match the profile (write team.sh as a new file and `mv` it, never in place),
-re-register the queue (`servbot queue add mml --config config/servbot.yaml --replace`), restart the dispatcher, and
-restart each pane after its current task. The text below describes the classic profile (under opus, read Opus 5.5 for every coder).
+for four setups, and `active:` names the one the team runs: **mixed** (user 2026-11-10, active: mml-coder, mml-coder3 and
+mml-coder4 Codex `gpt-6.1-sol` high, the other coders Claude Opus 5.5 high; mml-reviewer and mml-reviewer2 Claude Opus 5.5 high
+for the Sol lanes, mml-reviewer3..6 Codex `gpt-6.1-sol` medium; each `per_pane` entry names a `profile.group`), **opus** (user
+2026-11-01: all six coders Claude Opus 5.5 high, reviewers Codex `gpt-6.1-sol` medium), **classic** (coders Claude Sonnet 5.5
+high, coder5/6 Claude Opus 5.5 high, reviewers Codex `gpt-6.1-sol` medium) and **cross** (every coder Codex `gpt-6.1-sol` high,
+reviewers Claude Opus 5.5 high; Servbot's `cross_provider_reviews` keeps every review on the other provider).
+**How `tools/team.sh` picks per pane (m7-teammix1).** It reads `$CWD/config/team-profiles.yaml` (the live, uncommitted copy in
+`~/MML1`; `MML_TEAM_PROFILES` names another file) through `tools/team_profile.py` (`.venv/bin/python`; `--show` prints what it
+resolves) and starts every coder and reviewer with its own pane's agent, model, effort and flags under the **active** profile: a
+Claude pane `--model M --effort E -n TITLE --remote-control TITLE`; a Codex pane `-m M -c model_reasoning_effort=E
+-c model_auto_compact_token_limit=N` plus the profile's `extra_flags` (a Codex coder's sandbox `writable_roots` with `~` made
+absolute), then `/rename TITLE` (Codex has no `-n`; the reviewers' bounded self-update restarts cover a Codex coder too).
+`MML_CODER_MODEL` (Claude coders 1–4), `MML_CODER5_MODEL` / `MML_CODER6_MODEL` (a Claude coder5 / coder6) and
+`MML_REVIEWER_MODEL` / `MML_REVIEWER_EFFORT` (a Codex reviewer) still override the panes that run the agent they were made for. No
+profile file is a note, an unusable one (bad YAML, unknown `active:`, a pane with no entry) a WARN: either way the built-in lines
+(profile opus) start the team. mml-coder works in `~/MML1-farmhits` (branch `farmhits`, `MML_CODER_DIR`; Servbot does not dispatch
+to it in `~/MML1`) and reads this file by absolute path; without that worktree it starts in `~/MML1` (a WARN unless it is simply
+missing). To switch: set `active:` (or a `per_pane` entry) in `~/MML1/config/team-profiles.yaml`, set the pane models in
+`config/servbot.yaml` to match, re-register the queue (`servbot queue add mml --config config/servbot.yaml --replace`), restart
+the dispatcher, and restart each pane after its current task (or let the next session cycle rebuild the team). `team.sh` itself
+no longer changes for a switch. The text below describes the classic profile (read each pane's agent from the active profile).
 
 Inside Herdr, these roles share this repo: **mml-orchestrator** (you, talking to the user and
 delegating), **mml-coder** (Claude Sonnet 5.5, high effort — implements), **mml-coder2** (same model and
