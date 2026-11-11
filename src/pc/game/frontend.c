@@ -13,12 +13,17 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <inttypes.h>
+#include <time.h>
 
 struct PcFrontend {
     PcFrontendOptions o;
-    PcFrameTarget target[PC_FRONTEND_MAX_DUMPS];
+    PcFrameTarget target[PC_FRONTEND_MAX_DUMPS + 1];
     unsigned char done[PC_FRONTEND_MAX_DUMPS];
     PcVideo *video;
+    FILE *perf;
+    PcAudioOut *audio;
+    uint64_t last_present, last_cpu;
 };
 
 static PcFrontend *active;
@@ -187,14 +192,57 @@ int pc_frontend_add_late(PcFrontendOptions *o, const char *text, char *err, size
 }
 
 int pc_frontend_wanted(const PcFrontendOptions *o) {
-    return o->window || o->ndumps > 0;
+    return o->window || o->ndumps > 0 || o->perf_file != NULL;
 }
 
 static void shutdown_video(void) {
+    if (active != NULL && active->perf != NULL) {
+        int failed = fclose(active->perf) != 0;
+        active->perf = NULL;
+        if (failed) {
+            fprintf(stderr, "pc_game: --perf-log: close failed\n");
+            _Exit(1);
+        }
+    }
     if (active != NULL && active->video != NULL) {
         pc_video_close(active->video);
         active->video = NULL;
     }
+}
+
+static uint64_t stamp(clockid_t clock) {
+    struct timespec t;
+    if (clock_gettime(clock, &t) != 0) {
+        ps1_fatal("--perf-log: clock_gettime failed");
+    }
+    return (uint64_t)t.tv_sec * 1000000000u + (uint64_t)t.tv_nsec;
+}
+
+void pc_frontend_audio(PcFrontend *f, PcAudioOut *audio) {
+    if (f != NULL) {
+        f->audio = audio;
+    }
+}
+
+/* CPU between observers includes game logic, software GPU and sound mixing; SDL's presentation and sleep are separate. */
+static void perf_row(PcFrontend *f, u32 vblank, uint64_t cpu, uint64_t draw_begin) {
+    PcVideoTiming t = {stamp(CLOCK_MONOTONIC), 0, 0};
+    PcAudioStats a = pc_audio_stats(f->audio);
+    uint64_t end_cpu = stamp(CLOCK_THREAD_CPUTIME_ID);
+    if (f->video != NULL) {
+        t = pc_video_timing(f->video);
+        t.draw_ns += draw_begin; /* conversion + event pump measured before pc_video_present */
+    }
+    if (fprintf(f->perf, "%u,%u,%d,%u,%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64
+                ",%u,%d,%" PRIu64 ",%" PRIu64 ",%" PRIu64 "\n",
+                vblank, pc_hooks_frames_completed(), (int)Game_stage, *PS1_P(const u32, PS1_STAGE_WINDOW),
+                f->last_present ? t.present_ns - f->last_present : 0,
+                f->last_cpu ? cpu - f->last_cpu : 0, f->last_cpu ? end_cpu - f->last_cpu : 0,
+                t.draw_ns, t.wait_ns, a.queued_bytes / 4u, a.device, a.underruns, a.stalls, a.dropped) < 0) {
+        ps1_fatal("--perf-log: write failed");
+    }
+    f->last_present = t.present_ns;
+    f->last_cpu = stamp(CLOCK_THREAD_CPUTIME_ID);
 }
 
 /* "--dump-frame N" / "--dump-at MOMENT" for the messages of dump i */
@@ -326,6 +374,7 @@ static void on_vblank(u32 vblank) {
     PcDisplayArea area;
     char err[256];
     int i;
+    uint64_t cpu = f->perf ? stamp(CLOCK_THREAD_CPUTIME_ID) : 0, draw_begin = 0;
 
     pc_display_area(&area);
     for (i = 0; i < f->o.ndumps; i++) {
@@ -341,6 +390,7 @@ static void on_vblank(u32 vblank) {
     }
     if (f->video != NULL) {
         static u8 rgb[PC_DISPLAY_RGB_MAX];
+        uint64_t begin = f->perf ? stamp(CLOCK_MONOTONIC) : 0;
         size_t n = pc_display_rgb(gpu_soft_vram(), &area, rgb, sizeof(rgb));
 
         if (f->o.nlate > 0) {
@@ -359,9 +409,13 @@ static void on_vblank(u32 vblank) {
             shutdown_video();
             exit(0);
         }
+        draw_begin = f->perf ? stamp(CLOCK_MONOTONIC) - begin : 0;
         if (n == 0 || pc_video_present(f->video, rgb, area.w, area.h, err, sizeof(err)) != 0) {
             ps1_fatal("the window: %s", n == 0 ? "the display area does not fit the picture buffer" : err);
         }
+    }
+    if (f->perf) {
+        perf_row(f, vblank, cpu, draw_begin);
     }
 }
 
@@ -370,7 +424,10 @@ int pc_frontend_check(const PcFrontendOptions *o, const char *root, const PcOutN
     char why[256];
     int which = 0, r;
 
-    if (o->ndumps == 0) {
+    const char *files[PC_FRONTEND_MAX_DUMPS + 1];
+    int count = o->ndumps + (o->perf_file != NULL);
+
+    if (count == 0) {
         return 0;
     }
     for (which = 0; which < o->ndumps; which++) {
@@ -384,16 +441,19 @@ int pc_frontend_check(const PcFrontendOptions *o, const char *root, const PcOutN
         }
     }
     which = 0;
-    t = calloc((size_t)o->ndumps, sizeof(*t));
+    t = calloc((size_t)count, sizeof(*t));
     if (t == NULL) {
         set_err(err, err_size, "out of memory");
         return -1;
     }
-    r = pc_frametargets_check(t, o->ndumps, root, o->dump_file, avoid, navoid, &which, why, sizeof(why));
+    memcpy(files, o->dump_file, (size_t)o->ndumps * sizeof(files[0]));
+    files[o->ndumps] = o->perf_file;
+    r = pc_frametargets_check(t, count, root, files, avoid, navoid, &which, why, sizeof(why));
     if (r != 0) {
         char label[96];
 
-        dump_label(o, which, label, sizeof(label));
+        if (which == o->ndumps) snprintf(label, sizeof(label), "--perf-log");
+        else dump_label(o, which, label, sizeof(label));
         snprintf(err, err_size, "%s: %s", label, why);
     }
     free(t);
@@ -409,14 +469,19 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
         return NULL;
     }
     f->o = *o;
-    if (o->ndumps > 0) {
+    if (o->ndumps > 0 || o->perf_file != NULL) {
         char why[256];
         int which = 0;
+        const char *files[PC_FRONTEND_MAX_DUMPS + 1];
+        int count = o->ndumps + (o->perf_file != NULL);
+        memcpy(files, o->dump_file, (size_t)o->ndumps * sizeof(files[0]));
+        files[o->ndumps] = o->perf_file;
 
-        if (pc_frametargets_open(f->target, o->ndumps, root, o->dump_file, avoid, navoid, &which, why, sizeof(why)) != 0) {
+        if (pc_frametargets_open(f->target, count, root, files, avoid, navoid, &which, why, sizeof(why)) != 0) {
             char label[96];
 
-            dump_label(o, which, label, sizeof(label));
+            if (which == o->ndumps) snprintf(label, sizeof(label), "--perf-log");
+            else dump_label(o, which, label, sizeof(label));
             snprintf(err, err_size, "%s: %s", label, why);
             free(f);
             return NULL;
@@ -437,6 +502,17 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
     }
     gpu_soft_reset();
     gpu_soft_install();
+    if (o->perf_file != NULL) {
+        f->perf = pc_out_open(f->target[o->ndumps].path, err, err_size);
+        if (f->perf == NULL) {
+            pc_video_close(f->video);
+            free(f);
+            return NULL;
+        }
+        setvbuf(f->perf, NULL, _IOFBF, 65536);
+        fputs("vblank,pass,stage,window,interval_ns,game_cpu_ns,thread_cpu_ns,render_present_ns,wait_ns,queued_frames,device,underruns,stalls,dropped\n", f->perf);
+        if (f->video != NULL) pc_video_measure(f->video);
+    }
     active = f;
     atexit(shutdown_video);
     pc_clock_set_vblank_observer(on_vblank);

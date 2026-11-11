@@ -2,6 +2,7 @@
 #define PC_VIDEO_H
 
 #include "common.h"
+#include "ps1ptr.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -12,6 +13,14 @@
  * port starts SDL's video; a headless run never calls it. */
 
 typedef struct PcVideo PcVideo;
+
+/* Opt-in measurements; present_ns is sampled immediately after SDL_RenderPresent, before pacing. */
+typedef struct {
+    uint64_t present_ns, draw_ns, wait_ns;
+} PcVideoTiming;
+NATIVE_ONLY(PcVideoTiming);
+void pc_video_measure(PcVideo *v);
+PcVideoTiming pc_video_timing(const PcVideo *v);
 
 /* Opens the window (`scale` times the PS1's 320x240 as its first size, 1..8; resizable, the picture letterboxed with nearest-neighbour
  * scaling) and the pad input. `pace`: pc_video_present sleeps so that it returns no more than 60 times a second (the PS1's frame rate:

@@ -25,6 +25,8 @@ struct PcVideo {
     Uint64 next_ns;            /* when the next present may start, SDL_GetTicksNS time */
     Uint64 late_ns;            /* pc_video_set_late: added to the next present's interval, once */
     u32 presented;
+    int measure;
+    PcVideoTiming timing;
 };
 
 static void set_err(char *err, size_t n, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
@@ -114,6 +116,7 @@ int pc_video_pump(PcVideo *v) {
 
 int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t err_size) {
     size_t bytes = (size_t)w * h * 3;
+    Uint64 begin = v->measure ? SDL_GetTicksNS() : 0;
 
     if (w < 1 || h < 1) {
         set_err(err, err_size, "an empty picture");
@@ -151,6 +154,10 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
         return -1;
     }
     v->presented++;
+    if (v->measure) {
+        v->timing.present_ns = SDL_GetTicksNS();
+        v->timing.draw_ns = v->timing.present_ns - begin;
+    }
     if (v->pace) {
         Uint64 now = SDL_GetTicksNS();
 
@@ -168,7 +175,20 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
             v->late_ns = 0;
         }
     }
+    if (v->measure) {
+        v->timing.wait_ns = SDL_GetTicksNS() - v->timing.present_ns;
+    }
     return 0;
+}
+
+void pc_video_measure(PcVideo *v) {
+    v->measure = 1;
+    fprintf(stderr, "pc_game: perf video=%s renderer=%s vsync=0 target=60Hz\n",
+            SDL_GetCurrentVideoDriver(), SDL_GetRendererName(v->renderer));
+}
+
+PcVideoTiming pc_video_timing(const PcVideo *v) {
+    return v->timing;
 }
 
 void pc_video_set_late(PcVideo *v, uint64_t ns) {
