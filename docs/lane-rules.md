@@ -314,25 +314,25 @@ when a function your lane's own range changed conflicts with master, and name th
 - **Farm first** (user 2026-11-01: local function-test suites slow the host). Never run `make pc-test-quick`, a full `make pc-test`,
   `make pc-san-test` or `tools/pc/functest_par.py` in the pane, nor `tools/ci_remote.sh`. Iterate with `build/pc/pc_functest --only NAME`,
   one function at a time, only your range's functions. A wider check mid-task is `make pc-test-farm 2>&1 | tail -n 3` with
-  `run_in_background` (the suite runs on the farm; slow is fine). The full verdict comes from the farmtest you park on.
+  `run_in_background` (the suite runs on the farm; slow is fine). The full verdict comes from the orchestrator's lane-tip farm test.
   **Local window** (user 2026-11-01, host local time): every day 23:00–24:00, Mon–Fri 00:00–06:00, Sat–Sun 00:00–07:00. Outside it,
   never run a suite locally, even with the farm down: wait and retry the farm. Inside it, you may run `make pc-test-quick` once, and
   only when the farm can't give a verdict (a `functest_farm:` error and no `pc-functest FARM:` line) or its wait is over 2 hours; say
   so in the report. `tools/local_window.py` checks the window (exit 0 inside, 1 outside); the `-farm` targets apply the rule themselves
   (`functest_farm.py --local-in-window`: a `pc-functest LOCAL:` line naming its reason).
 
-**Parking on the final tests.** When every commit is in and the checks above have results:
-1. Write the report with everything except the final-test lines and the `STATUS:` line, plus a line `Tested: <full sha of HEAD>`.
-2. Run `servbot job launch --kind command --type farmtest --arg rev=$(git rev-parse HEAD) --task ID` (it prints `jN`), then
-   `servbot park ID --job jN`. Reply with one line in the pane and stop. Your lane takes its next queued task meanwhile.
-   Codex lanes: run the `servbot job launch` outside the sandbox (escalated). Inside it `~/.cache` is read-only, so the job dies at
-   once with "farmtest-slot-1.lock: Read-only file system" and the task comes back with no verdict.
-3. When the task comes back RESUMED:
-   - PASS: add the final-test summary lines and `STATUS: DONE`, then `servbot done ID --report PATH`.
-   - FAIL: fix it in new commits and park again.
-   - A docs-only task needs no farmtest. Say so on the `Tested:` line.
-   - A fix round that changes no code (report corrections, comments, claims rows, docs) needs no farmtest either: `make check` and the
-     lints only (user 2026-11-09). Any change to code under `src/`, `include/` or `tools/` keeps the farmtest.
+**Finishing a task: one farm test per lane tip (user 2026-11-10).** A task no longer runs its own farm test and no longer parks on one.
+Your lane's branch stacks its tasks, so the orchestrator runs one farm test (`pc-check,pc-test-farm`) on the lane's tip, which covers
+every task under it, while the reviews run. When every commit is in and the checks above have results:
+1. Write the report with every check result and a line `Tested: <full sha of HEAD> (make check, make pc-check; farm test: lane tip, orchestrator)`.
+2. The claims row carries no farm figures: write `farm test: lane tip (orchestrator)` where the figures went.
+3. End the report with `STATUS: DONE`, run `servbot done ID --report PATH`, reply one line in the pane and stop. The review starts at once.
+   If the lane-tip farm test fails, the orchestrator queues a fix task on your lane with the failing lines.
+- Exception: a brief that says "this task runs its own farm test" (tooling that changes how farm tests run) keeps the old steps: write
+  the report without `STATUS:`, `servbot job launch --kind command --type farmtest --arg rev=$(git rev-parse HEAD) --arg
+  steps=pc-check,pc-test-farm --task ID`, `servbot park ID --job jN`, and on RESUMED add the summary lines and `STATUS: DONE`. Codex lanes
+  run that `servbot job launch` outside the sandbox (inside it `~/.cache` is read-only and the job dies at once).
+- A task RESUMED from a farm test it started before this rule follows the resume note at the end of its brief.
 
 **The report.** Start it with a summary of at most 5 lines: what landed, what did not, any questions for the orchestrator. Then the details:
 commits, figures, check results. End with `STATUS: DONE` or `STATUS: BLOCKED` (the reason on the line above), then reply one line in the pane.
