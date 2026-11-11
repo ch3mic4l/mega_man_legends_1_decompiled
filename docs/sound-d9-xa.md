@@ -379,10 +379,10 @@ mkdir -p build/pc/sndxa3/decoded
 ninja -f build/pc/build.ninja -j2 build/pc/pc_xacheck
 build/pc/pc_xacheck --cue build/us/MML.cue --lba 91731 --count 6000 --out build/pc/sndxa3/decoded --stream 1:3
 .venv/bin/python tools/pc/xa_ref.py decode --cue build/us/MML.cue --lba 91731 --count 6000 --file 1 --channel 3 --out build/pc/sndxa3/reference.pcm
-OPENBLAS_NUM_THREADS=1 python3 tools/pc/xa_level_study.py
+OPENBLAS_NUM_THREADS=1 .venv/bin/python tools/pc/xa_level_study.py
 ```
 
-The statistics tool uses system Python / NumPy 2.4.4; the repository venv has no NumPy. Exit zero validates inputs,
+The statistics tool uses the repository venv and NumPy 2.4.4 pinned in `requirements.txt`. Exit zero validates inputs,
 original deltas, independent decoder identity and native resampler identity; it does **not** mean level acceptance.
 It preserves the original `build/pc/sndxa2/analysis.json` and reference sidecar. A stale farm-built `pc_xacheck`
 initially refused the local output root; rebuilding its configured local target fixed setup before measurement.

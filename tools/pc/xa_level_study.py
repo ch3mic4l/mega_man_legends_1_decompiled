@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """S22 follow-up: command timing and CD-only level diagnostics; no gain fit.
 
-python3 tools/pc/xa_level_study.py  # requires NumPy; writes only statistics under build/
+.venv/bin/python tools/pc/xa_level_study.py  # pinned NumPy; writes only statistics under build/
 Inputs: sndxa2 original sidecars/analysis, sndxa3 marked captures, and independent
 xa_ref/pc_xacheck source-rate PCM (commands in docs/sound-d9-xa.md). Disc bytes,
 PCM and resampled arrays stay in ignored build/; results contain no audio samples.
