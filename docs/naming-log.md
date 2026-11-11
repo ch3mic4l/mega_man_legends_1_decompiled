@@ -6370,3 +6370,22 @@ The st0a (0x80108334) and st17 (0x80101A14) `Stg_rowtab_create` copies now match
 The existing function name describes their row-table allocation and initialization. Keep their existing long comments, parameter names,
 and readable counters; rename local `row_ptr` to `row_entries` in both family copies to identify the group of eight 16-byte entries.
 The owner byte remains `f01`: this function only copies it and does not establish its wider meaning. No global or member rename is justified.
+
+## m7-rul111g r1 st0a
+
+`func_80109364` keeps its name: the packet primitive and effect identity are unknown.
+Parameters `s`/`base` become `spark`/`color`; locals `t`/`t1f` become `table_value`/`last_value`.
+The existing behavior comment stays; the added sentence explains the retained names.
+The carry Q1 store form stays unchanged, and the f8 cast records its measured 1-line need.
+
+## m7-rul111g r1 st18
+
+`func_80101A40` keeps its name because the effect identity is unknown, as its existing comment says.
+Parameter `r` becomes `rec`; `position` already names the stack coordinates honestly.
+The existing behavior comment and carry Q1 form stay. No globals or fields are renamed.
+
+## m7-rul111g r1 st1a
+
+`func_80101AC0` keeps its address name because the owning stage object is unidentified.
+The existing behavior comment stays, with one sentence explaining the retained name.
+`rec`, `effect`, and `linked_record` already name their roles; no body, global, or field rename is needed.
