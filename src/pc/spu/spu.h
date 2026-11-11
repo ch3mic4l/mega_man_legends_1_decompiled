@@ -132,7 +132,12 @@ s32 pc_spu_voice_step(int v, int16_t *out);
 #define PC_SPU_VOL_STEP(s) ((u32)(s) & 3u)
 
 #define PC_SPU_MAIN PC_SPU_VOICES           /* pc_spu_volume_level's channel for the main volume */
-#define PC_SPU_CD_FIFO_FRAMES 4096u         /* the CD input queue, in stereo frames */
+/* The CD input queue, in stereo frames: two sectors of the slowest XA stream. [A] psx-spx's drive decodes a sector into its own
+ * buffer and plays it out over the sector's time; the native decoder (src/pc/cd/xa.c) hands all of a sector's 44,100 Hz frames
+ * over when the drive delivers it, so the queue takes one whole sector on top of what is left of the one before. The largest is
+ * 18,900 Hz mono: 4,032 samples, each twice through the 7/6 conversion, 9,408 frames (audio.c checks it against xa.h). Until
+ * m7-sndxadrop1 it held 4,096 and refused 608 frames of every 4,704-frame sector and 5,312 of a 9,408-frame one. */
+#define PC_SPU_CD_FIFO_FRAMES 18816u
 
 /* One volume sweep rate (psx-spx "Envelope Operation"; the ADSR envelope steps with its own copy of the rule, adsr.c).
  * all_ones: the rate's bits are all ones (7Fh): the level never steps. */

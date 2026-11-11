@@ -8,6 +8,7 @@
 #include "../psyq/libsnd_seq.h"
 #include "audio.h"
 #include "cd_drive.h"
+#include "cd_model.h"
 #include "clock.h"
 #include "runtime.h"
 #include "snd.h"
@@ -152,7 +153,7 @@ static u32 count_not(const s16 *lr, u32 n, s16 l, s16 r) {
 /* CD input through pc_sound_cd_input at the SPU's CD volume (D9 S8): muted after the reset (0); SsSetSerialVol(0, 7Fh, 40h) sets
  * it to (7FFEh, 4080h) (x * 7FFEh / 7Fh, D9 S19: 64 * 32766 / 127 = 16512), so CD (1000, -1000) plays as (999, -504) before the main
  * volume 3FFFh (level 7FFEh) and (998, -504) after it, worked out by hand from psx-spx's ">> 15" products (an arithmetic shift:
- * -16512000 >> 15 = -504, -504 * 32766 >> 15 = -504). Then the FIFO's 4096 frames: the refused frames are counted in cd_dropped. */
+ * -16512000 >> 15 = -504, -504 * 32766 >> 15 = -504). Then a full FIFO (PC_SPU_CD_FIFO_FRAMES): the refused frames are counted in cd_dropped. */
 static void test_cd(void) {
     static s16 cd[(PC_SPU_CD_FIFO_FRAMES + 100u) * 2u], lr[VB_FRAMES * 2u];
     PcAudioOut *out = pc_audio_test_open_ring();
@@ -194,7 +195,7 @@ static void test_cd(void) {
     CHECK(count_not(lr, VB_FRAMES, 998, -504) == 0u);
     CHECK(pc_audio_stats(out).cd_dropped == 0u);
 
-    /* a full FIFO: 4196 offered, 4096 taken; then 50 more, all refused; one vblank plays 735 of them */
+    /* a full FIFO: PC_SPU_CD_FIFO_FRAMES + 100 offered, PC_SPU_CD_FIFO_FRAMES taken; then 50 more, all refused; one vblank plays 735 of them */
     pc_sound_cd_input(cd, PC_SPU_CD_FIFO_FRAMES + 100u);
     CHECK(pc_spu_cd_queued() == PC_SPU_CD_FIFO_FRAMES);
     CHECK(pc_audio_stats(out).cd_dropped == 100u);
@@ -297,7 +298,7 @@ static void test_seq_tick(void) {
  * frames unchanged; the CD volume register at 7FFFh (set directly: SsSetSerialVol's 7Fh gives 7FFEh since D9 S19) and the main
  * volume 3FFFh (level 7FFEh) scale them by
  * psx-spx's ">> 15" products. The expected values come from the separate reading tools/pc/xa_zigzag_ref.py sink (its own
- * table, the same formulas): the frames made, the drops at the 4096-frame CD queue, frames 1000..1007 of the three vblanks
+ * table, the same formulas): the frames made, the drops at the CD queue (none since m7-sndxadrop1: it holds two sectors), frames 1000..1007 of the three vblanks
  * drained (2205 frames) and an FNV-1a 32 over those 2205 frames (each value as a little-endian u16). */
 #define XA_RAW_BYTES 2352u
 #define XA_DRAIN (3u * VB_FRAMES)
@@ -315,13 +316,13 @@ static const XaCase xa_cases[4] = {
     {0x01, 2016u, 2352u, 0u,
      {{4054, -1544}, {-4580, -4843}, {-4650, -4929}, {1047, 5190}, {-6288, 548}, {-5144, -3021}, {6128, -7454}, {817, -2131}},
      0x9B592A6Cu},
-    {0x00, 4032u, 4704u, 608u,
+    {0x00, 4032u, 4704u, 0u,
      {{4054, 4054}, {-4580, -4580}, {-4650, -4650}, {1047, 1047}, {-6288, -6288}, {-5144, -5144}, {6128, 6128}, {817, 817}},
      0x208A6A99u},
-    {0x05, 2016u, 4704u, 608u,
+    {0x05, 2016u, 4704u, 0u,
      {{-3413, 7057}, {-3083, 4378}, {-7143, 3856}, {-6515, 3722}, {-398, -531}, {-281, -946}, {3078, -2804}, {8323, -7406}},
      0x6CA340FBu},
-    {0x04, 4032u, 9408u, 5312u,
+    {0x04, 4032u, 9408u, 0u,
      {{-3413, -3413}, {-3083, -3083}, {-7143, -7143}, {-6515, -6515}, {-398, -398}, {-281, -281}, {3078, 3078}, {8323, 8323}},
      0x91BD4631u},
 };
@@ -445,6 +446,95 @@ static void test_xa_case(const XaCase *xc) {
     CHECK(pc_audio_close(out, 0) == 0);
     pc_cd_get_xa_sink(&fn, &user);
     CHECK(fn == NULL && user == NULL);
+    pc_cd_drive_set_mix(&off);
+    pc_spu_reset();
+}
+
+/* m7-sndxadrop1: the slowest XA stream through the sink. The game-over route plays 18,900 Hz mono XA (coding 04h) on one channel
+ * of 32 at double speed: one sector every 32 x PC_CD_SECTOR_TICKS_2X = 1,920 ticks, each 9,408 frames at 44,100 Hz, which
+ * is 1,920 ticks of sound (49/10 frames a tick). The sink hands a sector's frames over when it is delivered, so the queue must
+ * take a whole sector on top of what is left of the one before; the 4,096-frame queue refused 5,312 of each (308,096 frames on
+ * that route). Stream: 8 sectors at that spacing, each one accepted whole, the queue empty again exactly when the next falls
+ * due (the audio plays at its own rate), 9,408 frames rendered per interval, the first 2,205 as xa_cases[3]'s, nothing
+ * dropped. Bound: two sectors at one instant fit (2 x 9,408 = PC_SPU_CD_FIFO_FRAMES), a third is refused whole and counted. */
+#define XA_SLOW_SECTORS 8u
+#define XA_SLOW_FRAMES 9408u
+#define XA_SLOW_TICKS (32u * PC_CD_SECTOR_TICKS_2X)
+
+static void test_xa_slow_stream(void) {
+    static u8 raw[XA_RAW_BYTES];
+    static s16 lr[XA_SLOW_FRAMES * 2u];
+    static const CdlATV unity = {0x80, 0, 0x80, 0};
+    static const CdlATV off = {0, 0, 0, 0};
+    PcAudioOut *out = pc_audio_test_open_ring();
+    PcCdXaSink fn = NULL;
+    void *user = NULL;
+    PcCdXaSector sector;
+    PcAudioStats st;
+    u32 i;
+    int whole = 1, emptied = 1, rendered = 1;
+
+    CHECK(XA_SLOW_TICKS * PC_SOUND_FRAMES_NUM == XA_SLOW_FRAMES * PC_SOUND_FRAMES_DEN);
+    CHECK(2u * XA_SLOW_FRAMES == PC_SPU_CD_FIFO_FRAMES);
+    CHECK(out != NULL);
+    if (out == NULL) {
+        return;
+    }
+    xa_build(raw, 0x04);
+    sector.lba = 100;
+    sector.file = 1;
+    sector.channel = 1;
+    sector.submode = 0x64;
+    sector.coding = 0x04;
+    sector.raw = raw;
+    pc_snd_reset();
+    pc_spu_reset();
+    pc_spu_main_volume(0x3FFF, 0x3FFF);
+    (void)pc_spu_cd_input(NULL, 0, 0x7FFF, 0x7FFF);
+    pc_cd_drive_set_mix(&unity);
+    fresh_clock();
+    pc_audio_install(out);
+    pc_audio_install_xa(out);
+    pc_cd_get_xa_sink(&fn, &user);
+    CHECK(fn == pc_xa_sink_sector && user != NULL);
+    if (fn == NULL) {
+        (void)pc_audio_close(out, 0);
+        return;
+    }
+    for (i = 0; i < XA_SLOW_SECTORS; i++) {
+        if (pc_spu_cd_queued() != 0u) {
+            emptied = 0;
+        }
+        fn(&sector, user);
+        if (pc_spu_cd_queued() != XA_SLOW_FRAMES) {
+            whole = 0;
+        }
+        pc_clock_advance(XA_SLOW_TICKS);
+        if (pc_audio_test_drain(out, lr, XA_SLOW_FRAMES) != XA_SLOW_FRAMES) {
+            rendered = 0;
+        }
+        if (i == 0) {
+            CHECK(xa_fnv(lr, XA_DRAIN * 2u) == xa_cases[3].fnv);
+        }
+    }
+    CHECK(whole);
+    CHECK(emptied);
+    CHECK(rendered);
+    CHECK(pc_spu_cd_queued() == 0u);
+    st = pc_audio_stats(out);
+    CHECK(st.xa_sectors == XA_SLOW_SECTORS && st.xa_frames == XA_SLOW_SECTORS * 4032u);
+    CHECK(st.cd_in == XA_SLOW_SECTORS * XA_SLOW_FRAMES && st.cd_dropped == 0u);
+
+    /* the bound: two at one instant fit, a third is refused whole */
+    fn(&sector, user);
+    fn(&sector, user);
+    CHECK(pc_spu_cd_queued() == PC_SPU_CD_FIFO_FRAMES);
+    CHECK(pc_audio_stats(out).cd_dropped == 0u);
+    fn(&sector, user);
+    CHECK(pc_spu_cd_queued() == PC_SPU_CD_FIFO_FRAMES);
+    CHECK(pc_audio_stats(out).cd_dropped == XA_SLOW_FRAMES);
+
+    CHECK(pc_audio_close(out, 0) == 0);
     pc_cd_drive_set_mix(&off);
     pc_spu_reset();
 }
@@ -747,6 +837,7 @@ void selftest_audio_sink(SelftestCheckFn check) {
     test_silence();
     test_cd();
     test_xa();
+    test_xa_slow_stream();
     test_seq_tick();
     test_drc_prefill();
     test_drc_cubic();
