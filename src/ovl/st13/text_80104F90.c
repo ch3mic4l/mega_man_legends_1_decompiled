@@ -3885,11 +3885,9 @@ extern u32 D_8008CE74;
  * func_8010C46C(r) & 0xFF is non-zero, else f184 = 0. 2: f09 += 1. 3: calls func_8005382C(4, D_8008CE74, -1), func_800322A8(r, 1, 0), plays
  * sound 0x103 at the position, f09 += 1 and falls into 4: f184 = 0, state = 1, f09 += 1. 5: state -= 1; when it reaches 0 sets f08 = 1, f09 = 0,
  * state = 0x2D and the word at +0x30C to 0x048C0002. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010C0DC(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *t = (u8 *)r + 0x308; /* PS1-layout */
+    StgArea308 *group = (StgArea308 *)((u8 *)r + 0x308); /* PS1-layout; D7 R1 (2026-11-11): addiu a0,s0,0x308 before the switch; case 5 has no intervening call. */
 
     switch (r->f09) {
     case 0:
@@ -3926,14 +3924,11 @@ void func_8010C0DC(StgRec *r) {
             r->f08 = 1;
             r->f09 = 0;
             r->state = 0x2D;
-            *(s32 *)(t + 4) = 0x048C0002; /* PS1-layout */
+            PS1_SET_HALF_PAIR(group->f30C, group->f30E, 2, 0x48C);
         }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010C0DC);
-#endif
 
 void func_8010C504(StgRec *);
 /* Switch on f09: 0 sets f09 = 1 and falls into 1, which decrements the byte at +0x0A (state) and,
