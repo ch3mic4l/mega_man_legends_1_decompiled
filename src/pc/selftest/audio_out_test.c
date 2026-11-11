@@ -435,6 +435,39 @@ static void test_device_cap(void) {
     SDL_Quit();
 }
 
+/* P19 (m7-pcplay10): the sequencer ticks without a working device. A driver that cannot open (no WAV) gives the null output
+ * with a warning, not NULL; a paused dummy device (nothing drains) still renders and ticks. Each: 60 vblanks, 60 ticks. */
+static void test_device_fallback(void) {
+    static const char *const drivers[2] = {"no-such-driver", "dummy"};
+    char warn[ERR_SIZE];
+    PcAudioOut *out;
+    PcAudioStats s;
+    int i;
+
+    for (i = 0; i < 2; i++) {
+        SDL_SetHint(SDL_HINT_AUDIO_DRIVER, drivers[i]);
+        out = pc_audio_open(1, 0, NULL, warn, sizeof(warn));
+        CHECK(out != NULL);
+        if (out == NULL) {
+            continue;
+        }
+        CHECK(pc_audio_stats(out).device == i && (i == 1 || warn[0] != 0) && pc_audio_wav(out) == NULL);
+        if (i == 1) {
+            pc_audio_test_pause(out, 1);
+        }
+        fresh_clock();
+        pc_audio_install(out);
+        pc_clock_advance(60u * PC_CLOCK_VBLANK_TICKS);
+        pc_sound_sync();
+        s = pc_audio_stats(out);
+        CHECK(pc_sound_seq_ticks() == 60u && s.frames_in == 60u * 735u);
+        CHECK(pc_audio_close(out, 0) == 0);
+        pc_sound_set_sink(NULL);
+        SDL_ResetHint(SDL_HINT_AUDIO_DRIVER);
+        SDL_Quit();
+    }
+}
+
 /* The contention test: the game thread puts a counted ramp (frame k = low and high halves of k) while a consumer thread drains
  * the same ring at the same time. What the consumer gets must be exactly what the ring accepted, in order, and the counters
  * must add up at every put: put = drained + queued + dropped. */
@@ -585,6 +618,7 @@ void selftest_audio_out(SelftestCheckFn check) {
     test_error_and_limit();
     test_path_rule();
     test_device_cap();
+    test_device_fallback();
     test_signal_end();
     test_ring_contention();
     test_device_callback();
