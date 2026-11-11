@@ -6551,7 +6551,7 @@ The renamed entry exposes the existing byte-view chase call to extentlint; its c
 
 ## m7-remb5f r1 st03 comment preservation (2026-11-11)
 
-Restored the original long turn-step summary above `Stg_turn_relative_to_player`, alongside the short naming summary. Its prose and member names are unchanged.
+The remb5f pass restored the original long turn-step summary above `Stg_turn_relative_to_player` alongside the short naming summary. The m7-remh0 r1 review fix supersedes that arrangement with one short behaviour comment, and also removes duplicate summaries on st05 `func_80111CEC` and st08 `func_8010683C`.
 
 ## m7-remh0 r1 st09 naming (2026-11-11)
 
