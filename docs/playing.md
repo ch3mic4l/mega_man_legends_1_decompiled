@@ -101,3 +101,64 @@ For a bounded headless check using the player config and paths:
 
 This suppresses the configured window, scale, fullscreen and audio-device latency. The scratch-card
 option keeps the persistent card untouched. Further developer options are in [commands.md](commands.md).
+
+## Performance
+
+The current port models 60 fields per second: 16.667 ms per field. The virtual clock checks that
+contract in `src/pc/runtime/clock.c`; many game passes span two fields. In a window,
+`src/pc/sdl/video.c` disables SDL renderer vsync and uses `SDL_DelayNS` to pace presentation at that
+rate. It finishes drawing before waiting for the next presentation, then anchors the following
+deadline at presentation completion. This prevents alternating long/short presentation bursts when
+consecutive fields take different amounts of game work. Presentation cost and scheduling delays
+can lower the attained rate below 60 Hz. Headless developer runs advance virtual time without
+wall-clock pacing.
+
+For a timing capture, build the PC program and run from the checkout:
+
+```sh
+mkdir -p build/pc/perf
+nice .venv/bin/python tools/pc/game_run.py --frames 1200 --timeout 120 \
+  -- --window --perf-log build/pc/perf/title.csv
+.venv/bin/python tools/pc/perf_report.py build/pc/perf/title.csv --first 100
+```
+
+Add `--press-file config/pc_play_area2.press` before `--` and use `--frames 4300 --timeout 300` for
+the New Game route through area 2. In player mode, `pc_game --play --perf-log ABSOLUTE_PATH` keeps
+the player's settings; the log destination must still be under this checkout's `build/` directory.
+Recording is opt-in; normal play does not sample these clocks or write a performance log.
+
+The CSV contains one row per virtual field. In a window, `interval_ns` measures consecutive
+`SDL_RenderPresent` completion timestamps; compositor scanout and input-to-display latency are not
+measured. `game_cpu_ns` counts game-thread CPU between frontend observers, including the software
+GPU and sound mixer. `thread_cpu_ns` also includes the frontend's CPU work. Both exclude sleeping
+and the CSV write itself. `render_present_ns` is wall time for RGB conversion, event handling,
+texture upload, drawing and presentation, excluding the timer wait in `wait_ns`. The first row has
+no preceding interval or CPU sample and the summary excludes it. A headless capture installs the
+software GPU too, but has no presentation, render time or timer wait; its intervals are observer
+intervals, not display intervals.
+
+`queued_frames` is the device ring depth in 44,100 Hz stereo sample frames (divide by 44.1 for ms).
+`device` says whether an audio device is active. `underruns`, `stalls` and `dropped` are cumulative
+backend counters: empty-ring incidents, faded stops, and discarded sample frames. A zero count
+with `device=0` does not establish audio playback quality. The summary reports counter increments
+inside the selected fields, plus final totals, and nearest-rank p50/p95/p99/max for times and queue
+depth. Filters `--first`, `--last`, `--stage` and `--window` are inclusive; window IDs accept `0x`.
+An interrupted capture can leave an incomplete buffered tail, which the summary refuses.
+
+A single desktop measurement on 2026-11-11 (Ryzen 9 5900XT, Wayland/OpenGL, scale 2, live audio)
+compared the old timer with the completion-anchored timer. These are field intervals, not game-pass
+times or guarantees for other systems:
+
+| Scene / sampled fields | p95 ms before / after | maximum ms before / after | intervals below 15 ms before / after |
+|---|---|---|---|
+| Title / 2,200 | 19.619 / 17.871 | 32.507 / 31.695 | 863 / 0 |
+| New Game through area 2 / 8,400 | 24.388 / 17.767 | 52.292 / 304.546 | 3,750 / 0 |
+
+Mean intervals rose from 16.667 to 17.397 ms at title and from 16.672 to 17.440 ms on the area 2
+route: catch-up bursts disappeared, while the timer's presentation cost lowered the attained rate.
+The area 2 after capture still recorded three audio fade/stall events, with zero empty-ring underruns
+or dropped frames. Its longest delay spent 288.114 ms in frontend/render work but only 3.742 ms of
+thread CPU. A supplementary quiet replay with temporary SDL phase wrappers recorded no audio
+events, with maximum intervals of 33.227 ms before and 30.872 ms after; no wrapped SDL call exceeded
+50 ms. This does not resolve the earlier delay's cause or establish smooth audio in every scene.
+Baseline logger revision: `7b91543bf`; final timing revision: `c3b90c79a`.
