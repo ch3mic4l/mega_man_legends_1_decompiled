@@ -112,8 +112,10 @@ exceptions:
       - src/main/game_8001F23C.c
       - src/main/game_8003BE40.c
       - src/main/game_80064060.c
+      - src/main/game_8003B5B4.c
     reason: >-
-      Game_work's base, viewed per unit as the struct (GameRec, StepWork) or a byte array (s8 for the signed state byte in game_80063BA8.c, u8 elsewhere);
+      Game_work's base, viewed per unit as the struct (GameRec, StepWork; GameWork from scene.h in game_8003B5B4.c, whose asm reaches the stage byte,
+      the counters at +0x28..+0x3C and the unit counts at +0x66 / +0x67 from one base register) or a byte array (s8 for the signed state byte in game_80063BA8.c, u8 elsewhere);
       the lines in game_80063BA8.c moved unchanged from game_8006259C.c when the -G0 cut split it (D1 amendment 2026-10-28), their type is the one that
       matched there; one shared view across the old units is a separate struct task
   - globals: [D_800C4C48]

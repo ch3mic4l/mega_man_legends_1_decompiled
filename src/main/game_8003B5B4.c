@@ -10,36 +10,33 @@
 #include "movecheck.h"
 #include "actorhelpers.h"
 #include "plwork.h"
-#include "scene.h" /* D_800C1B48[], D_800C1B4C[] (s32; divided as unsigned below) */
+#include "scene.h" /* GameWork (the typed view of Game_work) */
 extern u8 D_800C1B74, D_800C1B75; /* Game_work +0x64 / +0x65, the request bytes: plain u8 scalars in this -G0 unit (each access its own lui, as the asm; scene.h) */
 extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[], D_80089F78[]; /* outside the gp window: [] */
 void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
 void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
 s32 func_8003B360(s32 rec);
 s32 func_8003B540(s32 stage, s32 rec, s32 state);
-extern s8 Game_stage[], D_80089F04[];
+extern s8 D_80089F04[];
+extern GameWork D_800C1B10; /* Game_work as its typed view (scene.h); this unit reaches the stage byte, the counters and the unit counts from it */
 
 /* Stage_choice_setup (proposed): in stage 5 or 6, when that stage's request byte (D_800C1B74 / D_800C1B75) is set, clears it, sets the stage's flag records
  * (func_8003B8B0, func_8003BA58), then gives each IDX record whose object has the stage's tag a state through func_8003B540: answer 1 of func_8003B360 gives 2,
- * 2 or 3 give 3, any other 1 while the units last (D_800C1B48 / 150 or D_800C1B4C / 180, each one taking one off D_800C1B76 / D_800C1B77) and 0 after.
- * func_8003AD14 calls it when either request byte is set. */
+ * 2 or 3 give 3, any other 1 while the units last (Game_work f38 / 150 or f3C / 180, each one taking one off f66 / f67 and 150 / 180 off the word) and 0
+ * after. func_8003AD14 calls it when either request byte is set. */
 void func_8003B5B4(void) {
     u32 i;
-    s32 record_offset, state, remaining_units, answer;
+    s32 state, remaining_units, answer;
     u32 tag;
-    s8 *units5_byte;
 
-    if ((u32)((u8)Game_stage[0] - 5) < 2) {
-        if (Game_stage[0] == 5 && D_800C1B74 != 0) {
+    if ((u32)((u8)D_800C1B10.stage - 5) < 2) {
+        if (D_800C1B10.stage == 5 && D_800C1B74 != 0) {
             D_800C1B74 = 0;
-            func_8003B8B0((u32 *)(Game_stage - 0x1C), 0xC8, D_80089F64[0], 5, 0x240); /* PS1-layout: the records ahead of Game_stage */
-            i = 1;
-            units5_byte = Game_stage + 0x16;
-            record_offset = 0xC;
+            func_8003B8B0(&D_800C1B10.f34, 0xC8, D_80089F64[0], 5, 0x240);
             tag = D_80089F68[0];
-            remaining_units = (u32)D_800C1B48[0] / 150;
-            for (; i < 0x800; i++, record_offset += 0xC) {
-                u32 obj = *(u32 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + 8 + record_offset); /* PS1-layout: IdxRecord.node of record i, by its fixed address (the original's literal) */
+            remaining_units = (u32)D_800C1B10.f38 / 150;
+            for (i = 1; i < 0x800; i++) {
+                u32 obj = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i].node; /* IDX record i at its fixed address (the original's literal) */
 
                 if (obj == 0) {
                     break;
@@ -54,8 +51,8 @@ void func_8003B5B4(void) {
                     if (remaining_units != 0) {
                         remaining_units--;
                         state = 1;
-                        units5_byte[0]--; /* PS1-layout: D_800C1B76, then the word D_800C1B48 */
-                        *(s32 *)(units5_byte - 0x2E) -= 0x96;
+                        D_800C1B10.f66--;
+                        D_800C1B10.f38 -= 0x96;
                     }
                     goto done1;
                 two1:
@@ -68,20 +65,15 @@ void func_8003B5B4(void) {
                 }
             }
         }
-        if (Game_stage[0] == 6 && D_800C1B75 != 0) {
-            s8 *units6_byte;
-
+        if (D_800C1B10.stage == 6 && D_800C1B75 != 0) {
             D_800C1B75 = 0;
-            func_8003BA58((u32 *)(Game_stage - 0x28), 0x1F4, D_80089F6C[0], 6);
-            func_8003B8B0((u32 *)(Game_stage - 0x24), 0xC8, D_80089F70[0], 6, 0x23E);
-            func_8003B8B0((u32 *)(Game_stage - 0x20), 0xFA, D_80089F74[0], 6, 0x23F);
-            i = 1;
-            units6_byte = Game_stage + 0x17;
-            record_offset = 0xC;
+            func_8003BA58(&D_800C1B10.f28, 0x1F4, D_80089F6C[0], 6);
+            func_8003B8B0(&D_800C1B10.f2C, 0xC8, D_80089F70[0], 6, 0x23E);
+            func_8003B8B0(&D_800C1B10.f30, 0xFA, D_80089F74[0], 6, 0x23F);
             tag = D_80089F78[0];
-            remaining_units = (u32)D_800C1B4C[0] / 180;
-            for (; i < 0x800; i++, record_offset += 0xC) {
-                u32 obj = *(u32 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + 8 + record_offset); /* PS1-layout: IdxRecord.node of record i, by its fixed address (the original's literal) */
+            remaining_units = (u32)D_800C1B10.f3C / 180;
+            for (i = 1; i < 0x800; i++) {
+                u32 obj = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i].node; /* IDX record i at its fixed address (the original's literal) */
 
                 if (obj == 0) {
                     break;
@@ -96,8 +88,8 @@ void func_8003B5B4(void) {
                     if (remaining_units != 0) {
                         remaining_units--;
                         state = 1;
-                        units6_byte[0]--; /* PS1-layout: D_800C1B77, then the word D_800C1B4C */
-                        *(s32 *)(units6_byte - 0x2B) -= 0xB4;
+                        D_800C1B10.f67--;
+                        D_800C1B10.f3C -= 0xB4;
                     }
                     goto done2;
                 two2:
