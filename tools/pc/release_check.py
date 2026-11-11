@@ -10,6 +10,7 @@ import argparse
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -29,7 +30,7 @@ import savesum_check
 
 CONFIG = 'config/release_milestones.yaml'
 FACTS = set('stage win x y z yaw hp gmode mode msg ask sel txt stun lock fire rand_calls area step flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag1a title'.split())
-SAMPLE = re.compile(r'^pc_game: release (.*)$', re.M)
+SAMPLE = re.compile(r'^S (.*)$', re.M)
 
 
 def load(path=ROOT / CONFIG, root=ROOT):
@@ -141,8 +142,11 @@ def command(e, a, work, cards, root=ROOT):
            '--no-audio', '--no-card2', '--press-file', str(script), '--trace-state']
     if a.cd_timing:
         cmd += ['--cd-timing']
-    for p in sorted({c['pass'] for c in e.get('checks', [])}):
-        cmd += ['--release-probe', str(p)]
+    passes = sorted({c['pass'] for c in e.get('checks', [])})
+    if passes:
+        # Existing Jev observer: sparse arithmetic sampling covers every requested loop top.
+        step = math.gcd(*(p - passes[0] for p in passes[1:])) or 1
+        cmd += ['--jev-log', str(work / (e['id'] + '.jev')), '--jev-from', str(passes[0]), '--jev-step', str(step)]
     card = e.get('card', {})
     if card.get('generate'):
         cmd += ['--save-at', f"pass:{card['at']}", '0', '--save-card', cards[e['id']].name]
@@ -201,7 +205,8 @@ def run_one(e, a, work, cards, guard):
             if missing:
                 why = f'overlay window(s) never loaded: {sorted(missing)}'
         if not why:
-            why = wrong_fact(e.get('checks', []), text)
+            state = work / (e['id'] + '.jev')
+            why = wrong_fact(e.get('checks', []), state.read_text() if state.is_file() else '')
         if not why and e.get('card'):
             why = card_error(cards[e['id']], e['card']['files'])
     except (OSError, ValueError, gr.SetupError) as exc:

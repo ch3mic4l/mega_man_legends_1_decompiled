@@ -95,14 +95,14 @@ def test_dependency_must_produce_card(tmp_path):
 
 def test_fact_missing_and_wrong_mutants_fail():
     checks = entry()['checks']
-    assert rc.wrong_fact(checks, 'pc_game: release pass=20 stage=0 hp=80\n') is None
-    assert 'hp=70' in rc.wrong_fact(checks, 'pc_game: release pass=20 stage=0 hp=70\n')
+    assert rc.wrong_fact(checks, 'S pass=20 stage=0 hp=80\n') is None
+    assert 'hp=70' in rc.wrong_fact(checks, 'S pass=20 stage=0 hp=70\n')
     assert 'missing state probe' in rc.wrong_fact(checks, '')
     checks[0]['facts'] = {'x': [-16, 16]}
-    assert rc.wrong_fact(checks, 'pc_game: release pass=20 x=-16\n') is None
-    assert 'x=17' in rc.wrong_fact(checks, 'pc_game: release pass=20 x=17\n')
+    assert rc.wrong_fact(checks, 'S pass=20 x=-16\n') is None
+    assert 'x=17' in rc.wrong_fact(checks, 'S pass=20 x=17\n')
     with pytest.raises(ValueError, match='duplicate probe'):
-        rc.samples('pc_game: release pass=20 hp=80\npc_game: release pass=20 hp=80\n')
+        rc.samples('S pass=20 hp=80\nS pass=20 hp=80\n')
 
 
 def args(program):
@@ -122,12 +122,16 @@ def isolated(tmp_path, monkeypatch):
 
 def fake_program(root, lines, code=0):
     p = root / 'fake'
-    p.write_text('#!/usr/bin/env python3\n' + f'print({lines!r}, flush=True)\nraise SystemExit({code})\n')
+    p.write_text('#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\n'
+                 f'lines={lines!r}\n'
+                 'if "--jev-log" in sys.argv:\n'
+                 ' Path(sys.argv[sys.argv.index("--jev-log")+1]).write_text("\\n".join(s for s in lines.splitlines() if s.startswith("S ")))\n'
+                 f'print(lines, flush=True)\nraise SystemExit({code})\n')
     p.chmod(0o700)
     return p
 
 
-GOOD = 'pc_game: press 1 pass:2 START down at pass=2\npc_game: release pass=20 stage=0 hp=80\npc_game: frames 20 reached'
+GOOD = 'pc_game: press 1 pass:2 START down at pass=2\nS pass=20 stage=0 hp=80\npc_game: frames 20 reached'
 
 
 @pytest.mark.parametrize('text, code, expected', [
@@ -136,7 +140,7 @@ GOOD = 'pc_game: press 1 pass:2 START down at pass=2\npc_game: release pass=20 s
     (GOOD.replace('press 1 ', 'press 0 '), 0, False),
     (GOOD.replace('frames 20 reached', 'frames 19 reached'), 0, False),
     (GOOD, 1, False),
-    (GOOD.replace('release pass=20', 'other pass=20'), 0, False),
+    (GOOD.replace('S pass=20', 'other pass=20'), 0, False),
 ])
 def test_actual_subprocess_false_pass_mutants(isolated, text, code, expected):
     root, work, e = isolated
@@ -243,11 +247,19 @@ def test_farm_cleanup_on_failure_and_success(tmp_path, monkeypatch, failed_uploa
     assert Build.cleaned
 
 
-def test_probe_cli_refuses_zero_and_over_capacity():
+def test_existing_jev_probe_reads_release_facts(tmp_path):
     program = ROOT / 'build/pc/pc_game'
     if not program.exists():
         pytest.skip('build pc_game first')
-    for argv in [['--release-probe', '0'], ['--release-probe', '1'] * 65]:
-        p = subprocess.run([str(program), *argv], cwd=ROOT, capture_output=True, text=True, timeout=5)
-        assert p.returncode == 2
-        assert '--release-probe requires' in p.stderr
+    # The real output directory must obey the existing Jev build/ confinement.
+    import tempfile
+    with tempfile.TemporaryDirectory(dir=ROOT / 'build/pc') as d:
+        log = Path(d) / 'probe.jev'
+        p = subprocess.run([str(program), '--frames', '2', '--no-audio', '--no-card1', '--no-card2',
+                            '--jev-log', str(log), '--jev-from', '1', '--jev-step', '1'],
+                           cwd=ROOT, env={**os.environ, 'SDL_VIDEODRIVER': 'dummy', 'SDL_AUDIODRIVER': 'dummy'},
+                           capture_output=True, text=True, timeout=10)
+        assert p.returncode == 0, p.stderr
+        rows = rc.samples(log.read_text())
+        assert {1, 2} <= rows.keys()
+        assert set('area step title flag1a flag0 flag4 flag605 flag606 flag608 flag609 flag7e1'.split()) <= rows[1].keys()
