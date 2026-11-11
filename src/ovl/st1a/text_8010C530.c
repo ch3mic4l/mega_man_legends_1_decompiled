@@ -2261,7 +2261,8 @@ void func_801101F4(u8 *h) {
     rec->pos.y = ht;
     rec->f20 = (s32)((u32)(s32)ht << 0x10);
     if ((*(s1 + 0x6C) & 8) && rec->f09 != 1 && (*(u32 *)(s1 + 0x60) & 0xF00)) { /* PS1-layout */
-        *(s16 *)(s1 + 0x64) = (rec->f56 + 0x800) & 0xFFF; /* PS1-layout; f56 is read again here, as the asm does: cached in a local of its own type it changes 7 differing lines (NEEDED) */
+        /* NEEDED: f56 is read here and again below, as the asm does: cached in a local of its own type it changes 7 differing lines */
+        *(s16 *)(s1 + 0x64) = (rec->f56 + 0x800) & 0xFFF; /* PS1-layout */
         if (rec->f56 - rec->f5E > 0) {
             rec->f0C = 0;
         } else {
