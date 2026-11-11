@@ -300,9 +300,23 @@ class PipeService(threading.Thread):
             self.error = self.error or e
 
 
+def input_card(path):
+    """An explicit input card must exist; callers play a scratch copy, never save to it."""
+    if path is None:
+        return None
+    p = Path(path).resolve()
+    try:
+        if p.stat().st_size != 128 * 1024 or not p.is_file():
+            raise SetupError(f"--card1 needs a 128 KiB memory-card image: {p}")
+        p.open("rb").close()
+    except OSError as e:
+        raise SetupError(f"--card1: {p}: {e.strerror}") from e
+    return p
+
+
 def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", decide=None, timeout=900.0, redux=REDUX,
               cue=None, elf=None, exe=None, window=False, wait_s=120, grace=5.0, log=None, watch=None, watch_every=6, watch_from=0, shots=(), wwatch=None, wwatch_from=0, wwatch_max=20000,
-              on_log=None, on_stop=None, join_s=40.0):
+              on_log=None, on_stop=None, join_s=40.0, card1=None):
     """One Redux run in `mode` ('replay' | 'record' | 'live'). `presses` = pressscript presses (pass: and cd: moments). `out` = a directory
     under build/ that receives probe.log and redux.log. `decide` is the player (live). Returns a Result; raises SetupError for a setup
     problem and RunFailed for a run that did not end by the probe (the probe's log text is kept in the exception and in `out`).
@@ -320,6 +334,7 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
         raise SetupError(f"mode {mode!r}")
     if mode == "live" and decide is None:
         raise SetupError("live mode needs a player")
+    card1 = input_card(card1)
     if presses and len(pressscript.press_env(presses)) > PRESS_ENV_MAX:
         raise SetupError(f"{len(presses)} presses are too many for Redux: the list travels in one environment string, which Linux caps at "
                          f"131,072 bytes (about 4,200 presses); the PC backend (--backend pc) has no such limit")
@@ -446,6 +461,8 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
                     env["MML_JEV_STATE_FIFO"], env["MML_JEV_ACTION_FIFO"] = str(sp), str(ap)
                     service = PipeService(sfd, afd, decide, stop)
                     service.start()
+                if card1 is not None:
+                    (work / "mc1.mcd").write_bytes(card1.read_bytes())
                 cmd = smoke.redux_command(redux, cue, BOOT, (work / "mc1.mcd", work / "mc2.mcd"))
                 if window:
                     cmd.remove("-no-ui")

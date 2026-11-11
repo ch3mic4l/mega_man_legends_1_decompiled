@@ -104,14 +104,14 @@ def preamble_presses(args):
 def run_game(args, mode, presses, out, **kw):
     """One run of the chosen backend: jev_run.run_probe (Redux) or jev_pcrun.run_pc (the PC build). Same arguments, same Result."""
     if getattr(args, "backend", "redux") == "pc":
-        return jev_pcrun.run_pc(mode, presses, out, timeout=args.timeout, cd_timing=getattr(args, "cd_timing", None), **kw)
-    return jev_run.run_probe(mode, presses, out, timeout=args.timeout, redux=args.redux, cue=args.cue, elf=args.elf, exe=args.exe, **kw)
+        return jev_pcrun.run_pc(mode, presses, out, timeout=args.timeout, cd_timing=getattr(args, "cd_timing", None), card1=getattr(args, "card1", None), **kw)
+    return jev_run.run_probe(mode, presses, out, timeout=args.timeout, redux=args.redux, cue=args.cue, elf=args.elf, exe=args.exe, card1=getattr(args, "card1", None), **kw)
 
 
 def replay_other(args, presses, out, end_pass, from_pass, step):
     """The same script on the other backend (Redux when the run was PC's): a Result."""
     return jev_run.run_probe("replay", presses, out, end_pass=end_pass, from_pass=from_pass, step=step, timeout=args.timeout,
-                             redux=args.redux, cue=args.cue, elf=args.elf, exe=args.exe)
+                             redux=args.redux, cue=args.cue, elf=args.elf, exe=args.exe, card1=getattr(args, "card1", None))
 
 
 def replay_end_pass(ref_log, end_pass, backend):
@@ -460,6 +460,7 @@ def main(argv=None):
         p.add_argument("--cue", default=None)
         p.add_argument("--elf", default=None)
         p.add_argument("--exe", default=None)
+        p.add_argument("--card1", default=None, help="input memory-card image; PC plays it in memory, Redux gets a private copy (never saved back)")
         p.add_argument("--out", default=None, help="output directory under build/ (default build/pc/jev/<mode>-<time>)")
         p.add_argument("--timeout", type=float, default=None, help="wall-clock limit of one Redux run, seconds")
         p.add_argument("--cd-timing", choices=("off", "cpu"), default=None,
