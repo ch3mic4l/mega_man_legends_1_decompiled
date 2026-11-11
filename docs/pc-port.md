@@ -2202,6 +2202,8 @@ referenced by C code (st01: 20 functions, 14 C and 6 stubs; the 14 the title run
 
 What the PS1's BIOS and crt0 do before the game's first function, done by C in `src/pc/game/pc_main.c` (M7 task 10). The program is
 `pc_game [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--checkpoints N] [--margin N]]` (`--frames`: "Idle hook" below).
+No arguments, or `--play` with options, loads user config and opens a window; see [Playing on Linux](playing.md).
+The repository disc defaults below apply to developer invocations (flags without `--play`).
 
 1. **The disc.** `--cue` or `--chd` (one only; default `<repository root>/disks/us/MML.cue`, or
    `<repository root>/disks/us/MEGAMAN_LEGENDS.chd` when that CUE is absent; the root baked in at build time;

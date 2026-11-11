@@ -40,6 +40,9 @@ reader, initialize its dependency with `git submodule update --init tools/libchd
 
 ## Run the native game
 
+For persistent saves and startup from any directory, use the [player guide](playing.md).
+The examples below use the developer runner, which retains its existing headless and scratch-card defaults.
+
 ```sh
 # Headless, bounded run directly from the compressed image:
 .venv/bin/python tools/pc/game_run.py --chd disks/us/MEGAMAN_LEGENDS.chd --frames 600
@@ -55,7 +58,7 @@ The runner passes the expected executable identity from `config/disc.us.yaml`. I
 is a scratch card; see [pc-card.md](pc-card.md) for persistent saves. Run logs go under `build/pc/`.
 The binary also accepts `build/pc/pc_game --chd PATH` or `--cue PATH`, with the other options in
 [commands.md](commands.md). Give one disc option. An explicit path is used as given, including when
-it is missing or malformed. Without either option, the default is `disks/us/MML.cue`; only when that
+it is missing or malformed. In developer mode (flags without `--play`), without either disc option the default is `disks/us/MML.cue`; only when that
 CUE is absent does it use `disks/us/MEGAMAN_LEGENDS.chd`. The runner uses this same order.
 
 CHDs are decoded by [libchdr v0.3.0](https://github.com/rtissera/libchdr/releases/tag/v0.3.0), pinned to
