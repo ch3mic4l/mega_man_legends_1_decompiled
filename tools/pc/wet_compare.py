@@ -20,8 +20,9 @@ difference is printed so a gain error shows as one constant offset.
 --realign-ms is a recording diagnostic: each 100 ms RMS window gets one common stereo lag, in 10 ms steps within the
 requested radius of the global alignment, chosen by envelope correlation over up to 1 s of surrounding native audio.
 Constant envelopes retain the global lag. Both channels use the same lag; no gain correction or time stretching is done.
-The long-term bands still use the original globally aligned segment, without splicing locally shifted windows. A diagnostic
-PASS cannot replace S20 acceptance: local alignment can select different content and cannot recover dropped samples.
+The long-term bands still use the original globally aligned segment, without splicing locally shifted windows. The local
+RMS result is printed separately; the final verdict and exit code always use the global RMS and bands. Local alignment can
+select different content and cannot recover dropped samples, so its result is not S20 acceptance.
 
 Both WAVs: 16-bit PCM, stereo, 44,100 Hz (record R4 with `pw-record --rate 44100 --channels 2 --format s16`). Absent files
 are a SKIP (exit 0), with --require a FAIL (exit 1). Last line `wet-compare: PASS|FAIL|SKIP (...)`; exit 0 pass/skip, 1 fail,
@@ -168,8 +169,38 @@ def bands(power):
     return out
 
 
+def compare_rms(nat, redux, rs, floor, lags=()):
+    """(inside, judged, detail line) for global or locally shifted RMS windows."""
+    diffs, judged, inside, quiet, tails = [], 0, 0, 0, []
+    for ch in (0, 1):
+        for k in range(0, len(nat[ch]) - WIN + 1, WIN):
+            pos = rs + k + (lags[k // WIN][0] * ENV if lags else 0)
+            a, b = db(rms(nat[ch][k:k + WIN])), db(rms(redux[ch][pos:pos + WIN]))
+            if a < floor and b < floor:
+                quiet += 1
+                continue
+            judged += 1
+            if b < floor:                           # native at or above the floor, reference below it: a fail, no tolerance
+                tails.append(a)
+                continue
+            d = max(a, floor) - b                   # a native level below the floor counts as the floor
+            diffs.append(d)
+            inside += abs(d) <= RMS_DB
+    if judged:
+        line = f"RMS per 100 ms (native - Redux, floor {floor:g} dBFS): {judged} windows judged, {inside} within +-{RMS_DB:g} dB"
+        if diffs:
+            line += f", {min(diffs):+.2f}..{max(diffs):+.2f} dB, mean {sum(diffs) / len(diffs):+.2f} dB"
+        line += f"; {quiet} with both below the floor"
+        if tails:
+            line += (f"; {len(tails)} with native above the floor against Redux below it (fail), native "
+                     f"{min(tails):.2f}..{max(tails):.2f} dBFS")
+    else:
+        line = f"RMS per 100 ms: no window above {floor:g} dBFS in either"
+    return inside, judged, line
+
+
 def compare(redux, native, start, end, floor, realign_ms=0):
-    """(ok, lines)."""
+    """(global_ok, lines), including optional local RMS diagnostics."""
     if not all(math.isfinite(x) for x in (start, end, floor, realign_ms)) or not 0 <= realign_ms <= 1000:
         raise Setup("start, end and floor must be finite; --realign-ms must be finite and in 0..1000")
     s, e = round(start * RATE), round(end * RATE)
@@ -195,34 +226,14 @@ def compare(redux, native, start, end, floor, realign_ms=0):
         lines.append(f"local alignment quality: {sum(abs(lag) == radius for lag, _ in lags) if radius else 0}/{len(lags)} "
                      f"at search boundary; {sum(r < 0.8 for _, r in lags)}/{len(lags)} contexts below correlation 0.8 "
                      "(includes quiet contexts)")
-    ok = True
-    diffs, judged, inside, quiet, tails = [], 0, 0, 0, []
-    for ch in (0, 1):
-        for k in range(0, e - s - WIN + 1, WIN):
-            pos = rs + k + (lags[k // WIN][0] * ENV if lags else 0)
-            a, b = db(rms(nat[ch][k:k + WIN])), db(rms(redux[ch][pos:pos + WIN]))
-            if a < floor and b < floor:
-                quiet += 1
-                continue
-            judged += 1
-            if b < floor:                           # native at or above the floor, reference below it: a fail, no tolerance
-                tails.append(a)
-                continue
-            d = max(a, floor) - b                   # a native level below the floor counts as the floor
-            diffs.append(d)
-            inside += abs(d) <= RMS_DB
-    if judged:
-        line = f"RMS per 100 ms (native - Redux, floor {floor:g} dBFS): {judged} windows judged, {inside} within +-{RMS_DB:g} dB"
-        if diffs:
-            line += f", {min(diffs):+.2f}..{max(diffs):+.2f} dB, mean {sum(diffs) / len(diffs):+.2f} dB"
-        line += f"; {quiet} with both below the floor"
-        if tails:
-            line += (f"; {len(tails)} with native above the floor against Redux below it (fail), native "
-                     f"{min(tails):.2f}..{max(tails):.2f} dBFS")
-        lines.append(line)
-    else:
-        lines.append(f"RMS per 100 ms: no window above {floor:g} dBFS in either")
-    ok &= judged > 0 and inside == judged
+    inside, judged, line = compare_rms(nat, redux, rs, floor)
+    lines.append(line)
+    ok = judged > 0 and inside == judged
+    if realign_ms:
+        local_inside, local_judged, local_line = compare_rms(nat, redux, rs, floor, lags)
+        lines.append("local " + local_line)
+        lines.append(f"local alignment result: {local_inside}/{local_judged} within ±{RMS_DB:g} dB "
+                     f"(±{realign_ms:g} ms; diagnostic, not S20 acceptance)")
     for ch, name in ((0, "L"), (1, "R")):
         pn, pr = bands(spectrum(nat[ch])), bands(spectrum(rdx[ch]))
         bd = [0.0 if a == 0 and b == 0 else 10 * math.log10(a / b) if a > 0 and b > 0 else math.copysign(math.inf, a - b)
