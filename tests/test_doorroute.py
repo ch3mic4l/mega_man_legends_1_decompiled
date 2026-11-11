@@ -378,6 +378,18 @@ def test_walker_kite_fires_far_runs_near_and_ends_on_the_kill():
     assert w(st(8)) == "Q route done"
 
 
+def test_walker_kite_holds_its_weapon_when_far():
+    w = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "KITE", "near": 900, "hold": "TRIANGLE"}])
+    far = dict(foe=500, fx=0, fz=-2000)
+    assert [w(st(p, yaw=0, **far)) for p in (1, 2)] == ["A R2+TRIANGLE 6"] * 2
+    assert w(st(3, yaw=0, foe=500, fx=0, fz=-500)) == "A DOWN+RIGHT 6"     # near: the same run as without "hold"
+    a = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "KITE", "near": 900, "hold": "TRIANGLE", "aim": 100}])
+    assert a(st(1, yaw=0, foe=500, fx=0, fz=-2000)) == "A TRIANGLE 6"       # angle 0 faces -z: the foe is ahead
+    assert a(st(2, yaw=0, foe=500, fx=-2000, fz=0)) == "A R1 6"             # the foe at -x needs angle 0x400: turn up
+    assert a(st(3, yaw=0, foe=500, fx=2000, fz=0)) == "A L1 6"              # at +x: angle -0x400, turn down
+    assert a(st(4, yaw=0x3A0, foe=500, fx=-2000, fz=0)) == "A TRIANGLE 6"   # within 100 units
+
+
 def test_walker_kite_skips_the_hit_burst_and_logs_the_foe():
     import io
     buf = io.StringIO()
