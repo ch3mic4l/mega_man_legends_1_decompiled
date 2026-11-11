@@ -224,8 +224,3 @@ scenes:
     items: [R9]
     note: "residual of the 16.16 fit: a texel one off at ties"
     px: 9
-  # ---- psx-spx silent, rule copied from Redux (R15), residual not explained ----
-  tex-semi-bright:
-    items: [R15]
-    note: "B-F and B+F/4 on edge pixels of an undithered flat quad's second triangle: Redux one step higher; 70 of 100 fit its 8-bit (dithered-path) blend with no offset"
-    px: 100

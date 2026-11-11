@@ -266,20 +266,23 @@ static u32 modulate(u32 texel, const s32 *rgb, int dither, s32 x, s32 y) {
  * brighter than 1Fh is saturated before it is blended): a semi-transparent modulated texel enters the blend
  * unsaturated, and only the blend's result is saturated. Without dither, F = texel * colour / 128 on 5 bits (floor) and
  * B+F/4 quarters the texel before the modulation; with dither, the blend works on 8-bit values (B * 8 and the texel * 8
- * modulated), then the dither offset, the saturation to 0..255 and the shift right by 3 (to5). */
-static u16 blend_modulated(u16 back, u32 texel, const s32 *rgb, int dither, s32 x, s32 y) {
+ * modulated), then the dither offset, the saturation to 0..255 and the shift right by 3 (to5). A `lone` pixel (the last
+ * pixel of a polygon span of odd length, drawn without dither) keeps fraction bits: channel c is blended at 5 * c bits
+ * (R at 0, G at 5, B at 10), then shifted down and saturated; it differs from the 5-bit result only for B-F and B+F/4. */
+static u16 blend_modulated(u16 back, u32 texel, const s32 *rgb, int dither, int lone, s32 x, s32 y) {
     u32 abr = (g.draw_mode >> 5) & 3u;
     u32 out = 0;
     u32 c;
 
     for (c = 0; c < 3; c++) {
-        s32 b = (s32)(((u32)back >> (5 * c)) & 31u), t = (s32)((texel >> (5 * c)) & 31u);
-        s32 sh = dither ? 3 : 0;        /* 8-bit values when dithered, 5-bit ones when not */
-        s32 bb = b << sh, f = ((t << sh) * rgb[c]) >> 7;
+        u32 b = ((u32)back >> (5 * c)) & 31u, t = (texel >> (5 * c)) & 31u;
+        u32 sh = dither ? 3u : (lone ? 5u * c : 0u);   /* fraction bits: 8-bit values when dithered */
+        s32 bb = (s32)(b << sh), tt = (s32)(t << sh);   /* at most 31 << 10: the signed blend below cannot overflow */
+        s32 f = (tt * rgb[c]) >> 7;
         s32 r = abr == 0 ? (bb + f) >> 1 : abr == 1 ? bb + f : abr == 2 ? bb - f
-                : bb + (dither ? f >> 2 : ((t >> 2) * rgb[c]) >> 7);
+                : bb + (dither ? f >> 2 : ((tt >> 2) * rgb[c]) >> 7);
 
-        out |= (dither ? to5(r, 1, x, y) : (u32)imax(0, imin(31, r))) << (5 * c);
+        out |= (dither ? to5(r, 1, x, y) : (u32)imin(31, imax(0, r) >> sh)) << (5 * c);
     }
     return (u16)out;
 }
@@ -290,7 +293,7 @@ static u16 blend_modulated(u16 back, u32 texel, const s32 *rgb, int dither, s32 
  * marks it semi-transparent for a semi-transparent command (it is written as it is when the command is opaque, or
  * the texel's bit is clear), and, with "set mask while drawing" off, becomes the stored pixel's bit 15 (psx-spx,
  * "GP0(E6h)"). Raw texels are not modulated and not dithered; modulated ones are dithered when the draw mode says so. */
-static void shade_pixel(s32 x, s32 y, const s32 *attr, const Shade *sh) {
+static void shade_pixel(s32 x, s32 y, const s32 *attr, const Shade *sh, int lone) {
     u32 px;
 
     if (sh->textured) {
@@ -303,7 +306,7 @@ static void shade_pixel(s32 x, s32 y, const s32 *attr, const Shade *sh) {
             u16 *dst = pixel_target(x, y);
 
             if (dst != NULL) {
-                *dst = (u16)(blend_modulated(*dst, t, attr, sh->dither, x, y) | 0x8000u);
+                *dst = (u16)(blend_modulated(*dst, t, attr, sh->dither, lone, x, y) | 0x8000u);
             }
             return;
         }
@@ -430,7 +433,7 @@ static void raster_tri(const Vtx *in0, const Vtx *in1, const Vtx *in2, const Sha
     }
     pairs = sh->textured && sh->gouraud && !sh->dither;
     for (y = y0; y <= y1; y++) {
-        int first = 1;
+        int first = 1, next_inside;
         s32 x_first = 0;
 
         for (x = x0; x <= x1; x++) {
@@ -461,7 +464,16 @@ static void raster_tri(const Vtx *in0, const Vtx *in1, const Vtx *in2, const Sha
                     attr[i] = v[0].a[i];
                 }
             }
-            shade_pixel(x, y, attr, sh);
+            /* R15: the last pixel of a span of odd length is a lone pixel (the span counted from its first pixel) */
+            next_inside = x < x1;
+            for (k = 0; k < 3; k++) {
+                int64_t w = w_start[k] + dwdy[k] * (y - y0) + dwdx[k] * (x + 1 - x0);
+
+                if (w < 0 || (w == 0 && !tl[k])) {
+                    next_inside = 0;
+                }
+            }
+            shade_pixel(x, y, attr, sh, !next_inside && (x - x_first) % 2 == 0);
         }
     }
 }
@@ -515,7 +527,7 @@ static void raster_line(const Vtx *a, const Vtx *b, const Shade *sh) {
                 attr[c] += (s32)floor_div((int64_t)(b->a[c] - a->a[c]) * i, n);
             }
         }
-        shade_pixel(x, y, attr, sh);
+        shade_pixel(x, y, attr, sh, 0);
     }
 }
 
@@ -731,7 +743,7 @@ static void exec_rect(const u32 *w) {
                 attr[3] = (s32)((xflip ? (uv & 0xFFu) - dx : (uv & 0xFFu) + dx) & 0xFFu);
                 attr[4] = (s32)((yflip ? ((uv >> 8) & 0xFFu) - dy : ((uv >> 8) & 0xFFu) + dy) & 0xFFu);
             }
-            shade_pixel(xx, yy, attr, &sh);
+            shade_pixel(xx, yy, attr, &sh, 0);
         }
     }
 }

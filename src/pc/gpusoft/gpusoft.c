@@ -1582,6 +1582,23 @@ static void test_measured_rules(void) {
         GP0(CMD(0x36, RGB(0xC0, 0xC0, 0xC0)), XY(100, 104), UV(0, 0, 0), RGB(0xC0, 0xC0, 0xC0), XY(104, 104),
             UV(0, 0, PAGE(3, 0, 2, 2)), RGB(0xC0, 0xC0, 0xC0), XY(100, 108), UV(0, 0, 0));
         CHECK(px(100, 100) == (0x8000u | P5(28, 7, 15)) && px(100, 104) == (0x8000u | P5(0, 7, 0)));
+        /* a lone pixel (the last of a polygon span of odd length, no dither) keeps 5 * c fraction bits: the flat triangle
+         * (200,200) (203,200) (200,203) has rows of 3, 2 and 1 pixels, so (202,200) and (200,202) are lone. Mode 2: G is
+         * (12 << 5) - ((3 << 5) * 192 >> 7) = 240, >> 5 = 7 (8 on 5 bits), R and B go below 0. Mode 3: G is
+         * 384 + ((96 >> 2) * 192 >> 7) = 420, >> 5 = 13; B (12 << 10) + ((13 << 10 >> 2) * 192 >> 7) = 17280, >> 10 = 16 */
+        for (abr = 2; abr < 4; abr++) {
+            const u32 lone = abr == 2 ? P5(0, 7, 0) : P5(22, 13, 16);
+
+            setup();
+            upload(192, 0, 2, 1, img);
+            GP0(CMD(0x02, RGB(0x60, 0x60, 0x60)), XY(192, 192), WH(16, 16));
+            GP0(CMD(0x26, RGB(0xC0, 0xC0, 0xC0)), XY(200, 200), UV(0, 0, 0), XY(203, 200), UV(0, 0, PAGE(3, 0, abr, 2)),
+                XY(200, 203), UV(0, 0, 0));
+            CHECK(px(200, 200) == (0x8000u | want[abr]) && px(201, 200) == (0x8000u | want[abr])
+                  && px(202, 200) == (0x8000u | lone) && px(200, 201) == (0x8000u | want[abr])
+                  && px(201, 201) == (0x8000u | want[abr]) && px(200, 202) == (0x8000u | lone)
+                  && px(203, 200) == P5(12, 12, 12) && px(202, 201) == P5(12, 12, 12));
+        }
     }
 }
 
