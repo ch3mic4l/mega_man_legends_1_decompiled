@@ -26,12 +26,14 @@ def test_saved_fields_and_card_envelope():
     after = sc.forge(before, chapter=8, sets=(0, 7, 8, 2047), player=((0x172, 3),))
     assert after[:8192] == before[:8192]
     assert after[8192 + sc.sums.IMAGE:] == before[8192 + sc.sums.IMAGE:]
-    assert after[8192 + 0x196] == 8
+    assert after[8192 + 0x196:8192 + 0x198] == bytes((8, 8))
+    # Continue replaces current chapter with pending chapter before dispatch.
+    assert after[8192 + 0x197] == 8
     assert after[8192 + 0x1DA] == 3
     assert after[8192 + 0x380:8192 + 0x382] == b"\x81\x80"
     assert after[8192 + 0x47F] == 1
     assert sc.sums.check_card(after)[0][1] == []
-    allowed = {0x196, 0x1DA, 0x380, 0x381, 0x47F}
+    allowed = {0x196, 0x197, 0x1DA, 0x380, 0x381, 0x47F}
     allowed.update(i * 4 + b for i in sc.sums.expected(sc.sums.words(before[8192:8192 + sc.sums.IMAGE])) for b in range(4))
     assert all(i - 8192 in allowed for i, (x, y) in enumerate(zip(before, after)) if x != y)
 
