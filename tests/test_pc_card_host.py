@@ -317,7 +317,13 @@ def test_save_options_several_saves_are_checked_before_anything_is_made(home, ge
                                                                                     "0,-32769,0,0", "", "1, 2,3,4", "1,2,3,4,", "\t1,2,3,4", "+1,2,3,4")],
              ([*two, "--save-pos", "0,0,0,0", "--save-pos", "1,1,1,1", "--save-pos", "2,2,2,2"], "--save-pos once"),
              ([*two, *[w for _ in range(6) for w in ("--save-pos", "0,0,0,0")]], "--save-pos at most 5 times"),
-             (["--save-pos", "0,-1,0,0", "--save-card", TEST_NAME], "--save-pos needs --save-at")]
+             (["--save-pos", "0,-1,0,0", "--save-card", TEST_NAME], "--save-pos needs --save-at"),
+             # --save-car STAGE,AREA (where the support car is parked in the save, m7-pcsave1): two integers 0..127, given as --save-stage is
+             *[([*two, "--save-car", bad], "--save-car is not STAGE,AREA") for bad in ("3", "3,1,0", "3,", ",1", "128,1", "3,128", "-1,1", "3,-1",
+                                                                                   "", "3, 1", " 3,1", "+3,1", "x,1", "3,1x")],
+             ([*two, "--save-car", "3,1", "--save-car", "5,0", "--save-car", "6,0"], "--save-car once"),
+             ([*two, *[w for _ in range(6) for w in ("--save-car", "3,1")]], "--save-car at most 5 times"),
+             (["--save-car", "3,1", "--save-card", TEST_NAME], "--save-car needs --save-at")]
     for args, text in cases:
         p = run(home, *args, "--frames", "1")
         assert p.returncode == 2 and any(t in p.stderr for t in text.split("|")), (args, p.returncode, p.stderr)
@@ -325,7 +331,8 @@ def test_save_options_several_saves_are_checked_before_anything_is_made(home, ge
     # the accepted forms: one --save-stage for both saves, one per save, none; --frames 1 ends before the first moment: the blank card is the effect
     for stages in ([], ["--save-stage", "5"], ["--save-stage", "5", "--save-stage", "3"], ["--save-entry", "0"], ["--save-entry", "0", "--save-entry", "2"],
                    ["--save-stage", "18", "--save-entry", "0"], ["--save-stage", "6", "--save-entry", "0", "--save-pos", "0,-1,0,0"],
-                   ["--save-pos", "-32768,32767,-1,2048", "--save-pos", "512,-1,-9728,2048"]):
+                   ["--save-pos", "-32768,32767,-1,2048", "--save-pos", "512,-1,-9728,2048"], ["--save-car", "3,1"],
+                   ["--save-car", "0,0", "--save-car", "127,127"]):
         for n in (TEST_NAME, TEST_NAME + ".lock"):
             (CARDS / n).unlink(missing_ok=True)
         p = run(home, *two, *stages, "--frames", "1")
@@ -698,3 +705,12 @@ def test_the_save_screen_walk_writes_a_valid_save_and_the_cancelled_ones_write_n
     finally:
         for n in walk_names:
             (CARDS / n).unlink(missing_ok=True)
+
+
+def test_the_wrapper_passes_save_car_on(monkeypatch):
+    extra, _ = capture_forwarded(monkeypatch, ["--frames", "5", "--save-at", "pass:8000", "0", "--save-at", "pass:8200", "1", "--save-card", "x.mcd",
+                                               "--save-car", "3,1", "--save-car", "5,0"])
+    assert "--card1" not in extra and "--card1-scratch" not in extra
+    assert extra.count("--save-car") == 2 and extra[extra.index("--save-car"):][:4] == ["--save-car", "3,1", "--save-car", "5,0"]
+    none, _ = capture_forwarded(monkeypatch, ["--frames", "5", "--save-at", "pass:8000", "0", "--save-card", "x.mcd"])
+    assert "--save-car" not in none
