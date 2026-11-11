@@ -201,43 +201,43 @@ extern s32 D_8010DC28[];
 extern u32 D_8010DC60[];
 extern s32 D_8010DC74[];
 
-/* Switches on f09 using a1 = D_8010DC14[f0D], s1 = D_8010DC28[f0D], a0 = D_8010DC74[f0D]
+/* Switches on f09 using sound_id = D_8010DC14[f0D], set_flag_id = D_8010DC28[f0D], test_flag_id = D_8010DC74[f0D]
  * (0x7FFFFFFF means none). Case 0, when the player's f184 equals the record's address: f184 =
- * 0, sets mask 0x40 of fBD, f09++. Case 1: func_80053A08(0, a1) when a1 != 0x7FFFFFFF; f09++.
- * Case 2 (when a1 != 0x7FFFFFFF it first waits for mask 0x08000000 of D_80098A58 to be clear) sets f09 = 4
- * when a0 == 0x7FFFFFFF, else f09 = 3 after func_80017C30(0xA) when Sce_flag_test(a0) != 0, else f0E = 0 and f09 = 4.
+ * 0, sets mask 0x40 of fBD, f09++. Case 1: func_80053A08(0, sound_id) when sound_id != 0x7FFFFFFF; f09++.
+ * Case 2 (when sound_id != 0x7FFFFFFF it first waits for mask 0x08000000 of D_80098A58 to be clear) sets f09 = 4
+ * when test_flag_id == 0x7FFFFFFF, else f09 = 3 after func_80017C30(0xA) when Sce_flag_test(test_flag_id) != 0, else f0E = 0 and f09 = 4.
  * Case 3: f09++ when D_80098A72 == 0. Case 4: clears mask 0x40 of fBD,
- * f09++. Case 5: func_8001DA8C(s1) when s1 != 0x7FFFFFFF and (a0 == 0x7FFFFFFF or the flag a0
+ * f09++. Case 5: func_8001DA8C(set_flag_id) when set_flag_id != 0x7FFFFFFF and (test_flag_id == 0x7FFFFFFF or the flag test_flag_id
  * is set); when (s8)f0E == 1 it copies the entry at D_8010DC60[f0D] (when not 0x7FFFFFFF) into
  * the D_800C356x camera words and calls func_80052528 and func_800318D8(rec), else f0E = 1,
  * f09 = 0. */
 void func_80104C9C(StgRec *rec, s32 *unused) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 a1 = D_8010DC14[rec->f0D];
-    u32 s1 = D_8010DC28[rec->f0D];
-    u32 a0 = D_8010DC74[rec->f0D];
-    u8 *ent; /* the camera setup entry (PS1-layout: s16 words at 0, 2, 4, 6, bytes at 8, 9, 0xA) */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s32 sound_id = D_8010DC14[rec->f0D];
+    u32 set_flag_id = D_8010DC28[rec->f0D];
+    u32 test_flag_id = D_8010DC74[rec->f0D];
+    u8 *camera_entry; /* the camera setup entry (PS1-layout: s16 words at 0, 2, 4, 6, bytes at 8, 9, 0xA) */
 
     switch (rec->f09) {
     case 0:
-        if (pl->f184 == PS1_A(rec)) {
-            pl->f184 = 0;
-            pl->fBD = pl->fBD | 0x40;
+        if (player->f184 == PS1_A(rec)) {
+            player->f184 = 0;
+            player->fBD = player->fBD | 0x40;
             rec->f09 = rec->f09 + 1;
         }
         break;
     case 1:
-        if (a1 != 0x7FFFFFFF) {
-            func_80053A08(0, a1);
+        if (sound_id != 0x7FFFFFFF) {
+            func_80053A08(0, sound_id);
         }
         rec->f09 = rec->f09 + 1;
         break;
     case 2:
-        if (a1 != 0x7FFFFFFF) {
+        if (sound_id != 0x7FFFFFFF) {
             if (!(D_80098A58 & 0x08000000)) {
-                if (a0 == 0x7FFFFFFF) {
+                if (test_flag_id == 0x7FFFFFFF) {
                     rec->f09 = 4;
-                } else if (Sce_flag_test(a0) != 0) {
+                } else if (Sce_flag_test(test_flag_id) != 0) {
                     func_80017C30(0xA);
                     rec->f09 = 3;
                 } else {
@@ -246,8 +246,8 @@ void func_80104C9C(StgRec *rec, s32 *unused) {
                 }
             }
         } else {
-            if (a0 != a1) {
-                if (Sce_flag_test(a0) != 0) {
+            if (test_flag_id != sound_id) {
+                if (Sce_flag_test(test_flag_id) != 0) {
                     func_80017C30(0xA);
                     rec->f09 = 3;
                 } else {
@@ -265,26 +265,27 @@ void func_80104C9C(StgRec *rec, s32 *unused) {
         }
         break;
     case 4:
-        pl->fBD = pl->fBD & 0xBF;
+        player->fBD = player->fBD & 0xBF;
         rec->f09 = rec->f09 + 1;
         break;
     case 5:
-        if ((s1 != 0x7FFFFFFF) && ((a0 == 0x7FFFFFFF) || (Sce_flag_test(a0) != 0))) {
-            func_8001DA8C(s1);
+        if ((set_flag_id != 0x7FFFFFFF) && ((test_flag_id == 0x7FFFFFFF) || (Sce_flag_test(test_flag_id) != 0))) {
+            func_8001DA8C(set_flag_id);
         }
+        /* NEEDED (formlint): removing this signed-byte cast changes 1 instruction line. */
         if ((s8)rec->f0E == 1) {
             if (D_8010DC60[rec->f0D] != 0x7FFFFFFF) {
-                ent = PS1_P(u8, D_8010DC60[rec->f0D]);
+                camera_entry = PS1_P(u8, D_8010DC60[rec->f0D]);
                 /* PS1-layout: the entry's bytes at 8, 9, 0xA and halfwords at 0, 2, 4, 6 */
-                D_800C356C = ent[8]; /* PS1-layout */
-                D_800C356E = ent[9]; /* PS1-layout */
-                D_800C356F = ent[0xA]; /* PS1-layout */
-                D_800C3560 = *(u16 *)(ent + 0); /* PS1-layout */
-                D_800C3562 = *(u16 *)(ent + 2); /* PS1-layout */
-                D_800C3564 = *(u16 *)(ent + 4); /* PS1-layout */
-                /* Carry Q1: ent may alias the camera globals. The asm loads ent+6 before
+                D_800C356C = camera_entry[8]; /* PS1-layout */
+                D_800C356E = camera_entry[9]; /* PS1-layout */
+                D_800C356F = camera_entry[0xA]; /* PS1-layout */
+                D_800C3560 = *(u16 *)(camera_entry + 0); /* PS1-layout */
+                D_800C3562 = *(u16 *)(camera_entry + 2); /* PS1-layout */
+                D_800C3564 = *(u16 *)(camera_entry + 4); /* PS1-layout */
+                /* Carry Q1: camera_entry may alias the camera globals. The asm loads camera_entry+6 before
                  * D_800C356D/D_800C3571; a later load cannot move above those stores. */
-                D_800C356A = *(u16 *)(ent + 6); /* PS1-layout */
+                D_800C356A = *(u16 *)(camera_entry + 6); /* PS1-layout */
                 D_800C356D = 0;
                 D_800C3571 = 0xFF;
                 if (rec->f0D == 4) {
