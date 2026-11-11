@@ -2129,7 +2129,7 @@ void Stg_init_inward_slide(StgRec *object) {
     object->pos.y = -1;
     object->pos.z = 0x258;
     /* fix and fix2 take one temporary per axis, x then z then y (each value is stored twice) */
-    initial_fixed_x = (u32)(s32)object->pos.x << 0x10;
+    initial_fixed_x = (u32)(s32)object->pos.x << 0x10; /* NEEDED: a cached pos.x changes 33 lines, 468 -> 460 B. */
     ((StgMove *)object)->fix2.x = initial_fixed_x;
     ((StgMove *)object)->fix.x = initial_fixed_x;
     initial_fixed_z = (u32)(s32)object->pos.z << 0x10; /* pos.z is read back from memory: a cached local changes 24 lines and shrinks the function from 468 to 460 bytes */
