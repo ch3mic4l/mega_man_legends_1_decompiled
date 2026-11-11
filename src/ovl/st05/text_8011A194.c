@@ -1346,7 +1346,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B534);
 /* Empty stage handler; returns without reading or changing state. */
 void func_8011B8F0(StgRec *obj) {}
 
-void func_800398F8(s32 a, s32 b, s32 c, u8 *d);
+void func_800398F8(s32 a, u32 b, u32 c, u8 *d);
 
 /* A state handler of a stage object (PS1-layout: a sub-block at +0x440 with a step counter at +4, a start position at +0xB8, a target at +0xC0 and a mode byte at +0xE8). The first call of a
  * state (f0B == 0) sets the animation fAC to 0x10, 0x11 (with sound 0xC9 at the position) or 0x12 for state 0, 1 or 2. Later calls move on from state 0 and 1 when fA7 is -1 (state 0 also sets

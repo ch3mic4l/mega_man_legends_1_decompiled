@@ -1173,9 +1173,9 @@ void func_801070C8(StgRec *obj) {
     }
 }
 
-void func_80047148(u8 *, void *, u8 *);
+void func_80047148(u8 *, void *);
 void func_80052528(s32 arg0);
-/* fx = func_80031618(); when it is non-null: fx->kind = 5, f2 = 0x80, f3 = 0x40, fx->f38 = f180[1] (three halfwords), func_80047148(obj, &f180, fx). Then, whether or not fx was null, func_80052528(obj); f00 = 1, f02 = 0, f03 = 1, f04 = 1; the words at 0x8 and 0xC = 0; pos = f180[2]; f1C, f20, f24 = f180[1].vx, vy, vz << 16; func_8002FEA4(obj, -0x300, -0x400, 0); rot = rot. */
+/* fx = func_80031618(); when it is non-null: fx->kind = 5, f2 = 0x80, f3 = 0x40, fx->f38 = f180[1] (three halfwords), func_80047148(obj, &f180). Then, whether or not fx was null, func_80052528(obj); f00 = 1, f02 = 0, f03 = 1, f04 = 1; the words at 0x8 and 0xC = 0; pos = f180[2]; f1C, f20, f24 = f180[1].vx, vy, vz << 16; func_8002FEA4(obj, -0x300, -0x400, 0); rot = rot. */
 void func_80107254(StgRec *obj) {
     StgFx *fx;
 
@@ -1185,7 +1185,7 @@ void func_80107254(StgRec *obj) {
         fx->f2 = 0x80;
         fx->f3 = 0x40;
         fx->f38 = *(StgPos *)&obj->f180[1]; /* PS1-layout */
-        func_80047148((u8 *)obj, &obj->f180, (u8 *)fx);
+        func_80047148((u8 *)obj, &obj->f180);
     }
     func_80052528(PS1_A(obj));
     obj->f00 = 1;

@@ -283,7 +283,7 @@ void func_80100A90(TitleCtl *hdr) {
     }
 }
 
-void func_8001EB98(u8 *);
+u8 *func_8001EB98(u8 *);
 extern u8 D_801149C0[];
 
 /* When the low byte of D_800989FC is 0, scene flag 0x21B is set and flag 0x229 is clear:

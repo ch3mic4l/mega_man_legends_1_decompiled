@@ -37,7 +37,7 @@ extern u8 D_800A3B40[];
 extern s8 D_800B56E0;
 /* Proposed Shl07_attraction_speeds; deferred with the body-edit lint rollback. */
 extern s16 D_800D8C30[];
-void func_8004B5CC(StgPos *dst, StgPos *src, s32 arg2, u8 *arg3);
+s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 arg2, u8 *arg3);
 
 /* Per frame: f0B++. obj = the PL_WORK func_80036294(f0C) returns; near = its pos; r =
  * func_80037634(D_800B51B0, 7); speed = D_800D8C30[D_800B56E0]. Loops over the 0x40 entries of
