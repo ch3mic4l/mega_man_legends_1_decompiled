@@ -582,13 +582,6 @@ extern u8 D_80113B1C[]; /* declared as an array: with a scalar declaration cc1 m
 extern u8 D_80113B1D[];
 extern u8 D_80113B24[];
 
-/* The two words at +0x70 and +0x74 as this actor clears them (PS1-layout; StgRec has f70 and a byte at 0x74). */
-typedef struct {
-    s32 w0;         /* 0x00 (StgRec f70) */
-    u32 w4;         /* 0x04 (StgRec 0x74) */
-} St08Words70;
-PS1_LAYOUT(St08Words70, 8);
-
 /* This actor's record tail from +0x348 (PS1-layout: reached with a cast of the record, tagged at the site). */
 typedef struct {
     u32 f0;         /* 0x00 (StgRec 0x348), cleared as a word */

@@ -328,7 +328,7 @@ void Stg_init_fixed_position_object(StgRec *object) {
     object->f03 = 1;
     STG_SET_SCALEZ_COLOUR(object, 0x200, 0);
     object->f158 = 0x02000200;
-    STG_SET_HALF_PAIR(object->f64, object->f66, 0, 0);
+    STG_SET_HALF_PAIR(object->f64, object->f66, 0, 0); /* NEEDED: the original stores this word twice. */
     STG_SET_HALF_PAIR(object->f54, object->f56, 0, 0);
     STG_SET_HALF_PAIR(object->f58, object->f5A, 0, 0);
     motion->ang.x = 0;
@@ -346,7 +346,7 @@ void Stg_init_fixed_position_object(StgRec *object) {
     motion->fix.x = motion->fix2.x = (u32)motion->pos.x << 0x10;
     motion->fix.z = motion->fix2.z = (u32)motion->pos.z << 0x10; /* z before y (Q3); in x, y, z order 6 lines differ (score 30) */
     motion->fix.y = motion->fix2.y = (u32)motion->pos.y << 0x10;
-    func_8002F9C4((u8 *)object, (u8 *)object + 3); /* PS1-layout */
+    func_8002F9C4((u8 *)object, &object->f03);
     func_800322A8((u8 *)object, 0, 0);
     object->f08 = object->f08 + 1;
 }

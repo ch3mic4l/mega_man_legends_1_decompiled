@@ -373,8 +373,9 @@ void func_80102B94(ObjHdr *hdr) {
  * f354 and f368). */
 typedef struct {
     u16 flags;      /* 0x00 */
-    u16 f2;         /* 0x02 (StgRec f2 and cnt as one halfword) */
-    u16 f4;         /* 0x04 (StgRec f4) */
+    u8 f2;          /* 0x02 (StgRec sub.f2) */
+    u8 cnt;         /* 0x03 (StgRec sub.cnt) */
+    s16 f4;         /* 0x04 (StgRec sub.f4) */
     u8 pad6[0x2];
     s16 f8;         /* 0x08 (StgRec f350) */
     u16 fA;         /* 0x0A (StgRec f352) */
@@ -1719,7 +1720,7 @@ u8 func_801054FC(StgRec *obj, s32 ahead, s32 margin) {
     return 0;
 }
 
-/* The two words at +0x70 and +0x74 as these actors clear them (PS1-layout; StgRec has f70 and a byte at 0x74). */
+/* The two words at +0x70 and +0x74 as these actors clear them (PS1-layout; StgRec f70..f73 and f74..f77 bytes). */
 typedef struct {
     s32 w0;         /* 0x00 (StgRec f70) */
     u32 w4;         /* 0x04 (StgRec 0x74) */
@@ -1775,7 +1776,7 @@ void Stg_init_paired_mover(StgRec *object) {
     ((StgMove *)object)->pos2 = ((StgMove *)object)->pos;
     object->f15E = 0x4210;
     ((StgMove *)object)->fix.x = ((StgMove *)object)->fix2.x = (u32)(s32)object->pos.x << 0x10;
-    /* the axes in the order x, z, y, as in st08's other motion inits (func_80108040) */
+    /* the axes in the order x, z, y, as in st08's other motion inits (Stg_init_animated_object) */
     ((StgMove *)object)->fix.z = ((StgMove *)object)->fix2.z = (u32)(s32)object->pos.z << 0x10;
     ((StgMove *)object)->fix.y = ((StgMove *)object)->fix2.y = (u32)(s32)object->pos.y << 0x10;
     func_800322A8((u8 *)object, 0, 0);
@@ -1841,7 +1842,7 @@ void func_80105718(StgRec *rec) {
             }
             break;
         }
-        /* the axes in the order x, z, y, as in st08's other motion inits (func_80108040) */
+        /* the axes in the order x, z, y, as in st08's other motion inits (Stg_init_animated_object) */
         ((StgMove *)rec)->fix.x = (u32)(s32)((StgMove *)rec)->pos.x << 0x10;
         ((StgMove *)rec)->fix.z = (u32)(s32)((StgMove *)rec)->pos.z << 0x10;
         ((StgMove *)rec)->fix.y = (u32)(s32)((StgMove *)rec)->pos.y << 0x10;
