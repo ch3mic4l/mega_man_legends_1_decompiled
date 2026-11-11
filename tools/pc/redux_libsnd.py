@@ -30,8 +30,11 @@ probe, presses the pad at game events exactly as `pc_game --press` does (`pass:P
 the calls of a path the smoke's own taps do not take can be measured (the sequence calls of the first stage's sound commands): the run
 ends at --until-pass (required with --press) instead of after --frames live frames, and no LIVE frame is demanded. --press-file FILE
 reads the presses from a press script (tools/pc/pressscript.py; the file `pc_game --press-file` reads, e.g. config/pc_r5_bgm.press, D9 R5);
-its presses follow the --press ones, file by file. A scripted run also keeps the frame probe's log as --out/frame.log (its `press K ...
-down|up pass=.. cd=.. since=.. frame=..` events: where each press went down on Redux's clock; tools/pc/libsnd_live.py --bgm reads it).
+its presses follow the --press ones, file by file. A scripted run also keeps the frame probe's log (its `press K ... down|up pass=..
+cd=.. since=.. frame=..` events: where each press went down on Redux's clock; tools/pc/libsnd_live.py --bgm reads them) as one
+recording with the JSON: only a validated run writes --out/frame.log, and then the JSON last, which carries `frame_log` (the sha256 of
+that file and its press events), so a frame.log beside a JSON of another run is detected; a failed run leaves both as they were and
+writes its frame-probe log as --out/frame-failed.log (the diagnostic).
 
 The disc image is the one `make disc` builds, the ELF its main. A run only counts if the smoke itself passes (the log of a failed run
 is kept). Everything the tool writes stays under build/ (an outside --out is a setup error); Redux runs under `nice -n 10` in a
@@ -46,6 +49,7 @@ terminating signal n.
 """
 import argparse
 import collections
+import hashlib
 import json
 import os
 import re
@@ -679,8 +683,9 @@ def publish_bytes(path, data, what):
 
 
 def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), until_pass=None, exe=None, extra_env=None,
-        reads=None, snaps=None, snap_ram=None, any_window=False):
-    """Returns (ok, message, log text, the BIOS Redux says it loaded). `presses` (redux_frame.load_presses' dicts) with `until_pass`
+        reads=None, snaps=None, snap_ram=None, any_window=False, frame_text_out=None):
+    """Returns (ok, message, log text, the BIOS Redux says it loaded); a scripted run appends the frame probe's log text to
+    `frame_text_out` (a list) when given, and run() itself writes no frame log. `presses` (redux_frame.load_presses' dicts) with `until_pass`
     (the game pass at which the run ends) is the scripted-input mode. `extra_env` (only redux_libsnd_fixtures.py passes it) adds the
     opt-in fixture mode's variables (FIXTURE_ENV); without it they are removed, so a plain run is always the passive probe.
     `reads` / `snaps` (frame lists) and `snap_ram` ((lo, hi), with snaps) are the D9 R1/R3 measurements (MEASURE_ENV): the library's
@@ -696,7 +701,9 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
     out = under_build(out, "--out")
     final_log = checked_destination(out / "libsnd.log", "the final log")
     checked_destination(out / "libsnd.json", "the JSON file")
-    frame_dest = checked_destination(out / "frame.log", "the frame-probe log") if presses else None
+    if presses:
+        checked_destination(out / "frame.log", "the frame-probe log")
+        checked_destination(out / "frame-failed.log", "the failed run's frame-probe log")
     if log:
         log = checked_destination(log, "--log")     # preliminary: the file itself is only opened at the end, by write_output()
     parent = under_build(SCRATCH_PARENT, "the scratch directory")
@@ -782,8 +789,10 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
         text = result.read_text() if result.is_file() else ""
         frame_text = frame_log.read_text(errors="replace") if presses and frame_log.is_file() else ""     # read before the scratch directory goes
         log_text = publish()
-        if frame_dest:
-            write_output(frame_dest, frame_text, "the frame-probe log")     # the press events on Redux's clock (libsnd_live.py --bgm)
+        if frame_text_out is not None and presses:
+            # the press events on Redux's clock: main() publishes them with the JSON once the run is validated (frame.log and the
+            # JSON's frame_log binding), or as frame-failed.log for a failed run (never beside another run's JSON)
+            frame_text_out.append(frame_text)
         if snap_ram and snap_dir.is_dir():
             for f in sorted(snap_dir.iterdir()):
                 if re.fullmatch(r"spuram-\d+\.bin", f.name) and f.is_file() and not f.is_symlink():
@@ -837,9 +846,15 @@ def press_file_pairs(paths):
     return out
 
 
-def write_json(path, log, bios="?"):
-    """Write the sequence and the analysis; the destination was checked before the run."""
-    write_output(path, json.dumps(to_json(log, bios=bios), indent=1, sort_keys=True) + "\n", "the JSON file")
+def write_json(path, log, bios="?", frame_text=None):
+    """Write the sequence and the analysis; the destination was checked before the run. With `frame_text` (a scripted run's
+    validated frame-probe log, published as frame.log just before) the JSON binds it: `frame_log` holds its sha256 and press events."""
+    doc = to_json(log, bios=bios)
+    if frame_text is not None:
+        presses = redux_frame.parse_log(frame_text)["presses"]
+        doc["frame_log"] = {"sha256": hashlib.sha256(frame_text.encode()).hexdigest(),
+                            "presses": [{k: p[k] for k in ("k", "spec", "what", "pass", "frame")} for p in presses]}
+    write_output(path, json.dumps(doc, indent=1, sort_keys=True) + "\n", "the JSON file")
 
 
 def main(argv=None):
@@ -874,22 +889,31 @@ def main(argv=None):
             raise SetupError("--press and --until-pass go together")
         if args.live_any_window and not presses:
             raise SetupError("--live-any-window needs --press or --press-file")
+        frame_box = []
         with smoke.terminate_guard() as guard:
             ok, msg, text, bios = run(args.cue, args.elf, args.frames, args.timeout, args.out, args.redux, args.log, args.grace,
                                       presses, args.until_pass, args.exe, reads=reads, snaps=snaps, snap_ram=snap_ram,
-                                      any_window=args.live_any_window)
+                                      any_window=args.live_any_window, frame_text_out=frame_box)
             guard.check()
+        frame_text = frame_box[0] if frame_box else None
+
+        def failed():
+            """A failed run: its frame-probe log is kept as the diagnostic, apart from the recording (frame.log and the JSON stay
+            as the last validated run left them)."""
+            if frame_text is not None:
+                write_output(Path(args.out) / "frame-failed.log", frame_text, "the failed run's frame-probe log")
+            return 1
         print(f"== libsnd: {msg}")
         raw = Path(args.out) / "libsnd.log"
         try:
             log = parse_log(text)
         except ValueError as e:
             print(f"redux_libsnd: malformed probe log: {e} (raw log: {raw})", file=sys.stderr)
-            return 1
+            return failed()
         print(describe(log))
         if not ok:
             print(f"redux_libsnd: FAILED: {msg}", file=sys.stderr)
-            return 1
+            return failed()
         problems = validate_log(log, need_live=not presses)
         if snaps:
             want = {int(x) for part in snaps.split(",") for x in range(int(part.split("-")[0]), int(part.split("-")[-1]) + 1)}
@@ -904,8 +928,10 @@ def main(argv=None):
         if problems:
             for pr in problems:
                 print(f"redux_libsnd: FAILED: probe log: {pr} (raw log: {raw})", file=sys.stderr)
-            return 1
-        write_json(Path(args.out) / "libsnd.json", log, bios)
+            return failed()
+        if frame_text is not None:       # one recording: the validated frame log, then the JSON that binds it (written last)
+            write_output(Path(args.out) / "frame.log", frame_text, "the frame-probe log")
+        write_json(Path(args.out) / "libsnd.json", log, bios, frame_text=frame_text)
         print(f"redux_libsnd: {len(log['calls'])} calls, {len(log['vabs'])} VAB open(s); {Path(args.out) / 'libsnd.json'}")
         return 0
     except SetupError as e:

@@ -742,6 +742,32 @@ def test_a_scripted_run_turns_the_smokes_taps_off_loads_the_frame_probe_and_ends
     assert (press_world["build"] / "pc" / "libsnd" / "frame.log").read_text() == frame_log()
 
 
+def test_a_scripted_run_publishes_the_frame_log_and_the_json_as_one_recording(press_world, capsys):
+    import hashlib
+    assert run_main(press_world, capsys, scripted(), *SCRIPTED_ARGS)[0] == 0
+    out = press_world["build"] / "pc" / "libsnd"
+    doc = json.loads((out / "libsnd.json").read_text())
+    assert doc["frame_log"]["sha256"] == hashlib.sha256((out / "frame.log").read_bytes()).hexdigest()
+    assert [(p["k"], p["what"], p["pass"]) for p in doc["frame_log"]["presses"]] == [(1, "down", 4400), (1, "up", 4406), (2, "down", 5100),
+                                                                                       (2, "up", 5108)]
+
+
+def test_a_failed_rerun_over_an_existing_capture_leaves_the_recording_whole(press_world, capsys):
+    # m7-sndbgm1 r1 review, P2: a failed rerun replaced frame.log before validation and left the previous run's libsnd.json beside it
+    assert run_main(press_world, capsys, scripted(), *SCRIPTED_ARGS)[0] == 0
+    out = press_world["build"] / "pc" / "libsnd"
+    first_json, first_frame = (out / "libsnd.json").read_text(), (out / "frame.log").read_text()
+    rerun = scripted(drop=("2 up",))                    # another run: its press 2 is never released, so the run fails validation
+    rc, _, err = run_main(press_world, capsys, rerun, *SCRIPTED_ARGS)
+    assert rc == 1 and "press 2 was not released" in err
+    assert (out / "frame.log").read_text() == first_frame and (out / "libsnd.json").read_text() == first_json
+    assert (out / "frame-failed.log").read_text() == frame_log(drop=("2 up",)) != first_frame      # the failed run's diagnostic, apart
+    rc, _, err = run_main(press_world, capsys, Fake(result="FAIL boot", log_text=SCRIPTED_LOG, frame_log=frame_log(end_pass=7700,
+                                                                                                                  drop=("1 up",))),
+                          *SCRIPTED_ARGS)
+    assert rc == 1 and (out / "frame.log").read_text() == first_frame and (out / "libsnd.json").read_text() == first_json
+
+
 def test_live_any_window_lets_a_scripted_route_leave_the_stage_and_is_off_otherwise(press_world, capsys, monkeypatch):
     monkeypatch.setenv("MML_SMOKE_LIVE_ANY_WINDOW", "1")          # never inherited: only the flag sets it
     fake = scripted()
