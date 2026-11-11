@@ -118,8 +118,8 @@ void func_80047354(u8 *rec) {
             u32 position[2]; /* both source words are read before either store: the records may overlap */
             if (child != 0) {
                 child[0] = 5; child[2] = 0x80; child[3] = 5;
-                memcpy(position, rec + 0x38, 8); /* PS1-layout: position +0x38 */
-                memcpy(child + 0x38, position, 8);
+                memcpy(position, rec + 0x38, 8); /* PS1-layout: parent position +0x38 */
+                memcpy(child + 0x38, position, 8); /* PS1-layout: child position +0x38 */
             }
         }
         {
@@ -127,8 +127,8 @@ void func_80047354(u8 *rec) {
             u32 position[2]; /* both source words are read before either store: the records may overlap */
             if (child != 0) {
                 child[0] = 5; child[2] = 0x80; child[3] = 6;
-                memcpy(position, rec + 0x38, 8); /* PS1-layout: position +0x38 */
-                memcpy(child + 0x38, position, 8);
+                memcpy(position, rec + 0x38, 8); /* PS1-layout: parent position +0x38 */
+                memcpy(child + 0x38, position, 8); /* PS1-layout: child position +0x38 */
             }
         }
     } else {
