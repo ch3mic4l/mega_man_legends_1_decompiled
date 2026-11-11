@@ -42,6 +42,11 @@ with the d-pad, which strafes; only L1/R1 turn the player. From the city's marke
 shop) and reaches the **north gate**, which asks for a Citizen's card and stays shut (P12; `config/pc_play_city_northgate.press`).
 No PC bug on the way. The walker stalls at a storefront on the way to the fifth shop door (P13).
 
+**m7-gotitle1 update (2026-11-11, swfix).** After GAME OVER the title is the game's own and equal on Redux: the attract demo, then
+the "PRESS START BUTTON" title for 900 passes, then the opening intro. Stage 1 / window 0x14 (milestone 1's "title", and the title
+sanroute1 pressed START on) is the intro; START skips it back to the title. `config/pc_play_death_continue.press` dies and continues
+from a card on both backends ("Continue after GAME OVER" below).
+
 ## Milestones
 
 | # | milestone | reached | evidence (under `build/pc/play/`) | problem | suggested fix task |
@@ -193,6 +198,38 @@ No PC bug on the way. The walker stalls at a storefront on the way to the fifth 
    wall. *Proposed fix (S):* a via point in the street's middle (x about -3584) between doors, or a detour that backs off first.
 
 16. **P16, closed by m7-pcrand1: `rand()` is one call apart from Redux at the game's saves: the known CD-lag family, not a new bug.** (Numbered P14 by m7-pcsave1; renamed, lane6's P14 is stage 9's maze.) m7-pcsave1: the same card and presses (cd:N+K moments) give saves whose seal seeds are the same generator sequence one call apart, in either direction (first save PC call 7925, Redux 7926; second, from a Continue, PC 5816, Redux 5815). *Method:* both save runs with a per-pass trace (Redux: `redux/frame_probe.lua`'s pass trace plus an exec breakpoint on main's `rand` wrapper with `$ra`; the PC: `tools/pc/frametrace_gdb.py` plus a breakpoint on `psyq_rand`, and `--jev-log --jev-step 1` for `rand_calls`; scratch copies, nothing kept), compared at equal (cd, since). *First divergence:* the counts agree at every pass of the stage walk (7,924 calls in run 1, 5,814 in run 2; m7-pcsave1's 4148 / 4149 at cd:11+1000 was the two RAM dumps' sampling points: both have made 4,148 at that loop top) and part at the SUPPORT screen's request: run 1 at cd:11+1913 (Redux 7925, PC 7924: Redux makes one more call), run 2 at cd:11+1402 (PC 5815, Redux 5814: the PC makes one more). The extra call is st03 `func_801104C0`'s per-frame `fBE = rand()` (Redux `$ra` 0x8011053C), one more stage frame on one side; the seal's 12 draws come next on both. *Why:* main state 5 (`Support_screen_state`) step 1 runs the stage frame (`func_80015DB4`) until `D_80098810` is set, and the kind-7 request's `Load_screen_begin_step` sets it in the first pass whose display-buffer byte (scratchpad 0) is nonzero. Both sides issue the request (`CdControl` 0x16) in the same cd:N+K pass, but the buffer phase there is opposite: the PC's pass number is 3 ahead (Redux 6997 / PC 7000 at cd:11+1911), an odd offset, and the loop flips the buffer every pass (`docs/pc-port.md`, "Same-moment frames" item 7). Run 1 (request at cd:11+1912): the PC's pass flips to buffer 1 and starts the loading screen at once, Redux's flips to 0 and starts it a pass later; run 2 (request at cd:11+1401, the other parity) is the other way round. *Where the odd offset comes from:* the `Cd_request_finish` passes, Redux / PC: 14/14, 42/43, 131/132, 174/175, 185/186, 194/195, 202/204, 3328/3330, 3417/3419 (m7-cdlag2's numbers for finishes 1-9: +1 from 2, the byte loops; +2 from 7, the Seek bit), then 10 5008/5010 (+2, inherited) and **11 5086/5089 (+3)**, the same in run 2 (5058/5060, 5136/5139). Finish 11 is the Continue's stage load, a `func_8001BB4C` chunk load (ReadN, the 10-slot ring): Redux takes six sectors in pass 5084 (the end sector inside that pass, as at m7-cdlag1's finish 14), the PC five, the last one a pass later (ReadN to finish: 77 passes on Redux, 78 on the PC): m7-cdlag1's class (a), the loader's CPU time that no `src/pc/` code charges (`docs/emulator.md`, the m7-cdlag1 and m7-cdlag2 paragraphs). Not fixed here: the fix is that open timing-model decision (the byte charge needs a `PC_HOOK` in `func_8001BB4C`'s PC body). *Play:* in these runs nothing that plays reads the shifted draws (the extra draw is the next call before the seal), the save and the loaded state are otherwise equal, and both seals are valid; but from then on every draw is one call apart, and the same family already turned a knockback the other way (m7-jevdiv, `docs/emulator.md`: `Player_hit_react`'s `rand() & 0x100`, yaw 3704 on Redux, 3960 on the PC), so any AI or drop that reads `rand` later can differ from Redux.
+
+## Continue after GAME OVER (m7-gotitle1)
+
+The title object `D_80098AA8` (kind byte +0, step +1; `func_80013420` runs its kind's handler) was traced on the PC (gdb, every
+pass) and on Redux (`jev_play.py replay --watch`, every pass) after the same death, from the same card (`--card1`, a stage 26 area 0
+card). `config/pc_play_death.press` was made with pass moments on the PC, where the stage loads about 60 passes later than on Redux,
+so on Redux its presses land elsewhere and the player lives. With each press moved to its CD-relative moment (`cd:N+K`, read from
+the PC run's `press` lines) the script plays identically on the PC and dies on Redux too: same place (2635, -4641), hp -10, GAME
+OVER (main state 9), and the same 16,925 `rand()` calls.
+
+| step (title object kind / step) | PC pass | Redux pass |
+|---|---|---|
+| GAME OVER ends; attract demo (stage 7) | 3,834 | 3,822 |
+| the title task starts by itself: its scene start, kind 1 step 1 (Redux shows step 0 from 5,403; the PC trace samples only inside the task's loop) | 5,502 | 5,493 |
+| "PRESS START BUTTON" up (kind 2 step 3): START or CROSS (pad 0x4008) opens the menu | 5,522 | 5,513 |
+| no press: the title times out after 900 passes (kind 3, then 0) and the opening intro starts (stage 1, window 0x14) | 6,441 | 6,432 |
+| START on the intro (`cd:32+150`) skips it: the title task again (kind 1 / 2 / 2.3) | 6,755 / 6,775 | 6,745 / 6,765 |
+| recipe A: `cd:30+400` START opens the menu (kind 4), `cd:30+800` CROSS on Continue (kind 5) | 5,901 / 6,301 | 5,892 / 6,292 |
+| recipe A: the card's stage 26 at (-4352, 4864), hp 80 | 7,026 | 7,014 |
+| recipe B (intro skipped first): menu / Continue / stage 26 | 7,154 / 7,554 / 8,280 | 7,144 / 7,544 / 8,268 |
+
+The two sides take the same steps in the same order, with the same 900-pass hold and each press acting on its own pass; Redux is
+8 to 12 passes ahead throughout, the known CD-lag family (P16). The strict `--compare` (Redux replay against the PC log) therefore
+says DIFFERENT from pass 396, the boot's first load; `--cd-timing cpu` on the PC also differs (from pass 600 on the pass-moment script). CROSS on the
+intro does nothing (PC, one run).
+
+**The recipe.** The menu opens only on the title task's "PRESS START" screen. Its load (CD request 0x14) is request N; the screen
+is up from about `cd:N+20` to `cd:N+920`. Then the boot's Continue presses with N in place of 9: `cd:N+400` START, `cd:N+700` DOWN,
+`cd:N+800` CROSS (Continue), CROSS at `cd:N+1100`, `+1300`, `+1500` (card 1, its first file, confirm). On
+`pc_play_death_continue.press` N = 30 (the second request after the attract's own loads, which end at 28). If the title has already
+timed out to the intro, START skips it and the title task loads again (here N = 34, recipe B). The card in slot 1 needs a save in its
+first file. lane6's route and a `make release-check` step can use the file as it is, or the rule with their own N.
 
 ## How to reproduce
 

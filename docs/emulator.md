@@ -246,7 +246,7 @@ each state has a deadline in frames spent in it. A FAIL names the state whose st
 | state | waits for | pad | deadline (frames) |
 |---|---|---|---|
 | `LOGO` | the stage-window word at `0x80100000` becomes `0x14`: LOGO.EXE's movie is over, `ROCK_NEO.EXE` runs and has loaded the title overlay | none | 4,000 |
-| `TITLE` | `Game_stage == 1` and the window word `0x14` (title screen, "PRESS START") | none | 2,000 |
+| `TITLE` | `Game_stage == 1` and the window word `0x14` (the opening intro, "In a world covered by endless..."; a press skips it to the "PRESS START BUTTON" title, m7-gotitle1) | none | 2,000 |
 | `MENU` | `Game_stage == 0`, window word `0x14` (New Game menu) | START every 120 frames | 1,500 |
 | `STAGE` | window word `0x13` (the first stage overlay) | CROSS every 120 frames | 1,500 |
 | `LIVE` | `--frames` (450) more frames: window word unchanged, the main loop's heartbeat in every window of 60 vsyncs (below), a screenshot that is not (nearly) one colour | none | n/a |
