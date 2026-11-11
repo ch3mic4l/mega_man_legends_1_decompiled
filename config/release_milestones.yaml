@@ -82,7 +82,7 @@ milestones:
       - 31
       ask: 0
     evidence: docs/pc-playthrough.md, Milestones row 4
-  - pass: 1351
+  - pass: 1334
     facts:
       msg:
       - 1
@@ -91,7 +91,8 @@ milestones:
       - 1
       - 31
       sel: 1
-    evidence: docs/pc-playthrough.md, Milestones row 4
+    evidence: 'docs/pc-playthrough.md, Milestones row 4; m7-pcplay10 cpu re-cite: question
+      open at passes 1328-1339 of config/pc_play_area2.press (was 1351 under off)'
   - pass: 1400
     facts:
       msg: 0
@@ -102,8 +103,9 @@ milestones:
     facts:
       stage: 0
       area: 2
-      hp: 70
-    evidence: docs/pc-playthrough.md, Milestones row 9
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 9; m7-pcplay10 cpu re-cite: config/pc_play_area2.press
+      header, area 2 at hp 80 (was 70 under off)'
 - id: pause-return
   milestone: 5
   start: new_game
@@ -176,17 +178,19 @@ milestones:
       hp: 80
       fire: 1
     evidence: docs/pc-playthrough.md, Milestones row 7
-  - pass: 3100
+  - pass: 3466
     facts:
       lock: 1
       fire: 1
-    evidence: docs/pc-playthrough.md, Milestones row 7
+    evidence: 'docs/pc-playthrough.md, Milestones row 7; m7-pcplay10 cpu re-cite: second
+      fight locked and firing at passes 3465-3467 (was 3100 under off)'
   - pass: 4400
     facts:
       stage: 0
       area: 2
-      hp: 70
-    evidence: docs/pc-playthrough.md, Milestones row 7
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 7; m7-pcplay10 cpu re-cite: area
+      2 at hp 80 (was 70 under off)'
 - id: two-local-doors
   milestone: 8
   start: new_game
@@ -202,14 +206,15 @@ milestones:
       - -9471
       - -8449
     evidence: docs/pc-playthrough.md, Milestones row 8; crossed z -9472
-  - pass: 2920
+  - pass: 3380
     facts:
       stage: 0
       area: 1
       z:
       - -8447
       - -7800
-    evidence: docs/pc-playthrough.md, Milestones row 8; crossed z -8448
+    evidence: 'docs/pc-playthrough.md, Milestones row 8; crossed z -8448; m7-pcplay10
+      cpu re-cite: inside at passes 3316-3438 (was 2920 under off)'
   - pass: 4400
     facts:
       stage: 0
@@ -222,11 +227,12 @@ milestones:
   evidence: docs/pc-playthrough.md, Milestones row 9
   press_file: config/pc_play_area2.press
   checks:
-  - pass: 3900
+  - pass: 4060
     facts:
       gmode: 2
       z: 6272
-    evidence: docs/pc-playthrough.md, Milestones row 9
+    evidence: 'docs/pc-playthrough.md, Milestones row 9; m7-pcplay10 cpu re-cite: area
+      2 arrival (gmode 2) at passes 4049-4078 (was 3900 under off)'
   - pass: 4350
     facts:
       stage: 0
@@ -236,12 +242,13 @@ milestones:
     facts:
       stage: 0
       area: 2
-      hp: 70
-    evidence: docs/pc-playthrough.md, Milestones row 9
+      hp: 80
+    evidence: 'docs/pc-playthrough.md, Milestones row 9; m7-pcplay10 cpu re-cite: area
+      2 at hp 80 (was 70 under off)'
 - id: area2-barrier
   milestone: 10
   start: new_game
-  frames: 6560
+  frames: 6720
   evidence: docs/pc-playthrough.md, Milestones row 10
   press_file: config/pc_play_area2_barrier.press
   checks:
@@ -249,7 +256,7 @@ milestones:
       stage: 0
       win: 19
       area: 2
-      hp: 70
+      hp: 80
       x:
       - -75
       - -43
@@ -259,12 +266,13 @@ milestones:
       z:
       - 14527
       - 14559
-    evidence: docs/pc-playthrough.md, Milestones row 10
-    pass: 6560
+    evidence: 'docs/pc-playthrough.md, Milestones row 10; m7-pcplay10 cpu re-cite: config/pc_play_area2_barrier.press
+      header, end pass 6720 at hp 80 (was 6560, hp 70 under off)'
+    pass: 6720
 - id: pillars-area3
   milestone: 10
   start: new_game
-  frames: 9850
+  frames: 10100
   evidence: docs/pc-playthrough.md, Milestones row 10
   press_file: config/pc_play_area3.press
   checks:
@@ -272,7 +280,7 @@ milestones:
       stage: 0
       win: 19
       area: 3
-      hp: 70
+      hp: 80
       x:
       - -272
       - -240
@@ -284,8 +292,9 @@ milestones:
       - -1616
       flag608: 1
       flag609: 1
-    evidence: docs/pc-playthrough.md, Milestones row 10
-    pass: 9850
+    evidence: 'docs/pc-playthrough.md, Milestones row 10; m7-pcplay10 cpu re-cite: config/pc_play_area3.press
+      header, end pass 10100 at hp 80 (was 9850, hp 70 under off)'
+    pass: 10100
 - id: boss-kattelox
   milestone: 11
   start: new_game
@@ -297,10 +306,11 @@ milestones:
     facts:
       stage: 0
       area: 3
-      hp: 70
+      hp: 80
       flag606: 1
-    evidence: docs/pc-playthrough.md, Milestones row 11; flag after boss-death animation,
-      before func_80102058 clears it for area 4
+    evidence: 'docs/pc-playthrough.md, Milestones row 11; flag after boss-death animation,
+      before func_80102058 clears it for area 4; m7-pcplay10 cpu re-cite: flag606 at
+      passes 13773-14751, hp 80 (70 under off)'
   - pass: 18000
     facts:
       stage: 2
@@ -313,15 +323,16 @@ milestones:
       area: 1
       hp: 80
       x:
-      - -4591
-      - -4559
+      - -4580
+      - -4548
       y:
       - -17
       - 15
       z:
-      - 1407
-      - 1439
-    evidence: docs/pc-playthrough.md, Milestones row 11
+      - 1387
+      - 1419
+    evidence: 'docs/pc-playthrough.md, Milestones row 11; m7-pcplay10 cpu re-cite: config/pc_play_kattelox.press
+      header, end (-4564, -1, 1403) (was (-4575, -1, 1423) under off)'
 - id: citygate-locked
   milestone: 11
   start: new_game
@@ -426,20 +437,23 @@ milestones:
   evidence: docs/pc-playthrough.md, Milestones row 13
   press_file: config/pc_play_death.press
   checks:
-  - pass: 2195
+  - pass: 2400
     facts:
       hp: 0
-    evidence: docs/pc-playthrough.md, Milestones row 13
-  - pass: 2797
+    evidence: 'docs/pc-playthrough.md, Milestones row 13; m7-pcplay10 cpu re-cite: hp 0 at passes
+      2321-2719 of config/pc_play_death.press (was 2195 under off)'
+  - pass: 3200
     facts:
       gmode: 9
       step: 6
-    evidence: docs/pc-playthrough.md, Milestones row 13
-  - pass: 3840
+    evidence: 'docs/pc-playthrough.md, Milestones row 13; m7-pcplay10 cpu re-cite: GAME OVER step 6
+      at passes 3113-4145 (was 2797 under off)'
+  - pass: 4300
     facts:
       stage: 7
       win: 26
-    evidence: docs/pc-playthrough.md, Milestones row 13
+    evidence: 'docs/pc-playthrough.md, Milestones row 13; m7-pcplay10 cpu re-cite: attract (stage 7)
+      at passes 4154-6757 (was 3840 under off)'
   - pass: 9000
     facts:
       stage: 1
@@ -1363,19 +1377,21 @@ milestones:
 - id: support-card
   milestone: 16
   start: new_game
-  frames: 26560
+  frames: 26716
   evidence: docs/pc-playthrough.md, Milestones row 16
   press_file: config/pc_play_citygate.press
   checks:
-  - pass: 26550
+  - pass: 26706
     facts:
       stage: 3
       hp: 80
-    evidence: docs/pc-playthrough.md, Milestones row 16
-  press_count: 1915
+    evidence: 'docs/pc-playthrough.md, Milestones row 16; m7-pcplay10 cpu re-cite: the
+      save moment is the police-car scene start, (-2189, -1, 5667) angle 1255 at pass 26716
+      of config/pc_play_citygate.press, 160 passes into its walk as 26560 was under off'
+  press_count: 1879
   card:
     generate: true
-    at: 26560
+    at: 26716
     files: 1
     entry: 1
     pos: -3306,-1,1664,1024
@@ -1459,13 +1475,14 @@ milestones:
       area: 0
       hp: 80
       x:
-      - -3592
-      - -3560
+      - -3611
+      - -3579
       y:
       - -17
       - 15
       z:
       - 2961
       - 2993
-    evidence: docs/pc-playthrough.md, Milestones row 19
+    evidence: 'docs/pc-playthrough.md, Milestones row 19; m7-pcplay10 cpu re-cite: config/pc_play_city_northgate.press
+      header, (-3595, -1, 2977) from pass 35176 (x was -3576 under off)'
     pass: 36540
