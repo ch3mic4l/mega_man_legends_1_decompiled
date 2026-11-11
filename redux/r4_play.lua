@@ -66,7 +66,7 @@ guarded(function()
     local verify_xa = os.getenv("MML_R4_VERIFY_XA") == "1"
     local ram, count, last, loaded = PCSX.getMemPtr(), 0, "", false
     local space, last_key, jingle_key, tail = PCSX.getMemoryAsFile(), 0, false, false
-    local bgm_key, xa_reads, last_sector = false, 0, nil
+    local bgm_key, xa_reads, last_sector, last_gains = false, 0, nil, ""
     MML_R4 = {} -- keep the event handle alive for the whole playback
     MML_R4.vsync = PCSX.Events.createEventListener("GPU::Vsync", guarded(function()
         if not loaded then
@@ -85,6 +85,15 @@ guarded(function()
             return
         end
         count = count + 1
+        local gains = string.format("main=0x%04x,0x%04x wet=0x%04x,0x%04x cd=0x%04x,0x%04x ctrl=0x%04x",
+            tonumber(space:readU16At(0x1f801d80)), tonumber(space:readU16At(0x1f801d82)),
+            tonumber(space:readU16At(0x1f801d84)), tonumber(space:readU16At(0x1f801d86)),
+            tonumber(space:readU16At(0x1f801db0)), tonumber(space:readU16At(0x1f801db2)),
+            tonumber(space:readU16At(0x1f801daa)))
+        if gains ~= last_gains then
+            print(string.format("r4-play: gains frame=%d %s", count, gains))
+            last_gains = gains
+        end
         if part == "door-xa" then
             if verify_xa and xa_reads < 2 and count % 60 == 0 then
                 local cd, xa, sector = xa_status()

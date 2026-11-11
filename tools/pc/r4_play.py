@@ -3,7 +3,8 @@
 
 Run from the repository: .venv/bin/python tools/pc/r4_play.py
 By default the window closes after 1,200 vsyncs (20 game seconds). Start the recorder first.
---headless --unlimited measures headroom; unlimited is unsuitable for recording audio.
+--headless --unlimited measures headroom; unlimited is unsuitable for monitor recording.
+--headless --spu-wav FILE captures the emulated sample clock independently of host speed.
 All generated files, including Redux's settings and scratch cards, stay under build/.
 """
 import argparse
@@ -11,13 +12,54 @@ import math
 import os
 from pathlib import Path
 import re
+import shutil
 import sys
 import tempfile
+import wave
 
 import redux_libsnd as libsnd
 
 smoke = libsnd.smoke
 ROOT = libsnd.ROOT
+
+
+def validate_tap(path, text, vsyncs):
+    """Require finalized PCM and a sample count tied to Redux's CPU clock."""
+    starts = re.findall(r"^spu-wav: begin cycle=(\d+) rate=44100$", text, re.M)
+    ends = re.findall(r"^spu-wav: complete frames=(\d+) rate=44100 cycle=(\d+)$", text, re.M)
+    if len(starts) != 1 or len(ends) != 1 or "spu-wav: FAIL" in text:
+        raise libsnd.SetupError("WAV tap did not complete exactly once")
+    frames, end = map(int, ends[0])
+    if frames != (end - int(starts[0])) // 768:
+        raise libsnd.SetupError("WAV sample count differs from elapsed CPU cycles / 768")
+    try:
+        with wave.open(str(path), "rb") as wav:
+            if (wav.getnchannels(), wav.getsampwidth(), wav.getframerate(), wav.getnframes()) != (2, 2, 44100, frames):
+                raise libsnd.SetupError("WAV tap format/count differs from completion record")
+            if len(wav.readframes(frames)) != frames * 4 or path.stat().st_size != 44 + frames * 4:
+                raise libsnd.SetupError("WAV tap is truncated or has trailing data")
+    except (wave.Error, EOFError) as e:
+        raise libsnd.SetupError(f"invalid WAV tap: {e}") from e
+    if abs(frames / 44100 - vsyncs / 60) > vsyncs / 60 * .01:
+        raise libsnd.SetupError("WAV duration differs from nominal vsync duration by over 1%")
+    return f"r4-play: spu-wav rate=44100 channels=2 bits=16 samples={frames} seconds={frames / 44100:.9f} vsyncs={vsyncs} cycles={end - int(starts[0])}"
+
+
+def publish_wav(source, destination):
+    """Publish validated binary output atomically, preserving an older result on failure."""
+    libsnd.checked_destination(destination, "--spu-wav")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    fd, name = tempfile.mkstemp(prefix=destination.name + ".", dir=destination.parent)
+    try:
+        with os.fdopen(fd, "wb") as out, source.open("rb") as src:
+            shutil.copyfileobj(src, out)
+            out.flush()
+            os.fsync(out.fileno())
+        libsnd.checked_destination(destination, "--spu-wav")
+        os.replace(name, destination)
+    finally:
+        if os.path.exists(name):
+            os.unlink(name)
 
 
 def main(argv=None):
@@ -32,14 +74,18 @@ def main(argv=None):
     ap.add_argument("--frames", type=int, default=1200)
     ap.add_argument("--timeout", type=float, default=120)
     ap.add_argument("--log", default="build/pc/r4-state/playback.log")
+    ap.add_argument("--spu-wav", help="patched Redux sample-clock PCM, a plain file under build/; requires --headless")
     args = ap.parse_args(argv)
     try:
         if not 1200 <= args.frames <= 16000 or not math.isfinite(args.timeout) or args.timeout <= 0:
             raise libsnd.SetupError("--frames must be 1200..16000 and --timeout finite and positive")
         if args.unlimited and not args.headless:
-            raise libsnd.SetupError("--unlimited requires --headless (benchmark only)")
+            raise libsnd.SetupError("--unlimited requires --headless")
         state = libsnd.under_build(ROOT / args.state, "--state")
         log = libsnd.checked_destination(ROOT / args.log, "--log")
+        wav = libsnd.checked_destination(ROOT / args.spu_wav, "--spu-wav") if args.spu_wav else None
+        if wav and not args.headless:
+            raise libsnd.SetupError("--spu-wav requires --headless")
         bios = (ROOT / args.bios).resolve()
         cue = ROOT / "build/us/MML.cue"
         script = ROOT / "redux/r4_play.lua"
@@ -48,6 +94,8 @@ def main(argv=None):
                 raise libsnd.SetupError(f"missing input: {path}")
         if log in (state, cue, bios, libsnd.REDUX, script):
             raise libsnd.SetupError("--log must differ from the playback inputs")
+        if wav in (state, cue, bios, libsnd.REDUX, script, log):
+            raise libsnd.SetupError("--spu-wav must differ from inputs and --log")
         parent = libsnd.under_build(ROOT / "build/pc/r4-state", "scratch directory")
         parent.mkdir(parents=True, exist_ok=True)
         log.parent.mkdir(parents=True, exist_ok=True)
@@ -65,10 +113,27 @@ def main(argv=None):
             env = dict(os.environ, MML_R4_STATE=str(state), MML_R4_FRAMES=str(args.frames),
                        MML_R4_UNLIMITED="1" if args.unlimited else "0", MML_R4_PART=args.part,
                        MML_R4_VERIFY_XA="1" if args.headless and args.part == "door-xa" else "0")
+            env.pop("MML_REDUX_SPU_WAV", None)
+            if args.headless:
+                env["SDL_AUDIODRIVER"] = "dummy"
+            if wav:
+                env["MML_REDUX_SPU_WAV"] = str(work / "spu.wav")
             with smoke.terminate_guard():
                 result = smoke.run_group(cmd, cwd=work, env=env, timeout=args.timeout, grace=5, log=work / "redux.log")
             text = (work / "redux.log").read_text(errors="replace")
             libsnd.write_output(log, text, "--log")
+            if wav:
+                if result.returncode or result.timed_out or result.exception or "r4-play: FAIL" in text:
+                    raise libsnd.SetupError("playback failed; WAV not published (see --log)")
+                metadata = validate_tap(work / "spu.wav", text, args.frames)
+                if not re.search(rf"^r4-play: PASS frames={args.frames} game_seconds={args.frames / 60:.3f}\s*$", text, re.M):
+                    raise libsnd.SetupError("playback incomplete; WAV not published (see --log)")
+                marker = {"jingle": "jingle-key", "door-xa": "xa-sector", "bgm": "bgm-key"}[args.part]
+                if f"r4-play: {marker} " not in text:
+                    raise libsnd.SetupError("playback lacks sound evidence; WAV not published (see --log)")
+                publish_wav(work / "spu.wav", wav)
+                libsnd.write_output(log, text + metadata + "\n", "--log")
+                print(metadata)
         passed = re.findall(rf"^r4-play: PASS frames={args.frames} game_seconds={args.frames / 60:.3f}\s*$", text, re.M)
         marker = {"jingle": "jingle-key", "door-xa": "xa-sector", "bgm": "bgm-key"}[args.part]
         # XA snapshots are headless-only: real-time recording must not restart the SPU thread.

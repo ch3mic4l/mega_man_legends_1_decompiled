@@ -1,0 +1,143 @@
+"""Execute patch 0004's writer/mixer on known frames without Redux or game data.
+
+The existing DSP is deliberately absent: the harness supplies voice/reverb sums and
+CD frames, then tests the actual added scheduling, final mix and WAV functions.
+"""
+import os
+from pathlib import Path
+import shutil
+import struct
+import subprocess
+import wave
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+STUB = r'''
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <cstdint>
+#include <deque>
+#include <iterator>
+#include <string>
+namespace PCSX {
+struct CPU { struct {uint64_t cycle = 0;} m_regs; };
+struct Emulator {CPU *m_cpu; uint64_t m_psxClockSpeed = 33868800;} ;
+Emulator *g_emulator;
+namespace SPU {
+struct SDLAudio {struct Frame {int16_t L = 0, R = 0;};};
+struct impl {
+ static bool captureMode() {return std::getenv("MML_REDUX_SPU_WAV");}
+ static constexpr unsigned NSSIZE = 45;
+ struct ControlFlags {static constexpr unsigned CDAudioEnable = 1, CDReverbEnable = 4;};
+ struct {void init(unsigned){}} m_reverb;
+ unsigned spuCtrl = 1;
+ int m_captureMix[2] = {}, SSumL[45] = {}, SSumR[45] = {}, fmodInput[45] = {};
+ uint16_t regArea[256] = {};
+ uint8_t spuBuffer[1024] = {};
+ int16_t *pS = nullptr;
+ int iCycle = 0, gauss_ptr = 0, gauss_window[8] = {};
+ FILE *m_capture = nullptr;
+ uint64_t m_captureCycle = 0;
+ uint32_t m_captureFrames = 0;
+ bool m_captureRendering = false, m_captureRestoring = false, spuIsOpen = true;
+ std::deque<SDLAudio::Frame> m_captureCD;
+ void beginCapture(); void finishCapture(); bool syncCapture();
+ void captureFrame(); void captureCD(const SDLAudio::Frame *, size_t);
+ void MainThread(){captureFrame();}
+};}}
+using PCSX::g_emulator;
+'''
+
+DRIVER = r'''
+int main(int argc, char **argv) {
+    PCSX::CPU cpu;
+    PCSX::Emulator emu{&cpu};
+    PCSX::g_emulator = &emu;
+    PCSX::SPU::impl spu;
+    spu.regArea[0xc0] = spu.regArea[0xc1] = 0x2000; // half main gain
+    spu.regArea[0xd8] = spu.regArea[0xd9] = 0x4000; // half CD gain
+    spu.beginCapture();
+    cpu.m_regs.cycle = 767;
+    spu.syncCapture(); // no sample due
+    cpu.m_regs.cycle = 768;
+    spu.syncCapture(); // silence
+    spu.m_captureMix[0] = 10000; spu.m_captureMix[1] = -10000;
+    PCSX::SPU::SDLAudio::Frame cd{2000, -4000};
+    spu.captureCD(&cd, 1);
+    cpu.m_regs.cycle += 768;
+    spu.syncCapture(); // (voice + scaled CD) * main
+    spu.m_captureMix[0] = 60000; spu.m_captureMix[1] = -60000;
+    cpu.m_regs.cycle += 768;
+    spu.syncCapture(); // saturate before half main gain
+    spu.m_captureMix[0] = 1; spu.m_captureMix[1] = -1;
+    cpu.m_regs.cycle += 768;
+    spu.syncCapture(); // signed floor rounding
+    if (argc > 1 && std::string(argv[1]) == "sweep") spu.regArea[0xc0] = 0x8000;
+    if (argc > 1 && std::string(argv[1]) == "cdreverb") spu.spuCtrl |= 4;
+    if (argc > 1 && std::string(argv[1]) == "negative") {
+        spu.regArea[0xc0] = spu.regArea[0xc1] = 0x6000; // negative half main
+        spu.regArea[0xd8] = spu.regArea[0xd9] = 0xc000; // negative half CD
+        spu.m_captureMix[0] = 10; spu.m_captureMix[1] = -10;
+        cd = {5, -5}; spu.captureCD(&cd, 1);
+    }
+    if (argc > 1 && std::string(argv[1]) == "cd-off") {
+        spu.spuCtrl = 0;
+        cd = {1000, 1000}; spu.captureCD(&cd, 1);
+    }
+    if (argc > 1) {cpu.m_regs.cycle += 768; spu.syncCapture();}
+    spu.finishCapture();
+}
+'''
+
+
+@pytest.fixture(scope="module")
+def harness(tmp_path_factory):
+    compiler = shutil.which("c++")
+    if not compiler:
+        pytest.skip("host C++ compiler unavailable")
+    patch = (ROOT / "tools/redux-patches/0004-spu-cycle-wav.patch").read_text()
+    marker = "+// Opt-in reference capture:"
+    added = patch[patch.index(marker):].split("diff --git", 1)[0].splitlines()
+    assert all(line.startswith("+") for line in added)
+    implementation = "\n".join(line[1:] for line in added)
+    folder = tmp_path_factory.mktemp("tap-cpp")
+    source = folder / "tap.cc"
+    source.write_text(STUB + implementation + DRIVER)
+    binary = folder / "tap"
+    subprocess.run([compiler, "-std=c++17", "-Wall", "-Werror", str(source), "-o", str(binary)],
+                   check=True, capture_output=True, text=True)
+    return binary
+
+
+def test_known_mix_gain_saturation_clock_and_header(harness, tmp_path):
+    path = tmp_path / "tap.wav"
+    result = subprocess.run([harness], env=dict(os.environ, MML_REDUX_SPU_WAV=str(path)),
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    with wave.open(str(path), "rb") as wav:
+        assert wav.getparams()[:4] == (2, 2, 44100, 4)
+        assert struct.unpack("<8h", wav.readframes(4)) == (0, 0, 5500, -6000, 16383, -16384, 0, -1)
+    assert path.stat().st_size == 60
+    assert "complete frames=4 rate=44100 cycle=3072" in result.stderr
+
+
+@pytest.mark.parametrize("mode,reason", [("sweep", "main-volume sweep"), ("cdreverb", "CD reverb")])
+def test_unsupported_paths_fail_instead_of_silent_reference(harness, tmp_path, mode, reason):
+    result = subprocess.run([harness, mode], env=dict(os.environ, MML_REDUX_SPU_WAV=str(tmp_path / "tap.wav")),
+                            capture_output=True, text=True)
+    assert result.returncode == 2 and f"spu-wav: FAIL {reason}" in result.stderr
+    assert "spu-wav: complete" not in result.stderr
+
+
+@pytest.mark.parametrize("mode,expected", [("negative", (-4, 4)), ("cd-off", (0, -1))])
+def test_signed_gains_and_cd_enable(harness, tmp_path, mode, expected):
+    path = tmp_path / "tap.wav"
+    result = subprocess.run([harness, mode], env=dict(os.environ, MML_REDUX_SPU_WAV=str(path)),
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    with wave.open(str(path), "rb") as wav:
+        wav.setpos(4)
+        assert struct.unpack("<2h", wav.readframes(1)) == expected

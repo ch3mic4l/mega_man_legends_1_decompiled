@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 from types import SimpleNamespace
+import wave
 
 import pytest
 
@@ -105,3 +106,57 @@ def test_setup_errors_never_start_redux_or_overwrite_inputs(world, monkeypatch, 
 def test_incomplete_or_failed_playback_cannot_pass(world, monkeypatch, text, status):
     fake_run(monkeypatch, text, **status)
     assert play.main(["--headless"]) == 1
+
+
+def tap_fixture(path, frames=882000):
+    with wave.open(str(path), "wb") as wav:
+        wav.setparams((2, 2, 44100, frames, "NONE", "not compressed"))
+        wav.writeframes(bytes(frames * 4))
+    return f"spu-wav: begin cycle=1000 rate=44100\nspu-wav: complete frames={frames} rate=44100 cycle={1000 + frames * 768}\n"
+
+
+def test_tap_requires_finalized_clock_matched_pcm(tmp_path):
+    path = tmp_path / "tap.wav"
+    text = tap_fixture(path)
+    assert "samples=882000" in play.validate_tap(path, text, 1200)
+    for bad in (text + text, text.replace("cycle=1000 ", "cycle=1768 "), text + "spu-wav: FAIL write\n"):
+        with pytest.raises(play.libsnd.SetupError):
+            play.validate_tap(path, bad, 1200)
+    path.write_bytes(path.read_bytes()[:-4])
+    with pytest.raises(play.libsnd.SetupError, match="truncated"):
+        play.validate_tap(path, text, 1200)
+
+
+def test_tap_publish_and_environment_isolation(world, monkeypatch):
+    monkeypatch.setenv("MML_REDUX_SPU_WAV", "/outside.wav")
+    calls = fake_run(monkeypatch)
+    assert play.main(["--headless"]) == 0
+    assert "MML_REDUX_SPU_WAV" not in calls[0][2]
+    assert calls[0][2]["SDL_AUDIODRIVER"] == "dummy"
+
+    def run(cmd, cwd, env, **kw):
+        assert env["MML_REDUX_SPU_WAV"] == str(cwd / "spu.wav")
+        text = tap_fixture(cwd / "spu.wav")
+        kw["log"].write_text(text + "r4-play: jingle-key frame=320 mask=7\nr4-play: PASS frames=1200 game_seconds=20.000\n")
+        return SimpleNamespace(returncode=0, timed_out=False, exception=None, seconds=1, bios="test")
+
+    monkeypatch.setattr(play.smoke, "run_group", run)
+    assert play.main(["--headless", "--spu-wav", "build/pc/tap.wav"]) == 0
+    assert (world / "build/pc/tap.wav").stat().st_size == 44 + 882000 * 4
+
+
+@pytest.mark.parametrize("extra", [[], ["--spu-wav", "outside.wav"],
+    ["--spu-wav", "build/pc/r4-state/pre-jingle.state"],
+    ["--spu-wav", "build/pc/r4-state/playback.log"]])
+def test_tap_protects_destinations(world, monkeypatch, extra):
+    calls = fake_run(monkeypatch)
+    args = ["--headless", *extra] if extra else ["--spu-wav", "build/pc/tap.wav"]
+    assert play.main(args) == 2 and not calls
+
+
+def test_failed_tap_preserves_previous_capture(world, monkeypatch):
+    destination = world / "build/pc/tap.wav"
+    destination.write_bytes(b"previous result")
+    fake_run(monkeypatch)
+    assert play.main(["--headless", "--spu-wav", "build/pc/tap.wav"]) == 2
+    assert destination.read_bytes() == b"previous result"
