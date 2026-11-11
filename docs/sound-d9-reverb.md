@@ -276,7 +276,8 @@ Compare **R4a** for S20:
 frames a vblank) and its tail. The tool finds that window in R4 by the 10 ms envelope's correlation, then judges the ruled tolerances
 (2026-11-10): RMS per 100 ms within ±1 dB on each channel, and the long-term spectrum of each channel within ±3 dB in each of the 21
 third-octave bands from 100 Hz to 10 kHz (per channel: a mono sum would cancel opposite-phase content; a band with no power in both
-counts as equal). PASS drops the label "reverb unverified".
+counts as equal). The last line is `wet-compare: PASS|FAIL (native A..B s)` and the exit code is 0/1, always
+from the global RMS and band judgement, including when `--realign-ms` is enabled. PASS drops the label "reverb unverified".
 
 `--start`/`--end` are positions in the **native** file: keep 228.0 and 238.0 for a recording begun at the saved state, including any
 silence while starting the window. The Redux offset is searched across the recording, rather than assumed to start at boot.
@@ -320,6 +321,13 @@ normalisation or resampling. Constant contexts and numerical correlation ties pr
 the original global segment: stitching shifted windows would add discontinuities. Lags here are −180..+200 ms,
 correlations −0.013..0.999; 8/100 contexts hit the search boundary and 51/100 are below correlation 0.8
 (including quiet contexts). This diagnostic does not recover missing samples or establish S20 acceptance.
+The tool keeps the global RMS detail line and prints local RMS details separately, followed by
+`local alignment result: N/M within ±1 dB (±R ms; diagnostic, not S20 acceptance)`.
+The final line and exit code always reflect the global judgement: even 40/40 locally passing RMS windows
+in the synthetic timing-step test leave `wet-compare: FAIL (native 0..4 s)` and exit 1 when the global RMS fails
+(m7-r4cmp1 r2). This recording's local summary is
+`local alignment result: 81/168 within ±1 dB (±200 ms; diagnostic, not S20 acceptance)`;
+both commands above end `wet-compare: FAIL (native 228..238 s)` and exit 1.
 The data do not distinguish output pacing/resampling from sequencer timing. The tests use a known 100 ms timing
 step between two phrases, a gain error, an extra native tail, negative lags, file edges, constant envelopes and
 exponential-tail correlation ties; passing the synthetic timing step does not validate this recording.
