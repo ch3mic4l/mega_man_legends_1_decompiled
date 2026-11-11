@@ -157,7 +157,12 @@ from a card on both backends ("Continue after GAME OVER" below).
    cannot join `config/pc_frame_moments.yaml` yet: the list has no card (the PC runs a scratch card, Redux a blank one). Proposed
    (S-M): a per-moment `card:` key naming a committed press file and `--save-at` moment, from which `make pc-frame` makes the card
    on the PC (deterministic, about 15 s) and hands the same bytes to both sides; then the flight pair and p9pics1's boss moment
-   (`cd:11+422`, now RGB-identical too) can join.
+   (`cd:11+422`, now RGB-identical too) can join. *m7-cardframe1:* done. `config/pc_frame_moments.yaml` has a `cards:` section and a
+   per-moment `card:` key (`docs/commands.md`, `make pc-frame`; `tools/pc/frame_card.py` makes and caches the cards). Two cards,
+   `ruin-boss` (`config/pc_frame_newgame.press`, forged at pass 8000) and `island-top` (`config/pc_play_kattelox.press`, pass 15600),
+   both under `--cd-timing off` and byte-identical to p9pics1's and gpunear1's, give three gate moments: `boss-dark-left`
+   (`cd:11+422`), `flight-brown` (`cd:15+3537`) and `flight-cockpit` (`cd:15+3587`), all MATCH (16 moments, 16 match). The tree and
+   scene-2 moments are not in the gate yet: their town card came from an uncommitted 2,110-press route (`docs/pc-p9.md`).
 5. **P5, solved by m7-p5wall1: the barrier in area 2 is the game's gate.** The "garbage texel" wall at z 14592 is drawn by
    the placed-model pool `D_800BF118` (32 slots of 0x50 B; `func_80029B94` -> `Model_draw_placed` -> `func_8002A6E8`, found with
    a gdb watchpoint on the packet words): additive (abr 1) quads from texture page (640, 256) 4 bpp with CLUT (0, 502), whose texels
