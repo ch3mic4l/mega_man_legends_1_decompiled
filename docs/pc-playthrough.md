@@ -281,6 +281,11 @@ Build: `make pc-game`. Every run writes under `build/pc/play/` (make it first). 
 helpers kept in `.team/pcplay1/` (gitignored): `walker.py ROUTE.json OUTDIR --preamble FILE` drives `pc_game` live through
 `tools/pc/jev_pcrun.py` (no network) along waypoints (`routes/area1.json`, `explore1..4.json`, `die.json`).
 
+**CD timing** (m7-cdflip1, 2026-11-11): `pc_game`'s default is now `--cd-timing cpu`. Every New Game route below (`pass:` moments) was made
+with the earlier default and leaves its script at the first fight under the new one (pass 1680; `death` 1500), so those commands need
+`--cd-timing off` after `game_run.py`'s `--` to give the documented results (the savepoint scripts, `cd:` moments, still work on their card;
+the card's generator, a `pass:` route, needs it too); `docs/pc-port.md`, "The default since 2026-11-11".
+
 ```
 # 1-6: the front end, pause, soft reset, attract, second New Game (40,000 passes, about 90 s)
 .venv/bin/python tools/pc/game_run.py --timeout 1500 --log build/pc/play/r5.log --press-file config/pc_r5_bgm.press \
