@@ -2750,3 +2750,4 @@ add rows of the table above here.
 | `st0d 0x80109498` | `func_80109498` | func | kept (m7-rul111i r2, MATCHING): Writes a spark quad from the life-indexed UV table and the supplied color. It runs only in the first two phases; the spark family has no established name. |
 | `st00 0x80113C30` | `func_80113C30` | func | kept (m7-rul111i r2, MATCHING): Spawns a kind-1, sub-kind-4 effect at the record's f38 x/z position. The owning object and its caller are unidentified, so the function keeps its offset name. |
 | `st06 0x801188E4` | `func_801188E4` | func | kept (m7-rul111i r2, MATCHING): Allocates a record, copies pose fields and initializes its HUD row. Returns 1 on allocation failure. The owning object is unidentified. |
+| `st0b 0x80109CB0` | `Stg_rowtab_create` | func | kept (m7-rul111i r2, MATCHING): Builds a row table owned by the supplied stage record; returns NULL on failure. The table callers and meaning of its tag bytes remain unidentified. |

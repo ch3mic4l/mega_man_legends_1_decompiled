@@ -4773,6 +4773,8 @@ u8 func_80109C08(StgRec *obj, s32 ahead, s32 margin) {
  * entry groups, 0x80 bytes apart from table + 0x14 + 0x80 * row, each of eight entries 0x10 apart. In every entry the first word is first_word + 8 * row and the bytes +4..+7
  * are cleared; the bytes +8..+15 are not written here. Returns the new record. Its callers and the reader of the table are not
  * identified yet, so the name says only what it builds. */
+/* Builds a row table owned by the supplied stage record; returns NULL on failure.
+ * The table callers and meaning of its tag bytes remain unidentified. */
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     u8 *rec;
     u8 *table;
@@ -4783,7 +4785,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     u32 entry_idx;
 
     rec = func_80031418();
-    row_count = (u8)count_arg;
+    row_count = (u8)count_arg; /* NEEDED: removing (u8): 22 differing lines, 324 -> 340 B. */
     if (rec == NULL) {
         return NULL;
     }
@@ -4810,20 +4812,20 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     row_idx = 0;
     if (row_count != 0) {
         do {
-            *(&table[row_idx & 0xFF] + 4) = 7; /* PS1-layout; codegen: the index added to the base first gives the target's addu operand order */
+            *(&table[row_idx & 0xFF] + 4) = 7; /* NEEDED: removing this mask: 13 differing lines, same size. */ /* PS1-layout; codegen: the index added to the base first gives the target's addu operand order */
             entry_idx = 0;
-            row_ptr = table + (((row_idx & 0xFF) << 7) + 0x14); /* PS1-layout */
+            row_ptr = table + (((row_idx & 0xFF) << 7) + 0x14); /* NEEDED: removing this mask: 21 differing lines, same size. */ /* PS1-layout */
             do {
-                entry = row_ptr + ((entry_idx & 0xFF) << 4); /* PS1-layout */
+                entry = row_ptr + ((entry_idx & 0xFF) << 4); /* NEEDED: removing this mask: 5 differing lines, 324 -> 320 B. */ /* PS1-layout */
                 entry_idx += 1;
                 *(s32 *)entry = first_word; /* PS1-layout */
                 entry[4] = 0;
                 entry[5] = 0;
                 *(s16 *)(entry + 6) = 0;
-            } while ((entry_idx & 0xFF) < 8);
+            } while ((entry_idx & 0xFF) < 8); /* NEEDED: removing this mask: 4 differing lines, 324 -> 320 B. */
             row_idx += 1;
             first_word += 8;
-        } while ((row_idx & 0xFF) < row_count);
+        } while ((row_idx & 0xFF) < row_count); /* NEEDED: removing this mask: 4 differing lines, 324 -> 320 B. */
     }
     return rec;
 }
