@@ -1551,6 +1551,55 @@ static void test_measured_rules(void) {
     GP0(E5(-100, 0));
     GP0(CMD(0x60, RGB(255, 255, 255)), XY(-1000, 100), WH(40, 20));
     CHECK(count_all() == 0);
+
+    /* R15 (measured, scenes tex-semi-bright and -dither): a semi-transparent modulated texel enters the blend unsaturated. Back
+     * 60h (5-bit 12), texel (30,3,13) with bit 15, colour C0h, no dither: F = t * 192 >> 7 = (45,4,19). Mode 0 (12+F)>>1 =
+     * (28,8,15) (saturating F first gave 21 for red); mode 1 (31,16,31); mode 2 12-F = (0,8,0); mode 3 quarters the texel first,
+     * 12 + ((t >> 2) * 192 >> 7) = (22,12,16). The texel without bit 15 is saturated as before: (31,4,19), written as it is */
+    {
+        const u16 img[2] = {0x8000 | (u16)P5(30, 3, 13), (u16)P5(30, 3, 13)};
+        const u32 want[4] = {P5(28, 8, 15), P5(31, 16, 31), P5(0, 8, 0), P5(22, 12, 16)};
+        u32 abr;
+
+        setup();
+        upload(192, 0, 2, 1, img);
+        GP0(CMD(0x02, RGB(0x60, 0x60, 0x60)), XY(48, 48), WH(16, 16));
+        ok = 1;
+        for (abr = 0; abr < 4; abr++) {
+            GP0(E1PAGE(3, 0, abr, 2));
+            GP0(CMD(0x66, RGB(0xC0, 0xC0, 0xC0)), XY(50, 50 + (s32)abr), UV(0, 0, 0), WH(2, 1));
+            ok &= px(50, 50 + abr) == (0x8000u | want[abr]) && px(51, 50 + abr) == P5(31, 4, 19);
+        }
+        CHECK(ok);
+        /* with dither, the blend works on 8-bit values and the dither comes after it: B = 96, F = t * 8 * 192 >> 7 = (360,36,156),
+         * (100,100) has offset -4. Mode 0 ((96+F)>>1) - 4 = (224,62,122) >> 3 = (28,7,15); mode 2 96-F-4 = (0,56,0) -> (0,7,0) */
+        setup();
+        upload(192, 0, 2, 1, img);
+        GP0(CMD(0x02, RGB(0x60, 0x60, 0x60)), XY(96, 96), WH(16, 16));
+        GP0(E1(E1_DITHER));
+        GP0(CMD(0x36, RGB(0xC0, 0xC0, 0xC0)), XY(100, 100), UV(0, 0, 0), RGB(0xC0, 0xC0, 0xC0), XY(104, 100),
+            UV(0, 0, PAGE(3, 0, 0, 2)), RGB(0xC0, 0xC0, 0xC0), XY(100, 104), UV(0, 0, 0));
+        GP0(CMD(0x36, RGB(0xC0, 0xC0, 0xC0)), XY(100, 104), UV(0, 0, 0), RGB(0xC0, 0xC0, 0xC0), XY(104, 104),
+            UV(0, 0, PAGE(3, 0, 2, 2)), RGB(0xC0, 0xC0, 0xC0), XY(100, 108), UV(0, 0, 0));
+        CHECK(px(100, 100) == (0x8000u | P5(28, 7, 15)) && px(100, 104) == (0x8000u | P5(0, 7, 0)));
+        /* a lone pixel (the last of a polygon span of odd length, no dither) keeps 5 * c fraction bits: the flat triangle
+         * (200,200) (203,200) (200,203) has rows of 3, 2 and 1 pixels, so (202,200) and (200,202) are lone. Mode 2: G is
+         * (12 << 5) - ((3 << 5) * 192 >> 7) = 240, >> 5 = 7 (8 on 5 bits), R and B go below 0. Mode 3: G is
+         * 384 + ((96 >> 2) * 192 >> 7) = 420, >> 5 = 13; B (12 << 10) + ((13 << 10 >> 2) * 192 >> 7) = 17280, >> 10 = 16 */
+        for (abr = 2; abr < 4; abr++) {
+            const u32 lone = abr == 2 ? P5(0, 7, 0) : P5(22, 13, 16);
+
+            setup();
+            upload(192, 0, 2, 1, img);
+            GP0(CMD(0x02, RGB(0x60, 0x60, 0x60)), XY(192, 192), WH(16, 16));
+            GP0(CMD(0x26, RGB(0xC0, 0xC0, 0xC0)), XY(200, 200), UV(0, 0, 0), XY(203, 200), UV(0, 0, PAGE(3, 0, abr, 2)),
+                XY(200, 203), UV(0, 0, 0));
+            CHECK(px(200, 200) == (0x8000u | want[abr]) && px(201, 200) == (0x8000u | want[abr])
+                  && px(202, 200) == (0x8000u | lone) && px(200, 201) == (0x8000u | want[abr])
+                  && px(201, 201) == (0x8000u | want[abr]) && px(200, 202) == (0x8000u | lone)
+                  && px(203, 200) == P5(12, 12, 12) && px(202, 201) == P5(12, 12, 12));
+        }
+    }
 }
 
 /* a textured polygon's page attribute rewrites GP0(E1h) bits 0-8 and 11 (GPUSTAT shows them) and leaves 9-10 and
