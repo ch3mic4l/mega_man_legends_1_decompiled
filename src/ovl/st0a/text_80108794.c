@@ -1245,7 +1245,7 @@ void func_8010A424(StgRec *rec) {
     }
 }
 
-void func_80047148(u8 *, void *);
+void func_80047148(void *rec, void *pos);
 void func_80052528(s32 arg0);
 
 /* Setup of a record from its point pair at f180: asks func_80031618 for an effect record (when it gets one: kind 5, f2 0x80, f3 0x40, f38 copied from f180[1], and
