@@ -1317,14 +1317,14 @@ void func_80101FD8(StgRec *rec) {
 }
 
 void func_80030150(s32 *, s16 *);
-void func_800334C4(s32);
+void func_800334C4(u8 *rec);
 
-/* func_80030150(rec + 0x1C, rec + 0x14); func_80032538(rec); func_800334C4 with the record's PS1 address. */
+/* func_80030150(rec + 0x1C, rec + 0x14); func_80032538(rec); func_800334C4(rec). */
 /* Proposed: Stg_scene_update_actor_transform. */
 void func_80102040(StgRec *rec) {
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
     func_80032538(rec);
-    func_800334C4((s32)PS1_A(rec));
+    func_800334C4((u8 *)rec);
 }
 
 /* f44 = 0xFF9C0000, f48 = 0xF4000000, f4C = 0x01000000, f0C = -0x4C, state++. */
@@ -1597,12 +1597,12 @@ void func_801027A8(StgRec *rec) {
 
 extern u32 D_80107504[];
 
-/* Calls the handler D_80107504[f09] with the record, then func_80032538(rec) and func_800334C4 with the record's PS1 address. */
+/* Calls the handler D_80107504[f09] with the record, then func_80032538(rec) and func_800334C4(rec). */
 /* Proposed: Stg_scene_dispatch_moving_actor. */
 void func_80102830(StgRec *rec) {
     PS1_FN(StgFn, D_80107504[rec->f09])(rec);
     func_80032538(rec);
-    func_800334C4((s32)PS1_A(rec));
+    func_800334C4((u8 *)rec);
 }
 
 /* func_80101FD8(obj) when f08 == 0, else func_80102830(obj). */
@@ -1651,14 +1651,14 @@ void func_80102970(StgRec *rec) {
 
 extern u32 D_80107520[];
 
-/* Calls the handler D_80107520[f08] with the record, then func_80030150(obj + 0x1C, obj + 0x14), func_80032538(obj) and func_800334C4 with the PS1 address. */
+/* Calls the handler D_80107520[f08] with the record, then func_80030150(obj + 0x1C, obj + 0x14), func_80032538(obj) and func_800334C4(obj). */
 /* Proposed: Stg_scene_update_animated_actor. */
 void func_80102990(ObjHdr *obj) {
     StgRec *rec = (StgRec *)obj;
     PS1_FN(StgFn, D_80107520[rec->f08])(rec);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
     func_80032538(rec);
-    func_800334C4((s32)PS1_A(rec));
+    func_800334C4((u8 *)rec);
 }
 
 void func_8002D320(u32 arg0, u32 arg1, s32 arg2);

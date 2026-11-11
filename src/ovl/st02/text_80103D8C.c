@@ -95,7 +95,7 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 typedef void RegisterFn3(u8 *, u8 *, s32); /* func_8002F9C4 as func_80103F08 calls it, with a third argument */
 void func_80101FD8(StgRec *arg0);
 void func_80030150(s32 *, s16 *);
-void func_800334C4(s32);
+void func_800334C4(u8 *rec);
 void func_80102040(StgRec *arg0);
 void func_80102080(StgRec *r);
 void func_801021D0(StgRec *arg0);
