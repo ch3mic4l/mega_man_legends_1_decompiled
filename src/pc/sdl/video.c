@@ -164,17 +164,17 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
             SDL_DelayNS(v->late_ns);
             v->late_ns = 0;
         }
-        /* Pace the presentation itself. After a miss, start a fresh interval rather than presenting a catch-up burst. */
-        v->next_ns = SDL_GetTicksNS() + FRAME_NS;
-        if (v->measure) waited = v->next_ns - FRAME_NS - now;
+        if (v->measure) waited = SDL_GetTicksNS() - now;
     }
     if (!SDL_RenderPresent(v->renderer)) {
         set_err(err, err_size, "presenting the picture: %s", SDL_GetError());
         return -1;
     }
     v->presented++;
+    /* SDL presentation can itself stall. Start the next interval at its completion, so neither game nor display stalls cause a burst. */
+    v->next_ns = SDL_GetTicksNS() + FRAME_NS;
     if (v->measure) {
-        v->timing.present_ns = SDL_GetTicksNS();
+        v->timing.present_ns = v->next_ns - FRAME_NS;
         v->timing.draw_ns = v->timing.present_ns - begin - waited;
         v->timing.wait_ns = waited;
     }
