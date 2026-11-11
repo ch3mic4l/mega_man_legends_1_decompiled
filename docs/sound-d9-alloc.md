@@ -247,27 +247,45 @@ the live log from `pc_game --press-file config/pc_r5_bgm.press --trace-sound --t
 runs both; `make pc-libsnd` runs it after the default recordings and SKIPs it without R5). Frame 0 is each `SsSepOpen` of the score on
 its side; the score's voices are 0..14 (`SsSetReservedVoice(15)`).
 
-| acceptance | figure |
-|---|---|
-| the loop rewind on Redux's tick (±0) | play 1: rewinds 1, 2, 3 (live `snd rewind` at the CC99 30 of ticks 4,441, 7,513 = +3,072 and 10,585), the first key on after each on Redux's tick (+0), the 980 / 980 / 690 key ons after them +0, 959 / 959 / 670 on Redux's voice. The bank replay of R5 (`libsnd_check.py`) agrees: rewinds at native ticks 13,854, 16,926, 19,998, each +0 |
-| score key ons on Redux's voice (≥ 65 %) | **4,952 of 5,056 (97.9 %)**: play 1 3,842 of 3,925, play 2 1,110 of 1,131; tick key masks 4,604 / 1,333 on both sides; native minus Redux tick +0 for all but each play's first chord (−1, its 2 key ons; rule T's first note). Bank replay: 4,955 of 5,059, +0 ×5,055, −1 ×4; SE 148 of 148 |
-| each class of mismatch attributed | 79 key-on groups on other voices (A ×5, B ×74 by the tool's tags), of 1,547 + 459. **19** start from the same state (every voice holding the same note on both sides): all are **group 9's class** below; the other **60** come from a state those choices left different (rule B) |
-| close/reopen on the stage change | the 29 score and bank calls from the first stop to the reopen (`_SsSndPlay_8007013c` ×7, `SsVabClose`/`SsVabOpenHeadSticky` ×10 each, `SsSepClose`, `SsSepOpen`, `SsSepPlay`) equal in order and arguments; frames within 8 of Redux's over the 266 s |
-| the pause menu's calls equal | press 12's down to press 13's release plus 30 passes (Redux passes 10,398..10,736, live 10,402..10,740): 1,358 calls each, equal in order and arguments (`SsSetMVol`, `SsSetStereo`, `func_80070694`, `SsIsEos` ×338 each, `SsUtKeyOffV` ×3, one SE: `SsUtGetVagAddr`, `SpuSetKeyOnWithAttr`, `SpuGetKeyStatus`); the game makes no score call while paused |
+How the comparison works (m7-sndbgm1 r2, after the r1 review). The **timetable** comes from the score itself: sequence 0 of
+`m_op01b.sep` (from the opened bank's bytes, read through `seq_build`'s SEQ form; resolution 48, tempo 400,000, so 2 MIDI ticks a sound
+tick, rounded up), its key-on ticks and its loop (CC99 20 + CC6 127 = forever, CC99 30 the loop end, 3,072 sound ticks a pass). Each side
+is placed on it by its measured phase: Redux keys a group at frame = score tick + 1 (each play's first chord + 2, rule T), the live
+sequencer key lines at vblank = tick + 1; a key-on group off its side's phase fails, and so does a live phase other than Redux's.
+**Rewinds**: each loop end of the timetable inside the window (Redux's boundary, derived from the score's delays, since Redux records no
+rewind event) against the live `snd rewind` markers, one to one in score ticks; a displaced, missing or extra marker fails, and so does
+one of another access or sequence. **Voices**: the groups are paired by score tick, the notes of each group matched by identity (start,
+pitch, ADSR), and a note counts as on Redux's voice only when the same note got the same voice (a chord with two notes swapped between
+two voices no longer scores as equal). Every group's differences carry a rule; a difference from the same state (rule E) passes only
+when `config/pc_libsnd_bgm_voices.yaml` lists it exactly (play, score tick, each note's voice on both sides), and a listed line that did
+not occur fails. The stage change compares `_SsSndPlay_8007013c`'s arguments (access, sequence: the stop's target), the pause SE its
+effective key on (the lib key write after the game's `SpuSetKeyOnWithAttr` on Redux, the live `in=0` key line: the voice mask and each
+voice's start, pitch, ADSR and volumes). Redux's press events come from the recording: a capture made since r2 carries them in the JSON
+(`frame_log`, with frame.log's sha256), and R5 itself (recorded in r1) is checked against its own pass clock (each of the 34 events
+inside its pass, the endpoint at pass 21,000 = the last + 1); a frame.log from another run is a setup error.
+
+| acceptance | r1 figure | r2 figure |
+|---|---|---|
+| the loop rewind on Redux's tick (±0) | the first key on after each live marker on Redux's tick | play 1: the timetable's loop ends at score ticks 4,441, 7,513, 10,585 (Redux frames 4,442 / 7,514 / 10,586 from the open), live markers 1, 2, 3 at the same score ticks: **3 of 3 on Redux's tick (+0)**, none missing or extra; play 2 has no loop end in its 65 s. The bank replay of R5 (`libsnd_check.py`) agrees: rewinds at native ticks 13,854, 16,926, 19,998, each +0 |
+| score key ons on Redux's voice (≥ 65 %) | 4,952 of 5,056 (97.9 %) by voice per group | **4,947 of 5,056 (97.8 %)** by note identity: play 1 3,838 of 3,925 (r1 3,842), play 2 1,109 of 1,131 (r1 1,110). The 5 fewer are the 5 seven-voice chords below: two of their notes moved, which r1 counted as one voice. Groups 1,547 + 459, all on their side's phase (0 off), each play's first chord one frame later on Redux (rule T). Bank replay: 4,955 of 5,059, +0 ×5,055, −1 ×4; SE 148 of 148 |
+| each class of mismatch attributed | A ×5, B ×74; 19 same state printed | A ×5, B ×74, T ×2, nothing without a rule; **19** groups from the same state, all listed exactly in `config/pc_libsnd_bgm_voices.yaml` (rule E, group 9's class below), 0 unlisted, 0 stale; **60** from a state left different (rule B) |
+| close/reopen on the stage change | 29 calls equal (the stop's arguments not compared) | the 29 score and bank calls from the first stop to the reopen equal in order and arguments, `_SsSndPlay_8007013c` now with its stop target (access 0, sequence 0 on both sides, ×7) |
+| the pause menu's calls equal | 1,358 calls equal by name (the SE's key on not compared) | press 12's down to press 13's release plus 30 passes (Redux passes 10,398..10,736, live 10,402..10,740): 1,358 calls each, equal in order and arguments, and the SE's effective key on equal: mask 0x100000 (voice 20), start 0x174E0, pitch 0x5CE, ADSR 0x80FF / 0x1FC0, volumes 0xF1D / 0xF3C |
 
 The plain replay of R5's returns: 19,501 equal, 146 `SpuGetKeyStatus` acknowledged (`config/pc_libsnd_bgm_acknowledged.yaml`, the
 known replay class: the replay cannot feed the key shadow).
 
-**The 19 first differences.** Two shapes, at fixed places of the score: Redux keys voice 5 where native keys 3 (tick +1,562 and every
-768 ticks: +2,330, +3,866, +4,634, +5,402, ... 14 times), and in the seven-voice chord of +3,038 (each loop pass: +6,110, +9,182,
-+12,254; play 2's +3,038) Redux steals voice 6 where native steals 4. In every one, the voice native takes holds a note whose sample has
-already ended on a code-1 block (psx-spx "Force Release and set ADSR Level to Zero"), so native sees level 0 there: voice 3's note of
-VAB 4's fifth sample (pitch 0xDCC) ends at block 1,541, 68 vblanks after its key on (+1,534 for the note keyed at +1,466, keyed off by
-the score at +1,561); voice 4's (the same sample at pitch 0x1D3D, held, no key off) ends 4 ticks before the chord. Native, with voices 3
-and 5 both at 0, takes the older key on (3); with voice 4 at 0, steals it (rule A's lowest envelope). Redux's library reads the level its
-ENVX register reconstructs from the key on and the ADSR, which ignores the sample end (R1, group 9 above): voice 3 just keyed off from
-sustain, voice 4 still sustained, so it takes 5 and steals 6. This is group 9's Redux-against-psx-spx deviation, already acknowledged;
-native keeps psx-spx, as ruled there (E3, the other choice, is the user's). No native defect was found in S21, so `libsnd_seq.c` is
-unchanged.
+**The 19 first differences.** Two shapes, at fixed places of the score (score ticks; Redux keys them a frame later): Redux keys voice 5
+where native keys 3 (score tick 1,561 and every 768 ticks: 2,329, 3,865, 4,633, 5,401, ... 14 times), and in the seven-voice chord of
+score tick 3,037 (each loop pass: 6,109, 9,181, 12,253; play 2's 3,037) two notes land elsewhere: the note Redux keys on voice 8 goes to
+native voice 4, and the one Redux keys on voice 6 to native voice 8 (r1, comparing voice sets, saw one voice: Redux's 6 against native's
+4). In every one, the voice native takes holds a note whose sample has already ended on a code-1 block (psx-spx "Force Release and set
+ADSR Level to Zero"), so native sees level 0 there: voice 3's note of VAB 4's fifth sample (pitch 0xDCC) ends at block 1,541, 68 vblanks
+after its key on (+1,534 for the note keyed at +1,466, keyed off by the score at +1,561); voice 4's (the same sample at pitch 0x1D3D,
+held, no key off) ends 4 ticks before the chord. Native, with voices 3 and 5 both at 0, takes the older key on (3); with voice 4 at 0,
+steals it (rule A's lowest envelope). Redux's library reads the level its ENVX register reconstructs from the key on and the ADSR, which
+ignores the sample end (R1, group 9 above): voice 3 just keyed off from sustain, voice 4 still sustained, so it takes 5 and steals 6.
+This is group 9's Redux-against-psx-spx deviation, already acknowledged; native keeps psx-spx, as ruled there (E3, the other choice, is
+the user's). No native defect was found in S21 (r1 or r2), so `libsnd_seq.c` is unchanged.
 
-What remains: the 79 groups above (19 of group 9's class, 60 rule B), each play's first chord one tick early (rule T), all as before.
+What remains: the 79 groups above (19 of group 9's class, listed; 60 rule B), each play's first chord a frame later on Redux (rule T).
