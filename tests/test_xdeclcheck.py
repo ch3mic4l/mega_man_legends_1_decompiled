@@ -478,6 +478,39 @@ def test_all_block_scope_typedef_hides_the_file_scope_one_in_its_block(tmp_path,
         assert "src/main/z.c:5: XDECL-ALL crash [PTRINT] func_80010060 (main):" in out
 
 
+
+# xdeclall2 review finding 1: an alias keeps the meaning of the names it used where it was defined; an inner
+# typedef that shadows one of them cannot change it (C11 6.7.8p3)
+_SHADOW = {
+    # the review's exact example: B is the outer A (unsigned int) inside the block too
+    "file": "typedef unsigned int A;\ntypedef A B;\nvoid caller(void) {\n    typedef unsigned char *A;\n"
+            "    void func_80010060(B);\n}\n",
+    # the same one level down: an outer block's alias, shadowed in an inner block
+    "block": "void caller(void) {\n    typedef unsigned int A;\n    typedef A B;\n    {\n"
+             "        typedef unsigned char *A;\n        void func_80010060(B);\n    }\n}\n",
+    # a block's `typedef A A;` reads the outer A: its own name is not in scope in its specifiers
+    "self": "typedef unsigned int A;\nvoid caller(void) {\n    typedef A A;\n    void func_80010060(A);\n}\n",
+}
+
+
+@pytest.mark.parametrize("case", sorted(_SHADOW))
+@pytest.mark.parametrize("def_t, rc_", [("u32 p", 0), ("u8 *p", 1)])
+def test_all_alias_resolves_where_it_was_defined(tmp_path, case, def_t, rc_):
+    _all_tree(tmp_path)
+    (tmp_path / "src/main/z.c").write_text(_SHADOW[case])
+    (tmp_path / "src/main/w.c").write_text(f'#include "common.h"\nvoid func_80010060({def_t}) {{ (void)p; }}\n')
+    rc, out, _ = run("--all", "--root", str(tmp_path), "--no-pc")
+    assert rc == rc_, out
+    if rc_:
+        assert "XDECL-ALL crash [PTRINT] func_80010060 (main):" in out and "src/main/z.c:" in out, out
+
+
+def test_all_unit_typedefs_resolve_block_aliases_where_they_stand():
+    text = ('# 1 "src/main/a.c"\ntypedef unsigned int A;\nvoid f(void) {\n  typedef A B;\n  {\n  typedef char *A;\n'
+            '  typedef A C;\n  }\n}\n')
+    filescope, blocks, _ = xdeclcheck.unit_typedefs(text)
+    assert [(b[2], b[3]) for b in blocks] == [("B", ("res", ("i", 32, "u"))), ("A", ("p",)), ("C", ("res", ("p",)))]
+
 def test_all_unit_typedefs_scopes():
     text = ('# 1 "src/main/a.c"\ntypedef unsigned int T;\nvoid f(void) {\n  typedef char *T;\n  int x;\n}\nint y;\n'
             '# 1 "/usr/include/stdint.h" 1 3 4\ntypedef unsigned long int uint64_t;\n')

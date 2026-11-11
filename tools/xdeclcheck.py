@@ -332,7 +332,8 @@ def unit_typedefs(itext):
     """The typedefs one unit sees, from its preprocessed text (gcc -E output, linemarkers kept), the tree's files only:
     ({name: def} at file scope, [(after, until, name, def)] in a block: the name means `def` for a declaration on a
     preprocessed line after `after` up to `until`, the line that closes its block, {(file, line): preprocessed line}
-    (only when there is a block-scope typedef))."""
+    (only when there is a block-scope typedef)). A block typedef's `def` is ('res', class), resolved where the typedef
+    stands (C11 6.7.8p3): a later or inner typedef that shadows a name it uses cannot change it."""
     code, where, f, n = [], [], "", 0
     for raw in itext.split("\n"):
         if raw.startswith("#"):
@@ -353,7 +354,7 @@ def unit_typedefs(itext):
         pos += len(line) + 1
     text = "\n".join(code)
     import bisect
-    filescope, blocks, depth, last = {}, [], 0, 0
+    filescope, blocks, depth, last, open_ = {}, [], 0, 0, []
     for s, e, body in typedef_statements(text):
         depth += text.count("{", last, s) - text.count("}", last, s)
         last = s
@@ -369,7 +370,15 @@ def unit_typedefs(itext):
                 close = e + b.start()
                 break
         after, until = bisect.bisect_right(starts, e) - 1, bisect.bisect_right(starts, close) - 1
-        blocks.extend((after, until, name, d) for name, d in entries)
+        # the names this typedef can see: the file scope, and the earlier block typedefs whose block is still open here
+        # (in source order, so an inner one hides an outer one); its dependencies resolve there, once
+        seen = [(n, b) for ps, pc, n, b in open_ if ps < s and pc >= e]
+        types = Types(filescope)                  # fresh: the file scope may have grown since the last one
+        types = Types(dict(seen), types) if seen else types
+        for name, d in entries:                   # the declarator's own name is not in scope in its specifiers
+            r = d if d[0] in ("p", "res") else ("res", ("fn", name) if d[0] == "fn" else types.words(list(d[1])))
+            blocks.append((after, until, name, r))
+            open_.append((e, close, name, r))
     loc = {}
     if blocks:
         for i, w in enumerate(where):
@@ -381,11 +390,14 @@ def unit_typedefs(itext):
 class Types:
     """Type classes of the tree: `cls(type text)` -> ('i', width, sign) | ('p',) | ('f', w) | ('void',) | ('agg', tag) | ('?', name)."""
 
-    def __init__(self, typedefs):
+    def __init__(self, typedefs, outer=None):
         self.td = typedefs
+        self.outer = outer                        # the enclosing scope's Types: a name this scope does not define
         self.memo = {}
 
     def name(self, n, seen=()):
+        if self.outer is not None and n not in self.td:
+            return self.outer.name(n, seen)
         if n in HOST_TYPES and n not in self.td:
             return HOST_TYPES[n]
         if n in self.memo:
@@ -708,7 +720,8 @@ def main_all(root, jobs, pc=True, show=True, allow=None):
             if not inner:
                 return unit_types
             if inner not in scoped:
-                scoped[inner] = Types({**filescope, **{blocks[i][2]: blocks[i][3] for i in inner}})
+                # block typedefs come resolved where they stand ('res'); a file-scope one resolves in the file scope
+                scoped[inner] = Types({blocks[i][2]: blocks[i][3] for i in inner}, unit_types)
             return scoped[inner]
         for f, line, kind, decl in recs:
             parsed = parse_aux_decl(decl, kind in ("F", "K"))
