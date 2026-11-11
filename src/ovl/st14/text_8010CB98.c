@@ -936,13 +936,13 @@ void func_8010E304(StgRec *r) {
     StgRec *sub;
 
     sub = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */
-    if (*(u8 *)((u8 *)r + 0x0A) == 0) { /* PS1-layout */
+    if (r->state == 0) {
         func_800322A8((u8 *)r, 0x11, 0);
-        *(s8 *)((u8 *)r + 0x10B) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)r + 0x117) = -1; /* PS1-layout */
-        *(u8 *)((u8 *)r + 0x143) = 0; /* PS1-layout */
-        *(u8 *)((u8 *)r + 0x147) = 0; /* PS1-layout */
-        *(u8 *)((u8 *)r + 0x0A) = (u8)(*(u8 *)((u8 *)r + 0x0A) + 1); /* PS1-layout */
+        r->f10B = -1;
+        r->f117 = -1;
+        r->f143 = 0;
+        r->f147 = 0;
+        r->state += 1;
     }
     switch (D_800C4C58) {
     case 0xBF:
@@ -953,8 +953,8 @@ void func_8010E304(StgRec *r) {
         return;
     case 0xCD:
         func_8010E594((s32)PS1_A(r), sub, 4);
-        *(u8 *)((u8 *)r + 0x14B) = 0; /* PS1-layout */
-        *(u8 *)((u8 *)r + 0x14F) = 0; /* PS1-layout */
+        r->f14B = 0;
+        r->f14F = 0;
         return;
     }
 }
@@ -980,21 +980,21 @@ void func_8010E454(StgRec *r) {
     u8 *scene = D_800C4C48; /* the scene address is held in a register from the start, as the original does; reading D_800C4C48 + 0x10 directly folds to a lone lw */
 
     sub = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */
-    if (*(u8 *)((u8 *)r + 0x0A) == 0) { /* PS1-layout */
+    if (r->state == 0) {
         if (r->f03 == 0) {
             r->f56 = 0x100;
         } else {
             r->f56 = 0x400;
         }
         func_800322A8((u8 *)r, 0x14, 0);
-        *(u8 *)((u8 *)r + 0x117) = 0; /* PS1-layout */
-        *(u8 *)((u8 *)r + 0x10B) = 0; /* PS1-layout */
-        *(s8 *)((u8 *)r + 0x14B) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)r + 0x147) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)r + 0x143) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)r + 0x14F) = -1; /* PS1-layout */
+        r->f117 = 0;
+        r->f10B = 0;
+        r->f14B = -1;
+        r->f147 = -1;
+        r->f143 = -1;
+        r->f14F = -1;
         func_8010E594((s32)PS1_A(r), (void *)sub, 8);
-        *(u8 *)((u8 *)r + 0x0A) = (u8)(*(u8 *)((u8 *)r + 0x0A) + 1); /* PS1-layout */
+        r->state += 1;
     }
     switch (*(s32 *)(scene + 0x10) /* PS1-layout */) {
     case 0xA0:
@@ -1327,7 +1327,7 @@ void func_8010ED0C(StgRec *r) {
 
     sub = (u8 *)r + 0x4E0 /* PS1-layout */;
     tick = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3; /* read into a local first so the store below fills the branch delay slot, as in the original */
-    *(s16 *)((u8 *)r + 0x56E) /* PS1-layout */ = 0;
+    r->f56E = 0;
     if (!tick) {
         t = r->fB2;
         if (t != 0) {
@@ -1546,7 +1546,7 @@ void func_8010F268(StgRec *rec) {
     }
     if (rec->fA4 == 0x15) {
         func_8001A050(0x19C, &rec->pos);
-        rec->f44 = (*(u16 *)((u8 *)rec + 0x56C) /* PS1-layout */ + 1) * 0x140;
+        rec->f44 = (rec->f56C + 1) * 0x140;
         *(u32 *)((u8 *)rec + 0x54C) /* PS1-layout */ = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xA] /* PS1-layout */ | 0x01000000;
         *(u32 *)((u8 *)rec + 0x550) /* PS1-layout */ = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xA] /* PS1-layout */ | 0x01000000;
     }
@@ -1778,7 +1778,7 @@ s32 func_8010F934(StgRec *rec) {
     u8 *sub = (u8 *)rec + 0x4E0;
     u32 i;
 
-    if (*(s16 *)((u8 *)rec + 0x56E) == 0) { /* PS1-layout */
+    if (rec->f56E == 0) {
         return 0;
     }
     rec->fB2 = 0;
