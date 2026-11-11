@@ -620,24 +620,25 @@ void func_80109294(StgSpark *spark, s32 color) {
  * packet = func_8002D464(), and its words: [1] = base - step * 0x10101, [2] = fA (low
  * halfword) | fC << 16, [3] = t | 0x3D480000, [4] = fE, [5] = (t + 0x1F) | 0x2E0000, [6] = f8
  * (as u16), [7] = t | 0x1F00, [8] = 8, [9] = (t + 0x1F) | 0x1F00. */
-void func_80109364(StgSpark *s, s32 base) {
-    s32 t1f;
+/* The primitive and effect identity are unknown, so the function and table keep their address names. */
+void func_80109364(StgSpark *spark, s32 color) {
+    s32 last_value;
     u32 *packet;
-    s32 t;
+    s32 table_value;
 
-    if (s->phase < 2U) {
-        t = D_80116174[(s32)((u32)(u16)s->life << 0x10) >> 0x12];
-        packet = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-        packet[1] = base - s->step * 0x10101;
-        packet[2] = (u16)s->fA | ((u32)(s32)s->fC << 0x10);
-        /* Carry Q1 (2026-11-11): s and packet may alias; write at the read. */
-        packet[4] = s->fE;
-        t1f = t + 0x1F;
-        packet[3] = t | 0x3D480000;
-        packet[5] = t1f | 0x2E0000;
-        packet[7] = t | 0x1F00;
-        packet[9] = t1f | 0x1F00;
-        packet[6] = (u16)s->f8; /* NEEDED: zero-extend the signed halfword for the packet word. */
+    if (spark->phase < 2U) {
+        table_value = D_80116174[(s32)((u32)(u16)spark->life << 0x10) >> 0x12];
+        packet = func_8002D464(); /* PS1-layout: the allocated packet'spark word slots 1..9 */
+        packet[1] = color - spark->step * 0x10101;
+        packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 0x10);
+        /* Carry Q1 (2026-11-11): spark and packet may alias; write at the read. */
+        packet[4] = spark->fE;
+        last_value = table_value + 0x1F;
+        packet[3] = table_value | 0x3D480000;
+        packet[5] = last_value | 0x2E0000;
+        packet[7] = table_value | 0x1F00;
+        packet[9] = last_value | 0x1F00;
+        packet[6] = (u16)spark->f8; /* NEEDED: without the cast, 1 differing line, 228 -> 228 B. */
         packet[8] = 8;
     }
 }
