@@ -714,7 +714,15 @@ static void test_read_stream(void) {
      * first sector shows Read, and so does a Getstat after it */
     CHECK(CdControlB(PC_CD_CMD_GETSTAT, NULL, res) == 1 && res[0] == (PC_CD_STAT_MOTOR | PC_CD_STAT_SEEK));
     CHECK(pc_cd_now() == t_ack + PC_CD_ACK_TICKS && rd_n == 0);
-    pc_cd_advance(PC_CD_READ_FIRST_PERIODS * PC_CD_SECTOR_TICKS_1X - PC_CD_ACK_TICKS);
+    /* m7-cdlag3: with the Seek bit hidden (pc_game --cd-timing cpu) the same moment shows Read, as Redux does, and the first sector
+     * keeps its time; the setting is restored after */
+    CHECK(pc_cd_set_seek_bit(0) == 1);
+    CHECK(CdControlB(PC_CD_CMD_GETSTAT, NULL, res) == 1 && res[0] == (PC_CD_STAT_MOTOR | PC_CD_STAT_READ));
+    CHECK(pc_cd_set_seek_bit(1) == 0);
+    CHECK(pc_cd_now() == t_ack + 2 * PC_CD_ACK_TICKS && rd_n == 0);
+    pc_cd_advance(PC_CD_READ_FIRST_PERIODS * PC_CD_SECTOR_TICKS_1X - 2 * PC_CD_ACK_TICKS - 1);
+    CHECK(rd_n == 0);
+    pc_cd_advance(1);
     CHECK(rd_n == 1);
     CHECK(CdControlB(PC_CD_CMD_GETSTAT, NULL, res) == 1 && res[0] == (PC_CD_STAT_MOTOR | PC_CD_STAT_READ));    /* the seek is over */
     CdGetSector(tail, 70);
