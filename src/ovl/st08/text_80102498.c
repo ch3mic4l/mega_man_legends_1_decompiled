@@ -1740,53 +1740,53 @@ PS1_LAYOUT(St08Helper, 0x48);
 /* Init state of one of a pair of moving stage objects (f03 picks which, 0 or 1): places it at
  * x = (f03 ^ 1) << 8, z = 0x328 and a height by f03, sets its motion words and spawns a linked
  * helper record (func_80031734) that points back at it. */
-void func_801055A4(StgRec *rec) {
-    StgSub348 *sub;
+void Stg_init_paired_mover(StgRec *object) {
+    StgSub348 *motion_state;
     St08Helper *helper;
 
-    rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, &rec->f03);
-    rec->pos.z = 0x328;
-    rec->pos.x = (u32)(rec->f03 ^ 1) << 8; /* f03 is read at each use (a local for it: 14 lines differ, 372 -> 368 B) */
-    sub = (StgSub348 *)((u8 *)rec + 0x348); /* PS1-layout */
+    object->f00 |= 2;
+    func_8002F9C4((u8 *)object, &object->f03);
+    object->pos.z = 0x328;
+    object->pos.x = (u32)(object->f03 ^ 1) << 8; /* f03 is read at each use (a local for it: 14 lines differ, 372 -> 368 B) */
+    motion_state = (StgSub348 *)((u8 *)object + 0x348); /* PS1-layout */
     /* NEEDED: the original stores this word twice; a cached local of f64 gives 26 differing lines, 372 -> 380 B (f66 is an lvalue macro argument, not a read) */
-    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    STG_SET_HALF_PAIR(rec->f54, rec->f56, 0, 0);
-    STG_SET_HALF_PAIR(rec->f58, rec->f5A, 0, 0);
-    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
-    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
-    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
-    STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
-    rec->f0F = 0;
-    sub->flags = 0;
-    rec->f56 = 0x400;
-    STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, 0x400);
-    sub->f4 = 0;
-    if (rec->f03 == 0) {
-        rec->f158 = 0x5000500;
-        STG_SET_SCALEZ_COLOUR(rec, 0x500, 0);
-        rec->pos.y = -0x64;
+    STG_SET_HALF_PAIR(object->f64, object->f66, 0, 0);
+    STG_SET_HALF_PAIR(object->f54, object->f56, 0, 0);
+    STG_SET_HALF_PAIR(object->f58, object->f5A, 0, 0);
+    STG_SET_HALF_PAIR(object->f44, object->f46, 0, 0);
+    STG_SET_HALF_PAIR(object->f48, object->f4A, 0, 0);
+    STG_SET_HALF_PAIR(object->f64, object->f66, 0, 0);
+    STG_SET_BYTE_QUAD(object->f70, object->f71, object->f72, object->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(object->f74, object->f75, object->f76, object->f77, 0, 0, 0, 0);
+    object->f0F = 0;
+    motion_state->flags = 0;
+    object->f56 = 0x400;
+    STG_SET_BYTE_PAIR_HALF(object->sub.f2, object->sub.cnt, 0x400);
+    motion_state->f4 = 0;
+    if (object->f03 == 0) {
+        object->f158 = 0x5000500;
+        STG_SET_SCALEZ_COLOUR(object, 0x500, 0);
+        object->pos.y = -0x64;
     } else {
-        rec->f158 = 0x3000300;
-        STG_SET_SCALEZ_COLOUR(rec, 0x300, 0);
-        rec->pos.y = -0x96;
+        object->f158 = 0x3000300;
+        STG_SET_SCALEZ_COLOUR(object, 0x300, 0);
+        object->pos.y = -0x96;
     }
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    rec->f15E = 0x4210;
-    ((StgMove *)rec)->fix.x = ((StgMove *)rec)->fix2.x = (u32)(s32)rec->pos.x << 0x10;
+    ((StgMove *)object)->pos2 = ((StgMove *)object)->pos;
+    object->f15E = 0x4210;
+    ((StgMove *)object)->fix.x = ((StgMove *)object)->fix2.x = (u32)(s32)object->pos.x << 0x10;
     /* the axes in the order x, z, y, as in st08's other motion inits (func_80108040) */
-    ((StgMove *)rec)->fix.z = ((StgMove *)rec)->fix2.z = (u32)(s32)rec->pos.z << 0x10;
-    ((StgMove *)rec)->fix.y = ((StgMove *)rec)->fix2.y = (u32)(s32)rec->pos.y << 0x10;
-    func_800322A8((u8 *)rec, 0, 0);
+    ((StgMove *)object)->fix.z = ((StgMove *)object)->fix2.z = (u32)(s32)object->pos.z << 0x10;
+    ((StgMove *)object)->fix.y = ((StgMove *)object)->fix2.y = (u32)(s32)object->pos.y << 0x10;
+    func_800322A8((u8 *)object, 0, 0);
     helper = (St08Helper *)func_80031734();
     if (helper != NULL) {
         helper->f00 = 1;
         helper->f02 = 0x1F;
-        helper->parent = PS1_A(rec);
+        helper->parent = PS1_A(object);
     }
-    STG_SET_HALF_PAIR(sub->f8, sub->fA, 0, 0);
-    rec->f09++;
+    STG_SET_HALF_PAIR(motion_state->f8, motion_state->fA, 0, 0);
+    object->f09++;
 }
 
 extern u8 D_800C4C48[]; /* the scene record: +0x0A and +0x0B are the two bytes the message-window code steps */

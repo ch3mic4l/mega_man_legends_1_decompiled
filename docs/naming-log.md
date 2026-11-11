@@ -6596,3 +6596,7 @@ The remb5f pass restored the original long turn-step summary above `Stg_turn_rel
 ## m7-remh0 r1 st0f naming (2026-11-11)
 
 `func_80103A74` becomes `Stg_step_player_turn_sequence` through the symbols and definition. `pl` becomes `player`. The existing behaviour summary, R1 evidence and signed-load comment remain; body forms, declaration types and shared field spellings stay.
+
+## m7-remh0b r1 row 113 naming (2026-11-11)
+
+`func_801055A4` becomes `Stg_init_paired_mover`; `rec` and `sub` become `object` and `motion_state`. The three-line behaviour comment stays. Field meanings and actor identity remain unknown. Historical task rows retain the old identifier as provenance.
