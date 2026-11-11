@@ -9124,7 +9124,7 @@ void func_8005CCF4(u8 *arg0) {
     s32 x, y, h, v, x2;
     s32 i, r, t, sh;
     u8 *p;
-    u8 *pl = D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 top;
     extern u32 D_80098B18;
 
@@ -9142,8 +9142,8 @@ void func_8005CCF4(u8 *arg0) {
     }
     x2 = x;
     func_8005D298(D_8008D610, x2, y, 0);
-    i = (s8)pl[0x170];
-    p = pl + i * 8;
+    i = pl->f170;
+    p = (u8 *)pl + i * 8; /* PS1-layout: per-player bytes 8 apart */
     v = PS1_P(s16, D_80089EAC[i])[(s8)p[0x4F5] * 4 + 1];
     t = *(s16 *)(p + 0x4FA) - 1;
     sh = D_80089A8C[i * 12];
