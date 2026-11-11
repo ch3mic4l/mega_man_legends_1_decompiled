@@ -5978,60 +5978,38 @@ s32 func_801244B8(u8 *record_bytes) {
 /* Set-up of a stage object. It sets the mask 6 in f00, calls func_8002F9C4, sets +0x78 to the address of D_8013227C, f74 to 1 and f0C, f44
  * to 0, f56 and fDC to rand() & 0xFFF, fB4 to 0x808080, fE4 to 0x02000000, fE8 and fEC to 0 and calls func_80036478 on the sub-record at +0xCC
  * (1, -0x60). func_80048E6C gives a height h that is stored in fDE; if pos.y is greater than h - 0x82 (signed), pos.y is set to h - 0x82 and fE0 to 0x82,
- * else fE0 is pos.y - h. The halfword +0xE2 is set to -0x82 and f08 goes up by 1.
- * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
-#ifdef NON_MATCHING
-void func_801244DC(StgRec *r) {
-    s32 h;
-    s32 y;
-    s32 t;
-    s32 d;
-    s32 lim;
-    u8 *sub;
-    /* unused frame slot shared with the sibling functions func_80109288, func_8011061C, func_8011070C (in this unit): the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
-    s32 pad[2];
+ * else fE0 is pos.y - h. The halfword +0xE2 is set to -0x82 and f08 goes up by 1. */
+/* Initializes animation and motion, clamps the height against ground minus 0x82 and seeds the sub-record.
+ * The object kind and motion table are unidentified, so their offset names stay. */
+void func_801244DC(StgRec *rec) {
+    s32 ground_height;
+    StgSubCC *sub;
 
-    r->f00 |= 6;
-    func_8002F9C4((u8 *)r, 0);
-    r->f78 = PS1_A(D_8013227C);
-    r->f74 = 1;
-    r->f0C = 0;
-    r->f44 = 0;
-    r->f56 = rand() & 0xFFF;
-    sub = (u8 *)r + 0xCC; /* PS1-layout: the sub-record starts at +0xCC */
-    r->fB4 = 0x808080;
-    r->fE4 = 0x02000000;
-    func_80036478(sub, 1, -0x60);
-    r->fEC = 0;
-    r->fE8 = 0;
-    r->fDC = rand() & 0xFFF;
-    h = func_80048E6C((u8 *)r);
-    lim = (s16)h - 0x82;
-    y = r->pos.y;
-    t = y;
-    r->fDE = h;
-    if (lim < y) {
-        /* The two arms are identical on purpose: the split makes the compiler copy the y value into its own register. */
-        /* device: identical if/else arms (D12), refused 2026-11-02 */
-        if (t) {
-            r->pos.y = h - 0x82;
-            d = 0x82;
-        } else {
-            r->pos.y = h - 0x82;
-            d = 0x82;
-        }
+    rec->f00 |= 6;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f78 = PS1_A(D_8013227C);
+    rec->f74 = 1;
+    rec->f0C = 0;
+    rec->f44 = 0;
+    rec->f56 = rand() & 0xFFF;
+    sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout; small Q5 (2026-11-11): one pass plus the f16 store. */
+    rec->fB4 = 0x808080;
+    rec->fE4 = 0x02000000;
+    func_80036478((u8 *)sub, 1, -0x60);
+    rec->fEC = 0;
+    rec->fE8 = 0;
+    rec->fDC = rand() & 0xFFF;
+    ground_height = func_80048E6C((u8 *)rec);
+    rec->fDE = ground_height;
+    if ((s16)ground_height - 0x82 < rec->pos.y) { /* NEEDED: signed return halfword (sll/sra 16); removing (s16): 13 lines, 256 -> 244 B. */
+        rec->pos.y = ground_height - 0x82;
+        rec->fE0 = 0x82;
     } else {
-        d = t - h;
+        rec->fE0 = rec->pos.y - ground_height;
     }
-    r->fE0 = d;
-    /* PS1-layout: halfword 0x16 of the sub-record at +0xCC */
-    ((s16 *)(sub + 0x16))[0] = -0x82;
-    r->f08++;
+    sub->f16 = -0x82;
+    rec->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801244DC);
-#endif
 
 s32 func_80124494(u8 *arg0);
 /*
