@@ -76,7 +76,8 @@ void Actor_anim_start(void *rec, u32 anim_id, s32 entry_idx) {
     r->anim = anim;
     r->entry = entry;
     r->id = anim_id;
-    r->first = *PS1_P(u32, entry);
+    /* As in Actor_anim_select, the original reads low RAM for entry zero. */
+    r->first = *PS1_P_LOW(u32, entry);
     func_800329D4(r);
     Actor_pose_build(r);
 }
@@ -135,7 +136,9 @@ void Actor_anim_select(void *rec, s32 unused, u32 anim_id, s32 entry_idx) {
     r->anim = anim;
     r->entry = entry;
     r->id = anim_id;
-    r->first = *PS1_P(u32, entry);
+    /* The original unconditionally reads the entry, including address zero
+     * during Cardon's front-door scene (animation 0x80). That is low RAM. */
+    r->first = *PS1_P_LOW(u32, entry);
 }
 
 typedef struct { u32 w[5]; } B20; /* the 20-byte rotation part of a MATRIX, copied as five words */
@@ -513,9 +516,11 @@ static inline u32 Pose_slot(u8 *r, u32 num_off) {
  * points to, and the frame is the address stored at list + 4 * entry. */
 static inline s32 *Pose_frame(u8 *r, u32 slot, u32 ent_off) {
     u32 frames = *PS1_P(u32, slot);
-    u32 f = *PS1_P(u8, *(u32 *)(r + ent_off));
+    /* The animation entry is unconditionally followed, including zero. */
+    u32 f = *PS1_P_LOW(u8, *(u32 *)(r + ent_off));
 
-    return PS1_P(s32, *PS1_P(u32, frames + f * 4));
+    /* The frame list and selected packed frame are unconditional follows too. */
+    return PS1_P_LOW(s32, *PS1_P_LOW(u32, frames + f * 4));
 }
 
 /* The 12-bit little-endian field k of a packed byte stream. */
