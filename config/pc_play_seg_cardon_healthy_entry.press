@@ -1,6 +1,10 @@
 # m7-segroute34-r1: healthy_entry; PC survey from inherited forged forest card.
 # End pass 26976; CPU CD timing. No equipment, flags or HP forged for this leg.
-# Card recipe and limitations: config/pc_play_seg_cardon_underground_entry.press; docs P-S34.
+# Recording revision: 6b93419fef6eee45175d222976b60d6e16c5f5f9 (segroute34 runtime; subsequent tooling commits do not change it).
+# Prefix: Shares the first 1395 presses of pc_play_seg_cardon_battle_win.press, then leaves the completed fight sooner.
+# Card: fresh New Game, CPU timing, cd:9+400 START, cd:9+700 CROSS; save pass 8000/end 8100.
+# Forge one-file card: stage 3, entry 2, pos 6144,-1,24576,2136; chapter 2; flags 0x2c,0x52b.
+# Forged survey seed misses license side effects; no connected story route claim. docs P-S34.
 # card1 build/pc/segroute27/forest.mcd; SHA256 a4dcb6f39e470fe0ff8a998df0ec2920d0ff7522f97ea01f3802c105938cc8d1.
 cd:9+400 START,6
 cd:9+700 DOWN,6

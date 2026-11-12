@@ -4938,3 +4938,28 @@ milestones:
       chapter: 2
       pending_chapter: 3
     evidence: 'lane3''s endpoint on the chained card (HP 96 and mode 11 from the chain); m7-pcplay28 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+- id: seg_cardon_area2_entry
+  milestone: seg_cardon_area2_entry
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 29706
+  evidence: docs/pc-playthrough.md P-S36; HP 11 eastern area-2 detour; upper route and keys remain open
+  press_file: config/pc_play_seg_cardon_area2_entry.press
+  input_sha256: aed32ea08a73f4dadfec9e0a21129bd25e874c2e3357c8695e00ff53af47cc3f
+  checks:
+  - pass: 29706
+    facts:
+      stage: 14
+      area: 2
+      win: 33
+      x: -768
+      y: -1
+      z: -6560
+      yaw: 0
+      hp: 11
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+    evidence: Full PC replay endpoint; scene flags read separately, not asserted
