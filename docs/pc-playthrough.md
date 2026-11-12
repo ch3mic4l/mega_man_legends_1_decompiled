@@ -2512,3 +2512,52 @@ The chapter-6 forest spawn groups were decoded from the built st03 ELF: area 0 h
 **Lane1 integration.** Register all 18 existing endpoints above. Keep the new return attempt as a diagnostic with separate PC/Redux bounds; it does not qualify as a shared release milestone. Use the card named in each row, exact stage/area/window/HP/modes, pose with the runner’s normal tolerance, and the listed key/console flag requirements. Require every press to fire. Do not require old random counts on the frozen tree or treat a forged chapter/loadout as earned progression. The first 13 rows are PC-only refreshes; the five paired st13 rows have fresh matching Redux endpoints. The return was checked on Redux and failed to reach its PC bound. `release_check.py` and its YAML are unchanged by this task.
 
 Reproduce with `tools/pc/jev_play.py replay FILE --backend pc --card1 CARD --cd-timing cpu --end-pass END --from-pass 1 --step 1 --out build/pc/segroute17/NAME-pc`. For Redux use the same FILE/CARD/END, `--backend redux --redux /home/chris/MML1/bin/pcsx-redux/pcsx-redux`; add `--watch 0x800C1B60:0x4,0x800BE378:0x100 --watch-every 60 --watch-from 5300` for the st13 flag sample bounds. The return’s Redux schedule is `--from-pass 4900 --step 60` and its watch also reads `0x800C1B88:0x3`. All raw logs, cards, pictures and private PC reads stay ignored under `build/pc/segroute17/`. No game code, runtime, timing or parser change was made.
+
+
+## Forest chapter 2 → 3 by inputs (m7-segroute27)
+
+`config/pc_play_seg_forest_chapter3.press` has 320 presses, including the six
+Continue inputs. With CPU CD timing it walks from the Forest entrance through
+areas 2, 1 and 0 to the north-end scene `1F`, using the default New Game loadout
+and all 80 HP. This is a forged-card segment, not a connected chapter-1/license
+playthrough. Flutter takeoff and the air-battle join remain outside this task.
+
+**Reproducible card.** `seg_forest_chapter2_card` in
+`config/release_milestones.yaml` starts New Game (`cd:9+400 START`,
+`cd:9+700 CROSS`), saves slot 0 at pass 8000, and runs to 8100. The save destination
+is stage 3, entry/area 2, pose `(6144,-1,24576)`, yaw 2136. The validated forge sets
+chapter 2 (both bytes) and flags `2C` (attack aftermath) and `52B` (license reward),
+retaining the generated New Game flags and equipment otherwise. No clear flags,
+equipment preset, player-selector bytes or HP edit is supplied. This does not
+replicate every side effect of the real license scene (including its rank call).
+For the private runs the same recipe used `game_run.py --frames 8100`,
+`--save-at pass:8000 0 --save-card segroute27-entrance --save-stage 3 --save-entry 2
+--save-pos 6144,-1,24576,2136`, then `story_card.py --chapter 2 --set-flag 0x2c
+--set-flag 0x52b --mark-forged`. Both backends receive the resulting identical
+`build/pc/segroute27/forest.mcd`; the replay tools copy it privately.
+
+**PC evidence.** `build/pc/segroute27/pc-chapter/probe.log` samples every pass.
+The loaded player appears at 5083, area 1 at 5922 and area 0 at 7157. At 8388,
+current/pending changes from `2/2` to `2/3`, at `(-2836,-1,-21161)`, HP 80.
+The north threshold in `src/ovl/st03/text_8010B444.c`, `func_8010B7DC`, is
+z < -20819; scene `1F` finishes through `src/ovl/st03/text.c`, `func_80104778`.
+The finish increments pending; current remains 2 until the next stage install.
+At the replay bound 18014 the player is stage 3 / area 0 / window `16`,
+`(-2850,-1,-21279)`, yaw 2085, HP 80, gmode 3, mode/message 0, chapter `2/3`,
+487 random calls. All 320 presses fire. No extra equipment or health is needed.
+
+**Release assertions.** `seg_forest_chapter3` consumes its freshly generated card
+and checks that endpoint including both chapter bytes. Together the two new
+entries bring the manifest to 166 entries. The PC and Redux observers now expose
+`chapter` and `pending_chapter`; tests reject wrong or missing endpoint bytes and
+compare differing values when both logs have them. No game behavior or PS1 C was
+changed.
+
+**Same-card Redux first difference.** The per-pass comparison of
+`build/pc/segroute27/pc-chapter/probe.log` with the Redux replay is equal through
+6716. At 6717 only z differs: PC -1345, Redux -1314; x -2015, yaw 2136,
+HP 80, 357 random calls and chapter `2/2` agree. The script presses DOWN at
+6716. Redux reaches z -1345 at 6718, one pass after PC. This observation is
+consistent with the existing input-phase issue P20; it does not establish a new
+collision or chapter defect. No full-trajectory equality is claimed. The task
+report records the completed Redux bounds and any endpoint evidence separately.
