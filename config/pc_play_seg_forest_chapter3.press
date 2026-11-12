@@ -1,4 +1,13 @@
-# Forged chapter-2 Forest entrance; 320 presses, end pass 18014.
+# m7-segroute27-r1: Forest entrance to scene 0x1F finish, pending chapter 2->3.
+# Feedback-driven PC walker/hand recording, replayed at 6866cfeee; CD timing cpu.
+# Forged chapter-2 start: New Game cd:9+400 START, cd:9+700 CROSS,
+# frames 8100, save pass:8000 slot 0; stage 3, entry 2,
+# pose (6144,-1,24576,2136); generator CD timing cpu.
+# story_card --chapter 2 --set-flag 0x2c --set-flag 0x52b.
+# License scene rank call and other side effects are not replicated.
+# PC pass 18014: 3/0/0x16, (-2850,-1,-21279), yaw 2085, HP 80,
+# game mode 3 / actor mode 0, chapter current/pending 2/3.
+# 320 presses; same normalized input hash after this provenance-only edit.
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
