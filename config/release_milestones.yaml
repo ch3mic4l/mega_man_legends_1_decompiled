@@ -2164,3 +2164,59 @@ milestones:
       msg: 0
     evidence: PC CPU replay and separate own-game victory-flag/boat-HP watches; same-card Redux result
       remains separately reported under P-S1.3. Pre-freeze.
+
+- id: seg_lake_return_card
+  cd_timing: 'off'
+  milestone: seg_lake_return_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1 forged boss/return survey
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 20
+    entry: 4
+    pos: -256,-1,400,2048
+    chapter: 6
+    set_flags:
+    - 30
+    - 31
+    - 1329
+    - 1330
+    - 1331
+    equipment: lake
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged card edits; no key-count, gate-opening
+      or boss-death flag is forged.
+- id: seg_lake_return
+  cd_timing: cpu
+  milestone: seg_lake_return
+  start: seg_lake_return_card
+  frames: 31500
+  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1
+  press_file: config/pc_play_seg_lake_return.press
+  input_sha256: c5845a906d186a4df6b4d7e4170b79372f772a096484811cdab2a5731daceae2
+  checks:
+  - facts:
+      stage: 11
+      win: 30
+      area: 2
+      hp: 80
+      gmode: 3
+      x: -512
+      y: -257
+      z: -625
+      yaw: 0
+      msg: 0
+    evidence: PC CPU replay after boss death and input-operated elevator; Redux result
+      separately reported under P-S1.3. Pre-freeze.
+    pass: 31500

@@ -44,6 +44,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_allkeys_card', 'seg_lake_allkeys',
         'seg_lake_bosskill_card', 'seg_lake_bosskill',
         'seg_lake_boatwin_card', 'seg_lake_boatwin',
+        'seg_lake_return_card', 'seg_lake_return',
     }
     long = next(e for e in doc['milestones'] if e['id'] == 'long-play')
     assert len(long['_presses']) == 80176
