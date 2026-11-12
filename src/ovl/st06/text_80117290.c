@@ -1187,7 +1187,9 @@ void func_801197D0(StgRec *rec) {
             if (slot->f0C & 1) {
                 if ((s8)slot->f00 != 0) {
                     slot->f00 = 0;
-                    peer = PS1_P(StgRec, *(u32 *)link);
+                    /* no null test in the original: a slot with no peer (link word 0) clears low RAM 0x328 on the PS1; the PC build
+                     * crashed there when City Hall's first raid robot went down (m7-pcplay16) */
+                    peer = PS1_P_LOW(StgRec, *(u32 *)link);
                     *(u32 *)link = 0;
                     *(u32 *)((u8 *)peer + 0x328) = 0; /* PS1-layout */
                     j = i;
