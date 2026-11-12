@@ -1283,6 +1283,31 @@ milestones:
     generate: true
     at: 60470
     files: 1
+- id: route-woods_boss_gauge
+  milestone: 36
+  start: card-road-stage10
+  frames: 13400
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; the woods boss''s part gauge broken with the buster from card-road-stage10''s card (config/pc_play_woods_boss_gauge.press header, m7-pcplay21)'
+  press_file: config/pc_play_woods_boss_gauge.press
+  checks:
+  - facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 5
+      msg: 16
+      x:
+      - -6737
+      - -6705
+      y:
+      - -17
+      - 15
+      z:
+      - 6018
+      - 6050
+    evidence: 'the part gauge broken (0, about pass 13370), Tron''s line in message slot 4, hp 5, the boss''s life 1536; m7-pcplay21 walker run on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 13400
 - id: long-play
   milestone: 12
   start: new_game
