@@ -394,11 +394,9 @@ PcAudioOut *pc_audio_open(int want_device, u32 target_frames, PcWavOut *wav, cha
     }
     out->wav = wav;
     if (want_device) {
+        /* a device that cannot open (warned) with no WAV leaves out as the null output (no stream, no WAV, ring off), not NULL:
+         * installed, it still ticks the sequencer, so SsIsEos turns and GAME OVER ends without sound (P19, m7-pcplay10) */
         (void)open_device(out, warn, warn_size);
-    }
-    if (out->stream == NULL && out->wav == NULL) {
-        free(out);
-        return NULL;
     }
     return out;
 }

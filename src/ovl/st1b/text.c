@@ -706,12 +706,13 @@ void func_80101724(StgRec *linked_objarg0) {
         linked_obj = PS1_P(StgRec, linked_objarg0->f2C);
         linked_obj->f09 = 5;
         linked_obj->state = 0;
-        linked_flags = PS1_P(u8, *(u32 *)&linked_objarg0->f38);
+        /* PS1_P_LOW: in scene 0x48 (chapter 11, area 1) no actor fills slot 5 (f38 is 0), so the PS1 clears bit 1 of the byte at address 0 (low RAM) */
+        linked_flags = PS1_P_LOW(u8, *(u32 *)&linked_objarg0->f38);
         *linked_flags &= 0xFD;
     }
     if (linked_objarg0->f10 == 0xC8) {
         linked_obj_3 = PS1_P(StgRec, linked_objarg0->f2C);
-        linked_obj_3->state = (u8) (linked_obj_3->state + 1);
+        linked_obj_3->state = linked_obj_3->state + 1;
     }
     if (linked_objarg0->f10 == 0x15F) {
         linked_obj = PS1_P(StgRec, linked_objarg0->f2C);

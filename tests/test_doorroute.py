@@ -398,3 +398,56 @@ def test_walker_kite_skips_the_hit_burst_and_logs_the_foe():
     w(st(1, yaw=0, **near))
     assert w(st(2, yaw=0, hp=70, **near)).startswith("A DOWN")              # a hit: the leg keeps running, no R2 burst
     assert "foe=300 fx=0 fz=-500 fm=0x102" in buf.getvalue()
+
+
+def test_walker_kite_far_walks_to_the_foe_and_rush_closes_in_on_a_still_one():
+    # m7-pcplay11: st05 area 1's robots (no lock-on turns the player to them): farther than "far" the leg walks toward the foe;
+    # with "rush" a foe that did not move since the previous step is closed in on to that distance and shot, whatever near says
+    w = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "KITE", "near": 1200, "far": 2500, "rush": 350, "n": 100}])
+    assert w(st(1, yaw=0, foe=500, fx=0, fz=-3000)) == "A UP 6"             # far, first sight (no earlier point): toward it
+    assert w(st(2, yaw=0, foe=500, fx=0, fz=-3000)) == "A UP 6"             # still, 3000 > rush: toward it
+    assert w(st(3, yaw=0, foe=500, fx=0, fz=-300)) == "A DOWN+RIGHT 6"     # it moved and is near: run away (KITE)
+    assert w(st(4, yaw=0, foe=500, fx=0, fz=-300)) == "A R2 4"              # still and within 350: lock on and fire
+    assert w(st(5, yaw=0, foe=500, fx=8, fz=-300)) == "A R2+SQUARE 4"       # 8 units is still
+    assert w(st(6, yaw=0, foe=500, fx=0, fz=-2000)) == "A R2 4"             # moved, between near and far: fire from here
+    k = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "KITE", "near": 0, "far": 350}])
+    assert k(st(1, yaw=0, foe=500, fx=0, fz=-2000)) == "A UP 6" and k(st(2, yaw=0, foe=500, fx=0, fz=-200)) == "A R2 4"
+
+
+def test_walker_kite_await_ignores_the_scene_jumps_until_its_foe_is_seen():
+    leg = {"x": 0, "z": 0, "r": 100000, "act": "KITE", "near": 0, "far": 350}
+    w = dr.Walker([dict(leg, **{"await": True})])
+    assert w(st(1)) == "A - 4" and w(st(2, x=5000)) == "A - 4" and w.arrived == []    # the scene moves the player: no foe yet
+    assert w(st(3, x=5000, foe=500, fx=5000, fz=-100)) == "A R2+SQUARE 4"
+    assert w(st(4, x=9000)) == "A - 4" and w.arrived == [(0, 4)]           # seen: a jump is an arrival again
+    p = dr.Walker([leg])
+    assert p(st(1)) == "A - 4" and p(st(2, x=5000)) == "A - 4" and p.arrived == [(0, 2)]   # without "await": the old rule
+
+
+def test_walker_kite_strafes_while_firing_and_flips_on_a_wall():
+    w = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "KITE", "near": 400, "strafe": "LEFT"}])
+    foe = dict(foe=500, fx=0, fz=-800)
+    assert w(st(1, yaw=0, **foe)) == "A R2+SQUARE+LEFT 4"
+    assert w(st(2, x=100, yaw=0, **foe)) == "A R2+LEFT 4"                   # moving: the same side
+    assert w(st(3, x=100, yaw=0, **foe)) == "A R2+SQUARE+LEFT 4"            # one step without a move
+    assert w(st(4, x=100, yaw=0, **foe)) == "A R2+RIGHT 4"                  # two: the other side
+
+
+def test_walker_logs_the_record_count():
+    import io
+    buf = io.StringIO()
+    w = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "KITE", "far": 350, "near": 0}], log=buf)
+    w(st(1, foe=1856, fx=1016, fz=8120, fm=0x600, fk=0x1C, fn=3))
+    w(st(2, foe=-1, fn=0))
+    assert "foe=1856 fx=1016 fz=8120 fm=0x600 fn=3" in buf.getvalue() and buf.getvalue().splitlines()[1].endswith("fn=0 -> A - 4")
+
+
+def test_walker_kite_ambush_waits_fires_in_reach_and_walks_home():
+    w = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "KITE", "ambush": True, "fire": 2000, "home": [0, 0], "n": 100}])
+    assert w(st(1, yaw=0, foe=500, fx=0, fz=-3000)) == "A - 4"              # out of reach, at home: wait
+    assert w(st(2, yaw=0, foe=500, fx=0, fz=-1500)) == "A R2 4"             # in reach: fire (no lock-on, along the facing)
+    assert w(st(3, yaw=0, foe=500, fx=0, fz=-1500)) == "A R2+SQUARE 4"
+    assert w(st(4, x=400, yaw=0, foe=500, fx=0, fz=-1500)) == "A R2 4"      # pushed off, but the foe is in reach: keep firing
+    assert w(st(5, z=400, yaw=0, foe=500, fx=0, fz=-3000)) == "A UP 6"      # pushed 400 off, none in reach: back home (-z)
+    n = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "KITE", "ambush": True}])
+    assert n(st(1, z=900, yaw=0, foe=500, fx=0, fz=-3000)) == "A - 4"       # no "home": wait where it stands

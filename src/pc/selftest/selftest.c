@@ -402,6 +402,7 @@ int main(void) {
     selftest_xa_resample(check_in);
     selftest_audio_out(check_in);
     selftest_audio_sink(check_in);
+    selftest_jev_foe(check_in);
     if (n_failed != 0) {
         printf("pc-selftest: FAIL (%d of %d checks failed)\n", n_failed, n_checks);
         return 1;

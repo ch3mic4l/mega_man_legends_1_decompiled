@@ -1127,8 +1127,11 @@ is in the header) and `src/pc/runtime/wav_out.{h,c}` (the WAV writer, SDL-free).
   DIR must exist under `build/`. Read only (sound, clock and game unchanged); needs a sink (a WAV or the device), else a setup
   error. The comparison: `tools/pc/reverb_area.py` (`docs/sound-d9-reverb.md`, "Work area: native against R3").
 - `--window` opens the SDL3 audio device (default playback device; `SDL_AUDIO_DRIVER` picks the driver) unless `--no-audio`.
-  A device that cannot be opened is one warning line and the run goes on without it. **A headless run never opens a device.**
-- With neither a WAV nor a device no sink is installed and the sound clock does no work (S6's default).
+  A device that cannot be opened is one warning line and the run goes on without it: with no WAV either, on the null output
+  (as `--no-audio`), so the sequencer still ticks and `SsIsEos` turns (P19, m7-pcplay10: before, no sink was installed and
+  GAME OVER waited forever at main state 9 step 4). **A headless run never opens a device.**
+- With neither a WAV nor a device asked for (a headless run without `--no-audio`) no sink is installed and the sound clock does no
+  work (S6's default): the sequencer never ticks, so a death's GAME OVER never ends (P19); automated runs pass `--no-audio`.
 
 **Timeline.** Installed before the first vblank, after `pc_sound_reset()`, so the frames put are exactly floor(t · 49 / 10) of
 the run's ticks (735 a vblank). The output paces nothing: the virtual clock decides how many frames exist, and a put never
