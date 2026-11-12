@@ -8,6 +8,13 @@
 # listed: the other cd:7+K frames of the intro differ by an airship pixel or two and, in text fades, by animation phase (the doc's table).
 # `press:` is the scripted pad input both sides get (the probe on Redux, `--press` on the PC; docs/pc-port.md, "Scripted input"): START on
 # the title screen opens the New Game menu, START on the menu chooses New Game. Every moment from cd:9+400 on is taken with it.
+# `card: NAME` (m7-cardframe1): the moment is taken after Continue from card 1, in a run of its own on each side, from the same card bytes:
+# the `cards:` entry NAME, which tools/pc/frame_card.py makes on the PC (pc_game's card generator: the committed `press_file` from power-on,
+# the save at `save_at` (pass:P) into the card's first file, optionally forged with `stage`/`entry`/`pos` (--save-stage/--save-entry/
+# --save-pos), under `cd_timing` (the timing the press file was recorded with)) and caches under build/pc/frame/cards/, keyed by the PC
+# program, the press file and these arguments. A card's `press:` is that run's input on both sides (the Continue presses: START on the
+# title, DOWN to Continue, CROSS on the menu, the card's file and the two confirmations), followed by the presses of the optional
+# `run_press_file` (m7-cardframe2: a committed press script walked after the Continue). The cards are game output: never committed.
 moments:
   - {name: intro-start,       spec: "cd:7+3",   what: "the story scene's first frames, before the first text line"}
   - {name: intro-airship,     spec: "cd:7+300", what: "the first story text lines over the sea, the airship at the right edge"}
@@ -22,6 +29,43 @@ moments:
   - {name: door-a,            spec: "cd:12+954", what: "the door scene after the door opens: the corridor shot (the game alternates it with a dark frame every pass)"}
   - {name: door-b,            spec: "cd:12+955", what: "the next pass: the dark frame of the alternation"}
   - {name: door-end,          spec: "cd:12+1010", what: "the end of the door scene's flicker span"}
+  - {name: boss-dark-left,    spec: "cd:11+422", card: ruin-boss, what: "the first ruin's area-3 boss room, the camera against the wall: the left of the picture black (P9 f1-sheet; m7-p9pics1)"}
+  - {name: flight-brown,      spec: "cd:15+3537", card: island-top, what: "the flight scene, an all-brown picture (P9 w4-21500; m7-gpunear1)"}
+  - {name: flight-cockpit,    spec: "cd:15+3587", card: island-top, what: "the flight scene, the cockpit wall dark red and brown over half of the picture (P9 br-21550; m7-gpunear1)"}
+  - {name: tree-green,        spec: "cd:11+1774", card: town, what: "Kattelox's town, the camera behind the player at a tree: the large green quad (P9 talk-27760; m7-p9pics1, m7-cardframe2)"}
 press:
   - {spec: "cd:9+400", button: START}
   - {spec: "cd:9+700", button: START}
+continue: &continue                 # Continue from card 1's first file (m7-p9pics1's six presses)
+  - {spec: "cd:9+400",  button: START}
+  - {spec: "cd:9+700",  button: DOWN}
+  - {spec: "cd:9+800",  button: CROSS}
+  - {spec: "cd:9+1100", button: CROSS}
+  - {spec: "cd:9+1300", button: CROSS}
+  - {spec: "cd:9+1500", button: CROSS}
+cards:
+  ruin-boss:
+    what: "m7-p9pics1's boss card: New Game, a save at pass 8000 forged to stage 0 entry 3 at the area-3 boss door"
+    press_file: config/pc_frame_newgame.press
+    save_at: "pass:8000"
+    stage: 0
+    entry: 3
+    pos: "-479,-385,-1759,2177"
+    cd_timing: "off"
+    press: *continue
+  island-top:
+    what: "m7-gpunear1's area-4 card: the Kattelox route past the first ruin's boss, saved in area 4 (the island top) before the takeoff"
+    press_file: config/pc_play_kattelox.press
+    save_at: "pass:15600"
+    cd_timing: "off"
+    press: *continue
+  town:
+    what: "m7-p9pics1's town card remade from a committed route: New Game to the town, saved at pass 26400 forged to stage 3 entry 1 at the player's own pose; the run walks on to the tree"
+    press_file: config/pc_play_town.press
+    save_at: "pass:26400"
+    stage: 3
+    entry: 1
+    pos: "-4575,-1,1423,1255"
+    cd_timing: "off"
+    press: *continue
+    run_press_file: config/pc_frame_tree.press

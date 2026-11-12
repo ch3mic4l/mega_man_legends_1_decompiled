@@ -2,7 +2,7 @@
 """Forge a survey save from an existing valid card; never evidence of a playable route.
 
 story_card.py INPUT OUTPUT --chapter N [--set-flag N ...] [--clear-flag N ...]
-    [--player-byte OFFSET=VALUE ...]
+    [--player-byte OFFSET=VALUE ...] [--equipment PRESET [--exe ROCK_NEO.EXE]]
 
 OUTPUT is a new file below build/. Only one BASLUS-00603 save may be present unless
 --name selects it. The stage/entry/position come from pc_game's --save-* forger.
@@ -13,6 +13,14 @@ inventory lists and dependent flags. --player-byte addresses only the explicitly
 saved selector bytes, by Player_work offset; their names/meanings are not guessed.
 These facts are from src/main/game_80064060.c and game_80017618.c, not an external
 save format. No stage, chapter, item or equipment combination is certified valid.
+
+--equipment PRESET forges a named loadout the way the game's own code sets it (docs/pc-ahead.md,
+"Equipment fields"): buster parts owned (flags 0x500..0x51F) and equipped (Player_work +0x450),
+the buster's four levels rebuilt as func_80061320 does from the parts table read out of the
+user's own ROCK_NEO.EXE (never stored here), the life-gauge item (shop item 0x23: +16 to the
+maximum, func_800572C8) and the damage-cut setting (flags 0x53A..0x53C, START-screen choice 4,
+func_8005F608) and a special weapon (flag 0x4C0 + slot, its levels and full energy from the slot
+tables D_80089EAC in the same executable, chosen, armed and allowed). The result is a forged card: it does not show that a live route has the loadout.
 """
 import argparse
 import sys
@@ -23,6 +31,25 @@ import buildpath
 import savesum_check as sums
 
 ROOT = Path(__file__).resolve().parents[2]
+MAIN_EXE = ROOT / "extract/us/disc/ROCK_NEO.EXE"
+PARTS_TABLE = 0x8008FE60   # 32 rows of 8 bytes, row = part flag - 0x500; bytes +4..+7 the four levels (func_80061320)
+EQUIPPED = 0x208           # image offset of Player_work +0x450: the equipped parts (part flag - 0x4FF; 0 = empty)
+BUSTER_LEVELS = 0x234      # image offset of Player_work +0x4FC..+0x4FF: slot 1 (the buster) of the 16 eight-byte slots at +0x4F4
+LIFE, LIFE_MAX = 0x1CC, 0x1CE   # image offsets of Player_work +0x6E / +0xB0; the load sets both from +0x1CE (func_8003BE6C)
+DAMAGE_CUT = 0x1D6         # image offset of Player_work +0x16C: Player_hit_react cuts damage by damage * n / 4
+THIRD_SLOT = 0x526         # func_80061320 sums three equipped parts when this flag is set, else two
+LIFE_ITEM = 0x523          # shop item 0x23 (func_800572C8): the life maximum +16, then flag 0x500 | item
+SLOT_TABLES = 0x80089EAC   # 16 words: slot k's table of 8 four-halfword rows (func_80037534 .. func_80037664)
+SLOTS = 0x22C              # image offset of Player_work +0x4F4: 16 slots of 8 bytes (four levels, pad, s16 energy at +6)
+SPECIAL_SLOT, SPECIAL_ON, SPECIAL_ARMED, SPECIAL_ALLOWED = 0x1DA, 0x1D8, 0x1DF, 0x1DE   # Player_work +0x172, +0x170, +0x44F, +0x44E
+# Named loadouts: game facts only (flag numbers, slot order), no table values. Each is forged, not a route's measured state.
+EQUIPMENT = {
+    # m7-segroute6: a late loadout for the Main Gate fight (st1a arena 15): attack parts 0x502 and 0x505 plus 0x514 in the
+    # third slot, the life-gauge item, the damage cut on with all three of its flags, and special weapon slot 13 (shl_0d) at
+    # levels 3/3/3/0, armed.
+    "maingate": {"parts": (0x502, 0x505, 0x514), "third_slot": True, "life_item": True, "damage_cut": (0x53A, 0x53B, 0x53C),
+                 "special": (13, (3, 3, 3, 0))},
+}
 PLAYER_BYTES = {0x16A: 0x1D4, 0x16B: 0x1D5, 0x16C: 0x1D6,
                 0x170: 0x1D8, 0x171: 0x1D9, 0x172: 0x1DA, 0x173: 0x1DB,
                 0x44C: 0x1DC, 0x44E: 0x1DE, 0x44F: 0x1DF}
@@ -70,7 +97,79 @@ def set_flag(image, n):
         set_flag(image, f)
 
 
-def forge(card, *, name=None, chapter=None, sets=(), clears=(), player=()):
+def exe_bytes(exe, addr, n):
+    """`n` bytes at RAM address `addr` of the user's main executable (read at run time, never stored)."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import psxexe
+    h = psxexe.parse_header(exe)
+    off = addr - h["t_addr"]
+    if off < 0 or off + n > h["t_size"]:
+        raise ValueError(f"{addr:#x}..+{n:#x} is not inside this executable's text segment")
+    return bytes(exe[psxexe.HEADER_SIZE + off:psxexe.HEADER_SIZE + off + n])
+
+
+def parts_table(exe):
+    """The 32 parts rows (8 bytes each) at PARTS_TABLE."""
+    return exe_bytes(exe, PARTS_TABLE, 256)
+
+
+def slot_energy(exe, slot, level):
+    """func_80037604: halfword 1 of row `level` of slot `slot`'s table (the energy the slot holds when full)."""
+    table = int.from_bytes(exe_bytes(exe, SLOT_TABLES + 4 * slot, 4), "little")
+    return int.from_bytes(exe_bytes(exe, table + 8 * level + 2, 2), "little", signed=True)
+
+
+def rebuild_levels(image, table):
+    """func_80061320: clear the buster's four levels, add the bytes +4..+7 of each equipped part's row (two slots, three with
+    flag 0x526), and cap each signed level at 7."""
+    levels = [0, 0, 0, 0]
+    for n in range(3 if flag_value(image, THIRD_SLOT) else 2):
+        entry = image[EQUIPPED + n]
+        if entry:
+            row = table[(entry - 1) * 8:(entry - 1) * 8 + 8]
+            levels = [(v + (b - 256 if b > 127 else b) + 128) % 256 - 128 for v, b in zip(levels, row[4:8])]
+    for k, v in enumerate(levels):
+        image[BUSTER_LEVELS + k] = (7 if v >= 8 else v) & 255
+
+
+def equip(image, preset, table, energy=None):
+    """Apply one EQUIPMENT preset to a save image in place (`energy(slot, level)`: slot_energy on the user's executable)."""
+    parts = preset["parts"]
+    if not 1 <= len(parts) <= (3 if preset.get("third_slot") else 2) or any(not 0x500 <= f < 0x520 for f in parts):
+        raise ValueError("a preset equips one to two parts (three with the third slot), flags 0x500..0x51F")
+    if preset.get("third_slot"):
+        set_flag(image, THIRD_SLOT)
+    for f in parts:
+        if not flag_value(image, f):
+            set_flag(image, f)      # owned: the inventory list entry and flag f + 0x80, as func_8001DA8C
+    image[EQUIPPED:EQUIPPED + 3] = bytes(f - 0x4FF for f in parts) + bytes(3 - len(parts))
+    rebuild_levels(image, table)
+    if preset.get("life_item") and not flag_value(image, LIFE_ITEM):
+        top = int.from_bytes(image[LIFE_MAX:LIFE_MAX + 2], "little") + 0x10
+        image[LIFE:LIFE + 2] = image[LIFE_MAX:LIFE_MAX + 2] = top.to_bytes(2, "little")
+        set_flag(image, LIFE_ITEM)
+    cut = preset.get("damage_cut", ())
+    if cut:
+        if cut[0] != 0x53A or any(not 0x53A <= f <= 0x53C for f in cut):
+            raise ValueError("the damage cut needs its owning flag 0x53A and flags only from 0x53A..0x53C")
+        for f in cut:
+            if not flag_value(image, f):
+                set_flag(image, f)
+        image[DAMAGE_CUT] = sum(flag_value(image, f) for f in range(0x53A, 0x53D))   # the setting turned on (func_8005F608)
+    if preset.get("special"):
+        slot, levels = preset["special"]
+        if slot not in range(2, 14) or len(levels) != 4 or any(not 0 <= v <= 7 for v in levels) or energy is None:
+            raise ValueError("a special weapon is a slot 2..13 with four levels 0..7 and needs the executable's slot tables")
+        set_flag(image, 0x4C0 + slot)                            # owned: the START screen's list test (func_80060618 step 3)
+        row = SLOTS + 8 * slot
+        image[row:row + 4] = bytes(levels)
+        image[row + 6:row + 8] = (energy(slot, levels[1]) & 0xFFFF).to_bytes(2, "little")   # full, as func_80037534 fills it
+        image[SPECIAL_SLOT] = image[SPECIAL_ON] = slot           # chosen and active (func_8001F3C8 copies +0x172 to +0x170 when armed)
+        image[SPECIAL_ARMED] = 1                                 # armed (START screen choice 1)
+        image[SPECIAL_ALLOWED] = 1                               # allowed here (each stage's entry set-up sets it again)
+
+
+def forge(card, *, name=None, chapter=None, sets=(), clears=(), player=(), equipment=None, table=None, energy=None):
     """Return a new card; reject corrupt inputs and ambiguous entry selection."""
     rows = sums.check_card(card, name)
     if len(rows) != 1:
@@ -88,8 +187,15 @@ def forge(card, *, name=None, chapter=None, sets=(), clears=(), player=()):
             raise ValueError("--player-byte requires an explicitly saved selector offset and a byte")
     start = next(k for n, k in sums.entries(card) if n == rows[0][0]) * sums.BLOCK
     image = bytearray(card[start:start + sums.IMAGE])
+    if equipment is not None:
+        if equipment not in EQUIPMENT:
+            raise ValueError(f"unknown equipment preset {equipment!r} (known: {', '.join(sorted(EQUIPMENT))})")
+        if table is None or len(table) != 256:
+            raise ValueError("--equipment needs the 256-byte parts table")
     if chapter is not None:
         image[0x196] = image[0x197] = chapter
+    if equipment is not None:
+        equip(image, EQUIPMENT[equipment], table, energy)
     for off, val in player:
         image[PLAYER_BYTES[off]] = val
     for f in clears:
@@ -110,6 +216,8 @@ def main(argv=None):
     ap.add_argument("--set-flag", type=number, action="append", default=[])
     ap.add_argument("--clear-flag", type=number, action="append", default=[])
     ap.add_argument("--player-byte", action="append", default=[], metavar="OFFSET=VALUE")
+    ap.add_argument("--equipment", choices=sorted(EQUIPMENT), help="a named, forged loadout (docs/pc-ahead.md)")
+    ap.add_argument("--exe", type=Path, default=MAIN_EXE, help="the main executable the parts table is read from")
     a = ap.parse_args(argv)
     try:
         output = buildpath.under_build(a.output, "the survey card", build=ROOT / "build")
@@ -118,11 +226,14 @@ def main(argv=None):
         player = [tuple(map(number, x.split("="))) for x in a.player_byte]
         if any(len(p) != 2 for p in player):
             raise ValueError("--player-byte requires OFFSET=VALUE")
-        data = forge(a.input.read_bytes(), name=a.name, chapter=a.chapter,
-                     sets=a.set_flag, clears=a.clear_flag, player=player)
+        exe = a.exe.read_bytes() if a.equipment else None
+        table = parts_table(exe) if exe else None
+        data = forge(a.input.read_bytes(), name=a.name, chapter=a.chapter, sets=a.set_flag, clears=a.clear_flag, player=player,
+                     equipment=a.equipment, table=table, energy=(lambda slot, level: slot_energy(exe, slot, level)) if exe else None)
         output.parent.mkdir(parents=True, exist_ok=True)
         buildpath.publish_confined(output, data, "the survey card", build=ROOT / "build")
-        print(f"story-card: valid survey card {output.relative_to(ROOT)} (not a route)")
+        print(f"story-card: valid survey card {output.relative_to(ROOT)} (not a route"
+              + (f"; equipment {a.equipment} forged)" if a.equipment else ")"))
         return 0
     except (OSError, ValueError, KeyError, buildpath.BuildPathError) as e:
         print(f"story-card: {e}", file=sys.stderr)

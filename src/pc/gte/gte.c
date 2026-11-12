@@ -568,6 +568,10 @@ PcGteCmd pc_gte_decode(uint32_t word)
     return c;
 }
 
+static uint32_t rtpt_count;     /* pc_gte_rtpt_count: never reset */
+
+uint32_t pc_gte_rtpt_count(void) { return rtpt_count; }
+
 void pc_gte_cmd(uint32_t word)
 {
     PcGteCmd c = pc_gte_decode(word);
@@ -585,7 +589,7 @@ void pc_gte_cmd(uint32_t word)
     lm_bit = c.lm;
     switch (c.op) {
     case 0x01: rtps_vertex(0, 1); break;
-    case 0x30: rtps_vertex(0, 0); rtps_vertex(1, 0); rtps_vertex(2, 1); break;
+    case 0x30: rtpt_count++; rtps_vertex(0, 0); rtps_vertex(1, 0); rtps_vertex(2, 1); break;
     case 0x06: cmd_nclip(); break;
     case 0x0C: cmd_op(); break;
     case 0x10: depth_cue(1, 0); break;                                  /* DPCS */

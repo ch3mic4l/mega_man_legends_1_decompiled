@@ -727,7 +727,7 @@ class PcWorld:
             self.calls.append((program, timeout, list(extra)))
             text = ""
             for m in self.moments:
-                if m["name"] in self.reached:
+                if m["name"] in self.reached and m["spec"] in extra:          # a run is given only its own group's moments
                     dest = Path(extra[extra.index(m["spec"]) + 1])
                     dest.write_bytes(rf.png_bytes(W, H, self.rgb_pc[m["name"]]))
                     text += pc_line(m["spec"], p=209, since=3, w=W, h=H, path=str(dest))
@@ -2032,3 +2032,277 @@ def test_jev_play_records_on_the_pc_and_two_replays_and_a_compare_agree(tmp_path
         assert rep.returncode == 0 and "compare with" in rep.stdout and rep.stdout.rstrip().endswith("MATCH"), rep.stdout + rep.stderr
         sha.append(rep.stdout.split("end picture sha1 ")[1].split()[0])
     assert sha[0] == sha[1] and len(sha[0]) == 40
+
+
+# --- card moments (m7-cardframe1): the `cards:` section, tools/pc/frame_card.py's cache, the per-card runs --------------------------
+
+import frame_card  # noqa: E402
+import hashlib  # noqa: E402
+
+CARDS_YAML = """moments:
+  - {name: plain, spec: "cd:7+3", what: x}
+  - {name: boss, spec: "cd:11+422", card: boss-card, what: x}
+  - {name: fly, spec: "cd:15+3537", card: fly-card, what: x}
+  - {name: fly2, spec: "cd:15+3587", card: fly-card, what: x}
+press:
+  - {spec: "cd:9+400", button: START}
+continue: &continue
+  - {spec: "cd:9+400", button: START}
+  - {spec: "cd:9+700", button: DOWN}
+cards:
+  boss-card: {what: a forged card, press_file: config/a.press, save_at: "pass:80", stage: 0, entry: 3, pos: "-479,-385,-1759,2177",
+              cd_timing: "off", press: *continue}
+  fly-card: {what: a route card, press_file: config/b.press, save_at: "pass:150", press: *continue}
+"""
+
+
+@pytest.fixture
+def card_root(tmp_path, monkeypatch):
+    """A repository root with two press files, a program and a build/ the tools may write under; game_run.run mocked as pc_game's card
+    generator (it writes the card it was asked for and a save line; `calls` records each run, `fail` makes it save nothing)."""
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "a.press").write_text("cd:9+400 START\n")
+    (tmp_path / "config" / "b.press").write_text("pass:100 CROSS\n")
+    (tmp_path / "build" / "pc").mkdir(parents=True)
+    (tmp_path / "build" / "pc" / "pc_game").write_bytes(b"program 1")
+    (tmp_path / "moments.yaml").write_text(CARDS_YAML)
+    monkeypatch.setattr(rf, "ROOT", tmp_path)
+    monkeypatch.setattr(rf, "BUILD", tmp_path / "build")
+    monkeypatch.setattr(redux_otmap, "BUILD", tmp_path / "build")
+    monkeypatch.setattr(game_run, "disc_args", lambda cue, extra: ["--cue", "x.cue"])
+    state = type("S", (), {"calls": [], "fail": False, "content": b"card"})()
+
+    def fake_run(program, timeout, log, extra):
+        state.calls.append(list(extra))
+        name = extra[extra.index("--save-card") + 1]
+        moment = extra[extra.index("--save-at") + 1]
+        if state.fail:
+            Path(log).write_text("pc_game: frame 1\n")
+            return True, "pc-game: exited with status 0"
+        (tmp_path / "build" / "pc" / "cards" / name).write_bytes(state.content + extra[extra.index("--press-file") + 1].encode())
+        (tmp_path / "build" / "pc" / "cards" / (name + ".lock")).write_text("")
+        Path(log).write_text(f"pc_game: saved BASLUS-00603-DASH00 on card 1 at pass={moment[5:]} cd=14 since=598 vblank=1 stage=0 "
+                             f"window=0x00000013: result 0\n")
+        return True, "pc-game: exited with status 0"
+
+    monkeypatch.setattr(game_run, "run", fake_run)
+    state.root = tmp_path
+    state.program = tmp_path / "build" / "pc" / "pc_game"
+    state.cards = rf.load_cards(tmp_path / "moments.yaml", rf.load_moments(tmp_path / "moments.yaml"))
+    return state
+
+
+def test_cards_load_with_their_presses_and_group_the_moments(card_root):
+    moments = rf.load_moments(card_root.root / "moments.yaml")
+    assert moments[1] == {"name": "boss", "spec": "cd:11+422", "what": "x", "card": "boss-card"} and "card" not in moments[0]
+    boss = card_root.cards["boss-card"]
+    assert (boss["save_at"], boss["stage"], boss["entry"], boss["pos"], boss["cd_timing"]) == ("pass:80", 0, 3, "-479,-385,-1759,2177", "off")
+    assert [p["button"] for p in boss["press"]] == ["START", "DOWN"] and boss["press"][0]["hold"] == rf.DEFAULT_HOLD
+    assert card_root.cards["fly-card"]["stage"] is None and card_root.cards["fly-card"]["cd_timing"] is None
+    assert [(c, [m["name"] for m in ms]) for c, ms in rf.card_groups(moments)] == [
+        (None, ["plain"]), ("boss-card", ["boss"]), ("fly-card", ["fly", "fly2"])]
+    assert rf.load_presses(card_root.root / "moments.yaml") == [{"spec": "cd:9+400", "button": "START", "hold": rf.DEFAULT_HOLD}]
+
+
+def test_the_same_spec_may_stand_once_per_card(tmp_path):
+    p = tmp_path / "m.yaml"
+    p.write_text('moments:\n  - {name: a, spec: "cd:7+3", what: x}\n  - {name: b, spec: "cd:7+3", card: c, what: x}\n')
+    assert [m["name"] for m in rf.load_moments(p)] == ["a", "b"]
+    p.write_text('moments:\n  - {name: a, spec: "cd:7+3", card: c, what: x}\n  - {name: b, spec: "cd:7+3", card: c, what: x}\n')
+    with pytest.raises(rf.SetupError, match="listed twice"):
+        rf.load_moments(p)
+
+
+@pytest.mark.parametrize("edit, why", [
+    (("config/b.press", "config/missing.press"), "the press file config/missing.press does not exist"),
+    (("config/b.press", "/etc/passwd"), "is not a path relative to the repository"),
+    (("save_at: \"pass:150\"", "save_at: \"cd:9+1\""), "is not pass:P"),
+    (("stage: 0", "stage: 31"), "stage 31 is not 0..30"),
+    (("entry: 3", "entry: -1"), "entry -1 is not 0..127"),
+    (("-479,-385,-1759,2177", "-479,-385,-1759"), "is not \"X,Y,Z,ANG\""),
+    (("-479,-385,-1759,2177", "-479,-385,-1759,40000"), "is not \"X,Y,Z,ANG\""),
+    (("cd_timing: \"off\"", "cd_timing: \"fast\""), "cd_timing 'fast' is not off or cpu"),
+    (("press: *continue}\n  fly-card", "}\n  fly-card"), "needs what, press_file, save_at and press"),
+    (("cd_timing: \"off\"", "colour: red"), "needs what, press_file, save_at and press"),
+    (("card: fly-card, what: x}\n  - {name: fly2", "card: nope, what: x}\n  - {name: fly2"), "the card(s) .* are used by no moment|no `cards:` entry"),
+])
+def test_a_malformed_card_is_a_setup_error(card_root, edit, why):
+    p = card_root.root / "moments.yaml"
+    p.write_text(CARDS_YAML.replace(*edit))
+    with pytest.raises(rf.SetupError, match=why):
+        rf.load_cards(p, rf.load_moments(p))
+
+
+def test_a_run_press_file_follows_the_card_presses(card_root):
+    """m7-cardframe2: a card's run_press_file (a committed press script) is appended to its `press:` list, past the 32-entry bound."""
+    route = "".join(f"cd:11+{400 + 6 * i} UP\n" for i in range(40)) + "cd:11+1770 L1+CROSS,4  # the last press\n"
+    (card_root.root / "config" / "walk.press").write_text("# a walk\n" + route)
+    p = card_root.root / "walk.yaml"
+    p.write_text(CARDS_YAML.replace("press: *continue}\n", "press: *continue, run_press_file: config/walk.press}\n"))
+    fly = rf.load_cards(p, rf.load_moments(p))["fly-card"]
+    assert fly["run_press_file"] == "config/walk.press" and len(fly["press"]) == 2 + 41
+    assert [x["button"] for x in fly["press"][:3]] == ["START", "DOWN", "UP"]
+    assert fly["press"][-1] == {"spec": "cd:11+1770", "button": "L1+CROSS", "hold": 4}
+    assert rf.load_cards(card_root.root / "moments.yaml")["fly-card"]["run_press_file"] is None
+
+
+@pytest.mark.parametrize("script, why", [
+    (None, "the press file config/walk.press does not exist"),
+    ("cd:11+400 UP,2\n", "run_press_file config/walk.press: line 1: the hold must be"),
+    ("cd:11+400 JUMP\n", "run_press_file config/walk.press: line 1: not a pad button"),
+    ("cd:11+400 UP\n" * 2001, "more than 2000 presses"),
+])
+def test_a_bad_run_press_file_is_a_setup_error(card_root, script, why):
+    if script is not None:
+        (card_root.root / "config" / "walk.press").write_text(script)
+    p = card_root.root / "moments.yaml"
+    p.write_text(CARDS_YAML.replace("press: *continue}\n", "press: *continue, run_press_file: config/walk.press}\n"))
+    with pytest.raises(rf.SetupError, match=why):
+        rf.load_cards(p, rf.load_moments(p))
+
+
+def test_a_card_is_made_once_then_reused_from_the_cache(card_root):
+    path, sha, made = frame_card.ensure("boss-card", card_root.cards["boss-card"], card_root.program, root=card_root.root)
+    assert made and path == card_root.root / "build/pc/frame/cards/boss-card.mcd" and len(card_root.calls) == 1
+    extra = card_root.calls[0]
+    assert extra[extra.index("--press-file") + 1] == str(card_root.root / "config/a.press")
+    assert extra[extra.index("--save-at"):extra.index("--save-at") + 5] == ["--save-at", "pass:80", "0", "--frames", "140"]
+    for opt, val in (("--save-stage", "0"), ("--save-entry", "3"), ("--save-pos", "-479,-385,-1759,2177"), ("--cd-timing", "off")):
+        assert extra[extra.index(opt) + 1] == val
+    assert "--card1" not in extra and "--no-audio" in extra
+    assert sha == hashlib.sha256(path.read_bytes()).hexdigest()
+    assert json.loads((path.with_suffix(".json")).read_text())["sha256"] == sha
+    assert list((card_root.root / "build/pc/cards").iterdir()) == []          # the generator's own file and lock are gone
+    again = frame_card.ensure("boss-card", card_root.cards["boss-card"], card_root.program, root=card_root.root)
+    assert again == (path, sha, False) and len(card_root.calls) == 1             # a cache hit runs nothing
+
+
+@pytest.mark.parametrize("change", ["program", "press", "entry", "bytes"])
+def test_a_stale_card_is_made_again(card_root, change):
+    spec = dict(card_root.cards["fly-card"])
+    path, sha, _ = frame_card.ensure("fly-card", spec, card_root.program, root=card_root.root)
+    if change == "program":
+        card_root.program.write_bytes(b"program 2")
+    elif change == "press":
+        (card_root.root / "config/b.press").write_text("pass:101 CROSS\n")
+    elif change == "entry":
+        spec["save_at"] = "pass:151"
+    else:
+        path.write_bytes(b"tampered")                       # the cache's bytes are not the ones recorded
+    card_root.content = b"other"
+    path2, sha2, made = frame_card.ensure("fly-card", spec, card_root.program, root=card_root.root)
+    assert made and path2 == path and sha2 != sha and len(card_root.calls) == 2
+
+
+def test_a_missing_press_file_or_a_failed_generator_is_a_clear_error(card_root):
+    spec = dict(card_root.cards["fly-card"], press_file="config/gone.press")
+    with pytest.raises(rf.SetupError, match="card press file config/gone.press not found"):
+        frame_card.ensure("fly-card", spec, card_root.program, root=card_root.root)
+    assert card_root.calls == []
+    card_root.fail = True
+    with pytest.raises(frame_card.CardError, match="the generator gave no card .*saves \\[\\], wanted one at pass 150"):
+        frame_card.ensure("fly-card", card_root.cards["fly-card"], card_root.program, root=card_root.root)
+    assert not (card_root.root / "build/pc/frame/cards/fly-card.json").exists()
+
+
+def test_frame_card_cli_makes_and_reports(card_root, capsys, monkeypatch):
+    monkeypatch.setattr(frame_card, "ROOT", card_root.root)
+    monkeypatch.setattr(frame_card, "CACHE", "build/pc/frame/cards")
+    assert frame_card.main(["--moments", str(card_root.root / "moments.yaml")]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert [line.split()[1:3] for line in out] == [["boss-card", "made"], ["fly-card", "made"]]
+    assert frame_card.main(["--moments", str(card_root.root / "moments.yaml"), "fly-card"]) == 0
+    assert capsys.readouterr().out.split()[1:3] == ["fly-card", "cached"]
+    assert frame_card.main(["--moments", str(card_root.root / "moments.yaml"), "nope"]) == 2
+
+
+def test_build_json_records_cards_and_moment_cards():
+    moments = [{"name": "a", "spec": "cd:7+3", "what": "x"}, {"name": "b", "spec": "cd:11+4", "what": "y", "card": "c"}]
+    rec = {"pass": 5, "cd": 7, "since": 3, "frame": 1, "stage": 1, "window": 0x14, "buf": 0, "counter": 4, "db": 0x800c0c48, "off": 0,
+           "sx": 0, "sy": 0, "mode": 1, "w": W, "h": H, "bpp": 16}
+    ev = [{"k": 1, "what": "down", "pass": 3, "cd": 9, "since": 400}]
+    doc = rf.build_json(moments, [rec, rec], [picture(1), picture(2)], "abc", "sha", 2, [], [],
+                        cards={"c": {"sha256": "f" * 64, "presses": [{"spec": "cd:9+400", "button": "START", "hold": 6}], "press_events": ev}})
+    assert "card" not in doc["moments"][0] and doc["moments"][1]["card"] == "c"
+    assert doc["cards"] == {"c": {"sha256": "f" * 64, "presses": [{"spec": "cd:9+400", "button": "START", "hold": 6}], "press_events": ev}}
+    assert "cards" not in rf.build_json(moments[:1], [rec], [picture(1)], "abc", "sha", 2)
+
+
+class CardFake(Fake):
+    """Fake that also records what the run had in slot 1 and the LIVE window rule."""
+
+    def __call__(self, cmd, cwd, env, timeout, log=None, **kw):
+        slot = Path(cwd) / "mc1.mcd"
+        self.slots = getattr(self, "slots", []) + [(slot.read_bytes() if slot.exists() else None, env.get("MML_SMOKE_LIVE_ANY_WINDOW"))]
+        return super().__call__(cmd, cwd, env, timeout, log, **kw)
+
+
+def card_world(world, tmp_path, monkeypatch, sha="ab" * 32):
+    """world's moments plus a card group with the same two specs (a spec may stand once per card); frame_card.ensure mocked."""
+    (tmp_path / "config").mkdir(exist_ok=True)
+    (tmp_path / "config" / "c.press").write_text("cd:9+400 START\n")
+    monkeypatch.setattr(rf, "ROOT", tmp_path)
+    mfile = tmp_path / "cards.yaml"
+    mfile.write_text('moments:\n  - {name: a, spec: "pass:100", what: x}\n  - {name: b, spec: "cd:7+5", what: y}\n'
+                     '  - {name: ca, spec: "pass:100", card: c, what: x}\n  - {name: cb, spec: "cd:7+5", card: c, what: y}\n'
+                     'cards:\n  c: {what: a card, press_file: config/c.press, save_at: "pass:80", press: []}\n')
+    card = world["build"] / "pc" / "frame" / "cards" / "c.mcd"
+    card.parent.mkdir(parents=True, exist_ok=True)
+    card.write_bytes(b"CARD")
+    made = []
+    monkeypatch.setattr(frame_card, "ensure", lambda name, spec, program, cue=None, **k: made.append(name) or (card, sha, False))
+    world = dict(world)
+    world["args"] = ["--moments", str(mfile), *world["args"][2:]]
+    return world, made
+
+
+def test_redux_frame_runs_each_card_group_from_its_card(world, capsys, tmp_path, monkeypatch):
+    world, made = card_world(world, tmp_path, monkeypatch)
+    fake = CardFake()
+    rc, out, err = run_main(world, capsys, fake)
+    assert rc == 0, (out, err)
+    assert made == ["c"] and len(fake.calls) == 4
+    assert fake.slots == [(None, None), (None, None), (b"CARD", "1"), (b"CARD", "1")]     # the plain runs: no card, the stage-bound LIVE
+    d = world["build"] / "pc" / "frame"
+    doc = json.loads((d / "redux.json").read_text())
+    assert [(m["name"], m.get("card")) for m in doc["moments"]] == [("a", None), ("b", None), ("ca", "c"), ("cb", "c")]
+    assert doc["cards"] == {"c": {"sha256": "ab" * 32, "presses": [], "press_events": []}}
+    assert (d / "run-c-1.log").exists() and (d / "run-c-2.log").exists() and (d / "run1.log").exists()
+    assert "== card c: cached " in out and "== run 1 (card c): all moments taken" in out
+    mfile = world["args"][1]
+    assert rf.main(["--moments", mfile, "--current", "--out", str(d)]) == 0
+    monkeypatch.setattr(frame_card, "ensure", lambda name, spec, program, cue=None, **k: (d / "cards" / "c.mcd", "cd" * 32, True))
+    assert rf.main(["--moments", mfile, "--current", "--out", str(d)]) == 1
+    assert "card c: the reference was taken with " + "ab" * 32 + ", the PC makes " + "cd" * 32 in capsys.readouterr().out
+
+
+def test_frame_run_runs_a_card_group_with_its_card_and_checks_its_bytes(pcw, capsys, tmp_path, monkeypatch):
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "c.press").write_text("cd:9+400 START\n")
+    monkeypatch.setattr(rf, "ROOT", tmp_path)
+    text = pcw.mfile.read_text().replace('what: x}\n', 'card: c, what: x}\n', 1)        # moment a is a card moment, b is not
+    pcw.mfile.write_text(text + 'cards:\n  c: {what: a card, press_file: config/c.press, save_at: "pass:80", press: []}\n')
+    card = pcw.build / "pc" / "frame" / "cards" / "c.mcd"
+    card.parent.mkdir(parents=True)
+    card.write_bytes(b"CARD")
+    monkeypatch.setattr(frame_card, "ensure", lambda name, spec, program, cue=None, **k: (card, "ab" * 32, True))
+    pcw.ref_doc["moments"][0]["card"] = "c"
+    pcw.ref_doc["cards"] = {"c": {"sha256": "ab" * 32, "presses": [], "press_events": []}}
+    pcw.write_ref()
+    rc, out, err = pcw.main(capsys)
+    assert rc == 0, (out, err)
+    assert len(pcw.calls) == 2
+    plain, carded = (pcw.calls[0][2], pcw.calls[1][2]) if "cd:7+6" in pcw.calls[0][2] else (pcw.calls[1][2], pcw.calls[0][2])
+    assert carded[carded.index("--card1") + 1] == str(card) and "--card1-scratch" in carded and "cd:7+6" not in carded
+    assert "c.mcd" not in " ".join(plain) and "cd:7+3" not in plain
+    assert (pcw.out / "pc_game-c.log").exists() and (pcw.out / "pc_game.log").exists()
+    assert "card    c: made abababababababab" in out
+    assert out.strip().splitlines()[-1].startswith("pc-frame: 2 moments, 2 match, 0 acknowledged, 0 unexpected, 0 pending")
+    pcw.ref_doc["cards"]["c"]["sha256"] = "cd" * 32                     # the reference was taken with other card bytes
+    pcw.write_ref()
+    rc, out, err = pcw.main(capsys)
+    assert rc == 2 and "was taken with card c 'cdcd" in err and "make pc-frame REDUX=1" in err
+    del pcw.ref_doc["moments"][0]["card"]                               # a reference from before the card
+    pcw.write_ref()
+    rc, out, err = pcw.main(capsys)
+    assert rc == 2 and "moment a was taken with card None" in err

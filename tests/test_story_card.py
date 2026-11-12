@@ -83,3 +83,70 @@ def test_cli_confinement_and_no_overwrite(tmp_path, monkeypatch):
     assert sc.main([str(src), str(tmp_path / "outside.mcd")]) == 2
     (tmp_path / "build" / "link").symlink_to(tmp_path, target_is_directory=True)
     assert sc.main([str(src), str(tmp_path / "build/link/no.mcd")]) == 2
+
+
+def synthetic_table():
+    # Synthetic rows (not the game's): row r's levels are (r & 7, r >> 3, 1, 2), so sums and the cap at 7 are visible.
+    return bytes(b for r in range(32) for b in (0xAA, 0xBB, 0xCC, 0xDD, r & 7, r >> 3, 1, 2))
+
+
+def image_of(c):
+    return c[8192:8192 + sc.sums.IMAGE]
+
+
+def test_equipment_preset_models_the_game():
+    base = bytearray(card())
+    im = bytearray(image_of(base))
+    im[0x1CC:0x1D0] = (80).to_bytes(2, "little") * 2   # New Game's life and maximum (func_8003BE6C)
+    base[8192:8192 + sc.sums.IMAGE] = sc.sums.seal(im)
+    energy = lambda slot, level: 0x100 * slot + level                 # synthetic slot tables
+    c = sc.forge(bytes(base), equipment="maingate", table=synthetic_table(), energy=energy)
+    im = image_of(c)
+    parts = sc.EQUIPMENT["maingate"]["parts"]
+    assert list(im[0x208:0x20C]) == [f - 0x4FF for f in parts] + [0]
+    assert list(im[0x20C:0x20F]) == [f - 0x4FF for f in parts]          # owned: the first free list slots
+    for f in (*parts, *(f + 0x80 for f in parts), 0x526, 0x523, 0x53A, 0x53B, 0x53C):
+        assert sc.flag_value(im, f), hex(f)
+    rows = [f - 0x500 for f in parts]                                   # three slots: flag 0x526
+    want = [min(7, sum(r & 7 for r in rows)), min(7, sum(r >> 3 for r in rows)), 3, 6]
+    assert list(im[0x234:0x238]) == want
+    assert int.from_bytes(im[0x1CC:0x1CE], "little") == int.from_bytes(im[0x1CE:0x1D0], "little") == 96
+    assert im[0x1D6] == 3
+    slot, levels = sc.EQUIPMENT["maingate"]["special"]
+    row = 0x22C + 8 * slot
+    assert list(im[row:row + 4]) == list(levels)
+    assert int.from_bytes(im[row + 6:row + 8], "little") == energy(slot, levels[1])
+    assert sc.flag_value(im, 0x4C0 + slot)
+    assert (im[0x1DA], im[0x1D8], im[0x1DF], im[0x1DE]) == (slot, slot, 1, 1)
+    assert sc.sums.check_card(c)[0][1] == []
+    again = sc.forge(c, equipment="maingate", table=synthetic_table(), energy=energy)   # idempotent: no second life item, no duplicate parts
+    assert int.from_bytes(image_of(again)[0x1CE:0x1D0], "little") == 96
+    assert list(image_of(again)[0x20C:0x210]) == [f - 0x4FF for f in parts] + [0]
+
+
+def test_equipment_two_slots_and_cap():
+    im = bytearray(image_of(card()))
+    sc.set_flag(im, 0x510)
+    im[0x208:0x20B] = bytes((0x10, 0x18, 0x18))      # rows 15 and 23 (levels 7+7 -> 7, 1+2): two slots, the third ignored
+    sc.rebuild_levels(im, synthetic_table())
+    assert list(im[0x234:0x238]) == [7, 3, 2, 4]
+
+
+@pytest.mark.parametrize("kw", [{"equipment": "nope", "table": bytes(256)}, {"equipment": "maingate"},
+                                {"equipment": "maingate", "table": bytes(8)},
+                                {"equipment": "maingate", "table": synthetic_table()}])   # the special weapon needs slot tables
+def test_reject_bad_equipment(kw):
+    with pytest.raises(ValueError):
+        sc.forge(card(), **kw)
+
+
+def test_parts_table_reads_only_the_text_segment():
+    hdr = bytearray(2048)
+    hdr[0:8] = b"PS-X EXE"
+    hdr[0x18:0x1C] = (0x8008FE00).to_bytes(4, "little")
+    hdr[0x1C:0x20] = (0x200).to_bytes(4, "little")
+    body = bytes(range(256)) * 2
+    assert sc.parts_table(bytes(hdr) + body) == body[0x60:0x160]
+    hdr[0x1C:0x20] = (0x100).to_bytes(4, "little")
+    with pytest.raises(ValueError):
+        sc.parts_table(bytes(hdr) + body)
