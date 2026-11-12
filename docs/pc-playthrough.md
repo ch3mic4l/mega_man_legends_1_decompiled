@@ -743,6 +743,15 @@ legs to 22257, the cubes, robot 1, its cube and the item (scene 6, boss at 31772
 0x660 and 0x59 at 35920, scene 7, the lock flags cleared and the attack controller at 0xFF by 38150 (gdb); end 38200 at (-512, -1, 6400),
 hp 11 (pcplay15's forged route: hp 31 at the same place). 1,673 presses; replayed to its end, release check PASS.
 
+**Same-card Redux comparison (m7-pcplay30, pcplay29 review fix).** `jev_play.py replay` of this file on the same `card-attack` card,
+every pass, PC (`build/pc/p30/jpc/`, 203 s) and Redux (`build/pc/p30/jrx/`, 1,316 s, `--compare`): **first difference at 9949**
+(z PC 8731 vs Redux 8766; equal to 9948), in the robots file's first robot leg, where P20's earlier comparisons already split (9,950,
+the CPU-time model). 28,253 of 38,200 lines differ. The PC run reaches the file's end (stage 5 area 1, (-512, -1, 6400), hp 11). The
+Redux run does not: after the split the first robot's fight goes otherwise (hp 75 at 9406 as on the PC, then hits to 27 by 10089, 0 at
+14305), GAME OVER at 14447 and the title/attract follow (stage 0 at 38200). The file is a PC recording past 9949, as are the robots
+files it starts from; nothing on the PC side is wrong there (P20). The all-entry release check on pcplay29's tip 21481b253:
+`release-check: PASS (191/191 milestones; 377.040s wall)` (farm job dtm0h7d4).
+
 **Re-chaining: not landed.** `route-cityhall_raid`'s presses after the boss (pass > 12164), shifted by 23,744 passes onto this route
 (23,742 and 23,744 reach City Hall; 23,746..23,756 do not leave stage 5): scene 7 equal from 35928 (orig 12180), City Hall area 2 at
 37800 (orig 13990 + 23,744 = 37734), then the raid's KITE leg (the forged route fights it with the `uptown` buster, 90 a shot, from hp 31)
