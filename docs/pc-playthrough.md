@@ -781,8 +781,8 @@ die before the first record falls (one hit of 11 or more, 41,034..45,954). At **
 (near 600..1800, far 1500..3500, both strafes) leave it at best at 1704 of 2496 (near 900, far 1500, LEFT), the player dead from hp 78
 within about 1,500..3,000 passes. So more life before the raid is not enough: the New Game buster with no mine energy cannot win
 the raid's boss on these KITE legs. Twelve more (ambush with "rapid" and "fire" 1500/2500 from three homes, closer KITE near 200..500
-with far 600..1200, "rush" 600, "turn" 300/600) do no better: the best leaves it at 1512 (near 900, far 1500, turn 300), about 40 % of
-its life; it chases the player and hits for 16. Next: damage for the raid, earned before uptown (zenny for 0x505/0x502 and the life item: a
+with far 600..1200, "rush" 600, "turn" 300/600) do no better: the best leaves it at 1512 (near 900, far 1500, turn 300), about 61 % of
+its life remaining (984 of 2496 removed); it chases the player and hits for 16. Next: damage for the raid, earned before uptown (zenny for 0x505/0x502 and the life item: a
 zenny route, or the chests and shop stock lists still undecoded, P22 item sources), or mine energy left for the raid (an uptown boss
 leg that spends fewer than 24). `card-attack-boss` stays the start of the later legs.
 
