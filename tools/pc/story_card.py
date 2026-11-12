@@ -46,8 +46,9 @@ SLOTS = 0x22C              # image offset of Player_work +0x4F4: 16 slots of 8 b
 SPECIAL_SLOT, SPECIAL_ON, SPECIAL_ARMED, SPECIAL_ALLOWED = 0x1DA, 0x1D8, 0x1DF, 0x1DE   # Player_work +0x172, +0x170, +0x44F, +0x44E
 # Named loadouts: game facts only (flag numbers, slot order), no table values. Each is forged, not a route's measured state.
 EQUIPMENT = {
-    # m7-segroute10: func_80057A24 grants selected item 0x21; func_8005F608 enables
-    # its setting. func_8003DA34 / func_8003DDEC use bit 0 for the stronger jump.
+    # m7-segroute10: Roll development (SUPPORT, STFF_FD.MSG entry 0x33) grants
+    # 0x521 through Moji_cmd_9A_sce_flag_set; func_8005F608 enables the setting.
+    # func_8003DA34 / func_8003DC5C use bit 0 for the stronger jump.
     "jump-springs": {"parts": (), "jump_springs": True},
     # m7-segroute6: a late loadout for the Main Gate fight (st1a arena 15): attack parts 0x502 and 0x505 plus 0x514 in the
     # third slot, the life-gauge item, the damage cut on with all three of its flags, and special weapon slot 13 (shl_0d) at
