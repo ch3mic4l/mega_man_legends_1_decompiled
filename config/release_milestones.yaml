@@ -3994,3 +3994,107 @@ milestones:
       gmode: 3
       msg: 0
     evidence: CPU replay; through the opened key-room door to area 3 (11916).
+- id: seg_street2_card
+  cd_timing: cpu
+  milestone: seg_street2_card
+  start: seg_street1_card
+  frames: 12340
+  evidence: 'docs/pc-playthrough.md, m7-segroute32-r1: sub-city 1''s street 1 route (seg_street1_roofs) continued from card 2 and
+    saved in key room 1 (area 3), forged to street 2''s arrival (st1d entry 1)'
+  press_files:
+  - config/release_inputs/continue_card2.press
+  - file: config/pc_play_seg_subcity_roofs1.press
+    skip: 6
+  card:
+    generate: true
+    at: 12240
+    files: 1
+    stage: 29
+    entry: 1
+    pos: 512,-1,8960,0
+  checks:
+  - pass: 11010
+    facts:
+      stage: 29
+      area: 0
+      x: -320
+      z: 2626
+      hp: 69
+    evidence: CPU replay from card 2; the street-1 route's last record down (11004), as seg_street1_roofs.
+- id: seg_street2
+  cd_timing: cpu
+  milestone: seg_street2
+  start: seg_street2_card
+  frames: 7650
+  evidence: docs/pc-playthrough.md, m7-segroute32-r1 sub-city 1's street 2 cleared by inputs (its 0x57/0x67 records), the
+    key-room door open (flags 0x67/0x617 by probe) and area 4 reached through it
+  press_file: config/pc_play_seg_subcity_street2.press
+  input_sha256: f43a7373a61f85686722f3bfe974720bfe94e1a9b9896b5cbf2c1c78a85dbecf
+  checks:
+  - pass: 6000
+    facts:
+      stage: 29
+      area: 1
+      x: -328
+      z: 637
+      hp: 76
+    evidence: CPU replay; first records down (5598, 5706, 5784).
+  - pass: 6600
+    facts:
+      stage: 29
+      area: 1
+      x: 122
+      z: -2542
+      hp: 52
+    evidence: CPU replay; five records down (6456, 6534).
+  - pass: 6780
+    facts:
+      stage: 29
+      area: 1
+      x: 846
+      y: -40
+      z: -4720
+      hp: 52
+    evidence: CPU replay; the last record down (6762), both pools empty, flags 0x67/0x617 the same pass (probe).
+  - pass: 7644
+    facts:
+      stage: 29
+      win: 48
+      area: 4
+      x: 0
+      y: -1
+      z: 819
+      yaw: 0
+      hp: 52
+      gmode: 3
+      msg: 0
+    evidence: CPU replay; through the opened key-room door (CIRCLE at (512,-6864) facing yaw 0) to area 4 (7638).
+- id: seg_street3_card
+  cd_timing: cpu
+  milestone: seg_street3_card
+  start: seg_street2_card
+  frames: 7800
+  evidence: 'docs/pc-playthrough.md, m7-segroute32-r1: the street-2 route continued from card 2 and saved in key room 2 (area 4),
+    forged to street 3''s arrival (st1d entry 2); street 3 itself is open'
+  press_files:
+  - config/release_inputs/continue_card2.press
+  - file: config/pc_play_seg_subcity_street2.press
+    skip: 6
+  card:
+    generate: true
+    at: 7700
+    files: 1
+    stage: 29
+    entry: 2
+    pos: 512,-1,5376,0
+  checks:
+  - pass: 7644
+    facts:
+      stage: 29
+      win: 48
+      area: 4
+      x: 0
+      y: -1
+      z: 819
+      hp: 52
+    evidence: CPU replay from card 2; area 4 as seg_street2's end.
