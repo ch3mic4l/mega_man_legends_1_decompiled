@@ -67,6 +67,10 @@ def test_real_yaml_and_all_lane6_routes_agree():
     assert by_id['route-cityhall_raid']['start'] == 'card-attack-boss'
     assert by_id['route-car_heal_yass']['start'] == 'card-attack-boss'   # m7-pcplay18: the same card, the raid's presses first
     assert by_id['route-road_stage10']['start'] == 'card-attack-boss'   # m7-pcplay19: the same card, the car/Yass presses first
+    # m7-pcplay21: the woods boss legs' card, the road route Continued from that card and saved into a copy of it before the route's end
+    road = by_id['card-road-stage10']
+    assert road['start'] == 'card-attack-boss' and road['card']['generate'] and road['press_file'] == 'config/pc_play_road_stage10.press'
+    assert road['card']['at'] < by_id['route-road_stage10']['frames'] and not set(road['card']) - {'generate', 'at', 'files'}
     assert {n for n in represented if isinstance(n, str)} == {
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
@@ -393,6 +397,20 @@ def test_command_is_null_sink_timing_opt_in_and_scratch_card(isolated):
     e['cd_timing'] = 'off'
     cmd = rc.command(e, a, work, {'earlier': root / 'own.mcd'})
     assert cmd[cmd.index('--cd-timing') + 1] == 'off'
+
+
+def test_generated_card_from_an_earlier_card_seeds_the_save(isolated):
+    """m7-pcplay21: a generator entry with a start card Continues from it and saves into a copy (--save-card-from), never --card1"""
+    root, work, e = isolated
+    a = args(root / 'pc_game')
+    e['card'] = {'generate': True, 'at': 5, 'files': 1}
+    cards = {'earlier': root / 'own.mcd', e['id']: root / 'new.mcd'}
+    cmd = rc.command(e, a, work, cards)
+    assert '--save-card-from' not in cmd and '--no-card1' not in cmd and '--card1' not in cmd
+    e['start'] = 'earlier'
+    cmd = rc.command(e, a, work, cards)
+    assert cmd[cmd.index('--save-card') + 1] == 'new.mcd' and cmd[cmd.index('--save-card-from') + 1] == str(root / 'own.mcd')
+    assert '--card1' not in cmd and '--card1-scratch' not in cmd and '--no-card1' not in cmd
 
 
 @pytest.mark.parametrize('mode', [None, True, 0, 'auto', [], {}])

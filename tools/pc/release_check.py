@@ -180,6 +180,9 @@ def command(e, a, work, cards, root=ROOT):
     card = e.get('card', {})
     if card.get('generate'):
         cmd += ['--save-at', f"pass:{card['at']}", '0', '--save-card', cards[e['id']].name]
+        if e.get('start', 'new_game') != 'new_game':
+            # m7-pcplay21: a route that Continues from an earlier milestone's card saves on into a copy of it (pc_game --save-card-from).
+            cmd += ['--save-card-from', str(cards[e['start']])]
         for key in ('stage', 'entry', 'pos', 'car'):
             if key in card:
                 cmd += [f'--save-{key}', str(card[key])]
