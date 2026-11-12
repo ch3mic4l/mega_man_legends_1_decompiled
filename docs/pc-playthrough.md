@@ -3537,3 +3537,139 @@ out in stage 0. One same-card comparison is run per new file; these PC endpoints
 route acceptance. No game C, PC runtime or tool implementation changed.
 Private cards, RAM reads, logs and failed exploratory inputs remain ignored.
 Farm test: lane tip, orchestrator.
+
+### P-S44: Cardon keys 2 and 3; combined finish remains open (m7-segroute44-r1)
+
+Two new input routes earn the remaining keys on PC, in separate branches.
+They use the unchanged P-S42 survey seed: fresh CPU-timed New Game/save
+(pass 8000/end 8100), then the one-file forge to stage 3, entry 2,
+pose `(6144,-1,24576,2136)`, chapter 2, flags `0x2c`/`0x52b`.
+The card SHA-256 is
+`a4dcb6f39e470fe0ff8a998df0ec2920d0ff7522f97ea01f3802c105938cc8d1`.
+Missing license side effects remain; these are survey continuations, not a
+natural chapter-2-to-4 story route. No additional forge or equipment grant
+was used. The segroute42 review fix corrects key 1's manifest evidence to
+`0x52f` and commits its Redux summary.
+
+| Press file / milestone | Full PC endpoint; CPU timing, errors/midpass 0/0 |
+| --- | --- |
+| `pc_play_seg_cardon_key2.press` / `seg_cardon_key2` | 2583 inputs; all 2490 Spring Set inputs unchanged. Pass 35400: stage/area/window 14/1/33, (-5088,-385,-375), yaw 2084, HP 19, game mode 3, mode/message 0, chapter/pending 3/3, rand calls 229314. |
+| `pc_play_seg_cardon_key3.press` / `seg_cardon_key3` | 2641 inputs; all 2256 north-stairs inputs unchanged. Pass 37000: 14/2/33, (-601,-1,-9514), yaw 685, HP 19, game mode 3, mode/message 0, chapter/pending 3/3, rand calls 225624. |
+
+Both release entries assert the exposed endpoint and manager flag `0x609`.
+Separate passive PC reads confirm key 2 inventory `0x52e` with
+`0x52f`/`0x530` clear, and key 3 inventory `0x530` with `0x52e`/`0x52f`
+clear. These are **not all three keys on one run**. Both endpoints have
+`0x60a`/`0x60b`, pickup `0x1e`, contact `0x608` and finish `0x528` clear;
+`0x43` is set. Spring Set/chest flags `0x56c`/`0x5ec`/`0x445` remain set
+on key 2's branch and clear on key 3's branch. Jump Springs ownership
+`0x521` is clear on both. No Jump Springs development is needed for either
+demonstrated key route, so the conditional Roll-development investigation
+is skipped. This does not establish that every combined return route
+works without them.
+
+#### Records, barriers and inputs
+
+Key 2 comes from area 1's manager spawn table `D_8011070C`: key selector
+2 at `(-5108,-401,-319)`. Key handler `func_80108E00` maps selectors
+1/2/3 to `0x52f`/`0x52e`/`0x530`. From the Spring Set platform the route
+jumps east down to the -385 platform near `(-7288,-385,-3857)`, follows
+it south near `(-7109,-1765)`, jumps the corner to `(-6843,-1387)`, then
+moves east toward `(-5123,-1025)` and jumps onto the key platform.
+Ordinary jumps clear these local gaps; message acknowledgement settles
+at the retained endpoint. Private approach attempts that dropped to the
+-1 floor did not prove the upper platform unreachable.
+
+Key 3's area-2 table `D_80110734` instead spawns the 20/35 crate,
+f04=1, at `(-9472,-1153,-8960)`. The route from the north stairs
+uses ordinary jumps via the western supports near x=-8960/-9472 to the
+special E0/17/1 platform at `(-9472,-384,-8960)`, parameter 0x100.
+Its `func_8010AE2C` collapse sets `0x60c`; the crate drops onto the west
+belt at -769. CIRCLE on the crate itself only gives rusted-shut message
+0x1a. The actual belt control is terrain 0x5001, parameter 0x8000:
+message 6, choice 0 calls operation 16 and sets `0x60f` (operation 17
+clears it). The retained route approaches the western panel from
+`(-7713,-769,-8571)`, facing yaw 3004, and chooses 0.
+
+`func_801021D4` applies gravity after `0x60c`; terrain handler
+`func_80050C2C` moves the grounded crate east by 8 units per update while
+`0x60f` is set. Both E0/17/4 contact records must clear its path:
+`(-5640,-960,-8960)` and `(-2056,-576,-8960)`, parameters 1 and 0.
+`Stg_player_contact` requires distance below 900 plus the bearing window;
+`func_8010B468` rotates them and changes barriers 0x61402/0x61302 to
+0x60402/0x60302. Walking east along z approximately -8960 opens both
+by pass 35282 at `(-1950,-1,-8931)`, HP 19.
+
+The continuation moves onto the north side of the east belt near
+`(-600,-1,-9520)`, alternates R2+SQUARE/R2 while waiting, then closes
+on the tossed key. The crate's x>0 branch spawns 60/2a, f03=1, f0c=3;
+`func_80108D30`/`80108E00` toss it northwest before contact sets `0x530`.
+The first retained key message sample is pass 36404; it is dismissed
+before the endpoint. The emitter 60/1b at `(134,-74,-8964)` and nearby
+moving actors make waiting beside the southern panel hazardous: private
+south-side trials lost HP or died, while the retained north-side route
+keeps HP 19. No particular damage source is inferred from those losses.
+
+#### Exact remaining gate and lane6 handoff
+
+A private continuation from key 1 successfully takes its adjacent upper
+door: area 0 at `(-6888,-1153,2175)`, CIRCLE toward the door
+`(-6912,-1152,1792)`, returns to area 1, ending pass 36623 at
+`(-6912,-1153,1120)`, yaw 0, HP 19. The attempted eastward crossing toward
+key 2 stalls at x=-6689, y=-1153, z approximately 1120. Jumping does not
+clear that tested wall; the northern detour drops to y=-1 and does not
+regain key 2's y=-385 platform. That combined route remains unresolved,
+not proved impossible. The private probe is not a retained release route.
+
+The finish prerequisite is consequently missing: no run here has all
+`0x52e`/`0x52f`/`0x530`, and `0x60b` remains clear. The area-0 E0/17/0
+record is at `(-3179,-1280,2816)`; its marker handler
+`func_8010B9D0` first waits for contact `0x608`, then requires `0x60b`
+and choice byte 0 before shrinking f2c to zero and setting pickup `0x1e`.
+`Stg_obj_init_child` separately creates a child at `(1278,-598,2816)`;
+that child's position must not be substituted for the parent's spawn position.
+The manager `func_8010C6B4` reconstructs `0x609`/`0x60a`/`0x60b` from
+one/two/three inventory flags after area loads.
+
+With `0x1e`, `func_80100370` state 3 starts scene `0x19`.
+`func_80100870` state 2, when `D_80098A72==0`, sets `0x528` and calls
+`func_8001D974`, which increments Game_work+0x53 (pending chapter).
+This sequence and pending chapter 4 were not reached. No earned chapter-4
+card exists from this task; lane6's `seg_lake_connected_card` remains a
+forged chapter-4 survey seed and must not be relabeled input-earned.
+No further flag/position/equipment forge is offered as a route solution.
+
+#### Reproduction and comparison bounds
+
+Normalized SHA-256 (`pressscript.format_script`, min_hold=4):
+
+| Leg | SHA-256 |
+| --- | --- |
+| key 2 | `4877b57060b5c8ae5ea163e6e00e10c87798a6b782a8308a32b45ec938f67bde` |
+| key 3 | `1b2248fb3aed9cd5b8814a1b8a756268291a5dd16d2453dd44fb4c67aa3e8b68` |
+
+Replay each complete file with its declared end pass (35400 or 37000):
+
+```sh
+.venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_cardon_key3.press \
+  --backend pc --card1 build/pc/segroute27/forest.mcd --cd-timing cpu \
+  --end-pass 37000 --from-pass 4500 --step 6 --timeout 900 \
+  --out build/pc/segroute44/replay-key3
+```
+
+Private cards, passive reads, logs and failed inputs remain under ignored
+`build/pc/segroute44/`. No game C, PC runtime or tool implementation changed;
+no isolated PC stop or wrong game behavior was found. The release manifest
+now has 187 entries, adding only these two key checkpoints. Farm test:
+lane tip, orchestrator.
+
+The single same-card CPU-timed Redux comparison for each new file first
+differs at sampled pass **6720**, same through 6714: PC z=-1441 versus
+Redux z=-1409. Sampling starts at 4500 with step 6 and does not establish
+the first differing intervening pass. Key 2's comparison times out at
+900 seconds after pausing at frame 54001, PC 0x80025b04, RA 0x800258d4;
+its last sample is pass 25782, stage 0/window 19,
+`(4575,-1,-4986)`, yaw 3652, HP 80, chapter/pending 0/0.
+Key 3 likewise diverges in the inherited prefix, before its new leg.
+These PC endpoints are not PS1 route acceptance; no extra Redux run is
+used to investigate the independently assigned timing divergence.
