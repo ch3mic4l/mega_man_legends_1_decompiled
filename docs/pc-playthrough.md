@@ -845,8 +845,10 @@ x800..x900, f1/f2, t1/t2).
    kind-0, flags-6, f0F-0 effect carries 0x20000000 (0x31000000). Nothing else sets the bit: not a bomb landing, not a bomb
    thrown back, not the boss's own attacks (0x04000000 / 0x04080000 are not in the mask), not a lock-on.
 4. At the end of handler 3, f0F bit 4 sends the boss to handler 5 (f440 0x400: life -255, byte 0xB of its parameter entry);
-   otherwise to 6 and the cycle repeats. Seven deliveries empty the life of 1536. A path with no aim does not exist: the mines
-   stay on the ground and the carrier stands at y -740 on the hull.
+   otherwise to 6 and the cycle repeats. Seven deliveries empty the life of 1536. No aim-free path was found in the approaches
+   tried (mines from the ground, buster shots at the stances below); the code proves only that a delivery needs a hit of class
+   0x38000000 on a bomb-carrying Servbot. Whether a mine's explosion volume (`func_800441CC`, radius `f38.w / 2`) can ever
+   reach the carrier at y -740 was not measured, and homing or lobbing special weapons are untried: both stay open.
 
 **Why the buster misses** (measured):
 - The buster here (`bi` 7.2.2.1): range `func_80037634(pl, 1)` = 26 frames at 100 units a frame (reach 2600), so reach is not it.
