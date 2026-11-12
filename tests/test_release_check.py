@@ -75,6 +75,8 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
         'seg_ch8_card', 'seg_ch8_terminal', 'seg_street1_card', 'seg_street1_big', 'seg_street1_roofs',
         'seg_street2_card', 'seg_street2', 'seg_street3_card',
+        'seg_cardon_healthy_entry', 'seg_cardon_console_intro', 'seg_cardon_area1_entry',
+        'seg_cardon_springs_owned_card', 'seg_cardon_springs_active_card',
         'seg_lake_pickup1_card', 'seg_lake_pickup1',
         'seg_lake_pickup2_card', 'seg_lake_pickup2',
         'seg_lake_pickup3_card', 'seg_lake_pickup3',

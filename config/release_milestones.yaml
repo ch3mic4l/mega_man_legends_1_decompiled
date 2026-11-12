@@ -4446,3 +4446,132 @@ milestones:
       z: 819
       hp: 52
     evidence: CPU replay from card 2; area 4 as seg_street2's end.
+- id: seg_cardon_springs_owned_card
+  milestone: seg_cardon_springs_owned_card
+  start: new_game
+  cd_timing: cpu
+  frames: 8100
+  evidence: docs/pc-playthrough.md P-S34; ownership-only Jump Springs diagnostic; not earned
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 3
+    entry: 2
+    pos: 6144,-1,24576,2136
+    chapter: 2
+    set_flags: [44, 1323, 1313]
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: New Game before the disclosed survey forge
+- id: seg_cardon_springs_active_card
+  milestone: seg_cardon_springs_active_card
+  start: new_game
+  cd_timing: cpu
+  frames: 8100
+  evidence: docs/pc-playthrough.md P-S34; active Jump Springs diagnostic; not earned
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 3
+    entry: 2
+    pos: 6144,-1,24576,2136
+    chapter: 2
+    set_flags: [44, 1323]
+    equipment: jump-springs
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: New Game before the disclosed survey forge
+- id: seg_cardon_healthy_entry
+  milestone: seg_cardon_healthy_entry
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 26976
+  evidence: docs/pc-playthrough.md P-S34; HP 11 input-only continuation; key 1 remains
+    open
+  press_file: config/pc_play_seg_cardon_healthy_entry.press
+  input_sha256: c04654edaa99b9e4da2394aea63800b005d0dc7311ca86058b8f7c28240019c6
+  checks:
+  - pass: 26976
+    facts:
+      stage: 14
+      area: 0
+      win: 33
+      x: -3179
+      y: -418
+      z: 2816
+      yaw: 2048
+      hp: 11
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+    evidence: Full PC replay endpoint; scene flags read separately, not asserted
+- id: seg_cardon_console_intro
+  milestone: seg_cardon_console_intro
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 28560
+  evidence: docs/pc-playthrough.md P-S34; HP 11 input-only continuation; key 1 remains
+    open
+  press_file: config/pc_play_seg_cardon_console_intro.press
+  input_sha256: f8b42d8be87ad8aefb7f92e5435139603838c5124fb0b9f74bf340bd3ddd66bf
+  checks:
+  - pass: 28560
+    facts:
+      stage: 14
+      area: 0
+      win: 33
+      x: 687
+      y: -481
+      z: 2816
+      yaw: 3088
+      hp: 11
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+    evidence: Full PC replay endpoint; scene flags read separately, not asserted
+- id: seg_cardon_area1_entry
+  milestone: seg_cardon_area1_entry
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 29178
+  evidence: docs/pc-playthrough.md P-S34; HP 11 input-only continuation; key 1 remains
+    open
+  press_file: config/pc_play_seg_cardon_area1_entry.press
+  input_sha256: c7e52648f7e5dbfdddec024d7589a8397e86fe5169ff934da544ffd11eaf67d8
+  checks:
+  - pass: 29178
+    facts:
+      stage: 14
+      area: 1
+      win: 33
+      x: -768
+      y: -385
+      z: 1120
+      yaw: 0
+      hp: 11
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+    evidence: Full PC replay endpoint; scene flags read separately, not asserted
