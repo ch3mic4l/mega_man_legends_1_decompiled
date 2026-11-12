@@ -73,7 +73,9 @@ NATIVE_ONLY(PcAudioStats);
 /* Opens the device when want_device is set (SDL's audio subsystem; SDL_HINT_AUDIO_DRIVER picks the driver) and takes ownership of
  * wav (NULL = no WAV). target_frames is the device side's trough target (0 = PC_AUDIO_TARGET_FRAMES; else at least 882, at most
  * 7,938: --audio-latency's range). A device that cannot open is reported in warn (when warn_size > 0) and the output runs on
- * without it. Returns NULL, owning nothing, when it has neither a device nor a WAV (no sink to install). */
+ * without it; with no WAV either, that is the null output (pc_audio_open_null's state), so the sequencer still ticks once it is
+ * installed (P19: SsIsEos turns, GAME OVER ends). Returns NULL, owning nothing, when neither a device nor a WAV was asked for
+ * (no sink to install), or when out of memory. */
 PcAudioOut *pc_audio_open(int want_device, u32 target_frames, PcWavOut *wav, char *warn, size_t warn_size);
 
 /* The null output (pc_game --no-audio; docs/pc-port.md, "Sound output (D9 S7)"): neither a device nor a WAV. Installed like any
