@@ -4243,3 +4243,77 @@ milestones:
       gmode: 3
       msg: 0
     evidence: CPU replay; stage 8 loaded, the player in control at the arrival.
+- id: seg_stage8_card
+  cd_timing: cpu
+  milestone: seg_stage8_card
+  start: seg_street3_card
+  frames: 12400
+  evidence: 'docs/pc-playthrough.md, m7-segroute41-r1: the seg_street3_out chain continued from card 2 and saved at its real stage-8
+    arrival (stage 8, area 0, (6784, -1, 768), yaw 3072); a tool save, whose Continue refills life (31 -> 96)'
+  press_files:
+  - config/release_inputs/continue_card2.press
+  - file: config/pc_play_seg_subcity_street3.press
+    skip: 6
+  - config/pc_play_seg_subcity_key3room.press
+  - config/pc_play_seg_subcity_street3_out.press
+  card:
+    generate: true
+    at: 12296
+    files: 1
+    stage: 8
+    entry: 0
+    pos: 6784,-1,768,3072
+  checks:
+  - pass: 12290
+    facts:
+      stage: 8
+      area: 0
+      x: 6784
+      z: 768
+      hp: 31
+      gmode: 3
+    evidence: CPU replay from card 2; seg_street3_out's end, the player in control at stage 8's arrival before the save.
+- id: seg_stage8_ruins
+  cd_timing: cpu
+  milestone: seg_stage8_ruins
+  start: seg_stage8_card
+  frames: 10100
+  evidence: docs/pc-playthrough.md, m7-segroute41-r1 chapter 10 from stage 8 by inputs to Downtown, the ruins (st09 areas 2, 0, 1)
+    and area 1's west room past local doors 6 and 7; area 1's Main Gate door is not reached
+  press_file: config/pc_play_seg_stage8_ruins.press
+  input_sha256: 6fe02c991573755cb6538b769d4722e645bf3c25bd2ad0babad92dd943eba288
+  checks:
+  - pass: 5336
+    facts:
+      stage: 5
+      area: 0
+      x: -6144
+      z: 3584
+      hp: 96
+    evidence: CPU replay; Uptown's door 0 to Downtown (life 96 after the card's load).
+  - pass: 7820
+    facts:
+      stage: 9
+      area: 2
+      x: 6016
+      z: 5888
+    evidence: CPU replay; Downtown's door 8 to the ruins' area 2.
+  - pass: 9248
+    facts:
+      stage: 9
+      area: 1
+      x: -768
+      z: 7104
+      hp: 76
+    evidence: CPU replay; area 0's door 1 (0x8003) to area 1.
+  - pass: 10088
+    facts:
+      stage: 9
+      area: 1
+      x: -4552
+      y: -1153
+      z: 6422
+      hp: 76
+      gmode: 3
+      msg: 0
+    evidence: CPU replay; area 1's west local doors 6 and 7 opened (CIRCLE), the player in the west room at the file's end.
