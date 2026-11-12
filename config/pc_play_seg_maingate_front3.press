@@ -2,8 +2,8 @@
 # Start: build/pc/segroute15/a3-keys.mcd: a game_run save at area 3's arrival point (stage 26, entry/area 3, (-2304,-193,-21248,2048))
 # with story_card.py --chapter 8 --equipment maingate --set-flag 0x56 --set-flag 0x537 --set-flag 0x538 --set-flag 0x539. FORGED:
 # full life (front2 ends here with HP 22) and the three sub-gate keys (0x537..0x539; how they are won is open, A7). Recipe and SHA-256:
-# docs/pc-playthrough.md, Segments, m7-segroute15-r1. Made live (doorroute.Walker on pc_game --cd-timing cpu --jev-foe-kind 0x57
-# --jev-foe-kind 0x3D), then each pass moment rewritten as its cd:N+K moment.
+# docs/pc-playthrough.md, Segments, m7-segroute15-r1. Made live (doorroute.Walker on pc_game --cd-timing cpu, the foe from the
+# pool by kinds 0x57 and 0x3D, as master's --jev-foe-sel does), then each pass moment rewritten as its cd:N+K moment.
 # Area 3: the two kind-0x43 turrets of row 2 die to beam bursts (TRIANGLE held) from (-1400,-22272); door 0x8003 to area 1.
 # Area 1: the three key shutters open with CIRCLE + Yes (flags 0x5A, 0x5B, 0x5C); the box south of them starts a scene that moves the
 # player to (0,2048); the kind-0x57 guard (life 2560) dies to the beam at point blank; one kind-0x3D foe dies to the buster; door 0x8002.
