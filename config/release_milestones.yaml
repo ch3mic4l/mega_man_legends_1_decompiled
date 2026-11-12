@@ -4070,5 +4070,5 @@ milestones:
       msg: 1
       chapter: 3
       pending_chapter: 3
-    evidence: PC full prefix replay; passive pool/flag read confirms three guards
-      remain and completion clear
+    evidence: PC full prefix replay; guard count/flags from a separate passive read
+      (docs P-S30.1), not asserted
