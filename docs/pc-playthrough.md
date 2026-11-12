@@ -755,3 +755,20 @@ inputs and is not a same-press comparison. Eight additional boss policies from t
 existing boss-entry card all died; the best left boss HP 2000/2048. These unsuccessful
 scripts/logs remain ignored (`allkeys*`, `boat*`, `boss-*`); no completion, boss kill,
 unlock or return is claimed, and no failed route is registered as a milestone.
+
+To repeat a pickup comparison, use the fresh card printed by `make release-check`,
+substituting its run token. For pickup 1:
+
+```sh
+O=build/pc/play/segroute8-repro
+CARD=build/pc/cards/release-run-EXAMPLE-seg_lake_pickup1_card.mcd
+.venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_lake_pickup1.press \
+  --backend pc --cd-timing cpu --card1 "$CARD" --from-pass 5100 --step 1 \
+  --end-pass 5600 --timeout 300 --out "$O/pc"
+.venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_lake_pickup1.press \
+  --backend redux --redux /home/chris/MML1/bin/pcsx-redux/pcsx-redux --card1 "$CARD" \
+  --compare "$O/pc/probe.log" --end-pass 5600 --timeout 900 --out "$O/redux"
+```
+
+Use the corresponding `pickup2`/`pickup3` press and card for the other two starts.
+The tool-test manifest expectation includes all six pickup entries.
