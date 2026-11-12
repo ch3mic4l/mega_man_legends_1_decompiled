@@ -785,7 +785,10 @@ int main(int argc, char **argv) {
                         return usage("--jev-foe-sel is not a list of selectors 0..255 (comma-separated, decimal or 0x hex)");
                     }
                     jev.foe_sel[v >> 5] |= 1u << (v & 31);
-                    t = end + 1;
+                    t = end;
+                    if (*t == ',') {
+                        t++;
+                    }
                 } while (*end == ',');
                 jev.foe_records = 1;
             } else if (strcmp(name, "synth") == 0 && i + 1 < argc) {
