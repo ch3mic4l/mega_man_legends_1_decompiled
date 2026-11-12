@@ -1212,6 +1212,65 @@ milestones:
       - 9766
     evidence: 'the road (stage 17) after Yass door 1 (58434), hp 59; m7-pcplay18 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
     pass: 58800
+- id: route-road_stage10
+  milestone: 36
+  start: card-attack-boss
+  frames: 62300
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; the road at chapter 1 to stage 10, its west side and the scene that starts its boss (config/pc_play_road_stage10.press header, m7-pcplay19)'
+  press_file: config/pc_play_road_stage10.press
+  checks:
+  - facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 49
+      msg: 0
+      x:
+      - -2324
+      - -2292
+      y:
+      - -1553
+      - -1521
+      z:
+      - 9269
+      - 9301
+    evidence: 'stage 10 (st0a) west of x -0x900 (func_80114268 state 1), on the north path, hp 49; m7-pcplay19 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 60492
+  - facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 49
+      msg: 1
+      x:
+      - -3344
+      - -3312
+      y:
+      - -17
+      - 15
+      z:
+      - 6640
+      - 6672
+    evidence: 'the scene after the west crossing: a message, the player moved to (-3328, -1, 6656); m7-pcplay19 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 61952
+  - facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 49
+      msg: 0
+      x:
+      - -3344
+      - -3312
+      y:
+      - -17
+      - 15
+      z:
+      - 6640
+      - 6672
+    evidence: 'the message closed, the boss (HUD life 1536) at (-5376, 6656); m7-pcplay19 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 62300
 - id: long-play
   milestone: 12
   start: new_game
