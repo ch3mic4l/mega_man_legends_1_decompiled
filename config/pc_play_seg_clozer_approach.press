@@ -1,0 +1,87 @@
+# m7-segroute2-r1: Clozer Woods western approach; partial route, no key or boss.
+# Start: build/pc/segroute2/clozer.mcd, fresh game_run save forged to stage 10,
+# area/entry 0, (2783,-1537,6362,0), then story_card.py --chapter 6 only.
+# Recipe and card SHA-256: docs/pc-playthrough.md, Segments / Clozer Woods.
+# No A7 completion/interaction flags or saved player selectors are forged.
+# Made: doorroute.Walker on PC (cpu CD timing), hand waypoint detours around
+# the central wall, then a held westward jump. Redux replays the same card.
+# End at pass 5790: stage 10 (st0a), area 0, (-5903,-1,6384), yaw 0, HP 80.
+# Stops at the west entrance cliff; no st13 transfer, no flag 0x44 acquisition.
+# Replay --end-pass 5790; the last press ends at pass 5784.
+cd:9+400 START,6
+cd:9+700 DOWN,6
+cd:9+800 CROSS,6
+cd:9+1100 CROSS,6
+cd:9+1300 CROSS,6
+cd:9+1500 CROSS,6
+pass:5300 RIGHT+DOWN,6
+pass:5306 DOWN,6
+pass:5312 RIGHT+DOWN,6
+pass:5318 RIGHT+DOWN,6
+pass:5324 DOWN,6
+pass:5330 RIGHT+DOWN,6
+pass:5336 RIGHT+DOWN,6
+pass:5342 DOWN,6
+pass:5348 RIGHT+DOWN,6
+pass:5354 RIGHT+DOWN,6
+pass:5360 DOWN,6
+pass:5366 RIGHT+DOWN,6
+pass:5372 RIGHT+DOWN,6
+pass:5378 DOWN,6
+pass:5384 RIGHT+DOWN,6
+pass:5390 RIGHT+DOWN,6
+pass:5402 RIGHT,6
+pass:5408 RIGHT,6
+pass:5414 RIGHT,6
+pass:5420 RIGHT,6
+pass:5426 RIGHT,6
+pass:5432 RIGHT,6
+pass:5438 RIGHT,6
+pass:5444 RIGHT,6
+pass:5450 RIGHT,6
+pass:5456 RIGHT,6
+pass:5462 RIGHT,6
+pass:5468 RIGHT,6
+pass:5474 RIGHT,6
+pass:5480 RIGHT,6
+pass:5486 RIGHT,6
+pass:5492 RIGHT,6
+pass:5498 RIGHT,6
+pass:5504 RIGHT,6
+pass:5510 RIGHT,6
+pass:5516 RIGHT,6
+pass:5522 RIGHT,6
+pass:5528 RIGHT,6
+pass:5534 RIGHT,6
+pass:5540 RIGHT,6
+pass:5546 RIGHT,6
+pass:5552 UP+RIGHT,6
+pass:5558 DOWN,6
+pass:5570 UP,6
+pass:5576 UP,6
+pass:5582 UP,6
+pass:5588 UP,6
+pass:5594 UP,6
+pass:5600 UP,6
+pass:5606 UP,6
+pass:5612 UP,6
+pass:5618 UP,6
+pass:5624 UP,6
+pass:5630 UP,6
+pass:5636 UP,6
+pass:5648 RIGHT,6
+pass:5654 RIGHT,6
+pass:5660 RIGHT,6
+pass:5666 RIGHT,6
+pass:5672 RIGHT,6
+pass:5678 RIGHT,6
+pass:5684 RIGHT,6
+pass:5690 UP+RIGHT,6
+pass:5696 RIGHT,6
+pass:5702 RIGHT,6
+pass:5708 UP+RIGHT,6
+pass:5714 RIGHT,6
+pass:5720 RIGHT,6
+pass:5732 RIGHT,6
+pass:5738 RIGHT,6
+pass:5744 RIGHT+CROSS,40

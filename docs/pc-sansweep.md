@@ -373,7 +373,7 @@ phase C DASH00-02, all sealed correctly (as in m7-pcsave1).
 
 None of these runs stopped or reported. The forged-card artifacts K1 and K2 (stage 6 area 5, stage 18) are not in these card sets.
 
-### O1: the first title after GAME OVER (open, not a sanitizer finding)
+### O1: the first title after GAME OVER (answered by m7-gotitle1: the game's own behaviour, not a sanitizer finding)
 
 After `pc_play_death.press`, the game goes from GAME OVER to the attract demo (pass 3,829) and then to the title (pass 6,453, stage 1
 window 0x14). On this first title:
@@ -384,9 +384,14 @@ window 0x14). On this first title:
 - On the second title, after one more attract cycle, the random presses of seed 5 reached Continue (START, DOWN 101 passes later,
   CROSS 23 after that). That run is the one death → GAME OVER → Continue in this sweep.
 
-Whether the original behaves the same way is not known: no Redux run was made. The proposed check (size S) runs `pc_play_death.press`
-on Redux with START at pass 7,000 and compares the title's response. `pc_play_death.press` stands still and dies, so it needs no
-closed-loop walk.
+**Answer (m7-gotitle1, 2026-11-11): Redux does the same; the "first title" is the opening intro.** The title object (`D_80098AA8`,
+kind byte +0, step +1) was traced on both sides after the same death from the same card. After GAME OVER the attract demo runs, then
+the title task starts by itself and shows "PRESS START BUTTON" (kind 2) for 900 passes (PC 5,522 to 6,422), with `Game_stage` still 7
+then 0. Then it times out to the opening intro ("In a world covered by endless...", stage 1 window 0x14), which is what the sweep called
+the title at 6,453. START on the intro skips it back to the title task, which shows "PRESS START" again; a second START opens the
+menu. CROSS does nothing on the intro (PC, one run); on the title it opens the menu like START (pad mask 0x4008), and a second CROSS
+picks New Game, the first entry: that is the sweep's "CROSS starts a New Game". The boot does the same (the intro at pass 143; the boot recipes' first START skips it). Details, figures and the press recipe
+that reaches Continue after GAME OVER: `docs/pc-playthrough.md`, "Continue after GAME OVER".
 
 ### How to reproduce
 

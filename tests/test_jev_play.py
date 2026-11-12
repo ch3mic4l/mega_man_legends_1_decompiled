@@ -458,6 +458,21 @@ def test_script_rejects_bad_lines(line):
         ps.parse_script(line)
 
 
+def test_script_min_hold_for_pc_only_scripts(tmp_path):
+    # m7-pcplay8: a pc_game-only script (a hand-placed 3-pass hold) loads with min_hold 1; the Redux default still refuses it
+    assert ps.parse_script("pass:5 UP,3", min_hold=1) == [{"spec": "pass:5", "button": "UP", "hold": 3}]
+    assert ps.format_script(ps.parse_script("pass:5 UP,3", min_hold=1), min_hold=1) == "pass:5 UP,3\n"
+    with pytest.raises(ps.ScriptError, match="out of range"):
+        ps.format_script([{"spec": "pass:5", "button": "UP", "hold": 3}])
+    with pytest.raises(ps.ScriptError, match="1..1000000"):
+        ps.parse_script("pass:5 UP,0", min_hold=1)
+    f = tmp_path / "pre.press"
+    f.write_text("pass:5 UP,3\n")
+    assert jev_play.load_script_file(f, min_hold=1)[0]["hold"] == 3
+    with pytest.raises(jev_play.SetupError, match="four frames"):
+        jev_play.load_script_file(f)
+
+
 def test_script_to_other_spellings():
     p = ps.parse_script("pass:10 UP+CROSS,7\ncd:9+400 START")
     assert ps.script_to_pc_args(p) == ["--press", "pass:10", "UP+CROSS,7", "--press", "cd:9+400", "START,6"]
@@ -3693,6 +3708,68 @@ def test_run_pc_hands_the_preamble_to_the_program_as_a_press_file(monkeypatch, t
     shutil.rmtree(jev_pcrun.ROOT / "build/pc/jev/test-pcrun-pre", ignore_errors=True)
 
 
+def test_card1_is_the_same_card_image_on_both_backends_and_a_headless_pc_run_gets_the_null_sound_sink(monkeypatch, tmp_path):
+    """m7-gotitle1: `--card1 MCD` gives both backends the same card 1 (pc_game reads it with --card1-scratch and never writes it; Redux gets
+    a copy in its scratch directory), and a headless PC run passes --no-audio (without a sink main state 9, GAME OVER, never ends: P2)."""
+    monkeypatch.setattr(jev_pcrun.game_run, "disc_args", lambda cue, extra: [])
+    card = tmp_path / "c.mcd"
+    card.write_bytes(bytes(range(256)) * 512)
+    work = tmp_path / "w"
+    work.mkdir()
+    x = jev_pcrun.program_args(work, [], "replay", end_pass=9, from_pass=0, step=6, wait_s=1, card1=card)
+    assert x[x.index("--card1") + 1] == str(card.resolve()) and "--card1-scratch" in x and x.count("--card1") == 1
+    assert "--no-audio" in x
+    d = jev_pcrun.program_args(work, [], "replay", end_pass=9, from_pass=0, step=6, wait_s=1)
+    assert d[d.index("--card1") + 1].endswith("build/pc/cards/jev_play.mcd") and "--no-audio" in d
+    w = jev_pcrun.program_args(work, [], "record", end_pass=0, from_pass=0, step=30, wait_s=1, window=True)
+    assert "--no-audio" not in w                     # the user's window keeps pc_game's own audio
+    # a card that is not a 128 KiB image is refused before anything runs, on both backends
+    bad = tmp_path / "bad.mcd"
+    bad.write_bytes(b"x" * 100)
+    for c, why in ((bad, "100 bytes"), (tmp_path / "absent.mcd", "not a file")):
+        with pytest.raises(jev_run.SetupError, match=why):
+            jev_run.card_image(c)
+        with pytest.raises(jev_pcrun.SetupError, match=why):
+            jev_pcrun.run_pc("replay", [], "build/pc/jev/test-card-pc", program=card, card1=c)
+    # Redux: the copy is card 1 in the scratch directory; the file itself is untouched
+    seen = {}
+
+    def run_group(cmd, cwd, env, timeout, grace=5.0, log=None, **kw):
+        seen["mc1"] = (Path(cwd) / "mc1.mcd").read_bytes()
+        seen["any_window"] = env.get("MML_SMOKE_LIVE_ANY_WINDOW")
+        (Path(cwd) / "mc1.mcd").write_bytes(b"written by the game")
+        Path(env["MML_JEV_LOG"]).write_text("jev mode=replay\nend pass=5 errors=0 midpass=0 reason=end_pass stage=0 win=19 x=1 y=0 z=2 yaw=0 hp=80 gmode=3 mode=0 msg=0\n")
+        Path(env["MML_SMOKE_RESULT"]).write_text("jev-probe ok\n")
+        return FakeRun()
+
+    kw = fake_redux(monkeypatch, tmp_path, run_group)
+    jev_run.run_probe("replay", [], "build/pc/jev/test-card-redux", end_pass=5, card1=card, **kw)
+    assert seen["mc1"] == card.read_bytes() == bytes(range(256)) * 512
+    assert seen["any_window"] == "1"                 # a Redux run may leave the first stage (GAME OVER, the attract, a Continue)
+    with pytest.raises(jev_run.SetupError, match="100 bytes"):
+        jev_run.run_probe("replay", [], "build/pc/jev/test-card-redux", end_pass=5, card1=bad, **kw)
+    import shutil
+    shutil.rmtree(jev_run.ROOT / "build/pc/jev/test-card-redux", ignore_errors=True)
+
+
+def test_card1_reaches_both_runners_from_the_command_line(monkeypatch, tmp_path):
+    seen = []
+    script = tmp_path / "s.txt"
+    script.write_text("pass:4500 UP,6\n")
+
+    def runner(name):
+        def run(mode, presses, out, **kw):
+            seen.append((name, kw.get("card1")))
+            raise jev_run.RunFailed("stop " + name, "")
+        return run
+
+    monkeypatch.setattr(jev_pcrun, "run_pc", runner("pc"))
+    monkeypatch.setattr(jev_run, "run_probe", runner("redux"))
+    for b in ("pc", "redux"):
+        jev_play.main(["replay", str(script), "--end-pass", "9", "--backend", b, "--card1", "x.mcd", "--out", "build/pc/jev/test-card-" + b])
+    assert seen == [("pc", "x.mcd"), ("redux", "x.mcd")]
+
+
 def test_run_pc_without_the_program_is_a_setup_error(tmp_path):
     with pytest.raises(jev_pcrun.SetupError, match="make pc-game"):
         jev_pcrun.run_pc("replay", [], "build/pc/jev/test-pcrun-none", program=tmp_path / "absent")
@@ -3726,7 +3803,7 @@ def test_explicit_card_refuses_missing_or_wrong_size(tmp_path):
     with pytest.raises(jev_run.SetupError, match="--card1"):
         jev_run.input_card(card)
     card.write_bytes(b"short")
-    with pytest.raises(jev_run.SetupError, match="128 KiB"):
+    with pytest.raises(jev_run.SetupError, match="a memory card image has 131072"):
         jev_run.input_card(card)
 
 
@@ -3996,3 +4073,42 @@ def test_the_cross_check_text_tolerance_option_reaches_the_comparison(monkeypatc
     assert jev_play.main(common) == 1 and "first at pass 1 (same to pass 0): txt PC 1000 vs Redux 1003" in capsys.readouterr().out
     assert jev_play.main(common + ["--text-tolerance", "64"]) == 0
     assert "cross-check: SAME except text to pass 1" in capsys.readouterr().out
+
+
+def test_survey_card_replay_uses_private_redux_copy(monkeypatch, tmp_path):
+    card = tmp_path / 'survey.mcd'
+    original = bytes(range(256)) * 512
+    card.write_bytes(original)
+    seen = []
+
+    def run_group(cmd, cwd, env, timeout, grace=5.0, log=None, **kw):
+        private = Path(cwd) / 'mc1.mcd'
+        assert private.read_bytes() == original
+        private.write_bytes(bytes(131072))
+        seen.append(private)
+        Path(log).write_text('')
+        Path(env['MML_JEV_LOG']).write_text('jev mode=replay\nend pass=5 errors=0 midpass=0 reason=end_pass\n')
+        Path(env['MML_SMOKE_RESULT']).write_text('jev-probe ok\n')
+        return FakeRun()
+
+    kw = fake_redux(monkeypatch, tmp_path, run_group)
+    jev_run.run_probe('replay', [], 'build/pc/jev/test-survey-card', end_pass=5, card1=card, **kw)
+    assert card.read_bytes() == original and not seen[0].exists()
+    card.write_bytes(b'invalid')
+    with pytest.raises(jev_run.SetupError, match='a memory card image has 131072'):
+        jev_run.run_probe('replay', [], 'build/pc/jev/test-survey-card', end_pass=5, card1=card, **kw)
+    assert len(seen) == 1
+
+
+def test_pc_survey_card_is_explicit_and_always_scratch(tmp_path, monkeypatch):
+    monkeypatch.setattr(jev_pcrun.game_run, 'disc_args', lambda *a: [])
+    card = tmp_path / 'survey.mcd'
+    card.write_bytes(bytes(131072))
+    options = dict(end_pass=5, from_pass=0, step=1, wait_s=120, card1=card)
+    extra = jev_pcrun.program_args(tmp_path, [], 'replay', **options)
+    assert extra[extra.index('--card1') + 1] == str(card.resolve())
+    assert extra.count('--card1') == 1 and '--card1-scratch' in extra
+    card.write_bytes(b'invalid')
+    # the size check is jev_run.input_card's (via card_image), run by run_pc before program_args: one error text for both backends
+    with pytest.raises(jev_run.SetupError, match='a memory card image has 131072'):
+        jev_run.input_card(card)

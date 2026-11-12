@@ -1,0 +1,81 @@
+# Lake sub-gate key interaction survey, m7-segroute5-r1.
+# Start card: seg_lake_key_card, New Game save stage 20 / entry 4 at
+# (-256,-1,400), yaw 2048, chapter 5, story flags 0x1e,0x1f,0x531..0x533.
+# These are forged prerequisites; natural boat completion and key collection
+# before this interaction are not established. No completion flag 0x27 is forged.
+# End pass 6790: stage 20 / area 4, (-256,-97,321), yaw 48, HP 80,
+# window 39, game mode 3; actual interaction has set flag 0x27.
+# Method: CPU-timed Walker moves to z=321, faces yaw 0 and presses CIRCLE;
+# trigger geometry was read from our PC game's map, never from Redux memory.
+cd:9+400 START,6
+cd:9+700 DOWN,6
+cd:9+800 CROSS,6
+cd:9+1100 CROSS,6
+cd:9+1300 CROSS,6
+cd:9+1500 CROSS,6
+pass:5290 DOWN,4
+pass:5302 L1,4
+pass:5308 L1,4
+pass:5314 L1,4
+pass:5320 L1,4
+pass:5326 L1,4
+pass:5332 L1,4
+pass:5338 L1,4
+pass:5344 L1,4
+pass:5350 L1,4
+pass:5356 L1,4
+pass:5362 L1,4
+pass:5368 L1,4
+pass:5374 L1,4
+pass:5380 L1,4
+pass:5386 L1,4
+pass:5392 L1,4
+pass:5398 L1,4
+pass:5404 L1,4
+pass:5410 L1,4
+pass:5416 L1,4
+pass:5422 L1,4
+pass:5428 L1,4
+pass:5434 L1,4
+pass:5440 L1,4
+pass:5446 L1,4
+pass:5452 L1,4
+pass:5458 L1,4
+pass:5464 L1,4
+pass:5470 L1,4
+pass:5476 L1,4
+pass:5482 L1,4
+pass:5488 L1,4
+pass:5494 L1,4
+pass:5500 L1,4
+pass:5506 L1,4
+pass:5512 L1,4
+pass:5518 L1,4
+pass:5524 L1,4
+pass:5530 L1,4
+pass:5536 L1,4
+pass:5542 L1,4
+pass:5548 L1,4
+pass:5554 L1,4
+pass:5560 L1,4
+pass:5566 L1,4
+pass:5572 L1,4
+pass:5578 L1,4
+pass:5584 L1,4
+pass:5590 L1,4
+pass:5596 L1,4
+pass:5602 CIRCLE,4
+pass:5608 CROSS,4
+pass:5620 CROSS,4
+pass:5632 CROSS,4
+pass:5644 CROSS,4
+pass:5656 CROSS,4
+pass:5668 CROSS,4
+pass:5680 CROSS,4
+pass:5692 CROSS,4
+pass:5704 CROSS,4
+pass:5716 CROSS,4
+pass:5728 CROSS,4
+pass:5740 CROSS,4
+pass:5746 CIRCLE,4
+pass:5752 CIRCLE,4

@@ -309,11 +309,12 @@ pc-ramhash:
 
 # the same-moment frame comparison (docs/pc-port.md, "Same-moment frames"): tools/pc/redux_frame.py (Redux, no input; needs make redux and make disc)
 # writes build/pc/frame/redux.json when absent or older than config/pc_frame_moments.yaml (REDUX=1 forces it), then pc_game --dump-at is run
-# and compared (tools/pc/frame_run.py); a moment the PC does not reach yet is PENDING
+# and compared (tools/pc/frame_run.py); a moment the PC does not reach yet is PENDING. A moment with `card:` runs from a card the PC makes
+# (tools/pc/frame_card.py, cached under build/pc/frame/cards/); `redux_frame.py --current` asks for a new reference when that card changed
 pc-frame:
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/pc_game
-	@if [ -n "$(REDUX)" ] || [ ! -f build/pc/frame/redux.json ] || [ config/pc_frame_moments.yaml -nt build/pc/frame/redux.json ] || [ redux/frame_probe.lua -nt build/pc/frame/redux.json ]; then $(PYTHON) tools/pc/redux_frame.py || exit $$?; fi
+	@if [ -n "$(REDUX)" ] || [ ! -f build/pc/frame/redux.json ] || [ config/pc_frame_moments.yaml -nt build/pc/frame/redux.json ] || [ redux/frame_probe.lua -nt build/pc/frame/redux.json ] || ! $(PYTHON) tools/pc/redux_frame.py --current; then $(PYTHON) tools/pc/redux_frame.py || exit $$?; fi
 	$(PYTHON) tools/pc/frame_run.py
 
 # the runtime programs of pc-test and pc-test-quick (one list, so the quick tier never runs fewer suites than the full run)

@@ -246,7 +246,7 @@ each state has a deadline in frames spent in it. A FAIL names the state whose st
 | state | waits for | pad | deadline (frames) |
 |---|---|---|---|
 | `LOGO` | the stage-window word at `0x80100000` becomes `0x14`: LOGO.EXE's movie is over, `ROCK_NEO.EXE` runs and has loaded the title overlay | none | 4,000 |
-| `TITLE` | `Game_stage == 1` and the window word `0x14` (title screen, "PRESS START") | none | 2,000 |
+| `TITLE` | `Game_stage == 1` and the window word `0x14` (the opening intro, "In a world covered by endless..."; a press skips it to the "PRESS START BUTTON" title, m7-gotitle1) | none | 2,000 |
 | `MENU` | `Game_stage == 0`, window word `0x14` (New Game menu) | START every 120 frames | 1,500 |
 | `STAGE` | window word `0x13` (the first stage overlay) | CROSS every 120 frames | 1,500 |
 | `LIVE` | `--frames` (450) more frames: window word unchanged, the main loop's heartbeat in every window of 60 vsyncs (below), a screenshot that is not (nearly) one colour | none | n/a |
@@ -611,6 +611,12 @@ presses that are down, Redux needs a hold of at least 4) are `frame_probe.lua`'s
 Every subcommand takes `--backend redux|pc` (default `redux`): `pc` runs `build/pc/pc_game` instead of Redux, see "The PC backend" below; `play --backend pc
 --crosscheck redux` replays the script it made on Redux and compares the two logs; `replay SCRIPT --backend redux --compare PC_PROBE.LOG` (or the
 other way round) does the same for a script and a log you have (`--text-tolerance BYTES` on both: the explicit relaxed `txt` comparison). `--end-pass`, `--from-pass` and `--step` of `replay` default to those of the `--compare` log.
+
+`--card1 FILE` on any subcommand starts from an existing 128 KiB card image. The PC backend passes it with
+`--card1-scratch`; Redux receives a private copy in its temporary run directory. Neither saves changes back to the input.
+The same option is forwarded to `--check-replay` and `play --crosscheck redux`. For a separate `replay --compare`, pass the
+same card explicitly on both commands: the probe log does not contain or select a card. This supports the forged-card
+segments in `docs/pc-playthrough.md`; the card remains an ignored local input.
 
 All three run `redux/boot_smoke.lua` with `MML_SMOKE_NO_INPUT=1` and `redux/jev_probe.lua` through `MML_SMOKE_PROBE` (headless,
 `-no-ui -interpreter -softgpu`, `nice`, own process group, timeout; pass `--redux ~/MML1/bin/pcsx-redux/pcsx-redux` from a worktree).

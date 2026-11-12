@@ -1127,8 +1127,11 @@ is in the header) and `src/pc/runtime/wav_out.{h,c}` (the WAV writer, SDL-free).
   DIR must exist under `build/`. Read only (sound, clock and game unchanged); needs a sink (a WAV or the device), else a setup
   error. The comparison: `tools/pc/reverb_area.py` (`docs/sound-d9-reverb.md`, "Work area: native against R3").
 - `--window` opens the SDL3 audio device (default playback device; `SDL_AUDIO_DRIVER` picks the driver) unless `--no-audio`.
-  A device that cannot be opened is one warning line and the run goes on without it. **A headless run never opens a device.**
-- With neither a WAV nor a device no sink is installed and the sound clock does no work (S6's default).
+  A device that cannot be opened is one warning line and the run goes on without it: with no WAV either, on the null output
+  (as `--no-audio`), so the sequencer still ticks and `SsIsEos` turns (P19, m7-pcplay10: before, no sink was installed and
+  GAME OVER waited forever at main state 9 step 4). **A headless run never opens a device.**
+- With neither a WAV nor a device asked for (a headless run without `--no-audio`) no sink is installed and the sound clock does no
+  work (S6's default): the sequencer never ticks, so a death's GAME OVER never ends (P19); automated runs pass `--no-audio`.
 
 **Timeline.** Installed before the first vblank, after `pc_sound_reset()`, so the frames put are exactly floor(t · 49 / 10) of
 the run's ticks (735 a vblank). The output paces nothing: the virtual clock decides how many frames exist, and a put never
@@ -2989,6 +2992,15 @@ compared with Redux's at the same **game moment**: a point named by events both 
 checked against the built EXE: `lbu $v1, 0($s2)` after the `addiu $s1` that ends the set-up) and an entry of `Cd_request_finish` (`PC_HOOK(checkpoint)`; an Exec breakpoint on
 Redux). A moment is `pass:P` (the P-th arrival at the loop top, 1-based, counted from the entry of `main`) or `cd:N+K` (the K-th loop top after the N-th entry of
 `Cd_request_finish`, K >= 1). The frame is read at the loop top, i.e. what the display shows when the pass starts. `config/pc_frame_moments.yaml` lists the moments (name, spec, one line).
+
+**Card moments (m7-cardframe1).** A moment past the first fight is out of reach of a few presses from power-on, so the list may name a card:
+`card: NAME` takes the moment after Continue from card 1, in runs of its own on both sides, from the same card bytes. The `cards:` entry
+NAME is a committed press file played from power-on and a save at one `pass:P` (optionally forged with `stage`/`entry`/`pos`, under the
+`cd_timing` the press file was recorded with); `tools/pc/frame_card.py` makes it with pc_game's own card generator and caches it under
+`build/pc/frame/cards/`, keyed by the program, the press file and the arguments. The making is deterministic: the boss card and the
+area-4 card come out byte for byte as m7-p9pics1 and m7-gpunear1 made them. Redux gets a fresh copy in slot 1 per boot, the PC the file
+as a scratch card; `redux.json` records each card's SHA-256, and a changed card asks for a new reference. The cards are game output and
+never committed (`docs/commands.md`, `make pc-frame`).
 
 *Which anchor.* A pass number is the same game moment only if the passes are in step, and they are not: the PC reaches each `Cd_request_finish` a constant number of passes
 after Redux ("Boot-rung RAM comparison", Timing: the game's CPU time between callbacks is not modelled). Measured at the four shipped moments: the PC's pass is the Redux pass **+2** every time (`cd:7+3` 207 against 205, `cd:7+300` 504 against 502, `cd:7+900` 1,104 against 1,102, `cd:9+300` 3,719 against 3,717), so the offset does not grow. The intro's animation follows the CD event (the story scene starts

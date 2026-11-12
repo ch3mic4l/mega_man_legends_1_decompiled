@@ -1,3 +1,8 @@
+# m7-pcplay9 (2026-11-11): re-recorded under pc_game's default --cd-timing cpu (m7-cdflip1; the earlier presses leave the route at the first
+# fight under it): the waypoint walker with --no-fight on routes/die.json's legs, the wait by the enemies at (2662, -6529) split in three
+# (170, 170 and 2000 passes): under the new timing the hit that leaves hp 0 knocks the player out of reach, and the second wait walks back.
+# GAME OVER (main state 9) at pass 2749, the attract (stage 7) at 4146, the title at 6759.  Replay with pc_game --press-file and no --cd-
+# timing. The description below is the earlier task's; its passes are the earlier timing's (--cd-timing off).
 # m7-pcplay1 (docs/pc-playthrough.md, milestone 13): New Game, the tutorial window, then the player stands still in the first fight
 # and dies (hp 0 near pass 2190). Replay with --audio-wav: without a sound sink main state 9 (GAME OVER) never ends (problem P2).
 # Made by the waypoint walker (--no-fight); the first 6 presses are the user's title/menu presses. Button timings only; no game data.
@@ -56,11 +61,24 @@ pass:1279 CROSS,4
 pass:1291 CROSS,4
 pass:1303 CROSS,4
 pass:1315 CROSS,4
-pass:1327 CROSS,4
-pass:1339 RIGHT,4
-pass:1351 CROSS,4
+pass:1327 RIGHT,4
+pass:1339 CROSS,4
+pass:1351 UP,6
+pass:1357 UP,6
 pass:1363 UP,6
 pass:1369 UP,6
 pass:1375 UP,6
-pass:1381 UP,6
-pass:1387 UP,6
+pass:2401 UP,6
+pass:2407 UP+LEFT,6
+pass:2413 UP,6
+pass:2419 UP+LEFT,6
+pass:2425 UP+LEFT,6
+pass:2431 UP+LEFT,6
+pass:2437 UP+LEFT,6
+pass:2443 UP+LEFT,6
+pass:2449 UP+LEFT,6
+pass:2455 UP+LEFT,6
+pass:2461 UP+LEFT,6
+pass:2467 UP,6
+pass:2473 UP+LEFT,6
+pass:2479 DOWN,6

@@ -536,19 +536,19 @@ def cmd_walk(a):
     route = json.loads(Path(a.route).read_text())
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    pre = jev_play.load_script_file(a.preamble)
+    pre = jev_play.load_script_file(a.preamble, min_hold=1)   # walk drives pc_game only, which takes a 1-pass hold (m7-pcplay8)
     with open(out / "walker.log", "w") as log:
         w = Walker(route, fight=not a.no_fight, log=log)
         res = jev_pcrun.run_pc("live", pre, out, end_pass=a.end_pass, from_pass=a.from_pass, step=a.step, decide=w,
-                               timeout=a.timeout, foe=True)
+                               timeout=a.timeout, foe=True, card1=a.card1)
     end = res.log["end"]
     acts = [(p, b, h) for p, b, h in res.log["acts"] if b != "-"]
     presses = jev_play.presses_from_acts(pre, acts)
     head = [f"doorroute.py walk {a.route} from pass {a.from_pass} (preamble {a.preamble})",
             "end " + " ".join(f"{k}={end.get(k)}" for k in ("pass", "stage", "x", "y", "z", "hp", "gmode", "reason"))]
-    (out / "script.txt").write_text(pressscript.format_script(presses, head))
+    (out / "script.txt").write_text(pressscript.format_script(presses, head, min_hold=1))
     if a.press_out:
-        Path(a.press_out).write_text(pressscript.format_script(presses, a.header + head))
+        Path(a.press_out).write_text(pressscript.format_script(presses, a.header + head, min_hold=1))
     done = w.i >= len(route)
     if w.seen:
         print(f"doorroute: explored {len(w.seen)} cells: {sorted(w.seen)}")
@@ -575,6 +575,7 @@ def main(argv=None):
     p.add_argument("--via", type=parse_xz, nargs="*", default=[])
     w = sub.add_parser("walk")
     w.add_argument("route")
+    w.add_argument("--card1", type=Path, help="start from this card, with writes only in scratch")
     w.add_argument("out")
     w.add_argument("--preamble", required=True)
     w.add_argument("--from-pass", type=int, required=True)
