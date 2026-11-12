@@ -103,9 +103,9 @@ def parse_probe_log(text):
     return out
 
 
-STATE_KEYS = ("stage", "win", "x", "y", "z", "yaw", "hp", "gmode", "mode", "msg", "ask", "sel", "txt", "stun", "lock", "fire", "rand_calls")
+STATE_KEYS = ("stage", "win", "x", "y", "z", "yaw", "hp", "gmode", "mode", "msg", "ask", "sel", "txt", "stun", "lock", "fire", "rand_calls", "chapter", "pending_chapter")
 # Compare newer observer fields only when both logs contain them (Redux and old PC logs omit them).
-OPTIONAL_KEYS = ("rand_calls", "area", "step", "title", "flag1a", "flag0", "flag4",
+OPTIONAL_KEYS = ("chapter", "pending_chapter", "rand_calls", "area", "step", "title", "flag1a", "flag0", "flag4",
                  "flag605", "flag606", "flag608", "flag609", "flag7e1")
 
 

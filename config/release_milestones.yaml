@@ -3909,3 +3909,54 @@ milestones:
       msg: 0
     evidence: PC endpoint; chapter 3/4 and 528 checked separately, not release-runner
       facts
+
+- id: seg_forest_chapter2_card
+  milestone: seg_forest_chapter2_card
+  start: new_game
+  cd_timing: cpu
+  frames: 8100
+  evidence: docs/pc-playthrough.md, segroute27; forged chapter-2 Forest entrance
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 3
+    entry: 2
+    pos: 6144,-1,24576,2136
+    chapter: 2
+    set_flags: [44, 1323]
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: New Game before the disclosed survey forge
+- id: seg_forest_chapter3
+  milestone: seg_forest_chapter3
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 18014
+  evidence: docs/pc-playthrough.md, segroute27; north-end scene 0x1F finish
+  press_file: config/pc_play_seg_forest_chapter3.press
+  input_sha256: 47c97b99d33083a643a36bd56b8dba625a9d15ef4f1f1148bcbedcd3d8d412e8
+  checks:
+  - pass: 18014
+    facts:
+      stage: 3
+      area: 0
+      win: 22
+      x: -2850
+      y: -1
+      z: -21279
+      yaw: 2085
+      hp: 80
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 2
+      pending_chapter: 3
+    evidence: PC scene finish; pending chapter increments before the next stage install

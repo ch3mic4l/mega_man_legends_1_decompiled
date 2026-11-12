@@ -158,6 +158,7 @@ local function state_pairs()
         { "stun", u16(0x800B5318) ~= 0 and 1 or 0 }, { "lock", bit.band(mem[off(0x800B5324)], 0x02) ~= 0 and 1 or 0 },
         { "fire", bit.band(mem[off(0x800B5324)], 0x80) ~= 0 and 1 or 0 },
         { "rand_calls", P.rand_calls },
+        { "chapter", mem[off(0x800C1B62)] }, { "pending_chapter", mem[off(0x800C1B63)] },
     }
 end
 
