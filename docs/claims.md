@@ -750,6 +750,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits | m7-remb6 r1: remh0b review findings 1-3 first, then remstudy B3 twelve assigned FUNCTIONAL rows, BASE `8224d6d92`; no master merge | code done 2026-11-11, awaiting review: remh0b views/address/comments and two exposed D16 stores fixed; five linked MATCHes retained; 0 B3 promotions, 10 unchanged misses, 2 exhausted-search deferrals; docs/hard-m7-remb6.md; farm test: lane tip (orchestrator) |
 | lane4 | m7-soak3 r1: soak2 review fixes, asynchronous press queue and paired long-run stall attribution | observation complete 2026-11-11: 3 h each plus 30 min loaded, all coverage met; release timing FAIL in all four runs, 66 scheduler gaps and 2 unresolved core waits; no proven CD/card fix, medium trace follow-up; farm test: lane tip (orchestrator) |
 | lane3 | m7-segroute26 r1: merge master release-check registrations/tools and bounded Flutter join inputs | done, in review: 164 unique release entries; two failed approaches, P-S19.2 and natural Cardon remain open; no new forge/runtime fix/press; farm test: lane tip (orchestrator) |
+| lane3 | m7-segroute31 r1: segroute30 review notes, connected Cardon battle victory and underground arrival | bounded completion 2026-11-12: two new input legs/milestones, 171 release entries; underground keys, 0x43/0x1e/scene19/0x528 and chapter4 remain open; Redux prefix diverges and battle comparison dies; no runtime fix; farm test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 
