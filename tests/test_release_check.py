@@ -57,6 +57,44 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
+        'seg_lake_pickup1_card', 'seg_lake_pickup1',
+        'seg_lake_pickup2_card', 'seg_lake_pickup2',
+        'seg_lake_pickup3_card', 'seg_lake_pickup3',
+        'seg_lake_allkeys_card', 'seg_lake_allkeys',
+        'seg_lake_bosskill_card', 'seg_lake_bosskill',
+        'seg_lake_boatwin_card', 'seg_lake_boatwin',
+        'seg_lake_return_card', 'seg_lake_return',
+        'seg_lake_connected_card', 'seg_lake_connected',
+        'seg_maingate_card',
+        'seg_maingate_eq_card',
+        'seg_maingate_ch10_card',
+        'seg_maingate_ending_card',
+        'seg_maingate_front_card',
+        'seg_maingate_front2_card',
+        'seg_maingate',
+        'seg_maingate_fight',
+        'seg_maingate_win',
+        'seg_maingate_phase2',
+        'seg_maingate_phase2_win',
+        'seg_maingate_to_ending',
+        'seg_maingate_ending',
+        'seg_maingate_front',
+        'seg_maingate_front2',
+        'seg_clozer_card',
+        'seg_clozer_jump_card',
+        'seg_clozer_approach',
+        'seg_clozer_return_road',
+        'seg_clozer_ruins_entry',
+        'seg_clozer_yass_entry',
+        'seg_clozer_cityhall_entry',
+        'seg_clozer_downtown_entry',
+        'seg_clozer_market_entry',
+        'seg_clozer_forest_entry',
+        'seg_clozer_cardon_front',
+        'seg_clozer_cardon_inner',
+        'seg_clozer_cardon_area1',
+        'seg_clozer_cardon_area2',
+        'seg_clozer_jump_ledge',
     }
     long = next(e for e in doc['milestones'] if e['id'] == 'long-play')
     assert len(long['_presses']) == 80176
@@ -147,6 +185,22 @@ def test_survey_chapter_requires_generator(tmp_path):
         rc.load(manifest(tmp_path, [e]), tmp_path)
 
 
+@pytest.mark.parametrize('preset', ['unknown', None, [], True])
+def test_survey_equipment_rejects_invalid_presets(tmp_path, preset):
+    e = entry()
+    e['card'] = dict(generate=True, at=20, files=1, equipment=preset)
+    e['checks'] = []
+    with pytest.raises(ValueError, match='equipment'):
+        rc.load(manifest(tmp_path, [e]), tmp_path)
+
+
+def test_survey_equipment_requires_generator(tmp_path):
+    e = entry()
+    e['card'] = dict(files=1, equipment='maingate')
+    with pytest.raises(ValueError, match='equipment'):
+        rc.load(manifest(tmp_path, [e]), tmp_path)
+
+
 @pytest.mark.parametrize('flags', [[-1], [2048], [True], ['30'], [30, 30], 30, None])
 @pytest.mark.parametrize('key', ['set_flags', 'clear_flags'])
 def test_survey_flags_reject_invalid_values(tmp_path, flags, key):
@@ -168,9 +222,17 @@ def test_survey_flags_require_generator_and_disjoint_operations(tmp_path):
         rc.load(manifest(tmp_path, [e]), tmp_path)
 
 
-def test_generated_survey_card_is_forged_and_resealed_before_success(isolated):
+@pytest.mark.parametrize('equipment', [None, 'maingate'])
+def test_generated_survey_card_is_forged_and_resealed_before_success(isolated, monkeypatch, equipment):
     root, work, e = isolated
     e['card'] = dict(generate=True, at=20, files=1, chapter=4, set_flags=[30], clear_flags=[49])
+    if equipment:
+        e['card']['equipment'] = equipment
+        exe = root / 'own.exe'
+        exe.write_bytes(b'own executable fixture')
+        monkeypatch.setattr(rc.story_card, 'MAIN_EXE', exe)
+        monkeypatch.setattr(rc.story_card, 'parts_table', lambda data: bytes(256) if data == exe.read_bytes() else None)
+        monkeypatch.setattr(rc.story_card, 'slot_energy', lambda data, slot, level: 1234 if (data == exe.read_bytes() and slot == 13 and level == 3) else 0)
     e['checks'] = []
     path = root / 'build/pc/cards/lake.mcd'
     path.parent.mkdir(parents=True)
@@ -190,6 +252,10 @@ def test_generated_survey_card_is_forged_and_resealed_before_success(isolated):
     image = path.read_bytes()[8192:8192 + rc.savesum_check.IMAGE]
     assert rc.story_card.flag_value(image, 30)
     assert not rc.story_card.flag_value(image, 49)
+    if equipment:
+        assert rc.story_card.flag_value(image, 0x523)
+        assert image[rc.story_card.EQUIPPED:rc.story_card.EQUIPPED + 3] == bytes([3, 6, 21])
+        assert int.from_bytes(image[rc.story_card.SLOTS + 13 * 8 + 6:rc.story_card.SLOTS + 13 * 8 + 8], 'little') == 1234
     assert rc.card_error(path, 1) is None
     # A corrupt generator must not be hidden by resealing a story edit.
     program.write_text(program.read_text().replace(repr(bytes(card)), repr(bytes(131072))))

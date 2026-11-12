@@ -115,6 +115,54 @@ The flag side effects are `func_8001DA8C`'s (the inventory list, flag + 0x80, th
 forged card is idempotent: no second life item and no duplicate part. `tests/test_story_card.py` checks the recipe against
 synthetic tables.
 
+### The `lake` and `lake_boat` recipes (forged, m7-segroute11-r1)
+
+`lake` retains the `maingate` recipe and owns/enables the Jump Booster:
+flag 0x521 and Player_work +0x16B bit 0. `func_8005F608`'s START-screen choice 3
+uses `D_8008DAF4[3]` (1 in the user's own executable) to toggle that bit;
+`func_8003DA34` uses it for the higher jump. The flag grants ownership; the saved
+bit enables it. The other +0x16B bits are preserved. Synthetic fixture 0xA0 becomes
+0xA1, with no story/key changes. The return survey uses this forged enabled state.
+A separate private key-route trial grants only ownership and enables it through
+START / Special Items / Jump Booster / Yes inputs; it is not equivalent to
+starting the pickup route with the higher jump enabled.
+
+`lake_boat` retains the life, armour and special-weapon fields above, and equips
+parts 0x505/0x512/0x514 instead of 0x502/0x505/0x514. The own executable's parts
+table gives buster levels **7/4/2/3**; the recipe does not hard-code those table
+bytes. It trades the old loadout's second attack part for more sustained fire,
+while preserving attack level 7. Flags and part inventory use the normal flag
+side effects (0x585/0x592/0x594 and the three-slot flag); no boat victory, key,
+key count, boss or gate flag is forged. It completes both PC boat encounters,
+retaining 508 HP at the first dock and 240 after the second battle. The same-card
+Redux replay loses the second battle; its comparison is DIFFERENT, reported
+under P-S1.3. This equipment result does not establish a continuous Lake story route.
+
+The `lake_boat_jump` preset (m7-segroute16) adds owned/enabled Jump Springs to
+`lake_boat`, preserving its other fields. It is the earlier boat-start recipe
+for the connected boat-to-keys-to-boss-to-return survey, not an equipment acquisition. The minimal
+`jump-springs` preset adds only flag 0x521 and selector +0x16B bit 0; it preserves
+life, equipped parts and special-weapon fields and needs no executable tables.
+Lane3's Clozer jump milestone uses that minimal recipe.
+
+An earlier real-game route can obtain the Spring Set in Cardon and ask Roll to
+develop Jump Springs ([MMHP](https://mmhp.net/GameHints/MML1.html)). A depleted
+key-route attempt also needs healing: the Junk Shop sells the Energy Canteen
+and refill capacity ([JTL9000's guide](https://gamefaqs.gamespot.com/ps/197896-mega-man-legends/faqs/11072)).
+Neither acquisition is performed by these inputs. The forged rapid loadout is
+stronger than a demonstrated pre-Lake loadout: in particular, the Sun Light
+component for Omni-Unit Omega is gated by opening the Main Gate
+([Estil's guide](https://gamefaqs.gamespot.com/ps/197896-mega-man-legends/faqs/22673)).
+It cannot be described as equipment earned earlier in this Lake route.
+
+Release-check generated cards accept all five named presets above
+only on a generated card. After the successful own-game save, the validated
+forge reads the user's own executable's parts and energy tables and reseals the
+card before its dependent route starts. All four survey source cards used in
+segroute11 are byte-identical to freshly release-generated cards. Tests cover
+unknown/non-string equipment, failed forge isolation, normal-card behavior,
+Jump Booster bit preservation and the alternate parts/flag side effects.
+
 ## Measurement contract
 
 Each target uses the same card on PC and Redux, with scratch/private cards so neither backend changes the input. The walker is `doorroute.Walker` in EXPLORE mode, deterministic seed 20261111, with its normal text handling, jump recovery and combat behavior. It spends no Jev API budget. An adaptive walker on each backend establishes reach; a replay of the same input establishes where the backends differ.

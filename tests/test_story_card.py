@@ -165,6 +165,38 @@ def test_equipment_two_slots_and_cap():
     assert list(im[0x234:0x238]) == [7, 3, 2, 4]
 
 
+def test_lake_equipment_enables_owned_jump_booster_without_story_progress():
+    source = sc.forge(card(), player=((0x16B, 0xA0),))
+    c = sc.forge(source, equipment="lake", table=synthetic_table(), energy=lambda slot, level: 1234)
+    im = image_of(c)
+    assert sc.flag_value(im, 0x521)
+    assert im[sc.PLAYER_BYTES[0x16B]] == 0xA1
+    assert not any(sc.flag_value(im, f) for f in (0x1B, 0x1C, 0x1D, 0x27, 0x41, 0x50, 0x531, 0x532, 0x533))
+    assert list(im[sc.EQUIPPED:sc.EQUIPPED + 3]) == [3, 6, 21]
+    assert sc.sums.check_card(c)[0][1] == []
+
+
+def test_lake_boat_equipment_uses_owned_parts_without_encounter_flags():
+    c = sc.forge(card(), equipment="lake_boat", table=synthetic_table(), energy=lambda slot, level: 1234)
+    im = image_of(c)
+    assert list(im[sc.EQUIPPED:sc.EQUIPPED + 3]) == [6, 19, 21]
+    for f in (0x505, 0x512, 0x514, 0x585, 0x592, 0x594):
+        assert sc.flag_value(im, f)
+    assert not any(sc.flag_value(im, f) for f in (0x502, 0x510, 0x1B, 0x1C, 0x1D, 0x604))
+    assert list(im[sc.BUSTER_LEVELS:sc.BUSTER_LEVELS + 4]) == [7, 4, 3, 6]
+    assert sc.sums.check_card(c)[0][1] == []
+
+
+def test_lake_boat_jump_adds_only_owned_enabled_springs_to_boat_recipe():
+    source = sc.forge(card(), chapter=4, sets=(0x1E,), player=((0x16B, 0xA0),))
+    kw = dict(table=synthetic_table(), energy=lambda slot, level: 1234)
+    boat = sc.forge(source, equipment="lake_boat", **kw)
+    expected = sc.forge(boat, equipment="jump-springs")
+    actual = sc.forge(source, equipment="lake_boat_jump", **kw)
+    assert actual == expected
+    assert sc.forge(actual, equipment="lake_boat_jump", **kw) == actual
+
+
 @pytest.mark.parametrize("kw", [{"equipment": "nope", "table": bytes(256)}, {"equipment": "maingate"},
                                 {"equipment": "maingate", "table": bytes(8)},
                                 {"equipment": "maingate", "table": synthetic_table()}])   # the special weapon needs slot tables
