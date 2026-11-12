@@ -4,7 +4,8 @@
 # --set-flag 0x55 --set-flag 0x2EB --set-flag 0x56 (release entry seg_street1_card; recipe: docs/pc-playthrough.md, Segments,
 # m7-segroute22-r1). The same file on the card saved live at the terminal route's end (seg22-t-s0.mcd) ends the same.
 # Made live (doorroute.Walker KITE: away inside 700, walked to within 1600, turned with L1/R1 to within 60 yaw units, TRIANGLE held:
-# the special weapon of slot 13 hits a 0x57 for 768, three hits a kill), then each pass moment rewritten as its cd:N+K moment.
+# the special weapon of slot 13; each 0x57 dies 12-48 passes after its first sampled loss; single hits not isolated), then each pass moment
+# rewritten as its cd:N+K moment.
 # 0x57 kills at passes 5936, 6422, 6608, 7010 (pool D_8009F108: 4 -> 0 of selector 0x57). End at pass 7600: stage 29 / area 0,
 # (125,-1,-3703), HP 69; replay --end-pass 7600. Left in the pool: the three roof records 0x0E and their 0x02 parts (not hit from the
 # ground; docs, "The streets"), so the key-room door stays shut.
