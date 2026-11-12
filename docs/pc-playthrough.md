@@ -99,14 +99,14 @@ GAME OVER of that death never ends (P19, proposed task).
 | city_northgate | 36538: (-3576, -1, 2977) | 36795: (-3595, -1, 2977) | as area2 / as stage4 |
 | subgate | 42975: stage 9 (17152, -769, 4992) | 43220: the same | as area2 / as stage4 |
 | husband | 47224: (22626, -577, 7563), hp 72 | 47715: the same, hp 30 | as area2 / as stage4 (Redux ends in stage 4) |
-| uptown | 71297: stage 5 (5654, -1, -1408), hp 72 | 72130: the same, hp 30 | over Redux's press limit (about 4,200) |
-| cityhall | 75956: stage 6 (514, -769, 2655), hp 56 | 78325: (468, -769, 2655), hp 14 | over the limit |
-| mayor | 79321: stage 6 area 1 (0, -1, -140), hp 56 | 81690: the same, hp 14 | over the limit |
-| flutter2 | 90857: stage 3 area 2 (6274, -1, 20746), hp 56 | 93220: the same, hp 14 (flags, chapter and locks equal, gdb) | over the limit |
-| sub9west | 94437: stage 9 area 1 (-4270, -1153, 4673) | 96800: the same | over the limit |
-| stage12door | 97957: stage 12 (3086, -1, 5199) | 100320: the same | over the limit |
-| sub9death | GAME OVER 97031, stage 9 again 99050 | GAME OVER 98021, stage 9 again 100145 (card from sub9west at 96794) | over the limit |
-| death | hp 0 near 2190, GAME OVER | hp 0 at 2323, GAME OVER at 2749, the title at 6759 | not run |
+| uptown | 71297: stage 5 (5654, -1, -1408), hp 72 | 72130: the same, hp 30 | off: over Redux's press limit (about 4,200) / cpu, inside mayor's run (m7-pcplay10, 6,051 presses fit the env cap): as husband, txt from 28,300, position from 32,950, stage from 40,700 |
+| cityhall | 75956: stage 6 (514, -769, 2655), hp 56 | 78325: (468, -769, 2655), hp 14 | off: over the limit / cpu: as uptown (mayor's run) |
+| mayor | 79321: stage 6 area 1 (0, -1, -140), hp 56 | 81690: the same, hp 14 | off: over the limit / cpu: as uptown; at 81,700 Redux is still in stage 3 (2917, -1, 21697), hp 80: the later routes are crossed from a card instead (flutter2 to sub9death) |
+| flutter2 | 90857: stage 3 area 2 (6274, -1, 20746), hp 56 | 93220: the same, hp 14 (flags, chapter and locks equal, gdb) | off: over the limit / cpu, card at mayor pass 81660 (pcplay10): 6,700 (the city-hall exit arrival 6 units apart, up to 177 units to 7,825), equal again from the stage 5 load (7,850) to 17,500: the same end |
+| sub9west | 94437: stage 9 area 1 (-4270, -1153, 4673) | 96800: the same | off: over the limit / cpu, the same card (sub9death script): as flutter2, then equal to 20,225 in stage 9 area 1 (the route's end, 96,800, is pass 20,244 there) |
+| stage12door | 97957: stage 12 (3086, -1, 5199) | 100320: the same | off: over the limit / cpu, the same card: as flutter2, then equal to 24,500: the same end, stage 12 (3086, -1, 5199) |
+| sub9death | GAME OVER 97031, stage 9 again 99050 | GAME OVER 98021, stage 9 again 100145 (card from sub9west at 96794) | off: over the limit / cpu, the same card: the room fight differs from 20,250 (17 units; rand calls from 20,925): hp 20 PC, 40 Redux at 25,000; no death from the card (Continue refills life) |
+| death | hp 0 near 2190, GAME OVER | hp 0 at 2323, GAME OVER at 2749, the title at 6759 | cpu, the script itself: hp 0, GAME OVER, the attract and the title equal; rand calls one apart at 4,900-4,975 (4 of 360 samples, the attract) |
 | attack (new) | - | 99390: stage 5 area 1 (1016, -1, 7587), hp 14 | over the limit |
 | attack_card (new) | - | 17000 from its card: (568, -1, 5175), hp 30 | none: all 485 samples (4,900-17,000) equal |
 
@@ -116,6 +116,13 @@ steps come at the same CD reads under both timings. `make release-check` on the 
 pass with `--cd-timing cpu`, 68 with the tool's default (`off`). The 12 that fail under cpu are `config/release_milestones.yaml` facts and frame
 bounds cited at the earlier passes (area 2's checkpoints, the barrier, the pillars, the boss, the death, the support card and its two
 dependants, the north gate's x 3 units out); they need re-citing before the tool's default follows `pc_game`'s.
+
+**m7-pcplay10 update (2026-11-11, lane6).** `config/release_milestones.yaml` is re-cited under `--cd-timing cpu` (each changed
+check's evidence from a dense state log of its route) and cpu is `release_check.py`'s default: `make release-check` passes 83 of 83.
+P19 is resolved: the sequencer ticks only with a sound sink, and a window whose audio device cannot open had none; it now runs on the
+null output (`src/pc/sdl/audio.c`). Redux crossings under cpu: the stage 0 death to the title equal; the mayor route as husband (from
+32,950); flutter2, sub9west and stage12door from a card at the mayor route's end, each the same end place on both. P18 has its spawn
+list; the mission itself is still open.
 
 **m7-gotitle1 update (2026-11-11, swfix).** After GAME OVER the title is the game's own and equal on Redux: the attract demo, then
 the "PRESS START BUTTON" title for 900 passes, then the opening intro. Stage 1 / window 0x14 (milestone 1's "title", and the title
@@ -370,18 +377,37 @@ from a card on both backends ("Continue after GAME OVER" below).
    *Resolved (m7-pcplay9):* candidate (b). The two records are door bytes: `D_8010AABB` is the destination area of st04 area 0 door 1 (the
    north gate) and `D_8011D67B` that of st09 area 2 door 0; with flag 6 set and 0x2C clear both send the player to stage 5 area 1, where the
    attack starts (row 33). The west room and stage 12's door are not the way on.
-18. **P18, open (m7-pcplay9): the uptown attack's mission (size M).** From the card at full life the walker's fight (R2 lock-on and SQUARE,
+18. **P18, open (m7-pcplay9; m7-pcplay10 progress): the uptown attack's mission (size M).** From the card at full life the walker's fight (R2 lock-on and SQUARE,
    one WAIT leg) takes a blue Servbot tank's hits from 80 to 30 by pass 9850, then no enemy is in view and no hit comes to pass 17000, at
    (568, -1, 5175); the mission's end is not reached. The New Game route arrives with hp 14: the re-recorded husband walk takes more hits
    (hp 30 there; 72 under the earlier timing), and nothing on the way restores life. *Proposed task (M):* m7-pcplay10: the mission's robots
    (st05 area 1's spawn list and controller, gdb), legs to each from the card (SHOOT / FIGHT), then a New Game route that keeps more life.
-19. **P19, open (m7-pcplay9): GAME OVER never ends without `--no-audio` (size S).** Main state 9's step 4 waits for START or for
+   *m7-pcplay10 progress:* st05's spawn list for area 1 (`D_8012DFB8[1]`, read by `tools/pc/stage_spawns.py`'s `Overlay` from the
+   matching build) holds, after the player's entry (5240, -1, -1300), ten kind-0xE0 entries: selector 0x0B at (-6272, -320, 3584),
+   (7808, -320, 3072), (5632, -320, -1664); 0x18 at (-4460, -1, 2502), (3874, -1, 7607); 0x19 at (5739, -1, 1495), (-3978, -1, 6739),
+   (-3513, -1, 3562), (-1591, -1, 5883), (3421, -1, 3528). Which selectors are the mission's robots, and the mission's count, are not
+   established yet; `--jev-foe` shows no HUD enemy row during the tank fight (foe=-1 throughout), so the robots are not HUD-tracked
+   enemies. Still open: legs to the 0x19 and 0x18 points from the card, and the mission controller's end condition.
+19. **P19, resolved by m7-pcplay10 (m7-pcplay9): GAME OVER never ends without `--no-audio` (size S).** Main state 9's step 4 waits for START or for
    `func_8001A0A8(0)` to answer 0 (`func_80016798`, `src/main/game_800155A4.c`). For the stage 5 area 1 death (main state 9 at pass 99631),
    a run without `--no-audio` (`game_run.py` without it, and every `jev_pcrun.py` run: the walker, `jev_play.py --backend pc`) stays at step 4
    (cd 362) to the end of the run (12,000 passes), while `--no-audio` steps on at 99964 and reaches the card prompt (`att0.log`, `att1.log`,
    `att4.log`, `att3/`). The runs are equal until then. Row 31's stage 9 death steps on with and without it. *Proposed task (S):* m7-sndgo1:
    why `func_8001A0A8(0)` stays nonzero with the audio path (jingle 0x41, or the attack's music on that channel), with the same death on Redux
    from the attack card as the reference. P2's null sink covers `--no-audio` only.
+   *Resolved by m7-pcplay10 (fixed for the desktop case):* step 4 waits for sequence 0 (the GAME OVER jingle, `seq 0/0 playing 1` at
+   step 3) to end, and only the sound sink's per-vblank `seq_tick` advances the libsnd HLE's sequencer. A headless run without
+   `--no-audio` or `--audio-wav` installs no sink by design (`pc_main.c`), so `SsIsEos(0, 0)` stays 1; the stage 0 death script
+   (`config/pc_play_death.press`) shows it too (headless, no sink: step 4 from pass 2880 to the end; `--no-audio`: step 6 at 3113, the
+   attract at 4145). The same held for a **desktop** user: `--window` whose audio device cannot open (no device, a failing driver) and
+   no WAV left `pc_audio_open` returning NULL, i.e. no sink. Fixed in `src/pc/sdl/audio.c`: that case is now the null output, which
+   renders and ticks like `--no-audio` (selftest `test_device_fallback`). A device that opens and later stops consuming was already
+   safe: the game thread renders and ticks, the full ring only drops frames (the selftest's paused dummy device ticks 60 in 60 vblanks).
+   Tested with `--window` and SDL's dummy video: `SDL_AUDIODRIVER=dummy` (a device that opens) and `nosuchdriver` (one that cannot):
+   before the fix the second stays at step 4, after it both reach GAME OVER step 6 at 3113, the attract at 4145 and the title at 6808.
+   No real hardware device was available to unplug. The remaining no-sink case is the headless default; automated runs pass
+   `--no-audio` (`release_check.py`, and `jev_pcrun.py` since m7-gotitle1). On Redux the same death script is equal through GAME OVER,
+   the attract and the title (row table above); the attack card's fight does not die, so the stage 5 death was not crossed.
 
 ## Continue after GAME OVER (m7-gotitle1)
 
@@ -686,6 +712,22 @@ echo '[{"x":-6848,"z":1984,"r":150},{"x":-7104,"z":1088,"r":150},{"x":-7360,"z":
 # MML_SMOKE_LIVE_ANY_WINDOW=1 (a stage load changes the window word) jev_play.py replay --compare $R/rx/pc-NAME/probe.log FILE
 # P19: config/pc_play_attack.press cut at 99390, then cd:363+400 START, +700 DOWN, +800 CROSS, +1100, +1300, +1500 CROSS with
 # --card1 p9att.mcd: with --no-audio stage 5 area 1 again at 101780 (hp 80); without it main state 9 stays at step 4
+# m7-pcplay10 (R=build/pc/play/p10): the release manifest's passes from dense state logs of the 7 changed routes (pc_game --press-file
+# config/pc_play_NAME.press --no-audio --no-card1 --no-card2 --trace-state --jev-log $R/dense/NAME.jev --jev-from 1 --jev-step 1, default
+# --cd-timing), then make release-check (default cpu now): PASS 83/83.
+# P19 (headless, then --window with SDL_VIDEODRIVER=dummy; --jev-record lets --press-file drive a window run):
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=nosuchdriver build/pc/pc_game --chd disks/us/MEGAMAN_LEGENDS.chd --window --frames 7000 \
+    --no-card1 --no-card2 --press-file config/pc_play_death.press --trace-state --jev-record --jev-log $R/win-fail.jev
+# (SDL_AUDIODRIVER=dummy for a device that opens; headless: drop --window, --jev-record, with and without --no-audio)
+# Redux crossings: the card at the mayor route's end, Continue, then the route's later presses moved by pass (P - 81660 + 5104; one
+# 3-pass hold raised to 4 for the Redux pad); sub9death's six Continue presses at cd:76 (cd:305 - 241 + 12)
+.venv/bin/python tools/pc/game_run.py --press-file config/pc_play_flutter2.press --frames 81670 --save-at pass:81660 0 \
+    --save-card p10fl.mcd --timeout 900 --log $R/rx/genfl.log -- --no-audio
+.venv/bin/python tools/pc/game_run.py --card1 build/pc/cards/p10fl.mcd --card1-scratch --press-file $R/rx/c-NAME.press --frames E \
+    --timeout 1500 --log $R/rx/pc-c-NAME.log --trace-state -- --no-audio --jev-log $R/rx/pc-c-NAME.jev --jev-from 5000 --jev-step 25
+# Redux: row 17's scratch driver (the card into slot 1), MML_SMOKE_LIVE_ANY_WINDOW=1, run_probe("replay", ..., from_pass=5000,
+# end_pass=E, step=25) -> $R/rx/rxc-NAME/; E = 17500 flutter2, 25000 sub9death, 24500 stage12door. New Game: mayor.press on both
+# (PC --jev-step 50 to 81700; Redux run_probe end_pass=81700, step=50 -> $R/rx/rxmayor/); the death script the same way (step 25).
 # 15: the stage sweep, 8 at a time (cards in build/pc/cards/up61sN.mcd; each worker's output in build/pc/play/sweep/ssN.out),
 # one line a stage in sweep/all.txt
 export SSWEEP_OUT=build/pc/play/sweep
