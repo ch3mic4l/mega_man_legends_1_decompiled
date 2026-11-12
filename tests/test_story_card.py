@@ -157,6 +157,25 @@ def test_equipment_preset_models_the_game():
     assert list(image_of(again)[0x20C:0x210]) == [f - 0x4FF for f in parts] + [0]
 
 
+def test_equipment_uptown_has_no_special_weapon():
+    base = bytearray(card())
+    im = bytearray(image_of(base))
+    im[0x1CC:0x1D0] = (80).to_bytes(2, "little") * 2
+    base[8192:8192 + sc.sums.IMAGE] = sc.sums.seal(im)
+    before = image_of(base)
+    c = sc.forge(bytes(base), equipment="uptown", table=synthetic_table())   # no slot tables: no special weapon to fill
+    im = image_of(c)
+    parts = sc.EQUIPMENT["uptown"]["parts"]
+    assert list(im[0x208:0x20C]) == [f - 0x4FF for f in parts] + [0]
+    for f in (*parts, 0x526, 0x523, 0x53A, 0x53B, 0x53C):
+        assert sc.flag_value(im, f), hex(f)
+    assert int.from_bytes(im[0x1CC:0x1CE], "little") == 96 and im[0x1D6] == 3
+    assert not any(sc.flag_value(im, 0x4C0 + s) for s in range(2, 14))
+    assert im[0x22C + 16:0x22C + 8 * 14] == before[0x22C + 16:0x22C + 8 * 14]  # special slot rows 2..13 untouched
+    assert (im[0x1D8], im[0x1DA], im[0x1DE], im[0x1DF]) == (before[0x1D8], before[0x1DA], before[0x1DE], before[0x1DF])
+    assert sc.sums.check_card(c)[0][1] == []
+
+
 def test_equipment_two_slots_and_cap():
     im = bytearray(image_of(card()))
     sc.set_flag(im, 0x510)

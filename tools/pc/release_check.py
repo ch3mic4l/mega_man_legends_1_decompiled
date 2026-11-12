@@ -104,6 +104,8 @@ def load(path=ROOT / CONFIG, root=ROOT):
                     raise ValueError(f'{name}: {key} requires a generated card and distinct flags in 0..2047')
         if set(card.get('set_flags', [])) & set(card.get('clear_flags', [])):
             raise ValueError(f'{name}: a flag cannot be both set and cleared')
+        if 'equipment' in card and (not card.get('generate') or card['equipment'] not in story_card.EQUIPMENT):
+            raise ValueError(f'{name}: equipment requires a generated card and a story_card.py preset')
         if any(type(w) is not int or not 19 <= w <= 49 for w in e.get('windows', [])):
             raise ValueError(f'{name}: invalid overlay window')
         for c in e.get('checks', []):
@@ -233,12 +235,10 @@ def run_one(e, a, work, cards, guard):
         if not why and any(k in card for k in ('chapter', 'set_flags', 'clear_flags', 'equipment')):
             # Forge only this invocation's fresh survey card, before unlocking consumers.
             path = cards[e['id']]
-            exe = story_card.MAIN_EXE.read_bytes() if card.get('equipment') else None
+            table, energy = equipment_tables() if 'equipment' in card else (None, None)
             forged = story_card.forge(path.read_bytes(), chapter=card.get('chapter'),
                                       sets=card.get('set_flags', ()), clears=card.get('clear_flags', ()),
-                                      equipment=card.get('equipment'),
-                                      table=story_card.parts_table(exe) if exe else None,
-                                      energy=(lambda slot, level: story_card.slot_energy(exe, slot, level)) if exe else None)
+                                      equipment=card.get('equipment'), table=table, energy=energy)
             story_card.buildpath.publish_confined(path, forged, 'release survey card', build=ROOT / 'build', error=ValueError)
         if not why and e.get('card'):
             why = card_error(cards[e['id']], e['card']['files'])
@@ -246,6 +246,12 @@ def run_one(e, a, work, cards, guard):
         why = str(exc)
     return {'id': e['id'], 'pass': not why, 'detail': why or 'all facts', 'seconds': round(time.monotonic() - start, 3),
             'cd_timing': e.get('cd_timing', a.cd_timing), 'log': str(log.relative_to(ROOT))}
+
+
+def equipment_tables():
+    """The parts table and the special-weapon energy of the user's own executable (story_card.py --equipment; never stored)."""
+    exe = story_card.MAIN_EXE.read_bytes()
+    return story_card.parts_table(exe), (lambda slot, level: story_card.slot_energy(exe, slot, level))
 
 
 def revision():

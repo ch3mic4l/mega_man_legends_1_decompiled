@@ -37,7 +37,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
     story = {20, 21, 24, 25, 26, 29, 30, 31, 32, 33}
     assert {n for n in represented if type(n) is int} == set(range(1, 17)) | {19} | story
     routes = [e for e in doc['milestones'] if e['id'].startswith('route-')]
-    assert len(routes) == 14 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
+    assert len(routes) == 15 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
     # every route entry checks its own end pass, not only a shared prefix (m7-pcplay12 review fix)
     assert all(any(c['pass'] == e['frames'] for c in e['checks']) for e in routes)
     # Every lane6 press file has a milestone (P21's re-record, m7-pcplay14). Other lanes' files are excluded
@@ -53,6 +53,15 @@ def test_real_yaml_and_all_lane6_routes_agree():
         card = by_id[by_id[f'route-{name}']['start']]
         assert card['start'] == 'new_game' and card['card']['generate'] and card['press_file'] == f'config/pc_play_{source}.press'
         assert card['card']['at'] < by_id[f'route-{source}']['frames']
+    # the one forged route card (m7-pcplay15): the attack card's save plus declared flags and the uptown loadout, nothing kept
+    boss = by_id[by_id['route-attack_boss']['start']]
+    assert boss['start'] == 'new_game' and boss['press_file'] == 'config/pc_play_attack.press'
+    assert boss['card']['at'] == by_id['card-attack']['card']['at'] and boss['card']['equipment'] == 'uptown'
+    assert boss['card']['set_flags'] == [0x386, 0x38E, 0x52D, 0x605, 0x607, 0x608, 0x609, 0x60B, 0x60D, 0x610, 0x611]
+    assert not boss['card'].get('clear_flags') and 'chapter' not in boss['card']
+    # Lane6's story routes (card-*/route-*) forge equipment only for the boss; other lanes' seg_* surveys have their own.
+    assert [e['id'] for e in doc['milestones']
+            if e.get('card', {}).get('equipment') and e['id'].startswith(('card-', 'route-'))] == ['card-attack-boss']
     assert {n for n in represented if isinstance(n, str)} == {
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
@@ -220,6 +229,40 @@ def test_survey_flags_require_generator_and_disjoint_operations(tmp_path):
     e['checks'] = []
     with pytest.raises(ValueError, match='both set and cleared'):
         rc.load(manifest(tmp_path, [e]), tmp_path)
+
+
+@pytest.mark.parametrize('card', [dict(files=1, equipment='uptown'), dict(generate=True, at=20, files=1, equipment='nope')])
+def test_survey_equipment_requires_generator_and_preset(tmp_path, card):
+    e = entry()
+    e['card'] = card
+    e['checks'] = []
+    with pytest.raises(ValueError, match='equipment'):
+        rc.load(manifest(tmp_path, [e]), tmp_path)
+
+
+def test_generated_survey_card_gets_its_equipment(isolated, monkeypatch):
+    root, work, e = isolated
+    e['card'] = dict(generate=True, at=20, files=1, set_flags=[30], equipment='uptown')
+    e['checks'] = []
+    path = root / 'build/pc/cards/boss.mcd'
+    path.parent.mkdir(parents=True)
+    card = bytearray(131072)
+    card[128:132] = (0x51).to_bytes(4, 'little')
+    card[138:158] = b'BASLUS-00603-DASH00\0'
+    image = bytearray(rc.savesum_check.IMAGE)
+    image[0x1CC:0x1D0] = (80).to_bytes(2, 'little') * 2
+    card[8192:8192 + rc.savesum_check.IMAGE] = rc.savesum_check.seal(bytes(image))
+    monkeypatch.setattr(rc, 'equipment_tables', lambda: (bytes(256), None))   # synthetic parts table, no executable
+    program = fake_program(root, 'pc_game: press 1 pass:2 START down at pass=2\npc_game: saved card result 0')
+    program.write_text(program.read_text().replace('print(lines, flush=True)',
+                      f'Path({str(path)!r}).write_bytes({bytes(card)!r})\nprint(lines, flush=True)'))
+    with rc.gr.smoke.terminate_guard() as guard:
+        result = rc.run_one(e, args(program), work, {'first': path}, guard)
+    assert result['pass'], result
+    image = path.read_bytes()[8192:8192 + rc.savesum_check.IMAGE]
+    assert rc.story_card.flag_value(image, 30) and rc.story_card.flag_value(image, 0x53A)
+    assert int.from_bytes(image[0x1CC:0x1CE], 'little') == 96 and image[0x1D6] == 3
+    assert rc.card_error(path, 1) is None
 
 
 @pytest.mark.parametrize('equipment', [None, 'maingate'])

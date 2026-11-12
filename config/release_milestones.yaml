@@ -991,6 +991,96 @@ milestones:
       - 7152
     evidence: 'the route''s end after scene 6 and the area set-up at 31765 (the attack controller in state 4, waiting for flag 0x660; the press file''s header); m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
     pass: 31800
+- id: card-attack-boss
+  milestone: 33
+  start: new_game
+  frames: 90028
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 33 and P18; FORGED card 1 of config/pc_play_attack_boss.press (m7-pcplay15): card-attack''s save at pass 90028, then the item route''s flags at its boss start except 9/0x620/0x621 and the story_card.py loadout uptown (the New Game loadout reaches the boss with hp 24 and loses)'
+  press_file: config/pc_play_attack.press
+  press_count: 6197
+  card:
+    generate: true
+    at: 90028
+    files: 1
+    set_flags: [0x386, 0x38E, 0x52D, 0x605, 0x607, 0x608, 0x609, 0x60B, 0x60D, 0x610, 0x611]
+    equipment: uptown
+  checks:
+  - facts:
+      stage: 5
+      win: 24
+      area: 0
+      hp: 30
+      x:
+      - 5638
+      - 5670
+      y:
+      - -17
+      - 15
+      z:
+      - -1424
+      - -1392
+    evidence: 'uptown''s end, the prefix of this route (as card-attack); m7-pcplay15 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 68355
+- id: route-attack_boss
+  milestone: 33
+  start: card-attack-boss
+  frames: 14000
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 33 and P18; the card route''s end (config/pc_play_attack_boss.press header, m7-pcplay15): the boss down, flags 0x660 and 0x59, scene 7, the attack''s locks cleared'
+  press_file: config/pc_play_attack_boss.press
+  checks:
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 96
+      flag7e1: 1
+      x:
+      - 5618
+      - 5650
+      y:
+      - -17
+      - 15
+      z:
+      - -1615
+      - -1583
+    evidence: 'Continue from the forged card: stage 5 area 1 at the forged loadout''s full life; m7-pcplay15 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 5150
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 96
+      x:
+      - 1008
+      - 1040
+      y:
+      - -17
+      - 15
+      z:
+      - 7120
+      - 7152
+    evidence: 'scene 6 done, the boss up (life 4096 from pass 10934) with the player where func_80101C24 put them; m7-pcplay15 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 10930
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 31
+      msg: 0
+      flag7e1: 0
+      x:
+      - -528
+      - -496
+      y:
+      - -17
+      - 15
+      z:
+      - 6384
+      - 6416
+    evidence: 'the route''s end: the boss down at 12164, flags 0x660 and 0x59 (gdb), scene 7 walked the player here by 12446, the controller''s state 5 cleared the lock flags at 13740 (gdb); m7-pcplay15 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 14000
 - id: long-play
   milestone: 12
   start: new_game
