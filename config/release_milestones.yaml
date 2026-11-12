@@ -4000,11 +4000,13 @@ milestones:
   start: seg_street1_card
   frames: 12340
   evidence: 'docs/pc-playthrough.md, m7-segroute32-r1: sub-city 1''s street 1 route (seg_street1_roofs) continued from card 2 and
-    saved in key room 1 (area 3), forged to street 2''s arrival (st1d entry 1)'
+    saved in key room 1 (area 3), forged to street 2''s arrival (st1d entry 1); m7-segroute38-r1: key room 1''s chest (flag 0x537)
+    taken by inputs before the save'
   press_files:
   - config/release_inputs/continue_card2.press
   - file: config/pc_play_seg_subcity_roofs1.press
     skip: 6
+  - config/pc_play_seg_subcity_key1room.press
   card:
     generate: true
     at: 12240
@@ -4021,6 +4023,17 @@ milestones:
       z: 2626
       hp: 69
     evidence: CPU replay from card 2; the street-1 route's last record down (11004), as seg_street1_roofs.
+  - pass: 12230
+    facts:
+      stage: 29
+      area: 3
+      x: 0
+      y: -97
+      z: 141
+      hp: 69
+      msg: 0
+    evidence: CPU replay from card 2; key room 1's chest opened from (0,-97,141) facing yaw 2048 (flag 0x537 by 12042, probe), its
+      messages closed (m7-segroute38-r1).
 - id: seg_street2
   cd_timing: cpu
   milestone: seg_street2
@@ -4073,16 +4086,18 @@ milestones:
   cd_timing: cpu
   milestone: seg_street3_card
   start: seg_street2_card
-  frames: 7800
+  frames: 8100
   evidence: 'docs/pc-playthrough.md, m7-segroute32-r1: the street-2 route continued from card 2 and saved in key room 2 (area 4),
-    forged to street 3''s arrival (st1d entry 2); street 3 itself is open'
+    forged to street 3''s arrival (st1d entry 2); m7-segroute38-r1: key room 2''s chest (flag 0x538) taken by inputs before the
+    save (moved from pass 7700 to 8000)'
   press_files:
   - config/release_inputs/continue_card2.press
   - file: config/pc_play_seg_subcity_street2.press
     skip: 6
+  - config/pc_play_seg_subcity_key2room.press
   card:
     generate: true
-    at: 7700
+    at: 8000
     files: 1
     stage: 29
     entry: 2
@@ -4098,6 +4113,17 @@ milestones:
       z: 819
       hp: 52
     evidence: CPU replay from card 2; area 4 as seg_street2's end.
+  - pass: 7990
+    facts:
+      stage: 29
+      area: 4
+      x: 0
+      y: -97
+      z: -157
+      hp: 52
+      msg: 0
+    evidence: CPU replay from card 2; key room 2's chest opened from (0,-97,-157) facing yaw 0 (flag 0x538 by 7734, probe), its
+      messages closed (m7-segroute38-r1).
 - id: seg_street3
   cd_timing: cpu
   milestone: seg_street3
@@ -4142,3 +4168,78 @@ milestones:
       z: -4117
       hp: 31
     evidence: CPU replay; the last record down, pool 1 empty (10824) and flags 0x68/0x618 set at 10830 (probe).
+- id: seg_key3room
+  cd_timing: cpu
+  milestone: seg_key3room
+  start: seg_street3_card
+  frames: 11730
+  evidence: docs/pc-playthrough.md, m7-segroute38-r1 street 3's east door (opened by the empty pools) to key room 3 (area 5), its
+    chest (flag 0x539, the third key of the chain, so 0x2B and the pending chapter 9 -> 10 live, probe) and back to the street
+  press_files:
+  - config/pc_play_seg_subcity_street3.press
+  - config/pc_play_seg_subcity_key3room.press
+  checks:
+  - pass: 11242
+    facts:
+      stage: 29
+      area: 5
+      x: -755
+      z: 0
+      hp: 31
+    evidence: CPU replay; through the east door's inner pair (CIRCLE at (5343,-536) facing yaw 3012) into area 5 (11224).
+  - pass: 11350
+    facts:
+      stage: 29
+      area: 5
+      x: 127
+      y: -97
+      z: 0
+      yaw: 3072
+      hp: 31
+    evidence: CPU replay; at the chest, flag 0x539 by 11350 and 0x2B by 11375, pending chapter 10 (probe).
+  - pass: 11728
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 5343
+      y: -1
+      z: -512
+      yaw: 1024
+      hp: 31
+      gmode: 3
+      msg: 0
+    evidence: CPU replay; back through the key room's door to street 3 (11722), chapter 10 current (probe).
+- id: seg_street3_out
+  cd_timing: cpu
+  milestone: seg_street3_out
+  start: seg_street3_card
+  frames: 12300
+  evidence: docs/pc-playthrough.md, m7-segroute38-r1 out of sub-city 1 by street 3's north door (its door list's one entry) to
+    stage 8 area 0, with the three keys and chapter 10
+  press_files:
+  - config/pc_play_seg_subcity_street3.press
+  - config/pc_play_seg_subcity_key3room.press
+  - config/pc_play_seg_subcity_street3_out.press
+  checks:
+  - pass: 12136
+    facts:
+      stage: 8
+      area: 0
+      x: 6784
+      z: 768
+      yaw: 3072
+      hp: 31
+    evidence: CPU replay; CIRCLE at (498,5567) facing yaw 2068 at street 3's north door, stage 8 area 0 (12130).
+  - pass: 12298
+    facts:
+      stage: 8
+      win: 27
+      area: 0
+      x: 6784
+      y: -1
+      z: 768
+      hp: 31
+      gmode: 3
+      msg: 0
+    evidence: CPU replay; stage 8 loaded, the player in control at the arrival.

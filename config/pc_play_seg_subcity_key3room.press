@@ -1,0 +1,126 @@
+# m7-segroute38-r1: sub-city 1's street 3 (st1d entry 2, stage 29 area 2): the east door to key room 3 (area 5), its chest
+# (item 0x39, flag 0x539: with keys 1 and 2 of this chain the third key, so st1d func_80112D3C sets flag 0x2B and raises the pending
+# chapter, live) and back out to the street. Follows config/pc_play_seg_subcity_street3.press on the same run (release entry
+# seg_key3room: the seg_street3_card card, then both files); starts at that file's end (pass 10900, both pools empty, flags
+# 0x68/0x618 set, HP 31).
+# The door: two outer door objects (st1d func_801118E0, pool D_800BF118, f03 0) at (5120, -640) and (5120, -384) open by themselves
+# once both enemy pools are empty (state 3, effect 0x105, flag 0x68; then Stg_tile_restore_tick); the inner pair at x 5390 (f03 2)
+# takes CIRCLE: the player bound to it sets flag 0x5F and state 6 (func_80111C1C) moves the player to area 5. Walked: turn east,
+# north along x ~400 to z -512, east at z -350..-540 to (5343, -536), facing yaw 3012, CIRCLE: area 5 at (-819, -1, 0) (pass 11224).
+# Key room 3: east up the steps to (127, -97, 0) facing yaw 3072, CIRCLE at the chest (256, -97, 0): flag 0x539 by pass 11350, 0x2B
+# by 11375 (the key-count message closes by itself by 11575). Then west to (-819, -1, 35), facing yaw 1048, CIRCLE at the room's
+# inner door (x -864): street 3 at (5343, -1, -512), yaw 1024 (pass 11722).
+# Made live (a local walker, build/pc/segroute38/live4.py, not committed), each pass moment rewritten as its cd:N+K moment.
+# End: pass 11730, stage 29 / area 2, (5343, -1, -512), HP 31; flags 0x537..0x539 and 0x2B set.
+cd:13+69 R1,12
+cd:13+75 R1,12
+cd:13+81 R1,12
+cd:13+87 R1,4
+cd:13+93 L1,12
+cd:13+99 L1,4
+cd:13+105 L1,4
+cd:13+111 R1,4
+cd:13+117 R1,4
+cd:13+123 LEFT,6
+cd:13+129 LEFT,6
+cd:13+135 LEFT,6
+cd:14+6 LEFT,6
+cd:14+12 LEFT,6
+cd:14+18 LEFT,6
+cd:14+24 LEFT,6
+cd:14+30 LEFT,6
+cd:14+36 LEFT,6
+cd:14+42 LEFT,6
+cd:14+48 LEFT,6
+cd:14+54 LEFT,6
+cd:14+60 LEFT,6
+cd:14+66 LEFT,6
+cd:15+3 UP+LEFT,6
+cd:15+9 LEFT,6
+cd:15+15 LEFT,6
+cd:15+21 UP+LEFT,6
+cd:15+27 UP,6
+cd:15+33 UP,6
+cd:15+39 UP,6
+cd:15+45 UP,6
+cd:15+51 UP,6
+cd:15+57 UP,6
+cd:15+63 UP,6
+cd:15+69 UP,6
+cd:15+75 UP,6
+cd:15+81 UP,6
+cd:15+87 UP,6
+cd:15+93 UP,6
+cd:15+99 UP,6
+cd:15+105 UP,6
+cd:15+111 UP,6
+cd:15+117 UP,6
+cd:15+123 UP,6
+cd:15+129 UP,6
+cd:15+135 UP+RIGHT,6
+cd:15+141 UP,6
+cd:15+147 UP+RIGHT,6
+cd:15+153 UP,6
+cd:15+159 UP,6
+cd:15+165 UP,6
+cd:15+171 UP+RIGHT,6
+cd:15+177 CIRCLE,4
+cd:15+183 CIRCLE,4
+cd:15+189 CIRCLE,4
+cd:15+205 UP,6
+cd:15+211 UP,6
+cd:15+217 UP,6
+cd:15+223 UP,6
+cd:15+229 UP,6
+cd:15+235 UP,6
+cd:15+241 CIRCLE,4
+cd:15+247 CIRCLE,4
+cd:15+253 CIRCLE,4
+cd:15+259 CROSS,4
+cd:15+265 CROSS,4
+cd:15+271 CROSS,4
+cd:15+277 CROSS,4
+cd:15+283 CROSS,4
+cd:15+289 CROSS,4
+cd:15+295 CROSS,4
+cd:15+301 CROSS,4
+cd:15+307 CROSS,4
+cd:15+313 CROSS,4
+cd:15+319 CROSS,4
+cd:15+325 CROSS,4
+cd:15+331 CROSS,4
+cd:16+3 CROSS,4
+cd:16+9 CROSS,4
+cd:16+15 CROSS,4
+cd:16+21 CROSS,4
+cd:16+27 CROSS,4
+cd:16+33 CROSS,4
+cd:16+39 CROSS,4
+cd:16+45 CROSS,4
+cd:16+51 CROSS,4
+cd:16+57 CROSS,4
+cd:16+63 CROSS,4
+cd:18+32 L1,12
+cd:18+38 L1,12
+cd:18+44 L1,12
+cd:18+50 L1,12
+cd:18+56 L1,12
+cd:18+62 L1,12
+cd:18+68 L1,4
+cd:18+74 R1,12
+cd:18+80 R1,12
+cd:18+86 R1,4
+cd:18+92 L1,4
+cd:18+98 L1,4
+cd:18+104 L1,4
+cd:18+110 L1,4
+cd:18+116 L1,4
+cd:18+122 L1,4
+cd:18+128 UP,6
+cd:18+134 UP,6
+cd:18+140 UP,6
+cd:18+146 UP,6
+cd:18+152 UP,6
+cd:18+158 CIRCLE,4
+cd:18+164 CIRCLE,4
+cd:18+170 UP,6
