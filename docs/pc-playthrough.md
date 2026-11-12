@@ -593,6 +593,9 @@ from a card on both backends ("Continue after GAME OVER" below).
    before the license. Next: route from row 34's end to stage 10, find what sets 0x26, earn 0x10, return to City Hall area 1 or 4.
    *m7-pcplay19:* row 36 reaches stage 10's boss after flag 0x26; the boss takes damage only from special-weapon hits ("The road and
    stage 10's boss" below), so 0x604, 0x10 and the license stay open.
+   *m7-pcplay20:* the buster immunity is the game's (Redux, same card and presses: hits land, life stays 1536); the route's card
+   already owns Splash Mine, armed (Roll at the Flutter, row 23); its mines empty the boss's part gauge on the PC and on Redux,
+   and the second phase (the boss's own life) is still open ("Splash Mine and the woods' boss" below).
    *m7-pcplay17 (not routed yet; findings):* the chain in stage 10 is st0a `func_80114268` (a scripted step): the player's x below
    -0x900 (the woods' west side) sets 0x26 (scene 0x14 starts from the area handler `func_8010058C`); it then waits for flag 0x604, which
    only st0a `func_8010E254` (state 3 of an enemy's state handler: the woods' Reaverbot fight) sets; then sound, a 0x2E-count wait,
@@ -703,6 +706,61 @@ player's special-weapon shot (its damage from `func_800375D4` slot 1). So the bo
 stage 0), so a test needs its own route. **Next:** which special weapon a chapter-1 player can have (Roll's development after the
 raid, `SUPPORT.BIN`, P22's item table) and the 0x10000000 writer; then a card or route with it, a TRIANGLE KITE leg, flag 0x10
 and back to City Hall area 1 or 4 for scene 0x1A.
+
+### Splash Mine and the woods' boss (P22, m7-pcplay20)
+
+**Test cards.** `pc_game --save-card-from CARD` (new) starts a generated card as a copy of CARD, so a route that Continues from a card
+can save on. `config/pc_play_road_stage10.press` from release-check's card-attack-boss, saved at pass 60470 (stage 10, just east of
+the x -0x900 line; `--save-card p20-stage10w.mcd --save-card-from <card-attack-boss>`, PC-only, not committed), Continues at
+(-1921, -1537, 9293) with hp 96. Three UP presses cross the line at about 5318 and the scene, Tron's message and the boss follow as
+in row 36. A save at 62300 (after the scene) Continues without the boss; one at 60100 stopped the PC with SIGSEGV during Continue
+(not followed up: the moment is 40 passes after the stage-10 arrival, while the stage is still being set up). Each run below starts
+from the 60470 card, the same file for PC and Redux.
+
+**The buster immunity is the game's.** A KITE/rush walk (`doorroute.py walk`, R2+SQUARE from about 350 units) replayed as fixed presses
+in Redux (`jev_run.run_probe`, card 1 = that card). Redux reached the boss (HUD row 2's record 0x800C3B24) and its watch of the record
+read the hit word +0x454 = 0x04000000 five times while the life +0x6E stayed 1536 in all 267 samples (6900..8500). The same as the
+PC (pcplay19's probe and this run): st0a `func_8010EBE8` ignores buster hits. Redux's path left the PC's at about 5600 on the longer
+60300 card's walk (the walker's detour), so the short 60470 start was used for every comparison.
+
+**Which special weapon at chapter 1.** Roll's Item Development scans the support overlay's table `D_801DBE90` (records of up to
+three part flags 0x500 + byte; all owned: they are cleared and flag word + 0x2F4 set); Roll's message file
+(`SUPPORT.BIN`, `STFF_FD.MSG`, entries 0x28..0x32) then clears that flag and sets the weapon's flag 0x4C0 + slot. Decoded locally (names from
+the executable's item table `D_8008CBA4` and the messages; no bytes kept):
+
+| Slot (flag) | Weapon | Parts (flags) |
+| --- | --- | --- |
+| 2 (0x4C2) | Machine Buster | Blumebear Parts (0x55B) |
+| 3 (0x4C3) | Powered Buster | Cannon Kit (0x559) |
+| 4 (0x4C4) | Drill Arm | Blunted Drill (0x562) |
+| 5 (0x4C5) | Grenade Arm | Grenade Kit (0x55A) |
+| 6 (0x4C6) | Spread Buster | 0x566, 0x567, 0x568 (Old…, Ancient…, Arm…) |
+| 7 (0x4C7) | Vacuum Arm | 0x55E, 0x55F, 0x560 (three Broken… parts) |
+| 8 (0x4C8) | Active Buster | Guidance Unit (0x563) |
+| 9 (0x4C9) | Blade Arm | 0x564, Pen Light (0x565) |
+| 10 (0x4CA) | Grand Grenade | Bomb Schematic (0x561) |
+| 11 (0x4CB) | Splash Mine | Mine Parts Kit (0x558), not through the table: `STFF_FD.MSG` entry 0x1E (sets 0x46 and 0x4CB, clears 0x558 and 0x5D8) |
+| 12 (0x4CC) | Shield Arm | 0x55C, 0x55D (Mystic…, Marlwolf…) |
+| 13 (0x4CD) | Shining Laser | 0x569, 0x56A, 0x56B |
+
+The Mine Parts Kit is the junk store man's reward for the sub-gate rescue (stage 4 `ST04_00.MSG` entries 0x2F/0x30: "take this as
+a reward", then flag 0x558), and entry 0x1E is Roll's talk at the Flutter that sets 0x46 (row 23). So **Splash Mine is earned on the
+route by inputs**: the card-attack-boss card (and the 60470 card) owns 0x4CB with slot 11 chosen, armed and allowed (image +0x1D8 /
++0x1DA = 11, +0x1DE = +0x1DF = 1), levels 0/0/0/0 and 24 energy. No forge was needed. The other weapons need parts whose sources
+(chests, drops, shops) are not mapped. Only Bomb Schematic (0x561, `st03_05.msg`) is granted by a message among the parts searched.
+
+**The boss's two phases.** Stage 10's messages (`ST0A_00.MSG`) are Tron Bonne's lines: "Your little pea shooter won't even…",
+"I told you it was no use", "close the hatch", "AAAAAH!", "WHAT?! But…", and entry 0xA's mission "Showdown with Tron Bonne". The
+code agrees. `func_8010EF3C` sums the hit words of six part slots (+0x4D0 + 0x10k, mask 0x38000000) off the part gauge at +0x486
+(1536). When it empties, the record goes to handler 10 (`D_80116218[10]`, `func_8010DC08`) and f440 gets 0x4000, which
+`func_8010C0A0` turns into a hit on the life +0x6E only through `func_8010EBE8` (mask 0x18000000). A temporary PC probe (not
+committed) and a Redux watch on the same card and presses (`p20-mine3`: walk to (-5480, 6780), R2+TRIANGLE when the boss is within
+1500) agree. The mines' explosions land on the parts (0x10000000, `func_800441CC`'s effect records), and the part gauge falls
+1536 → 1116 → 468 → 0 (PC 8420..8450; Redux 1536 → 1408 → 1204 → 672 → 84 → 0, 8436..8460) while the life stays 1536 and Tron's
+lines run (msg slot 4). After that, on the PC the main record took only buster hits (0x04000000). About 200 TRIANGLE presses went out
+against 24 energy, and the player died at 12968 with the life still 1536. **Open:** the second phase. Mine energy may run out
+before it, so the next tries are: refill (Roll, or the energy items), lay mines only after the gauge breaks, aim at the main body
+(the open hatch), and the 0x400 path (handler 5 `func_8010DAA8` from state 3 with f0F mask 4). Then 0x604, 0x10, City Hall and scene 0x1A.
 
 ## Continue after GAME OVER (m7-gotitle1)
 
