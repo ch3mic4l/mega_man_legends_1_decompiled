@@ -7,8 +7,9 @@
 # Stage 27 (st1b) area 1 at pass 21696: scene 0x48 (func_80100B84; the null actor slot 5 needs the PS1_P_LOW fix of
 # func_80101724), the player free at (-3648, -135) by pass 26000. Then doorroute.Walker live from pass 26000:
 # [{"x":-3400,"z":466,"r":70,"act":"CIRCLE","yaw":2303,"sel":0},{"x":-3400,"z":466,"r":400,"act":"WAIT","n":300,"sel":0}]:
-# talk to Roll (slot 0, kind 6) and take her question's first choice (sel 0; the second leaves the game in stage 27): flag 0x4E,
-# scene 0x49, stage 30 (st1e) area 0 at pass 27120, the ending (areas 3, 1, 2, 1, 5, 3), stage 21 at 41190 (the epilogue),
+# talk to slot 0 (kind 6; Roll, by the pictures) and take its question's first choice (sel 0; the second leaves the game in
+# stage 27): flag 0x4E, scene 0x49, stage 30 (st1e) area 0 at pass 27120, the ending (areas 3, 1, 2, 1, 5, 3), stage 21 at
+# 41190 (the epilogue),
 # the title (stage 1) at 46290. No input after pass 26162.
 # End at pass 46500: stage 1, window 0x14, title state. Replay --end-pass 46500.
 cd:9+400 START,6
