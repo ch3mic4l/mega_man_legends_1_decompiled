@@ -697,11 +697,29 @@ earned candidate (0x514 needs Roll's development, `SUPPORT.BIN`, P22's table) or
 ### The uptown attack from the unforged card (P18, P22, m7-pcplay29)
 
 **The forged flags are the live route's.** `card-attack-boss`'s eleven flags (0x386 0x38E 0x52D 0x605 0x607 0x608 0x609 0x60B 0x60D
-0x610 0x611) are the ones `route-attack_item` sets by inputs before the boss starts (pcplay15 copied them from its state at 31790). Writers
-seen in the code: 0x611 st05 `func_80123094` (the item's touch), 0x52D the stage controller `func_801038C4` (with 0x620); 0x605..0x610
-in st04 `text.c` and st05 `text.c` / `text_80113E6C.c` / `text_80116F7C.c` (the area handlers and the attack controller's states 0-2);
-0x386 and 0x38E have no C writer found (message scripts, command 0x9A, not traced). All are earned by the existing robots and item legs: the
-forge only saved their replay and gave full life. The new route below sets 0x611, 0x620, 0x621, 0x660 and 0x59 itself (gdb).
+0x610 0x611) are the ones `route-attack_item` had set by 31790 (pcplay15 copied them from its state there). Writer census on the
+unforged route (m7-pcplay30, pcplay29 review fix): `pc_game` under gdb on `card-attack` with `config/pc_play_attack_unforged.press`, a
+breakpoint on `func_8001DA8C` (the only flag setter in the paths seen) for these eleven numbers, the pass and the callers printed, and the
+flag bytes (Sce_flag + 0x70, 0x71, 0xA5, 0xC0..0xC2) read at 5300, 9000 and 31790 plus a watch on byte 0x70 from boot (logs
+`build/pc/p30/flags.log`, `f386.log`, `f386b.log`, not committed). On the card (pass 5300, after the load at 4938 by `func_8001D8C0`)
+none of the eleven is set: byte 0x70 = 0xF8, 0x71 = 0xBC, 0xA5 = 0x20, 0xC0..0xC2 = 0. Every one is set by this route's own inputs:
+
+| Flag | Writer (function, line: condition) | First set (pass) | Input leg |
+| --- | --- | --- | --- |
+| 0x60B | st05 `func_80104E08` text.c:2723 (step 2: mask 0x08000000 of D_80098A58 clear); again `func_80104774` :2501, :2549, :2567 (steps 5, 7/9/11, 13) | 5372 | the attack's opening scene, its texts advanced by the robots file's presses (handlers run through `func_80103A58`'s state table) |
+| 0x60D | st05 `func_80104BD0` text.c:2627 (step 1); `func_80104774` :2502, :2572 (steps 5, 13) | 5550 | same |
+| 0x607 | st05 `func_80103B10` text.c:2030 (state 3: the callback record answers 9); again `func_801044F4` :2414 (step 5) | 7839 | same |
+| 0x608 | st05 `func_80104000` text.c:2235 (step 5: mask 0x08000000 clear); `func_801044F4` :2415 | 8091 | same |
+| 0x609 | st05 `func_80104250` text.c:2330 (step 6: mask 0x08000000 clear); `func_801044F4` :2416 | 8279 | same |
+| 0x38E | main `func_8001D990` game_80017618.c:3498 (Scene_work's transition of mode 0x0E has ended: flag 0x380 + mode) | 8733 (again 31089) | scene 14's end, the robots file's presses to 8730 |
+| 0x605, 0x610 | st05 `func_80116380` text_80113E6C.c:1600, :1603 (an object's hit counter +0x35C used up, the companion's +0xE bit 7 clear; 0x610 only if not yet set), called from `func_801144D4` | 9528 | the robots file's CROSS at 9528 |
+| 0x611 | st05 `func_80123094` text_8011A194.c:5304 (the item's state 0, its touch) | 31018 | the walk onto the item at (48, 4096) |
+| 0x52D | st05 `func_801038C4` text.c:1933 (state 3, after `func_80042314(Player_work)`; with 0x620), reached through `func_80103A58` | 31089 | the item scene's end |
+| 0x386 | main `func_8001D990` game_80017618.c:3498 (Scene_work's mode 6 transition has ended) | **35076** | scene 6 (the item's scene) ends during the boss fight |
+
+So the census is complete for this route: ten of the eleven are set before the boss (31772); 0x386 is not (byte 0x70 still 0xF8 at
+31790): scene 6 ends at 35076, after the boss has started, where `route-attack_item` had ended it before 31790. The boss leg below needs
+none of them forged. The new route also sets 0x620, 0x621, 0x660 and 0x59 itself (gdb).
 
 **The loadout: none.** The card-attack card already owns the **Splash Mine** (slot 11, 24 energy; earned on the route, pcplay20). The
 uptown boss (st05 0x800C3580, life 4096) takes damage per hit row (`func_8011DA0C`, nine rows, mask 0x18000000), and a mine blast lands
