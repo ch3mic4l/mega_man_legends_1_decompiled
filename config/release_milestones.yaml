@@ -1334,6 +1334,62 @@ milestones:
       - 6995
     evidence: 'the part gauge broken (0, pass 7624), Tron''s line in message slot 4, hp 88, the boss''s life 1536; m7-pcplay22 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
     pass: 7700
+- id: card-woods-boss-604
+  milestone: 36
+  start: card-road-stage10
+  frames: 5150
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; FORGED (m7-pcplay26): card-road-stage10''s card Continued (config/pc_play_woods_forge.press) and saved at pass 5150 into a copy of it, then scene flag 0x604 set: the woods boss''s defeat (st0a func_8010E254 state 3 sets 0x604 only), standing in for its unrouted second phase'
+  press_file: config/pc_play_woods_forge.press
+  card:
+    generate: true
+    at: 5150
+    files: 1
+    chain: copy
+    set_flags: [0x604]
+  checks:
+  - facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 96
+      flag7e1: 0
+      x:
+      - -1944
+      - -1912
+      y:
+      - -1553
+      - -1521
+      z:
+      - 9155
+      - 9187
+    evidence: 'stage 10 at card-road-stage10''s spot (-1928, -1537, 9171) before the save; m7-pcplay26 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 5140
+- id: route-woods_after_boss
+  milestone: 36
+  start: card-woods-boss-604
+  frames: 8700
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; from the forged card-woods-boss-604: flag 0x26, then the controller''s fade 0xE and flag 0x10 (5222), the boss intro and the post-defeat scene by inputs (config/pc_play_woods_after_boss.press header, m7-pcplay26)'
+  press_file: config/pc_play_woods_after_boss.press
+  checks:
+  - facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 96
+      msg: 0
+      x:
+      - -4752
+      - -4720
+      y:
+      - -17
+      - 15
+      z:
+      - 7792
+      - 7824
+    evidence: 'the post-defeat scene''s spot (-4736, -1, 7808), its message closed, hp 96; flags 0x26 (5174), 0x10 (5222), 0x395 (8535) by gdb on func_8001DA8C; m7-pcplay26 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 8700
 - id: long-play
   milestone: 12
   start: new_game
