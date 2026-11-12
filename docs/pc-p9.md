@@ -5,7 +5,9 @@ and scene 2's green background also appear on Redux. The flight cards do not
 resume the cockpit scene: the permitted nearest card-reachable comparison is
 the falling player in stage 2. The two original brown cockpit pictures remain
 unverified. Small PC raster differences remain in the compared views; they do
-not account for the large black or green shapes.
+not account for the large black or green shapes. *m7-gpunear1 (below) closes
+both: an area-4 card reaches the cockpit, whose two pictures are RGB-identical on
+Redux, and on its tip the raster differences are gone.*
 
 ## Builds and method
 
@@ -339,3 +341,161 @@ scripts and cards, per-pass binary traces, timing CSVs, diagnostic source
 patch, both executables, captures and check logs. Its README describes record
 layout, reruns and the changed-input control; its SHA256 manifest identifies
 the local artifacts. No pictures, cards, RAM or generated data are committed.
+
+## The cockpit and the current renderer: m7-gpunear1 r1
+
+Task `m7-gpunear1-r1`, 2026-11-11, lane swfix. The PC build is this lane's tip
+after the master merge `a144b5db8` (`pc_game`'s default CD timing, `off`); Redux
+is the same `6a5223a1`, interpreter, software GPU, SCPH-7001 (US) BIOS. Every
+run uses one card on both sides (a scratch copy on Redux, `--card1-scratch` on
+the PC) and p9pics1's six Continue presses. Evidence under
+`build/pc/gpunear1/` (ignored: cards, pictures, logs, drivers).
+
+**Cockpit card.** `config/pc_play_kattelox.press` has no press between pass
+13916 (the boss is dead) and 22700 (the landing talk): area 4, the takeoff and
+the flight run on their own. A card saved at pass 15600, in area 4
+(`game_run.py --press-file config/pc_play_kattelox.press --save-at pass:15600 0
+--save-card gpunear1-a4.mcd`; stage 0, window 0x13, CD finish 61; SHA256
+`4eb19347e85a3783...`), continues into area 4 and replays the takeoff and stage 2
+without input. The original route's stage-2 finishes 62/63/64 become 13/14/15
+on the card, so the original moments are `cd:15+3537` (`w4-21500`) and
+`cd:15+3587` (`br-21550`). On the PC both pictures equal today's rebuild of
+the original route at passes 21500 / 21550 pixel for pixel (the old
+`br-21550.png` file itself differs by 27 px, R9 renderer changes since it was
+made). Redux's smoke needs `MML_SMOKE_LIVE_ANY_WINDOW=1` (the window word leaves
+the stage at the flight).
+
+| Moment | PC pass | Redux pass | Result |
+| --- | --- | --- | --- |
+| `cd:15+3537`, all brown (`w4-21500`) | 11560 | 11556 | **Game.** RGB-identical; frame state (buffer, draw area, display start, mode) and all 6 press events agree |
+| `cd:15+3587`, cockpit half dark red/brown (`br-21550`) | 11610 | 11606 | **Game.** RGB-identical; frame state and press events agree |
+
+Two fresh Redux boots agree byte for byte in records and RGB. Player and area
+read back as stage 2, `(0,0,0)`, yaw 0 on both sides (the flight is a scene).
+The dark-red shape is the cockpit wall next to the camera, as the original
+draws it.
+
+**p9pics1's cards on this tip.** Lane3's three cards and press files, run on
+this tip's PC build, against its two-boot Redux references (same EXE, same Redux):
+
+| Case | Against Redux | Against p9pics1's PC picture |
+| --- | --- | --- |
+| Boss `cd:11+422` | RGB-identical | 20 px (the old GPU residual, gone) |
+| Tree pass 6860 | 706 px, box `(108,0)-(313,69)`: the moving police car (world state, "Tree residual" above) | 571 px (the old GPU residual, gone) |
+| Scene 2 pass 7134 | 286 px, box `(43,77)-(105,97)`: message glyphs (the CD-finish lag, "Scene 2 and text timing") | 974 px (the old GPU residual, gone) |
+
+The removed residuals are exactly p9pics1's "gpu_soft versus Redux GPU" figures;
+this lane's renderer fixes since `1a73671c` (R15 `27eeb15d1`, R9 `6a2c21329`,
+oversize quads `7f133f296`) account for them, so the proposed follow-up **M:
+reduce P9 GP0 residuals** is no longer needed. The car and glyph differences
+stay with the input/vblank-phase and CD-timing follow-ups above. No renderer or
+GTE change: nothing in P9 differs from Redux in the picture's own geometry.
+`make pc-frame` (13 moments: 8 match, 5 acknowledged) and `make pc-vram` (104
+scenes: 68 match, 36 acknowledged) are unchanged. The card moments cannot join
+`config/pc_frame_moments.yaml` until it can name a card (`docs/pc-playthrough.md`, P4).
+
+## The moments the gate holds: m7-cardframe1 r1
+
+Task `m7-cardframe1-r1`, 2026-11-11, lane swfix, after the master merge
+`543d1f6db` (`pc_game` defaults to `--cd-timing cpu`). `make pc-frame` can now
+name a card (`docs/commands.md`, `make pc-frame`): the PC makes it from a
+committed press file and a save moment, both sides Continue from the same bytes.
+
+| Gate moment | Card (made on the PC, `--cd-timing off`) | P9 picture | PC / Redux pass | Result |
+| --- | --- | --- | --- | --- |
+| `boss-dark-left`, `cd:11+422` | `ruin-boss`: `config/pc_frame_newgame.press`, save at pass 8000, stage 0 entry 3 at `(-479,-385,-1759,2177)`; SHA256 `285be4e6...`, p9pics1's card | `f1-sheet` | 5495 / 5495 | MATCH |
+| `flight-brown`, `cd:15+3537` | `island-top`: `config/pc_play_kattelox.press`, save at pass 15600; SHA256 `4eb19347...`, gpunear1's card | `w4-21500` | 11556 / 11556 | MATCH |
+| `flight-cockpit`, `cd:15+3587` | `island-top` | `br-21550` | 11606 / 11606 | MATCH |
+
+The cards need `--cd-timing off`: both press files were recorded under it, and
+under `cpu` the Kattelox route takes another path (the save lands at CD finish
+24 instead of 61). The Continue runs use the PC's default `cpu` timing, under
+which the PC's pass numbers now equal Redux's at these moments (gpunear1, under
+`off`, had the PC 4 passes later). The new two-boot Redux references are
+RGB-identical to gpunear1's and p9pics1's.
+
+Not in the gate:
+- **Tree, pass 6860.** On this tip the PC picture is RGB-identical to p9pics1's
+  Redux reference (and pass 6861 too): the 706-pixel police car is gone under
+  `cpu`. Its town card (`p9-talk-route.mcd`) came from an uncommitted
+  2,110-press route and a 228-press continuation, so no committed press file
+  makes it yet. Proposed (M): commit the town route as a press file (CD-relative
+  where it crosses loads) and add the tree moment.
+- **Scene 2, pass 7134.** Under `cpu` the continuation's pass-based presses take
+  another path (about 70,000 pixels differ at every sampled pass, frame state
+  agreeing); under `off` it differs by the 286 glyph pixels above. It needs the
+  same committed route, with the presses moved to `cd:N+K` moments.
+
+## The town card: m7-cardframe2 r1
+
+Task `m7-cardframe2-r1`, 2026-11-11, lane swfix, on cardframe1's tip
+`c744c0c6b` (no master merge; `pc_game` defaults to `--cd-timing cpu`). Redux
+is the same `6a5223a1`, interpreter, software GPU, SCPH-7001 (US) BIOS. Ignored
+evidence is under `build/pc/cf2/` and `build/pc/frame/`.
+
+**The route.** p9pics1's town card (`fb5ec8d9...`) came from lane6's `e3p` run
+(`build/pc/play/p3/e3p.log` in lane6's tree, 2,134 presses). Its first 1,888
+presses (every press before pass 26400) are now `config/pc_play_town.press`,
+each moved to its CD-relative moment `cd:N+K` read from the same press lines,
+holds kept. Under `--cd-timing off` it replays the run: pass 26500, stage 3
+area 1, player `(-4575,-1,1423)`, yaw 1255, hp 80, in control. Its first 1,799
+presses have the same moments and buttons as `config/pc_play_kattelox.press`; from the landing talk
+(pass 22696) the two scripts differ.
+
+Under `cpu` the CD-relative moments hold through CD finish 34 (pass about
+3100; each load ends one pass earlier than under `off`, so press 380 goes down
+15 passes earlier; the state samples every 100 passes agree). Then the first ruin's area-1
+fights go another way (actor and player positions differ by pass 3200) and
+press 381 (`cd:35+4`) is never reached. With `pass:` moments every route leaves
+at pass 1680 (cdflip1). A fight needs a route recorded under `cpu` (lane6's
+m7-pcplay9), not moved moments, so the card is made under `off`, like the
+other two.
+
+**The card and the tree moment.** `town`: the route, a save at pass 26400 (CD
+finish 81) forged to stage 3 entry 1 at `(-4575,-1,1423,1255)`, the pose the
+player already has; SHA256 `8fd37dd0...`. It is not p9pics1's card, which was
+saved at pass 6500 of a Continue run. After the six Continue presses the run
+walks `config/pc_frame_tree.press`: e3p's 222 presses from pass 26400 to 27760
+(p9pics1's `tree-actual` tail), as `cd:11+K` from the PC run under `cpu`. A card
+names that file as `run_press_file`; its presses follow the card's `press:`
+list on both sides (`docs/commands.md`, `make pc-frame`).
+
+| Gate moment | Card | P9 picture | PC / Redux pass | Result |
+| --- | --- | --- | --- | --- |
+| `tree-green`, `cd:11+1774` | `town`, `8fd37dd0...` | `talk-27760` | 6860 / 6860, player `(-2496,-1,5065)`, yaw 2240 | MATCH |
+
+The new Redux picture is RGB-identical to p9pics1's `tree-actual` reference
+(card `fb5ec8d9...`), and the PC picture is too. `make pc-frame`: 16 moments,
+16 match before (cardframe1's tip), **17 moments, 17 match** after. The full
+new reference took 2 boots of 202 s, 2 of 219 s (`ruin-boss`), 2 of 424 s
+(`island-top`) and 2 of 266 s (`town`); a run on a current reference 137 s.
+
+**Scene 2 under `cpu`.** Same card (`fb5ec8d9...`), same 195 presses (`pass:`),
+traced at every loop top in p9drift1's record layout (read-only gdb on the PC,
+its Redux trace reused): every sampled byte and the CD counters agree through
+pass 6020. The first difference is pass **6021**, `Player_work+9` (PC 2, Redux
+8): at pass 6020 the script presses UP+CROSS, and Redux's player starts its jump
+in that pass while the PC's starts one pass later (y `-29` at 6021 on Redux, at
+6022 on the PC). Under `off` the PC jumps in 6020 like Redux. Both sides put the
+press down at the same pass and vblank (PC vblank 12491, Redux frame 14170, two
+per pass). Cause class: timing, the input phase of an edge-triggered button
+under the CPU-time model. Whether it is the acknowledged 150-tick vblank
+period (lane rules, 2026-11-11) is not measured. The paths part from there
+(Redux's CD finish 12 at 6153, the PC's never comes), so about 70,000 pixels
+differ. Neither a match nor an acknowledged cause: scene 2 is not added.
+
+**Can the two older card moments move to `cpu`?** Each card's `cd_timing` is
+the timing its press file needs; the Continue runs already use `cpu`.
+- `ruin-boss` (`config/pc_frame_newgame.press`: New Game, no input after the
+  menu): under `cpu` the generator makes another card (`4f714177...`; the save
+  at pass 8000 is `cd:14+602` instead of `+598`), and the PC picture at
+  `cd:11+422` from it is RGB-identical to the current Redux reference. It can
+  move: drop `cd_timing` and take a new reference for that card (2 x 219 s).
+- `island-top` (`config/pc_play_kattelox.press`): no. Under `cpu` the route
+  leaves at pass 1680, before area 4. When lane6's m7-pcplay9 replaces that
+  file with its `cpu` recording, the card must change with it in the same
+  merge: drop `cd_timing` and move `save_at` to the new route's area-4 pass
+  (the cache key holds the press file's hash, so the card is made again and
+  `make pc-frame` asks for a new reference).
+- `town`: when a `cpu` route to the town exists, rebase this file on it; the
+  tree walk already uses `cpu` moments.

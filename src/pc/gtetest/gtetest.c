@@ -634,7 +634,10 @@ static void test_rtpt(void) {
      * d = 8000h -> (4000h * 20000h + 8000h) >> 16 = 8000h; z = 1000h: n = 2000h -> 4000h.
      * SX = n * 100h >> 16 = 100h, 80h, 40h; SY = 0 (IR2 = 0). The SXY FIFO takes three pushes: SXY0..2 = P0, P1, P2.
      * The SZ FIFO takes three pushes: SZ0 = old SZ3 (4), SZ1..3 = 400h, 800h, 1000h. IR1 = 100h from the last. */
+    uint32_t rtpt0;
+
     pc_gte_reset();
+    rtpt0 = pc_gte_rtpt_count();
     set_scaled_identity(RT, 0x1000);
     SETC(HREG, 0x400);
     set_vec(0, 0x100, 0, 0x400);
@@ -653,6 +656,11 @@ static void test_rtpt(void) {
     EQ(D(IR1), 0x100);
     EQ(D(IR3), 0x1000);
     EQ(C(FLAG), 0);
+    /* the RTPT count (pc_game --cd-timing cpu): one per RTPT, none for RTPS, and pc_gte_reset leaves it */
+    EQ(pc_gte_rtpt_count() - rtpt0, 1);
+    gte_rtps();
+    pc_gte_reset();
+    EQ(pc_gte_rtpt_count() - rtpt0, 1);
 }
 
 /* ---- NCLIP, AVSZ3, AVSZ4 ------------------------------------------------------------------------------------- */

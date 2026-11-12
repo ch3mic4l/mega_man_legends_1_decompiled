@@ -633,6 +633,11 @@ int main(int argc, char **argv) {
 
     pc_frontend_options_init(&fe_opts);
 
+    /* --cd-timing: cpu by default since 2026-11-11 (the user's decision; m7-cdflip1): the CPU-time model on and no Seek bit, as on Redux.
+     * `--cd-timing off` gives the earlier default back (no CPU time, psx-spx's Seek bit) for comparisons. */
+    pc_cpu_time_enable(1);
+    pc_cd_set_seek_bit(0);
+
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--play") == 0) {
             player = 1;
@@ -721,7 +726,7 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--no-audio") == 0) {
             no_audio = 1;
         } else if (strcmp(argv[i], "--cd-timing") == 0 && i + 1 < argc) {
-            /* m7-cdlag3: the CPU-time model (src/pc/runtime/cpu_time.h) and Redux's CD status, off by default (user decision open) */
+            /* m7-cdlag3: the CPU-time model (src/pc/runtime/cpu_time.h) and Redux's CD status; cpu is the default (above), off the pre-2026-11-11 one */
             const char *mode = argv[++i];
             int cpu;
 
@@ -734,8 +739,8 @@ int main(int argc, char **argv) {
             }
             pc_cpu_time_enable(cpu);
             pc_cd_set_seek_bit(!cpu);
-            if (cpu) {
-                printf("pc_game: cd timing: cpu (CPU-time charges on, no Seek bit; m7-cdlag3, off by default)\n");
+            if (!cpu) {
+                printf("pc_game: cd timing: off (no CPU-time charges, Seek bit shown; the pre-2026-11-11 default, m7-cdflip1)\n");
             }
         } else if (strcmp(argv[i], "--audio-latency") == 0 && i + 1 < argc) {
             /* D9 S17: the device side's trough target in ms (audio.h) */

@@ -1,5 +1,6 @@
 /* The Jev player's side of pc_game (jev_link.h). The state line mirrors state_pairs of redux/jev_probe.lua field by field, from the same
- * RAM words (docs/emulator.md, "Input recording and the Jev player", the table of state fields); only the way a word is read differs. */
+ * RAM words (docs/emulator.md, "Input recording and the Jev player", the table of state fields); only the way a word is read differs.
+ * The extra PC area/step/title/scene facts support release_check.py; cross-backend comparisons use their existing shared field list. */
 #include "jev_link.h"
 
 #include "kernel.h"
@@ -10,7 +11,9 @@
 #include "pad_script.h"
 #include "plwork.h"
 #include "runtime.h"
+#include "scene.h"
 #include "startscr.h"
+#include "taskrec.h"
 
 #include <errno.h>
 #include <limits.h>
@@ -117,11 +120,14 @@ void pc_jev_state_text(char *buf, size_t size) {
         }
     }
     snprintf(buf, size,
-             "stage=%d win=%u x=%d y=%d z=%d yaw=%d hp=%d gmode=%d mode=%d msg=%d ask=%d sel=%d txt=%u stun=%d lock=%d fire=%d rand_calls=%u",
+             "stage=%d win=%u x=%d y=%d z=%d yaw=%d hp=%d gmode=%d mode=%d msg=%d ask=%d sel=%d txt=%u stun=%d lock=%d fire=%d rand_calls=%u"
+             " area=%d step=%d title=%d flag1a=%d flag0=%d flag4=%d flag605=%d flag606=%d flag608=%d flag609=%d flag7e1=%d",
              (int)Game_stage, (unsigned)*PS1_P(const u32, PS1_STAGE_WINDOW), (int)pl->pos.x, (int)pl->pos.y, (int)pl->pos.z, (int)pl->rot.y,
              (int)pl->life, (int)(u8)D_800C1B10[0], (int)(s8)D_800B5320[0], msg, ask, sel, (unsigned)txt, (pl->f168 | pl->f169) != 0 ? 1 : 0,
              (pl->f174 & 0x02) != 0 ? 1 : 0, (pl->f174 & 0x80) != 0 ? 1 : 0,
-             (unsigned)psyq_rand_calls());
+             (unsigned)psyq_rand_calls(), (int)(u8)D_800C1B61[0], (int)(u8)D_800C1B10[1], (int)D_80098AA8.b.state,
+             Sce_flag_test(0x1A) != 0, Sce_flag_test(0) != 0, Sce_flag_test(4) != 0, Sce_flag_test(0x605) != 0,
+             Sce_flag_test(0x606) != 0, Sce_flag_test(0x608) != 0, Sce_flag_test(0x609) != 0, Sce_flag_test(0x7E1) != 0);
     if (j.foe) {
         const JevHudRow *rows = (const JevHudRow *)D_800BBD78;
         size_t used = strlen(buf);

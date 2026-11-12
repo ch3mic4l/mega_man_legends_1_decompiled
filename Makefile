@@ -1,7 +1,7 @@
 # Mega Man Legends decompilation. See README.md and docs/PLAN.md.
 
 VERSION  ?= us
-VENV_PYTHON ?= $(HOME)/.pyenv/versions/3.14.3/bin/python3
+VENV_PYTHON ?= $(firstword $(wildcard $(HOME)/.pyenv/versions/3.14.3/bin/python3) python3)
 PYTHON   := .venv/bin/python
 DISK_DIR := disks/$(VERSION)
 CHD      := $(DISK_DIR)/MEGAMAN_LEGENDS.chd
@@ -17,7 +17,7 @@ SHIFT_DEFAULT_SEED := 1
 NONMATCHING_DIR ?= build/$(VERSION)-nonmatching
 
 .DEFAULT_GOAL := all
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-sndcensus pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke release-check pc-check pc pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-sndcensus pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -62,6 +62,7 @@ help:
 	@echo "make pc        the native PC build in build/pc/ (needs make and make tools first): configure_pc.py writes build/pc/build.ninja, then ninja"
 	@echo "               under nice -j$(PC_JOBS) builds SDL3 (static, first time only; minutes), the PC objects and archives, the data-symbol"
 	@echo "               linker input and the test programs build/pc/pc_selftest, build/pc/pc_gputest, build/pc/pc_gpusoft, build/pc/pc_gtetest, build/pc/pc_cdtest, build/pc/pc_xatest and build/pc/pc_xaplay, and the game program build/pc/pc_game (links the closure: stubs for the asm functions); not part of make, make check, make tools or ci_local.sh"
+	@echo "make release-check replay documented release milestones headless (RELEASE_ARGS='--farm' for one farm job)"
 	@echo "make pc-game   build build/pc/pc_game and run it under a timeout on the disc image (tools/pc/game_run.py: it loads ROCK_NEO.EXE from disks/us/MML.cue);"
 	@echo "               prints where it stopped (a pc_missing_func/pc_missing_lib stub; any other end is a failure; no image: skipped, exit 2);"
 	@echo "               DUMP=\"300 600\" also writes the display area at those vblanks as build/pc/frames/vblank<N>.png (PNG, game output: stays under build/);"
@@ -227,7 +228,7 @@ maspsx-patch:
 tools:
 	python3 tools/fetch.py
 	cmake -S tools/mkpsxiso -B bin/.build/mkpsxiso -DCMAKE_BUILD_TYPE=Release > /dev/null
-	cmake --build bin/.build/mkpsxiso -j > /dev/null
+	nice -n 19 cmake --build bin/.build/mkpsxiso --parallel 8 > /dev/null
 	cp bin/.build/mkpsxiso/dumpsxiso bin/.build/mkpsxiso/mkpsxiso bin/
 
 extract: $(BIN)
@@ -283,6 +284,10 @@ pc:
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS)
 
+# Release milestone replay; the runner configures and builds only pc_game.
+release-check:
+	$(PYTHON) tools/pc/release_check.py $(RELEASE_ARGS)
+
 # the game program (docs/pc-port.md, "Closure"): builds build/pc/pc_game (it links the static SDL3, so the SDL3 build comes first, minutes the first time, though SDL video is initialised only with --window) and runs it under a timeout; while main is mostly asm it ends at
 # a closure stub, `pc_missing_func: <name> ...` or `pc_missing_lib: <name> ...`, which is printed (any other end is a failure); never part of make or make check
 # DUMP="300 600": also write the display area at those vblanks as build/pc/frames/vblank<N>.png (tools/pc/game_run.py --dump)
@@ -302,11 +307,12 @@ pc-ramhash:
 
 # the same-moment frame comparison (docs/pc-port.md, "Same-moment frames"): tools/pc/redux_frame.py (Redux, no input; needs make redux and make disc)
 # writes build/pc/frame/redux.json when absent or older than config/pc_frame_moments.yaml (REDUX=1 forces it), then pc_game --dump-at is run
-# and compared (tools/pc/frame_run.py); a moment the PC does not reach yet is PENDING
+# and compared (tools/pc/frame_run.py); a moment the PC does not reach yet is PENDING. A moment with `card:` runs from a card the PC makes
+# (tools/pc/frame_card.py, cached under build/pc/frame/cards/); `redux_frame.py --current` asks for a new reference when that card changed
 pc-frame:
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/pc_game
-	@if [ -n "$(REDUX)" ] || [ ! -f build/pc/frame/redux.json ] || [ config/pc_frame_moments.yaml -nt build/pc/frame/redux.json ] || [ redux/frame_probe.lua -nt build/pc/frame/redux.json ]; then $(PYTHON) tools/pc/redux_frame.py || exit $$?; fi
+	@if [ -n "$(REDUX)" ] || [ ! -f build/pc/frame/redux.json ] || [ config/pc_frame_moments.yaml -nt build/pc/frame/redux.json ] || [ redux/frame_probe.lua -nt build/pc/frame/redux.json ] || ! $(PYTHON) tools/pc/redux_frame.py --current; then $(PYTHON) tools/pc/redux_frame.py || exit $$?; fi
 	$(PYTHON) tools/pc/frame_run.py
 
 # the runtime programs of pc-test and pc-test-quick (one list, so the quick tier never runs fewer suites than the full run)

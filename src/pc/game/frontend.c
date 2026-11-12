@@ -356,7 +356,7 @@ static void on_vblank(u32 vblank) {
         if (pc_video_pump(f->video)) {
             printf("pc_game: window closed\n");
             fflush(stdout);
-            shutdown_video();
+            /* atexit closes audio before video: SDL_Quit would destroy its live stream here. */
             exit(0);
         }
         if (n == 0 || pc_video_present(f->video, rgb, area.w, area.h, err, sizeof(err)) != 0) {
