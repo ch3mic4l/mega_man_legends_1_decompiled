@@ -71,6 +71,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
         'seg_lake_takeoff_card', 'seg_lake_takeoff', 'seg_air_battle_card', 'seg_air_battle_win',
         'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
+        'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first',
         'seg_lake_pickup1_card', 'seg_lake_pickup1',
         'seg_lake_pickup2_card', 'seg_lake_pickup2',
         'seg_lake_pickup3_card', 'seg_lake_pickup3',
@@ -504,7 +505,7 @@ def test_existing_jev_probe_reads_release_facts(tmp_path):
         assert p.returncode == 0, p.stderr
         rows = rc.samples(log.read_text())
         assert {1, 2} <= rows.keys()
-        assert set('area step title flag1a flag0 flag4 flag605 flag606 flag608 flag609 flag7e1'.split()) <= rows[1].keys()
+        assert set('chapter pending_chapter area step title flag1a flag0 flag4 flag605 flag606 flag608 flag609 flag7e1'.split()) <= rows[1].keys()
 
 
 def test_optional_release_observer_fields_compare_only_when_shared():
@@ -545,3 +546,14 @@ def test_survey_loadout_requires_fresh_generator(tmp_path, fields):
     e['card'] = dict(files=1, **fields)
     with pytest.raises(ValueError):
         rc.load(manifest(tmp_path, [e]), tmp_path)
+
+
+@pytest.mark.parametrize('field', ['chapter', 'pending_chapter'])
+def test_chapter_finish_requires_both_bytes(field):
+    checks = [{'pass': 20, 'facts': {'chapter': 2, 'pending_chapter': 3}}]
+    assert rc.wrong_fact(checks, 'S pass=20 chapter=2 pending_chapter=3\n') is None
+    wrong = {'chapter': 2, 'pending_chapter': 3}
+    wrong[field] = 0
+    assert field in rc.wrong_fact(checks, 'S pass=20 ' + ' '.join(f'{k}={v}' for k, v in wrong.items()))
+    del wrong[field]
+    assert rc.wrong_fact(checks, 'S pass=20 ' + ' '.join(f'{k}={v}' for k, v in wrong.items()))
