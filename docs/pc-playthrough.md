@@ -215,6 +215,7 @@ from a card on both backends ("Continue after GAME OVER" below).
 | 31 | death in stage 9, GAME OVER, Continue | Y | `w4/walker.log` (the walker under door 8, P17): hits take hp from 56 to 0 (pass 96640) and to -20 (97031: main state 9, GAME OVER), the attract (stage 7, cd 307) at 98429; then the six Continue presses relative to the attract's CD read (cd:307+400 START, ...) with card 1 = `p8west.mcd`: stage 9 area 1 at pass 99050, the room's hits again (hp 60 at 99300). The same path with and without the card inserted (death at 97031 in both, `go2.log`, `go4.log`). `config/pc_play_sub9death.press` (7,170 presses, replayed with `--card1 p8west.mcd --card1-scratch`: state 9 at 97031, stage 9 at 99050, end (-4129, -1153, 4753), pass 100000). Redux, the same card (`p8west.mcd`) and presses (`dead2.press`: the six Continue presses, w4's presses from pass 96600 to 97200 as cd:12+(P-96600+800), then the six again at cd:16, the first CD read after GAME OVER, as cd:307 in the route; pcplay8 review fix): hp 0 at pass 5875 on both, -20 at 6225 on Redux and by the PC's 6250 sample, main state 9 (GAME OVER) by 6275 on both (PC 6257), cd 16 at 6725 on both, stage 9 again at 8250 (gmode 3, cd 18, by 8400 on both) and the room's hits again (hp 60 at 8525 on both); of 221 samples (25-pass steps, 5000-10500) stage, hp, gmode and cd differ in 3: the load's one-pass CD lag (5100) and two hits a sample apart (5675, 6225; `build/pc/play/p9/d2.jev` against `p9/rxd/probe.log`) | none | none |
 | 32 | stage 12's door 1 to stage 14 (the sub-gate's other way) | N (locked, the game's rule) | `w8/walker.log`: stage 3 area 2 door 0 (walk-in) to area 1 (pass 91222), area 1 south and east (ground-probe maps `map3a2.json`, `map3a1.json`, `map3a0.json`) to area 0, area 0 south along x -1728 to the cave door (CIRCLE) and stage 12 (93352); `w9/walker.log`: across stage 12 (`map12.json`) to door 1 (3072, 0, 5264), slot 2, at pass ~96630: CIRCLE shows the door's message, no transfer. st0c `func_80100DE8` (the area set-up) writes lock slots 1 and 2 (`D_8010CB98`) from `D_8010CBA0[chapter]`: chapters 0 and 1 lock slot 2, chapter 2 opens it; chapter 3's area-0 step `func_80101000` opens both on flag 0x30. Redux, the same card (`p8st12.mcd`, pass 97935) and presses (`st12c.press`: the six, then cd:11+300 CIRCLE, three CROSS, CIRCLE): the message at pass 5354, closed at 5714, again at 6002 (`rx12/probe.log`); the PC's 25-pass samples 5375, 5725, 6025 (`c12b.jev`). `config/pc_play_stage12door.press` (7,002 presses, replayed: end (3086, -1, 5199) in stage 12, pass 97954) | the chapter (P17) | P17 |
 | 33 | the uptown attack: stage 5 area 1, its scene, MISSION START, the robots, the item, the boss and the mission's end | Y (the end from a forged loadout; the New Game loadout loses the boss) | m7-pcplay9, `build/pc/play/p9/`: `rt1/walker.log`, from the card's end (`config/pc_play_flutter2.press`, pass 93220) on gate1's legs: stage 3 area 2 door 1 to the city (93388), north through the north gate (area 0 door 1, CIRCLE) to **stage 5 area 1** at (5632, -1, -1536) (95104; `area=1`). With flag 6 set and 0x2C clear st04's area set-up (`src/ovl/st04/text.c`) writes 1 to `D_8010AABB`, area 0 door 1's destination area (the door records are 24 bytes from `0x8010AA9C`: +7 of door 1); st09's `D_8011D67B` is +7 of stage 9 area 2's door 0 (to stage 5), so both ways in lead to area 1. The scene (messages from 95302) walks the player to (1016, -1, 7587); MISSION START and "Each of the three servbot's robots is unique" (`build/pc/frames/vblank199300.png` of `rt1pic.log`); the first robot's hits take the route's hp 14 to -5 and GAME OVER (main state 9 at 99631). `config/pc_play_attack.press` (7,132 presses, replayed: end (1016, -1, 7587), hp 14, pass 99390). Card `p9att.mcd` from it at pass 95298 (after the load); `config/pc_play_attack_card.press` (395 presses: the six Continue presses, then `att5/walker.log`, one WAIT leg with the walker's FIGHT rule): stage 5 area 1 at 5124 with hp 80, the scene again, a blue Servbot tank (`vblank20100.png`), hp 80 to 30 by 9850, then no enemy in view and no hits to 17000, at (568, -1, 5175). Redux, the same card and presses (`rx/rxatt/probe.log` against `rx/pcatt.jev`): all 485 samples (25-pass steps, 4,900-17,000) equal in stage, position, hp, gmode, cd and rand calls. m7-pcplay11, `build/pc/play/p11/`: the robots are pool `D_8009F108` records of selector 0x1C (`--jev-foe-sel 0x1C`); `k6/walker.log` (one KITE leg, `await`, `far` 350, from the card): the 1856 robot parks at (2458, -1, 8647) and is shot down from (2235, 8752), `fn` 3 to 2 at pass 11232, hp 37; `config/pc_play_attack_robot1.press` (715 presses, replayed to 11400: (2272, -1, 8446), hp 53 after the wreck's life). Redux, the same card and file (`rx/rx-r1/probe.log` against `rx/pc-r1/probe.log`, 25-pass steps from 4,900): equal to 9,925; per pass (`rx/rx-b1` against `rx/pc-b1`) equal to 9,948, at 9,949 z 8731 PC vs 8766 Redux (P20). m7-pcplay13, `build/pc/play/p13/`: robot 0 down at 22254 from (2900, 3100) and robot 1 at 27498 from (-1000, 5200), hp 24, with KITE `ambush` + `rapid` (`config/pc_play_attack_robots.press`, 1,319 presses, replayed: (-966, -1, 5087), hp 24 at 27600); nothing follows in 9,000 passes. Redux, the same card and file: first different at 9,950 (P20) m7-pcplay14, `build/pc/play/p14/`: the attack route re-recorded (94100, hp 30), card `card-attack` from it at 90028; robot 1's item touched at 27709 (flag 0x611), message 0x28 and 0x620 at 27777, scene 6, the area again at 31765 waiting for 0x660 with a new foe (`config/pc_play_attack_item.press`, 1,404 presses, replayed: (1024, -1, 7136), hp 24 at 31800). Redux, the same card and file: first different at 9,950 (P20). m7-pcplay15, `build/pc/play/p15/`: from card `card-attack-boss` (card-attack's save forged with the item route's flags and loadout `uptown`), `config/pc_play_attack_boss.press` (345 presses: the six Continue presses, then `win/walker.log`, one KITE leg, `await`, near 1600, strafe RIGHT): scene 6 at 5150, the boss 4096 at 10934, down (-44) at 12164, flags 0x660 and 0x59, scene 7, the lock flags cleared at 13740; end 14000 at (-512, -1, 6400), hp 31 (release-check `route-attack_boss`). Redux, the same card and file (`rxboss/rx/probe.log` against `rxboss/pc.jev`): all 325 samples (25-pass, 4,900-13,000) equal in stage, window, position, yaw, hp, gmode, mode, message, cd and rand calls (Redux's probe has no area or flag columns). | the boss with the New Game loadout (P18); GAME OVER without `--no-audio` (P19); a press a pass late after a long Redux pass (P20, CPU time) | P18, P19, P20 |
+| 34 | City Hall's raid and chapter step 0 -> 1: stage 6 area 2, the seven raid robots, the HUD boss, scenes 0x11-0x13, the Mayor's office | Y (from row 33's forged card) | m7-pcplay16, `config/pc_play_cityhall_raid.press` (release-check `route-cityhall_raid`, P22): row 33's end, area 1 door 3 into stage 6 area 2 (13990), the raid's seven pool records down by 27292 and its HUD boss (life 2496) by 30290 (flags 0x640, 0x51), scenes 0x11, 0x12 and 0x13 (the Mayor's reward, flag 0x52C), 0x13's finish at 37833 (0x2C set, 0x7E0 cleared, pending chapter 1); end pass 38500 in area 4 at (-78, -1, -81), hp 11. Same-card Redux comparison: P22. |
 | 19 | play with keyboard in a window | Y (old build) | the user played `pc_game --window` to the second door of area 1 on 2026-10-18 (`docs/emulator.md`, "The user's route on both backends") | not repeated on this tree (needs the user) | none |
 
 ## Problems, the most blocking first
@@ -565,6 +566,76 @@ from a card on both backends ("Continue after GAME OVER" below).
    *m7-pcplay14: resolved.* Re-recorded after `5785c71dd` (the update above): every route reaches its documented end place, the
    two cards come from New Game routes (`card-sub9west`, `card-attack`), each of the 14 `route-*` entries checks its end, and
    the test now asserts that no lane6 press file is without a milestone and that each card route's card is made by its route.
+
+22. **P22, open (m7-pcplay16): City Hall's raid, chapter 0 -> 1 won; chapter 1 -> 2 and the earned loadout still to route (size L).**
+   *Route:* `config/pc_play_cityhall_raid.press` (row 34) continues row 33's forged card past the mission's end: area 1 door 3 into
+   stage 6 area 2 (st06 `func_801009AC`: flag 0x620, scene 0xF). The raid is seven pool records (`D_8009F108`; st06's slot table
+   `D_8012BAAC`, group step `func_801197D0`): three of selector 0x23 (life 576) and four of 0x20 (life 768), no HUD bar, hunted with
+   `walk --foe-sel 0x20,0x23` and KITE (`near` 400, `far` 1200, `strafe` LEFT; two legs, as scene 0xF moves the player at 16042),
+   no damage taken. 300 passes after the last slot (`func_80119AF8`) flag 0x628, then message 0x626 and the HUD boss (life 2496,
+   not a pool record), won by a second walk (KITE `near` 900, `far` 2500, `strafe` LEFT; hp 31 to 11). Its last state
+   (`func_801153B0`) sets 0x640 and 0x51; area 2's handler runs scenes 0x11 (0x641), 0x12 (0x630) and 0x13 in the Mayor's office
+   (area 4), whose finish (`func_80105D20`) sets 0x2C, clears 0x7E0 and raises the pending chapter to 1 (gdb on the file).
+   The raid's countdown (`func_8011B444`, the least of seven map cells) reached 0 at 19853, before the slots were down, so
+   0x625 and 0x629 are set; the game goes on. A faster clear that avoids 0x629 is not tried.
+   *PC fix:* the first robot's death crashed `pc_game` (SIGSEGV in `func_801197D0`): a released slot with no peer has link word 0,
+   and the original clears `peer + 0x328` with no null test (low RAM 0x328 on the PS1). The peer now goes through `PS1_P_LOW`
+   (`bdd9dcca5`); the route crosses the site at 16684 and on.
+   *Redux, same card and file* (`jev_run.run_probe` replay with `~/MML1/bin/pcsx-redux`, 25-pass samples 13,000-38,500): equal to
+   16,500; first difference at 16,525, x/z 14 units (Redux (-1420, 507), PC (-1406, 493)), rand_calls equal, in the first KITE leg's
+   presses (the P20 class). It compounds (rand_calls apart by 17,000) and Redux never finishes the raid (area 2, hp 19 at 38,500): the
+   route replays on the PC only. Its cause is open (size M, the P20 trace method).
+   *Chapter 1 -> 2 (not routed):* chapter 1's area table (`D_80122520`: area 1 `func_80100BA0`, area 4 `func_80100C44`) starts
+   the license scene 0x1A only when flag 0x10 is set. The only code that sets 0x10 is st0a (stage 10) `text_80114268.c` case 5,
+   and st0a's area handler (`text.c`) runs scene 0x14 on flag 0x26, then scene 0x15 on 0x10: chapter 1 goes through stage 10
+   before the license. Next: route from row 34's end to stage 10, find what sets 0x26, earn 0x10, return to City Hall area 1 or 4.
+   *m7-pcplay17 (not routed yet; findings):* the chain in stage 10 is st0a `func_80114268` (a scripted step): the player's x below
+   -0x900 (the woods' west side) sets 0x26 (scene 0x14 starts from the area handler `func_8010058C`); it then waits for flag 0x604, which
+   only st0a `func_8010E254` (state 3 of an enemy's state handler: the woods' Reaverbot fight) sets; then sound, a 0x2E-count wait,
+   flag 0x10 and scene 0x15. The way there is City Hall area 4 door 0 -> area 0 door 7 -> Yass (stage 16) door 1 -> the road (stage 17)
+   door 1 -> stage 10 (door tables `D_80122208`, `D_8010F754`, `D_80109820`, `D_80114A14`; lane3's chapter-6 Yass and road paths
+   reversed). Walked live from 38500: area 0 at 38734 (a talk at (606, 2100) until ~40700 ends with the player moved to (991, 7263)),
+   Yass at 40858, hp 11 of 96. **Blocker:** at chapter 1 Yass holds 12 pool records (`--jev-foe-sel`: selector 0x33, life 448, the
+   nearest at (-8919, -3026)); on lane3's west path they take hp 11 to 0 by 41620 (a KITE leg too: dead by 41536). Healing: the Flutter
+   is locked in chapters 1-3 (st03 `D_801152EC` entries 1-3 lock slot 8, the Flutter door), and the canteen needs 0x524 (not owned).
+   The support car is parked in City Hall area 0 (Game_work +0x78..+0x7A = 1, 6, 0 at 40800, gdb; st06 area 0 spawn entry kind 0x60
+   selector 0x11 at (896, -769, 1408), angle 0; Data's Energy Charge is message command 0xB2, `Player_life_charge`), but CIRCLE at
+   its north side (both headings) and its east end (1139, 1441) opened nothing; its body spans about x 645..1139, z 1237..1644. Next:
+   find st06's handler for the car record (the facing test `Stg_facing_check` wants the player's heading within 0x180 of the car's
+   f56, plus the selection `D_800B5334` by `Actor_seek_target`, range 0xD0) with a gdb watch on `D_800C1B91`, charge there, then walk
+   Yass with full life (or KITE its records with `--foe-sel 0x33`).
+   *Loadout before the uptown boss:* the live New Game route's card (`card-attack`, saved at 90028) holds no buster parts, life 30 of 80, items
+   0x527 and 0x52A, and 30 zenny (`D_800C1B2C`, gdb at 28300 on this route's card, which keeps card-attack's zenny). `uptown`
+   adds parts 0x502, 0x505 and 0x514 (three slots, flag 0x526), the life item 0x523 (96) and the damage cut (0x53A-0x53C).
+   Measured on the boss with the same KITE leg: parts 0x502/0x505/0x514 alone (no life item, no cut) leave it at 2566 and the
+   player dies; 0x502/0x505 in two slots, 1306, dead. Both trials drop the life item and the cut together, so they show only
+   that these two forges lose on this KITE route; the smallest sufficient forge is undetermined (parts with life alone, or with
+   the cut alone, are untested), and the declared `uptown` preset is the one measured to win. With 30 zenny no shop
+   buys any of it. Next: find where the game gives these parts and the life item before uptown (ruin chests, the junk shop's
+   stock, rewards) and route the earning legs, or route enough zenny first; until then the forge stays as row 33 states it.
+
+### Item sources before the uptown boss (P22, m7-pcplay17)
+
+Where the uptown forge's items come from (`story_card.py` preset `uptown`; item n is flag 0x500 + n). Prices are the game's own table
+`D_8008FD3C` (u16 per item, read from the user's `ROCK_NEO.EXE` at run time; the life item's price is rewritten from entries 0x84.. by the
+gauge maximum when a shop's answer list is built, `Moji_cmd_B8_answer_list_build`). Grants by message use command 0x9A
+(`Moji_cmd_9A_sce_flag_set`, flag halfword after it): a scan of the extracted files for `9A nn 05` finds the items below only where listed.
+
+| Item | What | Price | Message grant (0x9A) | Other source |
+| --- | --- | --- | --- | --- |
+| 0x502 | buster part | 960 | none (one byte match in a movie file, not a script) | shop purchase (`func_800572C8` sets 0x500 + item) or a chest |
+| 0x505 | buster part | 340 | none | shop or chest |
+| 0x514 | buster part (third-slot set) | 9840 | `SUPPORT.BIN` (the support car's scripts: Roll's development) | shop |
+| 0x526 | third part slot | - | `SUPPORT.BIN` (with 0x514) | - |
+| 0x523 | life gauge +16 (and a full charge) | 50 (rewritten by gauge) | none | shop only (`func_800572C8`, item 0x23) |
+| 0x53A / 0x53B / 0x53C | damage cut n/4, n = flags owned | 950 / 3600 / 12000 | none | shop |
+
+Chests: st00's chest record (`func_80106B10`) gives an item (byte +0xD = 0, byte +0xE the item, flag 0x400 + byte +0xC) or zenny (byte +0xD
+negative: `(d & 0x7F) << 8 | e`); the spawn data of the chests before uptown is not decoded. The live card has 30 zenny, so every shop item
+above but none of the useful ones is out of reach. **Cheapest earned candidate** at list price: 0x523 (50) + 0x53A (950) + 0x505 (340) +
+0x502 (960) = 2,300 zenny, two slots, cut 1/4; untested on the boss (the measured losses are parts without life and cut, P22 above). Next:
+decode the chests' spawn entries of stages 0, 3, 4, 5 and 12 and the shops' stock lists (`D_800BE2F8` is filled at run time: a gdb dump at
+each shop), then route zenny or the chests.
 
 ## Continue after GAME OVER (m7-gotitle1)
 
