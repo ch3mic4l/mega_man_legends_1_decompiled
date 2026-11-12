@@ -219,6 +219,7 @@ from a card on both backends ("Continue after GAME OVER" below).
 | 35 | the support car's Energy Charge at chapter 1 (City Hall area 0), then Yass (stage 16) by inputs to the road (stage 17) | Y (from row 33's forged card) | m7-pcplay18, `config/pc_play_car_heal_yass.press` (release-check `route-car_heal_yass`, P22): row 34's end, CIRCLE facing 3072 at the car's west end (630, 1408): the SUPPORT screen at 43162; "Talk to Data", "Energy Charge": hp 11 -> 96 by 47500; "Leave": stage 6 area 0 again by 53000; area 0 door 7 into Yass at 54966; lane3's west path (`--no-fight`, a turn to face -z before door 1): the road at 58434, hp 59; end pass 58800 at (573, -513, 9750). Same-card Redux comparison: P22 (the raid prefix's 16,525). |
 | 36 | the road (stage 17) at chapter 1 to stage 10 (st0a), its west side and the scene that starts its boss | Y (from row 33's forged card) | m7-pcplay19, `config/pc_play_road_stage10.press` (release-check `route-road_stage10`, P22): row 35's end; the road's door 1 by the straight `plan` walk, no hit (stage 10 at 60060, hp 59); north to z 9454 and west (lane3's segroute2 path): x below -0x900 at 60492 (flag 0x26); the scene's message at 61910 moves the player to (-3328, -1, 6656); end pass 62300, hp 49, the boss (HUD life 1536) at (-5376, 6656). The boss is not beaten (P22). Same-card Redux comparison: equal to 16,500, first difference at 16,525 (PC (-1406, 493), Redux (-1420, 507): the raid prefix's, P22); the new legs are PC-only evidence. m7-pcplay22: `config/pc_play_woods_boss_mines.press` (release-check `route-woods_boss_mines`): the boss's part gauge broken with mines at 7624, hp 88 (P22); its second phase is still open. m7-pcplay23: the second phase's loop and why ground shots miss (P22), not routed. m7-pcplay25: the locked shot homes on the carrier on PC and Redux alike (the target words are cleared each frame, so a pass-boundary read shows 0); homing shots die on the body or near hatch-side stances, not routed (P22). m7-pcplay26: mine blasts cannot reach a carrier (P22), so the boss is parked; FORGED `card-woods-boss-604` (`config/pc_play_woods_forge.press`: card-road-stage10's card saved again at 5150, flag 0x604, the defeat's only flag) and `config/pc_play_woods_after_boss.press` (release-check `route-woods_after_boss`): 0x26 at 5174, 0x10 at 5222, the boss intro and the post-defeat scene by inputs; end 8700 at (-4736, -1, 7808), hp 96. The way out of the arena, City Hall and scene 0x1A are open (m7-pcplay27: row 37). |
 | 37 | out of the woods boss's pit to City Hall area 4: the Mayor, flag 0x52B and chapter 1 -> 2 | Y (from row 36's forged card) | m7-pcplay27, `config/pc_play_woods_exit_license.press` (release-check `route-woods_exit_license`, P22): from `card-woods-boss-604`, route-woods_after_boss's presses, then out of the pit by four ledge climbs on its east stairs (top (-3424, -1537, 9248) at 9310); at x -1999 or more st0a `func_801143F8` sends the game to the Bonnes' scene (stage 7 area 5) and then City Hall area 4 (stage 6) with no road or Yass walk; 0x52B at 13409, the chapter increment and 0x39A at 14800 (the CROSS closing the Mayor's dialogue); end 15500, pending chapter 2 ("Out of the woods pit" below). |
+| 38 | chapter 2 by inputs: City Hall to the Forest entrance (chapter 2 current from 16364), then lane3's Forest leg to pending chapter 3 on the chained card | Y (from row 36's forged card) | m7-pcplay28, `config/pc_play_forest_entrance.press` (release-check `card-forest-entrance`, P22): row 37's presses, then City Hall area 4 door 0, the plaza's door 2, Downtown's door 0 and the Market's north gate (arrival 18968, stage 3 area 2, (6144, -1, 24576)); chapter 2 current from the plaza's install at 16364; L1 turns to lane3's yaw 2136; card saved at 19300. Release-check `forest-chained-chapter3`: lane3's unchanged `config/pc_play_seg_forest_chapter3.press` on that card ends at its own endpoint (stage 3 area 0, (-2850, -1, -21279), yaw 2085, pending chapter 3 at 8388), HP 96; same-card Redux equal on every pass from 8494 (first difference 5091, the prefix) ("Chapter 2 to the Forest" below) |
 | 19 | play with keyboard in a window | Y (old build) | the user played `pc_game --window` to the second door of area 1 on 2026-10-18 (`docs/emulator.md`, "The user's route on both backends") | not repeated on this tree (needs the user) | none |
 
 ## Problems, the most blocking first
@@ -1060,8 +1061,9 @@ It then locks the player (fBD 0x40, kind 3), calls `func_80053A08 (0, 0xB)` and 
 - stage 6 area 4 (City Hall, window 0x19), the Mayor: 0x23D, 0x7E4, 0x1FF and 0x13 at 11458..11460, then the talk;
 - **0x52B at 13409; the chapter increment (`func_8001D974`) and 0x39A at 14800**, on the CROSS that closes the Mayor's dialogue (gdb on `func_8001DA8C` and `func_8001D974`, `build/pc/p27/f.txt`; the replay's probe has pending chapter 1 through 14796, 2 from 14802);
 - end 15500: stage 6 area 4 at (0, -1, -150), hp 96, no message, chapter 1, pending chapter 2.
-The stage sends the game to City Hall itself, so no road, Yass or City Hall door walk is needed after the boss. Whether this talk is
-scene 0x1A was not checked.
+The stage sends the game to City Hall itself, so no road, Yass or City Hall door walk is needed after the boss. The talk is
+scene 0x1A (m7-pcplay28: at the increment, gdb at st06 `text_80106618.c:175`, `func_801068BC` state 11, the scene record
+`D_800C4C48`'s mode byte is 0x1A).
 
 **Redux, the same card and presses** (`jev_play.py replay --compare`, PC `build/pc/p27/jpc/probe.log`, 6-pass lines from 5100):
 Redux's run (`build/pc/p27/jrx/`) has the same end: stage 6 area 4 at (0, -1, -150), hp 96, no message, pending chapter 2.
@@ -1069,7 +1071,55 @@ Redux's run (`build/pc/p27/jrx/`) has the same end: stage 6 area 4 at (0, -1, -1
 - 171 of 1734 lines differ, all of them before 8700 (pcplay26's 171). From 8700 to 15500 (the climbs, the exit step, both
   scenes and the Mayor's talk) every compared field is equal on every line, `rand_calls` and `txt` included.
 
-**Open:** the boss's second phase by inputs (above); the chapter 2 start (the pending chapter taking effect) and what follows.
+**Open:** the boss's second phase by inputs (above). The chapter 2 start and the Forest join: m7-pcplay28 below.
+
+### Chapter 2 to the Forest and lane3's Forest leg on the chained card (P22, row 38, m7-pcplay28)
+
+`config/pc_play_forest_entrance.press` (release-check `card-forest-entrance`, from the forged `card-woods-boss-604`, chain copy)
+continues route-woods_exit_license (its 692 presses to 15500, City Hall area 4, chapter 1, pending 2) with a `doorroute.py walk` along
+the door tables (`decode`: st06 `D_80122208`, 6 areas; st05 `D_8012E1F4`, 5; st04 `D_8010AC4C`, 6), with no message on the way:
+- City Hall area 4 door 0 (CIRCLE, yaw 0): the area install at **16364 makes the pending chapter current (2/2)**; arrival on the plaza
+  (stage 6 area 0) at 16376;
+- the plaza's door 2 to Downtown (stage 5) at 17498; Downtown's door 0 to the Market (stage 4) at 18620;
+- the Market's north gate (door 0, lock flag 0x7E7 clear) to the Forest entrance, stage 3 area 2 at (6144, -1, 24576), at 18968,
+  playable (gmode 3) from 19111, yaw 0;
+- L1 for 34, 4 and 6 passes (19150, 19190, 19200; the turn ramps 4 units a pass up to 72 and stops on release) turns the player to
+  yaw 2136, the pose of lane3's forged `seg_forest_chapter2_card`; the card is saved at 19300 (stage 3, live entry 2).
+
+**What lane3's forge sets and the chain earns.** Chapter 2: earned (scene 0x1A's increment at 14800, current at 16364). Flag 0x2C:
+earned in row 34 (City Hall's raid, `func_80105D20`). Flag 0x52B: earned at 13409 (row 37). Stage 3 entry 2 and the pose: by inputs
+(the Market's gate; the yaw by L1). Not lane3's: the chain's own inheritance from its forged cards (`card-attack-boss`'s flags and
+uptown loadout, HP 96; 0x604 of `card-woods-boss-604` is gone by then, below), 99 set flags against the forged card's 17 (0x10 and
+0x7E8 among them), and Player_work +0x170 (the probe's `mode`) 11, where the New Game card has 0.
+
+**Lane3's Forest file on the chained card** (release-check `forest-chained-chapter3`, `config/pc_play_seg_forest_chapter3.press`
+unchanged, 18014 passes): its six Continue presses load the card as on the forged one (stage 3 from 4938), and the file reaches **its
+own endpoint**: area 1 at 5910, area 0 at 7158, scene 0x1F's finish raising the pending chapter to 3 at **8388** (the forged card: 8388
+too), and at 18014 stage 3 area 0 at (-2850, -1, -21279), yaw 2085, gmode 3, no message, chapter 2 / pending 3; HP 96 (forged: 80),
+`mode` 11 (forged: 0), 488 random calls (forged: 487). Against the same file on lane3's forged card (PC, every pass) the first
+difference is at **4938**, the load: HP, `mode` and the flags 0x1A / 0 / 4 the probe reads (set on the chain, clear on the forged card);
+the load then ends 12 passes later (gmode 3 at 5095, forged 5083), so the walk's first steps land 12 passes later: position differs
+from 5085 (x 6144 / 6140), areas change at 5910 / 5922 and 7158 / 7157, and from 7483 every position field is equal again, through
+the chapter step and the end.
+
+**Redux, the same card and presses** (`jev_play.py replay --compare`, PC `build/pc/p28/jpc/probe.log`, every pass;
+Redux `build/pc/p28/jrx/`): the same end, stage 3 area 2 at (6144, -1, 24576), yaw 2136, HP 96, chapter 2/2. First difference at
+**5091** (gmode: PC 3, Redux 2, the woods_after_boss prefix's load; pcplay27's 6-pass comparison from 5100 first saw 5166). 1022 of
+19300 lines differ, all before 8494 (the boss-pit prefix of rows 36-37). From 8494 to 19300 (the climbs, both scenes, the Mayor,
+the chapter step, the four doors, the turn and the save pass) every compared field is equal on every pass, `rand_calls` included.
+Lane3's file on the chained card is not a new file; no second Redux run.
+
+**P-S19.2 (lane3's parked takeoff to air-battle join).** The chain does not provide what the join lacks. Flutter's area-6 record
+(st1b `func_8010C3EC`, variant 1) waits for 0x604 in stage 27 itself: flags 0x600..0x7FF (`D_800BE438`, 16 words) are cleared by
+`func_8001D928(0)` at every mode-0 stage install (`Stage_main_step`). A watch on the flag byte from `card-woods-boss-604` (0x604 set)
+along this file sees one clear, at the stage-7 install (the Bonnes' scene); the Forest card has 0x604 clear. So the chapter-1 stage-10
+0x604 cannot reach chapter 7. The exact missing conditions stay lane3's: 0x604 set in stage 27 (the candidate is `ST03_06.MSG` entry
+0x17, which needs 0x1F0 from `ST03_07.MSG` entry 0x34), then stage 22's `func_80100C84` case 10 with chapter 7 **and** flag 0x21 (st13
+scene 0x38, stage 19 area 2). No lane6 route reaches chapters 3..7, so no join is routed.
+
+**Scene 0x1A** is the Mayor's talk (above, row 37).
+
+**Open:** chapters 3..7 on the chained cards (lane3's Cardon and later legs start from forged cards); the woods boss's second phase.
 
 ## Continue after GAME OVER (m7-gotitle1)
 
