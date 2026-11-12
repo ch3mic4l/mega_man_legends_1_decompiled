@@ -4115,3 +4115,11 @@ def test_pc_survey_card_is_explicit_and_always_scratch(tmp_path, monkeypatch):
     # the size check is jev_run.input_card's (via card_image), run by run_pc before program_args: one error text for both backends
     with pytest.raises(jev_run.SetupError, match='a memory card image has 131072'):
         jev_run.input_card(card)
+
+
+def test_chapter_facts_compare_when_both_probes_have_them():
+    a = {"chapter": 2, "pending_chapter": 2}
+    b = {"chapter": 2, "pending_chapter": 3}
+    assert jev_run.field_diffs(a, b) == [("pending_chapter", 2, 3)]
+    assert jev_run.field_diffs(a, {"chapter": 3, "pending_chapter": 2}) == [("chapter", 2, 3)]
+    assert jev_run.field_diffs(a, {}) == []  # historical probes lack these fields

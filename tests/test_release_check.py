@@ -70,7 +70,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
     # m7-pcplay21: the woods boss legs' card, the road route Continued from that card and saved into a copy of it before the route's end
     road = by_id['card-road-stage10']
     assert road['start'] == 'card-attack-boss' and road['card']['generate'] and road['press_file'] == 'config/pc_play_road_stage10.press'
-    assert road['card']['at'] < by_id['route-road_stage10']['frames'] and not set(road['card']) - {'generate', 'at', 'files'}
+    assert road['card']['at'] < by_id['route-road_stage10']['frames'] and not set(road['card']) - {'generate', 'at', 'files', 'chain'} and road['card']['chain'] == 'copy'
     assert by_id['route-woods_boss_gauge']['start'] == 'card-road-stage10'   # m7-pcplay21: the woods boss's first leg starts from that card
     assert by_id['route-woods_boss_mines']['start'] == 'card-road-stage10'   # m7-pcplay22: the mine leg, the same card
     assert {n for n in represented if isinstance(n, str)} == {
@@ -79,6 +79,10 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
         'seg_lake_takeoff_card', 'seg_lake_takeoff', 'seg_air_battle_card', 'seg_air_battle_win',
         'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
+        'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
+        'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
+        'seg_ch8_card', 'seg_ch8_terminal', 'seg_street1_card', 'seg_street1_big', 'seg_street1_roofs',
+        'seg_street2_card', 'seg_street2', 'seg_street3_card',
         'seg_lake_pickup1_card', 'seg_lake_pickup1',
         'seg_lake_pickup2_card', 'seg_lake_pickup2',
         'seg_lake_pickup3_card', 'seg_lake_pickup3',
@@ -244,13 +248,53 @@ def test_survey_flags_require_generator_and_disjoint_operations(tmp_path):
         rc.load(manifest(tmp_path, [e]), tmp_path)
 
 
-@pytest.mark.parametrize('card', [dict(files=1, equipment='uptown'), dict(generate=True, at=20, files=1, equipment='nope')])
+@pytest.mark.parametrize('card', [dict(files=1, equipment='maingate'), dict(files=1, equipment='uptown'),
+                                  dict(generate=True, at=20, files=1, equipment='nope')])
 def test_survey_equipment_requires_generator_and_preset(tmp_path, card):
     e = entry()
     e['card'] = card
     e['checks'] = []
     with pytest.raises(ValueError, match='equipment'):
         rc.load(manifest(tmp_path, [e]), tmp_path)
+
+
+def test_generated_survey_card_forges_equipment_from_the_executable(isolated, monkeypatch):
+    # m7-segroute20: the maingate loadout; synthetic tables stand in for the user's executable
+    root, work, e = isolated
+    e['card'] = dict(generate=True, at=20, files=1, chapter=8, equipment='maingate')
+    e['checks'] = []
+    table = bytes(b for r in range(32) for b in (0, 0, 0, 0, r & 7, r >> 3, 1, 2))
+    seen = []
+    monkeypatch.setattr(rc, 'equipment_tables', lambda exe=None: seen.append(exe) or (table, lambda slot, level: 0x100 * slot + level))
+    path = root / 'build/pc/cards/mg.mcd'
+    path.parent.mkdir(parents=True)
+    card = bytearray(131072)
+    card[128:132] = (0x51).to_bytes(4, 'little')
+    card[138:158] = b'BASLUS-00603-DASH00\0'
+    card[8192:8192 + rc.savesum_check.IMAGE] = rc.savesum_check.seal(bytes(rc.savesum_check.IMAGE))
+    program = fake_program(root, 'pc_game: press 1 pass:2 START down at pass=2\npc_game: saved card result 0')
+    program.write_text(program.read_text().replace('print(lines, flush=True)',
+                      f'Path({str(path)!r}).write_bytes({bytes(card)!r})\nprint(lines, flush=True)'))
+    a = args(program)
+    a.exe = root / 'ROCK_NEO.EXE'
+    with rc.gr.smoke.terminate_guard() as guard:
+        result = rc.run_one(e, a, work, {'first': path}, guard)
+    assert result['pass'], result
+    assert seen == [a.exe]
+    image = path.read_bytes()[8192:8192 + rc.savesum_check.IMAGE]
+    for f in (*rc.story_card.EQUIPMENT['maingate']['parts'], 0x526, 0x523, 0x53A):
+        assert rc.story_card.flag_value(image, f), hex(f)
+    assert rc.card_error(path, 1) is None
+
+
+def test_farm_job_uploads_the_executable_only_for_equipment():
+    a = args(ROOT / 'build/pc/pc_game')
+    assert '--exe' not in rf.script(a, '--chd')
+    text = rf.script(a, '--chd', exe=True)
+    assert '--exe ../ROCK_NEO.EXE' in text
+    assert subprocess.run(['bash', '-n'], input=text, text=True).returncode == 0
+    doc = dict(milestones=[entry(), {**entry(), 'card': dict(generate=True, at=20, files=1, equipment='maingate')}])
+    assert rc.uses_equipment(doc) and not rc.uses_equipment(dict(milestones=[entry()]))
 
 
 def test_generated_survey_card_gets_its_equipment(isolated, monkeypatch):
@@ -265,7 +309,7 @@ def test_generated_survey_card_gets_its_equipment(isolated, monkeypatch):
     image = bytearray(rc.savesum_check.IMAGE)
     image[0x1CC:0x1D0] = (80).to_bytes(2, 'little') * 2
     card[8192:8192 + rc.savesum_check.IMAGE] = rc.savesum_check.seal(bytes(image))
-    monkeypatch.setattr(rc, 'equipment_tables', lambda: (bytes(256), None))   # synthetic parts table, no executable
+    monkeypatch.setattr(rc, 'equipment_tables', lambda exe=None: (bytes(256), None))   # synthetic parts table, no executable
     program = fake_program(root, 'pc_game: press 1 pass:2 START down at pass=2\npc_game: saved card result 0')
     program.write_text(program.read_text().replace('print(lines, flush=True)',
                       f'Path({str(path)!r}).write_bytes({bytes(card)!r})\nprint(lines, flush=True)'))
@@ -402,10 +446,11 @@ def test_command_is_null_sink_timing_opt_in_and_scratch_card(isolated):
 
 
 def test_generated_card_from_an_earlier_card_seeds_the_save(isolated):
-    """m7-pcplay21: a generator entry with a start card Continues from it and saves into a copy (--save-card-from), never --card1"""
+    """m7-pcplay21: a generator entry with a start card and `chain: copy` Continues from it and saves into a copy
+    (--save-card-from), never --card1 or --card2"""
     root, work, e = isolated
     a = args(root / 'pc_game')
-    e['card'] = {'generate': True, 'at': 5, 'files': 1}
+    e['card'] = {'generate': True, 'at': 5, 'files': 1, 'chain': 'copy'}
     cards = {'earlier': root / 'own.mcd', e['id']: root / 'new.mcd'}
     cmd = rc.command(e, a, work, cards)
     assert '--save-card-from' not in cmd and '--no-card1' not in cmd and '--card1' not in cmd
@@ -413,6 +458,25 @@ def test_generated_card_from_an_earlier_card_seeds_the_save(isolated):
     cmd = rc.command(e, a, work, cards)
     assert cmd[cmd.index('--save-card') + 1] == 'new.mcd' and cmd[cmd.index('--save-card-from') + 1] == str(root / 'own.mcd')
     assert '--card1' not in cmd and '--card1-scratch' not in cmd and '--no-card1' not in cmd
+    assert '--card2' not in cmd and '--no-card2' in cmd
+    # without `chain` the same entry is m7-segroute32's kind: the earlier card as card 2, a fresh card 1
+    del e['card']['chain']
+    cmd = rc.command(e, a, work, cards)
+    assert '--save-card-from' not in cmd and cmd[cmd.index('--card2') + 1] == str(root / 'own.mcd')
+
+
+@pytest.mark.parametrize('card, start', [({'chain': 'copy'}, 'earlier'), ({'generate': True, 'at': 19, 'chain': 'copy'}, None),
+                                         ({'generate': True, 'at': 19, 'chain': 'card2'}, 'earlier')])
+def test_chain_needs_a_generated_card_from_a_start_card(tmp_path, card, start):
+    """`chain` is only `copy`, only on a generated card that has a start card"""
+    first = dict(entry(), card=dict(generate=True, at=19, files=1))
+    first['checks'][0]['pass'] = 10
+    second = dict(entry(), id='second', card=dict(files=1, **card))
+    second['checks'] = [dict(first['checks'][0])]
+    if start:
+        second['start'] = 'first'
+    with pytest.raises(ValueError, match='chain: copy requires'):
+        rc.load(manifest(tmp_path, [first, second]), tmp_path)
 
 
 @pytest.mark.parametrize('mode', [None, True, 0, 'auto', [], {}])
@@ -538,7 +602,7 @@ def test_existing_jev_probe_reads_release_facts(tmp_path):
         assert p.returncode == 0, p.stderr
         rows = rc.samples(log.read_text())
         assert {1, 2} <= rows.keys()
-        assert set('area step title flag1a flag0 flag4 flag605 flag606 flag608 flag609 flag7e1'.split()) <= rows[1].keys()
+        assert set('chapter pending_chapter area step title flag1a flag0 flag4 flag605 flag606 flag608 flag609 flag7e1'.split()) <= rows[1].keys()
 
 
 def test_optional_release_observer_fields_compare_only_when_shared():
@@ -579,3 +643,44 @@ def test_survey_loadout_requires_fresh_generator(tmp_path, fields):
     e['card'] = dict(files=1, **fields)
     with pytest.raises(ValueError):
         rc.load(manifest(tmp_path, [e]), tmp_path)
+
+
+@pytest.mark.parametrize('field', ['chapter', 'pending_chapter'])
+def test_chapter_finish_requires_both_bytes(field):
+    checks = [{'pass': 20, 'facts': {'chapter': 2, 'pending_chapter': 3}}]
+    assert rc.wrong_fact(checks, 'S pass=20 chapter=2 pending_chapter=3\n') is None
+    wrong = {'chapter': 2, 'pending_chapter': 3}
+    wrong[field] = 0
+    assert field in rc.wrong_fact(checks, 'S pass=20 ' + ' '.join(f'{k}={v}' for k, v in wrong.items()))
+    del wrong[field]
+    assert rc.wrong_fact(checks, 'S pass=20 ' + ' '.join(f'{k}={v}' for k, v in wrong.items()))
+
+
+def test_route_skip_and_chained_card_generator(tmp_path, monkeypatch):
+    # m7-segroute32: a card generated from an earlier card loads that card from card 2 (the generator refuses card 1) and drops
+    # the route file's own Continue presses ({file, skip}) for the chained card's own Continue file
+    (tmp_path / 'config').mkdir()
+    (tmp_path / 'config/pc_play_x.press').write_text('pass:2 START\npass:4 CROSS\npass:6 UP\n')
+    (tmp_path / 'config/cont.press').write_text('pass:1 START\n')
+    first = dict(entry(), card=dict(generate=True, at=19, files=1))
+    first['checks'][0]['pass'] = 10
+    second = dict(entry(), id='second', start='first', presses=None,
+                  press_files=['config/cont.press', {'file': 'config/pc_play_x.press', 'skip': 2}],
+                  card=dict(generate=True, at=19, files=1))
+    second['checks'] = [dict(first['checks'][0])]
+    del second['presses']
+    doc, warnings = rc.load(manifest(tmp_path, [first, second]), tmp_path)
+    assert not warnings
+    got = doc['milestones'][1]['_presses']
+    assert got == rc.pressscript.parse_script('pass:1 START\npass:6 UP\n', min_hold=rc.MIN_HOLD)
+    monkeypatch.setattr(rc.gr, 'disc_args', lambda *args: ['--cue', 'fake.cue'])
+    cards = {'first': tmp_path / 'first.mcd', 'second': tmp_path / 'second.mcd'}
+    cmd = rc.command(doc['milestones'][1], args(tmp_path / 'pc_game'), tmp_path, cards)
+    assert '--no-card2' not in cmd and '--card1' not in cmd
+    assert cmd[cmd.index('--card2') + 1:cmd.index('--card2') + 3] == [str(cards['first']), '--card2-scratch']
+    assert cmd[cmd.index('--save-card') + 1] == 'second.mcd'
+    cmd = rc.command(doc['milestones'][0], args(tmp_path / 'pc_game'), tmp_path, cards)
+    assert '--no-card2' in cmd and '--card2' not in cmd
+    second['press_files'][1]['skip'] = 3
+    with pytest.raises(ValueError, match='invalid skip'):
+        rc.load(manifest(tmp_path, [first, second]), tmp_path)

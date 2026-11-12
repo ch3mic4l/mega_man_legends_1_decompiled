@@ -23,6 +23,10 @@ def shutdown_probe(request, tmp_path_factory):
     build = Path("build") / request.param
     if not (ROOT / build / "pc_game").is_file():
         pytest.skip(f"make {request.param} first")
+    # The probe compiles today's pc_main.c but links the build's libraries: a stale build mixes the two (a -6 abort at SDL_Quit, 2026-11-12).
+    dry = run(["ninja", "-f", str(build / "build.ninja"), "-n", str(build / "pc_game")])
+    if dry.returncode != 0 or "no work to do" not in dry.stdout:
+        pytest.fail(f"{build} is older than its sources: make {request.param} first")
     work = tmp_path_factory.mktemp(f"shutdown-{request.param}")
     source, obj, program = work / "probe.c", work / "probe.o", work / "probe"
     source.write_text(r'''

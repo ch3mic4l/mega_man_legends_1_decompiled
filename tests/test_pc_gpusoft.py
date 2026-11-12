@@ -15,7 +15,8 @@ PC = ROOT / "src" / "pc"
 SOURCES = [PC / "runtime" / "ps1ram.c", PC / "runtime" / "finalizer.c", PC / "gpu" / "gpu_classic.c", PC / "gpu" / "gpu_soft.c", PC / "gpu" / "gpucap.c",
            PC / "psyq" / "libgpu.c", PC / "gpusoft" / "gpusoft.c",
            PC / "gpusoft" / "scenes.c", PC / "gpusoft" / "sweeps.c", PC / "gpusoft" / "playscenes.c",
-           PC / "gpu" / "framedump.c", PC / "gpu" / "display.c", PC / "gpu" / "png.c", PC / "runtime" / "outpath.c"]
+           PC / "gpu" / "framedump.c", PC / "gpu" / "display.c", PC / "gpu" / "png.c", PC / "runtime" / "outpath.c",
+           PC / "runtime" / "cpu_time.c", ROOT / "tests" / "pc_clock_off.c"]
 needs_gcc = pytest.mark.skipif(shutil.which("gcc") is None, reason="needs the host gcc")
 
 

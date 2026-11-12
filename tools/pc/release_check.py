@@ -33,7 +33,7 @@ CONFIG = 'config/release_milestones.yaml'
 # The manifest's scripts are played by pc_game only, whose --press-file takes a 1-pass hold (m7-pcplay7's hand-placed `UP,3` is in the
 # routes after flutter2); the Redux pad's 4-pass minimum is the cross-checks' rule, not this tool's (m7-pcplay12).
 MIN_HOLD = 1
-FACTS = set('stage win x y z yaw hp gmode mode msg ask sel txt stun lock fire rand_calls area step flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag1a title'.split())
+FACTS = set('chapter pending_chapter stage win x y z yaw hp gmode mode msg ask sel txt stun lock fire rand_calls area step flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag1a title'.split())
 SAMPLE = re.compile(r'^S (.*)$', re.M)
 
 
@@ -66,10 +66,15 @@ def load(path=ROOT / CONFIG, root=ROOT):
         if route_files:
             e['_presses'] = []
             for route in route_files:
+                # {file, skip}: a route file without its first `skip` presses (a chained card's own Continue replaces them)
+                route, skip = (route['file'], route['skip']) if isinstance(route, dict) else (route, 0)
                 if not re.fullmatch(r'config/(?:release_inputs/)?[a-zA-Z0-9_-]+\.press', route):
                     raise ValueError(f'{name}: invalid route path')
+                presses = pressscript.parse_script((root / route).read_text(), min_hold=MIN_HOLD)
+                if type(skip) is not int or not 0 <= skip < len(presses):
+                    raise ValueError(f'{name}: invalid skip for {route}')
                 routes.add(route)
-                e['_presses'].extend(pressscript.parse_script((root / route).read_text(), min_hold=MIN_HOLD))
+                e['_presses'].extend(presses[skip:])
         else:
             e['_presses'] = pressscript.parse_script('\n'.join(e.get('presses', [])), min_hold=MIN_HOLD)
         if 'input_sha256' in e and hashlib.sha256(pressscript.format_script(e['_presses'], min_hold=MIN_HOLD).encode()).hexdigest() != e['input_sha256']:
@@ -87,6 +92,11 @@ def load(path=ROOT / CONFIG, root=ROOT):
                 raise ValueError(f'{name}: invalid save pass')
             if e['card']['at'] > e['frames'] or any(c['pass'] >= e['card']['at'] for c in e.get('checks', [])):
                 raise ValueError(f'{name}: card generator exits at save; probes must precede it')
+        if 'chain' in e.get('card', {}):
+            # a generated card from another entry's card: `chain: copy` (m7-pcplay21) Continues from a copy of that card in
+            # card 1 and saves on into it; without `chain` (m7-segroute32) that card is loaded as card 2 and the save goes to a fresh card 1
+            if not e['card'].get('generate') or e.get('start', 'new_game') == 'new_game' or e['card']['chain'] != 'copy':
+                raise ValueError(f'{name}: chain: copy requires a generated card with a start card')
         if 'chapter' in e.get('card', {}):
             if not e['card'].get('generate') or type(e['card']['chapter']) is not int or not 0 <= e['card']['chapter'] <= 127:
                 raise ValueError(f'{name}: chapter requires a generated card and a value in 0..127')
@@ -111,6 +121,7 @@ def load(path=ROOT / CONFIG, root=ROOT):
         if set(card.get('set_flags', [])) & set(card.get('clear_flags', [])):
             raise ValueError(f'{name}: a flag cannot be both set and cleared')
         if 'equipment' in card and (not card.get('generate') or card['equipment'] not in story_card.EQUIPMENT):
+            # a named forged loadout (story_card --equipment), read from the user's executable at run time
             raise ValueError(f'{name}: equipment requires a generated card and a story_card.py preset')
         if any(type(w) is not int or not 19 <= w <= 49 for w in e.get('windows', [])):
             raise ValueError(f'{name}: invalid overlay window')
@@ -179,9 +190,14 @@ def command(e, a, work, cards, root=ROOT):
         cmd += ['--jev-log', str(work / (e['id'] + '.jev')), '--jev-from', str(passes[0]), '--jev-step', str(step)]
     card = e.get('card', {})
     if card.get('generate'):
+        chained = e.get('start', 'new_game') != 'new_game'
+        if chained and card.get('chain') != 'copy':
+            # a chained card (m7-segroute32): the generator refuses card 1, so the earlier card is loaded (Continue) from card 2
+            cmd[cmd.index('--no-card2'):cmd.index('--no-card2') + 1] = ['--card2', str(cards[e['start']]), '--card2-scratch']
         cmd += ['--save-at', f"pass:{card['at']}", '0', '--save-card', cards[e['id']].name]
-        if e.get('start', 'new_game') != 'new_game':
-            # m7-pcplay21: a route that Continues from an earlier milestone's card saves on into a copy of it (pc_game --save-card-from).
+        if chained and card.get('chain') == 'copy':
+            # `chain: copy` (m7-pcplay21): the route Continues from a copy of the earlier card in card 1 and saves on into it
+            # (pc_game --save-card-from), so the new card keeps the earlier card's other files
             cmd += ['--save-card-from', str(cards[e['start']])]
         for key in ('stage', 'entry', 'pos', 'car'):
             if key in card:
@@ -196,6 +212,10 @@ def command(e, a, work, cards, root=ROOT):
     else:
         cmd += ['--no-card1']
     return cmd
+
+
+def uses_equipment(doc):
+    return any('equipment' in e.get('card', {}) for e in doc['milestones'])
 
 
 def run_one(e, a, work, cards, guard):
@@ -244,7 +264,7 @@ def run_one(e, a, work, cards, guard):
         if not why and any(k in card for k in ('chapter', 'set_flags', 'clear_flags', 'equipment', 'player_bytes')):
             # Forge only this invocation's fresh survey card, before unlocking consumers.
             path = cards[e['id']]
-            table, energy = equipment_tables() if 'equipment' in card else (None, None)
+            table, energy = equipment_tables(getattr(a, 'exe', None)) if 'equipment' in card else (None, None)
             forged = story_card.forge(path.read_bytes(), chapter=card.get('chapter'),
                                       sets=card.get('set_flags', ()), clears=card.get('clear_flags', ()),
                                       player=tuple(card.get('player_bytes', {}).items()),
@@ -258,10 +278,11 @@ def run_one(e, a, work, cards, guard):
             'cd_timing': e.get('cd_timing', a.cd_timing), 'log': str(log.relative_to(ROOT))}
 
 
-def equipment_tables():
-    """The parts table and the special-weapon energy of the user's own executable (story_card.py --equipment; never stored)."""
-    exe = story_card.MAIN_EXE.read_bytes()
-    return story_card.parts_table(exe), (lambda slot, level: story_card.slot_energy(exe, slot, level))
+def equipment_tables(exe=None):
+    """The parts table and the special-weapon energy of the user's own executable (story_card.py --equipment; --exe, default
+    the extracted ROCK_NEO.EXE; never stored)."""
+    data = Path(exe or story_card.MAIN_EXE).read_bytes()
+    return story_card.parts_table(data), (lambda slot, level: story_card.slot_energy(data, slot, level))
 
 
 def revision():
@@ -342,6 +363,8 @@ def main(argv=None):
     ap.add_argument('--timeout', type=float, default=1800, help='wall seconds per replay')
     ap.add_argument('--cd-timing', choices=('off', 'cpu'), default='cpu', help='mode for entries without cd_timing (default cpu, the game default)')
     ap.add_argument('--no-build', action='store_true')
+    ap.add_argument('--exe', type=Path, default=story_card.MAIN_EXE,
+                    help="the main executable an entry's card equipment reads its tables from (default the extracted ROCK_NEO.EXE)")
     ap.add_argument('--farm', action='store_true', help='one isolated farm job, including the minimal game build')
     disc = ap.add_mutually_exclusive_group()
     disc.add_argument('--cue')

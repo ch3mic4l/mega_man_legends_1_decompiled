@@ -1,0 +1,101 @@
+# m7-segroute18-r1: chapter step 9 -> 10 (Main Gate underground, st1d, stage 29; part 1 of 3): key 1 by inputs, the chest of area 3
+# gives item 0x37 (flag 0x537). Start: build/pc/cards/seg18-lv-a3.mcd: config/pc_play_seg_maingate_front2.press's live state (chapter 9
+# live: st1a func_801009E0 raised 8 -> 9 on flag 0x56 at the Main Gate), saved by pc_game --save-at at its pass 7900 (Continue from
+# card 2) with the stage, entry and point FORGED to stage 29, entry/area 3, (0,-1,-384,0): area 3 is the key room behind sub-city 1's
+# street (area 0), whose door opens only when both enemy pools are empty; the city walk there and that street are not played.
+# Recipe and SHA-256: docs/pc-playthrough.md, Segments, m7-segroute18-r1. Made live (doorroute.Walker on pc_game --cd-timing cpu),
+# then each pass moment rewritten as its cd:N+K moment.
+# Walked backward up the steps to (0,118) below the chest at (0,-97,256), turned to yaw 2048 (two CIRCLE legs) and CIRCLE: the chest
+# (st1d func_80113238, f0C 99, f0E 0x37) calls func_8005C150(2, 0, 0x37, 0); its text's command func_80057A24 sets flag 0x537
+# (0x500 | item), the chest sets 0x463 (0x400 + 99). End at pass 7300: stage 29 / area 3, (0,-97,118), HP 96; replay --end-pass 7300.
+# The next key's card is this route's live state saved by --save-at at pass 6500 (Continue from card 2; docs/pc-playthrough.md).
+cd:9+400 START,6
+cd:9+700 DOWN,6
+cd:9+800 CROSS,6
+cd:9+1100 CROSS,6
+cd:9+1300 CROSS,6
+cd:9+1500 CROSS,6
+cd:12+328 DOWN,6
+cd:12+334 DOWN,6
+cd:12+340 DOWN,6
+cd:12+346 UP,6
+cd:12+352 DOWN,6
+cd:12+358 UP,6
+cd:12+364 DOWN,6
+cd:12+370 UP,6
+cd:12+376 DOWN,6
+cd:12+382 UP,6
+cd:12+388 DOWN+CROSS,6
+cd:12+394 DOWN,6
+cd:12+400 DOWN,6
+cd:12+406 DOWN,6
+cd:12+412 DOWN,6
+cd:12+418 DOWN,6
+cd:12+430 L1,4
+cd:12+436 L1,4
+cd:12+442 L1,4
+cd:12+448 L1,4
+cd:12+454 L1,4
+cd:12+460 L1,4
+cd:12+466 L1,4
+cd:12+472 L1,4
+cd:12+478 L1,4
+cd:12+484 L1,4
+cd:12+490 L1,4
+cd:12+496 L1,4
+cd:12+502 L1,4
+cd:12+508 L1,4
+cd:12+514 L1,4
+cd:12+520 L1,4
+cd:12+526 L1,4
+cd:12+532 L1,4
+cd:12+538 L1,4
+cd:12+544 L1,4
+cd:12+550 L1,4
+cd:12+556 L1,4
+cd:12+562 L1,4
+cd:12+568 L1,4
+cd:12+574 L1,4
+cd:12+580 L1,4
+cd:12+586 L1,4
+cd:12+592 L1,4
+cd:12+598 L1,4
+cd:12+604 L1,4
+cd:12+610 CIRCLE,4
+cd:12+616 CIRCLE,4
+cd:12+622 CIRCLE,4
+cd:12+700 L1,4
+cd:12+706 L1,4
+cd:12+712 L1,4
+cd:12+718 L1,4
+cd:12+724 L1,4
+cd:12+730 L1,4
+cd:12+736 L1,4
+cd:12+742 L1,4
+cd:12+748 L1,4
+cd:12+754 L1,4
+cd:12+760 L1,4
+cd:12+766 L1,4
+cd:12+772 L1,4
+cd:12+778 L1,4
+cd:12+784 L1,4
+cd:12+790 L1,4
+cd:12+796 L1,4
+cd:12+802 L1,4
+cd:12+808 L1,4
+cd:12+814 CIRCLE,4
+cd:12+820 CIRCLE,4
+cd:12+826 CIRCLE,4
+cd:12+838 CROSS,4
+cd:12+850 CROSS,4
+cd:12+862 CROSS,4
+cd:12+874 CROSS,4
+cd:13+4 CROSS,4
+cd:13+16 CROSS,4
+cd:13+28 CROSS,4
+cd:13+40 CROSS,4
+cd:13+52 CROSS,4
+cd:13+64 CROSS,4
+cd:13+76 CROSS,4
+cd:13+88 CROSS,4
+cd:13+100 CROSS,4
