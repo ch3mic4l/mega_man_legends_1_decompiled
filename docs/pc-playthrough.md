@@ -1207,7 +1207,7 @@ Lane3's file on the chained card is not a new file; no second Redux run.
 along this file sees one clear, at the stage-7 install (the Bonnes' scene); the Forest card has 0x604 clear. So the chapter-1 stage-10
 0x604 cannot reach chapter 7. The exact missing conditions stay lane3's: 0x604 set in stage 27 (the candidate is `ST03_06.MSG` entry
 0x17, which needs 0x1F0 from `ST03_07.MSG` entry 0x34), then stage 22's `func_80100C84` case 10 with chapter 7 **and** flag 0x21 (st13
-scene 0x38, stage 19 area 2). No lane6 route reaches chapters 3..7, so no join is routed.
+scene 0x38, stage 19 area 2). No lane6 route reaches chapters 3..7, so no join is routed. Superseded: m7-pcplay31 and m7-pcplay32 route chapter 4 → 7 and earn 0x604; 0x21 needs Clozer (m7-pcplay32, below).
 
 **Scene 0x1A** is the Mayor's talk (above, row 37).
 
@@ -3174,6 +3174,45 @@ file, so the 10393 difference above (P-S1.3, assigned to the timing tasks) appli
 `seg_lake_takeoff`.
 
 Cards, probe logs and the private variant files stay under `build/pc/p31/` (ignored).
+
+#### Chapter 7 by inputs to the Clozer sub-gate; the air battle and chapter-8 joins (m7-pcplay32)
+
+**P-S19.2, corrected chain.** `config/pc_play_seg_flutter_clozer.press` (956 pass-absolute presses after the connected and join
+files; release entry `seg_flutter_clozer`, card `seg_lake_takeoff_join_card`, CPU CD timing) continues `seg_lake_takeoff_join`
+from 87700 (stage 27 / area 6, chapter 7/7). Area 6 door 0 to area 7 (88054); the walking NPC (kind 0x25, ST03_07 entry 0x30) at
+(1062,246), talk at 90454, both questions choice 1 (entries 0x32, 0x34; 0x34 sets 0x1F0); area 7 door 2 (192,-232, angle 2048,
+from its cell (192,-250)) back to area 6 (94066); Roll (kind 5, ST03_06 entry 0x14) from (-64,253) facing 2048: her menu is msg 3
+(cursor RIGHT, DOWN, DOWN = choice 2), then entry 0x17's question (needs 0x1F0) choice 0 sets 0x604. A passive PC read at 94680
+has 0x1D3/0x1F0/0x604 set and 0x21/0x25/0x44/0x4C clear. The Flutter flies: stage 22 (94706, areas 0, 1, 0, 2), then, without
+0x21, st16 `func_80100C84` case 10 sends it to **stage 19 (st13, the Clozer sub-gate) area 11**, the landed Flutter (95846). Area
+11 door 0 to area 12 (96654), area 12 door 0 (48,-600, angle 0) to st13 area 0 (96966). End 97400: stage 19 / area 0,
+(-256,-34,-876), HP 34, chapter 7/7. The 0x1F0 talk, 0x604 and the flight are input-earned; the card and its loadout are lane1's
+(`lake_boat_jump_nolife`, max HP 80).
+
+**What 0x21 needs.** 0x21 is set by st13 area 2's scene 0x38 (`func_801006DC`), which waits for 0x44 and 0x4C. 0x4C is
+`ST13_00.MSG` entry 0xEC; 0x44 is entry 0xE4, behind the shared three-key door (`func_80107DDC`: stage 0x13 gate flag 0x44, keys
+0x534..0x536, temp flags 0x63E..0x640), the Clozer analogue of 0x1E (Cardon) and 0x27 (the Lake). So the air battle comes on the
+flight back from a cleared Clozer: the whole sub-gate (areas 0..9) is unrouted. Open item.
+
+**Air battle with 0x21 forged (disclosed).** A chained card saved at 94100 (area 6, 0x1F0 earned, `chain: copy`) with only 0x21
+set Continues in area 7 (193,-257), HP 80. Roll's menu at the Lake still flies to stage 22 and stage 19 area 11 (0x25 path); Roll's
+menu again inside the landed Flutter (choice 2, then 0) flies back through stage 22 to **stage 23 / area 3, the air battle**
+(12798 from the Continue). Idle, the Flutter is lost: game over at about 20000. Lane3's `pc_play_seg_air_battle_win.press`
+re-anchored by +24 CD reads (their reads 12..15 at 9283/9307/9427 match these 36..39 pass for pass) does **not** win here: the
+state already differs at the first anchor (HP 80 vs 96, random calls 3249 vs 3082); yaw differs by +300 passes; their read 20
+(1140 passes after read 19) never comes, and at 32500 the run is still in stage 23 area 3. The inputs are open-loop for
+`air.mcd`'s `maingate` loadout. Winning on this chain needs a live fight driver (lane3 used `--jev-foe-sel` six-pass decisions)
+or the `maingate` loadout. Open item.
+
+**Chapter-8 join (forged, disclosed).** A card from this chain at 97400 (`chain: copy`), saved as stage 27 entry 8
+(112,-1,216,3072), chapter 8, flags 0x21/0x2A/0x55/0x2EB (decomp's `seg_ch8_card` flags plus 0x21), but this chain's equipment, not
+`maingate`. Decomp's `pc_play_seg_ch8_terminal.press` on it, against the same file on `seg_ch8_card`: first difference at the
+load, HP 96 vs 80 (pass 4939); first position difference at 6373 (y -29 vs -51), x/z at 6391, random calls at 8839, area at 9325
+(1 vs 2), stage at 10375 (4 vs 27). At 22160 decomp's run is in stage 26 / area 0; this one is still in stage 27 / area 2. The
+leg depends on the `maingate` loadout. Open item.
+
+**Redux.** No window for the new file: the Redux backend refuses lists over about 4,200 presses (one environment string), and this
+route has 6,605. The same-card prefix already differs on Redux at pass 10393 (m7-pcplay31), so Redux does not reach 87700.
 
 #### Other lanes' release gates (m7-segroute16-r1)
 

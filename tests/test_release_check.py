@@ -81,7 +81,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
-        'seg_lake_takeoff_card', 'seg_lake_takeoff', 'seg_lake_takeoff_join_card', 'seg_lake_takeoff_join', 'seg_air_battle_card', 'seg_air_battle_win',
+        'seg_lake_takeoff_card', 'seg_lake_takeoff', 'seg_lake_takeoff_join_card', 'seg_lake_takeoff_join', 'seg_flutter_clozer', 'seg_air_battle_card', 'seg_air_battle_win',
         'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
@@ -706,3 +706,16 @@ def test_lake_takeoff_join_chains_lane1_and_lane3_from_one_chapter4_card():
     assert end['pass'] == join['frames'] and end['facts']['chapter'] == 7
     takeoff = by_id['seg_lake_takeoff']['checks'][-1]['facts']
     assert all(end['facts'][k] == takeoff[k] for k in ('stage', 'area', 'win', 'x', 'y', 'z', 'yaw'))
+
+
+def test_flutter_clozer_continues_the_takeoff_join_unforged():
+    # m7-pcplay32: the join's two files unchanged, then chapter 7 by inputs to the Clozer sub-gate on the same card, no new forge
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    route, join = by_id['seg_flutter_clozer'], by_id['seg_lake_takeoff_join']
+    assert route['start'] == join['start'] and 'card' not in route
+    assert route['press_files'][:2] == join['press_files']
+    assert route['_presses'][:len(join['_presses'])] == join['_presses']
+    end = route['checks'][-1]
+    assert end['pass'] == route['frames'] and end['facts']['stage'] == 19 and end['facts']['area'] == 0
+    assert end['facts']['chapter'] == 7 and end['facts']['pending_chapter'] == 7
