@@ -4390,3 +4390,55 @@ milestones:
       chapter: 3
       pending_chapter: 3
     evidence: Full PC replay endpoint; switch tile change is separately observed in P-S40
+
+- id: seg_cardon_middle_gap
+  milestone: seg_cardon_middle_gap
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 31282
+  evidence: docs/pc-playthrough.md P-S42; aligned jump to middle -385 support; key route remains open
+  press_file: config/pc_play_seg_cardon_middle_gap.press
+  input_sha256: e5fcfecf6f52107e2edaf067249f9d0f7ed72849eee5d3aff8412aa67cd8a678
+  checks:
+  - pass: 31282
+    facts:
+      stage: 14
+      area: 1
+      win: 33
+      x: -4158
+      y: -385
+      z: -4732
+      yaw: 1024
+      hp: 19
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+    evidence: Full PC replay endpoint; no upper-floor or equipment acquisition asserted
+
+- id: seg_cardon_north_stairs
+  milestone: seg_cardon_north_stairs
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 32500
+  evidence: docs/pc-playthrough.md P-S42; input-earned north stairs to -1153; chest and key remain open
+  press_file: config/pc_play_seg_cardon_north_stairs.press
+  input_sha256: 8e824e9315fad4c8db8d87326319af91f41332af923634f25c23b22271d6f3b7
+  checks:
+  - pass: 32500
+    facts:
+      stage: 14
+      area: 2
+      win: 33
+      x: -8096
+      y: -1153
+      z: -13102
+      yaw: 0
+      hp: 19
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+    evidence: Full PC replay endpoint; no equipment or key acquisition asserted
