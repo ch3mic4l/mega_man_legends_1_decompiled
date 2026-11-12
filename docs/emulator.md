@@ -612,6 +612,12 @@ Every subcommand takes `--backend redux|pc` (default `redux`): `pc` runs `build/
 --crosscheck redux` replays the script it made on Redux and compares the two logs; `replay SCRIPT --backend redux --compare PC_PROBE.LOG` (or the
 other way round) does the same for a script and a log you have (`--text-tolerance BYTES` on both: the explicit relaxed `txt` comparison). `--end-pass`, `--from-pass` and `--step` of `replay` default to those of the `--compare` log.
 
+`--card1 FILE` on any subcommand starts from an existing 128 KiB card image. The PC backend passes it with
+`--card1-scratch`; Redux receives a private copy in its temporary run directory. Neither saves changes back to the input.
+The same option is forwarded to `--check-replay` and `play --crosscheck redux`. For a separate `replay --compare`, pass the
+same card explicitly on both commands: the probe log does not contain or select a card. This supports the forged-card
+segments in `docs/pc-playthrough.md`; the card remains an ignored local input.
+
 All three run `redux/boot_smoke.lua` with `MML_SMOKE_NO_INPUT=1` and `redux/jev_probe.lua` through `MML_SMOKE_PROBE` (headless,
 `-no-ui -interpreter -softgpu`, `nice`, own process group, timeout; pass `--redux ~/MML1/bin/pcsx-redux/pcsx-redux` from a worktree).
 `jev_run.py` builds the environment and the symbol file (`Game_stage`, gp, `main`'s entry, the loop top, `Cd_request_finish` from the ELF) and
@@ -807,7 +813,7 @@ Jev player finds PC bugs: a Redux run can never meet a `pc_missing_func` stop. T
 **The program's side** (`src/pc/game/jev_link.{h,c}`, options in `pc_main.c`; headless only, refused with `--window`):
 
 ```
-pc_game --jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-foe] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]
+pc_game --jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-foe | --jev-foe-sel LIST] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]
 ```
 
 At the top of every pass of the game's frame loop (the input observer of `hooks.h`, the same seam as `--press`; not game code), when
@@ -815,7 +821,10 @@ At the top of every pass of the game's frame loop (the input observer of `hooks.
 `S pass=<P> cd=<C> stage=.. win=.. x=.. y=.. z=.. yaw=.. hp=.. gmode=.. mode=.. msg=.. ask=.. sel=.. txt=.. stun=.. lock=.. fire=.. rand_calls=..`.
 `--jev-foe` (m7-pcplay3) appends ` foe=<life> fx=<x> fy=<y> fz=<z> fm=<f08 << 8 | f09>` for the object of the first taken enemy row (rows 2..4)
 of the HUD block `D_800BBD78` (a boss's life bar: life halfword +0x6E, point +0x14/+0x16/+0x18), or ` foe=-1` with no row taken; `doorroute.py walk`'s KITE
-leg reads it, and `jev_run`'s comparisons ignore the extra keys. With
+leg reads it, and `jev_run`'s comparisons ignore the extra keys. `--jev-foe-sel LIST` (m7-pcplay11; comma-separated selectors 0..255,
+decimal or 0x hex) takes the foe from the pool `D_8009F108` instead (16 records of 0x3C0, in-use bits `D_800987E8`; enemies with no HUD row,
+such as st05 area 1's robots, selector 0x1C): the nearest (x/z) record in use and run (`flag & mask & 1`) whose ObjHdr kind is in LIST and
+whose life is above 0, with ` fk=<selector> fn=<live count>` after `fm`, or ` foe=-1 fn=0` with none left (`src/pc/game/jev_foe.h`). With
 `--jev-live` it also sends the line down the state FIFO, **waits** (the game does not run on) for one reply line on the action FIFO and goes on:
 
 ```

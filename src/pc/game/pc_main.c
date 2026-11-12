@@ -218,7 +218,7 @@ static int usage(const char *why) {
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
-                    "                           [--jev-foe] [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
+                    "                           [--jev-foe] [--jev-foe-sel SEL[,SEL...]] [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
                     "                [--save-pos X,Y,Z,ANG ...] (with --save-at: the saved player point and angle)\n"
                     "                [--save-car STAGE,AREA ...] (with --save-at: where the saved support car is parked)\n"
@@ -775,6 +775,22 @@ int main(int argc, char **argv) {
                 jev.record = 1;
             } else if (strcmp(name, "foe") == 0) {
                 jev.foe = 1;
+            } else if (strcmp(name, "foe-sel") == 0 && i + 1 < argc) {
+                /* m7-pcplay11: the foe from the pool D_8009F108 by selector (jev_foe.h): "0x1C" or "0x1C,0x1A" */
+                const char *t = argv[++i];
+
+                do {
+                    v = strtoull(t, &end, 0);
+                    if (*t < '0' || *t > '9' || end == t || v > 255 || (*end != 0 && *end != ',')) {
+                        return usage("--jev-foe-sel is not a list of selectors 0..255 (comma-separated, decimal or 0x hex)");
+                    }
+                    jev.foe_sel[v >> 5] |= 1u << (v & 31);
+                    t = end;
+                    if (*t == ',') {
+                        t++;
+                    }
+                } while (*end == ',');
+                jev.foe_records = 1;
             } else if (strcmp(name, "synth") == 0 && i + 1 < argc) {
                 jev.synth = argv[++i];
             } else if (strcmp(name, "live") == 0 && i + 2 < argc) {

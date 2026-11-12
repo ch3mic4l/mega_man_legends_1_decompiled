@@ -1791,11 +1791,11 @@ void func_80107364(StgRec *obj) {
     } else {
         idx = (0xF0 - (cnt & 0xFF)) % 6;
         if (!(flags & 8)) {
-            *((u8 *)obj + 0x96) = D_8010A460[(u32)idx << 1]; /* PS1-layout */
-            *((u8 *)obj + 0x97) = D_8010A461[(u32)idx << 1]; /* PS1-layout */
+            *((u8 *)obj + 0x96) = D_8010A460[idx * 2]; /* PS1-layout */
+            *((u8 *)obj + 0x97) = D_8010A461[idx * 2]; /* PS1-layout */
         } else {
-            *((u8 *)obj + 0x96) = D_8010A46C[(u32)idx << 1]; /* PS1-layout */
-            *((u8 *)obj + 0x97) = D_8010A46D[(u32)idx << 1]; /* PS1-layout */
+            *((u8 *)obj + 0x96) = D_8010A46C[idx * 2]; /* PS1-layout */
+            *((u8 *)obj + 0x97) = D_8010A46D[idx * 2]; /* PS1-layout */
         }
         obj->f8C = 0x2C808080;
         func_8002CA10(&obj->pos, 0x30, 0x200, 0);

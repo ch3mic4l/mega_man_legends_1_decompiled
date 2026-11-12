@@ -133,6 +133,8 @@ void functest_func_80067E6C(void);
 void functest_func_800664BC(void);
 void functest_func_80042238(void);
 void functest_func_800323FC(void);
+void functest_Actor_anim_select(void);
+void functest_Actor_anim_start(void);
 void functest_func_80031F84(void);
 void functest_func_80051F08(void);
 void functest_Contact_probe_floor(void);
