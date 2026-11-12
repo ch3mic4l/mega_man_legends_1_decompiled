@@ -499,3 +499,87 @@ the timing its press file needs; the Continue runs already use `cpu`.
   `make pc-frame` asks for a new reference).
 - `town`: when a `cpu` route to the town exists, rebase this file on it; the
   tree walk already uses `cpu` moments.
+
+## Scene 2's press under cpu: m7-inphase5 r1
+
+Task `m7-inphase5-r1`, 2026-11-11, lane swfix, BASE `9c3e70372` (master merged
+into cardframe2's tip). Redux `6a5223a1`, interpreter, software GPU, SCPH-7001
+(US). Read-only gdb on `pc_game` and scratch own-game Lua breakpoints in
+black-box Redux; ignored evidence under `build/pc/inphase5/`. No code is landed
+(below); the candidate patch is kept outside the tree.
+
+**The mechanism (scene 2, pass 6020, UP+CROSS put down at that top).** The
+press reaches the pad buffer at the next vblank (the PC's pad core and the
+Redux probe both hand it over there), so the pass reads it only if a vblank
+falls between its top and `Pads_update` (0x80012298), which happens only when
+the top waits (`Frame_vsync_count` below 2).
+
+| Pass 6020 | PC `cpu` | PC `off` | Redux |
+| --- | --- | --- | --- |
+| pass length (ticks) | 303.2 | 300.0 | 299.7 |
+| `Frame_vsync_count` at the top | 2 (no wait) | 0 (waits 129.0) | 1 (waits 28.9) |
+| work of the pass, wait excluded | 303.2 | 171.0 | 270.8 |
+| `Pads_update` after the top | +1.0, before the vblank (+32.9) | after the wait | +31.4, after the vblank |
+| pad `now` (0x800C0C26) read in 6020 | **0x0010** (0x4010 in 6021) | 0x4010 | **0x4010** |
+
+The first differing value is the latched pad word: Redux has 0x4010 in pass
+6020, the PC only in 6021, so `Player_work+9` is 2 against 8 at 6021. The PC's
+play pass carries 32.4 ticks more work than Redux's (303.2 against 270.8), so
+from the pass before (each over two vblanks, the top 3.3 ticks earlier against
+the vblank each pass) the top no longer waits. 20.3 ticks of that is `VSync(1)`,
+the game's free-running timer: 21 calls a play pass (one at the wake, 20 inside
+the threads), each a whole tick on the PC (`VSYNC_POLL_TICKS`, an [A] choice),
+65 cycles on Redux from `jal` to return (57 from entry; 14,721 calls over passes
+5500-6200, median and minimum 57). The other 12.1 is the threads' RTPT-fitted
+charge; it stays inside the wait.
+
+**The candidate (not landed).** With the CPU-time model on, `VSync(1)` charges
+its 65 cycles instead of a tick, and the loop head's library calls charge Redux's
+measured cycles, every call the same in passes 40-140 and 5995-6025 (from `jal`
+to return): `DrawSync(0)` 231, `DrawSync(1)` 131, `ResetGraph(1)` 231,
+`PutDispEnv` 701, `PutDrawEnv` 1,248, `DrawOTag` 424, `ClearOTagR(ot, n)` 238 + n
+(277 / 714 / 4,339 for n 8 / 0x200 / 0x1000, errors -31 / +36 / -4). 34 lines in
+`src/pc/psyq/libetc.c`, `libgpu.c` and `src/pc/runtime/cpu_time.h`; nothing while
+the model is off. Pass 6020 is then 299.6 ticks, the top waits 16.7, and the
+press is read in 6020. A variant with the `VSync(1)` charge alone (57 cycles)
+gives the same rows.
+
+| Row (switch on unless named) | BASE | candidate |
+| --- | --- | --- |
+| scene 2, p9drift1's trace, 7,134 passes | 1,114 differ, first 6021 | **0 differ** |
+| tree route, consumed mask, 58 Redux edges | 57, 6502 left | 57, 6502 left |
+| A2 `Game_work`, passes 1-5300: Cardon / Lake / Main Gate | 0 / 0 / 0 differ | **1 / 1 / 1** (pass 82) |
+| A2 Clozer | 234 (from 5067) | 235 (82, then 5067 on) |
+| cross-check, inphase3's Redux log | first difference 6481 | the same, byte-identical log |
+| 12,000-pass run: CD finishes 1-37 and end picture | finish 25 at 6480 ... 37 at 11235 | byte-identical log |
+| lane1's Lake waves route, passes 10393 / 18955 | x 770, z 613 / yaw 2420 (Redux 738, 645 / 2424) | byte-identical log: neither closes |
+| `make pc-ramhash` | PASS 6 of 6 | PASS 6 of 6 |
+| `make pc-frame` | 17 moments, 17 match | 17 moments, 17 match (scene 2 not added: not landed) |
+
+**Why A2 pass 82 moves.** It is a CD copy at the sector edge, and BASE matches it
+by 0.01 ticks (38 cycles). In pass 81 the CD loader copies one sector (128 calls
+of `func_800176DC`) after `Cd_supervise`. On Redux the next sector's interrupt
+comes 5.2 ticks after `Cd_supervise` starts and the copy ends after 2.6, so
+`Game_work` +0x1B8/+0x1B9 change in 82. On the PC the drive's sectors fall on whole
+ticks (the CPU-time carry is not part of the drive's time): BASE's copy loop ends
+at tick fraction .990 of the tick before the sector's, the candidate's (its loop
+head 0.9 ticks later, closer to Redux's) runs over that tick, so it takes the
+sector in 81. The PC's sector is 2.3 ticks after `Cd_supervise`, against Redux's
+5.2. Of that difference, 2.0 ticks is the vblank period's drift between the
+read (pass 43) and pass 82 (Redux 149.979 ticks a vblank, measured again here).
+The rest is the drive's first-sector delay: 122 whole ticks from the command's
+tick on the PC, 122.96 on Redux. A scratch build with Redux's vblank period and
+the candidate still has pass 82 on Cardon and Clozer (Clozer's other 234 go);
+BASE with that vblank: Cardon 0, Clozer 234. Redux's vblank interrupt itself is 5.44 ticks (3.88 from the
+vblank to the game's callback, 1.55 from there to the wake); the PC charges none
+of it, which shifts the whole loop head, not this phase.
+
+**Size.** Landing scene 2 by itself is S (the candidate, plus a `pc_cdtest`
+case for the `VSync(1)` charge), but it needs pass 82 acknowledged as a sub-tick
+edge, or the drive's time made fractional first. That second part is M: the CD
+model's events would be scheduled in the CPU-time model's decicycles, not
+`pc_cd_now()` ticks (`src/pc/cd/cd_drive.c` and the clock's boundary loop; every
+`pc_cdtest` timing expectation, all 37 CD finishes and the A2/A4 rows rerun).
+Lake's 10393 and 18955 are the opposite case: the PC's passes are too short (the
+top waits, Redux's does not), so they belong to the play-phase model of "P9 and
+Clozer's 8156" (`docs/pc-port.md`, L), not to this charge.
