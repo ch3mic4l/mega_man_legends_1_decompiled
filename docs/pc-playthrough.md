@@ -3194,7 +3194,6 @@ in `.team/m7-segroute39-r1-report.md`; a PC endpoint is not PS1 route
 acceptance. No game C, PC runtime or tool implementation changed. Private
 cards, RAM reads and logs remain ignored. Farm test: lane tip, orchestrator.
 
-
 ### P-S40: Cardon way-up census, ramp and first shoot switch (m7-segroute40-r1)
 
 **Bounded result:** inputs retain HP **19**, reach the area-1 ramp's upper
@@ -3380,5 +3379,161 @@ build/pc/segroute27/forest.mcd --cd-timing cpu --end-pass END --from-pass 1
 --step 1 --timeout 900 --out PRIVATE_DIR`. The one-per-file same-card Redux
 comparisons and final check results are recorded in
 `.team/m7-segroute40-r1-report.md`; neither PC endpoint is PS1 acceptance.
+Both P-S40 Redux comparisons timed out after 900 seconds at a paused CPU
+exception in stage 0; the first difference was pass 6717 in the shared
+prefix (PC z=-1345, Redux z=-1314). Neither new leg has PS1 acceptance.
 Keys, chest, development, finish 0x528 and pending chapter 4 remain open.
+Farm test: lane tip, orchestrator.
+
+### P-S42: Cardon north stairs, upper chest and key route (m7-segroute42-r1)
+
+Inputs now earn the north-stair ascent, Spring Set chest and key 1
+from the same P-S39/P-S40 survey card. This remains a forged
+survey seed with missing license side effects, not a connected chapter
+2-to-4 story route. No extra forge or equipment grant is used.
+
+#### Shoot switches: complete areas 0–2 census
+
+The initial spawn lists and watch additions have exactly two 60/1c
+shoot-switch records, both in area 1. The following table separates those
+from the other hit/contact mechanisms, so an area-0 pillar flag cannot be
+mistaken for a stair-enable flag. Positions are `(x,y,z)`; negative Y is up.
+
+| Area / record | Handler and trigger | Change and opening |
+| --- | --- | --- |
+| 0: no 60/1c shoot switch | Initial and watch lists contain none | No shoot-switch stair state |
+| 1: 60/1c/3 at (-2816,-360,-3096), yaw 0 | `func_80107BB4` -> selector dispatcher `07C58`; init `07C94` gives HP 1; `07DE0` accepts marker damage only from the bearing window, then `080AC` finishes the spin | Selector 3 -> 8, marker disabled; tile (-2816,-385,-3328) 0x31802 -> 0x30802 removes the local thin barrier. No scene flag is set. Active at the middle-gap and north-stairs endpoints. |
+| 1: 60/1c/3 at (-6680,-360,-4360), yaw 1024 | Same handler and damage sequence; nonzero f56 selects the other tile | Tile (-6912,-385,-4352) 0x31702 -> 0x30702 removes the second local thin barrier. No scene flag is set. Still selector 3, HP 1 at the retained stair endpoint. |
+| 2: no 60/1c shoot switch | Initial and watch lists contain none | No shoot-switch stair state |
+| 0: three hit pillars E0/17/6, x=-9472, y=-1153, z=2924/3948/4972 | `09D74` -> `B4CC` family; hit `B5D8`/`B6D0`, reset `B7A0` | Sets 0x605/0x606/0x604 respectively; 128-tick reset clears them. All three flags change upper puzzle tile 0x71202 -> 0x70202 at (-8448,-3201,5376), via `BC64`/`BCDC`/`BFB4`/`C1C0`. These are already on the upper floor, not a north-stair prerequisite. |
+| 2: two E0/17/4 conveyor contacts at (-2056,-576,-8960), (-5640,-960,-8960) | `B1A8`/`B21C` uses `Stg_player_contact`: distance <900 and western bearing window, not shot damage; `B468` rotates | Local barriers 0x61302/0x61402 -> 0x60302/0x60402. No stair-enable flag or vertical carry. |
+
+The four north ramps are static type-10 collision parts, with no switch
+or scene-flag enable. The input route proves the first-switch-active,
+second-switch-unshot state walks from -385 through -577/-769/-961 to
+**-1153**. The first switch only opens its local area-1 barrier; the
+second switch is not required by this demonstrated stair ascent.
+Both shoot switches reinitialize to selector 3 / HP 1 when area 1
+reloads on the upper return; their selector states are local, not saved flags.
+P-S40's collision and spawn census commands reproduce the static facts.
+
+#### Retained legs
+
+| Press file / release milestone | Inputs / endpoint |
+| --- | --- |
+| `pc_play_seg_cardon_middle_gap.press` / `seg_cardon_middle_gap` | All 2073 switch1 inputs; 2106 total. Pass 31282: stage/area/window 14/1/33, (-4158,-385,-4732), yaw 1024, HP 19, game mode 3, mode/message 0, chapter/pending 3/3, errors/midpass 0/0, rand calls 224853. |
+| `pc_play_seg_cardon_north_stairs.press` / `seg_cardon_north_stairs` | All 2106 middle-gap inputs; 2256 total. Pass 32500: 14/2/33, (-8096,-1153,-13102), yaw 0, HP 19, game mode 3, mode/message 0, chapter/pending 3/3, errors/midpass 0/0, rand calls 225376. |
+| `pc_play_seg_cardon_spring_set.press` / `seg_cardon_spring_set` | All 2256 north-stairs inputs; 2490 total. Pass 34504: 14/1/33, (-8468,-1153,-3828), yaw 2968, HP 19, game mode 3, mode/message 0, chapter/pending 3/3, errors/midpass 0/0, rand calls 227522. |
+| `pc_play_seg_cardon_key1.press` / `seg_cardon_key1` | All 2490 Spring Set inputs; 2641 total. Pass 35963: 14/0/33, (-6888,-1153,2175), yaw 2048, HP 19, game mode 3, mode/message 0, chapter/pending 3/3, errors/midpass 0/0, rand calls 307717; key-manager flag 0x609 set. |
+
+The middle leg aligns west before holding CROSS across the gap from the
+first switch platform. Earlier unaligned jumps landed on the lower -1
+floor; alignment makes a material difference, so those failures are not
+an impossibility claim. The next leg crosses the middle door at
+(-4864,-384,-5888), confirms area 2 after the transfer, follows the middle
+-385 corridor north, and walks west along the stairs at z approximately
+-13102. The north cap overlap does not prevent the demonstrated passage.
+
+At the stair endpoint passive PC reads leave Spring Set 0x56c, known bit
+0x5ec, chest 0x445, Jump Springs 0x521, keys 0x52e/0x52f/0x530, pickup
+0x1e and finish 0x528 clear. The first switch remains selector 8 and the
+second selector 3. The next step is the raised western return path to
+the area-1 chest, completed by the next leg. No PC stop or wrong behavior was isolated; no game C,
+PC runtime or tool implementation changed.
+
+The chest leg crosses the seven separated -1153 supports on the area-2
+western return. The first two jumps run south from the north edges;
+the third turns toward (-8448,-9984), then the route zigzags through
+(-9472,-9472), (-9472,-8448), (-8448,-7936) and the south row near
+z=-6900. Standing diagonal jumps sometimes hit the destination edge
+before a second jump reaches its top; the retained inputs include this
+recovery rather than assuming the first contact was a landing.
+The upper door at (-9472,-1152,-6400) returns to area 1 at -1153.
+
+The chest is record 20/35 at (-8304,-1153,-3840), parameter 0x6c0245,
+facing west (yaw 1024). CIRCLE from (-8600,-1153,-3808) did not open it;
+from the closer western position (-8468,-1153,-3828), facing yaw 2968,
+it did. Message processing finished by pass 34504. Passive reads at
+that endpoint confirm Spring Set **0x56c**, known bit **0x5ec** and opened
+chest **0x445** set. Jump Springs 0x521, keys 0x52e/0x52f/0x530,
+pickup 0x1e and finish 0x528 remain clear. This is an input-earned item
+from the declared survey seed, with no new card or equipment forge.
+
+The key leg reaches area 0 through the upper south door, at pass
+35248: (-9472,-1153,1952), yaw 2048, HP 19. The western upper corridor
+contains three timed contact pillars. Shooting from z=2528 did not set
+0x605/0x606; walking through the contact volumes does. The retained sequence
+below crosses the barrier before the flags expire. Durations are passes;
+every listed input is released before the next one.
+
+| Start pass | Input / duration |
+| --- | --- |
+| 35248 | UP / 26 |
+| 35274 | RIGHT / 5 |
+| 35279 | UP / 32 |
+| 35311 | LEFT / 4 |
+| 35315 | RIGHT / 4 |
+| 35319 | UP / 32 |
+| 35351 | LEFT / 4 |
+| 35355 | UP+RIGHT / 24 |
+| 35379 | RIGHT / 24 |
+
+At pass 35403 the player is beyond the barrier at (-8192,-1153,5599).
+A failed trial used RIGHT for four passes at 35274, ending at x=-9376:
+with the player's collision margin this is one unit inside the first
+post's blocking bound. A fifth pass clears it. This was an input alignment
+problem; no PC bug or Jump Springs requirement was established.
+Walking to the key at (-6905,-1169,2867) first samples manager flag 0x609
+at pass 35527, player (-6888,-1153,2847). The pickup message starts at
+35531 and is closed by the retained endpoint. Passive reads there confirm
+**key 1 inventory 0x52f set**, with 0x52e/0x530 clear; 0x609 set and
+0x608/0x60a/0x60b clear. Spring Set 0x56c/0x5ec and chest 0x445 remain
+set. Jump Springs 0x521, pickup 0x1e, finish 0x528 and chapter 4 remain
+unearned. The exposed release checkpoint asserts 0x609; these inventory
+observations come from the separate passive read, not that checkpoint.
+
+**Roll prerequisite and bounded stop.** At the key endpoint, saved
+Game_work+0x78..+0x7b is `(0,12,0,0)`: the support car is marked out=0,
+with stage/area 12/0. `func_8002EA50` suppresses 60/11 car spawns when
+out is zero, even in the parked stage/area. Thus this seed cannot use
+that support-car interaction to reach Roll. Spring Set is earned, but
+Roll's live development menu remains unexecuted; no car-out or equipment
+flag is forged to continue. This is a precise missing prerequisite for
+this interaction, not a proof against every other route to Roll. A private
+return attempt also stops against the upper floor's eastern wall near
+(-6689,-1153,3295); it is not retained as a successful route.
+Jump Springs and keys 2–3 remain open for a later connected route.
+
+Normalized input SHA-256, using `pressscript.format_script(..., min_hold=4)`:
+
+| Leg | SHA-256 |
+| --- | --- |
+| middle gap | `e5fcfecf6f52107e2edaf067249f9d0f7ed72849eee5d3aff8412aa67cd8a678` |
+| north stairs | `8e824e9315fad4c8db8d87326319af91f41332af923634f25c23b22271d6f3b7` |
+| Spring Set | `a6196a0862e997d9a66cee657d8407f4e697ed6e4cd5d5f5f4a21f2f727a437d` |
+| key 1 | `4ded8826332393cdb550003d5471491da59dc45a02b86eb6224e336c13722d06` |
+
+All four files include the complete inherited input prefix and have been
+replayed on PC through their declared endpoints. The release manifest has
+185 unique entries, including the four new checkpoints. The header records
+the fresh generated card recipe and the same seed hash as P-S39. Example:
+
+```sh
+.venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_cardon_key1.press \
+  --backend pc --card1 build/pc/segroute27/forest.mcd --cd-timing cpu \
+  --end-pass 35963 --from-pass 4500 --step 6 --timeout 900 \
+  --out build/pc/segroute42/replay-key1
+```
+
+The middle-gap and north-stairs same-card Redux comparisons first differ
+at sampled pass **6720** (same through 6714): PC z=-1441, Redux z=-1409.
+Both later pause at emulator frame 54001, PC 0x80011cec, RA 0x80011eb8,
+and time out at 900 seconds. Their last sampled state is pass 25782,
+stage 0/window 19, not Cardon. This inherited-prefix divergence is not
+a successful comparison of the new route. Sampling begins at pass 4500
+with step 6; it does not identify the first differing intervening pass.
+The chest/key comparisons and final validation are recorded in the task
+report. One same-card comparison is run per new file; these PC endpoints are not PS1
+route acceptance. No game C, PC runtime or tool implementation changed.
+Private cards, RAM reads, logs and failed exploratory inputs remain ignored.
 Farm test: lane tip, orchestrator.
