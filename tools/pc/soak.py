@@ -65,6 +65,14 @@ def build_observed(out, repo_root=None):
     return binary
 
 
+def optional_text(path):
+    """Record unavailable optional kernel telemetry explicitly (e.g. cgroup v1)."""
+    try:
+        return Path(path).read_text()
+    except FileNotFoundError:
+        return 'unavailable'
+
+
 def snapshot(pid, directory, elapsed):
     status = Path(f'/proc/{pid}/status').read_text()
     match = re.search(r'^VmRSS:\s+(\d+)', status, re.M)
@@ -73,7 +81,7 @@ def snapshot(pid, directory, elapsed):
             'pressure': {name: Path('/proc/pressure/'+name).read_text() for name in ('cpu','memory','io')},
             'cpu_stat': Path('/proc/stat').read_text(),
             'scheduler': Path(f'/proc/{pid}/schedstat').read_text(),
-            'cgroup_cpu': Path('/sys/fs/cgroup/cpu.stat').read_text(),
+            'cgroup_cpu': optional_text('/sys/fs/cgroup/cpu.stat'),
             'fds': len(list(Path(f'/proc/{pid}/fd').iterdir())),
             'files': {str(p.relative_to(directory)): p.stat().st_size
                       for p in directory.rglob('*') if p.is_file() and not p.is_symlink()}}
@@ -128,9 +136,12 @@ def control_loop(player, channel, digests, controller, start, args):
             action = controller.step(state)
             if action is None:
                 break
+            for target, mask, hold in controller.scheduled:
+                channel.send(f'{target} {mask} {hold}'.encode())
+            controller.scheduled.clear()
             # No empty replies: the game consumes queued presses without waiting.
             if action[0]:
-                channel.send(f'{action[0]} {action[1]}'.encode())
+                channel.send(f'0 {action[0]} {action[1]}'.encode())
             if args.pilot and controller.cycles >= args.cycles:
                 break
 
@@ -255,7 +266,7 @@ def run_one(mode, out, binary, args):
             'cpus':chosen, 'host_load':args.host_load, 'load_pids':[load.pid for load in loads],
             'cpu_siblings': {cpu:Path(f'/sys/devices/system/cpu/cpu{cpu}/topology/thread_siblings_list').read_text().strip()
                              for cpu in chosen},
-            'cpu_max':Path('/sys/fs/cgroup/cpu.max').read_text()}, indent=2))
+            'cpu_max':optional_text('/sys/fs/cgroup/cpu.max')}, indent=2))
         ctx = multiprocessing.get_context('spawn')
         digest_parent, digest_child = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
         stop = ctx.Event()

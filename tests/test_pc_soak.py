@@ -8,6 +8,13 @@ soak = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(soak)
 
 
+def test_optional_kernel_telemetry(tmp_path):
+    assert soak.optional_text(tmp_path/'missing') == 'unavailable'
+    present = tmp_path/'present'
+    present.write_text('max 100000\n')
+    assert soak.optional_text(present) == 'max 100000\n'
+
+
 def test_assess_catches_real_failures():
     samples = [{'rss_bytes':100, 'fds':7, 'elapsed_s':0, 'files':{}} for _ in range(20)]
     metrics = [dict(elapsed_s=i*60, mean_hz='60', stalls50='0', drift_ppm='0', underruns='0', dropped='0', heap_bytes='100') for i in range(20)]
@@ -65,6 +72,15 @@ def test_controller_provenance_and_timeout(tmp_path):
     assert control.step({'pass':11}) is None
     assert 'timeout in boot' in control.failure
     control.close()
+
+
+def test_route_queues_exact_future_passes(tmp_path):
+    c = soak.Controller('route', ROOT, tmp_path)
+    assert c.step(state(203)) == (0, 0)
+    assert c.scheduled == [(a[1][0], a[2], a[3]) for a in c.route]
+    assert c.step(state(c.route[0][1][0])) == (0, 0)
+    assert len(c.pending) == len(c.route)-1
+    c.close()
 
 
 def card_bytes(payload=0):

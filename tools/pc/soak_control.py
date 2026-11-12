@@ -66,6 +66,7 @@ class Controller:
         self.entered = self.base = self.cd_base = self.cycles = 0
         self.timeout = timeout_passes
         self.pending = []
+        self.scheduled = []
         self.digest = self.last_digest = saved_card(directory / 'xdg/data/mml-pc/card1.mcd')
         self.events = (directory / 'cycles.jsonl').open('w')
         self.failure = None
@@ -87,6 +88,8 @@ class Controller:
             self.base = p-203
             self.cd_base = s['cd']-6
             self.pending = list(self.route if self.mode == 'route' else self.menu)
+            if self.mode == 'route':
+                self.scheduled = [(self.base+a[1][0], a[2], a[3]) for a in self.route]
             self.transition('title', s)
         if self.phase == 'title' and s['win'] == (19 if self.mode == 'route' else 22) and s['main'] == 3 and s['step'] == 2:
             self.transition('active', s)
@@ -135,6 +138,8 @@ class Controller:
             due = p >= self.base+at[0] if kind == 'pass' else s['cd'] >= self.cd_base+at[0] and s['since'] >= at[1]
             if due:
                 self.pending.pop(0)
+                if self.mode == 'route':
+                    return 0, 0  # Already queued at title, with its exact future pass.
                 return mask, hold
         return 0, 0
 

@@ -110,7 +110,7 @@ IO_WRAP(int, fseeko, (FILE *file, off_t offset, int whence), (file, offset, when
 IO_WRAP(int, fseeko64, (FILE *file, off64_t offset, int whence), (file, offset, whence), IO_READ, fileno(file))
 static void queue_input(int fd, const char *state, int length, const PcPassEvent *ev) {
     char packet[1280], err[256];
-    unsigned mask, hold;
+    unsigned target, mask, hold;
     int n;
     uint64_t start = ns(CLOCK_MONOTONIC);
     if (send(fd, state, length, MSG_NOSIGNAL | MSG_DONTWAIT) != length) {
@@ -122,8 +122,9 @@ static void queue_input(int fd, const char *state, int length, const PcPassEvent
         if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) break;
         if (n <= 0) exit(2);
         packet[n] = 0;
-        if (sscanf(packet, "%u %u", &mask, &hold) != 2 || mask > 65535 || hold > 600) exit(2);
-        if (mask && pc_pad_script_add_pass(ev->pass, mask, hold, err, sizeof(err))) {
+        if (sscanf(packet, "%u %u %u", &target, &mask, &hold) != 3 || mask > 65535 || hold > 600) exit(2);
+        if (target && target < ev->pass) { fprintf(stderr, "soak input: late queued press\n"); exit(2); }
+        if (mask && pc_pad_script_add_pass(target ? target : ev->pass, mask, hold, err, sizeof(err))) {
             fprintf(stderr, "soak input: %s\n", err); exit(2);
         }
     }
