@@ -2294,7 +2294,7 @@ milestones:
       header, (-3595, -1, 2977) from pass 35176 (x was -3576 under off)'
     pass: 36540
 - id: seg_lake_card
-  cd_timing: "off"
+  cd_timing: 'off'
   milestone: seg_lake_card
   start: new_game
   frames: 8100
@@ -2316,16 +2316,16 @@ milestones:
       stage: 0
       win: 19
       hp: 80
-    evidence: New Game save-at recipe; chapter edit is applied after the game writes
-      its sealed card.
+    evidence: New Game save-at recipe; chapter edit is applied after the game writes its sealed card.
 - id: seg_lake_workshop
-  cd_timing: "off"
+  cd_timing: 'off'
   milestone: seg_lake_workshop
   start: seg_lake_card
   frames: 9132
-  evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2)
+  evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); frozen-model PC pad recording
+    after 5785c71dd (m7-segroute11-r1)
   press_file: config/pc_play_seg_lake_workshop.press
-  input_sha256: e3092c6f820e2f8de1baab88b9d4eb3dfee3fa844de307926947e41f6be307af
+  input_sha256: bdecdb0f8de5e1083a1a1783bebc5d85e3db038b8b1149e965b275c702ff0c63
   checks:
   - pass: 5400
     facts:
@@ -2343,8 +2343,8 @@ milestones:
       z:
       - 1264
       - 1296
-    evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay
-      with --cd-timing off, state probe at loop top.
+    evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay with --cd-timing
+      off, state probe at loop top.
   - pass: 7632
     facts:
       stage: 13
@@ -2361,8 +2361,8 @@ milestones:
       z:
       - 368
       - 400
-    evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay
-      with --cd-timing off, state probe at loop top.
+    evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay with --cd-timing
+      off, state probe at loop top.
   - pass: 8250
     facts:
       stage: 13
@@ -2373,8 +2373,8 @@ milestones:
       msg: 1
       ask: 0
       flag7e1: 0
-    evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay
-      with --cd-timing off, state probe at loop top.
+    evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay with --cd-timing
+      off, state probe at loop top.
   - pass: 9132
     facts:
       stage: 13
@@ -2395,16 +2395,17 @@ milestones:
       - 17
       - 49
       yaw: 720
-    evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay
-      with --cd-timing off, state probe at loop top.
+    evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay with --cd-timing
+      off, state probe at loop top.
 - id: seg_lake_dock
   cd_timing: cpu
   milestone: seg_lake_dock
   start: seg_lake_card
   frames: 13482
-  evidence: docs/pc-playthrough.md, Lake Jyun m7-segroute5-r1
+  evidence: docs/pc-playthrough.md, Lake Jyun m7-segroute5-r1; frozen-model PC pad recording after 5785c71dd
+    (m7-segroute11-r1)
   press_file: config/pc_play_seg_lake_dock.press
-  input_sha256: 8a3b5c04749436519a869ce102eb52bd66a3507695fcbabb531e734618c72bc1
+  input_sha256: f4c247d5d8eb353f38dca41974e1959f624130ea23f5df485bc4888125480496
   checks:
   - pass: 13482
     facts:
@@ -2419,9 +2420,9 @@ milestones:
       yaw: 0
       msg: 0
       flag7e1: 0
-    evidence: CPU replay and same-card Redux comparison; workshop rear door now exits.
+    evidence: Frozen-model CPU replay; workshop rear door now exits. Pre-freeze same-card Redux comparison used earlier inputs (m7-segroute5-r1); not rerun on this frozen recording.
 - id: seg_lake_cardon_card
-  cd_timing: "off"
+  cd_timing: 'off'
   milestone: seg_lake_cardon_card
   start: new_game
   frames: 8100
@@ -2445,16 +2446,16 @@ milestones:
       stage: 0
       win: 19
       hp: 80
-    evidence: New Game save-at recipe; chapter edit is applied after the game writes
-      its sealed card.
+    evidence: New Game save-at recipe; chapter edit is applied after the game writes its sealed card.
 - id: seg_lake_boat
   cd_timing: cpu
   milestone: seg_lake_boat
   start: seg_lake_cardon_card
   frames: 15966
-  evidence: docs/pc-playthrough.md, Lake Jyun m7-segroute5-r1; boat repair survey
+  evidence: docs/pc-playthrough.md, Lake Jyun m7-segroute5-r1; boat repair survey; frozen-model PC pad
+    recording after 5785c71dd (m7-segroute11-r1)
   press_file: config/pc_play_seg_lake_boat.press
-  input_sha256: 04bfbfea0dad9fea93627a1d009b0a35c5a3b2b504583f86529ff8f4e5e12381
+  input_sha256: 6753455692d6560362d92d20d40befab7485aba5094aebb7ee256d0c3cfc86cf
   checks:
   - facts:
       stage: 13
@@ -2468,17 +2469,17 @@ milestones:
       yaw: 0
       msg: 0
       flag606: 0
-    evidence: CPU replay; chapter and story flags independently read from PC RAM after
-      the repair scene.
+    evidence: CPU replay; chapter and story flags independently read from PC RAM after the repair scene.
     pass: 15966
 - id: seg_lake_battle
   cd_timing: cpu
   milestone: seg_lake_battle
   start: seg_lake_cardon_card
   frames: 17796
-  evidence: docs/pc-playthrough.md, Lake Jyun m7-segroute5-r1; boarded boat, battle entry
+  evidence: docs/pc-playthrough.md, Lake Jyun m7-segroute5-r1; boarded boat, battle entry; frozen-model
+    PC pad recording after 5785c71dd (m7-segroute11-r1)
   press_file: config/pc_play_seg_lake_battle.press
-  input_sha256: 1d6a07513193bf5de68431bbb3417b8f2150a51e4816b98741d6f4834fa734d2
+  input_sha256: 1dff4739f4b8ba5dbe77dee0504027aad5f82c9036d07a2862ae634dceff71fa
   checks:
   - pass: 17796
     facts:
@@ -2494,30 +2495,58 @@ milestones:
       msg: 0
       flag605: 0
     evidence: CPU replay after repair and boarding inputs; battle not won.
+- id: seg_lake_boatwin_card
+  cd_timing: 'off'
+  milestone: seg_lake_boatwin_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1; explicitly forged boat equipment
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 13
+    entry: 0
+    pos: -1280,-129,1280,0
+    chapter: 4
+    set_flags:
+    - 30
+    equipment: lake_boat
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged recipe; no boat victory is forged.
 - id: seg_lake_waves
   cd_timing: cpu
   milestone: seg_lake_waves
-  start: seg_lake_cardon_card
+  start: seg_lake_boatwin_card
   frames: 26000
-  evidence: docs/pc-playthrough.md, Lake Jyun m7-segroute5-r1; first boat waves only
+  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1; frozen model after 5785c71dd
   press_file: config/pc_play_seg_lake_waves.press
-  input_sha256: d75afab20b6c0f77d16ffd07ddeaaf7c6768167ce8492894ea5a4df7d846121f
+  input_sha256: eab7503e16ae6f2318e2e45d7bc19be8c17b258c154536579478410ea5d88997
   checks:
   - pass: 26000
     facts:
       stage: 11
       win: 30
       area: 0
-      hp: 80
+      hp: 96
       gmode: 3
       x: 0
       y: -129
       z: 0
       yaw: 0
       msg: 0
-    evidence: CPU replay and own-game story trace; natural flag 0x1b at pass 25859, scene 0x21 next.
+    evidence: PC CPU replay; same-card Redux result is reported separately under P-S1.3, not waived. Frozen
+      recording after 5785c71dd.
 - id: seg_lake_key_card
-  cd_timing: "off"
+  cd_timing: 'off'
   milestone: seg_lake_key_card
   start: new_game
   frames: 8100
@@ -2551,9 +2580,10 @@ milestones:
   milestone: seg_lake_key
   start: seg_lake_key_card
   frames: 6790
-  evidence: docs/pc-playthrough.md, Lake Jyun key interaction survey
+  evidence: docs/pc-playthrough.md, Lake Jyun key interaction survey; frozen-model PC pad recording after
+    5785c71dd (m7-segroute11-r1)
   press_file: config/pc_play_seg_lake_key.press
-  input_sha256: 201d1bfcf64a3aea3c1b452869400f8d4f28f4318f8738a951ec9cc8c4fa3c90
+  input_sha256: c550f7770cabbbccaaded9b23e18d98a607df623cc0c125cdde00eaafba170a5
   checks:
   - pass: 6790
     facts:
@@ -2571,12 +2601,11 @@ milestones:
       flag608: 1
     evidence: CPU replay; own-game RAM trace separately confirms key flag 0x27, not forged.
 - id: seg_lake_boss_card
-  cd_timing: "off"
+  cd_timing: 'off'
   milestone: seg_lake_boss_card
   start: new_game
   frames: 8100
-  evidence: 'docs/pc-playthrough.md, Lake Jyun boss survey: explicit chapter-6 later
-    card'
+  evidence: 'docs/pc-playthrough.md, Lake Jyun boss survey: explicit chapter-6 later card'
   presses:
   - cd:9+400 START
   - cd:9+700 CROSS
@@ -2606,9 +2635,10 @@ milestones:
   milestone: seg_lake_boss
   start: seg_lake_boss_card
   frames: 10700
-  evidence: docs/pc-playthrough.md, Lake Jyun active sub-gate boss entry
+  evidence: docs/pc-playthrough.md, Lake Jyun active sub-gate boss entry; frozen-model PC pad recording
+    after 5785c71dd (m7-segroute11-r1)
   press_file: config/pc_play_seg_lake_boss.press
-  input_sha256: c92363c61730201c08b5be4d9722d6b9bdd54d63c15bdf65f40c1149cc36e852
+  input_sha256: 1f84ab0f882ccb270fcbe05cf159031d650553b29b8e41a5dd2860aa38651325
   checks:
   - pass: 10700
     facts:
@@ -2623,5 +2653,1390 @@ milestones:
       yaw: 48
       msg: 0
       flag608: 1
-    evidence: CPU replay; own-game trace separately confirms natural flags 0x27 and
-      0x41, active boss HP 2048; not a kill.
+    evidence: CPU replay; own-game trace separately confirms natural flags 0x27 and 0x41, active boss
+      HP 2048; not a kill.
+- id: seg_lake_pickup1_card
+  cd_timing: 'off'
+  milestone: seg_lake_pickup1_card
+  start: new_game
+  frames: 8100
+  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: isolated pickup start; all keys absent'
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 20
+    entry: 1
+    pos: -5520,-769,-15617,1024
+    chapter: 5
+    set_flags:
+    - 30
+    - 31
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game state at 7999 before card edits; edits forge chapter 5 and 0x1e/0x1f (boat
+      completion), no key, key-count or inventory flags.
+- id: seg_lake_pickup1
+  cd_timing: cpu
+  milestone: seg_lake_pickup1
+  start: seg_lake_pickup1_card
+  frames: 5600
+  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: separate key pickup; pre-freeze same-card Redux SAME on the earlier inputs (m7-segroute8-r1); not rerun on this frozen recording;
+    frozen-model PC pad recording after 5785c71dd (m7-segroute11-r1)'
+  press_file: config/pc_play_seg_lake_pickup1.press
+  input_sha256: 4fca0a6beb4f1a946e1c19b1f3c33d484e8d4ff2f9144d791fe19005a00a92e7
+  checks:
+  - pass: 5100
+    facts:
+      stage: 20
+      win: 39
+      area: 1
+      hp: 80
+      flag606: 0
+      flag608: 0
+    evidence: Before chest inputs; separate PC/Redux probes additionally show 0x531..0x533 and 0x607 clear.
+  - pass: 5600
+    facts:
+      stage: 20
+      win: 39
+      area: 1
+      hp: 80
+      gmode: 3
+      x: -5116
+      y: -769
+      z: -15493
+      yaw: 976
+      msg: 0
+      rand_calls: 20
+      flag606: 1
+      flag608: 0
+    evidence: CPU replay, pre-freeze same-card Redux SAME on the earlier inputs (m7-segroute8-r1); not rerun on this frozen recording; separate PC/Redux probes confirm only key 0x531 earned,
+      0x607 clear.
+- id: seg_lake_pickup2_card
+  cd_timing: 'off'
+  milestone: seg_lake_pickup2_card
+  start: new_game
+  frames: 8100
+  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: isolated pickup start; all keys absent'
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 20
+    entry: 2
+    pos: -5026,-769,-6397,1024
+    chapter: 5
+    set_flags:
+    - 30
+    - 31
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game state at 7999 before card edits; edits forge chapter 5 and 0x1e/0x1f (boat
+      completion), no key, key-count or inventory flags.
+- id: seg_lake_pickup2
+  cd_timing: cpu
+  milestone: seg_lake_pickup2
+  start: seg_lake_pickup2_card
+  frames: 5600
+  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: separate key pickup; pre-freeze same-card Redux SAME on the earlier inputs (m7-segroute8-r1); not rerun on this frozen recording;
+    frozen-model PC pad recording after 5785c71dd (m7-segroute11-r1)'
+  press_file: config/pc_play_seg_lake_pickup2.press
+  input_sha256: c887940e4cb9e32a99df90b11d544aa71cd58e72ac1006755b0be8e0f16099b0
+  checks:
+  - pass: 5100
+    facts:
+      stage: 20
+      win: 39
+      area: 2
+      hp: 80
+      flag606: 0
+      flag608: 0
+    evidence: Before chest inputs; separate PC/Redux probes additionally show 0x531..0x533 and 0x607 clear.
+  - pass: 5600
+    facts:
+      stage: 20
+      win: 39
+      area: 2
+      hp: 80
+      gmode: 3
+      x: -5250
+      y: -769
+      z: -6397
+      yaw: 1024
+      msg: 0
+      rand_calls: 2506
+      flag606: 1
+      flag608: 0
+    evidence: CPU replay, pre-freeze same-card Redux SAME on the earlier inputs (m7-segroute8-r1); not rerun on this frozen recording; separate PC/Redux probes confirm only key 0x532 earned,
+      0x607 clear.
+- id: seg_lake_pickup3_card
+  cd_timing: 'off'
+  milestone: seg_lake_pickup3_card
+  start: new_game
+  frames: 8100
+  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: isolated pickup start; all keys absent'
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 20
+    entry: 2
+    pos: 7106,-769,-6395,3072
+    chapter: 5
+    set_flags:
+    - 30
+    - 31
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game state at 7999 before card edits; edits forge chapter 5 and 0x1e/0x1f (boat
+      completion), no key, key-count or inventory flags.
+- id: seg_lake_pickup3
+  cd_timing: cpu
+  milestone: seg_lake_pickup3
+  start: seg_lake_pickup3_card
+  frames: 5600
+  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: separate key pickup; pre-freeze same-card Redux SAME on the earlier inputs (m7-segroute8-r1); not rerun on this frozen recording;
+    frozen-model PC pad recording after 5785c71dd (m7-segroute11-r1)'
+  press_file: config/pc_play_seg_lake_pickup3.press
+  input_sha256: c887940e4cb9e32a99df90b11d544aa71cd58e72ac1006755b0be8e0f16099b0
+  checks:
+  - pass: 5100
+    facts:
+      stage: 20
+      win: 39
+      area: 2
+      hp: 80
+      flag606: 0
+      flag608: 0
+    evidence: Before chest inputs; separate PC/Redux probes additionally show 0x531..0x533 and 0x607 clear.
+  - pass: 5600
+    facts:
+      stage: 20
+      win: 39
+      area: 2
+      hp: 80
+      gmode: 3
+      x: 7330
+      y: -769
+      z: -6395
+      yaw: 3072
+      msg: 0
+      rand_calls: 2506
+      flag606: 1
+      flag608: 0
+    evidence: CPU replay, pre-freeze same-card Redux SAME on the earlier inputs (m7-segroute8-r1); not rerun on this frozen recording; separate PC/Redux probes confirm only key 0x533 earned,
+      0x607 clear.
+- id: seg_lake_allkeys_card
+  cd_timing: 'off'
+  milestone: seg_lake_allkeys_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1 forged equipment surveys
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 20
+    entry: 1
+    pos: -5520,-769,-15617,1024
+    chapter: 6
+    set_flags:
+    - 30
+    - 31
+    equipment: maingate
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged card edits; no key-count, gate-opening or boss-death
+      flag is forged.
+- id: seg_lake_allkeys
+  cd_timing: cpu
+  milestone: seg_lake_allkeys
+  start: seg_lake_allkeys_card
+  frames: 14000
+  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1; frozen-model PC pad recording after 5785c71dd
+    (m7-segroute11-r1)
+  press_file: config/pc_play_seg_lake_allkeys.press
+  input_sha256: 09fa07cd3d1d364fb3ae02c1a8bbb7fa4c4cb4cfaca8bf4e7b766e8777dcbd4d
+  checks:
+  - pass: 14000
+    facts:
+      stage: 20
+      win: 39
+      area: 2
+      hp: 28
+      gmode: 3
+      x: 7357
+      y: -769
+      z: -6321
+      yaw: 3088
+      msg: 0
+      flag606: 1
+      flag608: 1
+    evidence: Same-card Redux SAME; RAM watches separately confirm all three keys 0x531/532/533 and counts
+      0x606/607/608, earned by inputs.
+- id: seg_lake_bosskill_card
+  cd_timing: 'off'
+  milestone: seg_lake_bosskill_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1 forged equipment surveys
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 20
+    entry: 4
+    pos: -256,-1,400,2048
+    chapter: 6
+    set_flags:
+    - 30
+    - 31
+    - 1329
+    - 1330
+    - 1331
+    equipment: maingate
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged card edits; no key-count, gate-opening or boss-death
+      flag is forged.
+- id: seg_lake_bosskill
+  cd_timing: cpu
+  milestone: seg_lake_bosskill
+  start: seg_lake_bosskill_card
+  frames: 16000
+  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1; frozen-model PC pad recording after 5785c71dd
+    (m7-segroute11-r1)
+  press_file: config/pc_play_seg_lake_bosskill.press
+  input_sha256: ab1bd46b315be5470783e0832e1917bf5bca189f7053f03507056f2554c4ca13
+  checks:
+  - pass: 16000
+    facts:
+      stage: 20
+      win: 39
+      area: 4
+      hp: 48
+      gmode: 3
+      x: 857
+      y: -1
+      z: -4001
+      yaw: 268
+      msg: 0
+      flag605: 1
+      flag608: 1
+    evidence: Same-card Redux SAME; own-game and Redux watches separately confirm gate flags 0x27/0x41
+      and boss-death 0x50 earned by inputs, not forged.
+- id: seg_lake_boatwin
+  cd_timing: cpu
+  milestone: seg_lake_boatwin
+  start: seg_lake_boatwin_card
+  frames: 40000
+  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1; frozen model after 5785c71dd
+  press_file: config/pc_play_seg_lake_boatwin.press
+  input_sha256: f6777946d1a30de9b20d77c7bf3d7796f213283c1044634b2180d1fcf4bdca51
+  checks:
+  - pass: 40000
+    facts:
+      stage: 11
+      win: 30
+      area: 2
+      hp: 96
+      gmode: 3
+      x: -512
+      y: -257
+      z: -768
+      yaw: 2048
+      msg: 0
+    evidence: PC CPU replay and separate own-game victory-flag/boat-HP watches; same-card Redux result
+      remains separately reported under P-S1.3. Frozen recording after 5785c71dd.
+- id: seg_lake_return_card
+  cd_timing: 'off'
+  milestone: seg_lake_return_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1 forged boss/return survey
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 20
+    entry: 4
+    pos: -256,-1,400,2048
+    chapter: 6
+    set_flags:
+    - 30
+    - 31
+    - 1329
+    - 1330
+    - 1331
+    equipment: lake
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged card edits; no key-count, gate-opening or boss-death
+      flag is forged.
+- id: seg_lake_return
+  cd_timing: cpu
+  milestone: seg_lake_return
+  start: seg_lake_return_card
+  frames: 24500
+  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1; frozen recording after 5785c71dd
+  press_file: config/pc_play_seg_lake_return.press
+  input_sha256: 2e98dda7b2e52f4acc10b6703622dcec59561d9aed3dabf97d578b3aa47a7d2e
+  checks:
+  - facts:
+      stage: 11
+      win: 30
+      area: 2
+      hp: 84
+      gmode: 3
+      x: -512
+      y: -257
+      z: -625
+      yaw: 0
+      msg: 0
+    evidence: PC CPU replay after boss death and input-operated elevator; Redux result separately reported
+      under P-S1.3. Frozen recording after 5785c71dd.
+    pass: 24500
+- id: seg_maingate_card
+  cd_timing: cpu
+  milestone: seg_maingate_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md; m7-segroute16 explicit forged survey recipe, not
+    live acquisition
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 26
+    entry: 2
+    pos: 0,-1,-3072,0
+    chapter: 8
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged survey edits.
+- id: seg_maingate_eq_card
+  cd_timing: cpu
+  milestone: seg_maingate_eq_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md; m7-segroute16 explicit forged survey recipe, not
+    live acquisition
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 26
+    entry: 2
+    pos: 0,-1,-3072,0
+    chapter: 8
+    equipment: maingate
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged survey edits.
+- id: seg_maingate_ch10_card
+  cd_timing: cpu
+  milestone: seg_maingate_ch10_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md; m7-segroute16 explicit forged survey recipe, not
+    live acquisition
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 26
+    entry: 2
+    pos: 0,-1,-3072,0
+    chapter: 10
+    equipment: maingate
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged survey edits.
+- id: seg_maingate_ending_card
+  cd_timing: cpu
+  milestone: seg_maingate_ending_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md; m7-segroute16 explicit forged survey recipe, not
+    live acquisition
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 30
+    entry: 0
+    pos: 0,-1,0,0
+    chapter: 11
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged survey edits.
+- id: seg_maingate_front_card
+  cd_timing: cpu
+  milestone: seg_maingate_front_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md; m7-segroute16 explicit forged survey recipe, not
+    live acquisition
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 26
+    entry: 9
+    pos: -768,-1345,20992,0
+    chapter: 8
+    equipment: maingate
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged survey edits.
+- id: seg_maingate_front2_card
+  cd_timing: cpu
+  milestone: seg_maingate_front2_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md; m7-segroute16 explicit forged survey recipe, not
+    live acquisition
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 26
+    entry: 0
+    pos: -5120,-1,2304,3072
+    chapter: 8
+    equipment: maingate
+    set_flags:
+    - 86
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged survey edits.
+- id: seg_maingate
+  cd_timing: cpu
+  milestone: seg_maingate
+  start: seg_maingate_card
+  frames: 9560
+  evidence: docs/pc-playthrough.md; decomp segroute14 published list; endpoint replayed
+    by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_maingate.press
+  input_sha256: ffc87f8b7d493c73ca1e507dd4f94ed6e1d9aa18ddec8c08762f713c58dbbcf9
+  checks:
+  - pass: 9560
+    facts:
+      stage: 26
+      win: 45
+      area: 15
+      x: 0
+      z: 0
+      hp: 80
+    evidence: decomp segroute14 published list published endpoint; fresh generated
+      recipe, original committed inputs unchanged.
+- id: seg_maingate_fight
+  cd_timing: cpu
+  milestone: seg_maingate_fight
+  start: seg_maingate_card
+  frames: 10100
+  evidence: docs/pc-playthrough.md; decomp segroute14 published list; endpoint replayed
+    by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_maingate_fight.press
+  input_sha256: a08fab3ada26ce6b7f7285b7592230f71001ef4eeee0d82b401cb4a2b21e47b2
+  checks:
+  - pass: 10100
+    facts:
+      stage: 26
+      win: 45
+      x: -1192
+      z: -273
+      hp: -48
+    evidence: decomp segroute14 published list published endpoint; fresh generated
+      recipe, original committed inputs unchanged.
+- id: seg_maingate_win
+  cd_timing: cpu
+  milestone: seg_maingate_win
+  start: seg_maingate_eq_card
+  frames: 12560
+  evidence: docs/pc-playthrough.md; decomp segroute14 published list; endpoint replayed
+    by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_maingate_win.press
+  input_sha256: ecf3f5092baab1d23570099d4feed6beb58d708144a1e2aaeb4d119dccd0862e
+  checks:
+  - pass: 12560
+    facts:
+      stage: 26
+      win: 45
+      area: 15
+      x: 0
+      z: 0
+      hp: 8
+    evidence: decomp segroute14 published list published endpoint; fresh generated
+      recipe, original committed inputs unchanged.
+- id: seg_maingate_phase2
+  cd_timing: cpu
+  milestone: seg_maingate_phase2
+  start: seg_maingate_eq_card
+  frames: 13400
+  evidence: docs/pc-playthrough.md; decomp segroute14 published list; endpoint replayed
+    by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_maingate_phase2.press
+  input_sha256: 085f03caa4fdecea7bec4f2f59ebb496c78842d3b80df4e6417a5a4fd67486df
+  checks:
+  - pass: 13400
+    facts:
+      stage: 26
+      win: 45
+      x: -567
+      z: -464
+      hp: -16
+    evidence: decomp segroute14 published list published endpoint; fresh generated
+      recipe, original committed inputs unchanged.
+- id: seg_maingate_phase2_win
+  cd_timing: cpu
+  milestone: seg_maingate_phase2_win
+  start: seg_maingate_eq_card
+  frames: 22000
+  evidence: docs/pc-playthrough.md; decomp segroute14 published list; endpoint replayed
+    by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_maingate_phase2_win.press
+  input_sha256: fbff98fc5547582d8a66a2dc53e7e6a275ac5dbeecc8fd98eb3b6ff8e4386dfa
+  checks:
+  - pass: 22000
+    facts:
+      stage: 27
+      win: 46
+    evidence: decomp segroute14 published list published endpoint; fresh generated
+      recipe, original committed inputs unchanged.
+- id: seg_maingate_to_ending
+  cd_timing: cpu
+  milestone: seg_maingate_to_ending
+  start: seg_maingate_ch10_card
+  frames: 46500
+  evidence: docs/pc-playthrough.md; decomp segroute14 published list; endpoint replayed
+    by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_maingate_to_ending.press
+  input_sha256: f31bd3b3e5f511e31559ceac505267e27baa5d02b4811216ec3be090dfb79fa4
+  checks:
+  - pass: 46500
+    facts:
+      stage: 1
+      win: 20
+    evidence: decomp segroute14 published list published endpoint; fresh generated
+      recipe, original committed inputs unchanged.
+- id: seg_maingate_ending
+  cd_timing: cpu
+  milestone: seg_maingate_ending
+  start: seg_maingate_ending_card
+  frames: 24300
+  evidence: docs/pc-playthrough.md; decomp segroute14 published list; endpoint replayed
+    by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_maingate_ending.press
+  input_sha256: 9bc1256696b7b70b216a7cdffba80671dbe1d55fd4b4328ce0b06dae74e74ebc
+  checks:
+  - pass: 24300
+    facts:
+      stage: 1
+      win: 20
+    evidence: decomp segroute14 published list published endpoint; fresh generated
+      recipe, original committed inputs unchanged.
+- id: seg_maingate_front
+  cd_timing: cpu
+  milestone: seg_maingate_front
+  start: seg_maingate_front_card
+  frames: 11066
+  evidence: docs/pc-playthrough.md; decomp segroute14 published list; endpoint replayed
+    by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_maingate_front.press
+  input_sha256: 0d43351b2f16b74ed3a7a23751c30bc896f04d00dd7b6e970b1a4e269fe7a238
+  checks:
+  - pass: 11066
+    facts:
+      stage: 26
+      win: 45
+      area: 0
+      x: -1739
+      y: -1
+      z: 3789
+      hp: 8
+    evidence: decomp segroute14 published list published endpoint; fresh generated
+      recipe, original committed inputs unchanged.
+- id: seg_maingate_front2
+  cd_timing: cpu
+  milestone: seg_maingate_front2
+  start: seg_maingate_front2_card
+  frames: 7900
+  evidence: docs/pc-playthrough.md; decomp segroute14 published list; endpoint replayed
+    by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_maingate_front2.press
+  input_sha256: e10c098d678560b2ebccfeca55c67916fc35a4aa0c6c7f1f9c1e0ebd73981585
+  checks:
+  - pass: 7900
+    facts:
+      stage: 26
+      win: 45
+      area: 3
+      x: -2341
+      y: -193
+      z: -21039
+      hp: 22
+    evidence: decomp segroute14 published list published endpoint; fresh generated
+      recipe, original committed inputs unchanged.
+- id: seg_clozer_card
+  cd_timing: cpu
+  milestone: seg_clozer_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md; m7-segroute16 explicit forged survey recipe, not
+    live acquisition
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 10
+    entry: 0
+    pos: 2783,-1537,6362,0
+    chapter: 6
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged survey edits.
+- id: seg_clozer_jump_card
+  cd_timing: cpu
+  milestone: seg_clozer_jump_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md; m7-segroute16 explicit forged survey recipe, not
+    live acquisition
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 10
+    entry: 0
+    pos: 2783,-1537,6362,0
+    chapter: 6
+    equipment: jump-springs
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged survey edits.
+- id: seg_clozer_approach
+  cd_timing: cpu
+  milestone: seg_clozer_approach
+  start: seg_clozer_card
+  frames: 5790
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_approach.press
+  input_sha256: 340d4fb46891b185c21fdafe74eff43a9b827e93debf57858f1ea53be46a8749
+  checks:
+  - pass: 5790
+    facts:
+      stage: 10
+      area: 0
+      x: -5903
+      y: -1
+      z: 6384
+      yaw: 0
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_return_road
+  cd_timing: cpu
+  milestone: seg_clozer_return_road
+  start: seg_clozer_card
+  frames: 7000
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_return_road.press
+  input_sha256: 8f1ee7a581797a162d56d79ea955aba1ffe8d346f3378f4b81f7323fe6a88e5e
+  checks:
+  - pass: 7000
+    facts:
+      stage: 17
+      area: 0
+      x: -3456
+      y: -513
+      z: 1792
+      yaw: 3072
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_ruins_entry
+  cd_timing: cpu
+  milestone: seg_clozer_ruins_entry
+  start: seg_clozer_card
+  frames: 8000
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_ruins_entry.press
+  input_sha256: f054bfae815407eeffe8b5ca5488e899891342199a424f36387a08b037c727ca
+  checks:
+  - pass: 8000
+    facts:
+      stage: 9
+      area: 8
+      x: 256
+      y: -1
+      z: -6272
+      yaw: 2048
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_yass_entry
+  cd_timing: cpu
+  milestone: seg_clozer_yass_entry
+  start: seg_clozer_card
+  frames: 8700
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_yass_entry.press
+  input_sha256: cca7f58244d64072736be3c460901d171ebc92e5e4c602b44e3d2d8e7fe0c77d
+  checks:
+  - pass: 8700
+    facts:
+      stage: 16
+      area: 0
+      x: 8448
+      y: -513
+      z: -4480
+      yaw: 2048
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_cityhall_entry
+  cd_timing: cpu
+  milestone: seg_clozer_cityhall_entry
+  start: seg_clozer_card
+  frames: 11200
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_cityhall_entry.press
+  input_sha256: b456078a2afac0608a3dc2555261b751466ed2244e7754dc91bb1d9969a47678
+  checks:
+  - pass: 11200
+    facts:
+      stage: 6
+      area: 0
+      x: 512
+      y: -769
+      z: 7168
+      yaw: 0
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_downtown_entry
+  cd_timing: cpu
+  milestone: seg_clozer_downtown_entry
+  start: seg_clozer_card
+  frames: 12500
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_downtown_entry.press
+  input_sha256: 1a62d029113ff0b5f3fc4e3b66a641d6e08bb24dadfdfea2f90f3bfff1035fbf
+  checks:
+  - pass: 12500
+    facts:
+      stage: 5
+      area: 0
+      x: 1024
+      y: -1
+      z: 9216
+      yaw: 0
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_market_entry
+  cd_timing: cpu
+  milestone: seg_clozer_market_entry
+  start: seg_clozer_card
+  frames: 13900
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_market_entry.press
+  input_sha256: 5f3642b031e1189c98c0f5d59f0c5faa6c38cd06456c1302ce34f65304313eb1
+  checks:
+  - pass: 13900
+    facts:
+      stage: 4
+      area: 0
+      x: -3584
+      y: -1
+      z: 3072
+      yaw: 2048
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_forest_entry
+  cd_timing: cpu
+  milestone: seg_clozer_forest_entry
+  start: seg_clozer_card
+  frames: 15700
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_forest_entry.press
+  input_sha256: 981c5dabc4f8509b9f03544a9b20c06cb2c8ca513b1b0a4d89e50cdd2e12def0
+  checks:
+  - pass: 15700
+    facts:
+      stage: 3
+      area: 2
+      x: 6144
+      y: -1
+      z: 24576
+      yaw: 2136
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_cardon_front
+  cd_timing: cpu
+  milestone: seg_clozer_cardon_front
+  start: seg_clozer_card
+  frames: 18800
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_cardon_front.press
+  input_sha256: dcc7ddcbe7c0e3ae97a2fa0af59ce1e261b8ece67a5704a77630a4cdf6ecc37a
+  checks:
+  - pass: 18800
+    facts:
+      stage: 12
+      area: 0
+      x: -6912
+      y: -1
+      z: 8576
+      yaw: 0
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_cardon_inner
+  cd_timing: cpu
+  milestone: seg_clozer_cardon_inner
+  start: seg_clozer_card
+  frames: 24000
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_cardon_inner.press
+  input_sha256: a57e10c549909beb06402fa34146a959703b3db5c8c87882a59cbe0184b84bc3
+  checks:
+  - pass: 24000
+    facts:
+      stage: 14
+      area: 0
+      x: -3179
+      y: -418
+      z: 2816
+      yaw: 2048
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_cardon_area1
+  cd_timing: cpu
+  milestone: seg_clozer_cardon_area1
+  start: seg_clozer_card
+  frames: 24700
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_cardon_area1.press
+  input_sha256: 50fa58a7b89fb57aefd64920267f0171a687248d0eea2a20aeb0bbe6de81da6b
+  checks:
+  - pass: 24700
+    facts:
+      stage: 14
+      area: 1
+      x: -768
+      y: -385
+      z: 1120
+      yaw: 0
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_cardon_area2
+  cd_timing: cpu
+  milestone: seg_clozer_cardon_area2
+  start: seg_clozer_card
+  frames: 25600
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_cardon_area2.press
+  input_sha256: fce6b6871c105469e32cf9ddd02f9322ea3467935e9adaa06e4f5b42b8a9276b
+  checks:
+  - pass: 25600
+    facts:
+      stage: 14
+      area: 2
+      x: -768
+      y: -1
+      z: -6560
+      yaw: 0
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_jump_ledge
+  cd_timing: cpu
+  milestone: seg_clozer_jump_ledge
+  start: seg_clozer_jump_card
+  frames: 5790
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_jump_ledge.press
+  input_sha256: e11c4b39c4194670c2592fbe3a42ded71fb834f6d0affefe80b6b2d4eb1e2fef
+  checks:
+  - pass: 5790
+    facts:
+      stage: 10
+      area: 0
+      x: -6575
+      y: -417
+      z: 6303
+      yaw: 0
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_lake_connected_card
+  cd_timing: 'off'
+  milestone: seg_lake_connected_card
+  start: new_game
+  frames: 8100
+  evidence: 'docs/pc-playthrough.md, m7-segroute16: forged earlier boat start with
+    owned/enabled Jump Springs; no key or victory forged'
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 13
+    entry: 0
+    pos: -1280,-129,1280,0
+    chapter: 4
+    set_flags:
+    - 30
+    equipment: lake_boat_jump
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged recipe; no boat victory is forged.
+- id: seg_lake_connected
+  cd_timing: cpu
+  milestone: seg_lake_connected
+  start: seg_lake_connected_card
+  frames: 78000
+  evidence: 'docs/pc-playthrough.md, m7-segroute16-r1: one explicitly forged earlier equipment start;
+    boats, three keys, boss and return earned by inputs'
+  press_file: config/pc_play_seg_lake_connected.press
+  input_sha256: 691716454dc7fe5284e6c29f544106959c209993675648793683de7fd482b4b2
+  checks:
+  - facts:
+      stage: 11
+      win: 30
+      area: 2
+      x: 6182
+      y: -610
+      z: -2218
+      yaw: 760
+      hp: 96
+      gmode: 3
+      msg: 0
+      flag605: 0
+      flag606: 0
+      flag608: 0
+    evidence: Connected frozen-model PC recording independently replayed at every pass; passive own-game
+      watches separately confirm inventory, chapters, boat HP and victories.
+    pass: 29000
+  - facts:
+      stage: 11
+      win: 30
+      area: 2
+      x: -512
+      y: -257
+      z: -768
+      yaw: 2048
+      hp: 96
+      gmode: 3
+      msg: 0
+      flag605: 0
+      flag606: 0
+      flag608: 0
+    evidence: Connected frozen-model PC recording independently replayed at every pass; passive own-game
+      watches separately confirm inventory, chapters, boat HP and victories.
+    pass: 40000
+  - facts:
+      stage: 20
+      win: 39
+      area: 0
+      x: 256
+      y: -34
+      z: -29440
+      yaw: 2048
+      hp: 96
+      gmode: 3
+      msg: 0
+      flag605: 0
+      flag606: 0
+      flag608: 0
+    evidence: Connected frozen-model PC recording independently replayed at every pass; passive own-game
+      watches separately confirm inventory, chapters, boat HP and victories.
+    pass: 41000
+  - facts:
+      stage: 20
+      win: 39
+      area: 2
+      x: 7427
+      y: -769
+      z: -6406
+      yaw: 3088
+      hp: 96
+      gmode: 3
+      msg: 0
+      flag605: 0
+      flag606: 1
+      flag608: 1
+    evidence: Connected frozen-model PC recording independently replayed at every pass; passive own-game
+      watches separately confirm inventory, chapters, boat HP and victories.
+    pass: 54910
+  - facts:
+      stage: 20
+      win: 39
+      area: 4
+      x: -218
+      y: -97
+      z: 321
+      yaw: 4092
+      hp: 96
+      gmode: 3
+      msg: 0
+      flag605: 1
+      flag606: 1
+      flag608: 1
+    evidence: Connected frozen-model PC recording independently replayed at every pass; passive own-game
+      watches separately confirm inventory, chapters, boat HP and victories.
+    pass: 63124
+  - facts:
+      stage: 20
+      win: 39
+      area: 4
+      x: -197
+      y: -1
+      z: -3686
+      yaw: 4092
+      hp: 96
+      gmode: 3
+      msg: 0
+      flag605: 1
+      flag606: 1
+      flag608: 1
+    evidence: Connected frozen-model PC recording independently replayed at every pass; passive own-game
+      watches separately confirm inventory, chapters, boat HP and victories.
+    pass: 64990
+  - facts:
+      stage: 20
+      win: 39
+      area: 4
+      x: -33
+      y: -1
+      z: -8165
+      yaw: 2016
+      hp: 88
+      gmode: 3
+      msg: 0
+      flag605: 1
+      flag606: 1
+      flag608: 1
+    evidence: Connected frozen-model PC recording independently replayed at every pass; passive own-game
+      watches separately confirm inventory, chapters, boat HP and victories.
+    pass: 67498
+  - facts:
+      stage: 11
+      win: 30
+      area: 2
+      x: -512
+      y: -257
+      z: -625
+      yaw: 2044
+      hp: 50
+      gmode: 3
+      msg: 0
+      flag605: 0
+      flag606: 0
+      flag608: 0
+    evidence: Connected frozen-model PC recording independently replayed at every pass; passive own-game
+      watches separately confirm inventory, chapters, boat HP and victories.
+    pass: 78000
+- id: seg_lake_takeoff_card
+  milestone: seg_lake_takeoff_card
+  start: new_game
+  cd_timing: 'off'
+  frames: 8100
+  evidence: docs/pc-playthrough.md, segroute19 and segroute21; forged survey recipe,
+    endpoint replay
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 20
+    entry: 4
+    pos: -256,-1,400,2048
+    chapter: 6
+    car: 8,0
+    equipment: maingate
+    set_flags:
+    - 30
+    - 31
+    - 1329
+    - 1330
+    - 1331
+    - 1313
+    - 1320
+    - 1341
+    player_bytes:
+      363: 1
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: New Game before survey edits
+- id: seg_lake_takeoff
+  milestone: seg_lake_takeoff
+  start: seg_lake_takeoff_card
+  cd_timing: cpu
+  frames: 34000
+  evidence: docs/pc-playthrough.md, segroute19 and segroute21; forged survey recipe,
+    endpoint replay
+  press_file: config/pc_play_seg_lake_takeoff.press
+  input_sha256: f8b912c0943c437320f145c3d0e0ee9cff4a1d4f82863e4657b9d7f6b22807e4
+  checks:
+  - pass: 34000
+    facts:
+      stage: 27
+      area: 6
+      win: 46
+      x: -64
+      y: -1
+      z: 192
+      yaw: 2048
+      hp: 84
+      gmode: 3
+      mode: 0
+      msg: 0
+    evidence: docs/pc-playthrough.md, segroute19 and segroute21; forged survey recipe,
+      endpoint replay
+- id: seg_air_battle_card
+  milestone: seg_air_battle_card
+  start: new_game
+  cd_timing: 'off'
+  frames: 8100
+  evidence: docs/pc-playthrough.md, segroute19 and segroute21; forged survey recipe,
+    endpoint replay
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 23
+    entry: 3
+    pos: 0,-1,0,0
+    chapter: 7
+    equipment: maingate
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: New Game before survey edits
+- id: seg_air_battle_win
+  milestone: seg_air_battle_win
+  start: seg_air_battle_card
+  cd_timing: cpu
+  frames: 24000
+  evidence: docs/pc-playthrough.md, segroute19 and segroute21; forged survey recipe,
+    endpoint replay
+  press_file: config/pc_play_seg_air_battle_win.press
+  input_sha256: ed64be5b36a873a529dc7b2753f848e5cdbe30f5ce6b01c18c3a47385f43641c
+  checks:
+  - pass: 24000
+    facts:
+      stage: 27
+      area: 8
+      win: 46
+      x: 112
+      y: -1
+      z: 216
+      yaw: 3072
+      hp: 53
+      gmode: 3
+      mode: 0
+      msg: 0
+    evidence: docs/pc-playthrough.md, segroute19 and segroute21; forged survey recipe,
+      endpoint replay
+- id: seg_cardon_yellow_card
+  milestone: seg_cardon_yellow_card
+  start: new_game
+  cd_timing: 'off'
+  frames: 8100
+  evidence: docs/pc-playthrough.md, segroute21; forged collected-refractor survey
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 14
+    entry: 0
+    pos: -3179,-385,2816,0
+    chapter: 3
+    equipment: maingate
+    set_flags:
+    - 67
+    - 30
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: New Game before survey edits
+- id: seg_cardon_yellow_finish
+  milestone: seg_cardon_yellow_finish
+  start: seg_cardon_yellow_card
+  cd_timing: cpu
+  frames: 12000
+  evidence: docs/pc-playthrough.md, segroute21; automatic scene-19 finish with 1E
+    supplied
+  press_file: config/pc_play_seg_cardon_yellow_finish.press
+  input_sha256: 9bc1256696b7b70b216a7cdffba80671dbe1d55fd4b4328ce0b06dae74e74ebc
+  checks:
+  - pass: 12000
+    facts:
+      stage: 14
+      area: 0
+      win: 33
+      x: -3179
+      y: -418
+      z: 2816
+      yaw: 2048
+      hp: 96
+      gmode: 3
+      mode: 13
+      msg: 0
+    evidence: PC endpoint; chapter 3/4 and 528 checked separately, not release-runner
+      facts

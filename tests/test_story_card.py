@@ -52,6 +52,19 @@ def test_inventory_and_dependent_flags():
     assert sc.flag_value(c2[8192:8192 + sc.sums.IMAGE], 0x580)  # game's clear is not recursive
 
 
+def test_forged_title_preserves_payload_and_card_envelope():
+    before = card()
+    after = sc.forge(before, mark_forged=True)
+    title = after[8196:8192 + 0x44].rstrip(b"\0").decode("shift_jis")
+    assert title == "ＦＯＲＧＥＤ　ＳＵＲＶＥＹ"
+    assert after[:8196] == before[:8196]
+    allowed = set(range(4, 0x44))
+    allowed.update(i * 4 + b for i in sc.sums.expected(sc.sums.words(before[8192:8192 + sc.sums.IMAGE])) for b in range(4))
+    assert all(i - 8192 in allowed for i, (x, y) in enumerate(zip(before, after)) if x != y)
+    assert sc.sums.check_card(after)[0][1] == []
+    assert sc.forge(before) == before
+
+
 @pytest.mark.parametrize("kw", [{"chapter": 128}, {"sets": (-1,)}, {"sets": (2048,)},
                                      {"sets": (1,), "clears": (1,)}, {"player": ((0x14, 3),)},
                                      {"player": ((0x172, 256),)}])
@@ -92,6 +105,26 @@ def synthetic_table():
 
 def image_of(c):
     return c[8192:8192 + sc.sums.IMAGE]
+
+
+@pytest.mark.parametrize("selector", [0, 2, 0xFE, 0xFF])
+def test_jump_springs_preserves_other_equipment(selector):
+    before = sc.forge(card(), player=((0x16B, selector),))
+    after = sc.forge(before, equipment="jump-springs")
+    want = sc.forge(before, sets=(0x521,), player=((0x16B, selector | 1),))
+    assert after == want
+    assert sc.forge(after, equipment="jump-springs") == after
+    assert not sc.flag_value(image_of(after), 0x522)
+    assert sc.sums.check_card(after)[0][1] == []
+
+
+def test_jump_springs_cli_needs_no_executable(tmp_path, monkeypatch):
+    monkeypatch.setattr(sc, "ROOT", tmp_path)
+    src = tmp_path / "input.mcd"
+    src.write_bytes(card())
+    out = tmp_path / "build/jump.mcd"
+    assert sc.main([str(src), str(out), "--equipment", "jump-springs", "--exe", str(tmp_path / "absent.exe")]) == 0
+    assert out.read_bytes() == sc.forge(src.read_bytes(), equipment="jump-springs")
 
 
 def test_equipment_preset_models_the_game():
@@ -166,6 +199,38 @@ def test_equipment_two_slots_and_cap():
     im[0x208:0x20B] = bytes((0x10, 0x18, 0x18))      # rows 15 and 23 (levels 7+7 -> 7, 1+2): two slots, the third ignored
     sc.rebuild_levels(im, synthetic_table())
     assert list(im[0x234:0x238]) == [7, 3, 2, 4]
+
+
+def test_lake_equipment_enables_owned_jump_booster_without_story_progress():
+    source = sc.forge(card(), player=((0x16B, 0xA0),))
+    c = sc.forge(source, equipment="lake", table=synthetic_table(), energy=lambda slot, level: 1234)
+    im = image_of(c)
+    assert sc.flag_value(im, 0x521)
+    assert im[sc.PLAYER_BYTES[0x16B]] == 0xA1
+    assert not any(sc.flag_value(im, f) for f in (0x1B, 0x1C, 0x1D, 0x27, 0x41, 0x50, 0x531, 0x532, 0x533))
+    assert list(im[sc.EQUIPPED:sc.EQUIPPED + 3]) == [3, 6, 21]
+    assert sc.sums.check_card(c)[0][1] == []
+
+
+def test_lake_boat_equipment_uses_owned_parts_without_encounter_flags():
+    c = sc.forge(card(), equipment="lake_boat", table=synthetic_table(), energy=lambda slot, level: 1234)
+    im = image_of(c)
+    assert list(im[sc.EQUIPPED:sc.EQUIPPED + 3]) == [6, 19, 21]
+    for f in (0x505, 0x512, 0x514, 0x585, 0x592, 0x594):
+        assert sc.flag_value(im, f)
+    assert not any(sc.flag_value(im, f) for f in (0x502, 0x510, 0x1B, 0x1C, 0x1D, 0x604))
+    assert list(im[sc.BUSTER_LEVELS:sc.BUSTER_LEVELS + 4]) == [7, 4, 3, 6]
+    assert sc.sums.check_card(c)[0][1] == []
+
+
+def test_lake_boat_jump_adds_only_owned_enabled_springs_to_boat_recipe():
+    source = sc.forge(card(), chapter=4, sets=(0x1E,), player=((0x16B, 0xA0),))
+    kw = dict(table=synthetic_table(), energy=lambda slot, level: 1234)
+    boat = sc.forge(source, equipment="lake_boat", **kw)
+    expected = sc.forge(boat, equipment="jump-springs")
+    actual = sc.forge(source, equipment="lake_boat_jump", **kw)
+    assert actual == expected
+    assert sc.forge(actual, equipment="lake_boat_jump", **kw) == actual
 
 
 @pytest.mark.parametrize("kw", [{"equipment": "nope", "table": bytes(256)}, {"equipment": "maingate"},

@@ -60,7 +60,9 @@ def test_real_yaml_and_all_lane6_routes_agree():
     assert boss['card']['at'] == by_id['card-attack']['card']['at'] and boss['card']['equipment'] == 'uptown'
     assert boss['card']['set_flags'] == [0x386, 0x38E, 0x52D, 0x605, 0x607, 0x608, 0x609, 0x60B, 0x60D, 0x610, 0x611]
     assert not boss['card'].get('clear_flags') and 'chapter' not in boss['card']
-    assert [e['id'] for e in doc['milestones'] if e.get('card', {}).get('equipment')] == ['card-attack-boss']
+    # Lane6's story routes (card-*/route-*) forge equipment only for the boss; other lanes' seg_* surveys have their own.
+    assert [e['id'] for e in doc['milestones']
+            if e.get('card', {}).get('equipment') and e['id'].startswith(('card-', 'route-'))] == ['card-attack-boss']
     # City Hall's raid (m7-pcplay16) continues from that same forged card, with no card of its own
     assert by_id['route-cityhall_raid']['start'] == 'card-attack-boss'
     assert by_id['route-car_heal_yass']['start'] == 'card-attack-boss'   # m7-pcplay18: the same card, the raid's presses first
@@ -68,6 +70,46 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
+        'seg_lake_takeoff_card', 'seg_lake_takeoff', 'seg_air_battle_card', 'seg_air_battle_win',
+        'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
+        'seg_lake_pickup1_card', 'seg_lake_pickup1',
+        'seg_lake_pickup2_card', 'seg_lake_pickup2',
+        'seg_lake_pickup3_card', 'seg_lake_pickup3',
+        'seg_lake_allkeys_card', 'seg_lake_allkeys',
+        'seg_lake_bosskill_card', 'seg_lake_bosskill',
+        'seg_lake_boatwin_card', 'seg_lake_boatwin',
+        'seg_lake_return_card', 'seg_lake_return',
+        'seg_lake_connected_card', 'seg_lake_connected',
+        'seg_maingate_card',
+        'seg_maingate_eq_card',
+        'seg_maingate_ch10_card',
+        'seg_maingate_ending_card',
+        'seg_maingate_front_card',
+        'seg_maingate_front2_card',
+        'seg_maingate',
+        'seg_maingate_fight',
+        'seg_maingate_win',
+        'seg_maingate_phase2',
+        'seg_maingate_phase2_win',
+        'seg_maingate_to_ending',
+        'seg_maingate_ending',
+        'seg_maingate_front',
+        'seg_maingate_front2',
+        'seg_clozer_card',
+        'seg_clozer_jump_card',
+        'seg_clozer_approach',
+        'seg_clozer_return_road',
+        'seg_clozer_ruins_entry',
+        'seg_clozer_yass_entry',
+        'seg_clozer_cityhall_entry',
+        'seg_clozer_downtown_entry',
+        'seg_clozer_market_entry',
+        'seg_clozer_forest_entry',
+        'seg_clozer_cardon_front',
+        'seg_clozer_cardon_inner',
+        'seg_clozer_cardon_area1',
+        'seg_clozer_cardon_area2',
+        'seg_clozer_jump_ledge',
     }
     long = next(e for e in doc['milestones'] if e['id'] == 'long-play')
     assert len(long['_presses']) == 80176
@@ -158,6 +200,22 @@ def test_survey_chapter_requires_generator(tmp_path):
         rc.load(manifest(tmp_path, [e]), tmp_path)
 
 
+@pytest.mark.parametrize('preset', ['unknown', None, [], True])
+def test_survey_equipment_rejects_invalid_presets(tmp_path, preset):
+    e = entry()
+    e['card'] = dict(generate=True, at=20, files=1, equipment=preset)
+    e['checks'] = []
+    with pytest.raises(ValueError, match='equipment'):
+        rc.load(manifest(tmp_path, [e]), tmp_path)
+
+
+def test_survey_equipment_requires_generator(tmp_path):
+    e = entry()
+    e['card'] = dict(files=1, equipment='maingate')
+    with pytest.raises(ValueError, match='equipment'):
+        rc.load(manifest(tmp_path, [e]), tmp_path)
+
+
 @pytest.mark.parametrize('flags', [[-1], [2048], [True], ['30'], [30, 30], 30, None])
 @pytest.mark.parametrize('key', ['set_flags', 'clear_flags'])
 def test_survey_flags_reject_invalid_values(tmp_path, flags, key):
@@ -213,9 +271,17 @@ def test_generated_survey_card_gets_its_equipment(isolated, monkeypatch):
     assert rc.card_error(path, 1) is None
 
 
-def test_generated_survey_card_is_forged_and_resealed_before_success(isolated):
+@pytest.mark.parametrize('equipment', [None, 'maingate'])
+def test_generated_survey_card_is_forged_and_resealed_before_success(isolated, monkeypatch, equipment):
     root, work, e = isolated
-    e['card'] = dict(generate=True, at=20, files=1, chapter=4, set_flags=[30], clear_flags=[49])
+    e['card'] = dict(generate=True, at=20, files=1, chapter=4, set_flags=[30], clear_flags=[49], player_bytes={0x16A: 7})
+    if equipment:
+        e['card']['equipment'] = equipment
+        exe = root / 'own.exe'
+        exe.write_bytes(b'own executable fixture')
+        monkeypatch.setattr(rc.story_card, 'MAIN_EXE', exe)
+        monkeypatch.setattr(rc.story_card, 'parts_table', lambda data: bytes(256) if data == exe.read_bytes() else None)
+        monkeypatch.setattr(rc.story_card, 'slot_energy', lambda data, slot, level: 1234 if (data == exe.read_bytes() and slot == 13 and level == 3) else 0)
     e['checks'] = []
     path = root / 'build/pc/cards/lake.mcd'
     path.parent.mkdir(parents=True)
@@ -235,6 +301,11 @@ def test_generated_survey_card_is_forged_and_resealed_before_success(isolated):
     image = path.read_bytes()[8192:8192 + rc.savesum_check.IMAGE]
     assert rc.story_card.flag_value(image, 30)
     assert not rc.story_card.flag_value(image, 49)
+    assert image[rc.story_card.PLAYER_BYTES[0x16A]] == 7
+    if equipment:
+        assert rc.story_card.flag_value(image, 0x523)
+        assert image[rc.story_card.EQUIPPED:rc.story_card.EQUIPPED + 3] == bytes([3, 6, 21])
+        assert int.from_bytes(image[rc.story_card.SLOTS + 13 * 8 + 6:rc.story_card.SLOTS + 13 * 8 + 8], 'little') == 1234
     assert rc.card_error(path, 1) is None
     # A corrupt generator must not be hidden by resealing a story edit.
     program.write_text(program.read_text().replace(repr(bytes(card)), repr(bytes(131072))))
@@ -455,3 +526,23 @@ def test_missing_game_timing_option_is_setup_error(monkeypatch):
         rc.check_timing_option(Path('old_pc_game'))
     monkeypatch.setattr(rc.subprocess, 'run', lambda *a, **k: Namespace(stdout='', stderr='--cd-timing off|cpu'))
     rc.check_timing_option(Path('new_pc_game'))
+
+
+@pytest.mark.parametrize('fields', [dict(equipment='unknown'), dict(equipment=4), dict(equipment=[]),
+    dict(player_bytes={0x999: 0}), dict(player_bytes={0x16B: 256}),
+    dict(player_bytes={0x16B: True}), dict(player_bytes=[])])
+def test_invalid_survey_loadout(tmp_path, fields):
+    e = entry()
+    e['checks'] = []
+    e['card'] = dict(generate=True, at=20, files=1, **fields)
+    with pytest.raises(ValueError):
+        rc.load(manifest(tmp_path, [e]), tmp_path)
+
+
+
+@pytest.mark.parametrize('fields', [dict(equipment='jump-springs'), dict(player_bytes={0x16B: 1})])
+def test_survey_loadout_requires_fresh_generator(tmp_path, fields):
+    e = entry()
+    e['card'] = dict(files=1, **fields)
+    with pytest.raises(ValueError):
+        rc.load(manifest(tmp_path, [e]), tmp_path)

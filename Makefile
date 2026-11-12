@@ -58,7 +58,7 @@ help:
 	@echo "make pc-check  host gcc -m64 -DVERSION_PC syntax check of every PC-built C file (not LOGO) with -Werror on int<->pointer casts,"
 	@echo "               plus the PC lint (PS1 address literals, OT-mask literals, pointer-bearing externs; tools/pc/pc_check.py,"
 	@echo "               config/pc_lint_acknowledged.yaml), then the whole-tree prototype check of the game units (tools/xdeclcheck.py"
-	@echo "               --all --no-pc, about 4 s, known sites in config/xdecl_allow.txt), then the signidx report (tools/pc/signidx.py: u32 index with a signed term); needs a built tree; not part of make or make check"
+	@echo "               --all --no-pc, about 4 s, known sites in config/xdecl_allow.txt), then the signidx report (tools/pc/signidx.py: u32 index with a signed term) and the nullslot report (tools/pc/nullslot.py: PS1_P follow with no null test); needs a built tree; not part of make or make check"
 	@echo "make pc        the native PC build in build/pc/ (needs make and make tools first): configure_pc.py writes build/pc/build.ninja, then ninja"
 	@echo "               under nice -j$(PC_JOBS) builds SDL3 (static, first time only; minutes), the PC objects and archives, the data-symbol"
 	@echo "               linker input and the test programs build/pc/pc_selftest, build/pc/pc_gputest, build/pc/pc_gpusoft, build/pc/pc_gtetest, build/pc/pc_cdtest, build/pc/pc_xatest and build/pc/pc_xaplay, and the game program build/pc/pc_game (links the closure: stubs for the asm functions); not part of make, make check, make tools or ci_local.sh"
@@ -254,6 +254,7 @@ pc-check:
 	$(PYTHON) tools/pc/pc_check.py
 	$(PYTHON) tools/xdeclcheck.py --all --no-pc --allow config/xdecl_allow.txt
 	$(PYTHON) tools/pc/signidx.py
+	$(PYTHON) tools/pc/nullslot.py
 
 # the native build (docs/pc-port.md): never part of make, make check, make tools or tools/ci_local.sh. SDL3 is built by it,
 # niced and with at most 16 jobs (16 since 2026-10-22, the new 16-core CPU, one job per physical core; 12 from 2026-10-09 when the RAM became 62 GiB; a big parallel build froze the old 31 GiB machine; the cap is

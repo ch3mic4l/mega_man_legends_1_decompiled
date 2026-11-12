@@ -2,7 +2,7 @@
 """Forge a survey save from an existing valid card; never evidence of a playable route.
 
 story_card.py INPUT OUTPUT --chapter N [--set-flag N ...] [--clear-flag N ...]
-    [--player-byte OFFSET=VALUE ...] [--equipment PRESET [--exe ROCK_NEO.EXE]]
+    [--player-byte OFFSET=VALUE ...] [--equipment PRESET [--exe ROCK_NEO.EXE]] [--mark-forged]
 
 OUTPUT is a new file below build/. Only one BASLUS-00603 save may be present unless
 --name selects it. The stage/entry/position come from pc_game's --save-* forger.
@@ -20,7 +20,10 @@ the buster's four levels rebuilt as func_80061320 does from the parts table read
 user's own ROCK_NEO.EXE (never stored here), the life-gauge item (shop item 0x23: +16 to the
 maximum, func_800572C8) and the damage-cut setting (flags 0x53A..0x53C, START-screen choice 4,
 func_8005F608) and a special weapon (flag 0x4C0 + slot, its levels and full energy from the slot
-tables D_80089EAC in the same executable, chosen, armed and allowed). The result is a forged card: it does not show that a live route has the loadout.
+tables D_80089EAC in the same executable, chosen, armed and allowed). The lake preset also
+owns and enables Jump Booster (flag 0x521, Player_work +0x16B bit 0); the jump-springs preset owns
+and enables only that (saved at image +0x1D5), preserving the other settings, and needs no executable
+table. The result is a forged card: it does not show that a live route has the loadout.
 """
 import argparse
 import sys
@@ -44,6 +47,10 @@ SLOTS = 0x22C              # image offset of Player_work +0x4F4: 16 slots of 8 b
 SPECIAL_SLOT, SPECIAL_ON, SPECIAL_ARMED, SPECIAL_ALLOWED = 0x1DA, 0x1D8, 0x1DF, 0x1DE   # Player_work +0x172, +0x170, +0x44F, +0x44E
 # Named loadouts: game facts only (flag numbers, slot order), no table values. Each is forged, not a route's measured state.
 EQUIPMENT = {
+    # m7-segroute10: Roll development (SUPPORT, STFF_FD.MSG entry 0x33) grants
+    # 0x521 through Moji_cmd_9A_sce_flag_set; func_8005F608 enables the setting.
+    # func_8003DA34 / func_8003DC5C use bit 0 for the stronger jump.
+    "jump-springs": {"parts": (), "jump_booster": True},
     # m7-segroute6: a late loadout for the Main Gate fight (st1a arena 15): attack parts 0x502 and 0x505 plus 0x514 in the
     # third slot, the life-gauge item, the damage cut on with all three of its flags, and special weapon slot 13 (shl_0d) at
     # levels 3/3/3/0, armed.
@@ -57,6 +64,15 @@ EQUIPMENT = {
     # life-gauge item and the damage cut's first flag only (cut 1/4). Forged to try it on the uptown boss, not an earned state.
     "earned2300": {"parts": (0x502, 0x505), "life_item": True, "damage_cut": (0x53A,)},
 }
+# m7-segroute11: the same forged loadout plus owned and enabled Jump Booster.
+# START-screen equipment choice 3 (func_8005F608) toggles Player_work +0x16B bit 0;
+# func_8003DA34 uses that bit to select the higher jump. No story flags are added.
+EQUIPMENT["lake"] = {**EQUIPMENT["maingate"], "jump_booster": True}
+# m7-segroute11: trade part 0x502 for 0x512 to sustain fire in both Lake boat
+# encounters. Levels still come from the user's executable, not a forged table.
+EQUIPMENT["lake_boat"] = {**EQUIPMENT["maingate"], "parts": (0x505, 0x512, 0x514)}
+# m7-segroute16: both boat encounters, then the sub-gate's raised platforms.
+EQUIPMENT["lake_boat_jump"] = {**EQUIPMENT["lake_boat"], "jump_booster": True}
 PLAYER_BYTES = {0x16A: 0x1D4, 0x16B: 0x1D5, 0x16C: 0x1D6,
                 0x170: 0x1D8, 0x171: 0x1D9, 0x172: 0x1DA, 0x173: 0x1DB,
                 0x44C: 0x1DC, 0x44E: 0x1DE, 0x44F: 0x1DF}
@@ -142,15 +158,19 @@ def rebuild_levels(image, table):
 def equip(image, preset, table, energy=None):
     """Apply one EQUIPMENT preset to a save image in place (`energy(slot, level)`: slot_energy on the user's executable)."""
     parts = preset["parts"]
-    if not 1 <= len(parts) <= (3 if preset.get("third_slot") else 2) or any(not 0x500 <= f < 0x520 for f in parts):
-        raise ValueError("a preset equips one to two parts (three with the third slot), flags 0x500..0x51F")
+    if not 0 <= len(parts) <= (3 if preset.get("third_slot") else 2) or any(not 0x500 <= f < 0x520 for f in parts):
+        raise ValueError("a preset equips zero to two parts (three with the third slot), flags 0x500..0x51F")
     if preset.get("third_slot"):
         set_flag(image, THIRD_SLOT)
     for f in parts:
         if not flag_value(image, f):
             set_flag(image, f)      # owned: the inventory list entry and flag f + 0x80, as func_8001DA8C
-    image[EQUIPPED:EQUIPPED + 3] = bytes(f - 0x4FF for f in parts) + bytes(3 - len(parts))
-    rebuild_levels(image, table)
+    if parts:
+        image[EQUIPPED:EQUIPPED + 3] = bytes(f - 0x4FF for f in parts) + bytes(3 - len(parts))
+        rebuild_levels(image, table)
+    if preset.get("jump_booster"):
+        set_flag(image, 0x521)
+        image[PLAYER_BYTES[0x16B]] |= 1
     if preset.get("life_item") and not flag_value(image, LIFE_ITEM):
         top = int.from_bytes(image[LIFE_MAX:LIFE_MAX + 2], "little") + 0x10
         image[LIFE:LIFE + 2] = image[LIFE_MAX:LIFE_MAX + 2] = top.to_bytes(2, "little")
@@ -176,7 +196,8 @@ def equip(image, preset, table, energy=None):
         image[SPECIAL_ALLOWED] = 1                               # allowed here (each stage's entry set-up sets it again)
 
 
-def forge(card, *, name=None, chapter=None, sets=(), clears=(), player=(), equipment=None, table=None, energy=None):
+def forge(card, *, name=None, chapter=None, sets=(), clears=(), player=(), equipment=None, table=None, energy=None,
+          mark_forged=False):
     """Return a new card; reject corrupt inputs and ambiguous entry selection."""
     rows = sums.check_card(card, name)
     if len(rows) != 1:
@@ -194,10 +215,14 @@ def forge(card, *, name=None, chapter=None, sets=(), clears=(), player=(), equip
             raise ValueError("--player-byte requires an explicitly saved selector offset and a byte")
     start = next(k for n, k in sums.entries(card) if n == rows[0][0]) * sums.BLOCK
     image = bytearray(card[start:start + sums.IMAGE])
+    if mark_forged:
+        # Save_header_build: the 64-byte Shift-JIS card title begins at +4.
+        title = "ＦＯＲＧＥＤ　ＳＵＲＶＥＹ".encode("shift_jis")
+        image[4:0x44] = title.ljust(64, b"\0")
     if equipment is not None:
         if equipment not in EQUIPMENT:
             raise ValueError(f"unknown equipment preset {equipment!r} (known: {', '.join(sorted(EQUIPMENT))})")
-        if table is None or len(table) != 256:
+        if EQUIPMENT[equipment]["parts"] and (table is None or len(table) != 256):
             raise ValueError("--equipment needs the 256-byte parts table")
     if chapter is not None:
         image[0x196] = image[0x197] = chapter
@@ -219,6 +244,7 @@ def main(argv=None):
     ap.add_argument("input", type=Path)
     ap.add_argument("output", type=Path)
     ap.add_argument("--name")
+    ap.add_argument("--mark-forged", action="store_true", help="replace the card title with FORGED SURVEY")
     ap.add_argument("--chapter", type=number)
     ap.add_argument("--set-flag", type=number, action="append", default=[])
     ap.add_argument("--clear-flag", type=number, action="append", default=[])
@@ -233,10 +259,12 @@ def main(argv=None):
         player = [tuple(map(number, x.split("="))) for x in a.player_byte]
         if any(len(p) != 2 for p in player):
             raise ValueError("--player-byte requires OFFSET=VALUE")
-        exe = a.exe.read_bytes() if a.equipment else None
+        preset = EQUIPMENT.get(a.equipment, {})
+        exe = a.exe.read_bytes() if preset.get("parts") or preset.get("special") else None
         table = parts_table(exe) if exe else None
         data = forge(a.input.read_bytes(), name=a.name, chapter=a.chapter, sets=a.set_flag, clears=a.clear_flag, player=player,
-                     equipment=a.equipment, table=table, energy=(lambda slot, level: slot_energy(exe, slot, level)) if exe else None)
+                     equipment=a.equipment, table=table, energy=(lambda slot, level: slot_energy(exe, slot, level)) if exe else None,
+                     mark_forged=a.mark_forged)
         output.parent.mkdir(parents=True, exist_ok=True)
         buildpath.publish_confined(output, data, "the survey card", build=ROOT / "build")
         print(f"story-card: valid survey card {output.relative_to(ROOT)} (not a route"

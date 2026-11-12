@@ -1102,6 +1102,72 @@ subgate 3,010, husband 3,529, uptown 5,461, cityhall 5,993, mayor 6,051, flutter
 with `--card1` = sub9west saved at pass 96794, stage12door 7,336) and added `config/pc_play_attack.press` (7,132) and
 `config/pc_play_attack_card.press` (395, for a run with `--card1` = attack saved at pass 95298).
 
+
+
+## Story order (m7-segroute19-r1)
+
+The chapter is a story selector, not a stage number. `func_8001D974`
+(`src/main/game_80017618.c:3472`) increments **pending** chapter `D_800C1B63`
+(`Game_work+0x53`). The current chapter `D_800C1B62` (`+0x52`) is copied from it by
+`func_80015734` when a stage is installed. `func_80065AA8` restores both bytes
+on load/Continue, and `func_80013420` zeroes both for New Game. A milestone
+must observe both bytes around a transition rather than demand that the current
+byte change on the same frame as the call. The table below is a code trace of all
+11 game callers (13 call sites), not an input-completed playthrough. Scene and flag
+numbers are hexadecimal; stage numbers are decimal, with the overlay ID in parentheses.
+A caller's chapter assignment comes from its stage's chapter controller and scene
+chain, rather than a chapter argument to the increment function (there is none).
+
+| Chapter | Stage / scene and event | Every caller / flag or completion condition |
+| --- | --- | --- |
+| 0 → 1 | City Hall, 6 (`st06`), scene `13`, attack aftermath | `text_80105D20.c`, `func_80105D20`: its three alternative finish arms (states 11, 15, 16), lines 182/268/307, set `2C`, clear `7E0`, then increment. These are three sites for one story step. |
+| 1 → 2 | City Hall, 6, scene `1A`, license scene | `text_80106618.c`, `func_801068BC:176`: state 10 grants `52B`; state 11 resets the player, calls `func_8001E3F0(16)` and increments. |
+| 2 → 3 | Forest, 3 (`st03`), north-end scene `1F` | `text.c`, `func_80104778:2311`, finish handler in `D_801166B4[2]` of scene dispatcher `func_8010489C`. `text_8010B444.c`, `func_8010B7DC` starts `1F` past z=-20819; the finish restores the saved pose near `(-2834,-1,-21129)` and increments. No additional scene flag is set by this caller. |
+| 3 → 4 | Cardon, 14 (`st0e`), scene `19`, yellow refractor reward | `text.c`, `func_80100870:310`, finish handler of `func_80100564` / `D_8010FF44[2]`: grants `528`, calls `func_8001E3F0(D)`, increments. Chapter-3 controller `func_80100370` waits for `1E` before starting `19`. |
+| 4 → 5 | Workshop, 13 (`st0d`), scene `20`, boat repair | `text.c`, `func_80101034:597`, finish handler of `func_80100DB4` / `D_8010C840[2]`: waits for transition phase `D_800C356C==2`, increments. The repair interaction is gated by `1E`; see Lake routes below. |
+| 5 → 6 | Lake boat, 11 (`st0b`), scene `21` finish | `text_80101270.c`, `func_80101524:257`, finish handler of `func_80100808` / `D_80119D08[2]`: sends the player to stage 11 / area 2, clears player `f76` and `Game_work+83`, increments. Chapter-5 area-2 controller `func_801005EC` selects `21` on `1B`; later encounter selection uses `1C`/`1F` and scene `26`. This call alone is not proof of winning that later boat encounter. |
+| 6 → 7 | Flutter takeoff, 24 (`st18`) / area 0, scene `30` | **Main** `game_envelope.c`, `func_80068DAC:688`: at scene finish sets `55`, selects `2EB` (clearing the other `2E0..2EA` flags), increments and transfers to stage 27 (`st1b`) / area 6 at `(-64,-1,192)`, yaw 2048. Chapter-6 row of st18's `D_801020E8` starts scene `30`. This is the chapter-6 goal. |
+| 7 → 8 | Air battle, 23 (`st17`), scene `37` finish | `text_80119474.c`, `func_8011A574:850`, finish handler of `func_8011A710` / `D_80122A7C[2]`: sets `2A`, increments, transfers to stage 27 / area 8 at `(112,-1,216)`, yaw 3072. Area-3 controller `func_80100778` chains scenes `34→35→36→37` using `605/606/607`. |
+| 8 → 9 | Main Gate, 26 (`st1a`), terminal progression | `text.c`, `func_801009E0:127`: current chapter must be 8; live terminal flag `56` causes the one-shot increment. No numbered scene starts in this caller. |
+| 9 → 10 | Main Gate underground 3, 29 (`st1d`), final key interaction | `text_80112BB0.c`, `func_80112D3C:110`: counts inventory `537/538/539` (`D_801155AC`, three **u32** entries); all three set `2B` and increment. Area enable flags `66/67/68` are a separate table. These are not Clozer's `534/535/536`. |
+| 10 → 11 | Main Gate, 26, scene `45`, final boss finish → ending | `text_80105278.c`, `func_80105598:172`, finish handler of `func_80105200` / `D_80130514[2]`: increments and transfers to stage 27 / area 1. Chapter 11 drives the ending chain; see the Main Gate/ending segments below. |
+
+**Clozer's place.** There is no call to `func_8001D974` in either `st0a` or `st13`.
+The chapter-6 Clozer card below was a chapter-only forged survey start; it does not
+establish that the natural story requires visiting Clozer during chapter 6. Door 1
+is locked for chapters 0..7 and opens for 8..11. Its earliest permitted visit follows
+the takeoff and air battle; its chapter window overlaps Main Gate's chapter-8..10 work.
+Clozer's subkeys `534/535/536` and completed key `44` are distinct from the Main
+Gate keys. No chapter increment may be credited merely for reaching Clozer's roof,
+entering st13, or operating its console.
+
+**Lake Jyun and launch.** Lake's chapter-6 sub-gate controller (`st14`) earns `27`
+from its key interaction, then `41` on boss activation. Its scene `25` finish
+`func_80100A54` grants the red-refractor inventory flag `529` and does **not**
+increment the chapter. The first Lake survey file stopped with the 2048-HP boss
+active. The later `pc_play_seg_lake_takeoff.press` recording below earns the reward,
+return and launch from lane1's Lake recipe plus explicitly disclosed earlier-story
+prerequisites. Roll's SUPPORT talk
+path checks the reward before offering the takeoff destination: entry 5 requires
+`53D`, then `528` to branch to entry `B4`; `B4` branches to `B5` on `529`; `B5`
+requires `1D1` clear and writes message variable `1D=2`. Without `529`, `B4`
+uses its other dialogue path (also testing `1D0` and `11`). This was decoded from
+the owned disc's `SUPPORT.BIN` / `STFF_FD.MSG`, not from Redux internals; only the
+branch/variable facts are recorded here, no game message bytes or text. The
+procedure was `mmlarc.walk_archive` to select the MSG member, its little-endian
+u16 entry-offset table to bound each entry, then inspection of `9C` (flag branch),
+`AC` (variable write) and `BF` (entry jump) against the corresponding Moji command
+handlers in `src/main/game_800485E4.c` (scratch decoder:
+`build/pc/segroute17/route-roll.py` (private, uncommitted)).
+`D_8008D0D4[1D]` points to SUPPORT result byte `D_801DC2A8`.
+`func_801D8448` returns that byte through `D_801DC210`; `Support_screen_state`
+(`src/main/game_800155A4.c:549`) passes destination 2 to `func_80016434`, which
+requests stage 24 / area 0. The input route below follows Lake reward →
+return to Roll → takeoff scene `30`; the chapter-7 air battle is a separate
+recording with a disclosed entry/loadout card. The Clozer
+chapter-only card has neither `528` nor `529` (nor the natural prior-story flags),
+so supplying them in a new card would be a separate survey device, not this route.
+
 ## Segments
 
 These start from regenerated story cards, separately from the New Game route above. A partial segment does not establish
@@ -1139,7 +1205,8 @@ the title (stage 1) at 24128. This shows the ending runs on PC to the title; it 
 | --- | --- | --- |
 | P-S4.1 — the Main Gate boss can't be won with a forged card's New Game equipment | Won on the forged loadout: phase 1 (m7-segroute6-r1), phase 2 (m7-segroute7-r1, P-S6.1) | **m7-segroute6-r1:** the saved equipment fields are named from the code (`docs/pc-ahead.md`, "Equipment fields"), `story_card.py --equipment maingate` forges a late-game loadout, and `config/pc_play_seg_maingate_win.press` wins the arena boss's first phase from it (below). The loadout is forged: a live route's equipment at the Main Gate is still unproved. Before: 144 of 10240 against the player's 80 in about 500 passes. A live route arrives with the buster parts, life and armour the game hands out on the way; `story_card.py` can't forge those (its `--player-byte` selectors are unnamed on purpose, `pc-ahead.md`). Next: name the saved equipment fields (`Save_image_build`'s Player_work copies, the item and equipment flags 0x500..0x57F of `func_8001DA8C`), add an evidenced equipment recipe to `story_card.py`, then a fight leg that wins, and on to flags `58`/`6C` and scenes `45`/`46`. No PC difference is involved (both backends play the segment and the lost fight alike, state line for line). |
 | P-S4.2 — a death in a `jev_play` PC run never reaches GAME OVER | Fixed by m7-gotitle1 (on master, `4182e4c5c`) | `jev_pcrun.program_args` passes neither `--no-audio` nor `--audio-wav`, so the PC run has no sound sink and stays in main state 9 after a death (P2's "neither flag" case): the fight file's replay is still at state 9 at pass 11000 on PC, while `game_run.py ... -- --no-audio` with the same presses reaches state 9 step 6 at 10400 and leaves area 15 at 11432. Redux, with the same card and presses to pass 11000, clears the player record at 10496 (`replay --compare` against the `jev_play` PC log: `DIFFERENT, first at pass 10496`, 86 of 951 lines). A PC run of the same presses with `--no-audio` and `--jev-log` matches Redux's log at all 951 state lines (stage, window, position, yaw, HP, game mode, mode, message, stun, `rand_calls`). Fix: pass `--no-audio` in headless `jev_pcrun` runs (when no WAV is asked), and check that the existing same-backend replays still match. A harness gap, not a game difference. |
-| P-S4.3 — the Main Gate's front half and its key doors are not routed | Part of A7's key task (M) | The segment starts in area 2 from a forged card. The real way there passes the doors with flags 0x8001..0x8003 (area 0 to 5, area 3 to 1, area 1 to 2; lock slots 1-3, set up from the chapter and story flags at entry), which the three sub-gates' keys open; key acquisition is unproved (A7). Next: after the keys, a route from area 0 (the entry from Kattelox, st09) through those doors to area 2. m7-segroute9-r1: an area-0 survey card (chapter 10, no keys) walks from st09's door to a shut object at z 4303 in the south passage (not a door-list entry; CIRCLE shows a message); flags 0x7E1..0x7E3 are clear and st1a writes none ("On to the ending, and the front half begun", below). |
+| P-S4.3 — the Main Gate's front half and its key doors are not routed | Part of A7's key task (M) | The segment starts in area 2 from a forged card. The real way there passes the doors with flags 0x8001..0x8003 (area 0 to 5, area 3 to 1, area 1 to 2; lock slots 1-3, set up from the chapter and story flags at entry), which the three sub-gates' keys open; key acquisition is unproved (A7). Next: after the keys, a route from area 0 (the entry from Kattelox, st09) through those doors to area 2. m7-segroute9-r1: an area-0 survey card (chapter 10, no keys) walks from st09's door to a shut object at z 4303 in the south passage (not a door-list entry; CIRCLE shows a message); flags 0x7E1..0x7E3 are clear and st1a writes none ("On to the ending, and the front half begun", below). m7-segroute12-r1: the shut object is a shutter (st1a kind 0x36, sub 4; spawn entry +0x3C of area 0) that opens when scene flag 0x56 is set or when area 0's kind-0x19 sequence (`func_8012B97C`, started by a type-0x53 map trigger) ends; that sequence needs flag 0x56 after message 1, which no code sets with a constant; that message 1's text sets it is a hypothesis, the writer and its condition are open. 0x7E1..0x7E3 play no part. Next: the 0x53 trigger's tile, then a live walk ("P-S12 low-RAM class sweep, and the front half's shutter", below). m7-segroute14-r1: the 0x53 trigger is a terminal at the far south of area 0, behind the shutter; message 1 is its menu, and its 2nd choice plus the question's 1st choice run a text command that sets flag 0x56 (a live run does it, then walks through the open shutter). The south half is reached first from st12's door 1 (area 9, then 8, 7, 6, 5 and area 5's door 0, 0x8001), which the lock flags (clear) let through: `config/pc_play_seg_maingate_front.press`. From st09's door with 0x56 the route reaches area 3 (`..._front2.press`); area 3 to area 2 is not walked (the player dies in area 3). ("Main Gate, the front half by inputs", below.) m7-segroute15-r1: area 3 to the arena join walked by inputs from a card forged with full life and the three key flags 0x537..0x539 (`..._front3.press`, Redux checked): area 3's two kind-0x43 turrets were the death (beam bursts kill them), area 1's key shutters open with the keys' text questions (flags 0x5A..0x5C), then its scene, guard and door 0x8002, area 2's doors and flyers, the intro to area 15. Still open: how the keys are won (A7; st1d's `func_80112D3C` counts them and raises the pending chapter to 10), and one route with no forged step. ("Main Gate, area 3 to the arena join", below.) |
+| P-S4.4 — `config/pc_play_seg_maingate_front3.press` splits from Redux at pass 21441 | Open (m7-segroute15-r1): re-check after the re-record | The same card and presses are the same on both sides to pass 21440; at 21441 the PC's game holds press 2227's LEFT (held 0x0090) and Redux's does not yet (0x0010), although both deliver the press at the top of 21440 (`since=755`); `rand_calls` stays equal. The press lands a pass early on the PC, most likely the pass-phase class of m7-inphase5/6, whose fix (`5785c71dd`) this tree does not have. Redux then ends in area 2, not at the join. Next: the re-record on the frozen tree and the same-card check again ("Main Gate, area 3 to the arena join", below). |
 
 Regenerate the inputs locally (each `--save-card` name must be unused). Both backends play the **same** card; no card or RAM
 data is tracked. The recipes were repeated under second names with the same SHA-256: Main Gate
@@ -1217,7 +1284,7 @@ HP 0 in stage 27; setting it to 80 with gdb at pass 21000 changes nothing there.
 | --- | --- | --- |
 | P-S6.1 — the boss's second phase is not won | Fixed (m7-segroute7-r1) | The KITE leg of the phase-2 file, continued live from pass 12968 once P-S6.2 was fixed, takes the boss from 4224 to 0 by pass 13004 with the player still at HP 0 (`config/pc_play_seg_maingate_phase2_win.press`, below). The win is on the forged loadout (P-S4.1's caveat stands). Flag `6C` and scene `46` follow with no input, then the scenes to stage 27 (P-S7.1). |
 | P-S6.2 — PC crash in st1a `func_8012A118` (`src/ovl/st1a/text_80127AE4.c:1338`) | Fixed (m7-segroute7-r1) | `u32 t` made `t * 16 + fx->f0D * 4` unsigned; with `f0D` = -128 (gdb: f03 3, so 48 - 512) the index 0xFFFFFE30 wrapped on the PS1 to 464 bytes before `D_80138E10` and read 4 GB past it on the 64-bit PC. Fix: `(s32)t * 16 + fx->f0D * 4` (PS1 MATCH, `make check` byte-identical; the overlay's data lives in `ps1ram`, so the PC now reads the same bytes). `config/pc_play_seg_maingate_phase2.press` plays to pass 13400 on PC and Redux: `cross-check: SAME to pass 13400` (1,351 state lines). The class is swept below ("P-S6.2 class sweep"): four more sites fixed, `tools/pc/signidx.py` reports the rest in `make pc-check`. |
-| P-S7.1 — stage 27 (st1b) stops on a black screen after the Main Gate | Explained, and routed on (m7-segroute9-r1) | The forged card's chapter. The win's `func_80105598` raises the pending chapter by one (`func_8001D974`), so the chapter-8 card arrives in chapter 9, whose area-1 controller (`func_8010106C`) only spawns its 8 records and never fades the screen in; chapter 10's (`func_801011B8`) only spawns too. Chapter 11's (`func_80100B84`) starts scene `48`, and st1b's next scene (to stage 30) and st1e's ending are chapter 11's, so the win wants pending chapter 10. A chapter-10 card then hit a PC crash (SIGSEGV in `func_80101724`, scene `48`'s first step: actor slot 5, `f38`, is 0, the PS1 writes low RAM; fixed with `PS1_P_LOW`, MATCH). From there `config/pc_play_seg_maingate_to_ending.press` plays to the title (below, "On to the ending"). Where a live run gets chapter 10 is not traced (st1a's `func_801009E0` raises chapter 8 once flag `56` is set; one more step is needed). |
+| P-S7.1 — stage 27 (st1b) stops on a black screen after the Main Gate | Explained, and routed on (m7-segroute9-r1) | The forged card's chapter. The win's `func_80105598` raises the pending chapter by one (`func_8001D974`), so the chapter-8 card arrives in chapter 9, whose area-1 controller (`func_8010106C`) only spawns its 8 records and never fades the screen in; chapter 10's (`func_801011B8`) only spawns too. Chapter 11's (`func_80100B84`) starts scene `48`, and st1b's next scene (to stage 30) and st1e's ending are chapter 11's, so the win wants pending chapter 10. A chapter-10 card then hit a PC crash (SIGSEGV in `func_80101724`, scene `48`'s first step: actor slot 5, `f38`, is 0, the PS1 writes low RAM; fixed with `PS1_P_LOW`, MATCH). From there `config/pc_play_seg_maingate_to_ending.press` plays to the title (below, "On to the ending"). Where a live run gets chapter 10 is not traced (st1a's `func_801009E0` raises chapter 8 once flag `56` is set; one more step is needed). m7-segroute15-r1: the step is st1d's `func_80112D3C`, which raises the pending chapter 9 to 10 when all three key flags 0x537..0x539 are set ("Main Gate, area 3 to the arena join", below); not yet met live (the keys, A7). |
 | P-S9.1 — stage 27's first walk press: PC and Redux differ by about 20 units | S (open; a PC difference, harmless to the route) | `config/pc_play_seg_maingate_to_ending.press` on the same card: SAME to pass 25980 (scene `48` included), then from 26010 (the walker's first press, UP+RIGHT at 26000) PC's x / z run about 20 units ahead of Redux's (-3508 vs -3528, 185 vs 153) until stage 30 at 27120; both talk to slot 0 at the same passes and reach stage 30 at 27120 and the title at 46290. Next: a gdb / Redux probe of the player's speed on the passes 26000-26010 (the first move after the scene's hand-over of control). |
 
 Regenerate the card (the Main Gate card of the recipe above first), then replay. The forged card's SHA-256 is
@@ -1332,6 +1399,254 @@ Card SHA-256 (never tracked): `maingate-ch10.mcd` `a562bcdb1ccd5f628f2d034d5a6b5
 four talks, second choice), `live2/` (Roll, first choice), `end-a/`, `cfg-to_ending/`, `rx-to_ending/`, `rx-ch10/`, `final-*/`,
 `map0/` (area 0's tile grid), `front1/`..`front4/` (the front-half walks and pictures).
 
+### P-S12 low-RAM class sweep, and the front half's shutter (m7-segroute12-r1)
+
+The class: an address read from game data (an actor slot of Scene_work `D_800C4C6C[]`, a table word, a record's link
+field) followed with `PS1_P` and no test for 0, where the PS1 code follows a 0 too. On the PS1, 0 is KUSEG low RAM (the
+same physical RAM as 0x80000000), so the read or write lands at the bottom of RAM and play goes on; on the PC `PS1_P(T, 0)`
+is NULL and the game stops (st1b `func_80101724`, actor slot 5, segroute9; main `Actor_anim_select`, lane3's segroute3).
+The fix for a site that can be 0 in play is `PS1_P_LOW` (or `PS1_LOW_IF_NULL` on a pointer already converted): the PS1
+bytes do not change (plain casts there). Found with `tools/pc/nullslot.py` (printed by `make pc-check`, report only): of
+6,189 `PS1_P` follows with no test for 0 in their function, it lists the 165 whose source (a field keyed by its record type,
+a named table or global) some other function does test for 0, the code's own sign that the slot can be empty. Scene slots
+were checked by a scratch pass (not committed: it reads the split data) that pairs each overlay's scene scripts (8-byte
+records: step, frames, handler) with the slots their starters and handlers spawn (0x14-byte spawn records, byte 0 = the
+slot, through `func_8001EAE8` / `func_8001DF10` / `func_8001DFEC` / `func_8001E968`).
+
+| Site | 0 in play? | Verdict | Evidence |
+| --- | --- | --- | --- |
+| Scene slot follows (`<StgRec*>->f24..f60` in scene handlers: 41 of the 42 `f34` report sites, 985 slot follows in 46 scripts with `--all`) | Has a matching spawn: 927 follows whose slot the scene's own starter or handlers spawn; the other 58 (9 scripts: st06 `D_801238A4`/`D_801239C0`, st07 `D_80106CF4`, st0a `D_80115470`/`D_801158BC`, st0d `D_8010CEEC`, st17 `D_80121F08`/`D_80122628`) read slots an earlier phase of the same overlay spawns; no follow reads a slot its overlay never spawns. `func_8001EAE8` returns 0 when its pool is full and `D_800C4C6C[a]` is written only after a successful allocation (`game_8001DDE4.c:433`, 497). m7-lowram2: on routes R1-R4 (below) no scene spawn's allocation fails: the only failed allocations of the pools `func_8001E968` uses are st05 `func_80111CEC`'s companion (new row) and st09 `func_80117E6C`'s spawn list (new row), neither a scene spawn | **Safe (measured: R1-R4, st02-st06, st09, st0f, st07 in part; every allocation logged at its call, none from a scene spawn fails)**; the overlays the routes do not play stay open (sized below) | the scratch pass (it finds st1b `D_8010DD68`'s slot 5, the stop fixed in segroute9, so it sees the class); the allocation logs of R1-R4 |
+| st06 `func_80105D20` case 15 (`func_80031824(PS1_P(u8, rec->f34))`) | The follows of `f34`/`f38`/`f30` (`text_80105D20.c:265-267`) come before the respawns from `D_80123F4C` (lines 268-269); slots 4 and 5 are spawned earlier at lines 178 and 294. m7-lowram2: on R2's City Hall and Mayor legs (st06 from pass 72325 to 81558, its first and last allocations) the handler is never entered (a gdb log of its entry in any state), and no st06 allocation fails (peaks: 16-slot pool 12 of 16, child pool 3 of 32, 0x50-byte pool 3 of 32, `func_800316BC` 0 of 16). m7-cardframe4: the handler is Scene_work's mode 19 (`D_80089024[19]` = 0x80105D20, run by `func_8001D990` while that mode is set; its flag 0x393 is cleared when the transition ends); no C caller starts mode 19 by a constant, so its scene comes from data. On lane6's 1.0 routes re-recorded after the cpu freeze (pcplay14, lane6 `b26544bfb`: `config/pc_play_flutter2.press`, which holds the cityhall and mayor routes as its prefix, New Game to pass 87950, `--cd-timing cpu`, on swfix `4391e9103`; it reaches the documented end, stage 3 at (6274, -1, 20746) hp 30), st06 runs from about pass 69100 to 79150 (50-pass state samples; its allocations 69250-78655: City Hall, the Mayor, out through stage 15 and back) and the handler is never entered (the same gdb entry log); the st06 peaks are the same as R2's (12 of 16, 3 of 32, 3 of 32, 0 of 16; no pool full) | **Not reached on the 1.0 route (measured: R2, and lane6's pcplay14 cityhall/mayor/flutter2 routes)**; mode 19's scene is not identified, so it stays open off the route (sized below) | the handler's control flow; R2's and the pcplay14 route's entry and allocation logs |
+| st05 scene scripts `D_8012E740`/`D_8012E790` (slots 0/1) | Starter `func_80101330` copies `D_80138088`/`D_8013808C`, written by the actors' inits (`text_8011A194.c:2622`, `text_80116F7C.c:832`) after their own allocations. m7-lowram2: on R2 the starter runs once (pass 84259) with both words nonzero (`D_80138088` = `0x800C3580`, a record of the 4-record pool; `D_8013808C` = a record of the 16-slot pool); no st05 allocation fails on R2 | **Safe (measured: R2, the starter's one run)** | a watch of both words at the starter's entry |
+| st03/st05 `StgTail348.u38.link` (44 sites: st03 `func_80105694`, `func_80106508`, `func_80106950`, `func_80106BBC`, `func_80106E54`; st05 `func_80108324`, `func_80109198`, `func_801095E0`, `func_8010984C`, `func_80109AE4`) | Only when the 32-slot child pool of `func_80031518` (`D_8009CF88`, mask `D_800987CC`) is full at the record's init: the link is then 0, and the later follows test `f0C`, not the link (`st03 text_801048E0.c:536-537`). m7-lowram2, the in-use count read at **every** `func_80031518` call (not sampled): st03 peaks at 4 of 32 (R2, 23 calls) and 1 (R1, 16 calls); st05 at 7 (R2, 8 calls) and 14 (R3 on Redux 529 calls, on the PC 458; R4 on Redux 635; the uptown attack's fight); never full. (segroute12's Main Gate watch: 6 of 32 in stage 26) | **Safe (measured: R1-R4, the pool never above 14 of 32)**; no fix | the allocation logs |
+| st05 `D_80138094`, the companion from `func_80031518` (`func_80113100` case 3, `text_80111F80.c:911`) | 0 only when the child pool was full at `Stg_init_actor_companion` (`text_80111F80.c:1269`). m7-lowram2: that pool is never full on R1-R4 (row above), and a watch at `func_80113100`'s entry in state 3 reads `D_80138094` = `0x8009CF88` (slot 0 of the pool) at every hit: 174 on Redux (R3), 325 (R4) and 39 on the PC (R3) | **Safe (measured: R3, R4)**; no fix | the allocation logs; the state-3 watch |
+| st05 `func_80112444`, `func_801145D0` (the same companion) | Only if `f0F & 0x40` is set without the companion (`text_80111F80.c:599`, `text_80113E6C.c:604`): the allocation it depends on never fails on R1-R4 | **Safe (measured: as above)**; no fix | as above |
+| st05 companion link of the 0x3C0-byte objects, sub-record +0x44 (the word at +0x36C; `func_80112444` 10 lines, `func_80112B58` 6, `func_801132AC` 7, `text_80111F80.c`) | **Yes, seen 0**: `func_80111CEC` takes the companion from the 16-slot pool (`func_80031418`, mask `D_800987E8`) and stores the result untested; on R3 the pool is full at pass 7345 (Redux: the call at ra `0x80111EB8`; the PC: the same pass and caller), and on R4 Redux shows the third object of that group (`0x800A21C8`) stepping with link 0 from pass 7346 to past 8344, a second group of three made with link 0 at 8731. Its per-frame step (`func_80111898`) and mode 2 (`func_80112230`) already read the link with `PS1_P_LOW`; sub-state 6 (`func_80112B58`, entered through the hit hand-over) and sub-states 2 and 8 follow it untested | **Fixed (m7-lowram2):** `PS1_P_LOW` at the 23 lines, PS1 bytes unchanged; test `st05_companion_low_link` (sub-state 8 state 2, sub-state 6 phases 2 and 3, low RAM byte 0xD 0 and 1; a hand mutant segfaults) | the allocation logs of R3 (Redux and PC); a Redux watch of the link at the four handlers' entries (R4: only `func_80111898` met it at 0) |
+| st09 `func_80117E6C` (the spawn-list walker) and the 64-record effect pool (`func_80031618`: st00 `func_80118648`, `func_80116BB8`, st02 `func_80105724`, st03 `func_801107FC`, `func_8010FB74`) | The 16-slot pool is full at one st09 call (R1 pass 41916, R2 41670); the 64-record pool fills often in st00, st02 and st03 | **Safe**: every one of these callers tests the result (the object or effect is not made) and nothing stores the 0 for a later follow | the allocation logs; the callers' tests |
+| st05 `func_8010A21C`, st03 `func_8010758C` (`obj = PS1_P(StgRec, D_80138094)`) | No: the companion's own state handlers, run only on the allocated record | Safe | kind 0xD, set at the allocation |
+| st00 `func_80114504` (`D_8011CC9C[D_800C1B61[0]]`, areas 0 and 3 hold 0) | No: its kind (+0x6C table `D_8011A6CC`, kind 6) is spawned only in areas 1 and 2 | Safe | st00 spawn lists `D_8011AB3C[1]` +0x78, `[2]` +0x3C |
+| st05 `St05Rec328.f50` (9 sites, `func_80112B58`) | No | Safe (tool limit) | tested through a copy (`shot != 0`) |
+| st0a `func_8010CB1C` (`links->child[i] + 0xA`) | No | Safe | tested on the line above; the tool now sees a tested base plus an offset |
+| `StgRec` fF0 (18: st00, st09, st1a), f44 (7), f48 (4), f38.x (4), f378 (1), pos.z word (2: `Stg_anim_palette_step`), f1C/f20 (5: `Stg_anim_start`), fD0/fD4 (10: cell tables) | Not shown: the tests that make them report are in other kinds (StgRec's f-fields mean different things per kind); each is a link, script or table set by its own kind's init | Not traced (sized below) | one test per site in its kind's init |
+| main `MojiSlot.w44` (5: `Moji_cmd_9C_sce_flag_branch`, `Moji_cmd_A6_stage_jump`, ...) | No: the text commands run only while a text is read, from its base `w44` | Safe | `game_800485E4.c:5253` tests it before a text starts |
+| main `Stage_idx_damage` (`game_80037534.c:127`, an index record's node) | Not traced | Not traced | `Stage_idx_hed_init` tests it at `:1576` |
+| main `func_8003A918` (`PS1_KUSEG_P(Prim, w & 0xFFFFFF)`) | Already the low-RAM form | Safe | |
+| main `func_800323FC` (`ActAnimStep.entry`, `actor_anim.c`) | Lane3's file (m7-segroute3) | Not edited here | |
+
+*Measurement (m7-lowram2).* Every call of the seven pool allocators (`func_80031418` 16 slots, `func_80031498` 4,
+`func_80031518` 32, `func_80031598` 16, `func_80031618` 64, `func_800316BC` 16, `func_80031734` 32) logs its pool's in-use
+count at entry (a full pool returns 0), with the caller and the overlay; scratch probes only (a copy of `redux/jev_probe.lua`
+with Exec breakpoints; gdb on `pc_game`). Routes: **R1** `config/pc_play_attack.press` on the PC (`cpu`), passes 1-43200,
+where it still follows the recorded route (it leaves it in the husband leg, P21): st02, st03, st04, st09. **R2** the
+same route as `config/pc_play_flutter2.press` stood before its `cpu` re-record (`dadcab9e0^`, recorded under `off`), on the PC
+with `--cd-timing off`: it reaches its recorded end (stage 3 area 2 at (6274, -1, 20746), pass 90900) through st03, st04, st09,
+st05 (uptown), st06 (City Hall, the Mayor), st0f, st06, st05, st04 and st03. **R3** `config/pc_play_attack_robot1.press` on
+lane6's `p9att.mcd` to pass 11400, on Redux (end (3841, 8268), hp 27, lane6's) and the PC (it leaves the route: hp 53).
+**R4** lane6's `config/pc_play_attack_robots.press` (the version of lane6 `26629c6c7`, before its re-record `5c73daaee`) on the same card, Redux, to 27600 (st05 to pass 14903,
+then st07 to 17517; it ends on the title, stage 0). Redux rejects R1's press file (holds under 4 passes), so R1 and R2 are PC-only. Not
+measured: the overlays these routes do not play, and the routes after uptown on the current `cpu` build (P21: none replays).
+
+Still open after m7-lowram2 (and m7-cardframe4, which adds lane6's pcplay14 st06 legs: case 15 not reached there either): the scene-slot class and st06 `func_80105D20` case 15 in the overlays and legs R1-R4 do not
+play (everything after uptown's attack on the 1.0 route, and the side areas). What closes them is the same allocation log on a
+route that reaches them: about 30 min per leg once its route replays (P21 blocks the `cpu` routes after uptown; an `off`
+recording replays, as R2 does), plus about 1 h to make the scratch probes a repo tool (one gdb script, one Lua probe, the
+analyser). A pool that fills on such a leg sends its untested callers to the `PS1_P_LOW` form, about 30 min each with a test.
+
+Sizing of the rest: the 51 "not traced" field sites and `Stage_idx_damage` are a few minutes each (find the kind's init, see whether it can leave the
+field 0): about 3-4 h for one lane. The class outside the report (6,024 follows whose source no function tests) is not
+triaged; the low-RAM stops met so far were all in the reported shape (a slot or link some code knows can be empty).
+
+**The front half's shutter (P-S4.3).** The solid object at z 4303 in area 0's south passage is spawn entry +0x3C of area 0's
+list (`D_8012E0E0[0]` = `D_8012DB40`): type 0xE0 (the +0x6C table `D_8012DA0C`, the 32-slot 0x50-byte objects), kind 0x36,
+sub 4, at (-1792, 0, 4352). Kind 0x36 is `func_801264AC` (step table `D_801335D0`); sub 4's init `func_80126780` opens it at
+once when scene flag 0x56 is set (the two map cells of `D_8013363C`, (-1664, 4352) and (-1408, 4352), retiled with
+`func_8003AC9C`); otherwise its step `func_801270D4` waits. CIRCLE at it is a map trigger of type 0x54 with parameter 4
+(main `func_80050C2C` sets bit 0x10 of `D_800C1C84[0]`), which shows message 0x13 (`func_80053A08(0, 0x13)`): the message
+with no question. It opens when the halfword `D_800C1C8C[0]` is 1 (a countdown on f0E: sound 0x105 at 0x20, sound 0x185 and the
+retile at 0). Only `func_8012B97C` writes that 1: area 0's entry +0x64 (type 0xC0, the +0x68 table `D_8012D984`, kind 0x19 =
+`func_8012B8E4`, sub 0). It waits for bit 0x40 of `D_800C1C8A[0]`, which a map trigger of type 0x53 with parameter 0 sets
+while flag 0x56 is clear (`func_80050C2C` case 0x53; with 0x56 set the same trigger posts request 1 with
+`func_80063BC8` instead); it then shows message 1 (`func_80053A08(0, 1)`), and when flag 0x56 is set after that message, plays sound
+0x208, waits 90 frames of a screen effect (`func_8012C228`: `func_800398F8(4, 0x200, 0x400, ...)`), sound 0x209, message 0x1D
+and writes `D_800C1C8C[0] = 1`. No code sets flag 0x56 with a constant (an asm search of every `func_8001DA8C` call). The handler only shows message 1 and
+tests the flag after it; it does not show who sets it. **Hypothesis** (not proved here): a text command of message 1 sets it, perhaps on
+a condition. The writer and its condition stay open until a decoded command path or a live write trace names them. (m7-segroute14-r1
+decodes the path and a live run takes it: "Main Gate, the front half by inputs", below.) The flags 0x7E1..0x7E3 do not take part: nothing in st1a or
+main reads them (only st00 and st09 test 0x7E1). Next: the 0x53 trigger's tile in area 0 (the trigger data that
+`func_800514FC` reads; a gdb probe of its hits on a walk), then walk there on the front-ch10 card and press CIRCLE.
+The route on from area 0 to area 2 is not walked: area 2's list (`D_8012DCA8`) has kind 0x37 objects (`func_801277C4`), and
+the doors with flags 0x8001..0x8003 are the keys' (A7).
+
+### Main Gate, the front half by inputs (m7-segroute14-r1)
+
+| Segment | Start | Verified end | Redux | Blockers |
+| --- | --- | --- | --- | --- |
+| `config/pc_play_seg_maingate_front.press` (522 presses, all `cd:N+K`) | `a9-ch8.mcd`: stage 26, entry/area 9 at st12 door 1's arrival (-768, -1345, 20992, 0), chapter 8, `--equipment maingate` (recipe below) | Pass 11066, stage 26 / area 0, (-1739, -1, 3789), HP 8: area 9 to 8 (6056), 7 (6398), 6 (6596), 5 (7148); area 5 door 0 to area 0 (7664); the terminal's CIRCLE (8156), message 1 (8306), choices 2 then 1, the sequence; through the shutter to z 3821 (10820) | Same card and presses to pass 11066: the same end (area 0, (-1739, 3789), HP 8); `cross-check: SAME to pass 11066 (193 state lines compared)` | Life: HP 96 to 8 on the way (the forged loadout) |
+| `config/pc_play_seg_maingate_front2.press` (407 presses, all `cd:N+K`) | `front-ch8-56.mcd`: segroute9's front base (st09's door point), chapter 8, `--equipment maingate`, flag 0x56 forged (the flag the file above sets live) | Pass 7900, stage 26 / area 3, (-2341, -193, -21039), HP 22: through the open shutter (5570), area 0 door 0 to area 5 (7286), area 4 (7526), area 3 (7862) | Same card and presses to pass 7900: the same end (area 3, (-2341, -21039), HP 22); `cross-check: SAME to pass 7900 (87 state lines compared)` | Area 3 on: the player dies in area 3 (HP 22 left after area 4's row-8 ramp) |
+
+**The terminal and flag 0x56.** Area 0's only type-0x53 trigger (the box x -3201..-2943, z 7807..7937, parameter 0x8000 so the probe
+is the point 0x40 ahead; trigger data walked at run time from scratchpad 0x48/0x4C as `func_800514FC` does, in a RAM dump that is
+not kept) stands at the far south of area 0, in the half the shutter closes off: the tile grid's walkable cells reach it only through
+the shutter's cells (16, 21)/(17, 21) or from door 0 (0x8001, to area 5). CIRCLE there facing +z sets bit 0x40 of `D_800C1C8A[0]`
+(flag 0x56 clear), and `func_8012B97C` shows message 1. In st1a's text table (the 6,144-byte chunk shared by every `ST1A_*.BIN`, 233
+entries) message 1 is a menu ("Please enter command.": Operate Central Gate / Unlock Sub-Cities / Cancel); its choice command
+(0x97) sends choice 2 to entry 3, which branches on flag 0x56 (0x9C) and asks a yes/no question; its first answer goes to entry 4,
+whose text starts with command 0x9A 0x56 0x00 (`Moji_cmd_9A_sce_flag_set`, flag 0x56). This replaces segroute12's hypothesis: the
+writer is entry 4's text command, reached by the second menu choice and the question's first answer. No other text chunk of the
+disc holds 0x9A 0x56 0x00 (a byte search of `extract/`; the hits in two XA audio files are not text); st1d's text clears it (0x9B). The live run takes that path
+(walker sel 1, then sel 0), and `func_8012B97C` goes on to the sound, the 90-frame effect and message 0x1D and writes
+`D_800C1C8C[0] = 1`; the player then walks north through the shutter cells (z 4303) to z 3821, which no earlier walk passed.
+
+**Why the route starts in area 9.** Both st09 doors into stage 26 (st09 `D_8011D5B4`, `D_8011D6D4`) land in area 0's entry room
+north of the shutter, and the terminal that opens it is south of it, so a first visit can't come that way. st12's door 1 (lock slot
+2) leads to area 9 at (-768, -1345, 20992); areas 9, 8, 7, 6 and 5 are square ramps joined by walk-in doors (no load: area 9 at
+z 16896 becomes area 8 at z 11490 in one step), and area 5's door 0 (0x8001, CIRCLE; lock flag 0x7E1 clear) leads to area 0's
+south half. So the live order is st12, area 9 down to area 0, the terminal, the shutter; st09's door is then the way back in.
+Whether a live chapter-8 run gets through st12's door 1 (lock slot 2 by chapter) is not checked here.
+
+**On to area 2 (not done).** From area 3 the route goes on by area 3's door 0 (0x8003, CIRCLE) to area 1 at (896, -1, -3840), area
+1's door 0 (0x8002) to area 2 at (5888, -1, -4480), and area 2's intro object at (479, -193, -817), where
+`config/pc_play_seg_maingate.press` starts its scene. The walks died in area 3 (fight on: in area 4 from HP 64; fight off: in area 3
+from HP 22). Next: a fighting leg for area 4's row-8 ramp and area 3 (doorroute's FIGHT / KITE), or a pickup on the way. Pending
+chapter 10 (segroute9's open step, task item 2) was not met: these files run in chapter 8.
+
+**Release-check end states (lane1; `tools/pc/release_check.py` and its yaml are unchanged).** Every Main Gate route file replayed on
+this tree on the PC (`jev_play.py replay --backend pc --cd-timing cpu`, the cards of each file's header):
+
+| File | Card | End pass | End state (PC replay, m7-segroute14-r1) |
+| --- | --- | --- | --- |
+| `pc_play_seg_maingate.press` | segroute4 `maingate.mcd` | 9560 | stage 26 window 0x2d, area 15, (0, 0), HP 80 |
+| `pc_play_seg_maingate_fight.press` | segroute4 `maingate.mcd` | 10100 | stage 26, (-1192, -273), HP -48 |
+| `pc_play_seg_maingate_win.press` | segroute6 `maingate-eq.mcd` | 12560 | stage 26, area 15, (0, 0), HP 8 |
+| `pc_play_seg_maingate_phase2.press` | segroute6 `maingate-eq.mcd` | 13400 | stage 26, (-567, -464), HP -16 |
+| `pc_play_seg_maingate_phase2_win.press` | segroute6 `maingate-eq.mcd` | 22000 | stage 27 window 0x2e |
+| `pc_play_seg_maingate_to_ending.press` | segroute9 `maingate-ch10.mcd` | 46500 | stage 1 window 0x14 (the title) |
+| `pc_play_seg_maingate_ending.press` | segroute4 `ending.mcd` | 24300 | stage 1 window 0x14 (the title) |
+| `pc_play_seg_maingate_front.press` | segroute14 `a9-ch8.mcd` | 11066 | stage 26 window 0x2d, area 0, (-1739, -1, 3789), HP 8 |
+| `pc_play_seg_maingate_front2.press` | segroute14 `front-ch8-56.mcd` | 7900 | stage 26 window 0x2d, area 3, (-2341, -193, -21039), HP 22 |
+
+The routes were made with pass moments (the walker) and rewritten as `cd:N+K` from each press's own `cd=` / `since=` in a replay of
+the pass file; the rewritten files replay to the same end. Regenerate the inputs locally (no card or RAM data is tracked):
+
+```sh
+S=build/pc/segroute14; mkdir -p $S
+nice -n 19 .venv/bin/python tools/pc/game_run.py --press cd:9+400 START --press cd:9+700 CROSS --frames 8100 \
+    --save-at pass:8000 0 --save-card seg14-a9-base.mcd --save-stage 26 --save-entry 9 --save-pos=-768,-1345,20992,0 \
+    --timeout 180 --log $S/gen-a9.log -- --no-audio --cd-timing cpu
+.venv/bin/python tools/pc/story_card.py build/pc/cards/seg14-a9-base.mcd $S/a9-ch8.mcd --chapter 8 --equipment maingate
+.venv/bin/python tools/pc/story_card.py build/pc/cards/seg9-front-base.mcd $S/front-ch8-56.mcd --chapter 8 --equipment maingate \
+    --set-flag 0x56
+nice -n 19 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_maingate_front.press --backend pc --card1 $S/a9-ch8.mcd \
+    --cd-timing cpu --end-pass 11066 --from-pass 5300 --step 30 --out $S/cfg-front
+nice -n 19 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_maingate_front.press --backend redux --card1 $S/a9-ch8.mcd \
+    --redux ~/MML1/bin/pcsx-redux/pcsx-redux --compare $S/cfg-front/probe.log --end-pass 11066 --from-pass 5300 --step 30 \
+    --out $S/rx-front --timeout 3600
+# the same two lines for pc_play_seg_maingate_front2.press with front-ch8-56.mcd, --end-pass 7900, cfg-front2 / rx-front2
+```
+
+The recipes were repeated under second names with the same SHA-256. Card SHA-256 (never tracked): `a9-ch8.mcd` `2141ae576a67095c602d2c3d359ea7e785082d4f5c6ed3175cc3c2232499095b`, `front-ch8-56.mcd`
+`a0a589af81ab180bc2935905eed2325aba213f6f1242211920773c7181eb18a5`. Ignored evidence under `build/pc/segroute14/`: `w1`..`w4`, `sA`,
+`sB`, `sB2` (the live walks: walker.log, probe.log, script.txt), `cfg-front*`, `rx-front*`, `rp/` (the replays above), `*.conv.log`
+(the pass-to-CD rewrites).
+
+### Main Gate, area 3 to the arena join (m7-segroute15-r1)
+
+| Segment | Start | Verified end | Redux | Blockers |
+| --- | --- | --- | --- | --- |
+| `config/pc_play_seg_maingate_front3.press` (2,442 presses, all `cd:N+K`) | `a3-keys.mcd`: stage 26, entry/area 3 at its arrival point (-2304, -193, -21248, 2048), chapter 8, `--equipment maingate`, flag 0x56 and **forged**: full life (`_front2` arrives here with HP 22) and the three key flags 0x537..0x539 (how the keys are won is open, A7) (recipe below) | Pass 26984, stage 26 / area 15, (0, -1, 0), yaw 2048, HP 74, the arena boss's life bar up (10240): the join state, the end of `config/pc_play_seg_maingate.press`. Area 3 from 4938; area 1 (7842, HP 86); area 2 (20598, HP 74); the intro event's areas 14 (24066), 10, 13 and 15 (26106) | Same card and presses to pass 26990: the same run through area 3, area 1 and area 2's first 840 passes, `cross-check: SAME` to pass 21440 (step 1 from 21380); **different from pass 21441** (`DIFFERENT, first at pass 21441`: x PC 3952 vs Redux 3955, z -3266 vs -3246), and Redux ends at pass 26990 still in area 2's coordinates, (335, -1297), HP 59, not the join: P-S4.4 | The keys and full life are forged; the route's chapter is not the live one (below); Redux splits at 21441 (P-S4.4) |
+
+**What kills the player in area 3, and how it is passed.** Row 2 of area 3, the only way to door 0 (0x8003), is held by two kind-0x43
+turrets (life 640) at (-455, -22405) and (-445, -22149). They fire projectiles (10 a hit after the damage cut) and lunge at a player
+in reach; `_front2`'s HP 22, after area 4's ramp, does not last the row. The route stops at (-1400, -22272), out of their lunge, and
+kills both with beam bursts (the `maingate` loadout's special weapon, TRIANGLE held, 128 a hit, aimed by L1/R1 to within 22), then
+walks to door 0. On the forged card's full life it reaches area 1 with HP 86.
+
+**Area 1.** The three key shutters (kind 0x36, subs 0..2) open on flags 0x5A, 0x5B and 0x5C, which st1a's text entries 14, 16 and 18
+set ("Use the ... key?", Yes: `9A 5A`/`5B`/`5C`); each question needs its key flag (0x537..0x539, forged here). The route opens all
+three with CIRCLE + Yes. Sub 3 (rows 11-13) waits on `D_800C1C84` mask 8: the kind-0x19 controller's box (`func_8012BB54`, flag
+0x604) south of the shutters starts a scene that holds the player at (0, 0) for about 8,300 passes and then moves them to (0, 2048).
+The kind-0x57 guard there (`func_8010FFD8`, life 2560, no HUD bar) dies to the beam at point blank (about 20 passes); one kind-0x3D
+foe (life 512) dies to the buster (90 a hit) on a KITE leg. Door 0 (0x8002) leads to area 2 at (5888, -4480).
+
+**Area 2.** Local doors (no flags) 4 (4864, -3328) and 3 (3840, -3328), the west loop, then doors 1 (-1792, -2816) and 2 (-768,
+-2816) entered from their far side, past the 20 kind-0x1A flyers of the child pool `D_8009CF88` (32 records of 0x10C, step
+`func_80120E70`): in these runs they hit only a player who stood still, so the route turns with L1/R1 while walking and never waits. CIRCLE at
+the wall (479, -850) starts the intro (`func_80127AE4` waits on `D_800C1C84` mask 0x20; flag 0x57, scene 0x44 through areas 14, 10,
+13 and 15), as `config/pc_play_seg_maingate.press` does from its forged card.
+
+**Live chapter 10.** `func_8001D974` adds 1 to the pending chapter (`Game_work` + 0x53). On the Main Gate path three callers raise it:
+1. st1a `func_801009E0` (the first handler of `D_8012E854`, one of the tables `func_8010098C` picks by chapter and area): in chapter 8 it waits for flag 0x56 (the terminal's text, segroute14)
+   and raises 8 to 9 once. `_front.press` shows it live: pending 9 by pass 9000, with the chapter byte (+0x52) still 8.
+2. st1d `func_80112D3C` (`D_8011558C[1]`, dispatched by `fx->f3`; st1d is stage 29): per entry point (0..2) it waits for that
+   entry's flag 0x66/0x67/0x68 (set by `func_801118E0`, a stage object of that entry), for bit 0x08000000 of `D_80098A58` to clear, then
+   counts the key flags 0x537..0x539 (`D_801155AC`), calls `func_80053A08(4, count + 3)`, and when all three are set sets
+   flag 0x2B and raises the pending chapter: **9 to 10**. This is the step segroute9's P-S7.1 left open.
+3. st1a `func_80105598` (`D_80130514[2]`), the arena win: 10 to 11, the chapter st1b's scene `48` and st1e's ending want.
+No text command and no literal call sets 0x537..0x539 (a byte search of every `extract/us/arc` chunk for `9A 37 05`..`9A 39 05`, and
+a grep of `src/`), so the key pickup sets them by a computed flag; that writer is open (A7). The connected route does not reach the win
+with chapter 10 live: `_front3`'s card is chapter 8 with pending 8 (a gdb read at passes 5300 and 26985), since the keys are forged
+and st1d is not visited. Played on, it wins into pending 9, segroute9's black screen; `_to_ending` starts from a chapter-10 card.
+
+**The Redux split (P-S4.4).** Both sides deliver press 2227 (`cd:32+755 UP+LEFT`, after press 2226's `UP` up) at the top of pass
+21440 (`since=755` on both). In a RAM watch of the player record, the pool `D_8009F108` and the child pool `D_8009CF88` (Redux
+`--watch`, the PC by gdb at `hooks.c` after the pass count, passes 21434..21441), the player record is the same through 21440; at
+21441 the PC's held word (+0x11C) is 0x0090 with LEFT (0x80) new, Redux's still 0x0010, and Redux turns a pass later (both stop at
+x 3889 by 21443, Redux 20 units further along z: -3275 against -3295). `rand_calls` stays equal on both to pass 21600. So the game logic
+is the same and the pad read of pass 21440 falls on the other side of the press on Redux: a press seen a pass early on the PC, most
+likely the pass-phase class of m7-inphase5/6 (on master at `5785c71dd`, not in this tree). The frozen model was not tried here (no master merge,
+by the brief). Next: re-record `_front3` on a tree with `5785c71dd` and run the same-card Redux check again; if a split stays, it is
+a cpu-model question for the orchestrator (the model is frozen).
+
+**PC fixes.** None: no PC stop or wrong game behaviour was met; the area-3 death is gameplay (the turrets), and the one Redux difference is the press phase above, a timing-model question, not a game fix. No code is landed. The live walk
+needed KITE to see area 1's 0x57 and 0x3D foes (no HUD life bar): a `pc_game --jev-foe-kind` written for it was reverted
+(`cf166a028`), since master's `--jev-foe-sel` (m7-pcplay11, `doorroute.py walk --foe-sel`: the nearest live record of the pool
+`D_8009F108` by selector) does the same and `tools/branchclash.py` flagged `jev_link.c`, `jev_link.h` and `pc_main.c` against master
+and four lanes. The walker acts used (BEAM, TURN, UNTILZ, SEQ and a `within` filter on KITE) stay in the session scratchpad; the press
+file alone replays, and the re-record can use `walk --foe-sel 0x57,0x3D` on the merged tree.
+
+**Pre-freeze recording.** This tree has no `5785c71dd` (m7-inphase6), so `_front3` (like every route of this task) was recorded
+before the cpu timing freeze and needs its one re-record on a tree with it.
+
+**Release-check end states (lane1; `tools/pc/release_check.py` and its yaml are unchanged).** Every Main Gate route file replayed on
+this tree on the PC (`jev_play.py replay --backend pc --cd-timing cpu`, the cards of each file's header):
+
+| File | Card | End pass | End state (PC replay, m7-segroute15-r1) | Recorded |
+| --- | --- | --- | --- | --- |
+| `pc_play_seg_maingate.press` | segroute4 `maingate.mcd` | 9560 | stage 26 window 0x2d, area 15, (0, 0), HP 80 | earlier task |
+| `pc_play_seg_maingate_fight.press` | segroute4 `maingate.mcd` | 10100 | stage 26 window 0x2d, (-1192, -273), HP -48 | earlier task |
+| `pc_play_seg_maingate_win.press` | segroute6 `maingate-eq.mcd` | 12560 | stage 26 window 0x2d, area 15, (0, 0), HP 8 | earlier task |
+| `pc_play_seg_maingate_phase2.press` | segroute6 `maingate-eq.mcd` | 13400 | stage 26 window 0x2d, (-567, -464), HP -16 | earlier task |
+| `pc_play_seg_maingate_phase2_win.press` | segroute6 `maingate-eq.mcd` | 22000 | stage 27 window 0x2e | earlier task |
+| `pc_play_seg_maingate_to_ending.press` | segroute9 `maingate-ch10.mcd` | 46500 | stage 1 window 0x14 (the title) | earlier task |
+| `pc_play_seg_maingate_ending.press` | segroute4 `ending.mcd` | 24300 | stage 1 window 0x14 (the title) | earlier task |
+| `pc_play_seg_maingate_front.press` | segroute14 `a9-ch8.mcd` | 11066 | stage 26 window 0x2d, area 0, (-1739, -1, 3789), HP 8 | segroute14 |
+| `pc_play_seg_maingate_front2.press` | segroute14 `front-ch8-56.mcd` | 7900 | stage 26 window 0x2d, area 3, (-2341, -193, -21039), HP 22 | segroute14 |
+| `pc_play_seg_maingate_front3.press` (new) | segroute15 `a3-keys.mcd` | 26990 | stage 26 window 0x2d, area 15, (0, -1, 0), yaw 2048, HP 74 | segroute15, pre-freeze: re-record once |
+
+`_front3` needs a milestone at its end (the join state, as `pc_play_seg_maingate.press`'s); none was added here, since the yaml is
+lane1's. Which of the older files were recorded before `5785c71dd` is the orchestrator's list; this task re-recorded none.
+
+Regenerate the inputs locally (no card or RAM data is tracked):
+
+```sh
+S=build/pc/segroute15; mkdir -p $S
+nice -n 19 .venv/bin/python tools/pc/game_run.py --press cd:9+400 START --press cd:9+700 CROSS --frames 8100 \
+    --save-at pass:8000 0 --save-card seg15-a3-base.mcd --save-stage 26 --save-entry 3 --save-pos=-2304,-193,-21248,2048 \
+    --timeout 240 --log $S/gen-a3.log -- --no-audio --cd-timing cpu
+.venv/bin/python tools/pc/story_card.py build/pc/cards/seg15-a3-base.mcd $S/a3-keys.mcd --chapter 8 --equipment maingate \
+    --set-flag 0x56 --set-flag 0x537 --set-flag 0x538 --set-flag 0x539
+nice -n 19 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_maingate_front3.press --backend pc --card1 $S/a3-keys.mcd \
+    --cd-timing cpu --end-pass 26990 --out $S/rp3
+nice -n 19 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_maingate_front3.press --backend redux --card1 $S/a3-keys.mcd \
+    --redux ~/MML1/bin/pcsx-redux/pcsx-redux --compare $S/rp3/probe.log --end-pass 26990 --out $S/rx3 --timeout 5400
+```
+
+Both recipes were repeated under second names with the same SHA-256. Card SHA-256 (never tracked): `seg15-a3-base.mcd`
+`a296e5d4d9ec20d2aa7bd5017b6e5b0d22a769fcf2cdd979c570da155f7c7b74`, `a3-keys.mcd`
+`68c335b0efbe0b5350ddc578ca96c0526c9bef84a3129527d05e1cac198a801c`. Ignored evidence under `build/pc/segroute15/`: `t1`..`t20` (the
+live walks; `t20` made the file), `rp3/`, `rx3/`, `allrp/` (the replays above), `fp1/`, `fx1/` (step-1 replays from 21380),
+`fw1/watch.txt` and `pw/` (the Redux and PC RAM watches of P-S4.4).
+
 ### Lake Jyun (m7-segroute1-r2 and m7-segroute5-r1)
 
 This is a chapter-4 survey from lane3's Lake card recipe, not a continuation of the New Game route.
@@ -1356,9 +1671,9 @@ The route's `route done` means its waypoints finished; the stage/area probes est
 
 | Problem | Status / evidence | Size and next task |
 | --- | --- | --- |
-| P-S1.1 — Lake story prerequisite | Partly resolved by m7-segroute5-r1: rear dock exit works; flag 0x1e gates repair, which advances chapter 4 to 5. Boat selector needs 0x1b/0x1c for the later encounter. The key interaction earns 0x27; its boss controller requires chapter 6 and earns 0x41. Explicit later cards isolate these steps. Natural boat completion/key collection, boss kill and return remain open. | M, one day, about 100–200 lines of tracing/route work: complete the boat with usable remaining boat HP, collect keys naturally, beat the sub-gate boss and route back; preserve later-card limits. |
+| P-S1.1 — Lake story prerequisite | Segroute16 connects both boats (HP 508/240), all three input-earned keys, the boss kill (player HP 88) and return to the boat deck (HP 50) from one earlier chapter-4 start; explicit forged equipment recipe below. Segroute11's separate starts and failed HP-11 boss continuation remain historical evidence. | The earlier equipment acquisition is unproved; this is a bounded forged survey, not a New Game completion. See the connected-route result below. |
 | P-S1.2 — Lake comparison timing | Known timing family, isolated by the CPU control. PC with `--cd-timing off` first differs from Redux at pass 5312 (random calls 14 / 15, same through 5311); 37 of 3,843 compared observations differ, all random-call count only. The same input/card under `--cd-timing cpu` agrees through pass 9132 (all 3,843 compared observations and the end state). | S, a few hours, 20–50 lines of regression/acceptance work to retain the explicit off/cpu regression after master's cdflip1 change to a CPU timing default. No separate game or renderer correction is justified by this route. |
-| P-S1.3 — Lake input phase / combat divergence | Open: CPU repair and boarding replays first differ from Redux at 10393 but reconverge. The wave route differs again at 18955 and Redux loses the boat while PC clears it. The input-transition evidence does not establish the accepted CD-finish one-pass family. | M, one day, about 50–150 lines of input-phase tracing and regression work: isolate pad-sampling/clock scheduling at both transitions, then re-record and compare the complete battle. |
+| P-S1.3 — Lake input phase / combat divergence | Open; historical first differing input latches are 10392/18954 (m7-segroute8-r1). Segroute11 re-records every Lake input after frozen baseline 5785c71dd; fresh same-card Redux results for boats and return are in the connected-survey table below. Segroute16's new same-card prefix first differs at 10393 (same through 10392); swfix m7-inphase5 and m7-cardframe3 play-phase measurements are cited below. No runtime fix or accepted CD-finish exception is claimed. | Investigation/fix belongs to swfix m7-inphase5 per orchestrator; preserve the same-card regressions. SAME results for key pickups and the isolated boss do not close this combat/input row. |
 
 Redux replay (`jev_play.py replay ... --compare`, same source card with private writes) reaches stage 13, window 32,
 pose (-415,-1,33), yaw 720, HP 80 at pass 9132. The per-pass comparison starts at 5290; it does not cover earlier
@@ -1485,6 +1800,546 @@ renderer, audio, or CD timing correction is made. The unresolved P-S1.3 result r
 outside the acknowledged vblank/CD-finish one-pass deviation. At merge, keep this Lake subsection
 under lane3's single `Segments` heading; this branch adds no second heading.
 
+
+#### Lake input-phase handoff and isolated pickups (m7-segroute8-r1)
+
+The input-phase handoff to swfix's **m7-inphase5** uses the existing chapter-4 plus
+0x1e `seg_lake_cardon_card`, identical wave presses, PC CPU timing and private card
+writes on both backends. Read-only probes inspect our game's loop, pad latch and
+counters; Redux and its BIOS remain black boxes. No runtime source changed.
+
+| First gameplay difference | PC | Redux | Earlier latch difference |
+| --- | --- | --- | --- |
+| 10393 | x=770, z=613; rand_calls=178; CD finishes=15 | x=738, z=645; rand_calls=178; CD finishes=15 | At 10392 PC latches DOWN (0x0040), Redux retains RIGHT (0x0020). |
+| 18955 | yaw=2420; rand_calls=4857; CD finishes=34 | yaw=2424; rand_calls=4857; CD finishes=34 | At 18954 PC latches 0x82c0, Redux retains 0x8200; added bits are DOWN+LEFT. |
+
+Raw pad bytes agree at the two gameplay observations (0xffbf and 0x7d3f), but the
+latched masks still differ. At both input transitions the PC has two vblanks before
+its pad latch; Redux's latch precedes those two vblanks and sees the previous input.
+The loop-top `Frame_vsync_count` is 0 on PC and 2 on Redux. This establishes the
+work-placement/input-latch cause class; it does not identify a particular missing
+CPU/GPU charge. A scratch alternate PC clock at 149.978210 ticks per vblank leaves
+both differences intact, so this is not demonstrated to be the accepted CD-finish
+one-pass exception. Production objects and executable were unchanged. Detailed
+pass/cycle/vblank evidence lives in ignored `build/pc/play/segroute8/pc-phase.jsonl`,
+`rx-phase.txt` and `phase-rx/`.
+
+The three new pickup surveys each start with **all keys absent**. Each fresh New
+Game card saves at pass 8000, then applies chapter 5 and flags 0x1e/0x1f only. Stage,
+entry and pose are the explicit save overrides below. Boat completion and proximity
+to a chest are forged prerequisites; no key, key-count, inventory, HP or weapon
+bytes are edited. These three independent starts do not establish a connected
+three-key route.
+
+| Press file / milestone | Start pose (yaw), stage 20 entry | Pass 5600 end pose (yaw), area | Earned key / presses / rand_calls |
+| --- | --- | --- | --- |
+| `pc_play_seg_lake_pickup1.press` / `seg_lake_pickup1` | (-5520,-769,-15617), 1024; entry 1 | (-5116,-769,-15493), 976; area 1 | 0x531 / 43 / 20 |
+| `pc_play_seg_lake_pickup2.press` / `seg_lake_pickup2` | (-5026,-769,-6397), 1024; entry 2 | (-5250,-769,-6397), 1024; area 2 | 0x532 / 40 / 2506 |
+| `pc_play_seg_lake_pickup3.press` / `seg_lake_pickup3` | (7106,-769,-6395), 3072; entry 2 | (7330,-769,-6395), 3072; area 2 | 0x533 / 40 / 2506 |
+
+Every end has HP 80, window 39, game mode 3 and message 0. Inputs approach the chest,
+press CIRCLE facing it, and use CROSS to advance item text. PC read-only flag probes
+show all three keys clear at 5100, the intended key set by 5200, and 0x606 set by
+5203. Redux's own-game flag probe confirms only that key is set at the end. Flags
+0x606/0x607/0x608 represent at least one/two/three keys (`st14/text_801011D4.c`,
+`func_80103DA4`); each isolated pickup earns only 0x606 and leaves 0x607/0x608 clear.
+
+Each same-card, identical-input PC/Redux comparison is **SAME: 501 of 501 samples**,
+5100 through 5600 at step 1, including the selected end fields. These probes do not
+establish full RAM, pixel or audio equality. Evidence: ignored `pickup{1,2,3}-{pc,rx}/`,
+`pickup{1,2,3}-comparison.json`, and `keyflags*-pc.jsonl` under
+`build/pc/play/segroute8/`. Each `seg_lake_pickupN_card` generator and its CPU-pinned
+replay are registered: six added entries, 94 to 100 total. Fresh release-generated
+cards are byte-identical to the three comparison source cards. The release default
+and all non-Lake entries are unchanged. The older `seg_lake_waves` evidence now
+explicitly says **PC-only: same-card Redux FAILs (P-S1.3); re-record when P-S1.3 resolved.**
+
+Further bounded routing did not yield a stronger accepted milestone. Chapter 6
+activates area-1/2 transfer handlers (`st14/text.c`, `func_801003F4`, table
+0x80114FB8, handlers `func_801004B4`/`func_801004E4`); chapter 5 permits these chest
+pickups but does not activate those handlers. Connected chapter-6 attempts crossed
+area 1 to 2, then died or stalled among walls/pits before collecting all keys.
+Eleven boat aiming/fire policies failed to complete both encounters; one retained
+366/2048 boat HP at its first-wave clear but died at pass 28784 in the later
+encounter. That policy's separately adaptive Redux run also lost; it used different
+inputs and is not a same-press comparison. Thirty boss policies (eight stationary/turn/strafe, four orbit, eighteen kite) from
+the existing boss-entry card all died; the best (`boss-orbitjump`) left boss HP
+1928/2048. These unsuccessful
+scripts/logs remain ignored (`allkeys*`, `boat*`, `boss-*`); no completion, boss kill,
+unlock or return is claimed, and no failed route is registered as a milestone.
+
+To repeat a pickup comparison, use the fresh card printed by `make release-check`,
+substituting its run token. For pickup 1:
+
+```sh
+O=build/pc/play/segroute8-repro
+CARD=build/pc/cards/release-run-EXAMPLE-seg_lake_pickup1_card.mcd
+.venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_lake_pickup1.press \
+  --backend pc --cd-timing cpu --card1 "$CARD" --from-pass 5100 --step 1 \
+  --end-pass 5600 --timeout 300 --out "$O/pc"
+.venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_lake_pickup1.press \
+  --backend redux --redux /home/chris/MML1/bin/pcsx-redux/pcsx-redux --card1 "$CARD" \
+  --compare "$O/pc/probe.log" --end-pass 5600 --timeout 900 --out "$O/redux"
+```
+
+Use the corresponding `pickup2`/`pickup3` press and card for the other two starts.
+The tool-test manifest expectation includes all six pickup entries.
+
+#### Connected Lake surveys (m7-segroute11-r1)
+
+These remain **forged-start surveys**. The boat route, connected three-key pickup,
+and boss/return route have separate starts. They do not establish a continuous
+New Game-to-Lake completion. All 14 Lake route files were re-recorded after the
+freeze. They use CD-relative timing; the workshop retains its explicit quoted `"off"`
+citation, and the other thirteen routes pin `cpu`. Every generated card explicitly
+pins the quoted string `"off"`.
+The three older pickup-card generators now also pin `"off"`, alongside the five
+older Lake generators and workshop route. Each new generator saves through the
+own game, then uses `story_card.forge` with executable-derived equipment tables;
+no card or game data is committed.
+
+| Press file | Forged start | PC end | Same-card Redux |
+| --- | --- | --- | --- |
+| `pc_play_seg_lake_allkeys.press` | Stage 20 entry 1, chapter 6, (-5520,-769,-15617), yaw 1024; flags 0x1e/0x1f; `maingate` equipment; every key/count flag clear | 577 presses; 14000: area 2, (7357,-769,-6321), yaw 3088, HP 28; all three keys 0x531/532/533 and counts 0x606/607/608 earned | SAME, 1,484 observations, 5100..14000 step 6, including all selected end fields; own-game/RX flag watches confirm all three keys/counts |
+| `pc_play_seg_lake_bosskill.press` | Stage 20 entry 4, chapter 6, (-256,-1,400), yaw 2048; flags 0x1e/0x1f/0x531/532/533; `maingate`; gate and death flags clear | 1505 presses; 16000: area 4, (857,-1,-4001), yaw 268, HP 48; gate 0x27, boss start 0x41 and boss death 0x50 earned | SAME, 1,326 observations, 10700..16000 step 4; separate flags confirm death, rather than only disappearance of the HUD |
+| `pc_play_seg_lake_waves.press` (replacement) | Stage 13 entry 0, chapter 4, (-1280,-129,1280), yaw 0; 0x1e; `lake_boat` | 2078 presses; 26000: stage 11 area 0, (0,-129,0), yaw 0, HP 96; first encounter cleared, boat HP 508 retained at later dock arrival | DIFFERENT, 866/1,026 observations; first at 18904 (lock/fire). At exactly 26000 the stage, pose, yaw and HP agree, but rand_calls is PC 33480 / Redux 33351 |
+| `pc_play_seg_lake_boatwin.press` | Same card and prefix as replacement waves | 4239 presses; 40000: stage 11 area 2, (-512,-257,-768), yaw 2048, HP 96; second encounter's parts and core defeated, boat HP 240 retained | DIFFERENT, 2,617/2,776 observations; first at 18904 (lock/fire; same through 18896). Redux ends stage 0, (3201,-1,-4833), yaw 0, HP 80 after loss/continue |
+| `pc_play_seg_lake_return.press` | Boss card above, with `lake` equipment (Jump Booster owned and enabled) | 2097 presses; 24500: stage 11 area 2, (-512,-257,-625), yaw 0, HP 84, after boss death, return through areas 4/3/2/1/0 and input-operated entrance elevator | DIFFERENT, 1,661/1,726 observations; first at 11156 (y -51/-101 and text pointer; same through 11148). Redux ends stage 0, (0,0,0), yaw 0, HP 0, GAME OVER |
+
+The generator inputs for allkeys, bosskill, boatwin and return are independently
+recreated by the gate, and match the private source cards byte for byte after
+forging. No key is forged for allkeys. The boss and return starts explicitly
+forge all three keys, while gate/start/death flags 0x27/0x41/0x50 remain clear.
+The boat start forges only the Cardon prerequisite 0x1e, not either boat victory.
+
+**Why the old wave recording moved.** The original recording is commit
+`793bdd5530fb309ca78c2789da0a7e4b41f2688e`. Its original card/presses now fail
+under CPU timing, as the before gate confirms. The responsible added charge is
+RTPT's 684 cycles, introduced by
+`d53f768f83c00ceafbdc2c8adecc3aa783b887a0` (m7-inphase2), merged to master by
+`be59a8c2d0340aad439a6f7998d603a4e61a27e5`, and brought into this lane by
+`fc3b07a096baa0a506944525a250957e96ce84d9`. This is pre-existing relative to
+m7-inphase6. Controlled private relinks of the current own runtime retain the
+original card/presses and change only charge constants: normal and no-copy both
+end stage 0; no-RTPT and old-three-charges end stage 11; RTPT alone ends stage 0,
+word-clear alone stage 11. The passing variants agree at (0,-129,0), HP 80,
+rand_calls 77153. These are charge-isolation experiments, not whole-commit
+checkout bisection. No production clock code changed. Replacement commit
+`82345a4426287ec64d3149bc1c95c0badbf94d74` re-records waves with the stated forged
+rapid equipment; it does not re-cite the failed old input as a success.
+Evidence: ignored `build/pc/play/segroute11/wave-attribution/` and
+`checks/wave-attribution*-results.log`, `checks/wave-moved-summary.json`.
+
+The initial five inputs were recorded before the freeze. After merging master
+`5785c71dd` through lane commit `cd5a9b2bb36c8156b9813bf48d57303ee9f10429`,
+all 14 Lake press files were re-recorded. Twelve were captured from the actual
+PC pad stream, converted to CD-relative presses and independently replayed at
+every pass with identical probe fields and no shortened-press stretches. The old
+boat-victory and return continuations moved under the frozen model (106/108 in
+the frozen gate before re-recording); those two were recorded again with live
+input policies and independently replayed after CD-relative conversion. Waves
+is the prefix of the new boat-victory recording. These are the 1.0 recordings
+under the orchestrator's 17:05 rule. Allkeys and bosskill have fresh frozen-model
+Redux SAME results in the table; the legacy nine retain their historical Redux
+results, with new PC capture/replay checks. Boat, waves and return use the fresh
+frozen-model results in the table. Their replays finish normally; the
+comparisons fail. Evidence: `checks/freeze-{allkeys,bosskill,waves,boatwin,return}-comparison.json`.
+P-S1.3 boat/return differences remain with swfix's m7-inphase5; no runtime timing
+investigation or exception is claimed here. SAME means the stated sampled
+probe fields agree; it does not establish full RAM, pixels or audio equality.
+
+All private evidence is under ignored `build/pc/play/segroute11/`; the five survey
+inputs are in the table; the other nine Lake inputs were also re-recorded.
+To reproduce, run `make release-check`,
+then use its freshly generated `seg_lake_allkeys_card`, `seg_lake_bosskill_card`,
+`seg_lake_boatwin_card` or `seg_lake_return_card` in identical PC/Redux replays:
+
+```sh
+R=build/pc/play/segroute11-repro
+CARD=build/pc/cards/release-run-EXAMPLE-seg_lake_return_card.mcd
+.venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_lake_return.press \
+  --backend pc --cd-timing cpu --card1 "$CARD" --from-pass 10700 --step 8 \
+  --end-pass 24500 --timeout 600 --out "$R/pc"
+.venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_lake_return.press \
+  --backend redux --redux /home/chris/MML1/bin/pcsx-redux/pcsx-redux \
+  --card1 "$CARD" --from-pass 10700 --step 8 --end-pass 24500 \
+  --compare "$R/pc/probe.log" --timeout 2700 --out "$R/redux"
+```
+
+A further private connection from the key pickup owns Jump Booster 0x521,
+then enables it through START / Special Items / Jump Booster / Yes. It reaches
+area 4's pedestal and earns 0x27 with all three input-earned keys/counts. An
+own-game watch at pass 34501 confirms 0x27 true and 0x41/0x50 clear; HP 19.
+The continuation triggers the active 2048-HP boss but arrives with HP 11,
+then dies at pass 36344 with boss HP 1328. This failed prefix is retained under
+`keys-boss-boost-jump4/script.txt`. Six additional frozen-model continuations
+(two late, two early right-circle and two early left-circle variants) also die;
+the best leaves boss HP 1148/2048 at pass 36438 with player HP 0
+(`freeze-connected-early-alternating/script.txt`). None is promoted to a milestone.
+At segroute11 closure, the boat-to-keys connection and a surviving
+keys-to-boss-to-return connection remained open. The separate boss/return
+survey above still starts with forged keys; segroute16 below supersedes the
+connection result with an explicitly forged earlier equipment start.
+
+#### One boat-to-keys-to-boss-to-return route, chapter 4→6 then 6→6 (m7-segroute16-r1)
+
+The connected survey starts from `seg_lake_connected_card`: a fresh New Game
+save forged to stage 13 / entry 0, `(-1280,-129,1280,0)`, chapter 4, with flag
+0x1E set and `equipment: lake_boat_jump` ([recipe](pc-ahead.md#the-lake-and-lake_boat-recipes-forged-m7-segroute11-r1)).
+Life/max life 96, damage-cut level 3, parts 0x505/0x512/0x514, the levelled
+slot-13 beam with its filled energy, and owned/enabled Jump Springs are forged.
+No keys, key counts, gate, boss-death or boat-victory flags are forged. The route
+carries its remaining life and equipment through every transition without a
+card reload, RAM edit or intermediate restart.
+
+This starts the boats before the keys. A private backtrack from the old key
+route's HP-28 endpoint falls to HP 8 and dies at pass 16640 before reaching the
+boats. More fundamentally, stage 11's `func_80116728` starts those fights in
+chapter 5 with flag 0x1D clear; the chapter-6 key start cannot replay that earlier
+story encounter. The new route earns the chapter-5 and chapter-6 transitions.
+It uses actual inputs from the earlier start rather than changing chapter after
+collecting the keys. This remains a forged equipment survey, not a New Game
+completion or a demonstration of legitimate early-game equipment acquisition.
+
+The old HP-11 live-key boss attempt and its best failed continuation (boss
+1148/2048, player 0) remain failed results. The new recipe supplies earlier life,
+armour, sustained buster fire and enabled Jump Springs. Real-game sources for
+Spring Set / Roll development and Junk Shop canteen healing are listed in
+[the equipment notes](pc-ahead.md#the-lake-and-lake_boat-recipes-forged-m7-segroute11-r1).
+The beam's fully developed late loadout is not established as obtainable before
+Lake; the cited Omni-Unit route requires an opened Main Gate. No claim is made
+that this is the minimum loadout needed to win.
+
+`config/pc_play_seg_lake_connected.press` records this single continuation.
+Its header names chapter step **4→6**, followed by chapter-6 sub-gate work and
+return; neither red-refractor receipt nor boss death increments chapter 6.
+The chapter-order reference is lane3's `m7-segroute17-r1` “Story order” table
+(read before its integration on master). Lake does not cover Flutter takeoff
+6→7 or the air battle 7→8. The terminal own-game watch reads current/pending
+chapter **6/6**, boat life 240, victories 0x1B/0x1C/0x1D, all three inventory
+keys 0x531..0x533 and red refractor 0x529 present. Overlay-local key counts
+0x606..0x608 have cleared on leaving the ruins; they were all set at the boss.
+The forged start omitted yellow refractor 0x528 and 0x53D, and they remain
+clear at return. Thus this card is not a complete takeoff-ready handoff: the
+natural Cardon 3→4 route must supply 0x528. Roll's SUPPORT path also requires
+0x53D before its two-refractor destination branch; acquiring that missing
+prerequisite is outside this recording. These prerequisites are for lane3's 6→8 continuation; this route does not forge them at the end.
+
+| Pass | Earned reach in this same run | Player life / boat life |
+| --- | --- | --- |
+| 29000 | First boat encounter complete; stage 11 / area 2 | 96 / 508 |
+| 40000 | Both boat victories; chapter 6; stage 11 / area 2, `(-512,-257,-768)`, yaw 2048 | 96 / 240 |
+| 41000 | Ruins entrance, stage 20 / area 0, `(256,-34,-29440)`, yaw 2048 | 96 / 240 retained |
+| 54910 | Third key chest finished in area 2; all three keys/counts input-earned | 96 |
+| 63124 | Area-4 gate interaction, `(-218,-97,321)`, yaw 4092; completion 0x27 earned | 96 |
+| 64990 | Active 2048-HP boss in area 4, `(-197,-1,-3686)`, yaw 4092 | 96 |
+| 67498 | Boss dead; `(-33,-1,-8165)`, yaw 2016; 0x50 confirmed by passive watch | 88 |
+| 69556 | Returned through areas 4/3/2/1 to area 0 | 88 |
+| 78000 | Returned via west-side corridor/local doors and entrance lift to stage 11 / area 2, `(-512,-257,-625)`, yaw 2044, window 30, gmode 3, message 0 | 50 / 240 retained |
+
+The method reuses the earlier adaptive boat aiming/fire policy, then
+`doorroute.Walker` chest, raised-platform, gate and return waypoints. The boss
+continuation jumps and circles right, aims toward the tracked foe and holds
+buster fire; the return uses the actual post-fight 88 life and loses 38 on the
+west-side corridor. An explicit short approach presses the area-1 door before
+the enemy interrupts it. The entrance lift needs a jump onto its raised platform,
+a short position correction, CIRCLE facing 2048 and answer 0. Private policy and
+watch logs are under `build/pc/play/segroute16/`; only the recorded input times
+and button names are committed. Existing separate Lake surveys retain their
+historical recipes and comparison limits.
+
+The same-card Redux comparison of this new boat/key prefix first differs at
+pass **10393**, the sampled fields agreeing through **10392**: PC `(770,581)`
+versus Redux `(738,613)` in `(x,z)`. The pass-by-pass 10380..10420 window differs
+in 28 of 41 observations. The longer pass-5100..50794 comparison sampled every
+four passes differs in 7959/11424 observations, first sampled at 10396 (same
+through 10392); at 50794 Redux is back at stage 0, HP 80, while PC is in
+stage 20 / area 1, HP 96. The narrow window resolves the first difference to
+10393. This is P-S1.3 evidence. Swfix's `m7-inphase5-r1`
+reports that its candidate leaves Lake 10393/18955 unchanged: the PC's play
+passes are too short, the opposite case to scene 2. `m7-cardframe3-r1` measures
+play-phase waits (at 10392 Redux 1.98
+versus PC 1.72 vblanks, and at 18954 2.02 versus 1.72). Those measurements give
+context, not a causal proof for this new route. This task makes no timing change
+or timing investigation. Source reports are
+`/home/chris/MML1-swfix/.team/m7-inphase5-r1-report.md` and section 2 of
+`/home/chris/MML1-swfix/.team/m7-cardframe3-r1-report.md`. Agreement of sampled
+state fields does not establish RAM, pixel or audio identity.
+
+To reproduce the PC connection, run `make release-check`; it regenerates
+`seg_lake_connected_card` and checks the eight route checkpoints through 78000.
+The recording and independent replay compare every pass, not just those checkpoints.
+For a fresh same-card comparison, replace the example card path with that run's
+new card. The commands below compare the narrow first-difference window:
+
+```sh
+ROUTE_OUT=build/pc/play/segroute16-repro
+ROUTE_CARD=build/pc/cards/release-run-EXAMPLE-seg_lake_connected_card.mcd
+.venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_lake_connected.press \
+  --backend pc --cd-timing cpu --card1 "$ROUTE_CARD" --from-pass 10380 --step 1 \
+  --end-pass 10420 --timeout 600 --out "$ROUTE_OUT/pc"
+.venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_lake_connected.press \
+  --backend redux --redux /home/chris/MML1/bin/pcsx-redux/pcsx-redux \
+  --card1 "$ROUTE_CARD" --from-pass 10380 --step 1 --end-pass 10420 \
+  --compare "$ROUTE_OUT/pc/probe.log" --timeout 2700 --out "$ROUTE_OUT/redux"
+```
+
+#### Other lanes' release gates (m7-segroute16-r1)
+
+This lane imported the missing committed `pc_play_seg_maingate_front.press`,
+`pc_play_seg_maingate_front2.press` and `pc_play_seg_clozer_jump_ledge.press` byte for
+byte. It replayed every published Main Gate and Clozer file on this tree. No
+foreign input was re-recorded. All 22 route endpoints passed; there is no failed
+route to hand back to decomp or lane3. Their historical Redux comparisons are
+not refreshed by these PC checks.
+
+| Lane | Route milestone suffixes (each prefixed `seg_`) | Added generators / route checks |
+| --- | --- | --- |
+| decomp, Main Gate, including segroute14 | `maingate`, `maingate_fight`, `maingate_win`, `maingate_phase2`, `maingate_phase2_win`, `maingate_to_ending`, `maingate_ending`, `maingate_front`, `maingate_front2` | 6 / 9 |
+| lane3, Clozer, segroute3 and segroute10 | `clozer_approach`, `clozer_return_road`, `clozer_ruins_entry`, `clozer_yass_entry`, `clozer_cityhall_entry`, `clozer_downtown_entry`, `clozer_market_entry`, `clozer_forest_entry`, `clozer_cardon_front`, `clozer_cardon_inner`, `clozer_cardon_area1`, `clozer_cardon_area2`, `clozer_jump_ledge` | 2 / 13 |
+
+All route checks explicitly use `cd_timing: cpu`; every generator explicitly
+uses the quoted string `"off"`. The generators use fresh New Game saves followed
+by the published stage/entry/position/chapter/equipment/flag recipes; dependencies
+also regenerate New Game. The Clozer jump card adds only owned/enabled Jump
+Springs to the chapter-only Clozer card. Its pass-5790 endpoint is stage 10 / area
+0, `(-6575,-417,6303)`, yaw 0, HP 80, gmode 3. It establishes the higher approach,
+not a sub-gate transfer. Main Gate front ends at 11066, stage 26 / area 0,
+`(-1739,-1,3789)`, HP 8; front2 ends at 7900, stage 26 / area 3,
+`(-2341,-193,-21039)`, HP 22. The manifest pins all remaining published endpoint
+facts rather than treating a normally exiting replay as a pass.
+
+### Lake takeoff and air battle (m7-segroute19-r1)
+
+Both new recordings were made on lane3 after freeze `5785c71dd`, with PC CPU CD timing. Times and buttons are the only new recording data committed. No game C, PC runtime, timing, card-forger, input-runner or release YAML change was needed. The earlier segroute17 review notes 1–4 were committed first as `segroute17 review notes`; note 5 belongs to the orchestrator.
+
+**6 → 7, with the prior-story gaps retained.** `config/pc_play_seg_lake_takeoff.press` has 2266 CD-relative presses. Its first 2097 presses are exactly lane1's `pc_play_seg_lake_return.press` (m7-segroute11's frozen boss/return recording). The extension takes Wily's boat back to the workshop, enters the front door, leaves through the second inside side door, walks to the support car at stage 8 / area 0 and selects Roll with menu choice 0. Roll's destination-2 result enters stage 24 / area 0 and scene `30`; its finish transfers to stage 27 / area 6. This earns the launch, rather than forging its reward or finish flags.
+
+The card is still an artificial chapter-6 start. Generate `segroute19-lake-car-base.mcd` with New Game inputs `cd:9+400 START`, `cd:9+700 CROSS`, save `pass:8000` slot 0, `--save-stage 20 --save-entry 4 --save-pos=-256,-1,400,2048 --save-car 8,0`, through frame 8100 (generator CD timing off). Then run `tools/pc/story_card.py` with `--chapter 6 --equipment maingate --set-flag 0x1e --set-flag 0x1f --set-flag 0x531 --set-flag 0x532 --set-flag 0x533 --set-flag 0x521 --player-byte 0x16b=1 --set-flag 0x528 --set-flag 0x53d`, producing ignored `build/pc/segroute19/lake-car-prior.mcd`. The first flags/loadout reproduce lane1's Lake recipe. `528`, `53D`, and the active parked car are additional earlier-story gaps: the available Lake card does not earn them. `528` also supplies the dependent flags that `story_card.set_flag` models from the game's grant logic. The Lake controller parks the already-active car at stage 8 / area 0; the car record is near `(-6368,-1025,1664)`. The earlier forest NPC walk was neither this car nor a launch route.
+
+Both cards pass their save checksums. The Lake start has `27/41/50/529/54/55/2EB` clear. Passive PC reads at the end confirm those flags set, chapter pair 7/7 and `2A` clear. Thus the red refractor `529`, return flag `54`, launch flags `55/2EB` and chapter increment are input-earned; the keys, loadout, chapter-6 entry and earlier support prerequisites remain forged. This is not a New Game-to-launch proof or a continuous natural chapter-4-to-7 recording.
+
+Same-card Redux was replayed through pass 34000 and **misses the launch bound**. The first cross-backend state difference is pass 11146 (same through 11145): `txt` PC 1390443 / Redux 1390448. The first difference outside text is pass 11155: player Y -1 / -51, with text also different. Of 34000 state pairs, 22781 differ. Redux ends at stage 0 / window 39, `(0,0,0)`, yaw 0, HP 0, game mode 9 (game over), actor mode 0, random calls 28262, errors=midpass=0. Its last watch at 33960 has chapter pair 0/0, `529` set, and `50/54/55/2EB` clear. It never reaches the launch. CD anchors after 30 are not reached. Keep this as a **PC-only launch recording**. The brief assigns this play-phase class, including the older PC-NPC/Redux-miss return, to swfix **m7-cardframe3**; it is cited here without investigating or changing timing.
+
+**7 → 8, the fight and its win condition.** `config/pc_play_seg_air_battle_win.press` contains 2208 CD-relative presses. In `src/ovl/st17/text.c`, area-3 controller `func_80100778:131` starts `34`, then starts `35/36/37` on `605/606/607`. The fight defends the Flutter through five small flyers, a multipart large ship, and a final large foe. In `text_8011552C.c`, `func_8011552C` / `func_801166C8` require all five low death-mask bits; `func_80115780` and `func_80115A24` wait for the large foe's `f0C==1`. Each phase also requires `func_80116900` (Flutter life `D_800C1B6C>0`). Killing only the attackers while losing the Flutter is not a win. `func_80115C24` creates the later large-pool foes with selectors `12` and `0F`. The multipart hit handling is in `text_8010C36C.c`; the final foe's initialization/hit/death sequence is in `text_80109334.c`. `func_8011A574:817–850` finishes scene `37`, restores the player, sets `2A`, increments, and transfers to stage 27 / area 8 at `(112,-1,216)`, yaw 3072.
+
+The recording uses R2+SQUARE for the five flyers, then L1/R1 with SQUARE without R2 to aim at the multipart ship, then an R2+L1+TRIANGLE sweep for the last foe. CROSS advances messages. The live recording used six-pass decisions and `--jev-foe-sel 0x32,0x27,0x4f,0x12,0xf` for pool-16 tracking; that option tracks the small flyers, not the later large-pool records. The later passes used `--jev-foe` HUD tracking, whose observed maxima were 5184 and 2048. First PC live samples with `605/606` set were 10992/18374; transfer to stage 27 / area 8 first appeared at 23420. These are sample bounds, not exact instruction-write times.
+
+Its separate `air.mcd` uses the same `--equipment maingate` loadout as the Lake recipe and is generated from `segroute19-air-base.mcd`: the same New Game/save timings, `--save-stage 23 --save-entry 3 --save-pos=0,-1,0,0`, then `story_card.py --chapter 7 --equipment maingate`. This supplies the chapter-7 air-battle entry and late equipment; it does not connect the takeoff endpoint to the fight. The loadout supplies attack parts `502/505/514`, third slot `526`, life item `523` (96 max HP), damage-cut flags `53A..53C` and special slot 13 at levels 3/3/3/0, armed with full energy. No `605/606/607/2A`, boss life, death bit or chapter 8 is forged. Passive PC endpoint reads confirm chapter 8/8 and `2A` set; the temporary phase flags clear during unload.
+
+Same-card Redux reports **SAME through pass 24000, all 24000 state samples compared**. There is no first state difference in that bound. Both backends end with random-call count 439353. This is equality of the probe's cross-backend state fields, not pixel equality or a claim about every RAM byte. The tools capture pictures differently; their cross-backend picture hashes are not compared for acceptance.
+
+**Lane1 release bounds.** All PC ends below have errors=midpass=0, game mode 3 / actor mode 0, message/question/text state zero. Both live recordings were converted using a full step-1 PC CD-anchor log, and each converted file was replayed against its complete original PC trace. Use these new files and card recipes, not the old chapter-only Clozer return, for the corresponding bounds. Lane1 owns milestone registration; this task does not edit the YAML.
+
+| File under `config/` | Card; presses | PC end pass; stage/area/window | Pose; yaw; HP; random calls | Progress requirement |
+| --- | --- | --- | --- | --- |
+| `pc_play_seg_lake_takeoff.press` | `lake-car-prior.mcd`; 2266 | 34000; 27/6/46 | `(-64,-1,192)`; 2048; 84; 57443 | Chapter 7/7; `27/41/50/529/54/55/2EB` set; forged earlier prerequisites remain disclosed. Redux misses this bound; PC-only milestone. |
+| `pc_play_seg_air_battle_win.press` | `air.mcd`; 2208 | 24000; 27/8/46 | `(112,-1,216)`; 3072; 53; 439353 | Chapter 8/8 and `2A` set on PC; same-card full-state Redux endpoint matches. |
+
+| ID | Impact | Result / remaining work |
+| --- | --- | --- |
+| P-S17.1 — earned chapter-6 goal | PC launch recorded; earlier story gaps retained | Lake's red reward, Roll destination 2, takeoff and chapter 7 are now reached by inputs from lane1's Lake recipe plus disclosed earlier `528/53D` and active-car additions. Natural acquisition of these additions and the shared Redux route remain open (m7-cardframe3 play-phase difference). |
+| P-S19.1 — air battle victory | Bounded shared fight complete | Both backends win from the same forged chapter-7/loadout card and match all sampled cross-backend state through the chapter-8 endpoint. This does not earn that card's entry or equipment. |
+| P-S19.2 — takeoff-to-air connection | Story-route gap | The air-battle file starts separately in stage 23 / area 3. Private input walks reached Flutter areas 7 and 8 but did not enter the fight. A continuous input route from the takeoff endpoint into this fight remains open. |
+| P-S19.3 — PC correctness | No new fix required | No crash, hang, missing-function stop or isolated wrong PC behavior occurred. No production-code fix or new C equivalence test is claimed. A rejected two-pass live action and blocked workshop waypoints were recording diagnostics, corrected in private scripts. |
+
+Reproduce each PC bound with `tools/pc/jev_play.py replay FILE --backend pc --card1 CARD --cd-timing cpu --end-pass END --from-pass 1 --step 1 --out build/pc/segroute19/NAME-pc`. Use the same FILE/CARD/END and `--backend redux --redux /home/chris/MML1/bin/pcsx-redux/pcsx-redux --compare PC/probe.log` for the full state schedule. The Lake Redux replay additionally watches `0x800C1B60:0x4,0x800BE378:0x100` every 60 passes from 5300. Cards, raw logs, pictures, private PC snapshots and table decoders remain ignored under `build/pc/segroute19/`; no disc/message bytes or text are committed.
+
+
+### Bounded Cardon finish and takeoff join audit (m7-segroute21-r1)
+
+Lane3 now owns these milestone registrations while lane1 is paused. The segroute19 review notes were applied first: the Lake press header has the complete base-card recipe, the private decoder is explicitly uncommitted, and the air card is described as the same maingate loadout as Lake. No game C, PC runtime or timing change was needed.
+
+**P-S19.2 remains open.** The verified air-entry gate is in stage 22 (`st16/text_80100C84.c`, `func_80100C84`, case 10): chapter 7 and flag `21` request stage 23 / area 3, starting the `34` → `35` → `36` → `37` sequence described above. Otherwise it requests Flutter stage 27 / area 6. This is a stage-22 scene exit, not a demonstrated direct exit from the stage-24 takeoff. In Flutter, `st1b/text.c` starts scene `56` when `21` is set and `33` is clear, then sets `33`; its scene handler transfers to area 7, not the battle.
+
+A private takeoff replay with additionally forged flag `21` reached area 7 at `(193,-1,-257)`, yaw 0, HP 84 by pass 55000, without reaching stage 23. From the unchanged takeoff card, a private walk first entered area 8 at pass 35272, at `(80,-1,384)`, yaw 0, HP 84. Thus area 8 alone does not prove victory or entry to the battle. A further room walk stopped at `(479,-1,399)` without reaching the intended NPC. No continuous 6 → 8 route or new join recording is claimed. These diagnostic attempts remain ignored.
+
+**Cardon 3 → pending 4, with pickup supplied.** No lane6 route endpoint was available. `config/pc_play_seg_cardon_yellow_finish.press` contains six Continue/menu presses and ends at pass 12000. Generate a fresh New Game card using `cd:9+400 START`, `cd:9+700 CROSS`, frame limit 8100, CD timing off, save at `pass:8000` slot 0, `--save-stage 14 --save-entry 0 --save-pos=-3179,-385,2816,0`. Forge it with `story_card.py --chapter 3 --equipment maingate --set-flag 0x43 --set-flag 0x1e`. Door prerequisite `43`, refractor-collected flag `1E`, chapter 3, position and equipment are supplied gaps. Neither reward `528` nor chapter 4 is forged.
+
+The controller `st0e/text.c`, `func_80100370`, selects scene `19` for this chapter/area with those prerequisites. `func_80100870` grants `528`; `func_8001D974` increments the pending chapter byte. The automatic scene finish reaches stage/area/window 14/0/33, `(-3179,-418,2816)`, yaw 2048, HP 96, game mode 3 / actor mode 13, errors=midpass=0. Passive PC endpoint reads confirm current/pending chapter **3/4** and `528` set. This is a bounded automatic reward/scene finish, not a controllable chapter-4 endpoint, natural pickup, or three-key route. The unmodified chapter-3 start remained blocked by the door prerequisite; a separate supplied-three-key pickup attempt did not earn the collected flag. The natural chapter-3 route and the exit that adopts pending chapter 4 remain open.
+
+**Release registrations.** `config/release_milestones.yaml` adds six entries: `seg_lake_takeoff_card`, `seg_lake_takeoff`, `seg_air_battle_card`, `seg_air_battle_win`, `seg_cardon_yellow_card`, and `seg_cardon_yellow_finish`. Each route uses its own freshly generated card and the disclosed forge. The two segroute19 endpoint facts are unchanged; Lake takeoff remains PC-only and its pass-11146 Redux difference stays assigned to **m7-cardframe3**, without reinvestigation. Cardon checks its pose, HP, stage/area/window and modes; chapter/reward evidence is a separate passive read, not a YAML assertion. The runner now accepts validated named equipment and saved player-selector bytes so it can reproduce the existing Lake card instead of silently weakening that recipe. Tool tests cover those options and invalid specifications.
+
+Reproduce all registrations with `make release-check`. Reproduce the new endpoint with `tools/pc/jev_play.py replay config/pc_play_seg_cardon_yellow_finish.press --backend pc --card1 CARD --cd-timing cpu --end-pass 12000 --from-pass 1 --step 1 --out build/pc/segroute21/cardon-pc`. Use the same card/file/end with `--backend redux --redux /home/chris/MML1/bin/pcsx-redux/pcsx-redux --compare build/pc/segroute21/cardon-pc/probe.log` for its single paired comparison. Cards, snapshots, decoders, raw logs and watches remain ignored under `build/pc/segroute21/`.
+
+### segroute21 review notes (m7-segroute23-r1)
+
+The Cardon finish header now identifies its hand-written Continue/menu inputs and
+the revision used for replay. Its fresh-card flags use decimal YAML values, as
+the neighboring Lake recipe does (67 = 0x43, 30 = 0x1e).
+
+The earlier lane3 Lake-waves failure used `seg_lake_cardon_card`, HP 80 and input
+hash `d75afab20b6c0f77d16ffd07ddeaaf7c6768167ce8492894ea5a4df7d846121f`.
+The current lane1 entry, inspected read-only in MML1-farmhits, instead uses
+`seg_lake_boatwin_card`, HP 96 and hash
+`eab7503e16ae6f2318e2e45d7bc19be8c17b258c154536579478410ea5d88997`.
+That replacement is absent from this unmerged lane3 tip. The lane3 failure does
+not establish a regression in that newer entry; the lane-tip farm/release check
+remains the orchestrator's integration check. No lane1 entry is changed here.
+
+### Natural Cardon and bounded air-join second look (m7-segroute23-r1)
+
+**Cardon remains open.** This attempt supplied chapter 3 and a stage-14 / area-0
+start, but supplied no flags, keys, pickup or equipment. The fresh New Game card
+recipe is the segroute21 recipe above with `--save-pos=-5376,-769,4736,0` (the
+stage-9 entrance side), then only `story_card.py --chapter 3`. Continue uses the
+six menu presses in `pc_play_seg_cardon_yellow_finish.press`. Private waypoint
+probes start at pass 6000, step 6, with the existing doorroute walker; the final
+probe waits 500 decisions, approaches (-5376,2867), then attempts the first key
+at (-6905,2867). At pass 14000 it remains in 14/0/33 at (-3039,-385,2081), yaw 0,
+HP 80, game mode 3 / actor mode 0, without a missing-function stop. Passive reads
+show current/pending chapter 3/3; flags `1E`, `43`, `528`, `52E`, `52F`, `530`,
+`608`, `609`, `60A`, `60B` clear, with door lock `7E3` set. Earlier bounded
+approaches from the final-room pose also failed to collect a key. These are
+failed access probes, not evidence that the game cannot reach those places.
+No new route file or milestone is promoted.
+
+The own-game spawn table `D_801107D4` identifies the area-0 key at
+(-6905,-1169,2867), selector 1, and area-1 key at (-5108,-401,-319), selector 2.
+`st0e/text_8010148C.c`, `func_80108E00`, grants `52F`, `52E` or `530` for
+selectors 1, 2 or 3 after interaction. `func_8010C6B4` in
+`text_80109094.c` counts these three owned keys into `609`/`60A`/`60B`.
+`func_80108E00` in `text_8010148C.c` also sets the first clear one of
+`609`/`60A`/`60B` directly in state 0; the counter is not their only producer.
+The refractor handler `func_8010B9D0` places its child at (1278,-598,2816),
+waits for `60B` and the accepted message choice, then shrinks it and sets `1E`.
+The chapter-3 controller `func_80100370` locks slot 3 while `43` is clear,
+unlocks it after `43`, and subsequently waits for `1E` before scene `19`.
+The input path to the keys, third-key encounter and natural producer of `43`
+are still unproven here. Scene `19`'s existing reward/pending-chapter observation
+does not close them. Main's `func_80015734` copies pending `b53` into current
+`b52` only in the stage-install path with `spawn->flag15 == 0`; no input exit
+that adopts chapter 4 was demonstrated.
+
+**P-S19.2: exact earlier gate, still no continuous route.** Scene `37` is the
+finale, not the battle-entry trigger. In stage 23, `st17/text.c`,
+`func_80100778`, starts scene `34`, then waits successively for flags
+`605`, `606`, `607` to start `35`, `36`, `37`. The third battle phase sets
+`607` in `st17/text_8011552C.c`, `func_80115A24`; it is not a Flutter
+area-entry flag. The verified earlier battle-entry condition remains stage
+22's `func_80100C84`, case 10: current chapter 7 **and flag `21`** request
+stage 23 / area 3; otherwise Flutter 27 / area 6.
+
+The missing transition out of Flutter has a more precise condition now.
+Own-game `st1b`'s area-6 spawn list (`D_8010CB18[6]`) contains a kind-C0,
+selector-1C record with variant `f03=1`. Scratch table `D_8010C810[0x1C]`
+selects `func_8010C3EC` (`text_8010A528.c`). In state 0 that record waits for
+`D_80113E5C[1]`, flag **`604`**. Its other variant waits for `649`.
+After the message mask `D_80098A58 & 0x08000000` clears, then the unidentified globals
+`D_80098A72 == 0 && D_80098788 == 0`, it requests stage 22 / area 0
+(area 2 for variant 0). Thus the area-6 `604` event, followed by the stage-22
+chapter/`21` condition, is the demonstrated code chain to test. The retained
+segroute21 hallway/area-8 walks did not demonstrate that event or the join;
+no additional open-ended walk or new air route is promoted in this second look.
+No isolated PC wrong behaviour was established, so there is no runtime fix.
+
+**Lake provenance.** At inspection, master `9f129090e74b79a0b2c32a713e4c612881b0e528`
+still has the older HP-80 `seg_lake_cardon_card` waves entry, as does this lane.
+Lane1 `9e3e780f86adc895c12c453da69b48137981915b` has the HP-96
+`seg_lake_boatwin_card` replacement described in the review notes above.
+These are distinct revisions and recipes. Testing this unmerged lane does not
+test lane1's replacement; it must be tested after integration. Lane1 was read
+only. Private probes, passive reads and table decoders remain ignored under
+`build/pc/segroute23/`; no card, snapshot or disc bytes are committed.
+
+### Takeoff flag writers and bounded input check (m7-segroute24-r1)
+
+**P-S19.2 remains open.** The unchanged Lake takeoff recipe reaches 27/6,
+chapter 7/7, at pass 34000. Passive reads there show flags `21`, `33`, `44`,
+`4C`, `604`, `649` and `1F0` clear; `1FF` is set. The loaded message bank is
+`ST03_06.MSG` from `ST03_06.BIN`: its payload equals the PC's message storage
+at `STAGE_MSG_DATA` (0x80153000). It is not the `ST03_FF.MSG` packaged in
+`ST1B_00.BIN`/`ST1B_00B.BIN`. Bank presence and a command in it do not prove
+that an input has executed that command.
+
+The writer search covered main and st18 (workshop), st1b (Flutter), st16
+(stage 22), their flag arguments and data tables, and their packaged messages.
+There is no fixed C setter of `604`, `649` or `21` in those overlays. Main's
+`func_8001DA8C(n)` writes the requested flag; its item dependants do not supply
+these three. `Moji_cmd_9A_sce_flag_set` forwards the following little-endian
+halfword to it. Save loading can restore flags, but is not an earned event.
+`D_80113E5C = {649,604}` in st1b is a **reader** table, not a setter.
+The relevant authored paths are:
+
+| Flag | Writer / event | Area and condition; measured reach |
+| --- | --- | --- |
+| `604` | st0a `func_8010E254`, enemy state 3 | Stage 10, chapter-1 woods fight: `26` -> scene `14` -> `604` -> `10` -> scene `15`. This is lane6 m7-pcplay17's mapping, cited without re-derivation; its input route is still open. `604` is reused between events, not a unique Flutter story flag. |
+| `604` | Shared `ST03_06.MSG`, entry `17`, command offset `860` | Static dialogue path: entry `14` -> menu `15`, cursor 2 -> `17`; entry `17` requires `1F0`, otherwise redirects to `28`. Cursor 0 at its confirmation continues to the setter. This is a candidate in the active bank; execution by Flutter input was **not** demonstrated. |
+| `649` | Shared `ST03_06.MSG`, entry `20`, command offset `9A8` | Entry `1E` -> menu `1F`, cursor 2 -> `20`, then confirmation cursor 0. No `1F0` test in `20`. No input execution demonstrated. |
+| `21` | st13 `func_801139E8`, scene `38`, step 5 | Stage 19 / area 2 controller `func_801006DC`: `7B0` clear, `21` clear, then `4C` to unlock slot 2, then `44` to start scene `38`. Step 5 waits for `D_80098A72 == 0` and script completion or `func_8001DE84()`. It sets `21`; the final fade requests stage **18 / area 0**, not stage 24. Chapter 7's area-2 handler table includes this controller; this is not established as a different-chapter-only writer. |
+
+Message entry numbers and offsets above are hexadecimal. The bank's entry
+starts are `14:569`, `15:758`, `17:7F1`, `1E:886`, `1F:8E7`, `20:948`.
+The branch and choice interpretations follow main's `Moji_cmd_9C_sce_flag_branch`
+and `Moji_cmd_97_choice_select`, not just a byte-pattern hit. The packaged
+st18/st16 messages are dummy banks; st1b's packaged FF bank contains no 9A
+setter for these three flags. This scoped census does not claim that the
+reused temporary flag `604` has no setters elsewhere in the game.
+
+A further static prerequisite is in `ST03_07.MSG`: entry `30` (offset `10FC`)
+checks `1F0`, then cursor 1 selects entry `32`, whose cursor 1 selects `34`;
+entry `34` sets `1F0` at offset `1476`. The chapter-7 area-7 spawn list
+`D_8010D928` creates a kind-25, subselector-1 actor with message entry `30`.
+It starts at (1160,-1,236), but walks: the passive read at pass 36640 finds it
+at (688,-1,236). Thus the spawn coordinate is not an interaction position at
+an arbitrary later pass. The active area-7 bank was verified as `ST03_07.MSG`.
+
+**Bounded input result.** From the unchanged takeoff card and full takeoff
+press prefix, the targeted area-6 approaches ended at (-64,-1,253), HP 84,
+without opening a message. A check from the original (-64,-1,192), yaw 2048
+pose also opened none, ending at pass 36310 in 27/6, HP 84. The existing
+hallway door path followed by an approach to the area-7 spawn coordinate
+ended at pass 36640 in 27/7 at (1057,-1,271), yaw 3056, HP 84. That input
+opened entry `21` of the area-7 bank (a nearby door), not the candidate NPC
+menu. A subsequent bounded approach toward the observed actor position
+ended at pass 38410, (671,-1,212), yaw 1016, HP 84, without a message.
+At the pass-36640 passive endpoint, `1F0`, `21`, `604` and `649` remain clear.
+These failed approaches do not establish that the writers are unreachable.
+
+The exact unclosed chain remains: execute the appropriate dialogue event,
+then area-6 `func_8010C3EC` variant 1 sees `604`, waits for the message mask
+and unidentified globals described above, and requests 22/0. Stage 22's
+`func_80100C84` case 10 enters 23/3 only with chapter 7 **and `21`**;
+otherwise it returns to 27/6. Variant 0's `649` instead requests 22/2.
+No input route to scene `38`, to those dialogue setters, or through the
+stage-22 battle-entry gate was demonstrated. No additional flags or chapter
+were forged. No isolated PC stop or wrong behaviour was established.
+
+No new press file or milestone is promoted, and no new Redux comparison is
+claimed. The existing takeoff pass-11146 difference remains assigned to
+m7-cardframe3. The separate air-battle survey remains separate. Lane6's
+chapter-1 findings are in its read-only `.team/m7-pcplay17-r1-report.md`
+and its `docs/pc-playthrough.md`, "1 -> 2"; they do not supply `21` or close
+this join. Decoder scripts, probes and passive reads stay ignored under
+`build/pc/segroute24/`; only semantic facts are recorded here.
+
+### Flutter join after release integration (m7-segroute26-r1)
+
+Master's release routes and tools are merged with the six existing lane3
+registrations: takeoff, air-battle victory and bounded Cardon finish, each with
+its generated card. The combined manifest contains 164 unique entries. The
+master Lake wave recipe supersedes the older failing recipe described above;
+this integration does not claim that the earlier recording passed.
+
+Two further input attempts start from the unchanged takeoff recording and
+`build/pc/segroute19/lake-car-prior.mcd`, retaining its disclosed survey forges.
+No further flag, chapter, equipment or RAM change is made. A closer approach
+to `(-60,250)` followed by yaw 2048 / CIRCLE ends at pass 46822, stage 27 /
+area 6, `(-64,-1,253)`, yaw 2048, HP 84, random calls 57683. It observes no
+choice question and makes no transfer. A side approach via `(160,180)` toward
+`(160,380)` fails to reach the second waypoint; at pass 45000 it remains in
+27/6 at `(169,-1,137)`, yaw 2048, HP 84, random calls 57655. Its intended
+north-side interaction is not executed. Both runs end normally with
+errors=midpass=0 and game/actor modes 3/0.
+
+These are failed walking/interaction attempts, not proof that the dialogue
+writers are unreachable. No new press file or milestone is registered, and
+no new Redux comparison is warranted. The existing takeoff first difference
+at pass 11146 stays with m7-cardframe3. P-S19.2 (604/649 and the flag-21 join),
+the continuous chapter 6-to-8 path and natural Cardon remain open. No PC stop
+or incorrect behaviour was isolated and no runtime or timing change is made.
+Private inputs and logs remain ignored under `build/pc/segroute26/`.
+
 ### Clozer Woods start, stage 10 / chapter 6 (m7-segroute2-r1)
 
 | Segment | Start | Verified end | Redux | Blockers |
@@ -1562,7 +2417,15 @@ Passive stage/area and flag observations retain chapter 6, selector `+0x16B=0`, 
 | P-S3.2 — first later difference after accepted finish 11 | Acknowledged phase consequence; later differences bounded | All eleven comparisons first differ at 5067 (`gmode` 2 / 1, P-S2.2), agree on all compared fields again at 5070, then first differ at 5081 (`rand_calls` 8 / 4). Passive call observations put four draws for actors `800A0B48` and `800A0F08` at PC pass 5080 versus Redux 5081, through st0a `func_80107D7C` and `func_801077D4` (Redux return sites `80107D9C`, `8010792C`). This is inherited actor phase after the accepted finish-11 deviation, consistent with m7-inphase3's scratch-vblank control. Later unequal random counts and pose splits were not each traced and are not all individually acknowledged. No new timing change is requested. |
 | P-S3.3 — equipment detour remains partial | M, route/story-precondition work | The shared route reaches Cardon front, the inner entrance and areas 1 and 2 (st0e); the rear-ruins branch has not reached st13. The detour toward Cardon investigates an equipment route: [MMHP's hints](https://mmhp.net/GameHints/MML1.html) place the Spring Set in Cardon and describe Roll's Jump Springs development. Neither item nor upgrade has been acquired in this segment. Continue with the same card and actual inputs, and compare each later milestone before treating it as shared progress. |
 | P-S3.4 — narrow and traffic-exposed routes split later | M, later input/contact divergence | The first narrow Yass attempt splits physically at pass 10313 (z=-4175 / -4194) and Redux catches the corner; the wider committed route reaches City Hall on both. Earlier Downtown-to-Market attempts reach Market on PC but remain in Downtown on Redux. Their first later movement/contact causes were not traced, and these failed inputs are excluded from the shared milestone table. Holding against the east and north boundaries before approaching the Downtown gate gives the shared Market route above. A narrow Cardon continuation also stalls under fire; only the later wide route is eligible for milestone credit after both replays. |
-| P-S3.5 — Cardon scene follows a zero animation entry | Fixed native pointer translation; later route coverage bounded | Same-card Redux reaches stage 14 (st0e) after Cardon scene 18. Passive watches show animation 0x80 and its zero table entry on Redux too, with low-RAM entry data, while PC stopped in `Actor_anim_select` and then `Actor_anim_start`. Their original unconditional word loads, and the shared pose reader’s frame-index byte, frame-list word and packed-frame address, now use the existing `PS1_P_LOW` translation. No card, scene flag or animation is substituted; `make check` preserves PS1 bytes. Focused synthetic tests cover normal and low entries; restoring each old pointer read kills its regression. The fixed replay reaches the same st0e area 0 pose/HP/play mode as Redux at pass 24000, with different random counts. This does not establish complete low-RAM animation equivalence: Redux’s low entry initially reads word 3, while native low RAM starts at zero. The next right-door transfer reaches the same area-1 endpoint at pass 24700; the wide continuation reaches the same area-2 endpoint at 25600. Chest acquisition probes remain exploratory; no equipment acquisition is credited. End-state evidence and route bounds are recorded in the task report. |
+| P-S3.5 — Cardon scene follows a zero animation entry | Fixed native pointer translation; later route coverage bounded | Same-card Redux reaches stage 14 (st0e) after Cardon scene 18. Passive watches show animation 0x80 and its zero table entry on Redux too, with low-RAM entry data, while PC stopped in `Actor_anim_select` and then `Actor_anim_start`. Their original unconditional word loads, and the shared pose reader’s frame-index byte, frame-list word and packed-frame address, now use the existing `PS1_P_LOW` translation. No card, scene flag or animation is substituted; `make check` preserves PS1 bytes. Focused synthetic tests cover normal and low entries; restoring each old pointer read kills its regression. The fixed replay reaches the same st0e area 0 pose/HP/play mode as Redux at pass 24000, with different random counts. This does not establish complete low-RAM animation equivalence: Redux’s low entry initially reads word 3, while native low RAM starts at zero. The next right-door transfer reaches the same area-1 endpoint at pass 24700; the wide continuation reaches the same area-2 endpoint at 25600. Chest acquisition probes remain exploratory; no equipment acquisition is credited. End-state evidence is in the milestone table above. Open residual (size S): passively watch writes to 0x00000000..0x00000003 from boot to scene 18 in Redux to identify whether BIOS or game code writes the observed 3; then decide whether native low RAM should seed that observed value or the difference is acknowledged, under the black-box BIOS rule in `docs/legal.md`. |
+
+Route bounds, excluded from milestone credit (P-S3.3):
+
+- The area-1 direct chest approach ends at pass 26552, `(-8159,-1,-3811)`, HP 48, below the chest's y=-1153 ledge.
+- The area-2 direct chest probe ends at 28800, `(-2015,-1,-9773)`, HP 36, stalled before `(-2816,-8960)`; its jump-input variant ends at 28600, HP 4.
+- The area-0 western jump probe stays at x=-4063 on the y=-385 side of the y=-769 platform.
+- The underground alternative meets a 384-unit bridge the ordinary jump does not mount.
+- An older exit/re-entry sets flag `1FF` but still crashes; it earns no completed exit credit.
 
 Replay each new file with its table end pass; for example:
 
@@ -1579,4 +2442,196 @@ nice -n 19 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_cloze
 The expected comparison result is DIFFERENT, not SAME. Ignored evidence is under `build/pc/segroute3/`:
 `return-road-{pc,redux}/`, `ruins-entry-{pc,redux}/`, `yass-entry-{pc,redux}/`, `cityhall-entry-{pc,redux}/`,
 `downtown-entry-{pc,redux}/`, `market-boundary-pc-full/`, `market-boundary-redux/`, `forest-boundary-{pc,redux}/`, `cardon-boundary-{pc,redux}/`, `cardon-inner-chain-pc/`, `cardon-inner-wait-redux/`, `cardon-area1-{pc,redux}/`, `cardon-area2-{pc,redux}/`, `comparisons.json`, the corrected passive watch runs and local route experiments. Each new milestone's file, card recipe
-and end state is also listed in `.team/m7-segroute3-r1-report.md` for lane1; `tools/pc/release_check.py` is unchanged.
+and end state is in the milestone table above; `tools/pc/release_check.py` is unchanged.
+
+### Clozer Jump Springs test (m7-segroute10-r1)
+
+This continues the stage-10 / chapter-6 Clozer survey with the named **forged test** preset
+[`--equipment jump-springs`](pc-ahead.md#the---equipment-jump-springs-recipe-forged-m7-segroute10).
+It owns flag `0x521` and enables saved Player_work `+0x16B` bit 0. It preserves other selector bits and equipment;
+no live Spring Set acquisition, Roll development, key, boss or completed exit is credited. Stage 10 is decimal
+(st0a); the intended door-1 destination st13 is hexadecimal (stage 19 decimal).
+
+| New route file | Start and method | Verified end on the same card, PC and Redux | Limit |
+| --- | --- | --- | --- |
+| `config/pc_play_seg_clozer_jump_ledge.press` (77 presses) | Chapter 6, stage 10 / area 0, `(2783,-1537,6362,0)`; segroute2 waypoint inputs with a 28-pass final westward CROSS hold | Pass 5790, stage 10 / area 0, `(-6575,-417,6303)`, yaw 0, HP 80, game mode 3, actor mode 0, window 29, `rand_calls=156`; both end normally with zero errors and midpass stops | First shelf only; door 1, st13 and its boss remain unverified (P-S10.1) |
+
+The file header contains the complete fresh-card recipe. First generate the chapter-6 Clozer input with the recipe
+in [Clozer Woods start](#clozer-woods-start-stage-10--chapter-6-m7-segroute2-r1), then apply:
+
+```sh
+.venv/bin/python tools/pc/story_card.py build/pc/segroute2/clozer.mcd \
+    build/pc/segroute10/jump.mcd --equipment jump-springs
+nice -n 19 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_clozer_jump_ledge.press \
+    --backend pc --card1 build/pc/segroute10/jump.mcd --cd-timing cpu \
+    --end-pass 5790 --from-pass 1 --step 1 --out build/pc/segroute10/ledge-cd-pc
+nice -n 19 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_clozer_jump_ledge.press \
+    --backend redux --card1 build/pc/segroute10/jump.mcd \
+    --redux ~/MML1/bin/pcsx-redux/pcsx-redux --end-pass 5790 --from-pass 1 --step 1 \
+    --watch 0x800C1B60:0x4,0x800BE378:0x100,0x800B531B:0x1 --watch-from 5788 --watch-every 1 \
+    --compare build/pc/segroute10/ledge-cd-pc/probe.log --out build/pc/segroute10/ledge-cd-redux
+```
+
+The resulting card SHA-256 is `bee9c1dcd9143bc14f150e58e3f7c8007df32582344025dc1fe5026ed25551fd`.
+Both backends read that exact card. All movement presses use CD-request-11 completion offsets; Continue uses
+request 9. The observed request-11 anchor is pass 5065 on PC and 5066 on Redux, so movement starts at
+`cd:11+235` on their respective passes 5300 and 5301. Passive PC end-pass and Redux pass-5789 watches read
+stage/chapter/area bytes `0a000606`, selector `01`, ownership `0x521` set and `0x522` clear. Flags
+`44`, `4C`, `534`, `535`, `536`, `63E`, `63F`, `640` remain clear.
+
+| Problem | Size | Evidence and next work |
+| --- | --- | --- |
+| P-S10.1 — stronger jump reaches the first shelf, upper entrance still open | M, Clozer wayfinding / height coverage | The verified shelf is y=-417; door 1 at `(-6704,-1536,6280)` needs its y=-1601..-1471 trigger band. The stronger held jump rises 492 units in the sampled stationary attempt. Westward and northward second jumps from the shelf peak at y=-909, then fall to lower ground. A separate same-card PC/Redux mound attempt starts at `(-6063,-512,6303)`, peaks at pass 5852 at `(-6295,-1004,6303)`, and ends at pass 5950 at `(-6931,-1,6279)`, yaw 0, HP 80, still stage 10 / area 0 (PC/Redux random counts 217/216). A northern shelf walk falls off its edge; a PC upper-ridge attempt stalls at the western mountain wall near x=-3503, z=9429, rather than reaching the tower. These sampled routes establish neither a working upper approach nor impossibility. Next work stays in Clozer: find a reachable upper approach, verify the door transfer on both backends, then continue st13's live events. |
+| P-S10.2 — accepted first timing difference, later trajectory equality unclaimed | Accepted first event; later differences bounded | Both full 1..5790 replays first differ at pass 5067 (`gmode` PC 2 / Redux 1), the accepted finish-11 deviation in P-S2.2 / m7-inphase3 (lane-rules 2026-11-11 11:25 and 12:25); no timing reinvestigation. The comparison is DIFFERENT: 487/5790 state lines differ. The first pose split is pass 5301 and the last 5774; random-count differences start at 5069 and last at 5762. Matching pose, HP, mode and random count at the final shelf do not establish equal trajectories or individually acknowledge every later difference. |
+
+`replay --compare` therefore exits 1 for DIFFERENT. Ignored evidence: `build/pc/segroute10/ledge-cd-pc/`,
+`ledge-cd-redux/`, `ledge-cd-watch/`, `moundjump/` and `moundjump-redux/`; the earlier absolute-pass scratch file
+is exploratory and is not this committed CD-relative route. The mound continuation is also diagnostic, not a second
+committed route or a st13 milestone.
+
+For lane1's release-check integration, the **only new file** needs an end milestone at pass 5790 with the shared
+shelf state in the table and the forged Jump Springs card recipe above. No `release_check.py` or milestone YAML
+change is made here. The post-freeze PC audit below rechecks this file on the merged CPU timing tree;
+the shelf pose/HP remains unchanged, with random calls 157. The old paired trajectory results
+above remain historical, and no fresh full-log SAME claim is made.
+
+### Clozer door 1 and bounded st13 survey (m7-segroute13-r1)
+
+This is a **forged survey**, with separate entrance and boss cards. It does not connect the outdoor
+approach to the boss, collect all three subkeys in one run, obtain the completed key (flag `44`), or
+complete the exit. Stage numbers below are decimal: st0a = 10, st13 = 19.
+
+**Outdoor code and collision.** `src/ovl/st0a/text.c:66` selects its rectangle, spawn list and door list
+by area; the built tables contain just area 0. Its two doors are at `(3104,-1536,6400)` (stage 17)
+and `(-6704,-1536,6280)` (stage 19 / area 0). There is no second st0a area in these tables.
+`func_80050C2C` (`src/main/game_800485E4.c:3439`) tests collision triggers;
+`func_800514FC` at line 3695 probes 64 units ahead for a door, and `func_80051970` gates on the record button mask (+0x136 & +0x11E) and state;
+`func_800519E4` checks the door lock flag. `func_801004E4` (`src/ovl/st0a/text.c:110`) rebuilds door locks
+from the chapter table at `D_80114EF0`: door 1 is locked for chapters 0..7 and unlocked for 8..11.
+A forged chapter-6 card therefore cannot test its transfer merely by standing in the band.
+
+A private loaded PC snapshot, decoded by `tools/pc/stage_collision.py` using rectangle `0x80164004`,
+has cell base `0x8015C000` and tile table `0x8016400C`. Box `0x801AD390`, parts `0x801AE788`,
+is x=-6753..-6655, z=6207..6353, y=-1601..-1471, type `0x201`, flag `0x8000`.
+The adjacent platform includes boxes `0x801AD3E0` (x=-7265..-6655, z=6415..6657) and
+`0x801AD3F0` (x=-6897..-6655, z=6047..6657), both with top -1537. Lower records include the
+-417 mound near x=-6481..-5935, z=6143..6657. The decoder reports raw record bounds and types;
+it does not evaluate slope footprints, flat negative tiles, or traversability. Those bounds do not
+prove that a ramp is absent. The chapter controller (`text.c:120`) and sampled spawn/actor paths
+provided no demonstrated input route up to the band within the two-hour outdoor budget. No new
+outdoor jump search was performed. The real way up remains P-S13.1; the forged start below is why
+indoor testing can proceed, not a claimed solution to that wayfinding problem.
+
+**Card recipes.** Generate a fresh base with the normal New Game path, then Continue from the forged
+card. The title option writes fullwidth `FORGED SURVEY` into the save-image title; it preserves the
+icon and other saves and reseals the image. Both cards start with `44`, `53`, `534`, `535`, `536`
+clear. No progression/key flags are supplied. `maingate` is the existing forged 96-HP, damage-cut and
+Shining Laser loadout documented in `pc-ahead.md`; it is not equipment earned by this route.
+
+```sh
+.venv/bin/python tools/pc/game_run.py --press cd:9+400 START --press cd:9+700 CROSS \
+    --frames 8100 --save-at pass:8000 0 --save-card segroute13-door1-base.mcd \
+    --save-stage 10 --save-entry 0 --save-pos=-6704,-1537,6160,2048 --timeout 120 \
+    --log build/pc/segroute13/door1-base.log -- --no-audio --cd-timing cpu
+.venv/bin/python tools/pc/story_card.py build/pc/cards/segroute13-door1-base.mcd \
+    build/pc/segroute13/door1-ch8.mcd --chapter 8 --equipment maingate --mark-forged
+# Separate isolated boss start; not a continuation of the door1 card:
+.venv/bin/python tools/pc/game_run.py --press cd:9+400 START --press cd:9+700 CROSS \
+    --frames 8100 --save-at pass:8000 0 --save-card segroute13-boss-center-base.mcd \
+    --save-stage 19 --save-entry 7 --save-pos=256,-1,2000,0 --timeout 120 \
+    --log build/pc/segroute13/boss-base.log -- --no-audio --cd-timing cpu
+.venv/bin/python tools/pc/story_card.py build/pc/cards/segroute13-boss-center-base.mcd \
+    build/pc/segroute13/boss-center.mcd --chapter 8 --equipment maingate --mark-forged
+```
+
+**Lane1 endpoint requests.** Every new file below is a full Continue replay, not a suffix. All use
+CD-relative presses. Register an endpoint for **each** file when integrating it into release-check;
+this lane changes neither the runner nor its YAML. At each listed end the common fields are stage
+19, window 38 (`0x26`), game mode 3, actor mode 13, errors 0, midpass stops 0. Coordinates are x/y/z.
+The requested area and key flags must also be checked; a pose alone is not key acquisition.
+
+| File in `config/` | Card | End pass and bounded endpoint | Same-card Redux result / milestone |
+| --- | --- | --- | --- |
+| `pc_play_seg_clozer_door1.press` | door1-ch8 | 5700; area 0; `(-256,-34,-876)`, yaw 2048, HP 96, random calls 73 | Door 1 transfer; PC/Redux endpoint equal |
+| `pc_play_seg_st13_console.press` | door1-ch8 | 10000; area 3; `(-256,-1,1952)`, yaw 0, HP 96 | PC/Redux pose, HP and modes equal; random calls 377/373. Live console `4C`, area 0→1→2→1→3. |
+| `pc_play_seg_st13_a9.press` | door1-ch8 | 12500; area 9; `(-4352,-1153,-1120)`, yaw 0, HP 96 | PC/Redux pose, HP and modes equal; random calls 9629/9625. Area 3→4→5→9. |
+| `pc_play_seg_st13_left_key.press` | door1-ch8 | 19200; area 8; `(-6301,-1,770)`, yaw 1128, HP 72, random calls 13350 | PC/Redux endpoint equal, `535` and chest-open `459` set; `534`, `536`, `53`, `44` clear. |
+| `pc_play_seg_st13_boss_right_key.press` | boss-center | 13800; area 8; `(3741,-769,738)`, yaw 3052, HP 32, random calls 475 | Isolated boss defeated, `53`, `536`, chest-open `45A` set; `534`, `535`, `44` clear. PC/Redux endpoint and flags equal. |
+
+The left-key prefix reaches area 8 via area 9's ground exit. At pass 16500 its PC pose is
+`(-1247,-1,-223)` and Redux is `(-1247,-1,-255)`, both yaw 2048 / HP 72; their final left-key poses
+converge. Endpoint equality does not establish equal trajectories. Earlier accepted finish-11 timing
+differences remain as P-S2.2; this task does not reclassify later differences as accepted timing.
+The isolated boss run first kites and fires the Shining Laser, then sweeps the three enemies. At
+pass 11100 both backends end area 7 at `(-1632,-1,1369)`, yaw 3236, HP 32, random calls 475;
+all three boss HP values are zero and live flag `53` unlocks the area-7 exit. The right chest faces
+west: approach its west side and face roughly yaw 3072 before CIRCLE. The left chest faces east.
+
+The relevant controllers are `src/ovl/st13/text.c:156` (area 0), `text.c:182` and `text.c:197` (locks and
+console progression), `text_80104F90.c:1714` (three item flags `534/535/536`, display flags
+`63E/63F/640`), `text_8011417C.c:704` (all boss HP zero, sets `53` and clears the door lock), and
+`text_8011417C.c:766` (flag-driven exit to stage 22). The key-display controller counts subkeys;
+it does not itself prove acquisition of completed flag `44`. The raised area-6 boss entrance and
+area-5 right-key platform remain untraversed by this continuous entrance route.
+
+| ID | Impact | Finding / remaining work |
+| --- | --- | --- |
+| P-S13.1 — outdoor route unresolved | M, wayfinding | Code identifies the band, chapter lock and destination, but no input route up was established in the bounded investigation. Preserve P-S10.1. |
+| P-S13.2 — forged entrance and console | Survey coverage | Door1-ch8 tests the actual door transfer and console `4C` without forging those live progression flags. It does not earn the chapter or equipment. |
+| P-S13.3 — ground detour and left subkey | Survey coverage, trajectory split | Area 9→8 reaches live `535`; the 32-unit Z split at pass 16500 reconverges by the end. No whole-run SAME claim. |
+| P-S13.4 — isolated boss and right subkey | Survey coverage | A separately forged area-7 position wins the boss and reaches live `536`. It is not a continuous entrance-to-boss route. |
+| P-S13.5 — full key and completed exit missing | M, M10 completion | Live `534`, all three keys in one run, completed key `44`, and the stage-22 exit remain unverified. No PC stop or wrong behaviour was isolated; no game C or PC runtime fix is claimed. |
+| P-S13.6 — freeze replay completed by segroute17 | Resolved release prerequisite | The post-freeze audit below re-records all five files on a merged tree containing `5785c71dd`, with fresh same-card Redux endpoints and flags. Use that audit for 1.0 integration; the original results above remain historical. |
+
+Reproduce each segment with `tools/pc/jev_play.py replay FILE --backend pc --card1 CARD --cd-timing cpu
+--end-pass END --from-pass 1 --step 1 --out build/pc/segroute13/NAME-pc`, then the same card, file and
+end pass with `--backend redux --redux /home/chris/MML1/bin/pcsx-redux/pcsx-redux`. Results above
+are bounded endpoints and watched flags, not full-log equality. Raw logs, pictures, cards and private
+PC snapshots remain ignored under `build/pc/segroute13/`; none is committed.
+
+### Post-freeze Clozer endpoint audit (m7-segroute17-r1)
+
+This audit supersedes the pre-freeze endpoint/random-count numbers above for lane1’s 1.0 release integration. The merged tree contains `5785c71dd`. All 18 existing files were replayed from boot on freshly regenerated cards with PC CPU CD timing; every listed end pose, yaw, HP, area and mode still reaches its old bound. No earlier file required an input repair. The five segroute13 files were also re-recorded on Redux with the same fresh cards and carry `re-recorded after 5785c71dd` in their headers. Their press bodies remain unchanged. This is endpoint evidence, not a whole-run SAME result.
+
+In this table stage/area/window are decimal. Every PC run ends normally with errors=0, midpass=0, game mode 3; actor mode is 0 for the first 13 files and 13 for the five st13 files. The old random-count pair is the recorded PC/Redux result in the preceding sections. A single new count means a fresh **PC-only** stability audit; the five new pairs include a fresh Redux replay. Old Redux results are not promoted to new-freeze evidence.
+
+| File under `config/` | Card | End pass; stage/area/window | x/y/z; yaw; HP (old = new) | Old PC/Redux random calls → new PC[/Redux] |
+| --- | --- | --- | --- | --- |
+| `pc_play_seg_clozer_approach.press` | clozer | 5790; 10/0/29 | `(-5903,-1,6384)`; 0; 80 | 157/174 → 157 |
+| `pc_play_seg_clozer_jump_ledge.press` | jump | 5790; 10/0/29 | `(-6575,-417,6303)`; 0; 80 | 156/156 → 157 |
+| `pc_play_seg_clozer_return_road.press` | clozer | 7000; 17/0/36 | `(-3456,-513,1792)`; 3072; 80 | 460/443 → 438 |
+| `pc_play_seg_clozer_ruins_entry.press` | clozer | 8000; 9/8/28 | `(256,-1,-6272)`; 2048; 80 | 584/565 → 566 |
+| `pc_play_seg_clozer_yass_entry.press` | clozer | 8700; 16/0/35 | `(8448,-513,-4480)`; 2048; 80 | 820/785 → 793 |
+| `pc_play_seg_clozer_cityhall_entry.press` | clozer | 11200; 6/0/25 | `(512,-769,7168)`; 0; 80 | 1665/1595 → 1567 |
+| `pc_play_seg_clozer_downtown_entry.press` | clozer | 12500; 5/0/24 | `(1024,-1,9216)`; 0; 80 | 1951/1917 → 1889 |
+| `pc_play_seg_clozer_market_entry.press` | clozer | 13900; 4/0/23 | `(-3584,-1,3072)`; 2048; 80 | 2254/2225 → 2219 |
+| `pc_play_seg_clozer_forest_entry.press` | clozer | 15700; 3/2/22 | `(6144,-1,24576)`; 2136; 80 | 2511/2457 → 2442 |
+| `pc_play_seg_clozer_cardon_front.press` | clozer | 18800; 12/0/31 | `(-6912,-1,8576)`; 0; 80 | 2953/2881 → 2875 |
+| `pc_play_seg_clozer_cardon_inner.press` | clozer | 24000; 14/0/33 | `(-3179,-418,2816)`; 2048; 80 | 126663/127554 → 127431 |
+| `pc_play_seg_clozer_cardon_area1.press` | clozer | 24700; 14/1/33 | `(-768,-385,1120)`; 0; 80 | 184966/186096 → 184928 |
+| `pc_play_seg_clozer_cardon_area2.press` | clozer | 25600; 14/2/33 | `(-768,-1,-6560)`; 0; 80 | 186562/187722 → 186524 |
+| `pc_play_seg_clozer_door1.press` | door1 | 5700; 19/0/38 | `(-256,-34,-876)`; 2048; 96 | 73/73 → 73/73 |
+| `pc_play_seg_st13_console.press` | door1 | 10000; 19/3/38 | `(-256,-1,1952)`; 0; 96 | 377/373 → 377/373 |
+| `pc_play_seg_st13_a9.press` | door1 | 12500; 19/9/38 | `(-4352,-1153,-1120)`; 0; 96 | 9629/9625 → 9629/9625 |
+| `pc_play_seg_st13_left_key.press` | door1 | 19200; 19/8/38 | `(-6301,-1,770)`; 1128; 72 | 13350/13350 → 13350/13350 |
+| `pc_play_seg_st13_boss_right_key.press` | boss | 13800; 19/8/38 | `(3741,-769,738)`; 3052; 32 | 475/475 → 475/475 |
+
+Cards: `clozer` is the chapter-6-only outdoor recipe above; `jump` adds the documented Jump Springs equipment only. `door1` and `boss` use the two chapter-8 / maingate-loadout recipes in the preceding section. This audit regenerated their New Game bases as `segroute17-clozer-base.mcd`, `segroute17-door1-base.mcd`, and `segroute17-boss-base.mcd`, with the same save poses/areas and CPU timing. Forge outputs are ignored `build/pc/segroute17/{clozer,jump,door1,boss}.mcd`. No live key, boss, console or story-reward flag was supplied.
+
+**Fresh flag evidence.** Passive PC endpoint reads and Redux 60-pass watches confirm chapter pair 8/8 throughout the five st13 ends. Door1 leaves `44/4C/53/534/535/536` clear. Console and area-9 leave `4C` set. Left-key ends with `4C/459/535` set and `44/53/534/536` clear. Boss/right-key ends with `53/45A/536` set and `44/4C/534/535` clear. Redux first samples console `4C` at pass 7740, left `459/535` at 18300, boss `53` at 6360, right `45A/536` at 13020. These are sample bounds, not exact flag-write passes; last Redux samples precede the ends by at most 60 passes. The two keys still belong to separate runs. Preserve P-S13.1, P-S13.3 and P-S13.5.
+
+**Bounded chapter-6 return.** `config/pc_play_seg_clozer_return_forest.press` is a new 1466-press, entirely CD-relative route from the same chapter-only `clozer` card. On PC it returns through stage 17 → 16 → 6 → 5 → 4 → stage 3 area 2, continues to area 1, approaches the chapter-6 kind-`49` NPC near `(-2071,-1,670)`, faces north and presses CIRCLE. It does not establish the NPC’s identity or a SUPPORT launch interaction. PC ends at pass 18300, stage 3 / area 1 / window 22, `(-2000,-1,875)`, yaw 4056, HP 80, game mode 3 / actor mode 0, random calls 2797, errors=midpass=0. Its current/pending chapter remains 6/6, and `528/529/53D/55/2EB` remain clear. The support-car byte triple (`Game_work+0x78..0x7A`) is `00,03,01`: the parked stage/area was updated by the forest controller, but its active byte is zero. No state-5 SUPPORT visit occurred.
+
+The same card and all 1466 presses were replayed on Redux after the freeze. All press-downs fired, but the return misses the PC endpoint: pass 18300, stage 3 / area 1 / window 22, `(1323,-1,8102)`, yaw 4072, HP 80, game mode 3 / actor mode 0, random calls 3002, errors=midpass=0. The last watch at 18240 reads chapter pair 6/6, the same inactive car triple `00,03,01`, and `528/529/53D/55/2EB` clear. No sampled state-5 SUPPORT visit occurred. This is a **failed shared return**, not a completed chapter-6 route or a Redux-verified NPC endpoint. It needs a new recording before a shared release milestone can be registered.
+
+The chapter-6 forest spawn groups were decoded from the built st03 ELF: area 0 has kind `13` at `(810,-1,-15448)`; area 1 has kind `49` at `(-2071,-1,670)`. Neither is evidence of the common support-car record. `func_8002EA50` (`src/main/game_8002D004.c:943`) creates a kind-`60`, selector-`11` car only with its active byte nonzero and its parked stage/area matching. The forged start has that byte zero and lacks the natural yellow/red reward flags. Walking to both forest NPC positions did not supply the missing takeoff path. Scratch wall/turn attempts and an earlier off-by-one CD conversion are diagnostic only; only the committed file’s final replay is counted.
+
+| ID | Impact | Result / remaining work |
+| --- | --- | --- |
+| P-S17.1 — chapter-6 goal at this audit | Historical; updated by segroute19 below | At the segroute17 bound, no input run earned `529`, selected Roll destination 2 or reached chapter 7. The later segroute19 recording below earns these from lane1’s Lake card plus disclosed earlier-story prerequisites; its shared-backend and natural-prerequisite limits remain explicit. The chapter-only Clozer return still earns neither reward nor launch. |
+| P-S17.2 — return is wayfinding only | Bounded survey | PC reaches the forest NPC; same-card Redux misses that endpoint. Neither reaches an active support car or launch. Keep the separate backend bounds as diagnostics; repair and recheck before release credit. |
+| P-S13.6 — freeze replay completed | Resolved release prerequisite | All five segroute13 recordings were re-recorded on the merged CPU timing tree on PC and same-card Redux. Their old endpoints remain valid. Earlier 13 PC audits also retain their poses/HP; use the new random counts above. This does not close the remaining Clozer key/exit or whole-trajectory gaps. |
+
+**Lane1 integration.** Register all 18 existing endpoints above. Keep the new return attempt as a diagnostic with separate PC/Redux bounds; it does not qualify as a shared release milestone. Use the card named in each row, exact stage/area/window/HP/modes, pose with the runner’s normal tolerance, and the listed key/console flag requirements. Require every press to fire. Do not require old random counts on the frozen tree or treat a forged chapter/loadout as earned progression. The first 13 rows are PC-only refreshes; the five paired st13 rows have fresh matching Redux endpoints. The return was checked on Redux and failed to reach its PC bound. `release_check.py` and its YAML are unchanged by this task.
+
+Reproduce with `tools/pc/jev_play.py replay FILE --backend pc --card1 CARD --cd-timing cpu --end-pass END --from-pass 1 --step 1 --out build/pc/segroute17/NAME-pc`. For Redux use the same FILE/CARD/END, `--backend redux --redux /home/chris/MML1/bin/pcsx-redux/pcsx-redux`; add `--watch 0x800C1B60:0x4,0x800BE378:0x100 --watch-every 60 --watch-from 5300` for the st13 flag sample bounds. The return’s Redux schedule is `--from-pass 4900 --step 60` and its watch also reads `0x800C1B88:0x3`. All raw logs, cards, pictures and private PC reads stay ignored under `build/pc/segroute17/`. No game code, runtime, timing or parser change was made.
