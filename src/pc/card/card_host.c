@@ -26,6 +26,7 @@ typedef struct {
     int used;
     int scratch;
     int exists;                    /* the card file existed when it was planned ... */
+    int seeded;                    /* a new card whose first image is a copy of another card (pc_cardhost_seed_new), not blank */
     dev_t dev;                     /* ... and was this file */
     ino_t ino;
     int lock_fd;                   /* -1 without a lock */
@@ -889,6 +890,21 @@ int pc_cardhost_plan_new(uint32_t slot, const char *root, const char *subdir, co
     return rc;
 }
 
+int pc_cardhost_seed_new(uint32_t slot, const char *path, char *err, size_t err_size) {
+    Host *h;
+
+    if (slot >= PC_CARDHOST_SLOTS || !hosts[slot].planned || !hosts[slot].pinned || hosts[slot].exists || hosts[slot].used) {
+        set_err(err, err_size, "%s: a seed needs a new card planned for slot %u", path, (unsigned)slot + 1);
+        return -1;
+    }
+    h = &hosts[slot];
+    if (load_image(h, AT_FDCWD, path, path, 0, err, err_size) != 0) {
+        return -1;
+    }
+    h->seeded = 1;
+    return 0;
+}
+
 /* "<dir>/<name>" for a name `base` of the card's own directory, the directory as the kernel names the open descriptor now (what its path is
  * today, if it was moved), into `out`; 0, or -1 when that cannot be told */
 static int pinned_name(const Host *h, const char *base, char *out, size_t size) {
@@ -1071,7 +1087,9 @@ int pc_cardhost_commit(char *err, size_t err_size) {
         if (!h->planned || h->used || h->scratch || h->exists) {
             continue;
         }
-        mcd_make_fresh(h->img);
+        if (!h->seeded) {
+            mcd_make_fresh(h->img);
+        }
         if (h->pinned ? create_new(h, msg, sizeof(msg)) != 0 : write_image(h, msg, sizeof(msg)) != 0) {
             set_err(err, err_size, "cannot create the card file: %s; %s", msg, scratch_hint(s));
             goto fail;

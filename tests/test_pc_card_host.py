@@ -292,6 +292,25 @@ def test_save_card_makes_a_new_card_in_the_cards_directory_only(home, generated)
 
 
 @needs_game
+def test_save_card_from_seeds_the_new_card_and_never_writes_the_seed(home, generated):
+    """m7-pcplay20: --save-card-from CARD starts the new card as a copy of CARD (a route that Continues from CARD saves on); CARD is only read"""
+    before = outside_state()
+    p = run(home, "--save-card-from", str(home / "seed.mcd"), *SAVE)                # no --save-card
+    assert p.returncode == 2 and "--save-card-from needs --save-card" in p.stderr, p.stderr
+    (home / "short.mcd").write_bytes(b"not a card")
+    p = run(home, "--save-card", TEST_NAME, "--save-card-from", str(home / "short.mcd"), *SAVE)
+    assert p.returncode == 2 and "--save-card-from" in p.stderr, p.stderr
+    p = run(home, "--save-card", TEST_NAME, "--save-card-from", str(home / "missing.mcd"), *SAVE)
+    assert p.returncode == 2 and "--save-card-from" in p.stderr, p.stderr
+    assert outside_state() == before                                             # refused before anything was made
+    seed = bytes((i * 7 + 3) & 0xFF for i in range(131072))                      # any 128 KiB image: the copy is byte for byte
+    (home / "seed.mcd").write_bytes(seed)
+    p = run(home, "--save-card", TEST_NAME, "--save-card-from", str(home / "seed.mcd"), *SAVE)   # --frames 1: the copy is the whole effect
+    assert p.returncode == 0, p.stderr
+    assert (CARDS / TEST_NAME).read_bytes() == seed and (home / "seed.mcd").read_bytes() == seed
+
+
+@needs_game
 def test_save_options_several_saves_are_checked_before_anything_is_made(home, generated):
     """T9i: --save-at up to five times, distinct INDEXes, increasing pass moments; --save-stage once or once per --save-at"""
     before = outside_state()
@@ -413,6 +432,36 @@ def test_two_saves_in_one_run_make_one_card_with_two_files(home, generated):
     assert log.count("pc_game: saved ") == 2 and "DASH00" in log and "DASH01" in log and "result 0" in log, log[-1500:]
     out = subprocess.run([sys.executable, str(ROOT / "tools" / "pc" / "mcd_inspect.py"), "inspect", str(CARDS / TEST_NAME)], capture_output=True, text=True).stdout
     assert "BASLUS-00603-DASH00" in out and "BASLUS-00603-DASH01" in out and "2 used, 13 free" in out, out
+
+
+@needs_game
+def test_a_save_while_a_cd_read_streams_keeps_its_image(home, generated):
+    """m7-pcplay21: Card_file_write waits a VSync (func_80064A7C), and while a CD read is streaming (here the stage load of a Continue, cd:10+5,
+    a save no player can make) the sector ring the image is built in is refilled before the write. --save-at writes from its own copy: the saved
+    file keeps its "SC" header and every checksum (before the fix this save had sector data at the header and 22 bad checksum bytes)"""
+    sys.path.insert(0, str(ROOT / "tools" / "pc"))
+    import savesum_check
+
+    seed = TEST_NAME.replace(".mcd", "-seed.mcd")
+    try:
+        for n in (seed, seed + ".lock"):
+            (CARDS / n).unlink(missing_ok=True)
+        p = run_wrapper("--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS", "--frames", "10000", "--save-at", "pass:8000", "0",
+                        "--save-card", seed, "--save-stage", "10")
+        assert p.returncode == 0, (p.stdout, p.stderr)
+        cont = []                                                    # the Continue presses (the load screen, file 0)
+        for moment, button in (("cd:9+400", "START"), ("cd:9+700", "DOWN"), ("cd:9+800", "CROSS"), ("cd:9+1100", "CROSS"), ("cd:9+1300", "CROSS"),
+                               ("cd:9+1500", "CROSS")):
+            cont += ["--press", moment, button]
+        p = run_wrapper(*cont, "--frames", "7000", "--save-at", "cd:10+5", "1", "--save-card", TEST_NAME, "--save-card-from", str(CARDS / seed))
+        assert p.returncode == 0, (p.stdout, p.stderr)
+        assert "saved BASLUS-00603-DASH01 on card 1 at pass=" in (ROOT / "build" / "pc" / "pc_game.log").read_text()
+        data = (CARDS / TEST_NAME).read_bytes()
+        assert data[0x4000:0x4004] == bytes((0x53, 0x43, 0x11, 0x01))  # file 1's header, block 2
+        assert [(name, bad) for name, bad in savesum_check.check_card(data)] == [("BASLUS-00603-DASH00", []), ("BASLUS-00603-DASH01", [])]
+    finally:
+        for n in (seed, seed + ".lock"):
+            (CARDS / n).unlink(missing_ok=True)
 
 
 def run_wrapper(*args):

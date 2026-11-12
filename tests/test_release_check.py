@@ -34,11 +34,11 @@ def test_real_yaml_and_all_lane6_routes_agree():
     assert all(w.startswith('route config/pc_play_') for w in warnings)
     represented = {e['milestone'] for e in doc['milestones']}
     # the story-chain rows of the lane6 routes (m7-pcplay12; row 31 and row 33's card routes joined at P21's re-record, m7-pcplay14;
-    # row 34, City Hall's raid, m7-pcplay16)
-    story = {20, 21, 24, 25, 26, 29, 30, 31, 32, 33, 34}
+    # row 34, City Hall's raid, m7-pcplay16; row 35, the support car and Yass, m7-pcplay18; row 36, the road to stage 10's boss, m7-pcplay19)
+    story = {20, 21, 24, 25, 26, 29, 30, 31, 32, 33, 34, 35, 36}
     assert {n for n in represented if type(n) is int} == set(range(1, 17)) | {19} | story
     routes = [e for e in doc['milestones'] if e['id'].startswith('route-')]
-    assert len(routes) == 16 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
+    assert len(routes) == 20 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
     # every route entry checks its own end pass, not only a shared prefix (m7-pcplay12 review fix)
     assert all(any(c['pass'] == e['frames'] for c in e['checks']) for e in routes)
     # Every lane6 press file has a milestone (P21's re-record, m7-pcplay14). Other lanes' files are excluded
@@ -65,6 +65,14 @@ def test_real_yaml_and_all_lane6_routes_agree():
             if e.get('card', {}).get('equipment') and e['id'].startswith(('card-', 'route-'))] == ['card-attack-boss']
     # City Hall's raid (m7-pcplay16) continues from that same forged card, with no card of its own
     assert by_id['route-cityhall_raid']['start'] == 'card-attack-boss'
+    assert by_id['route-car_heal_yass']['start'] == 'card-attack-boss'   # m7-pcplay18: the same card, the raid's presses first
+    assert by_id['route-road_stage10']['start'] == 'card-attack-boss'   # m7-pcplay19: the same card, the car/Yass presses first
+    # m7-pcplay21: the woods boss legs' card, the road route Continued from that card and saved into a copy of it before the route's end
+    road = by_id['card-road-stage10']
+    assert road['start'] == 'card-attack-boss' and road['card']['generate'] and road['press_file'] == 'config/pc_play_road_stage10.press'
+    assert road['card']['at'] < by_id['route-road_stage10']['frames'] and not set(road['card']) - {'generate', 'at', 'files', 'chain'} and road['card']['chain'] == 'copy'
+    assert by_id['route-woods_boss_gauge']['start'] == 'card-road-stage10'   # m7-pcplay21: the woods boss's first leg starts from that card
+    assert by_id['route-woods_boss_mines']['start'] == 'card-road-stage10'   # m7-pcplay22: the mine leg, the same card
     assert {n for n in represented if isinstance(n, str)} == {
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
@@ -439,6 +447,40 @@ def test_command_is_null_sink_timing_opt_in_and_scratch_card(isolated):
     assert cmd[cmd.index('--cd-timing') + 1] == 'off'
 
 
+def test_generated_card_from_an_earlier_card_seeds_the_save(isolated):
+    """m7-pcplay21: a generator entry with a start card and `chain: copy` Continues from it and saves into a copy
+    (--save-card-from), never --card1 or --card2"""
+    root, work, e = isolated
+    a = args(root / 'pc_game')
+    e['card'] = {'generate': True, 'at': 5, 'files': 1, 'chain': 'copy'}
+    cards = {'earlier': root / 'own.mcd', e['id']: root / 'new.mcd'}
+    cmd = rc.command(e, a, work, cards)
+    assert '--save-card-from' not in cmd and '--no-card1' not in cmd and '--card1' not in cmd
+    e['start'] = 'earlier'
+    cmd = rc.command(e, a, work, cards)
+    assert cmd[cmd.index('--save-card') + 1] == 'new.mcd' and cmd[cmd.index('--save-card-from') + 1] == str(root / 'own.mcd')
+    assert '--card1' not in cmd and '--card1-scratch' not in cmd and '--no-card1' not in cmd
+    assert '--card2' not in cmd and '--no-card2' in cmd
+    # without `chain` the same entry is m7-segroute32's kind: the earlier card as card 2, a fresh card 1
+    del e['card']['chain']
+    cmd = rc.command(e, a, work, cards)
+    assert '--save-card-from' not in cmd and cmd[cmd.index('--card2') + 1] == str(root / 'own.mcd')
+
+
+@pytest.mark.parametrize('card, start', [({'chain': 'copy'}, 'earlier'), ({'generate': True, 'at': 19, 'chain': 'copy'}, None),
+                                         ({'generate': True, 'at': 19, 'chain': 'card2'}, 'earlier')])
+def test_chain_needs_a_generated_card_from_a_start_card(tmp_path, card, start):
+    """`chain` is only `copy`, only on a generated card that has a start card"""
+    first = dict(entry(), card=dict(generate=True, at=19, files=1))
+    first['checks'][0]['pass'] = 10
+    second = dict(entry(), id='second', card=dict(files=1, **card))
+    second['checks'] = [dict(first['checks'][0])]
+    if start:
+        second['start'] = 'first'
+    with pytest.raises(ValueError, match='chain: copy requires'):
+        rc.load(manifest(tmp_path, [first, second]), tmp_path)
+
+
 @pytest.mark.parametrize('mode', [None, True, 0, 'auto', [], {}])
 def test_entry_timing_rejects_unknown_modes(tmp_path, mode):
     e = entry()
@@ -534,6 +576,18 @@ def test_farm_cleanup_on_failure_and_success(tmp_path, monkeypatch, failed_uploa
     assert rf.run(args(tmp_path / 'build/pc/pc_game'), copy.deepcopy(doc)) == expected
     assert Build.cleaned
 
+
+
+def test_farm_config_keeps_integer_player_bytes(tmp_path):
+    # m7-pcplay19: the farm copy was JSON, so player_bytes' integer keys came back as strings and the farm side's load failed
+    doc, _ = rc.load()
+    with_bytes = [e for e in doc['milestones'] if 'player_bytes' in (e.get('card') or {})]
+    assert with_bytes, 'the manifest has a generated card with player_bytes'
+    config = tmp_path / 'release-config.yaml'
+    config.write_text(rf.farm_config_text(doc))
+    again, _ = rc.load(config)
+    assert [e['id'] for e in again['milestones']] == [e['id'] for e in doc['milestones']]
+    assert not any(k.startswith('_') for e in yaml.safe_load(config.read_text())['milestones'] for k in e)
 
 def test_existing_jev_probe_reads_release_facts(tmp_path):
     program = ROOT / 'build/pc/pc_game'

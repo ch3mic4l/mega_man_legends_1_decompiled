@@ -1138,6 +1138,202 @@ milestones:
       - -65
     evidence: 'the route''s end in the Mayor''s office after scene 0x13''s finish at 37833 (0x2C set, 0x7E0 cleared, pending chapter 1; gdb); m7-pcplay16 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
     pass: 38500
+- id: route-car_heal_yass
+  milestone: 35
+  start: card-attack-boss
+  frames: 58800
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 35 and P22; the support car''s Energy Charge after City Hall''s raid, then Yass at chapter 1 to the road (config/pc_play_car_heal_yass.press header, m7-pcplay18)'
+  press_file: config/pc_play_car_heal_yass.press
+  checks:
+  - facts:
+      stage: 6
+      win: 25
+      area: 0
+      hp: 96
+      x:
+      - 528
+      - 560
+      y:
+      - -785
+      - -753
+      z:
+      - 1392
+      - 1424
+    evidence: 'inside the support car after Data''s Energy Charge (hp 11 -> 96); m7-pcplay18 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 47500
+  - facts:
+      stage: 6
+      win: 25
+      area: 0
+      hp: 96
+      msg: 0
+      x:
+      - 528
+      - 560
+      y:
+      - -785
+      - -753
+      z:
+      - 1392
+      - 1424
+    evidence: 'out of the car (Leave), City Hall area 0, hp 96; m7-pcplay18 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 54000
+  - facts:
+      stage: 16
+      win: 35
+      area: 0
+      hp: 76
+      x:
+      - 1026
+      - 1058
+      y:
+      - -529
+      - -497
+      z:
+      - -600
+      - -568
+    evidence: 'Yass (stage 16) at chapter 1, on lane3''s west path; m7-pcplay18 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 57600
+  - facts:
+      stage: 17
+      win: 36
+      area: 0
+      hp: 59
+      msg: 0
+      x:
+      - 557
+      - 589
+      y:
+      - -529
+      - -497
+      z:
+      - 9734
+      - 9766
+    evidence: 'the road (stage 17) after Yass door 1 (58434), hp 59; m7-pcplay18 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 58800
+- id: route-road_stage10
+  milestone: 36
+  start: card-attack-boss
+  frames: 62300
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; the road at chapter 1 to stage 10, its west side and the scene that starts its boss (config/pc_play_road_stage10.press header, m7-pcplay19)'
+  press_file: config/pc_play_road_stage10.press
+  checks:
+  - facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 49
+      msg: 0
+      x:
+      - -2324
+      - -2292
+      y:
+      - -1553
+      - -1521
+      z:
+      - 9269
+      - 9301
+    evidence: 'stage 10 (st0a) west of x -0x900 (func_80114268 state 1), on the north path, hp 49; m7-pcplay19 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 60492
+  - facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 49
+      msg: 1
+      x:
+      - -3344
+      - -3312
+      y:
+      - -17
+      - 15
+      z:
+      - 6640
+      - 6672
+    evidence: 'the scene after the west crossing: a message, the player moved to (-3328, -1, 6656); m7-pcplay19 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 61952
+  - facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 49
+      msg: 0
+      x:
+      - -3344
+      - -3312
+      y:
+      - -17
+      - 15
+      z:
+      - 6640
+      - 6672
+    evidence: 'the message closed, the boss (HUD life 1536) at (-5376, 6656); m7-pcplay19 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 62300
+- id: card-road-stage10
+  milestone: 36
+  start: card-attack-boss
+  frames: 60470
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; m7-pcplay21: route-road_stage10''s route Continued from card-attack-boss''s card and saved at pass 60470 (stage 10 just east of the x -0x900 line) into a copy of that card (pc_game --save-card-from): the start card of the woods boss legs'
+  press_file: config/pc_play_road_stage10.press
+  press_count: 4425
+  card:
+    generate: true
+    at: 60470
+    files: 1
+    chain: copy
+- id: route-woods_boss_gauge
+  milestone: 36
+  start: card-road-stage10
+  frames: 13400
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; the woods boss''s part gauge broken with the buster from card-road-stage10''s card (config/pc_play_woods_boss_gauge.press header, m7-pcplay21)'
+  press_file: config/pc_play_woods_boss_gauge.press
+  checks:
+  - facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 5
+      msg: 16
+      x:
+      - -6737
+      - -6705
+      y:
+      - -17
+      - 15
+      z:
+      - 6018
+      - 6050
+    evidence: 'the part gauge broken (0, about pass 13370), Tron''s line in message slot 4, hp 5, the boss''s life 1536; m7-pcplay21 walker run on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 13400
+- id: route-woods_boss_mines
+  milestone: 36
+  start: card-road-stage10
+  frames: 7700
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; the woods boss''s part gauge broken with mines from card-road-stage10''s card, hp 88 (config/pc_play_woods_boss_mines.press header, m7-pcplay22)'
+  press_file: config/pc_play_woods_boss_mines.press
+  checks:
+  - facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 88
+      msg: 16
+      x:
+      - -5813
+      - -5781
+      y:
+      - -17
+      - 15
+      z:
+      - 6963
+      - 6995
+    evidence: 'the part gauge broken (0, pass 7624), Tron''s line in message slot 4, hp 88, the boss''s life 1536; m7-pcplay22 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 7700
 - id: long-play
   milestone: 12
   start: new_game

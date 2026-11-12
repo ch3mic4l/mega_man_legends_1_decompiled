@@ -11,10 +11,19 @@ import shlex
 import tempfile
 import time
 
+import yaml
+
 import functest_farm as ff
 import game_run as gr
 import pc_farm_build as pb
 import walk_farm
+
+
+def farm_config_text(doc):
+    """The validated manifest for the farm job, private parser data (`_` keys) removed. YAML, not JSON: a generated card's
+    `player_bytes` has integer keys, which JSON would turn into strings that the farm side's `load` rejects (m7-pcplay19)."""
+    return yaml.safe_dump({**doc, 'milestones': [{k: v for k, v in e.items() if not k.startswith('_')} for e in doc['milestones']]},
+                          sort_keys=False)
 
 
 def script(args, disc_option, exe=False):
@@ -85,7 +94,7 @@ def run(a, doc):
             pack.unlink()
             # Use the validated manifest, with private parser data removed.
             config = work / 'release-config.yaml'
-            config.write_text(json.dumps({**doc, 'milestones': [{k: v for k, v in e.items() if not k.startswith('_')} for e in doc['milestones']]}))
+            config.write_text(farm_config_text(doc))
             upload(b, config.name, config)
             if disc_option == '--chd':
                 upload(b, 'MML.chd', source)

@@ -176,6 +176,23 @@ def test_equipment_uptown_has_no_special_weapon():
     assert sc.sums.check_card(c)[0][1] == []
 
 
+def test_equipment_earned2300_two_parts_life_and_first_cut():
+    base = bytearray(card())
+    im = bytearray(image_of(base))
+    im[0x1CC:0x1D0] = (80).to_bytes(2, "little") * 2
+    base[8192:8192 + sc.sums.IMAGE] = sc.sums.seal(im)
+    c = sc.forge(bytes(base), equipment="earned2300", table=synthetic_table())
+    im = image_of(c)
+    assert list(im[0x208:0x20B]) == [0x502 - 0x4FF, 0x505 - 0x4FF, 0]    # two slots, the third empty
+    for f in (0x502, 0x505, 0x523, 0x53A):
+        assert sc.flag_value(im, f), hex(f)
+    for f in (0x514, 0x526, 0x53B, 0x53C):                                # not bought: no third part, slot or higher cut
+        assert not sc.flag_value(im, f), hex(f)
+    assert int.from_bytes(im[0x1CC:0x1CE], "little") == int.from_bytes(im[0x1CE:0x1D0], "little") == 96
+    assert im[0x1D6] == 1                                                 # cut 1/4
+    assert sc.sums.check_card(c)[0][1] == []
+
+
 def test_equipment_two_slots_and_cap():
     im = bytearray(image_of(card()))
     sc.set_flag(im, 0x510)

@@ -92,6 +92,11 @@ def load(path=ROOT / CONFIG, root=ROOT):
                 raise ValueError(f'{name}: invalid save pass')
             if e['card']['at'] > e['frames'] or any(c['pass'] >= e['card']['at'] for c in e.get('checks', [])):
                 raise ValueError(f'{name}: card generator exits at save; probes must precede it')
+        if 'chain' in e.get('card', {}):
+            # a generated card from another entry's card: `chain: copy` (m7-pcplay21) Continues from a copy of that card in
+            # card 1 and saves on into it; without `chain` (m7-segroute32) that card is loaded as card 2 and the save goes to a fresh card 1
+            if not e['card'].get('generate') or e.get('start', 'new_game') == 'new_game' or e['card']['chain'] != 'copy':
+                raise ValueError(f'{name}: chain: copy requires a generated card with a start card')
         if 'chapter' in e.get('card', {}):
             if not e['card'].get('generate') or type(e['card']['chapter']) is not int or not 0 <= e['card']['chapter'] <= 127:
                 raise ValueError(f'{name}: chapter requires a generated card and a value in 0..127')
@@ -185,10 +190,15 @@ def command(e, a, work, cards, root=ROOT):
         cmd += ['--jev-log', str(work / (e['id'] + '.jev')), '--jev-from', str(passes[0]), '--jev-step', str(step)]
     card = e.get('card', {})
     if card.get('generate'):
-        if e.get('start', 'new_game') != 'new_game':
-            # a chained card: the generator refuses card 1, so the earlier card is loaded (Continue) from card 2
+        chained = e.get('start', 'new_game') != 'new_game'
+        if chained and card.get('chain') != 'copy':
+            # a chained card (m7-segroute32): the generator refuses card 1, so the earlier card is loaded (Continue) from card 2
             cmd[cmd.index('--no-card2'):cmd.index('--no-card2') + 1] = ['--card2', str(cards[e['start']]), '--card2-scratch']
         cmd += ['--save-at', f"pass:{card['at']}", '0', '--save-card', cards[e['id']].name]
+        if chained and card.get('chain') == 'copy':
+            # `chain: copy` (m7-pcplay21): the route Continues from a copy of the earlier card in card 1 and saves on into it
+            # (pc_game --save-card-from), so the new card keeps the earlier card's other files
+            cmd += ['--save-card-from', str(cards[e['start']])]
         for key in ('stage', 'entry', 'pos', 'car'):
             if key in card:
                 cmd += [f'--save-{key}', str(card[key])]
