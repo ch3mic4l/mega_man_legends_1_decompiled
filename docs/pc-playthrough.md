@@ -2190,6 +2190,33 @@ and its `docs/pc-playthrough.md`, "1 -> 2"; they do not supply `21` or close
 this join. Decoder scripts, probes and passive reads stay ignored under
 `build/pc/segroute24/`; only semantic facts are recorded here.
 
+### Flutter join after release integration (m7-segroute26-r1)
+
+Master's release routes and tools are merged with the six existing lane3
+registrations: takeoff, air-battle victory and bounded Cardon finish, each with
+its generated card. The combined manifest contains 164 unique entries. The
+master Lake wave recipe supersedes the older failing recipe described above;
+this integration does not claim that the earlier recording passed.
+
+Two further input attempts start from the unchanged takeoff recording and
+`build/pc/segroute19/lake-car-prior.mcd`, retaining its disclosed survey forges.
+No further flag, chapter, equipment or RAM change is made. A closer approach
+to `(-60,250)` followed by yaw 2048 / CIRCLE ends at pass 46822, stage 27 /
+area 6, `(-64,-1,253)`, yaw 2048, HP 84, random calls 57683. It observes no
+choice question and makes no transfer. A side approach via `(160,180)` toward
+`(160,380)` fails to reach the second waypoint; at pass 45000 it remains in
+27/6 at `(169,-1,137)`, yaw 2048, HP 84, random calls 57655. Its intended
+north-side interaction is not executed. Both runs end normally with
+errors=midpass=0 and game/actor modes 3/0.
+
+These are failed walking/interaction attempts, not proof that the dialogue
+writers are unreachable. No new press file or milestone is registered, and
+no new Redux comparison is warranted. The existing takeoff first difference
+at pass 11146 stays with m7-cardframe3. P-S19.2 (604/649 and the flag-21 join),
+the continuous chapter 6-to-8 path and natural Cardon remain open. No PC stop
+or incorrect behaviour was isolated and no runtime or timing change is made.
+Private inputs and logs remain ignored under `build/pc/segroute26/`.
+
 ### Clozer Woods start, stage 10 / chapter 6 (m7-segroute2-r1)
 
 | Segment | Start | Verified end | Redux | Blockers |
