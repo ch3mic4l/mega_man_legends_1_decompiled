@@ -1138,6 +1138,80 @@ milestones:
       - -65
     evidence: 'the route''s end in the Mayor''s office after scene 0x13''s finish at 37833 (0x2C set, 0x7E0 cleared, pending chapter 1; gdb); m7-pcplay16 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
     pass: 38500
+- id: route-car_heal_yass
+  milestone: 35
+  start: card-attack-boss
+  frames: 58800
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 35 and P22; the support car''s Energy Charge after City Hall''s raid, then Yass at chapter 1 to the road (config/pc_play_car_heal_yass.press header, m7-pcplay18)'
+  press_file: config/pc_play_car_heal_yass.press
+  checks:
+  - facts:
+      stage: 6
+      win: 25
+      area: 0
+      hp: 96
+      x:
+      - 528
+      - 560
+      y:
+      - -785
+      - -753
+      z:
+      - 1392
+      - 1424
+    evidence: 'inside the support car after Data''s Energy Charge (hp 11 -> 96); m7-pcplay18 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 47500
+  - facts:
+      stage: 6
+      win: 25
+      area: 0
+      hp: 96
+      msg: 0
+      x:
+      - 528
+      - 560
+      y:
+      - -785
+      - -753
+      z:
+      - 1392
+      - 1424
+    evidence: 'out of the car (Leave), City Hall area 0, hp 96; m7-pcplay18 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 54000
+  - facts:
+      stage: 16
+      win: 35
+      area: 0
+      hp: 76
+      x:
+      - 1026
+      - 1058
+      y:
+      - -529
+      - -497
+      z:
+      - -600
+      - -568
+    evidence: 'Yass (stage 16) at chapter 1, on lane3''s west path; m7-pcplay18 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 57600
+  - facts:
+      stage: 17
+      win: 36
+      area: 0
+      hp: 59
+      msg: 0
+      x:
+      - 557
+      - 589
+      y:
+      - -529
+      - -497
+      z:
+      - 9734
+      - 9766
+    evidence: 'the road (stage 17) after Yass door 1 (58434), hp 59; m7-pcplay18 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 58800
 - id: long-play
   milestone: 12
   start: new_game
