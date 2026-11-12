@@ -1,5 +1,8 @@
 # m7-segroute17-r1: chapter-6 forest return attempt; launch NOT reached.
-# re-recorded after 5785c71dd; chapter-only survey card, no extra flags supplied.
+# recorded after 5785c71dd (new, m7-segroute17-r1); chapter-only survey card.
+# Method: doorroute.Walker waypoints to the NPC, followed by a facing/CIRCLE
+# policy; live PC action-log passes converted to CD-relative presses.
+# No extra flags supplied.
 # Start: build/pc/segroute17/clozer.mcd; fresh chapter-6 Clozer card, recipe in
 # docs/pc-playthrough.md, Story order / post-freeze Clozer audit.
 # PC reaches the chapter-6 kind-0x49 actor near (-2071,-1,670) and presses

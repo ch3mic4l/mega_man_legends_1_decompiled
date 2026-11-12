@@ -843,7 +843,8 @@ with `--card1` = sub9west saved at pass 96794, stage12door 7,336) and added `con
 The chapter is a story selector, not a stage number. `func_8001D974`
 (`src/main/game_80017618.c:3472`) increments **pending** chapter `D_800C1B63`
 (`Game_work+0x53`). The current chapter `D_800C1B62` (`+0x52`) is copied from it by
-`func_80015734` when a stage is installed; Continue restores the pair. A milestone
+`func_80015734` when a stage is installed. `func_80065AA8` restores both bytes
+on load/Continue, and `func_80013420` zeroes both for New Game. A milestone
 must observe both bytes around a transition rather than demand that the current
 byte change on the same frame as the call. The table below is a code trace of all
 11 game callers (13 call sites), not an input-completed playthrough. Scene and flag
@@ -884,7 +885,12 @@ path checks the reward before offering the takeoff destination: entry 5 requires
 requires `1D1` clear and writes message variable `1D=2`. Without `529`, `B4`
 uses its other dialogue path (also testing `1D0` and `11`). This was decoded from
 the owned disc's `SUPPORT.BIN` / `STFF_FD.MSG`, not from Redux internals; only the
-branch/variable facts are recorded here, no game message bytes or text.
+branch/variable facts are recorded here, no game message bytes or text. The
+procedure was `mmlarc.walk_archive` to select the MSG member, its little-endian
+u16 entry-offset table to bound each entry, then inspection of `9C` (flag branch),
+`AC` (variable write) and `BF` (entry jump) against the corresponding Moji command
+handlers in `src/main/game_800485E4.c` (scratch decoder:
+`build/pc/segroute17/route-roll.py`).
 `D_8008D0D4[1D]` points to SUPPORT result byte `D_801DC2A8`.
 `func_801D8448` returns that byte through `D_801DC210`; `Support_screen_state`
 (`src/main/game_800155A4.c:549`) passes destination 2 to `func_80016434`, which
