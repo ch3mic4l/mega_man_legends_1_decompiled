@@ -1171,7 +1171,7 @@ void func_801197D0(StgRec *rec) {
                     if (linked != NULL) {
                         linked->f09 = 1;
                         back = PS1_P(StgRec, *(u32 *)((u8 *)slot + 0x328)); /* PS1-layout */
-                        *(u32 *)((u8 *)slot + 0x328) = 0; /* PS1-layout */
+                        STG_SET_HALF_PAIR(slot->f328, slot->f32A, 0, 0);
                         link = (u8 *)back + 0x328; /* PS1-layout */
                         *(u32 *)link = 0;
                     }
@@ -1191,7 +1191,7 @@ void func_801197D0(StgRec *rec) {
                      * crashed there when City Hall's first raid robot went down (m7-pcplay16) */
                     peer = PS1_P_LOW(StgRec, *(u32 *)link);
                     *(u32 *)link = 0;
-                    *(u32 *)((u8 *)peer + 0x328) = 0; /* PS1-layout */
+                    STG_SET_HALF_PAIR(peer->f328, peer->f32A, 0, 0);
                     j = i;
                     if (slot->f02 == 0x20) {
                         D_8012BAA4 += 1;

@@ -593,7 +593,9 @@ from a card on both backends ("Continue after GAME OVER" below).
    0x527 and 0x52A, and 30 zenny (`D_800C1B2C`, gdb at 28300 on this route's card, which keeps card-attack's zenny). `uptown`
    adds parts 0x502, 0x505 and 0x514 (three slots, flag 0x526), the life item 0x523 (96) and the damage cut (0x53A-0x53C).
    Measured on the boss with the same KITE leg: parts 0x502/0x505/0x514 alone (no life item, no cut) leave it at 2566 and the
-   player dies; 0x502/0x505 in two slots, 1306, dead. So no smaller forge from those three groups wins, and with 30 zenny no shop
+   player dies; 0x502/0x505 in two slots, 1306, dead. Both trials drop the life item and the cut together, so they show only
+   that these two forges lose on this KITE route; the smallest sufficient forge is undetermined (parts with life alone, or with
+   the cut alone, are untested), and the declared `uptown` preset is the one measured to win. With 30 zenny no shop
    buys any of it. Next: find where the game gives these parts and the life item before uptown (ruin chests, the junk shop's
    stock, rewards) and route the earning legs, or route enough zenny first; until then the forge stays as row 33 states it.
 
