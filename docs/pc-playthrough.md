@@ -496,7 +496,7 @@ from a card on both backends ("Continue after GAME OVER" below).
    and in state 5 clears the lock flags (`func_8001E4C4` over `D_80130A34`, gdb at 13740), then 0xFF. The New Game loadout loses: its
    buster does 24 a shot and the boss hits for 20, so from the item route (hp 24) the best run left it at 3832, and from a full-life
    card with the item flags (`p15item.mcd`) at 3472 (four KITE variants); with loadout `uptown` (90 a shot, hp 96) the eighth variant
-   won. The card: `card-attack-boss` (release-check generator: card-attack's save at 90028, `story_card.forge` sets 0x386 0x38E
+   won (m7-pcplay29: the unforged route `route-attack_unforged` wins with the earned Splash Mine and the wrecks' life cubes, section "The uptown attack from the unforged card"). The card: `card-attack-boss` (release-check generator: card-attack's save at 90028, `story_card.forge` sets 0x386 0x38E
    0x52D 0x605 0x607 0x608 0x609 0x60B 0x60D 0x610 0x611, the flags of the live route's boss start except 9, 0x620, 0x621 (with 9 set
    scene 6 never runs and no boss spawns), and `--equipment uptown`); the route `config/pc_play_attack_boss.press` (row 33). Chapter
    stays 0. After it: area 1's door 3 (1024, 9408) leads into City Hall, stage 6 area 2 (13990), whose chapter-0 handler
@@ -693,6 +693,98 @@ dead. (Replaying `config/pc_play_attack_boss.press`'s fixed presses instead: dea
 three KITE legs; its best (1306) equals pcplay17's two-part trial without the life item and the cut, so the extra 16 life and the
 1/4 cut did not change how far the boss goes. The release forge stays `uptown` (with 0x514, third slot, cut 3/4) until a stronger
 earned candidate (0x514 needs Roll's development, `SUPPORT.BIN`, P22's table) or another tactic is measured.
+
+### The uptown attack from the unforged card (P18, P22, m7-pcplay29)
+
+**The forged flags are the live route's.** `card-attack-boss`'s eleven flags (0x386 0x38E 0x52D 0x605 0x607 0x608 0x609 0x60B 0x60D
+0x610 0x611) are the ones `route-attack_item` had set by 31790 (pcplay15 copied them from its state there). Writer census on the
+unforged route (m7-pcplay30, pcplay29 review fix): `pc_game` under gdb on `card-attack` with `config/pc_play_attack_unforged.press`, a
+breakpoint on `func_8001DA8C` (the only flag setter in the paths seen) for these eleven numbers, the pass and the callers printed, and the
+flag bytes (Sce_flag + 0x70, 0x71, 0xA5, 0xC0..0xC2) read at 5300, 9000 and 31790 plus a watch on byte 0x70 from boot (logs
+`build/pc/p30/flags.log`, `f386.log`, `f386b.log`, not committed). On the card (pass 5300, after the load at 4938 by `func_8001D8C0`)
+none of the eleven is set: byte 0x70 = 0xF8, 0x71 = 0xBC, 0xA5 = 0x20, 0xC0..0xC2 = 0. Every one is set by this route's own inputs:
+
+| Flag | Writer (function, line: condition) | First set (pass) | Input leg |
+| --- | --- | --- | --- |
+| 0x60B | st05 `func_80104E08` text.c:2723 (step 2: mask 0x08000000 of D_80098A58 clear); again `func_80104774` :2501, :2549, :2567 (steps 5, 7/9/11, 13) | 5372 | the attack's opening scene, its texts advanced by the robots file's presses (handlers run through `func_80103A58`'s state table) |
+| 0x60D | st05 `func_80104BD0` text.c:2627 (step 1); `func_80104774` :2502, :2572 (steps 5, 13) | 5550 | same |
+| 0x607 | st05 `func_80103B10` text.c:2030 (state 3: the callback record answers 9); again `func_801044F4` :2414 (step 5) | 7839 | same |
+| 0x608 | st05 `func_80104000` text.c:2235 (step 5: mask 0x08000000 clear); `func_801044F4` :2415 | 8091 | same |
+| 0x609 | st05 `func_80104250` text.c:2330 (step 6: mask 0x08000000 clear); `func_801044F4` :2416 | 8279 | same |
+| 0x38E | main `func_8001D990` game_80017618.c:3498 (Scene_work's transition of mode 0x0E has ended: flag 0x380 + mode) | 8733 (again 31089) | scene 14's end, the robots file's presses to 8730 |
+| 0x605, 0x610 | st05 `func_80116380` text_80113E6C.c:1600, :1603 (an object's hit counter +0x35C used up, the companion's +0xE bit 7 clear; 0x610 only if not yet set), called from `func_801144D4` | 9528 | the robots file's CROSS at 9528 |
+| 0x611 | st05 `func_80123094` text_8011A194.c:5304 (the item's state 0, its touch) | 31018 | the walk onto the item at (48, 4096) |
+| 0x52D | st05 `func_801038C4` text.c:1933 (state 3, after `func_80042314(Player_work)`; with 0x620), reached through `func_80103A58` | 31089 | the item scene's end |
+| 0x386 | main `func_8001D990` game_80017618.c:3498 (Scene_work's mode 6 transition has ended) | **35076** | scene 6 (the item's scene) ends during the boss fight |
+
+So the census is complete for this route: ten of the eleven are set before the boss (31772); 0x386 is not (byte 0x70 still 0xF8 at
+31790): scene 6 ends at 35076, after the boss has started, where `route-attack_item` had ended it before 31790. The boss leg below needs
+none of them forged. The new route also sets 0x620, 0x621, 0x660 and 0x59 itself (gdb).
+
+**The loadout: none.** The card-attack card already owns the **Splash Mine** (slot 11, 24 energy; earned on the route, pcplay20). The
+uptown boss (st05 0x800C3580, life 4096) takes damage per hit row (`func_8011DA0C`, nine rows, mask 0x18000000), and a mine blast lands
+on several rows at once: 12..384 per 6-pass sample against the buster's 24 a shot. Energy fills only at New Game (`func_80037534`) or from the save,
+so all 24 are kept for the boss. On a flags-only test card (card-attack + the eleven flags, full life 80, no equipment forge;
+`build/pc/p29/nf.mcd`, not committed) a KITE leg holding R2 + TRIANGLE ({"near": 300, "far": 925, "turn": 500}) won: boss 0 at
+12056, 0x660 and 0x59, all 24 energy used, the player at hp 12 (80 lost: hits of 4..32). The boss charges along x 1024 between z 8448 and
+3584 and shoots from range; the mines it runs over do the damage, and a `far` near 900 keeps the player on its line. Of 47 variants
+(near 150..1600, far 600..2000, turn 200..1000) one won, one left it at 4 and the rest died with it at 136..4096.
+
+**Life at the boss.** The live route reached the boss with hp 24 (robots 80 -> 24) and the best mine leg from there left it at 1380. The
+robots' wrecks drop life cubes: robot 1856's +16 (11300, the old route), **robot 0's two cubes** (+24 at (1852, 3680), the rest at
+(1515, 4224): 49 -> 80) after 30 idle steps (an earlier walk-in took a 20 hit from the wreck at once), and **robot 1's one cube** (+16 near
+(-351, 4047) when it goes down at (48, 4096)). The item (kind 13 of `D_8009CF88`) lies where robot 1 goes down, so its spot moves with the
+ambush (gdb: (513, 5450) for home (-1000, 5200), (48, 4096) for home (1100, 5000)). Robot 1 from home (1100, 5000): hp 80 -> 45, then its
+cube: **hp 61 at the boss**. From hp 45 (16 + 16 legs) the best left it at 12 after the player's death; from hp 61, 32 legs: one win, {"near": 600, "far": 960, "turn": 250}
+(the same run at far 1010).
+
+**The route.** `config/pc_play_attack_unforged.press` (release-check `route-attack_unforged`, from `card-attack`, no forge): the robots
+legs to 22257, the cubes, robot 1, its cube and the item (scene 6, boss at 31772, hp 61), then the mine leg: boss life 0 at 35912,
+0x660 and 0x59 at 35920, scene 7, the lock flags cleared and the attack controller at 0xFF by 38150 (gdb); end 38200 at (-512, -1, 6400),
+hp 11 (pcplay15's forged route: hp 31 at the same place). 1,673 presses; replayed to its end, release check PASS.
+
+**Same-card Redux comparison (m7-pcplay30, pcplay29 review fix).** `jev_play.py replay` of this file on the same `card-attack` card,
+every pass, PC (`build/pc/p30/jpc/`, 203 s) and Redux (`build/pc/p30/jrx/`, 1,316 s, `--compare`): **first difference at 9949**
+(z PC 8731 vs Redux 8766; equal to 9948), in the robots file's first robot leg, where P20's earlier comparisons already split (9,950,
+the CPU-time model). 28,253 of 38,200 lines differ. The PC run reaches the file's end (stage 5 area 1, (-512, -1, 6400), hp 11). The
+Redux run does not: after the split the first robot's fight goes otherwise (hp 75 at 9406 as on the PC, then hits to 27 by 10089, 0 at
+14305), GAME OVER at 14447 and the title/attract follow (stage 0 at 38200). The file is a PC recording past 9949, as are the robots
+files it starts from; nothing on the PC side is wrong there (P20). The all-entry release check on pcplay29's tip 21481b253:
+`release-check: PASS (191/191 milestones; 377.040s wall)` (farm job dtm0h7d4).
+
+**Re-chaining: not landed.** `route-cityhall_raid`'s presses after the boss (pass > 12164), shifted by 23,744 passes onto this route
+(23,742 and 23,744 reach City Hall; 23,746..23,756 do not leave stage 5): scene 7 equal from 35928 (orig 12180), City Hall area 2 at
+37800 (orig 13990 + 23,744 = 37734), then the raid's KITE leg (the forged route fights it with the `uptown` buster, 90 a shot, from hp 31)
+loses: hp 11 -> 0 by 41400 in stage 6 area 2 at (1049, 1634); GAME OVER and the title follow. The later legs (`route-car_heal_yass`
+onward) start from cards made from `card-attack-boss` and were not re-chained. **Gap:** the raid with the New Game buster (24 a shot)
+and hp 11, no mine energy left. Next: a raid route for this loadout (its foes' life and the hits taken), or more life before it
+(City Hall area 2 is reached before any heal); then re-chain `card-attack-boss`'s dependants from the unforged route.
+
+**The raid from the unforged route (m7-pcplay30): the gap is damage, not only life.** Measured from the shifted preamble
+(`route-attack_unforged`'s presses below 35908, then `route-cityhall_raid`'s from 12165 to 13990 shifted by 23,744: City Hall area 2
+at 37800, hp 11, max 80). What a player can own by then, from the code and gdb on this route (`build/pc/p30/`, not committed):
+- **Zenny 45** at 38190 (`D_800C1B2C`; card-attack's 20 plus robot 1856's 25 at 11296, the only `Game_zenny_add` call on the route,
+  `func_80046A0C`'s pickup). Prices from the user's `ROCK_NEO.EXE` (`D_8008FD3C`): buster parts 0x502 960, 0x505 340, cut 0x53A 950; the
+  life item at gauge 80 is entry 0x85 - (0xA0 - 80) / 16 = 0x80: **50 zenny** (maximum 96 and a full charge). Nothing is affordable;
+  the shop that stocks the life item at chapter 0 is not located either (selling at a shop pays price >> 2, `game_800485E4.c:6573`).
+- **The support car** is not placed in chapter 0: Game_work +0x78..+0x7A = 0, 0xFF, 0xFF at 38190 (1, 6, 0 after the raid, pcplay18),
+  so no Energy Charge before the raid. The Flutter's door (st03 lock slot 8) is locked by chapter 0's entry 0 too, and entries 12-14
+  do not open it.
+- **Splash Mine energy**: 0 (all 24 spent on the uptown boss; it refills only at New Game or from a save, pcplay29).
+- **Life on the way**: every life write on the route (watch on `D_800B521E`): cubes at 11297, 22472/22500 (robot 0: 49 -> 73 -> 80,
+  the second one capped), 30151 (robot 1: 45 -> 61); the boss fight takes 61 -> 51 -> 47 -> 43 -> 11 (the last hit 32, at 35543).
+- **The raid's foes** (seven pool records, selectors 0x20/0x23, life 576/768) drop life cubes (+8 seen at full life).
+At **hp 11**: 18 KITE variants ({near 400, 700, 1000} x {far 1200, 1600, 2200} x strafe LEFT/RIGHT, `--foe-sel 0x20,0x23`) all
+die before the first record falls (one hit of 11 or more, 41,034..45,954). At **full life 80** (a test card saved at 37600 by
+`pc_game --save-at` and Continued, a forge used only to measure): the seven records fall with the forged route's KITE legs (hp 80 -> 70
+-> 78 with a cube; the last one at 27962 on that card's clock), but the **HUD boss** (life 2496, 24 a shot) wins: 24 KITE variants
+(near 600..1800, far 1500..3500, both strafes) leave it at best at 1704 of 2496 (near 900, far 1500, LEFT), the player dead from hp 78
+within about 1,500..3,000 passes. So more life before the raid is not enough: the New Game buster with no mine energy cannot win
+the raid's boss on these KITE legs. Twelve more (ambush with "rapid" and "fire" 1500/2500 from three homes, closer KITE near 200..500
+with far 600..1200, "rush" 600, "turn" 300/600) do no better: the best leaves it at 1512 (near 900, far 1500, turn 300), about 61 % of
+its life remaining (984 of 2496 removed); it chases the player and hits for 16. Next: damage for the raid, earned before uptown (zenny for 0x505/0x502 and the life item: a
+zenny route, or the chests and shop stock lists still undecoded, P22 item sources), or mine energy left for the raid (an uptown boss
+leg that spends fewer than 24). `card-attack-boss` stays the start of the later legs.
 
 ### The road and stage 10's boss (P22, m7-pcplay19)
 
@@ -3020,6 +3112,68 @@ ROUTE_CARD=build/pc/cards/release-run-EXAMPLE-seg_lake_connected_card.mcd
   --card1 "$ROUTE_CARD" --from-pass 10380 --step 1 --end-pass 10420 \
   --compare "$ROUTE_OUT/pc/probe.log" --timeout 2700 --out "$ROUTE_OUT/redux"
 ```
+
+#### Chapter 4 → 7 from one card: lane1's connected file, then lane3's takeoff (m7-pcplay31)
+
+Lane1 is paused, so lane6 took its chapter-4 → 6 step. **Lane1's route on the current code:** `seg_lake_connected_card` and
+`seg_lake_connected` pass every checkpoint through 78000 (chapter 6/6) on this branch, whose `src/` and `include/` equal master's at
+`2a01ff2a1`. The same-card Redux window 10380..10420 still first differs at pass **10393** (x/z PC 770/581, Redux 738/613; 29 of 41 lines
+differ), the value lane1 recorded. No PC stop or wrong behaviour was found, so no PC fix was needed.
+
+**Which forged items the inputs need.** Lane1's `lake_boat_jump` card was replayed with one item removed at a time, using the
+same input file. That file records one adaptive policy as fixed inputs, so this shows what *these* inputs need, not what a new
+recording could do without:
+
+| Removed from `lake_boat_jump` | Result with lane1's inputs |
+| --- | --- |
+| life item 0x523 (max life 96 → 80) | **not needed**: every checkpoint position, chapter 6/6 at 78000, end HP 34 instead of 50 |
+| parts 0x505/0x512/0x514 and the third slot | game over (stage 0) at pass ≈24200, in the first boat battle |
+| special weapon slot 13 (levels 3/3/3/0, armed) | game over at pass 36859, in the second boat battle (both are won by 40000 with it) |
+| damage cut 0x53A..0x53C | game over at pass ≈67700, at the ruins boss |
+| Jump Springs 0x521 and +0x16B bit 0 | stuck in the ruins (stage 20) from pass 42068: the raised platforms |
+
+The special weapon's file is one more CD read on each stage load. Without it, lane1's CD-anchored presses stall at pass 5078.
+That run therefore used a private copy of the file whose anchors were re-counted against the baseline's state-event log.
+**Forge cut:** only the life item. The new preset `lake_boat_jump_nolife` (`tools/pc/story_card.py`) is `lake_boat_jump` without it.
+**Forges left, and why:** the parts, the special weapon, the damage cut and the Springs are all needed by these inputs, and no
+route earns them by chapter 4 yet. Lane3's segroute39 placed the Spring Set in st0e's area-1 upper chest (flag 0x445), but no
+route has reached that floor. Roll's development (SUPPORT entry 0x33) consumes the Spring Set. The parts, the damage cut and
+the weapon need zenny or development: the earlier lane6 chain has 45 zenny at chapter 0 (P22). Chapter 4 itself is forged too,
+because Cardon 3 → 4 (lane3, P-S19.2/P-S39) is not earned.
+
+**Onward: 6 → 7 on the same run.** Lane1's file ends on the boat deck at stage 11 / area 2, (-512,-257,-625). That is the place
+where lane1's older `pc_play_seg_lake_return.press` ends, and lane3's `pc_play_seg_lake_takeoff.press` (segroute19) extends that
+older file by 169 presses: Wily's boat to the workshop, its side door to the support car at stage 8 / area 0, then Roll's
+destination 2 and the takeoff. `config/pc_play_seg_lake_takeoff_join.press` (171 presses) carries those 169 over to the
+connected run with three changes:
+- the CD anchors move from read 41 to 160 (the same stage-11 load; +119 for the later reads), with the first press at pass 78010;
+- one `L1,37` turn comes first, because lane1 ends at yaw 2044 and lane3's file starts at yaw 0 (this turn gives yaw 4088);
+- one extra `UP,6` goes before the stage-13 side door, because this run walks 26 units short there (x -1686 against -1712).
+
+The start card `seg_lake_takeoff_join_card` is lane1's chapter-4 recipe with `lake_boat_jump_nolife`. It adds lane3's disclosed
+earlier-story gaps from `seg_lake_takeoff_card`: 0x528 (yellow refractor, Cardon's reward), 0x53D and the parked car (8, 0).
+It forges no key, victory, boss or chapter-6 flag. It leaves out 0x1F, which lane3's card also sets: with 0x1F, lane1's inputs
+leave the Lake for stage 13 after the first boat battle (pass ≈28260). The 0x528/0x53D/car forge does not change the connected
+part, whose checkpoint positions are unchanged.
+
+`seg_lake_takeoff_join` replays the connected file unchanged and then this file, and checks:
+
+| Pass | State (PC) |
+| --- | --- |
+| 29000 / 40000 | lane1's positions; chapter 5 then 6/6; HP 80 |
+| 41000 .. 67498 | lane1's ruins positions; keys, gate and boss as in lane1's run; HP 80 → 72 |
+| 78000 | stage 11 / area 2, (-512,-257,-625), HP 34 |
+| 87700 | stage 27 / area 6, window 46, (-64,-1,192), yaw 2048, HP 34, **chapter 7/7**: lane3's takeoff endpoint |
+
+**The card lane3's 6 → 8 should start from:** `seg_lake_takeoff_join_card` with `seg_lake_takeoff_join`. That replaces the
+forged chapter-6 `seg_lake_takeoff_card` (keys, 0x1F and stage 20 / entry 4 forged) with chapter 4 → 7 by inputs. 7 → 8, the
+air battle, is still joined separately (P-S19.2).
+
+**Redux.** One same-card window for the new file, 10380..10420 on `seg_lake_takeoff_join_card`: DIFFERENT, first at pass **10393** (same through 10392; x/z PC 770/581, Redux 738/613; 29 of 41 lines differ), the same as lane1's card. The prefix is lane1's
+file, so the 10393 difference above (P-S1.3, assigned to the timing tasks) applies to it, and the takeoff part is PC-only, like
+`seg_lake_takeoff`.
+
+Cards, probe logs and the private variant files stay under `build/pc/p31/` (ignored).
 
 #### Other lanes' release gates (m7-segroute16-r1)
 

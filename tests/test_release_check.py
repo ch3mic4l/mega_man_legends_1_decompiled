@@ -37,11 +37,12 @@ def test_real_yaml_and_all_lane6_routes_agree():
     # row 34, City Hall's raid, m7-pcplay16; row 35, the support car and Yass, m7-pcplay18; row 36, the road to stage 10's boss, m7-pcplay19;
     # row 36 also holds the woods boss legs, m7-pcplay21..26: route-woods_after_boss is the 21st route;
     # row 37, the way out of the pit to City Hall's license, m7-pcplay27: route-woods_exit_license is the 22nd;
-    # row 38, chapter 2 to the Forest entrance and lane3's Forest leg on that card, m7-pcplay28: a card entry and a replay, no route)
+    # row 38, chapter 2 to the Forest entrance and lane3's Forest leg on that card, m7-pcplay28: a card entry and a replay, no route;
+    # row 33 again, the uptown attack from the unforged attack card, m7-pcplay29: route-attack_unforged is the 23rd)
     story = {20, 21, 24, 25, 26, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38}
     assert {n for n in represented if type(n) is int} == set(range(1, 17)) | {19} | story
     routes = [e for e in doc['milestones'] if e['id'].startswith('route-')]
-    assert len(routes) == 22 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
+    assert len(routes) == 23 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
     # every route entry checks its own end pass, not only a shared prefix (m7-pcplay12 review fix)
     assert all(any(c['pass'] == e['frames'] for c in e['checks']) for e in routes)
     # Every lane6 press file has a milestone (P21's re-record, m7-pcplay14). Other lanes' files are excluded
@@ -80,7 +81,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
-        'seg_lake_takeoff_card', 'seg_lake_takeoff', 'seg_air_battle_card', 'seg_air_battle_win',
+        'seg_lake_takeoff_card', 'seg_lake_takeoff', 'seg_lake_takeoff_join_card', 'seg_lake_takeoff_join', 'seg_air_battle_card', 'seg_air_battle_win',
         'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
@@ -689,3 +690,19 @@ def test_route_skip_and_chained_card_generator(tmp_path, monkeypatch):
     second['press_files'][1]['skip'] = 3
     with pytest.raises(ValueError, match='invalid skip'):
         rc.load(manifest(tmp_path, [first, second]), tmp_path)
+
+
+def test_lake_takeoff_join_chains_lane1_and_lane3_from_one_chapter4_card():
+    # m7-pcplay31: lane1's connected chapter 4 -> 6 file unchanged, then lane3's takeoff inputs (6 -> 7) re-anchored, one card
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    join, card = by_id['seg_lake_takeoff_join'], by_id['seg_lake_takeoff_join_card']
+    assert join['start'] == card['id'] and card['start'] == 'new_game'
+    assert join['press_files'][0] == by_id['seg_lake_connected']['press_file']
+    assert join['_presses'][:len(by_id['seg_lake_connected']['_presses'])] == by_id['seg_lake_connected']['_presses']
+    assert card['card']['equipment'] == 'lake_boat_jump_nolife' and card['card']['chapter'] == 4
+    assert set(card['card']['set_flags']) == {0x1E, 0x528, 0x53D}   # no key, victory, 0x1f or chapter-6 flag
+    end = join['checks'][-1]
+    assert end['pass'] == join['frames'] and end['facts']['chapter'] == 7
+    takeoff = by_id['seg_lake_takeoff']['checks'][-1]['facts']
+    assert all(end['facts'][k] == takeoff[k] for k in ('stage', 'area', 'win', 'x', 'y', 'z', 'yaw'))

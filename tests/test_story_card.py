@@ -233,6 +233,14 @@ def test_lake_boat_jump_adds_only_owned_enabled_springs_to_boat_recipe():
     assert sc.forge(actual, equipment="lake_boat_jump", **kw) == actual
 
 
+def test_lake_boat_jump_nolife_is_lake_boat_jump_without_the_life_item():
+    # m7-pcplay31: the cut forge for the connected Lake route (max life 80)
+    assert sc.EQUIPMENT["lake_boat_jump_nolife"] == {k: v for k, v in sc.EQUIPMENT["lake_boat_jump"].items() if k != "life_item"}
+    source = sc.forge(card(), chapter=4, sets=(0x1E,))
+    im = image_of(sc.forge(source, equipment="lake_boat_jump_nolife", table=synthetic_table(), energy=lambda slot, level: 1234))
+    assert not sc.flag_value(im, sc.LIFE_ITEM) and sc.flag_value(im, 0x521)
+
+
 @pytest.mark.parametrize("kw", [{"equipment": "nope", "table": bytes(256)}, {"equipment": "maingate"},
                                 {"equipment": "maingate", "table": bytes(8)},
                                 {"equipment": "maingate", "table": synthetic_table()}])   # the special weapon needs slot tables
