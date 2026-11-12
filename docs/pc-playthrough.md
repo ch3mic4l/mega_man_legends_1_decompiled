@@ -589,6 +589,21 @@ from a card on both backends ("Continue after GAME OVER" below).
    the license scene 0x1A only when flag 0x10 is set. The only code that sets 0x10 is st0a (stage 10) `text_80114268.c` case 5,
    and st0a's area handler (`text.c`) runs scene 0x14 on flag 0x26, then scene 0x15 on 0x10: chapter 1 goes through stage 10
    before the license. Next: route from row 34's end to stage 10, find what sets 0x26, earn 0x10, return to City Hall area 1 or 4.
+   *m7-pcplay17 (not routed yet; findings):* the chain in stage 10 is st0a `func_80114268` (a scripted step): the player's x below
+   -0x900 (the woods' west side) sets 0x26 (scene 0x14 starts from the area handler `func_8010058C`); it then waits for flag 0x604, which
+   only st0a `func_8010E254` (state 3 of an enemy's state handler: the woods' Reaverbot fight) sets; then sound, a 0x2E-count wait,
+   flag 0x10 and scene 0x15. The way there is City Hall area 4 door 0 -> area 0 door 7 -> Yass (stage 16) door 1 -> the road (stage 17)
+   door 1 -> stage 10 (door tables `D_80122208`, `D_8010F754`, `D_80109820`, `D_80114A14`; lane3's chapter-6 Yass and road paths
+   reversed). Walked live from 38500: area 0 at 38734 (a talk at (606, 2100) until ~40700 ends with the player moved to (991, 7263)),
+   Yass at 40858, hp 11 of 96. **Blocker:** at chapter 1 Yass holds 12 pool records (`--jev-foe-sel`: selector 0x33, life 448, the
+   nearest at (-8919, -3026)); on lane3's west path they take hp 11 to 0 by 41620 (a KITE leg too: dead by 41536). Healing: the Flutter
+   is locked in chapters 1-3 (st03 `D_801152EC` entries 1-3 lock slot 8, the Flutter door), and the canteen needs 0x524 (not owned).
+   The support car is parked in City Hall area 0 (Game_work +0x78..+0x7A = 1, 6, 0 at 40800, gdb; st06 area 0 spawn entry kind 0x60
+   selector 0x11 at (896, -769, 1408), angle 0; Data's Energy Charge is message command 0xB2, `Player_life_charge`), but CIRCLE at
+   its north side (both headings) and its east end (1139, 1441) opened nothing; its body spans about x 645..1139, z 1237..1644. Next:
+   find st06's handler for the car record (the facing test `Stg_facing_check` wants the player's heading within 0x180 of the car's
+   f56, plus the selection `D_800B5334` by `Actor_seek_target`, range 0xD0) with a gdb watch on `D_800C1B91`, charge there, then walk
+   Yass with full life (or KITE its records with `--foe-sel 0x33`).
    *Loadout before the uptown boss:* the live New Game route's card (`card-attack`, saved at 90028) holds no buster parts, life 30 of 80, items
    0x527 and 0x52A, and 30 zenny (`D_800C1B2C`, gdb at 28300 on this route's card, which keeps card-attack's zenny). `uptown`
    adds parts 0x502, 0x505 and 0x514 (three slots, flag 0x526), the life item 0x523 (96) and the damage cut (0x53A-0x53C).
@@ -598,6 +613,29 @@ from a card on both backends ("Continue after GAME OVER" below).
    the cut alone, are untested), and the declared `uptown` preset is the one measured to win. With 30 zenny no shop
    buys any of it. Next: find where the game gives these parts and the life item before uptown (ruin chests, the junk shop's
    stock, rewards) and route the earning legs, or route enough zenny first; until then the forge stays as row 33 states it.
+
+### Item sources before the uptown boss (P22, m7-pcplay17)
+
+Where the uptown forge's items come from (`story_card.py` preset `uptown`; item n is flag 0x500 + n). Prices are the game's own table
+`D_8008FD3C` (u16 per item, read from the user's `ROCK_NEO.EXE` at run time; the life item's price is rewritten from entries 0x84.. by the
+gauge maximum when a shop's answer list is built, `Moji_cmd_B8_answer_list_build`). Grants by message use command 0x9A
+(`Moji_cmd_9A_sce_flag_set`, flag halfword after it): a scan of the extracted files for `9A nn 05` finds the items below only where listed.
+
+| Item | What | Price | Message grant (0x9A) | Other source |
+| --- | --- | --- | --- | --- |
+| 0x502 | buster part | 960 | none (one byte match in a movie file, not a script) | shop purchase (`func_800572C8` sets 0x500 + item) or a chest |
+| 0x505 | buster part | 340 | none | shop or chest |
+| 0x514 | buster part (third-slot set) | 9840 | `SUPPORT.BIN` (the support car's scripts: Roll's development) | shop |
+| 0x526 | third part slot | - | `SUPPORT.BIN` (with 0x514) | - |
+| 0x523 | life gauge +16 (and a full charge) | 50 (rewritten by gauge) | none | shop only (`func_800572C8`, item 0x23) |
+| 0x53A / 0x53B / 0x53C | damage cut n/4, n = flags owned | 950 / 3600 / 12000 | none | shop |
+
+Chests: st00's chest record (`func_80106B10`) gives an item (byte +0xD = 0, byte +0xE the item, flag 0x400 + byte +0xC) or zenny (byte +0xD
+negative: `(d & 0x7F) << 8 | e`); the spawn data of the chests before uptown is not decoded. The live card has 30 zenny, so every shop item
+above but none of the useful ones is out of reach. **Cheapest earned candidate** at list price: 0x523 (50) + 0x53A (950) + 0x505 (340) +
+0x502 (960) = 2,300 zenny, two slots, cut 1/4; untested on the boss (the measured losses are parts without life and cut, P22 above). Next:
+decode the chests' spawn entries of stages 0, 3, 4, 5 and 12 and the shops' stock lists (`D_800BE2F8` is filled at run time: a gdb dump at
+each shop), then route zenny or the chests.
 
 ## Continue after GAME OVER (m7-gotitle1)
 
