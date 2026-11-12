@@ -106,7 +106,24 @@ retaining 508 HP at the first dock and 240 after the second battle. The same-car
 Redux replay loses the second battle; its comparison is DIFFERENT, reported
 under P-S1.3. This equipment result does not establish a continuous Lake story route.
 
-Release-check generated cards accept `equipment: maingate`, `lake` or `lake_boat`
+The `lake_boat_jump` preset (m7-segroute16) adds owned/enabled Jump Springs to
+`lake_boat`, preserving its other fields. It is the earlier boat-start recipe
+for the connected boat-to-keys-to-boss-to-return survey, not an equipment acquisition. The minimal
+`jump-springs` preset adds only flag 0x521 and selector +0x16B bit 0; it preserves
+life, equipped parts and special-weapon fields and needs no executable tables.
+Lane3's Clozer jump milestone uses that minimal recipe.
+
+An earlier real-game route can obtain the Spring Set in Cardon and ask Roll to
+develop Jump Springs ([MMHP](https://mmhp.net/GameHints/MML1.html)). A depleted
+key-route attempt also needs healing: the Junk Shop sells the Energy Canteen
+and refill capacity ([JTL9000's guide](https://gamefaqs.gamespot.com/ps/197896-mega-man-legends/faqs/11072)).
+Neither acquisition is performed by these inputs. The forged rapid loadout is
+stronger than a demonstrated pre-Lake loadout: in particular, the Sun Light
+component for Omni-Unit Omega is gated by opening the Main Gate
+([Estil's guide](https://gamefaqs.gamespot.com/ps/197896-mega-man-legends/faqs/22673)).
+It cannot be described as equipment earned earlier in this Lake route.
+
+Release-check generated cards accept all five named presets above
 only on a generated card. After the successful own-game save, the validated
 forge reads the user's own executable's parts and energy tables and reseals the
 card before its dependent route starts. All four survey source cards used in
