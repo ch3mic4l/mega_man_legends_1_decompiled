@@ -33,11 +33,12 @@ def test_real_yaml_and_all_lane6_routes_agree():
     doc, warnings = rc.load()
     assert all(w.startswith('route config/pc_play_') for w in warnings)
     represented = {e['milestone'] for e in doc['milestones']}
-    # the story-chain rows of the lane6 routes (m7-pcplay12; row 31 and row 33's card routes joined at P21's re-record, m7-pcplay14)
-    story = {20, 21, 24, 25, 26, 29, 30, 31, 32, 33}
+    # the story-chain rows of the lane6 routes (m7-pcplay12; row 31 and row 33's card routes joined at P21's re-record, m7-pcplay14;
+    # row 34, City Hall's raid, m7-pcplay16)
+    story = {20, 21, 24, 25, 26, 29, 30, 31, 32, 33, 34}
     assert {n for n in represented if type(n) is int} == set(range(1, 17)) | {19} | story
     routes = [e for e in doc['milestones'] if e['id'].startswith('route-')]
-    assert len(routes) == 15 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
+    assert len(routes) == 16 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
     # every route entry checks its own end pass, not only a shared prefix (m7-pcplay12 review fix)
     assert all(any(c['pass'] == e['frames'] for c in e['checks']) for e in routes)
     # Every lane6 press file has a milestone (P21's re-record, m7-pcplay14). Other lanes' files are excluded
@@ -60,6 +61,8 @@ def test_real_yaml_and_all_lane6_routes_agree():
     assert boss['card']['set_flags'] == [0x386, 0x38E, 0x52D, 0x605, 0x607, 0x608, 0x609, 0x60B, 0x60D, 0x610, 0x611]
     assert not boss['card'].get('clear_flags') and 'chapter' not in boss['card']
     assert [e['id'] for e in doc['milestones'] if e.get('card', {}).get('equipment')] == ['card-attack-boss']
+    # City Hall's raid (m7-pcplay16) continues from that same forged card, with no card of its own
+    assert by_id['route-cityhall_raid']['start'] == 'card-attack-boss'
     assert {n for n in represented if isinstance(n, str)} == {
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',

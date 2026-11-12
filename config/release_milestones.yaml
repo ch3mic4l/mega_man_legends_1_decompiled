@@ -1081,6 +1081,63 @@ milestones:
       - 6416
     evidence: 'the route''s end: the boss down at 12164, flags 0x660 and 0x59 (gdb), scene 7 walked the player here by 12446, the controller''s state 5 cleared the lock flags at 13740 (gdb); m7-pcplay15 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
     pass: 14000
+- id: route-cityhall_raid
+  milestone: 34
+  start: card-attack-boss
+  frames: 38500
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 34 and P22; City Hall''s raid and chapter step 0 -> 1 (config/pc_play_cityhall_raid.press header, m7-pcplay16): the raid''s seven slots and its HUD boss down, scenes 0x11, 0x12 and 0x13, flag 0x2C and the pending chapter 1'
+  press_file: config/pc_play_cityhall_raid.press
+  checks:
+  - facts:
+      stage: 6
+      win: 25
+      area: 2
+      hp: 31
+      x:
+      - 5973
+      - 6005
+      y:
+      - -785
+      - -753
+      z:
+      - 4170
+      - 4202
+    evidence: 'the raid''s seven pool records down (the last at 27292), hp 31 throughout; m7-pcplay16 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 27300
+  - facts:
+      stage: 6
+      win: 25
+      area: 2
+      hp: 11
+      x:
+      - 4001
+      - 4033
+      y:
+      - -17
+      - 15
+      z:
+      - -5836
+      - -5804
+    evidence: 'the HUD boss down (flags 0x640 and 0x51 at 30290, gdb); m7-pcplay16 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 30300
+  - facts:
+      stage: 6
+      win: 25
+      area: 4
+      hp: 11
+      msg: 0
+      x:
+      - -94
+      - -62
+      y:
+      - -17
+      - 15
+      z:
+      - -97
+      - -65
+    evidence: 'the route''s end in the Mayor''s office after scene 0x13''s finish at 37833 (0x2C set, 0x7E0 cleared, pending chapter 1; gdb); m7-pcplay16 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 38500
 - id: long-play
   milestone: 12
   start: new_game
