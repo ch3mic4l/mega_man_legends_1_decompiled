@@ -2988,3 +2988,88 @@ two explicitly forged diagnostic cards. Full PC replays, one Redux log per
 new file, passive reads and failed input attempts remain ignored under
 `build/pc/segroute34/`; no game data is committed. Farm test: lane tip
 (orchestrator).
+
+
+### Cardon upper-route survey and area-2 entry (m7-segroute36-r1)
+
+**P-S36 — bounded result: upper return and keys remain open.** Base is
+`2ca5c31bd7ba8942b975388b4e2fab84ecfc9950`, without a master merge.
+**segroute34 review note:** its APPROVE review requested stronger press-file
+headers. The three P-S34 headers now name their recording revision, exact
+prefix relationship and full card recipe directly. Their normalized inputs
+and endpoint claims are unchanged.
+
+**Loaded upper path, before routing.** Area-1 western door index 0
+`(-9472,-1152,1280)` → area 0 `(-9472,-1153,1664)` → upper floor -1153
+south to z=5120 → east to x=-6912 → north to key 1
+`(-6905,-1169,2867)`, support floor -1153. Western door index 1 at
+`(-6912,-1152,1280)` instead returns directly to
+`(-6912,-1153,1664)` on the key's upper route. These are loaded door and
+collision connections, **not an earned traversal**. The floor -769 in the
+brief is an intermediate area-0 ledge (x=-4609..-4095, z=2047..3585),
+not the loaded selector-1 key object's support floor. Reaching either
+western area-1 door from the central entry remains the missing connection.
+
+The unchanged seed is `build/pc/segroute27/forest.mcd`, SHA-256
+`a4dcb6f39e470fe0ff8a998df0ec2920d0ff7522f97ea01f3802c105938cc8d1`.
+Its complete fresh-game/forge recipe is in the new press header and P-S34:
+one-file stage 3/entry 2, `(6144,-1,24576,2136)`, chapter 2,
+flags `0x2c,0x52b`, initial HP 80. Missing license side effects still make
+this a forged survey seed. No additional pose, HP, chapter, equipment or
+flag forge is used. Jump Springs ownership `0x521`, active jump byte
+`Player_work+0x16b`, and canteen `0x524` remain clear. No input-earned
+Spring Set `0x56c` or Jump Springs is claimed.
+
+**Attempts from the HP-11 area-1 entry.** Inputs climb the type-9 ramp at
+x=-2561..-2047, z=-4097..-3071: pass 29640 reaches
+`(-2311,-385,-4351)`, HP 11. Westward walking drops into the floor -1 gap;
+a subsequent attempt dies. A held-jump attempt launched before the edge
+samples y=-553 from floor -385 (168 sampled rise, not an exact peak),
+then drops into the gap and stops at x=-4063 on floor -1, HP 11.
+This does not mount the middle floor -385 or establish a western crossing.
+A north-side switch shooting attempt also dies; no activation is claimed.
+
+The first switch's loaded `0x31802` collision at cell (-2816,-3328)
+contains a floor -385 tile plus a thin wall, x=-129..129,
+z=207..257 relative to the cell. Replacement `0x30802` removes that wall;
+it does not supply evidence of a bridge across the westward floor gap.
+The second switch similarly replaces `0x31702` with `0x30702`.
+
+**Retained eastern detour.** `config/pc_play_seg_cardon_area2_entry.press`
+extends all 1822 inputs of `area1_entry` unchanged, then takes the eastern
+north door (x=-768) to area 2. Its 1861 presses replay to pass **29706**:
+stage/area/window **14/2/33**, `(-768,-1,-6560)`, yaw 0, HP **11**,
+game mode 3, mode/message 0, chapter/pending chapter **3/3**, errors and
+midpass calls zero. Normalized input SHA-256:
+`aed32ea08a73f4dadfec9e0a21129bd25e874c2e3357c8695e00ff53af47cc3f`.
+`seg_cardon_area2_entry` adds those endpoint assertions and input hash;
+the manifest now contains **178 unique entries**. No key or scene flag is
+asserted by this milestone.
+
+The area-2 westward probe encounters the first ramp's eastern wall at
+x=-2081..-2047, z=-9217..-8703, y=-2049..513; player x stops at -2015.
+A separate attempt around the south edge dies. The contact records are
+kind `0x17`, selector 4 in the 0x50-byte pool `D_800BF118`, at
+`(-2056,-576,-8960)` and `(-5640,-960,-8960)`, both yaw 0.
+They must not be confused with the floating kind-`0x1b` object at
+`(134,-74,-8964)`. A passive read of the westward probe finds both contact
+states still zero. `Stg_player_contact` requires distance <900 and the
+bearing window yaw+0x400 ±0x100 before installing `0x60302/0x60402`;
+with yaw 0 that window faces west (`func_800310CC`). No successful contact
+change, input-earned Springs, or complete conveyor crossing is demonstrated.
+The natural message/energy sequence in this failed probe briefly increases
+HP 11→19, then damage reduces it; this heal is not in the retained entry.
+
+The P-S34 writer order remains: console `0x608` → introduction `0x43`
+(already earned) → contact keys `0x52f/0x52e/0x530` and counts
+`0x609/0x60a/0x60b` → console answer/pickup `0x1e` → door state 3,
+scene `0x19` → finish `0x528`, stage `0x0d`, pending chapter 4.
+**All three keys, pickup, scene and chapter-4 finish remain unearned.**
+P-S19.2 stays parked. No PC stop or wrong behavior was isolated; no game C,
+PC runtime, or tool implementation changed. Private probes, passive reads,
+cards and logs remain ignored under `build/pc/segroute36/`.
+
+The one same-card Redux comparison for the new file is recorded in the task
+report. It inherits P-S34's divergence (every-pass first difference 6717;
+step-6 first difference 6721), so the PC endpoint is not PS1 route acceptance.
+Farm test: lane tip (orchestrator).
