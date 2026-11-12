@@ -4365,3 +4365,28 @@ milestones:
       chapter: 3
       pending_chapter: 3
     evidence: Full PC replay endpoint; no upper-floor or equipment acquisition asserted
+- id: seg_cardon_switch1
+  milestone: seg_cardon_switch1
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 31146
+  evidence: docs/pc-playthrough.md P-S40; HP-19 first shoot switch; upper link remains open
+  press_file: config/pc_play_seg_cardon_switch1.press
+  input_sha256: 4377c5a69e1c65bf6752d935aa131975abbb18097326d201516740f14cddecef
+  checks:
+  - pass: 31146
+    facts:
+      stage: 14
+      area: 1
+      win: 33
+      x: -2856
+      y: -385
+      z: -3334
+      yaw: 1465
+      hp: 19
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+    evidence: Full PC replay endpoint; switch tile change is separately observed in P-S40
