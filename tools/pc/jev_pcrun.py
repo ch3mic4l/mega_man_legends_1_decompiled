@@ -75,11 +75,14 @@ def stop_reason(stop):
     return f"{stop[0]}: {stop[1]} ({stop[2]})"
 
 
-def program_args(work, presses, mode, *, end_pass, from_pass, step, wait_s, synth="", window=False, foe=False, cd_timing=None, root=ROOT):
+def program_args(work, presses, mode, *, end_pass, from_pass, step, wait_s, synth="", window=False, foe=False, cd_timing=None, card1=None, root=ROOT):
     """The arguments of one run: the disc, a scratch card, the preamble as a press file, the jev options (`foe`: --jev-foe, the HUD enemy's
     life and point on each state line). Relative to the repository root
     (the run's working directory) so that the log stays under build/ whatever the checkout is called."""
-    extra = [*game_run.disc_args(game_run.DEFAULT_CUE, []), *game_run.card_args([], CARD_NAME)]
+    # card 1: `card1` (m7-gotitle1: the same card image both backends get; pc_game reads it and never writes it, --card1-scratch), else
+    # the scratch card
+    cards = ["--card1", str(Path(card1).resolve()), "--card1-scratch"] if card1 else game_run.card_args([], CARD_NAME)
+    extra = [*game_run.disc_args(game_run.DEFAULT_CUE, []), *cards]
     if presses:
         pf = work / "preamble.txt"
         # pc_game's --press-file takes a 1-pass hold (a hand-placed press of a committed preamble, m7-pcplay8)
@@ -92,6 +95,10 @@ def program_args(work, presses, mode, *, end_pass, from_pass, step, wait_s, synt
         extra += ["--jev-foe"]
     if cd_timing:
         extra += ["--cd-timing", cd_timing]   # m7-cdlag3: pc_game's CPU-time model (pc_game's default since 2026-11-11, m7-cdflip1)
+    if not window:
+        # m7-gotitle1: a headless run needs a sound sink, or main state 9 (GAME OVER) never ends (P2, docs/pc-playthrough.md);
+        # --no-audio is the null sink (the same state trace as --audio-wav, m7-pcplay2). A window run keeps pc_game's own audio.
+        extra += ["--no-audio"]
     if mode == "live":
         extra += ["--jev-live", str(work / "state.fifo"), str(work / "action.fifo"), "--jev-wait", str(wait_s)]
     if mode in ("record", "replay") and end_pass >= 2 and not window:
@@ -108,7 +115,7 @@ def program_args(work, presses, mode, *, end_pass, from_pass, step, wait_s, synt
 
 
 def run_pc(mode, presses, out, *, end_pass=0, from_pass=0, step=6, decide=None, timeout=900.0, wait_s=120, program=None,
-           on_log=None, on_stop=None, join_s=40.0, synth="", window=False, foe=False, cd_timing=None, **_unused):
+           on_log=None, on_stop=None, join_s=40.0, synth="", window=False, foe=False, cd_timing=None, card1=None, **_unused):
     """One `pc_game` run in `mode` ('replay' | 'live' | 'record': the pad recorder of src/pc/game/jev_link.c, fed by `synth`
     ("PASS|BUTTON[+BUTTON]|HOLD;...", headless) or by the keyboard of `window`). Same contract as jev_run.run_probe: a
     Result, SetupError for a setup problem, RunFailed for a run that did not end by itself (the program's output tail is in the message,
@@ -118,9 +125,12 @@ def run_pc(mode, presses, out, *, end_pass=0, from_pass=0, step=6, decide=None, 
         raise SetupError(f"mode {mode!r}")
     if mode == "live" and decide is None:
         raise SetupError("live mode needs a player")
+    card1 = jev_run.input_card(card1)
     if window and mode != "record":
         raise SetupError("--window is for record")
     program = Path(program or PROGRAM)
+    if card1:
+        jev_run.card_image(card1)              # the same check as the Redux backend's (a SetupError)
     if not program.is_file():
         raise SetupError(f"no pc_game (make pc-game): {program}")
     out = redux_otmap.under_build(out, "the output directory")
@@ -162,7 +172,7 @@ def run_pc(mode, presses, out, *, end_pass=0, from_pass=0, step=6, decide=None, 
         try:
             try:
                 extra = program_args(work, presses, mode, end_pass=end_pass, from_pass=from_pass, step=step, wait_s=wait_s, synth=synth,
-                                     window=window, foe=foe, cd_timing=cd_timing)
+                                     window=window, foe=foe, cd_timing=cd_timing, card1=card1)
                 if mode == "live":
                     sp, ap = work / "state.fifo", work / "action.fifo"
                     os.mkfifo(sp, 0o600)

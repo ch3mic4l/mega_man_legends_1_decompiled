@@ -37,7 +37,9 @@ m7-pcplay3: `walk` runs pc_game with
 `--jev-foe`, so each state line carries the HUD enemy's life and point (foe=, fx=, fz=, fm=; foe=-1 with no life bar). Three more
 acts: {"act": "FIGHT", "n": N, "seq": [...]} cycles its presses for N steps; {"act": "KITE", "near": D, "turn": T, "n": N} runs away
 from the foe on a circle while it is nearer than D (the away vector turned T units, the side flipping when the run is stuck) and
-fires (R2 + SQUARE) when it is farther, until its life is 0 (the first ruin's area-3 boss); {"act": "THROUGH", "to": [X, Z],
+fires (R2 + SQUARE) when it is farther, until its life is 0 (the first ruin's area-3 boss); "hold": B holds R2 + B there
+instead (m7-segroute6: TRIANGLE, the special weapon, for st1a's arena-15 boss), and with "aim": E it holds B alone once
+L1 / R1 have turned the player to within E yaw units of the foe; {"act": "THROUGH", "to": [X, Z],
 "arrive": [X, Z], "n": N} walks on toward a point past a walk-in door (a trigger cell that transfers without CIRCLE) until the
 arrival. FIGHT and KITE end early, as an arrival, when the player is moved more than 1,500 units in one step; the hit burst is off
 during them. A door whose lock flag 0x7E0 + (flags & 0x1F) is set does not open (`func_800519E4`; CIRCLE then shows the door's
@@ -427,7 +429,7 @@ class Walker:
     def kite_leg(self, s, leg):
         """A KITE leg (a boss of the HUD's life bar: the state line's foe= fields, `pc_game --jev-foe`): while the foe is nearer than
         leg['near'] the player runs away from it on a circle (the run direction is the away vector turned by leg['turn'] units, the
-        side flipping when the run is stuck); farther, it locks on and fires (R2+SQUARE / R2). The leg ends when the foe's life is 0 or
+        side flipping when the run is stuck); farther, it locks on and fires (R2+SQUARE / R2, or R2 + leg['hold'] held). The leg ends when the foe's life is 0 or
         its row is gone after a sighting (the fight is won), after leg['n'] steps, or as an arrival when the player is moved more than
         1,500 units in one step."""
         if self.k > 0 and self.fpos is not None and abs(s["x"] - self.fpos[0]) + abs(s["z"] - self.fpos[1]) > 1500:
@@ -448,6 +450,14 @@ class Walker:
         d = math.hypot(dx, dz) or 1.0
         if d >= leg.get("near", 900):
             self.kstill = 0
+            if "hold" in leg:
+                if "aim" in leg:                        # turn in place (L1 lowers the yaw, R1 raises it) until the foe is ahead
+                    want = math.atan2(dx, dz) * 4096 / (2 * math.pi)     # facing(want) points from the player to the foe
+                    err = (round(want) - s["yaw"] + 2048) % 4096 - 2048
+                    if abs(err) > leg["aim"]:
+                        return "A L1 6" if err < 0 else "A R1 6"
+                    return f"A {leg['hold']} 6"
+                return f"A R2+{leg['hold']} 6"        # a held weapon (a beam fires while its button is down)
             return "A R2+SQUARE 4" if self.k % 2 else "A R2 4"
         if self.klast is not None and abs(s["x"] - self.klast[0]) + abs(s["z"] - self.klast[1]) <= 8:
             self.kstill += 1

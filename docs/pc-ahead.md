@@ -36,6 +36,53 @@ The generation preamble is New Game (`cd:9+400 START`, `cd:9+700 CROSS`); Contin
 
 `docs/key-facts.md` identifies Game_work, Player_work and Sce_flag. P1's lock analysis in `docs/pc-playthrough.md` also matters: entry setup recomputes the 0x7E0 door-lock flags from the chapter and story flags. Clearing a lock in the save is not a durable way to open a chapter-controlled door. This survey does not blanket-set story flags or set the 0x7B0 controller bypass. No extra equipment or item is granted for the initial room-access probes; reaching deeper gates may require a separate, evidenced recipe.
 
+## Equipment fields (m7-segroute6)
+
+The saved equipment, read from the code that writes and reads it: `Save_image_build` packs the Player_work bytes into the
+image, `func_8003BE6C` (`src/main/game_8003BE40.c:95`) unpacks them on a load, and `func_8001DA8C` sets the item flags. Names are
+proposals (Capcom style, `docs/naming.md`); `include/plwork.h` is not renamed here. A field whose effect is not traced stays unnamed.
+
+| Image | Player_work | Proposed name | Meaning | Evidence |
+| --- | --- | --- | --- | --- |
+| +0x1CE | +0xB0 | `life_max` | The life gauge maximum. New Game sets 0x50; a load sets both life (+0x6E) and the maximum from this byte pair, so a load starts at full life. Shop item 0x23 adds 0x10 and refills; the HUD draws one cell per 16 | `func_8003BE6C`; `func_800572C8` (`game_800485E4.c:6568`); `func_8005C9BC` |
+| +0x1D4 | +0x16A | (unnamed) | START-screen setting 1 (owned with flag 0x520). In a hit, the action becomes 0xC (knock-down) once the hit counter +0x73 passes `(s8 +0x16A + 1) * 16` | `func_8005F608` (`game_8005ECE0.c:372`), `D_8008DAF4`; `Player_hit_react` (`game_8003BE40.c:3347`) |
+| +0x1D5 | +0x16B | (unnamed) | Settings 2 and 3 (bits 1 and 0; flags 0x522, 0x521); effect not traced | `func_8005F608` |
+| +0x1D6 | +0x16C | `damage_cut` | Setting 4, owned with flag 0x53A: 0 is off, on is the number of flags 0x53A..0x53C set (`func_8001DA8C` recounts while it is on). Each hit loses `damage * n >> 2`, at least 1 left | `func_8005F608`; `Player_hit_react` (line 3367) |
+| +0x1D8 | +0x170 | `special_on` | The active special-weapon slot (0: none): +0x172 when armed and allowed, else 0, at each stage step | `game_8001F23C.c:155` |
+| +0x1DA | +0x172 | `special_slot` | The chosen special weapon, slot 2..13 (the START screen's weapon list); the load refreshes that slot's row (`func_80037594`) | `func_80060618` (`game_8005ECE0.c:852`) |
+| +0x1DE | +0x44E | `special_allowed` | Signed; above 0 allows the special weapon. Each stage's entry set-up writes it (st1a `Stg_entry_setup`: 1, or -1 in three scene entries) | `src/ovl/st1a/text.c:51` |
+| +0x1DF | +0x44F | `special_armed` | START-screen choice 1 toggles it (armed: +0x170 = +0x172) | `func_80060618` step 2 |
+| +0x1D9, +0x1DB | +0x171, +0x173 | (unnamed) | +0x171 is copied from +0x173 at each stage step; New Game sets +0x173 to 1 | `game_8001F23C.c:163`, `func_8003BE6C` |
+| +0x208..0x20B | +0x450..0x453 | `buster_part[3]` | The equipped buster parts, each part flag − 0x4FF (0 empty): two slots, three with flag 0x526. The fourth byte is saved with them but not summed | `func_80061320` (`game_8005ECE0.c:1273`) |
+| +0x20C | +0x454 | (`f454`, existing) | The owned parts list, part flag − 0x4FF in the first free byte | `func_8001DA8C`, `func_8001DCD0` |
+| +0x22C + 8k | +0x4F4 + 8k | `slot[k]` | 16 eight-byte slots: four levels (bytes 0..3) index halfwords 0..3 of the rows of `D_80089EAC[k]`; the s16 at +6 is the slot's energy, filled to halfword 1 (`func_80037534`); shl_0d counts it down unless it is 0x7FFF | `func_80037534`..`func_80037664` (`game_80037534.c`); shl_0d `text.c:112` |
+| +0x234 | +0x4FC | `buster_attack` | Slot 1 level 0: shot damage (halfword 0 of the buster rows), also the shot colour | shl_0a `text.c:230`; `func_800437F8` (`game_800426F8.c:574`) |
+| +0x236 | +0x4FE | `buster_speed` | Slot 1 level 2: the shot speed (`D_80097DD4[level]` scales the velocity) | `func_800437F8` |
+| +0x235, +0x237 | +0x4FD, +0x4FF | (unnamed) | Slot 1 levels 1 and 3, rebuilt with the other two | `func_80061320` |
+
+The four buster levels are rebuilt by `func_80061320` whenever the parts change: the sum of bytes +4..+7 of each equipped
+part's row of the 32-row table at 0x8008FE60 (row = part flag − 0x500), each capped at 7. Flags: 0x500..0x51F a part owned (and
+flag + 0x80), 0x523 the life item bought, 0x526 the third parts slot, 0x53A..0x53C the damage cut, 0x4C0 + k special weapon k
+owned (`func_80060618` step 3). On the pad, TRIANGLE fires the armed special weapon (measured: one press took 128, slot 13's
+level-3 damage, from the arena-15 boss).
+
+### The `--equipment maingate` recipe (forged)
+
+`story_card.py --equipment maingate` writes this loadout the way the code above sets it. It is **forged**: nothing shows that a
+live route reaches the Main Gate with it. It reads the parts table and the slot tables from the user's own
+`extract/us/disc/ROCK_NEO.EXE` at run time (`--exe`); no table value is stored in the repository.
+
+| Part | What is written |
+| --- | --- |
+| Buster | Parts 0x502, 0x505 and 0x514 owned and equipped in three slots (flag 0x526); the levels rebuilt as `func_80061320` does (attack 7, so 90 a shot against New Game's 24) |
+| Life | Flag 0x523 and the maximum (and life) 80 + 16 = 96 |
+| Damage cut | Flags 0x53A..0x53C, +0x16C = 3: the arena boss's 48-point hit becomes 12 |
+| Special weapon | Flag 0x4CD; slot 13 (shl_0d, a beam) at levels 3/3/3/0 with its energy filled (0x7FFF, never counted down); +0x172 = +0x170 = 13, armed, allowed |
+
+The flag side effects are `func_8001DA8C`'s (the inventory list, flag + 0x80, the 0x5BA..0x5BC chain). A second run on the
+forged card is idempotent: no second life item and no duplicate part. `tests/test_story_card.py` checks the recipe against
+synthetic tables.
+
 ## Measurement contract
 
 Each target uses the same card on PC and Redux, with scratch/private cards so neither backend changes the input. The walker is `doorroute.Walker` in EXPLORE mode, deterministic seed 20261111, with its normal text handling, jump recovery and combat behavior. It spends no Jev API budget. An adaptive walker on each backend establishes reach; a replay of the same input establishes where the backends differ.
