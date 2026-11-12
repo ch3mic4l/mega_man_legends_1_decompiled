@@ -1,8 +1,8 @@
-# FORGED SURVEY: provisional CPU route before m7-inphase6; no 1.0 credit.
+# FORGED SURVEY: re-recorded after 5785c71dd (m7-segroute17-r1).
 # Separate isolated boss position, NOT continuous entrance-to-boss.
-# Re-record once on a tree containing 5785c71dd; task forbids merging master.
+# Fresh-card PC/Redux endpoint check on merged CPU timing; timings still reach the end.
 # Card generation (run from repo root; outputs ignored; never commit cards):
-# .venv/bin/python tools/pc/game_run.py --press cd:9+400 START --press cd:9+700 CROSS --frames 8100 --save-at pass:8000 0 --save-card segroute13-boss-center-base.mcd --save-stage 19 --save-entry 7 --save-pos=256,-1,2000,0 --timeout 120 --log build/pc/segroute13/boss-center-base.log -- --no-audio --cd-timing cpu
+# .venv/bin/python tools/pc/game_run.py --press cd:9+400 START --press cd:9+700 CROSS --frames 8100 --save-at pass:8000 0 --save-card segroute13-boss-center-base.mcd --save-stage 19 --save-entry 7 --save-pos=256,-1,2000,0 --timeout 120 --log build/pc/segroute13/boss-base.log -- --no-audio --cd-timing cpu
 # .venv/bin/python tools/pc/story_card.py build/pc/cards/segroute13-boss-center-base.mcd build/pc/segroute13/boss-center.mcd --chapter 8 --equipment maingate --mark-forged
 # No progression flags supplied: initial 44/53/534/535/536 clear.
 # Lane1 end milestone: pass 13800, stage19 win38 gmode3 mode13 errors0 midpass0; area8 x3741 y=-769 z738 yaw3052 HP32 rand475; live53/536/45A, clear534/535/44.

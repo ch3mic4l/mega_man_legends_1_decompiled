@@ -943,6 +943,63 @@ subgate 3,010, husband 3,529, uptown 5,461, cityhall 5,993, mayor 6,051, flutter
 with `--card1` = sub9west saved at pass 96794, stage12door 7,336) and added `config/pc_play_attack.press` (7,132) and
 `config/pc_play_attack_card.press` (395, for a run with `--card1` = attack saved at pass 95298).
 
+
+
+## Story order (m7-segroute17-r1)
+
+The chapter is a story selector, not a stage number. `func_8001D974`
+(`src/main/game_80017618.c:3472`) increments **pending** chapter `D_800C1B63`
+(`Game_work+0x53`). The current chapter `D_800C1B62` (`+0x52`) is copied from it by
+`func_80015734` when a stage is installed; Continue restores the pair. A milestone
+must observe both bytes around a transition rather than demand that the current
+byte change on the same frame as the call. The table below is a code trace of all
+11 game callers (13 call sites), not an input-completed playthrough. Scene and flag
+numbers are hexadecimal; stage numbers are decimal, with the overlay ID in parentheses.
+A caller's chapter assignment comes from its stage's chapter controller and scene
+chain, rather than a chapter argument to the increment function (there is none).
+
+| Chapter | Stage / scene and event | Every caller / flag or completion condition |
+| --- | --- | --- |
+| 0 → 1 | City Hall, 6 (`st06`), scene `13`, attack aftermath | `text_80105D20.c`, `func_80105D20`: its three alternative finish arms (states 11, 15, 16), lines 182/268/307, set `2C`, clear `7E0`, then increment. These are three sites for one story step. |
+| 1 → 2 | City Hall, 6, scene `1A`, license scene | `text_80106618.c`, `func_801068BC:176`: state 10 grants `52B`; state 11 resets the player, calls `func_8001E3F0(16)` and increments. |
+| 2 → 3 | Forest, 3 (`st03`), north-end scene `1F` | `text.c`, `func_80104778:2311`, finish handler in `D_801166B4[2]` of scene dispatcher `func_8010489C`. `text_8010B444.c`, `func_8010B7DC` starts `1F` past z=-20819; the finish restores the saved pose near `(-2834,-1,-21129)` and increments. No additional scene flag is set by this caller. |
+| 3 → 4 | Cardon, 14 (`st0e`), scene `19`, yellow refractor reward | `text.c`, `func_80100870:310`, finish handler of `func_80100564` / `D_8010FF44[2]`: grants `528`, calls `func_8001E3F0(D)`, increments. Chapter-3 controller `func_80100370` waits for `1E` before starting `19`. |
+| 4 → 5 | Workshop, 13 (`st0d`), scene `20`, boat repair | `text.c`, `func_80101034:597`, finish handler of `func_80100DB4` / `D_8010C840[2]`: waits for transition phase `D_800C356C==2`, increments. The repair interaction is gated by `1E`; see Lake routes below. |
+| 5 → 6 | Lake boat, 11 (`st0b`), scene `21` finish | `text_80101270.c`, `func_80101524:257`, finish handler of `func_80100808` / `D_80119D08[2]`: sends the player to stage 11 / area 2, clears player `f76` and `Game_work+83`, increments. Chapter-5 area-2 controller `func_801005EC` selects `21` on `1B`; later encounter selection uses `1C`/`1F` and scene `26`. This call alone is not proof of winning that later boat encounter. |
+| 6 → 7 | Flutter takeoff, 24 (`st18`) / area 0, scene `30` | **Main** `game_envelope.c`, `func_80068DAC:688`: at scene finish sets `55`, selects `2EB` (clearing the other `2E0..2EA` flags), increments and transfers to stage 27 (`st1b`) / area 6 at `(-64,-1,192)`, yaw 2048. Chapter-6 row of st18's `D_801020E8` starts scene `30`. This is the chapter-6 goal. |
+| 7 → 8 | Air battle, 23 (`st17`), scene `37` finish | `text_80119474.c`, `func_8011A574:850`, finish handler of `func_8011A710` / `D_80122A7C[2]`: sets `2A`, increments, transfers to stage 27 / area 8 at `(112,-1,216)`, yaw 3072. Area-3 controller `func_80100778` chains scenes `34→35→36→37` using `605/606/607`. |
+| 8 → 9 | Main Gate, 26 (`st1a`), terminal progression | `text.c`, `func_801009E0:127`: current chapter must be 8; live terminal flag `56` causes the one-shot increment. No numbered scene starts in this caller. |
+| 9 → 10 | Main Gate underground 3, 29 (`st1d`), final key interaction | `text_80112BB0.c`, `func_80112D3C:110`: counts inventory `537/538/539` (`D_801155AC`, three **u32** entries); all three set `2B` and increment. Area enable flags `66/67/68` are a separate table. These are not Clozer's `534/535/536`. |
+| 10 → 11 | Main Gate, 26, scene `45`, final boss finish → ending | `text_80105278.c`, `func_80105598:172`, finish handler of `func_80105200` / `D_80130514[2]`: increments and transfers to stage 27 / area 1. Chapter 11 drives the ending chain; see the Main Gate/ending segments below. |
+
+**Clozer's place.** There is no call to `func_8001D974` in either `st0a` or `st13`.
+The chapter-6 Clozer card below was a chapter-only forged survey start; it does not
+establish that the natural story requires visiting Clozer during chapter 6. Door 1
+is locked for chapters 0..7 and opens for 8..11. Its earliest permitted visit follows
+the takeoff and air battle; its chapter window overlaps Main Gate's chapter-8..10 work.
+Clozer's subkeys `534/535/536` and completed key `44` are distinct from the Main
+Gate keys. No chapter increment may be credited merely for reaching Clozer's roof,
+entering st13, or operating its console.
+
+**Lake Jyun and launch.** Lake's chapter-6 sub-gate controller (`st14`) earns `27`
+from its key interaction, then `41` on boss activation. Its scene `25` finish
+`func_80100A54` grants the red-refractor inventory flag `529` and does **not**
+increment the chapter. The existing Lake boss file stops with the 2048-HP boss
+active; it has not supplied that reward or a return route. Roll's SUPPORT talk
+path checks the reward before offering the takeoff destination: entry 5 requires
+`53D`, then `528` to branch to entry `B4`; `B4` branches to `B5` on `529`; `B5`
+requires `1D1` clear and writes message variable `1D=2`. Without `529`, `B4`
+uses its other dialogue path (also testing `1D0` and `11`). This was decoded from
+the owned disc's `SUPPORT.BIN` / `STFF_FD.MSG`, not from Redux internals; only the
+branch/variable facts are recorded here, no game message bytes or text.
+`D_8008D0D4[1D]` points to SUPPORT result byte `D_801DC2A8`.
+`func_801D8448` returns that byte through `D_801DC210`; `Support_screen_state`
+(`src/main/game_800155A4.c:549`) passes destination 2 to `func_80016434`, which
+requests stage 24 / area 0. Thus the remaining earned route is Lake reward →
+return to Roll → takeoff scene `30`, then the chapter-7 air battle. The Clozer
+chapter-only card has neither `528` nor `529` (nor the natural prior-story flags),
+so supplying them in a new card would be a separate survey device, not this route.
+
 ## Segments
 
 These start from regenerated story cards, separately from the New Game route above. A partial segment does not establish
@@ -1574,6 +1631,7 @@ CPU pins reproduce the recorded PC inputs without changing the release default. 
 renderer, audio, or CD timing correction is made. The unresolved P-S1.3 result remains a failure,
 outside the acknowledged vblank/CD-finish one-pass deviation. At merge, keep this Lake subsection
 under lane3's single `Segments` heading; this branch adds no second heading.
+
 ### Clozer Woods start, stage 10 / chapter 6 (m7-segroute2-r1)
 
 | Segment | Start | Verified end | Redux | Blockers |
@@ -1725,8 +1783,9 @@ committed route or a st13 milestone.
 
 For lane1's release-check integration, the **only new file** needs an end milestone at pass 5790 with the shared
 shelf state in the table and the forged Jump Springs card recipe above. No `release_check.py` or milestone YAML
-change is made here. Under the orchestrator's 2026-11-11 17:05 route-stability rule, this current-model recording
-must be re-recorded once after m7-inphase6 lands and freezes CPU timing for the 1.0 routes.
+change is made here. The post-freeze PC audit below rechecks this file on the merged CPU timing tree;
+the shelf pose/HP remains unchanged, with random calls 157. The old paired trajectory results
+above remain historical, and no fresh full-log SAME claim is made.
 
 ### Clozer door 1 and bounded st13 survey (m7-segroute13-r1)
 
@@ -1738,8 +1797,8 @@ complete the exit. Stage numbers below are decimal: st0a = 10, st13 = 19.
 by area; the built tables contain just area 0. Its two doors are at `(3104,-1536,6400)` (stage 17)
 and `(-6704,-1536,6280)` (stage 19 / area 0). There is no second st0a area in these tables.
 `func_80050C2C` (`src/main/game_800485E4.c:3439`) tests collision triggers;
-`func_800514FC` at line 3695 probes 64 units ahead for a door, and `func_80051970` at line 3810
-requires CIRCLE and checks the lock. `func_801004E4` (`src/ovl/st0a/text.c:110`) rebuilds door locks
+`func_800514FC` at line 3695 probes 64 units ahead for a door, and `func_80051970` gates on the record button mask (+0x136 & +0x11E) and state;
+`func_800519E4` checks the door lock flag. `func_801004E4` (`src/ovl/st0a/text.c:110`) rebuilds door locks
 from the chapter table at `D_80114EF0`: door 1 is locked for chapters 0..7 and unlocked for 8..11.
 A forged chapter-6 card therefore cannot test its transfer merely by standing in the band.
 
@@ -1814,7 +1873,7 @@ area-5 right-key platform remain untraversed by this continuous entrance route.
 | P-S13.3 — ground detour and left subkey | Survey coverage, trajectory split | Area 9→8 reaches live `535`; the 32-unit Z split at pass 16500 reconverges by the end. No whole-run SAME claim. |
 | P-S13.4 — isolated boss and right subkey | Survey coverage | A separately forged area-7 position wins the boss and reaches live `536`. It is not a continuous entrance-to-boss route. |
 | P-S13.5 — full key and completed exit missing | M, M10 completion | Live `534`, all three keys in one run, completed key `44`, and the stage-22 exit remain unverified. No PC stop or wrong behaviour was isolated; no game C or PC runtime fix is claimed. |
-| P-S13.6 — freeze replay pending | M, release integration | BASE and the tested lane tip do not contain m7-inphase6 (`5785c71dd`). The task explicitly forbids merging master. All five recordings are provisional and each needs one re-record on a tree containing that commit before 1.0 credit. No recording in this task qualifies as post-freeze. |
+| P-S13.6 — freeze replay completed by segroute17 | Resolved release prerequisite | The post-freeze audit below re-records all five files on a merged tree containing `5785c71dd`, with fresh same-card Redux endpoints and flags. Use that audit for 1.0 integration; the original results above remain historical. |
 
 Reproduce each segment with `tools/pc/jev_play.py replay FILE --backend pc --card1 CARD --cd-timing cpu
 --end-pass END --from-pass 1 --step 1 --out build/pc/segroute13/NAME-pc`, then the same card, file and
@@ -1822,3 +1881,49 @@ end pass with `--backend redux --redux /home/chris/MML1/bin/pcsx-redux/pcsx-redu
 are bounded endpoints and watched flags, not full-log equality. Raw logs, pictures, cards and private
 PC snapshots remain ignored under `build/pc/segroute13/`; none is committed.
 
+### Post-freeze Clozer endpoint audit (m7-segroute17-r1)
+
+This audit supersedes the pre-freeze endpoint/random-count numbers above for lane1’s 1.0 release integration. The merged tree contains `5785c71dd`. All 18 existing files were replayed from boot on freshly regenerated cards with PC CPU CD timing; every listed end pose, yaw, HP, area and mode still reaches its old bound. No earlier file required an input repair. The five segroute13 files were also re-recorded on Redux with the same fresh cards and carry `re-recorded after 5785c71dd` in their headers. Their press bodies remain unchanged. This is endpoint evidence, not a whole-run SAME result.
+
+In this table stage/area/window are decimal. Every PC run ends normally with errors=0, midpass=0, game mode 3; actor mode is 0 for the first 13 files and 13 for the five st13 files. The old random-count pair is the recorded PC/Redux result in the preceding sections. A single new count means a fresh **PC-only** stability audit; the five new pairs include a fresh Redux replay. Old Redux results are not promoted to new-freeze evidence.
+
+| File under `config/` | Card | End pass; stage/area/window | x/y/z; yaw; HP (old = new) | Old PC/Redux random calls → new PC[/Redux] |
+| --- | --- | --- | --- | --- |
+| `pc_play_seg_clozer_approach.press` | clozer | 5790; 10/0/29 | `(-5903,-1,6384)`; 0; 80 | 157/174 → 157 |
+| `pc_play_seg_clozer_jump_ledge.press` | jump | 5790; 10/0/29 | `(-6575,-417,6303)`; 0; 80 | 156/156 → 157 |
+| `pc_play_seg_clozer_return_road.press` | clozer | 7000; 17/0/36 | `(-3456,-513,1792)`; 3072; 80 | 460/443 → 438 |
+| `pc_play_seg_clozer_ruins_entry.press` | clozer | 8000; 9/8/28 | `(256,-1,-6272)`; 2048; 80 | 584/565 → 566 |
+| `pc_play_seg_clozer_yass_entry.press` | clozer | 8700; 16/0/35 | `(8448,-513,-4480)`; 2048; 80 | 820/785 → 793 |
+| `pc_play_seg_clozer_cityhall_entry.press` | clozer | 11200; 6/0/25 | `(512,-769,7168)`; 0; 80 | 1665/1595 → 1567 |
+| `pc_play_seg_clozer_downtown_entry.press` | clozer | 12500; 5/0/24 | `(1024,-1,9216)`; 0; 80 | 1951/1917 → 1889 |
+| `pc_play_seg_clozer_market_entry.press` | clozer | 13900; 4/0/23 | `(-3584,-1,3072)`; 2048; 80 | 2254/2225 → 2219 |
+| `pc_play_seg_clozer_forest_entry.press` | clozer | 15700; 3/2/22 | `(6144,-1,24576)`; 2136; 80 | 2511/2457 → 2442 |
+| `pc_play_seg_clozer_cardon_front.press` | clozer | 18800; 12/0/31 | `(-6912,-1,8576)`; 0; 80 | 2953/2881 → 2875 |
+| `pc_play_seg_clozer_cardon_inner.press` | clozer | 24000; 14/0/33 | `(-3179,-418,2816)`; 2048; 80 | 126663/127554 → 127431 |
+| `pc_play_seg_clozer_cardon_area1.press` | clozer | 24700; 14/1/33 | `(-768,-385,1120)`; 0; 80 | 184966/186096 → 184928 |
+| `pc_play_seg_clozer_cardon_area2.press` | clozer | 25600; 14/2/33 | `(-768,-1,-6560)`; 0; 80 | 186562/187722 → 186524 |
+| `pc_play_seg_clozer_door1.press` | door1 | 5700; 19/0/38 | `(-256,-34,-876)`; 2048; 96 | 73/73 → 73/73 |
+| `pc_play_seg_st13_console.press` | door1 | 10000; 19/3/38 | `(-256,-1,1952)`; 0; 96 | 377/373 → 377/373 |
+| `pc_play_seg_st13_a9.press` | door1 | 12500; 19/9/38 | `(-4352,-1153,-1120)`; 0; 96 | 9629/9625 → 9629/9625 |
+| `pc_play_seg_st13_left_key.press` | door1 | 19200; 19/8/38 | `(-6301,-1,770)`; 1128; 72 | 13350/13350 → 13350/13350 |
+| `pc_play_seg_st13_boss_right_key.press` | boss | 13800; 19/8/38 | `(3741,-769,738)`; 3052; 32 | 475/475 → 475/475 |
+
+Cards: `clozer` is the chapter-6-only outdoor recipe above; `jump` adds the documented Jump Springs equipment only. `door1` and `boss` use the two chapter-8 / maingate-loadout recipes in the preceding section. This audit regenerated their New Game bases as `segroute17-clozer-base.mcd`, `segroute17-door1-base.mcd`, and `segroute17-boss-base.mcd`, with the same save poses/areas and CPU timing. Forge outputs are ignored `build/pc/segroute17/{clozer,jump,door1,boss}.mcd`. No live key, boss, console or story-reward flag was supplied.
+
+**Fresh flag evidence.** Passive PC endpoint reads and Redux 60-pass watches confirm chapter pair 8/8 throughout the five st13 ends. Door1 leaves `44/4C/53/534/535/536` clear. Console and area-9 leave `4C` set. Left-key ends with `4C/459/535` set and `44/53/534/536` clear. Boss/right-key ends with `53/45A/536` set and `44/4C/534/535` clear. Redux first samples console `4C` at pass 7740, left `459/535` at 18300, boss `53` at 6360, right `45A/536` at 13020. These are sample bounds, not exact flag-write passes; last Redux samples precede the ends by at most 60 passes. The two keys still belong to separate runs. Preserve P-S13.1, P-S13.3 and P-S13.5.
+
+**Bounded chapter-6 return.** `config/pc_play_seg_clozer_return_forest.press` is a new 1466-press, entirely CD-relative route from the same chapter-only `clozer` card. On PC it returns through stage 17 → 16 → 6 → 5 → 4 → stage 3 area 2, continues to area 1, approaches the chapter-6 kind-`49` NPC near `(-2071,-1,670)`, faces north and presses CIRCLE. It does not establish the NPC’s identity or a SUPPORT launch interaction. PC ends at pass 18300, stage 3 / area 1 / window 22, `(-2000,-1,875)`, yaw 4056, HP 80, game mode 3 / actor mode 0, random calls 2797, errors=midpass=0. Its current/pending chapter remains 6/6, and `528/529/53D/55/2EB` remain clear. The support-car byte triple (`Game_work+0x78..0x7A`) is `00,03,01`: the parked stage/area was updated by the forest controller, but its active byte is zero. No state-5 SUPPORT visit occurred.
+
+The same card and all 1466 presses were replayed on Redux after the freeze. All press-downs fired, but the return misses the PC endpoint: pass 18300, stage 3 / area 1 / window 22, `(1323,-1,8102)`, yaw 4072, HP 80, game mode 3 / actor mode 0, random calls 3002, errors=midpass=0. The last watch at 18240 reads chapter pair 6/6, the same inactive car triple `00,03,01`, and `528/529/53D/55/2EB` clear. No sampled state-5 SUPPORT visit occurred. This is a **failed shared return**, not a completed chapter-6 route or a Redux-verified NPC endpoint. It needs a new recording before a shared release milestone can be registered.
+
+The chapter-6 forest spawn groups were decoded from the built st03 ELF: area 0 has kind `13` at `(810,-1,-15448)`; area 1 has kind `49` at `(-2071,-1,670)`. Neither is evidence of the common support-car record. `func_8002EA50` (`src/main/game_8002D004.c:943`) creates a kind-`60`, selector-`11` car only with its active byte nonzero and its parked stage/area matching. The forged start has that byte zero and lacks the natural yellow/red reward flags. Walking to both forest NPC positions did not supply the missing takeoff path. Scratch wall/turn attempts and an earlier off-by-one CD conversion are diagnostic only; only the committed file’s final replay is counted.
+
+| ID | Impact | Result / remaining work |
+| --- | --- | --- |
+| P-S17.1 — earned chapter-6 goal still open | M, story-route coverage | Code pins 6→7 to scene `30` and the Lake `529` → Roll destination-2 chain. No input run earns `529`, selects that destination, reaches takeoff, sets `55/2EB`, or observes chapter 7. The chapter-only Clozer card omits natural prior rewards; do not forge them and call that a completed route. Continue lane1’s Lake boss/reward route, return to Roll, then replay takeoff with the same card on Redux. |
+| P-S17.2 — return is wayfinding only | Bounded survey | PC reaches the forest NPC; same-card Redux misses that endpoint. Neither reaches an active support car or launch. Keep the separate backend bounds as diagnostics; repair and recheck before release credit. |
+| P-S13.6 — freeze replay completed | Resolved release prerequisite | All five segroute13 recordings were re-recorded on the merged CPU timing tree on PC and same-card Redux. Their old endpoints remain valid. Earlier 13 PC audits also retain their poses/HP; use the new random counts above. This does not close the remaining Clozer key/exit or whole-trajectory gaps. |
+
+**Lane1 integration.** Register all 18 existing endpoints above. Keep the new return attempt as a diagnostic with separate PC/Redux bounds; it does not qualify as a shared release milestone. Use the card named in each row, exact stage/area/window/HP/modes, pose with the runner’s normal tolerance, and the listed key/console flag requirements. Require every press to fire. Do not require old random counts on the frozen tree or treat a forged chapter/loadout as earned progression. The first 13 rows are PC-only refreshes; the five paired st13 rows have fresh matching Redux endpoints. The return was checked on Redux and failed to reach its PC bound. `release_check.py` and its YAML are unchanged by this task.
+
+Reproduce with `tools/pc/jev_play.py replay FILE --backend pc --card1 CARD --cd-timing cpu --end-pass END --from-pass 1 --step 1 --out build/pc/segroute17/NAME-pc`. For Redux use the same FILE/CARD/END, `--backend redux --redux /home/chris/MML1/bin/pcsx-redux/pcsx-redux`; add `--watch 0x800C1B60:0x4,0x800BE378:0x100 --watch-every 60 --watch-from 5300` for the st13 flag sample bounds. The return’s Redux schedule is `--from-pass 4900 --step 60` and its watch also reads `0x800C1B88:0x3`. All raw logs, cards, pictures and private PC reads stay ignored under `build/pc/segroute17/`. No game code, runtime, timing or parser change was made.
