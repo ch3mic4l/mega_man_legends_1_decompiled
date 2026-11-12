@@ -2,8 +2,8 @@
 # Forged outdoor door1 position/chapter/loadout; way up is not solved.
 # Fresh-card PC/Redux endpoint check on merged CPU timing; timings still reach the end.
 # Card generation (run from repo root; outputs ignored; never commit cards):
-# .venv/bin/python tools/pc/game_run.py --press cd:9+400 START --press cd:9+700 CROSS --frames 8100 --save-at pass:8000 0 --save-card segroute13-door1-base.mcd --save-stage 10 --save-entry 0 --save-pos=-6704,-1537,6160,2048 --timeout 120 --log build/pc/segroute13/door1-base.log -- --no-audio --cd-timing cpu
-# .venv/bin/python tools/pc/story_card.py build/pc/cards/segroute13-door1-base.mcd build/pc/segroute13/door1-ch8.mcd --chapter 8 --equipment maingate --mark-forged
+# .venv/bin/python tools/pc/game_run.py --press cd:9+400 START --press cd:9+700 CROSS --frames 8100 --save-at pass:8000 0 --save-card segroute17-door1-base.mcd --save-stage 10 --save-entry 0 --save-pos=-6704,-1537,6160,2048 --timeout 120 --log build/pc/segroute17/door1-base.log -- --no-audio --cd-timing cpu
+# .venv/bin/python tools/pc/story_card.py build/pc/cards/segroute17-door1-base.mcd build/pc/segroute17/door1.mcd --chapter 8 --equipment maingate --mark-forged
 # No progression flags supplied: initial 44/53/534/535/536 clear.
 # Lane1 end milestone: pass 19200, stage19 win38 gmode3 mode13 errors0 midpass0; area8 x=-6301 y=-1 z=770 yaw1128 HP72 rand13350; live535/459, clear534/536/53/44.
 # Bounded endpoints and flag watches only; no whole-run SAME claim.
