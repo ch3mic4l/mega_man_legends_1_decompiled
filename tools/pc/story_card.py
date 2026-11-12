@@ -21,6 +21,8 @@ user's own ROCK_NEO.EXE (never stored here), the life-gauge item (shop item 0x23
 maximum, func_800572C8) and the damage-cut setting (flags 0x53A..0x53C, START-screen choice 4,
 func_8005F608) and a special weapon (flag 0x4C0 + slot, its levels and full energy from the slot
 tables D_80089EAC in the same executable, chosen, armed and allowed). The result is a forged card: it does not show that a live route has the loadout.
+The jump-springs preset only owns flag 0x521 and enables bit 0 of Player_work +0x16B
+(saved at image +0x1D5); it preserves the other settings and needs no executable table.
 """
 import argparse
 import sys
@@ -44,6 +46,9 @@ SLOTS = 0x22C              # image offset of Player_work +0x4F4: 16 slots of 8 b
 SPECIAL_SLOT, SPECIAL_ON, SPECIAL_ARMED, SPECIAL_ALLOWED = 0x1DA, 0x1D8, 0x1DF, 0x1DE   # Player_work +0x172, +0x170, +0x44F, +0x44E
 # Named loadouts: game facts only (flag numbers, slot order), no table values. Each is forged, not a route's measured state.
 EQUIPMENT = {
+    # m7-segroute10: func_80057A24 grants selected item 0x21; func_8005F608 enables
+    # its setting. func_8003DA34 / func_8003DDEC use bit 0 for the stronger jump.
+    "jump-springs": {"parts": (), "jump_springs": True},
     # m7-segroute6: a late loadout for the Main Gate fight (st1a arena 15): attack parts 0x502 and 0x505 plus 0x514 in the
     # third slot, the life-gauge item, the damage cut on with all three of its flags, and special weapon slot 13 (shl_0d) at
     # levels 3/3/3/0, armed.
@@ -135,15 +140,19 @@ def rebuild_levels(image, table):
 def equip(image, preset, table, energy=None):
     """Apply one EQUIPMENT preset to a save image in place (`energy(slot, level)`: slot_energy on the user's executable)."""
     parts = preset["parts"]
-    if not 1 <= len(parts) <= (3 if preset.get("third_slot") else 2) or any(not 0x500 <= f < 0x520 for f in parts):
-        raise ValueError("a preset equips one to two parts (three with the third slot), flags 0x500..0x51F")
+    if len(parts) > (3 if preset.get("third_slot") else 2) or any(not 0x500 <= f < 0x520 for f in parts):
+        raise ValueError("a preset equips at most two parts (three with the third slot), flags 0x500..0x51F")
     if preset.get("third_slot"):
         set_flag(image, THIRD_SLOT)
     for f in parts:
         if not flag_value(image, f):
             set_flag(image, f)      # owned: the inventory list entry and flag f + 0x80, as func_8001DA8C
-    image[EQUIPPED:EQUIPPED + 3] = bytes(f - 0x4FF for f in parts) + bytes(3 - len(parts))
-    rebuild_levels(image, table)
+    if parts:
+        image[EQUIPPED:EQUIPPED + 3] = bytes(f - 0x4FF for f in parts) + bytes(3 - len(parts))
+        rebuild_levels(image, table)
+    if preset.get("jump_springs"):
+        set_flag(image, 0x521)
+        image[PLAYER_BYTES[0x16B]] |= 1
     if preset.get("life_item") and not flag_value(image, LIFE_ITEM):
         top = int.from_bytes(image[LIFE_MAX:LIFE_MAX + 2], "little") + 0x10
         image[LIFE:LIFE + 2] = image[LIFE_MAX:LIFE_MAX + 2] = top.to_bytes(2, "little")
@@ -190,7 +199,7 @@ def forge(card, *, name=None, chapter=None, sets=(), clears=(), player=(), equip
     if equipment is not None:
         if equipment not in EQUIPMENT:
             raise ValueError(f"unknown equipment preset {equipment!r} (known: {', '.join(sorted(EQUIPMENT))})")
-        if table is None or len(table) != 256:
+        if EQUIPMENT[equipment]["parts"] and (table is None or len(table) != 256):
             raise ValueError("--equipment needs the 256-byte parts table")
     if chapter is not None:
         image[0x196] = image[0x197] = chapter
@@ -226,7 +235,8 @@ def main(argv=None):
         player = [tuple(map(number, x.split("="))) for x in a.player_byte]
         if any(len(p) != 2 for p in player):
             raise ValueError("--player-byte requires OFFSET=VALUE")
-        exe = a.exe.read_bytes() if a.equipment else None
+        needs_exe = a.equipment and (EQUIPMENT[a.equipment]["parts"] or EQUIPMENT[a.equipment].get("special"))
+        exe = a.exe.read_bytes() if needs_exe else None
         table = parts_table(exe) if exe else None
         data = forge(a.input.read_bytes(), name=a.name, chapter=a.chapter, sets=a.set_flag, clears=a.clear_flag, player=player,
                      equipment=a.equipment, table=table, energy=(lambda slot, level: slot_energy(exe, slot, level)) if exe else None)

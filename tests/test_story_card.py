@@ -94,6 +94,26 @@ def image_of(c):
     return c[8192:8192 + sc.sums.IMAGE]
 
 
+@pytest.mark.parametrize("selector", [0, 2, 0xFE, 0xFF])
+def test_jump_springs_preserves_other_equipment(selector):
+    before = sc.forge(card(), player=((0x16B, selector),))
+    after = sc.forge(before, equipment="jump-springs")
+    want = sc.forge(before, sets=(0x521,), player=((0x16B, selector | 1),))
+    assert after == want
+    assert sc.forge(after, equipment="jump-springs") == after
+    assert not sc.flag_value(image_of(after), 0x522)
+    assert sc.sums.check_card(after)[0][1] == []
+
+
+def test_jump_springs_cli_needs_no_executable(tmp_path, monkeypatch):
+    monkeypatch.setattr(sc, "ROOT", tmp_path)
+    src = tmp_path / "input.mcd"
+    src.write_bytes(card())
+    out = tmp_path / "build/jump.mcd"
+    assert sc.main([str(src), str(out), "--equipment", "jump-springs", "--exe", str(tmp_path / "absent.exe")]) == 0
+    assert out.read_bytes() == sc.forge(src.read_bytes(), equipment="jump-springs")
+
+
 def test_equipment_preset_models_the_game():
     base = bytearray(card())
     im = bytearray(image_of(base))
