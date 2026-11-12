@@ -5,7 +5,7 @@
 # at 9310. Then tools/pc/doorroute.py walk (kept to 9420) north and east along z 9440: at x -1999 or more st0a func_801143F8 (the stage's
 # second scripted step) locks the player, fades and sends the game to stage 7 area 5 (the Bonnes' scene), then stage 6 area 4 (City
 # Hall, the Mayor); CROSS every 40 passes answers the messages. Flags (gdb on func_8001DA8C): 0x19, 0x396 at 11342; 0x23D, 0x7E4,
-# 0x1FF, 0x13 at 11458..11460; 0x52B, the chapter increment (func_8001D974) and 0x39A at 13409. End: pass 15500, stage 6 area 4,
+# 0x1FF, 0x13 at 11458..11460; 0x52B at 13409; the chapter increment (func_8001D974) and 0x39A at 14800 (a CROSS). End: pass 15500, stage 6 area 4,
 # pending chapter 2, no message. Button timings only; no game data.
 cd:9+400 START,6
 cd:9+700 DOWN,6
