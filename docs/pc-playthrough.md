@@ -1771,3 +1771,18 @@ The controller `st0e/text.c`, `func_80100370`, selects scene `19` for this chapt
 **Release registrations.** `config/release_milestones.yaml` adds six entries: `seg_lake_takeoff_card`, `seg_lake_takeoff`, `seg_air_battle_card`, `seg_air_battle_win`, `seg_cardon_yellow_card`, and `seg_cardon_yellow_finish`. Each route uses its own freshly generated card and the disclosed forge. The two segroute19 endpoint facts are unchanged; Lake takeoff remains PC-only and its pass-11146 Redux difference stays assigned to **m7-cardframe3**, without reinvestigation. Cardon checks its pose, HP, stage/area/window and modes; chapter/reward evidence is a separate passive read, not a YAML assertion. The runner now accepts validated named equipment and saved player-selector bytes so it can reproduce the existing Lake card instead of silently weakening that recipe. Tool tests cover those options and invalid specifications.
 
 Reproduce all registrations with `make release-check`. Reproduce the new endpoint with `tools/pc/jev_play.py replay config/pc_play_seg_cardon_yellow_finish.press --backend pc --card1 CARD --cd-timing cpu --end-pass 12000 --from-pass 1 --step 1 --out build/pc/segroute21/cardon-pc`. Use the same card/file/end with `--backend redux --redux /home/chris/MML1/bin/pcsx-redux/pcsx-redux --compare build/pc/segroute21/cardon-pc/probe.log` for its single paired comparison. Cards, snapshots, decoders, raw logs and watches remain ignored under `build/pc/segroute21/`.
+
+### segroute21 review notes (m7-segroute23-r1)
+
+The Cardon finish header now identifies its hand-written Continue/menu inputs and
+the revision used for replay. Its fresh-card flags use decimal YAML values, as
+the neighboring Lake recipe does (67 = 0x43, 30 = 0x1e).
+
+The earlier lane3 Lake-waves failure used `seg_lake_cardon_card`, HP 80 and input
+hash `d75afab20b6c0f77d16ffd07ddeaaf7c6768167ce8492894ea5a4df7d846121f`.
+The current lane1 entry, inspected read-only in MML1-farmhits, instead uses
+`seg_lake_boatwin_card`, HP 96 and hash
+`eab7503e16ae6f2318e2e45d7bc19be8c17b258c154536579478410ea5d88997`.
+That replacement is absent from this unmerged lane3 tip. The lane3 failure does
+not establish a regression in that newer entry; the lane-tip farm/release check
+remains the orchestrator's integration check. No lane1 entry is changed here.

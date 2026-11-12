@@ -1,4 +1,5 @@
 # m7-segroute21-r1: bounded Cardon scene-0x19 finish, not the three-key route.
+# Hand-written Continue/menu presses, replayed after bc50482b5 (m7-segroute21-r1), PC cd-timing cpu.
 # Forged chapter-3 start: New Game cd:9+400 START, cd:9+700 CROSS,
 # frames 8100, save pass:8000 slot 0, generator CD timing off;
 # stage 14, entry 0, pose (-3179,-385,2816,0).

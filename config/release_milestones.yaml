@@ -1950,7 +1950,7 @@ milestones:
     pos: -3179,-385,2816,0
     chapter: 3
     equipment: maingate
-    set_flags: [0x43, 0x1e]
+    set_flags: [67, 30]
   checks:
   - pass: 7999
     facts: {stage: 0, win: 19, hp: 80}
