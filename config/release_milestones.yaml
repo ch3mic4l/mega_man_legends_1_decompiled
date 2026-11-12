@@ -2920,3 +2920,149 @@ milestones:
       win: 19
       hp: 80
     evidence: Fresh New Game before explicit forged recipe; no boat victory is forged.
+- id: seg_lake_connected
+  cd_timing: cpu
+  milestone: seg_lake_connected
+  start: seg_lake_connected_card
+  frames: 78000
+  evidence: 'docs/pc-playthrough.md, m7-segroute16-r1: one explicitly forged earlier equipment start;
+    boats, three keys, boss and return earned by inputs'
+  press_file: config/pc_play_seg_lake_connected.press
+  input_sha256: 691716454dc7fe5284e6c29f544106959c209993675648793683de7fd482b4b2
+  checks:
+  - facts:
+      stage: 11
+      win: 30
+      area: 2
+      x: 6182
+      y: -610
+      z: -2218
+      yaw: 760
+      hp: 96
+      gmode: 3
+      msg: 0
+      flag605: 0
+      flag606: 0
+      flag608: 0
+    evidence: Connected frozen-model PC recording independently replayed at every pass; passive own-game
+      watches separately confirm inventory, chapters, boat HP and victories.
+    pass: 29000
+  - facts:
+      stage: 11
+      win: 30
+      area: 2
+      x: -512
+      y: -257
+      z: -768
+      yaw: 2048
+      hp: 96
+      gmode: 3
+      msg: 0
+      flag605: 0
+      flag606: 0
+      flag608: 0
+    evidence: Connected frozen-model PC recording independently replayed at every pass; passive own-game
+      watches separately confirm inventory, chapters, boat HP and victories.
+    pass: 40000
+  - facts:
+      stage: 20
+      win: 39
+      area: 0
+      x: 256
+      y: -34
+      z: -29440
+      yaw: 2048
+      hp: 96
+      gmode: 3
+      msg: 0
+      flag605: 0
+      flag606: 0
+      flag608: 0
+    evidence: Connected frozen-model PC recording independently replayed at every pass; passive own-game
+      watches separately confirm inventory, chapters, boat HP and victories.
+    pass: 41000
+  - facts:
+      stage: 20
+      win: 39
+      area: 2
+      x: 7427
+      y: -769
+      z: -6406
+      yaw: 3088
+      hp: 96
+      gmode: 3
+      msg: 0
+      flag605: 0
+      flag606: 1
+      flag608: 1
+    evidence: Connected frozen-model PC recording independently replayed at every pass; passive own-game
+      watches separately confirm inventory, chapters, boat HP and victories.
+    pass: 54910
+  - facts:
+      stage: 20
+      win: 39
+      area: 4
+      x: -218
+      y: -97
+      z: 321
+      yaw: 4092
+      hp: 96
+      gmode: 3
+      msg: 0
+      flag605: 1
+      flag606: 1
+      flag608: 1
+    evidence: Connected frozen-model PC recording independently replayed at every pass; passive own-game
+      watches separately confirm inventory, chapters, boat HP and victories.
+    pass: 63124
+  - facts:
+      stage: 20
+      win: 39
+      area: 4
+      x: -197
+      y: -1
+      z: -3686
+      yaw: 4092
+      hp: 96
+      gmode: 3
+      msg: 0
+      flag605: 1
+      flag606: 1
+      flag608: 1
+    evidence: Connected frozen-model PC recording independently replayed at every pass; passive own-game
+      watches separately confirm inventory, chapters, boat HP and victories.
+    pass: 64990
+  - facts:
+      stage: 20
+      win: 39
+      area: 4
+      x: -33
+      y: -1
+      z: -8165
+      yaw: 2016
+      hp: 88
+      gmode: 3
+      msg: 0
+      flag605: 1
+      flag606: 1
+      flag608: 1
+    evidence: Connected frozen-model PC recording independently replayed at every pass; passive own-game
+      watches separately confirm inventory, chapters, boat HP and victories.
+    pass: 67498
+  - facts:
+      stage: 11
+      win: 30
+      area: 2
+      x: -512
+      y: -257
+      z: -625
+      yaw: 2044
+      hp: 50
+      gmode: 3
+      msg: 0
+      flag605: 0
+      flag606: 0
+      flag608: 0
+    evidence: Connected frozen-model PC recording independently replayed at every pass; passive own-game
+      watches separately confirm inventory, chapters, boat HP and victories.
+    pass: 78000

@@ -45,7 +45,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_bosskill_card', 'seg_lake_bosskill',
         'seg_lake_boatwin_card', 'seg_lake_boatwin',
         'seg_lake_return_card', 'seg_lake_return',
-        'seg_lake_connected_card',
+        'seg_lake_connected_card', 'seg_lake_connected',
         'seg_maingate_card',
         'seg_maingate_eq_card',
         'seg_maingate_ch10_card',
