@@ -67,6 +67,10 @@ int pc_cardhost_plan(uint32_t slot, const char *path, int scratch, char *err, si
  * path is ever made for this card, so a change of any name after the plan has nothing to redirect. Otherwise as pc_cardhost_plan. */
 int pc_cardhost_plan_new(uint32_t slot, const char *root, const char *subdir, const char *name, char *err, size_t err_size);
 
+/* The NEW card planned for `slot` by pc_cardhost_plan_new starts as a copy of the raw card image `path` (read now, never written) instead of a blank
+ * card, so a route that Continues from a card can save on to a new one (pc_game --save-card-from). 0, or -1 with the message. */
+int pc_cardhost_seed_new(uint32_t slot, const char *path, char *err, size_t err_size);
+
 /* The file names of the planned/open cards (see above) as outpath.h names (both spellings the same: they are resolved), at most `max`
  * (PC_CARDHOST_NAMES fit); returns the count. */
 #define PC_CARDHOST_NAMES 6

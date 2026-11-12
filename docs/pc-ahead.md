@@ -177,7 +177,11 @@ component for Omni-Unit Omega is gated by opening the Main Gate
 ([Estil's guide](https://gamefaqs.gamespot.com/ps/197896-mega-man-legends/faqs/22673)).
 It cannot be described as equipment earned earlier in this Lake route.
 
-Release-check generated cards accept all five named presets above
+The `lake_boat_jump_nolife` preset (m7-pcplay31) is `lake_boat_jump` without the life item 0x523 (max life 80). Lane1's
+connected inputs still reach chapter 6 with it; the other items are needed by those inputs
+([the measurement](pc-playthrough.md#chapter-4--7-from-one-card-lane1s-connected-file-then-lane3s-takeoff-m7-pcplay31)).
+
+Release-check generated cards accept all six named presets above
 only on a generated card. After the successful own-game save, the validated
 forge reads the user's own executable's parts and energy tables and reseals the
 card before its dependent route starts. All four survey source cards used in

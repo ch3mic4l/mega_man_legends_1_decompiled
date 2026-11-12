@@ -6,7 +6,7 @@
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]
  *             [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]]
  *             [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]
- *             [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...] [--save-entry N ...] [--save-pos X,Y,Z,ANG ...]
+ *             [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-card-from CARD] [--save-stage N ...] [--save-entry N ...] [--save-pos X,Y,Z,ANG ...]
  *              [--save-car STAGE,AREA ...]]
  *             [--state-at MOMENT STATE SUB]
  *             [--support-at MOMENT] [--audio-wav FILE] [--no-audio]
@@ -86,7 +86,8 @@
  *
  * --save-at MOMENT INDEX --save-card NAME (INDEX 0..4; NAME one plain file name, the new card file in this repository's build/pc/cards/: opened from the
  * root one directory at a time without following a link and made relative to that descriptor, card_host.h pc_cardhost_plan_new; an existing name, a
- * name with a "/" and any --card1 option are refused, exit 2) is the generator of a card with a save file (docs/pc-card-t9.md, "T9a"): at
+ * name with a "/" and any --card1 option are refused, exit 2; --save-card-from CARD makes the new card a copy of the raw card image CARD, read
+ * only, instead of a blank one, so a route that Continues from CARD saves on: m7-pcplay20) is the generator of a card with a save file (docs/pc-card-t9.md, "T9a"): at
  * the moment (pass:P / cd:N+K, as --press) the game's own save code runs on the state the game is in: the packer Save_image_build builds the
  * 0x1F00-byte image in Cd_sector_ring, func_80065384 seals it with the checksums, and Card_file_write writes it to slot 0 as the file named
  * D_800980AC[INDEX] ("BASLUS-00603-DASH0n"), the three calls the save screen makes (Card_slot_save_load, step 3); then the program ends (exit 0,
@@ -225,7 +226,7 @@ static int usage(const char *why) {
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
                     "                [--save-pos X,Y,Z,ANG ...] (with --save-at: the saved player point and angle)\n"
                     "                [--save-car STAGE,AREA ...] (with --save-at: where the saved support car is parked)\n"
-                    "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...] [--save-entry N ...]] [--state-at MOMENT STATE SUB]\n"
+                    "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-card-from CARD] [--save-stage N ...] [--save-entry N ...]] [--state-at MOMENT STATE SUB]\n"
                     "                [--support-at MOMENT] [--audio-wav FILE] [--no-audio] [--spu-snaps LIST DIR] [--cd-timing off|cpu]\n");
     return 2;
 }
@@ -369,6 +370,8 @@ static int parse_save_pos(const char *text, s16 out[4]) {
     return 0;
 }
 
+static u8 save_image[0x1F00]; /* save_now's copy of the built image */
+
 static void save_now(const PcPassEvent *ev) {
     const PcSave *sv = &saves[saves_done];
     const char *name = PS1_P(const char, D_800980AC[sv->index]);
@@ -401,7 +404,11 @@ static void save_now(const PcPassEvent *ev) {
     }
     Save_image_build();
     func_80065384();
-    r = Card_file_write(0, name, Cd_sector_ring, 0x1F00);
+    /* m7-pcplay21: the image is written from a copy. Card_file_write waits a VSync (func_80064A7C), and at a moment when a CD read is
+     * still streaming (a stage load: a save no player can make) the ring is refilled before the write, which then saves sector data
+     * with no "SC" header (the 60100 card of P22, whose Continue list read a garbage location label and crashed). */
+    memcpy(save_image, Cd_sector_ring, sizeof(save_image));
+    r = Card_file_write(0, name, save_image, sizeof(save_image));
     printf("pc_game: saved %s on card 1 at pass=%u cd=%u since=%u vblank=%u stage=%d window=0x%08x: result %d\n", name, ev->pass, ev->cd,
            ev->since, pc_clock_vblanks(), (int)Game_stage, *PS1_P(const u32, PS1_STAGE_WINDOW), (int)r);
     fflush(stdout);
@@ -615,6 +622,7 @@ int main(int argc, char **argv) {
     int checkpoints = 0, margin = 1, i, disc_option = 0;
     char err[512];                  /* room for two long paths in a message of the output checks */
     const char *save_card = NULL;   /* --save-card: the generator's card, a plain name in build/pc/cards/ */
+    const char *save_card_from = NULL; /* --save-card-from: the card --save-card starts as (a copy; Continue reads it), else blank */
     int save_stage_text[PC_SAVE_MAX], nsave_stages = 0;      /* the --save-stage values, in order */
     int save_entry_text[PC_SAVE_MAX], nsave_entries = 0;     /* the --save-entry values, in order */
     s16 save_pos_text[PC_SAVE_MAX][4];                       /* the --save-pos values, in order */
@@ -856,6 +864,8 @@ int main(int argc, char **argv) {
             i += 2;
         } else if (strcmp(argv[i], "--save-card") == 0 && i + 1 < argc) {
             save_card = argv[++i];
+        } else if (strcmp(argv[i], "--save-card-from") == 0 && i + 1 < argc) {
+            save_card_from = argv[++i];
         } else if (strcmp(argv[i], "--save-stage") == 0 && i + 1 < argc) {
             char *end;
             long n = strtol(argv[i + 1], &end, 10);
@@ -975,6 +985,9 @@ int main(int argc, char **argv) {
     }
     if (save_card != NULL && nsaves == 0) {
         return usage("--save-card needs --save-at");
+    }
+    if (save_card_from != NULL && save_card == NULL) {
+        return usage("--save-card-from needs --save-card");
     }
     if (nsaves != 0 && save_card == NULL) {
         return usage("--save-at needs --save-card NAME, the new card file it writes (in build/pc/cards/)");
@@ -1109,6 +1122,9 @@ int main(int argc, char **argv) {
          * opened from the repository root one component at a time without following a link (card_host.h: pc_cardhost_plan_new) */
         if (pc_cardhost_plan_new(0, PC_REPO_ROOT, "build/pc/cards", save_card, err, sizeof(err)) != 0) {
             return setup_error("--save-card", err);
+        }
+        if (save_card_from != NULL && pc_cardhost_seed_new(0, save_card_from, err, sizeof(err)) != 0) {
+            return setup_error("--save-card-from", err);
         }
     } else if (plan_card(0, &card[0], 1, err, sizeof(err)) != 0) {
         return setup_error("--card1", err);

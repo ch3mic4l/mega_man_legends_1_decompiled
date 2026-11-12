@@ -991,6 +991,62 @@ milestones:
       - 7152
     evidence: 'the route''s end after scene 6 and the area set-up at 31765 (the attack controller in state 4, waiting for flag 0x660; the press file''s header); m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
     pass: 31800
+- id: route-attack_unforged
+  milestone: 33
+  start: card-attack
+  frames: 38200
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 33, P18 and P22; the card route''s end (config/pc_play_attack_unforged.press header, m7-pcplay29): the uptown attack won from the unforged attack card (robots, their wrecks'' life cubes, the item, the boss by the earned Splash Mine), flags 0x660 and 0x59, scene 7'
+  press_file: config/pc_play_attack_unforged.press
+  checks:
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 80
+      x:
+      - 1070
+      - 1102
+      y:
+      - -17
+      - 15
+      z:
+      - 4905
+      - 4937
+    evidence: 'robot 0''s wreck cubes taken (hp 49 -> 80 by 22502), on the way to robot 1''s ambush; m7-pcplay29 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 22600
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 61
+      x:
+      - 1008
+      - 1040
+      y:
+      - -17
+      - 15
+      z:
+      - 7120
+      - 7152
+    evidence: 'the boss''s start after the item and scene 6 (robot 1 down at 29912, its cube at 30152), hp 61; m7-pcplay29 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 31800
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 11
+      x:
+      - -528
+      - -496
+      y:
+      - -17
+      - 15
+      z:
+      - 6384
+      - 6416
+    evidence: 'the boss down at 35912 by Splash Mine blasts (0x660 and 0x59 set, scene 7; the attack controller 0xFF by 38150, gdb); m7-pcplay29 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 38200
 - id: card-attack-boss
   milestone: 33
   start: new_game
@@ -1138,6 +1194,258 @@ milestones:
       - -65
     evidence: 'the route''s end in the Mayor''s office after scene 0x13''s finish at 37833 (0x2C set, 0x7E0 cleared, pending chapter 1; gdb); m7-pcplay16 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
     pass: 38500
+- id: route-car_heal_yass
+  milestone: 35
+  start: card-attack-boss
+  frames: 58800
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 35 and P22; the support car''s Energy Charge after City Hall''s raid, then Yass at chapter 1 to the road (config/pc_play_car_heal_yass.press header, m7-pcplay18)'
+  press_file: config/pc_play_car_heal_yass.press
+  checks:
+  - facts:
+      stage: 6
+      win: 25
+      area: 0
+      hp: 96
+      x:
+      - 528
+      - 560
+      y:
+      - -785
+      - -753
+      z:
+      - 1392
+      - 1424
+    evidence: 'inside the support car after Data''s Energy Charge (hp 11 -> 96); m7-pcplay18 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 47500
+  - facts:
+      stage: 6
+      win: 25
+      area: 0
+      hp: 96
+      msg: 0
+      x:
+      - 528
+      - 560
+      y:
+      - -785
+      - -753
+      z:
+      - 1392
+      - 1424
+    evidence: 'out of the car (Leave), City Hall area 0, hp 96; m7-pcplay18 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 54000
+  - facts:
+      stage: 16
+      win: 35
+      area: 0
+      hp: 76
+      x:
+      - 1026
+      - 1058
+      y:
+      - -529
+      - -497
+      z:
+      - -600
+      - -568
+    evidence: 'Yass (stage 16) at chapter 1, on lane3''s west path; m7-pcplay18 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 57600
+  - facts:
+      stage: 17
+      win: 36
+      area: 0
+      hp: 59
+      msg: 0
+      x:
+      - 557
+      - 589
+      y:
+      - -529
+      - -497
+      z:
+      - 9734
+      - 9766
+    evidence: 'the road (stage 17) after Yass door 1 (58434), hp 59; m7-pcplay18 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 58800
+- id: route-road_stage10
+  milestone: 36
+  start: card-attack-boss
+  frames: 62300
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; the road at chapter 1 to stage 10, its west side and the scene that starts its boss (config/pc_play_road_stage10.press header, m7-pcplay19)'
+  press_file: config/pc_play_road_stage10.press
+  checks:
+  - facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 49
+      msg: 0
+      x:
+      - -2324
+      - -2292
+      y:
+      - -1553
+      - -1521
+      z:
+      - 9269
+      - 9301
+    evidence: 'stage 10 (st0a) west of x -0x900 (func_80114268 state 1), on the north path, hp 49; m7-pcplay19 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 60492
+  - facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 49
+      msg: 1
+      x:
+      - -3344
+      - -3312
+      y:
+      - -17
+      - 15
+      z:
+      - 6640
+      - 6672
+    evidence: 'the scene after the west crossing: a message, the player moved to (-3328, -1, 6656); m7-pcplay19 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 61952
+  - facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 49
+      msg: 0
+      x:
+      - -3344
+      - -3312
+      y:
+      - -17
+      - 15
+      z:
+      - 6640
+      - 6672
+    evidence: 'the message closed, the boss (HUD life 1536) at (-5376, 6656); m7-pcplay19 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 62300
+- id: card-road-stage10
+  milestone: 36
+  start: card-attack-boss
+  frames: 60470
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; m7-pcplay21: route-road_stage10''s route Continued from card-attack-boss''s card and saved at pass 60470 (stage 10 just east of the x -0x900 line) into a copy of that card (pc_game --save-card-from): the start card of the woods boss legs'
+  press_file: config/pc_play_road_stage10.press
+  press_count: 4425
+  card:
+    generate: true
+    at: 60470
+    files: 1
+    chain: copy
+- id: route-woods_boss_gauge
+  milestone: 36
+  start: card-road-stage10
+  frames: 13400
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; the woods boss''s part gauge broken with the buster from card-road-stage10''s card (config/pc_play_woods_boss_gauge.press header, m7-pcplay21)'
+  press_file: config/pc_play_woods_boss_gauge.press
+  checks:
+  - facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 5
+      msg: 16
+      x:
+      - -6737
+      - -6705
+      y:
+      - -17
+      - 15
+      z:
+      - 6018
+      - 6050
+    evidence: 'the part gauge broken (0, about pass 13370), Tron''s line in message slot 4, hp 5, the boss''s life 1536; m7-pcplay21 walker run on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 13400
+- id: route-woods_boss_mines
+  milestone: 36
+  start: card-road-stage10
+  frames: 7700
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; the woods boss''s part gauge broken with mines from card-road-stage10''s card, hp 88 (config/pc_play_woods_boss_mines.press header, m7-pcplay22)'
+  press_file: config/pc_play_woods_boss_mines.press
+  checks:
+  - facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 88
+      msg: 16
+      x:
+      - -5813
+      - -5781
+      y:
+      - -17
+      - 15
+      z:
+      - 6963
+      - 6995
+    evidence: 'the part gauge broken (0, pass 7624), Tron''s line in message slot 4, hp 88, the boss''s life 1536; m7-pcplay22 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 7700
+- id: card-woods-boss-604
+  milestone: 36
+  start: card-road-stage10
+  frames: 5150
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; FORGED (m7-pcplay26): card-road-stage10''s card Continued (config/pc_play_woods_forge.press) and saved at pass 5150 into a copy of it, then scene flag 0x604 set: the woods boss''s defeat (st0a func_8010E254 state 3 sets 0x604 only), standing in for its unrouted second phase'
+  press_file: config/pc_play_woods_forge.press
+  card:
+    generate: true
+    at: 5150
+    files: 1
+    chain: copy
+    set_flags: [0x604]
+  checks:
+  - facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 96
+      flag7e1: 0
+      x:
+      - -1944
+      - -1912
+      y:
+      - -1553
+      - -1521
+      z:
+      - 9155
+      - 9187
+    evidence: 'stage 10 at card-road-stage10''s spot (-1928, -1537, 9171) before the save; m7-pcplay26 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 5140
+- id: route-woods_after_boss
+  milestone: 36
+  start: card-woods-boss-604
+  frames: 8700
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; from the forged card-woods-boss-604: flag 0x26, then the controller''s fade 0xE and flag 0x10 (5222), the boss intro and the post-defeat scene by inputs (config/pc_play_woods_after_boss.press header, m7-pcplay26)'
+  press_file: config/pc_play_woods_after_boss.press
+  checks:
+  - facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 96
+      msg: 0
+      x:
+      - -4752
+      - -4720
+      y:
+      - -17
+      - 15
+      z:
+      - 7792
+      - 7824
+    evidence: 'the post-defeat scene''s spot (-4736, -1, 7808), its message closed, hp 96; flags 0x26 (5174), 0x10 (5222), 0x395 (8535) by gdb on func_8001DA8C; m7-pcplay26 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 8700
 - id: long-play
   milestone: 12
   start: new_game
@@ -3799,6 +4107,268 @@ milestones:
     evidence: Connected frozen-model PC recording independently replayed at every pass; passive own-game
       watches separately confirm inventory, chapters, boat HP and victories.
     pass: 78000
+- id: seg_lake_takeoff_join_card
+  cd_timing: 'off'
+  milestone: seg_lake_takeoff_join_card
+  start: new_game
+  frames: 8100
+  evidence: 'docs/pc-playthrough.md, m7-pcplay31: lane1''s chapter-4 Lake recipe without the life item, plus lane3''s
+    disclosed takeoff prerequisites 0x528/0x53d and the parked car; no key, victory or chapter-6 flag forged'
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 13
+    entry: 0
+    pos: -1280,-129,1280,0
+    chapter: 4
+    car: 8,0
+    set_flags:
+    - 30
+    - 1320
+    - 1341
+    equipment: lake_boat_jump_nolife
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before the forged recipe.
+- id: seg_lake_takeoff_join
+  cd_timing: cpu
+  milestone: seg_lake_takeoff_join
+  start: seg_lake_takeoff_join_card
+  frames: 87700
+  evidence: 'docs/pc-playthrough.md, m7-pcplay31: chapter 4 -> 6 (lane1''s connected file) then 6 -> 7 (lane3''s takeoff
+    inputs, re-anchored) in one run from one chapter-4 card'
+  press_files:
+  - config/pc_play_seg_lake_connected.press
+  - config/pc_play_seg_lake_takeoff_join.press
+  input_sha256: dcc9c29e331df3c312782785a08ac4e01927fab0e1d638bcce1c19840e69d124
+  checks:
+  - pass: 29000
+    facts:
+      stage: 11
+      win: 30
+      area: 2
+      x: 6182
+      y: -610
+      z: -2218
+      yaw: 760
+      hp: 80
+      gmode: 3
+      msg: 0
+      flag605: 0
+      flag606: 0
+      flag608: 0
+    evidence: Lane1's connected inputs unchanged on the lake_boat_jump_nolife card; max life 80, so HP differs from seg_lake_connected, positions do not.
+  - pass: 40000
+    facts:
+      stage: 11
+      win: 30
+      area: 2
+      x: -512
+      y: -257
+      z: -768
+      yaw: 2048
+      hp: 80
+      gmode: 3
+      msg: 0
+      flag605: 0
+      flag606: 0
+      flag608: 0
+    evidence: Lane1's connected inputs unchanged on the lake_boat_jump_nolife card; max life 80, so HP differs from seg_lake_connected, positions do not.
+  - pass: 41000
+    facts:
+      stage: 20
+      win: 39
+      area: 0
+      x: 256
+      y: -34
+      z: -29440
+      yaw: 2048
+      hp: 80
+      gmode: 3
+      msg: 0
+      flag605: 0
+      flag606: 0
+      flag608: 0
+    evidence: Lane1's connected inputs unchanged on the lake_boat_jump_nolife card; max life 80, so HP differs from seg_lake_connected, positions do not.
+  - pass: 54910
+    facts:
+      stage: 20
+      win: 39
+      area: 2
+      x: 7427
+      y: -769
+      z: -6406
+      yaw: 3088
+      hp: 80
+      gmode: 3
+      msg: 0
+      flag605: 0
+      flag606: 1
+      flag608: 1
+    evidence: Lane1's connected inputs unchanged on the lake_boat_jump_nolife card; max life 80, so HP differs from seg_lake_connected, positions do not.
+  - pass: 63124
+    facts:
+      stage: 20
+      win: 39
+      area: 4
+      x: -218
+      y: -97
+      z: 321
+      yaw: 4092
+      hp: 80
+      gmode: 3
+      msg: 0
+      flag605: 1
+      flag606: 1
+      flag608: 1
+    evidence: Lane1's connected inputs unchanged on the lake_boat_jump_nolife card; max life 80, so HP differs from seg_lake_connected, positions do not.
+  - pass: 64990
+    facts:
+      stage: 20
+      win: 39
+      area: 4
+      x: -197
+      y: -1
+      z: -3686
+      yaw: 4092
+      hp: 80
+      gmode: 3
+      msg: 0
+      flag605: 1
+      flag606: 1
+      flag608: 1
+    evidence: Lane1's connected inputs unchanged on the lake_boat_jump_nolife card; max life 80, so HP differs from seg_lake_connected, positions do not.
+  - pass: 67498
+    facts:
+      stage: 20
+      win: 39
+      area: 4
+      x: -33
+      y: -1
+      z: -8165
+      yaw: 2016
+      hp: 72
+      gmode: 3
+      msg: 0
+      flag605: 1
+      flag606: 1
+      flag608: 1
+    evidence: Lane1's connected inputs unchanged on the lake_boat_jump_nolife card; max life 80, so HP differs from seg_lake_connected, positions do not.
+  - pass: 78000
+    facts:
+      stage: 11
+      win: 30
+      area: 2
+      x: -512
+      y: -257
+      z: -625
+      yaw: 4088
+      hp: 34
+      gmode: 3
+      msg: 0
+      flag605: 0
+      flag606: 0
+      flag608: 0
+    evidence: Lane1's connected inputs unchanged on the lake_boat_jump_nolife card; max life 80, so HP differs from seg_lake_connected, positions do not.
+  - pass: 87700
+    facts:
+      stage: 27
+      win: 46
+      area: 6
+      x: -64
+      y: -1
+      z: 192
+      yaw: 2048
+      hp: 34
+      gmode: 3
+      msg: 0
+      flag605: 0
+      flag606: 0
+      flag608: 0
+      chapter: 7
+      pending_chapter: 7
+    evidence: Lane3's takeoff endpoint (seg_lake_takeoff's facts) reached from the connected route; chapter 7/7.
+- id: seg_flutter_clozer
+  cd_timing: cpu
+  milestone: seg_flutter_clozer
+  start: seg_lake_takeoff_join_card
+  frames: 97400
+  evidence: 'docs/pc-playthrough.md, m7-pcplay32: chapter 7 by inputs from the takeoff join end: 0x1F0 (ST03_07 entry 0x34),
+    Roll''s 0x604 question, the Flutter to stage 22 and the Clozer sub-gate (stage 19), into its area 0'
+  press_files:
+  - config/pc_play_seg_lake_connected.press
+  - config/pc_play_seg_lake_takeoff_join.press
+  - config/pc_play_seg_flutter_clozer.press
+  input_sha256: 9d143c0387448efa940d1d3a2a0d15115bdea9bac98fe828c628647e1388e4e5
+  checks:
+  - pass: 90460
+    facts:
+      stage: 27
+      win: 46
+      area: 7
+      x: 1062
+      y: -1
+      z: 246
+      yaw: 3204
+      hp: 34
+      msg: 1
+      chapter: 7
+    evidence: 'The ST03_07 entry 0x30 walker (kind 0x25) talks; its two questions answered with choice 1 lead to entry 0x34, which sets 0x1F0 (passive PC read at 94680: 1F0 set).'
+  - pass: 94110
+    facts:
+      stage: 27
+      win: 46
+      area: 6
+      x: -424
+      y: -1
+      z: -192
+      yaw: 2048
+      hp: 34
+      chapter: 7
+    evidence: 'Area 7 door 2 back to area 6 (entered at 94066).'
+  - pass: 94720
+    facts:
+      stage: 22
+      win: 41
+      area: 0
+      hp: 34
+      chapter: 7
+    evidence: 'Roll''s question (ST03_06 entry 0x17, needs 0x1F0) answered with choice 0 sets 0x604 (passive read at 94680: 604 set, 21 clear); the Flutter flies (stage 22 from 94706).'
+  - pass: 95900
+    facts:
+      stage: 19
+      win: 38
+      area: 11
+      x: -64
+      y: -1
+      z: 192
+      yaw: 2048
+      hp: 34
+      chapter: 7
+    evidence: 'Without 0x21 st16 func_80100C84 sends the Flutter to the Clozer sub-gate (stage 19 area 11, the landed Flutter), not the air battle.'
+  - pass: 97400
+    facts:
+      stage: 19
+      win: 38
+      area: 0
+      x: -256
+      y: -34
+      z: -876
+      yaw: 2048
+      hp: 34
+      gmode: 3
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+    evidence: 'Area 11 door 0 -> area 12 -> door 0 -> st13 area 0 (96966); chapter 7/7. 0x21 needs Clozer itself (0x44 refractor behind keys 0x534..0x536, 0x4C), not routed.'
 - id: seg_lake_takeoff_card
   milestone: seg_lake_takeoff_card
   start: new_game
@@ -3966,7 +4536,6 @@ milestones:
       msg: 0
     evidence: PC endpoint; chapter 3/4 and 528 checked separately, not release-runner
       facts
-
 - id: seg_forest_chapter2_card
   milestone: seg_forest_chapter2_card
   start: new_game
@@ -3992,60 +4561,6 @@ milestones:
       win: 19
       hp: 80
     evidence: New Game before the disclosed survey forge
-
-- id: seg_cardon_springs_owned_card
-  milestone: seg_cardon_springs_owned_card
-  start: new_game
-  cd_timing: cpu
-  frames: 8100
-  evidence: docs/pc-playthrough.md P-S34; ownership-only Jump Springs diagnostic; not earned
-  presses:
-  - cd:9+400 START
-  - cd:9+700 CROSS
-  card:
-    generate: true
-    at: 8000
-    files: 1
-    stage: 3
-    entry: 2
-    pos: 6144,-1,24576,2136
-    chapter: 2
-    set_flags: [44, 1323, 1313]
-  checks:
-  - pass: 7999
-    facts:
-      stage: 0
-      win: 19
-      hp: 80
-    evidence: New Game before the disclosed survey forge
-
-- id: seg_cardon_springs_active_card
-  milestone: seg_cardon_springs_active_card
-  start: new_game
-  cd_timing: cpu
-  frames: 8100
-  evidence: docs/pc-playthrough.md P-S34; active Jump Springs diagnostic; not earned
-  presses:
-  - cd:9+400 START
-  - cd:9+700 CROSS
-  card:
-    generate: true
-    at: 8000
-    files: 1
-    stage: 3
-    entry: 2
-    pos: 6144,-1,24576,2136
-    chapter: 2
-    set_flags: [44, 1323]
-    equipment: jump-springs
-  checks:
-  - pass: 7999
-    facts:
-      stage: 0
-      win: 19
-      hp: 80
-    evidence: New Game before the disclosed survey forge
-
 - id: seg_forest_chapter3
   milestone: seg_forest_chapter3
   start: seg_forest_chapter2_card
@@ -4071,7 +4586,6 @@ milestones:
       chapter: 2
       pending_chapter: 3
     evidence: PC scene finish; pending chapter increments before the next stage install
-
 - id: seg_forest_cardon_chapter3
   milestone: seg_forest_cardon_chapter3
   start: seg_forest_chapter2_card
@@ -4098,7 +4612,6 @@ milestones:
       chapter: 3
       pending_chapter: 3
     evidence: PC full prefix replay; chapter copied on stage installation
-
 - id: seg_cardon_battle_first
   milestone: seg_cardon_battle_first
   start: seg_forest_chapter2_card
@@ -4126,7 +4639,6 @@ milestones:
       pending_chapter: 3
     evidence: PC full prefix replay; guard count/flags from a separate passive read
       (docs P-S30.1), not asserted
-
 - id: seg_cardon_battle_win
   milestone: seg_cardon_battle_win
   start: seg_forest_chapter2_card
@@ -4153,7 +4665,6 @@ milestones:
       pending_chapter: 3
     evidence: PC full prefix replay; guard removal and flags 0x30/0x31c from separate
       passive reads (docs P-S31.1), not asserted
-
 - id: seg_cardon_underground_entry
   milestone: seg_cardon_underground_entry
   start: seg_forest_chapter2_card
@@ -4180,7 +4691,6 @@ milestones:
       pending_chapter: 3
     evidence: PC full prefix replay from the battle leg (docs P-S31.2); keys and
       finish flags from a separate passive read, not asserted
-
 - id: seg_cardon_key1_approach
   milestone: seg_cardon_key1_approach
   start: seg_forest_chapter2_card
@@ -4207,7 +4717,356 @@ milestones:
       pending_chapter: 3
     evidence: PC full-prefix endpoint; key/finish flags and contact word from separate
       passive reads, not asserted
-
+- id: seg_ch8_card
+  cd_timing: cpu
+  milestone: seg_ch8_card
+  start: new_game
+  frames: 8100
+  evidence: 'docs/pc-playthrough.md, m7-segroute20-r1: forged chapter-8 card at st17''s
+    7 -> 8 transfer (stage 27 area 8), the maingate loadout forged'
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 27
+    entry: 8
+    pos: 112,-1,216,3072
+    chapter: 8
+    equipment: maingate
+    set_flags:
+    - 42
+    - 85
+    - 747
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: New Game save before the forge (chapter, flags 0x2A/0x55/0x2EB, maingate loadout).
+- id: seg_ch8_terminal
+  cd_timing: cpu
+  milestone: seg_ch8_terminal
+  start: seg_ch8_card
+  frames: 22160
+  evidence: docs/pc-playthrough.md, m7-segroute20-r1 city to the Main Gate terminal, flag 0x56 live
+  press_file: config/pc_play_seg_ch8_terminal.press
+  input_sha256: 96548937a237e7bd76478f7af27c2b298ecd3a04e4454a016122281a445caeb6
+  checks:
+  - pass: 12480
+    facts:
+      stage: 25
+      area: 3
+      x: -6144
+      z: 8192
+      hp: 96
+    evidence: CPU replay; st05 door 2 arrival in st19 area 3.
+  - pass: 16350
+    facts:
+      stage: 26
+      area: 9
+      x: -768
+      y: -1345
+      z: 20992
+      hp: 95
+    evidence: CPU replay; st12 door 1 arrival in the Main Gate area 9.
+  - pass: 22160
+    facts:
+      stage: 26
+      win: 45
+      area: 0
+      hp: 27
+      gmode: 3
+      x: -1739
+      y: -1
+      z: 3789
+      yaw: 1944
+      msg: 0
+    evidence: CPU replay; north of area 0's shutter, which flag 0x56 (set live by the terminal's text) opens.
+- id: seg_street1_card
+  cd_timing: cpu
+  milestone: seg_street1_card
+  start: new_game
+  frames: 8100
+  evidence: 'docs/pc-playthrough.md, m7-segroute22-r1: forged chapter-9 card at sub-city 1''s
+    street (st1d entry 0, st19 door 6''s arrival), the maingate loadout and the terminal route''s flags forged'
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 29
+    entry: 0
+    pos: 512,-1,8960,0
+    chapter: 9
+    equipment: maingate
+    set_flags:
+    - 42
+    - 85
+    - 747
+    - 86
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: New Game save before the forge (chapter 9, flags 0x2A/0x55/0x2EB/0x56, maingate loadout).
+- id: seg_street1_big
+  cd_timing: cpu
+  milestone: seg_street1_big
+  start: seg_street1_card
+  frames: 7600
+  evidence: docs/pc-playthrough.md, m7-segroute22-r1 sub-city 1's street, its four 0x57 records killed by inputs (special weapon)
+  press_file: config/pc_play_seg_subcity_street1.press
+  input_sha256: 87d7fde150f32f482a673a59d2fe36e1d94191e283c126920f9ce6f594e65c97
+  checks:
+  - pass: 6020
+    facts:
+      stage: 29
+      area: 0
+      x: -2746
+      z: 7824
+      hp: 76
+    evidence: CPU replay; one 0x57 record down (5936).
+  - pass: 6620
+    facts:
+      stage: 29
+      area: 0
+      x: -5295
+      z: 4529
+      hp: 69
+    evidence: CPU replay; three 0x57 records down (5936, 6422, 6608).
+  - pass: 7580
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      hp: 69
+      gmode: 3
+      x: 125
+      y: -1
+      z: -3703
+      yaw: 3992
+      msg: 0
+    evidence: CPU replay; all four 0x57 records down (7010), the street's roof records 0x0E left.
+- id: seg_street1_roofs
+  cd_timing: cpu
+  milestone: seg_street1_roofs
+  start: seg_street1_card
+  frames: 12250
+  evidence: docs/pc-playthrough.md, m7-segroute28-r1 sub-city 1's street cleared by inputs (roofs A, C, B and their parts), the
+    key-room door open (flags 0x66/0x616 by probe) and area 3 reached through it
+  press_file: config/pc_play_seg_subcity_roofs1.press
+  input_sha256: 32648fcff067b46c4996f4d618c8cf2882071e52aa18830cc7b3f5a32013dc08
+  checks:
+  - pass: 8400
+    facts:
+      stage: 29
+      area: 0
+      x: -275
+      z: 2550
+      hp: 69
+    evidence: CPU replay; roof A down (8362).
+  - pass: 9060
+    facts:
+      stage: 29
+      area: 0
+      x: -695
+      z: -2274
+      hp: 69
+    evidence: CPU replay; C's part and roof C down (9036).
+  - pass: 10680
+    facts:
+      stage: 29
+      area: 0
+      x: 3065
+      y: -337
+      z: -2330
+      yaw: 2437
+      hp: 69
+    evidence: CPU replay; on the ledge, roof B down (10650).
+  - pass: 11010
+    facts:
+      stage: 29
+      area: 0
+      x: -320
+      z: 2626
+      hp: 69
+    evidence: CPU replay; A's part down (11004), both pools empty, flags 0x66/0x616 set (probe).
+  - pass: 12240
+    facts:
+      stage: 29
+      win: 48
+      area: 3
+      x: 0
+      y: -1
+      z: -627
+      yaw: 2048
+      hp: 69
+      gmode: 3
+      msg: 0
+    evidence: CPU replay; through the opened key-room door to area 3 (11916).
+- id: seg_street2_card
+  cd_timing: cpu
+  milestone: seg_street2_card
+  start: seg_street1_card
+  frames: 12340
+  evidence: 'docs/pc-playthrough.md, m7-segroute32-r1: sub-city 1''s street 1 route (seg_street1_roofs) continued from card 2 and
+    saved in key room 1 (area 3), forged to street 2''s arrival (st1d entry 1)'
+  press_files:
+  - config/release_inputs/continue_card2.press
+  - file: config/pc_play_seg_subcity_roofs1.press
+    skip: 6
+  card:
+    generate: true
+    at: 12240
+    files: 1
+    stage: 29
+    entry: 1
+    pos: 512,-1,8960,0
+  checks:
+  - pass: 11010
+    facts:
+      stage: 29
+      area: 0
+      x: -320
+      z: 2626
+      hp: 69
+    evidence: CPU replay from card 2; the street-1 route's last record down (11004), as seg_street1_roofs.
+- id: seg_street2
+  cd_timing: cpu
+  milestone: seg_street2
+  start: seg_street2_card
+  frames: 7650
+  evidence: docs/pc-playthrough.md, m7-segroute32-r1 sub-city 1's street 2 cleared by inputs (its 0x57/0x67 records), the
+    key-room door open (flags 0x67/0x617 by probe) and area 4 reached through it
+  press_file: config/pc_play_seg_subcity_street2.press
+  input_sha256: f43a7373a61f85686722f3bfe974720bfe94e1a9b9896b5cbf2c1c78a85dbecf
+  checks:
+  - pass: 6000
+    facts:
+      stage: 29
+      area: 1
+      x: -328
+      z: 637
+      hp: 76
+    evidence: CPU replay; first records down (5598, 5706, 5784).
+  - pass: 6600
+    facts:
+      stage: 29
+      area: 1
+      x: 122
+      z: -2542
+      hp: 52
+    evidence: CPU replay; five records down (6456, 6534).
+  - pass: 6780
+    facts:
+      stage: 29
+      area: 1
+      x: 846
+      y: -40
+      z: -4720
+      hp: 52
+    evidence: CPU replay; the last record down (6762), both pools empty, flags 0x67/0x617 the same pass (probe).
+  - pass: 7644
+    facts:
+      stage: 29
+      win: 48
+      area: 4
+      x: 0
+      y: -1
+      z: 819
+      yaw: 0
+      hp: 52
+      gmode: 3
+      msg: 0
+    evidence: CPU replay; through the opened key-room door (CIRCLE at (512,-6864) facing yaw 0) to area 4 (7638).
+- id: seg_street3_card
+  cd_timing: cpu
+  milestone: seg_street3_card
+  start: seg_street2_card
+  frames: 7800
+  evidence: 'docs/pc-playthrough.md, m7-segroute32-r1: the street-2 route continued from card 2 and saved in key room 2 (area 4),
+    forged to street 3''s arrival (st1d entry 2); street 3 itself is open'
+  press_files:
+  - config/release_inputs/continue_card2.press
+  - file: config/pc_play_seg_subcity_street2.press
+    skip: 6
+  card:
+    generate: true
+    at: 7700
+    files: 1
+    stage: 29
+    entry: 2
+    pos: 512,-1,5376,0
+  checks:
+  - pass: 7644
+    facts:
+      stage: 29
+      win: 48
+      area: 4
+      x: 0
+      y: -1
+      z: 819
+      hp: 52
+    evidence: CPU replay from card 2; area 4 as seg_street2's end.
+- id: seg_cardon_springs_owned_card
+  milestone: seg_cardon_springs_owned_card
+  start: new_game
+  cd_timing: cpu
+  frames: 8100
+  evidence: docs/pc-playthrough.md P-S34; ownership-only Jump Springs diagnostic; not earned
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 3
+    entry: 2
+    pos: 6144,-1,24576,2136
+    chapter: 2
+    set_flags: [44, 1323, 1313]
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: New Game before the disclosed survey forge
+- id: seg_cardon_springs_active_card
+  milestone: seg_cardon_springs_active_card
+  start: new_game
+  cd_timing: cpu
+  frames: 8100
+  evidence: docs/pc-playthrough.md P-S34; active Jump Springs diagnostic; not earned
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 3
+    entry: 2
+    pos: 6144,-1,24576,2136
+    chapter: 2
+    set_flags: [44, 1323]
+    equipment: jump-springs
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: New Game before the disclosed survey forge
 - id: seg_cardon_healthy_entry
   milestone: seg_cardon_healthy_entry
   start: seg_forest_chapter2_card
@@ -4234,7 +5093,6 @@ milestones:
       chapter: 3
       pending_chapter: 3
     evidence: Full PC replay endpoint; scene flags read separately, not asserted
-
 - id: seg_cardon_console_intro
   milestone: seg_cardon_console_intro
   start: seg_forest_chapter2_card
@@ -4261,7 +5119,6 @@ milestones:
       chapter: 3
       pending_chapter: 3
     evidence: Full PC replay endpoint; scene flags read separately, not asserted
-
 - id: seg_cardon_area1_entry
   milestone: seg_cardon_area1_entry
   start: seg_forest_chapter2_card
@@ -4288,7 +5145,117 @@ milestones:
       chapter: 3
       pending_chapter: 3
     evidence: Full PC replay endpoint; scene flags read separately, not asserted
-
+- id: route-woods_exit_license
+  milestone: 37
+  start: card-woods-boss-604
+  frames: 15500
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 37 and P22; from the forged card-woods-boss-604: out of the boss pit by ledge hangs on its east stairs, st0a func_801143F8 at x -1999 or more, the Bonnes'' scene (stage 7), City Hall area 4 and the Mayor: flag 0x52B at 13409, the chapter increment and 0x39A at 14800 (config/pc_play_woods_exit_license.press header, m7-pcplay27)'
+  press_file: config/pc_play_woods_exit_license.press
+  checks:
+  - facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 96
+      msg: 0
+      x:
+      - -3440
+      - -3408
+      y:
+      - -1553
+      - -1521
+      z:
+      - 9232
+      - 9264
+    evidence: 'the top of the pit''s east stairs (-3424, -1537, 9248) after four ledge climbs; m7-pcplay27 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 9312
+  - facts:
+      stage: 6
+      win: 25
+      area: 4
+      hp: 96
+      msg: 0
+      gmode: 3
+      chapter: 1
+      pending_chapter: 2
+      x:
+      - -16
+      - 16
+      z:
+      - -166
+      - -134
+    evidence: 'City Hall area 4 after the Mayor''s talk, the pending chapter 2 (flag 0x52B at 13409; func_8001D974 and 0x39A at 14800 by gdb on func_8001DA8C / func_8001D974); m7-pcplay27 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 15500
+- id: card-forest-entrance
+  milestone: 38
+  start: card-woods-boss-604
+  frames: 19300
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 38 and P22; from the forged card-woods-boss-604 (chain copy): route-woods_exit_license''s presses to City Hall area 4 (chapter 1, pending 2), then by inputs through City Hall''s plaza (stage 6), Downtown (stage 5) and the Market (stage 4) to the Forest entrance (stage 3 area 2), chapter 2 current from the plaza''s install at 16364; turned to yaw 2136 (lane3''s seg_forest_chapter2_card pose) and saved at pass 19300 (config/pc_play_forest_entrance.press header, m7-pcplay28)'
+  press_file: config/pc_play_forest_entrance.press
+  card:
+    generate: true
+    at: 19300
+    files: 1
+    chain: copy
+  checks:
+  - facts:
+      stage: 5
+      area: 0
+      hp: 96
+      msg: 0
+      chapter: 2
+      pending_chapter: 2
+    evidence: 'Downtown (stage 5) after City Hall area 4 door 0 (its area install at 16364 makes the pending chapter 2 current) and the plaza''s door 2 (arrival 17498); m7-pcplay28 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 17600
+  - facts:
+      stage: 3
+      win: 22
+      area: 2
+      hp: 96
+      msg: 0
+      gmode: 3
+      chapter: 2
+      pending_chapter: 2
+      x: 6144
+      y: -1
+      z: 24576
+      yaw: 2136
+    evidence: 'the Forest entrance after the Market''s north gate (arrival 18968, playable from 19111), chapter 2 current, turned to yaw 2136; m7-pcplay28 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 19290
+- id: forest-chained-chapter3
+  milestone: 38
+  start: card-forest-entrance
+  cd_timing: cpu
+  frames: 18014
+  evidence: 'docs/pc-playthrough.md, Milestones row 38 and P22; lane3''s unchanged config/pc_play_seg_forest_chapter3.press (segroute27) on the chained card-forest-entrance instead of its forged seg_forest_chapter2_card: the same north-end scene 0x1F finish and endpoint, with the chain''s HP 96 and Player_work +0x170 = 11 (m7-pcplay28)'
+  press_file: config/pc_play_seg_forest_chapter3.press
+  checks:
+  - pass: 8400
+    facts:
+      stage: 3
+      area: 0
+      hp: 96
+      chapter: 2
+      pending_chapter: 3
+    evidence: 'scene 0x1F''s finish raised the pending chapter at 8388 (as on the forged card); m7-pcplay28 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+  - pass: 18014
+    facts:
+      stage: 3
+      area: 0
+      win: 22
+      x: -2850
+      y: -1
+      z: -21279
+      yaw: 2085
+      hp: 96
+      gmode: 3
+      mode: 11
+      msg: 0
+      chapter: 2
+      pending_chapter: 3
+    evidence: 'lane3''s endpoint on the chained card (HP 96 and mode 11 from the chain); m7-pcplay28 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
 - id: seg_cardon_area2_entry
   milestone: seg_cardon_area2_entry
   start: seg_forest_chapter2_card
@@ -4314,7 +5281,50 @@ milestones:
       chapter: 3
       pending_chapter: 3
     evidence: Full PC replay endpoint; scene flags read separately, not asserted
-
+- id: seg_street3
+  cd_timing: cpu
+  milestone: seg_street3
+  start: seg_street3_card
+  frames: 10900
+  evidence: docs/pc-playthrough.md, m7-segroute37-r1 sub-city 1's street 3 cleared by inputs (the train, its two cars and the last
+    small records), both pools empty and flags 0x68/0x618 set (probe); the key-room door is not walked
+  press_file: config/pc_play_seg_subcity_street3.press
+  input_sha256: b293d74ed8252694db67af6218813ba4170ea7c08d02d18b1b1ac3dc742624a2
+  checks:
+  - pass: 6600
+    facts:
+      stage: 29
+      area: 2
+      x: -831
+      z: 4257
+      hp: 86
+    evidence: CPU replay; the rear car down (6552, probe), following the front car.
+  - pass: 7500
+    facts:
+      stage: 29
+      area: 2
+      x: -7809
+      z: 1887
+      hp: 82
+    evidence: CPU replay; both cars down (7440, probe), the train at life 940.
+  - pass: 8544
+    facts:
+      stage: 29
+      area: 2
+      x: -2407
+      y: -1
+      z: -5442
+      hp: 82
+    evidence: CPU replay; the train down (8442), pool 2 empty at 8544 (probe).
+  - pass: 10830
+    facts:
+      stage: 29
+      area: 2
+      x: 209
+      y: -1
+      z: -4117
+      hp: 31
+    evidence: CPU replay; the last record down, pool 1 empty (10824) and flags 0x68/0x618 set at 10830 (probe).
 - id: seg_cardon_area2_health
   milestone: seg_cardon_area2_health
   start: seg_forest_chapter2_card

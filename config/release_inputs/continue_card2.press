@@ -1,0 +1,10 @@
+# m7-segroute32-r1: the release check's Continue from card 2 (a chained card generator loads its source card as card 2, since
+# pc_game --save-card refuses card 1): the title's Continue, DOWN to card 2 in the card chooser, then the file and its confirmations.
+# Used with a route file's own first six presses (its Continue from card 1) skipped ({file, skip: 6} in config/release_milestones.yaml).
+cd:9+400 START,6
+cd:9+700 DOWN,6
+cd:9+800 CROSS,6
+cd:9+1000 DOWN,6
+cd:9+1100 CROSS,6
+cd:9+1300 CROSS,6
+cd:9+1500 CROSS,6

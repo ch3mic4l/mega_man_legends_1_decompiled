@@ -1,7 +1,7 @@
 """Single release-gate farm job. Reuse the build runner's ownership/key/reconcile/cleanup contract.
 
-Only the game target is built. The user's disc is uploaded read-only into this invocation's
-owned folder and removed on every exit. No shared farm data, foreign jobs, or Servbot calls.
+Only the game target is built. The user's disc (and ROCK_NEO.EXE when an entry forges card equipment) is uploaded read-only into this
+invocation's owned folder and removed on every exit. No shared farm data, foreign jobs, or Servbot calls.
 """
 from argparse import Namespace
 import json
@@ -11,15 +11,27 @@ import shlex
 import tempfile
 import time
 
+import yaml
+
 import functest_farm as ff
 import game_run as gr
 import pc_farm_build as pb
 import walk_farm
 
 
-def script(args, disc_option):
+def farm_config_text(doc):
+    """The validated manifest for the farm job, private parser data (`_` keys) removed. YAML, not JSON: a generated card's
+    `player_bytes` has integer keys, which JSON would turn into strings that the farm side's `load` rejects (m7-pcplay19)."""
+    return yaml.safe_dump({**doc, 'milestones': [{k: v for k, v in e.items() if not k.startswith('_')} for e in doc['milestones']]},
+                          sort_keys=False)
+
+
+def script(args, disc_option, exe=False):
     runargs = ['--no-build', '--config', 'release-config.yaml', '--jobs', str(args.jobs), '--timeout', str(args.timeout)]
     runargs += ['--cd-timing', args.cd_timing]
+    if exe:
+        # m7-segroute20: an entry's card equipment reads the user's executable, uploaded like the disc into the run folder
+        runargs += ['--exe', '../ROCK_NEO.EXE']
     # The disc is outside tree/, but inside this invocation's owned run folder.
     runargs += [disc_option, '../MML.chd' if disc_option == '--chd' else '../MML.cue']
     return '''#!/bin/bash
@@ -47,6 +59,11 @@ exit "$rc"
 '''
 
 
+def rc_uses_equipment(doc):
+    import release_check
+    return release_check.uses_equipment(doc)
+
+
 def upload(b, name, source):
     rc, out, err = b.rem.text(f'cd -- {ff.q(b.dir)} && cat > {ff.q(name)}', stdin_path=source, timeout=1800)
     if rc:
@@ -72,12 +89,12 @@ def run(a, doc):
             b.check_reachable()
             pack, job = work / 'src.tar.zst', work / 'job.sh'
             pb.make_pack(gr.ROOT, pack, zstd)
-            job.write_text(script(a, disc_option).replace('set -uo pipefail', 'set -uo pipefail\nexport MML_RELEASE_REVISION=' + shlex.quote(b.rev)))
+            job.write_text(script(a, disc_option, rc_uses_equipment(doc)).replace('set -uo pipefail', 'set -uo pipefail\nexport MML_RELEASE_REVISION=' + shlex.quote(b.rev)))
             b.stage(pack, job)
             pack.unlink()
             # Use the validated manifest, with private parser data removed.
             config = work / 'release-config.yaml'
-            config.write_text(json.dumps({**doc, 'milestones': [{k: v for k, v in e.items() if not k.startswith('_')} for e in doc['milestones']]}))
+            config.write_text(farm_config_text(doc))
             upload(b, config.name, config)
             if disc_option == '--chd':
                 upload(b, 'MML.chd', source)
@@ -87,6 +104,8 @@ def run(a, doc):
                 localcue.write_text(cue)
                 upload(b, 'MML.cue', localcue)
                 upload(b, 'MML.bin', image)
+            if rc_uses_equipment(doc):
+                upload(b, 'ROCK_NEO.EXE', getattr(a, 'exe', None) or gr.ROOT / 'extract/us/disc/ROCK_NEO.EXE')
             print(f'release-check: farm job {b.submit()} (8 cores, one job; waiting)', flush=True)
             b.wait(time.monotonic() + opts.deadline)
             rec = b.status()
