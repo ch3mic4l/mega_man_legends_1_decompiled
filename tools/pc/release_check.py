@@ -88,6 +88,10 @@ def load(path=ROOT / CONFIG, root=ROOT):
             if not e['card'].get('generate') or type(e['card']['chapter']) is not int or not 0 <= e['card']['chapter'] <= 127:
                 raise ValueError(f'{name}: chapter requires a generated card and a value in 0..127')
         card = e.get('card', {})
+        if 'equipment' in card:
+            if (not card.get('generate') or not isinstance(card['equipment'], str)
+                    or card['equipment'] not in story_card.EQUIPMENT):
+                raise ValueError(f'{name}: equipment requires a generated card and a known preset')
         for key in ('set_flags', 'clear_flags'):
             if key in card:
                 flags = card[key]
@@ -223,11 +227,15 @@ def run_one(e, a, work, cards, guard):
             state = work / (e['id'] + '.jev')
             why = wrong_fact(e.get('checks', []), state.read_text() if state.is_file() else '')
         card = e.get('card', {})
-        if not why and any(k in card for k in ('chapter', 'set_flags', 'clear_flags')):
+        if not why and any(k in card for k in ('chapter', 'set_flags', 'clear_flags', 'equipment')):
             # Forge only this invocation's fresh survey card, before unlocking consumers.
             path = cards[e['id']]
+            exe = story_card.MAIN_EXE.read_bytes() if card.get('equipment') else None
             forged = story_card.forge(path.read_bytes(), chapter=card.get('chapter'),
-                                      sets=card.get('set_flags', ()), clears=card.get('clear_flags', ()))
+                                      sets=card.get('set_flags', ()), clears=card.get('clear_flags', ()),
+                                      equipment=card.get('equipment'),
+                                      table=story_card.parts_table(exe) if exe else None,
+                                      energy=(lambda slot, level: story_card.slot_energy(exe, slot, level)) if exe else None)
             story_card.buildpath.publish_confined(path, forged, 'release survey card', build=ROOT / 'build', error=ValueError)
         if not why and e.get('card'):
             why = card_error(cards[e['id']], e['card']['files'])

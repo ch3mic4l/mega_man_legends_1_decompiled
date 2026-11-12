@@ -118,6 +118,22 @@ def test_survey_chapter_requires_generator(tmp_path):
         rc.load(manifest(tmp_path, [e]), tmp_path)
 
 
+@pytest.mark.parametrize('preset', ['unknown', None, [], True])
+def test_survey_equipment_rejects_invalid_presets(tmp_path, preset):
+    e = entry()
+    e['card'] = dict(generate=True, at=20, files=1, equipment=preset)
+    e['checks'] = []
+    with pytest.raises(ValueError, match='equipment'):
+        rc.load(manifest(tmp_path, [e]), tmp_path)
+
+
+def test_survey_equipment_requires_generator(tmp_path):
+    e = entry()
+    e['card'] = dict(files=1, equipment='maingate')
+    with pytest.raises(ValueError, match='equipment'):
+        rc.load(manifest(tmp_path, [e]), tmp_path)
+
+
 @pytest.mark.parametrize('flags', [[-1], [2048], [True], ['30'], [30, 30], 30, None])
 @pytest.mark.parametrize('key', ['set_flags', 'clear_flags'])
 def test_survey_flags_reject_invalid_values(tmp_path, flags, key):
@@ -139,9 +155,17 @@ def test_survey_flags_require_generator_and_disjoint_operations(tmp_path):
         rc.load(manifest(tmp_path, [e]), tmp_path)
 
 
-def test_generated_survey_card_is_forged_and_resealed_before_success(isolated):
+@pytest.mark.parametrize('equipment', [None, 'maingate'])
+def test_generated_survey_card_is_forged_and_resealed_before_success(isolated, monkeypatch, equipment):
     root, work, e = isolated
     e['card'] = dict(generate=True, at=20, files=1, chapter=4, set_flags=[30], clear_flags=[49])
+    if equipment:
+        e['card']['equipment'] = equipment
+        exe = root / 'own.exe'
+        exe.write_bytes(b'own executable fixture')
+        monkeypatch.setattr(rc.story_card, 'MAIN_EXE', exe)
+        monkeypatch.setattr(rc.story_card, 'parts_table', lambda data: bytes(256) if data == exe.read_bytes() else None)
+        monkeypatch.setattr(rc.story_card, 'slot_energy', lambda data, slot, level: 1234 if (data == exe.read_bytes() and slot == 13 and level == 3) else 0)
     e['checks'] = []
     path = root / 'build/pc/cards/lake.mcd'
     path.parent.mkdir(parents=True)
@@ -161,6 +185,10 @@ def test_generated_survey_card_is_forged_and_resealed_before_success(isolated):
     image = path.read_bytes()[8192:8192 + rc.savesum_check.IMAGE]
     assert rc.story_card.flag_value(image, 30)
     assert not rc.story_card.flag_value(image, 49)
+    if equipment:
+        assert rc.story_card.flag_value(image, 0x523)
+        assert image[rc.story_card.EQUIPPED:rc.story_card.EQUIPPED + 3] == bytes([3, 6, 21])
+        assert int.from_bytes(image[rc.story_card.SLOTS + 13 * 8 + 6:rc.story_card.SLOTS + 13 * 8 + 8], 'little') == 1234
     assert rc.card_error(path, 1) is None
     # A corrupt generator must not be hidden by resealing a story edit.
     program.write_text(program.read_text().replace(repr(bytes(card)), repr(bytes(131072))))
