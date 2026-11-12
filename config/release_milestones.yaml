@@ -1818,3 +1818,72 @@ milestones:
       flag608: 1
     evidence: CPU replay; own-game trace separately confirms natural flags 0x27 and
       0x41, active boss HP 2048; not a kill.
+- id: seg_ch8_card
+  cd_timing: cpu
+  milestone: seg_ch8_card
+  start: new_game
+  frames: 8100
+  evidence: 'docs/pc-playthrough.md, m7-segroute20-r1: forged chapter-8 card at st17''s
+    7 -> 8 transfer (stage 27 area 8), the maingate loadout forged'
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 27
+    entry: 8
+    pos: 112,-1,216,3072
+    chapter: 8
+    equipment: maingate
+    set_flags:
+    - 42
+    - 85
+    - 747
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: New Game save before the forge (chapter, flags 0x2A/0x55/0x2EB, maingate loadout).
+- id: seg_ch8_terminal
+  cd_timing: cpu
+  milestone: seg_ch8_terminal
+  start: seg_ch8_card
+  frames: 22160
+  evidence: docs/pc-playthrough.md, m7-segroute20-r1 city to the Main Gate terminal, flag 0x56 live
+  press_file: config/pc_play_seg_ch8_terminal.press
+  input_sha256: 96548937a237e7bd76478f7af27c2b298ecd3a04e4454a016122281a445caeb6
+  checks:
+  - pass: 12480
+    facts:
+      stage: 25
+      area: 3
+      x: -6144
+      z: 8192
+      hp: 96
+    evidence: CPU replay; st05 door 2 arrival in st19 area 3.
+  - pass: 16350
+    facts:
+      stage: 26
+      area: 9
+      x: -768
+      y: -1345
+      z: 20992
+      hp: 95
+    evidence: CPU replay; st12 door 1 arrival in the Main Gate area 9.
+  - pass: 22160
+    facts:
+      stage: 26
+      win: 45
+      area: 0
+      hp: 27
+      gmode: 3
+      x: -1739
+      y: -1
+      z: 3789
+      yaw: 1944
+      msg: 0
+    evidence: CPU replay; north of area 0's shutter, which flag 0x56 (set live by the terminal's text) opens.
