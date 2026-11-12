@@ -637,6 +637,7 @@ def main(argv=None):
     p.add_argument("--via", type=parse_xz, nargs="*", default=[])
     w = sub.add_parser("walk")
     w.add_argument("route")
+    w.add_argument("--card1", type=Path, help="start from this card, with writes only in scratch")
     w.add_argument("out")
     w.add_argument("--preamble", required=True)
     w.add_argument("--from-pass", type=int, required=True)
@@ -644,7 +645,6 @@ def main(argv=None):
     w.add_argument("--step", type=int, default=6)
     w.add_argument("--timeout", type=float, default=900)
     w.add_argument("--no-fight", action="store_true")
-    w.add_argument("--card1", help="card 1 (read only, as jev_pcrun's card1): a route that starts with Continue from a saved card")
     w.add_argument("--foe-sel", help="pc_game --jev-foe-sel: the foe is the nearest live record of the pool D_8009F108 with one of these "
                    "selectors (e.g. 0x1C, st05 area 1's robots), not the HUD's enemy row")
     w.add_argument("--press-out")

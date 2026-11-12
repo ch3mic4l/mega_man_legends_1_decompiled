@@ -4,9 +4,9 @@
 # Then doorroute.Walker's KITE leg, live from pass 12536: [{"x":0,"z":0,"r":100000,"act":"KITE","near":1200,"turn":700,
 # "n":4000,"hold":"TRIANGLE"}] (run on a circle when nearer than 1200, R2 + TRIANGLE held when farther), cut at pass 12968.
 # The second phase's HUD life: 16384, 12032 at 12722, 4224 at 12968; the player at HP 0 from about 12700, still in state 3.
-# End state: on PC the replay is killed by SIGSEGV at pass 12962-12968 (st1a func_8012A118, P-S6.2). Redux, and PC with
-# the P-S6.2 fix, play on: with no input after 12968 the player dies (HP -16 at 13038) and main state 9 follows at 13068.
-# Replay --end-pass 13400 (expected on PC today: FAIL, killed by SIGSEGV).
+# End state: with no input after 12968 the player dies (HP -16 at 13038) and main state 9 follows at 13068. Before the
+# P-S6.2 fix (m7-segroute7) PC was killed by SIGSEGV at pass 12962-12968 (st1a func_8012A118); this file reproduced it.
+# Replay --end-pass 13400. The won phase 2 is config/pc_play_seg_maingate_phase2_win.press.
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

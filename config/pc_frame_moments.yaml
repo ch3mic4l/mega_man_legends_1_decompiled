@@ -13,7 +13,8 @@
 # the save at `save_at` (pass:P) into the card's first file, optionally forged with `stage`/`entry`/`pos` (--save-stage/--save-entry/
 # --save-pos), under `cd_timing` (the timing the press file was recorded with)) and caches under build/pc/frame/cards/, keyed by the PC
 # program, the press file and these arguments. A card's `press:` is that run's input on both sides (the Continue presses: START on the
-# title, DOWN to Continue, CROSS on the menu, the card's file and the two confirmations). The cards are game output: never committed.
+# title, DOWN to Continue, CROSS on the menu, the card's file and the two confirmations), followed by the presses of the optional
+# `run_press_file` (m7-cardframe2: a committed press script walked after the Continue). The cards are game output: never committed.
 moments:
   - {name: intro-start,       spec: "cd:7+3",   what: "the story scene's first frames, before the first text line"}
   - {name: intro-airship,     spec: "cd:7+300", what: "the first story text lines over the sea, the airship at the right edge"}
@@ -31,6 +32,7 @@ moments:
   - {name: boss-dark-left,    spec: "cd:11+422", card: ruin-boss, what: "the first ruin's area-3 boss room, the camera against the wall: the left of the picture black (P9 f1-sheet; m7-p9pics1)"}
   - {name: flight-brown,      spec: "cd:15+3537", card: island-top, what: "the flight scene, an all-brown picture (P9 w4-21500; m7-gpunear1)"}
   - {name: flight-cockpit,    spec: "cd:15+3587", card: island-top, what: "the flight scene, the cockpit wall dark red and brown over half of the picture (P9 br-21550; m7-gpunear1)"}
+  - {name: tree-green,        spec: "cd:11+1774", card: town, what: "Kattelox's town, the camera behind the player at a tree: the large green quad (P9 talk-27760; m7-p9pics1, m7-cardframe2)"}
 press:
   - {spec: "cd:9+400", button: START}
   - {spec: "cd:9+700", button: START}
@@ -57,3 +59,13 @@ cards:
     save_at: "pass:15600"
     cd_timing: "off"
     press: *continue
+  town:
+    what: "m7-p9pics1's town card remade from a committed route: New Game to the town, saved at pass 26400 forged to stage 3 entry 1 at the player's own pose; the run walks on to the tree"
+    press_file: config/pc_play_town.press
+    save_at: "pass:26400"
+    stage: 3
+    entry: 1
+    pos: "-4575,-1,1423,1255"
+    cd_timing: "off"
+    press: *continue
+    run_press_file: config/pc_frame_tree.press

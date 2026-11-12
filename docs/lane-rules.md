@@ -333,6 +333,17 @@ changed" means this rule.
     - Orchestrator 2026-11-11 12:25, applying that vblank decision (m7-cdflip1 question 1): CD finish 24 of cdlag2's script (PC pass
       6136, Redux 6137) has the same measured cause as Clozer's finish 11 (76 vblanks at 150 instead of 149.978 ticks, m7-inphase3)
       and is the same acknowledged deviation. The RTPT charge stays; no runtime deferral.
+    - Orchestrator 2026-11-11 17:00, applying the same decision (m7-inphase5 question): the Redux-measured `VSync(1)` (65 cycles)
+      and loop-head library charges land (swfix, m7-inphase6). They close scene 2 (0 of 7,134 passes differ, was 1,114 from 6021).
+      A2 pass 82 (`Game_work` +0x1B8/+0x1B9 one pass early on all four cards) is the CD-edge family of the finishes above: the
+      drive's time is whole ticks on the PC, and BASE matched that pass only by a 38-cycle margin (Redux's is 2.6 ticks). It is an
+      acknowledged deviation until the drive's time is fractional (sized M in m7-inphase5, not scheduled before 1.0). No other row
+      may get worse.
+    - Orchestrator 2026-11-11 17:05, route stability (m7-pcplay11 P21: lane6's cpu routes after uptown stopped replaying once
+      m7-inphase4's CD copy charges merged): once m7-inphase6 is on master, the `--cd-timing cpu` model is **frozen for the 1.0
+      routes**. A later change to it needs the orchestrator's go, and the lane making it runs `make release-check` and names every
+      route that moved. Every committed route press file (`config/pc_play_*.press`) gets a release-check milestone at its end, so
+      that a break shows there instead of being found later. Routes are re-recorded once, after the freeze.
   - 2026-11-08, retry16b questions (orchestrator calls from the user's 11-07 "all to C" and earlier rulings):
     - The st13/st14 `func_8010D9F8` tails (entered only through stale jals in copies of st0e spark-ring code): a FUNCTIONAL
       `#ifdef NON_MATCHING` body per symbol that stops on PC through the existing stop path; the PS1 side keeps `INCLUDE_ASM`.

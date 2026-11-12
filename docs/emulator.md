@@ -612,6 +612,12 @@ Every subcommand takes `--backend redux|pc` (default `redux`): `pc` runs `build/
 --crosscheck redux` replays the script it made on Redux and compares the two logs; `replay SCRIPT --backend redux --compare PC_PROBE.LOG` (or the
 other way round) does the same for a script and a log you have (`--text-tolerance BYTES` on both: the explicit relaxed `txt` comparison). `--end-pass`, `--from-pass` and `--step` of `replay` default to those of the `--compare` log.
 
+`--card1 FILE` on any subcommand starts from an existing 128 KiB card image. The PC backend passes it with
+`--card1-scratch`; Redux receives a private copy in its temporary run directory. Neither saves changes back to the input.
+The same option is forwarded to `--check-replay` and `play --crosscheck redux`. For a separate `replay --compare`, pass the
+same card explicitly on both commands: the probe log does not contain or select a card. This supports the forged-card
+segments in `docs/pc-playthrough.md`; the card remains an ignored local input.
+
 All three run `redux/boot_smoke.lua` with `MML_SMOKE_NO_INPUT=1` and `redux/jev_probe.lua` through `MML_SMOKE_PROBE` (headless,
 `-no-ui -interpreter -softgpu`, `nice`, own process group, timeout; pass `--redux ~/MML1/bin/pcsx-redux/pcsx-redux` from a worktree).
 `jev_run.py` builds the environment and the symbol file (`Game_stage`, gp, `main`'s entry, the loop top, `Cd_request_finish` from the ELF) and
