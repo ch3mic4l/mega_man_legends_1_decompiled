@@ -117,3 +117,141 @@ For a bounded headless check using the player config and paths:
 
 This suppresses the configured window, scale, fullscreen and audio-device latency. The scratch-card
 option keeps the persistent card untouched. Further developer options are in [commands.md](commands.md).
+
+Window startup first probes SDL video and a hidden renderer in a child process. A fatal GLX error
+in that probe makes the parent select EGL before its own SDL initialization. Returned failures
+still retry EGL and then software rendering; startup logs the selected backend. The desktop
+check is plain `SDL_VIDEO_DRIVER=x11 build/pc/pc_game` on the user's X11 session.
+
+## Performance
+
+The current port models 60 fields per second: 16.667 ms per field. The virtual clock checks that
+contract in `src/pc/runtime/clock.c`; many game passes span two fields. In a window,
+`src/pc/sdl/video.c` disables SDL renderer vsync and uses `SDL_DelayNS` to pace presentation at that
+rate. It finishes drawing before waiting for an absolute deadline, then advances that deadline by
+one field. A 15 ms floor between presentation starts bounds recovery after a late field.
+Lag greater than eight fields re-anchors the schedule once; `reanchors` counts these events.
+The synthetic `--test-late` delay also re-anchors once. Sustained overload can still lower the
+attained rate. Headless developer runs advance virtual time without wall-clock pacing.
+
+For a timing capture, build the PC program and run from the checkout:
+
+```sh
+mkdir -p build/pc/perf
+nice .venv/bin/python tools/pc/game_run.py --frames 1200 --timeout 120 \
+  -- --window --perf-log build/pc/perf/title.csv
+.venv/bin/python tools/pc/perf_report.py build/pc/perf/title.csv --first 100
+```
+
+Add `--press-file config/pc_play_area2.press` before `--` and use `--frames 4300 --timeout 300` for
+the New Game route through area 2. In player mode, `pc_game --play --perf-log ABSOLUTE_PATH` keeps
+the player's settings; the log destination must still be under this checkout's `build/` directory.
+Recording is opt-in; normal play does not sample these clocks or write a performance log.
+
+The CSV contains one row per virtual field. In a window, `interval_ns` measures consecutive
+`SDL_RenderPresent` completion timestamps; compositor scanout and input-to-display latency are not
+measured. `game_cpu_ns` counts game-thread CPU between frontend observers, including the software
+GPU and sound mixer. `thread_cpu_ns` also includes the frontend's CPU work. Both exclude sleeping
+and the CSV write itself. `render_present_ns` is wall time for RGB conversion, event handling,
+texture upload, drawing and presentation, excluding the timer wait in `wait_ns`. The first row has
+no preceding interval or CPU sample and the summary excludes it. A headless capture installs the
+software GPU too, but has no presentation, render time or timer wait; its intervals are observer
+intervals, not display intervals.
+
+`queued_frames` is the device ring depth in 44,100 Hz stereo sample frames (divide by 44.1 for ms).
+`device` says whether an audio device is active. `underruns`, `stalls` and `dropped` are cumulative
+backend counters: empty-ring incidents, faded stops, and discarded sample frames. A zero count
+with `device=0` does not establish audio playback quality. The summary reports counter increments
+inside the selected fields, plus final totals, and nearest-rank p50/p95/p99/max for times and queue
+depth. Filters `--first`, `--last`, `--stage` and `--window` are inclusive; window IDs accept `0x`.
+The summary also reports mean fields/s, minimum interval, intervals below 15 ms, re-anchor
+increments and ending-minus-starting queue depth. Older logs without `reanchors` remain readable;
+their re-anchor count is unknown.
+The log stops at 216,000 rows (about one hour at 60 Hz, typically ~16 MB, at most 64 MB),
+closes with one stderr message, and play continues. An interrupted capture can leave an incomplete buffered tail, which the summary refuses.
+
+A historical desktop measurement on 2026-11-11 (Ryzen 9 5900XT, Wayland/OpenGL, scale 2, live audio)
+compared the old timer with the completion-anchored timer. These are field intervals, not game-pass
+times or guarantees for other systems:
+
+| Scene / sampled fields | p95 ms before / after | maximum ms before / after | intervals below 15 ms before / after |
+|---|---|---|---|
+| Title / 2,200 | 19.619 / 17.871 | 32.507 / 31.695 | 863 / 0 |
+| New Game through area 2 / 8,400 | 24.388 / 17.767 | 52.292 / 304.546 | 3,750 / 0 |
+
+Mean intervals rose from 16.667 to 17.397 ms at title and from 16.672 to 17.440 ms on the area 2
+route: catch-up bursts disappeared, while the timer's presentation cost lowered the attained rate.
+The area 2 after capture still recorded three audio fade/stall events, with zero empty-ring underruns
+or dropped frames. Its longest delay spent 288.114 ms in frontend/render work but only 3.742 ms of
+thread CPU. A supplementary quiet replay with temporary SDL phase wrappers recorded no audio
+events, with maximum intervals of 33.227 ms before and 30.872 ms after; no wrapped SDL call exceeded
+50 ms. This does not resolve the earlier delay's cause or establish smooth audio in every scene.
+Baseline logger revision: `7b91543bf`; final timing revision: `c3b90c79a`.
+
+The subsequent absolute-deadline measurement (m7-pcperf2, timing revision `04bb90fc4`) used the
+merged game at `cfbcd57d9`, Wayland/OpenGL, scale 2 and live audio. Both timers used CPUs 16-23
+and `LP_NUM_THREADS=4`; the before binary substituted only the merged base's video implementation,
+keeping the new timing-struct ABI. Each row covers 8,400 fields (about 140 seconds). These controlled
+reruns supersede the historical numbers for the current timer; they do not reproduce its host load.
+
+| Scene | fields/s before / after | after p50 / p95 / p99 / max ms | queue drift before / after (sample frames) |
+|---|---|---|---|
+| Title | 59.340955 / 60.000006 | 16.666 / 16.718 / 16.748 / 18.856 | +217 / +12 |
+| New Game through area 2 | 59.231385 / 60.000072 | 16.666 / 16.714 / 16.750 / 19.351 | +144 / +220 |
+| Continue, stage 16 | 59.295980 / 59.999989 | 16.666 / 16.720 / 16.761 / 21.230 | +40 / +264 |
+| Continue, stage 3 | 59.245522 / 59.999975 | 16.666 / 16.708 / 16.741 / 18.484 | -269 / +431 |
+| Continue, stage 27 | 59.021396 / 60.000031 | 16.666 / 16.717 / 17.219 / 23.043 | +70 / -25 |
+| Longer stage-3 replay | 59.148123 / 60.000003 | 16.666 / 16.719 / 16.880 / 20.114 | +97 / +26 |
+| Kattelox press-file replay | 59.259064 / 60.000017 | 16.666 / 16.709 / 16.747 / 18.656 | +133 / -24 |
+
+All after selections met 60 Hz within 0.1%, with zero intervals below 15 ms, re-anchors, underruns,
+audio stalls or dropped samples. Their queues peaked at 4,128 frames. Endpoint queue differences
+include device callback timing and do not establish a long-term drift rate. The seven paired game
+event recordings were byte-identical. Kattelox used `config/pc_play_kattelox.press` through pass
+27,000, with passes 22,800-26,999 selected in stage 3, window `0x16`.
+
+The earlier 304.546 ms area-2 delay was not reproduced. Temporary wrappers around texture creation,
+upload, draw, present, event polling, delay and `realloc` found no call over 20 ms during the selected
+area-2 interval, under either concurrent tool tests or a quiet replay. Quiet maximum interval was
+18.644 ms; concurrent maximum was 30.277 ms. A separate before-timer stage-27 run did stall for
+326.343 ms (309.891 ms frontend/render wall time, 8.829 ms thread CPU), so the symptom is not tied
+to area-2 loading. The evidence suggests an intermittent display/driver or scheduling wait; it does
+not distinguish shader work, upload synchronization or compositor blocking. No production rendering
+change is justified by this evidence. The bounded recovery handles a synthetic 288 ms present stall
+with one re-anchor and no burst; it does not prevent an external stall itself.
+
+Raw captures, command manifests, binary hashes, phase wrappers and summaries are retained locally
+under `build/pc/perf/m7-pcperf2/`; the task report records the full validation range.
+
+The m7-soak3 paired headless run at `a0abad7b6` completed three hours per scenario, then
+30 minutes per scenario with owned CPU pressure workers, on farm node `white-box`. The route
+completed 23/3 cycles and the save/menu scenario 14/2 cycles (isolated/loaded). Independent
+controller processes now enqueue presses without a game-side wait; separate sampler processes
+scan files and validate saves. Recorded route presses keep their exact future pass targets.
+
+| Scenario | duration | gaps >50 ms | maximum gap ms | minutes outside 60 Hz +/-1% | verdict |
+|---|---|---|---|---|---|
+| Route, no owned load | 3 h | 38 | 165.739 | 2 of 179 | FAIL |
+| Save/menu, no owned load | 3 h | 30 | 166.623 | 2 of 179 | FAIL |
+| Route, owned load | 30 min | 0 | none >50 | 9 of 29 | FAIL |
+| Save/menu, owned load | 30 min | 0 | none >50 | 7 of 29 | FAIL |
+
+The earlier soak2 had 10/11 isolated gaps and 1/0 loaded gaps. Its review identified 19 of
+22 gaps as synchronous sampler/controller waits. That rendezvous is removed, but the new run
+does not pass release timing. Of its 68 gaps, 66 occur together at elapsed 9532-9576 seconds
+with 41.982-160.941 ms of game-thread runnable delay. That includes the large times attributed
+to the nonblocking input queue: being descheduled inside a queue call is still possible.
+"No owned load" does not mean an exclusive farm host. The remaining route gaps, at 1034.634
+and 8017.725 seconds, are core waits with zero measured runnable delay and no proven call.
+Wrapped libc I/O takes at most 0.012484 ms in any gap; all gaps have zero minor/major faults.
+The earlier CD/card stalls were not reproduced, so no production stall fix is justified.
+Resolving the two core waits is a medium follow-up: trace syscall entry/exit and sleep stacks,
+including stdio flush/open/close paths not covered by the current wrappers, then repeat the
+paired acceptance run. The existing budgets remain unchanged.
+
+All four runs meet the measured memory, descriptor, file-size and virtual-clock budgets;
+late RSS/heap slopes stay below 0.053 MiB/h, descriptors stay at 12 in the last half, and
+virtual drift and null-sink audio counters remain zero. These are bounded route/save/attract
+checks. Desktop video, real audio underruns and hardware clock drift remain user checks.
+Telemetry, manifests and every gap's phases are retained under
+`build/pc/soak3-r1/evidence/farm/build/pc/`; the task report records checks and the full range.

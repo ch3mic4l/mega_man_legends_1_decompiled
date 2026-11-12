@@ -30,6 +30,9 @@ import savesum_check
 import story_card
 
 CONFIG = 'config/release_milestones.yaml'
+# The manifest's scripts are played by pc_game only, whose --press-file takes a 1-pass hold (m7-pcplay7's hand-placed `UP,3` is in the
+# routes after flutter2); the Redux pad's 4-pass minimum is the cross-checks' rule, not this tool's (m7-pcplay12).
+MIN_HOLD = 1
 FACTS = set('stage win x y z yaw hp gmode mode msg ask sel txt stun lock fire rand_calls area step flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag1a title'.split())
 SAMPLE = re.compile(r'^S (.*)$', re.M)
 
@@ -66,10 +69,10 @@ def load(path=ROOT / CONFIG, root=ROOT):
                 if not re.fullmatch(r'config/(?:release_inputs/)?[a-zA-Z0-9_-]+\.press', route):
                     raise ValueError(f'{name}: invalid route path')
                 routes.add(route)
-                e['_presses'].extend(pressscript.parse_script((root / route).read_text()))
+                e['_presses'].extend(pressscript.parse_script((root / route).read_text(), min_hold=MIN_HOLD))
         else:
-            e['_presses'] = pressscript.parse_script('\n'.join(e.get('presses', [])))
-        if 'input_sha256' in e and hashlib.sha256(pressscript.format_script(e['_presses']).encode()).hexdigest() != e['input_sha256']:
+            e['_presses'] = pressscript.parse_script('\n'.join(e.get('presses', [])), min_hold=MIN_HOLD)
+        if 'input_sha256' in e and hashlib.sha256(pressscript.format_script(e['_presses'], min_hold=MIN_HOLD).encode()).hexdigest() != e['input_sha256']:
             raise ValueError(f'{name}: input checksum changed; review documented replay evidence')
         if 'press_count' in e:
             if type(e['press_count']) is not int or not 0 < e['press_count'] <= len(e['_presses']):
@@ -88,6 +91,10 @@ def load(path=ROOT / CONFIG, root=ROOT):
             if not e['card'].get('generate') or type(e['card']['chapter']) is not int or not 0 <= e['card']['chapter'] <= 127:
                 raise ValueError(f'{name}: chapter requires a generated card and a value in 0..127')
         card = e.get('card', {})
+        if 'equipment' in card:
+            if (not card.get('generate') or not isinstance(card['equipment'], str)
+                    or card['equipment'] not in story_card.EQUIPMENT):
+                raise ValueError(f'{name}: equipment requires a generated card and a known preset')
         for key in ('set_flags', 'clear_flags'):
             if key in card:
                 flags = card[key]
@@ -98,8 +105,8 @@ def load(path=ROOT / CONFIG, root=ROOT):
         if set(card.get('set_flags', [])) & set(card.get('clear_flags', [])):
             raise ValueError(f'{name}: a flag cannot be both set and cleared')
         if 'equipment' in card and (not card.get('generate') or card['equipment'] not in story_card.EQUIPMENT):
-            # m7-segroute20: a named forged loadout (story_card --equipment), read from the user's executable at run time
-            raise ValueError(f'{name}: equipment requires a generated card and a story_card preset')
+            # a named forged loadout (story_card --equipment), read from the user's executable at run time
+            raise ValueError(f'{name}: equipment requires a generated card and a story_card.py preset')
         if any(type(w) is not int or not 19 <= w <= 49 for w in e.get('windows', [])):
             raise ValueError(f'{name}: invalid overlay window')
         for c in e.get('checks', []):
@@ -156,7 +163,7 @@ def card_error(path, count):
 
 def command(e, a, work, cards, root=ROOT):
     script = work / (e['id'] + '.press')
-    script.write_text(pressscript.format_script(e['_presses']))
+    script.write_text(pressscript.format_script(e['_presses'], min_hold=MIN_HOLD))
     cmd = ['nice', '-n', '19', str(a.program), *gr.disc_args(a.cue, [], root, a.chd), '--frames', str(e['frames']),
            '--no-audio', '--no-card2', '--press-file', str(script), '--trace-state']
     cmd += ['--cd-timing', e.get('cd_timing', a.cd_timing)]
@@ -181,12 +188,6 @@ def command(e, a, work, cards, root=ROOT):
     else:
         cmd += ['--no-card1']
     return cmd
-
-
-def loadout(exe=None):
-    """The parts table and the slot-energy reader of an `equipment` forge, from the user's main executable (never stored)."""
-    data = Path(exe or story_card.MAIN_EXE).read_bytes()
-    return story_card.parts_table(data), lambda slot, level: story_card.slot_energy(data, slot, level)
 
 
 def uses_equipment(doc):
@@ -239,7 +240,7 @@ def run_one(e, a, work, cards, guard):
         if not why and any(k in card for k in ('chapter', 'set_flags', 'clear_flags', 'equipment')):
             # Forge only this invocation's fresh survey card, before unlocking consumers.
             path = cards[e['id']]
-            table, energy = loadout(getattr(a, 'exe', None)) if 'equipment' in card else (None, None)
+            table, energy = equipment_tables(getattr(a, 'exe', None)) if 'equipment' in card else (None, None)
             forged = story_card.forge(path.read_bytes(), chapter=card.get('chapter'),
                                       sets=card.get('set_flags', ()), clears=card.get('clear_flags', ()),
                                       equipment=card.get('equipment'), table=table, energy=energy)
@@ -250,6 +251,13 @@ def run_one(e, a, work, cards, guard):
         why = str(exc)
     return {'id': e['id'], 'pass': not why, 'detail': why or 'all facts', 'seconds': round(time.monotonic() - start, 3),
             'cd_timing': e.get('cd_timing', a.cd_timing), 'log': str(log.relative_to(ROOT))}
+
+
+def equipment_tables(exe=None):
+    """The parts table and the special-weapon energy of the user's own executable (story_card.py --equipment; --exe, default
+    the extracted ROCK_NEO.EXE; never stored)."""
+    data = Path(exe or story_card.MAIN_EXE).read_bytes()
+    return story_card.parts_table(data), (lambda slot, level: story_card.slot_energy(data, slot, level))
 
 
 def revision():

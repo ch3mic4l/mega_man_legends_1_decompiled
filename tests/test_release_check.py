@@ -33,12 +33,81 @@ def test_real_yaml_and_all_lane6_routes_agree():
     doc, warnings = rc.load()
     assert all(w.startswith('route config/pc_play_') for w in warnings)
     represented = {e['milestone'] for e in doc['milestones']}
-    assert {n for n in represented if type(n) is int} == set(range(1, 17)) | {19}
+    # the story-chain rows of the lane6 routes (m7-pcplay12; row 31 and row 33's card routes joined at P21's re-record, m7-pcplay14;
+    # row 34, City Hall's raid, m7-pcplay16)
+    story = {20, 21, 24, 25, 26, 29, 30, 31, 32, 33, 34}
+    assert {n for n in represented if type(n) is int} == set(range(1, 17)) | {19} | story
+    routes = [e for e in doc['milestones'] if e['id'].startswith('route-')]
+    assert len(routes) == 16 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
+    # every route entry checks its own end pass, not only a shared prefix (m7-pcplay12 review fix)
+    assert all(any(c['pass'] == e['frames'] for c in e['checks']) for e in routes)
+    # Every lane6 press file has a milestone (P21's re-record, m7-pcplay14). Other lanes' files are excluded
+    # (death_continue: swfix; town: m7-cardframe2; seg_*: lane1).
+    foreign = {'config/pc_play_death_continue.press', 'config/pc_play_town.press'} | {f'config/{q.name}' for q in (ROOT / 'config').glob('pc_play_seg_*.press')}
+    unrepresented = {w[len('route '):-len(' has no milestone')] for w in warnings}
+    assert unrepresented - foreign == set()
+    # the card routes continue from cards their New Game routes make on this tree, not from forged or kept cards
+    # (m7-pcplay13 review P1): each card entry runs a route's own press file and saves before that route's end
+    by_id = {e['id']: e for e in doc['milestones']}
+    card_routes = {'sub9death': 'sub9west', 'attack_card': 'attack', 'attack_robot1': 'attack', 'attack_robots': 'attack', 'attack_item': 'attack'}
+    for name, source in card_routes.items():
+        card = by_id[by_id[f'route-{name}']['start']]
+        assert card['start'] == 'new_game' and card['card']['generate'] and card['press_file'] == f'config/pc_play_{source}.press'
+        assert card['card']['at'] < by_id[f'route-{source}']['frames']
+    # the one forged route card (m7-pcplay15): the attack card's save plus declared flags and the uptown loadout, nothing kept
+    boss = by_id[by_id['route-attack_boss']['start']]
+    assert boss['start'] == 'new_game' and boss['press_file'] == 'config/pc_play_attack.press'
+    assert boss['card']['at'] == by_id['card-attack']['card']['at'] and boss['card']['equipment'] == 'uptown'
+    assert boss['card']['set_flags'] == [0x386, 0x38E, 0x52D, 0x605, 0x607, 0x608, 0x609, 0x60B, 0x60D, 0x610, 0x611]
+    assert not boss['card'].get('clear_flags') and 'chapter' not in boss['card']
+    # Lane6's story routes (card-*/route-*) forge equipment only for the boss; other lanes' seg_* surveys have their own.
+    assert [e['id'] for e in doc['milestones']
+            if e.get('card', {}).get('equipment') and e['id'].startswith(('card-', 'route-'))] == ['card-attack-boss']
+    # City Hall's raid (m7-pcplay16) continues from that same forged card, with no card of its own
+    assert by_id['route-cityhall_raid']['start'] == 'card-attack-boss'
     assert {n for n in represented if isinstance(n, str)} == {
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
         'seg_ch8_card', 'seg_ch8_terminal', 'seg_street1_card', 'seg_street1_big',
+        'seg_lake_pickup1_card', 'seg_lake_pickup1',
+        'seg_lake_pickup2_card', 'seg_lake_pickup2',
+        'seg_lake_pickup3_card', 'seg_lake_pickup3',
+        'seg_lake_allkeys_card', 'seg_lake_allkeys',
+        'seg_lake_bosskill_card', 'seg_lake_bosskill',
+        'seg_lake_boatwin_card', 'seg_lake_boatwin',
+        'seg_lake_return_card', 'seg_lake_return',
+        'seg_lake_connected_card', 'seg_lake_connected',
+        'seg_maingate_card',
+        'seg_maingate_eq_card',
+        'seg_maingate_ch10_card',
+        'seg_maingate_ending_card',
+        'seg_maingate_front_card',
+        'seg_maingate_front2_card',
+        'seg_maingate',
+        'seg_maingate_fight',
+        'seg_maingate_win',
+        'seg_maingate_phase2',
+        'seg_maingate_phase2_win',
+        'seg_maingate_to_ending',
+        'seg_maingate_ending',
+        'seg_maingate_front',
+        'seg_maingate_front2',
+        'seg_clozer_card',
+        'seg_clozer_jump_card',
+        'seg_clozer_approach',
+        'seg_clozer_return_road',
+        'seg_clozer_ruins_entry',
+        'seg_clozer_yass_entry',
+        'seg_clozer_cityhall_entry',
+        'seg_clozer_downtown_entry',
+        'seg_clozer_market_entry',
+        'seg_clozer_forest_entry',
+        'seg_clozer_cardon_front',
+        'seg_clozer_cardon_inner',
+        'seg_clozer_cardon_area1',
+        'seg_clozer_cardon_area2',
+        'seg_clozer_jump_ledge',
     }
     long = next(e for e in doc['milestones'] if e['id'] == 'long-play')
     assert len(long['_presses']) == 80176
@@ -51,6 +120,19 @@ def test_real_yaml_and_all_lane6_routes_agree():
             if p['spec'].startswith('pass:'):
                 assert int(p['spec'][5:]) <= e['frames']
         assert e.get('checks') or e.get('windows') or e.get('card')
+
+
+def test_route_with_a_short_hold_loads(tmp_path):
+    # pc_game takes a 1-pass hold; the routes after flutter2 carry m7-pcplay7's `UP,3` (m7-pcplay12)
+    e = entry()
+    del e['presses']
+    e['press_file'] = 'config/pc_play_short.press'
+    p = manifest(tmp_path, [e])
+    (tmp_path / 'config/pc_play_short.press').write_text('pass:2 UP,3\npass:6 CROSS,1\n')
+    doc, warnings = rc.load(p, tmp_path)
+    assert warnings == []
+    assert [x['hold'] for x in doc['milestones'][0]['_presses']] == [3, 1]
+    assert rc.pressscript.format_script(doc['milestones'][0]['_presses'], min_hold=rc.MIN_HOLD).splitlines() == ['pass:2 UP,3', 'pass:6 CROSS,1']
 
 
 def test_new_route_warns_but_still_loads(tmp_path):
@@ -116,6 +198,22 @@ def test_survey_chapter_requires_generator(tmp_path):
         rc.load(manifest(tmp_path, [e]), tmp_path)
 
 
+@pytest.mark.parametrize('preset', ['unknown', None, [], True])
+def test_survey_equipment_rejects_invalid_presets(tmp_path, preset):
+    e = entry()
+    e['card'] = dict(generate=True, at=20, files=1, equipment=preset)
+    e['checks'] = []
+    with pytest.raises(ValueError, match='equipment'):
+        rc.load(manifest(tmp_path, [e]), tmp_path)
+
+
+def test_survey_equipment_requires_generator(tmp_path):
+    e = entry()
+    e['card'] = dict(files=1, equipment='maingate')
+    with pytest.raises(ValueError, match='equipment'):
+        rc.load(manifest(tmp_path, [e]), tmp_path)
+
+
 @pytest.mark.parametrize('flags', [[-1], [2048], [True], ['30'], [30, 30], 30, None])
 @pytest.mark.parametrize('key', ['set_flags', 'clear_flags'])
 def test_survey_flags_reject_invalid_values(tmp_path, flags, key):
@@ -137,8 +235,9 @@ def test_survey_flags_require_generator_and_disjoint_operations(tmp_path):
         rc.load(manifest(tmp_path, [e]), tmp_path)
 
 
-@pytest.mark.parametrize('card', [dict(files=1, equipment='maingate'), dict(generate=True, at=20, files=1, equipment='nope')])
-def test_survey_equipment_requires_generator_and_known_preset(tmp_path, card):
+@pytest.mark.parametrize('card', [dict(files=1, equipment='maingate'), dict(files=1, equipment='uptown'),
+                                  dict(generate=True, at=20, files=1, equipment='nope')])
+def test_survey_equipment_requires_generator_and_preset(tmp_path, card):
     e = entry()
     e['card'] = card
     e['checks'] = []
@@ -153,7 +252,7 @@ def test_generated_survey_card_forges_equipment_from_the_executable(isolated, mo
     e['checks'] = []
     table = bytes(b for r in range(32) for b in (0, 0, 0, 0, r & 7, r >> 3, 1, 2))
     seen = []
-    monkeypatch.setattr(rc, 'loadout', lambda exe=None: seen.append(exe) or (table, lambda slot, level: 0x100 * slot + level))
+    monkeypatch.setattr(rc, 'equipment_tables', lambda exe=None: seen.append(exe) or (table, lambda slot, level: 0x100 * slot + level))
     path = root / 'build/pc/cards/mg.mcd'
     path.parent.mkdir(parents=True)
     card = bytearray(131072)
@@ -185,9 +284,42 @@ def test_farm_job_uploads_the_executable_only_for_equipment():
     assert rc.uses_equipment(doc) and not rc.uses_equipment(dict(milestones=[entry()]))
 
 
-def test_generated_survey_card_is_forged_and_resealed_before_success(isolated):
+def test_generated_survey_card_gets_its_equipment(isolated, monkeypatch):
+    root, work, e = isolated
+    e['card'] = dict(generate=True, at=20, files=1, set_flags=[30], equipment='uptown')
+    e['checks'] = []
+    path = root / 'build/pc/cards/boss.mcd'
+    path.parent.mkdir(parents=True)
+    card = bytearray(131072)
+    card[128:132] = (0x51).to_bytes(4, 'little')
+    card[138:158] = b'BASLUS-00603-DASH00\0'
+    image = bytearray(rc.savesum_check.IMAGE)
+    image[0x1CC:0x1D0] = (80).to_bytes(2, 'little') * 2
+    card[8192:8192 + rc.savesum_check.IMAGE] = rc.savesum_check.seal(bytes(image))
+    monkeypatch.setattr(rc, 'equipment_tables', lambda exe=None: (bytes(256), None))   # synthetic parts table, no executable
+    program = fake_program(root, 'pc_game: press 1 pass:2 START down at pass=2\npc_game: saved card result 0')
+    program.write_text(program.read_text().replace('print(lines, flush=True)',
+                      f'Path({str(path)!r}).write_bytes({bytes(card)!r})\nprint(lines, flush=True)'))
+    with rc.gr.smoke.terminate_guard() as guard:
+        result = rc.run_one(e, args(program), work, {'first': path}, guard)
+    assert result['pass'], result
+    image = path.read_bytes()[8192:8192 + rc.savesum_check.IMAGE]
+    assert rc.story_card.flag_value(image, 30) and rc.story_card.flag_value(image, 0x53A)
+    assert int.from_bytes(image[0x1CC:0x1CE], 'little') == 96 and image[0x1D6] == 3
+    assert rc.card_error(path, 1) is None
+
+
+@pytest.mark.parametrize('equipment', [None, 'maingate'])
+def test_generated_survey_card_is_forged_and_resealed_before_success(isolated, monkeypatch, equipment):
     root, work, e = isolated
     e['card'] = dict(generate=True, at=20, files=1, chapter=4, set_flags=[30], clear_flags=[49])
+    if equipment:
+        e['card']['equipment'] = equipment
+        exe = root / 'own.exe'
+        exe.write_bytes(b'own executable fixture')
+        monkeypatch.setattr(rc.story_card, 'MAIN_EXE', exe)
+        monkeypatch.setattr(rc.story_card, 'parts_table', lambda data: bytes(256) if data == exe.read_bytes() else None)
+        monkeypatch.setattr(rc.story_card, 'slot_energy', lambda data, slot, level: 1234 if (data == exe.read_bytes() and slot == 13 and level == 3) else 0)
     e['checks'] = []
     path = root / 'build/pc/cards/lake.mcd'
     path.parent.mkdir(parents=True)
@@ -207,6 +339,10 @@ def test_generated_survey_card_is_forged_and_resealed_before_success(isolated):
     image = path.read_bytes()[8192:8192 + rc.savesum_check.IMAGE]
     assert rc.story_card.flag_value(image, 30)
     assert not rc.story_card.flag_value(image, 49)
+    if equipment:
+        assert rc.story_card.flag_value(image, 0x523)
+        assert image[rc.story_card.EQUIPPED:rc.story_card.EQUIPPED + 3] == bytes([3, 6, 21])
+        assert int.from_bytes(image[rc.story_card.SLOTS + 13 * 8 + 6:rc.story_card.SLOTS + 13 * 8 + 8], 'little') == 1234
     assert rc.card_error(path, 1) is None
     # A corrupt generator must not be hidden by resealing a story edit.
     program.write_text(program.read_text().replace(repr(bytes(card)), repr(bytes(131072))))

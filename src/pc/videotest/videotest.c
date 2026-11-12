@@ -820,6 +820,17 @@ static void window_cases(void) {
     }
     t1 = SDL_GetTicksNS();
     CHECK(t1 - t0 >= 5ull * 16000000ull);                  /* 5 waits of 16.67 ms, less a rounding margin */
+    /* Alternating game workloads must not alternate early/late visible frames. A wait after present fails this even if total time is right. */
+    pc_video_measure(v);
+    t0 = 0;
+    for (i = 0; i < 12; i++) {
+        PcVideoTiming timing;
+        if (i & 1) SDL_DelayNS(8000000);
+        CHECK(pc_video_present(v, pic, 256, 480, err, sizeof(err)) == 0);
+        timing = pc_video_timing(v);
+        if (t0 != 0) CHECK(timing.present_ns - t0 >= 15000000);
+        t0 = timing.present_ns;
+    }
     pc_video_close(v);
 }
 

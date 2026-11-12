@@ -4,12 +4,13 @@ These cards are survey devices, not a playable route or evidence that M10's full
 
 ## Card facts and reproduction
 
-`tools/pc/story_card.py INPUT OUTPUT` edits one valid BASLUS-00603 save on a memory card. Output must be a new file under `build/`. Corrupt checksums and ambiguous save selection are refused; `--name` selects a save on a card with several. The directory, other saves, and icon data are preserved. The modified image is sealed with the existing `savesum_check.seal` implementation and can be checked with `tools/pc/savesum_check.py`.
+`tools/pc/story_card.py INPUT OUTPUT` edits one valid BASLUS-00603 save on a memory card. Output must be a new file under `build/`. Corrupt checksums and ambiguous save selection are refused; `--name` selects a save on a card with several. The directory, other saves, and icon data are preserved. Optional `--mark-forged` replaces the selected save-image title with fullwidth `FORGED SURVEY` (Shift JIS, padded to 64 bytes); the default preserves the title. This labels the card in its header without changing its icon. The modified image is sealed with the existing `savesum_check.seal` implementation and can be checked with `tools/pc/savesum_check.py`.
 
 The offsets come from `Save_image_build` and `func_80065AA8` in `src/main/game_80064060.c`:
 
 | option | saved field | game fact |
 |---|---|---|
+| `--mark-forged` | image +0x04..+0x43 | visible forged-survey title; resealed with the selected save |
 | `--chapter N` | image +0x196/+0x197 | current/pending `Game_work +0x52/+0x53`, `D_800C1B62`; Continue copies pending to current (`func_80015734`); individual overlay tables determine which chapter values are valid |
 | `--set-flag N`, `--clear-flag N` | image +0x380, 256 bytes | `Sce_flag`, numbered with mask `0x80 >> (N & 7)` |
 | `--player-byte OFFSET=VALUE` | selected saved bytes only | Player_work +0x16A..0x16C, +0x170..0x173, +0x44C, +0x44E, +0x44F; selector meanings are deliberately left unnamed |
@@ -46,7 +47,7 @@ proposals (Capcom style, `docs/naming.md`); `include/plwork.h` is not renamed he
 | --- | --- | --- | --- | --- |
 | +0x1CE | +0xB0 | `life_max` | The life gauge maximum. New Game sets 0x50; a load sets both life (+0x6E) and the maximum from this byte pair, so a load starts at full life. Shop item 0x23 adds 0x10 and refills; the HUD draws one cell per 16 | `func_8003BE6C`; `func_800572C8` (`game_800485E4.c:6568`); `func_8005C9BC` |
 | +0x1D4 | +0x16A | (unnamed) | START-screen setting 1 (owned with flag 0x520). In a hit, the action becomes 0xC (knock-down) once the hit counter +0x73 passes `(s8 +0x16A + 1) * 16` | `func_8005F608` (`game_8005ECE0.c:372`), `D_8008DAF4`; `Player_hit_react` (`game_8003BE40.c:3347`) |
-| +0x1D5 | +0x16B | (unnamed) | Settings 2 and 3 (bits 1 and 0; flags 0x522, 0x521); effect not traced | `func_8005F608` |
+| +0x1D5 | +0x16B | `jump_on` (bit 0 only; bit 1 unnamed) | Bit 0 enables Jump Springs (owned with 0x521): initial jump velocity −0x320 instead of −0x1C0. Bit 1 belongs to setting 2 / flag 0x522; its complete effect remains untraced | `func_8005F608`, `D_8008DAF4`; `func_8003DA34`, `func_8003DC5C` |
 | +0x1D6 | +0x16C | `damage_cut` | Setting 4, owned with flag 0x53A: 0 is off, on is the number of flags 0x53A..0x53C set (`func_8001DA8C` recounts while it is on). Each hit loses `damage * n >> 2`, at least 1 left | `func_8005F608`; `Player_hit_react` (line 3367) |
 | +0x1D8 | +0x170 | `special_on` | The active special-weapon slot (0: none): +0x172 when armed and allowed, else 0, at each stage step | `game_8001F23C.c:155` |
 | +0x1DA | +0x172 | `special_slot` | The chosen special weapon, slot 2..13 (the START screen's weapon list); the load refreshes that slot's row (`func_80037594`) | `func_80060618` (`game_8005ECE0.c:852`) |
@@ -66,6 +67,37 @@ flag + 0x80), 0x523 the life item bought, 0x526 the third parts slot, 0x53A..0x5
 owned (`func_80060618` step 3). On the pad, TRIANGLE fires the armed special weapon (measured: one press took 128, slot 13's
 level-3 damage, from the arena-15 boss).
 
+### The `--equipment jump-springs` recipe (forged, m7-segroute10)
+
+`story_card.py --equipment jump-springs` sets ownership flag `0x521` and ORs bit 0 into saved image `+0x1D5`.
+It preserves the other selector bits and equipment, and needs no executable table. This is a **forged test loadout**;
+it does not claim live Spring Set acquisition, Roll development or its inventory consumption.
+
+The jump handlers `func_8003DA34` and `func_8003DC5C` (`src/main/game_8003BE40.c`) choose signed vertical velocity
+`-0x320` when `+0x16B & 1`, otherwise `-0x1C0`. Holding the jump mask at `+0x138` retains the slow `+0x30`
+deceleration. START-screen choice 3 in `func_8005F608` toggles bit 0 only when ownership `0x521` is set;
+choice 2 / `0x522` controls bit 1 and is not the Jump Springs ownership flag. `Save_image_build` and
+`func_8003BE6C` pack/load the selector at image `+0x1D5`.
+
+Roll's development grant is present in the user's `CDDATA/DAT/SUPPORT.BIN` (also SUPPORT2), decoded locally with
+`tools/mmlarc.py.walk_archive`: chunk `0x4A000`, path `..\MESS\STFF_FD.MSG`, load address `0x801E4000`, size
+`0x66D3`. Message entry `0x33` starts at payload `+0x19AA`. It clears flag `0x5EC` at `+0x19B2`, clears
+`0x56C` at `+0x19C8`, and sets `0x521` at `+0x19E4` (RAM `0x801E59E4`, archive offset `0x4C1E4`).
+`Moji_cmd_9B_sce_flag_clear` and `Moji_cmd_9A_sce_flag_set` call `func_8001DCD0` and `func_8001DA8C` respectively;
+`Moji_read_u16` reads the little-endian flag argument. The main executable's item-name table `D_8008CBA4`
+identifies item `0x6C` as Spring Set (string at `0x8008C108`) and item `0x21` as Jump Springs
+(`0x8008BCAC`). Thus `0x56C` is the Spring Set inventory flag and `0x5EC` its dependent known flag.
+These are derived addresses, names and command meanings; no message or executable bytes are retained. The full
+live eligibility path to that development entry remains unverified.
+
+```sh
+.venv/bin/python tools/pc/story_card.py build/pc/segroute2/clozer.mcd \
+    build/pc/segroute10/jump.mcd --equipment jump-springs
+```
+
+The chapter-6 Clozer input recipe and the bounded same-card PC/Redux route are in
+[the Jump Springs segment](pc-playthrough.md#clozer-jump-springs-test-m7-segroute10-r1).
+
 ### The `--equipment maingate` recipe (forged)
 
 `story_card.py --equipment maingate` writes this loadout the way the code above sets it. It is **forged**: nothing shows that a
@@ -82,6 +114,54 @@ live route reaches the Main Gate with it. It reads the parts table and the slot 
 The flag side effects are `func_8001DA8C`'s (the inventory list, flag + 0x80, the 0x5BA..0x5BC chain). A second run on the
 forged card is idempotent: no second life item and no duplicate part. `tests/test_story_card.py` checks the recipe against
 synthetic tables.
+
+### The `lake` and `lake_boat` recipes (forged, m7-segroute11-r1)
+
+`lake` retains the `maingate` recipe and owns/enables the Jump Booster:
+flag 0x521 and Player_work +0x16B bit 0. `func_8005F608`'s START-screen choice 3
+uses `D_8008DAF4[3]` (1 in the user's own executable) to toggle that bit;
+`func_8003DA34` uses it for the higher jump. The flag grants ownership; the saved
+bit enables it. The other +0x16B bits are preserved. Synthetic fixture 0xA0 becomes
+0xA1, with no story/key changes. The return survey uses this forged enabled state.
+A separate private key-route trial grants only ownership and enables it through
+START / Special Items / Jump Booster / Yes inputs; it is not equivalent to
+starting the pickup route with the higher jump enabled.
+
+`lake_boat` retains the life, armour and special-weapon fields above, and equips
+parts 0x505/0x512/0x514 instead of 0x502/0x505/0x514. The own executable's parts
+table gives buster levels **7/4/2/3**; the recipe does not hard-code those table
+bytes. It trades the old loadout's second attack part for more sustained fire,
+while preserving attack level 7. Flags and part inventory use the normal flag
+side effects (0x585/0x592/0x594 and the three-slot flag); no boat victory, key,
+key count, boss or gate flag is forged. It completes both PC boat encounters,
+retaining 508 HP at the first dock and 240 after the second battle. The same-card
+Redux replay loses the second battle; its comparison is DIFFERENT, reported
+under P-S1.3. This equipment result does not establish a continuous Lake story route.
+
+The `lake_boat_jump` preset (m7-segroute16) adds owned/enabled Jump Springs to
+`lake_boat`, preserving its other fields. It is the earlier boat-start recipe
+for the connected boat-to-keys-to-boss-to-return survey, not an equipment acquisition. The minimal
+`jump-springs` preset adds only flag 0x521 and selector +0x16B bit 0; it preserves
+life, equipped parts and special-weapon fields and needs no executable tables.
+Lane3's Clozer jump milestone uses that minimal recipe.
+
+An earlier real-game route can obtain the Spring Set in Cardon and ask Roll to
+develop Jump Springs ([MMHP](https://mmhp.net/GameHints/MML1.html)). A depleted
+key-route attempt also needs healing: the Junk Shop sells the Energy Canteen
+and refill capacity ([JTL9000's guide](https://gamefaqs.gamespot.com/ps/197896-mega-man-legends/faqs/11072)).
+Neither acquisition is performed by these inputs. The forged rapid loadout is
+stronger than a demonstrated pre-Lake loadout: in particular, the Sun Light
+component for Omni-Unit Omega is gated by opening the Main Gate
+([Estil's guide](https://gamefaqs.gamespot.com/ps/197896-mega-man-legends/faqs/22673)).
+It cannot be described as equipment earned earlier in this Lake route.
+
+Release-check generated cards accept all five named presets above
+only on a generated card. After the successful own-game save, the validated
+forge reads the user's own executable's parts and energy tables and reseals the
+card before its dependent route starts. All four survey source cards used in
+segroute11 are byte-identical to freshly release-generated cards. Tests cover
+unknown/non-string equipment, failed forge isolation, normal-card behavior,
+Jump Booster bit preservation and the alternate parts/flag side effects.
 
 ## Measurement contract
 
