@@ -560,9 +560,9 @@ The route's `route done` means its waypoints finished; the stage/area probes est
 
 | Problem | Status / evidence | Size and next task |
 | --- | --- | --- |
-| P-S1.1 — Lake story prerequisite | Partly resolved by m7-segroute5-r1: rear dock exit works; flag 0x1e gates repair, which advances chapter 4 to 5. Boat selector needs 0x1b/0x1c for the later encounter. The key interaction earns 0x27; its boss controller requires chapter 6 and earns 0x41. Explicit later cards isolate these steps. Natural boat completion/key collection, boss kill and return remain open. | M, one day, about 100–200 lines of tracing/route work: complete the boat with usable remaining boat HP, collect keys naturally, beat the sub-gate boss and route back; preserve later-card limits. |
+| P-S1.1 — Lake story prerequisite | Partly resolved by m7-segroute5/8-r1: repair reaches chapter 5; each of the three keys is now earned by inputs in a separate near-chest survey, with same-card Redux agreement. Chapter 6 enables the area-transfer/boss controllers. The connected boat-to-three-key route, boss kill and return remain open. | M, one day, about 100–200 lines of tracing/route work: complete both boat encounters with usable boat HP, connect the three pickups, beat the boss and return; preserve forged-start limits. |
 | P-S1.2 — Lake comparison timing | Known timing family, isolated by the CPU control. PC with `--cd-timing off` first differs from Redux at pass 5312 (random calls 14 / 15, same through 5311); 37 of 3,843 compared observations differ, all random-call count only. The same input/card under `--cd-timing cpu` agrees through pass 9132 (all 3,843 compared observations and the end state). | S, a few hours, 20–50 lines of regression/acceptance work to retain the explicit off/cpu regression after master's cdflip1 change to a CPU timing default. No separate game or renderer correction is justified by this route. |
-| P-S1.3 — Lake input phase / combat divergence | Open: CPU repair and boarding replays first differ from Redux at 10393 but reconverge. The wave route differs again at 18955 and Redux loses the boat while PC clears it. The input-transition evidence does not establish the accepted CD-finish one-pass family. | M, one day, about 50–150 lines of input-phase tracing and regression work: isolate pad-sampling/clock scheduling at both transitions, then re-record and compare the complete battle. |
+| P-S1.3 — Lake input phase / combat divergence | Open; first differing input latches recorded by m7-segroute8-r1: PC samples the new mask one pass before Redux at 10392 and 18954, preceding position/yaw differences at 10393/18955. Random-call and CD-finish counts agree at both differences. No runtime fix or accepted CD-finish exception established. | Cause investigation/fix belongs to swfix m7-inphase5 per orchestrator; retain same-card regressions, then re-record the full battle. The prior 50–150-line estimate covers tracing/regression work, not a proved fix size. |
 
 Redux replay (`jev_play.py replay ... --compare`, same source card with private writes) reaches stage 13, window 32,
 pose (-415,-1,33), yaw 720, HP 80 at pass 9132. The per-pass comparison starts at 5290; it does not cover earlier
@@ -688,3 +688,70 @@ CPU pins reproduce the recorded PC inputs without changing the release default. 
 renderer, audio, or CD timing correction is made. The unresolved P-S1.3 result remains a failure,
 outside the acknowledged vblank/CD-finish one-pass deviation. At merge, keep this Lake subsection
 under lane3's single `Segments` heading; this branch adds no second heading.
+
+
+#### Lake input-phase handoff and isolated pickups (m7-segroute8-r1)
+
+The input-phase handoff to swfix's **m7-inphase5** uses the existing chapter-4 plus
+0x1e `seg_lake_cardon_card`, identical wave presses, PC CPU timing and private card
+writes on both backends. Read-only probes inspect our game's loop, pad latch and
+counters; Redux and its BIOS remain black boxes. No runtime source changed.
+
+| First gameplay difference | PC | Redux | Earlier latch difference |
+| --- | --- | --- | --- |
+| 10393 | x=770, z=613; rand_calls=178; CD finishes=15 | x=738, z=645; rand_calls=178; CD finishes=15 | At 10392 PC latches DOWN (0x0040), Redux retains RIGHT (0x0020). |
+| 18955 | yaw=2420; rand_calls=4857; CD finishes=34 | yaw=2424; rand_calls=4857; CD finishes=34 | At 18954 PC latches 0x82c0, Redux retains 0x8200; added bits are DOWN+LEFT. |
+
+Raw pad bytes agree at the two gameplay observations (0xffbf and 0x7d3f), but the
+latched masks still differ. At both input transitions the PC has two vblanks before
+its pad latch; Redux's latch precedes those two vblanks and sees the previous input.
+The loop-top `Frame_vsync_count` is 0 on PC and 2 on Redux. This establishes the
+work-placement/input-latch cause class; it does not identify a particular missing
+CPU/GPU charge. A scratch alternate PC clock at 149.978210 ticks per vblank leaves
+both differences intact, so this is not demonstrated to be the accepted CD-finish
+one-pass exception. Production objects and executable were unchanged. Detailed
+pass/cycle/vblank evidence lives in ignored `build/pc/play/segroute8/pc-phase.jsonl`,
+`rx-phase.txt` and `phase-rx/`.
+
+The three new pickup surveys each start with **all keys absent**. Each fresh New
+Game card saves at pass 8000, then applies chapter 5 and flags 0x1e/0x1f only. Stage,
+entry and pose are the explicit save overrides below. Boat completion and proximity
+to a chest are forged prerequisites; no key, key-count, inventory, HP or weapon
+bytes are edited. These three independent starts do not establish a connected
+three-key route.
+
+| Press file / milestone | Start pose (yaw), stage 20 entry | Pass 5600 end pose (yaw), area | Earned key / presses / rand_calls |
+| --- | --- | --- | --- |
+| `pc_play_seg_lake_pickup1.press` / `seg_lake_pickup1` | (-5520,-769,-15617), 1024; entry 1 | (-5116,-769,-15493), 976; area 1 | 0x531 / 43 / 20 |
+| `pc_play_seg_lake_pickup2.press` / `seg_lake_pickup2` | (-5026,-769,-6397), 1024; entry 2 | (-5250,-769,-6397), 1024; area 2 | 0x532 / 40 / 2506 |
+| `pc_play_seg_lake_pickup3.press` / `seg_lake_pickup3` | (7106,-769,-6395), 3072; entry 2 | (7330,-769,-6395), 3072; area 2 | 0x533 / 40 / 2506 |
+
+Every end has HP 80, window 39, game mode 3 and message 0. Inputs approach the chest,
+press CIRCLE facing it, and use CROSS to advance item text. PC read-only flag probes
+show all three keys clear at 5100, the intended key set by 5200, and 0x606 set by
+5203. Redux's own-game flag probe confirms only that key is set at the end. Flags
+0x606/0x607/0x608 represent at least one/two/three keys (`st14/text_801011D4.c`,
+`func_80103DA4`); each isolated pickup earns only 0x606 and leaves 0x607/0x608 clear.
+
+Each same-card, identical-input PC/Redux comparison is **SAME: 501 of 501 samples**,
+5100 through 5600 at step 1, including the selected end fields. These probes do not
+establish full RAM, pixel or audio equality. Evidence: ignored `pickup{1,2,3}-{pc,rx}/`,
+`pickup{1,2,3}-comparison.json`, and `keyflags*-pc.jsonl` under
+`build/pc/play/segroute8/`. Each `seg_lake_pickupN_card` generator and its CPU-pinned
+replay are registered: six added entries, 94 to 100 total. Fresh release-generated
+cards are byte-identical to the three comparison source cards. The release default
+and all non-Lake entries are unchanged. The older `seg_lake_waves` evidence now
+explicitly says **PC-only: same-card Redux FAILs (P-S1.3); re-record when P-S1.3 resolved.**
+
+Further bounded routing did not yield a stronger accepted milestone. Chapter 6
+activates area-1/2 transfer handlers (`st14/text.c`, `func_801003F4`, table
+0x80114FB8, handlers `func_801004B4`/`func_801004E4`); chapter 5 permits these chest
+pickups but does not activate those handlers. Connected chapter-6 attempts crossed
+area 1 to 2, then died or stalled among walls/pits before collecting all keys.
+Ten boat aiming/fire policies failed to complete both encounters; one retained
+366/2048 boat HP at its first-wave clear but died at pass 28784 in the later
+encounter. That policy's separately adaptive Redux run also lost; it used different
+inputs and is not a same-press comparison. Eight additional boss policies from the
+existing boss-entry card all died; the best left boss HP 2000/2048. These unsuccessful
+scripts/logs remain ignored (`allkeys*`, `boat*`, `boss-*`); no completion, boss kill,
+unlock or return is claimed, and no failed route is registered as a milestone.
