@@ -1195,11 +1195,12 @@ likely the pass-phase class of m7-inphase5/6 (on master at `5785c71dd`, not in t
 by the brief). Next: re-record `_front3` on a tree with `5785c71dd` and run the same-card Redux check again; if a split stays, it is
 a cpu-model question for the orchestrator (the model is frozen).
 
-**PC fixes.** None: no PC stop or wrong game behaviour was met; the area-3 death is gameplay (the turrets), and the one Redux difference is the press phase above, a timing-model question, not a game fix. The one change is
-tooling: `pc_game --jev-foe-kind K` (`src/pc/game/jev_link.c`) reports the nearest live pool record of kind K when no HUD row is
-taken, so a KITE leg sees area 1's 0x57 and 0x3D foes; `doorroute.py walk --foe-kind K` and `jev_pcrun.run_pc(foe_kind=...)` pass it
-(test: `tests/test_jev_play.py`). The live walk also used walker acts kept in the session scratchpad (BEAM, TURN, UNTILZ, SEQ and a
-`within` filter on KITE), not committed; the press file alone replays.
+**PC fixes.** None: no PC stop or wrong game behaviour was met; the area-3 death is gameplay (the turrets), and the one Redux difference is the press phase above, a timing-model question, not a game fix. No code is landed. The live walk
+needed KITE to see area 1's 0x57 and 0x3D foes (no HUD life bar): a `pc_game --jev-foe-kind` written for it was reverted
+(`cf166a028`), since master's `--jev-foe-sel` (m7-pcplay11, `doorroute.py walk --foe-sel`: the nearest live record of the pool
+`D_8009F108` by selector) does the same and `tools/branchclash.py` flagged `jev_link.c`, `jev_link.h` and `pc_main.c` against master
+and four lanes. The walker acts used (BEAM, TURN, UNTILZ, SEQ and a `within` filter on KITE) stay in the session scratchpad; the press
+file alone replays, and the re-record can use `walk --foe-sel 0x57,0x3D` on the merged tree.
 
 **Pre-freeze recording.** This tree has no `5785c71dd` (m7-inphase6), so `_front3` (like every route of this task) was recorded
 before the cpu timing freeze and needs its one re-record on a tree with it.
