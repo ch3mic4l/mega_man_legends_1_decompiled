@@ -566,7 +566,7 @@ u8 *func_80031618(void);
  * attack, m7-lowram2); the original follows it untested into low RAM, so the PC does too (PS1_P_LOW). */
 void func_80112444(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
-    u16 heading;
+    u16 heading; /* NEEDED: `heading` stays u16: as u32 or s32 it changes 1 differing line */
 
     switch (obj->state) {
     case 0:
@@ -602,7 +602,7 @@ void func_80112444(StgRec *obj) {
                 *(St05P16 *)(PS1_P(u8, D_80138094) + 0x1C) = *(St05P16 *)((u8 *)obj + 0x1C); /* PS1-layout: the four words at 0x1C..0x28 */
             }
             sub->f4C = PS1_A(func_80031618());
-            if (sub->f4C != 0) {
+            if (sub->f4C != 0) { /* NEEDED: `sub->f4C` reread x5: one cached local changes 67 differing lines, size 648 -> 636 B */
                 *PS1_P(u8, sub->f4C) = 5;
                 PS1_P(StgRec, sub->f4C)->f02 = 0x80;
                 PS1_P(StgRec, sub->f4C)->f03 = 0x42;
@@ -828,7 +828,7 @@ void func_80112B58(StgRec *obj) {
             obj->f0B = 1;
             obj->f0E |= 0x88;
             *(St05P8 *)(PS1_P_LOW(u8, sub->f44) + 0x54) = *(St05P8 *)((u8 *)obj + 0x54); /* PS1-layout: the 8 bytes at +0x54 */
-            PS1_P_LOW(StgRec, sub->f44)->pos.y = (u16)obj->f180[0].vy - 0xD0;
+            PS1_P_LOW(StgRec, sub->f44)->pos.y = obj->f180[0].vy - 0xD0;
             PS1_P_LOW(StgRec, sub->f44)->f20 = (u32)PS1_P_LOW(StgRec, sub->f44)->pos.y << 16;
         case 1:
             obj->f0B = 2;
@@ -945,16 +945,16 @@ void func_801132AC(StgRec *obj) {
         sub->f4.h = 8;
         obj->f0E |= 0x80;
     case 1:
-        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, D_801380A0[obj->f0D]) + 0x14), obj->f56, 0x20);
+        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, D_801380A0[obj->f0D]) + 0x14), obj->f56, 0x20); /* NEEDED: `obj->f0D` reread: one cached local changes 35 lines, 564 -> 556 B */
         obj->f56 = (obj->f56 + yaw) & 0xFFF;
         if (sub->f4.h == 0) {
             if ((s16)yaw >= 0) {
                 if ((s16)yaw == 0) {
                     if (PS1_P(u8, D_801380A0[obj->f0D])[0xE] & 0x50) {
                         obj->state = 2;
-                        PS1_P_LOW(StgRec, sub->f44)->f0E = obj->f0D;
+                        PS1_P_LOW(StgRec, sub->f44)->f0E = obj->f0D; /* NEEDED: `sub->f44` reread at each follow: one cached local changes 37 differing lines, size 564 -> 532 B */
                         *(St05P8 *)(PS1_P_LOW(u8, sub->f44) + 0x54) = *(St05P8 *)((u8 *)obj + 0x54); /* PS1-layout: the 8 bytes at +0x54 */
-                        PS1_P_LOW(StgRec, sub->f44)->pos.y = (u16)obj->f180[0].vy - 0xD0;
+                        PS1_P_LOW(StgRec, sub->f44)->pos.y = obj->f180[0].vy - 0xD0;
                         PS1_P_LOW(StgRec, sub->f44)->f20 = (u32)PS1_P_LOW(StgRec, sub->f44)->pos.y << 16;
                         PS1_P_LOW(StgRec, sub->f44)->f09 = 0x12;
                         ((StgStateHw *)PS1_P_LOW(u8, sub->f44))->state_f0B = 0;
