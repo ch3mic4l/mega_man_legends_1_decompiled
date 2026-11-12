@@ -3026,8 +3026,8 @@ NAME is a committed press file played from power-on and a save at one `pass:P` (
 `build/pc/frame/cards/`, keyed by the program, the press file and the arguments. The making is deterministic: the boss card and the
 area-4 card come out byte for byte as m7-p9pics1 and m7-gpunear1 made them. Redux gets a fresh copy in slot 1 per boot, the PC the file
 as a scratch card; `redux.json` records each card's SHA-256, and a changed card asks for a new reference. The cards are game output and
-never committed (`docs/commands.md`, `make pc-frame`). `ruin-boss` is made under `cpu`, the game's default; `island-top` and `town`
-(`town-scene2`) stay `off`, since their routes were recorded under `off` and stall under `cpu` (m7-cardframe3, `docs/pc-p9.md`, "Cards under cpu").
+never committed (`docs/commands.md`, `make pc-frame`). `ruin-boss` and `island-top` (m7-cardframe4, with the Kattelox route's `cpu` recording) are made under `cpu`, the game's default; `town`
+(`town-scene2`) stays `off`, since its route was recorded under `off` and stalls under `cpu` (m7-cardframe3, `docs/pc-p9.md`, "Cards under cpu").
 
 *Which anchor.* A pass number is the same game moment only if the passes are in step, and they are not: the PC reaches each `Cd_request_finish` a constant number of passes
 after Redux ("Boot-rung RAM comparison", Timing: the game's CPU time between callbacks is not modelled). Measured at the four shipped moments: the PC's pass is the Redux pass **+2** every time (`cd:7+3` 207 against 205, `cd:7+300` 504 against 502, `cd:7+900` 1,104 against 1,102, `cd:9+300` 3,719 against 3,717), so the offset does not grow. The intro's animation follows the CD event (the story scene starts
