@@ -5400,3 +5400,170 @@ milestones:
       chapter: 3
       pending_chapter: 3
     evidence: Full PC replay endpoint; switch tile change is separately observed in P-S40
+
+- id: seg_cardon_middle_gap
+  milestone: seg_cardon_middle_gap
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 31282
+  evidence: docs/pc-playthrough.md P-S42; aligned jump to middle -385 support; key route remains open
+  press_file: config/pc_play_seg_cardon_middle_gap.press
+  input_sha256: e5fcfecf6f52107e2edaf067249f9d0f7ed72849eee5d3aff8412aa67cd8a678
+  checks:
+  - pass: 31282
+    facts:
+      stage: 14
+      area: 1
+      win: 33
+      x: -4158
+      y: -385
+      z: -4732
+      yaw: 1024
+      hp: 19
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+    evidence: Full PC replay endpoint; no upper-floor or equipment acquisition asserted
+
+- id: seg_cardon_north_stairs
+  milestone: seg_cardon_north_stairs
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 32500
+  evidence: docs/pc-playthrough.md P-S42; input-earned north stairs to -1153; chest and key remain open
+  press_file: config/pc_play_seg_cardon_north_stairs.press
+  input_sha256: 8e824e9315fad4c8db8d87326319af91f41332af923634f25c23b22271d6f3b7
+  checks:
+  - pass: 32500
+    facts:
+      stage: 14
+      area: 2
+      win: 33
+      x: -8096
+      y: -1153
+      z: -13102
+      yaw: 0
+      hp: 19
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+    evidence: Full PC replay endpoint; no equipment or key acquisition asserted
+
+- id: seg_cardon_spring_set
+  milestone: seg_cardon_spring_set
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 34504
+  evidence: docs/pc-playthrough.md P-S42; upper-floor chest opened; Spring Set flags
+    observed separately
+  press_file: config/pc_play_seg_cardon_spring_set.press
+  input_sha256: a6196a0862e997d9a66cee657d8407f4e697ed6e4cd5d5f5f4a21f2f727a437d
+  checks:
+  - pass: 34504
+    facts:
+      stage: 14
+      area: 1
+      win: 33
+      x: -8468
+      y: -1153
+      z: -3828
+      yaw: 2968
+      hp: 19
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+    evidence: Full PC replay endpoint; passive chest and inventory observations documented
+      in P-S42
+
+- id: seg_cardon_key1
+  milestone: seg_cardon_key1
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 35963
+  evidence: docs/pc-playthrough.md P-S42; input-earned Spring Set and key 1; one-key
+    manager flag
+  press_file: config/pc_play_seg_cardon_key1.press
+  input_sha256: 4ded8826332393cdb550003d5471491da59dc45a02b86eb6224e336c13722d06
+  checks:
+  - facts:
+      stage: 14
+      area: 0
+      win: 33
+      x: -6888
+      y: -1153
+      z: 2175
+      yaw: 2048
+      hp: 19
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+      flag609: 1
+    evidence: Full PC replay endpoint; inventory flag 0x52f checked separately in
+      P-S42
+    pass: 35963
+
+- id: seg_cardon_key2
+  milestone: seg_cardon_key2
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 35400
+  evidence: docs/pc-playthrough.md P-S44; ordinary jumps from earned Spring Set to
+    key 2, separate from key-1 branch
+  press_file: config/pc_play_seg_cardon_key2.press
+  input_sha256: 4877b57060b5c8ae5ea163e6e00e10c87798a6b782a8308a32b45ec938f67bde
+  checks:
+  - pass: 35400
+    facts:
+      stage: 14
+      area: 1
+      win: 33
+      x: -5088
+      y: -385
+      z: -375
+      yaw: 2084
+      hp: 19
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+      flag609: 1
+    evidence: Full PC replay endpoint; key 2 inventory 0x52e and no 0x52f/0x530 checked
+      separately in P-S44
+
+- id: seg_cardon_key3
+  milestone: seg_cardon_key3
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 37000
+  evidence: docs/pc-playthrough.md P-S44; north stairs to conveyor key 3, separate
+    from other key branches
+  press_file: config/pc_play_seg_cardon_key3.press
+  input_sha256: 1b2248fb3aed9cd5b8814a1b8a756268291a5dd16d2453dd44fb4c67aa3e8b68
+  checks:
+  - pass: 37000
+    facts:
+      stage: 14
+      area: 2
+      win: 33
+      x: -601
+      y: -1
+      z: -9514
+      yaw: 685
+      hp: 19
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+      flag609: 1
+    evidence: Full PC replay endpoint; inventory 0x530 and no 0x52e/0x52f checked
+      separately in P-S44
