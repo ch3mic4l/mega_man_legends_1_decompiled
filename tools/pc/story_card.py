@@ -52,6 +52,8 @@ EQUIPMENT = {
     "maingate": {"parts": (0x502, 0x505, 0x514), "third_slot": True, "life_item": True, "damage_cut": (0x53A, 0x53B, 0x53C),
                  "special": (13, (3, 3, 3, 0))},
 }
+# Minimal lane3 Clozer recipe: preserve all other equipment and life.
+EQUIPMENT["jump-springs"] = {"parts": (), "jump_booster": True}
 # m7-segroute11: the same forged loadout plus owned and enabled Jump Booster.
 # START-screen equipment choice 3 (func_8005F608) toggles Player_work +0x16B bit 0;
 # func_8003DA34 uses that bit to select the higher jump. No story flags are added.
@@ -144,15 +146,16 @@ def rebuild_levels(image, table):
 def equip(image, preset, table, energy=None):
     """Apply one EQUIPMENT preset to a save image in place (`energy(slot, level)`: slot_energy on the user's executable)."""
     parts = preset["parts"]
-    if not 1 <= len(parts) <= (3 if preset.get("third_slot") else 2) or any(not 0x500 <= f < 0x520 for f in parts):
-        raise ValueError("a preset equips one to two parts (three with the third slot), flags 0x500..0x51F")
+    if not 0 <= len(parts) <= (3 if preset.get("third_slot") else 2) or any(not 0x500 <= f < 0x520 for f in parts):
+        raise ValueError("a preset equips zero to two parts (three with the third slot), flags 0x500..0x51F")
     if preset.get("third_slot"):
         set_flag(image, THIRD_SLOT)
     for f in parts:
         if not flag_value(image, f):
             set_flag(image, f)      # owned: the inventory list entry and flag f + 0x80, as func_8001DA8C
-    image[EQUIPPED:EQUIPPED + 3] = bytes(f - 0x4FF for f in parts) + bytes(3 - len(parts))
-    rebuild_levels(image, table)
+    if parts:
+        image[EQUIPPED:EQUIPPED + 3] = bytes(f - 0x4FF for f in parts) + bytes(3 - len(parts))
+        rebuild_levels(image, table)
     if preset.get("jump_booster"):
         set_flag(image, 0x521)
         image[PLAYER_BYTES[0x16B]] |= 1
@@ -202,7 +205,7 @@ def forge(card, *, name=None, chapter=None, sets=(), clears=(), player=(), equip
     if equipment is not None:
         if equipment not in EQUIPMENT:
             raise ValueError(f"unknown equipment preset {equipment!r} (known: {', '.join(sorted(EQUIPMENT))})")
-        if table is None or len(table) != 256:
+        if EQUIPMENT[equipment]["parts"] and (table is None or len(table) != 256):
             raise ValueError("--equipment needs the 256-byte parts table")
     if chapter is not None:
         image[0x196] = image[0x197] = chapter
@@ -238,7 +241,8 @@ def main(argv=None):
         player = [tuple(map(number, x.split("="))) for x in a.player_byte]
         if any(len(p) != 2 for p in player):
             raise ValueError("--player-byte requires OFFSET=VALUE")
-        exe = a.exe.read_bytes() if a.equipment else None
+        preset = EQUIPMENT.get(a.equipment, {})
+        exe = a.exe.read_bytes() if preset.get("parts") or preset.get("special") else None
         table = parts_table(exe) if exe else None
         data = forge(a.input.read_bytes(), name=a.name, chapter=a.chapter, sets=a.set_flag, clears=a.clear_flag, player=player,
                      equipment=a.equipment, table=table, energy=(lambda slot, level: slot_energy(exe, slot, level)) if exe else None)

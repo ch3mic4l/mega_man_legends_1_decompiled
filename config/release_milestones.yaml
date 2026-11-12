@@ -2231,3 +2231,664 @@ milestones:
     evidence: PC CPU replay after boss death and input-operated elevator; Redux result separately reported
       under P-S1.3. Frozen recording after 5785c71dd.
     pass: 24500
+- id: seg_maingate_card
+  cd_timing: cpu
+  milestone: seg_maingate_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md; m7-segroute16 explicit forged survey recipe, not
+    live acquisition
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 26
+    entry: 2
+    pos: 0,-1,-3072,0
+    chapter: 8
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged survey edits.
+- id: seg_maingate_eq_card
+  cd_timing: cpu
+  milestone: seg_maingate_eq_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md; m7-segroute16 explicit forged survey recipe, not
+    live acquisition
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 26
+    entry: 2
+    pos: 0,-1,-3072,0
+    chapter: 8
+    equipment: maingate
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged survey edits.
+- id: seg_maingate_ch10_card
+  cd_timing: cpu
+  milestone: seg_maingate_ch10_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md; m7-segroute16 explicit forged survey recipe, not
+    live acquisition
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 26
+    entry: 2
+    pos: 0,-1,-3072,0
+    chapter: 10
+    equipment: maingate
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged survey edits.
+- id: seg_maingate_ending_card
+  cd_timing: cpu
+  milestone: seg_maingate_ending_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md; m7-segroute16 explicit forged survey recipe, not
+    live acquisition
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 30
+    entry: 0
+    pos: 0,-1,0,0
+    chapter: 11
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged survey edits.
+- id: seg_maingate_front_card
+  cd_timing: cpu
+  milestone: seg_maingate_front_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md; m7-segroute16 explicit forged survey recipe, not
+    live acquisition
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 26
+    entry: 9
+    pos: -768,-1345,20992,0
+    chapter: 8
+    equipment: maingate
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged survey edits.
+- id: seg_maingate_front2_card
+  cd_timing: cpu
+  milestone: seg_maingate_front2_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md; m7-segroute16 explicit forged survey recipe, not
+    live acquisition
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 26
+    entry: 0
+    pos: -5120,-1,2304,3072
+    chapter: 8
+    equipment: maingate
+    set_flags:
+    - 86
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged survey edits.
+- id: seg_maingate
+  cd_timing: cpu
+  milestone: seg_maingate
+  start: seg_maingate_card
+  frames: 9560
+  evidence: docs/pc-playthrough.md; decomp segroute14 published list; endpoint replayed
+    by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_maingate.press
+  input_sha256: ffc87f8b7d493c73ca1e507dd4f94ed6e1d9aa18ddec8c08762f713c58dbbcf9
+  checks:
+  - pass: 9560
+    facts:
+      stage: 26
+      win: 45
+      area: 15
+      x: 0
+      z: 0
+      hp: 80
+    evidence: decomp segroute14 published list published endpoint; fresh generated
+      recipe, original committed inputs unchanged.
+- id: seg_maingate_fight
+  cd_timing: cpu
+  milestone: seg_maingate_fight
+  start: seg_maingate_card
+  frames: 10100
+  evidence: docs/pc-playthrough.md; decomp segroute14 published list; endpoint replayed
+    by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_maingate_fight.press
+  input_sha256: a08fab3ada26ce6b7f7285b7592230f71001ef4eeee0d82b401cb4a2b21e47b2
+  checks:
+  - pass: 10100
+    facts:
+      stage: 26
+      win: 45
+      x: -1192
+      z: -273
+      hp: -48
+    evidence: decomp segroute14 published list published endpoint; fresh generated
+      recipe, original committed inputs unchanged.
+- id: seg_maingate_win
+  cd_timing: cpu
+  milestone: seg_maingate_win
+  start: seg_maingate_eq_card
+  frames: 12560
+  evidence: docs/pc-playthrough.md; decomp segroute14 published list; endpoint replayed
+    by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_maingate_win.press
+  input_sha256: ecf3f5092baab1d23570099d4feed6beb58d708144a1e2aaeb4d119dccd0862e
+  checks:
+  - pass: 12560
+    facts:
+      stage: 26
+      win: 45
+      area: 15
+      x: 0
+      z: 0
+      hp: 8
+    evidence: decomp segroute14 published list published endpoint; fresh generated
+      recipe, original committed inputs unchanged.
+- id: seg_maingate_phase2
+  cd_timing: cpu
+  milestone: seg_maingate_phase2
+  start: seg_maingate_eq_card
+  frames: 13400
+  evidence: docs/pc-playthrough.md; decomp segroute14 published list; endpoint replayed
+    by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_maingate_phase2.press
+  input_sha256: 085f03caa4fdecea7bec4f2f59ebb496c78842d3b80df4e6417a5a4fd67486df
+  checks:
+  - pass: 13400
+    facts:
+      stage: 26
+      win: 45
+      x: -567
+      z: -464
+      hp: -16
+    evidence: decomp segroute14 published list published endpoint; fresh generated
+      recipe, original committed inputs unchanged.
+- id: seg_maingate_phase2_win
+  cd_timing: cpu
+  milestone: seg_maingate_phase2_win
+  start: seg_maingate_eq_card
+  frames: 22000
+  evidence: docs/pc-playthrough.md; decomp segroute14 published list; endpoint replayed
+    by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_maingate_phase2_win.press
+  input_sha256: fbff98fc5547582d8a66a2dc53e7e6a275ac5dbeecc8fd98eb3b6ff8e4386dfa
+  checks:
+  - pass: 22000
+    facts:
+      stage: 27
+      win: 46
+    evidence: decomp segroute14 published list published endpoint; fresh generated
+      recipe, original committed inputs unchanged.
+- id: seg_maingate_to_ending
+  cd_timing: cpu
+  milestone: seg_maingate_to_ending
+  start: seg_maingate_ch10_card
+  frames: 46500
+  evidence: docs/pc-playthrough.md; decomp segroute14 published list; endpoint replayed
+    by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_maingate_to_ending.press
+  input_sha256: f31bd3b3e5f511e31559ceac505267e27baa5d02b4811216ec3be090dfb79fa4
+  checks:
+  - pass: 46500
+    facts:
+      stage: 1
+      win: 20
+    evidence: decomp segroute14 published list published endpoint; fresh generated
+      recipe, original committed inputs unchanged.
+- id: seg_maingate_ending
+  cd_timing: cpu
+  milestone: seg_maingate_ending
+  start: seg_maingate_ending_card
+  frames: 24300
+  evidence: docs/pc-playthrough.md; decomp segroute14 published list; endpoint replayed
+    by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_maingate_ending.press
+  input_sha256: 9bc1256696b7b70b216a7cdffba80671dbe1d55fd4b4328ce0b06dae74e74ebc
+  checks:
+  - pass: 24300
+    facts:
+      stage: 1
+      win: 20
+    evidence: decomp segroute14 published list published endpoint; fresh generated
+      recipe, original committed inputs unchanged.
+- id: seg_maingate_front
+  cd_timing: cpu
+  milestone: seg_maingate_front
+  start: seg_maingate_front_card
+  frames: 11066
+  evidence: docs/pc-playthrough.md; decomp segroute14 published list; endpoint replayed
+    by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_maingate_front.press
+  input_sha256: 0d43351b2f16b74ed3a7a23751c30bc896f04d00dd7b6e970b1a4e269fe7a238
+  checks:
+  - pass: 11066
+    facts:
+      stage: 26
+      win: 45
+      area: 0
+      x: -1739
+      y: -1
+      z: 3789
+      hp: 8
+    evidence: decomp segroute14 published list published endpoint; fresh generated
+      recipe, original committed inputs unchanged.
+- id: seg_maingate_front2
+  cd_timing: cpu
+  milestone: seg_maingate_front2
+  start: seg_maingate_front2_card
+  frames: 7900
+  evidence: docs/pc-playthrough.md; decomp segroute14 published list; endpoint replayed
+    by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_maingate_front2.press
+  input_sha256: e10c098d678560b2ebccfeca55c67916fc35a4aa0c6c7f1f9c1e0ebd73981585
+  checks:
+  - pass: 7900
+    facts:
+      stage: 26
+      win: 45
+      area: 3
+      x: -2341
+      y: -193
+      z: -21039
+      hp: 22
+    evidence: decomp segroute14 published list published endpoint; fresh generated
+      recipe, original committed inputs unchanged.
+- id: seg_clozer_card
+  cd_timing: cpu
+  milestone: seg_clozer_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md; m7-segroute16 explicit forged survey recipe, not
+    live acquisition
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 10
+    entry: 0
+    pos: 2783,-1537,6362,0
+    chapter: 6
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged survey edits.
+- id: seg_clozer_jump_card
+  cd_timing: cpu
+  milestone: seg_clozer_jump_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md; m7-segroute16 explicit forged survey recipe, not
+    live acquisition
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 10
+    entry: 0
+    pos: 2783,-1537,6362,0
+    chapter: 6
+    equipment: jump-springs
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged survey edits.
+- id: seg_clozer_approach
+  cd_timing: cpu
+  milestone: seg_clozer_approach
+  start: seg_clozer_card
+  frames: 5790
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_approach.press
+  input_sha256: 340d4fb46891b185c21fdafe74eff43a9b827e93debf57858f1ea53be46a8749
+  checks:
+  - pass: 5790
+    facts:
+      stage: 10
+      area: 0
+      x: -5903
+      y: -1
+      z: 6384
+      yaw: 0
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_return_road
+  cd_timing: cpu
+  milestone: seg_clozer_return_road
+  start: seg_clozer_card
+  frames: 7000
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_return_road.press
+  input_sha256: 8f1ee7a581797a162d56d79ea955aba1ffe8d346f3378f4b81f7323fe6a88e5e
+  checks:
+  - pass: 7000
+    facts:
+      stage: 17
+      area: 0
+      x: -3456
+      y: -513
+      z: 1792
+      yaw: 3072
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_ruins_entry
+  cd_timing: cpu
+  milestone: seg_clozer_ruins_entry
+  start: seg_clozer_card
+  frames: 8000
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_ruins_entry.press
+  input_sha256: f054bfae815407eeffe8b5ca5488e899891342199a424f36387a08b037c727ca
+  checks:
+  - pass: 8000
+    facts:
+      stage: 9
+      area: 8
+      x: 256
+      y: -1
+      z: -6272
+      yaw: 2048
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_yass_entry
+  cd_timing: cpu
+  milestone: seg_clozer_yass_entry
+  start: seg_clozer_card
+  frames: 8700
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_yass_entry.press
+  input_sha256: cca7f58244d64072736be3c460901d171ebc92e5e4c602b44e3d2d8e7fe0c77d
+  checks:
+  - pass: 8700
+    facts:
+      stage: 16
+      area: 0
+      x: 8448
+      y: -513
+      z: -4480
+      yaw: 2048
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_cityhall_entry
+  cd_timing: cpu
+  milestone: seg_clozer_cityhall_entry
+  start: seg_clozer_card
+  frames: 11200
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_cityhall_entry.press
+  input_sha256: b456078a2afac0608a3dc2555261b751466ed2244e7754dc91bb1d9969a47678
+  checks:
+  - pass: 11200
+    facts:
+      stage: 6
+      area: 0
+      x: 512
+      y: -769
+      z: 7168
+      yaw: 0
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_downtown_entry
+  cd_timing: cpu
+  milestone: seg_clozer_downtown_entry
+  start: seg_clozer_card
+  frames: 12500
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_downtown_entry.press
+  input_sha256: 1a62d029113ff0b5f3fc4e3b66a641d6e08bb24dadfdfea2f90f3bfff1035fbf
+  checks:
+  - pass: 12500
+    facts:
+      stage: 5
+      area: 0
+      x: 1024
+      y: -1
+      z: 9216
+      yaw: 0
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_market_entry
+  cd_timing: cpu
+  milestone: seg_clozer_market_entry
+  start: seg_clozer_card
+  frames: 13900
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_market_entry.press
+  input_sha256: 5f3642b031e1189c98c0f5d59f0c5faa6c38cd06456c1302ce34f65304313eb1
+  checks:
+  - pass: 13900
+    facts:
+      stage: 4
+      area: 0
+      x: -3584
+      y: -1
+      z: 3072
+      yaw: 2048
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_forest_entry
+  cd_timing: cpu
+  milestone: seg_clozer_forest_entry
+  start: seg_clozer_card
+  frames: 15700
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_forest_entry.press
+  input_sha256: 981c5dabc4f8509b9f03544a9b20c06cb2c8ca513b1b0a4d89e50cdd2e12def0
+  checks:
+  - pass: 15700
+    facts:
+      stage: 3
+      area: 2
+      x: 6144
+      y: -1
+      z: 24576
+      yaw: 2136
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_cardon_front
+  cd_timing: cpu
+  milestone: seg_clozer_cardon_front
+  start: seg_clozer_card
+  frames: 18800
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_cardon_front.press
+  input_sha256: dcc7ddcbe7c0e3ae97a2fa0af59ce1e261b8ece67a5704a77630a4cdf6ecc37a
+  checks:
+  - pass: 18800
+    facts:
+      stage: 12
+      area: 0
+      x: -6912
+      y: -1
+      z: 8576
+      yaw: 0
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_cardon_inner
+  cd_timing: cpu
+  milestone: seg_clozer_cardon_inner
+  start: seg_clozer_card
+  frames: 24000
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_cardon_inner.press
+  input_sha256: a57e10c549909beb06402fa34146a959703b3db5c8c87882a59cbe0184b84bc3
+  checks:
+  - pass: 24000
+    facts:
+      stage: 14
+      area: 0
+      x: -3179
+      y: -418
+      z: 2816
+      yaw: 2048
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_cardon_area1
+  cd_timing: cpu
+  milestone: seg_clozer_cardon_area1
+  start: seg_clozer_card
+  frames: 24700
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_cardon_area1.press
+  input_sha256: 50fa58a7b89fb57aefd64920267f0171a687248d0eea2a20aeb0bbe6de81da6b
+  checks:
+  - pass: 24700
+    facts:
+      stage: 14
+      area: 1
+      x: -768
+      y: -385
+      z: 1120
+      yaw: 0
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_cardon_area2
+  cd_timing: cpu
+  milestone: seg_clozer_cardon_area2
+  start: seg_clozer_card
+  frames: 25600
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_cardon_area2.press
+  input_sha256: fce6b6871c105469e32cf9ddd02f9322ea3467935e9adaa06e4f5b42b8a9276b
+  checks:
+  - pass: 25600
+    facts:
+      stage: 14
+      area: 2
+      x: -768
+      y: -1
+      z: -6560
+      yaw: 0
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
+- id: seg_clozer_jump_ledge
+  cd_timing: cpu
+  milestone: seg_clozer_jump_ledge
+  start: seg_clozer_jump_card
+  frames: 5790
+  evidence: docs/pc-playthrough.md; lane3 segroute3/segroute10 published list; endpoint
+    replayed by m7-segroute16 on its own tree
+  press_file: config/pc_play_seg_clozer_jump_ledge.press
+  input_sha256: e11c4b39c4194670c2592fbe3a42ded71fb834f6d0affefe80b6b2d4eb1e2fef
+  checks:
+  - pass: 5790
+    facts:
+      stage: 10
+      area: 0
+      x: -6575
+      y: -417
+      z: 6303
+      yaw: 0
+      hp: 80
+      gmode: 3
+    evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
+      generated recipe, original committed inputs unchanged.
