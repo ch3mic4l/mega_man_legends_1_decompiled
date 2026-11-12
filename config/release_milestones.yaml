@@ -3992,6 +3992,60 @@ milestones:
       win: 19
       hp: 80
     evidence: New Game before the disclosed survey forge
+
+- id: seg_cardon_springs_owned_card
+  milestone: seg_cardon_springs_owned_card
+  start: new_game
+  cd_timing: cpu
+  frames: 8100
+  evidence: docs/pc-playthrough.md P-S34; ownership-only Jump Springs diagnostic; not earned
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 3
+    entry: 2
+    pos: 6144,-1,24576,2136
+    chapter: 2
+    set_flags: [44, 1323, 1313]
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: New Game before the disclosed survey forge
+
+- id: seg_cardon_springs_active_card
+  milestone: seg_cardon_springs_active_card
+  start: new_game
+  cd_timing: cpu
+  frames: 8100
+  evidence: docs/pc-playthrough.md P-S34; active Jump Springs diagnostic; not earned
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 3
+    entry: 2
+    pos: 6144,-1,24576,2136
+    chapter: 2
+    set_flags: [44, 1323]
+    equipment: jump-springs
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: New Game before the disclosed survey forge
+
 - id: seg_forest_chapter3
   milestone: seg_forest_chapter3
   start: seg_forest_chapter2_card
