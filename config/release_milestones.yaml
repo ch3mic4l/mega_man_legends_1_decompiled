@@ -991,6 +991,62 @@ milestones:
       - 7152
     evidence: 'the route''s end after scene 6 and the area set-up at 31765 (the attack controller in state 4, waiting for flag 0x660; the press file''s header); m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
     pass: 31800
+- id: route-attack_unforged
+  milestone: 33
+  start: card-attack
+  frames: 38200
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 33, P18 and P22; the card route''s end (config/pc_play_attack_unforged.press header, m7-pcplay29): the uptown attack won from the unforged attack card (robots, their wrecks'' life cubes, the item, the boss by the earned Splash Mine), flags 0x660 and 0x59, scene 7'
+  press_file: config/pc_play_attack_unforged.press
+  checks:
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 80
+      x:
+      - 1070
+      - 1102
+      y:
+      - -17
+      - 15
+      z:
+      - 4905
+      - 4937
+    evidence: 'robot 0''s wreck cubes taken (hp 49 -> 80 by 22502), on the way to robot 1''s ambush; m7-pcplay29 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 22600
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 61
+      x:
+      - 1008
+      - 1040
+      y:
+      - -17
+      - 15
+      z:
+      - 7120
+      - 7152
+    evidence: 'the boss''s start after the item and scene 6 (robot 1 down at 29912, its cube at 30152), hp 61; m7-pcplay29 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 31800
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 11
+      x:
+      - -528
+      - -496
+      y:
+      - -17
+      - 15
+      z:
+      - 6384
+      - 6416
+    evidence: 'the boss down at 35912 by Splash Mine blasts (0x660 and 0x59 set, scene 7; the attack controller 0xFF by 38150, gdb); m7-pcplay29 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 38200
 - id: card-attack-boss
   milestone: 33
   start: new_game
