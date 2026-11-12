@@ -41,10 +41,10 @@ def test_real_yaml_and_all_lane6_routes_agree():
     # every route entry checks its own end pass, not only a shared prefix (m7-pcplay12 review fix)
     assert all(any(c['pass'] == e['frames'] for c in e['checks']) for e in routes)
     # Every lane6 press file has a milestone except the card routes whose cards no New Game route makes on this
-    # tree (sub9west's 96794 and attack's 95298 saves, P21); this list only shrinks. Other lanes' files are excluded
+    # tree (sub9west's 96794 and attack's 95298 saves, P21; attack_robots: m7-pcplay13); this list only shrinks. Other lanes' files are excluded
     # (death_continue: swfix; town: m7-cardframe2; seg_*: lane1).
     foreign = {'config/pc_play_death_continue.press', 'config/pc_play_town.press'} | {f'config/{q.name}' for q in (ROOT / 'config').glob('pc_play_seg_*.press')}
-    p21_pending = {f'config/pc_play_{n}.press' for n in ('sub9death', 'attack_card', 'attack_robot1')}
+    p21_pending = {f'config/pc_play_{n}.press' for n in ('sub9death', 'attack_card', 'attack_robot1', 'attack_robots')}
     unrepresented = {w[len('route '):-len(' has no milestone')] for w in warnings}
     assert unrepresented - foreign == p21_pending
     assert {n for n in represented if isinstance(n, str)} == {
