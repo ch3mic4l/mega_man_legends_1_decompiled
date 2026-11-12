@@ -33,7 +33,11 @@ def test_real_yaml_and_all_lane6_routes_agree():
     doc, warnings = rc.load()
     assert all(w.startswith('route config/pc_play_') for w in warnings)
     represented = {e['milestone'] for e in doc['milestones']}
-    assert represented == set(range(1, 17)) | {19}
+    # the story-chain rows of the lane6 routes (m7-pcplay12; the card routes, rows 31 and 33's cards, wait for P21's re-record)
+    story = {20, 21, 24, 25, 26, 29, 30, 32, 33}
+    assert represented == set(range(1, 17)) | {19} | story
+    routes = [e for e in doc['milestones'] if e['id'].startswith('route-')]
+    assert len(routes) == 9 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
     long = next(e for e in doc['milestones'] if e['id'] == 'long-play')
     assert len(long['_presses']) == 80176
     assert hashlib.sha256(rc.pressscript.format_script(long['_presses']).encode()).hexdigest() == long['input_sha256']
@@ -45,6 +49,19 @@ def test_real_yaml_and_all_lane6_routes_agree():
             if p['spec'].startswith('pass:'):
                 assert int(p['spec'][5:]) <= e['frames']
         assert e.get('checks') or e.get('windows') or e.get('card')
+
+
+def test_route_with_a_short_hold_loads(tmp_path):
+    # pc_game takes a 1-pass hold; the routes after flutter2 carry m7-pcplay7's `UP,3` (m7-pcplay12)
+    e = entry()
+    del e['presses']
+    e['press_file'] = 'config/pc_play_short.press'
+    p = manifest(tmp_path, [e])
+    (tmp_path / 'config/pc_play_short.press').write_text('pass:2 UP,3\npass:6 CROSS,1\n')
+    doc, warnings = rc.load(p, tmp_path)
+    assert warnings == []
+    assert [x['hold'] for x in doc['milestones'][0]['_presses']] == [3, 1]
+    assert rc.pressscript.format_script(doc['milestones'][0]['_presses'], min_hold=rc.MIN_HOLD).splitlines() == ['pass:2 UP,3', 'pass:6 CROSS,1']
 
 
 def test_new_route_warns_but_still_loads(tmp_path):

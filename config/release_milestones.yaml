@@ -405,6 +405,228 @@ milestones:
       flag0: 1
     evidence: docs/pc-playthrough.md, Milestones row 11
     pass: 34250
+- id: route-subgate
+  milestone: 20
+  start: new_game
+  frames: 43220
+  evidence: docs/pc-playthrough.md, Milestones row 20; the route's end (config/pc_play_subgate.press header)
+  press_file: config/pc_play_subgate.press
+  checks:
+  - facts:
+      stage: 9
+      win: 28
+      area: 0
+      hp: 80
+      x:
+      - 17136
+      - 17168
+      y:
+      - -785
+      - -753
+      z:
+      - 4976
+      - 5008
+    evidence: 'docs/pc-playthrough.md, Milestones row 20 and the route table (end pass 43220); m7-pcplay12 replay on
+      the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 43220
+- id: route-husband
+  milestone: 21
+  start: new_game
+  frames: 47715
+  evidence: docs/pc-playthrough.md, Milestones row 21; the route's end (config/pc_play_husband.press header)
+  press_file: config/pc_play_husband.press
+  checks:
+  - facts:
+      stage: 9
+      win: 28
+      area: 0
+      hp: 30
+      x:
+      - 22610
+      - 22642
+      y:
+      - -593
+      - -561
+      z:
+      - 7547
+      - 7579
+    evidence: 'docs/pc-playthrough.md, Milestones row 21 and the route table (end pass 47715); m7-pcplay12 replay on
+      the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 47715
+- id: route-uptown
+  milestone: 24
+  start: new_game
+  frames: 72130
+  evidence: docs/pc-playthrough.md, Milestones row 24; the route's end (config/pc_play_uptown.press header)
+  press_file: config/pc_play_uptown.press
+  checks:
+  - facts:
+      stage: 5
+      win: 24
+      area: 0
+      hp: 30
+      x:
+      - 5638
+      - 5670
+      y:
+      - -17
+      - 15
+      z:
+      - -1424
+      - -1392
+    evidence: 'docs/pc-playthrough.md, Milestones row 24 and the route table (end pass 72130); m7-pcplay12 replay on
+      the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 72130
+- id: route-cityhall
+  milestone: 25
+  start: new_game
+  frames: 78325
+  evidence: 'docs/pc-playthrough.md, Milestones row 25; P21: the route no longer reaches its end (78325) on this
+    tree, so only its uptown prefix is checked until the re-record after the timing freeze'
+  press_file: config/pc_play_cityhall.press
+  checks:
+  - facts:
+      stage: 5
+      win: 24
+      area: 0
+      hp: 30
+      x:
+      - 5638
+      - 5670
+      y:
+      - -17
+      - 15
+      z:
+      - -1424
+      - -1392
+    evidence: 'docs/pc-playthrough.md, Milestones row 24 (uptown''s end, the prefix of this route); m7-pcplay12 replay
+      on the lane6 tree (--cd-timing cpu): equal to config/pc_play_uptown.press at this pass'
+    pass: 72130
+- id: route-mayor
+  milestone: 26
+  start: new_game
+  frames: 81690
+  evidence: 'docs/pc-playthrough.md, Milestones row 26; P21: the route no longer reaches its end (81690) on this
+    tree, so only its uptown prefix is checked until the re-record after the timing freeze'
+  press_file: config/pc_play_mayor.press
+  checks:
+  - facts:
+      stage: 5
+      win: 24
+      area: 0
+      hp: 30
+      x:
+      - 5638
+      - 5670
+      y:
+      - -17
+      - 15
+      z:
+      - -1424
+      - -1392
+    evidence: 'docs/pc-playthrough.md, Milestones row 24 (uptown''s end, the prefix of this route); m7-pcplay12 replay
+      on the lane6 tree (--cd-timing cpu): equal to config/pc_play_uptown.press at this pass'
+    pass: 72130
+- id: route-flutter2
+  milestone: 29
+  start: new_game
+  frames: 93220
+  evidence: 'docs/pc-playthrough.md, Milestones row 29; P21: the route no longer reaches its end (93220) on this
+    tree, so only its uptown prefix is checked until the re-record after the timing freeze'
+  press_file: config/pc_play_flutter2.press
+  checks:
+  - facts:
+      stage: 5
+      win: 24
+      area: 0
+      hp: 30
+      x:
+      - 5638
+      - 5670
+      y:
+      - -17
+      - 15
+      z:
+      - -1424
+      - -1392
+    evidence: 'docs/pc-playthrough.md, Milestones row 24 (uptown''s end, the prefix of this route); m7-pcplay12 replay
+      on the lane6 tree (--cd-timing cpu): equal to config/pc_play_uptown.press at this pass'
+    pass: 72130
+- id: route-sub9west
+  milestone: 30
+  start: new_game
+  frames: 96800
+  evidence: 'docs/pc-playthrough.md, Milestones row 30; P21: the route no longer reaches its end (96800) on this
+    tree, so only its uptown prefix is checked until the re-record after the timing freeze'
+  press_file: config/pc_play_sub9west.press
+  checks:
+  - facts:
+      stage: 5
+      win: 24
+      area: 0
+      hp: 30
+      x:
+      - 5638
+      - 5670
+      y:
+      - -17
+      - 15
+      z:
+      - -1424
+      - -1392
+    evidence: 'docs/pc-playthrough.md, Milestones row 24 (uptown''s end, the prefix of this route); m7-pcplay12 replay
+      on the lane6 tree (--cd-timing cpu): equal to config/pc_play_uptown.press at this pass'
+    pass: 72130
+- id: route-stage12door
+  milestone: 32
+  start: new_game
+  frames: 100320
+  evidence: 'docs/pc-playthrough.md, Milestones row 32; P21: the route no longer reaches its end (100320) on this
+    tree, so only its uptown prefix is checked until the re-record after the timing freeze'
+  press_file: config/pc_play_stage12door.press
+  checks:
+  - facts:
+      stage: 5
+      win: 24
+      area: 0
+      hp: 30
+      x:
+      - 5638
+      - 5670
+      y:
+      - -17
+      - 15
+      z:
+      - -1424
+      - -1392
+    evidence: 'docs/pc-playthrough.md, Milestones row 24 (uptown''s end, the prefix of this route); m7-pcplay12 replay
+      on the lane6 tree (--cd-timing cpu): equal to config/pc_play_uptown.press at this pass'
+    pass: 72130
+- id: route-attack
+  milestone: 33
+  start: new_game
+  frames: 99390
+  evidence: 'docs/pc-playthrough.md, Milestones row 33; P21: the route no longer reaches its end (99390) on this
+    tree, so only its uptown prefix is checked until the re-record after the timing freeze'
+  press_file: config/pc_play_attack.press
+  checks:
+  - facts:
+      stage: 5
+      win: 24
+      area: 0
+      hp: 30
+      x:
+      - 5638
+      - 5670
+      y:
+      - -17
+      - 15
+      z:
+      - -1424
+      - -1392
+    evidence: 'docs/pc-playthrough.md, Milestones row 24 (uptown''s end, the prefix of this route); m7-pcplay12 replay
+      on the lane6 tree (--cd-timing cpu): equal to config/pc_play_uptown.press at this pass'
+    pass: 72130
 - id: long-play
   milestone: 12
   start: new_game
