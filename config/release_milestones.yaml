@@ -1687,30 +1687,56 @@ milestones:
       msg: 0
       flag605: 0
     evidence: CPU replay after repair and boarding inputs; battle not won.
+- id: seg_lake_boatwin_card
+  cd_timing: 'off'
+  milestone: seg_lake_boatwin_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1; explicitly forged boat equipment
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 13
+    entry: 0
+    pos: -1280,-129,1280,0
+    chapter: 4
+    set_flags:
+    - 30
+    equipment: lake_boat
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged recipe; no boat victory is forged.
 - id: seg_lake_waves
   cd_timing: cpu
   milestone: seg_lake_waves
-  start: seg_lake_cardon_card
+  start: seg_lake_boatwin_card
   frames: 26000
-  evidence: docs/pc-playthrough.md, Lake Jyun m7-segroute5-r1; first boat waves only
+  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1; forged rapid equipment, first encounter only
   press_file: config/pc_play_seg_lake_waves.press
-  input_sha256: d75afab20b6c0f77d16ffd07ddeaaf7c6768167ce8492894ea5a4df7d846121f
+  input_sha256: eab7503e16ae6f2318e2e45d7bc19be8c17b258c154536579478410ea5d88997
   checks:
   - pass: 26000
     facts:
       stage: 11
       win: 30
       area: 0
-      hp: 80
+      hp: 96
       gmode: 3
       x: 0
       y: -129
       z: 0
       yaw: 0
       msg: 0
-    evidence: >-
-      CPU replay and own-game story trace; natural flag 0x1b at pass 25859, scene 0x21 next.
-      PC-only: same-card Redux FAILs (P-S1.3); re-record when P-S1.3 resolved.
+    evidence: PC CPU replay; same-card Redux result is reported separately under P-S1.3, not waived. Pre-freeze
+      route.
 - id: seg_lake_key_card
   cd_timing: "off"
   milestone: seg_lake_key_card
@@ -2114,3 +2140,27 @@ milestones:
       flag608: 1
     evidence: Same-card Redux SAME; own-game and Redux watches separately confirm
       gate flags 0x27/0x41 and boss-death 0x50 earned by inputs, not forged.
+
+- id: seg_lake_boatwin
+  cd_timing: cpu
+  milestone: seg_lake_boatwin
+  start: seg_lake_boatwin_card
+  frames: 40000
+  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1
+  press_file: config/pc_play_seg_lake_boatwin.press
+  input_sha256: 9932a65a11d36fdbee9ce800859748c2b949972c5a62c0a96d417ba4313923e8
+  checks:
+  - pass: 40000
+    facts:
+      stage: 11
+      win: 30
+      area: 2
+      hp: 96
+      gmode: 3
+      x: -512
+      y: -257
+      z: -768
+      yaw: 2048
+      msg: 0
+    evidence: PC CPU replay and separate own-game victory-flag/boat-HP watches; same-card Redux result
+      remains separately reported under P-S1.3. Pre-freeze.
