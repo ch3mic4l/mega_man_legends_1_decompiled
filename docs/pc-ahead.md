@@ -90,6 +90,16 @@ identifies item `0x6C` as Spring Set (string at `0x8008C108`) and item `0x21` as
 These are derived addresses, names and command meanings; no message or executable bytes are retained. The full
 live eligibility path to that development entry remains unverified.
 
+P-S39 traces an initial Spring Set source to the st0e area-1 upper chest
+at (-8304,-1153,-3840): kind 0x35, item mode 2/item 0x6c, chest flag
+0x445. `func_8010148C` -> `func_8005C150` -> `func_80057A24` grants
+0x56c and its dependent known flag 0x5ec; the chest initializer has no
+chapter test. The current chapter-3 survey has not reached that upper
+floor. The shop requires prior discovery (0x5ec), so it does not establish
+an initial source while both bits are clear. Roll consumes that set;
+no input-earned development or active Jump Springs is claimed.
+
+
 ```sh
 .venv/bin/python tools/pc/story_card.py build/pc/segroute2/clozer.mcd \
     build/pc/segroute10/jump.mcd --equipment jump-springs

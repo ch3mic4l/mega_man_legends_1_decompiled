@@ -2395,7 +2395,7 @@ and end state is in the milestone table above; `tools/pc/release_check.py` is un
 ### Clozer Jump Springs test (m7-segroute10-r1)
 
 This continues the stage-10 / chapter-6 Clozer survey with the named **forged test** preset
-[`--equipment jump-springs`](pc-ahead.md#the---equipment-jump-springs-recipe-forged-m7-segroute10).
+[`--equipment jump-springs`](pc-ahead.md).
 It owns flag `0x521` and enables saved Player_work `+0x16B` bit 0. It preserves other selector bits and equipment;
 no live Spring Set acquisition, Roll development, key, boss or completed exit is credited. Stage 10 is decimal
 (st0a); the intended door-1 destination st13 is hexadecimal (stage 19 decimal).
@@ -3073,3 +3073,123 @@ The one same-card Redux comparison for the new file is recorded in the task
 report. It inherits P-S34's divergence (every-pass first difference 6717;
 step-6 first difference 6721), so the PC endpoint is not PS1 route acceptance.
 Farm test: lane tip (orchestrator).
+
+
+### P-S39: Cardon health detour and Spring Set source (m7-segroute39-r1)
+
+**Bounded result:** the eastern area-2 leg now retains HP **19**, but the
+western upper doors and all three keys remain unearned. The attempted
+connections below failed; they do not prove that no walkable link exists.
+P-S19.2 remains parked. No PC stop or wrong behavior was isolated.
+
+**segroute36 review note:** the previous review was APPROVE with one
+non-blocking note: three old press headers changed in the docs commit rather
+than the tools/config commit. The orchestrator requested that fold, their
+normalized inputs were unchanged, and the review requires no action.
+This task's new press file, manifest entry and test id precede this docs commit.
+
+**Retained leg.** `config/pc_play_seg_cardon_area2_health.press` extends all
+1861 inputs of `area2_entry` unchanged, to 1901 presses. It uses the same
+CPU-timed forged forest survey card described in the header and P-S36:
+fresh New Game, START at cd:9+400, CROSS at +700, save pass 8000/end 8100;
+stage 3, entry 2, position (6144,-1,24576), yaw 2136, chapter 2, flags
+0x2c/0x52b. Card SHA-256:
+`a4dcb6f39e470fe0ff8a998df0ec2920d0ff7522f97ea01f3802c105938cc8d1`.
+No additional item, equipment or flag forge is applied. This seed misses
+license side effects and remains a survey, not a connected story route.
+
+| Pass | Input-earned state |
+| --- | --- |
+| 29706 | inherited eastern area-2 entry, HP 11 |
+| 29808 | message/energy sequence raises HP to 19 |
+| 29934 | message closed |
+| 30036 | stage/area/window 14/2/33; (-33,-1,-8398), yaw -1280; HP 19; game mode 3, mode/message 0; chapter/pending 3/3; errors/midpass calls 0/0 |
+
+Normalized input SHA-256:
+`bd51508428ae15474453fb49f6b8f2d8d4dd893294518ead6fc3b8fc903f74c6`.
+`seg_cardon_area2_health` asserts that endpoint; the manifest has **179**
+unique entries. An every-pass PC replay reaches pass 30036. Passive reads
+there find Spring Set 0x56c, known flag 0x5ec, Jump Springs 0x521, chest
+0x445, keys 0x52e/0x52f/0x530, pickup 0x1e and finish 0x528 all clear.
+The heal does not establish a key, conveyor activation or equipment grant.
+
+**Connection attempts.** The loaded area-1 western south doors at x=-9472
+and -6912, z=1280, support 1153, return to area 0 at y=-1153, z=1664.
+The upper area-0 floor leads to key 1 at (-6905,-1169,2867), support 1153.
+The floor -769 in the task is the intermediate ledge, not this key's support
+(P-S36). Neither western door has been reached from the central/eastern entry.
+
+Private probes retain these failures under `build/pc/segroute39/`:
+
+| Attempt | Result |
+| --- | --- |
+| area-1 southern crossing, toward x=-5400 then west | dies at pass 29532, (-5062,-45,-2081), HP 0 |
+| area-1 northern floor approach | pass 32000, (-479,-1,-3903), HP 11; no western crossing |
+| area-2 south of the conveyor, after the retained heal | dies at pass 30198, (-2015,-23,-8082), HP 0; x stops against the eastern wall |
+| shooting the first area-1 switch from the ramp | dies at pass 29748, (-2544,-464,-4148), HP 0; no activation claimed |
+
+The already mapped switch removes a local thin wall; that fact does not
+establish a bridge. The two area-2 kind-0x17 contacts still require an
+approach from their western bearing window (P-S36). The health gain alone
+did not make the attempted southern crossing survive.
+
+**Spring Set source.** The area's upper chest is an initial source, rather
+than Roll's development grant or a shop purchase. The st0e area-1 spawn at
+0x8010fa48 is class 0x20, kind 0x35, position **(-8304,-1153,-3840)**,
+with chest flag **0x445**, item mode 2 and item **0x6c**. This is on the
+still-unreached western upper floor. A bounded census of 39 chest records
+in st00..st1e finds this as the sole Spring Set chest in those records;
+it is not a proof about every scripted item source.
+
+Reproduce this census against the byte-identical local overlays (only
+coordinates and identifiers are printed):
+
+```sh
+.venv/bin/python - <<'PYTHON'
+from pathlib import Path
+import sys
+sys.path.insert(0, 'tools/pc')
+from stage_spawns import Overlay
+count = 0
+for stage in range(31):
+    ov = Overlay.load(Path('.'), stage)
+    for area, ptr in enumerate(ov.table(ov.spawn_table)):
+        while ov.inside(ptr, 20):
+            rec = ov.word(ptr, '<bBBBHBBIhhhh')
+            if rec[0] < 0:
+                break
+            if rec[1:3] == (0x20, 0x35):
+                count += 1
+                if (rec[7] >> 8) & 0xffff == 0x6c02:
+                    print(stage, area, hex(ptr), rec[8:11],
+                          hex(0x400 + (rec[7] & 255)))
+            ptr += 20
+print('chest records:', count)
+PYTHON
+```
+
+`func_80101D20` (`src/ovl/st0e/text_8010148C.c`) creates the unopened chest
+without a chapter test. Its chest state 7 (`func_8010148C`) calls
+`func_8005C150(2,0,item,0)` and sets chest flag+0x400. The item message's
+`func_80057A24` sets item|0x500: item 0x6c becomes inventory **0x56c**;
+`func_8001DA8C` also sets dependent known flag **0x5ec**. This supplies a
+code path for chapter-3 acquisition if the upper floor is reached; the
+current chain has not opened this chest.
+
+The shop builder `Moji_cmd_B8_answer_list_build`
+(`src/main/game_800485E4.c`) requires the known bit and no ownership for
+this item's buy row. Spring Set's row is index 0x4c (item 0x6c), using
+0x5ec/0x56c; both are clear in this chain. The special buy exceptions for
+rows 3 and 5 do not include it. The shop therefore does not establish an
+initial source for this card. Roll's SUPPORT/SUPPORT2 entry 0x33 clears
+0x5ec and 0x56c and grants Jump Springs 0x521; it consumes Spring Set,
+so it cannot supply the missing initial item. Its live menu/eligibility
+route remains unverified. See the derived command offsets in
+[the equipment survey](pc-ahead.md).
+No forged Springs are used in the retained leg.
+
+Keys 1–3, pickup 0x1e, door/scene 0x19, finish 0x528 and pending chapter 4
+remain open. The one same-card Redux comparison and all check results are
+in `.team/m7-segroute39-r1-report.md`; a PC endpoint is not PS1 route
+acceptance. No game C, PC runtime or tool implementation changed. Private
+cards, RAM reads and logs remain ignored. Farm test: lane tip, orchestrator.
