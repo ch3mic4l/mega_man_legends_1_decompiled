@@ -70,7 +70,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
         'seg_ch8_card', 'seg_ch8_terminal', 'seg_street1_card', 'seg_street1_big', 'seg_street1_roofs',
-        'seg_street2_card', 'seg_street2', 'seg_street3_card', 'seg_street3', 'seg_key3room', 'seg_street3_out', 'seg_stage8_card', 'seg_stage8_ruins', 'seg_stage8_maingate',
+        'seg_street2_card', 'seg_street2', 'seg_street3_card', 'seg_street3', 'seg_key3room', 'seg_street3_out', 'seg_stage8_card', 'seg_stage8_ruins', 'seg_stage8_maingate', 'seg_stage8_arena',
         'seg_lake_pickup1_card', 'seg_lake_pickup1',
         'seg_lake_pickup2_card', 'seg_lake_pickup2',
         'seg_lake_pickup3_card', 'seg_lake_pickup3',

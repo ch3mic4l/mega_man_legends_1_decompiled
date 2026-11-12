@@ -4383,3 +4383,85 @@ milestones:
       z: -4480
       hp: 17
     evidence: CPU replay; area 1's key shutters, scene, guard and door 0 (0x8002), the player in area 2 at the file's end.
+- id: seg_stage8_arena
+  cd_timing: cpu
+  milestone: seg_stage8_arena
+  start: seg_stage8_card
+  frames: 48930
+  evidence: docs/pc-playthrough.md, m7-segroute45-r1 chapter 10 from stage 8 by inputs through the Junk Shop (life gauge 96 -> 128,
+    the Energy Canteen) and the Main Gate to the arena; its first phase won, back to area 15 for the second phase at HP 0
+  press_file: config/pc_play_seg_stage8_arena.press
+  input_sha256: 920f98931b64ec71d5b6f5c6df3ee1871fd6c3656e7b0d260c20a012cbfa40b6
+  checks:
+  - pass: 11640
+    facts:
+      stage: 4
+      area: 1
+      x: -64
+      z: 416
+      hp: 82
+    evidence: CPU replay; st04 area 0's door 2 into the Junk Shop.
+  - pass: 12996
+    facts:
+      stage: 4
+      area: 0
+      x: -4000
+      z: 4216
+      hp: 128
+    evidence: CPU replay; two Life Gauges (max 128, full) and the Energy Canteen bought, out by area 1's door 0.
+  - pass: 13986
+    facts:
+      stage: 5
+      area: 0
+      x: 5632
+      z: -1536
+      hp: 128
+    evidence: CPU replay; st04's door to st05.
+  - pass: 18036
+    facts:
+      stage: 26
+      area: 9
+      x: -768
+      z: 20992
+      hp: 123
+    evidence: CPU replay; st19, st12's door 1 to the Main Gate's area 9.
+  - pass: 22140
+    facts:
+      stage: 26
+      area: 3
+      x: -2312
+      z: -21089
+      hp: 77
+    evidence: CPU replay; areas 8 to 4 by walk-in doors, area 4 to area 3.
+  - pass: 23460
+    facts:
+      stage: 26
+      area: 1
+      x: 896
+      z: -3840
+      hp: 67
+    evidence: CPU replay; area 3's turrets killed by the beam, door 0 (0x8003) to area 1.
+  - pass: 38328
+    facts:
+      stage: 26
+      area: 2
+      x: 5888
+      z: -4480
+      hp: 55
+    evidence: CPU replay; area 1's key shutters, scene, guard, the 0x3D foe's leg and door 0 (0x8002) to area 2.
+  - pass: 44682
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      z: 2200
+      hp: 19
+    evidence: CPU replay; area 2's doors and flyers, the intro wall, the intro scenes, the arena.
+  - pass: 48924
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      z: 0
+      hp: 0
+    evidence: CPU replay; the canteen, the first phase won by the beam sweep, the scene, back to area 15 (second phase).
