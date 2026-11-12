@@ -13,6 +13,8 @@ import csv
 import json
 import hashlib
 import math
+import multiprocessing
+from functools import partial
 import os
 from pathlib import Path
 import re
@@ -26,7 +28,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/pc"))
-from soak_control import Controller
+from soak_control import Controller, saved_card
 
 
 def build_observed(out, repo_root=None):
@@ -75,6 +77,62 @@ def snapshot(pid, directory, elapsed):
             'fds': len(list(Path(f'/proc/{pid}/fd').iterdir())),
             'files': {str(p.relative_to(directory)): p.stat().st_size
                       for p in directory.rglob('*') if p.is_file() and not p.is_symlink()}}
+
+
+def sample_process(pid, controller_pid, directory, start, stop, digest_socket):
+    """All proc/file scans live here, never on the input queue's consumer path."""
+    next_sample = start
+    card_stamp = None
+    with (directory / 'samples.jsonl').open('w') as log:
+        while not stop.is_set():
+            now = time.monotonic()
+            try:
+                if now >= next_sample:
+                    row = snapshot(pid, directory, now-start)
+                    row['controller_schedstat'] = Path(f'/proc/{controller_pid}/schedstat').read_text()
+                    log.write(json.dumps(row)+'\n'); log.flush()
+                    next_sample += 60
+                # The real SUPPORT save has no stdout marker. Watch the private
+                # card in this process; validate only after its atomic replacement.
+                card = directory / 'xdg/data/mml-pc/card1.mcd'
+                info = card.stat() if card.exists() else None
+                changed = (info.st_ino, info.st_mtime_ns, info.st_size) if info else None
+                if changed != card_stamp:
+                    card_stamp = changed
+                    digest = saved_card(card)
+                    if digest:
+                        digest_socket.send(digest.encode())
+            except (FileNotFoundError, ProcessLookupError):
+                break
+            stop.wait(1)
+        try:
+            row = snapshot(pid, directory, time.monotonic()-start)
+            row['controller_schedstat'] = Path(f'/proc/{controller_pid}/schedstat').read_text()
+            log.write(json.dumps(row)+'\n')
+        except (FileNotFoundError, ProcessLookupError):
+            pass
+    digest_socket.close()
+
+
+def control_loop(player, channel, digests, controller, start, args):
+    """Input only: no proc reads, directory walks, card hashing or game rendezvous."""
+    while player.poll() is None and time.monotonic()-start < args.seconds:
+        ready = select.select([channel, digests], [], [], .1)[0]
+        if digests in ready:
+            controller.digest = digests.recv(128).decode()
+        if channel in ready:
+            packet = channel.recv(4096)
+            if not packet:
+                break
+            state = {k:int(v) for k,v in re.findall(r'(\w+)=(-?\d+)', packet.decode())}
+            action = controller.step(state)
+            if action is None:
+                break
+            # No empty replies: the game consumes queued presses without waiting.
+            if action[0]:
+                channel.send(f'{action[0]} {action[1]}'.encode())
+            if args.pilot and controller.cycles >= args.cycles:
+                break
 
 
 def assess(samples, metrics, duration, requested, returncode):
@@ -192,36 +250,33 @@ def run_one(mode, out, binary, args):
             'cpu_siblings': {cpu:Path(f'/sys/devices/system/cpu/cpu{cpu}/topology/thread_siblings_list').read_text().strip()
                              for cpu in chosen},
             'cpu_max':Path('/sys/fs/cgroup/cpu.max').read_text()}, indent=2))
+        ctx = multiprocessing.get_context('spawn')
+        digest_parent, digest_child = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
+        stop = ctx.Event()
+        sampler = ctx.Process(target=sample_process,
+            args=(p.pid, os.getpid(), directory, start, stop, digest_child))
+        sampler.start()
+        digest_child.close()
         try:
-            with (directory / 'samples.jsonl').open('w') as log:
-                next_sample = start
-                while p.poll() is None and time.monotonic() - start < args.seconds:
-                    now = time.monotonic()
-                    if now >= next_sample:
-                        try: row = snapshot(p.pid, directory, now-start)
-                        except (FileNotFoundError, ProcessLookupError, PermissionError): break
-                        samples.append(row); log.write(json.dumps(row)+'\n'); log.flush()
-                        next_sample += 60
-                    if select.select([parent], [], [], min(1, max(0, start+args.seconds-time.monotonic())))[0]:
-                        packet = parent.recv(4096)
-                        if not packet:
-                            break
-                        state = {k:int(v) for k,v in re.findall(r'(\w+)=(-?\d+)', packet.decode())}
-                        action = controller.step(state)
-                        if action is None:
-                            break
-                        parent.send(f'{action[0]} {action[1]}'.encode())
-                        if args.pilot and controller.cycles >= args.cycles:
-                            break
-                duration = time.monotonic() - start
-                if p.poll() is None:
-                    samples.append(snapshot(p.pid, directory, duration))
-                    log.write(json.dumps(samples[-1])+'\n'); log.flush()
-                    p.terminate()
-                try: code = p.wait(timeout=20)
-                except subprocess.TimeoutExpired:
-                    p.kill(); code = p.wait()
+            control_loop(p, parent, digest_parent, controller, start, args)
+            duration = time.monotonic() - start
+            stop.set()
+            sampler.join(timeout=10)
+            if sampler.is_alive():
+                sampler.terminate(); sampler.join()
+                controller.failure = 'sampler failed to stop'
+            elif sampler.exitcode:
+                controller.failure = f'sampler exit {sampler.exitcode}'
+            if p.poll() is None:
+                p.terminate()
+            try: code = p.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                p.kill(); code = p.wait()
         finally:
+            stop.set()
+            if sampler.is_alive():
+                sampler.terminate(); sampler.join()
+            digest_parent.close()
             if p.poll() is None:
                 p.terminate()
                 try: p.wait(timeout=20)
@@ -233,6 +288,7 @@ def run_one(mode, out, binary, args):
                 load.wait(timeout=5)
     controller.close()
     parent.close()
+    samples = [json.loads(line) for line in (directory / 'samples.jsonl').read_text().splitlines()]
     metric_path = directory / 'metrics.csv'
     with metric_path.open() if metric_path.exists() else open(os.devnull) as log:
         metrics = list(csv.DictReader(log))
@@ -288,8 +344,9 @@ def main():
     (args.out / 'manifest.json').write_text(json.dumps({'revision':revision, 'pilot':args.pilot,
         'sha256':{str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in sources}}, indent=2)+'\n')
     modes = ['route','menu'] if args.mode == 'both' else [args.mode]
-    with concurrent.futures.ThreadPoolExecutor(max_workers=len(modes)) as pool:
-        results = list(pool.map(lambda mode: run_one(mode, args.out, binary, args), modes))
+    with concurrent.futures.ProcessPoolExecutor(max_workers=len(modes),
+            mp_context=multiprocessing.get_context('spawn')) as pool:
+        results = list(pool.map(partial(run_one, out=args.out, binary=binary, args=args), modes))
     return int(any(r['failures'] for r in results))
 
 

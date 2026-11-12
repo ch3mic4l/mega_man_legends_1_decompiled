@@ -128,6 +128,7 @@ def test_menu_waits_for_save_and_support_exit(tmp_path):
     path = tmp_path/'xdg/data/mml-pc/card1.mcd'
     path.parent.mkdir(parents=True)
     path.write_bytes(card_bytes())
+    c.digest = sc.saved_card(path)
     c.step(state(11070, stage=3, win=22, main=5))
     assert c.phase == 'saved'
     c.step(state(12000, stage=3, win=22, main=3))
@@ -162,3 +163,18 @@ def test_observer_exclusive_cpu_and_offcpu(tmp_path):
         '-Isrc/pc/runtime','-Isrc/pc/game','-Isrc/pc/cd','tests/pc_soak_observer.c',
         '-Wl,--gc-sections','-Wl,--wrap=read','-o',str(binary)], cwd=ROOT, check=True)
     subprocess.run([str(binary)],check=True)
+
+
+def test_reply_loop_has_no_scans_and_step_uses_cached_digest(tmp_path, monkeypatch):
+    import inspect
+    import soak_control as sc
+    # Guard against reintroducing the measured sampler-on-reply-path regression.
+    source = inspect.getsource(soak.control_loop)
+    assert 'snapshot(' not in source and 'saved_card(' not in source
+    c = sc.Controller('menu', ROOT, tmp_path)
+    c.phase = 'support'
+    monkeypatch.setattr(sc, 'saved_card', lambda *_: (_ for _ in ()).throw(AssertionError('inline card read')))
+    c.digest = 'validated by sampler'
+    c.step(state(30, main=5))
+    assert c.phase == 'saved'
+    c.close()

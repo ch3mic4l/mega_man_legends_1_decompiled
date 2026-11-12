@@ -10,8 +10,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
+#if defined(__unix__) || defined(__APPLE__)
 #include <sys/wait.h>
 #include <unistd.h>
+#endif
 
 #define FRAME_NS (1000000000ull / 60u)
 #define MIN_PRESENT_NS 15000000ull
@@ -50,6 +52,9 @@ static void set_err(char *err, size_t n, const char *fmt, ...) {
 /* Xlib can exit inside GLX setup, before SDL can return a failure. Probe before
  * the parent starts SDL (and its threads), so that exit cannot kill the player. */
 static int probe_video(void) {
+#if defined(__unix__) || defined(__APPLE__)
+    /* Card state is still clean here; inherited atexit handlers must have no work. */
+    fflush(NULL);
     pid_t child = fork();
     int status;
     if (child == 0) {
@@ -64,6 +69,9 @@ static int probe_video(void) {
         if (errno != EINTR) return 0;
     }
     return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+#else
+    return 1; /* Windows has no GLX fatal-exit path. */
+#endif
 }
 
 PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size) {

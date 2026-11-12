@@ -66,7 +66,7 @@ class Controller:
         self.entered = self.base = self.cd_base = self.cycles = 0
         self.timeout = timeout_passes
         self.pending = []
-        self.last_digest = saved_card(directory / 'xdg/data/mml-pc/card1.mcd')
+        self.digest = self.last_digest = saved_card(directory / 'xdg/data/mml-pc/card1.mcd')
         self.events = (directory / 'cycles.jsonl').open('w')
         self.failure = None
         self.positions = set()
@@ -92,8 +92,8 @@ class Controller:
             self.transition('active', s)
         if self.phase == 'active' and self.mode == 'menu' and s['main'] == 5:
             self.transition('support', s)
-        if self.phase == 'support' and p % 30 == 0:
-            digest = saved_card(self.directory / 'xdg/data/mml-pc/card1.mcd')
+        if self.phase == 'support':
+            digest = self.digest
             if digest and digest != self.last_digest:
                 self.last_digest = digest
                 self.pending = []

@@ -3,6 +3,13 @@
 #include <assert.h>
 #include <errno.h>
 
+static unsigned presses_seen;
+int pc_pad_script_add_pass(u32 pass, u16 mask, u32 hold, char *err, size_t size) {
+    (void)err; (void)size;
+    assert(pass == 9 && mask == 64 && hold == 6);
+    ++presses_seen;
+    return 0;
+}
 int main(void) {
     observe_thread = 1;
     enter(CORE);
@@ -22,5 +29,17 @@ int main(void) {
     /* A failed wrapped read preserves the syscall's errno. */
     char byte;
     assert(__wrap_read(-1, &byte, 1) == -1 && errno == EBADF);
+    /* With no controller reply at all, a full state queue still returns.
+     * A queued press is delivered exactly once at the consuming pass. */
+    int sockets[2];
+    assert(socketpair(AF_UNIX, SOCK_SEQPACKET, 0, sockets) == 0);
+    PcPassEvent ev = {.pass = 9};
+    for (int i = 0; i < 10000; ++i) queue_input(sockets[0], "state", 5, &ev);
+    assert(state_drops > 0 && presses_seen == 0);
+    assert(send(sockets[1], "64 6", 4, 0) == 4);
+    queue_input(sockets[0], "state", 5, &ev);
+    queue_input(sockets[0], "state", 5, &ev);
+    assert(presses_seen == 1);
+    close(sockets[0]); close(sockets[1]);
     return 0;
 }

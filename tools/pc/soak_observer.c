@@ -11,7 +11,6 @@
 #include "cd_image.h"
 #include <errno.h>
 #include <fcntl.h>
-#include <poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
 #include <malloc.h>
@@ -25,6 +24,7 @@ enum { CORE, FRONTEND, CD_READ, IO_READ, IO_WRITE, PRESENT, CONTROL, PHASES };
 static const char *names[] = {"core", "frontend", "cd_read", "read", "write", "present", "control"};
 static uint64_t wall[PHASES], cpu_time[PHASES], stamp, cpu_stamp, runqueue0;
 static int phase, schedfd = -1;
+static uint64_t control_max, state_drops;
 static _Thread_local int observe_thread;
 static uint64_t ns(clockid_t id) {
     struct timespec t;
@@ -91,6 +91,28 @@ IO_WRAP(ssize_t, pwrite, (int fd, const void *p, size_t n, off_t at), (fd, p, n,
 IO_WRAP(int, fsync, (int fd), (fd), IO_WRITE)
 IO_WRAP(int, fdatasync, (int fd), (fd), IO_WRITE)
 IO_WRAP(int, renameat, (int a, const char *p, int b, const char *q), (a, p, b, q), IO_WRITE)
+static void queue_input(int fd, const char *state, int length, const PcPassEvent *ev) {
+    char packet[1280], err[256];
+    unsigned mask, hold;
+    int n;
+    uint64_t start = ns(CLOCK_MONOTONIC);
+    if (send(fd, state, length, MSG_NOSIGNAL | MSG_DONTWAIT) != length) {
+        if (errno != EAGAIN && errno != EWOULDBLOCK) exit(2);
+        ++state_drops; /* State telemetry may drop; queued presses never do. */
+    }
+    for (int queued = 0; queued < 64; ++queued) {
+        n = recv(fd, packet, sizeof(packet)-1, MSG_DONTWAIT);
+        if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) break;
+        if (n <= 0) exit(2);
+        packet[n] = 0;
+        if (sscanf(packet, "%u %u", &mask, &hold) != 2 || mask > 65535 || hold > 600) exit(2);
+        if (mask && pc_pad_script_add_pass(ev->pass, mask, hold, err, sizeof(err))) {
+        fprintf(stderr, "soak input: %s\n", err); exit(2);
+        }
+    }
+    uint64_t elapsed = ns(CLOCK_MONOTONIC)-start;
+    if (elapsed > control_max) control_max = elapsed;
+}
 void __real_pc_jev_top(const PcPassEvent *);
 void __wrap_pc_jev_top(const PcPassEvent *ev) {
     observe_thread = 1;
@@ -98,20 +120,11 @@ void __wrap_pc_jev_top(const PcPassEvent *ev) {
     if (fd == -2) { const char *s = getenv("SOAK_CONTROL_FD"); fd = s ? atoi(s) : -1; }
     if (fd >= 0) {
         int old = enter(CONTROL);
-        char state[1024], packet[1280], err[256];
-        unsigned mask, hold;
+        char state[1024], packet[1280];
         pc_jev_state_text(state, sizeof(state));
         int n = snprintf(packet, sizeof(packet), "pass=%u cd=%u since=%u main=%d step=%d screen=%u %s",
             ev->pass, ev->cd, ev->since, D_800C1B10[0], D_800C1B10[1], D_80098910, state);
-        struct pollfd p = {fd, POLLIN, 0};
-        if (send(fd, packet, n, MSG_NOSIGNAL) != n || poll(&p, 1, 5000) != 1) exit(2);
-        n = recv(fd, packet, sizeof(packet)-1, 0);
-        if (n <= 0) exit(2);
-        packet[n] = 0;
-        if (sscanf(packet, "%u %u", &mask, &hold) != 2 || mask > 65535 || hold > 600) exit(2);
-        if (mask && pc_pad_script_add_pass(ev->pass, mask, hold, err, sizeof(err))) {
-            fprintf(stderr, "soak input: %s\n", err); exit(2);
-        }
+        queue_input(fd, packet, n, ev);
         enter(old);
     }
     __real_pc_jev_top(ev);
@@ -133,7 +146,7 @@ PcVideo *__wrap_pc_video_open(int scale, int pace, char *err, size_t n) {
     if (path && !logfile) {
         logfile = fopen(path, "wx");
         if (!logfile) { perror("soak metrics"); exit(2); }
-        fprintf(logfile, "elapsed_s,intervals,mean_hz,p50_ms,p99_ms,max_ms,stalls50,heap_bytes,vblanks,sound_frames,drift_ppm,device,underruns,dropped,reanchors\n");
+        fprintf(logfile, "elapsed_s,intervals,mean_hz,p50_ms,p99_ms,max_ms,stalls50,heap_bytes,vblanks,sound_frames,drift_ppm,device,underruns,dropped,reanchors,control_max_ms,state_drops\n");
         fflush(logfile);
     }
     return v;
@@ -178,15 +191,15 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
             uint64_t frames = pc_clock_vblanks(), sound = pc_sound_frames();
             double expected = (frames - frames0) * 735.0;
             qsort(intervals, count, sizeof(*intervals), compare);
-            fprintf(logfile, "%.6f,%llu,%.9f,%.6f,%.6f,%.6f,%llu,%zu,%llu,%llu,%.6f,%d,%llu,%llu,%u\n",
+            fprintf(logfile, "%.6f,%llu,%.9f,%.6f,%.6f,%.6f,%llu,%zu,%llu,%llu,%.6f,%d,%llu,%llu,%u,%.6f,%llu\n",
                 (now-begin)/1e9, (unsigned long long)count, count*1e9/total,
                 intervals[(count-1)/2]/1e6, intervals[((count*99+99)/100)-1]/1e6, maximum/1e6,
                 (unsigned long long)stalls, heap.uordblks+heap.hblkhd,
                 (unsigned long long)frames, (unsigned long long)sound,
                 expected ? ((sound-sound0)-expected)/expected*1e6 : 0, a.device,
-                (unsigned long long)a.underruns, (unsigned long long)a.dropped, t.reanchors);
+                (unsigned long long)a.underruns, (unsigned long long)a.dropped, t.reanchors, control_max/1e6, (unsigned long long)state_drops);
             fflush(logfile);
-            epoch = now; count = total = maximum = stalls = 0;
+            epoch = now; count = total = maximum = stalls = control_max = state_drops = 0;
         }
     }
     previous = now; previous_cpu = cpu_now;

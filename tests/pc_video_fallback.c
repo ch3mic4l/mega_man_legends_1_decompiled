@@ -33,6 +33,7 @@ int main(int argc, char **argv) {
     SDL_setenv_unsafe("SDL_VIDEO_DRIVER", "dummy", 1);
     SDL_unsetenv_unsafe("SDL_RENDER_DRIVER");
     SDL_unsetenv_unsafe("SDL_VIDEO_FORCE_EGL");
+    fputs("buffered-probe-marker\n", stdout);
     v = pc_video_open(1, 0, err, sizeof(err));
     assert((v != NULL) == (fail_count != 3));
     assert(calls == (fail_count == 4 ? 1 : fail_count < 3 ? fail_count + 1 : 3));
