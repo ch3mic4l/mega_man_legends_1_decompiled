@@ -217,7 +217,7 @@ from a card on both backends ("Continue after GAME OVER" below).
 | 33 | the uptown attack: stage 5 area 1, its scene, MISSION START, the robots, the item, the boss and the mission's end | Y (the end from a forged loadout; the New Game loadout loses the boss) | m7-pcplay9, `build/pc/play/p9/`: `rt1/walker.log`, from the card's end (`config/pc_play_flutter2.press`, pass 93220) on gate1's legs: stage 3 area 2 door 1 to the city (93388), north through the north gate (area 0 door 1, CIRCLE) to **stage 5 area 1** at (5632, -1, -1536) (95104; `area=1`). With flag 6 set and 0x2C clear st04's area set-up (`src/ovl/st04/text.c`) writes 1 to `D_8010AABB`, area 0 door 1's destination area (the door records are 24 bytes from `0x8010AA9C`: +7 of door 1); st09's `D_8011D67B` is +7 of stage 9 area 2's door 0 (to stage 5), so both ways in lead to area 1. The scene (messages from 95302) walks the player to (1016, -1, 7587); MISSION START and "Each of the three servbot's robots is unique" (`build/pc/frames/vblank199300.png` of `rt1pic.log`); the first robot's hits take the route's hp 14 to -5 and GAME OVER (main state 9 at 99631). `config/pc_play_attack.press` (7,132 presses, replayed: end (1016, -1, 7587), hp 14, pass 99390). Card `p9att.mcd` from it at pass 95298 (after the load); `config/pc_play_attack_card.press` (395 presses: the six Continue presses, then `att5/walker.log`, one WAIT leg with the walker's FIGHT rule): stage 5 area 1 at 5124 with hp 80, the scene again, a blue Servbot tank (`vblank20100.png`), hp 80 to 30 by 9850, then no enemy in view and no hits to 17000, at (568, -1, 5175). Redux, the same card and presses (`rx/rxatt/probe.log` against `rx/pcatt.jev`): all 485 samples (25-pass steps, 4,900-17,000) equal in stage, position, hp, gmode, cd and rand calls. m7-pcplay11, `build/pc/play/p11/`: the robots are pool `D_8009F108` records of selector 0x1C (`--jev-foe-sel 0x1C`); `k6/walker.log` (one KITE leg, `await`, `far` 350, from the card): the 1856 robot parks at (2458, -1, 8647) and is shot down from (2235, 8752), `fn` 3 to 2 at pass 11232, hp 37; `config/pc_play_attack_robot1.press` (715 presses, replayed to 11400: (2272, -1, 8446), hp 53 after the wreck's life). Redux, the same card and file (`rx/rx-r1/probe.log` against `rx/pc-r1/probe.log`, 25-pass steps from 4,900): equal to 9,925; per pass (`rx/rx-b1` against `rx/pc-b1`) equal to 9,948, at 9,949 z 8731 PC vs 8766 Redux (P20). m7-pcplay13, `build/pc/play/p13/`: robot 0 down at 22254 from (2900, 3100) and robot 1 at 27498 from (-1000, 5200), hp 24, with KITE `ambush` + `rapid` (`config/pc_play_attack_robots.press`, 1,319 presses, replayed: (-966, -1, 5087), hp 24 at 27600); nothing follows in 9,000 passes. Redux, the same card and file: first different at 9,950 (P20) m7-pcplay14, `build/pc/play/p14/`: the attack route re-recorded (94100, hp 30), card `card-attack` from it at 90028; robot 1's item touched at 27709 (flag 0x611), message 0x28 and 0x620 at 27777, scene 6, the area again at 31765 waiting for 0x660 with a new foe (`config/pc_play_attack_item.press`, 1,404 presses, replayed: (1024, -1, 7136), hp 24 at 31800). Redux, the same card and file: first different at 9,950 (P20). m7-pcplay15, `build/pc/play/p15/`: from card `card-attack-boss` (card-attack's save forged with the item route's flags and loadout `uptown`), `config/pc_play_attack_boss.press` (345 presses: the six Continue presses, then `win/walker.log`, one KITE leg, `await`, near 1600, strafe RIGHT): scene 6 at 5150, the boss 4096 at 10934, down (-44) at 12164, flags 0x660 and 0x59, scene 7, the lock flags cleared at 13740; end 14000 at (-512, -1, 6400), hp 31 (release-check `route-attack_boss`). Redux, the same card and file (`rxboss/rx/probe.log` against `rxboss/pc.jev`): all 325 samples (25-pass, 4,900-13,000) equal in stage, window, position, yaw, hp, gmode, mode, message, cd and rand calls (Redux's probe has no area or flag columns). | the boss with the New Game loadout (P18); GAME OVER without `--no-audio` (P19); a press a pass late after a long Redux pass (P20, CPU time) | P18, P19, P20 |
 | 34 | City Hall's raid and chapter step 0 -> 1: stage 6 area 2, the seven raid robots, the HUD boss, scenes 0x11-0x13, the Mayor's office | Y (from row 33's forged card) | m7-pcplay16, `config/pc_play_cityhall_raid.press` (release-check `route-cityhall_raid`, P22): row 33's end, area 1 door 3 into stage 6 area 2 (13990), the raid's seven pool records down by 27292 and its HUD boss (life 2496) by 30290 (flags 0x640, 0x51), scenes 0x11, 0x12 and 0x13 (the Mayor's reward, flag 0x52C), 0x13's finish at 37833 (0x2C set, 0x7E0 cleared, pending chapter 1); end pass 38500 in area 4 at (-78, -1, -81), hp 11. Same-card Redux comparison: P22. |
 | 35 | the support car's Energy Charge at chapter 1 (City Hall area 0), then Yass (stage 16) by inputs to the road (stage 17) | Y (from row 33's forged card) | m7-pcplay18, `config/pc_play_car_heal_yass.press` (release-check `route-car_heal_yass`, P22): row 34's end, CIRCLE facing 3072 at the car's west end (630, 1408): the SUPPORT screen at 43162; "Talk to Data", "Energy Charge": hp 11 -> 96 by 47500; "Leave": stage 6 area 0 again by 53000; area 0 door 7 into Yass at 54966; lane3's west path (`--no-fight`, a turn to face -z before door 1): the road at 58434, hp 59; end pass 58800 at (573, -513, 9750). Same-card Redux comparison: P22 (the raid prefix's 16,525). |
-| 36 | the road (stage 17) at chapter 1 to stage 10 (st0a), its west side and the scene that starts its boss | Y (from row 33's forged card) | m7-pcplay19, `config/pc_play_road_stage10.press` (release-check `route-road_stage10`, P22): row 35's end; the road's door 1 by the straight `plan` walk, no hit (stage 10 at 60060, hp 59); north to z 9454 and west (lane3's segroute2 path): x below -0x900 at 60492 (flag 0x26); the scene's message at 61910 moves the player to (-3328, -1, 6656); end pass 62300, hp 49, the boss (HUD life 1536) at (-5376, 6656). The boss is not beaten (P22). Same-card Redux comparison: equal to 16,500, first difference at 16,525 (PC (-1406, 493), Redux (-1420, 507): the raid prefix's, P22); the new legs are PC-only evidence. m7-pcplay22: `config/pc_play_woods_boss_mines.press` (release-check `route-woods_boss_mines`): the boss's part gauge broken with mines at 7624, hp 88 (P22); its second phase is still open. m7-pcplay23: the second phase's loop and why ground shots miss (P22), not routed. m7-pcplay25: the locked shot homes on the carrier on PC and Redux alike (the target words are cleared each frame, so a pass-boundary read shows 0); homing shots die on the body or near hatch-side stances, not routed (P22). |
+| 36 | the road (stage 17) at chapter 1 to stage 10 (st0a), its west side and the scene that starts its boss | Y (from row 33's forged card) | m7-pcplay19, `config/pc_play_road_stage10.press` (release-check `route-road_stage10`, P22): row 35's end; the road's door 1 by the straight `plan` walk, no hit (stage 10 at 60060, hp 59); north to z 9454 and west (lane3's segroute2 path): x below -0x900 at 60492 (flag 0x26); the scene's message at 61910 moves the player to (-3328, -1, 6656); end pass 62300, hp 49, the boss (HUD life 1536) at (-5376, 6656). The boss is not beaten (P22). Same-card Redux comparison: equal to 16,500, first difference at 16,525 (PC (-1406, 493), Redux (-1420, 507): the raid prefix's, P22); the new legs are PC-only evidence. m7-pcplay22: `config/pc_play_woods_boss_mines.press` (release-check `route-woods_boss_mines`): the boss's part gauge broken with mines at 7624, hp 88 (P22); its second phase is still open. m7-pcplay23: the second phase's loop and why ground shots miss (P22), not routed. m7-pcplay25: the locked shot homes on the carrier on PC and Redux alike (the target words are cleared each frame, so a pass-boundary read shows 0); homing shots die on the body or near hatch-side stances, not routed (P22). m7-pcplay26: mine blasts cannot reach a carrier (P22), so the boss is parked; FORGED `card-woods-boss-604` (`config/pc_play_woods_forge.press`: card-road-stage10's card saved again at 5150, flag 0x604, the defeat's only flag) and `config/pc_play_woods_after_boss.press` (release-check `route-woods_after_boss`): 0x26 at 5174, 0x10 at 5222, the boss intro and the post-defeat scene by inputs; end 8700 at (-4736, -1, 7808), hp 96. The way out of the arena, City Hall and scene 0x1A are open. |
 | 19 | play with keyboard in a window | Y (old build) | the user played `pc_game --window` to the second door of area 1 on 2026-10-18 (`docs/emulator.md`, "The user's route on both backends") | not repeated on this tree (needs the user) | none |
 
 ## Problems, the most blocking first
@@ -596,6 +596,11 @@ from a card on both backends ("Continue after GAME OVER" below).
    *m7-pcplay20:* the buster immunity is the game's (Redux, same card and presses: hits land, life stays 1536); the route's card
    already owns Splash Mine, armed (Roll at the Flutter, row 23); its mines empty the boss's part gauge on the PC and on Redux,
    and the second phase (the boss's own life) is still open ("Splash Mine and the woods' boss" below).
+   *m7-pcplay26: the boss is parked.* Its second phase (seven class-0x38000000 hits on a bomb carrier) is not routed. Tried:
+   ground, jump, aimed and homing buster shots (pcplay23-25), and mines (out of reach, pcplay26). Left: a clear hatch-side stance and
+   lobbing weapons. The chapter goes on from the disclosed forge `card-woods-boss-604` (flag 0x604 only) through
+   `route-woods_after_boss` (0x10 by inputs). Open: the way out of the arena, then the road, Yass and City Hall
+   ("The woods boss parked" below).
    *m7-pcplay17 (not routed yet; findings):* the chain in stage 10 is st0a `func_80114268` (a scripted step): the player's x below
    -0x900 (the woods' west side) sets 0x26 (scene 0x14 starts from the area handler `func_8010058C`); it then waits for flag 0x604, which
    only st0a `func_8010E254` (state 3 of an enemy's state handler: the woods' Reaverbot fight) sets; then sound, a 0x2E-count wait,
@@ -957,6 +962,71 @@ broken (it fired every pass). No delivery: f0F bit 4 never set.
 **Open:** a hatch-side stance whose first 100 units are clear (what stopped the 8155 and 8825 shots); then one homing shot per
 cycle, seven deliveries, a Redux check of the first; then 0x604, 0x10, City Hall and scene 0x1A. Mine explosion reach and
 lobbing weapons stay open.
+
+### The woods boss parked: mine reach ruled out, a disclosed 0x604 forge, flag 0x10 by inputs (P22, m7-pcplay26)
+
+**Mine reach (ruled out).** Measured on `route-woods_boss_mines` (same card; gdb on `func_800341BC` and `func_800441CC`, and
+pcplay23's scratch probe applied and reverted; evidence `build/pc/p26/mx2.txt`, `my.jev`):
+- A Splash Mine is a shot-pool record of kind 139. It leaves the hand at y -55, moves 40 a pass and falls: -55, -53, -49, -43, -35,
+  -25, -13, -9, then it rests on the ground at y -1, about 255 ahead. It never rises.
+- Its blast is `func_800441CC`'s kind-1 effect (shape 0x4000, class word `D_80097DDC[f0D] | 0x10000000` = 0x1000000C) at the mine's
+  own position. Its radius argument grows 0, 37, 72, 105 ... 300 over 16 passes, then the blast ends.
+- `func_800346AC` tests two near-object records as spheres (centre distance against the sum of the radii).
+- The bomb carrier's sphere is 0x28 above its feet with radius 0x28, at y -779. In the probe logs checked (pcplay23 r300 and
+  a1, pcplay25 c1100 and g1150) every carrier stood at y -739 or -740 (the hull top) in every line.
+- So a blast reaches at most about 55 + 300 + 40 = 395 above the ground, against the 739 it needs. That holds for any spot where a
+  carrier walks: a mine never lands on the hull, and the carrier never comes down while it holds its bomb.
+
+**The boss is parked.** The second phase needs seven hits of class 0x38000000 on a bomb-carrying Servbot.
+- Tried in pcplay20-26: buster shots from the ground at stances 300..1500 (pcplay23, they die on the body volume); the jump shot
+  (pcplay24, it flies level from y -216); frame-exact aimed far shots (pcplay24, the hull blocks lines from the side away from the
+  hatch); homing shots from 900..1250 (pcplay25, they die on the body, or near the two hatch-side stances reached); mines (here,
+  out of reach).
+- Left: a hatch-side stance whose first 100 units are clear, reached without changing the boss's choice (pcplay24/25), and
+  lobbing special weapons, none owned on this card.
+- The legs past it go on from a disclosed forge.
+
+**Which flags the defeat writes (from the code).** The boss's death state, st0a `func_8010E254` state 3, sets scene flag **0x604**
+and no other flag. It also calls `func_80052528` and `func_8005D6E8` on the record and sets the record's state words.
+The rest follows in the stage's own code:
+- the controller `func_80114268` (state 2) waits for 0x604, locks the player (fBD 0x40) and stops the messages;
+- state 3 starts fade 0xE; state 4 waits 0x2E counts; state 5 sets **0x10** once `D_80098A72` and `D_80098788` are 0;
+- the area handler (`text.c` `func_8010058C`) then requests sound 0x15.
+A diagnostic gdb kill confirms the order (not a route: the boss's life set to 200 and one hit word 0x08000040 written into the
+first carrier, on `route-woods_boss_mines` from 7700; `build/pc/p26/kill.txt`):
+- 0x604 at 9237, fade 0xE at 9239, 0x10 at 9285, fade 7 at 9332;
+- the player is placed at (-4736, -1, 7808), and flag 0x395 is set at 10842.
+
+**The forge.** `card-woods-boss-604` (release-check, generated, `chain: copy`) Continues `card-road-stage10`'s card with
+`config/pc_play_woods_forge.press` (its six Continue presses). It saves at 5150 at the card's own spot, (-1928, -1537, 9171), and
+then sets **only 0x604**. Flag 0x26 stays clear, so the boss's spawn list (`func_8010058C` state 0) and the controller still run.
+
+**Flag 0x10 by inputs.** `config/pc_play_woods_after_boss.press` (release-check `route-woods_after_boss`, from that card): the
+Continue, then a `doorroute.py walk` toward (-2700, 9454), cut at 8490 (523 presses, all down on replay). gdb on `func_8001DA8C` /
+`func_80017C30` (`build/pc/p26/ab.txt`):
+- x below -0x900 at 5174: 0x26 (and 0x7E1, 0x7C1); with 0x604 already set, fade 0xE at 5176 and **0x10 at 5222**;
+- the boss's intro still plays (its list was spawned at the load): it moves the player into the arena at (-3328, -1, 6656), with
+  a message and the HUD life 1536, and sets 0x394 (6978, as on the mines route at 7118);
+- then the post-defeat sequence as in the diagnostic kill: fade 7 at 7025, the player at (-4736, -1, 7808), its message closed
+  by 8490, 0x395 at 8535.
+- End 8700: stage 10 at (-4736, -1, 7808), hp 96, no message.
+The forged order differs from a real defeat in one way: the boss's intro plays after 0x10 instead of before the fight.
+
+**Redux, the same card and presses** (`jev_play.py replay --compare`, PC `build/pc/p26/jpc/probe.log`, 6-pass lines from 5100):
+Redux's run (`build/pc/p26/jrx/`) has the same end: stage 10, (-4736, -1, 7808), hp 96, no message.
+- First difference at **5166**, the first walking press: x PC -2038 vs Redux -2069, z 9183 vs 9195 (Redux one step further). The
+  positions are equal again from 5178.
+- Then the intro's fall into the arena, 6432..6516: y, z and yaw a few passes apart (z PC 7073 vs Redux 7033 at 6504).
+- The text counter is 7 bytes apart from 6606, `rand_calls` 1 apart from 6978 (the 0x394 pass), and `stun` differs on one line (8052).
+- 171 of 601 lines differ: 107 of them `rand_calls` only, 43 `txt`. Position, stage, hp and message differ on only 16 lines.
+
+**After the scene (not routed).** From about 8535 the d-pad moves the player 32 units a pass along fixed axes:
+- UP is -x, DOWN is +x, RIGHT is +z, and the yaw stays at 1024;
+- the walker's yaw-based steering loses its points there (it wandered to (-3551, 5391) by 9500);
+- the arena (y -1) lies below the east side (y -1537), where door 0 (3008, 6400; CIRCLE facing 3072) leads to the road.
+What this mode is, and the way out of the arena, are open.
+**Open:** the way from the arena to door 0; the road, Yass and City Hall area 1 or 4 (the license scene 0x1A, flag 0x52B,
+chapter 1 -> 2); the boss's second phase by inputs (above).
 
 ## Continue after GAME OVER (m7-gotitle1)
 
