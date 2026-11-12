@@ -4,12 +4,13 @@ These cards are survey devices, not a playable route or evidence that M10's full
 
 ## Card facts and reproduction
 
-`tools/pc/story_card.py INPUT OUTPUT` edits one valid BASLUS-00603 save on a memory card. Output must be a new file under `build/`. Corrupt checksums and ambiguous save selection are refused; `--name` selects a save on a card with several. The directory, other saves, and icon data are preserved. The modified image is sealed with the existing `savesum_check.seal` implementation and can be checked with `tools/pc/savesum_check.py`.
+`tools/pc/story_card.py INPUT OUTPUT` edits one valid BASLUS-00603 save on a memory card. Output must be a new file under `build/`. Corrupt checksums and ambiguous save selection are refused; `--name` selects a save on a card with several. The directory, other saves, and icon data are preserved. Optional `--mark-forged` replaces the selected save-image title with fullwidth `FORGED SURVEY` (Shift JIS, padded to 64 bytes); the default preserves the title. This labels the card in its header without changing its icon. The modified image is sealed with the existing `savesum_check.seal` implementation and can be checked with `tools/pc/savesum_check.py`.
 
 The offsets come from `Save_image_build` and `func_80065AA8` in `src/main/game_80064060.c`:
 
 | option | saved field | game fact |
 |---|---|---|
+| `--mark-forged` | image +0x04..+0x43 | visible forged-survey title; resealed with the selected save |
 | `--chapter N` | image +0x196/+0x197 | current/pending `Game_work +0x52/+0x53`, `D_800C1B62`; Continue copies pending to current (`func_80015734`); individual overlay tables determine which chapter values are valid |
 | `--set-flag N`, `--clear-flag N` | image +0x380, 256 bytes | `Sce_flag`, numbered with mask `0x80 >> (N & 7)` |
 | `--player-byte OFFSET=VALUE` | selected saved bytes only | Player_work +0x16A..0x16C, +0x170..0x173, +0x44C, +0x44E, +0x44F; selector meanings are deliberately left unnamed |

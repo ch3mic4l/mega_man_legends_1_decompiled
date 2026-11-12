@@ -757,6 +757,100 @@ shelf state in the table and the forged Jump Springs card recipe above. No `rele
 change is made here. Under the orchestrator's 2026-11-11 17:05 route-stability rule, this current-model recording
 must be re-recorded once after m7-inphase6 lands and freezes CPU timing for the 1.0 routes.
 
+### Clozer door 1 and bounded st13 survey (m7-segroute13-r1)
+
+This is a **forged survey**, with separate entrance and boss cards. It does not connect the outdoor
+approach to the boss, collect all three subkeys in one run, obtain the completed key (flag `44`), or
+complete the exit. Stage numbers below are decimal: st0a = 10, st13 = 19.
+
+**Outdoor code and collision.** `src/ovl/st0a/text.c:66` selects its rectangle, spawn list and door list
+by area; the built tables contain just area 0. Its two doors are at `(3104,-1536,6400)` (stage 17)
+and `(-6704,-1536,6280)` (stage 19 / area 0). There is no second st0a area in these tables.
+`func_80050C2C` (`src/main/game_800485E4.c:3439`) tests collision triggers;
+`func_800514FC` at line 3695 probes 64 units ahead for a door, and `func_80051970` at line 3810
+requires CIRCLE and checks the lock. `func_801004E4` (`src/ovl/st0a/text.c:110`) rebuilds door locks
+from the chapter table at `D_80114EF0`: door 1 is locked for chapters 0..7 and unlocked for 8..11.
+A forged chapter-6 card therefore cannot test its transfer merely by standing in the band.
+
+A private loaded PC snapshot, decoded by `tools/pc/stage_collision.py` using rectangle `0x80164004`,
+has cell base `0x8015C000` and tile table `0x8016400C`. Box `0x801AD390`, parts `0x801AE788`,
+is x=-6753..-6655, z=6207..6353, y=-1601..-1471, type `0x201`, flag `0x8000`.
+The adjacent platform includes boxes `0x801AD3E0` (x=-7265..-6655, z=6415..6657) and
+`0x801AD3F0` (x=-6897..-6655, z=6047..6657), both with top -1537. Lower records include the
+-417 mound near x=-6481..-5935, z=6143..6657. The decoder reports raw record bounds and types;
+it does not evaluate slope footprints, flat negative tiles, or traversability. Those bounds do not
+prove that a ramp is absent. The chapter controller (`text.c:120`) and sampled spawn/actor paths
+provided no demonstrated input route up to the band within the two-hour outdoor budget. No new
+outdoor jump search was performed. The real way up remains P-S13.1; the forged start below is why
+indoor testing can proceed, not a claimed solution to that wayfinding problem.
+
+**Card recipes.** Generate a fresh base with the normal New Game path, then Continue from the forged
+card. The title option writes fullwidth `FORGED SURVEY` into the save-image title; it preserves the
+icon and other saves and reseals the image. Both cards start with `44`, `53`, `534`, `535`, `536`
+clear. No progression/key flags are supplied. `maingate` is the existing forged 96-HP, damage-cut and
+Shining Laser loadout documented in `pc-ahead.md`; it is not equipment earned by this route.
+
+```sh
+.venv/bin/python tools/pc/game_run.py --press cd:9+400 START --press cd:9+700 CROSS \
+    --frames 8100 --save-at pass:8000 0 --save-card segroute13-door1-base.mcd \
+    --save-stage 10 --save-entry 0 --save-pos=-6704,-1537,6160,2048 --timeout 120 \
+    --log build/pc/segroute13/door1-base.log -- --no-audio --cd-timing cpu
+.venv/bin/python tools/pc/story_card.py build/pc/cards/segroute13-door1-base.mcd \
+    build/pc/segroute13/door1-ch8.mcd --chapter 8 --equipment maingate --mark-forged
+# Separate isolated boss start; not a continuation of the door1 card:
+.venv/bin/python tools/pc/game_run.py --press cd:9+400 START --press cd:9+700 CROSS \
+    --frames 8100 --save-at pass:8000 0 --save-card segroute13-boss-center-base.mcd \
+    --save-stage 19 --save-entry 7 --save-pos=256,-1,2000,0 --timeout 120 \
+    --log build/pc/segroute13/boss-base.log -- --no-audio --cd-timing cpu
+.venv/bin/python tools/pc/story_card.py build/pc/cards/segroute13-boss-center-base.mcd \
+    build/pc/segroute13/boss-center.mcd --chapter 8 --equipment maingate --mark-forged
+```
+
+**Lane1 endpoint requests.** Every new file below is a full Continue replay, not a suffix. All use
+CD-relative presses. Register an endpoint for **each** file when integrating it into release-check;
+this lane changes neither the runner nor its YAML. At each listed end the common fields are stage
+19, window 38 (`0x26`), game mode 3, actor mode 13, errors 0, midpass stops 0. Coordinates are x/y/z.
+The requested area and key flags must also be checked; a pose alone is not key acquisition.
+
+| File in `config/` | Card | End pass and bounded endpoint | Same-card Redux result / milestone |
+| --- | --- | --- | --- |
+| `pc_play_seg_clozer_door1.press` | door1-ch8 | 5700; area 0; `(-256,-34,-876)`, yaw 2048, HP 96, random calls 73 | Door 1 transfer; PC/Redux endpoint equal |
+| `pc_play_seg_st13_console.press` | door1-ch8 | 10000; area 3; `(-256,-1,1952)`, yaw 0, HP 96 | PC/Redux pose, HP and modes equal; random calls 377/373. Live console `4C`, area 0→1→2→1→3. |
+| `pc_play_seg_st13_a9.press` | door1-ch8 | 12500; area 9; `(-4352,-1153,-1120)`, yaw 0, HP 96 | PC/Redux pose, HP and modes equal; random calls 9629/9625. Area 3→4→5→9. |
+| `pc_play_seg_st13_left_key.press` | door1-ch8 | 19200; area 8; `(-6301,-1,770)`, yaw 1128, HP 72, random calls 13350 | PC/Redux endpoint equal, `535` and chest-open `459` set; `534`, `536`, `53`, `44` clear. |
+| `pc_play_seg_st13_boss_right_key.press` | boss-center | 13800; area 8; `(3741,-769,738)`, yaw 3052, HP 32, random calls 475 | Isolated boss defeated, `53`, `536`, chest-open `45A` set; `534`, `535`, `44` clear. PC/Redux endpoint and flags equal. |
+
+The left-key prefix reaches area 8 via area 9's ground exit. At pass 16500 its PC pose is
+`(-1247,-1,-223)` and Redux is `(-1247,-1,-255)`, both yaw 2048 / HP 72; their final left-key poses
+converge. Endpoint equality does not establish equal trajectories. Earlier accepted finish-11 timing
+differences remain as P-S2.2; this task does not reclassify later differences as accepted timing.
+The isolated boss run first kites and fires the Shining Laser, then sweeps the three enemies. At
+pass 11100 both backends end area 7 at `(-1632,-1,1369)`, yaw 3236, HP 32, random calls 475;
+all three boss HP values are zero and live flag `53` unlocks the area-7 exit. The right chest faces
+west: approach its west side and face roughly yaw 3072 before CIRCLE. The left chest faces east.
+
+The relevant controllers are `src/ovl/st13/text.c:156` (area 0), `text.c:182` and `text.c:197` (locks and
+console progression), `text_80104F90.c:1714` (three item flags `534/535/536`, display flags
+`63E/63F/640`), `text_8011417C.c:704` (all boss HP zero, sets `53` and clears the door lock), and
+`text_8011417C.c:766` (flag-driven exit to stage 22). The key-display controller counts subkeys;
+it does not itself prove acquisition of completed flag `44`. The raised area-6 boss entrance and
+area-5 right-key platform remain untraversed by this continuous entrance route.
+
+| ID | Impact | Finding / remaining work |
+| --- | --- | --- |
+| P-S13.1 — outdoor route unresolved | M, wayfinding | Code identifies the band, chapter lock and destination, but no input route up was established in the bounded investigation. Preserve P-S10.1. |
+| P-S13.2 — forged entrance and console | Survey coverage | Door1-ch8 tests the actual door transfer and console `4C` without forging those live progression flags. It does not earn the chapter or equipment. |
+| P-S13.3 — ground detour and left subkey | Survey coverage, trajectory split | Area 9→8 reaches live `535`; the 32-unit Z split at pass 16500 reconverges by the end. No whole-run SAME claim. |
+| P-S13.4 — isolated boss and right subkey | Survey coverage | A separately forged area-7 position wins the boss and reaches live `536`. It is not a continuous entrance-to-boss route. |
+| P-S13.5 — full key and completed exit missing | M, M10 completion | Live `534`, all three keys in one run, completed key `44`, and the stage-22 exit remain unverified. No PC stop or wrong behaviour was isolated; no game C or PC runtime fix is claimed. |
+| P-S13.6 — freeze replay pending | M, release integration | BASE and the tested lane tip do not contain m7-inphase6 (`5785c71dd`). The task explicitly forbids merging master. All five recordings are provisional and each needs one re-record on a tree containing that commit before 1.0 credit. No recording in this task qualifies as post-freeze. |
+
+Reproduce each segment with `tools/pc/jev_play.py replay FILE --backend pc --card1 CARD --cd-timing cpu
+--end-pass END --from-pass 1 --step 1 --out build/pc/segroute13/NAME-pc`, then the same card, file and
+end pass with `--backend redux --redux /home/chris/MML1/bin/pcsx-redux/pcsx-redux`. Results above
+are bounded endpoints and watched flags, not full-log equality. Raw logs, pictures, cards and private
+PC snapshots remain ignored under `build/pc/segroute13/`; none is committed.
+
 ### Main Gate, stage 26 / chapter 8, and the ending, stage 30 / chapter 11 (m7-segroute4-r1)
 
 | Segment | Start | Verified end | Redux | Blockers |
