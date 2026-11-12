@@ -2826,3 +2826,57 @@ Redux invocations use the identical file/card/end and `--backend redux
 timeouts 900 and 1800 seconds. All raw logs, passive reads, pictures and failed
 input probes remain ignored under `build/pc/segroute31/`; no game bytes are
 committed. Farm test: lane tip (orchestrator).
+
+### Cardon underground key approach and writer audit (m7-segroute33-r1)
+
+Segroute31's review approved its range without findings. This continuation starts
+at `f84eb709231825e5ca3d8cbda973b7cf6886a66b`, with no master merge and no
+additional card edits. The inherited `seg_forest_chapter2_card` is still a
+forged survey entry; its missing license side effects still prevent a connected
+story-route claim. The card recipe is in the battle-win file and P-S31 above.
+
+| Step | Writer and required condition |
+| --- | --- |
+| Keys `0x52f`, `0x52e`, `0x530` | st0e `func_80108E00`: contact word `fD4 != 0`, key selector `f0C` 1/2/3. The first absent `0x609`/`0x60a`/`0x60b` count flag is set; `func_8010C6B4` also derives the counts from key ownership. |
+| Natural `0x43` | Console message 9, requested by `func_8010B9D0` after `0x608`, uses `Moji_cmd_9A_sce_flag_set`. With `0x1e` clear, it branches to message 2 if `0x609` or `0x43` is set; message 2 sets `0x43`. Otherwise its introduction sets `0x43` near its end. This script path is decoded from a private own-game PC snapshot; it has not been earned here. Messages 7/8 are radio hints, not flag writers. |
+| Pickup `0x1e` | `func_8010B9D0`: state 1, nonnegative answer word, `0x60b` set, low answer byte 0; vertical scale reaches zero. |
+| Door 3 | `func_80100370`: unlock when `0x43` is set; `func_800519E4` rejects indexed lock `0x7e3` or global lock `0x7e0`. |
+| Scene `0x19` | `func_80100370`: controller state 3 and `0x1e` set. |
+| Finish `0x528`, pending chapter 4 | `func_80100870`: `D_80098A72 == 0`, finish substep `f05 == 2`; sets `0x528`, requests stage `0x0d`, and calls `func_8001D974`. |
+
+**P-S33.1 — key 1 remains unearned.**
+`config/pc_play_seg_cardon_key1_approach.press` preserves all 1576 underground
+entry presses, then steers west with short jumps and a final 100-pass held
+LEFT+CROSS. It contains 1743 presses, normalized SHA-256
+`c3074ca4627d777839b31c099a1ae9d920c0bcf2a12f0a970212aecf7afd694b`.
+Its release milestone `seg_cardon_key1_approach` checks the full-prefix endpoint
+at pass 28650: stage 14 / area 0 / window 33, `(-4063,-385,2816)`, yaw 2048,
+HP 3, mode/message 0, chapter `3/3`. It records a failed approach, with no key,
+console, pickup, door transfer or scene-finish acceptance.
+
+Every-pass PC observations from pass 27500 find a minimum y of -559 during the
+short jumps. The final held jump peaks at pass 28514 at y=-558 and never moves
+west of x=-4063. The loaded collision facts put the adjoining platform at
+floor -769, 384 units above the corridor's -385 floor; its footprint is
+x=-4609..-4095, z=2047..3585. Bounds alone do not establish traversability.
+The endpoint passive read finds selector-1 key at `(-6905,-1169,2867)`, contact
+word `fD4 == 0`, jump selector `+0x16b == 0`, flags `0x52e/0x52f/0x530`,
+`0x609/0x60a/0x60b`, `0x43`, `0x1e`, `0x528` and `0x608` clear, and door
+lock `0x7e3` set. These are passive observations, not release assertions.
+
+A separate private southern waypoint attempt ends at x=-3179, z=2941 without
+reaching its first waypoint z=3600. Neither attempted approach earns the
+nonzero key-contact condition. Routing stops at this first unearned step;
+other approaches and input-earned equipment remain open. No claim of universal
+impossibility or a PC-only defect follows from these attempts. No later key,
+console, pickup, door or chapter leg is fabricated. P-S19.2 remains parked.
+
+The new file receives one same-card Redux replay, using the unchanged
+`build/pc/segroute27/forest.mcd` (SHA-256
+`a4dcb6f39e470fe0ff8a998df0ec2920d0ff7522f97ea01f3802c105938cc8d1`).
+The inherited first divergence is segroute31's pass 6717 (z PC -1345 versus
+Redux -1314); its cause is not re-investigated. Run bounds and this file's
+comparison result are in `.team/m7-segroute33-r1-report.md`; the PC endpoint
+above is not a shared Redux key-route acceptance. Full-PC logs, passive reads,
+pictures and failed probes stay ignored under `build/pc/segroute33/`.
+There are 172 unique release entries. Farm test: lane tip (orchestrator).
