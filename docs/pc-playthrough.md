@@ -760,6 +760,32 @@ onward) start from cards made from `card-attack-boss` and were not re-chained. *
 and hp 11, no mine energy left. Next: a raid route for this loadout (its foes' life and the hits taken), or more life before it
 (City Hall area 2 is reached before any heal); then re-chain `card-attack-boss`'s dependants from the unforged route.
 
+**The raid from the unforged route (m7-pcplay30): the gap is damage, not only life.** Measured from the shifted preamble
+(`route-attack_unforged`'s presses below 35908, then `route-cityhall_raid`'s from 12165 to 13990 shifted by 23,744: City Hall area 2
+at 37800, hp 11, max 80). What a player can own by then, from the code and gdb on this route (`build/pc/p30/`, not committed):
+- **Zenny 45** at 38190 (`D_800C1B2C`; card-attack's 20 plus robot 1856's 25 at 11296, the only `Game_zenny_add` call on the route,
+  `func_80046A0C`'s pickup). Prices from the user's `ROCK_NEO.EXE` (`D_8008FD3C`): buster parts 0x502 960, 0x505 340, cut 0x53A 950; the
+  life item at gauge 80 is entry 0x85 - (0xA0 - 80) / 16 = 0x80: **50 zenny** (maximum 96 and a full charge). Nothing is affordable;
+  the shop that stocks the life item at chapter 0 is not located either (selling at a shop pays price >> 2, `game_800485E4.c:6573`).
+- **The support car** is not placed in chapter 0: Game_work +0x78..+0x7A = 0, 0xFF, 0xFF at 38190 (1, 6, 0 after the raid, pcplay18),
+  so no Energy Charge before the raid. The Flutter's door (st03 lock slot 8) is locked by chapter 0's entry 0 too, and entries 12-14
+  do not open it.
+- **Splash Mine energy**: 0 (all 24 spent on the uptown boss; it refills only at New Game or from a save, pcplay29).
+- **Life on the way**: every life write on the route (watch on `D_800B521E`): cubes at 11297, 22472/22500 (robot 0: 49 -> 73 -> 80,
+  the second one capped), 30151 (robot 1: 45 -> 61); the boss fight takes 61 -> 51 -> 47 -> 43 -> 11 (the last hit 32, at 35543).
+- **The raid's foes** (seven pool records, selectors 0x20/0x23, life 576/768) drop life cubes (+8 seen at full life).
+At **hp 11**: 18 KITE variants ({near 400, 700, 1000} x {far 1200, 1600, 2200} x strafe LEFT/RIGHT, `--foe-sel 0x20,0x23`) all
+die before the first record falls (one hit of 11 or more, 41,034..45,954). At **full life 80** (a test card saved at 37600 by
+`pc_game --save-at` and Continued, a forge used only to measure): the seven records fall with the forged route's KITE legs (hp 80 -> 70
+-> 78 with a cube; the last one at 27962 on that card's clock), but the **HUD boss** (life 2496, 24 a shot) wins: 24 KITE variants
+(near 600..1800, far 1500..3500, both strafes) leave it at best at 1704 of 2496 (near 900, far 1500, LEFT), the player dead from hp 78
+within about 1,500..3,000 passes. So more life before the raid is not enough: the New Game buster with no mine energy cannot win
+the raid's boss on these KITE legs. Twelve more (ambush with "rapid" and "fire" 1500/2500 from three homes, closer KITE near 200..500
+with far 600..1200, "rush" 600, "turn" 300/600) do no better: the best leaves it at 1512 (near 900, far 1500, turn 300), about 40 % of
+its life; it chases the player and hits for 16. Next: damage for the raid, earned before uptown (zenny for 0x505/0x502 and the life item: a
+zenny route, or the chests and shop stock lists still undecoded, P22 item sources), or mine energy left for the raid (an uptown boss
+leg that spends fewer than 24). `card-attack-boss` stays the start of the later legs.
+
 ### The road and stage 10's boss (P22, m7-pcplay19)
 
 **The road.** pcplay18's loop round (768, 4700) came from its own waypoints: the plain `plan` of the road's door 1 (-3616, 1792)
