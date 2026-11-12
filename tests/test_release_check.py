@@ -69,6 +69,8 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
+        'seg_lake_takeoff_card', 'seg_lake_takeoff', 'seg_air_battle_card', 'seg_air_battle_win',
+        'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
         'seg_lake_pickup1_card', 'seg_lake_pickup1',
         'seg_lake_pickup2_card', 'seg_lake_pickup2',
         'seg_lake_pickup3_card', 'seg_lake_pickup3',
@@ -271,7 +273,7 @@ def test_generated_survey_card_gets_its_equipment(isolated, monkeypatch):
 @pytest.mark.parametrize('equipment', [None, 'maingate'])
 def test_generated_survey_card_is_forged_and_resealed_before_success(isolated, monkeypatch, equipment):
     root, work, e = isolated
-    e['card'] = dict(generate=True, at=20, files=1, chapter=4, set_flags=[30], clear_flags=[49])
+    e['card'] = dict(generate=True, at=20, files=1, chapter=4, set_flags=[30], clear_flags=[49], player_bytes={0x16A: 7})
     if equipment:
         e['card']['equipment'] = equipment
         exe = root / 'own.exe'
@@ -298,6 +300,7 @@ def test_generated_survey_card_is_forged_and_resealed_before_success(isolated, m
     image = path.read_bytes()[8192:8192 + rc.savesum_check.IMAGE]
     assert rc.story_card.flag_value(image, 30)
     assert not rc.story_card.flag_value(image, 49)
+    assert image[rc.story_card.PLAYER_BYTES[0x16A]] == 7
     if equipment:
         assert rc.story_card.flag_value(image, 0x523)
         assert image[rc.story_card.EQUIPPED:rc.story_card.EQUIPPED + 3] == bytes([3, 6, 21])
@@ -522,3 +525,23 @@ def test_missing_game_timing_option_is_setup_error(monkeypatch):
         rc.check_timing_option(Path('old_pc_game'))
     monkeypatch.setattr(rc.subprocess, 'run', lambda *a, **k: Namespace(stdout='', stderr='--cd-timing off|cpu'))
     rc.check_timing_option(Path('new_pc_game'))
+
+
+@pytest.mark.parametrize('fields', [dict(equipment='unknown'), dict(equipment=4), dict(equipment=[]),
+    dict(player_bytes={0x999: 0}), dict(player_bytes={0x16B: 256}),
+    dict(player_bytes={0x16B: True}), dict(player_bytes=[])])
+def test_invalid_survey_loadout(tmp_path, fields):
+    e = entry()
+    e['checks'] = []
+    e['card'] = dict(generate=True, at=20, files=1, **fields)
+    with pytest.raises(ValueError):
+        rc.load(manifest(tmp_path, [e]), tmp_path)
+
+
+
+@pytest.mark.parametrize('fields', [dict(equipment='jump-springs'), dict(player_bytes={0x16B: 1})])
+def test_survey_loadout_requires_fresh_generator(tmp_path, fields):
+    e = entry()
+    e['card'] = dict(files=1, **fields)
+    with pytest.raises(ValueError):
+        rc.load(manifest(tmp_path, [e]), tmp_path)

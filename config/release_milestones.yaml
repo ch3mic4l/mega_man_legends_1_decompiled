@@ -3799,3 +3799,170 @@ milestones:
     evidence: Connected frozen-model PC recording independently replayed at every pass; passive own-game
       watches separately confirm inventory, chapters, boat HP and victories.
     pass: 78000
+- id: seg_lake_takeoff_card
+  milestone: seg_lake_takeoff_card
+  start: new_game
+  cd_timing: 'off'
+  frames: 8100
+  evidence: docs/pc-playthrough.md, segroute19 and segroute21; forged survey recipe,
+    endpoint replay
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 20
+    entry: 4
+    pos: -256,-1,400,2048
+    chapter: 6
+    car: 8,0
+    equipment: maingate
+    set_flags:
+    - 30
+    - 31
+    - 1329
+    - 1330
+    - 1331
+    - 1313
+    - 1320
+    - 1341
+    player_bytes:
+      363: 1
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: New Game before survey edits
+- id: seg_lake_takeoff
+  milestone: seg_lake_takeoff
+  start: seg_lake_takeoff_card
+  cd_timing: cpu
+  frames: 34000
+  evidence: docs/pc-playthrough.md, segroute19 and segroute21; forged survey recipe,
+    endpoint replay
+  press_file: config/pc_play_seg_lake_takeoff.press
+  input_sha256: f8b912c0943c437320f145c3d0e0ee9cff4a1d4f82863e4657b9d7f6b22807e4
+  checks:
+  - pass: 34000
+    facts:
+      stage: 27
+      area: 6
+      win: 46
+      x: -64
+      y: -1
+      z: 192
+      yaw: 2048
+      hp: 84
+      gmode: 3
+      mode: 0
+      msg: 0
+    evidence: docs/pc-playthrough.md, segroute19 and segroute21; forged survey recipe,
+      endpoint replay
+- id: seg_air_battle_card
+  milestone: seg_air_battle_card
+  start: new_game
+  cd_timing: 'off'
+  frames: 8100
+  evidence: docs/pc-playthrough.md, segroute19 and segroute21; forged survey recipe,
+    endpoint replay
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 23
+    entry: 3
+    pos: 0,-1,0,0
+    chapter: 7
+    equipment: maingate
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: New Game before survey edits
+- id: seg_air_battle_win
+  milestone: seg_air_battle_win
+  start: seg_air_battle_card
+  cd_timing: cpu
+  frames: 24000
+  evidence: docs/pc-playthrough.md, segroute19 and segroute21; forged survey recipe,
+    endpoint replay
+  press_file: config/pc_play_seg_air_battle_win.press
+  input_sha256: ed64be5b36a873a529dc7b2753f848e5cdbe30f5ce6b01c18c3a47385f43641c
+  checks:
+  - pass: 24000
+    facts:
+      stage: 27
+      area: 8
+      win: 46
+      x: 112
+      y: -1
+      z: 216
+      yaw: 3072
+      hp: 53
+      gmode: 3
+      mode: 0
+      msg: 0
+    evidence: docs/pc-playthrough.md, segroute19 and segroute21; forged survey recipe,
+      endpoint replay
+- id: seg_cardon_yellow_card
+  milestone: seg_cardon_yellow_card
+  start: new_game
+  cd_timing: 'off'
+  frames: 8100
+  evidence: docs/pc-playthrough.md, segroute21; forged collected-refractor survey
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 14
+    entry: 0
+    pos: -3179,-385,2816,0
+    chapter: 3
+    equipment: maingate
+    set_flags:
+    - 67
+    - 30
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: New Game before survey edits
+- id: seg_cardon_yellow_finish
+  milestone: seg_cardon_yellow_finish
+  start: seg_cardon_yellow_card
+  cd_timing: cpu
+  frames: 12000
+  evidence: docs/pc-playthrough.md, segroute21; automatic scene-19 finish with 1E
+    supplied
+  press_file: config/pc_play_seg_cardon_yellow_finish.press
+  input_sha256: 9bc1256696b7b70b216a7cdffba80671dbe1d55fd4b4328ce0b06dae74e74ebc
+  checks:
+  - pass: 12000
+    facts:
+      stage: 14
+      area: 0
+      win: 33
+      x: -3179
+      y: -418
+      z: 2816
+      yaw: 2048
+      hp: 96
+      gmode: 3
+      mode: 13
+      msg: 0
+    evidence: PC endpoint; chapter 3/4 and 528 checked separately, not release-runner
+      facts

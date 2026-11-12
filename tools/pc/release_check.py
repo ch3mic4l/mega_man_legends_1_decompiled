@@ -95,6 +95,12 @@ def load(path=ROOT / CONFIG, root=ROOT):
             if (not card.get('generate') or not isinstance(card['equipment'], str)
                     or card['equipment'] not in story_card.EQUIPMENT):
                 raise ValueError(f'{name}: equipment requires a generated card and a known preset')
+        if 'player_bytes' in card:
+            values = card['player_bytes']
+            if (not card.get('generate') or not isinstance(values, dict)
+                    or any(type(k) is not int or k not in story_card.PLAYER_BYTES
+                           or type(v) is not int or not 0 <= v <= 255 for k, v in values.items())):
+                raise ValueError(f'{name}: invalid generated-card player_bytes')
         for key in ('set_flags', 'clear_flags'):
             if key in card:
                 flags = card[key]
@@ -232,12 +238,13 @@ def run_one(e, a, work, cards, guard):
             state = work / (e['id'] + '.jev')
             why = wrong_fact(e.get('checks', []), state.read_text() if state.is_file() else '')
         card = e.get('card', {})
-        if not why and any(k in card for k in ('chapter', 'set_flags', 'clear_flags', 'equipment')):
+        if not why and any(k in card for k in ('chapter', 'set_flags', 'clear_flags', 'equipment', 'player_bytes')):
             # Forge only this invocation's fresh survey card, before unlocking consumers.
             path = cards[e['id']]
             table, energy = equipment_tables() if 'equipment' in card else (None, None)
             forged = story_card.forge(path.read_bytes(), chapter=card.get('chapter'),
                                       sets=card.get('set_flags', ()), clears=card.get('clear_flags', ()),
+                                      player=tuple(card.get('player_bytes', {}).items()),
                                       equipment=card.get('equipment'), table=table, energy=energy)
             story_card.buildpath.publish_confined(path, forged, 'release survey card', build=ROOT / 'build', error=ValueError)
         if not why and e.get('card'):
