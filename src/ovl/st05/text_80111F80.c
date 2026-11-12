@@ -561,7 +561,9 @@ u8 *func_80031618(void);
  * entry at sub-record +0x34, its position the vector +0x188 of the object (and the fixed-point words +0x1C..+0x24 from it), func_8002FEA4 with -0x300, -0x400, and the effect 0xE4 at the object. Each frame the
  * countdown steps down; below 0: with bit 6 of the byte +0xF the record D_80138094 names gets the byte +9 = 3, the halfword +0xA = 0, the object's position (+0x14, 8 bytes) and the four words +0x1C..+0x28;
  * a new object (func_80031618: byte +0 = 5, +2 = 0x80, +3 = 0x42, its position the vector +0x180 of the object) is linked at sub-record +0x4C (none free: nothing); with bit 9 of the flags the
- * object is given back (func_80031824); the byte +0xF is cleared and the bits 0 and 1 of the byte +0. */
+ * object is given back (func_80031824); the byte +0xF is cleared and the bits 0 and 1 of the byte +0.
+ * The companion link (sub-record +0x44, the word at +0x36C) is 0 when func_80111CEC found the 16-slot pool full (seen on Redux and the PC on the uptown
+ * attack, m7-lowram2); the original follows it untested into low RAM, so the PC does too (PS1_P_LOW). */
 void func_80112444(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     u16 heading;
@@ -576,19 +578,19 @@ void func_80112444(StgRec *obj) {
         sub->flags |= 0x40;
         obj->f56 = heading;
         func_80052528(PS1_A(obj));
-        PS1_P(u8, *(u32 *)((u8 *)obj + 0x36C))[9] = 0xF; /* PS1-layout */
+        PS1_P_LOW(u8, *(u32 *)((u8 *)obj + 0x36C))[9] = 0xF; /* PS1-layout */
     case 1:
         if (sub->f4.h == 0x2B) {
             sub->flags &= 0xFF7F;
-            PS1_P(StgRec, sub->f44)->f08 = 0;
-            PS1_P(StgRec, sub->f44)->f03 = 1;
-            PS1_P(StgRec, sub->f44)->f04 = 1;
-            PS1_P(StgRec, sub->f44)->f56 = PS1_P(StgRec, sub->f34)->f56;
-            *(St05P8 *)&PS1_P(StgRec, sub->f44)->pos = *(St05P8 *)&obj->f180[1]; /* PS1-layout */
-            PS1_P(StgRec, sub->f44)->f1C = (u32)PS1_P(StgRec, sub->f44)->pos.x << 16;
-            PS1_P(StgRec, sub->f44)->f20 = (u32)PS1_P(StgRec, sub->f44)->pos.y << 16;
-            PS1_P(StgRec, sub->f44)->f24 = (u32)PS1_P(StgRec, sub->f44)->pos.z << 16;
-            func_8002FEA4(PS1_P(u8, sub->f44), -0x300, -0x400, 0);
+            PS1_P_LOW(StgRec, sub->f44)->f08 = 0;
+            PS1_P_LOW(StgRec, sub->f44)->f03 = 1;
+            PS1_P_LOW(StgRec, sub->f44)->f04 = 1;
+            PS1_P_LOW(StgRec, sub->f44)->f56 = PS1_P(StgRec, sub->f34)->f56;
+            *(St05P8 *)&PS1_P_LOW(StgRec, sub->f44)->pos = *(St05P8 *)&obj->f180[1]; /* PS1-layout */
+            PS1_P_LOW(StgRec, sub->f44)->f1C = (u32)PS1_P_LOW(StgRec, sub->f44)->pos.x << 16;
+            PS1_P_LOW(StgRec, sub->f44)->f20 = (u32)PS1_P_LOW(StgRec, sub->f44)->pos.y << 16;
+            PS1_P_LOW(StgRec, sub->f44)->f24 = (u32)PS1_P_LOW(StgRec, sub->f44)->pos.z << 16;
+            func_8002FEA4(PS1_P_LOW(u8, sub->f44), -0x300, -0x400, 0);
             func_8001A050(0xE4, &obj->pos);
         }
         sub->f4.h--;
@@ -735,7 +737,9 @@ extern u8 D_801313D8[];
  * byte +0xF or bit 9 of the flags is set or the halfword +6 is not 0, the phase byte +0xB (0 to 4) runs: 0 waits until the word +0x80 is at most 0x200000 and func_80031DCC (main) says 0 (object, near-object heading, 0x600,
  * player, player heading, 0x800), then phase 1 with bits 3 and 7 of the byte +0xE, the 8 bytes +0x54 of the object copied to the companion (+0x44), its height +0x16 = the object's +0x182 - 0xD0 (and the word +0x20 from it);
  * 1 sound 0xDF, phase 2, the counter +0xC = 8, +0xAC = 1; 2 counts +0xC down and at 0 goes to phase 3 with the companion's byte +9 = 0x11 and halfword +0xA = 0; 3 waits for the companion's byte +0xD to be 1, then phase 4,
- * +0xC = 8, +0xAC = 2; 4 counts +0xC down and at 0 goes to phase 0 with +0xAC = 0, bit 7 of the byte +0xE cleared, the halfword +6 = 0x5A and bit 3 of the byte +0xE cleared. Last, the halfword +6 counts down to 0. */
+ * +0xC = 8, +0xAC = 2; 4 counts +0xC down and at 0 goes to phase 0 with +0xAC = 0, bit 7 of the byte +0xE cleared, the halfword +6 = 0x5A and bit 3 of the byte +0xE cleared. Last, the halfword +6 counts down to 0.
+ * The companion link (sub-record +0x44, the word at +0x36C) is 0 when func_80111CEC found the 16-slot pool full (seen on Redux and the PC on the uptown
+ * attack, m7-lowram2); the original follows it untested into low RAM, so the PC does too (PS1_P_LOW). */
 void func_80112B58(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     s32 yaw;
@@ -823,9 +827,9 @@ void func_80112B58(StgRec *obj) {
             }
             obj->f0B = 1;
             obj->f0E |= 0x88;
-            *(St05P8 *)(PS1_P(u8, sub->f44) + 0x54) = *(St05P8 *)((u8 *)obj + 0x54); /* PS1-layout: the 8 bytes at +0x54 */
-            PS1_P(StgRec, sub->f44)->pos.y = (u16)obj->f180[0].vy - 0xD0;
-            PS1_P(StgRec, sub->f44)->f20 = (u32)PS1_P(StgRec, sub->f44)->pos.y << 16;
+            *(St05P8 *)(PS1_P_LOW(u8, sub->f44) + 0x54) = *(St05P8 *)((u8 *)obj + 0x54); /* PS1-layout: the 8 bytes at +0x54 */
+            PS1_P_LOW(StgRec, sub->f44)->pos.y = (u16)obj->f180[0].vy - 0xD0;
+            PS1_P_LOW(StgRec, sub->f44)->f20 = (u32)PS1_P_LOW(StgRec, sub->f44)->pos.y << 16;
         case 1:
             obj->f0B = 2;
             obj->f0C = 8;
@@ -837,11 +841,11 @@ void func_80112B58(StgRec *obj) {
                 break;
             }
             obj->f0B = 3;
-            PS1_P(StgRec, sub->f44)->f09 = 0x11;
-            ((StgStateHw *)PS1_P(u8, sub->f44))->state_f0B = 0;
+            PS1_P_LOW(StgRec, sub->f44)->f09 = 0x11;
+            ((StgStateHw *)PS1_P_LOW(u8, sub->f44))->state_f0B = 0;
             break;
         case 3:
-            if (PS1_P(StgRec, sub->f44)->f0D == 1) {
+            if (PS1_P_LOW(StgRec, sub->f44)->f0D == 1) {
                 obj->f0B = 4;
                 obj->f0C = 8;
                 obj->fAC = 2;
@@ -926,7 +930,9 @@ void func_80113100(StgRec *obj) {
  * while the countdown runs down, and when it is 0 and the turn comes to 0 and that object has bit 4 or bit 6 in its byte +0xE, goes to state 2: the companion (the sub-record's address at +0x44) gets the byte
  * +0xE = the byte +0xD, the 8 bytes +0x54 of the object, the height +0x16 = the object's halfword +0x182 - 0xD0 (also as the word +0x20 shifted up by 16), the byte +9 = 0x12 and the halfword +0xA = 0; state 2
  * waits until the object linked at +0x36C has the byte +0xD equal to 1, then state 3, +0xAC = 2, countdown 8, bit 4 of the byte +0xE; state 3 counts down and below 0 clears +0xAC, bit 7 and bits 1 and 4 of the
- * byte +0xE and sets the sub-record's flags bit 0. */
+ * byte +0xE and sets the sub-record's flags bit 0.
+ * The companion link (sub-record +0x44, the word at +0x36C) is 0 when func_80111CEC found the 16-slot pool full (seen on Redux and the PC on the uptown
+ * attack, m7-lowram2); the original follows it untested into low RAM, so the PC does too (PS1_P_LOW). */
 void func_801132AC(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     s32 yaw;
@@ -946,12 +952,12 @@ void func_801132AC(StgRec *obj) {
                 if ((s16)yaw == 0) {
                     if (PS1_P(u8, D_801380A0[obj->f0D])[0xE] & 0x50) {
                         obj->state = 2;
-                        PS1_P(StgRec, sub->f44)->f0E = obj->f0D;
-                        *(St05P8 *)(PS1_P(u8, sub->f44) + 0x54) = *(St05P8 *)((u8 *)obj + 0x54); /* PS1-layout: the 8 bytes at +0x54 */
-                        PS1_P(StgRec, sub->f44)->pos.y = (u16)obj->f180[0].vy - 0xD0;
-                        PS1_P(StgRec, sub->f44)->f20 = (u32)PS1_P(StgRec, sub->f44)->pos.y << 16;
-                        PS1_P(StgRec, sub->f44)->f09 = 0x12;
-                        ((StgStateHw *)PS1_P(u8, sub->f44))->state_f0B = 0;
+                        PS1_P_LOW(StgRec, sub->f44)->f0E = obj->f0D;
+                        *(St05P8 *)(PS1_P_LOW(u8, sub->f44) + 0x54) = *(St05P8 *)((u8 *)obj + 0x54); /* PS1-layout: the 8 bytes at +0x54 */
+                        PS1_P_LOW(StgRec, sub->f44)->pos.y = (u16)obj->f180[0].vy - 0xD0;
+                        PS1_P_LOW(StgRec, sub->f44)->f20 = (u32)PS1_P_LOW(StgRec, sub->f44)->pos.y << 16;
+                        PS1_P_LOW(StgRec, sub->f44)->f09 = 0x12;
+                        ((StgStateHw *)PS1_P_LOW(u8, sub->f44))->state_f0B = 0;
                     }
                 }
             }
@@ -960,7 +966,7 @@ void func_801132AC(StgRec *obj) {
         }
         break;
     case 2:
-        if (PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x36C))->f0D == 1) { /* PS1-layout: the link word at +0x36C */
+        if (PS1_P_LOW(StgRec, *(u32 *)((u8 *)obj + 0x36C))->f0D == 1) { /* PS1-layout: the link word at +0x36C */
             obj->state = 3;
             obj->fAC = 2;
             sub->f4.h = 8;
