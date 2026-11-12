@@ -4044,3 +4044,31 @@ milestones:
       chapter: 3
       pending_chapter: 3
     evidence: PC full prefix replay; chapter copied on stage installation
+
+- id: seg_cardon_battle_first
+  milestone: seg_cardon_battle_first
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 20422
+  evidence: docs/pc-playthrough.md, segroute30; partial exterior battle, no completion
+    claim
+  press_file: config/pc_play_seg_cardon_battle_first.press
+  input_sha256: 92725bcd92100ad14bba8a61acfeb67cf32b1778bf21637e315eeb3e3bf98502
+  checks:
+  - pass: 20422
+    facts:
+      stage: 12
+      area: 0
+      win: 31
+      x: -7625
+      y: -1
+      z: 2703
+      yaw: 138
+      hp: 41
+      gmode: 3
+      mode: 0
+      msg: 1
+      chapter: 3
+      pending_chapter: 3
+    evidence: PC full prefix replay; passive pool/flag read confirms three guards
+      remain and completion clear
