@@ -48,7 +48,7 @@ reads the file too, for the frame bound (the latest press, as for `--press`) and
 the order they were given (the program's `press K` lines), and a file named after `--` is read the same way. The file is read as given (a relative
 path from this script's working directory) and must be readable (else exit 2).
 
-Card generator (docs/pc-card-t9.md, "T9a"): `--save-at MOMENT INDEX --save-card NAME [--save-stage N] [--save-entry N] [--save-pos X,Y,Z,ANG] [--save-car STAGE,AREA]` (`--save-at`, `--save-stage`, `--save-entry`, `--save-pos` and `--save-car` up to five times: several saves in one new card, T9i; `--save-entry` sets the title-controller entry D_800C1B61[0] the save holds, 0..127, as `--save-stage` sets the stage) are the program's own options, passed on
+Card generator (docs/pc-card-t9.md, "T9a"): `--save-at MOMENT INDEX --save-card NAME [--save-card-from CARD] [--save-stage N] [--save-entry N] [--save-pos X,Y,Z,ANG] [--save-car STAGE,AREA]` (`--save-at`, `--save-stage`, `--save-entry`, `--save-pos` and `--save-car` up to five times: several saves in one new card, T9i; `--save-entry` sets the title-controller entry D_800C1B61[0] the save holds, 0..127, as `--save-stage` sets the stage) are the program's own options, passed on
 and nothing more (this wrapper makes no directory and checks no path for them): NAME is one plain file name, the new card in build/pc/cards/,
 which the program opens relative to a directory descriptor it walks to from the repository root without following a link; a name with a `/`
 (or `.`/`..`), a name that exists and any `--card1` option with it are refused (exit 2). With them the wrapper passes no default scratch card.
@@ -433,6 +433,8 @@ def main(argv=None):
                     "up to five times, one save file each (\"T9i\")")
     ap.add_argument("--save-card", metavar="NAME",
                     help="the program's own --save-card NAME: the new card file, one plain name, made in build/pc/cards/ (an existing one is refused)")
+    ap.add_argument("--save-card-from", metavar="CARD",
+                    help="the program's own --save-card-from CARD (with --save-card): the new card starts as a copy of CARD, which is only read")
     ap.add_argument("--save-stage", metavar="N", action="append",
                     help="the program's own --save-stage N (with --save-at): once for every save, or once per --save-at")
     ap.add_argument("--save-entry", metavar="N", action="append",
@@ -473,6 +475,7 @@ def main(argv=None):
                  *(["--no-card1"] if a.no_card1 else []), *(["--no-card2"] if a.no_card2 else []),
                  *(["--card1-scratch"] if a.card1_scratch else []), *(["--card2-scratch"] if a.card2_scratch else [])]
         saves = [*[w for pair in (a.save_at or []) for w in ("--save-at", *pair)], *(["--save-card", a.save_card] if a.save_card is not None else []),
+                 *(["--save-card-from", a.save_card_from] if a.save_card_from is not None else []),
                  *[w for n in (a.save_stage or []) for w in ("--save-stage", n)],
                  *[w for n in (a.save_entry or []) for w in ("--save-entry", n)],
                  *[w for n in (a.save_pos or []) for w in ("--save-pos", n)],

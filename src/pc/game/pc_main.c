@@ -370,6 +370,8 @@ static int parse_save_pos(const char *text, s16 out[4]) {
     return 0;
 }
 
+static u8 save_image[0x1F00]; /* save_now's copy of the built image */
+
 static void save_now(const PcPassEvent *ev) {
     const PcSave *sv = &saves[saves_done];
     const char *name = PS1_P(const char, D_800980AC[sv->index]);
@@ -402,7 +404,11 @@ static void save_now(const PcPassEvent *ev) {
     }
     Save_image_build();
     func_80065384();
-    r = Card_file_write(0, name, Cd_sector_ring, 0x1F00);
+    /* m7-pcplay21: the image is written from a copy. Card_file_write waits a VSync (func_80064A7C), and at a moment when a CD read is
+     * still streaming (a stage load: a save no player can make) the ring is refilled before the write, which then saves sector data
+     * with no "SC" header (the 60100 card of P22, whose Continue list read a garbage location label and crashed). */
+    memcpy(save_image, Cd_sector_ring, sizeof(save_image));
+    r = Card_file_write(0, name, save_image, sizeof(save_image));
     printf("pc_game: saved %s on card 1 at pass=%u cd=%u since=%u vblank=%u stage=%d window=0x%08x: result %d\n", name, ev->pass, ev->cd,
            ev->since, pc_clock_vblanks(), (int)Game_stage, *PS1_P(const u32, PS1_STAGE_WINDOW), (int)r);
     fflush(stdout);

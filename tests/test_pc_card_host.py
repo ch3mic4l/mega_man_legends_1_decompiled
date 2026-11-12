@@ -434,6 +434,36 @@ def test_two_saves_in_one_run_make_one_card_with_two_files(home, generated):
     assert "BASLUS-00603-DASH00" in out and "BASLUS-00603-DASH01" in out and "2 used, 13 free" in out, out
 
 
+@needs_game
+def test_a_save_while_a_cd_read_streams_keeps_its_image(home, generated):
+    """m7-pcplay21: Card_file_write waits a VSync (func_80064A7C), and while a CD read is streaming (here the stage load of a Continue, cd:10+5,
+    a save no player can make) the sector ring the image is built in is refilled before the write. --save-at writes from its own copy: the saved
+    file keeps its "SC" header and every checksum (before the fix this save had sector data at the header and 22 bad checksum bytes)"""
+    sys.path.insert(0, str(ROOT / "tools" / "pc"))
+    import savesum_check
+
+    seed = TEST_NAME.replace(".mcd", "-seed.mcd")
+    try:
+        for n in (seed, seed + ".lock"):
+            (CARDS / n).unlink(missing_ok=True)
+        p = run_wrapper("--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS", "--frames", "10000", "--save-at", "pass:8000", "0",
+                        "--save-card", seed, "--save-stage", "10")
+        assert p.returncode == 0, (p.stdout, p.stderr)
+        cont = []                                                    # the Continue presses (the load screen, file 0)
+        for moment, button in (("cd:9+400", "START"), ("cd:9+700", "DOWN"), ("cd:9+800", "CROSS"), ("cd:9+1100", "CROSS"), ("cd:9+1300", "CROSS"),
+                               ("cd:9+1500", "CROSS")):
+            cont += ["--press", moment, button]
+        p = run_wrapper(*cont, "--frames", "7000", "--save-at", "cd:10+5", "1", "--save-card", TEST_NAME, "--save-card-from", str(CARDS / seed))
+        assert p.returncode == 0, (p.stdout, p.stderr)
+        assert "saved BASLUS-00603-DASH01 on card 1 at pass=" in (ROOT / "build" / "pc" / "pc_game.log").read_text()
+        data = (CARDS / TEST_NAME).read_bytes()
+        assert data[0x4000:0x4004] == bytes((0x53, 0x43, 0x11, 0x01))  # file 1's header, block 2
+        assert [(name, bad) for name, bad in savesum_check.check_card(data)] == [("BASLUS-00603-DASH00", []), ("BASLUS-00603-DASH01", [])]
+    finally:
+        for n in (seed, seed + ".lock"):
+            (CARDS / n).unlink(missing_ok=True)
+
+
 def run_wrapper(*args):
     return subprocess.run([sys.executable, str(ROOT / "tools" / "pc" / "game_run.py"), *args], capture_output=True, text=True, timeout=120, cwd=ROOT)
 
