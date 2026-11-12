@@ -2561,3 +2561,41 @@ HP 80, 357 random calls and chapter `2/2` agree. The script presses DOWN at
 consistent with the existing input-phase issue P20; it does not establish a new
 collision or chapter defect. No full-trajectory equality is claimed. The task
 report records the completed Redux bounds and any endpoint evidence separately.
+
+### Forest north exit installs chapter 3 (m7-segroute29-r1)
+
+`config/pc_play_seg_forest_cardon_chapter3.press` extends the complete
+segroute27 prefix through Forest north door slot 3. The release milestone
+`seg_forest_cardon_chapter3` uses the same generated `seg_forest_chapter2_card`.
+The 373 presses include explicit releases; SHA-256:
+`1c133095541ccc66b63031386dd772e661d73ece7f0373a18c846ab1dcb123a8`.
+The inherited seed still forges stage 3 entry 2, pose
+`(6144,-1,24576,2136)`, chapter 2, flags `0x2c` and `0x52b`, and HP 80.
+License-scene side effects remain unreplicated. This continuation adds no forge.
+
+**P-S29.1 — verified stage install.** Forest's `2/3` current/pending chapter
+becomes `3/3` at the stage-12 install, pass 18362. At the file's end, pass
+18476, both PC and same-card Redux have stage 12, window 31, position
+`(-6912,-1,8428)`, yaw 0, HP 80, gmode 3 / mode 0, message 0, 487 random
+calls and chapter `3/3`; both end normally with zero errors or midpass events.
+PC additionally reports area 0. The per-pass comparison agrees through 6716;
+the first difference is the inherited z difference at 6717 (PC -1345,
+Redux -1314). Of 18476 compared state lines, 583 differ. Equal endpoints do
+not establish equal trajectories.
+
+**P-S29.2 — exterior battle open.** The chapter-3 exterior presents scene
+`0x1e`. Choice 1 returns to Forest; choice 0 continues the battle. In st0c,
+`func_80101000` waits for flag `0x30`; `func_8010A048` sets `0x30` and `0x31c`
+after its completion predicate succeeds. Private input surveys reached the
+battle with HP 80 and four selector-`0x33` guards. Jumping while firing killed
+one guard: at pass 20422 the tracked count fell from four to three, with
+HP 41. Subsequent navigation/combat attempts died or stalled against scenery.
+Those attempts are scratch evidence, not an accepted route leg. No PC stop or
+incorrect game behavior was isolated, and no game code changed.
+
+**P-S29.3 — underground finish open.** This attempt does not connect to st0e
+scene `0x19`, earn the three key flags (`0x52e`, `0x52f`, `0x530`), establish
+door prerequisite `0x43`, earn pickup `0x1e`, or set finish flag `0x528` and
+pending chapter 4. The battle remains an input-routing problem; these results
+do not prove any prerequisite impossible at chapter 3. The older Cardon
+forged-card survey is not a connected completion. P-S19.2 remains parked.
