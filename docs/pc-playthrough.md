@@ -718,3 +718,156 @@ foe=True, card1=CARD)`: one sending R2 + L1 + TRIANGLE every 6 passes (phase 1),
 in the phase-2 file's header. Ignored evidence is under `build/pc/segroute6/`: `f1/`..`f3/` (the lost buster and aimed-beam
 fights), `btn-*/` (one button each), `sweep1/` (the win), `ph2/`, `can*/`, `pic-*/` (the START screen), `p2-1200/`, `rep-p2fix/`
 (the local fix), `rx-*/`.
+
+### Lake Jyun (m7-segroute1-r2 and m7-segroute5-r1)
+
+This is a chapter-4 survey from lane3's Lake card recipe, not a continuation of the New Game route.
+`config/pc_play_seg_lake_workshop.press` contains 168 presses recorded with `--cd-timing off`.
+The save is stage 13, entry 0, pose (-1280,-129,1280), yaw 0, with chapter 4 as its only `story_card.py` edit.
+No inventory, scene flags or player selector bytes were added. Output and evidence stay under ignored
+`build/pc/play/segroute1/`; `make release-check` independently regenerates this card and runs `seg_lake_card`
+and `seg_lake_workshop` (83 entries before, 85 after). The regenerated card matched the comparison card byte for byte.
+
+| Segment | Start | Reached state | Evidence / limit |
+| --- | --- | --- | --- |
+| `seg_lake_card` | New Game, START at cd:9+400, CROSS at cd:9+700 | Save at pass 8000 as stage 13 / entry 0, chapter 4 | The game's valid save, then `story_card.forge`; fresh card and checksum check on every gate invocation. |
+| `seg_lake_workshop` | Continue from `seg_lake_card`; stage 13 / area 0 at pass 5400, (-1280,-129,1280), HP 80 | Workshop area 1 at pass 7632, (-384,-1,384), yaw 3072; Wily's dialogue at pass 8250; talk finished at pass 9132, (-415,-1,33), yaw 720, HP 80 | All 168 presses fire. Window 32 and game mode 3; door-lock flag 0x7E1 clears during the talk. Wily's line says there are no boats. No sub-gate, boss kill, or return from the sub-gate is claimed. |
+
+The route was made by `doorroute.py walk --card1 CARD` with the six Continue presses, then two waypoint lists:
+east across the waterfront via (-400,1280), (800,1360), (936,1360), CIRCLE facing 3072, WAIT 300 decisions;
+inside via (-415,33), CIRCLE facing 0, CIRCLE facing 808 with answer 0, WAIT 100 decisions. These are walker
+coordinates and actions, not copied game data. The final direction is yaw 720 because CIRCLE stops once the talk begins.
+The separate rear-door probe approached (128,-328) after this talk and pressed CIRCLE facing 0: it ended at pass
+9528 still in area 1 at (143,-1,-300). A bounded interior exploration and direct waterfront walk also found no sub-gate transfer.
+The route's `route done` means its waypoints finished; the stage/area probes establish the actual reach.
+
+| Problem | Status / evidence | Size and next task |
+| --- | --- | --- |
+| P-S1.1 — Lake story prerequisite | Partly resolved by m7-segroute5-r1: rear dock exit works; flag 0x1e gates repair, which advances chapter 4 to 5. Boat selector needs 0x1b/0x1c for the later encounter. The key interaction earns 0x27; its boss controller requires chapter 6 and earns 0x41. Explicit later cards isolate these steps. Natural boat completion/key collection, boss kill and return remain open. | M, one day, about 100–200 lines of tracing/route work: complete the boat with usable remaining boat HP, collect keys naturally, beat the sub-gate boss and route back; preserve later-card limits. |
+| P-S1.2 — Lake comparison timing | Known timing family, isolated by the CPU control. PC with `--cd-timing off` first differs from Redux at pass 5312 (random calls 14 / 15, same through 5311); 37 of 3,843 compared observations differ, all random-call count only. The same input/card under `--cd-timing cpu` agrees through pass 9132 (all 3,843 compared observations and the end state). | S, a few hours, 20–50 lines of regression/acceptance work to retain the explicit off/cpu regression after master's cdflip1 change to a CPU timing default. No separate game or renderer correction is justified by this route. |
+| P-S1.3 — Lake input phase / combat divergence | Open: CPU repair and boarding replays first differ from Redux at 10393 but reconverge. The wave route differs again at 18955 and Redux loses the boat while PC clears it. The input-transition evidence does not establish the accepted CD-finish one-pass family. | M, one day, about 50–150 lines of input-phase tracing and regression work: isolate pad-sampling/clock scheduling at both transitions, then re-record and compare the complete battle. |
+
+Redux replay (`jev_play.py replay ... --compare`, same source card with private writes) reaches stage 13, window 32,
+pose (-415,-1,33), yaw 720, HP 80 at pass 9132. The per-pass comparison starts at 5290; it does not cover earlier
+boot passes or prove RAM/pixel/audio equality. Logs: `final-pc`, `final-cpu`, `final-rx`, and `final-comparison.txt`
+under the evidence directory above. The default-off comparison exits 1 for P-S1.2; the replay itself finishes normally.
+
+Reproduce from a clean build (`make pc-game` first); every generated card stays below `build/`:
+
+```sh
+R=build/pc/play/segroute1
+mkdir -p "$R"
+.venv/bin/python tools/pc/game_run.py --press cd:9+400 START --press cd:9+700 CROSS \
+  --frames 8100 --save-at pass:8000 0 --save-card segroute1-repro-base.mcd \
+  --save-stage 13 --save-entry 0 --save-pos=-1280,-129,1280,0 --timeout 180 --log "$R/gen.log" -- --no-audio --cd-timing off
+# story_card.py requires a new output path (use a new name for a repeated invocation).
+.venv/bin/python tools/pc/story_card.py build/pc/cards/segroute1-repro-base.mcd "$R/repro-lake.mcd" --chapter 4
+.venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_lake_workshop.press --backend pc \
+  --cd-timing off --card1 "$R/repro-lake.mcd" --from-pass 5290 --step 1 --end-pass 9132 --timeout 300 --out "$R/repro-pc"
+.venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_lake_workshop.press --backend redux \
+  --redux /home/chris/MML1/bin/pcsx-redux/pcsx-redux --card1 "$R/repro-lake.mcd" --compare "$R/repro-pc/probe.log" --end-pass 9132 \
+  --timeout 900 --out "$R/repro-redux"
+# Run the PC command with --cd-timing cpu and a separate output directory for the CPU comparison (master's cdflip1 default).
+make release-check
+```
+
+#### Lake continuation (m7-segroute5-r1)
+
+This bounded continuation starts with the workshop inputs above and establishes the dock exit,
+repair scene, boat boarding and first wave clear on the PC. Later cards isolate the sub-gate key
+interaction and active boss entry. It does not establish a natural route through both boat fights,
+all three keys, the sub-gate boss kill or the return. The first wave clear fails the same-card Redux
+comparison; a native release PASS is not cross-backend acceptance.
+
+The prerequisite investigation uses our code/text and read-only probes of our PC game. Wily's
+workshop entry-3 scene sets flag 0x32 and clears the rear-door lock; approaching the rear door from
+(128,-355), facing 0, then pressing CIRCLE exits to the dock. The earlier 9528 probe above stopped
+short of this successful approach. The waterfront NPC at (545,-129,-38), kind 42/f0 0xC4, selects
+Lake MSG chunk 18 entry 4 when flag 0x1e is clear. Its text requires the big refractor/Class A/Sub-Gate
+prerequisite; chapter alone does not supply it. With only 0x1e added to the chapter-4 card, the talk
+instead enters the repair scene. Inputs set 0x11, 0x31 and 0x32 and advance chapter 4 to 5. This
+identifies the scene gate without proving natural Cardon completion or Class A acquisition.
+
+`st0b/text_8010A110.c:func_80116728` selects the boat encounter: chapter must be 5 and 0x1d clear;
+0x1b clear selects the first waves, 0x1b set/0x1c clear selects the transition, and both set select
+the later encounter. Thus boarding after repair without 0x1b/0x1c is the first fight. The PC wave
+route sets 0x1b at pass 25859 and starts scene 0x21 at 25860; neither 0x1d nor the later completion
+0x1f was earned. `st0b/text_80118D40.c:func_80118D40`'s stage handler targets stage 20 / entry 0,
+(256,-1,-29440), yaw 0 after the boat finish. Corridor probes from that later spawn died or stalled;
+no corridor traversal is registered as a milestone.
+
+The A6/A7 scene-trigger questions in lane3's pending `pc-ahead.md` update are partly resolved. In area 4, the key interaction
+is the type-0x5001, parameter-0x8001 trigger near (-256,0,256); the marker at (-256,-220,768) is not
+the interaction point. At (-256,-97,321), yaw 48, the player's forward probe reaches that trigger;
+CIRCLE with the three key flags 0x531..0x533 sets completion 0x27. That flag was not forged.
+`st14/text.c:func_80100580` then waits for 0x27, starts scene 0x25, waits for its position trigger,
+sets 0x41/scene 0x28 and waits for boss completion 0x50. The chapter-indexed table at 0x80114FB8
+maps chapters 0..5 to no-op handlers; chapters 6..11 use the table whose area-4 handler is
+`func_80100580`. Chapter 5 therefore permits the key interaction while leaving this controller
+idle. The chapter-6 route earns 0x27 and then 0x41 (pass 9953), reaching the active 2048-HP boss.
+Neither 0x27, 0x41 nor 0x50 is in either generated card's edits. Combat probes ended in death:
+the kite probe reduced the boss to 2000 HP; jump/fire and charge-dodge probes died with it still at
+2048 HP, and roll/fire at 2024 HP.
+No boss kill, unlock through 0x50, or return is claimed.
+
+| New press file / milestone | Start card | End pass and PC state | Method / limit |
+| --- | --- | --- | --- |
+| `pc_play_seg_lake_dock.press` / `seg_lake_dock` (273 presses) | Existing chapter-4 `seg_lake_card` | 13482: stage 13 / area 0, (1664,-129,384), yaw 0, HP 80, window 32, mode 3 | Workshop prefix, rear-door approach and CIRCLE; no story flags added. |
+| `pc_play_seg_lake_boat.press` / `seg_lake_boat` (423) | `seg_lake_cardon_card`: same spawn, chapter 4, only 0x1e added | 15966: stage 13 / area 0, (1800,-129,-40), yaw 0, HP 80, window 32, mode 3 | Front exit, waterfront NPC, answer 0 and advance repair scene; chapter 5 reached by inputs. |
+| `pc_play_seg_lake_battle.press` / `seg_lake_battle` (619) | `seg_lake_cardon_card` | 17796: stage 11 / area 2, (2074,-610,3218), yaw 2048, HP 80, window 30, mode 3 | Repair prefix, jump toward boat, CIRCLE, advance introduction; battle entry only. |
+| `pc_play_seg_lake_waves.press` / `seg_lake_waves` (1811) | `seg_lake_cardon_card` | 26000: stage 11 / area 0, (0,-129,0), yaw 0, HP 80, window 30, mode 3 | Battle prefix, own-game actor probes to aim/fire and advance dialogue; first waves only; Redux loses. |
+| `pc_play_seg_lake_key.press` / `seg_lake_key` (72) | `seg_lake_key_card`: stage 20 / entry 4, (-256,-1,400), yaw 2048, chapter 5; flags 0x1e/0x1f/0x531..0x533 | 6790: stage 20 / area 4, (-256,-97,321), yaw 48, HP 80, window 39, mode 3 | Move to trigger, rotate and CIRCLE; 0x27 earned. Boat completion and three-key collection are forged prerequisites. |
+| `pc_play_seg_lake_boss.press` / `seg_lake_boss` (265) | `seg_lake_boss_card`: key-card recipe with chapter 6 | 10700: stage 20 / area 4, (-231,-1,-3835), yaw 48, HP 80, window 39, mode 3 | Key interaction, jumping waypoint walk, two local CIRCLE doors, then boss trigger; active boss, no kill. |
+
+All six files live under `config/` and contain timings/buttons only, with start/end/method headers.
+All end states above have message 0. Each new replay entry pins `cd_timing: cpu`; the pre-existing
+entries and the release-check default are unchanged. The three new card generators save a fresh
+New Game card at pass 8000 and then apply only their declared chapter/flag edits. The manifest's
+`set_flags`/`clear_flags` accept distinct integer flag numbers 0..2047, require a generated card and
+reject overlap. Edits validate the game's original checksum before resealing and before dependents
+can run. No inventory/HP/weapon selector bytes were edited. All cards/dumps remain ignored.
+The full release gate grows from 85 to 94 entries (11 `seg_lake*` entries including the existing two).
+
+Same source card and identical inputs, CPU PC replay, `jev_play.py replay --compare`, observation
+schedule 5290..end at step 1. These are selected-state comparisons, not RAM/pixel/audio acceptance:
+
+| Milestone | Redux comparison | First difference / cause class |
+| --- | --- | --- |
+| Dock | SAME, 8193 observations through 13482 | None. |
+| Repair | DIFFERENT, 432/10677 observations; end state including rand_calls=339 agrees | First 10393, same through 10392: PC (770,613), Redux (738,645). The DOWN press starts 10392; PC changes direction one pass earlier while Redux retains RIGHT. Input-sampling phase is implicated, not established as a CD-finish difference. |
+| Battle entry | DIFFERENT, 432/12507 observations; end state including rand_calls=509 agrees | Same first 10393, inherited from repair; reconverges before the fight. |
+| First waves | DIFFERENT, 5623/20711 observations; end differs | First 10393; after boarding reconvergence, renewed combat difference at 18955 (yaw 2420/2424 after the 18954 DOWN+LEFT+R2+SQUARE press). PC clears waves; Redux loses the boat and ends stage 0, window 19, (80,0,-544), HP 80, rand_calls=59956 versus PC 77153. Unresolved input/timing divergence; not the accepted CD-finish +/-1-pass deviation. |
+| Key interaction | SAME, 1501 observations through 6790 | None. |
+| Boss entry | SAME, 5411 observations through 10700 | None; this ends before the fight is won. |
+
+Evidence is under ignored `build/pc/play/segroute5/`: `rear-{pc,rx}`,
+`boat-{pc,rx}`, `battle-{pc,rx}`, `waves-{pc,rx}`, `key-{pc,rx}`, `boss-{pc,rx}`;
+`*-comparison.txt`, `story/repairshort.log`, `story/keytrigger/end.ram` and
+`story/keyboss6.log`. The release-generated chapter-only, 0x1e prerequisite, key and boss cards are
+byte-identical to the four source cards used for these comparisons. The gate checks selected
+probe fields; completion flags 0x1b/0x27/0x41 and boss HP additionally rely on the separate
+own-game traces, rather than an unsupported full-state claim.
+
+Reproduce the gate with `make release-check`; no foreign lane entries are added here. For a paired
+replay, take the run token printed in its evidence path, e.g. `run-EXAMPLE` below. The card generator
+keeps its source card at `build/pc/cards/release-run-EXAMPLE-seg_lake_boss_card.mcd`; substitute the
+actual token. Dock uses `seg_lake_card`; repair/battle/waves use `seg_lake_cardon_card`; key uses
+`seg_lake_key_card`; the boss example uses `seg_lake_boss_card`.
+
+```sh
+O=build/pc/play/segroute5-repro
+CARD=build/pc/cards/release-run-EXAMPLE-seg_lake_boss_card.mcd
+.venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_lake_boss.press \
+  --backend pc --cd-timing cpu --card1 "$CARD" --from-pass 5290 --step 1 \
+  --end-pass 10700 --timeout 300 --out "$O/pc"
+.venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_lake_boss.press \
+  --backend redux --redux /home/chris/MML1/bin/pcsx-redux/pcsx-redux --card1 "$CARD" \
+  --compare "$O/pc/probe.log" --end-pass 10700 --timeout 900 --out "$O/redux"
+```
+
+An unpinned off-mode control passed 5/7 Lake entries but failed battle-entry z (3245 versus 3218)
+and waves (stage 0 versus 11); `checks/lake-off-final.log` preserves that failure. The explicit
+CPU pins reproduce the recorded PC inputs without changing the release default. No runtime,
+renderer, audio, or CD timing correction is made. The unresolved P-S1.3 result remains a failure,
+outside the acknowledged vblank/CD-finish one-pass deviation. At merge, keep this Lake subsection
+under lane3's single `Segments` heading; this branch adds no second heading.
