@@ -1171,7 +1171,7 @@ void func_801197D0(StgRec *rec) {
                     if (linked != NULL) {
                         linked->f09 = 1;
                         back = PS1_P(StgRec, *(u32 *)((u8 *)slot + 0x328)); /* PS1-layout */
-                        *(u32 *)((u8 *)slot + 0x328) = 0; /* PS1-layout */
+                        STG_SET_HALF_PAIR(slot->f328, slot->f32A, 0, 0);
                         link = (u8 *)back + 0x328; /* PS1-layout */
                         *(u32 *)link = 0;
                     }
@@ -1187,9 +1187,11 @@ void func_801197D0(StgRec *rec) {
             if (slot->f0C & 1) {
                 if ((s8)slot->f00 != 0) {
                     slot->f00 = 0;
-                    peer = PS1_P(StgRec, *(u32 *)link);
+                    /* no null test in the original: a slot with no peer (link word 0) clears low RAM 0x328 on the PS1; the PC build
+                     * crashed there when City Hall's first raid robot went down (m7-pcplay16) */
+                    peer = PS1_P_LOW(StgRec, *(u32 *)link);
                     *(u32 *)link = 0;
-                    *(u32 *)((u8 *)peer + 0x328) = 0; /* PS1-layout */
+                    STG_SET_HALF_PAIR(peer->f328, peer->f32A, 0, 0);
                     j = i;
                     if (slot->f02 == 0x20) {
                         D_8012BAA4 += 1;
