@@ -3960,3 +3960,30 @@ milestones:
       chapter: 2
       pending_chapter: 3
     evidence: PC scene finish; pending chapter increments before the next stage install
+
+- id: seg_forest_cardon_chapter3
+  milestone: seg_forest_cardon_chapter3
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 18476
+  evidence: docs/pc-playthrough.md, segroute29; Forest north door installs chapter
+    3 without another forge
+  press_file: config/pc_play_seg_forest_cardon_chapter3.press
+  input_sha256: 1c133095541ccc66b63031386dd772e661d73ece7f0373a18c846ab1dcb123a8
+  checks:
+  - pass: 18476
+    facts:
+      stage: 12
+      area: 0
+      win: 31
+      x: -6912
+      y: -1
+      z: 8428
+      yaw: 0
+      hp: 80
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+    evidence: PC full prefix replay; chapter copied on stage installation
