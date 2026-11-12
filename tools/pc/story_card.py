@@ -53,6 +53,9 @@ EQUIPMENT = {
     # item and the damage cut, with no special weapon (none is armed on the New Game route). The New Game loadout reaches the
     # boss with 24 of 80 and dies there (docs/pc-playthrough.md, P18).
     "uptown": {"parts": (0x502, 0x505, 0x514), "third_slot": True, "life_item": True, "damage_cut": (0x53A, 0x53B, 0x53C)},
+    # m7-pcplay18: the cheapest shop-priced candidate of P22 (2,300 zenny at list price): parts 0x502 and 0x505 in two slots, the
+    # life-gauge item and the damage cut's first flag only (cut 1/4). Forged to try it on the uptown boss, not an earned state.
+    "earned2300": {"parts": (0x502, 0x505), "life_item": True, "damage_cut": (0x53A,)},
 }
 PLAYER_BYTES = {0x16A: 0x1D4, 0x16B: 0x1D5, 0x16C: 0x1D6,
                 0x170: 0x1D8, 0x171: 0x1D9, 0x172: 0x1DA, 0x173: 0x1DB,
