@@ -1,3 +1,5 @@
+# Start card: seg_lake_return_card (make release-check regenerates it).
+# Method: private segroute11 freeze-return-liftcircle policy: boss orbit/fire, doorroute.Walker return waypoints and elevator interaction; CD-relative conversion of its action log.
 # Lake boss kill and return to the boat deck, m7-segroute11-r1.
 # FORGED start: New Game save, stage 20 entry 4, chapter 6,
 # (-256,-1,400), yaw 2048; flags 0x1e/1f/531/532/533; equipment=lake

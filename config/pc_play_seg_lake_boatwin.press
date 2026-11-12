@@ -1,9 +1,12 @@
+# Start card: seg_lake_boatwin_card (make release-check regenerates it).
+# Method: private segroute11 freeze-boatwin-pc policy (/tmp/segroute11-freezeboatcontinue.py): doorroute.Walker for shore navigation, adaptive part/core aiming and alternating fire; CD-relative conversion of its action log.
 # FORGED start: fresh New Game save, stage 13 / entry 0, chapter 4,
 # (-1280,-129,1280), yaw 0; flag 0x1e only; equipment=lake_boat.
 # Recipe: owned/equipped parts 0x505/512/514, slots 6/19/21; third slot;
 # life 96, damage-cut flags 0x53a..53c, special slot 13, levels 3/3/3/0,
 # own-executable energy. Buster levels from own table: 7/4/2/3.
-# No boat repair, battle win, key or boss flag is forged. Inputs earn them.
+# No boat repair, battle win, key or boss flag is forged. Inputs earn the repair
+# and the boat victories; no key or boss work is in this route.
 # All presses use CD-relative times observed in the PC recording.
 # Redux comparison and limitations: docs/pc-playthrough.md (m7-segroute11-r1).
 # separate from the key and sub-gate starts; not a connected story playthrough.

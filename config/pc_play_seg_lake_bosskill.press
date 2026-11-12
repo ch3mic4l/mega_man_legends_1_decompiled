@@ -1,3 +1,5 @@
+# Start card: seg_lake_bosskill_card (make release-check regenerates it).
+# Method: private segroute11 boss-better-jump4 policy: jump, circle and fire at the tracked boss; actual PC pad capture, then CD-relative replay.
 # Lake sub-gate boss kill survey, m7-segroute11-r1.
 # FORGED start: fresh New Game save, stage 20 / entry 4, chapter 6,
 # (-256,-1,400), yaw 2048; flags 0x1e/1f/531/532/533; equipment=maingate

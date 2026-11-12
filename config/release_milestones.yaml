@@ -1613,7 +1613,7 @@ milestones:
       yaw: 0
       msg: 0
       flag7e1: 0
-    evidence: CPU replay and same-card Redux comparison; workshop rear door now exits.
+    evidence: Frozen-model CPU replay; workshop rear door now exits. Pre-freeze same-card Redux comparison used earlier inputs (m7-segroute5-r1); not rerun on this frozen recording.
 - id: seg_lake_cardon_card
   cd_timing: 'off'
   milestone: seg_lake_cardon_card
@@ -1881,7 +1881,7 @@ milestones:
   milestone: seg_lake_pickup1
   start: seg_lake_pickup1_card
   frames: 5600
-  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: separate key pickup; same-card Redux SAME;
+  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: separate key pickup; pre-freeze same-card Redux SAME on the earlier inputs (m7-segroute8-r1); not rerun on this frozen recording;
     frozen-model PC pad recording after 5785c71dd (m7-segroute11-r1)'
   press_file: config/pc_play_seg_lake_pickup1.press
   input_sha256: 4fca0a6beb4f1a946e1c19b1f3c33d484e8d4ff2f9144d791fe19005a00a92e7
@@ -1910,7 +1910,7 @@ milestones:
       rand_calls: 20
       flag606: 1
       flag608: 0
-    evidence: CPU replay, same-card Redux SAME; separate PC/Redux probes confirm only key 0x531 earned,
+    evidence: CPU replay, pre-freeze same-card Redux SAME on the earlier inputs (m7-segroute8-r1); not rerun on this frozen recording; separate PC/Redux probes confirm only key 0x531 earned,
       0x607 clear.
 - id: seg_lake_pickup2_card
   cd_timing: 'off'
@@ -1945,7 +1945,7 @@ milestones:
   milestone: seg_lake_pickup2
   start: seg_lake_pickup2_card
   frames: 5600
-  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: separate key pickup; same-card Redux SAME;
+  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: separate key pickup; pre-freeze same-card Redux SAME on the earlier inputs (m7-segroute8-r1); not rerun on this frozen recording;
     frozen-model PC pad recording after 5785c71dd (m7-segroute11-r1)'
   press_file: config/pc_play_seg_lake_pickup2.press
   input_sha256: c887940e4cb9e32a99df90b11d544aa71cd58e72ac1006755b0be8e0f16099b0
@@ -1974,7 +1974,7 @@ milestones:
       rand_calls: 2506
       flag606: 1
       flag608: 0
-    evidence: CPU replay, same-card Redux SAME; separate PC/Redux probes confirm only key 0x532 earned,
+    evidence: CPU replay, pre-freeze same-card Redux SAME on the earlier inputs (m7-segroute8-r1); not rerun on this frozen recording; separate PC/Redux probes confirm only key 0x532 earned,
       0x607 clear.
 - id: seg_lake_pickup3_card
   cd_timing: 'off'
@@ -2009,7 +2009,7 @@ milestones:
   milestone: seg_lake_pickup3
   start: seg_lake_pickup3_card
   frames: 5600
-  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: separate key pickup; same-card Redux SAME;
+  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: separate key pickup; pre-freeze same-card Redux SAME on the earlier inputs (m7-segroute8-r1); not rerun on this frozen recording;
     frozen-model PC pad recording after 5785c71dd (m7-segroute11-r1)'
   press_file: config/pc_play_seg_lake_pickup3.press
   input_sha256: c887940e4cb9e32a99df90b11d544aa71cd58e72ac1006755b0be8e0f16099b0
@@ -2038,7 +2038,7 @@ milestones:
       rand_calls: 2506
       flag606: 1
       flag608: 0
-    evidence: CPU replay, same-card Redux SAME; separate PC/Redux probes confirm only key 0x533 earned,
+    evidence: CPU replay, pre-freeze same-card Redux SAME on the earlier inputs (m7-segroute8-r1); not rerun on this frozen recording; separate PC/Redux probes confirm only key 0x533 earned,
       0x607 clear.
 - id: seg_lake_allkeys_card
   cd_timing: 'off'
