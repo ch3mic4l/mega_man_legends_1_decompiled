@@ -206,3 +206,36 @@ with one re-anchor and no burst; it does not prevent an external stall itself.
 
 Raw captures, command manifests, binary hashes, phase wrappers and summaries are retained locally
 under `build/pc/perf/m7-pcperf2/`; the task report records the full validation range.
+
+The m7-soak3 paired headless run at `a0abad7b6` completed three hours per scenario, then
+30 minutes per scenario with owned CPU pressure workers, on farm node `white-box`. The route
+completed 23/3 cycles and the save/menu scenario 14/2 cycles (isolated/loaded). Independent
+controller processes now enqueue presses without a game-side wait; separate sampler processes
+scan files and validate saves. Recorded route presses keep their exact future pass targets.
+
+| Scenario | duration | gaps >50 ms | maximum gap ms | minutes outside 60 Hz +/-1% | verdict |
+|---|---|---|---|---|---|
+| Route, no owned load | 3 h | 38 | 165.739 | 2 of 179 | FAIL |
+| Save/menu, no owned load | 3 h | 30 | 166.623 | 2 of 179 | FAIL |
+| Route, owned load | 30 min | 0 | none >50 | 9 of 29 | FAIL |
+| Save/menu, owned load | 30 min | 0 | none >50 | 7 of 29 | FAIL |
+
+The earlier soak2 had 10/11 isolated gaps and 1/0 loaded gaps. Its review identified 19 of
+22 gaps as synchronous sampler/controller waits. That rendezvous is removed, but the new run
+does not pass release timing. Of its 68 gaps, 66 occur together at elapsed 9532-9576 seconds
+with 41.982-160.941 ms of game-thread runnable delay. That includes the large times attributed
+to the nonblocking input queue: being descheduled inside a queue call is still possible.
+"No owned load" does not mean an exclusive farm host. The remaining route gaps, at 1034.634
+and 8017.725 seconds, are core waits with zero measured runnable delay and no proven call.
+Wrapped libc I/O takes at most 0.012484 ms in any gap; all gaps have zero minor/major faults.
+The earlier CD/card stalls were not reproduced, so no production stall fix is justified.
+Resolving the two core waits is a medium follow-up: trace syscall entry/exit and sleep stacks,
+including stdio flush/open/close paths not covered by the current wrappers, then repeat the
+paired acceptance run. The existing budgets remain unchanged.
+
+All four runs meet the measured memory, descriptor, file-size and virtual-clock budgets;
+late RSS/heap slopes stay below 0.053 MiB/h, descriptors stay at 12 in the last half, and
+virtual drift and null-sink audio counters remain zero. These are bounded route/save/attract
+checks. Desktop video, real audio underruns and hardware clock drift remain user checks.
+Telemetry, manifests and every gap's phases are retained under
+`build/pc/soak3-r1/evidence/farm/build/pc/`; the task report records checks and the full range.
