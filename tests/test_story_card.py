@@ -143,6 +143,17 @@ def test_lake_equipment_enables_owned_jump_booster_without_story_progress():
     assert sc.sums.check_card(c)[0][1] == []
 
 
+def test_lake_boat_equipment_uses_owned_parts_without_encounter_flags():
+    c = sc.forge(card(), equipment="lake_boat", table=synthetic_table(), energy=lambda slot, level: 1234)
+    im = image_of(c)
+    assert list(im[sc.EQUIPPED:sc.EQUIPPED + 3]) == [6, 19, 21]
+    for f in (0x505, 0x512, 0x514, 0x585, 0x592, 0x594):
+        assert sc.flag_value(im, f)
+    assert not any(sc.flag_value(im, f) for f in (0x502, 0x510, 0x1B, 0x1C, 0x1D, 0x604))
+    assert list(im[sc.BUSTER_LEVELS:sc.BUSTER_LEVELS + 4]) == [7, 4, 3, 6]
+    assert sc.sums.check_card(c)[0][1] == []
+
+
 @pytest.mark.parametrize("kw", [{"equipment": "nope", "table": bytes(256)}, {"equipment": "maingate"},
                                 {"equipment": "maingate", "table": bytes(8)},
                                 {"equipment": "maingate", "table": synthetic_table()}])   # the special weapon needs slot tables

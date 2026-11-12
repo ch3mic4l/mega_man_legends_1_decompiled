@@ -56,6 +56,9 @@ EQUIPMENT = {
 # START-screen equipment choice 3 (func_8005F608) toggles Player_work +0x16B bit 0;
 # func_8003DA34 uses that bit to select the higher jump. No story flags are added.
 EQUIPMENT["lake"] = {**EQUIPMENT["maingate"], "jump_booster": True}
+# m7-segroute11: trade part 0x502 for 0x512 to sustain fire in both Lake boat
+# encounters. Levels still come from the user's executable, not a forged table.
+EQUIPMENT["lake_boat"] = {**EQUIPMENT["maingate"], "parts": (0x505, 0x512, 0x514)}
 PLAYER_BYTES = {0x16A: 0x1D4, 0x16B: 0x1D5, 0x16C: 0x1D6,
                 0x170: 0x1D8, 0x171: 0x1D9, 0x172: 0x1DA, 0x173: 0x1DB,
                 0x44C: 0x1DC, 0x44E: 0x1DE, 0x44F: 0x1DF}
