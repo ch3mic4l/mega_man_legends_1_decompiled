@@ -712,7 +712,7 @@ void func_80101724(StgRec *linked_objarg0) {
     }
     if (linked_objarg0->f10 == 0xC8) {
         linked_obj_3 = PS1_P(StgRec, linked_objarg0->f2C);
-        linked_obj_3->state = (u8) (linked_obj_3->state + 1);
+        linked_obj_3->state = linked_obj_3->state + 1;
     }
     if (linked_objarg0->f10 == 0x15F) {
         linked_obj = PS1_P(StgRec, linked_objarg0->f2C);
