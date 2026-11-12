@@ -1,0 +1,95 @@
+# m7-segroute18-r1: Sub City (st1d, stage 29) key 2 of the Main Gate by inputs: the chest of area 4 gives item 0x38 (flag 0x538).
+# Start: build/pc/cards/seg18-k1a4b.mcd: config/pc_play_seg_subcity_key1.press's live state (key 1 won, flags 0x537 and 0x463),
+# saved by pc_game --save-at at its pass 6500 (Continue from card 2) with the stage, entry and point FORGED to stage 29, entry/area 4,
+# (0,-1,384,0) (area 4 is sub-city 2's key room; its street, area 1, is not walked). Recipe and SHA-256: docs/pc-playthrough.md,
+# Segments, m7-segroute18-r1. Made live (doorroute.Walker on pc_game --cd-timing cpu), then rewritten as cd:N+K moments.
+# Walked forward up the steps (the walker's stuck rule detours east first) to (57,-56) below the chest at (0,-97,-256), facing yaw 0,
+# and CIRCLE: the chest (f0C 100, f0E 0x38) sets flags 0x538 and 0x464. End at pass 7200: stage 29 / area 4, (57,-97,-56), HP 96;
+# replay --end-pass 7200.
+cd:9+400 START,6
+cd:9+700 DOWN,6
+cd:9+800 CROSS,6
+cd:9+1100 CROSS,6
+cd:9+1300 CROSS,6
+cd:9+1500 CROSS,6
+cd:12+321 UP,6
+cd:12+327 UP,6
+cd:12+333 UP,6
+cd:12+339 DOWN,6
+cd:12+345 UP,6
+cd:12+351 DOWN,6
+cd:12+357 UP,6
+cd:12+363 DOWN,6
+cd:12+369 UP,6
+cd:12+375 DOWN,6
+cd:12+381 UP+CROSS,6
+cd:12+387 UP,6
+cd:12+393 UP,6
+cd:12+399 UP,6
+cd:12+405 UP,6
+cd:12+411 UP,6
+cd:12+417 UP,6
+cd:12+423 DOWN,6
+cd:12+429 UP,6
+cd:12+435 DOWN,6
+cd:12+441 UP,6
+cd:12+447 DOWN,6
+cd:12+453 UP,6
+cd:12+459 DOWN,6
+cd:12+465 DOWN,6
+cd:12+471 DOWN,6
+cd:12+477 LEFT,6
+cd:12+483 LEFT,6
+cd:12+489 LEFT,6
+cd:12+495 LEFT,6
+cd:12+501 UP+RIGHT,6
+cd:12+507 UP+RIGHT,6
+cd:12+513 UP+RIGHT,6
+cd:12+519 UP,6
+cd:12+525 UP,6
+cd:12+531 UP,6
+cd:12+537 UP+CROSS,6
+cd:12+543 UP,6
+cd:12+549 UP,6
+cd:12+555 RIGHT+DOWN,6
+cd:12+561 RIGHT+DOWN,6
+cd:12+567 RIGHT+DOWN,6
+cd:12+573 UP+LEFT,6
+cd:12+579 RIGHT+DOWN,6
+cd:12+585 UP+LEFT,6
+cd:12+591 RIGHT+DOWN,6
+cd:12+597 UP+LEFT,6
+cd:12+603 RIGHT+DOWN,6
+cd:12+609 UP+LEFT,6
+cd:12+615 UP+LEFT,6
+cd:12+621 UP+LEFT,6
+cd:12+627 DOWN+LEFT,6
+cd:12+633 DOWN+LEFT,6
+cd:12+639 DOWN+LEFT,6
+cd:12+645 DOWN+LEFT,6
+cd:12+651 UP+RIGHT,6
+cd:12+657 UP+RIGHT,6
+cd:12+663 RIGHT,6
+cd:12+669 RIGHT,6
+cd:12+675 RIGHT,6
+cd:12+681 RIGHT+CROSS,6
+cd:12+687 RIGHT,6
+cd:12+693 RIGHT,6
+cd:12+699 LEFT,6
+cd:12+705 LEFT,6
+cd:12+717 CIRCLE,4
+cd:12+723 CIRCLE,4
+cd:12+729 CIRCLE,4
+cd:12+741 CROSS,4
+cd:12+753 CROSS,4
+cd:12+765 CROSS,4
+cd:12+777 CROSS,4
+cd:13+4 CROSS,4
+cd:13+16 CROSS,4
+cd:13+28 CROSS,4
+cd:13+40 CROSS,4
+cd:13+52 CROSS,4
+cd:13+64 CROSS,4
+cd:13+76 CROSS,4
+cd:13+88 CROSS,4
+cd:13+100 CROSS,4
