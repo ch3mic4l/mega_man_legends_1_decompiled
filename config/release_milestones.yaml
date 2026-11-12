@@ -4470,3 +4470,32 @@ milestones:
       pending_chapter: 3
     evidence: Full PC replay endpoint; passive chest and inventory observations documented
       in P-S42
+
+- id: seg_cardon_key1
+  milestone: seg_cardon_key1
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 35963
+  evidence: docs/pc-playthrough.md P-S42; input-earned Spring Set and key 1; one-key
+    manager flag
+  press_file: config/pc_play_seg_cardon_key1.press
+  input_sha256: 4ded8826332393cdb550003d5471491da59dc45a02b86eb6224e336c13722d06
+  checks:
+  - facts:
+      stage: 14
+      area: 0
+      win: 33
+      x: -6888
+      y: -1153
+      z: 2175
+      yaw: 2048
+      hp: 19
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+      flag609: 1
+    evidence: Full PC replay endpoint; inventory flag 0x52e checked separately in
+      P-S42
+    pass: 35963
