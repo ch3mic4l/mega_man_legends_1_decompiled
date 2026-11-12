@@ -85,7 +85,8 @@ def program_args(work, presses, mode, *, end_pass, from_pass, step, wait_s, synt
     extra = [*game_run.disc_args(game_run.DEFAULT_CUE, []), *cards]
     if presses:
         pf = work / "preamble.txt"
-        pf.write_text(pressscript.format_script(presses, ["the press script of one jev_pcrun run"]))
+        # pc_game's --press-file takes a 1-pass hold (a hand-placed press of a committed preamble, m7-pcplay8)
+        pf.write_text(pressscript.format_script(presses, ["the press script of one jev_pcrun run"], min_hold=1))
         extra += ["--press-file", str(pf)]
     extra += ["--jev-log", os.path.relpath(work / "probe.log", root), "--jev-from", str(from_pass), "--jev-step", str(step)]
     if end_pass:

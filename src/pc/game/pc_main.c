@@ -120,7 +120,7 @@
  * the frames the sound clock makes due (44,100 Hz s16 stereo, floor(ticks x 49 / 10), 735 a vblank) go to a WAV (FILE under build/, the rule of
  * --ramhash; its sizes rewritten after every write, so any exit leaves a complete WAV; a write error stops the WAV with one message, not the run)
  * and/or the SDL audio device. A headless run never opens a device; --window opens one unless --no-audio (a device that cannot be opened is a
- * warning). --no-audio without --audio-wav installs the null sink (audio.h, pc_audio_open_null; m7-pcplay2): the frames are rendered and
+ * warning, and the null sink below takes its place: P19). --no-audio without --audio-wav installs the null sink (audio.h, pc_audio_open_null; m7-pcplay2): the frames are rendered and
  * discarded and the sequencer ticks at the same pace, so SsIsEos turns and a death reaches GAME OVER and the title headless. With neither
  * --audio-wav nor --no-audio a headless run installs no sink (the sequencer never ticks).
  * At exit one `pc_game: audio: ...` line on stderr gives the frames, ticks, vblanks, WAV bytes and the device's dropped frames.
@@ -1151,8 +1151,8 @@ int main(int argc, char **argv) {
         atexit(close_audio);
     } else if (audio_wav != NULL || (fe_opts.window && !no_audio)) {
         /* the sound output (audio.h): a headless run never opens a device, --window does unless --no-audio; neither a device nor a WAV nor
-         * --no-audio, no sink. A device that cannot be opened is a warning (the run goes on without it); a WAV that cannot be created is a
-         * setup error. */
+         * --no-audio, no sink. A device that cannot be opened is a warning (the run goes on without it, on the null output when there is
+         * no WAV: the sequencer still ticks, P19); a WAV that cannot be created is a setup error. */
         PcWavOut *wav = NULL;
 
         if (audio_wav != NULL && (wav = pc_wav_open(PC_REPO_ROOT, audio_wav, err, sizeof(err))) == NULL) {

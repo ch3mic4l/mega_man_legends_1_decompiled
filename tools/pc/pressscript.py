@@ -48,8 +48,9 @@ def norm_buttons(names):
     return "+".join(b for b in BUTTONS if b in s)
 
 
-def parse_script(text):
-    """[{spec, button, hold}] from a press script's text; a malformed line is a ScriptError naming its number."""
+def parse_script(text, min_hold=MIN_REDUX_HOLD):
+    """[{spec, button, hold}] from a press script's text; a malformed line is a ScriptError naming its number. `min_hold` 1 is for
+    scripts only pc_game plays (its --press-file takes a 1-pass hold; m7-pcplay7's hand-placed `UP,3`)."""
     out = []
     for n, raw in enumerate(text.splitlines(), 1):
         line = raw.split("#", 1)[0].strip()
@@ -66,22 +67,24 @@ def parse_script(text):
         except ScriptError as e:
             raise ScriptError(f"line {n}: {e}") from e
         h = int(hold) if hold is not None else DEFAULT_HOLD
-        if not MIN_REDUX_HOLD <= h <= MAX_HOLD:
-            raise ScriptError(f"line {n}: the hold must be {MIN_REDUX_HOLD}..{MAX_HOLD} passes (the Redux pad needs four frames)")
+        if not min_hold <= h <= MAX_HOLD:
+            raise ScriptError(f"line {n}: the hold must be {min_hold}..{MAX_HOLD} passes"
+                              + (" (the Redux pad needs four frames)" if min_hold >= MIN_REDUX_HOLD else ""))
         out.append({"spec": spec, "button": button, "hold": h})
         if len(out) > MAX_PRESSES:
             raise ScriptError(f"more than {MAX_PRESSES} presses")
     return out
 
 
-def format_script(presses, header=()):
-    """The text of a press script; `header` lines become `# ` comments. Parsed back by `parse_script` to the same presses."""
+def format_script(presses, header=(), min_hold=MIN_REDUX_HOLD):
+    """The text of a press script; `header` lines become `# ` comments. Parsed back by `parse_script` (same `min_hold`) to the same
+    presses."""
     lines = [f"# {h}" for h in header]
     for p in presses:
         if not valid_moment(p["spec"]):
             raise ScriptError(f"not a moment: {p['spec']!r}")
         hold = p.get("hold", DEFAULT_HOLD)
-        if not MIN_REDUX_HOLD <= hold <= MAX_HOLD:
+        if not min_hold <= hold <= MAX_HOLD:
             raise ScriptError(f"{p['spec']}: hold {hold} out of range")
         lines.append(f"{p['spec']} {norm_buttons(p['button'].split('+'))},{hold}")
     return "\n".join(lines) + "\n"

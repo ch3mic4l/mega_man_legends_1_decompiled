@@ -67,6 +67,63 @@ with Paprika barking below (her talk sets event 0x640; Paprika's then sets 0x641
 Flutter in stage 3 (scene 8, flag 0x1F) and Roll's talk, whose scene sets flags 6 and 0xB (the card;
 `config/pc_play_flutter2.press`). No PC bug on the way.
 
+**m7-pcplay8 update (2026-11-11, lane6).** With Roll's card the route goes back through the sub-gate (now open: stage 3 area 2 door 2)
+into **stage 9 area 0**, through area 0's transfer door 1 into **area 1**, and through area 1's local doors 6 and 7 into its west room
+(`config/pc_play_sub9west.press`, pass 94432). There the reached part of area 1 ends (P17): door 8 lies on a walkway 384 units above
+the room's floor (a jump reaches about 150), and a wall at x 416 closes the corridor east, where door 4 to the sub-gate's inner
+stage (stage 14) is. The room's hits take the player to GAME OVER, and Continue from the room's card resumes there
+(`config/pc_play_sub9death.press`). The other door to stage 14, stage 12's door 1, is locked in chapters 0 and 1 by stage 12's own
+lock table (`config/pc_play_stage12door.press`). Redux shows the same from the same cards (the room's hits, pass for pass, and the
+locked door's message). No PC bug on the way; `doorroute.py walk` now takes a preamble with a 1-pass hold (flutter2's `UP,3`).
+
+**m7-pcplay9 update (2026-11-11, lane6).** Every New Game route is re-recorded under `pc_game`'s new default, `--cd-timing cpu`
+(m7-cdflip1): the same story path and end places, new passes (the table below; each file's header says how it was made). Redux now
+follows the same presses much further: the husband route (3,529 presses, the routes from area 2 to the husband in one script) matches
+Redux sample for sample to pass 28,250, and its position first differs at 32,950 in the city; under `--cd-timing off` it was 1,700, the
+first fight. With Roll's card (story flag 6 set, 0x2C clear) the north gate leads to **stage 5 area 1**, not area 0: st04's area set-up
+writes 1 to `D_8010AABB`, the gate door's destination area (st09's `D_8011D67B` does the same for stage 9 area 2's door to stage 5). There
+Bonne's attack on the city starts: a scene, then MISSION START and the first Servbot robot (row 33, `config/pc_play_attack.press`). The
+route arrives with hp 14 and dies. From a card made on arrival the fight starts at full life, and Redux plays it identically: hp 80 to 30
+at the same passes (`config/pc_play_attack_card.press`). P17 is resolved; the mission is P18. One PC problem: without `--no-audio`, the
+GAME OVER of that death never ends (P19, proposed task).
+
+| press file | earlier file, `--cd-timing off` (pass: end) | re-recorded, default `cpu` (pass: end) | Redux, first differing pass, off / cpu |
+|---|---|---|---|
+| area2 | 3904: stage 0 area 2 (-256, -1, 6272), hp 70 | 4060: the same place, hp 80 | 750 (rand calls; position 1,700) / none to its end |
+| area2_barrier | 6564: (-59, -385, 14543), hp 70 | 6720: the same, hp 80 | as area2 / none to its end |
+| area3 | 9944: area 3 (-256, -385, -1632), hp 70 | 10100: the same, hp 80 | as area2 / none to its end |
+| kattelox | 26918: stage 3 (-4575, -1, 1423) | 26660: (-4564, -1, 1403) | as area2 / none to its end |
+| citygate | 32025: stage 3 area 2 (6177, -1, 24671) | 32510: the same | as area2 / 27,750 (20 units; 11 of 650 samples in position, rand calls from 27,850, cd never); the same end on Redux |
+| stage12 | 29776: stage 12 (-6912, -1, 8576) | 29745: the same | as area2 / 26,950 (3-4 units; 5 of 594 samples, rand calls and cd never); the same end on Redux |
+| stage4 | 34258: stage 4 (-3584, -1, 8704) | 34485: the same | as area2 / 28,300 (one text byte; position 32,950) |
+| city_northgate | 36538: (-3576, -1, 2977) | 36795: (-3595, -1, 2977) | as area2 / as stage4 |
+| subgate | 42975: stage 9 (17152, -769, 4992) | 43220: the same | as area2 / as stage4 |
+| husband | 47224: (22626, -577, 7563), hp 72 | 47715: the same, hp 30 | as area2 / as stage4 (Redux ends in stage 4) |
+| uptown | 71297: stage 5 (5654, -1, -1408), hp 72 | 72130: the same, hp 30 | off: over Redux's press limit (about 4,200) / cpu, inside mayor's run (m7-pcplay10, 6,051 presses fit the env cap): as husband, txt from 28,300, position from 32,950, stage from 40,700 |
+| cityhall | 75956: stage 6 (514, -769, 2655), hp 56 | 78325: (468, -769, 2655), hp 14 | off: over the limit / cpu: as uptown (mayor's run) |
+| mayor | 79321: stage 6 area 1 (0, -1, -140), hp 56 | 81690: the same, hp 14 | off: over the limit / cpu: as uptown; at 81,700 Redux is still in stage 3 (2917, -1, 21697), hp 80: the later routes are crossed from a card instead (flutter2 to sub9death) |
+| flutter2 | 90857: stage 3 area 2 (6274, -1, 20746), hp 56 | 93220: the same, hp 14 (flags, chapter and locks equal, gdb) | off: over the limit / cpu, card at mayor pass 81660 (pcplay10): 6,700 (the city-hall exit arrival 6 units apart, up to 177 units to 7,825), equal again from the stage 5 load (7,850) to 17,500: the same end |
+| sub9west | 94437: stage 9 area 1 (-4270, -1153, 4673) | 96800: the same | off: over the limit / cpu, the same card (sub9death script): as flutter2, then equal to 20,225 in stage 9 area 1 (the route's end, 96,800, is pass 20,244 there) |
+| stage12door | 97957: stage 12 (3086, -1, 5199) | 100320: the same | off: over the limit / cpu, the same card: as flutter2, then equal to 24,500: the same end, stage 12 (3086, -1, 5199) |
+| sub9death | GAME OVER 97031, stage 9 again 99050 | GAME OVER 98021, stage 9 again 100145 (card from sub9west at 96794) | off: over the limit / cpu, the same card: the room fight differs from 20,250 (17 units; rand calls from 20,925): hp 20 PC, 40 Redux at 25,000; no death from the card (Continue refills life) |
+| death | hp 0 near 2190, GAME OVER | hp 0 at 2323, GAME OVER at 2749, the title at 6759 | cpu, the script itself: hp 0, GAME OVER, the attract and the title equal; rand calls one apart at 4,900-4,975 (4 of 360 samples, the attract) |
+| attack (new) | - | 99390: stage 5 area 1 (1016, -1, 7587), hp 14 | over the limit |
+| attack_card (new) | - | 17000 from its card: (568, -1, 5175), hp 30 | none: all 485 samples (4,900-17,000) equal |
+
+The card scripts still work on cards from the re-recorded routes: `config/pc_play_savepoint.press` and `config/pc_play_savepoint_load.press`
+write files 2 and 3 (`savesum_check.py`: 3 saves, 0 bad). `config/pc_r5_bgm.press` (rows 1-6, the front end) is unchanged: its 17 main-state
+steps come at the same CD reads under both timings. `make release-check` on the re-recorded files: 71 of 83 milestones
+pass with `--cd-timing cpu`, 68 with the tool's default (`off`). The 12 that fail under cpu are `config/release_milestones.yaml` facts and frame
+bounds cited at the earlier passes (area 2's checkpoints, the barrier, the pillars, the boss, the death, the support card and its two
+dependants, the north gate's x 3 units out); they need re-citing before the tool's default follows `pc_game`'s.
+
+**m7-pcplay10 update (2026-11-11, lane6).** `config/release_milestones.yaml` is re-cited under `--cd-timing cpu` (each changed
+check's evidence from a dense state log of its route) and cpu is `release_check.py`'s default: `make release-check` passes 83 of 83.
+P19 is resolved: the sequencer ticks only with a sound sink, and a window whose audio device cannot open had none; it now runs on the
+null output (`src/pc/sdl/audio.c`). Redux crossings under cpu: the stage 0 death to the title equal; the mayor route as husband (from
+32,950); flutter2, sub9west and stage12door from a card at the mayor route's end, each the same end place on both. P18 has its spawn
+list; the mission itself is still open.
+
 **m7-gotitle1 update (2026-11-11, swfix).** After GAME OVER the title is the game's own and equal on Redux: the attract demo, then
 the "PRESS START BUTTON" title for 900 passes, then the opening intro. Stage 1 / window 0x14 (milestone 1's "title", and the title
 sanroute1 pressed START on) is the intro; START skips it back to the title. `config/pc_play_death_continue.press` dies and continues
@@ -104,7 +161,11 @@ from a card on both backends ("Continue after GAME OVER" below).
 | 26 | past City Hall's officer: the Mayor (flag 2) | Y | m7-pcplay7, `build/pc/play/p7/`: from the inner door (`config/pc_play_cityhall.press`, pass 75953), DOWN 8 and RIGHT 5 to (706, -769, 2367) beside the east officer (726, -769, 2222), R1 37 to yaw 4, CIRCLE: "he's in a meeting with the mayor--please wait one minute." (`o3-1100.png`); scene 0xD moves the player to (600, 2100), then into area 1 at (0, -140) (pass 76900); scene 0xB (Amelia and Barrell, `o4-8000.png`); in control at pass 79250 (`o4-11100.png`). gdb (`mayor.log`): stage 6 area 1, flags BC 2E 00 20 B0 (flag 2 set), event 0x605 set, lock byte 0x44. Redux, the same card (`p7hall.mcd`, pass 75950) and presses (`hall.press`, `off4.press`): the locked-door line at cd:12+700 as on the PC (`rx/redux-cd_12_700.png`); after the talk the lock byte 0x44 -> 0x04 (pass 6550), area 0 -> 1 (6650), flag 2 (6750), the same text timings (`rxoff/watch.txt`, `rxoff/probe.log`). `config/pc_play_mayor.press` (5,715 presses, replayed: all down, end (0, -1, -140) in stage 6, pass 79311) | none | none |
 | 27 | Tron and Paprika in stage 5 (flag 1) | Y | `out1`, `back1/walker.log`: area 1 door 0 to stage 15 area 2 (pass 80182), its door 0 to stage 6 area 0 (80720), down the stairs, door 2 to stage 5 (82034); with flag 2 st05 `func_80106CCC` spawns Tron's talk point (kind 9, (1836, 5215)) and Paprika (kind 0x2A, (2028, 5215)) (`func_801016F0`; `s5b.png`: Tron up the lamp post, the dog below). Paprika alone: "grrrr!!" (`d5-84300.png`, f08 = 3). UP 4, RIGHT 16 to (1800, 5056), R1 37 to yaw 2052, CIRCLE: Tron, "What are you staring at!?" (`t1-83260.png`; ST05_00's text, which ends with `9A 40 06`: event 0x640); RIGHT 10, UP 4, L1 23 to (2153, 5182) yaw 1008, CIRCLE: Paprika with 0x640 takes the f08 = 4 chain (`func_80117AD8`), the scene (`t2-84000.png`, `t2-85300.png`) sets 0x641 and the controller flag 1; in control at pass 85380. gdb (`s5c.log`): flags FC 2E 00 20 B0, lock byte 0x34 | none | none |
 | 28 | back to the Flutter: scene 8 (flag 0x1F) | Y | `roll1/walker.log`: stage 5 door 0 (slot 1) to stage 4 (86534), stage 4 door 0 to stage 3 area 2 (87986); st03 `func_80100BF8` with flags 1 and 2 starts scene 8 (scene state 3): the Bonnes (`r-88200.png`: "Servbot: Aye-aye, Miss Tron! Up and away!"), messages to pass 88400; a second gauge on the right of the HUD afterwards (`r-88600.png`). gdb (`s3a.log`): flags FC 2E 01 20 B0 (0x1F set). Same on Redux from one card (`p7tron.mcd`, saved at pass 85400 on `config/pc_play_flutter2.press`; presses shifted by -79700, `tronc.press`): the plain grey frame behind the Servbot line at pass 8500 (= 88200) and the HUD with the second gauge at 8900, at the same cd on both (`tc-8500.png`, `tc-8900.png` vs `rxt/redux-pass_8500.png`, `rxt/redux-pass_8900.png`): the game's own frames, not a PC fault | none | none |
-| 29 | Roll's talk: the card (flags 6 and 0xB) | Y | `card1/walker.log` to (5902, 20487), then UP 3 to (5909, 20391) north of Roll (kind 5, (5921, 20278)) and CIRCLE: st03 `func_8010ACFC` sets event 0x604, the controller (state 2) starts scene 8 with scene state 4: Roll ("I've never seen ones like that before...", `c2-89300.png`), the sub-gate (`c2-89900.png`); in control at pass 90520 facing the sub-gate (`c2-90850.png`). gdb (`s3b.log`): flags FE 3E 01 20 B0 (6 and 0xB set). `config/pc_play_flutter2.press` (6,421 presses, replayed: all down, end (6274, -1, 20746) in stage 3, pass 90850) | the route stops here (time box) | none |
+| 29 | Roll's talk: the card (flags 6 and 0xB) | Y | `card1/walker.log` to (5902, 20487), then UP 3 to (5909, 20391) north of Roll (kind 5, (5921, 20278)) and CIRCLE: st03 `func_8010ACFC` sets event 0x604, the controller (state 2) starts scene 8 with scene state 4: Roll ("I've never seen ones like that before...", `c2-89300.png`), the sub-gate (`c2-89900.png`); in control at pass 90520 facing the sub-gate (`c2-90850.png`). gdb (`s3b.log`): flags FE 3E 01 20 B0 (6 and 0xB set). `config/pc_play_flutter2.press` (6,421 presses, replayed: all down, end (6274, -1, 20746) in stage 3, pass 90850) | none | none |
+| 30 | the sub-gate to stage 9 area 1's west room | Y | m7-pcplay8, `build/pc/play/p8/`: from the card's end (`config/pc_play_flutter2.press`, pass 90850), `w1/walker.log`: stage 3 area 2 door 2 (CIRCLE, slot 2, open since entry 14 of st03 `D_801152EC`) to stage 9 area 0 (pass 91372), area 0 door 1 (a transfer) to area 1 at (-768, -1153, 7040) (92968); `w3/walker.log`: local doors 6 and 7 (CIRCLE, angle 1024) west to the west room, (-4270, -1153, 4673) at pass 94432 (`w3-94430.png`). Area 1's floor from the game's ground probe (`func_8004920C` called by gdb over the collision grid, `map9a1.json`). Redux, the same card (`p8west.mcd`, saved at pass 94430) and the six Continue presses (`westc.press`): stage 9 at cd 12 on both, the room's hits at the same times (hp 80 -> 60 at pass 5240 on Redux, by the PC's 5250 sample; then 44, 28, 12 and 0 at 5858 on Redux, by the PC's 5875 sample; knocked to (-4404, 5264) on both), then hp 0 and standing to the end of both runs (Redux pass 8000, PC 13000; `rxw/probe.log`, `cwb.jev`). Life 0 is not out: the game's own rule (PL_WORK life is negative when out), on Redux too. `config/pc_play_sub9west.press` (6,652 presses, replayed: all down, end (-4270, -1153, 4673) in stage 9, pass 94432) | the way on (P17) | P17 |
+| 31 | death in stage 9, GAME OVER, Continue | Y | `w4/walker.log` (the walker under door 8, P17): hits take hp from 56 to 0 (pass 96640) and to -20 (97031: main state 9, GAME OVER), the attract (stage 7, cd 307) at 98429; then the six Continue presses relative to the attract's CD read (cd:307+400 START, ...) with card 1 = `p8west.mcd`: stage 9 area 1 at pass 99050, the room's hits again (hp 60 at 99300). The same path with and without the card inserted (death at 97031 in both, `go2.log`, `go4.log`). `config/pc_play_sub9death.press` (7,170 presses, replayed with `--card1 p8west.mcd --card1-scratch`: state 9 at 97031, stage 9 at 99050, end (-4129, -1153, 4753), pass 100000). Redux, the same card (`p8west.mcd`) and presses (`dead2.press`: the six Continue presses, w4's presses from pass 96600 to 97200 as cd:12+(P-96600+800), then the six again at cd:16, the first CD read after GAME OVER, as cd:307 in the route; pcplay8 review fix): hp 0 at pass 5875 on both, -20 at 6225 on Redux and by the PC's 6250 sample, main state 9 (GAME OVER) by 6275 on both (PC 6257), cd 16 at 6725 on both, stage 9 again at 8250 (gmode 3, cd 18, by 8400 on both) and the room's hits again (hp 60 at 8525 on both); of 221 samples (25-pass steps, 5000-10500) stage, hp, gmode and cd differ in 3: the load's one-pass CD lag (5100) and two hits a sample apart (5675, 6225; `build/pc/play/p9/d2.jev` against `p9/rxd/probe.log`) | none | none |
+| 32 | stage 12's door 1 to stage 14 (the sub-gate's other way) | N (locked, the game's rule) | `w8/walker.log`: stage 3 area 2 door 0 (walk-in) to area 1 (pass 91222), area 1 south and east (ground-probe maps `map3a2.json`, `map3a1.json`, `map3a0.json`) to area 0, area 0 south along x -1728 to the cave door (CIRCLE) and stage 12 (93352); `w9/walker.log`: across stage 12 (`map12.json`) to door 1 (3072, 0, 5264), slot 2, at pass ~96630: CIRCLE shows the door's message, no transfer. st0c `func_80100DE8` (the area set-up) writes lock slots 1 and 2 (`D_8010CB98`) from `D_8010CBA0[chapter]`: chapters 0 and 1 lock slot 2, chapter 2 opens it; chapter 3's area-0 step `func_80101000` opens both on flag 0x30. Redux, the same card (`p8st12.mcd`, pass 97935) and presses (`st12c.press`: the six, then cd:11+300 CIRCLE, three CROSS, CIRCLE): the message at pass 5354, closed at 5714, again at 6002 (`rx12/probe.log`); the PC's 25-pass samples 5375, 5725, 6025 (`c12b.jev`). `config/pc_play_stage12door.press` (7,002 presses, replayed: end (3086, -1, 5199) in stage 12, pass 97954) | the chapter (P17) | P17 |
+| 33 | the uptown attack: stage 5 area 1, its scene, MISSION START, the first robot | Y (reached; the mission not finished) | m7-pcplay9, `build/pc/play/p9/`: `rt1/walker.log`, from the card's end (`config/pc_play_flutter2.press`, pass 93220) on gate1's legs: stage 3 area 2 door 1 to the city (93388), north through the north gate (area 0 door 1, CIRCLE) to **stage 5 area 1** at (5632, -1, -1536) (95104; `area=1`). With flag 6 set and 0x2C clear st04's area set-up (`src/ovl/st04/text.c`) writes 1 to `D_8010AABB`, area 0 door 1's destination area (the door records are 24 bytes from `0x8010AA9C`: +7 of door 1); st09's `D_8011D67B` is +7 of stage 9 area 2's door 0 (to stage 5), so both ways in lead to area 1. The scene (messages from 95302) walks the player to (1016, -1, 7587); MISSION START and "Each of the three servbot's robots is unique" (`build/pc/frames/vblank199300.png` of `rt1pic.log`); the first robot's hits take the route's hp 14 to -5 and GAME OVER (main state 9 at 99631). `config/pc_play_attack.press` (7,132 presses, replayed: end (1016, -1, 7587), hp 14, pass 99390). Card `p9att.mcd` from it at pass 95298 (after the load); `config/pc_play_attack_card.press` (395 presses: the six Continue presses, then `att5/walker.log`, one WAIT leg with the walker's FIGHT rule): stage 5 area 1 at 5124 with hp 80, the scene again, a blue Servbot tank (`vblank20100.png`), hp 80 to 30 by 9850, then no enemy in view and no hits to 17000, at (568, -1, 5175). Redux, the same card and presses (`rx/rxatt/probe.log` against `rx/pcatt.jev`): all 485 samples (25-pass steps, 4,900-17,000) equal in stage, position, hp, gmode, cd and rand calls | the mission (P18); GAME OVER without `--no-audio` (P19) | P18, P19 |
 | 19 | play with keyboard in a window | Y (old build) | the user played `pc_game --window` to the second door of area 1 on 2026-10-18 (`docs/emulator.md`, "The user's route on both backends") | not repeated on this tree (needs the user) | none |
 
 ## Problems, the most blocking first
@@ -298,6 +359,59 @@ from a card on both backends ("Continue after GAME OVER" below).
 
 16. **P16, closed by m7-pcrand1: `rand()` is one call apart from Redux at the game's saves: the known CD-lag family, not a new bug.** (Numbered P14 by m7-pcsave1; renamed, lane6's P14 is stage 9's maze.) m7-pcsave1: the same card and presses (cd:N+K moments) give saves whose seal seeds are the same generator sequence one call apart, in either direction (first save PC call 7925, Redux 7926; second, from a Continue, PC 5816, Redux 5815). *Method:* both save runs with a per-pass trace (Redux: `redux/frame_probe.lua`'s pass trace plus an exec breakpoint on main's `rand` wrapper with `$ra`; the PC: `tools/pc/frametrace_gdb.py` plus a breakpoint on `psyq_rand`, and `--jev-log --jev-step 1` for `rand_calls`; scratch copies, nothing kept), compared at equal (cd, since). *First divergence:* the counts agree at every pass of the stage walk (7,924 calls in run 1, 5,814 in run 2; m7-pcsave1's 4148 / 4149 at cd:11+1000 was the two RAM dumps' sampling points: both have made 4,148 at that loop top) and part at the SUPPORT screen's request: run 1 at cd:11+1913 (Redux 7925, PC 7924: Redux makes one more call), run 2 at cd:11+1402 (PC 5815, Redux 5814: the PC makes one more). The extra call is st03 `func_801104C0`'s per-frame `fBE = rand()` (Redux `$ra` 0x8011053C), one more stage frame on one side; the seal's 12 draws come next on both. *Why:* main state 5 (`Support_screen_state`) step 1 runs the stage frame (`func_80015DB4`) until `D_80098810` is set, and the kind-7 request's `Load_screen_begin_step` sets it in the first pass whose display-buffer byte (scratchpad 0) is nonzero. Both sides issue the request (`CdControl` 0x16) in the same cd:N+K pass, but the buffer phase there is opposite: the PC's pass number is 3 ahead (Redux 6997 / PC 7000 at cd:11+1911), an odd offset, and the loop flips the buffer every pass (`docs/pc-port.md`, "Same-moment frames" item 7). Run 1 (request at cd:11+1912): the PC's pass flips to buffer 1 and starts the loading screen at once, Redux's flips to 0 and starts it a pass later; run 2 (request at cd:11+1401, the other parity) is the other way round. *Where the odd offset comes from:* the `Cd_request_finish` passes, Redux / PC: 14/14, 42/43, 131/132, 174/175, 185/186, 194/195, 202/204, 3328/3330, 3417/3419 (m7-cdlag2's numbers for finishes 1-9: +1 from 2, the byte loops; +2 from 7, the Seek bit), then 10 5008/5010 (+2, inherited) and **11 5086/5089 (+3)**, the same in run 2 (5058/5060, 5136/5139). Finish 11 is the Continue's stage load, a `func_8001BB4C` chunk load (ReadN, the 10-slot ring): Redux takes six sectors in pass 5084 (the end sector inside that pass, as at m7-cdlag1's finish 14), the PC five, the last one a pass later (ReadN to finish: 77 passes on Redux, 78 on the PC): m7-cdlag1's class (a), the loader's CPU time that no `src/pc/` code charges (`docs/emulator.md`, the m7-cdlag1 and m7-cdlag2 paragraphs). Not fixed here: the fix is that open timing-model decision (the byte charge needs a `PC_HOOK` in `func_8001BB4C`'s PC body). *Play:* in these runs nothing that plays reads the shifted draws (the extra draw is the next call before the seal), the save and the loaded state are otherwise equal, and both seals are valid; but from then on every draw is one call apart, and the same family already turned a knockback the other way (m7-jevdiv, `docs/emulator.md`: `Player_hit_react`'s `rand() & 0x100`, yaw 3704 on Redux, 3960 on the PC), so any AI or drop that reads `rand` later can differ from Redux.
 
+17. **P17, resolved by m7-pcplay9 (m7-pcplay8; numbered P16 there, renamed at the m7-pcplay9 merge: master's P16 is m7-pcrand1's): the way on after Roll's card.** The route reaches stage 9 area 1's corridor and west room (row 30)
+   and nothing further on the story. That part of area 1 has three exits: area 0's transfer door 1 and the local doors 6 and 7 (all
+   used). Door 8 (-4352, -1536, 4352) and door 9 (-3328, -1536, 3328) are on the -1537 level, a walkway 384 units above the west
+   room's floor. Under door 8 a block of that height stops the player at z 4641, and the walker's jumps reach y -1299 at most
+   (`w4/walker.log`, `w10-north.png`). A one-cell wall at x 416 (z 5632..6592) closes the corridor east (`w2-93600.png`; not in
+   the door list). Behind it are the middle block (area 1 door 2, a transfer to area 4), door 10 and 11's rooms, door 0 (to stage 3 area 0, whose
+   side is slot 4, locked in chapter 0 by entry 0 of st03 `D_801152EC`) and the east block with door 4 to stage 14 (slot 0xC, open).
+   Stage 12's door 1, the other way into stage 14, is locked until chapter 2 (row 32). The chapter is 0 here (`D_800C1B62`;
+   scenes raise the pending byte with `func_8001D974`, and the next stage change copies it).
+   *Candidates, not yet tried:* (a) the event that raises the chapter: callers of `func_8001D974` are scene steps in st0e, st0b,
+   st0d, st06, st17, st1a, st1d and main `func_80068DAC` (`game_envelope.c`, flag 0x55); (b) the records that only flag 6 without
+   flag 0x2C enables: stage 9 area 2's `D_8011D67B` (st09 `Stg_entry_setup`, entry 2) and the city's `D_8010AABB` (st04): stage 9
+   area 2 lies between area 0 (its local door 2) and stage 5, and the city is stage 4; (c) area 1's -1537 network from area 5
+   (area 5 door 0 arrives at (-1408, -1537, 256) on area 1's bridges, which run east to the east block); (d) stage 9's records
+   with flags 0x7B0..0x7B2 (st09 `func_80118704` and its siblings: a record whose tile is the player's tile moves when 0x7B1 is set
+   and its lock slot is clear), not yet placed on the map. Game behaviour as far as seen; not compared with Redux beyond rows 30 and 32.
+   *Proposed task (M):* m7-pcplay9, the story trigger after the card. Try (b) first: stage 9 area 2 and the city with flag 6 set
+   (a gdb dump of their spawn lists, pictures). Then (a) and (c), with `doorroute.py walk` legs as in row 30.
+   *Resolved (m7-pcplay9):* candidate (b). The two records are door bytes: `D_8010AABB` is the destination area of st04 area 0 door 1 (the
+   north gate) and `D_8011D67B` that of st09 area 2 door 0; with flag 6 set and 0x2C clear both send the player to stage 5 area 1, where the
+   attack starts (row 33). The west room and stage 12's door are not the way on.
+18. **P18, open (m7-pcplay9; m7-pcplay10 progress): the uptown attack's mission (size M).** From the card at full life the walker's fight (R2 lock-on and SQUARE,
+   one WAIT leg) takes a blue Servbot tank's hits from 80 to 30 by pass 9850, then no enemy is in view and no hit comes to pass 17000, at
+   (568, -1, 5175); the mission's end is not reached. The New Game route arrives with hp 14: the re-recorded husband walk takes more hits
+   (hp 30 there; 72 under the earlier timing), and nothing on the way restores life. *Proposed task (M):* m7-pcplay10: the mission's robots
+   (st05 area 1's spawn list and controller, gdb), legs to each from the card (SHOOT / FIGHT), then a New Game route that keeps more life.
+   *m7-pcplay10 progress:* st05's spawn list for area 1 (`D_8012DFB8[1]`, read by `tools/pc/stage_spawns.py`'s `Overlay` from the
+   matching build) holds, after the player's entry (5240, -1, -1300), ten kind-0xE0 entries: selector 0x0B at (-6272, -320, 3584),
+   (7808, -320, 3072), (5632, -320, -1664); 0x18 at (-4460, -1, 2502), (3874, -1, 7607); 0x19 at (5739, -1, 1495), (-3978, -1, 6739),
+   (-3513, -1, 3562), (-1591, -1, 5883), (3421, -1, 3528). Which selectors are the mission's robots, and the mission's count, are not
+   established yet; `--jev-foe` shows no HUD enemy row during the tank fight (foe=-1 throughout), so the robots are not HUD-tracked
+   enemies. Still open: legs to the 0x19 and 0x18 points from the card, and the mission controller's end condition.
+19. **P19, resolved by m7-pcplay10 (m7-pcplay9): GAME OVER never ends without `--no-audio` (size S).** Main state 9's step 4 waits for START or for
+   `func_8001A0A8(0)` to answer 0 (`func_80016798`, `src/main/game_800155A4.c`). For the stage 5 area 1 death (main state 9 at pass 99631),
+   a run without `--no-audio` (`game_run.py` without it, and every `jev_pcrun.py` run: the walker, `jev_play.py --backend pc`) stays at step 4
+   (cd 362) to the end of the run (12,000 passes), while `--no-audio` steps on at 99964 and reaches the card prompt (`att0.log`, `att1.log`,
+   `att4.log`, `att3/`). The runs are equal until then. Row 31's stage 9 death steps on with and without it. *Proposed task (S):* m7-sndgo1:
+   why `func_8001A0A8(0)` stays nonzero with the audio path (jingle 0x41, or the attack's music on that channel), with the same death on Redux
+   from the attack card as the reference. P2's null sink covers `--no-audio` only.
+   *Resolved by m7-pcplay10 (fixed for the desktop case):* step 4 waits for sequence 0 (the GAME OVER jingle, `seq 0/0 playing 1` at
+   step 3) to end, and only the sound sink's per-vblank `seq_tick` advances the libsnd HLE's sequencer. A headless run without
+   `--no-audio` or `--audio-wav` installs no sink by design (`pc_main.c`), so `SsIsEos(0, 0)` stays 1; the stage 0 death script
+   (`config/pc_play_death.press`) shows it too (headless, no sink: step 4 from pass 2880 to the end; `--no-audio`: step 6 at 3113, the
+   attract at 4145). The same held for a **desktop** user: `--window` whose audio device cannot open (no device, a failing driver) and
+   no WAV left `pc_audio_open` returning NULL, i.e. no sink. Fixed in `src/pc/sdl/audio.c`: that case is now the null output, which
+   renders and ticks like `--no-audio` (selftest `test_device_fallback`). A device that opens and later stops consuming was already
+   safe: the game thread renders and ticks, the full ring only drops frames (the selftest's paused dummy device ticks 60 in 60 vblanks).
+   Tested with `--window` and SDL's dummy video: `SDL_AUDIODRIVER=dummy` (a device that opens) and `nosuchdriver` (one that cannot):
+   before the fix the second stays at step 4, after it both reach GAME OVER step 6 at 3113, the attract at 4145 and the title at 6808.
+   No real hardware device was available to unplug. The remaining no-sink case is the headless default; automated runs pass
+   `--no-audio` (`release_check.py`, and `jev_pcrun.py` since m7-gotitle1). On Redux the same death script is equal through GAME OVER,
+   the attract and the title (row table above); the attack card's fight does not die, so the stage 5 death was not crossed.
+
 ## Continue after GAME OVER (m7-gotitle1)
 
 The title object `D_80098AA8` (kind byte +0, step +1; `func_80013420` runs its kind's handler) was traced on the PC (gdb, every
@@ -336,10 +450,11 @@ Build: `make pc-game`. Every run writes under `build/pc/play/` (make it first). 
 helpers kept in `.team/pcplay1/` (gitignored): `walker.py ROUTE.json OUTDIR --preamble FILE` drives `pc_game` live through
 `tools/pc/jev_pcrun.py` (no network) along waypoints (`routes/area1.json`, `explore1..4.json`, `die.json`).
 
-**CD timing** (m7-cdflip1, 2026-11-11): `pc_game`'s default is now `--cd-timing cpu`. Every New Game route below (`pass:` moments) was made
-with the earlier default and leaves its script at the first fight under the new one (pass 1680; `death` 1500), so those commands need
-`--cd-timing off` after `game_run.py`'s `--` to give the documented results (the savepoint scripts, `cd:` moments, still work on their card;
-the card's generator, a `pass:` route, needs it too); `docs/pc-port.md`, "The default since 2026-11-11".
+**CD timing** (m7-cdflip1, m7-pcplay9, 2026-11-11): `pc_game`'s default is now `--cd-timing cpu`, and m7-pcplay9 re-recorded every
+`config/pc_play_*.press` route under it: run the commands below with no `--cd-timing`. The passes in rows 7-32 and in the earlier tasks'
+commands are the earlier timing's: the new end passes are in the m7-pcplay9 update's table and the files' headers (raise a command's
+`--frames` to them). The earlier files are in git history (before `dadcab9e0`) and replay with `--cd-timing off` after `game_run.py`'s `--`;
+`docs/pc-port.md`, "The default since 2026-11-11".
 
 ```
 # 1-6: the front end, pause, soft reset, attract, second New Game (40,000 passes, about 90 s)
@@ -554,6 +669,68 @@ J
 # ($R/mayorB.pre = config/pc_play_mayor.press; tron.pre / flut.pre = config/pc_play_flutter2.press cut before pass 85400 / 88700)
 .venv/bin/python tools/pc/game_run.py --press-file config/pc_play_mayor.press --frames 79310 --timeout 2600 --log $R/vmayor.log -- \
     --no-audio --jev-log $R/vmayor.jev --jev-from 79200 --jev-step 50          # flutter2: --frames 90860
+# 30-32 (m7-pcplay8; R=build/pc/play/p8). Ground-probe maps: gdb breaks at `pc_hook_frame if frame_calls == N` and calls
+# func_8004920C (the ground probe) at each grid point over the collision grid's rectangle (g_scratch 0x40..0x47), at probe heights
+# such as -1153, -1537, -769 (a scratch gdb Python script, not committed); a breadth-first search over the map gives the waypoints.
+mkdir -p build/pc/play/p8 && R=build/pc/play/p8
+.venv/bin/python tools/pc/game_run.py --press-file config/pc_play_flutter2.press --frames 90860 --timeout 1900 --save-at pass:90850 0 \
+    --save-card p8sub.mcd --log $R/sgen.log -- --no-audio
+echo '[{"x":7680,"z":20480,"r":48},{"x":7680,"z":20480,"r":100000,"act":"CIRCLE","yaw":3072,"door":[2,2],"arrive":[17152,4992]},{"x":0,"z":0,"r":100000,"act":"WAIT","n":100},{"x":17152,"z":4300},{"x":17152,"z":3424,"r":48},{"x":17152,"z":3424,"r":100000,"act":"CIRCLE","yaw":0,"door":[0,1],"arrive":[-768,7040]},{"x":0,"z":0,"r":100000,"act":"WAIT","n":100}]' > $R/w1.json
+echo '[{"x":-1500,"z":6400,"r":64},{"x":-2720,"z":6400,"r":48},{"x":-2720,"z":6400,"r":100000,"act":"CIRCLE","yaw":1024,"door":[1,6]},{"x":-3300,"z":6400,"r":64},{"x":-3744,"z":6400,"r":48},{"x":-3744,"z":6400,"r":100000,"act":"CIRCLE","yaw":1024,"door":[1,7]},{"x":-4800,"z":6000,"r":64},{"x":-4352,"z":4700,"r":64},{"x":0,"z":0,"r":100000,"act":"WAIT","n":30}]' > $R/w3.json
+echo '[{"x":-4352,"z":4448,"r":48},{"x":-4352,"z":4448,"r":100000,"act":"CIRCLE","yaw":0,"door":[1,8]},{"x":-4352,"z":3800,"r":64},{"x":-4352,"z":3328,"r":64},{"x":-3424,"z":3328,"r":48},{"x":-3424,"z":3328,"r":100000,"act":"CIRCLE","yaw":3072,"door":[1,9]},{"x":-2400,"z":3328,"r":64},{"x":0,"z":0,"r":100000,"act":"WAIT","n":30}]' > $R/w4.json
+echo '[{"x":6336,"z":15200,"r":120},{"x":5440,"z":14850,"r":120},{"x":2368,"z":14850,"r":120},{"x":1500,"z":15040,"r":100},{"x":1500,"z":15040,"r":100000,"act":"THROUGH","to":[500,15104],"n":120,"door":[2,0],"arrive":[768,7936]},{"x":-2081,"z":7400,"r":200},{"x":-2081,"z":5900,"r":200},{"x":-4500,"z":1500,"r":300},{"x":-4032,"z":0,"r":150},{"x":-1856,"z":-400,"r":150},{"x":-1856,"z":-2880,"r":150},{"x":2368,"z":-2880,"r":150},{"x":3264,"z":-3600,"r":150},{"x":3328,"z":-4700,"r":400},{"x":3328,"z":-12000,"r":300},{"x":-576,"z":-12096,"r":150},{"x":-1600,"z":-12900,"r":150},{"x":-1728,"z":-20032,"r":150},{"x":-2240,"z":-20700,"r":150},{"x":-2816,"z":-21300,"r":150},{"x":-2816,"z":-21460,"r":100},{"x":-2816,"z":-21460,"r":100000,"act":"CIRCLE","yaw":0,"door":[0,1],"arrive":[-6912,8576]},{"x":0,"z":0,"r":100000,"act":"WAIT","n":200}]' > $R/w8.json
+echo '[{"x":-6848,"z":1984,"r":150},{"x":-7104,"z":1088,"r":150},{"x":-7360,"z":-704,"r":150},{"x":-5056,"z":-704,"r":150},{"x":-4288,"z":-448,"r":150},{"x":-4032,"z":192,"r":150},{"x":-3520,"z":448,"r":150},{"x":-2752,"z":832,"r":150},{"x":-2368,"z":1216,"r":150},{"x":1600,"z":1344,"r":150},{"x":2368,"z":1600,"r":150},{"x":2624,"z":2240,"r":150},{"x":2752,"z":5000,"r":150},{"x":3072,"z":5168,"r":48},{"x":3072,"z":5168,"r":100000,"act":"CIRCLE","yaw":2048,"door":[0,1],"arrive":[-3179,2816]},{"x":0,"z":0,"r":100000,"act":"WAIT","n":300}]' > $R/w9.json
+.venv/bin/python tools/pc/doorroute.py walk $R/w1.json $R/w1 --preamble config/pc_play_flutter2.press --from-pass 90850 --end-pass 95000 --timeout 1400
+.venv/bin/python tools/pc/doorroute.py walk $R/w3.json $R/w3 --preamble $R/w1/script.txt --from-pass 93574 --end-pass 96000 --timeout 1400
+.venv/bin/python tools/pc/doorroute.py walk $R/w4.json $R/w4 --preamble $R/w3/script.txt --from-pass 94432 --end-pass 97500 --timeout 1400
+.venv/bin/python tools/pc/doorroute.py walk $R/w8.json $R/w8 --preamble config/pc_play_flutter2.press --from-pass 90850 --end-pass 100000 --timeout 1400
+.venv/bin/python tools/pc/doorroute.py walk $R/w9.json $R/w9 --preamble $R/w8/script.txt --from-pass 94558 --end-pass 103000 --timeout 1400
+# press files = three comment lines + the walk's script.txt (sub9west: w3; stage12door: w9); sub9death = w4's script.txt, then
+# cd:307+400 START, +700 DOWN, +800 CROSS, +1100, +1300, +1500 CROSS. The cards and the Redux checks:
+.venv/bin/python tools/pc/game_run.py --press-file config/pc_play_sub9west.press --frames 94440 --timeout 800 --save-at pass:94430 0 \
+    --save-card p8west.mcd --log $R/genw.log -- --no-audio
+.venv/bin/python tools/pc/game_run.py --press-file config/pc_play_stage12door.press --frames 97945 --timeout 800 --save-at pass:97935 0 \
+    --save-card p8st12.mcd --log $R/gen12.log -- --no-audio
+# westc.press: the six Continue presses (as in 17); st12c.press: the six, then cd:11+300 CIRCLE, +500, +650, +800 CROSS, +950 CIRCLE
+.venv/bin/python tools/pc/game_run.py --card1 build/pc/cards/p8west.mcd --card1-scratch --press-file $R/westc.press --frames 13000 \
+    --timeout 800 --log $R/cwb.log --trace-state -- --no-audio --jev-log $R/cwb.jev --jev-from 5000 --jev-step 50 --jev-foe
+.venv/bin/python tools/pc/game_run.py --card1 build/pc/cards/p8st12.mcd --card1-scratch --press-file $R/st12c.press --frames 6400 \
+    --timeout 500 --log $R/c12b.log -- --no-audio --jev-log $R/c12b.jev --jev-from 5000 --jev-step 25
+# Redux: row 17's scratch driver (the card into slot 1), jev_run.run_probe("replay", ..., from_pass=5000, end_pass=8000 / 6400,
+# watch as in 26) with westc.press / st12c.press -> $R/rxw/, $R/rx12/
+# row 31 on both sides (pcplay8 review fix): dead2.press = westc.press, w4's presses from pass 96600 to 97200 as cd:12+(P-96600+800),
+# then cd:16+400 START, +700 DOWN, +800 CROSS, +1100, +1300, +1500 CROSS; the PC with --frames 10500 --jev-from 5000 --jev-step 25,
+# Redux with the scratch driver, end_pass=10500, from_pass=5000, step=25 -> build/pc/play/p9/d2.jev, build/pc/play/p9/rxd/
+.venv/bin/python tools/pc/game_run.py --card1 build/pc/cards/p8west.mcd --card1-scratch --press-file config/pc_play_sub9death.press \
+    --frames 100000 --timeout 1100 --log $R/v-death.log --trace-state -- --no-audio --jev-log $R/v-death.jev --jev-from 96600 --jev-step 50
+# m7-pcplay9 (R=build/pc/play/p9): the re-walks are the earlier tasks' commands from the new passes (the files' headers); row 33:
+.venv/bin/python tools/pc/doorroute.py walk $R/rt1.json $R/rt1 --preamble config/pc_play_flutter2.press --from-pass 93220 --end-pass 106000 \
+    --timeout 1500    # rt1.json = p6/gate1.json's legs, then p6/hall1.json's with area 1 door 3 (1024, 9480), door [1, 3]
+.venv/bin/python tools/pc/game_run.py --press-file config/pc_play_attack.press --frames 95310 --save-at pass:95298 0 \
+    --save-card p9att.mcd --timeout 1500 --log $R/att0s.log -- --no-audio
+.venv/bin/python tools/pc/game_run.py --card1 build/pc/cards/p9att.mcd --card1-scratch --press-file config/pc_play_attack_card.press \
+    --frames 17000 --timeout 900 --log $R/rx/pcatt.log -- --no-audio --jev-log $R/rx/pcatt.jev --jev-from 4900 --jev-step 25
+# Redux: the scratch driver (the card into slot 1), MML_SMOKE_LIVE_ANY_WINDOW=1, from_pass=4900, end_pass=17000, step=25 -> $R/rx/rxatt/.
+# The New Game crossings: jev_play.py replay --backend pc --step 50 --end-pass E FILE (--out $R/rx/pc-NAME), then on Redux with
+# MML_SMOKE_LIVE_ANY_WINDOW=1 (a stage load changes the window word) jev_play.py replay --compare $R/rx/pc-NAME/probe.log FILE
+# P19: config/pc_play_attack.press cut at 99390, then cd:363+400 START, +700 DOWN, +800 CROSS, +1100, +1300, +1500 CROSS with
+# --card1 p9att.mcd: with --no-audio stage 5 area 1 again at 101780 (hp 80); without it main state 9 stays at step 4
+# m7-pcplay10 (R=build/pc/play/p10): the release manifest's passes from dense state logs of the 7 changed routes (pc_game --press-file
+# config/pc_play_NAME.press --no-audio --no-card1 --no-card2 --trace-state --jev-log $R/dense/NAME.jev --jev-from 1 --jev-step 1, default
+# --cd-timing), then make release-check (default cpu now): PASS 83/83.
+# P19 (headless, then --window with SDL_VIDEODRIVER=dummy; --jev-record lets --press-file drive a window run):
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=nosuchdriver build/pc/pc_game --chd disks/us/MEGAMAN_LEGENDS.chd --window --frames 7000 \
+    --no-card1 --no-card2 --press-file config/pc_play_death.press --trace-state --jev-record --jev-log $R/win-fail.jev
+# (SDL_AUDIODRIVER=dummy for a device that opens; headless: drop --window, --jev-record, with and without --no-audio)
+# Redux crossings: the card at the mayor route's end, Continue, then the route's later presses moved by pass (P - 81660 + 5104; one
+# 3-pass hold raised to 4 for the Redux pad); sub9death's six Continue presses at cd:76 (cd:305 - 241 + 12)
+.venv/bin/python tools/pc/game_run.py --press-file config/pc_play_flutter2.press --frames 81670 --save-at pass:81660 0 \
+    --save-card p10fl.mcd --timeout 900 --log $R/rx/genfl.log -- --no-audio
+.venv/bin/python tools/pc/game_run.py --card1 build/pc/cards/p10fl.mcd --card1-scratch --press-file $R/rx/c-NAME.press --frames E \
+    --timeout 1500 --log $R/rx/pc-c-NAME.log --trace-state -- --no-audio --jev-log $R/rx/pc-c-NAME.jev --jev-from 5000 --jev-step 25
+# Redux: row 17's scratch driver (the card into slot 1), MML_SMOKE_LIVE_ANY_WINDOW=1, run_probe("replay", ..., from_pass=5000,
+# end_pass=E, step=25) -> $R/rx/rxc-NAME/; E = 17500 flutter2, 25000 sub9death, 24500 stage12door. New Game: mayor.press on both
+# (PC --jev-step 50 to 81700; Redux run_probe end_pass=81700, step=50 -> $R/rx/rxmayor/); the death script the same way (step 25).
 # 15: the stage sweep, 8 at a time (cards in build/pc/cards/up61sN.mcd; each worker's output in build/pc/play/sweep/ssN.out),
 # one line a stage in sweep/all.txt
 export SSWEEP_OUT=build/pc/play/sweep
@@ -594,7 +771,12 @@ presses. Their headers say how they were made. So do m7-pcplay3's `config/pc_pla
 (2,479), `config/pc_play_stage12.press` (2,145) and `config/pc_play_stage4.press` (2,495), each the earlier press files' presses followed by one walk's;
 likewise m7-pcplay4's `config/pc_play_city_northgate.press` (2,672), m7-pcplay5's `config/pc_play_subgate.press` (3,032) and m7-pcplay6's
 `config/pc_play_husband.press` (3,507), `config/pc_play_uptown.press` (5,379) and `config/pc_play_cityhall.press` (5,657); m7-pcplay7's `config/pc_play_mayor.press`
-(5,715) and `config/pc_play_flutter2.press` (6,421), whose own presses are partly hand-placed (their headers say which).
+(5,715) and `config/pc_play_flutter2.press` (6,421), whose own presses are partly hand-placed (their headers say which); m7-pcplay8's `config/pc_play_sub9west.press` (6,652), `config/pc_play_sub9death.press` (7,170: six Continue presses after the
+GAME OVER, for a run with `--card1 p8west.mcd`) and `config/pc_play_stage12door.press` (7,002). m7-pcplay9 re-recorded all of these under the
+`--cd-timing cpu` default (now: area2 420, death 76, kattelox 1,852, citygate 2,498, stage12 2,076, stage4 2,472, city_northgate 2,652,
+subgate 3,010, husband 3,529, uptown 5,461, cityhall 5,993, mayor 6,051, flutter2 6,755, sub9west 6,986, sub9death 7,277 for a run
+with `--card1` = sub9west saved at pass 96794, stage12door 7,336) and added `config/pc_play_attack.press` (7,132) and
+`config/pc_play_attack_card.press` (395, for a run with `--card1` = attack saved at pass 95298).
 
 ## Segments
 

@@ -321,7 +321,7 @@ def main(argv=None):
     ap.add_argument('--program', type=Path, default=ROOT / 'build/pc/pc_game')
     ap.add_argument('--jobs', type=int, default=8, help='parallel replays, 1..8')
     ap.add_argument('--timeout', type=float, default=1800, help='wall seconds per replay')
-    ap.add_argument('--cd-timing', choices=('off', 'cpu'), default='off', help='mode for entries without cd_timing (default off)')
+    ap.add_argument('--cd-timing', choices=('off', 'cpu'), default='cpu', help='mode for entries without cd_timing (default cpu, the game default)')
     ap.add_argument('--no-build', action='store_true')
     ap.add_argument('--farm', action='store_true', help='one isolated farm job, including the minimal game build')
     disc = ap.add_mutually_exclusive_group()
