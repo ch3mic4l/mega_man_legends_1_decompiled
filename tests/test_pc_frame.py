@@ -2133,6 +2133,34 @@ def test_a_malformed_card_is_a_setup_error(card_root, edit, why):
         rf.load_cards(p, rf.load_moments(p))
 
 
+def test_a_run_press_file_follows_the_card_presses(card_root):
+    """m7-cardframe2: a card's run_press_file (a committed press script) is appended to its `press:` list, past the 32-entry bound."""
+    route = "".join(f"cd:11+{400 + 6 * i} UP\n" for i in range(40)) + "cd:11+1770 L1+CROSS,4  # the last press\n"
+    (card_root.root / "config" / "walk.press").write_text("# a walk\n" + route)
+    p = card_root.root / "walk.yaml"
+    p.write_text(CARDS_YAML.replace("press: *continue}\n", "press: *continue, run_press_file: config/walk.press}\n"))
+    fly = rf.load_cards(p, rf.load_moments(p))["fly-card"]
+    assert fly["run_press_file"] == "config/walk.press" and len(fly["press"]) == 2 + 41
+    assert [x["button"] for x in fly["press"][:3]] == ["START", "DOWN", "UP"]
+    assert fly["press"][-1] == {"spec": "cd:11+1770", "button": "L1+CROSS", "hold": 4}
+    assert rf.load_cards(card_root.root / "moments.yaml")["fly-card"]["run_press_file"] is None
+
+
+@pytest.mark.parametrize("script, why", [
+    (None, "the press file config/walk.press does not exist"),
+    ("cd:11+400 UP,2\n", "run_press_file config/walk.press: line 1: the hold must be"),
+    ("cd:11+400 JUMP\n", "run_press_file config/walk.press: line 1: not a pad button"),
+    ("cd:11+400 UP\n" * 2001, "more than 2000 presses"),
+])
+def test_a_bad_run_press_file_is_a_setup_error(card_root, script, why):
+    if script is not None:
+        (card_root.root / "config" / "walk.press").write_text(script)
+    p = card_root.root / "moments.yaml"
+    p.write_text(CARDS_YAML.replace("press: *continue}\n", "press: *continue, run_press_file: config/walk.press}\n"))
+    with pytest.raises(rf.SetupError, match=why):
+        rf.load_cards(p, rf.load_moments(p))
+
+
 def test_a_card_is_made_once_then_reused_from_the_cache(card_root):
     path, sha, made = frame_card.ensure("boss-card", card_root.cards["boss-card"], card_root.program, root=card_root.root)
     assert made and path == card_root.root / "build/pc/frame/cards/boss-card.mcd" and len(card_root.calls) == 1
