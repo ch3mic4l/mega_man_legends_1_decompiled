@@ -748,11 +748,12 @@ activates area-1/2 transfer handlers (`st14/text.c`, `func_801003F4`, table
 0x80114FB8, handlers `func_801004B4`/`func_801004E4`); chapter 5 permits these chest
 pickups but does not activate those handlers. Connected chapter-6 attempts crossed
 area 1 to 2, then died or stalled among walls/pits before collecting all keys.
-Ten boat aiming/fire policies failed to complete both encounters; one retained
+Eleven boat aiming/fire policies failed to complete both encounters; one retained
 366/2048 boat HP at its first-wave clear but died at pass 28784 in the later
 encounter. That policy's separately adaptive Redux run also lost; it used different
-inputs and is not a same-press comparison. Eight additional boss policies from the
-existing boss-entry card all died; the best left boss HP 2000/2048. These unsuccessful
+inputs and is not a same-press comparison. Thirty boss policies (eight stationary/turn/strafe, four orbit, eighteen kite) from
+the existing boss-entry card all died; the best (`boss-orbitjump`) left boss HP
+1928/2048. These unsuccessful
 scripts/logs remain ignored (`allkeys*`, `boat*`, `boss-*`); no completion, boss kill,
 unlock or return is claimed, and no failed route is registered as a milestone.
 

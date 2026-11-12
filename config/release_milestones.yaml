@@ -1823,7 +1823,7 @@ milestones:
       stage: 0
       win: 19
       hp: 80
-    evidence: Fresh New Game save before survey edits; no key or completion flags forged.
+    evidence: Fresh New Game state at 7999 before card edits; edits forge chapter 5 and 0x1e/0x1f (boat completion), no key, key-count or inventory flags.
 - id: seg_lake_pickup1
   cd_timing: cpu
   milestone: seg_lake_pickup1
@@ -1883,7 +1883,7 @@ milestones:
       stage: 0
       win: 19
       hp: 80
-    evidence: Fresh New Game save before survey edits; no key or completion flags forged.
+    evidence: Fresh New Game state at 7999 before card edits; edits forge chapter 5 and 0x1e/0x1f (boat completion), no key, key-count or inventory flags.
 - id: seg_lake_pickup2
   cd_timing: cpu
   milestone: seg_lake_pickup2
@@ -1943,7 +1943,7 @@ milestones:
       stage: 0
       win: 19
       hp: 80
-    evidence: Fresh New Game save before survey edits; no key or completion flags forged.
+    evidence: Fresh New Game state at 7999 before card edits; edits forge chapter 5 and 0x1e/0x1f (boat completion), no key, key-count or inventory flags.
 - id: seg_lake_pickup3
   cd_timing: cpu
   milestone: seg_lake_pickup3
