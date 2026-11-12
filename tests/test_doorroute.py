@@ -451,3 +451,11 @@ def test_walker_kite_ambush_waits_fires_in_reach_and_walks_home():
     assert w(st(5, z=400, yaw=0, foe=500, fx=0, fz=-3000)) == "A UP 6"      # pushed 400 off, none in reach: back home (-z)
     n = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "KITE", "ambush": True}])
     assert n(st(1, z=900, yaw=0, foe=500, fx=0, fz=-3000)) == "A - 4"       # no "home": wait where it stands
+
+
+def test_walker_kite_ambush_rapid_fires_every_step():
+    # m7-pcplay13: R2 turns the player to the robot; "rapid" presses SQUARE on every step, out of reach it still waits
+    w = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "KITE", "ambush": True, "rapid": True, "fire": 2000, "home": [0, 0], "n": 100}])
+    assert w(st(1, yaw=0, foe=500, fx=0, fz=-3000)) == "A - 4"
+    assert [w(st(k, yaw=0, foe=500, fx=0, fz=-1500)) for k in (2, 3, 4)] == ["A R2+SQUARE 4"] * 3
+    assert w(st(5, z=400, yaw=0, foe=500, fx=0, fz=-3000)) == "A UP 6"

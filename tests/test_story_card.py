@@ -157,12 +157,63 @@ def test_equipment_preset_models_the_game():
     assert list(image_of(again)[0x20C:0x210]) == [f - 0x4FF for f in parts] + [0]
 
 
+def test_equipment_uptown_has_no_special_weapon():
+    base = bytearray(card())
+    im = bytearray(image_of(base))
+    im[0x1CC:0x1D0] = (80).to_bytes(2, "little") * 2
+    base[8192:8192 + sc.sums.IMAGE] = sc.sums.seal(im)
+    before = image_of(base)
+    c = sc.forge(bytes(base), equipment="uptown", table=synthetic_table())   # no slot tables: no special weapon to fill
+    im = image_of(c)
+    parts = sc.EQUIPMENT["uptown"]["parts"]
+    assert list(im[0x208:0x20C]) == [f - 0x4FF for f in parts] + [0]
+    for f in (*parts, 0x526, 0x523, 0x53A, 0x53B, 0x53C):
+        assert sc.flag_value(im, f), hex(f)
+    assert int.from_bytes(im[0x1CC:0x1CE], "little") == 96 and im[0x1D6] == 3
+    assert not any(sc.flag_value(im, 0x4C0 + s) for s in range(2, 14))
+    assert im[0x22C + 16:0x22C + 8 * 14] == before[0x22C + 16:0x22C + 8 * 14]  # special slot rows 2..13 untouched
+    assert (im[0x1D8], im[0x1DA], im[0x1DE], im[0x1DF]) == (before[0x1D8], before[0x1DA], before[0x1DE], before[0x1DF])
+    assert sc.sums.check_card(c)[0][1] == []
+
+
 def test_equipment_two_slots_and_cap():
     im = bytearray(image_of(card()))
     sc.set_flag(im, 0x510)
     im[0x208:0x20B] = bytes((0x10, 0x18, 0x18))      # rows 15 and 23 (levels 7+7 -> 7, 1+2): two slots, the third ignored
     sc.rebuild_levels(im, synthetic_table())
     assert list(im[0x234:0x238]) == [7, 3, 2, 4]
+
+
+def test_lake_equipment_enables_owned_jump_booster_without_story_progress():
+    source = sc.forge(card(), player=((0x16B, 0xA0),))
+    c = sc.forge(source, equipment="lake", table=synthetic_table(), energy=lambda slot, level: 1234)
+    im = image_of(c)
+    assert sc.flag_value(im, 0x521)
+    assert im[sc.PLAYER_BYTES[0x16B]] == 0xA1
+    assert not any(sc.flag_value(im, f) for f in (0x1B, 0x1C, 0x1D, 0x27, 0x41, 0x50, 0x531, 0x532, 0x533))
+    assert list(im[sc.EQUIPPED:sc.EQUIPPED + 3]) == [3, 6, 21]
+    assert sc.sums.check_card(c)[0][1] == []
+
+
+def test_lake_boat_equipment_uses_owned_parts_without_encounter_flags():
+    c = sc.forge(card(), equipment="lake_boat", table=synthetic_table(), energy=lambda slot, level: 1234)
+    im = image_of(c)
+    assert list(im[sc.EQUIPPED:sc.EQUIPPED + 3]) == [6, 19, 21]
+    for f in (0x505, 0x512, 0x514, 0x585, 0x592, 0x594):
+        assert sc.flag_value(im, f)
+    assert not any(sc.flag_value(im, f) for f in (0x502, 0x510, 0x1B, 0x1C, 0x1D, 0x604))
+    assert list(im[sc.BUSTER_LEVELS:sc.BUSTER_LEVELS + 4]) == [7, 4, 3, 6]
+    assert sc.sums.check_card(c)[0][1] == []
+
+
+def test_lake_boat_jump_adds_only_owned_enabled_springs_to_boat_recipe():
+    source = sc.forge(card(), chapter=4, sets=(0x1E,), player=((0x16B, 0xA0),))
+    kw = dict(table=synthetic_table(), energy=lambda slot, level: 1234)
+    boat = sc.forge(source, equipment="lake_boat", **kw)
+    expected = sc.forge(boat, equipment="jump-springs")
+    actual = sc.forge(source, equipment="lake_boat_jump", **kw)
+    assert actual == expected
+    assert sc.forge(actual, equipment="lake_boat_jump", **kw) == actual
 
 
 @pytest.mark.parametrize("kw", [{"equipment": "nope", "table": bytes(256)}, {"equipment": "maingate"},

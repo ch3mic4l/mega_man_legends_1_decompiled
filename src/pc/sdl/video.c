@@ -9,8 +9,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
+#if defined(__unix__) || defined(__APPLE__)
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
 
 #define FRAME_NS (1000000000ull / 60u)
+#define MIN_PRESENT_NS 15000000ull
+#define MAX_LAG_NS (8 * FRAME_NS)
 #define WINDOW_W 320
 #define WINDOW_H 240
 
@@ -22,9 +29,12 @@ struct PcVideo {
     u8 *last;               /* the picture of the last present */
     u32 last_w, last_h;
     int pace, quit, pad;
-    Uint64 next_ns;            /* when the next present may start, SDL_GetTicksNS time */
-    Uint64 late_ns;            /* pc_video_set_late: added to the next present's interval, once */
+    Uint64 next_ns, last_ns, start_ns;   /* absolute deadline, last completion and last start */
+    u32 reanchors;
+    Uint64 late_ns;            /* pc_video_set_late: delays one present, then re-anchors (counted), without paying back the delay */
     u32 presented;
+    int measure;
+    PcVideoTiming timing;
 };
 
 static void set_err(char *err, size_t n, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
@@ -39,8 +49,34 @@ static void set_err(char *err, size_t n, const char *fmt, ...) {
     }
 }
 
+/* Xlib can exit inside GLX setup, before SDL can return a failure. Probe before
+ * the parent starts SDL (and its threads), so that exit cannot kill the player. */
+static int probe_video(void) {
+#if defined(__unix__) || defined(__APPLE__)
+    /* Card state is still clean here; inherited atexit handlers must have no work. */
+    fflush(NULL);
+    pid_t child = fork();
+    int status;
+    if (child == 0) {
+        SDL_Window *window = NULL;
+        SDL_Renderer *renderer = NULL;
+        int ok = SDL_Init(SDL_INIT_VIDEO) && SDL_CreateWindowAndRenderer(
+            "Video probe", WINDOW_W, WINDOW_H, SDL_WINDOW_HIDDEN, &window, &renderer);
+        _exit(ok ? 0 : 1);
+    }
+    if (child < 0) return 0;
+    while (waitpid(child, &status, 0) < 0) {
+        if (errno != EINTR) return 0;
+    }
+    return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+#else
+    return 1; /* Windows has no GLX fatal-exit path. */
+#endif
+}
+
 PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size) {
     PcVideo *v;
+    int probe_failed;
 
     if (scale < 1 || scale > 8) {
         set_err(err, err_size, "the window scale %d is not in 1..8", scale);
@@ -52,14 +88,35 @@ PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size) {
         return NULL;
     }
     v->pace = pace;
+    probe_failed = !probe_video();
+    if (probe_failed) SDL_SetHintWithPriority(SDL_HINT_VIDEO_FORCE_EGL, "1", SDL_HINT_OVERRIDE);
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
         set_err(err, err_size, "SDL_Init: %s", SDL_GetError());
         free(v);
         return NULL;
     }
-    if (!SDL_CreateWindowAndRenderer("Mega Man Legends (PC port)", WINDOW_W * scale, WINDOW_H * scale, SDL_WINDOW_RESIZABLE, &v->window,
-                                     &v->renderer)) {
+    /* Reinitialise video after a failed backend: X11 may otherwise retain its GLX selection. */
+    for (int attempt = 0; attempt < 3; attempt++) {
+        if (attempt) {
+            SDL_DestroyRenderer(v->renderer);
+            SDL_DestroyWindow(v->window);
+            v->renderer = NULL;
+            v->window = NULL;
+            SDL_QuitSubSystem(SDL_INIT_VIDEO);
+            SDL_SetHintWithPriority(SDL_HINT_VIDEO_FORCE_EGL, "1", SDL_HINT_OVERRIDE);
+            if (attempt == 2) SDL_SetHintWithPriority(SDL_HINT_RENDER_DRIVER, "software", SDL_HINT_OVERRIDE);
+            if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) continue;
+        }
+        if (SDL_CreateWindowAndRenderer("Mega Man Legends (PC port)", WINDOW_W * scale, WINDOW_H * scale,
+                                       SDL_WINDOW_RESIZABLE, &v->window, &v->renderer)) {
+            fprintf(stderr, "pc_game: video=%s renderer=%s startup=%s\n", SDL_GetCurrentVideoDriver(),
+                    SDL_GetRendererName(v->renderer), attempt == 0 && !probe_failed ? "default" : attempt < 2 ? "EGL" : "software/EGL");
+            break;
+        }
+    }
+    if (!v->renderer) {
         set_err(err, err_size, "cannot create the window: %s", SDL_GetError());
+        SDL_DestroyWindow(v->window);
         SDL_Quit();
         free(v);
         return NULL;
@@ -114,6 +171,7 @@ int pc_video_pump(PcVideo *v) {
 
 int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t err_size) {
     size_t bytes = (size_t)w * h * 3;
+    Uint64 begin = v->measure ? SDL_GetTicksNS() : 0, waited = 0;
 
     if (w < 1 || h < 1) {
         set_err(err, err_size, "an empty picture");
@@ -146,29 +204,55 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
         v->last_h = h;
     }
     if (!SDL_UpdateTexture(v->texture, NULL, rgb, (int)(w * 3)) || !SDL_RenderClear(v->renderer) ||
-        !SDL_RenderTexture(v->renderer, v->texture, NULL, NULL) || !SDL_RenderPresent(v->renderer)) {
+        !SDL_RenderTexture(v->renderer, v->texture, NULL, NULL)) {
         set_err(err, err_size, "drawing the picture: %s", SDL_GetError());
         return -1;
     }
-    v->presented++;
     if (v->pace) {
         Uint64 now = SDL_GetTicksNS();
+        Uint64 due = v->next_ns;
 
-        if (v->next_ns > now) {
-            SDL_DelayNS(v->next_ns - now);
-            v->next_ns += FRAME_NS;
-        } else {
-            /* running late: do not try to catch up with a burst, start the next interval from now */
-            v->next_ns = now + FRAME_NS;
+        if (v->start_ns && due < v->start_ns + MIN_PRESENT_NS) due = v->start_ns + MIN_PRESENT_NS;
+        if (due > now) {
+            SDL_DelayNS(due - now);
         }
         if (v->late_ns != 0) {
-            /* the measured-run hook: this vblank lasts late_ns longer, the next interval starts after it */
+            /* The measured-run hook re-anchors once; its synthetic delay is never paid back. */
             SDL_DelayNS(v->late_ns);
-            v->next_ns += v->late_ns;
-            v->late_ns = 0;
         }
+        if (v->measure) waited = SDL_GetTicksNS() - now;
+    }
+    v->start_ns = SDL_GetTicksNS();
+    if (!SDL_RenderPresent(v->renderer)) {
+        set_err(err, err_size, "presenting the picture: %s", SDL_GetError());
+        return -1;
+    }
+    v->presented++;
+    v->last_ns = SDL_GetTicksNS();
+    if (v->presented == 1 || v->late_ns || v->last_ns > v->next_ns + MAX_LAG_NS) {
+        if (v->presented > 1) v->reanchors++;
+        v->next_ns = v->last_ns + FRAME_NS;
+    } else {
+        v->next_ns += FRAME_NS;
+    }
+    v->late_ns = 0;
+    if (v->measure) {
+        v->timing.present_ns = v->last_ns;
+        v->timing.draw_ns = v->timing.present_ns - begin - waited;
+        v->timing.wait_ns = waited;
+        v->timing.reanchors = v->reanchors;
     }
     return 0;
+}
+
+void pc_video_measure(PcVideo *v) {
+    v->measure = 1;
+    fprintf(stderr, "pc_game: perf video=%s renderer=%s vsync=0 target=60Hz\n",
+            SDL_GetCurrentVideoDriver(), SDL_GetRendererName(v->renderer));
+}
+
+PcVideoTiming pc_video_timing(const PcVideo *v) {
+    return v->timing;
 }
 
 void pc_video_set_late(PcVideo *v, uint64_t ns) {

@@ -2,7 +2,7 @@
  *
  *     pc_game [--play [--headless]] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]
  *             [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
- *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]
+ *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]
  *             [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]]
  *             [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]
@@ -13,6 +13,8 @@
  *
  * No arguments, or --play with other options, loads user settings and opens a window (docs/playing.md). --play --headless keeps
  * the player's disc and card paths for bounded checks. Existing flag-only invocations keep their developer defaults and do not read config.
+ * --perf-log FILE (under build/; docs/playing.md, "Performance") records one CSV row per vblank, up to 216,000 rows (~one hour).
+ * Headless logging installs the software GPU and is unpaced. Reaching the limit closes the log and play continues.
  *
  * What the PS1's boot does before the game's own code, done here by C: the disc image (--cue or --chd; developer default disks/us/MML.cue, else disks/us/MEGAMAN_LEGENDS.chd)
  * is opened read-only through the CD layer, ROCK_NEO.EXE is found through ISO 9660 and read through the libcd HLE (src/pc/cd/cd_exe.c,
@@ -148,6 +150,7 @@
 #include "cpu_time.h"
 #include "cd_exe.h"
 #include "frontend.h"
+#include "framedump.h"
 #include "fntwins.h"
 #include "hooks.h"
 #include "jev_link.h"
@@ -215,7 +218,7 @@ static int usage(const char *why) {
     fprintf(stderr, "pc_game: setup error: %s\n", why);
     fprintf(stderr, "usage: pc_game [--play [--headless]] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
                     "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
-                    "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]\n"
+                    "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
                     "                           [--jev-foe] [--jev-foe-sel SEL[,SEL...]] [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
@@ -678,6 +681,9 @@ int main(int argc, char **argv) {
             }
         } else if (strcmp(argv[i], "--window") == 0) {
             fe_opts.window = 1;
+        } else if (strcmp(argv[i], "--perf-log") == 0 && i + 1 < argc) {
+            if (fe_opts.perf_file != NULL) return usage("--perf-log given twice");
+            fe_opts.perf_file = argv[++i];
         } else if (strcmp(argv[i], "--scale") == 0 && i + 1 < argc) {
             if (pc_frontend_set_scale(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
                 return usage(err);
@@ -1111,6 +1117,15 @@ int main(int argc, char **argv) {
         return setup_error("--card2", err);
     }
     memcpy(avoid, ram_names, (size_t)nram_names * sizeof(avoid[0]));
+    if (fe_opts.perf_file != NULL && have_jev) {
+        PcFrameTarget t[2];
+        const char *files[2] = {fe_opts.perf_file, jev.log};
+        int which;
+
+        if (pc_frametargets_check(t, 2, PC_REPO_ROOT, files, NULL, 0, &which, err, sizeof(err)) != 0) {
+            return setup_error("--perf-log/--jev-log", err);
+        }
+    }
     navoid = check_outputs(&fe_opts, ram_names, nram_names, nwav, avoid, err, sizeof(err));
     if (navoid < 0) {
         return 2;
@@ -1185,6 +1200,7 @@ int main(int argc, char **argv) {
             atexit(close_audio);
         }
     }
+    pc_frontend_audio(frontend, audio);
     pc_kernel_init();
     pc_clock_reset();
     if (audio != NULL) {

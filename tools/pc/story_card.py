@@ -20,9 +20,10 @@ the buster's four levels rebuilt as func_80061320 does from the parts table read
 user's own ROCK_NEO.EXE (never stored here), the life-gauge item (shop item 0x23: +16 to the
 maximum, func_800572C8) and the damage-cut setting (flags 0x53A..0x53C, START-screen choice 4,
 func_8005F608) and a special weapon (flag 0x4C0 + slot, its levels and full energy from the slot
-tables D_80089EAC in the same executable, chosen, armed and allowed). The result is a forged card: it does not show that a live route has the loadout.
-The jump-springs preset only owns flag 0x521 and enables bit 0 of Player_work +0x16B
-(saved at image +0x1D5); it preserves the other settings and needs no executable table.
+tables D_80089EAC in the same executable, chosen, armed and allowed). The lake preset also
+owns and enables Jump Booster (flag 0x521, Player_work +0x16B bit 0); the jump-springs preset owns
+and enables only that (saved at image +0x1D5), preserving the other settings, and needs no executable
+table. The result is a forged card: it does not show that a live route has the loadout.
 """
 import argparse
 import sys
@@ -49,13 +50,26 @@ EQUIPMENT = {
     # m7-segroute10: Roll development (SUPPORT, STFF_FD.MSG entry 0x33) grants
     # 0x521 through Moji_cmd_9A_sce_flag_set; func_8005F608 enables the setting.
     # func_8003DA34 / func_8003DC5C use bit 0 for the stronger jump.
-    "jump-springs": {"parts": (), "jump_springs": True},
+    "jump-springs": {"parts": (), "jump_booster": True},
     # m7-segroute6: a late loadout for the Main Gate fight (st1a arena 15): attack parts 0x502 and 0x505 plus 0x514 in the
     # third slot, the life-gauge item, the damage cut on with all three of its flags, and special weapon slot 13 (shl_0d) at
     # levels 3/3/3/0, armed.
     "maingate": {"parts": (0x502, 0x505, 0x514), "third_slot": True, "life_item": True, "damage_cut": (0x53A, 0x53B, 0x53C),
                  "special": (13, (3, 3, 3, 0))},
+    # m7-pcplay15: the uptown attack's boss (st05 area 1, life 4096) from the attack card: maingate's three parts, the life-gauge
+    # item and the damage cut, with no special weapon (none is armed on the New Game route). The New Game loadout reaches the
+    # boss with 24 of 80 and dies there (docs/pc-playthrough.md, P18).
+    "uptown": {"parts": (0x502, 0x505, 0x514), "third_slot": True, "life_item": True, "damage_cut": (0x53A, 0x53B, 0x53C)},
 }
+# m7-segroute11: the same forged loadout plus owned and enabled Jump Booster.
+# START-screen equipment choice 3 (func_8005F608) toggles Player_work +0x16B bit 0;
+# func_8003DA34 uses that bit to select the higher jump. No story flags are added.
+EQUIPMENT["lake"] = {**EQUIPMENT["maingate"], "jump_booster": True}
+# m7-segroute11: trade part 0x502 for 0x512 to sustain fire in both Lake boat
+# encounters. Levels still come from the user's executable, not a forged table.
+EQUIPMENT["lake_boat"] = {**EQUIPMENT["maingate"], "parts": (0x505, 0x512, 0x514)}
+# m7-segroute16: both boat encounters, then the sub-gate's raised platforms.
+EQUIPMENT["lake_boat_jump"] = {**EQUIPMENT["lake_boat"], "jump_booster": True}
 PLAYER_BYTES = {0x16A: 0x1D4, 0x16B: 0x1D5, 0x16C: 0x1D6,
                 0x170: 0x1D8, 0x171: 0x1D9, 0x172: 0x1DA, 0x173: 0x1DB,
                 0x44C: 0x1DC, 0x44E: 0x1DE, 0x44F: 0x1DF}
@@ -141,8 +155,8 @@ def rebuild_levels(image, table):
 def equip(image, preset, table, energy=None):
     """Apply one EQUIPMENT preset to a save image in place (`energy(slot, level)`: slot_energy on the user's executable)."""
     parts = preset["parts"]
-    if len(parts) > (3 if preset.get("third_slot") else 2) or any(not 0x500 <= f < 0x520 for f in parts):
-        raise ValueError("a preset equips at most two parts (three with the third slot), flags 0x500..0x51F")
+    if not 0 <= len(parts) <= (3 if preset.get("third_slot") else 2) or any(not 0x500 <= f < 0x520 for f in parts):
+        raise ValueError("a preset equips zero to two parts (three with the third slot), flags 0x500..0x51F")
     if preset.get("third_slot"):
         set_flag(image, THIRD_SLOT)
     for f in parts:
@@ -151,7 +165,7 @@ def equip(image, preset, table, energy=None):
     if parts:
         image[EQUIPPED:EQUIPPED + 3] = bytes(f - 0x4FF for f in parts) + bytes(3 - len(parts))
         rebuild_levels(image, table)
-    if preset.get("jump_springs"):
+    if preset.get("jump_booster"):
         set_flag(image, 0x521)
         image[PLAYER_BYTES[0x16B]] |= 1
     if preset.get("life_item") and not flag_value(image, LIFE_ITEM):
@@ -242,8 +256,8 @@ def main(argv=None):
         player = [tuple(map(number, x.split("="))) for x in a.player_byte]
         if any(len(p) != 2 for p in player):
             raise ValueError("--player-byte requires OFFSET=VALUE")
-        needs_exe = a.equipment and (EQUIPMENT[a.equipment]["parts"] or EQUIPMENT[a.equipment].get("special"))
-        exe = a.exe.read_bytes() if needs_exe else None
+        preset = EQUIPMENT.get(a.equipment, {})
+        exe = a.exe.read_bytes() if preset.get("parts") or preset.get("special") else None
         table = parts_table(exe) if exe else None
         data = forge(a.input.read_bytes(), name=a.name, chapter=a.chapter, sets=a.set_flag, clears=a.clear_flag, player=player,
                      equipment=a.equipment, table=table, energy=(lambda slot, level: slot_energy(exe, slot, level)) if exe else None,

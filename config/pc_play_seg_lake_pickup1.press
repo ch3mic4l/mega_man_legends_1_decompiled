@@ -1,0 +1,59 @@
+# Chapter step: 5 -> 5; isolated forged first key pickup.
+# Story-order reference: lane3 m7-segroute17, docs/pc-playthrough.md, Story order.
+# Lake isolated key 1 pickup survey, m7-segroute8-r1 (43 presses).
+# Start: seg_lake_pickup1_card, New Game save stage 20 / entry 1,
+# pose (-5520,-769,-15617), yaw 1024, chapter 5, flags 0x1e/0x1f only.
+# All three keys and their count flags start clear. Chapter, boat prerequisites
+# and near-chest position are forged; this is a separate pickup, not a connected route.
+# End pass 5600: stage 20 / area 1, (-5116,-769,-15493), yaw 976,
+# HP 80, window 39, game mode 3, message 0, rand_calls 20.
+# Inputs earn key flag 0x531 and count>=1 flag 0x606; 0x607/0x608 remain clear.
+# Method: CPU-timed walker approaches the chest, CIRCLE facing 1024,
+# then CROSS advances the item text. Prior same-card Redux agreed at all 501 samples
+# from 5100 through 5600 (step 1); key flags also checked by own-game probes.
+# Re-recorded on frozen cpu model: master 5785c71dd, lane cd5a9b2bb.
+# Actual PC pad-stream capture; CD-relative conversion independently replayed
+# at every pass with identical probe fields, no shortened-press stretches.
+cd:9+400 START,6
+cd:9+700 DOWN,6
+cd:9+800 CROSS,6
+cd:9+1100 CROSS,6
+cd:9+1300 CROSS,6
+cd:9+1500 CROSS,6
+cd:11+3 UP,4
+cd:11+9 UP,4
+cd:11+21 CIRCLE,4
+cd:11+27 CIRCLE,4
+cd:11+33 CIRCLE,4
+cd:11+45 CROSS,4
+cd:11+57 CROSS,4
+cd:11+69 CROSS,4
+cd:11+81 CROSS,4
+cd:12+3 CROSS,4
+cd:12+15 CROSS,4
+cd:12+27 CROSS,4
+cd:12+39 CROSS,4
+cd:12+51 CROSS,4
+cd:12+63 CROSS,4
+cd:12+75 CROSS,4
+cd:12+87 CROSS,4
+cd:12+99 CROSS,4
+cd:12+111 CROSS,4
+cd:12+123 CROSS,4
+cd:12+135 CROSS,4
+cd:13+7 CROSS,4
+cd:13+19 CROSS,4
+cd:13+31 CROSS,4
+cd:13+43 CROSS,4
+cd:13+55 CROSS,4
+cd:13+67 CROSS,4
+cd:13+79 CROSS,4
+cd:13+91 CROSS,4
+cd:13+103 CROSS,4
+cd:13+115 CROSS,4
+cd:13+127 CROSS,4
+cd:13+139 CROSS,4
+cd:13+151 CROSS,4
+cd:14+1 R1,4
+cd:14+7 R1,4
+cd:14+13 R1,4
