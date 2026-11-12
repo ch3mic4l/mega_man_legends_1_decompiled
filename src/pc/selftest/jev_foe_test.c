@@ -1,0 +1,74 @@
+/* --jev-foe-sel's picker (src/pc/game/jev_foe.h; m7-pcplay11, P18): on a synthetic 16-record pool, the nearest live record of the
+ * selector set, and each rule that leaves a record out (its in-use bit, flag & mask & 1, a selector outside the set, life 0 or below),
+ * the count, the x/z distance (y ignored) and the first of two at the same distance. No game function runs. */
+#include "selftest_cases.h"
+
+#include "../game/jev_foe.h"
+
+#include <string.h>
+
+static SelftestCheckFn chk;
+#define CHECK(cond) chk((cond) != 0, #cond, __FILE__, __LINE__)
+
+static u8 pool[JEV_FOE_POOL_RECORDS * JEV_FOE_POOL_STRIDE];
+
+static JevFoe *rec(int i) {
+    return (JevFoe *)(pool + i * JEV_FOE_POOL_STRIDE);
+}
+
+/* record i: in use and run, selector k, life, at (x, y, z) */
+static u32 put(u32 inuse, int i, u8 k, s16 life, s16 x, s16 y, s16 z) {
+    JevFoe *r = rec(i);
+
+    r->flag = 3;
+    r->mask = 0x83;
+    r->kind = k;
+    r->life = life;
+    r->x = x;
+    r->y = y;
+    r->z = z;
+    return inuse | ((1u << 31) >> i);
+}
+
+void selftest_jev_foe(SelftestCheckFn check) {
+    u32 sel[8] = {0};
+    u32 inuse = 0;
+    int n = -1;
+
+    chk = check;
+    memset(pool, 0, sizeof(pool));
+    sel[0x1C >> 5] |= 1u << (0x1C & 31);
+    CHECK(jev_foe_sel_has(sel, 0x1C) && !jev_foe_sel_has(sel, 0x1A) && !jev_foe_sel_has(sel, 0x3C));
+    CHECK(jev_foe_pick(pool, inuse, sel, 0, 0, &n) == -1 && n == 0);                 /* an empty pool */
+
+    /* st05 area 1's three robots and the 0x1A records above them, as the pool held them at pass 8000 (m7-pcplay11) */
+    inuse = put(inuse, 8, 0x1C, 768, 1664, -1, 8448);
+    inuse = put(inuse, 9, 0x1C, 896, 384, -1, 8448);
+    inuse = put(inuse, 10, 0x1C, 1856, 1016, -1, 8120);
+    inuse = put(inuse, 13, 0x1A, 0, 1016, -168, 8120);
+    CHECK(jev_foe_pick(pool, inuse, sel, 1016, 7587, &n) == 10 && n == 3);           /* the one in front */
+    CHECK(jev_foe_pick(pool, inuse, sel, 384, 9000, &n) == 9 && n == 3);             /* x/z distance */
+    rec(10)->life = 0;                                                               /* shot down */
+    CHECK(jev_foe_pick(pool, inuse, sel, 1016, 7587, &n) == 9 && n == 2);
+    rec(10)->life = -5;
+    CHECK(jev_foe_pick(pool, inuse, sel, 1016, 7587, &n) == 9 && n == 2);
+    rec(10)->life = 1856;
+    rec(10)->y = -30000;                                                             /* y is not part of the distance */
+    CHECK(jev_foe_pick(pool, inuse, sel, 1016, 7587, &n) == 10 && n == 3);
+    CHECK(jev_foe_pick(pool, inuse & ~((1u << 31) >> 10), sel, 1016, 7587, &n) == 9 && n == 2);   /* not in use */
+    rec(10)->mask = 0x82;                                                            /* flag & mask & 1 clear: not run */
+    CHECK(jev_foe_pick(pool, inuse, sel, 1016, 7587, &n) == 9 && n == 2);
+    rec(10)->mask = 0x83;
+    rec(10)->flag = 2;
+    CHECK(jev_foe_pick(pool, inuse, sel, 1016, 7587, &n) == 9 && n == 2);
+    rec(10)->flag = 3;
+    sel[0x1A >> 5] |= 1u << (0x1A & 31);                                             /* 0x1A in the set: life 0, still out */
+    CHECK(jev_foe_pick(pool, inuse, sel, 1016, 7587, &n) == 10 && n == 3);
+    rec(13)->life = 50;                                                              /* nearer than robot 10? the same x/z: the first wins */
+    CHECK(jev_foe_pick(pool, inuse, sel, 1016, 7587, &n) == 10 && n == 4);
+    inuse = put(inuse, 0, 0x1C, 10, 1016, -1, 8120);                                 /* record 0 at the same point: the lower index */
+    CHECK(jev_foe_pick(pool, inuse, sel, 1016, 7587, &n) == 0 && n == 5);
+    inuse = put(inuse, 15, 0x1C, 10, 1016, -1, 7600);                                /* the last record: bit 16 of the word */
+    CHECK(jev_foe_pick(pool, inuse, sel, 1016, 7587, &n) == 15 && n == 6);
+    CHECK(jev_foe_pick(pool, 0x0000FFFFu, sel, 1016, 7587, &n) == -1 && n == 0);     /* bits of no record */
+}

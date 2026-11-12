@@ -44,6 +44,15 @@ L1 / R1 have turned the player to within E yaw units of the foe; {"act": "THROUG
 arrival. FIGHT and KITE end early, as an arrival, when the player is moved more than 1,500 units in one step; the hit burst is off
 during them. A door whose lock flag 0x7E0 + (flags & 0x1F) is set does not open (`func_800519E4`; CIRCLE then shows the door's
 own message, h4): `decode` prints the flags, and the lock flags are scene flags of the save.
+
+m7-pcplay11 (P18, st05 area 1's robots: pool records with no HUD life bar, which no lock-on turns the player to): `walk --foe-sel
+0x1C` runs pc_game with `--jev-foe-sel`, so foe= names the nearest live record of the pool D_8009F108 with that selector (and fn= the
+live count; foe=-1 when none is left), and `walk --card1 MCD` starts from a card (Continue in the preamble). KITE gets four keys:
+"far": D walks toward a foe farther than D; "rush": D closes in to D on a foe that did not move since the previous step and shoots it
+(the robots park and stop shooting); "strafe": "LEFT" side-steps while firing (the other side after two steps with no move); "await":
+true counts the jump rule only after the foe was first seen (the scene before the fight moves the player); "ambush": true stands still
+and fires at a foe within "fire" units (default 2500; the robots drive fixed loops and the buster fires along the facing), walking back
+to "home": [x, z] (within "hr", default 150) when pushed off and no foe is in reach.
 """
 import argparse
 import json
@@ -193,13 +202,15 @@ class Walker:
         self.fpos = None         # a FIGHT / KITE leg's previous position
         self.foe_seen = False    # a KITE leg saw its foe's life bar
         self.klast, self.kstill, self.kside = None, 0, 1    # a KITE leg's run: last position, steps without a move, circle side
+        self.fprev = None        # a KITE leg's foe point on the previous step (leg['rush']: a foe that stands still)
 
     def __call__(self, s):
         r = self.decide(s)
         if self.log is not None:
             self.log.write(f"{s['pass']} i={self.i} ph={self.phase} x={s['x']} y={s['y']} z={s['z']} yaw={s['yaw']} hp={s['hp']} "
                            f"msg={s['msg']} st={s['stage']} gm={s['gmode']}"
-                           + (f" foe={s['foe']} fx={s.get('fx')} fz={s.get('fz')} fm={s.get('fm', 0):#x}" if s.get("foe", -1) >= 0 else "") + f" -> {r}\n")
+                           + (f" foe={s['foe']} fx={s.get('fx')} fz={s.get('fz')} fm={s.get('fm', 0):#x}" if s.get("foe", -1) >= 0 else "")
+                           + (f" fn={s['fn']}" if "fn" in s else "") + f" -> {r}\n")
         return r
 
     def decide(self, s):
@@ -410,6 +421,17 @@ class Walker:
             return "A - 4" if self.k < leg.get("n", 10) else self.next_leg()
         return self.next_leg()
 
+    def strafe_side(self, s, side):
+        """The strafe direction of a KITE leg's firing band: `side`, or the other one after two steps with no move (8 units)."""
+        if self.klast is not None and abs(s["x"] - self.klast[0]) + abs(s["z"] - self.klast[1]) <= 8:
+            self.kstill += 1
+            if self.kstill >= 2:
+                self.kside, self.kstill = -self.kside, 0
+        else:
+            self.kstill = 0
+        self.klast = (s["x"], s["z"])
+        return side if self.kside > 0 else _flip(side)
+
     def fight_leg(self, s, leg):
         """A FIGHT leg: the presses of leg['seq'] in turn ('BUTTONS HOLD' each, default R2+SQUARE+LEFT / R2+LEFT: locked on, circling
         the target while firing) for leg['n'] steps. It ends early, as an arrival, when the player is moved more than 1,500 units in one
@@ -431,8 +453,16 @@ class Walker:
         leg['near'] the player runs away from it on a circle (the run direction is the away vector turned by leg['turn'] units, the
         side flipping when the run is stuck); farther, it locks on and fires (R2+SQUARE / R2, or R2 + leg['hold'] held). The leg ends when the foe's life is 0 or
         its row is gone after a sighting (the fight is won), after leg['n'] steps, or as an arrival when the player is moved more than
-        1,500 units in one step."""
-        if self.k > 0 and self.fpos is not None and abs(s["x"] - self.fpos[0]) + abs(s["z"] - self.fpos[1]) > 1500:
+        1,500 units in one step (with leg['await'], only after the foe was seen). With leg['far'] (m7-pcplay11) a foe farther than
+        that is walked toward first; with leg['rush'] a foe that did not move since the previous step is closed in on to that
+        distance and shot, whatever near / far say; with leg['ambush'] it stands (at leg['home']) and fires at a foe in leg['fire']
+        units. Under `walk --foe-sel`
+        the foe is the nearest live pool record of those selectors, so the leg goes on to the next one until none is left."""
+        # leg['await'] (m7-pcplay11): the scene before the fight moves the player (st05 area 1: twice, 7164 and 7344 from the card):
+        # the jump rule counts only once the foe was seen on an earlier step
+        armed = self.foe_seen or not leg.get("await")
+        if (armed and self.k > 0 and self.fpos is not None
+                and abs(s["x"] - self.fpos[0]) + abs(s["z"] - self.fpos[1]) > 1500):
             self.arrived.append((self.i, s["pass"]))
             self.fpos = None
             return self.next_leg()
@@ -448,7 +478,35 @@ class Walker:
             return "A - 4"
         dx, dz = s["x"] - s["fx"], s["z"] - s["fz"]
         d = math.hypot(dx, dz) or 1.0
+        here = (s["fx"], s["fz"])
+        still = self.fprev is not None and abs(here[0] - self.fprev[0]) + abs(here[1] - self.fprev[1]) <= 16
+        self.fprev = here
+        if "rush" in leg and still:
+            # m7-pcplay11: a foe that stands still (st05's robots parked, sub-mode 9: they neither move nor hit) is closed in on to
+            # leg['rush'] units and shot from there; a moving one is kept at the near/far distance (they ram and shoot while driving)
+            if d > leg["rush"]:
+                return "A " + steer(-dx, -dz, d, s["yaw"]) + " 6"
+            return "A R2+SQUARE 4" if self.k % 2 else "A R2 4"
+        if leg.get("ambush"):
+            # m7-pcplay11: stand on the foe's road (st05's robots drive fixed loops; the buster fires along the player's facing, with
+            # no lock-on) and fire while it is within leg['fire'] units
+            if d > leg.get("fire", 2500):
+                hx, hz = leg.get("home", (s["x"], s["z"]))
+                hd = math.hypot(hx - s["x"], hz - s["z"])
+                if hd > leg.get("hr", 150):           # pushed off the spot by a hit: walk back while no foe is in reach
+                    return "A " + steer(hx - s["x"], hz - s["z"], hd, s["yaw"]) + " 6"
+                return "A - 4"
+            return "A R2+SQUARE 4" if self.k % 2 else "A R2 4"
+        if "far" in leg and d > leg["far"]:
+            # m7-pcplay11: a foe out of the buster's reach (a robot of --foe-sel, which no lock-on turns the player to): walk toward it
+            self.kstill = 0
+            return "A " + steer(-dx, -dz, d, s["yaw"]) + " 6"
         if d >= leg.get("near", 900):
+            if "strafe" in leg:
+                # m7-pcplay11: locked on (R2), the d-pad side-steps around the foe while firing (the robots' shots go where the player
+                # stood); the side flips when the player stops moving (a wall)
+                side = self.strafe_side(s, leg["strafe"])
+                return f"A R2+SQUARE+{side} 4" if self.k % 2 else f"A R2+{side} 4"
             self.kstill = 0
             if "hold" in leg:
                 if "aim" in leg:                        # turn in place (L1 lowers the yaw, R1 raises it) until the foe is ahead
@@ -470,6 +528,10 @@ class Walker:
         rx = dx * math.cos(th) - dz * math.sin(th)
         rz = dx * math.sin(th) + dz * math.cos(th)
         return "A " + steer(rx, rz, d, s["yaw"]) + " 6"
+
+
+def _flip(side):
+    return {"LEFT": "RIGHT", "RIGHT": "LEFT"}.get(side, side)
 
 
 def pad_dir(way, yaw):
@@ -540,7 +602,7 @@ def cmd_walk(a):
     with open(out / "walker.log", "w") as log:
         w = Walker(route, fight=not a.no_fight, log=log)
         res = jev_pcrun.run_pc("live", pre, out, end_pass=a.end_pass, from_pass=a.from_pass, step=a.step, decide=w,
-                               timeout=a.timeout, foe=True, card1=a.card1)
+                               timeout=a.timeout, foe=True, foe_sel=a.foe_sel, card1=a.card1)
     end = res.log["end"]
     acts = [(p, b, h) for p, b, h in res.log["acts"] if b != "-"]
     presses = jev_play.presses_from_acts(pre, acts)
@@ -583,6 +645,8 @@ def main(argv=None):
     w.add_argument("--step", type=int, default=6)
     w.add_argument("--timeout", type=float, default=900)
     w.add_argument("--no-fight", action="store_true")
+    w.add_argument("--foe-sel", help="pc_game --jev-foe-sel: the foe is the nearest live record of the pool D_8009F108 with one of these "
+                   "selectors (e.g. 0x1C, st05 area 1's robots), not the HUD's enemy row")
     w.add_argument("--press-out")
     w.add_argument("--header", nargs="*", default=[])
     a = ap.parse_args(argv)

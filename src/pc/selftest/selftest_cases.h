@@ -9,5 +9,6 @@ void selftest_sound_clock(SelftestCheckFn check); /* sound_clock_test.c */
 void selftest_xa_resample(SelftestCheckFn check); /* xa_resample_test.c */
 void selftest_audio_out(SelftestCheckFn check);   /* audio_out_test.c */
 void selftest_audio_sink(SelftestCheckFn check);  /* audio_sink_test.c */
+void selftest_jev_foe(SelftestCheckFn check);     /* jev_foe_test.c */
 
 #endif

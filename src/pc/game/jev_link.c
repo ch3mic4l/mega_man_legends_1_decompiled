@@ -2,6 +2,7 @@
  * RAM words (docs/emulator.md, "Input recording and the Jev player", the table of state fields); only the way a word is read differs.
  * The extra PC area/step/title/scene facts support release_check.py; cross-backend comparisons use their existing shared field list. */
 #include "jev_link.h"
+#include "jev_foe.h"
 
 #include "kernel.h"
 #include "memmap.h"
@@ -37,6 +38,8 @@
 extern s8 Game_stage;
 extern MojiSlot Moji_work[];      /* the five message-window slots (Moji_work) */
 extern u8 D_800BBD78[];           /* the HUD block: six 0x24-byte rows (src/main/game_800485E4.c, Hud); rows 2..4 hold an enemy's object */
+extern u8 D_8009F108[];           /* the pool of 16 records of 0x3C0 (the spawn list's kind-0x20 entries), as main declares it */
+extern u32 D_800987E8;            /* its in-use bits (bit 31 - n: record n), as main declares it */
 
 /* A HUD enemy row (src/main/game_800485E4.c, HudRow) and the head of the object it names, as far as --jev-foe reads them. */
 typedef struct {
@@ -45,15 +48,6 @@ typedef struct {
     u32 obj;                       /* 0x20: the PS1 address of the row's object */
 } JevHudRow;
 PS1_LAYOUT(JevHudRow, 0x24);
-typedef struct {
-    u8 pad0[8];
-    u8 mode, sub;                  /* 0x08, 0x09: a stage object's handler row and its mode (StgRec f08, f09) */
-    u8 padA[0xA];
-    s16 x, y, z;                   /* 0x14: the point (as PL_WORK pos) */
-    u8 pad1A[0x54];
-    s16 life;                      /* 0x6E: as PL_WORK life */
-} JevFoe;
-PS1_LAYOUT(JevFoe, 0x70);
 
 static struct {
     int active;
@@ -70,6 +64,8 @@ static struct {
     size_t inlen;
     int record;                    /* --jev-record */
     int foe;                       /* --jev-foe */
+    int foe_records;               /* --jev-foe-sel given: the foe is a pool record of foe_sel (jev_foe.h) */
+    u32 foe_sel[8];                /* --jev-foe-sel: the selector set, 256 bits */
     PcPadSource inner;             /* the source the recorder replaced (the window's SDL input), or NULL */
     u16 script_mask;               /* the scripted presses' mask, handed over by pc_main */
     struct { u32 at, hold; u16 mask; } synth[JEV_SYNTH_MAX];
@@ -128,7 +124,20 @@ void pc_jev_state_text(char *buf, size_t size) {
              (unsigned)psyq_rand_calls(), (int)(u8)D_800C1B61[0], (int)(u8)D_800C1B10[1], (int)D_80098AA8.b.state,
              Sce_flag_test(0x1A) != 0, Sce_flag_test(0) != 0, Sce_flag_test(4) != 0, Sce_flag_test(0x605) != 0,
              Sce_flag_test(0x606) != 0, Sce_flag_test(0x608) != 0, Sce_flag_test(0x609) != 0, Sce_flag_test(0x7E1) != 0);
-    if (j.foe) {
+    if (j.foe && j.foe_records) {
+        size_t used = strlen(buf);
+        int n = 0;
+        int k = jev_foe_pick(D_8009F108, D_800987E8, j.foe_sel, pl->pos.x, pl->pos.z, &n);
+
+        if (k >= 0) {
+            const JevFoe *foe = (const JevFoe *)(D_8009F108 + k * JEV_FOE_POOL_STRIDE);
+
+            snprintf(buf + used, size - used, " foe=%d fx=%d fy=%d fz=%d fm=%d fk=%d fn=%d", (int)foe->life, (int)foe->x, (int)foe->y,
+                     (int)foe->z, (int)(((u32)foe->mode << 8) | foe->sub), (int)foe->kind, n);
+        } else {
+            snprintf(buf + used, size - used, " foe=-1 fn=0");
+        }
+    } else if (j.foe) {
         const JevHudRow *rows = (const JevHudRow *)D_800BBD78;
         size_t used = strlen(buf);
 
@@ -611,7 +620,9 @@ int pc_jev_start(const PcJevOptions *o, const char *root, char *err, size_t err_
         }
         j.inner = pc_pad_set_source(record_source);
     }
-    j.foe = o->foe;
+    j.foe = o->foe || o->foe_records;
+    j.foe_records = o->foe_records;
+    memcpy(j.foe_sel, o->foe_sel, sizeof(j.foe_sel));
     j.active = 1;
     log_line(j.live ? "jev 1 mode=live backend=pc" : j.record ? "jev 1 mode=record backend=pc" : "jev 1 mode=replay backend=pc");
     atexit(at_exit);
