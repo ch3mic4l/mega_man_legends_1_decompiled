@@ -563,3 +563,33 @@ def test_missing_game_timing_option_is_setup_error(monkeypatch):
         rc.check_timing_option(Path('old_pc_game'))
     monkeypatch.setattr(rc.subprocess, 'run', lambda *a, **k: Namespace(stdout='', stderr='--cd-timing off|cpu'))
     rc.check_timing_option(Path('new_pc_game'))
+
+
+def test_route_skip_and_chained_card_generator(tmp_path, monkeypatch):
+    # m7-segroute32: a card generated from an earlier card loads that card from card 2 (the generator refuses card 1) and drops
+    # the route file's own Continue presses ({file, skip}) for the chained card's own Continue file
+    (tmp_path / 'config').mkdir()
+    (tmp_path / 'config/pc_play_x.press').write_text('pass:2 START\npass:4 CROSS\npass:6 UP\n')
+    (tmp_path / 'config/cont.press').write_text('pass:1 START\n')
+    first = dict(entry(), card=dict(generate=True, at=19, files=1))
+    first['checks'][0]['pass'] = 10
+    second = dict(entry(), id='second', start='first', presses=None,
+                  press_files=['config/cont.press', {'file': 'config/pc_play_x.press', 'skip': 2}],
+                  card=dict(generate=True, at=19, files=1))
+    second['checks'] = [dict(first['checks'][0])]
+    del second['presses']
+    doc, warnings = rc.load(manifest(tmp_path, [first, second]), tmp_path)
+    assert not warnings
+    got = doc['milestones'][1]['_presses']
+    assert got == rc.pressscript.parse_script('pass:1 START\npass:6 UP\n', min_hold=rc.MIN_HOLD)
+    monkeypatch.setattr(rc.gr, 'disc_args', lambda *args: ['--cue', 'fake.cue'])
+    cards = {'first': tmp_path / 'first.mcd', 'second': tmp_path / 'second.mcd'}
+    cmd = rc.command(doc['milestones'][1], args(tmp_path / 'pc_game'), tmp_path, cards)
+    assert '--no-card2' not in cmd and '--card1' not in cmd
+    assert cmd[cmd.index('--card2') + 1:cmd.index('--card2') + 3] == [str(cards['first']), '--card2-scratch']
+    assert cmd[cmd.index('--save-card') + 1] == 'second.mcd'
+    cmd = rc.command(doc['milestones'][0], args(tmp_path / 'pc_game'), tmp_path, cards)
+    assert '--no-card2' in cmd and '--card2' not in cmd
+    second['press_files'][1]['skip'] = 3
+    with pytest.raises(ValueError, match='invalid skip'):
+        rc.load(manifest(tmp_path, [first, second]), tmp_path)

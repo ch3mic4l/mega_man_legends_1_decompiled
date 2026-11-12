@@ -66,10 +66,15 @@ def load(path=ROOT / CONFIG, root=ROOT):
         if route_files:
             e['_presses'] = []
             for route in route_files:
+                # {file, skip}: a route file without its first `skip` presses (a chained card's own Continue replaces them)
+                route, skip = (route['file'], route['skip']) if isinstance(route, dict) else (route, 0)
                 if not re.fullmatch(r'config/(?:release_inputs/)?[a-zA-Z0-9_-]+\.press', route):
                     raise ValueError(f'{name}: invalid route path')
+                presses = pressscript.parse_script((root / route).read_text(), min_hold=MIN_HOLD)
+                if type(skip) is not int or not 0 <= skip < len(presses):
+                    raise ValueError(f'{name}: invalid skip for {route}')
                 routes.add(route)
-                e['_presses'].extend(pressscript.parse_script((root / route).read_text(), min_hold=MIN_HOLD))
+                e['_presses'].extend(presses[skip:])
         else:
             e['_presses'] = pressscript.parse_script('\n'.join(e.get('presses', [])), min_hold=MIN_HOLD)
         if 'input_sha256' in e and hashlib.sha256(pressscript.format_script(e['_presses'], min_hold=MIN_HOLD).encode()).hexdigest() != e['input_sha256']:
@@ -174,6 +179,9 @@ def command(e, a, work, cards, root=ROOT):
         cmd += ['--jev-log', str(work / (e['id'] + '.jev')), '--jev-from', str(passes[0]), '--jev-step', str(step)]
     card = e.get('card', {})
     if card.get('generate'):
+        if e.get('start', 'new_game') != 'new_game':
+            # a chained card: the generator refuses card 1, so the earlier card is loaded (Continue) from card 2
+            cmd[cmd.index('--no-card2'):cmd.index('--no-card2') + 1] = ['--card2', str(cards[e['start']]), '--card2-scratch']
         cmd += ['--save-at', f"pass:{card['at']}", '0', '--save-card', cards[e['id']].name]
         for key in ('stage', 'entry', 'pos', 'car'):
             if key in card:
