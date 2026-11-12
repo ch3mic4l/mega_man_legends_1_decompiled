@@ -2247,10 +2247,12 @@ four facings. So the route goes in the way segroute14 and segroute20 found: st12
 - `_front3`'s area-2 presses on this chain match its path for about 1,200 passes. Then one 15-point flyer hit (pass 37010, at
   (-1841, -2827)) and the next one kill the player. Shifting area 2's presses by 2, 6 or 12 passes does not help.
 - The arena's known win does not fit the chain's life. On its forged card (96), `config/pc_play_seg_maingate_win.press` drops to 8
-  in phase 1 (12 or 16 a hit, passes 9564..10272), and `_phase2_win` ends at 0. That method needs about 89 at the arena; the chain
-  has 17 before area 2.
-- So 10 -> 11 does not land live. Two ways forward: a route that loses less than 7 life before the arena, or a life refill on the way
-  (not traced).
+  in phase 1 (12 or 16 a hit, passes 9564..10272), and `_phase2_win` ends at 0 (the retained probe: HP 96 at pass 9000, 8 at 10272,
+  0 at 12768; HP 0 there is not a death). So the known method's observed full-arena budget is 96: phase 1 costs 88 and phase 2 the
+  other 8. About 89 is a phase-1 estimate only; the least life that wins both phases was not measured (no lower-budget replay). The
+  chain has 17 before area 2.
+- So 10 -> 11 does not land live. Ways forward: arrive with life near the observed 96 (a refill on the way, not traced), or a
+  method that takes less damage in the arena; no pre-arena loss figure is established as affordable.
 
 **Ending legs.**
 - `_front2`: not used. The chain comes in from area 9 and joins its path at area 5's east door (areas 4 and 3).
