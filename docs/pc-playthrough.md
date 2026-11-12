@@ -496,7 +496,7 @@ from a card on both backends ("Continue after GAME OVER" below).
    and in state 5 clears the lock flags (`func_8001E4C4` over `D_80130A34`, gdb at 13740), then 0xFF. The New Game loadout loses: its
    buster does 24 a shot and the boss hits for 20, so from the item route (hp 24) the best run left it at 3832, and from a full-life
    card with the item flags (`p15item.mcd`) at 3472 (four KITE variants); with loadout `uptown` (90 a shot, hp 96) the eighth variant
-   won. The card: `card-attack-boss` (release-check generator: card-attack's save at 90028, `story_card.forge` sets 0x386 0x38E
+   won (m7-pcplay29: the unforged route `route-attack_unforged` wins with the earned Splash Mine and the wrecks' life cubes, section "The uptown attack from the unforged card"). The card: `card-attack-boss` (release-check generator: card-attack's save at 90028, `story_card.forge` sets 0x386 0x38E
    0x52D 0x605 0x607 0x608 0x609 0x60B 0x60D 0x610 0x611, the flags of the live route's boss start except 9, 0x620, 0x621 (with 9 set
    scene 6 never runs and no boss spawns), and `--equipment uptown`); the route `config/pc_play_attack_boss.press` (row 33). Chapter
    stays 0. After it: area 1's door 3 (1024, 9408) leads into City Hall, stage 6 area 2 (13990), whose chapter-0 handler
@@ -693,6 +693,45 @@ dead. (Replaying `config/pc_play_attack_boss.press`'s fixed presses instead: dea
 three KITE legs; its best (1306) equals pcplay17's two-part trial without the life item and the cut, so the extra 16 life and the
 1/4 cut did not change how far the boss goes. The release forge stays `uptown` (with 0x514, third slot, cut 3/4) until a stronger
 earned candidate (0x514 needs Roll's development, `SUPPORT.BIN`, P22's table) or another tactic is measured.
+
+### The uptown attack from the unforged card (P18, P22, m7-pcplay29)
+
+**The forged flags are the live route's.** `card-attack-boss`'s eleven flags (0x386 0x38E 0x52D 0x605 0x607 0x608 0x609 0x60B 0x60D
+0x610 0x611) are the ones `route-attack_item` sets by inputs before the boss starts (pcplay15 copied them from its state at 31790). Writers
+seen in the code: 0x611 st05 `func_80123094` (the item's touch), 0x52D the stage controller `func_801038C4` (with 0x620); 0x605..0x610
+in st04 `text.c` and st05 `text.c` / `text_80113E6C.c` / `text_80116F7C.c` (the area handlers and the attack controller's states 0-2);
+0x386 and 0x38E have no C writer found (message scripts, command 0x9A, not traced). All are earned by the existing robots and item legs: the
+forge only saved their replay and gave full life. The new route below sets 0x611, 0x620, 0x621, 0x660 and 0x59 itself (gdb).
+
+**The loadout: none.** The card-attack card already owns the **Splash Mine** (slot 11, 24 energy; earned on the route, pcplay20). The
+uptown boss (st05 0x800C3580, life 4096) takes damage per hit row (`func_8011DA0C`, nine rows, mask 0x18000000), and a mine blast lands
+on several rows at once: 12..384 per 6-pass sample against the buster's 24 a shot. Energy fills only at New Game (`func_80037534`) or from the save,
+so all 24 are kept for the boss. On a flags-only test card (card-attack + the eleven flags, full life 80, no equipment forge;
+`build/pc/p29/nf.mcd`, not committed) a KITE leg holding R2 + TRIANGLE ({"near": 300, "far": 925, "turn": 500}) won: boss 0 at
+12056, 0x660 and 0x59, all 24 energy used, the player at hp 12 (80 lost: hits of 4..32). The boss charges along x 1024 between z 8448 and
+3584 and shoots from range; the mines it runs over do the damage, and a `far` near 900 keeps the player on its line. Of 47 variants
+(near 150..1600, far 600..2000, turn 200..1000) one won, one left it at 4 and the rest died with it at 136..4096.
+
+**Life at the boss.** The live route reached the boss with hp 24 (robots 80 -> 24) and the best mine leg from there left it at 1380. The
+robots' wrecks drop life cubes: robot 1856's +16 (11300, the old route), **robot 0's two cubes** (+24 at (1852, 3680), the rest at
+(1515, 4224): 49 -> 80) after 30 idle steps (an earlier walk-in took a 20 hit from the wreck at once), and **robot 1's one cube** (+16 near
+(-351, 4047) when it goes down at (48, 4096)). The item (kind 13 of `D_8009CF88`) lies where robot 1 goes down, so its spot moves with the
+ambush (gdb: (513, 5450) for home (-1000, 5200), (48, 4096) for home (1100, 5000)). Robot 1 from home (1100, 5000): hp 80 -> 45, then its
+cube: **hp 61 at the boss**. From hp 45 (16 + 16 legs) the best left it at 12 after the player's death; from hp 61, 32 legs: one win, {"near": 600, "far": 960, "turn": 250}
+(the same run at far 1010).
+
+**The route.** `config/pc_play_attack_unforged.press` (release-check `route-attack_unforged`, from `card-attack`, no forge): the robots
+legs to 22257, the cubes, robot 1, its cube and the item (scene 6, boss at 31772, hp 61), then the mine leg: boss life 0 at 35912,
+0x660 and 0x59 at 35920, scene 7, the lock flags cleared and the attack controller at 0xFF by 38150 (gdb); end 38200 at (-512, -1, 6400),
+hp 11 (pcplay15's forged route: hp 31 at the same place). 1,673 presses; replayed to its end, release check PASS.
+
+**Re-chaining: not landed.** `route-cityhall_raid`'s presses after the boss (pass > 12164), shifted by 23,744 passes onto this route
+(23,742 and 23,744 reach City Hall; 23,746..23,756 do not leave stage 5): scene 7 equal from 35928 (orig 12180), City Hall area 2 at
+37800 (orig 13990 + 23,744 = 37734), then the raid's KITE leg (the forged route fights it with the `uptown` buster, 90 a shot, from hp 31)
+loses: hp 11 -> 0 by 41400 in stage 6 area 2 at (1049, 1634); GAME OVER and the title follow. The later legs (`route-car_heal_yass`
+onward) start from cards made from `card-attack-boss` and were not re-chained. **Gap:** the raid with the New Game buster (24 a shot)
+and hp 11, no mine energy left. Next: a raid route for this loadout (its foes' life and the hits taken), or more life before it
+(City Hall area 2 is reached before any heal); then re-chain `card-attack-boss`'s dependants from the unforged route.
 
 ### The road and stage 10's boss (P22, m7-pcplay19)
 
