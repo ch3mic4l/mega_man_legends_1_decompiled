@@ -1,4 +1,4 @@
-# Lake boat equipment survey, m7-segroute11-r1; PRE-FREEZE CPU timing.
+# Lake first boat encounter, m7-segroute11-r1.
 # FORGED start: fresh New Game save, stage 13 / entry 0, chapter 4,
 # (-1280,-129,1280), yaw 0; flag 0x1e only; equipment=lake_boat.
 # Recipe: owned/equipped parts 0x505/512/514, slots 6/19/21; third slot;
@@ -7,10 +7,11 @@
 # No boat repair, battle win, key or boss flag is forged. Inputs earn them.
 # All presses use CD-relative times observed in the PC recording.
 # Redux comparison and limitations: docs/pc-playthrough.md (m7-segroute11-r1).
-# Re-record once m7-inphase6 freezes CPU timing. This is a forged survey,
 # separate from the key and sub-gate starts; not a connected story playthrough.
 # End pass 26000: stage 11 / area 0, (0,-129,0), yaw 0; HP 96, mode 3.
 # First encounter won. This replaces the older failing PC wave recording.
+# Re-recorded after frozen master 5785c71dd, lane cd5a9b2bb.
+# CD-relative presses from the live PC run; independent PC replay verified.
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

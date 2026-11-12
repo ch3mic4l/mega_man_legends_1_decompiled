@@ -7,45 +7,48 @@
 # HP 80, window 39, game mode 3, message 0, rand_calls 2506.
 # Inputs earn key flag 0x532 and count>=1 flag 0x606; 0x607/0x608 remain clear.
 # Method: CPU-timed walker approaches the chest, CIRCLE facing 1024,
-# then CROSS advances the item text. Same-card Redux agrees at all 501 samples
+# then CROSS advances the item text. Prior same-card Redux agreed at all 501 samples
 # from 5100 through 5600 (step 1); key flags also checked by own-game probes.
+# Re-recorded on frozen cpu model: master 5785c71dd, lane cd5a9b2bb.
+# Actual PC pad-stream capture; CD-relative conversion independently replayed
+# at every pass with identical probe fields, no shortened-press stretches.
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
 cd:9+1100 CROSS,6
 cd:9+1300 CROSS,6
 cd:9+1500 CROSS,6
-pass:5100 UP,4
-pass:5106 UP,4
-pass:5118 CIRCLE,4
-pass:5124 CIRCLE,4
-pass:5130 CIRCLE,4
-pass:5142 CROSS,4
-pass:5154 CROSS,4
-pass:5166 CROSS,4
-pass:5178 CROSS,4
-pass:5214 CROSS,4
-pass:5226 CROSS,4
-pass:5238 CROSS,4
-pass:5250 CROSS,4
-pass:5262 CROSS,4
-pass:5274 CROSS,4
-pass:5286 CROSS,4
-pass:5298 CROSS,4
-pass:5310 CROSS,4
-pass:5322 CROSS,4
-pass:5334 CROSS,4
-pass:5346 CROSS,4
-pass:5358 CROSS,4
-pass:5370 CROSS,4
-pass:5382 CROSS,4
-pass:5394 CROSS,4
-pass:5406 CROSS,4
-pass:5418 CROSS,4
-pass:5430 CROSS,4
-pass:5442 CROSS,4
-pass:5454 CROSS,4
-pass:5466 CROSS,4
-pass:5478 CROSS,4
-pass:5490 CROSS,4
-pass:5502 CROSS,4
+cd:11+3 UP,4
+cd:11+9 UP,4
+cd:11+21 CIRCLE,4
+cd:11+27 CIRCLE,4
+cd:11+33 CIRCLE,4
+cd:11+45 CROSS,4
+cd:11+57 CROSS,4
+cd:11+69 CROSS,4
+cd:11+81 CROSS,4
+cd:12+3 CROSS,4
+cd:12+15 CROSS,4
+cd:12+27 CROSS,4
+cd:12+39 CROSS,4
+cd:12+51 CROSS,4
+cd:12+63 CROSS,4
+cd:12+75 CROSS,4
+cd:12+87 CROSS,4
+cd:12+99 CROSS,4
+cd:12+111 CROSS,4
+cd:12+123 CROSS,4
+cd:12+135 CROSS,4
+cd:13+7 CROSS,4
+cd:13+19 CROSS,4
+cd:13+31 CROSS,4
+cd:13+43 CROSS,4
+cd:13+55 CROSS,4
+cd:13+67 CROSS,4
+cd:13+79 CROSS,4
+cd:13+91 CROSS,4
+cd:13+103 CROSS,4
+cd:13+115 CROSS,4
+cd:13+127 CROSS,4
+cd:13+139 CROSS,4
+cd:13+151 CROSS,4

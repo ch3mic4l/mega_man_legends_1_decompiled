@@ -1487,7 +1487,7 @@ milestones:
       header, (-3595, -1, 2977) from pass 35176 (x was -3576 under off)'
     pass: 36540
 - id: seg_lake_card
-  cd_timing: "off"
+  cd_timing: 'off'
   milestone: seg_lake_card
   start: new_game
   frames: 8100
@@ -1509,16 +1509,16 @@ milestones:
       stage: 0
       win: 19
       hp: 80
-    evidence: New Game save-at recipe; chapter edit is applied after the game writes
-      its sealed card.
+    evidence: New Game save-at recipe; chapter edit is applied after the game writes its sealed card.
 - id: seg_lake_workshop
-  cd_timing: "off"
+  cd_timing: 'off'
   milestone: seg_lake_workshop
   start: seg_lake_card
   frames: 9132
-  evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2)
+  evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); frozen-model PC pad recording
+    after 5785c71dd (m7-segroute11-r1)
   press_file: config/pc_play_seg_lake_workshop.press
-  input_sha256: e3092c6f820e2f8de1baab88b9d4eb3dfee3fa844de307926947e41f6be307af
+  input_sha256: bdecdb0f8de5e1083a1a1783bebc5d85e3db038b8b1149e965b275c702ff0c63
   checks:
   - pass: 5400
     facts:
@@ -1536,8 +1536,8 @@ milestones:
       z:
       - 1264
       - 1296
-    evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay
-      with --cd-timing off, state probe at loop top.
+    evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay with --cd-timing
+      off, state probe at loop top.
   - pass: 7632
     facts:
       stage: 13
@@ -1554,8 +1554,8 @@ milestones:
       z:
       - 368
       - 400
-    evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay
-      with --cd-timing off, state probe at loop top.
+    evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay with --cd-timing
+      off, state probe at loop top.
   - pass: 8250
     facts:
       stage: 13
@@ -1566,8 +1566,8 @@ milestones:
       msg: 1
       ask: 0
       flag7e1: 0
-    evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay
-      with --cd-timing off, state probe at loop top.
+    evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay with --cd-timing
+      off, state probe at loop top.
   - pass: 9132
     facts:
       stage: 13
@@ -1588,16 +1588,17 @@ milestones:
       - 17
       - 49
       yaw: 720
-    evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay
-      with --cd-timing off, state probe at loop top.
+    evidence: docs/pc-playthrough.md, Segments Lake Jyun (m7-segroute1-r2); PC replay with --cd-timing
+      off, state probe at loop top.
 - id: seg_lake_dock
   cd_timing: cpu
   milestone: seg_lake_dock
   start: seg_lake_card
   frames: 13482
-  evidence: docs/pc-playthrough.md, Lake Jyun m7-segroute5-r1
+  evidence: docs/pc-playthrough.md, Lake Jyun m7-segroute5-r1; frozen-model PC pad recording after 5785c71dd
+    (m7-segroute11-r1)
   press_file: config/pc_play_seg_lake_dock.press
-  input_sha256: 8a3b5c04749436519a869ce102eb52bd66a3507695fcbabb531e734618c72bc1
+  input_sha256: f4c247d5d8eb353f38dca41974e1959f624130ea23f5df485bc4888125480496
   checks:
   - pass: 13482
     facts:
@@ -1614,7 +1615,7 @@ milestones:
       flag7e1: 0
     evidence: CPU replay and same-card Redux comparison; workshop rear door now exits.
 - id: seg_lake_cardon_card
-  cd_timing: "off"
+  cd_timing: 'off'
   milestone: seg_lake_cardon_card
   start: new_game
   frames: 8100
@@ -1638,16 +1639,16 @@ milestones:
       stage: 0
       win: 19
       hp: 80
-    evidence: New Game save-at recipe; chapter edit is applied after the game writes
-      its sealed card.
+    evidence: New Game save-at recipe; chapter edit is applied after the game writes its sealed card.
 - id: seg_lake_boat
   cd_timing: cpu
   milestone: seg_lake_boat
   start: seg_lake_cardon_card
   frames: 15966
-  evidence: docs/pc-playthrough.md, Lake Jyun m7-segroute5-r1; boat repair survey
+  evidence: docs/pc-playthrough.md, Lake Jyun m7-segroute5-r1; boat repair survey; frozen-model PC pad
+    recording after 5785c71dd (m7-segroute11-r1)
   press_file: config/pc_play_seg_lake_boat.press
-  input_sha256: 04bfbfea0dad9fea93627a1d009b0a35c5a3b2b504583f86529ff8f4e5e12381
+  input_sha256: 6753455692d6560362d92d20d40befab7485aba5094aebb7ee256d0c3cfc86cf
   checks:
   - facts:
       stage: 13
@@ -1661,17 +1662,17 @@ milestones:
       yaw: 0
       msg: 0
       flag606: 0
-    evidence: CPU replay; chapter and story flags independently read from PC RAM after
-      the repair scene.
+    evidence: CPU replay; chapter and story flags independently read from PC RAM after the repair scene.
     pass: 15966
 - id: seg_lake_battle
   cd_timing: cpu
   milestone: seg_lake_battle
   start: seg_lake_cardon_card
   frames: 17796
-  evidence: docs/pc-playthrough.md, Lake Jyun m7-segroute5-r1; boarded boat, battle entry
+  evidence: docs/pc-playthrough.md, Lake Jyun m7-segroute5-r1; boarded boat, battle entry; frozen-model
+    PC pad recording after 5785c71dd (m7-segroute11-r1)
   press_file: config/pc_play_seg_lake_battle.press
-  input_sha256: 1d6a07513193bf5de68431bbb3417b8f2150a51e4816b98741d6f4834fa734d2
+  input_sha256: 1dff4739f4b8ba5dbe77dee0504027aad5f82c9036d07a2862ae634dceff71fa
   checks:
   - pass: 17796
     facts:
@@ -1719,7 +1720,7 @@ milestones:
   milestone: seg_lake_waves
   start: seg_lake_boatwin_card
   frames: 26000
-  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1; forged rapid equipment, first encounter only
+  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1; frozen model after 5785c71dd
   press_file: config/pc_play_seg_lake_waves.press
   input_sha256: eab7503e16ae6f2318e2e45d7bc19be8c17b258c154536579478410ea5d88997
   checks:
@@ -1735,10 +1736,10 @@ milestones:
       z: 0
       yaw: 0
       msg: 0
-    evidence: PC CPU replay; same-card Redux result is reported separately under P-S1.3, not waived. Pre-freeze
-      route.
+    evidence: PC CPU replay; same-card Redux result is reported separately under P-S1.3, not waived. Frozen
+      recording after 5785c71dd.
 - id: seg_lake_key_card
-  cd_timing: "off"
+  cd_timing: 'off'
   milestone: seg_lake_key_card
   start: new_game
   frames: 8100
@@ -1772,9 +1773,10 @@ milestones:
   milestone: seg_lake_key
   start: seg_lake_key_card
   frames: 6790
-  evidence: docs/pc-playthrough.md, Lake Jyun key interaction survey
+  evidence: docs/pc-playthrough.md, Lake Jyun key interaction survey; frozen-model PC pad recording after
+    5785c71dd (m7-segroute11-r1)
   press_file: config/pc_play_seg_lake_key.press
-  input_sha256: 201d1bfcf64a3aea3c1b452869400f8d4f28f4318f8738a951ec9cc8c4fa3c90
+  input_sha256: c550f7770cabbbccaaded9b23e18d98a607df623cc0c125cdde00eaafba170a5
   checks:
   - pass: 6790
     facts:
@@ -1792,12 +1794,11 @@ milestones:
       flag608: 1
     evidence: CPU replay; own-game RAM trace separately confirms key flag 0x27, not forged.
 - id: seg_lake_boss_card
-  cd_timing: "off"
+  cd_timing: 'off'
   milestone: seg_lake_boss_card
   start: new_game
   frames: 8100
-  evidence: 'docs/pc-playthrough.md, Lake Jyun boss survey: explicit chapter-6 later
-    card'
+  evidence: 'docs/pc-playthrough.md, Lake Jyun boss survey: explicit chapter-6 later card'
   presses:
   - cd:9+400 START
   - cd:9+700 CROSS
@@ -1827,9 +1828,10 @@ milestones:
   milestone: seg_lake_boss
   start: seg_lake_boss_card
   frames: 10700
-  evidence: docs/pc-playthrough.md, Lake Jyun active sub-gate boss entry
+  evidence: docs/pc-playthrough.md, Lake Jyun active sub-gate boss entry; frozen-model PC pad recording
+    after 5785c71dd (m7-segroute11-r1)
   press_file: config/pc_play_seg_lake_boss.press
-  input_sha256: c92363c61730201c08b5be4d9722d6b9bdd54d63c15bdf65f40c1149cc36e852
+  input_sha256: 1f84ab0f882ccb270fcbe05cf159031d650553b29b8e41a5dd2860aa38651325
   checks:
   - pass: 10700
     facts:
@@ -1844,10 +1846,10 @@ milestones:
       yaw: 48
       msg: 0
       flag608: 1
-    evidence: CPU replay; own-game trace separately confirms natural flags 0x27 and
-      0x41, active boss HP 2048; not a kill.
+    evidence: CPU replay; own-game trace separately confirms natural flags 0x27 and 0x41, active boss
+      HP 2048; not a kill.
 - id: seg_lake_pickup1_card
-  cd_timing: "off"
+  cd_timing: 'off'
   milestone: seg_lake_pickup1_card
   start: new_game
   frames: 8100
@@ -1872,15 +1874,17 @@ milestones:
       stage: 0
       win: 19
       hp: 80
-    evidence: Fresh New Game state at 7999 before card edits; edits forge chapter 5 and 0x1e/0x1f (boat completion), no key, key-count or inventory flags.
+    evidence: Fresh New Game state at 7999 before card edits; edits forge chapter 5 and 0x1e/0x1f (boat
+      completion), no key, key-count or inventory flags.
 - id: seg_lake_pickup1
   cd_timing: cpu
   milestone: seg_lake_pickup1
   start: seg_lake_pickup1_card
   frames: 5600
-  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: separate key pickup; same-card Redux SAME'
+  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: separate key pickup; same-card Redux SAME;
+    frozen-model PC pad recording after 5785c71dd (m7-segroute11-r1)'
   press_file: config/pc_play_seg_lake_pickup1.press
-  input_sha256: 6a52edf805b0781bdbc92152087629a47dad16f03ff56d80cc67fdde124a0786
+  input_sha256: 4fca0a6beb4f1a946e1c19b1f3c33d484e8d4ff2f9144d791fe19005a00a92e7
   checks:
   - pass: 5100
     facts:
@@ -1906,9 +1910,10 @@ milestones:
       rand_calls: 20
       flag606: 1
       flag608: 0
-    evidence: CPU replay, same-card Redux SAME; separate PC/Redux probes confirm only key 0x531 earned, 0x607 clear.
+    evidence: CPU replay, same-card Redux SAME; separate PC/Redux probes confirm only key 0x531 earned,
+      0x607 clear.
 - id: seg_lake_pickup2_card
-  cd_timing: "off"
+  cd_timing: 'off'
   milestone: seg_lake_pickup2_card
   start: new_game
   frames: 8100
@@ -1933,15 +1938,17 @@ milestones:
       stage: 0
       win: 19
       hp: 80
-    evidence: Fresh New Game state at 7999 before card edits; edits forge chapter 5 and 0x1e/0x1f (boat completion), no key, key-count or inventory flags.
+    evidence: Fresh New Game state at 7999 before card edits; edits forge chapter 5 and 0x1e/0x1f (boat
+      completion), no key, key-count or inventory flags.
 - id: seg_lake_pickup2
   cd_timing: cpu
   milestone: seg_lake_pickup2
   start: seg_lake_pickup2_card
   frames: 5600
-  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: separate key pickup; same-card Redux SAME'
+  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: separate key pickup; same-card Redux SAME;
+    frozen-model PC pad recording after 5785c71dd (m7-segroute11-r1)'
   press_file: config/pc_play_seg_lake_pickup2.press
-  input_sha256: 7701585b81f26270ecc0510f77d82384951957f4d94e81a9e47e1b51b6e96f25
+  input_sha256: c887940e4cb9e32a99df90b11d544aa71cd58e72ac1006755b0be8e0f16099b0
   checks:
   - pass: 5100
     facts:
@@ -1967,9 +1974,10 @@ milestones:
       rand_calls: 2506
       flag606: 1
       flag608: 0
-    evidence: CPU replay, same-card Redux SAME; separate PC/Redux probes confirm only key 0x532 earned, 0x607 clear.
+    evidence: CPU replay, same-card Redux SAME; separate PC/Redux probes confirm only key 0x532 earned,
+      0x607 clear.
 - id: seg_lake_pickup3_card
-  cd_timing: "off"
+  cd_timing: 'off'
   milestone: seg_lake_pickup3_card
   start: new_game
   frames: 8100
@@ -1994,15 +2002,17 @@ milestones:
       stage: 0
       win: 19
       hp: 80
-    evidence: Fresh New Game state at 7999 before card edits; edits forge chapter 5 and 0x1e/0x1f (boat completion), no key, key-count or inventory flags.
+    evidence: Fresh New Game state at 7999 before card edits; edits forge chapter 5 and 0x1e/0x1f (boat
+      completion), no key, key-count or inventory flags.
 - id: seg_lake_pickup3
   cd_timing: cpu
   milestone: seg_lake_pickup3
   start: seg_lake_pickup3_card
   frames: 5600
-  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: separate key pickup; same-card Redux SAME'
+  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: separate key pickup; same-card Redux SAME;
+    frozen-model PC pad recording after 5785c71dd (m7-segroute11-r1)'
   press_file: config/pc_play_seg_lake_pickup3.press
-  input_sha256: 7701585b81f26270ecc0510f77d82384951957f4d94e81a9e47e1b51b6e96f25
+  input_sha256: c887940e4cb9e32a99df90b11d544aa71cd58e72ac1006755b0be8e0f16099b0
   checks:
   - pass: 5100
     facts:
@@ -2028,7 +2038,8 @@ milestones:
       rand_calls: 2506
       flag606: 1
       flag608: 0
-    evidence: CPU replay, same-card Redux SAME; separate PC/Redux probes confirm only key 0x533 earned, 0x607 clear.
+    evidence: CPU replay, same-card Redux SAME; separate PC/Redux probes confirm only key 0x533 earned,
+      0x607 clear.
 - id: seg_lake_allkeys_card
   cd_timing: 'off'
   milestone: seg_lake_allkeys_card
@@ -2056,16 +2067,17 @@ milestones:
       stage: 0
       win: 19
       hp: 80
-    evidence: Fresh New Game before explicit forged card edits; no key-count, gate-opening
-      or boss-death flag is forged.
+    evidence: Fresh New Game before explicit forged card edits; no key-count, gate-opening or boss-death
+      flag is forged.
 - id: seg_lake_allkeys
   cd_timing: cpu
   milestone: seg_lake_allkeys
   start: seg_lake_allkeys_card
   frames: 14000
-  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1
+  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1; frozen-model PC pad recording after 5785c71dd
+    (m7-segroute11-r1)
   press_file: config/pc_play_seg_lake_allkeys.press
-  input_sha256: 2998e94555195388851dfc5c4b7273c2ab733bcf6160b3f30c68ba7405ee74da
+  input_sha256: 09fa07cd3d1d364fb3ae02c1a8bbb7fa4c4cb4cfaca8bf4e7b766e8777dcbd4d
   checks:
   - pass: 14000
     facts:
@@ -2081,8 +2093,8 @@ milestones:
       msg: 0
       flag606: 1
       flag608: 1
-    evidence: Same-card Redux SAME; RAM watches separately confirm all three keys
-      0x531/532/533 and counts 0x606/607/608, earned by inputs.
+    evidence: Same-card Redux SAME; RAM watches separately confirm all three keys 0x531/532/533 and counts
+      0x606/607/608, earned by inputs.
 - id: seg_lake_bosskill_card
   cd_timing: 'off'
   milestone: seg_lake_bosskill_card
@@ -2113,16 +2125,17 @@ milestones:
       stage: 0
       win: 19
       hp: 80
-    evidence: Fresh New Game before explicit forged card edits; no key-count, gate-opening
-      or boss-death flag is forged.
+    evidence: Fresh New Game before explicit forged card edits; no key-count, gate-opening or boss-death
+      flag is forged.
 - id: seg_lake_bosskill
   cd_timing: cpu
   milestone: seg_lake_bosskill
   start: seg_lake_bosskill_card
   frames: 16000
-  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1
+  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1; frozen-model PC pad recording after 5785c71dd
+    (m7-segroute11-r1)
   press_file: config/pc_play_seg_lake_bosskill.press
-  input_sha256: 50b47a0eca4bee351a54a792c9156d01444b309738b7d85bf8d72d117395e20b
+  input_sha256: ab1bd46b315be5470783e0832e1917bf5bca189f7053f03507056f2554c4ca13
   checks:
   - pass: 16000
     facts:
@@ -2138,17 +2151,16 @@ milestones:
       msg: 0
       flag605: 1
       flag608: 1
-    evidence: Same-card Redux SAME; own-game and Redux watches separately confirm
-      gate flags 0x27/0x41 and boss-death 0x50 earned by inputs, not forged.
-
+    evidence: Same-card Redux SAME; own-game and Redux watches separately confirm gate flags 0x27/0x41
+      and boss-death 0x50 earned by inputs, not forged.
 - id: seg_lake_boatwin
   cd_timing: cpu
   milestone: seg_lake_boatwin
   start: seg_lake_boatwin_card
   frames: 40000
-  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1
+  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1; frozen model after 5785c71dd
   press_file: config/pc_play_seg_lake_boatwin.press
-  input_sha256: 9932a65a11d36fdbee9ce800859748c2b949972c5a62c0a96d417ba4313923e8
+  input_sha256: f6777946d1a30de9b20d77c7bf3d7796f213283c1044634b2180d1fcf4bdca51
   checks:
   - pass: 40000
     facts:
@@ -2163,8 +2175,7 @@ milestones:
       yaw: 2048
       msg: 0
     evidence: PC CPU replay and separate own-game victory-flag/boat-HP watches; same-card Redux result
-      remains separately reported under P-S1.3. Pre-freeze.
-
+      remains separately reported under P-S1.3. Frozen recording after 5785c71dd.
 - id: seg_lake_return_card
   cd_timing: 'off'
   milestone: seg_lake_return_card
@@ -2195,28 +2206,28 @@ milestones:
       stage: 0
       win: 19
       hp: 80
-    evidence: Fresh New Game before explicit forged card edits; no key-count, gate-opening
-      or boss-death flag is forged.
+    evidence: Fresh New Game before explicit forged card edits; no key-count, gate-opening or boss-death
+      flag is forged.
 - id: seg_lake_return
   cd_timing: cpu
   milestone: seg_lake_return
   start: seg_lake_return_card
-  frames: 31500
-  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1
+  frames: 24500
+  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1; frozen recording after 5785c71dd
   press_file: config/pc_play_seg_lake_return.press
-  input_sha256: c5845a906d186a4df6b4d7e4170b79372f772a096484811cdab2a5731daceae2
+  input_sha256: 2e98dda7b2e52f4acc10b6703622dcec59561d9aed3dabf97d578b3aa47a7d2e
   checks:
   - facts:
       stage: 11
       win: 30
       area: 2
-      hp: 80
+      hp: 84
       gmode: 3
       x: -512
       y: -257
       z: -625
       yaw: 0
       msg: 0
-    evidence: PC CPU replay after boss death and input-operated elevator; Redux result
-      separately reported under P-S1.3. Pre-freeze.
-    pass: 31500
+    evidence: PC CPU replay after boss death and input-operated elevator; Redux result separately reported
+      under P-S1.3. Frozen recording after 5785c71dd.
+    pass: 24500
