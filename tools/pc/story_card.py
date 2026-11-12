@@ -2,7 +2,7 @@
 """Forge a survey save from an existing valid card; never evidence of a playable route.
 
 story_card.py INPUT OUTPUT --chapter N [--set-flag N ...] [--clear-flag N ...]
-    [--player-byte OFFSET=VALUE ...] [--equipment PRESET [--exe ROCK_NEO.EXE]]
+    [--player-byte OFFSET=VALUE ...] [--equipment PRESET [--exe ROCK_NEO.EXE]] [--mark-forged]
 
 OUTPUT is a new file below build/. Only one BASLUS-00603 save may be present unless
 --name selects it. The stage/entry/position come from pc_game's --save-* forger.
@@ -179,7 +179,8 @@ def equip(image, preset, table, energy=None):
         image[SPECIAL_ALLOWED] = 1                               # allowed here (each stage's entry set-up sets it again)
 
 
-def forge(card, *, name=None, chapter=None, sets=(), clears=(), player=(), equipment=None, table=None, energy=None):
+def forge(card, *, name=None, chapter=None, sets=(), clears=(), player=(), equipment=None, table=None, energy=None,
+          mark_forged=False):
     """Return a new card; reject corrupt inputs and ambiguous entry selection."""
     rows = sums.check_card(card, name)
     if len(rows) != 1:
@@ -197,6 +198,10 @@ def forge(card, *, name=None, chapter=None, sets=(), clears=(), player=(), equip
             raise ValueError("--player-byte requires an explicitly saved selector offset and a byte")
     start = next(k for n, k in sums.entries(card) if n == rows[0][0]) * sums.BLOCK
     image = bytearray(card[start:start + sums.IMAGE])
+    if mark_forged:
+        # Save_header_build: the 64-byte Shift-JIS card title begins at +4.
+        title = "ＦＯＲＧＥＤ　ＳＵＲＶＥＹ".encode("shift_jis")
+        image[4:0x44] = title.ljust(64, b"\0")
     if equipment is not None:
         if equipment not in EQUIPMENT:
             raise ValueError(f"unknown equipment preset {equipment!r} (known: {', '.join(sorted(EQUIPMENT))})")
@@ -222,6 +227,7 @@ def main(argv=None):
     ap.add_argument("input", type=Path)
     ap.add_argument("output", type=Path)
     ap.add_argument("--name")
+    ap.add_argument("--mark-forged", action="store_true", help="replace the card title with FORGED SURVEY")
     ap.add_argument("--chapter", type=number)
     ap.add_argument("--set-flag", type=number, action="append", default=[])
     ap.add_argument("--clear-flag", type=number, action="append", default=[])
@@ -240,7 +246,8 @@ def main(argv=None):
         exe = a.exe.read_bytes() if needs_exe else None
         table = parts_table(exe) if exe else None
         data = forge(a.input.read_bytes(), name=a.name, chapter=a.chapter, sets=a.set_flag, clears=a.clear_flag, player=player,
-                     equipment=a.equipment, table=table, energy=(lambda slot, level: slot_energy(exe, slot, level)) if exe else None)
+                     equipment=a.equipment, table=table, energy=(lambda slot, level: slot_energy(exe, slot, level)) if exe else None,
+                     mark_forged=a.mark_forged)
         output.parent.mkdir(parents=True, exist_ok=True)
         buildpath.publish_confined(output, data, "the survey card", build=ROOT / "build")
         print(f"story-card: valid survey card {output.relative_to(ROOT)} (not a route"

@@ -52,6 +52,19 @@ def test_inventory_and_dependent_flags():
     assert sc.flag_value(c2[8192:8192 + sc.sums.IMAGE], 0x580)  # game's clear is not recursive
 
 
+def test_forged_title_preserves_payload_and_card_envelope():
+    before = card()
+    after = sc.forge(before, mark_forged=True)
+    title = after[8196:8192 + 0x44].rstrip(b"\0").decode("shift_jis")
+    assert title == "ＦＯＲＧＥＤ　ＳＵＲＶＥＹ"
+    assert after[:8196] == before[:8196]
+    allowed = set(range(4, 0x44))
+    allowed.update(i * 4 + b for i in sc.sums.expected(sc.sums.words(before[8192:8192 + sc.sums.IMAGE])) for b in range(4))
+    assert all(i - 8192 in allowed for i, (x, y) in enumerate(zip(before, after)) if x != y)
+    assert sc.sums.check_card(after)[0][1] == []
+    assert sc.forge(before) == before
+
+
 @pytest.mark.parametrize("kw", [{"chapter": 128}, {"sets": (-1,)}, {"sets": (2048,)},
                                      {"sets": (1,), "clears": (1,)}, {"player": ((0x14, 3),)},
                                      {"player": ((0x172, 256),)}])
