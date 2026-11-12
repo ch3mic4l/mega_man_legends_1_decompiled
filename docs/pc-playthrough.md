@@ -2656,11 +2656,13 @@ Redux -1314). Of 18476 compared state lines, 583 differ. Equal endpoints do
 not establish equal trajectories.
 
 **P-S29.2 — exterior battle open.** The chapter-3 exterior presents scene
-`0x1e`. Choice 1 returns to Forest; choice 0 continues the battle. In st0c,
+`0x1e`. The observed choice 1 returned to Forest; choice 0 continued the
+battle. In st0c,
 `func_80101000` waits for flag `0x30`; `func_8010A048` sets `0x30` and `0x31c`
-after its completion predicate succeeds. Private input surveys reached the
-battle with HP 80 and four selector-`0x33` guards. Jumping while firing killed
-one guard: at pass 20422 the tracked count fell from four to three, with
+after its collision probe returns nonzero. Private input surveys reached the
+battle with HP 80 and four selector-`0x33` guards. During jumping and firing,
+one tracked guard disappeared: at pass 20422 the tracked count fell from four
+to three, with
 HP 41. Subsequent navigation/combat attempts died or stalled against scenery.
 Those attempts are scratch evidence, not an accepted route leg. No PC stop or
 incorrect game behavior was isolated, and no game code changed.
@@ -2671,3 +2673,48 @@ door prerequisite `0x43`, earn pickup `0x1e`, or set finish flag `0x528` and
 pending chapter 4. The battle remains an input-routing problem; these results
 do not prove any prerequisite impossible at chapter 3. The older Cardon
 forged-card survey is not a connected completion. P-S19.2 remains parked.
+
+### Cardon exterior: first guard removal (m7-segroute30-r1)
+
+`config/pc_play_seg_cardon_battle_first.press` retains the complete segroute29
+prefix and adds the battle approach and jumping/fire inputs. Its 618 presses
+include releases; normalized input SHA-256:
+`92725bcd92100ad14bba8a61acfeb67cf32b1778bf21637e315eeb3e3bf98502`.
+It uses the identical generated `seg_forest_chapter2_card` recipe above, including
+the stage/pose/chapter-2 and `0x2c`/`0x52b` forges and unreplicated license-scene
+side effects. This continuation adds no forge or equipment/HP edit. The milestone
+`seg_cardon_battle_first` consumes that generated card and asserts the PC endpoint;
+the merged manifest now has 169 unique entries.
+
+**P-S30.1 — accepted partial battle.** PC replay ends normally at pass 20422,
+stage 12 / area 0 / window 31, `(-7625,-1,2703)`, yaw 138, HP 41,
+gmode 3 / mode 0, message 1, chapter `3/3`, 603 random calls, zero errors or
+midpass events. Passive PC reads find three remaining selector-`0x33` guards
+(the initial tracked count was four); their life fields are 448. The route actor
+has state byte `+0xec = 2` and remaining mask `+0xee = 0x0e`.
+Flags `0x30` and `0x31c` are clear. These reads establish partial progress;
+the release assertion itself checks the exposed endpoint fields only.
+
+**P-S30.2 — exact gate and open continuation.** In st0c,
+`func_8010A0B4` clears each of the four route-mask bits when the corresponding
+pointed record's selector byte ceases to be `0x33`. The route actor waits on
+those bits while advancing its scripted states. Separately, `func_8010A048`
+sets `0x30` and `0x31c` when `func_80049C24` returns nonzero; that function is
+a collision probe, not evidence that guard removal alone completes the battle.
+`func_80101000` waits for `0x30`. Navigation/fire probes after the first removal
+stalled against scenery or lost the remaining HP without clearing that gate.
+No PC stop or incorrect game behavior was isolated; no game code changed.
+
+The battle and all underground work remain open: the three key flags
+`0x52e`/`0x52f`/`0x530`, door prerequisite `0x43`, pickup `0x1e`, and scene
+`0x19` have not been earned by this continuation. In st0e `func_80100870`,
+when `D_80098A72 == 0` and `f05 == 2`, the finish sets `0x528` and calls the
+chapter/transition sequence. That finish and pending chapter 4 are unobserved.
+No prerequisite has been proved unearnable. The earlier forged underground
+survey remains separate; P-S19.2 stays parked.
+
+Reproduce the accepted endpoint with `tools/pc/jev_play.py replay
+config/pc_play_seg_cardon_battle_first.press --backend pc --cd-timing cpu
+--card1 build/pc/segroute27/forest.mcd --from-pass 1 --step 1 --end-pass 20422
+--out build/pc/segroute30/first-pc`. All cards, passive-read logs, failed input
+probes and pictures remain ignored under `build/pc/`; none is committed.
