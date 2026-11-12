@@ -1,11 +1,11 @@
-# m7-segroute18-r1: Sub City (st1d, stage 29) key 2 of the Main Gate by inputs: the chest of area 4 gives item 0x38 (flag 0x538).
-# Start: build/pc/cards/seg18-k1a4b.mcd: config/pc_play_seg_subcity_key1.press's live state (key 1 won, flags 0x537 and 0x463),
+# m7-segroute18-r1: chapter step 9 -> 10 (Main Gate underground, st1d, stage 29; part 2 of 3): key 2 by inputs, the chest of area 4
+# gives item 0x38 (flag 0x538). Start: build/pc/cards/seg18-lv-a4.mcd: config/pc_play_seg_subcity_key1.press's live state (key 1 won),
 # saved by pc_game --save-at at its pass 6500 (Continue from card 2) with the stage, entry and point FORGED to stage 29, entry/area 4,
-# (0,-1,384,0) (area 4 is sub-city 2's key room; its street, area 1, is not walked). Recipe and SHA-256: docs/pc-playthrough.md,
+# (0,-1,384,0) (area 4 is sub-city 2's key room; its street, area 1, is not played). Recipe and SHA-256: docs/pc-playthrough.md,
 # Segments, m7-segroute18-r1. Made live (doorroute.Walker on pc_game --cd-timing cpu), then rewritten as cd:N+K moments.
 # Walked forward up the steps (the walker's stuck rule detours east first) to (57,-56) below the chest at (0,-97,-256), facing yaw 0,
 # and CIRCLE: the chest (f0C 100, f0E 0x38) sets flags 0x538 and 0x464. End at pass 7200: stage 29 / area 4, (57,-97,-56), HP 96;
-# replay --end-pass 7200.
+# replay --end-pass 7200. The next key's card is this state saved at pass 6600.
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

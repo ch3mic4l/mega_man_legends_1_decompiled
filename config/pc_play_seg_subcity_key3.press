@@ -1,15 +1,16 @@
-# m7-segroute18-r1: Sub City (st1d, stage 29) key 3 of the Main Gate by inputs, and chapter 10 live: the chest of area 5 gives item
-# 0x39 (flag 0x539); with all three keys st1d func_80112D3C sets flag 0x2B and raises the pending chapter 9 to 10 (func_8001D974).
-# Start: build/pc/cards/seg18-k2a5.mcd: config/pc_play_seg_subcity_key2.press's live state (keys 1 and 2 won), saved by pc_game
-# --save-at at its pass 6600 (Continue from card 2) with the stage, entry and point FORGED to stage 29, entry/area 5, (-384,-1,0,3072)
-# (area 5 is sub-city 3's key room; its street, area 2, is not walked). Recipe and SHA-256: docs/pc-playthrough.md, Segments,
-# m7-segroute18-r1. Made live (doorroute.Walker on pc_game --cd-timing cpu), then rewritten as cd:N+K moments.
-# Walked east up the steps to (56,57) below the chest at (256,-97,0), facing yaw 3072, and CIRCLE: the chest (f0C 101, f0E 0x39) sets
-# 0x539 and 0x465; func_80112D3C (fx f3 = 1) waits for D_801155A0[entry 5], which reads past its three words into D_801155AC[2]
-# (0x539), counts 0x537..0x539, starts message 3 + 3 and, all three set, sets 0x2B and raises the pending chapter (gdb: 9 -> 10).
-# End at pass 7600: stage 29 / area 5, (56,-97,57), HP 96, pending chapter 10; replay --end-pass 7600.
-# On to the Main Gate: this state saved at pass 7900 (stage 26, entry/area 2, (0,-1,-3072,0)) is build/pc/cards/seg18-k3mg2.mcd,
-# from which config/pc_play_seg_maingate_to_ending.press plays the win with chapter 10 live (10 -> 11) to the title.
+# m7-segroute18-r1: chapter step 9 -> 10 (Main Gate underground, st1d, stage 29; part 3 of 3): key 3 by inputs and chapter 10 live:
+# the chest of area 5 gives item 0x39 (flag 0x539); with all three keys st1d func_80112D3C sets flag 0x2B and raises the pending
+# chapter 9 to 10 (func_8001D974). Start: build/pc/cards/seg18-lv-a5.mcd: config/pc_play_seg_subcity_key2.press's live state (keys 1
+# and 2 won), saved by pc_game --save-at at its pass 6600 (Continue from card 2) with the stage, entry and point FORGED to stage 29,
+# entry/area 5, (-384,-1,0,3072) (area 5 is sub-city 3's key room; its street, area 2, is not played). Recipe and SHA-256:
+# docs/pc-playthrough.md, Segments, m7-segroute18-r1. Made live (doorroute.Walker on pc_game --cd-timing cpu), then rewritten as
+# cd:N+K moments. Walked east up the steps to (56,57) below the chest at (256,-97,0), facing yaw 3072, and CIRCLE: the chest (f0C 101,
+# f0E 0x39) sets 0x539 and 0x465; func_80112D3C counts 0x537..0x539 (D_801155AC), starts message 3 + 3 and, all three set, sets 0x2B
+# and raises the pending chapter (gdb: 9 -> 10). End at pass 7600: stage 29 / area 5, (56,-97,57), HP 96, pending chapter 10;
+# replay --end-pass 7600.
+# On to chapter step 10 -> 11: this state saved at pass 7900 with stage 26, entry/area 2, (0,-1,-3072,0) FORGED (the walk back to the
+# Main Gate is not played) is build/pc/cards/seg18-lv-mg2.mcd, from which config/pc_play_seg_maingate_to_ending.press plays the boss
+# win with chapter 10 live (10 -> 11) and the ending to the title (pass 46500, stage 1 window 0x14).
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
