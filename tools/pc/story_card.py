@@ -49,6 +49,10 @@ EQUIPMENT = {
     # levels 3/3/3/0, armed.
     "maingate": {"parts": (0x502, 0x505, 0x514), "third_slot": True, "life_item": True, "damage_cut": (0x53A, 0x53B, 0x53C),
                  "special": (13, (3, 3, 3, 0))},
+    # m7-pcplay15: the uptown attack's boss (st05 area 1, life 4096) from the attack card: maingate's three parts, the life-gauge
+    # item and the damage cut, with no special weapon (none is armed on the New Game route). The New Game loadout reaches the
+    # boss with 24 of 80 and dies there (docs/pc-playthrough.md, P18).
+    "uptown": {"parts": (0x502, 0x505, 0x514), "third_slot": True, "life_item": True, "damage_cut": (0x53A, 0x53B, 0x53C)},
 }
 PLAYER_BYTES = {0x16A: 0x1D4, 0x16B: 0x1D5, 0x16C: 0x1D6,
                 0x170: 0x1D8, 0x171: 0x1D9, 0x172: 0x1DA, 0x173: 0x1DB,

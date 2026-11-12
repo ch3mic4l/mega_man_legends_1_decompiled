@@ -168,6 +168,40 @@ def test_survey_flags_require_generator_and_disjoint_operations(tmp_path):
         rc.load(manifest(tmp_path, [e]), tmp_path)
 
 
+@pytest.mark.parametrize('card', [dict(files=1, equipment='uptown'), dict(generate=True, at=20, files=1, equipment='nope')])
+def test_survey_equipment_requires_generator_and_preset(tmp_path, card):
+    e = entry()
+    e['card'] = card
+    e['checks'] = []
+    with pytest.raises(ValueError, match='equipment'):
+        rc.load(manifest(tmp_path, [e]), tmp_path)
+
+
+def test_generated_survey_card_gets_its_equipment(isolated, monkeypatch):
+    root, work, e = isolated
+    e['card'] = dict(generate=True, at=20, files=1, set_flags=[30], equipment='uptown')
+    e['checks'] = []
+    path = root / 'build/pc/cards/boss.mcd'
+    path.parent.mkdir(parents=True)
+    card = bytearray(131072)
+    card[128:132] = (0x51).to_bytes(4, 'little')
+    card[138:158] = b'BASLUS-00603-DASH00\0'
+    image = bytearray(rc.savesum_check.IMAGE)
+    image[0x1CC:0x1D0] = (80).to_bytes(2, 'little') * 2
+    card[8192:8192 + rc.savesum_check.IMAGE] = rc.savesum_check.seal(bytes(image))
+    monkeypatch.setattr(rc, 'equipment_tables', lambda: (bytes(256), None))   # synthetic parts table, no executable
+    program = fake_program(root, 'pc_game: press 1 pass:2 START down at pass=2\npc_game: saved card result 0')
+    program.write_text(program.read_text().replace('print(lines, flush=True)',
+                      f'Path({str(path)!r}).write_bytes({bytes(card)!r})\nprint(lines, flush=True)'))
+    with rc.gr.smoke.terminate_guard() as guard:
+        result = rc.run_one(e, args(program), work, {'first': path}, guard)
+    assert result['pass'], result
+    image = path.read_bytes()[8192:8192 + rc.savesum_check.IMAGE]
+    assert rc.story_card.flag_value(image, 30) and rc.story_card.flag_value(image, 0x53A)
+    assert int.from_bytes(image[0x1CC:0x1CE], 'little') == 96 and image[0x1D6] == 3
+    assert rc.card_error(path, 1) is None
+
+
 def test_generated_survey_card_is_forged_and_resealed_before_success(isolated):
     root, work, e = isolated
     e['card'] = dict(generate=True, at=20, files=1, chapter=4, set_flags=[30], clear_flags=[49])
