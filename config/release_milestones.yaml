@@ -4340,3 +4340,28 @@ milestones:
       chapter: 3
       pending_chapter: 3
     evidence: Full PC replay endpoint; no key or conveyor activation asserted
+- id: seg_cardon_healthy_ramp
+  milestone: seg_cardon_healthy_ramp
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 30936
+  evidence: docs/pc-playthrough.md P-S40; HP-19 return and area-1 ramp; upper link remains open
+  press_file: config/pc_play_seg_cardon_healthy_ramp.press
+  input_sha256: 956b706a752116388f1073be1366dadb9fa912812f5c89efa27c4966fe199796
+  checks:
+  - pass: 30936
+    facts:
+      stage: 14
+      area: 1
+      win: 33
+      x: -2311
+      y: -385
+      z: -4340
+      yaw: 2048
+      hp: 19
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+    evidence: Full PC replay endpoint; no upper-floor or equipment acquisition asserted
