@@ -3700,6 +3700,9 @@ def test_run_pc_hands_the_preamble_to_the_program_as_a_press_file(monkeypatch, t
     assert "--jev-foe" not in x
     jev_pcrun.run_pc("replay", pre, "build/pc/jev/test-pcrun-pre", program=prog, end_pass=9, from_pass=3, step=2, foe=True)
     assert "--jev-foe" in seen["extra"]          # doorroute.py walk's KITE leg reads the HUD enemy's life and point
+    jev_pcrun.run_pc("replay", pre, "build/pc/jev/test-pcrun-pre", program=prog, end_pass=9, from_pass=3, step=2, foe=True, foe_sel="0x1C")
+    f = seen["extra"]                            # m7-pcplay11: the foe from the pool by selector, instead of the HUD row
+    assert f[f.index("--jev-foe-sel") + 1] == "0x1C" and "--jev-foe" not in f
     assert "--cd-timing" not in x                # m7-cdlag3: pc_game's own default (cpu since m7-cdflip1) unless asked
     jev_pcrun.run_pc("replay", pre, "build/pc/jev/test-pcrun-pre", program=prog, end_pass=9, from_pass=3, step=2, cd_timing="cpu")
     y = seen["extra"]
