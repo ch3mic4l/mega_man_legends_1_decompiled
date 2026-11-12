@@ -5,6 +5,12 @@
 # South up the steps (one jump) to (0, -97, -157), facing yaw 0, CIRCLE at the chest (0, -97, -256): flag 0x538 by pass 7734; its
 # message closed with CROSS; the key-count message (two keys) closes by itself by pass 7902, before the card's save (8000).
 # Made live (a local walker, build/pc/segroute38/live4.py, not committed), each pass moment rewritten as its cd:N+K moment.
+# Provenance: the chest pickups are earned by inputs; the travel and start are forged (survey prerequisites). The chain
+# starts from seg_street1_card, a card forged by story_card.py (New Game saved at sub-city 1's street 1 arrival, chapter 9,
+# --equipment maingate, flags 0x2A 0x55 0x2EB 0x56; release entry seg_street1_card, docs/pc-ahead.md "The --equipment
+# maingate recipe (forged)");
+# street 2's arrival is forged too (seg_street2_card: --save-stage 29 --save-entry 1 --save-pos; docs/pc-playthrough.md,
+# "Sub-city 1's street 2, and street 3 tried", card table).
 cd:15+679 UP,6
 cd:15+685 UP,6
 cd:15+691 UP+CROSS,6

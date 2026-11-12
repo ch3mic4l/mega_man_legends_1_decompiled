@@ -12,6 +12,12 @@
 # inner door (x -864): street 3 at (5343, -1, -512), yaw 1024 (pass 11722).
 # Made live (a local walker, build/pc/segroute38/live4.py, not committed), each pass moment rewritten as its cd:N+K moment.
 # End: pass 11730, stage 29 / area 2, (5343, -1, -512), HP 31; flags 0x537..0x539 and 0x2B set.
+# Provenance: the chest pickups are earned by inputs; the travel and start are forged (survey prerequisites). The chain
+# starts from seg_street1_card, a card forged by story_card.py (New Game saved at sub-city 1's street 1 arrival, chapter 9,
+# --equipment maingate, flags 0x2A 0x55 0x2EB 0x56; release entry seg_street1_card, docs/pc-ahead.md "The --equipment
+# maingate recipe (forged)");
+# the street 2 and street 3 arrivals are forged too (seg_street2_card, seg_street3_card: --save-stage 29 --save-entry 1/2
+# --save-pos; docs/pc-playthrough.md, "Sub-city 1's street 2, and street 3 tried", card table).
 cd:13+69 R1,12
 cd:13+75 R1,12
 cd:13+81 R1,12

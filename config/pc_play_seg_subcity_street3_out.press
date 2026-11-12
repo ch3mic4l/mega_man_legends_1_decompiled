@@ -8,6 +8,12 @@
 # yaw 3072 (pass 12130).
 # Made live (local walker, not committed), each pass moment rewritten as its cd:N+K moment.
 # End: pass 12300, stage 8 / area 0, (6784, -1, 768), HP 31.
+# Provenance: the chest pickups are earned by inputs; the travel and start are forged (survey prerequisites). The chain
+# starts from seg_street1_card, a card forged by story_card.py (New Game saved at sub-city 1's street 1 arrival, chapter 9,
+# --equipment maingate, flags 0x2A 0x55 0x2EB 0x56; release entry seg_street1_card, docs/pc-ahead.md "The --equipment
+# maingate recipe (forged)");
+# the street 2 and street 3 arrivals are forged too (seg_street2_card, seg_street3_card: --save-stage 29 --save-entry 1/2
+# --save-pos; docs/pc-playthrough.md, "Sub-city 1's street 2, and street 3 tried", card table).
 cd:18+176 UP+CROSS,6
 cd:18+182 UP,6
 cd:18+188 UP,6
