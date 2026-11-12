@@ -1851,3 +1851,74 @@ These are distinct revisions and recipes. Testing this unmerged lane does not
 test lane1's replacement; it must be tested after integration. Lane1 was read
 only. Private probes, passive reads and table decoders remain ignored under
 `build/pc/segroute23/`; no card, snapshot or disc bytes are committed.
+
+### Takeoff flag writers and bounded input check (m7-segroute24-r1)
+
+**P-S19.2 remains open.** The unchanged Lake takeoff recipe reaches 27/6,
+chapter 7/7, at pass 34000. Passive reads there show flags `21`, `33`, `44`,
+`4C`, `604`, `649` and `1F0` clear; `1FF` is set. The loaded message bank is
+`ST03_06.MSG` from `ST03_06.BIN`: its payload equals the PC's message storage
+at `STAGE_MSG_DATA` (0x80153000). It is not the `ST03_FF.MSG` packaged in
+`ST1B_00.BIN`/`ST1B_00B.BIN`. Bank presence and a command in it do not prove
+that an input has executed that command.
+
+The writer search covered main and st18 (workshop), st1b (Flutter), st16
+(stage 22), their flag arguments and data tables, and their packaged messages.
+There is no fixed C setter of `604`, `649` or `21` in those overlays. Main's
+`func_8001DA8C(n)` writes the requested flag; its item dependants do not supply
+these three. `Moji_cmd_9A_sce_flag_set` forwards the following little-endian
+halfword to it. Save loading can restore flags, but is not an earned event.
+`D_80113E5C = {649,604}` in st1b is a **reader** table, not a setter.
+The relevant authored paths are:
+
+| Flag | Writer / event | Area and condition; measured reach |
+| --- | --- | --- |
+| `604` | st0a `func_8010E254`, enemy state 3 | Stage 10, chapter-1 woods fight: `26` -> scene `14` -> `604` -> `10` -> scene `15`. This is lane6 m7-pcplay17's mapping, cited without re-derivation; its input route is still open. `604` is reused between events, not a unique Flutter story flag. |
+| `604` | Shared `ST03_06.MSG`, entry `17`, command offset `860` | Static dialogue path: entry `14` -> menu `15`, cursor 2 -> `17`; entry `17` requires `1F0`, otherwise redirects to `28`. Cursor 0 at its confirmation continues to the setter. This is a candidate in the active bank; execution by Flutter input was **not** demonstrated. |
+| `649` | Shared `ST03_06.MSG`, entry `20`, command offset `9A8` | Entry `1E` -> menu `1F`, cursor 2 -> `20`, then confirmation cursor 0. No `1F0` test in `20`. No input execution demonstrated. |
+| `21` | st13 `func_801139E8`, scene `38`, step 5 | Stage 19 / area 2 controller `func_801006DC`: `7B0` clear, `21` clear, then `4C` to unlock slot 2, then `44` to start scene `38`. Step 5 waits for `D_80098A72 == 0` and script completion or `func_8001DE84()`. It sets `21`; the final fade requests stage **18 / area 0**, not stage 24. Chapter 7's area-2 handler table includes this controller; this is not established as a different-chapter-only writer. |
+
+Message entry numbers and offsets above are hexadecimal. The bank's entry
+starts are `14:569`, `15:758`, `17:7F1`, `1E:886`, `1F:8E7`, `20:948`.
+The branch and choice interpretations follow main's `Moji_cmd_9C_sce_flag_branch`
+and `Moji_cmd_97_choice_select`, not just a byte-pattern hit. The packaged
+st18/st16 messages are dummy banks; st1b's packaged FF bank contains no 9A
+setter for these three flags. This scoped census does not claim that the
+reused temporary flag `604` has no setters elsewhere in the game.
+
+A further static prerequisite is in `ST03_07.MSG`: entry `30` (offset `10FC`)
+checks `1F0`, then cursor 1 selects entry `32`, whose cursor 1 selects `34`;
+entry `34` sets `1F0` at offset `1476`. The chapter-7 area-7 spawn list
+`D_8010D928` creates a kind-25, subselector-1 actor with message entry `30`.
+It starts at (1160,-1,236), but walks: the passive read at pass 36640 finds it
+at (688,-1,236). Thus the spawn coordinate is not an interaction position at
+an arbitrary later pass. The active area-7 bank was verified as `ST03_07.MSG`.
+
+**Bounded input result.** From the unchanged takeoff card and full takeoff
+press prefix, the targeted area-6 approaches ended at (-64,-1,253), HP 84,
+without opening a message. A check from the original (-64,-1,192), yaw 2048
+pose also opened none, ending at pass 36310 in 27/6, HP 84. The existing
+hallway door path followed by an approach to the area-7 spawn coordinate
+ended at pass 36640 in 27/7 at (1057,-1,271), yaw 3056, HP 84. That input
+opened entry `21` of the area-7 bank (a nearby door), not the candidate NPC
+menu. A subsequent bounded approach toward the observed actor position
+ended at pass 38410, (671,-1,212), yaw 1016, HP 84, without a message.
+At the pass-36640 passive endpoint, `1F0`, `21`, `604` and `649` remain clear.
+These failed approaches do not establish that the writers are unreachable.
+
+The exact unclosed chain remains: execute the appropriate dialogue event,
+then area-6 `func_8010C3EC` variant 1 sees `604`, waits for the message mask
+and unidentified globals described above, and requests 22/0. Stage 22's
+`func_80100C84` case 10 enters 23/3 only with chapter 7 **and `21`**;
+otherwise it returns to 27/6. Variant 0's `649` instead requests 22/2.
+No input route to scene `38`, to those dialogue setters, or through the
+stage-22 battle-entry gate was demonstrated. No additional flags or chapter
+were forged. No isolated PC stop or wrong behaviour was established.
+
+No new press file or milestone is promoted, and no new Redux comparison is
+claimed. The existing takeoff pass-11146 difference remains assigned to
+m7-cardframe3. The separate air-battle survey remains separate. Lane6's
+chapter-1 findings are in its read-only `.team/m7-pcplay17-r1-report.md`
+and its `docs/pc-playthrough.md`, "1 -> 2"; they do not supply `21` or close
+this join. Decoder scripts, probes and passive reads stay ignored under
+`build/pc/segroute24/`; only semantic facts are recorded here.
