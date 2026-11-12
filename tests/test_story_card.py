@@ -174,6 +174,16 @@ def test_lake_boat_equipment_uses_owned_parts_without_encounter_flags():
     assert sc.sums.check_card(c)[0][1] == []
 
 
+def test_lake_boat_jump_adds_only_owned_enabled_springs_to_boat_recipe():
+    source = sc.forge(card(), chapter=4, sets=(0x1E,), player=((0x16B, 0xA0),))
+    kw = dict(table=synthetic_table(), energy=lambda slot, level: 1234)
+    boat = sc.forge(source, equipment="lake_boat", **kw)
+    expected = sc.forge(boat, equipment="jump-springs")
+    actual = sc.forge(source, equipment="lake_boat_jump", **kw)
+    assert actual == expected
+    assert sc.forge(actual, equipment="lake_boat_jump", **kw) == actual
+
+
 @pytest.mark.parametrize("kw", [{"equipment": "nope", "table": bytes(256)}, {"equipment": "maingate"},
                                 {"equipment": "maingate", "table": bytes(8)},
                                 {"equipment": "maingate", "table": synthetic_table()}])   # the special weapon needs slot tables

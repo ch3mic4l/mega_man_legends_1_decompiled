@@ -2892,3 +2892,31 @@ milestones:
       gmode: 3
     evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
       generated recipe, original committed inputs unchanged.
+- id: seg_lake_connected_card
+  cd_timing: 'off'
+  milestone: seg_lake_connected_card
+  start: new_game
+  frames: 8100
+  evidence: 'docs/pc-playthrough.md, m7-segroute16: forged earlier boat start with
+    owned/enabled Jump Springs; no key or victory forged'
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 13
+    entry: 0
+    pos: -1280,-129,1280,0
+    chapter: 4
+    set_flags:
+    - 30
+    equipment: lake_boat_jump
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged recipe; no boat victory is forged.
