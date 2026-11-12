@@ -671,13 +671,27 @@ reference 2,963 s, run to run identical).
 wait's exit (`func_80011C90` + 0x74 on Redux, `game.c` line 160 on the PC), which is
 the pass's vblank count, and the work span from the wake to the next loop top.
 Scratch probes only (a copy of `redux/jev_probe.lua` with two Exec breakpoints;
-gdb on `pc_game`); same card and presses on both sides, `cpu`:
+gdb on `pc_game`); same card and presses on both sides, `cpu`.
 
-| route | passes | count differs | Redux work >= 2.0 vb, PC | work gap Redux - PC (ticks a pass) |
+Populations. *Paired passes*: pass p counts when both sides logged p and p + 1
+(the work span of p ends at the top of p + 1); "passes" and "count differs" are
+over all paired passes of the run. *Gameplay*: the stage after the title, from
+pass 4950 (the probe's stage label: town stage 3 4950-6998, robot stage 5
+4950-11398, Lake stage 13 4950-17049 then stage 11 17050-18999), and only the
+passes where **both** work spans are under 4 vb (this drops the load passes; one
+pass per stage). The work-overrun pair, the fit and the mean gap are over the
+gameplay population; the whole-run overrun pair (all paired passes, no filter) is
+given beside it. Named pass windows are means over every paired pass in the window.
+
+| route | paired passes | count differs (whole run) | work >= 2.0 vb Redux, PC: gameplay (n) / whole run | work gap Redux - PC (ticks a pass, gameplay) |
 | --- | --- | --- | --- | --- |
-| town card + Continue + `config/pc_frame_tree.press` | 6,998 | 63 (0.9%): 61 in the town (of 2,049), 2 at the stage load | 295, 256 | town 2.1 (fit 1.006 x PC + 0.007 vb) |
-| lane6's `p9att.mcd` + `pc_play_attack_robot1.press` | 11,398 | 316 (2.8%): 314 in stage 5 | 2,067, 1,949 | scene 5950-7449 about 0; quiet 7450-9449 -14 to +15; fight 9450-10949 **+43 to +48** |
-| lane1's `lake-cardon.mcd` + `pc_play_seg_lake_waves.press` | 18,998 | 15 (0.08%) | 269, **0** | Lake 3.6 (fit 1.133 x PC - 0.124), 9950-10949 **+47**; stage 11 13.9, 18950-19000 **+43** |
+| town card + Continue + `config/pc_frame_tree.press` | 1-6,998 (6,998) | 63 (0.9%): 61 in the town (of 2,049), 2 at the stage load | 295, 256 (2,048) / 310, 258 | town mean 2.1 (fit Redux = 1.006 x PC + 0.007 vb) |
+| lane6's `p9att.mcd` + `pc_play_attack_robot1.press` | 1-11,398 (11,398) | 316 (2.8%): 314 in stage 5 | 2,067, 1,949 (6,448) / 2,082, 1,951 | stage 5 mean 10.4 (fit 0.948 x PC + 0.144); scene 5950-7449 about 0; quiet 7450-9449 -14 to +15; fight 9450-10949 **+43 to +48** |
+| lane1's `lake-cardon.mcd` + `pc_play_seg_lake_waves.press` | 1-18,999 (18,999) | 15 (0.08%) | 124 + 146 = 270, **0** (12,099 + 1,949) / 286, 2 | Lake mean 3.6 (fit 1.133 x PC - 0.124), 9950-10949 **+47**; stage 11 mean 13.9 (fit 1.119 x PC - 0.070), 18950-18999 **+43** |
+
+The whole run's two PC overruns are the stage-load passes (365 and 73 vblanks on
+the PC, 140 + 202 + 16 on Redux, below); in gameplay the PC never reaches 2.0 vb on
+the Lake route.
 
 All three share the boot and title (passes 1-4949): there Redux's work is 12-23
 ticks a pass longer, harmless (no pass near the budget), and the stage load at
