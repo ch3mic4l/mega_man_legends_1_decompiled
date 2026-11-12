@@ -870,6 +870,58 @@ accelerate, so single taps), fired at spawn + 10..12 to arrive before the throw 
 a jump shot from the boss's rear (does the hatch side put the carrier on the near edge?), a homing or lobbing special weapon.
 **Open:** the second phase, then flags 0x604, 0x10, City Hall and scene 0x1A.
 
+### The woods boss's second phase: the jump shot and the frame-exact aim (P22, m7-pcplay24)
+
+Live trials from `route-woods_boss_mines`'s end (pass 7700, same card), with pcplay23's scratch probe and a scratch driver (none
+committed; evidence under `build/pc/p24/`). No delivery was made: +0x332 stayed 0 and the boss's life 1536 in every run.
+
+**The jump shot is not a route.** CROSS with R2 held does not jump (j1). A plain CROSS jump peaks about 142 up, 7 passes after
+the press, and a shot fired in the air flies level from y -216 (j2): the pitch is 0 in the air, and R2's pitch is lost with the jump
+(j3). The carrier stands at y -740.
+
+**What a hit needs** (code and measurement):
+- The target. The Servbot's hit sphere is 0x28 above its feet with radius 0x28 (`text_80103168.c`, the `func_800341BC` call at the
+  end of its frame), so a shot must pass within about 40 of (stance, y -779), plus the shot's own radius.
+- Where and when. In handler 3 state 1 the boss turns by exactly +-512 over 16 passes: -512 on five cycles, +512 on one (ring 900,
+  cycle 1). The carrier spawns 196 from the centre at the turned yaw + 0x800 (the hatch), 40..41 passes after handler 3 starts (E).
+  It walks to its stance 76 out on the same bearing by E+51..58, and throws (0x20 clears) at E+65..73. The discovery table below
+  takes the stance from the carrier's record and does not predict it.
+- The shot. It appears 4 passes after R2+SQUARE at y -105, moves from +6 at 100 a pass along yaw and pitch, and lives 26 frames.
+  So the useful horizontal reach is about 2000..2100 at a pitch near 20 degrees: at D 2430 the shot expired 210 short (k800).
+  Arrival is the press + 6 + D/96 passes.
+- The aim. A hold of n passes turns the yaw by 2n(n+1) (R2+LEFT/RIGHT or L1/R1) and the R2 pitch by n(n+1) (R2+DOWN/UP), with a
+  2-pass lag after release. The minimum hold of 4 gives steps of 40 and 20. Releasing R2 sets the pitch back to 0. One hold
+  plus a counter-hold, planned, reached yaw within 2 and pitch within 2..9 (q1, n790, o830).
+- The hull. Shots are tested against the boss's model (`func_80051B68`). Two aimed far shots from the side away from the hatch
+  (D 1469 and 1932, aimed at the stance) died between r 215 and r 125 from the centre at y 675..709. A shot at r 211, y 712,
+  survived. A line from the side away from the hatch therefore meets the hull before the carrier's sphere; a line from the hatch
+  side crosses only the hatch edge.
+
+**Where the hatch is.** In the passive discovery runs (rings around the boss, out of the bombs' reach), the hatch faced 90..180
+degrees away from the player at E: the boss drives away in handler 6 and parks with its hatch toward its travel. ang is the
+player's bearing from the stance against the hatch axis.
+
+| ring | E | handler 6 from | stance (carrier) | hatch axis | player at E, distance to stance | ang | hp |
+|---|---|---|---|---|---|---|---|
+| 1950 | 8104 | 7983 | (-5356, 6871) | (0.65, -0.76) | (-7031, 8119), 2089 | -176 | 88 |
+| 1300 | 8104 | 7983 | (-5356, 6871) | (0.65, -0.76) | (-6255, 7904), 1369 | 180 | 82 |
+| 1300 | 8566 | 8445 | (-7413, 7622) | (-0.18, -0.98) | (-8226, 8623), 1290 | 130 | 82 |
+| 1300 | 9210 | 9089 | (-6629, 7907) | (0.93, -0.37) | (-7960, 8448), 1437 | -180 | 82 |
+| 900 | 8104 | 7983 | (-7395, 7767) | (-0.97, 0.24) | (-7603, 6885), 906 | -90 | 76 |
+| 900 | 9174 | 9053 | (-7497, 5679) | (-0.85, 0.52) | (-6643, 5183), 988 | 179 | 54 |
+
+**The frame-exact plan, tried.** A run that knows E and the stance from a discovery run can walk to a hatch-side stance, aim
+before E and fire at a set pass. Moving once handler 6 had begun left E and the boss's pose unchanged on the 1950 ring (q1, start
+7980: E 8104, same pose). Starting at 7900, before handler 6 began, moved it (q2). On the 900 ring, walking to the hatch side of
+cycle 1 from 7990 sent the boss to handler 2 at 8020 (its attack), and there was no handler 3 at 8104 (o runs). From 8050 the
+player was pushed off the stance and handler 3 still did not come at 8104. Both far-side shots (q1 aim not finished by the fire
+pass, m runs) missed for the hull reason above.
+
+**Open:** a cycle whose stance can be reached on the hatch side without changing the boss's choice. Candidates are a discovery
+behaviour that leaves the player near the boss's travel direction, or a walk that stays out of the boss's front. Then the planned
+aim (stance D 900..2000 on the hatch side, fire at arrival - 6 - D/96), seven times; a same-card Redux check of the first hit;
+flags 0x604, 0x10, City Hall and scene 0x1A. Mine explosion reach and homing or lobbing weapons (pcplay23 review) are also open.
+
 ## Continue after GAME OVER (m7-gotitle1)
 
 The title object `D_80098AA8` (kind byte +0, step +1; `func_80013420` runs its kind's handler) was traced on the PC (gdb, every
