@@ -16,8 +16,9 @@
 # title, DOWN to Continue, CROSS on the menu, the card's file and the two confirmations), followed by the presses of the optional
 # `run_press_file` (m7-cardframe2: a committed press script walked after the Continue). The cards are game output: never committed.
 # `cd_timing` (m7-cardframe3): `ruin-boss` is made under cpu, the game's default (its route reaches the save at the same CD event).
-# `island-top` and `town` stay "off": their routes were recorded under off and stall under cpu (the kattelox route never gets its 25th
-# Cd_request_finish, the town route its 35th; docs/pc-p9.md, "Cards under cpu"). They move when the routes are re-recorded after the freeze.
+# `island-top` is made under cpu too (m7-cardframe4): config/pc_play_kattelox.press is m7-pcplay9's cpu recording (area 4 from pass 14755
+# to the takeoff at 17621 under cpu, so the save at 15600 is still on the island top). `town` stays "off": its route was recorded under off
+# and stalls under cpu (it never gets its 35th Cd_request_finish; docs/pc-p9.md, "Cards under cpu"). It moves when the route is re-recorded.
 moments:
   - {name: intro-start,       spec: "cd:7+3",   what: "the story scene's first frames, before the first text line"}
   - {name: intro-airship,     spec: "cd:7+300", what: "the first story text lines over the sea, the airship at the right edge"}
@@ -61,7 +62,7 @@ cards:
     what: "m7-gpunear1's area-4 card: the Kattelox route past the first ruin's boss, saved in area 4 (the island top) before the takeoff"
     press_file: config/pc_play_kattelox.press
     save_at: "pass:15600"
-    cd_timing: "off"
+    cd_timing: "cpu"
     press: *continue
   town:
     what: "m7-p9pics1's town card remade from a committed route: New Game to the town, saved at pass 26400 forged to stage 3 entry 1 at the player's own pose; the run walks on to the tree"

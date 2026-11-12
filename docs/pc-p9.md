@@ -404,7 +404,7 @@ committed press file and a save moment, both sides Continue from the same bytes.
 | Gate moment | Card (made on the PC, `--cd-timing off`) | P9 picture | PC / Redux pass | Result |
 | --- | --- | --- | --- | --- |
 | `boss-dark-left`, `cd:11+422` | `ruin-boss`: `config/pc_frame_newgame.press`, save at pass 8000, stage 0 entry 3 at `(-479,-385,-1759,2177)`; SHA256 `285be4e6...`, p9pics1's card | `f1-sheet` | 5495 / 5495 | MATCH |
-| `flight-brown`, `cd:15+3537` | `island-top`: `config/pc_play_kattelox.press`, save at pass 15600; SHA256 `4eb19347...`, gpunear1's card | `w4-21500` | 11556 / 11556 | MATCH |
+| `flight-brown`, `cd:15+3537` | `island-top`: `config/pc_play_kattelox.press`, save at pass 15600; SHA256 `4eb19347...`, gpunear1's card (since m7-cardframe4 `58e21485...`, made under `cpu`) | `w4-21500` | 11556 / 11556 | MATCH |
 | `flight-cockpit`, `cd:15+3587` | `island-top` | `br-21550` | 11606 / 11606 | MATCH |
 
 The cards need `--cd-timing off`: both press files were recorded under it, and
@@ -660,12 +660,22 @@ only the making of three cards was pinned `off`. Each card made again under cpu:
 | card (route) | under cpu | result |
 | --- | --- | --- |
 | `ruin-boss` (`config/pc_frame_newgame.press`, save at pass 8000, forged) | saves at the same CD event (finish 14, since 598 against 602); 5 card frames differ | **moved**: new Redux reference, `boss-dark-left` MATCH |
-| `island-top` (`config/pc_play_kattelox.press`, pass-anchored) | finish 25 never comes (24 from about pass 1855; off gets it at about 1985); at the save pass 15600 the run is at finish 24 against 61 | stays `off` |
+| `island-top` (`config/pc_play_kattelox.press`, pass-anchored) | finish 25 never comes (24 from about pass 1855; off gets it at about 1985); at the save pass 15600 the run is at finish 24 against 61 | stays `off` (moved to `cpu` by m7-cardframe4 with the route's `cpu` recording, below) |
 | `town`, `town-scene2` (`config/pc_play_town.press`, cd-anchored) | the CIRCLE at `cd:34+790` fires, then finish 35 never comes; 760 of 3,776 press events fire | stays `off` |
 
 Both routes were recorded under `off` and are among those re-recorded after the
 freeze; the two cards move then. `make pc-frame`: 18 of 18 before and after (new
 reference 2,963 s, run to run identical).
+
+**m7-cardframe4 (2026-11-11, swfix, BASE `4391e9103`): `island-top` moved to `cpu`.** lowram2's master
+merge (`89a1c5f59`) brought lane6's m7-pcplay9 `cpu` recording of `config/pc_play_kattelox.press`, but the
+card stayed `off` (the same-merge step above was missed). Made `off` from the `cpu` presses, the card saved at
+finish 24, since 4549 (`52e8721f...`), and Redux booted from it never reached `cd:15+3537` (two 600 s timeouts,
+paused at frame 35996): `make pc-frame` failed on the BASE. Under `cpu` the route is in area 4 from pass
+14755 to the takeoff at 17621 (stage 2), so `save_at: pass:15600` stays; the card (`58e21485...`) saves at
+finish 59, since 772. New Redux reference (two runs identical; `island-top` 2 x 423 s), `make pc-frame`: 18
+moments, 18 match. `town` / `town-scene2` stay `off` (`config/pc_play_town.press` is still the `off`
+recording; card `8fd37dd0...` unchanged): they move when that route is re-recorded after the freeze.
 
 **The play-phase gap (measurement only).** Per pass: `Frame_vsync_count` at the
 wait's exit (`func_80011C90` + 0x74 on Redux, `game.c` line 160 on the PC), which is
