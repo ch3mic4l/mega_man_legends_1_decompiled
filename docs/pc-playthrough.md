@@ -1809,6 +1809,8 @@ The own-game spawn table `D_801107D4` identifies the area-0 key at
 `st0e/text_8010148C.c`, `func_80108E00`, grants `52F`, `52E` or `530` for
 selectors 1, 2 or 3 after interaction. `func_8010C6B4` in
 `text_80109094.c` counts these three owned keys into `609`/`60A`/`60B`.
+`func_80108E00` in `text_8010148C.c` also sets the first clear one of
+`609`/`60A`/`60B` directly in state 0; the counter is not their only producer.
 The refractor handler `func_8010B9D0` places its child at (1278,-598,2816),
 waits for `60B` and the accepted message choice, then shrinks it and sets `1E`.
 The chapter-3 controller `func_80100370` locks slot 3 while `43` is clear,
@@ -1833,7 +1835,7 @@ Own-game `st1b`'s area-6 spawn list (`D_8010CB18[6]`) contains a kind-C0,
 selector-1C record with variant `f03=1`. Scratch table `D_8010C810[0x1C]`
 selects `func_8010C3EC` (`text_8010A528.c`). In state 0 that record waits for
 `D_80113E5C[1]`, flag **`604`**. Its other variant waits for `649`.
-After the message mask `D_80098A58 & 0x08000000` clears, then audio/CD state
+After the message mask `D_80098A58 & 0x08000000` clears, then the unidentified globals
 `D_80098A72 == 0 && D_80098788 == 0`, it requests stage 22 / area 0
 (area 2 for variant 0). Thus the area-6 `604` event, followed by the stage-22
 chapter/`21` condition, is the demonstrated code chain to test. The retained
