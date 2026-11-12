@@ -4963,3 +4963,47 @@ milestones:
       chapter: 3
       pending_chapter: 3
     evidence: Full PC replay endpoint; scene flags read separately, not asserted
+- id: seg_street3
+  cd_timing: cpu
+  milestone: seg_street3
+  start: seg_street3_card
+  frames: 10900
+  evidence: docs/pc-playthrough.md, m7-segroute37-r1 sub-city 1's street 3 cleared by inputs (the train, its two cars and the last
+    small records), both pools empty and flags 0x68/0x618 set (probe); the key-room door is not walked
+  press_file: config/pc_play_seg_subcity_street3.press
+  input_sha256: b293d74ed8252694db67af6218813ba4170ea7c08d02d18b1b1ac3dc742624a2
+  checks:
+  - pass: 6600
+    facts:
+      stage: 29
+      area: 2
+      x: -831
+      z: 4257
+      hp: 86
+    evidence: CPU replay; the rear car down (6552, probe), following the front car.
+  - pass: 7500
+    facts:
+      stage: 29
+      area: 2
+      x: -7809
+      z: 1887
+      hp: 82
+    evidence: CPU replay; both cars down (7440, probe), the train at life 940.
+  - pass: 8544
+    facts:
+      stage: 29
+      area: 2
+      x: -2407
+      y: -1
+      z: -5442
+      hp: 82
+    evidence: CPU replay; the train down (8442), pool 2 empty at 8544 (probe).
+  - pass: 10830
+    facts:
+      stage: 29
+      area: 2
+      x: 209
+      y: -1
+      z: -4117
+      hp: 31
+    evidence: CPU replay; the last record down, pool 1 empty (10824) and flags 0x68/0x618 set at 10830 (probe).
