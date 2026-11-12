@@ -38,6 +38,14 @@ def test_real_yaml_and_all_lane6_routes_agree():
     assert represented == set(range(1, 17)) | {19} | story
     routes = [e for e in doc['milestones'] if e['id'].startswith('route-')]
     assert len(routes) == 9 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
+    # every route entry checks its own end pass, not only a shared prefix (m7-pcplay12 review fix)
+    assert all(any(c['pass'] == e['frames'] for c in e['checks']) for e in routes)
+    # Every lane6 press file has a milestone except the card routes whose cards no New Game route makes on this
+    # tree (sub9west's 96794 and attack's 95298 saves, P21); this list only shrinks. Other lanes' files are excluded.
+    foreign = {'config/pc_play_death_continue.press'} | {f'config/{q.name}' for q in (ROOT / 'config').glob('pc_play_seg_*.press')}
+    p21_pending = {f'config/pc_play_{n}.press' for n in ('sub9death', 'attack_card', 'attack_robot1')}
+    unrepresented = {w[len('route '):-len(' has no milestone')] for w in warnings}
+    assert unrepresented - foreign == p21_pending
     long = next(e for e in doc['milestones'] if e['id'] == 'long-play')
     assert len(long['_presses']) == 80176
     assert hashlib.sha256(rc.pressscript.format_script(long['_presses']).encode()).hexdigest() == long['input_sha256']

@@ -482,7 +482,7 @@ milestones:
   start: new_game
   frames: 78325
   evidence: 'docs/pc-playthrough.md, Milestones row 25; P21: the route no longer reaches its end (78325) on this
-    tree, so only its uptown prefix is checked until the re-record after the timing freeze'
+    tree: its uptown prefix and its current stalled end are checked until the re-record after the timing freeze'
   press_file: config/pc_play_cityhall.press
   checks:
   - facts:
@@ -502,12 +502,29 @@ milestones:
     evidence: 'docs/pc-playthrough.md, Milestones row 24 (uptown''s end, the prefix of this route); m7-pcplay12 replay
       on the lane6 tree (--cd-timing cpu): equal to config/pc_play_uptown.press at this pass'
     pass: 72130
+  - facts:
+      stage: 5
+      win: 24
+      area: 0
+      hp: 30
+      x:
+      - 1418
+      - 1450
+      y:
+      - -17
+      - 15
+      z:
+      - 9295
+      - 9327
+    evidence: 'm7-pcplay12 review fix: the route''s current end on the lane6 tree (P21 stalled endpoint: stage 5 area 0 short of door 3;
+      build/pc/play/p12/routes/cityhall.jev, --cd-timing cpu); replaced by the intended end after the re-record'
+    pass: 78325
 - id: route-mayor
   milestone: 26
   start: new_game
   frames: 81690
   evidence: 'docs/pc-playthrough.md, Milestones row 26; P21: the route no longer reaches its end (81690) on this
-    tree, so only its uptown prefix is checked until the re-record after the timing freeze'
+    tree: its uptown prefix and its current stalled end are checked until the re-record after the timing freeze'
   press_file: config/pc_play_mayor.press
   checks:
   - facts:
@@ -527,12 +544,29 @@ milestones:
     evidence: 'docs/pc-playthrough.md, Milestones row 24 (uptown''s end, the prefix of this route); m7-pcplay12 replay
       on the lane6 tree (--cd-timing cpu): equal to config/pc_play_uptown.press at this pass'
     pass: 72130
+  - facts:
+      stage: 5
+      win: 24
+      area: 0
+      hp: 22
+      x:
+      - 1587
+      - 1619
+      y:
+      - -17
+      - 15
+      z:
+      - 9167
+      - 9199
+    evidence: 'm7-pcplay12 review fix: the route''s current end on the lane6 tree (P21 stalled endpoint: stage 5 area 0, hit to hp 22;
+      build/pc/play/p12/routes/mayor.jev, --cd-timing cpu); replaced by the intended end after the re-record'
+    pass: 81690
 - id: route-flutter2
   milestone: 29
   start: new_game
   frames: 93220
   evidence: 'docs/pc-playthrough.md, Milestones row 29; P21: the route no longer reaches its end (93220) on this
-    tree, so only its uptown prefix is checked until the re-record after the timing freeze'
+    tree: its uptown prefix and its current stalled end are checked until the re-record after the timing freeze'
   press_file: config/pc_play_flutter2.press
   checks:
   - facts:
@@ -552,12 +586,29 @@ milestones:
     evidence: 'docs/pc-playthrough.md, Milestones row 24 (uptown''s end, the prefix of this route); m7-pcplay12 replay
       on the lane6 tree (--cd-timing cpu): equal to config/pc_play_uptown.press at this pass'
     pass: 72130
+  - facts:
+      stage: 5
+      win: 24
+      area: 0
+      hp: 0
+      x:
+      - 7631
+      - 7663
+      y:
+      - -17
+      - 15
+      z:
+      - 6335
+      - 6367
+    evidence: 'm7-pcplay12 review fix: the route''s current end on the lane6 tree (P21 stalled endpoint: stage 5 area 0, life 0;
+      build/pc/play/p12/routes/flutter2.jev, --cd-timing cpu); replaced by the intended end after the re-record'
+    pass: 93220
 - id: route-sub9west
   milestone: 30
   start: new_game
   frames: 96800
   evidence: 'docs/pc-playthrough.md, Milestones row 30; P21: the route no longer reaches its end (96800) on this
-    tree, so only its uptown prefix is checked until the re-record after the timing freeze'
+    tree: its uptown prefix and its current stalled end are checked until the re-record after the timing freeze'
   press_file: config/pc_play_sub9west.press
   checks:
   - facts:
@@ -577,12 +628,29 @@ milestones:
     evidence: 'docs/pc-playthrough.md, Milestones row 24 (uptown''s end, the prefix of this route); m7-pcplay12 replay
       on the lane6 tree (--cd-timing cpu): equal to config/pc_play_uptown.press at this pass'
     pass: 72130
+  - facts:
+      stage: 7
+      win: 26
+      area: 0
+      hp: 80
+      x:
+      - -16
+      - 16
+      y:
+      - -16
+      - 16
+      z:
+      - -16
+      - 16
+    evidence: 'm7-pcplay12 review fix: the route''s current end on the lane6 tree (P21 stalled endpoint: the attract after GAME OVER (stage 7);
+      build/pc/play/p12/routes/sub9west.jev, --cd-timing cpu); replaced by the intended end after the re-record'
+    pass: 96800
 - id: route-stage12door
   milestone: 32
   start: new_game
   frames: 100320
   evidence: 'docs/pc-playthrough.md, Milestones row 32; P21: the route no longer reaches its end (100320) on this
-    tree, so only its uptown prefix is checked until the re-record after the timing freeze'
+    tree: its uptown prefix and its current stalled end are checked until the re-record after the timing freeze'
   press_file: config/pc_play_stage12door.press
   checks:
   - facts:
@@ -602,12 +670,29 @@ milestones:
     evidence: 'docs/pc-playthrough.md, Milestones row 24 (uptown''s end, the prefix of this route); m7-pcplay12 replay
       on the lane6 tree (--cd-timing cpu): equal to config/pc_play_uptown.press at this pass'
     pass: 72130
+  - facts:
+      stage: 0
+      win: 19
+      area: 0
+      hp: 80
+      x:
+      - -16
+      - 16
+      y:
+      - -208
+      - -176
+      z:
+      - 3346
+      - 3378
+    evidence: 'm7-pcplay12 review fix: the route''s current end on the lane6 tree (P21 stalled endpoint: stage 0 after GAME OVER and the title;
+      build/pc/play/p12/routes/stage12door.jev, --cd-timing cpu); replaced by the intended end after the re-record'
+    pass: 100320
 - id: route-attack
   milestone: 33
   start: new_game
   frames: 99390
   evidence: 'docs/pc-playthrough.md, Milestones row 33; P21: the route no longer reaches its end (99390) on this
-    tree, so only its uptown prefix is checked until the re-record after the timing freeze'
+    tree: its uptown prefix and its current stalled end are checked until the re-record after the timing freeze'
   press_file: config/pc_play_attack.press
   checks:
   - facts:
@@ -627,6 +712,23 @@ milestones:
     evidence: 'docs/pc-playthrough.md, Milestones row 24 (uptown''s end, the prefix of this route); m7-pcplay12 replay
       on the lane6 tree (--cd-timing cpu): equal to config/pc_play_uptown.press at this pass'
     pass: 72130
+  - facts:
+      stage: 5
+      win: 24
+      area: 0
+      hp: 0
+      x:
+      - 7631
+      - 7663
+      y:
+      - -17
+      - 15
+      z:
+      - 5329
+      - 5361
+    evidence: 'm7-pcplay12 review fix: the route''s current end on the lane6 tree (P21 stalled endpoint: stage 5 area 0, life 0;
+      build/pc/play/p12/routes/attack.jev, --cd-timing cpu); replaced by the intended end after the re-record'
+    pass: 99390
 - id: long-play
   milestone: 12
   start: new_game

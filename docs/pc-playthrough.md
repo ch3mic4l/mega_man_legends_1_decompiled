@@ -476,6 +476,11 @@ from a card on both backends ("Continue after GAME OVER" below).
    husband and uptown at their ends, the six after uptown at uptown's end (72,130, the last documented point they still reach) with
    their frame bound at their documented end. The card routes (sub9death, attack_card, attack_robot1) have none yet: their cards
    come from sub9west at 96,794 and attack at 95,298, which this tree no longer makes. The re-record gives all twelve end checks.
+   *pcplay12 review fix:* the six also check their current end pass, the stalled endpoint of this tree (cityhall stage 5
+   (1434, -1, 9311) hp 30; mayor (1603, -1, 9183) hp 22; flutter2 (7647, -1, 6351) hp 0; attack (7647, -1, 5345) hp 0;
+   sub9west the attract, stage 7; stage12door stage 0 after the title), so a later change shows; the re-record replaces them
+   with the intended ends. `tests/test_release_check.py` asserts each `route-*` entry checks its end pass and that the only
+   lane6 press files without a milestone are the three card routes (P21; the list only shrinks).
 
 ## Continue after GAME OVER (m7-gotitle1)
 
