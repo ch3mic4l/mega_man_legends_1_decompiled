@@ -5567,3 +5567,86 @@ milestones:
       flag609: 1
     evidence: Full PC replay endpoint; inventory 0x530 and no 0x52e/0x52f checked
       separately in P-S44
+
+- id: card-cardon-chapter4
+  milestone: seg_cardon_chained
+  start: card-forest-entrance
+  cd_timing: cpu
+  frames: 51500
+  evidence: docs/pc-playthrough.md P-S46; one chain through unchanged Forest inputs, all three Cardon keys, console
+    and pending chapter 4; no new forge
+  press_file: config/pc_play_seg_cardon_chained.press
+  input_sha256: a30a528c3f6d958c9da48ef631f3bcb24c3bee03300499a2a50bc48a17d38b86
+  card:
+    generate: true
+    at: 51499
+    files: 1
+    chain: copy
+  checks:
+  - pass: 34876
+    facts:
+      stage: 14
+      area: 0
+      win: 33
+      x: -6888
+      y: -1153
+      z: 2175
+      yaw: 2048
+      hp: 16
+      gmode: 3
+      mode: 11
+      chapter: 3
+      pending_chapter: 3
+      flag609: 1
+      msg: 0
+    evidence: Full PC chain checkpoint; inventory and finish flags read separately in P-S46
+  - pass: 39760
+    facts:
+      stage: 14
+      area: 1
+      win: 33
+      x: -4258
+      y: -385
+      z: 282
+      yaw: 2176
+      hp: 14
+      gmode: 3
+      mode: 11
+      chapter: 3
+      pending_chapter: 3
+      flag609: 1
+    evidence: Full PC chain checkpoint; inventory and finish flags read separately in P-S46
+  - pass: 47060
+    facts:
+      stage: 14
+      area: 2
+      win: 33
+      x: -543
+      y: -1
+      z: -9632
+      yaw: 1270
+      hp: 14
+      gmode: 3
+      mode: 11
+      chapter: 3
+      pending_chapter: 3
+      flag609: 1
+      msg: 0
+    evidence: Full PC chain checkpoint; inventory and finish flags read separately in P-S46
+  - pass: 51498
+    facts:
+      stage: 14
+      area: 0
+      win: 33
+      x: 656
+      y: -481
+      z: 2848
+      yaw: 3052
+      hp: 14
+      gmode: 3
+      mode: 11
+      chapter: 3
+      pending_chapter: 4
+      flag609: 1
+      msg: 0
+    evidence: Full PC chain checkpoint; inventory and finish flags read separately in P-S46
