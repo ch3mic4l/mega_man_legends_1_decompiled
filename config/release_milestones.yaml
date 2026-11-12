@@ -4099,3 +4099,30 @@ milestones:
       pending_chapter: 3
     evidence: PC full prefix replay; guard removal and flags 0x30/0x31c from separate
       passive reads (docs P-S31.1), not asserted
+
+- id: seg_cardon_underground_entry
+  milestone: seg_cardon_underground_entry
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 27500
+  evidence: docs/pc-playthrough.md, segroute31; connected underground arrival, keys still open
+  press_file: config/pc_play_seg_cardon_underground_entry.press
+  input_sha256: 1889fedfb031e43cf830400039039883271052cd1a5b2a3143a364109beb8985
+  checks:
+  - pass: 27500
+    facts:
+      stage: 14
+      area: 0
+      win: 33
+      x: -3179
+      y: -418
+      z: 2816
+      yaw: 2048
+      hp: 3
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+    evidence: PC full prefix replay from the battle leg (docs P-S31.2); keys and
+      finish flags from a separate passive read, not asserted
