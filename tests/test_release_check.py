@@ -33,7 +33,26 @@ def test_real_yaml_and_all_lane6_routes_agree():
     doc, warnings = rc.load()
     assert all(w.startswith('route config/pc_play_') for w in warnings)
     represented = {e['milestone'] for e in doc['milestones']}
-    assert {n for n in represented if type(n) is int} == set(range(1, 17)) | {19}
+    # the story-chain rows of the lane6 routes (m7-pcplay12; row 31 and row 33's card routes joined at P21's re-record, m7-pcplay14)
+    story = {20, 21, 24, 25, 26, 29, 30, 31, 32, 33}
+    assert {n for n in represented if type(n) is int} == set(range(1, 17)) | {19} | story
+    routes = [e for e in doc['milestones'] if e['id'].startswith('route-')]
+    assert len(routes) == 14 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
+    # every route entry checks its own end pass, not only a shared prefix (m7-pcplay12 review fix)
+    assert all(any(c['pass'] == e['frames'] for c in e['checks']) for e in routes)
+    # Every lane6 press file has a milestone (P21's re-record, m7-pcplay14). Other lanes' files are excluded
+    # (death_continue: swfix; town: m7-cardframe2; seg_*: lane1).
+    foreign = {'config/pc_play_death_continue.press', 'config/pc_play_town.press'} | {f'config/{q.name}' for q in (ROOT / 'config').glob('pc_play_seg_*.press')}
+    unrepresented = {w[len('route '):-len(' has no milestone')] for w in warnings}
+    assert unrepresented - foreign == set()
+    # the card routes continue from cards their New Game routes make on this tree, not from forged or kept cards
+    # (m7-pcplay13 review P1): each card entry runs a route's own press file and saves before that route's end
+    by_id = {e['id']: e for e in doc['milestones']}
+    card_routes = {'sub9death': 'sub9west', 'attack_card': 'attack', 'attack_robot1': 'attack', 'attack_robots': 'attack', 'attack_item': 'attack'}
+    for name, source in card_routes.items():
+        card = by_id[by_id[f'route-{name}']['start']]
+        assert card['start'] == 'new_game' and card['card']['generate'] and card['press_file'] == f'config/pc_play_{source}.press'
+        assert card['card']['at'] < by_id[f'route-{source}']['frames']
     assert {n for n in represented if isinstance(n, str)} == {
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
@@ -50,6 +69,19 @@ def test_real_yaml_and_all_lane6_routes_agree():
             if p['spec'].startswith('pass:'):
                 assert int(p['spec'][5:]) <= e['frames']
         assert e.get('checks') or e.get('windows') or e.get('card')
+
+
+def test_route_with_a_short_hold_loads(tmp_path):
+    # pc_game takes a 1-pass hold; the routes after flutter2 carry m7-pcplay7's `UP,3` (m7-pcplay12)
+    e = entry()
+    del e['presses']
+    e['press_file'] = 'config/pc_play_short.press'
+    p = manifest(tmp_path, [e])
+    (tmp_path / 'config/pc_play_short.press').write_text('pass:2 UP,3\npass:6 CROSS,1\n')
+    doc, warnings = rc.load(p, tmp_path)
+    assert warnings == []
+    assert [x['hold'] for x in doc['milestones'][0]['_presses']] == [3, 1]
+    assert rc.pressscript.format_script(doc['milestones'][0]['_presses'], min_hold=rc.MIN_HOLD).splitlines() == ['pass:2 UP,3', 'pass:6 CROSS,1']
 
 
 def test_new_route_warns_but_still_loads(tmp_path):

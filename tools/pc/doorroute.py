@@ -53,6 +53,7 @@ live count; foe=-1 when none is left), and `walk --card1 MCD` starts from a card
 true counts the jump rule only after the foe was first seen (the scene before the fight moves the player); "ambush": true stands still
 and fires at a foe within "fire" units (default 2500; the robots drive fixed loops and the buster fires along the facing), walking back
 to "home": [x, z] (within "hr", default 150) when pushed off and no foe is in reach.
+m7-pcplay13: with "rapid": true the ambush fires on every step (R2 + SQUARE held 4 passes), not every other one.
 """
 import argparse
 import json
@@ -496,6 +497,10 @@ class Walker:
                 if hd > leg.get("hr", 150):           # pushed off the spot by a hit: walk back while no foe is in reach
                     return "A " + steer(hx - s["x"], hz - s["z"], hd, s["yaw"]) + " 6"
                 return "A - 4"
+            if leg.get("rapid"):
+                # m7-pcplay13: a shot every step (the 4-pass hold Redux's pad needs, then a 2-pass release) instead of every
+                # other one: R2 turns the player to the robot, the buster reaches about 1,700 units and a crossing is short
+                return "A R2+SQUARE 4"
             return "A R2+SQUARE 4" if self.k % 2 else "A R2 4"
         if "far" in leg and d > leg["far"]:
             # m7-pcplay11: a foe out of the buster's reach (a robot of --foe-sel, which no lock-on turns the player to): walk toward it

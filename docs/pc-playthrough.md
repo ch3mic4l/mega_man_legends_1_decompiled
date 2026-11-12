@@ -109,7 +109,7 @@ GAME OVER of that death never ends (P19, proposed task).
 | death | hp 0 near 2190, GAME OVER | hp 0 at 2323, GAME OVER at 2749, the title at 6759 | cpu, the script itself: hp 0, GAME OVER, the attract and the title equal; rand calls differ in 4 of 360 samples, all in the attract (PC first: 4,900 21571 vs 21570, 4,950 21596 vs 21595, 5,150 21647 vs 21644, 5,250 21722 vs 21719) |
 | attack (new) | - | 99390: stage 5 area 1 (1016, -1, 7587), hp 14 | over the limit |
 | attack_card (new) | - | 17000 from its card: (568, -1, 5175), hp 30 | none: all 485 samples (4,900-17,000) equal |
-| attack_robot1 (new, m7-pcplay11) | - | 11400 from the attack card: (2272, -1, 8446), hp 53; the 1856 robot down at 11232 | 9,949 (z 35 units, the robot passing the player; x and rand calls equal), then 60 of 261 samples differ (P20) |
+| attack_robot1 (new, m7-pcplay11) | - | 11400 from the attack card: (2272, -1, 8446), hp 53; the 1856 robot down at 11232 | 9,949 (z 35 units: a 3-vblank pass on Redux delays a press release by a pass; x and rand calls equal), then 60 of 261 samples differ (P20) |
 
 The card scripts still work on cards from the re-recorded routes: `config/pc_play_savepoint.press` and `config/pc_play_savepoint_load.press`
 write files 2 and 3 (`savesum_check.py`: 3 saves, 0 bad). `config/pc_r5_bgm.press` (rows 1-6, the front end) is unchanged: its 17 main-state
@@ -131,6 +131,38 @@ them. From the attack card the 1856 one is shot down (`config/pc_play_attack_rob
 are not beaten yet (P18). Redux plays that file identically to pass 9948, then the player is pushed 35 units differently (P20). Found
 on the way: on the current tree the routes after uptown no longer replay their recorded ends (P21). `make release-check`: 83 of 83;
 no milestone is added for the robot, as its card cannot be made from New Game until P21 is fixed (`pc_play_attack_robot1.press` warns).
+
+**m7-pcplay12 update (2026-11-11, lane6).** P20 is traced: not a push but a pass of CPU time. Redux's pass 9,947 takes 3 vblanks
+(the PC's 2), so the release of DOWN at 9,948 reaches the game a pass later there and the player side-steps once more (P20 above;
+no game-code fix). Every lane6 New Game route now has a release milestone (`route-*` in `config/release_milestones.yaml`): subgate,
+husband and uptown at their ends, the six after uptown (cityhall, mayor, flutter2, sub9west, stage12door, attack) at uptown's end,
+since on this tree they leave their recordings at pass 72,539 (P21). `release_check.py` now parses its scripts with pc_game's 1-pass
+minimum hold (the routes after flutter2 carry an `UP,3`). `make release-check`: 92 of 92 (83 of 83 before), 9 route warnings (18
+before): the card routes sub9death, attack_card and attack_robot1, swfix's death_continue and lane1's five Main Gate segments. The
+re-record of P21 waits for m7-inphase6 on master (the freeze); it was not there at this task's step 3.
+
+**m7-pcplay13 update (2026-11-11, lane6).** All three robots of the uptown attack are down on the PC, from the attack card (not
+forged): after the 1856 robot (11232), robot 0 (768) at pass 22254 and robot 1 (896) at 27498, hp 24 left
+(`config/pc_play_attack_robots.press`). The keys were R2, which turns the player to the robot, the buster's reach of about 1,700
+units, and a shot on every walker step (the new KITE key `rapid`): the HUD's three skull rows lose their bars one by one and are
+empty after robot 1. **The mission's end is not reached:** nothing changes for 9,000 passes after robot 1 (no message, no flag of
+the state line, no area change), standing still or back at the scene's point (1016, 7587); the robots' drivers (pool selector 0,
+life 96) can be shot too, and the two pool records of selector 0x32 (life 192, `func_80107CEC` makes two at every area set-up)
+roam on. P18 stays open at the end condition. Redux, the same card and file (25-pass samples from 4,900): equal to 9,925, first different at 9,950 (z 8720 PC, 8755 Redux), P20's 35 units in the first robot's presses (CPU time, not traced); 708 of 909 samples differ after it and Redux's player dies. The pcplay12 review fix gives the six routes after uptown a check at
+their current (stalled) end pass. P21 (the re-record) is still skipped: m7-inphase6 was not on master at this task's step 2;
+it landed after (`5785c71dd`, the timing freeze), so every route here, `config/pc_play_attack_robots.press` too, is re-recorded once with P21.
+
+**m7-pcplay14 update (2026-11-11, lane6).** P21 is done: on the tree with m7-inphase6 (`5785c71dd`, the cd-timing freeze, merged
+at `2e222d40d`) every lane6 route is re-recorded with its header's recipe (`build/pc/play/p14/`, `--cd-timing cpu`) and reaches
+its documented end place: husband (47451, hp 62; now `--step 5`: step 6 takes extra hits), uptown (68355; home1's leg 16 r 110),
+cityhall (72879, the officer's door), mayor (76500, area 1; a walk with two CIRCLE legs replaces the hand presses), flutter2
+(87950; the old presses after back1 moved 5270 passes earlier), sub9west (91526), stage12door (95048) and attack (94100, hp 30).
+The cards come from these routes now (`card-sub9west` saves sub9west at 91524, `card-attack` saves attack at 90028, both
+release-check generators), and the card routes replay from them unchanged: attack_card to (568, 5175), attack_robot1 (robot down
+by 11251), attack_robots (robots 0 and 1 by 22251 and 27501), and sub9death (Continue at 95851, hp 80). P18's end condition is
+found: robot 1 drops an item when it goes down, and touching it sets flag 0x611; the attack's controller then runs its next scene and the
+next fight (`config/pc_play_attack_item.press`, P18). `make release-check`: 109 of 110 (was 94 of 103), the one FAIL lane1's
+`seg_lake_waves`. Redux, the same card (`card-attack`) and `config/pc_play_attack_item.press` (25-pass samples from 4,900, `build/pc/play/p14/rxitem/rx/probe.log` against `pc.jev`): equal to 9,925, first different at 9,950 (z 8720 PC, 8755 Redux), P20's 35 units in the first robot's presses (CPU time); 875 of 1,077 samples differ after it, and at 31,800 Redux's player is at (1016, 7587) with hp 80 and a message open.
 
 **m7-gotitle1 update (2026-11-11, swfix).** After GAME OVER the title is the game's own and equal on Redux: the attract demo, then
 the "PRESS START BUTTON" title for 900 passes, then the opening intro. Stage 1 / window 0x14 (milestone 1's "title", and the title
@@ -173,7 +205,7 @@ from a card on both backends ("Continue after GAME OVER" below).
 | 30 | the sub-gate to stage 9 area 1's west room | Y | m7-pcplay8, `build/pc/play/p8/`: from the card's end (`config/pc_play_flutter2.press`, pass 90850), `w1/walker.log`: stage 3 area 2 door 2 (CIRCLE, slot 2, open since entry 14 of st03 `D_801152EC`) to stage 9 area 0 (pass 91372), area 0 door 1 (a transfer) to area 1 at (-768, -1153, 7040) (92968); `w3/walker.log`: local doors 6 and 7 (CIRCLE, angle 1024) west to the west room, (-4270, -1153, 4673) at pass 94432 (`w3-94430.png`). Area 1's floor from the game's ground probe (`func_8004920C` called by gdb over the collision grid, `map9a1.json`). Redux, the same card (`p8west.mcd`, saved at pass 94430) and the six Continue presses (`westc.press`): stage 9 at cd 12 on both, the room's hits at the same times (hp 80 -> 60 at pass 5240 on Redux, by the PC's 5250 sample; then 44, 28, 12 and 0 at 5858 on Redux, by the PC's 5875 sample; knocked to (-4404, 5264) on both), then hp 0 and standing to the end of both runs (Redux pass 8000, PC 13000; `rxw/probe.log`, `cwb.jev`). Life 0 is not out: the game's own rule (PL_WORK life is negative when out), on Redux too. `config/pc_play_sub9west.press` (6,652 presses, replayed: all down, end (-4270, -1153, 4673) in stage 9, pass 94432) | the way on (P17) | P17 |
 | 31 | death in stage 9, GAME OVER, Continue | Y | `w4/walker.log` (the walker under door 8, P17): hits take hp from 56 to 0 (pass 96640) and to -20 (97031: main state 9, GAME OVER), the attract (stage 7, cd 307) at 98429; then the six Continue presses relative to the attract's CD read (cd:307+400 START, ...) with card 1 = `p8west.mcd`: stage 9 area 1 at pass 99050, the room's hits again (hp 60 at 99300). The same path with and without the card inserted (death at 97031 in both, `go2.log`, `go4.log`). `config/pc_play_sub9death.press` (7,170 presses, replayed with `--card1 p8west.mcd --card1-scratch`: state 9 at 97031, stage 9 at 99050, end (-4129, -1153, 4753), pass 100000). Redux, the same card (`p8west.mcd`) and presses (`dead2.press`: the six Continue presses, w4's presses from pass 96600 to 97200 as cd:12+(P-96600+800), then the six again at cd:16, the first CD read after GAME OVER, as cd:307 in the route; pcplay8 review fix): hp 0 at pass 5875 on both, -20 at 6225 on Redux and by the PC's 6250 sample, main state 9 (GAME OVER) by 6275 on both (PC 6257), cd 16 at 6725 on both, stage 9 again at 8250 (gmode 3, cd 18, by 8400 on both) and the room's hits again (hp 60 at 8525 on both); of 221 samples (25-pass steps, 5000-10500) stage, hp, gmode and cd differ in 3: the load's one-pass CD lag (5100) and two hits a sample apart (5675, 6225; `build/pc/play/p9/d2.jev` against `p9/rxd/probe.log`) | none | none |
 | 32 | stage 12's door 1 to stage 14 (the sub-gate's other way) | N (locked, the game's rule) | `w8/walker.log`: stage 3 area 2 door 0 (walk-in) to area 1 (pass 91222), area 1 south and east (ground-probe maps `map3a2.json`, `map3a1.json`, `map3a0.json`) to area 0, area 0 south along x -1728 to the cave door (CIRCLE) and stage 12 (93352); `w9/walker.log`: across stage 12 (`map12.json`) to door 1 (3072, 0, 5264), slot 2, at pass ~96630: CIRCLE shows the door's message, no transfer. st0c `func_80100DE8` (the area set-up) writes lock slots 1 and 2 (`D_8010CB98`) from `D_8010CBA0[chapter]`: chapters 0 and 1 lock slot 2, chapter 2 opens it; chapter 3's area-0 step `func_80101000` opens both on flag 0x30. Redux, the same card (`p8st12.mcd`, pass 97935) and presses (`st12c.press`: the six, then cd:11+300 CIRCLE, three CROSS, CIRCLE): the message at pass 5354, closed at 5714, again at 6002 (`rx12/probe.log`); the PC's 25-pass samples 5375, 5725, 6025 (`c12b.jev`). `config/pc_play_stage12door.press` (7,002 presses, replayed: end (3086, -1, 5199) in stage 12, pass 97954) | the chapter (P17) | P17 |
-| 33 | the uptown attack: stage 5 area 1, its scene, MISSION START, the first robot | Y (reached; the mission not finished) | m7-pcplay9, `build/pc/play/p9/`: `rt1/walker.log`, from the card's end (`config/pc_play_flutter2.press`, pass 93220) on gate1's legs: stage 3 area 2 door 1 to the city (93388), north through the north gate (area 0 door 1, CIRCLE) to **stage 5 area 1** at (5632, -1, -1536) (95104; `area=1`). With flag 6 set and 0x2C clear st04's area set-up (`src/ovl/st04/text.c`) writes 1 to `D_8010AABB`, area 0 door 1's destination area (the door records are 24 bytes from `0x8010AA9C`: +7 of door 1); st09's `D_8011D67B` is +7 of stage 9 area 2's door 0 (to stage 5), so both ways in lead to area 1. The scene (messages from 95302) walks the player to (1016, -1, 7587); MISSION START and "Each of the three servbot's robots is unique" (`build/pc/frames/vblank199300.png` of `rt1pic.log`); the first robot's hits take the route's hp 14 to -5 and GAME OVER (main state 9 at 99631). `config/pc_play_attack.press` (7,132 presses, replayed: end (1016, -1, 7587), hp 14, pass 99390). Card `p9att.mcd` from it at pass 95298 (after the load); `config/pc_play_attack_card.press` (395 presses: the six Continue presses, then `att5/walker.log`, one WAIT leg with the walker's FIGHT rule): stage 5 area 1 at 5124 with hp 80, the scene again, a blue Servbot tank (`vblank20100.png`), hp 80 to 30 by 9850, then no enemy in view and no hits to 17000, at (568, -1, 5175). Redux, the same card and presses (`rx/rxatt/probe.log` against `rx/pcatt.jev`): all 485 samples (25-pass steps, 4,900-17,000) equal in stage, position, hp, gmode, cd and rand calls. m7-pcplay11, `build/pc/play/p11/`: the robots are pool `D_8009F108` records of selector 0x1C (`--jev-foe-sel 0x1C`); `k6/walker.log` (one KITE leg, `await`, `far` 350, from the card): the 1856 robot parks at (2458, -1, 8647) and is shot down from (2235, 8752), `fn` 3 to 2 at pass 11232, hp 37; `config/pc_play_attack_robot1.press` (715 presses, replayed to 11400: (2272, -1, 8446), hp 53 after the wreck's life). Redux, the same card and file (`rx/rx-r1/probe.log` against `rx/pc-r1/probe.log`, 25-pass steps from 4,900): equal to 9,925; per pass (`rx/rx-b1` against `rx/pc-b1`) equal to 9,948, at 9,949 z 8731 PC vs 8766 Redux (P20) | the mission (P18); GAME OVER without `--no-audio` (P19); the contact push (P20) | P18, P19, P20 |
+| 33 | the uptown attack: stage 5 area 1, its scene, MISSION START, the first robot | Y (reached; the mission not finished) | m7-pcplay9, `build/pc/play/p9/`: `rt1/walker.log`, from the card's end (`config/pc_play_flutter2.press`, pass 93220) on gate1's legs: stage 3 area 2 door 1 to the city (93388), north through the north gate (area 0 door 1, CIRCLE) to **stage 5 area 1** at (5632, -1, -1536) (95104; `area=1`). With flag 6 set and 0x2C clear st04's area set-up (`src/ovl/st04/text.c`) writes 1 to `D_8010AABB`, area 0 door 1's destination area (the door records are 24 bytes from `0x8010AA9C`: +7 of door 1); st09's `D_8011D67B` is +7 of stage 9 area 2's door 0 (to stage 5), so both ways in lead to area 1. The scene (messages from 95302) walks the player to (1016, -1, 7587); MISSION START and "Each of the three servbot's robots is unique" (`build/pc/frames/vblank199300.png` of `rt1pic.log`); the first robot's hits take the route's hp 14 to -5 and GAME OVER (main state 9 at 99631). `config/pc_play_attack.press` (7,132 presses, replayed: end (1016, -1, 7587), hp 14, pass 99390). Card `p9att.mcd` from it at pass 95298 (after the load); `config/pc_play_attack_card.press` (395 presses: the six Continue presses, then `att5/walker.log`, one WAIT leg with the walker's FIGHT rule): stage 5 area 1 at 5124 with hp 80, the scene again, a blue Servbot tank (`vblank20100.png`), hp 80 to 30 by 9850, then no enemy in view and no hits to 17000, at (568, -1, 5175). Redux, the same card and presses (`rx/rxatt/probe.log` against `rx/pcatt.jev`): all 485 samples (25-pass steps, 4,900-17,000) equal in stage, position, hp, gmode, cd and rand calls. m7-pcplay11, `build/pc/play/p11/`: the robots are pool `D_8009F108` records of selector 0x1C (`--jev-foe-sel 0x1C`); `k6/walker.log` (one KITE leg, `await`, `far` 350, from the card): the 1856 robot parks at (2458, -1, 8647) and is shot down from (2235, 8752), `fn` 3 to 2 at pass 11232, hp 37; `config/pc_play_attack_robot1.press` (715 presses, replayed to 11400: (2272, -1, 8446), hp 53 after the wreck's life). Redux, the same card and file (`rx/rx-r1/probe.log` against `rx/pc-r1/probe.log`, 25-pass steps from 4,900): equal to 9,925; per pass (`rx/rx-b1` against `rx/pc-b1`) equal to 9,948, at 9,949 z 8731 PC vs 8766 Redux (P20). m7-pcplay13, `build/pc/play/p13/`: robot 0 down at 22254 from (2900, 3100) and robot 1 at 27498 from (-1000, 5200), hp 24, with KITE `ambush` + `rapid` (`config/pc_play_attack_robots.press`, 1,319 presses, replayed: (-966, -1, 5087), hp 24 at 27600); nothing follows in 9,000 passes. Redux, the same card and file: first different at 9,950 (P20) m7-pcplay14, `build/pc/play/p14/`: the attack route re-recorded (94100, hp 30), card `card-attack` from it at 90028; robot 1's item touched at 27709 (flag 0x611), message 0x28 and 0x620 at 27777, scene 6, the area again at 31765 waiting for 0x660 with a new foe (`config/pc_play_attack_item.press`, 1,404 presses, replayed: (1024, -1, 7136), hp 24 at 31800). Redux, the same card and file: first different at 9,950 (P20). | the mission after the item (P18); GAME OVER without `--no-audio` (P19); a press a pass late after a long Redux pass (P20, CPU time) | P18, P19, P20 |
 | 19 | play with keyboard in a window | Y (old build) | the user played `pc_game --window` to the second door of area 1 on 2026-10-18 (`docs/emulator.md`, "The user's route on both backends") | not repeated on this tree (needs the user) | none |
 
 ## Problems, the most blocking first
@@ -418,6 +450,31 @@ from a card on both backends ("Continue after GAME OVER" below).
    The scene's message at the start (`build/pc/frames/vblank199300.png`) says "Each of the three servbot's robots is unique".
    *Proposed task (M):* m7-pcplay12: finish robot 0 from (3000, 3000) (re-aim when its hits stop), a spot inside robot 1's loop,
    then the mission's end and its scene; a New Game route needs P21 first.
+   *m7-pcplay13 progress:* `R2` does turn the player to the robot (its yaw follows it while R2 is held), and the hits land only
+   where the robot passes within about 1,700 units (b3000's hits are all at robot 0's closest point on x 4605, or while it parks,
+   sub-mode 0x10A, at x 1538); the walker fired every other step, so a crossing gave two hits. With `"rapid": true` (a shot every
+   step) from (2900, 3100) robot 0 goes down at 22254 (hp 49; from (3000, 3000) and (3600, 3100) only 2 and 14 hits by 26,000,
+   `build/pc/play/p13/r1`, `m2`); robot 1 shuttles between x 512 and x -5120 across z 4096 and parks at (512, 4627): from
+   (-1000, 5200) it is down at 27498 with hp 24 (from (-800, 3100) and (-500, 2500) the player dies first, `s1`, `s2`). Turning
+   with L1 / R1 toward a led point (`m1`) gave no hits. The mission's end is still not reached (the update above).
+   *Proposed task (M):* m7-pcplay14: the attack mission's end condition from the code (st05: what the HUD's skull rows and the
+   scene after MISSION START wait for), then its scene and the next story state; its route needs P21's card first.
+   *m7-pcplay14 progress:* the end condition. The uptown attack's controller is st05 `func_80106E38` (area 1's handler of
+   `D_80130930`; its state at +4 of the record at 0x800989F8): state 0 starts scene 0xE and spawns, state 1 waits for flag
+   0x611, state 2 for 0x620 (then sets 0x621 and starts scene 6), state 4 for 0x660 (then sets 0x59, the attack done, and starts
+   scene 7). From the attack card it sat in state 1 from pass 8734 on (gdb). 0x611's only writer is `func_80123094`, mode 4 of
+   the kind-13 actor of the pool `D_8009CF88` (table `D_8012DB2C[13]` = `func_801228EC`, modes `D_80132190`) that robot 2's
+   set-up makes (`Stg_init_actor_companion`, `D_80138094`): the robots carry it, and when robot 1 goes down (27501) it hops to
+   (-465, -221, 4096), lands at 27582 and bobs there (mode 0, `func_80122C54`), whose touch test (|dy| < 0x80 and dx*dx + dz*dz
+   < 0x400 from the player) plays sound 5 and gives mode 4. attack_robots' player stood 1,100 units away. A walk onto it
+   (`config/pc_play_attack_item.press`, the attack card): 0x611 at 27709 and a message; the stage controller (`Scene_work`, its
+   handler `D_8012F458[2]` = `func_801038C4`) shows message 0x28 and sets 0x620 and 0x52D at 27777; the attack controller sets
+   0x621 and starts scene 6 (the player at (1024, -1, 7136)); the area is set up again at 31765 and the controller, through
+   state 3 (flag 9 set), waits in state 4 for 0x660, with a new foe (life 4096, not a `D_8009F108` record) at (1024, 8448) from
+   31772, whose first hit takes 20 at ~31840. End of the route: pass 31800, hp 24 (release-check `route-attack_item`). No PC
+   stop or wrong behaviour on the way. Redux, the same card (`card-attack`) and `config/pc_play_attack_item.press` (25-pass samples from 4,900, `build/pc/play/p14/rxitem/rx/probe.log` against `pc.jev`): equal to 9,925, first different at 9,950 (z 8720 PC, 8755 Redux), P20's 35 units in the first robot's presses (CPU time); 875 of 1,077 samples differ after it, and at 31,800 Redux's player is at (1016, 7587) with hp 80 and a message open.
+   *Proposed task (M):* m7-pcplay15: the fight after the item (what sets 0x660: its foe's handler and life), then scene 7, flag
+   0x59 and the next story state, on the attack card.
 19. **P19, resolved by m7-pcplay10 (m7-pcplay9): GAME OVER never ends without `--no-audio` (size S).** Main state 9's step 4 waits for START or for
    `func_8001A0A8(0)` to answer 0 (`func_80016798`, `src/main/game_800155A4.c`). For the stage 5 area 1 death (main state 9 at pass 99631),
    a run without `--no-audio` (`game_run.py` without it, and every `jev_pcrun.py` run: the walker, `jev_play.py --backend pc`) stays at step 4
@@ -438,14 +495,22 @@ from a card on both backends ("Continue after GAME OVER" below).
    No real hardware device was available to unplug. The remaining no-sink case is the headless default; automated runs pass
    `--no-audio` (`release_check.py`, and `jev_pcrun.py` since m7-gotitle1). On Redux the same death script is equal through GAME OVER,
    the attract and the title (row table above); the attack card's fight does not die, so the stage 5 death was not crossed.
-20. **P20, open (m7-pcplay11): a 35-unit difference in the player's push at the robot (size S).** `config/pc_play_attack_robot1.press`
-   from the attack card is equal on the PC and Redux in every pass to 9,948 (position, hp, rand calls); at 9,949 the PC has
-   (1718, -1, 8731), Redux (1718, -1, 8766), with the same rand calls. The 1856 robot drives past the player there (rob6 trace: at
-   (1704, 8636) at 9,916), so the likeliest cause is the player-robot push-out; not traced yet. From there the runs part: the PC
-   player is hit at 9,975 (hp 42 to 37), the Redux one is not, and 60 of 261 samples differ to 11,400 (Redux ends at (3841, 8268),
-   hp 27). *Proposed task (S):* gdb (PC) and a Redux watch of the player and robot 2 points on passes 9,940-9,950, then the
-   collision routine that moves the player.
-21. **P21, open (m7-pcplay11): the routes after uptown no longer replay their recorded ends (size M).** On this tree (master merged
+20. **P20, explained (m7-pcplay11, traced in m7-pcplay12): a 35-unit difference at the robot, a pass of CPU time, not a push.**
+   `config/pc_play_attack_robot1.press` from the attack card is equal on the PC and Redux in every pass to 9,948; at 9,949 the PC
+   has (1718, -1, 8731), Redux (1718, -1, 8766), with the same rand calls. Traced (`build/pc/play/p12/`): on both sides the player's
+   position has one writer, `func_8002FEA4` (moves by the turned offset, from `func_8003D124` through `func_80041E90`), whose side
+   component `+0x48` is 0x140 while the held word `+0x11C` (the pad's `now`, `D_800C0C26`) has DOWN with LEFT. Press 500 holds
+   DOWN+LEFT for passes 9,942-9,947 and press 501 holds LEFT from 9,948. The PC's `Pad_update` (`src/main/game.c`) sees 0xC0 in
+   pass 9,942 and 0x80 in 9,948 (gdb watch, after the pass's first vblank: 20761, 20773). On Redux (`jev_play.py replay --wwatch`
+   of the pad record, `now` and `+0x11C`) the BIOS poll writes the new raw word at the first vblank of both passes, but pass 9,947
+   took **3 vblanks** there (3 polls; the PC's 2): the frame wait at 9,948 returns at once and `Pad_update` runs before that pass's
+   poll, so DOWN is seen one pass longer and the player steps +24 in z instead of -11. Through the fight both sides have such
+   3-vblank passes, at different passes (the press lines' vblank offset toggles 1411/1412 from 9,768); this is the first one next to
+   a press change. So the cause is the per-pass CPU time (the cpu timing model, frozen for 1.0 after m7-inphase6), not the
+   collision code or a PC bug: no game-code fix. From there the runs part (the PC player is hit at 9,975, the Redux one is not).
+   A press change right after a long pass is a pass late on whichever side has the long pass; a cross-check after the freeze
+   will show whether this one moves.
+21. **P21, resolved by m7-pcplay14 (m7-pcplay11): the routes after uptown no longer replay their recorded ends (size M).** On this tree (master merged
    at `190e73076`) `config/pc_play_attack.press` (state log every 250 passes, `build/pc/play/p11/attfull/a.jev`) matches the
    documented route to uptown's end (stage 5 (5654, -1408) by pass 70,000, hp 30) but never reaches cityhall's stage 6 (78,325):
    it stays in stage 5 area 0, loses its life (hp 6 by 88,500, 0 by 88,750) and is at (7647, -1, 5345) at the save pass 95,298
@@ -454,6 +519,24 @@ from a card on both backends ("Continue after GAME OVER" below).
    for them), which is why 83/83 still passes. Not bisected: the merge brought 27 commits, among them m7-inphase4's per-sector CD
    copy charges (`8f3943cb8`), which change cpu-mode timing. *Proposed task (M):* m7-routefix1: bisect the cause, then re-record
    the routes from uptown's end and give each a release milestone (its end place and hp), so a timing change shows.
+   *m7-pcplay12:* still open, as planned: the lane-rules freeze (2026-11-11) re-records the routes once, after m7-inphase6 is on
+   master, and it was not yet (checked at the task's step 3), so nothing was re-recorded. Replayed on the lane6 tree
+   (`build/pc/play/p12/routes/`, state line every 5 passes): subgate, husband and uptown reach their documented ends; cityhall
+   equals its recording walker (`build/pc/play/p9/hall1/walker.log`) to pass 72,539, then the recording was hit (hp 30 to 22 by
+   72,545, knocked to y -63) and the replay is not: it keeps hp 30 and stalls in stage 5 near (1434, -1, 9311), short of area 0
+   door 3. Every later New Game route shares that prefix, so mayor, flutter2, sub9west, stage12door and attack part there too; all
+   their presses still go down. Each route now has a release milestone (`route-*` in `config/release_milestones.yaml`): subgate,
+   husband and uptown at their ends, the six after uptown at uptown's end (72,130, the last documented point they still reach) with
+   their frame bound at their documented end. The card routes (sub9death, attack_card, attack_robot1) have none yet: their cards
+   come from sub9west at 96,794 and attack at 95,298, which this tree no longer makes. The re-record gives all twelve end checks.
+   *pcplay12 review fix:* the six also check their current end pass, the stalled endpoint of this tree (cityhall stage 5
+   (1434, -1, 9311) hp 30; mayor (1603, -1, 9183) hp 22; flutter2 (7647, -1, 6351) hp 0; attack (7647, -1, 5345) hp 0;
+   sub9west the attract, stage 7; stage12door stage 0 after the title), so a later change shows; the re-record replaces them
+   with the intended ends. `tests/test_release_check.py` asserts each `route-*` entry checks its end pass and that the only
+   lane6 press files without a milestone are the card routes (P21; m7-pcplay13 adds attack_robots).
+   *m7-pcplay14: resolved.* Re-recorded after `5785c71dd` (the update above): every route reaches its documented end place, the
+   two cards come from New Game routes (`card-sub9west`, `card-attack`), each of the 14 `route-*` entries checks its end, and
+   the test now asserts that no lane6 press file is without a milestone and that each card route's card is made by its route.
 
 ## Continue after GAME OVER (m7-gotitle1)
 
@@ -789,6 +872,30 @@ MML_SMOKE_LIVE_ANY_WINDOW=1 .venv/bin/python tools/pc/jev_play.py replay --card1
 # P21: the attack route from New Game with a state line every 250 passes
 .venv/bin/python tools/pc/game_run.py --press-file config/pc_play_attack.press --frames 95300 --timeout 2000 \
     --log $R/attfull/pc.log -- --no-audio --jev-log $R/attfull/a.jev --jev-from 250 --jev-step 250
+# m7-pcplay12 (R=build/pc/play/p12; C=build/pc/cards/p9att.mcd). P20, the PC: gdb on pc_game, break pc_hook_frame if frame_calls == 9941,
+# then `watch -l *(short*)(g_arena+0xB51C8)` (player z), `(g_arena+0xB52CC)` (+0x11C) and `(g_arena+0xC0C26)` (the pad's now), printing
+# frame_calls and pc_clock_vblanks(), to frame 9951:
+gdb -q -batch -x $R/p20p.gdb --args build/pc/pc_game --chd disks/us/MEGAMAN_LEGENDS.chd --card1 $C --card1-scratch --no-card2 \
+    --press-file config/pc_play_attack_robot1.press --no-audio --frames 9960
+# P20, Redux: the stores to the player's position (-> $R/rxw), and to the pad record, now and +0x11C (-> $R/rxp)
+MML_SMOKE_LIVE_ANY_WINDOW=1 .venv/bin/python tools/pc/jev_play.py replay --card1 $C --redux ~/MML1/bin/pcsx-redux/pcsx-redux --out $R/rxp \
+    --timeout 3000 --from-pass 9935 --step 1 --end-pass 9956 --wwatch 0x800C0C00:0x8,0x800C0C26:0x2,0x800B52CC:0x2 --wwatch-from 9938 \
+    config/pc_play_attack_robot1.press    # $R/rxw: --wwatch 0x800B51C4:0x18; the BIOS poll's stores (pc 0x44dc) count the vblanks a pass
+# P21 / the route milestones: each New Game route with a state line every 5 passes to its documented end (NAME END from the route table)
+build/pc/pc_game --chd disks/us/MEGAMAN_LEGENDS.chd --no-card1 --no-card2 --no-audio --press-file config/pc_play_NAME.press \
+    --frames END --trace-state --jev-log $R/routes/NAME.jev --jev-from 5 --jev-step 5
+# m7-pcplay13 (R=build/pc/play/p13; C=build/pc/cards/p9att.mcd): r2.json = a 25-step FIGHT leg ["- 4"], a walk to (2900, 3100), then
+# {"act":"KITE","ambush":true,"rapid":true,"fire":2000,"home":[2900,3100],"n":4000}; s3.json = a walk to (-1000, 5200) and the same leg there
+.venv/bin/python tools/pc/doorroute.py walk $R/r2.json $R/r2 --preamble config/pc_play_attack_robot1.press --card1 $C --foe-sel 0x1C \
+    --from-pass 11238 --end-pass 26000 --timeout 1700
+.venv/bin/python tools/pc/doorroute.py walk $R/s3.json $R/s3 --preamble $R/r2/script.txt --card1 $C --foe-sel 0x1C \
+    --from-pass 22254 --end-pass 40000 --timeout 1700    # its presses are config/pc_play_attack_robots.press
+.venv/bin/python tools/pc/jev_play.py replay --backend pc --card1 $C --out $R/rx/pc --from-pass 4900 --step 25 --end-pass 27600 \
+    --timeout 2000 config/pc_play_attack_robots.press
+MML_SMOKE_LIVE_ANY_WINDOW=1 .venv/bin/python tools/pc/jev_play.py replay --card1 $C --redux ~/MML1/bin/pcsx-redux/pcsx-redux \
+    --compare $R/rx/pc/probe.log --out $R/rx/rx --from-pass 4900 --step 25 --end-pass 27600 --timeout 5000 config/pc_play_attack_robots.press
+# the pool records left after robot 1: build/pc/pc_game --card1 $C --card1-scratch --press-file $R/s3/script.txt --frames 27700 --trace-state
+#     --jev-foe-sel 0x0 / 0x32 / every other selector (one run each)
 # 15: the stage sweep, 8 at a time (cards in build/pc/cards/up61sN.mcd; each worker's output in build/pc/play/sweep/ssN.out),
 # one line a stage in sweep/all.txt
 export SSWEEP_OUT=build/pc/play/sweep
