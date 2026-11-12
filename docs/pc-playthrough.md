@@ -3025,6 +3025,68 @@ ROUTE_CARD=build/pc/cards/release-run-EXAMPLE-seg_lake_connected_card.mcd
   --compare "$ROUTE_OUT/pc/probe.log" --timeout 2700 --out "$ROUTE_OUT/redux"
 ```
 
+#### Chapter 4 → 7 from one card: lane1's connected file, then lane3's takeoff (m7-pcplay31)
+
+Lane1 is paused, so lane6 took its chapter-4 → 6 step. **Lane1's route on the current code:** `seg_lake_connected_card` and
+`seg_lake_connected` pass every checkpoint through 78000 (chapter 6/6) on this branch, whose `src/` and `include/` equal master's at
+`2a01ff2a1`. The same-card Redux window 10380..10420 still first differs at pass **10393** (x/z PC 770/581, Redux 738/613; 29 of 41 lines
+differ), the value lane1 recorded. No PC stop or wrong behaviour was found, so no PC fix was needed.
+
+**Which forged items the inputs need.** Lane1's `lake_boat_jump` card was replayed with one item removed at a time, using the
+same input file. That file records one adaptive policy as fixed inputs, so this shows what *these* inputs need, not what a new
+recording could do without:
+
+| Removed from `lake_boat_jump` | Result with lane1's inputs |
+| --- | --- |
+| life item 0x523 (max life 96 → 80) | **not needed**: every checkpoint position, chapter 6/6 at 78000, end HP 34 instead of 50 |
+| parts 0x505/0x512/0x514 and the third slot | game over (stage 0) at pass ≈24200, in the first boat battle |
+| special weapon slot 13 (levels 3/3/3/0, armed) | game over at pass 36859, in the second boat battle (both are won by 40000 with it) |
+| damage cut 0x53A..0x53C | game over at pass ≈67700, at the ruins boss |
+| Jump Springs 0x521 and +0x16B bit 0 | stuck in the ruins (stage 20) from pass 42068: the raised platforms |
+
+The special weapon's file is one more CD read on each stage load. Without it, lane1's CD-anchored presses stall at pass 5078.
+That run therefore used a private copy of the file whose anchors were re-counted against the baseline's state-event log.
+**Forge cut:** only the life item. The new preset `lake_boat_jump_nolife` (`tools/pc/story_card.py`) is `lake_boat_jump` without it.
+**Forges left, and why:** the parts, the special weapon, the damage cut and the Springs are all needed by these inputs, and no
+route earns them by chapter 4 yet. Lane3's segroute39 placed the Spring Set in st0e's area-1 upper chest (flag 0x445), but no
+route has reached that floor. Roll's development (SUPPORT entry 0x33) consumes the Spring Set. The parts, the damage cut and
+the weapon need zenny or development: the earlier lane6 chain has 45 zenny at chapter 0 (P22). Chapter 4 itself is forged too,
+because Cardon 3 → 4 (lane3, P-S19.2/P-S39) is not earned.
+
+**Onward: 6 → 7 on the same run.** Lane1's file ends on the boat deck at stage 11 / area 2, (-512,-257,-625). That is the place
+where lane1's older `pc_play_seg_lake_return.press` ends, and lane3's `pc_play_seg_lake_takeoff.press` (segroute19) extends that
+older file by 169 presses: Wily's boat to the workshop, its side door to the support car at stage 8 / area 0, then Roll's
+destination 2 and the takeoff. `config/pc_play_seg_lake_takeoff_join.press` (171 presses) carries those 169 over to the
+connected run with three changes:
+- the CD anchors move from read 41 to 160 (the same stage-11 load; +119 for the later reads), with the first press at pass 78010;
+- one `L1,37` turn comes first, because lane1 ends at yaw 2044 and lane3's file starts at yaw 0 (this turn gives yaw 4088);
+- one extra `UP,6` goes before the stage-13 side door, because this run walks 26 units short there (x -1686 against -1712).
+
+The start card `seg_lake_takeoff_join_card` is lane1's chapter-4 recipe with `lake_boat_jump_nolife`. It adds lane3's disclosed
+earlier-story gaps from `seg_lake_takeoff_card`: 0x528 (yellow refractor, Cardon's reward), 0x53D and the parked car (8, 0).
+It forges no key, victory, boss or chapter-6 flag. It leaves out 0x1F, which lane3's card also sets: with 0x1F, lane1's inputs
+leave the Lake for stage 13 after the first boat battle (pass ≈28260). The 0x528/0x53D/car forge does not change the connected
+part, whose checkpoint positions are unchanged.
+
+`seg_lake_takeoff_join` replays the connected file unchanged and then this file, and checks:
+
+| Pass | State (PC) |
+| --- | --- |
+| 29000 / 40000 | lane1's positions; chapter 5 then 6/6; HP 80 |
+| 41000 .. 67498 | lane1's ruins positions; keys, gate and boss as in lane1's run; HP 80 → 72 |
+| 78000 | stage 11 / area 2, (-512,-257,-625), HP 34 |
+| 87700 | stage 27 / area 6, window 46, (-64,-1,192), yaw 2048, HP 34, **chapter 7/7**: lane3's takeoff endpoint |
+
+**The card lane3's 6 → 8 should start from:** `seg_lake_takeoff_join_card` with `seg_lake_takeoff_join`. That replaces the
+forged chapter-6 `seg_lake_takeoff_card` (keys, 0x1F and stage 20 / entry 4 forged) with chapter 4 → 7 by inputs. 7 → 8, the
+air battle, is still joined separately (P-S19.2).
+
+**Redux.** One same-card window for the new file, 10380..10420 on `seg_lake_takeoff_join_card`: DIFFERENT, first at pass **10393** (same through 10392; x/z PC 770/581, Redux 738/613; 29 of 41 lines differ), the same as lane1's card. The prefix is lane1's
+file, so the 10393 difference above (P-S1.3, assigned to the timing tasks) applies to it, and the takeoff part is PC-only, like
+`seg_lake_takeoff`.
+
+Cards, probe logs and the private variant files stay under `build/pc/p31/` (ignored).
+
 #### Other lanes' release gates (m7-segroute16-r1)
 
 This lane imported the missing committed `pc_play_seg_maingate_front.press`,
