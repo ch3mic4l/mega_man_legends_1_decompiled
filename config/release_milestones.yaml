@@ -1308,6 +1308,31 @@ milestones:
       - 6050
     evidence: 'the part gauge broken (0, about pass 13370), Tron''s line in message slot 4, hp 5, the boss''s life 1536; m7-pcplay21 walker run on the lane6 tree (--cd-timing cpu, state line at loop top)'
     pass: 13400
+- id: route-woods_boss_mines
+  milestone: 36
+  start: card-road-stage10
+  frames: 7700
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; the woods boss''s part gauge broken with mines from card-road-stage10''s card, hp 88 (config/pc_play_woods_boss_mines.press header, m7-pcplay22)'
+  press_file: config/pc_play_woods_boss_mines.press
+  checks:
+  - facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 88
+      msg: 16
+      x:
+      - -5813
+      - -5781
+      y:
+      - -17
+      - 15
+      z:
+      - 6963
+      - 6995
+    evidence: 'the part gauge broken (0, pass 7624), Tron''s line in message slot 4, hp 88, the boss''s life 1536; m7-pcplay22 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 7700
 - id: long-play
   milestone: 12
   start: new_game
