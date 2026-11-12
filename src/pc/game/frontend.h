@@ -3,6 +3,7 @@
 
 #include "hooks.h"
 #include "outpath.h"
+#include "audio.h"
 
 #include <stddef.h>
 
@@ -41,6 +42,7 @@ typedef struct PcFrontend PcFrontend;
 /* The options as parsed; fill with pc_frontend_options_init, pc_frontend_add_dump, and the two fields. */
 typedef struct {
     int window;
+    const char *perf_file;                  /* opt-in per-vblank CSV, also headless (unpaced) */
     int fullscreen;                         /* player's config or --fullscreen */
     int exit_after_dumps;                   /* --exit-after-dumps */
     int scale;                              /* 0 = the default, 2 */
@@ -85,6 +87,8 @@ int pc_frontend_check(const PcFrontendOptions *o, const char *root, const PcOutN
 /* The same checks again, then the directories are tried, the window is opened if asked, the GPU sink and the observer are installed.
  * A problem here is a setup error before the game starts. NULL with a message in err. */
 PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, const PcOutName *avoid, int navoid, char *err, size_t err_size);
+/* Borrow the game's audio output for queue/counter snapshots on the game thread. */
+void pc_frontend_audio(PcFrontend *f, PcAudioOut *audio);
 
 /* The dumps asked for and not taken: the run ended before their vblank or moment. Prints one line each (`pc_game: --dump-frame N: the run
  * ended at vblank M`, `pc_game: --dump-at MOMENT: the run ended at pass P`, the same for `--dump-gpu-at`) and returns their number; the
