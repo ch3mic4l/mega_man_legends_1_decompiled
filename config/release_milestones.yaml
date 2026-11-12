@@ -1887,3 +1887,72 @@ milestones:
       yaw: 1944
       msg: 0
     evidence: CPU replay; north of area 0's shutter, which flag 0x56 (set live by the terminal's text) opens.
+- id: seg_street1_card
+  cd_timing: cpu
+  milestone: seg_street1_card
+  start: new_game
+  frames: 8100
+  evidence: 'docs/pc-playthrough.md, m7-segroute22-r1: forged chapter-9 card at sub-city 1''s
+    street (st1d entry 0, st19 door 6''s arrival), the maingate loadout and the terminal route''s flags forged'
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 29
+    entry: 0
+    pos: 512,-1,8960,0
+    chapter: 9
+    equipment: maingate
+    set_flags:
+    - 42
+    - 85
+    - 747
+    - 86
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: New Game save before the forge (chapter 9, flags 0x2A/0x55/0x2EB/0x56, maingate loadout).
+- id: seg_street1_big
+  cd_timing: cpu
+  milestone: seg_street1_big
+  start: seg_street1_card
+  frames: 7600
+  evidence: docs/pc-playthrough.md, m7-segroute22-r1 sub-city 1's street, its four 0x57 records killed by inputs (special weapon)
+  press_file: config/pc_play_seg_subcity_street1.press
+  input_sha256: 87d7fde150f32f482a673a59d2fe36e1d94191e283c126920f9ce6f594e65c97
+  checks:
+  - pass: 6020
+    facts:
+      stage: 29
+      area: 0
+      x: -2746
+      z: 7824
+      hp: 76
+    evidence: CPU replay; one 0x57 record down (5936).
+  - pass: 6620
+    facts:
+      stage: 29
+      area: 0
+      x: -5295
+      z: 4529
+      hp: 69
+    evidence: CPU replay; three 0x57 records down (5936, 6422, 6608).
+  - pass: 7580
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      hp: 69
+      gmode: 3
+      x: 125
+      y: -1
+      z: -3703
+      yaw: 3992
+      msg: 0
+    evidence: CPU replay; all four 0x57 records down (7010), the street's roof records 0x0E left.
