@@ -10,7 +10,7 @@
 # End pass 24000: stage 27 / area 8 / window 46, (112,-1,216), yaw 3072,
 # HP 53, game mode 3 / actor mode 0, chapter 8/8, flag 2A set.
 # Forged late equipment and chapter are survey gaps; victory is input-earned.
-# Redux first difference and separate endpoint: docs/pc-playthrough.md, segroute19.
+# Redux: SAME through all 24000 state samples; endpoint and limits in docs/pc-playthrough.md.
 # Times/buttons only. Private cards, logs and game bytes stay under build/.
 cd:9+400 START,6
 cd:9+700 DOWN,6
