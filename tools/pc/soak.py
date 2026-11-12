@@ -60,7 +60,7 @@ def build_observed(out, repo_root=None):
     args += [str(obj)] + ['-Wl,--wrap='+name for name in (
         'pc_video_open', 'pc_video_present', 'pc_audio_install', 'pc_jev_top',
         'pc_clock_set_vblank_observer', 'pc_cd_image_read', 'pc_cardhost_flush',
-        'read', 'pread', 'write', 'pwrite', 'fsync', 'fdatasync', 'renameat')]
+        'read', 'pread', 'fread', 'fseeko', 'fseeko64', 'write', 'pwrite', 'fsync', 'fdatasync', 'renameat')]
     subprocess.run(args, cwd=ROOT, check=True)
     return binary
 
@@ -182,6 +182,12 @@ def measurements(samples, metrics):
     values = {k:endpoints(samples, k) for k in ['rss_bytes','fds']}
     values.update({k:endpoints(metrics, k) for k in ['heap_bytes','mean_hz','p50_ms','p99_ms',
         'drift_ppm','underruns','dropped','reanchors']})
+    for index, name in enumerate(('cpu_ns', 'runnable_delay_ns', 'timeslices')):
+        rows = [dict(elapsed_s=r['elapsed_s'], value=int(r['controller_schedstat'].split()[index]))
+                for r in samples if 'controller_schedstat' in r]
+        values['controller_'+name] = endpoints(rows, 'value')
+    values['control_max_ms'] = max((float(m.get('control_max_ms', 0)) for m in metrics), default=0)
+    values['state_drops'] = sum(int(m.get('state_drops', 0)) for m in metrics)
     values['stalls50'] = sum(int(m['stalls50']) for m in metrics)
     values['max_interval_ms'] = max((float(m['max_ms']) for m in metrics), default=0)
     names = sorted({name for row in samples for name in row['files']})

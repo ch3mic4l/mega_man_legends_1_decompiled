@@ -12,6 +12,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <sys/socket.h>
+#include <sys/resource.h>
 #include <unistd.h>
 #include <malloc.h>
 #include <stdio.h>
@@ -30,6 +31,17 @@ static uint64_t ns(clockid_t id) {
     struct timespec t;
     clock_gettime(id, &t);
     return (uint64_t)t.tv_sec * 1000000000ULL + t.tv_nsec;
+}
+static struct rusage faults0;
+static uint64_t io_max, io_max_cpu;
+static const char *io_name = "none";
+static int io_fd = -1;
+static void note_io(const char *name, int fd, uint64_t start, uint64_t cpu_start) {
+    uint64_t elapsed = ns(CLOCK_MONOTONIC)-start;
+    if (elapsed > io_max) {
+        io_max = elapsed; io_max_cpu = ns(CLOCK_THREAD_CPUTIME_ID)-cpu_start;
+        io_name = name; io_fd = fd;
+    }
 }
 static int enter(int next) {
     int old = phase;
@@ -75,22 +87,27 @@ void __wrap_pc_cardhost_flush(void) {
 /* Only the game thread contributes. SDL helper threads must not touch these
  * counters. Low-level calls catch the host card's internal flush_dirty path,
  * which does not call the public pc_cardhost_flush entry point. */
-#define IO_WRAP(type, name, params, args, category) \
+#define IO_WRAP(type, name, params, args, category, descriptor) \
     type __real_##name params; \
     type __wrap_##name params { \
         if (!observe_thread) return __real_##name args; \
         int old = enter(category); \
+        uint64_t w = ns(CLOCK_MONOTONIC), c = ns(CLOCK_THREAD_CPUTIME_ID); \
         type result = __real_##name args; \
         int saved_errno = errno; \
+        note_io(#name, descriptor, w, c); \
         enter(old); errno = saved_errno; return result; \
     }
-IO_WRAP(ssize_t, read, (int fd, void *p, size_t n), (fd, p, n), IO_READ)
-IO_WRAP(ssize_t, pread, (int fd, void *p, size_t n, off_t at), (fd, p, n, at), IO_READ)
-IO_WRAP(ssize_t, write, (int fd, const void *p, size_t n), (fd, p, n), IO_WRITE)
-IO_WRAP(ssize_t, pwrite, (int fd, const void *p, size_t n, off_t at), (fd, p, n, at), IO_WRITE)
-IO_WRAP(int, fsync, (int fd), (fd), IO_WRITE)
-IO_WRAP(int, fdatasync, (int fd), (fd), IO_WRITE)
-IO_WRAP(int, renameat, (int a, const char *p, int b, const char *q), (a, p, b, q), IO_WRITE)
+IO_WRAP(ssize_t, read, (int fd, void *p, size_t n), (fd, p, n), IO_READ, fd)
+IO_WRAP(ssize_t, pread, (int fd, void *p, size_t n, off_t at), (fd, p, n, at), IO_READ, fd)
+IO_WRAP(ssize_t, write, (int fd, const void *p, size_t n), (fd, p, n), IO_WRITE, fd)
+IO_WRAP(ssize_t, pwrite, (int fd, const void *p, size_t n, off_t at), (fd, p, n, at), IO_WRITE, fd)
+IO_WRAP(int, fsync, (int fd), (fd), IO_WRITE, fd)
+IO_WRAP(int, fdatasync, (int fd), (fd), IO_WRITE, fd)
+IO_WRAP(int, renameat, (int a, const char *p, int b, const char *q), (a, p, b, q), IO_WRITE, a)
+IO_WRAP(size_t, fread, (void *p, size_t size, size_t n, FILE *file), (p, size, n, file), IO_READ, fileno(file))
+IO_WRAP(int, fseeko, (FILE *file, off_t offset, int whence), (file, offset, whence), IO_READ, fileno(file))
+IO_WRAP(int, fseeko64, (FILE *file, off64_t offset, int whence), (file, offset, whence), IO_READ, fileno(file))
 static void queue_input(int fd, const char *state, int length, const PcPassEvent *ev) {
     char packet[1280], err[256];
     unsigned mask, hold;
@@ -107,7 +124,7 @@ static void queue_input(int fd, const char *state, int length, const PcPassEvent
         packet[n] = 0;
         if (sscanf(packet, "%u %u", &mask, &hold) != 2 || mask > 65535 || hold > 600) exit(2);
         if (mask && pc_pad_script_add_pass(ev->pass, mask, hold, err, sizeof(err))) {
-        fprintf(stderr, "soak input: %s\n", err); exit(2);
+            fprintf(stderr, "soak input: %s\n", err); exit(2);
         }
     }
     uint64_t elapsed = ns(CLOCK_MONOTONIC)-start;
@@ -184,6 +201,15 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
                     names[i], wall[i]/1e6, names[i], cpu_time[i]/1e6, names[i],
                     wall[i] > cpu_time[i] ? (wall[i]-cpu_time[i])/1e6 : 0);
             fputc('\n', stderr);
+            struct rusage faults;
+            getrusage(RUSAGE_THREAD, &faults);
+            char link[64], path[512] = "unavailable";
+            snprintf(link, sizeof(link), "/proc/self/fd/%d", io_fd);
+            ssize_t length = readlink(link, path, sizeof(path)-1);
+            if (length >= 0) path[length] = 0;
+            fprintf(stderr, "soak blocking call=%s wall_ms=%.6f cpu_ms=%.6f fd=%d path=%s minor_faults=%ld major_faults=%ld\n",
+                io_name, io_max/1e6, io_max_cpu/1e6, io_fd, path,
+                faults.ru_minflt-faults0.ru_minflt, faults.ru_majflt-faults0.ru_majflt);
         }
         if (now - epoch >= 60000000000ULL) {
             struct mallinfo2 heap = mallinfo2();
@@ -203,6 +229,8 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
         }
     }
     previous = now; previous_cpu = cpu_now;
+    io_max = io_max_cpu = 0; io_name = "none"; io_fd = -1;
+    getrusage(RUSAGE_THREAD, &faults0);
     runqueue0 = runqueue();
     for (int i = 0; i < PHASES; ++i) wall[i] = cpu_time[i] = 0;
     stamp = ns(CLOCK_MONOTONIC); cpu_stamp = ns(CLOCK_THREAD_CPUTIME_ID);
