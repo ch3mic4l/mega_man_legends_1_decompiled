@@ -29,6 +29,8 @@
 
 #define JEV_MIN_HOLD 4u            /* the Redux pad is never shown a tap shorter than four frames (pressscript.MIN_REDUX_HOLD) */
 #define JEV_SLOTS 5                /* message-window slots */
+#define JEV_POOL_COUNT 16          /* D_8009F108: the stage-object pool's records */
+#define JEV_POOL_SIZE 0x3C0        /* and their size */
 #define JEV_REASON_TEXT 80         /* characters of a `Q` text kept (jev_probe.lua: reply:sub(3, 80)) */
 #define JEV_MAX_ERRORS 5
 #define JEV_SYNTH_MAX 4096         /* entries of --jev-synth */
@@ -36,6 +38,7 @@
 
 extern s8 Game_stage;
 extern MojiSlot Moji_work[];      /* the five message-window slots (Moji_work) */
+extern u8 D_8009F108[];           /* the stage-object pool: 16 records of 0x3C0 bytes (--jev-foe-kind) */
 extern u8 D_800BBD78[];           /* the HUD block: six 0x24-byte rows (src/main/game_800485E4.c, Hud); rows 2..4 hold an enemy's object */
 
 /* A HUD enemy row (src/main/game_800485E4.c, HudRow) and the head of the object it names, as far as --jev-foe reads them. */
@@ -70,6 +73,8 @@ static struct {
     size_t inlen;
     int record;                    /* --jev-record */
     int foe;                       /* --jev-foe */
+    int nfoe_kinds;                /* --jev-foe-kind: the kinds asked for */
+    u8 foe_kinds[JEV_FOE_KINDS];
     PcPadSource inner;             /* the source the recorder replaced (the window's SDL input), or NULL */
     u16 script_mask;               /* the scripted presses' mask, handed over by pc_main */
     struct { u32 at, hold; u16 mask; } synth[JEV_SYNTH_MAX];
@@ -96,6 +101,35 @@ static void log_line(const char *line) {
     fputs(line, j.log);
     fputc('\n', j.log);
     fflush(j.log);
+}
+
+/* --jev-foe-kind: the nearest live record (byte 0 bit 0, life above 0) of the pool D_8009F108 whose kind (byte 2) is one of the kinds asked
+ * for, by x/z distance to the player; NULL when there is none. */
+static const JevFoe *pool_foe(const PL_WORK *pl) {
+    const JevFoe *best = NULL;
+    long best_d = 0;
+    int i, k;
+
+    for (i = 0; i < JEV_POOL_COUNT; i++) {
+        const u8 *rec = D_8009F108 + (size_t)i * JEV_POOL_SIZE;    /* PS1-layout: the pool's fixed record size */
+        const JevFoe *f = (const JevFoe *)rec;
+
+        if ((rec[0] & 1) == 0 || f->life <= 0) {
+            continue;
+        }
+        for (k = 0; k < j.nfoe_kinds; k++) {
+            if (rec[2] == j.foe_kinds[k]) {
+                long dx = (long)f->x - pl->pos.x, dz = (long)f->z - pl->pos.z, d = dx * dx + dz * dz;
+
+                if (best == NULL || d < best_d) {
+                    best = f;
+                    best_d = d;
+                }
+                break;
+            }
+        }
+    }
+    return best;
 }
 
 void pc_jev_state_text(char *buf, size_t size) {
@@ -130,18 +164,23 @@ void pc_jev_state_text(char *buf, size_t size) {
              Sce_flag_test(0x606) != 0, Sce_flag_test(0x608) != 0, Sce_flag_test(0x609) != 0, Sce_flag_test(0x7E1) != 0);
     if (j.foe) {
         const JevHudRow *rows = (const JevHudRow *)D_800BBD78;
+        const JevFoe *foe = NULL;
         size_t used = strlen(buf);
 
-        for (i = 2; i < 5; i++) {
+        for (i = 2; i < 5 && foe == NULL; i++) {
             if (rows[i].mode != 0 && rows[i].obj != 0) {
-                const JevFoe *foe = PS1_P(const JevFoe, rows[i].obj);
-
-                snprintf(buf + used, size - used, " foe=%d fx=%d fy=%d fz=%d fm=%d", (int)foe->life, (int)foe->x, (int)foe->y, (int)foe->z,
-                         (int)(((u32)foe->mode << 8) | foe->sub));
-                return;
+                foe = PS1_P(const JevFoe, rows[i].obj);
             }
         }
-        snprintf(buf + used, size - used, " foe=-1");
+        if (foe == NULL) {
+            foe = pool_foe(pl);
+        }
+        if (foe != NULL) {
+            snprintf(buf + used, size - used, " foe=%d fx=%d fy=%d fz=%d fm=%d", (int)foe->life, (int)foe->x, (int)foe->y, (int)foe->z,
+                     (int)(((u32)foe->mode << 8) | foe->sub));
+        } else {
+            snprintf(buf + used, size - used, " foe=-1");
+        }
     }
 }
 
@@ -611,7 +650,9 @@ int pc_jev_start(const PcJevOptions *o, const char *root, char *err, size_t err_
         }
         j.inner = pc_pad_set_source(record_source);
     }
-    j.foe = o->foe;
+    j.foe = o->foe || o->nfoe_kinds > 0;
+    j.nfoe_kinds = o->nfoe_kinds;
+    memcpy(j.foe_kinds, o->foe_kinds, sizeof(j.foe_kinds));
     j.active = 1;
     log_line(j.live ? "jev 1 mode=live backend=pc" : j.record ? "jev 1 mode=record backend=pc" : "jev 1 mode=replay backend=pc");
     atexit(at_exit);

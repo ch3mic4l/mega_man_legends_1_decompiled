@@ -26,12 +26,17 @@
  * --jev-foe adds ` foe=<life> fx=<x> fy=<y> fz=<z> fm=<mode>` to the state line: the object of the first taken enemy row (rows 2..4) of the HUD block D_800BBD78
  * (Hud_row_take, src/main/game_800485E4.c; a boss's life bar, e.g. the first ruin's area-3 boss in the big-actor pool D_800C3580), its life halfword
  * +0x6E, point +0x14/+0x16/+0x18 (the PL_WORK offsets) and `fm` = byte +8 << 8 | byte +9 (StgRec f08, f09: its handler row and mode), or ` foe=-1` when no row is taken. jev_run's comparisons ignore the extra keys.
+ * --jev-foe-kind K (implies --jev-foe; up to JEV_FOE_KINDS times): with no HUD enemy row taken, the same fields for the nearest (x/z) live record
+ * (byte 0 bit 0, life above 0) of one of the kinds K (byte 2) in the stage-object pool D_8009F108 (16 records of 0x3C0 bytes), foe=-1 with none:
+ * foes without a life bar, e.g. st1a's area-1 kinds 0x57 and 0x3D (m7-segroute15).
  *
  * --jev-record (mode=record, also with --window; not with --jev-live): the recorder of redux/jev_probe.lua on the PC build. At the first pad
  * refresh (vertical blank) after each top of the frame loop it reads the mask the game is shown and logs `pad <pass> 0x<mask>` when it differs from
  * the last one logged (bits as pad.h, 1 = down); a later refresh of the same pass that differs from the pass's first is only counted (`midpass=`
  * of the end line): the script has the resolution of a pass. The mask is the window's keyboard or gamepad, ORed with the scripted presses
  * (--press, --press-file) and with --jev-synth's feed. Closing the window ends the run (exit, the end line says `run ended`). */
+
+#define JEV_FOE_KINDS 4
 
 typedef struct {
     const char *log;            /* --jev-log FILE (required) */
@@ -46,6 +51,8 @@ typedef struct {
     const char *synth;          /* --jev-synth "PASS|BUTTON[+BUTTON]|HOLD;...": a synthetic pad source for a headless --jev-record (tests) */
     int foe;                    /* --jev-foe: the state line ends with the HUD's enemy, ` foe=<life> fx=.. fy=.. fz=.. fm=..` (foe=-1 and no position when
                                  * no HUD enemy row is taken); the route walker's fights (tools/pc/doorroute.py, FIGHT legs). Not in Redux's probe. */
+    int nfoe_kinds;             /* --jev-foe-kind K...: with no HUD row, the nearest live pool record of one of these kinds */
+    unsigned char foe_kinds[JEV_FOE_KINDS];
 } PcJevOptions;
 
 void pc_jev_options_init(PcJevOptions *o);

@@ -218,7 +218,7 @@ static int usage(const char *why) {
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
-                    "                           [--jev-foe] [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
+                    "                           [--jev-foe] [--jev-foe-kind K]... [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
                     "                [--save-pos X,Y,Z,ANG ...] (with --save-at: the saved player point and angle)\n"
                     "                [--save-car STAGE,AREA ...] (with --save-at: where the saved support car is parked)\n"
@@ -775,6 +775,17 @@ int main(int argc, char **argv) {
                 jev.record = 1;
             } else if (strcmp(name, "foe") == 0) {
                 jev.foe = 1;
+            } else if (strcmp(name, "foe-kind") == 0 && i + 1 < argc) {
+                char *end = NULL;
+                long k = strtol(argv[++i], &end, 0);
+
+                if (end == argv[i] || *end != '\0' || k < 0 || k > 0xFF) {
+                    return usage("--jev-foe-kind takes a kind 0..0xFF");
+                }
+                if (jev.nfoe_kinds >= JEV_FOE_KINDS) {
+                    return usage("--jev-foe-kind is given more than 4 times");
+                }
+                jev.foe_kinds[jev.nfoe_kinds++] = (unsigned char)k;
             } else if (strcmp(name, "synth") == 0 && i + 1 < argc) {
                 jev.synth = argv[++i];
             } else if (strcmp(name, "live") == 0 && i + 2 < argc) {

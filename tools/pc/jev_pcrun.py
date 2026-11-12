@@ -75,9 +75,11 @@ def stop_reason(stop):
     return f"{stop[0]}: {stop[1]} ({stop[2]})"
 
 
-def program_args(work, presses, mode, *, end_pass, from_pass, step, wait_s, synth="", window=False, foe=False, cd_timing=None, card1=None, root=ROOT):
+def program_args(work, presses, mode, *, end_pass, from_pass, step, wait_s, synth="", window=False, foe=False, cd_timing=None, card1=None,
+                 foe_kind=None, root=ROOT):
     """The arguments of one run: the disc, a scratch card, the preamble as a press file, the jev options (`foe`: --jev-foe, the HUD enemy's
-    life and point on each state line). Relative to the repository root
+    life and point on each state line; `foe_kind`: a kind K or a list of up to 4, --jev-foe-kind K each: with no HUD enemy, the nearest live stage-pool object of
+    those kinds). Relative to the repository root
     (the run's working directory) so that the log stays under build/ whatever the checkout is called."""
     # card 1: `card1` (m7-gotitle1: the same card image both backends get; pc_game reads it and never writes it, --card1-scratch), else
     # the scratch card
@@ -93,6 +95,8 @@ def program_args(work, presses, mode, *, end_pass, from_pass, step, wait_s, synt
         extra += ["--jev-end-pass", str(end_pass)]
     if foe:
         extra += ["--jev-foe"]
+    for k in ([foe_kind] if isinstance(foe_kind, int) else foe_kind or []):
+        extra += ["--jev-foe-kind", f"{int(k):#x}"]
     if cd_timing:
         extra += ["--cd-timing", cd_timing]   # m7-cdlag3: pc_game's CPU-time model (pc_game's default since 2026-11-11, m7-cdflip1)
     if not window:
@@ -115,7 +119,8 @@ def program_args(work, presses, mode, *, end_pass, from_pass, step, wait_s, synt
 
 
 def run_pc(mode, presses, out, *, end_pass=0, from_pass=0, step=6, decide=None, timeout=900.0, wait_s=120, program=None,
-           on_log=None, on_stop=None, join_s=40.0, synth="", window=False, foe=False, cd_timing=None, card1=None, **_unused):
+           on_log=None, on_stop=None, join_s=40.0, synth="", window=False, foe=False, cd_timing=None, card1=None, foe_kind=None,
+           **_unused):
     """One `pc_game` run in `mode` ('replay' | 'live' | 'record': the pad recorder of src/pc/game/jev_link.c, fed by `synth`
     ("PASS|BUTTON[+BUTTON]|HOLD;...", headless) or by the keyboard of `window`). Same contract as jev_run.run_probe: a
     Result, SetupError for a setup problem, RunFailed for a run that did not end by itself (the program's output tail is in the message,
@@ -172,7 +177,7 @@ def run_pc(mode, presses, out, *, end_pass=0, from_pass=0, step=6, decide=None, 
         try:
             try:
                 extra = program_args(work, presses, mode, end_pass=end_pass, from_pass=from_pass, step=step, wait_s=wait_s, synth=synth,
-                                     window=window, foe=foe, cd_timing=cd_timing, card1=card1)
+                                     window=window, foe=foe, cd_timing=cd_timing, card1=card1, foe_kind=foe_kind)
                 if mode == "live":
                     sp, ap = work / "state.fifo", work / "action.fifo"
                     os.mkfifo(sp, 0o600)
