@@ -37,7 +37,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
     story = {20, 21, 24, 25, 26, 29, 30, 31, 32, 33}
     assert {n for n in represented if type(n) is int} == set(range(1, 17)) | {19} | story
     routes = [e for e in doc['milestones'] if e['id'].startswith('route-')]
-    assert len(routes) == 14 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
+    assert len(routes) == 15 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
     # every route entry checks its own end pass, not only a shared prefix (m7-pcplay12 review fix)
     assert all(any(c['pass'] == e['frames'] for c in e['checks']) for e in routes)
     # Every lane6 press file has a milestone (P21's re-record, m7-pcplay14). Other lanes' files are excluded
@@ -53,6 +53,13 @@ def test_real_yaml_and_all_lane6_routes_agree():
         card = by_id[by_id[f'route-{name}']['start']]
         assert card['start'] == 'new_game' and card['card']['generate'] and card['press_file'] == f'config/pc_play_{source}.press'
         assert card['card']['at'] < by_id[f'route-{source}']['frames']
+    # the one forged route card (m7-pcplay15): the attack card's save plus declared flags and the uptown loadout, nothing kept
+    boss = by_id[by_id['route-attack_boss']['start']]
+    assert boss['start'] == 'new_game' and boss['press_file'] == 'config/pc_play_attack.press'
+    assert boss['card']['at'] == by_id['card-attack']['card']['at'] and boss['card']['equipment'] == 'uptown'
+    assert boss['card']['set_flags'] == [0x386, 0x38E, 0x52D, 0x605, 0x607, 0x608, 0x609, 0x60B, 0x60D, 0x610, 0x611]
+    assert not boss['card'].get('clear_flags') and 'chapter' not in boss['card']
+    assert [e['id'] for e in doc['milestones'] if e.get('card', {}).get('equipment')] == ['card-attack-boss']
     assert {n for n in represented if isinstance(n, str)} == {
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',

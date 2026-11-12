@@ -11,6 +11,8 @@
 # func_8011C720) sets flag 0x660, the controller sets 0x59 (the attack done) and starts scene 7, which walks the player to (-512, -1,
 # 6400) by 12446; at pass 13740 the controller's state 5 (func_8001E4C4 with D_80130A34) clears the lock flags 0x7E1, 0x7E4, 0x7E6 and
 # 0x7E8 (state 0xFF after it). End: pass 14000, stage 5 area 1 at (-512, -1, 6400), hp 31. Button timings only; no game data.
+# Chapter step (lane3's "Story order", m7-segroute17): chapter 0 throughout (Game_work +0x52/+0x53 0/0), the attack before step
+# 0 -> 1 (City Hall, stage 6, scene 0x13, the attack's aftermath). The card's flags are passed as repeated --set-flag N.
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
