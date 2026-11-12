@@ -2570,8 +2570,9 @@ segroute27 prefix through Forest north door slot 3. The release milestone
 The 373 presses include explicit releases; SHA-256:
 `1c133095541ccc66b63031386dd772e661d73ece7f0373a18c846ab1dcb123a8`.
 The inherited seed still forges stage 3 entry 2, pose
-`(6144,-1,24576,2136)`, chapter 2, flags `0x2c` and `0x52b`, and HP 80.
-License-scene side effects remain unreplicated. This continuation adds no forge.
+`(6144,-1,24576,2136)`, chapter 2, and flags `0x2c` and `0x52b`.
+HP 80 is observed; equipment and HP are not edited. License-scene side effects
+remain unreplicated. This continuation adds no forge.
 
 **P-S29.1 — verified stage install.** Forest's `2/3` current/pending chapter
 becomes `3/3` at the stage-12 install, pass 18362. At the file's end, pass
