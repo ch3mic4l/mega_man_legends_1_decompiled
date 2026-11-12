@@ -15,6 +15,9 @@
 # program, the press file and these arguments. A card's `press:` is that run's input on both sides (the Continue presses: START on the
 # title, DOWN to Continue, CROSS on the menu, the card's file and the two confirmations), followed by the presses of the optional
 # `run_press_file` (m7-cardframe2: a committed press script walked after the Continue). The cards are game output: never committed.
+# `cd_timing` (m7-cardframe3): `ruin-boss` is made under cpu, the game's default (its route reaches the save at the same CD event).
+# `island-top` and `town` stay "off": their routes were recorded under off and stall under cpu (the kattelox route never gets its 25th
+# Cd_request_finish, the town route its 35th; docs/pc-p9.md, "Cards under cpu"). They move when the routes are re-recorded after the freeze.
 moments:
   - {name: intro-start,       spec: "cd:7+3",   what: "the story scene's first frames, before the first text line"}
   - {name: intro-airship,     spec: "cd:7+300", what: "the first story text lines over the sea, the airship at the right edge"}
@@ -52,7 +55,7 @@ cards:
     stage: 0
     entry: 3
     pos: "-479,-385,-1759,2177"
-    cd_timing: "off"
+    cd_timing: "cpu"
     press: *continue
   island-top:
     what: "m7-gpunear1's area-4 card: the Kattelox route past the first ruin's boss, saved in area 4 (the island top) before the takeoff"
