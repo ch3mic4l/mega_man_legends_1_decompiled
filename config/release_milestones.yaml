@@ -4317,3 +4317,69 @@ milestones:
       gmode: 3
       msg: 0
     evidence: CPU replay; area 1's west local doors 6 and 7 opened (CIRCLE), the player in the west room at the file's end.
+- id: seg_stage8_maingate
+  cd_timing: cpu
+  milestone: seg_stage8_maingate
+  start: seg_stage8_card
+  frames: 35420
+  evidence: docs/pc-playthrough.md, m7-segroute43-r1 chapter 10 from stage 8 by inputs through the ruins, the forest, st04, st05,
+    st19 and st12 into the Main Gate (areas 9 to 3, area 3's turrets, area 1's key shutters) to area 2's arrival; the arena is not reached
+  press_file: config/pc_play_seg_stage8_maingate.press
+  input_sha256: 465568fe284dbcad0d45610d1b30d7c66a35ea29876df9fc8ddca217a24d40bd
+  checks:
+  - pass: 10184
+    facts:
+      stage: 27
+      area: 2
+      x: 7552
+      z: 20480
+      hp: 82
+    evidence: CPU replay; st09 area 0's door 0 to the forest (stage 0x1B) area 2.
+  - pass: 11030
+    facts:
+      stage: 4
+      area: 0
+      x: -3584
+      z: 8704
+    evidence: CPU replay; the forest's door 1 to st04.
+  - pass: 14030
+    facts:
+      stage: 18
+      area: 0
+      x: 5632
+      z: -3584
+      hp: 79
+    evidence: CPU replay; st19's door 2 (UP+LEFT, CIRCLE) to st12.
+  - pass: 15374
+    facts:
+      stage: 26
+      area: 9
+      x: -768
+      y: -1345
+      z: 20992
+    evidence: CPU replay; st12's door 1 to the Main Gate's area 9.
+  - pass: 21344
+    facts:
+      stage: 26
+      area: 3
+      x: -2297
+      z: -21266
+      hp: 29
+      gmode: 3
+    evidence: CPU replay; areas 8, 7, 6, 5 and 4 by walk-in doors to area 3.
+  - pass: 22592
+    facts:
+      stage: 26
+      area: 1
+      x: 896
+      z: -3840
+      hp: 29
+    evidence: CPU replay; area 3's turrets killed by the beam with no life lost, door 0 (0x8003) to area 1.
+  - pass: 35348
+    facts:
+      stage: 26
+      area: 2
+      x: 5888
+      z: -4480
+      hp: 17
+    evidence: CPU replay; area 1's key shutters, scene, guard and door 0 (0x8002), the player in area 2 at the file's end.
