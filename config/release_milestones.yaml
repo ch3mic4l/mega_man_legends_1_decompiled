@@ -5007,3 +5007,78 @@ milestones:
       z: -4117
       hp: 31
     evidence: CPU replay; the last record down, pool 1 empty (10824) and flags 0x68/0x618 set at 10830 (probe).
+- id: seg_cardon_area2_health
+  milestone: seg_cardon_area2_health
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 30036
+  evidence: docs/pc-playthrough.md P-S39; input-earned HP 19 detour; western link and keys remain open
+  press_file: config/pc_play_seg_cardon_area2_health.press
+  input_sha256: bd51508428ae15474453fb49f6b8f2d8d4dd893294518ead6fc3b8fc903f74c6
+  checks:
+  - pass: 30036
+    facts:
+      stage: 14
+      area: 2
+      win: 33
+      x: -33
+      y: -1
+      z: -8398
+      yaw: -1280
+      hp: 19
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+    evidence: Full PC replay endpoint; no key or conveyor activation asserted
+- id: seg_cardon_healthy_ramp
+  milestone: seg_cardon_healthy_ramp
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 30936
+  evidence: docs/pc-playthrough.md P-S40; HP-19 return and area-1 ramp; upper link remains open
+  press_file: config/pc_play_seg_cardon_healthy_ramp.press
+  input_sha256: 956b706a752116388f1073be1366dadb9fa912812f5c89efa27c4966fe199796
+  checks:
+  - pass: 30936
+    facts:
+      stage: 14
+      area: 1
+      win: 33
+      x: -2311
+      y: -385
+      z: -4340
+      yaw: 2048
+      hp: 19
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+    evidence: Full PC replay endpoint; no upper-floor or equipment acquisition asserted
+- id: seg_cardon_switch1
+  milestone: seg_cardon_switch1
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 31146
+  evidence: docs/pc-playthrough.md P-S40; HP-19 first shoot switch; upper link remains open
+  press_file: config/pc_play_seg_cardon_switch1.press
+  input_sha256: 4377c5a69e1c65bf6752d935aa131975abbb18097326d201516740f14cddecef
+  checks:
+  - pass: 31146
+    facts:
+      stage: 14
+      area: 1
+      win: 33
+      x: -2856
+      y: -385
+      z: -3334
+      yaw: 1465
+      hp: 19
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+    evidence: Full PC replay endpoint; switch tile change is separately observed in P-S40

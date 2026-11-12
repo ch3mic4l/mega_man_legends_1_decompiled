@@ -98,6 +98,28 @@ live eligibility path to that development entry remains unverified.
 The chapter-6 Clozer input recipe and the bounded same-card PC/Redux route are in
 [the Jump Springs segment](pc-playthrough.md#clozer-jump-springs-test-m7-segroute10-r1).
 
+### Spring Set source (P-S39)
+
+P-S39 traces an initial Spring Set source to the st0e area-1 upper chest
+at (-8304,-1153,-3840): kind 0x35, item mode 2/item 0x6c, chest flag
+0x445. `func_8010148C` -> `func_8005C150` -> `func_80057A24` grants
+0x56c and its dependent known flag 0x5ec; the chest initializer has no
+chapter test. The current chapter-3 survey has not reached that upper
+floor. The shop requires prior discovery (0x5ec), so it does not establish
+an initial source while both bits are clear. Roll consumes that set;
+no input-earned development or active Jump Springs is claimed.
+
+### Cardon way-up census (P-S40)
+
+[P-S40](pc-playthrough.md#p-s40-cardon-way-up-census-ramp-and-first-shoot-switch-m7-segroute40-r1)
+covers the initial/watch-list mechanisms, door panels and collision stair
+families in areas 0–2. Two input legs retain HP 19 and activate the first
+area-1 shoot switch. The area-2 north stairs geometrically span -385 to
+-1153, but access from the present eastern floor and continuation to the
+Spring Set chest remain unverified. No Spring Set, development or key
+acquisition is claimed, and no extra forge is used. This bounded survey
+has not established the intended way to the upper floor.
+
 ### The `--equipment maingate` recipe (forged)
 
 `story_card.py --equipment maingate` writes this loadout the way the code above sets it. It is **forged**: nothing shows that a
