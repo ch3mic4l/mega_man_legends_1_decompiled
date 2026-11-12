@@ -2395,7 +2395,7 @@ and end state is in the milestone table above; `tools/pc/release_check.py` is un
 ### Clozer Jump Springs test (m7-segroute10-r1)
 
 This continues the stage-10 / chapter-6 Clozer survey with the named **forged test** preset
-[`--equipment jump-springs`](pc-ahead.md).
+[`--equipment jump-springs`](pc-ahead.md#the---equipment-jump-springs-recipe-forged-m7-segroute10).
 It owns flag `0x521` and enables saved Player_work `+0x16B` bit 0. It preserves other selector bits and equipment;
 no live Spring Set acquisition, Roll development, key, boss or completed exit is credited. Stage 10 is decimal
 (st0a); the intended door-1 destination st13 is hexadecimal (stage 19 decimal).
