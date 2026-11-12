@@ -4855,3 +4855,144 @@ its last sample is pass 25782, stage 0/window 19,
 Key 3 likewise diverges in the inherited prefix, before its new leg.
 These PC endpoints are not PS1 route acceptance; no extra Redux run is
 used to investigate the independently assigned timing divergence.
+
+### P-S46: Forest to all three Cardon keys and pending chapter 4 in one chain (m7-segroute46-r1)
+
+**PC reach.** `config/pc_play_seg_cardon_chained.press` (5,298 presses,
+end pass 51498, CPU CD timing) continues lane6's `card-forest-entrance`,
+plays the unchanged Forest body inputs, wins the exterior battle, earns
+keys 1, 2 and 3 in order, returns to the central console and finishes
+scene 0x19. Pickup `0x1e`, finish flag `0x528`, and pending chapter **4**
+are live in that same run. No game/runtime C change was needed.
+This supersedes P-S44's separate-key and combined-finish limitations on
+PC; it does not establish a PS1 playthrough or an unforged New Game chain.
+
+#### Card provenance and first differences
+
+Step 1 merged master `eb4a13cf325cdab3cff10ef59afb6c82f38ad7d6`, after the
+orchestrator confirmed segroute42–44 had merged. The merge/range base is
+`f2d44c453aa03dcc296dce47f72f75c8b53b5cda`.
+The start card was copied from lane6's
+`build/pc/p28/forest-chained.mcd`; SHA-256
+`a4fee4d03a915f929896dd8ac75da3b2e5c2db041d1e3efb0ba9b6cc52aa6ee1`.
+A fresh five-entry dependency replay regenerated the identical card and
+passed `forest-chained-chapter3` (local evidence
+`build/pc/release-check/run-zlyiloww/results.json`).
+
+The chain is `card-attack-boss` -> `card-road-stage10` ->
+`card-woods-boss-604` -> `card-forest-entrance` -> this file.
+It retains P22's upstream forges: the attack-boss flags and uptown
+loadout (third special slot, life-gauge item/HP 96 and damage-cut levels),
+and the woods-boss defeat flag `0x604` standing in for the unrouted second
+phase. The raid/license/Forest approach after those seeds is input-earned.
+No additional flag, position, chapter, HP or equipment forge was made.
+In particular this is **not** the older `seg_forest_chapter2_card` survey
+seed, and no Jump Springs ownership flag `0x521` was added.
+
+All 314 pass-based Forest inputs (320 including the six CD-based loading
+inputs) are unchanged from `pc_play_seg_forest_chapter3.press`.
+The first complete sampled state difference against the old Forest seed
+is at pass 4938 (health/equipment mode); at the common finish pose the
+chained route has HP 96, mode 11 and 488 random calls versus the old
+seed's 487. `mode` here is Player_work+0x170, the special-slot field.
+Pending chapter 3 is still earned at pass 8388. The common Forest endpoint
+is pass 18014, stage 3/area 0/window 22, `(-2850,-1,-21279)`, yaw 2085.
+
+Against **each** committed forged-seed key file (`key1`, `key2`, `key3`),
+the first input difference is the same: after 510 shared pass-based
+presses, the chain uses `pass:19800 UP+R2+SQUARE,120`, while each old file
+next uses `pass:19804 UP,6`. The exterior fight and later movement were
+adapted to the actual chained state. Key 2 and key 3 no longer restart
+from independent seed branches: their local legs start after the preceding
+key below, with the earlier inventory retained.
+
+| Checkpoint | Pass | Stage/area/window | Position, yaw; HP | Passive inventory evidence |
+| --- | --- | --- | --- | --- |
+| Underground arrival | 25120 | 14/0/33 | (-3179,-418,2816), 2048; 31 | Battle flags `0x30/0x31c` set |
+| Key 1 | 34876 | 14/0/33 | (-6888,-1153,2175), 2048; 16 | `0x52f/0x609` set; other keys clear |
+| Key 2, contact/message | 39760 | 14/1/33 | (-4258,-385,282), 2176; 14 | `0x52e/0x52f/0x609/0x60a` set |
+| Key 3, message dismissed | 47060 | 14/2/33 | (-543,-1,-9632), 1270; 14 | `0x52e/0x52f/0x530`, `0x609/0x60a/0x60b` set |
+| Finish | 51498 | 14/0/33 | (656,-481,2848), 3052; 14 | `0x1e/0x528` set, chapter/pending 3/4 |
+
+The key-1 pillar timings were retained after rebuilding the approach.
+Its upper door returns to area 1; the route drops north to the lower
+floor, regains the ramp and jumps to the middle corridor. It then follows
+the north stairs and upper stepping supports for key 2. After key 2 it
+returns over the middle gap and the north stairs, reaches the conveyor
+crate via the upper supports, walks onto the crate to collapse it, returns
+to the western panel and confirms choice 0. Walking east along z near
+-8960 opens both bearing-triggered barriers; firing/waiting on the north
+side and closing on the tossed key earns key 3. A key-looking message
+alone was not counted: the passive inventory read confirms all three.
+Retained inputs include harmless alignment waits/failed approaches; this
+is a reproducible completion route, not a shortest-path or clean-damage run.
+
+#### Three-key return, console, finish and lane6 card
+
+The return crosses both area-1 gaps at height -385. The second return
+jump runs south from z=-3618, grabs the central corridor near z=-2563
+and climbs; walking straight across this gap instead falls to y=-1.
+The central door returns to area 0 at pass 49174,
+`(-768,-385,1952)`, HP 14. The console approach reaches
+`(656,-481,2848)`, yaw 3052; CIRCLE sets `0x608` at pass 49270.
+The dialogue reaches choice 0, confirmed with CROSS. After the shrink
+and scene wait, the six-pass replay first samples pending chapter 4 at pass 50376
+(last sampled 3 at 50370).
+
+Passive end reads (`build/pc/segroute46/chain-finish-facts/gdb.log`)
+find `0x30/0x31c/0x56c/0x5ec/0x445/0x43`, all three inventory/count
+flags, `0x608/0x60c/0x60f`, pickup `0x1e`, and finish `0x528` set.
+`0x521/0x524/0x7e3` remain clear.
+The E0/17/0 parent's spawn is still `(-3179,-1280,2816)`, distinct
+from its child `(1278,-598,2816)`. Its handler `func_8010B9D0`
+requires console contact, `0x60b` and answer byte 0, then shrinks f2c
+and sets pickup `0x1e`. `func_80100370` starts scene `0x19` after the
+pickup (a separate passive function-entry trace observes the request
+between press events 49478 and 49490), and `func_80100870` sets `0x528`
+and increments the pending
+chapter when its scene wait clears. The parameter `0x0d` passed to
+`func_8001E3F0` is a **fade-table selector**, not a stage transfer;
+the measured finish remains stage 14/area 0.
+
+Release entry **`card-cardon-chapter4`**, milestone `seg_cardon_chained`,
+replays this complete file from `card-forest-entrance`, checks the four
+key/finish checkpoints and saves at pass 51499 (`chain: copy`). It has
+no stage, entry, position or story override. Lane6 should use this card
+producer rather than relabeling `seg_lake_connected_card` as earned.
+The saved chapter/pending values are 3/4; Continue copies pending to
+current (`func_80015734`).
+
+The complete PC replay reaches pass 51498 with zero errors/midpass calls
+(`build/pc/segroute46/replay-chain/probe.log`, 231 s).
+The six-entry dependency check passes all facts and saves the card
+(`build/pc/release-check/run-uolfwld3/results.json`, 195.448 s).
+Its output is
+`build/pc/cards/release-run-uolfwld3-card-cardon-chapter4.mcd`, SHA-256
+`72ecb7091f09781f36cffa47ab54cc041820bab0784c9e754adf15b2c9acf43d`;
+the one BASLUS-00603 save passes its checksums. A fresh Continue with
+only the six loading inputs reaches pass 8000 at the saved pose, chapter
+**4/4**, HP 96, zero errors/midpass calls
+(`build/pc/segroute46/reload-chapter4/probe.log`). Continue restores life;
+the earned finish before saving has HP 14.
+
+**One same-card Redux comparison.** The complete file is the input to
+both backends, from the identical lane6 Forest card, sampled every six
+passes from 4500. The strict comparison first differs at **6714**,
+same through **6708**: z is PC **-1314**, Redux **-1345**; all other
+fields at that sample agree. This is in the unchanged Forest prefix,
+before Cardon. The PC finish therefore does not establish Redux completion.
+The requested end is 51498 with timeout 900; the task report records the
+comparison's final run outcome. No second Redux attempt or timing
+investigation was made.
+
+Normalized input SHA-256 (`pressscript.format_script`, min_hold=4):
+`a30a528c3f6d958c9da48ef631f3bcb24c3bee03300499a2a50bc48a17d38b86`.
+Reproduce with the freshly generated `card-forest-entrance` card:
+
+```sh
+.venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_cardon_chained.press --backend pc --cd-timing cpu --card1 build/pc/segroute46/forest-chained.mcd --from-pass 4500 --step 6 --end-pass 51498 --out build/pc/segroute46/replay-chain --timeout 900
+.venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_cardon_chained.press --backend redux --redux /home/chris/MML1/bin/pcsx-redux/pcsx-redux --cd-timing cpu --card1 build/pc/segroute46/forest-chained.mcd --from-pass 4500 --step 6 --end-pass 51498 --out build/pc/segroute46/redux-chain --timeout 900
+```
+
+No card, RAM snapshot, state, game data or generated assembly is committed.
+Farm testing belongs to the orchestrator on the lane tip.
