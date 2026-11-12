@@ -4740,3 +4740,72 @@ milestones:
       - -134
     evidence: 'City Hall area 4 after the Mayor''s talk, the pending chapter 2 (flag 0x52B at 13409; func_8001D974 and 0x39A at 14800 by gdb on func_8001DA8C / func_8001D974); m7-pcplay27 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
     pass: 15500
+- id: card-forest-entrance
+  milestone: 38
+  start: card-woods-boss-604
+  frames: 19300
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 38 and P22; from the forged card-woods-boss-604 (chain copy): route-woods_exit_license''s presses to City Hall area 4 (chapter 1, pending 2), then by inputs through City Hall''s plaza (stage 6), Downtown (stage 5) and the Market (stage 4) to the Forest entrance (stage 3 area 2), chapter 2 current from the plaza''s install at 16364; turned to yaw 2136 (lane3''s seg_forest_chapter2_card pose) and saved at pass 19300 (config/pc_play_forest_entrance.press header, m7-pcplay28)'
+  press_file: config/pc_play_forest_entrance.press
+  card:
+    generate: true
+    at: 19300
+    files: 1
+    chain: copy
+  checks:
+  - facts:
+      stage: 5
+      area: 0
+      hp: 96
+      msg: 0
+      chapter: 2
+      pending_chapter: 2
+    evidence: 'Downtown (stage 5) after City Hall area 4 door 0 (its area install at 16364 makes the pending chapter 2 current) and the plaza''s door 2 (arrival 17498); m7-pcplay28 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 17600
+  - facts:
+      stage: 3
+      win: 22
+      area: 2
+      hp: 96
+      msg: 0
+      gmode: 3
+      chapter: 2
+      pending_chapter: 2
+      x: 6144
+      y: -1
+      z: 24576
+      yaw: 2136
+    evidence: 'the Forest entrance after the Market''s north gate (arrival 18968, playable from 19111), chapter 2 current, turned to yaw 2136; m7-pcplay28 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 19290
+- id: forest-chained-chapter3
+  milestone: 38
+  start: card-forest-entrance
+  cd_timing: cpu
+  frames: 18014
+  evidence: 'docs/pc-playthrough.md, Milestones row 38 and P22; lane3''s unchanged config/pc_play_seg_forest_chapter3.press (segroute27) on the chained card-forest-entrance instead of its forged seg_forest_chapter2_card: the same north-end scene 0x1F finish and endpoint, with the chain''s HP 96 and Player_work +0x170 = 11 (m7-pcplay28)'
+  press_file: config/pc_play_seg_forest_chapter3.press
+  checks:
+  - pass: 8400
+    facts:
+      stage: 3
+      area: 0
+      hp: 96
+      chapter: 2
+      pending_chapter: 3
+    evidence: 'scene 0x1F''s finish raised the pending chapter at 8388 (as on the forged card); m7-pcplay28 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+  - pass: 18014
+    facts:
+      stage: 3
+      area: 0
+      win: 22
+      x: -2850
+      y: -1
+      z: -21279
+      yaw: 2085
+      hp: 96
+      gmode: 3
+      mode: 11
+      msg: 0
+      chapter: 2
+      pending_chapter: 3
+    evidence: 'lane3''s endpoint on the chained card (HP 96 and mode 11 from the chain); m7-pcplay28 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
