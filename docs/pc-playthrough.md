@@ -1090,9 +1090,9 @@ The route's `route done` means its waypoints finished; the stage/area probes est
 
 | Problem | Status / evidence | Size and next task |
 | --- | --- | --- |
-| P-S1.1 — Lake story prerequisite | Partly resolved by m7-segroute5/8-r1: repair reaches chapter 5; each of the three keys is now earned by inputs in a separate near-chest survey, with same-card Redux agreement. Chapter 6 enables the area-transfer/boss controllers. The connected boat-to-three-key route, boss kill and return remain open. | M, one day, about 100–200 lines of tracing/route work: complete both boat encounters with usable boat HP, connect the three pickups, beat the boss and return; preserve forged-start limits. |
+| P-S1.1 — Lake story prerequisite | Partly resolved by m7-segroute11-r1: all three keys are earned in one input route (Redux SAME); separate forged starts clear both PC boat encounters with HP 508/240 and kill the boss and return to shore with player HP 84. The live keys-to-gate prefix earns 0x27, then every tested boss continuation dies. | Boat-to-keys and surviving input-keys-to-boss-to-return connections remain open; the successful boss/return starts forge the keys. These are bounded surveys, not a New Game completion. |
 | P-S1.2 — Lake comparison timing | Known timing family, isolated by the CPU control. PC with `--cd-timing off` first differs from Redux at pass 5312 (random calls 14 / 15, same through 5311); 37 of 3,843 compared observations differ, all random-call count only. The same input/card under `--cd-timing cpu` agrees through pass 9132 (all 3,843 compared observations and the end state). | S, a few hours, 20–50 lines of regression/acceptance work to retain the explicit off/cpu regression after master's cdflip1 change to a CPU timing default. No separate game or renderer correction is justified by this route. |
-| P-S1.3 — Lake input phase / combat divergence | Open; first differing input latches recorded by m7-segroute8-r1: PC samples the new mask one pass before Redux at 10392 and 18954, preceding position/yaw differences at 10393/18955. Random-call and CD-finish counts agree at both differences. No runtime fix or accepted CD-finish exception established. | Cause investigation/fix belongs to swfix m7-inphase5 per orchestrator; retain same-card regressions, then re-record the full battle. The prior 50–150-line estimate covers tracing/regression work, not a proved fix size. |
+| P-S1.3 — Lake input phase / combat divergence | Open; historical first differing input latches are 10392/18954 (m7-segroute8-r1). Segroute11 re-records every Lake input after frozen baseline 5785c71dd; fresh same-card Redux results for boats and return are in the connected-survey table below. No runtime fix or accepted CD-finish exception is claimed. | Investigation/fix belongs to swfix m7-inphase5 per orchestrator; preserve the same-card regressions. SAME results for key pickups and the isolated boss do not close this combat/input row. |
 
 Redux replay (`jev_play.py replay ... --compare`, same source card with private writes) reaches stage 13, window 32,
 pose (-415,-1,33), yaw 720, HP 80 at pass 9132. The per-pass comparison starts at 5290; it does not cover earlier
@@ -1303,6 +1303,100 @@ CARD=build/pc/cards/release-run-EXAMPLE-seg_lake_pickup1_card.mcd
 
 Use the corresponding `pickup2`/`pickup3` press and card for the other two starts.
 The tool-test manifest expectation includes all six pickup entries.
+
+#### Connected Lake surveys (m7-segroute11-r1)
+
+These remain **forged-start surveys**. The boat route, connected three-key pickup,
+and boss/return route have separate starts. They do not establish a continuous
+New Game-to-Lake completion. All 14 Lake route files were re-recorded after the
+freeze. They use CD-relative timing; the workshop retains its explicit quoted `"off"`
+citation, and the other thirteen routes pin `cpu`. Every generated card explicitly
+pins the quoted string `"off"`.
+The three older pickup-card generators now also pin `"off"`, alongside the five
+older Lake generators and workshop route. Each new generator saves through the
+own game, then uses `story_card.forge` with executable-derived equipment tables;
+no card or game data is committed.
+
+| Press file | Forged start | PC end | Same-card Redux |
+| --- | --- | --- | --- |
+| `pc_play_seg_lake_allkeys.press` | Stage 20 entry 1, chapter 6, (-5520,-769,-15617), yaw 1024; flags 0x1e/0x1f; `maingate` equipment; every key/count flag clear | 577 presses; 14000: area 2, (7357,-769,-6321), yaw 3088, HP 28; all three keys 0x531/532/533 and counts 0x606/607/608 earned | SAME, 1,484 observations, 5100..14000 step 6, including all selected end fields; own-game/RX flag watches confirm all three keys/counts |
+| `pc_play_seg_lake_bosskill.press` | Stage 20 entry 4, chapter 6, (-256,-1,400), yaw 2048; flags 0x1e/0x1f/0x531/532/533; `maingate`; gate and death flags clear | 1505 presses; 16000: area 4, (857,-1,-4001), yaw 268, HP 48; gate 0x27, boss start 0x41 and boss death 0x50 earned | SAME, 1,326 observations, 10700..16000 step 4; separate flags confirm death, rather than only disappearance of the HUD |
+| `pc_play_seg_lake_waves.press` (replacement) | Stage 13 entry 0, chapter 4, (-1280,-129,1280), yaw 0; 0x1e; `lake_boat` | 2078 presses; 26000: stage 11 area 0, (0,-129,0), yaw 0, HP 96; first encounter cleared, boat HP 508 retained at later dock arrival | DIFFERENT, 866/1,026 observations; first at 18904 (lock/fire). At exactly 26000 the stage, pose, yaw and HP agree, but rand_calls is PC 33480 / Redux 33351 |
+| `pc_play_seg_lake_boatwin.press` | Same card and prefix as replacement waves | 4239 presses; 40000: stage 11 area 2, (-512,-257,-768), yaw 2048, HP 96; second encounter's parts and core defeated, boat HP 240 retained | DIFFERENT, 2,617/2,776 observations; first at 18904 (lock/fire; same through 18896). Redux ends stage 0, (3201,-1,-4833), yaw 0, HP 80 after loss/continue |
+| `pc_play_seg_lake_return.press` | Boss card above, with `lake` equipment (Jump Booster owned and enabled) | 2097 presses; 24500: stage 11 area 2, (-512,-257,-625), yaw 0, HP 84, after boss death, return through areas 4/3/2/1/0 and input-operated entrance elevator | DIFFERENT, 1,661/1,726 observations; first at 11156 (y -51/-101 and text pointer; same through 11148). Redux ends stage 0, (0,0,0), yaw 0, HP 0, GAME OVER |
+
+The generator inputs for allkeys, bosskill, boatwin and return are independently
+recreated by the gate, and match the private source cards byte for byte after
+forging. No key is forged for allkeys. The boss and return starts explicitly
+forge all three keys, while gate/start/death flags 0x27/0x41/0x50 remain clear.
+The boat start forges only the Cardon prerequisite 0x1e, not either boat victory.
+
+**Why the old wave recording moved.** The original recording is commit
+`793bdd5530fb309ca78c2789da0a7e4b41f2688e`. Its original card/presses now fail
+under CPU timing, as the before gate confirms. The responsible added charge is
+RTPT's 684 cycles, introduced by
+`d53f768f83c00ceafbdc2c8adecc3aa783b887a0` (m7-inphase2), merged to master by
+`be59a8c2d0340aad439a6f7998d603a4e61a27e5`, and brought into this lane by
+`fc3b07a096baa0a506944525a250957e96ce84d9`. This is pre-existing relative to
+m7-inphase6. Controlled private relinks of the current own runtime retain the
+original card/presses and change only charge constants: normal and no-copy both
+end stage 0; no-RTPT and old-three-charges end stage 11; RTPT alone ends stage 0,
+word-clear alone stage 11. The passing variants agree at (0,-129,0), HP 80,
+rand_calls 77153. These are charge-isolation experiments, not whole-commit
+checkout bisection. No production clock code changed. Replacement commit
+`82345a4426287ec64d3149bc1c95c0badbf94d74` re-records waves with the stated forged
+rapid equipment; it does not re-cite the failed old input as a success.
+Evidence: ignored `build/pc/play/segroute11/wave-attribution/` and
+`checks/wave-attribution*-results.log`, `checks/wave-moved-summary.json`.
+
+The initial five inputs were recorded before the freeze. After merging master
+`5785c71dd` through lane commit `cd5a9b2bb36c8156b9813bf48d57303ee9f10429`,
+all 14 Lake press files were re-recorded. Twelve were captured from the actual
+PC pad stream, converted to CD-relative presses and independently replayed at
+every pass with identical probe fields and no shortened-press stretches. The old
+boat-victory and return continuations moved under the frozen model (106/108 in
+the frozen gate before re-recording); those two were recorded again with live
+input policies and independently replayed after CD-relative conversion. Waves
+is the prefix of the new boat-victory recording. These are the 1.0 recordings
+under the orchestrator's 17:05 rule. Allkeys and bosskill have fresh frozen-model
+Redux SAME results in the table; the legacy nine retain their historical Redux
+results, with new PC capture/replay checks. Boat, waves and return use the fresh
+frozen-model results in the table. Their replays finish normally; the
+comparisons fail. Evidence: `checks/freeze-{allkeys,bosskill,waves,boatwin,return}-comparison.json`.
+P-S1.3 boat/return differences remain with swfix's m7-inphase5; no runtime timing
+investigation or exception is claimed here. SAME means the stated sampled
+probe fields agree; it does not establish full RAM, pixels or audio equality.
+
+All private evidence is under ignored `build/pc/play/segroute11/`; the five survey
+inputs are in the table; the other nine Lake inputs were also re-recorded.
+To reproduce, run `make release-check`,
+then use its freshly generated `seg_lake_allkeys_card`, `seg_lake_bosskill_card`,
+`seg_lake_boatwin_card` or `seg_lake_return_card` in identical PC/Redux replays:
+
+```sh
+R=build/pc/play/segroute11-repro
+CARD=build/pc/cards/release-run-EXAMPLE-seg_lake_return_card.mcd
+.venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_lake_return.press \
+  --backend pc --cd-timing cpu --card1 "$CARD" --from-pass 10700 --step 8 \
+  --end-pass 24500 --timeout 600 --out "$R/pc"
+.venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_lake_return.press \
+  --backend redux --redux /home/chris/MML1/bin/pcsx-redux/pcsx-redux \
+  --card1 "$CARD" --from-pass 10700 --step 8 --end-pass 24500 \
+  --compare "$R/pc/probe.log" --timeout 2700 --out "$R/redux"
+```
+
+A further private connection from the key pickup owns Jump Booster 0x521,
+then enables it through START / Special Items / Jump Booster / Yes. It reaches
+area 4's pedestal and earns 0x27 with all three input-earned keys/counts. An
+own-game watch at pass 34501 confirms 0x27 true and 0x41/0x50 clear; HP 19.
+The continuation triggers the active 2048-HP boss but arrives with HP 11,
+then dies at pass 36344 with boss HP 1328. This failed prefix is retained under
+`keys-boss-boost-jump4/script.txt`. Six additional frozen-model continuations
+(two late, two early right-circle and two early left-circle variants) also die;
+the best leaves boss HP 1148/2048 at pass 36438 with player HP 0
+(`freeze-connected-early-alternating/script.txt`). None is promoted to a milestone.
+The boat-to-keys connection and a surviving keys-to-boss-to-return connection
+remain open. The successful boss/return survey still starts with forged keys.
 
 ### Clozer Woods start, stage 10 / chapter 6 (m7-segroute2-r1)
 

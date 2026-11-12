@@ -46,7 +46,7 @@ proposals (Capcom style, `docs/naming.md`); `include/plwork.h` is not renamed he
 | --- | --- | --- | --- | --- |
 | +0x1CE | +0xB0 | `life_max` | The life gauge maximum. New Game sets 0x50; a load sets both life (+0x6E) and the maximum from this byte pair, so a load starts at full life. Shop item 0x23 adds 0x10 and refills; the HUD draws one cell per 16 | `func_8003BE6C`; `func_800572C8` (`game_800485E4.c:6568`); `func_8005C9BC` |
 | +0x1D4 | +0x16A | (unnamed) | START-screen setting 1 (owned with flag 0x520). In a hit, the action becomes 0xC (knock-down) once the hit counter +0x73 passes `(s8 +0x16A + 1) * 16` | `func_8005F608` (`game_8005ECE0.c:372`), `D_8008DAF4`; `Player_hit_react` (`game_8003BE40.c:3347`) |
-| +0x1D5 | +0x16B | (unnamed) | Settings 2 and 3 (bits 1 and 0; flags 0x522, 0x521); effect not traced | `func_8005F608` |
+| +0x1D5 | +0x16B | (unnamed) | Settings 2 and 3 (bits 1 and 0; flags 0x522, 0x521). Bit 0 enables Jump Booster and selects the higher jump; bit 1's effect remains untraced | `func_8005F608`; `func_8003DA34` |
 | +0x1D6 | +0x16C | `damage_cut` | Setting 4, owned with flag 0x53A: 0 is off, on is the number of flags 0x53A..0x53C set (`func_8001DA8C` recounts while it is on). Each hit loses `damage * n >> 2`, at least 1 left | `func_8005F608`; `Player_hit_react` (line 3367) |
 | +0x1D8 | +0x170 | `special_on` | The active special-weapon slot (0: none): +0x172 when armed and allowed, else 0, at each stage step | `game_8001F23C.c:155` |
 | +0x1DA | +0x172 | `special_slot` | The chosen special weapon, slot 2..13 (the START screen's weapon list); the load refreshes that slot's row (`func_80037594`) | `func_80060618` (`game_8005ECE0.c:852`) |
@@ -82,6 +82,37 @@ live route reaches the Main Gate with it. It reads the parts table and the slot 
 The flag side effects are `func_8001DA8C`'s (the inventory list, flag + 0x80, the 0x5BA..0x5BC chain). A second run on the
 forged card is idempotent: no second life item and no duplicate part. `tests/test_story_card.py` checks the recipe against
 synthetic tables.
+
+### The `lake` and `lake_boat` recipes (forged, m7-segroute11-r1)
+
+`lake` retains the `maingate` recipe and owns/enables the Jump Booster:
+flag 0x521 and Player_work +0x16B bit 0. `func_8005F608`'s START-screen choice 3
+uses `D_8008DAF4[3]` (1 in the user's own executable) to toggle that bit;
+`func_8003DA34` uses it for the higher jump. The flag grants ownership; the saved
+bit enables it. The other +0x16B bits are preserved. Synthetic fixture 0xA0 becomes
+0xA1, with no story/key changes. The return survey uses this forged enabled state.
+A separate private key-route trial grants only ownership and enables it through
+START / Special Items / Jump Booster / Yes inputs; it is not equivalent to
+starting the pickup route with the higher jump enabled.
+
+`lake_boat` retains the life, armour and special-weapon fields above, and equips
+parts 0x505/0x512/0x514 instead of 0x502/0x505/0x514. The own executable's parts
+table gives buster levels **7/4/2/3**; the recipe does not hard-code those table
+bytes. It trades the old loadout's second attack part for more sustained fire,
+while preserving attack level 7. Flags and part inventory use the normal flag
+side effects (0x585/0x592/0x594 and the three-slot flag); no boat victory, key,
+key count, boss or gate flag is forged. It completes both PC boat encounters,
+retaining 508 HP at the first dock and 240 after the second battle. The same-card
+Redux replay loses the second battle; its comparison is DIFFERENT, reported
+under P-S1.3. This equipment result does not establish a continuous Lake story route.
+
+Release-check generated cards accept `equipment: maingate`, `lake` or `lake_boat`
+only on a generated card. After the successful own-game save, the validated
+forge reads the user's own executable's parts and energy tables and reseals the
+card before its dependent route starts. All four survey source cards used in
+segroute11 are byte-identical to freshly release-generated cards. Tests cover
+unknown/non-string equipment, failed forge isolation, normal-card behavior,
+Jump Booster bit preservation and the alternate parts/flag side effects.
 
 ## Measurement contract
 
