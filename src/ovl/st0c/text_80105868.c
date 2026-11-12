@@ -1809,11 +1809,11 @@ void func_80108EA0(StgRec *rec) {
     } else {
         idx = (0xF0 - (cnt & 0xFF)) % 6;
         if (!(flags & 8)) {
-            *((u8 *)rec + 0x96) = D_8010D6D8[(u32)idx << 1]; /* PS1-layout */
-            *((u8 *)rec + 0x97) = D_8010D6D9[(u32)idx << 1]; /* PS1-layout */
+            *((u8 *)rec + 0x96) = D_8010D6D8[idx * 2]; /* PS1-layout */
+            *((u8 *)rec + 0x97) = D_8010D6D9[idx * 2]; /* PS1-layout */
         } else {
-            *((u8 *)rec + 0x96) = D_8010D6E4[(u32)idx << 1]; /* PS1-layout */
-            *((u8 *)rec + 0x97) = D_8010D6E5[(u32)idx << 1]; /* PS1-layout */
+            *((u8 *)rec + 0x96) = D_8010D6E4[idx * 2]; /* PS1-layout */
+            *((u8 *)rec + 0x97) = D_8010D6E5[idx * 2]; /* PS1-layout */
         }
         rec->f8C = 0x2C808080;
         func_8002CA10(&rec->pos, 0x30, 0x200, 0);

@@ -450,7 +450,7 @@ s32 *func_8002DC84(s32 *out, s32 node, s32 sub, s32 pair) {
     u32 w;
 
     w = rec[0];
-    rec = &(rec + (w & 0xFF))[(u32)pair * 2 + 1]; /* past the head word and its header words, to the pair */
+    rec = &(rec + (w & 0xFF))[pair * 2 + 1]; /* past the head word and its header words, to the pair (a signed index: same bytes on PC as on PS1) */
     sp.w[0] = w;
     sp.w[2] = (rec[0] & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE;
     w = rec[1];

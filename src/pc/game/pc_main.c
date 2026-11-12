@@ -120,7 +120,7 @@
  * the frames the sound clock makes due (44,100 Hz s16 stereo, floor(ticks x 49 / 10), 735 a vblank) go to a WAV (FILE under build/, the rule of
  * --ramhash; its sizes rewritten after every write, so any exit leaves a complete WAV; a write error stops the WAV with one message, not the run)
  * and/or the SDL audio device. A headless run never opens a device; --window opens one unless --no-audio (a device that cannot be opened is a
- * warning). --no-audio without --audio-wav installs the null sink (audio.h, pc_audio_open_null; m7-pcplay2): the frames are rendered and
+ * warning, and the null sink below takes its place: P19). --no-audio without --audio-wav installs the null sink (audio.h, pc_audio_open_null; m7-pcplay2): the frames are rendered and
  * discarded and the sequencer ticks at the same pace, so SsIsEos turns and a death reaches GAME OVER and the title headless. With neither
  * --audio-wav nor --no-audio a headless run installs no sink (the sequencer never ticks).
  * At exit one `pc_game: audio: ...` line on stderr gives the frames, ticks, vblanks, WAV bytes and the device's dropped frames.
@@ -218,7 +218,7 @@ static int usage(const char *why) {
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
-                    "                           [--jev-foe] [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
+                    "                           [--jev-foe] [--jev-foe-sel SEL[,SEL...]] [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
                     "                [--save-pos X,Y,Z,ANG ...] (with --save-at: the saved player point and angle)\n"
                     "                [--save-car STAGE,AREA ...] (with --save-at: where the saved support car is parked)\n"
@@ -775,6 +775,22 @@ int main(int argc, char **argv) {
                 jev.record = 1;
             } else if (strcmp(name, "foe") == 0) {
                 jev.foe = 1;
+            } else if (strcmp(name, "foe-sel") == 0 && i + 1 < argc) {
+                /* m7-pcplay11: the foe from the pool D_8009F108 by selector (jev_foe.h): "0x1C" or "0x1C,0x1A" */
+                const char *t = argv[++i];
+
+                do {
+                    v = strtoull(t, &end, 0);
+                    if (*t < '0' || *t > '9' || end == t || v > 255 || (*end != 0 && *end != ',')) {
+                        return usage("--jev-foe-sel is not a list of selectors 0..255 (comma-separated, decimal or 0x hex)");
+                    }
+                    jev.foe_sel[v >> 5] |= 1u << (v & 31);
+                    t = end;
+                    if (*t == ',') {
+                        t++;
+                    }
+                } while (*end == ',');
+                jev.foe_records = 1;
             } else if (strcmp(name, "synth") == 0 && i + 1 < argc) {
                 jev.synth = argv[++i];
             } else if (strcmp(name, "live") == 0 && i + 2 < argc) {
@@ -1151,8 +1167,8 @@ int main(int argc, char **argv) {
         atexit(close_audio);
     } else if (audio_wav != NULL || (fe_opts.window && !no_audio)) {
         /* the sound output (audio.h): a headless run never opens a device, --window does unless --no-audio; neither a device nor a WAV nor
-         * --no-audio, no sink. A device that cannot be opened is a warning (the run goes on without it); a WAV that cannot be created is a
-         * setup error. */
+         * --no-audio, no sink. A device that cannot be opened is a warning (the run goes on without it, on the null output when there is
+         * no WAV: the sequencer still ticks, P19); a WAV that cannot be created is a setup error. */
         PcWavOut *wav = NULL;
 
         if (audio_wav != NULL && (wav = pc_wav_open(PC_REPO_ROOT, audio_wav, err, sizeof(err))) == NULL) {
