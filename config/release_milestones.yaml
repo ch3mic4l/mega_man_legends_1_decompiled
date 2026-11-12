@@ -4442,3 +4442,31 @@ milestones:
       chapter: 3
       pending_chapter: 3
     evidence: Full PC replay endpoint; no equipment or key acquisition asserted
+
+- id: seg_cardon_spring_set
+  milestone: seg_cardon_spring_set
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 34504
+  evidence: docs/pc-playthrough.md P-S42; upper-floor chest opened; Spring Set flags
+    observed separately
+  press_file: config/pc_play_seg_cardon_spring_set.press
+  input_sha256: a6196a0862e997d9a66cee657d8407f4e697ed6e4cd5d5f5f4a21f2f727a437d
+  checks:
+  - pass: 34504
+    facts:
+      stage: 14
+      area: 1
+      win: 33
+      x: -8468
+      y: -1153
+      z: -3828
+      yaw: 2968
+      hp: 19
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+    evidence: Full PC replay endpoint; passive chest and inventory observations documented
+      in P-S42
