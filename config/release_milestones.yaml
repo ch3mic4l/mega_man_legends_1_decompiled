@@ -4314,3 +4314,29 @@ milestones:
       chapter: 3
       pending_chapter: 3
     evidence: Full PC replay endpoint; scene flags read separately, not asserted
+
+- id: seg_cardon_area2_health
+  milestone: seg_cardon_area2_health
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 30036
+  evidence: docs/pc-playthrough.md P-S39; input-earned HP 19 detour; western link and keys remain open
+  press_file: config/pc_play_seg_cardon_area2_health.press
+  input_sha256: bd51508428ae15474453fb49f6b8f2d8d4dd893294518ead6fc3b8fc903f74c6
+  checks:
+  - pass: 30036
+    facts:
+      stage: 14
+      area: 2
+      win: 33
+      x: -33
+      y: -1
+      z: -8398
+      yaw: -1280
+      hp: 19
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+    evidence: Full PC replay endpoint; no key or conveyor activation asserted
