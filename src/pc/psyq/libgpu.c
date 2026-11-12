@@ -11,6 +11,7 @@
  * "Layout facts" in docs/pc-port.md): its inputs and outputs only, the library's code is not consulted. Where a comment
  * says "measured" the rule was fitted to those observations; what was not measured says so. */
 #include "psyq/libgpu.h"
+#include "cpu_time.h"
 #include "gpu_classic.h"
 #include "gpu_soft.h"
 #include "ps1ptr.h"
@@ -80,6 +81,7 @@ u32 *ClearOTagR(u32 *ot, s32 n) {
     u32 off = ot_offset("ClearOTagR", ot, n);
     s32 i;
 
+    pc_cpu_time_charge(PC_CPU_CLEAROTAGR_BASE_DECICYCLES + (u32)n * PC_CPU_CLEAROTAGR_ENTRY_DECICYCLES);   /* nothing while the model is off */
     termPrim(&ot[0]);
     setlen(&ot[0], 0);
     for (i = 1; i < n; i++) {
@@ -93,6 +95,7 @@ u32 *ClearOTagR(u32 *ot, s32 n) {
  * original returns 0 when it ran at once and 1, 2, ... when it queued the list behind a running transfer (the game's C
  * ignores the value, and this one is never busy, so it stays void) */
 void DrawOTag(u32 *ot) {
+    pc_cpu_time_charge(PC_CPU_DRAWOTAG_DECICYCLES);
     gp1(0x04u, 2);
     gpu_walk_ot(ot);
 }
@@ -296,7 +299,9 @@ void ClearImage(RECT *rect, u8 r, u8 g, u8 b) {
  * by the CPU), mode 1 returns 1 (3 with three entries queued behind it) and mode 0 blocks until the transfer and the queue
  * are done and returns 0. A call here has finished when it returns, so the answer is always the idle one */
 s32 DrawSync(s32 mode) {
-    (void)mode;
+    if (mode == 0 || mode == 1) {
+        pc_cpu_time_charge(mode == 0 ? PC_CPU_DRAWSYNC0_DECICYCLES : PC_CPU_DRAWSYNC1_DECICYCLES);
+    }
     return 0;
 }
 
@@ -309,6 +314,9 @@ s32 DrawSync(s32 mode) {
  * GP1(01h) (reset the command buffer); VRAM and the settings stay. The condition for versions other than 2 is
  * unmeasured. */
 void ResetGraph(s32 mode) {
+    if (mode == 1) {
+        pc_cpu_time_charge(PC_CPU_RESETGRAPH1_DECICYCLES);
+    }
     if ((mode & 7) == 0) {
         gp1(0x00u, 0);
         gp1(0x10u, 7);
@@ -383,6 +391,7 @@ void *PutDrawEnv(void *env) {
     u32 *c;
     u32 n = 0;
 
+    pc_cpu_time_charge(PC_CPU_PUTDRAWENV_DECICYCLES);
     if (e == NULL) {
         ps1_fatal("PutDrawEnv: NULL environment");
     }
@@ -430,6 +439,7 @@ void *PutDispEnv(void *env) {
     s32 w, h, x1, x2, y1, y2;
     u32 mode;
 
+    pc_cpu_time_charge(PC_CPU_PUTDISPENV_DECICYCLES);
     if (e == NULL) {
         ps1_fatal("PutDispEnv: NULL environment");
     }

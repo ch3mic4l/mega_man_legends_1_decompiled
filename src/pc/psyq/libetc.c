@@ -9,10 +9,12 @@
 #include "psyq/libetc.h"
 
 #include "clock.h"
+#include "cpu_time.h"
 #include "runtime.h"
 
-/* [A] one VSync(1) takes this long, in ticks (cd_model.h's unit): the game's polls of it must see time pass, and the CD layer's busy
- * poll already uses one tick for the same reason (PC_CD_POLL_TICKS) */
+/* [A] one VSync(1) takes this long, in ticks (cd_model.h's unit), while the CPU-time model is off: the game's polls of it must see time
+ * pass, and the CD layer's busy poll already uses one tick for the same reason (PC_CD_POLL_TICKS). With the model on, a call charges
+ * Redux's measured cost instead (PC_CPU_VSYNC_POLL_DECICYCLES, 65 cycles: m7-inphase5). */
 #define VSYNC_POLL_TICKS 1u
 
 static struct {
@@ -44,7 +46,7 @@ static s32 waited(void) {
 /* mode 0: waits for the next vertical blank, then returns (see waited).
  * mode 1: returns at once with the free-running scanline counter, [A] pc_clock_lines(): a 32-bit value counting 263 per frame from
  *         power-on (the game subtracts two of them and keeps 16 bits: a frame is 263 of it, a profile section a few); each call takes
- *         VSYNC_POLL_TICKS of model time.
+ *         VSYNC_POLL_TICKS of model time, or with the CPU-time model on charges PC_CPU_VSYNC_POLL_DECICYCLES (cpu_time.h).
  * mode n >= 2: waits until n vertical blanks have passed since the last wait [A], returns at once if they already have (see waited).
  * Anything below 0 is a loud failure: the game's own code never passes it (the memory-card code inside the library reads VSync(-1) as a
  * vertical-blank count for its time-outs; that code is not run on the PC, and its HLE, if there is one, decides). */
@@ -53,7 +55,11 @@ s32 VSync(s32 mode) {
         ps1_fatal("VSync(%d): only 0, 1 and n >= 2 are implemented (the game passes 0, 1 and 0x48)", (int)mode);
     }
     if (mode == 1) {
-        pc_clock_advance(VSYNC_POLL_TICKS);
+        if (pc_cpu_time_enabled()) {
+            pc_cpu_time_charge(PC_CPU_VSYNC_POLL_DECICYCLES);
+        } else {
+            pc_clock_advance(VSYNC_POLL_TICKS);
+        }
         return (s32)pc_clock_lines();
     }
     wait_vblanks(mode == 0 ? pc_clock_vblanks() + 1u : e.base + (u32)mode);

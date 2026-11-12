@@ -5,6 +5,8 @@
  *
  *     pc_cdtest [WORKDIR]      (default build/pc/cdtest-work, created if missing; the image files go there) */
 #include "psyq/libcd.h"
+#include "psyq/libetc.h"
+#include "psyq/libgpu.h"
 
 #include "cd_drive.h"
 #include "cd_image.h"
@@ -1345,6 +1347,40 @@ static void test_cpu_time(void) {
     pc_cpu_time_enable(0);
 }
 
+/* VSync(1) and the loop head's library calls under the switch (m7-inphase5/6): off, a VSync(1) is a whole tick and the library calls take
+ * none; on, VSync(1) charges its 65 measured cycles (57 calls stay inside one tick, the 58th crosses it) and DrawSync(0)/(1) theirs. */
+static void test_cpu_time_library(void) {
+    uint64_t t0;
+    int i;
+
+    pc_cpu_time_enable(0);
+    t0 = pc_clock_now();
+    for (i = 0; i < 3; i++) {
+        VSync(1);
+    }
+    CHECK(pc_clock_now() == t0 + 3);
+    CHECK(DrawSync(0) == 0 && DrawSync(1) == 0);
+    CHECK(pc_clock_now() == t0 + 3);
+    pc_cpu_time_enable(1);                              /* the carry starts at 0 */
+    t0 = pc_clock_now();
+    for (i = 0; i < 57; i++) {                          /* 57 x 650 = 37,050 < 37,632 */
+        VSync(1);
+    }
+    CHECK(pc_clock_now() == t0);
+    VSync(1);                                           /* 37,700: one tick, 68 carried */
+    CHECK(pc_clock_now() == t0 + 1);
+    pc_cpu_time_enable(0);
+    pc_cpu_time_enable(1);
+    t0 = pc_clock_now();
+    for (i = 0; i < 16; i++) {                          /* 16 x 2,310 = 36,960 */
+        CHECK(DrawSync(0) == 0);
+    }
+    CHECK(pc_clock_now() == t0);
+    CHECK(DrawSync(1) == 0);                            /* + 1,310 = 38,270: one tick */
+    CHECK(pc_clock_now() == t0 + 1);
+    pc_cpu_time_enable(0);
+}
+
 static void test_seek_and_reset(void) {
     u8 res[8], pos[4], mode;
     uint64_t t0;
@@ -1794,6 +1830,7 @@ int main(int argc, char **argv) {
     test_bounds();
     test_hle_and_iso();
     test_cpu_time();
+    test_cpu_time_library();
     {
         int exe_checks = 0;
 
