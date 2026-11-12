@@ -815,7 +815,7 @@ the title (stage 1) at 24128. This shows the ending runs on PC to the title; it 
 | --- | --- | --- |
 | P-S4.1 — the Main Gate boss can't be won with a forged card's New Game equipment | Won on the forged loadout: phase 1 (m7-segroute6-r1), phase 2 (m7-segroute7-r1, P-S6.1) | **m7-segroute6-r1:** the saved equipment fields are named from the code (`docs/pc-ahead.md`, "Equipment fields"), `story_card.py --equipment maingate` forges a late-game loadout, and `config/pc_play_seg_maingate_win.press` wins the arena boss's first phase from it (below). The loadout is forged: a live route's equipment at the Main Gate is still unproved. Before: 144 of 10240 against the player's 80 in about 500 passes. A live route arrives with the buster parts, life and armour the game hands out on the way; `story_card.py` can't forge those (its `--player-byte` selectors are unnamed on purpose, `pc-ahead.md`). Next: name the saved equipment fields (`Save_image_build`'s Player_work copies, the item and equipment flags 0x500..0x57F of `func_8001DA8C`), add an evidenced equipment recipe to `story_card.py`, then a fight leg that wins, and on to flags `58`/`6C` and scenes `45`/`46`. No PC difference is involved (both backends play the segment and the lost fight alike, state line for line). |
 | P-S4.2 — a death in a `jev_play` PC run never reaches GAME OVER | Fixed by m7-gotitle1 (on master, `4182e4c5c`) | `jev_pcrun.program_args` passes neither `--no-audio` nor `--audio-wav`, so the PC run has no sound sink and stays in main state 9 after a death (P2's "neither flag" case): the fight file's replay is still at state 9 at pass 11000 on PC, while `game_run.py ... -- --no-audio` with the same presses reaches state 9 step 6 at 10400 and leaves area 15 at 11432. Redux, with the same card and presses to pass 11000, clears the player record at 10496 (`replay --compare` against the `jev_play` PC log: `DIFFERENT, first at pass 10496`, 86 of 951 lines). A PC run of the same presses with `--no-audio` and `--jev-log` matches Redux's log at all 951 state lines (stage, window, position, yaw, HP, game mode, mode, message, stun, `rand_calls`). Fix: pass `--no-audio` in headless `jev_pcrun` runs (when no WAV is asked), and check that the existing same-backend replays still match. A harness gap, not a game difference. |
-| P-S4.3 — the Main Gate's front half and its key doors are not routed | Part of A7's key task (M) | The segment starts in area 2 from a forged card. The real way there passes the doors with flags 0x8001..0x8003 (area 0 to 5, area 3 to 1, area 1 to 2; lock slots 1-3, set up from the chapter and story flags at entry), which the three sub-gates' keys open; key acquisition is unproved (A7). Next: after the keys, a route from area 0 (the entry from Kattelox, st09) through those doors to area 2. m7-segroute9-r1: an area-0 survey card (chapter 10, no keys) walks from st09's door to a shut object at z 4303 in the south passage (not a door-list entry; CIRCLE shows a message); flags 0x7E1..0x7E3 are clear and st1a writes none ("On to the ending, and the front half begun", below). m7-segroute12-r1: the shut object is a shutter (st1a kind 0x36, sub 4; spawn entry +0x3C of area 0) that opens when scene flag 0x56 is set or when area 0's kind-0x19 sequence (`func_8012B97C`, started by a type-0x53 map trigger) ends; that sequence needs flag 0x56 after message 1, which no code sets with a constant; that message 1's text sets it is a hypothesis, the writer and its condition are open. 0x7E1..0x7E3 play no part. Next: the 0x53 trigger's tile, then a live walk ("P-S12 low-RAM class sweep, and the front half's shutter", below). |
+| P-S4.3 — the Main Gate's front half and its key doors are not routed | Part of A7's key task (M) | The segment starts in area 2 from a forged card. The real way there passes the doors with flags 0x8001..0x8003 (area 0 to 5, area 3 to 1, area 1 to 2; lock slots 1-3, set up from the chapter and story flags at entry), which the three sub-gates' keys open; key acquisition is unproved (A7). Next: after the keys, a route from area 0 (the entry from Kattelox, st09) through those doors to area 2. m7-segroute9-r1: an area-0 survey card (chapter 10, no keys) walks from st09's door to a shut object at z 4303 in the south passage (not a door-list entry; CIRCLE shows a message); flags 0x7E1..0x7E3 are clear and st1a writes none ("On to the ending, and the front half begun", below). m7-segroute12-r1: the shut object is a shutter (st1a kind 0x36, sub 4; spawn entry +0x3C of area 0) that opens when scene flag 0x56 is set or when area 0's kind-0x19 sequence (`func_8012B97C`, started by a type-0x53 map trigger) ends; that sequence needs flag 0x56 after message 1, which no code sets with a constant; that message 1's text sets it is a hypothesis, the writer and its condition are open. 0x7E1..0x7E3 play no part. Next: the 0x53 trigger's tile, then a live walk ("P-S12 low-RAM class sweep, and the front half's shutter", below). m7-segroute14-r1: the 0x53 trigger is a terminal at the far south of area 0, behind the shutter; message 1 is its menu, and its 2nd choice plus the question's 1st choice run a text command that sets flag 0x56 (a live run does it, then walks through the open shutter). The south half is reached first from st12's door 1 (area 9, then 8, 7, 6, 5 and area 5's door 0, 0x8001), which the lock flags (clear) let through: `config/pc_play_seg_maingate_front.press`. From st09's door with 0x56 the route reaches area 3 (`..._front2.press`); area 3 to area 2 is not walked (the player dies in area 3). ("Main Gate, the front half by inputs", below.) |
 
 Regenerate the inputs locally (each `--save-card` name must be unused). Both backends play the **same** card; no card or RAM
 data is tracked. The recipes were repeated under second names with the same SHA-256: Main Gate
@@ -1066,12 +1066,85 @@ while flag 0x56 is clear (`func_80050C2C` case 0x53; with 0x56 set the same trig
 `func_80063BC8` instead); it then shows message 1 (`func_80053A08(0, 1)`), and when flag 0x56 is set after that message, plays sound
 0x208, waits 90 frames of a screen effect (`func_8012C228`: `func_800398F8(4, 0x200, 0x400, ...)`), sound 0x209, message 0x1D
 and writes `D_800C1C8C[0] = 1`. No code sets flag 0x56 with a constant (an asm search of every `func_8001DA8C` call). The handler only shows message 1 and
-tests the flag after it; it does not show who sets it. **Hypothesis** (not proved): a text command of message 1 sets it, perhaps on
-a condition. The writer and its condition stay open until a decoded command path or a live write trace names them. The flags 0x7E1..0x7E3 do not take part: nothing in st1a or
+tests the flag after it; it does not show who sets it. **Hypothesis** (not proved here): a text command of message 1 sets it, perhaps on
+a condition. The writer and its condition stay open until a decoded command path or a live write trace names them. (m7-segroute14-r1
+decodes the path and a live run takes it: "Main Gate, the front half by inputs", below.) The flags 0x7E1..0x7E3 do not take part: nothing in st1a or
 main reads them (only st00 and st09 test 0x7E1). Next: the 0x53 trigger's tile in area 0 (the trigger data that
 `func_800514FC` reads; a gdb probe of its hits on a walk), then walk there on the front-ch10 card and press CIRCLE.
 The route on from area 0 to area 2 is not walked: area 2's list (`D_8012DCA8`) has kind 0x37 objects (`func_801277C4`), and
 the doors with flags 0x8001..0x8003 are the keys' (A7).
+
+### Main Gate, the front half by inputs (m7-segroute14-r1)
+
+| Segment | Start | Verified end | Redux | Blockers |
+| --- | --- | --- | --- | --- |
+| `config/pc_play_seg_maingate_front.press` (522 presses, all `cd:N+K`) | `a9-ch8.mcd`: stage 26, entry/area 9 at st12 door 1's arrival (-768, -1345, 20992, 0), chapter 8, `--equipment maingate` (recipe below) | Pass 11066, stage 26 / area 0, (-1739, -1, 3789), HP 8: area 9 to 8 (6056), 7 (6398), 6 (6596), 5 (7148); area 5 door 0 to area 0 (7664); the terminal's CIRCLE (8156), message 1 (8306), choices 2 then 1, the sequence; through the shutter to z 3821 (10820) | Same card and presses to pass 11066: the same end (area 0, (-1739, 3789), HP 8); `cross-check: SAME to pass 11066 (193 state lines compared)` | Life: HP 96 to 8 on the way (the forged loadout) |
+| `config/pc_play_seg_maingate_front2.press` (407 presses, all `cd:N+K`) | `front-ch8-56.mcd`: segroute9's front base (st09's door point), chapter 8, `--equipment maingate`, flag 0x56 forged (the flag the file above sets live) | Pass 7900, stage 26 / area 3, (-2341, -193, -21039), HP 22: through the open shutter (5570), area 0 door 0 to area 5 (7286), area 4 (7526), area 3 (7862) | Same card and presses to pass 7900: the same end (area 3, (-2341, -21039), HP 22); `cross-check: SAME to pass 7900 (87 state lines compared)` | Area 3 on: the player dies in area 3 (HP 22 left after area 4's row-8 ramp) |
+
+**The terminal and flag 0x56.** Area 0's only type-0x53 trigger (the box x -3201..-2943, z 7807..7937, parameter 0x8000 so the probe
+is the point 0x40 ahead; trigger data walked at run time from scratchpad 0x48/0x4C as `func_800514FC` does, in a RAM dump that is
+not kept) stands at the far south of area 0, in the half the shutter closes off: the tile grid's walkable cells reach it only through
+the shutter's cells (16, 21)/(17, 21) or from door 0 (0x8001, to area 5). CIRCLE there facing +z sets bit 0x40 of `D_800C1C8A[0]`
+(flag 0x56 clear), and `func_8012B97C` shows message 1. In st1a's text table (the 6,144-byte chunk shared by every `ST1A_*.BIN`, 233
+entries) message 1 is a menu ("Please enter command.": Operate Central Gate / Unlock Sub-Cities / Cancel); its choice command
+(0x97) sends choice 2 to entry 3, which branches on flag 0x56 (0x9C) and asks a yes/no question; its first answer goes to entry 4,
+whose text starts with command 0x9A 0x56 0x00 (`Moji_cmd_9A_sce_flag_set`, flag 0x56). This replaces segroute12's hypothesis: the
+writer is entry 4's text command, reached by the second menu choice and the question's first answer. No other text chunk of the
+disc holds 0x9A 0x56 0x00 (a byte search of `extract/`; the hits in two XA audio files are not text); st1d's text clears it (0x9B). The live run takes that path
+(walker sel 1, then sel 0), and `func_8012B97C` goes on to the sound, the 90-frame effect and message 0x1D and writes
+`D_800C1C8C[0] = 1`; the player then walks north through the shutter cells (z 4303) to z 3821, which no earlier walk passed.
+
+**Why the route starts in area 9.** Both st09 doors into stage 26 (st09 `D_8011D5B4`, `D_8011D6D4`) land in area 0's entry room
+north of the shutter, and the terminal that opens it is south of it, so a first visit can't come that way. st12's door 1 (lock slot
+2) leads to area 9 at (-768, -1345, 20992); areas 9, 8, 7, 6 and 5 are square ramps joined by walk-in doors (no load: area 9 at
+z 16896 becomes area 8 at z 11490 in one step), and area 5's door 0 (0x8001, CIRCLE; lock flag 0x7E1 clear) leads to area 0's
+south half. So the live order is st12, area 9 down to area 0, the terminal, the shutter; st09's door is then the way back in.
+Whether a live chapter-8 run gets through st12's door 1 (lock slot 2 by chapter) is not checked here.
+
+**On to area 2 (not done).** From area 3 the route goes on by area 3's door 0 (0x8003, CIRCLE) to area 1 at (896, -1, -3840), area
+1's door 0 (0x8002) to area 2 at (5888, -1, -4480), and area 2's intro object at (479, -193, -817), where
+`config/pc_play_seg_maingate.press` starts its scene. The walks died in area 3 (fight on: in area 4 from HP 64; fight off: in area 3
+from HP 22). Next: a fighting leg for area 4's row-8 ramp and area 3 (doorroute's FIGHT / KITE), or a pickup on the way. Pending
+chapter 10 (segroute9's open step, task item 2) was not met: these files run in chapter 8.
+
+**Release-check end states (lane1; `tools/pc/release_check.py` and its yaml are unchanged).** Every Main Gate route file replayed on
+this tree on the PC (`jev_play.py replay --backend pc --cd-timing cpu`, the cards of each file's header):
+
+| File | Card | End pass | End state (PC replay, m7-segroute14-r1) |
+| --- | --- | --- | --- |
+| `pc_play_seg_maingate.press` | segroute4 `maingate.mcd` | 9560 | stage 26 window 0x2d, area 15, (0, 0), HP 80 |
+| `pc_play_seg_maingate_fight.press` | segroute4 `maingate.mcd` | 10100 | stage 26, (-1192, -273), HP -48 |
+| `pc_play_seg_maingate_win.press` | segroute6 `maingate-eq.mcd` | 12560 | stage 26, area 15, (0, 0), HP 8 |
+| `pc_play_seg_maingate_phase2.press` | segroute6 `maingate-eq.mcd` | 13400 | stage 26, (-567, -464), HP -16 |
+| `pc_play_seg_maingate_phase2_win.press` | segroute6 `maingate-eq.mcd` | 22000 | stage 27 window 0x2e |
+| `pc_play_seg_maingate_to_ending.press` | segroute9 `maingate-ch10.mcd` | 46500 | stage 1 window 0x14 (the title) |
+| `pc_play_seg_maingate_ending.press` | segroute4 `ending.mcd` | 24300 | stage 1 window 0x14 (the title) |
+| `pc_play_seg_maingate_front.press` | segroute14 `a9-ch8.mcd` | 11066 | stage 26 window 0x2d, area 0, (-1739, -1, 3789), HP 8 |
+| `pc_play_seg_maingate_front2.press` | segroute14 `front-ch8-56.mcd` | 7900 | stage 26 window 0x2d, area 3, (-2341, -193, -21039), HP 22 |
+
+The routes were made with pass moments (the walker) and rewritten as `cd:N+K` from each press's own `cd=` / `since=` in a replay of
+the pass file; the rewritten files replay to the same end. Regenerate the inputs locally (no card or RAM data is tracked):
+
+```sh
+S=build/pc/segroute14; mkdir -p $S
+nice -n 19 .venv/bin/python tools/pc/game_run.py --press cd:9+400 START --press cd:9+700 CROSS --frames 8100 \
+    --save-at pass:8000 0 --save-card seg14-a9-base.mcd --save-stage 26 --save-entry 9 --save-pos=-768,-1345,20992,0 \
+    --timeout 180 --log $S/gen-a9.log -- --no-audio --cd-timing cpu
+.venv/bin/python tools/pc/story_card.py build/pc/cards/seg14-a9-base.mcd $S/a9-ch8.mcd --chapter 8 --equipment maingate
+.venv/bin/python tools/pc/story_card.py build/pc/cards/seg9-front-base.mcd $S/front-ch8-56.mcd --chapter 8 --equipment maingate \
+    --set-flag 0x56
+nice -n 19 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_maingate_front.press --backend pc --card1 $S/a9-ch8.mcd \
+    --cd-timing cpu --end-pass 11066 --from-pass 5300 --step 30 --out $S/cfg-front
+nice -n 19 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_maingate_front.press --backend redux --card1 $S/a9-ch8.mcd \
+    --redux ~/MML1/bin/pcsx-redux/pcsx-redux --compare $S/cfg-front/probe.log --end-pass 11066 --from-pass 5300 --step 30 \
+    --out $S/rx-front --timeout 3600
+# the same two lines for pc_play_seg_maingate_front2.press with front-ch8-56.mcd, --end-pass 7900, cfg-front2 / rx-front2
+```
+
+The recipes were repeated under second names with the same SHA-256. Card SHA-256 (never tracked): `a9-ch8.mcd` `2141ae576a67095c602d2c3d359ea7e785082d4f5c6ed3175cc3c2232499095b`, `front-ch8-56.mcd`
+`a0a589af81ab180bc2935905eed2325aba213f6f1242211920773c7181eb18a5`. Ignored evidence under `build/pc/segroute14/`: `w1`..`w4`, `sA`,
+`sB`, `sB2` (the live walks: walker.log, probe.log, script.txt), `cfg-front*`, `rx-front*`, `rp/` (the replays above), `*.conv.log`
+(the pass-to-CD rewrites).
 
 ### Lake Jyun (m7-segroute1-r2 and m7-segroute5-r1)
 
