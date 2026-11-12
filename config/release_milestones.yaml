@@ -4496,6 +4496,6 @@ milestones:
       chapter: 3
       pending_chapter: 3
       flag609: 1
-    evidence: Full PC replay endpoint; inventory flag 0x52e checked separately in
+    evidence: Full PC replay endpoint; inventory flag 0x52f checked separately in
       P-S42
     pass: 35963

@@ -3532,8 +3532,8 @@ and time out at 900 seconds. Their last sampled state is pass 25782,
 stage 0/window 19, not Cardon. This inherited-prefix divergence is not
 a successful comparison of the new route. Sampling begins at pass 4500
 with step 6; it does not identify the first differing intervening pass.
-The chest/key comparisons and final validation are recorded in the task
-report. One same-card comparison is run per new file; these PC endpoints are not PS1
+The chest/key comparisons also first differ at sampled pass 6720 and time
+out in stage 0. One same-card comparison is run per new file; these PC endpoints are not PS1
 route acceptance. No game C, PC runtime or tool implementation changed.
 Private cards, RAM reads, logs and failed exploratory inputs remain ignored.
 Farm test: lane tip, orchestrator.
