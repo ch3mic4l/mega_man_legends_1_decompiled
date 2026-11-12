@@ -2718,3 +2718,165 @@ config/pc_play_seg_cardon_battle_first.press --backend pc --cd-timing cpu
 --card1 build/pc/segroute27/forest.mcd --from-pass 1 --step 1 --end-pass 20422
 --out build/pc/segroute30/first-pc`. All cards, passive-read logs, failed input
 probes and pictures remain ignored under `build/pc/`; none is committed.
+
+### Cardon battle victory and connected underground arrival (m7-segroute31-r1)
+
+The two new files retain the full segroute30 input prefix and use the identical
+`seg_forest_chapter2_card`, SHA-256
+`a4dcb6f39e470fe0ff8a998df0ec2920d0ff7522f97ea01f3802c105938cc8d1`.
+The inherited seed forges stage 3 entry 2, pose `(6144,-1,24576,2136)`, chapter
+2, and flags `0x2c`/`0x52b`, after the New Game/save recipe above. License-scene
+side effects remain unreplicated. Neither continuation edits the card, flags,
+pose, chapter, HP or equipment. These are connected continuations of that
+survey seed, not a natural license-to-chapter-4 playthrough.
+
+**P-S31.1 — exterior battle won on PC.**
+`config/pc_play_seg_cardon_battle_win.press` has 1418 presses; normalized
+SHA-256 `738a3b4e20d1cf69ac478967152b7e73ec9a4e9d94bd57766824d2cee1ec2df3`.
+Feedback-driven movement takes the western corridor, closes on the remaining
+guards, and strafes with R2/SQUARE and intermittent jumps. Tracked guard count
+falls 3→2 at pass 21754 (HP 41), 2→1 at 22810 (HP 31), and 1→0 at 25084
+(HP 11). The scripted continuation and message inputs settle at pass 26000:
+stage 12 / area 0 / window 31, `(2260,-1,429)`, yaw 858, HP 3, gmode 3,
+mode/message 0, chapter `3/3`, random calls 5135. The full PC replay ends
+normally with zero errors and midpass events. Separate passive reads find no
+remaining guards, flags `0x30`/`0x31c` set, and the selector-`0x11` route actor
+at point 13, mask 0. The release milestone asserts the exposed endpoint;
+it does not assert the passive guard/flag observations.
+
+The guards leave through damage/death, rather than an independent retreat
+trigger. In st0c, selector `0x33` variant 0 dispatches through `D_8010C0B0`
+to `func_801063C8`; initialization `func_80106478` sets life to 28×16 = 448.
+`func_801065E4` subtracts the low 24 bits of the incoming damage word at
+`+0x2f0` from life `+0x6e`; nonpositive life clears the live bit and selects
+death state 6. Its handler `func_80107530` changes the selector from `0x33`
+to 0 and starts debris. `func_8010A0B4` clears each tracked mask bit when
+that record ceases to be selector `0x33`, advancing its wait states through
+the four removals. The final battle gate is still distinct:
+`func_8010A048` sets `0x30` and `0x31c` only after `func_80049C24` returns
+nonzero, and `func_80101000` waits for `0x30`. The settled flags and subsequent
+underground entry establish that the PC route crossed this gate.
+
+**P-S31.2 — underground arrival, keys and chapter raise open.**
+`config/pc_play_seg_cardon_underground_entry.press` has 1576 presses; normalized
+SHA-256 `1889fedfb031e43cf830400039039883271052cd1a5b2a3143a364109beb8985`.
+It walks from the won battle to the central northern entrance and uses CIRCLE.
+Stage 14 installs at pass 26948. At pass 27500 the full PC replay ends normally
+in stage 14 / area 0 / window 33, `(-3179,-418,2816)`, yaw 2048, HP 3,
+gmode 3, mode/message 0, chapter `3/3`, random calls 49586, zero errors and
+midpass events. Passive reads retain `0x30`/`0x31c` and find
+`0x43`, `0x1e`, `0x528`, `0x52e`, `0x52f`, `0x530` clear.
+
+Private input probes did not earn a key. The western approach stopped at
+x=-4063 on a 384-unit rise toward floor -768 from floor -384; short and
+held ordinary jumps did not mount it. This is a failed approach, not proof
+that all paths to key 1 are impossible. The eastern approach reached
+`(-765,-385,1841)` facing north and CIRCLE opened a message, without leaving
+area 0 by pass 32000. The own-game door table `D_8010FE18[0]` gives this
+passage position `(-768,-384,1792)`, flags `0x8003`, destination area 1.
+Its lock index is 3: `func_80100370` calls `func_8001E460(3,1,0)` while
+`0x43` is clear and unlocks it only after `0x43` becomes set.
+`func_800519E4` rejects a door when its `0x7e0` or indexed `0x7e3` lock is set.
+The natural input producer of `0x43` and a successful western key approach
+remain unproven. No unlock or key is forged to continue.
+
+The key/pickup/finish conditions remain those documented in segroute23:
+`func_80108E00` grants selector 1/2/3 keys `0x52f`/`0x52e`/`0x530`;
+`func_8010C6B4` counts ownership into `0x609`/`0x60a`/`0x60b`.
+`func_8010B9D0` waits for `0x60b` and the accepted choice before setting
+pickup flag `0x1e`. The chapter-3 controller then requests scene `0x19`.
+`func_80100870` finishes when `D_80098A72 == 0` and `f05 == 2`, setting
+`0x528` and raising the pending chapter. None of those underground rewards,
+scene completion or pending chapter 4 was earned here. P-S19.2 stays parked.
+No PC stop or isolated incorrect behavior was found; no runtime fix is claimed.
+
+The new release milestones are `seg_cardon_battle_win` and
+`seg_cardon_underground_entry`; there are 171 unique entries. Both consume the
+same generated card and check their full-prefix endpoints. The segroute30
+review's evidence wording is corrected to distinguish passive reads from
+assertions. Its second note, that pc-check followed the earlier merge, needed
+no action; that check was green and no merge is performed in this task.
+
+**Same-card Redux comparisons.** One Redux replay was run for each new file,
+using the card hash above and CPU-timed PC controls. The battle replay samples
+every pass: first difference at 6717, z PC -1345 versus Redux -1314 (same
+through 6716). Restricted to the exterior after arrival, first difference is
+18891, text position PC 1389630 versus Redux 1389629; first outside text is
+18897, question PC 1 versus Redux 0 and differing text. At the inherited
+pass-20422 endpoint, HP is already PC 41 versus Redux 14. Redux reaches HP 0
+at 21118, returns to stage 0 at 21755, and times out at 900 seconds, last pass
+25788 in stage 0 with chapter `0/0`; it does not reach the requested 26000 end.
+This is a failed bounded comparison, not PS1 battle-victory acceptance.
+
+The underground-file comparison samples every sixth pass from pass 1; the
+PC log is filtered to the identical sampled passes before comparison.
+Its first difference is 6721, z PC -1472 versus Redux -1441 (same sampled
+states through 6715). In the exterior window the first sampled difference is
+18919, z PC 8268 versus Redux 8300 (same through sampled 18913).
+At sampled 20425 it already has HP 14 versus PC 41. This records a comparison
+of the complete file, with an inherited prefix divergence; no Redux equality
+or connected underground success is claimed. Final run bounds are recorded in
+the task report.
+
+Reproduce the PC endpoints with `tools/pc/jev_play.py replay FILE --backend pc
+--cd-timing cpu --card1 build/pc/segroute27/forest.mcd --from-pass 1 --step 1
+--end-pass END --out OUT`, with END 26000 or 27500 respectively. The paired
+Redux invocations use the identical file/card/end and `--backend redux
+--redux /home/chris/MML1/bin/pcsx-redux/pcsx-redux`, steps 1 and 6 respectively,
+timeouts 900 and 1800 seconds. All raw logs, passive reads, pictures and failed
+input probes remain ignored under `build/pc/segroute31/`; no game bytes are
+committed. Farm test: lane tip (orchestrator).
+
+### Cardon underground key approach and writer audit (m7-segroute33-r1)
+
+Segroute31's review approved its range without findings. This continuation starts
+at `f84eb709231825e5ca3d8cbda973b7cf6886a66b`, with no master merge and no
+additional card edits. The inherited `seg_forest_chapter2_card` is still a
+forged survey entry; its missing license side effects still prevent a connected
+story-route claim. The card recipe is in the battle-win file and P-S31 above.
+
+| Step | Writer and required condition |
+| --- | --- |
+| Keys `0x52f`, `0x52e`, `0x530` | st0e `func_80108E00`: contact word `fD4 != 0`, key selector `f0C` 1/2/3. The first absent `0x609`/`0x60a`/`0x60b` count flag is set; `func_8010C6B4` also derives the counts from key ownership. |
+| Natural `0x43` | Console message 9, requested by `func_8010B9D0` after `0x608`, uses `Moji_cmd_9A_sce_flag_set`. With `0x1e` clear, it branches to message 2 if `0x609` or `0x43` is set; message 2 sets `0x43`. Otherwise its introduction sets `0x43` near its end. This script path is decoded from a private own-game PC snapshot; it has not been earned here. Messages 7/8 are radio hints, not flag writers. |
+| Pickup `0x1e` | `func_8010B9D0`: state 1, nonnegative answer word, `0x60b` set, low answer byte 0; vertical scale reaches zero. |
+| Door 3 | `func_80100370`: unlock when `0x43` is set; `func_800519E4` rejects indexed lock `0x7e3` or global lock `0x7e0`. |
+| Scene `0x19` | `func_80100370`: controller state 3 and `0x1e` set. |
+| Finish `0x528`, pending chapter 4 | `func_80100870`: `D_80098A72 == 0`, finish substep `f05 == 2`; sets `0x528`, requests stage `0x0d`, and calls `func_8001D974`. |
+
+**P-S33.1 — key 1 remains unearned.**
+`config/pc_play_seg_cardon_key1_approach.press` preserves all 1576 underground
+entry presses, then steers west with short jumps and a final 100-pass held
+LEFT+CROSS. It contains 1743 presses, normalized SHA-256
+`c3074ca4627d777839b31c099a1ae9d920c0bcf2a12f0a970212aecf7afd694b`.
+Its release milestone `seg_cardon_key1_approach` checks the full-prefix endpoint
+at pass 28650: stage 14 / area 0 / window 33, `(-4063,-385,2816)`, yaw 2048,
+HP 3, mode/message 0, chapter `3/3`. It records a failed approach, with no key,
+console, pickup, door transfer or scene-finish acceptance.
+
+Every-pass PC observations from pass 27500 find a minimum y of -559 during the
+short jumps. The final held jump peaks at pass 28514 at y=-558 and never moves
+west of x=-4063. The loaded collision facts put the adjoining platform at
+floor -769, 384 units above the corridor's -385 floor; its footprint is
+x=-4609..-4095, z=2047..3585. Bounds alone do not establish traversability.
+The endpoint passive read finds selector-1 key at `(-6905,-1169,2867)`, contact
+word `fD4 == 0`, jump selector `+0x16b == 0`, flags `0x52e/0x52f/0x530`,
+`0x609/0x60a/0x60b`, `0x43`, `0x1e`, `0x528` and `0x608` clear, and door
+lock `0x7e3` set. These are passive observations, not release assertions.
+
+A separate private southern waypoint attempt ends at x=-3179, z=2941 without
+reaching its first waypoint z=3600. Neither attempted approach earns the
+nonzero key-contact condition. Routing stops at this first unearned step;
+other approaches and input-earned equipment remain open. No claim of universal
+impossibility or a PC-only defect follows from these attempts. No later key,
+console, pickup, door or chapter leg is fabricated. P-S19.2 remains parked.
+
+The new file receives one same-card Redux replay, using the unchanged
+`build/pc/segroute27/forest.mcd` (SHA-256
+`a4dcb6f39e470fe0ff8a998df0ec2920d0ff7522f97ea01f3802c105938cc8d1`).
+The inherited first divergence is segroute31's pass 6717 (z PC -1345 versus
+Redux -1314); its cause is not re-investigated. Run bounds and this file's
+comparison result are in `.team/m7-segroute33-r1-report.md`; the PC endpoint
+above is not a shared Redux key-route acceptance. Full-PC logs, passive reads,
+pictures and failed probes stay ignored under `build/pc/segroute33/`.
+There are 172 unique release entries. Farm test: lane tip (orchestrator).

@@ -4070,5 +4070,86 @@ milestones:
       msg: 1
       chapter: 3
       pending_chapter: 3
-    evidence: PC full prefix replay; passive pool/flag read confirms three guards
-      remain and completion clear
+    evidence: PC full prefix replay; guard count/flags from a separate passive read
+      (docs P-S30.1), not asserted
+
+- id: seg_cardon_battle_win
+  milestone: seg_cardon_battle_win
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 26000
+  evidence: docs/pc-playthrough.md, segroute31; exterior battle won, underground still open
+  press_file: config/pc_play_seg_cardon_battle_win.press
+  input_sha256: 738a3b4e20d1cf69ac478967152b7e73ec9a4e9d94bd57766824d2cee1ec2df3
+  checks:
+  - pass: 26000
+    facts:
+      stage: 12
+      area: 0
+      win: 31
+      x: 2260
+      y: -1
+      z: 429
+      yaw: 858
+      hp: 3
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+    evidence: PC full prefix replay; guard removal and flags 0x30/0x31c from separate
+      passive reads (docs P-S31.1), not asserted
+
+- id: seg_cardon_underground_entry
+  milestone: seg_cardon_underground_entry
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 27500
+  evidence: docs/pc-playthrough.md, segroute31; connected underground arrival, keys still open
+  press_file: config/pc_play_seg_cardon_underground_entry.press
+  input_sha256: 1889fedfb031e43cf830400039039883271052cd1a5b2a3143a364109beb8985
+  checks:
+  - pass: 27500
+    facts:
+      stage: 14
+      area: 0
+      win: 33
+      x: -3179
+      y: -418
+      z: 2816
+      yaw: 2048
+      hp: 3
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+    evidence: PC full prefix replay from the battle leg (docs P-S31.2); keys and
+      finish flags from a separate passive read, not asserted
+
+- id: seg_cardon_key1_approach
+  milestone: seg_cardon_key1_approach
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 28650
+  evidence: docs/pc-playthrough.md P-S33.1; bounded failed west approach, no key earned
+  press_file: config/pc_play_seg_cardon_key1_approach.press
+  input_sha256: c3074ca4627d777839b31c099a1ae9d920c0bcf2a12f0a970212aecf7afd694b
+  checks:
+  - pass: 28650
+    facts:
+      stage: 14
+      area: 0
+      win: 33
+      x: -4063
+      y: -385
+      z: 2816
+      yaw: 2048
+      hp: 3
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+    evidence: PC full-prefix endpoint; key/finish flags and contact word from separate
+      passive reads, not asserted
