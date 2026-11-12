@@ -132,6 +132,17 @@ def test_equipment_two_slots_and_cap():
     assert list(im[0x234:0x238]) == [7, 3, 2, 4]
 
 
+def test_lake_equipment_enables_owned_jump_booster_without_story_progress():
+    source = sc.forge(card(), player=((0x16B, 0xA0),))
+    c = sc.forge(source, equipment="lake", table=synthetic_table(), energy=lambda slot, level: 1234)
+    im = image_of(c)
+    assert sc.flag_value(im, 0x521)
+    assert im[sc.PLAYER_BYTES[0x16B]] == 0xA1
+    assert not any(sc.flag_value(im, f) for f in (0x1B, 0x1C, 0x1D, 0x27, 0x41, 0x50, 0x531, 0x532, 0x533))
+    assert list(im[sc.EQUIPPED:sc.EQUIPPED + 3]) == [3, 6, 21]
+    assert sc.sums.check_card(c)[0][1] == []
+
+
 @pytest.mark.parametrize("kw", [{"equipment": "nope", "table": bytes(256)}, {"equipment": "maingate"},
                                 {"equipment": "maingate", "table": bytes(8)},
                                 {"equipment": "maingate", "table": synthetic_table()}])   # the special weapon needs slot tables

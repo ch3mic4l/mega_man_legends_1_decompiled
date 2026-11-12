@@ -20,7 +20,9 @@ the buster's four levels rebuilt as func_80061320 does from the parts table read
 user's own ROCK_NEO.EXE (never stored here), the life-gauge item (shop item 0x23: +16 to the
 maximum, func_800572C8) and the damage-cut setting (flags 0x53A..0x53C, START-screen choice 4,
 func_8005F608) and a special weapon (flag 0x4C0 + slot, its levels and full energy from the slot
-tables D_80089EAC in the same executable, chosen, armed and allowed). The result is a forged card: it does not show that a live route has the loadout.
+tables D_80089EAC in the same executable, chosen, armed and allowed). The lake preset also
+owns and enables Jump Booster (flag 0x521, Player_work +0x16B bit 0). The result is a
+forged card: it does not show that a live route has the loadout.
 """
 import argparse
 import sys
@@ -50,6 +52,10 @@ EQUIPMENT = {
     "maingate": {"parts": (0x502, 0x505, 0x514), "third_slot": True, "life_item": True, "damage_cut": (0x53A, 0x53B, 0x53C),
                  "special": (13, (3, 3, 3, 0))},
 }
+# m7-segroute11: the same forged loadout plus owned and enabled Jump Booster.
+# START-screen equipment choice 3 (func_8005F608) toggles Player_work +0x16B bit 0;
+# func_8003DA34 uses that bit to select the higher jump. No story flags are added.
+EQUIPMENT["lake"] = {**EQUIPMENT["maingate"], "jump_booster": True}
 PLAYER_BYTES = {0x16A: 0x1D4, 0x16B: 0x1D5, 0x16C: 0x1D6,
                 0x170: 0x1D8, 0x171: 0x1D9, 0x172: 0x1DA, 0x173: 0x1DB,
                 0x44C: 0x1DC, 0x44E: 0x1DE, 0x44F: 0x1DF}
@@ -144,6 +150,9 @@ def equip(image, preset, table, energy=None):
             set_flag(image, f)      # owned: the inventory list entry and flag f + 0x80, as func_8001DA8C
     image[EQUIPPED:EQUIPPED + 3] = bytes(f - 0x4FF for f in parts) + bytes(3 - len(parts))
     rebuild_levels(image, table)
+    if preset.get("jump_booster"):
+        set_flag(image, 0x521)
+        image[PLAYER_BYTES[0x16B]] |= 1
     if preset.get("life_item") and not flag_value(image, LIFE_ITEM):
         top = int.from_bytes(image[LIFE_MAX:LIFE_MAX + 2], "little") + 0x10
         image[LIFE:LIFE + 2] = image[LIFE_MAX:LIFE_MAX + 2] = top.to_bytes(2, "little")
