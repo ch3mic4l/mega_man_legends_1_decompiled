@@ -1688,7 +1688,9 @@ milestones:
       z: 0
       yaw: 0
       msg: 0
-    evidence: CPU replay and own-game story trace; natural flag 0x1b at pass 25859, scene 0x21 next.
+    evidence: >-
+      CPU replay and own-game story trace; natural flag 0x1b at pass 25859, scene 0x21 next.
+      PC-only: same-card Redux FAILs (P-S1.3); re-record when P-S1.3 resolved.
 - id: seg_lake_key_card
   milestone: seg_lake_key_card
   start: new_game
@@ -1796,3 +1798,183 @@ milestones:
       flag608: 1
     evidence: CPU replay; own-game trace separately confirms natural flags 0x27 and
       0x41, active boss HP 2048; not a kill.
+- id: seg_lake_pickup1_card
+  milestone: seg_lake_pickup1_card
+  start: new_game
+  frames: 8100
+  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: isolated pickup start; all keys absent'
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 20
+    entry: 1
+    pos: -5520,-769,-15617,1024
+    chapter: 5
+    set_flags:
+    - 30
+    - 31
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game save before survey edits; no key or completion flags forged.
+- id: seg_lake_pickup1
+  cd_timing: cpu
+  milestone: seg_lake_pickup1
+  start: seg_lake_pickup1_card
+  frames: 5600
+  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: separate key pickup; same-card Redux SAME'
+  press_file: config/pc_play_seg_lake_pickup1.press
+  input_sha256: 6a52edf805b0781bdbc92152087629a47dad16f03ff56d80cc67fdde124a0786
+  checks:
+  - pass: 5100
+    facts:
+      stage: 20
+      win: 39
+      area: 1
+      hp: 80
+      flag606: 0
+      flag608: 0
+    evidence: Before chest inputs; separate PC/Redux probes additionally show 0x531..0x533 and 0x607 clear.
+  - pass: 5600
+    facts:
+      stage: 20
+      win: 39
+      area: 1
+      hp: 80
+      gmode: 3
+      x: -5116
+      y: -769
+      z: -15493
+      yaw: 976
+      msg: 0
+      rand_calls: 20
+      flag606: 1
+      flag608: 0
+    evidence: CPU replay, same-card Redux SAME; separate PC/Redux probes confirm only key 0x531 earned, 0x607 clear.
+- id: seg_lake_pickup2_card
+  milestone: seg_lake_pickup2_card
+  start: new_game
+  frames: 8100
+  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: isolated pickup start; all keys absent'
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 20
+    entry: 2
+    pos: -5026,-769,-6397,1024
+    chapter: 5
+    set_flags:
+    - 30
+    - 31
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game save before survey edits; no key or completion flags forged.
+- id: seg_lake_pickup2
+  cd_timing: cpu
+  milestone: seg_lake_pickup2
+  start: seg_lake_pickup2_card
+  frames: 5600
+  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: separate key pickup; same-card Redux SAME'
+  press_file: config/pc_play_seg_lake_pickup2.press
+  input_sha256: 7701585b81f26270ecc0510f77d82384951957f4d94e81a9e47e1b51b6e96f25
+  checks:
+  - pass: 5100
+    facts:
+      stage: 20
+      win: 39
+      area: 2
+      hp: 80
+      flag606: 0
+      flag608: 0
+    evidence: Before chest inputs; separate PC/Redux probes additionally show 0x531..0x533 and 0x607 clear.
+  - pass: 5600
+    facts:
+      stage: 20
+      win: 39
+      area: 2
+      hp: 80
+      gmode: 3
+      x: -5250
+      y: -769
+      z: -6397
+      yaw: 1024
+      msg: 0
+      rand_calls: 2506
+      flag606: 1
+      flag608: 0
+    evidence: CPU replay, same-card Redux SAME; separate PC/Redux probes confirm only key 0x532 earned, 0x607 clear.
+- id: seg_lake_pickup3_card
+  milestone: seg_lake_pickup3_card
+  start: new_game
+  frames: 8100
+  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: isolated pickup start; all keys absent'
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 20
+    entry: 2
+    pos: 7106,-769,-6395,3072
+    chapter: 5
+    set_flags:
+    - 30
+    - 31
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game save before survey edits; no key or completion flags forged.
+- id: seg_lake_pickup3
+  cd_timing: cpu
+  milestone: seg_lake_pickup3
+  start: seg_lake_pickup3_card
+  frames: 5600
+  evidence: 'docs/pc-playthrough.md, Lake m7-segroute8-r1: separate key pickup; same-card Redux SAME'
+  press_file: config/pc_play_seg_lake_pickup3.press
+  input_sha256: 7701585b81f26270ecc0510f77d82384951957f4d94e81a9e47e1b51b6e96f25
+  checks:
+  - pass: 5100
+    facts:
+      stage: 20
+      win: 39
+      area: 2
+      hp: 80
+      flag606: 0
+      flag608: 0
+    evidence: Before chest inputs; separate PC/Redux probes additionally show 0x531..0x533 and 0x607 clear.
+  - pass: 5600
+    facts:
+      stage: 20
+      win: 39
+      area: 2
+      hp: 80
+      gmode: 3
+      x: 7330
+      y: -769
+      z: -6395
+      yaw: 3072
+      msg: 0
+      rand_calls: 2506
+      flag606: 1
+      flag608: 0
+    evidence: CPU replay, same-card Redux SAME; separate PC/Redux probes confirm only key 0x533 earned, 0x607 clear.
