@@ -1821,6 +1821,7 @@ milestones:
     evidence: CPU replay; own-game trace separately confirms natural flags 0x27 and
       0x41, active boss HP 2048; not a kill.
 - id: seg_lake_pickup1_card
+  cd_timing: "off"
   milestone: seg_lake_pickup1_card
   start: new_game
   frames: 8100
@@ -1881,6 +1882,7 @@ milestones:
       flag608: 0
     evidence: CPU replay, same-card Redux SAME; separate PC/Redux probes confirm only key 0x531 earned, 0x607 clear.
 - id: seg_lake_pickup2_card
+  cd_timing: "off"
   milestone: seg_lake_pickup2_card
   start: new_game
   frames: 8100
@@ -1941,6 +1943,7 @@ milestones:
       flag608: 0
     evidence: CPU replay, same-card Redux SAME; separate PC/Redux probes confirm only key 0x532 earned, 0x607 clear.
 - id: seg_lake_pickup3_card
+  cd_timing: "off"
   milestone: seg_lake_pickup3_card
   start: new_game
   frames: 8100
@@ -2000,3 +2003,114 @@ milestones:
       flag606: 1
       flag608: 0
     evidence: CPU replay, same-card Redux SAME; separate PC/Redux probes confirm only key 0x533 earned, 0x607 clear.
+- id: seg_lake_allkeys_card
+  cd_timing: 'off'
+  milestone: seg_lake_allkeys_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1 forged equipment surveys
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 20
+    entry: 1
+    pos: -5520,-769,-15617,1024
+    chapter: 6
+    set_flags:
+    - 30
+    - 31
+    equipment: maingate
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged card edits; no key-count, gate-opening
+      or boss-death flag is forged.
+- id: seg_lake_allkeys
+  cd_timing: cpu
+  milestone: seg_lake_allkeys
+  start: seg_lake_allkeys_card
+  frames: 14000
+  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1
+  press_file: config/pc_play_seg_lake_allkeys.press
+  input_sha256: 2998e94555195388851dfc5c4b7273c2ab733bcf6160b3f30c68ba7405ee74da
+  checks:
+  - pass: 14000
+    facts:
+      stage: 20
+      win: 39
+      area: 2
+      hp: 28
+      gmode: 3
+      x: 7357
+      y: -769
+      z: -6321
+      yaw: 3088
+      msg: 0
+      flag606: 1
+      flag608: 1
+    evidence: Same-card Redux SAME; RAM watches separately confirm all three keys
+      0x531/532/533 and counts 0x606/607/608, earned by inputs.
+- id: seg_lake_bosskill_card
+  cd_timing: 'off'
+  milestone: seg_lake_bosskill_card
+  start: new_game
+  frames: 8100
+  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1 forged equipment surveys
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 20
+    entry: 4
+    pos: -256,-1,400,2048
+    chapter: 6
+    set_flags:
+    - 30
+    - 31
+    - 1329
+    - 1330
+    - 1331
+    equipment: maingate
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before explicit forged card edits; no key-count, gate-opening
+      or boss-death flag is forged.
+- id: seg_lake_bosskill
+  cd_timing: cpu
+  milestone: seg_lake_bosskill
+  start: seg_lake_bosskill_card
+  frames: 16000
+  evidence: docs/pc-playthrough.md, Lake m7-segroute11-r1
+  press_file: config/pc_play_seg_lake_bosskill.press
+  input_sha256: 50b47a0eca4bee351a54a792c9156d01444b309738b7d85bf8d72d117395e20b
+  checks:
+  - pass: 16000
+    facts:
+      stage: 20
+      win: 39
+      area: 4
+      hp: 48
+      gmode: 3
+      x: 857
+      y: -1
+      z: -4001
+      yaw: 268
+      msg: 0
+      flag605: 1
+      flag608: 1
+    evidence: Same-card Redux SAME; own-game and Redux watches separately confirm
+      gate flags 0x27/0x41 and boss-death 0x50 earned by inputs, not forged.
