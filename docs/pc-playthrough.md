@@ -2838,9 +2838,10 @@ story-route claim. The card recipe is in the battle-win file and P-S31 above.
 | Step | Writer and required condition |
 | --- | --- |
 | Keys `0x52f`, `0x52e`, `0x530` | st0e `func_80108E00`: contact word `fD4 != 0`, key selector `f0C` 1/2/3. The first absent `0x609`/`0x60a`/`0x60b` count flag is set; `func_8010C6B4` also derives the counts from key ownership. |
+| Console interaction `0x608` (segroute33 review note) | Main `func_80050C2C`, case `0x50`: successful `func_800514FC` trigger lookup and `func_80051970(gate)`, nonzero low parameter byte, stage `0x0e`, and `0x1e` clear call `func_8001DA8C(0x608)`. A zero low parameter byte requests message 6 instead. For an ordinary player record the initial gate also requires byte `+0xbd == 0`. |
 | Natural `0x43` | Console message 9, requested by `func_8010B9D0` after `0x608`, uses `Moji_cmd_9A_sce_flag_set`. With `0x1e` clear, it branches to message 2 if `0x609` or `0x43` is set; message 2 sets `0x43`. Otherwise its introduction sets `0x43` near its end. This script path is decoded from a private own-game PC snapshot; it has not been earned here. Messages 7/8 are radio hints, not flag writers. |
 | Pickup `0x1e` | `func_8010B9D0`: state 1, nonnegative answer word, `0x60b` set, low answer byte 0; vertical scale reaches zero. |
-| Door 3 | `func_80100370`: unlock when `0x43` is set; `func_800519E4` rejects indexed lock `0x7e3` or global lock `0x7e0`. |
+| Door lock identifier 3 | `func_80100370`: unlock when `0x43` is set; `func_800519E4` rejects indexed lock `0x7e3` or global lock `0x7e0`. In area 0 this is door-table index 2, the central door to area 1; the southern index-3 door has identifier 7. |
 | Scene `0x19` | `func_80100370`: controller state 3 and `0x1e` set. |
 | Finish `0x528`, pending chapter 4 | `func_80100870`: `D_80098A72 == 0`, finish substep `f05 == 2`; sets `0x528`, requests stage `0x0d`, and calls `func_8001D974`. |
 
@@ -2880,3 +2881,110 @@ comparison result are in `.team/m7-segroute33-r1-report.md`; the PC endpoint
 above is not a shared Redux key-route acceptance. Full-PC logs, passive reads,
 pictures and failed probes stay ignored under `build/pc/segroute33/`.
 There are 172 unique release entries. Farm test: lane tip (orchestrator).
+
+### Cardon healthier entry, console and alternate approach (m7-segroute34-r1)
+
+**P-S34 — bounded PC survey; key 1 remains open.** Base is
+`6b93419fef6eee45175d222976b60d6e16c5f5f9`, without a master merge.
+The segroute33 review was APPROVE; its note naming the `0x608` writer is
+included in P-S33 above as “segroute33 review note”. Door lock identifier 3
+is area-0 door-table **index 2**, not the southern index-3 door (identifier 7).
+
+The chosen loadout is the unchanged segroute27 forest card: Jump Springs
+ownership `0x521` is clear, active jump byte `Player_work+0x16b` is zero,
+and canteen ownership `0x524` is clear. Its SHA-256 is
+`a4dcb6f39e470fe0ff8a998df0ec2920d0ff7522f97ea01f3802c105938cc8d1`.
+It remains a forged survey seed with missing license side effects, rather
+than a connected chapter-1-to-3 route. The three retained legs add no HP,
+equipment or flag forge. They choose the ordinary console/central-door
+approach into area 1, where a loaded ramp offers another approach to the
+upper routes; the onward connection to key 1 is not established.
+
+| Candidate way up | Loaded data / code evidence | Bounded result |
+| --- | --- | --- |
+| Direct area-0 ledge | Footprint x=-4609..-4095, z=2047..3585, floor -769 versus corridor -385: rise 384. Default jump in P-S33 rises about 174. | Ordinary direct jump failed. Bounds do not prove universal impossibility. |
+| Stairs / ramps | Area 1 has a type-9 ramp at x=-2561..-2047, z=-4097..-3071: successive y ranges -385..-191 and -193..1. | A private input attempt climbs toward the -385 floor. Walking west at z about -3840 then falls into the floor -1 gap, so this is not a completed crossing. |
+| Switch / raised collision | Area-1 class `0x1c` objects at (-2816,-360,-3096) and (-6680,-360,-4360); `func_80107C94` initializes collision nodes `0x31802/0x31702`, and the damage/animation path `func_80107DE0` → `func_801080AC` replaces them with `0x30802/0x30702`. | Shootable collision changes are candidates; the checked private shooting attempt leaves the first object at life 1. No successful activation or raised route is claimed. |
+| Lift / conveyor | Loaded area 2 has conveyors and contact-driven collision changes (`func_80108448` / `Stg_player_contact`), with eastern floor 0, middle -385, west -769 and upper bridges -1153. | Neither a working lift nor a complete westward crossing is demonstrated. Static floor heights alone do not rule out the contact changes. |
+| Alternate area / same key footprint | Area-0 upper doors at x=-9472 and -6912, y=-1152, connect to area 1 at y=-1153; the central x=-768 door connects at -385. Area 1 has three northern transfers to area 2. | Central door earned at HP 11; a private eastern area-2 entry also keeps HP 11. Returning through the western upper door to key 1 remains open. |
+| Jump Springs | `func_8003DA34` / `func_8003DC5C`: active `+0x16b & 1` changes initial vertical velocity from -448 (`-0x1c0`) to -800 (`-0x320`), 352 more upward magnitude; held-jump gravity is 48. | This is a velocity change, not a measured peak-height guarantee. The chosen card lacks it; no input-earned Spring Set or development is retained. |
+
+Roll's development script has a Jump Springs grant (`0x521`) and consumes
+Spring Set (`0x56c`) and the development request (`0x5ec`). That grant
+fragment has no chapter condition; this does **not** establish all live
+chapter-3 eligibility checks. The public [Mega Man Legends guide](https://mmhp.net/GameHints/MML1.html)
+places Spring Set on a high Cardon ledge after a conveyor and describes Roll
+making Jump Springs from it; it describes the Junk Shop's canteen. This is
+supporting acquisition context, not evidence that this card earned either
+item. No shop purchase of Jump Springs or input-earned chapter-3 acquisition
+has been verified. Obtaining the part and reaching Roll remain open.
+
+Two **disclosed release forges**, unused by the three retained legs, make the
+private equipment diagnostics reproducible. Both start New Game, CPU timing,
+`cd:9+400 START`, `cd:9+700 CROSS`, save at pass 8000 (end 8100), and check
+pass 7999 stage 0/window 19/HP 80 before forging. Both use one file, stage 3,
+entry 2, position `(6144,-1,24576,2136)`, chapter 2, flags `0x2c,0x52b`:
+
+- `seg_cardon_springs_owned_card` additionally sets `0x521`, leaving the
+  active equipment unchanged. Private tests equip it through the menu after
+  the inherited route. A six-pass sample reaches y=-865 from floor -385
+  (480 sampled rise) and mounts the -769 ledge, but not key 1. This is not
+  an exact peak measurement or earned progression.
+- `seg_cardon_springs_active_card` adds `equipment: jump-springs`, which sets
+  ownership and the active bit. Reusing the old full prefix with it fails
+  to reach the underground endpoint; equipment changes can invalidate input
+  timing. There is no retained route consumer or Redux claim for either forge.
+
+**Life and retained legs.** The last exterior guard dies at pass 25084.
+Leaving the completed fight sooner avoids the inherited residual 8-HP hit
+at pass 25234. The new underground entry therefore has HP **11**, versus
+P-S33's 3. It still loses 69 of the starting 80 HP; this is a margin
+improvement, not a clean battle or a heal. No energy refill/drop pickup is
+claimed. All three files replay from the identical forest card:
+
+| File (`config/pc_play_seg_cardon_*.press`) | Presses / end pass | PC endpoint `(x,y,z)`, yaw; stage/area/window; HP |
+| --- | --- | --- |
+| `healthy_entry` | 1627 / 26976 | (-3179,-418,2816), 2048; 14/0/33; 11 |
+| `console_intro` | 1783 / 28560 | (687,-481,2816), 3088; 14/0/33; 11 |
+| `area1_entry` | 1822 / 29178 | (-768,-385,1120), 0; 14/1/33; 11 |
+
+All endpoints have game mode 3, mode/message 0, chapter/pending chapter
+`3/3`, zero PC errors and zero midpass calls. Their release entries have the
+same `seg_cardon_` suffixes and assert these endpoint fields and normalized
+input hashes. The separate passive area-1 endpoint read finds `0x43` set,
+`0x7e3` clear, and keys `0x52f/0x52e/0x530`, counts `0x609/0x60a/0x60b`,
+`0x1e`, `0x528`, `0x608` clear. Scene flags are observations, not release
+assertions. The corresponding normalized input SHA-256 values are:
+
+- healthy: `c04654edaa99b9e4da2394aea63800b005d0dc7311ca86058b8f7c28240019c6`
+- console: `f8b42d8be87ad8aefb7f92e5435139603838c5124fb0b9f74bf340bd3ddd66bf`
+- area 1: `c7e52648f7e5dbfdddec024d7589a8397e86fe5169ff934da544ffd11eaf67d8`
+
+**Writer order correction.** The natural introduction can set `0x43` before
+any key: main `func_80050C2C` case `0x50` sets `0x608` from the console's
+nonzero trigger parameter; `func_8010B9D0` requests message 9, whose
+introduction sets `0x43`. The ordinary player reaches the trigger without
+Jump Springs. This unlocks the central door (identifier 3). Thus the actual
+retained order is console `0x608` → introduction `0x43` → central transfer;
+it does not require earning the keys first. The unearned order thereafter
+remains contact-driven keys 1/2/3 (`func_80108E00`) and count 3 → console
+answer/pickup `0x1e` (`func_8010B9D0`) → door controller state 3 / scene
+`0x19` (`func_80100370`) → finish `0x528`, stage `0x0d`, pending chapter 4
+(`func_80100870`). P-S33 lists the detailed conditions. None of those later
+steps is claimed here. P-S19.2 remains parked.
+
+Each retained file receives exactly one same-card Redux comparison, from
+pass 1, sample step 6, CPU timing, requested end equal to the PC endpoint,
+1800-second timeout. The inherited every-pass first difference is pass 6717,
+z PC -1345 versus Redux -1314 (P-S31/P-S33); on this sample grid the first
+difference is 6721, z PC -1472 versus Redux -1441, equal through sampled
+6715. Redux diverges during the inherited route/battle and returns to stage
+0; no shared console, door, key or PS1 route acceptance follows. Per-file
+end bounds and comparison counts are in the task report. No PC stop or
+wrong behavior was isolated, and no game C or PC runtime code was changed.
+
+There are **177 unique release entries**, adding three endpoint legs and
+two explicitly forged diagnostic cards. Full PC replays, one Redux log per
+new file, passive reads and failed input attempts remain ignored under
+`build/pc/segroute34/`; no game data is committed. Farm test: lane tip
+(orchestrator).
