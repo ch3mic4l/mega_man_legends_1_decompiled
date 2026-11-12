@@ -4126,3 +4126,30 @@ milestones:
       pending_chapter: 3
     evidence: PC full prefix replay from the battle leg (docs P-S31.2); keys and
       finish flags from a separate passive read, not asserted
+
+- id: seg_cardon_key1_approach
+  milestone: seg_cardon_key1_approach
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 28650
+  evidence: docs/pc-playthrough.md P-S33.1; bounded failed west approach, no key earned
+  press_file: config/pc_play_seg_cardon_key1_approach.press
+  input_sha256: c3074ca4627d777839b31c099a1ae9d920c0bcf2a12f0a970212aecf7afd694b
+  checks:
+  - pass: 28650
+    facts:
+      stage: 14
+      area: 0
+      win: 33
+      x: -4063
+      y: -385
+      z: 2816
+      yaw: 2048
+      hp: 3
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+    evidence: PC full-prefix endpoint; key/finish flags and contact word from separate
+      passive reads, not asserted
