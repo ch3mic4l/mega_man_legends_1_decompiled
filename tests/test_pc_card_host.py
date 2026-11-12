@@ -292,6 +292,25 @@ def test_save_card_makes_a_new_card_in_the_cards_directory_only(home, generated)
 
 
 @needs_game
+def test_save_card_from_seeds_the_new_card_and_never_writes_the_seed(home, generated):
+    """m7-pcplay20: --save-card-from CARD starts the new card as a copy of CARD (a route that Continues from CARD saves on); CARD is only read"""
+    before = outside_state()
+    p = run(home, "--save-card-from", str(home / "seed.mcd"), *SAVE)                # no --save-card
+    assert p.returncode == 2 and "--save-card-from needs --save-card" in p.stderr, p.stderr
+    (home / "short.mcd").write_bytes(b"not a card")
+    p = run(home, "--save-card", TEST_NAME, "--save-card-from", str(home / "short.mcd"), *SAVE)
+    assert p.returncode == 2 and "--save-card-from" in p.stderr, p.stderr
+    p = run(home, "--save-card", TEST_NAME, "--save-card-from", str(home / "missing.mcd"), *SAVE)
+    assert p.returncode == 2 and "--save-card-from" in p.stderr, p.stderr
+    assert outside_state() == before                                             # refused before anything was made
+    seed = bytes((i * 7 + 3) & 0xFF for i in range(131072))                      # any 128 KiB image: the copy is byte for byte
+    (home / "seed.mcd").write_bytes(seed)
+    p = run(home, "--save-card", TEST_NAME, "--save-card-from", str(home / "seed.mcd"), *SAVE)   # --frames 1: the copy is the whole effect
+    assert p.returncode == 0, p.stderr
+    assert (CARDS / TEST_NAME).read_bytes() == seed and (home / "seed.mcd").read_bytes() == seed
+
+
+@needs_game
 def test_save_options_several_saves_are_checked_before_anything_is_made(home, generated):
     """T9i: --save-at up to five times, distinct INDEXes, increasing pass moments; --save-stage once or once per --save-at"""
     before = outside_state()
