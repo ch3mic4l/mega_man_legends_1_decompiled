@@ -1461,9 +1461,12 @@ forge is a live loadout: which of these items the real game has at chapter 8 (ch
 
 **What opens the three streets (st1d entries 0..2, the position jumps before segroute18's key rooms).** St1d `func_801118E0` (the
 key-room door object): its countdown f0E (10 at set-up, 0 once 0x66..0x68 is set) runs out, then the door opens (state 3, effect
-0x105, flag 0x66 / 0x67 / 0x68 by entry) only when both in-use words are 0: `D_800987E8` (the 16-record pool `D_8009F108`) and
-`D_80098B20` (the 4-record pool `D_800C3580`), i.e. every record of both pools freed. While one is left, CIRCLE at the door shows
-a message once (`func_80053A08(0, 2)`, flag 0x65); with both empty it also sets 0x616 / 0x617 / 0x618. No counter beyond those two words. The pools at
+0x105, flag 0x66 / 0x67 / 0x68 by entry) when both in-use words are 0: `D_800987E8` (the 16-record pool `D_8009F108`) and
+`D_80098B20` (the 4-record pool `D_800C3580`), i.e. every record of both pools freed, **or** when that street's saved flag
+(0x66 / 0x67 / 0x68) is already set. So the empty pools are needed only the first time, with the flag clear; a street opened
+before reopens at once (`func_80111830` also starts the countdown at 0 then). Only if both alternatives fail does CIRCLE at the
+door show a message once (`func_80053A08(0, 2)`, flag 0x65). Separately, every pass with the countdown at 0 and both pools empty
+sets 0x616 / 0x617 / 0x618 (no saved-flag alternative there). No counter beyond those two words. The pools at
 entry (gdb, chapter-9 survey cards forged at each street's arrival, 600 passes in; selector, life):
 
 | Street (st1d entry, arrival) | Pool `D_8009F108` | Pool `D_800C3580` |
