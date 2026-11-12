@@ -752,8 +752,12 @@ route by inputs**: the card-attack-boss card (and the 60470 card) owns 0x4CB wit
 **The boss's two phases.** Stage 10's messages (`ST0A_00.MSG`) are Tron Bonne's lines: "Your little pea shooter won't even…",
 "I told you it was no use", "close the hatch", "AAAAAH!", "WHAT?! But…", and entry 0xA's mission "Showdown with Tron Bonne". The
 code agrees. `func_8010EF3C` sums the hit words of six part slots (+0x4D0 + 0x10k, mask 0x38000000) off the part gauge at +0x486
-(1536). When it empties, the record goes to handler 10 (`D_80116218[10]`, `func_8010DC08`) and f440 gets 0x4000, which
-`func_8010C0A0` turns into a hit on the life +0x6E only through `func_8010EBE8` (mask 0x18000000). A temporary PC probe (not
+(1536). When it empties, the record goes to handler 10 (`D_80116218[10]`, `func_8010DC08`) and f440 gets 0x4000. Each frame
+`func_8010C0A0` has two such branches: with f440 0x400 it reads byte 0xB of the enemy's parameter entry (`D_8009884C[f02]`), with
+0x4000 byte 0xF. When the life +0x6E stays above 0 after the subtraction, that byte comes straight off +0x6E and the mask is cleared;
+otherwise `0x10000000 | byte` is ORed into the hit word +0x454 and the mask stays. `func_8010EBE8` (mask 0x18000000) is a separate
+path, called only when f440 bit 0x04 is set. So "no special hit on the main record" alone does not explain an unchanged life after
+the break: the parameter byte and the later flag transitions are not yet checked. A temporary PC probe (not
 committed) and a Redux watch on the same card and presses (`p20-mine3`: walk to (-5480, 6780), R2+TRIANGLE when the boss is within
 1500) agree. The mines' explosions land on the parts (0x10000000, `func_800441CC`'s effect records), and the part gauge falls
 1536 → 1116 → 468 → 0 (PC 8420..8450; Redux 1536 → 1408 → 1204 → 672 → 84 → 0, 8436..8460) while the life stays 1536 and Tron's
