@@ -97,6 +97,9 @@ def load(path=ROOT / CONFIG, root=ROOT):
                     raise ValueError(f'{name}: {key} requires a generated card and distinct flags in 0..2047')
         if set(card.get('set_flags', [])) & set(card.get('clear_flags', [])):
             raise ValueError(f'{name}: a flag cannot be both set and cleared')
+        if 'equipment' in card and (not card.get('generate') or card['equipment'] not in story_card.EQUIPMENT):
+            # m7-segroute20: a named forged loadout (story_card --equipment), read from the user's executable at run time
+            raise ValueError(f'{name}: equipment requires a generated card and a story_card preset')
         if any(type(w) is not int or not 19 <= w <= 49 for w in e.get('windows', [])):
             raise ValueError(f'{name}: invalid overlay window')
         for c in e.get('checks', []):
@@ -180,6 +183,16 @@ def command(e, a, work, cards, root=ROOT):
     return cmd
 
 
+def loadout(exe=None):
+    """The parts table and the slot-energy reader of an `equipment` forge, from the user's main executable (never stored)."""
+    data = Path(exe or story_card.MAIN_EXE).read_bytes()
+    return story_card.parts_table(data), lambda slot, level: story_card.slot_energy(data, slot, level)
+
+
+def uses_equipment(doc):
+    return any('equipment' in e.get('card', {}) for e in doc['milestones'])
+
+
 def run_one(e, a, work, cards, guard):
     start = time.monotonic()
     log = work / (e['id'] + '.log')
@@ -223,11 +236,13 @@ def run_one(e, a, work, cards, guard):
             state = work / (e['id'] + '.jev')
             why = wrong_fact(e.get('checks', []), state.read_text() if state.is_file() else '')
         card = e.get('card', {})
-        if not why and any(k in card for k in ('chapter', 'set_flags', 'clear_flags')):
+        if not why and any(k in card for k in ('chapter', 'set_flags', 'clear_flags', 'equipment')):
             # Forge only this invocation's fresh survey card, before unlocking consumers.
             path = cards[e['id']]
+            table, energy = loadout(getattr(a, 'exe', None)) if 'equipment' in card else (None, None)
             forged = story_card.forge(path.read_bytes(), chapter=card.get('chapter'),
-                                      sets=card.get('set_flags', ()), clears=card.get('clear_flags', ()))
+                                      sets=card.get('set_flags', ()), clears=card.get('clear_flags', ()),
+                                      equipment=card.get('equipment'), table=table, energy=energy)
             story_card.buildpath.publish_confined(path, forged, 'release survey card', build=ROOT / 'build', error=ValueError)
         if not why and e.get('card'):
             why = card_error(cards[e['id']], e['card']['files'])
@@ -315,6 +330,8 @@ def main(argv=None):
     ap.add_argument('--timeout', type=float, default=1800, help='wall seconds per replay')
     ap.add_argument('--cd-timing', choices=('off', 'cpu'), default='cpu', help='mode for entries without cd_timing (default cpu, the game default)')
     ap.add_argument('--no-build', action='store_true')
+    ap.add_argument('--exe', type=Path, default=story_card.MAIN_EXE,
+                    help="the main executable an entry's card equipment reads its tables from (default the extracted ROCK_NEO.EXE)")
     ap.add_argument('--farm', action='store_true', help='one isolated farm job, including the minimal game build')
     disc = ap.add_mutually_exclusive_group()
     disc.add_argument('--cue')

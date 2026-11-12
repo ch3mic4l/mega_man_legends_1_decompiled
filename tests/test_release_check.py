@@ -136,6 +136,54 @@ def test_survey_flags_require_generator_and_disjoint_operations(tmp_path):
         rc.load(manifest(tmp_path, [e]), tmp_path)
 
 
+@pytest.mark.parametrize('card', [dict(files=1, equipment='maingate'), dict(generate=True, at=20, files=1, equipment='nope')])
+def test_survey_equipment_requires_generator_and_known_preset(tmp_path, card):
+    e = entry()
+    e['card'] = card
+    e['checks'] = []
+    with pytest.raises(ValueError, match='equipment'):
+        rc.load(manifest(tmp_path, [e]), tmp_path)
+
+
+def test_generated_survey_card_forges_equipment_from_the_executable(isolated, monkeypatch):
+    # m7-segroute20: the maingate loadout; synthetic tables stand in for the user's executable
+    root, work, e = isolated
+    e['card'] = dict(generate=True, at=20, files=1, chapter=8, equipment='maingate')
+    e['checks'] = []
+    table = bytes(b for r in range(32) for b in (0, 0, 0, 0, r & 7, r >> 3, 1, 2))
+    seen = []
+    monkeypatch.setattr(rc, 'loadout', lambda exe=None: seen.append(exe) or (table, lambda slot, level: 0x100 * slot + level))
+    path = root / 'build/pc/cards/mg.mcd'
+    path.parent.mkdir(parents=True)
+    card = bytearray(131072)
+    card[128:132] = (0x51).to_bytes(4, 'little')
+    card[138:158] = b'BASLUS-00603-DASH00\0'
+    card[8192:8192 + rc.savesum_check.IMAGE] = rc.savesum_check.seal(bytes(rc.savesum_check.IMAGE))
+    program = fake_program(root, 'pc_game: press 1 pass:2 START down at pass=2\npc_game: saved card result 0')
+    program.write_text(program.read_text().replace('print(lines, flush=True)',
+                      f'Path({str(path)!r}).write_bytes({bytes(card)!r})\nprint(lines, flush=True)'))
+    a = args(program)
+    a.exe = root / 'ROCK_NEO.EXE'
+    with rc.gr.smoke.terminate_guard() as guard:
+        result = rc.run_one(e, a, work, {'first': path}, guard)
+    assert result['pass'], result
+    assert seen == [a.exe]
+    image = path.read_bytes()[8192:8192 + rc.savesum_check.IMAGE]
+    for f in (*rc.story_card.EQUIPMENT['maingate']['parts'], 0x526, 0x523, 0x53A):
+        assert rc.story_card.flag_value(image, f), hex(f)
+    assert rc.card_error(path, 1) is None
+
+
+def test_farm_job_uploads_the_executable_only_for_equipment():
+    a = args(ROOT / 'build/pc/pc_game')
+    assert '--exe' not in rf.script(a, '--chd')
+    text = rf.script(a, '--chd', exe=True)
+    assert '--exe ../ROCK_NEO.EXE' in text
+    assert subprocess.run(['bash', '-n'], input=text, text=True).returncode == 0
+    doc = dict(milestones=[entry(), {**entry(), 'card': dict(generate=True, at=20, files=1, equipment='maingate')}])
+    assert rc.uses_equipment(doc) and not rc.uses_equipment(dict(milestones=[entry()]))
+
+
 def test_generated_survey_card_is_forged_and_resealed_before_success(isolated):
     root, work, e = isolated
     e['card'] = dict(generate=True, at=20, files=1, chapter=4, set_flags=[30], clear_flags=[49])
