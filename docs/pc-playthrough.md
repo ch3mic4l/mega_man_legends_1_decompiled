@@ -1786,3 +1786,66 @@ The current lane1 entry, inspected read-only in MML1-farmhits, instead uses
 That replacement is absent from this unmerged lane3 tip. The lane3 failure does
 not establish a regression in that newer entry; the lane-tip farm/release check
 remains the orchestrator's integration check. No lane1 entry is changed here.
+
+### Natural Cardon and bounded air-join second look (m7-segroute23-r1)
+
+**Cardon remains open.** This attempt supplied chapter 3 and a stage-14 / area-0
+start, but supplied no flags, keys, pickup or equipment. The fresh New Game card
+recipe is the segroute21 recipe above with `--save-pos=-5376,-769,4736,0` (the
+stage-9 entrance side), then only `story_card.py --chapter 3`. Continue uses the
+six menu presses in `pc_play_seg_cardon_yellow_finish.press`. Private waypoint
+probes start at pass 6000, step 6, with the existing doorroute walker; the final
+probe waits 500 decisions, approaches (-5376,2867), then attempts the first key
+at (-6905,2867). At pass 14000 it remains in 14/0/33 at (-3039,-385,2081), yaw 0,
+HP 80, game mode 3 / actor mode 0, without a missing-function stop. Passive reads
+show current/pending chapter 3/3; flags `1E`, `43`, `528`, `52E`, `52F`, `530`,
+`608`, `609`, `60A`, `60B` clear, with door lock `7E3` set. Earlier bounded
+approaches from the final-room pose also failed to collect a key. These are
+failed access probes, not evidence that the game cannot reach those places.
+No new route file or milestone is promoted.
+
+The own-game spawn table `D_801107D4` identifies the area-0 key at
+(-6905,-1169,2867), selector 1, and area-1 key at (-5108,-401,-319), selector 2.
+`st0e/text_8010148C.c`, `func_80108E00`, grants `52F`, `52E` or `530` for
+selectors 1, 2 or 3 after interaction. `func_8010C6B4` in
+`text_80109094.c` counts these three owned keys into `609`/`60A`/`60B`.
+The refractor handler `func_8010B9D0` places its child at (1278,-598,2816),
+waits for `60B` and the accepted message choice, then shrinks it and sets `1E`.
+The chapter-3 controller `func_80100370` locks slot 3 while `43` is clear,
+unlocks it after `43`, and subsequently waits for `1E` before scene `19`.
+The input path to the keys, third-key encounter and natural producer of `43`
+are still unproven here. Scene `19`'s existing reward/pending-chapter observation
+does not close them. Main's `func_80015734` copies pending `b53` into current
+`b52` only in the stage-install path with `spawn->flag15 == 0`; no input exit
+that adopts chapter 4 was demonstrated.
+
+**P-S19.2: exact earlier gate, still no continuous route.** Scene `37` is the
+finale, not the battle-entry trigger. In stage 23, `st17/text.c`,
+`func_80100778`, starts scene `34`, then waits successively for flags
+`605`, `606`, `607` to start `35`, `36`, `37`. The third battle phase sets
+`607` in `st17/text_8011552C.c`, `func_80115A24`; it is not a Flutter
+area-entry flag. The verified earlier battle-entry condition remains stage
+22's `func_80100C84`, case 10: current chapter 7 **and flag `21`** request
+stage 23 / area 3; otherwise Flutter 27 / area 6.
+
+The missing transition out of Flutter has a more precise condition now.
+Own-game `st1b`'s area-6 spawn list (`D_8010CB18[6]`) contains a kind-C0,
+selector-1C record with variant `f03=1`. Scratch table `D_8010C810[0x1C]`
+selects `func_8010C3EC` (`text_8010A528.c`). In state 0 that record waits for
+`D_80113E5C[1]`, flag **`604`**. Its other variant waits for `649`.
+After the message mask `D_80098A58 & 0x08000000` clears, then audio/CD state
+`D_80098A72 == 0 && D_80098788 == 0`, it requests stage 22 / area 0
+(area 2 for variant 0). Thus the area-6 `604` event, followed by the stage-22
+chapter/`21` condition, is the demonstrated code chain to test. The retained
+segroute21 hallway/area-8 walks did not demonstrate that event or the join;
+no additional open-ended walk or new air route is promoted in this second look.
+No isolated PC wrong behaviour was established, so there is no runtime fix.
+
+**Lake provenance.** At inspection, master `9f129090e74b79a0b2c32a713e4c612881b0e528`
+still has the older HP-80 `seg_lake_cardon_card` waves entry, as does this lane.
+Lane1 `9e3e780f86adc895c12c453da69b48137981915b` has the HP-96
+`seg_lake_boatwin_card` replacement described in the review notes above.
+These are distinct revisions and recipes. Testing this unmerged lane does not
+test lane1's replacement; it must be tested after integration. Lane1 was read
+only. Private probes, passive reads and table decoders remain ignored under
+`build/pc/segroute23/`; no card, snapshot or disc bytes are committed.
