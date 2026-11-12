@@ -1,7 +1,7 @@
 """tools/pc/nullslot.py, the report of PS1_P follows with no null test (the low-RAM class, m7-segroute12), on scratch files
 written here (host gcc preprocessing with `-Iinclude` only, m2c's pycparser; no build, no game data): an untested follow of a
-field some function tests for 0 is reported, the same follow with its test, a constant address, a tested local and a tested
-result pointer are not, a byte compared with 0 is not a test of an address, and a preprocessor failure exits 2."""
+field some function tests for 0 is reported, the same follow with its test, a constant address, a tested local, a tested
+result pointer and a tested base plus an offset are not, a byte compared with 0 is not a test of an address, and a preprocessor failure exits 2."""
 import shutil
 import sys
 from pathlib import Path
@@ -29,6 +29,7 @@ void tests_table(int i) { if (table[i] == 0) { return; } }
 void follows_table(int i) { PS1_P(u8, table[i + 1])[0] = 3; }
 void byte_test(Rec *r) { if (((u8 *)PS1_P(u8, r->bytes))[4] == 0) { return; } }
 void follows_bytes(Rec *r) { PS1_P(u8, r->bytes)[0] = 3; }
+void tested_plus(int i) { if (table[i] != 0) { PS1_P(u8, table[i] + 0xA)[0] = 2; } }
 """
 
 
@@ -45,7 +46,7 @@ def test_sites_and_nullable(tmp_path):
     assert "<Rec*>->bytes" not in nullable           # a byte read through a u8 cast, compared with 0: not an address test
     reported = sorted(s[3] for s in sites if s[5] in nullable and nullslot.specific(s[5]))
     assert reported == ["follows_link", "follows_table"]
-    assert {"constant", "tested_local", "tested_result", "tests_link"}.isdisjoint(funcs)
+    assert {"constant", "tested_local", "tested_result", "tests_link", "tested_plus"}.isdisjoint(funcs)
     assert funcs["follows_link"][2] == "field" and funcs["follows_table"][2] == "table"
     assert funcs["follows_other"][5] == "<Rec*>->other"   # reported by --all only (no function tests it)
 

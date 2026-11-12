@@ -251,7 +251,8 @@ class Func:
             ids = [strip(arg)]
             if isinstance(ids[0], c_ast.BinaryOp):
                 ids.append(strip(ids[0].left))
-            if any(isinstance(i, c_ast.ID) and i.name in self.tested for i in ids):
+            if any(isinstance(i, c_ast.ID) and i.name in self.tested for i in ids) \
+                    or (len(ids) > 1 and gen.visit(ids[1]) in self.tested):      # `if (a[i]) ... PS1_P(a[i] + 0xA)`
                 continue
             # the pointer local that takes the result: p = (T *)ps1_to_host(...); if (p != 0)
             taker = next((p for p in reversed(parents) if not isinstance(p, c_ast.Cast)), None)
