@@ -838,7 +838,7 @@ with `--card1` = sub9west saved at pass 96794, stage12door 7,336) and added `con
 
 
 
-## Story order (m7-segroute17-r1)
+## Story order (m7-segroute19-r1)
 
 The chapter is a story selector, not a stage number. `func_8001D974`
 (`src/main/game_80017618.c:3472`) increments **pending** chapter `D_800C1B63`
@@ -878,8 +878,10 @@ entering st13, or operating its console.
 **Lake Jyun and launch.** Lake's chapter-6 sub-gate controller (`st14`) earns `27`
 from its key interaction, then `41` on boss activation. Its scene `25` finish
 `func_80100A54` grants the red-refractor inventory flag `529` and does **not**
-increment the chapter. The existing Lake boss file stops with the 2048-HP boss
-active; it has not supplied that reward or a return route. Roll's SUPPORT talk
+increment the chapter. The first Lake survey file stopped with the 2048-HP boss
+active. The later `pc_play_seg_lake_takeoff.press` recording below earns the reward,
+return and launch from lane1's Lake recipe plus explicitly disclosed earlier-story
+prerequisites. Roll's SUPPORT talk
 path checks the reward before offering the takeoff destination: entry 5 requires
 `53D`, then `528` to branch to entry `B4`; `B4` branches to `B5` on `529`; `B5`
 requires `1D1` clear and writes message variable `1D=2`. Without `529`, `B4`
@@ -894,8 +896,9 @@ handlers in `src/main/game_800485E4.c` (scratch decoder:
 `D_8008D0D4[1D]` points to SUPPORT result byte `D_801DC2A8`.
 `func_801D8448` returns that byte through `D_801DC210`; `Support_screen_state`
 (`src/main/game_800155A4.c:549`) passes destination 2 to `func_80016434`, which
-requests stage 24 / area 0. Thus the remaining earned route is Lake reward →
-return to Roll → takeoff scene `30`, then the chapter-7 air battle. The Clozer
+requests stage 24 / area 0. The input route below follows Lake reward →
+return to Roll → takeoff scene `30`; the chapter-7 air battle is a separate
+recording with a disclosed entry/loadout card. The Clozer
 chapter-only card has neither `528` nor `529` (nor the natural prior-story flags),
 so supplying them in a new card would be a separate survey device, not this route.
 
@@ -1708,10 +1711,46 @@ The chapter-6 forest spawn groups were decoded from the built st03 ELF: area 0 h
 
 | ID | Impact | Result / remaining work |
 | --- | --- | --- |
-| P-S17.1 — earned chapter-6 goal still open | M, story-route coverage | Code pins 6→7 to scene `30` and the Lake `529` → Roll destination-2 chain. No input run earns `529`, selects that destination, reaches takeoff, sets `55/2EB`, or observes chapter 7. The chapter-only Clozer card omits natural prior rewards; do not forge them and call that a completed route. Continue lane1’s Lake boss/reward route, return to Roll, then replay takeoff with the same card on Redux. |
+| P-S17.1 — chapter-6 goal at this audit | Historical; updated by segroute19 below | At the segroute17 bound, no input run earned `529`, selected Roll destination 2 or reached chapter 7. The later segroute19 recording below earns these from lane1’s Lake card plus disclosed earlier-story prerequisites; its shared-backend and natural-prerequisite limits remain explicit. The chapter-only Clozer return still earns neither reward nor launch. |
 | P-S17.2 — return is wayfinding only | Bounded survey | PC reaches the forest NPC; same-card Redux misses that endpoint. Neither reaches an active support car or launch. Keep the separate backend bounds as diagnostics; repair and recheck before release credit. |
 | P-S13.6 — freeze replay completed | Resolved release prerequisite | All five segroute13 recordings were re-recorded on the merged CPU timing tree on PC and same-card Redux. Their old endpoints remain valid. Earlier 13 PC audits also retain their poses/HP; use the new random counts above. This does not close the remaining Clozer key/exit or whole-trajectory gaps. |
 
 **Lane1 integration.** Register all 18 existing endpoints above. Keep the new return attempt as a diagnostic with separate PC/Redux bounds; it does not qualify as a shared release milestone. Use the card named in each row, exact stage/area/window/HP/modes, pose with the runner’s normal tolerance, and the listed key/console flag requirements. Require every press to fire. Do not require old random counts on the frozen tree or treat a forged chapter/loadout as earned progression. The first 13 rows are PC-only refreshes; the five paired st13 rows have fresh matching Redux endpoints. The return was checked on Redux and failed to reach its PC bound. `release_check.py` and its YAML are unchanged by this task.
 
 Reproduce with `tools/pc/jev_play.py replay FILE --backend pc --card1 CARD --cd-timing cpu --end-pass END --from-pass 1 --step 1 --out build/pc/segroute17/NAME-pc`. For Redux use the same FILE/CARD/END, `--backend redux --redux /home/chris/MML1/bin/pcsx-redux/pcsx-redux`; add `--watch 0x800C1B60:0x4,0x800BE378:0x100 --watch-every 60 --watch-from 5300` for the st13 flag sample bounds. The return’s Redux schedule is `--from-pass 4900 --step 60` and its watch also reads `0x800C1B88:0x3`. All raw logs, cards, pictures and private PC reads stay ignored under `build/pc/segroute17/`. No game code, runtime, timing or parser change was made.
+
+### Lake takeoff and air battle (m7-segroute19-r1)
+
+Both new recordings were made on lane3 after freeze `5785c71dd`, with PC CPU CD timing. Times and buttons are the only new recording data committed. No game C, PC runtime, timing, card-forger, input-runner or release YAML change was needed. The earlier segroute17 review notes 1–4 were committed first as `segroute17 review notes`; note 5 belongs to the orchestrator.
+
+**6 → 7, with the prior-story gaps retained.** `config/pc_play_seg_lake_takeoff.press` has 2266 CD-relative presses. Its first 2097 presses are exactly lane1's `pc_play_seg_lake_return.press` (m7-segroute11's frozen boss/return recording). The extension takes Wily's boat back to the workshop, enters the front door, leaves through the second inside side door, walks to the support car at stage 8 / area 0 and selects Roll with menu choice 0. Roll's destination-2 result enters stage 24 / area 0 and scene `30`; its finish transfers to stage 27 / area 6. This earns the launch, rather than forging its reward or finish flags.
+
+The card is still an artificial chapter-6 start. Generate `segroute19-lake-car-base.mcd` with New Game inputs `cd:9+400 START`, `cd:9+700 CROSS`, save `pass:8000` slot 0, `--save-stage 20 --save-entry 4 --save-pos=-256,-1,400,2048 --save-car 8,0`, through frame 8100 (generator CD timing off). Then run `tools/pc/story_card.py` with `--chapter 6 --equipment maingate --set-flag 0x1e --set-flag 0x1f --set-flag 0x531 --set-flag 0x532 --set-flag 0x533 --set-flag 0x521 --player-byte 0x16b=1 --set-flag 0x528 --set-flag 0x53d`, producing ignored `build/pc/segroute19/lake-car-prior.mcd`. The first flags/loadout reproduce lane1's Lake recipe. `528`, `53D`, and the active parked car are additional earlier-story gaps: the available Lake card does not earn them. `528` also supplies the dependent flags that `story_card.set_flag` models from the game's grant logic. The Lake controller parks the already-active car at stage 8 / area 0; the car record is near `(-6368,-1025,1664)`. The earlier forest NPC walk was neither this car nor a launch route.
+
+Both cards pass their save checksums. The Lake start has `27/41/50/529/54/55/2EB` clear. Passive PC reads at the end confirm those flags set, chapter pair 7/7 and `2A` clear. Thus the red refractor `529`, return flag `54`, launch flags `55/2EB` and chapter increment are input-earned; the keys, loadout, chapter-6 entry and earlier support prerequisites remain forged. This is not a New Game-to-launch proof or a continuous natural chapter-4-to-7 recording.
+
+Same-card Redux was replayed through pass 34000 and **misses the launch bound**. The first cross-backend state difference is pass 11146 (same through 11145): `txt` PC 1390443 / Redux 1390448. The first difference outside text is pass 11155: player Y -1 / -51, with text also different. Of 34000 state pairs, 22781 differ. Redux ends at stage 0 / window 39, `(0,0,0)`, yaw 0, HP 0, game mode 9 (game over), actor mode 0, random calls 28262, errors=midpass=0. Its last watch at 33960 has chapter pair 0/0, `529` set, and `50/54/55/2EB` clear. It never reaches the launch. CD anchors after 30 are not reached. Keep this as a **PC-only launch recording**. The brief assigns this play-phase class, including the older PC-NPC/Redux-miss return, to swfix **m7-cardframe3**; it is cited here without investigating or changing timing.
+
+**7 → 8, the fight and its win condition.** `config/pc_play_seg_air_battle_win.press` contains 2208 CD-relative presses. In `src/ovl/st17/text.c`, area-3 controller `func_80100778:131` starts `34`, then starts `35/36/37` on `605/606/607`. The fight defends the Flutter through five small flyers, a multipart large ship, and a final large foe. In `text_8011552C.c`, `func_8011552C` / `func_801166C8` require all five low death-mask bits; `func_80115780` and `func_80115A24` wait for the large foe's `f0C==1`. Each phase also requires `func_80116900` (Flutter life `D_800C1B6C>0`). Killing only the attackers while losing the Flutter is not a win. `func_80115C24` creates the later large-pool foes with selectors `12` and `0F`. The multipart hit handling is in `text_8010C36C.c`; the final foe's initialization/hit/death sequence is in `text_80109334.c`. `func_8011A574:817–850` finishes scene `37`, restores the player, sets `2A`, increments, and transfers to stage 27 / area 8 at `(112,-1,216)`, yaw 3072.
+
+The recording uses R2+SQUARE for the five flyers, then L1/R1 with SQUARE without R2 to aim at the multipart ship, then an R2+L1+TRIANGLE sweep for the last foe. CROSS advances messages. The live recording used six-pass decisions and `--jev-foe-sel 0x32,0x27,0x4f,0x12,0xf` for pool-16 tracking; that option tracks the small flyers, not the later large-pool records. The later passes used `--jev-foe` HUD tracking, whose observed maxima were 5184 and 2048. First PC live samples with `605/606` set were 10992/18374; transfer to stage 27 / area 8 first appeared at 23420. These are sample bounds, not exact instruction-write times.
+
+Its separate `air.mcd` reuses the late loadout from the Lake recipe and is generated from `segroute19-air-base.mcd`: the same New Game/save timings, `--save-stage 23 --save-entry 3 --save-pos=0,-1,0,0`, then `story_card.py --chapter 7 --equipment maingate`. This supplies the chapter-7 air-battle entry and late equipment; it does not connect the takeoff endpoint to the fight. The loadout supplies attack parts `502/505/514`, third slot `526`, life item `523` (96 max HP), damage-cut flags `53A..53C` and special slot 13 at levels 3/3/3/0, armed with full energy. No `605/606/607/2A`, boss life, death bit or chapter 8 is forged. Passive PC endpoint reads confirm chapter 8/8 and `2A` set; the temporary phase flags clear during unload.
+
+Same-card Redux reports **SAME through pass 24000, all 24000 state samples compared**. There is no first state difference in that bound. Both backends end with random-call count 439353. This is equality of the probe's cross-backend state fields, not pixel equality or a claim about every RAM byte. The tools capture pictures differently; their cross-backend picture hashes are not compared for acceptance.
+
+**Lane1 release bounds.** All PC ends below have errors=midpass=0, game mode 3 / actor mode 0, message/question/text state zero. Both live recordings were converted using a full step-1 PC CD-anchor log, and each converted file was replayed against its complete original PC trace. Use these new files and card recipes, not the old chapter-only Clozer return, for the corresponding bounds. Lane1 owns milestone registration; this task does not edit the YAML.
+
+| File under `config/` | Card; presses | PC end pass; stage/area/window | Pose; yaw; HP; random calls | Progress requirement |
+| --- | --- | --- | --- | --- |
+| `pc_play_seg_lake_takeoff.press` | `lake-car-prior.mcd`; 2266 | 34000; 27/6/46 | `(-64,-1,192)`; 2048; 84; 57443 | Chapter 7/7; `27/41/50/529/54/55/2EB` set; forged earlier prerequisites remain disclosed. Redux misses this bound; PC-only milestone. |
+| `pc_play_seg_air_battle_win.press` | `air.mcd`; 2208 | 24000; 27/8/46 | `(112,-1,216)`; 3072; 53; 439353 | Chapter 8/8 and `2A` set on PC; same-card full-state Redux endpoint matches. |
+
+| ID | Impact | Result / remaining work |
+| --- | --- | --- |
+| P-S17.1 — earned chapter-6 goal | PC launch recorded; earlier story gaps retained | Lake's red reward, Roll destination 2, takeoff and chapter 7 are now reached by inputs from lane1's Lake recipe plus disclosed earlier `528/53D` and active-car additions. Natural acquisition of these additions and the shared Redux route remain open (m7-cardframe3 play-phase difference). |
+| P-S19.1 — air battle victory | Bounded shared fight complete | Both backends win from the same forged chapter-7/loadout card and match all sampled cross-backend state through the chapter-8 endpoint. This does not earn that card's entry or equipment. |
+| P-S19.2 — takeoff-to-air connection | Story-route gap | The air-battle file starts separately in stage 23 / area 3. Private input walks reached Flutter areas 7 and 8 but did not enter the fight. A continuous input route from the takeoff endpoint into this fight remains open. |
+| P-S19.3 — PC correctness | No new fix required | No crash, hang, missing-function stop or isolated wrong PC behavior occurred. No production-code fix or new C equivalence test is claimed. A rejected two-pass live action and blocked workshop waypoints were recording diagnostics, corrected in private scripts. |
+
+Reproduce each PC bound with `tools/pc/jev_play.py replay FILE --backend pc --card1 CARD --cd-timing cpu --end-pass END --from-pass 1 --step 1 --out build/pc/segroute19/NAME-pc`. Use the same FILE/CARD/END and `--backend redux --redux /home/chris/MML1/bin/pcsx-redux/pcsx-redux --compare PC/probe.log` for the full state schedule. The Lake Redux replay additionally watches `0x800C1B60:0x4,0x800BE378:0x100` every 60 passes from 5300. Cards, raw logs, pictures, private PC snapshots and table decoders remain ignored under `build/pc/segroute19/`; no disc/message bytes or text are committed.
