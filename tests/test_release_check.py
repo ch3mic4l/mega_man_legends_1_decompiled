@@ -37,7 +37,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
     story = {20, 21, 24, 25, 26, 29, 30, 31, 32, 33}
     assert {n for n in represented if type(n) is int} == set(range(1, 17)) | {19} | story
     routes = [e for e in doc['milestones'] if e['id'].startswith('route-')]
-    assert len(routes) == 13 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
+    assert len(routes) == 14 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
     # every route entry checks its own end pass, not only a shared prefix (m7-pcplay12 review fix)
     assert all(any(c['pass'] == e['frames'] for c in e['checks']) for e in routes)
     # Every lane6 press file has a milestone (P21's re-record, m7-pcplay14). Other lanes' files are excluded
@@ -48,7 +48,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
     # the card routes continue from cards their New Game routes make on this tree, not from forged or kept cards
     # (m7-pcplay13 review P1): each card entry runs a route's own press file and saves before that route's end
     by_id = {e['id']: e for e in doc['milestones']}
-    card_routes = {'sub9death': 'sub9west', 'attack_card': 'attack', 'attack_robot1': 'attack', 'attack_robots': 'attack'}
+    card_routes = {'sub9death': 'sub9west', 'attack_card': 'attack', 'attack_robot1': 'attack', 'attack_robots': 'attack', 'attack_item': 'attack'}
     for name, source in card_routes.items():
         card = by_id[by_id[f'route-{name}']['start']]
         assert card['start'] == 'new_game' and card['card']['generate'] and card['press_file'] == f'config/pc_play_{source}.press'

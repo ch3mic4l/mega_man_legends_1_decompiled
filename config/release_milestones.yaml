@@ -934,6 +934,63 @@ milestones:
       - 5103
     evidence: 'the route''s end (the press file''s m7-pcplay14 header); m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
     pass: 29000
+- id: route-attack_item
+  milestone: 33
+  start: card-attack
+  frames: 31800
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 33 and P18; the card route''s end (config/pc_play_attack_item.press header, m7-pcplay14): the item robot 1 drops, flag 0x611'
+  press_file: config/pc_play_attack_item.press
+  checks:
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 80
+      x:
+      - 5618
+      - 5650
+      y:
+      - -17
+      - 15
+      z:
+      - -1615
+      - -1583
+    evidence: 'Continue from the card: stage 5 area 1 at full life; m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 5150
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 24
+      msg: 1
+      x:
+      - -470
+      - -438
+      y:
+      - -17
+      - 15
+      z:
+      - 4070
+      - 4102
+    evidence: 'on the item (-465, 4096): its message open (flag 0x611 at 27709); m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 27750
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 24
+      x:
+      - 1008
+      - 1040
+      y:
+      - -17
+      - 15
+      z:
+      - 7120
+      - 7152
+    evidence: 'the route''s end after scene 6 and the area set-up at 31765 (the attack controller in state 4, waiting for flag 0x660; the press file''s header); m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 31800
 - id: long-play
   milestone: 12
   start: new_game
