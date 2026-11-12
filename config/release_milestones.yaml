@@ -4499,3 +4499,32 @@ milestones:
     evidence: Full PC replay endpoint; inventory flag 0x52f checked separately in
       P-S42
     pass: 35963
+
+- id: seg_cardon_key2
+  milestone: seg_cardon_key2
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 35400
+  evidence: docs/pc-playthrough.md P-S44; ordinary jumps from earned Spring Set to
+    key 2, separate from key-1 branch
+  press_file: config/pc_play_seg_cardon_key2.press
+  input_sha256: 4877b57060b5c8ae5ea163e6e00e10c87798a6b782a8308a32b45ec938f67bde
+  checks:
+  - pass: 35400
+    facts:
+      stage: 14
+      area: 1
+      win: 33
+      x: -5088
+      y: -385
+      z: -375
+      yaw: 2084
+      hp: 19
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+      flag609: 1
+    evidence: Full PC replay endpoint; key 2 inventory 0x52e and no 0x52f/0x530 checked
+      separately in P-S44
