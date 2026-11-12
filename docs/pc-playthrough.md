@@ -2161,9 +2161,11 @@ in chapter 8. The one 10 -> 11 writer is the arena win:
 | Way in | st09 area 1 door 5 (lock 0x0D) -> stage 26 area 0 at (-5120, -1, 2304), north of the shutter | door list `D_8011DAAC[1]` | the shutter opens on flag 0x56 (segroute12/14); 0x56 is on the chain's forged start card |
 | Front half | stage 26 areas 0 -> 5 -> 4 -> 3 -> 1 -> 2 | doors 0x8001 / 0x8003 / 0x8002; area 1's key shutters | the keys 0x537..0x539 (flags 0x5A..0x5C at the shutters, segroute15) |
 | Intro | area 2's wall object at (479, -817) -> areas 14, 10, 13, 15 | `func_80127AE4` | flag 0x57, scene 0x44 |
-| Phase 1 | area 15, the boss | the boss's death sets 0x58 (`text_80117BCC.c`, actor f04 0x3F); area 15's `func_80100CD4` | 0x58 set: clears it, scene 0x45 |
-| Phase 2 | area 15 again (boss life 16384) | `func_80100CD4` case 2 | 0x6C set: clears it, `func_8001D854(0x10)`, scene 0x46 |
+| Phase 1 | area 15, the boss | the boss's death sets 0x58 (`text_80117BCC.c`, actor f04 0x3F); area 15's `func_80100CD4` case 1 | 0x58 set: `func_8001DA8C(0x58)` sets it again (it stays set), scene 0x45 |
+| Phase 2 | area 15 again (boss life 16384) | `func_80100CD4` case 2 | 0x6C set: `func_8001DA8C(0x6C)` sets it again (it stays set), `func_8001D854(0x10)`, scene 0x46 |
 | 10 -> 11 | area 15 | `func_80105598` (`D_80130514[2]`) | waits for `D_80098A72 == 0`, then `func_8001D974`: pending 11; transfer to stage 27 / area 1 |
+
+`func_8001DA8C` sets a flag (`Sce_flag[n >> 3] |= 0x80 >> (n & 7)`; `src/main/game_80017618.c`); neither case clears one. The phase is chosen by `func_80100CD4` case 0 on each entry to area 15: 0x58 clear -> case 1 (phase 1); 0x58 set and 0x6C clear -> case 2 (phase 2); both set -> nothing (0xFF). So 0x58, set by the boss's first death and kept set, is what sends the next entry to phase 2. (segroute41 review fix: an earlier version said these cases clear the flags.)
 
 segroute18's gdb trace on `_to_ending` saw `FLAGSET 0x6c chapter=10 pending=10`, then the raise to 11.
 
