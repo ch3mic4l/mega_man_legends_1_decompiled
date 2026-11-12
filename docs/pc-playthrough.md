@@ -766,6 +766,40 @@ against 24 energy, and the player died at 12968 with the life still 1536. **Open
 before it, so the next tries are: refill (Roll, or the energy items), lay mines only after the gauge breaks, aim at the main body
 (the open hatch), and the 0x400 path (handler 5 `func_8010DAA8` from state 3 with f0F mask 4). Then 0x604, 0x10, City Hall and scene 0x1A.
 
+### The Continue crash, the save-card start and the boss's second phase (P22, m7-pcplay21)
+
+**The 60100 card's Continue crash: a bad save, fixed.** Redux on the same card and presses also stops (CPU exception at pc
+0x80053CC4, in `func_80053B40`, frame 108035): the card is bad, not the PC's Continue. Its file has no "SC" header, location byte
+0x22 and bad checksums: `pc_game --save-at` built the image in `Cd_sector_ring`, and `Card_file_write`'s VSync (`func_80064A7C`) let
+the stage load's streaming read refill that ring before the write. The Continue list then copied a garbage location label holding
+command 0x91, whose empty-stack return set the reader to 0 (the PC faults there, the PS1 reads RAM). `save_now` (src/pc/game/pc_main.c)
+now writes from a copy; the regenerated 60100 card has its header, location 0x0A and good sums, and Continues
+(`test_a_save_while_a_cd_read_streams_keeps_its_image`). No player can save during a stage load, so the game's code is unchanged.
+
+**The legs' start card is a release-check entry.** `card-road-stage10` (generated, `start: card-attack-boss`) replays
+`config/pc_play_road_stage10.press` from that card and saves at 60470 into a copy of it (`pc_game --save-card-from`, which
+release_check passes for a generated card whose start is a card); the result is byte-identical to the hand-made 60470 card.
+
+**Phase 1 with the buster.** `config/pc_play_woods_boss_gauge.press` (`route-woods_boss_gauge`, from that card): the walk to
+(-5480, 6780), then a KITE leg (near 500, rush 900, far 1200). Locked-on buster shots land on the six part slots (+0x4D0 + 0x10k,
+0x0800005A, 90 each) and take the part gauge +0x486 down; it is held at 1 while f440 has 0x2000 and breaks (0) at about 13370.
+End 13400: hp 5, the boss's life 1536. Redux, the same card and presses (`jev_play.py replay`, card-road-stage10's card): the
+same to pass 6566; first difference 6572, the leg's first walking press (`RIGHT+DOWN` at 6566, then `UP+RIGHT`): z PC 9535 vs
+Redux 9567, one frame of the run (32 units). The fixed presses then lose the walker's path on Redux (end: (-3789, 8476), hp 25,
+no boss), so the gauge break itself is PC-only evidence; the one-frame start offset of the first move is open.
+
+**The second phase: the Servbots' bombs (mechanism, not routed).** After the break the boss's life falls only through f440 0x400
+(parameter byte 0xB = 255 per hit; the 0x4000 path's byte 0xF is 0). 0x400 is set by state 1 of handler 5 (`func_8010DAA8`), which
+the boss enters from f09 = 3 when its f0F has bit 4. That bit is set by a Servbot (st0a `func_80104030`, handlers `D_8011597C`) that
+spawns on the boss carrying a bomb (f328 0x20): when it is hit (`func_8010490C`: hit mask 0x38000000 with f328 mask 8, enough to
+reach its kind row's byte 0x29) its deliver handler `func_80104740` drops the bomb into the boss. A gdb injection (diagnostic only:
+0x08000040 into the first Servbot's hit word at vbl 15627) confirms it: deliver at 15641, handler 5 at 15913, life 1536 → 1281 at
+15985; about 7 such hits empty it. Buster shots carry 0x08000000 (`func_80043E78`), so a buster hit on a Servbot counts, but on the
+routes tried no shot reached one: they spawn at y about -740, 200 units from the boss's centre, and buster shots home vertically only
+on the lock target (`func_80043A8C`), the nearest near-object within 2000 (`func_800358F0`, `D_80097D08`), which in these runs was
+never a Servbot. **Open:** a leg that locks on to (or stands under) a bomb-carrying Servbot within about 30 frames of its spawn
+(15625, 16610, 17308, ... on the mine leg), then flags 0x604, 0x10, City Hall and scene 0x1A.
+
 ## Continue after GAME OVER (m7-gotitle1)
 
 The title object `D_80098AA8` (kind byte +0, step +1; `func_80013420` runs its kind's handler) was traced on the PC (gdb, every
