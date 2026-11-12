@@ -33,20 +33,26 @@ def test_real_yaml_and_all_lane6_routes_agree():
     doc, warnings = rc.load()
     assert all(w.startswith('route config/pc_play_') for w in warnings)
     represented = {e['milestone'] for e in doc['milestones']}
-    # the story-chain rows of the lane6 routes (m7-pcplay12; the card routes, rows 31 and 33's cards, wait for P21's re-record)
-    story = {20, 21, 24, 25, 26, 29, 30, 32, 33}
+    # the story-chain rows of the lane6 routes (m7-pcplay12; row 31 and row 33's card routes joined at P21's re-record, m7-pcplay14)
+    story = {20, 21, 24, 25, 26, 29, 30, 31, 32, 33}
     assert {n for n in represented if type(n) is int} == set(range(1, 17)) | {19} | story
     routes = [e for e in doc['milestones'] if e['id'].startswith('route-')]
-    assert len(routes) == 9 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
+    assert len(routes) == 13 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
     # every route entry checks its own end pass, not only a shared prefix (m7-pcplay12 review fix)
     assert all(any(c['pass'] == e['frames'] for c in e['checks']) for e in routes)
-    # Every lane6 press file has a milestone except the card routes whose cards no New Game route makes on this
-    # tree (sub9west's 96794 and attack's 95298 saves, P21; attack_robots: m7-pcplay13); it shrinks at P21 (a new card route joins it until then). Other lanes' files are excluded
+    # Every lane6 press file has a milestone (P21's re-record, m7-pcplay14). Other lanes' files are excluded
     # (death_continue: swfix; town: m7-cardframe2; seg_*: lane1).
     foreign = {'config/pc_play_death_continue.press', 'config/pc_play_town.press'} | {f'config/{q.name}' for q in (ROOT / 'config').glob('pc_play_seg_*.press')}
-    p21_pending = {f'config/pc_play_{n}.press' for n in ('sub9death', 'attack_card', 'attack_robot1', 'attack_robots')}
     unrepresented = {w[len('route '):-len(' has no milestone')] for w in warnings}
-    assert unrepresented - foreign == p21_pending
+    assert unrepresented - foreign == set()
+    # the card routes continue from cards their New Game routes make on this tree, not from forged or kept cards
+    # (m7-pcplay13 review P1): each card entry runs a route's own press file and saves before that route's end
+    by_id = {e['id']: e for e in doc['milestones']}
+    card_routes = {'sub9death': 'sub9west', 'attack_card': 'attack', 'attack_robot1': 'attack', 'attack_robots': 'attack'}
+    for name, source in card_routes.items():
+        card = by_id[by_id[f'route-{name}']['start']]
+        assert card['start'] == 'new_game' and card['card']['generate'] and card['press_file'] == f'config/pc_play_{source}.press'
+        assert card['card']['at'] < by_id[f'route-{source}']['frames']
     assert {n for n in represented if isinstance(n, str)} == {
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',

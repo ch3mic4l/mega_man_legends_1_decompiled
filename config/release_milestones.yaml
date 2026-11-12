@@ -432,15 +432,16 @@ milestones:
 - id: route-husband
   milestone: 21
   start: new_game
-  frames: 47715
-  evidence: docs/pc-playthrough.md, Milestones row 21; the route's end (config/pc_play_husband.press header)
+  frames: 47451
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 21; the route''s end (config/pc_play_husband.press header, re-recorded after 5785c71dd, P21)'
   press_file: config/pc_play_husband.press
   checks:
   - facts:
       stage: 9
       win: 28
       area: 0
-      hp: 30
+      hp: 62
       x:
       - 22610
       - 22642
@@ -450,14 +451,14 @@ milestones:
       z:
       - 7547
       - 7579
-    evidence: 'docs/pc-playthrough.md, Milestones row 21 and the route table (end pass 47715); m7-pcplay12 replay on
-      the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 47715
+    evidence: 'the route''s end (the press file''s m7-pcplay14 header); m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 47451
 - id: route-uptown
   milestone: 24
   start: new_game
-  frames: 72130
-  evidence: docs/pc-playthrough.md, Milestones row 24; the route's end (config/pc_play_uptown.press header)
+  frames: 68355
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 24; the route''s end (config/pc_play_uptown.press header, re-recorded after 5785c71dd, P21)'
   press_file: config/pc_play_uptown.press
   checks:
   - facts:
@@ -474,15 +475,14 @@ milestones:
       z:
       - -1424
       - -1392
-    evidence: 'docs/pc-playthrough.md, Milestones row 24 and the route table (end pass 72130); m7-pcplay12 replay on
-      the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 72130
+    evidence: 'the route''s end (the press file''s m7-pcplay14 header); m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 68355
 - id: route-cityhall
   milestone: 25
   start: new_game
-  frames: 78325
-  evidence: 'docs/pc-playthrough.md, Milestones row 25; P21: the route no longer reaches its end (78325) on this
-    tree: its uptown prefix and its current stalled end are checked until the re-record after the timing freeze'
+  frames: 72879
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 25; the route''s end (config/pc_play_cityhall.press header, re-recorded after 5785c71dd, P21)'
   press_file: config/pc_play_cityhall.press
   checks:
   - facts:
@@ -499,32 +499,30 @@ milestones:
       z:
       - -1424
       - -1392
-    evidence: 'docs/pc-playthrough.md, Milestones row 24 (uptown''s end, the prefix of this route); m7-pcplay12 replay
-      on the lane6 tree (--cd-timing cpu): equal to config/pc_play_uptown.press at this pass'
-    pass: 72130
+    evidence: 'uptown''s end, the prefix of this route; m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 68355
   - facts:
-      stage: 5
-      win: 24
+      stage: 6
+      win: 25
       area: 0
       hp: 30
       x:
-      - 1418
-      - 1450
+      - 544
+      - 576
       y:
-      - -17
-      - 15
+      - -785
+      - -753
       z:
-      - 9295
-      - 9327
-    evidence: 'm7-pcplay12 review fix: the route''s current end on the lane6 tree (P21 stalled endpoint: stage 5 area 0 short of door 3;
-      build/pc/play/p12/routes/cityhall.jev, --cd-timing cpu); replaced by the intended end after the re-record'
-    pass: 78325
+      - 2639
+      - 2671
+    evidence: 'the route''s end (the press file''s m7-pcplay14 header); m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 72879
 - id: route-mayor
   milestone: 26
   start: new_game
-  frames: 81690
-  evidence: 'docs/pc-playthrough.md, Milestones row 26; P21: the route no longer reaches its end (81690) on this
-    tree: its uptown prefix and its current stalled end are checked until the re-record after the timing freeze'
+  frames: 76500
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 26; the route''s end (config/pc_play_mayor.press header, re-recorded after 5785c71dd, P21)'
   press_file: config/pc_play_mayor.press
   checks:
   - facts:
@@ -541,32 +539,30 @@ milestones:
       z:
       - -1424
       - -1392
-    evidence: 'docs/pc-playthrough.md, Milestones row 24 (uptown''s end, the prefix of this route); m7-pcplay12 replay
-      on the lane6 tree (--cd-timing cpu): equal to config/pc_play_uptown.press at this pass'
-    pass: 72130
+    evidence: 'uptown''s end, the prefix of this route; m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 68355
   - facts:
-      stage: 5
-      win: 24
-      area: 0
-      hp: 22
+      stage: 6
+      win: 25
+      area: 1
+      hp: 30
       x:
-      - 1587
-      - 1619
+      - -16
+      - 16
       y:
       - -17
       - 15
       z:
-      - 9167
-      - 9199
-    evidence: 'm7-pcplay12 review fix: the route''s current end on the lane6 tree (P21 stalled endpoint: stage 5 area 0, hit to hp 22;
-      build/pc/play/p12/routes/mayor.jev, --cd-timing cpu); replaced by the intended end after the re-record'
-    pass: 81690
+      - -156
+      - -124
+    evidence: 'the route''s end (the press file''s m7-pcplay14 header); m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 76500
 - id: route-flutter2
   milestone: 29
   start: new_game
-  frames: 93220
-  evidence: 'docs/pc-playthrough.md, Milestones row 29; P21: the route no longer reaches its end (93220) on this
-    tree: its uptown prefix and its current stalled end are checked until the re-record after the timing freeze'
+  frames: 87950
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 29; the route''s end (config/pc_play_flutter2.press header, re-recorded after 5785c71dd, P21)'
   press_file: config/pc_play_flutter2.press
   checks:
   - facts:
@@ -583,32 +579,30 @@ milestones:
       z:
       - -1424
       - -1392
-    evidence: 'docs/pc-playthrough.md, Milestones row 24 (uptown''s end, the prefix of this route); m7-pcplay12 replay
-      on the lane6 tree (--cd-timing cpu): equal to config/pc_play_uptown.press at this pass'
-    pass: 72130
+    evidence: 'uptown''s end, the prefix of this route; m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 68355
   - facts:
-      stage: 5
-      win: 24
-      area: 0
-      hp: 0
+      stage: 3
+      win: 22
+      area: 2
+      hp: 30
       x:
-      - 7631
-      - 7663
+      - 6258
+      - 6290
       y:
       - -17
       - 15
       z:
-      - 6335
-      - 6367
-    evidence: 'm7-pcplay12 review fix: the route''s current end on the lane6 tree (P21 stalled endpoint: stage 5 area 0, life 0;
-      build/pc/play/p12/routes/flutter2.jev, --cd-timing cpu); replaced by the intended end after the re-record'
-    pass: 93220
+      - 20730
+      - 20762
+    evidence: 'the route''s end (the press file''s m7-pcplay14 header); m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 87950
 - id: route-sub9west
   milestone: 30
   start: new_game
-  frames: 96800
-  evidence: 'docs/pc-playthrough.md, Milestones row 30; P21: the route no longer reaches its end (96800) on this
-    tree: its uptown prefix and its current stalled end are checked until the re-record after the timing freeze'
+  frames: 91526
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 30; the route''s end (config/pc_play_sub9west.press header, re-recorded after 5785c71dd, P21)'
   press_file: config/pc_play_sub9west.press
   checks:
   - facts:
@@ -625,32 +619,30 @@ milestones:
       z:
       - -1424
       - -1392
-    evidence: 'docs/pc-playthrough.md, Milestones row 24 (uptown''s end, the prefix of this route); m7-pcplay12 replay
-      on the lane6 tree (--cd-timing cpu): equal to config/pc_play_uptown.press at this pass'
-    pass: 72130
+    evidence: 'uptown''s end, the prefix of this route; m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 68355
   - facts:
-      stage: 7
-      win: 26
-      area: 0
-      hp: 80
+      stage: 9
+      win: 28
+      area: 1
+      hp: 30
       x:
-      - -16
-      - 16
+      - -4286
+      - -4254
       y:
-      - -16
-      - 16
+      - -1169
+      - -1137
       z:
-      - -16
-      - 16
-    evidence: 'm7-pcplay12 review fix: the route''s current end on the lane6 tree (P21 stalled endpoint: the attract after GAME OVER (stage 7);
-      build/pc/play/p12/routes/sub9west.jev, --cd-timing cpu); replaced by the intended end after the re-record'
-    pass: 96800
+      - 4657
+      - 4689
+    evidence: 'the route''s end (the press file''s m7-pcplay14 header); m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 91526
 - id: route-stage12door
   milestone: 32
   start: new_game
-  frames: 100320
-  evidence: 'docs/pc-playthrough.md, Milestones row 32; P21: the route no longer reaches its end (100320) on this
-    tree: its uptown prefix and its current stalled end are checked until the re-record after the timing freeze'
+  frames: 95048
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 32; the route''s end (config/pc_play_stage12door.press header, re-recorded after 5785c71dd, P21)'
   press_file: config/pc_play_stage12door.press
   checks:
   - facts:
@@ -667,32 +659,30 @@ milestones:
       z:
       - -1424
       - -1392
-    evidence: 'docs/pc-playthrough.md, Milestones row 24 (uptown''s end, the prefix of this route); m7-pcplay12 replay
-      on the lane6 tree (--cd-timing cpu): equal to config/pc_play_uptown.press at this pass'
-    pass: 72130
+    evidence: 'uptown''s end, the prefix of this route; m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 68355
   - facts:
-      stage: 0
-      win: 19
+      stage: 12
+      win: 31
       area: 0
-      hp: 80
+      hp: 30
       x:
-      - -16
-      - 16
+      - 3070
+      - 3102
       y:
-      - -208
-      - -176
+      - -17
+      - 15
       z:
-      - 3346
-      - 3378
-    evidence: 'm7-pcplay12 review fix: the route''s current end on the lane6 tree (P21 stalled endpoint: stage 0 after GAME OVER and the title;
-      build/pc/play/p12/routes/stage12door.jev, --cd-timing cpu); replaced by the intended end after the re-record'
-    pass: 100320
+      - 5183
+      - 5215
+    evidence: 'the route''s end (the press file''s m7-pcplay14 header); m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 95048
 - id: route-attack
   milestone: 33
   start: new_game
-  frames: 99390
-  evidence: 'docs/pc-playthrough.md, Milestones row 33; P21: the route no longer reaches its end (99390) on this
-    tree: its uptown prefix and its current stalled end are checked until the re-record after the timing freeze'
+  frames: 94100
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 33; the route''s end (config/pc_play_attack.press header, re-recorded after 5785c71dd, P21)'
   press_file: config/pc_play_attack.press
   checks:
   - facts:
@@ -709,26 +699,241 @@ milestones:
       z:
       - -1424
       - -1392
-    evidence: 'docs/pc-playthrough.md, Milestones row 24 (uptown''s end, the prefix of this route); m7-pcplay12 replay
-      on the lane6 tree (--cd-timing cpu): equal to config/pc_play_uptown.press at this pass'
-    pass: 72130
+    evidence: 'uptown''s end, the prefix of this route; m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 68355
   - facts:
       stage: 5
       win: 24
-      area: 0
-      hp: 0
+      area: 1
+      hp: 30
       x:
-      - 7631
-      - 7663
+      - 1000
+      - 1032
       y:
       - -17
       - 15
       z:
-      - 5329
-      - 5361
-    evidence: 'm7-pcplay12 review fix: the route''s current end on the lane6 tree (P21 stalled endpoint: stage 5 area 0, life 0;
-      build/pc/play/p12/routes/attack.jev, --cd-timing cpu); replaced by the intended end after the re-record'
-    pass: 99390
+      - 7571
+      - 7603
+    evidence: 'the route''s end (the press file''s m7-pcplay14 header); m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 94100
+- id: card-sub9west
+  milestone: 30
+  start: new_game
+  frames: 91526
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 30; card 1 of config/pc_play_sub9death.press: config/pc_play_sub9west.press saved at pass 91524, stage 9 area 1 (m7-pcplay14, P21)'
+  press_file: config/pc_play_sub9west.press
+  card:
+    generate: true
+    at: 91524
+    files: 1
+  checks:
+  - facts:
+      stage: 5
+      win: 24
+      area: 0
+      hp: 30
+      x:
+      - 5638
+      - 5670
+      y:
+      - -17
+      - 15
+      z:
+      - -1424
+      - -1392
+    evidence: 'uptown''s end, the prefix of this route; m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 68355
+- id: card-attack
+  milestone: 33
+  start: new_game
+  frames: 90028
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 33; card 1 of the attack card routes: config/pc_play_attack.press saved at pass 90028, stage 5 area 1 (m7-pcplay14, P21; replaces p9att.mcd)'
+  press_file: config/pc_play_attack.press
+  press_count: 6197
+  card:
+    generate: true
+    at: 90028
+    files: 1
+  checks:
+  - facts:
+      stage: 5
+      win: 24
+      area: 0
+      hp: 30
+      x:
+      - 5638
+      - 5670
+      y:
+      - -17
+      - 15
+      z:
+      - -1424
+      - -1392
+    evidence: 'uptown''s end, the prefix of this route; m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 68355
+- id: route-sub9death
+  milestone: 31
+  start: card-sub9west
+  frames: 99500
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 31; the card route''s end (config/pc_play_sub9death.press header, replayed after 5785c71dd from card-sub9west, P18/P21)'
+  press_file: config/pc_play_sub9death.press
+  checks:
+  - facts:
+      stage: 9
+      win: 28
+      area: 1
+      hp: 80
+      x:
+      - -4286
+      - -4254
+      y:
+      - -1169
+      - -1137
+      z:
+      - 4657
+      - 4689
+    evidence: 'Continue from the card: stage 9 area 1 again at full life; m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 95851
+  - facts:
+      stage: 9
+      win: 28
+      area: 1
+      hp: 44
+      x:
+      - -4145
+      - -4113
+      y:
+      - -1169
+      - -1137
+      z:
+      - 4864
+      - 4896
+    evidence: 'the route''s end (the press file''s m7-pcplay14 header); m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 99500
+- id: route-attack_card
+  milestone: 33
+  start: card-attack
+  frames: 17000
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 33; the card route''s end (config/pc_play_attack_card.press header, replayed after 5785c71dd from card-attack, P18/P21)'
+  press_file: config/pc_play_attack_card.press
+  checks:
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 80
+      x:
+      - 5618
+      - 5650
+      y:
+      - -17
+      - 15
+      z:
+      - -1615
+      - -1583
+    evidence: 'Continue from the card: stage 5 area 1 at full life; m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 5126
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 30
+      x:
+      - 552
+      - 584
+      y:
+      - -17
+      - 15
+      z:
+      - 5159
+      - 5191
+    evidence: 'the route''s end (the press file''s m7-pcplay14 header); m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 17000
+- id: route-attack_robot1
+  milestone: 33
+  start: card-attack
+  frames: 11400
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 33; the card route''s end (config/pc_play_attack_robot1.press header, replayed after 5785c71dd from card-attack, P18/P21)'
+  press_file: config/pc_play_attack_robot1.press
+  checks:
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 80
+      x:
+      - 5618
+      - 5650
+      y:
+      - -17
+      - 15
+      z:
+      - -1615
+      - -1583
+    evidence: 'Continue from the card: stage 5 area 1 at full life; m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 5126
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 53
+      x:
+      - 2256
+      - 2288
+      y:
+      - -17
+      - 15
+      z:
+      - 8430
+      - 8462
+    evidence: 'the route''s end (the press file''s m7-pcplay14 header); m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 11400
+- id: route-attack_robots
+  milestone: 33
+  start: card-attack
+  frames: 29000
+  cd_timing: cpu
+  evidence: 'docs/pc-playthrough.md, Milestones row 33; the card route''s end (config/pc_play_attack_robots.press header, replayed after 5785c71dd from card-attack, P18/P21)'
+  press_file: config/pc_play_attack_robots.press
+  checks:
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 80
+      x:
+      - 5618
+      - 5650
+      y:
+      - -17
+      - 15
+      z:
+      - -1615
+      - -1583
+    evidence: 'Continue from the card: stage 5 area 1 at full life; m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 5126
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 24
+      x:
+      - -982
+      - -950
+      y:
+      - -17
+      - 15
+      z:
+      - 5071
+      - 5103
+    evidence: 'the route''s end (the press file''s m7-pcplay14 header); m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
+    pass: 29000
 - id: long-play
   milestone: 12
   start: new_game

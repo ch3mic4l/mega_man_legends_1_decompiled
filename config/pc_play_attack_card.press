@@ -4,6 +4,9 @@
 # then tools/pc/doorroute.py walk with one WAIT leg from pass 5130 (the walker's FIGHT rule: R2 lock-on and SQUARE): a blue Servbot tank's
 # hits take hp from 80 to 30 by pass 9834, then no enemy in view and no hits to the end. End: pass 17000, stage 5 area 1 at (568, -1, 5175),
 # hp 30; the mission is not finished (P18). Button timings only; no game data.
+# m7-pcplay14: replayed unchanged after 5785c71dd from the new attack card (config/pc_play_attack.press saved at pass 90028, release-check
+# entry card-attack; it replaces p9att.mcd): Continue to stage 5 area 1 at pass 5126, hp 80; end pass 17000 at (568, -1, 5175), hp 30, as
+# before.
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
