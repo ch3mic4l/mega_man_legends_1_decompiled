@@ -109,6 +109,17 @@ floor. The shop requires prior discovery (0x5ec), so it does not establish
 an initial source while both bits are clear. Roll consumes that set;
 no input-earned development or active Jump Springs is claimed.
 
+### Cardon way-up census (P-S40)
+
+[P-S40](pc-playthrough.md#p-s40-cardon-way-up-census-ramp-and-first-shoot-switch-m7-segroute40-r1)
+covers the initial/watch-list mechanisms, door panels and collision stair
+families in areas 0–2. Two input legs retain HP 19 and activate the first
+area-1 shoot switch. The area-2 north stairs geometrically span -385 to
+-1153, but access from the present eastern floor and continuation to the
+Spring Set chest remain unverified. No Spring Set, development or key
+acquisition is claimed, and no extra forge is used. This bounded survey
+has not established the intended way to the upper floor.
+
 ### The `--equipment maingate` recipe (forged)
 
 `story_card.py --equipment maingate` writes this loadout the way the code above sets it. It is **forged**: nothing shows that a

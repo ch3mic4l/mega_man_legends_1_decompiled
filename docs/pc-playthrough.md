@@ -3193,3 +3193,192 @@ remain open. The one same-card Redux comparison and all check results are
 in `.team/m7-segroute39-r1-report.md`; a PC endpoint is not PS1 route
 acceptance. No game C, PC runtime or tool implementation changed. Private
 cards, RAM reads and logs remain ignored. Farm test: lane tip, orchestrator.
+
+
+### P-S40: Cardon way-up census, ramp and first shoot switch (m7-segroute40-r1)
+
+**Bounded result:** inputs retain HP **19**, reach the area-1 ramp's upper
+landing and activate the first shoot switch. No input-earned connection to
+floor **-1153** is established. Spring Set, Jump Springs development and
+keys 1–3 remain open. The census identifies the area-2 north stair chain
+as a geometric height connection, but neither its approach from this card
+nor its continuation to the chest is verified. This is not an impossibility
+claim. P-S19.2 stays parked; no PC stop or wrong behavior was isolated.
+
+**Review fixes first.** Commit `bdf57c5f1` moves P-S39's Spring Set paragraph
+out of the forged Jump Springs recipe in `pc-ahead.md`, into its own
+heading, and restores the equipment-recipe anchor in P-S10 above. That
+review-fix commit is this task's BASE. The two new press/config commits
+precede these docs. No game C, PC runtime or tool implementation changed.
+
+#### Way-up census: actors, mechanisms and enable conditions
+
+Positions are derived world coordinates `(x,y,z)`, with negative Y upward.
+A **spawn position is not proof that an actor allocated or ran**. The rows
+cover all movement/puzzle candidates in the three initial spawn lists,
+the watch-list additions, collision-created door panels and collision
+shape families. Ordinary enemy movement, texture scrolling, spinning
+switches and shrinking door panels are distinguished from player carry.
+The first spawn byte is an in-use marker, not an enable flag.
+
+| Area | Class/kind/selector; position or complete group | Serving floor / operation | Enable condition and connection evidence |
+| --- | --- | --- | --- |
+| 0 | E0/17/0 lift, (-3179,-1280,2816) | Arrival travels to -385; the only identified actor that carries player Y | `func_80109DB0` family; arrival starts at -1280, `A5D8`/`A798` move/carry, interaction checks bound player/facing and answer; `AA3C` requests surface st0c area 0, (3052,-1,5117). This is not a demonstrated transfer to the western -1153 floor. |
+| 0 | E0/17/6 pillars, x=-9472, y=-1153, z=2924/3948/4972; parameter 0/1/2 | Already on upper floor; hit pillars collapse their scale, rather than lift a rider | `B4CC` family sets 0x605/0x606/0x604 respectively; 128-tick reset restores flag/scale. No player carry. |
+| 0 | E0/08/0 indicators at each of those three positions | Upper puzzle indicators | `BC64`/`BCDC` family follows the corresponding pillar flag. No height connection. |
+| 0 | E0/08/1 (-8408,-1153,5373), /2 (-8448,-1153,5376), /3 (-8468,-1153,5373) | Upper puzzle pieces | `BFB4`/`C1C0`: tests 0x604/0x606/0x605; selector 2 requires all three and changes the tile at (-8448,-3201,5376), 0x71202 -> 0x70202; restored when any clears. It does not supply access to that floor. |
+| 1 | 60/1c/3 shoot switch (-2816,-360,-3096), yaw 0 | Local obstruction on -385 platform | `07BB4` family; damage/bearing test, HP 1, then `080AC` spins it down to selector 8; tile (-2816,-385,-3328) 0x31802 -> 0x30802. **Activated by the new second leg.** No bridge or vertical carry. |
+| 1 | 60/1c/3 shoot switch (-6680,-360,-4360), yaw 1024 | Second local obstruction on -385 platform | Same family; tile (-6912,-385,-4352) 0x31702 -> 0x30702. Not activated in this chain. |
+| 2 | E0/17/1, fifteen blocks, all y=-384: (-8448,-7424), (-8448,-8448), (-8960,-8448), (-9472,-8960), (-9472,-9984), (-9984,-9984), (-10496,-9984), (-10496,-10496), (-10496,-11008), (-9984,-11008), (-9472,-11008), (-8960,-11520), (-8960,-12544), (-8448,-11008), (-8448,-10496); pairs are (x,z) | Destructible blocks over the western -769 serving floor | `AC74`/`ACB0`/`ADA4`/`AE2C`: hit response and 30-tick destruction; block at (-9472,-8960) has parameter 1 and sets 0x60c. These are not moving platforms and do not carry the player. |
+| 2 | E0/17/4 contacts (-2056,-576,-8960), (-5640,-960,-8960), parameter 0/1 | East and west conveyor-end barriers, beside -385 and -769 floors | `B1A8`/`B21C`/`B468`: contact within 900, western bearing window yaw+0x400 +/-0x100; collision 0x61302/0x61402 -> 0x60302/0x60402 at (-2304,-299,-8960)/(-5888,-683,-8960), then rotation to 0xc00. No player carry; neither activation earned here. |
+| 2 | C0/0e/0 (-9452,-1153,-6707) | Texture scroll | `E3CC`/`E408`/`E424`, not an elevator at that apparent upper-floor position. |
+| 2 | 60/1b/0 (134,-74,-8964), yaw 1024 | Rotating damage emitter beside lowest conveyor | `077E8`/`078A8`/`079BC`: flag 0x60f controls rotation/damage at three heights; no ordinary shoot-down HP handler identified. Not a lift. |
+| 0–2 | E0/2f/ff door builders, initial positions (-8468,-1153,5373), (-5108,-385,-319), (0,0,0) respectively | Creates two panels per matching collision cell; cells listed below | `CE08`/`D448`; interaction 0x7b1, scale/shrink over 16 frames, swap collision head, reverse on close (`D118`..`D41C`). Panel position is retained; no vertical carry. |
+| 0–2 | C0/21 watch controller; E0/2c key manager; C0/13 area zones | Allocation/flag management, not transport | `ED68` creates the watch controller. `09094` and stage-14 `D_80110544` watch lists add no E0/17 or extra 60/1c switch: area 0 none; area 1 two 20/37 plus three 60/1e; area 2 twelve 60/1a. These are model/hostile actors. `C6B4` counts key flags 0x52e/0x52f/0x530 into 0x609/0x60a/0x60b. No new height connection identified. |
+
+Collision-created door **cell centers** (not panel centers; each creates
+opposed panels with a turn-dependent offset) complete the door census:
+
+| Area | Cells `(x,y,z)` | Serving floors / enable |
+| --- | --- | --- |
+| 0 | x=-9472/-6912, y=-1152, z=768/1792 (four); x=-768, y=-384, z=768/1792 (two); (-5376,-768,4864) | Upper -1153, central -385 and intermediate -769 doors; cell keys 0x50002/0x51002, 0x50102/0x51102, 0x50202/0x51202, 0x50302/0x51302 or turned 0x50303/0x51303; CIRCLE/facing and 0x7b1, no height travel. |
+| 1 | x=-9472/y=-1152, x=-4864/y=-384, x=-768/y=0, each z=-6912/-5888 (six); x=-9472/-6912, y=-1152, z=1280/2304 (four); x=-768, y=-384, z=1280/2304 (two) | Northern doors serve -1153/-385/-1; southern doors -1153/-385. Same panel rules. |
+| 2 | x=-9472/y=-1152, x=-4864/y=-384, x=-768/y=0, each z=-6400/-5376 (six) | Return doors at -1153/-385/-1; same panel rules. |
+
+#### Collision stairs and climbable-step candidates
+
+`func_8004920C`, `func_8004A060` and their footprint tests define these
+shapes. A type-1 solid top and a type-3 floor can be a support; type 15
+is a ceiling. Types 8–11 are axis ramps; type 14 is a quadrant shape.
+Types 0x21/0x31/0x41/0x51 trim a flat-topped solid's horizontal footprint;
+they are not extra axis stairs. The part's raw height pair and bounding
+rectangle alone are not evaluated sloping floor heights or a route.
+All intervals below are raw inclusive bounds (adjacent records overlap).
+
+| Area | Kind and position `(x range; z range)` | Floors / enable and measured reach |
+| --- | --- | --- |
+| 0 | Main support -385; intermediate western solid step x=-4609..-4095, z=2047..3585; intermediate floor x=-5633..-5119, z=4607..5121 | Intermediate top -769, western upper support -1153. Static 384-unit changes, no flag enable; neither change traversed here. |
+| 0 | Console ordinary step panels x=255..1793, z=1791..3841 (union, not a filled rectangle), top -481; small panels x=719..1313, z=2767..2865, top -545, and x=767..801, z=2783..2849, top -593 | Local steps above -385, no flag enable; these bounds do not connect to the western intermediate ledge. |
+| 0 | Type 11: x=63..257, z=2687..2945, heights -481..-383; type 0x10b: x=719..769, z=2783..2849, -593..-543 | Two console ramps; no scene flag enable. |
+| 0 | Type 14: x=1263..1297, z=2799..2833, -561..-543; type 8: x=1247..1313, z=2719..2769, -545..-383; type 9: same x, z=2863..2913, -545..-383 | Remaining three console slope pieces; no scene flag enable. |
+| 1 | Two type-9 ramps, x=-2561..-2047: z=-4097..-3583, -385..-191; z=-3585..-3071, -193..1 | **Input-earned -1 -> -385** by the retained healthy ramp leg. The local solid at -185 is part of this assembly, not another upper-floor route. No flag enable. |
+| 1 | Remaining static supports at -1, -385 and western -1153; shoot-switch thin walls top -861 at x=-2945..-2687/z=-3121..-3071 and x=-6705..-6655/z=-4481..-4223 | No other axis or quadrant ramp in the loaded area. Switches remove the two thin walls, not the height gaps between supports. Flat map cells must be included when inspecting the floor graph. |
+| 2 | Type 10, x=-2561..-2047, z=-9217..-8703, -385..-191; base top -193; eastern narrow wall x=-2081..-2047 over the same z, top -2049 | Eastern conveyor step candidate between -1 and -385; contact 0 barrier described above. An eastern approach stops at x=-2015, rather than climbing it. |
+| 2 | Type 10, x=-6145..-5631, z=-9217..-8703, -769..-575; base top -577 | Western conveyor step candidate between -385 and -769; contact 1 barrier described above. Not reached. |
+| 2 | Four type-10 north stairs, all z=-13313..-12799: x=-5633..-5119, -577..-383; x=-6145..-5631, -769..-575; x=-6657..-6143, -961..-767; x=-7169..-6655, -1153..-959 | Static 192-unit increments geometrically spanning **-385 -> -1153**. No switch enable seen in these ramp records. Access from the present eastern -1 floor and connection onward to the upper return door remain unverified. |
+| 2 | North cap x=-7681..-7167, z=-13441..-12671, top -1025; overlapping x=-7681..-7295 support top -1153 | Static cap/step candidate after the stair chain; raw overlap is not proof of walkable continuation. |
+| 2 | Nineteen conveyor strips, all z=-9217..-8703: west nine x=-10753..-6143 at -769; middle six x=-5633..-2559 at -385; east four x=-2049..1 at -1 | Type 0x1001; generic trigger 0x10 in `func_80050C2C`, when 0x60f and grounded, adds horizontal X motion only. No height lift; no earned 0x60f activation claimed. |
+| 0–2 | Generic ledge step (`func_80040818`) at collision edges, not a dedicated ladder actor | Requires falling velocity, airborne byte, wall within 64 and equal corner probes finding floor 104..152 above current feet. Default jump starts -448; Spring bit changes it to -800. The retained default jump samples peak at 173 above its start; this is a sample, not an exhaustive reach bound. |
+
+No dedicated ladder was identified in these spawn/watch/collision
+families. High boundary-wall tops (-1537 through -3201), ceilings and
+message/energy triggers 0x6001 are not asserted climbable. The census
+therefore **does not identify an earned way from the present floor to
+-1153**. The north stairs are the height candidate to pursue from their
+-385 entrance; the arrival lift is the only vertical carrier found.
+Neither conclusion proves that every possible input route is closed.
+
+The private collision scan deduplicates `(box, parts)` and finds
+180/329/303 boxes in areas 0/1/2. Its part counts, by full encoded type,
+are a coverage check rather than an actor or traversal count:
+
+| Area | Full type: count |
+| --- | --- |
+| 0 | 1:120, 3:17, 0x301:6, 15:26, 0x51:2, 11:1, 0x31:2, 0x5001:1, 0x10b:1, 14:1, 8:1, 9:1, 0x201:1 |
+| 1 | 1:194, 3:52, 0x301:12, 15:47, 0x51:3, 0x6001:2, 0x21:7, 0x31:5, 0x41:5, 9:2 |
+| 2 | 1:159, 15:50, 3:58, 10:6, 0x6001:2, 0x1001:19, 0x5001:3, 0x301:6 |
+
+Reproduce the initial-object census using the byte-identical st0e overlay;
+this prints derived identifiers and positions, not game bytes:
+
+```sh
+.venv/bin/python - <<'PYTHON'
+from pathlib import Path
+import sys
+sys.path.insert(0, 'tools/pc')
+from stage_spawns import Overlay
+ov = Overlay.load(Path('.'), 14)
+for area, ptr in enumerate(ov.table(ov.spawn_table)[:3]):
+    while ov.inside(ptr, 20):
+        row = ov.word(ptr, '<bBBBHBBIhhhh')
+        if row[0] < 0:
+            break
+        print(area, 'class/kind/selector', row[1:4], 'pos', row[8:11],
+              'parameter', hex(row[7]), 'byte5', row[4] >> 8)
+        ptr += 20
+PYTHON
+# Private snapshots only; never add them or the JSON to git.
+.venv/bin/python tools/pc/stage_collision.py build/pc/segroute34/ram.bin \
+  build/pc/segroute34/scratch.bin --rect 0x80164004
+.venv/bin/python tools/pc/stage_collision.py build/pc/segroute34/area1-facts/ram.bin \
+  build/pc/segroute34/area1-facts/scratch.bin --rect 0x8016400c
+.venv/bin/python tools/pc/stage_collision.py build/pc/segroute34/area2-facts/ram.bin \
+  build/pc/segroute34/area2-facts/scratch.bin --rect 0x80164014
+```
+
+Flat map cells are omitted by `stage_collision.py`. Include them separately:
+rectangle `<4BI>` has origin `(mx*512-32768,mz*512-32768)`, width/height and
+map pointer; each signed nonpositive tile's floor is
+`~((tile & 0x1f00) >> 1)`, **including the complement's one-unit offset**.
+Private `build/pc/segroute40/floor-grid.txt` includes these cells; its
+positive-cell center samples still do not evaluate ramps or prove edges.
+Watch additions come from `func_80109094`'s stage-14 watch-list table,
+not just from the initial spawn list. Door panels come from `D_801109D4`
+and the `D448` builder's collision-key matching, not extra initial actors.
+
+#### Two retained legs and failed approaches
+
+Both new files use the **same forged forest survey card and recipe in
+P-S39**, SHA-256
+`a4dcb6f39e470fe0ff8a998df0ec2920d0ff7522f97ea01f3802c105938cc8d1`;
+no extra item, equipment, position or flag forge is applied. This card
+misses license side effects. It is not a connected story-route acceptance.
+
+| Press file / milestone | Prefix preserved | Every-pass PC endpoint (CPU CD timing) |
+| --- | --- | --- |
+| `pc_play_seg_cardon_healthy_ramp.press` / `seg_cardon_healthy_ramp` | All 1901 inputs of `area2_health`; 2041 total | Pass 30936; 14/1/33, (-2311,-385,-4340), yaw 2048, HP 19, game mode 3, mode/message 0, chapter/pending 3/3, errors/midpass 0/0; rand calls 224114. |
+| `pc_play_seg_cardon_switch1.press` / `seg_cardon_switch1` | All 2041 ramp inputs; 2073 total | Pass 31146; 14/1/33, (-2856,-385,-3334), yaw 1465, HP 19, game mode 3, mode/message 0, chapter/pending 3/3, errors/midpass 0/0; rand calls 224577. |
+
+The first leg returns through the eastern door from area 2, approaches
+around the eastern lower floor and follows the two-part area-1 ramp.
+The second jumps west onto the switch platform, walks north, turns and
+shoots. At pass 31146 a passive PC read finds the first switch at selector
+8, life -23, and cell 198 at `0x8015c000 + 198*12` with collision head
+0x30802 (previously 0x31802). The other switch remains selector 3/life 1.
+This proves the local activation; the release entry asserts the endpoint,
+not the private tile read. It does not establish a bridge or upper floor.
+
+Normalized hashes (as in the manifest):
+
+- ramp: `956b706a752116388f1073be1366dadb9fa912812f5c89efa27c4966fe199796`
+- switch: `4377c5a69e1c65bf6752d935aa131975abbb18097326d201516740f14cddecef`
+
+Passive endpoint reads leave Spring Set 0x56c, known flag 0x5ec, chest
+0x445, Jump Springs 0x521, keys 0x52e/0x52f/0x530, pickup 0x1e and finish
+0x528 clear. Active jump-equipment byte +0x16b remains 0. No development
+or key acquisition is claimed; the P-S39 chest/item chain remains the
+known source if its upper floor is reached.
+
+| Private input attempt | Observed result; no impossibility or PC-bug claim |
+| --- | --- |
+| Area-2 eastern conveyor approach after HP detour | Dies at pass 30210, (-2015,-71,-8760), HP 0; default held-jump variant dies 30216, (-2015,-58,-8215). Eastern wall not crossed. |
+| Area-1 middle-door approach from the healthy ramp, via northern edge then west | Dies 31068, (-4031,-23,-4976), HP 0; no middle-floor arrival. |
+| First switch from the ramp without the retained jump/platform approach | Dies 31206, (-2375,-464,-4096), HP 0. The retained platform approach replaces this failed shooting position. |
+| Area-2 north-stair approach via x=-1100 | Reaches z=-10719 on -1 floor, stops at the wall; dies 30204, (-1152,-58,-10700). Stairs not reached. |
+| Area-2 eastern-edge north approach | Same northern stop; dies 30438, (-139,-103,-10559), HP 0. Stairs not reached. |
+| Earlier input during area-0 arrival lift | From pass 26798, west/CROSS inputs leave X/Z fixed through 26906 while Y travels -1297 -> -433; walking begins near the lower landing. Ends 27400 at (-2593,-385,3297), HP 11; intermediate ledge not reached. This discarded branch does not replace the retained HP-19 legs. |
+
+Discarded temporary waypoint calls with wrong `to`/`kind` keys raised
+harness KeyError before useful input; they are not route failures or game
+bugs. Walker oscillation or a failed approach is likewise not evidence
+that another input sequence cannot work. Private scripts, cards, snapshots
+and logs remain ignored under `build/pc/segroute40/` or `/tmp`.
+
+The manifest now has **181** entries. Replay each new file with
+`tools/pc/jev_play.py replay config/FILE.press --backend pc --card1
+build/pc/segroute27/forest.mcd --cd-timing cpu --end-pass END --from-pass 1
+--step 1 --timeout 900 --out PRIVATE_DIR`. The one-per-file same-card Redux
+comparisons and final check results are recorded in
+`.team/m7-segroute40-r1-report.md`; neither PC endpoint is PS1 acceptance.
+Keys, chest, development, finish 0x528 and pending chapter 4 remain open.
+Farm test: lane tip, orchestrator.
