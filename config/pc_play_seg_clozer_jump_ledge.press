@@ -1,0 +1,93 @@
+# m7-segroute10-r1: forged Jump Springs test; Clozer western first shelf only.
+# Recipe (all outputs ignored; the --save-card name must be unused):
+# nice -n 19 .venv/bin/python tools/pc/game_run.py --press cd:9+400 START --press cd:9+700 CROSS --frames 8100 --save-at pass:8000 0 --save-card segroute2-base.mcd --save-stage 10 --save-entry 0 --save-pos=2783,-1537,6362,0 --timeout 120 --log build/pc/segroute2/generate.log -- --no-audio --cd-timing cpu
+# .venv/bin/python tools/pc/story_card.py build/pc/cards/segroute2-base.mcd build/pc/segroute2/clozer.mcd --chapter 6
+# .venv/bin/python tools/pc/story_card.py build/pc/segroute2/clozer.mcd build/pc/segroute10/jump.mcd --equipment jump-springs
+# Card SHA-256: bee9c1dcd9143bc14f150e58e3f7c8007df32582344025dc1fe5026ed25551fd
+# Start: stage 10 (st0a), entry/area 0, chapter 6, (2783,-1537,6362,0).
+# Forged test: owns 0x521 and enables Player_work+0x16B bit 0. No live item
+# acquisition or development is claimed. Other settings and story flags retained.
+# Method: segroute2 waypoint inputs, final westward CROSS hold shortened to 28
+# passes to land on the shelf; all movement anchored to CD request 11 completion.
+# Native --cd-timing cpu and Redux replay the same card and inputs.
+# End at pass 5790: stage 10, area 0, (-6575,-417,6303), yaw 0, HP 80,
+# gmode 3, rand_calls 156 on both backends. First shelf only: no st13, boss, key or completed exit credit.
+# Replay --end-pass 5790 --from-pass 1 --step 1. P-S10.1 / P-S10.2.
+# Current timing recording; re-record once after m7-inphase6's 1.0 timing freeze.
+cd:9+400 START,6
+cd:9+700 DOWN,6
+cd:9+800 CROSS,6
+cd:9+1100 CROSS,6
+cd:9+1300 CROSS,6
+cd:9+1500 CROSS,6
+cd:11+235 RIGHT+DOWN,6
+cd:11+241 DOWN,6
+cd:11+247 RIGHT+DOWN,6
+cd:11+253 RIGHT+DOWN,6
+cd:11+259 DOWN,6
+cd:11+265 RIGHT+DOWN,6
+cd:11+271 RIGHT+DOWN,6
+cd:11+277 DOWN,6
+cd:11+283 RIGHT+DOWN,6
+cd:11+289 RIGHT+DOWN,6
+cd:11+295 DOWN,6
+cd:11+301 RIGHT+DOWN,6
+cd:11+307 RIGHT+DOWN,6
+cd:11+313 DOWN,6
+cd:11+319 RIGHT+DOWN,6
+cd:11+325 RIGHT+DOWN,6
+cd:11+337 RIGHT,6
+cd:11+343 RIGHT,6
+cd:11+349 RIGHT,6
+cd:11+355 RIGHT,6
+cd:11+361 RIGHT,6
+cd:11+367 RIGHT,6
+cd:11+373 RIGHT,6
+cd:11+379 RIGHT,6
+cd:11+385 RIGHT,6
+cd:11+391 RIGHT,6
+cd:11+397 RIGHT,6
+cd:11+403 RIGHT,6
+cd:11+409 RIGHT,6
+cd:11+415 RIGHT,6
+cd:11+421 RIGHT,6
+cd:11+427 RIGHT,6
+cd:11+433 RIGHT,6
+cd:11+439 RIGHT,6
+cd:11+445 RIGHT,6
+cd:11+451 RIGHT,6
+cd:11+457 RIGHT,6
+cd:11+463 RIGHT,6
+cd:11+469 RIGHT,6
+cd:11+475 RIGHT,6
+cd:11+481 RIGHT,6
+cd:11+487 UP+RIGHT,6
+cd:11+493 DOWN,6
+cd:11+505 UP,6
+cd:11+511 UP,6
+cd:11+517 UP,6
+cd:11+523 UP,6
+cd:11+529 UP,6
+cd:11+535 UP,6
+cd:11+541 UP,6
+cd:11+547 UP,6
+cd:11+553 UP,6
+cd:11+559 UP,6
+cd:11+565 UP,6
+cd:11+571 UP,6
+cd:11+583 RIGHT,6
+cd:11+589 RIGHT,6
+cd:11+595 RIGHT,6
+cd:11+601 RIGHT,6
+cd:11+607 RIGHT,6
+cd:11+613 RIGHT,6
+cd:11+619 RIGHT,6
+cd:11+625 UP+RIGHT,6
+cd:11+631 RIGHT,6
+cd:11+637 RIGHT,6
+cd:11+643 UP+RIGHT,6
+cd:11+649 RIGHT,6
+cd:11+655 RIGHT,6
+cd:11+667 RIGHT,6
+cd:11+673 RIGHT,6
+cd:11+679 RIGHT+CROSS,28

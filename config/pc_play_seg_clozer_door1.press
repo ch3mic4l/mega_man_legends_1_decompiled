@@ -1,0 +1,46 @@
+# FORGED SURVEY: provisional CPU route before m7-inphase6; no 1.0 credit.
+# Forged outdoor door1 position/chapter/loadout; way up is not solved.
+# Re-record once on a tree containing 5785c71dd; task forbids merging master.
+# Card generation (run from repo root; outputs ignored; never commit cards):
+# .venv/bin/python tools/pc/game_run.py --press cd:9+400 START --press cd:9+700 CROSS --frames 8100 --save-at pass:8000 0 --save-card segroute13-door1-base.mcd --save-stage 10 --save-entry 0 --save-pos=-6704,-1537,6160,2048 --timeout 120 --log build/pc/segroute13/door1-ch8-base.log -- --no-audio --cd-timing cpu
+# .venv/bin/python tools/pc/story_card.py build/pc/cards/segroute13-door1-base.mcd build/pc/segroute13/door1-ch8.mcd --chapter 8 --equipment maingate --mark-forged
+# No progression flags supplied: initial 44/53/534/535/536 clear.
+# Lane1 end milestone: pass 5700, stage19 win38 gmode3 mode13 errors0 midpass0; area0 x=-256 y=-34 z=-876 yaw=2048 HP96 rand73; live transfer.
+# Bounded endpoints and flag watches only; no whole-run SAME claim.
+# Full recipe, Redux evidence, P-S13 rows: docs/pc-playthrough.md m7-segroute13-r1.
+cd:9+400 START,6
+cd:9+700 DOWN,6
+cd:9+800 CROSS,6
+cd:9+1100 CROSS,6
+cd:9+1300 CROSS,6
+cd:9+1500 CROSS,6
+cd:12+227 CIRCLE,4
+cd:13+4 CIRCLE,4
+cd:13+10 CIRCLE,4
+cd:13+34 L1,4
+cd:13+40 L1,4
+cd:13+46 L1,4
+cd:13+52 L1,4
+cd:13+58 L1,4
+cd:13+64 L1,4
+cd:14+1 L1,4
+cd:14+7 L1,4
+cd:14+13 L1,4
+cd:14+19 L1,4
+cd:14+25 L1,4
+cd:14+31 L1,4
+cd:14+37 L1,4
+cd:14+43 L1,4
+cd:14+49 L1,4
+cd:14+55 L1,4
+cd:14+61 L1,4
+cd:14+67 L1,4
+cd:14+73 L1,4
+cd:14+79 L1,4
+cd:14+85 L1,4
+cd:14+91 L1,4
+cd:14+97 L1,4
+cd:14+103 L1,4
+cd:15+6 CIRCLE,4
+cd:15+12 CIRCLE,4
+cd:15+18 CIRCLE,4
