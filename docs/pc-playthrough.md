@@ -1377,21 +1377,29 @@ lines differ. The split moved from 21441 by three passes and did not go away.
 Regenerate locally (no card is tracked):
 
 ```sh
-CH=chain.sh   # game_run --press-file (cont2.press + the route's presses after its 6 Continue presses) --save-at MOMENT 0
-              #   --save-card NAME --save-stage STAGE --save-entry E --save-pos=X,Y,Z,A -- --no-audio --cd-timing cpu
-              #   --card2 SRC --card2-scratch
-# cont2.press (Continue from card 2): cd:9+400 START,6 / cd:9+700 DOWN,6 / cd:9+800 CROSS,6 / cd:9+1100 DOWN,6 /
-#   cd:9+1200 CROSS,6 / cd:9+1400 CROSS,6 / cd:9+1600 CROSS,6
-$CH build/pc/segroute14/front-ch8-56.mcd config/pc_play_seg_maingate_front2.press pass:7900 seg18-lv-a3.mcd 3 0,-1,-384,0  # stage 29
-$CH build/pc/cards/seg18-lv-a3.mcd config/pc_play_seg_subcity_key1.press pass:6500 seg18-lv-a4.mcd 4 0,-1,384,0
-$CH build/pc/cards/seg18-lv-a4.mcd config/pc_play_seg_subcity_key2.press pass:6600 seg18-lv-a5.mcd 5 -384,-1,0,3072
-$CH build/pc/cards/seg18-lv-a5.mcd config/pc_play_seg_subcity_key3.press pass:7900 seg18-lv-mg2.mcd 2 0,-1,-3072,0   # stage 26
+S=build/pc/segroute18; K=build/pc/cards; mkdir -p $S
+printf '%s\n' 'cd:9+400 START,6' 'cd:9+700 DOWN,6' 'cd:9+800 CROSS,6' 'cd:9+1100 DOWN,6' 'cd:9+1200 CROSS,6' \
+    'cd:9+1400 CROSS,6' 'cd:9+1600 CROSS,6' > $S/cont2.press   # Continue, loading card 2
+chain() {   # SRC_CARD ROUTE MOMENT NEW_CARD STAGE ENTRY X,Y,Z,YAW FRAMES
+  P=$S/chain-$4.press
+  { cat $S/cont2.press; grep -v '^#' $2 | tail -n +7; } > $P   # the route without its own 6 Continue presses
+  nice -n 19 .venv/bin/python tools/pc/game_run.py --press-file $P --frames $8 --save-at $3 0 --save-card $4 \
+      --save-stage $5 --save-entry $6 --save-pos=$7 --timeout 900 --log $S/chain-$4.log \
+      -- --no-audio --cd-timing cpu --card2 $1 --card2-scratch > /dev/null || true
+  grep 'saved' $S/chain-$4.log
+}
+chain build/pc/segroute14/front-ch8-56.mcd config/pc_play_seg_maingate_front2.press pass:7900 seg18-lv-a3.mcd 29 3 0,-1,-384,0 8000
+chain $K/seg18-lv-a3.mcd config/pc_play_seg_subcity_key1.press pass:6500 seg18-lv-a4.mcd 29 4 0,-1,384,0 6600
+chain $K/seg18-lv-a4.mcd config/pc_play_seg_subcity_key2.press pass:6600 seg18-lv-a5.mcd 29 5 -384,-1,0,3072 6700
+chain $K/seg18-lv-a5.mcd config/pc_play_seg_subcity_key3.press pass:7900 seg18-lv-mg2.mcd 26 2 0,-1,-3072,0 8000
+sha256sum $K/seg18-lv-a3.mcd $K/seg18-lv-a4.mcd $K/seg18-lv-a5.mcd $K/seg18-lv-mg2.mcd
 nice -n 19 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_subcity_key1.press --backend pc \
-    --card1 build/pc/cards/seg18-lv-a3.mcd --cd-timing cpu --end-pass 7300 --out build/pc/segroute18/cf2k1
+    --card1 $K/seg18-lv-a3.mcd --cd-timing cpu --end-pass 7300 --out $S/cf2k1
 # the same for key2 (lv-a4, 7200), key3 (lv-a5, 7600), _maingate_to_ending (lv-mg2, 46500); Redux: --backend redux --compare <pc probe.log>
 ```
 
-The chain was repeated under second names (`seg18-lv2-*`) with the same SHA-256. Card SHA-256 (never tracked):
+The chain was repeated under second names (`seg18-lv2-*`, and with these exact commands as `seg18-s20v-*` in the segroute18 review
+fix) with the same SHA-256. Each `pc_game` log line reads `saved BASLUS-00603-DASH00 on card 1 at pass=...: result 0`. Card SHA-256 (never tracked):
 - `seg18-lv-a3.mcd` `b0bdbf3266650ee71517f2d078706967ab614c68f19415c4daee48f97e3e8032`
 - `seg18-lv-a4.mcd` `38852e657303ad28c1b63337f47d3f6aa418346bbc1f96d065c7293dd0d07167`
 - `seg18-lv-a5.mcd` `f42921203e8222da3b48b90ecf4b68c1bf28e1dee1bdd5f6b11ba0daeb55d5eb`
