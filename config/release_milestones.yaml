@@ -4528,3 +4528,32 @@ milestones:
       flag609: 1
     evidence: Full PC replay endpoint; key 2 inventory 0x52e and no 0x52f/0x530 checked
       separately in P-S44
+
+- id: seg_cardon_key3
+  milestone: seg_cardon_key3
+  start: seg_forest_chapter2_card
+  cd_timing: cpu
+  frames: 37000
+  evidence: docs/pc-playthrough.md P-S44; north stairs to conveyor key 3, separate
+    from other key branches
+  press_file: config/pc_play_seg_cardon_key3.press
+  input_sha256: 1b2248fb3aed9cd5b8814a1b8a756268291a5dd16d2453dd44fb4c67aa3e8b68
+  checks:
+  - pass: 37000
+    facts:
+      stage: 14
+      area: 2
+      win: 33
+      x: -601
+      y: -1
+      z: -9514
+      yaw: 685
+      hp: 19
+      gmode: 3
+      mode: 0
+      msg: 0
+      chapter: 3
+      pending_chapter: 3
+      flag609: 1
+    evidence: Full PC replay endpoint; inventory 0x530 and no 0x52e/0x52f checked
+      separately in P-S44

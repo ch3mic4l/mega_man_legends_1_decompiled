@@ -6,7 +6,7 @@
 # card1 build/pc/segroute27/forest.mcd; SHA256 a4dcb6f39e470fe0ff8a998df0ec2920d0ff7522f97ea01f3802c105938cc8d1.
 # No added forge. Ownership 0x521 and active Player+0x16b are zero at the inherited start.
 # Spring Set 0x56c/0x5ec and opened chest 0x445 retained; HP 19.
-# Forged survey seed misses license side effects; no connected story route claim. docs P-S42.
+# Forged survey seed misses license side effects; no connected story route claim. docs P-S44.
 # segroute44: ordinary jumps from Spring Set platform earn key 2; key 1 not in this branch.
 # End pass 35400: area 1 (-5088,-385,-375), yaw 2084, HP 19, chapter/pending 3/3.
 # Key inventory 0x52e observed separately; exposed manager 0x609=1. Jump Springs not equipped.
