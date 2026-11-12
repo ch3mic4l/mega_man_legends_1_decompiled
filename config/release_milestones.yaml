@@ -3937,3 +3937,60 @@ milestones:
       yaw: 3992
       msg: 0
     evidence: CPU replay; all four 0x57 records down (7010), the street's roof records 0x0E left.
+- id: seg_street1_roofs
+  cd_timing: cpu
+  milestone: seg_street1_roofs
+  start: seg_street1_card
+  frames: 12250
+  evidence: docs/pc-playthrough.md, m7-segroute28-r1 sub-city 1's street cleared by inputs (roofs A, C, B and their parts), the
+    key-room door open (flags 0x66/0x616 by probe) and area 3 reached through it
+  press_file: config/pc_play_seg_subcity_roofs1.press
+  input_sha256: 32648fcff067b46c4996f4d618c8cf2882071e52aa18830cc7b3f5a32013dc08
+  checks:
+  - pass: 8400
+    facts:
+      stage: 29
+      area: 0
+      x: -275
+      z: 2550
+      hp: 69
+    evidence: CPU replay; roof A down (8362).
+  - pass: 9060
+    facts:
+      stage: 29
+      area: 0
+      x: -695
+      z: -2274
+      hp: 69
+    evidence: CPU replay; C's part and roof C down (9036).
+  - pass: 10680
+    facts:
+      stage: 29
+      area: 0
+      x: 3065
+      y: -337
+      z: -2330
+      yaw: 2437
+      hp: 69
+    evidence: CPU replay; on the ledge, roof B down (10650).
+  - pass: 11010
+    facts:
+      stage: 29
+      area: 0
+      x: -320
+      z: 2626
+      hp: 69
+    evidence: CPU replay; A's part down (11004), both pools empty, flags 0x66/0x616 set (probe).
+  - pass: 12240
+    facts:
+      stage: 29
+      win: 48
+      area: 3
+      x: 0
+      y: -1
+      z: -627
+      yaw: 2048
+      hp: 69
+      gmode: 3
+      msg: 0
+    evidence: CPU replay; through the opened key-room door to area 3 (11916).
