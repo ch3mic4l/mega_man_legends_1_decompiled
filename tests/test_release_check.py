@@ -490,6 +490,18 @@ def test_farm_cleanup_on_failure_and_success(tmp_path, monkeypatch, failed_uploa
     assert Build.cleaned
 
 
+
+def test_farm_config_keeps_integer_player_bytes(tmp_path):
+    # m7-pcplay19: the farm copy was JSON, so player_bytes' integer keys came back as strings and the farm side's load failed
+    doc, _ = rc.load()
+    with_bytes = [e for e in doc['milestones'] if 'player_bytes' in (e.get('card') or {})]
+    assert with_bytes, 'the manifest has a generated card with player_bytes'
+    config = tmp_path / 'release-config.yaml'
+    config.write_text(rf.farm_config_text(doc))
+    again, _ = rc.load(config)
+    assert [e['id'] for e in again['milestones']] == [e['id'] for e in doc['milestones']]
+    assert not any(k.startswith('_') for e in yaml.safe_load(config.read_text())['milestones'] for k in e)
+
 def test_existing_jev_probe_reads_release_facts(tmp_path):
     program = ROOT / 'build/pc/pc_game'
     if not program.exists():
