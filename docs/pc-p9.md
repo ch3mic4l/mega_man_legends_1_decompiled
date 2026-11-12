@@ -645,3 +645,86 @@ MATCH. The new Redux reference: 2 boots each of 203/202 s (plain moments),
 219 s (`ruin-boss`), 423 s (`island-top`), 273/283 s (`town`) and 318/274 s
 (`town-scene2`), 2,837 s in all, run to run identical; the 17 older moments
 still match it.
+
+## Cards under cpu and the play-phase gap: m7-cardframe3 r1
+
+Task `m7-cardframe3-r1`, 2026-11-11, lane swfix, BASE `7d1f8a372` (inphase6's tip,
+review APPROVE, no master merge). Redux `6a5223a1`, interpreter, software GPU,
+SCPH-7001 (US). The cpu model is frozen ("Orchestrator 2026-11-11 17:05"): no
+timing code changed. Ignored evidence under `build/pc/cardframe3/` and
+`build/pc/frame/`.
+
+**Cards under cpu.** The moments already run under the game's default (`cpu`);
+only the making of three cards was pinned `off`. Each card made again under cpu:
+
+| card (route) | under cpu | result |
+| --- | --- | --- |
+| `ruin-boss` (`config/pc_frame_newgame.press`, save at pass 8000, forged) | saves at the same CD event (finish 14, since 598 against 602); 5 card frames differ | **moved**: new Redux reference, `boss-dark-left` MATCH |
+| `island-top` (`config/pc_play_kattelox.press`, pass-anchored) | finish 25 never comes (24 from about pass 1855; off gets it at about 1985); at the save pass 15600 the run is at finish 24 against 61 | stays `off` |
+| `town`, `town-scene2` (`config/pc_play_town.press`, cd-anchored) | the CIRCLE at `cd:34+790` fires, then finish 35 never comes; 760 of 3,776 press events fire | stays `off` |
+
+Both routes were recorded under `off` and are among those re-recorded after the
+freeze; the two cards move then. `make pc-frame`: 18 of 18 before and after (new
+reference 2,963 s, run to run identical).
+
+**The play-phase gap (measurement only).** Per pass: `Frame_vsync_count` at the
+wait's exit (`func_80011C90` + 0x74 on Redux, `game.c` line 160 on the PC), which is
+the pass's vblank count, and the work span from the wake to the next loop top.
+Scratch probes only (a copy of `redux/jev_probe.lua` with two Exec breakpoints;
+gdb on `pc_game`); same card and presses on both sides, `cpu`:
+
+| route | passes | count differs | Redux work >= 2.0 vb, PC | work gap Redux - PC (ticks a pass) |
+| --- | --- | --- | --- | --- |
+| town card + Continue + `config/pc_frame_tree.press` | 6,998 | 63 (0.9%): 61 in the town (of 2,049), 2 at the stage load | 295, 256 | town 2.1 (fit 1.006 x PC + 0.007 vb) |
+| lane6's `p9att.mcd` + `pc_play_attack_robot1.press` | 11,398 | 316 (2.8%): 314 in stage 5 | 2,067, 1,949 | scene 5950-7449 about 0; quiet 7450-9449 -14 to +15; fight 9450-10949 **+43 to +48** |
+| lane1's `lake-cardon.mcd` + `pc_play_seg_lake_waves.press` | 18,998 | 15 (0.08%) | 269, **0** | Lake 3.6 (fit 1.133 x PC - 0.124), 9950-10949 **+47**; stage 11 13.9, 18950-19000 **+43** |
+
+All three share the boot and title (passes 1-4949): there Redux's work is 12-23
+ticks a pass longer, harmless (no pass near the budget), and the stage load at
+4535 splits differently (PC 365 + 73 vblanks, Redux 140 + 202 + 16).
+
+*The class.* P20 and both Lake transitions are the same passes: heavy play where
+Redux's work sits at the two-vblank budget and the PC's 0.25-0.34 vblank under it.
+Robot 9947-9949: Redux 1.99 / 2.00 / 2.02 vb, PC 1.67 / 1.70 / 1.62. Lake 10392:
+1.98 against 1.72; 18954: 2.02 against 1.72. The vblank count is 2 on both sides
+at all of them (the brief's "3 against 2" does not show as a count): Redux's pass
+overruns its budget and reaches the top with no wait, so `Pads_update` reads the
+pad before the vblank that delivers the next press. The PC waits a third of a
+vblank, takes the press first and latches it one pass early. That is segroute8's
+observation at 10393/18955. Count flips (2/3 one pass apart) are mostly the other
+case: passes that overrun on both sides (robot's scene, the town), where a sub-tick
+phase decides the count.
+
+*Where the time is (robot, passes 7450-10449, ticks a pass, Redux - PC).* The game
+threads (`func_80012C80`): +8 (the scene's tail), -19 (quiet), **+41** (the
+fight). Callees the model does not charge: `func_8001A110` 2.4-3.0,
+`func_80053B40` 0.7-3.5, `Cd_supervise` 0.4-0.9, `func_800178FC` 0.4, the loop
+head 0.3. The final `DrawSync(0)` waits under 0.2 ticks on both sides: Redux's
+software GPU does not hold the CPU, so the missing cost is not GPU draw time. It
+is the game's own CPU work under Redux's interpreter timing, which the threads
+charge (0.7 ticks + 684 cycles per RTPT, fitted on the tree route,
+`src/pc/runtime/cpu_time.h`) follows only on average. It over-charges light play
+and under-charges the fight (three robots, shots, the player's push-out) by about
+23%.
+
+**A play-phase model (proposal, not landed).**
+- *A, size M:* refit the threads charge on more of what a pass does (RTPT plus the
+  other GTE commands, primitives added, live actors), with fixed charges for the
+  four uncharged callees (about 5 ticks). Fit on these three routes and hold one out.
+  Accept only if P20 and Lake 10393/18955 close and no other pass opens. The
+  threshold passes need about 1% accuracy, against 20% swings between scenes, so A
+  lowers the rate rather than closing the class.
+- *B, size L:* per-function costs: Redux interpreter cycles per call of each game
+  function, PC call counts (an instrumented timing build), a generated table.
+  Closer, still mean costs per call; a large tool chain.
+- *What either breaks:* every recording under `cpu`. That means lane1's Lake
+  segment routes and pickup routes (their release entries and card generators),
+  lane6's `pc_play_attack_robot1.press` and its other cpu routes,
+  `config/pc_frame_scene2.press` (cd-anchored from the PC's own press lines under
+  cpu) and the `ruin-boss` card, plus the inphase rows: scene 2's 0 of 7,134, A2
+  pass 82, cdlag2's finishes 24-37 and the Clozer and finish-24 acknowledgements.
+  So the change needs the orchestrator's go under the freeze and a
+  `make release-check` naming every moved route.
+- Redux's interpreter timing is not the console's either, so B buys agreement
+  with Redux, not with a PS1. Until a real-console measurement exists, an
+  acknowledged deviation for this class is the cheaper choice.
