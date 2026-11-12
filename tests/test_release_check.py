@@ -38,6 +38,8 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
+        'seg_lake_takeoff_card', 'seg_lake_takeoff', 'seg_air_battle_card', 'seg_air_battle_win',
+        'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
     }
     long = next(e for e in doc['milestones'] if e['id'] == 'long-play')
     assert len(long['_presses']) == 80176
@@ -138,7 +140,8 @@ def test_survey_flags_require_generator_and_disjoint_operations(tmp_path):
 
 def test_generated_survey_card_is_forged_and_resealed_before_success(isolated):
     root, work, e = isolated
-    e['card'] = dict(generate=True, at=20, files=1, chapter=4, set_flags=[30], clear_flags=[49])
+    e['card'] = dict(generate=True, at=20, files=1, chapter=4, set_flags=[30], clear_flags=[49],
+                     equipment='jump-springs', player_bytes={0x16A: 7})
     e['checks'] = []
     path = root / 'build/pc/cards/lake.mcd'
     path.parent.mkdir(parents=True)
@@ -158,6 +161,9 @@ def test_generated_survey_card_is_forged_and_resealed_before_success(isolated):
     image = path.read_bytes()[8192:8192 + rc.savesum_check.IMAGE]
     assert rc.story_card.flag_value(image, 30)
     assert not rc.story_card.flag_value(image, 49)
+    assert image[rc.story_card.PLAYER_BYTES[0x16A]] == 7
+    assert image[rc.story_card.PLAYER_BYTES[0x16B]] & 1
+    assert rc.story_card.flag_value(image, 0x521)
     assert rc.card_error(path, 1) is None
     # A corrupt generator must not be hidden by resealing a story edit.
     program.write_text(program.read_text().replace(repr(bytes(card)), repr(bytes(131072))))
@@ -378,3 +384,22 @@ def test_missing_game_timing_option_is_setup_error(monkeypatch):
         rc.check_timing_option(Path('old_pc_game'))
     monkeypatch.setattr(rc.subprocess, 'run', lambda *a, **k: Namespace(stdout='', stderr='--cd-timing off|cpu'))
     rc.check_timing_option(Path('new_pc_game'))
+
+
+@pytest.mark.parametrize('fields', [dict(equipment='unknown'), dict(equipment=4), dict(equipment=[]),
+    dict(player_bytes={0x999: 0}), dict(player_bytes={0x16B: 256}),
+    dict(player_bytes={0x16B: True}), dict(player_bytes=[])])
+def test_invalid_survey_loadout(tmp_path, fields):
+    e = entry()
+    e['checks'] = []
+    e['card'] = dict(generate=True, at=20, files=1, **fields)
+    with pytest.raises(ValueError):
+        rc.load(manifest(tmp_path, [e]), tmp_path)
+
+
+@pytest.mark.parametrize('fields', [dict(equipment='jump-springs'), dict(player_bytes={0x16B: 1})])
+def test_survey_loadout_requires_fresh_generator(tmp_path, fields):
+    e = entry()
+    e['card'] = dict(files=1, **fields)
+    with pytest.raises(ValueError):
+        rc.load(manifest(tmp_path, [e]), tmp_path)
