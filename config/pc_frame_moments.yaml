@@ -33,6 +33,7 @@ moments:
   - {name: flight-brown,      spec: "cd:15+3537", card: island-top, what: "the flight scene, an all-brown picture (P9 w4-21500; m7-gpunear1)"}
   - {name: flight-cockpit,    spec: "cd:15+3587", card: island-top, what: "the flight scene, the cockpit wall dark red and brown over half of the picture (P9 br-21550; m7-gpunear1)"}
   - {name: tree-green,        spec: "cd:11+1774", card: town, what: "Kattelox's town, the camera behind the player at a tree: the large green quad (P9 talk-27760; m7-p9pics1, m7-cardframe2)"}
+  - {name: scene2-flutter,    spec: "cd:24+19", card: town-scene2, what: "Kattelox's town, scene 2: the police scene, then CIRCLE at the Flutter actor, the green background (P9 v-s4-28400, pass 7134; m7-p9pics1, m7-inphase6)"}
 press:
   - {spec: "cd:9+400", button: START}
   - {spec: "cd:9+700", button: START}
@@ -69,3 +70,13 @@ cards:
     cd_timing: "off"
     press: *continue
     run_press_file: config/pc_frame_tree.press
+  town-scene2:
+    what: "the `town` card's bytes (the same entry, made once per name); the run walks scene 2's script instead of the tree's"
+    press_file: config/pc_play_town.press
+    save_at: "pass:26400"
+    stage: 3
+    entry: 1
+    pos: "-4575,-1,1423,1255"
+    cd_timing: "off"
+    press: *continue
+    run_press_file: config/pc_frame_scene2.press
