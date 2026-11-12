@@ -498,8 +498,10 @@ from a card on both backends ("Continue after GAME OVER" below).
    (`func_801009AC`, `D_80122508[2]`) starts scene 0xF and waits for 0x621 (`func_8011B164`'s flags 0x622..0x626) or 0x640
    (`func_801153B0`, with 0x51); on the way a Tron scene (her cockpit, `build/pc/play/p15/h16200.png`) plays at 16174 and sets 0x38F.
    No PC stop or wrong behaviour on the way.
-   *Proposed task (M):* m7-pcplay16: City Hall after the attack (stage 6 area 2: what sets 0x621/0x640, the scene after it and the
-   next story state) on `card-attack-boss`'s route; separately, a New Game route to the uptown loadout (where the game sells or
+   The route is all chapter 0, before lane3's step 0 -> 1 ("Story order": City Hall, scene 0x13, the attack's aftermath, st06
+   `func_80105D20`); `func_801009AC`'s case 2 calls `func_8001DDE4(0x13)`.
+   *Proposed task (M):* m7-pcplay16: chapter step 0 -> 1, City Hall after the attack (stage 6 area 2: what sets 0x621/0x640, scene
+   0x13 and the chapter increment) on `card-attack-boss`'s route; separately, a New Game route to the uptown loadout (where the game sells or
    gives the buster parts) so the boss needs no forged card.
 19. **P19, resolved by m7-pcplay10 (m7-pcplay9): GAME OVER never ends without `--no-audio` (size S).** Main state 9's step 4 waits for START or for
    `func_8001A0A8(0)` to answer 0 (`func_80016798`, `src/main/game_800155A4.c`). For the stage 5 area 1 death (main state 9 at pass 99631),
