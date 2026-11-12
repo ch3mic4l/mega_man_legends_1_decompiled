@@ -707,6 +707,56 @@ The expected comparison result is DIFFERENT, not SAME. Ignored evidence is under
 `downtown-entry-{pc,redux}/`, `market-boundary-pc-full/`, `market-boundary-redux/`, `forest-boundary-{pc,redux}/`, `cardon-boundary-{pc,redux}/`, `cardon-inner-chain-pc/`, `cardon-inner-wait-redux/`, `cardon-area1-{pc,redux}/`, `cardon-area2-{pc,redux}/`, `comparisons.json`, the corrected passive watch runs and local route experiments. Each new milestone's file, card recipe
 and end state is in the milestone table above; `tools/pc/release_check.py` is unchanged.
 
+### Clozer Jump Springs test (m7-segroute10-r1)
+
+This continues the stage-10 / chapter-6 Clozer survey with the named **forged test** preset
+[`--equipment jump-springs`](pc-ahead.md#the---equipment-jump-springs-recipe-forged-m7-segroute10).
+It owns flag `0x521` and enables saved Player_work `+0x16B` bit 0. It preserves other selector bits and equipment;
+no live Spring Set acquisition, Roll development, key, boss or completed exit is credited. Stage 10 is decimal
+(st0a); the intended door-1 destination st13 is hexadecimal (stage 19 decimal).
+
+| New route file | Start and method | Verified end on the same card, PC and Redux | Limit |
+| --- | --- | --- | --- |
+| `config/pc_play_seg_clozer_jump_ledge.press` (77 presses) | Chapter 6, stage 10 / area 0, `(2783,-1537,6362,0)`; segroute2 waypoint inputs with a 28-pass final westward CROSS hold | Pass 5790, stage 10 / area 0, `(-6575,-417,6303)`, yaw 0, HP 80, game mode 3, actor mode 0, window 29, `rand_calls=156`; both end normally with zero errors and midpass stops | First shelf only; door 1, st13 and its boss remain unverified (P-S10.1) |
+
+The file header contains the complete fresh-card recipe. First generate the chapter-6 Clozer input with the recipe
+in [Clozer Woods start](#clozer-woods-start-stage-10--chapter-6-m7-segroute2-r1), then apply:
+
+```sh
+.venv/bin/python tools/pc/story_card.py build/pc/segroute2/clozer.mcd \
+    build/pc/segroute10/jump.mcd --equipment jump-springs
+nice -n 19 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_clozer_jump_ledge.press \
+    --backend pc --card1 build/pc/segroute10/jump.mcd --cd-timing cpu \
+    --end-pass 5790 --from-pass 1 --step 1 --out build/pc/segroute10/ledge-cd-pc
+nice -n 19 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_clozer_jump_ledge.press \
+    --backend redux --card1 build/pc/segroute10/jump.mcd \
+    --redux ~/MML1/bin/pcsx-redux/pcsx-redux --end-pass 5790 --from-pass 1 --step 1 \
+    --watch 0x800C1B60:0x4,0x800BE378:0x100,0x800B531B:0x1 --watch-from 5788 --watch-every 1 \
+    --compare build/pc/segroute10/ledge-cd-pc/probe.log --out build/pc/segroute10/ledge-cd-redux
+```
+
+The resulting card SHA-256 is `bee9c1dcd9143bc14f150e58e3f7c8007df32582344025dc1fe5026ed25551fd`.
+Both backends read that exact card. All movement presses use CD-request-11 completion offsets; Continue uses
+request 9. The observed request-11 anchor is pass 5065 on PC and 5066 on Redux, so movement starts at
+`cd:11+235` on their respective passes 5300 and 5301. Passive PC end-pass and Redux pass-5789 watches read
+stage/chapter/area bytes `0a000606`, selector `01`, ownership `0x521` set and `0x522` clear. Flags
+`44`, `4C`, `534`, `535`, `536`, `63E`, `63F`, `640` remain clear.
+
+| Problem | Size | Evidence and next work |
+| --- | --- | --- |
+| P-S10.1 — stronger jump reaches the first shelf, upper entrance still open | M, Clozer wayfinding / height coverage | The verified shelf is y=-417; door 1 at `(-6704,-1536,6280)` needs its y=-1601..-1471 trigger band. The stronger held jump rises 492 units in the sampled stationary attempt. Westward and northward second jumps from the shelf peak at y=-909, then fall to lower ground. A separate same-card PC/Redux mound attempt starts at `(-6063,-512,6303)`, peaks at pass 5852 at `(-6295,-1004,6303)`, and ends at pass 5950 at `(-6931,-1,6279)`, yaw 0, HP 80, still stage 10 / area 0 (PC/Redux random counts 217/216). A northern shelf walk falls off its edge; a PC upper-ridge attempt stalls at the western mountain wall near x=-3503, z=9429, rather than reaching the tower. These sampled routes establish neither a working upper approach nor impossibility. Next work stays in Clozer: find a reachable upper approach, verify the door transfer on both backends, then continue st13's live events. |
+| P-S10.2 — accepted first timing difference, later trajectory equality unclaimed | Accepted first event; later differences bounded | Both full 1..5790 replays first differ at pass 5067 (`gmode` PC 2 / Redux 1), the accepted finish-11 deviation in P-S2.2 / m7-inphase3 (lane-rules 2026-11-11 11:25 and 12:25); no timing reinvestigation. The comparison is DIFFERENT: 487/5790 state lines differ. The first pose split is pass 5301 and the last 5774; random-count differences start at 5069 and last at 5762. Matching pose, HP, mode and random count at the final shelf do not establish equal trajectories or individually acknowledge every later difference. |
+
+`replay --compare` therefore exits 1 for DIFFERENT. Ignored evidence: `build/pc/segroute10/ledge-cd-pc/`,
+`ledge-cd-redux/`, `ledge-cd-watch/`, `moundjump/` and `moundjump-redux/`; the earlier absolute-pass scratch file
+is exploratory and is not this committed CD-relative route. The mound continuation is also diagnostic, not a second
+committed route or a st13 milestone.
+
+For lane1's release-check integration, the **only new file** needs an end milestone at pass 5790 with the shared
+shelf state in the table and the forged Jump Springs card recipe above. No `release_check.py` or milestone YAML
+change is made here. Under the orchestrator's 2026-11-11 17:05 route-stability rule, this current-model recording
+must be re-recorded once after m7-inphase6 lands and freezes CPU timing for the 1.0 routes.
+
 ### Main Gate, stage 26 / chapter 8, and the ending, stage 30 / chapter 11 (m7-segroute4-r1)
 
 | Segment | Start | Verified end | Redux | Blockers |
