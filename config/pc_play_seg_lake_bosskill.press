@@ -1,3 +1,5 @@
+# Chapter step: 6 -> 6; forged keys, boss defeated; no chapter increment.
+# Story-order reference: lane3 m7-segroute17, docs/pc-playthrough.md, Story order.
 # Start card: seg_lake_bosskill_card (make release-check regenerates it).
 # Method: private segroute11 boss-better-jump4 policy: jump, circle and fire at the tracked boss; actual PC pad capture, then CD-relative replay.
 # Lake sub-gate boss kill survey, m7-segroute11-r1.

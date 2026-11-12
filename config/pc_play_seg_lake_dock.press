@@ -1,3 +1,5 @@
+# Chapter step: 4 -> 4; Workshop exploration only.
+# Story-order reference: lane3 m7-segroute17, docs/pc-playthrough.md, Story order.
 # Lake workshop rear exit survey, m7-segroute5-r1.
 # Start card: seg_lake_card (stage 13, entry 0, chapter 4 only); recipe in docs/pc-playthrough.md.
 # Continues pc_play_seg_lake_workshop.press at pass 9132. No additional card edits.

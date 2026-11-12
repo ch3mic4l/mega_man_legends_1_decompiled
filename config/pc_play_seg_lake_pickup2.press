@@ -1,3 +1,5 @@
+# Chapter step: 5 -> 5; isolated forged second key pickup.
+# Story-order reference: lane3 m7-segroute17, docs/pc-playthrough.md, Story order.
 # Lake isolated key 2 pickup survey, m7-segroute8-r1 (40 presses).
 # Start: seg_lake_pickup2_card, New Game save stage 20 / entry 2,
 # pose (-5026,-769,-6397), yaw 1024, chapter 5, flags 0x1e/0x1f only.

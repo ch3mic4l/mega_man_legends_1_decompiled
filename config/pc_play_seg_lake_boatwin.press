@@ -1,3 +1,5 @@
+# Chapter step: 4 -> 6; Workshop repair, Lake boat scenes; both boat victories checked separately.
+# Story-order reference: lane3 m7-segroute17, docs/pc-playthrough.md, Story order.
 # Start card: seg_lake_boatwin_card (make release-check regenerates it).
 # Method: private segroute11 freeze-boatwin-pc policy (/tmp/segroute11-freezeboatcontinue.py): doorroute.Walker for shore navigation, adaptive part/core aiming and alternating fire; CD-relative conversion of its action log.
 # FORGED start: fresh New Game save, stage 13 / entry 0, chapter 4,

@@ -1,3 +1,5 @@
+# Chapter step: 6 -> 6; forged chapter-6 key survey, no chapter increment.
+# Story-order reference: lane3 m7-segroute17, docs/pc-playthrough.md, Story order.
 # Start card: seg_lake_allkeys_card (make release-check regenerates it).
 # Method: doorroute.Walker waypoint navigation and chest interaction; private segroute11 keys-three / keys6-route5 policies, then actual PC pad capture and CD-relative replay.
 # Lake three-key connected pickup survey, m7-segroute11-r1.

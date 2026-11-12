@@ -1,3 +1,5 @@
+# Chapter step: 6 -> 6; forged keys, gate and active boss; no chapter increment.
+# Story-order reference: lane3 m7-segroute17, docs/pc-playthrough.md, Story order.
 # Lake sub-gate boss entry survey, m7-segroute5-r1.
 # Start card: seg_lake_boss_card, valid New Game save at stage 20 / entry 4,
 # (-256,-1,400), yaw 2048; chapter 6, flags 0x1e,0x1f,0x531..0x533.

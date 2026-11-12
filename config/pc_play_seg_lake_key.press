@@ -1,3 +1,5 @@
+# Chapter step: 5 -> 5; isolated forged key interaction, no chapter increment.
+# Story-order reference: lane3 m7-segroute17, docs/pc-playthrough.md, Story order.
 # Lake sub-gate key interaction survey, m7-segroute5-r1.
 # Start card: seg_lake_key_card, New Game save stage 20 / entry 4 at
 # (-256,-1,400), yaw 2048, chapter 5, story flags 0x1e,0x1f,0x531..0x533.

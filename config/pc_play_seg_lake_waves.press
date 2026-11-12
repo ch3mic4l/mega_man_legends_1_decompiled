@@ -1,3 +1,5 @@
+# Chapter step: 4 -> 5; Workshop repair and first boat victory.
+# Story-order reference: lane3 m7-segroute17, docs/pc-playthrough.md, Story order.
 # Start card: seg_lake_boatwin_card (make release-check regenerates it).
 # Method: prefix of the freeze-boatwin-pc adaptive boat policy; same CD-relative conversion as pc_play_seg_lake_boatwin.press.
 # Lake first boat encounter, m7-segroute11-r1.

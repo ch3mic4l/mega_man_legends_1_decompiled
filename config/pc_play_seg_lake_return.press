@@ -1,3 +1,5 @@
+# Chapter step: 6 -> 6; forged keys, boss and shore return; no takeoff.
+# Story-order reference: lane3 m7-segroute17, docs/pc-playthrough.md, Story order.
 # Start card: seg_lake_return_card (make release-check regenerates it).
 # Method: private segroute11 freeze-return-liftcircle policy: boss orbit/fire, doorroute.Walker return waypoints and elevator interaction; CD-relative conversion of its action log.
 # Lake boss kill and return to the boat deck, m7-segroute11-r1.
