@@ -440,3 +440,14 @@ def test_walker_logs_the_record_count():
     w(st(1, foe=1856, fx=1016, fz=8120, fm=0x600, fk=0x1C, fn=3))
     w(st(2, foe=-1, fn=0))
     assert "foe=1856 fx=1016 fz=8120 fm=0x600 fn=3" in buf.getvalue() and buf.getvalue().splitlines()[1].endswith("fn=0 -> A - 4")
+
+
+def test_walker_kite_ambush_waits_fires_in_reach_and_walks_home():
+    w = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "KITE", "ambush": True, "fire": 2000, "home": [0, 0], "n": 100}])
+    assert w(st(1, yaw=0, foe=500, fx=0, fz=-3000)) == "A - 4"              # out of reach, at home: wait
+    assert w(st(2, yaw=0, foe=500, fx=0, fz=-1500)) == "A R2 4"             # in reach: fire (no lock-on, along the facing)
+    assert w(st(3, yaw=0, foe=500, fx=0, fz=-1500)) == "A R2+SQUARE 4"
+    assert w(st(4, x=400, yaw=0, foe=500, fx=0, fz=-1500)) == "A R2 4"      # pushed off, but the foe is in reach: keep firing
+    assert w(st(5, z=400, yaw=0, foe=500, fx=0, fz=-3000)) == "A UP 6"      # pushed 400 off, none in reach: back home (-z)
+    n = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "KITE", "ambush": True}])
+    assert n(st(1, z=900, yaw=0, foe=500, fx=0, fz=-3000)) == "A - 4"       # no "home": wait where it stands

@@ -50,7 +50,9 @@ m7-pcplay11 (P18, st05 area 1's robots: pool records with no HUD life bar, which
 live count; foe=-1 when none is left), and `walk --card1 MCD` starts from a card (Continue in the preamble). KITE gets four keys:
 "far": D walks toward a foe farther than D; "rush": D closes in to D on a foe that did not move since the previous step and shoots it
 (the robots park and stop shooting); "strafe": "LEFT" side-steps while firing (the other side after two steps with no move); "await":
-true counts the jump rule only after the foe was first seen (the scene before the fight moves the player).
+true counts the jump rule only after the foe was first seen (the scene before the fight moves the player); "ambush": true stands still
+and fires at a foe within "fire" units (default 2500; the robots drive fixed loops and the buster fires along the facing), walking back
+to "home": [x, z] (within "hr", default 150) when pushed off and no foe is in reach.
 """
 import argparse
 import json
@@ -453,7 +455,8 @@ class Walker:
         its row is gone after a sighting (the fight is won), after leg['n'] steps, or as an arrival when the player is moved more than
         1,500 units in one step (with leg['await'], only after the foe was seen). With leg['far'] (m7-pcplay11) a foe farther than
         that is walked toward first; with leg['rush'] a foe that did not move since the previous step is closed in on to that
-        distance and shot, whatever near / far say. Under `walk --foe-sel`
+        distance and shot, whatever near / far say; with leg['ambush'] it stands (at leg['home']) and fires at a foe in leg['fire']
+        units. Under `walk --foe-sel`
         the foe is the nearest live pool record of those selectors, so the leg goes on to the next one until none is left."""
         # leg['await'] (m7-pcplay11): the scene before the fight moves the player (st05 area 1: twice, 7164 and 7344 from the card):
         # the jump rule counts only once the foe was seen on an earlier step
@@ -483,6 +486,16 @@ class Walker:
             # leg['rush'] units and shot from there; a moving one is kept at the near/far distance (they ram and shoot while driving)
             if d > leg["rush"]:
                 return "A " + steer(-dx, -dz, d, s["yaw"]) + " 6"
+            return "A R2+SQUARE 4" if self.k % 2 else "A R2 4"
+        if leg.get("ambush"):
+            # m7-pcplay11: stand on the foe's road (st05's robots drive fixed loops; the buster fires along the player's facing, with
+            # no lock-on) and fire while it is within leg['fire'] units
+            if d > leg.get("fire", 2500):
+                hx, hz = leg.get("home", (s["x"], s["z"]))
+                hd = math.hypot(hx - s["x"], hz - s["z"])
+                if hd > leg.get("hr", 150):           # pushed off the spot by a hit: walk back while no foe is in reach
+                    return "A " + steer(hx - s["x"], hz - s["z"], hd, s["yaw"]) + " 6"
+                return "A - 4"
             return "A R2+SQUARE 4" if self.k % 2 else "A R2 4"
         if "far" in leg and d > leg["far"]:
             # m7-pcplay11: a foe out of the buster's reach (a robot of --foe-sel, which no lock-on turns the player to): walk toward it
