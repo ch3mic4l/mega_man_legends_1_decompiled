@@ -963,7 +963,7 @@ from 16384 of ±32768 away from the centre (a dead zone of half) [A]; up to four
 ### Assumptions [A] (all in one place each: `clock.h`, `libetc.c`, `pad.h`, `pad_sdl.h`)
 
 A1 the 150-tick frame and 263 lines (psx-spx's 59.94 Hz taken as 60). A2 delivery order at a boundary: CD events due first, then counter, pad, callback. A3 one deferred callback for vblanks that fall due inside a callback; nesting limit 16.
-A4 `VSync(1)` takes 1 tick and returns floor(now·263/150). A5 `VSync(0)`/`VSync(n)` return the lines since the previous wait; `VSync(n)` counts n vblanks from the last wait (or `ResetCallback`). A6 `ResetCallback` removes the callback function, keeps the counter.
+A4 `VSync(1)` takes 1 tick and returns floor(now·263/150) (under `--cd-timing cpu`, the default since 2026-11-11, it charges Redux's measured 65 cycles instead: m7-inphase6, "VSync(1) and the loop head's library calls"). A5 `VSync(0)`/`VSync(n)` return the lines since the previous wait; `VSync(n)` counts n vblanks from the last wait (or `ResetCallback`). A6 `ResetCallback` removes the callback function, keeps the counter.
 A7 `StopCallback` stops counter, pad refresh and callback together. A8 `StartPAD` refreshes at once; `StopPAD` leaves the buffers. A9 bytes 4 and up of port 1 are 0, bytes 1 and up of port 2 are 0. A10 `ChangeClearPAD` is without effect. A11 the SDL mapping, the 50 % trigger
 and the stick dead zone. **What a Redux probe of the original library (like `tools/pc/redux_libcd.py`) would settle:** the scanlines `VSync(0)`/`VSync(1)`/`VSync(n)` return and the time `VSync(1)` takes (A4, A5); whether `VSync(n)` counts from the last wait or from the call (A5); what `ResetCallback` and `StopCallback`
 leave behind (A6, A7); the order of the vblank work (A2); a vblank inside a callback (A3); the buffer bytes after `StartPAD`, after `StopPAD` and beyond the fourth, port 2's, and what `ChangeClearPAD` changes (A8–A10).
@@ -2708,7 +2708,8 @@ model ticks of 3,763.2 cycles): `PC_HOOK(cpu_threads)` after `func_80012C80` in 
 clear, 7 cycles a word, and (m7-inphase2) at `PC_HOOK(cpu_threads)` 684 cycles for each GTE RTPT run since the previous pass (`pc_gte_rtpt_count`,
 below), and (m7-inphase4) in `func_8001BB4C`'s ring loop `PC_HOOK(cpu_sector_copy)` after each whole sector `func_800176DC` copies (3,725
 cycles) and `PC_HOOK(cpu_vab_body)` after each sector of a sound bank's body sent to the SPU (6,638 cycles; "Main Gate's pass 5088, closed"
-below); the same switch hides the drive's Seek bit (`pc_cd_set_seek_bit(0)`,
+below), and (m7-inphase6) `VSync(1)` 65 cycles instead of its whole tick, with the loop head's library calls at their Redux cost (`DrawSync`,
+`ResetGraph(1)`, `PutDispEnv`, `PutDrawEnv`, `DrawOTag`, `ClearOTagR`; "VSync(1) and the loop head's library calls" below); the same switch hides the drive's Seek bit (`pc_cd_set_seek_bit(0)`,
 `src/pc/cd/cd_drive.h`: Read from a read's first response, as Redux shows it, cdlag2's variant). The hooks are PC-only (`PC_HOOK`; the three functions are
 `INCLUDE_ASM` on the PS1 side). Measured off against on (same cards and presses; Redux references as named; "cdlag3" is the switch with the first two charges,
 "cdlag4" adds the clear):
@@ -2969,8 +2970,33 @@ Every earlier row re-checked with the fix (the default `cpu`; "before" is m7-inp
   whose "only ONE of these bits can be set at a time" gives Seek during a read's implicit seek. The drive model keeps psx-spx's bit
   (`pc_cd_set_seek_bit`, `docs/pc-cd.md`); `--cd-timing off` shows it. So the 2026-10-07 "kept on purpose" ruling of "Same-moment frames" now
   holds only for `--cd-timing off`, and the psx-spx-first rule has one more acknowledged Redux-side choice, the user's.
+- **A2 pass 82, the CD edge** (m7-inphase6): `Game_work` +0x1B8/+0x1B9 change one pass early (81 against Redux's 82) on all four of ahead1's cards, since
+  `VSync(1)` charges its 65 measured cycles: the drive's sectors fall on whole ticks on the PC, and BASE matched that pass only by a 38-cycle margin
+  (Redux's is 2.6 ticks). Acknowledged by "Orchestrator 2026-11-11 17:00" (`docs/lane-rules.md`) until the drive's time is fractional (sized M in
+  m7-inphase5, not scheduled before 1.0); "VSync(1) and the loop head's library calls" below.
 - Not a deviation of the default, but the open edge with it on: the tree route's input edge at 6502 (chain phase): "The last edges with the
   switch on" above. Main Gate's pass 5088 was the other one until m7-inphase4 closed it ("Main Gate's pass 5088, closed").
+
+**VSync(1) and the loop head's library calls** (m7-inphase5 measured, m7-inphase6 r1 landed; `docs/pc-p9.md`, "Scene 2's press under cpu"
+and "Scene 2 in the gate"). Under the switch a `VSync(1)` charged a whole tick (A4), 21 calls a play pass, 20.3 of the 32.4 ticks by which
+the PC's play pass outran Redux's in scene 2; from pass 6020 its top no longer waited, and the press was read a pass late. Redux measures
+(`-interpreter`, from the call's `jal` to its return, scene 2's card, every call the same in passes 40-140 and 5995-6025; `VSync(1)`
+over 14,721 calls in 5500-6200, 57 from entry plus 8 for the call):
+
+| call (model on) | cycles | constant (`src/pc/runtime/cpu_time.h`) |
+|---|---|---|
+| `VSync(1)` (instead of its tick) | 65 | `PC_CPU_VSYNC_POLL_DECICYCLES` |
+| `DrawSync(0)` / `DrawSync(1)` | 231 / 131 | `PC_CPU_DRAWSYNC0_DECICYCLES` / `PC_CPU_DRAWSYNC1_DECICYCLES` |
+| `ResetGraph(1)` (other modes unmeasured: none) | 231 | `PC_CPU_RESETGRAPH1_DECICYCLES` |
+| `PutDispEnv` / `PutDrawEnv` | 701 / 1,248 | `PC_CPU_PUTDISPENV_DECICYCLES` / `PC_CPU_PUTDRAWENV_DECICYCLES` |
+| `DrawOTag` (the call; the transfer runs on its own) | 424 | `PC_CPU_DRAWOTAG_DECICYCLES` |
+| `ClearOTagR(ot, n)` (fit through n 8 / 0x200 / 0x1000: 277 / 714 / 4,339) | 238 + n | `PC_CPU_CLEAROTAGR_BASE_DECICYCLES`, `..._ENTRY_DECICYCLES` |
+
+With the model off nothing changes (`VSync(1)` a tick, the calls free; `pc_cdtest` checks both). Re-measured on the merged tree (BASE
+`4af51873f` against the charge): scene 2's trace 1,114 passes differ (from 6021) → **0 of 7,134**; `make pc-frame` 17 of 17 → **18 of 18**
+(`scene2-flutter`, `cd:24+19`, added); A2 Cardon, Lake and Main Gate 0 → 1 (pass 82, acknowledged above), Clozer 234 → 235; the tree route's
+57 of 58 edges, cdlag2's 12,000-pass log (CD finishes 1-37), the strict cross-check and lane1's Lake waves log byte-identical; `make pc-ramhash`
+PASS 6 of 6 both; `make release-check` 93 of 94 (`seg_lake_waves` fails the same way on BASE, so it is not moved by the charge).
 
 Tests: `tests/test_redux_ramhash.py` (the Lua hash against Python, the log, the runner with Redux mocked, output confinement, the
 determinism failure, the line mode: the lines log, `--no-lines`, run-to-run line differences; hard-linked outputs, the all-or-nothing writer under write/fsync/rename failures,
