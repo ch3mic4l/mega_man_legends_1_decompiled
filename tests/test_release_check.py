@@ -81,7 +81,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
-        'seg_lake_takeoff_card', 'seg_lake_takeoff', 'seg_air_battle_card', 'seg_air_battle_win',
+        'seg_lake_takeoff_card', 'seg_lake_takeoff', 'seg_lake_takeoff_join_card', 'seg_lake_takeoff_join', 'seg_air_battle_card', 'seg_air_battle_win',
         'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
@@ -688,3 +688,19 @@ def test_route_skip_and_chained_card_generator(tmp_path, monkeypatch):
     second['press_files'][1]['skip'] = 3
     with pytest.raises(ValueError, match='invalid skip'):
         rc.load(manifest(tmp_path, [first, second]), tmp_path)
+
+
+def test_lake_takeoff_join_chains_lane1_and_lane3_from_one_chapter4_card():
+    # m7-pcplay31: lane1's connected chapter 4 -> 6 file unchanged, then lane3's takeoff inputs (6 -> 7) re-anchored, one card
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    join, card = by_id['seg_lake_takeoff_join'], by_id['seg_lake_takeoff_join_card']
+    assert join['start'] == card['id'] and card['start'] == 'new_game'
+    assert join['press_files'][0] == by_id['seg_lake_connected']['press_file']
+    assert join['_presses'][:len(by_id['seg_lake_connected']['_presses'])] == by_id['seg_lake_connected']['_presses']
+    assert card['card']['equipment'] == 'lake_boat_jump_nolife' and card['card']['chapter'] == 4
+    assert set(card['card']['set_flags']) == {0x1E, 0x528, 0x53D}   # no key, victory, 0x1f or chapter-6 flag
+    end = join['checks'][-1]
+    assert end['pass'] == join['frames'] and end['facts']['chapter'] == 7
+    takeoff = by_id['seg_lake_takeoff']['checks'][-1]['facts']
+    assert all(end['facts'][k] == takeoff[k] for k in ('stage', 'area', 'win', 'x', 'y', 'z', 'yaw'))

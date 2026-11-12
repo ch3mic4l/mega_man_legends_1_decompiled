@@ -73,6 +73,9 @@ EQUIPMENT["lake"] = {**EQUIPMENT["maingate"], "jump_booster": True}
 EQUIPMENT["lake_boat"] = {**EQUIPMENT["maingate"], "parts": (0x505, 0x512, 0x514)}
 # m7-segroute16: both boat encounters, then the sub-gate's raised platforms.
 EQUIPMENT["lake_boat_jump"] = {**EQUIPMENT["lake_boat"], "jump_booster": True}
+# m7-pcplay31: lake_boat_jump without the life item 0x523 (max life 80). Lane1's connected inputs still reach
+# chapter 6 with it (end HP 34); dropping the parts, the damage cut, the special weapon or the Springs loses the route.
+EQUIPMENT["lake_boat_jump_nolife"] = {k: v for k, v in EQUIPMENT["lake_boat_jump"].items() if k != "life_item"}
 PLAYER_BYTES = {0x16A: 0x1D4, 0x16B: 0x1D5, 0x16C: 0x1D6,
                 0x170: 0x1D8, 0x171: 0x1D9, 0x172: 0x1DA, 0x173: 0x1DB,
                 0x44C: 0x1DC, 0x44E: 0x1DE, 0x44F: 0x1DF}

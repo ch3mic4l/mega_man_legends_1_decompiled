@@ -4107,6 +4107,195 @@ milestones:
     evidence: Connected frozen-model PC recording independently replayed at every pass; passive own-game
       watches separately confirm inventory, chapters, boat HP and victories.
     pass: 78000
+- id: seg_lake_takeoff_join_card
+  cd_timing: 'off'
+  milestone: seg_lake_takeoff_join_card
+  start: new_game
+  frames: 8100
+  evidence: 'docs/pc-playthrough.md, m7-pcplay31: lane1''s chapter-4 Lake recipe without the life item, plus lane3''s
+    disclosed takeoff prerequisites 0x528/0x53d and the parked car; no key, victory or chapter-6 flag forged'
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 13
+    entry: 0
+    pos: -1280,-129,1280,0
+    chapter: 4
+    car: 8,0
+    set_flags:
+    - 30
+    - 1320
+    - 1341
+    equipment: lake_boat_jump_nolife
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before the forged recipe.
+- id: seg_lake_takeoff_join
+  cd_timing: cpu
+  milestone: seg_lake_takeoff_join
+  start: seg_lake_takeoff_join_card
+  frames: 87700
+  evidence: 'docs/pc-playthrough.md, m7-pcplay31: chapter 4 -> 6 (lane1''s connected file) then 6 -> 7 (lane3''s takeoff
+    inputs, re-anchored) in one run from one chapter-4 card'
+  press_files:
+  - config/pc_play_seg_lake_connected.press
+  - config/pc_play_seg_lake_takeoff_join.press
+  input_sha256: dcc9c29e331df3c312782785a08ac4e01927fab0e1d638bcce1c19840e69d124
+  checks:
+  - pass: 29000
+    facts:
+      stage: 11
+      win: 30
+      area: 2
+      x: 6182
+      y: -610
+      z: -2218
+      yaw: 760
+      hp: 80
+      gmode: 3
+      msg: 0
+      flag605: 0
+      flag606: 0
+      flag608: 0
+    evidence: Lane1's connected inputs unchanged on the lake_boat_jump_nolife card; max life 80, so HP differs from seg_lake_connected, positions do not.
+  - pass: 40000
+    facts:
+      stage: 11
+      win: 30
+      area: 2
+      x: -512
+      y: -257
+      z: -768
+      yaw: 2048
+      hp: 80
+      gmode: 3
+      msg: 0
+      flag605: 0
+      flag606: 0
+      flag608: 0
+    evidence: Lane1's connected inputs unchanged on the lake_boat_jump_nolife card; max life 80, so HP differs from seg_lake_connected, positions do not.
+  - pass: 41000
+    facts:
+      stage: 20
+      win: 39
+      area: 0
+      x: 256
+      y: -34
+      z: -29440
+      yaw: 2048
+      hp: 80
+      gmode: 3
+      msg: 0
+      flag605: 0
+      flag606: 0
+      flag608: 0
+    evidence: Lane1's connected inputs unchanged on the lake_boat_jump_nolife card; max life 80, so HP differs from seg_lake_connected, positions do not.
+  - pass: 54910
+    facts:
+      stage: 20
+      win: 39
+      area: 2
+      x: 7427
+      y: -769
+      z: -6406
+      yaw: 3088
+      hp: 80
+      gmode: 3
+      msg: 0
+      flag605: 0
+      flag606: 1
+      flag608: 1
+    evidence: Lane1's connected inputs unchanged on the lake_boat_jump_nolife card; max life 80, so HP differs from seg_lake_connected, positions do not.
+  - pass: 63124
+    facts:
+      stage: 20
+      win: 39
+      area: 4
+      x: -218
+      y: -97
+      z: 321
+      yaw: 4092
+      hp: 80
+      gmode: 3
+      msg: 0
+      flag605: 1
+      flag606: 1
+      flag608: 1
+    evidence: Lane1's connected inputs unchanged on the lake_boat_jump_nolife card; max life 80, so HP differs from seg_lake_connected, positions do not.
+  - pass: 64990
+    facts:
+      stage: 20
+      win: 39
+      area: 4
+      x: -197
+      y: -1
+      z: -3686
+      yaw: 4092
+      hp: 80
+      gmode: 3
+      msg: 0
+      flag605: 1
+      flag606: 1
+      flag608: 1
+    evidence: Lane1's connected inputs unchanged on the lake_boat_jump_nolife card; max life 80, so HP differs from seg_lake_connected, positions do not.
+  - pass: 67498
+    facts:
+      stage: 20
+      win: 39
+      area: 4
+      x: -33
+      y: -1
+      z: -8165
+      yaw: 2016
+      hp: 72
+      gmode: 3
+      msg: 0
+      flag605: 1
+      flag606: 1
+      flag608: 1
+    evidence: Lane1's connected inputs unchanged on the lake_boat_jump_nolife card; max life 80, so HP differs from seg_lake_connected, positions do not.
+  - pass: 78000
+    facts:
+      stage: 11
+      win: 30
+      area: 2
+      x: -512
+      y: -257
+      z: -625
+      yaw: 4088
+      hp: 34
+      gmode: 3
+      msg: 0
+      flag605: 0
+      flag606: 0
+      flag608: 0
+    evidence: Lane1's connected inputs unchanged on the lake_boat_jump_nolife card; max life 80, so HP differs from seg_lake_connected, positions do not.
+  - pass: 87700
+    facts:
+      stage: 27
+      win: 46
+      area: 6
+      x: -64
+      y: -1
+      z: 192
+      yaw: 2048
+      hp: 34
+      gmode: 3
+      msg: 0
+      flag605: 0
+      flag606: 0
+      flag608: 0
+      chapter: 7
+      pending_chapter: 7
+    evidence: Lane3's takeoff endpoint (seg_lake_takeoff's facts) reached from the connected route; chapter 7/7.
 - id: seg_lake_takeoff_card
   milestone: seg_lake_takeoff_card
   start: new_game
