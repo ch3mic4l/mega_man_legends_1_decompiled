@@ -806,8 +806,10 @@ never a Servbot. **Open:** a leg that locks on to (or stands under) a bomb-carry
 the gauge file's presses to pass 7100 (fight start, hp 96), then mines (R2+TRIANGLE) while within 1200 of the HUD boss, backing off
 under 400. The part gauge breaks (handler 10, Tron's line in message slot 4) at pass 7624 with hp 88, against 13370 with hp 5 on
 the buster route; end 7700 at (-5797, -1, 6979), hp 88, the boss's life still 1536. Same-card Redux comparison (`jev_play.py replay --compare`, every pass): first difference 5091, the stage start (gmode PC 3, Redux 2):
-Redux runs one pass behind from there, and with a one-pass shift every state line to 7114 is equal (the pcplay21 6572 offset is this
-one). The live presses from 7100 then land a frame apart; on Redux too the mines break the gauge (message 16 at 7625, one pass
+Redux runs one pass behind from there: with a one-pass shift every state field is equal for PC 5091..7033 against Redux 5092..7034
+(the pcplay21 6572 offset is this one). After that the shifted lines still differ at seven passes before the fight: the text counter
+(`txt`) at PC 7034, 7035, 7051 and 7113, the CD state (`cd` 14 vs 15, with `txt`) at 7052 and 7053, and at 7114 PC shows message 1
+(`txt` 1389918) where Redux has none. The live presses from 7100 then land a frame apart; on Redux too the mines break the gauge (message 16 at 7625, one pass
 later), and the end is (-5894, 6755), hp 80 (one hit more).
 After the break, standing still or circling, the boss's mortars (sub 4) drain the player by about pass 12000.
 
