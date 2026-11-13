@@ -81,7 +81,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
-        'seg_lake_takeoff_card', 'seg_lake_takeoff', 'seg_lake_takeoff_join_card', 'seg_flutter_clozer', 'seg_air_battle_card', 'seg_air_battle_win',
+        'seg_lake_takeoff_card', 'seg_lake_takeoff', 'seg_air_battle_card', 'seg_air_battle_win',
         'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
@@ -706,18 +706,19 @@ def test_lake_chained_card_continues_cardon_chain_without_new_forge():
     assert all(end['facts'][k] == takeoff[k] for k in ('stage', 'area', 'x', 'y', 'z', 'yaw'))
 
 
-def test_flutter_clozer_actual_card_survey_keeps_recipe_for_unreplaced_endpoint():
+def test_flutter_clozer_chain_replaces_recipe_and_copies_endpoint():
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
     route = by_id['seg_flutter_clozer_chained']
     assert route['start'] == 'card-lake-chained-chapter7' and 'card' not in route
-    assert route['checks'][0]['facts']['hp'] == 96   # Continue, not a card override
+    assert route['checks'][0]['facts']['hp'] == 96
     end = route['checks'][-1]
-    assert end['pass'] == route['frames'] and end['facts']['stage'] == 27
-    assert end['facts']['area'] == 6 and end['facts']['msg'] == 1
-    legacy = by_id['seg_flutter_clozer']
-    assert legacy['start'] == 'seg_lake_takeoff_join_card' and 'card' not in legacy
-    assert legacy['press_files'] == ['config/pc_play_seg_lake_connected.press',
-                                     'config/pc_play_seg_lake_takeoff_join.press',
-                                     'config/pc_play_seg_flutter_clozer.press']
-    assert legacy['checks'][-1]['facts']['stage'] == 19
+    assert end['pass'] == route['frames'] == 15200
+    assert end['facts']['stage'] == 19 and end['facts']['area'] == 0
+    assert end['facts']['chapter'] == end['facts']['pending_chapter'] == 7
+    assert not {'seg_flutter_clozer', 'seg_lake_takeoff_join_card'} & by_id.keys()
+    card = by_id['card-clozer-chained-area0']
+    assert card['start'] == route['start']
+    assert card['press_file'] == route['press_file']
+    assert card['card'] == {'generate': True, 'at': 15199, 'files': 1, 'chain': 'copy'}
+    assert card['checks'][-1]['pass'] < card['card']['at'] < card['frames']

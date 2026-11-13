@@ -3933,110 +3933,6 @@ milestones:
       gmode: 3
     evidence: lane3 segroute3/segroute10 published list published endpoint; fresh
       generated recipe, original committed inputs unchanged.
-- id: seg_lake_takeoff_join_card
-  cd_timing: 'off'
-  milestone: seg_lake_takeoff_join_card
-  start: new_game
-  frames: 8100
-  evidence: 'docs/pc-playthrough.md, m7-pcplay31: lane1''s chapter-4 Lake recipe without the life item, plus lane3''s
-    disclosed takeoff prerequisites 0x528/0x53d and the parked car; no key, victory or chapter-6 flag forged'
-  presses:
-  - cd:9+400 START
-  - cd:9+700 CROSS
-  card:
-    generate: true
-    at: 8000
-    files: 1
-    stage: 13
-    entry: 0
-    pos: -1280,-129,1280,0
-    chapter: 4
-    car: 8,0
-    set_flags:
-    - 30
-    - 1320
-    - 1341
-    equipment: lake_boat_jump_nolife
-  checks:
-  - pass: 7999
-    facts:
-      stage: 0
-      win: 19
-      hp: 80
-    evidence: Fresh New Game before the forged recipe.
-- id: seg_flutter_clozer
-  cd_timing: cpu
-  milestone: seg_flutter_clozer
-  start: seg_lake_takeoff_join_card
-  frames: 97400
-  evidence: 'docs/pc-playthrough.md, m7-pcplay32: chapter 7 by inputs from the takeoff join end: 0x1F0 (ST03_07 entry 0x34),
-    Roll''s 0x604 question, the Flutter to stage 22 and the Clozer sub-gate (stage 19), into its area 0'
-  press_files:
-  - config/pc_play_seg_lake_connected.press
-  - config/pc_play_seg_lake_takeoff_join.press
-  - config/pc_play_seg_flutter_clozer.press
-  input_sha256: 9d143c0387448efa940d1d3a2a0d15115bdea9bac98fe828c628647e1388e4e5
-  checks:
-  - pass: 90460
-    facts:
-      stage: 27
-      win: 46
-      area: 7
-      x: 1062
-      y: -1
-      z: 246
-      yaw: 3204
-      hp: 34
-      msg: 1
-      chapter: 7
-    evidence: 'The ST03_07 entry 0x30 walker (kind 0x25) talks; its two questions answered with choice 1 lead to entry 0x34, which sets 0x1F0 (passive PC read at 94680: 1F0 set).'
-  - pass: 94110
-    facts:
-      stage: 27
-      win: 46
-      area: 6
-      x: -424
-      y: -1
-      z: -192
-      yaw: 2048
-      hp: 34
-      chapter: 7
-    evidence: 'Area 7 door 2 back to area 6 (entered at 94066).'
-  - pass: 94720
-    facts:
-      stage: 22
-      win: 41
-      area: 0
-      hp: 34
-      chapter: 7
-    evidence: 'Roll''s question (ST03_06 entry 0x17, needs 0x1F0) answered with choice 0 sets 0x604 (passive read at 94680: 604 set, 21 clear); the Flutter flies (stage 22 from 94706).'
-  - pass: 95900
-    facts:
-      stage: 19
-      win: 38
-      area: 11
-      x: -64
-      y: -1
-      z: 192
-      yaw: 2048
-      hp: 34
-      chapter: 7
-    evidence: 'Without 0x21 st16 func_80100C84 sends the Flutter to the Clozer sub-gate (stage 19 area 11, the landed Flutter), not the air battle.'
-  - pass: 97400
-    facts:
-      stage: 19
-      win: 38
-      area: 0
-      x: -256
-      y: -34
-      z: -876
-      yaw: 2048
-      hp: 34
-      gmode: 3
-      msg: 0
-      chapter: 7
-      pending_chapter: 7
-    evidence: 'Area 11 door 0 -> area 12 -> door 0 -> st13 area 0 (96966); chapter 7/7. 0x21 needs Clozer itself (0x44 refractor behind keys 0x534..0x536, 0x4C), not routed.'
 - id: seg_lake_takeoff_card
   milestone: seg_lake_takeoff_card
   start: new_game
@@ -5440,51 +5336,140 @@ milestones:
   milestone: seg_flutter_clozer_chained
   start: card-lake-chained-chapter7
   cd_timing: cpu
-  frames: 17700
-  evidence: docs/pc-playthrough.md P-S48; lane6 Clozer inputs on actual chapter7 card; bounded first-difference
-    survey, missed NPC and Roll dialogue, not Clozer completion; replace when lane6 actual-card Clozer route lands
+  frames: 15200
+  evidence: docs/pc-playthrough.md P-S51; walking NPC 0x1F0, Roll 0x604 and Flutter to Clozer by inputs on the actual
+    chapter7 chain
   press_file: config/pc_play_seg_flutter_clozer_chained.press
-  input_sha256: 8ae7f2b7f6afb5094a2b6bbd16d85019e26d3b2b6cd21455cb0d4602e566e3ae
+  input_sha256: 00ad27b98c9db5ca9d1a99a476cbc4172d5f81c7ad6c5dbc3e19a5124bf43ad6
   checks:
-  - pass: 7900
+  - &seg51id001
     facts:
       stage: 27
+      win: 46
       area: 6
       x: -64
       y: -1
       z: 192
       yaw: 2048
       hp: 96
-      chapter: 7
-      pending_chapter: 7
       gmode: 3
       msg: 0
-    evidence: Full PC chain checkpoint; prerequisite/death flags verified separately in P-S48
-  - pass: 10756
+      chapter: 7
+      pending_chapter: 7
+    evidence: Continue on the chapter7 chain; HP96 is the game heal, no override.
+    pass: 7900
+  - &seg51id002
     facts:
       stage: 27
+      win: 46
       area: 7
-      x: 847
+      x: 844
       y: -1
-      z: 164
-      yaw: 3204
+      z: 191
+      yaw: 2804
       hp: 96
-      chapter: 7
-      pending_chapter: 7
-      gmode: 3
-      msg: 0
-    evidence: Full PC chain checkpoint; prerequisite/death flags verified separately in P-S48
-  - pass: 17700
-    facts:
-      stage: 27
-      area: 6
-      x: -40
-      y: -1
-      z: 253
-      yaw: 2048
-      hp: 96
-      chapter: 7
-      pending_chapter: 7
       gmode: 3
       msg: 1
-    evidence: Full PC chain checkpoint; prerequisite/death flags verified separately in P-S48
+      chapter: 7
+      pending_chapter: 7
+    evidence: Both walking NPC questions answered1; passive PC scene flag0x1F0 is set.
+    pass: 10944
+  - &seg51id003
+    facts:
+      stage: 27
+      win: 46
+      area: 6
+      x: -127
+      y: -1
+      z: 191
+      yaw: 2048
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+    evidence: Roll menu choice2 then confirmation0; passive PC scene flag0x604 is set.
+    pass: 12354
+  - &seg51id004
+    facts:
+      stage: 22
+      win: 41
+      area: 0
+      x: 0
+      y: 0
+      z: 0
+      yaw: 0
+      hp: 96
+      gmode: 1
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+    evidence: The input-earned Flutter flight starts.
+    pass: 12400
+  - &seg51id005
+    facts:
+      stage: 19
+      win: 38
+      area: 11
+      x: -64
+      y: -1
+      z: 192
+      yaw: 2048
+      hp: 96
+      gmode: 1
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+    evidence: Landed Flutter at Clozer.
+    pass: 13600
+  - &seg51id006
+    facts:
+      stage: 19
+      win: 38
+      area: 0
+      x: -256
+      y: -34
+      z: -876
+      yaw: 2048
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+    evidence: Both landed Flutter doors traversed; st13 area0 on chapter7 chain.
+    pass: 15198
+  - facts:
+      stage: 19
+      win: 38
+      area: 0
+      x: -256
+      y: -34
+      z: -876
+      yaw: 2048
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+    evidence: Endpoint replayed from Continue with no new forge.
+    pass: 15200
+- id: card-clozer-chained-area0
+  milestone: seg_flutter_clozer_chained
+  start: card-lake-chained-chapter7
+  cd_timing: cpu
+  frames: 15200
+  evidence: P-S51; copy the actual chained route endpoint, with no added flags, equipment or placement
+  press_file: config/pc_play_seg_flutter_clozer_chained.press
+  input_sha256: 00ad27b98c9db5ca9d1a99a476cbc4172d5f81c7ad6c5dbc3e19a5124bf43ad6
+  checks:
+  - *seg51id001
+  - *seg51id002
+  - *seg51id003
+  - *seg51id004
+  - *seg51id005
+  - *seg51id006
+  card:
+    generate: true
+    at: 15199
+    files: 1
+    chain: copy
