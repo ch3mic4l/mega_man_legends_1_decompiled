@@ -3175,6 +3175,68 @@ fail on this loadout; decomp's chapter-8 leg first differs at the load, HP 96/80
 **Redux.** No window: the backend refuses lists over about 4,200 presses and this route has 7,019; the same-card prefix already
 differs at 10393 (m7-pcplay31).
 
+#### The Clozer sub-gate: area 3's west door opens, area 5's raised arrival is a closed pocket (m7-pcplay34)
+
+**Area 3's west door, from the code.** The door entry is area 3's local door 0, (-3840,0,2816), angle 1024, flags 0x4 (lock
+0x7E4). CIRCLE opens it when `func_80050C2C` gets a type-3 hit at that point from `func_800514FC`. The hit needs four things:
+- the player's probe point (0x40 ahead along the heading) in the door's trigger box;
+- the player's angle within 0x200 of 1024 (or of 3072);
+- by the quarter rule (q 1), the player at x ≥ -3840;
+- the gate `func_80051970`, then the lock test `func_800519E4` (0x7E0 and 0x7E4 clear).
+
+The local door then sets 0x7B1. st13's door object `func_80108840` (state 1) opens when 0x7B1 is set and its tile (+0x44)
+equals the player's tile. Unlike st00's object, st13's state 1 has no lock flag of its own. It sets 0x7B2, and
+`func_801088B4` swaps the tile's collision node after 0x10 passes. No foe count or controller flag is involved.
+
+**Measured (survey card, not committed).** `p34-a3.mcd`: the chain to 102400, with 0x4C set, then `--save-at pass:102400 0
+--save-stage 19 --save-entry 3 --save-pos=-3700,0,2816,1024`. Continue refills HP to 80. A passive gdb trace (breakpoints on
+`func_800514FC`, `func_800519E4`, `func_8001DA8C`, `st13__func_80108840`) shows:
+- the hit, type 3 at (-3840,0,2816), from (-3700,0,2816) facing 1024;
+- the first CIRCLE at 5400: the lock test passes, then 0x7B1;
+- 0x7B2 from the door objects of tile 104 (the player's tile);
+- UP then walks west through the door to x -6111 by 6500, HP 80, no hit.
+
+pcplay33's two failed tries were at x -3791 against the closed door's wall (facing 1012) and lost HP to area 3's foes. The
+trigger is not the problem: the walk is.
+
+**On the chain: area 3's foes.** The walker reaches area 3 by inputs from the console end on every run: area 2 door 0
+(256,-1184, facing 0) to area 1 at 103378, then area 1 door 2 to area 3 at 105058, HP 34. Every attempt to open the west door
+then died in area 3:
+
+| Run | What it did | Result |
+| --- | --- | --- |
+| walker w1 | yaw kept at 0, d-pad strafe, approach legs of r 30, turned at the door with L1 | first hit at 105304 at (-3496,2474); died by 106174 |
+| walker r2 | turned toward the west right after the arrival (SHOOT leg, n 0) | hit at 105142 near the entrance; dead by 105646 |
+| hand presses h1, h2 | strafe RIGHT to (-3736,2815) by 105247, then R1 and CIRCLE | the first hit at 105292 knocks the player 300..500 units off the door; HP 34 → 14 by 105796 |
+
+About the foes and the controls:
+- The foes show no HUD life bar (foe=-1). They hit for 4..13 HP every 100..200 passes in the area's centre (x -3800..3500).
+  Area 3's west of the door (x < -3840) took no hit in any run.
+- R1 / L1 turn in bursts: a 16-pass R1 hold turned the yaw 0 → 544, a 55-pass hold spun it past a full turn. So
+  open-loop presses cannot place the turn.
+
+Open: a live fight or kite leg for area 3's pool foes (pcplay11's `--foe-sel` KITE or ambush, once their selector is known), or
+more HP on this loadout. The chain has 34 of 80, and pcplay32's `lake_boat_jump_nolife` loadout comes with it.
+
+**Area 5's raised west arrival is a closed pocket (measured, survey card `p34-a5.mcd`, the same recipe with entry 5 at
+(-4864,-769,-1344,2048)).**
+- In area 5 at yaw 2048, UP is +z, toward the door. LEFT is -x, RIGHT is +x, DOWN is -z.
+- A scripted sweep holds the player in x -5087..-4641, z -2255..-1329, at y -769. North is the area-3 door, and every other
+  side is a wall.
+- Jumps along both side walls and the south wall (Jump Springs owned; y up to -991) do not get over them.
+- The walker (east and west legs at z -2150) stops at the same walls.
+
+So neither raised chest, 0x534 at (5888,-769,-256) nor 0x44B at (-5376,-769,-256), can be walked to from this arrival.
+pcplay33's "raised side only through area 3's door 4" holds for the door graph only. The way to the raised walk is open: a
+switch, lift or breakable on area 5's ground side (doors 1..3 come from areas 4, 6 and 9), or a wall that opens on a flag.
+
+**Not reached.** Because of the two items above, these were not reached: the keys 0x534..0x536, the area-7 boss, the refractor
+0x44, scene 0x38, 0x21, the air battle and chapter 8. pcplay32's forged-0x21 air-battle finding and its chapter-8 first
+difference (the load, HP 96/80) stand. No new press file was committed: the area-3 door is opened only on a forged survey
+card, and no chain run passes area 3.
+
+**Redux.** No new file, so no window. The chain already differs from Redux at 10393 (m7-pcplay31).
+
 #### Other lanes' release gates (m7-segroute16-r1)
 
 This lane imported the missing committed `pc_play_seg_maingate_front.press`,
