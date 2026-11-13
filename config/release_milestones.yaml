@@ -7323,3 +7323,112 @@ milestones:
     at: 38205
     files: 1
     chain: copy
+- id: seg_ch8_chained_city_walk
+  cd_timing: cpu
+  milestone: seg_ch8_chained_city_walk
+  start: card-clozer-chained-gen-console-join
+  frames: 53000
+  evidence: 'docs/pc-playthrough-segroute56.md: direct buster air win, Energy Charge HP46->96, city walk; inherited 0x604/boss
+    entrance gaps remain.'
+  press_files:
+  - config/pc_play_seg_clozer_air_win_chained.press
+  - config/pc_play_seg_ch8_car_heal_chained.press
+  checks:
+  - pass: 38204
+    facts:
+      stage: 27
+      area: 8
+      hp: 46
+      chapter: 8
+      flag2a: 1
+    evidence: 'docs/pc-playthrough-segroute56.md: direct air/car/city replay; no Continue between HP46 and Energy Charge'
+  - pass: 40196
+    facts:
+      stage: 27
+      area: 1
+      hp: 46
+      gmode: 5
+      chapter: 8
+    evidence: 'docs/pc-playthrough-segroute56.md: direct air/car/city replay; no Continue between HP46 and Energy Charge'
+  - pass: 42338
+    facts:
+      stage: 27
+      area: 1
+      hp: 96
+      gmode: 5
+      chapter: 8
+    evidence: 'docs/pc-playthrough-segroute56.md: direct air/car/city replay; no Continue between HP46 and Energy Charge'
+  - pass: 53000
+    facts:
+      stage: 25
+      area: 3
+      x: -6144
+      y: -1
+      z: 8192
+      yaw: 3072
+      hp: 96
+      gmode: 3
+      chapter: 8
+      pending_chapter: 8
+      flag2a: 1
+      flag21: 1
+      flag44: 1
+      flag53: 1
+    evidence: 'docs/pc-playthrough-segroute56.md: direct air/car/city replay; no Continue between HP46 and Energy Charge'
+- id: card-ch8-chained-heal
+  cd_timing: cpu
+  milestone: card-ch8-chained-heal
+  start: card-clozer-chained-gen-console-join
+  frames: 53010
+  evidence: 'docs/pc-playthrough-segroute56.md: direct buster air win, Energy Charge HP46->96, city walk; inherited 0x604/boss
+    entrance gaps remain.'
+  press_files:
+  - config/pc_play_seg_clozer_air_win_chained.press
+  - config/pc_play_seg_ch8_car_heal_chained.press
+  checks:
+  - pass: 38204
+    facts:
+      stage: 27
+      area: 8
+      hp: 46
+      chapter: 8
+      flag2a: 1
+    evidence: 'docs/pc-playthrough-segroute56.md: direct air/car/city replay; no Continue between HP46 and Energy Charge'
+  - pass: 40196
+    facts:
+      stage: 27
+      area: 1
+      hp: 46
+      gmode: 5
+      chapter: 8
+    evidence: 'docs/pc-playthrough-segroute56.md: direct air/car/city replay; no Continue between HP46 and Energy Charge'
+  - pass: 42338
+    facts:
+      stage: 27
+      area: 1
+      hp: 96
+      gmode: 5
+      chapter: 8
+    evidence: 'docs/pc-playthrough-segroute56.md: direct air/car/city replay; no Continue between HP46 and Energy Charge'
+  - pass: 53000
+    facts:
+      stage: 25
+      area: 3
+      x: -6144
+      y: -1
+      z: 8192
+      yaw: 3072
+      hp: 96
+      gmode: 3
+      chapter: 8
+      pending_chapter: 8
+      flag2a: 1
+      flag21: 1
+      flag44: 1
+      flag53: 1
+    evidence: 'docs/pc-playthrough-segroute56.md: direct air/car/city replay; no Continue between HP46 and Energy Charge'
+  card:
+    generate: true
+    at: 53001
+    files: 1
+    chain: copy

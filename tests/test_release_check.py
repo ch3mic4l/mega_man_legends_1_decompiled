@@ -79,6 +79,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
     assert by_id['route-woods_boss_mines']['start'] == 'card-road-stage10'   # m7-pcplay22: the mine leg, the same card
     assert {n for n in represented if isinstance(n, str)} == {
         'seg_clozer_chained_air_buster_win', 'card-ch8-chained',
+        'seg_ch8_chained_city_walk', 'card-ch8-chained-heal',
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
@@ -1035,3 +1036,24 @@ def test_chapter8_chained_card_checks_kill_before_arrival_without_overrides():
     # The winning route must keep the previously reviewed first two phases byte-for-byte at the pad.
     prefix = entries['seg_clozer_air_buster_boundary']
     assert rc.pressscript.pass_masks(prefix['_presses'], prefix['frames']) == rc.pressscript.pass_masks(win['_presses'], prefix['frames'])
+
+
+def test_chapter8_chained_heal_card_preserves_live_damage_until_energy_charge():
+    doc, _ = rc.load()
+    entries = {e['id']: e for e in doc['milestones']}
+    route, card = (entries[k] for k in ('seg_ch8_chained_city_walk', 'card-ch8-chained-heal'))
+    assert route['start'] == card['start'] == 'card-clozer-chained-gen-console-join'
+    assert route['press_files'] == card['press_files'] == [
+        'config/pc_play_seg_clozer_air_win_chained.press',
+        'config/pc_play_seg_ch8_car_heal_chained.press',
+    ]
+    assert card['card'] == dict(generate=True, at=53001, files=1, chain='copy')
+    before, after = route['checks'][1:3]
+    assert before['facts']['gmode'] == after['facts']['gmode'] == 5
+    assert before['facts']['hp'] == 46 and after['facts']['hp'] == 96
+    end = route['checks'][-1]
+    assert after['pass'] < end['pass'] < card['card']['at'] < card['frames']
+    assert end['facts']['stage'] == 25 and end['facts']['area'] == 3
+    assert end['facts']['chapter'] == end['facts']['pending_chapter'] == 8
+    air = entries['seg_clozer_chained_air_buster_win']
+    assert rc.pressscript.pass_masks(air['_presses'], air['frames'] - 1) == rc.pressscript.pass_masks(route['_presses'], air['frames'] - 1)
