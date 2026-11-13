@@ -70,11 +70,11 @@ def test_real_yaml_and_all_lane6_routes_agree():
     # P-S52: City Hall now starts from the earned attack-win copy.
     assert by_id['route-cityhall_raid']['start'] == 'card-attack-unforged-win'
     assert by_id['route-car_heal_yass']['start'] == 'card-attack-unforged-win'   # P-S52: earned full raid, heal and grounded Yass transfer
-    assert by_id['route-road_stage10']['start'] == 'card-attack-boss'   # m7-pcplay19: the same card, the car/Yass presses first
+    assert by_id['route-road_stage10']['start'] == 'card-attack-unforged-win'   # P-S52: earned Yass prefix and adapted road
     # m7-pcplay21: the woods boss legs' card, the road route Continued from that card and saved into a copy of it before the route's end
     road = by_id['card-road-stage10']
-    assert road['start'] == 'card-attack-boss' and road['card']['generate'] and road['press_file'] == 'config/pc_play_road_stage10.press'
-    assert road['card']['at'] < by_id['route-road_stage10']['frames'] and not set(road['card']) - {'generate', 'at', 'files', 'chain'} and road['card']['chain'] == 'copy'
+    assert road['start'] == 'card-attack-boss' and road['card']['generate'] and road['press_file'] == 'config/pc_play_road_stage10_recipe.press'
+    assert road['card']['at'] < by_id['recipe-road-stage10']['frames'] and not set(road['card']) - {'generate', 'at', 'files', 'chain'} and road['card']['chain'] == 'copy'
     assert by_id['route-woods_boss_gauge']['start'] == 'card-road-stage10'   # m7-pcplay21: the woods boss's first leg starts from that card
     assert by_id['route-woods_boss_mines']['start'] == 'card-road-stage10'   # m7-pcplay22: the mine leg, the same card
     assert {n for n in represented if isinstance(n, str)} == {
@@ -811,7 +811,7 @@ def test_unforged_attack_win_card_copies_the_earned_route():
     assert seven['checks'][-1]['facts']['pending_chapter'] == 0
 
 
-def test_unforged_support_heal_and_yass_keep_the_unjoined_road_explicit():
+def test_unforged_support_heal_yass_and_road_keep_the_woods_recipe_explicit():
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
     heal = by_id['cityhall-unforged-heal']
@@ -822,4 +822,7 @@ def test_unforged_support_heal_and_yass_keep_the_unjoined_road_explicit():
     assert end['facts']['hp'] == 80 and end['facts']['gmode'] == 3
     assert end['facts']['chapter'] == end['facts']['pending_chapter'] == 1
     assert by_id['route-car_heal_yass']['start'] == 'card-attack-unforged-win'
-    assert by_id['route-road_stage10']['start'] == 'card-attack-boss'
+    assert by_id['route-road_stage10']['start'] == 'card-attack-unforged-win'
+    assert by_id['route-road_stage10']['checks'][-1]['pass'] == 59070
+    assert by_id['recipe-road-stage10']['start'] == 'card-attack-boss'
+    assert by_id['card-road-stage10']['press_file'] == by_id['recipe-road-stage10']['press_file']
