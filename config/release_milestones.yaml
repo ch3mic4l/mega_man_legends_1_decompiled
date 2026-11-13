@@ -7220,3 +7220,106 @@ milestones:
       flag44: 1
       flag53: 1
     evidence: Stage 25 / area 3 (stage 5 door 2) with HP 80; the card is saved here.
+- id: seg_clozer_chained_air_buster_win
+  cd_timing: cpu
+  milestone: seg_clozer_chained_air_buster_win
+  start: card-clozer-chained-gen-console-join
+  frames: 38204
+  evidence: 'docs/pc-playthrough-segroute56.md: ordinary buster win; maxHP96, no Shining Laser. Inherited 0x604 and raised-boss-entry
+    joins remain.'
+  press_file: config/pc_play_seg_clozer_air_win_chained.press
+  input_sha256: 8fccb228715321cdedd3108e7aa17f7333c18463300b29ba636eeee8ede3a811
+  checks:
+  - pass: 33692
+    facts:
+      stage: 23
+      area: 3
+      hp: 72
+      chapter: 7
+      flag607: 0
+      flag2a: 0
+    evidence: 'docs/pc-playthrough-segroute56.md: full input replay; completion flag before chapter transfer, arrival
+      flag after it'
+  - pass: 35564
+    facts:
+      stage: 23
+      area: 3
+      hp: 46
+      chapter: 7
+      flag607: 1
+      flag2a: 0
+    evidence: 'docs/pc-playthrough-segroute56.md: full input replay; completion flag before chapter transfer, arrival
+      flag after it'
+  - pass: 38204
+    facts:
+      stage: 27
+      area: 8
+      x: 112
+      y: -1
+      z: 216
+      yaw: 3072
+      hp: 46
+      gmode: 3
+      chapter: 8
+      pending_chapter: 8
+      flag607: 0
+      flag2a: 1
+      flag21: 1
+      flag44: 1
+      flag53: 1
+    evidence: 'docs/pc-playthrough-segroute56.md: full input replay; completion flag before chapter transfer, arrival
+      flag after it'
+- id: card-ch8-chained
+  cd_timing: cpu
+  milestone: card-ch8-chained
+  start: card-clozer-chained-gen-console-join
+  frames: 38214
+  evidence: 'docs/pc-playthrough-segroute56.md: ordinary chapter8 chain:copy for decomp; no card overrides; inherited
+    earlier gaps remain.'
+  press_file: config/pc_play_seg_clozer_air_win_chained.press
+  input_sha256: 8fccb228715321cdedd3108e7aa17f7333c18463300b29ba636eeee8ede3a811
+  checks:
+  - pass: 33692
+    facts:
+      stage: 23
+      area: 3
+      hp: 72
+      chapter: 7
+      flag607: 0
+      flag2a: 0
+    evidence: 'docs/pc-playthrough-segroute56.md: full input replay; completion flag before chapter transfer, arrival
+      flag after it'
+  - pass: 35564
+    facts:
+      stage: 23
+      area: 3
+      hp: 46
+      chapter: 7
+      flag607: 1
+      flag2a: 0
+    evidence: 'docs/pc-playthrough-segroute56.md: full input replay; completion flag before chapter transfer, arrival
+      flag after it'
+  - pass: 38204
+    facts:
+      stage: 27
+      area: 8
+      x: 112
+      y: -1
+      z: 216
+      yaw: 3072
+      hp: 46
+      gmode: 3
+      chapter: 8
+      pending_chapter: 8
+      flag607: 0
+      flag2a: 1
+      flag21: 1
+      flag44: 1
+      flag53: 1
+    evidence: 'docs/pc-playthrough-segroute56.md: full input replay; completion flag before chapter transfer, arrival
+      flag after it'
+  card:
+    generate: true
+    at: 38205
+    files: 1
+    chain: copy

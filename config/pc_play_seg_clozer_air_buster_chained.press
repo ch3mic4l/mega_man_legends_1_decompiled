@@ -1,7 +1,7 @@
 # P-S53 ordinary chained inputs; upstream 0x604 and boss entrance position gaps remain.
 # Driver: doorroute.Walker and manual-aim loop via jev_pcrun live input driver; ordinary buttons only, cpu timing.
 # Recorded against 7630d61780810f6836fd46845c682ac9948f1a7b (P-S53).
-# Start: seg_clozer_gen_console_join_card. End pass 33692: stage23 area3 (0,-1473,0), yaw2048 HP72 chapter7; final actor0x0f life2048.
+# Start: card-clozer-chained-gen-console-join (P-S53 id: seg_clozer_gen_console_join_card). End pass 33692: stage23 area3 (0,-1473,0), yaw2048 HP72 chapter7; final actor0x0f life2048.
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

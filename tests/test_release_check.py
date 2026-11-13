@@ -78,6 +78,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
     assert by_id['route-woods_boss_gauge']['start'] == 'card-road-stage10'   # P-S53: both phase-one routes use the earned shop card
     assert by_id['route-woods_boss_mines']['start'] == 'card-road-stage10'   # m7-pcplay22: the mine leg, the same card
     assert {n for n in represented if isinstance(n, str)} == {
+        'seg_clozer_chained_air_buster_win', 'card-ch8-chained',
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
@@ -1017,3 +1018,20 @@ def test_clozer_console_join_card_forges_only_the_position():
     assert ret['press_files'][0] == by_id['seg_clozer_console_keys']['press_file']
     assert ret['checks'][-1]['pass'] == ret['frames'] and ret['checks'][-1]['facts']['stage'] == 23
     assert all(c['facts'].get('flag49', 1) == 1 for c in ret['checks'])
+
+
+def test_chapter8_chained_card_checks_kill_before_arrival_without_overrides():
+    doc, _ = rc.load()
+    entries = {e['id']: e for e in doc['milestones']}
+    win, card = (entries[k] for k in ('seg_clozer_chained_air_buster_win', 'card-ch8-chained'))
+    assert win['start'] == card['start'] == 'card-clozer-chained-gen-console-join'
+    assert card['card'] == dict(generate=True, at=38205, files=1, chain='copy')
+    killed = next(c for c in win['checks'] if c['facts'].get('flag607') == 1)
+    arrived = win['checks'][-1]
+    assert killed['pass'] < arrived['pass'] < card['card']['at'] < card['frames']
+    assert killed['facts']['chapter'] == 7 and arrived['facts']['chapter'] == 8
+    assert arrived['facts']['pending_chapter'] == 8 and arrived['facts']['flag2a'] == 1
+    assert arrived['facts']['stage'] == 27 and arrived['facts']['area'] == 8 and arrived['facts']['hp'] > 0
+    # The winning route must keep the previously reviewed first two phases byte-for-byte at the pad.
+    prefix = entries['seg_clozer_air_buster_boundary']
+    assert rc.pressscript.pass_masks(prefix['_presses'], prefix['frames']) == rc.pressscript.pass_masks(win['_presses'], prefix['frames'])
