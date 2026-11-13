@@ -3696,9 +3696,11 @@ lines from 5280 to 5380 (step 2; peak -991, the ceiling).
 On those legs HP is 69 at the terminal (`seg_ch8_heal_terminal`; the card has 80), and 7 by stage 9 on the way to sub-city 1. The
 heal card after Continue (pass 7000): stage 25 / area 3, 60 zenny, canteen 0/0, flags 0x523/0x524 clear, life 80/80. The Energy
 Canteen (shop item 0x24, `func_800572C8`: count and capacity 3, flag 0x524) costs **65** (`D_8008FD3C[0x24]`; the life item 0x23 50,
-0x25 40). The card's 60 zenny don't pay for it, so a canteen needs zenny first. The walk to the Junk Shop counter is cheap: on the heal
-chain the stage-4 walk turns at 61439 into area 0 door 2 and reaches the counter (-52,-1,317) at 61877 (a doorroute walk, not
-committed). CIRCLE there (yaw 0 and yaw 920) opened no talk (msg 0), so the shop's talk point is still open.
+0x25 40). Message windows show Zenny times ten: the number writer at game_800485E4.c:8604 adds a 0 glyph, so the shop shows the
+card's 60 as 600z and the canteen as 650z. The card can't pay for it, so a canteen needs 5 more Zenny (50z on screen) first. The
+Junk Shop is close by: on the heal chain the stage-4 walk turns at 61439 into area 0 door 2 and reaches the counter at 61877. CIRCLE,
+facing yaw 0, opens the shop (msg 14, "What do you want to do?": Buy / Sell / Cancel, 600z) only near x -32 ((-32,-1,304), pass
+62060). At x -52 nothing opens. These are doorroute walks in build/, not committed.
 
 #### Other lanes' release gates (m7-segroute16-r1)
 
