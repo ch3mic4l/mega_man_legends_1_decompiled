@@ -3475,7 +3475,8 @@ file to the same end: 59 of 65 samples equal (27600..34000, step 100), with smal
 (z +32) that close again.
 
 **HP 0.** HP reaches 0 in the air battle's last phase with no game over (Redux too), and nothing on this path refills it. A talk
-facing 0 from (112,65) in stage 27 / area 8 has no question and leaves HP 0. Lane decomp's next leg (stage 25 area 3 toward
+facing 0 from (112,65) in stage 27 / area 8 has no question and leaves HP 0. Area 7's arrival message asks a question: with choice 0 or 1, HP stays 0. Area 7 door 2 (CIRCLE facing 2048 from
+(192,-300)) leads to area 6 (28740), the room matching st13's landed Flutter (area 11). Data was not found there in this run. Lane decomp's next leg (stage 25 area 3 toward
 stage 12) dies at the first hit (HP -1, back to the title). Next steps:
 - Find a refill on the chain (Data's Energy Charge `Player_life_charge`, a canteen, or a shop).
 - Or win the air battle's last phase with HP left (the aimed KITE leg there too).
