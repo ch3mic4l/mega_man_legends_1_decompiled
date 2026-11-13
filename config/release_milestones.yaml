@@ -4369,6 +4369,59 @@ milestones:
       chapter: 7
       pending_chapter: 7
     evidence: 'Area 11 door 0 -> area 12 -> door 0 -> st13 area 0 (96966); chapter 7/7. 0x21 needs Clozer itself (0x44 refractor behind keys 0x534..0x536, 0x4C), not routed.'
+- id: seg_clozer_console_chain
+  cd_timing: cpu
+  milestone: seg_clozer_console_chain
+  start: seg_lake_takeoff_join_card
+  frames: 102400
+  evidence: 'docs/pc-playthrough.md, m7-pcplay33: the Clozer sub-gate''s console by inputs from the seg_flutter_clozer end: area 0
+    -> 1 -> 2, the console (0x4C), chapter 7/7'
+  press_files:
+  - config/pc_play_seg_lake_connected.press
+  - config/pc_play_seg_lake_takeoff_join.press
+  - config/pc_play_seg_flutter_clozer.press
+  - config/pc_play_seg_clozer_console_chain.press
+  input_sha256: 2e1f772ac0e24cdcadae4561f67ca5319b43030107fa5e90acd7fa1d7d77cc4a
+  checks:
+  - pass: 98450
+    facts:
+      stage: 19
+      win: 38
+      area: 1
+      x: -256
+      y: -770
+      z: 2432
+      yaw: 0
+      hp: 34
+      chapter: 7
+    evidence: 'Area 0 door 0 (-256,-1792, angle 0) to area 1 (entered at 98444).'
+  - pass: 100340
+    facts:
+      stage: 19
+      win: 38
+      area: 2
+      x: 256
+      y: -2
+      z: -1408
+      yaw: 2048
+      hp: 34
+      chapter: 7
+    evidence: 'Area 1 door 1 (768,2304, angle 2048) to area 2 (entered at 100334).'
+  - pass: 102400
+    facts:
+      stage: 19
+      win: 38
+      area: 2
+      x: 256
+      y: -97
+      z: 191
+      yaw: 2048
+      hp: 34
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+    evidence: 'The console (CIRCLE at 100712, messages to 102272) sets 0x4C (passive PC read at 102400: 0x4C set, 0x21/0x44/0x53/0x534..0x536 clear).
+      0x21 still needs 0x44 (the refractor, keys 0x534..0x536), not routed.'
 - id: seg_lake_takeoff_card
   milestone: seg_lake_takeoff_card
   start: new_game

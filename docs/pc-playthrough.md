@@ -3214,6 +3214,55 @@ leg depends on the `maingate` loadout. Open item.
 **Redux.** No window for the new file: the Redux backend refuses lists over about 4,200 presses (one environment string), and this
 route has 6,605. The same-card prefix already differs on Redux at pass 10393 (m7-pcplay31), so Redux does not reach 87700.
 
+#### The Clozer sub-gate: the console by inputs, where the keys are (m7-pcplay33)
+
+**Console (0x4C) on the chain.** `config/pc_play_seg_clozer_console_chain.press` (414 pass-absolute presses after the three
+`seg_flutter_clozer` files; release entry `seg_clozer_console_chain`, card `seg_lake_takeoff_join_card`, CPU CD timing) continues
+from 97400 (st13 area 0, HP 34, chapter 7/7). Area 0 door 0 (-256,-1792, angle 0) to area 1 (98444, arrival on the raised walk
+at y -769); area 1 via (-256,1654) and (788,1159) to door 1 (768,2304, angle 2048) to area 2 (100334); the console at
+(256,-97,191) facing 2048: CIRCLE at 100712, its messages to 102272. A passive PC read at the end (102400) has 0x4C set and
+0x21/0x44/0x53/0x534..0x536 and the chest flags 0x458..0x45A clear; chapter 7/7. The door controllers explain the order: area 2's
+`func_801006DC` locks its own door (slot 2) while 0x21 is clear and unlocks it on 0x4C, then waits for 0x44 to start scene 0x38;
+area 1's `func_80100664` locks door 2 (slot 3, to area 3) until 0x4C. So the refractor (0x44) is brought back to this console.
+
+**Where the keys are** (st13 spawn lists, chests kind 0x20 selector 53, `w8` = chest flag 0x400 + byte 8, item byte 10; the item
+sets 0x500 | item):
+
+| Area | Chest point | Chest flag | Item | Reach |
+| --- | --- | --- | --- | --- |
+| 5 | (5888,-769,-256), raised east | 0x458 | 0x34 (key 0x534) | not reached (below) |
+| 5 | (-5376,-769,-256), raised west | 0x44B | 0x63 | not reached |
+| 8 | (-6400,-1,768), ground | 0x459 | 0x35 (key 0x535) | segroute13 left-key file (door1 card) |
+| 8 | (3840,-769,768), raised, after the area-7 boss | 0x45A | 0x36 (key 0x536) | segroute13 boss file (isolated card) |
+| 9 | (-1792,-769,768), raised | 0x44C | 0x7B | not reached |
+
+Door graph (st13 `Stg_ent`, transfers): 0↔1, 1↔2, 1↔3 (locked until 0x4C), 3↔4 (raised side of 4), 3↔5 (area 3 door 4 at
+(-5376,0,3840) to area 5's raised west arrival (-4864,-769,-1344)), 4↔5 (ground), 5↔6 (ground), 5↔9 (area 9's raised exit to area
+5's ground), 6↔7 (area 6 door 1 raised, y -576), 7↔8 (to area 8's raised side), 8↔9 (ground), area 9 door 2 out to stage 9. The
+three-key counter `func_80107DDC` (0x534..0x536 → temp flags 0x63E..0x640) does not itself set 0x44 (ST13_00.MSG entry 0xE4 does,
+pcplay32). The lock table `func_8001E4C4(D_80117490, D_80117498 + D_800C1B62[0] * 8)` clears door slots 1..7 at every entry.
+
+**Not routed (open).** Area 3's west local door 0 (-3840,2816, angle 1024; lock 0x7E4 clear in the 102400 read) on the way to
+door 4 did not open in two CIRCLE tries on the door1 survey card (facing 1012 at x -3682 and -3791, z 2795): the walker stops on
+the wall at x -3791 and area 3's foes take HP 96 → 0 there. So the raised area 5 (key 0x534) is unreached; the boss (area 7, for
+0x53 and 0x536) is reached only through area 6's raised door, also unrouted; 0x44, scene 0x38 and 0x21 follow from those.
+Segroute13's left-key file (door1 card) re-anchored onto this chain does not replay: by pass offset it drifts 4 passes at the area-1
+transfer and arrives in area 2 460 passes late; by CD reads (their read N = this chain's N + 182) area 1's scripted walk ends at z
+1220 here and 1654 there (chapter 7 and HP 34 here, chapter 8 and the `maingate` loadout there), so its area-2 presses miss the door.
+The walker's CIRCLE leg turns at most 30 steps (1,200 yaw units): with the tank controls a back-up keeps the yaw, so a door behind
+the player needs a SHOOT-style turn leg first (area 2 door 0 failed that way on the survey card).
+
+**Survey card (not committed, disclosed).** `p33-a0.mcd`: `game_run.py --press-file` (the three chain files) `--save-at pass:97400 0
+--save-card p33-a0.mcd --save-card-from <seg_lake_takeoff_join_card> --save-stage 19 --save-entry 0 --save-pos=-256,-34,-876,2048`;
+Continue with the chain's six presses. Continue refills HP to 80 (the chain has 34); otherwise the same console walk reaches the
+same states 92000 passes earlier (area 1 at 6444, area 2 at 8334, console CIRCLE at 8712).
+
+**Air battle and chapter 8.** Not reached: 0x21 is still missing, so pcplay32's forged-0x21 findings stand (lane3's win inputs
+fail on this loadout; decomp's chapter-8 leg first differs at the load, HP 96/80).
+
+**Redux.** No window: the backend refuses lists over about 4,200 presses and this route has 7,019; the same-card prefix already
+differs at 10393 (m7-pcplay31).
+
 #### Other lanes' release gates (m7-segroute16-r1)
 
 This lane imported the missing committed `pc_play_seg_maingate_front.press`,

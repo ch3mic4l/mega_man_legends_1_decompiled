@@ -81,7 +81,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
-        'seg_lake_takeoff_card', 'seg_lake_takeoff', 'seg_lake_takeoff_join_card', 'seg_lake_takeoff_join', 'seg_flutter_clozer', 'seg_air_battle_card', 'seg_air_battle_win',
+        'seg_lake_takeoff_card', 'seg_lake_takeoff', 'seg_lake_takeoff_join_card', 'seg_lake_takeoff_join', 'seg_flutter_clozer', 'seg_clozer_console_chain', 'seg_air_battle_card', 'seg_air_battle_win',
         'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
@@ -718,4 +718,17 @@ def test_flutter_clozer_continues_the_takeoff_join_unforged():
     assert route['_presses'][:len(join['_presses'])] == join['_presses']
     end = route['checks'][-1]
     assert end['pass'] == route['frames'] and end['facts']['stage'] == 19 and end['facts']['area'] == 0
+    assert end['facts']['chapter'] == 7 and end['facts']['pending_chapter'] == 7
+
+
+def test_clozer_console_continues_flutter_clozer_unforged():
+    # m7-pcplay33: seg_flutter_clozer's three files unchanged, then the Clozer sub-gate's console (0x4C) by inputs, no new forge
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    route, prev = by_id['seg_clozer_console_chain'], by_id['seg_flutter_clozer']
+    assert route['start'] == prev['start'] and 'card' not in route
+    assert route['press_files'][:3] == prev['press_files']
+    assert route['_presses'][:len(prev['_presses'])] == prev['_presses']
+    end = route['checks'][-1]
+    assert end['pass'] == route['frames'] and end['facts']['stage'] == 19 and end['facts']['area'] == 2
     assert end['facts']['chapter'] == 7 and end['facts']['pending_chapter'] == 7
