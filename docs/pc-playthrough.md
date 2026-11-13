@@ -3714,6 +3714,44 @@ It stays 85 to sub-city 1 (stage 29 at 29190; was 69). Decomp's release entries 
 (`seg_ch8_heal_terminal`, `seg_ch9_heal_uptown`, `seg_ch9_heal_uptown_win`, `seg_ch9_heal_subcity1`, `seg_ch9_heal_subcity1_card`)
 need their `hp` facts raised by 16 when this card reaches them (79 -> 95, 69 -> 85). Their routes need no change.
 
+#### PS1 and PC agree in areas 6-8; the false panel and the ledge grab (m7-pcplay41)
+
+**PS1 vs PC from the same cards.** On the boss join card (Redux `--watch`, PC gdb dumps of the same ranges) the six actor pools and
+their in-use words (`D_8009F108`/`D_800987E8`, `D_800C3580`/`D_80098B20`, `D_800BFB20`/`D_800989F0`, `D_8009CF88`/`D_800987CC`,
+`D_800A3B40`/`D_80098838`, `D_800BF118`/`D_800989CC`) are equal at 5400 (area 8's walk) and 5600 (area 7's ground). The same holds
+in area 6 on a diagnostic card forged at its entry 6, where the state lines are SAME through 5700 (106 lines). The only bytes that differ are
++0x17A..+0x17F of `D_8009F108` records and +0x174..+0x179 of `D_800C3580` records: `Actor_joint_pose_build` copies the caller's stack
+MATRIX, whose translation `RotMatrix` never sets. On PS1 it holds the caller's old saved registers (Redux write watch: pc 0x8003362C,
+ra 0x800335D4) and on PC other stack bytes. Nothing reads them as a translation, and the state lines agree. Area 6's live set is the
+three flyers (`D_800C3580`, kind 0x04, y -542), the key counter (kind 0x2C, flags 0x534..0x536), kind 0x2B and eight door halves (0x2F).
+The held Springs jump on area 7's ground is the same frame by frame, peaking at 492 (y -1, -51, -148, ... -491, -492 at 5722).
+No PC bug.
+
+**The game's way up: the false panel and the ledge grab.** pcplay40's list missed one move. `func_80040818` (`game_8003BE40.c`,
+from the jump states 7/8 via `D_80089FF8`) grabs a ledge when the player is falling (+0x46 > 0) with a wall within 0x40 ahead whose
+top is 0x68..0x98 above the feet. It sets state 13 (`func_8003EB08`), where UP (+0x124 0x10) climbs and DOWN (+0x126 0x40) lets go.
+Area 6's roof slab (-577..-543) has one breakable tile, 278 (x 512..1024, z -1536..-1024, IDX hit points 1, shift 0): the "false
+wall" of Roll's hint (MSG 0x10). With that tile's cell flags cleared (gdb, diagnostic only) and the player at (768,-1,-1490) facing 0,
+CROSS held 40 peaks at -493 (5421), grabs the hole's north edge at 5427 (state 13, feet -425), and UP held 20 from 5450 climbs. The
+player stands at (768,-577,-1573) by 5475 and walks on the upper level, which leads to door 1 and area 7's ledge.
+
+**The exact condition: a damaging hit on tile 278.** The panel breaks only through `Stage_idx_damage` with damage 1 or more
+(`func_80037694(rec, damage)` and `func_80037738`). The callers that pass damage are the special weapons of shl_03 (0x20), shl_04 (0x80),
+shl_06 (0x20), shl_08 (0x20) and shl_0a (0x40). The buster (`func_80043A8C`, `func_800434F0`: 0), the Splash Mine (shl_0b: 0), the
+beam this chain carries (slot 13, shl_0d: `Shl_probe_beam_path` has no cell damage), and st13's enemy shots (`func_80049C24` alone) cannot break it.
+The chain owns only slot 13, and the brief rules out a loadout change, so the condition is not met here. Diagnostic cards with slot
+4, 6 or 10 forged (story_card, not kept) did not break it either. Special weapons fire only from the ground (energy unchanged when
+TRIANGLE is pressed in the air), a ground shell peaks near -220, and lock-on fire for 600 passes under the panel left it whole.
+So reaching it needs a damaging special weapon whose shot gets to -543 above tile 278 (an aimed or arcing shot). The boss join cards
+(`seg_clozer_boss_join_card`, `seg_clozer_gen_boss_join_card`) stay DISCLOSED (position only), and no milestone is retired.
+
+**HP at the terminal: where decomp's legs lose 11.** From the 96-HP heal card, decomp's segroute55 legs lose 1 HP at 6290 (stage 25 /
+area 3, (-2115,-135,2636)): the jump at 6260 (RIGHT+CROSS) touches a kind-0x63 actor (`D_8009F108` records 4/5 at (-2441/-2407,-1,2593)).
+They lose 10 at 10580 (stage 26 / area 5, (-2748,-577,-11138), during the R1 turns from 10562): a kind-0x09 projectile of the
+`D_8009CF88` pool fired by the two kind-0x43 actors near (-490,-455,-10875/-11149). That leaves 85 at the terminal (10810). Both
+hits are in lane decomp's walks. Dodging them gives 96 at the terminal with no loadout change. The canteen (65 Zenny) still needs 55
+more than the card's 10.
+
 #### Other lanes' release gates (m7-segroute16-r1)
 
 This lane imported the missing committed `pc_play_seg_maingate_front.press`,
