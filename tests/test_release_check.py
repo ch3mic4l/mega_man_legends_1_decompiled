@@ -77,6 +77,29 @@ def test_real_yaml_and_all_lane6_routes_agree():
     assert road['card']['at'] < by_id['recipe-road-stage10']['frames'] and not set(road['card']) - {'generate', 'at', 'files', 'chain'} and road['card']['chain'] == 'copy'
     assert by_id['route-woods_boss_gauge']['start'] == 'card-road-stage10'   # m7-pcplay21: the woods boss's first leg starts from that card
     assert by_id['route-woods_boss_mines']['start'] == 'card-road-stage10'   # m7-pcplay22: the mine leg, the same card
+    # m7-segroute55: lane6's heal chain reaches the title by inputs, so seg_ch8_card's forge (chapter 8, the maingate loadout) and
+    # every leg that started from it are retired (the older Main Gate survey cards are not on that chain and stay)
+    gone = {'seg_ch8_card', 'seg_ch8_terminal', 'seg_ch9_uptown', 'seg_ch9_uptown_win', 'seg_ch9_subcity1', 'seg_ch9_subcity1_card',
+            'seg_street1_card', 'seg_street1_big', 'seg_street1_roofs', 'seg_street2_card', 'seg_street2', 'seg_street3_card',
+            'seg_street3', 'seg_key3room', 'seg_street3_out', 'seg_stage8_card', 'seg_stage8_ruins', 'seg_stage8_maingate',
+            'seg_stage8_arena', 'seg_stage8_ending'}
+    assert not gone & set(by_id)
+    # chapter 8 to sub-city 1 on lane6's chain (m7-segroute54): one press file from seg_ch8_heal_card, no forge, each leg a prefix
+    heal = [by_id[n] for n in ('seg_ch8_heal_terminal', 'seg_ch9_heal_uptown', 'seg_ch9_heal_uptown_win', 'seg_ch9_heal_subcity1')]
+    assert {e['start'] for e in heal} == {'seg_ch8_heal_card'} and len({e['press_file'] for e in heal}) == 1
+    assert [e.get('press_count') for e in heal] == [956, 1144, 1160, None] and not any(e.get('card') for e in heal)
+    # the street to the title on lane6's chain (m7-segroute55): sub-city 1's card is a copy-chained save of that same file
+    hcard = by_id['seg_ch9_heal_subcity1_card']
+    assert hcard['start'] == 'seg_ch8_heal_card' and hcard['card']['chain'] == 'copy' and not {'chapter', 'equipment', 'set_flags', 'clear_flags'} & set(hcard['card'])
+    assert hcard['press_file'] == by_id['seg_ch9_heal_subcity1']['press_file']
+    assert all(by_id[n]['start'] == 'seg_ch9_heal_subcity1_card' for n in ('seg_heal_street1_big', 'seg_heal_street1_roofs'))
+    # m7-segroute55: the heal chain's street cards and its stage 8 card, each a `chain: copy` of the one before
+    for n, prev in (('seg_heal_street2_card', 'seg_ch9_heal_subcity1_card'), ('seg_heal_street3_card', 'seg_heal_street2_card'),
+                    ('seg_heal_stage8_card', 'seg_heal_street3_card')):
+        assert by_id[n]['start'] == prev and by_id[n]['card']['chain'] == 'copy'
+    # m7-segroute55: from the heal chain's stage 8 card to the title by inputs, checked at the title
+    end = by_id['seg_heal_stage8_ending']
+    assert end['start'] == 'seg_heal_stage8_card' and 'card' not in end and end['checks'][-1]['facts']['stage'] == 1
     assert {n for n in represented if isinstance(n, str)} == {
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
@@ -85,8 +108,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
-        'seg_ch8_card', 'seg_ch8_terminal', 'seg_ch9_uptown', 'seg_ch9_uptown_win', 'seg_ch9_subcity1', 'seg_street1_card', 'seg_street1_big', 'seg_street1_roofs',
-        'seg_street2_card', 'seg_street2', 'seg_street3_card', 'seg_street3', 'seg_key3room', 'seg_street3_out', 'seg_stage8_card', 'seg_stage8_ruins', 'seg_stage8_maingate', 'seg_stage8_arena', 'seg_stage8_ending',
+        'seg_ch8_heal_terminal', 'seg_ch9_heal_uptown', 'seg_ch9_heal_uptown_win', 'seg_ch9_heal_subcity1', 'seg_ch9_heal_subcity1_card', 'seg_heal_street1_big', 'seg_heal_street1_roofs', 'seg_heal_street2_card', 'seg_heal_street3_card', 'seg_heal_stage8_card', 'seg_heal_stage8_ending',
         'seg_cardon_healthy_entry', 'seg_cardon_console_intro', 'seg_cardon_area1_entry', 'seg_cardon_area2_entry', 'seg_cardon_area2_health', 'seg_cardon_healthy_ramp', 'seg_cardon_switch1', 'seg_cardon_middle_gap', 'seg_cardon_north_stairs', 'seg_cardon_spring_set', 'seg_cardon_key1', 'seg_cardon_key2', 'seg_cardon_key3', 'seg_cardon_chained',
         'seg_cardon_springs_owned_card', 'seg_cardon_springs_active_card',
         'seg_lake_pickup1_card', 'seg_lake_pickup1',
