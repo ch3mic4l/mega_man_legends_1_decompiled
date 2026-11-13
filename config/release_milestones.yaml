@@ -5140,6 +5140,147 @@ milestones:
       flag535: 1
       flag49: 1
     evidence: 'At the generator (CIRCLE facing 3072, "Activate"): 0x49 set by 114200, the message closed.'
+- id: seg_clozer_gen_boss_join_card
+  cd_timing: cpu
+  milestone: seg_clozer_gen_boss_join_card
+  start: seg_lake_takeoff_join_card
+  frames: 114810
+  evidence: 'docs/pc-playthrough.md, m7-pcplay38: DISCLOSED JOIN CARD: seg_clozer_generator''s chain (0x49 by inputs) saved at
+    114800 with only the position forged, as seg_clozer_boss_join_card (area 8''s raised walk at door 0: area 6''s -577 bridge to
+    area 7''s ledge lift is not reached by inputs); flags, items and loadout are the chain''s own'
+  press_files:
+  - config/pc_play_seg_lake_connected.press
+  - config/pc_play_seg_lake_takeoff_join.press
+  - config/pc_play_seg_flutter_clozer.press
+  - config/pc_play_seg_clozer_console_chain.press
+  - config/pc_play_seg_clozer_area3_door.press
+  - config/pc_play_seg_clozer_key534.press
+  - config/pc_play_seg_clozer_two_keys.press
+  - config/pc_play_seg_clozer_generator.press
+  input_sha256: 5cab9d153e67861c633b171c57c97760a4807c2b1ac78fcad033ee991c89ee9b
+  card:
+    generate: true
+    at: 114800
+    files: 1
+    chain: copy
+    stage: 19
+    entry: 8
+    pos: -1280,-769,-1344,2048
+  checks:
+  - pass: 114700
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: -33
+      z: 817
+      hp: 21
+      chapter: 7
+      flag534: 1
+      flag535: 1
+      flag53: 0
+      flag49: 1
+    evidence: 'At the generator, 0x49 set (seg_clozer_generator''s end).'
+- id: seg_clozer_gen_console_join_card
+  cd_timing: cpu
+  milestone: seg_clozer_gen_console_join_card
+  start: seg_clozer_gen_boss_join_card
+  frames: 8310
+  evidence: 'docs/pc-playthrough.md, m7-pcplay38: DISCLOSED JOIN CARD: seg_clozer_boss''s presses from seg_clozer_gen_boss_join_card
+    (the boss 0x53 and the right chest 0x536 by inputs, as on the old card, now with 0x49), saved at 8300 with only the position
+    forged, as seg_clozer_console_join_card (area 2 in front of the console); flags, items and loadout are the chain''s own'
+  press_file: config/pc_play_seg_clozer_boss.press
+  input_sha256: 45223ec96811721d5f52d3cf76116f8e9e38bcdddcf3f4b3c78e59e6beb774c2
+  card:
+    generate: true
+    at: 8300
+    files: 1
+    chain: copy
+    stage: 19
+    entry: 2
+    pos: 256,-97,100,2048
+  checks:
+  - pass: 8270
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: 3741
+      y: -769
+      z: 736
+      hp: 40
+      chapter: 7
+      flag53: 1
+      flag536: 1
+      flag49: 1
+    evidence: 'The boss beaten (0x53) and the right chest (0x536) on the 0x49 chain, HP 40.'
+- id: seg_clozer_flutter_return
+  cd_timing: cpu
+  milestone: seg_clozer_flutter_return
+  start: seg_clozer_gen_console_join_card
+  frames: 14000
+  evidence: 'docs/pc-playthrough.md, m7-pcplay38: the console''s keys (0x44, 0x21), then back to the landed Flutter by inputs with
+    0x49 (area 1''s lift to the raised walk, area 0''s lift "Return to the surface?") and Roll''s flight to the air battle; replaces
+    seg_clozer_air_join_card up to the battle''s start'
+  press_files:
+  - config/pc_play_seg_clozer_console_keys.press
+  - config/pc_play_seg_clozer_flutter_return.press
+  input_sha256: f08440856669a975cf982bdcbb5c535353128c527debc979953ce9ab1e6ee7d1
+  checks:
+  - pass: 9000
+    facts:
+      stage: 19
+      win: 38
+      area: 2
+      x: 256
+      y: -97
+      z: 128
+      hp: 80
+      chapter: 7
+      flag21: 1
+      flag44: 1
+      flag53: 1
+      flag49: 1
+    evidence: 'The console''s keys by inputs (seg_clozer_console_keys), on the 0x49 chain.'
+  - pass: 11100
+    facts:
+      stage: 19
+      area: 1
+      x: -266
+      y: -770
+      z: 1295
+      yaw: 2056
+      hp: 80
+    evidence: 'Area 1''s lift raised to the walk (y -770) by a CIRCLE facing 2048, powered by 0x49.'
+  - pass: 12050
+    facts:
+      stage: 19
+      area: 12
+      x: 0
+      z: -448
+      chapter: 7
+    evidence: 'Area 0''s lift, "Yes": area 12, the Flutter''s corridor.'
+  - pass: 12350
+    facts:
+      stage: 19
+      area: 11
+      x: -424
+      z: -192
+      hp: 80
+    evidence: 'Area 12 door 2: the landed Flutter (area 11), where seg_clozer_air_join_card forged the player.'
+  - pass: 14000
+    facts:
+      stage: 23
+      win: 42
+      area: 3
+      hp: 80
+      gmode: 3
+      chapter: 7
+      flag21: 1
+      flag44: 1
+      flag53: 1
+      flag49: 1
+    evidence: 'Roll''s flight: stage 23 / area 3, the air battle, by inputs from the console.'
 - id: seg_ch8_heal_card
   cd_timing: cpu
   milestone: seg_ch8_heal_card
