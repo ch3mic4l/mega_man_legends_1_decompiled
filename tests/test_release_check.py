@@ -692,7 +692,7 @@ def test_route_skip_and_chained_card_generator(tmp_path, monkeypatch):
         rc.load(manifest(tmp_path, [first, second]), tmp_path)
 
 
-def test_lake_takeoff_join_uses_actual_cardon_chain_without_new_forge():
+def test_lake_chained_card_continues_cardon_chain_without_new_forge():
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
     card = by_id['card-lake-chained-chapter7']

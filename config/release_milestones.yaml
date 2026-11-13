@@ -5369,6 +5369,7 @@ milestones:
       pending_chapter: 6
       gmode: 3
       msg: 0
+      flag606: 0
     evidence: Full PC chain checkpoint; inventory and prerequisite flags read separately in P-S48
   - pass: 93454
     facts:
@@ -5397,6 +5398,8 @@ milestones:
       pending_chapter: 6
       gmode: 3
       msg: 0
+      flag606: 1
+      flag608: 1
     evidence: Full PC chain checkpoint; prerequisite/death flags verified separately in P-S48
   - pass: 114000
     facts:
@@ -5411,6 +5414,8 @@ milestones:
       pending_chapter: 6
       gmode: 3
       msg: 0
+      flag606: 1
+      flag608: 1
     evidence: Full PC chain checkpoint; prerequisite/death flags verified separately in P-S48
   - pass: 133998
     facts:
@@ -5437,7 +5442,7 @@ milestones:
   cd_timing: cpu
   frames: 17700
   evidence: docs/pc-playthrough.md P-S48; lane6 Clozer inputs on actual chapter7 card; bounded first-difference
-    survey, missed NPC and Roll dialogue, not Clozer completion
+    survey, missed NPC and Roll dialogue, not Clozer completion; replace when lane6 actual-card Clozer route lands
   press_file: config/pc_play_seg_flutter_clozer_chained.press
   input_sha256: 8ae7f2b7f6afb5094a2b6bbd16d85019e26d3b2b6cd21455cb0d4602e566e3ae
   checks:

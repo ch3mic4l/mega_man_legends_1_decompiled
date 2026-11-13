@@ -3095,7 +3095,8 @@ or timing investigation. Source reports are
 `/home/chris/MML1-swfix/.team/m7-cardframe3-r1-report.md`. Agreement of sampled
 state fields does not establish RAM, pixel or audio identity.
 
-To reproduce the PC connection, run `make release-check`; it regenerates
+Retired by P-S48; now replayed only inside `seg_flutter_clozer`. Historical reproduction:
+run `make release-check`; it formerly regenerated
 `seg_lake_connected_card` and checks the eight route checkpoints through 78000.
 The recording and independent replay compare every pass, not just those checkpoints.
 For a fresh same-card comparison, replace the example card path with that run's
@@ -3165,7 +3166,9 @@ part, whose checkpoint positions are unchanged.
 | 78000 | stage 11 / area 2, (-512,-257,-625), HP 34 |
 | 87700 | stage 27 / area 6, window 46, (-64,-1,192), yaw 2048, HP 34, **chapter 7/7**: lane3's takeoff endpoint |
 
-**The card lane3's 6 → 8 should start from:** `seg_lake_takeoff_join_card` with `seg_lake_takeoff_join`. That replaces the
+Retired by P-S48; now replayed only inside `seg_flutter_clozer`. Current handoff: `card-lake-chained-chapter7`.
+
+**Historical card lane3's 6 → 8 started from:** `seg_lake_takeoff_join_card` with `seg_lake_takeoff_join`. That replaces the
 forged chapter-6 `seg_lake_takeoff_card` (keys, 0x1F and stage 20 / entry 4 forged) with chapter 4 → 7 by inputs. 7 → 8, the
 air battle, is still joined separately (P-S19.2).
 
