@@ -3135,11 +3135,11 @@ recording could do without:
 The special weapon's file is one more CD read on each stage load. Without it, lane1's CD-anchored presses stall at pass 5078.
 That run therefore used a private copy of the file whose anchors were re-counted against the baseline's state-event log.
 **Forge cut:** only the life item. The new preset `lake_boat_jump_nolife` (`tools/pc/story_card.py`) is `lake_boat_jump` without it.
-**Forges left, and why:** the parts, the special weapon, the damage cut and the Springs are all needed by these inputs, and no
-route earns them by chapter 4 yet. Lane3's segroute39 placed the Spring Set in st0e's area-1 upper chest (flag 0x445), but no
-route has reached that floor. Roll's development (SUPPORT entry 0x33) consumes the Spring Set. The parts, the damage cut and
-the weapon need zenny or development: the earlier lane6 chain has 45 zenny at chapter 0 (P22). Chapter 4 itself is forged too,
-because Cardon 3 → 4 (lane3, P-S19.2/P-S39) is not earned.
+**Historical forge boundary (pcplay31).** At that recording, these inputs still needed forged parts, special weapon,
+damage cut and Springs; Cardon 3 → 4 and the Spring Set floor had not been reached. **Superseded in part by P-S46/P-S48:**
+P-S46 earns Cardon's finish/yellow refractor and the Spring Set; P-S48 develops/enables Springs and wins both boats on the
+inherited uptown parts with the earned Splash Mine, without the recipe's 0x512 or Shining Laser. The inherited uptown loadout
+and earlier story forges remain disclosed below. This does not establish that pcplay31's unchanged inputs work without its recipe.
 
 **Onward: 6 → 7 on the same run.** Lane1's file ends on the boat deck at stage 11 / area 2, (-512,-257,-625). That is the place
 where lane1's older `pc_play_seg_lake_return.press` ends, and lane3's `pc_play_seg_lake_takeoff.press` (segroute19) extends that
@@ -4997,3 +4997,127 @@ Reproduce with the freshly generated `card-forest-entrance` card:
 
 No card, RAM snapshot, state, game data or generated assembly is committed.
 Farm testing belongs to the orchestrator on the lane tip.
+
+
+### P-S48 — Cardon chapter 4 through Lake takeoff to chapter 7 on the chained card (m7-segroute48-r1)
+
+This continuation starts from `card-cardon-chapter4`, the P-S46 Forest-to-Cardon chain copy, with no save override or RAM edit.
+It inherits the attack-boss flag/loadout and woods-604 forges disclosed in P-S46; this task adds none. Continue restores HP96
+and enters stage14/area0 `(656,-481,2848)`, yaw3052, chapter4/4. The Lake recipe starts at stage13/area0, so the unchanged
+connected inputs already differ on Continue and remain in Cardon through12000. A fresh continuation is required.
+
+The continuation visits Roll in Forest12/0, earns 0x53D, develops the input-earned Spring Set (0x56C/0x5EC, chest0x445), then
+enables Jump Springs (0x521; Player_work+0x16B bit0). It crosses Forest/town/Uptown to Lake. Its parts are 0x502/505/514,
+slots3/6/21, buster levels7/2/2/1, with the inherited third slot0x526, life0x523/max96 and damage cut0x53A..53C/selector3.
+Those remain upstream forges. The recipe's 0x512 and Shining Laser0x4CD/slot13/levels3/3/3/0/full energy are absent and
+unearned. Splash Mine0x4CB/slot11 was earned upstream. Cardon supplies chapter4, 0x1E and yellow refractor0x528 by inputs;
+this continuation supplies 0x53D and Springs. Saved raw zenny is75 at image+0x184; no zenny is added. The car starts parked12/0;
+a passive read during this continuation shows it parked8/0. No car bytes are overridden.
+
+The recording reaches Lake at33400 and adapts workshop/boat inputs to this state. First boarding is56874. First victory and
+return to shore are69810 (player88, boat1260/2048); second victory is80138 (player88, boat112/2048), chapter6/6 on stage11/area2,
+`(-512,-257,-768)`, yaw2048. The entrance lift reaches stage20/area0 at83642. Boat victories are input-earned. The failed
+no-Springs branch and the failed reuse of the laser firing pattern with Splash Mine are separate surveys, not spliced into this run.
+
+One same-card Redux comparison covers the unchanged prefix7900..11000: all3101 state lines are SAME through11000.
+There is no state first difference in that window. PC/Redux PNG hashes differ; no pixel, full-route, audio or RAM identity is
+claimed. The full-input environment exceeded its limit before Redux launch, so the identical634-press prefix was used for
+the single comparison. No second comparison of this file was run. The later Lake continuation begins after this compared prefix.
+
+
+The corrected second-chest contact is `(-5248,-769,-6388)`, yaw1024. At93454 the
+chain has keys0x531/0x532 and counts0x606/0x607, but not the third key/count,
+gate, boss activation/death or red refractor. Reusing the successful recipe's
+next inputs with global passes shifted+42660 earns the third count0x608 at97570,
+stage20/area2 `(7427,-769,-6406)`, yaw3088, HP48. Physical state (stage/area,
+position, yaw, message/ask/selection/text/stun) matches886 sampled lines from
+actual93454..98764 against recipe50794..56104. The first physical difference is
+98770/recipe56110: y/z are actual-233/-23937 versus recipe-148/-24145 during a
+door transfer. Life already differs; this is not a strict all-state SAME claim.
+
+At107650 a passive own-PC read verifies all three keys0x531..533, counts0x606..608,
+gate0x27, boss-active0x41 and red0x529 set; boss-death0x50 remains clear.
+The red refractor is therefore already earned before the fight, not awarded by
+the later death. The copied recipe fight dies at109576 with enemy788 HP left.
+An adapted buster/strafe/jump fight instead kills the boss at108918, with player40
+and enemy0, then enemy-1 at108966. At114000 the player is stage20/area4
+`(1860,-470,-6503)`, yaw1344, HP40, chapter6/6, message0; a separate passive read
+confirms0x27/41/50/529/531/532/533/606/607/608 all set. These reads and logs stay
+under ignored `build/pc/segroute48/`.
+
+The return inputs were adapted to carried health and positions. Copying the
+recipe return dies at117150 in stage20/area0 near `(-33,-45,-24097)`, HP0.
+The adapted corridor traversal avoids that ambush. The first ambush is passed with40 HP, then the next corridor costs11. Both flaps
+are opened at their collision-wall contacts, and the recipe lift suffix shifted
++46298 is replayed from118302, `(247,-1,-29135)`, yaw8. The player reaches the deck
+at118992 with29 HP; the copied takeoff CD anchors shifted+25 then reach stage27/area6
+at132960, chapter7/7. At133998: `(-64,-1,192)`, yaw2048, HP29, mode3/message0.
+This is the existing takeoff endpoint's pose and chapter with different carried
+health (recipe34) and input-earned provenance. It is not all-state identity.
+
+The new release milestone `seg_lake_chained` starts from `card-cardon-chapter4`;
+its file is `config/pc_play_seg_lake_chained.press`. It introduces no forge.
+It produces `card-lake-chained-chapter7`: saves133999 and finishes134000,
+`chain: copy`, no stage/entry/position/chapter/flag/equipment/car override. Own-game
+save succeeds with result0. The local card SHA-256 is
+`6511a97af983df0a2eca18dfa7069395ee17ccf899d633ad1a7d6b0d6e0a63bf`.
+Continue restores29 to96; this is game behavior, not a health edit.
+
+The complete lane6 `seg_flutter_clozer` inputs are then replayed on that card,
+rebased87700→8000 after Continue, in `config/pc_play_seg_flutter_clozer_chained.press`.
+The carried state already differs at the first sample7900: HP96 vs recipe34,
+flags0/4=1 vs0 and rand-call count58 vs272008; initial position/yaw agree.
+Physical state agrees443 samples through10552 (recipe90252); first difference10558
+(recipe90258) is actual x/z847/138 vs931/211. At10756/recipe90456, the expected NPC
+talk is absent: actual `(847,-1,164)`, msg0 vs recipe`(1062,-1,246)`, msg1. This is
+an observed missed contact, not an identified RNG or game bug. The copied route
+later talks to Roll without0x1F0 and ends17700 at stage27/area6 `(-40,-1,253)`,
+yaw2048, HP96, msg1, txt1390313, chapter7/7. Passive PC reads confirm0x1F0 and0x604
+clear. It has not reached Clozer. The new release milestone
+`seg_flutter_clozer_chained` records that bounded first-difference endpoint.
+
+Retired registrations: `seg_lake_connected_card`, its sole consumer
+`seg_lake_connected`, and `seg_lake_takeoff_join`, whose chapter7 endpoint is now
+replaced by this chain. Their input files remain as historical controls and inputs
+to `seg_flutter_clozer`. Its unreplaced complete Clozer endpoint still needs
+`seg_lake_takeoff_join_card`, so that disclosed recipe producer and its consumer
+remain registered. Other isolated Lake recipes retain their existing consumers.
+There are210 entries. Lane6's next actual-card Clozer recording should start from
+`card-lake-chained-chapter7`, not forge another chapter7 seed.
+
+Against the connected recipe the first difference is already Continue at8000,
+stage14/area0 instead of13/0. At the second-victory join the actual80138 and
+recipe40000 positions agree, but actual HP88/mode11 differs from HP96/mode13.
+An unchanged ruins suffix shifted CD+25/pass+40502 preserves the initial physical
+route through82658; at82664 (recipe42162), actual stun1/knockback is
+`(358,-1,-27141)`, yaw2176, against recipe`(256,-1,-27121)`, yaw2048, stun0.
+Takeoff's carried yellow0x528, earned Roll0x53D, red0x529 and observed park8/0
+are now present. The chapter7 join is reached and saved. The open item is lane6's Clozer adaptation:
+walking-NPC contact/0x1F0, then Roll's0x604 question and the Flutter flight.
+The second new file has its own single same-card Redux comparison: all962 presses,
+end17700, completed626s. Strict first difference8044 (same through8038) is only
+rand_calls, PC62 vs Redux61; first difference outside that count is14446,
+x PC-232 vs Redux-264. In total546/1634 compared state lines differ. Redux ends
+stage27/area6 `(-72,-1,143)`, yaw2048, HP96, chapter7/7, msg1, txt1390313,
+errors0/midpass0; PC ends`(-40,-1,253)`. Both remain in Roll dialogue. Redux end
+picture SHA1 is`0b9f59ca6af6870c7a215fc17183bd917e0a032c`; no pixel identity is
+claimed. No retry. Evidence: `build/pc/segroute48/clozer-{chained,redux}/probe.log`.
+No game/runtime change or PC bug fix is claimed. Private movement failures and
+deaths are bounded routing failures, not evidence of emulator disagreement.
+
+The bounded recording's normalized SHA-256 (`pressscript.format_script`, min_hold=1) is
+`699fd4c8a652da5a356fc2cebd5f14ea9009c35822ff3c2ff913d6f0231822cd`.
+The release checker generates its own `card-cardon-chapter4` dependency and replays the complete file;
+a local reproduction with the already generated source card is:
+
+```sh
+.venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_lake_chained.press --backend pc --cd-timing cpu --card1 build/pc/cards/release-run-uolfwld3-card-cardon-chapter4.mcd --from-pass 7900 --step 6 --end-pass 133998 --out build/pc/segroute48/replay-chain --timeout 1000
+```
+
+The bounded Clozer comparison file's normalized SHA-256 (min_hold=1) is
+`8ae7f2b7f6afb5094a2b6bbd16d85019e26d3b2b6cd21455cb0d4602e566e3ae`.
+Reproduce its PC endpoint using the generated chapter7 card:
+
+```sh
+.venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_flutter_clozer_chained.press --backend pc --cd-timing cpu --card1 build/pc/cards/segroute48-lake-chained-chapter7.mcd --from-pass 7900 --step 6 --end-pass 17700 --out build/pc/segroute48/replay-clozer --timeout 900
+```
