@@ -1,6 +1,7 @@
 # m7-pcplay19 (docs/pc-playthrough.md, row 36, P22): the road (stage 17) at chapter 1 to stage 10 (st0a), its west side and the
 # scene that starts its boss, a press script for pc_game --press-file with --card1 NAME --card1-scratch. FORGED card 1:
-# release-check's card-attack-boss (as config/pc_play_car_heal_yass.press, whose 4,161 presses are this file's first part, to 58800).
+# release-check's card-attack-boss. Its first 4,161 presses are the historical P22 car/Yass recipe to58800;
+# pc_play_car_heal_yass.press was replaced by the earned P-S52 route, so it is no longer this file's prefix.
 # Then tools/pc/doorroute.py walk --card1 legs, chained (route JSON: walker legs, not kept):
 #  1. from 58800, --no-fight: `plan` of the road's area-0 door 1 (-3616, 1792) alone: the straight walk from (573, 9750) to the
 #     approach (-3520, 1792), CIRCLE facing 1024: stage 10 at 60060 (2944, -1, 6400), hp 59 (no hit on the road; its four

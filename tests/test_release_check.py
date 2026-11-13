@@ -69,7 +69,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
             if e.get('card', {}).get('equipment') and e['id'].startswith(('card-', 'route-'))] == ['card-attack-boss']
     # P-S52: City Hall now starts from the earned attack-win copy.
     assert by_id['route-cityhall_raid']['start'] == 'card-attack-unforged-win'
-    assert by_id['route-car_heal_yass']['start'] == 'card-attack-boss'   # m7-pcplay18: the same card, the raid's presses first
+    assert by_id['route-car_heal_yass']['start'] == 'card-attack-unforged-win'   # P-S52: earned full raid, heal and grounded Yass transfer
     assert by_id['route-road_stage10']['start'] == 'card-attack-boss'   # m7-pcplay19: the same card, the car/Yass presses first
     # m7-pcplay21: the woods boss legs' card, the road route Continued from that card and saved into a copy of it before the route's end
     road = by_id['card-road-stage10']
@@ -811,7 +811,7 @@ def test_unforged_attack_win_card_copies_the_earned_route():
     assert seven['checks'][-1]['facts']['pending_chapter'] == 0
 
 
-def test_unforged_support_heal_keeps_the_unjoined_yass_gap_explicit():
+def test_unforged_support_heal_and_yass_keep_the_unjoined_road_explicit():
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
     heal = by_id['cityhall-unforged-heal']
@@ -821,5 +821,5 @@ def test_unforged_support_heal_keeps_the_unjoined_yass_gap_explicit():
     assert end['pass'] == heal['frames'] == 53682
     assert end['facts']['hp'] == 80 and end['facts']['gmode'] == 3
     assert end['facts']['chapter'] == end['facts']['pending_chapter'] == 1
-    assert by_id['route-car_heal_yass']['start'] == 'card-attack-boss'
+    assert by_id['route-car_heal_yass']['start'] == 'card-attack-unforged-win'
     assert by_id['route-road_stage10']['start'] == 'card-attack-boss'

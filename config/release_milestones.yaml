@@ -1245,78 +1245,43 @@ milestones:
     pass: 38006
 - id: route-car_heal_yass
   milestone: 35
-  start: card-attack-boss
-  frames: 58800
+  start: card-attack-unforged-win
+  frames: 56328
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 35 and P22; the support car''s Energy Charge after City Hall''s raid, then Yass at chapter 1 to the road (config/pc_play_car_heal_yass.press header, m7-pcplay18)'
+  evidence: docs/pc-playthrough-segroute52.md; earned support heal, buffered Yass
+    floor path and grounded CIRCLE transfer
   press_file: config/pc_play_car_heal_yass.press
+  press_count: 5152
+  input_sha256: 88b1e98757e72a902706f067e76a1b58d802d2942b1c0a34eb94b6757cb4fb04
   checks:
-  - facts:
+  - pass: 53682
+    facts:
       stage: 6
-      win: 25
       area: 0
-      hp: 96
-      x:
-      - 528
-      - 560
-      y:
-      - -785
-      - -753
-      z:
-      - 1392
-      - 1424
-    evidence: 'inside the support car after Data''s Energy Charge (hp 11 -> 96); m7-pcplay18 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 47500
-  - facts:
-      stage: 6
-      win: 25
-      area: 0
-      hp: 96
+      hp: 80
+      x: 544
+      y: -769
+      z: 1408
+      chapter: 1
+      pending_chapter: 1
       msg: 0
-      x:
-      - 528
-      - 560
-      y:
-      - -785
-      - -753
-      z:
-      - 1392
-      - 1424
-    evidence: 'out of the car (Leave), City Hall area 0, hp 96; m7-pcplay18 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 54000
-  - facts:
-      stage: 16
-      win: 35
-      area: 0
-      hp: 76
-      x:
-      - 1026
-      - 1058
-      y:
-      - -529
-      - -497
-      z:
-      - -600
-      - -568
-    evidence: 'Yass (stage 16) at chapter 1, on lane3''s west path; m7-pcplay18 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 57600
-  - facts:
+    evidence: earned support-car heal and Leave
+  - pass: 56328
+    facts:
       stage: 17
       win: 36
       area: 0
-      hp: 59
+      hp: 70
+      x: 768
+      y: -513
+      z: 11136
+      yaw: 0
+      chapter: 1
+      pending_chapter: 1
       msg: 0
-      x:
-      - 557
-      - 589
-      y:
-      - -529
-      - -497
-      z:
-      - 9734
-      - 9766
-    evidence: 'the road (stage 17) after Yass door 1 (58434), hp 59; m7-pcplay18 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 58800
+      gmode: 3
+    evidence: grounded CIRCLE after reaching door with HP80; Yass east-door transfer
+      completed
 - id: route-road_stage10
   milestone: 36
   start: card-attack-boss
