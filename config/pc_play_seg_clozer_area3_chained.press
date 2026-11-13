@@ -1,4 +1,5 @@
 # P-S51: actual chained area2 console -> area1 -> area3, adaptive KITE, west door -> area5.
+# Made by scratch doorroute.Walker adaptive KITE/door driver, recorded after 1d3fdd28d; Redux scope: P-S51.
 # Continues flutter_clozer_chained + clozer_console_chained at20200.
 # Three kind0x37 foes killed by24324; HP96 ->92. West local door, then area3 door4.
 # End24760 stage19 area5 (-4864,-769,-1312), yaw2048, HP92, chapter7/7.

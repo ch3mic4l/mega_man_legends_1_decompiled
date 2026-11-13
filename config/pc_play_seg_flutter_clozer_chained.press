@@ -1,4 +1,5 @@
 # m7-segroute51: actual card-lake-chained-chapter7; CPU CD timing.
+# Made by scratch NPC-follow and doorroute.Walker dialogue/flight drivers, recorded after 0bbc96def; Redux scope: P-S51.
 # Walking NPC: both questions choice 1 (0x1F0 at 10944). Roll: menu 2, confirmation 0 (0x604 at 12354).
 # End 15200: Clozer st13 area 0, chapter 7/7, HP96; no new forge.
 cd:9+400 START,6

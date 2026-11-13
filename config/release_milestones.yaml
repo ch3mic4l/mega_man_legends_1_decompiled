@@ -1137,144 +1137,182 @@ milestones:
       - 6416
     evidence: 'the route''s end: the boss down at 12164, flags 0x660 and 0x59 (gdb), scene 7 walked the player here by 12446, the controller''s state 5 cleared the lock flags at 13740 (gdb); m7-pcplay15 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
     pass: 14000
+- id: card-attack-unforged-win
+  milestone: 33
+  start: card-attack
+  frames: 38202
+  cd_timing: cpu
+  evidence: docs/pc-playthrough-segroute52.md, ordinary copied attack win; original
+    unforged route through its endpoint, no flag, loadout, position or chapter override
+  press_file: config/pc_play_attack_unforged.press
+  checks:
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 80
+      x:
+      - 1070
+      - 1102
+      y:
+      - -17
+      - 15
+      z:
+      - 4905
+      - 4937
+    evidence: robot 0's wreck cubes taken (hp 49 -> 80 by 22502), on the way to robot
+      1's ambush; m7-pcplay29 replay on the lane6 tree (--cd-timing cpu, state line
+      at loop top)
+    pass: 22600
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 61
+      x:
+      - 1008
+      - 1040
+      y:
+      - -17
+      - 15
+      z:
+      - 7120
+      - 7152
+    evidence: the boss's start after the item and scene 6 (robot 1 down at 29912,
+      its cube at 30152), hp 61; m7-pcplay29 replay on the lane6 tree (--cd-timing
+      cpu, state line at loop top)
+    pass: 31800
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 11
+      x:
+      - -528
+      - -496
+      y:
+      - -17
+      - 15
+      z:
+      - 6384
+      - 6416
+    evidence: the boss down at 35912 by Splash Mine blasts (0x660 and 0x59 set, scene
+      7; the attack controller 0xFF by 38150, gdb); m7-pcplay29 replay on the lane6
+      tree (--cd-timing cpu, state line at loop top)
+    pass: 38200
+  card:
+    generate: true
+    at: 38201
+    files: 1
+    chain: copy
 - id: route-cityhall_raid
   milestone: 34
-  start: card-attack-boss
-  frames: 38500
+  start: card-attack-unforged-win
+  frames: 38006
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 34 and P22; City Hall''s raid and chapter step 0 -> 1 (config/pc_play_cityhall_raid.press header, m7-pcplay16): the raid''s seven slots and its HUD boss down, scenes 0x11, 0x12 and 0x13, flag 0x2C and the pending chapter 1'
+  evidence: docs/pc-playthrough-segroute52.md; earned attack win Continue, seven records and HUD boss down, Mayor scene complete;
+    no equipment or flag forge
   press_file: config/pc_play_cityhall_raid.press
+  press_count: 4227
+  input_sha256: af155e4f0f56dd8fbcdf8b8dc67f1d02b8d2e9617bf23b33aa90d1557a5c3526
   checks:
   - facts:
       stage: 6
       win: 25
       area: 2
-      hp: 31
-      x:
-      - 5973
-      - 6005
-      y:
-      - -785
-      - -753
-      z:
-      - 4170
-      - 4202
-    evidence: 'the raid''s seven pool records down (the last at 27292), hp 31 throughout; m7-pcplay16 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 27300
-  - facts:
-      stage: 6
-      win: 25
-      area: 2
-      hp: 11
-      x:
-      - 4001
-      - 4033
-      y:
-      - -17
-      - 15
-      z:
-      - -5836
-      - -5804
-    evidence: 'the HUD boss down (flags 0x640 and 0x51 at 30290, gdb); m7-pcplay16 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 30300
+      hp: 60
+      x: 1495
+      y: -769
+      z: 6204
+      msg: 0
+      chapter: 0
+      pending_chapter: 0
+    evidence: P-S52 input-only PC replay, recorded against 714746ce7
+    pass: 27166
   - facts:
       stage: 6
       win: 25
       area: 4
-      hp: 11
+      hp: 44
+      x: -78
+      y: -1
+      z: -81
+      yaw: 4032
       msg: 0
-      x:
-      - -94
-      - -62
-      y:
-      - -17
-      - 15
-      z:
-      - -97
-      - -65
-    evidence: 'the route''s end in the Mayor''s office after scene 0x13''s finish at 37833 (0x2C set, 0x7E0 cleared, pending chapter 1; gdb); m7-pcplay16 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 38500
+      chapter: 0
+      pending_chapter: 1
+    evidence: P-S52 input-only PC replay, recorded against 714746ce7
+    pass: 38006
 - id: route-car_heal_yass
   milestone: 35
-  start: card-attack-boss
-  frames: 58800
+  start: card-attack-unforged-win
+  frames: 56328
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 35 and P22; the support car''s Energy Charge after City Hall''s raid, then Yass at chapter 1 to the road (config/pc_play_car_heal_yass.press header, m7-pcplay18)'
+  evidence: docs/pc-playthrough-segroute52.md; earned support heal, buffered Yass
+    floor path and grounded CIRCLE transfer
   press_file: config/pc_play_car_heal_yass.press
+  press_count: 5152
+  input_sha256: 88b1e98757e72a902706f067e76a1b58d802d2942b1c0a34eb94b6757cb4fb04
   checks:
-  - facts:
+  - pass: 53682
+    facts:
       stage: 6
-      win: 25
       area: 0
-      hp: 96
-      x:
-      - 528
-      - 560
-      y:
-      - -785
-      - -753
-      z:
-      - 1392
-      - 1424
-    evidence: 'inside the support car after Data''s Energy Charge (hp 11 -> 96); m7-pcplay18 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 47500
-  - facts:
-      stage: 6
-      win: 25
-      area: 0
-      hp: 96
+      hp: 80
+      x: 544
+      y: -769
+      z: 1408
+      chapter: 1
+      pending_chapter: 1
       msg: 0
-      x:
-      - 528
-      - 560
-      y:
-      - -785
-      - -753
-      z:
-      - 1392
-      - 1424
-    evidence: 'out of the car (Leave), City Hall area 0, hp 96; m7-pcplay18 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 54000
-  - facts:
-      stage: 16
-      win: 35
-      area: 0
-      hp: 76
-      x:
-      - 1026
-      - 1058
-      y:
-      - -529
-      - -497
-      z:
-      - -600
-      - -568
-    evidence: 'Yass (stage 16) at chapter 1, on lane3''s west path; m7-pcplay18 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 57600
-  - facts:
+    evidence: earned support-car heal and Leave
+  - pass: 56328
+    facts:
       stage: 17
       win: 36
       area: 0
-      hp: 59
+      hp: 70
+      x: 768
+      y: -513
+      z: 11136
+      yaw: 0
+      chapter: 1
+      pending_chapter: 1
       msg: 0
-      x:
-      - 557
-      - 589
-      y:
-      - -529
-      - -497
-      z:
-      - 9734
-      - 9766
-    evidence: 'the road (stage 17) after Yass door 1 (58434), hp 59; m7-pcplay18 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 58800
+      gmode: 3
+    evidence: grounded CIRCLE after reaching door with HP80; Yass east-door transfer
+      completed
 - id: route-road_stage10
+  milestone: 36
+  start: card-attack-unforged-win
+  frames: 59070
+  cd_timing: cpu
+  evidence: 'P-S52: earned attack win, full raid/heal/Yass prefix, road west door and stage10 scene; docs/pc-playthrough-segroute52.md.'
+  press_file: config/pc_play_road_stage10.press
+  checks:
+  - pass: 59070
+    facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 50
+      x: -3328
+      y: -1
+      z: 6656
+      yaw: 12
+      msg: 0
+      gmode: 3
+      chapter: 1
+      pending_chapter: 1
+      flag7e1: 1
+    evidence: Earned road route reaches the scene endpoint without fighting the Woods boss.
+- id: recipe-road-stage10
   milestone: 36
   start: card-attack-boss
   frames: 62300
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; the road at chapter 1 to stage 10, its west side and the scene that starts its boss (config/pc_play_road_stage10.press header, m7-pcplay19)'
-  press_file: config/pc_play_road_stage10.press
+  evidence: Historical P22 recipe retained only to reproduce card-road-stage10 and its Woods loadout; not the earned road route.
+  press_file: config/pc_play_road_stage10_recipe.press
   checks:
   - facts:
       stage: 10
@@ -1291,7 +1329,8 @@ milestones:
       z:
       - 9269
       - 9301
-    evidence: 'stage 10 (st0a) west of x -0x900 (func_80114268 state 1), on the north path, hp 49; m7-pcplay19 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    evidence: stage 10 (st0a) west of x -0x900 (func_80114268 state 1), on the north path, hp 49; m7-pcplay19 replay on the lane6 tree (--cd-timing
+      cpu, state line at loop top)
     pass: 60492
   - facts:
       stage: 10
@@ -1308,7 +1347,8 @@ milestones:
       z:
       - 6640
       - 6672
-    evidence: 'the scene after the west crossing: a message, the player moved to (-3328, -1, 6656); m7-pcplay19 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    evidence: 'the scene after the west crossing: a message, the player moved to (-3328, -1, 6656); m7-pcplay19 replay on the lane6 tree (--cd-timing
+      cpu, state line at loop top)'
     pass: 61952
   - facts:
       stage: 10
@@ -1325,15 +1365,16 @@ milestones:
       z:
       - 6640
       - 6672
-    evidence: 'the message closed, the boss (HUD life 1536) at (-5376, 6656); m7-pcplay19 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    evidence: the message closed, the boss (HUD life 1536) at (-5376, 6656); m7-pcplay19 replay on the lane6 tree (--cd-timing cpu, state line
+      at loop top)
     pass: 62300
 - id: card-road-stage10
   milestone: 36
   start: card-attack-boss
   frames: 60470
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; m7-pcplay21: route-road_stage10''s route Continued from card-attack-boss''s card and saved at pass 60470 (stage 10 just east of the x -0x900 line) into a copy of that card (pc_game --save-card-from): the start card of the woods boss legs'
-  press_file: config/pc_play_road_stage10.press
+  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; m7-pcplay21: recipe-road-stage10''s historical route Continued from card-attack-boss''s card and saved at pass 60470 (stage 10 just east of the x -0x900 line) into a copy of that card (pc_game --save-card-from): the start card of the woods boss legs'
+  press_file: config/pc_play_road_stage10_recipe.press
   press_count: 4425
   card:
     generate: true
@@ -3971,219 +4012,6 @@ milestones:
       win: 19
       hp: 80
     evidence: New Game before survey edits
-- id: seg_lake_takeoff_join_card
-  cd_timing: 'off'
-  milestone: seg_lake_takeoff_join_card
-  start: new_game
-  frames: 8100
-  evidence: 'docs/pc-playthrough.md, m7-pcplay31: lane1''s chapter-4 Lake recipe without the life item, plus lane3''s
-    disclosed takeoff prerequisites 0x528/0x53d and the parked car; no key, victory or chapter-6 flag forged'
-  presses:
-  - cd:9+400 START
-  - cd:9+700 CROSS
-  card:
-    generate: true
-    at: 8000
-    files: 1
-    stage: 13
-    entry: 0
-    pos: -1280,-129,1280,0
-    chapter: 4
-    car: 8,0
-    set_flags:
-    - 30
-    - 1320
-    - 1341
-    equipment: lake_boat_jump_nolife
-  checks:
-  - pass: 7999
-    facts:
-      stage: 0
-      win: 19
-      hp: 80
-    evidence: Fresh New Game before the forged recipe.
-- id: seg_clozer_key535
-  cd_timing: cpu
-  milestone: seg_clozer_key535
-  start: seg_lake_takeoff_join_card
-  frames: 111420
-  evidence: 'docs/pc-playthrough.md, m7-pcplay36: the left key 0x535 by inputs on the chain: area 5 door 0 back to area 3, door 3
-    to area 4, area 4 door 1 to area 5''s ground, the door-3 foe killed, area 9 run, area 8''s left chest'
-  press_files:
-  - config/pc_play_seg_lake_connected.press
-  - config/pc_play_seg_lake_takeoff_join.press
-  - config/pc_play_seg_flutter_clozer.press
-  - config/pc_play_seg_clozer_console_chain.press
-  - config/pc_play_seg_clozer_area3_door.press
-  - config/pc_play_seg_clozer_key535.press
-  input_sha256: 1aaf4f2d0bd225967d08da22eef022ec02870854ba0da97457426dfaf4669461
-  checks:
-  - pass: 107430
-    facts:
-      stage: 19
-      win: 38
-      area: 3
-      x: -5376
-      y: -2
-      z: 3968
-      yaw: 0
-      hp: 31
-      chapter: 7
-    evidence: 'Area 5 door 0 (-4864,-768,-1280, angle 0), CIRCLE from z >= -1280 facing 0, to area 3 (-5376,-1,3904).'
-  - pass: 108390
-    facts:
-      stage: 19
-      win: 38
-      area: 4
-      x: -768
-      y: -770
-      z: 1408
-      yaw: 0
-      hp: 31
-      chapter: 7
-    evidence: 'Area 3 door 3 (-768,-256, angle 0) to area 4''s raised side (-768,-769,1344); the west local door opened from the west on the way.'
-  - pass: 108798
-    facts:
-      stage: 19
-      win: 38
-      area: 5
-      x: 768
-      y: -2
-      z: -3968
-      yaw: 2048
-      hp: 31
-      chapter: 7
-    evidence: 'Area 4 door 1 (256,1184, angle 2048) to area 5''s south ground.'
-  - pass: 109716
-    facts:
-      stage: 19
-      win: 38
-      area: 9
-      x: -4352
-      y: -1154
-      z: -640
-      yaw: 0
-      hp: 31
-      chapter: 7
-    evidence: 'The door-3 foe (kind 0x43, life 640) killed from (287,1295) with no HP lost; area 5 door 3 (256,768, angle 0) to area 9 (-4352,-1153,-704).'
-  - pass: 110490
-    facts:
-      stage: 19
-      win: 38
-      area: 8
-      x: -3840
-      y: -2
-      z: -1408
-      yaw: 2048
-      hp: 13
-      chapter: 7
-    evidence: 'Area 9 run past its three kind-0x43 foes (HP 31 -> 13); door 1 (-6912,5888, angle 2048) to area 8 (-3840,-1,-1344).'
-  - pass: 111420
-    facts:
-      stage: 19
-      win: 38
-      area: 8
-      x: -6301
-      y: -1
-      z: 780
-      yaw: 1128
-      hp: 13
-      chapter: 7
-      gmode: 3
-      msg: 0
-      pending_chapter: 7
-      flag535: 1
-      flag534: 0
-      flag536: 0
-      flag53: 0
-      flag44: 0
-      flag21: 0
-    evidence: 'The left chest (-6400,-1,768) opened facing west from (-6301,780) at 110838: 0x535 set (0x534, 0x536, 0x53, 0x44, 0x21 clear).'
-- id: seg_clozer_key534
-  cd_timing: cpu
-  milestone: seg_clozer_key534
-  start: seg_lake_takeoff_join_card
-  frames: 110700
-  evidence: 'docs/pc-playthrough.md, m7-pcplay36: the raised-east key 0x534 by inputs on the chain: seg_clozer_key535''s presses
-    to area 5''s south ground, then three jumps (ground, the -385 pillar, the -577 pillar, the raised east) and the chest'
-  press_files:
-  - config/pc_play_seg_lake_connected.press
-  - config/pc_play_seg_lake_takeoff_join.press
-  - config/pc_play_seg_flutter_clozer.press
-  - config/pc_play_seg_clozer_console_chain.press
-  - config/pc_play_seg_clozer_area3_door.press
-  - config/pc_play_seg_clozer_key534.press
-  input_sha256: bf837f09e7027da6a5f6e5ab5bda73927d3139565ec6c490cf3a4f98af17922e
-  checks:
-  - pass: 109726
-    facts:
-      stage: 19
-      win: 38
-      area: 5
-      x: 2221
-      y: -1
-      z: 1727
-      yaw: 3806
-      hp: 31
-      chapter: 7
-    evidence: 'Area 5''s ground south of the pillars, out of the hovering kind-0x43''s sight (still asleep), facing 3806.'
-  - pass: 109762
-    facts:
-      stage: 19
-      win: 38
-      area: 5
-      x: 2753
-      y: -385
-      z: 608
-      yaw: 3806
-      hp: 31
-      chapter: 7
-    evidence: 'First jump: onto the -385 pillar (x 2560..3072, z 512..1024).'
-  - pass: 109804
-    facts:
-      stage: 19
-      win: 38
-      area: 5
-      x: 3387
-      y: -577
-      z: -727
-      yaw: 3806
-      hp: 31
-      chapter: 7
-    evidence: 'Second jump from the pillar''s north edge: onto the -577 pillar (x 3072..3584, z -1024..-512).'
-  - pass: 109946
-    facts:
-      stage: 19
-      win: 38
-      area: 5
-      x: 4670
-      y: -769
-      z: -349
-      yaw: 3026
-      hp: 31
-      chapter: 7
-    evidence: 'L1 to yaw 2898, third jump: onto the raised east (y -769, x >= 4608).'
-  - pass: 110700
-    facts:
-      stage: 19
-      win: 38
-      area: 5
-      x: 5790
-      y: -769
-      z: -149
-      yaw: 3162
-      hp: 31
-      chapter: 7
-      gmode: 3
-      msg: 0
-      pending_chapter: 7
-      flag534: 1
-      flag535: 0
-      flag536: 0
-      flag53: 0
-      flag44: 0
-      flag21: 0
-    evidence: 'North of the raised kind-0x43 to (5789,-285); CIRCLE facing 3072 opens the chest (5888,-769,-256): 0x534 set.'
 - id: seg_lake_takeoff
   milestone: seg_lake_takeoff
   start: seg_lake_takeoff_card
@@ -5846,3 +5674,384 @@ milestones:
     at: 24759
     files: 1
     chain: copy
+
+- id: seg_clozer_key535
+  milestone: seg_clozer_key535
+  start: card-clozer-chained-area5
+  cd_timing: cpu
+  frames: 10798
+  evidence: 'docs/pc-playthrough.md, P-S52: input-earned key535 after area3/4 ground approach and area9 ramp route'
+  press_file: config/pc_play_seg_clozer_key535.press
+  checks:
+  - pass: 5200
+    facts:
+      stage: 19
+      win: 38
+      chapter: 7
+      pending_chapter: 7
+      flag536: 0
+      flag53: 0
+      flag44: 0
+      flag21: 0
+      area: 5
+      hp: 96
+      flag535: 0
+      flag534: 0
+    evidence: docs/pc-playthrough.md, P-S52; input replay from copied chained save
+  - pass: 10006
+    facts:
+      stage: 19
+      win: 38
+      chapter: 7
+      pending_chapter: 7
+      flag536: 0
+      flag53: 0
+      flag44: 0
+      flag21: 0
+      area: 8
+      hp: 66
+      flag535: 1
+      flag534: 0
+      msg: 1
+    evidence: docs/pc-playthrough.md, P-S52; input replay from copied chained save
+  - pass: 10798
+    facts:
+      stage: 19
+      win: 38
+      chapter: 7
+      pending_chapter: 7
+      flag536: 0
+      flag53: 0
+      flag44: 0
+      flag21: 0
+      area: 8
+      x: -6232
+      y: -1
+      z: 800
+      yaw: 1128
+      hp: 66
+      msg: 0
+      flag535: 1
+      flag534: 0
+    evidence: docs/pc-playthrough.md, P-S52; input replay from copied chained save
+  input_sha256: f98cbd1bc9498823daa32e03acd13e9f82b0b23c0c771898313f77b9db3c194d
+- id: card-clozer-chained-key535
+  milestone: card-clozer-chained-key535
+  start: card-clozer-chained-area5
+  cd_timing: cpu
+  frames: 10800
+  evidence: 'docs/pc-playthrough.md, P-S52: input-earned key535 after area3/4 ground approach and area9 ramp route'
+  press_file: config/pc_play_seg_clozer_key535.press
+  checks:
+  - pass: 5200
+    facts:
+      stage: 19
+      win: 38
+      chapter: 7
+      pending_chapter: 7
+      flag536: 0
+      flag53: 0
+      flag44: 0
+      flag21: 0
+      area: 5
+      hp: 96
+      flag535: 0
+      flag534: 0
+    evidence: docs/pc-playthrough.md, P-S52; input replay from copied chained save
+  - pass: 10006
+    facts:
+      stage: 19
+      win: 38
+      chapter: 7
+      pending_chapter: 7
+      flag536: 0
+      flag53: 0
+      flag44: 0
+      flag21: 0
+      area: 8
+      hp: 66
+      flag535: 1
+      flag534: 0
+      msg: 1
+    evidence: docs/pc-playthrough.md, P-S52; input replay from copied chained save
+  - pass: 10798
+    facts:
+      stage: 19
+      win: 38
+      chapter: 7
+      pending_chapter: 7
+      flag536: 0
+      flag53: 0
+      flag44: 0
+      flag21: 0
+      area: 8
+      x: -6232
+      y: -1
+      z: 800
+      yaw: 1128
+      hp: 66
+      msg: 0
+      flag535: 1
+      flag534: 0
+    evidence: docs/pc-playthrough.md, P-S52; input replay from copied chained save
+  input_sha256: f98cbd1bc9498823daa32e03acd13e9f82b0b23c0c771898313f77b9db3c194d
+  card:
+    generate: true
+    at: 10799
+    files: 1
+    chain: copy
+- id: seg_clozer_key534
+  milestone: seg_clozer_key534
+  start: card-clozer-chained-key535
+  cd_timing: cpu
+  frames: 8184
+  evidence: 'docs/pc-playthrough.md, P-S52: key535 saved normally, then return through area9 and three Jump Springs jumps
+    to key534'
+  press_file: config/pc_play_seg_clozer_key534.press
+  checks:
+  - pass: 5200
+    facts:
+      stage: 19
+      win: 38
+      chapter: 7
+      pending_chapter: 7
+      flag536: 0
+      flag53: 0
+      flag44: 0
+      flag21: 0
+      area: 8
+      hp: 96
+      flag535: 1
+      flag534: 0
+    evidence: docs/pc-playthrough.md, P-S52; input replay from copied chained save
+  - pass: 7096
+    facts:
+      stage: 19
+      win: 38
+      chapter: 7
+      pending_chapter: 7
+      flag536: 0
+      flag53: 0
+      flag44: 0
+      flag21: 0
+      area: 5
+      hp: 88
+      flag535: 1
+      flag534: 0
+    evidence: docs/pc-playthrough.md, P-S52; input replay from copied chained save
+  - pass: 7830
+    facts:
+      stage: 19
+      win: 38
+      chapter: 7
+      pending_chapter: 7
+      flag536: 0
+      flag53: 0
+      flag44: 0
+      flag21: 0
+      area: 5
+      x: 5790
+      y: -769
+      z: -283
+      hp: 78
+      flag535: 1
+      flag534: 1
+    evidence: docs/pc-playthrough.md, P-S52; input replay from copied chained save
+  - pass: 8184
+    facts:
+      stage: 19
+      win: 38
+      chapter: 7
+      pending_chapter: 7
+      flag536: 0
+      flag53: 0
+      flag44: 0
+      flag21: 0
+      area: 5
+      x: 285
+      y: -1
+      z: 1350
+      yaw: 3072
+      hp: 52
+      msg: 0
+      flag535: 1
+      flag534: 1
+    evidence: docs/pc-playthrough.md, P-S52; input replay from copied chained save
+  input_sha256: 1945c924018dc5acf03b4f6a8aea6a84d3f40e6a6d2912f830eea21061439781
+- id: card-clozer-chained-keys535-534
+  milestone: card-clozer-chained-keys535-534
+  start: card-clozer-chained-key535
+  cd_timing: cpu
+  frames: 8186
+  evidence: 'docs/pc-playthrough.md, P-S52: key535 saved normally, then return through area9 and three Jump Springs jumps
+    to key534'
+  press_file: config/pc_play_seg_clozer_key534.press
+  checks:
+  - pass: 5200
+    facts:
+      stage: 19
+      win: 38
+      chapter: 7
+      pending_chapter: 7
+      flag536: 0
+      flag53: 0
+      flag44: 0
+      flag21: 0
+      area: 8
+      hp: 96
+      flag535: 1
+      flag534: 0
+    evidence: docs/pc-playthrough.md, P-S52; input replay from copied chained save
+  - pass: 7096
+    facts:
+      stage: 19
+      win: 38
+      chapter: 7
+      pending_chapter: 7
+      flag536: 0
+      flag53: 0
+      flag44: 0
+      flag21: 0
+      area: 5
+      hp: 88
+      flag535: 1
+      flag534: 0
+    evidence: docs/pc-playthrough.md, P-S52; input replay from copied chained save
+  - pass: 7830
+    facts:
+      stage: 19
+      win: 38
+      chapter: 7
+      pending_chapter: 7
+      flag536: 0
+      flag53: 0
+      flag44: 0
+      flag21: 0
+      area: 5
+      x: 5790
+      y: -769
+      z: -283
+      hp: 78
+      flag535: 1
+      flag534: 1
+    evidence: docs/pc-playthrough.md, P-S52; input replay from copied chained save
+  - pass: 8184
+    facts:
+      stage: 19
+      win: 38
+      chapter: 7
+      pending_chapter: 7
+      flag536: 0
+      flag53: 0
+      flag44: 0
+      flag21: 0
+      area: 5
+      x: 285
+      y: -1
+      z: 1350
+      yaw: 3072
+      hp: 52
+      msg: 0
+      flag535: 1
+      flag534: 1
+    evidence: docs/pc-playthrough.md, P-S52; input replay from copied chained save
+  input_sha256: 1945c924018dc5acf03b4f6a8aea6a84d3f40e6a6d2912f830eea21061439781
+  card:
+    generate: true
+    at: 8185
+    files: 1
+    chain: copy
+- id: attack-unforged-win-continue
+  milestone: 33
+  start: card-attack-unforged-win
+  frames: 5200
+  cd_timing: cpu
+  evidence: docs/pc-playthrough-segroute52.md, fresh Continue from the ordinary input-earned
+    attack win; game load restores life
+  presses:
+  - cd:9+400 START,6
+  - cd:9+700 DOWN,6
+  - cd:9+800 CROSS,6
+  - cd:9+1100 CROSS,6
+  - cd:9+1300 CROSS,6
+  - cd:9+1500 CROSS,6
+  checks:
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      x: -512
+      y: -1
+      z: 6400
+      yaw: 2368
+      hp: 80
+      chapter: 0
+      pending_chapter: 0
+      msg: 0
+    evidence: fresh Continue retains the earned post-attack pose; passive reader separately
+      measures selected Splash Mine energy 24
+    pass: 5200
+- id: cityhall-unforged-seven
+  milestone: 34
+  start: card-attack-unforged-win
+  frames: 27166
+  cd_timing: cpu
+  evidence: docs/pc-playthrough-segroute52.md, seven pool records only; full HUD boss win is
+    pinned by route-cityhall_raid
+  press_file: config/pc_play_cityhall_unforged_seven.press
+  input_sha256: 27c78a57ade3e3a53e4d3702d433ca3b914927bc609adcdbd6282142127a3deb
+  checks:
+  - facts:
+      stage: 6
+      win: 25
+      area: 2
+      x: 1495
+      y: -769
+      z: 6204
+      yaw: 965
+      hp: 60
+      chapter: 0
+      pending_chapter: 0
+      msg: 0
+    evidence: PC replay from the exact ordinary copy; separate foe-selector trace
+      reaches fn=0 after seeing all seven
+    pass: 27166
+
+- id: cityhall-unforged-heal
+  milestone: 35
+  start: card-attack-unforged-win
+  frames: 53682
+  cd_timing: cpu
+  evidence: docs/pc-playthrough-segroute52.md; earned full City Hall win and support-car
+    heal; Yass transfer remains a gap
+  press_file: config/pc_play_cityhall_unforged_heal.press
+  press_count: 4769
+  input_sha256: 2e30fb8b21852cbb6ca5af6c1f225330c3eb5d99c298e8887c62732b72a87e17
+  checks:
+  - pass: 42844
+    facts:
+      stage: 6
+      win: 25
+      area: 0
+      hp: 36
+      x: 617
+      y: -769
+      z: 1361
+      yaw: 3064
+      gmode: 5
+    evidence: input-earned SUPPORT interaction
+  - pass: 53682
+    facts:
+      stage: 6
+      win: 25
+      area: 0
+      hp: 80
+      x: 544
+      y: -769
+      z: 1408
+      yaw: 1024
+      gmode: 3
+      msg: 0
+      chapter: 1
+      pending_chapter: 1
+    evidence: Energy Charge restores original maximum life; Leave returns movement

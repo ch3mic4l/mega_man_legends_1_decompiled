@@ -1,4 +1,5 @@
 # P-S51: lane6 console tail shifted -82200 onto the actual chapter7 chain.
+# Made by shifting lane6 console inputs -82200 (doorroute.Walker), recorded after 1d3fdd28d; Redux scope: P-S51.
 # Continues pc_play_seg_flutter_clozer_chained.press at15200, HP96.
 # Ends20200 stage19 area2 (256,-97,191), yaw2048, HP96, chapter7/7; 0x4C by inputs.
 pass:15200 DOWN,6
