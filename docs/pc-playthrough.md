@@ -3615,13 +3615,20 @@ retired (the Flutter return already reached the battle's start by inputs). Only 
 - The console stops the player at (256,-97,32); the card had stood at z 100. `pc_play_seg_clozer_console_keys.press`'s live
   presses, moved by +16320 (5300 → 21620), use the keys: scene 0x38 in stage 18 (22640), back at (256,-97,128) by 24600.
 - The console join cards: `seg_clozer_way_back` reaches the old card's state by inputs (HP 16 instead of 80).
-  `pc_play_seg_clozer_flutter_return.press` moved by +16320 replays on it to stage 23 / area 3 at 30320 (measured, not
-  committed). **`seg_clozer_gen_console_join_card` stays** for the win and chapter 8, under one exact condition: the air battle
-  on the walked chain. There pcplay37's ship leg (KITE, near 0, aim 160, hold SQUARE) does not kill the large ship in time. Its
-  life stays at 5184 for ~2,800 passes, then falls to ~1,500..2,550. Game mode 10 (the Flutter lost; set by st17's `func_80114F00`, slot 0x8011C628 of the handler table) comes at ~43,280, about
-  6,000 passes into the phase. 31 variants lost the same way: hold TRIANGLE, aims 100 and 220, buster then laser, the laser FIGHT
-  cadences, five phase-1 patterns, 13 WAITs before the leg (a WAIT does not change the outcome), and six idles of 6..240 passes in area 2 before the console. HP is not the cause: the winning chain with HP set to 16 at 14000 (gdb, a diagnostic only) still wins. The chains differ in history: 30,267 rand calls at the battle's start on the walked chain against 735 after the old card's Continue. The old
-  `seg_clozer_console_join_card` (the pre-generator chain) stays for `seg_clozer_console_keys`.
+  `pc_play_seg_clozer_flutter_return.press` moved by +16320 replays on it to stage 23 / area 3 at 30320 (measured, not committed).
+  **`seg_clozer_gen_console_join_card` stays** for the win and chapter 8, under one exact condition: the air battle on the walked
+  chain. There pcplay37's ship leg (KITE, near 0, aim 160, hold SQUARE) does not kill the large ship in time. Its life stays at
+  5184 for ~2,800 passes, then falls to ~1,500..2,550. Game mode 10 (the Flutter lost; set by st17's `func_80114F00`, slot
+  0x8011C628 of the handler table) comes at ~43,280, about 6,000 passes into the phase. 25 variants lost the same way: hold
+  TRIANGLE, aims 100 and 220, buster then laser, the laser FIGHT cadences, five phase-1 patterns, 13 WAIT legs inside the battle
+  before the ship leg (they do not change the outcome). Idling in area 2 before the console changes the roll: after 6, 18, 42, 90
+  or 150 passes the ship leg kills the ship, and the last phase (foe 2048) begins at ~43,850 with HP 13..16 and the Flutter's life
+  `D_800C1B6C` at ~4,000/6,400. There Mega Man dies (HP -1, game mode 9) under the winning cadence and eight others (longer or
+  shorter TRIANGLE holds, CROSS with LEFT or RIGHT, L1+R2+TRIANGLE, a TRIANGLE KITE leg), on the 6 and 150 rolls. After 240 passes
+  the Flutter is lost again. So the exact condition is the roll and the HP together: on those rolls HP 16 does not last the last
+  phase. On the win chain's roll it does: the winning chain with HP set to 16 at 14000 (gdb, a diagnostic only) still wins. The
+  chains differ in history: 30,267 rand calls at the battle's start on the walked chain against 735 after the old card's Continue.
+  The old `seg_clozer_console_join_card` (the pre-generator chain) stays for `seg_clozer_console_keys`.
 
 **The air battle won on the 0x49 chain (`seg_clozer_air_battle_win`).**
 - From 14000, pcplay37's legs replay as before. The flyers end at 19268 and 20936. The ship's KITE leg takes it 5184 → 0 by
