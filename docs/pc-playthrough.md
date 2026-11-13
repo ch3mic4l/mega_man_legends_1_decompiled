@@ -3394,13 +3394,14 @@ presses here). The same-card prefix already differs at 10393 (m7-pcplay31).
 
 #### The Clozer sub-gate: the boss, 0x536, the console's 0x44 → 0x21 and the air battle won: chapter 8 (m7-pcplay37)
 
-Eight release entries, PC `--cd-timing cpu`, chained from `seg_clozer_key534`'s end (110700). Three are DISCLOSED JOIN CARDS:
+Nine release entries, PC `--cd-timing cpu`, chained from `seg_clozer_key534`'s end (110700). Three are DISCLOSED JOIN CARDS:
 the chain's own card with only the position forged; no flag, item or loadout added. Only the press files are committed.
 - `seg_clozer_two_keys`, end 112830: area 8 (-6301,-1,780), HP 21, 0x534 and 0x535.
 - `seg_clozer_boss_join_card` (card at 112830 → area 8's raised walk) and `seg_clozer_boss`, end 8300: 0x53 and 0x536, HP 40.
 - `seg_clozer_console_join_card` (card at 8300 → area 2's console) and `seg_clozer_console_keys`, end 9000: 0x44, 0x21.
 - `seg_clozer_air_join_card` (card at 9000 → the landed Flutter), `seg_clozer_air_battle` (end 6800: stage 23 / area 3) and
   `seg_clozer_air_battle_win` (end 27600: stage 27 / area 8, chapter 8).
+- `seg_ch8_city_walk` (end 34000: stage 25 / area 3, chapter 8, HP 0).
 
 **Springs on the chain.** The chain's card (`seg_lake_takeoff_join_card`, loadout `lake_boat_jump_nolife`) holds the Jump Springs
 (0x521, `Game_work` +0x16B bit 0) and the Shining Laser (slot 13), max HP 80. No other jump part is on it.
@@ -3463,9 +3464,23 @@ stage 27 / area 8, (112,216), chapter 8, **HP 0** (so the HP-0 finish is the gam
 step 100) only 18200 and 18300 differ: yaw 1516 vs 1464 and 1288 vs 1236 (the aimed KITE leg's turn, one L1 step), equal again
 by 18400.
 
-Next: chapter 8 from stage 27 / area 8 on this chain (HP 0 there on both PC and Redux: whether the first hit ends the game, and where HP refills).
-The disclosed cards stand while area 8's and area 1's raised walks (-769) have no way up by inputs (no lift found; 0x49's lift
-on area 7's ledge answers "no response").
+**Chapter 8 on the chain: the city to stage 25 by inputs.** `seg_ch8_city_walk` continues the win file from 27600 (lane decomp's
+segroute20 city legs as walker routes, not committed): area 8 door 0 to area 7; its arrival message (CROSS, one RIGHT); a jump
+past area 7's step (the walk stops at z -485; door 0 at z -600 does not answer from there) to (-63,-559), door 0 to the city
+(28764); area 2 (29400) and its door 1 to stage 4 (31560); stage 4 area 0 door 1 (CIRCLE facing 0) to stage 5 (32400); stage 5
+door 2 (CIRCLE facing 3072) to **stage 25 / area 3** (33492). End 34000, HP 0, chapter 8. Door hit tests are short: stage 4's door
+1 at (-3584,2880) opens from z 2977 but not from 3041 (lane decomp's run pressed it at 3035). At the press the gate
+`func_80051970` passes (+9 = 0, +0x184 = 0, +0x11E & +0x136 = 0x2000), and lock flags 0x7E0/0x7E1 are clear. Redux replays the
+file to the same end: 59 of 65 samples equal (27600..34000, step 100), with small offsets at 28900..29200 (x +21) and 32200..32300
+(z +32) that close again.
+
+**HP 0.** HP reaches 0 in the air battle's last phase with no game over (Redux too), and nothing on this path refills it. A talk
+facing 0 from (112,65) in stage 27 / area 8 has no question and leaves HP 0. Lane decomp's next leg (stage 25 area 3 toward
+stage 12) dies at the first hit (HP -1, back to the title). Next steps:
+- Find a refill on the chain (Data's Energy Charge `Player_life_charge`, a canteen, or a shop).
+- Or win the air battle's last phase with HP left (the aimed KITE leg there too).
+The disclosed cards stand while area 8's and area 1's raised walks (-769) have no way up by inputs. No lift was found, and area 7's
+lift on the ledge answers "There's no response..." without 0x49.
 
 #### Other lanes' release gates (m7-segroute16-r1)
 
