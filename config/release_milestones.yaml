@@ -4933,6 +4933,70 @@ milestones:
       flag44: 1
       flag21: 1
     evidence: 'Back in stage 19 area 2 after the scene.'
+- id: seg_clozer_air_join_card
+  cd_timing: cpu
+  milestone: seg_clozer_air_join_card
+  start: seg_clozer_console_join_card
+  frames: 9010
+  evidence: 'docs/pc-playthrough.md, m7-pcplay37: DISCLOSED JOIN CARD: seg_clozer_console_keys''s chain saved at 9000 with only
+    the position forged (inside the landed Flutter, stage 19 area 11; the way back needs area 1''s raised walk, no floor between);
+    flags, items and loadout are the chain''s own'
+  press_file: config/pc_play_seg_clozer_console_keys.press
+  input_sha256: eb3652c285c903860e5a6321cbcf50271acce149dbb188919da394180857d2b2
+  card:
+    generate: true
+    at: 9000
+    files: 1
+    chain: copy
+    stage: 19
+    entry: 11
+    pos: -64,-1,192,2048
+  checks:
+  - pass: 8900
+    facts:
+      stage: 19
+      win: 38
+      area: 2
+      x: 256
+      y: -97
+      z: 128
+      hp: 80
+      chapter: 7
+      flag53: 1
+      flag536: 1
+      flag44: 1
+      flag21: 1
+    evidence: 0x21 earned on the chain before the save.
+- id: seg_clozer_air_battle
+  cd_timing: cpu
+  milestone: seg_clozer_air_battle
+  start: seg_clozer_air_join_card
+  frames: 6800
+  evidence: 'docs/pc-playthrough.md, m7-pcplay37: from the disclosed join card, Roll''s menu (choice 2) by inputs flies the Flutter
+    through stage 22 to stage 23 / area 3, the air battle, with 0x21 earned; not won'
+  press_file: config/pc_play_seg_clozer_air_battle.press
+  input_sha256: 9955ccf8f6d2a02cae44791dc7dca9cb8acb0942c75e81ea7892e10ea61910ef
+  checks:
+  - pass: 5570
+    facts:
+      stage: 22
+      area: 2
+      hp: 80
+      chapter: 7
+      flag21: 1
+    evidence: The Flutter takes off (stage 22).
+  - pass: 6800
+    facts:
+      stage: 23
+      win: 42
+      area: 3
+      hp: 80
+      chapter: 7
+      gmode: 3
+      flag21: 1
+      flag44: 1
+      flag53: 1
+    evidence: 'Stage 23 / area 3: the air battle.'
 - id: seg_lake_takeoff_card
   milestone: seg_lake_takeoff_card
   start: new_game
