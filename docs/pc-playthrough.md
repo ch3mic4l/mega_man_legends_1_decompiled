@@ -3386,6 +3386,100 @@ pcplay32's forged-0x21 findings stand.
 **Redux.** No window. The file follows the chain, which is over the backend's limit of about 4,200 presses (7,641 here), and the
 same-card prefix already differs at 10393 (m7-pcplay31).
 
+#### The Clozer sub-gate: keys 0x535 and 0x534 by inputs, the boss entrance is out of jump reach (m7-pcplay36)
+
+Two segments, both from `seg_clozer_area3_door`'s end (107022) on its card (`seg_lake_takeoff_join_card`), PC `--cd-timing cpu`.
+Only the press files are committed; the routes and probes are not.
+
+- `seg_clozer_key535`, end 111420: area 8, (-6301,-1,780), HP 13. Flags 0x535 and 0x459 are set; 0x534, 0x536, 0x53, 0x44 and
+  0x21 are clear.
+- `seg_clozer_key534`, end 110700: area 5's raised east, (5790,-769,-149), HP 31. Flags 0x534 and 0x458 are set; 0x535, 0x536,
+  0x53 and 0x44 are clear. Its presses to 109329 are key535's own.
+
+Both are in `config/release_milestones.yaml`, and the PC state line now carries `flag21 flag44 flag53 flag534 flag535 flag536`
+(release facts, optional in Redux comparisons).
+
+**Key 0x535 (lane3's path, now on the chain).** The route:
+- Area 5 door 0 is at (-4864,-768,-1280), angle 0. The player must stand at z >= -1280 facing 0. pcplay35's stall stood at z
+  -1231 on the wrong side. A SHOOT turn plus a 4-pass fine step fixes it.
+- Back in area 3, the west local door at (-3840,2816) opens from the west only: x <= -3840, facing 3072.
+- Area 3 door 3, (-768,-256), angle 0, leads to area 4's raised side (108390).
+- Area 4 goes down to its ground, then door 1, (256,1184), angle 2048, leads to area 5's south ground (108798).
+- The kind-0x43 foe by area 5's door 3 (life 640) is killed with no HP lost. A KITE ambush from (287,1295) fires R2 + SQUARE
+  every step, and the buster's 90 a hit keeps it in hit-stun.
+- Door 3 leads to area 9's raised exit (109716).
+- Area 9's three kind-0x43 are run past with `--no-fight`, HP 31 → 13. Ambush and laser fights there died.
+- Area 9 door 1, (-6912,5888), angle 2048, leads to area 8 (110490).
+- The left chest (-6400,-1,768) opens with CIRCLE facing 1024 from (-6290,768). 0x535 is set at 110838.
+
+**Key 0x534: the way up is a three-jump stair.** Area 5's height map (passive `func_8004920C` probes, 128-unit grid) has two
+pillars and the raised east. Each step is 192 higher and about 1,024 units away:
+
+| Step | Height | Extent |
+| --- | --- | --- |
+| first pillar | -385 | x 2560..3072, z 512..1024 |
+| second pillar | -577 | x 3072..3584, z -1024..-512 |
+| raised east | -769 | x >= 4608, z -1024..448 |
+
+Tall -2817 walls close the raised east on its other sides. It has no door: area 5's four doors are all on the ground.
+
+With the chain's Jump Springs, the jump peaks about 490 above take-off. It goes about 1,500 units on the level and about 1,300 to
++192. The route:
+1. Go to (2221,1727), south of the pillars. The hovering kind-0x43 on the first pillar, (2850,-385,816), life 640, stays asleep
+   (mode 0x100) past about 1,000 units.
+2. Face yaw 3806, then UP 4 and UP+CROSS: onto the first pillar at (2753,608).
+3. At once UP 4 and UP+CROSS again: onto the second pillar at (3387,-727).
+4. L1 78 to yaw 2898, then UP 4 and UP+CROSS: onto the raised east at (4670,-349).
+5. Walk north of the raised kind-0x43 at (5000,-256) to (5789,-285). CIRCLE facing 3072 opens the chest (5888,-769,-256), and
+   0x534 is set (msg 1, then 16).
+
+All of this is at HP 31. Approaches that did not work:
+- From the west, the pillar foe woke at about 800 units. Its homing shots (10 and 8 HP) knock the player off mid-jump.
+- The pillar wall blocks buster shots from the ground both ways.
+- On top of the pillar one hit landed (640 → 550) before the player was knocked off at HP 3.
+- The Shining Laser (TRIANGLE) did no damage to kind-0x43.
+- A jump line through the foe bounces off its body (−8 HP).
+
+**The boss: the entrance is out of jump reach (the exact condition).** The boss is in area 7. Lane3's isolated card won it, and it
+sets 0x53 (`text_8011417C.c`). There are two ways in, and neither is reachable by a jump:
+- **Area 6** has only two doors. Door 0, (-256,0,-2304), goes to area 5. Door 1, (-256,-576,-768), angle 2048, goes to area 7
+  at (256,-1153,-3392). Door 1 is on a gate block whose top is -577 (x -512..0, z -1024..-512), with a bridge at -577 running
+  south from it to z 512. Both stand 576 above the ground, about 83 more than the jump's peak. Area 6's object pool (D_8009F108)
+  is empty at 111330: no pooled lift. Its spawn list (`D_80116AF0[6]`) holds only the common records. Its yard north of the gate
+  is closed except by the gate itself. The jump tests there stalled, or peaked at about 380, apparently under the door corridor's
+  roof. A run straight at the gate block from z -1696 peaks at -383 and stops at z -1057, its face. UP held 80 passes into that
+  face at x -448, -320, -192 and -64 stays at y -1: no ladder.
+  A probe from y -577 finds a -577 surface over the whole yard (x -3584..1024, z -2048..-1024): a roof. The roof is why the
+  jumps there peak at about -383 (-577 plus the player's height). The gate top is level with that roof, so area 6's door 1 reads
+  as area 7's way back (area 7 door 0 arrives at (-256,-577,-704)), not a way in from the yard.
+- **Area 6's yard event (the lead).** Pool 3 (`D_800C3580`, in-use word `D_80098B20`) holds three kind-0x04 flyers at y -542 over
+  the yard (life 1280 each; their shots took 21 → 12). The area's one trigger zone (`D_801177FC[6]`: (-2527,-2255), 4600 × 1200,
+  mode 3) runs `func_80107C48`. Unless 0x53 or 0x64A is set, it waits for that word to go nonzero and then zero. Then it sets 0x64A
+  and starts message 0x10. By inputs (build-local, not committed), about 44 buster shots from (-300,-1900) and (-100,-2150) killed
+  the middle flyer at 111978, with HP 12 (in-use e0000000 → a0000000). Heading for the west flyer, HP fell to 0 by 112998. As a
+  diagnostic only (not a route), gdb cleared the in-use word at 111980, and 0x64A was set by 111990. Area 6's surfaces at -1,
+  -577 and -769, mapped at 112300, 112600 and 113000, match a run without the clear: no lift or ramp appears. A -17 patch by
+  door 0 shows in both runs. So the flyers' event alone does not open the bridge.
+- **Area 8**: the raised walk with door 0, (-1280,-768,-1280), to area 7's ground, and the raised east side (chest 0x536 at
+  (3840,-769,768)) are both 768 above area 8's ground, with no pillars.
+  A map of area 8 at 111200 (on key535's chain) has only the heights -1 and -769, plus door thresholds (-17 at door 1, -785 at
+  door 0): no ramp or step between them.
+
+So 0x53, 0x536, the three-key return, 0x44, the refractor scene 0x38 → 0x21, the air battle and chapter 8 are not reached. Next
+steps:
+- Find what lifts the player onto area 6's -577 bridge: the -593 pads at z 192..320 and at the door, or a flag other than 0x64A
+  (the flyers' event adds no surface).
+- Or find a route to area 8's raised walk.
+- Or find a stronger jump (P-S10.1's equipment).
+
+**Getting there with HP.** On the way from the raised east to area 5 door 2 (area 6), every path south passes within about 1,000
+of the pillar foe: the long north-south wall at x ≈ 2000 sees to that. The run past it on the diagonal wall's east side took no
+hit. Waiting at door 2's approach took 31 → 21 (homing shots), and area 6 took 21 → 15. This card has no canteen (0x524 clear,
+Game_work +0x7C 0/0), so the chain's HP 31 is the budget.
+
+**Redux.** No window. Both files follow the chain, which is over the backend's limit of about 4,200 presses (8,196 and 8,105
+presses here). The same-card prefix already differs at 10393 (m7-pcplay31).
+
 #### Other lanes' release gates (m7-segroute16-r1)
 
 This lane imported the missing committed `pc_play_seg_maingate_front.press`,
