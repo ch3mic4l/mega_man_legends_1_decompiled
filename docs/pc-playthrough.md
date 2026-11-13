@@ -2490,8 +2490,10 @@ nice -n 19 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_ch9_u
 - The support car is not parked anywhere. Game_work +0x78..+0x7A = 0, 27, 1. `func_8002EA50` (case 0x60, selector 0x11) spawns the
   car only when byte +0x78 is nonzero and the halfword at +0x79 equals `Game_stage`. Live check: stage 27 area 1 at (-3281, 1742),
   facing its spawn point (-3456, -1, 1664) from `stage_spawns.py`'s table: no car.
-- So no refill is reachable between the Main Gate and Uptown for this chain. It arrives with 27, the terminal leg's remainder (the
-  Main Gate front costs 69 of 96 as walked, segroute20). The win below takes no life, so 27 is enough.
+- So no refill was demonstrated from the sources checked (canteen, zenny for the Junk Shop, the support car). Not checked: the
+  Flutter's bed, Roll, enemy drops and save-point services, so the best arrival life is unproved (segroute50 review). The chain
+  arrives with 27, the terminal leg's remainder (the Main Gate front costs 69 of 96 as walked, segroute20). The win below takes no
+  life, so 27 is enough.
 
 **The record.** St19 area 0's chapter-9 record has life 8128 (`foe` on the probe's state line). Its top table is `D_80117B38[f08]`.
 Alive is `func_80105818`; dying is `func_80107090` (its step table `D_80117B70`).
