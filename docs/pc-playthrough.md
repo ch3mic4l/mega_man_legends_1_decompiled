@@ -2456,8 +2456,9 @@ title). So the chain is blocked at **flag 0x52: area 0's life-8128 record must b
 | special weapon slot 13 (flag 0x4CD, shl_0d's beam) at 3/3/3/0, energy 0x7FFF, armed | the TRIANGLE beam | Roll's development; its parts and cost not traced |
 | zenny | not forged (New Game's) | - |
 
-Which of these the Main Gate route as walked needs: the special weapon and the cut at least (the bare card dies in the Main Gate's area
-8, segroute20). The cheapest shop set, 0x523 + 0x53A + 0x505 + 0x502, is 2,300 zenny (P22); the chests before chapter 8 are not
+Which of these the Main Gate route as walked needs is not proved: with the whole maingate preset the route lands (segroute20), and
+with the New Game loadout (the preset removed as a whole) the same inputs die in the Main Gate's area 8. No single item was
+compared on its own, so the minimum sufficient loadout is open. The cheapest shop set, 0x523 + 0x53A + 0x505 + 0x502, is 2,300 zenny (P22); the chests before chapter 8 are not
 decoded.
 
 **Redux.** The same card and file (`--from-pass 5400 --end-pass 27640`, step 30): DIFFERENT, first at pass 8010 (same to 7980), z PC
