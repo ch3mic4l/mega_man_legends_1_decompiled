@@ -622,7 +622,7 @@ def test_existing_jev_probe_reads_release_facts(tmp_path):
         assert p.returncode == 0, p.stderr
         rows = rc.samples(log.read_text())
         assert {1, 2} <= rows.keys()
-        assert set('chapter pending_chapter area step title flag1a flag0 flag4 flag605 flag606 flag608 flag609 flag7e1'.split()) <= rows[1].keys()
+        assert set('chapter pending_chapter area step title flag1a flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag607 flag2a'.split()) <= rows[1].keys()
 
 
 def test_optional_release_observer_fields_compare_only_when_shared():
@@ -674,6 +674,21 @@ def test_chapter_finish_requires_both_bytes(field):
     assert field in rc.wrong_fact(checks, 'S pass=20 ' + ' '.join(f'{k}={v}' for k, v in wrong.items()))
     del wrong[field]
     assert rc.wrong_fact(checks, 'S pass=20 ' + ' '.join(f'{k}={v}' for k, v in wrong.items()))
+
+
+@pytest.mark.parametrize('field', ['flag607', 'flag2a'])
+def test_air_win_requires_both_completion_flags(tmp_path, field):
+    e = entry()
+    e['checks'] = [{'pass': 20, 'facts': {'flag607': 1, 'flag2a': 1}, 'evidence': 'air win and chapter transfer'}]
+    rc.load(manifest(tmp_path, [e]), tmp_path)
+    assert rc.wrong_fact(e['checks'], 'S pass=20 flag607=1 flag2a=1\n') is None
+    for value in ('0', None):
+        fields = {'flag607': '1', 'flag2a': '1'}
+        if value is None:
+            del fields[field]
+        else:
+            fields[field] = value
+        assert field in rc.wrong_fact(e['checks'], 'S pass=20 ' + ' '.join(f'{k}={v}' for k, v in fields.items()))
 
 
 def test_route_skip_and_chained_card_generator(tmp_path, monkeypatch):
