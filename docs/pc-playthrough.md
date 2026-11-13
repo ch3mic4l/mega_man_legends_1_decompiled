@@ -2353,12 +2353,14 @@ Logs: `build/pc/segroute45/fc/` (PC), `rx/` (Redux).
 
 **The canteen schedule (from the code).** The canteen (`func_8005F3D0`) can be used from the START menu at any time in the fight
 (the item's flag 0x524 is all it checks). It counts in 16s: a charge smaller than the shortfall sets life to `(life & 0xF0) + count * 16`
-and empties it. A larger one fills life and keeps the rest. Each use wastes `life & 0xF`, so all of its life comes from the units. Over
-both phases the life available is `arrival + 48 - waste`:
-- phase 1 cost 64 in segroute45 (12, 12, 16, 12, 12), and `_phase2_win`'s method took 8 in phase 2, so a schedule needs about 72;
-- at arrival 19 the most is 67 (no waste), and the hits (12 or 16) never leave a multiple of 16 from 19. So no schedule wins from 19:
-  the chain needs more life on the way, at least 5 with a perfect schedule, or 13 (arrival 32) with the canteen used first;
-- holding the canteen for phase 2 does not help: it is the same budget.
+and empties it. A larger one fills life and keeps the rest. Each use wastes `life & 0xF`, so all of its life comes from the units. Life
+lost is not nominal damage: a hit that starts at positive life and would end at or below zero clamps to 0 (`func_80041A44`,
+`src/main/game_8003BE40.c`, the `life > 0` arm); only a later hit starting at 0 goes below zero. So no budget follows from the
+observed losses alone:
+- canteen first (as chosen): the canteen counts in 16s, so arrival must reach 32 for life after phase 1 with segroute45's phase-1 hits;
+- canteen held: with the same phase-1 hits, `19 -> 7 -> 0` (clamped), canteen `0 -> 48`, then `48 -> 32 -> 20 -> 8` is possible by the
+  code, and `_phase2_win`'s method won from 8. That schedule is untested (no replay of a use at 0 mid-fight, its timing or hit sequence),
+  so it is neither shown nor ruled out.
 Used: the canteen on arrival, as before.
 
 **More life on the way (area 2).** The chain lost 36 in area 2 because its own crumbs waited at doors 1 and 2, where the kind-0x1A
