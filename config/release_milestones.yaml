@@ -7311,3 +7311,123 @@ milestones:
       z: 8960
       hp: 7
     evidence: CPU replay; st19 door 6 to sub-city 1's street.
+- id: seg_ch9_heal_subcity1_card
+  cd_timing: cpu
+  milestone: seg_ch9_heal_subcity1_card
+  start: seg_ch8_heal_card
+  frames: 30550
+  evidence: 'docs/pc-playthrough.md, m7-segroute55-r1: seg_ch9_heal_subcity1''s route (lane6''s heal chain, no forged step of its
+    own) continued in a copy of seg_ch8_heal_card and saved at sub-city 1''s street (st1d entry 0, (512, 8960)) at HP 7; Continue
+    sets life from life_max (80)'
+  press_file: config/pc_play_seg_ch9_heal_subcity1.press
+  input_sha256: 2ec5596f95e5d32c99c19f306d0faf740f97fdcf38f917abcf99c7d14ca0841e
+  card:
+    generate: true
+    at: 30500
+    files: 1
+    chain: copy
+    stage: 29
+    entry: 0
+    pos: 512,-1,8960,0
+  checks:
+  - pass: 30490
+    facts:
+      stage: 29
+      area: 0
+      x: 512
+      z: 8960
+      hp: 7
+    evidence: CPU replay; st19 door 6 to sub-city 1's street, the card saved 10 passes later.
+- id: seg_heal_street1_big
+  cd_timing: cpu
+  milestone: seg_heal_street1_big
+  start: seg_ch9_heal_subcity1_card
+  frames: 7100
+  evidence: docs/pc-playthrough.md, m7-segroute55-r1 sub-city 1's street on the heal chain, its four 0x57 records killed by inputs
+    (special weapon)
+  press_file: config/pc_play_seg_heal_street1.press
+  input_sha256: 9849bed174001905b285ff86d97fcbbd4e37c9249098c64b91b18ef8898a46d8
+  checks:
+  - pass: 6070
+    facts:
+      stage: 29
+      area: 0
+      x: 860
+      z: 8185
+      hp: 80
+    evidence: CPU replay; one 0x57 record down (6062).
+  - pass: 6730
+    facts:
+      stage: 29
+      area: 0
+      x: -5113
+      z: 3202
+      hp: 60
+    evidence: CPU replay; three 0x57 records down (6062, 6326, 6728).
+  - pass: 7090
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: -365
+      y: -1
+      z: -3811
+      hp: 52
+    evidence: CPU replay; the fourth 0x57 record down (7034).
+- id: seg_heal_street1_roofs
+  cd_timing: cpu
+  milestone: seg_heal_street1_roofs
+  start: seg_ch9_heal_subcity1_card
+  frames: 13100
+  evidence: docs/pc-playthrough.md, m7-segroute55-r1 sub-city 1's street cleared by inputs on the heal chain (roofs A, C, B and
+    their parts), the key-room door open and area 3 reached through it
+  press_file: config/pc_play_seg_heal_roofs1.press
+  input_sha256: 6deb4bc073b29f917003a3511879db31e76a6b75c50cbab7c264f24368659996
+  checks:
+  - pass: 7680
+    facts:
+      stage: 29
+      area: 0
+      x: -294
+      z: 2533
+      hp: 52
+    evidence: CPU replay; roof A down (7664).
+  - pass: 9100
+    facts:
+      stage: 29
+      area: 0
+      x: -1045
+      z: -2281
+      hp: 52
+    evidence: CPU replay; roof C down (9086).
+  - pass: 10750
+    facts:
+      stage: 29
+      area: 0
+      x: 2841
+      y: -328
+      z: -2309
+      yaw: 2503
+      hp: 52
+    evidence: CPU replay; on the ledge, roof B down (10742).
+  - pass: 11320
+    facts:
+      stage: 29
+      area: 0
+      x: 1988
+      z: -31
+      hp: 52
+    evidence: CPU replay; A's part down (11309), both pools empty (11310, gdb).
+  - pass: 13090
+    facts:
+      stage: 29
+      win: 48
+      area: 3
+      x: 0
+      y: -1
+      z: -435
+      yaw: 2048
+      hp: 52
+      gmode: 3
+      msg: 0
+    evidence: CPU replay; through the opened key-room door to area 3 (12420).
