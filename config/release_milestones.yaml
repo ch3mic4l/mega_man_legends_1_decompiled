@@ -5362,18 +5362,18 @@ milestones:
   cd_timing: cpu
   milestone: seg_ch8_heal_card
   start: seg_clozer_gen_boss_join_card
-  frames: 63381
+  frames: 64824
   evidence: 'docs/pc-playthrough.md, m7-pcplay38: chapter 8 on the Clozer chain with HP: the support car''s Energy Charge in
-    stage 27 area 1 (HP 0 -> 80; m7-pcplay39: on the walked chain from the boss card, +19881, 24 idle in stage 4), then the city walk to stage 25 / area 3; the chain''s own card (no forge) for lane decomp'
+    stage 27 area 1 (HP 0 -> 80; m7-pcplay39: on the walked chain from the boss card, +19881, 24 idle in stage 4), then the city walk to stage 25 / area 3 (m7-pcplay40: by the Junk Shop, the Life Gauge bought: HP 96); the chain''s own card (no forge) for lane decomp'
   press_files:
   - config/pc_play_seg_clozer_boss.press
   - config/pc_play_seg_clozer_way_back.press
   - config/pc_play_seg_clozer_way_back_air.press
   - config/pc_play_seg_ch8_car_heal.press
-  input_sha256: 630370804ef8fd177e555541be4ee9e2b55a76d63f138e77ef5a993f5026929b
+  input_sha256: b32d96981d081fee6220b0313b8b9b7eb4b5e2580edd91fad51565713c9cf82c
   card:
     generate: true
-    at: 63371
+    at: 64814
     files: 1
     chain: copy
   checks:
@@ -5419,17 +5419,29 @@ milestones:
       hp: 80
       chapter: 8
     evidence: Stage 4 (city area 2 door 1).
-  - pass: 61705
+  - pass: 63500
+    facts:
+      stage: 4
+      area: 0
+      x: -4000
+      z: 4216
+      yaw: 3072
+      hp: 96
+      gmode: 3
+      chapter: 8
+    evidence: 'm7-pcplay40: out of the Junk Shop (area 1 door 0, DOWN+CIRCLE into the wall) with the Life Gauge bought (500z of
+      600z): HP 96, above the old maximum 80.'
+  - pass: 63722
     facts:
       stage: 5
       win: 24
       area: 0
       x: 5632
       z: -1536
-      hp: 80
+      hp: 96
       chapter: 8
     evidence: Stage 5 (stage 4 door 1).
-  - pass: 63305
+  - pass: 64748
     facts:
       stage: 25
       win: 44
@@ -5438,13 +5450,13 @@ milestones:
       y: -1
       z: 8192
       yaw: 3072
-      hp: 80
+      hp: 96
       gmode: 3
       chapter: 8
       flag21: 1
       flag44: 1
       flag53: 1
-    evidence: Stage 25 / area 3 (stage 5 door 2) with HP 80; the card is saved here.
+    evidence: Stage 25 / area 3 (stage 5 door 2) with HP 96; the card is saved here.
 - id: seg_lake_takeoff_card
   milestone: seg_lake_takeoff_card
   start: new_game
