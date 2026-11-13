@@ -4997,6 +4997,52 @@ milestones:
       flag44: 1
       flag53: 1
     evidence: 'Stage 23 / area 3: the air battle.'
+- id: seg_clozer_air_battle_win
+  cd_timing: cpu
+  milestone: seg_clozer_air_battle_win
+  start: seg_clozer_air_join_card
+  frames: 27600
+  evidence: 'docs/pc-playthrough.md, m7-pcplay37: from the disclosed join card, the air battle won by inputs (laser FIGHT legs,
+    an aimed buster KITE leg on the large ship) with 0x21 earned on the chain: stage 27 / area 8, chapter 8; HP reads 0 at the end'
+  press_file: config/pc_play_seg_clozer_air_battle_win.press
+  input_sha256: b0edc0b27dc35c8747aee431f2afd77fef2804bf7ff707aa5c2e6fb322c649d5
+  checks:
+  - pass: 12100
+    facts:
+      stage: 23
+      win: 42
+      area: 3
+      hp: 80
+      chapter: 7
+    evidence: The flyers' phase.
+  - pass: 27000
+    facts:
+      stage: 27
+      win: 46
+      area: 8
+      x: 112
+      y: -1
+      z: 216
+      yaw: 3072
+      chapter: 8
+      pending_chapter: 8
+    evidence: The air battle's finish sends the Flutter to stage 27 / area 8; chapter 8 installed.
+  - pass: 27600
+    facts:
+      stage: 27
+      win: 46
+      area: 8
+      x: 112
+      y: -1
+      z: 216
+      yaw: 3072
+      hp: 0
+      gmode: 3
+      chapter: 8
+      flag21: 1
+      flag44: 1
+      flag53: 1
+    evidence: 'Chapter 8 by inputs on this chain (HP reads 0: it reached 0 at 24602 in the last phase, with no game over).'
 - id: seg_lake_takeoff_card
   milestone: seg_lake_takeoff_card
   start: new_game
