@@ -3238,6 +3238,66 @@ card, and no chain run passes area 3.
 
 **Redux.** No new file, so no window. The chain already differs from Redux at 10393 (m7-pcplay31).
 
+#### The Clozer sub-gate: area 3 alive, the west door on the chain, area 5's raised walk (m7-pcplay35)
+
+**Area 3's foes, from the code.** They are four records of the pool `D_8009F108` (kind 0x37, life 672). They have no HUD life bar,
+so the walker needs `--foe-sel 0x37`. A passive gdb dump at the arrival (105060) has them at (-2763,2725), (512,1000), (2295,2747)
+and (5134,2847). The object table (scratchpad +0x58, row 0x37) runs st13 `func_8010C764`, then the mode table `D_80118480`:
+mode 1 is `func_8010CAD4`, and its sub-modes come from `D_80118490[f09]`. Each pass `func_8010CAD4`:
+- takes the damage word (+0x350) off the life (descriptor byte 8 << 4 = 672);
+- when the record sees the player (`fCA` bit 3, `func_8003648C`) and `func_80031DCC`'s facing test passes, it picks sub-mode 1 (the
+  approach) above a squared distance of 0x80000 (about 724 units) and sub-mode 3 (the attack) within 0x1E847 (about 353);
+- otherwise it picks sub-mode 0 (the patrol, state 6).
+
+Record 1 starts its approach as the player arrives. Record 0 patrols across the door's approach. They hit for 4..13 (pcplay34).
+The chain's buster takes about 90 a hit (672 → 492 → 312). No record came back during the run; leaving and re-entering was not
+measured.
+
+**Route (committed).** `config/pc_play_seg_clozer_area3_door.press` holds 622 pass-absolute presses after the four
+`seg_clozer_console_chain` files (release entry `seg_clozer_area3_door`, card `seg_lake_takeoff_join_card`, CPU CD timing). It
+continues from 102400:
+- pcplay34's walk: area 2 door 0, area 1 (103378), area 1 door 2, area 3 at 105058 with HP 34;
+- a KITE leg (`--foe-sel 0x37`, near 700, turn 512, 170 steps) kills records 1, 0 and 2 by 105420, 105780 and 106068 with no HP
+  lost (record 3 patrols the east end, x 4100..5400, and is left);
+- walker legs to the door's approach. With the old 6-pass presses the walker ran past the 30-unit radius for 2,600 passes, so
+  `doorroute.py` got a `"fine": D` leg option: 4-pass presses (the live minimum) with no wall-contact rule inside D units;
+- (-3711,2812), yaw 905: CIRCLE at 106380. The door opens, UP reaches x -3900 by 106476, past the door line at x -3840;
+- area 3 door 4 (-5376,3840), facing 2048, to area 5's raised west arrival at 107016.
+
+End 107022: stage 19 / area 5, (-4864,-770,-1408), yaw 2048, HP 34, chapter 7/7. Replayed from the card through the five files,
+its positions at 105500, 106000, 106500 and 107000 equal the live run's at the nearest sampled passes.
+
+**Life on the way.**
+- No life cube came from the three kills (HP stayed 34).
+- Data: the landed Flutter (stage 19 area 11) has a kind-0x11 record at (105,-33,-64) beside Roll (kind 5). Data's Energy Charge
+  is `Player_life_charge`, and the Flutter's Data is open after chapter 3. It was not used, because the way back from the console
+  is not open by inputs on this chain. Area 1's door 0 is on the raised walk (y -768), and the chain reached the ground there by a
+  drop (y -751 → -1 near (191,613), 98800..98960). Area 0 → area 12 also needs the entrance lift. Neither was tried.
+- Continue refills HP to 80, but it reloads the Lake card and loses everything since.
+- The loadout is the chain's: `lake_boat_jump_nolife`, maximum 80.
+
+**Area 5's raised west arrival is not closed on the chain (corrects pcplay34).** From the arrival, UP walks north past the door
+line: (-4824,-769,-864), then the raised walk at z -376. pcplay34's survey-card sweep had stopped at z -1329. Going east, the walk
+ends near x -3345 and the player drops to area 5's ground (y -1 at x -2009, 107262). The west chest 0x44B (-5376,-769,-256) is on
+this walk; it was not opened. On the ground, area 5's kind-0x43 records took HP 34 → 18 by 107790:
+- (2850,-385,816), life 640, hovering;
+- (-419,-1,1236), life 370;
+- one on the raised east at (5000,-769,-256), life 640.
+
+The ground's east side stops at x 4575, so the raised east chest 0x534 (5888,-769,-256) stays unreached. That probe was run but
+not committed.
+
+**Next leg (not routed).** Key 0x535 is on area 8's ground. Lane3's `seg_st13_left_key` path was traced from its replay on the
+door1 card (passive gdb, every 24 passes): area 3 door 3 (approach (-768,-160), yaw 0), area 4 raised to its ground via (-178,-533,224),
+area 4 door 1 (256,1184, yaw 2048), area 5's ground round the west side to door 3 (256,864, yaw 0), area 9's raised exit down to its
+ground, then area 8 and the chest at (-6400,768). That path lost 24 HP in area 9. A walker try from this file's end stalled at its
+first leg, the pocket's own door approach (-4864,-1376): it stood at (-4876,-1231), pressing LEFT. The route back to area 3 is
+the next step. 0x534, the area-7 boss, 0x536, 0x44, scene 0x38, 0x21, the air battle and chapter 8 were not reached.
+pcplay32's forged-0x21 findings stand.
+
+**Redux.** No window. The file follows the chain, which is over the backend's limit of about 4,200 presses (7,641 here), and the
+same-card prefix already differs at 10393 (m7-pcplay31).
+
 #### Other lanes' release gates (m7-segroute16-r1)
 
 This lane imported the missing committed `pc_play_seg_maingate_front.press`,
