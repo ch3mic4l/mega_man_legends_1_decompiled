@@ -582,6 +582,54 @@ divergence at 5480 (the CD read count on area 7's arrival). The new file has no 
 air win (boss, way back, way back air; 5,026 presses, to 47481) also first differs at 6000 (140 of 158 lines differ), so
 `pc_play_seg_clozer_way_back_air.press` and the moved chapter-8 files have no Redux window either.
 
+#### The raised walk and area 7: no way by inputs; HP at the terminal (m7-pcplay40)
+
+**Ways onto y -577 / -769 in st13, all of them.** The st13 door table (`D_80116F78`, decoded by `doorroute.py decode --areas 14`)
+links area 6's upper level, area 7 and area 8's raised walk **only to each other**: 6:1 (-256,-576,-768) → area 7's ledge
+(256,-1153,-3392); 7:0 on the ledge → 6 (-256,-577,-704); 7:1 on area 7's ground (256,0,3328) → area 8's raised walk
+(-1280,-769,-1344); 8:0 on the walk (-1280,-768,-1280) → area 7's ground. Every other way in was checked:
+- Stage arrivals (`stage_spawns.py list 19`): the only one from another stage is st09 area 8 #3, into area 9 (-6912,-769,-2560).
+- Scripted transfers (`D_800C356E`/`D_800C356F` writers, in C and in asm): only areas 2 (st12), 0xB (st16) and 0xC (st13, st0e,
+  st14). None to area 6, 7 or 8.
+- Lifts (kind 0x27, `func_80105F14`): spawn entries only in areas 0, 1, 4 and 7. Areas 6 and 8 hold the c0/21, e0/2c and e0/2b
+  controllers every area has, and chests. Area 6's live pool holds door halves (0x2F) only.
+- Ramps or steps (collision from snapshots, `STAGE_RECT_TABLE` + 8 × area): area 6 has floor -1, the roof slab -577..-543, the gate
+  block -577..513 and the bridge -577..-63, with nothing between -1 and -577. Only tile 278's lists differ by HP (the slab, x 512..1024,
+  z -1536..-1024), and every area-6 tile has HP 1. Area 8's raised walk is a slab -769..-703 on solid columns, beside a raised block
+  -769..-255. Its one special part is the generator trigger 0x5201. No ramp.
+- Flag 0x64A has no reader besides its setter. MSG entry 0x10 is Roll's "false wall / secret room" hint, with no transfer.
+- The jump (`func_8003DA34`): this chain has the Jump Springs (Player_work +0x16B bit 0 = 1 on every snapshot), so the jump starts at
+  -0x320 (traced: +0x46 = -800 at 5304; -0x1C0 without them) and peaks at about 490 unobstructed. pcplay39's figure stands. A
+  222 peak in area 8 was a head hit on the door corridor's ceiling (-1151; +0x46 zeroed at 5308).
+
+**The exact condition.** Area 7 is entered only from area 6's door 1, on the -577 gate block, or from area 8's door 0, on the -769
+walk. Both sit 576 and 768 above any floor the player can reach in those areas, against a jump of about 490, and no lift, ramp,
+stage door or script lands there. So the raised walk and area 7 are not reachable by inputs on this chain. The boss join cards
+(`seg_clozer_boss_join_card`, `seg_clozer_gen_boss_join_card`) stay DISCLOSED (position only), and no milestone is retired. No PC
+bug was found: the held jump from the boss card (`p40/j.press`, CROSS held 40 at 5300) is the **same** on Redux on all 51 state
+lines from 5280 to 5380 (step 2; peak -991, the ceiling).
+
+**HP at the terminal: the Life Gauge on the heal chain.** `seg_ch8_heal_card` keeps its id and its end place: stage 25 / area 3,
+(-6144,-1,8192), yaw 3072. Its chain now visits the Junk Shop on the way and buys the Life Gauge, so the card holds HP 96 of 96
+(was 80 of 80). The shop:
+- Stock (Buy, Item): Life Gauge 500z, Energy Canteen 650z, Shield Repair 1000z, Hyper Cartridge 3000z, Chameleon Net 5000z.
+- Message windows show Zenny times ten: the number writer at game_800485E4.c:8604 adds a 0 glyph, so the card's 60 Zenny show as
+  600z, and the price table `D_8008FD3C` holds 50 for the Life Gauge (item 0x23, `func_800572C8`: maximum +16 and a full charge)
+  and 65 for the canteen (0x24). The canteen is out of reach with 60, so the Life Gauge is the buy (10 Zenny are left).
+- The way in: from stage 4's arrival (61439), a doorroute walk into area 0 door 2 and to the counter (61877). CIRCLE facing 0 opens
+  the shop only near x -32 ((-32,-1,304), 62060; at x -52 nothing opens). Then Buy, Item, Life Gauge, Yes (62570), and Cancel out.
+- The way out: area 1 door 0 is a thin trigger (x -201..65, z 511..529) behind the wall the player stops at (z 479). CIRCLE alone
+  does not take it. DOWN into the wall, then DOWN+CIRCLE held, does (63160): area 0 (-4000,4216), yaw 3072, HP 96.
+- Then a doorroute walk to area 0 door 1, stage 5 (63716) and stage 5 door 2: stage 25 / area 3 at 64208. The card is saved at
+  64814 (was 63371; frames 64824). The passes before 61439 are pcplay39's, unchanged.
+
+**Lane decomp's legs on the new card.** Replaying decomp's `config/pc_play_seg_ch9_heal_subcity1.press` (segroute55, read from
+`~/MML1-decomp` and run in this lane's `build/`) from the old and the new card for 29210 passes gives the same state lines (2,921,
+step 10), except for HP. HP is 16 higher throughout: 95 at 8590 (was 79), and **85 at the terminal** (10810 and 14200; was 69).
+It stays 85 to sub-city 1 (stage 29 at 29190; was 69). Decomp's release entries that start from this card
+(`seg_ch8_heal_terminal`, `seg_ch9_heal_uptown`, `seg_ch9_heal_uptown_win`, `seg_ch9_heal_subcity1`, `seg_ch9_heal_subcity1_card`)
+need their `hp` facts raised by 16 when this card reaches them (79 -> 95, 69 -> 85). Their routes need no change.
+
 ### Clozer Woods start, stage 10 / chapter 6 (m7-segroute2-r1)
 
 | Segment | Start | Verified end | Redux | Blockers |

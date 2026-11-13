@@ -927,7 +927,7 @@ def test_clozer_console_join_card_forges_only_the_position():
     assert heal['start'] == wair['start'] and heal['press_files'][:-1] == wair['press_files']
     assert heal['card']['chain'] == 'copy' and not {'stage', 'entry', 'pos'} & set(heal['card'])
     assert all(c['pass'] < heal['card']['at'] < heal['frames'] for c in heal['checks'])
-    assert heal['checks'][0]['facts']['hp'] == wair['checks'][-1]['facts']['hp'] and heal['checks'][-1]['facts']['hp'] == 80
+    assert heal['checks'][0]['facts']['hp'] == wair['checks'][-1]['facts']['hp'] and heal['checks'][-1]['facts']['hp'] == 96  # m7-pcplay40: the Life Gauge
     assert heal['checks'][-1]['facts']['stage'] == city['checks'][-1]['facts']['stage'] == 25
     # m7-pcplay38: the two join cards rebuilt on the generator chain forge exactly the old cards' fields; the Flutter return needs none
     for new, old in (('seg_clozer_gen_boss_join_card', 'seg_clozer_boss_join_card'), ('seg_clozer_gen_console_join_card', 'seg_clozer_console_join_card')):
