@@ -81,7 +81,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
-        'seg_lake_takeoff_card', 'seg_lake_takeoff', 'seg_lake_takeoff_join_card', 'seg_lake_takeoff_join', 'seg_flutter_clozer', 'seg_clozer_console_chain', 'seg_clozer_area3_door', 'seg_clozer_key535', 'seg_clozer_key534', 'seg_clozer_two_keys', 'seg_clozer_boss_join_card', 'seg_clozer_boss', 'seg_air_battle_card', 'seg_air_battle_win',
+        'seg_lake_takeoff_card', 'seg_lake_takeoff', 'seg_lake_takeoff_join_card', 'seg_lake_takeoff_join', 'seg_flutter_clozer', 'seg_clozer_console_chain', 'seg_clozer_area3_door', 'seg_clozer_key535', 'seg_clozer_key534', 'seg_clozer_two_keys', 'seg_clozer_boss_join_card', 'seg_clozer_boss', 'seg_clozer_console_join_card', 'seg_clozer_console_keys', 'seg_air_battle_card', 'seg_air_battle_win',
         'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
@@ -803,3 +803,18 @@ def test_clozer_boss_join_card_forges_only_the_position():
     end = boss['checks'][-1]
     assert end['pass'] == boss['frames'] and end['facts']['area'] == 8 and end['facts']['flag53'] == 1
     assert end['facts']['flag534'] == 1 and end['facts']['flag535'] == 1 and end['facts']['flag536'] == 1 and end['facts']['flag44'] == 0
+
+def test_clozer_console_join_card_forges_only_the_position():
+    # m7-pcplay37: the console's disclosed join card is seg_clozer_boss's chain saved with a forged position only
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    card, boss = by_id['seg_clozer_console_join_card'], by_id['seg_clozer_boss']
+    assert card['start'] == boss['start'] and card['press_file'] == boss['press_file']
+    assert card['input_sha256'] == boss['input_sha256']
+    assert set(card['card']) == {'generate', 'at', 'files', 'chain', 'stage', 'entry', 'pos'} and card['card']['chain'] == 'copy'
+    assert card['card']['at'] == boss['frames'] and (card['card']['stage'], card['card']['entry']) == (19, 2)
+    assert all(c['pass'] < card['card']['at'] for c in card['checks'])
+    keys = by_id['seg_clozer_console_keys']
+    assert keys['start'] == 'seg_clozer_console_join_card' and 'card' not in keys
+    end = keys['checks'][-1]
+    assert end['pass'] == keys['frames'] and end['facts']['flag44'] == 1 and end['facts']['flag21'] == 1

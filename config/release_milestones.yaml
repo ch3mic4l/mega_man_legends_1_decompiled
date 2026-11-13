@@ -4848,6 +4848,91 @@ milestones:
       flag44: 0
       flag21: 0
     evidence: 'CIRCLE facing 3072 opens the right chest: 0x536 set, all three keys held.'
+- id: seg_clozer_console_join_card
+  cd_timing: cpu
+  milestone: seg_clozer_console_join_card
+  start: seg_clozer_boss_join_card
+  frames: 8310
+  evidence: 'docs/pc-playthrough.md, m7-pcplay37: DISCLOSED JOIN CARD: seg_clozer_boss''s chain saved at 8300 with only the
+    position forged (area 2 in front of the console; the input way back from area 8 dies on area 5); flags, items and loadout are
+    the chain''s own'
+  press_file: config/pc_play_seg_clozer_boss.press
+  input_sha256: 45223ec96811721d5f52d3cf76116f8e9e38bcdddcf3f4b3c78e59e6beb774c2
+  card:
+    generate: true
+    at: 8300
+    files: 1
+    chain: copy
+    stage: 19
+    entry: 2
+    pos: 256,-97,100,2048
+  checks:
+  - pass: 8294
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: 3741
+      y: -769
+      z: 736
+      hp: 40
+      chapter: 7
+      flag534: 1
+      flag535: 1
+      flag536: 1
+      flag53: 1
+      flag44: 0
+      flag21: 0
+    evidence: All three keys and the boss on the chain before the save.
+- id: seg_clozer_console_keys
+  cd_timing: cpu
+  milestone: seg_clozer_console_keys
+  start: seg_clozer_console_join_card
+  frames: 9000
+  evidence: 'docs/pc-playthrough.md, m7-pcplay37: from the disclosed join card, the area-2 console with all three keys by inputs:
+    0x44, scene 0x38 in stage 18, 0x21; the PC stop in st13 func_801137D0 fixed'
+  press_file: config/pc_play_seg_clozer_console_keys.press
+  input_sha256: eb3652c285c903860e5a6321cbcf50271acce149dbb188919da394180857d2b2
+  checks:
+  - pass: 5600
+    facts:
+      stage: 19
+      win: 38
+      area: 2
+      x: 260
+      y: -97
+      z: 191
+      hp: 80
+      chapter: 7
+      flag44: 1
+      flag21: 0
+    evidence: 'The console''s message (entry 1 -> entry 4) sets 0x44.'
+  - pass: 6500
+    facts:
+      stage: 18
+      win: 37
+      area: 0
+      chapter: 7
+      flag44: 1
+      flag21: 1
+    evidence: 'Scene 0x38 in stage 18; 0x21 set.'
+  - pass: 9000
+    facts:
+      stage: 19
+      win: 38
+      area: 2
+      x: 256
+      y: -97
+      z: 128
+      yaw: 2048
+      hp: 80
+      chapter: 7
+      gmode: 3
+      flag53: 1
+      flag536: 1
+      flag44: 1
+      flag21: 1
+    evidence: 'Back in stage 19 area 2 after the scene.'
 - id: seg_lake_takeoff_card
   milestone: seg_lake_takeoff_card
   start: new_game

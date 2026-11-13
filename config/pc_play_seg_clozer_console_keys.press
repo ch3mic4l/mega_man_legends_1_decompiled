@@ -1,0 +1,46 @@
+# m7-pcplay37: the area-2 console with all three keys: 0x44, scene 0x38 (stage 18) and 0x21, from a DISCLOSED JOIN CARD
+# (seg_clozer_console_join_card). The card is seg_clozer_boss's chain (0x534/0x535/0x536/0x53 earned by inputs) saved at pass
+# 8300 with only the position forged: stage 19 entry 2 at (256,-97,100), yaw 2048, area 2 in front of the console. No flag, item or
+# loadout is added. Why forged: the input way back from area 8 (areas 9, 5, 4, 3, 1) dies on area 5 at HP 40/32 to its foes by door
+# 1 (two walker tries, --no-fight and fighting), and the time box ran out before a fight route.
+# Presses: the card's Continue (cd-relative), then live presses (pass-absolute, PC --cd-timing cpu) from one doorroute.Walker run
+# (--no-fight; route not committed): step to (256,140) facing 2048, CIRCLE: the console's message (MSG entry 1 with the three key
+# flags -> entry 4, which sets 0x44) at 5400..5600; three CIRCLEs page it; scene 0x38 runs in stage 18 (6400), 0x21 set by 6300;
+# back at stage 19 area 2 (256,-97,128) at 8100. This file was the PC stop fixed in [st13] func_801137D0 (0 cursors, PS1_P_LOW).
+# End 9000: stage 19 / area 2, (256,-97,128), yaw 2048, HP 80, 0x44/0x21/0x53/0x536 set, chapter 7.
+cd:9+400 START,6
+cd:9+700 DOWN,6
+cd:9+800 CROSS,6
+cd:9+1100 CROSS,6
+cd:9+1300 CROSS,6
+cd:9+1500 CROSS,6
+pass:5300 UP,4
+pass:5306 DOWN,4
+pass:5312 UP,4
+pass:5324 CIRCLE,4
+pass:5330 CROSS,4
+pass:5342 CROSS,4
+pass:5354 CROSS,4
+pass:5366 CROSS,4
+pass:5378 CROSS,4
+pass:5390 CROSS,4
+pass:5402 CROSS,4
+pass:5414 CROSS,4
+pass:5426 CROSS,4
+pass:5438 CROSS,4
+pass:5450 CROSS,4
+pass:5462 CROSS,4
+pass:5474 CROSS,4
+pass:5486 CROSS,4
+pass:5498 CROSS,4
+pass:5510 CROSS,4
+pass:5522 CROSS,4
+pass:5534 CROSS,4
+pass:5546 CIRCLE,4
+pass:5552 CIRCLE,4
+pass:5630 CIRCLE,4
+pass:5636 CIRCLE,4
+pass:5642 CIRCLE,4
+pass:5720 CIRCLE,4
+pass:5726 CIRCLE,4
+pass:5732 CIRCLE,4
