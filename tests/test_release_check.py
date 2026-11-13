@@ -81,7 +81,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
-        'seg_lake_takeoff_card', 'seg_lake_takeoff', 'seg_lake_takeoff_join_card', 'seg_lake_takeoff_join', 'seg_flutter_clozer', 'seg_clozer_console_chain', 'seg_clozer_area3_door', 'seg_air_battle_card', 'seg_air_battle_win',
+        'seg_lake_takeoff_card', 'seg_lake_takeoff', 'seg_lake_takeoff_join_card', 'seg_flutter_clozer', 'seg_clozer_console_chain', 'seg_clozer_area3_door', 'seg_air_battle_card', 'seg_air_battle_win',
         'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
@@ -96,7 +96,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_bosskill_card', 'seg_lake_bosskill',
         'seg_lake_boatwin_card', 'seg_lake_boatwin',
         'seg_lake_return_card', 'seg_lake_return',
-        'seg_lake_connected_card', 'seg_lake_connected',
+        'seg_lake_chained', 'seg_flutter_clozer_chained',
         'seg_maingate_card',
         'seg_maingate_eq_card',
         'seg_maingate_ch10_card',
@@ -692,33 +692,35 @@ def test_route_skip_and_chained_card_generator(tmp_path, monkeypatch):
         rc.load(manifest(tmp_path, [first, second]), tmp_path)
 
 
-def test_lake_takeoff_join_chains_lane1_and_lane3_from_one_chapter4_card():
-    # m7-pcplay31: lane1's connected chapter 4 -> 6 file unchanged, then lane3's takeoff inputs (6 -> 7) re-anchored, one card
+def test_lake_takeoff_join_uses_actual_cardon_chain_without_new_forge():
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
-    join, card = by_id['seg_lake_takeoff_join'], by_id['seg_lake_takeoff_join_card']
-    assert join['start'] == card['id'] and card['start'] == 'new_game'
-    assert join['press_files'][0] == by_id['seg_lake_connected']['press_file']
-    assert join['_presses'][:len(by_id['seg_lake_connected']['_presses'])] == by_id['seg_lake_connected']['_presses']
-    assert card['card']['equipment'] == 'lake_boat_jump_nolife' and card['card']['chapter'] == 4
-    assert set(card['card']['set_flags']) == {0x1E, 0x528, 0x53D}   # no key, victory, 0x1f or chapter-6 flag
-    end = join['checks'][-1]
-    assert end['pass'] == join['frames'] and end['facts']['chapter'] == 7
+    card = by_id['card-lake-chained-chapter7']
+    assert card['start'] == 'card-cardon-chapter4'
+    assert card['card'] == {'generate': True, 'at': 133999, 'files': 1, 'chain': 'copy'}
+    assert not {'seg_lake_connected_card', 'seg_lake_connected', 'seg_lake_takeoff_join'} & by_id.keys()
+    end = card['checks'][-1]
+    assert end['pass'] < card['card']['at'] < card['frames']
+    assert end['facts']['chapter'] == end['facts']['pending_chapter'] == 7
     takeoff = by_id['seg_lake_takeoff']['checks'][-1]['facts']
-    assert all(end['facts'][k] == takeoff[k] for k in ('stage', 'area', 'win', 'x', 'y', 'z', 'yaw'))
+    assert all(end['facts'][k] == takeoff[k] for k in ('stage', 'area', 'x', 'y', 'z', 'yaw'))
 
 
-def test_flutter_clozer_continues_the_takeoff_join_unforged():
-    # m7-pcplay32: the join's two files unchanged, then chapter 7 by inputs to the Clozer sub-gate on the same card, no new forge
+def test_flutter_clozer_actual_card_survey_keeps_recipe_for_unreplaced_endpoint():
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
-    route, join = by_id['seg_flutter_clozer'], by_id['seg_lake_takeoff_join']
-    assert route['start'] == join['start'] and 'card' not in route
-    assert route['press_files'][:2] == join['press_files']
-    assert route['_presses'][:len(join['_presses'])] == join['_presses']
+    route = by_id['seg_flutter_clozer_chained']
+    assert route['start'] == 'card-lake-chained-chapter7' and 'card' not in route
+    assert route['checks'][0]['facts']['hp'] == 96   # Continue, not a card override
     end = route['checks'][-1]
-    assert end['pass'] == route['frames'] and end['facts']['stage'] == 19 and end['facts']['area'] == 0
-    assert end['facts']['chapter'] == 7 and end['facts']['pending_chapter'] == 7
+    assert end['pass'] == route['frames'] and end['facts']['stage'] == 27
+    assert end['facts']['area'] == 6 and end['facts']['msg'] == 1
+    legacy = by_id['seg_flutter_clozer']
+    assert legacy['start'] == 'seg_lake_takeoff_join_card' and 'card' not in legacy
+    assert legacy['press_files'] == ['config/pc_play_seg_lake_connected.press',
+                                     'config/pc_play_seg_lake_takeoff_join.press',
+                                     'config/pc_play_seg_flutter_clozer.press']
+    assert legacy['checks'][-1]['facts']['stage'] == 19
 
 
 def test_clozer_console_continues_flutter_clozer_unforged():
