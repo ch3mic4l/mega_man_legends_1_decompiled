@@ -3361,6 +3361,9 @@ sets 0x53 (`text_8011417C.c`). There are two ways in, and neither is reachable b
   is closed except by the gate itself. The jump tests there stalled, or peaked at about 380, apparently under the door corridor's
   roof. A run straight at the gate block from z -1696 peaks at -383 and stops at z -1057, its face. UP held 80 passes into that
   face at x -448, -320, -192 and -64 stays at y -1: no ladder.
+  A probe from y -577 finds a -577 surface over the whole yard (x -3584..1024, z -2048..-1024): a roof. The roof is why the
+  jumps there peak at about -383 (-577 plus the player's height). The gate top is level with that roof, so area 6's door 1 reads
+  as area 7's way back (area 7 door 0 arrives at (-256,-577,-704)), not a way in from the yard.
 - **Area 6's yard event (the lead).** Pool 3 (`D_800C3580`, in-use word `D_80098B20`) holds three kind-0x04 flyers at y -542 over
   the yard (life 1280 each; their shots took 21 → 12). The area's one trigger zone (`D_801177FC[6]`: (-2527,-2255), 4600 × 1200,
   mode 3) runs `func_80107C48`. Unless 0x53 or 0x64A is set, it waits for that word to go nonzero and then zero. Then it sets 0x64A
@@ -3371,6 +3374,8 @@ sets 0x53 (`text_8011417C.c`). There are two ways in, and neither is reachable b
   door 0 shows in both runs. So the flyers' event alone does not open the bridge.
 - **Area 8**: the raised walk with door 0, (-1280,-768,-1280), to area 7's ground, and the raised east side (chest 0x536 at
   (3840,-769,768)) are both 768 above area 8's ground, with no pillars.
+  A map of area 8 at 111200 (on key535's chain) has only the heights -1 and -769, plus door thresholds (-17 at door 1, -785 at
+  door 0): no ramp or step between them.
 
 So 0x53, 0x536, the three-key return, 0x44, the refractor scene 0x38 → 0x21, the air battle and chapter 8 are not reached. Next
 steps:
