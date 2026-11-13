@@ -6354,7 +6354,7 @@ milestones:
   frames: 14200
   evidence: docs/pc-playthrough.md, m7-segroute54-r1 chapter 8 from lane6's heal card through st12's door 1 and the Main Gate to the terminal (0x56) and through the shutter, no forge
   press_file: config/pc_play_seg_ch9_heal_subcity1.press
-  input_sha256: 2ec5596f95e5d32c99c19f306d0faf740f97fdcf38f917abcf99c7d14ca0841e
+  input_sha256: b86649c0ee9b4395582631e1ba6c3dbc5a014c52815186cd8398e3abe5d6b10f
   press_count: 956
   checks:
   - pass: 8590
@@ -6389,7 +6389,7 @@ milestones:
   frames: 19700
   evidence: docs/pc-playthrough.md, m7-segroute54-r1 the terminal's end to Uptown (st19 area 0) by segroute49's route; scene 0x41
   press_file: config/pc_play_seg_ch9_heal_subcity1.press
-  input_sha256: 2ec5596f95e5d32c99c19f306d0faf740f97fdcf38f917abcf99c7d14ca0841e
+  input_sha256: b86649c0ee9b4395582631e1ba6c3dbc5a014c52815186cd8398e3abe5d6b10f
   press_count: 1144
   checks:
   - pass: 19690
@@ -6409,7 +6409,7 @@ milestones:
   frames: 21440
   evidence: docs/pc-playthrough.md, m7-segroute54-r1 Uptown's life-8128 fight won by segroute50's presses (0x52), no life lost
   press_file: config/pc_play_seg_ch9_heal_subcity1.press
-  input_sha256: 2ec5596f95e5d32c99c19f306d0faf740f97fdcf38f917abcf99c7d14ca0841e
+  input_sha256: b86649c0ee9b4395582631e1ba6c3dbc5a014c52815186cd8398e3abe5d6b10f
   press_count: 1160
   checks:
   - pass: 21430
@@ -6424,10 +6424,11 @@ milestones:
   cd_timing: cpu
   milestone: seg_ch9_heal_subcity1
   start: seg_ch8_heal_card
-  frames: 30500
-  evidence: docs/pc-playthrough.md, m7-segroute54-r1 st19 area 3 by st12, the Main Gate and st09 to sub-city 1 (stage 29 area 0)
+  frames: 29420
+  evidence: docs/pc-playthrough.md, m7-segroute54-r1 st19 area 3 by st12, the Main Gate and st09 to sub-city 1 (stage 29 area 0);
+    m7-segroute55-r1 area 0's door 2 walked again (no life lost there)
   press_file: config/pc_play_seg_ch9_heal_subcity1.press
-  input_sha256: 2ec5596f95e5d32c99c19f306d0faf740f97fdcf38f917abcf99c7d14ca0841e
+  input_sha256: b86649c0ee9b4395582631e1ba6c3dbc5a014c52815186cd8398e3abe5d6b10f
   checks:
   - pass: 22450
     facts:
@@ -6445,49 +6446,49 @@ milestones:
       z: 20992
       hp: 69
     evidence: CPU replay; st12 door 1 to the Main Gate area 9.
-  - pass: 28570
+  - pass: 27540
     facts:
       stage: 9
       area: 3
       x: -512
       z: -1792
-      hp: 7
-    evidence: CPU replay; area 0 door 2 to st09 area 3 (area 5 cost 10, door 2's turn 52).
-  - pass: 30490
+      hp: 59
+    evidence: CPU replay; area 0 door 2 to st09 area 3 (area 5 cost 10; door 2 turned to first, no loss).
+  - pass: 29400
     facts:
       stage: 29
       area: 0
       x: 512
       z: 8960
-      hp: 7
+      hp: 59
     evidence: CPU replay; st19 door 6 to sub-city 1's street.
 - id: seg_ch9_heal_subcity1_card
   cd_timing: cpu
   milestone: seg_ch9_heal_subcity1_card
   start: seg_ch8_heal_card
-  frames: 30550
+  frames: 29470
   evidence: 'docs/pc-playthrough.md, m7-segroute55-r1: seg_ch9_heal_subcity1''s route (lane6''s heal chain, no forged step of its
-    own) continued in a copy of seg_ch8_heal_card and saved at sub-city 1''s street (st1d entry 0, (512, 8960)) at HP 7; Continue
+    own) continued in a copy of seg_ch8_heal_card and saved at sub-city 1''s street (st1d entry 0, (512, 8960)) at HP 59; Continue
     sets life from life_max (80)'
   press_file: config/pc_play_seg_ch9_heal_subcity1.press
-  input_sha256: 2ec5596f95e5d32c99c19f306d0faf740f97fdcf38f917abcf99c7d14ca0841e
+  input_sha256: b86649c0ee9b4395582631e1ba6c3dbc5a014c52815186cd8398e3abe5d6b10f
   card:
     generate: true
-    at: 30500
+    at: 29420
     files: 1
     chain: copy
     stage: 29
     entry: 0
     pos: 512,-1,8960,0
   checks:
-  - pass: 30490
+  - pass: 29400
     facts:
       stage: 29
       area: 0
       x: 512
       z: 8960
-      hp: 7
-    evidence: CPU replay; st19 door 6 to sub-city 1's street, the card saved 10 passes later.
+      hp: 59
+    evidence: CPU replay; st19 door 6 to sub-city 1's street (29390), the card saved at 29420.
 - id: seg_heal_street1_big
   cd_timing: cpu
   milestone: seg_heal_street1_big
