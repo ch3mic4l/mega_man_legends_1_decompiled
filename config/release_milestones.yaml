@@ -4933,169 +4933,6 @@ milestones:
       flag44: 1
       flag21: 1
     evidence: 'Back in stage 19 area 2 after the scene.'
-- id: seg_clozer_air_join_card
-  cd_timing: cpu
-  milestone: seg_clozer_air_join_card
-  start: seg_clozer_console_join_card
-  frames: 9010
-  evidence: 'docs/pc-playthrough.md, m7-pcplay37: DISCLOSED JOIN CARD: seg_clozer_console_keys''s chain saved at 9000 with only
-    the position forged (inside the landed Flutter, stage 19 area 11; the way back needs area 1''s raised walk, no floor between);
-    flags, items and loadout are the chain''s own'
-  press_file: config/pc_play_seg_clozer_console_keys.press
-  input_sha256: eb3652c285c903860e5a6321cbcf50271acce149dbb188919da394180857d2b2
-  card:
-    generate: true
-    at: 9000
-    files: 1
-    chain: copy
-    stage: 19
-    entry: 11
-    pos: -64,-1,192,2048
-  checks:
-  - pass: 8900
-    facts:
-      stage: 19
-      win: 38
-      area: 2
-      x: 256
-      y: -97
-      z: 128
-      hp: 80
-      chapter: 7
-      flag53: 1
-      flag536: 1
-      flag44: 1
-      flag21: 1
-    evidence: 0x21 earned on the chain before the save.
-- id: seg_clozer_air_battle
-  cd_timing: cpu
-  milestone: seg_clozer_air_battle
-  start: seg_clozer_air_join_card
-  frames: 6800
-  evidence: 'docs/pc-playthrough.md, m7-pcplay37: from the disclosed join card, Roll''s menu (choice 2) by inputs flies the Flutter
-    through stage 22 to stage 23 / area 3, the air battle, with 0x21 earned; not won'
-  press_file: config/pc_play_seg_clozer_air_battle.press
-  input_sha256: 9955ccf8f6d2a02cae44791dc7dca9cb8acb0942c75e81ea7892e10ea61910ef
-  checks:
-  - pass: 5570
-    facts:
-      stage: 22
-      area: 2
-      hp: 80
-      chapter: 7
-      flag21: 1
-    evidence: The Flutter takes off (stage 22).
-  - pass: 6800
-    facts:
-      stage: 23
-      win: 42
-      area: 3
-      hp: 80
-      chapter: 7
-      gmode: 3
-      flag21: 1
-      flag44: 1
-      flag53: 1
-    evidence: 'Stage 23 / area 3: the air battle.'
-- id: seg_clozer_air_battle_win
-  cd_timing: cpu
-  milestone: seg_clozer_air_battle_win
-  start: seg_clozer_air_join_card
-  frames: 27600
-  evidence: 'docs/pc-playthrough.md, m7-pcplay37: from the disclosed join card, the air battle won by inputs (laser FIGHT legs,
-    an aimed buster KITE leg on the large ship) with 0x21 earned on the chain: stage 27 / area 8, chapter 8; HP reads 0 at the end'
-  press_file: config/pc_play_seg_clozer_air_battle_win.press
-  input_sha256: b0edc0b27dc35c8747aee431f2afd77fef2804bf7ff707aa5c2e6fb322c649d5
-  checks:
-  - pass: 12100
-    facts:
-      stage: 23
-      win: 42
-      area: 3
-      hp: 80
-      chapter: 7
-    evidence: The flyers' phase.
-  - pass: 27000
-    facts:
-      stage: 27
-      win: 46
-      area: 8
-      x: 112
-      y: -1
-      z: 216
-      yaw: 3072
-      chapter: 8
-      pending_chapter: 8
-    evidence: The air battle's finish sends the Flutter to stage 27 / area 8; chapter 8 installed.
-  - pass: 27600
-    facts:
-      stage: 27
-      win: 46
-      area: 8
-      x: 112
-      y: -1
-      z: 216
-      yaw: 3072
-      hp: 0
-      gmode: 3
-      chapter: 8
-      flag21: 1
-      flag44: 1
-      flag53: 1
-    evidence: 'Chapter 8 by inputs on this chain (HP reads 0: it reached 0 at 24602 in the last phase, with no game over).'
-- id: seg_ch8_city_walk
-  cd_timing: cpu
-  milestone: seg_ch8_city_walk
-  start: seg_clozer_air_join_card
-  frames: 34000
-  evidence: 'docs/pc-playthrough.md, m7-pcplay37: chapter 8 on the Clozer chain by inputs: out of the Flutter, the city, stages 4
-    and 5 to stage 25 / area 3 (HP 0 from the air battle)'
-  press_files:
-  - config/pc_play_seg_clozer_air_battle_win.press
-  - config/pc_play_seg_ch8_city_walk.press
-  input_sha256: a34e621bdba3b16608a228e4b4dd9c51ad3f9af5152ffdb15f70c9b171ddd522
-  checks:
-  - pass: 28800
-    facts:
-      stage: 27
-      win: 46
-      area: 1
-      x: -4224
-      y: -769
-      z: 0
-      chapter: 8
-    evidence: Out of the Flutter (area 7 door 0).
-  - pass: 31700
-    facts:
-      stage: 4
-      win: 23
-      area: 0
-      x: -3584
-      z: 8704
-      chapter: 8
-    evidence: Stage 4 (city area 2 door 1).
-  - pass: 32500
-    facts:
-      stage: 5
-      win: 24
-      area: 0
-      x: 5632
-      z: -1536
-      chapter: 8
-    evidence: Stage 5 (stage 4 door 1 from z 2977).
-  - pass: 34000
-    facts:
-      stage: 25
-      win: 44
-      area: 3
-      x: -6144
-      y: -1
-      z: 8192
-      yaw: 3072
-      hp: 0
-      gmode: 3
-      chapter: 8
-    evidence: Stage 25 / area 3 (stage 5 door 2).
 - id: seg_clozer_generator
   cd_timing: cpu
   milestone: seg_clozer_generator
@@ -5214,6 +5051,93 @@ milestones:
       flag536: 1
       flag49: 1
     evidence: 'The boss beaten (0x53) and the right chest (0x536) on the 0x49 chain, HP 40.'
+- id: seg_clozer_way_back
+  cd_timing: cpu
+  milestone: seg_clozer_way_back
+  start: seg_clozer_gen_boss_join_card
+  frames: 25320
+  evidence: 'docs/pc-playthrough.md, m7-pcplay39: from the boss''s end on the 0x49 chain back to the console by inputs: area 9''s
+    hover guards (kind 0x43) killed by a buster KITE leg, area 5 door 1, area 4''s lift (0x49), areas 3 and 1, the console''s keys
+    (0x44, scene 0x38, 0x21) with HP 16; replaces seg_clozer_gen_console_join_card''s forged position up to the console''s end'
+  press_files:
+  - config/pc_play_seg_clozer_boss.press
+  - config/pc_play_seg_clozer_way_back.press
+  input_sha256: f302f8cc008a8cd522a4c66a1a5bd85d34ba470386c84b5c6099125cfc4e9c62
+  checks:
+  - pass: 12500
+    facts:
+      stage: 19
+      area: 9
+      x: -4549
+      y: -1153
+      z: -1368
+      hp: 32
+    evidence: 'Area 9''s top landing after the KITE leg on the hover guards: HP 32 kept.'
+  - pass: 14100
+    facts:
+      stage: 19
+      area: 5
+      x: 256
+      y: -1
+      z: 1120
+      hp: 32
+    evidence: 'Area 9 door 0: area 5 (13974).'
+  - pass: 17800
+    facts:
+      stage: 19
+      area: 4
+      x: 256
+      y: -1
+      z: 928
+      hp: 16
+    evidence: 'Area 5 door 1: area 4 (17738).'
+  - pass: 19700
+    facts:
+      stage: 19
+      area: 3
+      x: -768
+      y: -1
+      z: 96
+    evidence: 'Area 4''s lift to -770 (18912), door 0: area 3 (19664).'
+  - pass: 20400
+    facts:
+      stage: 19
+      area: 1
+      x: -256
+      y: -1
+      z: 608
+    evidence: 'Area 3 door 2: area 1 (20354).'
+  - pass: 21100
+    facts:
+      stage: 19
+      area: 2
+      x: 256
+      y: -1
+      z: -1312
+      hp: 16
+    evidence: 'Area 1 door 1: area 2 (21080).'
+  - pass: 22800
+    facts:
+      stage: 18
+      win: 37
+    evidence: 'The console''s scene 0x38 (stage 18).'
+  - pass: 25320
+    facts:
+      stage: 19
+      win: 38
+      area: 2
+      x: 256
+      y: -97
+      z: 128
+      yaw: 2048
+      hp: 16
+      gmode: 3
+      chapter: 7
+      flag21: 1
+      flag44: 1
+      flag49: 1
+      flag53: 1
+    evidence: 'Back at the console with the keys used, as seg_clozer_gen_console_join_card''s chain at 9000.'
 - id: seg_clozer_flutter_return
   cd_timing: cpu
   milestone: seg_clozer_flutter_return
@@ -5281,43 +5205,152 @@ milestones:
       flag53: 1
       flag49: 1
     evidence: 'Roll''s flight: stage 23 / area 3, the air battle, by inputs from the console.'
+- id: seg_clozer_air_battle_win
+  cd_timing: cpu
+  milestone: seg_clozer_air_battle_win
+  start: seg_clozer_gen_console_join_card
+  frames: 33388
+  evidence: 'docs/pc-playthrough.md, m7-pcplay39: re-recorded on the 0x49 chain from seg_clozer_flutter_return''s end (14000): the
+    flyers'' laser FIGHT legs, the large ship''s aimed buster KITE leg, then a laser FIGHT leg (R2+TRIANGLE 12, CROSS 6) on the
+    last phase: stage 27 / area 8, chapter 8, HP 76; replaces seg_clozer_air_join_card'
+  press_files:
+  - config/pc_play_seg_clozer_console_keys.press
+  - config/pc_play_seg_clozer_flutter_return.press
+  - config/pc_play_seg_clozer_air_battle_win.press
+  input_sha256: 2ae8803dd85851d597496e9b0b2828711d9bfa903a994d5f5a9c88398efad57a
+  checks:
+  - pass: 19100
+    facts:
+      stage: 23
+      win: 42
+      area: 3
+      hp: 80
+      chapter: 7
+      flag49: 1
+    evidence: The flyers' phase.
+  - pass: 32788
+    facts:
+      stage: 27
+      win: 46
+      area: 8
+      x: 112
+      y: -1
+      z: 216
+      yaw: 3072
+      chapter: 8
+      pending_chapter: 8
+    evidence: The air battle's finish sends the Flutter to stage 27 / area 8 (32763); chapter 8 installed.
+  - pass: 33388
+    facts:
+      stage: 27
+      win: 46
+      area: 8
+      x: 112
+      y: -1
+      z: 216
+      yaw: 3072
+      hp: 76
+      gmode: 3
+      chapter: 8
+      flag21: 1
+      flag44: 1
+      flag53: 1
+      flag49: 1
+    evidence: 'Chapter 8 by inputs on the 0x49 chain with HP 76 (the end of the old file, 27600, plus 5788).'
+- id: seg_ch8_city_walk
+  cd_timing: cpu
+  milestone: seg_ch8_city_walk
+  start: seg_clozer_gen_console_join_card
+  frames: 39788
+  evidence: 'docs/pc-playthrough.md, m7-pcplay37: chapter 8 on the Clozer chain by inputs: out of the Flutter, the city, stages 4
+    and 5 to stage 25 / area 3 (m7-pcplay39: on the 0x49 chain after the re-recorded win, +5788 passes, HP 76)'
+  press_files:
+  - config/pc_play_seg_clozer_console_keys.press
+  - config/pc_play_seg_clozer_flutter_return.press
+  - config/pc_play_seg_clozer_air_battle_win.press
+  - config/pc_play_seg_ch8_city_walk.press
+  input_sha256: e4be5c4599f8bf6b6476a16de5b6d6310dab8c4226330b9289fa6258e9b9ac32
+  checks:
+  - pass: 34588
+    facts:
+      stage: 27
+      win: 46
+      area: 1
+      x: -4224
+      y: -769
+      z: 0
+      chapter: 8
+    evidence: Out of the Flutter (area 7 door 0).
+  - pass: 37488
+    facts:
+      stage: 4
+      win: 23
+      area: 0
+      x: -3584
+      z: 8704
+      chapter: 8
+    evidence: Stage 4 (city area 2 door 1).
+  - pass: 38288
+    facts:
+      stage: 5
+      win: 24
+      area: 0
+      x: 5632
+      z: -1536
+      chapter: 8
+    evidence: Stage 5 (stage 4 door 1 from z 2977).
+  - pass: 39788
+    facts:
+      stage: 25
+      win: 44
+      area: 3
+      x: -6144
+      y: -1
+      z: 8192
+      yaw: 3072
+      hp: 76
+      gmode: 3
+      chapter: 8
+    evidence: Stage 25 / area 3 (stage 5 door 2).
 - id: seg_ch8_heal_card
   cd_timing: cpu
   milestone: seg_ch8_heal_card
-  start: seg_clozer_air_join_card
-  frames: 43476
+  start: seg_clozer_gen_console_join_card
+  frames: 49264
   evidence: 'docs/pc-playthrough.md, m7-pcplay38: chapter 8 on the Clozer chain with HP: the support car''s Energy Charge in
-    stage 27 area 1 (HP 0 -> 80), then the city walk to stage 25 / area 3; the chain''s own card (no forge) for lane decomp'
+    stage 27 area 1 (HP 76 -> 80; m7-pcplay39: +5788 on the 0x49 chain), then the city walk to stage 25 / area 3; the chain''s own card (no forge) for lane decomp'
   press_files:
+  - config/pc_play_seg_clozer_console_keys.press
+  - config/pc_play_seg_clozer_flutter_return.press
   - config/pc_play_seg_clozer_air_battle_win.press
   - config/pc_play_seg_ch8_car_heal.press
-  input_sha256: 078b4c7b9bd68e8c97f741d05b6fe34b627360cc24a08f1634b6490cf4be9aec
+  input_sha256: a66f24f463c65ef2f2bcf722bac658830b908d5bf0bfbdaed1d41dc073529863
   card:
     generate: true
-    at: 43466
+    at: 49254
     files: 1
     chain: copy
   checks:
-  - pass: 29600
+  - pass: 35388
     facts:
       stage: 27
       win: 46
       area: 1
       x: -3141
       z: 1648
-      hp: 0
+      hp: 76
       gmode: 5
       chapter: 8
     evidence: 'At the support car (CIRCLE facing 1024, question 0xD2 answered): state 5, SUPPORT.'
-  - pass: 32500
+  - pass: 38288
     facts:
       stage: 27
       area: 1
       hp: 80
       gmode: 5
       chapter: 8
-    evidence: 'Data''s Energy Charge: HP 0 -> 80.'
-  - pass: 38300
+    evidence: 'Data''s Energy Charge: HP 76 -> 80.'
+  - pass: 44088
     facts:
       stage: 27
       win: 46
@@ -5330,7 +5363,7 @@ milestones:
       msg: 0
       chapter: 8
     evidence: 'Out of the car ("Leave", Roll''s goodbye): state 3, HP 80.'
-  - pass: 41000
+  - pass: 46788
     facts:
       stage: 4
       win: 23
@@ -5340,7 +5373,7 @@ milestones:
       hp: 80
       chapter: 8
     evidence: Stage 4 (city area 2 door 1).
-  - pass: 41800
+  - pass: 47588
     facts:
       stage: 5
       win: 24
@@ -5350,7 +5383,7 @@ milestones:
       hp: 80
       chapter: 8
     evidence: Stage 5 (stage 4 door 1).
-  - pass: 43400
+  - pass: 49188
     facts:
       stage: 25
       win: 44
