@@ -3364,16 +3364,18 @@ sets 0x53 (`text_8011417C.c`). There are two ways in, and neither is reachable b
   the yard (life 1280 each; their shots took 21 → 12). The area's one trigger zone (`D_801177FC[6]`: (-2527,-2255), 4600 × 1200,
   mode 3) runs `func_80107C48`. Unless 0x53 or 0x64A is set, it waits for that word to go nonzero and then zero. Then it sets 0x64A
   and starts message 0x10. By inputs (build-local, not committed), about 44 buster shots from (-300,-1900) and (-100,-2150) killed
-  the middle flyer at 111978, with HP 12 (in-use e0000000 → a0000000). Heading for the west flyer, HP fell to 0 by 112998. What
-  0x64A or message 0x10 opens is not read.
+  the middle flyer at 111978, with HP 12 (in-use e0000000 → a0000000). Heading for the west flyer, HP fell to 0 by 112998. As a
+  diagnostic only (not a route), gdb cleared the in-use word at 111980, and 0x64A was set by 111990. Area 6's surfaces at -1,
+  -577 and -769, mapped at 112300, 112600 and 113000, match a run without the clear: no lift or ramp appears. A -17 patch by
+  door 0 shows in both runs. So the flyers' event alone does not open the bridge.
 - **Area 8**: the raised walk with door 0, (-1280,-768,-1280), to area 7's ground, and the raised east side (chest 0x536 at
   (3840,-769,768)) are both 768 above area 8's ground, with no pillars.
 
 So 0x53, 0x536, the three-key return, 0x44, the refractor scene 0x38 → 0x21, the air battle and chapter 8 are not reached. Next
 steps:
-- Kill area 6's three flyers (about 40 hits each) with more life than the chain brings (HP 21 on arrival, no canteen). Then
-  check what 0x64A / message 0x10 opens on the -577 bridge.
-- Else find what lifts the player onto area 6's -577 bridge: the -593 pads at z 192..320 and at the door, or a flag.
+- Find what lifts the player onto area 6's -577 bridge: the -593 pads at z 192..320 and at the door, or a flag other than 0x64A
+  (the flyers' event adds no surface).
+- Or find a route to area 8's raised walk.
 - Or find a stronger jump (P-S10.1's equipment).
 
 **Getting there with HP.** On the way from the raised east to area 5 door 2 (area 6), every path south passes within about 1,000
