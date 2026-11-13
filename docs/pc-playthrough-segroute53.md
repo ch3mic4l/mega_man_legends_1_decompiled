@@ -1,5 +1,7 @@
 # P-S53 — the earned Woods shop card and phase-one gauge
 
+**P-S56 supersession:** [P-S56](pc-playthrough-segroute56.md) restores all15 lane6 recipe IDs and their press files unchanged, renames nine chained IDs, and adds the chained air win and chapter-8 heal card. Retirement and endpoint statements below describe the P-S53 snapshot.
+
 This continues P-S52 from `35d223885`, with the review correction in
 `7edb84f55` and the authorized first master merge in `243811a54`.
 The shop and mine recordings were made against `243811a54`, using CPU CD
