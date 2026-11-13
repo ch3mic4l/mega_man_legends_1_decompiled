@@ -3015,57 +3015,6 @@ milestones:
       win: 19
       hp: 80
     evidence: Fresh New Game before explicit forged survey edits.
-- id: seg_maingate_ch10_card
-  cd_timing: cpu
-  milestone: seg_maingate_ch10_card
-  start: new_game
-  frames: 8100
-  evidence: docs/pc-playthrough.md; m7-segroute16 explicit forged survey recipe, not
-    live acquisition
-  presses:
-  - cd:9+400 START
-  - cd:9+700 CROSS
-  card:
-    generate: true
-    at: 8000
-    files: 1
-    stage: 26
-    entry: 2
-    pos: 0,-1,-3072,0
-    chapter: 10
-    equipment: maingate
-  checks:
-  - pass: 7999
-    facts:
-      stage: 0
-      win: 19
-      hp: 80
-    evidence: Fresh New Game before explicit forged survey edits.
-- id: seg_maingate_ending_card
-  cd_timing: cpu
-  milestone: seg_maingate_ending_card
-  start: new_game
-  frames: 8100
-  evidence: docs/pc-playthrough.md; m7-segroute16 explicit forged survey recipe, not
-    live acquisition
-  presses:
-  - cd:9+400 START
-  - cd:9+700 CROSS
-  card:
-    generate: true
-    at: 8000
-    files: 1
-    stage: 30
-    entry: 0
-    pos: 0,-1,0,0
-    chapter: 11
-  checks:
-  - pass: 7999
-    facts:
-      stage: 0
-      win: 19
-      hp: 80
-    evidence: Fresh New Game before explicit forged survey edits.
 - id: seg_maingate_front_card
   cd_timing: cpu
   milestone: seg_maingate_front_card
@@ -3212,38 +3161,6 @@ milestones:
     facts:
       stage: 27
       win: 46
-    evidence: decomp segroute14 published list published endpoint; fresh generated
-      recipe, original committed inputs unchanged.
-- id: seg_maingate_to_ending
-  cd_timing: cpu
-  milestone: seg_maingate_to_ending
-  start: seg_maingate_ch10_card
-  frames: 46500
-  evidence: docs/pc-playthrough.md; decomp segroute14 published list; endpoint replayed
-    by m7-segroute16 on its own tree
-  press_file: config/pc_play_seg_maingate_to_ending.press
-  input_sha256: f31bd3b3e5f511e31559ceac505267e27baa5d02b4811216ec3be090dfb79fa4
-  checks:
-  - pass: 46500
-    facts:
-      stage: 1
-      win: 20
-    evidence: decomp segroute14 published list published endpoint; fresh generated
-      recipe, original committed inputs unchanged.
-- id: seg_maingate_ending
-  cd_timing: cpu
-  milestone: seg_maingate_ending
-  start: seg_maingate_ending_card
-  frames: 24300
-  evidence: docs/pc-playthrough.md; decomp segroute14 published list; endpoint replayed
-    by m7-segroute16 on its own tree
-  press_file: config/pc_play_seg_maingate_ending.press
-  input_sha256: 9bc1256696b7b70b216a7cdffba80671dbe1d55fd4b4328ce0b06dae74e74ebc
-  checks:
-  - pass: 24300
-    facts:
-      stage: 1
-      win: 20
     evidence: decomp segroute14 published list published endpoint; fresh generated
       recipe, original committed inputs unchanged.
 - id: seg_maingate_front
@@ -4465,3 +4382,73 @@ milestones:
       z: 0
       hp: 0
     evidence: CPU replay; the canteen, the first phase won by the beam sweep, the scene, back to area 15 (second phase).
+
+- id: seg_stage8_ending
+  cd_timing: cpu
+  milestone: seg_stage8_ending
+  start: seg_stage8_card
+  frames: 82100
+  evidence: docs/pc-playthrough.md, m7-segroute47-r1 chapter 10 -> 11 live from stage 8 by inputs (Junk Shop, Main Gate, front3's area-2
+    presses 6 passes later), the arena's two phases won, stage 27, Roll's question, the ending, the epilogue and the title
+  press_file: config/pc_play_seg_stage8_ending.press
+  input_sha256: 7e8063c7a5286d0e3d5722b766c48d9d89bc1f2ab4fb56cd29ee3193dbb9784e
+  checks:
+  - pass: 38320
+    facts:
+      stage: 26
+      area: 2
+      x: 5888
+      z: -4480
+      hp: 55
+    evidence: CPU replay; seg_stage8_arena's presses to area 2.
+  - pass: 43678
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      z: 2200
+      hp: 56
+    evidence: CPU replay; front3's area-2 presses 6 passes later (no flyer hit at doors 1 and 2, an energy drop), the intro wall, the intro scenes, the arena.
+  - pass: 44860
+    facts:
+      stage: 26
+      area: 15
+      hp: 96
+    evidence: CPU replay; the canteen takes life 56 -> 96 ((life & 0xF0) + 48).
+  - pass: 47800
+    facts:
+      stage: 26
+      area: 15
+      x: 260
+      z: -180
+      hp: 32
+    evidence: CPU replay; the first phase won by the beam sweep (WAIT 5, L1+R2+TRIANGLE), the scene, back to area 15 with 32.
+  - pass: 49648
+    facts:
+      stage: 26
+      area: 13
+      hp: 0
+    evidence: CPU replay; the second phase won by KITE (near 1500), scene 0x46 (area 13); HP 0 is not a death.
+  - pass: 57520
+    facts:
+      stage: 27
+      area: 1
+      win: 46
+    evidence: CPU replay; func_80105598 raises the pending chapter to 11, and the transfer to stage 27 (st1b) area 1.
+  - pass: 62950
+    facts:
+      stage: 30
+      area: 0
+      hp: 128
+    evidence: CPU replay; Roll's question, first choice, then the ending (st1e, stage 30).
+  - pass: 77020
+    facts:
+      stage: 21
+      area: 0
+    evidence: CPU replay; the epilogue (stage 21).
+  - pass: 82096
+    facts:
+      stage: 1
+      area: 0
+      win: 40
+    evidence: CPU replay; the title.
