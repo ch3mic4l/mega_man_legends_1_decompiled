@@ -5096,6 +5096,135 @@ milestones:
       gmode: 3
       chapter: 8
     evidence: Stage 25 / area 3 (stage 5 door 2).
+- id: seg_clozer_generator
+  cd_timing: cpu
+  milestone: seg_clozer_generator
+  start: seg_lake_takeoff_join_card
+  frames: 114800
+  evidence: 'docs/pc-playthrough.md, m7-pcplay38: the sub-gate generator by inputs on the two-key chain: area 8''s trigger type
+    0x52 (MSG entry 0x11), "Activate" (entry 0x12) sets 0x49, the lifts'' power'
+  press_files:
+  - config/pc_play_seg_lake_connected.press
+  - config/pc_play_seg_lake_takeoff_join.press
+  - config/pc_play_seg_flutter_clozer.press
+  - config/pc_play_seg_clozer_console_chain.press
+  - config/pc_play_seg_clozer_area3_door.press
+  - config/pc_play_seg_clozer_key534.press
+  - config/pc_play_seg_clozer_two_keys.press
+  - config/pc_play_seg_clozer_generator.press
+  input_sha256: 5cab9d153e67861c633b171c57c97760a4807c2b1ac78fcad033ee991c89ee9b
+  checks:
+  - pass: 113800
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      hp: 21
+      chapter: 7
+      flag49: 0
+    evidence: 'East along z 800 toward the generator, 0x49 still clear.'
+  - pass: 114800
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: -33
+      y: -1
+      z: 817
+      yaw: 3088
+      hp: 21
+      gmode: 3
+      msg: 0
+      chapter: 7
+      flag534: 1
+      flag535: 1
+      flag49: 1
+    evidence: 'At the generator (CIRCLE facing 3072, "Activate"): 0x49 set by 114200, the message closed.'
+- id: seg_ch8_heal_card
+  cd_timing: cpu
+  milestone: seg_ch8_heal_card
+  start: seg_clozer_air_join_card
+  frames: 43476
+  evidence: 'docs/pc-playthrough.md, m7-pcplay38: chapter 8 on the Clozer chain with HP: the support car''s Energy Charge in
+    stage 27 area 1 (HP 0 -> 80), then the city walk to stage 25 / area 3; the chain''s own card (no forge) for lane decomp'
+  press_files:
+  - config/pc_play_seg_clozer_air_battle_win.press
+  - config/pc_play_seg_ch8_car_heal.press
+  input_sha256: 078b4c7b9bd68e8c97f741d05b6fe34b627360cc24a08f1634b6490cf4be9aec
+  card:
+    generate: true
+    at: 43466
+    files: 1
+    chain: copy
+  checks:
+  - pass: 29600
+    facts:
+      stage: 27
+      win: 46
+      area: 1
+      x: -3141
+      z: 1648
+      hp: 0
+      gmode: 5
+      chapter: 8
+    evidence: 'At the support car (CIRCLE facing 1024, question 0xD2 answered): state 5, SUPPORT.'
+  - pass: 32500
+    facts:
+      stage: 27
+      area: 1
+      hp: 80
+      gmode: 5
+      chapter: 8
+    evidence: 'Data''s Energy Charge: HP 0 -> 80.'
+  - pass: 38300
+    facts:
+      stage: 27
+      win: 46
+      area: 1
+      x: -3104
+      y: -1
+      z: 1664
+      hp: 80
+      gmode: 3
+      msg: 0
+      chapter: 8
+    evidence: 'Out of the car ("Leave", Roll''s goodbye): state 3, HP 80.'
+  - pass: 41000
+    facts:
+      stage: 4
+      win: 23
+      area: 0
+      x: -3584
+      z: 8704
+      hp: 80
+      chapter: 8
+    evidence: Stage 4 (city area 2 door 1).
+  - pass: 41800
+    facts:
+      stage: 5
+      win: 24
+      area: 0
+      x: 5632
+      z: -1536
+      hp: 80
+      chapter: 8
+    evidence: Stage 5 (stage 4 door 1).
+  - pass: 43400
+    facts:
+      stage: 25
+      win: 44
+      area: 3
+      x: -6144
+      y: -1
+      z: 8192
+      yaw: 3072
+      hp: 80
+      gmode: 3
+      chapter: 8
+      flag21: 1
+      flag44: 1
+      flag53: 1
+    evidence: Stage 25 / area 3 (stage 5 door 2) with HP 80; the card is saved here.
 - id: seg_lake_takeoff_card
   milestone: seg_lake_takeoff_card
   start: new_game
