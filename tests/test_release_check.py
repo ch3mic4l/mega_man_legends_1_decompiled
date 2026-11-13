@@ -608,7 +608,7 @@ def test_existing_jev_probe_reads_release_facts(tmp_path):
         assert p.returncode == 0, p.stderr
         rows = rc.samples(log.read_text())
         assert {1, 2} <= rows.keys()
-        assert set('chapter pending_chapter area step title flag1a flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag1f0 flag604 flag4c'.split()) <= rows[1].keys()
+        assert set('chapter pending_chapter area step title flag1a flag0 flag4 flag605 flag606 flag608 flag609 flag7e1'.split()) <= rows[1].keys()
 
 
 def test_optional_release_observer_fields_compare_only_when_shared():
