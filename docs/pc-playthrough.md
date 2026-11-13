@@ -6129,7 +6129,9 @@ max life 80 where the forged chain has 96.
 
 ## P-S55 — the street to the title on lane6's heal chain; seg_ch8_card's forge retired (m7-segroute55-r1)
 
-The heal chain (P-S54) now reaches the title by inputs. The forged chapter-8 chain is retired.
+The heal chain (P-S54) now reaches the title. The forged chapter-8 chain (the maingate recipe) is retired. The chain is not
+input-connected end to end: two street joins are forged positions ("Two street joins", below), and it still inherits lane6's
+survey joins (P-S54).
 
 **The heal card.** `seg_ch9_heal_subcity1_card` is a `chain: copy` save of `config/pc_play_seg_ch9_heal_subcity1.press` at the
 street (stage 29 area 0, (512, 8960)), now with 69 (item 3, below). Max life is 80 and the damage cut is 3, both from lane6's chain. Continue refills life to 80.
@@ -6176,19 +6178,30 @@ splits below.
 
 **The forge retired.** `seg_ch8_card` (chapter 8, the maingate loadout, flags 42/85/747 forged) and its 18 descendant entries are
 removed from the release manifest. They ran from `seg_ch8_terminal` to `seg_stage8_ending`, through `seg_ch9_subcity1_card`.
-- The heal chain covers each of those legs with no forge of its own. It still inherits lane6's survey joins (P-S54).
+- The heal chain covers each of those legs without the chapter-8 recipe (no forged chapter, flags or loadout). It keeps two
+  street-position forges of its own (below) and inherits lane6's survey joins (P-S54).
 - The old press files stay, as history; `seg_heal_street3_card` still uses two of them.
 - The older Main Gate survey cards (`seg_maingate_*_card`, also chapter 8) are not on that chain and stay.
 
-**Life before sub-city 1 (item 3): 7 -> 69.** segroute54's walk lost 10 at Main Gate area 5's door 0 and 52 at area 0's
-door 2. Both times the player turned slowly toward the door under fire: one turret hit while R1 turned yaw 0 -> 1024 at
+**Two street joins (forged positions).** Two of the heal chain's cards save in a key room and override the saved position to the
+next street's arrival (manifest `stage`/`entry`/`pos`, passed to `--save-stage/--save-entry/--save-pos` by
+`tools/pc/release_check.py`). `chain: copy` keeps the source card's other bytes; it does not make the transition input-earned.
+- `seg_heal_street2_card` saves in key room 1 (area 3) and is forged to street 2's arrival: st1d entry 1, (512, -1, 8960), yaw 0.
+- `seg_heal_street3_card` saves in key room 2 (area 4) and is forged to street 3's arrival: st1d entry 2, (512, -1, 5376), yaw 0.
+The walks from key room 1 back to street 2 and from key room 2 to street 3 are not routed (the forged chain used the same two
+joins as `seg_street2_card` and `seg_street3_card`). Every other leg from `seg_ch9_heal_subcity1_card` to the title is by inputs.
+
+**Life before sub-city 1 (item 3): 7 -> 69.** segroute54's walk lost 73 of 80: 1 at st19 door 2, 10 on the first visit to
+Main Gate area 5 (pass 8590 HP 79, 14200 HP 69, in the unchanged prefix), then on the return leg 10 at area 5's door 0 and 52 at
+area 0's door 2. Item 3 removes the last two. Both times the player turned slowly toward the door under fire: one turret hit while R1 turned yaw 0 -> 1024 at
 (-2767, -10977), and the walker circled near (-1000, 2369) while turning (27670..28210). `config/pc_play_seg_ch9_heal_subcity1.press`
 now walks both doors with segroute38's waypoint walker, turning first each time:
 - area 5 from pass 25300: yaw 1024, then to (-2767, -10990), CIRCLE: area 0 at 25436 with 69 (old 25614);
 - area 0: segroute54's presses moved 176 passes earlier (the Main Gate's areas make no CD request), with door 2 walked again
   (to (-950, 2360), yaw 3464, CIRCLE): st09 area 3 at 27250 with 69;
 - from `cd:52` segroute54's presses unchanged: stage 29 area 0 at 29176 with 69.
-The only loss left before sub-city 1 is st19 door 2's 1 (69 of max 80). The card (`seg_ch9_heal_subcity1_card`) saves at 29210,
+The loss left before sub-city 1 is 11 (69 of max 80): st19 door 2's 1 and the first visit to Main Gate area 5's 10, both in
+the unchanged prefix. The return leg loses nothing. The card (`seg_ch9_heal_subcity1_card`) saves at 29210,
 not 30500. The first 1693 presses are unchanged, so lane6's prefix entries (956, 1144, 1160 presses) keep theirs. Continue refills
 life to max (80), so every leg after the card replays the same jev traces, byte for byte (release runs `run-2u_s0ojc`,
 `run-fgqzw5ef`). No Redux comparison of the changed tail: this file already splits from Redux at 7770 (P-S54), before it.
