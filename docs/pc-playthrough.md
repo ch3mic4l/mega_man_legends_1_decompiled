@@ -3200,14 +3200,15 @@ pcplay33's two failed tries were at x -3791 against the closed door's wall (faci
 trigger is not the problem: the walk is.
 
 **On the chain: area 3's foes.** The walker reaches area 3 by inputs from the console end on every run: area 2 door 0
-(256,-1184, facing 0) to area 1 at 103378, then area 1 door 2 to area 3 at 105058, HP 34. Every attempt to open the west door
-then died in area 3:
+(256,-1184, facing 0) to area 1 at 103378, then area 1 door 2 to area 3 at 105058, HP 34. No attempt passed the west door:
+three died in area 3 (w1, r2, h1), and h2's recording ended alive at 106001 (HP 4, stage 19 / area 3, chapter 7/7, `run_ended`)
+without passing it:
 
 | Run | What it did | Result |
 | --- | --- | --- |
 | walker w1 | yaw kept at 0, d-pad strafe, approach legs of r 30, turned at the door with L1 | first hit at 105304 at (-3496,2474); died by 106174 |
 | walker r2 | turned toward the west right after the arrival (SHOOT leg, n 0) | hit at 105142 near the entrance; dead by 105646 |
-| hand presses h1, h2 | strafe RIGHT to (-3736,2815) by 105247, then R1 and CIRCLE | the first hit at 105292 knocks the player 300..500 units off the door; HP 34 → 14 by 105796 |
+| hand presses h1, h2 | strafe RIGHT to (-3736,2815) by 105247, then R1 and CIRCLE | the first hit at 105292 knocks the player 300..500 units off the door; HP 34 → 14 by 105796; h1 dead by 106396 (HP 0), h2's recording ends alive at 106001 (HP 4) |
 
 About the foes and the controls:
 - The foes show no HUD life bar (foe=-1). They hit for 4..13 HP every 100..200 passes in the area's centre (x -3800..3500).
