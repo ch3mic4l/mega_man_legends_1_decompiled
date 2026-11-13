@@ -12,6 +12,10 @@
 
 #define JEV_FOE_POOL_RECORDS 16
 #define JEV_FOE_POOL_STRIDE 0x3C0
+/* m7-pcplay37: the big-actor pool D_800C3580 (4 records of 0x5A4, in-use bits D_80098B20; func_80031498), where st13's boss puts its
+ * three bodies (selector 0x11, func_80114BC8); the picker scans it too, with the same rules */
+#define JEV_FOE_POOL3_RECORDS 4
+#define JEV_FOE_POOL3_STRIDE 0x5A4
 
 /* The head of a pool record as the picker and --jev-foe read it (PS1-layout). */
 typedef struct {
@@ -34,13 +38,15 @@ static inline int jev_foe_sel_has(const u32 *sel, u32 k) {
     return (sel[(k & 0xFF) >> 5] >> (k & 31)) & 1;
 }
 
-/* The pool's record index of the nearest live record of the set (or -1); *count gets the number of live records of the set. */
-static inline int jev_foe_pick(const u8 *pool, u32 inuse, const u32 *sel, s32 px, s32 pz, int *count) {
+/* The record index, in a pool of `records` records of `stride` bytes, of the nearest live record of the set (or -1); *count gets the
+ * number of live records of the set, *dist (when not 0) the squared x/z distance of the one picked. */
+static inline int jev_foe_pick_in(const u8 *pool, int records, int stride, u32 inuse, const u32 *sel, s32 px, s32 pz, int *count,
+                                  long long *dist) {
     int i, best = -1, n = 0;
     long long bestd = 0;
 
-    for (i = 0; i < JEV_FOE_POOL_RECORDS; i++) {
-        const JevFoe *r = (const JevFoe *)(pool + i * JEV_FOE_POOL_STRIDE);
+    for (i = 0; i < records; i++) {
+        const JevFoe *r = (const JevFoe *)(pool + i * stride);
         long long dx, dz, d;
 
         if (((inuse << i) & (1u << 31)) == 0 || (r->flag & r->mask & 1) == 0 || !jev_foe_sel_has(sel, r->kind) || r->life <= 0) {
@@ -56,7 +62,15 @@ static inline int jev_foe_pick(const u8 *pool, u32 inuse, const u32 *sel, s32 px
         }
     }
     *count = n;
+    if (dist) {
+        *dist = bestd;
+    }
     return best;
+}
+
+/* jev_foe_pick_in on the pool D_8009F108's geometry (16 records of 0x3C0) */
+static inline int jev_foe_pick(const u8 *pool, u32 inuse, const u32 *sel, s32 px, s32 pz, int *count) {
+    return jev_foe_pick_in(pool, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE, inuse, sel, px, pz, count, 0);
 }
 
 #endif
