@@ -6126,3 +6126,78 @@ max life 80 where the forged chain has 96.
 - At the first difference the player is in st12, approaching door 1 at z -1044: x PC 97 vs Redux 77. 759 of 857 state lines differ.
 - Redux misses the door and ends in st12 at (-207, -481), HP 79 (`build/pc/segroute54/rx/`; PC side `pc-cmp/`).
 - This is the same class as segroute49/50's split inside walked presses (P-S4.4). It is not fixed here: the PC is not changed.
+
+## P-S55 — the street to the title on lane6's heal chain; seg_ch8_card's forge retired (m7-segroute55-r1)
+
+The heal chain (P-S54) now reaches the title by inputs. The forged chapter-8 chain is retired.
+
+**The heal card.** `seg_ch9_heal_subcity1_card` is a `chain: copy` save of `config/pc_play_seg_ch9_heal_subcity1.press` at the
+street (stage 29 area 0, (512, 8960)). Max life is 80 and the damage cut is 3, both from lane6's chain. Continue refills life to 80.
+The forged chain had max life 96. The Jump Booster makes the old routes' stuck-rule jumps land elsewhere, which caused most of the
+splits below.
+
+| Entry | Start | Files | End | HP |
+|---|---|---|---|---|
+| `seg_heal_street1_big`, `seg_heal_street1_roofs` | `seg_ch9_heal_subcity1_card` | `_heal_street1`, `_heal_roofs1` | the four 0x57 records down (7034); the roofs cleared, area 3 at 12420 | 52 |
+| `seg_heal_street2_card` (card) | the same | `_heal_roofs1`, `_heal_key1room` | key room 1's chest (0x537 by 12990), card at 13000 | 52 |
+| `seg_heal_street3_card` (card) | `seg_heal_street2_card` | segroute32's `_subcity_street2`, `_subcity_key2room` (unchanged) | key room 2's chest (0x538 by 7990), card at 8000 | 36 |
+| `seg_heal_stage8_card` (card) | `seg_heal_street3_card` | `_heal_street3`, `_heal_key3room_out` | street 3 cleared (0x68/0x618 at 8664), key room 3 (0x539, 0x2B, pending chapter 10), stage 8 area 0 at 10092 | 50 |
+| `seg_heal_stage8_ending` | `seg_heal_stage8_card` | `_heal_stage8_ending` | the title (stage 1) at 80034 | 52 at stage 27 |
+
+**Each leg.** Here, "first difference" means where segroute22..47's own presses split on this chain.
+- Street 1 and its roofs: they split at 5660 (the Jump Booster's higher jump) and at 5770 (the old route's knock-back hit).
+  Walked again with segroute22/28's walkers.
+- Key room 1: segroute38's chest presses, re-timed. The chest message runs from 12788 to 12824.
+- Street 2 and key room 2: segroute32's files replay unchanged from the street-2 card (HP 36).
+- Street 3: walked again with segroute37's walker from 5400. Both pools are empty at 8664.
+- Key room 3 and the way out: walked again with segroute38's waypoint walker.
+- Stage 8 to the title (`config/pc_play_seg_heal_stage8_ending.press`, 5,083 presses): segroute47's presses are kept where the
+  run is the same and walked again where it differs.
+  - Downtown, st09 area 0, st04: two jumps adapted (st04's `cd:26+149` UP+CROSS made UP, `cd:26+293` dropped). With the shop's
+    two Life Gauges max life is 112 (the forged chain had 128).
+  - St19's door: walking and CIRCLE together failed (hits every ~90 passes knock the player off during the slow turn). It works
+    when the player turns first.
+  - St12's door 1, then Main Gate areas 9..3: area 5's corridor is walked straight along z -10850, and its two kind-0x43 turrets
+    are killed by the beam (KITE under `--foe-sel 0x43`). Area 3's turrets are beamed from (-2203, -22257) with no life lost.
+  - Area 1: the old presses (shifted -490) run to `cd:50`. The key shutter is walked to (-38, -2425) and opened with CIRCLE, then
+    the old presses `cd:51..60` run. The 0x3D foe is beamed, then door 0x8002 at (-1297, 9935). Area 2 at 36266 with 98 (the old
+    run had 55).
+  - Area 2: old jumps split here (5 hold variants, all off by 2+ units at 38592 old). So it is walked from crumbs of the old
+    trace with its five door CIRCLEs, each door leg doubled. The intro starts at 39644 with 81. Then come segroute47's presses
+    from `cd:64`: the canteen, 81 -> 112.
+  - Phase 1: segroute47's sweep (WAIT d, then L1 or R1 + R2 + TRIANGLE every 6 passes). 16 variants were tried and 11 won. WAIT 3
+    with L1 kept the most life: 112 -> 52.
+  - Phase 2: 10 KITE variants (`near` 800..2000, `turn` 400/700, TRIANGLE held). Only `near` 1000, `turn` 700 wins: the boss's
+    life is 0 at 46770 with no life lost. The other nine die.
+  - Then segroute47's presses from `cd:74`: scene 0x46, stage 27 at 55458 (chapter 11), Roll, stage 30 at 60876, stage 21 at
+    74936, the title at 80034.
+  - The file keeps `cd:47+506`'s 6-pass hold (the old file's). A 1-pass hold from a sweep gave the same run from 24166 on; Redux
+    needs four passes.
+
+**The forge retired.** `seg_ch8_card` (chapter 8, the maingate loadout, flags 42/85/747 forged) and its 18 descendant entries are
+removed from the release manifest. They ran from `seg_ch8_terminal` to `seg_stage8_ending`, through `seg_ch9_subcity1_card`.
+- The heal chain covers each of those legs with no forge of its own. It still inherits lane6's survey joins (P-S54).
+- The old press files stay, as history; `seg_heal_street3_card` still uses two of them.
+- The older Main Gate survey cards (`seg_maingate_*_card`, also chapter 8) are not on that chain and stay.
+
+**Life before sub-city 1 (item 3): not attempted.** `seg_ch9_heal_subcity1` arrives with 7. The losses are Main Gate area 5: 10,
+st19 door 2: 1, and area 0's door 2: 52, unchanged since P-S54. Continue refills life to max (80) on the street card, so the
+loss does not reach the street legs. Changing that file would change the card's other state (`rand`, enemies) and every leg
+after it.
+
+**Redux.** One comparison per new press file, from the release entry's card, replayed to the entry's end (the ending to pass
+25000). PC side is `--step 6`. Dumps are in `build/pc/segroute55/rx/` (`pc-rN`, `rx-rN`).
+- r1 `_heal_street1` (`seg_ch9_heal_subcity1_card`, to 7100): DIFFERENT, first at 5622 (same to 5616): x PC 606 vs Redux 598,
+  z 8934 vs 8933. 248 of 1183 state lines differ.
+- r2 `_heal_roofs1` + `_heal_key1room` (the same card, to 13050): the same first difference, 5622. 1240 of 2175 differ.
+- r3 `_heal_street3` + `_heal_key3room_out` (`seg_heal_street3_card`, to 10300): the same to 10236. At 10242 only `rand_calls`
+  differs (16948 vs 16944), 1 of 1716 lines, and nothing else differs.
+- r4 `_heal_stage8_ending` (`seg_heal_stage8_card`, to 25000): DIFFERENT, first at 5106 (same to 5100), the first step after the
+  card's load in stage 8 area 0: x PC 6912 vs Redux 6880, z 688 vs 708. 3278 of 4166 lines differ, and Redux dies in st19 (stage 25)
+  by 25000. Sampled every pass (`pc-r4f`, `rx-r4f`), the CD read after the load completes a pass earlier on the PC (CD request 11
+  at 5086 vs Redux's 5087; first difference 5087, gmode 2 vs 1). Compared PC pass p with Redux p+1, the two runs are the same from
+  5090 to 5702: cd, stage, position, yaw, HP, gmode, msg and `rand_calls`. At PC 5703 (stage 5) x is -3137 vs -3105, one step
+  apart. That is a second, press-phase split after the shifted presses.
+- r1 and r2 split inside walked presses, before any CD difference (the CD counter first differs at 6834): the class of P-S4.4.
+  r4's first split is the CD timing model's one-pass lead after a load (`--cd-timing cpu`, the frozen model; P-S4.4 notes the same
+  model). Neither is fixed here: no PC code changed.
