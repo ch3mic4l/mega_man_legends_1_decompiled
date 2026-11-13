@@ -71,4 +71,32 @@ void selftest_jev_foe(SelftestCheckFn check) {
     inuse = put(inuse, 15, 0x1C, 10, 1016, -1, 7600);                                /* the last record: bit 16 of the word */
     CHECK(jev_foe_pick(pool, inuse, sel, 1016, 7587, &n) == 15 && n == 6);
     CHECK(jev_foe_pick(pool, 0x0000FFFFu, sel, 1016, 7587, &n) == -1 && n == 0);     /* bits of no record */
+
+    /* m7-pcplay37: the big-actor pool's geometry (4 records of 0x5A4): st13's three boss bodies, selector 0x11, the first one dead */
+    {
+        static u8 big[JEV_FOE_POOL3_RECORDS * JEV_FOE_POOL3_STRIDE];
+        static const s16 at[3][2] = {{-512, 1024}, {512, 1024}, {0, 2048}};
+        u32 used = 0;
+        long long d = -1;
+        int i;
+
+        memset(big, 0, sizeof(big));
+        memset(sel, 0, sizeof(sel));
+        sel[0x11 >> 5] |= 1u << (0x11 & 31);
+        for (i = 0; i < 3; i++) {
+            JevFoe *r = (JevFoe *)(big + i * JEV_FOE_POOL3_STRIDE);
+
+            r->flag = 1;
+            r->mask = 1;
+            r->kind = 0x11;
+            r->life = i == 0 ? 0 : 576;
+            r->x = at[i][0];
+            r->z = at[i][1];
+            used |= (1u << 31) >> i;
+        }
+        CHECK(jev_foe_pick_in(big, JEV_FOE_POOL3_RECORDS, JEV_FOE_POOL3_STRIDE, used, sel, -512, 1100, &n, &d) == 1 && n == 2 && d == 1024LL * 1024 + 76 * 76);
+        CHECK(jev_foe_pick_in(big, JEV_FOE_POOL3_RECORDS, JEV_FOE_POOL3_STRIDE, used, sel, 0, 2000, &n, 0) == 2 && n == 2);
+        CHECK(jev_foe_pick_in(big, JEV_FOE_POOL3_RECORDS, JEV_FOE_POOL3_STRIDE, used & ~((1u << 31) >> 2), sel, 0, 2000, &n, 0) == 1 && n == 1);
+        CHECK(jev_foe_pick(pool, inuse, sel, 1016, 7587, &n) == -1 && n == 0);       /* the 0x1C records are not of the set */
+    }
 }

@@ -1,0 +1,33 @@
+# m7-pcplay37: chapter 7, the flight to the air battle with 0x21 earned on the chain, from a DISCLOSED JOIN CARD
+# (seg_clozer_air_join_card): seg_clozer_console_keys's chain (0x534/0x535/0x536/0x53/0x44/0x21 by inputs) saved at pass 9000 with
+# only the position forged: stage 19 entry 11 at (-64,-1,192), yaw 2048, inside the landed Flutter. Why forged: the way back from
+# area 2 to the Flutter needs area 1's raised walk (y -768, door 0), and area 1 has no floor between -1 and -769 (m7-pcplay37).
+# Presses: the card's Continue (cd-relative), then hand-timed presses (pass-absolute, PC --cd-timing cpu; pcplay32's menu): UP to
+# (-64,253), CIRCLE at Roll, CROSS through her lines, RIGHT, DOWN, DOWN (choice 2), CROSS. The Flutter flies: stage 22 at 5570, stage
+# 23 / area 3 (the air battle) at 6650. End 6800: stage 23 / area 3, HP 80, 0x21/0x44/0x53 set, chapter 7. Not won.
+cd:9+400 START,6
+cd:9+700 DOWN,6
+cd:9+800 CROSS,6
+cd:9+1100 CROSS,6
+cd:9+1300 CROSS,6
+cd:9+1500 CROSS,6
+pass:5300 UP,4
+pass:5312 CIRCLE,4
+pass:5318 CROSS,4
+pass:5330 CROSS,4
+pass:5342 CROSS,4
+pass:5354 CROSS,4
+pass:5366 CROSS,4
+pass:5378 CROSS,4
+pass:5390 CROSS,4
+pass:5402 CROSS,4
+pass:5414 RIGHT,4
+pass:5426 DOWN,4
+pass:5438 DOWN,4
+pass:5450 CROSS,4
+pass:5462 CROSS,4
+pass:5474 CROSS,4
+pass:5486 CROSS,4
+pass:5498 CROSS,4
+pass:5510 CROSS,4
+pass:5522 CROSS,4
