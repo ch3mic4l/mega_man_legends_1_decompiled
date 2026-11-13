@@ -6035,8 +6035,8 @@ milestones:
   start: card-attack-unforged-win
   frames: 27166
   cd_timing: cpu
-  evidence: docs/pc-playthrough-segroute52.md, seven pool records only; the HUD boss
-    remains a gap
+  evidence: docs/pc-playthrough-segroute52.md, seven pool records only; full HUD boss win is
+    pinned by route-cityhall_raid
   press_file: config/pc_play_cityhall_unforged_seven.press
   input_sha256: 27c78a57ade3e3a53e4d3702d433ca3b914927bc609adcdbd6282142127a3deb
   checks:
@@ -6055,3 +6055,42 @@ milestones:
     evidence: PC replay from the exact ordinary copy; separate foe-selector trace
       reaches fn=0 after seeing all seven
     pass: 27166
+
+- id: cityhall-unforged-heal
+  milestone: 35
+  start: card-attack-unforged-win
+  frames: 53682
+  cd_timing: cpu
+  evidence: docs/pc-playthrough-segroute52.md; earned full City Hall win and support-car
+    heal; Yass transfer remains a gap
+  press_file: config/pc_play_cityhall_unforged_heal.press
+  press_count: 4769
+  input_sha256: 2e30fb8b21852cbb6ca5af6c1f225330c3eb5d99c298e8887c62732b72a87e17
+  checks:
+  - pass: 42844
+    facts:
+      stage: 6
+      win: 25
+      area: 0
+      hp: 36
+      x: 617
+      y: -769
+      z: 1361
+      yaw: 3064
+      gmode: 5
+    evidence: input-earned SUPPORT interaction
+  - pass: 53682
+    facts:
+      stage: 6
+      win: 25
+      area: 0
+      hp: 80
+      x: 544
+      y: -769
+      z: 1408
+      yaw: 1024
+      gmode: 3
+      msg: 0
+      chapter: 1
+      pending_chapter: 1
+    evidence: Energy Charge restores original maximum life; Leave returns movement

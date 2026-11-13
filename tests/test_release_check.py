@@ -809,3 +809,17 @@ def test_unforged_attack_win_card_copies_the_earned_route():
     assert seven['checks'][-1]['pass'] == seven['frames']
     assert seven['checks'][-1]['facts']['chapter'] == 0
     assert seven['checks'][-1]['facts']['pending_chapter'] == 0
+
+
+def test_unforged_support_heal_keeps_the_unjoined_yass_gap_explicit():
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    heal = by_id['cityhall-unforged-heal']
+    assert heal['start'] == 'card-attack-unforged-win'
+    assert heal['checks'][0]['facts']['hp'] == 36
+    end = heal['checks'][-1]
+    assert end['pass'] == heal['frames'] == 53682
+    assert end['facts']['hp'] == 80 and end['facts']['gmode'] == 3
+    assert end['facts']['chapter'] == end['facts']['pending_chapter'] == 1
+    assert by_id['route-car_heal_yass']['start'] == 'card-attack-boss'
+    assert by_id['route-road_stage10']['start'] == 'card-attack-boss'
