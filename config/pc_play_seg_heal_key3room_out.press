@@ -1,6 +1,6 @@
 # m7-segroute55-r1: street 3's east door, key room 3 (area 5) and its chest (item 0x39, flag 0x539: the third key, so st1d
 # func_80112D3C sets flag 0x2B and raises the pending chapter), back out to street 3 and through its north door to stage 8 area 0, on
-# lane6's heal chain. Follows config/pc_play_seg_heal_street3.press on the same run (release entry seg_heal_stage8_card); starts after
+# lane6's heal chain (whose street 2 and street 3 arrivals are forged positions: P-S55, "Two street joins"). Follows config/pc_play_seg_heal_street3.press on the same run (release entry seg_heal_stage8_card); starts after
 # that file's end (pass 8676, both pools empty). Replaces segroute38's pc_play_seg_subcity_key3room.press and
 # pc_play_seg_subcity_street3_out.press on this chain (same line, walked again: their cd moments belong to the old street 3 run).
 # Walked: north along x 400 to z -512, east to (5236, -607), facing yaw 2980, CIRCLE: area 5 at (-819, -1, 0) (pass 9066); east up the

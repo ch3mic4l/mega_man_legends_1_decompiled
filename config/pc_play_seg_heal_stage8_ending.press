@@ -1,4 +1,5 @@
-# m7-segroute55-r1: from sub-city 1's exit (stage 8 area 0) on lane6's heal chain to the title by inputs: the Junk Shop (two Life
+# m7-segroute55-r1: from sub-city 1's exit (stage 8 area 0) on lane6's heal chain to the title, this leg by inputs (the chain
+# before it is not input-connected end to end: two forged street joins, P-S55, and lane6's inherited survey joins, P-S54): the Junk Shop (two Life
 # Gauges: max life 112), the Main Gate, the arena's two phases won, chapter 11 (stage 27), Roll's question, the ending (stage 30), the
 # epilogue (stage 21) and the title. Start: release entry seg_heal_stage8_card (its Continue refills life 50 -> 80). Replaces
 # segroute47's config/pc_play_seg_stage8_ending.press on this chain: its presses are kept where the run is the same, and walked again
