@@ -65,11 +65,20 @@ def test_real_yaml_and_all_lane6_routes_agree():
             if e.get('card', {}).get('equipment') and e['id'].startswith(('card-', 'route-'))] == ['card-attack-boss']
     # City Hall's raid (m7-pcplay16) continues from that same forged card, with no card of its own
     assert by_id['route-cityhall_raid']['start'] == 'card-attack-boss'
+    # sub-city 1's card comes from the card-started chain (m7-segroute54): seg_ch8_card's run continued from card 2 to the street and
+    # saved there, with no chapter, flags or loadout of its own; the street legs start from it and the forged seg_street1_card is gone
+    sub = by_id['seg_ch9_subcity1_card']
+    assert sub['start'] == 'seg_ch8_card' and sub['card']['generate'] and 'chain' not in sub['card']
+    assert not {'chapter', 'equipment', 'set_flags', 'clear_flags'} & set(sub['card'])
+    assert sub['press_files'] == ['config/release_inputs/continue_card2.press',
+                                  {'file': by_id['seg_ch9_subcity1']['press_file'], 'skip': 6}]
+    assert sub['card']['at'] > by_id['seg_ch9_subcity1']['frames'] and 'seg_street1_card' not in by_id
+    assert all(by_id[n]['start'] == 'seg_ch9_subcity1_card' for n in ('seg_street1_big', 'seg_street1_roofs', 'seg_street2_card'))
     assert {n for n in represented if isinstance(n, str)} == {
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
-        'seg_ch8_card', 'seg_ch8_terminal', 'seg_ch9_uptown', 'seg_ch9_uptown_win', 'seg_ch9_subcity1', 'seg_street1_card', 'seg_street1_big', 'seg_street1_roofs',
+        'seg_ch8_card', 'seg_ch8_terminal', 'seg_ch9_uptown', 'seg_ch9_uptown_win', 'seg_ch9_subcity1', 'seg_ch9_subcity1_card', 'seg_street1_big', 'seg_street1_roofs',
         'seg_street2_card', 'seg_street2', 'seg_street3_card', 'seg_street3', 'seg_key3room', 'seg_street3_out', 'seg_stage8_card', 'seg_stage8_ruins', 'seg_stage8_maingate', 'seg_stage8_arena', 'seg_stage8_ending',
         'seg_lake_pickup1_card', 'seg_lake_pickup1',
         'seg_lake_pickup2_card', 'seg_lake_pickup2',

@@ -3901,42 +3901,39 @@ milestones:
       x: 512
       z: 8960
       hp: 7
-    evidence: CPU replay; st19 door 6 to sub-city 1's street (st1d entry 0), the arrival seg_street1_card forges.
-- id: seg_street1_card
+    evidence: CPU replay; st19 door 6 to sub-city 1's street (st1d entry 0), the arrival seg_ch9_subcity1_card saves.
+- id: seg_ch9_subcity1_card
   cd_timing: cpu
-  milestone: seg_street1_card
-  start: new_game
-  frames: 8100
-  evidence: 'docs/pc-playthrough.md, m7-segroute22-r1: forged chapter-9 card at sub-city 1''s
-    street (st1d entry 0, st19 door 6''s arrival), the maingate loadout and the terminal route''s flags forged'
-  presses:
-  - cd:9+400 START
-  - cd:9+700 CROSS
+  milestone: seg_ch9_subcity1_card
+  start: seg_ch8_card
+  frames: 40200
+  evidence: 'docs/pc-playthrough.md, m7-segroute54-r1: seg_ch9_subcity1''s route continued from card 2 (the release check''s chained
+    card generator) and saved at sub-city 1''s street (st1d entry 0, (512, 8960)) at HP 7; Continue sets life from life_max (96), so
+    the legs from the street on replay as on the retired forged card seg_street1_card, sample for sample'
+  press_files:
+  - config/release_inputs/continue_card2.press
+  - file: config/pc_play_seg_ch9_subcity1.press
+    skip: 6
   card:
     generate: true
-    at: 8000
+    at: 40150
     files: 1
     stage: 29
     entry: 0
     pos: 512,-1,8960,0
-    chapter: 9
-    equipment: maingate
-    set_flags:
-    - 42
-    - 85
-    - 747
-    - 86
   checks:
-  - pass: 7999
+  - pass: 40100
     facts:
-      stage: 0
-      win: 19
-      hp: 80
-    evidence: New Game save before the forge (chapter 9, flags 0x2A/0x55/0x2EB/0x56, maingate loadout).
+      stage: 29
+      area: 0
+      x: 512
+      z: 8960
+      hp: 7
+    evidence: CPU replay of the chained card's run; st19 door 6 to sub-city 1's street, the card saved 50 passes later.
 - id: seg_street1_big
   cd_timing: cpu
   milestone: seg_street1_big
-  start: seg_street1_card
+  start: seg_ch9_subcity1_card
   frames: 7600
   evidence: docs/pc-playthrough.md, m7-segroute22-r1 sub-city 1's street, its four 0x57 records killed by inputs (special weapon)
   press_file: config/pc_play_seg_subcity_street1.press
@@ -3974,7 +3971,7 @@ milestones:
 - id: seg_street1_roofs
   cd_timing: cpu
   milestone: seg_street1_roofs
-  start: seg_street1_card
+  start: seg_ch9_subcity1_card
   frames: 12250
   evidence: docs/pc-playthrough.md, m7-segroute28-r1 sub-city 1's street cleared by inputs (roofs A, C, B and their parts), the
     key-room door open (flags 0x66/0x616 by probe) and area 3 reached through it
@@ -4031,7 +4028,7 @@ milestones:
 - id: seg_street2_card
   cd_timing: cpu
   milestone: seg_street2_card
-  start: seg_street1_card
+  start: seg_ch9_subcity1_card
   frames: 12340
   evidence: 'docs/pc-playthrough.md, m7-segroute32-r1: sub-city 1''s street 1 route (seg_street1_roofs) continued from card 2 and
     saved in key room 1 (area 3), forged to street 2''s arrival (st1d entry 1); m7-segroute38-r1: key room 1''s chest (flag 0x537)
