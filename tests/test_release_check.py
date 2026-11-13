@@ -81,7 +81,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
-        'seg_lake_takeoff_card', 'seg_lake_takeoff', 'seg_lake_takeoff_join_card', 'seg_flutter_clozer', 'seg_clozer_console_chain', 'seg_clozer_area3_door', 'seg_clozer_key535', 'seg_clozer_key534', 'seg_air_battle_card', 'seg_air_battle_win',
+        'seg_lake_takeoff_card', 'seg_lake_takeoff', 'seg_lake_takeoff_join_card', 'seg_clozer_console_chain', 'seg_clozer_area3_door', 'seg_clozer_key535', 'seg_clozer_key534', 'seg_air_battle_card', 'seg_air_battle_win',
         'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
@@ -96,7 +96,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_bosskill_card', 'seg_lake_bosskill',
         'seg_lake_boatwin_card', 'seg_lake_boatwin',
         'seg_lake_return_card', 'seg_lake_return',
-        'seg_lake_chained', 'seg_flutter_clozer_chained',
+        'seg_lake_chained', 'seg_flutter_clozer_chained', 'card-clozer-chained-area5',
         'seg_maingate_card',
         'seg_maingate_eq_card',
         'seg_maingate_ch10_card',
@@ -692,7 +692,7 @@ def test_route_skip_and_chained_card_generator(tmp_path, monkeypatch):
         rc.load(manifest(tmp_path, [first, second]), tmp_path)
 
 
-def test_lake_takeoff_join_uses_actual_cardon_chain_without_new_forge():
+def test_lake_chained_card_continues_cardon_chain_without_new_forge():
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
     card = by_id['card-lake-chained-chapter7']
@@ -706,30 +706,33 @@ def test_lake_takeoff_join_uses_actual_cardon_chain_without_new_forge():
     assert all(end['facts'][k] == takeoff[k] for k in ('stage', 'area', 'x', 'y', 'z', 'yaw'))
 
 
-def test_flutter_clozer_actual_card_survey_keeps_recipe_for_unreplaced_endpoint():
+def test_flutter_clozer_chain_replaces_recipe_and_copies_endpoint():
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
+    # seg_lake_takeoff_join_card stays only as seg_clozer_key535/key534's start until they are joined (merge of m7-segroute51)
+    assert 'seg_flutter_clozer' not in by_id
+    assert {e['id'] for e in doc['milestones'] if e.get('start') == 'seg_lake_takeoff_join_card'} == {'seg_clozer_key535', 'seg_clozer_key534'}
     route = by_id['seg_flutter_clozer_chained']
     assert route['start'] == 'card-lake-chained-chapter7' and 'card' not in route
-    assert route['checks'][0]['facts']['hp'] == 96   # Continue, not a card override
+    assert route['checks'][0]['facts']['hp'] == 96
     end = route['checks'][-1]
-    assert end['pass'] == route['frames'] and end['facts']['stage'] == 27
-    assert end['facts']['area'] == 6 and end['facts']['msg'] == 1
-    legacy = by_id['seg_flutter_clozer']
-    assert legacy['start'] == 'seg_lake_takeoff_join_card' and 'card' not in legacy
-    assert legacy['press_files'] == ['config/pc_play_seg_lake_connected.press',
-                                     'config/pc_play_seg_lake_takeoff_join.press',
-                                     'config/pc_play_seg_flutter_clozer.press']
-    assert legacy['checks'][-1]['facts']['stage'] == 19
+    assert end['pass'] == route['frames'] == 15200
+    assert end['facts']['stage'] == 19 and end['facts']['area'] == 0
+    assert end['facts']['chapter'] == end['facts']['pending_chapter'] == 7
+    card = by_id['card-clozer-chained-area0']
+    assert card['start'] == route['start']
+    assert card['press_file'] == route['press_file']
+    assert card['card'] == {'generate': True, 'at': 15199, 'files': 1, 'chain': 'copy'}
+    assert card['checks'][-1]['pass'] < card['card']['at'] < card['frames']
 
 
 def test_clozer_console_continues_flutter_clozer_unforged():
-    # m7-pcplay33: seg_flutter_clozer's three files unchanged, then the Clozer sub-gate's console (0x4C) by inputs, no new forge
+    # P-S51: continue the actual chapter7 Flutter route, then earn console flag0x4C.
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
-    route, prev = by_id['seg_clozer_console_chain'], by_id['seg_flutter_clozer']
+    route, prev = by_id['seg_clozer_console_chain'], by_id['seg_flutter_clozer_chained']
     assert route['start'] == prev['start'] and 'card' not in route
-    assert route['press_files'][:3] == prev['press_files']
+    assert route['press_files'][:1] == [prev['press_file']]
     assert route['_presses'][:len(prev['_presses'])] == prev['_presses']
     end = route['checks'][-1]
     assert end['pass'] == route['frames'] and end['facts']['stage'] == 19 and end['facts']['area'] == 2
@@ -737,26 +740,46 @@ def test_clozer_console_continues_flutter_clozer_unforged():
 
 
 def test_clozer_area3_door_continues_console_chain_unforged():
-    # m7-pcplay35: seg_clozer_console_chain's four files unchanged, then area 3's foes, the west door and door 4 by inputs, no new forge
+    # P-S51: preserve the chained console prefix before the adapted fight and doors.
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
     route, prev = by_id['seg_clozer_area3_door'], by_id['seg_clozer_console_chain']
     assert route['start'] == prev['start'] and 'card' not in route
-    assert route['press_files'][:4] == prev['press_files']
+    assert route['press_files'][:2] == prev['press_files']
     assert route['_presses'][:len(prev['_presses'])] == prev['_presses']
     end = route['checks'][-1]
     assert end['pass'] == route['frames'] and end['facts']['stage'] == 19 and end['facts']['area'] == 5
     assert end['facts']['chapter'] == 7 and end['facts']['pending_chapter'] == 7
 
 
-def test_clozer_key535_continues_area3_door_unforged():
-    # m7-pcplay36: seg_clozer_area3_door's five files unchanged, then the left key 0x535 by inputs (areas 3, 4, 5, 9, 8), no new forge
+def test_clozer_area5_card_copies_the_chained_endpoint():
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
-    route, prev = by_id['seg_clozer_key535'], by_id['seg_clozer_area3_door']
-    assert route['start'] == prev['start'] and 'card' not in route
-    assert route['press_files'][:5] == prev['press_files']
-    assert route['_presses'][:len(prev['_presses'])] == prev['_presses']
+    card, route = by_id['card-clozer-chained-area5'], by_id['seg_clozer_area3_door']
+    assert card['start'] == route['start'] == 'card-lake-chained-chapter7'
+    assert card['press_files'] == route['press_files']
+    assert card['_presses'] == route['_presses']
+    assert card['card'] == {'generate': True, 'at': 24759, 'files': 1, 'chain': 'copy'}
+    assert card['checks'][-1]['pass'] < card['card']['at'] < card['frames']
+    assert card['checks'][-1]['facts']['area'] == 5
+    assert card['checks'][-1]['facts']['hp'] == 92
+
+
+RECIPE_CLOZER_FILES = [
+    'config/pc_play_seg_lake_connected.press', 'config/pc_play_seg_lake_takeoff_join.press',
+    'config/pc_play_seg_flutter_clozer.press', 'config/pc_play_seg_clozer_console_chain.press',
+    'config/pc_play_seg_clozer_area3_door.press',
+]
+
+
+def test_clozer_key535_continues_area3_door_unforged():
+    # m7-pcplay36: the recipe's five files (seg_clozer_area3_door's before m7-segroute51), then the left key 0x535 by inputs (areas 3, 4, 5, 9, 8), no new forge
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    # The recipe prefix (lane3 moved seg_clozer_area3_door onto the chained card in m7-segroute51; this route keeps the recipe until joined)
+    route = by_id['seg_clozer_key535']
+    assert route['start'] == 'seg_lake_takeoff_join_card' and 'card' not in route
+    assert route['press_files'][:5] == RECIPE_CLOZER_FILES
     end = route['checks'][-1]
     assert end['pass'] == route['frames'] and end['facts']['stage'] == 19 and end['facts']['area'] == 8
     assert end['facts']['chapter'] == 7 and end['facts']['pending_chapter'] == 7
@@ -764,7 +787,7 @@ def test_clozer_key535_continues_area3_door_unforged():
 
 
 def test_clozer_key534_shares_key535_prefix_unforged():
-    # m7-pcplay36: seg_clozer_area3_door's five files, key535's own presses to pass 109330, then the three jumps and the chest 0x534
+    # m7-pcplay36: the recipe's five files, key535's own presses to pass 109330, then the three jumps and the chest 0x534
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
     route, k535 = by_id['seg_clozer_key534'], by_id['seg_clozer_key535']

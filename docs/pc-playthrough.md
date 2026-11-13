@@ -3095,7 +3095,8 @@ or timing investigation. Source reports are
 `/home/chris/MML1-swfix/.team/m7-cardframe3-r1-report.md`. Agreement of sampled
 state fields does not establish RAM, pixel or audio identity.
 
-To reproduce the PC connection, run `make release-check`; it regenerates
+Retired by P-S48; P-S51 also retires the enclosing `seg_flutter_clozer` recipe entry. Historical reproduction:
+run `make release-check`; it formerly regenerated
 `seg_lake_connected_card` and checks the eight route checkpoints through 78000.
 The recording and independent replay compare every pass, not just those checkpoints.
 For a fresh same-card comparison, replace the example card path with that run's
@@ -3165,7 +3166,9 @@ part, whose checkpoint positions are unchanged.
 | 78000 | stage 11 / area 2, (-512,-257,-625), HP 34 |
 | 87700 | stage 27 / area 6, window 46, (-64,-1,192), yaw 2048, HP 34, **chapter 7/7**: lane3's takeoff endpoint |
 
-**The card lane3's 6 → 8 should start from:** `seg_lake_takeoff_join_card` with `seg_lake_takeoff_join`. That replaces the
+Retired by P-S48; P-S51 also retires the enclosing `seg_flutter_clozer` recipe entry. Current handoff: `card-lake-chained-chapter7`.
+
+**Historical card lane3's 6 → 8 started from:** `seg_lake_takeoff_join_card` with `seg_lake_takeoff_join`. That replaces the
 forged chapter-6 `seg_lake_takeoff_card` (keys, 0x1F and stage 20 / entry 4 forged) with chapter 4 → 7 by inputs. 7 → 8, the
 air battle, is still joined separately (P-S19.2).
 
@@ -5387,3 +5390,16 @@ Reproduce its PC endpoint using the generated chapter7 card:
 ```sh
 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_flutter_clozer_chained.press --backend pc --cd-timing cpu --card1 build/pc/cards/segroute48-lake-chained-chapter7.mcd --from-pass 7900 --step 6 --end-pass 17700 --out build/pc/segroute48/replay-clozer --timeout 900
 ```
+
+## P-S51 — chapter 7 NPC, Flutter and chained Clozer area 5
+
+[P-S51 recording and code conditions](pc-playthrough-segroute51.md) supersede
+P-S48's bounded missed-NPC survey above. The chained route now earns0x1F0
+and Roll's0x604, flies to Clozer and copies `card-clozer-chained-area0`.
+The previous bounded endpoint command and hash are historical; the current
+626-press Flutter input ends at15200. After the authorized master merge,
+lane6's console0x4C and area3 → area5 legs join the chain through24760, HP92.
+Lane6's next card is `card-clozer-chained-area5`; take control by5200 after
+Continue, before nearby enemies kill an idle player. Both new Clozer files
+match Redux on all9561 sampled state lines. The woods0x604 forge remains,
+with its exact missing transition recorded in P-S51.
