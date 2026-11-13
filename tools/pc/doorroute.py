@@ -29,7 +29,8 @@ an R2 + SQUARE burst (not with --no-fight); a walking leg steers with the d-pad 
 a walking press that gains no more than 8 units along its own direction (a stop, or a slide along a wall) 3 steps running, or 8 steps
 with no gain toward the point, is a stuck event. Odd events jump toward the blocked direction (the first ruin's platforms need it);
 even ones detour: back off from the wall, then side-step along it for 4, 4, 8, 8, 16, 16, 32 steps (the first to the point's side,
-then alternating), steered from the current yaw at each step. A route leg {"act": "SHOOT", "at": [X, Z], "n": N} (m7-p5wall1) turns
+then alternating), steered from the current yaw at each step. A walking leg with "fine": D (m7-pcplay35) uses 4-pass presses (the live minimum), with no wall-contact rule, inside D units of its point, so that
+a small radius (a door's approach point) is reached instead of run past. A route leg {"act": "SHOOT", "at": [X, Z], "n": N} (m7-p5wall1) turns
 the player toward the point (L1 / R1, to within 20 units) and then fires N R2 + SQUARE shots: the first ruin's area-2 barrier opens
 only when two breakable objects are shot down (docs/pc-playthrough.md, P5).
 
@@ -266,6 +267,11 @@ class Walker:
                 self.plan = []
                 self.phase, self.k = "act", 0
                 return self.act(s, leg)
+            if leg.get("fine") and d < leg["fine"]:
+                # m7-pcplay35: inside "fine" units of the point, 4-pass presses (the live minimum; a 6-pass one runs ~180 units past a 30-unit
+                # radius) and no wall-contact rule (a short press gains too little to count as a move)
+                self.plan = []
+                return self.walk_press(s, dx / d, dz / d, hold=4)
             if self.plan:
                 r = self.detour_step(s, blocked)
                 if r:
@@ -313,11 +319,11 @@ class Walker:
             self.prev = (x, z)
         return f"A {self.dirn} 6"
 
-    def walk_press(self, s, ux, uz):
+    def walk_press(self, s, ux, uz, hold=6):
         """A walking press toward the world direction (ux, uz), remembered for the wall-contact rule."""
         way = steer(ux, uz, 1, s["yaw"])
         self.cmd = pad_dir(way, s["yaw"])
-        return f"A {way} 6"
+        return f"A {way} {hold}"
 
     def stuck(self, s, wall, tx, tz):
         """A stuck event (m7-pcplay5, P13): odd ones jump toward the wall's direction (the first ruin's platforms need it), even ones

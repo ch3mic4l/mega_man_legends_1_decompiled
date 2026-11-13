@@ -459,3 +459,13 @@ def test_walker_kite_ambush_rapid_fires_every_step():
     assert w(st(1, yaw=0, foe=500, fx=0, fz=-3000)) == "A - 4"
     assert [w(st(k, yaw=0, foe=500, fx=0, fz=-1500)) for k in (2, 3, 4)] == ["A R2+SQUARE 4"] * 3
     assert w(st(5, z=400, yaw=0, foe=500, fx=0, fz=-3000)) == "A UP 6"
+
+
+def test_walker_fine_leg_takes_short_presses_near_its_point():
+    # m7-pcplay35: inside "fine" units, 4-pass presses (the live minimum) and no wall-contact rule; outside, the 6-pass walk
+    w = dr.Walker([{"x": 0, "z": -1000, "r": 25, "fine": 250}], fight=False)
+    assert w(st(1, z=0, yaw=0)) == "A UP 6"                              # 1000 away: the normal press
+    assert w(st(2, z=-800, yaw=0)) == "A UP 4"                           # 200 away: a short one
+    for p in range(3, 9):                                                # no gain, step after step: no stuck event inside
+        assert w(st(p, z=-800, yaw=0)) == "A UP 4"
+    assert w.stuck_n == 0
