@@ -2327,9 +2327,14 @@ investigated. Logs: `build/pc/segroute43/pk/` (PC), `rx/` (Redux).
 - So the chain needs life left after the first phase.
 - Twenty runs were tried: the sweep's start delayed 0..8 steps, the turn to the other side, or another sweep from pass 46350
   (no turn, R1, or the d-pad added). All kill the boss at 46740..46800 with HP 0 or die. The hits at 46566 and 46668 always land.
-- Life does not change the game's timing, so 1 more HP at the arena (one hit of 12) would end the first phase with life left. Arriving with it means
-  losing less on the way. The big losses are area 5 (36), area 2's flyers (36), area 1 (12) and area 3 (10). Changing any of them changes the arena's `rand`,
-  so the first phase must then be checked again.
+- Arrival HP is not post-canteen HP (segroute45 review fix). The canteen counts in 16s (`func_8005F3D0`): a charge too small for the
+  shortfall sets life to `(life & 0xF0) + count * 16` and empties it. So with count 3 any arrival HP from 16 to 31 becomes 64; arriving
+  with one more HP, or without one 12-point hit, adds no fighting life under this schedule (canteen first, then the same hits).
+- Holding that schedule and the five phase-1 hits (64 in all) fixed, arrival must reach at least 32 (13 more than 19): 32 -> 80 after
+  the canteen, 16 after the hits. That threshold is derived from the code, conditional on the hits staying the same; a changed route
+  and the second-phase win are not verified. The requirement that stands: positive life entering the second phase.
+- The big losses on the way are area 5 (36), area 2's flyers (36), area 1 (12) and area 3 (10). Changing any of them changes the arena's
+  `rand`, so the first phase must then be checked again.
 
 **Ending legs.** Not joined: the second phase is not won. `_to_ending` still plays from its own forged card. No forged card is retired.
 

@@ -18,7 +18,8 @@
 # area 4 21822 (77); area 3 22134 (77); area 1 23454 (67); area 2 38322 (55); intro (area 14) 42636 (19); arena 44676 (19).
 # Phase 1: the boss's HUD life 10240 -> 0 at pass 46746 (player 64 -> 0; hits 12 or 16). Scene: areas 2, 11, 2, 11, back to 15 at 48900.
 # End: pass 48930, stage 26 / area 15, HP 0, the second phase's boss life 16384. Not reached: the second phase. At HP 0 its first
-# hit kills (pass 48984); entering it with any life left, that hit takes the player to exactly 0 and the old KITE win goes on at 0.
+# hit kills (pass 48984). _phase2_win entered it with 8: that hit took the player to exactly 0 and its KITE win went on at 0.
+# Arrival HP 19 becomes 64 by the canteen (count 3: (life & 0xF0) + 48, func_8005F3D0); 16..31 all give 64.
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
