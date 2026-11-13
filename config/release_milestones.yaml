@@ -4422,6 +4422,72 @@ milestones:
       pending_chapter: 7
     evidence: 'The console (CIRCLE at 100712, messages to 102272) sets 0x4C (passive PC read at 102400: 0x4C set, 0x21/0x44/0x53/0x534..0x536 clear).
       0x21 still needs 0x44 (the refractor, keys 0x534..0x536), not routed.'
+- id: seg_clozer_area3_door
+  cd_timing: cpu
+  milestone: seg_clozer_area3_door
+  start: seg_lake_takeoff_join_card
+  frames: 107022
+  evidence: 'docs/pc-playthrough.md, m7-pcplay35: area 3 alive on the chain: its kind-0x37 foes fought (three killed, no HP lost),
+    the west door opened, door 4 to area 5''s raised west arrival'
+  press_files:
+  - config/pc_play_seg_lake_connected.press
+  - config/pc_play_seg_lake_takeoff_join.press
+  - config/pc_play_seg_flutter_clozer.press
+  - config/pc_play_seg_clozer_console_chain.press
+  - config/pc_play_seg_clozer_area3_door.press
+  input_sha256: 46bdca2d199790b3159e12602e9f67f6fd18f224fe746f26a1c173a88cf5cb9e
+  checks:
+  - pass: 105060
+    facts:
+      stage: 19
+      win: 38
+      area: 3
+      x: -256
+      y: -2
+      z: 2432
+      yaw: 0
+      hp: 34
+      chapter: 7
+    evidence: 'Area 2 door 0 -> area 1 (103378) -> area 1 door 2 -> area 3 (105058), HP 34.'
+  - pass: 106380
+    facts:
+      stage: 19
+      win: 38
+      area: 3
+      x: -3711
+      y: -1
+      z: 2812
+      yaw: 905
+      hp: 34
+      chapter: 7
+    evidence: 'A KITE leg on the pool foes (selector 0x37, life 672) kills three of four by 106068 with no HP lost; the west door''s
+      approach point, CIRCLE from here (type-3 hit, 0x7B1, tile-104 door object).'
+  - pass: 106476
+    facts:
+      stage: 19
+      win: 38
+      area: 3
+      x: -3900
+      y: -1
+      z: 2777
+      hp: 34
+      chapter: 7
+    evidence: 'Through the open west door: x -3900 is past the door line x -3840 (the closed door stops the player at x -3791).'
+  - pass: 107022
+    facts:
+      stage: 19
+      win: 38
+      area: 5
+      x: -4864
+      y: -770
+      z: -1408
+      yaw: 2048
+      hp: 34
+      gmode: 3
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+    evidence: 'Area 3 door 4 (-5376,3840) facing 2048 to area 5''s raised west arrival (107016), HP 34, chapter 7/7.'
 - id: seg_lake_takeoff_card
   milestone: seg_lake_takeoff_card
   start: new_game
