@@ -3682,7 +3682,8 @@ links area 6's upper level, area 7 and area 8's raised walk **only to each other
   z -1536..-1024), and every area-6 tile has HP 1. Area 8's raised walk is a slab -769..-703 on solid columns, beside a raised block
   -769..-255. Its one special part is the generator trigger 0x5201. No ramp.
 - Flag 0x64A has no reader besides its setter. MSG entry 0x10 is Roll's "false wall / secret room" hint, with no transfer.
-- The jump (`func_8003DA34`): -0x1C0 start, about 490 at the peak unobstructed (-0x320 with Jump Springs). pcplay39's figure stands. A
+- The jump (`func_8003DA34`): this chain has the Jump Springs (Player_work +0x16B bit 0 = 1 on every snapshot), so the jump starts at
+  -0x320 (traced: +0x46 = -800 at 5304; -0x1C0 without them) and peaks at about 490 unobstructed. pcplay39's figure stands. A
   222 peak in area 8 was a head hit on the door corridor's ceiling (-1151; +0x46 zeroed at 5308).
 
 **The exact condition.** Area 7 is entered only from area 6's door 1, on the -577 gate block, or from area 8's door 0, on the -769
