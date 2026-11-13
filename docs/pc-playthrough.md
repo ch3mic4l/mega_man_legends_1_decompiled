@@ -2521,11 +2521,17 @@ requests fade 0xD and `func_8001D854(0x10)`. Step 3 waits for the fade and the s
 - Toward stage 26 area 0, the walk went by inputs, with HP 27, through st19 area 3's door 2 to st12 area 0 and to door 1 (0, -320).
   The door does not transfer at chapter 9: CIRCLE facing yaw 2048 at (-17, -458) and at (80, -481) did nothing. Lock flags
   0x7E0..0x7EF are all clear at pass 31600, and msg stays 0. At chapter 8 the same door transferred (segroute20).
-- A likely cause, not proved: st12's controller step `func_801007B4` installs the list `D_801087F0` (`func_8001EB98`) unless flags
-  0x21 and 0x6A and the chapter byte `D_800C1B62` say otherwise, or 0x238 is set.
-- Next: read `D_801087F0` and `func_8001EB98` to see which doors the list switches, or route st09 area 1 to its door 5.
+- A lead, not proved: st12's controller step `func_801007B4` spawns `D_801087F0` (`func_8001EB98`): one kind-0x62 record at
+  (0, -1, -1024), in front of door 1. It skips the spawn only when 0x21 is set, 0x6A clear and the chapter byte `D_800C1B62` is 7,
+  or when 0x238 is set.
+- Next: find what the kind-0x62 record does to door 1, or route st09 area 1 to its door 5.
 - The other way out of area 3 was walked by inputs too: door 0 to st05, st05 -> st04 -> stage 27 area 2 -> area 1 (HP 25,
   `build/pc/segroute50/rL`, `rN`, `rR`). It is open, but no stage on it has a refill for this chain (above).
+
+**Redux.** The same card and file (`--from-pass 5400 --end-pass 29700`, step 30) gives DIFFERENT, first at pass 8010 (same to 7980).
+- z is PC 6616 vs Redux 6584; 628 of 811 state lines differ.
+- This is segroute49's split inside the terminal file's own presses (P-S4.4's class), so the fight is not compared on Redux.
+- Redux ends in st04 at (-3616, 3071) with HP 96 (`build/pc/segroute50/rx/`; PC side `pc-cmp/`).
 
 **Not reached:** sub-city 1's street by inputs, the card there, the street-1 -> ending legs. `seg_street1_card` stays forged and is
 not retired; `seg_street1_big`, `seg_street1_roofs` and `seg_street2_card` still start from it.
