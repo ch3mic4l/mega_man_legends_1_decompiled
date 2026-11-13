@@ -4585,6 +4585,91 @@ milestones:
       flag44: 0
       flag21: 0
     evidence: 'The left chest (-6400,-1,768) opened facing west from (-6301,780) at 110838: 0x535 set (0x534, 0x536, 0x53, 0x44, 0x21 clear).'
+- id: seg_clozer_key534
+  cd_timing: cpu
+  milestone: seg_clozer_key534
+  start: seg_lake_takeoff_join_card
+  frames: 110700
+  evidence: 'docs/pc-playthrough.md, m7-pcplay36: the raised-east key 0x534 by inputs on the chain: seg_clozer_key535''s presses
+    to area 5''s south ground, then three jumps (ground, the -385 pillar, the -577 pillar, the raised east) and the chest'
+  press_files:
+  - config/pc_play_seg_lake_connected.press
+  - config/pc_play_seg_lake_takeoff_join.press
+  - config/pc_play_seg_flutter_clozer.press
+  - config/pc_play_seg_clozer_console_chain.press
+  - config/pc_play_seg_clozer_area3_door.press
+  - config/pc_play_seg_clozer_key534.press
+  input_sha256: bf837f09e7027da6a5f6e5ab5bda73927d3139565ec6c490cf3a4f98af17922e
+  checks:
+  - pass: 109726
+    facts:
+      stage: 19
+      win: 38
+      area: 5
+      x: 2221
+      y: -1
+      z: 1727
+      yaw: 3806
+      hp: 31
+      chapter: 7
+    evidence: 'Area 5''s ground south of the pillars, out of the hovering kind-0x43''s sight (still asleep), facing 3806.'
+  - pass: 109762
+    facts:
+      stage: 19
+      win: 38
+      area: 5
+      x: 2753
+      y: -385
+      z: 608
+      yaw: 3806
+      hp: 31
+      chapter: 7
+    evidence: 'First jump: onto the -385 pillar (x 2560..3072, z 512..1024).'
+  - pass: 109804
+    facts:
+      stage: 19
+      win: 38
+      area: 5
+      x: 3387
+      y: -577
+      z: -727
+      yaw: 3806
+      hp: 31
+      chapter: 7
+    evidence: 'Second jump from the pillar''s north edge: onto the -577 pillar (x 3072..3584, z -1024..-512).'
+  - pass: 109946
+    facts:
+      stage: 19
+      win: 38
+      area: 5
+      x: 4670
+      y: -769
+      z: -349
+      yaw: 3026
+      hp: 31
+      chapter: 7
+    evidence: 'L1 to yaw 2898, third jump: onto the raised east (y -769, x >= 4608).'
+  - pass: 110700
+    facts:
+      stage: 19
+      win: 38
+      area: 5
+      x: 5790
+      y: -769
+      z: -149
+      yaw: 3162
+      hp: 31
+      chapter: 7
+      gmode: 3
+      msg: 0
+      pending_chapter: 7
+      flag534: 1
+      flag535: 0
+      flag536: 0
+      flag53: 0
+      flag44: 0
+      flag21: 0
+    evidence: 'North of the raised kind-0x43 to (5789,-285); CIRCLE facing 3072 opens the chest (5888,-769,-256): 0x534 set.'
 - id: seg_lake_takeoff_card
   milestone: seg_lake_takeoff_card
   start: new_game
