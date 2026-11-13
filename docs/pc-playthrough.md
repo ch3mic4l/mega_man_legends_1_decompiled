@@ -6069,12 +6069,17 @@ loads that card as card 2 with `config/release_inputs/continue_card2.press`, run
 `skip: 6`, and saves at pass 40150 at stage 29 area 0 (512, 8960), HP 7. It has no chapter, flags or loadout of its own.
 - `seg_street1_big`, `seg_street1_roofs` and `seg_street2_card` now start from it. The forged `seg_street1_card` is retired.
 - All 13 legs to the title pass on it (`seg_street1_big` .. `seg_stage8_ending`).
-- Their jev traces are byte-identical to the forged-card run at the same game code (run-4twt80pz), `rand_calls` included. The
-  reason: Continue sets life from life_max (96 on this chain), so the HP-7 arrival is refilled on load.
+- Their jev traces equal the forged-card run's at the same game code (run-4twt80pz) on every field both captures sample, `rand_calls`
+  included, with equal sample counts (all 13 pairs). They are not byte-identical: the newer observer also samples chapter, pending
+  chapter and more flags, which the old capture lacks. The reason: Continue sets life from life_max (96 on this chain), so the HP-7
+  arrival is refilled on load.
 - No new press file, so no Redux comparison.
 
 **Chapter 8 on lane6's chain (item 2).** `config/pc_play_seg_ch9_heal_subcity1.press` (2,406 presses, cd:N+K moments) is one
-file from `seg_ch8_heal_card`'s end: st19 area 3 (-6144, 8192), yaw 3072, HP 80; max life 80. No forge. Release entries are
+file from `seg_ch8_heal_card`'s end: st19 area 3 (-6144, 8192), yaw 3072, HP 80; max life 80, damage cut 3 (card byte 0x1D6 = 3,
+restored to player +0x16C; `lake_boat_jump_nolife` keeps the maingate damage cut; the segroute54 brief said "no damage cut": that
+was wrong). This file adds no forge, but its start inherits lane6's survey joins: the Lake chapter/loadout/prerequisite recipe and
+the forged boss, console and landed-Flutter positions (`seg_clozer_air_join_card` and its ancestors). Release entries are
 prefixes of it.
 
 | Entry | Presses | End | HP | Life lost |
@@ -6114,6 +6119,7 @@ max life 80 where the forged chain has 96.
 - Retiring the forge needs the 13 street-to-title legs re-recorded on max life 80, or a max-life item before chapter 9 on lane6's
   chain (not traced).
 - The forged chain stays as is. The new entries stand beside it and end at sub-city 1.
+- segroute54's review (finding 3): this early stop was not a completed gap. m7-segroute55 routes the street legs on this chain.
 
 **Redux.** One comparison of the new file: the same card (`seg_ch8_heal_card`'s), `--from-pass 4800 --end-pass 30500`, step 30.
 - Result: DIFFERENT, first at pass 7770 (same to 7740).

@@ -1,6 +1,8 @@
 # m7-segroute54-r1: chapter 8 to sub-city 1 by inputs on lane6's chain: Continue of seg_ch8_heal_card (m7-pcplay38: the Clozer chain,
-# the support car's Energy Charge, HP 80 at st19 area 3 (-6144, 8192), yaw 3072; Shining Laser, Springs, max life 80, no damage cut),
-# no forged step. Made live (doorroute.Walker --no-fight on pc_game --cd-timing cpu, segroute49's TURN walker for the Uptown leg),
+# the support car's Energy Charge, HP 80 at st19 area 3 (-6144, 8192), yaw 3072; Shining Laser, Springs, max life 80; damage cut 3:
+# card byte 0x1D6 = 3, restored to player +0x16C, inherited from lake_boat_jump_nolife, which keeps the maingate damage cut).
+# This file adds no forged step, but its start inherits the survey joins of lane6's chain: the Lake chapter/loadout/prerequisite
+# recipe and the forged boss, console and landed-Flutter positions (seg_clozer_air_join_card and its ancestors). Made live (doorroute.Walker --no-fight on pc_game --cd-timing cpu, segroute49's TURN walker for the Uptown leg),
 # old legs grafted where the state matched exactly, then each pass moment rewritten as its cd:N+K moment. Legs (release entries):
 #   presses 1..956 (seg_ch8_heal_terminal): st19 area 3 to door 2 (segroute20's door legs; 1 life to a hit), st12's door 1 (UP held
 #     with CIRCLE from (128, -1089); the door cell starts at x 0), the Main Gate's areas 9..5 on segroute50's turret-free lines
