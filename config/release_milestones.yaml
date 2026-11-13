@@ -4670,6 +4670,184 @@ milestones:
       flag44: 0
       flag21: 0
     evidence: 'North of the raised kind-0x43 to (5789,-285); CIRCLE facing 3072 opens the chest (5888,-769,-256): 0x534 set.'
+- id: seg_clozer_two_keys
+  cd_timing: cpu
+  milestone: seg_clozer_two_keys
+  start: seg_lake_takeoff_join_card
+  frames: 112830
+  evidence: 'docs/pc-playthrough.md, m7-pcplay37: both side keys on one chain by inputs: seg_clozer_key534''s end, off the raised
+    east, area 5 door 3 to area 9, key535''s legs to area 8 and the left chest 0x535'
+  press_files:
+  - config/pc_play_seg_lake_connected.press
+  - config/pc_play_seg_lake_takeoff_join.press
+  - config/pc_play_seg_flutter_clozer.press
+  - config/pc_play_seg_clozer_console_chain.press
+  - config/pc_play_seg_clozer_area3_door.press
+  - config/pc_play_seg_clozer_key534.press
+  - config/pc_play_seg_clozer_two_keys.press
+  input_sha256: 492cd1979b5e9d070caf104c15c78ef6c44ad3f453cd28bee69b5f0b7c872a3f
+  checks:
+  - pass: 111294
+    facts:
+      stage: 19
+      win: 38
+      area: 9
+      x: -4352
+      y: -1154
+      z: -640
+      yaw: 0
+      hp: 31
+      chapter: 7
+    evidence: 'Area 5 door 3 (CIRCLE facing 0) to area 9''s raised exit.'
+  - pass: 112200
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: -3840
+      y: -2
+      z: -1408
+      yaw: 2048
+      hp: 21
+      chapter: 7
+    evidence: 'Area 9 door 1 (turned to 2048, then CIRCLE) to area 8''s ground.'
+  - pass: 112830
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: -6301
+      y: -1
+      z: 780
+      yaw: 1128
+      hp: 21
+      chapter: 7
+      gmode: 3
+      msg: 0
+      pending_chapter: 7
+      flag534: 1
+      flag535: 1
+      flag536: 0
+      flag53: 0
+      flag44: 0
+      flag21: 0
+    evidence: 'CIRCLE facing 1024 opens the left chest (-6400,-1,768): 0x535 set beside 0x534.'
+- id: seg_clozer_boss_join_card
+  cd_timing: cpu
+  milestone: seg_clozer_boss_join_card
+  start: seg_lake_takeoff_join_card
+  frames: 112840
+  evidence: 'docs/pc-playthrough.md, m7-pcplay37: DISCLOSED JOIN CARD: seg_clozer_two_keys''s chain saved at 112830 with only
+    the position forged (area 8''s raised walk at door 0, unreachable by inputs: above the Jump Springs'' peak, no stair or lift);
+    flags, items and loadout are the chain''s own'
+  press_files:
+  - config/pc_play_seg_lake_connected.press
+  - config/pc_play_seg_lake_takeoff_join.press
+  - config/pc_play_seg_flutter_clozer.press
+  - config/pc_play_seg_clozer_console_chain.press
+  - config/pc_play_seg_clozer_area3_door.press
+  - config/pc_play_seg_clozer_key534.press
+  - config/pc_play_seg_clozer_two_keys.press
+  input_sha256: 492cd1979b5e9d070caf104c15c78ef6c44ad3f453cd28bee69b5f0b7c872a3f
+  card:
+    generate: true
+    at: 112830
+    files: 1
+    chain: copy
+    stage: 19
+    entry: 8
+    pos: -1280,-769,-1344,2048
+  checks:
+  - pass: 112824
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: -6301
+      y: -1
+      z: 780
+      hp: 21
+      chapter: 7
+      flag534: 1
+      flag535: 1
+      flag536: 0
+      flag53: 0
+    evidence: Both side keys on the chain before the save.
+- id: seg_clozer_boss
+  cd_timing: cpu
+  milestone: seg_clozer_boss
+  start: seg_clozer_boss_join_card
+  frames: 8300
+  evidence: 'docs/pc-playthrough.md, m7-pcplay37: from the disclosed join card, the boss (0x53) by a Shining Laser KITE leg and
+    the right chest 0x536 by inputs: all three keys held'
+  press_file: config/pc_play_seg_clozer_boss.press
+  input_sha256: 45223ec96811721d5f52d3cf76116f8e9e38bcdddcf3f4b3c78e59e6beb774c2
+  checks:
+  - pass: 5400
+    facts:
+      stage: 19
+      win: 38
+      area: 7
+      x: 256
+      y: -1
+      z: 3392
+      yaw: 0
+      hp: 80
+      chapter: 7
+      flag53: 0
+      flag534: 1
+      flag535: 1
+      flag536: 0
+    evidence: 'Area 8 door 0 (CIRCLE facing 2048) to the arena floor.'
+  - pass: 7000
+    facts:
+      stage: 19
+      win: 38
+      area: 7
+      x: 1506
+      y: -102
+      z: -26
+      yaw: 1291
+      hp: 40
+      chapter: 7
+      flag53: 1
+      flag536: 0
+      flag44: 0
+    evidence: 'The three bodies at life 0 (Shining Laser KITE): 0x53 set at 6960.'
+  - pass: 7500
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: -1280
+      y: -769
+      z: -1344
+      yaw: 2048
+      hp: 40
+      chapter: 7
+      flag53: 1
+    evidence: 'Area 7 door 1 to area 8''s raised walk.'
+  - pass: 8300
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: 3741
+      y: -769
+      z: 736
+      yaw: 2968
+      hp: 40
+      chapter: 7
+      gmode: 3
+      msg: 0
+      pending_chapter: 7
+      flag534: 1
+      flag535: 1
+      flag536: 1
+      flag53: 1
+      flag44: 0
+      flag21: 0
+    evidence: 'CIRCLE facing 3072 opens the right chest: 0x536 set, all three keys held.'
 - id: seg_lake_takeoff_card
   milestone: seg_lake_takeoff_card
   start: new_game
