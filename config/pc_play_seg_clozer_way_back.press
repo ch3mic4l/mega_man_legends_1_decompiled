@@ -11,10 +11,11 @@
 #   (1700,-2600) → door 1's front (768,-3700), CIRCLE facing 0: area 4 at 17738, HP 16.
 # - Area 4: to (-273,654) facing 0; UP+CROSS held 10 passes (18380) lands on the lift slab (-273,-34,252); turn to 2048 and
 #   CIRCLE: the lift (f05 1, powered by 0x49) rises to -770 (18912). Door 0 (-768,-768,1280) facing 2048: area 3 (19664); area 3
-#   door 2 facing 2048: area 1 (20354); area 1 door 1 facing 2048: area 2 (21080); up to the console's front (256,-97,32), 21608.
-# - The console: config/pc_play_seg_clozer_console_keys.press's live presses moved by +16320 (5300 → 21620): entry 4 sets 0x44,
-#   scene 0x38 in stage 18 (22640), 0x21; back at stage 19 / area 2 (256,-97,128) by 24600.
-# End 25320 (the console file's 9000 + 16320): stage 19 / area 2, (256,-97,128), yaw 2048, HP 16, chapter 7.
+#   door 2 facing 2048: area 1 (20354); area 1 door 1 facing 2048: area 2 (21080); up to the console's front (256,-97,32), 21608; 6 passes idle there
+#   (m7-pcplay39: this roll lets the walked chain win the air battle).
+# - The console: config/pc_play_seg_clozer_console_keys.press's live presses moved by +16326 (5300 → 21626): entry 4 sets 0x44,
+#   scene 0x38 in stage 18 (22646), 0x21; back at stage 19 / area 2 (256,-97,128) by 24606.
+# End 25326 (the console file's 9000 + 16326): stage 19 / area 2, (256,-97,128), yaw 2048, HP 16, chapter 7.
 pass:8280 DOWN,6
 pass:8286 DOWN,6
 pass:8292 DOWN,6
@@ -1785,33 +1786,33 @@ pass:21452 UP,6
 pass:21458 UP,6
 pass:21470 UP,6
 pass:21476 UP,6
-pass:21620 UP,4
-pass:21626 DOWN,4
-pass:21632 UP,4
-pass:21644 CIRCLE,4
-pass:21650 CROSS,4
-pass:21662 CROSS,4
-pass:21674 CROSS,4
-pass:21686 CROSS,4
-pass:21698 CROSS,4
-pass:21710 CROSS,4
-pass:21722 CROSS,4
-pass:21734 CROSS,4
-pass:21746 CROSS,4
-pass:21758 CROSS,4
-pass:21770 CROSS,4
-pass:21782 CROSS,4
-pass:21794 CROSS,4
-pass:21806 CROSS,4
-pass:21818 CROSS,4
-pass:21830 CROSS,4
-pass:21842 CROSS,4
-pass:21854 CROSS,4
-pass:21866 CIRCLE,4
+pass:21626 UP,4
+pass:21632 DOWN,4
+pass:21638 UP,4
+pass:21650 CIRCLE,4
+pass:21656 CROSS,4
+pass:21668 CROSS,4
+pass:21680 CROSS,4
+pass:21692 CROSS,4
+pass:21704 CROSS,4
+pass:21716 CROSS,4
+pass:21728 CROSS,4
+pass:21740 CROSS,4
+pass:21752 CROSS,4
+pass:21764 CROSS,4
+pass:21776 CROSS,4
+pass:21788 CROSS,4
+pass:21800 CROSS,4
+pass:21812 CROSS,4
+pass:21824 CROSS,4
+pass:21836 CROSS,4
+pass:21848 CROSS,4
+pass:21860 CROSS,4
 pass:21872 CIRCLE,4
-pass:21950 CIRCLE,4
+pass:21878 CIRCLE,4
 pass:21956 CIRCLE,4
 pass:21962 CIRCLE,4
-pass:22040 CIRCLE,4
+pass:21968 CIRCLE,4
 pass:22046 CIRCLE,4
 pass:22052 CIRCLE,4
+pass:22058 CIRCLE,4

@@ -5055,14 +5055,14 @@ milestones:
   cd_timing: cpu
   milestone: seg_clozer_way_back
   start: seg_clozer_gen_boss_join_card
-  frames: 25320
+  frames: 25326
   evidence: 'docs/pc-playthrough.md, m7-pcplay39: from the boss''s end on the 0x49 chain back to the console by inputs: area 9''s
     hover guards (kind 0x43) killed by a buster KITE leg, area 5 door 1, area 4''s lift (0x49), areas 3 and 1, the console''s keys
-    (0x44, scene 0x38, 0x21) with HP 16; replaces seg_clozer_gen_console_join_card''s forged position up to the console''s end'
+    (0x44, scene 0x38, 0x21) with HP 16 (6 passes idle before the console: the roll that wins the air battle); replaces seg_clozer_gen_console_join_card''s forged position up to the console''s end'
   press_files:
   - config/pc_play_seg_clozer_boss.press
   - config/pc_play_seg_clozer_way_back.press
-  input_sha256: f302f8cc008a8cd522a4c66a1a5bd85d34ba470386c84b5c6099125cfc4e9c62
+  input_sha256: ac7912386af268c3c435fa51b6f48a3a7601a96f62e4d7df0d825529ad9cf755
   checks:
   - pass: 12500
     facts:
@@ -5116,12 +5116,12 @@ milestones:
       z: -1312
       hp: 16
     evidence: 'Area 1 door 1: area 2 (21080).'
-  - pass: 22800
+  - pass: 22806
     facts:
       stage: 18
       win: 37
     evidence: 'The console''s scene 0x38 (stage 18).'
-  - pass: 25320
+  - pass: 25326
     facts:
       stage: 19
       win: 38
@@ -5138,6 +5138,52 @@ milestones:
       flag49: 1
       flag53: 1
     evidence: 'Back at the console with the keys used, as seg_clozer_gen_console_join_card''s chain at 9000.'
+- id: seg_clozer_way_back_air_win
+  cd_timing: cpu
+  milestone: seg_clozer_way_back_air_win
+  start: seg_clozer_gen_boss_join_card
+  frames: 47481
+  evidence: 'docs/pc-playthrough.md, m7-pcplay39: the Flutter''s return and the air battle won on the walked chain, all inputs from
+    the boss card: seg_clozer_flutter_return''s presses moved by +16326, pcplay37''s legs, and the last foe killed with
+    R2+DOWN+RIGHT+TRIANGLE (HP 16 -> 0, as pcplay37''s win); replaces seg_clozer_gen_console_join_card for chapter 8'
+  press_files:
+  - config/pc_play_seg_clozer_boss.press
+  - config/pc_play_seg_clozer_way_back.press
+  - config/pc_play_seg_clozer_way_back_air.press
+  input_sha256: a47004d5e6b6876a344c20d0e660f6255fdc57ac8bbc8cafb6459b20ac2e236d
+  checks:
+  - pass: 30326
+    facts:
+      stage: 23
+      area: 3
+      hp: 16
+      chapter: 7
+      flag49: 1
+    evidence: 'The Flutter''s return: the air battle''s start (stage 23 / area 3).'
+  - pass: 46900
+    facts:
+      stage: 27
+      area: 8
+      chapter: 8
+      pending_chapter: 8
+    evidence: 'The last foe dead (44720): stage 27 / area 8 at 46856.'
+  - pass: 47481
+    facts:
+      stage: 27
+      win: 46
+      area: 8
+      x: 112
+      y: -1
+      z: 216
+      yaw: 3072
+      hp: 0
+      gmode: 3
+      chapter: 8
+      flag21: 1
+      flag44: 1
+      flag53: 1
+      flag49: 1
+    evidence: Stage 27 / area 8 with HP 0, chapter 8, all by inputs from the boss card.
 - id: seg_clozer_flutter_return
   cd_timing: cpu
   milestone: seg_clozer_flutter_return
@@ -5260,18 +5306,18 @@ milestones:
 - id: seg_ch8_city_walk
   cd_timing: cpu
   milestone: seg_ch8_city_walk
-  start: seg_clozer_gen_console_join_card
-  frames: 39788
+  start: seg_clozer_gen_boss_join_card
+  frames: 54031
   evidence: 'docs/pc-playthrough.md, m7-pcplay37: chapter 8 on the Clozer chain by inputs: out of the Flutter, the city, stages 4
-    and 5 to stage 25 / area 3 (m7-pcplay39: on the 0x49 chain after the re-recorded win, +5788 passes, HP 76)'
+    and 5 to stage 25 / area 3 (m7-pcplay39: on the walked chain from the boss card after seg_clozer_way_back_air_win, +19881 passes, 150 idle in stage 4, HP 0)'
   press_files:
-  - config/pc_play_seg_clozer_console_keys.press
-  - config/pc_play_seg_clozer_flutter_return.press
-  - config/pc_play_seg_clozer_air_battle_win.press
+  - config/pc_play_seg_clozer_boss.press
+  - config/pc_play_seg_clozer_way_back.press
+  - config/pc_play_seg_clozer_way_back_air.press
   - config/pc_play_seg_ch8_city_walk.press
-  input_sha256: e4be5c4599f8bf6b6476a16de5b6d6310dab8c4226330b9289fa6258e9b9ac32
+  input_sha256: 601b8ff146acafea7cdfdb0c6b40689d1a5a05e075283930cac6cffffbb3e36f
   checks:
-  - pass: 34588
+  - pass: 48681
     facts:
       stage: 27
       win: 46
@@ -5281,7 +5327,7 @@ milestones:
       z: 0
       chapter: 8
     evidence: Out of the Flutter (area 7 door 0).
-  - pass: 37488
+  - pass: 51581
     facts:
       stage: 4
       win: 23
@@ -5290,7 +5336,7 @@ milestones:
       z: 8704
       chapter: 8
     evidence: Stage 4 (city area 2 door 1).
-  - pass: 38288
+  - pass: 52531
     facts:
       stage: 5
       win: 24
@@ -5299,7 +5345,7 @@ milestones:
       z: -1536
       chapter: 8
     evidence: Stage 5 (stage 4 door 1 from z 2977).
-  - pass: 39788
+  - pass: 54031
     facts:
       stage: 25
       win: 44
@@ -5308,49 +5354,49 @@ milestones:
       y: -1
       z: 8192
       yaw: 3072
-      hp: 76
+      hp: 0
       gmode: 3
       chapter: 8
     evidence: Stage 25 / area 3 (stage 5 door 2).
 - id: seg_ch8_heal_card
   cd_timing: cpu
   milestone: seg_ch8_heal_card
-  start: seg_clozer_gen_console_join_card
-  frames: 49264
+  start: seg_clozer_gen_boss_join_card
+  frames: 63381
   evidence: 'docs/pc-playthrough.md, m7-pcplay38: chapter 8 on the Clozer chain with HP: the support car''s Energy Charge in
-    stage 27 area 1 (HP 76 -> 80; m7-pcplay39: +5788 on the 0x49 chain), then the city walk to stage 25 / area 3; the chain''s own card (no forge) for lane decomp'
+    stage 27 area 1 (HP 0 -> 80; m7-pcplay39: on the walked chain from the boss card, +19881, 24 idle in stage 4), then the city walk to stage 25 / area 3; the chain''s own card (no forge) for lane decomp'
   press_files:
-  - config/pc_play_seg_clozer_console_keys.press
-  - config/pc_play_seg_clozer_flutter_return.press
-  - config/pc_play_seg_clozer_air_battle_win.press
+  - config/pc_play_seg_clozer_boss.press
+  - config/pc_play_seg_clozer_way_back.press
+  - config/pc_play_seg_clozer_way_back_air.press
   - config/pc_play_seg_ch8_car_heal.press
-  input_sha256: a66f24f463c65ef2f2bcf722bac658830b908d5bf0bfbdaed1d41dc073529863
+  input_sha256: 630370804ef8fd177e555541be4ee9e2b55a76d63f138e77ef5a993f5026929b
   card:
     generate: true
-    at: 49254
+    at: 63371
     files: 1
     chain: copy
   checks:
-  - pass: 35388
+  - pass: 49481
     facts:
       stage: 27
       win: 46
       area: 1
       x: -3141
       z: 1648
-      hp: 76
+      hp: 0
       gmode: 5
       chapter: 8
     evidence: 'At the support car (CIRCLE facing 1024, question 0xD2 answered): state 5, SUPPORT.'
-  - pass: 38288
+  - pass: 52381
     facts:
       stage: 27
       area: 1
       hp: 80
       gmode: 5
       chapter: 8
-    evidence: 'Data''s Energy Charge: HP 76 -> 80.'
-  - pass: 44088
+    evidence: 'Data''s Energy Charge: HP 0 -> 80.'
+  - pass: 58181
     facts:
       stage: 27
       win: 46
@@ -5363,7 +5409,7 @@ milestones:
       msg: 0
       chapter: 8
     evidence: 'Out of the car ("Leave", Roll''s goodbye): state 3, HP 80.'
-  - pass: 46788
+  - pass: 60881
     facts:
       stage: 4
       win: 23
@@ -5373,7 +5419,7 @@ milestones:
       hp: 80
       chapter: 8
     evidence: Stage 4 (city area 2 door 1).
-  - pass: 47588
+  - pass: 61705
     facts:
       stage: 5
       win: 24
@@ -5383,7 +5429,7 @@ milestones:
       hp: 80
       chapter: 8
     evidence: Stage 5 (stage 4 door 1).
-  - pass: 49188
+  - pass: 63305
     facts:
       stage: 25
       win: 44
