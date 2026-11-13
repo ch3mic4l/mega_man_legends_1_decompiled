@@ -5585,7 +5585,8 @@ milestones:
       msg: 1
       chapter: 7
       pending_chapter: 7
-    evidence: Both walking NPC questions answered1; passive PC scene flag0x1F0 is set.
+      flag1f0: 1
+    evidence: Both walking NPC questions answered1; observed scene flag0x1F0 is set.
     pass: 10944
   - &seg51id003
     facts:
@@ -5601,6 +5602,7 @@ milestones:
       msg: 0
       chapter: 7
       pending_chapter: 7
+      flag604: 1
     evidence: Roll menu choice2 then confirmation0; passive PC scene flag0x604 is set.
     pass: 12354
   - &seg51id004
@@ -5741,6 +5743,7 @@ milestones:
       msg: 0
       chapter: 7
       pending_chapter: 7
+      flag4c: 1
     evidence: Console answered by inputs; passive PC read at20201 confirms 0x4C=1, 0x21/0x44=0.
 - id: seg_clozer_area3_door
   milestone: seg_clozer_area3_door
