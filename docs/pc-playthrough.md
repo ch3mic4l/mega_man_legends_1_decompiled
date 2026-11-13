@@ -3359,7 +3359,8 @@ sets 0x53 (`text_8011417C.c`). There are two ways in, and neither is reachable b
   south from it to z 512. Both stand 576 above the ground, about 83 more than the jump's peak. Area 6's object pool (D_8009F108)
   is empty at 111330: no pooled lift. Its spawn list (`D_80116AF0[6]`) holds only the common records. Its yard north of the gate
   is closed except by the gate itself. The jump tests there stalled, or peaked at about 380, apparently under the door corridor's
-  roof. A run straight at the gate block from z -1696 peaks at -383 and stops at z -1057, its face.
+  roof. A run straight at the gate block from z -1696 peaks at -383 and stops at z -1057, its face. UP held 80 passes into that
+  face at x -448, -320, -192 and -64 stays at y -1: no ladder.
 - **Area 6's yard event (the lead).** Pool 3 (`D_800C3580`, in-use word `D_80098B20`) holds three kind-0x04 flyers at y -542 over
   the yard (life 1280 each; their shots took 21 → 12). The area's one trigger zone (`D_801177FC[6]`: (-2527,-2255), 4600 × 1200,
   mode 3) runs `func_80107C48`. Unless 0x53 or 0x64A is set, it waits for that word to go nonzero and then zero. Then it sets 0x64A
