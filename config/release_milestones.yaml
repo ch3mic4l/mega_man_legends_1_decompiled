@@ -6053,92 +6053,14 @@ milestones:
       chapter: 1
       pending_chapter: 1
     evidence: Energy Charge restores original maximum life; Leave returns movement
-- id: seg_clozer_two_keys
+- id: card-clozer-chained-boss-join
   cd_timing: cpu
-  milestone: seg_clozer_two_keys
-  start: card-clozer-chained-key535
-  frames: 8184
-  evidence: 'docs/pc-playthrough-segroute53.md: both side keys on the chained card, existing key534 input continuation; replaces
-    Lake recipe'
-  input_sha256: 1945c924018dc5acf03b4f6a8aea6a84d3f40e6a6d2912f830eea21061439781
-  checks:
-  - pass: 5200
-    facts:
-      stage: 19
-      win: 38
-      chapter: 7
-      pending_chapter: 7
-      flag536: 0
-      flag53: 0
-      flag44: 0
-      flag21: 0
-      area: 8
-      hp: 96
-      flag535: 1
-      flag534: 0
-    evidence: docs/pc-playthrough.md, P-S52; input replay from copied chained save
-  - pass: 7096
-    facts:
-      stage: 19
-      win: 38
-      chapter: 7
-      pending_chapter: 7
-      flag536: 0
-      flag53: 0
-      flag44: 0
-      flag21: 0
-      area: 5
-      hp: 88
-      flag535: 1
-      flag534: 0
-    evidence: docs/pc-playthrough.md, P-S52; input replay from copied chained save
-  - pass: 7830
-    facts:
-      stage: 19
-      win: 38
-      chapter: 7
-      pending_chapter: 7
-      flag536: 0
-      flag53: 0
-      flag44: 0
-      flag21: 0
-      area: 5
-      x: 5790
-      y: -769
-      z: -283
-      hp: 78
-      flag535: 1
-      flag534: 1
-    evidence: docs/pc-playthrough.md, P-S52; input replay from copied chained save
-  - pass: 8184
-    facts:
-      stage: 19
-      win: 38
-      chapter: 7
-      pending_chapter: 7
-      flag536: 0
-      flag53: 0
-      flag44: 0
-      flag21: 0
-      area: 5
-      x: 285
-      y: -1
-      z: 1350
-      yaw: 3072
-      hp: 52
-      msg: 0
-      flag535: 1
-      flag534: 1
-    evidence: docs/pc-playthrough.md, P-S52; input replay from copied chained save
-  press_file: config/pc_play_seg_clozer_key534.press
-- id: seg_clozer_boss_join_card
-  cd_timing: cpu
-  milestone: seg_clozer_boss_join_card
+  milestone: card-clozer-chained-boss-join
   start: card-clozer-chained-keys535-534
   frames: 7370
-  evidence: 'docs/pc-playthrough-segroute53.md: DISCLOSED JOIN CARD, chained generator endpoint with position only overridden
-    to area8 raised boss walk (-1280,-769,-1344,2048). Springs do not bridge measured height; no area8 lift. Inherited 0x604
-    gap remains.'
+  evidence: 'docs/pc-playthrough-segroute53.md: DISCLOSED JOIN CARD, chained generator endpoint with position only
+    overridden to area8 raised boss walk (-1280,-769,-1344,2048). Springs do not bridge measured height; no area8
+    lift. Inherited 0x604 gap remains.'
   input_sha256: 1db6df4c9a5f8e02c0fcb7012709ee0c8fa3a6fc68bb3a8c9fc9e7271c1632a3
   card:
     generate: true
@@ -6167,9 +6089,9 @@ milestones:
     evidence: docs/pc-playthrough-segroute53.md, complete chained PC replay
     pass: 7360
   press_file: config/pc_play_seg_clozer_generator_chained.press
-- id: seg_clozer_generator
+- id: seg_clozer_chained_generator
   cd_timing: cpu
-  milestone: seg_clozer_generator
+  milestone: seg_clozer_chained_generator
   start: card-clozer-chained-keys535-534
   frames: 7360
   evidence: 'docs/pc-playthrough-segroute53.md: generator 0x49 earned by inputs from chained side keys, no override'
@@ -6202,14 +6124,14 @@ milestones:
     evidence: docs/pc-playthrough-segroute53.md, complete chained PC replay
     pass: 7360
   press_file: config/pc_play_seg_clozer_generator_chained.press
-- id: seg_clozer_gen_boss_join_card
+- id: card-clozer-chained-gen-boss-join
   cd_timing: cpu
-  milestone: seg_clozer_gen_boss_join_card
+  milestone: card-clozer-chained-gen-boss-join
   start: card-clozer-chained-keys535-534
   frames: 7370
-  evidence: 'docs/pc-playthrough-segroute53.md: DISCLOSED JOIN CARD, chained generator endpoint with position only overridden
-    to area8 raised boss walk (-1280,-769,-1344,2048). Springs do not bridge measured height; no area8 lift. Inherited 0x604
-    gap remains.'
+  evidence: 'docs/pc-playthrough-segroute53.md: DISCLOSED JOIN CARD, chained generator endpoint with position only
+    overridden to area8 raised boss walk (-1280,-769,-1344,2048). Springs do not bridge measured height; no area8
+    lift. Inherited 0x604 gap remains.'
   input_sha256: 1db6df4c9a5f8e02c0fcb7012709ee0c8fa3a6fc68bb3a8c9fc9e7271c1632a3
   card:
     generate: true
@@ -6238,13 +6160,13 @@ milestones:
     evidence: docs/pc-playthrough-segroute53.md, complete chained PC replay
     pass: 7360
   press_file: config/pc_play_seg_clozer_generator_chained.press
-- id: seg_clozer_boss
+- id: seg_clozer_chained_boss
   cd_timing: cpu
-  milestone: seg_clozer_boss
-  start: seg_clozer_gen_boss_join_card
+  milestone: seg_clozer_chained_boss
+  start: card-clozer-chained-gen-boss-join
   frames: 8362
-  evidence: 'docs/pc-playthrough-segroute53.md: chained boss fight and right chest by inputs, remaining boss entrance position
-    join disclosed'
+  evidence: 'docs/pc-playthrough-segroute53.md: chained boss fight and right chest by inputs, remaining boss entrance
+    position join disclosed'
   press_file: config/pc_play_seg_clozer_boss_chained.press
   input_sha256: 0377b43dacefe9a271632d3ec22ad430a0041ed999f7a47db85c91d69782aa5f
   checks:
@@ -6269,10 +6191,10 @@ milestones:
 - id: card-clozer-chained-boss
   cd_timing: cpu
   milestone: card-clozer-chained-boss
-  start: seg_clozer_gen_boss_join_card
+  start: card-clozer-chained-gen-boss-join
   frames: 8372
-  evidence: 'docs/pc-playthrough-segroute53.md: ordinary copy of boss and right-chest endpoint, no overrides; inherited boss
-    entrance position join remains'
+  evidence: 'docs/pc-playthrough-segroute53.md: ordinary copy of boss and right-chest endpoint, no overrides; inherited
+    boss entrance position join remains'
   press_file: config/pc_play_seg_clozer_boss_chained.press
   input_sha256: 0377b43dacefe9a271632d3ec22ad430a0041ed999f7a47db85c91d69782aa5f
   checks:
@@ -6299,13 +6221,13 @@ milestones:
     at: 8363
     files: 1
     chain: copy
-- id: seg_clozer_console_join_card
+- id: card-clozer-chained-console-join
   cd_timing: cpu
-  milestone: seg_clozer_console_join_card
+  milestone: card-clozer-chained-console-join
   start: card-clozer-chained-boss
   frames: 18674
-  evidence: 'docs/pc-playthrough-segroute53.md: ordinary saved console return, no overrides. The old position forge is retired;
-    ID retained as compatibility name.'
+  evidence: 'docs/pc-playthrough-segroute53.md: ordinary saved console return, no overrides. The old position forge
+    is retired; ID retained as compatibility name.'
   press_file: config/pc_play_seg_clozer_console_return_chained.press
   input_sha256: e37d6e7e1e0baf9f6e1fa63e4f33432f39c1b7ab4d23858936b098e08bc0e7be
   card:
@@ -6332,13 +6254,13 @@ milestones:
       flag44: 0
     evidence: 'docs/pc-playthrough-segroute53.md: console reached by inputs through area4 powered lift'
     pass: 18664
-- id: seg_clozer_console_keys
+- id: seg_clozer_chained_console_keys
   cd_timing: cpu
-  milestone: seg_clozer_console_keys
-  start: seg_clozer_console_join_card
+  milestone: seg_clozer_chained_console_keys
+  start: card-clozer-chained-console-join
   frames: 9000
-  evidence: 'docs/pc-playthrough.md, m7-pcplay37: from the disclosed join card, the area-2 console with all three keys by
-    inputs: 0x44, scene 0x38 in stage 18, 0x21; the PC stop in st13 func_801137D0 fixed'
+  evidence: 'docs/pc-playthrough.md, m7-pcplay37: from the disclosed join card, the area-2 console with all three
+    keys by inputs: 0x44, scene 0x38 in stage 18, 0x21; the PC stop in st13 func_801137D0 fixed'
   press_file: config/pc_play_seg_clozer_console_keys.press
   input_sha256: eb3652c285c903860e5a6321cbcf50271acce149dbb188919da394180857d2b2
   checks:
@@ -6381,13 +6303,13 @@ milestones:
       flag44: 1
       flag21: 1
     evidence: Back in stage 19 area 2 after the scene.
-- id: seg_clozer_gen_console_join_card
+- id: card-clozer-chained-gen-console-join
   cd_timing: cpu
-  milestone: seg_clozer_gen_console_join_card
+  milestone: card-clozer-chained-gen-console-join
   start: card-clozer-chained-boss
   frames: 18674
-  evidence: 'docs/pc-playthrough-segroute53.md: ordinary saved console return, no overrides. The old position forge is retired;
-    ID retained as compatibility name.'
+  evidence: 'docs/pc-playthrough-segroute53.md: ordinary saved console return, no overrides. The old position forge
+    is retired; ID retained as compatibility name.'
   press_file: config/pc_play_seg_clozer_console_return_chained.press
   input_sha256: e37d6e7e1e0baf9f6e1fa63e4f33432f39c1b7ab4d23858936b098e08bc0e7be
   card:
@@ -6414,14 +6336,14 @@ milestones:
       flag44: 0
     evidence: 'docs/pc-playthrough-segroute53.md: console reached by inputs through area4 powered lift'
     pass: 18664
-- id: seg_clozer_flutter_return
+- id: seg_clozer_chained_flutter_return
   cd_timing: cpu
-  milestone: seg_clozer_flutter_return
-  start: seg_clozer_gen_console_join_card
+  milestone: seg_clozer_chained_flutter_return
+  start: card-clozer-chained-gen-console-join
   frames: 14000
-  evidence: 'docs/pc-playthrough.md, m7-pcplay38: the console''s keys (0x44, 0x21), then back to the landed Flutter by inputs
-    with 0x49 (area 1''s lift to the raised walk, area 0''s lift "Return to the surface?") and Roll''s flight to the air battle;
-    replaces seg_clozer_air_join_card up to the battle''s start'
+  evidence: 'docs/pc-playthrough.md, m7-pcplay38: the console''s keys (0x44, 0x21), then back to the landed Flutter
+    by inputs with 0x49 (area 1''s lift to the raised walk, area 0''s lift "Return to the surface?") and Roll''s
+    flight to the air battle; replaces seg_clozer_air_join_card up to the battle''s start'
   press_files:
   - config/pc_play_seg_clozer_console_keys.press
   - config/pc_play_seg_clozer_flutter_return.press
@@ -6484,10 +6406,10 @@ milestones:
 - id: seg_clozer_air_buster_boundary
   cd_timing: cpu
   milestone: seg_clozer_air_buster_boundary
-  start: seg_clozer_gen_console_join_card
+  start: card-clozer-chained-gen-console-join
   frames: 33692
-  evidence: 'docs/pc-playthrough-segroute53.md: input-earned first two air combat phases with chained buster; stops at final
-    phase, no victory or chapter8 claim.'
+  evidence: 'docs/pc-playthrough-segroute53.md: input-earned first two air combat phases with chained buster; stops
+    at final phase, no victory or chapter8 claim.'
   press_file: config/pc_play_seg_clozer_air_buster_chained.press
   input_sha256: 3f783831eae28b43a2a14875ecf0f1e4e92886648fbe17fd11d80562c363e51f
   checks:
@@ -6546,13 +6468,13 @@ milestones:
       flag44: 1
       flag53: 1
     evidence: P-S53 full PC replay; final phase remains open.
-- id: seg_clozer_air_battle
+- id: seg_clozer_chained_air_battle
   cd_timing: cpu
-  milestone: seg_clozer_air_battle
-  start: seg_clozer_gen_console_join_card
+  milestone: seg_clozer_chained_air_battle
+  start: card-clozer-chained-gen-console-join
   frames: 14000
-  evidence: 'docs/pc-playthrough-segroute53.md: console and Flutter reached by ordinary inputs, with chained HP96 and Splash
-    Mine; position-only air join retired.'
+  evidence: 'docs/pc-playthrough-segroute53.md: console and Flutter reached by ordinary inputs, with chained HP96
+    and Splash Mine; position-only air join retired.'
   input_sha256: f08440856669a975cf982bdcbb5c535353128c527debc979953ce9ab1e6ee7d1
   checks:
   - pass: 14000
@@ -6571,3 +6493,730 @@ milestones:
   press_files:
   - config/pc_play_seg_clozer_console_keys.press
   - config/pc_play_seg_clozer_flutter_return.press
+- id: seg_lake_takeoff_join_card
+  cd_timing: 'off'
+  milestone: seg_lake_takeoff_join_card
+  start: new_game
+  frames: 8100
+  evidence: 'docs/pc-playthrough.md, m7-pcplay31: lane1''s chapter-4 Lake recipe without the life item, plus lane3''s
+    disclosed takeoff prerequisites 0x528/0x53d and the parked car; no key, victory or chapter-6 flag forged'
+  presses:
+  - cd:9+400 START
+  - cd:9+700 CROSS
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    stage: 13
+    entry: 0
+    pos: -1280,-129,1280,0
+    chapter: 4
+    car: 8,0
+    set_flags:
+    - 30
+    - 1320
+    - 1341
+    equipment: lake_boat_jump_nolife
+  checks:
+  - pass: 7999
+    facts:
+      stage: 0
+      win: 19
+      hp: 80
+    evidence: Fresh New Game before the forged recipe.
+- id: seg_clozer_two_keys
+  cd_timing: cpu
+  milestone: seg_clozer_two_keys
+  start: seg_lake_takeoff_join_card
+  frames: 112830
+  evidence: 'docs/pc-playthrough.md, m7-pcplay37: both side keys on one chain by inputs: seg_clozer_key534''s end, off the raised
+    east, area 5 door 3 to area 9, key535''s legs to area 8 and the left chest 0x535'
+  press_files:
+  - config/pc_play_seg_lake_connected.press
+  - config/pc_play_seg_lake_takeoff_join.press
+  - config/pc_play_seg_flutter_clozer.press
+  - config/pc_play_seg_clozer_console_chain.press
+  - config/pc_play_seg_clozer_area3_door.press
+  - config/pc_play_seg_clozer_recipe_key534.press
+  - config/pc_play_seg_clozer_two_keys.press
+  input_sha256: 492cd1979b5e9d070caf104c15c78ef6c44ad3f453cd28bee69b5f0b7c872a3f
+  checks:
+  - pass: 111294
+    facts:
+      stage: 19
+      win: 38
+      area: 9
+      x: -4352
+      y: -1154
+      z: -640
+      yaw: 0
+      hp: 31
+      chapter: 7
+    evidence: 'Area 5 door 3 (CIRCLE facing 0) to area 9''s raised exit.'
+  - pass: 112200
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: -3840
+      y: -2
+      z: -1408
+      yaw: 2048
+      hp: 21
+      chapter: 7
+    evidence: 'Area 9 door 1 (turned to 2048, then CIRCLE) to area 8''s ground.'
+  - pass: 112830
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: -6301
+      y: -1
+      z: 780
+      yaw: 1128
+      hp: 21
+      chapter: 7
+      gmode: 3
+      msg: 0
+      pending_chapter: 7
+      flag534: 1
+      flag535: 1
+      flag536: 0
+      flag53: 0
+      flag44: 0
+      flag21: 0
+    evidence: 'CIRCLE facing 1024 opens the left chest (-6400,-1,768): 0x535 set beside 0x534.'
+- id: seg_clozer_boss_join_card
+  cd_timing: cpu
+  milestone: seg_clozer_boss_join_card
+  start: seg_lake_takeoff_join_card
+  frames: 112840
+  evidence: 'docs/pc-playthrough.md, m7-pcplay37: DISCLOSED JOIN CARD: seg_clozer_two_keys''s chain saved at 112830 with only
+    the position forged (area 8''s raised walk at door 0, unreachable by inputs: above the Jump Springs'' peak, no stair or lift);
+    flags, items and loadout are the chain''s own'
+  press_files:
+  - config/pc_play_seg_lake_connected.press
+  - config/pc_play_seg_lake_takeoff_join.press
+  - config/pc_play_seg_flutter_clozer.press
+  - config/pc_play_seg_clozer_console_chain.press
+  - config/pc_play_seg_clozer_area3_door.press
+  - config/pc_play_seg_clozer_recipe_key534.press
+  - config/pc_play_seg_clozer_two_keys.press
+  input_sha256: 492cd1979b5e9d070caf104c15c78ef6c44ad3f453cd28bee69b5f0b7c872a3f
+  card:
+    generate: true
+    at: 112830
+    files: 1
+    chain: copy
+    stage: 19
+    entry: 8
+    pos: -1280,-769,-1344,2048
+  checks:
+  - pass: 112824
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: -6301
+      y: -1
+      z: 780
+      hp: 21
+      chapter: 7
+      flag534: 1
+      flag535: 1
+      flag536: 0
+      flag53: 0
+    evidence: Both side keys on the chain before the save.
+- id: seg_clozer_boss
+  cd_timing: cpu
+  milestone: seg_clozer_boss
+  start: seg_clozer_boss_join_card
+  frames: 8300
+  evidence: 'docs/pc-playthrough.md, m7-pcplay37: from the disclosed join card, the boss (0x53) by a Shining Laser KITE leg and
+    the right chest 0x536 by inputs: all three keys held'
+  press_file: config/pc_play_seg_clozer_boss.press
+  input_sha256: 45223ec96811721d5f52d3cf76116f8e9e38bcdddcf3f4b3c78e59e6beb774c2
+  checks:
+  - pass: 5400
+    facts:
+      stage: 19
+      win: 38
+      area: 7
+      x: 256
+      y: -1
+      z: 3392
+      yaw: 0
+      hp: 80
+      chapter: 7
+      flag53: 0
+      flag534: 1
+      flag535: 1
+      flag536: 0
+    evidence: 'Area 8 door 0 (CIRCLE facing 2048) to the arena floor.'
+  - pass: 7000
+    facts:
+      stage: 19
+      win: 38
+      area: 7
+      x: 1506
+      y: -102
+      z: -26
+      yaw: 1291
+      hp: 40
+      chapter: 7
+      flag53: 1
+      flag536: 0
+      flag44: 0
+    evidence: 'The three bodies at life 0 (Shining Laser KITE): 0x53 set at 6960.'
+  - pass: 7500
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: -1280
+      y: -769
+      z: -1344
+      yaw: 2048
+      hp: 40
+      chapter: 7
+      flag53: 1
+    evidence: 'Area 7 door 1 to area 8''s raised walk.'
+  - pass: 8300
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: 3741
+      y: -769
+      z: 736
+      yaw: 2968
+      hp: 40
+      chapter: 7
+      gmode: 3
+      msg: 0
+      pending_chapter: 7
+      flag534: 1
+      flag535: 1
+      flag536: 1
+      flag53: 1
+      flag44: 0
+      flag21: 0
+    evidence: 'CIRCLE facing 3072 opens the right chest: 0x536 set, all three keys held.'
+- id: seg_clozer_console_join_card
+  cd_timing: cpu
+  milestone: seg_clozer_console_join_card
+  start: seg_clozer_boss_join_card
+  frames: 8310
+  evidence: 'docs/pc-playthrough.md, m7-pcplay37: DISCLOSED JOIN CARD: seg_clozer_boss''s chain saved at 8300 with only the
+    position forged (area 2 in front of the console; the input way back from area 8 dies on area 5); flags, items and loadout are
+    the chain''s own'
+  press_file: config/pc_play_seg_clozer_boss.press
+  input_sha256: 45223ec96811721d5f52d3cf76116f8e9e38bcdddcf3f4b3c78e59e6beb774c2
+  card:
+    generate: true
+    at: 8300
+    files: 1
+    chain: copy
+    stage: 19
+    entry: 2
+    pos: 256,-97,100,2048
+  checks:
+  - pass: 8294
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: 3741
+      y: -769
+      z: 736
+      hp: 40
+      chapter: 7
+      flag534: 1
+      flag535: 1
+      flag536: 1
+      flag53: 1
+      flag44: 0
+      flag21: 0
+    evidence: All three keys and the boss on the chain before the save.
+- id: seg_clozer_console_keys
+  cd_timing: cpu
+  milestone: seg_clozer_console_keys
+  start: seg_clozer_console_join_card
+  frames: 9000
+  evidence: 'docs/pc-playthrough.md, m7-pcplay37: from the disclosed join card, the area-2 console with all three keys by inputs:
+    0x44, scene 0x38 in stage 18, 0x21; the PC stop in st13 func_801137D0 fixed'
+  press_file: config/pc_play_seg_clozer_console_keys.press
+  input_sha256: eb3652c285c903860e5a6321cbcf50271acce149dbb188919da394180857d2b2
+  checks:
+  - pass: 5600
+    facts:
+      stage: 19
+      win: 38
+      area: 2
+      x: 260
+      y: -97
+      z: 191
+      hp: 80
+      chapter: 7
+      flag44: 1
+      flag21: 0
+    evidence: 'The console''s message (entry 1 -> entry 4) sets 0x44.'
+  - pass: 6500
+    facts:
+      stage: 18
+      win: 37
+      area: 0
+      chapter: 7
+      flag44: 1
+      flag21: 1
+    evidence: 'Scene 0x38 in stage 18; 0x21 set.'
+  - pass: 9000
+    facts:
+      stage: 19
+      win: 38
+      area: 2
+      x: 256
+      y: -97
+      z: 128
+      yaw: 2048
+      hp: 80
+      chapter: 7
+      gmode: 3
+      flag53: 1
+      flag536: 1
+      flag44: 1
+      flag21: 1
+    evidence: 'Back in stage 19 area 2 after the scene.'
+- id: seg_clozer_air_join_card
+  cd_timing: cpu
+  milestone: seg_clozer_air_join_card
+  start: seg_clozer_console_join_card
+  frames: 9010
+  evidence: 'docs/pc-playthrough.md, m7-pcplay37: DISCLOSED JOIN CARD: seg_clozer_console_keys''s chain saved at 9000 with only
+    the position forged (inside the landed Flutter, stage 19 area 11; the way back needs area 1''s raised walk, no floor between);
+    flags, items and loadout are the chain''s own'
+  press_file: config/pc_play_seg_clozer_console_keys.press
+  input_sha256: eb3652c285c903860e5a6321cbcf50271acce149dbb188919da394180857d2b2
+  card:
+    generate: true
+    at: 9000
+    files: 1
+    chain: copy
+    stage: 19
+    entry: 11
+    pos: -64,-1,192,2048
+  checks:
+  - pass: 8900
+    facts:
+      stage: 19
+      win: 38
+      area: 2
+      x: 256
+      y: -97
+      z: 128
+      hp: 80
+      chapter: 7
+      flag53: 1
+      flag536: 1
+      flag44: 1
+      flag21: 1
+    evidence: 0x21 earned on the chain before the save.
+- id: seg_clozer_air_battle
+  cd_timing: cpu
+  milestone: seg_clozer_air_battle
+  start: seg_clozer_air_join_card
+  frames: 6800
+  evidence: 'docs/pc-playthrough.md, m7-pcplay37: from the disclosed join card, Roll''s menu (choice 2) by inputs flies the Flutter
+    through stage 22 to stage 23 / area 3, the air battle, with 0x21 earned; not won'
+  press_file: config/pc_play_seg_clozer_air_battle.press
+  input_sha256: 9955ccf8f6d2a02cae44791dc7dca9cb8acb0942c75e81ea7892e10ea61910ef
+  checks:
+  - pass: 5570
+    facts:
+      stage: 22
+      area: 2
+      hp: 80
+      chapter: 7
+      flag21: 1
+    evidence: The Flutter takes off (stage 22).
+  - pass: 6800
+    facts:
+      stage: 23
+      win: 42
+      area: 3
+      hp: 80
+      chapter: 7
+      gmode: 3
+      flag21: 1
+      flag44: 1
+      flag53: 1
+    evidence: 'Stage 23 / area 3: the air battle.'
+- id: seg_clozer_air_battle_win
+  cd_timing: cpu
+  milestone: seg_clozer_air_battle_win
+  start: seg_clozer_air_join_card
+  frames: 27600
+  evidence: 'docs/pc-playthrough.md, m7-pcplay37: from the disclosed join card, the air battle won by inputs (laser FIGHT legs,
+    an aimed buster KITE leg on the large ship) with 0x21 earned on the chain: stage 27 / area 8, chapter 8; HP reads 0 at the end'
+  press_file: config/pc_play_seg_clozer_air_battle_win.press
+  input_sha256: b0edc0b27dc35c8747aee431f2afd77fef2804bf7ff707aa5c2e6fb322c649d5
+  checks:
+  - pass: 12100
+    facts:
+      stage: 23
+      win: 42
+      area: 3
+      hp: 80
+      chapter: 7
+    evidence: The flyers' phase.
+  - pass: 27000
+    facts:
+      stage: 27
+      win: 46
+      area: 8
+      x: 112
+      y: -1
+      z: 216
+      yaw: 3072
+      chapter: 8
+      pending_chapter: 8
+    evidence: The air battle's finish sends the Flutter to stage 27 / area 8; chapter 8 installed.
+  - pass: 27600
+    facts:
+      stage: 27
+      win: 46
+      area: 8
+      x: 112
+      y: -1
+      z: 216
+      yaw: 3072
+      hp: 0
+      gmode: 3
+      chapter: 8
+      flag21: 1
+      flag44: 1
+      flag53: 1
+    evidence: 'Chapter 8 by inputs on this chain (HP reads 0: it reached 0 at 24602 in the last phase, with no game over).'
+- id: seg_ch8_city_walk
+  cd_timing: cpu
+  milestone: seg_ch8_city_walk
+  start: seg_clozer_air_join_card
+  frames: 34000
+  evidence: 'docs/pc-playthrough.md, m7-pcplay37: chapter 8 on the Clozer chain by inputs: out of the Flutter, the city, stages 4
+    and 5 to stage 25 / area 3 (HP 0 from the air battle)'
+  press_files:
+  - config/pc_play_seg_clozer_air_battle_win.press
+  - config/pc_play_seg_ch8_city_walk.press
+  input_sha256: a34e621bdba3b16608a228e4b4dd9c51ad3f9af5152ffdb15f70c9b171ddd522
+  checks:
+  - pass: 28800
+    facts:
+      stage: 27
+      win: 46
+      area: 1
+      x: -4224
+      y: -769
+      z: 0
+      chapter: 8
+    evidence: Out of the Flutter (area 7 door 0).
+  - pass: 31700
+    facts:
+      stage: 4
+      win: 23
+      area: 0
+      x: -3584
+      z: 8704
+      chapter: 8
+    evidence: Stage 4 (city area 2 door 1).
+  - pass: 32500
+    facts:
+      stage: 5
+      win: 24
+      area: 0
+      x: 5632
+      z: -1536
+      chapter: 8
+    evidence: Stage 5 (stage 4 door 1 from z 2977).
+  - pass: 34000
+    facts:
+      stage: 25
+      win: 44
+      area: 3
+      x: -6144
+      y: -1
+      z: 8192
+      yaw: 3072
+      hp: 0
+      gmode: 3
+      chapter: 8
+    evidence: Stage 25 / area 3 (stage 5 door 2).
+- id: seg_clozer_generator
+  cd_timing: cpu
+  milestone: seg_clozer_generator
+  start: seg_lake_takeoff_join_card
+  frames: 114800
+  evidence: 'docs/pc-playthrough.md, m7-pcplay38: the sub-gate generator by inputs on the two-key chain: area 8''s trigger type
+    0x52 (MSG entry 0x11), "Activate" (entry 0x12) sets 0x49, the lifts'' power'
+  press_files:
+  - config/pc_play_seg_lake_connected.press
+  - config/pc_play_seg_lake_takeoff_join.press
+  - config/pc_play_seg_flutter_clozer.press
+  - config/pc_play_seg_clozer_console_chain.press
+  - config/pc_play_seg_clozer_area3_door.press
+  - config/pc_play_seg_clozer_recipe_key534.press
+  - config/pc_play_seg_clozer_two_keys.press
+  - config/pc_play_seg_clozer_generator.press
+  input_sha256: 5cab9d153e67861c633b171c57c97760a4807c2b1ac78fcad033ee991c89ee9b
+  checks:
+  - pass: 113800
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      hp: 21
+      chapter: 7
+      flag49: 0
+    evidence: 'East along z 800 toward the generator, 0x49 still clear.'
+  - pass: 114800
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: -33
+      y: -1
+      z: 817
+      yaw: 3088
+      hp: 21
+      gmode: 3
+      msg: 0
+      chapter: 7
+      flag534: 1
+      flag535: 1
+      flag49: 1
+    evidence: 'At the generator (CIRCLE facing 3072, "Activate"): 0x49 set by 114200, the message closed.'
+- id: seg_clozer_gen_boss_join_card
+  cd_timing: cpu
+  milestone: seg_clozer_gen_boss_join_card
+  start: seg_lake_takeoff_join_card
+  frames: 114810
+  evidence: 'docs/pc-playthrough.md, m7-pcplay38: DISCLOSED JOIN CARD: seg_clozer_generator''s chain (0x49 by inputs) saved at
+    114800 with only the position forged, as seg_clozer_boss_join_card (area 8''s raised walk at door 0: area 6''s -577 bridge to
+    area 7''s ledge lift is not reached by inputs); flags, items and loadout are the chain''s own'
+  press_files:
+  - config/pc_play_seg_lake_connected.press
+  - config/pc_play_seg_lake_takeoff_join.press
+  - config/pc_play_seg_flutter_clozer.press
+  - config/pc_play_seg_clozer_console_chain.press
+  - config/pc_play_seg_clozer_area3_door.press
+  - config/pc_play_seg_clozer_recipe_key534.press
+  - config/pc_play_seg_clozer_two_keys.press
+  - config/pc_play_seg_clozer_generator.press
+  input_sha256: 5cab9d153e67861c633b171c57c97760a4807c2b1ac78fcad033ee991c89ee9b
+  card:
+    generate: true
+    at: 114800
+    files: 1
+    chain: copy
+    stage: 19
+    entry: 8
+    pos: -1280,-769,-1344,2048
+  checks:
+  - pass: 114700
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: -33
+      z: 817
+      hp: 21
+      chapter: 7
+      flag534: 1
+      flag535: 1
+      flag53: 0
+      flag49: 1
+    evidence: 'At the generator, 0x49 set (seg_clozer_generator''s end).'
+- id: seg_clozer_gen_console_join_card
+  cd_timing: cpu
+  milestone: seg_clozer_gen_console_join_card
+  start: seg_clozer_gen_boss_join_card
+  frames: 8310
+  evidence: 'docs/pc-playthrough.md, m7-pcplay38: DISCLOSED JOIN CARD: seg_clozer_boss''s presses from seg_clozer_gen_boss_join_card
+    (the boss 0x53 and the right chest 0x536 by inputs, as on the old card, now with 0x49), saved at 8300 with only the position
+    forged, as seg_clozer_console_join_card (area 2 in front of the console); flags, items and loadout are the chain''s own'
+  press_file: config/pc_play_seg_clozer_boss.press
+  input_sha256: 45223ec96811721d5f52d3cf76116f8e9e38bcdddcf3f4b3c78e59e6beb774c2
+  card:
+    generate: true
+    at: 8300
+    files: 1
+    chain: copy
+    stage: 19
+    entry: 2
+    pos: 256,-97,100,2048
+  checks:
+  - pass: 8270
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: 3741
+      y: -769
+      z: 736
+      hp: 40
+      chapter: 7
+      flag53: 1
+      flag536: 1
+      flag49: 1
+    evidence: 'The boss beaten (0x53) and the right chest (0x536) on the 0x49 chain, HP 40.'
+- id: seg_clozer_flutter_return
+  cd_timing: cpu
+  milestone: seg_clozer_flutter_return
+  start: seg_clozer_gen_console_join_card
+  frames: 14000
+  evidence: 'docs/pc-playthrough.md, m7-pcplay38: the console''s keys (0x44, 0x21), then back to the landed Flutter by inputs with
+    0x49 (area 1''s lift to the raised walk, area 0''s lift "Return to the surface?") and Roll''s flight to the air battle; replaces
+    seg_clozer_air_join_card up to the battle''s start'
+  press_files:
+  - config/pc_play_seg_clozer_console_keys.press
+  - config/pc_play_seg_clozer_flutter_return.press
+  input_sha256: f08440856669a975cf982bdcbb5c535353128c527debc979953ce9ab1e6ee7d1
+  checks:
+  - pass: 9000
+    facts:
+      stage: 19
+      win: 38
+      area: 2
+      x: 256
+      y: -97
+      z: 128
+      hp: 80
+      chapter: 7
+      flag21: 1
+      flag44: 1
+      flag53: 1
+      flag49: 1
+    evidence: 'The console''s keys by inputs (seg_clozer_console_keys), on the 0x49 chain.'
+  - pass: 11100
+    facts:
+      stage: 19
+      area: 1
+      x: -266
+      y: -770
+      z: 1295
+      yaw: 2056
+      hp: 80
+    evidence: 'Area 1''s lift raised to the walk (y -770) by a CIRCLE facing 2048, powered by 0x49.'
+  - pass: 12050
+    facts:
+      stage: 19
+      area: 12
+      x: 0
+      z: -448
+      chapter: 7
+    evidence: 'Area 0''s lift, "Yes": area 12, the Flutter''s corridor.'
+  - pass: 12350
+    facts:
+      stage: 19
+      area: 11
+      x: -424
+      z: -192
+      hp: 80
+    evidence: 'Area 12 door 2: the landed Flutter (area 11), where seg_clozer_air_join_card forged the player.'
+  - pass: 14000
+    facts:
+      stage: 23
+      win: 42
+      area: 3
+      hp: 80
+      gmode: 3
+      chapter: 7
+      flag21: 1
+      flag44: 1
+      flag53: 1
+      flag49: 1
+    evidence: 'Roll''s flight: stage 23 / area 3, the air battle, by inputs from the console.'
+- id: seg_ch8_heal_card
+  cd_timing: cpu
+  milestone: seg_ch8_heal_card
+  start: seg_clozer_air_join_card
+  frames: 43476
+  evidence: 'docs/pc-playthrough.md, m7-pcplay38: chapter 8 on the Clozer chain with HP: the support car''s Energy Charge in
+    stage 27 area 1 (HP 0 -> 80), then the city walk to stage 25 / area 3; the chain''s own card (no forge) for lane decomp'
+  press_files:
+  - config/pc_play_seg_clozer_air_battle_win.press
+  - config/pc_play_seg_ch8_car_heal.press
+  input_sha256: 078b4c7b9bd68e8c97f741d05b6fe34b627360cc24a08f1634b6490cf4be9aec
+  card:
+    generate: true
+    at: 43466
+    files: 1
+    chain: copy
+  checks:
+  - pass: 29600
+    facts:
+      stage: 27
+      win: 46
+      area: 1
+      x: -3141
+      z: 1648
+      hp: 0
+      gmode: 5
+      chapter: 8
+    evidence: 'At the support car (CIRCLE facing 1024, question 0xD2 answered): state 5, SUPPORT.'
+  - pass: 32500
+    facts:
+      stage: 27
+      area: 1
+      hp: 80
+      gmode: 5
+      chapter: 8
+    evidence: 'Data''s Energy Charge: HP 0 -> 80.'
+  - pass: 38300
+    facts:
+      stage: 27
+      win: 46
+      area: 1
+      x: -3104
+      y: -1
+      z: 1664
+      hp: 80
+      gmode: 3
+      msg: 0
+      chapter: 8
+    evidence: 'Out of the car ("Leave", Roll''s goodbye): state 3, HP 80.'
+  - pass: 41000
+    facts:
+      stage: 4
+      win: 23
+      area: 0
+      x: -3584
+      z: 8704
+      hp: 80
+      chapter: 8
+    evidence: Stage 4 (city area 2 door 1).
+  - pass: 41800
+    facts:
+      stage: 5
+      win: 24
+      area: 0
+      x: 5632
+      z: -1536
+      hp: 80
+      chapter: 8
+    evidence: Stage 5 (stage 4 door 1).
+  - pass: 43400
+    facts:
+      stage: 25
+      win: 44
+      area: 3
+      x: -6144
+      y: -1
+      z: 8192
+      yaw: 3072
+      hp: 80
+      gmode: 3
+      chapter: 8
+      flag21: 1
+      flag44: 1
+      flag53: 1
+    evidence: Stage 25 / area 3 (stage 5 door 2) with HP 80; the card is saved here.
