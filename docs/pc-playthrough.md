@@ -3392,6 +3392,81 @@ Game_work +0x7C 0/0), so the chain's HP 31 is the budget.
 **Redux.** No window. Both files follow the chain, which is over the backend's limit of about 4,200 presses (8,196 and 8,105
 presses here). The same-card prefix already differs at 10393 (m7-pcplay31).
 
+#### The Clozer sub-gate: the boss, 0x536, the console's 0x44 → 0x21 and the air battle won: chapter 8 (m7-pcplay37)
+
+Eight release entries, PC `--cd-timing cpu`, chained from `seg_clozer_key534`'s end (110700). Three are DISCLOSED JOIN CARDS:
+the chain's own card with only the position forged; no flag, item or loadout added. Only the press files are committed.
+- `seg_clozer_two_keys`, end 112830: area 8 (-6301,-1,780), HP 21, 0x534 and 0x535.
+- `seg_clozer_boss_join_card` (card at 112830 → area 8's raised walk) and `seg_clozer_boss`, end 8300: 0x53 and 0x536, HP 40.
+- `seg_clozer_console_join_card` (card at 8300 → area 2's console) and `seg_clozer_console_keys`, end 9000: 0x44, 0x21.
+- `seg_clozer_air_join_card` (card at 9000 → the landed Flutter), `seg_clozer_air_battle` (end 6800: stage 23 / area 3) and
+  `seg_clozer_air_battle_win` (end 27600: stage 27 / area 8, chapter 8).
+
+**Springs on the chain.** The chain's card (`seg_lake_takeoff_join_card`, loadout `lake_boat_jump_nolife`) holds the Jump Springs
+(0x521, `Game_work` +0x16B bit 0) and the Shining Laser (slot 13), max HP 80. No other jump part is on it.
+
+**Both side keys in one run.** `pc_play_seg_clozer_two_keys.press` continues key534's file from pass 110700: area 5 door 3 →
+area 9 (111294) → area 8 (112200) → the left chest. End 112830: area 8, (-6301,-1,780), HP 21, 0x534 and 0x535 set.
+
+**The boss entrance (blocked by inputs; the exact condition).** Area 7's ledge (from area 6 door 1 at -577) is the arena's exit
+side: a cage gate stops it at z -2113. Its lift (kind 0x27, area 7 record f05 0x12, (256,-1121,-2314), heading 1024) answers
+"There's no response..." (MSG entry 6, which branches on 0x49), even with all three keys. 0x49 is set only by MSG entry 0x12,
+with no C setter. The entrance is area 8 door 0 (-1280,-768,-1280), on area 8's raised walk (-769). Area 8 has only floor heights
+-1 and -769 (m7-pcplay36), above the Springs' ~490 peak. So `seg_clozer_boss_join_card` is a **disclosed join card**: the
+two-key chain saved at 112830 with only the position forged (stage 19 entry 8, (-1280,-769,-1344), yaw 2048).
+
+**The boss (0x53) and the right chest (0x536) by inputs.** The three type-0x11 bodies live in the big-actor pool `D_800C3580`
+(4 records of 0x5A4, in-use word `D_80098B20`, `func_80031498`); `func_80114F98` sets 0x53 when all three lives are 0. The
+Jev foe picker (`jev_foe_pick_in`, `--jev-foe-sel`) now scans that pool too. From the card: area 8 door 0 to area 7's floor
+(5384); a KITE leg firing the Shining Laser on the nearest body: 0x53 at 6960, HP 80 → 40; area 7 door 1 to the raised walk
+(7472); the right chest at (3741,738): 0x536 by 8200 (`seg_clozer_boss`).
+
+**The way back is not open by inputs.** From the boss's end, area 8's ground → door 1 → area 9 → door 0 → area 5's ground
+(10412, HP 32) works; area 5's foes by door 1 then take the rest (two walker tries, with and without fighting). Area 1's door 0
+(-256,-768,2304), the only way to area 0, is on area 1's raised walk: a map at five heights (-128..-640) finds no floor between
+-1 and -769 (the forward route dropped down near (191,613)). pcplay32 already noted this.
+
+**The console with all three keys: 0x44, scene 0x38, 0x21.** ST13_00.MSG entry 1 branches on the key counter's temp flags
+(0x640 → entry 4, 0x63F → 3, 0x63E → 2); entry 4 sets 0x44. `seg_clozer_console_join_card` is seg_clozer_boss's chain saved at
+8300 with only the position forged (stage 19 entry 2, (256,-97,100), yaw 2048: in front of the area-2 console). One CIRCLE there
+posts the message; 0x44 is set by 5600; scene 0x38 runs in stage 18 (6400) and 0x21 is set by 6300; the player is back in area 2
+at (256,-97,128) by 8100 (`seg_clozer_console_keys`, end 9000).
+
+**PC stop fixed on the way.** The first CIRCLE at the console stopped pc_game with SIGSEGV in st13 `func_801137D0`
+(text_80111B50.c): its byte-string cursors (`D_80118D38`, `D_80118D3C`) are 0 until `func_80113758` / `func_80113794` load
+them, so the PS1 reads low RAM there. They now read through `PS1_P_LOW` (m7-lowcur1's rule; byte-identical); functest
+`st13_cursor_low` (250 checks; SIGSEGV with the old read).
+
+**The air battle and chapter 8 by inputs.** The way back to the Flutter is the raised walk again, so
+`seg_clozer_air_join_card` is a **disclosed join card**: the console's chain saved at 9000 with only the position forged (stage
+19 entry 11, (-64,-1,192), yaw 2048, inside the landed Flutter); 0x21 is earned on the chain. Roll from (-64,253) facing 2048,
+menu RIGHT, DOWN, DOWN (pcplay32's choice 2), then CROSS: stage 22 at 5570, **stage 23 / area 3, the air battle, at 6650**, HP 80
+(`seg_clozer_air_battle`). One walker run wins it (`seg_clozer_air_battle_win`):
+- The flyers: FIGHT legs, R2+TRIANGLE (the Shining Laser, locked on) five steps, then CROSS. Each phase ends when the player is
+  moved (12152, 13820). The buster pattern (R2+SQUARE / R2) also clears this phase.
+- The large ship (life 5184, circling at x ±4096): standing still, either weapon only takes it to ~3904 before the Flutter is
+  lost (game mode 10, about 20300..21200). A KITE leg with near 0, aim 160, hold SQUARE turns in place with L1/R1 until the ship
+  is ahead and fires the buster without R2 (lane3's method): moved at 20456. With hold TRIANGLE the run was lost.
+- The last phase: FIGHT legs (R2+TRIANGLE, L1+R2+TRIANGLE, CROSS). The player's HP falls 80 → 0 at 24602 with no game over
+  (game mode stays 3); the finish moves the Flutter at 26348 and 26978.
+- **Stage 27 / area 8 (112,-1,216), yaw 3072, chapter 8/8 at 27000** (the finish handler of pcplay32's chapter table). At 27600
+  and 30000 the player stands there in game mode 3 with HP 0.
+Lane3's open-loop win file (`maingate` loadout) was not needed.
+
+**Redux.** The boss file (from its card, 403 presses) first differs at pass 5480: CD read count 14 on Redux vs 15 on the PC, z
+3200 vs 3168 a step later, on area 7's arrival. From there the inputs no longer fit: Redux's player loses the KITE leg (HP -8 at
+7200) and the game returns to the title. The two-key file follows the chain (over the backend's ~4,200-press limit): no window.
+The console file (from its card, 36 presses) is the **same** on Redux on all 38 samples, 5300..9000 (CD count, stage, window,
+position, yaw, HP, game mode, message): the scene in stage 18 and the return match. The air-battle flight file (26 presses) is the
+same on all 31 samples, 5300..6800. The air-battle win file (3,172 presses, under the backend's limit) ends the same on Redux:
+stage 27 / area 8, (112,216), chapter 8, **HP 0** (so the HP-0 finish is the game's, not the PC's). Of 224 samples (5300..27600,
+step 100) only 18200 and 18300 differ: yaw 1516 vs 1464 and 1288 vs 1236 (the aimed KITE leg's turn, one L1 step), equal again
+by 18400.
+
+Next: chapter 8 from stage 27 / area 8 on this chain (HP 0 there on both PC and Redux: whether the first hit ends the game, and where HP refills).
+The disclosed cards stand while area 8's and area 1's raised walks (-769) have no way up by inputs (no lift found; 0x49's lift
+on area 7's ledge answers "no response").
+
 #### Other lanes' release gates (m7-segroute16-r1)
 
 This lane imported the missing committed `pc_play_seg_maingate_front.press`,
