@@ -2354,7 +2354,7 @@ Logs: `build/pc/segroute45/fc/` (PC), `rx/` (Redux).
 **The canteen schedule (from the code).** The canteen (`func_8005F3D0`) can be used from the START menu at any time in the fight
 (the item's flag 0x524 is all it checks). It counts in 16s: a charge smaller than the shortfall sets life to `(life & 0xF0) + count * 16`
 and empties it. A larger one fills life and keeps the rest. Each use wastes `life & 0xF`, so all of its life comes from the units. Life
-lost is not nominal damage: a hit that starts at positive life and would end at or below zero clamps to 0 (`func_80041A44`,
+lost is not nominal damage: a hit that starts at positive life and would end at or below zero clamps to 0 (`Player_hit_react`,
 `src/main/game_8003BE40.c`, the `life > 0` arm); only a later hit starting at 0 goes below zero. So no budget follows from the
 observed losses alone:
 - canteen first (as chosen): the canteen counts in 16s, so arrival must reach 32 for life after phase 1 with segroute45's phase-1 hits;
