@@ -5043,6 +5043,46 @@ milestones:
       flag44: 1
       flag53: 1
     evidence: 'Chapter 8 by inputs on this chain (HP reads 0: it reached 0 at 24602 in the last phase, with no game over).'
+- id: seg_ch8_city_walk
+  cd_timing: cpu
+  milestone: seg_ch8_city_walk
+  start: seg_clozer_air_join_card
+  frames: 33400
+  evidence: 'docs/pc-playthrough.md, m7-pcplay37: chapter 8 on the Clozer chain by inputs: out of the Flutter, the city, stage 4
+    area 0 before door 1 (which does not open on this chain: open item)'
+  press_files:
+  - config/pc_play_seg_clozer_air_battle_win.press
+  - config/pc_play_seg_ch8_city_walk.press
+  input_sha256: d07d1460331cf2b1cd8203d5b338328f72d582fb07b7a7c522c5d317270d9287
+  checks:
+  - pass: 28800
+    facts:
+      stage: 27
+      win: 46
+      area: 1
+      x: -4224
+      z: 0
+      chapter: 8
+    evidence: Out of the Flutter (area 7 door 0).
+  - pass: 29500
+    facts:
+      stage: 27
+      area: 2
+      chapter: 8
+    evidence: The city's area 2.
+  - pass: 33400
+    facts:
+      stage: 4
+      win: 23
+      area: 0
+      x: -3584
+      y: -1
+      z: 3041
+      yaw: 0
+      hp: 0
+      gmode: 3
+      chapter: 8
+    evidence: Stage 4 area 0 before door 1.
 - id: seg_lake_takeoff_card
   milestone: seg_lake_takeoff_card
   start: new_game
