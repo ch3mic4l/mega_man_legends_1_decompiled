@@ -7431,3 +7431,143 @@ milestones:
       gmode: 3
       msg: 0
     evidence: CPU replay; through the opened key-room door to area 3 (12420).
+- id: seg_heal_street2_card
+  cd_timing: cpu
+  milestone: seg_heal_street2_card
+  start: seg_ch9_heal_subcity1_card
+  frames: 13050
+  evidence: docs/pc-playthrough.md, m7-segroute55-r1 the heal chain's street 1 route (seg_heal_street1_roofs) and key room 1's chest
+    (flag 0x537) by inputs, saved in key room 1 (area 3) and forged to street 2's arrival (st1d entry 1), as seg_street2_card
+  press_files:
+  - config/pc_play_seg_heal_roofs1.press
+  - config/pc_play_seg_heal_key1room.press
+  input_sha256: 29234b9250292ee7b1be3f3bbe2ec8b11b50ec7b4f8e283cc13341ef8e8c4428
+  card:
+    generate: true
+    at: 13000
+    files: 1
+    chain: copy
+    stage: 29
+    entry: 1
+    pos: 512,-1,8960,0
+  checks:
+  - pass: 12990
+    facts:
+      stage: 29
+      area: 3
+      x: 0
+      y: -97
+      z: 141
+      yaw: 2048
+      hp: 52
+      msg: 0
+    evidence: CPU replay; at key room 1's chest after its message (CIRCLE facing yaw 2048 at (0,-97,141)); flag 0x537 by 12990 (gdb).
+- id: seg_heal_street3_card
+  cd_timing: cpu
+  milestone: seg_heal_street3_card
+  start: seg_heal_street2_card
+  frames: 8100
+  evidence: docs/pc-playthrough.md, m7-segroute55-r1 street 2 and key room 2 by segroute32/38's files unchanged on the heal chain
+    (same states, life 16 lower), saved in key room 2 (area 4) and forged to street 3's arrival (st1d entry 2), as seg_street3_card
+  press_files:
+  - config/pc_play_seg_subcity_street2.press
+  - config/pc_play_seg_subcity_key2room.press
+  input_sha256: 2744fee9081e826100c49874bd31b35e06e6d8ffb40dfea202b3ec4e700cc742
+  card:
+    generate: true
+    at: 8000
+    files: 1
+    chain: copy
+    stage: 29
+    entry: 2
+    pos: 512,-1,5376,0
+  checks:
+  - pass: 7650
+    facts:
+      stage: 29
+      area: 4
+      x: 0
+      z: 819
+      hp: 36
+    evidence: CPU replay; street 2's pools empty and through its door to area 4 (key room 2), as on the forged chain (HP 36 there, 52).
+  - pass: 7998
+    facts:
+      stage: 29
+      area: 4
+      x: 0
+      y: -97
+      z: -157
+      yaw: 0
+      hp: 36
+      msg: 0
+    evidence: CPU replay; key room 2's chest taken (flag 0x538 by 7990, gdb).
+- id: seg_heal_stage8_card
+  cd_timing: cpu
+  milestone: seg_heal_stage8_card
+  start: seg_heal_street3_card
+  frames: 10300
+  evidence: docs/pc-playthrough.md, m7-segroute55-r1 street 3 cleared by inputs on the heal chain (both pools empty, flags
+    0x68/0x618), key room 3's chest (0x539, 0x2B, pending chapter 10) and out by street 3's north door to stage 8 area 0, saved there
+  press_files:
+  - config/pc_play_seg_heal_street3.press
+  - config/pc_play_seg_heal_key3room_out.press
+  input_sha256: 1bb9ebb23c808d680723d45ed8579c2b1466d44baaa93e1cdf7b398ba78617ed
+  card:
+    generate: true
+    at: 10260
+    files: 1
+    chain: copy
+    stage: 8
+    entry: 0
+    pos: 6784,-1,768,3072
+  checks:
+  - pass: 8664
+    facts:
+      stage: 29
+      area: 2
+      x: 2283
+      z: -3764
+      hp: 50
+    evidence: CPU replay; both enemy pools empty and flags 0x68/0x618 set at 8664 (local probe).
+  - pass: 9066
+    facts:
+      stage: 29
+      area: 5
+      x: -819
+      z: 0
+      hp: 50
+    evidence: CPU replay; through the east door's inner pair into key room 3 (area 5).
+  - pass: 9462
+    facts:
+      stage: 29
+      area: 5
+      x: 141
+      y: -97
+      z: 0
+      yaw: 3072
+      hp: 50
+      chapter: 9
+      pending_chapter: 10
+    evidence: CPU replay; key room 3's chest, flag 0x539 and 0x2B by 10080 (gdb), pending chapter 10 (chapter 10 by 10080).
+  - pass: 9696
+    facts:
+      stage: 29
+      area: 2
+      x: 5343
+      z: -512
+      yaw: 1024
+      hp: 50
+    evidence: CPU replay; back on street 3 through the key room's door.
+  - pass: 10250
+    facts:
+      stage: 8
+      win: 27
+      area: 0
+      x: 6784
+      y: -1
+      z: 768
+      yaw: 3072
+      hp: 50
+      gmode: 3
+      msg: 0
+    evidence: CPU replay; through street 3's north door to stage 8 area 0 (10092).
