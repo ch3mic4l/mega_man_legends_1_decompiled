@@ -1,4 +1,5 @@
 # m7-segroute46-r1: one connected Forest -> Cardon keys 1, 2, 3 -> finish.
+# Recorded after f2d44c453; inherited forges: attack-boss flags/uptown loadout, woods 0x604.
 # Start: lane6 card-forest-entrance (inherited upstream forges disclosed in docs P-S46).
 # Forest body inputs unchanged; later legs rebuilt from the chained card.
 # CPU CD timing; end pass 51498; chapter/pending chapter 3/4, HP 14.

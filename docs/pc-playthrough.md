@@ -4981,8 +4981,9 @@ passes from 4500. The strict comparison first differs at **6714**,
 same through **6708**: z is PC **-1314**, Redux **-1345**; all other
 fields at that sample agree. This is in the unchanged Forest prefix,
 before Cardon. The PC finish therefore does not establish Redux completion.
-The requested end is 51498 with timeout 900; the task report records the
-comparison's final run outcome. No second Redux attempt or timing
+The requested end is 51498 with timeout 900; Redux failed/timed out with
+`emulator paused (CPU exception?)` at frame 54005, pc `0x800735e0`;
+its last probe was pass 25823 in stage 12, before the finish. No second Redux attempt or timing
 investigation was made.
 
 Normalized input SHA-256 (`pressscript.format_script`, min_hold=4):
