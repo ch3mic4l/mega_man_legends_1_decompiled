@@ -33,7 +33,7 @@ CONFIG = 'config/release_milestones.yaml'
 # The manifest's scripts are played by pc_game only, whose --press-file takes a 1-pass hold (m7-pcplay7's hand-placed `UP,3` is in the
 # routes after flutter2); the Redux pad's 4-pass minimum is the cross-checks' rule, not this tool's (m7-pcplay12).
 MIN_HOLD = 1
-FACTS = set('stage win x y z yaw hp gmode mode msg ask sel txt stun lock fire rand_calls area step flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag1a title'.split())
+FACTS = set('chapter pending_chapter stage win x y z yaw hp gmode mode msg ask sel txt stun lock fire rand_calls area step flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag1a title flag21 flag44 flag53 flag534 flag535 flag536 flag49'.split())
 SAMPLE = re.compile(r'^S (.*)$', re.M)
 
 
@@ -92,6 +92,11 @@ def load(path=ROOT / CONFIG, root=ROOT):
                 raise ValueError(f'{name}: invalid save pass')
             if e['card']['at'] > e['frames'] or any(c['pass'] >= e['card']['at'] for c in e.get('checks', [])):
                 raise ValueError(f'{name}: card generator exits at save; probes must precede it')
+        if 'chain' in e.get('card', {}):
+            # a generated card from another entry's card: `chain: copy` (m7-pcplay21) Continues from a copy of that card in
+            # card 1 and saves on into it; without `chain` (m7-segroute32) that card is loaded as card 2 and the save goes to a fresh card 1
+            if not e['card'].get('generate') or e.get('start', 'new_game') == 'new_game' or e['card']['chain'] != 'copy':
+                raise ValueError(f'{name}: chain: copy requires a generated card with a start card')
         if 'chapter' in e.get('card', {}):
             if not e['card'].get('generate') or type(e['card']['chapter']) is not int or not 0 <= e['card']['chapter'] <= 127:
                 raise ValueError(f'{name}: chapter requires a generated card and a value in 0..127')
@@ -100,6 +105,12 @@ def load(path=ROOT / CONFIG, root=ROOT):
             if (not card.get('generate') or not isinstance(card['equipment'], str)
                     or card['equipment'] not in story_card.EQUIPMENT):
                 raise ValueError(f'{name}: equipment requires a generated card and a known preset')
+        if 'player_bytes' in card:
+            values = card['player_bytes']
+            if (not card.get('generate') or not isinstance(values, dict)
+                    or any(type(k) is not int or k not in story_card.PLAYER_BYTES
+                           or type(v) is not int or not 0 <= v <= 255 for k, v in values.items())):
+                raise ValueError(f'{name}: invalid generated-card player_bytes')
         for key in ('set_flags', 'clear_flags'):
             if key in card:
                 flags = card[key]
@@ -179,10 +190,15 @@ def command(e, a, work, cards, root=ROOT):
         cmd += ['--jev-log', str(work / (e['id'] + '.jev')), '--jev-from', str(passes[0]), '--jev-step', str(step)]
     card = e.get('card', {})
     if card.get('generate'):
-        if e.get('start', 'new_game') != 'new_game':
-            # a chained card: the generator refuses card 1, so the earlier card is loaded (Continue) from card 2
+        chained = e.get('start', 'new_game') != 'new_game'
+        if chained and card.get('chain') != 'copy':
+            # a chained card (m7-segroute32): the generator refuses card 1, so the earlier card is loaded (Continue) from card 2
             cmd[cmd.index('--no-card2'):cmd.index('--no-card2') + 1] = ['--card2', str(cards[e['start']]), '--card2-scratch']
         cmd += ['--save-at', f"pass:{card['at']}", '0', '--save-card', cards[e['id']].name]
+        if chained and card.get('chain') == 'copy':
+            # `chain: copy` (m7-pcplay21): the route Continues from a copy of the earlier card in card 1 and saves on into it
+            # (pc_game --save-card-from), so the new card keeps the earlier card's other files
+            cmd += ['--save-card-from', str(cards[e['start']])]
         for key in ('stage', 'entry', 'pos', 'car'):
             if key in card:
                 cmd += [f'--save-{key}', str(card[key])]
@@ -245,12 +261,13 @@ def run_one(e, a, work, cards, guard):
             state = work / (e['id'] + '.jev')
             why = wrong_fact(e.get('checks', []), state.read_text() if state.is_file() else '')
         card = e.get('card', {})
-        if not why and any(k in card for k in ('chapter', 'set_flags', 'clear_flags', 'equipment')):
+        if not why and any(k in card for k in ('chapter', 'set_flags', 'clear_flags', 'equipment', 'player_bytes')):
             # Forge only this invocation's fresh survey card, before unlocking consumers.
             path = cards[e['id']]
             table, energy = equipment_tables(getattr(a, 'exe', None)) if 'equipment' in card else (None, None)
             forged = story_card.forge(path.read_bytes(), chapter=card.get('chapter'),
                                       sets=card.get('set_flags', ()), clears=card.get('clear_flags', ()),
+                                      player=tuple(card.get('player_bytes', {}).items()),
                                       equipment=card.get('equipment'), table=table, energy=energy)
             story_card.buildpath.publish_confined(path, forged, 'release survey card', build=ROOT / 'build', error=ValueError)
         if not why and e.get('card'):

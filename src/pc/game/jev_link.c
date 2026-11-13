@@ -36,10 +36,14 @@
 #define JEV_REPLY_MAX 4096
 
 extern s8 Game_stage;
+extern s8 D_800C1B62[];          /* current chapter, Game_work +0x52 */
+extern u8 D_800C1B63[];         /* pending chapter, Game_work +0x53 */
 extern MojiSlot Moji_work[];      /* the five message-window slots (Moji_work) */
 extern u8 D_800BBD78[];           /* the HUD block: six 0x24-byte rows (src/main/game_800485E4.c, Hud); rows 2..4 hold an enemy's object */
 extern u8 D_8009F108[];           /* the pool of 16 records of 0x3C0 (the spawn list's kind-0x20 entries), as main declares it */
 extern u32 D_800987E8;            /* its in-use bits (bit 31 - n: record n), as main declares it */
+extern u8 D_800C3580[];           /* the big-actor pool, 4 records of 0x5A4 (src/main/pool_alloc.c), as main declares it */
+extern u32 D_80098B20;            /* its in-use bits, as main declares it */
 
 /* A HUD enemy row (src/main/game_800485E4.c, HudRow) and the head of the object it names, as far as --jev-foe reads them. */
 typedef struct {
@@ -117,20 +121,34 @@ void pc_jev_state_text(char *buf, size_t size) {
     }
     snprintf(buf, size,
              "stage=%d win=%u x=%d y=%d z=%d yaw=%d hp=%d gmode=%d mode=%d msg=%d ask=%d sel=%d txt=%u stun=%d lock=%d fire=%d rand_calls=%u"
-             " area=%d step=%d title=%d flag1a=%d flag0=%d flag4=%d flag605=%d flag606=%d flag608=%d flag609=%d flag7e1=%d",
+             " chapter=%d pending_chapter=%d area=%d step=%d title=%d flag1a=%d flag0=%d flag4=%d flag605=%d flag606=%d flag608=%d flag609=%d flag7e1=%d"
+             " flag21=%d flag44=%d flag53=%d flag534=%d flag535=%d flag536=%d flag49=%d",
              (int)Game_stage, (unsigned)*PS1_P(const u32, PS1_STAGE_WINDOW), (int)pl->pos.x, (int)pl->pos.y, (int)pl->pos.z, (int)pl->rot.y,
              (int)pl->life, (int)(u8)D_800C1B10[0], (int)(s8)D_800B5320[0], msg, ask, sel, (unsigned)txt, (pl->f168 | pl->f169) != 0 ? 1 : 0,
              (pl->f174 & 0x02) != 0 ? 1 : 0, (pl->f174 & 0x80) != 0 ? 1 : 0,
-             (unsigned)psyq_rand_calls(), (int)(u8)D_800C1B61[0], (int)(u8)D_800C1B10[1], (int)D_80098AA8.b.state,
+             (unsigned)psyq_rand_calls(), (int)(u8)D_800C1B62[0], (int)D_800C1B63[0], (int)(u8)D_800C1B61[0], (int)(u8)D_800C1B10[1], (int)D_80098AA8.b.state,
              Sce_flag_test(0x1A) != 0, Sce_flag_test(0) != 0, Sce_flag_test(4) != 0, Sce_flag_test(0x605) != 0,
-             Sce_flag_test(0x606) != 0, Sce_flag_test(0x608) != 0, Sce_flag_test(0x609) != 0, Sce_flag_test(0x7E1) != 0);
+             Sce_flag_test(0x606) != 0, Sce_flag_test(0x608) != 0, Sce_flag_test(0x609) != 0, Sce_flag_test(0x7E1) != 0,
+             /* m7-pcplay36: the Clozer sub-gate's three keys, the boss (0x53), the completed key (0x44) and the refractor scene's 0x21 */
+             Sce_flag_test(0x21) != 0, Sce_flag_test(0x44) != 0, Sce_flag_test(0x53) != 0, Sce_flag_test(0x534) != 0,
+             Sce_flag_test(0x535) != 0, Sce_flag_test(0x536) != 0,
+             /* m7-pcplay38: the sub-gate generator's flag (ST13 MSG entry 0x12), which powers its lifts (st13 func_80105F14) */
+             Sce_flag_test(0x49) != 0);
     if (j.foe && j.foe_records) {
         size_t used = strlen(buf);
-        int n = 0;
-        int k = jev_foe_pick(D_8009F108, D_800987E8, j.foe_sel, pl->pos.x, pl->pos.z, &n);
+        int n = 0, n3 = 0;
+        long long d = 0, d3 = 0;
+        int k = jev_foe_pick_in(D_8009F108, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE, D_800987E8, j.foe_sel, pl->pos.x, pl->pos.z, &n, &d);
+        /* m7-pcplay37: and the big-actor pool (st13's boss bodies); the nearer of the two pools' picks */
+        int k3 = jev_foe_pick_in(D_800C3580, JEV_FOE_POOL3_RECORDS, JEV_FOE_POOL3_STRIDE, D_80098B20, j.foe_sel, pl->pos.x, pl->pos.z, &n3, &d3);
+        const u8 *picked = k >= 0 ? D_8009F108 + k * JEV_FOE_POOL_STRIDE : 0;
 
-        if (k >= 0) {
-            const JevFoe *foe = (const JevFoe *)(D_8009F108 + k * JEV_FOE_POOL_STRIDE);
+        if (k3 >= 0 && (k < 0 || d3 < d)) {
+            picked = D_800C3580 + k3 * JEV_FOE_POOL3_STRIDE;
+        }
+        n += n3;
+        if (picked) {
+            const JevFoe *foe = (const JevFoe *)picked;
 
             snprintf(buf + used, size - used, " foe=%d fx=%d fy=%d fz=%d fm=%d fk=%d fn=%d", (int)foe->life, (int)foe->x, (int)foe->y,
                      (int)foe->z, (int)(((u32)foe->mode << 8) | foe->sub), (int)foe->kind, n);
@@ -156,7 +174,7 @@ void pc_jev_state_text(char *buf, size_t size) {
 
 /* the end line, the error lines, and the end of the process (exit status 0, or 1 with errors) */
 static void finish(const char *reason, u32 pass) {
-    char state[512], text[JEV_REASON_TEXT * 4 + 64], line[1200];
+    char state[768], text[JEV_REASON_TEXT * 4 + 64], line[1200];
     size_t k;
     int i;
 
@@ -501,7 +519,7 @@ static void decide(const PcPassEvent *ev, const char *state_line) {
 }
 
 void pc_jev_top(const PcPassEvent *ev) {
-    char state[512], line[640];
+    char state[768], line[900];
 
     if (!j.active || j.finished) {
         return;

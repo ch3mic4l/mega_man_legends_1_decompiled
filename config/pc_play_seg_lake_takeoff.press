@@ -1,6 +1,8 @@
 # m7-segroute19-r1: Lake reward -> Roll destination 2 -> Flutter takeoff.
 # Recorded after 5785c71dd. First 2097 presses are lane1's m7-segroute11
 # pc_play_seg_lake_return.press (freeze-return-liftcircle); own extension follows.
+# Base segroute19-lake-car-base.mcd: cd:9+400 START, cd:9+700 CROSS,
+# frames 8100, generator CD timing off.
 # FORGED start: New Game save pass:8000 slot 0, stage 20 entry 4,
 # pose (-256,-1,400,2048), --save-car 8,0; story_card --chapter 6
 # --equipment maingate --set-flag 0x1e --set-flag 0x1f --set-flag 0x531

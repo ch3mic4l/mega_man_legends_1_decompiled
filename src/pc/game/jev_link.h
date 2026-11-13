@@ -29,7 +29,8 @@
  * --jev-foe-sel LIST (implies --jev-foe; LIST: selectors 0..255, comma-separated, decimal or 0x hex; m7-pcplay11, P18) takes the foe from the pool
  * D_8009F108 instead of the HUD: the nearest (x/z) record in use and run whose selector (byte +2) is in LIST and whose life is above 0 (jev_foe.h),
  * ` foe=<life> fx=.. fy=.. fz=.. fm=.. fk=<selector> fn=<live records of LIST>`, or ` foe=-1 fn=0` when none is left (enemies with no life bar:
- * st05 area 1's robots, selector 0x1C).
+ * st05 area 1's robots, selector 0x1C). m7-pcplay37: the big-actor pool D_800C3580 is scanned with the same rules and the nearer pick wins
+ * (st13's boss: three bodies of selector 0x11 there); fn counts both pools.
  *
  * --jev-record (mode=record, also with --window; not with --jev-live): the recorder of redux/jev_probe.lua on the PC build. At the first pad
  * refresh (vertical blank) after each top of the frame loop it reads the mask the game is shown and logs `pad <pass> 0x<mask>` when it differs from
