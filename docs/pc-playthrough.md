@@ -571,7 +571,11 @@ from a card on both backends ("Continue after GAME OVER" below).
    two cards come from New Game routes (`card-sub9west`, `card-attack`), each of the 14 `route-*` entries checks its end, and
    the test now asserts that no lane6 press file is without a milestone and that each card route's card is made by its route.
 
-22. **P22, open (m7-pcplay16): City Hall's raid, chapter 0 -> 1 won; chapter 1 -> 2 and the earned loadout still to route (size L).**
+22. **P22 (m7-pcplay16), historical forged-loadout measurements; the Woods join remains open (size L).**
+   *P-S52 update:* City Hall, the support heal, Yass and the road scene now start from the earned attack-win copy (rows34–36).
+   The pass numbers and original input filenames in the P22 measurements below describe the earlier forged route.
+   Its complete input body is retained as `config/pc_play_road_stage10_recipe.press`; the current raid/car/road files were replaced.
+   Only the historical road-card producer and Woods consumers still need that forged loadout; see [P-S52](pc-playthrough-segroute52.md).
    *Route:* `config/pc_play_cityhall_raid.press` (row 34) continues row 33's forged card past the mission's end: area 1 door 3 into
    stage 6 area 2 (st06 `func_801009AC`: flag 0x620, scene 0xF). The raid is seven pool records (`D_8009F108`; st06's slot table
    `D_8012BAAC`, group step `func_801197D0`): three of selector 0x23 (life 576) and four of 0x20 (life 768), no HUD bar, hunted with
@@ -752,7 +756,7 @@ Redux run does not: after the split the first robot's fight goes otherwise (hp 7
 files it starts from; nothing on the PC side is wrong there (P20). The all-entry release check on pcplay29's tip 21481b253:
 `release-check: PASS (191/191 milestones; 377.040s wall)` (farm job dtm0h7d4).
 
-**Re-chaining: not landed.** `route-cityhall_raid`'s presses after the boss (pass > 12164), shifted by 23,744 passes onto this route
+**Historical re-chaining attempt (m7-pcplay29; superseded through the road scene by P-S52).** `route-cityhall_raid`'s presses after the boss (pass > 12164), shifted by 23,744 passes onto this route
 (23,742 and 23,744 reach City Hall; 23,746..23,756 do not leave stage 5): scene 7 equal from 35928 (orig 12180), City Hall area 2 at
 37800 (orig 13990 + 23,744 = 37734), then the raid's KITE leg (the forged route fights it with the `uptown` buster, 90 a shot, from hp 31)
 loses: hp 11 -> 0 by 41400 in stage 6 area 2 at (1049, 1634); GAME OVER and the title follow. The later legs (`route-car_heal_yass`
@@ -809,7 +813,7 @@ and back to City Hall area 1 or 4 for scene 0x1A.
 ### Splash Mine and the woods' boss (P22, m7-pcplay20)
 
 **Test cards.** `pc_game --save-card-from CARD` (new) starts a generated card as a copy of CARD, so a route that Continues from a card
-can save on. `config/pc_play_road_stage10.press` from release-check's card-attack-boss, saved at pass 60470 (stage 10, just east of
+can save on. `config/pc_play_road_stage10_recipe.press` (P-S52 historical rename) from release-check's card-attack-boss, saved at pass 60470 (stage 10, just east of
 the x -0x900 line; `--save-card p20-stage10w.mcd --save-card-from <card-attack-boss>`, PC-only, not committed), Continues at
 (-1921, -1537, 9293) with hp 96. Three UP presses cross the line at about 5318 and the scene, Tron's message and the boss follow as
 in row 36. A save at 62300 (after the scene) Continues without the boss; one at 60100 stopped the PC with SIGSEGV during Continue
@@ -876,7 +880,7 @@ now writes from a copy; the regenerated 60100 card has its header, location 0x0A
 (`test_a_save_while_a_cd_read_streams_keeps_its_image`). No player can save during a stage load, so the game's code is unchanged.
 
 **The legs' start card is a release-check entry.** `card-road-stage10` (generated, `start: card-attack-boss`) replays
-`config/pc_play_road_stage10.press` from that card and saves at 60470 into a copy of it (`pc_game --save-card-from`, which
+`config/pc_play_road_stage10_recipe.press` (P-S52 historical rename) from that card and saves at 60470 into a copy of it (`pc_game --save-card-from`, which
 release_check passes for a generated card whose start is a card); the result is byte-identical to the hand-made 60470 card.
 
 **Phase 1 with the buster.** `config/pc_play_woods_boss_gauge.press` (`route-woods_boss_gauge`, from that card): the walk to
@@ -1587,8 +1591,8 @@ for N in $(seq 0 30); do
         --trace-state --log $O/s$N.log --frames 20000 --timeout 600 -- --no-audio --dump-at pass:9000 $O/s$N-a.png \
         --dump-at pass:19000 $O/s$N-b.png --jev-log $O/s$N.jev --jev-step 1000 > $O/s$N.out 2>&1
 done
-# 35 (m7-pcplay18; R=build/pc/play/p18, C=release-check's card-attack-boss card): the file is the walks and presses of its header;
-# replay: nice build/pc/pc_game --card1 $C --card1-scratch --press-file config/pc_play_car_heal_yass.press --cd-timing cpu --no-audio \
+# 35 (historical m7-pcplay18; R=build/pc/play/p18, C=release-check's card-attack-boss card): P-S52 retains this prefix in the recipe;
+# replay: nice build/pc/pc_game --card1 $C --card1-scratch --press-file config/pc_play_road_stage10_recipe.press --cd-timing cpu --no-audio \
 #     --frames 58800 --jev-log $R/body.jev --jev-from 43000 --jev-step 50
 # the car record and its reach box: gdb `break pc_hook_frame if frame_calls == 43290`, then a Python read of the 0x9CF88 pool
 # (32 x 0x10C: flag +0, kind +2, owner +0x10, pos +0x14, angles +0x54) and of the owner's 12 bytes (x0, x1, z0, z1, y0, y1)
