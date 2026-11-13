@@ -3357,15 +3357,23 @@ sets 0x53 (`text_8011417C.c`). There are two ways in, and neither is reachable b
 - **Area 6** has only two doors. Door 0, (-256,0,-2304), goes to area 5. Door 1, (-256,-576,-768), angle 2048, goes to area 7
   at (256,-1153,-3392). Door 1 is on a gate block whose top is -577 (x -512..0, z -1024..-512), with a bridge at -577 running
   south from it to z 512. Both stand 576 above the ground, about 83 more than the jump's peak. Area 6's object pool (D_8009F108)
-  is empty at 111330: no foe and no pooled lift. Its yard north of the gate is closed except by the gate itself. The jump tests
-  there stalled, or peaked at about 380, apparently under the door corridor's roof.
+  is empty at 111330: no pooled lift. Its spawn list (`D_80116AF0[6]`) holds only the common records. Its yard north of the gate
+  is closed except by the gate itself. The jump tests there stalled, or peaked at about 380, apparently under the door corridor's
+  roof. A run straight at the gate block from z -1696 peaks at -383 and stops at z -1057, its face.
+- **Area 6's yard event (the lead).** Pool 3 (`D_800C3580`, in-use word `D_80098B20`) holds three kind-0x04 flyers at y -542 over
+  the yard (life 1280 each; their shots took 21 → 12). The area's one trigger zone (`D_801177FC[6]`: (-2527,-2255), 4600 × 1200,
+  mode 3) runs `func_80107C48`. Unless 0x53 or 0x64A is set, it waits for that word to go nonzero and then zero. Then it sets 0x64A
+  and starts message 0x10. By inputs (build-local, not committed), about 44 buster shots from (-300,-1900) and (-100,-2150) killed
+  the middle flyer at 111978, with HP 12 (in-use e0000000 → a0000000). Heading for the west flyer, HP fell to 0 by 112998. What
+  0x64A or message 0x10 opens is not read.
 - **Area 8**: the raised walk with door 0, (-1280,-768,-1280), to area 7's ground, and the raised east side (chest 0x536 at
   (3840,-769,768)) are both 768 above area 8's ground, with no pillars.
 
 So 0x53, 0x536, the three-key return, 0x44, the refractor scene 0x38 → 0x21, the air battle and chapter 8 are not reached. Next
 steps:
-- Find what lifts the player onto area 6's -577 bridge: a stage object outside the pool, the -593 pads at z 192..320 and at the
-  door, or a flag.
+- Kill area 6's three flyers (about 40 hits each) with more life than the chain brings (HP 21 on arrival, no canteen). Then
+  check what 0x64A / message 0x10 opens on the -577 bridge.
+- Else find what lifts the player onto area 6's -577 bridge: the -593 pads at z 192..320 and at the door, or a flag.
 - Or find a stronger jump (P-S10.1's equipment).
 
 **Getting there with HP.** On the way from the raised east to area 5 door 2 (area 6), every path south passes within about 1,000
