@@ -3547,7 +3547,12 @@ The offset to the old air-join-card run is exactly 7120 passes at stage 22, its 
   secret room in there". pcplay36's surface map found no new floor after 0x64A; a false wall is a wall, not a floor.
 - `seg_clozer_console_join_card` / `seg_clozer_gen_console_join_card`: still needed for the same reason. The way out of the
   arena is area 7 door 1 to area 8's raised walk, then down to area 8's ground, area 9, area 5 (door 0), or the ruins. Area 5
-  to area 2 was not walked (area 5's foes: HP 0 on the first try).
+  to area 2 was not walked (area 5's foes: HP 0 on the first try). From `seg_clozer_gen_boss_join_card`'s boss end (8270,
+  HP 40), by inputs: area 8's raised walk drops to the ground, area 8 door 1 (9294), area 9's ramp and steps, area 9 door 0
+  (SHOOT turn to face 2048, then CIRCLE): area 5 at 11040 with **HP 12**. A large Reaverbot with a life bar guards area 9's
+  top landing (HP 40 → 12; stopping there kills the player). Still to walk: area 5 (a ring at y -769 around a lower floor;
+  the walker wanders) to door 1 (768,0,-3840), area 4 (its lift, `f05` 1, runs with 0x49) door 0 to area 3, area 3 door 2
+  to area 1, area 1 door 1 to area 2. The console card goes when that walk is recorded with HP to spare.
 
 **HP: the support car (stage 27 area 1).** `Game_work` +0x78..+0x7A on the chain = 1, 27, 1. The car is at (-3456,-1,1664), heading
 1024 (record `D_8009CF88` slot 0, kind 0x11, heading at +0x56). st03's `Stg_facing_check` asks question 0xD2 when the player faces
