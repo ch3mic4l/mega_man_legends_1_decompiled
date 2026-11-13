@@ -1368,12 +1368,12 @@ milestones:
     evidence: the message closed, the boss (HUD life 1536) at (-5376, 6656); m7-pcplay19 replay on the lane6 tree (--cd-timing cpu, state line
       at loop top)
     pass: 62300
-- id: card-road-stage10
+- id: card-road-stage10-604-recipe
   milestone: 36
   start: card-attack-boss
   frames: 60470
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; m7-pcplay21: recipe-road-stage10''s historical route Continued from card-attack-boss''s card and saved at pass 60470 (stage 10 just east of the x -0x900 line) into a copy of that card (pc_game --save-card-from): the start card of the woods boss legs'
+  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; m7-pcplay21: recipe-road-stage10''s historical route Continued from card-attack-boss''s card and saved at pass 60470 (stage 10 just east of the x -0x900 line) into a copy of that card (pc_game --save-card-from): historical loadout retained only for the parked 0x604 downstream chain and the as-yet-unjoined buster diagnostic'
   press_file: config/pc_play_road_stage10_recipe.press
   press_count: 4425
   card:
@@ -1381,9 +1381,44 @@ milestones:
     at: 60470
     files: 1
     chain: copy
+- id: card-cityhall-unforged-heal
+  milestone: 35
+  start: card-attack-unforged-win
+  frames: 53684
+  cd_timing: cpu
+  evidence: 'P-S53: ordinary copy of P-S52 input-earned full City Hall win and Data heal, before the shop detour.'
+  press_file: config/pc_play_cityhall_unforged_heal.press
+  press_count: 4769
+  input_sha256: 2e30fb8b21852cbb6ca5af6c1f225330c3eb5d99c298e8887c62732b72a87e17
+  card:
+    generate: true
+    at: 53683
+    files: 1
+    chain: copy
+
+- id: card-road-stage10
+  milestone: 36
+  start: card-cityhall-unforged-heal
+  frames: 30353
+  cd_timing: cpu
+  evidence: 'P-S53: input-earned Junk Shop purchases and equipment, Data heal, adapted Yass and road. Ordinary copy; HP maximum80, parts14/16, levels1/1/0/0, 130z and mines24. Save before Woods trigger.'
+  press_file: config/pc_play_road_stage10_shop.press
+  input_sha256: 2fb15ca902a5ac7478f9468440c265e906f963b28ea572bc47df95dc1418aee4
+  card:
+    generate: true
+    at: 30352
+    files: 1
+    chain: copy
+  checks:
+  - pass: 25684
+    facts: {stage: 6, area: 0, hp: 80, x: 544, y: -769, z: 1408, yaw: 1024, msg: 0, gmode: 3, chapter: 1, pending_chapter: 1}
+    evidence: Data heals after purchases, equipment menu and return from the Junk Shop.
+  - pass: 30346
+    facts: {stage: 10, area: 0, hp: 32, x: -1874, y: -1537, z: 9655, yaw: 1280, msg: 0, gmode: 3, flag7e1: 0, chapter: 1, pending_chapter: 1}
+    evidence: Input-earned road save boundary; Measured fresh Continue pose (-2131,-1537,9695).
 - id: route-woods_boss_gauge
   milestone: 36
-  start: card-road-stage10
+  start: card-road-stage10-604-recipe
   frames: 13400
   cd_timing: cpu
   evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; the woods boss''s part gauge broken with the buster from card-road-stage10''s card (config/pc_play_woods_boss_gauge.press header, m7-pcplay21)'
@@ -1409,34 +1444,20 @@ milestones:
 - id: route-woods_boss_mines
   milestone: 36
   start: card-road-stage10
-  frames: 7700
+  frames: 7606
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; the woods boss''s part gauge broken with mines from card-road-stage10''s card, hp 88 (config/pc_play_woods_boss_mines.press header, m7-pcplay22)'
+  evidence: 'P-S53: phase-1 part gauge broken with six mines on the earned shop loadout. Passive PC trace gauge0/handler10, boss life1536; stops at Tron message, no phase-2 inputs.'
   press_file: config/pc_play_woods_boss_mines.press
   checks:
-  - facts:
-      stage: 10
-      win: 29
-      area: 0
-      hp: 88
-      msg: 16
-      x:
-      - -5813
-      - -5781
-      y:
-      - -17
-      - 15
-      z:
-      - 6963
-      - 6995
-    evidence: 'the part gauge broken (0, pass 7624), Tron''s line in message slot 4, hp 88, the boss''s life 1536; m7-pcplay22 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 7700
+  - pass: 7606
+    facts: {stage: 10, win: 29, area: 0, hp: 34, msg: 16, x: -6337, y: -51, z: 7438, yaw: 1548, gmode: 3, chapter: 1, pending_chapter: 1, flag7e1: 1}
+    evidence: Part-gauge transition on the ordinary earned card; mines24 -> 18, no buster finish required.
 - id: card-woods-boss-604
   milestone: 36
-  start: card-road-stage10
+  start: card-road-stage10-604-recipe
   frames: 5150
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; FORGED (m7-pcplay26): card-road-stage10''s card Continued (config/pc_play_woods_forge.press) and saved at pass 5150 into a copy of it, then scene flag 0x604 set: the woods boss''s defeat (st0a func_8010E254 state 3 sets 0x604 only), standing in for its unrouted second phase'
+  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; FORGED (m7-pcplay26): card-road-stage10-604-recipe''s historical forged-loadout card Continued (config/pc_play_woods_forge.press) and saved at pass 5150 into a copy of it, then scene flag 0x604 set: the woods boss''s defeat (st0a func_8010E254 state 3 sets 0x604 only), standing in for its unrouted second phase'
   press_file: config/pc_play_woods_forge.press
   card:
     generate: true

@@ -73,9 +73,9 @@ def test_real_yaml_and_all_lane6_routes_agree():
     assert by_id['route-road_stage10']['start'] == 'card-attack-unforged-win'   # P-S52: earned Yass prefix and adapted road
     # m7-pcplay21: the woods boss legs' card, the road route Continued from that card and saved into a copy of it before the route's end
     road = by_id['card-road-stage10']
-    assert road['start'] == 'card-attack-boss' and road['card']['generate'] and road['press_file'] == 'config/pc_play_road_stage10_recipe.press'
-    assert road['card']['at'] < by_id['recipe-road-stage10']['frames'] and not set(road['card']) - {'generate', 'at', 'files', 'chain'} and road['card']['chain'] == 'copy'
-    assert by_id['route-woods_boss_gauge']['start'] == 'card-road-stage10'   # m7-pcplay21: the woods boss's first leg starts from that card
+    assert road['start'] == 'card-cityhall-unforged-heal' and road['card']['generate'] and road['press_file'] == 'config/pc_play_road_stage10_shop.press'
+    assert road['card']['at'] < road['frames'] and not set(road['card']) - {'generate', 'at', 'files', 'chain'} and road['card']['chain'] == 'copy'
+    assert by_id['route-woods_boss_gauge']['start'] == 'card-road-stage10-604-recipe'   # m7-pcplay21: the woods boss's first leg starts from that card
     assert by_id['route-woods_boss_mines']['start'] == 'card-road-stage10'   # m7-pcplay22: the mine leg, the same card
     assert {n for n in represented if isinstance(n, str)} == {
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
@@ -825,4 +825,10 @@ def test_unforged_support_heal_yass_and_road_keep_the_woods_recipe_explicit():
     assert by_id['route-road_stage10']['start'] == 'card-attack-unforged-win'
     assert by_id['route-road_stage10']['checks'][-1]['pass'] == 59070
     assert by_id['recipe-road-stage10']['start'] == 'card-attack-boss'
-    assert by_id['card-road-stage10']['press_file'] == by_id['recipe-road-stage10']['press_file']
+    assert by_id['card-road-stage10-604-recipe']['press_file'] == by_id['recipe-road-stage10']['press_file']
+    assert by_id['card-woods-boss-604']['start'] == 'card-road-stage10-604-recipe'
+    road = by_id['card-road-stage10']
+    assert road['start'] == 'card-cityhall-unforged-heal'
+    assert by_id[road['start']]['start'] == 'card-attack-unforged-win'
+    assert set(road['card']) == {'generate', 'at', 'files', 'chain'}
+    assert by_id['route-woods_boss_mines']['start'] == road['id']
