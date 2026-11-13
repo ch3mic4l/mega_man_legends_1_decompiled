@@ -3860,6 +3860,48 @@ milestones:
       hp: 27
     evidence: CPU replay; area 0's handler passed its 0x52 wait (gdb on func_80100B2C, f04 1 -> 4) and scene 0x42 (skipped by
       START) ends in st19 area 3 at (0, 0), the same place its unskipped end puts the player (pass ~32100).
+- id: seg_ch9_subcity1
+  cd_timing: cpu
+  milestone: seg_ch9_subcity1
+  start: seg_ch8_card
+  frames: 40100
+  evidence: docs/pc-playthrough.md, m7-segroute50-r1 from st19 area 0's fight (won, 0x52 set) by inputs through st12, the Main
+    Gate's areas 9..0 (turret lines dodged), its door 2, st09 area 3 and door 6's lot to sub-city 1 (stage 29 area 0)
+  press_file: config/pc_play_seg_ch9_subcity1.press
+  input_sha256: 45b7c3aa87fcef6d258fe395a59849ec303c2c44e4694e02d41fd59ef0be0c1c
+  checks:
+  - pass: 34510
+    facts:
+      stage: 26
+      area: 9
+      x: -768
+      z: 20992
+      hp: 27
+    evidence: CPU replay; st12's door 1 (UP + CIRCLE held) to the Main Gate's area 9, no life lost.
+  - pass: 37976
+    facts:
+      stage: 9
+      area: 3
+      x: -512
+      z: -1792
+      hp: 7
+    evidence: CPU replay; the Main Gate area 0's door 2 (L1 turn, CIRCLE) to st09 area 3; 20 lost to hits while turning.
+  - pass: 38666
+    facts:
+      stage: 25
+      area: 3
+      x: -3840
+      z: -3200
+      hp: 7
+    evidence: CPU replay; st09 area 3's door 0 into door 6's lot (st19 area 3).
+  - pass: 40100
+    facts:
+      stage: 29
+      area: 0
+      x: 512
+      z: 8960
+      hp: 7
+    evidence: CPU replay; st19 door 6 to sub-city 1's street (st1d entry 0), the arrival seg_street1_card forges.
 - id: seg_street1_card
   cd_timing: cpu
   milestone: seg_street1_card
