@@ -1,4 +1,4 @@
-# Retired by P-S51; historical recipe control, with no active release entry.
+# P-S52 review fix: used only by seg_clozer_key535/key534 until joined.
 # m7-pcplay33: chapter 7, the Clozer sub-gate's console (scene flag 0x4C) by inputs. Continues
 # config/pc_play_seg_lake_connected.press + config/pc_play_seg_lake_takeoff_join.press + config/pc_play_seg_flutter_clozer.press
 # (release entry seg_flutter_clozer, card seg_lake_takeoff_join_card) from their end, pass 97400, stage 19 / area 0, (-256,-34,-876),

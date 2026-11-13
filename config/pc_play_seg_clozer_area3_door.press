@@ -1,4 +1,4 @@
-# Retired by P-S51; historical recipe control, with no active release entry.
+# P-S52 review fix: used only by seg_clozer_key535/key534 until joined.
 # m7-pcplay35: chapter 7, the Clozer sub-gate's area 3 alive: its four kind-0x37 foes (life 672) fought, the west door opened and
 # door 4 to area 5 taken, by inputs. Continues config/pc_play_seg_lake_connected.press + config/pc_play_seg_lake_takeoff_join.press
 # + config/pc_play_seg_flutter_clozer.press + config/pc_play_seg_clozer_console_chain.press (release entry seg_clozer_console_chain,
