@@ -67,8 +67,8 @@ def test_real_yaml_and_all_lane6_routes_agree():
     # Lane6's story routes (card-*/route-*) forge equipment only for the boss; other lanes' seg_* surveys have their own.
     assert [e['id'] for e in doc['milestones']
             if e.get('card', {}).get('equipment') and e['id'].startswith(('card-', 'route-'))] == ['card-attack-boss']
-    # City Hall's raid (m7-pcplay16) continues from that same forged card, with no card of its own
-    assert by_id['route-cityhall_raid']['start'] == 'card-attack-boss'
+    # P-S52: City Hall now starts from the earned attack-win copy.
+    assert by_id['route-cityhall_raid']['start'] == 'card-attack-unforged-win'
     assert by_id['route-car_heal_yass']['start'] == 'card-attack-boss'   # m7-pcplay18: the same card, the raid's presses first
     assert by_id['route-road_stage10']['start'] == 'card-attack-boss'   # m7-pcplay19: the same card, the car/Yass presses first
     # m7-pcplay21: the woods boss legs' card, the road route Continued from that card and saved into a copy of it before the route's end
@@ -795,8 +795,10 @@ def test_unforged_attack_win_card_copies_the_earned_route():
     assert card['card'] == {'generate': True, 'at': route['frames'] + 1, 'files': 1, 'chain': 'copy'}
     assert card['checks'] == route['checks']
     assert card['checks'][-1]['pass'] < card['card']['at'] < card['frames']
-    # The earned checkpoint does not yet prove the later raid or replace its forged seed.
-    assert by_id['route-cityhall_raid']['start'] == 'card-attack-boss'
+    raid = by_id['route-cityhall_raid']
+    assert raid['start'] == card['id']
+    assert raid['checks'][-1]['facts']['pending_chapter'] == 1
+    assert raid['frames'] == raid['checks'][-1]['pass'] == 38006
     continuation = by_id['attack-unforged-win-continue']
     assert continuation['start'] == card['id']
     assert continuation['checks'][-1]['pass'] == continuation['frames']
