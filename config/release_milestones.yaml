@@ -7571,3 +7571,88 @@ milestones:
       gmode: 3
       msg: 0
     evidence: CPU replay; through street 3's north door to stage 8 area 0 (10092).
+- id: seg_heal_stage8_ending
+  cd_timing: cpu
+  milestone: seg_heal_stage8_ending
+  start: seg_heal_stage8_card
+  frames: 82100
+  evidence: docs/pc-playthrough.md, m7-segroute55-r1 chapter 10 -> 11 live on lane6's heal chain from stage 8 by inputs (Junk Shop,
+    Main Gate re-walked where the chain differs), the arena's two phases won, stage 27, Roll's question, the ending, the epilogue and
+    the title
+  press_file: config/pc_play_seg_heal_stage8_ending.press
+  input_sha256: 6def125e3769a5c3969e7508c92c49338e100f73af5de031a2378cac80624cf7
+  checks:
+  - pass: 8800
+    facts:
+      stage: 4
+      area: 1
+      hp: 80
+      chapter: 10
+    evidence: CPU replay; Downtown, st09 and st04 by segroute47's presses (two jumps adapted to the Jump Booster), the Junk Shop.
+  - pass: 13640
+    facts:
+      stage: 18
+      area: 0
+      hp: 107
+    evidence: CPU replay; the shop's two Life Gauges (max 112), st05, st19's door walked again, st12.
+  - pass: 22000
+    facts:
+      stage: 26
+      area: 3
+      hp: 102
+    evidence: CPU replay; Main Gate areas 9 to 3, area 5's two turrets killed by the beam.
+  - pass: 36280
+    facts:
+      stage: 26
+      area: 2
+      x: 5888
+      z: -4480
+      hp: 98
+    evidence: CPU replay; area 3's turrets beamed, area 1's key shutters and scene, the 0x3D foe beamed, door 0x8002.
+  - pass: 43820
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      z: 0
+      hp: 112
+    evidence: CPU replay; area 2's doors walked again, the intro, the arena, the canteen (81 -> 112).
+  - pass: 46510
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      z: 0
+      hp: 52
+    evidence: CPU replay; the first phase won by the beam sweep (WAIT 3, L1+R2+TRIANGLE), the scene, back to area 15 with 52.
+  - pass: 47600
+    facts:
+      stage: 26
+      area: 13
+      hp: 52
+    evidence: CPU replay; the second phase won by KITE (near 1000, turn 700) with no life lost, scene 0x46 (area 13).
+  - pass: 55470
+    facts:
+      stage: 27
+      area: 1
+      win: 46
+      chapter: 11
+      pending_chapter: 11
+    evidence: CPU replay; func_80105598 raises the pending chapter to 11, and the transfer to stage 27 (st1b) area 1.
+  - pass: 60890
+    facts:
+      stage: 30
+      area: 0
+      hp: 112
+    evidence: CPU replay; Roll's question, first choice, then the ending (st1e, stage 30).
+  - pass: 74950
+    facts:
+      stage: 21
+      area: 0
+    evidence: CPU replay; the epilogue (stage 21).
+  - pass: 80040
+    facts:
+      stage: 1
+      area: 0
+      win: 40
+    evidence: CPU replay; the title.
