@@ -1,11 +1,12 @@
-# m7-pcplay37: chapter 8 on the Clozer chain, out of the Flutter and through the city by inputs. Continues
-# config/pc_play_seg_clozer_air_battle_win.press (release entry seg_clozer_air_battle_win, card seg_clozer_air_join_card: DISCLOSED,
-# position only) from its end, pass 27600, stage 27 / area 8 (112,-1,216), chapter 8, HP 0. Live presses (pass-absolute, PC
-# --cd-timing cpu) from one doorroute.Walker run (lane decomp's segroute20 city legs, route not committed): area 8 door 0 (CIRCLE
-# facing 2048) to area 7 (27768); the arrival message (CROSS, one RIGHT); a jump past the step at z -485 to (-63,-559), door 0 to
-# area 1 (28764); the city south and east to area 2 (29400) and its door 1 to stage 4 (31560); stage 4 area 0 north to (-3584,3041)
-# before door 1 (to st05). End 33400: stage 4 / area 0, (-3584,-1,3041), yaw 0, HP 0, chapter 8. Door 1 does not open here (lock
-# flags 0x7E0/0x7E1 clear; HP or player +0x11E poked as diagnostics change nothing): open item.
+# m7-pcplay37: chapter 8 on the Clozer chain, out of the Flutter, through the city, stage 4 and stage 5 to stage 25 by inputs.
+# Continues config/pc_play_seg_clozer_air_battle_win.press (release entry seg_clozer_air_battle_win, card seg_clozer_air_join_card:
+# DISCLOSED, position only) from its end, pass 27600, stage 27 / area 8 (112,-1,216), chapter 8, HP 0. Live presses (pass-absolute,
+# PC --cd-timing cpu) from three doorroute.Walker runs (lane decomp's segroute20 legs c1 and c2, routes not committed): area 8 door
+# 0 (CIRCLE facing 2048) to area 7 (27768); its arrival message (CROSS, one RIGHT); a jump past the step at z -485 to (-63,-559),
+# door 0 to the city's area 1 (28764); south and east to area 2 (29400), its door 1 to stage 4 (31560); stage 4 area 0 north to
+# (-3584,2977), door 1 (CIRCLE facing 0; from z 3041 it does not open: 161 from the door's point is too far) to stage 5 (32400);
+# east to (7776,3072), a shot, door 2 (CIRCLE facing 3072) to stage 25 / area 3 (33492). End 34000: stage 25 / area 3,
+# (-6144,-1,8192), yaw 3072, HP 0, chapter 8. Beyond: with HP 0 the first hit kills (lane decomp's leg c3 died there).
 pass:27600 LEFT,6
 pass:27612 L1,4
 pass:27618 L1,4
@@ -639,11 +640,81 @@ pass:32346 UP,6
 pass:32352 UP,6
 pass:32358 UP,6
 pass:32364 UP,6
-pass:32376 CIRCLE,4
+pass:32370 UP,6
 pass:32382 CIRCLE,4
 pass:32388 CIRCLE,4
-pass:32910 DOWN,6
-pass:32916 UP,6
-pass:32928 CIRCLE,4
-pass:32934 CIRCLE,4
-pass:32940 CIRCLE,4
+pass:32394 CIRCLE,4
+pass:33006 UP,6
+pass:33012 UP,6
+pass:33018 UP,6
+pass:33024 UP,6
+pass:33030 UP,6
+pass:33036 UP,6
+pass:33042 UP,6
+pass:33048 UP,6
+pass:33060 UP+RIGHT,6
+pass:33066 UP,6
+pass:33072 UP,6
+pass:33078 UP,6
+pass:33084 UP+CROSS,6
+pass:33090 UP,6
+pass:33096 UP,6
+pass:33102 UP,6
+pass:33108 UP,6
+pass:33114 UP,6
+pass:33120 DOWN,6
+pass:33126 DOWN,6
+pass:33132 RIGHT,6
+pass:33138 RIGHT,6
+pass:33144 RIGHT,6
+pass:33150 RIGHT,6
+pass:33156 UP,6
+pass:33162 UP,6
+pass:33168 UP,6
+pass:33174 UP,6
+pass:33180 UP,6
+pass:33186 UP,6
+pass:33192 UP,6
+pass:33198 UP,6
+pass:33204 UP,6
+pass:33210 UP,6
+pass:33216 UP,6
+pass:33222 UP,6
+pass:33228 UP,6
+pass:33234 UP+RIGHT,6
+pass:33240 UP+RIGHT,6
+pass:33246 UP,6
+pass:33252 UP+RIGHT,6
+pass:33258 UP+RIGHT,6
+pass:33270 RIGHT,6
+pass:33276 RIGHT,6
+pass:33282 RIGHT,6
+pass:33288 RIGHT,6
+pass:33300 R1,4
+pass:33306 R1,4
+pass:33312 R1,4
+pass:33318 R1,4
+pass:33324 R1,4
+pass:33330 R1,4
+pass:33336 R1,4
+pass:33342 R1,4
+pass:33348 R1,4
+pass:33354 R1,4
+pass:33360 R1,4
+pass:33366 R1,4
+pass:33372 R1,4
+pass:33378 R1,4
+pass:33384 R1,4
+pass:33390 R1,4
+pass:33396 R1,4
+pass:33402 R1,4
+pass:33408 R1,4
+pass:33414 R1,4
+pass:33420 R1,4
+pass:33426 R1,4
+pass:33432 R1,4
+pass:33438 R1,4
+pass:33444 R1,4
+pass:33456 CIRCLE,4
+pass:33462 CIRCLE,4
+pass:33468 CIRCLE,4
