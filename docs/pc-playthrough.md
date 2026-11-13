@@ -3692,15 +3692,26 @@ stage door or script lands there. So the raised walk and area 7 are not reachabl
 bug was found: the held jump from the boss card (`p40/j.press`, CROSS held 40 at 5300) is the **same** on Redux on all 51 state
 lines from 5280 to 5380 (step 2; peak -991, the ceiling).
 
-**HP at the terminal.** `seg_ch8_heal_card` is unchanged (its id, end place and history): lane decomp's legs start from its card.
-On those legs HP is 69 at the terminal (`seg_ch8_heal_terminal`; the card has 80), and 7 by stage 9 on the way to sub-city 1. The
-heal card after Continue (pass 7000): stage 25 / area 3, 60 zenny, canteen 0/0, flags 0x523/0x524 clear, life 80/80. The Energy
-Canteen (shop item 0x24, `func_800572C8`: count and capacity 3, flag 0x524) costs **65** (`D_8008FD3C[0x24]`; the life item 0x23 50,
-0x25 40). Message windows show Zenny times ten: the number writer at game_800485E4.c:8604 adds a 0 glyph, so the shop shows the
-card's 60 as 600z and the canteen as 650z. The card can't pay for it, so a canteen needs 5 more Zenny (50z on screen) first. The
-Junk Shop is close by: on the heal chain the stage-4 walk turns at 61439 into area 0 door 2 and reaches the counter at 61877. CIRCLE,
-facing yaw 0, opens the shop (msg 14, "What do you want to do?": Buy / Sell / Cancel, 600z) only near x -32 ((-32,-1,304), pass
-62060). At x -52 nothing opens. These are doorroute walks in build/, not committed.
+**HP at the terminal: the Life Gauge on the heal chain.** `seg_ch8_heal_card` keeps its id and its end place: stage 25 / area 3,
+(-6144,-1,8192), yaw 3072. Its chain now visits the Junk Shop on the way and buys the Life Gauge, so the card holds HP 96 of 96
+(was 80 of 80). The shop:
+- Stock (Buy, Item): Life Gauge 500z, Energy Canteen 650z, Shield Repair 1000z, Hyper Cartridge 3000z, Chameleon Net 5000z.
+- Message windows show Zenny times ten: the number writer at game_800485E4.c:8604 adds a 0 glyph, so the card's 60 Zenny show as
+  600z, and the price table `D_8008FD3C` holds 50 for the Life Gauge (item 0x23, `func_800572C8`: maximum +16 and a full charge)
+  and 65 for the canteen (0x24). The canteen is out of reach with 60, so the Life Gauge is the buy (10 Zenny are left).
+- The way in: from stage 4's arrival (61439), a doorroute walk into area 0 door 2 and to the counter (61877). CIRCLE facing 0 opens
+  the shop only near x -32 ((-32,-1,304), 62060; at x -52 nothing opens). Then Buy, Item, Life Gauge, Yes (62570), and Cancel out.
+- The way out: area 1 door 0 is a thin trigger (x -201..65, z 511..529) behind the wall the player stops at (z 479). CIRCLE alone
+  does not take it. DOWN into the wall, then DOWN+CIRCLE held, does (63160): area 0 (-4000,4216), yaw 3072, HP 96.
+- Then a doorroute walk to area 0 door 1, stage 5 (63716) and stage 5 door 2: stage 25 / area 3 at 64208. The card is saved at
+  64814 (was 63371; frames 64824). The passes before 61439 are pcplay39's, unchanged.
+
+**Lane decomp's legs on the new card.** Replaying decomp's `config/pc_play_seg_ch9_heal_subcity1.press` (segroute55, read from
+`~/MML1-decomp` and run in this lane's `build/`) from the old and the new card for 29210 passes gives the same state lines (2,921,
+step 10), except for HP. HP is 16 higher throughout: 95 at 8590 (was 79), and **85 at the terminal** (10810 and 14200; was 69).
+It stays 85 to sub-city 1 (stage 29 at 29190; was 69). Decomp's release entries that start from this card
+(`seg_ch8_heal_terminal`, `seg_ch9_heal_uptown`, `seg_ch9_heal_uptown_win`, `seg_ch9_heal_subcity1`, `seg_ch9_heal_subcity1_card`)
+need their `hp` facts raised by 16 when this card reaches them (79 -> 95, 69 -> 85). Their routes need no change.
 
 #### Other lanes' release gates (m7-segroute16-r1)
 
