@@ -771,6 +771,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane3 | m7-segroute26 r1: merge master release-check registrations/tools and bounded Flutter join inputs | done, in review: 164 unique release entries; two failed approaches, P-S19.2 and natural Cardon remain open; no new forge/runtime fix/press; farm test: lane tip (orchestrator) |
 | lane3 | m7-segroute31 r1: segroute30 review notes, connected Cardon battle victory and underground arrival | bounded completion 2026-11-12: two new input legs/milestones, 171 release entries; underground keys, 0x43/0x1e/scene19/0x528 and chapter4 remain open; Redux prefix diverges and battle comparison dies; no runtime fix; farm test: lane tip (orchestrator) |
 | lane3 | m7-segroute33 r1: Cardon underground writer audit and bounded first-key approach | bounded completion 2026-11-12: one failed-approach input file/milestone; keys, natural 0x43, pickup/door/scene19 and pending chapter4 remain open; no new forge or runtime fix; farm test: lane tip (orchestrator) |
+| lane3 | m7-segroute46 r1: master merged; one lane6 Forest-card chain through all three Cardon keys, console pickup and scene 19; input file and card-cardon-chapter4 producer | PC completion 2026-11-12: 0x52e/0x52f/0x530, pickup 0x1e and finish 0x528 set; pending chapter 4, HP 14; inherited upstream forges disclosed, no new forge/runtime fix; farm test: lane tip, orchestrator |
 
 ## Coordination point: `game_80037534.c`
 
