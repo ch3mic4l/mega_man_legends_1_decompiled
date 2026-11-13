@@ -1,10 +1,9 @@
-# P-S51 — chained chapter 7 through the Flutter to Clozer
+# P-S51 — chained chapter 7 through the Flutter and Clozer area 5
 
 `m7-segroute51-r1`, lane3. This replaces P-S48's bounded missed-NPC survey
-and the registered `seg_flutter_clozer` recipe route. It does not yet join
-lane6's console or area-3 legs: the task requires the orchestrator's notice
-that segroute46–48 are merged before merging master once. No such notice
-had arrived during this recording.
+and the registered `seg_flutter_clozer` recipe route. After the orchestrator's
+merge notice, master was merged once in `1d3fdd28d`. Lane6's console and
+area-3 legs now continue the earned card through Clozer area 5.
 
 ## The moving NPC and Roll
 
@@ -73,9 +72,8 @@ Reproduce with an existing generated chapter-7 card:
 `card-clozer-chained-area0` copies this endpoint (`chain: copy`, save15199,
 end15200), with no stage, entry, position, chapter, flag or equipment override.
 A focused generation passes all facts. A separate six-press Continue replay
-reaches 7900 at the same area0 pose, HP96 and chapter7/7. This is the card
-for joining lane6's next legs. It has not earned the console's 0x4C or the
-area-3 → area-5 endpoint.
+reaches 7900 at the same area0 pose, HP96 and chapter7/7. This intermediate card precedes the console's 0x4C and the
+area-3 → area-5 endpoint. The next handoff is `card-clozer-chained-area5` below.
 
 `seg_flutter_clozer_chained` now asserts the successful endpoint, and the
 copied card is registered. `seg_flutter_clozer` and its sole recipe producer
@@ -83,7 +81,7 @@ copied card is registered. `seg_flutter_clozer` and its sole recipe producer
 that producer. The three legacy connected/takeoff/Flutter input files remain
 historical controls, with no active release entry. The separate
 `seg_lake_takeoff_card` still serves `seg_lake_takeoff`; isolated Lake and
-Clozer recipes retain their own consumers. There are 209 release entries.
+Clozer recipes retain their own consumers. There are 212 release entries after joining the Clozer legs.
 
 ## One same-card Redux comparison
 
@@ -98,6 +96,60 @@ identity. Redux end picture SHA1 is
 System ROM Version 4.1, 12/16/97 A; no BIOS bytes or Redux implementation
 were inspected. Evidence: `build/pc/segroute51/flutter-redux/`.
 
+## Lane6's console and area-3 legs on the earned card
+
+`seg_clozer_console_chain` and `seg_clozer_area3_door` retain their release
+entry names and now start on `card-lake-chained-chapter7`. They prepend the
+626-press Flutter route, then use the new
+`pc_play_seg_clozer_console_chained.press` (414 presses) and
+`pc_play_seg_clozer_area3_chained.press` (642 presses). Their former recipe
+press files remain historical controls. No new card override is introduced;
+the inherited upstream forges disclosed in P-S48 remain inherited.
+
+The console tail shifts the original passes by -82200 (97400 → 15200).
+Against a same-binary recipe control, its first strict difference is already
+at old97400/new15200: CD counts197/26, HP34/96, mode13/11,
+rand_calls272164/136, and flags0/4 clear/set. Every compared motion sample
+(stage, area, coordinates and yaw modulo4096) agrees through20200.
+At20200 the chain reaches stage19/area2 `(256,-97,191)`, yaw2048, HP96.
+Passive observation at20201 confirms0x4C set,0x1F0 set, and0x604/0x21/0x44
+clear. The console inputs need no motion adaptation.
+
+The area-3 tail starts at old102400/new20200; its first strict difference
+has CD counts220/49 and the same HP/mode/random/flag differences. The first
+motion difference occurs at old105159/new22959: yaw3328/3347. The first
+XZ difference is old105205/new23005: `(-971,1175)`/`(-1040,1165)`.
+The unadapted shifted tail stops at24822 in area3, `(3039,-1,3387)`, HP59,
+while the recipe control ends107022 in area5, `(-4864,-770,-1408)`, HP34.
+These are different starting states; no runtime bug or single causal field
+is established by that comparison.
+
+The replacement tail kites the kind0x37 enemies with near900, far1700,
+turn700, killing three of four by24324 with HP92. It approaches the west
+local door via `(-3711,2812)` and `(-4100,2816)`, then area-3 door4 via
+`(-5000,2816)` and `(-5376,3700)`. Area5 is reached at24740,
+`(-4864,-770,-1408)`, HP92; the continuing arrival motion ends24760 at
+`(-4864,-769,-1312)`, yaw2048, chapter7/7. The full normal PC replay fires
+all1682 presses and ends with errors0/midpass0.
+
+The single same-card Redux comparison covers both new files in that same
+1682-press replay. All9561 sampled state lines from15200 through24760
+agree: no sampled first difference in either leg. Redux ends at the same
+area5 pose and HP92; end picture SHA1
+`89bb96fc6eac8005def4891a4d45ee98b83919c5`. This is sampled state agreement,
+not a claim of every RAM byte or pixel agreeing. Evidence:
+`build/pc/segroute51/clozer-joined-pc/` and `clozer-joined-redux/`.
+The combined normalized input SHA-256 is
+`ddc7cb70c2968eba8900fa0e1cf463e7974b3752cc4397be0d4aa99406de6e6b`.
+
+`card-clozer-chained-area5` copies card1 with save24759/end24760 and no
+recipe override. The save pose is `(-4864,-769,-1344)`, HP92; the milestone
+checks24758 at z-1376 before that save. A fresh Continue restores HP96
+and reaches normal control by5200 in area5, `(-4864,-769,-1216)`,
+chapter7/7, gmode3/mode11/step2. Lane6 should start its next leg from this
+card and take control by5200: the four active enemies can kill an idle
+player before7900. An idle death is not a card-load failure.
+
 ## Woods phase 2 remains open
 
 The input trials start from `card-road-stage10` and the existing
@@ -111,6 +163,17 @@ stays clear. One trial dies and returns to the title. These are private
 failed input searches, not additional release routes or emulator comparisons.
 The first two drivers mistakenly used the jev lock bit as their firing
 gate and never fired; later trials use the actual target at0x80097D08.
+
+The subsequent bounded searches completed 653 trials: 80 stance/aim,
+75 jump, 240 carry-window timing, 105 early approach, 63 flank, and
+90 pre-aim trials. Each search's `results.jsonl` under
+`build/pc/segroute51/woods-search*` records minimum boss life1536,
+maximum observed carrier damage0, and0x604 clear in every completed
+trial. The searches varied radius, bearing offset, jump and shot delay;
+none earned a first delivery. Jobs j1146, j1147, j1149 and j1150 ended
+with exit0; those exits mean the searches finished, not that the boss
+was defeated. The abandoned j1145 registration had no exit status and
+supplies no route evidence.
 
 The exact missing transition is unchanged from P22: while carrier f328 has
 8 and still has bomb bit0x20, its hit word f33C must carry a class bit in
