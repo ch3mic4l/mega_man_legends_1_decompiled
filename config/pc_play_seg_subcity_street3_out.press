@@ -1,0 +1,82 @@
+# m7-segroute38-r1: out of sub-city 1 through street 3's north door to stage 8 area 0. Follows
+# config/pc_play_seg_subcity_key3room.press on the same run (release entry seg_street3_out: the seg_street3_card card, then
+# pc_play_seg_subcity_street3.press, the key-room file and this one); starts at the key-room file's end (pass 11730, street 3 at
+# (5343, -1, -512), the three keys and flag 0x2B set).
+# Street 3's door list (scratchpad 0x50, read at run time) has one entry: (512, 0, 5648), angle 2048, flags 3 (lock slot 3, clear),
+# destination (6784, 768, angle 3072). Walked west (a drop off the door's sill at x ~5100), at z ~-390 past a wall that shuts
+# z -512 at x ~3550, then north along x ~600 to (498, -1, 5567), facing yaw 2068, CIRCLE: stage 8 area 0 at (6784, -1, 768),
+# yaw 3072 (pass 12130).
+# Made live (local walker, not committed), each pass moment rewritten as its cd:N+K moment.
+# End: pass 12300, stage 8 / area 0, (6784, -1, 768), HP 31.
+# Provenance: the chest pickups are earned by inputs; the travel and start are forged (survey prerequisites). The chain
+# starts from seg_street1_card, a card forged by story_card.py (New Game saved at sub-city 1's street 1 arrival, chapter 9,
+# --equipment maingate, flags 0x2A 0x55 0x2EB 0x56; release entry seg_street1_card, docs/pc-ahead.md "The --equipment
+# maingate recipe (forged)");
+# the street 2 and street 3 arrivals are forged too (seg_street2_card, seg_street3_card: --save-stage 29 --save-entry 1/2
+# --save-pos; docs/pc-playthrough.md, "Sub-city 1's street 2, and street 3 tried", card table).
+cd:18+176 UP+CROSS,6
+cd:18+182 UP,6
+cd:18+188 UP,6
+cd:18+194 UP+CROSS,6
+cd:18+200 UP,6
+cd:18+206 UP,6
+cd:18+212 UP,6
+cd:18+218 UP+RIGHT,6
+cd:18+224 UP,6
+cd:18+230 UP,6
+cd:18+236 UP,6
+cd:18+242 UP,6
+cd:18+248 UP,6
+cd:18+254 UP,6
+cd:18+260 UP,6
+cd:18+266 UP,6
+cd:18+272 UP,6
+cd:18+278 UP,6
+cd:18+284 UP,6
+cd:18+290 UP+LEFT,6
+cd:18+296 UP,6
+cd:18+302 UP,6
+cd:18+308 UP,6
+cd:18+314 UP,6
+cd:18+320 UP,6
+cd:18+326 UP,6
+cd:18+332 UP,6
+cd:18+338 R1,12
+cd:18+344 R1,12
+cd:18+350 R1,12
+cd:18+356 R1,12
+cd:18+362 UP,6
+cd:18+368 UP,6
+cd:18+374 UP,6
+cd:18+380 UP,6
+cd:18+386 UP,6
+cd:18+392 UP,6
+cd:18+398 UP,6
+cd:18+404 UP,6
+cd:18+410 UP,6
+cd:18+416 UP,6
+cd:18+422 UP,6
+cd:18+428 UP,6
+cd:18+434 UP,6
+cd:18+440 UP,6
+cd:18+446 UP,6
+cd:18+452 UP,6
+cd:18+458 UP,6
+cd:18+464 UP,6
+cd:18+470 UP,6
+cd:18+476 UP,6
+cd:18+482 UP,6
+cd:18+488 UP,6
+cd:18+494 UP,6
+cd:18+500 UP,6
+cd:18+506 UP+LEFT,6
+cd:18+512 UP,6
+cd:18+518 UP+LEFT,6
+cd:18+524 UP,6
+cd:18+530 UP,6
+cd:18+536 UP,6
+cd:18+542 UP,6
+cd:18+548 UP+LEFT,6
+cd:18+554 DOWN,4
+cd:18+560 UP,4
+cd:18+566 CIRCLE,4

@@ -1741,8 +1741,8 @@ the title (stage 1) at 24128. This shows the ending runs on PC to the title; it 
 | --- | --- | --- |
 | P-S4.1 — the Main Gate boss can't be won with a forged card's New Game equipment | Won on the forged loadout: phase 1 (m7-segroute6-r1), phase 2 (m7-segroute7-r1, P-S6.1) | **m7-segroute6-r1:** the saved equipment fields are named from the code (`docs/pc-ahead.md`, "Equipment fields"), `story_card.py --equipment maingate` forges a late-game loadout, and `config/pc_play_seg_maingate_win.press` wins the arena boss's first phase from it (below). The loadout is forged: a live route's equipment at the Main Gate is still unproved. Before: 144 of 10240 against the player's 80 in about 500 passes. A live route arrives with the buster parts, life and armour the game hands out on the way; `story_card.py` can't forge those (its `--player-byte` selectors are unnamed on purpose, `pc-ahead.md`). Next: name the saved equipment fields (`Save_image_build`'s Player_work copies, the item and equipment flags 0x500..0x57F of `func_8001DA8C`), add an evidenced equipment recipe to `story_card.py`, then a fight leg that wins, and on to flags `58`/`6C` and scenes `45`/`46`. No PC difference is involved (both backends play the segment and the lost fight alike, state line for line). |
 | P-S4.2 — a death in a `jev_play` PC run never reaches GAME OVER | Fixed by m7-gotitle1 (on master, `4182e4c5c`) | `jev_pcrun.program_args` passes neither `--no-audio` nor `--audio-wav`, so the PC run has no sound sink and stays in main state 9 after a death (P2's "neither flag" case): the fight file's replay is still at state 9 at pass 11000 on PC, while `game_run.py ... -- --no-audio` with the same presses reaches state 9 step 6 at 10400 and leaves area 15 at 11432. Redux, with the same card and presses to pass 11000, clears the player record at 10496 (`replay --compare` against the `jev_play` PC log: `DIFFERENT, first at pass 10496`, 86 of 951 lines). A PC run of the same presses with `--no-audio` and `--jev-log` matches Redux's log at all 951 state lines (stage, window, position, yaw, HP, game mode, mode, message, stun, `rand_calls`). Fix: pass `--no-audio` in headless `jev_pcrun` runs (when no WAV is asked), and check that the existing same-backend replays still match. A harness gap, not a game difference. |
-| P-S4.3 — the Main Gate's front half and its key doors are not routed | Part of A7's key task (M) | The segment starts in area 2 from a forged card. The real way there passes the doors with flags 0x8001..0x8003 (area 0 to 5, area 3 to 1, area 1 to 2; lock slots 1-3, set up from the chapter and story flags at entry), which the three sub-gates' keys open; key acquisition is unproved (A7). Next: after the keys, a route from area 0 (the entry from Kattelox, st09) through those doors to area 2. m7-segroute9-r1: an area-0 survey card (chapter 10, no keys) walks from st09's door to a shut object at z 4303 in the south passage (not a door-list entry; CIRCLE shows a message); flags 0x7E1..0x7E3 are clear and st1a writes none ("On to the ending, and the front half begun", below). m7-segroute12-r1: the shut object is a shutter (st1a kind 0x36, sub 4; spawn entry +0x3C of area 0) that opens when scene flag 0x56 is set or when area 0's kind-0x19 sequence (`func_8012B97C`, started by a type-0x53 map trigger) ends; that sequence needs flag 0x56 after message 1, which no code sets with a constant; that message 1's text sets it is a hypothesis, the writer and its condition are open. 0x7E1..0x7E3 play no part. Next: the 0x53 trigger's tile, then a live walk ("P-S12 low-RAM class sweep, and the front half's shutter", below). m7-segroute14-r1: the 0x53 trigger is a terminal at the far south of area 0, behind the shutter; message 1 is its menu, and its 2nd choice plus the question's 1st choice run a text command that sets flag 0x56 (a live run does it, then walks through the open shutter). The south half is reached first from st12's door 1 (area 9, then 8, 7, 6, 5 and area 5's door 0, 0x8001), which the lock flags (clear) let through: `config/pc_play_seg_maingate_front.press`. From st09's door with 0x56 the route reaches area 3 (`..._front2.press`); area 3 to area 2 is not walked (the player dies in area 3). ("Main Gate, the front half by inputs", below.) m7-segroute15-r1: area 3 to the arena join walked by inputs from a card forged with full life and the three key flags 0x537..0x539 (`..._front3.press`, Redux checked): area 3's two kind-0x43 turrets were the death (beam bursts kill them), area 1's key shutters open with the keys' text questions (flags 0x5A..0x5C), then its scene, guard and door 0x8002, area 2's doors and flyers, the intro to area 15. Still open: how the keys are won (A7; st1d's `func_80112D3C` counts them and raises the pending chapter to 10), and one route with no forged step. ("Main Gate, area 3 to the arena join", below.) m7-segroute18-r1: the keys are won by inputs, one chest in each of st1d's key rooms 3..5 (flags 0x537..0x539), on a chain of live states from `_front2`'s end, and the third raises the pending chapter 9 to 10 live; the streets before the key rooms, the city walks and the return to the Main Gate are still forged positions ("Main Gate underground, the three keys and chapter 10 live", below). m7-segroute20-r1: chapter 8's start to the terminal by inputs in one file (`config/pc_play_seg_ch8_terminal.press`): the city to st04, st05, st19, st12 and area 9, then segroute14's route, 0x56 live, pending chapter 9; one forged card at chapter 8's start point (with the maingate loadout, which the Main Gate part needs as walked). The streets: what opens them is stated (both pools empty), not walked ("Chapter 8, the city to the Main Gate terminal by inputs", below). m7-segroute22-r1: sub-city 1's street: its four 0x57 records killed by inputs with the special weapon (`config/pc_play_seg_subcity_street1.press`, aimed TRIANGLE held); its three roof records 0x0E (and their 0x02 parts) are not hit from the ground, so its pool never empties and the key-room door stays shut; streets 1 and 2 not tried. The special weapon is the deciding item there; what earns it in the real game is not traced ("Sub-city 1's street", below). m7-segroute25-r1: the roof records take damage from any attack word with bit 0x08000000 (the buster's and the beam's both carry it), so reaching them is geometry: a hit sphere 69 above the roof, and the aim pitch of the R2 aim state (manual by the d-pad, or pulled to a lock target); one roof record (A, (2560, 2560)) leaves the pool under a held R2+TRIANGLE from (-275, 2550), the other two were not hit; no street cleared, no route file ("Sub-city 1's roof records", below). m7-segroute28-r1: sub-city 1's street cleared by inputs: all three roofs and their parts down, the key-room door open (0x66) and area 3 reached (`config/pc_play_seg_subcity_roofs1.press`); streets 2 and 3 not tried ("Sub-city 1's roofs cleared", below). m7-segroute32-r1: street 2 cleared by inputs, area 4 (key room 2) reached (`config/pc_play_seg_subcity_street2.press`); chained cards for streets 2 and 3 in the release check; street 3 open: its train and cars take no damage from what was tried ("Sub-city 1's street 2, and street 3 tried", below). m7-segroute35-r1: street 3's armour is the game's (Redux has the same armour bytes and no damage from the same card and presses). The rear car opens when the train stops, and the train stops only while fewer than 7 records of kinds 0x37 and 0x03 are alive. The buster damages the open rear car from about 730 behind it. Street 3 is not cleared ("Street 3: the armour is the game's, and what opens it", below). m7-segroute37-r1: street 3 cleared by inputs (`config/pc_play_seg_subcity_street3.press`, release entry `seg_street3`): the rear car, the front car and the train killed with the buster in their open windows, then the last small records, so both pools empty and flags 0x68/0x618 set at pass 10830; the east door and key room 3 are not walked ("Street 3 cleared by inputs", below). |
-| P-S4.4 — `config/pc_play_seg_maingate_front3.press` splits from Redux at pass 21441 | Open (m7-segroute15-r1; re-checked m7-segroute18-r1: still DIFFERENT, now first at 21444) | The same card and presses are the same on both sides to pass 21440; at 21441 the PC's game holds press 2227's LEFT (held 0x0090) and Redux's does not yet (0x0010), although both deliver the press at the top of 21440 (`since=755`); `rand_calls` stays equal. The press lands a pass early on the PC, most likely the pass-phase class of m7-inphase5/6, whose fix (`5785c71dd`) this tree does not have. Redux then ends in area 2, not at the join. Next: the re-record on the frozen tree and the same-card check again ("Main Gate, area 3 to the arena join", below). m7-segroute20-r1: the same class in `_ch8_terminal.press`, with `5785c71dd` on the tree: a press after a 6-pass gap moves the PC's player at pass 7987, Redux's at 7988 (first difference 8010); the cpu model is frozen, so it stays open ("Chapter 8, the city to the Main Gate terminal by inputs", below). m7-segroute35-r1: a possibly related case on street 3, where the presses go down on the same passes on both sides. The PC's buster hits on an 0x03 record land 2 passes before Redux's (first at 6264), and one lands that Redux never gets ("Street 3: the armour is the game's, and what opens it", below). m7-segroute37-r1: the street-3 route file splits at pass 6432 (yaw, after two `R1,4` turn presses); Redux then dies ("Street 3 cleared by inputs", below). |
+| P-S4.3 — the Main Gate's front half and its key doors are not routed | Part of A7's key task (M) | The segment starts in area 2 from a forged card. The real way there passes the doors with flags 0x8001..0x8003 (area 0 to 5, area 3 to 1, area 1 to 2; lock slots 1-3, set up from the chapter and story flags at entry), which the three sub-gates' keys open; key acquisition is unproved (A7). Next: after the keys, a route from area 0 (the entry from Kattelox, st09) through those doors to area 2. m7-segroute9-r1: an area-0 survey card (chapter 10, no keys) walks from st09's door to a shut object at z 4303 in the south passage (not a door-list entry; CIRCLE shows a message); flags 0x7E1..0x7E3 are clear and st1a writes none ("On to the ending, and the front half begun", below). m7-segroute12-r1: the shut object is a shutter (st1a kind 0x36, sub 4; spawn entry +0x3C of area 0) that opens when scene flag 0x56 is set or when area 0's kind-0x19 sequence (`func_8012B97C`, started by a type-0x53 map trigger) ends; that sequence needs flag 0x56 after message 1, which no code sets with a constant; that message 1's text sets it is a hypothesis, the writer and its condition are open. 0x7E1..0x7E3 play no part. Next: the 0x53 trigger's tile, then a live walk ("P-S12 low-RAM class sweep, and the front half's shutter", below). m7-segroute14-r1: the 0x53 trigger is a terminal at the far south of area 0, behind the shutter; message 1 is its menu, and its 2nd choice plus the question's 1st choice run a text command that sets flag 0x56 (a live run does it, then walks through the open shutter). The south half is reached first from st12's door 1 (area 9, then 8, 7, 6, 5 and area 5's door 0, 0x8001), which the lock flags (clear) let through: `config/pc_play_seg_maingate_front.press`. From st09's door with 0x56 the route reaches area 3 (`..._front2.press`); area 3 to area 2 is not walked (the player dies in area 3). ("Main Gate, the front half by inputs", below.) m7-segroute15-r1: area 3 to the arena join walked by inputs from a card forged with full life and the three key flags 0x537..0x539 (`..._front3.press`, Redux checked): area 3's two kind-0x43 turrets were the death (beam bursts kill them), area 1's key shutters open with the keys' text questions (flags 0x5A..0x5C), then its scene, guard and door 0x8002, area 2's doors and flyers, the intro to area 15. Still open: how the keys are won (A7; st1d's `func_80112D3C` counts them and raises the pending chapter to 10), and one route with no forged step. ("Main Gate, area 3 to the arena join", below.) m7-segroute18-r1: the keys are won by inputs, one chest in each of st1d's key rooms 3..5 (flags 0x537..0x539), on a chain of live states from `_front2`'s end, and the third raises the pending chapter 9 to 10 live; the streets before the key rooms, the city walks and the return to the Main Gate are still forged positions ("Main Gate underground, the three keys and chapter 10 live", below). m7-segroute20-r1: chapter 8's start to the terminal by inputs in one file (`config/pc_play_seg_ch8_terminal.press`): the city to st04, st05, st19, st12 and area 9, then segroute14's route, 0x56 live, pending chapter 9; one forged card at chapter 8's start point (with the maingate loadout, which the Main Gate part needs as walked). The streets: what opens them is stated (both pools empty), not walked ("Chapter 8, the city to the Main Gate terminal by inputs", below). m7-segroute22-r1: sub-city 1's street: its four 0x57 records killed by inputs with the special weapon (`config/pc_play_seg_subcity_street1.press`, aimed TRIANGLE held); its three roof records 0x0E (and their 0x02 parts) are not hit from the ground, so its pool never empties and the key-room door stays shut; streets 1 and 2 not tried. The special weapon is the deciding item there; what earns it in the real game is not traced ("Sub-city 1's street", below). m7-segroute25-r1: the roof records take damage from any attack word with bit 0x08000000 (the buster's and the beam's both carry it), so reaching them is geometry: a hit sphere 69 above the roof, and the aim pitch of the R2 aim state (manual by the d-pad, or pulled to a lock target); one roof record (A, (2560, 2560)) leaves the pool under a held R2+TRIANGLE from (-275, 2550), the other two were not hit; no street cleared, no route file ("Sub-city 1's roof records", below). m7-segroute28-r1: sub-city 1's street cleared by inputs: all three roofs and their parts down, the key-room door open (0x66) and area 3 reached (`config/pc_play_seg_subcity_roofs1.press`); streets 2 and 3 not tried ("Sub-city 1's roofs cleared", below). m7-segroute32-r1: street 2 cleared by inputs, area 4 (key room 2) reached (`config/pc_play_seg_subcity_street2.press`); chained cards for streets 2 and 3 in the release check; street 3 open: its train and cars take no damage from what was tried ("Sub-city 1's street 2, and street 3 tried", below). m7-segroute35-r1: street 3's armour is the game's (Redux has the same armour bytes and no damage from the same card and presses). The rear car opens when the train stops, and the train stops only while fewer than 7 records of kinds 0x37 and 0x03 are alive. The buster damages the open rear car from about 730 behind it. Street 3 is not cleared ("Street 3: the armour is the game's, and what opens it", below). m7-segroute37-r1: street 3 cleared by inputs (`config/pc_play_seg_subcity_street3.press`, release entry `seg_street3`): the rear car, the front car and the train killed with the buster in their open windows, then the last small records, so both pools empty and flags 0x68/0x618 set at pass 10830; the east door and key room 3 are not walked ("Street 3 cleared by inputs", below). m7-segroute38-r1: the east door (opened by the empty pools, CIRCLE at its inner pair), key room 3, and the three keys in one chain (key rooms 1 and 2's chests before the street cards' saves): 0x2B and the pending chapter 9 -> 10 live, then out by street 3's north door to stage 8 area 0 (release entries `seg_key3room`, `seg_street3_out`; "Key room 3, the three keys live, and out to stage 8", below). m7-segroute41-r1: chapter 10's 10 -> 11 needs the Main Gate win (st1a `func_80105598`; the table in "Chapter 10 -> 11", below); from stage 8 by inputs through Downtown into the ruins (st09 areas 2, 0 and 1, `config/pc_play_seg_stage8_ruins.press`); st09 area 1's door 5 to the Main Gate is not reached. m7-segroute43-r1: door 5 is the Main Gate's way out (a corridor reached only from stage 26); stage 8 by inputs into the Main Gate by st12's door 1, areas 9 to 3 (area 3's turrets by the beam, no life lost), area 1's key shutters, to area 2 (`config/pc_play_seg_stage8_maingate.press`, release entry `seg_stage8_maingate`). The arena is not reached: the chain has 17 life at area 2, and the known win spends 88 in phase 1 ("Into the Main Gate by inputs", below). m7-segroute45: with two Life Gauges (max 128) and the Energy Canteen from st04's Junk Shop the chain reaches the arena and wins its first phase live, back to area 15 at HP 0 (`config/pc_play_seg_stage8_arena.press`, release entry `seg_stage8_arena`); the second phase's first hit then kills, so it still needs life left after phase 1 ("Life before the arena", below). m7-segroute47: area 2 by `_front3`'s presses (6 passes later) brings 56 to the arena, the canteen makes 96, both phases won live, chapter 11 (stage 27), Roll, the ending and the title by inputs in one file (`config/pc_play_seg_stage8_ending.press`, release entry `seg_stage8_ending`); the forged `_to_ending` and `_ending` entries are retired ("The arena's two phases won live", below). m7-segroute49-r1: from the terminal by inputs through the Main Gate's door 2, st09 area 3 (chapter 9 current) and st19's door 3 to area 1, whose chapter-9 handler sets 0x34 (scene 0x41), back to area 0 (`config/pc_play_seg_ch9_uptown.press`, release entry `seg_ch9_uptown`); sub-city 1's gate (in front of st19 door 6) opens with flag 0x52, which area 0's fight sets (a record of life 8128), and the chain arrives with 27 life and dies there ("Chapter 9 from the terminal", below). m7-segroute50-r1: the fight won by inputs with no life lost (the beam pitched up), 0x52 live, scene 0x42 skipped by START to st19 area 3 (`config/pc_play_seg_ch9_uptown_win.press`, release entry `seg_ch9_uptown_win`); then by inputs through st12, the Main Gate (its wall turrets' lines dodged), its door 2, st09 area 3 and st19's door 6 to sub-city 1's street at HP 7 (`config/pc_play_seg_ch9_subcity1.press`, release entry `seg_ch9_subcity1`); no card there yet, so `seg_street1_card` stays forged ("St19's fight won by inputs", below). |
+| P-S4.4 — `config/pc_play_seg_maingate_front3.press` splits from Redux at pass 21441 | Open (m7-segroute15-r1; re-checked m7-segroute18-r1: still DIFFERENT, now first at 21444) | The same card and presses are the same on both sides to pass 21440; at 21441 the PC's game holds press 2227's LEFT (held 0x0090) and Redux's does not yet (0x0010), although both deliver the press at the top of 21440 (`since=755`); `rand_calls` stays equal. The press lands a pass early on the PC, most likely the pass-phase class of m7-inphase5/6, whose fix (`5785c71dd`) this tree does not have. Redux then ends in area 2, not at the join. Next: the re-record on the frozen tree and the same-card check again ("Main Gate, area 3 to the arena join", below). m7-segroute20-r1: the same class in `_ch8_terminal.press`, with `5785c71dd` on the tree: a press after a 6-pass gap moves the PC's player at pass 7987, Redux's at 7988 (first difference 8010); the cpu model is frozen, so it stays open ("Chapter 8, the city to the Main Gate terminal by inputs", below). m7-segroute35-r1: a possibly related case on street 3, where the presses go down on the same passes on both sides. The PC's buster hits on an 0x03 record land 2 passes before Redux's (first at 6264), and one lands that Redux never gets ("Street 3: the armour is the game's, and what opens it", below). m7-segroute37-r1: the street-3 route file splits at pass 6432 (yaw 1176 vs 1208, after two `R1,4` turn presses at 6420 and 6426); Redux then dies ("Street 3 cleared by inputs", below; dumps `build/pc/segroute37/rx2/` Redux, `pc2/` PC). m7-segroute38-r1: the same splits from the new street cards (6-pass samples from 4900): roofs1 at 5620, street 2 at 5434, street 3 at 6424 (yaw 1136 vs 1128), each before the new key-room legs (dumps `build/pc/segroute38/rx1..3/`, `pk1..3/`; "Key room 3, the three keys live", below). |
 
 Regenerate the inputs locally (each `--save-card` name must be unused). Both backends play the **same** card; no card or RAM
 data is tracked. The recipes were repeated under second names with the same SHA-256: Main Gate
@@ -2546,8 +2546,8 @@ The chain goes on from street 1's end. Each street's start card is the previous 
 
 | Card | Release entry | Recipe | SHA-256 |
 |---|---|---|---|
-| street 2 (st1d entry 1) | `seg_street2_card` | `seg_street1_card`'s card as card 2, `config/release_inputs/continue_card2.press` then `config/pc_play_seg_subcity_roofs1.press` without its first 6 presses (its own Continue from card 1), saved at pass 12240 in area 3, entry 1, pos 512,-1,8960,0 | `32e3006beefb2fd9a99c17ea8677e550956bcf481457095a86fcba3a02f7da1b` |
-| street 3 (st1d entry 2) | `seg_street3_card` | `seg_street2_card`'s card as card 2, the Continue file, then `config/pc_play_seg_subcity_street2.press` without its first 6 presses, saved at pass 7700 in area 4, entry 2, pos 512,-1,5376,0 | `8e25908a80c6a3819bec26a983a3b9e4fc93dc5918ab57d5c55169d4b8f0fb51` |
+| street 2 (st1d entry 1) | `seg_street2_card` | `seg_street1_card`'s card as card 2, `config/release_inputs/continue_card2.press` then `config/pc_play_seg_subcity_roofs1.press` without its first 6 presses (its own Continue from card 1), then `config/pc_play_seg_subcity_key1room.press` (m7-segroute38-r1: key 1), saved at pass 12240 in area 3, entry 1, pos 512,-1,8960,0 | `f2a8a311cf47fc695effad8e6e84be68c17b2df504f614df0db275f181dc1467` (segroute32's recipe without key 1: `32e3006b...`) |
+| street 3 (st1d entry 2) | `seg_street3_card` | `seg_street2_card`'s card as card 2, the Continue file, then `config/pc_play_seg_subcity_street2.press` without its first 6 presses, then `config/pc_play_seg_subcity_key2room.press` (m7-segroute38-r1: key 2), saved at pass 8000 (was 7700) in area 4, entry 2, pos 512,-1,5376,0 | `d1a32525e71c1998e0aad70d07a3cb4bbe4cb68d468ec606ccd9682cb6d5a698` (segroute32's recipe: `8e25908a...`) |
 
 `pc_game --save-card` refuses card 1, so a chained generator loads its source as card 2. The Continue file chooses card 2 in the
 card chooser (`DOWN`). The release check's `{file, skip}` drops the route file's own Continue presses. Hand-made cards from the
@@ -2679,6 +2679,463 @@ leaves the route (HP 46 at 7500 against the north wall) and reaches game over (g
 press acting one pass apart) and was not investigated. Dumps: `build/pc/segroute37/rx2/` (Redux) and `pc2/` (PC).
 
 **PC fixes.** None: no PC stop or wrong behaviour was seen.
+
+#### Key room 3, the three keys live, and out to stage 8 (m7-segroute38-r1)
+
+**The east door (the brief's item 1).** A local probe (`jev_link.c` state line, reverted) listed the pool `D_800BF118`'s door
+objects in street 3: an outer pair (f03 0) at (5120, -640) and (5120, -384) and an inner pair (f03 2) at (5390, -640) and
+(5390, -384). Their table is st1d `D_80115000`:
+- **Lock.** An outer object starts in state 1 (`func_801118E0`) with f0E 0xA when flag 0x68 is clear. It counts f0E down to 0, then
+  waits until both enemy pools are empty (`D_800987E8`, `D_80098B20`). No key, switch or timer is involved.
+- **Unlock.** Then the outer object goes to state 3 (effect 0x105, flag 0x68; `Stg_tile_restore_tick` puts the door tile back),
+  then state 4, which waits on flag 0x5F. In segroute37's end state (pass 10900) both outer objects were already in state 4.
+- **The transfer.** CIRCLE at an inner object binds the player to it (PL_WORK f184). The inner object's `func_801118E0` branch
+  then sets flag 0x5F and state 6, and `func_80111C1C` moves the player to the entry's key room.
+- **The stand point.** Going east at z -350..-540 passes x 4819. At (5343, -536), facing yaw 3012, CIRCLE gives area 5 at
+  (-819, -1, 0). Segroute37's stop at x 4819 (z -492) did not happen here. Going west, the door's sill stops the player at x 5169,
+  and a jump clears it.
+
+**Key room 3.** Up the steps to (127, -97, 0), facing yaw 3072, CIRCLE at the chest (256, -97, 0): flag 0x539. The room's own door
+is the same kind of inner pair at x -864. CIRCLE there, from (-819, 35) facing yaw 1048, returns to street 3 at (5343, -512).
+
+**The three keys in one chain.** Segroute32's street cards had been saved in key rooms 1 and 2 without opening their chests. Two
+short files now open them before the saves:
+- `config/pc_play_seg_subcity_key1room.press`, after roofs1: CIRCLE from (0, -97, 141) facing yaw 2048, flag 0x537 by pass 12042.
+  The save stays at pass 12240; the key-count message closes at 12210.
+- `config/pc_play_seg_subcity_key2room.press`, after street 2: CIRCLE from (0, -97, -157) facing yaw 0, flag 0x538 by 7734. The save
+  moves from 7700 to 8000; the message closes at 7902.
+
+Street 2 and street 3 replay unchanged from the new cards (all their release checks pass). So the third chest is now the third key.
+st1d `func_80112D3C` sets 0x2B and raises the pending chapter 9 -> 10 at pass 11375 (probe: Game_work +0x53 9 -> 10, and +0x52 is 10
+once the player leaves the room). The extra CD reads after the raise move the later `cd:` moments, so the walk out was re-recorded
+on the new card.
+
+| File | Leg | End |
+|---|---|---|
+| `config/pc_play_seg_subcity_key3room.press` (112 presses) | street 3's east door, area 5 (11224), the chest (0x539 at 11350, 0x2B at 11375), back to the street (11722) | pass 11730, (5343, -1, -512), HP 31, chapter 10 |
+| `config/pc_play_seg_subcity_street3_out.press` (66 presses) | west at z ~-390 (a wall shuts z -512 at x ~3550), north along x ~600, CIRCLE at street 3's north door from (498, 5567) facing yaw 2068 | stage 8 area 0 at (6784, -1, 768) at 12130; pass 12300, HP 31 |
+
+Street 3's door list (scratchpad 0x50 at run time) has one entry: (512, 0, 5648), angle 2048, flags 3, destination (6784, 768,
+angle 3072). That is the stage-8 door the sub-city was entered by. Stage 8 area 0 holds 11 pool-1 records at the arrival.
+
+**Release check.** New entries `seg_key3room` and `seg_street3_out`. The `seg_street2_card` and `seg_street3_card` recipes take the
+key-room files (cards `f2a8a311...` and `d1a32525...`; table above). All entries PASS 170/170 on 39a4906f8 (`build/pc/release-check/run-dyac0zgn/`), the cards with the SHA-256 above.
+
+**Redux, same cards and presses** (each card as card 1, the route files with their own Continue, 6-pass samples from 4900):
+| Card | Files | First difference | Dumps |
+|---|---|---|---|
+| `seg_street1_card` | roofs1 + key1room | 5620 (same to 5614): x PC 606 vs Redux 598, z 8934 vs 8933; 1105 of 1224 lines differ | `build/pc/segroute38/rx1/`, `pk1/` |
+| new `seg_street2_card` | street 2 + key2room | 5434 (same to 5428): x PC 592 vs Redux 572; 426 of 517 differ | `rx2/`, `pk2/` |
+| new `seg_street3_card` | street 3 + key3room + street3_out | 6424 (same to 6418): yaw PC 1136 vs Redux 1128; 981 of 1234 differ | `rx3/`, `pk3/` |
+
+Each split lies inside the earlier street file, at the same place as before (street 1's 5622, street 2's 5436, street 3's 6432 at
+the older sampling), so Redux never reaches the new legs. These are the P-S4.4 class (see its row); not investigated.
+
+**Forged steps left (8 -> 11).** The chain's start (`seg_street1_card`: chapter 9, the maingate loadout, flags 0x2A, 0x55, 0x2EB,
+0x56), the positions between the streets (each card forges the next street's arrival), and the way from stage 8 back to the Main Gate.
+segroute18's `seg18-lv-mg2` route still plays the 10 -> 11 win from its own forged card.
+
+**PC fixes.** None: no PC stop or wrong behaviour was seen.
+
+#### Chapter 10 -> 11: what it asks, and stage 8 toward the Main Gate (m7-segroute41-r1)
+
+**What chapter 10 asks (from the code).** Chapter 10 is current once segroute38's chain has raised the pending chapter (st1d
+`func_80112D3C`, 0x2B). st1a picks its per-area handlers by chapter (`func_8010098C`: `D_8012E8DC[chapter][area]`); chapters 8, 9
+and 10 share the row `D_8012E854`, so the Main Gate behaves in chapter 10 as in 8 and 9, except that area 0's `func_801009E0` acts only
+in chapter 8. The one 10 -> 11 writer is the arena win:
+
+| Step | Stage / area | Record / writer | Condition |
+| --- | --- | --- | --- |
+| Way in | st09 area 1 door 5 (lock 0x0D) -> stage 26 area 0 at (-5120, -1, 2304), north of the shutter | door list `D_8011DAAC[1]` | the shutter opens on flag 0x56 (segroute12/14); 0x56 is on the chain's forged start card |
+| Front half | stage 26 areas 0 -> 5 -> 4 -> 3 -> 1 -> 2 | doors 0x8001 / 0x8003 / 0x8002; area 1's key shutters | the keys 0x537..0x539 (flags 0x5A..0x5C at the shutters, segroute15) |
+| Intro | area 2's wall object at (479, -817) -> areas 14, 10, 13, 15 | `func_80127AE4` | flag 0x57, scene 0x44 |
+| Phase 1 | area 15, the boss | the boss's death sets 0x58 (`text_80117BCC.c`, actor f04 0x3F); area 15's `func_80100CD4` case 1 | 0x58 set: `func_8001DA8C(0x58)` sets it again (it stays set), scene 0x45 |
+| Phase 2 | area 15 again (boss life 16384) | `func_80100CD4` case 2 | 0x6C set: `func_8001DA8C(0x6C)` sets it again (it stays set), `func_8001D854(0x10)`, scene 0x46 |
+| 10 -> 11 | area 15 | `func_80105598` (`D_80130514[2]`) | waits for `D_80098A72 == 0`, then `func_8001D974`: pending 11; transfer to stage 27 / area 1 |
+
+`func_8001DA8C` sets a flag (`Sce_flag[n >> 3] |= 0x80 >> (n & 7)`; `src/main/game_80017618.c`); neither case clears one. The phase is chosen by `func_80100CD4` case 0 on each entry to area 15: 0x58 clear -> case 1 (phase 1); 0x58 set and 0x6C clear -> case 2 (phase 2); both set -> nothing (0xFF). So 0x58, set by the boss's first death and kept set, is what sends the next entry to phase 2. (segroute41 review fix: an earlier version said these cases clear the flags.)
+
+segroute18's gdb trace on `_to_ending` saw `FLAGSET 0x6c chapter=10 pending=10`, then the raise to 11.
+
+**Stage 8 toward the Main Gate.** Stage 8 area 0's door list (`D_801127DC[0]`) has door 0 to Downtown. Downtown's door 8 leads to the
+underground ruins (st09 area 2). From there st09 area 2's door 1, area 0's door 1 (0x8003) and area 1's door 5 lead to stage 26 at the
+arrival above. Every door was taken by inputs except area 1's door 5.
+
+| File | Card | End (PC replay) | Redux, same card |
+| --- | --- | --- | --- |
+| `config/pc_play_seg_stage8_ruins.press` (764 presses, `cd:N+K`) | `seg_stage8_card` (below) | pass 10088, st09 area 1, (-4552, -1153, 6422), HP 76 | DIFFERENT, first at pass 5106 (same to 5100) |
+
+The walk (doorroute legs; arrivals):
+- stage 5 at (-6144, 3584), pass 5330
+- st09 area 2 at (6016, 5888), pass 7796
+- area 0 at (18048, 6400), pass 8156; the robots there take 18
+- area 1 at (-768, 7040), pass 9242
+- the west room, pass 9986: CIRCLE at area 1's west local doors 6 and 7, from (-2720, 6400) and (-3744, 6400) facing yaw 1024. The
+  room spans x -5600..-4130, z 4640..7650.
+
+Area 1's arrival room is shut at x ~430 and z ~5665. A random explore of the west room (two seeds, 1,800 steps each) found no way on.
+It did not reach the lower local doors 8 / 9 (y -1536) or the east doors 10 / 11, so door 5 (9984, 0, 6400) is still open. Next: the
+west room's floor (the y -1234 / -1260 dips at its south and east edges look like a stair down), or `stage_collision.py` on a private
+snapshot of area 1.
+
+**The card.** `seg_stage8_card` runs `seg_street3_out`'s chain from card 2. It saves at pass 12296 at the chain's real arrival:
+stage 8, area 0 (`--save-entry` is the area byte), (6784, -1, 768), yaw 3072. SHA-256
+`52a336296adc8ff17bdb7507f3f4575f61e771053fc2b91ab1394351c133b4d2`. It is a tool save, not a save point the game offers there. Its
+Continue refills life from 31 to 96, since a load sets life from `life_max`. That refill is a survey prerequisite, like the chain's
+forged start.
+
+**Redux.** At pass 5100 the PC has finished CD read 12 (cd=12) and Redux has not (cd=11). The player takes control a pass earlier on
+the PC, and its first walking steps differ from 5106 on (x PC 6912 vs Redux 6880). 793 of 1,681 lines differ, and Redux ends in
+Downtown. This is a load-phase split of the P-S4.4 kind (a pass early on the PC). It was not investigated.
+
+**Forged steps left (8 -> 11).** Those of segroute38 (the chain's start card and the street arrivals), plus the stage-8 card's life
+refill. Not walked yet: st09 area 1 to door 5, and stage 26 from the st09 arrival to the win. `_front2`, `_front3` and `_to_ending`
+play those parts from their own forged cards.
+
+**PC fixes.** None: no PC stop or wrong behaviour was seen.
+
+### Into the Main Gate by inputs, and the arena's life gap (m7-segroute43-r1)
+
+| Segment | Start | Verified end |
+| --- | --- | --- |
+| `config/pc_play_seg_stage8_maingate.press` (4,348 presses, all `cd:N+K`; release entry `seg_stage8_maingate`) | `seg_stage8_card` | Pass 35342, stage 26 / area 2 at (5888, -4480), HP 17 |
+
+**Door 5 is the Main Gate's way out, not the way in.** St09 area 1's door 5 (9984, 0, 6400) sits at the bottom of a ramp corridor
+(z 6144..6400). The corridor runs east from x ~512..2048 at y -1153 down to y ~0 at x 6656 and above, and its west end is a solid wall
+(x ~430..561) beside the arrival room. Walking east into door 5 from inside the corridor moves the player to stage 26 at (-5120, -1,
+2304) with no CIRCLE, and lock 13 does not stop it. These places do not reach the corridor:
+- the west room
+- the upper level (y -1536)
+- the ring room and door 11 from the forest
+- the corridors past door 10 (they loop over x -2560..2047, z -5632..5119, door 2 to area 4)
+
+Forty buster shots at the west wall do nothing, and its alcove (x 512..1280, z 5632) is a dead end: CIRCLE there does nothing in all
+four facings. So the route goes in the way segroute14 and segroute20 found: st12's door 1 to area 9.
+
+**The route.**
+- From stage 8 the route repeats seg_stage8_ruins' legs to st09 area 0. Area 0's door 0 (lock 0x7E1 clear; CIRCLE facing yaw 2048
+  from (17152, 5088)) leads to the forest. That forest is stage 0x1B, built from the st03 overlay: `D_8011D542` is 0x1B from
+  chapter 7 on.
+- Next comes segroute20's chapter-8 path: the forest's door 1, st04, st05 and st19. A breadcrumb route was cut from its trace, and
+  each door CIRCLE was snapped to the decoded door list.
+- St19's door 2 needs UP+LEFT, then CIRCLE (segroute20 waited about 1,000 passes there). St12's door 1 leads to area 9.
+- Areas 9, 8, 7, 6 and 5 are crossed by walk-in doors. Area 5's door 1 leads east to area 4, and area 4 leads to area 3.
+- Area 3: a KITE leg under `walk --foe-sel 0x43` (TRIANGLE held, aimed to within 22) kills both turrets (life 640 each) from
+  (-2203, -22257) with no life lost. Firing from (-1400, -22272), segroute15's spot, cost 20.
+- Door 0 (0x8003) needs CIRCLE facing yaw 1024 at (374, -19135). A CIRCLE at yaw 1892 does nothing.
+- Area 1 replays `_front3`'s area-1 presses (from `cd:13+88`) with each CD read index raised by 26. This chain's reads 39 onward are
+  that file's 13 onward, and within-stage area changes read nothing. The three key shutters open with CIRCLE + Yes; the keys
+  0x537..0x539 were won live on this chain (segroute38). Then come the box's scene, the guard and door 0x8002.
+
+**The life gap.**
+- The card's Continue gives 96.
+- The chain arrives with 82 at the forest, 79 at area 9, 53 at area 5, 29 at area 3 and 17 at area 2.
+- Area 7's and area 5's hits (18 and 24) come while walking. Three other area-5 paths were tried: two died, and one kept 33 but
+  did not reach area 4.
+- `_front3`'s area-2 presses on this chain match its path for about 1,200 passes. Then one 15-point flyer hit (pass 37010, at
+  (-1841, -2827)) and the next one kill the player. Shifting area 2's presses by 2, 6 or 12 passes does not help.
+- The arena's known win does not fit the chain's life. On its forged card (96), `config/pc_play_seg_maingate_win.press` drops to 8
+  in phase 1 (12 or 16 a hit, passes 9564..10272), and `_phase2_win` ends at 0 (the retained probe: HP 96 at pass 9000, 8 at 10272,
+  0 at 12768; HP 0 there is not a death). So the known method's observed full-arena budget is 96: phase 1 costs 88 and phase 2 the
+  other 8. About 89 is a phase-1 estimate only; the least life that wins both phases was not measured (no lower-budget replay). The
+  chain has 17 before area 2.
+- So 10 -> 11 does not land live. Ways forward: arrive with life near the observed 96 (a refill on the way, not traced), or a
+  method that takes less damage in the arena; no pre-arena loss figure is established as affordable.
+
+**Ending legs.**
+- `_front2`: not used. The chain comes in from area 9 and joins its path at area 5's east door (areas 4 and 3).
+- `_front3`: area 3 replaced (turrets by the walker), area 1 replayed exactly, area 2 first differs between 1,200 and 1,668 passes after
+  the arrival (passes 36542..37010): the player is drawn off its line before the hit.
+- `_to_ending`: not reached.
+- No forged card is retired.
+
+**Redux.** Same card, same presses: DIFFERENT, first at pass 5102 (the same to 5096). The first difference is `rand_calls` alone (PC 4, Redux
+0). The first difference outside it is at 5108 (x PC 6976 vs Redux 6944, z 648 vs 668). 5,017 of 5,071 state lines differ, and
+Redux ends in Downtown (stage 5). This is seg_stage8_ruins' load-phase split (P-S4.4 kind), on the same card. It was not
+investigated. Logs: `build/pc/segroute43/pk/` (PC), `rx/` (Redux).
+
+**PC fixes.** None: no PC stop or wrong behaviour was seen.
+
+### Life before the arena, and the arena's first phase won live (m7-segroute45-r1)
+
+| Segment | Start | Verified end |
+| --- | --- | --- |
+| `config/pc_play_seg_stage8_arena.press` (5,193 presses, all `cd:N+K`; release entry `seg_stage8_arena`) | `seg_stage8_card` | Pass 48930, stage 26 / area 15 (the arena), HP 0, the boss's second phase (life 16384) |
+
+**Life sources at chapter 10** (the chain's card, read with `story_card.py`'s helpers; prices from the user's `ROCK_NEO.EXE`).
+- Max life 96 (the life item 0x523 owned), damage cut 3 owned (0x53A..0x53C). The Energy Canteen (0x524) is not owned
+  (Game_work +0x7C/+0x7D = 0/0).
+- The support car (Data's Energy Charge, the save point) is not parked anywhere: Game_work +0x78..+0x7A = 0, 255, 255.
+- The Junk Shop (st04 area 1, behind area 0's door 2) sits beside the chain's st04 walk. At chapter 10 its Item list is Life
+  Gauge, Energy Canteen, Shield Repair and Defense Shield. The gauge's price comes from the maximum (`D_8008FD3C[0x85 - (0xA0 - max) / 16]`):
+  1000 zenny at 96 and 3000 at 112 on the shop's screen, then 5000. Each buy adds 16 to the maximum and refills life to it. The canteen costs 650
+  and comes full (3/3; "Refill canteen" answers "It's already full!").
+- The chain arrives with 4,900 zenny: two gauges (96 -> 112 -> 128) and the canteen fit, with 250 left.
+- On the way: one pickup in area 1 (+8). Roll and the Flutter are not on this route.
+- So the most life this chain can bring is 128 plus the canteen's charge (19 -> 64 in the arena, so 45 here).
+
+**The route.**
+- Presses 1-996 are seg_stage8_maingate's. The detour into the shop, the purchases and the way out by area 1's door 0 are by hand.
+  The talk needs CIRCLE facing yaw 0 at (-32, 304). The menus need CROSS once to finish each line before the choice.
+- The shop changes the CD read count (its doors read), the timing and `rand`, so segroute43's open-loop presses drift in st19. From
+  st05 the route is walked live again:
+  - segroute43's breadcrumbs to area 5, with `--no-fight`. With the hit burst on, the player stops to shoot in area 8 and loses 76.
+  - Area 5: south, east along z ~-11000 and north on x ~545 to walk-in door 1 (768, -8960).
+  - Area 3: segroute43's turret leg.
+  - Area 1: front3's area-1 presses (CD read index +30). They match segroute43's chain until a 0x3D foe beside door 0x8002 pushes the
+    player off them. A KITE leg with the beam follows (the foe lives), then the door by hand.
+  - Area 2: crumbs from front3's own replay (`build/pc/segroute15/rp3-final`).
+- `doorroute`'s CIRCLE leg turns at most 30 presses (about 1,200 yaw units), so a door that needs more turning gets a hand-made
+  L1/R1 hold first (L1 held turns about 72 a pass after a short ramp).
+- Life on the way:
+
+| Place | HP |
+| --- | --- |
+| st04 arrival | 82 |
+| leaving the shop | 128 |
+| Main Gate area 9 | 123 |
+| area 5 | 113 |
+| area 3 | 77 |
+| area 1 | 67 |
+| area 2 | 55 |
+| the arena | 19 |
+
+  segroute43 had 17 at area 2.
+
+**The arena.**
+- START / Special Items / Energy Canteen / Yes takes life from 19 to 64.
+- Then L1+R2+TRIANGLE held every 6 passes, as in `_win`: the beam sweeps round with the turn.
+- The boss's life goes 10240 -> 0 at pass 46746. The player goes 64 -> 0 (hits of 12 or 16 at 46164, 46248, 46356, 46566, 46668).
+- The scene follows (areas 2, 11, 2, 11), and the player is back in area 15 at 48900 for the second phase (boss life 16384).
+
+**The gap (second phase).**
+- At HP 0 the second phase's first hit kills: HP -72 at 48984, then GAME OVER. A KITE leg (`near` 1200, `turn` 700, TRIANGLE held)
+  starting at 48912 does not avoid it.
+- `_phase2_win` won from HP 8: its first hit takes the player to exactly 0, and the KITE leg wins at 0.
+- So the chain needs life left after the first phase.
+- Twenty runs were tried: the sweep's start delayed 0..8 steps, the turn to the other side, or another sweep from pass 46350
+  (no turn, R1, or the d-pad added). All kill the boss at 46740..46800 with HP 0 or die. The hits at 46566 and 46668 always land.
+- Arrival HP is not post-canteen HP (segroute45 review fix). The canteen counts in 16s (`func_8005F3D0`): a charge too small for the
+  shortfall sets life to `(life & 0xF0) + count * 16` and empties it. So with count 3 any arrival HP from 16 to 31 becomes 64; arriving
+  with one more HP, or without one 12-point hit, adds no fighting life under this schedule (canteen first, then the same hits).
+- Holding that schedule and the five phase-1 hits (64 in all) fixed, arrival must reach at least 32 (13 more than 19): 32 -> 80 after
+  the canteen, 16 after the hits. That threshold is derived from the code, conditional on the hits staying the same; a changed route
+  and the second-phase win are not verified. The requirement that stands: positive life entering the second phase.
+- The big losses on the way are area 5 (36), area 2's flyers (36), area 1 (12) and area 3 (10). Changing any of them changes the arena's
+  `rand`, so the first phase must then be checked again.
+
+**Ending legs.** Not joined: the second phase is not won. `_to_ending` still plays from its own forged card. No forged card is retired.
+
+**Redux.** Same card, same presses, to pass 48930: DIFFERENT, first at pass 5106 (the same to 5100): x PC 6912 vs Redux 6880,
+z 688 vs 708. 7,267 of 8,155 compared state lines differ, and Redux ends in Downtown (stage 5, HP 90). This is the same
+stage 8 load-phase split as segroute43 (P-S4.4 kind), in the presses this file shares with it. It was not investigated.
+Logs: `build/pc/segroute45/fc/` (PC), `rx/` (Redux).
+
+**PC fixes.** None: no PC stop or wrong behaviour was seen.
+
+### The arena's two phases won live, chapter 11 and the ending by inputs (m7-segroute47-r1)
+
+| Segment | Start | Verified end |
+| --- | --- | --- |
+| `config/pc_play_seg_stage8_ending.press` (5,629 presses, all `cd:N+K`; release entry `seg_stage8_ending`) | `seg_stage8_card` | Pass 82100, stage 1 (the title), after the arena won (both phases), stage 27, the ending (stage 30) and the epilogue (stage 21) |
+
+**The canteen schedule (from the code).** The canteen (`func_8005F3D0`) can be used from the START menu at any time in the fight
+(the item's flag 0x524 is all it checks). It counts in 16s: a charge smaller than the shortfall sets life to `(life & 0xF0) + count * 16`
+and empties it. A larger one fills life and keeps the rest. Each use wastes `life & 0xF`, so all of its life comes from the units. Life
+lost is not nominal damage: a hit that starts at positive life and would end at or below zero clamps to 0 (`Player_hit_react`,
+`src/main/game_8003BE40.c`, the `life > 0` arm); only a later hit starting at 0 goes below zero. So no budget follows from the
+observed losses alone:
+- canteen first (as chosen): the canteen counts in 16s, so arrival must reach 32 for life after phase 1 with segroute45's phase-1 hits;
+- canteen held: with the same phase-1 hits, `19 -> 7 -> 0` (clamped), canteen `0 -> 48`, then `48 -> 32 -> 20 -> 8` is possible by the
+  code, and `_phase2_win`'s method won from 8. That schedule is untested (no replay of a use at 0 mid-fight, its timing or hit sequence),
+  so it is neither shown nor ruled out.
+Used: the canteen on arrival, as before.
+
+**More life on the way (area 2).** The chain lost 36 in area 2 because its own crumbs waited at doors 1 and 2, where the kind-0x1A
+flyers hit a player who stands still. `_front3`'s own area-2 presses (CD read index +30) cross with 12 lost. Moving every `cd:62` press
+6 passes later crosses with no flyer hit and an energy pickup (55 -> 52 -> 68 -> 56). Later shifts (12..36) stall at door 4, and
+earlier ones (-6, -12) are hit down to 19 or 1. A live walk from pass 40400 then reaches the intro wall (CIRCLE facing 3176), and the
+intro starts at 40736 with 56.
+
+**The arena.**
+- The canteen: 56 -> 96 (as the code says).
+- Phase 1: `rand` differs from segroute45's run, so the same sweep is hit more often. 16 variants were tried (L1 or R1 turn, start
+  delayed 0..7 decisions). Two won: delay 2 (8 left) and delay 5 (32 left: hits 12, 12, 16, 12, 12). The scene follows and the player
+  is back in area 15 at 47790 with 32.
+- Phase 2: 8 KITE variants were tried from 32 (`near` 800..2000, `turn` 400..700, TRIANGLE held). With `near` 1500 and `turn` 700
+  the boss's life reaches 0. The player goes 32 -> 12 -> 0 (HP 0 is not a death, as in `_phase2_win`). The other seven die with the
+  boss at 8448 or more.
+- An earlier try with front3's presses unshifted (arrival 43, 80 after the canteen) won phase 1 with 12. Its phase 2 died in all 17
+  variants (KITE and the sweep; two hits kill, the boss at 4352 at best), which is why the extra life mattered.
+
+**Chapter 11.** Scene 0x46's areas (13, 12, 15, 13, 12, 14, 15, 16, 2, 16, 2), then stage 27 (st1b) area 1 at pass 57514. The only
+transfer there is `func_80105598`, after `func_8001D974` raises the pending chapter 10 -> 11 (table in "Chapter 10 -> 11", above). The
+stage-27 scene and Roll's question then behave as `_to_ending`'s chapter-11 run (below). The chapter byte itself was not read: the
+save generator (`--save-at`) refuses `--card1`, which this chain's Continue needs.
+
+**The ending legs.**
+- `_to_ending`: joined. segroute9's stage-27 legs (CIRCLE facing 2303 at (-3400, 466), Roll, first choice) run live from pass 61820.
+  Then stage 30 (st1e) at 62932, stage 21 (the epilogue) at 76996, the title (stage 1) at 82090. First difference against its own
+  replay (`build/pc/segroute9/final-maingate_to_ending`), aligned on the stage-27 arrival: the same to +4284, different at +4314
+  (x -3528 vs -3508, z 121 vs 185), the walk's first presses (P-S9.1 kind). The end matches its end (stage 30 at +5418 vs +5424, the
+  title at +24576 vs +24594).
+- `_front3`: its area-2 presses are on the chain (6 passes later in area 2's second CD read). First difference against its replay
+  (`build/pc/segroute15/rp3-final`), aligned on the area-2 arrival: the same position to +78, different at +84 (z -4544 vs -4480),
+  the shift. HP differs from the arrival (55 here, 74 on its forged card).
+- `_front2`: not joined. The chain enters area 5 from area 6 (st12's way), and `_front2` comes from st09 through area 0. Its retained
+  replay (`build/pc/segroute9/front2`) covers area 0 only, so no first difference was computed.
+- Retired: `seg_maingate_ch10_card` with `seg_maingate_to_ending`, and `seg_maingate_ending_card` with `seg_maingate_ending` (forged
+  chapter-10 and chapter-11 cards). The chain now plays both of their stretches live from `seg_stage8_card`. Their press files stay as
+  evidence. `_front`, `_front2` and the forged arena cards are kept: the chain does not pass their ways in.
+
+**Redux.** Same card, same presses, to pass 83000: DIFFERENT, first at pass 5104 (the same to 5098): x PC 6848 vs Redux 6816, z 728
+vs 748, `rand_calls` 18 vs 12. 12,945 of 13,017 compared state lines differ, and Redux ends in Downtown (stage 5, HP 90). This is the
+stage 8 load-phase split of segroute43/45 (P-S4.4 kind), in the presses this file shares with them. It was not investigated. Logs:
+`build/pc/segroute47/fc/` (PC), `rx/` and `rx.out` (Redux).
+
+**PC fixes.** None: no PC stop or wrong behaviour was seen.
+
+### Chapter 9 from the terminal: Uptown's story step, and what keeps sub-city 1 shut (m7-segroute49-r1)
+
+From `seg_ch8_terminal`'s end (stage 26 area 0, north of the shutter, HP 27, pending chapter 9) by inputs toward sub-city 1, in one
+file: `config/pc_play_seg_ch9_uptown.press` (1,853 presses, all `cd:N+K`; the terminal file's 1,690 unchanged, then 163; release
+entry `seg_ch9_uptown`, start `seg_ch8_card`).
+
+| Pass | Where | How |
+| --- | --- | --- |
+| 22162 | Main Gate area 0 | R1 held 24 (yaw 1944 -> 3060) before walking: standing still near door 2 draws hits from a source with no HUD bar (two walks lost 16 + 4 and died at HP 27 while turning there) |
+| 22320 | st09 area 3 (-512, -1792) | area 0 door 2 at (-768, 2304), angle 3072. This stage load copies the pending chapter: chapter 9 current (`func_80015734`; a save at 23150 holds 9 / 9) |
+| 22700..22900 | st09 area 3 | its local doors 3 (256, -1280) and 2 (256, -256): CIRCLE facing +z |
+| 23010 | st19 area 3 (-3840, -3200) | st09 area 3 door 0 at (256, 1600) |
+| 23430 | st19 area 1 (-1280, 0) | st19 door 3 at (-3016, -2752), CIRCLE facing yaw 3072 |
+| 23430..27500 | areas 1 and 0 | chapter 9's area-1 handler (st19 `func_80100C6C`) sets flag 0x34 and starts scene 0x41 (no message windows); it ends in area 0 |
+| 27640 | st19 area 0 (-3105, -1, -2560), yaw 3072, HP 27 | the file's end |
+
+**What keeps sub-city 1 shut (the exact condition).** St19's door 6 (-512, -48, -3200), angle 2048, to st1d entry 0 is unlocked
+(lock slot 6: flags 0x7E0..0x7EF all clear in the save at 23150). The player cannot reach its cell: a closed two-leaf gate stands
+across the street at z -3617 (x -2633..-445 walked; frame `build/pc/segroute49/door6-wall.png`), and st1d's street-0 exit puts the
+player at (-512, -2, -3456), between the gate and the door (st1d's door table `0x80114858`, entry 0). St19 picks each area's handler
+by chapter (`D_80116C20[chapter][area]`; chapter 9's row is `0x80116BF0`). Chapter 9's area 3 (`func_80100D34`) spawns the map
+objects 0, 1, 6, 7, 8, 9 when flag 0x52 is set, else 0xA, 0xB, 6 (`func_8001E20C`): the gate is in the second set. Flag 0x52 has one
+writer, st19 `func_8010720C`, a record's end step after its countdown (sound 0xA4). Chapter 9's area-0 handler (`func_80100B2C`) with
+0x34 set calls `func_8001E068` and `func_8001E460(0, 1, 0)`, waits for 0x52, then scene 0xD and scene 0x42. Live: about 400 passes
+after the scene a HUD record of life 8128 (fm 0x102) comes at the player; at HP 27 the player dies by pass 28350 (GAME OVER, the
+title). So the chain is blocked at **flag 0x52: area 0's life-8128 record must be beaten**, with 27 life left from the Main Gate.
+- A tool save just before the fight (pass 27600, area 0, 0x34 set, 0x52 clear) refills life on Continue (96), but the fight does not
+  start again from it (6,700 passes waited): the record comes from the scene's run-time state, which the save does not hold.
+- What would help: more life at the terminal's end (the Main Gate front loses 69 of 96 as walked), the life items before chapter 8
+  (below), or a route that reaches st19 with the scene still ahead and a refill in between (the Flutter, a shop; not traced).
+- Not done, because of this: the card at sub-city 1, the chain from it through the streets to the title, and the retirement of
+  `seg_street1_card` (kept: `seg_street1_big`, `seg_street1_roofs` and `seg_street2_card` start from it).
+
+**The chapter-8 card's forges (for lane6's air battle -> chapter 8).** `seg_ch8_card` = New Game saved at pass 8000, forged to stage
+27 / entry 8 / (112, -1, 216), yaw 3072, then `story_card.py --chapter 8 --equipment maingate --set-flag 0x55 --set-flag 0x2EB
+--set-flag 0x2A`:
+
+| Forge | What | Earnable before chapter 8? (P22, "Item sources before the uptown boss") |
+| --- | --- | --- |
+| chapter 8 (current and pending) | st17's 7 -> 8 step | yes: lane6's air battle is that step |
+| flag 0x2A | st17 `func_8011A574`'s chapter step | yes, by the same step |
+| flags 0x55, 0x2EB | chapter-8 story flags | expected from lane6's route; not traced |
+| parts 0x502, 0x505 (flags + 0x80) | buster parts, two slots | shop (960, 340 zenny) or a chest; no message grant found |
+| part 0x514 and flag 0x526 (third slot) | buster part and the third slot | Roll's development (`SUPPORT.BIN`, message command 0x9A), or 0x514 from a shop (9,840) |
+| flag 0x523 | life gauge item: maximum 80 -> 96 | shop only (item 0x23; 50 zenny at maximum 80) |
+| flags 0x53A, 0x53B, 0x53C (damage cut 3/4) | three armour items | shop only (950, 3,600, 12,000) |
+| special weapon slot 13 (flag 0x4CD, shl_0d's beam) at 3/3/3/0, energy 0x7FFF, armed | the TRIANGLE beam | Roll's development; its parts and cost not traced |
+| zenny | not forged (New Game's) | - |
+
+Which of these the Main Gate route as walked needs is not proved: with the whole maingate preset the route lands (segroute20), and
+with the New Game loadout (the preset removed as a whole) the same inputs die in the Main Gate's area 8. No single item was
+compared on its own, so the minimum sufficient loadout is open. The cheapest shop set, 0x523 + 0x53A + 0x505 + 0x502, is 2,300 zenny (P22); the chests before chapter 8 are not
+decoded.
+
+**Redux.** The same card and file (`--from-pass 5400 --end-pass 27640`, step 30): DIFFERENT, first at pass 8010 (same to 7980), z PC
+6616 vs Redux 6584, 559 of 742 state lines differ; the terminal file's own split (P-S4.4's class, segroute20), so the new part is not
+compared. Redux ends in st04 (-3616, 3071), HP 96 (`build/pc/segroute49/rx/`, PC side `pc-cmp/`).
+
+Regenerate locally (no card is tracked):
+
+```sh
+S=build/pc/segroute49; mkdir -p $S
+# the walker: build/pc/segroute20/live2.py with a local TURN act (L1 / R1 until within 60), the routes route3/route8/route9.json;
+# the preamble: config/pc_play_seg_ch8_terminal.press plus `pass:22162 R1,24`; then each pass moment rewritten as its cd:N+K moment
+# from a replay's pc_game.log (`press N ... down at pass= cd= since=`).
+nice -n 19 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_ch9_uptown.press --backend pc \
+    --card1 build/pc/segroute20/ch8-a8.mcd --cd-timing cpu --end-pass 27640 --from-pass 12000 --step 30 --out $S/rp2
+.venv/bin/python tools/pc/doorroute.py decode --ovl extract/us/ovl/st1d.bin --table 0x80114858 --areas 6 > $S/st1d-doors.json
+```
+
+### St19's fight won by inputs, and on to sub-city 1 (m7-segroute50-r1)
+
+| Segment | Start | Verified end |
+| --- | --- | --- |
+| `config/pc_play_seg_ch9_uptown_win.press` (1,869 presses, all `cd:N+K`; release entry `seg_ch9_uptown_win`) | `seg_ch8_card` (forged, as `seg_ch9_uptown`) | pass 29700, st19 area 3, (0, -1, 0), HP 27, flag 0x52 set |
+| `config/pc_play_seg_ch9_subcity1.press` (3,087 presses, all `cd:N+K`; release entry `seg_ch9_subcity1`) | `seg_ch8_card` | pass 40100, stage 29 / area 0 (sub-city 1's street, st1d entry 0), (512, -1, 8960), HP 7 |
+
+**Life before the fight** (the chain's card and RAM at pass 27000, gdb).
+- Max life 96 (the life item 0x523), damage cut 3: both come from the forged maingate loadout, not from inputs.
+- Energy Canteen not owned (Game_work +0x7C/+0x7D = 0/0). Zenny 0 (0x800C1B2C), so the Junk Shop (st04) can sell nothing.
+- The support car is not parked anywhere. Game_work +0x78..+0x7A = 0, 27, 1. `func_8002EA50` (case 0x60, selector 0x11) spawns the
+  car only when byte +0x78 is nonzero and the halfword at +0x79 equals `Game_stage`. Live check: stage 27 area 1 at (-3281, 1742),
+  facing its spawn point (-3456, -1, 1664) from `stage_spawns.py`'s table: no car.
+- So no refill is reachable between the Main Gate and Uptown for this chain. It arrives with 27, the terminal leg's remainder (the
+  Main Gate front costs 69 of 96 as walked, segroute20). The win below takes no life, so 27 is enough.
+
+**The record.** St19 area 0's chapter-9 record has life 8128 (`foe` on the probe's state line). Its top table is `D_80117B38[f08]`.
+Alive is `func_80105818`; dying is `func_80107090` (its step table `D_80117B70`).
+- `func_80106CF4` subtracts each hit's damage (`f314 & 0xFFFFFF`) from `f6E` and, below 0, sets f08 = 3.
+- The end step `func_8010720C` counts `f35E` down. Then, if the player's life is not negative (`func_80042208`), it sets 0x52
+  (`func_8001DA8C(0x52)`, sound 0xA4); else it waits again.
+- The record's ranged hits do 12 and 15 after cut 3: 27 life survives two and dies on the third.
+
+**The win.** When the record shows (cd 54), press R2 + DOWN twice, 6 passes each (cd:54+5, +11). R2 is the aim state, and DOWN raises
+its pitch (about -40). Then hold R2 + TRIANGLE, the special weapon's beam, 6 passes every 6 (cd:54+17 .. +89).
+- Life 8128 -> 1856 at pass 28104 -> -64 at 28122. No hit taken; HP 27 to the end.
+- At pitch 0 the beam passes under the body, so these all fail: segroute49's KITE, the plain beam, and L1 + R2 + TRIANGLE.
+
+**After the win** (gdb on `st19__func_80100B2C`, area 0's chapter-9 handler). Its step f04 goes 1 -> 2 when 0x52 is set. Step 2
+requests fade 0xD and `func_8001D854(0x10)`. Step 3 waits for the fade and the sound fade, then starts scene 0x42.
+- Unskipped, the scene runs until about pass 32000 (Scene_work +8 steps 1..0x11, then 0xFF) and leaves the player in st19 area 3 at
+  (0, 0).
+- START at cd:56+666 skips it to the same place by pass ~29180.
+
+**Door 6 from there.**
+- Door 6 (-512, -48, -3200) stands in the lot that is area 0's arena: x about -4641..545, z about -4129..-991.
+- From area 3's (0, 0), eleven walker runs (`build/pc/segroute50/rA`..`rK`) touched its fence on all four sides; frames at the north
+  and south fences show a mesh fence with the arena behind.
+- The lot's doors 3, 4 and 5 are inside it, and area 1 (doors 3/4) has no door table of its own. So the only way in from outside is
+  st09 area 3's door 0 (256, 1600), which puts the player inside at (-3840, -3200), as in segroute49.
+- St09 area 3 is reached from stage 26 area 0 (the Main Gate's door 2) or from st09 area 1's door 5 (unrouted, segroute41, P17).
+- The way taken (`config/pc_play_seg_ch9_subcity1.press`, walked live with fighting off, `build/pc/segroute50/rAAL1`):
+
+  | Pass | Place | How | Life |
+  | --- | --- | --- | --- |
+  | 30254..30668 | st12 area 0 (5632, -3584) | st19 area 3's door 2 (segroute20's legs) | 27 |
+  | 34510 | Main Gate area 9 (-768, 20992) | st12's door 1 (0, -320): plain CIRCLE presses facing it do not transfer; UP + CIRCLE held 20 passes does (segroute20's chapter-8 form) | 27 |
+  | 34510..37600 | areas 9, 8, 7, 6, 5 to area 0 | segroute20's legs, moved off the wall turrets' lines: z 15350 in area 9, 12800 in area 8, -2050 in area 6 | 27 |
+  | 37976 | st09 area 3 (-512, -1792) | area 0's door 2 (-768, 2304): stop at (-946, 2339), L1 held 44 passes, CIRCLE | 7 |
+  | 38666 | st19 area 3 (-3840, -3200), inside the lot | st09 area 3's local doors 3 and 2, then door 0 (segroute49's legs) | 7 |
+  | 39896 | stage 29 area 0 (512, 8960) | east to (-512, -3296), CIRCLE facing 2048: door 6 | 7 |
+
+- On segroute20's lines the turrets hit at area 9 (-750, 14921), area 8 (-745, 12637) and area 6 (-1147, -2258), 10, 10 and 7.
+  With 27 life the chain then dies at door 2. Moving each corridor's line by about 250 units avoids all three.
+- At door 2 the walker arrives facing 1024 (Player_work +0x56, gdb). Segroute49 transferred from (-946, 2339) facing 3060. The
+  walker's CIRCLE leg turns by R1/L1 in small steps and draws hits while standing; one L1 hold of 44 passes turns far enough.
+  The 20 life lost there is the leg's only damage.
+- The other way out of area 3 was walked by inputs too: door 0 to st05, st05 -> st04 -> stage 27 area 2 -> area 1 (HP 25,
+  `rL`, `rN`, `rR`). It is open, but nothing on it refills this chain (above).
+
+**Redux.** The same card and file (`--from-pass 5400 --end-pass 29700`, step 30) gives DIFFERENT, first at pass 8010 (same to 7980).
+- z is PC 6616 vs Redux 6584; 628 of 811 state lines differ.
+- This is segroute49's split inside the terminal file's own presses (P-S4.4's class), so the fight is not compared on Redux.
+- Redux ends in st04 at (-3616, 3071) with HP 96 (`build/pc/segroute50/rx/`; PC side `pc-cmp/`).
+- `config/pc_play_seg_ch9_subcity1.press` to pass 40100: the same first difference (pass 8010; 974 of 1,157 state lines differ),
+  Redux again ending in st04 (`rx2/`, PC side `pc-cmp2/`).
+
+**Not reached:** a card at sub-city 1 and the street-1 -> ending legs. `game_run.py --save-at` refuses `--card1`, so this chain
+(which starts from a card) cannot save a card at the arrival with the current tools. `seg_street1_card` stays forged and is not
+retired: `seg_street1_big`, `seg_street1_roofs` and `seg_street2_card` still start from it. The new file's end is the same arrival
+(stage 29 area 0, (512, 8960)) that card forges, with HP 7 against the card's 80.
 
 ### Lake Jyun (m7-segroute1-r2 and m7-segroute5-r1)
 
