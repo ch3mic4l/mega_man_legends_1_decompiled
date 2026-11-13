@@ -3404,7 +3404,7 @@ the chain's own card with only the position forged; no flag, item or loadout add
 - `seg_ch8_city_walk` (end 34000: stage 25 / area 3, chapter 8, HP 0).
 
 **Springs on the chain.** The chain's card (`seg_lake_takeoff_join_card`, loadout `lake_boat_jump_nolife`) holds the Jump Springs
-(0x521, `Game_work` +0x16B bit 0) and the Shining Laser (slot 13), max HP 80. No other jump part is on it.
+(0x521, `Player_work` +0x16B bit 0) and the Shining Laser (slot 13), max HP 80. No other jump part is on it.
 
 **Both side keys in one run.** `pc_play_seg_clozer_two_keys.press` continues key534's file from pass 110700: area 5 door 3 →
 area 9 (111294) → area 8 (112200) → the left chest. End 112830: area 8, (-6301,-1,780), HP 21, 0x534 and 0x535 set.
