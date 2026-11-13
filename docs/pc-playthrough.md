@@ -6132,7 +6132,7 @@ max life 80 where the forged chain has 96.
 The heal chain (P-S54) now reaches the title by inputs. The forged chapter-8 chain is retired.
 
 **The heal card.** `seg_ch9_heal_subcity1_card` is a `chain: copy` save of `config/pc_play_seg_ch9_heal_subcity1.press` at the
-street (stage 29 area 0, (512, 8960)), now with 59 (item 3, below). Max life is 80 and the damage cut is 3, both from lane6's chain. Continue refills life to 80.
+street (stage 29 area 0, (512, 8960)), now with 69 (item 3, below). Max life is 80 and the damage cut is 3, both from lane6's chain. Continue refills life to 80.
 The forged chain had max life 96. The Jump Booster makes the old routes' stuck-rule jumps land elsewhere, which caused most of the
 splits below.
 
@@ -6180,16 +6180,18 @@ removed from the release manifest. They ran from `seg_ch8_terminal` to `seg_stag
 - The old press files stay, as history; `seg_heal_street3_card` still uses two of them.
 - The older Main Gate survey cards (`seg_maingate_*_card`, also chapter 8) are not on that chain and stay.
 
-**Life before sub-city 1 (item 3): 7 -> 59.** segroute54's walk lost 52 at Main Gate area 0's door 2: the walker circled near
-(-1000, 2369) under fire while turning (passes 27670..28210). `config/pc_play_seg_ch9_heal_subcity1.press` is walked again from
-pass 27300 with segroute38's waypoint walker:
-- the route: to (-950, 2360), turn to yaw 3464 first, then CIRCLE;
-- the arrival: st09 area 3 at 27524 with 59 and no loss at the door;
-- the rest: segroute54's presses from `cd:52` (st09 area 3, st19, door 6); stage 29 area 0 at 29390 with 59.
-The card (`seg_ch9_heal_subcity1_card`) saves at 29420, not 30500. The remaining losses before sub-city 1 are area 5's 10 and
-st19 door 2's 1. The first 2009 presses are unchanged, so lane6's prefix entries (956, 1144, 1160 presses) keep theirs. Continue
-refills life to max (80), so every leg after the card replays the same jev traces, byte for byte (release runs `run-2u_s0ojc` and
-`run-4sk0olfx`). No Redux comparison of the changed tail: this file already splits from Redux at 7770 (P-S54), before it.
+**Life before sub-city 1 (item 3): 7 -> 69.** segroute54's walk lost 10 at Main Gate area 5's door 0 and 52 at area 0's
+door 2. Both times the player turned slowly toward the door under fire: one turret hit while R1 turned yaw 0 -> 1024 at
+(-2767, -10977), and the walker circled near (-1000, 2369) while turning (27670..28210). `config/pc_play_seg_ch9_heal_subcity1.press`
+now walks both doors with segroute38's waypoint walker, turning first each time:
+- area 5 from pass 25300: yaw 1024, then to (-2767, -10990), CIRCLE: area 0 at 25436 with 69 (old 25614);
+- area 0: segroute54's presses moved 176 passes earlier (the Main Gate's areas make no CD request), with door 2 walked again
+  (to (-950, 2360), yaw 3464, CIRCLE): st09 area 3 at 27250 with 69;
+- from `cd:52` segroute54's presses unchanged: stage 29 area 0 at 29176 with 69.
+The only loss left before sub-city 1 is st19 door 2's 1 (69 of max 80). The card (`seg_ch9_heal_subcity1_card`) saves at 29210,
+not 30500. The first 1693 presses are unchanged, so lane6's prefix entries (956, 1144, 1160 presses) keep theirs. Continue refills
+life to max (80), so every leg after the card replays the same jev traces, byte for byte (release runs `run-2u_s0ojc`,
+`run-fgqzw5ef`). No Redux comparison of the changed tail: this file already splits from Redux at 7770 (P-S54), before it.
 
 **Redux.** One comparison per new press file, from the release entry's card, replayed to the entry's end (the ending to pass
 25000). PC side is `--step 6`. Dumps are in `build/pc/segroute55/rx/` (`pc-rN`, `rx-rN`).
