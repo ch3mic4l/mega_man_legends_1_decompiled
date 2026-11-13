@@ -6023,7 +6023,7 @@ milestones:
   frames: 53682
   cd_timing: cpu
   evidence: docs/pc-playthrough-segroute52.md; earned full City Hall win and support-car
-    heal; Yass transfer remains a gap
+    heal; bounded heal milestone; Yass and the road continue in route-car_heal_yass / route-road_stage10 (P-S52)
   press_file: config/pc_play_cityhall_unforged_heal.press
   press_count: 4769
   input_sha256: 2e30fb8b21852cbb6ca5af6c1f225330c3eb5d99c298e8887c62732b72a87e17
