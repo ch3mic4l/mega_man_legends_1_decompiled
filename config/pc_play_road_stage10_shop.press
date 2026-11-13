@@ -1,4 +1,5 @@
 # P-S53: ordinary City Hall heal card -> Junk Shop -> Data heal -> Yass -> Woods road.
+# Recorded against 243811a54 with private doorroute.Walker/jev_pcrun driver, CPU timing; no game-state writes.
 # Buy Power Raiser beta (200z) and Turbo Charger beta (120z); equip slots 0/1 by START menu inputs.
 # 450z -> 130z; parts 14/16, levels 1/1/0/0; HP maximum 80, mines 24. No equipment or position forge.
 # Start: card-cityhall-unforged-heal. Save at30352; Continued pose (-2131,-1537,9695), yaw1280, HP80.

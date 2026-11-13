@@ -75,7 +75,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
     road = by_id['card-road-stage10']
     assert road['start'] == 'card-cityhall-unforged-heal' and road['card']['generate'] and road['press_file'] == 'config/pc_play_road_stage10_shop.press'
     assert road['card']['at'] < road['frames'] and not set(road['card']) - {'generate', 'at', 'files', 'chain'} and road['card']['chain'] == 'copy'
-    assert by_id['route-woods_boss_gauge']['start'] == 'card-road-stage10-604-recipe'   # m7-pcplay21: the woods boss's first leg starts from that card
+    assert by_id['route-woods_boss_gauge']['start'] == 'card-road-stage10'   # P-S53: both phase-one routes use the earned shop card
     assert by_id['route-woods_boss_mines']['start'] == 'card-road-stage10'   # m7-pcplay22: the mine leg, the same card
     assert {n for n in represented if isinstance(n, str)} == {
         'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
@@ -832,3 +832,5 @@ def test_unforged_support_heal_yass_and_road_keep_the_woods_recipe_explicit():
     assert by_id[road['start']]['start'] == 'card-attack-unforged-win'
     assert set(road['card']) == {'generate', 'at', 'files', 'chain'}
     assert by_id['route-woods_boss_mines']['start'] == road['id']
+
+    assert by_id['route-woods_boss_gauge']['start'] == road['id']

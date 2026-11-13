@@ -1,4 +1,5 @@
 # P-S53: Woods phase 1 from earned card-road-stage10, parts Power Raiser beta / Turbo Charger beta.
+# Recorded against 243811a54 with private doorroute.Walker/jev_pcrun driver, CPU timing; no game-state writes.
 # Adapted north-path crossing, then walk toward (-5480,6780), KITE near400 turn700 far1200, hold TRIANGLE aimed within100.
 # Six mines used (24 -> 18); no buster finishing shot was needed. Passive PC boss gauge reaches0, handler10 at7606.
 # End7606: (-6337,-51,7438), yaw1548, HP34, msg16; boss life1536. No phase-2 inputs.

@@ -1311,7 +1311,7 @@ milestones:
   start: card-attack-boss
   frames: 62300
   cd_timing: cpu
-  evidence: Historical P22 recipe retained only to reproduce card-road-stage10 and its Woods loadout; not the earned road route.
+  evidence: Historical P22 recipe retained to reproduce card-road-stage10-604-recipe and its forged loadout for the parked 0x604 chain; neither active phase-one boss route uses it.
   press_file: config/pc_play_road_stage10_recipe.press
   checks:
   - facts:
@@ -1373,7 +1373,7 @@ milestones:
   start: card-attack-boss
   frames: 60470
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; m7-pcplay21: recipe-road-stage10''s historical route Continued from card-attack-boss''s card and saved at pass 60470 (stage 10 just east of the x -0x900 line) into a copy of that card (pc_game --save-card-from): historical loadout retained only for the parked 0x604 downstream chain and the as-yet-unjoined buster diagnostic'
+  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; m7-pcplay21: recipe-road-stage10''s historical route Continued from card-attack-boss''s card and saved at pass 60470 (stage 10 just east of the x -0x900 line) into a copy of that card (pc_game --save-card-from): historical loadout retained only for the parked 0x604 downstream chain; both phase-one boss routes now use the earned shop card'
   press_file: config/pc_play_road_stage10_recipe.press
   press_count: 4425
   card:
@@ -1418,29 +1418,15 @@ milestones:
     evidence: Input-earned road save boundary; Measured fresh Continue pose (-2131,-1537,9695).
 - id: route-woods_boss_gauge
   milestone: 36
-  start: card-road-stage10-604-recipe
-  frames: 13400
+  start: card-road-stage10
+  frames: 10078
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; the woods boss''s part gauge broken with the buster from card-road-stage10''s card (config/pc_play_woods_boss_gauge.press header, m7-pcplay21)'
+  evidence: 'P-S53: pure 32-damage buster gauge break on the earned shop loadout, mines24 unchanged. Side-hit-region aim and grab-handler tangent dodge; passive PC gauge0/handler10, life1536. Stops before phase-two inputs.'
   press_file: config/pc_play_woods_boss_gauge.press
   checks:
-  - facts:
-      stage: 10
-      win: 29
-      area: 0
-      hp: 5
-      msg: 16
-      x:
-      - -6737
-      - -6705
-      y:
-      - -17
-      - 15
-      z:
-      - 6018
-      - 6050
-    evidence: 'the part gauge broken (0, about pass 13370), Tron''s line in message slot 4, hp 5, the boss''s life 1536; m7-pcplay21 walker run on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 13400
+  - pass: 10078
+    facts: {stage: 10, win: 29, area: 0, hp: 64, msg: 16, x: -5652, y: -1, z: 7496, yaw: 1091, gmode: 3, chapter: 1, pending_chapter: 1, flag7e1: 1}
+    evidence: Pure buster gauge transition on the ordinary earned road card; no mines used and no phase-two input.
 - id: route-woods_boss_mines
   milestone: 36
   start: card-road-stage10
@@ -1481,7 +1467,7 @@ milestones:
       z:
       - 9155
       - 9187
-    evidence: 'stage 10 at card-road-stage10''s spot (-1928, -1537, 9171) before the save; m7-pcplay26 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    evidence: 'stage 10 at card-road-stage10-604-recipe''s spot (-1928, -1537, 9171) before the save; m7-pcplay26 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
     pass: 5140
 - id: route-woods_after_boss
   milestone: 36
