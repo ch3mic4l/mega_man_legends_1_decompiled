@@ -3832,6 +3832,34 @@ milestones:
       yaw: 3072
       msg: 0
     evidence: CPU replay; scene 0x41 over, in area 0 before its fight (0x34 set, 0x52 clear, by a save at 27600).
+- id: seg_ch9_uptown_win
+  cd_timing: cpu
+  milestone: seg_ch9_uptown_win
+  start: seg_ch8_card
+  frames: 29700
+  evidence: docs/pc-playthrough.md, m7-segroute50-r1 st19 area 0's fight won by inputs (the beam pitched up with R2+DOWN,
+    then R2+TRIANGLE held; life 8128 to -64 with no life lost), flag 0x52 live, scene 0x42 skipped by START to st19 area 3
+  press_file: config/pc_play_seg_ch9_uptown_win.press
+  input_sha256: 1fdccf55f13fe32fe9f936529aab07aa467ed3388520d7fe60fdbdf45fe92e88
+  checks:
+  - pass: 28284
+    facts:
+      stage: 25
+      area: 0
+      x: -3300
+      z: -2460
+      hp: 27
+    evidence: CPU replay; the record's life read -64 at 28122 and its HUD row is gone; standing here the live record hits the
+      player by 28152 (27 -> 15, segroute49's w12 and this task's t1), so HP 27 here is the win.
+  - pass: 29690
+    facts:
+      stage: 25
+      area: 3
+      x: 0
+      z: 0
+      hp: 27
+    evidence: CPU replay; area 0's handler passed its 0x52 wait (gdb on func_80100B2C, f04 1 -> 4) and scene 0x42 (skipped by
+      START) ends in st19 area 3 at (0, 0), the same place its unskipped end puts the player (pass ~32100).
 - id: seg_street1_card
   cd_timing: cpu
   milestone: seg_street1_card
