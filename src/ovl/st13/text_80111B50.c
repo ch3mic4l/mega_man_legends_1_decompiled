@@ -1263,14 +1263,15 @@ extern StgByteCur D_80118D34[];
  * leaves D_80118D42 alone, 0x7F resets it to 0, anything else increments it. For the cursor
  * record D_80118D34: fC = fD = the byte at f4[fE]; then the s8 at f8[f11 + 1] moves f11 the same
  * way (0x7E stays, 0x7F resets to 0, else +1); fF = f10 = the byte at f8[f11]. Finally pl->f168
- * = fC and pl->f169 = fF. */
+ * = fC and pl->f169 = fF. The cursors f4/f8 are 0 until the setters load them (func_80113758 / func_80113794; the area-2 console's message
+ * runs this first, m7-pcplay37): the PS1 then reads low RAM (KUSEG 0), hence PS1_P_LOW (as m7-lowcur1's steppers). */
 void func_801137D0(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgByteCur *cur = D_80118D34;
     s8 c; /* matching: c stays a signed byte (an s32 c changes 20 listing lines and shrinks the function from 232 to 224 bytes) */
     s32 b;
 
-    c = PS1_P(s8, D_80118D38)[*(s8 *)&D_80118D42 + 1];
+    c = PS1_P_LOW(s8, D_80118D38)[*(s8 *)&D_80118D42 + 1];
     if (c != 0x7E) {
         if (c == 0x7F) {
             D_80118D42 = 0;
@@ -1278,8 +1279,8 @@ void func_801137D0(void) {
             D_80118D42 = *(s8 *)&D_80118D42 + 1;
         }
     }
-    cur->fD = cur->fC = PS1_P(u8, cur->f4)[cur->fE];
-    c = PS1_P(s8, cur->f8)[cur->f11 + 1]; /* NEEDED: `cur->f8` is read again at each of its 2 uses, as the original does: a local for it changes 9 differing lines, size 232 -> 228 B */
+    cur->fD = cur->fC = PS1_P_LOW(u8, cur->f4)[cur->fE];
+    c = PS1_P_LOW(s8, cur->f8)[cur->f11 + 1]; /* NEEDED: `cur->f8` is read again at each of its 2 uses, as the original does: a local for it changes 9 differing lines, size 232 -> 228 B */
     if (c != 0x7E) {
         if (c == 0x7F) {
             cur->f11 = 0;
@@ -1287,7 +1288,7 @@ void func_801137D0(void) {
             cur->f11 = cur->f11 + 1;
         }
     }
-    b = PS1_P(u8, cur->f8)[cur->f11];
+    b = PS1_P_LOW(u8, cur->f8)[cur->f11];
     cur->fF = b;
     pl->f168 = cur->fC;
     cur->f10 = b;
