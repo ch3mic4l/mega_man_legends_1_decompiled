@@ -3666,6 +3666,40 @@ divergence at 5480 (the CD read count on area 7's arrival). The new file has no 
 air win (boss, way back, way back air; 5,026 presses, to 47481) also first differs at 6000 (140 of 158 lines differ), so
 `pc_play_seg_clozer_way_back_air.press` and the moved chapter-8 files have no Redux window either.
 
+#### The raised walk and area 7: no way by inputs; HP at the terminal (m7-pcplay40)
+
+**Ways onto y -577 / -769 in st13, all of them.** The st13 door table (`D_80116F78`, decoded by `doorroute.py decode --areas 14`)
+links area 6's upper level, area 7 and area 8's raised walk **only to each other**: 6:1 (-256,-576,-768) → area 7's ledge
+(256,-1153,-3392); 7:0 on the ledge → 6 (-256,-577,-704); 7:1 on area 7's ground (256,0,3328) → area 8's raised walk
+(-1280,-769,-1344); 8:0 on the walk (-1280,-768,-1280) → area 7's ground. Every other way in was checked:
+- Stage arrivals (`stage_spawns.py list 19`): the only one from another stage is st09 area 8 #3, into area 9 (-6912,-769,-2560).
+- Scripted transfers (`D_800C356E`/`D_800C356F` writers, in C and in asm): only areas 2 (st12), 0xB (st16) and 0xC (st13, st0e,
+  st14). None to area 6, 7 or 8.
+- Lifts (kind 0x27, `func_80105F14`): spawn entries only in areas 0, 1, 4 and 7. Areas 6 and 8 hold the c0/21, e0/2c and e0/2b
+  controllers every area has, and chests. Area 6's live pool holds door halves (0x2F) only.
+- Ramps or steps (collision from snapshots, `STAGE_RECT_TABLE` + 8 × area): area 6 has floor -1, the roof slab -577..-543, the gate
+  block -577..513 and the bridge -577..-63, with nothing between -1 and -577. Only tile 278's lists differ by HP (the slab, x 512..1024,
+  z -1536..-1024), and every area-6 tile has HP 1. Area 8's raised walk is a slab -769..-703 on solid columns, beside a raised block
+  -769..-255. Its one special part is the generator trigger 0x5201. No ramp.
+- Flag 0x64A has no reader besides its setter. MSG entry 0x10 is Roll's "false wall / secret room" hint, with no transfer.
+- The jump (`func_8003DA34`): -0x1C0 start, about 490 at the peak unobstructed (-0x320 with Jump Springs). pcplay39's figure stands. A
+  222 peak in area 8 was a head hit on the door corridor's ceiling (-1151; +0x46 zeroed at 5308).
+
+**The exact condition.** Area 7 is entered only from area 6's door 1, on the -577 gate block, or from area 8's door 0, on the -769
+walk. Both sit 576 and 768 above any floor the player can reach in those areas, against a jump of about 490, and no lift, ramp,
+stage door or script lands there. So the raised walk and area 7 are not reachable by inputs on this chain. The boss join cards
+(`seg_clozer_boss_join_card`, `seg_clozer_gen_boss_join_card`) stay DISCLOSED (position only), and no milestone is retired. No PC
+bug was found: the held jump from the boss card (`p40/j.press`, CROSS held 40 at 5300) is the **same** on Redux on all 51 state
+lines from 5280 to 5380 (step 2; peak -991, the ceiling).
+
+**HP at the terminal.** `seg_ch8_heal_card` is unchanged (its id, end place and history): lane decomp's legs start from its card.
+On those legs HP is 69 at the terminal (`seg_ch8_heal_terminal`; the card has 80), and 7 by stage 9 on the way to sub-city 1. The
+heal card after Continue (pass 7000): stage 25 / area 3, 60 zenny, canteen 0/0, flags 0x523/0x524 clear, life 80/80. The Energy
+Canteen (shop item 0x24, `func_800572C8`: count and capacity 3, flag 0x524) costs **65** (`D_8008FD3C[0x24]`; the life item 0x23 50,
+0x25 40). The card's 60 zenny don't pay for it, so a canteen needs zenny first. The walk to the Junk Shop counter is cheap: on the heal
+chain the stage-4 walk turns at 61439 into area 0 door 2 and reaches the counter (-52,-1,317) at 61877 (a doorroute walk, not
+committed). CIRCLE there (yaw 0 and yaw 920) opened no talk (msg 0), so the shop's talk point is still open.
+
 #### Other lanes' release gates (m7-segroute16-r1)
 
 This lane imported the missing committed `pc_play_seg_maingate_front.press`,
