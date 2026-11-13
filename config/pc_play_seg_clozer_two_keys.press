@@ -1,3 +1,4 @@
+# P-S53 temporarily retired the recipe files below; at that revision this duplicate used card-clozer-chained-key535 and key534 inputs. P-S56 restores the recipe chain.
 # m7-pcplay37: chapter 7, the Clozer sub-gate's two keys 0x534 and 0x535 on one chain, by inputs. Continues config/pc_play_seg_lake_connected.press +
 # config/pc_play_seg_lake_takeoff_join.press + config/pc_play_seg_flutter_clozer.press + config/pc_play_seg_clozer_console_chain.press
 # + config/pc_play_seg_clozer_area3_door.press + config/pc_play_seg_clozer_key534.press (release entry seg_clozer_key534) from their

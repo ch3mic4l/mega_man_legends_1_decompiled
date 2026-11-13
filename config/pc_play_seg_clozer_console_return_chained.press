@@ -1,4 +1,7 @@
 # P-S53 chained Clozer input route; ordinary inputs only.
+# Driver: doorroute.Walker via jev_pcrun live input driver; ordinary buttons only, cpu timing.
+# Recorded against 7630d61780810f6836fd46845c682ac9948f1a7b (P-S53).
+# Start: card-clozer-chained-boss. End pass 18664: stage19 area2 (256,-97,96), yaw2048 HP33; console not yet activated.
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

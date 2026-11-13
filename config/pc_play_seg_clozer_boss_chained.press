@@ -1,4 +1,8 @@
 # P-S53 chained Clozer input route; ordinary inputs only.
+# Driver: doorroute.Walker via jev_pcrun live input driver; ordinary buttons only, cpu timing.
+# Recorded against 7630d61780810f6836fd46845c682ac9948f1a7b (P-S53).
+# Start: seg_clozer_gen_boss_join_card. End pass 8362: stage19 area8 (3741,-769,736), yaw2968 HP1; boss/right chest flags0x53/0x536 set.
+# Disclosed position join: area8 (-1280,-769,-1344), yaw2048; raised entrance remains unearned.
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
