@@ -1,5 +1,6 @@
 # m7-segroute54-r1: chapter 8 to sub-city 1 by inputs on lane6's chain: Continue of seg_ch8_heal_card (m7-pcplay38: the Clozer chain,
-# the support car's Energy Charge, HP 80 at st19 area 3 (-6144, 8192), yaw 3072; Shining Laser, Springs, max life 80; damage cut 3:
+# the support car's Energy Charge, m7-pcplay40's Life Gauge: HP 96 at st19 area 3 (-6144, 8192), yaw 3072; Shining Laser, Springs,
+# max life 96; damage cut 3:
 # card byte 0x1D6 = 3, restored to player +0x16C, inherited from lake_boat_jump_nolife, which keeps the maingate damage cut).
 # This file adds no forged step, but its start inherits the survey joins of lane6's chain: the Lake chapter/loadout/prerequisite
 # recipe and the forged boss, console and landed-Flutter positions (seg_clozer_air_join_card and its ancestors). Made live (doorroute.Walker --no-fight on pc_game --cd-timing cpu, segroute49's TURN walker for the Uptown leg),
@@ -8,13 +9,13 @@
 #     with CIRCLE from (128, -1089); the door cell starts at x 0), the Main Gate's areas 9..5 on segroute50's turret-free lines
 #     (area 6's turn at z -2050 tightened to r 60), area 5's door 0 approached walking west (chapter 8's area-5 message, one hit:
 #     10 life), then segroute20's area-0 presses unchanged from the same arrival state (-3712, 4864, yaw 1024; old pass 18756 =
-#     10788 here): the terminal (flag 0x56), the shutter, north to (-1578, 3789) at pass 14200, HP 69 (segroute20: 27).
+#     10788 here): the terminal (flag 0x56), the shutter, north to (-1578, 3789) at pass 14200, HP 85 (segroute20: 27).
 #   presses ..1144 (seg_ch9_heal_uptown): segroute49's route (R1 to yaw 3072, the Main Gate area 0 door 2, st09 area 3's doors,
 #     st19 door 3), scene 0x41 to area 0 (-3105, -2560) at pass 19652.
 #   presses ..1160 (seg_ch9_heal_uptown_win): segroute50's 16 fight presses unchanged from that same state (old 27490 = 19652):
-#     the life-8128 record dies, 0x52, scene 0x42 skipped, area 3 (0, 0) at pass 21334, HP 69: no life lost.
+#     the life-8128 record dies, 0x52, scene 0x42 skipped, area 3 (0, 0) at pass 21334, HP 85: no life lost.
 #   presses ..2406 (seg_ch9_heal_subcity1): st19 area 3 to st12 (segroute50's presses), then walked live: st12's door 1, the Main
-#     Gate areas 9..5, area 0's door 2, st09 area 3, door 6 to stage 29 area 0 (512, 8960) at pass 29176, HP 69: no life lost
+#     Gate areas 9..5, area 0's door 2, st09 area 3, door 6 to stage 29 area 0 (512, 8960) at pass 29176, HP 85: no life lost
 #     on this return leg (the 11 lost before sub-city 1 are st19 door 2's 1 and the first Main Gate area 5 visit's 10, both in
 #     presses 1..956). m7-segroute55 walked two doors again with segroute38's waypoint walker, each turned to first: area 5's
 #     door 0 from pass 25300 (yaw 1024 first, then to (-2767, -10990) and CIRCLE; area 0 at 25436, where segroute54's slow R1 turn

@@ -1,4 +1,4 @@
-# m7-segroute55-r1: sub-city 1's street 3 (st1d entry 2, stage 29 area 2) cleared by inputs on lane6's heal chain (max life 80): the
+# m7-segroute55-r1: sub-city 1's street 3 (st1d entry 2, stage 29 area 2) cleared by inputs on lane6's heal chain (max life 96): the
 # train (pool 2 kind 0x14), its two cars (pool 1 kind 0x48) and the small records, so both enemy pools are empty and st1d sets flags
 # 0x68 and 0x618 (the key-room door's). Start: release entry seg_heal_street3_card (a copy of seg_heal_street2_card, Continued, then
 # street 2 and key room 2 by segroute32/38's files unchanged, saved in key room 2 (area 4) with its position FORGED to street 3's
@@ -8,7 +8,7 @@
 # 5730, then one more rand call at 5736 (the heal card's extra flags and life) and, from 5766, a different fight: HP 0 by 7500.
 # Made live with segroute37's walker (build/pc/segroute37/live3.py, local) at its defaults, the car and train records read from a local
 # probe build (not committed); each pass moment rewritten as its cd:N+K moment.
-# Both pools empty and flags 0x68/0x618 at pass 8664; end of this file pass 8652 at (2283, -1, -3764), HP 50.
+# Both pools empty and flags 0x68/0x618 at pass 8664; end of this file pass 8652 at (2283, -1, -3764), HP 66.
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
