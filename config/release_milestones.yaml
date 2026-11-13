@@ -1311,7 +1311,7 @@ milestones:
   start: card-attack-boss
   frames: 62300
   cd_timing: cpu
-  evidence: Historical P22 recipe retained only to reproduce card-road-stage10 and its Woods loadout; not the earned road route.
+  evidence: Historical P22 recipe retained to reproduce card-road-stage10-604-recipe and its forged loadout for the parked 0x604 chain; neither active phase-one boss route uses it.
   press_file: config/pc_play_road_stage10_recipe.press
   checks:
   - facts:
@@ -1368,12 +1368,12 @@ milestones:
     evidence: the message closed, the boss (HUD life 1536) at (-5376, 6656); m7-pcplay19 replay on the lane6 tree (--cd-timing cpu, state line
       at loop top)
     pass: 62300
-- id: card-road-stage10
+- id: card-road-stage10-604-recipe
   milestone: 36
   start: card-attack-boss
   frames: 60470
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; m7-pcplay21: recipe-road-stage10''s historical route Continued from card-attack-boss''s card and saved at pass 60470 (stage 10 just east of the x -0x900 line) into a copy of that card (pc_game --save-card-from): the start card of the woods boss legs'
+  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; m7-pcplay21: recipe-road-stage10''s historical route Continued from card-attack-boss''s card and saved at pass 60470 (stage 10 just east of the x -0x900 line) into a copy of that card (pc_game --save-card-from): historical loadout retained only for the parked 0x604 downstream chain; both phase-one boss routes now use the earned shop card'
   press_file: config/pc_play_road_stage10_recipe.press
   press_count: 4425
   card:
@@ -1381,62 +1381,69 @@ milestones:
     at: 60470
     files: 1
     chain: copy
+- id: card-cityhall-unforged-heal
+  milestone: 35
+  start: card-attack-unforged-win
+  frames: 53684
+  cd_timing: cpu
+  evidence: 'P-S53: ordinary copy of P-S52 input-earned full City Hall win and Data heal, before the shop detour.'
+  press_file: config/pc_play_cityhall_unforged_heal.press
+  press_count: 4769
+  input_sha256: 2e30fb8b21852cbb6ca5af6c1f225330c3eb5d99c298e8887c62732b72a87e17
+  card:
+    generate: true
+    at: 53683
+    files: 1
+    chain: copy
+
+- id: card-road-stage10
+  milestone: 36
+  start: card-cityhall-unforged-heal
+  frames: 30353
+  cd_timing: cpu
+  evidence: 'P-S53: input-earned Junk Shop purchases and equipment, Data heal, adapted Yass and road. Ordinary copy; HP maximum80, parts14/16, levels1/1/0/0, 130z and mines24. Save before Woods trigger.'
+  press_file: config/pc_play_road_stage10_shop.press
+  input_sha256: 2fb15ca902a5ac7478f9468440c265e906f963b28ea572bc47df95dc1418aee4
+  card:
+    generate: true
+    at: 30352
+    files: 1
+    chain: copy
+  checks:
+  - pass: 25684
+    facts: {stage: 6, area: 0, hp: 80, x: 544, y: -769, z: 1408, yaw: 1024, msg: 0, gmode: 3, chapter: 1, pending_chapter: 1}
+    evidence: Data heals after purchases, equipment menu and return from the Junk Shop.
+  - pass: 30346
+    facts: {stage: 10, area: 0, hp: 32, x: -1874, y: -1537, z: 9655, yaw: 1280, msg: 0, gmode: 3, flag7e1: 0, chapter: 1, pending_chapter: 1}
+    evidence: Input-earned road save boundary; Measured fresh Continue pose (-2131,-1537,9695).
 - id: route-woods_boss_gauge
   milestone: 36
   start: card-road-stage10
-  frames: 13400
+  frames: 10078
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; the woods boss''s part gauge broken with the buster from card-road-stage10''s card (config/pc_play_woods_boss_gauge.press header, m7-pcplay21)'
+  evidence: 'P-S53: pure 32-damage buster gauge break on the earned shop loadout, mines24 unchanged. Side-hit-region aim and grab-handler tangent dodge; passive PC gauge0/handler10, life1536. Stops before phase-two inputs.'
   press_file: config/pc_play_woods_boss_gauge.press
   checks:
-  - facts:
-      stage: 10
-      win: 29
-      area: 0
-      hp: 5
-      msg: 16
-      x:
-      - -6737
-      - -6705
-      y:
-      - -17
-      - 15
-      z:
-      - 6018
-      - 6050
-    evidence: 'the part gauge broken (0, about pass 13370), Tron''s line in message slot 4, hp 5, the boss''s life 1536; m7-pcplay21 walker run on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 13400
+  - pass: 10078
+    facts: {stage: 10, win: 29, area: 0, hp: 64, msg: 16, x: -5652, y: -1, z: 7496, yaw: 1091, gmode: 3, chapter: 1, pending_chapter: 1, flag7e1: 1}
+    evidence: Pure buster gauge transition on the ordinary earned road card; no mines used and no phase-two input.
 - id: route-woods_boss_mines
   milestone: 36
   start: card-road-stage10
-  frames: 7700
+  frames: 7606
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; the woods boss''s part gauge broken with mines from card-road-stage10''s card, hp 88 (config/pc_play_woods_boss_mines.press header, m7-pcplay22)'
+  evidence: 'P-S53: phase-1 part gauge broken with six mines on the earned shop loadout. Passive PC trace gauge0/handler10, boss life1536; stops at Tron message, no phase-2 inputs.'
   press_file: config/pc_play_woods_boss_mines.press
   checks:
-  - facts:
-      stage: 10
-      win: 29
-      area: 0
-      hp: 88
-      msg: 16
-      x:
-      - -5813
-      - -5781
-      y:
-      - -17
-      - 15
-      z:
-      - 6963
-      - 6995
-    evidence: 'the part gauge broken (0, pass 7624), Tron''s line in message slot 4, hp 88, the boss''s life 1536; m7-pcplay22 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 7700
+  - pass: 7606
+    facts: {stage: 10, win: 29, area: 0, hp: 34, msg: 16, x: -6337, y: -51, z: 7438, yaw: 1548, gmode: 3, chapter: 1, pending_chapter: 1, flag7e1: 1}
+    evidence: Part-gauge transition on the ordinary earned card; mines24 -> 18, no buster finish required.
 - id: card-woods-boss-604
   milestone: 36
-  start: card-road-stage10
+  start: card-road-stage10-604-recipe
   frames: 5150
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; FORGED (m7-pcplay26): card-road-stage10''s card Continued (config/pc_play_woods_forge.press) and saved at pass 5150 into a copy of it, then scene flag 0x604 set: the woods boss''s defeat (st0a func_8010E254 state 3 sets 0x604 only), standing in for its unrouted second phase'
+  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; FORGED (m7-pcplay26): card-road-stage10-604-recipe''s historical forged-loadout card Continued (config/pc_play_woods_forge.press) and saved at pass 5150 into a copy of it, then scene flag 0x604 set: the woods boss''s defeat (st0a func_8010E254 state 3 sets 0x604 only), standing in for its unrouted second phase'
   press_file: config/pc_play_woods_forge.press
   card:
     generate: true
@@ -1460,7 +1467,7 @@ milestones:
       z:
       - 9155
       - 9187
-    evidence: 'stage 10 at card-road-stage10''s spot (-1928, -1537, 9171) before the save; m7-pcplay26 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    evidence: 'stage 10 at card-road-stage10-604-recipe''s spot (-1928, -1537, 9171) before the save; m7-pcplay26 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
     pass: 5140
 - id: route-woods_after_boss
   milestone: 36
@@ -5588,7 +5595,7 @@ milestones:
   frames: 53682
   cd_timing: cpu
   evidence: docs/pc-playthrough-segroute52.md; earned full City Hall win and support-car
-    heal; Yass transfer remains a gap
+    heal; bounded heal milestone; Yass and the road continue in route-car_heal_yass / route-road_stage10 (P-S52)
   press_file: config/pc_play_cityhall_unforged_heal.press
   press_count: 4769
   input_sha256: 2e30fb8b21852cbb6ca5af6c1f225330c3eb5d99c298e8887c62732b72a87e17
@@ -5620,6 +5627,446 @@ milestones:
       chapter: 1
       pending_chapter: 1
     evidence: Energy Charge restores original maximum life; Leave returns movement
+- id: card-clozer-chained-boss-join
+  cd_timing: cpu
+  milestone: card-clozer-chained-boss-join
+  start: card-clozer-chained-keys535-534
+  frames: 7370
+  evidence: 'docs/pc-playthrough-segroute53.md: DISCLOSED JOIN CARD, chained generator endpoint with position only
+    overridden to area8 raised boss walk (-1280,-769,-1344,2048). Springs do not bridge measured height; no area8
+    lift. Inherited 0x604 gap remains.'
+  input_sha256: 1db6df4c9a5f8e02c0fcb7012709ee0c8fa3a6fc68bb3a8c9fc9e7271c1632a3
+  card:
+    generate: true
+    at: 7361
+    files: 1
+    chain: copy
+    stage: 19
+    entry: 8
+    pos: -1280,-769,-1344,2048
+  checks:
+  - facts:
+      stage: 19
+      area: 8
+      x: -33
+      y: -1
+      z: 822
+      yaw: 3088
+      hp: 96
+      chapter: 7
+      msg: 0
+      flag534: 1
+      flag535: 1
+      flag536: 0
+      flag53: 0
+      flag49: 1
+    evidence: docs/pc-playthrough-segroute53.md, complete chained PC replay
+    pass: 7360
+  press_file: config/pc_play_seg_clozer_generator_chained.press
+- id: seg_clozer_chained_generator
+  cd_timing: cpu
+  milestone: seg_clozer_chained_generator
+  start: card-clozer-chained-keys535-534
+  frames: 7360
+  evidence: 'docs/pc-playthrough-segroute53.md: generator 0x49 earned by inputs from chained side keys, no override'
+  input_sha256: 1db6df4c9a5f8e02c0fcb7012709ee0c8fa3a6fc68bb3a8c9fc9e7271c1632a3
+  checks:
+  - facts:
+      stage: 19
+      area: 5
+      hp: 96
+      flag534: 1
+      flag535: 1
+      flag49: 0
+    evidence: docs/pc-playthrough-segroute53.md, complete chained PC replay
+    pass: 5200
+  - facts:
+      stage: 19
+      area: 8
+      x: -33
+      y: -1
+      z: 822
+      yaw: 3088
+      hp: 96
+      chapter: 7
+      msg: 0
+      flag534: 1
+      flag535: 1
+      flag536: 0
+      flag53: 0
+      flag49: 1
+    evidence: docs/pc-playthrough-segroute53.md, complete chained PC replay
+    pass: 7360
+  press_file: config/pc_play_seg_clozer_generator_chained.press
+- id: card-clozer-chained-gen-boss-join
+  cd_timing: cpu
+  milestone: card-clozer-chained-gen-boss-join
+  start: card-clozer-chained-keys535-534
+  frames: 7370
+  evidence: 'docs/pc-playthrough-segroute53.md: DISCLOSED JOIN CARD, chained generator endpoint with position only
+    overridden to area8 raised boss walk (-1280,-769,-1344,2048). Springs do not bridge measured height; no area8
+    lift. Inherited 0x604 gap remains.'
+  input_sha256: 1db6df4c9a5f8e02c0fcb7012709ee0c8fa3a6fc68bb3a8c9fc9e7271c1632a3
+  card:
+    generate: true
+    at: 7361
+    files: 1
+    chain: copy
+    stage: 19
+    entry: 8
+    pos: -1280,-769,-1344,2048
+  checks:
+  - facts:
+      stage: 19
+      area: 8
+      x: -33
+      y: -1
+      z: 822
+      yaw: 3088
+      hp: 96
+      chapter: 7
+      msg: 0
+      flag534: 1
+      flag535: 1
+      flag536: 0
+      flag53: 0
+      flag49: 1
+    evidence: docs/pc-playthrough-segroute53.md, complete chained PC replay
+    pass: 7360
+  press_file: config/pc_play_seg_clozer_generator_chained.press
+- id: seg_clozer_chained_boss
+  cd_timing: cpu
+  milestone: seg_clozer_chained_boss
+  start: card-clozer-chained-gen-boss-join
+  frames: 8362
+  evidence: 'docs/pc-playthrough-segroute53.md: chained boss fight and right chest by inputs, remaining boss entrance
+    position join disclosed'
+  press_file: config/pc_play_seg_clozer_boss_chained.press
+  input_sha256: 0377b43dacefe9a271632d3ec22ad430a0041ed999f7a47db85c91d69782aa5f
+  checks:
+  - facts:
+      stage: 19
+      area: 8
+      x: 3741
+      y: -769
+      z: 736
+      yaw: 2968
+      hp: 1
+      chapter: 7
+      msg: 0
+      flag53: 1
+      flag534: 1
+      flag535: 1
+      flag536: 1
+      flag49: 1
+      flag44: 0
+    evidence: docs/pc-playthrough-segroute53.md, complete chained PC replay
+    pass: 8362
+- id: card-clozer-chained-boss
+  cd_timing: cpu
+  milestone: card-clozer-chained-boss
+  start: card-clozer-chained-gen-boss-join
+  frames: 8372
+  evidence: 'docs/pc-playthrough-segroute53.md: ordinary copy of boss and right-chest endpoint, no overrides; inherited
+    boss entrance position join remains'
+  press_file: config/pc_play_seg_clozer_boss_chained.press
+  input_sha256: 0377b43dacefe9a271632d3ec22ad430a0041ed999f7a47db85c91d69782aa5f
+  checks:
+  - facts:
+      stage: 19
+      area: 8
+      x: 3741
+      y: -769
+      z: 736
+      yaw: 2968
+      hp: 1
+      chapter: 7
+      msg: 0
+      flag53: 1
+      flag534: 1
+      flag535: 1
+      flag536: 1
+      flag49: 1
+      flag44: 0
+    evidence: docs/pc-playthrough-segroute53.md, complete chained PC replay
+    pass: 8362
+  card:
+    generate: true
+    at: 8363
+    files: 1
+    chain: copy
+- id: card-clozer-chained-console-join
+  cd_timing: cpu
+  milestone: card-clozer-chained-console-join
+  start: card-clozer-chained-boss
+  frames: 18674
+  evidence: 'docs/pc-playthrough-segroute53.md: ordinary saved console return, no overrides. The old position forge
+    is retired; ID retained as compatibility name.'
+  press_file: config/pc_play_seg_clozer_console_return_chained.press
+  input_sha256: e37d6e7e1e0baf9f6e1fa63e4f33432f39c1b7ab4d23858936b098e08bc0e7be
+  card:
+    generate: true
+    at: 18665
+    files: 1
+    chain: copy
+  checks:
+  - facts:
+      stage: 19
+      area: 2
+      x: 256
+      y: -97
+      z: 96
+      yaw: 2048
+      hp: 33
+      chapter: 7
+      flag49: 1
+      flag53: 1
+      flag534: 1
+      flag535: 1
+      flag536: 1
+      flag21: 0
+      flag44: 0
+    evidence: 'docs/pc-playthrough-segroute53.md: console reached by inputs through area4 powered lift'
+    pass: 18664
+- id: seg_clozer_chained_console_keys
+  cd_timing: cpu
+  milestone: seg_clozer_chained_console_keys
+  start: card-clozer-chained-console-join
+  frames: 9000
+  evidence: 'docs/pc-playthrough.md, m7-pcplay37: from the disclosed join card, the area-2 console with all three
+    keys by inputs: 0x44, scene 0x38 in stage 18, 0x21; the PC stop in st13 func_801137D0 fixed'
+  press_file: config/pc_play_seg_clozer_console_keys.press
+  input_sha256: eb3652c285c903860e5a6321cbcf50271acce149dbb188919da394180857d2b2
+  checks:
+  - pass: 5600
+    facts:
+      stage: 19
+      win: 38
+      area: 2
+      x: 260
+      y: -97
+      z: 191
+      hp: 96
+      chapter: 7
+      flag44: 1
+      flag21: 0
+    evidence: The console's message (entry 1 -> entry 4) sets 0x44.
+  - pass: 6500
+    facts:
+      stage: 18
+      win: 37
+      area: 0
+      chapter: 7
+      flag44: 1
+      flag21: 1
+    evidence: Scene 0x38 in stage 18; 0x21 set.
+  - pass: 9000
+    facts:
+      stage: 19
+      win: 38
+      area: 2
+      x: 256
+      y: -97
+      z: 128
+      yaw: 2048
+      hp: 96
+      chapter: 7
+      gmode: 3
+      flag53: 1
+      flag536: 1
+      flag44: 1
+      flag21: 1
+    evidence: Back in stage 19 area 2 after the scene.
+- id: card-clozer-chained-gen-console-join
+  cd_timing: cpu
+  milestone: card-clozer-chained-gen-console-join
+  start: card-clozer-chained-boss
+  frames: 18674
+  evidence: 'docs/pc-playthrough-segroute53.md: ordinary saved console return, no overrides. The old position forge
+    is retired; ID retained as compatibility name.'
+  press_file: config/pc_play_seg_clozer_console_return_chained.press
+  input_sha256: e37d6e7e1e0baf9f6e1fa63e4f33432f39c1b7ab4d23858936b098e08bc0e7be
+  card:
+    generate: true
+    at: 18665
+    files: 1
+    chain: copy
+  checks:
+  - facts:
+      stage: 19
+      area: 2
+      x: 256
+      y: -97
+      z: 96
+      yaw: 2048
+      hp: 33
+      chapter: 7
+      flag49: 1
+      flag53: 1
+      flag534: 1
+      flag535: 1
+      flag536: 1
+      flag21: 0
+      flag44: 0
+    evidence: 'docs/pc-playthrough-segroute53.md: console reached by inputs through area4 powered lift'
+    pass: 18664
+- id: seg_clozer_chained_flutter_return
+  cd_timing: cpu
+  milestone: seg_clozer_chained_flutter_return
+  start: card-clozer-chained-gen-console-join
+  frames: 14000
+  evidence: 'docs/pc-playthrough.md, m7-pcplay38: the console''s keys (0x44, 0x21), then back to the landed Flutter
+    by inputs with 0x49 (area 1''s lift to the raised walk, area 0''s lift "Return to the surface?") and Roll''s
+    flight to the air battle; replaces seg_clozer_air_join_card up to the battle''s start'
+  press_files:
+  - config/pc_play_seg_clozer_console_keys.press
+  - config/pc_play_seg_clozer_flutter_return.press
+  input_sha256: f08440856669a975cf982bdcbb5c535353128c527debc979953ce9ab1e6ee7d1
+  checks:
+  - pass: 9000
+    facts:
+      stage: 19
+      win: 38
+      area: 2
+      x: 256
+      y: -97
+      z: 128
+      hp: 96
+      chapter: 7
+      flag21: 1
+      flag44: 1
+      flag53: 1
+      flag49: 1
+    evidence: The console's keys by inputs (seg_clozer_console_keys), on the 0x49 chain.
+  - pass: 11100
+    facts:
+      stage: 19
+      area: 1
+      x: -266
+      y: -770
+      z: 1295
+      yaw: 2056
+      hp: 96
+    evidence: Area 1's lift raised to the walk (y -770) by a CIRCLE facing 2048, powered by 0x49.
+  - pass: 12050
+    facts:
+      stage: 19
+      area: 12
+      x: 0
+      z: -448
+      chapter: 7
+    evidence: 'Area 0''s lift, "Yes": area 12, the Flutter''s corridor.'
+  - pass: 12350
+    facts:
+      stage: 19
+      area: 11
+      x: -424
+      z: -192
+      hp: 96
+    evidence: 'Area 12 door 2: the landed Flutter (area 11), where seg_clozer_air_join_card forged the player.'
+  - pass: 14000
+    facts:
+      stage: 23
+      win: 42
+      area: 3
+      hp: 96
+      gmode: 3
+      chapter: 7
+      flag21: 1
+      flag44: 1
+      flag53: 1
+      flag49: 1
+    evidence: 'Roll''s flight: stage 23 / area 3, the air battle, by inputs from the console.'
+- id: seg_clozer_air_buster_boundary
+  cd_timing: cpu
+  milestone: seg_clozer_air_buster_boundary
+  start: card-clozer-chained-gen-console-join
+  frames: 33692
+  evidence: 'docs/pc-playthrough-segroute53.md: input-earned first two air combat phases with chained buster; stops
+    at final phase, no victory or chapter8 claim.'
+  press_file: config/pc_play_seg_clozer_air_buster_chained.press
+  input_sha256: 3f783831eae28b43a2a14875ecf0f1e4e92886648fbe17fd11d80562c363e51f
+  checks:
+  - pass: 14000
+    facts:
+      stage: 23
+      area: 3
+      hp: 96
+      chapter: 7
+      gmode: 3
+      flag21: 1
+      flag44: 1
+      flag53: 1
+    evidence: P-S53 full PC replay; final phase remains open.
+  - pass: 24434
+    facts:
+      stage: 23
+      area: 3
+      hp: 72
+      chapter: 7
+      gmode: 3
+      flag21: 1
+      flag44: 1
+      flag53: 1
+    evidence: P-S53 full PC replay; final phase remains open.
+  - pass: 26102
+    facts:
+      stage: 23
+      area: 3
+      hp: 72
+      chapter: 7
+      gmode: 3
+      flag21: 1
+      flag44: 1
+      flag53: 1
+    evidence: P-S53 full PC replay; final phase remains open.
+  - pass: 31412
+    facts:
+      stage: 23
+      area: 3
+      hp: 72
+      chapter: 7
+      gmode: 3
+      flag21: 1
+      flag44: 1
+      flag53: 1
+    evidence: P-S53 full PC replay; final phase remains open.
+  - pass: 33692
+    facts:
+      stage: 23
+      area: 3
+      hp: 72
+      chapter: 7
+      gmode: 3
+      flag21: 1
+      flag44: 1
+      flag53: 1
+    evidence: P-S53 full PC replay; final phase remains open.
+- id: seg_clozer_chained_air_battle
+  cd_timing: cpu
+  milestone: seg_clozer_chained_air_battle
+  start: card-clozer-chained-gen-console-join
+  frames: 14000
+  evidence: 'docs/pc-playthrough-segroute53.md: console and Flutter reached by ordinary inputs, with chained HP96
+    and Splash Mine; position-only air join retired.'
+  input_sha256: f08440856669a975cf982bdcbb5c535353128c527debc979953ce9ab1e6ee7d1
+  checks:
+  - pass: 14000
+    facts:
+      stage: 23
+      win: 42
+      area: 3
+      hp: 96
+      gmode: 3
+      chapter: 7
+      flag21: 1
+      flag44: 1
+      flag53: 1
+      flag49: 1
+    evidence: 'Roll''s flight: stage 23 / area 3, the air battle, by inputs from the console.'
+  press_files:
+  - config/pc_play_seg_clozer_console_keys.press
+  - config/pc_play_seg_clozer_flutter_return.press
 - id: seg_lake_takeoff_join_card
   cd_timing: 'off'
   milestone: seg_lake_takeoff_join_card
@@ -6438,6 +6885,218 @@ milestones:
       flag44: 1
       flag53: 1
     evidence: Stage 25 / area 3 (stage 5 door 2) with HP 96; the card is saved here.
+- id: seg_clozer_chained_air_buster_win
+  cd_timing: cpu
+  milestone: seg_clozer_chained_air_buster_win
+  start: card-clozer-chained-gen-console-join
+  frames: 38204
+  evidence: 'docs/pc-playthrough-segroute56.md: ordinary buster win; maxHP96, no Shining Laser. Inherited 0x604 and raised-boss-entry
+    joins remain.'
+  press_file: config/pc_play_seg_clozer_air_win_chained.press
+  input_sha256: 8fccb228715321cdedd3108e7aa17f7333c18463300b29ba636eeee8ede3a811
+  checks:
+  - pass: 33692
+    facts:
+      stage: 23
+      area: 3
+      hp: 72
+      chapter: 7
+      flag607: 0
+      flag2a: 0
+    evidence: 'docs/pc-playthrough-segroute56.md: full input replay; completion flag before chapter transfer, arrival
+      flag after it'
+  - pass: 35564
+    facts:
+      stage: 23
+      area: 3
+      hp: 46
+      chapter: 7
+      flag607: 1
+      flag2a: 0
+    evidence: 'docs/pc-playthrough-segroute56.md: full input replay; completion flag before chapter transfer, arrival
+      flag after it'
+  - pass: 38204
+    facts:
+      stage: 27
+      area: 8
+      x: 112
+      y: -1
+      z: 216
+      yaw: 3072
+      hp: 46
+      gmode: 3
+      chapter: 8
+      pending_chapter: 8
+      flag607: 0
+      flag2a: 1
+      flag21: 1
+      flag44: 1
+      flag53: 1
+    evidence: 'docs/pc-playthrough-segroute56.md: full input replay; completion flag before chapter transfer, arrival
+      flag after it'
+- id: card-ch8-chained
+  cd_timing: cpu
+  milestone: card-ch8-chained
+  start: card-clozer-chained-gen-console-join
+  frames: 38214
+  evidence: 'docs/pc-playthrough-segroute56.md: ordinary chapter8 chain:copy for decomp; no card overrides; inherited
+    earlier gaps remain.'
+  press_file: config/pc_play_seg_clozer_air_win_chained.press
+  input_sha256: 8fccb228715321cdedd3108e7aa17f7333c18463300b29ba636eeee8ede3a811
+  checks:
+  - pass: 33692
+    facts:
+      stage: 23
+      area: 3
+      hp: 72
+      chapter: 7
+      flag607: 0
+      flag2a: 0
+    evidence: 'docs/pc-playthrough-segroute56.md: full input replay; completion flag before chapter transfer, arrival
+      flag after it'
+  - pass: 35564
+    facts:
+      stage: 23
+      area: 3
+      hp: 46
+      chapter: 7
+      flag607: 1
+      flag2a: 0
+    evidence: 'docs/pc-playthrough-segroute56.md: full input replay; completion flag before chapter transfer, arrival
+      flag after it'
+  - pass: 38204
+    facts:
+      stage: 27
+      area: 8
+      x: 112
+      y: -1
+      z: 216
+      yaw: 3072
+      hp: 46
+      gmode: 3
+      chapter: 8
+      pending_chapter: 8
+      flag607: 0
+      flag2a: 1
+      flag21: 1
+      flag44: 1
+      flag53: 1
+    evidence: 'docs/pc-playthrough-segroute56.md: full input replay; completion flag before chapter transfer, arrival
+      flag after it'
+  card:
+    generate: true
+    at: 38205
+    files: 1
+    chain: copy
+- id: seg_ch8_chained_city_walk
+  cd_timing: cpu
+  milestone: seg_ch8_chained_city_walk
+  start: card-clozer-chained-gen-console-join
+  frames: 53000
+  evidence: 'docs/pc-playthrough-segroute56.md: direct buster air win, Energy Charge HP46->96, city walk; inherited 0x604/boss
+    entrance gaps remain.'
+  press_files:
+  - config/pc_play_seg_clozer_air_win_chained.press
+  - config/pc_play_seg_ch8_car_heal_chained.press
+  checks:
+  - pass: 38204
+    facts:
+      stage: 27
+      area: 8
+      hp: 46
+      chapter: 8
+      flag2a: 1
+    evidence: 'docs/pc-playthrough-segroute56.md: direct air/car/city replay; no Continue between HP46 and Energy Charge'
+  - pass: 40196
+    facts:
+      stage: 27
+      area: 1
+      hp: 46
+      gmode: 5
+      chapter: 8
+    evidence: 'docs/pc-playthrough-segroute56.md: direct air/car/city replay; no Continue between HP46 and Energy Charge'
+  - pass: 42338
+    facts:
+      stage: 27
+      area: 1
+      hp: 96
+      gmode: 5
+      chapter: 8
+    evidence: 'docs/pc-playthrough-segroute56.md: direct air/car/city replay; no Continue between HP46 and Energy Charge'
+  - pass: 53000
+    facts:
+      stage: 25
+      area: 3
+      x: -6144
+      y: -1
+      z: 8192
+      yaw: 3072
+      hp: 96
+      gmode: 3
+      chapter: 8
+      pending_chapter: 8
+      flag2a: 1
+      flag21: 1
+      flag44: 1
+      flag53: 1
+    evidence: 'docs/pc-playthrough-segroute56.md: direct air/car/city replay; no Continue between HP46 and Energy Charge'
+- id: card-ch8-chained-heal
+  cd_timing: cpu
+  milestone: card-ch8-chained-heal
+  start: card-clozer-chained-gen-console-join
+  frames: 53010
+  evidence: 'docs/pc-playthrough-segroute56.md: direct buster air win, Energy Charge HP46->96, city walk; inherited 0x604/boss
+    entrance gaps remain.'
+  press_files:
+  - config/pc_play_seg_clozer_air_win_chained.press
+  - config/pc_play_seg_ch8_car_heal_chained.press
+  checks:
+  - pass: 38204
+    facts:
+      stage: 27
+      area: 8
+      hp: 46
+      chapter: 8
+      flag2a: 1
+    evidence: 'docs/pc-playthrough-segroute56.md: direct air/car/city replay; no Continue between HP46 and Energy Charge'
+  - pass: 40196
+    facts:
+      stage: 27
+      area: 1
+      hp: 46
+      gmode: 5
+      chapter: 8
+    evidence: 'docs/pc-playthrough-segroute56.md: direct air/car/city replay; no Continue between HP46 and Energy Charge'
+  - pass: 42338
+    facts:
+      stage: 27
+      area: 1
+      hp: 96
+      gmode: 5
+      chapter: 8
+    evidence: 'docs/pc-playthrough-segroute56.md: direct air/car/city replay; no Continue between HP46 and Energy Charge'
+  - pass: 53000
+    facts:
+      stage: 25
+      area: 3
+      x: -6144
+      y: -1
+      z: 8192
+      yaw: 3072
+      hp: 96
+      gmode: 3
+      chapter: 8
+      pending_chapter: 8
+      flag2a: 1
+      flag21: 1
+      flag44: 1
+      flag53: 1
+    evidence: 'docs/pc-playthrough-segroute56.md: direct air/car/city replay; no Continue between HP46 and Energy Charge'
+  card:
+    generate: true
+    at: 53001
+    files: 1
+    chain: copy
 - id: seg_ch8_heal_terminal
   cd_timing: cpu
   milestone: seg_ch8_heal_terminal

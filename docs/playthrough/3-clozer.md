@@ -947,6 +947,40 @@ join key535 and then key534 through ordinary copied saves. Jump Springs are
 owned and enabled. The current handoff for lane6 is
 `card-clozer-chained-keys535-534`, area5 ground `(285,-1,1350)`, both keys
 earned, chapter7/7; Continue restores HP96. The old
-`seg_lake_takeoff_join_card` and its five recipe press files are now retired.
+`seg_lake_takeoff_join_card` and its five recipe press files were retired in P-S52; P-S56 restores them unchanged for decomp consumers.
 
 P-S52 also replaces City Hall's forged start with `card-attack-unforged-win`: the seven records, HUD boss and Mayor scene now finish by inputs with the basic loadout. The registered `cityhall-unforged-heal` continuation reaches the support car and restores HP80 by 53682. The earned Yass route transfers to stage17 at56328 HP70, and the road scene ends59070 HP50. The old road-card producer and its Woods consumers retain the disclosed forged loadout, as documented there.
+
+
+## P-S53 — earned Woods loadout and the chained Clozer continuation
+
+[P-S53 inputs, loadout, first differences and comparison evidence](pc-playthrough-segroute53.md).
+`card-road-stage10` now copies the earned attack-win → raid → Data-heal chain,
+buys/equips Power Raiser beta and Turbo Charger beta by inputs, and saves after
+the Yass/road approach. Buster damage32, maximumHP80 and mines24 are measured.
+Both phase-one routes break the gauge: pure buster ends10078 HP64 with24 mines;
+six mines end7606 HP34. No phase-two inputs are sent. The historical 0x604
+producer and its upstream forged loadout remain disclosed; full PS1 acceptance
+is open.
+
+P-S53 also supersedes the P37/P38 recipe-based Clozer acceptance above:
+[the chained generator, boss, console and air results](pc-playthrough-segroute53.md#clozer-on-the-chained-keys)
+replaced the active chained use of the Lake recipe and console/Flutter position forges. P-S56 restores the separate recipe IDs for decomp. The raised
+boss entrance remains a position-only join. The chained buster clears two
+air combat phases, with the final phase and chapter8 still open; the old
+laser-win/city/heal assertions were retired at P-S53 and are restored separately by P-S56. No continuous New Game completion is claimed.
+
+
+## P-S56 — chained buster air victory and chapter-8 heal card
+
+[P-S56 inputs, combat analysis, cards and comparison limits](pc-playthrough-segroute56.md).
+The final air actor falls by buster inputs; `0x607` is observed before the
+chapter transfer and `0x2A` afterward. `card-ch8-chained` copies the ordinary
+stage27/area8 arrival at38205, HP46/max96. The direct continuation buys
+Energy Charge (HP46 to96) and walks to stage25/area3; ordinary
+`card-ch8-chained-heal` saves at53001 for decomp's proposed replacement root.
+All15 lane6 recipe IDs and their15 referenced files remain unchanged from
+`46d6e51c6` until decomp rebases; nine reused IDs now have distinct chained
+names. The earlier0x604 prerequisite and raised boss entrance join remain
+disclosed. Both new Redux comparisons stop in the console prefix; final
+air/chapter8 PS1 acceptance remains open.
