@@ -412,9 +412,10 @@ position as pcplay37's cards; no flag, item or loadout is added. Only the press 
 - `seg_ch8_heal_card`, end 43466: on from `seg_clozer_air_battle_win` (27600, HP 0). **The support car's Energy Charge: HP 0 → 80**,
   then the city walk to stage 25 / area 3 with HP 80. The chain's own card, no forge: the card for lane decomp.
 
-**0x49: the generator.** Stage trigger type 0x52 (`func_80050C2C` → `func_800514FC`, game_800485E4.c) with a nonzero parameter
-posts ST13 MSG entry 0x11 if 0x49 is clear. A grid probe over all reachable areas found two type-0x52 zones: area 2's console
-(parameter 0x8000, x 192..320, z 320..384, y -97) and **area 8's generator** (0x8001, x 0..128, z 768..896, y -1). Entry 0x11 sets
+**0x49: the generator.** Stage trigger type 0x52 (`func_80050C2C` → `func_800514FC`, game_800485E4.c) tests its parameter's
+low byte: zero posts ST13 MSG entry 0xC while 0x44 is clear (the console branch), nonzero posts entry 0x11 while 0x49 is clear (the
+generator branch). A grid probe over all reachable areas found two type-0x52 zones: area 2's console (parameter 0x8000, low byte 0:
+entry 0xC; x 192..320, z 320..384, y -97) and **area 8's generator** (0x8001, low byte 1: entry 0x11; x 0..128, z 768..896, y -1). Entry 0x11 sets
 0x4A and asks "Activate" / "Don't activate". The first choice runs entry 0x12, which sets 0x49 (`9A 49 00`). From the two-key end:
 east along z 800 to (-33,817), CIRCLE facing 3072 (113814), then CROSS every 60 passes. 0x49 is set by 114200. (The walker's
 CROSS every 12 passes answers too early: 0x4A set, 0x49 not.)
@@ -487,6 +488,99 @@ way.
 - `pc_play_seg_ch8_terminal.press` from its 12609 (state 2 in stage 25), shifted by +30386, does not replay on the chain: it
   stays in area 3 (x 1779, z 4631 at 51000). The loadout differs (jumps, weapon), and HP falls 80 → 47.
 - So lane decomp's terminal route needs re-recording from `seg_ch8_heal_card`, or a loadout match.
+
+#### The false wall, the way back to the console, and the air battle won with HP on the 0x49 chain (m7-pcplay39)
+
+Six release entries change and two are new, PC `--cd-timing cpu`. `seg_clozer_air_join_card` and `seg_clozer_air_battle` are
+retired (the Flutter return already reached the battle's start by inputs). Chapter 8 (`seg_ch8_city_walk`, `seg_ch8_heal_card`)
+is now reached **by inputs from the boss card**, with no console or air card in its history. Only the press files are committed.
+- `seg_clozer_way_back` (new), end 25326: `seg_clozer_boss` from `seg_clozer_gen_boss_join_card`, then
+  `pc_play_seg_clozer_way_back.press`. The boss's end back to the console by inputs, HP 16, 0x44/0x21 set.
+- `seg_clozer_way_back_air_win` (new), end 47481: then `pc_play_seg_clozer_way_back_air.press`: the Flutter's return and the air
+  battle won on that chain. Stage 27 / area 8, chapter 8, HP 0 (as pcplay37's win).
+- `seg_ch8_city_walk` (end 54031) and `seg_ch8_heal_card` (card at 63371, end 63381): the same presses on that chain (+19881 from
+  pcplay37's numbers, and a short idle in stage 4). The Energy Charge takes HP 0 → 80; the card ends at stage 25 / area 3 with HP
+  80.
+- `seg_clozer_air_battle_win`, end 33388: re-recorded on the 0x49 chain from `seg_clozer_flutter_return`'s end (14000), from
+  `seg_clozer_gen_console_join_card`. Stage 27 / area 8, chapter 8, **HP 76**. No later entry starts from it now.
+
+**The false wall (the exact condition; `seg_clozer_boss_join_card` / `seg_clozer_gen_boss_join_card` stay).**
+- st13 has one breakable collision cell: area 6 tile 278, x 512..1024, z -1536..-1024, chain 0x80195050. Its cell flags (+6) hold
+  hit points 1; `Stage_idx_hed_init` sets them at load. Buster shots test cells through `func_80037694` (shl_05). At 0 HP
+  `Stage_idx_damage` swaps the cell to the chain's +8 list, which lacks the -577..-543 slab: a 512 × 512 hole in the lower yard's
+  roof, the upper yard's floor.
+- From below the hole does not lead up. On the area-6 survey card (gdb clearing the panel, a diagnostic only), a held spring jump
+  under it peaks at y -493 standing or running. With the panel whole it peaks at -383 under the roof. The upper floor is at -577,
+  84 higher. So the panel is a way **down** from the upper yard (area 7's ledge side, area 6 door 1), not a way in.
+- Roll's "false wall" message (MSG 0x10) comes from the flyers' event `func_80107C48`. The 0x64A it sets has no other reader in
+  st13. The st13 lift step `func_80105F14` stops all stage-19 lifts once 0x64B is set. Area 7's ledge lift (`f05` 0x12) sets 0x6B
+  on its first ride and remembers its bottom in `D_800C1CAA` (cleared once, under flag 0x642, by `func_801005BC`). After one ride
+  down it rises from the arena floor: a way back up, not a way in.
+- So area 7 stays reachable only from area 6 door 1 (the gate block at -577) or area 8 door 0 (the raised walk at -769). Both
+  are above the Springs' ~490 jump, with no lift, ramp or breakable floor below them. The boss join card stays disclosed:
+  position only.
+
+**The way back alive (`seg_clozer_way_back`).**
+- From the boss's end (8270, HP 40): pcplay38's legs through area 8 to area 9's top landing (-4549,-1153,-1368), HP 32 by 10044.
+- Area 9's attacker is a hover Reaverbot, kind 0x43 (pool `D_8009F108`, life 640). Four of them are there, one at
+  (-5559,-1014,-1393) beside the landing. A buster KITE leg standing at the landing (`--foe-sel 0x43`, near 600, turn 600, hold
+  SQUARE, aim 60, 460 steps) kills three with no HP lost. Other tries lost HP: holding the laser (32 → 12), or turning in place.
+  Area 9 door 0 then leads to area 5 at 13974 with **HP 32** (pcplay38 arrived with 12).
+- Area 5 has two 0x43s, at (2850,-385,816) and (5000,-769,-256). The KITE leg cannot reach them (one stays at life 370). The
+  route takes the east side to door 1's front (768,-3700). The hits there cost 16 (25 without the KITE leg first): area 4 at
+  17738, HP 16.
+- Area 4's lift (-256,-1,252), `f05` 1, stands on a slab 33 high. From (-273,654) facing 0, UP+CROSS held for 10 passes lands on
+  it at (-273,-34,252). Facing 2048 and CIRCLE raise it to -770 (18912). Then door 0 to area 3 (19664), area 3 door 2 to area 1
+  (20354), and area 1 door 1 to area 2 (21080), each a CIRCLE facing 2048.
+- The console stops the player at (256,-97,32); the card had stood at z 100. `pc_play_seg_clozer_console_keys.press`'s live
+  presses, moved by +16320 (5300 → 21620), use the keys: scene 0x38 in stage 18 (22640), back at (256,-97,128) by 24600.
+- The console join cards: `seg_clozer_way_back` reaches the old card's state by inputs (HP 16 instead of 80).
+  `pc_play_seg_clozer_flutter_return.press` moved by +16320 replays on it to stage 23 / area 3 at 30320 (measured, not committed).
+  The air battle on the walked chain, first with no idle at the console: there pcplay37's ship leg (KITE, near 0, aim 160, hold
+  SQUARE) does not kill the large ship in time. Its life stays at 5184 for ~2,800 passes, then falls to ~1,500..2,550. Game mode
+  10 (the Flutter lost; set by st17's `func_80114F00`, slot 0x8011C628 of the handler table) comes at ~43,280, about 6,000 passes
+  into the phase. 25 variants lost the same way: hold TRIANGLE, aims 100 and 220, buster then laser, the laser FIGHT cadences,
+  five phase-1 patterns, 13 WAIT legs inside the battle before the ship leg (they do not change the outcome). Idling in area 2
+  before the console changes the roll: after 6, 18, 42, 90 or 150 passes the ship leg kills the ship, and the last phase (foe
+  2048) begins at ~43,850 with HP 13..16 and the Flutter's life `D_800C1B6C` at ~4,000/6,400. There Mega Man dies (HP -1, game
+  mode 9) under the winning cadence and eight others (longer or shorter TRIANGLE holds, CROSS with LEFT or RIGHT, L1+R2+TRIANGLE,
+  a TRIANGLE KITE leg), on the 6 and 150 rolls; a strafing leg wins (below). After 240 passes the Flutter is lost again. On the
+  HP-76 chain's roll HP 16 lasts the plain cadence: the winning chain with HP set to 16 at 14000 (gdb, a diagnostic only) still
+  wins. The chains differ in history: 30,267 rand calls at the battle's start on the walked chain against 735 after the old card's
+  Continue. **`seg_clozer_gen_console_join_card` now serves only `seg_clozer_flutter_return` and the HP-76
+  `seg_clozer_air_battle_win`**; chapter 8 no longer needs it, and it can be retired with those two. The old
+  `seg_clozer_console_join_card` (the pre-generator chain) stays for `seg_clozer_console_keys`.
+
+**The air battle won on the 0x49 chain (`seg_clozer_air_battle_win`).**
+- From 14000, pcplay37's legs replay as before. The flyers end at 19268 and 20936. The ship's KITE leg takes it 5184 → 0 by
+  ~27600. A FIGHT leg ends at 29816.
+- The last phase (life 2048) was lost with pcplay37's cadence (R2+TRIANGLE ×2, L1+R2+TRIANGLE ×2, CROSS: 2048 → 1536, game mode 10
+  at ~32700). Of seven cadences, one FIGHT leg of "R2+TRIANGLE 12, CROSS 6" kills it by ~30900 with HP 76. The finish moves the
+  player at 32138, and stage 27 / area 8 follows at 32763 (pcplay37: 26975). End 33388.
+- On this chain chapter 8 replayed with its files moved by +5788 (the heal HP 76 → 80 by 37588; the city walk with HP 76). Chapter 8
+  now follows the walked chain instead (below).
+
+**The walked chain's win and chapter 8 (`seg_clozer_way_back_air_win`; the console and air cards out of chapter 8's history).**
+- The way back idles 6 passes at the console's front (21608), so its console presses move by +16326. The Flutter return's presses
+  follow, moved by +16326: the battle starts at 30326 with HP 16.
+- pcplay37's flyer and ship legs kill the ship on this roll. The last foe (life 2048) comes at 43850. The plain cadence dies at
+  the deck's edge (x 301). Of eight strafing legs, `R2+DOWN+RIGHT+TRIANGLE 12, CROSS 6` (and the LEFT form) kills it at 44720. HP
+  falls 16 → 0 by 44549, but Mega Man is alive at 0 (death is -1), as after pcplay37's win. Stage 27 / area 8 at 46856. End 47481:
+  (112,-1,216), yaw 3072, chapter 8, 0x21/0x44/0x49/0x53 set.
+- Chapter 8 then replays with pcplay37's and pcplay38's presses moved by +14093 from the HP-76 placement (+19881 from the notes'
+  numbers). One stop: in stage 4 a passer-by blocks the walk at z 3555 (the player drifts to x -3703 and a message opens). 150
+  passes of idle before the stage-4 walk clear it for the city walk; the heal branch, which reaches stage 4 later, needs 24
+  (48..300 fail).
+- `seg_ch8_heal_card`'s card: stage 25 / area 3, (-6144,-1,8192), yaw 3072, HP 80, chapter 8, saved at 63371. Its history is the
+  boss card's position and inputs only. Lane decomp's terminal route still needs re-recording from it (pcplay38).
+
+**Redux.** `jev_play.py replay` on Redux against the PC probe (step 300). The win chain (from `seg_clozer_gen_console_join_card`'s
+card; console keys, Flutter return and the new win, 3,112 presses) is the **same** to 33388 on all 111 state lines: stage 27 /
+area 8, (112,-1,216), HP 76 on both. The way back (from `seg_clozer_gen_boss_join_card`'s card; the boss file and the new file,
+2,203 presses) first differs at 6000, inside the boss file (rand calls 108 vs 90; x -64 vs 558). pcplay37 found that file's
+divergence at 5480 (the CD read count on area 7's arrival). The new file has no Redux window. The walked chain to the
+air win (boss, way back, way back air; 5,026 presses, to 47481) also first differs at 6000 (140 of 158 lines differ), so
+`pc_play_seg_clozer_way_back_air.press` and the moved chapter-8 files have no Redux window either.
 
 ### Clozer Woods start, stage 10 / chapter 6 (m7-segroute2-r1)
 
