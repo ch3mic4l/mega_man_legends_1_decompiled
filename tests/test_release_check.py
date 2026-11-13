@@ -784,3 +784,26 @@ def test_clozer_keys_continue_the_chain_and_copy_each_endpoint():
         assert card['start'] == route['start'] and card['_presses'] == route['_presses']
         assert card['card'] == {'generate': True, 'at': route['frames'] + 1, 'files': 1, 'chain': 'copy'}
         assert card['checks'][-1]['pass'] < card['card']['at'] < card['frames']
+
+
+def test_unforged_attack_win_card_copies_the_earned_route():
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    route, card = by_id['route-attack_unforged'], by_id['card-attack-unforged-win']
+    assert card['start'] == route['start'] == 'card-attack'
+    assert card['_presses'] == route['_presses']
+    assert card['card'] == {'generate': True, 'at': route['frames'] + 1, 'files': 1, 'chain': 'copy'}
+    assert card['checks'] == route['checks']
+    assert card['checks'][-1]['pass'] < card['card']['at'] < card['frames']
+    # The earned checkpoint does not yet prove the later raid or replace its forged seed.
+    assert by_id['route-cityhall_raid']['start'] == 'card-attack-boss'
+    continuation = by_id['attack-unforged-win-continue']
+    assert continuation['start'] == card['id']
+    assert continuation['checks'][-1]['pass'] == continuation['frames']
+    assert continuation['checks'][-1]['facts']['hp'] == 80
+    assert not any(p['spec'].startswith('pass:') for p in continuation['_presses'])
+    seven = by_id['cityhall-unforged-seven']
+    assert seven['start'] == card['id']
+    assert seven['checks'][-1]['pass'] == seven['frames']
+    assert seven['checks'][-1]['facts']['chapter'] == 0
+    assert seven['checks'][-1]['facts']['pending_chapter'] == 0

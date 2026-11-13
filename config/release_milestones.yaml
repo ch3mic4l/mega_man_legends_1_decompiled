@@ -5951,3 +5951,126 @@ milestones:
     at: 8185
     files: 1
     chain: copy
+- id: card-attack-unforged-win
+  milestone: 33
+  start: card-attack
+  frames: 38202
+  cd_timing: cpu
+  evidence: docs/pc-playthrough-segroute52.md, ordinary copied attack win; original
+    unforged route through its endpoint, no flag, loadout, position or chapter override
+  press_file: config/pc_play_attack_unforged.press
+  checks:
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 80
+      x:
+      - 1070
+      - 1102
+      y:
+      - -17
+      - 15
+      z:
+      - 4905
+      - 4937
+    evidence: robot 0's wreck cubes taken (hp 49 -> 80 by 22502), on the way to robot
+      1's ambush; m7-pcplay29 replay on the lane6 tree (--cd-timing cpu, state line
+      at loop top)
+    pass: 22600
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 61
+      x:
+      - 1008
+      - 1040
+      y:
+      - -17
+      - 15
+      z:
+      - 7120
+      - 7152
+    evidence: the boss's start after the item and scene 6 (robot 1 down at 29912,
+      its cube at 30152), hp 61; m7-pcplay29 replay on the lane6 tree (--cd-timing
+      cpu, state line at loop top)
+    pass: 31800
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 11
+      x:
+      - -528
+      - -496
+      y:
+      - -17
+      - 15
+      z:
+      - 6384
+      - 6416
+    evidence: the boss down at 35912 by Splash Mine blasts (0x660 and 0x59 set, scene
+      7; the attack controller 0xFF by 38150, gdb); m7-pcplay29 replay on the lane6
+      tree (--cd-timing cpu, state line at loop top)
+    pass: 38200
+  card:
+    generate: true
+    at: 38201
+    files: 1
+    chain: copy
+- id: attack-unforged-win-continue
+  milestone: 33
+  start: card-attack-unforged-win
+  frames: 5200
+  cd_timing: cpu
+  evidence: docs/pc-playthrough-segroute52.md, fresh Continue from the ordinary input-earned
+    attack win; game load restores life
+  presses:
+  - cd:9+400 START,6
+  - cd:9+700 DOWN,6
+  - cd:9+800 CROSS,6
+  - cd:9+1100 CROSS,6
+  - cd:9+1300 CROSS,6
+  - cd:9+1500 CROSS,6
+  checks:
+  - facts:
+      stage: 5
+      win: 24
+      area: 1
+      x: -512
+      y: -1
+      z: 6400
+      yaw: 2368
+      hp: 80
+      chapter: 0
+      pending_chapter: 0
+      msg: 0
+    evidence: fresh Continue retains the earned post-attack pose; passive reader separately
+      measures selected Splash Mine energy 24
+    pass: 5200
+- id: cityhall-unforged-seven
+  milestone: 34
+  start: card-attack-unforged-win
+  frames: 27166
+  cd_timing: cpu
+  evidence: docs/pc-playthrough-segroute52.md, seven pool records only; the HUD boss
+    remains a gap
+  press_file: config/pc_play_cityhall_unforged_seven.press
+  input_sha256: 27c78a57ade3e3a53e4d3702d433ca3b914927bc609adcdbd6282142127a3deb
+  checks:
+  - facts:
+      stage: 6
+      win: 25
+      area: 2
+      x: 1495
+      y: -769
+      z: 6204
+      yaw: 965
+      hp: 60
+      chapter: 0
+      pending_chapter: 0
+      msg: 0
+    evidence: PC replay from the exact ordinary copy; separate foe-selector trace
+      reaches fn=0 after seeing all seven
+    pass: 27166
