@@ -7228,7 +7228,8 @@ milestones:
   frames: 28214
   evidence: 'docs/pc-playthrough.md, m7-segroute55-r1: seg_ch9_heal_subcity1''s route (lane6''s heal chain, no forged step of its
     own) continued in a copy of seg_ch8_heal_card and saved at sub-city 1''s street (st1d entry 0, (512, 8960)) at HP 96 (m7-segroute59; 85 before); Continue
-    sets life from life_max (96)'
+    sets life from life_max (96); m7-segroute64-r1: no stage, entry or position override (the live save is byte-identical with and
+    without the old 29 / 0 / (512, -1, 8960, 0))'
   press_file: config/pc_play_seg_ch9_heal_subcity1.press
   input_sha256: 5f8ebab1972ce91342efec80c5be037071134d2fa6dd11904e001c35214b87fd
   card:
@@ -7236,9 +7237,6 @@ milestones:
     at: 28164
     files: 1
     chain: copy
-    stage: 29
-    entry: 0
-    pos: 512,-1,8960,0
   checks:
   - pass: 28144
     facts:
@@ -7548,7 +7546,8 @@ milestones:
   start: seg_heal_street3_card
   frames: 10300
   evidence: docs/pc-playthrough.md, m7-segroute55-r1 street 3 cleared by inputs on the heal chain (both pools empty, flags
-    0x68/0x618), key room 3's chest (0x539, 0x2B, pending chapter 10) and out by street 3's north door to stage 8 area 0, saved there
+    0x68/0x618), key room 3's chest (0x539, 0x2B, pending chapter 10) and out by street 3's north door to stage 8 area 0, saved there; m7-segroute64-r1, no stage, entry or position override (the live save is byte-identical with
+    and without the old 8 / 0 / (6784, -1, 768, 3072))
   press_files:
   - config/pc_play_seg_heal_street3.press
   - config/pc_play_seg_heal_key3room_out.press
@@ -7558,9 +7557,6 @@ milestones:
     at: 10260
     files: 1
     chain: copy
-    stage: 8
-    entry: 0
-    pos: 6784,-1,768,3072
   checks:
   - pass: 8664
     facts:

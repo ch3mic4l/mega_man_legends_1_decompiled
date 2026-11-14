@@ -97,6 +97,9 @@ def test_real_yaml_and_all_lane6_routes_agree():
     for n, prev in (('seg_heal_street2_card', 'seg_ch9_heal_subcity1_card'), ('seg_heal_street3_card', 'seg_heal_street2_card'),
                     ('seg_heal_stage8_card', 'seg_heal_street3_card')):
         assert by_id[n]['start'] == prev and by_id[n]['card']['chain'] == 'copy'
+    # m7-segroute64: the heal chain's cards after chapter 8 save live, with no stage, entry or position override
+    for n in ('seg_ch8_heal_card', 'seg_ch9_heal_subcity1_card', 'seg_heal_street2_card', 'seg_heal_street3_card', 'seg_heal_stage8_card'):
+        assert not {'stage', 'entry', 'pos', 'car'} & set(by_id[n]['card']), n
     # m7-segroute55: from the heal chain's stage 8 card to the title by inputs, checked at the title
     end = by_id['seg_heal_stage8_ending']
     assert end['start'] == 'seg_heal_stage8_card' and 'card' not in end and end['checks'][-1]['facts']['stage'] == 1
