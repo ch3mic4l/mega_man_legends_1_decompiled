@@ -1338,3 +1338,14 @@ and `air/` replay logs/watches, `hit-writer*`, `hit-object*`,
 and per-trial inputs/drivers (including `carrier-chase-search/`).
 Cards and raw actor bytes stay private;
 none is committed. No new PS1 route-acceptance claim is made.
+
+## P-S63: accepted Woods attacks, no earned boss flag
+
+[The hit-class study](woods-hit-classes.md) corrects the class-direction
+hypothesis from P-S61: the earned Power Raiser beta buster emits
+`0x08000020`, which the carrier mask accepts and whose damage32 exceeds
+the captured threshold30. The normal-arm kick and owned Splash Mine also
+provide accepted classes. Ordinary inputs reach raised arena shelves, but
+no carrier interrupt or earned `0x604` was recorded. The inherited
+`card-woods-boss-604` forge, downstream identifiers and endpoint contracts
+remain unchanged; this is not a newly earned route or Cardon completion.
