@@ -2000,7 +2000,7 @@ No press file or milestone is added, so the census does not change.
 
 | Route | Weapon | Levels (attack/energy/range/rapid) | Damage | Phase 2 (kind 22, 16384) |
 |---|---|---|---|---|
-| Heal chain | Shining Laser (slot 13) | 3/3/3 (attack 128, energy unlimited) | 128 a pass while held | won by the laser alone in 360 passes (43026..43386), no buster hits |
+| Heal chain | Shining Laser (slot 13) | 3/3/3 (attack 128, energy unlimited) | 128 a pass while held | won by the laser alone: 16384 at pass 43024, 16128 at 43026, zero at 43396 (370 passes from the first sampled damage to the sampled death, 372 from the full-life sample before it), no buster hits |
 | Heal chain | Buster | 7/4/2/3 (parts 0x505, 0x512, 0x514) | 90 a shot | not needed |
 | Lane3's chain | Buster | 7/2/2/1 (parts 0x502, 0x505, 0x514) | 90 a shot, 5 a burst | best 10174 left (this task), 10354 (P-S68) |
 | Lane3's chain | Splash Mine (slot 11, level 0) | attack 64 | one burst of about 1300 (ticks of 12..302), then empty | 13470 left |
@@ -2025,5 +2025,7 @@ task's 32 wider ones evade sub-modes 2 and 4 and step out of kind 129 too, then 
 **10174** (DODGE jr 3000, shot [51] r 400, hold 6, R2+SQUARE 4, jy -200, evade {2: 3000, 4: 2500}, home 0,0), from HP 72.
 The canteen is spent in phase 1 (P-S68), and the shop's second gauge is not affordable with it.
 
-The chain therefore still stops at phase 2. Winning it on inputs needs the laser's three finds plus 750,000 zenny, or a
-damage rate about 2.6 times the buster's best (16384 / (16384 - 10174)) within one life bar.
+The chain therefore still stops at phase 2: the best buster trial leaves 10,174 of 16,384, and the demonstrated laser loadout
+(three finds plus 750,000 zenny) is not affordable from the measured balance. Only if the survival time and firing chances
+stayed those of that best trial would the buster need about 2.6 times its damage (16384 / 6210); the trials do not show that
+the laser is the only way to win, nor what other tactics, survival times or healing give. The route to a win stays open.
