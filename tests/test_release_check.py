@@ -114,6 +114,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_clozer_gen_flutter', 'seg_clozer_flutter_buster', 'seg_clozer_down_panel', 'seg_clozer_ledge_lift',   # m7-pcplay43
         'pcplay_chained_clozer_raised_walk', 'pcplay_chained_clozer_boss', 'pcplay_chained_clozer_boss_card',   # m7-pcplay48
         'museum-open',   # m7-pcplay51
+        'jump-springs-earned',   # m7-pcplay52
         'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
@@ -1245,3 +1246,15 @@ def test_jump_springs_facts(tmp_path):
     assert 'jump' in rc.wrong_fact(e['checks'], 'S pass=20 flag521=1 jump=0\n')
     import jev_run
     assert 'flag521' in jev_run.OPTIONAL_KEYS and 'jump' in jev_run.OPTIONAL_KEYS
+
+
+def test_pcplay52_jump_springs_earned_by_inputs():
+    # m7-pcplay52: on the earned card-cardon-chapter4, Roll develops the earned Spring Set into the Jump Springs (0x521), the START
+    # screen equips them (+0x16B bit 0), and the sprung jump opens stage 14's ledge: stage 9 areas 1 and 5 by inputs
+    doc, _ = rc.load()
+    e = {x['id']: x for x in doc['milestones']}['jump-springs-earned']
+    assert e['start'] == 'card-cardon-chapter4' and e['press_file'] == 'config/pc_play_jump_springs.press' and e['cd_timing'] == 'cpu'
+    assert e['press_count'] == 1530 and 'card' not in e and e['frames'] == 23710
+    assert 'INHERITED FORGE' in e['evidence'] and 'uptown_nolife' in e['evidence']
+    got = [(c['pass'], c['facts']['stage'], c['facts']['area'], c['facts']['flag521'], c['facts']['jump']) for c in e['checks']]
+    assert got == [(14650, 12, 0, 1, 1), (18800, 9, 1, 1, 1), (23700, 9, 5, 1, 1)]

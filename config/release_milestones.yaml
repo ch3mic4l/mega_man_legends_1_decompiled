@@ -7972,3 +7972,71 @@ milestones:
       pending_chapter: 2
     evidence: 'the museum''s area 1 after its door 1 (stage 8 door 4 is locked unless flag 0x37 is set); m7-pcplay51 walker end on
       the lane6 tree (--cd-timing cpu)'
+- id: jump-springs-earned
+  milestone: jump-springs-earned
+  start: card-cardon-chapter4
+  cd_timing: cpu
+  frames: 23710
+  evidence: 'docs/pc-playthrough.md, "Jump Springs and stage 9 by inputs" (m7-pcplay52); on the earned card-cardon-chapter4: the
+    stage 14 lift up to stage 12, the support car (Actor_seek_target''s reach box, Stg_facing_check), Roll''s Item Development
+    turns the earned Spring Set 0x56C into the Jump Springs (flag 0x521), the START screen''s Special Items equips them (Player_work
+    +0x16B bit 0); then the lift down, stage 14''s ledge by a sprung jump, stage 9 area 1 and its door 3 to area 5. INHERITED FORGE:
+    card-cardon-chapter4 comes from card-forest-entrance, which applies equipment uptown_nolife after its save (parts 0x502, 0x505,
+    0x514, the third slot and the damage cut 3/4; the life item is earned); this entry adds no forge of its own'
+  press_file: config/pc_play_jump_springs.press
+  input_sha256: 346e8d2fab043f402f0902101834808f5ca6d9297b0525f967beb4fc7240d02c
+  press_count: 1530
+  checks:
+  - pass: 14650
+    facts:
+      stage: 12
+      area: 0
+      win: 31
+      x: 3232
+      y: -1
+      z: 3424
+      yaw: 0
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 4
+      pending_chapter: 4
+      flag521: 1
+      jump: 1
+    evidence: 'stage 12 by the support car after Roll''s development and the START-screen equip: 0x521 set and +0x16B bit 0 on
+      (the state line''s flag521 / jump); m7-pcplay52 replay on the lane6 tree (--cd-timing cpu)'
+  - pass: 18800
+    facts:
+      stage: 9
+      area: 1
+      win: 28
+      x: 6809
+      y: -1153
+      z: -2560
+      yaw: 2048
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 4
+      pending_chapter: 4
+      flag521: 1
+      jump: 1
+    evidence: 'stage 9 area 1 after stage 14''s door to stage 9 (st0e door entry 0x8010FCE0, arrival (6912, -1153, -2560) at 18686),
+      reached over the ledge''s 384 rise by a sprung jump'
+  - pass: 23700
+    facts:
+      stage: 9
+      area: 5
+      win: 28
+      x: 8800
+      y: -1
+      z: 768
+      yaw: 1024
+      hp: 93
+      gmode: 3
+      msg: 0
+      chapter: 4
+      pending_chapter: 4
+      flag521: 1
+      jump: 1
+    evidence: 'stage 9 area 5 after area 1''s door 3 (st09 0x8011D584, arrival (9088, -1, 768) at 23588), the end of the file'
