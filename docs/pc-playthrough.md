@@ -1607,6 +1607,10 @@ inputs; the crystal and the X Buster are late.)
 - **Earliest point with all three.** The Weapon Plans' walkway and the X Buster's requisitions open in chapter 2-4 at the latest,
   but the crystal needs relic level 3 and so 0x54F, which is not located; the earliest point is therefore unknown, and no chain
   holds any of the three yet (the chains pass the holes of 0x54B, 0x54D, 0x550, 0x551 and 0x552 without digging them).
+- **Not done (pcplay52 review P1).** m7-pcplay52 did not finish its requirements 1, 2 and 4: 0x54F is unlocated, door 4 is not
+  opened, the Weapon Plans' walkway and hole 0x56A are not reached (the sprung-jump candidate is untried) and the earliest all-three
+  point is unknown. They stay open; m7-pcplay53 (the orchestrator) takes the laser off the critical line and turns to damage before
+  the Main Gate instead.
 
 ## Continue after GAME OVER (m7-gotitle1)
 
