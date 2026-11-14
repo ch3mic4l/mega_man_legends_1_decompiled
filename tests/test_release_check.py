@@ -1229,6 +1229,8 @@ def test_pcplay51_museum_opened_by_inputs():
     e = {x['id']: x for x in doc['milestones']}['museum-open']
     assert e['start'] == 'card-forest-entrance' and e['press_file'] == 'config/pc_play_museum_open.press' and e['cd_timing'] == 'cpu'
     assert e['press_count'] == 2270 and 'card' not in e and e['frames'] == 31380
+    # pcplay51 review P2: the start card's forged equipment is disclosed
+    assert 'INHERITED FORGE' in e['evidence'] and 'uptown_nolife' in e['evidence']
     (c,) = e['checks']
     f = c['facts']
     assert c['pass'] == 31370 and (f['stage'], f['area'], f['x'], f['y'], f['z'], f['hp'], f['chapter']) == (28, 1, -128, -1, 128, 90, 2)

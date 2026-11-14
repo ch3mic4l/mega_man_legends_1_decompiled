@@ -7949,7 +7949,9 @@ milestones:
   frames: 31380
   evidence: 'docs/pc-playthrough.md, "The Shining Laser''s ingredients" (m7-pcplay51); the museum opened by inputs on the earned
     chain: the painter girl''s talk (flag 0x36), the Market clothes shop''s Lipstick 0x549, the painter''s scene (flag 0x37, which
-    unlocks stage 8 door 4), then the museum''s areas 0 and 1'
+    unlocks stage 8 door 4), then the museum''s areas 0 and 1. INHERITED FORGE: the start card-forest-entrance applies equipment
+    uptown_nolife after its save (parts 0x502, 0x505, 0x514, the third slot and the damage cut 3/4; the life item is earned); this
+    entry adds no forge of its own (the museum flags 0x36/0x37 and the Lipstick 0x549 are earned by inputs)'
   press_file: config/pc_play_museum_open.press
   input_sha256: dd6d88bc59a14c81daf9763c47dc85d82676961f3e96f3b69939245acccb91be
   press_count: 2270

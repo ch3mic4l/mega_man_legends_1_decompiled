@@ -1512,6 +1512,11 @@ inputs; the crystal and the X Buster are late.)
 - **By inputs:** release-check `museum-open` (`config/pc_play_museum_open.press`, from the earned `card-forest-entrance`):
   0x36 at 8900, the shop question at 17468 (Yes), the painter's scene by 27308 (0x37 = 1, lock flag 0x7E4 = 0), the museum
   (stage 28) at 29204, its area 1 at 30464, end 31370 (stage 28 area 1, (-128, -1, 128), hp 90).
+  Its start card is earned by inputs except its equipment: `card-forest-entrance` applies `uptown_nolife` after its save
+  (parts 0x502, 0x505, 0x514, the third slot, the damage cut 3/4; the life item is earned), so the museum's flags and the
+  Lipstick are input-earned on a card with forged equipment.
+  (pcplay51 review: its P1, the laser not developed, was waived by the orchestrator: the ingredients are late-game, and
+  m7-pcplay52 re-scopes the work to the relic census, stage 9 area 4's door 4 and the kids' saw.)
   Same-card Redux comparison (`jev_play.py replay`, step 50, to 31370, `build/pc/p51/rpc` against `build/pc/p51/rrx`, Redux
   `~/MML1/bin/pcsx-redux`): first difference at 8100 (x PC 8512 vs Redux 8544; equal to 8050), on the walk into stage 8 before
   the painter; Redux ends in stage 8 at (5162, 5636), hp 84, so the talk, shop and museum presses are checked on the PC only.
