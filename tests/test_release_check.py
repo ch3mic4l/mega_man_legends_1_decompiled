@@ -38,11 +38,12 @@ def test_real_yaml_and_all_lane6_routes_agree():
     # row 36 also holds the woods boss legs, m7-pcplay21..26: route-woods_after_boss is the 21st route (the boss won by inputs since m7-pcplay46);
     # row 37, the way out of the pit to City Hall's license, m7-pcplay27: route-woods_exit_license is the 22nd;
     # row 38, chapter 2 to the Forest entrance and lane3's Forest leg on that card, m7-pcplay28: a card entry and a replay, no route;
-    # row 33 again, the uptown attack from the unforged attack card, m7-pcplay29: route-attack_unforged is the 23rd)
+    # row 33 again, the uptown attack from the unforged attack card, m7-pcplay29: route-attack_unforged is the 23rd;
+    # m7-pcplay47 retired route-attack_boss, the forged card's boss leg: 22 routes)
     story = {20, 21, 24, 25, 26, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38}
     assert {n for n in represented if type(n) is int} == set(range(1, 17)) | {19} | story
     routes = [e for e in doc['milestones'] if e['id'].startswith('route-')]
-    assert len(routes) == 23 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
+    assert len(routes) == 22 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
     # every route entry checks its own end pass, not only a shared prefix (m7-pcplay12 review fix)
     assert all(any(c['pass'] == e['frames'] for c in e['checks']) for e in routes)
     # Every lane6 press file has a milestone (P21's re-record, m7-pcplay14). Other lanes' files are excluded
@@ -58,15 +59,15 @@ def test_real_yaml_and_all_lane6_routes_agree():
         card = by_id[by_id[f'route-{name}']['start']]
         assert card['start'] == 'new_game' and card['card']['generate'] and card['press_file'] == f'config/pc_play_{source}.press'
         assert card['card']['at'] < by_id[f'route-{source}']['frames']
-    # the one forged route card (m7-pcplay15): the attack card's save plus declared flags and the uptown loadout, nothing kept
-    boss = by_id[by_id['route-attack_boss']['start']]
-    assert boss['start'] == 'new_game' and boss['press_file'] == 'config/pc_play_attack.press'
-    assert boss['card']['at'] == by_id['card-attack']['card']['at'] and boss['card']['equipment'] == 'uptown'
-    assert boss['card']['set_flags'] == [0x386, 0x38E, 0x52D, 0x605, 0x607, 0x608, 0x609, 0x60B, 0x60D, 0x610, 0x611]
-    assert not boss['card'].get('clear_flags') and 'chapter' not in boss['card']
-    # Lane6's story routes (card-*/route-*) forge equipment only for the boss; other lanes' seg_* surveys have their own.
+    # m7-pcplay47: card-attack-boss (the attack card's save plus eleven flags and the uptown loadout, m7-pcplay15) is retired with
+    # its users: the uptown boss is won by inputs on route-attack_unforged, and the uptown loadout is forged at the Forest entrance
+    # instead, after the earned chain; lane6's story routes (card-*/route-*) forge equipment only there, with no flag.
+    for gone in ('card-attack-boss', 'route-attack_boss', 'recipe-road-stage10', 'card-road-stage10-604-recipe', 'card-woods-boss-604'):
+        assert gone not in by_id
     assert [e['id'] for e in doc['milestones']
-            if e.get('card', {}).get('equipment') and e['id'].startswith(('card-', 'route-'))] == ['card-attack-boss']
+            if e.get('card', {}).get('equipment') and e['id'].startswith(('card-', 'route-'))] == ['card-forest-entrance']
+    forest = by_id['card-forest-entrance']
+    assert forest['card'] == dict(generate=True, at=47276, files=1, chain='copy', equipment='uptown')
     # P-S52: City Hall now starts from the earned attack-win copy.
     assert by_id['route-cityhall_raid']['start'] == 'card-attack-unforged-win'
     assert by_id['route-car_heal_yass']['start'] == 'card-attack-unforged-win'   # P-S52: earned full raid, heal and grounded Yass transfer
@@ -853,7 +854,7 @@ def test_unforged_attack_win_card_copies_the_earned_route():
     assert seven['checks'][-1]['facts']['pending_chapter'] == 0
 
 
-def test_unforged_support_heal_yass_and_road_keep_the_woods_recipe_explicit():
+def test_unforged_support_heal_yass_and_road_and_the_earned_woods_chain():
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
     heal = by_id['cityhall-unforged-heal']
@@ -866,9 +867,6 @@ def test_unforged_support_heal_yass_and_road_keep_the_woods_recipe_explicit():
     assert by_id['route-car_heal_yass']['start'] == 'card-attack-unforged-win'
     assert by_id['route-road_stage10']['start'] == 'card-attack-unforged-win'
     assert by_id['route-road_stage10']['checks'][-1]['pass'] == 59070
-    assert by_id['recipe-road-stage10']['start'] == 'card-attack-boss'
-    assert by_id['card-road-stage10-604-recipe']['press_file'] == by_id['recipe-road-stage10']['press_file']
-    assert by_id['card-woods-boss-604']['start'] == 'card-road-stage10-604-recipe'
     road = by_id['card-road-stage10']
     assert road['start'] == 'card-cityhall-unforged-heal'
     assert by_id[road['start']]['start'] == 'card-attack-unforged-win'
@@ -893,9 +891,13 @@ def test_unforged_support_heal_yass_and_road_keep_the_woods_recipe_explicit():
     end = out['checks'][-1]
     assert end['pass'] == out['frames'] == 43716 and (end['facts']['stage'], end['facts']['area'], end['facts']['hp']) == (6, 4, 33)
     assert end['facts']['chapter'] == 1 and end['facts']['pending_chapter'] == 2
-    # the forged card stays only under the Forest entrance card (the Cardon/Lake/Clozer chain needs its maximum HP 96)
-    assert [e['id'] for e in doc['milestones'] if e.get('start') == 'card-woods-boss-604'] == ['card-forest-entrance']
-    assert by_id['card-woods-boss-604']['card']['set_flags'] == [0x604]
+    # m7-pcplay47: the Forest entrance card follows the exit leg's presses on the same earned road card (card-woods-boss-604 retired);
+    # only its loadout is forged, after the save, for lane3's Cardon/Lake/Clozer chain below it
+    forest = by_id['card-forest-entrance']
+    walk_on = rc.pressscript.parse_script((ROOT / forest['press_file']).read_text(), min_hold=rc.MIN_HOLD)
+    assert forest['start'] == road['id'] and walk_on[:len(leave)] == leave and forest['card']['at'] < forest['frames'] == 47277
+    assert not {'set_flags', 'clear_flags', 'chapter'} & set(forest['card'])
+    assert [c['pass'] for c in forest['checks']] == [45800, 47266] and forest['checks'][-1]['facts']['yaw'] == 2136
 
 
 

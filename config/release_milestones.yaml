@@ -1047,96 +1047,6 @@ milestones:
       - 6416
     evidence: 'the boss down at 35912 by Splash Mine blasts (0x660 and 0x59 set, scene 7; the attack controller 0xFF by 38150, gdb); m7-pcplay29 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
     pass: 38200
-- id: card-attack-boss
-  milestone: 33
-  start: new_game
-  frames: 90028
-  cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 33 and P18; FORGED card 1 of config/pc_play_attack_boss.press (m7-pcplay15): card-attack''s save at pass 90028, then the item route''s flags at its boss start except 9/0x620/0x621 and the story_card.py loadout uptown (the New Game loadout reaches the boss with hp 24 and loses)'
-  press_file: config/pc_play_attack.press
-  press_count: 6197
-  card:
-    generate: true
-    at: 90028
-    files: 1
-    set_flags: [0x386, 0x38E, 0x52D, 0x605, 0x607, 0x608, 0x609, 0x60B, 0x60D, 0x610, 0x611]
-    equipment: uptown
-  checks:
-  - facts:
-      stage: 5
-      win: 24
-      area: 0
-      hp: 30
-      x:
-      - 5638
-      - 5670
-      y:
-      - -17
-      - 15
-      z:
-      - -1424
-      - -1392
-    evidence: 'uptown''s end, the prefix of this route (as card-attack); m7-pcplay15 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 68355
-- id: route-attack_boss
-  milestone: 33
-  start: card-attack-boss
-  frames: 14000
-  cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 33 and P18; the card route''s end (config/pc_play_attack_boss.press header, m7-pcplay15): the boss down, flags 0x660 and 0x59, scene 7, the attack''s locks cleared'
-  press_file: config/pc_play_attack_boss.press
-  checks:
-  - facts:
-      stage: 5
-      win: 24
-      area: 1
-      hp: 96
-      flag7e1: 1
-      x:
-      - 5618
-      - 5650
-      y:
-      - -17
-      - 15
-      z:
-      - -1615
-      - -1583
-    evidence: 'Continue from the forged card: stage 5 area 1 at the forged loadout''s full life; m7-pcplay15 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 5150
-  - facts:
-      stage: 5
-      win: 24
-      area: 1
-      hp: 96
-      x:
-      - 1008
-      - 1040
-      y:
-      - -17
-      - 15
-      z:
-      - 7120
-      - 7152
-    evidence: 'scene 6 done, the boss up (life 4096 from pass 10934) with the player where func_80101C24 put them; m7-pcplay15 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 10930
-  - facts:
-      stage: 5
-      win: 24
-      area: 1
-      hp: 31
-      msg: 0
-      flag7e1: 0
-      x:
-      - -528
-      - -496
-      y:
-      - -17
-      - 15
-      z:
-      - 6384
-      - 6416
-    evidence: 'the route''s end: the boss down at 12164, flags 0x660 and 0x59 (gdb), scene 7 walked the player here by 12446, the controller''s state 5 cleared the lock flags at 13740 (gdb); m7-pcplay15 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 14000
 - id: card-attack-unforged-win
   milestone: 33
   start: card-attack
@@ -1306,81 +1216,6 @@ milestones:
       pending_chapter: 1
       flag7e1: 1
     evidence: Earned road route reaches the scene endpoint without fighting the Woods boss.
-- id: recipe-road-stage10
-  milestone: 36
-  start: card-attack-boss
-  frames: 62300
-  cd_timing: cpu
-  evidence: Historical P22 recipe retained to reproduce card-road-stage10-604-recipe and its forged loadout for the parked 0x604 chain; neither active phase-one boss route uses it.
-  press_file: config/pc_play_road_stage10_recipe.press
-  checks:
-  - facts:
-      stage: 10
-      win: 29
-      area: 0
-      hp: 49
-      msg: 0
-      x:
-      - -2324
-      - -2292
-      y:
-      - -1553
-      - -1521
-      z:
-      - 9269
-      - 9301
-    evidence: stage 10 (st0a) west of x -0x900 (func_80114268 state 1), on the north path, hp 49; m7-pcplay19 replay on the lane6 tree (--cd-timing
-      cpu, state line at loop top)
-    pass: 60492
-  - facts:
-      stage: 10
-      win: 29
-      area: 0
-      hp: 49
-      msg: 1
-      x:
-      - -3344
-      - -3312
-      y:
-      - -17
-      - 15
-      z:
-      - 6640
-      - 6672
-    evidence: 'the scene after the west crossing: a message, the player moved to (-3328, -1, 6656); m7-pcplay19 replay on the lane6 tree (--cd-timing
-      cpu, state line at loop top)'
-    pass: 61952
-  - facts:
-      stage: 10
-      win: 29
-      area: 0
-      hp: 49
-      msg: 0
-      x:
-      - -3344
-      - -3312
-      y:
-      - -17
-      - 15
-      z:
-      - 6640
-      - 6672
-    evidence: the message closed, the boss (HUD life 1536) at (-5376, 6656); m7-pcplay19 replay on the lane6 tree (--cd-timing cpu, state line
-      at loop top)
-    pass: 62300
-- id: card-road-stage10-604-recipe
-  milestone: 36
-  start: card-attack-boss
-  frames: 60470
-  cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; m7-pcplay21: recipe-road-stage10''s historical route Continued from card-attack-boss''s card and saved at pass 60470 (stage 10 just east of the x -0x900 line) into a copy of that card (pc_game --save-card-from): historical loadout retained only for the parked 0x604 downstream chain; both phase-one boss routes now use the earned shop card'
-  press_file: config/pc_play_road_stage10_recipe.press
-  press_count: 4425
-  card:
-    generate: true
-    at: 60470
-    files: 1
-    chain: copy
 - id: card-cityhall-unforged-heal
   milestone: 35
   start: card-attack-unforged-win
@@ -1438,37 +1273,6 @@ milestones:
   - pass: 7606
     facts: {stage: 10, win: 29, area: 0, hp: 34, msg: 16, x: -6337, y: -51, z: 7438, yaw: 1548, gmode: 3, chapter: 1, pending_chapter: 1, flag7e1: 1}
     evidence: Part-gauge transition on the ordinary earned card; mines24 -> 18, no buster finish required.
-- id: card-woods-boss-604
-  milestone: 36
-  start: card-road-stage10-604-recipe
-  frames: 5150
-  cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; FORGED (m7-pcplay26): card-road-stage10-604-recipe''s historical forged-loadout card Continued (config/pc_play_woods_forge.press) and saved at pass 5150 into a copy of it, then scene flag 0x604 set: the woods boss''s defeat (st0a func_8010E254 state 3 sets 0x604 only), standing in for the second phase. Kept (m7-pcplay46) only under card-forest-entrance and the Cardon/Lake/Clozer chain on it, built with the forged loadout''s maximum HP 96: on the won chain (card-woods-boss-won, maximum 80, 13 Zenny, no Life Gauge) card-cardon-chapter4 dies in stage 12; the second phase is won by inputs in route-woods_after_boss'
-  press_file: config/pc_play_woods_forge.press
-  card:
-    generate: true
-    at: 5150
-    files: 1
-    chain: copy
-    set_flags: [0x604]
-  checks:
-  - facts:
-      stage: 10
-      win: 29
-      area: 0
-      hp: 96
-      flag7e1: 0
-      x:
-      - -1944
-      - -1912
-      y:
-      - -1553
-      - -1521
-      z:
-      - 9155
-      - 9187
-    evidence: 'stage 10 at card-road-stage10-604-recipe''s spot (-1928, -1537, 9171) before the save; m7-pcplay26 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 5140
 - id: route-woods_after_boss
   milestone: 36
   start: card-road-stage10
@@ -4476,31 +4280,32 @@ milestones:
     pass: 43716
 - id: card-forest-entrance
   milestone: 38
-  start: card-woods-boss-604
-  frames: 19300
+  start: card-road-stage10
+  frames: 47277
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 38 and P22; from the forged card-woods-boss-604 (chain copy): route-woods_exit_license''s presses to City Hall area 4 (chapter 1, pending 2), then by inputs through City Hall''s plaza (stage 6), Downtown (stage 5) and the Market (stage 4) to the Forest entrance (stage 3 area 2), chapter 2 current from the plaza''s install at 16364; turned to yaw 2136 (lane3''s seg_forest_chapter2_card pose) and saved at pass 19300 (config/pc_play_forest_entrance.press header, m7-pcplay28)'
+  evidence: 'docs/pc-playthrough.md, Milestones row 38 and P22; m7-pcplay47: from the earned card-road-stage10 (chain copy), route-woods_exit_license''s presses to City Hall area 4 (the Woods boss won by inputs, flag 0x604 earned; chapter 1, pending 2), then by inputs through City Hall''s plaza (stage 6), Downtown (stage 5) and the Market (stage 4) to the Forest entrance (stage 3 area 2), chapter 2 current; turned to yaw 2136 (lane3''s seg_forest_chapter2_card pose) and saved at pass 47276 (config/pc_play_forest_entrance.press header). FORGED after the save: equipment uptown (parts 0x502, 0x505, 0x514, the third slot, the life item and the damage cut 3/4), the loadout lane3''s Cardon/Lake/Clozer chain below was recorded with; no flag is forged (was m7-pcplay28 from the forged card-woods-boss-604 on card-attack-boss''s eleven flags and the same loadout). m7-pcplay47: every narrower loadout tried dies in card-cardon-chapter4 by 34876 (life only; life and cut; parts and third slot; parts, slot and life; parts, slot and cut; parts 0x502/0x505 and life)'
   press_file: config/pc_play_forest_entrance.press
   card:
     generate: true
-    at: 19300
+    at: 47276
     files: 1
     chain: copy
+    equipment: uptown
   checks:
   - facts:
       stage: 5
       area: 0
-      hp: 96
+      hp: 33
       msg: 0
       chapter: 2
       pending_chapter: 2
-    evidence: 'Downtown (stage 5) after City Hall area 4 door 0 (its area install at 16364 makes the pending chapter 2 current) and the plaza''s door 2 (arrival 17498); m7-pcplay28 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 17600
+    evidence: 'Downtown (stage 5) after City Hall area 4 door 0 (the plaza''s install makes the pending chapter 2 current) and the plaza''s door 2 (arrival 45702), hp 33 from the Woods fight (no heal on the way), before the save and the forge; m7-pcplay47 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 45800
   - facts:
       stage: 3
       win: 22
       area: 2
-      hp: 96
+      hp: 33
       msg: 0
       gmode: 3
       chapter: 2
@@ -4509,8 +4314,8 @@ milestones:
       y: -1
       z: 24576
       yaw: 2136
-    evidence: 'the Forest entrance after the Market''s north gate (arrival 18968, playable from 19111), chapter 2 current, turned to yaw 2136; m7-pcplay28 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 19290
+    evidence: 'the Forest entrance after the Market''s north gate (arrival 46943), chapter 2 current, turned to yaw 2136, before the save and the forge; m7-pcplay47 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 47266
 - id: forest-chained-chapter3
   milestone: 38
   start: card-forest-entrance
