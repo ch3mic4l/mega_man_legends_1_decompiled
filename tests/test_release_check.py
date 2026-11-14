@@ -101,6 +101,9 @@ def test_real_yaml_and_all_lane6_routes_agree():
     end = by_id['seg_heal_stage8_ending']
     assert end['start'] == 'seg_heal_stage8_card' and 'card' not in end and end['checks'][-1]['facts']['stage'] == 1
     assert {n for n in represented if isinstance(n, str)} == {
+        'seg_lake_earned_life_clozer_roof',
+        'seg_lake_earned_life_clozer_key534',
+        'seg_lake_earned_life_clozer_active_flutter',
         'seg_lake_earned_life_clozer_guidance_flutter',
         'seg_lake_earned_life_clozer_generator',
         'seg_lake_earned_life_clozer_key535',
@@ -1237,7 +1240,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 275
+    assert len(doc["milestones"]) == 278
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1266,7 +1269,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 275
+    assert len(doc["milestones"]) == 278
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
@@ -1476,6 +1479,60 @@ def test_seg_lake_earned_life_clozer_guidance_flutter_checks_every_recorded_fact
     assert card['input_sha256'] == '5156efb66943ba7638940305b9230db0b14ded7689f21c00f8549e8322c6f4b8'
     assert card['card'] == {'generate': True, 'at': 14798, 'files': 1, 'chain': 'copy'}
     assert card['checks'] == [{'pass': 14796, 'facts': {'stage': 19, 'win': 38, 'area': 11, 'x': -424, 'y': -1, 'z': -192, 'yaw': 2048, 'hp': 64, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 0, 'flag535': 1, 'flag536': 0, 'flag49': 1, 'flag53': 0, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604 via card-earned-road-604-survey.'}]
+    for check in card["checks"]:
+        for key in check["facts"]:
+            changed = dict(check["facts"])
+            changed[key] += 1
+            line = "S pass=" + str(check["pass"]) + " " + " ".join(f"{k}={v}" for k, v in changed.items())
+            assert key in rc.wrong_fact([check], line)
+
+
+def test_seg_lake_earned_life_clozer_active_flutter_checks_every_recorded_fact_without_overrides():
+    doc, _ = rc.load()
+    card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-clozer-active-flutter-survey')
+    assert card['milestone'] == 'seg_lake_earned_life_clozer_active_flutter'
+    assert card['start'] == 'card-lake-earned-life-clozer-guidance-flutter-survey'
+    assert card['frames'] == 7500
+    assert card['press_file'] == 'config/pc_play_seg_lake_earned_life_clozer_active_flutter.press'
+    assert card['input_sha256'] == '56a3a5dd7e56b94ff40500afbe61c81ea484521a8257f2ab5d2c8d5a3996e232'
+    assert card['card'] == {'generate': True, 'at': 7498, 'files': 1, 'chain': 'copy'}
+    assert card['checks'] == [{'pass': 7496, 'facts': {'stage': 19, 'win': 38, 'area': 11, 'x': -64, 'y': -1, 'z': 192, 'yaw': 2048, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 0, 'flag535': 1, 'flag536': 0, 'flag49': 1, 'flag53': 0, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604 via card-earned-road-604-survey.'}]
+    for check in card["checks"]:
+        for key in check["facts"]:
+            changed = dict(check["facts"])
+            changed[key] += 1
+            line = "S pass=" + str(check["pass"]) + " " + " ".join(f"{k}={v}" for k, v in changed.items())
+            assert key in rc.wrong_fact([check], line)
+
+
+def test_seg_lake_earned_life_clozer_key534_checks_every_recorded_fact_without_overrides():
+    doc, _ = rc.load()
+    card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-clozer-key534-survey')
+    assert card['milestone'] == 'seg_lake_earned_life_clozer_key534'
+    assert card['start'] == 'card-lake-earned-life-clozer-active-flutter-survey'
+    assert card['frames'] == 9804
+    assert card['press_file'] == 'config/pc_play_seg_lake_earned_life_clozer_key534.press'
+    assert card['input_sha256'] == '53c820bb81fd855cb11c0e673e5676d1bf53402cea7a34d0a09bfab301d2d8b5'
+    assert card['card'] == {'generate': True, 'at': 9802, 'files': 1, 'chain': 'copy'}
+    assert card['checks'] == [{'pass': 9800, 'facts': {'stage': 19, 'win': 38, 'area': 5, 'x': 5725, 'y': -769, 'z': -257, 'yaw': 3064, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 1, 'flag535': 1, 'flag536': 0, 'flag49': 1, 'flag53': 0, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604 via card-earned-road-604-survey.'}]
+    for check in card["checks"]:
+        for key in check["facts"]:
+            changed = dict(check["facts"])
+            changed[key] += 1
+            line = "S pass=" + str(check["pass"]) + " " + " ".join(f"{k}={v}" for k, v in changed.items())
+            assert key in rc.wrong_fact([check], line)
+
+
+def test_seg_lake_earned_life_clozer_roof_checks_every_recorded_fact_without_overrides():
+    doc, _ = rc.load()
+    card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-clozer-roof-survey')
+    assert card['milestone'] == 'seg_lake_earned_life_clozer_roof'
+    assert card['start'] == 'card-lake-earned-life-clozer-key534-survey'
+    assert card['frames'] == 6478
+    assert card['press_file'] == 'config/pc_play_seg_lake_earned_life_clozer_roof.press'
+    assert card['input_sha256'] == 'fb665c642406144870b1811dc5d7f1c0021768e092993b547c192e1c822a9888'
+    assert card['card'] == {'generate': True, 'at': 6476, 'files': 1, 'chain': 'copy'}
+    assert card['checks'] == [{'pass': 6474, 'facts': {'stage': 19, 'win': 38, 'area': 6, 'x': 797, 'y': -577, 'z': -1538, 'yaw': 0, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 1, 'flag535': 1, 'flag536': 0, 'flag49': 1, 'flag53': 0, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604 via card-earned-road-604-survey.'}]
     for check in card["checks"]:
         for key in check["facts"]:
             changed = dict(check["facts"])
