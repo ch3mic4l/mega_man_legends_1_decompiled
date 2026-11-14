@@ -70,6 +70,7 @@ level-3 damage, from the arena-15 boss).
 ### The `--equipment jump-springs` recipe (forged, m7-segroute10)
 
 `story_card.py --equipment jump-springs` sets ownership flag `0x521` and ORs bit 0 into saved image `+0x1D5`.
+m7-pcplay52: 0x521 and bit 0 are also earned by inputs (`jump-springs-earned`: Roll's Item Development from the Spring Set, then the START screen), so routes from `card-cardon-chapter4` need no springs forge.
 It preserves the other selector bits and equipment, and needs no executable table. This is a **forged test loadout**;
 it does not claim live Spring Set acquisition, Roll development or its inventory consumption.
 

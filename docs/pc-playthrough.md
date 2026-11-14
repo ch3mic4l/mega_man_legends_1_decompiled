@@ -1549,11 +1549,64 @@ inputs; the crystal and the X Buster are late.)
   from chapter 1: st03 `D_801152EC`) to stage 9 area 1 at 18410, its local doors 11 and 10, the corridor and a squeeze at
   (540, -2290), west and south, area 1 door 2 to area 4 at 22574 ((8096, -769, 5376), hp 90). Area 4's arrival corridor (x about
   9200..9700, z 4129..6623) ends at local door 4 (9472, 3840), which a CIRCLE from (9472, 4129) facing 0 does not open
-  (`ws9h/`; a fight lock or another condition, not traced), so its ground hall, door 2, the walkway and the Weapon Plans are
+  (`ws9h/`; the door sits on the -1153 level above that corridor: m7-pcplay52 below), so its ground hall, door 2, the walkway and the Weapon Plans are
   still not reached.
 - **Development:** none of the three ingredients is held on any earned chain, so the laser is not developed and no card was made;
   `lake_boat_jump_nolife`'s laser and decomp's phase 2 stay forged. The crystal's relic gate (seven relics from stages 9, 14,
   16, 19 and 26, and the unlocated 0x54F) puts the earliest chain with all three open late, after those ruins.
+
+### Jump Springs and stage 9 by inputs; relic census, door 4, the saw (m7-pcplay52)
+
+- **Jump Springs by inputs.** Release-check `jump-springs-earned` (`config/pc_play_jump_springs.press`, from the earned
+  `card-cardon-chapter4`, which owns the Spring Set 0x56C; same inherited forge as above: `uptown_nolife` equipment from
+  `card-forest-entrance`, nothing new). Stage 14's lift (CIRCLE facing 2048, answer 0) up to stage 12 at 8590; the support car
+  (pool `D_8009CF88` slot 0, kind 0x11, heading 2048, owner reach box x -48..48, z 96..192): `Actor_seek_target`
+  (`src/main/game_8003BE40.c`) sets Player_work +0x184 from a probe point ahead of the player, then `Stg_facing_check` needs the
+  heading within 0x180 of the car's, and SUPPORT opens at 10192 from (3231, about 3500) facing 2048. Talk to Roll, Item
+  Development (SUPPORT.BIN's submenu, DOWN DOWN), OK: "The Spring Set was used to make: Jump Springs!" sets 0x521 and clears
+  0x56C; START, Special Items, Jump Springs, Yes sets Player_work +0x16B bit 0 (jump velocity -0x320 instead of -0x1C0,
+  `game_8003BE40.c`); field again at 14650. The state line now prints `flag521` and `jump`. This replaces the `lake` preset's
+  forged springs for any route after card-cardon-chapter4.
+- **Stage 9 from stage 14.** The lift back down, stage 14's ledge (a 384 rise; an unsprung jump rises about 160) by a sprung jump
+  near x -4128, stage 14's door at (-5376, -768, 4864) facing 2048 to stage 9 area 1 (6912, -1153, -2560) at 18686; area 1's
+  bridges with two sprung jumps to its door 3 ((-1280, -1536, 256), facing 1024) and area 5 at 23588 ((9088, -1, 768)); end 23700,
+  hp 93 (area 5's enemies hit the player from about 23720, hp 75 at 23750).
+- **Same-card Redux comparison** (`jev_play.py replay`, step 50, 4900 to 23700, `build/pc/p52/rx/pc` against `build/pc/p52/rx/rx`):
+  the same to 18750 (the lift, the car, the development, the equip, stage 14's ledge and stage 9 area 1); first difference at
+  18800 (x PC 6809 vs Redux 6829, z -2560 vs -2528), on the first step in area 1; Redux ends in stage 14 at (-5376, 4608), so
+  area 1's bridges and area 5 are checked on the PC only.
+- **Relic census** (weights `D_80103C8C`, 3..10 for 0x54B..0x552; level 3 needs 46 of 52):
+
+  | relic | weight | where | on a chain |
+  |---|---|---|---|
+  | 0x54B | 3 | stage 14 area 1, a dig hole (`ST0E_00.MSG` 0x1E) | lane3's cardon segments pass area 1 (not dug) |
+  | 0x54C | 4 | stage 16 area 1, the kids' pile (`st10_01.msg` 0x2A; after the requisitions) | no |
+  | 0x54D | 5 | stage 14 area 2, a dig hole (`ST0E_00.MSG` 0x1F) | lane3's `seg_clozer_cardon_area2` passes (not dug) |
+  | 0x54E | 6 | stage 19 area 5 (`ST13_00.MSG` 0x1F) | the Clozer chains pass stage 19 (area 5 not checked) |
+  | 0x54F | 7 | not located: no message, chest record or `li` literal names it in any overlay | no |
+  | 0x550 | 8 | stage 9 area 5, hole at x 4479..4609, z 4387..4601, y -401 (`st09_00.msg` 0x20) | `jump-springs-earned` reaches area 5 (not dug) |
+  | 0x551 | 9 | stage 9 area 5, hole at x 5119..5249, z -1281..-1023, y -17 (`st09_00.msg` 0x23) | as 0x550 |
+  | 0x552 | 10 | stage 26 area 0 (`ST1A_00.MSG` 0x1E) | decomp's Main Gate chain passes stage 26 (not dug) |
+
+  Without 0x54F the most is 45, so level 3 needs 0x54F; the cheapest sets are 0x54F..0x552 (34) plus three of 0x54B..0x54E.
+- **Stage 9 area 4's door 4.** Door 4 is a local entry (flags without 0x8000) at (9472, -1152, 3840), one of the pair 3/4 that
+  bracket a room on the -1153 level; the arrival corridor from area 1's door 2 runs at -769 (x 9200..9700, z 4129..6623), 384
+  below it, so the trigger probe of `func_80050C2C` / `func_800514FC` (a short step ahead of the player) finds no type-3 box there
+  and nothing happens. Opening needs, in `func_80050C2C` (`src/main/game_800485E4.c`): the player on the door's level and side,
+  heading within 0x200 of the entry's angle, the gate `func_80051970`, and the lock test `func_800519E4` clear (flags 0x7E0 and
+  0x7E0 | the entry's low five bits). The input that meets it is not played: the 384 step is the rise a sprung jump climbs (stage
+  14's ledge), so the Jump Springs, now earned, are the candidate.
+- **Area 4 to door 2 and area 8 (planned, not played).** From area 5's door 1 ((3840, -384, -5888), facing 0) the arrival
+  (-768, -1537, 3456) has a planned path (`plan2`, collision of a RAM snapshot) south along x -736, east along z -9120 to door 2
+  (9984, 0, -8960, facing 3072) into area 8's west hall cell. From there the planner reaches the west walkway (-385, x about
+  -8224..-8736) but not the east one holding hole 0x56A (x -1757..-1543, z -4097..-3967, y -401), even with climbs of 420 or 520;
+  so 0x56A is still not reached, and its walkway's entry is not found.
+- **The kids' saw.** The saw (item 0x548) is in Downtown's can 4, which gives it once flag 0x228 is set; a City Hall worker sets
+  0x228 (`st06_00.msg` 0x3C) after Jim's 0x227. Neither is on an earned chain; on the forest card the can says "It's empty.".
+  Jim taking it sets 0x21A (`st10_01.msg` 0x12).
+- **Earliest point with all three.** The Weapon Plans' walkway and the X Buster's requisitions open in chapter 2-4 at the latest,
+  but the crystal needs relic level 3 and so 0x54F, which is not located; the earliest point is therefore unknown, and no chain
+  holds any of the three yet (the chains pass the holes of 0x54B, 0x54D, 0x550, 0x551 and 0x552 without digging them).
 
 ## Continue after GAME OVER (m7-gotitle1)
 
