@@ -2029,3 +2029,82 @@ The chain therefore still stops at phase 2: the best buster trial leaves 10,174 
 (three finds plus 750,000 zenny) is not affordable from the measured balance. Only if the survival time and firing chances
 stayed those of that best trial would the buster need about 2.6 times its damage (16384 / 6210); the trials do not show that
 the laser is the only way to win, nor what other tactics, survival times or healing give. The route to a win stays open.
+
+## P-S72 — the buster's parts and the chain's money for phase 2 (m7-segroute72-r1)
+
+**The buster's levels** (read at run time from the user's own executable; nothing stored). `func_80061320` adds bytes +4..+7 of each
+equipped part's row of the parts table (0x8008FE60, row = part flag - 0x500) and caps each level at 7. The buster's slot table
+(slot 1 of `D_80089EAC`, row = level) turns each level into a value:
+
+| Level | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| Attack (damage a shot) | 24 | 32 | 40 | 48 | 56 | 64 | 72 | **90** |
+| Energy (shots a burst) | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 18 |
+| Range | 18 | 22 | 26 | 32 | 38 | 44 | 40 | 48 |
+| Rapid (column 3) | 4 | 3 | 2 | 1 | 0 | 0 | 0 | 0 |
+
+The chain equips Laser 0x502 (attack +4), Power Raiser Ω 0x505 (+3) and Omni-Unit Ω 0x514 (+2/+2/+2/+1): 9/2/2/1, capped
+**7/2/2/1**. Attack 7 is the cap and 90 a shot is the highest, so **no part raises the buster's damage a shot**. Parts change
+only energy (shots before the gauge empties), range and rapid.
+
+**Parts, prices and where sold** (rows of the parts table that matter here; prices from `D_8008FD3C`, zenny). The Junk Shop's
+Parts list at this point is the seven P-S70 read off its screen; it sells no rapid part.
+
+| Part | Levels added (atk/en/rng/rapid) | Price | Where |
+|---|---|---|---|
+| 0x500 Blaster Unit Ω | 2/3/0/0 | 22,400 | Junk Shop |
+| 0x501 Sniper Unit Ω | 0/2/3/0 | 14,800 | Junk Shop |
+| 0x503 Sniper Range | 0/0/4/0 | 7,800 | Junk Shop |
+| 0x504 Turbo Battery | 0/4/0/0 | 7,200 | Junk Shop |
+| 0x506 Range Booster Ω | 0/0/3/0 | 2,400 | Junk Shop |
+| 0x507 Turbo Charger Ω | 0/3/0/0 | 2,200 | Junk Shop |
+| 0x508 Blast Unit | 1/2/0/0 | 960 | Junk Shop |
+| 0x512 | 2/2/0/2 | 76,000 | not sold here (the heal chain's forged part) |
+| 0x517 | 0/0/0/2 | 21,200 | not sold here |
+| 0x51F | 0/0/0/1 | 960 | not sold here |
+| 0x514 Omni-Unit Ω (owned) | 2/2/2/1 | 98,400 (sells for 24,600) | Roll's development (owned) |
+
+**Measured in phase 2 (PC, from a card).** Each part is owned by a survey card (`story_card.py --set-flag 0x5XX` on the stage-8
+chained card; the card is a measurement, not a route), replayed through the committed phase-1 file and equipped from the START menu
+at phase 2's start (Buster Parts; the forged part is the list's fourth entry: DOWN, RIGHT). Slot 3 (Omni-Unit Ω) is replaced, which
+keeps attack 7; `s2` replaces slot 2 (Power Raiser Ω). The fight is P-S70's DODGE legs from pass 45400. Every hit is 90.
+
+| Loadout | Levels | Legs | Damage before death, mean (best) | Damage a 1000 passes alive, mean | Sub-mode 5 rate (one leg, v004) |
+|---|---|---|---|---|---|
+| Chain (control, the menu played) | 7/2/2/1 | 8 (c3's best 8) | 1,766 (3,060) | 955 | 4.3 a pass |
+| Turbo Charger Ω 0x507 in slot 3 (2,200z, sold) | 7/3/0/0 | 8 | 2,160 (4,590) | 1,162 | 6.2 |
+| 0x512 in slot 2 (the heal chain's buster) | 7/4/2/3 | 8 | 3,161 (4,950) | 1,497 | 6.3 |
+| Turbo Battery 0x504 / Blaster Unit Ω 0x500 / 0x51F / 0x517 / 0x512 in slot 3 | 7/4/0/0, 7/3/0/0, 7/0/0/1, 7/0/0/2, 7/2/0/2 | 1 each (v004) | 1,260 .. 1,440 | 894 .. 1,021 | 5.7 (0x517) |
+| Blast Unit 0x508 in slot 2 (P-S70) | 7/4/2/1 | 24 | mean boss 13,905 (best 12,064) | – | – |
+
+All 32 new legs die; the five slot-3 swaps on v004 all die at the same pass (46822), so on one leg the loadout changes the hits, not
+the survival. More energy or rapid raises the rate by about a fifth (sold Turbo Charger) to a half (unsold 7/4/2/3). The heal
+chain's buster alone, on these legs, leaves the boss at 11,434 or more.
+
+**Zenny on the chained route** (PC; image +0x184 of each leg's card, regenerated from `card-ch8-chained-heal` with the committed
+files, and of five cards saved inside the phase-1 file's replay at 18310, 31620, 33640, 38140 and 44960):
+
+| Leg | Zenny at its end | Earned |
+|---|---|---|
+| `card-ch8-chained-heal` (start) | 2,850 | – |
+| `seg_ch9_chained_subcity1_card` | 2,850 | 0 |
+| `seg_ch9_chained_street2_card` | 2,950 | +100 |
+| `seg_ch9_chained_street3_card` | 2,950 | 0 |
+| `seg_ch9_chained_stage8_card` | 4,600 | +1,650 |
+| `seg_ch9_chained_maingate` (shop: gauge 1,000, canteen 650) to phase 1's start | 2,950 | 0 (the area-1 pick-ups are not zenny) |
+| `seg_ch9_chained_phase1` to phase 2's start | 2,950 | 0 |
+
+The life gauge's price follows the maximum (`Moji_cmd_B8_answer_list_build`: the halfwords before `D_8008FE40`): 500 at 80,
+1,000 at 96, 3,000 at 112, 5,000 at 128, 10,000 at 144 and above. The cheapest way to more firepower is the Turbo Charger Ω
+(2,200z), affordable at stage 8 (4,600) only instead of the gauge and canteen that win phase 1 (P-S68). The largest sum the chain
+can raise is 29,200 at stage 8 by selling the Omni-Unit Ω: enough for the Turbo Battery (7,200) in its slot (7/4/0/0), the four
+gauges (1,000 + 3,000 + 5,000 + 10,000; maximum 160) and the canteen (26,850 in all). No leg was re-recorded: on the measured legs the best buyable part
+gives 1.2 times the damage rate, and that plan also drops the rapid and range the Omni-Unit gives.
+
+**The gap.** Phase 2 needs 16,384 at 90 a shot: 183 hits. The best leg landed 69 (6,210, P-S70) before death, at 1.95 a pass over
+3,180 passes, losing 72 HP. At those rates a kill needs about 8,400 passes alive, about 190 HP at phase 2's start (the chain has 72;
+with all the gauges above and the canteen kept for phase 2, about 124 if phase 1 costs what it does now), or about 2.6 times the
+damage with the same survival. The buyable parts give 1.2 times (mean), the unsold 7/4/2/3 buster 1.8 times. The game offers the
+rest only outside this chain's money: rapid parts are not sold at the Junk Shop now (0x512 76,000, 0x517 21,200), and the Shining
+Laser at 3/3 needs three finds and 750,000z (P-S70). The chain earns 1,750z from chapter 8's card to the arena. So the chain
+still stops at phase 2; no file, milestone or census row changes.
