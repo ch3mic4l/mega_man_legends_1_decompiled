@@ -108,7 +108,7 @@ STATE_KEYS = ("stage", "win", "x", "y", "z", "yaw", "hp", "gmode", "mode", "msg"
 # Compare newer observer fields only when both logs contain them (Redux and old PC logs omit them).
 OPTIONAL_KEYS = ("chapter", "pending_chapter", "rand_calls", "area", "step", "title", "flag1a", "flag0", "flag4",
                  "flag605", "flag606", "flag608", "flag609", "flag7e1", "flag21", "flag44", "flag53", "flag534", "flag535", "flag536", "flag49", "flag607", "flag2a",
-                 "flag44b", "flag563", "flag4c8", "wsel")
+                 "flag44b", "flag563", "flag4c8", "wsel", "flag604")
 
 
 def rand_symbol(symbols):

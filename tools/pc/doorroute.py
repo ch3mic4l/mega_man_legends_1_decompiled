@@ -550,6 +550,21 @@ class Walker:
         return "A " + steer(rx, rz, d, s["yaw"]) + " 6"
 
 
+def aim_turn(yaw, px, pz, tx, tz, tol):
+    """The held-R2 turn toward (tx, tz) from (px, pz) for a facing yaw, or None within tol: in aim mode (R2 held) RIGHT raises the
+    yaw and LEFT lowers it, the other way round from a walk's turn (m7-pcplay46, the Woods boss's north strip)."""
+    err = yaw_wrap(yaw_to(tx - px, tz - pz) - yaw)
+    if abs(err) <= tol:
+        return None
+    return "R2+RIGHT" if err > 0 else "R2+LEFT"
+
+
+def dodge_point(stance, side, width, dz=0):
+    """An east-west sidestep point from a stance (x, z): width units to -x for side 1 (+x for side -1), dz units along z. On a narrow
+    ledge (the Woods north strip, z 8704..9600) a sidestep across the missile's line keeps the height; the driver flips side on arrival."""
+    return stance[0] - width * side, stance[1] + dz
+
+
 def _flip(side):
     return {"LEFT": "RIGHT", "RIGHT": "LEFT"}.get(side, side)
 

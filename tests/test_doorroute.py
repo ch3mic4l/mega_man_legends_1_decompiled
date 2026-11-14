@@ -485,3 +485,20 @@ def test_walker_fine_leg_takes_short_presses_near_its_point():
     for p in range(3, 9):                                                # no gain, step after step: no stuck event inside
         assert w(st(p, z=-800, yaw=0)) == "A UP 4"
     assert w.stuck_n == 0
+
+
+def test_aim_turn_raises_the_yaw_with_right():
+    # m7-pcplay46: with R2 held, RIGHT raises the yaw; the target due -x of the player is yaw 0x400
+    assert dr.yaw_to(-100, 0) == 0x400
+    assert dr.aim_turn(0x300, 0, 0, -100, 0, 50) == "R2+RIGHT"
+    assert dr.aim_turn(0x500, 0, 0, -100, 0, 50) == "R2+LEFT"
+    assert dr.aim_turn(0x3E0, 0, 0, -100, 0, 50) is None
+    # across the wrap: yaw 0xFF0 toward a target due -z (yaw 0) is a small raise
+    assert dr.aim_turn(0xF00, 0, 0, 0, -100, 50) == "R2+RIGHT"
+    assert dr.aim_turn(0x100, 0, 0, 0, -100, 50) == "R2+LEFT"
+
+
+def test_dodge_point_sidesteps_east_west():
+    assert dr.dodge_point((-7100, 8850), 1, 650, 250) == (-7750, 9100)
+    assert dr.dodge_point((-7100, 8850), -1, 650, 250) == (-6450, 9100)
+    assert dr.dodge_point((-7100, 8850), 1, 600) == (-7700, 8850)

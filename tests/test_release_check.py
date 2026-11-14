@@ -1107,6 +1107,17 @@ def test_chosen_special_weapon_is_a_fact(tmp_path):
     assert 'wsel' in jev_run.OPTIONAL_KEYS
 
 
+def test_woods_boss_flag_is_a_fact(tmp_path):
+    # m7-pcplay46: scene flag 0x604, set only by the Woods boss's death handler (st0a func_8010E254 state 3)
+    e = entry()
+    e['checks'] = [{'pass': 20, 'facts': {'flag604': 1}, 'evidence': 'the boss won'}]
+    rc.load(manifest(tmp_path, [e]), tmp_path)
+    assert rc.wrong_fact(e['checks'], 'S pass=20 flag604=1\n') is None
+    assert 'flag604' in rc.wrong_fact(e['checks'], 'S pass=20 flag604=0\n')
+    import jev_run
+    assert 'flag604' in jev_run.OPTIONAL_KEYS
+
+
 def _checks(entry):
     return {c['pass']: c['facts'] for c in entry['checks']}
 
