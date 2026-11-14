@@ -2287,3 +2287,42 @@ through stages 5, 25 and 18. Then:
 
 So every larger-life loadout needs the Main Gate walked again from area 5 (areas 4, 3, 1, 2, 14, 10, 13 and 15, and phase 1).
 This task did not do that walk. The forged phase-2 survey's figures for max 144 stand (P-S74: best 6,034 with the jump).
+
+## P-S78 — the sale loadout through the Main Gate: phase 1 won at life max 160, phase 2 lost at HP 32 (m7-segroute78-r1)
+
+**The re-walk (review P2 #1 of m7-segroute76).** Start: release entry `seg_ch9_chained_stage8_card`; segroute76's sale shop
+(Omni-Unit Ω sold, life max 160, canteen with the Extra Pack, 9,150 zenny), the door at `rand()` 12,561 as the route; st04,
+st05, stage 25 and stage 18 by the maingate file's presses. The Main Gate from area 9 is walked live (livewalk), not from
+area 5: the sold loadout leaves the route in area 9 (P-S76).
+
+| leg | how | end | HP |
+|---|---|---|---|
+| areas 9 → 3 | waypoints from the maingate file's own replay (9, 8, 7) and segroute66's mg4/v003 (6..3), a 9-step wait before area 5's turrets, its back step dropped (312-run search) | area 1 at 16764 | 160 → 144 (area 5) → 126 (area 3) |
+| area 1 | the maingate file's scene presses (cd 43..60), then segroute68's HUNT on the kind-0x57 (fire 2400, back 1200, shot dodge r 500, side -1, hold 4, **jump within 400**) | area 2 at 30342 | 122 |
+| area 2 | the maingate file's presses to cd:62+910, then segroute66's ar5/v001 route with a dodge of the kind-26 objects at the first switch (r 300, **jump within 150**; 24 variants) | area 14 at 35610 | 130 (a pick-up) |
+| areas 14, 10, 13 → 15 | the maingate file's scene presses from cd:64+739 | phase 1 at 38520 | 130 |
+| phase 1 | segroute68's p1h2/v053 DODGE: evade 1600 (sub 1), jump 28 (sub 5), shot r 1500, hold 6, canteen below 80; ~260 runs in four rounds, 9 of them won | boss dead 46162, phase 2 at 48264 | 130 → 70, canteen → 128, → 32 |
+
+Area 2's hits without the jump dodge came from kind-26 objects in `shots=` near the first switch (-1852, -2832); the replayed
+old presses lost 15 there, the live walk without a dodge 50..94. New release entries `seg_ch9_chained_sale_maingate` and
+`seg_ch9_chained_sale_phase1` sit beside the old chained ones (kept). A heal from the START screen empties the canteen
+(one use, +58); phase 2 starts at 32 with nothing left to heal. Higher heal thresholds (90..130, 48 runs) win no phase 1.
+
+**Phase 2 from HP 32.** segroute76's s5win23 legs (49, rh3 best + rh4) from 48274, then three hill-climb rounds (56 each;
+the third varied only sub-modes 2 and 4's evade and flee, with no change at all).
+Best: boss life 8,914 of 16,384 (7,470 damage; segroute76's s5win23_w29_m3_m2_f6 with jr 1200, r 600, sub-mode 3 window
+18..40, still 0..80 in sub-mode 5). Its sub-mode costs: 2 — 960 passes, life -12, boss -180; 3 — 1,398, 0, -1,800; 4 — 942,
+-20, -270; 5 — 870, 0, -5,040 (the still windows). Sub-mode 6 (below half the boss's life) is never reached, so it is not
+measured again here. At this leg's 233 boss life per point of the player's life, a win needs about 70 at phase 2's start
+(gap: 38 life, x2.2 the 32 there is).
+
+**The 1,000z item (review P2 #2).** 0x540 is the **Shield Repair** ("Repairs damaged Life Shield"; the Buy / Item list:
+Extra Pack, Shield Repair 1,000, Hyper Cartridge 3,000, Chameleon Net 5,000, Defense Shield 10,000). Its use clears
+`D_800BBD87`, the flag `Player_hit_react` sets when the shield's halfword runs out; without the Defense Shield there is no
+shield to repair. Bought by inputs after the Extra Pack (8,150 left: the Item/Parts prompt's text takes one CROSS first),
+it costs 200 shop passes and 205 `rand()` calls: the door is passed at 12,766 instead of 12,561 and the pressed stages after
+the shop stall in stage 4. With the Buy-list gaps (cd:28+1001..1557) scaled by 0.6 (at least 14 passes) the same purchases
+and the Shield Repair still go through (8,150 left at 10330), the door is at 10704 with `rand()` 12,673, and st04, st05,
+stage 25 and stage 18 hold (stage 26 at 14166, rand 15,256 against 15,260); the Main Gate's live legs then run to area 4
+(15900, HP 150) and stall there. So it is not yet measured in phase 2: that needs areas 4 to 15 and phase 1 walked again
+on this shop (as this section's walk), then 8+ phase-2 legs that use it after a hit. Still open from segroute74 F3: the empty canteen's refill price and the mine's energy use.
