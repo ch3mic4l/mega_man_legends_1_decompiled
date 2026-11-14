@@ -7246,6 +7246,40 @@ milestones:
       z: 8960
       hp: 96
     evidence: CPU replay; st19 door 6 to sub-city 1's street (28130), the card saved at 28164.
+- id: seg_ch9_chained_subcity1_card
+  cd_timing: cpu
+  milestone: seg_ch9_chained_subcity1_card
+  start: card-ch8-chained-heal
+  frames: 31000
+  evidence: docs/playthrough/4-maingate-ending.md P-S64 (m7-segroute64-r1), chapter 8 to sub-city 1 by inputs from lane3's chain
+    with that chain's loadout (the Splash Mine, not the heal chain's forged laser), st19 area 0's record fought live with the buster
+    (HP 96 to 36), saved live at sub-city 1's street (st1d entry 0, (512, 8960)), no override and no forge of its own
+  press_file: config/pc_play_seg_ch9_chained_subcity1.press
+  input_sha256: d4791125b5f9300b3a75fbdc82451b9fb107c8420713a03e49e1af338169be48
+  card:
+    generate: true
+    at: 30954
+    files: 1
+    chain: copy
+  checks:
+  - pass: 23100
+    facts:
+      stage: 25
+      area: 3
+      x: 0
+      z: 0
+      hp: 36
+      chapter: 9
+    evidence: CPU replay; the record dead (22022, flag 0x52 opens the way), scene 0x42 skipped to st19 area 3 (0, 0).
+  - pass: 30940
+    facts:
+      stage: 29
+      area: 0
+      x: 512
+      z: 8960
+      hp: 36
+      chapter: 9
+    evidence: CPU replay; st19 door 6 to sub-city 1's street (30920), the card saved at 30954.
 - id: seg_heal_street1_big
   cd_timing: cpu
   milestone: seg_heal_street1_big

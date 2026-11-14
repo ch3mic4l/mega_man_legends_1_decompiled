@@ -97,6 +97,11 @@ def test_real_yaml_and_all_lane6_routes_agree():
     for n, prev in (('seg_heal_street2_card', 'seg_ch9_heal_subcity1_card'), ('seg_heal_street3_card', 'seg_heal_street2_card'),
                     ('seg_heal_stage8_card', 'seg_heal_street3_card')):
         assert by_id[n]['start'] == prev and by_id[n]['card']['chain'] == 'copy'
+    # m7-segroute64: chapter 9 to sub-city 1 by inputs on lane3's chain (no forged Lake start), a live save there
+    chained = by_id['seg_ch9_chained_subcity1_card']
+    assert chained['start'] == 'card-ch8-chained-heal' and chained['card']['chain'] == 'copy'
+    assert not {'stage', 'entry', 'pos', 'car', 'chapter', 'equipment', 'set_flags', 'clear_flags', 'player_bytes'} & set(chained['card'])
+    assert chained['checks'][-1]['facts']['stage'] == 29 and chained['card']['at'] > chained['checks'][-1]['pass']
     # m7-segroute64: the heal chain's cards after chapter 8 save live, with no stage, entry or position override
     for n in ('seg_ch8_heal_card', 'seg_ch9_heal_subcity1_card', 'seg_heal_street2_card', 'seg_heal_street3_card', 'seg_heal_stage8_card'):
         assert not {'stage', 'entry', 'pos', 'car'} & set(by_id[n]['card']), n
@@ -113,6 +118,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
+        'seg_ch9_chained_subcity1_card',
         'seg_ch8_heal_terminal', 'seg_ch9_heal_uptown', 'seg_ch9_heal_uptown_win', 'seg_ch9_heal_subcity1', 'seg_ch9_heal_subcity1_card', 'seg_heal_street1_big', 'seg_heal_street1_roofs', 'seg_heal_street2_card', 'seg_heal_street3_card', 'seg_heal_stage8_card', 'seg_heal_stage8_ending',
         'seg_cardon_healthy_entry', 'seg_cardon_console_intro', 'seg_cardon_area1_entry', 'seg_cardon_area2_entry', 'seg_cardon_area2_health', 'seg_cardon_healthy_ramp', 'seg_cardon_switch1', 'seg_cardon_middle_gap', 'seg_cardon_north_stairs', 'seg_cardon_spring_set', 'seg_cardon_key1', 'seg_cardon_key2', 'seg_cardon_key3', 'seg_cardon_chained',
         'seg_cardon_springs_owned_card', 'seg_cardon_springs_active_card',
