@@ -30,8 +30,9 @@
 # M7-segroute60-r1: the ending's st19 leg (cd:36) walked again with no contact (m7-segroute59-r1's line: HP 112 to door 2, was
 #   107), 995 passes earlier; then st12's last LEFT held 7 passes (was 6) and its door press (cd:39+762 L1, +768 CIRCLE) 34 passes
 #   later, so rand() has been called 14773 times when Main Gate area 9 loads, as on the old run: from cd:42 on the run is the old
-#   one 962 passes earlier (stage, area, x, y, z, yaw, rand_calls equal at every sampled pass to 57820; then rand and a yaw stretch
-#   differ in stage 27, stage/area/x/z never), HP 112 not 107 until a refill at 19320. The title at 79078, life 80.
+#   one 962 passes earlier (new P = old P+962: stage, area, x, y, z, yaw, rand_calls equal at the first 4,314 of 6,742 sampled
+#   pairs, to new 56858 / old 57820; rand first differs at new 56868 in stage 27, yaw over new 58828-59908, y at new 74048;
+#   stage/area/x/z never), HP +5 (112/107, then 102/97 after area 5's hit) until a refill at 19320. The title at 79078, life 80.
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

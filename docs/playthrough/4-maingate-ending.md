@@ -1748,9 +1748,11 @@ from the program's start, and Main Gate area 9 calls it 0 times a pass while the
 the old leg back. St12 calls it 3 times a pass while the player stands before its door: the door press (cd:39+762 L1, +768
 CIRCLE) 47 or 48 passes later gives 14771 or 14774, and the L1 / CIRCLE gap does not change that. The last walk press
 (cd:38+60 LEFT) held 7 passes instead of 6 moves the count by 41 (+3 per pass of delay as before), and with the door press 34
-passes later the count is 14773. From cd:42 on, the run is segroute55's 962 passes earlier: stage, area, x, y, z, yaw and
-rand_calls equal at all 6,742 sampled passes (every 10) to 57820, HP 112 instead of 107 until area 5's refill (19320).
-After that, rand and a yaw stretch (59790-60870) differ in stage 27, and y once at 75010. Stage, area, x and z never differ.
+passes later the count is 14773. From cd:42 on, the run is segroute55's 962 passes earlier (new pass P = old pass P+962; passes below are the new run's,
+the old run's in brackets): of the 6,742 sampled pairs (every 10, new 13728-81138), the first 4,314 agree in stage, area, x,
+y, z, yaw and rand_calls, to new 56858 (old 57820). HP is 112 instead of 107 to area 5's hit, then 102 instead of 97 to
+area 5's refill (19320). rand_calls first differ at new 56868 (old 57830; 245412 against 245409) in stage 27, yaw over new
+58828-59908 (old 59790-60870), and y once at new 74048 (old 75010; 0 against -1). Stage, area, x and z agree at all 6,742.
 The title is at 79078 (was 80040). Its checks move by -962 (st12's at 13510, HP 112); no fact other than HP changed.
 
 **Redux** (subcity-1 card for street 1, segroute59's stage-8 card for the ending; step 6). Street 1 (to 7100): DIFFERENT, first at
