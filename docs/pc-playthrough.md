@@ -1368,6 +1368,101 @@ cut and the Life Gauge from the shops (`4-maingate-ending.md`'s 960 / 340 for 0x
 those subsets lose on that replay. They do not show that every item is needed. A scope decision is asked for in m7-pcplay48's
 report.
 
+### Special-weapon development and enhancement: sources and Zenny (m7-pcplay50)
+
+**Development** (Roll's Item Development; the table "Which special weapon at chapter 1" above): `func_801DB43C`
+(`src/ovl/support/text.c`) walks `D_801DBE90`; records 0..10 make the weapon flags (record r sets 0x2F4 + r, `STFF_FD.MSG` entry
+0x28 + r clears it and the parts and sets 0x4C0 + slot). Development costs no Zenny: the scan has no money test and the entries
+have no `Game_zenny_add`. The parts' sources, from the chest census and message searches of "Where the game gives the loadout":
+
+| Slot | Weapon | Parts | Where each part is given | First reachable on the route |
+| --- | --- | --- | --- | --- |
+| 2 | Machine Buster | Blumebear Parts 0x55B | Downtown chest 2 (st05, at (-3978, -1, 6739)) | Downtown, chapter 2 (passed by `card-forest-entrance`, not taken) |
+| 3 | Powered Buster | Cannon Kit 0x559 | st09 chest 0x5B | st09's ruins (not on an earned chain) |
+| 4 | Drill Arm | Blunted Drill 0x562 | Main Gate (st1a) chest 0x50 | the Main Gate (decomp's chained route) |
+| 5 | Grenade Arm | Grenade Kit 0x55A | Cardon sub-gate (st0e) chest 0x44 | the Cardon sub-gate (lane3's earned chain passes it) |
+| 6 | Spread Buster | Old Launcher 0x566, Ancient Book 0x567, Arm Supporter 0x568 | st09 chests 0x49, 0x4D (stage 9); 0x568 a gift in stage 15 area 0 (`st0f_00.msg` 9) | - |
+| 7 | Vacuum Arm | Broken Motor 0x55E, Broken Propeller 0x55F, Broken Cleaner 0x560 | Downtown chest 5; 0x55F not located; st04 chest 9 | - |
+| 8 | Active Buster | Guidance Unit 0x563 | Clozer sub-gate (st13) chest 0x4B | the Clozer sub-gate (lane6's Clozer chain, m7-pcplay48) |
+| 9 | Blade Arm | Zetsabre 0x564, Pen Light 0x565 | 0x564 not located; st09 chest 0x52 | - |
+| 10 | Grand Grenade | Bomb Schematic 0x561 | a gift in stage 3 area 5 (`st03_05.msg` 7) | - |
+| 11 | Splash Mine | Mine Parts Kit 0x558 | the junk store man's reward (`ST04_00.MSG` 0x30), developed at the Flutter (`STFF_FD.MSG` 0x1E) | earned on the route (row 23) |
+| 12 | Shield Arm | Mystic Orb 0x55C, Marlwolf Shell 0x55D | 0x55C not located; 0x55D the kids' base pile (stage 16 area 1, `st10_01.msg` 0x2D) once their base is finished (entry 0x16 sets 0x237) | - |
+| 13 | **Shining Laser** | **X Buster 0x569, Weapon Plans 0x56A, Prism Crystal 0x56B** | 0x569: stage 16 area 1, the kids' base: Jim takes the Comic Book 0x555 ("the latest issue of Action Man"; `st10_01.msg` 0x21 asks, 0x23 clears 0x555 and sets 0x21E), then the pile gives 0x569 (0x2B). 0x56A: stage 9 area 0, a hole in the wall (`st09_00.msg` 0x27, once: flag 0x33C; where the hole is was not found). 0x56B: stage 28 (the museum), a visitor's crystal figurine (`ST1C_00.MSG` 0x35 asks, Yes: 0x36 sets 0x2F and 0x56B) | 0x56A: stage 9 is reached on the earned chain (rows 20-21, 30), but the hole was not found (below). 0x569: no chain reaches the kids' base. 0x56B: the museum is closed at chapter 2 on the earned chain (below) |
+
+"Not located" means none of the searches above found it. The Comic Book 0x555 itself is the first entry of an item table of
+the stage event objects of st0c, st10 and st11 (stages 12, 16, 17; `D_8010D8F0`, `D_80114A50`, `D_8010E220`: 0x555, 0x554,
+0x553); which object holds it was not traced. Item names are the executable's item table `D_8008CBA4`.
+
+**Enhancement** (Roll's Special Weapons, Enhance Weapon: `Support_roll_enhance_choice` and `Support_roll_enhance_weapon`): the
+weapon at list position p (slot `D_801DC0C8[p]`: 0, 2, 3, ..., 13) and column c (ATK, ENG, RNG, RPD, SPC: entries 0x99, 0x9A/0x9B,
+0x9C, 0x9D, 0x9E..0xA3) costs ten times halfword L of row 5p + c of `D_8008D8EC` (eight bytes a row), L being the slot's level byte
+`D_800B56A4[slot * 8 + c]` (`Player_work` +0x4F4, the slots story_card forges); step 8 adds one to that byte and takes the price
+off (`Game_zenny_add`). A price of 0 ends the priced steps (whether the menu then refuses or sells for nothing was not checked).
+Priced steps, in Zenny, from level 0:
+
+| Slot | Weapon | ATK | ENG | RNG | RPD | SPC | All steps |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2 | Machine Buster | 340 / 1,000 | 300 / 800 / 1,200 | 260 | 500 / 1,000 | 120 / 200 | 5,720 |
+| 3 | Powered Buster | 350 / 1,100 | 500 | 160 / 320 / 640 | - | - | 3,070 |
+| 4 | Drill Arm | 300 / 800 | 500 / 1,200 | - | - | - | 2,800 |
+| 5 | Grenade Arm | 650 | 120 / 400 / 800 | 140 / 500 | 200 / 300 | - | 3,110 |
+| 6 | Spread Buster | 4,500 / 8,900 | 1,800 / 3,000 | 1,200 | - | 2,000 / 3,500 | 24,900 |
+| 7 | Vacuum Arm | - | 100 | 50 / 100 | - | 50 / 250 / 500 | 1,050 |
+| 8 | Active Buster | 3,000 / 8,500 / 20,000 | 500 / 3,500 / 99,000 | 2,000 / 6,000 / 10,000 | 800 / 2,800 / 8,400 | 500 / 3,000 / 6,000 | 174,000 |
+| 9 | Blade Arm | 400 / 800 | 100 / 200 | 300 / 800 / 1,200 | - | - | 3,800 |
+| 10 | Grand Grenade | 10,000 | 5,000 / 15,000 | 1,400 / 3,000 | - | - | 34,400 |
+| 11 | Splash Mine | 300 | 80 / 160 | - | - | - | 540 |
+| 12 | Shield Arm | - | 1,200 / 2,400 / 3,600 | - | - | 2,000 | 9,200 |
+| 13 | Shining Laser | 5,000 / 10,000 / 25,000 | 5,000 / 10,000 / 20,000 | 2,500 / 6,000 | - | - | 83,500 |
+
+The join-card loadout's Shining Laser at levels 3/3/3/0 (`story_card.py` `maingate`, `lake_boat_jump_nolife`) is ATK 3, ENG 3,
+RNG 3: 40,000 + 35,000 + 8,500z for the priced steps, and its RNG 3 is one step past the two priced ones.
+
+**Which levels the late fights need (m7-pcplay50, PC only, scratch manifests; no entry added).** Recorded presses of forged-card
+chains, replayed with only the special weapon of the start card's preset changed (`build/pc/release-check/run-ymydeeyb` and the
+runs after it; the scratch presets were removed again). A FAIL means only that these presses no longer reach their end; a
+re-recorded fight could do better.
+
+| Entry (preset) | No special | Splash Mine 0/0/0 | Active Buster 0/0/0 | Shining Laser 0/0/0 | 1/1/1 | 2/2/2 | 3/3/2 | 3/3/3 (was kept) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `seg_lake_boatwin` (`lake_boat`) | FAIL (6 presses) | PASS | FAIL (3540 presses) | PASS | PASS | PASS | - | PASS |
+| `seg_maingate_win` (`maingate`) | FAIL (area 0) | FAIL (area 0) | - | FAIL (area 2) | FAIL | FAIL | PASS | PASS |
+| `seg_maingate_phase2_win` (`maingate`) | FAIL (stage 1) | FAIL | - | FAIL (stage 1) | FAIL | FAIL | PASS | PASS |
+| `seg_clozer_two_keys` (`lake_boat_jump_nolife`) | FAIL (2755 of 8326 presses) | FAIL (5405) | - | PASS | - | PASS | PASS | PASS |
+| the join card's 29 entries, to `seg_heal_stage8_ending` | - | - | - | 14 PASS; the air battle (`seg_clozer_air_battle_win`, stage 0 at 50979 for 27) and the 14 after it FAIL | - | - | all PASS | all PASS |
+
+With Splash Mine, `seg_clozer_two_keys` leaves the reference in the Lake (stage 11): stage 0 at 36880, where the Shining Laser
+reaches stage 20 at 41000. So on these recordings lane6's older boat win needs a special weapon but not its levels (the earned
+Splash Mine wins it); lane1's connected Lake route (the join card's chain) needs the Shining Laser at any level; the Clozer air
+battle and the Main Gate arena need it at the highest levels Roll sells (ATK 3, ENG 3, RNG 2: 83,500z). The forge's RNG 3 is
+needed nowhere, so **`lake_boat_jump_nolife` now forges 3/3/2** (`tools/pc/story_card.py`; `maingate` and the other presets are
+unchanged).
+
+**What the earned chain holds against `lake_boat_jump_nolife` (m7-pcplay50).** The preset forges parts 0x505, 0x512 and 0x514,
+the third slot, the damage cut 0x53A..0x53C, the Jump Springs and the Shining Laser at 3/3/2. `card-forest-entrance` holds by
+inputs the life item (not in this preset), Splash Mine (row 23; it cannot stand in for the Shining Laser on the connected
+route) and 910z. None of the preset's items is earned: 0x505 needs the Refractor 0x528 and 3,400z, 0x514 the three parts of
+record 15, the third slot the Joint Plug in the Lake sub-gate, the Jump Springs the Cardon sub-gate's chest 0x45, the damage
+cut 165,500z at the shop (the loadout-source table above; the chain holds 910z), and 0x512's source was not searched. All of
+them stay forged.
+
+**Tried by inputs on the earned chain (m7-pcplay50, `build/pc/p50/`, from `card-forest-entrance`).**
+- The museum: Forest entrance door 1 to the Market, its door 1 to Downtown, Downtown's door 1 to stage 8, then stage 8 area 0's
+  door 4 (`m2/walker.log`; stage 8 reached at pass 7592, CIRCLE at the door at 12548). The door shows its own message,
+  `st08_00.msg` 0xF "There's a sign that says: Closed--will be back soon!" (`m2door.png`), and does not open; its lock flag 0x7E4
+  is clear on the card. What opens the museum was not found. No Redux comparison: nothing new reached.
+- Stage 9's holes: the sub-gate door (stage 3 area 2 door 2) and pcplay6's corridor legs to the husband's room (`w1`..`w3`). Area
+  0's object lists (`D_8011BBD8` and `D_8011BD58`, loaded by the cell boxes of `D_8011CA7C`, the stage-9 entry of the table
+  `D_8011E430` that st09's `func_801178B4` reads) hold the snakes (kind 0x19), platforms and lifts, not the holes. CIRCLE at four
+  facings beside the snake record (22275, -385, 8466) shows no message. Where the holes' messages (`st09_00.msg` 0x1E..0x27) are
+  triggered was not found, so neither the Weapon Plans nor the Main Core Shard was taken.
+
+**Result:** the Shining Laser's three parts are located by message, but none is taken on any chain. The Weapon Plans hole in
+stage 9 (reached on the earned chain) was not found. The museum (Prism Crystal) is closed at chapter 2 on the earned chain. The
+kids' base (X Buster, after the Comic Book trade) is reached by no chain. The Shining Laser is not developed by inputs anywhere
+today, and it stays a disclosed forge of the join-card loadouts, now at 3/3/2.
+
 ## Continue after GAME OVER (m7-gotitle1)
 
 The title object `D_80098AA8` (kind byte +0, step +1; `func_80013420` runs its kind's handler) was traced on the PC (gdb, every
