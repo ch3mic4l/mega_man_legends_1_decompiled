@@ -7902,3 +7902,78 @@ milestones:
       flag608: 1
       flag609: 1
     pass: 32632
+- id: card-lake-earned-takeoff-survey
+  milestone: seg_lake_earned_takeoff
+  start: card-earned-cardon-chapter4-survey
+  cd_timing: cpu
+  frames: 34004
+  evidence: docs/pc-playthrough-segroute67.md; earned Cardon and Roll prerequisites, inherited Woods 0x604
+    survey only; no new card override
+  press_file: config/pc_play_seg_lake_earned_takeoff.press
+  input_sha256: 545eee74d6fd6afefe40ce82e833d13f382e659106930e5a2783dd51c05bf446
+  card:
+    generate: true
+    at: 34003
+    files: 1
+    chain: copy
+  checks:
+  - facts:
+      stage: 14
+      win: 33
+      area: 0
+      hp: 80
+      x: 656
+      y: -481
+      z: 2848
+      yaw: 3052
+      gmode: 3
+      msg: 0
+      chapter: 4
+      pending_chapter: 4
+    evidence: P-S67 full earned-card PC replay; ordinary input continuation.
+    pass: 8000
+  - facts:
+      stage: 12
+      win: 31
+      area: 0
+      hp: 80
+      x: 33
+      y: -1
+      z: -31
+      yaw: 0
+      gmode: 3
+      msg: 0
+      chapter: 4
+      pending_chapter: 4
+    evidence: P-S67 full earned-card PC replay; ordinary input continuation.
+    pass: 11000
+  - facts:
+      stage: 12
+      win: 31
+      area: 0
+      hp: 80
+      x: -6916
+      y: -1
+      z: 8613
+      yaw: 3296
+      gmode: 3
+      msg: 0
+      chapter: 4
+      pending_chapter: 4
+    evidence: P-S67 full earned-card PC replay; ordinary input continuation.
+    pass: 23000
+  - facts:
+      stage: 13
+      win: 32
+      area: 0
+      hp: 48
+      x: -1664
+      y: -129
+      z: 1376
+      yaw: 3072
+      gmode: 3
+      msg: 0
+      chapter: 4
+      pending_chapter: 4
+    evidence: P-S67 full earned-card PC replay; ordinary input continuation.
+    pass: 34000
