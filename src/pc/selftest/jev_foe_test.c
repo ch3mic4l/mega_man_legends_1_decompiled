@@ -4,6 +4,7 @@
 #include "selftest_cases.h"
 
 #include "../game/jev_foe.h"
+#include "../game/jev_shots.h"
 
 #include <string.h>
 

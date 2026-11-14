@@ -3,6 +3,7 @@
  * The extra PC area/step/title/scene facts support release_check.py; cross-backend comparisons use their existing shared field list. */
 #include "jev_link.h"
 #include "jev_foe.h"
+#include "jev_shots.h"
 
 #include "kernel.h"
 #include "memmap.h"
