@@ -76,6 +76,9 @@ EQUIPMENT["lake_boat_jump"] = {**EQUIPMENT["lake_boat"], "jump_booster": True}
 # m7-pcplay31: lake_boat_jump without the life item 0x523 (max life 80). Lane1's connected inputs still reach
 # chapter 6 with it (end HP 34); dropping the parts, the damage cut, the special weapon or the Springs loses the route.
 EQUIPMENT["lake_boat_jump_nolife"] = {k: v for k, v in EQUIPMENT["lake_boat_jump"].items() if k != "life_item"}
+# m7-pcplay50: the Shining Laser at 3/3/2, the highest levels Roll sells (RNG 3 is past the priced steps); the join card's
+# whole release-check subtree (29 entries, to the stage-8 ending) passes with it, not with 0/0/0 (the air battle) or Splash Mine.
+EQUIPMENT["lake_boat_jump_nolife"]["special"] = (13, (3, 3, 2, 0))
 # m7-pcplay49: uptown without the life item 0x523, which card-forest-entrance now buys by inputs (Downtown chest 5's 0x55E sold
 # at the Junk Shop for 1,280z, the Life Gauge bought for 500z at max life 80): the parts, the third slot and the damage cut stay forged.
 EQUIPMENT["uptown_nolife"] = {k: v for k, v in EQUIPMENT["uptown"].items() if k != "life_item"}

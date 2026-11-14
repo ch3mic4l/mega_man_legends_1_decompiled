@@ -6144,7 +6144,8 @@ milestones:
   start: new_game
   frames: 8100
   evidence: 'docs/pc-playthrough.md, m7-pcplay31: lane1''s chapter-4 Lake recipe without the life item, plus lane3''s
-    disclosed takeoff prerequisites 0x528/0x53d and the parked car; no key, victory or chapter-6 flag forged'
+    disclosed takeoff prerequisites 0x528/0x53d and the parked car; no key, victory or chapter-6 flag forged;
+    m7-pcplay50: the Shining Laser forged at 3/3/2 (the highest levels Roll sells; was 3/3/3), the whole subtree unchanged'
   presses:
   - cd:9+400 START
   - cd:9+700 CROSS
