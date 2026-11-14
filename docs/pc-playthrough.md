@@ -3735,15 +3735,38 @@ wall" of Roll's hint (MSG 0x10). With that tile's cell flags cleared (gdb, diagn
 CROSS held 40 peaks at -493 (5421), grabs the hole's north edge at 5427 (state 13, feet -425), and UP held 20 from 5450 climbs. The
 player stands at (768,-577,-1573) by 5475 and walks on the upper level, which leads to door 1 and area 7's ledge.
 
-**The exact condition: a damaging hit on tile 278.** The panel breaks only through `Stage_idx_damage` with damage 1 or more
-(`func_80037694(rec, damage)` and `func_80037738`). The callers that pass damage are the special weapons of shl_03 (0x20), shl_04 (0x80),
-shl_06 (0x20), shl_08 (0x20) and shl_0a (0x40). The buster (`func_80043A8C`, `func_800434F0`: 0), the Splash Mine (shl_0b: 0), the
-beam this chain carries (slot 13, shl_0d: `Shl_probe_beam_path` has no cell damage), and st13's enemy shots (`func_80049C24` alone) cannot break it.
-The chain owns only slot 13, and the brief rules out a loadout change, so the condition is not met here. Diagnostic cards with slot
-4, 6 or 10 forged (story_card, not kept) did not break it either. Special weapons fire only from the ground (energy unchanged when
-TRIANGLE is pressed in the air), a ground shell peaks near -220, and lock-on fire for 600 passes under the panel left it whole.
-So reaching it needs a damaging special weapon whose shot gets to -543 above tile 278 (an aimed or arcing shot). The boss join cards
+**Why the panel is the only way.** Area 6's hall (floor -1, under the roof slab, z -2049..-1023) is closed on the south by full
+walls (z -1025..-511) and by the gate block (x -513..1, solid -577..513, door 1's alcove). The gate block's top and the bridge
+south of it (-577..-63, between walls that hang down to -63) are flush with the roof slab's top, so the only floor-side face
+whose top is -577 with no roof over it is the rim of the hole left by tile 278.
+
+**The exact condition: a damaging special weapon, locked on.** The panel breaks only through `Stage_idx_damage` with damage of
+1 or more (`func_80037694(rec, damage)` or `func_80037738`). In every caller, the ones that pass damage are the special-weapon
+overlays shl_03 (0x20), shl_04 (0x80), shl_06 (0x20), shl_08 (0x20) and shl_0a (0x40). Overlay shl_0k serves slot k, as slot 13 is
+shl_0d and the Splash Mine (slot 11) is shl_0b. These cannot break it:
+- the buster (`func_80043A8C` and `func_800434F0`: damage 0);
+- the Splash Mine (shl_0b: 0);
+- this chain's beam (slot 13, shl_0d: `Shl_probe_beam_path` does no cell damage);
+- st13's enemy shots (`func_80049C24` alone; no st13 code calls the damage helpers).
+
+The shot must also get up to the slab:
+- Special weapons don't fire in the air (TRIANGLE in a jump leaves the energy unchanged).
+- A level shot from the ground stays far below the slab (a slot-10 shell peaks near -220).
+- With R2 held, the lock-on (`D_800A3960` = 3) aims at a flyer (pitch `D_800A396C` -448), and the shots climb.
+
+Shown on a diagnostic survey card (`story_card` with slot 6 at levels 3/3/3/0 forged on the area-6 card at (768,-1,-1490); not kept,
+not a route). The presses run from the Continue presses:
+1. R2 held 40 from 5390, TRIANGLE at 5400 and 5416: the spread shots break tile 278 at 5416.
+2. UP 6 at 5440 walks east to x 957.
+3. CROSS held 40 at 5470 grabs the hole's east rim at 5500 (state 13).
+4. UP 20 at 5520 climbs: (1042,-577,-1458) at 5548, standing on the upper level.
+
+Slot 10 breaks the panel the same way. On Redux the same card and presses clear the cell flags (`0x8015CD0E`, write watch) at 5416, and the
+cross-check is **SAME** on all 91 state lines from 5380 to 5560. So PS1 and PC agree on the break and on the climb. This chain
+owns only slot 13, and the brief rules out a loadout change, so the condition is not met on it. The boss join cards
 (`seg_clozer_boss_join_card`, `seg_clozer_gen_boss_join_card`) stay DISCLOSED (position only), and no milestone is retired.
+What would retire them: one of slots 3, 4, 6, 8 or 10 earned on the chain before area 6 (Roll's development or a shop), then the four steps above.
+Area 6's door 1 (-256,-576,-768), area 7's ledge and its lift (which answers only with 0x49, earned at area 8's generator) lead on to the boss.
 
 **HP at the terminal: where decomp's legs lose 11.** From the 96-HP heal card, decomp's segroute55 legs lose 1 HP at 6290 (stage 25 /
 area 3, (-2115,-135,2636)): the jump at 6260 (RIGHT+CROSS) touches a kind-0x63 actor (`D_8009F108` records 4/5 at (-2441/-2407,-1,2593)).
