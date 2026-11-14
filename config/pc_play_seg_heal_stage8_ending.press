@@ -7,7 +7,9 @@
 # - Downtown door 8, st09 area 0 and st04: segroute47's presses, with st04's cd:26+149 UP+CROSS made UP and cd:26+293 UP dropped
 #   (the Jump Booster jumps further); the shop at 8738, out at 10094 with 112. M7-segroute58: on m7-pcplay40's card (one Life Gauge
 #   bought already) the second buy is refused, so cd:28+571 CROSS became cd:28+573 TRIANGLE (back to the item list for the old
-#   run's 29 list passes): the state lines (rand included) are the old run's again.
+#   run's 29 list passes): stage, area, x, y, z, yaw and rand_calls then agree with the old run at every sampled pass (8800..82100,
+#   every 10; release captures run-nc68wkie vs run-ifj6ajkw). Not equal: hp at 8800..9220 (+16), msg/txt at 9210..9350 (the
+#   refusal) and flag49 (0 old, 1 new, 8800..80030); see P-S58.
 # - St19 (stage 25): turned first, then the door at (-2026, -5727) by segroute38's waypoint walker (live4.py); st12 (stage 18) at 13630.
 # - St12: walked to (15, -403), facing 2176, CIRCLE: Main Gate area 9 at 14518 (107).
 # - Areas 8 to 3: crumbs from segroute47's run, area 5's corridor straight along z -10850 and its two kind-0x43 turrets killed by the

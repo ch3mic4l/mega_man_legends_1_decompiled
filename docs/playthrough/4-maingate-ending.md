@@ -1626,8 +1626,13 @@ new cards.
 `seg_heal_stage8_card` is 16 higher (79 -> 95, 69 -> 85, 52 -> 68, 36 -> 52, 50 -> 66); the routes are unchanged. In the ending, the
 Junk Shop's second Life Gauge is refused (one is already bought). The route then left the item list shut and was 29 rand calls
 short, so st19's recorded walk took another knock-back and missed door 2. `cd:28+571 CROSS` became `cd:28+573 TRIANGLE` (back to the
-item list for the old run's window). The state lines, rand included, are then the old run's again through the title. Max life
-stays 112.
+item list for the old run's window). Max life stays 112. Compared field by field over the 7,331 sampled passes (8800 to 82100,
+every 10) of the retained captures `build/pc/release-check/run-nc68wkie/` (before, at 1fa0e6ae7) and `run-ifj6ajkw/` (after, at
+b59fddc6b), `seg_heal_stage8_ending.jev`: stage, area, x, y, z, yaw and rand_calls agree at every sampled pass. Three fields differ:
+hp at 8800..9220 (the card's +16 until the Junk Shop), msg/txt at 9210..9350 (the refusal dialogue), and flag49, 0 before and 1
+after, from 8800 to 80030 (set on lane6's card). flag607 and flag2a exist only in the new capture. So the walk and rand are the
+old run's again; the whole state line is not. The release check's acceptance (its facts) is a separate claim: it passes to the
+title.
 
 **Life before sub-city 1: still 11 lost** (85 of 96): st19 door 2's 1 and the first Main Gate area-5 visit's 10. Not changed. The
 st19 hit (pass 6284) knocks the player from (-2335, 2593), where the walk waits, to (-1739, 2711); every later leg of
