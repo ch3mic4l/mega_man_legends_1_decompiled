@@ -883,3 +883,23 @@ Reproduce its PC endpoint using the generated chapter7 card:
 ```sh
 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_flutter_clozer_chained.press --backend pc --cd-timing cpu --card1 build/pc/cards/segroute48-lake-chained-chapter7.mcd --from-pass 7900 --step 6 --end-pass 17700 --out build/pc/segroute48/replay-clozer --timeout 900
 ```
+
+### P-S67 — HP80 earned-loadout survey reaches takeoff
+
+The segroute65 Cardon handoff now continues by input through Forest Roll's SUPPORT
+conversation, Jump Springs development/enabling and Lake return. The new
+`card-lake-earned-takeoff-survey` copies its parent without new overrides; it keeps
+only the disclosed Woods0x604 survey ancestry. It saves chapter4/4 at34003,
+Lake13/0 `(-1664,-129,1376)`, yaw3072, HP48/max80. Yellow0x528 and shrine0x1E were
+already earned in the parent; Roll0x53D and Jump Springs0x521 are earned here.
+
+`seg_lake_earned_boat1` then clears the first boat encounter and returns to shore
+at43812, `(1800,-129,-40)`, yaw0, HP80, chapter5/5. Wily's repair reached chapter5
+before combat. The retained boat has136/2048 HP; bounded second-battle trials lose
+it, so no Clozer arrival or replacement of `seg_lake_takeoff_join_card` is claimed.
+All existing IDs/endpoints remain. The earned takeoff loadout remains Power Raiser β /
+Turbo Charger β, buster1/1/0/0, Splash Mine11 and380z, rather than the recipe loadout.
+
+[Detailed provenance, complete flag differences and Redux limits](../pc-playthrough-segroute67.md).
+Both files finish their PC replays; the single Redux attempt for each truncates
+around7929, before either complete leg. No game/runtime fix was made.

@@ -7348,54 +7348,55 @@ milestones:
   cd_timing: cpu
   milestone: seg_ch8_heal_terminal
   start: seg_ch8_heal_card
-  frames: 14200
-  evidence: docs/pc-playthrough.md, m7-segroute54-r1 chapter 8 from lane6's heal card through st12's door 1 and the Main Gate to the terminal (0x56) and through the shutter, no forge
+  frames: 13150
+  evidence: docs/pc-playthrough.md, m7-segroute54-r1 chapter 8 from lane6's heal card through st12's door 1 and the Main Gate to the terminal (0x56) and through the shutter, no forge;
+    m7-segroute59-r1 st19's walk to door 2 and area 5's door 0 walked again, no life lost (HP 96)
   press_file: config/pc_play_seg_ch9_heal_subcity1.press
-  input_sha256: a3425de2de8bc0dd7c68150afcd573cc586eb862e73df78d38da9b2ba5af7c07
-  press_count: 956
+  input_sha256: 5f8ebab1972ce91342efec80c5be037071134d2fa6dd11904e001c35214b87fd
+  press_count: 791
   checks:
-  - pass: 8590
+  - pass: 7880
     facts:
       stage: 26
       area: 9
       x: -768
       z: 20992
-      hp: 95
-    evidence: CPU replay; st19 door 2 and st12 door 1 (UP held with CIRCLE) to the Main Gate area 9.
-  - pass: 10810
+      hp: 96
+    evidence: CPU replay; st19 door 2 (walked again, no contact) and st12 door 1 (UP held with CIRCLE) to the Main Gate area 9.
+  - pass: 9760
     facts:
       stage: 26
       area: 0
       x: -3744
       z: 4864
-      hp: 85
-    evidence: CPU replay; areas 9..5 and area 5's door 0 to area 0 (one hit, 10 life).
-  - pass: 14200
+      hp: 96
+    evidence: CPU replay; areas 9..5 and area 5's door 0 (turned to first at once, no turret hit) to area 0.
+  - pass: 13150
     facts:
       stage: 26
       area: 0
       x: -1578
       z: 3789
-      hp: 85
+      hp: 96
       yaw: 1944
     evidence: CPU replay; the terminal (flag 0x56) and the opened shutter, walked north through it.
 - id: seg_ch9_heal_uptown
   cd_timing: cpu
   milestone: seg_ch9_heal_uptown
   start: seg_ch8_heal_card
-  frames: 19700
+  frames: 18650
   evidence: docs/pc-playthrough.md, m7-segroute54-r1 the terminal's end to Uptown (st19 area 0) by segroute49's route; scene 0x41
   press_file: config/pc_play_seg_ch9_heal_subcity1.press
-  input_sha256: a3425de2de8bc0dd7c68150afcd573cc586eb862e73df78d38da9b2ba5af7c07
-  press_count: 1144
+  input_sha256: 5f8ebab1972ce91342efec80c5be037071134d2fa6dd11904e001c35214b87fd
+  press_count: 979
   checks:
-  - pass: 19690
+  - pass: 18640
     facts:
       stage: 25
       area: 0
       x: -3105
       z: -2560
-      hp: 85
+      hp: 96
       yaw: 3072
       chapter: 9
     evidence: CPU replay; scene 0x41's end in area 0, the state segroute49's leg ends in.
@@ -7403,97 +7404,97 @@ milestones:
   cd_timing: cpu
   milestone: seg_ch9_heal_uptown_win
   start: seg_ch8_heal_card
-  frames: 21440
+  frames: 20390
   evidence: docs/pc-playthrough.md, m7-segroute54-r1 Uptown's life-8128 fight won by segroute50's presses (0x52), no life lost
   press_file: config/pc_play_seg_ch9_heal_subcity1.press
-  input_sha256: a3425de2de8bc0dd7c68150afcd573cc586eb862e73df78d38da9b2ba5af7c07
-  press_count: 1160
+  input_sha256: 5f8ebab1972ce91342efec80c5be037071134d2fa6dd11904e001c35214b87fd
+  press_count: 995
   checks:
-  - pass: 21430
+  - pass: 20380
     facts:
       stage: 25
       area: 3
       x: 0
       z: 0
-      hp: 85
+      hp: 96
     evidence: CPU replay; the fight won, scene 0x42 skipped to st19 area 3 (0, 0).
 - id: seg_ch9_heal_subcity1
   cd_timing: cpu
   milestone: seg_ch9_heal_subcity1
   start: seg_ch8_heal_card
-  frames: 29210
+  frames: 28164
   evidence: docs/pc-playthrough.md, m7-segroute54-r1 st19 area 3 by st12, the Main Gate and st09 to sub-city 1 (stage 29 area 0);
     m7-segroute55-r1 area 5's door 0 and area 0's door 2 walked again (no life lost there)
   press_file: config/pc_play_seg_ch9_heal_subcity1.press
-  input_sha256: a3425de2de8bc0dd7c68150afcd573cc586eb862e73df78d38da9b2ba5af7c07
+  input_sha256: 5f8ebab1972ce91342efec80c5be037071134d2fa6dd11904e001c35214b87fd
   checks:
-  - pass: 22450
+  - pass: 21404
     facts:
       stage: 18
       area: 0
       x: 5632
       z: -3584
-      hp: 85
+      hp: 96
     evidence: CPU replay; st19 door 2 to st12.
-  - pass: 23950
+  - pass: 22904
     facts:
       stage: 26
       area: 9
       x: -768
       z: 20992
-      hp: 85
+      hp: 96
     evidence: CPU replay; st12 door 1 to the Main Gate area 9.
-  - pass: 25440
+  - pass: 24394
     facts:
       stage: 26
       area: 0
       x: -3648
       z: 4864
-      hp: 85
+      hp: 96
     evidence: CPU replay; area 5's door 0 turned to first, no turret hit.
-  - pass: 27260
+  - pass: 26214
     facts:
       stage: 9
       area: 3
       x: -512
       z: -1792
-      hp: 85
+      hp: 96
     evidence: CPU replay; area 0 door 2 to st09 area 3 (turned to first, no loss).
-  - pass: 29190
+  - pass: 28144
     facts:
       stage: 29
       area: 0
       x: 512
       z: 8960
-      hp: 85
+      hp: 96
     evidence: CPU replay; st19 door 6 to sub-city 1's street.
 - id: seg_ch9_heal_subcity1_card
   cd_timing: cpu
   milestone: seg_ch9_heal_subcity1_card
   start: seg_ch8_heal_card
-  frames: 29260
+  frames: 28214
   evidence: 'docs/pc-playthrough.md, m7-segroute55-r1: seg_ch9_heal_subcity1''s route (lane6''s heal chain, no forged step of its
-    own) continued in a copy of seg_ch8_heal_card and saved at sub-city 1''s street (st1d entry 0, (512, 8960)) at HP 85; Continue
+    own) continued in a copy of seg_ch8_heal_card and saved at sub-city 1''s street (st1d entry 0, (512, 8960)) at HP 96 (m7-segroute59; 85 before); Continue
     sets life from life_max (96)'
   press_file: config/pc_play_seg_ch9_heal_subcity1.press
-  input_sha256: a3425de2de8bc0dd7c68150afcd573cc586eb862e73df78d38da9b2ba5af7c07
+  input_sha256: 5f8ebab1972ce91342efec80c5be037071134d2fa6dd11904e001c35214b87fd
   card:
     generate: true
-    at: 29210
+    at: 28164
     files: 1
     chain: copy
     stage: 29
     entry: 0
     pos: 512,-1,8960,0
   checks:
-  - pass: 29190
+  - pass: 28144
     facts:
       stage: 29
       area: 0
       x: 512
       z: 8960
-      hp: 85
-    evidence: CPU replay; st19 door 6 to sub-city 1's street (29176), the card saved at 29210.
+      hp: 96
+    evidence: CPU replay; st19 door 6 to sub-city 1's street (28130), the card saved at 28164.
 - id: seg_heal_street1_big
   cd_timing: cpu
   milestone: seg_heal_street1_big
@@ -8040,3 +8041,325 @@ milestones:
       flag521: 1
       jump: 1
     evidence: 'stage 9 area 5 after area 1''s door 3 (st09 0x8011D584, arrival (9088, -1, 768) at 23588), the end of the file'
+
+# P-S65: earned loadout survey branch; historical release ids stay unchanged.
+- id: card-earned-road-604-survey
+  milestone: 36
+  start: card-road-stage10
+  frames: 5150
+  cd_timing: cpu
+  evidence: 'P-S65: FORGED survey beside the unchanged historical Woods card. Continue and copy-save the input-earned HP80
+    road loadout, then add only Woods defeat flag0x604. Woods phase two remains unrouted; no loadout, position, chapter or
+    other flag override.'
+  press_file: config/pc_play_woods_forge.press
+  card:
+    generate: true
+    at: 5150
+    files: 1
+    chain: copy
+    set_flags:
+    - 1540
+  checks:
+  - pass: 5140
+    facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 80
+      flag7e1: 0
+      x: [-2077, -2045]
+      y: [-1553, -1521]
+      z: [9679, 9711]
+    evidence: 'm7-segroute67 review fix: fresh earned-road replay at pass5140, (-2061,-1537,9695), HP80; build/pc/segroute67/review-checkpoint/probe.log'
+  input_sha256: 9bc1256696b7b70b216a7cdffba80671dbe1d55fd4b4328ce0b06dae74e74ebc
+- id: card-earned-forest-604-survey
+  milestone: 38
+  start: card-earned-road-604-survey
+  frames: 19300
+  cd_timing: cpu
+  evidence: 'P-S65: unchanged Forest entrance inputs on the earned HP80 road survey with only0x604 forged. Ordinary copy save;
+    same historical endpoint and chapter.'
+  press_file: config/pc_play_forest_entrance_s65.press
+  card:
+    generate: true
+    at: 19300
+    files: 1
+    chain: copy
+  checks:
+  - facts:
+      stage: 5
+      area: 0
+      hp: 80
+      msg: 0
+      chapter: 2
+      pending_chapter: 2
+    evidence: P-S65 full PC replay on the earned HP80 survey; inherited0x604 only.
+    pass: 17600
+  - facts:
+      stage: 3
+      win: 22
+      area: 2
+      hp: 80
+      msg: 0
+      gmode: 3
+      chapter: 2
+      pending_chapter: 2
+      x: 6144
+      y: -1
+      z: 24576
+      yaw: 2136
+    evidence: P-S65 full PC replay on the earned HP80 survey; inherited0x604 only.
+    pass: 19290
+  input_sha256: ee839968cfa864ad024fe688a83764437b7819e691c277941f6892ad819bba90
+- id: card-earned-cardon-arrival-survey
+  milestone: seg_cardon_earned_arrival
+  start: card-earned-forest-604-survey
+  cd_timing: cpu
+  frames: 25120
+  evidence: docs/pc-playthrough-segroute65.md; earned HP80 loadout, inherited 0x604-only
+    forge disclosed; guards defeated and underground reached by inputs
+  press_file: config/pc_play_seg_cardon_earned_arrival.press
+  input_sha256: dbab6742ae0775519394f4ca41aede210917958c82be6dfdc9338411590de966
+  card:
+    generate: true
+    at: 25119
+    files: 1
+    chain: copy
+  checks:
+  - pass: 21172
+    evidence: P-S65 PC full replay; all four guards defeated with the earned loadout.
+    facts:
+      stage: 12
+      area: 0
+      win: 31
+      x: 3295
+      y: -1
+      z: 546
+      yaw: -538
+      hp: 60
+      gmode: 3
+      mode: 11
+      chapter: 3
+      pending_chapter: 3
+      msg: 0
+  - pass: 25116
+    evidence: P-S65 PC full replay; settled underground handoff before ordinary copy save.
+    facts:
+      stage: 14
+      area: 0
+      win: 33
+      x: -3179
+      y: -418
+      z: 2816
+      yaw: 2048
+      hp: 42
+      gmode: 3
+      mode: 11
+      chapter: 3
+      pending_chapter: 3
+      msg: 0
+- id: card-earned-cardon-chapter4-survey
+  milestone: seg_cardon_earned_keys
+  start: card-earned-cardon-arrival-survey
+  cd_timing: cpu
+  frames: 32636
+  evidence: docs/pc-playthrough-segroute65.md; earned loadout and inherited 0x604-only
+    forge disclosed; three keys and chapter-4 finish by inputs
+  press_file: config/pc_play_seg_cardon_earned_keys.press
+  input_sha256: d22097b7e20682ad0f092e5c6e3f53e870a0126d1173d73347ff9c2142ca31c8
+  card:
+    generate: true
+    at: 32635
+    files: 1
+    chain: copy
+  checks:
+  - evidence: P-S65 full PC replay; first key after grounded enemy clear and spring
+      jump
+    facts:
+      stage: 14
+      area: 0
+      win: 33
+      x: -6888
+      y: -1153
+      z: 2175
+      yaw: 2048
+      hp: 40
+      gmode: 3
+      mode: 11
+      chapter: 3
+      pending_chapter: 3
+      msg: 0
+      flag608: 0
+      flag609: 1
+    pass: 19012
+  - evidence: P-S65 full PC replay; second key collected; message closed
+    facts:
+      stage: 14
+      area: 1
+      win: 33
+      x: -2327
+      y: -1
+      z: -2943
+      yaw: 0
+      hp: 40
+      gmode: 3
+      mode: 11
+      chapter: 3
+      pending_chapter: 3
+      msg: 0
+      flag608: 0
+      flag609: 1
+    pass: 24216
+  - evidence: P-S65 full PC replay; three keys; passive inventory flags 0x52e/0x52f/0x530
+      also verified
+    facts:
+      stage: 14
+      area: 2
+      win: 33
+      x: -553
+      y: -1
+      z: -9527
+      yaw: 1365
+      hp: 46
+      gmode: 3
+      mode: 11
+      chapter: 3
+      pending_chapter: 3
+      msg: 0
+      flag608: 0
+      flag609: 1
+    pass: 28900
+  - evidence: P-S65 full PC replay; console complete; chapter-4 pending, original
+      finish position
+    facts:
+      stage: 14
+      area: 0
+      win: 33
+      x: 656
+      y: -481
+      z: 2848
+      yaw: 3052
+      hp: 46
+      gmode: 3
+      mode: 11
+      chapter: 3
+      pending_chapter: 4
+      msg: 0
+      flag608: 1
+      flag609: 1
+    pass: 32632
+- id: card-lake-earned-takeoff-survey
+  milestone: seg_lake_earned_takeoff
+  start: card-earned-cardon-chapter4-survey
+  cd_timing: cpu
+  frames: 34004
+  evidence: docs/pc-playthrough-segroute67.md; earned Cardon and Roll prerequisites, inherited Woods 0x604
+    survey only; no new card override
+  press_file: config/pc_play_seg_lake_earned_takeoff.press
+  input_sha256: 545eee74d6fd6afefe40ce82e833d13f382e659106930e5a2783dd51c05bf446
+  card:
+    generate: true
+    at: 34003
+    files: 1
+    chain: copy
+  checks:
+  - facts:
+      stage: 14
+      win: 33
+      area: 0
+      hp: 80
+      x: 656
+      y: -481
+      z: 2848
+      yaw: 3052
+      gmode: 3
+      msg: 0
+      chapter: 4
+      pending_chapter: 4
+    evidence: P-S67 full earned-card PC replay; ordinary input continuation.
+    pass: 8000
+  - facts:
+      stage: 12
+      win: 31
+      area: 0
+      hp: 80
+      x: 33
+      y: -1
+      z: -31
+      yaw: 0
+      gmode: 3
+      msg: 0
+      chapter: 4
+      pending_chapter: 4
+    evidence: P-S67 full earned-card PC replay; ordinary input continuation.
+    pass: 11000
+  - facts:
+      stage: 12
+      win: 31
+      area: 0
+      hp: 80
+      x: -6916
+      y: -1
+      z: 8613
+      yaw: 3296
+      gmode: 3
+      msg: 0
+      chapter: 4
+      pending_chapter: 4
+    evidence: P-S67 full earned-card PC replay; ordinary input continuation.
+    pass: 23000
+  - facts:
+      stage: 13
+      win: 32
+      area: 0
+      hp: 48
+      x: -1664
+      y: -129
+      z: 1376
+      yaw: 3072
+      gmode: 3
+      msg: 0
+      chapter: 4
+      pending_chapter: 4
+    evidence: P-S67 full earned-card PC replay; ordinary input continuation.
+    pass: 34000
+- id: seg_lake_earned_boat1
+  milestone: seg_lake_earned_boat1
+  start: card-lake-earned-takeoff-survey
+  cd_timing: cpu
+  frames: 43812
+  evidence: docs/pc-playthrough-segroute67.md; first Lake win with the earned takeoff
+    card; inherited Woods 0x604 survey only
+  press_file: config/pc_play_seg_lake_earned_boat1.press
+  input_sha256: 123d09e20ffef9490fe19af63e124300b345523baa2f330c70fac8ae46ee20f4
+  checks:
+  - pass: 31400
+    facts:
+      stage: 11
+      area: 2
+      win: 30
+      x: 2074
+      y: -610
+      z: 3137
+      yaw: 2048
+      hp: 80
+      gmode: 3
+      msg: 1
+      chapter: 5
+      pending_chapter: 5
+    evidence: P-S67 complete PC replay of the earned-card first Lake win.
+  - pass: 43812
+    facts:
+      stage: 13
+      area: 0
+      win: 30
+      x: 1800
+      y: -129
+      z: -40
+      yaw: 0
+      hp: 80
+      gmode: 1
+      msg: 0
+      chapter: 5
+      pending_chapter: 5
+    evidence: P-S67 complete PC replay of the earned-card first Lake win.

@@ -91,7 +91,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
     # chapter 8 to sub-city 1 on lane6's chain (m7-segroute54): one press file from seg_ch8_heal_card, no forge, each leg a prefix
     heal = [by_id[n] for n in ('seg_ch8_heal_terminal', 'seg_ch9_heal_uptown', 'seg_ch9_heal_uptown_win', 'seg_ch9_heal_subcity1')]
     assert {e['start'] for e in heal} == {'seg_ch8_heal_card'} and len({e['press_file'] for e in heal}) == 1
-    assert [e.get('press_count') for e in heal] == [956, 1144, 1160, None] and not any(e.get('card') for e in heal)
+    assert [e.get('press_count') for e in heal] == [791, 979, 995, None] and not any(e.get('card') for e in heal)
     # the street to the title on lane6's chain (m7-segroute55): sub-city 1's card is a copy-chained save of that same file
     hcard = by_id['seg_ch9_heal_subcity1_card']
     assert hcard['start'] == 'seg_ch8_heal_card' and hcard['card']['chain'] == 'copy' and not {'chapter', 'equipment', 'set_flags', 'clear_flags'} & set(hcard['card'])
@@ -107,7 +107,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
     assert {n for n in represented if isinstance(n, str)} == {
         'seg_clozer_chained_air_buster_win', 'card-ch8-chained',
         'seg_ch8_chained_city_walk', 'card-ch8-chained-heal',
-        'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
+        'seg_lake_earned_takeoff', 'seg_lake_earned_boat1', 'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
         'seg_lake_takeoff_card', 'seg_lake_takeoff', 'card-clozer-chained-key535', 'card-clozer-chained-keys535-534', 'seg_clozer_console_chain', 'seg_clozer_area3_door', 'seg_clozer_key535', 'seg_clozer_key534', 'seg_lake_takeoff_join_card', 'seg_clozer_two_keys', 'seg_clozer_boss', 'seg_clozer_boss_card', 'seg_clozer_console_join_card', 'seg_clozer_console_keys', 'seg_clozer_air_battle_win', 'seg_ch8_city_walk', 'seg_clozer_generator', 'seg_clozer_gen_console_join_card', 'seg_clozer_flutter_return', 'seg_clozer_way_back', 'seg_clozer_way_back_air_win', 'seg_ch8_heal_card', 'seg_air_battle_card', 'seg_air_battle_win', 'card-clozer-chained-boss-join', 'card-clozer-chained-console-join', 'card-clozer-chained-gen-boss-join', 'card-clozer-chained-gen-console-join', 'seg_clozer_chained_air_battle', 'seg_clozer_chained_boss', 'seg_clozer_chained_console_keys', 'seg_clozer_chained_flutter_return', 'seg_clozer_chained_generator', 'card-clozer-chained-boss', 'seg_clozer_air_buster_boundary',
@@ -119,7 +119,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
         'seg_ch8_heal_terminal', 'seg_ch9_heal_uptown', 'seg_ch9_heal_uptown_win', 'seg_ch9_heal_subcity1', 'seg_ch9_heal_subcity1_card', 'seg_heal_street1_big', 'seg_heal_street1_roofs', 'seg_heal_street2_card', 'seg_heal_street3_card', 'seg_heal_stage8_card', 'seg_heal_stage8_ending',
-        'seg_cardon_healthy_entry', 'seg_cardon_console_intro', 'seg_cardon_area1_entry', 'seg_cardon_area2_entry', 'seg_cardon_area2_health', 'seg_cardon_healthy_ramp', 'seg_cardon_switch1', 'seg_cardon_middle_gap', 'seg_cardon_north_stairs', 'seg_cardon_spring_set', 'seg_cardon_key1', 'seg_cardon_key2', 'seg_cardon_key3', 'seg_cardon_chained',
+        'seg_cardon_healthy_entry', 'seg_cardon_console_intro', 'seg_cardon_area1_entry', 'seg_cardon_area2_entry', 'seg_cardon_area2_health', 'seg_cardon_healthy_ramp', 'seg_cardon_switch1', 'seg_cardon_middle_gap', 'seg_cardon_north_stairs', 'seg_cardon_spring_set', 'seg_cardon_key1', 'seg_cardon_key2', 'seg_cardon_key3', 'seg_cardon_chained', 'seg_cardon_earned_arrival', 'seg_cardon_earned_keys',
         'seg_cardon_springs_owned_card', 'seg_cardon_springs_active_card',
         'seg_lake_pickup1_card', 'seg_lake_pickup1',
         'seg_lake_pickup2_card', 'seg_lake_pickup2',
@@ -907,6 +907,59 @@ def test_unforged_support_heal_yass_and_road_and_the_earned_woods_chain():
     assert [c['pass'] for c in forest['checks']] == [45800, 49460, 50674] and forest['checks'][-1]['facts']['yaw'] == 2136
 
 
+def test_earned_604_survey_preserves_the_historical_woods_and_forest_chain():
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    survey = by_id['card-earned-road-604-survey']
+    assert survey['start'] == 'card-road-stage10'
+    assert survey['card'] == {
+        'generate': True, 'at': 5150, 'files': 1, 'chain': 'copy', 'set_flags': [0x604]}
+    assert survey['press_file'] == 'config/pc_play_woods_forge.press'
+    assert [(c['pass'], c['facts']) for c in survey['checks']] == [(5140, {
+        'stage': 10, 'win': 29, 'area': 0, 'hp': 80, 'flag7e1': 0,
+        'x': [-2077, -2045], 'y': [-1553, -1521], 'z': [9679, 9711]})]
+    forest = by_id['card-earned-forest-604-survey']
+    assert forest['start'] == survey['id']
+    assert forest['card'] == {'generate': True, 'at': 19300, 'files': 1, 'chain': 'copy'}
+    # m7-pcplay53 merge: lane6's pcplay47/49 rewrote card-forest-entrance (press and checks), so the survey keeps master's
+    # old forest presses as their own file and the historic checks it was recorded against (hp 96 -> 80) are written here.
+    assert forest['press_file'] == 'config/pc_play_forest_entrance_s65.press'
+    expected = [
+        (17600, {'stage': 5, 'area': 0, 'hp': 96, 'msg': 0, 'chapter': 2, 'pending_chapter': 2}),
+        (19290, {'stage': 3, 'win': 22, 'area': 2, 'hp': 96, 'msg': 0, 'gmode': 3, 'chapter': 2,
+                 'pending_chapter': 2, 'x': 6144, 'y': -1, 'z': 24576, 'yaw': 2136})]
+    for _, facts in expected:
+        facts['hp'] = 80
+    assert [(c['pass'], c['facts']) for c in forest['checks']] == expected
+    historic = by_id['card-forest-entrance']                # lane6 m7-pcplay47: from the earned road card, the forge retired
+    assert historic['start'] == 'card-road-stage10'
+    assert 'card-woods-boss-604' not in by_id and 'card-road-stage10-604-recipe' not in by_id
+    assert historic['checks'][-1]['facts']['hp'] == 96
+    assert by_id['card-cardon-chapter4']['start'] == historic['id']
+    arrival = by_id['card-earned-cardon-arrival-survey']
+    assert arrival['start'] == forest['id']
+    assert arrival['frames'] == 25120
+    assert arrival['card'] == {'generate': True, 'at': 25119, 'files': 1, 'chain': 'copy'}
+    assert arrival['press_file'] == 'config/pc_play_seg_cardon_earned_arrival.press'
+    assert [(c['pass'], c['facts']['stage'], c['facts']['hp']) for c in arrival['checks']] == [
+        (21172, 12, 60), (25116, 14, 42)]
+    end = arrival['checks'][-1]['facts']
+    assert (end['area'], end['x'], end['y'], end['z'], end['yaw']) == (0, -3179, -418, 2816, 2048)
+    assert end['chapter'] == end['pending_chapter'] == 3
+
+    finish = by_id['card-earned-cardon-chapter4-survey']
+    assert finish['start'] == arrival['id']
+    assert finish['press_file'] == 'config/pc_play_seg_cardon_earned_keys.press'
+    assert finish['frames'] == 32636
+    assert finish['card'] == {'generate': True, 'at': 32635, 'files': 1, 'chain': 'copy'}
+    assert [(c['pass'], c['facts']['area'], c['facts']['hp']) for c in finish['checks']] == [
+        (19012, 0, 40), (24216, 1, 40), (28900, 2, 46), (32632, 0, 46)]
+    assert all(c['facts']['flag609'] == 1 for c in finish['checks'])
+    end = finish['checks'][-1]['facts']
+    assert (end['x'], end['y'], end['z'], end['yaw']) == (656, -481, 2848, 3052)
+    assert (end['chapter'], end['pending_chapter'], end['flag608']) == (3, 4, 1)
+
+
 
 def test_chained_clozer_generator_coexists_with_recipe():
     doc, _ = rc.load()
@@ -1258,3 +1311,42 @@ def test_pcplay52_jump_springs_earned_by_inputs():
     assert 'INHERITED FORGE' in e['evidence'] and 'uptown_nolife' in e['evidence']
     got = [(c['pass'], c['facts']['stage'], c['facts']['area'], c['facts']['flag521'], c['facts']['jump']) for c in e['checks']]
     assert got == [(14650, 12, 0, 1, 1), (18800, 9, 1, 1, 1), (23700, 9, 5, 1, 1)]
+
+
+def test_earned_lake_takeoff_preserves_recipe_and_checks_every_checkpoint():
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    card = by_id['card-lake-earned-takeoff-survey']
+    assert card['start'] == 'card-earned-cardon-chapter4-survey'
+    assert card['frames'] == 34004
+    assert card['card'] == {'generate': True, 'at': 34003, 'files': 1, 'chain': 'copy'}
+    assert card['press_file'] == 'config/pc_play_seg_lake_earned_takeoff.press'
+    assert [(c['pass'], c['facts']) for c in card['checks']] == [
+        (8000, dict(stage=14, win=33, area=0, hp=80, x=656, y=-481, z=2848, yaw=3052,
+                    gmode=3, msg=0, chapter=4, pending_chapter=4)),
+        (11000, dict(stage=12, win=31, area=0, hp=80, x=33, y=-1, z=-31, yaw=0,
+                     gmode=3, msg=0, chapter=4, pending_chapter=4)),
+        (23000, dict(stage=12, win=31, area=0, hp=80, x=-6916, y=-1, z=8613, yaw=3296,
+                     gmode=3, msg=0, chapter=4, pending_chapter=4)),
+        (34000, dict(stage=13, win=32, area=0, hp=48, x=-1664, y=-129, z=1376, yaw=3072,
+                     gmode=3, msg=0, chapter=4, pending_chapter=4))]
+    recipe = by_id['seg_lake_takeoff_join_card']
+    assert recipe['card']['pos'] == '-1280,-129,1280,0'
+    assert recipe['card']['car'] == '8,0'
+    assert recipe['card']['equipment'] == 'lake_boat_jump_nolife'
+    assert recipe['card']['set_flags'] == [0x1e, 0x528, 0x53d]
+
+
+def test_earned_lake_first_boat_starts_from_the_copied_takeoff_card():
+    doc, _ = rc.load()
+    entries = {e['id']: e for e in doc['milestones']}
+    route = entries['seg_lake_earned_boat1']
+    assert route['start'] == 'card-lake-earned-takeoff-survey'
+    assert 'card' not in route
+    assert route['press_file'] == 'config/pc_play_seg_lake_earned_boat1.press'
+    assert route['frames'] == 43812
+    assert [(c['pass'], c['facts']) for c in route['checks']] == [
+        (31400, dict(stage=11, area=2, win=30, x=2074, y=-610, z=3137, yaw=2048,
+                     hp=80, gmode=3, msg=1, chapter=5, pending_chapter=5)),
+        (43812, dict(stage=13, area=0, win=30, x=1800, y=-129, z=-40, yaw=0,
+                     hp=80, gmode=1, msg=0, chapter=5, pending_chapter=5))]
