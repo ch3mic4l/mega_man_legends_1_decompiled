@@ -8062,3 +8062,43 @@ milestones:
       flag50f: 0
     evidence: 'P-S69 full earned-card PC replay: purchased range part equipped and ten zenny remain.'
     pass: 42600
+- id: card-lake-earned-boat1-won-survey
+  milestone: seg_lake_earned_boat1_card
+  start: card-lake-earned-takeoff-survey
+  cd_timing: cpu
+  frames: 43812
+  evidence: docs/pc-playthrough-segroute69.md; input-earned first Lake win saved by
+    copy; inherited Woods survey only
+  press_file: config/pc_play_seg_lake_earned_boat1.press
+  input_sha256: 123d09e20ffef9490fe19af63e124300b345523baa2f330c70fac8ae46ee20f4
+  checks:
+  - pass: 43810
+    facts:
+      stage: 13
+      area: 0
+      win: 30
+      x: 1800
+      y: -129
+      z: -40
+      yaw: 0
+      hp: 80
+      gmode: 1
+      msg: 0
+      chapter: 5
+      pending_chapter: 5
+      zenny_raw: 38
+      flag53d: 1
+      flag521: 1
+      buster_attack: 1
+      buster_energy: 1
+      buster_range: 0
+      buster_rapid: 0
+      part0: 14
+      part1: 16
+      part2: 0
+    evidence: P-S67 complete PC replay of the earned-card first Lake win.
+  card:
+    generate: true
+    at: 43811
+    files: 1
+    chain: copy
