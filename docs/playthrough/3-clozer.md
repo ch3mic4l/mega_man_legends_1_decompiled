@@ -698,6 +698,73 @@ They lose 10 at 10580 (stage 26 / area 5, (-2748,-577,-11138), during the R1 tur
 hits are in lane decomp's walks. Dodging them gives 96 at the terminal with no loadout change. The canteen (65 Zenny) still needs 55
 more than the card's 10.
 
+#### The Active Buster opens the panel; the chain cannot reach Roll before area 6 (m7-pcplay42)
+
+**The weapon: the Active Buster (slot 8), 0 Zenny.** Of the damaging slots 3, 4, 6, 8 and 10, only slot 8's part lies on this
+chain's reach. The Guidance Unit (0x563) is the item byte 0x63 of area 5's raised west chest (flag 0x44B, (-5376,-769,-256)),
+beside area 3 door 4's arrival, where `seg_clozer_area3_door` ends (107022). st13's chests hold no other weapon part. The Cannon Kit
+(0x559), the Blunted Drill (0x562) and 0x566..0x568 are in none of them, and the Bomb Schematic (0x561) comes from a st03 message.
+The chain owns none of these parts and has 10 Zenny (60 on the heal card). Roll develops the weapon in the landed Flutter (area 11)
+at no cost: Zenny stays 10 and no part is used up.
+
+These presses were shown on a diagnostic card, not a route. The card is the landed-Flutter survey card with 0x563 forged. Its
+presses, from the Continue presses:
+1. CIRCLE at 5200 facing 2048 at (-64,192), then CROSS ×7 every 12 passes.
+2. DOWN, CROSS: the SUPPORT screen (gmode 5).
+3. CROSS at 5500: "Talk to Roll", the first of "Talk to Roll / Talk to Data / Leave". `Support_leave` is the third.
+4. Roll's menu: DOWN, DOWN, CROSS (Item Development), CROSS on "OK, I'll take a look". CROSS every 30 passes to about 6330 sets
+   0x4C8.
+5. DOWN, CROSS (Special Weapons), CROSS (Change Weapon), UP to slot 8, CROSS (take it). This sets the chosen byte +0x172 to 8.
+6. TRIANGLE; DOWN, DOWN, CROSS; UP, CROSS; UP, CROSS ("Leave"): the field at 7016.
+
+The Flutter allows no weapons (`D_800B55FE` 0), so `func_801D952C` does not copy the weapon to +0x170 there. Area 6's entry does
+(trace `mode=8`). On Redux, the same card and presses set the weapon byte `0x800B5322` from 0x0D to 0x08 at 6648. The
+cross-check from 5180 to 7400 differs on 1 of 556 state lines, in the rand() call count alone. `func_801D952C` takes only an owned
+weapon, so 0x4C8 is set on PS1 as well. The support car's Roll is at stage 27 / area 1 on this chain, so it is not on the way.
+
+**The panel with slot 8.** The Active Buster homes (shl_08 `func_800D8AE0` steers each shot to its stored target). So
+pcplay41's presses (R2 40 from 5390, TRIANGLE at 5400 and 5416) miss tile 278: the cell stays 0x0100 on the PC and on Redux
+(SAME, 91 state lines, write watch `0x8015CD0E`). A sweep of shot times with R2 held finds one that hits:
+1. R2 held from 5390 to 5656.
+2. TRIANGLE 6 at 5640, TRIANGLE 4 at 5652: the cell clears at 5668.
+3. UP 6 at 5696.
+4. CROSS held 40 at 5726: the rim grab.
+5. UP 20 at 5776: (971,-578,-1432) at 5788, then (1036,-577,-1432) at 5880, on the upper level.
+
+These presses were run on the development's own result: the card saved after step 6 above, with only its position forged to
+(768,-1,-1490) in area 6, levels 0/0/0/0, as developed. Redux on the same card and presses clears the cell at 5668, and the
+cross-check is **SAME** on all 141 state lines from 5600 to 5880. Levels 3/3/3/0 give the same result. Slot 6 at levels 0/0/0/0
+breaks the panel with pcplay41's presses.
+
+**Why the join cards stay (the exact condition).** Roll is reachable from the sub-gate only through area 1's lift, and the lift
+runs only with 0x49, which the chain earns at area 8's generator (114800, HP 21). From there the way back to the Flutter, with the
+chest, goes:
+- area 8 door 1 to area 9: walked here, arriving at 115242 with HP 21;
+- area 9's ramp and its guarded top landing;
+- area 9 door 0 to area 5, area 5 door 1 to area 4, area 4's lift, door 0 to area 3;
+- area 3 door 4 to area 5's raised west and the chest, then area 5 door 0 back to area 3;
+- area 3 door 2 to area 1, area 1's lift, area 0, area 12, area 11.
+
+What is known of that way's cost:
+- `seg_clozer_way_back` (pcplay39) walked it as far as area 1, from the boss's end. It went from HP 40 to 32 on area 9's ramp and
+  to 16 by area 4.
+- pcplay38's walk from the generator reached area 5 with HP 11 and died there (HP 0 by 119500).
+
+Nothing on the way heals: Data is in the Flutter, the car is in the city, and the chain has no item and 10 Zenny. So the Active
+Buster cannot be earned before area 6 on this chain with the known legs. `seg_clozer_boss_join_card` and
+`seg_clozer_gen_boss_join_card` stay DISCLOSED (position only), and no milestone changes.
+
+What would retire them:
+1. A walk from the generator to the Flutter that keeps HP above 0, through the chest. It needs a better-guarded area 9 and
+   area 5, or more HP from the two-key legs.
+2. The development presses above.
+3. The way down after Data's heal: 11, 12, 0, 1, 3, 4 raised and the lift, 5, 6.
+4. The panel presses, refit to the arrival (the hit depends on the flyer's place), then the climb.
+5. Area 6 door 1 to area 7's ledge (256,-1153,-3392) and the ledge lift (0x49) to the arena.
+6. A boss leg re-recorded with slot 8: `seg_clozer_boss`'s KITE leg fires slot 13, the Shining Laser.
+
+The heal card's state does not change, so decomp's heal-chain legs are not replayed.
+
 ### Clozer Woods start, stage 10 / chapter 6 (m7-segroute2-r1)
 
 | Segment | Start | Verified end | Redux | Blockers |
