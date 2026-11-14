@@ -154,9 +154,9 @@ Each new press file received one Redux comparison from its parent card with
 4500..7900 interval, then Redux raises a CPU exception/pause at PC80011CEC,
 RA80011EB8 and times out at300s. This is a partial comparison. Pair's first
 difference is5072, SAME5068: PC gmode3/mode0 versus Redux gmode2/mode11.
-39of851 lines differ through7900. The interception file also first differs5072,
+39of851 lines differ through7900: one gmode/mode sample and 38 rand_calls-only samples. Core state is equal again by7900. The interception file also first differs5072,
 SAME5068, with the same gmode/mode values and39of851 differing lines. Each was
-compared once from the first-win card; no later equivalence is claimed. The original
+compared once from the first-win card. All compared windows end before the first new press at8000, so they provide no evidence about the shop, Motor or battle inputs. The interception comparison repeats the pair input prefix and gives the same result. No later equivalence is claimed. The original
 takeoff review retry compares SAME7900 (851 states) before the known7928 pause.
 
 Onward key-waypoint trials from the retained entrance died before any key: jumping/shooting at47756, walking with reactive Buster bursts at46802. The first took32-point hits (72→40→8→0); no onward key or Clozer progress is claimed. These private trials are not new committed press files.

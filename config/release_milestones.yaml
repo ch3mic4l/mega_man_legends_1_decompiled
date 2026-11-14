@@ -8068,7 +8068,7 @@ milestones:
   cd_timing: cpu
   frames: 43812
   evidence: docs/pc-playthrough-segroute69.md; input-earned first Lake win saved by
-    copy; inherited Woods survey only
+    copy; inherited Woods 0x604 survey only
   press_file: config/pc_play_seg_lake_earned_boat1.press
   input_sha256: 123d09e20ffef9490fe19af63e124300b345523baa2f330c70fac8ae46ee20f4
   checks:
@@ -8108,7 +8108,7 @@ milestones:
   cd_timing: cpu
   frames: 26390
   evidence: docs/pc-playthrough-segroute69.md; Motor sold and parts bought by inputs;
-    inherited Woods survey only; no new override
+    inherited Woods 0x604 survey only; no new override
   press_file: config/pc_play_seg_lake_earned_pair.press
   input_sha256: 895ac190631c77e6110722625aa7f9aa14fe3d30d036f237120f397e7c531476
   card:
@@ -8148,7 +8148,7 @@ milestones:
   cd_timing: cpu
   frames: 41840
   evidence: docs/pc-playthrough-segroute69.md; both boat wins and sub-gate entry earned by inputs; inherited
-    Woods survey only
+    Woods 0x604 survey only
   press_file: config/pc_play_seg_lake_earned_intercept.press
   input_sha256: 7e4fc51cbd2ceb357ced51f70b1912c0da5e08110d170a699717a479ef38648c
   press_count: 4309
@@ -8192,7 +8192,7 @@ milestones:
   cd_timing: cpu
   frames: 45000
   evidence: docs/pc-playthrough-segroute69.md; both boat wins and sub-gate entry earned by inputs; inherited
-    Woods survey only
+    Woods 0x604 survey only
   press_file: config/pc_play_seg_lake_earned_intercept.press
   input_sha256: 7e4fc51cbd2ceb357ced51f70b1912c0da5e08110d170a699717a479ef38648c
   card:
