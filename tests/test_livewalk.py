@@ -163,6 +163,16 @@ def test_dodge_windows_shots_and_the_end_by_a_move():
     assert w(dline(43066, x=4000, boss=(0, -258, 600, 6))) == "A - 4" and w.i == 1 and w.arrived   # moved 4000: an area change
 
 
+
+def test_two_dodge_legs_apart_each_fight_their_own_boss():
+    # segroute62 review P2: the second fight starts 2000 units from where the first ended; it must not end at once
+    w = lw.LiveWalker([{"act": "DODGE", "boss": [19]}, {"act": "DODGE", "boss": [19]}])
+    assert w(dline(100)) == "A R2+TRIANGLE 4" and w.i == 0
+    assert w(dline(102, boss=None)) == "A - 4" and w.i == 1                        # the first boss is gone
+    assert w(dline(104, x=2000)) == "A R2+TRIANGLE 4" and w.i == 1 and not w.arrived  # a live boss: the second fight goes on
+    assert w(dline(106, x=2000)) == "A R2+TRIANGLE 4" and w.i == 1
+    assert w(dline(108, x=6000)) == "A - 4" and w.i == 2                           # its own move of 4000: that leg's area change
+
 def sline(pas, x=0, z=0, yaw=0, recs="-", shots="-", hp=112):
     return jev_run.parse_state_line(line(pas=pas, x=x, z=z, yaw=yaw, recs=recs, hp=hp) + f" shots={shots}")
 

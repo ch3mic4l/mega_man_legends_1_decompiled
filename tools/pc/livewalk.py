@@ -120,6 +120,11 @@ class LiveWalker(doorroute.Walker):
 
     def next_leg(self):
         self.target, self.si, self.aimed = None, 0, False
+        # m7-segroute64 (segroute62 review P2): each fight starts clean, so a DODGE leg's area-change test only compares its own
+        # positions, and the boss tracking (sub-mode, height, jump, side) does not carry over from the previous fight
+        self.fpos, self.shotprev = None, {}
+        for k in ("dg_by", "dg_sub", "dg_since", "dg_jumped", "dg_threat", "dg_side"):
+            self.__dict__.pop(k, None)
         return super().next_leg()
 
     def act(self, s, leg):
