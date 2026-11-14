@@ -8229,3 +8229,396 @@ milestones:
     evidence: 'P-S69 complete PC replay: both boats defeated, carried player/boat life, purchased pair
       and chapter6.'
     pass: 44996
+- id: card-lake-earned-life-ruins-survey
+  milestone: seg_lake_earned_life_ruins
+  start: card-lake-earned-boat1-won-survey
+  cd_timing: cpu
+  frames: 52500
+  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+    forge
+  press_file: config/pc_play_seg_lake_earned_life_ruins.press
+  input_sha256: 4328248387fed417e9507ae09a520440b2cfcb16c1b521342110b51589b664cf
+  card:
+    generate: true
+    at: 52498
+    files: 1
+    chain: copy
+  checks:
+  - pass: 24808
+    facts:
+      stage: 4
+      win: 23
+      area: 1
+      x: -32
+      y: -1
+      z: 304
+      yaw: 0
+      hp: 96
+      gmode: 3
+      msg: 14
+      chapter: 5
+      pending_chapter: 5
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 148
+      buster_attack: 1
+      buster_energy: 1
+      buster_range: 0
+      buster_rapid: 0
+      part0: 14
+      part1: 16
+      part2: 0
+    evidence: Life purchase, pair purchase, equipment or second Lake victory checkpoint.
+  - pass: 25096
+    facts:
+      stage: 4
+      win: 23
+      area: 1
+      x: -32
+      y: -1
+      z: 304
+      yaw: 0
+      hp: 96
+      gmode: 3
+      msg: 14
+      chapter: 5
+      pending_chapter: 5
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 10
+      buster_attack: 1
+      buster_energy: 1
+      buster_range: 0
+      buster_rapid: 0
+      part0: 14
+      part1: 16
+      part2: 0
+    evidence: Life purchase, pair purchase, equipment or second Lake victory checkpoint.
+  - pass: 35688
+    facts:
+      stage: 13
+      win: 32
+      area: 0
+      x: -1664
+      y: -129
+      z: 1376
+      yaw: 1072
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 5
+      pending_chapter: 5
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 10
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+    evidence: Life purchase, pair purchase, equipment or second Lake victory checkpoint.
+  - pass: 49368
+    facts:
+      stage: 11
+      win: 30
+      area: 2
+      x: -512
+      y: -257
+      z: -768
+      yaw: 2048
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 6
+      pending_chapter: 6
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 524
+      boat_max: 2048
+      zenny_raw: 10
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+    evidence: Life purchase, pair purchase, equipment or second Lake victory checkpoint.
+  - pass: 52496
+    facts:
+      stage: 20
+      win: 39
+      area: 0
+      x: 256
+      y: -34
+      z: -29440
+      yaw: 2048
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 6
+      pending_chapter: 6
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 524
+      boat_max: 2048
+      zenny_raw: 10
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; inherited Woods 0x604 via card-earned-road-604-survey.
+- id: card-lake-earned-life-key1-survey
+  press_count: 560
+  milestone: seg_lake_earned_life_key1
+  start: card-lake-earned-life-ruins-survey
+  cd_timing: cpu
+  frames: 12622
+  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+    forge
+  press_file: config/pc_play_seg_lake_earned_life_key1.press
+  input_sha256: 5dab3d34c87caa059eab6f427da82d4df813ad2749b12a72fff92853e3e650a4
+  card:
+    generate: true
+    at: 12620
+    files: 1
+    chain: copy
+  checks:
+  - pass: 12616
+    facts:
+      stage: 20
+      win: 39
+      area: 1
+      x: -5831
+      y: -769
+      z: -15627
+      yaw: 1084
+      hp: 66
+      gmode: 3
+      msg: 1
+      chapter: 6
+      pending_chapter: 6
+      flag606: 1
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 10
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; inherited Woods 0x604 via card-earned-road-604-survey.
+- id: card-lake-earned-life-key2-survey
+  milestone: seg_lake_earned_life_key2
+  start: card-lake-earned-life-key1-survey
+  cd_timing: cpu
+  frames: 11792
+  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+    forge
+  press_file: config/pc_play_seg_lake_earned_life_key2.press
+  input_sha256: c9d9a9e990394d7e129416837c448fed3b98894954e420556bd46f4e3b228dca
+  card:
+    generate: true
+    at: 11790
+    files: 1
+    chain: copy
+  checks:
+  - pass: 11788
+    facts:
+      stage: 20
+      win: 39
+      area: 2
+      x: -5290
+      y: -769
+      z: -6416
+      yaw: 1048
+      hp: 48
+      gmode: 3
+      msg: 0
+      chapter: 6
+      pending_chapter: 6
+      flag606: 1
+      flag607: 1
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 10
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; inherited Woods 0x604 via card-earned-road-604-survey.
+- id: card-lake-earned-life-key2-home-survey
+  milestone: seg_lake_earned_life_key2_home
+  start: card-lake-earned-life-key2-survey
+  cd_timing: cpu
+  frames: 9402
+  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+    forge
+  press_file: config/pc_play_seg_lake_earned_life_key2_home.press
+  input_sha256: 0e2e00c51dd3d991989adfaa5a18b3426bb48b6ed2fb98780cd4b62a7be1b767
+  card:
+    generate: true
+    at: 9400
+    files: 1
+    chain: copy
+  checks:
+  - pass: 9396
+    facts:
+      stage: 20
+      win: 39
+      area: 1
+      x: 1280
+      y: -769
+      z: -11168
+      yaw: 0
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 6
+      pending_chapter: 6
+      flag606: 1
+      flag607: 1
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 10
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; inherited Woods 0x604 via card-earned-road-604-survey.
+- id: card-lake-earned-life-key3-survey
+  milestone: seg_lake_earned_life_key3
+  start: card-lake-earned-life-key2-home-survey
+  cd_timing: cpu
+  frames: 11902
+  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+    forge
+  press_file: config/pc_play_seg_lake_earned_life_key3.press
+  input_sha256: 98dc27f96b4d1acb0bd6dfd235579f9d95748a4e07e5de1cd75cc610d295e917
+  card:
+    generate: true
+    at: 11900
+    files: 1
+    chain: copy
+  checks:
+  - pass: 11896
+    facts:
+      stage: 20
+      win: 39
+      area: 2
+      x: 7344
+      y: -769
+      z: -6392
+      yaw: 3048
+      hp: 48
+      gmode: 3
+      msg: 0
+      chapter: 6
+      pending_chapter: 6
+      flag606: 1
+      flag607: 1
+      flag608: 1
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 10
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; inherited Woods 0x604 via card-earned-road-604-survey.
+- id: card-lake-earned-life-gate-survey
+  milestone: seg_lake_earned_life_gate
+  start: card-lake-earned-life-key3-survey
+  cd_timing: cpu
+  frames: 24116
+  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+    forge
+  press_file: config/pc_play_seg_lake_earned_life_gate.press
+  input_sha256: e780f1c707d75b6e08e791651ebd9ebac6d087a75604df61b690863562a52dc2
+  card:
+    generate: true
+    at: 24114
+    files: 1
+    chain: copy
+  checks:
+  - pass: 24112
+    facts:
+      stage: 20
+      win: 39
+      area: 4
+      x: -223
+      y: -97
+      z: 321
+      yaw: 12
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 6
+      pending_chapter: 6
+      flag605: 1
+      flag606: 1
+      flag607: 1
+      flag608: 1
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 10
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
+      via card-earned-road-604-survey.
