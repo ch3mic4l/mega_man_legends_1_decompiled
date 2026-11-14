@@ -632,16 +632,23 @@ need their `hp` facts raised by 16 when this card reaches them (79 -> 95, 69 -> 
 
 #### PS1 and PC agree in areas 6-8; the false panel and the ledge grab (m7-pcplay41)
 
-**PS1 vs PC from the same cards.** On the boss join card (Redux `--watch`, PC gdb dumps of the same ranges) the six actor pools and
-their in-use words (`D_8009F108`/`D_800987E8`, `D_800C3580`/`D_80098B20`, `D_800BFB20`/`D_800989F0`, `D_8009CF88`/`D_800987CC`,
-`D_800A3B40`/`D_80098838`, `D_800BF118`/`D_800989CC`) are equal at 5400 (area 8's walk) and 5600 (area 7's ground). The same holds
-in area 6 on a diagnostic card forged at its entry 6, where the state lines are SAME through 5700 (106 lines). The only bytes that differ are
-+0x17A..+0x17F of `D_8009F108` records and +0x174..+0x179 of `D_800C3580` records: `Actor_joint_pose_build` copies the caller's stack
-MATRIX, whose translation `RotMatrix` never sets. On PS1 it holds the caller's old saved registers (Redux write watch: pc 0x8003362C,
-ra 0x800335D4) and on PC other stack bytes. Nothing reads them as a translation, and the state lines agree. Area 6's live set is the
-three flyers (`D_800C3580`, kind 0x04, y -542), the key counter (kind 0x2C, flags 0x534..0x536), kind 0x2B and eight door halves (0x2F).
+**PS1 vs PC from the same cards.** On the boss join card (Redux `--watch`, PC gdb dumps of the same ranges) I compared the contents of
+the six actor pools `D_8009F108`, `D_800C3580`, `D_800BFB20`, `D_8009CF88`, `D_800A3B40` and `D_800BF118` at 5400 (area 8's walk) and
+5600 (area 7's ground). That watch did not keep their in-use words, so on this card only the pool contents are compared. On a
+diagnostic card forged at area 6's entry 6, the state lines are SAME through 5700 (106 lines), and there the in-use words
+(`D_800987E8`, `D_80098B20`, `D_800989F0`, `D_800987CC`, `D_80098838`, `D_800989CC`) are equal at 5400 and 5600 too. Every byte that
+differs (m7-pcplay42 r1, every offset listed) falls in one of two stack-residue fields:
+- +0x174..+0x17F of `D_800C3580` records (bytes from all twelve differ) and of `D_8009F108` records 0/1 (+0x17A and +0x17C..+0x17F
+  differ; the others are equal by chance): the translation `t` of the root MATRIX that `Actor_joint_pose_build` stores at +0x160. Its callers build that matrix with
+  `RotMatrix`/`RotMatrixYXZ`, which never set `t`, so `t` is the caller's stack. On PS1 it holds old saved registers (Redux write watch:
+  pc 0x8003362C, ra 0x800335D4) and on PC other stack bytes.
+- `D_8009F108` records 0 and 1 (kinds 0x20/0x21, boss card) +0x316..+0x317: the `w` halfword of the `StgPos` at +0x310 that st13
+  `func_8010B9F0` copies from `func_8010C56C`'s result. `ApplyMatrixSV` sets only x, y and z, so `w` is stack residue (Redux write
+  watch at 5094: word store pc 0x8010BB10, new 0x800B0000, then the z halfword 0x0300 at pc 0x8010BB48; PC 0). `func_8010BFC4` passes
+  those 8 bytes to `func_800341BC` (the near-object table); I did not trace which readers use `w`.
+The comparison shows no difference outside these fields, and the state lines agree, so it gives no sign of a PC bug. It does not
+prove that nothing reads the residue. Area 6's live set is the three flyers (`D_800C3580`, kind 0x04, y -542), the key counter (kind 0x2C, flags 0x534..0x536), kind 0x2B and eight door halves (0x2F).
 The held Springs jump on area 7's ground is the same frame by frame, peaking at 492 (y -1, -51, -148, ... -491, -492 at 5722).
-No PC bug.
 
 **The game's way up: the false panel and the ledge grab.** pcplay40's list missed one move. `func_80040818` (`game_8003BE40.c`,
 from the jump states 7/8 via `D_80089FF8`) grabs a ledge when the player is falling (+0x46 > 0) with a wall within 0x40 ahead whose
