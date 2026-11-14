@@ -7413,45 +7413,110 @@ milestones:
   cd_timing: cpu
   milestone: seg_ch9_chained_maingate
   start: seg_ch9_chained_stage8_card
-  frames: 38000
+  frames: 38150
   evidence: docs/playthrough/4-maingate-ending.md P-S66 (m7-segroute66-r1), stage 8 to the Main Gate's arena by inputs on lane3's
-    chain (the Junk Shop's menu skipped, Main Gate areas 6 to 3 by waypoints, area 1's questions on their first answer, area 2's
-    three switches), to the start of phase 1, which this chain's loadout does not win; no card, no override, no forge of its own
+    chain, to the start of phase 1; re-recorded in P-S68 (m7-segroute68-r1) with the Junk Shop's Life Gauge (max 112) and Energy
+    Canteen bought, Main Gate areas 6 to 3, area 1's hunt and area 2 walked again live; no card, no override, no forge of its own
   press_file: config/pc_play_seg_ch9_chained_maingate.press
-  input_sha256: 58f0d4e8111ca0a51a90481b2347b64ce3f372f0a6f09961b53ce872aff23de6
+  input_sha256: 995c05aa5f38ac0904d41ee703225590300c7d645f9a1bfa79e0e2360573e67f
   checks:
-  - pass: 13560
+  - pass: 9300
+    facts:
+      stage: 4
+      area: 1
+      x: -32
+      z: 304
+      hp: 112
+      chapter: 10
+    evidence: CPU replay; the Continue (life 11 -> 96), the Junk Shop's Life Gauge (96 -> 112 at 9174), then the Energy Canteen.
+  - pass: 13980
     facts:
       stage: 26
       area: 9
-      hp: 96
+      x: -768
+      z: 20992
+      hp: 112
       chapter: 10
-    evidence: CPU replay; the Continue (life 11 -> 96), the Junk Shop with nothing bought, the Main Gate's area 9.
-  - pass: 19320
+    evidence: CPU replay; out of the shop 408 passes later than the heal file, st05 to the Main Gate's area 9.
+  - pass: 19560
     facts:
       stage: 26
       area: 1
       x: 896
       z: -3840
-      hp: 72
-    evidence: CPU replay; areas 9 to 3, one hit from area 5's turrets (96 -> 72).
-  - pass: 32520
+      hp: 88
+    evidence: CPU replay; areas 9 to 3, two hits from area 5's turrets (112 -> 88).
+  - pass: 32660
     facts:
       stage: 26
       area: 2
       x: 5888
       z: -4480
-      hp: 68
-    evidence: CPU replay; area 1's two questions on their first answer, its scene, the kind-0x57 dead, door to area 2.
-  - pass: 37140
+      hp: 108
+    evidence: CPU replay; area 1's kind-0x57 dead, two energy pick-ups (88 -> 112), one hit, door to area 2 (32648).
+  - pass: 37280
     facts:
       stage: 26
       area: 15
       x: 0
       z: 2200
-      hp: 65
+      hp: 108
       chapter: 10
-    evidence: CPU replay; area 2's three switches, the arena (34184) and its scenes to area 15; phase 1 starts at 37982.
+    evidence: CPU replay; area 2's three switches, the arena and its scenes to area 15 (37274).
+  - pass: 38150
+    facts:
+      stage: 26
+      area: 15
+      x: 72
+      z: -84
+      hp: 108
+      chapter: 10
+    evidence: CPU replay; phase 1's start (cd 65, 38146), the last press before it.
+- id: seg_ch9_chained_phase1
+  cd_timing: cpu
+  milestone: seg_ch9_chained_phase1
+  start: seg_ch9_chained_stage8_card
+  frames: 45000
+  evidence: docs/playthrough/4-maingate-ending.md P-S68 (m7-segroute68-r1), seg_ch9_chained_maingate's presses, then the Main
+    Gate's phase 1 won with the buster and the Energy Canteen (livewalk DODGE with its heal option), to phase 2's start, which
+    this chain's loadout does not win; no card, no override, no forge of its own
+  press_file: config/pc_play_seg_ch9_chained_phase1.press
+  input_sha256: a9636348ed2242a680f3da3c85b2274ead90061f87516e44029e0a5ac560b2b5
+  checks:
+  - pass: 38150
+    facts:
+      stage: 26
+      area: 15
+      x: 72
+      z: -84
+      hp: 108
+      chapter: 10
+    evidence: CPU replay; as seg_ch9_chained_maingate, phase 1's start.
+  - pass: 41810
+    facts:
+      stage: 26
+      area: 15
+      x: 649
+      z: 222
+      hp: 96
+      chapter: 10
+    evidence: CPU replay; five hits (108 -> 48), the Energy Canteen from the START screen (41658..41808, 48 -> 96).
+  - pass: 43470
+    facts:
+      stage: 26
+      area: 2
+      x: 0
+      z: 0
+      hp: 72
+      chapter: 10
+    evidence: CPU replay; two more hits (72), phase 1's boss (kind 19) dead, its scene in area 2.
+  - pass: 44990
+    facts:
+      stage: 26
+      area: 15
+      hp: 72
+      chapter: 10
+    evidence: CPU replay; the scenes (areas 2 and 11), area 15 again at 44950, phase 2's start (kind 22, life 16384).
 - id: seg_heal_street1_big
   cd_timing: cpu
   milestone: seg_heal_street1_big
