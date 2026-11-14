@@ -67,7 +67,10 @@ def test_real_yaml_and_all_lane6_routes_agree():
     assert [e['id'] for e in doc['milestones']
             if e.get('card', {}).get('equipment') and e['id'].startswith(('card-', 'route-'))] == ['card-forest-entrance']
     forest = by_id['card-forest-entrance']
-    assert forest['card'] == dict(generate=True, at=47276, files=1, chain='copy', equipment='uptown')
+    # m7-pcplay49: the life item is bought by inputs on the way (Downtown chest 5's 0x55E sold, the Life Gauge bought at the Junk
+    # Shop), so the forge narrows to uptown without it; the save moves to 50684 and the Forest check sees HP 96.
+    assert forest['card'] == dict(generate=True, at=50684, files=1, chain='copy', equipment='uptown_nolife')
+    assert [c['facts']['hp'] for c in forest['checks']] == [33, 96, 96]
     # P-S52: City Hall now starts from the earned attack-win copy.
     assert by_id['route-cityhall_raid']['start'] == 'card-attack-unforged-win'
     assert by_id['route-car_heal_yass']['start'] == 'card-attack-unforged-win'   # P-S52: earned full raid, heal and grounded Yass transfer
@@ -893,12 +896,13 @@ def test_unforged_support_heal_yass_and_road_and_the_earned_woods_chain():
     assert end['pass'] == out['frames'] == 43716 and (end['facts']['stage'], end['facts']['area'], end['facts']['hp']) == (6, 4, 33)
     assert end['facts']['chapter'] == 1 and end['facts']['pending_chapter'] == 2
     # m7-pcplay47: the Forest entrance card follows the exit leg's presses on the same earned road card (card-woods-boss-604 retired);
-    # only its loadout is forged, after the save, for lane3's Cardon/Lake/Clozer chain below it
+    # only its loadout is forged, after the save, for lane3's Cardon/Lake/Clozer chain below it (m7-pcplay49: less the life item, bought
+    # on the way at the Junk Shop, check 49460)
     forest = by_id['card-forest-entrance']
     walk_on = rc.pressscript.parse_script((ROOT / forest['press_file']).read_text(), min_hold=rc.MIN_HOLD)
-    assert forest['start'] == road['id'] and walk_on[:len(leave)] == leave and forest['card']['at'] < forest['frames'] == 47277
+    assert forest['start'] == road['id'] and walk_on[:len(leave)] == leave and forest['card']['at'] < forest['frames'] == 50685
     assert not {'set_flags', 'clear_flags', 'chapter'} & set(forest['card'])
-    assert [c['pass'] for c in forest['checks']] == [45800, 47266] and forest['checks'][-1]['facts']['yaw'] == 2136
+    assert [c['pass'] for c in forest['checks']] == [45800, 49460, 50674] and forest['checks'][-1]['facts']['yaw'] == 2136
 
 
 

@@ -4281,16 +4281,16 @@ milestones:
 - id: card-forest-entrance
   milestone: 38
   start: card-road-stage10
-  frames: 47277
+  frames: 50685
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 38 and P22; m7-pcplay47: from the earned card-road-stage10 (chain copy), route-woods_exit_license''s presses to City Hall area 4 (the Woods boss won by inputs, flag 0x604 earned; chapter 1, pending 2), then by inputs through City Hall''s plaza (stage 6), Downtown (stage 5) and the Market (stage 4) to the Forest entrance (stage 3 area 2), chapter 2 current; turned to yaw 2136 (lane3''s seg_forest_chapter2_card pose) and saved at pass 47276 (config/pc_play_forest_entrance.press header). FORGED after the save: equipment uptown (parts 0x502, 0x505, 0x514, the third slot, the life item and the damage cut 3/4), the loadout lane3''s Cardon/Lake/Clozer chain below was recorded with; no flag is forged (was m7-pcplay28 from the forged card-woods-boss-604 on card-attack-boss''s eleven flags and the same loadout). m7-pcplay47: every narrower loadout tried dies in card-cardon-chapter4 by 34876 (life only; life and cut; parts and third slot; parts, slot and life; parts, slot and cut; parts 0x502/0x505 and life)'
+  evidence: 'docs/pc-playthrough.md, Milestones row 38 and P22; m7-pcplay47: from the earned card-road-stage10 (chain copy), route-woods_exit_license''s presses to City Hall area 4 (the Woods boss won by inputs, flag 0x604 earned; chapter 1, pending 2), then by inputs through City Hall''s plaza (stage 6), Downtown (stage 5) and the Market (stage 4) to the Forest entrance (stage 3 area 2), chapter 2 current; m7-pcplay49: on the way, Downtown chest 5 opened (item 0x55E), 0x55E sold at the Junk Shop (+1,280z) and the Life Gauge 0x523 bought there (500z at max 80: max and life 96), all by inputs; turned to yaw 2136 (lane3''s seg_forest_chapter2_card pose) and saved at pass 50684 (config/pc_play_forest_entrance.press header). FORGED after the save: equipment uptown_nolife (parts 0x502, 0x505, 0x514, the third slot and the damage cut 3/4; the life item is earned, m7-pcplay49), the rest of the loadout lane3''s Cardon/Lake/Clozer chain below was recorded with; no flag is forged (was m7-pcplay28 from the forged card-woods-boss-604 on card-attack-boss''s eleven flags and the same loadout). m7-pcplay47: every narrower loadout tried dies in card-cardon-chapter4 by 34876 (life only; life and cut; parts and third slot; parts, slot and life; parts, slot and cut; parts 0x502/0x505 and life); failed subsets do not prove the whole loadout necessary. m7-pcplay49: the earned chain holds 910z after the purchase; the cheapest remaining item (0x505, 3,400z) is offered only after the Refractor 0x528, which the chain does not own (docs/pc-playthrough.md, the loadout-source table)'
   press_file: config/pc_play_forest_entrance.press
   card:
     generate: true
-    at: 47276
+    at: 50684
     files: 1
     chain: copy
-    equipment: uptown
+    equipment: uptown_nolife
   checks:
   - facts:
       stage: 5
@@ -4302,10 +4302,18 @@ milestones:
     evidence: 'Downtown (stage 5) after City Hall area 4 door 0 (the plaza''s install makes the pending chapter 2 current) and the plaza''s door 2 (arrival 45702), hp 33 from the Woods fight (no heal on the way), before the save and the forge; m7-pcplay47 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
     pass: 45800
   - facts:
+      stage: 4
+      area: 1
+      hp: 96
+      msg: 0
+      chapter: 2
+    evidence: 'the Junk Shop (stage 4 area 1) after the menu: Downtown chest 5''s 0x55E sold (+1,280z) and the Life Gauge bought (500z at max 80; max and life 96); m7-pcplay49 replay on the lane6 tree (--cd-timing cpu)'
+    pass: 49460
+  - facts:
       stage: 3
       win: 22
       area: 2
-      hp: 33
+      hp: 96
       msg: 0
       gmode: 3
       chapter: 2
@@ -4314,8 +4322,8 @@ milestones:
       y: -1
       z: 24576
       yaw: 2136
-    evidence: 'the Forest entrance after the Market''s north gate (arrival 46943), chapter 2 current, turned to yaw 2136, before the save and the forge; m7-pcplay47 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 47266
+    evidence: 'the Forest entrance after the Market''s north gate (arrival 50352), chapter 2 current, turned to yaw 2136, before the save and the forge; HP 96 of 96 (the Life Gauge bought at the Junk Shop); m7-pcplay49 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 50674
 - id: forest-chained-chapter3
   milestone: 38
   start: card-forest-entrance

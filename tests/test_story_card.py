@@ -241,6 +241,13 @@ def test_lake_boat_jump_nolife_is_lake_boat_jump_without_the_life_item():
     assert not sc.flag_value(im, sc.LIFE_ITEM) and sc.flag_value(im, 0x521)
 
 
+def test_uptown_nolife_keeps_an_earned_life_item_and_forges_the_rest():
+    # m7-pcplay49: card-forest-entrance buys the Life Gauge by inputs, then forges uptown without it
+    assert sc.EQUIPMENT["uptown_nolife"] == {k: v for k, v in sc.EQUIPMENT["uptown"].items() if k != "life_item"}
+    im = image_of(sc.forge(card(), equipment="uptown_nolife", table=synthetic_table()))
+    assert not sc.flag_value(im, sc.LIFE_ITEM) and sc.flag_value(im, 0x514) and sc.flag_value(im, 0x53A)
+
+
 @pytest.mark.parametrize("kw", [{"equipment": "nope", "table": bytes(256)}, {"equipment": "maingate"},
                                 {"equipment": "maingate", "table": bytes(8)},
                                 {"equipment": "maingate", "table": synthetic_table()}])   # the special weapon needs slot tables
