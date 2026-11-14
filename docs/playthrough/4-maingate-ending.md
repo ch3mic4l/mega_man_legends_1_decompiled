@@ -1898,3 +1898,47 @@ stops at street 1 with HP 88. No release entry was added for these scratch legs.
 pass 7044, first different at 7050 (x PC 97 vs Redux 77, z -1012 vs -948), in chapter 8's opening walk that the file shares
 with the heal chain's sub-city 1 file. 3,660 of 4,833 lines differ. Redux acceptance of the Uptown fight is not established.
 The ending file's comparison is unchanged: first different at 5106.
+
+## P-S66 — lane3's chain through sub-city 1, stage 8 and the Main Gate to the arena (m7-segroute66-r1)
+
+Every leg starts from the previous leg's live card (`chain: copy`, no stage, entry, position, flag or item written) and goes by
+inputs with the chain's own loadout: the Splash Mine (slot 11, no laser), buster levels 7/2/2/1, life max 96, the springs. Each was
+made live with `tools/pc/livewalk.py` on `--jev-recs` (local route files in `build/pc/segroute66/`), then `livewalk.py cdfy`
+and a replay to its end.
+
+**Roof C** (P-S64's stop; pool f0, kind 14, life 448, at (-4610, -897, -2903)). The building's east face (x about -4190) stops
+buster shots up to y -834, and the north face (z about -2637) ends shots fired from the ground. From the raised strip north of
+it, at (-4500, -1950) (player y -374), an AIMAT leg (aim 12) with a jump-and-fire cycle (6 still passes, CROSS, SQUARE at the
+top of the jump) clears the north face. Five hits of 90; roof C is gone by pass 10046 with no life lost (HP 88). Roof B, from
+(2496, -813) with R2 held: gone by 10414, HP 88.
+
+| Entry (start card) | Path | End | HP at the end |
+|---|---|---|---|
+| `seg_ch9_chained_street2_card` (`seg_ch9_chained_subcity1_card`) | street 1's 0x57 records, the parts and roofs A, C, B; key room 1 (lane6's key1room presses 189 passes earlier in cd 18, then key1room_out unchanged) | street 2 (stage 29 area 1, (512, 8960)) at 17478; saved at 17512 | 88 |
+| `seg_ch9_chained_street3_card` (street 2's card) | the north 0x67 killed first from (900, 7600), three 0x57 by HUNT, a DODGE leg on kind 103 (evade sub 2, r 300, no lock) for the rest: all seven dead by 11152; key room 2's chest; out by segroute58's line | street 3 (stage 29 area 2, (512, 5376)) at 13892; saved at 13926 | 39 |
+| `seg_ch9_chained_stage8_card` (street 3's card) | segroute37's street-3 walker on the recs line: rear car 6578, front car 10184, the train 11924, the last records by 15714; key room 3 (chapter 9 -> 10 at 16530) | stage 8 (6784, 768) at 17728; saved at 17760 | 11 |
+| `seg_ch9_chained_maingate` (stage 8's card; no card of its own) | the heal ending's presses with the Junk Shop menu skipped (CIRCLE and TRIANGLE every 40: nothing bought); Main Gate areas 6..3 by the heal trace's waypoints; area 1's questions on their first answer; the kind-0x57; area 2's three switches | stage 26 area 15, phase 1's start at 37982 (checked at 37140) | 65 |
+
+Each card's Continue sets life from life_max (96), as the census's row 5 records for the heal chain's cards.
+
+**The Main Gate.** Area 5's two kind-0x43 turrets (life 640) land one hit, 96 -> 72. Hunting them first cost more in all 12
+variants tried (HP 34..74 at area 3, or death). Area 1 asks two questions (cd 46 and cd 49) whose first answer opens the way.
+The walker answered them itself: its message handler pressed RIGHT (the default `sel` 1), and with `sel` 0 its CROSS 4 on every
+other 2-pass step was never released. `doorroute.Walker` now gives a question already on the leg's named `sel` a CROSS on every
+other tap (`tests/test_doorroute.py`). A leg without `sel` keeps the old taps; the Junk Shop's exit relies on them. Area 2's
+approach needs the three switches the heal run pressed: CIRCLE at (-1852, -2832) and (-831, -2689) facing 3056, and at
+(453, -817) facing 2048.
+
+**The stop: phase 1** (boss pool b kind 19, life 10240). The heal chain wins it with the laser and the springs at HP 112. On this
+chain, 52 DODGE variants (segroute64's leg with the buster, the mine or both; r 900..2100; evade 600..4500; jumps 16..40; hold
+2..8; with and without the fire window) all run out of life first. The best (buster, evade 2400, jumps 28, r 1300) leaves the
+boss at 2320. The game-over Continue goes back to stage 0, not to the arena. Arriving with area 5's 24 HP would about cover the
+gap (7,920 damage for 60 HP in the best run), but no variant of area 5 saved it. The phases after phase 1 (to 76664 on the heal
+chain) are not tried. So the chain reaches the arena, not the title, and no heal-chain join card is made redundant.
+
+**Redux** (black box, `jev_play.py replay --backend redux --compare` against each file's cdfy replay, to pass 6000):
+all four the same to pass 5040 and first different at 5100, the first sample after each card's Continue. street2: rand_calls
+alone (PC 250 vs Redux 240), first other field at 5880 (yaw 3372 vs 3420), 16 of 100 lines differ; street3: rand_calls alone (126 vs
+119), then x/z at 5160 (832, 7776 vs 792, 7808), 16 of 100; stage8: z 4768 vs 4832 with rand_calls 54 vs 51, 16 of 100; maingate
+(its first 4,000 presses: the 7,003 overflow Redux's environment string): gmode 3 vs 2 and mode 0 vs 11, 12 of 100. Redux
+acceptance of these legs' fights is not established.
