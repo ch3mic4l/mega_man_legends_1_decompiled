@@ -129,6 +129,40 @@ are `/tmp/seg57-search-jump.py`, `/tmp/seg57-search-air.py`,
 and 1209.77 seconds respectively. Across all three batches, 965 completed
 trials supply bounded negative route evidence, not an impossibility claim.
 
+A focused follow-up uses air mode at radii 2000/2100/2200/2300/2400,
+facing offsets 1408/1472/1536/1600/1664 and delays 0/2/4/6/8, with the
+same seed, prefix and passive reader. Its first five completed trials
+stopped after 71.85 seconds on a false candidate: the scratch
+`deliveries` counter counted eight sampled kind-0/f09=1 states without
+validating the record selector or dispatcher. Those are not deliveries.
+A separate full input replay of trial 004 to pass15602, sampled every
+pass from13500, identifies the candidate as selector1 at PS1 `0x8009FC48`:
+its f328, f332 and hit word remain zero in the candidate states. The
+actual selector0 carrier at `0x8009F108` has 217 samples and no f09=1
+observation. Its bomb-carrying sample at13601 has f328=0x2E. The replay
+ends dead with boss life1536 and zero probe errors. The scratch
+`SUCCESS.json` is rejected; no return-handler execution is established.
+
+The continuation skips those first five parameter combinations and stops
+only on sampled boss life below1536 or `0x604`. In 1205.61 seconds it
+completed 85 trials, with zero driver/probe errors, 11337 requested firing
+acts, 271 sampled locks, minimum boss life1536 and maximum sampled
+carrier accumulation16. No `SUCCESS.json` was produced and no `0x604`
+was observed; 74 endpoints are dead. Its 23 unvalidated candidate-state
+samples likewise do not establish any delivery or return-handler event.
+The first five trials requested 860 firing acts and sampled 32 locks;
+all five end dead, minimum boss life1536, maximum accumulation16, zero
+probe errors and no `0x604`. Together with the original three batches,
+1055 completed trials have earned no Woods defeat. This remains a finite
+search with sampled observations, not an impossibility result.
+
+Private evidence: `build/pc/segroute57/air-focused/`,
+`air-focused-continued/`, `return-replay/` and `return-actors.jsonl`;
+`/tmp/seg57-search-focused.py`, `/tmp/seg57-search-focused-continued.py`,
+`/tmp/seg57-reader-return.py` and `/tmp/seg57-return-replay.log`.
+The earlier zero candidate counts are unchanged; the focused replay
+shows why that counter alone cannot identify a carrier interruption.
+
 To reproduce the aggregate from the retained results:
 
 ```python
