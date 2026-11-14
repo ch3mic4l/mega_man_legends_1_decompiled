@@ -7463,21 +7463,20 @@ milestones:
   cd_timing: cpu
   milestone: seg_heal_street3_card
   start: seg_heal_street2_card
-  frames: 8100
+  frames: 9900
   evidence: docs/pc-playthrough.md, m7-segroute55-r1 street 2 and key room 2 by segroute32/38's files unchanged on the heal chain
-    (same states, life 16 lower), saved in key room 2 (area 4) and forged to street 3's arrival (st1d entry 2), as seg_street3_card
+    (same states, life 16 lower); m7-segroute58-r1 out of key room 2 to street 3 by inputs (street 2's exit, st05 door 1, stage 8
+    door 6), saved live at street 3's arrival (st1d area 2, entry 2)
   press_files:
   - config/pc_play_seg_subcity_street2.press
   - config/pc_play_seg_subcity_key2room.press
-  input_sha256: 2744fee9081e826100c49874bd31b35e06e6d8ffb40dfea202b3ec4e700cc742
+  - config/pc_play_seg_heal_key2room_out.press
+  input_sha256: d33daf728f891d8f1248673a45afde9aadf15d706f5a71f3ec33259440341a77
   card:
     generate: true
-    at: 8000
+    at: 9870
     files: 1
     chain: copy
-    stage: 29
-    entry: 2
-    pos: 512,-1,5376,0
   checks:
   - pass: 7650
     facts:
@@ -7486,7 +7485,7 @@ milestones:
       x: 0
       z: 819
       hp: 52
-    evidence: CPU replay; street 2's pools empty and through its door to area 4 (key room 2), as on the forged chain (HP 36 there, 52).
+    evidence: CPU replay; street 2's pools empty and through its door to area 4 (key room 2), as on the forged chain (HP 52 here, 36 before m7-pcplay40).
   - pass: 7998
     facts:
       stage: 29
@@ -7498,6 +7497,48 @@ milestones:
       hp: 52
       msg: 0
     evidence: CPU replay; key room 2's chest taken (flag 0x538 by 7990, gdb).
+  - pass: 8130
+    facts:
+      stage: 29
+      area: 1
+      x: 512
+      y: -1
+      z: -6878
+      yaw: 2048
+      hp: 52
+    evidence: CPU replay; key room 2's door (CIRCLE facing yaw 2048) to street 2.
+  - pass: 8742
+    facts:
+      stage: 5
+      area: 0
+      x: -256
+      y: -1
+      z: 6528
+      yaw: 0
+      hp: 52
+    evidence: CPU replay; street 2 north to its exit (st1d area 1 door 0), st05 (8730).
+  - pass: 9336
+    facts:
+      stage: 8
+      area: 0
+      x: 9216
+      y: -1
+      z: -512
+      yaw: 1024
+      hp: 52
+    evidence: CPU replay; st05 west and round x -3105 to door 1, stage 8 (9318).
+  - pass: 9864
+    facts:
+      stage: 29
+      area: 2
+      x: 512
+      y: -1
+      z: 5376
+      yaw: 0
+      hp: 52
+      gmode: 3
+      msg: 0
+    evidence: CPU replay; stage 8's door 6 to street 3's arrival, st1d area 2 (entry 2), by pass 9618; the card saves here (9870).
 - id: seg_heal_stage8_card
   cd_timing: cpu
   milestone: seg_heal_stage8_card
