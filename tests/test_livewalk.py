@@ -186,6 +186,13 @@ def test_dodge_heal_plays_its_presses_once_past_the_message_taps():
     assert w(dict(asked, **{"pass": 108})) == "A CROSS 4"
     assert w(dline(110, hp=84)) == "A R2+TRIANGLE 4"
     assert w(dline(112, hp=20)) == "A R2+TRIANGLE 4"                               # once only
+    # m7-segroute78: the player moved 1,200 + 600 units while the heal presses played (a knock-back, in steps under 1,500): the
+    # leg fights on (the area-change test compares with the position at the last heal press, not with the one before the menu)
+    wk = lw.LiveWalker([{"act": "DODGE", "boss": [19], "heal": {"below": 40, "seq": ["START 6", "- 2", "- 2"]}}])
+    assert wk(dline(100, hp=36)) == "A START 6"
+    assert wk(dline(102, x=1200, hp=36)) == "A - 2"
+    assert wk(dline(104, x=1200, z=600, hp=84)) == "A - 2"
+    assert wk(dline(106, x=1300, z=600, hp=84)) == "A R2+TRIANGLE 4" and wk.i == 0
     # a second fight leg starts with its own heal unplayed
     w2 = lw.LiveWalker([{"act": "DODGE", "boss": [19]}, {"act": "DODGE", "boss": [19], "heal": {"below": 40, "seq": ["START 6"]}}])
     assert w2(dline(100, hp=20)) == "A R2+TRIANGLE 4"                              # no heal on the first leg
@@ -213,6 +220,18 @@ def test_hunt_dodge_steps_away_from_the_shot_line_and_flips_at_a_wall():
     assert w(sline(106, z=50, recs=foe, shots="s1:9:0:456:-200:0:0:0:1")).startswith(way(0, -1) + " ")
     # a shot going away is no threat
     assert w(sline(108, z=10, recs=foe, shots="s1:9:0:-600:-200:0:0:0:1")) == "A TRIANGLE 6"
+
+
+def test_hunt_dodge_jump_adds_cross_once_the_shot_is_near():
+    # m7-segroute78: "jump": D also presses CROSS with the step once the shot is within D (Main Gate area 1's corridor, x up to 479)
+    leg = {"act": "HUNT", "kinds": [87], "fire": 3000, "aim": 0, "seq": ["R2+SQUARE 6"], "dodge": {"shot": [1], "r": 600, "jump": 300}}
+    w = lw.LiveWalker([leg])
+    foe = rec(3, 87, 2560, 2000, 0)
+    assert w(sline(100, z=50, recs=foe, shots="s1:1:0:600:-200:0:0:0:1")) == "A R2+SQUARE 6"
+    far = w(sline(102, z=50, recs=foe, shots="s1:1:0:500:-200:0:0:0:1"))
+    assert far.startswith(way(0, 1) + " ") and "CROSS" not in far              # within r, not yet within jump: the step alone
+    near = w(sline(104, z=50, recs=foe, shots="s1:1:0:250:-200:0:0:0:1"))
+    assert "+CROSS " in near and near.startswith("A ")
 
 
 def test_hunt_spot_back_and_a_walking_leg_dodge():

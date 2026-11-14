@@ -15,7 +15,7 @@ Nothing from the disc is kept: the route (JSON) holds points, selectors and butt
 
 Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THROUGH / SHOOT / FIGHT / KITE / WAIT work as there):
 - {"act": "HUNT", "kinds": [2], "fire": D, "aim": E, "seq": [...], "n": N, "all": true, "near": [X, Z], "wake": true,
-  "dodge": {"shot": [9], "r": R, "side": 0}, "spot": {"x": X, "z": Z, "r": R}, "back": B}
+  "dodge": {"shot": [9], "r": R, "side": 0, "jump": D}, "spot": {"x": X, "z": Z, "r": R}, "back": B}
   picks the nearest live record (life > 0) of those selectors (to "near" when given, else to the player; with "within": R only records
   within R of that point count), walks toward it until it is
   within D units (default 1200), turns to it with L1 / R1 to within E yaw units (default 60; 0: no turn, R2's lock turns the player),
@@ -114,7 +114,7 @@ class LiveWalker(doorroute.Walker):
             # of those selectors coming at the player within R first, and goes on with the leg afterwards
             th = self.shot_threat(s, dg.get("shot", []), dg.get("r", 700))
             if th is not None:
-                r = self.across(s, th[1], th[2], dg.get("side", 0), dg.get("hold", 6), at=(th[3], th[4]))
+                r = self.dodge_press(s, th, dg)
         if r is None:
             r = self.decide(s)
         if self.rlog is not None:
@@ -139,6 +139,9 @@ class LiveWalker(doorroute.Walker):
         # (the START screen's menus are questions the taps would answer)
         heal = self.route[self.i].get("heal", {}) if self.i < len(self.route) else {}
         if self.dg_heal is not None and self.dg_heal < len(heal.get("seq", ())):
+            # m7-segroute78: the area-change test compares with the latest position, so a knock-back while the menu presses play
+            # (dodge_leg is not called then) does not read as the phase's end
+            self.fpos = (s["x"], s["z"])
             return self.heal_press(self.route[self.i])
         return super().decide(s)
 
@@ -201,7 +204,7 @@ class LiveWalker(doorroute.Walker):
             th = self.shot_threat(s, dg.get("shot", []), dg.get("r", 700))
             if th is not None:
                 self.si = 0
-                return self.across(s, th[1], th[2], dg.get("side", 0), dg.get("hold", 6), at=(th[3], th[4]))
+                return self.dodge_press(s, th, dg)
         sp = leg.get("spot")
         if sp:
             # m7-segroute62: {"x": X, "z": Z, "r": R}: the hunt fires from within R of this spot (area 3's turrets are hit only from the
@@ -247,6 +250,15 @@ class LiveWalker(doorroute.Walker):
                     threat = (d, r["x"] - prev[k][0], r["z"] - prev[k][1], r["x"], r["z"])
         self.shotprev = now
         return threat
+
+    def dodge_press(self, s, th, dg):
+        """The step out of the threat `th` (shot_threat's tuple) for a leg's `dodge` dict: across its line, and with "jump": D (m7-segroute78)
+        also CROSS (a jump) once the shot is within D (a corridor's wall leaves no room to step aside)."""
+        r = self.across(s, th[1], th[2], dg.get("side", 0), dg.get("hold", 6), at=(th[3], th[4]))
+        if dg.get("jump") and th[0] <= dg["jump"] and r.startswith("A "):
+            b, _, h = r[2:].partition(" ")
+            r = f"A {b}+CROSS {h}" if b != "-" else f"A CROSS {h}"
+        return r
 
     def across(self, s, vx, vz, side, hold, at=None):
         """A walking press across the line (vx, vz), to its left (side 1) or right (-1) as the world sees it; side 0 with `at` (a point
