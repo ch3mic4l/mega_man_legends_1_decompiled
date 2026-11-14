@@ -103,7 +103,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
     assert {n for n in represented if isinstance(n, str)} == {
         'seg_clozer_chained_air_buster_win', 'card-ch8-chained',
         'seg_ch8_chained_city_walk', 'card-ch8-chained-heal',
-        'seg_lake_earned_pair_takeoff', 'seg_lake_earned_boat1_card', 'seg_lake_earned_range_takeoff', 'seg_lake_earned_takeoff', 'seg_lake_earned_boat1', 'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
+        'seg_lake_earned_boats_won', 'seg_lake_earned_ruins', 'seg_lake_earned_pair_takeoff', 'seg_lake_earned_boat1_card', 'seg_lake_earned_range_takeoff', 'seg_lake_earned_takeoff', 'seg_lake_earned_boat1', 'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
         'seg_lake_takeoff_card', 'seg_lake_takeoff', 'card-clozer-chained-key535', 'card-clozer-chained-keys535-534', 'seg_clozer_console_chain', 'seg_clozer_area3_door', 'seg_clozer_key535', 'seg_clozer_key534', 'seg_lake_takeoff_join_card', 'seg_clozer_two_keys', 'seg_clozer_boss_join_card', 'seg_clozer_boss', 'seg_clozer_console_join_card', 'seg_clozer_console_keys', 'seg_clozer_air_battle_win', 'seg_ch8_city_walk', 'seg_clozer_generator', 'seg_clozer_gen_boss_join_card', 'seg_clozer_gen_console_join_card', 'seg_clozer_flutter_return', 'seg_clozer_way_back', 'seg_clozer_way_back_air_win', 'seg_ch8_heal_card', 'seg_air_battle_card', 'seg_air_battle_win', 'card-clozer-chained-boss-join', 'card-clozer-chained-console-join', 'card-clozer-chained-gen-boss-join', 'card-clozer-chained-gen-console-join', 'seg_clozer_chained_air_battle', 'seg_clozer_chained_boss', 'seg_clozer_chained_console_keys', 'seg_clozer_chained_flutter_return', 'seg_clozer_chained_generator', 'card-clozer-chained-boss', 'seg_clozer_air_buster_boundary',
@@ -1224,3 +1224,31 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
         changed[key] += 1
         line = 'S pass=26380 ' + ' '.join(f'{k}={v}' for k, v in changed.items())
         assert key in rc.wrong_fact(card['checks'], line)
+
+
+def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
+    doc, _ = rc.load()
+    assert len(doc["milestones"]) == 262
+    card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
+    assert card['start'] == 'card-lake-earned-boat1-won-survey'
+    assert card['frames'] == 41840
+    assert card['press_count'] == 4309
+    assert card['press_file'] == 'config/pc_play_seg_lake_earned_intercept.press'
+    assert card['card'] == {'generate': True, 'at': 41839, 'files': 1, 'chain': 'copy'}
+    assert [(c["pass"], c["facts"]) for c in card["checks"]] == [(41838, {'stage': 11, 'win': 30, 'area': 2, 'x': -512, 'y': -257, 'z': -768, 'yaw': 2048, 'hp': 72, 'gmode': 3, 'msg': 0, 'chapter': 6, 'pending_chapter': 6, 'boat_hp': 494, 'boat_max': 2048, 'zenny_raw': 28, 'flag53d': 1, 'flag521': 1, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0})]
+    for key in card["checks"][0]["facts"]:
+        changed = dict(card["checks"][0]["facts"])
+        changed[key] += 1
+        line = "S pass=" + str(card["checks"][0]["pass"]) + " " + " ".join(f"{k}={v}" for k, v in changed.items())
+        assert key in rc.wrong_fact(card["checks"], line)
+    card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-ruins-survey')
+    assert card['start'] == 'card-lake-earned-boat1-won-survey'
+    assert card['frames'] == 45000
+    assert card['press_file'] == 'config/pc_play_seg_lake_earned_intercept.press'
+    assert card['card'] == {'generate': True, 'at': 44999, 'files': 1, 'chain': 'copy'}
+    assert [(c["pass"], c["facts"]) for c in card["checks"]] == [(44996, {'stage': 20, 'win': 39, 'area': 0, 'x': 256, 'y': -34, 'z': -29440, 'yaw': 2048, 'hp': 72, 'gmode': 3, 'msg': 0, 'chapter': 6, 'pending_chapter': 6, 'boat_hp': 494, 'boat_max': 2048, 'zenny_raw': 28, 'flag53d': 1, 'flag521': 1, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0})]
+    for key in card["checks"][0]["facts"]:
+        changed = dict(card["checks"][0]["facts"])
+        changed[key] += 1
+        line = "S pass=" + str(card["checks"][0]["pass"]) + " " + " ".join(f"{k}={v}" for k, v in changed.items())
+        assert key in rc.wrong_fact(card["checks"], line)

@@ -8142,3 +8142,90 @@ milestones:
       part2: 0
     evidence: 'P-S69 full replay: purchased pair equipped, HP72 and 280z at Lake entrance.'
     pass: 26380
+- id: card-lake-earned-boats-won-survey
+  milestone: seg_lake_earned_boats_won
+  start: card-lake-earned-boat1-won-survey
+  cd_timing: cpu
+  frames: 41840
+  evidence: docs/pc-playthrough-segroute69.md; both boat wins and sub-gate entry earned by inputs; inherited
+    Woods survey only
+  press_file: config/pc_play_seg_lake_earned_intercept.press
+  input_sha256: 7e4fc51cbd2ceb357ced51f70b1912c0da5e08110d170a699717a479ef38648c
+  press_count: 4309
+  card:
+    generate: true
+    at: 41839
+    files: 1
+    chain: copy
+  checks:
+  - facts:
+      stage: 11
+      win: 30
+      area: 2
+      x: -512
+      y: -257
+      z: -768
+      yaw: 2048
+      hp: 72
+      gmode: 3
+      msg: 0
+      chapter: 6
+      pending_chapter: 6
+      boat_hp: 494
+      boat_max: 2048
+      zenny_raw: 28
+      flag53d: 1
+      flag521: 1
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+    evidence: 'P-S69 complete PC replay: both boats defeated, carried player/boat life, purchased pair
+      and chapter6.'
+    pass: 41838
+- id: card-lake-earned-ruins-survey
+  milestone: seg_lake_earned_ruins
+  start: card-lake-earned-boat1-won-survey
+  cd_timing: cpu
+  frames: 45000
+  evidence: docs/pc-playthrough-segroute69.md; both boat wins and sub-gate entry earned by inputs; inherited
+    Woods survey only
+  press_file: config/pc_play_seg_lake_earned_intercept.press
+  input_sha256: 7e4fc51cbd2ceb357ced51f70b1912c0da5e08110d170a699717a479ef38648c
+  card:
+    generate: true
+    at: 44999
+    files: 1
+    chain: copy
+  checks:
+  - facts:
+      stage: 20
+      win: 39
+      area: 0
+      x: 256
+      y: -34
+      z: -29440
+      yaw: 2048
+      hp: 72
+      gmode: 3
+      msg: 0
+      chapter: 6
+      pending_chapter: 6
+      boat_hp: 494
+      boat_max: 2048
+      zenny_raw: 28
+      flag53d: 1
+      flag521: 1
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+    evidence: 'P-S69 complete PC replay: both boats defeated, carried player/boat life, purchased pair
+      and chapter6.'
+    pass: 44996
