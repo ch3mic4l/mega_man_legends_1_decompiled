@@ -138,7 +138,7 @@ void pc_jev_state_text(char *buf, size_t size) {
              Sce_flag_test(0x44B) != 0, Sce_flag_test(0x563) != 0, Sce_flag_test(0x4C8) != 0);
     if (j.foe && j.foe_records) {
         size_t used = strlen(buf);
-        int n = 0, n3 = 0;
+        int n = 0, n3 = 0, tot, wen = 0;
         long long d = 0, d3 = 0;
         int k = jev_foe_pick_in(D_8009F108, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE, D_800987E8, j.foe_sel, pl->pos.x, pl->pos.z, &n, &d);
         /* m7-pcplay37: and the big-actor pool (st13's boss bodies); the nearer of the two pools' picks */
@@ -149,13 +149,20 @@ void pc_jev_state_text(char *buf, size_t size) {
             picked = D_800C3580 + k3 * JEV_FOE_POOL3_STRIDE;
         }
         n += n3;
+        /* m7-pcplay44: the life of every live record of the set (both pools; st13's boss has three bodies) and the armed special
+         * weapon's energy, the s16 at +6 of the player's slot record +0x4F4 + 8 * slot (docs/pc-ahead.md; 0 with none armed) */
+        tot = jev_foe_life_sum(D_8009F108, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE, D_800987E8, j.foe_sel) +
+              jev_foe_life_sum(D_800C3580, JEV_FOE_POOL3_RECORDS, JEV_FOE_POOL3_STRIDE, D_80098B20, j.foe_sel);
+        if (pl->f170 > 0 && pl->f170 < 16) {
+            wen = *(const s16 *)((const u8 *)pl + 0x4F4 + 8 * pl->f170 + 6);   /* PS1-layout */
+        }
         if (picked) {
             const JevFoe *foe = (const JevFoe *)picked;
 
-            snprintf(buf + used, size - used, " foe=%d fx=%d fy=%d fz=%d fm=%d fk=%d fn=%d", (int)foe->life, (int)foe->x, (int)foe->y,
-                     (int)foe->z, (int)(((u32)foe->mode << 8) | foe->sub), (int)foe->kind, n);
+            snprintf(buf + used, size - used, " foe=%d fx=%d fy=%d fz=%d fm=%d fk=%d fn=%d ftot=%d wen=%d", (int)foe->life, (int)foe->x,
+                     (int)foe->y, (int)foe->z, (int)(((u32)foe->mode << 8) | foe->sub), (int)foe->kind, n, tot, wen);
         } else {
-            snprintf(buf + used, size - used, " foe=-1 fn=0");
+            snprintf(buf + used, size - used, " foe=-1 fn=0 ftot=0 wen=%d", wen);
         }
     } else if (j.foe) {
         const JevHudRow *rows = (const JevHudRow *)D_800BBD78;

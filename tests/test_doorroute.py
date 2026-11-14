@@ -397,6 +397,15 @@ def test_walker_kite_pulses_a_once_per_press_weapon():
     assert [w(st(p, yaw=0, **far)) for p in (1, 2, 3, 4)] == ["A R2+TRIANGLE 4", "A R2 4"] * 2
 
 
+def test_walker_kite_runfire_fires_while_it_backs_away_locked_on():
+    # m7-pcplay44: the Clozer boss is won with the buster held: R2 keeps the player facing the foe, so the run's d-pad press backs it
+    # away, and "runfire" adds the weapon on every other step; farther than "near", "hold" keeps R2 + SQUARE down (the buster autofires)
+    w = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "KITE", "near": 700, "turn": 0, "runfire": "SQUARE", "hold": "SQUARE"}])
+    near = dict(foe=500, fx=0, fz=-300)                     # the foe ahead (yaw 0 faces -z), nearer than 700: run straight back
+    assert [w(st(p, yaw=0, z=0, **near)) for p in (1, 2)] == ["A R2+SQUARE+DOWN 6", "A R2+DOWN 6"]
+    assert w(st(3, yaw=0, z=0, foe=500, fx=0, fz=-2000)) == "A R2+SQUARE 6"
+
+
 def test_walker_kite_skips_the_hit_burst_and_logs_the_foe():
     import io
     buf = io.StringIO()

@@ -541,6 +541,11 @@ class Walker:
         th = self.kside * leg.get("turn", 700) * 2 * math.pi / 4096
         rx = dx * math.cos(th) - dz * math.sin(th)
         rz = dx * math.sin(th) + dz * math.cos(th)
+        if "runfire" in leg:
+            # m7-pcplay44: run locked on (R2: the player keeps facing the foe and the d-pad moves it relative to that facing) and fire
+            # leg['runfire'] ("SQUARE": the buster) on every other step, so the shots go on while it backs away
+            way = steer(rx, rz, d, s["yaw"])
+            return f"A R2+{leg['runfire']}+{way} 6" if self.k % 2 else f"A R2+{way} 6"
         return "A " + steer(rx, rz, d, s["yaw"]) + " 6"
 
 

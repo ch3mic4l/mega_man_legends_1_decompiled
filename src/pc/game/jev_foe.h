@@ -73,4 +73,18 @@ static inline int jev_foe_pick(const u8 *pool, u32 inuse, const u32 *sel, s32 px
     return jev_foe_pick_in(pool, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE, inuse, sel, px, pz, count, 0);
 }
 
+/* m7-pcplay44: the summed life of the live records of the set in a pool (the same tests as jev_foe_pick_in) */
+static inline int jev_foe_life_sum(const u8 *pool, int records, int stride, u32 inuse, const u32 *sel) {
+    int i, sum = 0;
+
+    for (i = 0; i < records; i++) {
+        const JevFoe *r = (const JevFoe *)(pool + i * stride);
+
+        if (((inuse << i) & (1u << 31)) != 0 && (r->flag & r->mask & 1) != 0 && jev_foe_sel_has(sel, r->kind) && r->life > 0) {
+            sum += r->life;
+        }
+    }
+    return sum;
+}
+
 #endif
