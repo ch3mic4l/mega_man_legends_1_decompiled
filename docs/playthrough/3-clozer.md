@@ -815,6 +815,59 @@ no differing fact.
 press list in one environment string (Linux caps it at 131,072 bytes, about 4,200 presses). A Redux comparison needs a card nearer
 the new legs (a save on the chain, not a forged one) or a longer-list transport.
 
+#### The boss won by inputs on the walked chain; the boss join card retired; the way back from the boss card (m7-pcplay44)
+
+**The boss (`seg_clozer_boss`, now on the walked chain).** From the arena floor (134414, HP 77, slot 8 armed, the parts the save
+has: 06/13/15 equipped, buster levels 07/04/02/03) the main buster kills it. The boss is three bodies of 1728 life (5184 in all;
+the state line's new `ftot` sums the selector set's life, `wen` is the armed special weapon's energy). A held R2 + SQUARE
+autofires, 90 a hit. doorroute's KITE leg gained `"runfire": B`: while it runs away from a near body it stays locked on (R2) and
+fires B on every other step. One walker run, selector 0x11: KITE near 700, turn 600, runfire SQUARE, hold SQUARE, 1200 steps.
+0x53 is set at 134966 with HP 57. Area 7 door 1 from (270,3200), area 8's raised walk at 135914 (-1280,-769,-1344), then
+waypoints to the right chest (3741,-769,736): 0x536 at 136484, HP 53. All six further KITE variants won too. Lost: pcplay43's
+`pulse` TRIANGLE leg (the Active Buster, 30 energy: life 5184 -> 4368) and a plain R2 + SQUARE / R2 alternation (-> 3834).
+`seg_clozer_boss` keeps its id and end place (area 8 at the right chest), starts from `seg_lake_takeoff_join_card` with the
+ledge lift's files plus `pc_play_seg_clozer_chain_boss.press`, end 136600. New `seg_clozer_boss_card`: the same inputs, saved at
+136600 as the chain's own card (`chain: copy`, no stage, entry or position forged). Its Continue resumes at the chest, HP 80.
+
+**`seg_clozer_boss_join_card` retired.** Nothing starts from it now: `seg_clozer_console_join_card` is the boss card Continued
+(`config/release_inputs/continue_card1.press`) and saved at 8300 with the same forged position (area 2 in front of the console);
+its check reads HP 80 (was 40); `seg_clozer_console_keys` replays unchanged on it.
+
+**The way back (`seg_clozer_way_back`, now from `seg_clozer_boss_card`).** pcplay39's presses from the old card do not replay on
+the new card past area 9 (the rand state differs: the hover guards move otherwise). Re-recorded,
+`pc_play_seg_clozer_chain_way_back.press`: the Continue, pcplay39's area 9 descent (it replays unchanged to the top landing at
+10084), a buster KITE leg with aim 60 (selector 0x43) on the hover guards, area 9 door 0 (14474); area 5's guards by a second aim
+KITE leg standing at (256,1120) (HP 80 -> 70), area 5 door 1 (19274); pcplay39's area 4 presses (+1536); area 3's four rammers
+(kind 0x37, life 672 each, they charge at once after the arrival; pcplay39's 300-pass stand there dies) by a strafing
+KITE leg (near 0, strafe LEFT, 110 steps: three killed, the fourth stays away), HP 70 -> 43, area 3 door 1 (22206); pcplay39's
+presses (+1852) through area 1 and area 2 to the console: 0x44 at 23720, 0x21 at 24444, back at (256,-97,128) by 26188. End
+27178, HP 43 (pcplay39: 16). Same id and end place.
+
+**`seg_clozer_gen_boss_join_card` stays (the exact condition).** Its entries (`seg_clozer_gen_console_join_card` and with it
+`seg_clozer_flutter_return` / `seg_clozer_air_battle_win`, `seg_clozer_way_back_air_win`, `seg_ch8_city_walk`,
+`seg_ch8_heal_card` and decomp's heal chain) are unchanged, so decomp's legs have no differing fact. On the new way back:
+- Roll's talk at (-113,221) is shorter (the question opens at 28782, not 28856), so pcplay39's CROSS presses take option 0;
+  DOWN, DOWN, CROSS there take option 2 (the flight): stage 22 at 28930, the air battle (stage 23) 82 passes earlier than pcplay39.
+  `seg_clozer_flutter_return` fails the same way from a console card rebased on the boss card (stage 19 at 14000).
+- pcplay39's battle presses (moved by -82, and with 12..180 passes of idle before the console) lose: the Flutter is lost.
+- The chain carries slot 8 (the Active Buster; the panel needed it), not pcplay39's Shining Laser. Walker legs with TRIANGLE
+  never end the flyer phase (game mode 10 at 38522). Buster legs win the flyers (39008, 40676) and the large ship (an aim-160 KITE
+  leg, hold SQUARE) and the middle leg (48590), HP 43. The last foe (life 2048, circling ~3,500 units off) is lost in all 12
+  variants (KITE aim 40/80/120/160/240, strafing, running, FIGHT strafes, a pulsed TRIANGLE): best 2048 -> 1328 (aim 80) before HP
+  43 is spent (game mode 9, ~2,800 passes).
+- Lead: the Shining Laser equipped at Roll's before the flight (Roll's option 1 opens the SUPPORT screen, game mode 5; Talk to Roll;
+  its option 1, Special Weapons, then Change Weapon; option 3 goes back). The swap was not confirmed (`wen` reads 0 throughout),
+  then the flight (Roll's option 2) and pcplay39's TRIANGLE legs.
+
+**Redux.** The press list now reaches Redux in a file (`MML_JEV_PRESS_FILE`; it was one environment string, about 4,200
+presses). The whole chain from `seg_lake_takeoff_join_card` (10,516 presses to 136600) was run on Redux against the PC from
+114500: Redux fired 5,558 presses, then stopped at pass 40945 in `pc_play_seg_lake_takeoff_join.press` (pcplay31): after the
+CIRCLE presses at `cd:169+4` / `+10` the PC makes its 170th CD load and Redux never does, so press 5,559 (`cd:170+331`) waits
+for good. That is the first difference: upstream of pcplay43's four legs (gen_flutter, flutter_buster, down_panel, ledge_lift)
+and the boss leg, which Redux therefore never reached. A comparison of those legs needs a real save after the takeoff leg (no
+forge) or that divergence explained. `pc_play_seg_clozer_chain_way_back.press` from `seg_clozer_boss_card`: SAME to 27178 (182
+state lines, step 100, HP 43 at the end on both).
+
 ### Clozer Woods start, stage 10 / chapter 6 (m7-segroute2-r1)
 
 | Segment | Start | Verified end | Redux | Blockers |
