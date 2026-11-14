@@ -7616,12 +7616,13 @@ milestones:
   cd_timing: cpu
   milestone: seg_heal_stage8_ending
   start: seg_heal_stage8_card
-  frames: 82100
+  frames: 79750
   evidence: docs/pc-playthrough.md, m7-segroute55-r1 chapter 10 -> 11 live on lane6's heal chain from stage 8 by inputs (Junk Shop,
     Main Gate re-walked where the chain differs), the arena's two phases won, stage 27, Roll's question, the ending, the epilogue and
-    the title; m7-segroute60-r1 st19 with no contact and the Main Gate leg on the old rand (st12's door 34 passes later)
+    the title; m7-segroute60-r1 st19 with no contact and the Main Gate leg on the old rand (st12's door 34 passes later);
+    m7-segroute62-r1 Main Gate area 5 to the title walked again live (livewalk), no life lost but area 2's 6 and phase 1's 24
   press_file: config/pc_play_seg_heal_stage8_ending.press
-  input_sha256: c66138b8674081b76c19d9896299920a9ca33b1a8164ddd88dcbbe28c1fc4aa6
+  input_sha256: 0f0340c7fadfe6625cfc394412f700aa65553050a981b0278834d4b7fd5feb67
   checks:
   - pass: 8800
     facts:
@@ -7640,39 +7641,39 @@ milestones:
     facts:
       stage: 26
       area: 3
-      hp: 102
-    evidence: CPU replay; Main Gate areas 9 to 3, area 5's two turrets killed by the beam.
-  - pass: 35318
+      hp: 112
+    evidence: CPU replay; Main Gate areas 9 to 3, the turrets of areas 5 and 4 beamed live with their shots dodged (m7-segroute62-r1).
+  - pass: 34252
     facts:
       stage: 26
       area: 2
       x: 5888
       z: -4480
-      hp: 98
-    evidence: CPU replay; area 3's turrets beamed, area 1's key shutters and scene, the 0x3D foe beamed, door 0x8002.
-  - pass: 42858
+      hp: 112
+    evidence: CPU replay; area 3's turrets beamed, area 1's key shutters and scene, both 0x3D foes beamed, door 0x8002.
+  - pass: 40130
     facts:
       stage: 26
       area: 15
       x: 0
       z: 0
       hp: 112
-    evidence: CPU replay; area 2's doors walked again, the intro, the arena, the canteen (81 -> 112).
-  - pass: 45548
+    evidence: CPU replay; area 2's doors walked again live, the intro, the arena, the canteen (106 -> 112).
+  - pass: 43078
     facts:
       stage: 26
       area: 15
       x: 0
       z: 0
-      hp: 52
-    evidence: CPU replay; the first phase won by the beam sweep (WAIT 3, L1+R2+TRIANGLE), the scene, back to area 15 with 52.
-  - pass: 46638
+      hp: 88
+    evidence: CPU replay; the first phase won by a live DODGE leg (m7-segroute62-r1), the scene, back to area 15 with 88.
+  - pass: 44286
     facts:
       stage: 26
       area: 13
-      hp: 52
-    evidence: CPU replay; the second phase won by KITE (near 1000, turn 700) with no life lost, scene 0x46 (area 13).
-  - pass: 54508
+      hp: 88
+    evidence: CPU replay; the second phase won by a live DODGE leg with no life lost, scene 0x46 (area 13).
+  - pass: 52160
     facts:
       stage: 27
       area: 1
@@ -7680,18 +7681,18 @@ milestones:
       chapter: 11
       pending_chapter: 11
     evidence: CPU replay; func_80105598 raises the pending chapter to 11, and the transfer to stage 27 (st1b) area 1.
-  - pass: 59928
+  - pass: 57570
     facts:
       stage: 30
       area: 0
       hp: 112
     evidence: CPU replay; Roll's question, first choice, then the ending (st1e, stage 30).
-  - pass: 73988
+  - pass: 71640
     facts:
       stage: 21
       area: 0
     evidence: CPU replay; the epilogue (stage 21).
-  - pass: 79078
+  - pass: 76728
     facts:
       stage: 1
       area: 0
