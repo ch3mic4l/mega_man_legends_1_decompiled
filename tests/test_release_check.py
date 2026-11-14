@@ -1069,3 +1069,13 @@ def test_chapter8_chained_heal_card_preserves_live_damage_until_energy_charge():
     assert end['facts']['chapter'] == end['facts']['pending_chapter'] == 8
     air = entries['seg_clozer_chained_air_buster_win']
     assert rc.pressscript.pass_masks(air['_presses'], air['frames'] - 1) == rc.pressscript.pass_masks(route['_presses'], air['frames'] - 1)
+
+
+@pytest.mark.parametrize('field', ['flag44b', 'flag563', 'flag4c8'])
+def test_weapon_route_flags_are_facts(tmp_path, field):
+    # m7-pcplay43: the raised west chest (0x44B), the Guidance Unit (0x563) and the developed Active Buster (0x4C8)
+    e = entry()
+    e['checks'] = [{'pass': 20, 'facts': {field: 1}, 'evidence': 'the weapon route'}]
+    rc.load(manifest(tmp_path, [e]), tmp_path)
+    assert rc.wrong_fact(e['checks'], f'S pass=20 {field}=1\n') is None
+    assert field in rc.wrong_fact(e['checks'], f'S pass=20 {field}=0\n')
