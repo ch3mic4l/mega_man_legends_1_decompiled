@@ -2124,13 +2124,17 @@ still stops at phase 2; no file, milestone or census row changes.
 
 The chain's phase 2 (kind 22, life 16,384) measured option by option, 8+ DODGE legs each (`livewalk.py`, P-S70's eight leg
 settings unless said), from the chained phase-1 file's end (pass 44960, HP 72 of 112) or, after a START-menu change, from 45400.
-"Damage" is the boss's lost life; "alive" is the live interval to the first state line with HP below 0 (P-S72's review fix).
+"Damage" is the boss's lost life from the first state line to the last one with HP 0 or more, and "best boss life" is the boss's
+life on that same line; "alive" is that live interval (P-S72's review fix). Shots already in flight can land after the death
+(90..180 more); they are not counted (m7-segroute74 review F2, every row recomputed by m7-segroute76).
 Survey cards are forged (scratch only, never a route): `m112` / `m128` are the stage-8 card with life max 112 / 128 and 2,000 /
 4,000 more zenny, so the shop's own presses buy one gauge more (phase 2 at max 128 / 144).
 
 **Damage cut (0x53A).** The chain already owns 0x53A..0x53C with setting 4 on (image +0x1D6 = 3: each hit loses `damage * 3 >> 2`,
 so a quarter lands; P-S4.1's recipe, carried by lane3's card). With it off (`cut0`) the route dies before the arena, in areas
-4 and 5 (112, 80, 40, 8, dead), so phase 2 cannot be measured without it; with it a phase-2 hit costs 8..40.
+4 and 5 (112, 80, 40, 8, dead). In the arena it can be taken off (START, Special Items, the fifth cell, CROSS, "Remove Flak
+Jacket?" Yes; m7-segroute76, from 45520): 16 legs without it do a mean 349 (alive 457 passes), and a phase-2 hit costs 64..160
+(mostly 72) against 4..64 (mostly 16..24) with it.
 
 **Where the life goes.** Without a jump, 170 phase-2 hits in 24 legs (ctl, m112, m128) cost 3,648 life: sub-mode 4 (the boss's
 landing: a ring of kind-50 shots at y -2 spreads from it and hits 42..60 passes after the sub-mode starts, at 600..1,800 from the
@@ -2140,35 +2144,38 @@ A jump N passes into sub-mode 4 (livewalk's existing `jumps` option) clears the 
 | Legs (8 each, HP 72, from 44960) | Mean damage | Best | Alive (mean) | Best boss life |
 | --- | --- | --- | --- | --- |
 | P-S70's legs, no jump (ctl) | 3,735 | 6,210 | 1,820 | 10,174 |
-| jump at 28 | 3,836 | 9,090 | 2,897 | 7,204 |
-| jump at 32 (j32) | 6,244 | 9,630 | 3,338 | 6,574 |
-| jump at 36 | 6,244 | 9,630 | 3,338 | 6,574 |
+| jump at 28 | 3,836 | 9,090 | 2,897 | 7,294 |
+| jump at 32 (j32) | 6,244 | 9,630 | 3,338 | 6,754 |
+| jump at 36 | 6,244 | 9,630 | 3,338 | 6,754 |
 | jump at 40 | 4,635 | 6,300 | 2,735 | 10,084 |
 | j32 plus a jump 30 / 36 / 42 into the charge | 4,241 / 4,522 / 4,635 | 6,570 / 9,180 / 7,470 | – | 9,814 / 7,204 / 8,914 |
 
 With j32, sub-mode 4 lands 3 hits (52 life) in 8 legs; the charge (sub-mode 2) is then the main cost and a jump does not clear it.
 
 **Life gained per gauge.** A gauge adds 16 to the maximum and refills (item 0x23). With j32: the chain (HP 72, via a no-op START
-menu, from 45400) mean 5,670, best boss 6,934; `m112` (HP 88) mean 6,592, best 6,304; `m128` (HP 104) mean 7,099, best 5,854.
+menu, from 45400) mean 5,670, best boss 7,024; `m112` (HP 88) mean 6,592, best 6,304; `m128` (HP 104) mean 7,099, best 6,034.
 Without the jump: ctl 3,735 / m112 3,814 / m128 4,061 (best 10,174 / 10,174 / 8,734). About 35 to 45 damage per extra HP in the
 mean; no leg won.
 
-**Canteen.** 650z, 3 units of 16 (48), full when bought; the shop's "Refill canteen" is its only refill, and the +1 capacity item
-0x525 (400z) is not offered on this card. The chain spends the canteen in phase 1 (P-S68), so phase 2 starts at 0 of 3.
+**Canteen.** 650z, 3 units of 16 (48), full when bought; the shop's "Refill canteen" is its only refill (with a full canteen it
+answers "It's already full!"; its price on an empty canteen is not measured). The +1 capacity item 0x525 (Extra Pack, 400z) is
+listed only once the canteen is owned (m7-segroute76: after the canteen it is the list's second row, then 4 of 4). The chain spends the canteen in phase 1 (P-S68), so phase 2 starts at 0 of 3.
 
 **Special Items 0x540..0x543** (1,000 / 3,000 / 5,000 / 10,000). From the code (`game_8005ECE0.c` case 4), each is used once from
 the START screen: 0x543 makes `D_800BBD94` 900, and while it is above 0 `Player_hit_react` takes no life (900 passes without
 damage); 0x541 re-reads the special weapon's slot (`func_80037594`); 0x542 sets `D_800BBD96` (1,800), read only by an enemy
 tracking check that st1a does not call; 0x540 clears `D_800BBD87`. Not measured in phase 2: a card owning one shortens the shop's
-list, so the shop's presses drift and the route dies in the Main Gate. None is affordable after the gauge and canteen (2,950).
+list, so the shop's presses drift and the route dies in the Main Gate. After the gauge and canteen (2,950) only 0x540 (1,000) is
+affordable; the other three are not (correction: this file said none).
 
 **Mines.** The Splash Mine (the chain's special weapon, TRIANGLE) alternated with the buster: mean 1,718, best 3,342 (no jump),
-against 3,735 / 6,210 for the buster alone. Mines alone are lower still (P-S70).
+against 3,735 / 6,210 for the buster alone. A mine hit takes about 12 of the boss's life, a buster hit 90 (m7-segroute76); the
+weapon energy is not on this branch's state line, so its use per mine is not measured. Mines alone are lower still (P-S70).
 
 **The parts.** Rows +4..+7 of the part table (0x8008FE60) are attack / energy / range / rapid. The Omni-Unit Ω (0x514) is 2/2/2/1,
 the Turbo Charger Ω (0x507) 0/3/0/0, and attack is capped at 7, which 0x502 (4) and 0x505 (3) already make. Swapping the Omni-Unit
 for the Charger by the START menu (segroute72's `pre_s3`) with j32: mean 4,039, best boss 9,364 (8 legs); with life max 144,
-4,612 / 8,194. The swap is no better, so selling the Omni-Unit (24,600) costs no attack. Its range and rapid fire are lost,
+4,612 / 8,194 (live endpoint; unchanged). The swap is no better, so selling the Omni-Unit (24,600) costs no attack. Its range and rapid fire are lost,
 though, and every Main Gate leg was walked with them.
 
 **The best affordable loadout, bought by inputs.** Without a sale the chain holds 4,600 at the shop. It buys the Life Gauge
@@ -2176,25 +2183,107 @@ though, and every Main Gate leg was walked with them.
 (review F1 of m7-segroute72). `seg_ch9_chained_maingate` and `seg_ch9_chained_phase1` are re-recorded with the same ids and end
 places. The shop's dialogs stop `rand()`, and the parts list adds 110 stopped passes. So the presses from `cd:28+573` move 108
 passes earlier (a dialog ends at the next press). The door is then passed at 10502 with `rand()` called 12,561 times, as before.
-From pass 10470 to 45000, all 4,500 state lines (step 10) match segroute68's file except the zenny. A new check at 10600 (zenny
-750, life max 112, canteen 3/3) uses this task's state-line fields (`zenny=`, `lmax=`, `cant=`, `cantcap=`). The Charger stays
-unequipped. Equipped for phase 2 in place of the Omni-Unit, its 15 legs are worse (best boss life 7,024); the same file without
-the swap gives 5,404 on the best leg (below).
+From pass 10470 to 45000, all 3,454 state lines (step 10) match segroute68's file except the zenny (this file said 4,500: that
+is the whole capture). The 750 zenny, life max 112 and canteen 3/3 at 10600 were measured with state-line fields that were then
+reverted (m7-segroute74 review F4: a branchclash CONFLICT in `src/pc/game/jev_link.c` with lane6); the 10600 check keeps only
+its place facts. The Charger stays unequipped. Equipped for phase 2 in place of the Omni-Unit, its 15 legs are worse (best boss
+life 7,114); the same file without the swap gives 5,494 on the best leg (below).
 
 A sale loadout (29,200: gauges to 160 for 19,000, or to 144 plus 0x543 for 10,000, with the canteen and the Charger) would need the
 whole Main Gate walked again without the Omni-Unit's range and rapid fire. On the forged survey, life max 144 gives a best of
-5,854, and swapping the Charger in loses. That was not done here.
+6,034, and swapping the Charger in loses. That was not done here (m7-segroute76 measured it: P-S76).
 
 **Phase 2 on the chain.** 64 random DODGE variants (the eight settings' value sets, a jump 31..34 into sub-mode 4; seed 7474)
-from the chain's HP 72: mean damage 3,459, median 2,745. The best leg, w62, does 10,980: the boss's life is 5,404, alive 5,256
+from the chain's HP 72: mean damage 3,433, median 2,745. The best leg, w62, does 10,890: the boss's life is 5,494, alive 5,256
 passes (DODGE jr 1500, shot [51, 129, 50] r 400, hold 6, R2+SQUARE 6, jy -200, evade {2: 3000, 4: 2500}, jumps {4: 33}, home 0,
 1200). The re-recorded file reproduces it exactly. No leg won.
 
-**The gap.** The best leg on the chain leaves 5,404 of 16,384: it needs 1.49 times its damage. The j32 jump took the best from
-10,174 (P-S70/72) to 5,404, so the remaining cost is the charge (sub-mode 2) and sub-mode 3's contact. The Shining Laser that wins
+**The gap.** The best leg on the chain leaves 5,494 of 16,384: it needs 1.50 times its damage. The j32 jump took the best from
+10,174 (P-S70/72) to 5,494, so the remaining cost is the charge (sub-mode 2) and sub-mode 3's contact. The Shining Laser that wins
 (P-S70) costs 75,000z at 3/3 (83,500 at 3/3/2, lane6's m7-pcplay50; this file said 750,000 before) plus three finds. Its
 places: 0x569 at the kids' base (stage 10, after Jim takes the Comic Book 0x555), 0x56A in stage 9 area 8's hole on the raised
 walkway, 0x56B from the museum visitor (flag 0x2F). This chain's files from the stage-8 card visit stage 8 area 0, stage 9
 areas 2 and 0, then stages 27, 4, 25, 18 and 26. They do not reach the kids' base or stage 9 area 8. They pass stage 8 area 0
 (the museum's door) without entering, so the museum is not reached either. The chain still stops at phase 2: no milestone or
 census row is added.
+
+## P-S76 — phase 2 by tactics: per sub-mode costs, a still sub-mode 5, a hill climb; the sale loadout measured (m7-segroute76-r1)
+
+Phase 2 (kind 22, life 16,384) on the chain, from the chained phase-1 file's end (pass 44960, HP 72 of 112), with P-S74's live
+endpoint (damage and boss life on the last state line with HP 0 or more). Legs are `livewalk.py` DODGE walks; one variant per
+tweak is noise (the fight is chaotic), so each tactic is a population of legs over P-S74's random variants (`w00`..`w63`, seed
+7474), compared leg for leg with the same variant without it ("paired").
+
+**Where the life goes, per sub-mode** (the boss record's sub-mode; 64 legs each; entries / passes / hits taken / life lost /
+boss damage per 1,000 passes):
+
+| Sub-mode | P-S74's 64 legs (jump into 4) | `s5win23` (below), 64 legs | after the hill climb (`h2`, 48 legs) |
+| --- | --- | --- | --- |
+| 0 (start) | 64 / 1,536 / 0 / 0 / 7,500 | 64 / 1,536 / 0 / 0 / 7,500 | 48 / 1,152 / 0 / 0 / 7,500 |
+| 1 | 180 / 1,080 / 1 / 32 / 1,917 | 245 / 1,464 / 1 / 16 / 1,844 | 303 / 1,818 / 2 / 32 / 1,832 |
+| 2 (the charge) | 299 / 29,406 / 78 / 1,748 / 667 | 380 / 35,598 / 102 / 2,108 / 796 | 477 / 45,402 / 40 / 868 / 613 |
+| 3 | 366 / 49,716 / 76 / 1,672 / 425 | 441 / 61,770 / 78 / 1,460 / 427 | 529 / 76,734 / 46 / 1,000 / 353 |
+| 4 (the landing ring) | 294 / 29,298 / 39 / 764 / 722 | 348 / 34,908 / 38 / 832 / 614 | 398 / 40,578 / 27 / 512 / 1,309 |
+| 5 | 283 / 23,604 / 18 / 360 / 6,028 | 348 / 29,112 / 3 / 28 / 6,548 | 441 / 37,110 / 0 / 0 / 6,684 |
+| 6 (below half life) | 4 / 486 / 3 / 32 / – | 7 / 1,152 / 11 / 164 / 3,984 | 31 / 5,940 / 65 / 1,044 / 3,591 |
+
+Hits land in sub-mode 2 at 36..48 passes after it starts (600..800 from the boss: the charge), in 3 at 24..48 (200..400: contact),
+in 4 at 48..60 (the ring, which the jump mostly clears), in 5 only within 400 of the boss. Sub-mode 5 follows 2 or 3, never 4; it
+lasts 84..90 passes and is where the buster connects: about 6,000 boss damage per 1,000 passes against 350..800 elsewhere (a
+buster hit is 90). One window yields 180..810, mean about 505. Sub-mode 6 starts once the boss is below about 8,100 (6,574..8,104
+over 26 legs that reached it: half of 16,384) and is the costliest mode per pass that the best legs reach.
+
+**Tactics** (16 legs each on `w00`..`w15`, mean damage; the variants' own mean 4,196):
+
+| Tactic (DODGE option) | Mean |
+| --- | --- |
+| stand still through sub-mode 5's first 60 passes (`still {5: [[0, 60]]}`, `s5`) | 4,427 |
+| fire only in sub-mode 2's passes 30..50 and 3's 22..48 (`windows`, `win23`) | 4,404 |
+| both (`s5win23`) | 4,764 |
+| a jump 28 / 34 passes into sub-mode 3 | 2,925 / 2,413 |
+| evade in sub-mode 3 (`evade {3: 3000}`) | 4,196 |
+| flee in sub-mode 2 | 2,475 |
+| sub-mode 6: still / evade / jumps / windows / flee (8 top legs each, paired) | +22 / -731 / +11 / +67 / -270 |
+
+`s5win23` on all 64 variants: mean 4,462 against 3,433, median 3,465 against 2,745, paired +1,029 ± 281 (40 better, 19 worse).
+Standing still in sub-mode 5 removes its hits (18 → 3) and keeps the buster on the boss; the windows cut the charge's misses.
+
+**Search.** A hill climb on boss life from the best `s5win23` legs (a scratch script: one or two settings mutated per child, six children
+per parent, eight parents per round; rounds `h1`..`h4`):
+
+| Round | Legs | Mean damage | Median | Best damage | Best boss life |
+| --- | --- | --- | --- | --- | --- |
+| `h1` (from `s5win23`'s top 8) | 48 | 7,011 | 8,055 | 11,340 | 5,044 |
+| `h2` | 48 | 8,111 | 9,540 | 11,340 | 5,044 |
+| `h3` (h2's top 8 with each sub-mode-6 option) | 40 | 9,911 | 10,125 | 11,880 | 4,504 |
+| `h4` | 48 | 7,789 | 7,020 | 11,880 | 4,504 |
+
+The means rise with selection, the best stops at 11,880: the children of the best legs repeat their parents (the mutated settings
+are not reached before the death) or lose. Round h2 used seed 7602, h4 7604.
+
+**Phase 2 is not won.** The best leg, `s5win23_w35_m2_m3_w6` (DODGE jr 1500, shot [129, 50] r 500, hold 6, R2+SQUARE 4, jy -300, evade {2: 3000},
+jumps {4: 31}, home 0, 0, windows {2: [[34, 54]], 3: [[22, 48]], 6: [[20, 44]]}, still {5: [[0, 60]]}), does 11,880 in 4,248 live
+passes and leaves the boss at 4,504 of 16,384 (P-S74: 5,494): it needs 1.38 times its damage. Its walk
+replays exactly on the clean build (790 shared state lines, 44960..49694: position, HP, `rand()` count). In the two best legs (11,880 and 11,340)
+the 144 life goes 112 in sub-mode 6 (7 of 9 hits, in 780 passes) and 32 in sub-mode 3: sub-mode 6, below half life, is what costs
+the rest, and no tested dodge helps there.
+No milestone or census row is added; no new press file (the legs are scratch walks from the phase-1 file's end).
+
+**The sale loadout (review F1 of m7-segroute74).** The Junk Shop sells the Omni-Unit Ω for 24,600 (Sell / Parts; the list:
+Laser 2,400, Power Raiser Ω 850, Turbo Charger Ω 550, Omni-Unit Ω 24,600). With the sale the chain holds 29,200 and buys, all by
+inputs, the gauges to life max 160 (3,000 + 5,000 + 10,000; each gauge's "Thanks!" waits for the life fill, about 150 passes) and
+the canteen with the Extra Pack (650 + 400: canteen 4 of 4), keeping 9,150; the Defense Shield (0x543, 10,000) with max 160 is 450
+short even with the canteen alone; with max 144 and the canteen it fits. The shop's menus call `rand()` about once a pass (top menu, Item/Parts, the Sell
+list) and the Buy lists and dialogs do not, so the way out is timed to leave the door at `rand()` 12,561, as the route: matched
+through stages 5, 25 and 18. Then:
+
+- Sold (no Omni-Unit): the Main Gate leaves the route in area 9 (`rand()` 15,260 against 15,133 when area 9 starts; life 122
+  in area 7; it walks 7 → 8 → 7).
+- Kept (forged zenny on the stage-8 card, the same purchases: life max 160, canteen 4/4): the route holds through areas 9..5,
+  but the route's area-5 hit (24, at 18740) does not happen at 160, and without its knockback area 4 is never left (stopped at
+  x -2527, z -14120 from about 20200).
+- The Defense Shield on a forged card (P-S74's `i543`): the shorter Buy list moves the shop's presses (first difference at 9150)
+  and the route stops in area 7.
+
+So every larger-life loadout needs the Main Gate walked again from area 5 (areas 4, 3, 1, 2, 14, 10, 13 and 15, and phase 1).
+This task did not do that walk. The forged phase-2 survey's figures for max 144 stand (P-S74: best 6,034 with the jump).
