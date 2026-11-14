@@ -5,6 +5,7 @@
 #include "jev_foe.h"
 #include "jev_shots.h"
 
+#include "gauge.h"
 #include "kernel.h"
 #include "memmap.h"
 #include "mojislot.h"
@@ -183,6 +184,14 @@ void pc_jev_state_text(char *buf, size_t size) {
              Sce_flag_test(0x535) != 0, Sce_flag_test(0x536) != 0,
              /* m7-pcplay38: the sub-gate generator's flag (ST13 MSG entry 0x12), which powers its lifts (st13 func_80105F14) */
              Sce_flag_test(0x49) != 0, Sce_flag_test(0x607) != 0, Sce_flag_test(0x2A) != 0);
+    {
+        /* m7-segroute74: the Zenny (Game_work +0x1C, counted in tens: shown as zenny * 10), the life maximum (PL_WORK fB0) and the
+         * Energy Canteen's count/capacity (Game_work +0x7C/+0x7D, 16 life a unit) */
+        size_t used = strlen(buf);
+
+        snprintf(buf + used, size - used, " zenny=%d lmax=%d cant=%d cantcap=%d", (int)D_800C1B2C[0] * 10, (int)pl->fB0, (int)D_800C1B8C[0],
+                 (int)D_800C1B8D[0]);
+    }
     if (j.foe && j.foe_records) {
         size_t used = strlen(buf);
         int n = 0, n3 = 0;
