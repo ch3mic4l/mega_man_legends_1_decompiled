@@ -1234,3 +1234,14 @@ def test_pcplay51_museum_opened_by_inputs():
     (c,) = e['checks']
     f = c['facts']
     assert c['pass'] == 31370 and (f['stage'], f['area'], f['x'], f['y'], f['z'], f['hp'], f['chapter']) == (28, 1, -128, -1, 128, 90, 2)
+
+
+def test_jump_springs_facts(tmp_path):
+    # m7-pcplay52: 0x521, the Jump Springs Roll develops from the Spring Set, and bit 0 of Player_work +0x16B, their START-screen switch
+    e = entry()
+    e['checks'] = [{'pass': 20, 'facts': {'flag521': 1, 'jump': 1}, 'evidence': 'developed and equipped'}]
+    rc.load(manifest(tmp_path, [e]), tmp_path)
+    assert rc.wrong_fact(e['checks'], 'S pass=20 flag521=1 jump=1\n') is None
+    assert 'jump' in rc.wrong_fact(e['checks'], 'S pass=20 flag521=1 jump=0\n')
+    import jev_run
+    assert 'flag521' in jev_run.OPTIONAL_KEYS and 'jump' in jev_run.OPTIONAL_KEYS

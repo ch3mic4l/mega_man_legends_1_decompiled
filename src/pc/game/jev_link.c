@@ -136,7 +136,8 @@ void pc_jev_state_text(char *buf, size_t size) {
     snprintf(buf, size,
              "stage=%d win=%u x=%d y=%d z=%d yaw=%d hp=%d gmode=%d mode=%d msg=%d ask=%d sel=%d txt=%u stun=%d lock=%d fire=%d rand_calls=%u"
              " chapter=%d pending_chapter=%d area=%d step=%d title=%d flag1a=%d flag0=%d flag4=%d flag605=%d flag606=%d flag608=%d flag609=%d flag7e1=%d"
-             " flag21=%d flag44=%d flag53=%d flag534=%d flag535=%d flag536=%d flag49=%d flag607=%d flag2a=%d flag44b=%d flag563=%d flag4c8=%d wsel=%d flag604=%d",
+             " flag21=%d flag44=%d flag53=%d flag534=%d flag535=%d flag536=%d flag49=%d flag607=%d flag2a=%d flag44b=%d flag563=%d flag4c8=%d wsel=%d flag604=%d"
+             " flag521=%d jump=%d",
              (int)Game_stage, (unsigned)*PS1_P(const u32, PS1_STAGE_WINDOW), (int)pl->pos.x, (int)pl->pos.y, (int)pl->pos.z, (int)pl->rot.y,
              (int)pl->life, (int)(u8)D_800C1B10[0], (int)(s8)D_800B5320[0], msg, ask, sel, (unsigned)txt, (pl->f168 | pl->f169) != 0 ? 1 : 0,
              (pl->f174 & 0x02) != 0 ? 1 : 0, (pl->f174 & 0x80) != 0 ? 1 : 0,
@@ -154,7 +155,10 @@ void pc_jev_state_text(char *buf, size_t size) {
               * takes +0x172 only on an area entry that allows weapons: the Flutter's areas do not) */
              (int)pl->f172,
              /* m7-pcplay46: the Woods boss's defeat (st0a func_8010E254 state 3 sets 0x604 only) */
-             Sce_flag_test(0x604) != 0);
+             Sce_flag_test(0x604) != 0,
+             /* m7-pcplay52: the Jump Springs Roll develops from the Spring Set (0x521) and their START-screen switch, bit 0 of +0x16B
+              * (func_8003DA34: jump velocity -0x320 instead of -0x1C0) */
+             Sce_flag_test(0x521) != 0, pl->f16B & 1);
     if (j.foe && j.foe_records) {
         size_t used = strlen(buf);
         int n = 0, n3 = 0, tot, wen = 0;
