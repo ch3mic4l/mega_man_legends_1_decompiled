@@ -7467,11 +7467,9 @@ milestones:
     facts:
       stage: 26
       area: 15
-      x: 72
-      z: -84
       hp: 108
       chapter: 10
-    evidence: CPU replay; phase 1's start (cd 65, 38146), the last press before it.
+    evidence: CPU replay; phase 1's start (cd 65, 38146), the last press before it (the position is the next file's to fix).
 - id: seg_ch9_chained_phase1
   cd_timing: cpu
   milestone: seg_ch9_chained_phase1
