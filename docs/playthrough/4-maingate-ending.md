@@ -1952,8 +1952,8 @@ phase 1's start) and the new `config/pc_play_seg_ch9_chained_phase1.press` (its 
 
 **Life earned.** P-S66's file never bought anything: `doorroute.Walker` answered the shop's first question with its own taps
 (RIGHT and DOWN at cd:28+354..502), and the menu closed. The shop is now played by the heal file's menu presses
-(cd:28+351..1181), with two CROSS taps dropped so that the second Life Gauge (3000 at max 112; the chain holds 4600 after the
-first) is refused and the Energy Canteen bought instead:
+(cd:28+351..1181), with two CROSS taps dropped so that the second Life Gauge (3000 at max 112; the chain holds 4600 before the
+purchases, 3600 after the first gauge, 2950 after the canteen) is refused and the Energy Canteen bought instead:
 
 | Item | Cost | Effect |
 |---|---|---|
