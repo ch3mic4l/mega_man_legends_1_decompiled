@@ -7577,13 +7577,13 @@ milestones:
     Main Gate re-walked where the chain differs), the arena's two phases won, stage 27, Roll's question, the ending, the epilogue and
     the title
   press_file: config/pc_play_seg_heal_stage8_ending.press
-  input_sha256: 6def125e3769a5c3969e7508c92c49338e100f73af5de031a2378cac80624cf7
+  input_sha256: ca55bf8e1474e8e5607136b3316834e57103091214c7763ac7dbd9ce3e7fafd7
   checks:
   - pass: 8800
     facts:
       stage: 4
       area: 1
-      hp: 80
+      hp: 96
       chapter: 10
     evidence: CPU replay; Downtown, st09 and st04 by segroute47's presses (two jumps adapted to the Jump Booster), the Junk Shop.
   - pass: 13640

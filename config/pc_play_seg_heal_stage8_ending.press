@@ -1,11 +1,13 @@
 # m7-segroute55-r1: from sub-city 1's exit (stage 8 area 0) on lane6's heal chain to the title, this leg by inputs (the chain
-# before it is not input-connected end to end: two forged street joins, P-S55, and lane6's inherited survey joins, P-S54): the Junk Shop (two Life
-# Gauges: max life 112), the Main Gate, the arena's two phases won, chapter 11 (stage 27), Roll's question, the ending (stage 30), the
-# epilogue (stage 21) and the title. Start: release entry seg_heal_stage8_card (its Continue refills life 50 -> 80). Replaces
+# before it is not input-connected end to end: two forged street joins, P-S55, and lane6's inherited survey joins, P-S54): the Junk Shop (a Life
+# Gauge: max life 112, the chain's second), the Main Gate, the arena's two phases won, chapter 11 (stage 27), Roll's question, the ending (stage 30), the
+# epilogue (stage 21) and the title. Start: release entry seg_heal_stage8_card (its Continue refills life 66 -> 96). Replaces
 # segroute47's config/pc_play_seg_stage8_ending.press on this chain: its presses are kept where the run is the same, and walked again
 # where the heal chain's state differs (more life, the Jump Booster, rand):
 # - Downtown door 8, st09 area 0 and st04: segroute47's presses, with st04's cd:26+149 UP+CROSS made UP and cd:26+293 UP dropped
-#   (the Jump Booster jumps further); the shop at 8738, out at 10094 with 112.
+#   (the Jump Booster jumps further); the shop at 8738, out at 10094 with 112. M7-segroute58: on m7-pcplay40's card (one Life Gauge
+#   bought already) the second buy is refused, so cd:28+571 CROSS became cd:28+573 TRIANGLE (back to the item list for the old
+#   run's 29 list passes): the state lines (rand included) are the old run's again.
 # - St19 (stage 25): turned first, then the door at (-2026, -5727) by segroute38's waypoint walker (live4.py); st12 (stage 18) at 13630.
 # - St12: walked to (15, -403), facing 2176, CIRCLE: Main Gate area 9 at 14518 (107).
 # - Areas 8 to 3: crumbs from segroute47's run, area 5's corridor straight along z -10850 and its two kind-0x43 turrets killed by the
@@ -587,7 +589,7 @@ cd:28+405 CROSS,4
 cd:28+417 CROSS,4
 cd:28+429 CROSS,4
 cd:28+441 CROSS,4
-cd:28+571 CROSS,4
+cd:28+573 TRIANGLE,4
 cd:28+601 CROSS,4
 cd:28+661 DOWN,4
 cd:28+681 CROSS,4
