@@ -1273,6 +1273,14 @@ The all-entry release check on the committed tree: `release-check: PASS (250/250
 replay`, step 20, to 8000, `build/pc/p47/rpc` against `build/pc/p47/rrx`): first difference at 5120 (x PC -1938 vs Redux -1933), the
 prefix's split m7-pcplay46 found; the file's own presses after 43716 are not reached on Redux.
 
+*m7-pcplay47 review (m7-pcplay48).* P1 (keep `card-woods-boss-604`): the orchestrator answered it in m7-pcplay48's brief: the
+retirement stays (fewer forges; the release check passes). P2 (the loadout earned by inputs): **open**. The uptown loadout at
+`card-forest-entrance` stays a disclosed forge, so the earned-equipment route is not complete. The sources of 0x505 and 0x502 are
+not located ("a shop or a chest" above: no shop stock list or chest table was decoded), nor are the third slot's development
+ingredients (`4-maingate-ending.md`'s 960 / 340 for 0x502 / 0x505 are the same prices as money words). The narrower loadouts that failed (the table above) show only that
+those subsets lose on that replay. They do not show that every item is needed. A scope decision is asked for in m7-pcplay48's
+report.
+
 ## Continue after GAME OVER (m7-gotitle1)
 
 The title object `D_80098AA8` (kind byte +0, step +1; `func_80013420` runs its kind's handler) was traced on the PC (gdb, every
