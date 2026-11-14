@@ -3371,57 +3371,6 @@ milestones:
       win: 19
       hp: 80
     evidence: Fresh New Game before explicit forged survey edits.
-- id: seg_maingate_ch10_card
-  cd_timing: cpu
-  milestone: seg_maingate_ch10_card
-  start: new_game
-  frames: 8100
-  evidence: docs/pc-playthrough.md; m7-segroute16 explicit forged survey recipe, not
-    live acquisition
-  presses:
-  - cd:9+400 START
-  - cd:9+700 CROSS
-  card:
-    generate: true
-    at: 8000
-    files: 1
-    stage: 26
-    entry: 2
-    pos: 0,-1,-3072,0
-    chapter: 10
-    equipment: maingate
-  checks:
-  - pass: 7999
-    facts:
-      stage: 0
-      win: 19
-      hp: 80
-    evidence: Fresh New Game before explicit forged survey edits.
-- id: seg_maingate_ending_card
-  cd_timing: cpu
-  milestone: seg_maingate_ending_card
-  start: new_game
-  frames: 8100
-  evidence: docs/pc-playthrough.md; m7-segroute16 explicit forged survey recipe, not
-    live acquisition
-  presses:
-  - cd:9+400 START
-  - cd:9+700 CROSS
-  card:
-    generate: true
-    at: 8000
-    files: 1
-    stage: 30
-    entry: 0
-    pos: 0,-1,0,0
-    chapter: 11
-  checks:
-  - pass: 7999
-    facts:
-      stage: 0
-      win: 19
-      hp: 80
-    evidence: Fresh New Game before explicit forged survey edits.
 - id: seg_maingate_front_card
   cd_timing: cpu
   milestone: seg_maingate_front_card
@@ -3568,38 +3517,6 @@ milestones:
     facts:
       stage: 27
       win: 46
-    evidence: decomp segroute14 published list published endpoint; fresh generated
-      recipe, original committed inputs unchanged.
-- id: seg_maingate_to_ending
-  cd_timing: cpu
-  milestone: seg_maingate_to_ending
-  start: seg_maingate_ch10_card
-  frames: 46500
-  evidence: docs/pc-playthrough.md; decomp segroute14 published list; endpoint replayed
-    by m7-segroute16 on its own tree
-  press_file: config/pc_play_seg_maingate_to_ending.press
-  input_sha256: f31bd3b3e5f511e31559ceac505267e27baa5d02b4811216ec3be090dfb79fa4
-  checks:
-  - pass: 46500
-    facts:
-      stage: 1
-      win: 20
-    evidence: decomp segroute14 published list published endpoint; fresh generated
-      recipe, original committed inputs unchanged.
-- id: seg_maingate_ending
-  cd_timing: cpu
-  milestone: seg_maingate_ending
-  start: seg_maingate_ending_card
-  frames: 24300
-  evidence: docs/pc-playthrough.md; decomp segroute14 published list; endpoint replayed
-    by m7-segroute16 on its own tree
-  press_file: config/pc_play_seg_maingate_ending.press
-  input_sha256: 9bc1256696b7b70b216a7cdffba80671dbe1d55fd4b4328ce0b06dae74e74ebc
-  checks:
-  - pass: 24300
-    facts:
-      stage: 1
-      win: 20
     evidence: decomp segroute14 published list published endpoint; fresh generated
       recipe, original committed inputs unchanged.
 - id: seg_maingate_front
@@ -4329,305 +4246,6 @@ milestones:
       pending_chapter: 3
     evidence: PC full-prefix endpoint; key/finish flags and contact word from separate
       passive reads, not asserted
-- id: seg_ch8_card
-  cd_timing: cpu
-  milestone: seg_ch8_card
-  start: new_game
-  frames: 8100
-  evidence: 'docs/pc-playthrough.md, m7-segroute20-r1: forged chapter-8 card at st17''s
-    7 -> 8 transfer (stage 27 area 8), the maingate loadout forged'
-  presses:
-  - cd:9+400 START
-  - cd:9+700 CROSS
-  card:
-    generate: true
-    at: 8000
-    files: 1
-    stage: 27
-    entry: 8
-    pos: 112,-1,216,3072
-    chapter: 8
-    equipment: maingate
-    set_flags:
-    - 42
-    - 85
-    - 747
-  checks:
-  - pass: 7999
-    facts:
-      stage: 0
-      win: 19
-      hp: 80
-    evidence: New Game save before the forge (chapter, flags 0x2A/0x55/0x2EB, maingate loadout).
-- id: seg_ch8_terminal
-  cd_timing: cpu
-  milestone: seg_ch8_terminal
-  start: seg_ch8_card
-  frames: 22160
-  evidence: docs/pc-playthrough.md, m7-segroute20-r1 city to the Main Gate terminal, flag 0x56 live
-  press_file: config/pc_play_seg_ch8_terminal.press
-  input_sha256: 96548937a237e7bd76478f7af27c2b298ecd3a04e4454a016122281a445caeb6
-  checks:
-  - pass: 12480
-    facts:
-      stage: 25
-      area: 3
-      x: -6144
-      z: 8192
-      hp: 96
-    evidence: CPU replay; st05 door 2 arrival in st19 area 3.
-  - pass: 16350
-    facts:
-      stage: 26
-      area: 9
-      x: -768
-      y: -1345
-      z: 20992
-      hp: 95
-    evidence: CPU replay; st12 door 1 arrival in the Main Gate area 9.
-  - pass: 22160
-    facts:
-      stage: 26
-      win: 45
-      area: 0
-      hp: 27
-      gmode: 3
-      x: -1739
-      y: -1
-      z: 3789
-      yaw: 1944
-      msg: 0
-    evidence: CPU replay; north of area 0's shutter, which flag 0x56 (set live by the terminal's text) opens.
-- id: seg_street1_card
-  cd_timing: cpu
-  milestone: seg_street1_card
-  start: new_game
-  frames: 8100
-  evidence: 'docs/pc-playthrough.md, m7-segroute22-r1: forged chapter-9 card at sub-city 1''s
-    street (st1d entry 0, st19 door 6''s arrival), the maingate loadout and the terminal route''s flags forged'
-  presses:
-  - cd:9+400 START
-  - cd:9+700 CROSS
-  card:
-    generate: true
-    at: 8000
-    files: 1
-    stage: 29
-    entry: 0
-    pos: 512,-1,8960,0
-    chapter: 9
-    equipment: maingate
-    set_flags:
-    - 42
-    - 85
-    - 747
-    - 86
-  checks:
-  - pass: 7999
-    facts:
-      stage: 0
-      win: 19
-      hp: 80
-    evidence: New Game save before the forge (chapter 9, flags 0x2A/0x55/0x2EB/0x56, maingate loadout).
-- id: seg_street1_big
-  cd_timing: cpu
-  milestone: seg_street1_big
-  start: seg_street1_card
-  frames: 7600
-  evidence: docs/pc-playthrough.md, m7-segroute22-r1 sub-city 1's street, its four 0x57 records killed by inputs (special weapon)
-  press_file: config/pc_play_seg_subcity_street1.press
-  input_sha256: 87d7fde150f32f482a673a59d2fe36e1d94191e283c126920f9ce6f594e65c97
-  checks:
-  - pass: 6020
-    facts:
-      stage: 29
-      area: 0
-      x: -2746
-      z: 7824
-      hp: 76
-    evidence: CPU replay; one 0x57 record down (5936).
-  - pass: 6620
-    facts:
-      stage: 29
-      area: 0
-      x: -5295
-      z: 4529
-      hp: 69
-    evidence: CPU replay; three 0x57 records down (5936, 6422, 6608).
-  - pass: 7580
-    facts:
-      stage: 29
-      win: 48
-      area: 0
-      hp: 69
-      gmode: 3
-      x: 125
-      y: -1
-      z: -3703
-      yaw: 3992
-      msg: 0
-    evidence: CPU replay; all four 0x57 records down (7010), the street's roof records 0x0E left.
-- id: seg_street1_roofs
-  cd_timing: cpu
-  milestone: seg_street1_roofs
-  start: seg_street1_card
-  frames: 12250
-  evidence: docs/pc-playthrough.md, m7-segroute28-r1 sub-city 1's street cleared by inputs (roofs A, C, B and their parts), the
-    key-room door open (flags 0x66/0x616 by probe) and area 3 reached through it
-  press_file: config/pc_play_seg_subcity_roofs1.press
-  input_sha256: 32648fcff067b46c4996f4d618c8cf2882071e52aa18830cc7b3f5a32013dc08
-  checks:
-  - pass: 8400
-    facts:
-      stage: 29
-      area: 0
-      x: -275
-      z: 2550
-      hp: 69
-    evidence: CPU replay; roof A down (8362).
-  - pass: 9060
-    facts:
-      stage: 29
-      area: 0
-      x: -695
-      z: -2274
-      hp: 69
-    evidence: CPU replay; C's part and roof C down (9036).
-  - pass: 10680
-    facts:
-      stage: 29
-      area: 0
-      x: 3065
-      y: -337
-      z: -2330
-      yaw: 2437
-      hp: 69
-    evidence: CPU replay; on the ledge, roof B down (10650).
-  - pass: 11010
-    facts:
-      stage: 29
-      area: 0
-      x: -320
-      z: 2626
-      hp: 69
-    evidence: CPU replay; A's part down (11004), both pools empty, flags 0x66/0x616 set (probe).
-  - pass: 12240
-    facts:
-      stage: 29
-      win: 48
-      area: 3
-      x: 0
-      y: -1
-      z: -627
-      yaw: 2048
-      hp: 69
-      gmode: 3
-      msg: 0
-    evidence: CPU replay; through the opened key-room door to area 3 (11916).
-- id: seg_street2_card
-  cd_timing: cpu
-  milestone: seg_street2_card
-  start: seg_street1_card
-  frames: 12340
-  evidence: 'docs/pc-playthrough.md, m7-segroute32-r1: sub-city 1''s street 1 route (seg_street1_roofs) continued from card 2 and
-    saved in key room 1 (area 3), forged to street 2''s arrival (st1d entry 1)'
-  press_files:
-  - config/release_inputs/continue_card2.press
-  - file: config/pc_play_seg_subcity_roofs1.press
-    skip: 6
-  card:
-    generate: true
-    at: 12240
-    files: 1
-    stage: 29
-    entry: 1
-    pos: 512,-1,8960,0
-  checks:
-  - pass: 11010
-    facts:
-      stage: 29
-      area: 0
-      x: -320
-      z: 2626
-      hp: 69
-    evidence: CPU replay from card 2; the street-1 route's last record down (11004), as seg_street1_roofs.
-- id: seg_street2
-  cd_timing: cpu
-  milestone: seg_street2
-  start: seg_street2_card
-  frames: 7650
-  evidence: docs/pc-playthrough.md, m7-segroute32-r1 sub-city 1's street 2 cleared by inputs (its 0x57/0x67 records), the
-    key-room door open (flags 0x67/0x617 by probe) and area 4 reached through it
-  press_file: config/pc_play_seg_subcity_street2.press
-  input_sha256: f43a7373a61f85686722f3bfe974720bfe94e1a9b9896b5cbf2c1c78a85dbecf
-  checks:
-  - pass: 6000
-    facts:
-      stage: 29
-      area: 1
-      x: -328
-      z: 637
-      hp: 76
-    evidence: CPU replay; first records down (5598, 5706, 5784).
-  - pass: 6600
-    facts:
-      stage: 29
-      area: 1
-      x: 122
-      z: -2542
-      hp: 52
-    evidence: CPU replay; five records down (6456, 6534).
-  - pass: 6780
-    facts:
-      stage: 29
-      area: 1
-      x: 846
-      y: -40
-      z: -4720
-      hp: 52
-    evidence: CPU replay; the last record down (6762), both pools empty, flags 0x67/0x617 the same pass (probe).
-  - pass: 7644
-    facts:
-      stage: 29
-      win: 48
-      area: 4
-      x: 0
-      y: -1
-      z: 819
-      yaw: 0
-      hp: 52
-      gmode: 3
-      msg: 0
-    evidence: CPU replay; through the opened key-room door (CIRCLE at (512,-6864) facing yaw 0) to area 4 (7638).
-- id: seg_street3_card
-  cd_timing: cpu
-  milestone: seg_street3_card
-  start: seg_street2_card
-  frames: 7800
-  evidence: 'docs/pc-playthrough.md, m7-segroute32-r1: the street-2 route continued from card 2 and saved in key room 2 (area 4),
-    forged to street 3''s arrival (st1d entry 2); street 3 itself is open'
-  press_files:
-  - config/release_inputs/continue_card2.press
-  - file: config/pc_play_seg_subcity_street2.press
-    skip: 6
-  card:
-    generate: true
-    at: 7700
-    files: 1
-    stage: 29
-    entry: 2
-    pos: 512,-1,5376,0
-  checks:
-  - pass: 7644
-    facts:
-      stage: 29
-      win: 48
-      area: 4
-      x: 0
-      y: -1
-      z: 819
-      hp: 52
-    evidence: CPU replay from card 2; area 4 as seg_street2's end.
 - id: seg_cardon_springs_owned_card
   milestone: seg_cardon_springs_owned_card
   start: new_game
@@ -4893,50 +4511,6 @@ milestones:
       chapter: 3
       pending_chapter: 3
     evidence: Full PC replay endpoint; scene flags read separately, not asserted
-- id: seg_street3
-  cd_timing: cpu
-  milestone: seg_street3
-  start: seg_street3_card
-  frames: 10900
-  evidence: docs/pc-playthrough.md, m7-segroute37-r1 sub-city 1's street 3 cleared by inputs (the train, its two cars and the last
-    small records), both pools empty and flags 0x68/0x618 set (probe); the key-room door is not walked
-  press_file: config/pc_play_seg_subcity_street3.press
-  input_sha256: b293d74ed8252694db67af6218813ba4170ea7c08d02d18b1b1ac3dc742624a2
-  checks:
-  - pass: 6600
-    facts:
-      stage: 29
-      area: 2
-      x: -831
-      z: 4257
-      hp: 86
-    evidence: CPU replay; the rear car down (6552, probe), following the front car.
-  - pass: 7500
-    facts:
-      stage: 29
-      area: 2
-      x: -7809
-      z: 1887
-      hp: 82
-    evidence: CPU replay; both cars down (7440, probe), the train at life 940.
-  - pass: 8544
-    facts:
-      stage: 29
-      area: 2
-      x: -2407
-      y: -1
-      z: -5442
-      hp: 82
-    evidence: CPU replay; the train down (8442), pool 2 empty at 8544 (probe).
-  - pass: 10830
-    facts:
-      stage: 29
-      area: 2
-      x: 209
-      y: -1
-      z: -4117
-      hp: 31
-    evidence: CPU replay; the last record down, pool 1 empty (10824) and flags 0x68/0x618 set at 10830 (probe).
 - id: seg_cardon_area2_health
   milestone: seg_cardon_area2_health
   start: seg_forest_chapter2_card
@@ -6787,169 +6361,6 @@ milestones:
       flag44: 1
       flag21: 1
     evidence: 'Back in stage 19 area 2 after the scene.'
-- id: seg_clozer_air_join_card
-  cd_timing: cpu
-  milestone: seg_clozer_air_join_card
-  start: seg_clozer_console_join_card
-  frames: 9010
-  evidence: 'docs/pc-playthrough.md, m7-pcplay37: DISCLOSED JOIN CARD: seg_clozer_console_keys''s chain saved at 9000 with only
-    the position forged (inside the landed Flutter, stage 19 area 11; the way back needs area 1''s raised walk, no floor between);
-    flags, items and loadout are the chain''s own'
-  press_file: config/pc_play_seg_clozer_console_keys.press
-  input_sha256: eb3652c285c903860e5a6321cbcf50271acce149dbb188919da394180857d2b2
-  card:
-    generate: true
-    at: 9000
-    files: 1
-    chain: copy
-    stage: 19
-    entry: 11
-    pos: -64,-1,192,2048
-  checks:
-  - pass: 8900
-    facts:
-      stage: 19
-      win: 38
-      area: 2
-      x: 256
-      y: -97
-      z: 128
-      hp: 80
-      chapter: 7
-      flag53: 1
-      flag536: 1
-      flag44: 1
-      flag21: 1
-    evidence: 0x21 earned on the chain before the save.
-- id: seg_clozer_air_battle
-  cd_timing: cpu
-  milestone: seg_clozer_air_battle
-  start: seg_clozer_air_join_card
-  frames: 6800
-  evidence: 'docs/pc-playthrough.md, m7-pcplay37: from the disclosed join card, Roll''s menu (choice 2) by inputs flies the Flutter
-    through stage 22 to stage 23 / area 3, the air battle, with 0x21 earned; not won'
-  press_file: config/pc_play_seg_clozer_air_battle.press
-  input_sha256: 9955ccf8f6d2a02cae44791dc7dca9cb8acb0942c75e81ea7892e10ea61910ef
-  checks:
-  - pass: 5570
-    facts:
-      stage: 22
-      area: 2
-      hp: 80
-      chapter: 7
-      flag21: 1
-    evidence: The Flutter takes off (stage 22).
-  - pass: 6800
-    facts:
-      stage: 23
-      win: 42
-      area: 3
-      hp: 80
-      chapter: 7
-      gmode: 3
-      flag21: 1
-      flag44: 1
-      flag53: 1
-    evidence: 'Stage 23 / area 3: the air battle.'
-- id: seg_clozer_air_battle_win
-  cd_timing: cpu
-  milestone: seg_clozer_air_battle_win
-  start: seg_clozer_air_join_card
-  frames: 27600
-  evidence: 'docs/pc-playthrough.md, m7-pcplay37: from the disclosed join card, the air battle won by inputs (laser FIGHT legs,
-    an aimed buster KITE leg on the large ship) with 0x21 earned on the chain: stage 27 / area 8, chapter 8; HP reads 0 at the end'
-  press_file: config/pc_play_seg_clozer_air_battle_win.press
-  input_sha256: b0edc0b27dc35c8747aee431f2afd77fef2804bf7ff707aa5c2e6fb322c649d5
-  checks:
-  - pass: 12100
-    facts:
-      stage: 23
-      win: 42
-      area: 3
-      hp: 80
-      chapter: 7
-    evidence: The flyers' phase.
-  - pass: 27000
-    facts:
-      stage: 27
-      win: 46
-      area: 8
-      x: 112
-      y: -1
-      z: 216
-      yaw: 3072
-      chapter: 8
-      pending_chapter: 8
-    evidence: The air battle's finish sends the Flutter to stage 27 / area 8; chapter 8 installed.
-  - pass: 27600
-    facts:
-      stage: 27
-      win: 46
-      area: 8
-      x: 112
-      y: -1
-      z: 216
-      yaw: 3072
-      hp: 0
-      gmode: 3
-      chapter: 8
-      flag21: 1
-      flag44: 1
-      flag53: 1
-    evidence: 'Chapter 8 by inputs on this chain (HP reads 0: it reached 0 at 24602 in the last phase, with no game over).'
-- id: seg_ch8_city_walk
-  cd_timing: cpu
-  milestone: seg_ch8_city_walk
-  start: seg_clozer_air_join_card
-  frames: 34000
-  evidence: 'docs/pc-playthrough.md, m7-pcplay37: chapter 8 on the Clozer chain by inputs: out of the Flutter, the city, stages 4
-    and 5 to stage 25 / area 3 (HP 0 from the air battle)'
-  press_files:
-  - config/pc_play_seg_clozer_air_battle_win.press
-  - config/pc_play_seg_ch8_city_walk.press
-  input_sha256: a34e621bdba3b16608a228e4b4dd9c51ad3f9af5152ffdb15f70c9b171ddd522
-  checks:
-  - pass: 28800
-    facts:
-      stage: 27
-      win: 46
-      area: 1
-      x: -4224
-      y: -769
-      z: 0
-      chapter: 8
-    evidence: Out of the Flutter (area 7 door 0).
-  - pass: 31700
-    facts:
-      stage: 4
-      win: 23
-      area: 0
-      x: -3584
-      z: 8704
-      chapter: 8
-    evidence: Stage 4 (city area 2 door 1).
-  - pass: 32500
-    facts:
-      stage: 5
-      win: 24
-      area: 0
-      x: 5632
-      z: -1536
-      chapter: 8
-    evidence: Stage 5 (stage 4 door 1 from z 2977).
-  - pass: 34000
-    facts:
-      stage: 25
-      win: 44
-      area: 3
-      x: -6144
-      y: -1
-      z: 8192
-      yaw: 3072
-      hp: 0
-      gmode: 3
-      chapter: 8
-    evidence: Stage 25 / area 3 (stage 5 door 2).
 - id: seg_clozer_generator
   cd_timing: cpu
   milestone: seg_clozer_generator
@@ -7068,6 +6479,139 @@ milestones:
       flag536: 1
       flag49: 1
     evidence: 'The boss beaten (0x53) and the right chest (0x536) on the 0x49 chain, HP 40.'
+- id: seg_clozer_way_back
+  cd_timing: cpu
+  milestone: seg_clozer_way_back
+  start: seg_clozer_gen_boss_join_card
+  frames: 25326
+  evidence: 'docs/pc-playthrough.md, m7-pcplay39: from the boss''s end on the 0x49 chain back to the console by inputs: area 9''s
+    hover guards (kind 0x43) killed by a buster KITE leg, area 5 door 1, area 4''s lift (0x49), areas 3 and 1, the console''s keys
+    (0x44, scene 0x38, 0x21) with HP 16 (6 passes idle before the console: the roll that wins the air battle); replaces seg_clozer_gen_console_join_card''s forged position up to the console''s end'
+  press_files:
+  - config/pc_play_seg_clozer_boss.press
+  - config/pc_play_seg_clozer_way_back.press
+  input_sha256: ac7912386af268c3c435fa51b6f48a3a7601a96f62e4d7df0d825529ad9cf755
+  checks:
+  - pass: 12500
+    facts:
+      stage: 19
+      area: 9
+      x: -4549
+      y: -1153
+      z: -1368
+      hp: 32
+    evidence: 'Area 9''s top landing after the KITE leg on the hover guards: HP 32 kept.'
+  - pass: 14100
+    facts:
+      stage: 19
+      area: 5
+      x: 256
+      y: -1
+      z: 1120
+      hp: 32
+    evidence: 'Area 9 door 0: area 5 (13974).'
+  - pass: 17800
+    facts:
+      stage: 19
+      area: 4
+      x: 256
+      y: -1
+      z: 928
+      hp: 16
+    evidence: 'Area 5 door 1: area 4 (17738).'
+  - pass: 19700
+    facts:
+      stage: 19
+      area: 3
+      x: -768
+      y: -1
+      z: 96
+    evidence: 'Area 4''s lift to -770 (18912), door 0: area 3 (19664).'
+  - pass: 20400
+    facts:
+      stage: 19
+      area: 1
+      x: -256
+      y: -1
+      z: 608
+    evidence: 'Area 3 door 2: area 1 (20354).'
+  - pass: 21100
+    facts:
+      stage: 19
+      area: 2
+      x: 256
+      y: -1
+      z: -1312
+      hp: 16
+    evidence: 'Area 1 door 1: area 2 (21080).'
+  - pass: 22806
+    facts:
+      stage: 18
+      win: 37
+    evidence: 'The console''s scene 0x38 (stage 18).'
+  - pass: 25326
+    facts:
+      stage: 19
+      win: 38
+      area: 2
+      x: 256
+      y: -97
+      z: 128
+      yaw: 2048
+      hp: 16
+      gmode: 3
+      chapter: 7
+      flag21: 1
+      flag44: 1
+      flag49: 1
+      flag53: 1
+    evidence: 'Back at the console with the keys used, as seg_clozer_gen_console_join_card''s chain at 9000.'
+- id: seg_clozer_way_back_air_win
+  cd_timing: cpu
+  milestone: seg_clozer_way_back_air_win
+  start: seg_clozer_gen_boss_join_card
+  frames: 47481
+  evidence: 'docs/pc-playthrough.md, m7-pcplay39: the Flutter''s return and the air battle won on the walked chain, all inputs from
+    the boss card: seg_clozer_flutter_return''s presses moved by +16326, pcplay37''s legs, and the last foe killed with
+    R2+DOWN+RIGHT+TRIANGLE (HP 16 -> 0, as pcplay37''s win); replaces seg_clozer_gen_console_join_card for chapter 8'
+  press_files:
+  - config/pc_play_seg_clozer_boss.press
+  - config/pc_play_seg_clozer_way_back.press
+  - config/pc_play_seg_clozer_way_back_air.press
+  input_sha256: a47004d5e6b6876a344c20d0e660f6255fdc57ac8bbc8cafb6459b20ac2e236d
+  checks:
+  - pass: 30326
+    facts:
+      stage: 23
+      area: 3
+      hp: 16
+      chapter: 7
+      flag49: 1
+    evidence: 'The Flutter''s return: the air battle''s start (stage 23 / area 3).'
+  - pass: 46900
+    facts:
+      stage: 27
+      area: 8
+      chapter: 8
+      pending_chapter: 8
+    evidence: 'The last foe dead (44720): stage 27 / area 8 at 46856.'
+  - pass: 47481
+    facts:
+      stage: 27
+      win: 46
+      area: 8
+      x: 112
+      y: -1
+      z: 216
+      yaw: 3072
+      hp: 0
+      gmode: 3
+      chapter: 8
+      flag21: 1
+      flag44: 1
+      flag53: 1
+      flag49: 1
+    evidence: Stage 27 / area 8 with HP 0, chapter 8, all by inputs from the boss card.
 - id: seg_clozer_flutter_return
   cd_timing: cpu
   milestone: seg_clozer_flutter_return
@@ -7135,24 +6679,133 @@ milestones:
       flag53: 1
       flag49: 1
     evidence: 'Roll''s flight: stage 23 / area 3, the air battle, by inputs from the console.'
+- id: seg_clozer_air_battle_win
+  cd_timing: cpu
+  milestone: seg_clozer_air_battle_win
+  start: seg_clozer_gen_console_join_card
+  frames: 33388
+  evidence: 'docs/pc-playthrough.md, m7-pcplay39: re-recorded on the 0x49 chain from seg_clozer_flutter_return''s end (14000): the
+    flyers'' laser FIGHT legs, the large ship''s aimed buster KITE leg, then a laser FIGHT leg (R2+TRIANGLE 12, CROSS 6) on the
+    last phase: stage 27 / area 8, chapter 8, HP 76; replaces seg_clozer_air_join_card'
+  press_files:
+  - config/pc_play_seg_clozer_console_keys.press
+  - config/pc_play_seg_clozer_flutter_return.press
+  - config/pc_play_seg_clozer_air_battle_win.press
+  input_sha256: 2ae8803dd85851d597496e9b0b2828711d9bfa903a994d5f5a9c88398efad57a
+  checks:
+  - pass: 19100
+    facts:
+      stage: 23
+      win: 42
+      area: 3
+      hp: 80
+      chapter: 7
+      flag49: 1
+    evidence: The flyers' phase.
+  - pass: 32788
+    facts:
+      stage: 27
+      win: 46
+      area: 8
+      x: 112
+      y: -1
+      z: 216
+      yaw: 3072
+      chapter: 8
+      pending_chapter: 8
+    evidence: The air battle's finish sends the Flutter to stage 27 / area 8 (32763); chapter 8 installed.
+  - pass: 33388
+    facts:
+      stage: 27
+      win: 46
+      area: 8
+      x: 112
+      y: -1
+      z: 216
+      yaw: 3072
+      hp: 76
+      gmode: 3
+      chapter: 8
+      flag21: 1
+      flag44: 1
+      flag53: 1
+      flag49: 1
+    evidence: 'Chapter 8 by inputs on the 0x49 chain with HP 76 (the end of the old file, 27600, plus 5788).'
+- id: seg_ch8_city_walk
+  cd_timing: cpu
+  milestone: seg_ch8_city_walk
+  start: seg_clozer_gen_boss_join_card
+  frames: 54031
+  evidence: 'docs/pc-playthrough.md, m7-pcplay37: chapter 8 on the Clozer chain by inputs: out of the Flutter, the city, stages 4
+    and 5 to stage 25 / area 3 (m7-pcplay39: on the walked chain from the boss card after seg_clozer_way_back_air_win, +19881 passes, 150 idle in stage 4, HP 0)'
+  press_files:
+  - config/pc_play_seg_clozer_boss.press
+  - config/pc_play_seg_clozer_way_back.press
+  - config/pc_play_seg_clozer_way_back_air.press
+  - config/pc_play_seg_ch8_city_walk.press
+  input_sha256: 601b8ff146acafea7cdfdb0c6b40689d1a5a05e075283930cac6cffffbb3e36f
+  checks:
+  - pass: 48681
+    facts:
+      stage: 27
+      win: 46
+      area: 1
+      x: -4224
+      y: -769
+      z: 0
+      chapter: 8
+    evidence: Out of the Flutter (area 7 door 0).
+  - pass: 51581
+    facts:
+      stage: 4
+      win: 23
+      area: 0
+      x: -3584
+      z: 8704
+      chapter: 8
+    evidence: Stage 4 (city area 2 door 1).
+  - pass: 52531
+    facts:
+      stage: 5
+      win: 24
+      area: 0
+      x: 5632
+      z: -1536
+      chapter: 8
+    evidence: Stage 5 (stage 4 door 1 from z 2977).
+  - pass: 54031
+    facts:
+      stage: 25
+      win: 44
+      area: 3
+      x: -6144
+      y: -1
+      z: 8192
+      yaw: 3072
+      hp: 0
+      gmode: 3
+      chapter: 8
+    evidence: Stage 25 / area 3 (stage 5 door 2).
 - id: seg_ch8_heal_card
   cd_timing: cpu
   milestone: seg_ch8_heal_card
-  start: seg_clozer_air_join_card
-  frames: 43476
+  start: seg_clozer_gen_boss_join_card
+  frames: 64824
   evidence: 'docs/pc-playthrough.md, m7-pcplay38: chapter 8 on the Clozer chain with HP: the support car''s Energy Charge in
-    stage 27 area 1 (HP 0 -> 80), then the city walk to stage 25 / area 3; the chain''s own card (no forge) for lane decomp'
+    stage 27 area 1 (HP 0 -> 80; m7-pcplay39: on the walked chain from the boss card, +19881, 24 idle in stage 4), then the city walk to stage 25 / area 3 (m7-pcplay40: by the Junk Shop, the Life Gauge bought: HP 96); the chain''s own card (no forge) for lane decomp'
   press_files:
-  - config/pc_play_seg_clozer_air_battle_win.press
+  - config/pc_play_seg_clozer_boss.press
+  - config/pc_play_seg_clozer_way_back.press
+  - config/pc_play_seg_clozer_way_back_air.press
   - config/pc_play_seg_ch8_car_heal.press
-  input_sha256: 078b4c7b9bd68e8c97f741d05b6fe34b627360cc24a08f1634b6490cf4be9aec
+  input_sha256: b32d96981d081fee6220b0313b8b9b7eb4b5e2580edd91fad51565713c9cf82c
   card:
     generate: true
-    at: 43466
+    at: 64814
     files: 1
     chain: copy
   checks:
-  - pass: 29600
+  - pass: 49481
     facts:
       stage: 27
       win: 46
@@ -7163,7 +6816,7 @@ milestones:
       gmode: 5
       chapter: 8
     evidence: 'At the support car (CIRCLE facing 1024, question 0xD2 answered): state 5, SUPPORT.'
-  - pass: 32500
+  - pass: 52381
     facts:
       stage: 27
       area: 1
@@ -7171,7 +6824,7 @@ milestones:
       gmode: 5
       chapter: 8
     evidence: 'Data''s Energy Charge: HP 0 -> 80.'
-  - pass: 38300
+  - pass: 58181
     facts:
       stage: 27
       win: 46
@@ -7184,7 +6837,7 @@ milestones:
       msg: 0
       chapter: 8
     evidence: 'Out of the car ("Leave", Roll''s goodbye): state 3, HP 80.'
-  - pass: 41000
+  - pass: 60881
     facts:
       stage: 4
       win: 23
@@ -7194,17 +6847,29 @@ milestones:
       hp: 80
       chapter: 8
     evidence: Stage 4 (city area 2 door 1).
-  - pass: 41800
+  - pass: 63500
+    facts:
+      stage: 4
+      area: 0
+      x: -4000
+      z: 4216
+      yaw: 3072
+      hp: 96
+      gmode: 3
+      chapter: 8
+    evidence: 'm7-pcplay40: out of the Junk Shop (area 1 door 0, DOWN+CIRCLE into the wall) with the Life Gauge bought (500z of
+      600z): HP 96, above the old maximum 80.'
+  - pass: 63722
     facts:
       stage: 5
       win: 24
       area: 0
       x: 5632
       z: -1536
-      hp: 80
+      hp: 96
       chapter: 8
     evidence: Stage 5 (stage 4 door 1).
-  - pass: 43400
+  - pass: 64748
     facts:
       stage: 25
       win: 44
@@ -7213,13 +6878,13 @@ milestones:
       y: -1
       z: 8192
       yaw: 3072
-      hp: 80
+      hp: 96
       gmode: 3
       chapter: 8
       flag21: 1
       flag44: 1
       flag53: 1
-    evidence: Stage 25 / area 3 (stage 5 door 2) with HP 80; the card is saved here.
+    evidence: Stage 25 / area 3 (stage 5 door 2) with HP 96; the card is saved here.
 - id: seg_clozer_chained_air_buster_win
   cd_timing: cpu
   milestone: seg_clozer_chained_air_buster_win
@@ -7432,3 +7097,601 @@ milestones:
     at: 53001
     files: 1
     chain: copy
+- id: seg_ch8_heal_terminal
+  cd_timing: cpu
+  milestone: seg_ch8_heal_terminal
+  start: seg_ch8_heal_card
+  frames: 13150
+  evidence: docs/pc-playthrough.md, m7-segroute54-r1 chapter 8 from lane6's heal card through st12's door 1 and the Main Gate to the terminal (0x56) and through the shutter, no forge;
+    m7-segroute59-r1 st19's walk to door 2 and area 5's door 0 walked again, no life lost (HP 96)
+  press_file: config/pc_play_seg_ch9_heal_subcity1.press
+  input_sha256: 5f8ebab1972ce91342efec80c5be037071134d2fa6dd11904e001c35214b87fd
+  press_count: 791
+  checks:
+  - pass: 7880
+    facts:
+      stage: 26
+      area: 9
+      x: -768
+      z: 20992
+      hp: 96
+    evidence: CPU replay; st19 door 2 (walked again, no contact) and st12 door 1 (UP held with CIRCLE) to the Main Gate area 9.
+  - pass: 9760
+    facts:
+      stage: 26
+      area: 0
+      x: -3744
+      z: 4864
+      hp: 96
+    evidence: CPU replay; areas 9..5 and area 5's door 0 (turned to first at once, no turret hit) to area 0.
+  - pass: 13150
+    facts:
+      stage: 26
+      area: 0
+      x: -1578
+      z: 3789
+      hp: 96
+      yaw: 1944
+    evidence: CPU replay; the terminal (flag 0x56) and the opened shutter, walked north through it.
+- id: seg_ch9_heal_uptown
+  cd_timing: cpu
+  milestone: seg_ch9_heal_uptown
+  start: seg_ch8_heal_card
+  frames: 18650
+  evidence: docs/pc-playthrough.md, m7-segroute54-r1 the terminal's end to Uptown (st19 area 0) by segroute49's route; scene 0x41
+  press_file: config/pc_play_seg_ch9_heal_subcity1.press
+  input_sha256: 5f8ebab1972ce91342efec80c5be037071134d2fa6dd11904e001c35214b87fd
+  press_count: 979
+  checks:
+  - pass: 18640
+    facts:
+      stage: 25
+      area: 0
+      x: -3105
+      z: -2560
+      hp: 96
+      yaw: 3072
+      chapter: 9
+    evidence: CPU replay; scene 0x41's end in area 0, the state segroute49's leg ends in.
+- id: seg_ch9_heal_uptown_win
+  cd_timing: cpu
+  milestone: seg_ch9_heal_uptown_win
+  start: seg_ch8_heal_card
+  frames: 20390
+  evidence: docs/pc-playthrough.md, m7-segroute54-r1 Uptown's life-8128 fight won by segroute50's presses (0x52), no life lost
+  press_file: config/pc_play_seg_ch9_heal_subcity1.press
+  input_sha256: 5f8ebab1972ce91342efec80c5be037071134d2fa6dd11904e001c35214b87fd
+  press_count: 995
+  checks:
+  - pass: 20380
+    facts:
+      stage: 25
+      area: 3
+      x: 0
+      z: 0
+      hp: 96
+    evidence: CPU replay; the fight won, scene 0x42 skipped to st19 area 3 (0, 0).
+- id: seg_ch9_heal_subcity1
+  cd_timing: cpu
+  milestone: seg_ch9_heal_subcity1
+  start: seg_ch8_heal_card
+  frames: 28164
+  evidence: docs/pc-playthrough.md, m7-segroute54-r1 st19 area 3 by st12, the Main Gate and st09 to sub-city 1 (stage 29 area 0);
+    m7-segroute55-r1 area 5's door 0 and area 0's door 2 walked again (no life lost there)
+  press_file: config/pc_play_seg_ch9_heal_subcity1.press
+  input_sha256: 5f8ebab1972ce91342efec80c5be037071134d2fa6dd11904e001c35214b87fd
+  checks:
+  - pass: 21404
+    facts:
+      stage: 18
+      area: 0
+      x: 5632
+      z: -3584
+      hp: 96
+    evidence: CPU replay; st19 door 2 to st12.
+  - pass: 22904
+    facts:
+      stage: 26
+      area: 9
+      x: -768
+      z: 20992
+      hp: 96
+    evidence: CPU replay; st12 door 1 to the Main Gate area 9.
+  - pass: 24394
+    facts:
+      stage: 26
+      area: 0
+      x: -3648
+      z: 4864
+      hp: 96
+    evidence: CPU replay; area 5's door 0 turned to first, no turret hit.
+  - pass: 26214
+    facts:
+      stage: 9
+      area: 3
+      x: -512
+      z: -1792
+      hp: 96
+    evidence: CPU replay; area 0 door 2 to st09 area 3 (turned to first, no loss).
+  - pass: 28144
+    facts:
+      stage: 29
+      area: 0
+      x: 512
+      z: 8960
+      hp: 96
+    evidence: CPU replay; st19 door 6 to sub-city 1's street.
+- id: seg_ch9_heal_subcity1_card
+  cd_timing: cpu
+  milestone: seg_ch9_heal_subcity1_card
+  start: seg_ch8_heal_card
+  frames: 28214
+  evidence: 'docs/pc-playthrough.md, m7-segroute55-r1: seg_ch9_heal_subcity1''s route (lane6''s heal chain, no forged step of its
+    own) continued in a copy of seg_ch8_heal_card and saved at sub-city 1''s street (st1d entry 0, (512, 8960)) at HP 96 (m7-segroute59; 85 before); Continue
+    sets life from life_max (96)'
+  press_file: config/pc_play_seg_ch9_heal_subcity1.press
+  input_sha256: 5f8ebab1972ce91342efec80c5be037071134d2fa6dd11904e001c35214b87fd
+  card:
+    generate: true
+    at: 28164
+    files: 1
+    chain: copy
+    stage: 29
+    entry: 0
+    pos: 512,-1,8960,0
+  checks:
+  - pass: 28144
+    facts:
+      stage: 29
+      area: 0
+      x: 512
+      z: 8960
+      hp: 96
+    evidence: CPU replay; st19 door 6 to sub-city 1's street (28130), the card saved at 28164.
+- id: seg_heal_street1_big
+  cd_timing: cpu
+  milestone: seg_heal_street1_big
+  start: seg_ch9_heal_subcity1_card
+  frames: 7100
+  evidence: docs/pc-playthrough.md, m7-segroute55-r1 sub-city 1's street on the heal chain, its four 0x57 records killed by inputs
+    (special weapon)
+  press_file: config/pc_play_seg_heal_street1.press
+  input_sha256: 9849bed174001905b285ff86d97fcbbd4e37c9249098c64b91b18ef8898a46d8
+  checks:
+  - pass: 6070
+    facts:
+      stage: 29
+      area: 0
+      x: 860
+      z: 8185
+      hp: 96
+    evidence: CPU replay; one 0x57 record down (6062).
+  - pass: 6730
+    facts:
+      stage: 29
+      area: 0
+      x: -5113
+      z: 3202
+      hp: 76
+    evidence: CPU replay; three 0x57 records down (6062, 6326, 6728).
+  - pass: 7090
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: -365
+      y: -1
+      z: -3811
+      hp: 68
+    evidence: CPU replay; the fourth 0x57 record down (7034).
+- id: seg_heal_street1_roofs
+  cd_timing: cpu
+  milestone: seg_heal_street1_roofs
+  start: seg_ch9_heal_subcity1_card
+  frames: 13100
+  evidence: docs/pc-playthrough.md, m7-segroute55-r1 sub-city 1's street cleared by inputs on the heal chain (roofs A, C, B and
+    their parts), the key-room door open and area 3 reached through it
+  press_file: config/pc_play_seg_heal_roofs1.press
+  input_sha256: 6deb4bc073b29f917003a3511879db31e76a6b75c50cbab7c264f24368659996
+  checks:
+  - pass: 7680
+    facts:
+      stage: 29
+      area: 0
+      x: -294
+      z: 2533
+      hp: 68
+    evidence: CPU replay; roof A down (7664).
+  - pass: 9100
+    facts:
+      stage: 29
+      area: 0
+      x: -1045
+      z: -2281
+      hp: 68
+    evidence: CPU replay; roof C down (9086).
+  - pass: 10750
+    facts:
+      stage: 29
+      area: 0
+      x: 2841
+      y: -328
+      z: -2309
+      yaw: 2503
+      hp: 68
+    evidence: CPU replay; on the ledge, roof B down (10742).
+  - pass: 11320
+    facts:
+      stage: 29
+      area: 0
+      x: 1988
+      z: -31
+      hp: 68
+    evidence: CPU replay; A's part down (11309), both pools empty (11310, gdb).
+  - pass: 13090
+    facts:
+      stage: 29
+      win: 48
+      area: 3
+      x: 0
+      y: -1
+      z: -435
+      yaw: 2048
+      hp: 68
+      gmode: 3
+      msg: 0
+    evidence: CPU replay; through the opened key-room door to area 3 (12420).
+- id: seg_heal_street2_card
+  cd_timing: cpu
+  milestone: seg_heal_street2_card
+  start: seg_ch9_heal_subcity1_card
+  frames: 19300
+  evidence: docs/pc-playthrough.md, m7-segroute55-r1 the heal chain's street 1 route (seg_heal_street1_roofs) and key room 1's chest
+    (flag 0x537) by inputs; m7-segroute58-r1 out of key room 1 to street 2 by inputs (street 1, st19's lot, st09 area 3, the Main
+    Gate front backwards, st12, st19, st05 door 7), saved live at street 2's arrival (st1d area 1, entry 1)
+  press_files:
+  - config/pc_play_seg_heal_roofs1.press
+  - config/pc_play_seg_heal_key1room.press
+  - config/pc_play_seg_heal_key1room_out.press
+  input_sha256: b83390af0d93485241311ff5b7663786e4c3284bcf085127dc33a51743cf06a7
+  card:
+    generate: true
+    at: 19260
+    files: 1
+    chain: copy
+  checks:
+  - pass: 12990
+    facts:
+      stage: 29
+      area: 3
+      x: 0
+      y: -97
+      z: 141
+      yaw: 2048
+      hp: 68
+      msg: 0
+    evidence: CPU replay; at key room 1's chest after its message (CIRCLE facing yaw 2048 at (0,-97,141)); flag 0x537 by 12990 (gdb).
+  - pass: 13722
+    facts:
+      stage: 25
+      area: 3
+      x: -512
+      y: -2
+      z: -3456
+      yaw: 0
+      hp: 68
+    evidence: CPU replay; out of key room 1 and street 1's exit (st1d area 0 door 0) into st19's lot (13708).
+  - pass: 14082
+    facts:
+      stage: 9
+      area: 3
+      x: 256
+      y: -1
+      z: 1408
+      yaw: 2048
+      hp: 68
+    evidence: CPU replay; the lot's door 5 to st09 area 3 (14068).
+  - pass: 14712
+    facts:
+      stage: 26
+      area: 0
+      x: -1024
+      y: -1
+      z: 2304
+      yaw: 1024
+      hp: 68
+    evidence: CPU replay; st09 area 3's local doors 2 and 3, then door 1 to the Main Gate's area-0 entry room (14698).
+  - pass: 15576
+    facts:
+      stage: 26
+      area: 5
+      x: -2272
+      y: -577
+      z: -9248
+      hp: 68
+    evidence: CPU replay; area 0's shutter cells (0x56 still set), the south loop and door 0 (0x8001) to area 5.
+  - pass: 16404
+    facts:
+      stage: 26
+      area: 9
+      x: -800
+      z: 15327
+      hp: 68
+    evidence: CPU replay; areas 5 to 9 by the walk-in doors on segroute50's lines in reverse, no turret hit.
+  - pass: 16794
+    facts:
+      stage: 18
+      area: 0
+      x: 0
+      y: -1
+      z: -640
+      yaw: 0
+      hp: 68
+    evidence: CPU replay; area 9's door 1 (UP + CIRCLE held) to st12 (16780).
+  - pass: 17328
+    facts:
+      stage: 25
+      area: 3
+      x: -2048
+      y: -1
+      z: -5632
+      yaw: 2048
+      hp: 68
+    evidence: CPU replay; st12's door 0 to st19, outside the lot (17314).
+  - pass: 18276
+    facts:
+      stage: 5
+      area: 0
+      x: 7680
+      y: -1
+      z: 3072
+      yaw: 1024
+      hp: 68
+    evidence: CPU replay; round the lot to st19's door 0 and st05 area 0 (18262).
+  - pass: 19254
+    facts:
+      stage: 29
+      area: 1
+      x: 512
+      y: -1
+      z: 8960
+      yaw: 0
+      hp: 68
+      gmode: 3
+      msg: 0
+    evidence: CPU replay; st05's door 7 to street 2's arrival, st1d area 1 (entry 1), by pass 19066; the card saves here (19260).
+- id: seg_heal_street3_card
+  cd_timing: cpu
+  milestone: seg_heal_street3_card
+  start: seg_heal_street2_card
+  frames: 9900
+  evidence: docs/pc-playthrough.md, m7-segroute55-r1 street 2 and key room 2 by segroute32/38's files unchanged on the heal chain
+    (same states, life 16 lower); m7-segroute58-r1 out of key room 2 to street 3 by inputs (street 2's exit, st05 door 1, stage 8
+    door 6), saved live at street 3's arrival (st1d area 2, entry 2)
+  press_files:
+  - config/pc_play_seg_subcity_street2.press
+  - config/pc_play_seg_subcity_key2room.press
+  - config/pc_play_seg_heal_key2room_out.press
+  input_sha256: d33daf728f891d8f1248673a45afde9aadf15d706f5a71f3ec33259440341a77
+  card:
+    generate: true
+    at: 9870
+    files: 1
+    chain: copy
+  checks:
+  - pass: 7650
+    facts:
+      stage: 29
+      area: 4
+      x: 0
+      z: 819
+      hp: 52
+    evidence: CPU replay; street 2's pools empty and through its door to area 4 (key room 2), as on the forged chain (HP 52 here, 36 before m7-pcplay40).
+  - pass: 7998
+    facts:
+      stage: 29
+      area: 4
+      x: 0
+      y: -97
+      z: -157
+      yaw: 0
+      hp: 52
+      msg: 0
+    evidence: CPU replay; key room 2's chest taken (flag 0x538 by 7990, gdb).
+  - pass: 8130
+    facts:
+      stage: 29
+      area: 1
+      x: 512
+      y: -1
+      z: -6878
+      yaw: 2048
+      hp: 52
+    evidence: CPU replay; key room 2's door (CIRCLE facing yaw 2048) to street 2.
+  - pass: 8742
+    facts:
+      stage: 5
+      area: 0
+      x: -256
+      y: -1
+      z: 6528
+      yaw: 0
+      hp: 52
+    evidence: CPU replay; street 2 north to its exit (st1d area 1 door 0), st05 (8730).
+  - pass: 9336
+    facts:
+      stage: 8
+      area: 0
+      x: 9216
+      y: -1
+      z: -512
+      yaw: 1024
+      hp: 52
+    evidence: CPU replay; st05 west and round x -3105 to door 1, stage 8 (9318).
+  - pass: 9864
+    facts:
+      stage: 29
+      area: 2
+      x: 512
+      y: -1
+      z: 5376
+      yaw: 0
+      hp: 52
+      gmode: 3
+      msg: 0
+    evidence: CPU replay; stage 8's door 6 to street 3's arrival, st1d area 2 (entry 2), by pass 9618; the card saves here (9870).
+- id: seg_heal_stage8_card
+  cd_timing: cpu
+  milestone: seg_heal_stage8_card
+  start: seg_heal_street3_card
+  frames: 10300
+  evidence: docs/pc-playthrough.md, m7-segroute55-r1 street 3 cleared by inputs on the heal chain (both pools empty, flags
+    0x68/0x618), key room 3's chest (0x539, 0x2B, pending chapter 10) and out by street 3's north door to stage 8 area 0, saved there
+  press_files:
+  - config/pc_play_seg_heal_street3.press
+  - config/pc_play_seg_heal_key3room_out.press
+  input_sha256: 1bb9ebb23c808d680723d45ed8579c2b1466d44baaa93e1cdf7b398ba78617ed
+  card:
+    generate: true
+    at: 10260
+    files: 1
+    chain: copy
+    stage: 8
+    entry: 0
+    pos: 6784,-1,768,3072
+  checks:
+  - pass: 8664
+    facts:
+      stage: 29
+      area: 2
+      x: 2283
+      z: -3764
+      hp: 66
+    evidence: CPU replay; both enemy pools empty and flags 0x68/0x618 set at 8664 (local probe).
+  - pass: 9066
+    facts:
+      stage: 29
+      area: 5
+      x: -819
+      z: 0
+      hp: 66
+    evidence: CPU replay; through the east door's inner pair into key room 3 (area 5).
+  - pass: 9462
+    facts:
+      stage: 29
+      area: 5
+      x: 141
+      y: -97
+      z: 0
+      yaw: 3072
+      hp: 66
+      chapter: 9
+      pending_chapter: 10
+    evidence: CPU replay; key room 3's chest, flag 0x539 and 0x2B by 10080 (gdb), pending chapter 10 (chapter 10 by 10080).
+  - pass: 9696
+    facts:
+      stage: 29
+      area: 2
+      x: 5343
+      z: -512
+      yaw: 1024
+      hp: 66
+    evidence: CPU replay; back on street 3 through the key room's door.
+  - pass: 10250
+    facts:
+      stage: 8
+      win: 27
+      area: 0
+      x: 6784
+      y: -1
+      z: 768
+      yaw: 3072
+      hp: 66
+      gmode: 3
+      msg: 0
+    evidence: CPU replay; through street 3's north door to stage 8 area 0 (10092).
+- id: seg_heal_stage8_ending
+  cd_timing: cpu
+  milestone: seg_heal_stage8_ending
+  start: seg_heal_stage8_card
+  frames: 82100
+  evidence: docs/pc-playthrough.md, m7-segroute55-r1 chapter 10 -> 11 live on lane6's heal chain from stage 8 by inputs (Junk Shop,
+    Main Gate re-walked where the chain differs), the arena's two phases won, stage 27, Roll's question, the ending, the epilogue and
+    the title
+  press_file: config/pc_play_seg_heal_stage8_ending.press
+  input_sha256: ca55bf8e1474e8e5607136b3316834e57103091214c7763ac7dbd9ce3e7fafd7
+  checks:
+  - pass: 8800
+    facts:
+      stage: 4
+      area: 1
+      hp: 96
+      chapter: 10
+    evidence: CPU replay; Downtown, st09 and st04 by segroute47's presses (two jumps adapted to the Jump Booster), the Junk Shop.
+  - pass: 13640
+    facts:
+      stage: 18
+      area: 0
+      hp: 107
+    evidence: CPU replay; the shop's two Life Gauges (max 112), st05, st19's door walked again, st12.
+  - pass: 22000
+    facts:
+      stage: 26
+      area: 3
+      hp: 102
+    evidence: CPU replay; Main Gate areas 9 to 3, area 5's two turrets killed by the beam.
+  - pass: 36280
+    facts:
+      stage: 26
+      area: 2
+      x: 5888
+      z: -4480
+      hp: 98
+    evidence: CPU replay; area 3's turrets beamed, area 1's key shutters and scene, the 0x3D foe beamed, door 0x8002.
+  - pass: 43820
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      z: 0
+      hp: 112
+    evidence: CPU replay; area 2's doors walked again, the intro, the arena, the canteen (81 -> 112).
+  - pass: 46510
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      z: 0
+      hp: 52
+    evidence: CPU replay; the first phase won by the beam sweep (WAIT 3, L1+R2+TRIANGLE), the scene, back to area 15 with 52.
+  - pass: 47600
+    facts:
+      stage: 26
+      area: 13
+      hp: 52
+    evidence: CPU replay; the second phase won by KITE (near 1000, turn 700) with no life lost, scene 0x46 (area 13).
+  - pass: 55470
+    facts:
+      stage: 27
+      area: 1
+      win: 46
+      chapter: 11
+      pending_chapter: 11
+    evidence: CPU replay; func_80105598 raises the pending chapter to 11, and the transfer to stage 27 (st1b) area 1.
+  - pass: 60890
+    facts:
+      stage: 30
+      area: 0
+      hp: 112
+    evidence: CPU replay; Roll's question, first choice, then the ending (st1e, stage 30).
+  - pass: 74950
+    facts:
+      stage: 21
+      area: 0
+    evidence: CPU replay; the epilogue (stage 21).
+  - pass: 80040
+    facts:
+      stage: 1
+      area: 0
+      win: 40
+    evidence: CPU replay; the title.

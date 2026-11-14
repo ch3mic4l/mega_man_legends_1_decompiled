@@ -1,7 +1,7 @@
 # m7-pcplay38: the Clozer sub-gate's generator by inputs: flag 0x49 (the lifts' power) on the chain.
 # Continues config/pc_play_seg_clozer_two_keys.press (release entry seg_clozer_two_keys) from its end, 112830, stage 19 / area 8
 # (-6301,-1,780), HP 21. Live presses (pass-absolute, PC --cd-timing cpu): a doorroute.Walker run east along z 800 to (-33,817),
-# facing 3072, CIRCLE (113814): the stage trigger type 0x52 with a nonzero parameter (x 0..128, z 768..896) posts ST13 MSG entry
+# facing 3072, CIRCLE (113814): the stage trigger type 0x52 with a nonzero parameter low byte (0x8001; x 0..128, z 768..896) posts ST13 MSG entry
 # 0x11 (flag 0x4A; "Activate" / "Don't activate"), then hand-timed CROSS presses every 60 passes: the cursor's first entry,
 # "Activate", runs entry 0x12, which sets 0x49 (by 114300). End 114800: area 8, (-33,-1,817), HP 21, 0x49 set.
 pass:112830 DOWN,6
