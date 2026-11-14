@@ -903,3 +903,18 @@ Turbo Charger β, buster1/1/0/0, Splash Mine11 and380z, rather than the recipe l
 [Detailed provenance, complete flag differences and Redux limits](../pc-playthrough-segroute67.md).
 Both files finish their PC replays; the single Redux attempt for each truncates
 around7929, before either complete leg. No game/runtime fix was made.
+
+### P-S71 — Life96, keys, Lake victory and Clozer
+
+Six new copy-chain cards buy Life96 and the buster pair, win the second boat
+fight, collect531/532/533, and reach stage20/area4 `(-223,-97,321)`, HP96,
+with completion27 and red529 earned. They inherit the Woods604 forge via
+`card-earned-road-604-survey`; no new forge is added. Existing endpoints remain.
+A seventh leg wins the Lake boss, saving at stage20/area4
+`(-123,-1,-8376)`, HP32, with death50 set. Return to the surface, takeoff and the
+Clozer area5 are reached by two more legs. Three further legs retain the
+ordinary area9 checkpoint, first Clozer key535 and generator49. A thirteenth
+leg earns raised Guidance563 and returns to landed Flutter, HP64. Active Buster
+and the roof route remain open. All new PC files finish; each
+single Redux attempt stops before Continue, so the new route has no full PS1
+acceptance. [Purchases, damage source, card legs and evidence](../pc-playthrough-segroute71.md).

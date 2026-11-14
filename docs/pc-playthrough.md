@@ -1723,3 +1723,7 @@ elsewhere that cites "docs/pc-playthrough.md, <segment section>" means that sect
 
 P-S69: [earned Lake loadout and damage](pc-playthrough-segroute69.md) records both
 second-battle damage traces, the input-earned shop detours and their replay limits.
+
+P-S71: [Life96, Lake victory and Clozer](pc-playthrough-segroute71.md) records
+the input purchases, retained card legs, gate/refractor, boss victory and Clozer
+key535/generator49, raised Guidance Unit and return to Flutter.
