@@ -1942,3 +1942,51 @@ alone (PC 250 vs Redux 240), first other field at 5880 (yaw 3372 vs 3420), 16 of
 119), then x/z at 5160 (832, 7776 vs 792, 7808), 16 of 100; stage8: z 4768 vs 4832 with rand_calls 54 vs 51, 16 of 100; maingate
 (its first 4,000 presses: the 7,003 overflow Redux's environment string): gmode 3 vs 2 and mode 0 vs 11, 12 of 100. Redux
 acceptance of these legs' fights is not established.
+
+## P-S68 — life on lane3's chain: the Junk Shop's gauge and canteen; phase 1 won (m7-segroute68-r1)
+
+Lane3's chain from `seg_ch9_chained_stage8_card` (stage 8, 4,600 zenny: card image +0x184 = 460, the zenny counted in tens) now
+buys life before the Main Gate and wins the arena's first phase with the buster. Both files are by inputs, with no card,
+override or forged flag of their own: `config/pc_play_seg_ch9_chained_maingate.press` (re-recorded, same id and end place:
+phase 1's start) and the new `config/pc_play_seg_ch9_chained_phase1.press` (its first 6,957 presses are the maingate file's).
+
+**Life earned.** P-S66's file never bought anything: `doorroute.Walker` answered the shop's first question with its own taps
+(RIGHT and DOWN at cd:28+354..502), and the menu closed. The shop is now played by the heal file's menu presses
+(cd:28+351..1181), with two CROSS taps dropped so that the second Life Gauge (3000 at max 112; the chain holds 4600 after the
+first) is refused and the Energy Canteen bought instead:
+
+| Item | Cost | Effect |
+|---|---|---|
+| Life Gauge | 1000 | life max 96 -> 112, life refilled (9174) |
+| Energy Canteen | 650 | full (3/3): +48 when used at life 64 or less |
+
+Two gauges (max 128, no canteen) also fit. The canteen gives 48 life for 650 zenny, the second gauge 16 for 3000, and the
+canteen can be used in the fight. The way out of the shop is
+408 passes later than in the heal file. At that delay `rand()` has been called as often as on P-S66's run at the shop's door, so
+st05 to Main Gate area 6 replays the heal file's presses unchanged, with no life lost.
+
+| Leg | Start | End | HP |
+|---|---|---|---|
+| Shop to Main Gate area 6 (heal presses, shifted 408) | stage 8 card's Continue (96) | area 6, 18390 | 112 |
+| Areas 6 to 3, live on P-S66's waypoint route | 18300 | area 1, 19544 (area 5's turrets: two hits) | 88 |
+| Area 1's hunt, live (HUNT fire 1800, back 1500, aim 80, R2+SQUARE 6, shot dodge r 700 hold 8 side -1; 16 passes later); two pick-ups | 31630 | area 2, 32648 | 108 |
+| Area 2, live on P-S66's route (the three switches), the arena's scenes | 33646 | area 15, 37274; phase 1's start, 38146 | 108 |
+| Phase 1 (`seg_ch9_chained_phase1` only) | 38146 | boss dead; area 15 again at 44950, phase 2's start | 72 |
+
+**Phase 1** (pool b, kind 19, life 10240). A livewalk DODGE leg with the buster: R2+SQUARE 4, evade the charge (sub-mode 1)
+from 1200, a jump 32 passes into sub-mode 5, kind-48 shots within 2000 stepped out of. Its new `heal` option
+(`{"below": H, "seq": [...]}`, `tests/test_livewalk.py`) plays START, Special Items, the Energy Canteen and Yes once life is below
+60 (41658: 48 -> 96). The walker's message taps are held off while those presses play: the START screen's menus are questions
+they would otherwise answer. This leg was the best of 126 random variants (98 with the canteen). Seven hits of 12 land: three in
+sub-mode 6 (56 to 62 passes in), two in sub-mode 4 (about 140 in) and two in sub-mode 3. Five land before the canteen and two
+after. The boss dies with HP 72 left.
+
+**The stop: phase 2** (kind 22, life 16384). Seventy DODGE variants with the buster from HP 72 were tried, with evade, jumps,
+flee, hold, home and sequence varied. All die there with the boss's life at 10354 or more (84 variants in all, 14 of them from P-S68's first
+phase-1 win at HP 16). Phase 2's sub-mode 2 hits for 16 or 24
+while the player is pinned at the arena's edge (z -479). The heal chain wins it with the laser (R2+TRIANGLE; P-S62's sw7 legs).
+So the chain reaches phase 2, not the title, and the census still finds no heal-chain join card made redundant.
+
+**Redux** (black box; `jev_play.py replay --backend redux --compare` of the phase-1 file's first 4,000 presses against the PC
+replay, to pass 6000): the same to 5040, first different at 5100 (gmode 3 vs 2, mode 0 vs 11), 13 of 100 lines. That is the
+first sample after the card's Continue, where P-S66's four files also first differ.
