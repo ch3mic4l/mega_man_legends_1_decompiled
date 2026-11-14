@@ -887,6 +887,79 @@ dies at HP -12, the ledge lift ends with HP 2); the comparison is PC against PS1
 
 Evidence (gitignored): `build/pc/p45/{pc,rx}_<leg>/probe.log`, step 2 windows `build/pc/p45/{pc,rx}_{gf2,cb2}/`.
 
+#### The Shining Laser at Roll's; the air battle won on the walked chain; the generator's join card retired (m7-pcplay45)
+
+**The swap.** The special weapon Change Weapon chooses is `Player_work` +0x172 (`0x800B5322`); +0x170 (the state line's `mode`)
+is the armed one and takes +0x172 only on an area entry that allows weapons (the Flutter's areas do not: `mode` is 0 there).
+pcplay44's `wen` is the energy of the armed slot (+0x170), so it read 0 in the Flutter whatever was chosen. The state line now
+has `wsel=` (+0x172; a release fact and an optional cross-check field). The walked chain owns the Shining Laser (slot 13, from
+`seg_lake_takeoff_join_card`'s disclosed loadout). From the way back's end at the console (27178, HP 43):
+1. `seg_clozer_flutter_return`'s presses moved by +18178 (the console's keys end at 9000 there): area 0's lift (30178 area 12),
+   the landed Flutter (area 11, 30448) and Roll's question (30634).
+2. DOWN, CROSS: the SUPPORT screen (game mode 5). Talk to Roll; Roll's menu is Talk / Special Weapons / Item Development /
+   Never Mind: DOWN, CROSS; then Change Weapon / Enhance Weapon / Never Mind: CROSS; the chooser opens on the Active Buster;
+   DOWN shows the Shining Laser (energy Infinity), CROSS: `wsel` 8 -> 13 at 31404 ("OK, here you go!").
+3. CROSS, DOWN, DOWN, CROSS (Never Mind), UP, CROSS (Roll's Never Mind); Talk to Data (DOWN, CROSS), Energy Charge (CROSS, CROSS):
+   HP 43 -> 80 at 32168; Data's last entry (UP, CROSS); the SUPPORT screen's Leave (UP, CROSS): the field at 32411.
+4. CIRCLE at Roll, her question again, DOWN, DOWN, CROSS: the flight (stage 22 at 32628), stage 23 at 33700. `mode` is 13 there.
+
+**The air battle.** pcplay39's laser route driven live by `doorroute.py walk` from 33955 (the battle's start + 253, as pcplay39):
+two FIGHT legs (R2+TRIANGLE x5, CROSS), a KITE leg on the large ship (aim 160, hold SQUARE: the buster), a FIGHT leg
+(R2+TRIANGLE, L1+R2+TRIANGLE, CROSS) and a FIGHT leg on the last phase (R2+DOWN+RIGHT+TRIANGLE 12, CROSS). Phases end at 39229,
+40897, 47533, 50329; the Flutter is sent to stage 27 / area 8 at 50954, chapter 8, HP 80 -> 44 (all lost in the last-phase
+leg, 48979). Without Data's charge the same legs win with HP 43 -> 7. pcplay39's recorded presses moved onto the same start lose
+(game mode 10 at 46030, the title). File: `config/pc_play_seg_clozer_chain_air_win.press` (2,825 presses, 27178 to 50323).
+
+**`seg_clozer_gen_boss_join_card` retired.** Its users now follow the way back from `seg_clozer_boss_card` (no card, no forge):
+- `seg_clozer_flutter_return`: `chain_way_back` + `chain_air_win` (the first 2,473 presses, `press_count`), end 33953 (stage 23
+  / area 3, HP 80; HP 43 to the Flutter).
+- `seg_clozer_air_battle_win`, `seg_clozer_way_back_air_win`: the same two files, end 51579 (stage 27 / area 8, chapter 8, HP 44).
+- `seg_ch8_city_walk`: plus `config/pc_play_seg_ch8_chain_city_walk.press` (pcplay39's file +4098, its stage-4 walk 150
+  earlier: pcplay39's extra idle stops it at a passer-by, z 3192; offsets -60/-90/-150 pass, -30 and +30..+150 do not), end
+  58129 (stage 25 / area 3, HP 44).
+- `seg_ch8_heal_card`: plus `config/pc_play_seg_ch8_chain_car_heal.press` (pcplay38/40's file +4098, stage 5's walk +6 more:
+  only +6 of -12..+90 reaches stage 25), card at 68912 (`chain: copy`, no stage, entry or position), end 68922, HP 96.
+- `seg_clozer_gen_console_join_card` keeps its id and end place: now `seg_clozer_boss_card`'s Continue saved at 8300 with the
+  console card's forged position (the same card as `seg_clozer_console_join_card`); no entry starts from it.
+- No longer used by any entry (kept for the notes): `pc_play_seg_clozer_boss.press`, `pc_play_seg_clozer_way_back.press`,
+  `pc_play_seg_clozer_way_back_air.press`, `pc_play_seg_clozer_air_battle_win.press`, `pc_play_seg_ch8_city_walk.press`,
+  `pc_play_seg_ch8_car_heal.press`.
+
+The whole Clozer chain from `seg_lake_takeoff_join_card` to chapter 8 and the heal card is now inputs only; the takeoff card is
+the one join card left on it.
+
+**Decomp's heal chain on the new heal card** (release run `run-oque975p`, revision `fd1c29e9f`; decomp's entries not edited):
+`seg_ch8_heal_terminal`, `seg_ch9_heal_uptown`, `seg_ch9_heal_uptown_win`, `seg_ch9_heal_subcity1`, `seg_ch9_heal_subcity1_card`,
+`seg_heal_street1_big`, `seg_heal_street1_roofs`, `seg_heal_street2_card`, `seg_heal_street3_card` and `seg_heal_stage8_card`
+replay with no differing fact. `seg_heal_stage8_ending` fails (1,048 of 5,083 presses go down): from the stage-8 card it passes
+stages 4 and 5 as before, enters stage 25 / area 3 at 11750 and stays there to its end (82100, at (-3996, 991), HP 87). Every
+one of its 11 checks differs from 13640 on (13640: stage 18 -> 25, area 0 -> 3, HP 107 -> 118; later checks: stage 26/27 ->
+25, area -> 3, position and HP). The cause is not traced; the facts above are what the run shows. Decomp owns the re-record.
+
+**The new files on Redux** (one comparison each, from a PC card saved on the walked chain at the file's start and Continued
+with `continue_card1.press`, presses moved to the Continue; `build/pc/p45/{pc,rx}_n_{air,city,heal}/`):
+
+| File | Card at | Result |
+| --- | --- | --- |
+| `pc_play_seg_clozer_chain_air_win.press` | 27170 | SAME to its end (470 state lines). From the Continue the swap (`wsel` 8 -> 13) and the flight replay, but the battle is lost on both (game mode 10 at 24950, the title after): the Continue's HP 80 and timing are not the chained run's, so this checks the emulators, not the win |
+| `pc_play_seg_ch8_chain_city_walk.press` | 51570 | DIFFERENT, first at 6500 (SAME to 6450): x -3805 on the PC vs -3788 on Redux, in stage 4; both stop at the passer-by (z 3192) |
+| `pc_play_seg_ch8_chain_car_heal.press` | 51570 | DIFFERENT, first at 6850 (SAME to 6800): yaw 2632 on the PC vs 2612 on Redux |
+
+**`seg_lake_takeoff_join_card` (facts only).** A New Game save at pass 8000 with, forged: stage 13 entry 0 at (-1280,-129,1280)
+yaw 0 (the Lake), chapter 4, the car parked at 8/0, flags 0x1E, 0x528 (the yellow refractor) and 0x53D, and the loadout
+`lake_boat_jump_nolife` (`tools/pc/story_card.py`): parts 0x505, 0x512, 0x514 with the third slot (0x526), the damage cut
+(0x53A..0x53C), special weapon slot 13 (the Shining Laser) at levels 3/3/3/0 armed, and the Jump Springs (0x521, +0x16B bit 0);
+max HP 80 (no life item). No key, victory or chapter-6 flag is forged. Replacing it by inputs needs a real save at the Lake
+from an input chain. The nearest is lane1's `card-lake-chained-chapter7`: it is input-earned from `card-cardon-chapter4`, but
+upstream of it `card-attack-boss` forges the uptown loadout and 11 flags and `card-woods-boss-604` forges 0x604. That chain
+earns 0x528, 0x53D, the Springs and the Splash Mine (slot 11), but not 0x512 or the Shining Laser (`2-lake.md`, the chained
+Lake continuation). So the walked Clozer chain would need, from such a card: the boat battles and takeoff without 0x512, the
+Active Buster route as now (pcplay43/44), and the air battle without the laser (lane1's `seg_clozer_chained_air_buster_win`
+wins it with the buster, max HP 96 and no laser, from that chain's console card, which has no overrides; its evidence lists
+inherited 0x604 and raised-boss-entry joins), or the laser developed by inputs (not done anywhere yet). The Redux
+stall at 40945 is in this card's own presses (`pc_play_seg_lake_takeoff_join.press`, the 170th CD load), so a card made from
+an input chain would also change that comparison.
+
 ### Clozer Woods start, stage 10 / chapter 6 (m7-segroute2-r1)
 
 | Segment | Start | Verified end | Redux | Blockers |
