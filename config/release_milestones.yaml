@@ -8932,3 +8932,57 @@ milestones:
       flag21: 0
     evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
       via card-earned-road-604-survey.
+- id: card-lake-earned-life-clozer-guidance-flutter-survey
+  milestone: seg_lake_earned_life_clozer_guidance_flutter
+  start: card-lake-earned-life-clozer-generator-survey
+  cd_timing: cpu
+  frames: 14800
+  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+    forge
+  press_file: config/pc_play_seg_lake_earned_life_clozer_guidance_flutter.press
+  input_sha256: 5156efb66943ba7638940305b9230db0b14ded7689f21c00f8549e8322c6f4b8
+  card:
+    generate: true
+    at: 14798
+    files: 1
+    chain: copy
+  checks:
+  - pass: 14796
+    facts:
+      stage: 19
+      win: 38
+      area: 11
+      x: -424
+      y: -1
+      z: -192
+      yaw: 2048
+      hp: 64
+      gmode: 3
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+      flag605: 0
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 85
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag534: 0
+      flag535: 1
+      flag536: 0
+      flag49: 1
+      flag53: 0
+      flag44: 0
+      flag21: 0
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
+      via card-earned-road-604-survey.
