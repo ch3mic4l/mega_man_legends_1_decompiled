@@ -1833,3 +1833,68 @@ so frame pacing, not the pad. The new ending file, cut to 3,052 presses (cd:0..4
 one environment string) and run to 25000: the same to 5100, first different at 5106 (x PC 6912 / Redux 6880, z 688 / 708), in
 segroute60's unchanged street 1. Redux then goes its own way (the title at 25000, life 80; the PC is in Main Gate with 112), so
 Redux never reaches this leg on these presses.
+
+## P-S64 — the heal chain's last two losses walked live; the forge census; a way off the forged Lake start (m7-segroute64-r1)
+
+**Review fix (segroute62 P2).** `livewalk.py`'s `next_leg` now clears each fight's state (`fpos`, the DODGE sub-mode timers, and
+the shot history after a fight), so a second DODGE leg entered far from the first one fights its own boss instead of ending at
+once (`tests/test_livewalk.py`, two DODGE legs apart). DODGE gained `jumps` {sub: T} (CROSS once, T passes after the boss enters
+that sub-mode), `still` {sub: [[from, to]]} (fire with no dodge in that window) and `flee` {sub: [[from, to, R]]} (walk straight
+away while nearer than R).
+
+**Area 2 and phase 1 with no life lost** (`seg_heal_stage8_ending`, id and end place kept):
+
+| Where | What hit (segroute62) | The walk now | HP |
+|---|---|---|---|
+| Main Gate area 2 (35372, 35414) | the kind-26 flyers' shots (pool `s`) | segroute55's door route (`ar2b`) live, with a shot dodge on every leg (kind 26, r 250, hold 6, side 1), picked from 18 variants; cdfy'd from cd:61+90 | 112 / 112; route done at 36164 |
+| arena phase 1 (40352 sub 3, 40832 sub 5) | sub 5's landing shock (+34 passes); sub 4's aimed hit (+138..146; a jump does not avoid it) | 12 empty `- 2` steps, then DODGE (boss 19, L1+R2+TRIANGLE 4, `jumps` {5: 28}, a fire window 128..150 in sub 4, r 900, jy -100, evade {1: 1200}), picked from 48 random variants (`r1/v018`); cdfy'd from cd:69+18 | 112 / 112; dead at 40878 |
+| arena phase 2 | — | segroute62's presses, 64 passes earlier | 112 / 112 |
+
+The canteen now opens at full life and offers no refill, so its old presses (cd:68+42 .. +332) are replaced by one
+`cd:68+42 TRIANGLE,4` that leaves the menu. Replayed to its end (6,788 presses, frames 79686): no life change from the Junk Shop's
+Life Gauge (96 -> 112 at 9176) to pass 76662. The title is at 76664, where life reads the title's own 80.
+
+**Forge census** ([README](README.md)): 5 live rows on the chain that reaches the title, plus 1 retired. Rows 1–3, the forged Lake
+start (`seg_lake_takeoff_join_card`: chapter 4, three flags, the `lake_boat_jump_nolife` loadout, position and car), belong to no
+lane. Rows 4 (lane6's Clozer position join) and 5 (the decomp heal chain's join cards: Continue refills street 3's 52 and
+stage 8's 66 to 96) are owned. The stage 29 and stage 8 cards' stage / entry / position overrides are retired: generated without
+them, both cards are byte-identical to the release run's.
+
+**The forged Lake start, toward retirement.** Lane3's chain reaches chapter 8 by inputs from New Game (`card-ch8-chained-heal`,
+stage 25 area 3 (-6144, 8192), HP 96, as the heal chain's `seg_ch8_heal_card`), with that chain's own upstream forges. Its card
+differs from the heal chain's in 501 bytes, among them the special slot (+0x1DA): the Splash Mine (11) in place of the forged
+Shining Laser (13). From it:
+- `config/pc_play_seg_ch9_heal_subcity1.press` follows the heal run area by area to Uptown's area 0 (pass 18600), then loses
+  st19's life-8128 record (kind 65): TRIANGLE fires the mine there, 140 damage, HP 0 at 21120.
+- The buster does 90 a hit. A livewalk HUNT (R2+SQUARE 8, fire 1900, aim 60, back 700, a shot dodge on kinds 0/1/2/129, r 700,
+  hold 8, side 1), picked from 160 variants, kills it at 22022 with HP 36 left. The old presses from cd:43+666 then reach
+  sub-city 1 (stage 29, (512, 8960)) at 30920: `config/pc_play_seg_ch9_chained_subcity1.press`, release entry
+  `seg_ch9_chained_subcity1_card` (saved live at 30954).
+- From that card the heal chain's street-2 leg loses 32 life in street 1 by 6180 and ends there. Its fights (street 1's four 0x57
+  records, the roofs, the key rooms, street 3's train, the Main Gate, the arena) all use the laser, so each one needs walking
+  again with the buster before the heal chain can start from lane3's chain.
+
+**Street 1 from the chained card, and its exact stop.** Pool `t` kind 129 is the player's own buster shots, so a shot dodge on
+kind 129 dodges nothing hostile. From `seg_ch9_chained_subcity1_card` (chain A's sub-city 1, the Splash Mine, buster levels
+7/2/2/1, the springs), scratch livewalk legs with the buster only:
+- street 1's four 0x57 records: a HUNT (R2+SQUARE 10, fire 2300, aim 80, back 1100, r 700) kills all four by 8526, HP 88;
+- the three parts (kind 2, a wake HUNT, fire 200, r 300) die at 8652, 8946 and 9272 with no loss;
+- roof A (near (2560, 2560), the DOWN+R2 / R2+SQUARE pitch pattern of segroute60) dies at 9476, HP 88;
+- **roof C (record f0, life 448, at (-4610, -897, -2903)) is never damaged.** The R2 lock takes it only from the raised strip
+  at about (-4750..-4470, y -330..-385, z -2330..-1880) and once from the ground near (-4728, -4624). Its nearest point is 830
+  to 1,060 away in 3D. Locked shots there leave toward C and are gone at about (-4669, -786, -2637), roughly 290 short of
+  it (a shot lives about 10 passes). That holds for continuous fire, single shots 14 or 18 steps apart, and fire at the top
+  of a plain, forward or R2 jump (peak y -518..-634). A ring of 24 spots 500 and 800 from C, a 54-point grid
+  (x -4800..-1600, z -4600..-1100), segroute60's pitch pattern from three spots, and the mine (TRIANGLE, R2+TRIANGLE) gave
+  no damage either. Whether the shot ends on range or on the building's edge is not measured.
+- Roof B was not tried: it needs segroute60's ledge climb (CROSS jumps, the springs are on the card).
+
+So the exact condition for retiring rows 1–3 of the census is that roof C be hit from within about 600 of it. No such spot
+was found on the street or the raised strip with the buster or the mine. The heal chain kills it with the forged laser.
+Without a higher vantage point (roof B's ledge or another roof, untried) or a longer-reach weapon got by inputs, chain A
+stops at street 1 with HP 88. No release entry was added for these scratch legs.
+
+**Redux** (black box, `jev_play.py replay --compare`, the new file's first 3,000 presses from the chained card): the same to
+pass 7044, first different at 7050 (x PC 97 vs Redux 77, z -1012 vs -948), in chapter 8's opening walk that the file shares
+with the heal chain's sub-city 1 file. 3,660 of 4,833 lines differ. Redux acceptance of the Uptown fight is not established.
+The ending file's comparison is unchanged: first different at 5106.
