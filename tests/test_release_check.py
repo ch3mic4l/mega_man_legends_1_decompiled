@@ -1083,3 +1083,59 @@ def test_weapon_route_flags_are_facts(tmp_path, field):
     rc.load(manifest(tmp_path, [e]), tmp_path)
     assert rc.wrong_fact(e['checks'], f'S pass=20 {field}=1\n') is None
     assert field in rc.wrong_fact(e['checks'], f'S pass=20 {field}=0\n')
+
+
+def _checks(entry):
+    return {c['pass']: c['facts'] for c in entry['checks']}
+
+
+def test_pcplay43_two_keys_and_generator_facts():
+    # m7-pcplay43 (review P2-3): area 9 door 1's turn re-recorded, HP 31 kept, ends 294 passes earlier
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    keys = by_id['seg_clozer_two_keys']
+    assert keys['frames'] == 112536
+    k = _checks(keys)
+    assert k[111906]['area'] == 8 and k[111906]['hp'] == 31
+    assert k[112536]['hp'] == 31 and k[112536]['flag534'] == k[112536]['flag535'] == 1 and k[112536]['flag536'] == 0
+    gen = by_id['seg_clozer_generator']
+    assert gen['frames'] == 114506
+    g = _checks(gen)
+    assert g[113506]['hp'] == 31 and g[113506]['flag49'] == 0
+    assert g[114506]['hp'] == 31 and g[114506]['flag49'] == 1 and g[114506]['area'] == 8
+
+
+def test_pcplay43_walked_chain_weapon_part_and_climb_facts():
+    # m7-pcplay43 (review P2-3): the Guidance Unit's chest, the part used up at Roll's, the Active Buster, Data's charge, mode 8
+    # down to area 6, the climb to -577 and the arena floor; each entry starts where the one before it ends
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    order = ['seg_clozer_generator', 'seg_clozer_gen_flutter', 'seg_clozer_flutter_buster', 'seg_clozer_down_panel',
+             'seg_clozer_ledge_lift']
+    for a, b in zip(order, order[1:]):
+        ea, eb = by_id[a], by_id[b]
+        assert eb['start'] == ea['start'] == 'seg_lake_takeoff_join_card' and 'card' not in eb
+        assert eb['press_files'][:len(ea['press_files'])] == ea['press_files'] and len(eb['press_files']) == len(ea['press_files']) + 1
+        assert eb['frames'] > ea['frames']
+    fl = _checks(by_id['seg_clozer_gen_flutter'])
+    assert fl[122970]['flag44b'] == fl[122970]['flag563'] == 1 and fl[122970]['flag4c8'] == 0 and fl[122970]['y'] == -769
+    assert fl[125200]['hp'] == 31 and fl[125200]['flag563'] == 1
+    bu = _checks(by_id['seg_clozer_flutter_buster'])
+    assert bu[125740]['flag563'] == 0 and bu[125740]['flag4c8'] == 0 and bu[125740]['gmode'] == 5
+    assert bu[127272]['flag563'] == 0 and bu[127272]['flag4c8'] == 1 and bu[127272]['hp'] == 80
+    dp = _checks(by_id['seg_clozer_down_panel'])
+    assert all(f['mode'] == 8 for f in dp.values())
+    assert dp[131528]['area'] == 6 and dp[132150]['hp'] == 80
+    ll = _checks(by_id['seg_clozer_ledge_lift'])
+    assert ll[132360]['area'] == 6 and ll[132360]['y'] == -577 and ll[132360]['hp'] == 77
+    assert ll[133380]['area'] == 7 and ll[133380]['y'] == -1153
+    assert ll[134418]['area'] == 7 and ll[134418]['y'] == -38 and ll[134418]['flag49'] == ll[134418]['flag4c8'] == 1
+
+
+def test_pcplay43_boss_join_cards_saved_at_the_new_ends():
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    assert by_id['seg_clozer_boss_join_card']['card']['at'] == 112536 == by_id['seg_clozer_two_keys']['frames']
+    assert by_id['seg_clozer_gen_boss_join_card']['card']['at'] == 114506 == by_id['seg_clozer_generator']['frames']
+    for i in ('seg_clozer_boss_join_card', 'seg_clozer_gen_boss_join_card'):
+        assert by_id[i]['card']['pos'] == '-1280,-769,-1344,2048'
