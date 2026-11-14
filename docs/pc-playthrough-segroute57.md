@@ -223,3 +223,7 @@ Evidence: `ancestry/cardon-unchanged/probe.log` and `cardon-result.json`.
 The original manifest and all downstream IDs remain unchanged until
 this health/combat difference is routed and validated.
 No new press file or PS1 acceptance claim is introduced by this study.
+
+The `/tmp/seg57-*` drivers and logs cited above are ephemeral local
+artifacts and may disappear after a reboot; the retained build evidence
+does not by itself preserve every search driver.

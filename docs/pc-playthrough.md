@@ -5638,7 +5638,7 @@ air/chapter8 PS1 acceptance remains open.
 ## P-S57 — exact Woods defeat condition and inherited loadout
 
 [P-S57 setter, carrier conditions, bounded search and ancestry evidence](pc-playthrough-segroute57.md).
-Woods `0x604` remains unearned: 965 input-only carrier trials observe no
+Woods `0x604` remains unearned: 1055 input-only carrier trials observe no
 delivery or boss damage (maximum sampled carrier accumulation 16/30). The exact setter is the stage10 boss death
 handler `func_8010E254`, state3, after the carrier-delivery damage path.
 A disclosed `0x604`-only survey on the earned road card follows the
