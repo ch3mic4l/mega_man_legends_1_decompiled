@@ -1788,3 +1788,48 @@ cd:62+1931 on change nothing (inside the stun). Earlier ones (a jump at +1895, +
 another way) avoid it, but rand and the place drift (rand_calls at 38000 from 203686 to 205763 against 205176). The closest, DOWN at
 +1919 ((-890, -2748) against (-857, -2729), 97 calls fewer), loses the same 60 in the arena, then leaves the route: it reaches the
 stage 7 / stage 1 loop at 47500 and never stage 27. A no-hit second visit needs the rest of stage 26 walked again.
+
+## P-S62 — the heal chain's last losses walked live: Main Gate, the second visit, the arena (m7-segroute62-r1)
+
+**Tools.** `pc_game --jev-recs` now also lists the shot pools after ` shots=` (`D_8009CF88`, 32 x 0x10C, pool `s`;
+`D_800BFB20`, 16 x 0x10C, pool `t`; the same items as `recs=`). `tools/pc/livewalk.py` gained a DODGE leg (a boss's attack
+sub-modes: fire, run across its line while it jumps or charges, jump as a hop comes down, per-sub-mode windows), a `dodge` on
+HUNT and on walking legs (step across an incoming shot's line, away from it, the other way when a wall stops the step), and
+HUNT `spot` (fire only from near a point) and `back` (keep a contact foe beyond a distance).
+
+**What hits, and the walk** (`seg_heal_stage8_ending`, id and end place kept; from cd:42+5143 the leg is new, the presses before
+are segroute60's):
+
+| Where | What hits (old run) | The walk now | HP before / after |
+|---|---|---|---|
+| Main Gate area 5 (18884) | kind-9 shots (pool s) of the two kind-0x43 turrets | LEFT 12, then HUNT [0x43] with the shot dodge: turrets dead at 19264 / 19500 | 112 / 112 |
+| area 4 (19984) | a kind-9 shot of its turret | old crumbs, HUNT from (-436, -13345): dead at 20268 | 112 / 112 |
+| area 3 (none on the old run) | its turrets' kind-9 shots (the walk's crumbs, without a hunt) | HUNT from the spot (-2245, -22255), dodge to +z; door 0 | 112 / 112 (area 1 at 21554) |
+| second visit, area 1 (34040) | contact of the second kind-0x3D foe | old presses to cd:60+640, old crumbs, HUNT [0x3D] back 600: dead at 34088 | 112 / 112 (area 2 at 34252) |
+| area 2 (35400-37350) | the kind-26 flyers, from ~350 units (no pool record near) | segroute55's door route (ar2b) live | 112 / 106 (35372, 35414) |
+| arena phase 1 (42940-43290, 60) | sub 1 charge (contact), sub 3 an instant hit at +32..+34 passes at any range, sub 5 the hop's landing, sub 6 kind-48 shots | DODGE: R2+TRIANGLE, run across the charge's line from 1500, CROSS as a hop comes down past y -200 | 112 / 88 (40352 sub 3, 40832 sub 5); dead at 40938 |
+| arena phase 2 (none on the old run; 88 to 0 on the old presses) | the boss's leap onto the player's spot (sub 3) | DODGE on sub 3 (run across its line, CROSS past y -300), R2+TRIANGLE | 88 / 88; dead at 43458 |
+
+The canteen refills 106 to 112 (39922) and stage 27 88 to 112 (54462). The old presses are kept for area 1 (cd:43..60), the intro
+and canteen (cd:64..69), the scenes after phase 1 (cd:70..73) and from cd:74 on (Roll, the ending, the epilogue). Each live
+piece was cdfy'd; the joined file replays to its end with the state the walks saw. Phase 1's DODGE parameters came from sweeps
+of variants on this run's state (sweep3-7): in sub 3 a jump is always hit, standing still mostly missed.
+
+**Life lost now** from cd:42 to the title: 30 (area 2 6, arena phase 1 24), was 101 (areas 5 and 4 20, the second visit 21,
+phase 1 60). The title at 76728 (was 79078), life 80; frames 79750 (the old 3,022 title passes). The Main Gate leg is no longer
+on the old rand: everything after cd:42+5143 was walked again or replayed from the new state.
+
+**The Redux hold floor (item 4).** The 4-pass minimum is our probe's own constant (`redux/jev_probe.lua` `MIN_HOLD`,
+`redux/frame_probe.lua`, `pressscript.MIN_REDUX_HOLD`; 8c20e3928: "the smoke's pad use is never shorter than four frames"), not a
+Redux pad limit. The game reads the pad through the BIOS (`InitPAD`/`StartPAD`, game.c), whose vblank interrupt polls the pads
+into the buffer every frame (psx-spx, "Controllers and Memory Cards", the BIOS pad functions); the game reads that buffer once a
+pass, so a hold of one pass (two or more vblanks) is seen on hardware, and the PC side is right. With
+`jev_play.py replay --min-hold 1` (`MML_JEV_MIN_HOLD`) the probe holds the roofs leg's three short presses for their exact
+length on Redux (cd:15+1133 DOWN 3, +1145 LEFT 3, +1155 R1 1: down to up 3, 3 and 1 passes, as on the PC). No press is raised and the walker keeps its holds; PC-made files replay on Redux with `--min-hold 1`.
+
+**Redux comparisons** (`--min-hold 1`). The roofs leg (`seg_heal_street1_roofs`, to 11700): the same to 5616, first different
+at 5622 (x PC 606 / Redux 598); the presses fire at the same passes, and 5618-5622 took 10 Redux frames against 9 PC vblanks,
+so frame pacing, not the pad. The new ending file, cut to 3,052 presses (cd:0..44; the whole 6,673 is too long for the probe's
+one environment string) and run to 25000: the same to 5100, first different at 5106 (x PC 6912 / Redux 6880, z 688 / 708), in
+segroute60's unchanged street 1. Redux then goes its own way (the title at 25000, life 80; the PC is in Main Gate with 112), so
+Redux never reaches this leg on these presses.
