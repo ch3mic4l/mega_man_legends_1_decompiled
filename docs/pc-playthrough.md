@@ -219,7 +219,7 @@ from a card on both backends ("Continue after GAME OVER" below).
 | 35 | support-car Energy Charge, then Yass east door to road stage17 | Y (earned attack-win copy; P-S52) | `config/pc_play_car_heal_yass.press`, `route-car_heal_yass`: full earned City Hall prefix, SUPPORT42844 HP36, Energy Charge HP80 by44992, Leave53682; buffered floor route and grounded CIRCLE transfer56328 stage17 (768,-513,11136), yaw0, HP70, chapter1/1. Independent PC replay passes; Redux remains partial. [P-S52](pc-playthrough-segroute52.md). |
 | 36 | road stage17 to stage10 west side and boss intro endpoint | Y (earned attack-win copy; P-S52) | `config/pc_play_road_stage10.press`, `route-road_stage10`: earned Yass prefix, west road door and north/west scene approach; endpoint59070 stage10 (-3328,-1,6656), yaw12, HP50, msg0, chapter1/1. No Woods boss win. P-S53 adds an earned shop detour: Power Raiser beta and Turbo Charger beta bought/equipped by inputs, buster32/maxHP80/mines24, then Data heal, Yass and the road save. Both Woods phase-one files now start from its ordinary `card-road-stage10`: buster gauge0 at10078 HP64, mine gauge0 at7606 HP34. `card-road-stage10-604-recipe` and `card-woods-boss-604` were retired in m7-pcplay47 ("Retiring card-attack-boss" below). [P-S53](pc-playthrough-segroute53.md). |
 | 37 | out of the woods boss's pit to City Hall area 4: the Mayor, flag 0x52B and chapter 1 -> 2 | Y (since m7-pcplay46 after the boss won by inputs on the earned road card, presses shifted +28216; before, from row 36's forged card) | `config/pc_play_woods_exit_license.press` (release-check `route-woods_exit_license`, P22). Current (m7-pcplay46): from the earned `card-road-stage10`, route-woods_after_boss's presses (the boss won by inputs), then m7-pcplay27's presses after 8490 shifted by +28216: out of the pit by four ledge climbs on its east stairs (top (-3424, -1537, 9248) by 37528); at x -1999 or more st0a `func_801143F8` sends the game to the Bonnes' scene (stage 7 area 5) and then City Hall area 4 (stage 6) with no road or Yass walk; 0x52B at 41625, the chapter increment and 0x39A at 43016 (the CROSS closing the Mayor's dialogue); end 43716, pending chapter 2. Historical (m7-pcplay27, from the forged `card-woods-boss-604`): top at 9310, 0x52B at 13409, 0x39A at 14800, end 15500 ("Out of the woods pit" below). |
-| 38 | chapter 2 by inputs: City Hall to the Forest entrance, then lane3's Forest leg to pending chapter 3 on the chained card | Y (since m7-pcplay47 on the earned chain, the uptown loadout forged at the save; before, from row 36's forged card) | Current (m7-pcplay47): `config/pc_play_forest_entrance.press` from the earned `card-road-stage10`: row 37's presses to 43716, then the plaza, Downtown (45702), the Market (46584) and the Forest entrance (46943), yaw 2136 at (6144, -1, 24576), hp 33; card saved at 47276, then `equipment: uptown` forged onto it (no flag); every entry below it passes ("Retiring card-attack-boss" below). Historical: m7-pcplay28 (release-check `card-forest-entrance`, P22): row 37's presses, then City Hall area 4 door 0, the plaza's door 2, Downtown's door 0 and the Market's north gate (arrival 18968, stage 3 area 2, (6144, -1, 24576)); chapter 2 current from the plaza's install at 16364; L1 turns to lane3's yaw 2136; card saved at 19300. Release-check `forest-chained-chapter3`: lane3's unchanged `config/pc_play_seg_forest_chapter3.press` on that card ends at its own endpoint (stage 3 area 0, (-2850, -1, -21279), yaw 2085, pending chapter 3 at 8388), HP 96; same-card Redux equal on every pass from 8494 (first difference 5091, the prefix) ("Chapter 2 to the Forest" below) |
+| 38 | chapter 2 by inputs: City Hall to the Forest entrance, then lane3's Forest leg to pending chapter 3 on the chained card | Y (since m7-pcplay47 on the earned chain, the uptown loadout forged at the save; before, from row 36's forged card) | Current (m7-pcplay47): `config/pc_play_forest_entrance.press` from the earned `card-road-stage10`: row 37's presses to 43716, then the plaza, Downtown (45702), the Market (46584) and the Forest entrance (46943), yaw 2136 at (6144, -1, 24576), hp 33; card saved at 47276, then `equipment: uptown` forged onto it (no flag); every entry below it passes ("Retiring card-attack-boss" below). Loadout sources (m7-pcplay48 review P1, decoded in m7-pcplay49; "Where the game gives the loadout" below): the Life Gauge 0x523, shop Item entry 3, 500z at maximum 80; parts 0x505 / 0x502, shop Parts entries 5 / 2 at 3,400z / 9,600z, offered only once the Refractor 0x528 is owned (`func_8001DA8C`), so not on this chain; part 0x514 and the third slot 0x526, Roll's development records 15 (0x571..0x573) and 14 (0x570) (`func_801DB43C`, `D_801DBE90`; `STFF_FD.MSG` entries 0x37 / 0x36), not sold first; the damage cut 0x53A / 0x53B / 0x53C, shop Item entries 0x1A..0x1C at 9,500z / 36,000z / 120,000z, offered in turn from story flag 0x51 (`Moji_cmd_B8_answer_list_build`, prices `D_8008FD3C`). Failed loadout subsets do not establish that the whole loadout is needed. Historical: m7-pcplay28 (release-check `card-forest-entrance`, P22): row 37's presses, then City Hall area 4 door 0, the plaza's door 2, Downtown's door 0 and the Market's north gate (arrival 18968, stage 3 area 2, (6144, -1, 24576)); chapter 2 current from the plaza's install at 16364; L1 turns to lane3's yaw 2136; card saved at 19300. Release-check `forest-chained-chapter3`: lane3's unchanged `config/pc_play_seg_forest_chapter3.press` on that card ends at its own endpoint (stage 3 area 0, (-2850, -1, -21279), yaw 2085, pending chapter 3 at 8388), HP 96; same-card Redux equal on every pass from 8494 (first difference 5091, the prefix) ("Chapter 2 to the Forest" below) |
 | 19 | play with keyboard in a window | Y (old build) | the user played `pc_game --window` to the second door of area 1 on 2026-10-18 (`docs/emulator.md`, "The user's route on both backends") | not repeated on this tree (needs the user) | none |
 
 ## Problems, the most blocking first
@@ -1247,27 +1247,55 @@ each loadout forged onto it (`story_card.py`'s `equip`, a scratch card only), la
 | the same and the damage cut 3/4 (no life item) | - | stage 0 at 34876 |
 | **`uptown`** (all of them) | PASS | **PASS** (all facts) |
 
-So the chain needs the whole loadout, not only the maximum HP 96. With `card-forest-entrance` re-placed onto the earned chain and
+The narrower loadouts in the table lose on that replay; failed subsets do not establish that every item is needed (no measured
+subset short of `uptown` passes `card-cardon-chapter4`, and the subsets tried are not all of them). With `card-forest-entrance`
+re-placed onto the earned chain and
 `equipment: uptown` forged at its save, and the five forged-ancestry entries removed, the all-entry release check passed 250/250
 (`build/pc/release-check/run-yyv8qzgl/results.json`, a scratch manifest identical to the committed one except the Forest card's
 checks).
 
-**Where the game gives the loadout** (prices: `D_8008FD3C`'s words, tens of displayed zenny, as the money word, P-S53). The earned
-road card holds 130z (word 13) after P-S53's Power Raiser beta (200z) and Turbo Charger beta (120z):
+**Where the game gives the loadout** (m7-pcplay48 review P1, decoded in m7-pcplay49). Prices are `D_8008FD3C`'s words, tens of
+displayed zenny like the money word `D_800C1B2C` (P-S53). The mechanisms, all game code:
 
-| Item | Price | Source (P22 item sources, P-S53) |
-| --- | --- | --- |
-| 0x523 the life item (+16) | 500z at maximum 80 | shop only: the Junk Shop on this way (stage 4) lists it |
-| 0x505 buster part | 3,400z | a shop or a chest (stock lists and chests not decoded) |
-| 0x502 buster part | 9,600z | a shop or a chest |
-| 0x514 buster part and 0x526 the third slot | 98,400z (0x514) | Roll's development (`SUPPORT.BIN`, needs ingredient flags 0x559..0x57C, none owned on this chain) or a shop |
-| 0x53A / 0x53B / 0x53C the damage cut | 9,500z / 36,000z / 120,000z | shops |
+- **Shops.** `Moji_cmd_B8_answer_list_build` (`src/main/game_800485E4.c`) builds a shop's list from global flags, the same in every
+  shop: list 0 (the menu's Parts) is item 0x500+i offered by flag 0x580+i (32 entries), list 1 (Item) is 0x520+i offered by
+  0x5A0+i (96 entries). Buying lists an entry that is offered and not owned (list 1 entry 3, the Life Gauge, is listed while the
+  maximum is below 160); selling (flag 0x2EE, set by the Junk Shop's `ST04_01.BIN` `STFF_FF.MSG` entry 0x16) lists one that is
+  offered and owned (list 1 only from entry 0x20, with two excluded ranges). The price is `D_8008FD3C[i + 0x20 * list]`; the Life
+  Gauge's is first rewritten to `D_8008FD3C[0x85 - (160 - max) / 16]`; a sale pays a quarter of the price
+  (`Game_zenny_add(price >> 2)`).
+- **Offers.** `func_8001DA8C` (`src/main/game_80017618.c`, the item give) sets the offers: owning 0x500..0x51F (and 0x540..0x543,
+  0x558..0x57F) sets that item's flag + 0x80; owning the Refractor 0x528 sets 0x582..0x587 (parts 0x502..0x507); owning 0x53A
+  clears 0x5BA and sets 0x5BB, 0x53B moves it on to 0x5BC, 0x53C clears 0x5BC; story flag 0x51 (set at City Hall by st06
+  `func_801153B0`) sets 0x5BA, 0x588 and 0x589. New Game offers 0x58A..0x58F, 0x5A3, 0x5A4 and 0x5C0.
+- **Roll's development.** `func_801DB43C` (`src/ovl/support/text.c`) walks the support overlay's table `D_801DBE90`: records of up to
+  three ingredient items; when all are owned the record's flag 0x2F4 + record is set, and `SUPPORT.BIN`'s `STFF_FD.MSG` turns the flag
+  into the developed item, clearing the ingredients.
+- **Chests.** The stage chest handlers (st05 `func_80128D44` / `func_80128DE8`, st04 `func_801092F8`, st08 `func_8010E340` /
+  `func_8010ED14` and their twins in st09, st0d, st10, st19, st1a, st1d) read a record's byte 0x0C as the chest id (opened flag
+  0x400 + id) and byte 0x0D as its kind: bit 0x80 money (((0x0D & 0x7F) << 8 | byte 0x0E) words), otherwise item byte 0x0E, given by
+  `func_8005C150`. Downtown's five chests, read at the handler on the PC (gdb, m7-pcplay49): id 1 money (1 word, 10z), id 2 item 0x55B,
+  id 3 0x545, id 4 0x548, id 5 0x55E (at (3421, -1, 3528); sells for 1,280z). The Market's handler did not run on this route; the
+  other stages' chests were not traced.
 
-None is affordable on this chain before the Forest; the largest money seen on it is P-S52's 450z. **Result:** the forge left on this
-part of the story is the loadout alone, at `card-forest-entrance` (no flag, no 0x604); `card-attack-boss`, `route-attack_boss`,
-`recipe-road-stage10`, `card-road-stage10-604-recipe` and `card-woods-boss-604` are retired, with their press files
-(`pc_play_attack_boss.press`, `pc_play_road_stage10_recipe.press`, `pc_play_woods_forge.press`). Replacing the loadout forge needs a
-money route of about 277,000z or the chain re-recorded on the earned loadout (lane3's HP-80 chain, segroute65+).
+| Item | Price | Shop | Other source in the code | On this chain |
+| --- | --- | --- | --- | --- |
+| 0x523 the Life Gauge (+16) | 500z at maximum 80 (1,000 / 3,000 / 5,000 / 10,000z at 96..144) | Item entry 3, while the maximum is below 160 | none found | the Junk Shop (stage 4 area 1); bought by inputs since m7-pcplay49 |
+| 0x505 Power... part | 3,400z (word 340) | Parts entry 5, offered (0x585) once the Refractor 0x528 is owned | none found in the messages or Downtown's chests | not offered: 0x528 is not owned (0x527 is) |
+| 0x502 Laser... part | 9,600z (960) | Parts entry 2, offered (0x582) with the same Refractor | the same | not offered |
+| 0x514 Omni-Unit... part | 98,400z (9840) | Parts entry 0x14, offered (0x594) only once owned: sold back, not first | Roll's development record 15: 0x571, 0x572 and 0x573 make flag 0x303, `STFF_FD.MSG` entry 0x37 sets 0x514; 0x573 from `ST08_01.MSG` entry 5 (stage 8); 0x571 and 0x572 not located | none of the three owned |
+| 0x526 Adapter... (the third slot) | not sold (word 0) | - | Roll's development record 14: 0x570 makes flag 0x302, entry 0x36 sets 0x526; 0x570 not located | not owned |
+| 0x53A Flak... (cut 1/4) | 9,500z (950) | Item entry 0x1A, offered (0x5BA) by story flag 0x51 | none found | offered since `card-cityhall-unforged-heal`; not affordable |
+| 0x53B Kevlar... (cut 2/4) | 36,000z (3600) | Item entry 0x1B, offered (0x5BB) once 0x53A is owned | none found | after 0x53A |
+| 0x53C Kevlar... (cut 3/4) | 120,000z (12000) | Item entry 0x1C, offered (0x5BC) once 0x53B is owned | none found | after 0x53B |
+
+Money alone cannot replace the forge: 0x514 is not sold before it is owned, 0x526 is never sold, and 0x502 / 0x505 are offered only
+after the Refractor. The sold part (the cut's three items, then the two parts once 0x528 is owned) costs 9,500 + 36,000 + 120,000 +
+9,600 + 3,400 = 178,500z (m7-pcplay47's "about 277,000z" added 0x514's shop price, which is not a first source). **Result** (m7-pcplay47):
+the forge left on this part of the story is the loadout alone, at `card-forest-entrance` (no flag, no 0x604); `card-attack-boss`,
+`route-attack_boss`, `recipe-road-stage10`, `card-road-stage10-604-recipe` and `card-woods-boss-604` are retired, with their press
+files (`pc_play_attack_boss.press`, `pc_play_road_stage10_recipe.press`, `pc_play_woods_forge.press`); the retirement of
+`card-woods-boss-604` stays (orchestrator decision 2026-11-14).
 The all-entry release check on the committed tree: `release-check: PASS (250/250 milestones; 877.799s wall)` at 0e07ad730
 (`build/pc/release-check/run-vwxolpqi/results.json`). Same-card Redux comparison of the new `pc_play_forest_entrance.press` (`jev_play.py
 replay`, step 20, to 8000, `build/pc/p47/rpc` against `build/pc/p47/rrx`): first difference at 5120 (x PC -1938 vs Redux -1933), the
@@ -1275,9 +1303,9 @@ prefix's split m7-pcplay46 found; the file's own presses after 43716 are not rea
 
 *m7-pcplay47 review (m7-pcplay48).* P1 (keep `card-woods-boss-604`): the orchestrator answered it in m7-pcplay48's brief: the
 retirement stays (fewer forges; the release check passes). P2 (the loadout earned by inputs): **open**. The uptown loadout at
-`card-forest-entrance` stays a disclosed forge, so the earned-equipment route is not complete. The sources of 0x505 and 0x502 are
-not located ("a shop or a chest" above: no shop stock list or chest table was decoded), nor are the third slot's development
-ingredients (`4-maingate-ending.md`'s 960 / 340 for 0x502 / 0x505 are the same prices as money words). The narrower loadouts that failed (the table above) show only that
+`card-forest-entrance` stays a disclosed forge, so the earned-equipment route is not complete. Its sources are decoded in the table above (m7-pcplay48 review
+P1, m7-pcplay49): 0x502 / 0x505 are shop parts behind the Refractor 0x528, 0x514 and the third slot come from Roll's development, the
+cut and the Life Gauge from the shops (`4-maingate-ending.md`'s 960 / 340 for 0x502 / 0x505 are the same prices as money words). The narrower loadouts that failed (the table above) show only that
 those subsets lose on that replay. They do not show that every item is needed. A scope decision is asked for in m7-pcplay48's
 report.
 
