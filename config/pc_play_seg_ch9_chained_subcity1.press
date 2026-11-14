@@ -3,8 +3,9 @@
 # seg_ch9_heal_subcity1 it does not start from the heal chain's forged Lake card, so it carries chain A's loadout: the Splash
 # Mine in the special slot (card +0x1DA = 11), not the forged Shining Laser (13). Built from config/pc_play_seg_ch9_heal_subcity1.press:
 #   presses 1..981: that file's first 981 presses unchanged (the terminal, the Main Gate, Uptown's story step to st19 area 0, the
-#     record's arrival, and its two R2 + DOWN pitch presses at cd:41+5 / +11). They follow the heal run area by area on this card
-#     (the same stage, area and place at each area change to pass 18600).
+#     record's arrival, and its two R2 + DOWN pitch presses at cd:41+5 / +11). They follow the heal run area by area on this card:
+#     the same stage/area sequence to pass 18600, but not the same places (first samples of Main Gate area 6 at 9040: z -3430 here,
+#     -3462 on the heal card; Uptown area 0 at 18440: z -2032 here, -2056 there).
 #   presses ..2412: st19 area 0's life-8128 record (kind 65) fought live with the buster: tools/pc/livewalk.py, from pass 19160, a
 #     HUNT on kind 65 with seq R2+SQUARE 8, fire 1900, aim 60, back 700 and a shot dodge (kinds 0, 1, 2 and 129, r 700, hold 8,
 #     side 1), picked from 160 variants (build sweeps up/s1..s4); cdfy'd. The laser's TRIANGLE presses fire the Splash Mine
