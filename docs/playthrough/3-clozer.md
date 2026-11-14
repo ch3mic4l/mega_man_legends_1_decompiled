@@ -770,6 +770,51 @@ What would retire them:
 
 The heal card's state does not change, so decomp's heal-chain legs are not replayed.
 
+#### The generator chain walks on to the Flutter, the Active Buster, the panel and the arena floor; the boss still wins (m7-pcplay43)
+
+**HP at the generator: 31.** `seg_clozer_two_keys` lost 10 HP at 112062 while 48 R1 taps and 7 L1 taps turned the player at area 9
+door 1. A held R1 accelerates to about 72 yaw a pass: R1 held 35 from 111774 turns 128 to 2036, CIRCLE at 111816, area 8 at
+111898, no HP lost. Every later press of the two-key and generator files moves 294 passes earlier; the ends keep their places:
+two keys 112536 (was 112830), generator 114506 (was 114800), both HP 31, 0x49 set by 114006. Both entries keep their ids; the two
+boss join cards are saved at the new ends (112536, 114506) with the same forged position.
+
+**The walk to Roll and the development (`seg_clozer_gen_flutter`, `seg_clozer_flutter_buster`).** From the generator: area 9 by
+pcplay42's area-8 walk; a buster KITE leg (selector 0x43) kills three hover guards with no HP lost; area 9 door 0 to area 5
+(119690); R1 held 37, area 5 door 1, area 4's lift, area 3 (122072); area 3's west door (door 0, CIRCLE facing 1024 from the
+east, 3072 from the west: it closes again), door 4 to area 5's raised west (122844); the chest: 0x44B and the Guidance Unit 0x563
+set (122950, 122968); back through area 3 to area 1 (123684), a forward jump onto area 1's lift slab, then pcplay38's presses to
+area 0, area 12 and the landed Flutter (125088), HP 31. pcplay42's development presses (+120000): 0x563 cleared at 125730 (the
+part is used up), 0x4C8 set at 125880, slot 8 equipped; Data's Energy Charge: HP 31 -> 80 by 127000; the field at 127272.
+
+**The panel and the climb (`seg_clozer_down_panel`, `seg_clozer_ledge_lift`).** Down by the forward chain's presses (11, 12, 0, 1)
+with mode 8, walker runs through areas 3 and 4 and the forward chain's area-4 presses to area 5 (131132), area 6 at 131528, HP 80.
+From (712,-1,-1504) facing 0, R2 held 400 from 131700: TRIANGLE pairs at T and T+12 break tile 278 only for T = 132084..132092
+(gdb: the cell 0x8015CD0E reads 0 at 132160; T = 131720..132080 miss), when the flyer (kind 0x04) passes over the player. The swoop
+then pushes the player (HP 77). At (814,-1452), R1 held 16 (face 0), CROSS held 40, UP held 20: (814,-577,-1537) by 132360. The
+roof west and south to the gate block, CIRCLE facing 2048 at area 6 door 1: area 7's ledge at 133380. A standing jump (UP+CROSS 8)
+to (256,-1154,-2335), R1 held 23 (yaw 3092), CIRCLE: the ledge lift rides down; CROSS closes entry 0x13 at 134410 on the arena
+floor (256,-38,-2335), HP 77, 0x53 clear. This is the arena the join cards forged a way into; it is now reached by inputs.
+
+**The boss: lost with slot 8 (the exact condition).** A held TRIANGLE fires the Active Buster once, so doorroute's KITE leg gained
+`"pulse": true` (R2 + TRIANGLE on every other step). Three KITE legs from 134414 (selector 0x11; near/turn 700/600, 1100/800,
+1500/900) all die: the nearest body's life falls from 1728 to about 1300 while the boss takes HP 77 (61 after the first approach)
+to 0. `seg_clozer_boss` won with slot 13, the Shining Laser, from HP 80. **Both boss join cards stay** (`seg_clozer_boss_join_card`,
+`seg_clozer_gen_boss_join_card`): their retirement needs a boss win on this chain. Slot 13 does not open the panel: the
+same chain without the weapon swap (CROSS at 126640 dropped) reaches area 6 with mode 13 and HP 80, but neither the slot-8 shot
+presses nor R2 + TRIANGLE held 24 at six times (131850..132090) clear the cell (gdb, 132160). Weapons change only at Roll's, and
+`Stage_idx_hed_init` sets the cell's hit points at load; whether a trip back to the Flutter after the climb keeps the panel open
+(a stage or only an area load) is not tested.
+Leads: a slot-8 kiting line that avoids the first approach's 16 HP (the boss reaches the lift's foot at once), or another
+weapon on the chain's reach that both breaks the cell and kills the boss.
+
+**The heal card.** `seg_ch8_heal_card` starts from `seg_clozer_gen_boss_join_card`, which is now saved at 114506 with HP 31 (the
+Continue refills it). The full release check passes 255/255 with it, so every check of decomp's heal-chain legs holds unchanged:
+no differing fact.
+
+**Redux.** Not compared: the chain from `seg_lake_takeoff_join_card` holds 10,251 presses, and jev_play's Redux backend carries the
+press list in one environment string (Linux caps it at 131,072 bytes, about 4,200 presses). A Redux comparison needs a card nearer
+the new legs (a save on the chain, not a forged one) or a longer-list transport.
+
 ### Clozer Woods start, stage 10 / chapter 6 (m7-segroute2-r1)
 
 | Segment | Start | Verified end | Redux | Blockers |

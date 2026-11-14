@@ -107,6 +107,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
         'seg_lake_takeoff_card', 'seg_lake_takeoff', 'card-clozer-chained-key535', 'card-clozer-chained-keys535-534', 'seg_clozer_console_chain', 'seg_clozer_area3_door', 'seg_clozer_key535', 'seg_clozer_key534', 'seg_lake_takeoff_join_card', 'seg_clozer_two_keys', 'seg_clozer_boss_join_card', 'seg_clozer_boss', 'seg_clozer_console_join_card', 'seg_clozer_console_keys', 'seg_clozer_air_battle_win', 'seg_ch8_city_walk', 'seg_clozer_generator', 'seg_clozer_gen_boss_join_card', 'seg_clozer_gen_console_join_card', 'seg_clozer_flutter_return', 'seg_clozer_way_back', 'seg_clozer_way_back_air_win', 'seg_ch8_heal_card', 'seg_air_battle_card', 'seg_air_battle_win', 'card-clozer-chained-boss-join', 'card-clozer-chained-console-join', 'card-clozer-chained-gen-boss-join', 'card-clozer-chained-gen-console-join', 'seg_clozer_chained_air_battle', 'seg_clozer_chained_boss', 'seg_clozer_chained_console_keys', 'seg_clozer_chained_flutter_return', 'seg_clozer_chained_generator', 'card-clozer-chained-boss', 'seg_clozer_air_buster_boundary',
+        'seg_clozer_gen_flutter', 'seg_clozer_flutter_buster', 'seg_clozer_down_panel', 'seg_clozer_ledge_lift',   # m7-pcplay43
         'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
@@ -746,7 +747,10 @@ def test_flutter_clozer_chain_replaces_recipe_and_copies_endpoint():
     by_id = {e['id']: e for e in doc['milestones']}
     assert 'seg_flutter_clozer' not in by_id
     assert {e['id'] for e in doc['milestones'] if e.get('start') == 'seg_lake_takeoff_join_card'} == {
-        'seg_clozer_two_keys', 'seg_clozer_boss_join_card', 'seg_clozer_generator', 'seg_clozer_gen_boss_join_card'}
+        'seg_clozer_two_keys', 'seg_clozer_boss_join_card', 'seg_clozer_generator', 'seg_clozer_gen_boss_join_card',
+        # m7-pcplay43: the generator's chain walked on by inputs to the Flutter (the Guidance Unit), Roll's Active Buster, area 6's
+        # panel and area 7's ledge lift
+        'seg_clozer_gen_flutter', 'seg_clozer_flutter_buster', 'seg_clozer_down_panel', 'seg_clozer_ledge_lift'}
     route = by_id['seg_flutter_clozer_chained']
     assert route['start'] == 'card-lake-chained-chapter7' and 'card' not in route
     assert route['checks'][0]['facts']['hp'] == 96

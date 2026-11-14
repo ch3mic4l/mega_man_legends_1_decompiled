@@ -1,0 +1,60 @@
+# m7-pcplay43: Roll's Item Development and Data's Energy Charge in the landed Flutter, by inputs. Continues
+# config/pc_play_seg_clozer_gen_flutter.press from its end, 125200, area 11 (-25,-1,192) facing 2048, HP 31, the Guidance Unit held.
+# pcplay42's development presses moved by +120000 (its card's CIRCLE at 5200): CIRCLE, the SUPPORT screen, Talk to Roll, Item
+# Development (0x563 cleared at 125730: the part is used up; 0x4C8 set at 125880, 0 Zenny), Special Weapons, Change Weapon, slot 8;
+# Roll's menu, Leave. Then Talk to Data (DOWN, CROSS at 126930), Energy Charge (CROSS 126990: HP 31 -> 80 by 127000), the last
+# entry of Data's menu (UP, CROSS 127090), the SUPPORT screen's Leave (UP, CROSS 127190): the field at 127272, HP 80.
+pass:125200 CIRCLE,4
+pass:125220 CROSS,4
+pass:125232 CROSS,4
+pass:125244 CROSS,4
+pass:125256 CROSS,4
+pass:125268 CROSS,4
+pass:125280 CROSS,4
+pass:125292 CROSS,4
+pass:125310 DOWN,4
+pass:125340 CROSS,4
+pass:125500 CROSS,4
+pass:125545 DOWN,4
+pass:125565 DOWN,4
+pass:125590 CROSS,4
+pass:125650 CROSS,4
+pass:125750 CROSS,4
+pass:125780 CROSS,4
+pass:125810 CROSS,4
+pass:125840 CROSS,4
+pass:125870 CROSS,4
+pass:125900 CROSS,4
+pass:125930 CROSS,4
+pass:125960 CROSS,4
+pass:125990 CROSS,4
+pass:126020 CROSS,4
+pass:126050 CROSS,4
+pass:126080 CROSS,4
+pass:126110 CROSS,4
+pass:126140 CROSS,4
+pass:126170 CROSS,4
+pass:126200 CROSS,4
+pass:126230 CROSS,4
+pass:126260 CROSS,4
+pass:126290 CROSS,4
+pass:126320 CROSS,4
+pass:126360 DOWN,4
+pass:126390 CROSS,4
+pass:126420 CROSS,4
+pass:126560 UP,4
+pass:126640 CROSS,4
+pass:126700 TRIANGLE,4
+pass:126750 DOWN,4
+pass:126770 DOWN,4
+pass:126790 CROSS,4
+pass:126820 UP,4
+pass:126850 CROSS,4
+pass:126900 DOWN,4
+pass:126930 CROSS,4
+pass:126990 CROSS,4
+pass:127020 CROSS,4
+pass:127060 UP,4
+pass:127090 CROSS,4
+pass:127160 UP,4
+pass:127190 CROSS,4
