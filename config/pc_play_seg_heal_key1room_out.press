@@ -19,8 +19,8 @@
 #     at (7680, -1, 3072);
 #   st05: north along x 6177 to z 8168, west along z 8120..8360, to (-203, 6687) facing yaw 2100, CIRCLE (door 7): st1d area 1
 #     (street 2) at (512, -1, 8960), yaw 0, by pass 19066.
-# No life lost (HP 52 throughout). Made live (segroute38's waypoint walker build/pc/segroute38/live4.py with a walk-in-door step,
-# local), each pass moment rewritten as its cd:N+K moment. End: stage 29 area 1, (512, -1, 8960), yaw 0, HP 52.
+# No life lost (HP 68 throughout; 52 before m7-pcplay40's Life Gauge). Made live (segroute38's waypoint walker build/pc/segroute38/live4.py with a walk-in-door step,
+# local), each pass moment rewritten as its cd:N+K moment. End: stage 29 area 1, (512, -1, 8960), yaw 0, HP 68.
 cd:20+37 DOWN,6
 cd:20+43 DOWN,6
 cd:20+49 DOWN,6
