@@ -1,7 +1,7 @@
 # m7-segroute55-r1: sub-city 1's street cleared by inputs on lane6's heal chain: config/pc_play_seg_heal_street1.press (its 274
 # presses, the four 0x57 records) followed by the three roof records 0x0E and their three kind-0x02 parts, so both enemy pools empty,
 # st1d func_801118E0 opens the key-room door and the player walks through it to area 3. Start: release entry
-# seg_ch9_heal_subcity1_card (max life 80, damage cut 3, parts 0x505/0x512/0x514, Jump Booster).
+# seg_ch9_heal_subcity1_card (max life 96, damage cut 3, parts 0x505/0x512/0x514, Jump Booster).
 # Replaces config/pc_play_seg_subcity_roofs1.press (segroute28, the forged maingate card). Made live with segroute28's walker
 # (aim-at-point and hunt legs) stage by stage, then each pass moment rewritten as its cd:N+K moment. Changes from segroute28's legs:
 #   roof A from (-275, 2550) exactly (from (-347, 2605) the beam does no damage): A dead at 7664 (A's first part with it, 7671);
@@ -11,7 +11,7 @@
 #     (2841, -328, -2309), R2 locks B: dead at 10742;
 #   A's part sleeps at (1927, 1756) (mode 4) and does not come to the player: aimed at from (1927, 0) with L1/R1, R2+TRIANGLE:
 #     dead at 11309, both pools empty at 11310; then east to the open door, CIRCLE facing east: area 3 by pass 12420.
-# End at pass 13090: stage 29 / area 3, (0, -1, -435), HP 52.
+# End at pass 13090: stage 29 / area 3, (0, -1, -435), HP 68.
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

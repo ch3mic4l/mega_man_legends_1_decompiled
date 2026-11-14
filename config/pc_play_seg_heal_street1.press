@@ -1,11 +1,11 @@
 # m7-segroute55-r1: sub-city 1's street (st1d entry 0, stage 29 area 0) on lane6's heal chain: its four 0x57 records killed by inputs
 # with the special weapon (slot 13, TRIANGLE held). Start: release entry seg_ch9_heal_subcity1_card (seg_ch8_heal_card's chain
-# continued to sub-city 1 and saved there; Continue sets life from life_max: 80; damage cut 3; parts 0x505/0x512/0x514, Jump Booster).
+# continued to sub-city 1 and saved there; Continue sets life from life_max: 96; damage cut 3; parts 0x505/0x512/0x514, Jump Booster).
 # Replaces config/pc_play_seg_subcity_street1.press (made on the forged maingate card: max life 96, no Jump Booster, fewer flags), whose
 # first difference here is at pass 5660 (y: the higher jump) and 5770 (the old route's hit and knock-back west, absent here).
 # Made live with segroute22's walker (doorroute.Walker KITE: away inside 700, walked to within 1600, turned with L1/R1 to within 60
 # yaw units, TRIANGLE held; --jev-foe-sel 0x57) from pass 5300, then each pass moment rewritten as its cd:N+K moment.
-# 0x57 kills at passes 6062, 6326, 6728, 7034 (fn 4 -> 0). End at pass 7040: stage 29 / area 0, (-365, -1, -3811), HP 52.
+# 0x57 kills at passes 6062, 6326, 6728, 7034 (fn 4 -> 0). End at pass 7040: stage 29 / area 0, (-365, -1, -3811), HP 68.
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

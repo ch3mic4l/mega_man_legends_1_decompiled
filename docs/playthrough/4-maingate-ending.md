@@ -1505,11 +1505,14 @@ max life 80 where the forged chain has 96.
 ## P-S55 — the street to the title on lane6's heal chain; seg_ch8_card's forge retired (m7-segroute55-r1)
 
 The heal chain (P-S54) now reaches the title. The forged chapter-8 chain (the maingate recipe) is retired. The chain is not
-input-connected end to end: two street joins are forged positions ("Two street joins", below), and it still inherits lane6's
+input-connected end to end: two street joins were forged positions ("Two street joins", below; walked by inputs since
+m7-segroute58, P-S58), and it still inherits lane6's
 survey joins (P-S54).
 
 **The heal card.** `seg_ch9_heal_subcity1_card` is a `chain: copy` save of `config/pc_play_seg_ch9_heal_subcity1.press` at the
 street (stage 29 area 0, (512, 8960)), now with 69 (item 3, below). Max life is 80 and the damage cut is 3, both from lane6's chain. Continue refills life to 80.
+(Since m7-pcplay40's Life Gauge on `seg_ch8_heal_card`: 85, max life 96, Continue refills to 96; every HP figure of this
+chain's entries up to `seg_heal_stage8_card` is 16 higher, P-S58.)
 The forged chain had max life 96. The Jump Booster makes the old routes' stuck-rule jumps land elsewhere, which caused most of the
 splits below.
 
@@ -1558,7 +1561,7 @@ removed from the release manifest. They ran from `seg_ch8_terminal` to `seg_stag
 - The old press files stay, as history; `seg_heal_street3_card` still uses two of them.
 - The older Main Gate survey cards (`seg_maingate_*_card`, also chapter 8) are not on that chain and stay.
 
-**Two street joins (forged positions).** Two of the heal chain's cards save in a key room and override the saved position to the
+**Two street joins (forged positions; retired by m7-segroute58, P-S58).** Two of the heal chain's cards save in a key room and override the saved position to the
 next street's arrival (manifest `stage`/`entry`/`pos`, passed to `--save-stage/--save-entry/--save-pos` by
 `tools/pc/release_check.py`). `chain: copy` keeps the source card's other bytes; it does not make the transition input-earned.
 - `seg_heal_street2_card` saves in key room 1 (area 3) and is forged to street 2's arrival: st1d entry 1, (512, -1, 8960), yaw 0.
@@ -1597,3 +1600,49 @@ life to max (80), so every leg after the card replays the same jev traces, byte 
 - r1 and r2 split inside walked presses, before any CD difference (the CD counter first differs at 6834): the class of P-S4.4.
   r4's first split is the CD timing model's one-pass lead after a load (`--cd-timing cpu`, the frozen model; P-S4.4 notes the same
   model). Neither is fixed here: no PC code changed.
+
+## P-S58 — the two street joins by inputs; the heal chain on the Life Gauge card (m7-segroute58-r1)
+
+The two forged street joins of P-S55 are walked. From `seg_clozer_air_join_card` (lane6's survey joins, P-S54) to the title, the
+heal chain now has no forged step of its own.
+
+**Key room 1 to street 2** (`config/pc_play_seg_heal_key1room_out.press`, after `_heal_key1room` in `seg_heal_street2_card`).
+St1d's street-1 exit lands inside st19's fenced lot, whose only other door (5) leads to st09 area 3, and st09 area 3 leads only
+to the Main Gate's area-0 entry room. So the way back to street 2 is the Main Gate's front walked backwards:
+- key room 1, street 1, the lot's door 5, st09 area 3's doors 2, 3 and 1;
+- Main Gate area 0 through the open shutter cells (flag 0x56) and its south loop to door 0, areas 5 to 9 on segroute50's lines in
+  reverse, area 9's door 1 (UP + CIRCLE held);
+- st12's door 0 to st19 outside the lot, round the lot to st19's door 0, then st05 north along x 6177 and west to door 7.
+Street 2's arrival (st1d area 1, (512, -1, 8960), yaw 0) is reached at pass 19066 with no life lost, and the card saves there at
+19260 (no `stage`/`entry`/`pos` override). The pass-12990 chest check is unchanged; 9 new checks follow the route.
+
+**Key room 2 to street 3** (`config/pc_play_seg_heal_key2room_out.press`, after segroute32/38's two files in
+`seg_heal_street3_card`): key room 2's door, street 2 north to its exit, st05 west round x -3105 (segroute47's trace reversed)
+to door 1, then stage 8's door 6 (6528, 768), facing yaw 1024. Street 3's arrival (st1d area 2, (512, -1, 5376), yaw 0) is reached
+at 9618 with no life lost; the card saves at 9870. `seg_heal_stage8_card` and the ending replay with the same facts from both
+new cards.
+
+**The Life Gauge card (m7-pcplay40).** `seg_ch8_heal_card` now has max life 96. Every HP fact from `seg_ch8_heal_terminal` to
+`seg_heal_stage8_card` is 16 higher (79 -> 95, 69 -> 85, 52 -> 68, 36 -> 52, 50 -> 66); the routes are unchanged. In the ending, the
+Junk Shop's second Life Gauge is refused (one is already bought). The route then left the item list shut and was 29 rand calls
+short, so st19's recorded walk took another knock-back and missed door 2. `cd:28+571 CROSS` became `cd:28+573 TRIANGLE` (back to the
+item list for the old run's window). Max life stays 112. Compared field by field over the 7,331 sampled passes (8800 to 82100,
+every 10) of the retained captures `build/pc/release-check/run-nc68wkie/` (before, at 1fa0e6ae7) and `run-ifj6ajkw/` (after, at
+b59fddc6b), `seg_heal_stage8_ending.jev`: stage, area, x, y, z, yaw and rand_calls agree at every sampled pass. Three fields differ:
+hp at 8800..9220 (the card's +16 until the Junk Shop), msg/txt at 9210..9350 (the refusal dialogue), and flag49, 0 before and 1
+after, from 8800 to 80030 (set on lane6's card). flag607 and flag2a exist only in the new capture. So the walk and rand are the
+old run's again; the whole state line is not. The release check's acceptance (its facts) is a separate claim: it passes to the
+title.
+
+**Life before sub-city 1: still 11 lost** (85 of 96): st19 door 2's 1 and the first Main Gate area-5 visit's 10. Not changed. The
+st19 hit (pass 6284) knocks the player from (-2335, 2593), where the walk waits, to (-1739, 2711); every later leg of
+`_ch9_heal_subcity1` was grafted from that exact state (segroute20's area-0 presses, segroute50's Uptown fight presses). Avoiding
+either hit means walking that file again from st19 on.
+
+**Redux.** One comparison per new press file, from the release entry's card, `--step 6` (dumps in `build/pc/segroute58/rx/`):
+- r5 (`seg_heal_street2_card`'s three files, from `seg_ch9_heal_subcity1_card`, to 19300): DIFFERENT, first at 5622, the same
+  first difference as P-S55's r1/r2 inside the street-1 presses, before the new file; 2281 of 3216 lines differ, and Redux is at
+  stage 0 by 19300.
+- r6 (`seg_heal_street3_card`'s three files, from `seg_heal_street2_card`, to 9900): DIFFERENT, first at 5436 (same to 5430),
+  x PC 632 vs Redux 612, inside segroute32's street-2 file, before the new file; 743 of 1650 lines differ.
+Both split inside walked presses before any new press, the class of P-S4.4. No PC code changed.
