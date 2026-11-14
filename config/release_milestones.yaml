@@ -7280,6 +7280,178 @@ milestones:
       hp: 36
       chapter: 9
     evidence: CPU replay; st19 door 6 to sub-city 1's street (30920), the card saved at 30954.
+- id: seg_ch9_chained_street2_card
+  cd_timing: cpu
+  milestone: seg_ch9_chained_street2_card
+  start: seg_ch9_chained_subcity1_card
+  frames: 17552
+  evidence: docs/playthrough/4-maingate-ending.md P-S66 (m7-segroute66-r1), sub-city 1's street 1 cleared by inputs on lane3's
+    chain (Splash Mine loadout), roof C shot from the raised strip with a jump shot, roof B, key room 1 (the heal key-room presses
+    moved 189 passes earlier) and out to street 2, saved live at street 2's arrival, no override and no forge of its own
+  press_file: config/pc_play_seg_ch9_chained_street2.press
+  input_sha256: 926f0c568a3213d155fed8579ae4707a6d774c1fb2db461b6d71eab5b21d6627
+  card:
+    generate: true
+    at: 17512
+    files: 1
+    chain: copy
+  checks:
+  - pass: 10080
+    facts:
+      stage: 29
+      area: 0
+      x: -3787
+      z: -1997
+      hp: 88
+      chapter: 9
+    evidence: CPU replay; roof C gone (10046) by a jump shot from the raised strip, no life lost.
+  - pass: 10860
+    facts:
+      stage: 29
+      area: 3
+      x: 0
+      z: -673
+      hp: 88
+      chapter: 9
+    evidence: CPU replay; roof B gone (10414), the door to key room 1 (10826).
+  - pass: 17500
+    facts:
+      stage: 29
+      area: 1
+      x: 512
+      z: 8960
+      hp: 88
+      chapter: 9
+    evidence: CPU replay; key room 1 and out through st25, st09, st26, st18 and st05 to street 2 (17478), the card saved at 17512.
+- id: seg_ch9_chained_street3_card
+  cd_timing: cpu
+  milestone: seg_ch9_chained_street3_card
+  start: seg_ch9_chained_street2_card
+  frames: 13966
+  evidence: docs/playthrough/4-maingate-ending.md P-S66 (m7-segroute66-r1), street 2's seven records killed by inputs on lane3's
+    chain (buster, livewalk HUNT and DODGE), key room 2's chest, out through st05 and stage 8 to street 3, saved live at street
+    3's arrival, no override and no forge of its own
+  press_file: config/pc_play_seg_ch9_chained_street3.press
+  input_sha256: 0b0976354bf02e7857849b86a20ea85f16d0e33f5d146067ca3e2756bf89a2ee
+  card:
+    generate: true
+    at: 13926
+    files: 1
+    chain: copy
+  checks:
+  - pass: 11160
+    facts:
+      stage: 29
+      area: 1
+      x: -271
+      z: -6276
+      hp: 39
+      chapter: 9
+    evidence: CPU replay; street 2's seven records dead (11152).
+  - pass: 11640
+    facts:
+      stage: 29
+      area: 4
+      x: 47
+      z: -157
+      hp: 39
+      chapter: 9
+    evidence: CPU replay; key room 2 (11506), its chest message from 11606.
+  - pass: 13920
+    facts:
+      stage: 29
+      area: 2
+      x: 512
+      z: 5376
+      hp: 39
+      chapter: 9
+    evidence: CPU replay; street 2 (12298), st05 (12892), stage 8 (13608), street 3 (13892), the card saved at 13926.
+- id: seg_ch9_chained_stage8_card
+  cd_timing: cpu
+  milestone: seg_ch9_chained_stage8_card
+  start: seg_ch9_chained_street3_card
+  frames: 17800
+  evidence: docs/playthrough/4-maingate-ending.md P-S66 (m7-segroute66-r1), street 3's train, cars and small records killed by
+    inputs on lane3's chain (segroute37's walker on --jev-recs), key room 3's chest (the third key, chapter 10) and out to stage
+    8, saved live there, no override and no forge of its own
+  press_file: config/pc_play_seg_ch9_chained_stage8.press
+  input_sha256: 128435d848fd65c2b425b443cabbe3812920d1128286c02c48c63cabb7a28996
+  card:
+    generate: true
+    at: 17760
+    files: 1
+    chain: copy
+  checks:
+  - pass: 15720
+    facts:
+      stage: 29
+      area: 2
+      x: -4797
+      z: 490
+      hp: 11
+      chapter: 9
+    evidence: CPU replay; the cars (6578, 10184), the train (11924) and the last records (15714) dead.
+  - pass: 17280
+    facts:
+      stage: 29
+      area: 2
+      x: 5169
+      z: -512
+      hp: 11
+      chapter: 10
+    evidence: CPU replay; key room 3 (16298), its chest raises the pending chapter to 10 (16530), back to street 3 (17244).
+  - pass: 17740
+    facts:
+      stage: 8
+      area: 0
+      x: 6784
+      z: 768
+      hp: 11
+      chapter: 10
+    evidence: CPU replay; street 3's north door to stage 8 (17728), the card saved at 17760.
+- id: seg_ch9_chained_maingate
+  cd_timing: cpu
+  milestone: seg_ch9_chained_maingate
+  start: seg_ch9_chained_stage8_card
+  frames: 38000
+  evidence: docs/playthrough/4-maingate-ending.md P-S66 (m7-segroute66-r1), stage 8 to the Main Gate's arena by inputs on lane3's
+    chain (the Junk Shop's menu skipped, Main Gate areas 6 to 3 by waypoints, area 1's questions on their first answer, area 2's
+    three switches), to the start of phase 1, which this chain's loadout does not win; no card, no override, no forge of its own
+  press_file: config/pc_play_seg_ch9_chained_maingate.press
+  input_sha256: 06b9c7c06bcfc46cf7ed12a56f5badacaa0e04dfb06bba4e1a682880e24de9f3
+  checks:
+  - pass: 13560
+    facts:
+      stage: 26
+      area: 9
+      hp: 96
+      chapter: 10
+    evidence: CPU replay; the Continue (life 11 -> 96), the Junk Shop with nothing bought, the Main Gate's area 9.
+  - pass: 19320
+    facts:
+      stage: 26
+      area: 1
+      x: 896
+      z: -3840
+      hp: 72
+    evidence: CPU replay; areas 9 to 3, one hit from area 5's turrets (96 -> 72).
+  - pass: 32520
+    facts:
+      stage: 26
+      area: 2
+      x: 5888
+      z: -4480
+      hp: 68
+    evidence: CPU replay; area 1's two questions on their first answer, its scene, the kind-0x57 dead, door to area 2.
+  - pass: 37140
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      z: 2200
+      hp: 65
+      chapter: 10
+    evidence: CPU replay; area 2's three switches, the arena (34184) and its scenes to area 15; phase 1 starts at 37982.
 - id: seg_heal_street1_big
   cd_timing: cpu
   milestone: seg_heal_street1_big
