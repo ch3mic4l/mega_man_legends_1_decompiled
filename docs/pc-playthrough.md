@@ -1612,6 +1612,44 @@ inputs; the crystal and the X Buster are late.)
   point is unknown. They stay open; m7-pcplay53 (the orchestrator) takes the laser off the critical line and turns to damage before
   the Main Gate instead.
 
+### Damage before the Main Gate: the census and the phase-2 bench (m7-pcplay53)
+
+Census of everything that adds damage before the Main Gate boss (st1a arena, area 15; life 16,384), and a bench of each on decomp's
+phase-2 best leg (`rh3/s5win23_w35_m2_m3_w6`, the `seg_ch9_chained_phase1` preamble from decomp's stage-8 card). Levels are
+(attack, energy, range, rapid). Damage per shot is the slot table's column 0 at the attack level (`D_80089EAC`, read by
+`func_800375D4` .. `func_80037664` in `src/main/game_80037534.c`); the fire cycle is `D_80089A84` (12-byte rows, byte +1 plus the
+rapid value the repeat threshold, byte +3 auto-repeat; `game_800426F8.c` case 2). Passes per shot are measured in Main Gate area 9
+(1,200 passes of fire, `B53_WEN` scratch logger of the armed slot's energy; not committed). Ownership is flag 0x4C0 + slot.
+
+| Slot | Weapon | Part (where) | Levels benched | Enhancement cost | Damage a shot | Passes a shot | Bench boss minimum (death pass) |
+|---|---|---|---|---|---|---|---|
+| 1 | Buster (chain: 0x502 + 0x505 + 0x514) | shop / third slot | 7/2/2/1 | owned | 90 | (the leg) | **4,414** (49682), the reference |
+| 2 | Machine Buster | 0x55B, Downtown chest 2 (-3978, -1, 6739) | 2/2/0/2 | 3,940 | 48 | 4.0 | TRIANGLE only 13,612; alternating 12,218; both at once 7,718 (47504) |
+| 3 | Powered Buster | 0x559, st09 area 7 chest (-3328, -769, 2304) | 2/1/0/0 | 1,950 | 256 | 35 | not benched: arming it without a stage load stops the PC build on a forged state |
+| 4 | Drill Arm | 0x562, Main Gate area 0 chest (256, -1, -1728) | 2/1/0/0 | 1,100 | 32 a tick | held (1 energy a pass) | not benched (as slot 3) |
+| 5 | Grenade Arm | see m7-pcplay50 | 1/1 | | 32 | 23 | not benched (as slot 3) |
+| 6 | Spread Buster | st09 parts 0x49 / 0x4D | 2/1 | | 96 | 34.5 | |
+| 8 | Active Buster | see m7-pcplay50 | 0 | ATK 3,000 + | 32 | 7.75 | 16,256 (45662) |
+| 9 | Blade Arm | see m7-pcplay50 | 2 | | 96 | 23.5 | |
+| 10 | Grand Grenade | see m7-pcplay50 | 0/1 | ATK 10,000 | 32 | 26 | not benched (as slot 3) |
+| 11 | Splash Mine (chain: owned, armed, 0/0/0/0) | owned | 0/0 → 1/2 | 540 for 1/2 | 64 → 96 | 62 | 15,860 → 15,040; alternating 12,968 |
+| 13 | Shining Laser | m7-pcplay51/52 (off the critical line) | 0 | | 12 a tick | held | 15,388 (46328) |
+
+Buster parts (`0x8008FE60` via `func_80061320`, prices `D_8008FD3C`): attack 7 (90 a shot) already comes from 0x502 + 0x505, and
+the third slot's Omni-Unit 0x514 gives the only rapid level; no rapid part is sold. The buster is at its shop maximum on the chain.
+
+- **Result.** On decomp's leg no special weapon beats the buster alone. Firing a special interrupts the dodges the leg was found with,
+  so the player dies 1,700 to 4,000 passes sooner. The best damage rate is the Machine Buster fired together with the buster:
+  8,666 damage in 2,544 passes (3.4 a pass, against the buster's 11,970 in 4,722, 2.5 a pass). It needs a re-walked leg, not a new card.
+- **Arming before the stage load.** Choosing slot 3 or 4 (`+0x172`) at pass 13500, before stage 26 loads, keeps the preamble until
+  pass 14150 (stage 26 area 9, z 20992 instead of 20736): a heavy weapon changes the walk, so it needs a re-walked preamble as well.
+- **By inputs.** Downtown chest 2 opens by inputs from `card-forest-entrance` (doorroute walk in from the Flutter, the east side at
+  (-3910, 6726), CIRCLE facing 1024; the message at pass 7874). Development (Roll) and the 3,940 zenny of enhancement were not done.
+  The chain's stage-8 card has 0x55B clear, and its preamble crosses Downtown (stage 5, passes 11500..12200).
+- **For decomp.** Keep loading the stage-8 card unchanged. A weapon helps only with a re-walked phase-2 leg. The Machine Buster is the
+  first candidate (part on the chain's own path, no heavy-weapon walk). The Powered Buster is second (7.3 a pass on paper, its part
+  behind stage 9 area 8's unreached route, and it changes the walk).
+
 ## Continue after GAME OVER (m7-gotitle1)
 
 The title object `D_80098AA8` (kind byte +0, step +1; `func_80013420` runs its kind's handler) was traced on the PC (gdb, every
