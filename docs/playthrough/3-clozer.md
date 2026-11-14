@@ -749,6 +749,8 @@ What is known of that way's cost:
 - `seg_clozer_way_back` (pcplay39) walked it as far as area 1, from the boss's end. It went from HP 40 to 32 on area 9's ramp and
   to 16 by area 4.
 - pcplay38's walk from the generator reached area 5 with HP 11 and died there (HP 0 by 119500).
+- `seg_clozer_way_back`'s area-9 presses (from its arrival at 9294), replayed from this chain's arrival (115242, offset +105948).
+  HP 21 drops to 11 on the ramp (115900) and to 0 at the guarded top landing (117340), and the title follows at 119020.
 
 Nothing on the way heals: Data is in the Flutter, the car is in the city, and the chain has no item and 10 Zenny. So the Active
 Buster cannot be earned before area 6 on this chain with the known legs. `seg_clozer_boss_join_card` and
