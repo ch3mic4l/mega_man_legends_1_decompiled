@@ -1246,7 +1246,6 @@ HP80 rather than96. This does not replace the active survey ancestry;
 the later health and combat differences remain to be routed. No IDs are
 retired and the raised Clozer entrance remains outside this study.
 
-
 ## P-S61 — Woods shot interception and comparison limits
 
 This investigation has not earned `0x604` or replaced `card-woods-boss-604`.
@@ -1269,6 +1268,7 @@ at5090, Redux at5091. Game mode differs at5091 (3/2), x at5093
 (-1902/-1903). Finish11 agrees at5077; finishes13 and14 agree at5325 and6737.
 Decoded player/actor semantics reconverge by6000, then differ again at7124;
 the first text pointer difference is7043 and message-bit difference7123.
+Player HP first differs at7620 (PC80 / Redux76), before the later combat.
 Finish15 is PC7062/Redux7061, so that later edge cannot explain the earlier
 text difference. The detailed cycle cause is unproved. The frozen 1.0
 CPU timing model remains in force; these observations establish neither
