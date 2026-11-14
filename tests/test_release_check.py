@@ -101,6 +101,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
     end = by_id['seg_heal_stage8_ending']
     assert end['start'] == 'seg_heal_stage8_card' and 'card' not in end and end['checks'][-1]['facts']['stage'] == 1
     assert {n for n in represented if isinstance(n, str)} == {
+        'seg_lake_earned_life_clozer_boss',
         'seg_lake_earned_life_clozer_roof',
         'seg_lake_earned_life_clozer_key534',
         'seg_lake_earned_life_clozer_active_flutter',
@@ -1240,7 +1241,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 278
+    assert len(doc["milestones"]) == 279
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1269,7 +1270,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 278
+    assert len(doc["milestones"]) == 279
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
@@ -1533,6 +1534,24 @@ def test_seg_lake_earned_life_clozer_roof_checks_every_recorded_fact_without_ove
     assert card['input_sha256'] == 'fb665c642406144870b1811dc5d7f1c0021768e092993b547c192e1c822a9888'
     assert card['card'] == {'generate': True, 'at': 6476, 'files': 1, 'chain': 'copy'}
     assert card['checks'] == [{'pass': 6474, 'facts': {'stage': 19, 'win': 38, 'area': 6, 'x': 797, 'y': -577, 'z': -1538, 'yaw': 0, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 1, 'flag535': 1, 'flag536': 0, 'flag49': 1, 'flag53': 0, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604 via card-earned-road-604-survey.'}]
+    for check in card["checks"]:
+        for key in check["facts"]:
+            changed = dict(check["facts"])
+            changed[key] += 1
+            line = "S pass=" + str(check["pass"]) + " " + " ".join(f"{k}={v}" for k, v in changed.items())
+            assert key in rc.wrong_fact([check], line)
+
+
+def test_seg_lake_earned_life_clozer_boss_checks_every_recorded_fact_without_overrides():
+    doc, _ = rc.load()
+    card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-clozer-boss-survey')
+    assert card['milestone'] == 'seg_lake_earned_life_clozer_boss'
+    assert card['start'] == 'card-lake-earned-life-clozer-roof-survey'
+    assert card['frames'] == 11826
+    assert card['press_file'] == 'config/pc_play_seg_lake_earned_life_clozer_boss.press'
+    assert card['input_sha256'] == 'e347861b6c799c41e7d56d5f767ebf79dd1e21c6c838d96be1c33817999a837d'
+    assert card['card'] == {'generate': True, 'at': 11824, 'files': 1, 'chain': 'copy'}
+    assert card['checks'] == [{'pass': 11820, 'facts': {'stage': 19, 'win': 38, 'area': 8, 'x': 3741, 'y': -769, 'z': 758, 'yaw': 2968, 'hp': 0, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 1, 'flag535': 1, 'flag536': 1, 'flag49': 1, 'flag53': 1, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604 via card-earned-road-604-survey.'}]
     for check in card["checks"]:
         for key in check["facts"]:
             changed = dict(check["facts"])
