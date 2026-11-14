@@ -932,9 +932,23 @@ the one join card left on it.
 `seg_ch8_heal_terminal`, `seg_ch9_heal_uptown`, `seg_ch9_heal_uptown_win`, `seg_ch9_heal_subcity1`, `seg_ch9_heal_subcity1_card`,
 `seg_heal_street1_big`, `seg_heal_street1_roofs`, `seg_heal_street2_card`, `seg_heal_street3_card` and `seg_heal_stage8_card`
 replay with no differing fact. `seg_heal_stage8_ending` fails (1,048 of 5,083 presses go down): from the stage-8 card it passes
-stages 4 and 5 as before, enters stage 25 / area 3 at 11750 and stays there to its end (82100, at (-3996, 991), HP 87). Every
-one of its 11 checks differs from 13640 on (13640: stage 18 -> 25, area 0 -> 3, HP 107 -> 118; later checks: stage 26/27 ->
-25, area -> 3, position and HP). The cause is not traced; the facts above are what the run shows. Decomp owns the re-record.
+stages 4 and 5 as before, enters stage 25 / area 3 at 11750 and stays there to its end (82100, at (-3996, 991), HP 87). Ten of
+its 11 checks differ (8800 agrees), expected -> observed:
+
+| Pass | Differences |
+| --- | --- |
+| 13640 | stage 18 -> 25; area 0 -> 3; hp 107 -> 118 |
+| 22000 | stage 26 -> 25; hp 102 -> 87 |
+| 36280 | stage 26 -> 25; area 2 -> 3; x 5888 -> -3996; z -4480 -> 991; hp 98 -> 87 |
+| 43820 | stage 26 -> 25; area 15 -> 3; x/z 0,0 -> -3996,991; hp 112 -> 87 |
+| 46510 | stage 26 -> 25; area 15 -> 3; x/z 0,0 -> -3996,991; hp 52 -> 87 |
+| 47600 | stage 26 -> 25; area 13 -> 3; hp 52 -> 87 |
+| 55470 | stage 27 -> 25; area 1 -> 3; win 46 -> 44; chapter 11 -> 10; pending_chapter 11 -> 10 |
+| 60890 | stage 30 -> 25; area 0 -> 3; hp 112 -> 87 |
+| 74950 | stage 21 -> 25; area 0 -> 3 |
+| 80040 | stage 1 -> 25; area 0 -> 3; win 40 -> 44 |
+
+The cause is not traced here; the facts above are what the run shows. Decomp owns the re-record.
 
 **The new files on Redux** (one comparison each, from a PC card saved on the walked chain at the file's start and Continued
 with `continue_card1.press`, presses moved to the Continue; `build/pc/p45/{pc,rx}_n_{air,city,heal}/`):
