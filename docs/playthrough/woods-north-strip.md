@@ -84,7 +84,10 @@ and `dodge_point` (the east-west sidestep on the strip).
   forge) start from `card-road-stage10`.
 - `route-woods_exit_license` (43716) is the same presses, then m7-pcplay27's presses after 8490 shifted by +28216: out of the pit,
   the Bonnes' scene, City Hall area 4, chapter 1 pending 2, HP 33. Ids and end places are kept; only HP differs (33, was 96).
-- **`card-woods-boss-604` is not retired.** `card-forest-entrance` and the Cardon / Lake / Clozer chain on it (lane3's
+- **m7-pcplay47: `card-woods-boss-604` is now retired** (with `card-attack-boss` and its recipes): the chain below needs the whole
+  `uptown` loadout, not only maximum HP 96, so `card-forest-entrance` is re-placed onto this won chain with that loadout forged at its
+  save (`docs/pc-playthrough.md`, "Retiring card-attack-boss"). m7-pcplay46's record, kept as history:
+- **`card-woods-boss-604` was not retired (m7-pcplay46).** `card-forest-entrance` and the Cardon / Lake / Clozer chain on it (lane3's
   `card-cardon-chapter4`, `card-lake-chained-chapter7` and their 26 dependants) were built on its forged loadout, maximum HP 96. On
   the won chain the Forest entrance is reached the same way (doorroute walk with m7-pcplay28's route, the Forest at 46944, yaw 2136
   at (6144, -1, 24576) by 47210; a card saved at 47276), and a Continue there refills HP to 80, not 96. On that card:
