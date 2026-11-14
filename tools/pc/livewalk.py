@@ -34,7 +34,9 @@ Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THRO
   boss record and runs across the line of its jump (boss sub-mode in "jump") or of an approaching shot (`shots=` items, pc_game
   --jev-recs), firing `seq` otherwise; ends when the boss record is gone (see LiveWalker.dodge_leg). M7-segroute64, timed by the
   passes since the boss entered its sub-mode: "jumps" {sub: T} jumps once T passes in, "still" {sub: [[from, to], ...]} fires
-  without dodging, "flee" {sub: [[from, to, R], ...]} runs straight away from the boss until R from it.
+  without dodging, "flee" {sub: [[from, to, R], ...]} runs straight away from the boss until R from it. M7-segroute68: "heal"
+  {"below": H, "seq": [...]}: once life is below H, plays those presses in turn, once (the START screen's Energy Canteen; the
+  message taps are held off while they play), then fights on.
 
 A press is "BUTTONS HOLD" ("- 6": nothing for 6 passes, the step's own length). The walker's log (OUTDIR/walker.log) gives each state's
 player point, the lock target and the leg's target record.
@@ -100,6 +102,7 @@ class LiveWalker(doorroute.Walker):
         self.target = None       # the leg's record key (pool, index, kind)
         self.si = 0              # the position in a leg's press sequence
         self.aimed = False       # an AIMAT leg finished turning
+        self.dg_heal = None      # m7-segroute68: a DODGE leg's heal presses played so far (None: not started)
         self.kills = []          # (pass, key, leg) of each target that left the pool
         self.shotprev = {}       # a DODGE leg's shots on the previous step: (pool, index) -> (x, z)
 
@@ -121,7 +124,7 @@ class LiveWalker(doorroute.Walker):
         return r
 
     def next_leg(self):
-        self.target, self.si, self.aimed = None, 0, False
+        self.target, self.si, self.aimed, self.dg_heal = None, 0, False, None
         # m7-segroute64 (segroute62 review P2): each fight starts clean, so a DODGE leg's area-change test only compares its own
         # positions, and the boss tracking (sub-mode, height, jump, side) does not carry over from the previous fight
         self.fpos = None
@@ -130,6 +133,18 @@ class LiveWalker(doorroute.Walker):
         for k in ("dg_by", "dg_sub", "dg_since", "dg_jumped", "dg_threat", "dg_side", "dg_tjump"):
             self.__dict__.pop(k, None)
         return super().next_leg()
+
+    def decide(self, s):
+        # m7-segroute68: a DODGE leg's heal presses, once started, are played as written, before doorroute.Walker's message taps
+        # (the START screen's menus are questions the taps would answer)
+        heal = self.route[self.i].get("heal", {}) if self.i < len(self.route) else {}
+        if self.dg_heal is not None and self.dg_heal < len(heal.get("seq", ())):
+            return self.heal_press(self.route[self.i])
+        return super().decide(s)
+
+    def heal_press(self, leg):
+        self.dg_heal += 1
+        return "A " + leg["heal"]["seq"][self.dg_heal - 1]
 
     def act(self, s, leg):
         a = leg.get("act")
@@ -269,6 +284,12 @@ class LiveWalker(doorroute.Walker):
         self.k += 1
         if self.k > leg.get("n", 3000):
             return "Q the dodge leg's boss is alive"
+        # m7-segroute68: leg['heal'] {"below": H, "seq": [...]}: once life is below H, play those presses in turn, once (the START
+        # screen's Energy Canteen), then fight on
+        hl = leg.get("heal")
+        if hl and self.dg_heal is None and s["hp"] < hl["below"]:
+            self.dg_heal = 0
+            return self.heal_press(leg)
         threat = self.shot_threat(s, leg.get("shot", []), leg.get("r", 700))
         b = nearest(boss, s["x"], s["z"]) if boss else None
         by0, self.dg_by = getattr(self, "dg_by", None), (b["y"] if b else None)

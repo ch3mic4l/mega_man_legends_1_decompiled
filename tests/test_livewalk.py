@@ -173,6 +173,26 @@ def test_two_dodge_legs_apart_each_fight_their_own_boss():
     assert w(dline(106, x=2000)) == "A R2+TRIANGLE 4" and w.i == 1
     assert w(dline(108, x=6000)) == "A - 4" and w.i == 2                           # its own move of 4000: that leg's area change
 
+def test_dodge_heal_plays_its_presses_once_past_the_message_taps():
+    # m7-segroute68: below 40 life the leg plays its heal presses as written, once, also while a menu question is up (the taps
+    # would answer it), then fights on
+    w = lw.LiveWalker([{"act": "DODGE", "boss": [19], "heal": {"below": 40, "seq": ["START 6", "- 2", "DOWN 4", "CROSS 4"]}}])
+    assert w(dline(100, hp=48)) == "A R2+TRIANGLE 4"
+    assert w(dline(102, hp=36)) == "A START 6"
+    asked = jev_run.parse_state_line(line(pas=104, yaw=2048, recs="b0:19:10240:0:-1:2300:1:0:1", lk="b0", hp=36)
+                                     .replace("msg=0 ask=0", "msg=1 ask=1") + " shots=-")
+    assert w(asked) == "A - 2"
+    assert w(dict(asked, **{"pass": 106})) == "A DOWN 4"
+    assert w(dict(asked, **{"pass": 108})) == "A CROSS 4"
+    assert w(dline(110, hp=84)) == "A R2+TRIANGLE 4"
+    assert w(dline(112, hp=20)) == "A R2+TRIANGLE 4"                               # once only
+    # a second fight leg starts with its own heal unplayed
+    w2 = lw.LiveWalker([{"act": "DODGE", "boss": [19]}, {"act": "DODGE", "boss": [19], "heal": {"below": 40, "seq": ["START 6"]}}])
+    assert w2(dline(100, hp=20)) == "A R2+TRIANGLE 4"                              # no heal on the first leg
+    assert w2(dline(102, boss=None)) == "A - 4" and w2.i == 1
+    assert w2(dline(104, hp=20)) == "A START 6"
+
+
 def sline(pas, x=0, z=0, yaw=0, recs="-", shots="-", hp=112):
     return jev_run.parse_state_line(line(pas=pas, x=x, z=z, yaw=yaw, recs=recs, hp=hp) + f" shots={shots}")
 
