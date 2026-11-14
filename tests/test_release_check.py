@@ -1097,6 +1097,17 @@ def test_weapon_route_flags_are_facts(tmp_path, field):
     assert field in rc.wrong_fact(e['checks'], f'S pass=20 {field}=0\n')
 
 
+def test_chosen_special_weapon_is_a_fact(tmp_path):
+    # m7-pcplay45: Player_work +0x172, the weapon Change Weapon at Roll's chooses (13 = the Shining Laser), apart from `mode` (+0x170)
+    e = entry()
+    e['checks'] = [{'pass': 20, 'facts': {'wsel': 13, 'mode': 0}, 'evidence': 'the swap in the Flutter'}]
+    rc.load(manifest(tmp_path, [e]), tmp_path)
+    assert rc.wrong_fact(e['checks'], 'S pass=20 mode=0 wsel=13\n') is None
+    assert 'wsel' in rc.wrong_fact(e['checks'], 'S pass=20 mode=0 wsel=8\n')
+    import jev_run
+    assert 'wsel' in jev_run.OPTIONAL_KEYS
+
+
 def _checks(entry):
     return {c['pass']: c['facts'] for c in entry['checks']}
 

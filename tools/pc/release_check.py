@@ -33,7 +33,7 @@ CONFIG = 'config/release_milestones.yaml'
 # The manifest's scripts are played by pc_game only, whose --press-file takes a 1-pass hold (m7-pcplay7's hand-placed `UP,3` is in the
 # routes after flutter2); the Redux pad's 4-pass minimum is the cross-checks' rule, not this tool's (m7-pcplay12).
 MIN_HOLD = 1
-FACTS = set('chapter pending_chapter stage win x y z yaw hp gmode mode msg ask sel txt stun lock fire rand_calls area step flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag1a title flag21 flag44 flag53 flag534 flag535 flag536 flag49 flag607 flag2a flag44b flag563 flag4c8'.split())
+FACTS = set('chapter pending_chapter stage win x y z yaw hp gmode mode msg ask sel txt stun lock fire rand_calls area step flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag1a title flag21 flag44 flag53 flag534 flag535 flag536 flag49 flag607 flag2a flag44b flag563 flag4c8 wsel'.split())
 SAMPLE = re.compile(r'^S (.*)$', re.M)
 
 
