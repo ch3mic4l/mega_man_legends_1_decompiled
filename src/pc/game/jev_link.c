@@ -45,6 +45,20 @@ extern u32 D_800987E8;            /* its in-use bits (bit 31 - n: record n), as 
 extern u8 D_800C3580[];           /* the big-actor pool, 4 records of 0x5A4 (src/main/pool_alloc.c), as main declares it */
 extern u32 D_80098B20;            /* its in-use bits, as main declares it */
 
+/* m7-pcplay44: the summed life of the live records of the set in a pool (the same tests as jev_foe_pick_in in jev_foe.h) */
+static int jev_foe_life_sum(const u8 *pool, int records, int stride, u32 inuse, const u32 *sel) {
+    int i, sum = 0;
+
+    for (i = 0; i < records; i++) {
+        const JevFoe *r = (const JevFoe *)(pool + i * stride);
+
+        if (((inuse << i) & (1u << 31)) != 0 && (r->flag & r->mask & 1) != 0 && jev_foe_sel_has(sel, r->kind) && r->life > 0) {
+            sum += r->life;
+        }
+    }
+    return sum;
+}
+
 /* A HUD enemy row (src/main/game_800485E4.c, HudRow) and the head of the object it names, as far as --jev-foe reads them. */
 typedef struct {
     s8 mode;                       /* 0x00: 0 free, 3 taken */
