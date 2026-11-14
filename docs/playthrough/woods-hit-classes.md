@@ -285,3 +285,15 @@ the earned buster, mine and unequipped-arm kick already settle availability
 for this save. The exact remaining route condition is a nonzero accepted
 carrier hit while `f328 & 8`, followed by its return and the boss death
 sequence. This attempt records neither condition as achieved.
+
+The final mapped eastern approach (`east-stair`) follows the 193/385/577/769
+steps and reaches (-6526,-769,4423) at 10610 with HP64. `east-fire` then
+ends at 11254, (-6592,-832,3715), HP0, boss life1536, return count0,
+accumulation0 and `0x604` clear. There are no probe errors. This further
+rules out an inability to reach the high ledge; it does not establish a
+carrier shot. Height also affects the boss's action selection:
+`func_8010DD20` distinguishes player/boss height differences below512 from
+the larger-height branch, which can select action1 before its orbit timer
+expires. Waiting at a higher point therefore need not preserve the lower
+position's attack sequence. No additional input search was made after this
+single mapped eastern approach and firing follow-up.
