@@ -35,7 +35,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
     represented = {e['milestone'] for e in doc['milestones']}
     # the story-chain rows of the lane6 routes (m7-pcplay12; row 31 and row 33's card routes joined at P21's re-record, m7-pcplay14;
     # row 34, City Hall's raid, m7-pcplay16; row 35, the support car and Yass, m7-pcplay18; row 36, the road to stage 10's boss, m7-pcplay19;
-    # row 36 also holds the woods boss legs, m7-pcplay21..26: route-woods_after_boss is the 21st route;
+    # row 36 also holds the woods boss legs, m7-pcplay21..26: route-woods_after_boss is the 21st route (the boss won by inputs since m7-pcplay46);
     # row 37, the way out of the pit to City Hall's license, m7-pcplay27: route-woods_exit_license is the 22nd;
     # row 38, chapter 2 to the Forest entrance and lane3's Forest leg on that card, m7-pcplay28: a card entry and a replay, no route;
     # row 33 again, the uptown attack from the unforged attack card, m7-pcplay29: route-attack_unforged is the 23rd)
@@ -876,6 +876,26 @@ def test_unforged_support_heal_yass_and_road_keep_the_woods_recipe_explicit():
     assert by_id['route-woods_boss_mines']['start'] == road['id']
 
     assert by_id['route-woods_boss_gauge']['start'] == road['id']
+    # m7-pcplay46: the Woods boss won by inputs on the earned road card; 0x604 is the game's own (no forge), and the two legs that
+    # started from the forged card keep their ids and end places on the won chain
+    after, won, out = by_id['route-woods_after_boss'], by_id['card-woods-boss-won'], by_id['route-woods_exit_license']
+    for e in (after, won, out):
+        assert e['start'] == road['id']
+    assert won['press_file'] == after['press_file'] and won['card'] == dict(generate=True, at=36920, files=1, chain='copy')
+    assert won['card']['at'] < after['frames'] and all(c['facts']['flag604'] == 1 for c in won['checks'])
+    flags = [c['facts']['flag604'] for c in after['checks']]
+    assert flags[0] == 0 and flags[-1] == 1 and after['checks'][-1]['pass'] == after['frames'] == 36926
+    assert (after['checks'][-1]['facts']['x'], after['checks'][-1]['facts']['z']) == ([-4752, -4720], [7792, 7824])
+    gauge = rc.pressscript.parse_script((ROOT / by_id['route-woods_boss_gauge']['press_file']).read_text(), min_hold=rc.MIN_HOLD)
+    walk = rc.pressscript.parse_script((ROOT / after['press_file']).read_text(), min_hold=rc.MIN_HOLD)
+    leave = rc.pressscript.parse_script((ROOT / out['press_file']).read_text(), min_hold=rc.MIN_HOLD)
+    assert walk[:len(gauge)] == gauge and leave[:len(walk)] == walk
+    end = out['checks'][-1]
+    assert end['pass'] == out['frames'] == 43716 and (end['facts']['stage'], end['facts']['area'], end['facts']['hp']) == (6, 4, 33)
+    assert end['facts']['chapter'] == 1 and end['facts']['pending_chapter'] == 2
+    # the forged card stays only under the Forest entrance card (the Cardon/Lake/Clozer chain needs its maximum HP 96)
+    assert [e['id'] for e in doc['milestones'] if e.get('start') == 'card-woods-boss-604'] == ['card-forest-entrance']
+    assert by_id['card-woods-boss-604']['card']['set_flags'] == [0x604]
 
 
 

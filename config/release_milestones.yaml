@@ -1443,7 +1443,7 @@ milestones:
   start: card-road-stage10-604-recipe
   frames: 5150
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; FORGED (m7-pcplay26): card-road-stage10-604-recipe''s historical forged-loadout card Continued (config/pc_play_woods_forge.press) and saved at pass 5150 into a copy of it, then scene flag 0x604 set: the woods boss''s defeat (st0a func_8010E254 state 3 sets 0x604 only), standing in for its unrouted second phase'
+  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; FORGED (m7-pcplay26): card-road-stage10-604-recipe''s historical forged-loadout card Continued (config/pc_play_woods_forge.press) and saved at pass 5150 into a copy of it, then scene flag 0x604 set: the woods boss''s defeat (st0a func_8010E254 state 3 sets 0x604 only), standing in for the second phase. Kept (m7-pcplay46) only under card-forest-entrance and the Cardon/Lake/Clozer chain on it, built with the forged loadout''s maximum HP 96: on the won chain (card-woods-boss-won, maximum 80, 13 Zenny, no Life Gauge) card-cardon-chapter4 dies in stage 12; the second phase is won by inputs in route-woods_after_boss'
   press_file: config/pc_play_woods_forge.press
   card:
     generate: true
@@ -1471,18 +1471,26 @@ milestones:
     pass: 5140
 - id: route-woods_after_boss
   milestone: 36
-  start: card-woods-boss-604
-  frames: 8700
+  start: card-road-stage10
+  frames: 36926
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 36 and P22; from the forged card-woods-boss-604: flag 0x26, then the controller''s fade 0xE and flag 0x10 (5222), the boss intro and the post-defeat scene by inputs (config/pc_play_woods_after_boss.press header, m7-pcplay26)'
+  evidence: 'docs/playthrough/woods-north-strip.md (m7-pcplay46; was m7-pcplay26 from the forged card-woods-boss-604): the Woods boss won by inputs from the earned road card: the gauge break, the north strip, the hatch Servbot turned back, boss life 0 at 35140, flag 0x604 at 35152, the post-defeat scene at (-4736, -1, 7808) and its message (config/pc_play_woods_after_boss.press header)'
   press_file: config/pc_play_woods_after_boss.press
   checks:
   - facts:
       stage: 10
       win: 29
       area: 0
-      hp: 96
-      msg: 0
+      hp: 33
+      flag604: 0
+    evidence: 'boss life 0 on the north strip, before the death handler''s flag; m7-pcplay46 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 35140
+  - facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 33
+      flag604: 1
       x:
       - -4752
       - -4720
@@ -1492,8 +1500,57 @@ milestones:
       z:
       - 7792
       - 7824
-    evidence: 'the post-defeat scene''s spot (-4736, -1, 7808), its message closed, hp 96; flags 0x26 (5174), 0x10 (5222), 0x395 (8535) by gdb on func_8001DA8C; m7-pcplay26 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 8700
+    evidence: 'flag 0x604 (st0a func_8010E254 state 3, 35152) and the player at the post-defeat scene''s spot; m7-pcplay46 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 35272
+  - facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 33
+      msg: 0
+      flag604: 1
+      x:
+      - -4752
+      - -4720
+      y:
+      - -17
+      - 15
+      z:
+      - 7792
+      - 7824
+    evidence: 'the post-defeat scene''s spot (-4736, -1, 7808), its message closed (36706), hp 33; m7-pcplay46 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 36926
+- id: card-woods-boss-won
+  milestone: 36
+  start: card-road-stage10
+  frames: 36930
+  cd_timing: cpu
+  evidence: 'docs/playthrough/woods-north-strip.md (m7-pcplay46): route-woods_after_boss''s presses (the Woods boss won by inputs from the earned road card, flag 0x604 earned at 35152), saved at pass 36920 at the post-defeat scene''s spot into a copy of card-road-stage10; no forge'
+  press_file: config/pc_play_woods_after_boss.press
+  card:
+    generate: true
+    at: 36920
+    files: 1
+    chain: copy
+  checks:
+  - facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 33
+      msg: 0
+      flag604: 1
+      x:
+      - -4752
+      - -4720
+      y:
+      - -17
+      - 15
+      z:
+      - 7792
+      - 7824
+    evidence: 'the post-defeat scene''s spot before the save, flag 0x604 earned; m7-pcplay46 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 36910
 - id: long-play
   milestone: 12
   start: new_game
@@ -4377,17 +4434,17 @@ milestones:
     evidence: Full PC replay endpoint; scene flags read separately, not asserted
 - id: route-woods_exit_license
   milestone: 37
-  start: card-woods-boss-604
-  frames: 15500
+  start: card-road-stage10
+  frames: 43716
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 37 and P22; from the forged card-woods-boss-604: out of the boss pit by ledge hangs on its east stairs, st0a func_801143F8 at x -1999 or more, the Bonnes'' scene (stage 7), City Hall area 4 and the Mayor: flag 0x52B at 13409, the chapter increment and 0x39A at 14800 (config/pc_play_woods_exit_license.press header, m7-pcplay27)'
+  evidence: 'docs/pc-playthrough.md, Milestones row 37 (m7-pcplay46: now from the earned road card, after route-woods_after_boss''s Woods boss win by inputs, flag 0x604 earned; m7-pcplay27''s presses after 8490 shifted by +28216; was from the forged card-woods-boss-604): out of the boss pit by ledge hangs on its east stairs, st0a func_801143F8 at x -1999 or more, the Bonnes'' scene (stage 7), City Hall area 4 and the Mayor: flag 0x52B at 13409, the chapter increment and 0x39A at 14800 (config/pc_play_woods_exit_license.press header, m7-pcplay27)'
   press_file: config/pc_play_woods_exit_license.press
   checks:
   - facts:
       stage: 10
       win: 29
       area: 0
-      hp: 96
+      hp: 33
       msg: 0
       x:
       - -3440
@@ -4398,13 +4455,13 @@ milestones:
       z:
       - 9232
       - 9264
-    evidence: 'the top of the pit''s east stairs (-3424, -1537, 9248) after four ledge climbs; m7-pcplay27 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 9312
+    evidence: 'the top of the pit''s east stairs (-3424, -1537, 9248) after four ledge climbs; m7-pcplay46 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 37528
   - facts:
       stage: 6
       win: 25
       area: 4
-      hp: 96
+      hp: 33
       msg: 0
       gmode: 3
       chapter: 1
@@ -4415,8 +4472,8 @@ milestones:
       z:
       - -166
       - -134
-    evidence: 'City Hall area 4 after the Mayor''s talk, the pending chapter 2 (flag 0x52B at 13409; func_8001D974 and 0x39A at 14800 by gdb on func_8001DA8C / func_8001D974); m7-pcplay27 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
-    pass: 15500
+    evidence: 'City Hall area 4 after the Mayor''s talk, the pending chapter 2 (flag 0x52B at 13409; func_8001D974 and 0x39A at 14800 by gdb on func_8001DA8C / func_8001D974); m7-pcplay46 replay on the lane6 tree (--cd-timing cpu, state line at loop top)'
+    pass: 43716
 - id: card-forest-entrance
   milestone: 38
   start: card-woods-boss-604
