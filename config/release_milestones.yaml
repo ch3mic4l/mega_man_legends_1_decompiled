@@ -7101,54 +7101,55 @@ milestones:
   cd_timing: cpu
   milestone: seg_ch8_heal_terminal
   start: seg_ch8_heal_card
-  frames: 14200
-  evidence: docs/pc-playthrough.md, m7-segroute54-r1 chapter 8 from lane6's heal card through st12's door 1 and the Main Gate to the terminal (0x56) and through the shutter, no forge
+  frames: 13150
+  evidence: docs/pc-playthrough.md, m7-segroute54-r1 chapter 8 from lane6's heal card through st12's door 1 and the Main Gate to the terminal (0x56) and through the shutter, no forge;
+    m7-segroute59-r1 st19's walk to door 2 and area 5's door 0 walked again, no life lost (HP 96)
   press_file: config/pc_play_seg_ch9_heal_subcity1.press
-  input_sha256: a3425de2de8bc0dd7c68150afcd573cc586eb862e73df78d38da9b2ba5af7c07
-  press_count: 956
+  input_sha256: 5f8ebab1972ce91342efec80c5be037071134d2fa6dd11904e001c35214b87fd
+  press_count: 791
   checks:
-  - pass: 8590
+  - pass: 7880
     facts:
       stage: 26
       area: 9
       x: -768
       z: 20992
-      hp: 95
-    evidence: CPU replay; st19 door 2 and st12 door 1 (UP held with CIRCLE) to the Main Gate area 9.
-  - pass: 10810
+      hp: 96
+    evidence: CPU replay; st19 door 2 (walked again, no contact) and st12 door 1 (UP held with CIRCLE) to the Main Gate area 9.
+  - pass: 9760
     facts:
       stage: 26
       area: 0
       x: -3744
       z: 4864
-      hp: 85
-    evidence: CPU replay; areas 9..5 and area 5's door 0 to area 0 (one hit, 10 life).
-  - pass: 14200
+      hp: 96
+    evidence: CPU replay; areas 9..5 and area 5's door 0 (turned to first at once, no turret hit) to area 0.
+  - pass: 13150
     facts:
       stage: 26
       area: 0
       x: -1578
       z: 3789
-      hp: 85
+      hp: 96
       yaw: 1944
     evidence: CPU replay; the terminal (flag 0x56) and the opened shutter, walked north through it.
 - id: seg_ch9_heal_uptown
   cd_timing: cpu
   milestone: seg_ch9_heal_uptown
   start: seg_ch8_heal_card
-  frames: 19700
+  frames: 18650
   evidence: docs/pc-playthrough.md, m7-segroute54-r1 the terminal's end to Uptown (st19 area 0) by segroute49's route; scene 0x41
   press_file: config/pc_play_seg_ch9_heal_subcity1.press
-  input_sha256: a3425de2de8bc0dd7c68150afcd573cc586eb862e73df78d38da9b2ba5af7c07
-  press_count: 1144
+  input_sha256: 5f8ebab1972ce91342efec80c5be037071134d2fa6dd11904e001c35214b87fd
+  press_count: 979
   checks:
-  - pass: 19690
+  - pass: 18640
     facts:
       stage: 25
       area: 0
       x: -3105
       z: -2560
-      hp: 85
+      hp: 96
       yaw: 3072
       chapter: 9
     evidence: CPU replay; scene 0x41's end in area 0, the state segroute49's leg ends in.
@@ -7156,97 +7157,97 @@ milestones:
   cd_timing: cpu
   milestone: seg_ch9_heal_uptown_win
   start: seg_ch8_heal_card
-  frames: 21440
+  frames: 20390
   evidence: docs/pc-playthrough.md, m7-segroute54-r1 Uptown's life-8128 fight won by segroute50's presses (0x52), no life lost
   press_file: config/pc_play_seg_ch9_heal_subcity1.press
-  input_sha256: a3425de2de8bc0dd7c68150afcd573cc586eb862e73df78d38da9b2ba5af7c07
-  press_count: 1160
+  input_sha256: 5f8ebab1972ce91342efec80c5be037071134d2fa6dd11904e001c35214b87fd
+  press_count: 995
   checks:
-  - pass: 21430
+  - pass: 20380
     facts:
       stage: 25
       area: 3
       x: 0
       z: 0
-      hp: 85
+      hp: 96
     evidence: CPU replay; the fight won, scene 0x42 skipped to st19 area 3 (0, 0).
 - id: seg_ch9_heal_subcity1
   cd_timing: cpu
   milestone: seg_ch9_heal_subcity1
   start: seg_ch8_heal_card
-  frames: 29210
+  frames: 28164
   evidence: docs/pc-playthrough.md, m7-segroute54-r1 st19 area 3 by st12, the Main Gate and st09 to sub-city 1 (stage 29 area 0);
     m7-segroute55-r1 area 5's door 0 and area 0's door 2 walked again (no life lost there)
   press_file: config/pc_play_seg_ch9_heal_subcity1.press
-  input_sha256: a3425de2de8bc0dd7c68150afcd573cc586eb862e73df78d38da9b2ba5af7c07
+  input_sha256: 5f8ebab1972ce91342efec80c5be037071134d2fa6dd11904e001c35214b87fd
   checks:
-  - pass: 22450
+  - pass: 21404
     facts:
       stage: 18
       area: 0
       x: 5632
       z: -3584
-      hp: 85
+      hp: 96
     evidence: CPU replay; st19 door 2 to st12.
-  - pass: 23950
+  - pass: 22904
     facts:
       stage: 26
       area: 9
       x: -768
       z: 20992
-      hp: 85
+      hp: 96
     evidence: CPU replay; st12 door 1 to the Main Gate area 9.
-  - pass: 25440
+  - pass: 24394
     facts:
       stage: 26
       area: 0
       x: -3648
       z: 4864
-      hp: 85
+      hp: 96
     evidence: CPU replay; area 5's door 0 turned to first, no turret hit.
-  - pass: 27260
+  - pass: 26214
     facts:
       stage: 9
       area: 3
       x: -512
       z: -1792
-      hp: 85
+      hp: 96
     evidence: CPU replay; area 0 door 2 to st09 area 3 (turned to first, no loss).
-  - pass: 29190
+  - pass: 28144
     facts:
       stage: 29
       area: 0
       x: 512
       z: 8960
-      hp: 85
+      hp: 96
     evidence: CPU replay; st19 door 6 to sub-city 1's street.
 - id: seg_ch9_heal_subcity1_card
   cd_timing: cpu
   milestone: seg_ch9_heal_subcity1_card
   start: seg_ch8_heal_card
-  frames: 29260
+  frames: 28214
   evidence: 'docs/pc-playthrough.md, m7-segroute55-r1: seg_ch9_heal_subcity1''s route (lane6''s heal chain, no forged step of its
-    own) continued in a copy of seg_ch8_heal_card and saved at sub-city 1''s street (st1d entry 0, (512, 8960)) at HP 85; Continue
+    own) continued in a copy of seg_ch8_heal_card and saved at sub-city 1''s street (st1d entry 0, (512, 8960)) at HP 96 (m7-segroute59; 85 before); Continue
     sets life from life_max (96)'
   press_file: config/pc_play_seg_ch9_heal_subcity1.press
-  input_sha256: a3425de2de8bc0dd7c68150afcd573cc586eb862e73df78d38da9b2ba5af7c07
+  input_sha256: 5f8ebab1972ce91342efec80c5be037071134d2fa6dd11904e001c35214b87fd
   card:
     generate: true
-    at: 29210
+    at: 28164
     files: 1
     chain: copy
     stage: 29
     entry: 0
     pos: 512,-1,8960,0
   checks:
-  - pass: 29190
+  - pass: 28144
     facts:
       stage: 29
       area: 0
       x: 512
       z: 8960
-      hp: 85
-    evidence: CPU replay; st19 door 6 to sub-city 1's street (29176), the card saved at 29210.
+      hp: 96
+    evidence: CPU replay; st19 door 6 to sub-city 1's street (28130), the card saved at 28164.
 - id: seg_heal_street1_big
   cd_timing: cpu
   milestone: seg_heal_street1_big

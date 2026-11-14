@@ -1646,3 +1646,68 @@ either hit means walking that file again from st19 on.
 - r6 (`seg_heal_street3_card`'s three files, from `seg_heal_street2_card`, to 9900): DIFFERENT, first at 5436 (same to 5430),
   x PC 632 vs Redux 612, inside segroute32's street-2 file, before the new file; 743 of 1650 lines differ.
 Both split inside walked presses before any new press, the class of P-S4.4. No PC code changed.
+
+## P-S59 — no life lost before sub-city 1 on the heal chain (m7-segroute59-r1)
+
+The 11 life P-S58 left (st19 door 2's 1, the first Main Gate area-5 visit's 10) are both avoided. `seg_ch9_heal_subcity1` now
+reaches sub-city 1's street (stage 29 area 0, (512, 8960)) at pass 28130 with HP 96 of 96, and the card saves there at 28164.
+Only `config/pc_play_seg_ch9_heal_subcity1.press` changed; ids and end places are kept.
+
+**St19 to door 2** (the kind-0x63 contact). Segroute20's walk stalled at (-2496, 3617) and at (-2335, 2593), jumped, and touched
+the actor at 6284 (1 life, knocked back to (-1739, 2711)); every later st19 press was recorded from there. The leg is walked again
+from cd:12+513 by segroute38's waypoint walker on segroute58's st19 line reversed: (-5184, 7336), (-3904, 6269), (-3072, 4789),
+then segroute58's points to (-938, -5112), and (-2010, -5580) facing 0, UP, CIRCLE. No contact; st19's door 2 opens at pass 6322,
+about 700 passes earlier. The first try, straight from (-6144, 8192) to (-4224, 5660), stuck on a wall at (-4608, 6689).
+
+**St12 needs the old phase.** With the CIRCLE at cd:12+1233, st12's recorded walk (segroute54's, cd:13 on) stopped 300 units short
+of door 1: the player's steps there land on other points when the area starts on another pass. The CIRCLE was tried 1 to 8
+passes later: +2, +3, +4, +7 and +8 reach the Main Gate, +4 (cd:12+1237) ends on the old point (79, -480). The second st12 visit
+(st19's door 2 after the fight, cd:45+984) had the same problem and the same fix (+1, +4 and +5 pass; +4 taken, cd:45+988).
+
+**Area 5's door 0** (the kind-0x43 turret shot, 10 life). Segroute54 kept the player between the turrets for about 340 passes
+(cd 24's UP/DOWN presses and a slow R1 turn), and a shot landed at 10575 (HP 95 to 85 between 10574 and 10575). Waiting at the door instead takes three shots (-30 by
+9905). The door is now taken at once: R1 to yaw 1024, UP+LEFT to (-2767, -10990), CIRCLE at cd:24+44, 50 and 56. Area 0 starts 340 passes earlier inside cd 24, in the old arrival state (-3712, 4864, yaw
+1024), so segroute20's area-0 presses (cd:24+474 on) move 340 earlier (a multiple of 4, for the phase above). No CD request
+lies between them and the next file request, so later legs need no change.
+
+**State lines.** Compared per CD window with the old run (both from `m7-pcplay40`'s `seg_ch8_heal_card`): every release check
+point lands on the old stage, area, x, z and yaw at its mapped pass (old check pass minus about 710, 1050 after area 0), with
+HP 96 where it was 85 (95 at the first). rand_calls differ: st19 makes about 70 fewer calls, and the gap grows to about 750 by
+the end. Segroute50's 16 Uptown fight presses still win the life-8128 fight (0x52, area 3 (0, 0) at 20284) on that rand.
+Positions inside st12 differ by a few units at the end (old (79, -416), new (72, -385) on the second visit); the doors and
+every later check are the same.
+
+**Release entries** (ids kept, facts and passes moved): `seg_ch8_heal_terminal` frames 13150, checks 7880 / 9760 / 13150,
+press_count 791; `seg_ch9_heal_uptown` 18650, check 18640, press_count 979; `seg_ch9_heal_uptown_win` 20390, check 20380,
+press_count 995; `seg_ch9_heal_subcity1` 28164, checks 21404 / 22904 / 24394 / 26214 / 28144; `seg_ch9_heal_subcity1_card`
+saves at 28164, frames 28214. HP facts 85 -> 96 (95 -> 96 at 7880).
+
+**Redux.** The same card (`seg_ch8_heal_card` of m7-pcplay40) and file, to pass 28214, step 6: DIFFERENT, first at pass 7050 (the
+same to 7044), x PC 97 vs Redux 85, z -980 vs -1012, inside st12's recorded walk (cd 15). 3,529 of 4,702 compared lines differ.
+That is the usual PC/Redux split of this chain (segroute54's file first differed at 8010 from 5400), not a new one.
+
+**Release check.** All 251 milestones PASS (run-rgupm372, cd-timing cpu). Its results.json records revision 2df0d90e3: the run tested the new inputs in the working tree before their commit e54a8f884 (the run's retained `seg_ch9_heal_subcity1.press` and `_card.press` bodies, comments left out, equal the committed 2,031-press file). The chain after sub-city 1 (`seg_heal_street1_big` to
+`seg_heal_stage8_ending`) passes unchanged on the new card: loading the card refills life, so street 1 starts at 96 on both the
+old and the new card, and life at the title is the old run's (80 at 80040).
+
+### Item 2, the life lost after sub-city 1 (tried, not done)
+
+Life lost from sub-city 1 to the title, on the same cards: street 1's big fight 28 (20 at 6082-6090 walking past the dying first
+0x57, 8 at 6734), then the ending leg (from `seg_heal_stage8_card`): st19 5 (12328-13466, contacts near door 2), the Main Gate
+15 (19846, 20946), the second Main Gate visit 31 (35000-38310), the arena 60 (43900-44250). Two of these were tried.
+
+- **Street 1.** A KITE walker (doorroute, near 700 / far 1600, TRIANGLE, aim 60, backing off 8 steps from a dying record) wins
+  the fight with no loss (last kill at 7004). DOWN 3 (cd:15+1133), LEFT 3 (+1145) and a 1-pass R1 (+1155) bring the player to
+  (-362, -3813) yaw 3712 at 7040, against the old (-365, -3811) yaw 3712, and roof A then lands on the old point (-292, 2532),
+  yaw 3268, and roof A dies at 7670 on both runs. The roofs still fail: rand is about 180 calls off at 7000, and the parts walk
+  elsewhere. The old run's rand rate falls by one call a pass near 7800-8000 (a part dying); the new one's does not, and stays
+  at 6 calls a pass to 10400 (old: 5 from 8000, 4 from 9400). At roof C (9022), with lock 0, R2 then turns the player to yaw 531 instead of
+  holding 920 (P-S28: while a part lives, R2 turns the player to it), and roof C survives. The parts would need hunting live:
+  the probe's foe selectors show the three 0x0E roofs and no part record, and segroute28/55's roof walkers (aim-at-point and
+  hunt legs) are not in the tree any more.
+- **Ending st19.** The new st19 line walks the ending's st19 leg with no contact (HP 112 to door 2, 995 passes earlier). Every
+  door delay +0..+8 reaches the Main Gate, but the recorded Main Gate leg (cd 42, about 8,000 passes of turret fights) then
+  dies in area 5, 6 or 8 on every delay (rand about 100 calls off). A wait on st19's quiet stretch to restore the old rand
+  takes contacts too ((785, -2058) on, 1 life every 120 passes). The Main Gate leg would need walking again.
+
+Neither is in the files; the chain after sub-city 1 is unchanged.
