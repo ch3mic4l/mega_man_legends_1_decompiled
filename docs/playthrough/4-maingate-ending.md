@@ -1665,7 +1665,7 @@ passes later: +2, +3, +4, +7 and +8 reach the Main Gate, +4 (cd:12+1237) ends on
 (st19's door 2 after the fight, cd:45+984) had the same problem and the same fix (+1, +4 and +5 pass; +4 taken, cd:45+988).
 
 **Area 5's door 0** (the kind-0x43 turret shot, 10 life). Segroute54 kept the player between the turrets for about 340 passes
-(cd 24's UP/DOWN presses and a slow R1 turn), and a shot landed at 10580. Waiting at the door instead takes three shots (-30 by
+(cd 24's UP/DOWN presses and a slow R1 turn), and a shot landed at 10575 (HP 95 to 85 between 10574 and 10575). Waiting at the door instead takes three shots (-30 by
 9905). The door is now taken at once: R1 to yaw 1024, UP+LEFT to (-2767, -10990), CIRCLE at cd:24+44, 50 and 56. Area 0 starts 340 passes earlier inside cd 24, in the old arrival state (-3712, 4864, yaw
 1024), so segroute20's area-0 presses (cd:24+474 on) move 340 earlier (a multiple of 4, for the phase above). No CD request
 lies between them and the next file request, so later legs need no change.
@@ -1686,7 +1686,7 @@ saves at 28164, frames 28214. HP facts 85 -> 96 (95 -> 96 at 7880).
 same to 7044), x PC 97 vs Redux 85, z -980 vs -1012, inside st12's recorded walk (cd 15). 3,529 of 4,702 compared lines differ.
 That is the usual PC/Redux split of this chain (segroute54's file first differed at 8010 from 5400), not a new one.
 
-**Release check.** All 251 milestones PASS (run-rgupm372, cd-timing cpu). The chain after sub-city 1 (`seg_heal_street1_big` to
+**Release check.** All 251 milestones PASS (run-rgupm372, cd-timing cpu). Its results.json records revision 2df0d90e3: the run tested the new inputs in the working tree before their commit e54a8f884 (the run's retained `seg_ch9_heal_subcity1.press` and `_card.press` bodies, comments left out, equal the committed 2,031-press file). The chain after sub-city 1 (`seg_heal_street1_big` to
 `seg_heal_stage8_ending`) passes unchanged on the new card: loading the card refills life, so street 1 starts at 96 on both the
 old and the new card, and life at the title is the old run's (80 at 80040).
 
