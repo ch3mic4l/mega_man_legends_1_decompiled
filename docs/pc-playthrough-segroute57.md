@@ -113,10 +113,11 @@ with 13479 requested firing acts and 654 sampled locks. Both batches had
 zero driver/probe errors and observed no return handler, delivery or
 `0x604`. Neither changes release inputs or supplies an accepted route.
 
-The airborne batch did observe carrier accumulation 16 in trial 059
-(radius 2200, facing offset 1536, delay 4, air mode). This is below the
-metadata threshold 30; the carrier accumulation decays between hits.
-It does not establish a successful interruption. That trial ends dead,
+The original airborne counter reported accumulation 16 in trial 059
+(radius 2200, facing offset 1536, delay 4, air mode). P-S61 rechecked
+the actor identity: this value belongs to a selector-1 actor, not the
+vulnerable selector-0 carrier. Actual carrier accumulation stays zero.
+That trial ends dead,
 with boss life still 1536. The air driver releases R2 and holds CROSS for
 8 passes in a 48+delay cycle, then returns to aiming/fire and releases
 again at cycle 44+delay. Trial 006 independently observes player handler
@@ -147,11 +148,11 @@ The continuation skips those first five parameter combinations and stops
 only on sampled boss life below1536 or `0x604`. In 1205.61 seconds it
 completed 85 trials, with zero driver/probe errors, 11337 requested firing
 acts, 271 sampled locks, minimum boss life1536 and maximum sampled
-carrier accumulation16. No `SUCCESS.json` was produced and no `0x604`
+carrier accumulation0 after the P-S61 selector correction. No `SUCCESS.json` was produced and no `0x604`
 was observed; 74 endpoints are dead. Its 23 unvalidated candidate-state
 samples likewise do not establish any delivery or return-handler event.
 The first five trials requested 860 firing acts and sampled 32 locks;
-all five end dead, minimum boss life1536, maximum accumulation16, zero
+all five end dead, minimum boss life1536, maximum carrier accumulation0 after that correction, zero
 probe errors and no `0x604`. Together with the original three batches,
 1055 completed trials have earned no Woods defeat. This remains a finite
 search with sampled observations, not an impossibility result.
@@ -223,3 +224,14 @@ Evidence: `ancestry/cardon-unchanged/probe.log` and `cardon-result.json`.
 The original manifest and all downstream IDs remain unchanged until
 this health/combat difference is routed and validated.
 No new press file or PS1 acceptance claim is introduced by this study.
+
+The `/tmp/seg57-*` drivers and logs cited above are ephemeral local
+artifacts and may disappear after a reboot; the retained build evidence
+does not by itself preserve every search driver.
+
+P-S61 rechecked all 1055 saved driver files with kind0 **and selector0**
+required. The five batches contain respectively 16107, 10500, 4945, 492
+and 6540 actual-carrier samples (38584 total); none has nonzero `f332`
+or a nonzero low24 hit. Selector-1 records account for the old maximum16
+in the three airborne/focused batches. These are sampled observations,
+not proof that no transient hit occurred between samples.
