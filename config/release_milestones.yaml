@@ -9256,3 +9256,57 @@ milestones:
       flag21: 0
     evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604
       via card-earned-road-604-survey.
+- id: card-lake-earned-life-clozer-air-first-survey
+  milestone: seg_lake_earned_life_clozer_air_first
+  start: card-lake-earned-life-clozer-console-survey
+  cd_timing: cpu
+  frames: 23376
+  evidence: docs/pc-playthrough-segroute73.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+    forge
+  press_file: config/pc_play_seg_lake_earned_life_clozer_air_first.press
+  input_sha256: 1b7994ae46ba0328454f1cdf5c06be76872b11eabd48a120feaa1554fbe899c1
+  card:
+    generate: true
+    at: 23374
+    files: 1
+    chain: copy
+  checks:
+  - pass: 23372
+    facts:
+      stage: 23
+      win: 42
+      area: 3
+      x: 0
+      y: -1473
+      z: -256
+      yaw: 1024
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+      flag605: 1
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 2848
+      boat_max: 6400
+      zenny_raw: 85
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag534: 1
+      flag535: 1
+      flag536: 1
+      flag49: 1
+      flag53: 1
+      flag44: 1
+      flag21: 1
+    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604
+      via card-earned-road-604-survey.
