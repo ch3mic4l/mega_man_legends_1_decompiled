@@ -40,7 +40,8 @@ acts: {"act": "FIGHT", "n": N, "seq": [...]} cycles its presses for N steps; {"a
 from the foe on a circle while it is nearer than D (the away vector turned T units, the side flipping when the run is stuck) and
 fires (R2 + SQUARE) when it is farther, until its life is 0 (the first ruin's area-3 boss); "hold": B holds R2 + B there
 instead (m7-segroute6: TRIANGLE, the special weapon, for st1a's arena-15 boss; with "pulse": true pressed on every other step,
-for a weapon that fires once per press, m7-pcplay43), and with "aim": E it holds B alone once
+for a weapon that fires once per press, m7-pcplay43; with "runfire": B, R2 + B on every other step of the run away too, locked on,
+m7-pcplay44), and with "aim": E it holds B alone once
 L1 / R1 have turned the player to within E yaw units of the foe; {"act": "THROUGH", "to": [X, Z],
 "arrive": [X, Z], "n": N} walks on toward a point past a walk-in door (a trigger cell that transfers without CIRCLE) until the
 arrival. FIGHT and KITE end early, as an arrival, when the player is moved more than 1,500 units in one step; the hit burst is off
