@@ -7975,9 +7975,7 @@ milestones:
       msg: 0
       chapter: 4
       pending_chapter: 4
-      flag53d: 1
-      flag521: 1
-    evidence: P-S67 earned Roll SUPPORT and developed Jump Springs; no override.
+    evidence: P-S67 full earned-card PC replay; ordinary input continuation.
     pass: 34000
 - id: seg_lake_earned_boat1
   milestone: seg_lake_earned_boat1
