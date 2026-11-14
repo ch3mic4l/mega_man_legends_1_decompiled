@@ -1779,3 +1779,10 @@ five hits land at 42942, 43026, 43122, 43206, 43290 (12 each, the boss charging 
 with R1 instead of L1 kills the boss but loses 76; L1 and R1 in turns, no strafe, or DOWN (back) leaves the boss alive at 43700 (40
 to 88 lost). A jump (CROSS 6) put in at cd:69+40 to +100, every 4 passes, never avoids the first hit: from +56 it changes nothing,
 and the earlier ones lose more. The phase is kept as recorded.
+
+Area 4's hit (19990): a jump or a 6-pass LEFT / RIGHT / UP / DOWN put in at cd:42+6234 to +6270 is either ignored (the same 10 lost,
+rand and the area 3 arrival unchanged) or costs more. The second visit's 8 (37350; the stun starts at 37330): presses from
+cd:62+1931 on change nothing (inside the stun). Earlier ones (a jump at +1895, +1905 or +1916, or the +1919 / +1925 walk press turned
+another way) avoid it, but rand and the place drift (rand_calls at 38000 from 203686 to 205763 against 205176). The closest, DOWN at
++1919 ((-890, -2748) against (-857, -2729), 97 calls fewer), loses the same 60 in the arena, then leaves the route: it reaches the
+stage 7 / stage 1 loop at 47500 and never stage 27. A no-hit second visit needs the rest of stage 26 walked again.
