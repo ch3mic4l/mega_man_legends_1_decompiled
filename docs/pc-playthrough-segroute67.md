@@ -104,3 +104,12 @@ The all-entry release run at31311e1b3e03ac071c022e455346ccbc41606ca4 passed257/2
 Release PASS asserts the registered PC endpoints, not Redux equivalence or second
 battle completion. `tests/test_release_check.py` has115 passing tests and covers
 the new IDs/facts plus the segroute65 pre-save review correction.
+
+## Segroute69 review follow-up
+
+At `f8a2a8ce26f2ea71831945f881728104c4d0cff3`, the live observer and
+release endpoint assert earned Support Car (0x53D) and Jump Springs (0x521).
+A same-card Redux retry moved the takeoff comparison before the pause: min_hold1,
+4500..7900, step4, reports SAME through7900 across851 state lines. Evidence:
+`build/pc/segroute69/takeoff-review-redux/comparison.json`. The later takeoff
+endpoint remains a PC assertion; this comparison covers only the stated interval.
