@@ -8622,3 +8622,50 @@ milestones:
       part2: 0
     evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
       via card-earned-road-604-survey.
+- id: card-lake-earned-life-boss-won-survey
+  milestone: seg_lake_earned_life_boss_won
+  start: card-lake-earned-life-gate-survey
+  cd_timing: cpu
+  frames: 16000
+  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+    forge
+  press_file: config/pc_play_seg_lake_earned_life_boss_won.press
+  input_sha256: f8c1c3d3d9373d3122fa4d964735a885bc7e5717b26768b110c21f9e44aebcb1
+  card:
+    generate: true
+    at: 15998
+    files: 1
+    chain: copy
+  checks:
+  - pass: 15996
+    facts:
+      stage: 20
+      win: 39
+      area: 4
+      x: -123
+      y: -1
+      z: -8376
+      yaw: 2384
+      hp: 32
+      gmode: 3
+      msg: 0
+      chapter: 6
+      pending_chapter: 6
+      flag605: 1
+      flag606: 1
+      flag607: 1
+      flag608: 1
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 10
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
+      via card-earned-road-604-survey.
