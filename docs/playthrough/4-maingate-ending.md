@@ -2069,20 +2069,27 @@ chained card; the card is a measurement, not a route), replayed through the comm
 at phase 2's start (Buster Parts; the forged part is the list's fourth entry: DOWN, RIGHT). Slot 3 (Omni-Unit Ω) is replaced, which
 keeps attack 7; `s2` replaces slot 2 (Power Raiser Ω). The fight is P-S70's DODGE legs from pass 45400. Every hit is 90.
 
-| Loadout | Levels | Legs | Damage before death, mean (best) | Damage a 1000 passes alive, mean | Sub-mode 5 rate (one leg, v004) |
-|---|---|---|---|---|---|
-| Chain (control, the menu played) | 7/2/2/1 | 8 (c3's best 8) | 1,766 (3,060) | 955 | 4.3 a pass |
-| Turbo Charger Ω 0x507 in slot 3 (2,200z, sold) | 7/3/0/0 | 8 | 2,160 (4,590) | 1,162 | 6.2 |
-| 0x512 in slot 2 (the heal chain's buster) | 7/4/2/3 | 8 | 3,161 (4,950) | 1,497 | 6.3 |
-| Turbo Battery 0x504 / Blaster Unit Ω 0x500 / 0x51F / 0x517 / 0x512 in slot 3 | 7/4/0/0, 7/3/0/0, 7/0/0/1, 7/0/0/2, 7/2/0/2 | 1 each (v004) | 1,260 .. 1,440 | 894 .. 1,021 | 5.7 (0x517) |
+| Loadout | Levels | Legs | Damage while alive, mean (best) | Passes alive, mean (max) | Damage a 1000 passes alive, mean | Sub-mode 5 rate (one leg, v004) |
+|---|---|---|---|---|---|---|
+| Chain (control, the menu played) | 7/2/2/1 | 8 (c3's best 8) | 1,766 (3,060) | 1,308 (1,836) | 1,335 | 4.3 a pass |
+| Turbo Charger Ω 0x507 in slot 3 (2,200z, sold) | 7/3/0/0 | 8 | 2,149 (4,590) | 1,317 (2,604) | 1,681 | 6.2 |
+| 0x512 in slot 2 (the heal chain's buster) | 7/4/2/3 | 8 | 3,139 (4,950) | 1,701 (2,838) | 1,991 | 6.3 |
+| Turbo Battery 0x504 / Blaster Unit Ω 0x500 / 0x512 / 0x517 in slot 3 | 7/4/0/0, 7/3/0/0, 7/2/0/2, 7/0/0/2 | 1 each (v004) | 1,260 .. 1,440 | 936 | 1,346 .. 1,538 | 5.7 (0x517) |
+| 0x51F in slot 3 | 7/0/0/1 | 1 (v004) | 1,350 | 1,614 | 836 | – |
 | Blast Unit 0x508 in slot 2 (P-S70) | 7/4/2/1 | 24 | mean boss 13,905 (best 12,064) | – | – |
 
-All 32 new legs die; the five slot-3 swaps on v004 all die at the same pass (46822), so on one leg the loadout changes the hits, not
-the survival. More energy or rapid raises the rate by about a fifth (sold Turbo Charger) to a half (unsold 7/4/2/3). The heal
+All 32 new legs die. **The live interval** (m7-segroute72 review): from the leg's first pass to the first state line with HP below 0 (the
+killing hit; HP 0 is still alive, `Player_hit_react` clamps the first hit that reaches it), and the damage the boss took up to the last
+line before it (hits that land after the death are left out: 22 on the 0x512 legs, 11 on the Charger's). On v004, 0x504, 0x500, 0x512 and
+0x517 reach HP 0 at 45976 and die at 46336 (936 passes); 0x51F reaches HP 0 at 46396 and dies at 47014 (1,614): survival differs with the
+loadout too, so no single cause is shown. P-S72 first counted to the run's last line (46822, after the death); the rates above replace
+those. More energy or rapid raises the rate by about a quarter (sold Turbo Charger, 1,681 against 1,335) to a half (unsold 7/4/2/3, 1,991). The heal
 chain's buster alone, on these legs, leaves the boss at 11,434 or more.
 
 **Zenny on the chained route** (PC; image +0x184 of each leg's card, regenerated from `card-ch8-chained-heal` with the committed
-files, and of five cards saved inside the phase-1 file's replay at 18310, 31620, 33640, 38140 and 44960):
+files; the Main Gate rows from m7-segroute74's state-line field `zenny=` on a replay of `seg_ch9_chained_phase1`'s file from the
+stage-8 card, every 10 passes, which reaches phase 2's start at HP 72. P-S72's five cards saved inside a replay were not evidence:
+that replay left the route at pass 20384, m7-segroute72 review):
 
 | Leg | Zenny at its end | Earned |
 |---|---|---|
@@ -2091,20 +2098,23 @@ files, and of five cards saved inside the phase-1 file's replay at 18310, 31620,
 | `seg_ch9_chained_street2_card` | 2,950 | +100 |
 | `seg_ch9_chained_street3_card` | 2,950 | 0 |
 | `seg_ch9_chained_stage8_card` | 4,600 | +1,650 |
-| `seg_ch9_chained_maingate` (shop: gauge 1,000, canteen 650) to phase 1's start | 2,950 | 0 (the area-1 pick-ups are not zenny) |
-| `seg_ch9_chained_phase1` to phase 2's start | 2,950 | 0 |
+| `seg_ch9_chained_maingate`: the shop (gauge 1,000 at 9180, canteen 650 at 9510) | 2,950 | -1,650 |
+| `seg_ch9_chained_maingate`: area 1's pick-ups (32040, 32060, 32080: +250, +500, +500) to phase 1's start | 4,200 | +1,250 |
+| `seg_ch9_chained_phase1` to phase 2's start (45000) | 4,200 | 0 |
 
 The life gauge's price follows the maximum (`Moji_cmd_B8_answer_list_build`: the halfwords before `D_8008FE40`): 500 at 80,
 1,000 at 96, 3,000 at 112, 5,000 at 128, 10,000 at 144 and above. The cheapest way to more firepower is the Turbo Charger Ω
-(2,200z), affordable at stage 8 (4,600) only instead of the gauge and canteen that win phase 1 (P-S68). The largest sum the chain
+(2,200z), affordable at stage 8 together with the gauge and canteen that win phase 1 (P-S68): 4,600 - 1,000 - 650 = 2,950, and 750
+are left after it (m7-segroute72 review; P-S74 buys it). The largest sum the chain
 can raise is 29,200 at stage 8 by selling the Omni-Unit Ω: enough for the Turbo Battery (7,200) in its slot (7/4/0/0), the four
-gauges (1,000 + 3,000 + 5,000 + 10,000; maximum 160) and the canteen (26,850 in all). No leg was re-recorded: on the measured legs the best buyable part
-gives 1.2 times the damage rate, and that plan also drops the rapid and range the Omni-Unit gives.
+gauges (1,000 + 3,000 + 5,000 + 10,000; maximum 160) and the canteen (26,850 in all). No leg was re-recorded here; P-S74 does. On the measured legs the best
+buyable part gives about 1.26 times the damage rate (1,681 / 1,335), and that plan also drops the rapid and range the Omni-Unit gives.
 
-**The gap.** Phase 2 needs 16,384 at 90 a shot: 183 hits. The best leg landed 69 (6,210, P-S70) before death, at 1.95 a pass over
-3,180 passes, losing 72 HP. At those rates a kill needs about 8,400 passes alive, about 190 HP at phase 2's start (the chain has 72;
+**The gap.** Phase 2 needs 16,384 at 90 a shot: 183 hits. The best leg landed 69 (6,210, P-S70) before death: from 44960, HP 0 at
+47360 and the killing hit at 47648 (2,688 passes alive, 2.31 a pass), losing 72 HP. At those rates a kill needs about 7,100 passes alive: at that leg's 72 HP in 2,688 passes, about 190 HP at phase 2's start (the chain has 72;
 with all the gauges above and the canteen kept for phase 2, about 124 if phase 1 costs what it does now), or about 2.6 times the
-damage with the same survival. The buyable parts give 1.2 times (mean), the unsold 7/4/2/3 buster 1.8 times. The game offers the
+damage with the same survival (16384 / 6210). Both figures hold only for that leg's tactic and survival. The buyable parts give about
+1.26 times the rate (mean, live interval), the unsold 7/4/2/3 buster about 1.5 times. The game offers the
 rest only outside this chain's money: rapid parts are not sold at the Junk Shop now (0x512 76,000, 0x517 21,200), and the Shining
-Laser at 3/3 needs three finds and 750,000z (P-S70). The chain earns 1,750z from chapter 8's card to the arena. So the chain
+Laser at 3/3 needs three finds and 750,000z (P-S70). The chain earns 1,750z from chapter 8's card to the shop, and 1,250z more in the Main Gate's area 1, after the shop. So the chain
 still stops at phase 2; no file, milestone or census row changes.
