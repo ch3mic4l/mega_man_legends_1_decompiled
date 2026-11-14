@@ -7713,7 +7713,18 @@ milestones:
     chain: copy
     set_flags:
     - 1540
-  checks: []
+  checks:
+  - pass: 5140
+    facts:
+      stage: 10
+      win: 29
+      area: 0
+      hp: 80
+      flag7e1: 0
+      x: [-2077, -2045]
+      y: [-1553, -1521]
+      z: [9679, 9711]
+    evidence: 'm7-segroute67 review fix: fresh earned-road replay at pass5140, (-2061,-1537,9695), HP80; build/pc/segroute67/review-checkpoint/probe.log'
   input_sha256: 9bc1256696b7b70b216a7cdffba80671dbe1d55fd4b4328ce0b06dae74e74ebc
 - id: card-earned-forest-604-survey
   milestone: 38

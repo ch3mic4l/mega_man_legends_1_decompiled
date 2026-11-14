@@ -880,6 +880,9 @@ def test_earned_604_survey_preserves_the_historical_woods_and_forest_chain():
     assert survey['card'] == {
         'generate': True, 'at': 5150, 'files': 1, 'chain': 'copy', 'set_flags': [0x604]}
     assert survey['press_file'] == 'config/pc_play_woods_forge.press'
+    assert [(c['pass'], c['facts']) for c in survey['checks']] == [(5140, {
+        'stage': 10, 'win': 29, 'area': 0, 'hp': 80, 'flag7e1': 0,
+        'x': [-2077, -2045], 'y': [-1553, -1521], 'z': [9679, 9711]})]
     forest = by_id['card-earned-forest-604-survey']
     assert forest['start'] == survey['id']
     assert forest['card'] == {'generate': True, 'at': 19300, 'files': 1, 'chain': 'copy'}
