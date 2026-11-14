@@ -40,7 +40,8 @@ BUILD = ROOT / "build"
 SCRATCH_PARENT = BUILD / "pc" / "jev-work"
 LIVE_FRAMES = 1_000_000          # the smoke's own end of a run is out of the way: the probe ends it
 MODES = ("replay", "record", "live")
-PRESS_ENV_MAX = 120_000          # the press list travels in one environment string; Linux caps one at 131,072 bytes (MAX_ARG_STRLEN)
+PRESS_ENV_MAX = 120_000          # one environment string's size Linux allows (131,072 bytes, MAX_ARG_STRLEN), less a margin: the press list
+                                 # is longer than that for a long chain, so it travels in a file (press_file; m7-pcplay44)
 REDUX_TAIL = 60                  # lines of Redux's output kept in redux.log (smoke.Run.tail)
 TERMINATING_JOIN_S = 2.0         # how long a terminating run waits for the player thread
 
@@ -331,6 +332,14 @@ def input_card(path):
     return p
 
 
+def press_file(work, presses):
+    """Write the probe's press text (pressscript.press_env: `MOMENT|BUTTON[+BUTTON...]|HOLD;...`) to `work`/presses.txt for
+    jev_probe.lua's MML_JEV_PRESS_FILE and return the path: no environment-string size limit applies to it (m7-pcplay44)."""
+    path = Path(work) / "presses.txt"
+    path.write_text(pressscript.press_env(presses) + "\n")
+    return path
+
+
 def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", decide=None, timeout=900.0, redux=REDUX,
               cue=None, elf=None, exe=None, window=False, wait_s=120, grace=5.0, log=None, watch=None, watch_every=6, watch_from=0, shots=(), wwatch=None, wwatch_from=0, wwatch_max=20000,
               on_log=None, on_stop=None, join_s=40.0, card1=None):
@@ -355,9 +364,6 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
     if mode == "live" and decide is None:
         raise SetupError("live mode needs a player")
     card1 = input_card(card1)
-    if presses and len(pressscript.press_env(presses)) > PRESS_ENV_MAX:
-        raise SetupError(f"{len(presses)} presses are too many for Redux: the list travels in one environment string, which Linux caps at "
-                         f"131,072 bytes (about 4,200 presses); the PC backend (--backend pc) has no such limit")
     redux = Path(redux).resolve()
     cue = Path(cue or ROOT / "build" / "us" / "MML.cue").resolve()
     elf = Path(elf or ROOT / "build" / "us" / "main.elf").resolve()
@@ -459,10 +465,12 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
                            # stage (a death, GAME OVER and the attract, a Continue into another stage); it keeps its heartbeat check
                            # while the stage is up (redux/boot_smoke.lua). The PC backend has no such limit.
                            MML_SMOKE_LIVE_ANY_WINDOW="1")
-                for k in ("MML_SMOKE_SHOTS", "MML_SMOKE_MENU_DWELL", "MML_JEV_PRESS", "MML_JEV_SYNTH", "MML_JEV_WATCH", "MML_JEV_WATCH_FROM", "MML_JEV_WWATCH", "MML_JEV_WWATCH_FROM", "MML_JEV_WWATCH_MAX", "MML_JEV_WWATCH_LIB", "MML_JEV_SHOTS", "MML_FRAME_PRESS"):
+                for k in ("MML_SMOKE_SHOTS", "MML_SMOKE_MENU_DWELL", "MML_JEV_PRESS", "MML_JEV_PRESS_FILE", "MML_JEV_SYNTH", "MML_JEV_WATCH", "MML_JEV_WATCH_FROM", "MML_JEV_WWATCH", "MML_JEV_WWATCH_FROM", "MML_JEV_WWATCH_MAX", "MML_JEV_WWATCH_LIB", "MML_JEV_SHOTS", "MML_FRAME_PRESS"):
                     env.pop(k, None)
                 if presses:
-                    env["MML_JEV_PRESS"] = pressscript.press_env(presses)
+                    # m7-pcplay44: the list goes in a file of the scratch directory (MML_JEV_PRESS_FILE, read by jev_probe.lua), not in
+                    # one environment string, which Linux caps at 131,072 bytes (MAX_ARG_STRLEN: about 4,200 presses)
+                    env["MML_JEV_PRESS_FILE"] = str(press_file(work, presses))
                 if synth:
                     env["MML_JEV_SYNTH"] = synth
                 if watch:
