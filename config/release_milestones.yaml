@@ -8019,3 +8019,46 @@ milestones:
       chapter: 5
       pending_chapter: 5
     evidence: P-S67 complete PC replay of the earned-card first Lake win.
+- id: card-lake-earned-range-takeoff-survey
+  milestone: seg_lake_earned_range_takeoff
+  start: card-earned-cardon-chapter4-survey
+  cd_timing: cpu
+  frames: 42604
+  evidence: docs/pc-playthrough-segroute69.md; shop purchase by inputs; inherited Woods 0x604 survey only;
+    no new override
+  press_file: config/pc_play_seg_lake_earned_range.press
+  input_sha256: f23bdc8c7b5de756b7dc4c56a359b195e864ad8c12a008cdb131f912bef7a301
+  card:
+    generate: true
+    at: 42603
+    files: 1
+    chain: copy
+  checks:
+  - facts:
+      stage: 13
+      win: 32
+      area: 0
+      hp: 80
+      x: -1664
+      y: -129
+      z: 1376
+      yaw: 3072
+      gmode: 3
+      msg: 0
+      chapter: 4
+      pending_chapter: 4
+      flag53d: 1
+      flag521: 1
+      zenny_raw: 1
+      buster_attack: 1
+      buster_energy: 0
+      buster_range: 2
+      buster_rapid: 0
+      part0: 14
+      part1: 12
+      part2: 0
+      flag50b: 1
+      flag50d: 1
+      flag50f: 0
+    evidence: 'P-S69 full earned-card PC replay: purchased range part equipped and ten zenny remain.'
+    pass: 42600

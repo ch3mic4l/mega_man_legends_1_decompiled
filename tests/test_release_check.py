@@ -103,7 +103,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
     assert {n for n in represented if isinstance(n, str)} == {
         'seg_clozer_chained_air_buster_win', 'card-ch8-chained',
         'seg_ch8_chained_city_walk', 'card-ch8-chained-heal',
-        'seg_lake_earned_takeoff', 'seg_lake_earned_boat1', 'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
+        'seg_lake_earned_range_takeoff', 'seg_lake_earned_takeoff', 'seg_lake_earned_boat1', 'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
         'seg_lake_takeoff_card', 'seg_lake_takeoff', 'card-clozer-chained-key535', 'card-clozer-chained-keys535-534', 'seg_clozer_console_chain', 'seg_clozer_area3_door', 'seg_clozer_key535', 'seg_clozer_key534', 'seg_lake_takeoff_join_card', 'seg_clozer_two_keys', 'seg_clozer_boss_join_card', 'seg_clozer_boss', 'seg_clozer_console_join_card', 'seg_clozer_console_keys', 'seg_clozer_air_battle_win', 'seg_ch8_city_walk', 'seg_clozer_generator', 'seg_clozer_gen_boss_join_card', 'seg_clozer_gen_console_join_card', 'seg_clozer_flutter_return', 'seg_clozer_way_back', 'seg_clozer_way_back_air_win', 'seg_ch8_heal_card', 'seg_air_battle_card', 'seg_air_battle_win', 'card-clozer-chained-boss-join', 'card-clozer-chained-console-join', 'card-clozer-chained-gen-boss-join', 'card-clozer-chained-gen-console-join', 'seg_clozer_chained_air_battle', 'seg_clozer_chained_boss', 'seg_clozer_chained_console_keys', 'seg_clozer_chained_flutter_return', 'seg_clozer_chained_generator', 'card-clozer-chained-boss', 'seg_clozer_air_buster_boundary',
@@ -1175,3 +1175,19 @@ def test_earned_takeoff_requires_support_and_springs(field):
             changed[field] = value
         log = 'S pass=34000 ' + ' '.join(f'{k}={v}' for k, v in changed.items())
         assert field in rc.wrong_fact([check], log)
+
+
+def test_earned_range_shop_card_has_no_overrides_and_checks_loadout_and_money():
+    doc, _ = rc.load()
+    card = next(e for e in doc['milestones'] if e['id'] == 'card-lake-earned-range-takeoff-survey')
+    assert card['start'] == 'card-earned-cardon-chapter4-survey'
+    assert card['frames'] == 42604
+    assert card['press_file'] == 'config/pc_play_seg_lake_earned_range.press'
+    assert card['card'] == {'generate': True, 'at': 42603, 'files': 1, 'chain': 'copy'}
+    assert [(c['pass'], c['facts']) for c in card['checks']] == [(42600, {'stage': 13, 'win': 32, 'area': 0, 'hp': 80, 'x': -1664, 'y': -129, 'z': 1376, 'yaw': 3072, 'gmode': 3, 'msg': 0, 'chapter': 4, 'pending_chapter': 4, 'flag53d': 1, 'flag521': 1, 'zenny_raw': 1, 'buster_attack': 1, 'buster_energy': 0, 'buster_range': 2, 'buster_rapid': 0, 'part0': 14, 'part1': 12, 'part2': 0, 'flag50b': 1, 'flag50d': 1, 'flag50f': 0})]
+    check = card['checks'][0]
+    for key in check['facts']:
+        changed = dict(check['facts'])
+        changed[key] += 1
+        line = 'S pass=42600 ' + ' '.join(f'{k}={v}' for k, v in changed.items())
+        assert key in rc.wrong_fact([check], line)
