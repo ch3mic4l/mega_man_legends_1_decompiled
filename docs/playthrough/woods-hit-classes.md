@@ -12,7 +12,8 @@ The inherited `card-woods-boss-604` remains a forge.
 `f328 & 8`. It adds the amount to `f332`; bit `0x20000000` returns the
 carrier immediately, otherwise the accumulated amount must reach descriptor
 byte `0x29`. The captured descriptor value is 30. Accumulation also decays
-in the carrier's ordinary step, so two separated weak hits are not equivalent
+in the carrier's ordinary step (`func_80104154`, halfword `+0x332`), so
+two separated weak hits are not equivalent
 to a 32-damage hit. A return sets `f09 = 1`, clears the halfword at `0xA`
 and accumulation, and faces opposite the owner.
 
