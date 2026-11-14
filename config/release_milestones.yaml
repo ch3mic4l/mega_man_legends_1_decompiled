@@ -7791,9 +7791,10 @@ milestones:
   frames: 82100
   evidence: docs/pc-playthrough.md, m7-segroute55-r1 chapter 10 -> 11 live on lane6's heal chain from stage 8 by inputs (Junk Shop,
     Main Gate re-walked where the chain differs), the arena's two phases won, stage 27, Roll's question, the ending, the epilogue and
-    the title
+    the title; m7-pcplay46 drops the second Life Gauge's two presses (refused for Zenny on the old card, affordable with the walked
+    chain's 525)
   press_file: config/pc_play_seg_heal_stage8_ending.press
-  input_sha256: ca55bf8e1474e8e5607136b3316834e57103091214c7763ac7dbd9ce3e7fafd7
+  input_sha256: 0d168d8f326a4a3baf20749bef00c061c6f75a35a336033b25300d90ae3968e3
   checks:
   - pass: 8800
     facts:
