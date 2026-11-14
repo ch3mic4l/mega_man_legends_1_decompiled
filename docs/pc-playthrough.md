@@ -1388,11 +1388,11 @@ have no `Game_zenny_add`. The parts' sources, from the chest census and message 
 | 10 | Grand Grenade | Bomb Schematic 0x561 | a gift in stage 3 area 5 (`st03_05.msg` 7) | - |
 | 11 | Splash Mine | Mine Parts Kit 0x558 | the junk store man's reward (`ST04_00.MSG` 0x30), developed at the Flutter (`STFF_FD.MSG` 0x1E) | earned on the route (row 23) |
 | 12 | Shield Arm | Mystic Orb 0x55C, Marlwolf Shell 0x55D | 0x55C not located; 0x55D the kids' base pile (stage 16 area 1, `st10_01.msg` 0x2D) once their base is finished (entry 0x16 sets 0x237) | - |
-| 13 | **Shining Laser** | **X Buster 0x569, Weapon Plans 0x56A, Prism Crystal 0x56B** | 0x569: stage 16 area 1, the kids' base: Jim takes the Comic Book 0x555 ("the latest issue of Action Man"; `st10_01.msg` 0x21 asks, 0x23 clears 0x555 and sets 0x21E), then the pile gives 0x569 (0x2B). 0x56A: stage 9 area 8, a hole in the wall (`st09_00.msg` 0x27, once: flag 0x33C), the trigger part of parameter 9 on the raised walkway (see "Stage 9's holes" below). 0x56B: stage 28 (the museum), a visitor's crystal figurine (`ST1C_00.MSG` 0x35 asks, Yes: 0x36 sets 0x2F and 0x56B) | 0x56A: stage 9 is reached on the earned chain (rows 20-21, 30) and the hole is located (area 8, parameter 9, below); its raised walkway was not reached (m7-pcplay50). 0x569: no chain reaches the kids' base. 0x56B: the museum is closed at chapter 2 on the earned chain (below) |
+| 13 | **Shining Laser** | **X Buster 0x569, Weapon Plans 0x56A, Prism Crystal 0x56B** | 0x569: stage 16 area 1, the kids' base: Jim takes the Comic Book 0x555 ("the latest issue of Action Man"; `st10_01.msg` 0x21 asks, 0x23 clears 0x555 and sets 0x21E), then the pile gives 0x569 (0x2B). 0x56A: stage 9 area 8, a hole in the wall (`st09_00.msg` 0x27, once: flag 0x33C), the trigger part of parameter 9 on the raised walkway (see "Stage 9's holes" below). 0x56B: stage 28 (the museum), a visitor's crystal figurine (`ST1C_00.MSG` 0x35 asks, Yes: 0x36 sets 0x2F and 0x56B) | 0x56A: stage 9 is reached on the earned chain (rows 20-21, 30) and the hole is located (area 8, parameter 9, below); its raised walkway was not reached (m7-pcplay50; m7-pcplay51: area 7's door 0 lands on its -385 level, the way there is behind local doors 8/9). 0x569: no chain reaches the kids' base; the Comic Book appears in Yass area 0 only after the kids' saw request (flag 0x21A, m7-pcplay51). 0x56B: the museum is opened by inputs at chapter 2 (`museum-open`, m7-pcplay51), but the crystal visitor comes only with seven or eight relics donated (below) |
 
 "Not located" means none of the searches above found it. The Comic Book 0x555 itself is the first entry of an item table of
 the stage event objects of st0c, st10 and st11 (stages 12, 16, 17; `D_8010D8F0`, `D_80114A50`, `D_8010E220`: 0x555, 0x554,
-0x553); which object holds it was not traced. Item names are the executable's item table `D_8008CBA4`.
+0x553); its object is traced in "The Shining Laser's ingredients" below (m7-pcplay51). Item names are the executable's item table `D_8008CBA4`.
 
 **Enhancement** (Roll's Special Weapons, Enhance Weapon: `Support_roll_enhance_choice` and `Support_roll_enhance_weapon`): the
 weapon at list position p (slot `D_801DC0C8[p]`: 0, 2, 3, ..., 13) and column c (ATK, ENG, RNG, RPD, SPC: entries 0x99, 0x9A/0x9B,
@@ -1450,8 +1450,8 @@ them stay forged.
 **Tried by inputs on the earned chain (m7-pcplay50, `build/pc/p50/`, from `card-forest-entrance`).**
 - The museum: Forest entrance door 1 to the Market, its door 1 to Downtown, Downtown's door 1 to stage 8, then stage 8 area 0's
   door 4 (`m2/walker.log`; stage 8 reached at pass 7592, CIRCLE at the door at 12548). The door shows its own message,
-  `st08_00.msg` 0xF "There's a sign that says: Closed--will be back soon!" (`m2door.png`), and does not open; its lock flag 0x7E4
-  is clear on the card. What opens the museum was not found. No Redux comparison: nothing new reached.
+  `st08_00.msg` 0xF "There's a sign that says: Closed--will be back soon!" (`m2door.png`), and does not open. (m7-pcplay51: its lock flag 0x7E4 is
+  set on the card; pcplay50 read it in the wrong bit order. What opens it is below.) No Redux comparison: nothing new reached.
 - Stage 9's holes: the sub-gate door (stage 3 area 2 door 2) and pcplay6's corridor legs to the husband's room (`w1`..`w3`). Area
   0's object lists (`D_8011BBD8` and `D_8011BD58`, loaded by the cell boxes of `D_8011CA7C`, the stage-9 entry of the table
   `D_8011E430` that st09's `func_801178B4` reads) hold the snakes (kind 0x19), platforms and lifts, not the holes.
@@ -1498,7 +1498,57 @@ ST09.BIN's rectangle list at 0x25804 (count 9; mx, mz, width, height, map pointe
 **Result:** the Shining Laser's three parts are located by message, but none is taken on any chain. The Weapon Plans hole is
 located (stage 9 area 8, parameter 9) and area 8 is reached by inputs on the earned road card, but its raised walkway is not. The museum (Prism Crystal) is closed at chapter 2 on the earned chain. The
 kids' base (X Buster, after the Comic Book trade) is reached by no chain. The Shining Laser is not developed by inputs anywhere
-today, and it stays a disclosed forge of the join-card loadouts, now at 3/3/2.
+today, and it stays a disclosed forge of the join-card loadouts, now at 3/3/2. (m7-pcplay51 below: the museum now opens by
+inputs; the crystal and the X Buster are late.)
+
+**The Shining Laser's ingredients: when each opens (m7-pcplay51, `build/pc/p51/`, measured on the PC).**
+- **Prism Crystal 0x56B, the museum's opening.** Stage 8's install (st08 `func_80100578`) writes the lock slots `D_80113128`
+  (1, 4, 3, 2, 5, 7) from `D_80113130[chapter]`: every chapter's entry locks slot 4, the museum door (stage 8 door 4), and then
+  `Sce_flag_test(0x37)` clears it (`func_8001E460(4, 0, 0)`). Flag 0x37 is set by the painter girl's scene (st08 `func_80102A24`
+  case 1, which also takes the Lipstick 0x549 and places the player at (-1300, 1682)); her talk handler `func_80108180` plays it
+  when 0x549 is held, else message 0x1A once 0x36 is set. The chain: her talk (`st08_00.msg` 0x19 sets 0x36), the Market's clothes
+  shop (stage 4 area 3; `ST04_03.MSG` entry 1 tests 0x36 and goes to entry 5, the red lipstick offer; entry 7 clears 0x36 and
+  gives 0x549), back to her. No chapter gate: it opens at chapter 2.
+- **By inputs:** release-check `museum-open` (`config/pc_play_museum_open.press`, from the earned `card-forest-entrance`):
+  0x36 at 8900, the shop question at 17468 (Yes), the painter's scene by 27308 (0x37 = 1, lock flag 0x7E4 = 0), the museum
+  (stage 28) at 29204, its area 1 at 30464, end 31370 (stage 28 area 1, (-128, -1, 128), hp 90).
+  Same-card Redux comparison (`jev_play.py replay`, step 50, to 31370, `build/pc/p51/rpc` against `build/pc/p51/rrx`, Redux
+  `~/MML1/bin/pcsx-redux`): first difference at 8100 (x PC 8512 vs Redux 8544; equal to 8050), on the walk into stage 8 before
+  the painter; Redux ends in stage 8 at (5162, 5636), hp 84, so the talk, shop and museum presses are checked on the PC only.
+- **The crystal's visitor.** st1c `func_80100360` sums `D_80103C8C[i]` (3, 4, ..., 10 for i = 0x38..0x3F) over the set relic
+  flags 0x38+i and gives the visitor level: 3 at 0x2E or more, 2 at 0x19, 1 at 0xA, else 0. The relic flags are set when relic
+  0x54B+i is donated to the receptionist (`func_80103178` state 4, `func_80102DF8`; `ST1C_00.MSG` 0x20 "Thanks for donating
+  those relics"). The area-1 lists `D_80103C5C[level]` (installed by `func_801002B0`; area 0's are `D_80103C3C`) hold the
+  visitor with message 0x35 (the crystal figurine) at (-521, -1, -131) only at level 3. 0x2E of 52 needs seven relics at
+  least, all four of 0x54F..0x552 among them. Sources (by message): 0x54B and 0x54D stage 14 (`ST0E_00.MSG` 0x1E, 0x1F),
+  0x54C stage 16 area 1 (`st10_01.msg` 0x2A), 0x54E stage 19 (`ST13_00.MSG` 0x1F), 0x550 and 0x551 stage 9 (`st09_00.msg`
+  0x20, 0x23), 0x552 stage 26 (`ST1A_00.MSG` 0x1E); 0x54F not located (no message, chest record or `li` literal).
+- **Measured with a forged survey card** (`story_card.py --set-flag 56..63` on the forest-entrance card, `relics.mcd`, never
+  committed; not a route): the `museum-open` inputs plus a talk from (-421, -131) facing 1024 (`vis.json`, `wv/`): the visitor
+  is in area 1, her question comes, and Yes sets 0x2F and gives 0x56B (pass 32108). With no relics area 1 holds the curator only.
+- **X Buster 0x569, the Comic Book's object.** The kids' find-items are kind-0x28 records of 0x14 bytes, the same four in
+  st0c, st10 and st11 (`D_8010D860`, `D_801149C0`, `D_8010E190`): variant 0, the Comic Book 0x555, at (1793, -1025, 5881);
+  variants 1 to 3 (0x554, 0x553, 0x544) at (-5914, -257, -3061), (-1656, -641, -6751) and (-1603, -513, -3607). Stage 16's
+  handler st10 `func_80100ADC` spawns the comic in area 0 when flag 0x21B is set and 0x229 (taken, `D_8010D8B0`) is clear
+  (stage 12's `func_801012D4` and stage 17's `func_80100578` do the same for the beetle, 0x22A, and the stag, 0x22B). Stage 16's
+  entry (st10 `text.c:109`) sets 0x21B once 0x21A is set and Game_work +0x62 (`D_800C1B72`) is 0xB or more (45 at chapter 2 on
+  these cards). 0x21A is set when Jim gets the saw (`st10_01.msg` 0x12; 0xE asks for it), the kids' base requisitions. Then
+  Jim's trade (0x21) and the pile (0x2B) as above. Not played: no chain does the requisitions.
+- **Weapon Plans 0x56A, the walkway.** Area 8's raised level (-385) is three north-south walkways (x about -9100, -6000 and
+  -1900; chests on each, at (-8948, -385, -6400), (-5888, -385, -6400) and (-1792, -385, -4864), RAM snapshot `a8`) and the east
+  platform with its ramp; area 7 (door 0 to area 8's (768, -385, -3712), door 2 back) has no other transfer door (its doors 1 and 2
+  are local), off the east platform's corridor. The walkways start at the south hall (z about -9216 to -10240), which is split into walled cells: the arrival room's
+  door 7 and door 6 lead to the cell x 0..1000 only (`wh/`: the walls at x 0 and 1000 hold the player). The hall's west cell is
+  entered from area 4's door 2 ((9984, -8960) to (-10624, -1, -9984)). **By inputs** on `card-forest-entrance` (scratch,
+  `ws9g/`): lane3's `pc_play_seg_forest_chapter3.press` to stage 3 area 0's north end, then stage 3 area 0 door 2 (slot 4, open
+  from chapter 1: st03 `D_801152EC`) to stage 9 area 1 at 18410, its local doors 11 and 10, the corridor and a squeeze at
+  (540, -2290), west and south, area 1 door 2 to area 4 at 22574 ((8096, -769, 5376), hp 90). Area 4's arrival corridor (x about
+  9200..9700, z 4129..6623) ends at local door 4 (9472, 3840), which a CIRCLE from (9472, 4129) facing 0 does not open
+  (`ws9h/`; a fight lock or another condition, not traced), so its ground hall, door 2, the walkway and the Weapon Plans are
+  still not reached.
+- **Development:** none of the three ingredients is held on any earned chain, so the laser is not developed and no card was made;
+  `lake_boat_jump_nolife`'s laser and decomp's phase 2 stay forged. The crystal's relic gate (seven relics from stages 9, 14,
+  16, 19 and 26, and the unlocated 0x54F) puts the earliest chain with all three open late, after those ruins.
 
 ## Continue after GAME OVER (m7-gotitle1)
 
