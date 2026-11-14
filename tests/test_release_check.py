@@ -109,6 +109,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
         'seg_lake_takeoff_card', 'seg_lake_takeoff', 'card-clozer-chained-key535', 'card-clozer-chained-keys535-534', 'seg_clozer_console_chain', 'seg_clozer_area3_door', 'seg_clozer_key535', 'seg_clozer_key534', 'seg_lake_takeoff_join_card', 'seg_clozer_two_keys', 'seg_clozer_boss', 'seg_clozer_boss_card', 'seg_clozer_console_join_card', 'seg_clozer_console_keys', 'seg_clozer_air_battle_win', 'seg_ch8_city_walk', 'seg_clozer_generator', 'seg_clozer_gen_console_join_card', 'seg_clozer_flutter_return', 'seg_clozer_way_back', 'seg_clozer_way_back_air_win', 'seg_ch8_heal_card', 'seg_air_battle_card', 'seg_air_battle_win', 'card-clozer-chained-boss-join', 'card-clozer-chained-console-join', 'card-clozer-chained-gen-boss-join', 'card-clozer-chained-gen-console-join', 'seg_clozer_chained_air_battle', 'seg_clozer_chained_boss', 'seg_clozer_chained_console_keys', 'seg_clozer_chained_flutter_return', 'seg_clozer_chained_generator', 'card-clozer-chained-boss', 'seg_clozer_air_buster_boundary',
         'seg_clozer_gen_flutter', 'seg_clozer_flutter_buster', 'seg_clozer_down_panel', 'seg_clozer_ledge_lift',   # m7-pcplay43
+        'pcplay_chained_clozer_raised_walk', 'pcplay_chained_clozer_boss', 'pcplay_chained_clozer_boss_card',   # m7-pcplay48
         'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
@@ -1192,3 +1193,25 @@ def test_pcplay43_boss_join_cards_saved_at_the_new_ends():
     by_id = {e['id']: e for e in doc['milestones']}
     assert 'seg_clozer_boss_join_card' not in by_id   # m7-pcplay44: retired (the boss is won on the walked chain)
     assert 'seg_clozer_gen_boss_join_card' not in by_id   # m7-pcplay45: retired (the air battle is won on the walked chain)
+
+
+def test_pcplay48_lane3_chain_reaches_the_raised_walk_by_inputs():
+    # m7-pcplay48: lane3's chain from card-clozer-chained-keys535-534 onto area 8's raised walk, the boss and the right chest by inputs
+    # (the Guidance Unit chest, the Active Buster at Roll's, tile 278, the ledge lift); lane3's join card and its entries are unchanged
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    files = ['config/pc_play_seg_clozer_generator_chained.press', 'config/pc_play_pcplay_chained_clozer.press']
+    walk, boss, card = (by_id[f'pcplay_chained_clozer_{n}'] for n in ('raised_walk', 'boss', 'boss_card'))
+    for e in (walk, boss, card):
+        assert e['start'] == 'card-clozer-chained-keys535-534' and e['press_files'] == files and e['cd_timing'] == 'cpu'
+        assert e['input_sha256'] == walk['input_sha256']
+    assert 'card' not in walk and 'card' not in boss and walk['press_count'] == 2124 and 'press_count' not in boss
+    assert card['card'] == {'generate': True, 'at': 29400, 'files': 1, 'chain': 'copy'}
+    w = {c['pass']: c['facts'] for c in walk['checks']}
+    assert w[14970]['flag563'] == w[14970]['flag44b'] == 1 and w[19600]['wsel'] == 8 and w[19600]['flag4c8'] == 1
+    assert (w[28790]['area'], w[28790]['x'], w[28790]['y'], w[28790]['z']) == (8, -1280, -769, -1344) and w[28400]['flag53'] == 1
+    end = boss['checks'][-1]
+    assert end['pass'] == 29390 and card['checks'] == [end]
+    assert (end['facts']['x'], end['facts']['z'], end['facts']['yaw'], end['facts']['hp'], end['facts']['flag536']) == (3741, 736, 2968, 31, 1)
+    # lane3's entries keep their join card (lane3 re-places them)
+    assert by_id['seg_clozer_chained_boss']['start'] == by_id['card-clozer-chained-boss']['start'] == 'card-clozer-chained-gen-boss-join'

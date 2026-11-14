@@ -5657,6 +5657,207 @@ milestones:
     at: 8363
     files: 1
     chain: copy
+- id: pcplay_chained_clozer_raised_walk
+  cd_timing: cpu
+  milestone: pcplay_chained_clozer_raised_walk
+  start: card-clozer-chained-keys535-534
+  frames: 28790
+  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay48: lane3''s chained route onto area 8''s raised walk by inputs (no join card): from lane3''s generator, the
+    Guidance Unit chest, the Active Buster at Roll''s, tile 278, the rim grab, the ledge lift, the boss, area 7 door 1'
+  press_files:
+  - config/pc_play_seg_clozer_generator_chained.press
+  - config/pc_play_pcplay_chained_clozer.press
+  input_sha256: 97077e6b038fd4c937620856f45306049c55ded8d990e2e9093168fe0559c255
+  press_count: 2124
+  checks:
+  - pass: 7360
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: -33
+      y: -1
+      z: 822
+      yaw: 3088
+      hp: 96
+      flag49: 1
+      flag44b: 0
+      wsel: 11
+    evidence: 'lane3''s generator end (seg_clozer_chained_generator), unchanged'
+  - pass: 11550
+    facts:
+      stage: 19
+      win: 38
+      area: 5
+      x: 256
+      y: -2
+      z: 640
+      hp: 96
+    evidence: 'area 9''s hover guards by a KITE leg, area 9 door 0: area 5, no HP lost'
+  - pass: 14970
+    facts:
+      stage: 19
+      win: 38
+      area: 5
+      x: -5301
+      y: -769
+      z: -416
+      hp: 96
+      flag44b: 1
+      flag563: 1
+    evidence: 'area 5''s raised west chest: 0x44B, the Guidance Unit 0x563'
+  - pass: 19600
+    facts:
+      stage: 19
+      win: 38
+      area: 11
+      hp: 96
+      wsel: 8
+      flag563: 0
+      flag4c8: 1
+    evidence: 'Roll develops the Active Buster in the landed Flutter (0x563 used up, 0x4C8, slot 8)'
+  - pass: 25340
+    facts:
+      stage: 19
+      win: 38
+      area: 6
+      x: 828
+      y: -577
+      z: -1542
+      hp: 75
+    evidence: 'tile 278 broken by the Active Buster (TRIANGLE at 25032 / 25044), the rim grab: area 6''s upper level'
+  - pass: 27410
+    facts:
+      stage: 19
+      win: 38
+      area: 7
+      x: 256
+      y: -38
+      z: -2335
+      hp: 75
+      flag53: 0
+    evidence: 'area 6 door 1, area 7''s ledge, the ledge lift (0x49) down to the arena floor'
+  - pass: 28400
+    facts:
+      stage: 19
+      win: 38
+      area: 7
+      hp: 31
+      flag53: 1
+    evidence: 'the boss (three bodies) killed by a buster KITE leg: 0x53'
+  - pass: 28790
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: -1280
+      y: -769
+      z: -1344
+      yaw: 2048
+      hp: 31
+      chapter: 7
+      flag53: 1
+      flag536: 0
+    evidence: 'area 7 door 1: area 8''s raised walk, by inputs (no position forge)'
+- id: pcplay_chained_clozer_boss
+  cd_timing: cpu
+  milestone: pcplay_chained_clozer_boss
+  start: card-clozer-chained-keys535-534
+  frames: 29400
+  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay48: the boss (0x53) and the right chest 0x536 by inputs on lane3''s chain from card-clozer-chained-keys535-534,
+    no forge; card-clozer-chained-gen-boss-join''s position join not used'
+  press_files:
+  - config/pc_play_seg_clozer_generator_chained.press
+  - config/pc_play_pcplay_chained_clozer.press
+  input_sha256: 97077e6b038fd4c937620856f45306049c55ded8d990e2e9093168fe0559c255
+  checks:
+  - pass: 28400
+    facts:
+      stage: 19
+      win: 38
+      area: 7
+      hp: 31
+      flag53: 1
+    evidence: 'the boss (three bodies) killed by a buster KITE leg: 0x53'
+  - pass: 28790
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: -1280
+      y: -769
+      z: -1344
+      yaw: 2048
+      hp: 31
+      chapter: 7
+      flag53: 1
+      flag536: 0
+    evidence: 'area 7 door 1: area 8''s raised walk, by inputs (no position forge)'
+  - pass: 29390
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: 3741
+      y: -769
+      z: 736
+      yaw: 2968
+      hp: 31
+      chapter: 7
+      pending_chapter: 7
+      msg: 0
+      flag534: 1
+      flag535: 1
+      flag536: 1
+      flag53: 1
+      flag49: 1
+      flag44: 0
+      flag21: 0
+      flag44b: 1
+      flag4c8: 1
+      wsel: 8
+    evidence: 'the right chest: 0x536; the same end place as seg_clozer_chained_boss'
+- id: pcplay_chained_clozer_boss_card
+  cd_timing: cpu
+  milestone: pcplay_chained_clozer_boss_card
+  start: card-clozer-chained-keys535-534
+  frames: 29410
+  evidence: 'docs/playthrough/3-clozer.md, m7-pcplay48: lane3''s chain''s own card (no forge) saved at pcplay_chained_clozer_boss''s end; its Continue resumes
+    at the right chest (3741,-769,736), HP 96'
+  press_files:
+  - config/pc_play_seg_clozer_generator_chained.press
+  - config/pc_play_pcplay_chained_clozer.press
+  input_sha256: 97077e6b038fd4c937620856f45306049c55ded8d990e2e9093168fe0559c255
+  card:
+    generate: true
+    at: 29400
+    files: 1
+    chain: copy
+  checks:
+  - pass: 29390
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: 3741
+      y: -769
+      z: 736
+      yaw: 2968
+      hp: 31
+      chapter: 7
+      pending_chapter: 7
+      msg: 0
+      flag534: 1
+      flag535: 1
+      flag536: 1
+      flag53: 1
+      flag49: 1
+      flag44: 0
+      flag21: 0
+      flag44b: 1
+      flag4c8: 1
+      wsel: 8
+    evidence: 'the right chest: 0x536; the same end place as seg_clozer_chained_boss'
 - id: card-clozer-chained-console-join
   cd_timing: cpu
   milestone: card-clozer-chained-console-join
