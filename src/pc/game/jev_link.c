@@ -36,9 +36,6 @@
 #define JEV_REPLY_MAX 4096
 
 extern s8 Game_stage;
-extern u8 D_800B56AC[];          /* attack, energy, range, rapid */
-extern s16 D_800C1B6C;           /* Lake boat life */
-extern u16 D_800C1B6E;           /* Lake boat maximum life */
 extern s8 D_800C1B62[];          /* current chapter, Game_work +0x52 */
 extern u8 D_800C1B63[];         /* pending chapter, Game_work +0x53 */
 extern MojiSlot Moji_work[];      /* the five message-window slots (Moji_work) */
@@ -175,29 +172,9 @@ void pc_jev_state_text(char *buf, size_t size) {
     }
 }
 
-/* Extra route facts belong to PC logs; the shared Redux comparison fields stay in pc_jev_state_text. */
-static void route_state_text(char *buf, size_t size) {
-    size_t used;
-
-    pc_jev_state_text(buf, size);
-    if (size == 0) {
-        return;
-    }
-    used = strlen(buf);
-    snprintf(buf + used, size - used,
-             " flag53d=%d flag521=%d boat_hp=%d boat_max=%u zenny_raw=%d"
-             " buster_attack=%u buster_energy=%u buster_range=%u buster_rapid=%u"
-             " part0=%u part1=%u part2=%u flag50b=%d flag50d=%d flag50f=%d",
-             Sce_flag_test(0x53D) != 0, Sce_flag_test(0x521) != 0,
-             (int)D_800C1B6C, (unsigned)D_800C1B6E, (int)D_800C1B2C[0],
-             (unsigned)D_800B56AC[0], (unsigned)D_800B56AC[1], (unsigned)D_800B56AC[2], (unsigned)D_800B56AC[3],
-             (unsigned)D_800B5600[0], (unsigned)D_800B5600[1], (unsigned)D_800B5600[2],
-             Sce_flag_test(0x50B) != 0, Sce_flag_test(0x50D) != 0, Sce_flag_test(0x50F) != 0);
-}
-
 /* the end line, the error lines, and the end of the process (exit status 0, or 1 with errors) */
 static void finish(const char *reason, u32 pass) {
-    char state[1024], text[JEV_REASON_TEXT * 4 + 64], line[1500];
+    char state[768], text[JEV_REASON_TEXT * 4 + 64], line[1200];
     size_t k;
     int i;
 
@@ -205,7 +182,7 @@ static void finish(const char *reason, u32 pass) {
         return;
     }
     j.finished = 1;
-    route_state_text(state, sizeof(state));
+    pc_jev_state_text(state, sizeof(state));
     snprintf(text, sizeof(text), "%s", reason);
     for (k = 0; text[k] != 0; k++) {
         if (text[k] == ' ' || text[k] == '\t' || text[k] == '\n' || text[k] == '\r') {
@@ -542,7 +519,7 @@ static void decide(const PcPassEvent *ev, const char *state_line) {
 }
 
 void pc_jev_top(const PcPassEvent *ev) {
-    char state[1024], line[1200];
+    char state[768], line[900];
 
     if (!j.active || j.finished) {
         return;
@@ -550,14 +527,14 @@ void pc_jev_top(const PcPassEvent *ev) {
     j.pass = ev->pass;
     if (j.end_pass != 0 && ev->pass >= j.end_pass) {
         if (at_step(ev->pass)) {
-            route_state_text(state, sizeof(state));
+            pc_jev_state_text(state, sizeof(state));
             snprintf(line, sizeof(line), "S pass=%u cd=%u %s", (unsigned)ev->pass, (unsigned)ev->cd, state);
             log_line(line);
         }
         end_run("end pass", ev->pass);
     }
     if (at_step(ev->pass)) {
-        route_state_text(state, sizeof(state));
+        pc_jev_state_text(state, sizeof(state));
         snprintf(line, sizeof(line), "S pass=%u cd=%u %s", (unsigned)ev->pass, (unsigned)ev->cd, state);
         log_line(line);
         if (j.live) {
