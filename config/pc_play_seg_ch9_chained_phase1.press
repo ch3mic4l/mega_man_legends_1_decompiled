@@ -20,7 +20,7 @@
 #   option: below 60 life, START / Special Items / Energy Canteen / Yes (41658: 48 -> 96). Picked from 126 random variants (98 with
 #   the canteen); the boss's life 0, HP 72, then the scenes (areas 2 and 11) and area 15 again at 44950 for phase 2 (kind 22,
 #   life 16384). Phase 2 is not won on this chain: 70 DODGE variants with the buster from HP 72 all die there with the
-#   boss's life at 10444 or more. End: pass 45000, stage 26 area 15, HP 72, phase 2's start (nothing pressed after 42780;
+#   boss's life at 10354 or more. End: pass 45000, stage 26 area 15, HP 72, phase 2's start (nothing pressed after 42780;
 #   the idle player is hit from 45030).
 # Made live (livewalk on --jev-recs), each pass moment rewritten as its cd:N+K moment (livewalk cdfy).
 cd:9+400 START,6
