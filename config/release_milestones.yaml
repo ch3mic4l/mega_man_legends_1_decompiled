@@ -7942,3 +7942,31 @@ milestones:
       area: 0
       win: 40
     evidence: CPU replay; the title.
+- id: museum-open
+  milestone: museum-open
+  start: card-forest-entrance
+  cd_timing: cpu
+  frames: 31380
+  evidence: 'docs/pc-playthrough.md, "The Shining Laser''s ingredients" (m7-pcplay51); the museum opened by inputs on the earned
+    chain: the painter girl''s talk (flag 0x36), the Market clothes shop''s Lipstick 0x549, the painter''s scene (flag 0x37, which
+    unlocks stage 8 door 4), then the museum''s areas 0 and 1'
+  press_file: config/pc_play_museum_open.press
+  input_sha256: dd6d88bc59a14c81daf9763c47dc85d82676961f3e96f3b69939245acccb91be
+  press_count: 2270
+  checks:
+  - pass: 31370
+    facts:
+      stage: 28
+      area: 1
+      win: 47
+      x: -128
+      y: -1
+      z: 128
+      yaw: 2048
+      hp: 90
+      gmode: 3
+      msg: 0
+      chapter: 2
+      pending_chapter: 2
+    evidence: 'the museum''s area 1 after its door 1 (stage 8 door 4 is locked unless flag 0x37 is set); m7-pcplay51 walker end on
+      the lane6 tree (--cd-timing cpu)'

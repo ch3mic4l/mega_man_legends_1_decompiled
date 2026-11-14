@@ -113,6 +113,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_takeoff_card', 'seg_lake_takeoff', 'card-clozer-chained-key535', 'card-clozer-chained-keys535-534', 'seg_clozer_console_chain', 'seg_clozer_area3_door', 'seg_clozer_key535', 'seg_clozer_key534', 'seg_lake_takeoff_join_card', 'seg_clozer_two_keys', 'seg_clozer_boss', 'seg_clozer_boss_card', 'seg_clozer_console_join_card', 'seg_clozer_console_keys', 'seg_clozer_air_battle_win', 'seg_ch8_city_walk', 'seg_clozer_generator', 'seg_clozer_gen_console_join_card', 'seg_clozer_flutter_return', 'seg_clozer_way_back', 'seg_clozer_way_back_air_win', 'seg_ch8_heal_card', 'seg_air_battle_card', 'seg_air_battle_win', 'card-clozer-chained-boss-join', 'card-clozer-chained-console-join', 'card-clozer-chained-gen-boss-join', 'card-clozer-chained-gen-console-join', 'seg_clozer_chained_air_battle', 'seg_clozer_chained_boss', 'seg_clozer_chained_console_keys', 'seg_clozer_chained_flutter_return', 'seg_clozer_chained_generator', 'card-clozer-chained-boss', 'seg_clozer_air_buster_boundary',
         'seg_clozer_gen_flutter', 'seg_clozer_flutter_buster', 'seg_clozer_down_panel', 'seg_clozer_ledge_lift',   # m7-pcplay43
         'pcplay_chained_clozer_raised_walk', 'pcplay_chained_clozer_boss', 'pcplay_chained_clozer_boss_card',   # m7-pcplay48
+        'museum-open',   # m7-pcplay51
         'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
@@ -1219,3 +1220,15 @@ def test_pcplay48_lane3_chain_reaches_the_raised_walk_by_inputs():
     assert (end['facts']['x'], end['facts']['z'], end['facts']['yaw'], end['facts']['hp'], end['facts']['flag536']) == (3741, 736, 2968, 31, 1)
     # lane3's entries keep their join card (lane3 re-places them)
     assert by_id['seg_clozer_chained_boss']['start'] == by_id['card-clozer-chained-boss']['start'] == 'card-clozer-chained-gen-boss-join'
+
+
+def test_pcplay51_museum_opened_by_inputs():
+    # m7-pcplay51: the museum (stage 28) opened by inputs on the earned card-forest-entrance: the painter girl, the Market's Lipstick
+    # 0x549 and the painter's scene (flag 0x37 unlocks stage 8 door 4, st08 func_80100578), then the museum's area 1
+    doc, _ = rc.load()
+    e = {x['id']: x for x in doc['milestones']}['museum-open']
+    assert e['start'] == 'card-forest-entrance' and e['press_file'] == 'config/pc_play_museum_open.press' and e['cd_timing'] == 'cpu'
+    assert e['press_count'] == 2270 and 'card' not in e and e['frames'] == 31380
+    (c,) = e['checks']
+    f = c['facts']
+    assert c['pass'] == 31370 and (f['stage'], f['area'], f['x'], f['y'], f['z'], f['hp'], f['chapter']) == (28, 1, -128, -1, 128, 90, 2)
