@@ -1,0 +1,30 @@
+# m7-segroute38-r1: key room 1 (st1d area 3) by inputs: its chest (item 0x37, flag 0x537). Follows
+# config/pc_play_seg_subcity_roofs1.press on the same run (release entry seg_street2_card: the seg_street1_card card as card 2,
+# the Continue file, roofs1 without its own 6 Continue presses, then this file); starts after roofs1's last press (pass 11976,
+# area 3 at (0, -1, -627), yaw 2048).
+# North up the steps to (0, -97, 141), facing yaw 2048, CIRCLE at the chest (0, -97, 256): flag 0x537 by pass 12042; its message
+# closed with CROSS; st1d func_80112D3C's key-count message (one key) closes by itself by pass 12210, before the card's save (12240).
+# Made live (a local walker, build/pc/segroute38/live4.py, not committed), each pass moment rewritten as its cd:N+K moment.
+# Provenance: the chest pickups are earned by inputs; the travel and start are forged (survey prerequisites). The chain
+# starts from seg_street1_card, a card forged by story_card.py (New Game saved at sub-city 1's street 1 arrival, chapter 9,
+# --equipment maingate, flags 0x2A 0x55 0x2EB 0x56; release entry seg_street1_card, docs/pc-ahead.md "The --equipment
+# maingate recipe (forged)").
+cd:18+764 UP,6
+cd:18+770 UP,6
+cd:18+776 UP,6
+cd:18+782 UP,6
+cd:18+788 CIRCLE,4
+cd:18+794 CIRCLE,4
+cd:18+800 CIRCLE,4
+cd:18+806 CROSS,4
+cd:18+812 CROSS,4
+cd:18+818 CROSS,4
+cd:18+824 CROSS,4
+cd:18+830 CROSS,4
+cd:18+836 CROSS,4
+cd:18+842 CROSS,4
+cd:18+848 CROSS,4
+cd:18+854 CROSS,4
+cd:18+860 CROSS,4
+cd:18+866 CROSS,4
+cd:18+872 CROSS,4

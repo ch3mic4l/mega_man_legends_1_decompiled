@@ -522,7 +522,15 @@ def real_root(tmp_path, unit):
 def needs_real(unit):
     ok = ((REAL_EXPECTED / f"{unit}.c.o").is_file() and (ROOT / "asm").is_dir()
           and subprocess.run(["git", "cat-file", "-e", f"{REV}^{{commit}}"], cwd=ROOT, capture_output=True).returncode == 0)
-    return pytest.mark.skipif(not ok, reason=f"needs the expected objects, asm/ and git commit {REV}")
+    if not ok:
+        return pytest.mark.skipif(True, reason=f"needs the expected objects, asm/ and git commit {REV}")
+    # The old source splices asm/ files for the functions it had not converted yet. Once one of them is C, a fresh split
+    # no longer writes its .s, and the old source cannot compile: the premise is gone, not formlint (m7-pyfix1).
+    src = subprocess.run(["git", "show", f"{REV}:src/ovl/st00/{unit}.c"], cwd=ROOT, capture_output=True, text=True).stdout
+    gone = [f"{d}/{n}.s" for d, n in re.findall(r'INCLUDE_(?:ASM|RODATA)\("([^"]+)",\s*(\w+)\)', src)
+            if not (ROOT / d / f"{n}.s").is_file()]
+    return pytest.mark.skipif(bool(gone), reason=f"asm/ no longer holds what the {REV} source includes: {gone[:1]} "
+                                                 f"({len(gone)} missing; the function is C now and a fresh split omits it)")
 
 
 @needs_pipeline

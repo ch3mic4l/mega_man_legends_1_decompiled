@@ -134,6 +134,14 @@ def test_event_shutdown_orders_audio_before_sdl_quit(shutdown_probe, event):
     assert "Sanitizer" not in result.stderr and "runtime error:" not in result.stderr
 
 
+def default_termination_signals():
+    """The probe starts with SIGINT/SIGTERM at their defaults. A shell runs a background job (`( pytest ... ) &`, the
+    gate's shards) with SIGINT ignored; that is inherited across exec, and the card host keeps an ignored signal ignored
+    (a background job's choice), so raise(SIGINT) returned and the probe exited 98 (m7-pyfix1)."""
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
+    signal.signal(signal.SIGTERM, signal.SIG_DFL)
+
+
 @pytest.mark.parametrize("route,code,message", [
     ("frames", 0, "pc_game: frames 3 reached"),
     ("sigint", -signal.SIGINT, ""),
@@ -141,7 +149,7 @@ def test_event_shutdown_orders_audio_before_sdl_quit(shutdown_probe, event):
     ("fatal", -signal.SIGABRT, "ps1: shutdown probe deliberate fatal"),
 ])
 def test_other_exit_routes_keep_their_documented_status(shutdown_probe, route, code, message):
-    result = run([str(shutdown_probe), route], env={**os.environ,
+    result = run([str(shutdown_probe), route], preexec_fn=default_termination_signals, env={**os.environ,
                  "SDL_VIDEO_DRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software",
                  "ASAN_OPTIONS": "detect_leaks=1:strict_string_checks=1:detect_stack_use_after_return=1",
                  "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"})
@@ -151,3 +159,16 @@ def test_other_exit_routes_keep_their_documented_status(shutdown_probe, route, c
     assert "Sanitizer" not in output and "runtime error:" not in output
     if code == 0:
         assert "probe: audio closed before SDL_Quit" in output
+
+
+def test_an_inherited_ignored_sigint_stays_ignored(shutdown_probe):
+    def ignore_sigint():
+        default_termination_signals()
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+    result = run([str(shutdown_probe), "sigint"], preexec_fn=ignore_sigint, env={**os.environ,
+                 "SDL_VIDEO_DRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software",
+                 "ASAN_OPTIONS": "detect_leaks=1:strict_string_checks=1:detect_stack_use_after_return=1",
+                 "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"})
+    output = result.stdout + result.stderr
+    assert result.returncode == 98, (result.returncode, output)    # raise() returned: neither SDL nor the card host took it
+    assert "Sanitizer" not in output and "runtime error:" not in output
