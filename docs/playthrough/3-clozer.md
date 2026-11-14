@@ -861,12 +861,31 @@ presses (+1852) through area 1 and area 2 to the console: 0x44 at 23720, 0x21 at
 
 **Redux.** The press list now reaches Redux in a file (`MML_JEV_PRESS_FILE`; it was one environment string, about 4,200
 presses). The whole chain from `seg_lake_takeoff_join_card` (10,516 presses to 136600) was run on Redux against the PC from
-114500: Redux fired 5,558 presses, then stopped at pass 40945 in `pc_play_seg_lake_takeoff_join.press` (pcplay31): after the
-CIRCLE presses at `cd:169+4` / `+10` the PC makes its 170th CD load and Redux never does, so press 5,559 (`cd:170+331`) waits
-for good. That is the first difference: upstream of pcplay43's four legs (gen_flutter, flutter_buster, down_panel, ledge_lift)
-and the boss leg, which Redux therefore never reached. A comparison of those legs needs a real save after the takeoff leg (no
-forge) or that divergence explained. `pc_play_seg_clozer_chain_way_back.press` from `seg_clozer_boss_card`: SAME to 27178 (182
-state lines, step 100, HP 43 at the end on both).
+114500: Redux fired 5,558 presses, then stalled: its last press release is at pass 40945 in
+`pc_play_seg_lake_takeoff_join.press` (pcplay31). After the CIRCLE presses at `cd:169+4` / `+10` the PC makes its 170th CD load
+and Redux does not, so press 5,559 (`cd:170+331`) waits for good (the run went on to pass 65843). This is an observed input /
+CD-load stall, not a measured first state difference: the PC reference had no state lines before 114500, so no earlier paired
+capture exists (m7-pcplay44 review). Redux never reached pcplay43's four legs (gen_flutter, flutter_buster, down_panel,
+ledge_lift) or the boss leg on that run. `pc_play_seg_clozer_chain_way_back.press` from `seg_clozer_boss_card`: SAME to 27178
+(182 state lines, step 100, HP 43 at the end on both).
+
+**The five legs on Redux from cards (m7-pcplay45).** One PC card per leg, saved by `pc_game --save-at` on the walked chain
+(`chain: copy` from `seg_lake_takeoff_join_card`, no stage, entry or position) just before the leg's first press: gen_flutter
+114500, flutter_buster 125196, down_panel 127600, ledge_lift 132180, chain_boss 134408. Each card is Continued
+(`config/release_inputs/continue_card1.press`; the field by pass ~5114) and the leg's presses replayed moved to 5200 + their
+offset from the save, on the PC (CPU CD timing) and on Redux (`replay --backend redux --card1 ... --compare`), state lines from
+5100 every 50 passes. The Continue sets HP 80 and reloads the area, so a leg does not repeat its chain outcome (the boss leg
+dies at HP -12, the ledge lift ends with HP 2); the comparison is PC against PS1 on the same card and presses.
+
+| Leg (press file) | Card at | End pass | Result |
+| --- | --- | --- | --- |
+| `pc_play_seg_clozer_gen_flutter.press` | 114500 | 16092 | DIFFERENT, first at 15858 (step 2): the `rand()` count alone (PC 16552, Redux 16550); area 11's load (the card's 15th CD load) completes at 15856 on the PC and 15858 on Redux, so the UP+RIGHT+CROSS at 15858 jumps on the PC only; positions differ from 15860; 210 lines before it SAME |
+| `pc_play_seg_clozer_flutter_buster.press` | 125196 | 7398 | SAME (46 state lines, HP 80 on both) |
+| `pc_play_seg_clozer_down_panel.press` | 127600 | 9904 | SAME (97 state lines, HP 68 on both) |
+| `pc_play_seg_clozer_ledge_lift.press` | 132180 | 7624 | SAME (51 state lines, HP 2 on both) |
+| `pc_play_seg_clozer_chain_boss.press` | 134408 | 7498 | DIFFERENT, first at 5774 (step 2, SAME to 5772; `rand()` count equal): the CROSS at 5770 lifts the player at 5774 on the PC (y -51) and at 5776 on Redux (y -101 there); both take the hit at 5784 (HP 56 -> 52), then the knock-back differs (PC x +127 in 4 passes, Redux +22 in 16); not explained (the boss bodies are not on this state line) |
+
+Evidence (gitignored): `build/pc/p45/{pc,rx}_<leg>/probe.log`, step 2 windows `build/pc/p45/{pc,rx}_{gf2,cb2}/`.
 
 ### Clozer Woods start, stage 10 / chapter 6 (m7-segroute2-r1)
 
