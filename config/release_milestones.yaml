@@ -7254,81 +7254,82 @@ milestones:
   start: seg_ch9_heal_subcity1_card
   frames: 7100
   evidence: docs/pc-playthrough.md, m7-segroute55-r1 sub-city 1's street on the heal chain, its four 0x57 records killed by inputs
-    (special weapon)
+    (special weapon); m7-segroute60-r1 the fight with no life lost (segroute59's KITE walker)
   press_file: config/pc_play_seg_heal_street1.press
-  input_sha256: 9849bed174001905b285ff86d97fcbbd4e37c9249098c64b91b18ef8898a46d8
+  input_sha256: 1ab3a4b854dc6bc7031635e8f284b3aa4ace3e965d4a9f3443779c8be87494fb
   checks:
-  - pass: 6070
+  - pass: 6110
     facts:
       stage: 29
       area: 0
-      x: 860
-      z: 8185
+      x: 2580
+      z: 8684
       hp: 96
-    evidence: CPU replay; one 0x57 record down (6062).
-  - pass: 6730
+    evidence: CPU replay; one 0x57 record gone (6102).
+  - pass: 6610
     facts:
       stage: 29
       area: 0
-      x: -5113
-      z: 3202
-      hp: 76
-    evidence: CPU replay; three 0x57 records down (6062, 6326, 6728).
+      x: -3809
+      z: 5763
+      hp: 96
+    evidence: CPU replay; three 0x57 records gone (6102, 6432, 6602), no life lost.
   - pass: 7090
     facts:
       stage: 29
       win: 48
       area: 0
-      x: -365
+      x: -397
       y: -1
-      z: -3811
-      hp: 68
-    evidence: CPU replay; the fourth 0x57 record down (7034).
+      z: -3990
+      hp: 96
+    evidence: CPU replay; the fourth 0x57 record gone (7042), HP 96.
 - id: seg_heal_street1_roofs
   cd_timing: cpu
   milestone: seg_heal_street1_roofs
   start: seg_ch9_heal_subcity1_card
-  frames: 13100
+  frames: 11700
   evidence: docs/pc-playthrough.md, m7-segroute55-r1 sub-city 1's street cleared by inputs on the heal chain (roofs A, C, B and
-    their parts), the key-room door open and area 3 reached through it
+    their parts), the key-room door open and area 3 reached through it; m7-segroute60-r1 walked again with no life lost
+    (tools/pc/livewalk.py)
   press_file: config/pc_play_seg_heal_roofs1.press
-  input_sha256: 6deb4bc073b29f917003a3511879db31e76a6b75c50cbab7c264f24368659996
+  input_sha256: bbc3554ddee684ea39f4127d192999d0a42f377f69be37571a5b2558bf169ce0
   checks:
-  - pass: 7680
+  - pass: 7740
     facts:
       stage: 29
       area: 0
-      x: -294
-      z: 2533
-      hp: 68
-    evidence: CPU replay; roof A down (7664).
-  - pass: 9100
+      x: -272
+      z: 2545
+      hp: 96
+    evidence: CPU replay; parts f7 and f8 down (7442, 7652), roof A down (7738).
+  - pass: 8372
     facts:
       stage: 29
       area: 0
-      x: -1045
-      z: -2281
-      hp: 68
-    evidence: CPU replay; roof C down (9086).
-  - pass: 10750
+      x: -1039
+      z: -2330
+      hp: 96
+    evidence: CPU replay; roof C down (8370).
+  - pass: 9536
+    facts:
+      stage: 29
+      area: 0
+      x: 2270
+      z: -1588
+      hp: 96
+    evidence: CPU replay; part f9 down (9534).
+  - pass: 10392
     facts:
       stage: 29
       area: 0
       x: 2841
-      y: -328
-      z: -2309
-      yaw: 2503
-      hp: 68
-    evidence: CPU replay; on the ledge, roof B down (10742).
-  - pass: 11320
-    facts:
-      stage: 29
-      area: 0
-      x: 1988
-      z: -31
-      hp: 68
-    evidence: CPU replay; A's part down (11309), both pools empty (11310, gdb).
-  - pass: 13090
+      y: -326
+      z: -2305
+      yaw: 2504
+      hp: 96
+    evidence: CPU replay; on the ledge, roof B down (10382), both pools empty (10392, --jev-recs).
+  - pass: 11690
     facts:
       stage: 29
       win: 48
@@ -7337,30 +7338,31 @@ milestones:
       y: -1
       z: -435
       yaw: 2048
-      hp: 68
+      hp: 96
       gmode: 3
       msg: 0
-    evidence: CPU replay; through the opened key-room door to area 3 (12420).
+    evidence: CPU replay; through the opened key-room door to area 3 (10982).
 - id: seg_heal_street2_card
   cd_timing: cpu
   milestone: seg_heal_street2_card
   start: seg_ch9_heal_subcity1_card
-  frames: 19300
+  frames: 17870
   evidence: docs/pc-playthrough.md, m7-segroute55-r1 the heal chain's street 1 route (seg_heal_street1_roofs) and key room 1's chest
     (flag 0x537) by inputs; m7-segroute58-r1 out of key room 1 to street 2 by inputs (street 1, st19's lot, st09 area 3, the Main
-    Gate front backwards, st12, st19, st05 door 7), saved live at street 2's arrival (st1d area 1, entry 1)
+    Gate front backwards, st12, st19, st05 door 7), saved live at street 2's arrival (st1d area 1, entry 1);
+    m7-segroute60-r1 the street with no life lost (roofs1 walked again, key1room's cd:18 moments 512 earlier), HP 96 throughout
   press_files:
   - config/pc_play_seg_heal_roofs1.press
   - config/pc_play_seg_heal_key1room.press
   - config/pc_play_seg_heal_key1room_out.press
-  input_sha256: b83390af0d93485241311ff5b7663786e4c3284bcf085127dc33a51743cf06a7
+  input_sha256: 2b6878ee66cf607d119dff08e227cf1fb75a827c82aaa959ce20d8fe7c077db9
   card:
     generate: true
-    at: 19260
+    at: 17830
     files: 1
     chain: copy
   checks:
-  - pass: 12990
+  - pass: 11560
     facts:
       stage: 29
       area: 3
@@ -7368,10 +7370,10 @@ milestones:
       y: -97
       z: 141
       yaw: 2048
-      hp: 68
+      hp: 96
       msg: 0
-    evidence: CPU replay; at key room 1's chest after its message (CIRCLE facing yaw 2048 at (0,-97,141)); flag 0x537 by 12990 (gdb).
-  - pass: 13722
+    evidence: CPU replay; at key room 1's chest after its message (CIRCLE facing yaw 2048 at (0,-97,141)); flag 0x537 by 11560 (gdb).
+  - pass: 12292
     facts:
       stage: 25
       area: 3
@@ -7379,9 +7381,9 @@ milestones:
       y: -2
       z: -3456
       yaw: 0
-      hp: 68
-    evidence: CPU replay; out of key room 1 and street 1's exit (st1d area 0 door 0) into st19's lot (13708).
-  - pass: 14082
+      hp: 96
+    evidence: CPU replay; out of key room 1 and street 1's exit (st1d area 0 door 0) into st19's lot (12278).
+  - pass: 12652
     facts:
       stage: 9
       area: 3
@@ -7389,9 +7391,9 @@ milestones:
       y: -1
       z: 1408
       yaw: 2048
-      hp: 68
-    evidence: CPU replay; the lot's door 5 to st09 area 3 (14068).
-  - pass: 14712
+      hp: 96
+    evidence: CPU replay; the lot's door 5 to st09 area 3 (12638).
+  - pass: 13282
     facts:
       stage: 26
       area: 0
@@ -7399,26 +7401,26 @@ milestones:
       y: -1
       z: 2304
       yaw: 1024
-      hp: 68
-    evidence: CPU replay; st09 area 3's local doors 2 and 3, then door 1 to the Main Gate's area-0 entry room (14698).
-  - pass: 15576
+      hp: 96
+    evidence: CPU replay; st09 area 3's local doors 2 and 3, then door 1 to the Main Gate's area-0 entry room (13268).
+  - pass: 14146
     facts:
       stage: 26
       area: 5
       x: -2272
       y: -577
       z: -9248
-      hp: 68
+      hp: 96
     evidence: CPU replay; area 0's shutter cells (0x56 still set), the south loop and door 0 (0x8001) to area 5.
-  - pass: 16404
+  - pass: 14974
     facts:
       stage: 26
       area: 9
       x: -800
       z: 15327
-      hp: 68
+      hp: 96
     evidence: CPU replay; areas 5 to 9 by the walk-in doors on segroute50's lines in reverse, no turret hit.
-  - pass: 16794
+  - pass: 15364
     facts:
       stage: 18
       area: 0
@@ -7426,9 +7428,9 @@ milestones:
       y: -1
       z: -640
       yaw: 0
-      hp: 68
-    evidence: CPU replay; area 9's door 1 (UP + CIRCLE held) to st12 (16780).
-  - pass: 17328
+      hp: 96
+    evidence: CPU replay; area 9's door 1 (UP + CIRCLE held) to st12 (15350).
+  - pass: 15898
     facts:
       stage: 25
       area: 3
@@ -7436,9 +7438,9 @@ milestones:
       y: -1
       z: -5632
       yaw: 2048
-      hp: 68
-    evidence: CPU replay; st12's door 0 to st19, outside the lot (17314).
-  - pass: 18276
+      hp: 96
+    evidence: CPU replay; st12's door 0 to st19, outside the lot (15884).
+  - pass: 16846
     facts:
       stage: 5
       area: 0
@@ -7446,9 +7448,9 @@ milestones:
       y: -1
       z: 3072
       yaw: 1024
-      hp: 68
-    evidence: CPU replay; round the lot to st19's door 0 and st05 area 0 (18262).
-  - pass: 19254
+      hp: 96
+    evidence: CPU replay; round the lot to st19's door 0 and st05 area 0 (16832).
+  - pass: 17824
     facts:
       stage: 29
       area: 1
@@ -7456,10 +7458,10 @@ milestones:
       y: -1
       z: 8960
       yaw: 0
-      hp: 68
+      hp: 96
       gmode: 3
       msg: 0
-    evidence: CPU replay; st05's door 7 to street 2's arrival, st1d area 1 (entry 1), by pass 19066; the card saves here (19260).
+    evidence: CPU replay; st05's door 7 to street 2's arrival, st1d area 1 (entry 1), by pass 17636; the card saves here (17830).
 - id: seg_heal_street3_card
   cd_timing: cpu
   milestone: seg_heal_street3_card

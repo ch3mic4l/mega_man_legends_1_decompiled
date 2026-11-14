@@ -87,7 +87,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
     # chapter 8 to sub-city 1 on lane6's chain (m7-segroute54): one press file from seg_ch8_heal_card, no forge, each leg a prefix
     heal = [by_id[n] for n in ('seg_ch8_heal_terminal', 'seg_ch9_heal_uptown', 'seg_ch9_heal_uptown_win', 'seg_ch9_heal_subcity1')]
     assert {e['start'] for e in heal} == {'seg_ch8_heal_card'} and len({e['press_file'] for e in heal}) == 1
-    assert [e.get('press_count') for e in heal] == [956, 1144, 1160, None] and not any(e.get('card') for e in heal)
+    assert [e.get('press_count') for e in heal] == [791, 979, 995, None] and not any(e.get('card') for e in heal)
     # the street to the title on lane6's chain (m7-segroute55): sub-city 1's card is a copy-chained save of that same file
     hcard = by_id['seg_ch9_heal_subcity1_card']
     assert hcard['start'] == 'seg_ch8_heal_card' and hcard['card']['chain'] == 'copy' and not {'chapter', 'equipment', 'set_flags', 'clear_flags'} & set(hcard['card'])
