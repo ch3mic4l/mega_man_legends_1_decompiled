@@ -7438,11 +7438,8 @@ milestones:
       x: -3584
       z: 4184
       hp: 112
-      zenny: 750
-      lmax: 112
-      cant: 3
-      cantcap: 3
-    evidence: CPU replay; out of the shop (10502) after the gauge, the canteen and the Turbo Charger (2200), 750 zenny left.
+    evidence: CPU replay; out of the shop (10502) after the gauge, the canteen and the Turbo Charger (2200), 750 zenny left (measured
+      with m7-segroute74's state-line fields, reverted under the branchclash rule).
   - pass: 13980
     facts:
       stage: 26

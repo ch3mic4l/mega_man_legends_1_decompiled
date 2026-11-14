@@ -5,7 +5,6 @@
 #include "jev_foe.h"
 #include "jev_shots.h"
 
-#include "gauge.h"
 #include "kernel.h"
 #include "memmap.h"
 #include "mojislot.h"
@@ -221,14 +220,6 @@ void pc_jev_state_text(char *buf, size_t size) {
         if (i == 5) {
             snprintf(buf + used, size - used, " foe=-1");
         }
-    }
-    {
-        /* m7-segroute74: the Zenny (Game_work +0x1C, counted in tens: shown as zenny * 10), the life maximum (PL_WORK fB0) and the
-         * Energy Canteen's count/capacity (Game_work +0x7C/+0x7D, 16 life a unit) */
-        size_t used = strlen(buf);
-
-        snprintf(buf + used, size - used, " zenny=%d lmax=%d cant=%d cantcap=%d", (int)D_800C1B2C[0] * 10, (int)pl->fB0, (int)D_800C1B8C[0],
-                 (int)D_800C1B8D[0]);
     }
     if (j.recs) {
         append_recs(buf, size);
