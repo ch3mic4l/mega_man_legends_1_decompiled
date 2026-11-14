@@ -628,7 +628,7 @@ def test_existing_jev_probe_reads_release_facts(tmp_path):
         assert p.returncode == 0, p.stderr
         rows = rc.samples(log.read_text())
         assert {1, 2} <= rows.keys()
-        assert set('chapter pending_chapter area step title flag1a flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag607 flag2a'.split()) <= rows[1].keys()
+        assert set('chapter pending_chapter area step title flag1a flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag607 flag2a flag53d flag521'.split()) <= rows[1].keys()
 
 
 def test_optional_release_observer_fields_compare_only_when_shared():
@@ -1136,7 +1136,7 @@ def test_earned_lake_takeoff_preserves_recipe_and_checks_every_checkpoint():
         (23000, dict(stage=12, win=31, area=0, hp=80, x=-6916, y=-1, z=8613, yaw=3296,
                      gmode=3, msg=0, chapter=4, pending_chapter=4)),
         (34000, dict(stage=13, win=32, area=0, hp=48, x=-1664, y=-129, z=1376, yaw=3072,
-                     gmode=3, msg=0, chapter=4, pending_chapter=4))]
+                     gmode=3, msg=0, chapter=4, pending_chapter=4, flag53d=1, flag521=1))]
     recipe = by_id['seg_lake_takeoff_join_card']
     assert recipe['card']['pos'] == '-1280,-129,1280,0'
     assert recipe['card']['car'] == '8,0'
@@ -1157,3 +1157,21 @@ def test_earned_lake_first_boat_starts_from_the_copied_takeoff_card():
                      hp=80, gmode=3, msg=1, chapter=5, pending_chapter=5)),
         (43812, dict(stage=13, area=0, win=30, x=1800, y=-129, z=-40, yaw=0,
                      hp=80, gmode=1, msg=0, chapter=5, pending_chapter=5))]
+
+
+@pytest.mark.parametrize('field', ['flag53d', 'flag521'])
+def test_earned_takeoff_requires_support_and_springs(field):
+    doc, _ = rc.load()
+    card = next(e for e in doc['milestones'] if e['id'] == 'card-lake-earned-takeoff-survey')
+    check = card['checks'][-1]
+    facts = check['facts']
+    good = 'S pass=34000 ' + ' '.join(f'{k}={v}' for k, v in facts.items())
+    assert rc.wrong_fact([check], good) is None
+    for value in (0, None):
+        changed = dict(facts)
+        if value is None:
+            del changed[field]
+        else:
+            changed[field] = value
+        log = 'S pass=34000 ' + ' '.join(f'{k}={v}' for k, v in changed.items())
+        assert field in rc.wrong_fact([check], log)
