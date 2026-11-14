@@ -2324,5 +2324,7 @@ it costs 200 shop passes and 205 `rand()` calls: the door is passed at 12,766 in
 the shop stall in stage 4. With the Buy-list gaps (cd:28+1001..1557) scaled by 0.6 (at least 14 passes) the same purchases
 and the Shield Repair still go through (8,150 left at 10330), the door is at 10704 with `rand()` 12,673, and st04, st05,
 stage 25 and stage 18 hold (stage 26 at 14166, rand 15,256 against 15,260); the Main Gate's live legs then run to area 4
-(15900, HP 150) and stall there. So it is not yet measured in phase 2: that needs areas 4 to 15 and phase 1 walked again
-on this shop (as this section's walk), then 8+ phase-2 legs that use it after a hit. Still open from segroute74 F3: the empty canteen's refill price and the mine's energy use.
+(15900, HP 150) and stall there. Walked live again from area 9 on this shop (the same route, 8 + 16 runs: start pass, area
+5's wait 0..30, its back step), area 5's turrets cost more: the best run that reaches area 1 has HP 78 (126 on the sale walk
+above), the rest stop in areas 4 or 3. So it is not yet measured in phase 2: that needs this shop's own Main Gate walk
+(areas 5 to 15) and phase 1 won from it, then 8+ phase-2 legs that use it after a hit. Still open from segroute74 F3: the empty canteen's refill price and the mine's energy use.
