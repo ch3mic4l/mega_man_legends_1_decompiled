@@ -2010,9 +2010,10 @@ No press file or milestone is added, so the census does not change.
 - Roll develops it free from three finds (development record 10: flags 0x569 from ST10 stage 16, 0x56A from ST09's wall hole, 0x56B
   from an NPC in ST1C, a stage no route visits). The chain has none of the three.
 - Developed, it is level 0/0/0/0: attack 12, energy 600, about the buster's rate.
-- Upgrades cost 50,000 + 100,000 + 250,000 zenny for attack 3 and 50,000 + 100,000 + 200,000 for energy 3 (750,000 in all; the
-  price table D_8008D8EC in hundreds). The chain holds 4,600 at stage 8 and 2,950 after P-S68's gauge and canteen. Selling the
-  Omni-Unit Ω (0x514) gives 24,600, a thirtieth of that.
+- Upgrades cost 5,000 + 10,000 + 25,000 zenny for attack 3, 5,000 + 10,000 + 20,000 for energy 3 and 2,500 + 6,000 for range 2
+  (83,500 for 3/3/2, the highest Roll sells; 75,000 for 3/3; the price table D_8008D8EC in tens. Corrected in m7-segroute74 from
+  lane6's m7-pcplay50, which decoded it: this section first read it in hundreds, 750,000). The chain holds 4,600 at stage 8 and 2,950
+  after P-S68's gauge and canteen; selling the Omni-Unit Ω (0x514) brings 29,200, about a third of 83,500.
 - Owning a special weapon also adds a CD read to each stage load, so every later `cd:` moment would shift.
 
 So steps 2 (buy or dig it) cannot be done on this chain. The Blast Unit (960 zenny, affordable after the canteen) is the cheapest
@@ -2026,7 +2027,7 @@ task's 32 wider ones evade sub-modes 2 and 4 and step out of kind 129 too, then 
 The canteen is spent in phase 1 (P-S68), and the shop's second gauge is not affordable with it.
 
 The chain therefore still stops at phase 2: the best buster trial leaves 10,174 of 16,384, and the demonstrated laser loadout
-(three finds plus 750,000 zenny) is not affordable from the measured balance. Only if the survival time and firing chances
+(three finds plus 75,000 zenny for 3/3, 83,500 for 3/3/2; corrected from 750,000 in m7-segroute74) is not affordable from the measured balance. Only if the survival time and firing chances
 stayed those of that best trial would the buster need about 2.6 times its damage (16384 / 6210); the trials do not show that
 the laser is the only way to win, nor what other tactics, survival times or healing give. The route to a win stays open.
 
@@ -2116,5 +2117,84 @@ with all the gauges above and the canteen kept for phase 2, about 124 if phase 1
 damage with the same survival (16384 / 6210). Both figures hold only for that leg's tactic and survival. The buyable parts give about
 1.26 times the rate (mean, live interval), the unsold 7/4/2/3 buster about 1.5 times. The game offers the
 rest only outside this chain's money: rapid parts are not sold at the Junk Shop now (0x512 76,000, 0x517 21,200), and the Shining
-Laser at 3/3 needs three finds and 750,000z (P-S70). The chain earns 1,750z from chapter 8's card to the shop, and 1,250z more in the Main Gate's area 1, after the shop. So the chain
+Laser at 3/3 needs three finds and 75,000z (83,500z at 3/3/2; P-S70, corrected in P-S74). The chain earns 1,750z from chapter 8's card to the shop, and 1,250z more in the Main Gate's area 1, after the shop. So the chain
 still stops at phase 2; no file, milestone or census row changes.
+
+## P-S74 — survival in phase 2: the shockwave jump, life, the Charger bought by inputs (m7-segroute74-r1)
+
+The chain's phase 2 (kind 22, life 16,384) measured option by option, 8+ DODGE legs each (`livewalk.py`, P-S70's eight leg
+settings unless said), from the chained phase-1 file's end (pass 44960, HP 72 of 112) or, after a START-menu change, from 45400.
+"Damage" is the boss's lost life; "alive" is the live interval to the first state line with HP below 0 (P-S72's review fix).
+Survey cards are forged (scratch only, never a route): `m112` / `m128` are the stage-8 card with life max 112 / 128 and 2,000 /
+4,000 more zenny, so the shop's own presses buy one gauge more (phase 2 at max 128 / 144).
+
+**Damage cut (0x53A).** The chain already owns 0x53A..0x53C with setting 4 on (image +0x1D6 = 3: each hit loses `damage * 3 >> 2`,
+so a quarter lands; P-S4.1's recipe, carried by lane3's card). With it off (`cut0`) the route dies before the arena, in areas
+4 and 5 (112, 80, 40, 8, dead), so phase 2 cannot be measured without it; with it a phase-2 hit costs 8..40.
+
+**Where the life goes.** Without a jump, 170 phase-2 hits in 24 legs (ctl, m112, m128) cost 3,648 life: sub-mode 4 (the boss's
+landing: a ring of kind-50 shots at y -2 spreads from it and hits 42..60 passes after the sub-mode starts, at 600..1,800 from the
+boss) 89 hits, 2,084 life; sub-mode 2 (the charge, hitting 42..48 passes in) 38 hits, 728; sub-mode 3 37, 676; the rest 160.
+A jump N passes into sub-mode 4 (livewalk's existing `jumps` option) clears the ring:
+
+| Legs (8 each, HP 72, from 44960) | Mean damage | Best | Alive (mean) | Best boss life |
+| --- | --- | --- | --- | --- |
+| P-S70's legs, no jump (ctl) | 3,735 | 6,210 | 1,820 | 10,174 |
+| jump at 28 | 3,836 | 9,090 | 2,897 | 7,204 |
+| jump at 32 (j32) | 6,244 | 9,630 | 3,338 | 6,574 |
+| jump at 36 | 6,244 | 9,630 | 3,338 | 6,574 |
+| jump at 40 | 4,635 | 6,300 | 2,735 | 10,084 |
+| j32 plus a jump 30 / 36 / 42 into the charge | 4,241 / 4,522 / 4,635 | 6,570 / 9,180 / 7,470 | – | 9,814 / 7,204 / 8,914 |
+
+With j32, sub-mode 4 lands 3 hits (52 life) in 8 legs; the charge (sub-mode 2) is then the main cost and a jump does not clear it.
+
+**Life gained per gauge.** A gauge adds 16 to the maximum and refills (item 0x23). With j32: the chain (HP 72, via a no-op START
+menu, from 45400) mean 5,670, best boss 6,934; `m112` (HP 88) mean 6,592, best 6,304; `m128` (HP 104) mean 7,099, best 5,854.
+Without the jump: ctl 3,735 / m112 3,814 / m128 4,061 (best 10,174 / 10,174 / 8,734). About 35 to 45 damage per extra HP in the
+mean; no leg won.
+
+**Canteen.** 650z, 3 units of 16 (48), full when bought; the shop's "Refill canteen" is its only refill, and the +1 capacity item
+0x525 (400z) is not offered on this card. The chain spends the canteen in phase 1 (P-S68), so phase 2 starts at 0 of 3.
+
+**Special Items 0x540..0x543** (1,000 / 3,000 / 5,000 / 10,000). From the code (`game_8005ECE0.c` case 4), each is used once from
+the START screen: 0x543 makes `D_800BBD94` 900, and while it is above 0 `Player_hit_react` takes no life (900 passes without
+damage); 0x541 re-reads the special weapon's slot (`func_80037594`); 0x542 sets `D_800BBD96` (1,800), read only by an enemy
+tracking check that st1a does not call; 0x540 clears `D_800BBD87`. Not measured in phase 2: a card owning one shortens the shop's
+list, so the shop's presses drift and the route dies in the Main Gate. None is affordable after the gauge and canteen (2,950).
+
+**Mines.** The Splash Mine (the chain's special weapon, TRIANGLE) alternated with the buster: mean 1,718, best 3,342 (no jump),
+against 3,735 / 6,210 for the buster alone. Mines alone are lower still (P-S70).
+
+**The parts.** Rows +4..+7 of the part table (0x8008FE60) are attack / energy / range / rapid. The Omni-Unit Ω (0x514) is 2/2/2/1,
+the Turbo Charger Ω (0x507) 0/3/0/0, and attack is capped at 7, which 0x502 (4) and 0x505 (3) already make. Swapping the Omni-Unit
+for the Charger by the START menu (segroute72's `pre_s3`) with j32: mean 4,039, best boss 9,364 (8 legs); with life max 144,
+4,612 / 8,194. The swap is no better, so selling the Omni-Unit (24,600) costs no attack. Its range and rapid fire are lost,
+though, and every Main Gate leg was walked with them.
+
+**The best affordable loadout, bought by inputs.** Without a sale the chain holds 4,600 at the shop. It buys the Life Gauge
+(1,000), the Energy Canteen (650) and now the Turbo Charger Ω (2,200, Buy / Parts, the sixth row, Yes), keeping 750
+(review F1 of m7-segroute72). `seg_ch9_chained_maingate` and `seg_ch9_chained_phase1` are re-recorded with the same ids and end
+places. The shop's dialogs stop `rand()`, and the parts list adds 110 stopped passes. So the presses from `cd:28+573` move 108
+passes earlier (a dialog ends at the next press). The door is then passed at 10502 with `rand()` called 12,561 times, as before.
+From pass 10470 to 45000, all 4,500 state lines (step 10) match segroute68's file except the zenny. A new check at 10600 (zenny
+750, life max 112, canteen 3/3) uses this task's state-line fields (`zenny=`, `lmax=`, `cant=`, `cantcap=`). The Charger stays
+unequipped. Equipped for phase 2 in place of the Omni-Unit, its 15 legs are worse (best boss life 7,024); the same file without
+the swap gives 5,404 on the best leg (below).
+
+A sale loadout (29,200: gauges to 160 for 19,000, or to 144 plus 0x543 for 10,000, with the canteen and the Charger) would need the
+whole Main Gate walked again without the Omni-Unit's range and rapid fire. On the forged survey, life max 144 gives a best of
+5,854, and swapping the Charger in loses. That was not done here.
+
+**Phase 2 on the chain.** 64 random DODGE variants (the eight settings' value sets, a jump 31..34 into sub-mode 4; seed 7474)
+from the chain's HP 72: mean damage 3,459, median 2,745. The best leg, w62, does 10,980: the boss's life is 5,404, alive 5,256
+passes (DODGE jr 1500, shot [51, 129, 50] r 400, hold 6, R2+SQUARE 6, jy -200, evade {2: 3000, 4: 2500}, jumps {4: 33}, home 0,
+1200). The re-recorded file reproduces it exactly. No leg won.
+
+**The gap.** The best leg on the chain leaves 5,404 of 16,384: it needs 1.49 times its damage. The j32 jump took the best from
+10,174 (P-S70/72) to 5,404, so the remaining cost is the charge (sub-mode 2) and sub-mode 3's contact. The Shining Laser that wins
+(P-S70) costs 75,000z at 3/3 (83,500 at 3/3/2, lane6's m7-pcplay50; this file said 750,000 before) plus three finds. Its
+places: 0x569 at the kids' base (stage 10, after Jim takes the Comic Book 0x555), 0x56A in stage 9 area 8's hole on the raised
+walkway, 0x56B from the museum visitor (flag 0x2F). This chain's files from the stage-8 card visit stage 8 area 0, stage 9
+areas 2 and 0, then stages 27, 4, 25, 18 and 26. They do not reach the kids' base or stage 9 area 8. They pass stage 8 area 0
+(the museum's door) without entering, so the museum is not reached either. The chain still stops at phase 2: no milestone or
+census row is added.

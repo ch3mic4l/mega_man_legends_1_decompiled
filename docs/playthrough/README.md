@@ -41,7 +41,7 @@ Lane3's and lane6's chain does not reach the title. It is listed because it is w
 `new_game` → `card-attack` → … → `card-attack-boss` → … → `card-woods-boss-604` → `card-forest-entrance` → `card-cardon-chapter4` →
 `card-lake-chained-chapter7` → … → `card-clozer-chained-gen-boss-join` → … → `card-ch8-chained-heal` → `seg_ch9_chained_subcity1_card` → `seg_ch9_chained_street2_card` → `seg_ch9_chained_street3_card` → `seg_ch9_chained_stage8_card` → `seg_ch9_chained_maingate` (the Main Gate arena, phase 1's start; m7-segroute66, re-recorded m7-segroute68) → `seg_ch9_chained_phase1` (phase 1 won, phase 2's start; m7-segroute68).
 
-It stops at the arena's phase 2 (phase 1 won, m7-segroute68; the Shining Laser at 3/3 that wins it is out of the chain's reach, m7-segroute70; the buster parts surveyed in phase 2 from forged-ownership cards (m7-segroute72) all lost; that bounds those loadouts and legs only), so it does not reach the title and makes no join-card entry of the heal chain redundant.
+It stops at the arena's phase 2 (phase 1 won, m7-segroute68; the Shining Laser at 3/3 that wins it is out of the chain's reach, m7-segroute70; the buster parts surveyed in phase 2 from forged-ownership cards (m7-segroute72) all lost; that bounds those loadouts and legs only; m7-segroute74 bought the Turbo Charger by inputs too, and a jump over the boss's landing ring brought the best leg to the boss at 5,404 of 16,384), so it does not reach the title and makes no join-card entry of the heal chain redundant.
 
 | Milestone id | What is forged | Chapter file | Owner | What retiring it needs |
 |---|---|---|---|---|
