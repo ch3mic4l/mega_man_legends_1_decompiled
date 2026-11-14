@@ -122,4 +122,24 @@ void selftest_jev_foe(SelftestCheckFn check) {
         CHECK(jev_recs_text(buf, 48, 'f', pool, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE, used) == 1);
         CHECK(strcmp(buf, "recs=f3:14:448:2560:-523:2560:0:0:1") == 0);
     }
+    /* m7-segroute62, --jev-recs' shots=: the same items over a pool of 0x10C records (D_8009CF88's geometry; the arena boss's kind-0x30
+     * shot in record 4, the head read at the same offsets) */
+    {
+        static u8 shots[JEV_SHOT_POOL_RECORDS * JEV_SHOT_POOL_STRIDE];
+        char buf[96];
+        JevFoe *r = (JevFoe *)(shots + 4 * JEV_SHOT_POOL_STRIDE);
+
+        memset(shots, 0, sizeof(shots));
+        r->flag = 1;
+        r->mask = 1;
+        r->kind = 0x30;
+        r->x = -189;
+        r->y = -200;
+        r->z = -289;
+        r->mode = 1;
+        strcpy(buf, "shots=");
+        CHECK(jev_recs_text(buf, sizeof(buf), 's', shots, JEV_SHOT_POOL_RECORDS, JEV_SHOT_POOL_STRIDE, (1u << 31) >> 4) == 1);
+        CHECK(strcmp(buf, "shots=s4:48:0:-189:-200:-289:1:0:1") == 0);
+        CHECK(jev_recs_text(buf, sizeof(buf), 't', shots, JEV_SHOT_POOL2_RECORDS, JEV_SHOT_POOL_STRIDE, 0) == 0);
+    }
 }

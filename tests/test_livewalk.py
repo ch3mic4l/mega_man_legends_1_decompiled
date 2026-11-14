@@ -118,3 +118,79 @@ def test_cd_moments():
         lw.cd_moments(script + "pass:8000 UP,6\n", LOG)                               # never fired
     with pytest.raises(lw.LiveError):
         lw.cd_moments("cd:9+400 START,6\npass:7045 DOWN+LEFT,6\n", LOG)              # fired at another pass
+
+
+# ---- m7-segroute62: shots= and the DODGE leg -------------------------------------------------------------------------------
+
+def dline(pas, x=0, z=0, yaw=2048, boss=(0, -1, 2300, 0), shots="-", hp=112):
+    recs = "b0:19:10240:{}:{}:{}:1:{}:1".format(*boss) if boss else "-"
+    return jev_run.parse_state_line(line(pas=pas, x=x, z=z, yaw=yaw, recs=recs, lk="b0", hp=hp) + f" shots={shots}")
+
+
+def test_parse_shots():
+    s = dline(42900, shots="s4:48:0:-142:-200:-103:1:0:1,t0:141:0:-200:-117:-424:1:0:1")
+    assert s["shots"][0] == {"pool": "s", "index": 4, "kind": 48, "life": 0, "x": -142, "y": -200, "z": -103, "mode": 1, "sub": 0,
+                             "run": 1}
+    assert s["shots"][1]["pool"] == "t" and s["recs"][0]["pool"] == "b"
+    assert dline(1)["shots"] == [] and "shots" not in state()
+
+
+def test_dodge_fires_runs_across_a_jump_and_jumps_on_its_way_down():
+    w = lw.LiveWalker([{"act": "DODGE", "boss": [19], "jump": [5], "jy": -100}])
+    assert w(dline(42900)) == "A R2+TRIANGLE 4"                                   # sub 0: fire
+    # the boss jumps at the player from +z (yaw 2048 faces +z): run across its line, the side kept for the whole jump
+    r = w(dline(42910, boss=(0, -383, 1174, 5)))
+    assert r in ("A LEFT 4", "A RIGHT 4")
+    assert w(dline(42912, x=32 if r == "A RIGHT 4" else -32, boss=(0, -523, 1164, 5))) == r
+    assert w(dline(42914, boss=(0, -263, 454, 5))) == r                           # coming down, but still above -100
+    assert w(dline(42916, boss=(0, -1, 99, 5))) == "A CROSS 6"                     # down past -100: jump (once)
+    assert w(dline(42918, boss=(0, -1, 99, 5))) == r                              # landed (y stays): re-armed for the next hop
+    assert w(dline(42920, boss=(0, -300, 300, 5))) == r                           # the next hop goes up
+    assert w(dline(42922, boss=(0, -90, 200, 5))) == "A CROSS 6"                  # and down: its own jump
+    assert w(dline(43000, boss=(0, -1, 99, 0))) == "A R2+TRIANGLE 4"
+    assert w(dline(43002, boss=None)) == "A - 4" and w.i == 1                      # the boss record is gone: the leg ends
+
+
+def test_dodge_windows_shots_and_the_end_by_a_move():
+    w = lw.LiveWalker([{"act": "DODGE", "boss": [19], "shot": [48], "r": 700, "windows": {"6": [[50, 60]]}, "seq": ["R2+TRIANGLE 6"]}])
+    assert w(dline(43000, boss=(0, -258, 600, 6))) == "A R2+TRIANGLE 6"           # sub 6 entered at 43000
+    assert w(dline(43049, boss=(0, -258, 600, 6))) == "A R2+TRIANGLE 6"
+    assert w(dline(43050, boss=(0, -258, 600, 6))) in ("A LEFT 4", "A RIGHT 4")     # its shot window
+    assert w(dline(43061, boss=(0, -258, 600, 6))) == "A R2+TRIANGLE 6"
+    # a shot that comes nearer (two lines) within 700: run across its motion (it flies along -z, so LEFT or RIGHT)
+    assert w(dline(43062, boss=(0, -258, 600, 6), shots="s4:48:0:0:-200:600:1:0:1")) == "A R2+TRIANGLE 6"
+    assert w(dline(43064, boss=(0, -258, 600, 6), shots="s4:48:0:0:-200:400:1:0:1")) in ("A LEFT 4", "A RIGHT 4")
+    assert w(dline(43066, x=4000, boss=(0, -258, 600, 6))) == "A - 4" and w.i == 1 and w.arrived   # moved 4000: an area change
+
+
+def sline(pas, x=0, z=0, yaw=0, recs="-", shots="-", hp=112):
+    return jev_run.parse_state_line(line(pas=pas, x=x, z=z, yaw=yaw, recs=recs, hp=hp) + f" shots={shots}")
+
+
+def way(ux, uz, yaw=0):
+    return "A " + lw.doorroute.steer(ux, uz, 1, yaw)
+
+
+def test_hunt_dodge_steps_away_from_the_shot_line_and_flips_at_a_wall():
+    # m7-segroute62: Main Gate's turret shots (kind 9, pool s) coming along -x at z 0; the player at z 50 steps to +z (away from the line)
+    leg = {"act": "HUNT", "kinds": [67], "fire": 3000, "aim": 0, "seq": ["TRIANGLE 6"], "dodge": {"shot": [9], "r": 600}}
+    w = lw.LiveWalker([leg])
+    foe = rec(0, 67, 640, 2000, 0)
+    assert w(sline(100, z=50, recs=foe)) == "A TRIANGLE 6"                     # no shot yet: fire
+    assert w(sline(102, z=50, recs=foe, shots="s1:9:0:600:-200:0:0:0:1")) == "A TRIANGLE 6"   # first sight: no motion known yet
+    assert w(sline(104, z=50, recs=foe, shots="s1:9:0:528:-200:0:0:0:1")).startswith(way(0, 1) + " ")
+    # the step did not move the player (a wall on +z): the next one goes to -z
+    assert w(sline(106, z=50, recs=foe, shots="s1:9:0:456:-200:0:0:0:1")).startswith(way(0, -1) + " ")
+    # a shot going away is no threat
+    assert w(sline(108, z=10, recs=foe, shots="s1:9:0:-600:-200:0:0:0:1")) == "A TRIANGLE 6"
+
+
+def test_hunt_spot_back_and_a_walking_leg_dodge():
+    w = lw.LiveWalker([{"act": "HUNT", "kinds": [61], "fire": 1500, "back": 600, "aim": 0, "seq": ["TRIANGLE 6"],
+                        "spot": {"x": 0, "z": 0, "r": 60}}])
+    assert w(sline(100, x=0, z=300, recs=rec(2, 61, 512, 0, -1000))) == way(0, -1) + " 4"   # off the spot: back to it first
+    assert w(sline(102, recs=rec(2, 61, 512, 0, -1000))) == "A TRIANGLE 6"
+    assert w(sline(104, recs=rec(2, 61, 512, 0, -400))) == way(0, 1) + " 6"              # closer than "back": walk away
+    w = lw.LiveWalker([{"x": 0, "z": -3000, "r": 50, "dodge": {"shot": [9], "r": 500, "side": -1}}])
+    assert w(sline(100, shots="s0:9:0:0:-200:-500:0:0:1")) == "A UP 6"                       # first sight
+    assert w(sline(102, shots="s0:9:0:0:-200:-430:0:0:1")).startswith(way(1, 0) + " ")       # coming along +z: side -1 = +x

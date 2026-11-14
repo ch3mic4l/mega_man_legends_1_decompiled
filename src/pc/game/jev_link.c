@@ -43,6 +43,9 @@ extern u8 D_800BBD78[];           /* the HUD block: six 0x24-byte rows (src/main
 extern u8 D_8009F108[];           /* the pool of 16 records of 0x3C0 (the spawn list's kind-0x20 entries), as main declares it */
 extern u32 D_800987E8;            /* its in-use bits (bit 31 - n: record n), as main declares it */
 extern u8 D_800C3580[];           /* the big-actor pool, 4 records of 0x5A4 (src/main/pool_alloc.c), as main declares it */
+extern u8 D_8009CF88[];           /* m7-segroute62: the pool of 32 records of 0x10C (func_80031518; the arena boss's kind-0x30 shots) */
+extern u8 D_800BFB20[];           /* m7-segroute62: the pool of 16 records of 0x10C (func_80031598) */
+extern u32 D_800987CC, D_800989F0; /* their in-use bits (bit 31 - n: record n) */
 extern u32 D_80098B20;            /* its in-use bits, as main declares it */
 extern s32 D_80097D08[];          /* the PS1 address of the R2 lock target record (0 for none), as main declares it */
 
@@ -132,6 +135,14 @@ static void append_recs(char *buf, size_t size) {
             jev_recs_text(buf, size, 'b', D_800C3580, JEV_FOE_POOL3_RECORDS, JEV_FOE_POOL3_STRIDE, D_80098B20) == 0) {
         used = strlen(buf);
         snprintf(buf + used, size - used, "-");
+    }    /* m7-segroute62: ` shots=` with every in-use record of the two 0x10C pools (`s` items for D_8009CF88, `t` for D_800BFB20;
+     * the same item fields, read through the same record head; `shots=-` when both are empty) */
+    used = strlen(buf);
+    snprintf(buf + used, size - used, " shots=");
+    if (jev_recs_text(buf, size, 's', D_8009CF88, JEV_SHOT_POOL_RECORDS, JEV_SHOT_POOL_STRIDE, D_800987CC) +
+            jev_recs_text(buf, size, 't', D_800BFB20, JEV_SHOT_POOL2_RECORDS, JEV_SHOT_POOL_STRIDE, D_800989F0) == 0) {
+        used = strlen(buf);
+        snprintf(buf + used, size - used, "-");
     }
 }
 
@@ -216,7 +227,7 @@ void pc_jev_state_text(char *buf, size_t size) {
 
 /* the end line, the error lines, and the end of the process (exit status 0, or 1 with errors) */
 static void finish(const char *reason, u32 pass) {
-    char state[2048], text[JEV_REASON_TEXT * 4 + 64], line[2600];
+    char state[4096], text[JEV_REASON_TEXT * 4 + 64], line[4700];
     size_t k;
     int i;
 
@@ -276,7 +287,7 @@ static double now_s(void) {
  * one that does not read) is waited for with poll(POLLOUT) until a monotonic deadline, a partial write goes on from where it stopped, EINTR
  * retries. -1 and `why` on expiry or a write error. */
 static int send_line(const char *text, const char **why) {
-    char line[2304];
+    char line[4352];
     size_t n, done = 0;
     double deadline = now_s() + (double)j.wait_s;
 
@@ -561,7 +572,7 @@ static void decide(const PcPassEvent *ev, const char *state_line) {
 }
 
 void pc_jev_top(const PcPassEvent *ev) {
-    char state[2048], line[2200];
+    char state[4096], line[4200];
 
     if (!j.active || j.finished) {
         return;

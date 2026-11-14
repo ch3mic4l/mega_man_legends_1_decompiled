@@ -14,7 +14,8 @@ release check replays the route deterministically with no walker.
 Nothing from the disc is kept: the route (JSON) holds points, selectors and button names; the press file holds button timings.
 
 Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THROUGH / SHOOT / FIGHT / KITE / WAIT work as there):
-- {"act": "HUNT", "kinds": [2], "fire": D, "aim": E, "seq": [...], "n": N, "all": true, "near": [X, Z], "wake": true}
+- {"act": "HUNT", "kinds": [2], "fire": D, "aim": E, "seq": [...], "n": N, "all": true, "near": [X, Z], "wake": true,
+  "dodge": {"shot": [9], "r": R, "side": 0}, "spot": {"x": X, "z": Z, "r": R}, "back": B}
   picks the nearest live record (life > 0) of those selectors (to "near" when given, else to the player; with "within": R only records
   within R of that point count), walks toward it until it is
   within D units (default 1200), turns to it with L1 / R1 to within E yaw units (default 60; 0: no turn, R2's lock turns the player),
@@ -29,6 +30,9 @@ Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THRO
 - {"act": "SEQ", "seq": [...]}: the presses in turn, once.
 - {"act": "UNTIL", "empty": true, "n": N}: waits (nothing pressed) until both pools are empty, or `Q` after N steps (default 300).
 - {"act": "TURN", "yaw": Y, "tol": T}: L1 / R1 4-pass presses until the yaw is within T (default 40) of Y.
+- {"act": "DODGE", "boss": [19], "jump": [5], "shot": [48], "r": R, "seq": [...], "lock": true, "n": N} (m7-segroute62): fights the
+  boss record and runs across the line of its jump (boss sub-mode in "jump") or of an approaching shot (`shots=` items, pc_game
+  --jev-recs), firing `seq` otherwise; ends when the boss record is gone (see LiveWalker.dodge_leg).
 
 A press is "BUTTONS HOLD" ("- 6": nothing for 6 passes, the step's own length). The walker's log (OUTDIR/walker.log) gives each state's
 player point, the lock target and the leg's target record.
@@ -95,9 +99,19 @@ class LiveWalker(doorroute.Walker):
         self.si = 0              # the position in a leg's press sequence
         self.aimed = False       # an AIMAT leg finished turning
         self.kills = []          # (pass, key, leg) of each target that left the pool
+        self.shotprev = {}       # a DODGE leg's shots on the previous step: (pool, index) -> (x, z)
 
     def __call__(self, s):
-        r = self.decide(s)
+        r = None
+        dg = self.route[self.i].get("dodge") if self.i < len(self.route) and self.route[self.i].get("act") != "HUNT" else None
+        if dg:
+            # m7-segroute62: any leg with "dodge" ({"shot": [kinds], "r": R, "side": 0|1|-1, "hold": H}, as HUNT's) steps out of a shot
+            # of those selectors coming at the player within R first, and goes on with the leg afterwards
+            th = self.shot_threat(s, dg.get("shot", []), dg.get("r", 700))
+            if th is not None:
+                r = self.across(s, th[1], th[2], dg.get("side", 0), dg.get("hold", 6), at=(th[3], th[4]))
+        if r is None:
+            r = self.decide(s)
         if self.rlog is not None:
             recs = s.get("recs", [])
             self.rlog.write(f"{s['pass']} i={self.i} ph={self.phase} x={s['x']} y={s['y']} z={s['z']} yaw={s['yaw']} hp={s['hp']} "
@@ -121,6 +135,8 @@ class LiveWalker(doorroute.Walker):
             if not s.get("recs"):
                 return self.next_leg()
             return "A - 6" if self.k <= leg.get("n", 300) else "Q the pools did not empty"
+        if a == "DODGE":
+            return self.dodge_leg(s, leg)
         if a == "TURN":
             err = doorroute.yaw_wrap(leg["yaw"] - s["yaw"])
             if abs(err) <= leg.get("tol", 40):
@@ -153,12 +169,34 @@ class LiveWalker(doorroute.Walker):
         self.k += 1
         if self.k > leg.get("n", 1500):
             return self.next_leg() if leg.get("soft") else f"Q hunt {self.target} not done"
+        dg = leg.get("dodge")
+        if dg:
+            # m7-segroute62: {"shot": [kinds], "r": R, "side": 0|1|-1, "hold": H}: a shot of those selectors coming at the player within
+            # R (Main Gate area 5's turret shots, kind 9) is stepped out of, across its motion (side 0, the default: away from its
+            # line), before the hunt goes on
+            th = self.shot_threat(s, dg.get("shot", []), dg.get("r", 700))
+            if th is not None:
+                self.si = 0
+                return self.across(s, th[1], th[2], dg.get("side", 0), dg.get("hold", 6), at=(th[3], th[4]))
+        sp = leg.get("spot")
+        if sp:
+            # m7-segroute62: {"x": X, "z": Z, "r": R}: the hunt fires from within R of this spot (area 3's turrets are hit only from the
+            # line z ~ -22250); a dodge steps off it, and the player walks back before aiming again
+            sx, sz = sp["x"] - s["x"], sp["z"] - s["z"]
+            sd = math.hypot(sx, sz)
+            if sd > sp.get("r", 60):
+                self.si = 0
+                return self.walk_press(s, sx / sd, sz / sd, 4)
         r = find(s, self.target)
         dx, dz = r["x"] - s["x"], r["z"] - s["z"]
         d = math.hypot(dx, dz) or 1.0
         if d > leg.get("fire", 1200):
             self.si = 0
             return self.walk_press(s, dx / d, dz / d)
+        if d < leg.get("back", 0):
+            # m7-segroute62: a foe that hits by contact (the second Main Gate visit's kind-0x3D foes) is kept beyond "back"
+            self.si = 0
+            return self.walk_press(s, -dx / d, -dz / d)
         tol = leg.get("aim", 60)
         if tol:
             err = aim_err(s, r["x"], r["z"])
@@ -166,6 +204,108 @@ class LiveWalker(doorroute.Walker):
                 self.si = 0
                 return f"A {'R1' if err > 0 else 'L1'} {6 if abs(err) > 3 * tol else 4}"
         seq = leg.get("seq", DEFAULT_FIRE)
+        self.si += 1
+        return "A " + seq[(self.si - 1) % len(seq)]
+
+    def shot_threat(self, s, kinds, radius):
+        """(distance, vx, vz, x, z) of the nearest shot (`shots=` items of the selectors `kinds`) within `radius` of the player that came
+        nearer since the previous state line (its motion is (vx, vz)), or None; remembers this line's shots for the next call."""
+        prev, now, threat = self.shotprev, {}, None
+        for r in s.get("shots", []):
+            if r["kind"] not in kinds:
+                continue
+            k = (r["pool"], r["index"])
+            now[k] = (r["x"], r["z"])
+            d = math.hypot(r["x"] - s["x"], r["z"] - s["z"])
+            if k in prev and d <= radius:
+                d0 = math.hypot(prev[k][0] - s["x"], prev[k][1] - s["z"])
+                if d < d0 and (threat is None or d < threat[0]):
+                    threat = (d, r["x"] - prev[k][0], r["z"] - prev[k][1], r["x"], r["z"])
+        self.shotprev = now
+        return threat
+
+    def across(self, s, vx, vz, side, hold, at=None):
+        """A walking press across the line (vx, vz), to its left (side 1) or right (-1) as the world sees it; side 0 with `at` (a point
+        on the line, the shot) steps to the side of the line the player is already on (away from it)."""
+        n = math.hypot(vx, vz) or 1.0
+        px, pz = -vz / n, vx / n
+        if not side:
+            side = 1 if at is None or px * (s["x"] - at[0]) + pz * (s["z"] - at[1]) >= 0 else -1
+            last = getattr(self, "dg_across", None)
+            # the previous step of this dodge did not move the player (a wall on that side): keep stepping the other way
+            if last and s["pass"] - last[0] <= 4 and math.hypot(s["x"] - last[1], s["z"] - last[2]) < 4:
+                last[4] = -last[3]
+            if last and s["pass"] - last[0] <= 4 and last[4]:
+                side = last[4]
+            self.dg_across = [s["pass"], s["x"], s["z"], side, last[4] if last and s["pass"] - last[0] <= 4 else 0]
+        return self.walk_press(s, px * side, pz * side, hold)
+
+    def dodge_leg(self, s, leg):
+        """A DODGE leg (m7-segroute62): fight a boss record (selectors leg['boss']) and step out of its attacks, read from the state
+        line: while the boss is in one of the sub-modes leg['jump'] (its jump at the player's point) and within leg['jr'] (default
+        1500), and while a shot (selectors leg['shot'], `shots=` items) within leg['r'] (default 700) came nearer since the previous
+        step, the player runs across the threat's line (boss -> player, or the shot's own motion), on the side nearer the point
+        leg['home'] (default 0, 0); else it plays the fire presses leg['seq'] in turn (default R2+TRIANGLE 4). The run keeps R2 when
+        leg['lock'] (the lock-on keeps the facing on the boss). Ends when no live boss record is left or the player is moved more than
+        1,500 units in one step (an area change: the phase is over), or `Q` after leg['n'] steps (default 3000)."""
+        boss = live_records(s, leg.get("boss"))
+        if self.fpos is not None and abs(s["x"] - self.fpos[0]) + abs(s["z"] - self.fpos[1]) > 1500:
+            self.fpos, self.shotprev = None, {}
+            self.arrived.append((self.i, s["pass"]))
+            return self.next_leg()
+        self.fpos = (s["x"], s["z"])
+        if self.k > 0 and not boss:
+            self.shotprev = {}
+            return self.next_leg()
+        self.k += 1
+        if self.k > leg.get("n", 3000):
+            return "Q the dodge leg's boss is alive"
+        threat = self.shot_threat(s, leg.get("shot", []), leg.get("r", 700))
+        b = nearest(boss, s["x"], s["z"]) if boss else None
+        by0, self.dg_by = getattr(self, "dg_by", None), (b["y"] if b else None)
+        if b is not None and b["sub"] != getattr(self, "dg_sub", None):
+            self.dg_sub, self.dg_since = b["sub"], s["pass"]       # the pass the boss entered this sub-mode
+        if b is not None and b["sub"] in leg.get("jump", []):
+            if by0 is not None and b["y"] <= by0 and b["y"] >= leg.get("ground", -10):
+                self.dg_jumped = False                            # on the floor again: the next hop gets its own jump
+            # the boss comes down (y up, the y axis points down) below leg['jy']: jump once (its landing shakes the floor)
+            if ("jy" in leg and by0 is not None and b["y"] > by0 and b["y"] >= leg["jy"] and not getattr(self, "dg_jumped", False)):
+                self.dg_jumped = True
+                return f"A {leg.get('jumpb', 'CROSS')} {leg.get('jumph', 6)}"
+        else:
+            self.dg_jumped = False
+        if threat is None and b is not None:
+            d = math.hypot(b["x"] - s["x"], b["z"] - s["z"])
+            ev = {int(k): v for k, v in leg.get("evade", {}).items()}   # sub-mode -> radius: run across its line there too
+            # sub-mode -> [[from, to], ...] passes after the boss entered it: run across its line then (its shots' timing)
+            win = {int(k): v for k, v in leg.get("windows", {}).items()}
+            t = s["pass"] - self.dg_since
+            if ((b["sub"] in leg.get("jump", []) and d <= leg.get("jr", 1500)) or (b["sub"] in ev and d <= ev[b["sub"]])
+                    or any(lo <= t <= hi for lo, hi in win.get(b["sub"], []))):
+                threat = (d, s["x"] - b["x"], s["z"] - b["z"])
+                if leg.get("away"):
+                    # run straight away from the boss rather than across its line
+                    n = math.hypot(threat[1], threat[2]) or 1.0
+                    self.si = 0
+                    return self.walk_press(s, threat[1] / n, threat[2] / n, leg.get("hold", 4))
+        if threat is not None:
+            vx, vz = threat[1], threat[2]
+            n = math.hypot(vx, vz) or 1.0
+            px, pz = -vz / n, vx / n                     # across the threat's line
+            if not getattr(self, "dg_threat", False):
+                # a new threat: the side nearer home when the player is more than leg['hr'] (default 300) from it, else the last side
+                hx, hz = leg.get("home", (0, 0))
+                if math.hypot(hx - s["x"], hz - s["z"]) > leg.get("hr", 300):
+                    self.dg_side = 1 if px * (hx - s["x"]) + pz * (hz - s["z"]) >= 0 else -1
+                else:
+                    self.dg_side = getattr(self, "dg_side", 1)
+            self.dg_threat = True
+            px, pz = px * self.dg_side, pz * self.dg_side
+            self.si = 0
+            press = self.walk_press(s, px, pz, leg.get("hold", 4))
+            return press.replace("A ", "A R2+", 1) if leg.get("lock") else press
+        self.dg_threat = False
+        seq = leg.get("seq", ["R2+TRIANGLE 4"])
         self.si += 1
         return "A " + seq[(self.si - 1) % len(seq)]
 
