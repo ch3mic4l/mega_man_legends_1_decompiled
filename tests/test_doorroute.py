@@ -390,6 +390,13 @@ def test_walker_kite_holds_its_weapon_when_far():
     assert a(st(4, yaw=0x3A0, foe=500, fx=-2000, fz=0)) == "A TRIANGLE 6"   # within 100 units
 
 
+def test_walker_kite_pulses_a_once_per_press_weapon():
+    # m7-pcplay43: the Active Buster fires once per TRIANGLE press, so "pulse" releases it on every other step (R2 stays held)
+    w = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "KITE", "near": 900, "hold": "TRIANGLE", "pulse": True}])
+    far = dict(foe=500, fx=0, fz=-2000)
+    assert [w(st(p, yaw=0, **far)) for p in (1, 2, 3, 4)] == ["A R2+TRIANGLE 4", "A R2 4"] * 2
+
+
 def test_walker_kite_skips_the_hit_burst_and_logs_the_foe():
     import io
     buf = io.StringIO()
