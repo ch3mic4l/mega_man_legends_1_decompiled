@@ -1711,3 +1711,70 @@ Life lost from sub-city 1 to the title, on the same cards: street 1's big fight 
   takes contacts too ((785, -2058) on, 1 life every 120 passes). The Main Gate leg would need walking again.
 
 Neither is in the files; the chain after sub-city 1 is unchanged.
+
+## P-S60 — street 1 and the ending's st19 with no life lost; a live record walker (m7-segroute60-r1)
+
+**The live walker.** `pc_game --jev-recs` ends the Jev state line with ` lk=` (the R2 lock target: `-`, `f<i>` in `D_8009F108`,
+`b<i>` in the big-actor pool `D_800C3580`) and ` recs=` (every in-use record of both pools, asleep ones too:
+pool/index/kind/life/x/y/z/mode/sub/run). `tools/pc/livewalk.py walk` drives the game live from that list (doorroute's walking
+legs, plus HUNT, AIMAT, SEQ, TURN and UNTIL) and writes an ordinary press file; `livewalk.py cdfy` rewrites its pass moments as
+the cd moments they fired at. The old `--jev-foe-sel` picker skipped asleep parts, which is why segroute59 saw "no part record".
+
+**Street 1** (`seg_heal_street1_big`, `seg_heal_street1_roofs`, ids and end places kept). The fight is segroute59's no-loss KITE
+fight (its four 0x57 records leave the pool at 6102, 6432, 6602, 7042; HP 96). The roofs were walked again live from 7044:
+
+- Roof A dies only while a part is the R2 lock target on segroute55's run (the lock raises the beam): there, lk was f8/f7 from
+  7590 to A's death at 7668. Here the held beam kills both parts first (7442, 7652) and A then takes nothing at any yaw until
+  the pitch is raised by hand: yaw 3080 from (-272, 2545), two R2+DOWN steps, TRIANGLE held: dead at 7738.
+- Roof C as segroute28's pitch (four R2+DOWN steps) from (-1039, -2330) yaw 904: dead at 8370.
+- Part f9 sleeps at (4862, -1823) and wakes when the player walks east. The beam passes over it within about 1,000 units
+  (pitch swept down with R2+UP too), and from segroute55's ledge spot it stands 700 below. It dies to R2+SQUARE at close range
+  under the lock (9534).
+- Roof B: from the ground (north and south of its block, 2 to 8 pitch steps) nothing hits it. The ledge climb lands on the
+  ledge by the start point's z: (2655, -2308) lands at (3033, -354, -2375) (camera to a wall, no hit), (2655, -2243) falls
+  back; (2655, -2278) yaw 2976 with segroute55's five UPs (not six) lands on its ledge (2841, -326, -2305). R2 locks B, and B
+  takes damage only with TRIANGLE held: R2 / R2+TRIANGLE 6-pass taps (segroute28's sequence) never hurt it. Dead at 10382,
+  both pools empty at 10392.
+- East to the open door, CIRCLE facing east: area 3 at 10982 (cd:18+379, segroute55: +891). Segroute55's presses after its
+  arrival, 512 passes earlier, bring the player to (0, -1, -435) yaw 2048 (the old end place) by 11690.
+
+`config/pc_play_seg_heal_key1room.press` moves its 14 cd:18 moments 512 passes earlier, and the chain (roofs1, key1room,
+key1room_out) then replays segroute55/58's walk unchanged, 1,430 passes earlier, with HP 96 instead of 68 at every check. Street 2
+is reached at 17636 (was 19066), and `seg_heal_street2_card` saves at 17830 (was 19260; frames 17870).
+
+**The ending's st19 and the Main Gate** (`seg_heal_stage8_ending`). Segroute59's no-contact st19 line arrives at Main Gate
+area 9 with 139 fewer rand() calls (14634 against 14773), and the recorded Main Gate leg then dies. rand() is an LCG counted
+from the program's start, and Main Gate area 9 calls it 0 times a pass while the player waits, so equal counts at the load give
+the old leg back. St12 calls it 3 times a pass while the player stands before its door: the door press (cd:39+762 L1, +768
+CIRCLE) 47 or 48 passes later gives 14771 or 14774, and the L1 / CIRCLE gap does not change that. The last walk press
+(cd:38+60 LEFT) held 7 passes instead of 6 moves the count by 41 (+3 per pass of delay as before), and with the door press 34
+passes later the count is 14773. From cd:42 on, the run is segroute55's 962 passes earlier: stage, area, x, y, z, yaw and
+rand_calls equal at all 6,742 sampled passes (every 10) to 57820, HP 112 instead of 107 until area 5's refill (19320).
+After that, rand and a yaw stretch (59790-60870) differ in stage 27, and y once at 75010. Stage, area, x and z never differ.
+The title is at 79078 (was 80040). Its checks move by -962 (st12's at 13510, HP 112); no fact other than HP changed.
+
+**Redux** (subcity-1 card for street 1, segroute59's stage-8 card for the ending; step 6). Street 1 (to 7100): DIFFERENT, first at
+5622 (the same to 5616), x PC 606 vs Redux 598, z 8934 vs 8933, inside segroute59's unchanged fight; 248 of 1,183 lines differ. The
+roofs file and the chain share those first 7,044 passes, and the Redux pad refuses three short holds of the walked part (cd:15+1133 DOWN 3, +1145 LEFT 3, +1155 R1 1; it needs
+four frames), so they were not run again. The ending (to 15000): DIFFERENT, first at 5106 (the same to 5100), x 6912 vs 6880, z
+688 vs 708, before this task's changed presses (cd 38/39); 1,612 of 2,500 differ. Both are the chain's usual PC/Redux split.
+
+**Life lost now** (heal chain, sub-city 1 to the title): street 1 none (HP 96 at every check to street 2's card), ending st19 none.
+Left: Main Gate area 5 10 (18890, refilled at 19320) and area 4 10 (19990), the second Main Gate visit 21 (102 to 81,
+34040-37350, the canteen refills it to 112 before the arena), the arena's first phase 60 (112 to 52, 42940-43290). Stage 27
+refills to 112 at 56810. The title is reached with the game's own title value (80).
+
+**Item 4, tried (not done).** Area 5's turrets (kind 0x43, at y -454 above (-486, -10875) and (-491, -11149)) were hunted
+live from the recorded spot (-1607, -11031) with the beam held: both died (19418, 19802), with HP 22; walked first to the spot
+the recorded hit knocks the player to, (-1823, -11174), and beamed under the lock: HP 32 (aim 20) or dead (aim 0, and from
+(-1669, -11231)). The recorded KITE leg takes one hit (18884), and its turret damage starts only after that knock-back (18940).
+A jump (CROSS 6) put in at cd:42+5140 to +5164, every 2 passes, never avoids it: 5140-5144 and 5158 take the same 10 and reach area
+3 with 102 as before; the others lose 30 or more besides, and three die. Area 5 calls rand 0 times a pass once its turrets are dead, and area 4 calls it once a pass. So a no-hit
+area 5 and area 4 could take the old rand back by a wait in area 4 before area 3's load (one-call steps), as in st12. That
+needs a no-hit fight in both areas first, which was not found in this task.
+
+The arena's first phase (boss b0, kind 0x13, life 10240) is a held L1+R2+TRIANGLE strafe under the lock (cd:69+54 to +486); its
+five hits land at 42942, 43026, 43122, 43206, 43290 (12 each, the boss charging or jumping about every 84 passes). That stretch
+with R1 instead of L1 kills the boss but loses 76; L1 and R1 in turns, no strafe, or DOWN (back) leaves the boss alive at 43700 (40
+to 88 lost). A jump (CROSS 6) put in at cd:69+40 to +100, every 4 passes, never avoids the first hit: from +56 it changes nothing,
+and the earlier ones lose more. The phase is kept as recorded.
