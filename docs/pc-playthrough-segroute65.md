@@ -4,7 +4,7 @@ The earned HP80 road loadout now reaches Cardon's chapter-4 handoff by
 ordinary inputs. This is still a **survey**: `0x604` is forged and disclosed,
 not earned. The historical HP96 `card-woods-boss-604`, Forest card and
 passing Cardon route are unchanged. No Woods combat was attempted here.
-The separate ancestry follows the user's clarification for segroute65.
+The separate ancestry follows the orchestrator's answer during segroute65.
 No game C, timing model or PC runtime changed.
 
 ## Why the segroute57 continuation died

@@ -1354,7 +1354,7 @@ remain unchanged; this is not a newly earned route or Cardon completion.
 
 The separate [earned-loadout continuation](../pc-playthrough-segroute65.md)
 reaches the same chapter-4 handoff by inputs, with HP46. Its four new
-survey IDs inherit only the disclosed Woods `0x604` forge from the earned
+survey IDs reapply only the disclosed Woods `0x604` forge to the earned
 road card; they preserve the historical HP96 cards and route unchanged.
 The new exterior and underground files each have a full PC replay and
 one bounded same-card Redux comparison. Clozer's raised entrance remains
