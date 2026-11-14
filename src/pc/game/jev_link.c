@@ -44,6 +44,7 @@ extern u8 D_8009F108[];           /* the pool of 16 records of 0x3C0 (the spawn 
 extern u32 D_800987E8;            /* its in-use bits (bit 31 - n: record n), as main declares it */
 extern u8 D_800C3580[];           /* the big-actor pool, 4 records of 0x5A4 (src/main/pool_alloc.c), as main declares it */
 extern u32 D_80098B20;            /* its in-use bits, as main declares it */
+extern s32 D_80097D08[];          /* the PS1 address of the R2 lock target record (0 for none), as main declares it */
 
 /* A HUD enemy row (src/main/game_800485E4.c, HudRow) and the head of the object it names, as far as --jev-foe reads them. */
 typedef struct {
@@ -70,6 +71,7 @@ static struct {
     int foe;                       /* --jev-foe */
     int foe_records;               /* --jev-foe-sel given: the foe is a pool record of foe_sel (jev_foe.h) */
     u32 foe_sel[8];                /* --jev-foe-sel: the selector set, 256 bits */
+    int recs;                      /* --jev-recs */
     PcPadSource inner;             /* the source the recorder replaced (the window's SDL input), or NULL */
     u16 script_mask;               /* the scripted presses' mask, handed over by pc_main */
     struct { u32 at, hold; u16 mask; } synth[JEV_SYNTH_MAX];
@@ -96,6 +98,41 @@ static void log_line(const char *line) {
     fputs(line, j.log);
     fputc('\n', j.log);
     fflush(j.log);
+}
+
+/* --jev-recs (m7-segroute60): ` lk=<f|b><index>` (the lock target D_80097D08 as a record of the pool D_8009F108 or the big-actor pool
+ * D_800C3580; `lk=-` for none, `lk=?` for another address) and ` recs=` with every in-use record of both pools (jev_foe.h, jev_recs_text;
+ * `f` items for D_8009F108, `b` for D_800C3580; `recs=-` when both are empty). */
+static int pool_index(u32 addr, const u8 *pool, int records, int stride) {
+    u32 base = PS1_A(pool);
+
+    if (addr >= base && addr < base + (u32)(records * stride) && (addr - base) % (u32)stride == 0) {
+        return (int)((addr - base) / (u32)stride);
+    }
+    return -1;
+}
+
+static void append_recs(char *buf, size_t size) {
+    u32 tgt = (u32)D_80097D08[0];
+    size_t used = strlen(buf);
+    int k;
+
+    if (tgt == 0) {
+        snprintf(buf + used, size - used, " lk=-");
+    } else if ((k = pool_index(tgt, D_8009F108, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE)) >= 0) {
+        snprintf(buf + used, size - used, " lk=f%d", k);
+    } else if ((k = pool_index(tgt, D_800C3580, JEV_FOE_POOL3_RECORDS, JEV_FOE_POOL3_STRIDE)) >= 0) {
+        snprintf(buf + used, size - used, " lk=b%d", k);
+    } else {
+        snprintf(buf + used, size - used, " lk=?");
+    }
+    used = strlen(buf);
+    snprintf(buf + used, size - used, " recs=");
+    if (jev_recs_text(buf, size, 'f', D_8009F108, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE, D_800987E8) +
+            jev_recs_text(buf, size, 'b', D_800C3580, JEV_FOE_POOL3_RECORDS, JEV_FOE_POOL3_STRIDE, D_80098B20) == 0) {
+        used = strlen(buf);
+        snprintf(buf + used, size - used, "-");
+    }
 }
 
 void pc_jev_state_text(char *buf, size_t size) {
@@ -165,16 +202,21 @@ void pc_jev_state_text(char *buf, size_t size) {
 
                 snprintf(buf + used, size - used, " foe=%d fx=%d fy=%d fz=%d fm=%d", (int)foe->life, (int)foe->x, (int)foe->y, (int)foe->z,
                          (int)(((u32)foe->mode << 8) | foe->sub));
-                return;
+                break;
             }
         }
-        snprintf(buf + used, size - used, " foe=-1");
+        if (i == 5) {
+            snprintf(buf + used, size - used, " foe=-1");
+        }
+    }
+    if (j.recs) {
+        append_recs(buf, size);
     }
 }
 
 /* the end line, the error lines, and the end of the process (exit status 0, or 1 with errors) */
 static void finish(const char *reason, u32 pass) {
-    char state[768], text[JEV_REASON_TEXT * 4 + 64], line[1200];
+    char state[2048], text[JEV_REASON_TEXT * 4 + 64], line[2600];
     size_t k;
     int i;
 
@@ -234,7 +276,7 @@ static double now_s(void) {
  * one that does not read) is waited for with poll(POLLOUT) until a monotonic deadline, a partial write goes on from where it stopped, EINTR
  * retries. -1 and `why` on expiry or a write error. */
 static int send_line(const char *text, const char **why) {
-    char line[1024];
+    char line[2304];
     size_t n, done = 0;
     double deadline = now_s() + (double)j.wait_s;
 
@@ -519,7 +561,7 @@ static void decide(const PcPassEvent *ev, const char *state_line) {
 }
 
 void pc_jev_top(const PcPassEvent *ev) {
-    char state[768], line[900];
+    char state[2048], line[2200];
 
     if (!j.active || j.finished) {
         return;
@@ -640,6 +682,7 @@ int pc_jev_start(const PcJevOptions *o, const char *root, char *err, size_t err_
     }
     j.foe = o->foe || o->foe_records;
     j.foe_records = o->foe_records;
+    j.recs = o->recs;
     memcpy(j.foe_sel, o->foe_sel, sizeof(j.foe_sel));
     j.active = 1;
     log_line(j.live ? "jev 1 mode=live backend=pc" : j.record ? "jev 1 mode=record backend=pc" : "jev 1 mode=replay backend=pc");
