@@ -1756,7 +1756,8 @@ The title is at 79078 (was 80040). Its checks move by -962 (st12's at 13510, HP 
 **Redux** (subcity-1 card for street 1, segroute59's stage-8 card for the ending; step 6). Street 1 (to 7100): DIFFERENT, first at
 5622 (the same to 5616), x PC 606 vs Redux 598, z 8934 vs 8933, inside segroute59's unchanged fight; 248 of 1,183 lines differ. The
 roofs file and the chain share those first 7,044 passes, and the Redux pad refuses three short holds of the walked part (cd:15+1133 DOWN 3, +1145 LEFT 3, +1155 R1 1; it needs
-four frames), so they were not run again. The ending (to 15000): DIFFERENT, first at 5106 (the same to 5100), x 6912 vs 6880, z
+four frames), so they were not run again. Raised to 4 passes they move the player from 7020 on and the chain ends at
+(2926, -2856) in area 0 instead of street 2, so the walked holds stay. The ending (to 15000): DIFFERENT, first at 5106 (the same to 5100), x 6912 vs 6880, z
 688 vs 708, before this task's changed presses (cd 38/39); 1,612 of 2,500 differ. Both are the chain's usual PC/Redux split.
 
 **Life lost now** (heal chain, sub-city 1 to the title): street 1 none (HP 96 at every check to street 2's card), ending st19 none.
