@@ -35,5 +35,5 @@ def test_part_hits_count_accepted_damage_before_clamping():
 
 
 def test_generated_gdb_observer_is_valid_python():
-    script = ld.GDB_SCRIPT.replace('OUT', repr('build/pc/lake-damage/test')).replace('START_PASS', '1').replace('END_PASS', '2')
+    script = ld.GDB_SCRIPT.replace('OUT', repr('build/pc/lake-damage/test')).replace('START_PASS', '1').replace('END_PASS', '2').replace('SOURCE_TRACE', 'True')
     compile(script, 'generated-native-pc-observer', 'exec')

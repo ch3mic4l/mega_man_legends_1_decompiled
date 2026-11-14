@@ -70,11 +70,34 @@ class Parts(gdb.Breakpoint):
   parts=[dict(i=i,hp=struct.unpack_from('<h',r,o+0x10)[0],hit=hex(struct.unpack_from('<I',r,o+8)[0])) for i,o in enumerate((0x410,0x390,0x3a4,0x3e8,0x3fc))]
   if any(int(q['hit'],16)&0xffffff for q in parts):f.write(json.dumps(dict(event='part_hit',p=p,parts=parts))+'\n');f.flush()
   return False
+def pairdata():
+ result=[]
+ for index in (int(gdb.parse_and_eval('*pi')),int(gdb.parse_and_eval('*pj'))):
+  entry=read(0xa2f48+12*index,12)
+  link=struct.unpack_from('<I',entry,8)[0]&0x7fffff
+  item=dict(index=index,pos=struct.unpack_from('<3h',entry),link=hex(link),damage=hex(struct.unpack('<I',read(0xa32e0+4*index,4))[0]))
+  for base,count,stride in ((0x9f108,16,0x3c0),(0xc3580,4,0x5a4),(0x9cf88,32,0x10c),(0xbfb20,16,0x10c)):
+   if base<=link<base+count*stride:
+    slot=(link-base)//stride
+    item.update(pool=hex(base),slot=slot,offset=hex((link-base)%stride),actor=actor(0x80000000+base+slot*stride))
+  result.append(item)
+ return result
+class Source(gdb.Breakpoint):
+ def stop(self):
+  p=int(gdb.parse_and_eval('frame_calls'))
+  if p < START_PASS or p > END_PASS:return False
+  value=struct.unpack('<I',read(0x9d04c,4))[0]
+  if value&0xffffff:
+   f.write(json.dumps(dict(event='collision_write',p=p,value=hex(value),pairs=pairdata()))+'\n');f.flush()
+  return False
+watch=None
 class State(gdb.Breakpoint):
  def stop(self):
   p=int(gdb.parse_and_eval('frame_calls'))
   if p < START_PASS or p > END_PASS:return False
-  global last
+  global last,watch
+  if SOURCE_TRACE and watch is None:
+   watch=Source('*(unsigned int*)((char*)&ps1ram+0x9d04c)',gdb.BP_WATCHPOINT,wp_class=gdb.WP_WRITE)
   b=struct.unpack('<2h',read(0xc1b6c,4));r=read(0xc3580,0x424);ps=[struct.unpack_from('<h',r,o+0x10)[0] for o in (0x410,0x390,0x3a4,0x3e8,0x3fc)]
   sig=(b,ps)
   if sig!=last:
@@ -94,6 +117,7 @@ def main(argv=None):
     ap.add_argument('--end-pass', type=int, required=True)
     ap.add_argument('--summarize-only', type=Path)
     ap.add_argument('--timeout', type=int, default=900)
+    ap.add_argument('--sources', action='store_true', help='watch native boat hit writes and record collision-pair actor sources')
     args = ap.parse_args(argv)
     if args.from_pass < 0 or args.end_pass < args.from_pass:
         ap.error('invalid pass range')
@@ -111,7 +135,7 @@ def main(argv=None):
         i = command.index('--dump-at')
         del command[i:i+3]
         command += ['--frames', str(args.end_pass), '--trace-state']
-        instructions = GDB_SCRIPT.replace('OUT', repr(str(out))).replace('START_PASS', str(args.from_pass)).replace('END_PASS', str(args.end_pass))
+        instructions = GDB_SCRIPT.replace('OUT', repr(str(out))).replace('START_PASS', str(args.from_pass)).replace('END_PASS', str(args.end_pass)).replace('SOURCE_TRACE', repr(args.sources))
         script = out / 'read.py'
         script.write_text(instructions)
         (out / 'complete').unlink(missing_ok=True)
