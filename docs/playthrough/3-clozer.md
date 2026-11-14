@@ -698,16 +698,17 @@ They lose 10 at 10580 (stage 26 / area 5, (-2748,-577,-11138), during the R1 tur
 hits are in lane decomp's walks. Dodging them gives 96 at the terminal with no loadout change. The canteen (65 Zenny) still needs 55
 more than the card's 10.
 
-#### The Active Buster opens the panel; the chain cannot reach Roll before area 6 (m7-pcplay42)
+#### The Active Buster opens the panel; the tested walks do not reach Roll before area 6 (m7-pcplay42)
 
 **The weapon: the Active Buster (slot 8), 0 Zenny.** Of the damaging slots 3, 4, 6, 8 and 10, only slot 8's part lies on this
 chain's reach. The Guidance Unit (0x563) is the item byte 0x63 of area 5's raised west chest (flag 0x44B, (-5376,-769,-256)),
 beside area 3 door 4's arrival, where `seg_clozer_area3_door` ends (107022). st13's chests hold no other weapon part. The Cannon Kit
 (0x559), the Blunted Drill (0x562) and 0x566..0x568 are in none of them, and the Bomb Schematic (0x561) comes from a st03 message.
 The chain owns none of these parts and has 10 Zenny (60 on the heal card). Roll develops the weapon in the landed Flutter (area 11)
-at no cost: Zenny stays 10 and no part is used up.
+for 0 Zenny: Zenny stays 10, but the development consumes the Guidance Unit (`func_801DB43C` clears each required part flag through
+`func_8001DCD0`, which clears scenario bit 0x563). The part flag was not recorded before and after on the captures.
 
-These presses were shown on a diagnostic card, not a route. The card is the landed-Flutter survey card with 0x563 forged. Its
+These presses were shown on a diagnostic card, not a route: the landed-Flutter survey card with the part 0x563 **forged**. Its
 presses, from the Continue presses:
 1. CIRCLE at 5200 facing 2048 at (-64,192), then CROSS ×7 every 12 passes.
 2. DOWN, CROSS: the SUPPORT screen (gmode 5).
@@ -731,7 +732,8 @@ pcplay41's presses (R2 40 from 5390, TRIANGLE at 5400 and 5416) miss tile 278: t
 4. CROSS held 40 at 5726: the rim grab.
 5. UP 20 at 5776: (971,-578,-1432) at 5788, then (1036,-577,-1432) at 5880, on the upper level.
 
-These presses were run on the development's own result: the card saved after step 6 above, with only its position forged to
+This 141-line comparison is a **diagnostic** with two disclosed forges (the part 0x563 above, and the position): the card saved after
+step 6 above, with its position forged to
 (768,-1,-1490) in area 6, levels 0/0/0/0, as developed. Redux on the same card and presses clears the cell at 5668, and the
 cross-check is **SAME** on all 141 state lines from 5600 to 5880. Levels 3/3/3/0 give the same result. Slot 6 at levels 0/0/0/0
 breaks the panel with pcplay41's presses.
@@ -753,7 +755,8 @@ What is known of that way's cost:
   HP 21 drops to 11 on the ramp (115900) and to 0 at the guarded top landing (117340), and the title follows at 119020.
 
 Nothing on the way heals: Data is in the Flutter, the car is in the city, and the chain has no item and 10 Zenny. So the Active
-Buster cannot be earned before area 6 on this chain with the known legs. `seg_clozer_boss_join_card` and
+Buster was not earned before area 6 by any tested walk; this is not a proof of a minimum damage cost, and no connected weapon route
+was completed. `seg_clozer_boss_join_card` and
 `seg_clozer_gen_boss_join_card` stay DISCLOSED (position only), and no milestone changes.
 
 What would retire them:
