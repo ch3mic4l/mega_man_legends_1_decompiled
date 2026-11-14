@@ -111,7 +111,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
         'seg_ch8_heal_terminal', 'seg_ch9_heal_uptown', 'seg_ch9_heal_uptown_win', 'seg_ch9_heal_subcity1', 'seg_ch9_heal_subcity1_card', 'seg_heal_street1_big', 'seg_heal_street1_roofs', 'seg_heal_street2_card', 'seg_heal_street3_card', 'seg_heal_stage8_card', 'seg_heal_stage8_ending',
-        'seg_cardon_healthy_entry', 'seg_cardon_console_intro', 'seg_cardon_area1_entry', 'seg_cardon_area2_entry', 'seg_cardon_area2_health', 'seg_cardon_healthy_ramp', 'seg_cardon_switch1', 'seg_cardon_middle_gap', 'seg_cardon_north_stairs', 'seg_cardon_spring_set', 'seg_cardon_key1', 'seg_cardon_key2', 'seg_cardon_key3', 'seg_cardon_chained',
+        'seg_cardon_healthy_entry', 'seg_cardon_console_intro', 'seg_cardon_area1_entry', 'seg_cardon_area2_entry', 'seg_cardon_area2_health', 'seg_cardon_healthy_ramp', 'seg_cardon_switch1', 'seg_cardon_middle_gap', 'seg_cardon_north_stairs', 'seg_cardon_spring_set', 'seg_cardon_key1', 'seg_cardon_key2', 'seg_cardon_key3', 'seg_cardon_chained', 'seg_cardon_earned_arrival', 'seg_cardon_earned_keys',
         'seg_cardon_springs_owned_card', 'seg_cardon_springs_active_card',
         'seg_lake_pickup1_card', 'seg_lake_pickup1',
         'seg_lake_pickup2_card', 'seg_lake_pickup2',
@@ -870,6 +870,52 @@ def test_unforged_support_heal_yass_and_road_keep_the_woods_recipe_explicit():
     assert by_id['route-woods_boss_mines']['start'] == road['id']
 
     assert by_id['route-woods_boss_gauge']['start'] == road['id']
+
+
+def test_earned_604_survey_preserves_the_historical_woods_and_forest_chain():
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    survey = by_id['card-earned-road-604-survey']
+    assert survey['start'] == 'card-road-stage10'
+    assert survey['card'] == {
+        'generate': True, 'at': 5150, 'files': 1, 'chain': 'copy', 'set_flags': [0x604]}
+    assert survey['press_file'] == 'config/pc_play_woods_forge.press'
+    forest = by_id['card-earned-forest-604-survey']
+    assert forest['start'] == survey['id']
+    assert forest['card'] == {'generate': True, 'at': 19300, 'files': 1, 'chain': 'copy'}
+    assert forest['press_file'] == 'config/pc_play_forest_entrance.press'
+    historic = by_id['card-forest-entrance']
+    expected = copy.deepcopy(historic['checks'])
+    for check in expected:
+        check['facts']['hp'] = 80
+    assert [(c['pass'], c['facts']) for c in forest['checks']] == [
+        (c['pass'], c['facts']) for c in expected]
+    assert historic['start'] == 'card-woods-boss-604'
+    assert by_id[historic['start']]['start'] == 'card-road-stage10-604-recipe'
+    assert all(c['facts']['hp'] == 96 for c in historic['checks'])
+    assert by_id['card-cardon-chapter4']['start'] == historic['id']
+    arrival = by_id['card-earned-cardon-arrival-survey']
+    assert arrival['start'] == forest['id']
+    assert arrival['frames'] == 25120
+    assert arrival['card'] == {'generate': True, 'at': 25119, 'files': 1, 'chain': 'copy'}
+    assert arrival['press_file'] == 'config/pc_play_seg_cardon_earned_arrival.press'
+    assert [(c['pass'], c['facts']['stage'], c['facts']['hp']) for c in arrival['checks']] == [
+        (21172, 12, 60), (25116, 14, 42)]
+    end = arrival['checks'][-1]['facts']
+    assert (end['area'], end['x'], end['y'], end['z'], end['yaw']) == (0, -3179, -418, 2816, 2048)
+    assert end['chapter'] == end['pending_chapter'] == 3
+
+    finish = by_id['card-earned-cardon-chapter4-survey']
+    assert finish['start'] == arrival['id']
+    assert finish['press_file'] == 'config/pc_play_seg_cardon_earned_keys.press'
+    assert finish['frames'] == 32636
+    assert finish['card'] == {'generate': True, 'at': 32635, 'files': 1, 'chain': 'copy'}
+    assert [(c['pass'], c['facts']['area'], c['facts']['hp']) for c in finish['checks']] == [
+        (19012, 0, 40), (24216, 1, 40), (28900, 2, 46), (32632, 0, 46)]
+    assert all(c['facts']['flag609'] == 1 for c in finish['checks'])
+    end = finish['checks'][-1]['facts']
+    assert (end['x'], end['y'], end['z'], end['yaw']) == (656, -481, 2848, 3052)
+    assert (end['chapter'], end['pending_chapter'], end['flag608']) == (3, 4, 1)
 
 
 
