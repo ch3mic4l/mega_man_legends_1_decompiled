@@ -1699,10 +1699,12 @@ Life lost from sub-city 1 to the title, on the same cards: street 1's big fight 
 - **Street 1.** A KITE walker (doorroute, near 700 / far 1600, TRIANGLE, aim 60, backing off 8 steps from a dying record) wins
   the fight with no loss (last kill at 7004). DOWN 3 (cd:15+1133), LEFT 3 (+1145) and a 1-pass R1 (+1155) bring the player to
   (-362, -3813) yaw 3712 at 7040, against the old (-365, -3811) yaw 3712, and roof A then lands on the old point (-292, 2532),
-  yaw 3268. The roofs still fail: rand is about 180 calls off at 7000, the six rand-driven actors on the roofs stand elsewhere,
-  and the recorded shots kill two of them instead of six (from 7800 on the old run loses one rand caller per kill, the new one
-  does not). At roof C (9022) R2 then locks onto a live actor and turns the player to yaw 531 (old: no lock, 920). The roofs
-  would need a live re-walk; segroute55's roof walker (jumpfire/hunt/aimpt legs) is not in the tree any more.
+  yaw 3268, and roof A dies at 7670 on both runs. The roofs still fail: rand is about 180 calls off at 7000, and the parts walk
+  elsewhere. The old run's rand rate falls by one call a pass near 7800-8000 (a part dying); the new one's does not, and stays
+  at 6 calls a pass to 10400 (old: 5 from 8000, 4 from 9400). At roof C (9022), with lock 0, R2 then turns the player to yaw 531 instead of
+  holding 920 (P-S28: while a part lives, R2 turns the player to it), and roof C survives. The parts would need hunting live:
+  the probe's foe selectors show the three 0x0E roofs and no part record, and segroute28/55's roof walkers (aim-at-point and
+  hunt legs) are not in the tree any more.
 - **Ending st19.** The new st19 line walks the ending's st19 leg with no contact (HP 112 to door 2, 995 passes earlier). Every
   door delay +0..+8 reaches the Main Gate, but the recorded Main Gate leg (cd 42, about 8,000 passes of turret fights) then
   dies in area 5, 6 or 8 on every delay (rand about 100 calls off). A wait on st19's quiet stretch to restore the old rand
