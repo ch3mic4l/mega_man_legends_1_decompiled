@@ -7616,13 +7616,14 @@ milestones:
   cd_timing: cpu
   milestone: seg_heal_stage8_ending
   start: seg_heal_stage8_card
-  frames: 79750
+  frames: 79686
   evidence: docs/pc-playthrough.md, m7-segroute55-r1 chapter 10 -> 11 live on lane6's heal chain from stage 8 by inputs (Junk Shop,
     Main Gate re-walked where the chain differs), the arena's two phases won, stage 27, Roll's question, the ending, the epilogue and
     the title; m7-segroute60-r1 st19 with no contact and the Main Gate leg on the old rand (st12's door 34 passes later);
-    m7-segroute62-r1 Main Gate area 5 to the title walked again live (livewalk), no life lost but area 2's 6 and phase 1's 24
+    m7-segroute62-r1 Main Gate area 5 to the title walked again live (livewalk), no life lost but area 2's 6 and phase 1's 24;
+    m7-segroute64-r1 area 2 (a shot dodge) and phase 1 (timed jump, DODGE) walked again live, no life lost to the title
   press_file: config/pc_play_seg_heal_stage8_ending.press
-  input_sha256: 0f0340c7fadfe6625cfc394412f700aa65553050a981b0278834d4b7fd5feb67
+  input_sha256: 84169611594304e0ab0ec2cd7405a83abc87b6f4a56b55fb9be6c767a0ab6791
   checks:
   - pass: 8800
     facts:
@@ -7651,29 +7652,31 @@ milestones:
       z: -4480
       hp: 112
     evidence: CPU replay; area 3's turrets beamed, area 1's key shutters and scene, both 0x3D foes beamed, door 0x8002.
-  - pass: 40130
+  - pass: 40272
     facts:
       stage: 26
       area: 15
       x: 0
       z: 0
       hp: 112
-    evidence: CPU replay; area 2's doors walked again live, the intro, the arena, the canteen (106 -> 112).
-  - pass: 43078
+    evidence: CPU replay; area 2's doors walked live with a dodge of the flyers (m7-segroute64-r1), the intro, the arena, the
+      canteen left at once (full life).
+  - pass: 43016
     facts:
       stage: 26
       area: 15
       x: 0
       z: 0
-      hp: 88
-    evidence: CPU replay; the first phase won by a live DODGE leg (m7-segroute62-r1), the scene, back to area 15 with 88.
-  - pass: 44286
+      hp: 112
+    evidence: CPU replay; the first phase won by a live DODGE leg with no life lost (m7-segroute64-r1), the scene, back to
+      area 15.
+  - pass: 44224
     facts:
       stage: 26
       area: 13
-      hp: 88
+      hp: 112
     evidence: CPU replay; the second phase won by a live DODGE leg with no life lost, scene 0x46 (area 13).
-  - pass: 52160
+  - pass: 52098
     facts:
       stage: 27
       area: 1
@@ -7681,18 +7684,18 @@ milestones:
       chapter: 11
       pending_chapter: 11
     evidence: CPU replay; func_80105598 raises the pending chapter to 11, and the transfer to stage 27 (st1b) area 1.
-  - pass: 57570
+  - pass: 57506
     facts:
       stage: 30
       area: 0
       hp: 112
     evidence: CPU replay; Roll's question, first choice, then the ending (st1e, stage 30).
-  - pass: 71640
+  - pass: 71576
     facts:
       stage: 21
       area: 0
     evidence: CPU replay; the epilogue (stage 21).
-  - pass: 76728
+  - pass: 76664
     facts:
       stage: 1
       area: 0
