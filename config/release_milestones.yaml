@@ -7416,9 +7416,11 @@ milestones:
   frames: 38150
   evidence: docs/playthrough/4-maingate-ending.md P-S66 (m7-segroute66-r1), stage 8 to the Main Gate's arena by inputs on lane3's
     chain, to the start of phase 1; re-recorded in P-S68 (m7-segroute68-r1) with the Junk Shop's Life Gauge (max 112) and Energy
-    Canteen bought, Main Gate areas 6 to 3, area 1's hunt and area 2 walked again live; no card, no override, no forge of its own
+    Canteen bought, Main Gate areas 6 to 3, area 1's hunt and area 2 walked again live; the shop re-recorded in P-S74
+    (m7-segroute74-r1) to buy the Turbo Charger too (750 zenny left), every state line from 10470 the same but the zenny; no card,
+    no override, no forge of its own
   press_file: config/pc_play_seg_ch9_chained_maingate.press
-  input_sha256: 995c05aa5f38ac0904d41ee703225590300c7d645f9a1bfa79e0e2360573e67f
+  input_sha256: c3625b9d170d89f379da71259c1f240b781a8d9b73a6ec20334b18e5699f25ea
   checks:
   - pass: 9300
     facts:
@@ -7429,6 +7431,18 @@ milestones:
       hp: 112
       chapter: 10
     evidence: CPU replay; the Continue (life 11 -> 96), the Junk Shop's Life Gauge (96 -> 112 at 9174), then the Energy Canteen.
+  - pass: 10600
+    facts:
+      stage: 4
+      area: 0
+      x: -3584
+      z: 4184
+      hp: 112
+      zenny: 750
+      lmax: 112
+      cant: 3
+      cantcap: 3
+    evidence: CPU replay; out of the shop (10502) after the gauge, the canteen and the Turbo Charger (2200), 750 zenny left.
   - pass: 13980
     facts:
       stage: 26
@@ -7437,7 +7451,7 @@ milestones:
       z: 20992
       hp: 112
       chapter: 10
-    evidence: CPU replay; out of the shop 408 passes later than the heal file, st05 to the Main Gate's area 9.
+    evidence: CPU replay; out of the shop (rand() as on segroute66's run at the door), st05 to the Main Gate's area 9.
   - pass: 19560
     facts:
       stage: 26
@@ -7475,11 +7489,12 @@ milestones:
   milestone: seg_ch9_chained_phase1
   start: seg_ch9_chained_stage8_card
   frames: 45000
-  evidence: docs/playthrough/4-maingate-ending.md P-S68 (m7-segroute68-r1), seg_ch9_chained_maingate's presses, then the Main
+  evidence: docs/playthrough/4-maingate-ending.md P-S68 (m7-segroute68-r1; the shop re-recorded in P-S74, m7-segroute74-r1, with
+    the Turbo Charger bought), seg_ch9_chained_maingate's presses, then the Main
     Gate's phase 1 won with the buster and the Energy Canteen (livewalk DODGE with its heal option), to phase 2's start, which
     this chain's loadout does not win; no card, no override, no forge of its own
   press_file: config/pc_play_seg_ch9_chained_phase1.press
-  input_sha256: a9636348ed2242a680f3da3c85b2274ead90061f87516e44029e0a5ac560b2b5
+  input_sha256: 3b65ead3753b608e52de3dc2f60ab18e028079218d643a28b8a0617cd6129119
   checks:
   - pass: 38150
     facts:

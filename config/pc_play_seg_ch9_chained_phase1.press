@@ -1,12 +1,14 @@
-# m7-segroute68-r1: stage 8 to the Main Gate's arena and its first phase won, by inputs on lane3's chain (the Splash Mine
+# m7-segroute74-r1 (shop re-recorded; was m7-segroute68-r1's): stage 8 to the Main Gate's arena and its first phase won, by inputs on lane3's chain (the Splash Mine
 # loadout, no laser, the springs: Jump Booster on the card; life max 112 and the Energy Canteen bought in this file). Start:
 # release entry seg_ch9_chained_stage8_card (saved live at stage 8); its Continue sets life 11 -> 96. No join card, no
 # override, no forged flag in this file. The same presses as config/pc_play_seg_ch9_chained_maingate.press to cd 65, then:
 # - Stage 8 to the Junk Shop by seg_heal_stage8_ending's presses (lane6's heal chain). The shop by that file's own menu presses
-#   (cd:28+351..1181): one Life Gauge (1000 zenny: life max 96 -> 112, life refilled, 9174) and the Energy Canteen (650, full),
-#   the second gauge refused (3000 at 112; the chain holds 4600). Segroute66's file had answered the shop's first question with
-#   a walker tap (RIGHT/DOWN, cd:28+354..502), so it bought nothing; those presses are gone. The way out (cd:28+1211..1311)
-#   408 passes later than in the heal file: rand() has then been called as often as on segroute66's run at the shop's door.
+#   (cd:28+351..753): one Life Gauge (1000 zenny: life max 96 -> 112, life refilled, 9174) and the Energy Canteen (650, full),
+#   the second gauge refused (3000 at 112; the chain holds 4600). m7-segroute74 (review F1 of m7-segroute72): then the Turbo
+#   Charger Ω (0x507, 2200; the sixth row of Buy / Parts, Yes) by inputs (cd:28+843..1333), 750 zenny left, not equipped (it
+#   does no better than the Omni-Unit it would replace, P-S74). The shop's dialogs stop rand(), so the presses from cd:28+465
+#   are 108 passes earlier than segroute68's: the door (10502) is passed with rand() called 12561 times as before, and from
+#   pass 10470 on every state line is segroute68's but the zenny. The way out (cd:28+1619..1719) is unchanged.
 # - St04 to Main Gate area 6 by segroute66's presses (the heal file's), unchanged, no life lost (112 at area 6, 18390).
 # - Areas 6 to 3 walked again live on segroute66's waypoint route (its mg4/v003), started at 18300: area 5's turrets land two
 #   hits, 112 -> 88; area 1 at 19544.
@@ -585,19 +587,30 @@ cd:28+381 CROSS,4
 cd:28+393 CROSS,4
 cd:28+405 CROSS,4
 cd:28+417 CROSS,4
-cd:28+573 TRIANGLE,4
-cd:28+601 CROSS,4
-cd:28+661 DOWN,4
-cd:28+681 CROSS,4
-cd:28+721 CROSS,4
-cd:28+811 CROSS,4
-cd:28+861 TRIANGLE,4
-cd:28+951 DOWN,4
-cd:28+971 DOWN,4
-cd:28+991 CROSS,4
-cd:28+1111 CROSS,4
-cd:28+1161 DOWN,4
-cd:28+1181 CROSS,4
+cd:28+465 TRIANGLE,4
+cd:28+493 CROSS,4
+cd:28+553 DOWN,4
+cd:28+573 CROSS,4
+cd:28+613 CROSS,4
+cd:28+703 CROSS,4
+cd:28+753 TRIANGLE,4
+cd:28+843 CROSS,4
+cd:28+893 DOWN,4
+cd:28+923 CROSS,4
+cd:28+953 DOWN,4
+cd:28+973 DOWN,4
+cd:28+993 DOWN,4
+cd:28+1013 DOWN,4
+cd:28+1033 DOWN,4
+cd:28+1063 CROSS,4
+cd:28+1093 CROSS,4
+cd:28+1123 CROSS,4
+cd:28+1173 TRIANGLE,4
+cd:28+1223 TRIANGLE,4
+cd:28+1273 DOWN,4
+cd:28+1293 DOWN,4
+cd:28+1313 DOWN,4
+cd:28+1333 CROSS,4
 cd:28+1619 L1,37
 cd:28+1659 UP,6
 cd:28+1665 UP,6
