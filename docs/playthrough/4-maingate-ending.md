@@ -1990,3 +1990,40 @@ So the chain reaches phase 2, not the title, and the census still finds no heal-
 **Redux** (black box; `jev_play.py replay --backend redux --compare` of the phase-1 file's first 4,000 presses against the PC
 replay, to pass 6000): the same to 5040, first different at 5100 (gmode 3 vs 2, mode 0 vs 11), 13 of 100 lines. That is the
 first sample after the card's Continue, where P-S66's four files also first differ.
+
+## P-S70 — what wins phase 2: the Shining Laser at 3/3, out of the chain's reach (m7-segroute70-r1)
+
+The heal chain wins phase 2 and lane3's chain does not. This section measures why, and what the chain can do instead.
+No press file or milestone is added, so the census does not change.
+
+**Damage per hit** (boss life per hit, from `--jev-recs` state lines, pool b; the slot table `story_card.SLOT_TABLES` gives the levels):
+
+| Route | Weapon | Levels (attack/energy/range/rapid) | Damage | Phase 2 (kind 22, 16384) |
+|---|---|---|---|---|
+| Heal chain | Shining Laser (slot 13) | 3/3/3 (attack 128, energy unlimited) | 128 a pass while held | won by the laser alone in 360 passes (43026..43386), no buster hits |
+| Heal chain | Buster | 7/4/2/3 (parts 0x505, 0x512, 0x514) | 90 a shot | not needed |
+| Lane3's chain | Buster | 7/2/2/1 (parts 0x502, 0x505, 0x514) | 90 a shot, 5 a burst | best 10174 left (this task), 10354 (P-S68) |
+| Lane3's chain | Splash Mine (slot 11, level 0) | attack 64 | one burst of about 1300 (ticks of 12..302), then empty | 13470 left |
+| Lane3's chain + Blast Unit (0x508 for 0x505) | Buster | 7/4/2/1 | 90 a shot, 7 a burst | best 12064 of 24, mean 13905 (same legs without it: 11974, mean 13504) |
+
+**The deciding item: the Shining Laser at attack 3 and energy 3** (flag 0x4CD, special weapon 13). The chain owns none of it:
+- Roll develops it free from three finds (development record 10: flags 0x569 from ST10 stage 16, 0x56A from ST09's wall hole, 0x56B
+  from an NPC in ST1C, a stage no route visits). The chain has none of the three.
+- Developed, it is level 0/0/0/0: attack 12, energy 600, about the buster's rate.
+- Upgrades cost 50,000 + 100,000 + 250,000 zenny for attack 3 and 50,000 + 100,000 + 200,000 for energy 3 (750,000 in all; the
+  price table D_8008D8EC in hundreds). The chain holds 4,600 at stage 8 and 2,950 after P-S68's gauge and canteen. Selling the
+  Omni-Unit Ω (0x514) gives 24,600, a thirtieth of that.
+- Owning a special weapon also adds a CD read to each stage load, so every later `cd:` moment would shift.
+
+So steps 2 (buy or dig it) cannot be done on this chain. The Blast Unit (960 zenny, affordable after the canteen) is the cheapest
+buster gain; equipped from the START menu at phase 2's start (Buster Parts, slot 2, then RIGHT to it), it does no better on the
+same 24 legs.
+
+**Best with the buster.** Phase 2's damage to the player comes from the boss's contact in sub-modes 2 and 4 (8..40) and shots
+of kinds 51 and 129 (16..20); the boss takes most damage in sub-mode 5, when it barely hurts. 112 further DODGE legs (this
+task's 32 wider ones evade sub-modes 2 and 4 and step out of kind 129 too, then 32 mutations of the two best) all die. Best:
+**10174** (DODGE jr 3000, shot [51] r 400, hold 6, R2+SQUARE 4, jy -200, evade {2: 3000, 4: 2500}, home 0,0), from HP 72.
+The canteen is spent in phase 1 (P-S68), and the shop's second gauge is not affordable with it.
+
+The chain therefore still stops at phase 2. Winning it on inputs needs the laser's three finds plus 750,000 zenny, or a
+damage rate about 2.6 times the buster's best (16384 / (16384 - 10174)) within one life bar.
