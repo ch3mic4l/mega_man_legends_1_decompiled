@@ -1,6 +1,6 @@
 # m7-segroute66-r1: stage 8 to the Main Gate's arena (the start of phase 1) by inputs on lane3's chain (the Splash Mine loadout, no
-# laser, no springs, life max 96). Start: release entry seg_ch9_chained_stage8_card (saved live at stage 8); its Continue sets life
-# 11 -> 96. No join card, no override, no forged flag in this file.
+# laser, the springs: Jump Booster on the card; life max 96). Start: release entry seg_ch9_chained_stage8_card (saved live at
+# stage 8); its Continue sets life 11 -> 96. No join card, no override, no forged flag in this file.
 # - Stage 8 to the Main Gate by seg_heal_stage8_ending's presses (lane6's heal chain), with the Junk Shop's menu presses (cd:28+351..1181)
 #   replaced by CIRCLE and TRIANGLE every 40 passes: this chain buys nothing (the menu stalled on its presses), so no Life Gauge.
 # - Main Gate areas 6 to 3 by waypoints from the heal run's trace (build/pc/segroute66/mgr.py, local); area 5's two kind-0x43
