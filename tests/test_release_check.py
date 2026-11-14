@@ -103,7 +103,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
     assert {n for n in represented if isinstance(n, str)} == {
         'seg_clozer_chained_air_buster_win', 'card-ch8-chained',
         'seg_ch8_chained_city_walk', 'card-ch8-chained-heal',
-        'seg_lake_earned_takeoff', 'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
+        'seg_lake_earned_takeoff', 'seg_lake_earned_boat1', 'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
         'seg_lake_takeoff_card', 'seg_lake_takeoff', 'card-clozer-chained-key535', 'card-clozer-chained-keys535-534', 'seg_clozer_console_chain', 'seg_clozer_area3_door', 'seg_clozer_key535', 'seg_clozer_key534', 'seg_lake_takeoff_join_card', 'seg_clozer_two_keys', 'seg_clozer_boss_join_card', 'seg_clozer_boss', 'seg_clozer_console_join_card', 'seg_clozer_console_keys', 'seg_clozer_air_battle_win', 'seg_ch8_city_walk', 'seg_clozer_generator', 'seg_clozer_gen_boss_join_card', 'seg_clozer_gen_console_join_card', 'seg_clozer_flutter_return', 'seg_clozer_way_back', 'seg_clozer_way_back_air_win', 'seg_ch8_heal_card', 'seg_air_battle_card', 'seg_air_battle_win', 'card-clozer-chained-boss-join', 'card-clozer-chained-console-join', 'card-clozer-chained-gen-boss-join', 'card-clozer-chained-gen-console-join', 'seg_clozer_chained_air_battle', 'seg_clozer_chained_boss', 'seg_clozer_chained_console_keys', 'seg_clozer_chained_flutter_return', 'seg_clozer_chained_generator', 'card-clozer-chained-boss', 'seg_clozer_air_buster_boundary',
@@ -1142,3 +1142,18 @@ def test_earned_lake_takeoff_preserves_recipe_and_checks_every_checkpoint():
     assert recipe['card']['car'] == '8,0'
     assert recipe['card']['equipment'] == 'lake_boat_jump_nolife'
     assert recipe['card']['set_flags'] == [0x1e, 0x528, 0x53d]
+
+
+def test_earned_lake_first_boat_starts_from_the_copied_takeoff_card():
+    doc, _ = rc.load()
+    entries = {e['id']: e for e in doc['milestones']}
+    route = entries['seg_lake_earned_boat1']
+    assert route['start'] == 'card-lake-earned-takeoff-survey'
+    assert 'card' not in route
+    assert route['press_file'] == 'config/pc_play_seg_lake_earned_boat1.press'
+    assert route['frames'] == 43812
+    assert [(c['pass'], c['facts']) for c in route['checks']] == [
+        (31400, dict(stage=11, area=2, win=30, x=2074, y=-610, z=3137, yaw=2048,
+                     hp=80, gmode=3, msg=1, chapter=5, pending_chapter=5)),
+        (43812, dict(stage=13, area=0, win=30, x=1800, y=-129, z=-40, yaw=0,
+                     hp=80, gmode=1, msg=0, chapter=5, pending_chapter=5))]

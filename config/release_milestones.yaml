@@ -7977,3 +7977,43 @@ milestones:
       pending_chapter: 4
     evidence: P-S67 full earned-card PC replay; ordinary input continuation.
     pass: 34000
+- id: seg_lake_earned_boat1
+  milestone: seg_lake_earned_boat1
+  start: card-lake-earned-takeoff-survey
+  cd_timing: cpu
+  frames: 43812
+  evidence: docs/pc-playthrough-segroute67.md; first Lake win with the earned takeoff
+    card; inherited Woods 0x604 survey only
+  press_file: config/pc_play_seg_lake_earned_boat1.press
+  input_sha256: 123d09e20ffef9490fe19af63e124300b345523baa2f330c70fac8ae46ee20f4
+  checks:
+  - pass: 31400
+    facts:
+      stage: 11
+      area: 2
+      win: 30
+      x: 2074
+      y: -610
+      z: 3137
+      yaw: 2048
+      hp: 80
+      gmode: 3
+      msg: 1
+      chapter: 5
+      pending_chapter: 5
+    evidence: P-S67 complete PC replay of the earned-card first Lake win.
+  - pass: 43812
+    facts:
+      stage: 13
+      area: 0
+      win: 30
+      x: 1800
+      y: -129
+      z: -40
+      yaw: 0
+      hp: 80
+      gmode: 1
+      msg: 0
+      chapter: 5
+      pending_chapter: 5
+    evidence: P-S67 complete PC replay of the earned-card first Lake win.
