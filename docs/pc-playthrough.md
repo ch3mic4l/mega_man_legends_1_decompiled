@@ -1720,3 +1720,6 @@ elsewhere that cites "docs/pc-playthrough.md, <segment section>" means that sect
 - [Chapters 4-7](playthrough/2-lake.md): Lake Jyun, the takeoff and the air-battle joins
 - [Chapters 6-8](playthrough/3-clozer.md): the Clozer woods and sub-gate, the air battle and chapter 8
 - [Chapters 8-11](playthrough/4-maingate-ending.md): the city, the Main Gate, the sub-cities and the ending
+
+P-S69: [earned Lake loadout and damage](pc-playthrough-segroute69.md) records both
+second-battle damage traces, the input-earned shop detours and their replay limits.
