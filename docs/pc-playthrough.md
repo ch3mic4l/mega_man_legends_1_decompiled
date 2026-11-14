@@ -1303,7 +1303,7 @@ several are stored with lower-case names, which m7-pcplay49's search missed). Fo
 | Item | Source (bank, entry) | Where and how | First reachable on the routes |
 | --- | --- | --- | --- |
 | 0x571 Broken Circuits | `st10_01.msg` 0x2C | stage 16 area 1, the kids' base: the pile of odds and ends, after Jim takes the stag beetle 0x553 (entry 0x28 clears 0x553, sets 0x21F) | no chain reaches stage 16 area 1 (the Yass Plains) by inputs yet |
-| 0x572 Main Core Shard | `st09_00.msg` 0x1E | stage 9 area 0: a hole in the wall (once: flag 0x333) | stage 9 is open on the earned chain since story flag 0xE (rows 20-21, 30); where in area 0 the hole is was not found (m7-pcplay50, "Special-weapon development" below) |
+| 0x572 Main Core Shard | `st09_00.msg` 0x1E | stage 9 area 6: a hole in the wall (once: flag 0x333), the trigger part of parameter 0 at x -2177..-2047, z -1..257 | stage 9 is open on the earned chain since story flag 0xE (rows 20-21, 30); area 6 was not reached (m7-pcplay50 r1, "Stage 9's holes (r1)" below) |
 | 0x573 Sun-light | `ST08_01.MSG` 5 | stage 8 area 1: a thank-you for helping Anna (once: flag 0x230) | stage 8 is not on an earned chain's walked route (not checked further) |
 | 0x528 Refractor | (code) | stage 14 (the Cardon sub-gate) finish, st0e `func_80100870` state 2 | lane3's chain on master (`card-lake-earned-takeoff-survey` owns it), not this branch's |
 
@@ -1388,7 +1388,7 @@ have no `Game_zenny_add`. The parts' sources, from the chest census and message 
 | 10 | Grand Grenade | Bomb Schematic 0x561 | a gift in stage 3 area 5 (`st03_05.msg` 7) | - |
 | 11 | Splash Mine | Mine Parts Kit 0x558 | the junk store man's reward (`ST04_00.MSG` 0x30), developed at the Flutter (`STFF_FD.MSG` 0x1E) | earned on the route (row 23) |
 | 12 | Shield Arm | Mystic Orb 0x55C, Marlwolf Shell 0x55D | 0x55C not located; 0x55D the kids' base pile (stage 16 area 1, `st10_01.msg` 0x2D) once their base is finished (entry 0x16 sets 0x237) | - |
-| 13 | **Shining Laser** | **X Buster 0x569, Weapon Plans 0x56A, Prism Crystal 0x56B** | 0x569: stage 16 area 1, the kids' base: Jim takes the Comic Book 0x555 ("the latest issue of Action Man"; `st10_01.msg` 0x21 asks, 0x23 clears 0x555 and sets 0x21E), then the pile gives 0x569 (0x2B). 0x56A: stage 9 area 0, a hole in the wall (`st09_00.msg` 0x27, once: flag 0x33C; where the hole is was not found). 0x56B: stage 28 (the museum), a visitor's crystal figurine (`ST1C_00.MSG` 0x35 asks, Yes: 0x36 sets 0x2F and 0x56B) | 0x56A: stage 9 is reached on the earned chain (rows 20-21, 30), but the hole was not found (below). 0x569: no chain reaches the kids' base. 0x56B: the museum is closed at chapter 2 on the earned chain (below) |
+| 13 | **Shining Laser** | **X Buster 0x569, Weapon Plans 0x56A, Prism Crystal 0x56B** | 0x569: stage 16 area 1, the kids' base: Jim takes the Comic Book 0x555 ("the latest issue of Action Man"; `st10_01.msg` 0x21 asks, 0x23 clears 0x555 and sets 0x21E), then the pile gives 0x569 (0x2B). 0x56A: stage 9 area 8, a hole in the wall (`st09_00.msg` 0x27, once: flag 0x33C), the trigger part of parameter 9 on the raised walkway (see "Stage 9's holes" below). 0x56B: stage 28 (the museum), a visitor's crystal figurine (`ST1C_00.MSG` 0x35 asks, Yes: 0x36 sets 0x2F and 0x56B) | 0x56A: stage 9 is reached on the earned chain (rows 20-21, 30), but the hole was not found (below). 0x569: no chain reaches the kids' base. 0x56B: the museum is closed at chapter 2 on the earned chain (below) |
 
 "Not located" means none of the searches above found it. The Comic Book 0x555 itself is the first entry of an item table of
 the stage event objects of st0c, st10 and st11 (stages 12, 16, 17; `D_8010D8F0`, `D_80114A50`, `D_8010E220`: 0x555, 0x554,
@@ -1454,12 +1454,49 @@ them stay forged.
   is clear on the card. What opens the museum was not found. No Redux comparison: nothing new reached.
 - Stage 9's holes: the sub-gate door (stage 3 area 2 door 2) and pcplay6's corridor legs to the husband's room (`w1`..`w3`). Area
   0's object lists (`D_8011BBD8` and `D_8011BD58`, loaded by the cell boxes of `D_8011CA7C`, the stage-9 entry of the table
-  `D_8011E430` that st09's `func_801178B4` reads) hold the snakes (kind 0x19), platforms and lifts, not the holes. CIRCLE at four
-  facings beside the snake record (22275, -385, 8466) shows no message. Where the holes' messages (`st09_00.msg` 0x1E..0x27) are
-  triggered was not found, so neither the Weapon Plans nor the Main Core Shard was taken.
+  `D_8011E430` that st09's `func_801178B4` reads) hold the snakes (kind 0x19), platforms and lifts, not the holes.
 
-**Result:** the Shining Laser's three parts are located by message, but none is taken on any chain. The Weapon Plans hole in
-stage 9 (reached on the earned chain) was not found. The museum (Prism Crystal) is closed at chapter 2 on the earned chain. The
+**Stage 9's holes (r1).** A hole is a collision trigger, not an object. `func_800514FC` finds a part whose halfword +4 is 0x100 or
+more in the cells around the player (scratchpad 0x4C, `tools/pc/stage_collision.py` decodes them from a RAM and scratchpad
+snapshot); bit 15 of its halfword +6 makes the probe the point 0x40 ahead of the player. `func_80050C2C` cases 0x61..0x64 pass
+the gate `func_80051970` and show message `D_8008AA58[type] + (param & 0xF)` with `func_80063BC8(0, 0x10, 0, ...)`. Type 0x64's
+base is 0x1E, so parameter N shows `st09_00.msg` 0x1E + N. ST09.BIN holds ten such parts (type 0x64, parameters 0..9, file
+offset 0x41B90). Each is the only part of one box, and each box sits in one cell. The areas come from the map tables of
+ST09.BIN's rectangle list at 0x25804 (count 9; mx, mz, width, height, map pointer), which cells index:
+
+| Parameter | Message | Area | Box x | Box z | Part y |
+|---|---|---|---|---|---|
+| 0 | 0x1E | 6 | -2177..-2047 | -1..257 | -17 |
+| 1 | 0x1F | 1 | 4479..4609 | 1315..1529 | -1553 |
+| 2 | 0x20 | 5 | 4479..4609 | 4387..4601 | -401 |
+| 3 | 0x21 | 4 | -2177..-2047 | -7901..-7687 | -1553 |
+| 4 | 0x22 | 8 | 3071..3201 | -4353..-4095 | -401 |
+| 5 | 0x23 | 5 | 5119..5249 | -1281..-1023 | -17 |
+| 6 | 0x24 | 0 | 18943..19201 | 9215..9345 | -785 |
+| 7 | 0x25 | 6 | 511..769 | -3585..-3455 | -17 |
+| 8 | 0x26 | 1 | 4899..5113 | 1535..1665 | -1553 |
+| 9 | 0x27 (Weapon Plans) | 8 | -1757..-1543 | -4097..-3967 | -401 |
+
+(Parameters 2, 5 and 8 also appear in a cell outside every area's map.) Area 0 has only parameter 6, so the Main Core Shard (0x1E) is in area 6, not area 0.
+
+- **Area 0's hole, by inputs** (earned `card-forest-entrance`, `fe.mcd`): the sub-gate route to (19101, -769, 9120), then LEFT
+  held 40 passes into the wall west of the red door and CIRCLE (7124). The text reads "There's a hole in the wall...", then "Is
+  there anything inside?", then "You found a refractor shard!" (7360). The walker's own CIRCLE from 9120 missed: the probe
+  (z + 0x40) stops short of the box's z 9215.
+- **Area 8, by inputs** (earned `card-road-stage10`, `road.mcd`, chapter 1): stage 10 door 0 (3104, 6400; CIRCLE facing 3072)
+  to stage 17 (-3456, -513, 1792), then the clozer ruins-entry inputs from 7000 (`seg_clozer_ruins_entry`, which drift here). Then
+  stage 17 door 2 ((96, -512, -8704), facing 3072; list from a RAM snapshot) to stage 9 area 8 (256, -1, -6272) at pass 8626.
+  The arrival room (x 0..1000, z -7903..-6177) opens only by local door 7 (256, -7936, facing 0). The walker's CIRCLE leg
+  missed it: its turn stops after 30 steps at yaw 848. L1 held 380 passes (about 5 yaw units a pass) turns 2048 to 20, and
+  CIRCLE opens it. Door 6 (256, -8960) leads to a closed room (x 0..1000, z -10207..-9150).
+- **Not reached:** parameter 9's box faces the north side of a raised walkway (top y -385, snapshot heights: `func_8004920C`
+  gives -385 at y -1 and -2433 at y -769). The walkway runs from z -9184 to a ledge at x -2048..-640, z -5600..-4128. A ramp
+  (x 2944..3328, z -7136..-5728) climbs to the east platform (x 1408..3840, z -4576..-4128, parameter 4). The floor between
+  x -1000 and 400 separates that platform from the walkway. How the walkway is reached (a lift object, a jump, area 7) was not
+  found. So the Weapon Plans were not taken.
+
+**Result:** the Shining Laser's three parts are located by message, but none is taken on any chain. The Weapon Plans hole is
+located (stage 9 area 8, parameter 9) and area 8 is reached by inputs on the earned road card, but its raised walkway is not. The museum (Prism Crystal) is closed at chapter 2 on the earned chain. The
 kids' base (X Buster, after the Comic Book trade) is reached by no chain. The Shining Laser is not developed by inputs anywhere
 today, and it stays a disclosed forge of the join-card loadouts, now at 3/3/2.
 
