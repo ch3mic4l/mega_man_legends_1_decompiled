@@ -204,3 +204,22 @@ def test_hunt_spot_back_and_a_walking_leg_dodge():
     w = lw.LiveWalker([{"x": 0, "z": -3000, "r": 50, "dodge": {"shot": [9], "r": 500, "side": -1}}])
     assert w(sline(100, shots="s0:9:0:0:-200:-500:0:0:1")) == "A UP 6"                       # first sight
     assert w(sline(102, shots="s0:9:0:0:-200:-430:0:0:1")).startswith(way(1, 0) + " ")       # coming along +z: side -1 = +x
+
+
+def test_dodge_timed_jump_still_window_and_flee():
+    # m7-segroute64: a jump T passes into a sub-mode (once per entry), a still window (fire, no dodge), a flee window (run away to R)
+    w = lw.LiveWalker([{"act": "DODGE", "boss": [19], "shot": [48], "jumps": {"5": 28}, "still": {"3": [[0, 40]]},
+                        "flee": {"4": [[10, 60, 1500]]}}])
+    assert w(dline(100, boss=(0, -187, 600, 5))) == "A R2+TRIANGLE 4"             # sub 5 entered at 100
+    assert w(dline(126, boss=(0, -187, 600, 5))) == "A R2+TRIANGLE 4"
+    assert w(dline(128, boss=(0, -187, 600, 5))) == "A CROSS 6"                    # 28 passes in: jump
+    assert w(dline(130, boss=(0, -1, 600, 5))) == "A R2+TRIANGLE 4"               # once per entry
+    assert w(dline(200, boss=(0, -1, 600, 3))) == "A R2+TRIANGLE 4"               # sub 3 entered at 200
+    # a shot coming at the player in sub 3's still window: no dodge, keep firing
+    assert w(dline(202, boss=(0, -1, 600, 3), shots="s4:48:0:0:-200:400:1:0:1")) == "A R2+TRIANGLE 4"
+    assert w(dline(204, boss=(0, -1, 600, 3), shots="s4:48:0:0:-200:300:1:0:1")) == "A R2+TRIANGLE 4"
+    assert w(dline(300, boss=(0, -187, 600, 4))) == "A R2+TRIANGLE 4"             # sub 4 entered at 300, flee from 310
+    r = w(dline(310, boss=(0, -187, 600, 4)))
+    assert r not in ("A R2+TRIANGLE 4", "A CROSS 6") and r.startswith("A ")       # 600 from the boss: run away from it
+    assert w(dline(312, z=-1000, boss=(0, -187, 600, 4))) == "A R2+TRIANGLE 4"    # 1600 away: fire again
+    assert w(dline(372, boss=(0, -187, 600, 4))) == "A R2+TRIANGLE 4"             # past the window

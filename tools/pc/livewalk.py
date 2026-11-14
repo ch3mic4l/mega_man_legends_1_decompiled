@@ -32,7 +32,9 @@ Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THRO
 - {"act": "TURN", "yaw": Y, "tol": T}: L1 / R1 4-pass presses until the yaw is within T (default 40) of Y.
 - {"act": "DODGE", "boss": [19], "jump": [5], "shot": [48], "r": R, "seq": [...], "lock": true, "n": N} (m7-segroute62): fights the
   boss record and runs across the line of its jump (boss sub-mode in "jump") or of an approaching shot (`shots=` items, pc_game
-  --jev-recs), firing `seq` otherwise; ends when the boss record is gone (see LiveWalker.dodge_leg).
+  --jev-recs), firing `seq` otherwise; ends when the boss record is gone (see LiveWalker.dodge_leg). M7-segroute64, timed by the
+  passes since the boss entered its sub-mode: "jumps" {sub: T} jumps once T passes in, "still" {sub: [[from, to], ...]} fires
+  without dodging, "flee" {sub: [[from, to, R], ...]} runs straight away from the boss until R from it.
 
 A press is "BUTTONS HOLD" ("- 6": nothing for 6 passes, the step's own length). The walker's log (OUTDIR/walker.log) gives each state's
 player point, the lock target and the leg's target record.
@@ -122,8 +124,10 @@ class LiveWalker(doorroute.Walker):
         self.target, self.si, self.aimed = None, 0, False
         # m7-segroute64 (segroute62 review P2): each fight starts clean, so a DODGE leg's area-change test only compares its own
         # positions, and the boss tracking (sub-mode, height, jump, side) does not carry over from the previous fight
-        self.fpos, self.shotprev = None, {}
-        for k in ("dg_by", "dg_sub", "dg_since", "dg_jumped", "dg_threat", "dg_side"):
+        self.fpos = None
+        if self.i < len(self.route) and self.route[self.i].get("act") == "DODGE":
+            self.shotprev = {}   # only after a fight: a walking leg's dodge keeps its shot history across legs
+        for k in ("dg_by", "dg_sub", "dg_since", "dg_jumped", "dg_threat", "dg_side", "dg_tjump"):
             self.__dict__.pop(k, None)
         return super().next_leg()
 
@@ -270,6 +274,26 @@ class LiveWalker(doorroute.Walker):
         by0, self.dg_by = getattr(self, "dg_by", None), (b["y"] if b else None)
         if b is not None and b["sub"] != getattr(self, "dg_sub", None):
             self.dg_sub, self.dg_since = b["sub"], s["pass"]       # the pass the boss entered this sub-mode
+        if b is not None:
+            # m7-segroute64: leg['jumps'] {sub-mode: T}: jump once T passes after the boss entered that sub-mode (a landing's shock
+            # at a fixed delay); leg['still'] {sub-mode: [[from, to], ...]}: stand and fire then, no dodge (an attack aimed at a mover)
+            t = s["pass"] - self.dg_since
+            jt = {int(k): v for k, v in leg.get("jumps", {}).items()}.get(b["sub"])
+            if jt is not None and t >= jt and getattr(self, "dg_tjump", None) != self.dg_since:
+                self.dg_tjump = self.dg_since
+                return f"A {leg.get('jumpb', 'CROSS')} {leg.get('jumph', 6)}"
+            # leg['flee'] {sub-mode: [[from, to, R], ...]}: run straight away from the boss until R from it (an aimed attack with a
+            # range), then stand and fire
+            for lo, hi, rr in {int(k): v for k, v in leg.get("flee", {}).items()}.get(b["sub"], []):
+                d = math.hypot(b["x"] - s["x"], b["z"] - s["z"])
+                if lo <= t <= hi and d < rr:
+                    n = d or 1.0
+                    self.si = 0
+                    return self.walk_press(s, (s["x"] - b["x"]) / n, (s["z"] - b["z"]) / n, leg.get("hold", 4))
+            if any(lo <= t <= hi for lo, hi in {int(k): v for k, v in leg.get("still", {}).items()}.get(b["sub"], [])):
+                seq = leg.get("seq", ["R2+TRIANGLE 4"])
+                self.si += 1
+                return "A " + seq[(self.si - 1) % len(seq)]
         if b is not None and b["sub"] in leg.get("jump", []):
             if by0 is not None and b["y"] <= by0 and b["y"] >= leg.get("ground", -10):
                 self.dg_jumped = False                            # on the floor again: the next hop gets its own jump
