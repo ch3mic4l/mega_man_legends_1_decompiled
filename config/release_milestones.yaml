@@ -8770,3 +8770,165 @@ milestones:
       flag21: 0
     evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
       via card-earned-road-604-survey.
+- id: card-lake-earned-life-clozer-area9-survey
+  milestone: seg_lake_earned_life_clozer_area9
+  start: card-lake-earned-life-clozer-area5-survey
+  cd_timing: cpu
+  frames: 8280
+  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+    forge
+  press_file: config/pc_play_seg_lake_earned_life_clozer_area9.press
+  input_sha256: bfe9e7d09d2f1cbe1ccdb0f2f2e18da92ed58c2f7bb0b4448f88e0666791896d
+  card:
+    generate: true
+    at: 8279
+    files: 1
+    chain: copy
+  checks:
+  - pass: 8276
+    facts:
+      stage: 19
+      win: 38
+      area: 9
+      x: -4352
+      y: -1153
+      z: -672
+      yaw: 0
+      hp: 56
+      gmode: 3
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+      flag605: 0
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 85
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag534: 0
+      flag535: 0
+      flag536: 0
+      flag49: 0
+      flag53: 0
+      flag44: 0
+      flag21: 0
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
+      via card-earned-road-604-survey.
+- id: card-lake-earned-life-clozer-key535-survey
+  milestone: seg_lake_earned_life_clozer_key535
+  start: card-lake-earned-life-clozer-area9-survey
+  cd_timing: cpu
+  frames: 8870
+  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+    forge
+  press_file: config/pc_play_seg_lake_earned_life_clozer_key535.press
+  input_sha256: 0e702241f0e19c2aec2d50ba5a3ed57ccdd1ce41e912d2c478fc197c40beb599
+  card:
+    generate: true
+    at: 8868
+    files: 1
+    chain: copy
+  checks:
+  - pass: 8864
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: -6200
+      y: -1
+      z: 781
+      yaw: 1048
+      hp: 16
+      gmode: 3
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+      flag605: 0
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 85
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag534: 0
+      flag535: 1
+      flag536: 0
+      flag49: 0
+      flag53: 0
+      flag44: 0
+      flag21: 0
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
+      via card-earned-road-604-survey.
+- id: card-lake-earned-life-clozer-generator-survey
+  milestone: seg_lake_earned_life_clozer_generator
+  start: card-lake-earned-life-clozer-key535-survey
+  cd_timing: cpu
+  frames: 7334
+  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+    forge
+  press_file: config/pc_play_seg_lake_earned_life_clozer_generator.press
+  input_sha256: 7fb65e5746caf3e18055452ad45e014d5391584cc2bfcd6b09e8907bdfb3ae1d
+  card:
+    generate: true
+    at: 7332
+    files: 1
+    chain: copy
+  checks:
+  - pass: 7328
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: -41
+      y: -1
+      z: 833
+      yaw: 3048
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+      flag605: 0
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 85
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag534: 0
+      flag535: 1
+      flag536: 0
+      flag49: 1
+      flag53: 0
+      flag44: 0
+      flag21: 0
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
+      via card-earned-road-604-survey.
