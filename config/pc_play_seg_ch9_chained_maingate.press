@@ -13,7 +13,7 @@
 # - The scenes to area 15 (37140) and cd 65, phase 1's start at 37982, HP 65. Phase 1 is not won on this chain: every DODGE variant
 #   tried (buster or Splash Mine, evade 600..4500, jumps 16..40) leaves the boss at 2320 of 10240 or more when life runs out, and the
 #   game-over Continue goes back to stage 0. End: stage 26 area 15, HP 65 (the fight under way, nothing pressed after 37990).
-# Made live (livewalk on --jev-recs), each pass moment rewritten as its cd:N+K moment (livewalk cdfy).
+# Made live (livewalk on --jev-recs), each pass moment rewritten as its cd:N+K moment (livewalk cdfy); cd:61+168 (past CD 61's end) dropped.
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
@@ -4512,7 +4512,6 @@ cd:61+160 DOWN,6
 cd:61+162 DOWN,6
 cd:61+164 RIGHT,6
 cd:61+166 RIGHT,6
-cd:61+168 UP,6
 cd:62+2 UP,6
 cd:62+4 UP,6
 cd:62+6 UP+CROSS,6

@@ -7332,7 +7332,7 @@ milestones:
     chain (buster, livewalk HUNT and DODGE), key room 2's chest, out through st05 and stage 8 to street 3, saved live at street
     3's arrival, no override and no forge of its own
   press_file: config/pc_play_seg_ch9_chained_street3.press
-  input_sha256: 0b0976354bf02e7857849b86a20ea85f16d0e33f5d146067ca3e2756bf89a2ee
+  input_sha256: 3b4b8b70c7adbbd91d9f3392448e7632afdb11ed838334f6421df465f8cd6dfd
   card:
     generate: true
     at: 13926
@@ -7418,7 +7418,7 @@ milestones:
     chain (the Junk Shop's menu skipped, Main Gate areas 6 to 3 by waypoints, area 1's questions on their first answer, area 2's
     three switches), to the start of phase 1, which this chain's loadout does not win; no card, no override, no forge of its own
   press_file: config/pc_play_seg_ch9_chained_maingate.press
-  input_sha256: 06b9c7c06bcfc46cf7ed12a56f5badacaa0e04dfb06bba4e1a682880e24de9f3
+  input_sha256: 58f0d4e8111ca0a51a90481b2347b64ce3f372f0a6f09961b53ce872aff23de6
   checks:
   - pass: 13560
     facts:
