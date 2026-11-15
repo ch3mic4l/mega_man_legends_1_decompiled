@@ -16,6 +16,7 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 #include "bearing.h"
+#include "stage_id.h"
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 void func_8010D718(StgRec *arg0);
@@ -394,7 +395,7 @@ void func_80110E1C(StgRec *rec) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            if (Game_stage[0] == 0x12 && rec->f0C == 0 && !(D_80098A58 & 0xFF)) {
+            if (Game_stage[0] == STAGE_OLD_CITY_SOUTH_GATE && rec->f0C == 0 && !(D_80098A58 & 0xFF)) {
                 rec->f09 = 0x14;
             } else {
                 rec->f09++;

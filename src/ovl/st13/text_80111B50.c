@@ -16,6 +16,7 @@
 #include "ovl/stganim.h"
 #include "actorhelpers.h"
 #include "stgreq_ids.h"
+#include "stage_id.h"
 void func_8010D718(StgRec *arg0);
 void func_80031988(u8 *arg0);
 s16 func_8010B82C(StgRec *, s32);
@@ -270,7 +271,7 @@ void func_80111B50(StgRec *rec) {
     if ((sub->flags & 2) && ((rec->f03 & 0x80) || (Sce_flag_test(sub->f3C) != 0))) {
         func_801134E4(rec);
     }
-    if (Game_stage[0] == 0) {
+    if (Game_stage[0] == STAGE_OPENING_RUIN) {
         /* both distances are computed before the flag test: the plain form in the condition loads them later (kept for the match) */
         u32 dx = rec->pos.x - D_80118618;
         u32 dy = rec->pos.z - D_8011861A;
