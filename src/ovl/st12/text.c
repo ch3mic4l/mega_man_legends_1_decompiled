@@ -1,3 +1,4 @@
+/* st12 (ST12.BIN): STAGE_OLD_CITY_SOUTH_GATE, the game's save label "Main Gate" (docs/stages.md). */
 #include "common.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"

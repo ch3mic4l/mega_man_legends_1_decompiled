@@ -35,14 +35,15 @@ def test_real_yaml_and_all_lane6_routes_agree():
     represented = {e['milestone'] for e in doc['milestones']}
     # the story-chain rows of the lane6 routes (m7-pcplay12; row 31 and row 33's card routes joined at P21's re-record, m7-pcplay14;
     # row 34, City Hall's raid, m7-pcplay16; row 35, the support car and Yass, m7-pcplay18; row 36, the road to stage 10's boss, m7-pcplay19;
-    # row 36 also holds the woods boss legs, m7-pcplay21..26: route-woods_after_boss is the 21st route;
+    # row 36 also holds the woods boss legs, m7-pcplay21..26: route-woods_after_boss is the 21st route (the boss won by inputs since m7-pcplay46);
     # row 37, the way out of the pit to City Hall's license, m7-pcplay27: route-woods_exit_license is the 22nd;
     # row 38, chapter 2 to the Forest entrance and lane3's Forest leg on that card, m7-pcplay28: a card entry and a replay, no route;
-    # row 33 again, the uptown attack from the unforged attack card, m7-pcplay29: route-attack_unforged is the 23rd)
+    # row 33 again, the uptown attack from the unforged attack card, m7-pcplay29: route-attack_unforged is the 23rd;
+    # m7-pcplay47 retired route-attack_boss, the forged card's boss leg: 22 routes)
     story = {20, 21, 24, 25, 26, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38}
     assert {n for n in represented if type(n) is int} == set(range(1, 17)) | {19} | story
     routes = [e for e in doc['milestones'] if e['id'].startswith('route-')]
-    assert len(routes) == 23 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
+    assert len(routes) == 22 and all(e['press_file'] == f"config/pc_play_{e['id'][6:]}.press" for e in routes)
     # every route entry checks its own end pass, not only a shared prefix (m7-pcplay12 review fix)
     assert all(any(c['pass'] == e['frames'] for c in e['checks']) for e in routes)
     # Every lane6 press file has a milestone (P21's re-record, m7-pcplay14). Other lanes' files are excluded
@@ -58,15 +59,18 @@ def test_real_yaml_and_all_lane6_routes_agree():
         card = by_id[by_id[f'route-{name}']['start']]
         assert card['start'] == 'new_game' and card['card']['generate'] and card['press_file'] == f'config/pc_play_{source}.press'
         assert card['card']['at'] < by_id[f'route-{source}']['frames']
-    # the one forged route card (m7-pcplay15): the attack card's save plus declared flags and the uptown loadout, nothing kept
-    boss = by_id[by_id['route-attack_boss']['start']]
-    assert boss['start'] == 'new_game' and boss['press_file'] == 'config/pc_play_attack.press'
-    assert boss['card']['at'] == by_id['card-attack']['card']['at'] and boss['card']['equipment'] == 'uptown'
-    assert boss['card']['set_flags'] == [0x386, 0x38E, 0x52D, 0x605, 0x607, 0x608, 0x609, 0x60B, 0x60D, 0x610, 0x611]
-    assert not boss['card'].get('clear_flags') and 'chapter' not in boss['card']
-    # Lane6's story routes (card-*/route-*) forge equipment only for the boss; other lanes' seg_* surveys have their own.
+    # m7-pcplay47: card-attack-boss (the attack card's save plus eleven flags and the uptown loadout, m7-pcplay15) is retired with
+    # its users: the uptown boss is won by inputs on route-attack_unforged, and the uptown loadout is forged at the Forest entrance
+    # instead, after the earned chain; lane6's story routes (card-*/route-*) forge equipment only there, with no flag.
+    for gone in ('card-attack-boss', 'route-attack_boss', 'recipe-road-stage10', 'card-road-stage10-604-recipe', 'card-woods-boss-604'):
+        assert gone not in by_id
     assert [e['id'] for e in doc['milestones']
-            if e.get('card', {}).get('equipment') and e['id'].startswith(('card-', 'route-'))] == ['card-attack-boss']
+            if e.get('card', {}).get('equipment') and e['id'].startswith(('card-', 'route-'))] == ['card-forest-entrance']
+    forest = by_id['card-forest-entrance']
+    # m7-pcplay49: the life item is bought by inputs on the way (Downtown chest 5's 0x55E sold, the Life Gauge bought at the Junk
+    # Shop), so the forge narrows to uptown without it; the save moves to 50684 and the Forest check sees HP 96.
+    assert forest['card'] == dict(generate=True, at=50684, files=1, chain='copy', equipment='uptown_nolife')
+    assert [c['facts']['hp'] for c in forest['checks']] == [33, 96, 96]
     # P-S52: City Hall now starts from the earned attack-win copy.
     assert by_id['route-cityhall_raid']['start'] == 'card-attack-unforged-win'
     assert by_id['route-car_heal_yass']['start'] == 'card-attack-unforged-win'   # P-S52: earned full raid, heal and grounded Yass transfer
@@ -123,7 +127,11 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_earned_boats_won', 'seg_lake_earned_ruins', 'seg_lake_earned_pair_takeoff', 'seg_lake_earned_boat1_card', 'seg_lake_earned_range_takeoff', 'seg_lake_earned_takeoff', 'seg_lake_earned_boat1', 'seg_lake_card', 'seg_lake_workshop', 'seg_lake_dock',
         'seg_lake_cardon_card', 'seg_lake_boat', 'seg_lake_battle', 'seg_lake_waves',
         'seg_lake_key_card', 'seg_lake_key', 'seg_lake_boss_card', 'seg_lake_boss',
-        'seg_lake_takeoff_card', 'seg_lake_takeoff', 'card-clozer-chained-key535', 'card-clozer-chained-keys535-534', 'seg_clozer_console_chain', 'seg_clozer_area3_door', 'seg_clozer_key535', 'seg_clozer_key534', 'seg_lake_takeoff_join_card', 'seg_clozer_two_keys', 'seg_clozer_boss_join_card', 'seg_clozer_boss', 'seg_clozer_console_join_card', 'seg_clozer_console_keys', 'seg_clozer_air_battle_win', 'seg_ch8_city_walk', 'seg_clozer_generator', 'seg_clozer_gen_boss_join_card', 'seg_clozer_gen_console_join_card', 'seg_clozer_flutter_return', 'seg_clozer_way_back', 'seg_clozer_way_back_air_win', 'seg_ch8_heal_card', 'seg_air_battle_card', 'seg_air_battle_win', 'card-clozer-chained-boss-join', 'card-clozer-chained-console-join', 'card-clozer-chained-gen-boss-join', 'card-clozer-chained-gen-console-join', 'seg_clozer_chained_air_battle', 'seg_clozer_chained_boss', 'seg_clozer_chained_console_keys', 'seg_clozer_chained_flutter_return', 'seg_clozer_chained_generator', 'card-clozer-chained-boss', 'seg_clozer_air_buster_boundary',
+        'seg_lake_takeoff_card', 'seg_lake_takeoff', 'card-clozer-chained-key535', 'card-clozer-chained-keys535-534', 'seg_clozer_console_chain', 'seg_clozer_area3_door', 'seg_clozer_key535', 'seg_clozer_key534', 'seg_lake_takeoff_join_card', 'seg_clozer_two_keys', 'seg_clozer_boss', 'seg_clozer_boss_card', 'seg_clozer_console_join_card', 'seg_clozer_console_keys', 'seg_clozer_air_battle_win', 'seg_ch8_city_walk', 'seg_clozer_generator', 'seg_clozer_gen_console_join_card', 'seg_clozer_flutter_return', 'seg_clozer_way_back', 'seg_clozer_way_back_air_win', 'seg_ch8_heal_card', 'seg_air_battle_card', 'seg_air_battle_win', 'card-clozer-chained-boss-join', 'card-clozer-chained-console-join', 'card-clozer-chained-gen-boss-join', 'card-clozer-chained-gen-console-join', 'seg_clozer_chained_air_battle', 'seg_clozer_chained_boss', 'seg_clozer_chained_console_keys', 'seg_clozer_chained_flutter_return', 'seg_clozer_chained_generator', 'card-clozer-chained-boss', 'seg_clozer_air_buster_boundary',
+        'seg_clozer_gen_flutter', 'seg_clozer_flutter_buster', 'seg_clozer_down_panel', 'seg_clozer_ledge_lift',   # m7-pcplay43
+        'pcplay_chained_clozer_raised_walk', 'pcplay_chained_clozer_boss', 'pcplay_chained_clozer_boss_card',   # m7-pcplay48
+        'museum-open',   # m7-pcplay51
+        'jump-springs-earned',   # m7-pcplay52
         'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
@@ -763,7 +771,12 @@ def test_flutter_clozer_chain_replaces_recipe_and_copies_endpoint():
     by_id = {e['id']: e for e in doc['milestones']}
     assert 'seg_flutter_clozer' not in by_id
     assert {e['id'] for e in doc['milestones'] if e.get('start') == 'seg_lake_takeoff_join_card'} == {
-        'seg_clozer_two_keys', 'seg_clozer_boss_join_card', 'seg_clozer_generator', 'seg_clozer_gen_boss_join_card'}
+        'seg_clozer_two_keys', 'seg_clozer_generator',   # m7-pcplay45: seg_clozer_gen_boss_join_card retired
+        # m7-pcplay43: the generator's chain walked on by inputs to the Flutter (the Guidance Unit), Roll's Active Buster, area 6's
+        # panel and area 7's ledge lift
+        'seg_clozer_gen_flutter', 'seg_clozer_flutter_buster', 'seg_clozer_down_panel', 'seg_clozer_ledge_lift',
+        # m7-pcplay44: the boss won by inputs on that chain and its card (seg_clozer_boss_join_card retired)
+        'seg_clozer_boss', 'seg_clozer_boss_card'}
     route = by_id['seg_flutter_clozer_chained']
     assert route['start'] == 'card-lake-chained-chapter7' and 'card' not in route
     assert route['checks'][0]['facts']['hp'] == 96
@@ -864,7 +877,7 @@ def test_unforged_attack_win_card_copies_the_earned_route():
     assert seven['checks'][-1]['facts']['pending_chapter'] == 0
 
 
-def test_unforged_support_heal_yass_and_road_keep_the_woods_recipe_explicit():
+def test_unforged_support_heal_yass_and_road_and_the_earned_woods_chain():
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
     heal = by_id['cityhall-unforged-heal']
@@ -877,9 +890,6 @@ def test_unforged_support_heal_yass_and_road_keep_the_woods_recipe_explicit():
     assert by_id['route-car_heal_yass']['start'] == 'card-attack-unforged-win'
     assert by_id['route-road_stage10']['start'] == 'card-attack-unforged-win'
     assert by_id['route-road_stage10']['checks'][-1]['pass'] == 59070
-    assert by_id['recipe-road-stage10']['start'] == 'card-attack-boss'
-    assert by_id['card-road-stage10-604-recipe']['press_file'] == by_id['recipe-road-stage10']['press_file']
-    assert by_id['card-woods-boss-604']['start'] == 'card-road-stage10-604-recipe'
     road = by_id['card-road-stage10']
     assert road['start'] == 'card-cityhall-unforged-heal'
     assert by_id[road['start']]['start'] == 'card-attack-unforged-win'
@@ -887,6 +897,31 @@ def test_unforged_support_heal_yass_and_road_keep_the_woods_recipe_explicit():
     assert by_id['route-woods_boss_mines']['start'] == road['id']
 
     assert by_id['route-woods_boss_gauge']['start'] == road['id']
+    # m7-pcplay46: the Woods boss won by inputs on the earned road card; 0x604 is the game's own (no forge), and the two legs that
+    # started from the forged card keep their ids and end places on the won chain
+    after, won, out = by_id['route-woods_after_boss'], by_id['card-woods-boss-won'], by_id['route-woods_exit_license']
+    for e in (after, won, out):
+        assert e['start'] == road['id']
+    assert won['press_file'] == after['press_file'] and won['card'] == dict(generate=True, at=36920, files=1, chain='copy')
+    assert won['card']['at'] < after['frames'] and all(c['facts']['flag604'] == 1 for c in won['checks'])
+    flags = [c['facts']['flag604'] for c in after['checks']]
+    assert flags[0] == 0 and flags[-1] == 1 and after['checks'][-1]['pass'] == after['frames'] == 36926
+    assert (after['checks'][-1]['facts']['x'], after['checks'][-1]['facts']['z']) == ([-4752, -4720], [7792, 7824])
+    gauge = rc.pressscript.parse_script((ROOT / by_id['route-woods_boss_gauge']['press_file']).read_text(), min_hold=rc.MIN_HOLD)
+    walk = rc.pressscript.parse_script((ROOT / after['press_file']).read_text(), min_hold=rc.MIN_HOLD)
+    leave = rc.pressscript.parse_script((ROOT / out['press_file']).read_text(), min_hold=rc.MIN_HOLD)
+    assert walk[:len(gauge)] == gauge and leave[:len(walk)] == walk
+    end = out['checks'][-1]
+    assert end['pass'] == out['frames'] == 43716 and (end['facts']['stage'], end['facts']['area'], end['facts']['hp']) == (6, 4, 33)
+    assert end['facts']['chapter'] == 1 and end['facts']['pending_chapter'] == 2
+    # m7-pcplay47: the Forest entrance card follows the exit leg's presses on the same earned road card (card-woods-boss-604 retired);
+    # only its loadout is forged, after the save, for lane3's Cardon/Lake/Clozer chain below it (m7-pcplay49: less the life item, bought
+    # on the way at the Junk Shop, check 49460)
+    forest = by_id['card-forest-entrance']
+    walk_on = rc.pressscript.parse_script((ROOT / forest['press_file']).read_text(), min_hold=rc.MIN_HOLD)
+    assert forest['start'] == road['id'] and walk_on[:len(leave)] == leave and forest['card']['at'] < forest['frames'] == 50685
+    assert not {'set_flags', 'clear_flags', 'chapter'} & set(forest['card'])
+    assert [c['pass'] for c in forest['checks']] == [45800, 49460, 50674] and forest['checks'][-1]['facts']['yaw'] == 2136
 
 
 def test_earned_604_survey_preserves_the_historical_woods_and_forest_chain():
@@ -903,16 +938,20 @@ def test_earned_604_survey_preserves_the_historical_woods_and_forest_chain():
     forest = by_id['card-earned-forest-604-survey']
     assert forest['start'] == survey['id']
     assert forest['card'] == {'generate': True, 'at': 19300, 'files': 1, 'chain': 'copy'}
-    assert forest['press_file'] == 'config/pc_play_forest_entrance.press'
-    historic = by_id['card-forest-entrance']
-    expected = copy.deepcopy(historic['checks'])
-    for check in expected:
-        check['facts']['hp'] = 80
-    assert [(c['pass'], c['facts']) for c in forest['checks']] == [
-        (c['pass'], c['facts']) for c in expected]
-    assert historic['start'] == 'card-woods-boss-604'
-    assert by_id[historic['start']]['start'] == 'card-road-stage10-604-recipe'
-    assert all(c['facts']['hp'] == 96 for c in historic['checks'])
+    # m7-pcplay53 merge: lane6's pcplay47/49 rewrote card-forest-entrance (press and checks), so the survey keeps master's
+    # old forest presses as their own file and the historic checks it was recorded against (hp 96 -> 80) are written here.
+    assert forest['press_file'] == 'config/pc_play_forest_entrance_s65.press'
+    expected = [
+        (17600, {'stage': 5, 'area': 0, 'hp': 96, 'msg': 0, 'chapter': 2, 'pending_chapter': 2}),
+        (19290, {'stage': 3, 'win': 22, 'area': 2, 'hp': 96, 'msg': 0, 'gmode': 3, 'chapter': 2,
+                 'pending_chapter': 2, 'x': 6144, 'y': -1, 'z': 24576, 'yaw': 2136})]
+    for _, facts in expected:
+        facts['hp'] = 80
+    assert [(c['pass'], c['facts']) for c in forest['checks']] == expected
+    historic = by_id['card-forest-entrance']                # lane6 m7-pcplay47: from the earned road card, the forge retired
+    assert historic['start'] == 'card-road-stage10'
+    assert 'card-woods-boss-604' not in by_id and 'card-road-stage10-604-recipe' not in by_id
+    assert historic['checks'][-1]['facts']['hp'] == 96
     assert by_id['card-cardon-chapter4']['start'] == historic['id']
     arrival = by_id['card-earned-cardon-arrival-survey']
     assert arrival['start'] == forest['id']
@@ -1026,31 +1065,35 @@ def test_clozer_two_keys_continues_key534_unforged():
     assert end['facts']['flag534'] == 1 and end['facts']['flag535'] == 1 and end['facts']['flag536'] == 0 and end['facts']['flag53'] == 0
 
 
-def test_clozer_boss_join_card_forges_only_the_position():
-    # m7-pcplay37: the disclosed join card is the two-key chain saved with a forged position only (no flags, chapter or equipment)
+def test_clozer_boss_won_on_the_walked_chain_and_saved_without_a_forge():
+    # m7-pcplay44: the boss is won by inputs on pcplay43's walked chain (the ledge lift's files plus one leg); its card is the
+    # chain's own save (no stage, entry or position forged) and seg_clozer_boss_join_card is retired
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
-    card, keys = by_id['seg_clozer_boss_join_card'], by_id['seg_clozer_two_keys']
-    assert card['start'] == keys['start'] and card['press_files'] == keys['press_files']
-    assert card['input_sha256'] == keys['input_sha256']
-    assert set(card['card']) == {'generate', 'at', 'files', 'chain', 'stage', 'entry', 'pos'} and card['card']['chain'] == 'copy'
-    assert card['card']['at'] == keys['frames'] and (card['card']['stage'], card['card']['entry']) == (19, 8)
-    assert all(c['pass'] < card['card']['at'] for c in card['checks'])
-    boss = by_id['seg_clozer_boss']
-    assert boss['start'] == 'seg_clozer_boss_join_card' and 'card' not in boss
+    assert 'seg_clozer_boss_join_card' not in by_id
+    boss, lift, card = by_id['seg_clozer_boss'], by_id['seg_clozer_ledge_lift'], by_id['seg_clozer_boss_card']
+    assert boss['start'] == lift['start'] == card['start'] == 'seg_lake_takeoff_join_card' and 'card' not in boss
+    assert boss['press_files'] == lift['press_files'] + ['config/pc_play_seg_clozer_chain_boss.press'] == card['press_files']
+    assert boss['input_sha256'] == card['input_sha256']
+    assert card['card'] == dict(generate=True, at=boss['frames'], files=1, chain='copy')
+    win = {c['pass']: c['facts'] for c in boss['checks']}
+    assert win[134966]['area'] == 7 and win[134966]['flag53'] == 1 and win[134966]['flag536'] == 0 and win[134966]['hp'] == 57
     end = boss['checks'][-1]
-    assert end['pass'] == boss['frames'] and end['facts']['area'] == 8 and end['facts']['flag53'] == 1
+    assert end['pass'] < boss['frames'] and end['facts']['area'] == 8 and end['facts']['flag53'] == 1 and end['facts']['hp'] == 53
     assert end['facts']['flag534'] == 1 and end['facts']['flag535'] == 1 and end['facts']['flag536'] == 1 and end['facts']['flag44'] == 0
+    assert (end['facts']['x'], end['facts']['z']) == (3741, 736)
+
 
 def test_clozer_console_join_card_forges_only_the_position():
     # m7-pcplay37: the console's disclosed join card is seg_clozer_boss's chain saved with a forged position only
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
-    card, boss = by_id['seg_clozer_console_join_card'], by_id['seg_clozer_boss']
-    assert card['start'] == boss['start'] and card['press_file'] == boss['press_file']
-    assert card['input_sha256'] == boss['input_sha256']
+    card = by_id['seg_clozer_console_join_card']
+    # m7-pcplay44: the console's join card is the boss card Continued (card 1) and saved with the same forged position
+    assert card['start'] == 'seg_clozer_boss_card' and card['press_file'] == 'config/release_inputs/continue_card1.press'
+    assert card['checks'][-1]['facts']['hp'] == 80 and card['checks'][-1]['facts']['flag53'] == card['checks'][-1]['facts']['flag536'] == 1
     assert set(card['card']) == {'generate', 'at', 'files', 'chain', 'stage', 'entry', 'pos'} and card['card']['chain'] == 'copy'
-    assert card['card']['at'] == boss['frames'] and (card['card']['stage'], card['card']['entry']) == (19, 2)
+    assert card['card']['at'] == 8300 and (card['card']['stage'], card['card']['entry']) == (19, 2)
     assert all(c['pass'] < card['card']['at'] for c in card['checks'])
     keys = by_id['seg_clozer_console_keys']
     assert keys['start'] == 'seg_clozer_console_join_card' and 'card' not in keys
@@ -1058,45 +1101,50 @@ def test_clozer_console_join_card_forges_only_the_position():
     assert end['pass'] == keys['frames'] and end['facts']['flag44'] == 1 and end['facts']['flag21'] == 1
     # m7-pcplay39: the air battle won on the 0x49 chain from the Flutter return's end; the air join card is retired
     assert 'seg_clozer_air_join_card' not in by_id and 'seg_clozer_air_battle' not in by_id
-    win = by_id['seg_clozer_air_battle_win']
-    assert win['start'] == 'seg_clozer_gen_console_join_card' and 'card' not in win
-    assert win['press_files'][:-1] == by_id['seg_clozer_flutter_return']['press_files']
-    assert win['checks'][-1]['pass'] == win['frames'] and win['checks'][-1]['facts']['chapter'] == 8
-    assert win['checks'][-1]['facts']['hp'] > 0 and win['checks'][-1]['facts']['flag49'] == 1
-    back = by_id['seg_clozer_way_back']   # m7-pcplay39: the boss's end back to the console by inputs, no forged position
-    assert back['start'] == 'seg_clozer_gen_boss_join_card' and 'card' not in back
-    assert back['press_files'][0] == by_id['seg_clozer_gen_console_join_card']['press_file']
+    back = by_id['seg_clozer_way_back']   # m7-pcplay44: from the boss card (no forge) back to the console by inputs
+    assert back['start'] == 'seg_clozer_boss_card' and 'card' not in back
+    assert back['press_files'] == ['config/pc_play_seg_clozer_chain_way_back.press'] and back['checks'][-1]['facts']['hp'] == 43
     end = back['checks'][-1]['facts']
     assert back['checks'][-1]['pass'] == back['frames'] and end['flag44'] == end['flag21'] == end['flag49'] == 1 and end['hp'] > 0
-    # m7-pcplay39: the walked chain wins the air battle too (HP 0, as pcplay37); chapter 8 follows it, all inputs from the boss card
+    # m7-pcplay45: seg_clozer_gen_boss_join_card is retired. The Flutter return, the air battle (the Shining Laser chosen at Roll's,
+    # HP 80 from Data) and chapter 8 follow the way back on the walked chain from the boss card: no card, no forge
+    assert 'seg_clozer_gen_boss_join_card' not in by_id
+    chain = ['config/pc_play_seg_clozer_chain_way_back.press', 'config/pc_play_seg_clozer_chain_air_win.press']
+    ret = by_id['seg_clozer_flutter_return']
+    win = by_id['seg_clozer_air_battle_win']
     wair = by_id['seg_clozer_way_back_air_win']
-    assert wair['start'] == back['start'] and wair['press_files'][:-1] == back['press_files'] and 'card' not in wair
-    assert wair['checks'][-1]['pass'] == wair['frames'] and wair['checks'][-1]['facts']['chapter'] == 8
     city = by_id['seg_ch8_city_walk']
-    assert city['start'] == wair['start'] and city['press_files'][:-1] == wair['press_files'] and 'card' not in city
-    # m7-pcplay38: the generator (0x49) after the two keys; the car's Energy Charge on the chapter-8 chain, saved as the chain's card
+    heal = by_id['seg_ch8_heal_card']
+    for e in (ret, win, wair, city, heal):
+        assert e['start'] == 'seg_clozer_boss_card' and e['press_files'][:2] == chain
+    for e in (ret, win, wair, city):
+        assert 'card' not in e
+    assert ret['press_count'] < len(rc.pressscript.parse_script('\n'.join(Path(f).read_text() for f in chain), min_hold=rc.MIN_HOLD))
+    assert ret['checks'][-1]['pass'] == ret['frames'] == 33953 and ret['checks'][-1]['facts']['stage'] == 23
+    assert ret['checks'][-1]['facts']['hp'] == 80 and ret['checks'][0]['facts']['hp'] == 43
+    assert all(c['facts'].get('flag49', 1) == 1 for c in ret['checks'])
+    for e in (win, wair):
+        assert e['press_files'] == chain and e['checks'][-1]['pass'] == e['frames'] == 51579
+        f = e['checks'][-1]['facts']
+        assert f['chapter'] == 8 and (f['stage'], f['area'], f['hp']) == (27, 8, 44) and f['flag49'] == 1
+    assert city['press_files'][2] == 'config/pc_play_seg_ch8_chain_city_walk.press'
+    assert city['checks'][-1]['pass'] == city['frames'] and city['checks'][-1]['facts']['hp'] == 44
+    assert heal['press_files'][2] == 'config/pc_play_seg_ch8_chain_car_heal.press'
+    assert heal['card'] == dict(generate=True, at=68912, files=1, chain='copy')
+    assert all(c['pass'] < heal['card']['at'] < heal['frames'] for c in heal['checks'])
+    assert heal['checks'][0]['facts']['hp'] == wair['checks'][-1]['facts']['hp'] and heal['checks'][-1]['facts']['hp'] == 96  # m7-pcplay40: the Life Gauge
+    assert heal['checks'][-1]['facts']['stage'] == city['checks'][-1]['facts']['stage'] == 25
+    # m7-pcplay38: the generator (0x49) after the two keys
     gen = by_id['seg_clozer_generator']
     two = by_id['seg_clozer_two_keys']
     assert gen['start'] == two['start'] and gen['press_files'][:-1] == two['press_files']
     assert gen['checks'][0]['facts']['flag49'] == 0 and gen['checks'][-1]['facts']['flag49'] == 1
     assert gen['checks'][-1]['pass'] == gen['frames']
-    heal = by_id['seg_ch8_heal_card']
-    assert heal['start'] == wair['start'] and heal['press_files'][:-1] == wair['press_files']
-    assert heal['card']['chain'] == 'copy' and not {'stage', 'entry', 'pos'} & set(heal['card'])
-    assert all(c['pass'] < heal['card']['at'] < heal['frames'] for c in heal['checks'])
-    assert heal['checks'][0]['facts']['hp'] == wair['checks'][-1]['facts']['hp'] and heal['checks'][-1]['facts']['hp'] == 96  # m7-pcplay40: the Life Gauge
-    assert heal['checks'][-1]['facts']['stage'] == city['checks'][-1]['facts']['stage'] == 25
-    # m7-pcplay38: the two join cards rebuilt on the generator chain forge exactly the old cards' fields; the Flutter return needs none
-    for new, old in (('seg_clozer_gen_boss_join_card', 'seg_clozer_boss_join_card'), ('seg_clozer_gen_console_join_card', 'seg_clozer_console_join_card')):
-        assert {k: v for k, v in by_id[new]['card'].items() if k != 'at'} == {k: v for k, v in by_id[old]['card'].items() if k != 'at'}
-        assert by_id[new]['card']['at'] == by_id[new]['frames'] - 10 and 'DISCLOSED JOIN CARD' in by_id[new]['evidence']
-    assert by_id['seg_clozer_gen_boss_join_card']['press_files'] == gen['press_files']
-    assert by_id['seg_clozer_gen_console_join_card']['press_file'] == by_id['seg_clozer_console_join_card']['press_file']
-    ret = by_id['seg_clozer_flutter_return']
-    assert ret['start'] == 'seg_clozer_gen_console_join_card' and 'card' not in ret
-    assert ret['press_files'][0] == by_id['seg_clozer_console_keys']['press_file']
-    assert ret['checks'][-1]['pass'] == ret['frames'] and ret['checks'][-1]['facts']['stage'] == 23
-    assert all(c['facts'].get('flag49', 1) == 1 for c in ret['checks'])
+    # the generator's console join card stays by id: now the boss card's Continue with the console card's forged position
+    new, old = 'seg_clozer_gen_console_join_card', 'seg_clozer_console_join_card'
+    assert by_id[new]['start'] == by_id[old]['start'] == 'seg_clozer_boss_card' and by_id[new]['card'] == by_id[old]['card']
+    assert by_id[new]['press_file'] == by_id[old]['press_file'] and 'DISCLOSED JOIN CARD' in by_id[new]['evidence']
+    assert not [e for e in doc['milestones'] if e.get('start') == new]
 
 
 def test_chapter8_chained_card_checks_kill_before_arrival_without_overrides():
@@ -1135,6 +1183,151 @@ def test_chapter8_chained_heal_card_preserves_live_damage_until_energy_charge():
     assert end['facts']['chapter'] == end['facts']['pending_chapter'] == 8
     air = entries['seg_clozer_chained_air_buster_win']
     assert rc.pressscript.pass_masks(air['_presses'], air['frames'] - 1) == rc.pressscript.pass_masks(route['_presses'], air['frames'] - 1)
+
+
+@pytest.mark.parametrize('field', ['flag44b', 'flag563', 'flag4c8'])
+def test_weapon_route_flags_are_facts(tmp_path, field):
+    # m7-pcplay43: the raised west chest (0x44B), the Guidance Unit (0x563) and the developed Active Buster (0x4C8)
+    e = entry()
+    e['checks'] = [{'pass': 20, 'facts': {field: 1}, 'evidence': 'the weapon route'}]
+    rc.load(manifest(tmp_path, [e]), tmp_path)
+    assert rc.wrong_fact(e['checks'], f'S pass=20 {field}=1\n') is None
+    assert field in rc.wrong_fact(e['checks'], f'S pass=20 {field}=0\n')
+
+
+def test_chosen_special_weapon_is_a_fact(tmp_path):
+    # m7-pcplay45: Player_work +0x172, the weapon Change Weapon at Roll's chooses (13 = the Shining Laser), apart from `mode` (+0x170)
+    e = entry()
+    e['checks'] = [{'pass': 20, 'facts': {'wsel': 13, 'mode': 0}, 'evidence': 'the swap in the Flutter'}]
+    rc.load(manifest(tmp_path, [e]), tmp_path)
+    assert rc.wrong_fact(e['checks'], 'S pass=20 mode=0 wsel=13\n') is None
+    assert 'wsel' in rc.wrong_fact(e['checks'], 'S pass=20 mode=0 wsel=8\n')
+    import jev_run
+    assert 'wsel' in jev_run.OPTIONAL_KEYS
+
+
+def test_woods_boss_flag_is_a_fact(tmp_path):
+    # m7-pcplay46: scene flag 0x604, set only by the Woods boss's death handler (st0a func_8010E254 state 3)
+    e = entry()
+    e['checks'] = [{'pass': 20, 'facts': {'flag604': 1}, 'evidence': 'the boss won'}]
+    rc.load(manifest(tmp_path, [e]), tmp_path)
+    assert rc.wrong_fact(e['checks'], 'S pass=20 flag604=1\n') is None
+    assert 'flag604' in rc.wrong_fact(e['checks'], 'S pass=20 flag604=0\n')
+    import jev_run
+    assert 'flag604' in jev_run.OPTIONAL_KEYS
+
+
+def _checks(entry):
+    return {c['pass']: c['facts'] for c in entry['checks']}
+
+
+def test_pcplay43_two_keys_and_generator_facts():
+    # m7-pcplay43 (review P2-3): area 9 door 1's turn re-recorded, HP 31 kept, ends 294 passes earlier
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    keys = by_id['seg_clozer_two_keys']
+    assert keys['frames'] == 112536
+    k = _checks(keys)
+    assert k[111906]['area'] == 8 and k[111906]['hp'] == 31
+    assert k[112536]['hp'] == 31 and k[112536]['flag534'] == k[112536]['flag535'] == 1 and k[112536]['flag536'] == 0
+    gen = by_id['seg_clozer_generator']
+    assert gen['frames'] == 114506
+    g = _checks(gen)
+    assert g[113506]['hp'] == 31 and g[113506]['flag49'] == 0
+    assert g[114506]['hp'] == 31 and g[114506]['flag49'] == 1 and g[114506]['area'] == 8
+
+
+def test_pcplay43_walked_chain_weapon_part_and_climb_facts():
+    # m7-pcplay43 (review P2-3): the Guidance Unit's chest, the part used up at Roll's, the Active Buster, Data's charge, mode 8
+    # down to area 6, the climb to -577 and the arena floor; each entry starts where the one before it ends
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    order = ['seg_clozer_generator', 'seg_clozer_gen_flutter', 'seg_clozer_flutter_buster', 'seg_clozer_down_panel',
+             'seg_clozer_ledge_lift']
+    for a, b in zip(order, order[1:]):
+        ea, eb = by_id[a], by_id[b]
+        assert eb['start'] == ea['start'] == 'seg_lake_takeoff_join_card' and 'card' not in eb
+        assert eb['press_files'][:len(ea['press_files'])] == ea['press_files'] and len(eb['press_files']) == len(ea['press_files']) + 1
+        assert eb['frames'] > ea['frames']
+    fl = _checks(by_id['seg_clozer_gen_flutter'])
+    assert fl[122970]['flag44b'] == fl[122970]['flag563'] == 1 and fl[122970]['flag4c8'] == 0 and fl[122970]['y'] == -769
+    assert fl[125200]['hp'] == 31 and fl[125200]['flag563'] == 1
+    bu = _checks(by_id['seg_clozer_flutter_buster'])
+    assert bu[125740]['flag563'] == 0 and bu[125740]['flag4c8'] == 0 and bu[125740]['gmode'] == 5
+    assert bu[127272]['flag563'] == 0 and bu[127272]['flag4c8'] == 1 and bu[127272]['hp'] == 80
+    dp = _checks(by_id['seg_clozer_down_panel'])
+    assert all(f['mode'] == 8 for f in dp.values())
+    assert dp[131528]['area'] == 6 and dp[132150]['hp'] == 80
+    ll = _checks(by_id['seg_clozer_ledge_lift'])
+    assert ll[132360]['area'] == 6 and ll[132360]['y'] == -577 and ll[132360]['hp'] == 77
+    assert ll[133380]['area'] == 7 and ll[133380]['y'] == -1153
+    assert ll[134418]['area'] == 7 and ll[134418]['y'] == -38 and ll[134418]['flag49'] == ll[134418]['flag4c8'] == 1
+
+
+def test_pcplay43_boss_join_cards_saved_at_the_new_ends():
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    assert 'seg_clozer_boss_join_card' not in by_id   # m7-pcplay44: retired (the boss is won on the walked chain)
+    assert 'seg_clozer_gen_boss_join_card' not in by_id   # m7-pcplay45: retired (the air battle is won on the walked chain)
+
+
+def test_pcplay48_lane3_chain_reaches_the_raised_walk_by_inputs():
+    # m7-pcplay48: lane3's chain from card-clozer-chained-keys535-534 onto area 8's raised walk, the boss and the right chest by inputs
+    # (the Guidance Unit chest, the Active Buster at Roll's, tile 278, the ledge lift); lane3's join card and its entries are unchanged
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    files = ['config/pc_play_seg_clozer_generator_chained.press', 'config/pc_play_pcplay_chained_clozer.press']
+    walk, boss, card = (by_id[f'pcplay_chained_clozer_{n}'] for n in ('raised_walk', 'boss', 'boss_card'))
+    for e in (walk, boss, card):
+        assert e['start'] == 'card-clozer-chained-keys535-534' and e['press_files'] == files and e['cd_timing'] == 'cpu'
+        assert e['input_sha256'] == walk['input_sha256']
+    assert 'card' not in walk and 'card' not in boss and walk['press_count'] == 2124 and 'press_count' not in boss
+    assert card['card'] == {'generate': True, 'at': 29400, 'files': 1, 'chain': 'copy'}
+    w = {c['pass']: c['facts'] for c in walk['checks']}
+    assert w[14970]['flag563'] == w[14970]['flag44b'] == 1 and w[19600]['wsel'] == 8 and w[19600]['flag4c8'] == 1
+    assert (w[28790]['area'], w[28790]['x'], w[28790]['y'], w[28790]['z']) == (8, -1280, -769, -1344) and w[28400]['flag53'] == 1
+    end = boss['checks'][-1]
+    assert end['pass'] == 29390 and card['checks'] == [end]
+    assert (end['facts']['x'], end['facts']['z'], end['facts']['yaw'], end['facts']['hp'], end['facts']['flag536']) == (3741, 736, 2968, 31, 1)
+    # lane3's entries keep their join card (lane3 re-places them)
+    assert by_id['seg_clozer_chained_boss']['start'] == by_id['card-clozer-chained-boss']['start'] == 'card-clozer-chained-gen-boss-join'
+
+
+def test_pcplay51_museum_opened_by_inputs():
+    # m7-pcplay51: the museum (stage 28) opened by inputs on the earned card-forest-entrance: the painter girl, the Market's Lipstick
+    # 0x549 and the painter's scene (flag 0x37 unlocks stage 8 door 4, st08 func_80100578), then the museum's area 1
+    doc, _ = rc.load()
+    e = {x['id']: x for x in doc['milestones']}['museum-open']
+    assert e['start'] == 'card-forest-entrance' and e['press_file'] == 'config/pc_play_museum_open.press' and e['cd_timing'] == 'cpu'
+    assert e['press_count'] == 2270 and 'card' not in e and e['frames'] == 31380
+    # pcplay51 review P2: the start card's forged equipment is disclosed
+    assert 'INHERITED FORGE' in e['evidence'] and 'uptown_nolife' in e['evidence']
+    (c,) = e['checks']
+    f = c['facts']
+    assert c['pass'] == 31370 and (f['stage'], f['area'], f['x'], f['y'], f['z'], f['hp'], f['chapter']) == (28, 1, -128, -1, 128, 90, 2)
+
+
+def test_jump_springs_facts(tmp_path):
+    # m7-pcplay52: 0x521, the Jump Springs Roll develops from the Spring Set, and bit 0 of Player_work +0x16B, their START-screen switch
+    e = entry()
+    e['checks'] = [{'pass': 20, 'facts': {'flag521': 1, 'jump': 1}, 'evidence': 'developed and equipped'}]
+    rc.load(manifest(tmp_path, [e]), tmp_path)
+    assert rc.wrong_fact(e['checks'], 'S pass=20 flag521=1 jump=1\n') is None
+    assert 'jump' in rc.wrong_fact(e['checks'], 'S pass=20 flag521=1 jump=0\n')
+    import jev_run
+    assert 'flag521' in jev_run.OPTIONAL_KEYS and 'jump' in jev_run.OPTIONAL_KEYS
+
+
+def test_pcplay52_jump_springs_earned_by_inputs():
+    # m7-pcplay52: on the earned card-cardon-chapter4, Roll develops the earned Spring Set into the Jump Springs (0x521), the START
+    # screen equips them (+0x16B bit 0), and the sprung jump opens stage 14's ledge: stage 9 areas 1 and 5 by inputs
+    doc, _ = rc.load()
+    e = {x['id']: x for x in doc['milestones']}['jump-springs-earned']
+    assert e['start'] == 'card-cardon-chapter4' and e['press_file'] == 'config/pc_play_jump_springs.press' and e['cd_timing'] == 'cpu'
+    assert e['press_count'] == 1530 and 'card' not in e and e['frames'] == 23710
+    assert 'INHERITED FORGE' in e['evidence'] and 'uptown_nolife' in e['evidence']
+    got = [(c['pass'], c['facts']['stage'], c['facts']['area'], c['facts']['flag521'], c['facts']['jump']) for c in e['checks']]
+    assert got == [(14650, 12, 0, 1, 1), (18800, 9, 1, 1, 1), (23700, 9, 5, 1, 1)]
 
 
 def test_earned_lake_takeoff_preserves_recipe_and_checks_every_checkpoint():
@@ -1245,7 +1438,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 283
+    assert len(doc["milestones"]) == 287
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1274,7 +1467,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 283
+    assert len(doc["milestones"]) == 287
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'

@@ -54,6 +54,7 @@ Usage:
 import argparse
 import dataclasses
 import hashlib
+import re
 import struct
 import sys
 from pathlib import Path, PureWindowsPath
@@ -65,6 +66,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mmlarc  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# A stage unit's name: the StageId enum constant of its stage index (include/stage_id.h, from docs/stages.md's verified save
+# labels; m7-stageenum1). The ids stay stNN (the disc files); `name:` is written for kind stage only, no SHL/SUPPORT name is attested.
+STAGE_ID_HEADER = ROOT / "include" / "stage_id.h"
+STAGE_NAME_RE = re.compile(r"^\s*(STAGE_[A-Z0-9_]+) = 0x([0-9A-F]+),", re.M)
+
+
+def stage_names(header: Path = STAGE_ID_HEADER) -> dict:
+    """{stage index: enum name} from include/stage_id.h (STAGE_COUNT is not a stage)."""
+    return {int(v, 16): n for n, v in STAGE_NAME_RE.findall(header.read_text()) if n != "STAGE_COUNT"}
+
+
+def stage_name(unit_id: str, kind: str, names: dict):
+    """The `name:` of a stage unit stNN, or None (other kinds, or an index the header lacks)."""
+    if kind != "stage" or not re.fullmatch(r"st[0-9a-f]{2}", unit_id):
+        return None
+    return names.get(int(unit_id[2:], 16))
 
 RA_REG = rabbitizer.RegGprO32.ra.value
 SP_REG = rabbitizer.RegGprO32.sp.value
@@ -418,6 +436,7 @@ def build_report(archive_dir: Path) -> Report:
 
 
 def render_yaml(report: Report) -> str:
+    names = stage_names()
     kind_counts = {}
     for _unit_id, u in report.code_units:
         kind = KNOWN_CODE_VRAM[u.vram]
@@ -430,6 +449,7 @@ def render_yaml(report: Report) -> str:
             {
                 "id": unit_id,
                 "kind": KNOWN_CODE_VRAM[u.vram],
+                **({"name": n} if (n := stage_name(unit_id, KNOWN_CODE_VRAM[u.vram], names)) else {}),
                 "vram": f"{u.vram:#010x}",
                 "size": u.size,
                 "sha1": u.sha1,

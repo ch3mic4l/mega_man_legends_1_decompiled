@@ -17,6 +17,7 @@
 #include "mojislot.h"
 #include "bearing.h"
 #include "ovl/st0e_decls.h"
+#include "stage_id.h"
 typedef struct {
     u8 pad00[8];
     u32 hit; /* func_80107C94 clears the marker hit word after spawning. */
@@ -943,7 +944,7 @@ void func_801031F0(StgRec *rec) {
     u8 *temp_s1;
 
     temp_s1 = (u8 *)rec + 0x64; /* PS1-layout */
-    if (((u32)rec->f80 <= 0x80000U) || (*(u16 *)Game_stage == 0x21D)) {
+    if (((u32)rec->f80 <= 0x80000U) || (*(u16 *)Game_stage == STAGE_AREA(STAGE_SUB_CITY, 2))) {
         rec->f08 = 1;
         rec->f09 = 5;
         rec->state = 0;

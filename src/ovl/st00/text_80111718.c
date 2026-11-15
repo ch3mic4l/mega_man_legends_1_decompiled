@@ -29,6 +29,7 @@
 #include "stgreq_ids.h"
 #include "stgmodel.h"
 #include "gamehelpers.h"
+#include "stage_id.h"
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void func_80113EA4(StgRec *);
@@ -405,25 +406,25 @@ void func_80111718(StgRec *obj) {
     *(s8 *)D_801224EC = -1;
     D_801224ED[0] = 0xFF;
     switch (Game_stage[0]) {
-    case 0:
+    case STAGE_OPENING_RUIN:
         func_8001DCD0(0x630);
         break;
-    case 9:
+    case STAGE_RUINS:
         func_8001DCD0(0x610);
         break;
-    case 14:
+    case STAGE_CARDON_RUINS:
         func_8001DCD0(0x610);
         break;
-    case 19:
+    case STAGE_CLOZER_RUINS:
         func_8001DCD0(0x620);
         break;
-    case 20:
+    case STAGE_LAKE_RUINS:
         func_8001DCD0(0x609);
         break;
-    case 26:
+    case STAGE_MAIN_GATE:
         func_8001DCD0(0x605);
         break;
-    case 29:
+    case STAGE_SUB_CITY:
         func_8001DCD0(0x604);
         break;
     }
@@ -3795,7 +3796,7 @@ void func_80117CCC(StgRec *rec) {
 void func_80117D14(StgFx *fx) {
     fx->f0E = 0;
     fx->kind |= 2;
-    if (Game_stage[0] == 0x16) {
+    if (Game_stage[0] == STAGE_FLUTTER_FLIGHT) {
         fx->f14 = 0x3CC80027;
     } else {
         fx->f14 = 0x3C880026;
@@ -3896,7 +3897,7 @@ void func_80117F94(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn 
 /* The same function as st02's func_80104D30 (identical asm: tools/families.py). */
 void func_80117FF8(StgFx *fx) {
     fx->kind |= 2;
-    if (Game_stage[0] == 0x16) {
+    if (Game_stage[0] == STAGE_FLUTTER_FLIGHT) {
         fx->f14 = 0x3CC80027;
     } else {
         fx->f14 = 0x3C880026;
@@ -4024,7 +4025,7 @@ void func_801182C0(StgRec *rec) {
         fx->f0D = 1;
         fx->f0E = 0;
         fx->f0F = 0;
-        if (Game_stage[0] == 0x16) {
+        if (Game_stage[0] == STAGE_FLUTTER_FLIGHT) {
             fx->f14 = 0x3CC80027;
         } else {
             fx->f14 = 0x3C880026;
@@ -4046,7 +4047,7 @@ void func_801182C0(StgRec *rec) {
         fx->f0D = 1;
         fx->f0E = 1;
         fx->f0F = 0;
-        if (Game_stage[0] == 0x16) {
+        if (Game_stage[0] == STAGE_FLUTTER_FLIGHT) {
             fx->f14 = 0x3CC80027;
         } else {
             fx->f14 = 0x3C880026;

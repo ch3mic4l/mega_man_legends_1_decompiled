@@ -15,6 +15,7 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 #include "mojislot.h"
+#include "stage_id.h"
 void func_80103AB0(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8010FB38(StgRec *);
@@ -425,7 +426,7 @@ void func_80105178(StgRec *rec) {
     StgPos *tp;
     u8 cur; /* codegen: a u32 or an s32 local each gives 2 differing lines (formlint) */
 
-    if (Game_stage == 5) {
+    if (Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 0)) {
         func_8010D400(rec);
         return;
     }

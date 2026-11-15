@@ -11,6 +11,7 @@
 #include "actorhelpers.h"
 #include "ovl/titlectl.h"
 #include "psyq/libgpu.h"
+#include "stage_id.h"
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_801098F0;
 extern s16 D_801098F4;
@@ -560,7 +561,7 @@ void func_80103760(StgRec *r) {
     s32 base;
     u32 key;
 
-    base = -(Game_stage != 2) & 5;
+    base = -(Game_stage != STAGE_OPENING_FLIGHT) & 5;
     for (i = 0; i < 5; i++) {
         fx = (StgFxNode *)func_800316BC();
         if (fx != NULL) {

@@ -390,6 +390,22 @@ def test_walker_kite_holds_its_weapon_when_far():
     assert a(st(4, yaw=0x3A0, foe=500, fx=-2000, fz=0)) == "A TRIANGLE 6"   # within 100 units
 
 
+def test_walker_kite_pulses_a_once_per_press_weapon():
+    # m7-pcplay43: the Active Buster fires once per TRIANGLE press, so "pulse" releases it on every other step (R2 stays held)
+    w = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "KITE", "near": 900, "hold": "TRIANGLE", "pulse": True}])
+    far = dict(foe=500, fx=0, fz=-2000)
+    assert [w(st(p, yaw=0, **far)) for p in (1, 2, 3, 4)] == ["A R2+TRIANGLE 4", "A R2 4"] * 2
+
+
+def test_walker_kite_runfire_fires_while_it_backs_away_locked_on():
+    # m7-pcplay44: the Clozer boss is won with the buster held: R2 keeps the player facing the foe, so the run's d-pad press backs it
+    # away, and "runfire" adds the weapon on every other step; farther than "near", "hold" keeps R2 + SQUARE down (the buster autofires)
+    w = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "KITE", "near": 700, "turn": 0, "runfire": "SQUARE", "hold": "SQUARE"}])
+    near = dict(foe=500, fx=0, fz=-300)                     # the foe ahead (yaw 0 faces -z), nearer than 700: run straight back
+    assert [w(st(p, yaw=0, z=0, **near)) for p in (1, 2)] == ["A R2+SQUARE+DOWN 6", "A R2+DOWN 6"]
+    assert w(st(3, yaw=0, z=0, foe=500, fx=0, fz=-2000)) == "A R2+SQUARE 6"
+
+
 def test_walker_kite_skips_the_hit_burst_and_logs_the_foe():
     import io
     buf = io.StringIO()
@@ -469,3 +485,20 @@ def test_walker_fine_leg_takes_short_presses_near_its_point():
     for p in range(3, 9):                                                # no gain, step after step: no stuck event inside
         assert w(st(p, z=-800, yaw=0)) == "A UP 4"
     assert w.stuck_n == 0
+
+
+def test_aim_turn_raises_the_yaw_with_right():
+    # m7-pcplay46: with R2 held, RIGHT raises the yaw; the target due -x of the player is yaw 0x400
+    assert dr.yaw_to(-100, 0) == 0x400
+    assert dr.aim_turn(0x300, 0, 0, -100, 0, 50) == "R2+RIGHT"
+    assert dr.aim_turn(0x500, 0, 0, -100, 0, 50) == "R2+LEFT"
+    assert dr.aim_turn(0x3E0, 0, 0, -100, 0, 50) is None
+    # across the wrap: yaw 0xFF0 toward a target due -z (yaw 0) is a small raise
+    assert dr.aim_turn(0xF00, 0, 0, 0, -100, 50) == "R2+RIGHT"
+    assert dr.aim_turn(0x100, 0, 0, 0, -100, 50) == "R2+LEFT"
+
+
+def test_dodge_point_sidesteps_east_west():
+    assert dr.dodge_point((-7100, 8850), 1, 650, 250) == (-7750, 9100)
+    assert dr.dodge_point((-7100, 8850), -1, 650, 250) == (-6450, 9100)
+    assert dr.dodge_point((-7100, 8850), 1, 600) == (-7700, 8850)

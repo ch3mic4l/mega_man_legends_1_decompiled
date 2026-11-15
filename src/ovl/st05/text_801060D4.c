@@ -20,6 +20,7 @@
 #include "scene.h"
 #include "actorhelpers.h"
 #include "nearobj.h"
+#include "stage_id.h"
 extern u16 Game_stage;
 void func_80052528(s32 arg0);
 void func_80105C18(s32);
@@ -1193,7 +1194,7 @@ void func_80107E08(ObjHdr *h) {
     StgRec *obj = (StgRec *)h; /* the slot viewed as its own record */
     u8 *sub;
 
-    if (Game_stage == 5) {
+    if (Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 0)) {
         func_8010D400((ObjHdr *)obj);
         return;
     }

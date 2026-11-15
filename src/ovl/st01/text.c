@@ -1,3 +1,4 @@
+/* st01 (ST01.BIN): STAGE_TITLE, the game's save label "STAGE1" (docs/stages.md). */
 #include "common.h"
 #include "memmap.h"
 #include "ps1ptr.h"

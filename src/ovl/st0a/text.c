@@ -1,3 +1,4 @@
+/* st0a (ST0A.BIN): STAGE_CLOZER_WOODS_SUB_GATE, the game's save label "Clozer Woods" (docs/stages.md). */
 #include "common.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"

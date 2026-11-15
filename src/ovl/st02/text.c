@@ -1,3 +1,4 @@
+/* st02 (ST02.BIN): STAGE_OPENING_FLIGHT, the game's save label "STAGE2" (docs/stages.md). */
 #include "common.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"

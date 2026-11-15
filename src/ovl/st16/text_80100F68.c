@@ -9,6 +9,7 @@
 #include "ovl/stganim.h"
 #include "actorhelpers.h"
 #include "psyq/libc.h"
+#include "stage_id.h"
 s32 func_8002D404(u32, s32, s32, u32);
 void func_8002D320(u32, u32, s32);
 void func_80102C50(StgRec *);
@@ -816,7 +817,7 @@ void func_80102404(StgRec *r) {
 }
 
 extern s8 Game_stage;
-/* Sets f0E = 0, ORs 2 into kind, f14 = 0x3CC80027 when Game_stage == 0x16 (else 0x3C880026), f18 =
+/* Sets f0E = 0, ORs 2 into kind, f14 = 0x3CC80027 when Game_stage == STAGE_FLUTTER_FLIGHT (else 0x3C880026), f18 =
  * 0x2E808080, the word at +0x38 = 0xA0000, f26 = 0, f34 = 0, the word at +0x3C = 0xFFFF0000, then
  * f08++. */
 /* Proposed StgFx_init_particle_emitter: initializes a type-6 emitter with stage-specific sprite words,
@@ -825,7 +826,7 @@ extern s8 Game_stage;
 void func_8010244C(StgFx *fx) {
     fx->f0E = 0;
     fx->kind |= 2;
-    if (Game_stage == 0x16) {
+    if (Game_stage == STAGE_FLUTTER_FLIGHT) {
         fx->f14 = 0x3CC80027;
     } else {
         fx->f14 = 0x3C880026;
@@ -930,14 +931,14 @@ void func_801026CC(StgRec *r) {
     func_80102404(r);
 }
 
-/* ORs 2 into kind, sets f14 = 0x3CC80027 when Game_stage == 0x16 (else 0x3C880026), f18 =
+/* ORs 2 into kind, sets f14 = 0x3CC80027 when Game_stage == STAGE_FLUTTER_FLIGHT (else 0x3C880026), f18 =
  * 0x2E808080, f26 = 0 and f08++. */
 /* Proposed StgFx_init_attached_sprite: sets the stage-specific sprite words, tint and frame zero, then
  * advances f08. Other overlay copies defer the family rename.
  */
 void func_80102730(StgFx *fx) {
     fx->kind |= 2;
-    if (Game_stage == 0x16) {
+    if (Game_stage == STAGE_FLUTTER_FLIGHT) {
         fx->f14 = 0x3CC80027;
     } else {
         fx->f14 = 0x3C880026;
@@ -1045,7 +1046,7 @@ void func_801029E4(u8 *p) {
 /* Rotates the vector pos2 about Y by the halfword rot.y of the record at f28 (RotMatrixY,
  * ApplyMatrixSV), then asks func_80031618 for two records and, for each one that is non-NULL,
  * fills it: kind 1, f2 6, f3 2, f0C 6, f0D 1, f0E 0 (first) or 1 (second), f0F 0, f14 = 0x3CC80027
- * when Game_stage == 0x16 (else 0x3C880026), f24 0x90 or 0x24, f22 0xA0, f23 0x20, f1C/f1E/f20 =
+ * when Game_stage == STAGE_FLUTTER_FLIGHT (else 0x3C880026), f24 0x90 or 0x24, f22 0xA0, f23 0x20, f1C/f1E/f20 =
  * rotated vector plus the parent's fix x/y/z >> 16, f18 0x2E808080. */
 /* Proposed StgFx_spawn_sprite_pair: rotates the parent-relative offset and allocates two type-6
  * sprites with sizes 0x90 and 0x24. Other overlay copies defer the family rename.
@@ -1082,7 +1083,7 @@ void func_801029F8(StgRec *r) {
         fx->f0D = 1;
         fx->f0E = 0;
         fx->f0F = 0;
-        if (Game_stage == 0x16) {
+        if (Game_stage == STAGE_FLUTTER_FLIGHT) {
             fx->f14 = 0x3CC80027;
         } else {
             fx->f14 = 0x3C880026;
@@ -1104,7 +1105,7 @@ void func_801029F8(StgRec *r) {
         fx->f0D = 1;
         fx->f0E = 1;
         fx->f0F = 0;
-        if (Game_stage == 0x16) {
+        if (Game_stage == STAGE_FLUTTER_FLIGHT) {
             fx->f14 = 0x3CC80027;
         } else {
             fx->f14 = 0x3C880026;

@@ -1,3 +1,4 @@
+/* st18 (ST18.BIN): STAGE_FLUTTER_TAKEOFF, the game's save label "STAGE18" (docs/stages.md). */
 #include "common.h"
 #include "scene.h"
 #include "ovl/stgrec.h"

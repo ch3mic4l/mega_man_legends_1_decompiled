@@ -16,6 +16,7 @@
 #include "actorhelpers.h"
 #include "ovl/st1b_decls.h"
 #include "sndseq.h"
+#include "stage_id.h"
 
 void func_8001D648(u32 id);
 extern u8 D_8010EA90[];
@@ -284,7 +285,7 @@ void Stg_facing_check(StgRec *obj) {
     /* codegen: the heading is read through a plain halfword view (not the struct member), so it is loaded after the store to D_800B5334 as in the original */
     s32 flags_lo;
 
-    if (Game_stage[0] == 0x1B) {
+    if (Game_stage[0] == STAGE_CARDON_FOREST_FLUTTER) {
         if (obj->state == 0) {
             if (D_800B5334 == PS1_A(obj)) {
                 D_800B5334 = 0;
@@ -744,9 +745,9 @@ void func_8010BD54(void) {
     }
 }
 
-/* Returns 0 if Game_stage[0] == 0x13, if Sce_flag_test(0x214) != 0, if Sce_flag_test(0x52) == 0, if Sce_flag_test(0x522) == 0, or if func_8003B2D4(6, 0xFC) != 3. Otherwise returns func_8003B2D4(6, 0x120) == 3. */
+/* Returns 0 if Game_stage[0] == STAGE_CLOZER_RUINS, if Sce_flag_test(0x214) != 0, if Sce_flag_test(0x52) == 0, if Sce_flag_test(0x522) == 0, or if func_8003B2D4(6, 0xFC) != 3. Otherwise returns func_8003B2D4(6, 0x120) == 3. */
 s32 func_8010BDFC(void) {
-    if (Game_stage[0] == 0x13) {
+    if (Game_stage[0] == STAGE_CLOZER_RUINS) {
         goto ret_zero;
     }
     if (Sce_flag_test(0x214U) != 0) {

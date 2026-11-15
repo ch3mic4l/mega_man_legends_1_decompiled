@@ -13,6 +13,7 @@
 #include "stgreq_ids.h"
 #include "sndseq.h"
 #include "psyq/libgpu.h"
+#include "stage_id.h"
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
@@ -368,7 +369,7 @@ void Support_roll_talk_step(void) {
         Support_roll_item_menu();
         break;
     case 7:
-        if (Game_stage == 0xB13) {
+        if (Game_stage == STAGE_AREA(STAGE_CLOZER_RUINS, 11)) {
             u8 *step = &D_801DC209;
             *step += 2;
         } else {
@@ -1885,38 +1886,38 @@ void Support_roll_car_menu(void) {
         switch (D_801DC268) {
         case 0:
             if (Sce_flag_test(0x55) != 0) {
-                *(u8 *)&Game_stage = 0x1B; /* PS1-layout: the stage byte of Game_stage */
+                *(u8 *)&Game_stage = STAGE_CARDON_FOREST_FLUTTER; /* PS1-layout: the stage byte of Game_stage */
             } else {
-                *(u8 *)&Game_stage = 3; /* PS1-layout */
+                *(u8 *)&Game_stage = STAGE_CARDON_FOREST; /* PS1-layout */
             }
             D_800C1B61[0] = 1;
             break;
         case 1:
-            *(u8 *)&Game_stage = 5; /* PS1-layout */
+            *(u8 *)&Game_stage = STAGE_DOWNTOWN; /* PS1-layout */
             D_800C1B61[0] = 0;
             break;
         case 2:
-            *(u8 *)&Game_stage = 6; /* PS1-layout */
+            *(u8 *)&Game_stage = STAGE_CITY_HALL; /* PS1-layout */
             D_800C1B61[0] = 0;
             break;
         case 3:
-            *(u8 *)&Game_stage = 8; /* PS1-layout */
+            *(u8 *)&Game_stage = STAGE_UPTOWN; /* PS1-layout */
             D_800C1B61[0] = 0;
             break;
         case 4:
-            *(u8 *)&Game_stage = 0xC; /* PS1-layout */
+            *(u8 *)&Game_stage = STAGE_SOUTH_CARDON; /* PS1-layout */
             D_800C1B61[0] = 0;
             break;
         case 5:
-            *(u8 *)&Game_stage = 0x19; /* PS1-layout */
+            *(u8 *)&Game_stage = STAGE_OLD_CITY; /* PS1-layout */
             D_800C1B61[0] = 3;
             break;
         case 6:
-            *(u8 *)&Game_stage = 0x19; /* PS1-layout */
+            *(u8 *)&Game_stage = STAGE_OLD_CITY; /* PS1-layout */
             D_800C1B61[0] = 2;
             break;
         case 7:
-            *(u8 *)&Game_stage = 0x12; /* PS1-layout */
+            *(u8 *)&Game_stage = STAGE_OLD_CITY_SOUTH_GATE; /* PS1-layout */
             D_800C1B61[0] = 0;
             break;
         }
@@ -2098,11 +2099,11 @@ void func_801DBC5C(s32 entry) {
     s32 v;
 
     index = entry;
-    if (Game_stage == 0xB13) {
+    if (Game_stage == STAGE_AREA(STAGE_CLOZER_RUINS, 11)) {
         index = 9;
     }
     offset = index * 8;
-    if (Game_stage == 0x61B) {
+    if (Game_stage == STAGE_AREA(STAGE_CARDON_FOREST_FLUTTER, 6)) {
         index = 9;
     }
     offset = index * 8;

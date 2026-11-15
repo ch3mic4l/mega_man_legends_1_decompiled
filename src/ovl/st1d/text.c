@@ -1,3 +1,4 @@
+/* st1d (ST1D.BIN): STAGE_SUB_CITY, the game's save label "Sub-City" (docs/stages.md). */
 #include "nearobj.h"
 #include "common.h"
 #include "ps1ptr.h"
