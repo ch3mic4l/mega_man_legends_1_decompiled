@@ -1671,7 +1671,8 @@ the third slot's Omni-Unit 0x514 gives the only rapid level; no rapid part is so
 on decomp's branch, not on lane6 or master, so this was run in a scratch worktree of decomp's tip (`4c2ec38b7`, PC build only). It is
 not saved as a card and no milestone is added: a lane6 entry cannot start from decomp's ids, and the task forbids a master merge.
 Lane6's own chain cannot earn the weapon at this point. On `seg_heal_stage8_card` the same walk to chest 2 gets "It's empty."
-(0x55B and 0x4C2 clear, 5,250z, slot 13 armed by the inherited forge); why the chest is empty on that chain was not traced.
+(0x55B and 0x4C2 clear, 5,250z, slot 13 armed by the inherited forge). Its opened flag 0x402 (0x400 + chest id) is clear on both stage-8 cards, which differ in
+94 scene flags (85 set only on decomp's, 9 only on lane6's), so why the chest is empty on that chain was not traced.
 
 **The part, the development and the arming, all by inputs (PC, `--cd-timing cpu`).**
 - *Chest 2* on the first Downtown crossing (doorroute walk from pass 5650 over the stage-8 card's own presses):
@@ -1720,8 +1721,18 @@ About 200 runs were made, each to pass 54000.
   changed the output: held fire did 6,616 / 7,240 / 9,196 damage at RPD 0 / 1 / 2. The ATK and ENG bytes changed nothing; ATK 7
   equals ATK 0. Whether Roll's own enhancement also updates a value the poke misses was not checked. RPD 1 costs 5,000z, more than
   the chain holds.
-- *Best boss life with it: 4,734* (pass 49436), from the held Machine Buster in sub-mode 6 only. The buster's 4,414 (49682) is not
-  beaten, and no run won. Others:
+- *Best boss life with it: 1,466* (life 0 at 48866, game over at 49340), against the buster's 4,414 (49682). No run won.
+  - The leg: decomp's phase-2 buster leg (R2+SQUARE taps, dodge windows sub 2 t 34..54, sub 3 t 22..48), with sub-mode 6 changed
+    to the window t 24..56 and the cycle "R2+TRIANGLE 38, UP+LEFT 4" (Machine Buster held 38 passes, then a 4-pass step). Found by a
+    64-run random search (seed 5454); saved as `.team/m54/r6_58.json` for the orchestrator (scratch walker options).
+  - It loses its life in the same places as the plain hold: 16 in sub-mode 3 (47858), then 16 + 16 + 20 in sub-mode 6 at 48374,
+    48452 and 48530, from the ring of falling shots (kind 50) dropped around the boss at (-569, 336). It uses only 41 energy
+    (128 → 87): sub-mode 6 begins at 48314, late in the fight.
+  - Climbs around it gave nothing better (72 + 96 + 32 + 96 runs): hold 34..46 and the step's direction; any Machine Buster fire
+    in sub-modes 1..5 (every such change moves the fight and leaves the boss at 6,400..14,000); a dodge over the whole of
+    sub-mode 6 with fire while moving (1,594; the 48374 hit still lands); other sub-3/sub-2 windows and jump radii.
+  - Before that search: the held Machine Buster in sub-mode 6 alone 4,734 (hold 20), 3,930 (hold 36), 3,546 (window t 20..52),
+    2,822 (a hold then a step);
   - the Machine Buster in sub-mode 6 while dodging: 4,894;
   - in sub-mode 1: 6,330;
   - in sub-mode 5 (the boss stands still): 5,456 at 46790. This one does the most damage, 10,928 in 1,830 passes, then dies.
@@ -1736,7 +1747,8 @@ About 200 runs were made, each to pass 54000.
     (18 runs), the very first jump hits instead: 72 lost in sub-mode 3, boss minimum 11,464.
 - *The Energy Canteen.* Decomp's START-screen heal presses (segroute70) stall the fight on this chain: the screen does not close,
   and the boss is barely hurt (14 runs).
-- *Next.* Keep the sub-mode-5 bursts, which do about 6 damage a pass with no dodge needed, and find a dodge for the jump that
+- *Next.* From the 1,466 leg: dodge the sub-6 ring hit at 48374 (it is set by the state when sub-mode 6 begins), or spend the
+  87 unused energy without moving the fight before sub-mode 6. Or keep the sub-mode-5 bursts, which do about 6 damage a pass with no dodge needed, and find a dodge for the jump that
   follows them. Alternatively, earn RPD 2 (15,000z): a refractor farm leg, or the sale route's Omni-Unit sale of 24,600z.
 
 ## Continue after GAME OVER (m7-gotitle1)
