@@ -1,0 +1,26 @@
+# m7-pcplay60: key room 2 (st1d area 4) by inputs: its chest (flag 0x538, the second key), after
+# config/pc_play_seg_lake_earned_mb_street2.press on the same run; config/pc_play_seg_heal_key2room_out.press (decomp's m7-segroute58
+# walk to street 3, read-only and unchanged) follows (release entry card-lake-earned-mb-street3). These are decomp's
+# config/pc_play_seg_subcity_key2room.press presses (m7-segroute38) moved 536 passes earlier on their cd:15 moments: this run enters
+# area 4 at cd:15+126, segroute38's at cd:15+662. South up the steps to (0, -97, -157), CIRCLE at the chest: flag 0x538 by 17070
+# (flag538); CD requests 16 and 17 follow as on the heal chain, so key2room_out's cd:17 moments hold.
+# Inherited forge: the Woods 0x604 forge stays in this card's ancestry (via card-lake-earned-machine-buster: not by inputs); this
+# leg's own progress (the chest) is inputs only.
+cd:15+143 UP,6
+cd:15+149 UP,6
+cd:15+155 UP+CROSS,6
+cd:15+161 UP,6
+cd:15+167 UP,6
+cd:15+173 UP,6
+cd:15+179 UP,6
+cd:15+185 CIRCLE,4
+cd:15+191 CIRCLE,4
+cd:15+197 CIRCLE,4
+cd:15+203 CROSS,4
+cd:15+209 CROSS,4
+cd:15+215 CROSS,4
+cd:15+221 CROSS,4
+cd:15+227 CROSS,4
+cd:15+233 CROSS,4
+cd:15+239 CROSS,4
+cd:15+245 CROSS,4

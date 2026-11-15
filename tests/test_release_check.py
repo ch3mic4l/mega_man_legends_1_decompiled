@@ -133,7 +133,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_earned_mb_subcity1',   # m7-pcplay58
         'seg_lake_earned_mb_street1_foes', 'seg_lake_earned_mb_street1_roofa', 'seg_lake_earned_mb_street1_roofb',   # m7-pcplay59
         'seg_lake_earned_mb_street1_buster', 'seg_lake_earned_mb_street1_buster_roofs_ab', 'seg_lake_earned_mb_street1_roofc',   # m7-pcplay60
-        'seg_lake_earned_mb_street2',   # m7-pcplay60
+        'seg_lake_earned_mb_street2', 'seg_lake_earned_mb_street3',   # m7-pcplay60
         'seg_lake_earned_mb_city_gauge_machine',   # m7-pcplay58
         'seg_lake_earned_mb_heal_terminal_machine',   # m7-pcplay58
         'seg_lake_earned_mb_heal_terminal',   # m7-pcplay57
@@ -1475,7 +1475,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 319  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +4
+    assert len(doc["milestones"]) == 320  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1504,7 +1504,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 319  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +4
+    assert len(doc["milestones"]) == 320  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
@@ -1979,6 +1979,14 @@ def test_pcplay60_buster_only_street_roof_c_by_the_active_buster_and_key_room_1(
     assert [(k['pass'], k['facts']['sp_energy'], k['facts']['area']) for k in c['checks']] == [(19500, 21, 0), (19670, 0, 0), (20840, 0, 3)]
     assert [(k['facts']['stage'], k['facts']['area'], k['facts']['flag537']) for k in s2['checks']] == [
         (29, 3, 1), (29, 0, 1), (25, 3, 1), (26, 0, 1), (18, 0, 1), (5, 0, 1), (29, 1, 1), (29, 1, 1)]
+    # street 2 by the buster only (the card's Continue refills the Active Buster; never fired), key room 2, decomp's walk to street 3
+    s3 = by_id['card-lake-earned-mb-street3']
+    assert s3['start'] == s2['id'] and s3['card'] == {'generate': True, 'at': 19210, 'files': 1, 'chain': 'copy'}
+    assert s3['press_files'] == [f + 'street2.press', f + 'key2room.press', 'config/pc_play_seg_heal_key2room_out.press']
+    assert all((k['facts']['hp'], k['facts']['flag537']) == (96, 1) for k in s3['checks'])
+    assert [k['facts']['sp_energy'] for k in s3['checks']] == [32] * 9 + [0, 0, 32]   # 0 while the stage loads (18660, 18960)
+    assert [k['facts']['flag538'] for k in s3['checks']] == [0] * 6 + [1] * 6
+    assert (s3['checks'][-1]['facts']['stage'], s3['checks'][-1]['facts']['area']) == (29, 2)
 
 
 def test_pcplay59_subcity1_street_foes_and_roofs_a_b_by_inputs_on_the_machine_buster_branch():
