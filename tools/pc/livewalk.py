@@ -22,6 +22,7 @@ Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THRO
   and cycles the fire presses `seq` (default ["R2+TRIANGLE 12"]) until that record leaves the pool or its life is 0. With "all" it
   picks the next one until none is left. Records whose run bit is 0 (asleep, the picker of --jev-foe-sel skips them) count unless
   "wake" is false. Ends the run with `Q` after N steps (default 1500) unless "soft" is true (then it goes on to the next leg).
+  M7-segroute90: "shots": true hunts the `shots=` items of those selectors instead (life is not read; killed = gone from the list).
 - {"act": "AIMAT", "at": [X, Z], "aim": E, "seq": [...], "once": true, "until": {"kinds": [14], "near": [X, Z], "r": R}, "n": N}
   turns to the point with 4-pass L1 / R1 presses to within E (default 20) and then plays `seq` once ("once") or in a cycle. With
   "until" the leg ends when the record of those selectors nearest that point (within R, default 400; chosen at the leg's start) is
@@ -195,14 +196,22 @@ class LiveWalker(doorroute.Walker):
     def hunt_leg(self, s, leg):
         kinds = leg.get("kinds")
         wake = leg.get("wake", True)
-        if self.target is not None and find(s, self.target) is None:
+        # m7-segroute90: "shots": true hunts `shots=` items (their life field is 0) in place of `recs=` records: Clozer area 5's
+        # kind-19 crawlers, which the buster's lock-on shoots down; an item counts as killed when it leaves the list
+        if leg.get("shots"):
+            find_t = lambda s, key: next((r for r in s.get("shots", []) if key_of(r) == key), None)
+            pick = lambda s: [r for r in s.get("shots", []) if kinds is None or r["kind"] in kinds]
+        else:
+            find_t = find
+            pick = lambda s: live_records(s, kinds, wake)
+        if self.target is not None and find_t(s, self.target) is None:
             self.kills.append((s["pass"], self.target, self.i))
             self.target, self.si = None, 0
             if not leg.get("all"):
                 return self.next_leg()
         if self.target is None:
             px, pz = leg.get("near", (s["x"], s["z"]))
-            cand = [r for r in live_records(s, kinds, wake) if math.hypot(r["x"] - px, r["z"] - pz) <= leg.get("within", 1e9)]
+            cand = [r for r in pick(s) if math.hypot(r["x"] - px, r["z"] - pz) <= leg.get("within", 1e9)]
             if not cand:
                 return self.next_leg()
             self.target = key_of(nearest(cand, px, pz))
@@ -227,7 +236,7 @@ class LiveWalker(doorroute.Walker):
             if sd > sp.get("r", 60):
                 self.si = 0
                 return self.walk_press(s, sx / sd, sz / sd, 4)
-        r = find(s, self.target)
+        r = find_t(s, self.target)
         dx, dz = r["x"] - s["x"], r["z"] - s["z"]
         d = math.hypot(dx, dz) or 1.0
         if d > leg.get("fire", 1200):

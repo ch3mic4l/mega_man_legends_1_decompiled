@@ -310,3 +310,15 @@ def test_dodge_leg_acts_where_the_player_is():
     assert w(dline(100, x=129, z=1960, boss=(0, -1, 600, 3))) == "A - 4"                                   # the empty SEQ ends
     assert w(dline(102, x=129, z=1960, boss=(0, -1, 600, 3))) == "A R2+TRIANGLE 4"                        # fires, no walk
     assert w.phase == "act"
+
+
+def test_hunt_shots_hunts_shot_items_by_presence():
+    # m7-segroute90: "shots": true hunts `shots=` items (life 0 there) and counts one as killed when it leaves the list
+    def st(pas, shots):
+        return jev_run.parse_state_line(line(pas=pas) + f" shots={shots}")
+    crawler = "t3:19:0:0:-1:-500:1:0:1"
+    w = lw.LiveWalker([{"act": "HUNT", "kinds": [19], "shots": True, "aim": 0, "seq": ["R2+SQUARE 4"]}])
+    assert w(st(7044, crawler)) == "A R2+SQUARE 4" and w.target == ("t", 3, 19)   # life 0, still a target
+    assert w(st(7050, "-")) == "A - 4" and w.i == 1 and w.kills == [(7050, ("t", 3, 19), 0)]
+    w = lw.LiveWalker([{"act": "HUNT", "kinds": [19], "aim": 0}])                 # without it a shot item is no target
+    assert w(st(7044, crawler)) == "A - 4" and w.i == 1
