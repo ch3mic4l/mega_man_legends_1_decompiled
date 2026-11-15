@@ -1,5 +1,6 @@
 # m7-pcplay59: sub-city 1's street (stage 29 area 0), the four 0x57 records killed by inputs on the Machine Buster branch, with
-# the Active Buster's 32 energy and then the buster (no Shining Laser: none of its three ingredients is reachable on this chain).
+# the Active Buster's 32 energy and then the buster (no Shining Laser: no input-earned route to its three ingredients is
+# established on this chain).
 # Start: card-lake-earned-mb-subcity1 (the street's arrival (512, -1, 8960), life 96, 530z). Made live by a segment search with
 # tools/pc/doorroute.py walk: from pass 5300, every 300 passes the KITE variants (strafe LEFT/RIGHT, run-and-fire, Active Buster
 # pulse, plain buster; near 600..1300, far 1500..2300) were each played from the best prefix and the best (damage to the 0x57
