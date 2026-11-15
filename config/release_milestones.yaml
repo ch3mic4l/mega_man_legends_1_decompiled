@@ -11632,3 +11632,82 @@ milestones:
       hp_max: 96
       flag523: 1
     evidence: 'm7-pcplay59 PC replay: roof A down at 15338 (the 0x0E pool 3 -> 2, probe --jev-foe-sel 0x0E)'
+- id: card-lake-earned-mb-street1-roofb
+  milestone: seg_lake_earned_mb_street1_roofb
+  start: card-lake-earned-mb-subcity1
+  cd_timing: cpu
+  frames: 16550
+  evidence: 'docs/pc-playthrough.md (m7-pcplay59): after roof A, roof B''s part and roof B (0x0E) killed by inputs with the buster
+    under R2''s lock-on from raised ground; roof C left; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_files:
+  - config/pc_play_seg_lake_earned_mb_street1_foes.press
+  - config/pc_play_seg_lake_earned_mb_street1_roofa.press
+  - config/pc_play_seg_lake_earned_mb_street1_roofb.press
+  input_sha256: 7333c284711bfb200d69ed0553c590d7cbfac036f8674545067e5d3e94237410
+  checks:
+  - pass: 15990
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: 4657
+      y: -1
+      z: -2253
+      yaw: 1806
+      hp: 48
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 78
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+    evidence: 'm7-pcplay59 PC replay: after 400 passes of R2+SQUARE near roof B''s part (record 9, gone by the run''s end: gdb)'
+  - pass: 16338
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: 2948
+      y: -395
+      z: -796
+      yaw: 1806
+      hp: 48
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 78
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+    evidence: 'm7-pcplay59 PC replay: on the raised ground 1,150 west of roof B, facing east'
+  - pass: 16520
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: 2948
+      y: -395
+      z: -796
+      yaw: 3082
+      hp: 48
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 78
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+    evidence: 'm7-pcplay59 PC replay: roof B down at 16490 (the 0x0E pool 2 -> 1, probe --jev-foe-sel 0x0E)'
