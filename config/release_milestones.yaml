@@ -4107,57 +4107,6 @@ milestones:
       pending_chapter: 3
     evidence: PC full-prefix endpoint; key/finish flags and contact word from separate
       passive reads, not asserted
-- id: seg_cardon_springs_owned_card
-  milestone: seg_cardon_springs_owned_card
-  start: new_game
-  cd_timing: cpu
-  frames: 8100
-  evidence: docs/pc-playthrough.md P-S34; ownership-only Jump Springs diagnostic; not earned
-  presses:
-  - cd:9+400 START
-  - cd:9+700 CROSS
-  card:
-    generate: true
-    at: 8000
-    files: 1
-    stage: 3
-    entry: 2
-    pos: 6144,-1,24576,2136
-    chapter: 2
-    set_flags: [44, 1323, 1313]
-  checks:
-  - pass: 7999
-    facts:
-      stage: 0
-      win: 19
-      hp: 80
-    evidence: New Game before the disclosed survey forge
-- id: seg_cardon_springs_active_card
-  milestone: seg_cardon_springs_active_card
-  start: new_game
-  cd_timing: cpu
-  frames: 8100
-  evidence: docs/pc-playthrough.md P-S34; active Jump Springs diagnostic; not earned
-  presses:
-  - cd:9+400 START
-  - cd:9+700 CROSS
-  card:
-    generate: true
-    at: 8000
-    files: 1
-    stage: 3
-    entry: 2
-    pos: 6144,-1,24576,2136
-    chapter: 2
-    set_flags: [44, 1323]
-    equipment: jump-springs
-  checks:
-  - pass: 7999
-    facts:
-      stage: 0
-      win: 19
-      hp: 80
-    evidence: New Game before the disclosed survey forge
 - id: seg_cardon_healthy_entry
   milestone: seg_cardon_healthy_entry
   start: seg_forest_chapter2_card
@@ -5497,42 +5446,6 @@ milestones:
       chapter: 1
       pending_chapter: 1
     evidence: Energy Charge restores original maximum life; Leave returns movement
-- id: card-clozer-chained-boss-join
-  cd_timing: cpu
-  milestone: card-clozer-chained-boss-join
-  start: card-clozer-chained-keys535-534
-  frames: 7370
-  evidence: 'docs/pc-playthrough-segroute53.md: DISCLOSED JOIN CARD, chained generator endpoint with position only
-    overridden to area8 raised boss walk (-1280,-769,-1344,2048). Springs do not bridge measured height; no area8
-    lift. Inherited 0x604 gap remains.'
-  input_sha256: 1db6df4c9a5f8e02c0fcb7012709ee0c8fa3a6fc68bb3a8c9fc9e7271c1632a3
-  card:
-    generate: true
-    at: 7361
-    files: 1
-    chain: copy
-    stage: 19
-    entry: 8
-    pos: -1280,-769,-1344,2048
-  checks:
-  - facts:
-      stage: 19
-      area: 8
-      x: -33
-      y: -1
-      z: 822
-      yaw: 3088
-      hp: 96
-      chapter: 7
-      msg: 0
-      flag534: 1
-      flag535: 1
-      flag536: 0
-      flag53: 0
-      flag49: 1
-    evidence: docs/pc-playthrough-segroute53.md, complete chained PC replay
-    pass: 7360
-  press_file: config/pc_play_seg_clozer_generator_chained.press
 - id: seg_clozer_chained_generator
   cd_timing: cpu
   milestone: seg_clozer_chained_generator
@@ -8446,6 +8359,48 @@ milestones:
   card:
     generate: true
     at: 43811
+    files: 1
+    chain: copy
+- id: card-lake-earned-machine-buster
+  milestone: seg_lake_earned_machine_buster
+  start: card-lake-earned-boat1-won-survey
+  cd_timing: cpu
+  frames: 27700
+  evidence: docs/pc-playthrough.md (m7-pcplay56); Downtown chest 2's Blumebear Parts, Roll's Item Development and Change Weapon
+    by inputs from the earned boat1 card (pcplay54's recipe, chapter 5); ends at the Apple Market arrival; no forge
+  press_file: config/pc_play_seg_lake_earned_machine_buster.press
+  input_sha256: 2513277ecf032163c273dfebd165a727a1aa23a88270c67dd65d2371e4fe7c41
+  checks:
+  - pass: 27696
+    facts:
+      stage: 4
+      area: 0
+      win: 23
+      x: -3584
+      y: -1
+      z: 3072
+      yaw: 2048
+      hp: 56
+      gmode: 3
+      msg: 0
+      chapter: 5
+      pending_chapter: 5
+      zenny_raw: 38
+      wsel: 2
+      flag53d: 1
+      flag521: 1
+      buster_attack: 1
+      buster_energy: 1
+      buster_range: 0
+      buster_rapid: 0
+      part0: 14
+      part1: 16
+      part2: 0
+    evidence: m7-pcplay56 full PC replay; wsel 2 = the Machine Buster armed (a read-only GDB probe of the same replay, every 50
+      passes, shows 0x55B set by 17050 and clear by 21750, 0x4C2 set by 22850, wsel 11 -> 2 by 24300).
+  card:
+    generate: true
+    at: 27698
     files: 1
     chain: copy
 - id: card-lake-earned-pair-takeoff-survey
