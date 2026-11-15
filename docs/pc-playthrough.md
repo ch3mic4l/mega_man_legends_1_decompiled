@@ -2166,8 +2166,10 @@ with the limit at +0x5C) through a local probe build; the `--jev-pools` commit t
 one per 12 passes) only after its counter reaches 60, and the counter rises only while fewer small records (kinds 0x37 and 3) are
 alive than the limit (7, 8 after the rear car, 9 after both). They respawn at once, so the count sits at the limit and windows
 are rare; the 0x37 records' contact (4 to 40 a touch) drains life with no damage cut. *Lever:* more small kills between windows
-(kind 3 from range, 0x37 never at contact), or a damage cut (9,500z, not affordable at 3,030z). *Next approach:* bank this entry
-as the start (no card: replay it), then search the engine alone with the walker parked at the stop spot behind it.
+(kind 3 from range, 0x37 never at contact), or a damage cut (9,500z, not affordable at 3,030z). *Next approach:* not from this
+entry's end: a hit already on its way there takes life 36 to 0 at pass 21612 in every continuation tried (504 runs). Restart the
+engine search from an earlier pass of this file (21000, the engine at 640, life 36, or before), with the walker parked at the stop
+spot behind the engine, and score life higher near the end.
 
 ## Continue after GAME OVER (m7-gotitle1)
 
