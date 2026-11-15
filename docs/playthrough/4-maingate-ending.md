@@ -2834,7 +2834,7 @@ changes nothing), so most legs are walked live (`tools/pc/livewalk.py`) and ever
 | `seg_ch9_clozer_stage8_card` (`seg_ch9_clozer_stage8`) | street-3 card | segroute66's street-3 walker and door route live | stage 8 at 14395, HP 68, chapter 10 (17728, HP 11) |
 | `seg_ch9_clozer_mb_maingate_card` (`seg_ch9_clozer_mb_maingate_card`) | stage-8 card | stage 9 area 0 and Downtown live, the rest `seg_ch9_chained_mb_maingate_card`'s cd presses: Change Weapon to slot 2 (the Machine Buster) at 13411, the sale (life max 160) | the Main Gate's entry at 22760, HP 160, zenny_raw 651 (22987; 976) |
 
-**The ending, not re-verified on the new chain.** Lane3's `seg_ch9_chained_mb_ending` still reaches the title on its own chain
+**The ending, not re-verified on the new chain (phase 1 won, phase 2 not).** Lane3's `seg_ch9_chained_mb_ending` still reaches the title on its own chain
 (unchanged, in the release check). Spliced onto the new Main Gate card (the old file's cd ≥ 45 moments), it dies in the Main
 Gate's area 3 (the rand at the Main Gate: 14,152 calls against 18,817). Walked live from there, one area at a time:
 - Area 3: segroute78's waypoints with a lower middle line ((-1245, -22480), (-300, -22495), (200, -22495), r 120), then (339,
@@ -2842,16 +2842,23 @@ Gate's area 3 (the rand at the Main Gate: 14,152 calls against 18,817). Walked l
 - Area 1: the old cd presses hold to cd 65 (37341, as on lane3's chain); then the kind-0x57 from (-443, 1513) by AIMAT, the old
   path north with a shot dodge, the kind-61 record by the door shot first (AIMAT from (-1900, 8700)), and CIRCLE facing 2048 at
   (-1280, 9920): area 2 at 38920-39180, HP 98-110 (lane3's: 38704, HP 144).
+- Area 1, again: the kind-0x57 by AIMAT from (-443, 1513) with a jump every fourth step (`R2+SQUARE 6` three times, `CROSS 4`)
+  dies at 37812 with no loss (11 other rhythms and spots lose 16..128); then the path north, the kind-61 record and the door as
+  above: area 2 at 39186, life 124.
 - Area 2: the old file's dodge walks there are pass moments, and on the new timing they do not open the passage east (the run
   stands at (-2015, -6216)). Live with segroute84's routes (`a2p6` / `a2p9`: the nine back-and-forth dodging walks between
-  (-3421, -3257) and (-2904, -3026) before the panels) from cd 67 + 882, 940 or 1,020 on both area-1 walks: 11 of 12 reach area 14;
-  the best is 110 → 90 (`a2p6` from cd 67 + 882), area 15 at 46760 (lane3's: 46521, life 132).
-- Phase 1 (kind 19, life 10,240), from 47632 (cd 69 + 3,644, as on lane3's chain): segroute82's DODGE leg `p1_b` in 8 variants
-  (`jy` -200/-400, the canteen below 80/100, shot radius 1,300/1,500). All lose. The canteen fires once (90 → 144), and the best
-  leaves the boss at 5,560 (lane3's leg won from 132 with the canteen, to 104).
-- **The lever:** more life into phase 1. The new chain loses 70 in the Main Gate's areas 3, 1 and 2, lane3's 28. After that,
-  P-S84's branch search on phase 1 (hundreds of runs there). That is the next task. None of these walks is committed (local
-  captures in `build/pc/segroute90/mg/`).
+  (-3421, -3257) and (-2904, -3026) before the panels) from cd 67 + 882, 940 or 1,020: best 124 → 108 (`a2p6` from cd 67 +
+  1,020); areas 14, 10, 13 and 15 on the old cd presses.
+- Phase 1 (kind 19, life 10,240), from cd 69 + 3,644 (47453): segroute82's DODGE leg `p1_b` loses in every variant, and most
+  hits are kind-52 shots, which it does not dodge. With `shot [48, 52]` (`r 900`, `hold 4`, `jy -200`, the canteen below 60),
+  then three P-S84-style branch rounds (each branch 70 or 160 passes before a hit, one key changed: 130, 140 and 90 runs), the
+  boss dies at 54249 (branches at 48337 `hold 6` and 50007 `evade {1: 900}`) with life 8, or 12 with a third branch at 53585
+  `jy -400`.
+- Phase 2 then starts with life 8 (lane3's: 104), and the old phase-2 presses lose it (the game over at 58060).
+- **The lever:** life at the phase-1 win. More branch rounds aimed at the life at the win, not only the boss's life, and the
+  last losses before phase 1 (area 2 costs 16, area 3 costs 16). Then phase 2 live, because its old presses expect 104. None
+  of these walks is committed (local captures in `build/pc/segroute90/mg/`, the phase-1 win in
+  `mg/rA/p0_P48337_hold6_P50007_e1900`).
 
 **Forges left.** In `seg_ch9_clozer_mb_maingate_card`'s ancestry (18 entries from `new_game`): one, `card-forest-entrance`'s
 `equipment: uptown_nolife`. In `seg_ch9_chained_mb_ending`'s (19 entries): two, the same and `card-clozer-chained-gen-boss-join`'s
