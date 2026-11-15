@@ -3703,6 +3703,9 @@ def test_run_pc_hands_the_preamble_to_the_program_as_a_press_file(monkeypatch, t
     jev_pcrun.run_pc("replay", pre, "build/pc/jev/test-pcrun-pre", program=prog, end_pass=9, from_pass=3, step=2, foe=True, foe_sel="0x1C")
     f = seen["extra"]                            # m7-pcplay11: the foe from the pool by selector, instead of the HUD row
     assert f[f.index("--jev-foe-sel") + 1] == "0x1C" and "--jev-foe" not in f
+    assert "--jev-pools" not in f
+    jev_pcrun.run_pc("replay", pre, "build/pc/jev/test-pcrun-pre", program=prog, end_pass=9, from_pass=3, step=2, pools=True)
+    assert "--jev-pools" in seen["extra"]        # m7-pcplay61: both enemy pools' records (street 3's train) on the state line
     assert "--cd-timing" not in x                # m7-cdlag3: pc_game's own default (cpu since m7-cdflip1) unless asked
     jev_pcrun.run_pc("replay", pre, "build/pc/jev/test-pcrun-pre", program=prog, end_pass=9, from_pass=3, step=2, cd_timing="cpu")
     y = seen["extra"]
