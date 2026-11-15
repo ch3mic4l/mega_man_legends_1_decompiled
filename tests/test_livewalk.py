@@ -272,3 +272,41 @@ def test_dodge_sseq_per_sub_mode():
     assert w(dline(200, boss=(0, -1, 600, 6))) in ("A R2+TRIANGLE 38", "A UP+LEFT 4")
     assert w(dline(202, boss=(0, -1, 600, 6))) in ("A R2+TRIANGLE 38", "A UP+LEFT 4")
     assert w(dline(300, boss=(0, -1, 600, 5))) == "A R2+TRIANGLE 8"               # sub 5's still window
+
+
+def test_dodge_mark_runs_away_from_a_still_shot():
+    # m7-segroute86: "mark": listed shots within R that are still in the air (y above "air", default 0), moving or not, send the
+    # player away from them, before the still window; one on the player's own spot sends it away from the boss; landed shots,
+    # farther shots and other kinds leave the leg as it was
+    w = lw.LiveWalker([{"act": "DODGE", "boss": [19], "shot": [48], "still": {"5": [[0, 60]]}, "mark": {"shot": [50], "r": 300}}])
+    assert w(dline(100, boss=(0, -1, 600, 5))) == "A R2+TRIANGLE 4"
+    assert w(dline(102, boss=(0, -1, 600, 5), shots="s1:50:0:0:-900:500:1:0:1")) == "A R2+TRIANGLE 4"   # 500 away
+    assert w(dline(104, boss=(0, -1, 600, 5), shots="s1:51:0:0:-900:100:1:0:1")) == "A R2+TRIANGLE 4"   # not a mark kind
+    assert w(dline(105, boss=(0, -1, 600, 5), shots="s1:50:0:0:123:100:1:0:1")) == "A R2+TRIANGLE 4"    # landed
+    away = w(dline(106, boss=(0, -1, 600, 5), shots="s1:50:0:0:-900:100:1:0:1"))                        # 100 north: run south
+    on = w(dline(108, boss=(0, -1, 600, 5), shots="s1:50:0:0:-900:0:1:0:1"))                            # on the spot: from the boss
+    assert away.startswith("A ") and "TRIANGLE" not in away and away == on
+    assert w(dline(110, boss=(0, -1, 600, 5), shots="s1:50:0:0:-500:0:1:0:1")) == away                 # stays still: keeps running
+    # two marks: the nearer one pushes harder (east of the player at 50, west at 250: run west)
+    two = w(dline(112, boss=(0, -1, 600, 5), shots="s1:50:0:50:-900:0:1:0:1,s2:50:0:-250:-900:0:1:0:1"))
+    west = w(dline(114, boss=(0, -1, 600, 5), shots="s1:50:0:100:-900:0:1:0:1"))
+    assert two == west and two != away
+
+
+def test_dodge_mark_keeps_a_timed_jump():
+    # m7-segroute86: a timed jump due while a mark sends the player running is pressed with the run (direction + CROSS), once
+    w = lw.LiveWalker([{"act": "DODGE", "boss": [19], "shot": [48], "jumps": {"6": 56}, "mark": {"shot": [50], "r": 450}}])
+    assert w(dline(100, boss=(0, -1, 600, 6))) == "A R2+TRIANGLE 4"                                      # sub 6 entered at 100
+    run = w(dline(154, boss=(0, -1, 600, 6), shots="s1:50:0:0:-900:100:1:0:1"))
+    jump = w(dline(156, boss=(0, -1, 600, 6), shots="s1:50:0:0:-900:100:1:0:1"))
+    assert "CROSS" not in run and jump.startswith(run.split(" ")[0] + " " + run.split(" ")[1] + "+CROSS ")
+    assert w(dline(158, boss=(0, -1, 600, 6), shots="s1:50:0:0:-900:100:1:0:1")) == run                # once per entry
+
+
+def test_dodge_leg_acts_where_the_player_is():
+    # m7-segroute86: a DODGE leg with no point acts at once, however far from 0, 0 the player is (its "r" is the shot radius;
+    # it used to walk to within "r" of 0, 0 first)
+    w = lw.LiveWalker([{"act": "SEQ", "seq": []}, {"act": "DODGE", "boss": [19], "shot": [48], "r": 900}])
+    assert w(dline(100, x=129, z=1960, boss=(0, -1, 600, 3))) == "A - 4"                                   # the empty SEQ ends
+    assert w(dline(102, x=129, z=1960, boss=(0, -1, 600, 3))) == "A R2+TRIANGLE 4"                        # fires, no walk
+    assert w.phase == "act"

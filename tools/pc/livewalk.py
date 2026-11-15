@@ -37,7 +37,8 @@ Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THRO
   without dodging, "flee" {sub: [[from, to, R], ...]} runs straight away from the boss until R from it. M7-segroute68: "heal"
   {"below": H, "seq": [...]}: once life is below H, plays those presses in turn, once (the START screen's Energy Canteen; the
   message taps are held off while they play), then fights on. M7-segroute82: "sseq" {sub: [...]} fires those presses instead of
-  `seq` while the boss is in that sub-mode.
+  `seq` while the boss is in that sub-mode. M7-segroute86: "mark" {"shot": [kinds], "r": R}: a shot of those kinds within R,
+  moving or not, makes the player run straight away from it, before every other rule.
 
 A press is "BUTTONS HOLD" ("- 6": nothing for 6 passes, the step's own length). The walker's log (OUTDIR/walker.log) gives each state's
 player point, the lock target and the leg's target record.
@@ -96,9 +97,13 @@ class LiveWalker(doorroute.Walker):
 
     def __init__(self, route, fight=False, log=None):
         # an act leg with no point acts at once (doorroute's convention: a point 0, 0 and radius 100000)
-        route = [dict(leg, x=leg.get("x", 0), z=leg.get("z", 0), r=leg.get("r", 10 ** 9)) if "act" in leg and "x" not in leg else leg
-                 for leg in route]
+        # m7-segroute86: a DODGE leg's "r" is its shot radius, not a walk radius, so a DODGE leg with no point acts at once wherever
+        # the player is (it used to walk to within "r" of 0, 0 first: every branch that started farther out walked toward the
+        # middle for a while, ignoring the boss)
+        route = [dict(leg, x=leg.get("x", 0), z=leg.get("z", 0), r=leg.get("r", 10 ** 9), _here=leg.get("act") == "DODGE")
+                 if "act" in leg and "x" not in leg else leg for leg in route]
         super().__init__(route, fight=fight, log=None)
+        self.here_phase()
         self.rlog = log
         self.target = None       # the leg's record key (pool, index, kind)
         self.si = 0              # the position in a leg's press sequence
@@ -133,7 +138,14 @@ class LiveWalker(doorroute.Walker):
             self.shotprev = {}   # only after a fight: a walking leg's dodge keeps its shot history across legs
         for k in ("dg_by", "dg_sub", "dg_since", "dg_jumped", "dg_threat", "dg_side", "dg_tjump"):
             self.__dict__.pop(k, None)
-        return super().next_leg()
+        r = super().next_leg()
+        self.here_phase()
+        return r
+
+    def here_phase(self):
+        """A point-less DODGE leg starts in its act phase (see __init__)."""
+        if self.i < len(self.route) and self.route[self.i].get("_here"):
+            self.phase = "act"
 
     def decide(self, s):
         # m7-segroute68: a DODGE leg's heal presses, once started, are played as written, before doorroute.Walker's message taps
@@ -308,6 +320,36 @@ class LiveWalker(doorroute.Walker):
         by0, self.dg_by = getattr(self, "dg_by", None), (b["y"] if b else None)
         if b is not None and b["sub"] != getattr(self, "dg_sub", None):
             self.dg_sub, self.dg_since = b["sub"], s["pass"]       # the pass the boss entered this sub-mode
+        # m7-segroute86: leg['mark'] {"shot": [kinds], "r": R}: a shot of those kinds within R of the player, moving or not (the
+        # Main Gate's kind-50 missiles fall onto the player's spot), makes the player run away from them: from the sum of their
+        # pushes (1/distance each; from the boss for one on the player's spot). Only shots above y mk['air'] (default 0; y points
+        # down) count: a landed missile is left alone. Before every other rule
+        mk = leg.get("mark")
+        if mk:
+            vx = vz = 0.0
+            for r in s.get("shots", []):
+                d = math.hypot(r["x"] - s["x"], r["z"] - s["z"])
+                if r["kind"] not in mk.get("shot", []) or d > mk.get("r", 300) or r["y"] >= mk.get("air", 0):
+                    continue
+                if d < 1:
+                    ux, uz = ((s["x"] - b["x"], s["z"] - b["z"]) if b is not None else (0.0, 1.0))
+                    un = math.hypot(ux, uz) or 1.0
+                    vx, vz = vx + ux / un, vz + uz / un
+                else:
+                    vx, vz = vx + (s["x"] - r["x"]) / d / d * 100, vz + (s["z"] - r["z"]) / d / d * 100
+            if vx or vz:
+                n = math.hypot(vx, vz) or 1.0
+                self.si = 0
+                press = self.walk_press(s, vx / n, vz / n, leg.get("hold", 4))
+                # a timed jump (leg['jumps'], below) that falls due now is pressed with the run: jump and run on
+                jt = {int(k): v for k, v in leg.get("jumps", {}).items()}.get(b["sub"]) if b is not None else None
+                if (jt is not None and s["pass"] - self.dg_since >= jt and getattr(self, "dg_tjump", None) != self.dg_since
+                        and press.startswith("A ")):
+                    self.dg_tjump = self.dg_since
+                    btn, _, _h = press[2:].partition(" ")
+                    jb = leg.get("jumpb", "CROSS")
+                    press = f"A {btn}+{jb} {leg.get('jumph', 6)}" if btn != "-" else f"A {jb} {leg.get('jumph', 6)}"
+                return press
         if b is not None:
             # m7-segroute64: leg['jumps'] {sub-mode: T}: jump once T passes after the boss entered that sub-mode (a landing's shock
             # at a fixed delay); leg['still'] {sub-mode: [[from, to], ...]}: stand and fire then, no dodge (an attack aimed at a mover)
