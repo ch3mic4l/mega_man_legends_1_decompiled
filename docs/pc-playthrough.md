@@ -2060,9 +2060,11 @@ the air, 32 runs), nor the buster at the R2+DOWN pitch (2..10 steps) from 1,100.
 the stepped mound north of it ((-4605, -385, -2079), standing and jumping) or from the alley south of it (z -3810). Its slab (stage
 29's collision, rectangle 0x80164004 in a RAM snapshot: the boxes (-4865..-4351, -3105..-2879) and (-5057..-4159, -2881..-2591),
 top y -897) leaves C 202 from the south edge and 312 from the north edge. A and B fell only from spots about
-1,100 away (B's on raised ground); C sits higher (y -897, 513 inside its building block), so the slab edge is the likely block. So
+1,100 away (B's on raised ground). C stands on its slab's top (y -897), inside its footprint; the highest ground reached
+near it is y -385 (the mound top; walking at the slab from all four sides climbs nothing, only jumps reach -323), so every straight
+shot from there crosses a side wall below the top. So
 the key-room door stays shut, and key rooms 1..3, streets 2 and 3 and the Main Gate are not reached on this branch. Levers: raised
-ground near C (a collision map of its block, `tools/pc/stage_collision.py`), an observer field for the flag-2 part records (the
+ground above y -897 near C, an arcing weapon, an observer field for the flag-2 part records (the
 selector skips them: `jev_foe_pick_in` needs bit 0 of the record flag), or a weapon that reaches over the edge.
 
 **The Machine Buster on the Uptown boss.** Held TRIANGLE fires it (energy 128 -> 112 in 80 passes after the controls unlock at
