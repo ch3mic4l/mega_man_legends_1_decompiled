@@ -129,6 +129,8 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_earned_mb_clozer_air_first',   # m7-pcplay57
         'seg_lake_earned_mb_clozer_air_win',   # m7-pcplay57
         'seg_lake_earned_mb_city_gauge',   # m7-pcplay58 (replaces m7-pcplay57's seg_lake_earned_mb_clozer_city_heal)
+        'seg_lake_earned_mb_uptown_win',   # m7-pcplay58
+        'seg_lake_earned_mb_subcity1',   # m7-pcplay58
         'seg_lake_earned_mb_heal_terminal',   # m7-pcplay57
         'seg_lake_earned_life_clozer_air_win',
         'seg_lake_earned_life_clozer_air_first',
@@ -1468,7 +1470,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 308  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +1, -1
+    assert len(doc["milestones"]) == 310  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +3, -1
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1497,7 +1499,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 308  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +1, -1
+    assert len(doc["milestones"]) == 310  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +3, -1
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
@@ -1917,12 +1919,12 @@ def test_pcplay57_machine_buster_branch_to_the_heal_terminal_without_the_life_ga
     assert 'card-lake-earned-mb-clozer-city-heal' not in by_id
 
 
-def test_pcplay58_life_gauge_on_the_machine_buster_branch():
+def test_pcplay58_life_gauge_uptown_win_and_subcity1_on_the_machine_buster_branch():
     # m7-pcplay58: the Life Gauge bought by inputs at the Apple Market Junk Shop on the chapter-8 city walk (max life 96, 530z), then
     # segroute75's terminal and segroute77's Uptown win and sub-city-1 inputs unchanged (lane3's input hashes, own file names)
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
-    chain = [('city-gauge', 'clozer-air-win'), ('heal-terminal', 'city-gauge')]
+    chain = [('city-gauge', 'clozer-air-win'), ('heal-terminal', 'city-gauge'), ('uptown-win', 'city-gauge'), ('subcity1', 'uptown-win')]
     for n, start in chain:
         e = by_id[f'card-lake-earned-mb-{n}']
         assert e['start'] == f'card-lake-earned-mb-{start}' and e['cd_timing'] == 'cpu' and e['card']['chain'] == 'copy'
@@ -1936,3 +1938,11 @@ def test_pcplay58_life_gauge_on_the_machine_buster_branch():
     assert (gauge[-1]['x'], gauge[-1]['z'], gauge[-1]['yaw']) == (-6144, 8192, 3072)
     heal = by_id['card-lake-earned-mb-heal-terminal']['checks'][-1]['facts']
     assert (heal['stage'], heal['chapter'], heal['pending_chapter'], heal['hp'], heal['zenny_raw']) == (26, 8, 9, 96, 53)
+    lane3 = {'uptown-win': '9c32bf6ca7776d0335b8f58948de48547b7568a57655f9a12526b6a8647381e6',
+             'subcity1': '7caff01349f48784ba8c8a7ed082ee0a0db92dcff60ec738638edacf078f8e78'}
+    for n, digest in lane3.items():
+        assert by_id[f'card-lake-earned-mb-{n}']['input_sha256'] == digest
+    win = by_id['card-lake-earned-mb-uptown-win']['checks'][-1]['facts']
+    assert (win['stage'], win['area'], win['x'], win['z'], win['hp'], win['chapter']) == (25, 3, 0, 0, 48, 9)
+    sub = by_id['card-lake-earned-mb-subcity1']['checks'][-1]['facts']
+    assert (sub['stage'], sub['area'], sub['x'], sub['z'], sub['hp'], sub['chapter']) == (29, 0, 512, 8960, 96, 9)

@@ -11130,3 +11130,112 @@ milestones:
       flag53d: 1
       wsel: 8
     evidence: 'm7-pcplay58 PC replay: the Main Gate heal terminal, chapter 8 pending 9, life 96'
+- id: card-lake-earned-mb-uptown-win
+  milestone: seg_lake_earned_mb_uptown_win
+  start: card-lake-earned-mb-city-gauge
+  cd_timing: cpu
+  frames: 26920
+  evidence: 'docs/pc-playthrough.md (m7-pcplay58): segroute77''s Uptown-win inputs (lane3 5c2409fe7) unchanged on the Machine Buster branch with
+    the Life Gauge: the terminal, Uptown, the life-8128 record won, flag 0x52; inherited Woods 0x604 forge via card-lake-earned-machine-buster;
+    no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_uptown_win.press
+  input_sha256: 9c32bf6ca7776d0335b8f58948de48547b7568a57655f9a12526b6a8647381e6
+  card:
+    generate: true
+    at: 26900
+    files: 1
+    chain: copy
+  checks:
+  - pass: 13148
+    facts:
+      stage: 26
+      win: 45
+      area: 0
+      x: -1578
+      y: -1
+      z: 3789
+      yaw: 1944
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 8
+      pending_chapter: 9
+      zenny_raw: 53
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag521: 1
+      flag53d: 1
+      wsel: 8
+    evidence: 'm7-pcplay58 PC replay: the heal terminal on the way, chapter 8 pending 9'
+  - pass: 26880
+    facts:
+      stage: 25
+      win: 44
+      area: 3
+      x: 0
+      y: -1
+      z: 0
+      yaw: 0
+      hp: 48
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 53
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag521: 1
+      flag53d: 1
+      wsel: 8
+    evidence: 'm7-pcplay58 PC replay: the Uptown fight won, stage 25 area 3, chapter 9, life 48 (segroute77: 48)'
+- id: card-lake-earned-mb-subcity1
+  milestone: seg_lake_earned_mb_subcity1
+  start: card-lake-earned-mb-uptown-win
+  cd_timing: cpu
+  frames: 13040
+  evidence: 'docs/pc-playthrough.md (m7-pcplay58): segroute77''s sub-city-1 inputs (lane3 5c2409fe7) unchanged on the Machine Buster branch; inherited
+    Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_subcity1.press
+  input_sha256: 7caff01349f48784ba8c8a7ed082ee0a0db92dcff60ec738638edacf078f8e78
+  card:
+    generate: true
+    at: 13020
+    files: 1
+    chain: copy
+  checks:
+  - pass: 13000
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: 512
+      y: -1
+      z: 8960
+      yaw: 0
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 53
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag521: 1
+      flag53d: 1
+      wsel: 8
+    evidence: 'm7-pcplay58 PC replay: sub-city 1, stage 29 area 0, chapter 9, life 96'
