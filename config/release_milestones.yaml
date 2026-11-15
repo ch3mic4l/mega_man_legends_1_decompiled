@@ -11010,6 +11010,8 @@ milestones:
       flag521: 1
       flag53d: 1
       wsel: 8
+      hp_max: 80
+      flag523: 0
     evidence: 'm7-pcplay58 PC replay: Apple Market (stage 4) at its arrival, life 80 of 80, 1,030z'
   - pass: 20800
     facts:
@@ -11036,6 +11038,8 @@ milestones:
       flag521: 1
       flag53d: 1
       wsel: 8
+      hp_max: 96
+      flag523: 1
     evidence: 'm7-pcplay58 PC replay: the Junk Shop counter, the Life Gauge bought: life 96 (max 96), 530z'
   - pass: 21400
     facts:
@@ -11062,6 +11066,8 @@ milestones:
       flag521: 1
       flag53d: 1
       wsel: 8
+      hp_max: 96
+      flag523: 1
     evidence: 'm7-pcplay58 PC replay: out of the Junk Shop, Apple Market area 0'
   - pass: 22698
     facts:
@@ -11088,6 +11094,8 @@ milestones:
       flag521: 1
       flag53d: 1
       wsel: 8
+      hp_max: 96
+      flag523: 1
     evidence: 'm7-pcplay58 PC replay: stage 25 area 3, where segroute73 saves, life 96/96, 530z'
 - id: card-lake-earned-mb-heal-terminal
   milestone: seg_lake_earned_mb_heal_terminal
@@ -11129,6 +11137,8 @@ milestones:
       flag521: 1
       flag53d: 1
       wsel: 8
+      hp_max: 96
+      flag523: 1
     evidence: 'm7-pcplay58 PC replay: the Main Gate heal terminal, chapter 8 pending 9, life 96'
 - id: card-lake-earned-mb-city-gauge-machine
   milestone: seg_lake_earned_mb_city_gauge_machine
@@ -11171,6 +11181,8 @@ milestones:
       flag521: 1
       flag53d: 1
       wsel: 2
+      hp_max: 80
+      flag523: 0
     evidence: 'm7-pcplay58 PC replay: the support car (stage 27 area 1) after Change Weapon: the Machine Buster selected (wsel 2)'
   - pass: 22460
     facts:
@@ -11197,6 +11209,8 @@ milestones:
       flag521: 1
       flag53d: 1
       wsel: 2
+      hp_max: 80
+      flag523: 0
     evidence: 'm7-pcplay58 PC replay: Apple Market (stage 4) at its arrival, life 80 of 80, 1,030z, the Machine Buster selected'
   - pass: 23800
     facts:
@@ -11223,6 +11237,8 @@ milestones:
       flag521: 1
       flag53d: 1
       wsel: 2
+      hp_max: 96
+      flag523: 1
     evidence: 'm7-pcplay58 PC replay: the Junk Shop counter, the Life Gauge bought: life 96 (max 96), 530z'
   - pass: 24400
     facts:
@@ -11249,6 +11265,8 @@ milestones:
       flag521: 1
       flag53d: 1
       wsel: 2
+      hp_max: 96
+      flag523: 1
     evidence: 'm7-pcplay58 PC replay: out of the Junk Shop, Apple Market area 0'
   - pass: 25698
     facts:
@@ -11275,6 +11293,8 @@ milestones:
       flag521: 1
       flag53d: 1
       wsel: 2
+      hp_max: 96
+      flag523: 1
     evidence: 'm7-pcplay58 PC replay: stage 25 area 3 at (-6144, 8192), life 96 of 96, 530z, the Machine Buster selected'
 - id: card-lake-earned-mb-heal-terminal-machine
   milestone: seg_lake_earned_mb_heal_terminal_machine
@@ -11317,6 +11337,8 @@ milestones:
       flag521: 1
       flag53d: 1
       wsel: 2
+      hp_max: 96
+      flag523: 1
     evidence: 'm7-pcplay58 PC replay: the Main Gate heal terminal, chapter 8 pending 9, life 96, the Machine Buster selected'
 - id: card-lake-earned-mb-uptown-win
   milestone: seg_lake_earned_mb_uptown_win
@@ -11359,6 +11381,8 @@ milestones:
       flag521: 1
       flag53d: 1
       wsel: 8
+      hp_max: 96
+      flag523: 1
     evidence: 'm7-pcplay58 PC replay: the heal terminal on the way, chapter 8 pending 9'
   - pass: 26880
     facts:
@@ -11385,6 +11409,8 @@ milestones:
       flag521: 1
       flag53d: 1
       wsel: 8
+      hp_max: 96
+      flag523: 1
     evidence: 'm7-pcplay58 PC replay: the Uptown fight won, stage 25 area 3, chapter 9, life 48 (segroute77: 48)'
 - id: card-lake-earned-mb-subcity1
   milestone: seg_lake_earned_mb_subcity1
@@ -11426,4 +11452,6 @@ milestones:
       flag521: 1
       flag53d: 1
       wsel: 8
+      hp_max: 96
+      flag523: 1
     evidence: 'm7-pcplay58 PC replay: sub-city 1, stage 29 area 0, chapter 9, life 96'

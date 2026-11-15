@@ -687,7 +687,7 @@ def test_existing_jev_probe_reads_release_facts(tmp_path):
         assert p.returncode == 0, p.stderr
         rows = rc.samples(log.read_text())
         assert {1, 2} <= rows.keys()
-        assert set('chapter pending_chapter area step title flag1a flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag607 flag2a flag53d flag521 boat_hp boat_max zenny_raw buster_attack buster_energy buster_range buster_rapid part0 part1 part2 flag50b flag50d flag50f'.split()) <= rows[1].keys()
+        assert set('chapter pending_chapter area step title flag1a flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag607 flag2a flag53d flag521 boat_hp boat_max zenny_raw buster_attack buster_energy buster_range buster_rapid part0 part1 part2 flag50b flag50d flag50f hp_max flag523'.split()) <= rows[1].keys()
 
 
 def test_optional_release_observer_fields_compare_only_when_shared():
@@ -1948,6 +1948,10 @@ def test_pcplay58_life_gauge_uptown_win_and_subcity1_on_the_machine_buster_branc
     assert (win['stage'], win['area'], win['x'], win['z'], win['hp'], win['chapter']) == (25, 3, 0, 0, 48, 9)
     sub = by_id['card-lake-earned-mb-subcity1']['checks'][-1]['facts']
     assert (sub['stage'], sub['area'], sub['x'], sub['z'], sub['hp'], sub['chapter']) == (29, 0, 512, 8960, 96, 9)
+    # m7-pcplay59 (pcplay58 review): the purchase and every handoff after it assert max life 96 and the Life Gauge flag 0x523
+    assert [(f['hp_max'], f['flag523']) for f in gauge] == [(80, 0), (96, 1), (96, 1), (96, 1)]
+    for n in ('heal-terminal', 'uptown-win', 'subcity1'):
+        assert all((c['facts']['hp_max'], c['facts']['flag523']) == (96, 1) for c in by_id[f'card-lake-earned-mb-{n}']['checks'])
 
 
 def test_pcplay58_machine_buster_selected_at_the_support_car_by_inputs():
@@ -1968,5 +1972,7 @@ def test_pcplay58_machine_buster_selected_at_the_support_car_by_inputs():
     assert [(f['stage'], f['area'], f['hp'], f['zenny_raw']) for f in gf] == [
         (27, 1, 80, 103), (4, 0, 80, 103), (4, 1, 96, 53), (4, 0, 96, 53), (25, 3, 96, 53)]
     assert (gf[-1]['x'], gf[-1]['z']) == (-6144, 8192)
+    assert [(f['hp_max'], f['flag523']) for f in gf] == [(80, 0), (80, 0), (96, 1), (96, 1), (96, 1)]
+    assert all((c['facts']['hp_max'], c['facts']['flag523']) == (96, 1) for c in t['checks'])
     h = t['checks'][-1]['facts']
     assert (h['stage'], h['chapter'], h['pending_chapter'], h['hp']) == (26, 8, 9, 96)

@@ -120,12 +120,13 @@ static void append_route_facts(char *buf, size_t size) {
     snprintf(buf + used, size - used,
              " flag53d=%d flag521=%d boat_hp=%d boat_max=%u zenny_raw=%d"
              " buster_attack=%u buster_energy=%u buster_range=%u buster_rapid=%u"
-             " part0=%u part1=%u part2=%u flag50b=%d flag50d=%d flag50f=%d",
+             " part0=%u part1=%u part2=%u flag50b=%d flag50d=%d flag50f=%d hp_max=%d flag523=%d",
              Sce_flag_test(0x53D) != 0, Sce_flag_test(0x521) != 0,
              (int)D_800C1B6C, (unsigned)D_800C1B6E, (int)D_800C1B2C[0],
              (unsigned)D_800B56AC[0], (unsigned)D_800B56AC[1], (unsigned)D_800B56AC[2], (unsigned)D_800B56AC[3],
              (unsigned)D_800B5600[0], (unsigned)D_800B5600[1], (unsigned)D_800B5600[2],
-             Sce_flag_test(0x50B) != 0, Sce_flag_test(0x50D) != 0, Sce_flag_test(0x50F) != 0);
+             Sce_flag_test(0x50B) != 0, Sce_flag_test(0x50D) != 0, Sce_flag_test(0x50F) != 0,
+             (int)((const PL_WORK *)D_800B51B0)->fB0, Sce_flag_test(0x523) != 0);   /* m7-pcplay59: max life; 0x523 the Life Gauge */
 }
 
 static void log_line(const char *line) {
