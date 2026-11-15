@@ -36,7 +36,8 @@ Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THRO
   passes since the boss entered its sub-mode: "jumps" {sub: T} jumps once T passes in, "still" {sub: [[from, to], ...]} fires
   without dodging, "flee" {sub: [[from, to, R], ...]} runs straight away from the boss until R from it. M7-segroute68: "heal"
   {"below": H, "seq": [...]}: once life is below H, plays those presses in turn, once (the START screen's Energy Canteen; the
-  message taps are held off while they play), then fights on.
+  message taps are held off while they play), then fights on. M7-segroute82: "sseq" {sub: [...]} fires those presses instead of
+  `seq` while the boss is in that sub-mode.
 
 A press is "BUTTONS HOLD" ("- 6": nothing for 6 passes, the step's own length). The walker's log (OUTDIR/walker.log) gives each state's
 player point, the lock target and the leg's target record.
@@ -324,7 +325,7 @@ class LiveWalker(doorroute.Walker):
                     self.si = 0
                     return self.walk_press(s, (s["x"] - b["x"]) / n, (s["z"] - b["z"]) / n, leg.get("hold", 4))
             if any(lo <= t <= hi for lo, hi in {int(k): v for k, v in leg.get("still", {}).items()}.get(b["sub"], [])):
-                seq = leg.get("seq", ["R2+TRIANGLE 4"])
+                seq = self.fire_seq(leg, b)
                 self.si += 1
                 return "A " + seq[(self.si - 1) % len(seq)]
         if b is not None and b["sub"] in leg.get("jump", []):
@@ -367,9 +368,17 @@ class LiveWalker(doorroute.Walker):
             press = self.walk_press(s, px, pz, leg.get("hold", 4))
             return press.replace("A ", "A R2+", 1) if leg.get("lock") else press
         self.dg_threat = False
-        seq = leg.get("seq", ["R2+TRIANGLE 4"])
+        seq = self.fire_seq(leg, b)
         self.si += 1
         return "A " + seq[(self.si - 1) % len(seq)]
+
+    @staticmethod
+    def fire_seq(leg, b):
+        """The DODGE leg's fire presses: leg['sseq'][sub] in that boss sub-mode (m7-segroute82, from lane6's pcplay54 bench: the
+        Machine Buster held in sub-mode 6), else leg['seq']."""
+        if b is not None and str(b["sub"]) in leg.get("sseq", {}):
+            return leg["sseq"][str(b["sub"])]
+        return leg.get("seq", ["R2+TRIANGLE 4"])
 
     def aim_leg(self, s, leg):
         until = leg.get("until")

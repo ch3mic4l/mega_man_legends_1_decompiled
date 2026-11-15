@@ -262,3 +262,13 @@ def test_dodge_timed_jump_still_window_and_flee():
     assert r not in ("A R2+TRIANGLE 4", "A CROSS 6") and r.startswith("A ")       # 600 from the boss: run away from it
     assert w(dline(312, z=-1000, boss=(0, -187, 600, 4))) == "A R2+TRIANGLE 4"    # 1600 away: fire again
     assert w(dline(372, boss=(0, -187, 600, 4))) == "A R2+TRIANGLE 4"             # past the window
+
+
+def test_dodge_sseq_per_sub_mode():
+    # m7-segroute82: "sseq" {sub: [...]} replaces "seq" in that boss sub-mode, in still windows too
+    w = lw.LiveWalker([{"act": "DODGE", "boss": [19], "shot": [48], "seq": ["R2+SQUARE 4"], "still": {"5": [[0, 60]]},
+                        "sseq": {"6": ["R2+TRIANGLE 38", "UP+LEFT 4"], "5": ["R2+TRIANGLE 8"]}}])
+    assert w(dline(100, boss=(0, -1, 600, 3))) == "A R2+SQUARE 4"
+    assert w(dline(200, boss=(0, -1, 600, 6))) in ("A R2+TRIANGLE 38", "A UP+LEFT 4")
+    assert w(dline(202, boss=(0, -1, 600, 6))) in ("A R2+TRIANGLE 38", "A UP+LEFT 4")
+    assert w(dline(300, boss=(0, -1, 600, 5))) == "A R2+TRIANGLE 8"               # sub 5's still window
