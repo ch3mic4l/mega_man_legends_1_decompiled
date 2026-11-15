@@ -1748,3 +1748,10 @@ second-battle damage traces, the input-earned shop detours and their replay limi
 P-S71: [Life96, Lake victory and Clozer](pc-playthrough-segroute71.md) records
 the input purchases, retained card legs, gate/refractor, boss victory and Clozer
 key535/generator49, raised Guidance Unit and return to Flutter.
+
+### P-S75: earned Woods ancestry and chapter-9 arrival
+
+[The earned chain](pc-playthrough-segroute75.md) replaces lane3's Woods
+`0x604` survey with an input-earned victory and license, replays the downstream
+cards and reaches the chapter-9 heal terminal and Uptown arrival. The Uptown
+fight, sub-cities and chapter10 Main Gate entry remain open.
