@@ -1203,7 +1203,7 @@ void func_80107E08(ObjHdr *h) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
-    *(u16 *)((u8 *)obj + 0x34A) = rand(); /* PS1-layout */
+    STG_SET_BYTE_PAIR_HALF(obj->sub.f2, obj->sub.cnt, rand());
     PS1_FN(StgFn, D_80130A44[obj->f08])(obj);
     sub = (u8 *)obj + 0x348; /* PS1-layout */
     if (obj->fAD != *(u8 *)&obj->fAC) {

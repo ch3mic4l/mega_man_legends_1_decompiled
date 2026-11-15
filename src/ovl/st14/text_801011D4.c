@@ -75,7 +75,7 @@ void func_801011D4(StgRec *rec) {
     /* the table word is read before the +0x18 store, as the original does (a temporary kept for the match) */
     first = PS1_P(u32, D_80115420[Game_stage[0]])[D_800C1B61[0]];
     STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0, 0);
-    *(u32 *)((u8 *)rec + 0x14) = first; /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(rec->pos.x, rec->pos.y, first);
     *(s8 *)D_80116260 = -1;
     D_80116261 = 0xFF;
     switch (Game_stage[0]) {
