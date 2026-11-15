@@ -87,7 +87,6 @@ static struct {
     int foe;                       /* --jev-foe */
     int foe_records;               /* --jev-foe-sel given: the foe is a pool record of foe_sel (jev_foe.h) */
     u32 foe_sel[8];                /* --jev-foe-sel: the selector set, 256 bits */
-    int pools;                     /* --jev-pools (m7-pcplay61) */
     PcPadSource inner;             /* the source the recorder replaced (the window's SDL input), or NULL */
     u16 script_mask;               /* the scripted presses' mask, handed over by pc_main */
     struct { u32 at, hold; u16 mask; } synth[JEV_SYNTH_MAX];
@@ -140,7 +139,7 @@ static void append_route_facts(char *buf, size_t size) {
 }
 
 static void log_line(const char *line) {
-    char text[3072];
+    char text[1536];
 
     snprintf(text, sizeof(text), "%s", line);
     if (strncmp(line, "S ", 2) == 0 || strncmp(line, "end ", 4) == 0) {
@@ -149,41 +148,6 @@ static void log_line(const char *line) {
     fputs(text, j.log);
     fputc('\n', j.log);
     fflush(j.log);
-}
-
-/* m7-pcplay61 (--jev-pools, jev_link.h): every record in use of the two enemy pools, for street 3's train (st1d area 2): flags 0x68 and
- * 0x618 (both pools empty), then per record of D_8009F108 r<n>k/l/x/z (selector, life, point) and, for a car (selector 0x48), r<n>o = its
- * byte +0x0E (bits 0x18: the hatch open to hits); per record of D_800C3580 R<n>k/c/l/x/z (selector, byte +0x0C, life, point) and
- * R<n>t = the train's counter (s16 at +0x3E0 + 0x4E) and its small-record limit (byte at +0x3E0 + 0x5C), as segroute35's probe read them. */
-static void append_pools(char *buf, size_t size) {
-    size_t u = strlen(buf);
-    int q;
-
-    if (u >= size) {
-        return;
-    }
-    u += snprintf(buf + u, size - u, " f68=%d f618=%d", Sce_flag_test(0x68) != 0, Sce_flag_test(0x618) != 0);
-    for (q = 0; q < JEV_FOE_POOL_RECORDS && u < size; q++) {
-        const JevFoe *r = (const JevFoe *)(D_8009F108 + q * JEV_FOE_POOL_STRIDE);
-
-        if (((D_800987E8 << q) & (1u << 31)) == 0) {
-            continue;
-        }
-        u += snprintf(buf + u, size - u, " r%dk=%d r%dl=%d r%dx=%d r%dz=%d", q, r->kind, q, r->life, q, r->x, q, r->z);
-        if (r->kind == 0x48 && u < size) {
-            u += snprintf(buf + u, size - u, " r%do=%d", q, ((const u8 *)r)[0xE]);   /* PS1-layout */
-        }
-    }
-    for (q = 0; q < JEV_FOE_POOL3_RECORDS && u < size; q++) {
-        const u8 *b = D_800C3580 + q * JEV_FOE_POOL3_STRIDE;
-        const JevFoe *r = (const JevFoe *)b;
-
-        if (((D_80098B20 << q) & (1u << 31)) == 0) {
-            continue;
-        }
-        u += snprintf(buf + u, size - u, " R%dk=%d R%dc=%d R%dl=%d R%dx=%d R%dz=%d R%dt=%d,%d", q, r->kind, q, b[0xC], q, r->life, q, r->x, q,
-                      r->z, q, *(const s16 *)(b + 0x3E0 + 0x4E), b[0x3E0 + 0x5C]);   /* PS1-layout */
-    }
 }
 
 void pc_jev_state_text(char *buf, size_t size) {
@@ -233,9 +197,6 @@ void pc_jev_state_text(char *buf, size_t size) {
              /* m7-pcplay52: the Jump Springs Roll develops from the Spring Set (0x521) and their START-screen switch, bit 0 of +0x16B
               * (func_8003DA34: jump velocity -0x320 instead of -0x1C0) */
              Sce_flag_test(0x521) != 0, pl->f16B & 1);
-    if (j.pools) {
-        append_pools(buf, size);
-    }
     if (j.foe && j.foe_records) {
         size_t used = strlen(buf);
         int n = 0, n3 = 0, tot, wen = 0;
@@ -283,7 +244,7 @@ void pc_jev_state_text(char *buf, size_t size) {
 
 /* the end line, the error lines, and the end of the process (exit status 0, or 1 with errors) */
 static void finish(const char *reason, u32 pass) {
-    char state[2048], text[JEV_REASON_TEXT * 4 + 64], line[2600];
+    char state[768], text[JEV_REASON_TEXT * 4 + 64], line[1200];
     size_t k;
     int i;
 
@@ -628,7 +589,7 @@ static void decide(const PcPassEvent *ev, const char *state_line) {
 }
 
 void pc_jev_top(const PcPassEvent *ev) {
-    char state[2048], line[2200];
+    char state[768], line[900];
 
     if (!j.active || j.finished) {
         return;
@@ -750,7 +711,6 @@ int pc_jev_start(const PcJevOptions *o, const char *root, char *err, size_t err_
     j.foe = o->foe || o->foe_records;
     j.foe_records = o->foe_records;
     memcpy(j.foe_sel, o->foe_sel, sizeof(j.foe_sel));
-    j.pools = o->pools;
     j.active = 1;
     log_line(j.live ? "jev 1 mode=live backend=pc" : j.record ? "jev 1 mode=record backend=pc" : "jev 1 mode=replay backend=pc");
     atexit(at_exit);
