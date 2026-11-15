@@ -1987,7 +1987,10 @@ place, chapter 8 pending 9, life 96, wsel 2).
 **Uptown with the Machine Buster: lost.** Lane3's Uptown-win inputs from `card-lake-earned-mb-city-gauge-machine` → terminal die
 (the boss fight is earned with the Active Buster's fire pattern); four closed-loop KITE variants with the Machine Buster (TRIANGLE
 hold or pulse, near 600..900, far 1,400..1,800, strafe LEFT) from lane3's cd-form presses to cd 35 (the fight from 19100, boss kind
-65) take 48 at 19262 and die by about 19640 (life 96 -> 48 -> 28 -> 8 -> 0). Levers: an Uptown fight of its own with the Machine
+65) take 48 at 19262 and die by about 19640 (life 96 -> 48 -> 28 -> 8 -> 0). Lane3's movement with no special fire (TRIANGLE
+dropped, or R2+TRIANGLE+SQUARE as R2+SQUARE) takes 48 at about 19820 and 48 at 20290: dead; that movement to 19830 plus four
+closed-loop Machine Buster walkers (far 1,800..3,000, pulse, aim, strafe RIGHT, turn 512) all take the second 48 at 20262..20274.
+Lane3's Active Buster shots before 19830 are what spare its run that hit. Levers: an Uptown fight of its own with the Machine
 Buster (the next leg from `card-lake-earned-mb-heal-terminal-machine`), or a car visit between the Uptown win and the sub-city
 (needs a route north out of 25/3's south part: through stage 18 / stage 26, whose door tables are not decoded yet), or the Flak
 Jacket (9,500z).
