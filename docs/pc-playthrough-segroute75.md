@@ -10,7 +10,8 @@ Gate entry remain unearned. No game C or PC runtime behavior changed.
 
 `card-earned-woods-license` starts from `card-road-stage10`. Its new press file
 compacts adjacent pad holds from the successful input sequence without changing
-the pad timeline. The Woods gauge is exhausted at pass10078 on the earned HP80 road loadout;
+the pad timeline. The following three fight timings are lane6 m7-pcplay46 measurements
+from identical inputs and the same start card, not re-measured on this tree. The Woods gauge is exhausted at pass10078 on the earned HP80 road loadout;
 the boss is dead at35140, and `0x604` is set at35152. The continuous suffix earns
 the license and returns to stage5. Checkpoints are36910, stage10 (-4736,-1,7808),
 yaw1024, HP33, chapter1; and47510, stage5 (6177,-1,-1503), yaw2136, HP33,

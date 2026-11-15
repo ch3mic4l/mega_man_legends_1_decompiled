@@ -7696,7 +7696,7 @@ milestones:
       win: 40
     evidence: CPU replay; the title.
 
-# P-S65: earned loadout survey branch; historical release ids stay unchanged.
+# P-S65/P-S75: earned branch (legacy survey ids); historical release ids stay unchanged.
 - id: card-earned-woods-license
   milestone: 36
   start: card-road-stage10
@@ -7782,8 +7782,7 @@ milestones:
   start: card-earned-forest-604-survey
   cd_timing: cpu
   frames: 25120
-  evidence: docs/pc-playthrough-segroute65.md; earned HP80 loadout, inherited 0x604-only
-    forge disclosed; guards defeated and underground reached by inputs
+  evidence: docs/pc-playthrough-segroute65.md; earned HP80 loadout, input-earned Woods via card-earned-woods-license (P-S75); no forge; guards defeated and underground reached by inputs
   press_file: config/pc_play_seg_cardon_earned_arrival.press
   input_sha256: dbab6742ae0775519394f4ca41aede210917958c82be6dfdc9338411590de966
   card:
@@ -7829,8 +7828,7 @@ milestones:
   start: card-earned-cardon-arrival-survey
   cd_timing: cpu
   frames: 32636
-  evidence: docs/pc-playthrough-segroute65.md; earned loadout and inherited 0x604-only
-    forge disclosed; three keys and chapter-4 finish by inputs
+  evidence: docs/pc-playthrough-segroute65.md; earned loadout and input-earned Woods via card-earned-woods-license (P-S75); no forge; three keys and chapter-4 finish by inputs
   press_file: config/pc_play_seg_cardon_earned_keys.press
   input_sha256: d22097b7e20682ad0f092e5c6e3f53e870a0126d1173d73347ff9c2142ca31c8
   card:

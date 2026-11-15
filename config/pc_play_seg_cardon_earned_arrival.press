@@ -1,6 +1,6 @@
 # m7-segroute65: earned HP80 Forest survey to Cardon underground; end pass 25120.
-# Start: card-earned-forest-604-survey (chain: earned road -> 0x604-only survey -> Forest).
-# Only 0x604 is forged; no equipment, HP, position or chapter override. Existing HP96 routes unchanged.
+# Input-earned Woods via card-earned-woods-license (P-S75); no forge.
+# Input-earned Woods via card-earned-woods-license (P-S75); no forge.
 # CPU timing, min hold 1. Jumping mine approach defeats guards; east detour avoids truck at entrance.
 # Save at 25119 (chain: copy); endpoint stage14/area0 (-3179,-418,2816), yaw2048, HP42.
 cd:9+400 START,6
