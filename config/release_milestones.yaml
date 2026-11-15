@@ -10295,3 +10295,773 @@ milestones:
       flag21: 0
       wsel: 11
     evidence: m7-pcplay57 PC replay of clozer-area9 from card-lake-earned-mb-clozer-area5
+- id: card-lake-earned-mb-clozer-key535
+  milestone: seg_lake_earned_mb_clozer_key535
+  start: card-lake-earned-mb-clozer-area9
+  cd_timing: cpu
+  frames: 7874
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s key535 with a closed-loop walk through area 9 for max life 80; inherited
+    Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_clozer_key535.press
+  input_sha256: 5d75cffb752e4f4aafc4e65c21bac523c9b5fa30a07c0ccdfb0279e7666221aa
+  card:
+    generate: true
+    at: 7872
+    files: 1
+    chain: copy
+  checks:
+  - pass: 5596
+    facts:
+      stage: 19
+      win: 38
+      area: 9
+      x: -6749
+      y: -1
+      z: 5839
+      yaw: 0
+      hp: 80
+      gmode: 3
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+      flag605: 0
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 103
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag534: 0
+      flag535: 0
+      flag536: 0
+      flag49: 0
+      flag53: 0
+      flag44: 0
+      flag21: 0
+      wsel: 11
+    evidence: 'm7-pcplay57 PC replay: area 9 crossed by the walk to its door, life 80'
+  - pass: 7868
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: -6200
+      y: -1
+      z: 781
+      yaw: 1048
+      hp: 80
+      gmode: 3
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+      flag605: 0
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 103
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag534: 0
+      flag535: 1
+      flag536: 0
+      flag49: 0
+      flag53: 0
+      flag44: 0
+      flag21: 0
+      wsel: 11
+    evidence: 'm7-pcplay57 PC replay: key 535 in area 8, life 80'
+- id: card-lake-earned-mb-clozer-generator
+  milestone: seg_lake_earned_mb_clozer_generator
+  start: card-lake-earned-mb-clozer-key535
+  cd_timing: cpu
+  frames: 7334
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-generator inputs unchanged from the Machine Buster branch (max
+    life 80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_life_clozer_generator.press
+  input_sha256: 7fb65e5746caf3e18055452ad45e014d5391584cc2bfcd6b09e8907bdfb3ae1d
+  card:
+    generate: true
+    at: 7332
+    files: 1
+    chain: copy
+  checks:
+  - pass: 7328
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: -41
+      y: -1
+      z: 833
+      yaw: 3048
+      hp: 80
+      gmode: 3
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+      flag605: 0
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 103
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag534: 0
+      flag535: 1
+      flag536: 0
+      flag49: 1
+      flag53: 0
+      flag44: 0
+      flag21: 0
+      wsel: 11
+    evidence: m7-pcplay57 PC replay of clozer-generator from card-lake-earned-mb-clozer-key535
+- id: card-lake-earned-mb-clozer-guidance-flutter
+  milestone: seg_lake_earned_mb_clozer_guidance_flutter
+  start: card-lake-earned-mb-clozer-generator
+  cd_timing: cpu
+  frames: 14800
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-guidance-flutter inputs unchanged from the Machine Buster branch
+    (max life 80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_life_clozer_guidance_flutter.press
+  input_sha256: 5156efb66943ba7638940305b9230db0b14ded7689f21c00f8549e8322c6f4b8
+  card:
+    generate: true
+    at: 14798
+    files: 1
+    chain: copy
+  checks:
+  - pass: 14796
+    facts:
+      stage: 19
+      win: 38
+      area: 11
+      x: -424
+      y: -1
+      z: -192
+      yaw: 2048
+      hp: 48
+      gmode: 3
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+      flag605: 0
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 103
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag534: 0
+      flag535: 1
+      flag536: 0
+      flag49: 1
+      flag53: 0
+      flag44: 0
+      flag21: 0
+      wsel: 11
+    evidence: m7-pcplay57 PC replay of clozer-guidance-flutter from card-lake-earned-mb-clozer-generator
+- id: card-lake-earned-mb-clozer-active-flutter
+  milestone: seg_lake_earned_mb_clozer_active_flutter
+  start: card-lake-earned-mb-clozer-guidance-flutter
+  cd_timing: cpu
+  frames: 7500
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-active-flutter inputs unchanged from the Machine Buster branch
+    (max life 80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_life_clozer_active_flutter.press
+  input_sha256: 56a3a5dd7e56b94ff40500afbe61c81ea484521a8257f2ab5d2c8d5a3996e232
+  card:
+    generate: true
+    at: 7498
+    files: 1
+    chain: copy
+  checks:
+  - pass: 7496
+    facts:
+      stage: 19
+      win: 38
+      area: 11
+      x: -64
+      y: -1
+      z: 192
+      yaw: 2048
+      hp: 80
+      gmode: 3
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+      flag605: 0
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 103
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag534: 0
+      flag535: 1
+      flag536: 0
+      flag49: 1
+      flag53: 0
+      flag44: 0
+      flag21: 0
+      wsel: 8
+    evidence: m7-pcplay57 PC replay of clozer-active-flutter from card-lake-earned-mb-clozer-guidance-flutter
+- id: card-lake-earned-mb-clozer-key534
+  milestone: seg_lake_earned_mb_clozer_key534
+  start: card-lake-earned-mb-clozer-active-flutter
+  cd_timing: cpu
+  frames: 9804
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-key534 inputs unchanged from the Machine Buster branch (max
+    life 80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_life_clozer_key534.press
+  input_sha256: 53c820bb81fd855cb11c0e673e5676d1bf53402cea7a34d0a09bfab301d2d8b5
+  card:
+    generate: true
+    at: 9802
+    files: 1
+    chain: copy
+  checks:
+  - pass: 9800
+    facts:
+      stage: 19
+      win: 38
+      area: 5
+      x: 5725
+      y: -769
+      z: -257
+      yaw: 3064
+      hp: 80
+      gmode: 3
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+      flag605: 0
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 103
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag534: 1
+      flag535: 1
+      flag536: 0
+      flag49: 1
+      flag53: 0
+      flag44: 0
+      flag21: 0
+      wsel: 8
+    evidence: m7-pcplay57 PC replay of clozer-key534 from card-lake-earned-mb-clozer-active-flutter
+- id: card-lake-earned-mb-clozer-roof
+  milestone: seg_lake_earned_mb_clozer_roof
+  start: card-lake-earned-mb-clozer-key534
+  cd_timing: cpu
+  frames: 6478
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-roof inputs unchanged from the Machine Buster branch (max life
+    80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_life_clozer_roof.press
+  input_sha256: fb665c642406144870b1811dc5d7f1c0021768e092993b547c192e1c822a9888
+  card:
+    generate: true
+    at: 6476
+    files: 1
+    chain: copy
+  checks:
+  - pass: 6474
+    facts:
+      stage: 19
+      win: 38
+      area: 6
+      x: 797
+      y: -577
+      z: -1538
+      yaw: 0
+      hp: 80
+      gmode: 3
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+      flag605: 0
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 103
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag534: 1
+      flag535: 1
+      flag536: 0
+      flag49: 1
+      flag53: 0
+      flag44: 0
+      flag21: 0
+      wsel: 8
+    evidence: m7-pcplay57 PC replay of clozer-roof from card-lake-earned-mb-clozer-key534
+- id: card-lake-earned-mb-clozer-boss
+  milestone: seg_lake_earned_mb_clozer_boss
+  start: card-lake-earned-mb-clozer-roof
+  cd_timing: cpu
+  frames: 11826
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-boss inputs unchanged from the Machine Buster branch (max life
+    80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_life_clozer_boss.press
+  input_sha256: e347861b6c799c41e7d56d5f767ebf79dd1e21c6c838d96be1c33817999a837d
+  card:
+    generate: true
+    at: 11824
+    files: 1
+    chain: copy
+  checks:
+  - pass: 11820
+    facts:
+      stage: 19
+      win: 38
+      area: 8
+      x: 3741
+      y: -769
+      z: 758
+      yaw: 2968
+      hp: 0
+      gmode: 3
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+      flag605: 0
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 103
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag534: 1
+      flag535: 1
+      flag536: 1
+      flag49: 1
+      flag53: 1
+      flag44: 0
+      flag21: 0
+      wsel: 8
+    evidence: m7-pcplay57 PC replay of clozer-boss from card-lake-earned-mb-clozer-roof
+- id: card-lake-earned-mb-clozer-console-area4
+  press_count: 337
+  milestone: seg_lake_earned_mb_clozer_console_area4
+  start: card-lake-earned-mb-clozer-boss
+  cd_timing: cpu
+  frames: 7874
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s console presses to the area-4 entry, a split card for max life 80;
+    inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_life_clozer_console.press
+  input_sha256: 7f894b7e59f96f5d851730bed179fd316b69e70f6d94dba514825c98c518ba7e
+  card:
+    generate: true
+    at: 7872
+    files: 1
+    chain: copy
+  checks:
+  - pass: 7871
+    facts:
+      stage: 19
+      win: 38
+      area: 4
+      x: 256
+      y: -2
+      z: 1408
+      yaw: 0
+      hp: 8
+      gmode: 3
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+      flag605: 0
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 103
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag534: 1
+      flag535: 1
+      flag536: 1
+      flag49: 1
+      flag53: 1
+      flag44: 0
+      flag21: 0
+      wsel: 8
+    evidence: 'm7-pcplay57 PC replay: area 4 entered, life 8 (a card split before area 3)'
+- id: card-lake-earned-mb-clozer-console
+  milestone: seg_lake_earned_mb_clozer_console
+  start: card-lake-earned-mb-clozer-console-area4
+  cd_timing: cpu
+  frames: 6536
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57): the console''s second half from the area-4 card: segroute71''s presses, a closed-loop
+    walk through area 3; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_clozer_console.press
+  input_sha256: a1fc3e080fcd1b85a3aed054736b64eb2f45f4dbce78d61e361f47f266cfc16c
+  card:
+    generate: true
+    at: 6534
+    files: 1
+    chain: copy
+  checks:
+  - pass: 5990
+    facts:
+      stage: 19
+      win: 38
+      area: 3
+      x: -288
+      y: -1
+      z: 2255
+      yaw: 2048
+      hp: 80
+      gmode: 3
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+      flag605: 0
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 103
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag534: 1
+      flag535: 1
+      flag536: 1
+      flag49: 1
+      flag53: 1
+      flag44: 0
+      flag21: 0
+      wsel: 8
+    evidence: 'm7-pcplay57 PC replay: area 3 crossed by the walk to its door, life 80'
+  - pass: 6530
+    facts:
+      stage: 19
+      win: 38
+      area: 2
+      x: 256
+      y: -97
+      z: 128
+      yaw: 2048
+      hp: 80
+      gmode: 3
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+      flag605: 0
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 103
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag534: 1
+      flag535: 1
+      flag536: 1
+      flag49: 1
+      flag53: 1
+      flag44: 0
+      flag21: 0
+      wsel: 8
+    evidence: 'm7-pcplay57 PC replay: the console, area 2, life 80'
+- id: card-lake-earned-mb-clozer-air-first
+  milestone: seg_lake_earned_mb_clozer_air_first
+  start: card-lake-earned-mb-clozer-console
+  cd_timing: cpu
+  frames: 23376
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-air-first inputs unchanged from the Machine Buster branch (max
+    life 80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_life_clozer_air_first.press
+  input_sha256: 1b7994ae46ba0328454f1cdf5c06be76872b11eabd48a120feaa1554fbe899c1
+  card:
+    generate: true
+    at: 23374
+    files: 1
+    chain: copy
+  checks:
+  - pass: 23372
+    facts:
+      stage: 23
+      win: 42
+      area: 3
+      x: 0
+      y: -1473
+      z: -256
+      yaw: 1024
+      hp: 80
+      gmode: 3
+      msg: 0
+      chapter: 7
+      pending_chapter: 7
+      flag605: 1
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 2848
+      boat_max: 6400
+      zenny_raw: 103
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag534: 1
+      flag535: 1
+      flag536: 1
+      flag49: 1
+      flag53: 1
+      flag44: 1
+      flag21: 1
+      wsel: 8
+    evidence: m7-pcplay57 PC replay of clozer-air-first from card-lake-earned-mb-clozer-console
+- id: card-lake-earned-mb-clozer-air-win
+  milestone: seg_lake_earned_mb_clozer_air_win
+  start: card-lake-earned-mb-clozer-air-first
+  cd_timing: cpu
+  frames: 26004
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-air-win inputs unchanged from the Machine Buster branch (max
+    life 80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_life_clozer_air_win.press
+  input_sha256: 56fcc421adb1b5d608e19f9f2cb512afe23977633b7b02e0cf18f09737813a98
+  card:
+    generate: true
+    at: 26002
+    files: 1
+    chain: copy
+  checks:
+  - pass: 26000
+    facts:
+      stage: 27
+      win: 46
+      area: 8
+      x: 112
+      y: -1
+      z: 216
+      yaw: 3072
+      hp: 51
+      gmode: 3
+      msg: 0
+      chapter: 8
+      pending_chapter: 8
+      flag605: 0
+      flag606: 0
+      flag607: 0
+      flag2a: 1
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 1755
+      boat_max: 6400
+      zenny_raw: 103
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag534: 1
+      flag535: 1
+      flag536: 1
+      flag49: 1
+      flag53: 1
+      flag44: 1
+      flag21: 1
+      wsel: 8
+    evidence: m7-pcplay57 PC replay of clozer-air-win from card-lake-earned-mb-clozer-air-first
+- id: card-lake-earned-mb-clozer-city-heal
+  milestone: seg_lake_earned_mb_clozer_city_heal
+  start: card-lake-earned-mb-clozer-air-win
+  cd_timing: cpu
+  frames: 20804
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-city-heal inputs unchanged from the Machine Buster branch (max
+    life 80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_life_clozer_city_heal.press
+  input_sha256: 97587b671d5e46b5a449159c980c1a5c52e7325fcb6bcaf5fe7214a468d23db0
+  card:
+    generate: true
+    at: 20802
+    files: 1
+    chain: copy
+  checks:
+  - pass: 20800
+    facts:
+      stage: 25
+      win: 44
+      area: 3
+      x: -6144
+      y: -1
+      z: 8192
+      yaw: 3072
+      hp: 80
+      gmode: 3
+      msg: 0
+      chapter: 8
+      pending_chapter: 8
+      flag605: 0
+      flag606: 0
+      flag607: 0
+      flag2a: 1
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 103
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag534: 1
+      flag535: 1
+      flag536: 1
+      flag49: 1
+      flag53: 1
+      flag44: 1
+      flag21: 1
+      wsel: 8
+    evidence: m7-pcplay57 PC replay of clozer-city-heal from card-lake-earned-mb-clozer-air-win
+- id: card-lake-earned-mb-heal-terminal
+  milestone: seg_lake_earned_mb_heal_terminal
+  start: card-lake-earned-mb-clozer-city-heal
+  cd_timing: cpu
+  frames: 13152
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute75''s heal-terminal inputs (lane3 5c2409fe7) unchanged from the Machine Buster
+    branch; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_heal_terminal.press
+  input_sha256: 199d15f4a6eba1a48a103bfb7440c4f8797eb76d1b7966f54f91b5a80ff12af3
+  card:
+    generate: true
+    at: 13150
+    files: 1
+    chain: copy
+  checks:
+  - pass: 13148
+    facts:
+      stage: 26
+      win: 45
+      area: 0
+      x: -1578
+      y: -1
+      z: 3789
+      yaw: 1944
+      hp: 80
+      gmode: 3
+      msg: 0
+      chapter: 8
+      pending_chapter: 9
+      zenny_raw: 103
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag521: 1
+      flag53d: 1
+      wsel: 8
+    evidence: 'm7-pcplay57 PC replay: the Main Gate heal terminal, chapter 8 pending 9, life 80'
