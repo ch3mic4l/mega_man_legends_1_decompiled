@@ -7896,6 +7896,64 @@ milestones:
       chapter: 10
       wsel: 2
     evidence: 'CPU replay; The Main Gate''s entry (22760), the card saved at 23040.'
+- id: seg_ch9_clozer_mb_dodge_phase1
+  cd_timing: cpu
+  milestone: seg_ch9_clozer_mb_dodge_phase1
+  start: seg_ch9_clozer_stage8_card
+  frames: 55700
+  evidence: docs/playthrough/4-maingate-ending.md P-S92 (m7-segroute92-r1), seg_ch9_clozer_mb_maingate_card's presses to the
+    Main Gate's entry (no save there), then areas 3, 1 and 2 walked live (160 -> 144 -> 124 -> 108) and phase 1 won by a
+    hill-climbed livewalk DODGE at life 64, to phase 2's start; no card, no override, no forge of its own; inherited from the
+    start card's chain, card-forest-entrance's forged uptown_nolife equipment
+  press_file: config/pc_play_seg_ch9_clozer_mb_dodge_phase1.press
+  input_sha256: 5c4da8c0248ac0b9113079cee28b56497858813543843e2e0c2e2dd4d8f2b293
+  checks:
+  - pass: 22900
+    facts:
+      stage: 26
+      area: 9
+      x: -768
+      z: 20992
+      hp: 160
+      chapter: 10
+      wsel: 2
+    evidence: CPU replay; the Main Gate's entry with the Machine Buster (slot 2) at life 160, as seg_ch9_clozer_mb_maingate_card.
+  - pass: 25270
+    facts:
+      stage: 26
+      area: 1
+      x: 896
+      z: -3840
+      hp: 144
+      chapter: 10
+    evidence: CPU replay; area 3 walked live (160 -> 144), area 1 at 25252.
+  - pass: 39190
+    facts:
+      stage: 26
+      area: 2
+      x: 5888
+      z: -4480
+      hp: 124
+      chapter: 10
+    evidence: CPU replay; area 1's kind-0x57 and kind-61 records and the door (144 -> 124), area 2 at 39178.
+  - pass: 46600
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      z: 2200
+      hp: 108
+      chapter: 10
+    evidence: CPU replay; area 2 (124 -> 108), then areas 14, 10 and 13; phase 1's arena at 46582.
+  - pass: 55640
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      z: 0
+      hp: 64
+      chapter: 10
+    evidence: CPU replay; the boss (kind 19) dead at 53422 at life 64, area 15 again at 55606, phase 2's start.
 - id: seg_ch9_chained_maingate
   cd_timing: cpu
   milestone: seg_ch9_chained_maingate
