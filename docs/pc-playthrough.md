@@ -1892,8 +1892,8 @@ below). Life is the leg's end with max life 80; segroute71's life (max 96) in br
 | mb-clozer-console (own file) | mb-clozer-console-area4 | area 2, the console | 80 (4) | 1,030 | 8 |
 | mb-clozer-air-first | mb-clozer-console | stage 23 area 3 | 80 (96) | 1,030 | 8 |
 | mb-clozer-air-win | mb-clozer-air-first | stage 27 area 8, chapter 8 | 51 (67) | 1,030 | 8 |
-| mb-clozer-city-heal | mb-clozer-air-win | stage 25 area 3 | 80 | 1,030 | 8 |
-| mb-heal-terminal (own file) | mb-clozer-city-heal | stage 26 area 0, the Main Gate heal terminal, chapter 8 pending 9 | 80 (96) | 1,030 | 8 |
+| mb-clozer-city-heal (retired by m7-pcplay58: mb-city-gauge) | mb-clozer-air-win | stage 25 area 3 | 80 | 1,030 | 8 |
+| mb-heal-terminal (own file) | mb-clozer-city-heal (m7-pcplay58: mb-city-gauge) | stage 26 area 0, the Main Gate heal terminal, chapter 8 pending 9 | 80 (96) | 1,030 | 8 |
 
 **How far: lane3's `card-earned-ch9-heal-terminal`, reached.** The last card stands where segroute75's does ((-1578, 3789), the
 same chapter, pending chapter and story flags) with the Machine Buster developed and max life 80; Zenny 1,030 (segroute75: 850,
@@ -1942,6 +1942,66 @@ key-535 file from `card-lake-earned-mb-clozer-area9` is the same to 5050; at 510
 16), position from 5150 (y 956 vs 845, z -1156 vs -1116); 56 of 157 lines differ, yet Redux ends where the PC does: stage 19,
 (-6200, 781), life 80. The other new files (console, heal terminal) were not run on Redux. All are checked on the PC only, like
 pcplay54's and pcplay56's.
+
+### The Life Gauge, Uptown and the sub-city on the Machine Buster branch (m7-pcplay58)
+
+**The Life Gauge, bought by inputs** (`config/pc_play_seg_lake_earned_mb_city_gauge.press`, `card-lake-earned-mb-city-gauge`;
+it replaces pcplay57's `mb-clozer-city-heal`, which bought nothing). From `card-lake-earned-mb-clozer-air-win` (1,030z), segroute73's
+clozer-city-heal presses to the Apple Market door CIRCLE (stage 4 at (-3584, 8704), control at 19457), a closed-loop walk
+(`doorroute.py walk`, `build/pc/p40/shop_route.json`) into the Junk Shop (area 0 door 2, CIRCLE facing 1024) and to the counter
+(CIRCLE 19901..19913 at (-52, 317)), then pcplay40's counter and shop presses (Buy, Item, Life Gauge, Yes): life 96 of 96 and
+530z by 20780. Out of the shop (area 0 at (-4000, 4216), 21380), a closed-loop walk (pcplay40's `out_route2`) to stage 25 area
+3 (-6144, 8192) at 22216, where segroute73's leg ends. `mb-heal-terminal` now starts from it (its inputs unchanged, life 96).
+
+| leg (`card-lake-earned-…`) | start | end | life | Zenny | wsel |
+|---|---|---|---|---|---|
+| mb-city-gauge (own file) | mb-clozer-air-win | stage 25 area 3 (-6144, 8192) | 96 of 96 | 530 | 8 |
+| mb-heal-terminal | mb-city-gauge | stage 26 area 0, the heal terminal, chapter 8 pending 9 | 96 | 530 | 8 |
+| mb-uptown-win (lane3's segroute77 inputs, own file) | mb-city-gauge | stage 25 area 3 (0, 0), Uptown won, chapter 9 | 48 | 530 | 8 |
+| mb-subcity1 (lane3's segroute77 inputs, own file) | mb-uptown-win | stage 29 area 0 (512, 8960), the sub-city | 96 | 530 | 8 |
+| mb-city-gauge-machine (own file) | mb-clozer-air-win | stage 25 area 3 (-6144, 8192), the Machine Buster selected | 96 of 96 | 530 | 2 |
+| mb-heal-terminal-machine (mb-heal-terminal's file) | mb-city-gauge-machine | stage 26 area 0, the heal terminal, chapter 8 pending 9 | 96 | 530 | 2 |
+
+**How far: the sub-city's first street (stage 29 area 0), not won.** The Uptown and sub-city-1 legs replay lane3's input hashes
+unchanged from the Life Gauge card (Uptown with the Active Buster: life 48 at the win, chapter 9).
+
+**Street 1 with the Active Buster (item 3).** From `card-lake-earned-mb-subcity1` (Continue: life 96) the street's 0x57 records
+(life 2560) hit for 32 from 600..1,900 units away. Every closed-loop fight (`doorroute.py walk`, KITE with near/far 0..900 /
+1,400..1,800, aim, pulse, strafe LEFT/RIGHT with TRIANGLE or SQUARE) died. Best: strafe RIGHT with a TRIANGLE pulse (near 0,
+far 1,600) killed one 0x57 untouched at 6248, then died at about 6626; a second variant killed one at 6254. Damage cut is not
+available (the Flak Jacket costs 9,500z; we have 530z). The street's exit door (512, 9232) opens for neither facing, and the
+south part of stage 25 area 3 is a one-way drop at (-2817, 2206): no way back north to the city, so the weapon cannot be changed
+after Uptown on these legs.
+
+**The Machine Buster at the support car, by inputs** (`config/pc_play_seg_lake_earned_mb_city_gauge_machine.press`). The car is
+saved at stage 27 area 1 (image +0x204..0x206 = 1, 27, 1). In chapter 8 a cat lies on the car's talk spot (-3160, 1664): CIRCLE
+there gives "*yawn". After the Roll story talk (ends about 16510): 51 L1 presses from 16600 (yaw 3072 -> 1032; the walker's
+count from a Continue at the car overshoots on this timeline), six R2+SQUARE shots near the cat (it moves), UP, CIRCLE 17038 and
+CROSS 17056 at (-3205, 1666) facing 1024: SUPPORT (gmode 5, 17064). Talk to Roll, Change Weapon, the Machine Buster: wsel 8 -> 2
+at 19084; Change Weapon / Enhance Weapon / Never Mind follows, and TRIANGLE backs out (gmode 3 at 19606; DOWN x3 + CROSS instead
+re-enters Change Weapon and picks wsel 11). The rest of mb-city-gauge replays 3,000 passes later through the Junk Shop (life 96,
+530z) to Apple Market area 0 (-4000, 4216) at 24400; the old walk from there ends elsewhere (stage 5), so a fresh closed-loop walk
+(`out_route2`) reaches stage 25 area 3 (-6144, 8192) at 25264. The heal-terminal inputs replay unchanged from that card (same
+place, chapter 8 pending 9, life 96, wsel 2).
+
+**Uptown with the Machine Buster: lost.** Lane3's Uptown-win inputs from `card-lake-earned-mb-city-gauge-machine` → terminal die
+(the boss fight is earned with the Active Buster's fire pattern); four closed-loop KITE variants with the Machine Buster (TRIANGLE
+hold or pulse, near 600..900, far 1,400..1,800, strafe LEFT) from lane3's cd-form presses to cd 35 (the fight from 19100, boss kind
+65) take 48 at 19262 and die by about 19640 (life 96 -> 48 -> 28 -> 8 -> 0). Levers: an Uptown fight of its own with the Machine
+Buster (the next leg from `card-lake-earned-mb-heal-terminal-machine`), or a car visit between the Uptown win and the sub-city
+(needs a route north out of 25/3's south part: through stage 18 / stage 26, whose door tables are not decoded yet), or the Flak
+Jacket (9,500z).
+
+**Door tables** (decoded with `doorroute.py decode` from each overlay's table at `SCRATCHPAD(0x50)`): stage 25 (st19) 0x80116A88,
+4 areas (areas 0 and 3 share a list: door 0 (-6336, 8192) to stage 5, door 2 (-2048, -5824) to stage 18, door 5 (-3840, -2944) to
+stage 9 area 3, door 6 (-512, -3200) to stage 29); stage 27 (st1b) 0x8010CD7C (area 1 door 1 (1792, 7936) to area 2, area 2 door 1
+(6144, 24768) to stage 4); stage 29 (st1d) 0x80114858, 6 areas; stage 9 (st09) 0x8011DAAC, 8 areas (area 3 links only to stage
+25 and stage 26).
+
+**Redux** (`~/MML1/bin/pcsx-redux`, `jev_play.py replay`, state every 50 passes): the city-gauge file from
+`card-lake-earned-mb-clozer-air-win` is the same to 7550; the first difference is at 7600 (yaw PC 2912 vs Redux 2892, in the L1
+turn before the Roll talk); 19 of 454 lines differ, and Redux ends where the PC does: stage 25 (-6144, 8192), life 96. The
+Uptown and sub-city files are lane3's (not rerun); the -machine files were not run on Redux. All are checked on the PC.
 
 ## Continue after GAME OVER (m7-gotitle1)
 
