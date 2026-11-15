@@ -2771,6 +2771,8 @@ bought (raw 361 → 61); the second and third were refused, so life max stayed 1
 - `seg_ch9_chained_mb_ending`: phase 2 won with life 4 again, chapter 11 at 74500, the ending and the title at 99400 (life 80):
   all of the entry's checks hold except two mid-phase-2 positions, which have been moved (62560: x 42, z -358, life 28, was 12;
   65760: x -993, z -400).
+  The replay capture of this re-rooted run (from the release run's stage-8 card, to 99501): `build/pc/segroute88/kept/mb_ending_rerooted.jev`
+  (local, kept; the title at 99400, life 80).
 - `seg_ch9_chained_mb_phase1` (the older non-dodge phase 1): only a shift of 6 of 0..16 wins it; area 15 at 54456 (was 54450),
   life 80.
 
@@ -2804,3 +2806,71 @@ and 0x4C8), and lane6's own notes
 first difference after a card's Continue is P-S84's known one.
 
 **PC fixes.** None: no PC stop or wrong behaviour was seen.
+
+## P-S90 — lane3's chain re-rooted on lane6's earned Clozer boss card, to the Main Gate's entry with one forge (m7-segroute90-r1)
+
+**Retired.** `seg_ch9_chained_sale_phase1` and `seg_ch9_chained_sale_phase1b` (P-S88: they lose phase 1 from life 112, and the
+Machine Buster line reaches the title in their place): 298 milestones, then 305 with the entries below. segroute88's farm run failed
+only these two (298/300, `build/pc/release-check/farm-1bbnsx5r/results.json`, revision 921ea021f); with them retired the farm
+run passes 298/298 (`build/pc/release-check/farm-0bm9xlqb/results.json`, revision e9787bbeb). Nothing else fed on them.
+
+**The re-root.** Seven new entries, each a live `chain: copy` save with no override and no forge, start from lane6's earned
+`pcplay_chained_clozer_boss_card` (the walk onto the raised floor by inputs) instead of
+`card-clozer-chained-gen-boss-join`'s forged boss-entrance join. Lane3's entries are not changed; the new ones carry their own ids.
+Lane6's card differs from lane3's in the loadout: weapon slot 8, the Active Buster (`Player_work`+0x172; lane3's: 11, the Splash
+Mine), flags 0x44B and 0x4C8 set (lane3's: clear), and zenny_raw 146 at the console where lane3's has 346 (196 against 356 later).
+The buster levels are 7/4/2/3 (lane3's 7/2/2/1). The Change Weapon menu never moved slot 8 in probes, so the chain keeps the Active
+Buster until the Machine Buster leg. The rand after each Continue differs because the cards differ (a sweep of the save pass
+changes nothing), so most legs are walked live (`tools/pc/livewalk.py`) and every pass moment is rewritten as a cd moment
+(`livewalk.py cdfy`; each cd-form file saves the same card byte for byte as its pass-form capture).
+
+| Entry (press file) | Start | Leg | Result (lane3's leg) |
+| --- | --- | --- | --- |
+| `seg_clozer_boss_console_card` (`seg_clozer_boss_console`) | `pcplay_chained_clozer_boss_card` | area 5's two kind-19 crawlers hunted by their shots (the new HUNT `"shots": true`), area 4 by the old presses, areas 3/1/2 live | the console spot at 10852, HP 36 (18665, HP 33) |
+| `seg_ch8_clozer_heal_card` (`seg_ch8_clozer_heal`) | console card | the air win and the car heal; Roll's question one page sooner, so option 2 at 12462/12474 and every later moment 12 passes later | chapter 8 at 53000, HP 96 |
+| `seg_ch9_clozer_subcity1_card` (`seg_ch9_clozer_subcity1`) | heal card | Uptown area 0's kind-65 record by a live HUNT from 20400, then the old presses | stage 29 at 30948, HP 36 (30920) |
+| `seg_ch9_clozer_street2_card` (`seg_ch9_clozer_street2`) | sub-city card | street 1 live (four 0x57 records, three parts, roofs A/C/B; roof C by a jump shot at the jump's top), key room 1 by the old presses | street 2 at 20288, HP 64 (17478, HP 88) |
+| `seg_ch9_clozer_street3_card` (lane3's `seg_ch9_chained_street3`, unchanged) | street-2 card | the old presses hold | street 3, HP 39 |
+| `seg_ch9_clozer_stage8_card` (`seg_ch9_clozer_stage8`) | street-3 card | segroute66's street-3 walker and door route live | stage 8 at 14395, HP 68, chapter 10 (17728, HP 11) |
+| `seg_ch9_clozer_mb_maingate_card` (`seg_ch9_clozer_mb_maingate_card`) | stage-8 card | stage 9 area 0 and Downtown live, the rest `seg_ch9_chained_mb_maingate_card`'s cd presses: Change Weapon to slot 2 (the Machine Buster) at 13411, the sale (life max 160) | the Main Gate's entry at 22760, HP 160, zenny_raw 651 (22987; 976) |
+
+**The ending, not re-verified on the new chain.** Lane3's `seg_ch9_chained_mb_ending` still reaches the title on its own chain
+(unchanged, in the release check). Spliced onto the new Main Gate card (the old file's cd ≥ 45 moments), it dies in the Main
+Gate's area 3 (the rand at the Main Gate: 14,152 calls against 18,817). Walked live from there, one area at a time:
+- Area 3: segroute78's waypoints with a lower middle line ((-1245, -22480), (-300, -22495), (200, -22495), r 120), then (339,
+  -19294), TURN 1000 and CIRCLE: area 1 at 25260, HP 144 (lane3's: 160).
+- Area 1: the old cd presses hold to cd 65 (37341, as on lane3's chain); then the kind-0x57 from (-443, 1513) by AIMAT, the old
+  path north with a shot dodge, the kind-61 record by the door shot first (AIMAT from (-1900, 8700)), and CIRCLE facing 2048 at
+  (-1280, 9920): area 2 at 38920-39180, HP 98-110 (lane3's: 38704, HP 144).
+- Area 2: the old file's dodge walks there are pass moments, and on the new timing they do not open the passage east (the run
+  stands at (-2015, -6216)). Live with segroute84's routes (`a2p6` / `a2p9`: the nine back-and-forth dodging walks between
+  (-3421, -3257) and (-2904, -3026) before the panels) from cd 67 + 882, 940 or 1,020 on both area-1 walks: 11 of 12 reach area 14;
+  the best is 110 → 90 (`a2p6` from cd 67 + 882), area 15 at 46760 (lane3's: 46521, life 132).
+- Phase 1 (kind 19, life 10,240), from 47632 (cd 69 + 3,644, as on lane3's chain): segroute82's DODGE leg `p1_b` in 8 variants
+  (`jy` -200/-400, the canteen below 80/100, shot radius 1,300/1,500). All lose. The canteen fires once (90 → 144), and the best
+  leaves the boss at 5,560 (lane3's leg won from 132 with the canteen, to 104).
+- **The lever:** more life into phase 1. The new chain loses 70 in the Main Gate's areas 3, 1 and 2, lane3's 28. After that,
+  P-S84's branch search on phase 1 (hundreds of runs there). That is the next task. None of these walks is committed (local
+  captures in `build/pc/segroute90/mg/`).
+
+**Forges left.** In `seg_ch9_clozer_mb_maingate_card`'s ancestry (18 entries from `new_game`): one, `card-forest-entrance`'s
+`equipment: uptown_nolife`. In `seg_ch9_chained_mb_ending`'s (19 entries): two, the same and `card-clozer-chained-gen-boss-join`'s
+`stage: 19, entry: 8, pos: -1280,-769,-1344,2048`. The second goes once the new chain reaches the title.
+
+**Redux** (black box; `jev_play.py replay --backend redux --compare`, each new file's first 4,000 presses to pass 10800 from its
+start card, against a PC capture of the same; local captures in `build/pc/segroute90/redux/<leg>/`):
+
+| File | Result |
+| --- | --- |
+| `seg_clozer_boss_console` | SAME to pass 10800 (1,080 state lines) |
+| `seg_ch8_clozer_heal` | SAME to pass 10800 |
+| `seg_ch9_clozer_subcity1` | DIFFERENT from 7050 (stage 18, the map, cd 15): x PC 97 vs Redux 85, z -980 vs -1012, rand equal (1,748); a diagonal press at 7044; Redux then misses stage 26 (377 of 1,080 differ) |
+| `seg_ch9_clozer_street2` | DIFFERENT from 5830 (stage 29, cd 12): yaw PC 4092 vs Redux 0, rand equal (7,540); 490 differ |
+| `seg_ch9_clozer_stage8` | DIFFERENT from 5390 (stage 29, cd 12): lock and fire PC 1 vs Redux 0, rand equal (1,238); 543 differ |
+| `seg_ch9_clozer_mb_maingate_card` | DIFFERENT from 5110 (stage 8, cd 12): x PC 7040 vs Redux 7008, z 608 vs 628, rand equal (20); 510 differ |
+
+The four differences come after the card's Continue, from the first live-walked part, with the same `rand()` count on both
+sides. They show up in position, facing or lock, not in gmode as P-S84's known difference after a card's Continue does,
+so whether they are the same difference is not settled. Not chased here.
+
+**PC fixes.** None in the game or `src/pc`. The walker change (HUNT `"shots": true`) is in `tools/pc/livewalk.py`.

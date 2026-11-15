@@ -54,6 +54,13 @@ Until m7-segroute86 it stopped at the arena's phase 2 (phase 1 won, m7-segroute6
 
 **Census row (m7-segroute88): re-rooted, two forges left.** The master merge put `seg_ch9_chained_mb_ending`'s ancestry on master's earned `card-forest-entrance` chain, so the m7-segroute86 row's `card-attack-boss` and `card-woods-boss-604` are gone from it. Its 20 entries have two forges: `card-forest-entrance`'s `equipment: uptown_nolife` and `card-clozer-chained-gen-boss-join`'s raised boss-entrance position (row 4). Lane6's earned raised walk (`pcplay_chained_clozer_boss_card`) would retire row 4 from this chain, but only with the legs below it recorded again (P-S88). None retired here.
 
+**Census row (m7-segroute90): a second road to the Main Gate with one forge.** Seven new entries re-root lane3's
+Clozer-to-Main-Gate chain on lane6's earned `pcplay_chained_clozer_boss_card` by inputs (P-S90): `seg_clozer_boss_console_card` →
+`seg_ch8_clozer_heal_card` → `seg_ch9_clozer_subcity1_card` → `seg_ch9_clozer_street2_card` → `seg_ch9_clozer_street3_card` →
+`seg_ch9_clozer_stage8_card` → `seg_ch9_clozer_mb_maingate_card` (the Main Gate's entry, HP 160). Its 18 entries have one forge,
+`card-forest-entrance`'s `equipment: uptown_nolife`. `seg_ch9_chained_mb_ending` is still on lane3's chain with two (row 4 stays)
+until the new chain's ending is recorded. `seg_ch9_chained_sale_phase1` and `_phase1b` retired.
+
 ## Stale press headers
 
 These headers still name forged starts that later work replaced. The YAML is right; only the comments are old:
