@@ -139,6 +139,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
+        'card_earned_ch9_uptown_win', 'card_earned_ch9_subcity1',
         'seg_ch8_heal_terminal', 'seg_ch9_heal_uptown', 'seg_ch9_heal_uptown_win', 'seg_ch9_heal_subcity1', 'seg_ch9_heal_subcity1_card', 'seg_heal_street1_big', 'seg_heal_street1_roofs', 'seg_heal_street2_card', 'seg_heal_street3_card', 'seg_heal_stage8_card', 'seg_heal_stage8_ending',
         'seg_cardon_healthy_entry', 'seg_cardon_console_intro', 'seg_cardon_area1_entry', 'seg_cardon_area2_entry', 'seg_cardon_area2_health', 'seg_cardon_healthy_ramp', 'seg_cardon_switch1', 'seg_cardon_middle_gap', 'seg_cardon_north_stairs', 'seg_cardon_spring_set', 'seg_cardon_key1', 'seg_cardon_key2', 'seg_cardon_key3', 'seg_cardon_chained', 'seg_cardon_earned_arrival', 'seg_cardon_earned_keys',
         'seg_cardon_springs_owned_card', 'seg_cardon_springs_active_card',
@@ -1443,7 +1444,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 289
+    assert len(doc["milestones"]) == 291
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1472,7 +1473,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 289
+    assert len(doc["milestones"]) == 291
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
@@ -1851,6 +1852,27 @@ def test_earned_ch9_uptown_checks_arrival_without_overrides():
     leg = next(e for e in doc["milestones"] if e["id"] == "seg-earned-ch9-uptown")
     assert {k: v for k, v in leg.items() if k != "_presses"} == {'id': 'seg-earned-ch9-uptown', 'milestone': 'seg_earned_ch9_uptown', 'start': 'card-earned-ch9-heal-terminal', 'frames': 13998, 'cd_timing': 'cpu', 'evidence': 'docs/pc-playthrough-segroute75.md; ordinary heal-card Continue and city walk on the fully earned chain; Uptown boss arrival, not a victory.', 'press_file': 'config/pc_play_seg_earned_ch9_uptown.press', 'input_sha256': '786b56cd9c2f1f1bcde3ea9d29a3c492ec73b8c55b27efe29c36d33f4f7f1ecc', 'checks': [{'facts': {'stage': 25, 'win': 44, 'area': 0, 'x': -3300, 'y': -1, 'z': -2460, 'yaw': 3072, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 9, 'pending_chapter': 9, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag521': 1, 'flag53d': 1}, 'evidence': 'P-S75 full PC replay; live selector 65 boss at HP8128; input-earned Woods ancestry.', 'pass': 13998}]}
     for check in leg["checks"]:
+        for key in check["facts"]:
+            changed = dict(check["facts"])
+            changed[key] += 1
+            line = "S pass=" + str(check["pass"]) + " " + " ".join(f"{k}={v}" for k, v in changed.items())
+            assert key in rc.wrong_fact([check], line)
+
+
+def test_earned_uptown_win_and_subcity1_copy_contracts():
+    doc, _ = rc.load()
+    by_id = {e["id"]: e for e in doc["milestones"]}
+    card = by_id['card-earned-ch9-uptown-win']
+    assert {k: v for k, v in card.items() if k != "_presses"} == {'id': 'card-earned-ch9-uptown-win', 'milestone': 'card_earned_ch9_uptown_win', 'start': 'card-lake-earned-life-clozer-city-heal-survey', 'frames': 26920, 'cd_timing': 'cpu', 'evidence': 'docs/pc-playthrough-segroute77.md; full input-earned chain, no forge; live copied card after Uptown victory and scene0x42.', 'press_file': 'config/pc_play_seg_earned_ch9_uptown_win.press', 'input_sha256': '9c32bf6ca7776d0335b8f58948de48547b7568a57655f9a12526b6a8647381e6', 'card': {'generate': True, 'at': 26900, 'files': 1, 'chain': 'copy'}, 'checks': [{'facts': {'stage': 25, 'area': 3, 'x': 0, 'y': -1, 'z': 0, 'yaw': 0, 'hp': 48, 'gmode': 3, 'chapter': 9, 'pending_chapter': 9, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag521': 1, 'flag53d': 1, 'msg': 0}, 'evidence': 'P-S77 native replay; checksum-valid copied card; flag0x52 set in saved image.', 'pass': 26880}]}
+    for check in card["checks"]:
+        for key in check["facts"]:
+            changed = dict(check["facts"])
+            changed[key] += 1
+            line = "S pass=" + str(check["pass"]) + " " + " ".join(f"{k}={v}" for k, v in changed.items())
+            assert key in rc.wrong_fact([check], line)
+    card = by_id['card-earned-ch9-subcity1']
+    assert {k: v for k, v in card.items() if k != "_presses"} == {'id': 'card-earned-ch9-subcity1', 'milestone': 'card_earned_ch9_subcity1', 'start': 'card-earned-ch9-uptown-win', 'frames': 13040, 'cd_timing': 'cpu', 'evidence': 'docs/pc-playthrough-segroute77.md; full input-earned chain, no forge; live copied card after sub-city1 arrival after installation.', 'press_file': 'config/pc_play_seg_earned_ch9_subcity1.press', 'input_sha256': '7caff01349f48784ba8c8a7ed082ee0a0db92dcff60ec738638edacf078f8e78', 'card': {'generate': True, 'at': 13020, 'files': 1, 'chain': 'copy'}, 'checks': [{'facts': {'stage': 29, 'area': 0, 'x': 512, 'y': -1, 'z': 8960, 'yaw': 0, 'hp': 96, 'gmode': 3, 'chapter': 9, 'pending_chapter': 9, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag521': 1, 'flag53d': 1}, 'evidence': 'P-S77 native replay; checksum-valid copied card; flag0x52 set in saved image.', 'pass': 13000}]}
+    for check in card["checks"]:
         for key in check["facts"]:
             changed = dict(check["facts"])
             changed[key] += 1

@@ -9855,3 +9855,82 @@ milestones:
     evidence: P-S75 full PC replay; live selector 65 boss at HP8128; input-earned
       Woods ancestry.
     pass: 13998
+
+# P-S77: earned Uptown victory and sub-city1; no forge.
+- id: card-earned-ch9-uptown-win
+  milestone: card_earned_ch9_uptown_win
+  start: card-lake-earned-life-clozer-city-heal-survey
+  frames: 26920
+  cd_timing: cpu
+  evidence: docs/pc-playthrough-segroute77.md; full input-earned chain, no forge; live copied card after Uptown victory and
+    scene0x42.
+  press_file: config/pc_play_seg_earned_ch9_uptown_win.press
+  input_sha256: 9c32bf6ca7776d0335b8f58948de48547b7568a57655f9a12526b6a8647381e6
+  card:
+    generate: true
+    at: 26900
+    files: 1
+    chain: copy
+  checks:
+  - facts:
+      stage: 25
+      area: 3
+      x: 0
+      y: -1
+      z: 0
+      yaw: 0
+      hp: 48
+      gmode: 3
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 85
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag521: 1
+      flag53d: 1
+      msg: 0
+    evidence: P-S77 native replay; checksum-valid copied card; flag0x52 set in saved image.
+    pass: 26880
+- id: card-earned-ch9-subcity1
+  milestone: card_earned_ch9_subcity1
+  start: card-earned-ch9-uptown-win
+  frames: 13040
+  cd_timing: cpu
+  evidence: docs/pc-playthrough-segroute77.md; full input-earned chain, no forge; live copied card after sub-city1 arrival
+    after installation.
+  press_file: config/pc_play_seg_earned_ch9_subcity1.press
+  input_sha256: 7caff01349f48784ba8c8a7ed082ee0a0db92dcff60ec738638edacf078f8e78
+  card:
+    generate: true
+    at: 13020
+    files: 1
+    chain: copy
+  checks:
+  - facts:
+      stage: 29
+      area: 0
+      x: 512
+      y: -1
+      z: 8960
+      yaw: 0
+      hp: 96
+      gmode: 3
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 85
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag521: 1
+      flag53d: 1
+    evidence: P-S77 native replay; checksum-valid copied card; flag0x52 set in saved image.
+    pass: 13000
