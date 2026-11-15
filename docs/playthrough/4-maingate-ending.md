@@ -2612,3 +2612,117 @@ about 40 life.
 
 The Machine Buster does not pay in this fight. In phase 1 the legs fire the buster. In phase 2, lane6's sub-mode-6 hold lost
 to the buster on the 104 line (5,170 → 4,954), and segroute82 measured it worse in sub-modes 2, 3 and 5.
+
+## P-S86 — the Main Gate's phase 2 won; chapter 11, the ending and the title by inputs on lane3's chain (m7-segroute86-r1)
+
+| Segment | Start | Verified end |
+| --- | --- | --- |
+| `config/pc_play_seg_ch9_chained_mb_ending.press` (16,174 presses; release entry `seg_ch9_chained_mb_ending`, beside `seg_ch9_chained_mb_dodge_phase1`) | `seg_ch9_chained_stage8_card` | Pass 99400, stage 1 (the title), after phase 2 won (the boss at 0 at 65758, life 4), chapter 11, stage 27, the ending (stage 30) and the epilogue (stage 21) |
+
+The file's first 10,708 presses are `seg_ch9_chained_mb_dodge_phase1`'s, to phase 2's start at 54832 with life 104 (P-S84).
+No new forge or override; the inherited ones are in the press header and the [census](README.md).
+
+**Phase 2's hits on segroute84's best leg** (the 4,684 leg, replayed with `--jev-recs` state lines every 2 passes; the boss
+sub-mode and the passes since it began):
+
+| pass | life | sub-mode | cause |
+|---|---|---|---|
+| 55862 | 104 → 88 | 3, +6 | a kind-51 shot (homing) that closed in from 617 during sub-mode 5's `still` window (0..60: stand and fire), when kind 51 was not in the leg's `shot` list |
+| 59026 | 88 → 72 | 3, +4 | the same |
+| 60084 | 72 → 48 | 2, +166 | the boss's charge (body contact at 314; the side-step walked into its path) |
+| 61616 | 48 → 28 | 4, +46 | the landing, kind-50s near |
+| 62558 | 28 → 12 | 6, +66 | no shot near: a ground wave, at +64..66 into sub-mode 6 wherever the player stands (1,400..1,600 from the boss) |
+| 62642 | 12 → 0 | 6, +150 | a kind-50 missile |
+
+Kind 129 is the player's own buster shot (it starts at the player and flies at the boss), not a threat.
+
+**Sub-mode 6.** It is not a boss-life threshold: legs entered it at boss life 7,924, 5,944, 5,404 and 2,524. The kind-50
+missiles gather at the boss, then each one reappears above the player's spot (y -925, the player's x and z) and falls there in
+about 16 passes. A missile that sits still never "comes nearer", so the walker's `shot` rule ignored it, and the player was
+hit standing on its spot. A new DODGE rule, `mark` (`tools/pc/livewalk.py`): a listed shot within R that is still in the air
+(y above `air`, default 0) makes the player run away from it, from the sum of their pushes (1/distance each; from the boss for
+one on the player's own spot), before every other rule. A first version ran from the nearest one and zig-zagged between a
+landed missile and a falling one. Measured from segroute84's 4,684 leg at 62400 (life 28):
+- `mark` 450 or 600 survives the missiles: boss life 3,694 (was 4,684); the wave still costs 16, and the player dies after
+  sub-mode 6, in sub-mode 3 (the early hit, +4);
+- the wave: a timed jump 52..56 passes in (`jumps {6: 52..56}`) clears it. Without `mark` the jump lands on a missile's spot;
+  a timed jump that falls due while `mark` runs is now pressed with the run (direction + CROSS);
+- a walker bug cost the first rounds: a DODGE leg has no walk point, and its `r` (the shot radius) was used as the walk
+  radius to 0, 0. Every branch that started farther than 900 from the middle walked there for up to 40 passes and ignored
+  the boss (the timed jumps were off by those passes). Fixed: a point-less DODGE leg acts where the player is.
+
+**Phase 2 won.** Chained branch rounds (`build/pc/segroute86`, scratch: each round branches the best leg 30 and 80 passes
+before each of its hits, one key changed, scored by the boss's lowest life while the player lives):
+
+| round | branch | the change | boss life | player |
+|---|---|---|---|---|
+| m2 | 62400 | `mark` 450 | 3,694 | dies at 63216 (sub-mode 3, +4) |
+| c1 | 63186 | kind 51 added to `shot` | 2,344 | dies at 64004 (the wave) |
+| e1 | 63924 | `jumps {6: 52}` (fixed walker) | 2,164 | dies at 64146 |
+| e2 | 64066 | `hold` 6 | 1,624 | dies at 65036 |
+| e3 | 64074 | `mark` 600 | 274 | dies at 65668 |
+| e4 | 65638 | `evade {6: 1000}` | 4 | dies at 65750 |
+| e5 | 65670 | `evade {3: 2200}` | **0** at 65758 | lives, at 4 |
+
+366 phase-2 legs to the win (70 of them scored by the life entering sub-mode 6, before the scoring moved to the boss's life). On the winning line the boss enters sub-mode 6 four times (62492, 63938, 64622, 65250). The
+player loses 76 to the four early hits (the 4,684 leg's presses to 62400), 16 to the wave at 62556, 8 to a missile at 64170,
+and none after. The rule P-S84 drew ("no tested press survives sub-mode 6's two launches with less than about 40 life") no
+longer holds: with `mark` the launches cost nothing, and the line wins from 28.
+
+The final leg's DODGE parameters (`shot [129, 50, 51]`, `r 900`, `hold 6`, `jump [3]`, `jr 1200`, `jy -500`,
+`evade {1: 2000, 2: 2500, 3: 2200, 4: 1600, 6: 1000}`, `jumps {4: 31, 6: 52}`, `windows {2: [[34, 54]], 3: [[22, 48]],
+6: [[24, 56]]}`, `still {5: [[0, 60]]}`, `mark {shot [50], r 600}`, the buster `R2+SQUARE 4`). As in P-S84 these are the
+last branch's; the earlier passes were played by the parents' parameters.
+
+**Chapter 11 and the ending.** No presses from 65760 to 78800. The scenes (areas 13, 12, 15, 13, 12, 14, 15, 16, 2, 16, 2, as
+P-S47) and stage 27 (st1b) area 1 at 74500, chapter 11. Then segroute47's stage-27 walk (`end.json`: CIRCLE facing 2303 at
+(-3400, 466), Roll's question, first choice), doorroute live from 78800: stage 30 (st1e, the ending) at 79922, stage 21 (the
+epilogue) by 94000 and the title (stage 1) by 99200. Life is 160 from stage 27's reload on.
+
+**Census.** Lane3's chain (`card-attack` … `seg_ch9_chained_stage8_card` → `seg_ch9_chained_mb_dodge_phase1` →
+`seg_ch9_chained_mb_ending`) now reaches the title, so the heal chain is no longer the only chain that does
+([README](README.md)). As a way to the title it makes these heal-chain entries redundant (none retired): `seg_lake_takeoff_join_card`
+(census rows 1-3, the forged chapter 4, flags 0x1E/0x528/0x53D, `lake_boat_jump_nolife` and the Lake position), the join cards
+`seg_ch8_heal_card`, `seg_ch9_heal_subcity1_card`, `seg_heal_street2_card`, `seg_heal_street3_card`, `seg_heal_stage8_card`
+(row 5) and `seg_heal_stage8_ending`. It does not lower the forge count by itself: in rows 1-3's place it carries its own,
+`card-attack-boss`'s flags and `uptown` loadout and `card-woods-boss-604`'s 0x604. Row 4 (`card-clozer-chained-gen-boss-join`,
+the raised boss walk) is on both chains.
+
+**Technique per boss sub-mode, updated** (phase 2, kind 22; P-S84's table with what this round found, in the walker's terms of
+P-S84; the final leg's parameters):
+
+| sub-mode | what hurts | the press that answers it |
+|---|---|---|
+| 1 | nothing measured | side-step within 2,000 (`evade`), fire otherwise |
+| 2 | the charge late in the sub-mode (+166) | side-step within 2,500 and in 34..54; not answered on the winning line (24 lost once) |
+| 3 | kind-51 homing shots met at the sub-mode's start (+4..+6) | kind 51 in `shot` (side-step it); the 76 early loss of the winning line is mostly this and was not removed (below) |
+| 4 | the landing (+46..+58) | timed jump 31 passes in; side-step within 1,600 |
+| 5 | nothing, but its `still` window (0..60) lets kind-51 shots close in | `still` stays (it deals the damage); kind 51 in `shot` does not act inside `still` |
+| 6 | the ground wave at +64..66; the kind-50 missiles falling on the player's spot | `jumps {6: 52}` over the wave; `mark {shot [50], r 600}` runs from the falling missiles; side-step within 1,000 |
+
+**Item 1, the early hits on a new line.** Branching phase 2 before 55862..61616 with the winning leg's rules (kind 51
+dodged, `mark`, the sub-mode-6 jump) lifts the life entering the first sub-mode 6 from 28 to 72 (56 legs; for example a
+branch at 60014). Those lines reach sub-mode 6 earlier, with the boss at 7,834..7,924, and every early branch lost: one
+change early makes a different fight, and the walker's live play from there is worse than the climbed presses it replaces.
+A chained climb from that 72 line (four rounds, 208 legs, the winning leg's keys) stalls at boss life 3,784
+(the player dies in sub-mode 6 after branches at 60452, 62630 and 64688). The four early hits stay on the winning line.
+
+**Item 3, area 2 and phase 1.** Not changed. Any change before phase 2 changes the rand sequence the won phase 2 depends on
+(P-S84: a branch from phase 1's 112 leg left phase 2 at 7,744), so area 2's 12 and phase 1's 104 → 112 would cost the win.
+Measured: segroute84's 112 leg (phase 1 won at 52499) with the winning leg's DODGE rules from phase 2's start, eight variants:
+the best (`mark` 450) dies at 61914 with the boss at 7,834, the others by 56386..59890 (10,084..14,854). They stay the levers
+for a margin, with a new phase-2 climb behind them. A chained climb of that line (`mark` 450 from 54690; 10 rounds, the winning leg's keys plus `evade {2: 3000}`)
+went 7,834 → 5,674 → … → 2,074 and stalled there: the player dies at 68496 with the boss at 2,074.
+
+**Next lever (for a margin; the route is won).** The won line ends at life 4. A climb from the 112 line ran out of keys at
+2,074; the next keys to add are a sub-mode-2 charge answer (the 24 lost on the winning line, a jump timed late in sub-mode 2
+or a wider `evade` for it alone) and a sub-mode-3 opening answer (the kind-51 shots met at +4..+6: run before sub-mode 3
+starts, the way `mark` runs before the missiles land).
+
+**Redux** (black box; `jev_play.py replay --backend redux --compare`, the new file's first 4,000 presses to pass 10800, from
+the stage-8 card, against a PC capture of the same): `DIFFERENT, first at pass 5100 (same to pass 5090): gmode PC 3 vs Redux 2,
+mode PC 0 vs Redux 11`, 545 of 1,080 lines differ. These presses are `seg_ch9_chained_mb_dodge_phase1`'s, and the result is
+P-S84's: the known difference after the card's Continue. The new part (from 54832) is past it.
+
+**PC fixes.** None in the game or `src/pc`: no PC stop or wrong behaviour was seen. The walker fix above is in
+`tools/pc/livewalk.py`.
