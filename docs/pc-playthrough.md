@@ -2089,6 +2089,64 @@ the street legs carry no card and the roof leg chains the street file instead.
 at 5650 (x PC 116 vs Redux 727, z 8773 vs 9063; the opening walk, the place of decomp's P-S4.4 difference at 5630); 151 of 163
 lines differ and Redux dies at about 10200. The roof files were not run on Redux (Redux already parts from the street file). All three are checked on the PC.
 
+### Sub-city 1's street with the Active Buster kept, roof C and key room 1 by inputs (m7-pcplay60)
+
+Continues the pcplay59 section (above) from `card-lake-earned-mb-subcity1`. Four release entries, each chaining the files before it
+on one run from that card (no card inside the street):
+
+| entry | press file (new part) | what it shows | end |
+|---|---|---|---|
+| `card-lake-earned-mb-street1-buster` | `config/pc_play_seg_lake_earned_mb_street1_buster.press` (1,333) | pcplay59's buster-only re-search banked: the four 0x57 records by the buster alone (kills 7070, 10722, 11706, 13386), no hit taken, 530 -> 2030z | 13394, (110, -4929), life 96, Active Buster 32 |
+| `card-lake-earned-mb-street1-buster-roofs-ab` | `..._street1_buster_roofs_ab.press` (1,126) | roofs A and B and their parts, buster under R2's lock-on, from pcplay59's spots (A down 15550, B down 18208) | 18677, life 96, Active Buster 32 |
+| `card-lake-earned-mb-street1-roofc` | `..._street1_roofc.press` (432) | roof C by inputs: 40 R2+TRIANGLE pulses from (-6258, -2929), 1,650 west of C; C off its slab (y -897 -> -49) by 19624 and dead at 19666 (energy 32 -> 0); both pools empty, the key-room door opens; through it to area 3 at 20837 | 20837, key room 1, life 96 |
+| `card-lake-earned-mb-street2` (card) | `..._key1room.press` (22) + decomp's `config/pc_play_seg_heal_key1room_out.press` (872, unchanged) | key room 1's chest (flag 0x537 by 21300), then segroute58's walk out to street 2 (street 1, st19's lot, st09, the Main Gate front backwards, st12, st19, st05 door 7) | street 2's arrival (stage 29 area 1) at 27490; card at 27690; life 96 |
+
+**What changed from pcplay59.** The roof spots are the same; the facing is not: from (-310, 2547) R2's lock took nothing until one
+RIGHT pass turned the player (13 tries: the eight directions and no tap); B needed no tap. C fell to the Active Buster alone because
+the street and both roofs were taken without it, which is the lever pcplay59's diagnostic found (25+ energy; 32 kept here).
+
+**Key room 1.** Decomp's heal-chain presses for it (`config/pc_play_seg_heal_roofs1.press`'s area-3 tail and
+`config/pc_play_seg_heal_key1room.press`) run 177 passes earlier on their cd:18 moments: this run enters area 3 at cd:18+713,
+the heal chain at cd:18+890 (CD requests 16..18 follow the last roof's death on both). From the chest on, the CD requests 19, 20, ...
+match the heal chain's, so `config/pc_play_seg_heal_key1room_out.press` replays as is.
+
+**Observer.** The state line now carries `flag537`, `flag538`, `flag539` (the three keys) and `sp_energy` (the armed special
+weapon's energy, as the foe line's `wen`), so the entries assert the key and the energy kept.
+
+**Street 2 and key room 2** (`card-lake-earned-mb-street3`, a card at street 3's arrival, from `card-lake-earned-mb-street2`):
+decomp's `config/pc_play_seg_subcity_street2.press` dies here (life 96 -> 0 by 5681: its chain had damage cut 3; this one has no
+armour). A segment search like street 1's (every 200 passes, the best four prefixes, scored by the damage to the 0x57 and 0x67
+pools plus life; buster only) cleared it: the seven records (four 0x57, three 0x67; 16384) down at 8604, 8770, 10426, 12036, 13110,
+15144 and 16592, no hit taken (`config/pc_play_seg_lake_earned_mb_street2.press`, 2,006 presses). A search that only scored the
+0x57 pool and 300-pass steps lost 64 life in 900 passes. Then by (512, -4500) to decomp's door spot (512, -6864), CIRCLE: key room 2
+at 16972. `config/pc_play_seg_lake_earned_mb_key2room.press` is segroute38's key-room file 536 passes earlier on its cd:15 moments
+(this run enters at cd:15+126, segroute38's at cd:15+662): flag 0x538 by 17068. Decomp's `config/pc_play_seg_heal_key2room_out.press`
+then replays unchanged to street 3's arrival (18952); the card saves at 19210. Life 96 throughout.
+
+**Street 3 (open).** From `card-lake-earned-mb-street3` (life 96, buster only):
+- Decomp's `config/pc_play_seg_heal_street3.press` replays the same path to about 5744, then a car's contact costs 40 (the heal
+  chain had damage cut 3): life 12 by 6008, dead by 6450.
+- Its first 620 passes, rewritten as pass moments (cd:12+K at pass 5079+K, the same states to 5740), then a KITE segment search
+  scored on the train and cars (0x14, 0x48): life 24 by 6500, no damage to them.
+- segroute35's stance (UP for 12 passes to (512, 4992), the buster every 12 passes): life 96 to 6700, dead by 7550.
+- A search from that stance at 6600 scored on the small records and the train (0x37, 0x03, 0x14, 0x48): life 96 to 10800, ending
+  at a spot inside the loop, (6626, 2081), where nothing reaches the player (3,000 more passes of buster fire there: life 96). The
+  train and cars take nothing, and the small records (0x37, 0x03) stay at 7 or more. The spot is walled in: a walk out to
+  (5000, 1500) stops at x 5599, and 2,000 more passes of a search scored on the small records alone (from there and from the spot)
+  kill none (the count stays 7). By segroute35 the train stops and opens the
+  rear car only while that count is below its threshold (7 at the start), so it never opens.
+- Levers: kill one more small record from the safe spot (count 6), then reach about 730 behind the rear car in its window (the
+  segroute37 walker's rule); an observer field for the train's f0C and the cars' f0E (the armour bits) would let a search fire only
+  in the windows.
+
+**Redux** (`jev_play.py replay`, every 50 passes, from `card-lake-earned-mb-subcity1`'s Continue; lane6's own Redux build lacks
+libcapstone, so `~/MML1`'s was run): the buster-only street file is the same to 5600 and first differs at 5650 (x PC 116 vs Redux
+727, z 8773 vs 9063: pcplay59's opening-walk difference, decomp's P-S4.4 place); 156 of 267 lines differ and Redux dies at about
+6050. The later files were not run on Redux (Redux already parts in the first).
+
+**The street-2 card refills the Active Buster.** Continue from `card-lake-earned-mb-street2` comes back with 32 energy, while the
+continuous run holds 0 at the save. A later leg that fires it would gain from the card, so the street-2 leg uses the buster only.
+
 ## Continue after GAME OVER (m7-gotitle1)
 
 The title object `D_80098AA8` (kind byte +0, step +1; `func_80013420` runs its kind's handler) was traced on the PC (gdb, every
