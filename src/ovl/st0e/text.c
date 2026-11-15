@@ -1,3 +1,4 @@
+/* st0e (ST0E.BIN): STAGE_CARDON_RUINS, the game's save label "Cardon Ruins" (docs/stages.md). */
 #include "common.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"

@@ -1,3 +1,4 @@
+/* st19 (ST19.BIN): STAGE_OLD_CITY, the game's save label "Old City" (docs/stages.md). */
 /* DATA-OK: decompiled code, not game data. The hex literals are record offsets, flag masks and addresses read from the asm. */
 #include "common.h"
 #include "ps1ptr.h"

@@ -1,3 +1,4 @@
+/* st17 (ST17.BIN): STAGE_AIR_BATTLE, the game's save label "STAGE17" (docs/stages.md). */
 #include "common.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"

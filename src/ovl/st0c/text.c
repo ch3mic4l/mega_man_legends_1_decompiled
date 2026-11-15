@@ -1,3 +1,4 @@
+/* st0c (ST0C.BIN): STAGE_SOUTH_CARDON, the game's save label "South Cardon" (docs/stages.md). */
 #include "common.h"
 #include "gamehelpers.h"
 #include "nearobj.h"

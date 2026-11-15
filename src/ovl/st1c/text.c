@@ -1,3 +1,4 @@
+/* st1c (ST1C.BIN): STAGE_ART_MUSEUM, the game's save label "Uptown" (docs/stages.md). */
 #include "common.h"
 #include "ps1ptr.h"
 #include "memmap.h"

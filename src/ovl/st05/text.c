@@ -1,3 +1,4 @@
+/* st05 (ST05.BIN): STAGE_DOWNTOWN, the game's save label "Downtown" (docs/stages.md). */
 /* DATA-OK: code, not data. The hex literals are record field offsets, masks, limits and flag values; the unit passed the hygiene check's 1024-literal limit
  * as more of its functions became C (the swarm run and lane 3 together). */
 #include "common.h"

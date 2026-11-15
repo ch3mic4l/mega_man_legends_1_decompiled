@@ -1,3 +1,4 @@
+/* st0d (ST0D.BIN): STAGE_BOAT_SHOP, the game's save label "Boat Shop" (docs/stages.md). */
 #include "common.h"
 #include "cdqueue.h"
 #include "nearobj.h"

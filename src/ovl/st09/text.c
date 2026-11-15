@@ -1,3 +1,4 @@
+/* st09 (ST09.BIN): STAGE_RUINS, the game's save label "Ruins" (docs/stages.md). */
 #include "common.h"
 #include "gamehelpers.h"
 #include "nearobj.h"

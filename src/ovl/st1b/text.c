@@ -1,3 +1,4 @@
+/* st1b (ST1B.BIN): STAGE_CARDON_FOREST_FLUTTER, the game's save label "Cardon Forest" (docs/stages.md). */
 #include "common.h"
 #include "movecheck.h"
 #include "ovl/stgrec.h"

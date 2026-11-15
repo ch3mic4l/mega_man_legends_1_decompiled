@@ -1,3 +1,4 @@
+/* st13 (ST13.BIN): STAGE_CLOZER_RUINS, the game's save label "Clozer Ruins" (docs/stages.md). */
 /* DATA-OK: decompiled code, not game data. The hex literals are record offsets, flag masks and addresses read from the asm; the 1,024-literal limit is passed only because the file is long and commented. */
 #include "common.h"
 #include "ps1ptr.h"
