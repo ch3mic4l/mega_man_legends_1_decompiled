@@ -1417,12 +1417,14 @@ the stage event objects of st0c, st10 and st11 (stages 12, 16, 17; `D_8010D8F0`,
 
 **Enhancement** (Roll's Special Weapons, Enhance Weapon: `Support_roll_enhance_choice` and `Support_roll_enhance_weapon`): the
 weapon at list position p (slot `D_801DC0C8[p]`: 0, 2, 3, ..., 13) and column c (ATK, ENG, RNG, RPD, SPC: entries 0x99, 0x9A/0x9B,
-0x9C, 0x9D, 0x9E..0xA3) costs halfword L of row 5p + c of `D_8008D8EC` (eight bytes a row) in tens of Zenny (`Game_work` +0x1C counts
-tens: 460 there is 4,600z on screen), L being the slot's level byte
+0x9C, 0x9D, 0x9E..0xA3) costs halfword L of row 5p + c of `D_8008D8EC` (eight bytes a row) times 10 (`Support_roll_enhance_choice` multiplies it by 10 before the
+balance check) in the balance's units, tens of Zenny (`Game_work` +0x1C counts tens: 460 there is 4,600z on screen), so 100 times the
+halfword in displayed Zenny, L being the slot's level byte
 `D_800B56A4[slot * 8 + c]` (`Player_work` +0x4F4, the slots story_card forges); step 8 adds one to that byte and takes the price
 off (`Game_zenny_add`). A price of 0 ends the priced steps (whether the menu then refuses or sells for nothing was not checked).
-Priced steps from level 0, in tens of Zenny (ten times the halfword; m7-pcplay54 correction: Roll's Enhance screen, reached by
-inputs, shows the Machine Buster's first ATK step as "Cost: 3400 zenny", so the Zenny price is ten times each figure below):
+Priced steps from level 0, in the balance's units, tens of Zenny (each figure is the halfword times 10; m7-pcplay54 correction: Roll's
+Enhance screen, reached by inputs, shows the Machine Buster's first ATK step, halfword 34, as "Cost: 3400 zenny", so the displayed
+price is ten times each figure below, 100 times the halfword):
 
 | Slot | Weapon | ATK | ENG | RNG | RPD | SPC | All steps |
 | --- | --- | --- | --- | --- | --- | --- | --- |
