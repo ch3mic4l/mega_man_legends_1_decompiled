@@ -109,7 +109,7 @@ STATE_KEYS = ("stage", "win", "x", "y", "z", "yaw", "hp", "gmode", "mode", "msg"
 OPTIONAL_KEYS = ("chapter", "pending_chapter", "rand_calls", "area", "step", "title", "flag1a", "flag0", "flag4",
                  "flag605", "flag606", "flag608", "flag609", "flag7e1", "flag21", "flag44", "flag53", "flag534", "flag535", "flag536", "flag49", "flag607", "flag2a",
                  "flag44b", "flag563", "flag4c8", "wsel", "flag604", "flag521", "jump", "flag53d", "boat_hp", "boat_max", "zenny_raw", "buster_attack",
-                 "buster_energy", "buster_range", "buster_rapid", "part0", "part1", "part2", "flag50b", "flag50d", "flag50f", "hp_max", "flag523")
+                 "buster_energy", "buster_range", "buster_rapid", "part0", "part1", "part2", "flag50b", "flag50d", "flag50f", "hp_max", "flag523", "flag537", "flag538", "flag539", "sp_energy")
 
 
 def rand_symbol(symbols):

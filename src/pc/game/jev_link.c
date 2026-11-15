@@ -111,22 +111,31 @@ static void note_error(const char *what, const char *why) {
 
 /* Extra route facts belong to PC logs; shared state formatting and controller messages keep their existing contract. */
 static void append_route_facts(char *buf, size_t size) {
+    const PL_WORK *pl = (const PL_WORK *)D_800B51B0;
     size_t used;
+    int sp_energy = 0;
 
     if (size == 0) {
         return;
     }
     used = strlen(buf);
+    /* m7-pcplay60: the armed special weapon's energy (as wen= on the foe line, m7-pcplay44), on every line */
+    if (pl->f170 > 0 && pl->f170 < 16) {
+        sp_energy = *(const s16 *)((const u8 *)pl + 0x4F4 + 8 * pl->f170 + 6);   /* PS1-layout */
+    }
     snprintf(buf + used, size - used,
              " flag53d=%d flag521=%d boat_hp=%d boat_max=%u zenny_raw=%d"
              " buster_attack=%u buster_energy=%u buster_range=%u buster_rapid=%u"
-             " part0=%u part1=%u part2=%u flag50b=%d flag50d=%d flag50f=%d hp_max=%d flag523=%d",
+             " part0=%u part1=%u part2=%u flag50b=%d flag50d=%d flag50f=%d hp_max=%d flag523=%d"
+             " flag537=%d flag538=%d flag539=%d sp_energy=%d",
              Sce_flag_test(0x53D) != 0, Sce_flag_test(0x521) != 0,
              (int)D_800C1B6C, (unsigned)D_800C1B6E, (int)D_800C1B2C[0],
              (unsigned)D_800B56AC[0], (unsigned)D_800B56AC[1], (unsigned)D_800B56AC[2], (unsigned)D_800B56AC[3],
              (unsigned)D_800B5600[0], (unsigned)D_800B5600[1], (unsigned)D_800B5600[2],
              Sce_flag_test(0x50B) != 0, Sce_flag_test(0x50D) != 0, Sce_flag_test(0x50F) != 0,
-             (int)((const PL_WORK *)D_800B51B0)->fB0, Sce_flag_test(0x523) != 0);   /* m7-pcplay59: max life; 0x523 the Life Gauge */
+             (int)pl->fB0, Sce_flag_test(0x523) != 0,   /* m7-pcplay59: max life; 0x523 the Life Gauge */
+             Sce_flag_test(0x537) != 0, Sce_flag_test(0x538) != 0, Sce_flag_test(0x539) != 0,   /* m7-pcplay60: the three keys */
+             sp_energy);
 }
 
 static void log_line(const char *line) {
