@@ -2357,8 +2357,10 @@ to buy, and phase-1 hits still cost 12. The brief's "9,500z" price was not seen.
 
 **The Shield Repair (0x540), measured (segroute78 review F1).** Bought by inputs in f0.6's shop (P-S78), with a 124-pass
 wait in a `rand()`-free shop dialog, the door is passed at the old pass (10716) and `rand()` (12,561). The whole route to 48400
-then replays against `seg_ch9_chained_sale_phase1` with 0 differences in 6,250 common state lines (x, z, hp, rand, stage,
-area). It is used from the START screen (Normal Items) after a hit, below a threshold:
+then rejoins `seg_ch9_chained_sale_phase1`: comparing the captures `build/pc/segroute78/scr80/yF/probe.log` and
+`build/pc/segroute78/fin_sale_phase1/probe.log` on x, z, hp, rand, stage and area gives 0 differences in the 6,265 common
+samples from pass 10716 (the shop door) through 48300, the shorter capture's end. Before the door the two differ, as expected for the shop prefix: 141 of
+8,050 common samples over the whole capture, from pass 9810 (rand 11970 against 11974) through 10650 (segroute80 review F1). It is used from the START screen (Normal Items) after a hit, below a threshold:
 - **Phase 1:** 9 legs from 42950 (thresholds 86..124, control 68). 7 won, at 44/44/20/20/8/8 plus the control; 2 lost.
 - **Phase 2:** 9 legs on the HP-128 start: thresholds 60..124, used at 48000 (HP 104), 48660 (84), 49068 (64) or 49390 (40),
   plus a control. Boss life left: 9,814 (110..124), 7,384 (90, 100), 8,194 (70, 80), 8,644 (60). The control has 8,824, the
