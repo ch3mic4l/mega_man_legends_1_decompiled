@@ -1816,12 +1816,132 @@ from `card-lake-earned-life-ruins-survey` on. A read-only GDB probe of segroute7
 
 **For the release chain.** The card does not join lane3's chain by itself: segroute71's Junk Shop sells the part for 320z of its
 1,980z, so from this card its purchases are 220z short (Life Gauge 500z, Power Raiser 860z, Range Booster 520z against 1,660z);
-one buy has to wait for later money (the Clozer refractors bring 850z by area 9). That choice belongs to lane3's chain.
+one buy has to wait for later money (the Clozer refractors bring 850z by area 9). m7-pcplay57 (below) makes that choice.
 
 **Redux** (`~/MML1/bin/pcsx-redux`, lane6's boat1 card, the same press file, state every 50 passes): first difference at pass 5900
 (same to 5850): the `rand()` call count alone (PC 54, Redux 52), in segroute71's inherited presses on the Lake, before any of this
 task's; the first other field at 10150 (yaw PC 2516, Redux 2436). Redux ends in Uptown (stage 8) with life 80 at 27700, so the
 detour is checked on the PC only, like pcplay54's. The PC replays the whole file to stage 4 at (-3584, 3072), life 56.
+
+### The Machine Buster branch through the Lake (m7-pcplay57)
+
+**Item names.** Seen on the Junk Shop's screens: segroute71's "Power Raiser" (860z) is the **Sniper Unit** (part 0x509, id 10,
+energy +1, range +2) and its "Range Booster" (520z) is the **Power Raiser α** (0x50A, id 11, attack +2). The Life Gauge (500z,
+max life 80 → 96) is an Item. From `card-lake-earned-machine-buster` the Motor 0x55E sells for 1,280z: 1,660z against the three
+buys' 1,880z, so one waits.
+
+**Which one waits (the bench).** Each of lane3's 21 leg cards after its Junk Shop was forged once per choice (measurement only, not
+committed: `story_card.py` on lane3's saved cards; S = no Sniper Unit (buster 3/0/0), P = no Power Raiser α (1/1/2), L = no Life
+Gauge (max life 80, segroute71's parts)) and each leg's own presses replayed from it. Min / end life per leg (negative = killed):
+
+| Leg | lane3 | S | P | L |
+|---|---|---|---|---|
+| key1 | 66/66 | -40 | 66/66 | 50/50 |
+| key2 | 48/48 | -48 | 48/48 | 32/32 |
+| key3 | 48/48 | 0 | 48/48 | 32/32 |
+| boss-won | 32/32 | -32 | -32 | 16/16 |
+| takeoff | 16/16 | -40 | 16/16 | **-32** |
+| clozer-area5 | 96/96 | 96/96 | -12 | 80/80 |
+| clozer-area9 | 56/56 | -40 | 24/24 | 40/40 |
+| clozer-key535 | 16/16 | -40 | 16/16 | **-40** |
+| clozer-guidance-flutter | 64/64 | -40 | -40 | 48/48 |
+| clozer-boss | 0/0 | -64 | -16 | 0/0 |
+| clozer-console | 4/4 | -32 | 4/4 | **-4** |
+| clozer-air-first | 96/96 | killed | killed | 80/80 |
+| clozer-air-win | 67/67 | killed | killed | 51/51 |
+
+(The other legs, key2-home, gate, generator, active-flutter, key534, roof, city-heal and the ch9 heal terminal, take no damage.) S
+loses 12 legs, P 6, L 3: **the Life Gauge waits**. Its 16 points only matter where lane3 ends a leg with 16 or less.
+
+**`card-lake-earned-mb-ruins`** (`config/pc_play_seg_lake_earned_mb_ruins.press`): segroute71's life_ruins presses from its Apple
+Market control pass 18695, 13,604 passes earlier, to 19346; at the Junk Shop the Life Gauge is declined (DOWN, CROSS: No;
+TRIANGLE) and the Motor is sold; the Power Raiser α and the Sniper Unit are bought and equipped as segroute71 does (280z left). Then
+a `doorroute.py` walk to the Uptown support car, Roll's Special Weapons → Change Weapon back to the old special weapon (wsel 2 → 11
+at 22480; the Machine Buster stays developed), a walk to segroute71's Lake door spot (-6704, 2304), and its presses from 35210 on,
+10,876 passes earlier: boat 634 of 2048, the ruins' entrance at 41690, life 80.
+
+**Why the old weapon.** From the Machine Buster card with wsel 2 the Lake legs replay with segroute71's inputs (Continue hands over
+1 pass later, so +1) as far as the gate, but the boss leg kills Mega Man: from the boss room the game's `rand()` count differs (5200:
+1,341 with wsel 2, 1,512 with wsel 11, the same card and inputs), so the fight differs. Lane3 never fires the special weapon; the
+selected weapon alone changes the stream. With wsel 11 every Lake leg replays unchanged (delta 0) with L's life values.
+
+**The legs** (each `card-lake-earned-mb-<leg>`, `chain: copy`, no forge of its own (the inherited Woods 0x604 one stays in the
+ancestry); buster 2/1/2/0, parts 10/11 throughout; lane3's press file, frames and input hash unchanged except the five own files
+below). Life is the leg's end with max life 80; segroute71's life (max 96) in brackets.
+
+| Card | Start | Ends | Life | Zenny | wsel |
+|---|---|---|---|---|---|
+| mb-ruins (own file) | card-lake-earned-machine-buster | stage 20 area 0, ruins entrance | 80 | 280 | 11 |
+| mb-key1 | mb-ruins | area 1 | 50 (66) | 280 | 11 |
+| mb-key2 | mb-key1 | area 2 | 32 (48) | 280 | 11 |
+| mb-key2-home | mb-key2 | area 1 | 80 | 280 | 11 |
+| mb-key3 | mb-key2-home | area 2 | 32 (48) | 280 | 11 |
+| mb-gate | mb-key3 | area 4 | 80 | 280 | 11 |
+| mb-boss-won | mb-gate | area 4, the Lake boss won | 16 (32) | 280 | 11 |
+| mb-takeoff (own file) | mb-boss-won | Clozer, stage 27 area 6 | 48 (16) | 280 | 11 |
+| mb-clozer-area5 | mb-takeoff | stage 19 area 5 | 80 | 280 | 11 |
+| mb-clozer-area9 | mb-clozer-area5 | stage 19 area 9 | 40 (56) | 1,030 | 11 |
+| mb-clozer-key535 (own file) | mb-clozer-area9 | area 8, key 535 | 80 (16) | 1,030 | 11 |
+| mb-clozer-generator | mb-clozer-key535 | area 8 | 80 | 1,030 | 11 |
+| mb-clozer-guidance-flutter | mb-clozer-generator | area 11 | 48 (64) | 1,030 | 11 |
+| mb-clozer-active-flutter | mb-clozer-guidance-flutter | area 11, the Active Buster | 80 | 1,030 | 8 |
+| mb-clozer-key534 | mb-clozer-active-flutter | area 5 | 80 | 1,030 | 8 |
+| mb-clozer-roof | mb-clozer-key534 | area 6 | 80 | 1,030 | 8 |
+| mb-clozer-boss | mb-clozer-roof | area 8, the boss won | 0 (0) | 1,030 | 8 |
+| mb-clozer-console-area4 (split) | mb-clozer-boss | area 4 entered | 8 | 1,030 | 8 |
+| mb-clozer-console (own file) | mb-clozer-console-area4 | area 2, the console | 80 (4) | 1,030 | 8 |
+| mb-clozer-air-first | mb-clozer-console | stage 23 area 3 | 80 (96) | 1,030 | 8 |
+| mb-clozer-air-win | mb-clozer-air-first | stage 27 area 8, chapter 8 | 51 (67) | 1,030 | 8 |
+| mb-clozer-city-heal | mb-clozer-air-win | stage 25 area 3 | 80 | 1,030 | 8 |
+| mb-heal-terminal (own file) | mb-clozer-city-heal | stage 26 area 0, the Main Gate heal terminal, chapter 8 pending 9 | 80 (96) | 1,030 | 8 |
+
+**How far: lane3's `card-earned-ch9-heal-terminal`, reached.** The last card stands where segroute75's does ((-1578, 3789), the
+same chapter, pending chapter and story flags) with the Machine Buster developed and max life 80; Zenny 1,030 (segroute75: 850,
+its chain bought the Life Gauge). wsel: the old special weapon (11) is needed from the Lake boss on (above); lane3's own
+active-flutter presses then select the Active Buster (wsel 8, pass 6750), as on lane3's chain. The Machine Buster (wsel 2) is never
+needed on these legs; it stays developed for the player to select.
+
+**The takeoff** (`config/pc_play_seg_lake_earned_mb_takeoff.press`). Segroute71's takeoff presses from
+`card-lake-earned-mb-boss-won` (Continue: life 80) take 16 in area 2 (pass 10141) and 64 in area 0 (11513, 11592): killed at
+11600. What did not work: a card split at the area-0 entry (Continue refills to 80, but the new `rand()` stream makes area 0 take
+32, 40 and more), and one-press dodges in area 0 (three of 44 survive with 8 but no longer finish the room). What works: CROSS added
+to the press at 10118 (a jump; the only one of 72 one-press changes at 10076..10142 that keeps the route) enters area 0 with 80;
+from 11140 a closed-loop walk (`doorroute.py walk`, no fighting) follows segroute71's area-0 path (one 32 hit: 48) to its spot
+(249, -27343), turns to 4064 (its 4056), and segroute71's own presses from 12272 on, 42 passes earlier, take it north to
+(268, -29711) and on through the takeoff to Clozer: stage 27 area 6 (-64, 192), life 48 (segroute71: 16).
+
+**Key 535** (`config/pc_play_seg_lake_earned_mb_clozer_key535.press`). Segroute71's presses from `card-lake-earned-mb-clozer-area9`
+(Continue: life 80) meet a reaverbot in area 9 that hits 40 at 5462 and 40 at 6414: killed (segroute71 ends that leg at 16 from
+96). 80 one-press changes (CROSS, LEFT, RIGHT, DOWN at 5380..5460 and 6330..6412) and 20 start delays (1..40 passes) all died.
+What works: a closed-loop walk from 5200 to area 9's door (-6749, 5839) at 5596, untouched; L1 30 at 5600 and CIRCLE at 5638 (area
+8 at 5720); then segroute71's presses from 6716 on, 996 passes earlier: key 535 at (-6200, 781), life 80.
+
+**The console** (`config/pc_play_seg_lake_earned_mb_clozer_console.press`). Segroute71's presses from `card-lake-earned-mb-clozer-boss`
+(Continue: life 80) take 32 in area 9, 40 in area 5 and 12 in area 3: killed at 8800 (segroute71 ends at 4). The
+split: `card-lake-earned-mb-clozer-console-area4` is segroute71's own file cut at the area-4 entry (`press_count` 337, card at 7872,
+life 8). Its Continue (life 80) restarts at area 4's door and walks in as segroute71 does (its 7891 is this file's 5199); its
+presses from 7878 on, 2692 passes earlier, cross area 4 untouched; area 3 by segroute71's presses takes 60 and ends off route, so a
+closed-loop walk from 5862 goes north through area 3 to its door (-288, 2255), untouched; CIRCLE at 5996..6020 (area 1 at 6078, its
+8968); segroute71's presses from 8976 on, 2890 passes earlier: the console, area 2 (256, 128), life 80, every story flag as
+segroute71's.
+
+**The lost fights (item 3).** Three fights were lost with segroute71's inputs at max life 80: the takeoff's area 0, key 535's area
+9 and the console's areas 9-3, each by 4..40 points (the bench's L column). Each lever was a new path, not more life: a jump plus a
+closed-loop walk (takeoff, best 48), a closed-loop walk (key 535, best 80) and a card split plus a walk (console, best 80). No leg
+is now lost. Buying the Life Gauge earlier does not reach them: 280z after the Junk Shop (selling the old Power Raiser and Turbo
+Charger too would give about 80z), no Zenny on the Lake legs, and the refractors' 750z come at the end of the area-9 leg, inside
+Clozer, with no shop before the console. The first shop after them is in the city (after mb-clozer-city-heal, 1,030z): the Life
+Gauge (500z) can be bought there, after this chain.
+
+**Redux** (`~/MML1/bin/pcsx-redux`, `jev_play.py replay`, state every 50 passes, compared with the PC's): the ruins file from
+`card-lake-earned-machine-buster` is the same to pass 13150; the first difference is at 13200 (x PC -3610 vs Redux -3577, z 3497 vs
+3528), in the Apple Market after the Junk Shop; 571 of 834 lines differ and Redux ends in the Apple Market (stage 4) at 41700. The
+takeoff file from `card-lake-earned-mb-boss-won` is the same to 8750; the first difference is at 8800 (y PC -338 vs Redux -306, z
+-13572 vs -13564), in area 2 before the jump; 639 of 819 lines differ and Redux ends at stage 0 (x 2657, z -4833) at 40958. The
+key-535 file from `card-lake-earned-mb-clozer-area9` is the same to 5050; at 5100 only the `rand()` count differs (PC 20, Redux
+16), position from 5150 (y 956 vs 845, z -1156 vs -1116); 56 of 157 lines differ, yet Redux ends where the PC does: stage 19,
+(-6200, 781), life 80. The other new files (console, heal terminal) were not run on Redux. All are checked on the PC only, like
+pcplay54's and pcplay56's.
 
 ## Continue after GAME OVER (m7-gotitle1)
 
