@@ -1930,8 +1930,8 @@ segroute71's.
 closed-loop walk (takeoff, best 48), a closed-loop walk (key 535, best 80) and a card split plus a walk (console, best 80). No leg
 is now lost. Buying the Life Gauge earlier does not reach them: 280z after the Junk Shop (selling the old Power Raiser and Turbo
 Charger too would give about 80z), no Zenny on the Lake legs, and the refractors' 750z come at the end of the area-9 leg, inside
-Clozer, with no shop before the console. The first shop after them is in the city (after mb-clozer-city-heal, 1,030z): the Life
-Gauge (500z) can be bought there, after this chain.
+Clozer, with no shop before the console. The first shop after them is in the city (from mb-clozer-air-win, 1,030z): m7-pcplay58
+bought the Life Gauge (500z) there by inputs (`card-lake-earned-mb-city-gauge`: max life 96, flag 0x523, 530z; next section).
 
 **Redux** (`~/MML1/bin/pcsx-redux`, `jev_play.py replay`, state every 50 passes, compared with the PC's): the ruins file from
 `card-lake-earned-machine-buster` is the same to pass 13150; the first difference is at 13200 (x PC -3610 vs Redux -3577, z 3497 vs
@@ -1944,6 +1944,11 @@ key-535 file from `card-lake-earned-mb-clozer-area9` is the same to 5050; at 510
 pcplay54's and pcplay56's.
 
 ### The Life Gauge, Uptown and the sub-city on the Machine Buster branch (m7-pcplay58)
+
+**Provenance.** Every leg below is earned by inputs, with no forge of its own; the Woods 0x604 forge (pcplay26) stays in each card's
+ancestry, inherited via `card-lake-earned-machine-buster`. The press headers say so too (pcplay58 review). The release checks
+assert max life (`hp_max`, PL_WORK +0xB0) and the Life Gauge flag 0x523 (`flag523`) at the purchase and every handoff after it
+(m7-pcplay59: two observer facts the PC log appends).
 
 **The Life Gauge, bought by inputs** (`config/pc_play_seg_lake_earned_mb_city_gauge.press`, `card-lake-earned-mb-city-gauge`;
 it replaces pcplay57's `mb-clozer-city-heal`, which bought nothing). From `card-lake-earned-mb-clozer-air-win` (1,030z), segroute73's
