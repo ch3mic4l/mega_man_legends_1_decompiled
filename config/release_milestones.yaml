@@ -7697,59 +7697,72 @@ milestones:
     evidence: CPU replay; the title.
 
 # P-S65: earned loadout survey branch; historical release ids stay unchanged.
-- id: card-earned-road-604-survey
+- id: card-earned-woods-license
   milestone: 36
   start: card-road-stage10
-  frames: 5150
+  frames: 47518
   cd_timing: cpu
-  evidence: 'P-S65: FORGED survey beside the unchanged historical Woods card. Continue and copy-save the input-earned HP80
-    road loadout, then add only Woods defeat flag0x604. Woods phase two remains unrouted; no loadout, position, chapter or
-    other flag override.'
-  press_file: config/pc_play_woods_forge.press
+  evidence: docs/pc-playthrough-segroute75.md; Woods boss victory, license and Downtown by inputs; no forge.
+  press_file: config/pc_play_seg_woods_earned_license.press
   card:
     generate: true
-    at: 5150
+    at: 47516
     files: 1
     chain: copy
-    set_flags:
-    - 1540
   checks:
-  - pass: 5140
+  - pass: 36910
     facts:
       stage: 10
       win: 29
       area: 0
-      hp: 80
-      flag7e1: 0
-      x: [-2077, -2045]
-      y: [-1553, -1521]
-      z: [9679, 9711]
-    evidence: 'm7-segroute67 review fix: fresh earned-road replay at pass5140, (-2061,-1537,9695), HP80; build/pc/segroute67/review-checkpoint/probe.log'
-  input_sha256: 9bc1256696b7b70b216a7cdffba80671dbe1d55fd4b4328ce0b06dae74e74ebc
+      hp: 33
+      msg: 0
+      x: -4736
+      y: -1
+      z: 7808
+      chapter: 1
+      pending_chapter: 1
+    evidence: P-S75 full replay of input-earned Woods ancestry; ordinary Continue/save copy, no override.
+  - pass: 47510
+    facts:
+      stage: 5
+      win: 24
+      area: 0
+      hp: 33
+      msg: 0
+      x: 6177
+      y: -1
+      z: -1503
+      yaw: 2136
+      chapter: 2
+      pending_chapter: 2
+    evidence: P-S75 full replay of input-earned Woods ancestry; ordinary Continue/save copy, no override.
+  input_sha256: 7781a78227dc8f27b917005d6f84b94383da171b193fa3d1e08d089cd3614abb
 - id: card-earned-forest-604-survey
   milestone: 38
-  start: card-earned-road-604-survey
-  frames: 19300
+  start: card-earned-woods-license
+  frames: 6190
   cd_timing: cpu
-  evidence: 'P-S65: unchanged Forest entrance inputs on the earned HP80 road survey with only0x604 forged. Ordinary copy save;
-    same historical endpoint and chapter.'
-  press_file: config/pc_play_forest_entrance.press
+  evidence: docs/pc-playthrough-segroute75.md; legacy id retained, now descended from the input-earned Woods victory
+    without a forge.
+  press_file: config/pc_play_seg_forest_earned_entrance.press
   card:
     generate: true
-    at: 19300
+    at: 6188
     files: 1
     chain: copy
   checks:
-  - facts:
+  - pass: 5200
+    facts:
       stage: 5
       area: 0
       hp: 80
       msg: 0
       chapter: 2
       pending_chapter: 2
-    evidence: P-S65 full PC replay on the earned HP80 survey; inherited0x604 only.
-    pass: 17600
-  - facts:
+    evidence: P-S75 full replay of input-earned Woods ancestry; ordinary Continue/save copy, no override.
+  - pass: 6184
+    facts:
       stage: 3
       win: 22
       area: 2
@@ -7762,9 +7775,8 @@ milestones:
       y: -1
       z: 24576
       yaw: 2136
-    evidence: P-S65 full PC replay on the earned HP80 survey; inherited0x604 only.
-    pass: 19290
-  input_sha256: ee839968cfa864ad024fe688a83764437b7819e691c277941f6892ad819bba90
+    evidence: P-S75 full replay of input-earned Woods ancestry; ordinary Continue/save copy, no override.
+  input_sha256: 0bdf371d0ccf721ccfbe3361c0ad3815df290c8db9b49d7aaa043d3e727c8d77
 - id: card-earned-cardon-arrival-survey
   milestone: seg_cardon_earned_arrival
   start: card-earned-forest-604-survey
@@ -7907,8 +7919,8 @@ milestones:
   start: card-earned-cardon-chapter4-survey
   cd_timing: cpu
   frames: 34004
-  evidence: docs/pc-playthrough-segroute67.md; earned Cardon and Roll prerequisites, inherited Woods 0x604
-    survey only; no new card override
+  evidence: docs/pc-playthrough-segroute67.md; earned Cardon and Roll prerequisites, input-earned Woods via card-earned-woods-license
+    (P-S75); no new card override
   press_file: config/pc_play_seg_lake_earned_takeoff.press
   input_sha256: 545eee74d6fd6afefe40ce82e833d13f382e659106930e5a2783dd51c05bf446
   card:
@@ -7984,8 +7996,8 @@ milestones:
   start: card-lake-earned-takeoff-survey
   cd_timing: cpu
   frames: 43812
-  evidence: docs/pc-playthrough-segroute67.md; first Lake win with the earned takeoff
-    card; inherited Woods 0x604 survey only
+  evidence: docs/pc-playthrough-segroute67.md; first Lake win with the earned takeoff card; input-earned Woods via
+    card-earned-woods-license (P-S75)
   press_file: config/pc_play_seg_lake_earned_boat1.press
   input_sha256: 123d09e20ffef9490fe19af63e124300b345523baa2f330c70fac8ae46ee20f4
   checks:
@@ -8024,8 +8036,8 @@ milestones:
   start: card-earned-cardon-chapter4-survey
   cd_timing: cpu
   frames: 42604
-  evidence: docs/pc-playthrough-segroute69.md; shop purchase by inputs; inherited Woods 0x604 survey only;
-    no new override
+  evidence: docs/pc-playthrough-segroute69.md; shop purchase by inputs; input-earned Woods via card-earned-woods-license
+    (P-S75); no new override
   press_file: config/pc_play_seg_lake_earned_range.press
   input_sha256: f23bdc8c7b5de756b7dc4c56a359b195e864ad8c12a008cdb131f912bef7a301
   card:
@@ -8067,8 +8079,8 @@ milestones:
   start: card-lake-earned-takeoff-survey
   cd_timing: cpu
   frames: 43812
-  evidence: docs/pc-playthrough-segroute69.md; input-earned first Lake win saved by
-    copy; inherited Woods 0x604 survey only
+  evidence: docs/pc-playthrough-segroute69.md; input-earned first Lake win saved by copy; input-earned Woods via
+    card-earned-woods-license (P-S75)
   press_file: config/pc_play_seg_lake_earned_boat1.press
   input_sha256: 123d09e20ffef9490fe19af63e124300b345523baa2f330c70fac8ae46ee20f4
   checks:
@@ -8107,8 +8119,8 @@ milestones:
   start: card-lake-earned-boat1-won-survey
   cd_timing: cpu
   frames: 26390
-  evidence: docs/pc-playthrough-segroute69.md; Motor sold and parts bought by inputs;
-    inherited Woods 0x604 survey only; no new override
+  evidence: docs/pc-playthrough-segroute69.md; Motor sold and parts bought by inputs; input-earned Woods via card-earned-woods-license
+    (P-S75); no new override
   press_file: config/pc_play_seg_lake_earned_pair.press
   input_sha256: 895ac190631c77e6110722625aa7f9aa14fe3d30d036f237120f397e7c531476
   card:
@@ -8147,8 +8159,8 @@ milestones:
   start: card-lake-earned-boat1-won-survey
   cd_timing: cpu
   frames: 41840
-  evidence: docs/pc-playthrough-segroute69.md; both boat wins and sub-gate entry earned by inputs; inherited
-    Woods 0x604 survey only
+  evidence: docs/pc-playthrough-segroute69.md; both boat wins and sub-gate entry earned by inputs; input-earned
+    Woods via card-earned-woods-license (P-S75)
   press_file: config/pc_play_seg_lake_earned_intercept.press
   input_sha256: 7e4fc51cbd2ceb357ced51f70b1912c0da5e08110d170a699717a479ef38648c
   press_count: 4309
@@ -8183,16 +8195,15 @@ milestones:
       part0: 10
       part1: 11
       part2: 0
-    evidence: 'P-S69 complete PC replay: both boats defeated, carried player/boat life, purchased pair
-      and chapter6.'
+    evidence: 'P-S69 complete PC replay: both boats defeated, carried player/boat life, purchased pair and chapter6.'
     pass: 41838
 - id: card-lake-earned-ruins-survey
   milestone: seg_lake_earned_ruins
   start: card-lake-earned-boat1-won-survey
   cd_timing: cpu
   frames: 45000
-  evidence: docs/pc-playthrough-segroute69.md; both boat wins and sub-gate entry earned by inputs; inherited
-    Woods 0x604 survey only
+  evidence: docs/pc-playthrough-segroute69.md; both boat wins and sub-gate entry earned by inputs; input-earned
+    Woods via card-earned-woods-license (P-S75)
   press_file: config/pc_play_seg_lake_earned_intercept.press
   input_sha256: 7e4fc51cbd2ceb357ced51f70b1912c0da5e08110d170a699717a479ef38648c
   card:
@@ -8226,15 +8237,14 @@ milestones:
       part0: 10
       part1: 11
       part2: 0
-    evidence: 'P-S69 complete PC replay: both boats defeated, carried player/boat life, purchased pair
-      and chapter6.'
+    evidence: 'P-S69 complete PC replay: both boats defeated, carried player/boat life, purchased pair and chapter6.'
     pass: 44996
 - id: card-lake-earned-life-ruins-survey
   milestone: seg_lake_earned_life_ruins
   start: card-lake-earned-boat1-won-survey
   cd_timing: cpu
   frames: 52500
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license (P-S75); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_ruins.press
   input_sha256: 4328248387fed417e9507ae09a520440b2cfcb16c1b521342110b51589b664cf
@@ -8393,14 +8403,15 @@ milestones:
       part0: 10
       part1: 11
       part2: 0
-    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; inherited Woods 0x604 via card-earned-road-604-survey.
+    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; input-earned Woods via card-earned-woods-license
+      (P-S75).
 - id: card-lake-earned-life-key1-survey
   press_count: 560
   milestone: seg_lake_earned_life_key1
   start: card-lake-earned-life-ruins-survey
   cd_timing: cpu
   frames: 12622
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license (P-S75); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_key1.press
   input_sha256: 5dab3d34c87caa059eab6f427da82d4df813ad2749b12a72fff92853e3e650a4
@@ -8439,13 +8450,14 @@ milestones:
       part0: 10
       part1: 11
       part2: 0
-    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; inherited Woods 0x604 via card-earned-road-604-survey.
+    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; input-earned Woods via card-earned-woods-license
+      (P-S75).
 - id: card-lake-earned-life-key2-survey
   milestone: seg_lake_earned_life_key2
   start: card-lake-earned-life-key1-survey
   cd_timing: cpu
   frames: 11792
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license (P-S75); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_key2.press
   input_sha256: c9d9a9e990394d7e129416837c448fed3b98894954e420556bd46f4e3b228dca
@@ -8484,13 +8496,14 @@ milestones:
       part0: 10
       part1: 11
       part2: 0
-    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; inherited Woods 0x604 via card-earned-road-604-survey.
+    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; input-earned Woods via card-earned-woods-license
+      (P-S75).
 - id: card-lake-earned-life-key2-home-survey
   milestone: seg_lake_earned_life_key2_home
   start: card-lake-earned-life-key2-survey
   cd_timing: cpu
   frames: 9402
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license (P-S75); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_key2_home.press
   input_sha256: 0e2e00c51dd3d991989adfaa5a18b3426bb48b6ed2fb98780cd4b62a7be1b767
@@ -8529,13 +8542,14 @@ milestones:
       part0: 10
       part1: 11
       part2: 0
-    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; inherited Woods 0x604 via card-earned-road-604-survey.
+    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; input-earned Woods via card-earned-woods-license
+      (P-S75).
 - id: card-lake-earned-life-key3-survey
   milestone: seg_lake_earned_life_key3
   start: card-lake-earned-life-key2-home-survey
   cd_timing: cpu
   frames: 11902
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license (P-S75); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_key3.press
   input_sha256: 98dc27f96b4d1acb0bd6dfd235579f9d95748a4e07e5de1cd75cc610d295e917
@@ -8574,13 +8588,14 @@ milestones:
       part0: 10
       part1: 11
       part2: 0
-    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; inherited Woods 0x604 via card-earned-road-604-survey.
+    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; input-earned Woods via card-earned-woods-license
+      (P-S75).
 - id: card-lake-earned-life-gate-survey
   milestone: seg_lake_earned_life_gate
   start: card-lake-earned-life-key3-survey
   cd_timing: cpu
   frames: 24116
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license (P-S75); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_gate.press
   input_sha256: e780f1c707d75b6e08e791651ebd9ebac6d087a75604df61b690863562a52dc2
@@ -8620,14 +8635,14 @@ milestones:
       part0: 10
       part1: 11
       part2: 0
-    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, input-earned Woods
+      via card-earned-woods-license (P-S75).
 - id: card-lake-earned-life-boss-won-survey
   milestone: seg_lake_earned_life_boss_won
   start: card-lake-earned-life-gate-survey
   cd_timing: cpu
   frames: 16000
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license (P-S75); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_boss_won.press
   input_sha256: f8c1c3d3d9373d3122fa4d964735a885bc7e5717b26768b110c21f9e44aebcb1
@@ -8667,14 +8682,14 @@ milestones:
       part0: 10
       part1: 11
       part2: 0
-    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, input-earned Woods
+      via card-earned-woods-license (P-S75).
 - id: card-lake-earned-life-takeoff-survey
   milestone: seg_lake_earned_life_takeoff
   start: card-lake-earned-life-boss-won-survey
   cd_timing: cpu
   frames: 41000
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license (P-S75); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_takeoff.press
   input_sha256: a785c5c6fdc1a6b29d95ee906d12771b766570e9a5d3ffba375b335d575d5aa2
@@ -8714,14 +8729,14 @@ milestones:
       part0: 10
       part1: 11
       part2: 0
-    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, input-earned Woods
+      via card-earned-woods-license (P-S75).
 - id: card-lake-earned-life-clozer-area5-survey
   milestone: seg_lake_earned_life_clozer_area5
   start: card-lake-earned-life-takeoff-survey
   cd_timing: cpu
   frames: 26736
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license (P-S75); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_area5.press
   input_sha256: 7b89bf75a7f769cb9afb93278b59f72d232ddb8791b56bb1494550ecafc1fb6e
@@ -8768,14 +8783,14 @@ milestones:
       flag53: 0
       flag44: 0
       flag21: 0
-    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, input-earned Woods
+      via card-earned-woods-license (P-S75).
 - id: card-lake-earned-life-clozer-area9-survey
   milestone: seg_lake_earned_life_clozer_area9
   start: card-lake-earned-life-clozer-area5-survey
   cd_timing: cpu
   frames: 8280
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license (P-S75); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_area9.press
   input_sha256: bfe9e7d09d2f1cbe1ccdb0f2f2e18da92ed58c2f7bb0b4448f88e0666791896d
@@ -8822,14 +8837,14 @@ milestones:
       flag53: 0
       flag44: 0
       flag21: 0
-    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, input-earned Woods
+      via card-earned-woods-license (P-S75).
 - id: card-lake-earned-life-clozer-key535-survey
   milestone: seg_lake_earned_life_clozer_key535
   start: card-lake-earned-life-clozer-area9-survey
   cd_timing: cpu
   frames: 8870
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license (P-S75); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_key535.press
   input_sha256: 0e702241f0e19c2aec2d50ba5a3ed57ccdd1ce41e912d2c478fc197c40beb599
@@ -8876,14 +8891,14 @@ milestones:
       flag53: 0
       flag44: 0
       flag21: 0
-    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, input-earned Woods
+      via card-earned-woods-license (P-S75).
 - id: card-lake-earned-life-clozer-generator-survey
   milestone: seg_lake_earned_life_clozer_generator
   start: card-lake-earned-life-clozer-key535-survey
   cd_timing: cpu
   frames: 7334
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license (P-S75); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_generator.press
   input_sha256: 7fb65e5746caf3e18055452ad45e014d5391584cc2bfcd6b09e8907bdfb3ae1d
@@ -8930,14 +8945,14 @@ milestones:
       flag53: 0
       flag44: 0
       flag21: 0
-    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, input-earned Woods
+      via card-earned-woods-license (P-S75).
 - id: card-lake-earned-life-clozer-guidance-flutter-survey
   milestone: seg_lake_earned_life_clozer_guidance_flutter
   start: card-lake-earned-life-clozer-generator-survey
   cd_timing: cpu
   frames: 14800
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; input-earned Woods via card-earned-woods-license (P-S75); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_guidance_flutter.press
   input_sha256: 5156efb66943ba7638940305b9230db0b14ded7689f21c00f8549e8322c6f4b8
@@ -8984,14 +8999,14 @@ milestones:
       flag53: 0
       flag44: 0
       flag21: 0
-    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, input-earned Woods
+      via card-earned-woods-license (P-S75).
 - id: card-lake-earned-life-clozer-active-flutter-survey
   milestone: seg_lake_earned_life_clozer_active_flutter
   start: card-lake-earned-life-clozer-guidance-flutter-survey
   cd_timing: cpu
   frames: 7500
-  evidence: docs/pc-playthrough-segroute73.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute73.md; input-earned Woods via card-earned-woods-license (P-S75); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_active_flutter.press
   input_sha256: 56a3a5dd7e56b94ff40500afbe61c81ea484521a8257f2ab5d2c8d5a3996e232
@@ -9038,14 +9053,14 @@ milestones:
       flag53: 0
       flag44: 0
       flag21: 0
-    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, input-earned Woods via
+      card-earned-woods-license (P-S75).
 - id: card-lake-earned-life-clozer-key534-survey
   milestone: seg_lake_earned_life_clozer_key534
   start: card-lake-earned-life-clozer-active-flutter-survey
   cd_timing: cpu
   frames: 9804
-  evidence: docs/pc-playthrough-segroute73.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute73.md; input-earned Woods via card-earned-woods-license (P-S75); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_key534.press
   input_sha256: 53c820bb81fd855cb11c0e673e5676d1bf53402cea7a34d0a09bfab301d2d8b5
@@ -9092,14 +9107,14 @@ milestones:
       flag53: 0
       flag44: 0
       flag21: 0
-    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, input-earned Woods via
+      card-earned-woods-license (P-S75).
 - id: card-lake-earned-life-clozer-roof-survey
   milestone: seg_lake_earned_life_clozer_roof
   start: card-lake-earned-life-clozer-key534-survey
   cd_timing: cpu
   frames: 6478
-  evidence: docs/pc-playthrough-segroute73.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute73.md; input-earned Woods via card-earned-woods-license (P-S75); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_roof.press
   input_sha256: fb665c642406144870b1811dc5d7f1c0021768e092993b547c192e1c822a9888
@@ -9146,14 +9161,14 @@ milestones:
       flag53: 0
       flag44: 0
       flag21: 0
-    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, input-earned Woods via
+      card-earned-woods-license (P-S75).
 - id: card-lake-earned-life-clozer-boss-survey
   milestone: seg_lake_earned_life_clozer_boss
   start: card-lake-earned-life-clozer-roof-survey
   cd_timing: cpu
   frames: 11826
-  evidence: docs/pc-playthrough-segroute73.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute73.md; input-earned Woods via card-earned-woods-license (P-S75); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_boss.press
   input_sha256: e347861b6c799c41e7d56d5f767ebf79dd1e21c6c838d96be1c33817999a837d
@@ -9200,14 +9215,14 @@ milestones:
       flag53: 1
       flag44: 0
       flag21: 0
-    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, input-earned Woods via
+      card-earned-woods-license (P-S75).
 - id: card-lake-earned-life-clozer-console-survey
   milestone: seg_lake_earned_life_clozer_console
   start: card-lake-earned-life-clozer-boss-survey
   cd_timing: cpu
   frames: 9426
-  evidence: docs/pc-playthrough-segroute73.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute73.md; input-earned Woods via card-earned-woods-license (P-S75); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_console.press
   input_sha256: 7f894b7e59f96f5d851730bed179fd316b69e70f6d94dba514825c98c518ba7e
@@ -9254,14 +9269,14 @@ milestones:
       flag53: 1
       flag44: 0
       flag21: 0
-    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, input-earned Woods via
+      card-earned-woods-license (P-S75).
 - id: card-lake-earned-life-clozer-air-first-survey
   milestone: seg_lake_earned_life_clozer_air_first
   start: card-lake-earned-life-clozer-console-survey
   cd_timing: cpu
   frames: 23376
-  evidence: docs/pc-playthrough-segroute73.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute73.md; input-earned Woods via card-earned-woods-license (P-S75); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_air_first.press
   input_sha256: 1b7994ae46ba0328454f1cdf5c06be76872b11eabd48a120feaa1554fbe899c1
@@ -9308,14 +9323,14 @@ milestones:
       flag53: 1
       flag44: 1
       flag21: 1
-    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, input-earned Woods via
+      card-earned-woods-license (P-S75).
 - id: card-lake-earned-life-clozer-air-win-survey
   milestone: seg_lake_earned_life_clozer_air_win
   start: card-lake-earned-life-clozer-air-first-survey
   cd_timing: cpu
   frames: 26004
-  evidence: docs/pc-playthrough-segroute73.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute73.md; input-earned Woods via card-earned-woods-license (P-S75); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_air_win.press
   input_sha256: 56fcc421adb1b5d608e19f9f2cb512afe23977633b7b02e0cf18f09737813a98
@@ -9363,14 +9378,14 @@ milestones:
       flag53: 1
       flag44: 1
       flag21: 1
-    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, input-earned Woods via
+      card-earned-woods-license (P-S75).
 - id: card-lake-earned-life-clozer-city-heal-survey
   milestone: seg_lake_earned_life_clozer_city_heal
   start: card-lake-earned-life-clozer-air-win-survey
   cd_timing: cpu
   frames: 20804
-  evidence: docs/pc-playthrough-segroute73.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute73.md; input-earned Woods via card-earned-woods-license (P-S75); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_city_heal.press
   input_sha256: 97587b671d5e46b5a449159c980c1a5c52e7325fcb6bcaf5fe7214a468d23db0
@@ -9418,5 +9433,45 @@ milestones:
       flag53: 1
       flag44: 1
       flag21: 1
-    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, input-earned Woods via
+      card-earned-woods-license (P-S75).
+- id: card-earned-ch9-heal-terminal
+  milestone: seg_earned_ch9_heal_terminal
+  start: card-lake-earned-life-clozer-city-heal-survey
+  frames: 13152
+  cd_timing: cpu
+  evidence: docs/pc-playthrough-segroute75.md; heal terminal and shutter by inputs on the fully earned chain; ordinary
+    save copy, no forge.
+  press_file: config/pc_play_seg_earned_ch9_heal_terminal.press
+  input_sha256: 199d15f4a6eba1a48a103bfb7440c4f8797eb76d1b7966f54f91b5a80ff12af3
+  card:
+    generate: true
+    at: 13150
+    files: 1
+    chain: copy
+  checks:
+  - facts:
+      stage: 26
+      win: 45
+      area: 0
+      x: -1578
+      y: -1
+      z: 3789
+      yaw: 1944
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 8
+      pending_chapter: 9
+      zenny_raw: 85
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag521: 1
+      flag53d: 1
+    evidence: P-S75 full PC replay; saved flag 0x56 set, checksum valid; input-earned Woods ancestry.
+    pass: 13148
