@@ -91,6 +91,108 @@ session" above). Nine of the fourteen targets now have a name (st15–st18, st1a
 this session did not resolve them. The hover controls' Up/Down sign and freeze-fall steadiness are not
 evaluated here; the user did not report on them this session.
 
+## Verified by playthrough (2026-11)
+
+The game's **save-location label** is the 13-glyph row `D_8008CE94[stage]`
+(main RAM `0x8008CE94`; declaration in `src/main/game_80064060.c:998`).
+`Save_image_build` saves `Game_stage[0]` at save-record offset `0x100`
+(`game_80064060.c:622`); `Card_load_slots` copies that row's 13 bytes to the
+slot's text buffer `D_8008D168[i]` (`:1162`). The save-choice paths use the same
+lookup (`:1411`, `:1478`). **Area does not index this table.** These are save
+labels, not a complete dictionary of room names: stage 0 even uses the empty-slot
+label, and the museum's stage uses its district's name. A placeholder such as
+`STAGE17` supplies no geographic name.
+
+On 2026-11-14, read-only GDB probes on the PC build read the live stage, area
+and selected row at the loop-top passes below, while replaying the existing
+release inputs with CPU CD timing. The probe breaks on `pc_jev_state_text`
+(`src/pc/game/jev_link.c:129`); `--jev-from PASS --jev-step 2000000` selects the
+loop top, and the probe reads `ps1ram` at `0xC1B60` (stage), `0xC1B61` (area)
+and `0x8CE94 + 13*stage`. Glyph indices are decoded with the game's font order;
+no game data or new presses are committed. Local observations and replay logs
+are under `build/pc/stagenames/`; the task report records the tested revision.
+
+The census covered lane3 `417ec21ce`, lane6 `58ee4f7cd` and decomp `4c2ec38b7`
+release manifests. All 31 units have an observation, so none needs an
+**unreached/static** row. `museum-open` is lane6's existing route; all other IDs
+are in lane3's manifest. The museum replay uses lane6's existing
+`release-run-0wq89w0g-card-forest-entrance.mcd` as a scratch card on this lane's
+PC program. No lane was merged and no destination was forged for these probes.
+
+“Verified” means the original name agrees, or the originally unidentified scene
+is now identified by the input route. “Corrected” means the game label differs,
+an unknown is resolved, or the old cutscene description misses playable content.
+A broader or placeholder **save label does not disprove the user's more specific
+physical mark**. The abridged marks below are comparisons; the original table
+and its notes remain unchanged immediately below this section.
+
+| Stage | Unit | Area (decimal) | Milestone @ pass | Game save-location label | User mark (abridged) | Verdict |
+|---:|---|---:|---|---|---|---|
+| 0 | st00 | 1 | `first-ruin` @ 5000 | No data. | Ocean Tower (+ boss room) | corrected: label only; opening ruin |
+| 1 | st01 | 0 | `boot-title` @ 300 | STAGE1 | unknown (timing) | corrected: intro/title; placeholder |
+| 2 | st02 | 0 | `boss-kattelox` @ 18000 | STAGE2 | unknown (timing) | corrected: opening flight; placeholder |
+| 3 | st03 | 1 | `boss-kattelox` @ 26500 | Cardon Forest | Kattelox Island (+ Support Car); Cardon Forest | verified: Cardon Forest |
+| 4 | st04 | 0 | `story-gate-stage4` @ 34250 | Apple Market | Apple Market (+ shops) | verified |
+| 5 | st05 | 0 | `route-uptown` @ 68355 | Downtown | Downtown (+ cutscene) | verified |
+| 6 | st06 | 0 | `route-cityhall` @ 72879 | City Hall | City Hall | verified |
+| 7 | st07 | 0 | `reset-attract-second-game` @ 12110 | STAGE7 | unknown (fell) | corrected: attract demo; placeholder |
+| 8 | st08 | 0 | `card-lake-earned-life-takeoff-survey` @ 36000 | Uptown | Uptown (after fall) | verified |
+| 9 | st09 | 0 | `route-subgate` @ 43220 | Ruins | Kattelox Island Underground Ruins (+ Area 2) | corrected: broader save label |
+| 10 | st0a | 0 | `route-road_stage10` @ 59070 | Clozer Woods | Clozer Woods Sub-Gate | corrected: save label Clozer Woods |
+| 11 | st0b | 2 | `seg_lake_earned_boat1` @ 31400 | Lake Jyun | unknown; maybe Lake Jyun | corrected: tentative name confirmed |
+| 12 | st0c | 0 | `cave-stage12` @ 29780 | South Cardon | Cardon Forest Sub-Gate | corrected: South Cardon |
+| 13 | st0d | 0 | `card-lake-earned-takeoff-survey` @ 34000 | Boat Shop | Lake Jyun | corrected: Boat Shop |
+| 14 | st0e | 0 | `card-earned-cardon-arrival-survey` @ 25116 | Cardon Ruins | Cardon Forest Sub-Gate | corrected: Cardon Ruins |
+| 15 | st0f | 2 | `card-attack-boss` @ 77277 | City Hall | unknown (fell) | corrected: City Hall return room |
+| 16 | st10 | 0 | `route-car_heal_yass` @ 55000 | Yass Plateau | Yass Plains | corrected: Yass Plateau |
+| 17 | st11 | 0 | `route-car_heal_yass` @ 56328 | Clozer Woods | Clozer Woods | verified |
+| 18 | st12 | 0 | `card-lake-earned-life-clozer-air-first-survey` @ 6500 | Main Gate | Old City South Gate | corrected: Main Gate |
+| 19 | st13 | 5 | `card-lake-earned-life-clozer-area5-survey` @ 26732 | Clozer Ruins | unknown (falling) | corrected: Clozer Ruins |
+| 20 | st14 | 0 | `card-lake-earned-ruins-survey` @ 44996 | Lake Ruins | unknown (falling) | corrected: Lake Ruins |
+| 21 | st15 | 0 | `seg_heal_stage8_ending` @ 74950 | STAGE15 | unidentified cutscene | verified: epilogue; placeholder |
+| 22 | st16 | 1 | `card-lake-earned-life-clozer-air-first-survey` @ 13000 | STAGE16 | unidentified cutscene | verified: Flutter flight before air battle; placeholder |
+| 23 | st17 | 3 | `card-lake-earned-life-clozer-air-first-survey` @ 23372 | STAGE17 | unidentified cutscene | corrected: air battle, playable area 3; placeholder |
+| 24 | st18 | 1 | `card-lake-earned-life-takeoff-survey` @ 37000 | STAGE18 | unidentified cutscene | verified: Flutter takeoff; placeholder |
+| 25 | st19 | 3 | `card-lake-earned-life-clozer-city-heal-survey` @ 20800 | Old City | Old City | verified |
+| 26 | st1a | 0 | `seg_ch8_heal_terminal` @ 9760 | Main Gate | Main Gate | verified |
+| 27 | st1b | 6 | `card-lake-earned-life-takeoff-survey` @ 40996 | Cardon Forest | Cardon Forest | verified |
+| 28 | st1c | 1 | `museum-open` @ 31370 | Uptown | Kattelox Art Museum | corrected: broader save label Uptown |
+| 29 | st1d | 0 | `seg_ch9_heal_subcity1` @ 28144 | Sub-City | Sub City (unspecified) | corrected: save spelling Sub-City |
+| 30 | st1e | 0 | `seg_heal_stage8_ending` @ 60890 | STAGE1E | unidentified cutscene | verified: ending; placeholder |
+
+These are input-reached observations, with the existing prerequisites preserved:
+
+- The New Game routes through City Hall/Yass/Clozer Woods have no forged story
+  prerequisite. `card-attack-boss` is sampled during its New Game prefix, before
+  its later save/loadout edit; stage 15 is the City Hall return room, not a warped
+  destination. The attract-demo observation follows the recorded soft reset.
+- The `card-earned-*`, `card-lake-earned-*` and `seg_lake_earned_boat1` observations
+  inherit the documented Woods flag `0x604` forge in
+  `card-earned-road-604-survey`. Their Cardon, Lake, Flutter, Clozer and city
+  entries are then reached by inputs. This does not establish an entirely
+  unassisted New Game chain beyond Woods.
+- `seg_ch8_heal_terminal`, `seg_ch9_heal_subcity1` and
+  `seg_heal_stage8_ending` retain the older join-card prerequisites: the Lake
+  stage-13/chapter-4/equipment/flags recipe, Clozer's raised stage-19 entrance,
+  and, for the ending, the later stage-29 and stage-8 joins. Their downstream
+  doors/scenes are input-reached; these observations do not earn those seeds.
+- The museum's existing Forest card inherits `uptown_nolife` equipment. Its
+  museum opening and entry are earned by the recorded inputs, not by a museum
+  stage override.
+
+The formerly unnamed units are **st07: attract demo** (`STAGE7`), **st0b: Lake
+Jyun**, **st0f: City Hall** (return room), **st13: Clozer Ruins**, and **st14: Lake
+Ruins**. The old cutscene group resolves to **st15: epilogue**, **st16: Flutter
+flight before the air battle**, **st17: air battle** (including playable area 3),
+**st18: Flutter takeoff**, and **st1e: ending**. The last five still have only
+`STAGE15`/`16`/`17`/`18`/`1E` save labels; the story descriptions come from the
+replayed routes, not translated placeholder text. The transition handlers also
+support this reading: st16 `text.c:125,141` starts scenes `31`/`32`, st18
+`text.c:144` starts `30`, and main `game_envelope.c:688` finishes the takeoff by
+transferring to stage 27 / area 6 and raising the chapter. See the
+[story-order table](pc-playthrough.md#story-order-m7-segroute19-r1) and the linked
+segment records for the ending/air-battle sequence.
+
 ## Stage units
 
 All 31 stage units (`config/overlays.us.yaml`, `kind: stage`), one row each. Archive lists are the
