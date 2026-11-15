@@ -2431,7 +2431,7 @@ In all 342 runs and 214 wins. The best, life **80** at phase 2's start (area 15 
 `seg_ch9_chained_mb_phase1`. segroute80's sale route won at 128 from 130. This route starts phase 1 at 124, and its `rand()`
 state differs after the Machine Buster detour, so segroute80's lineage does not carry over.
 
-**Phase 2 with the Machine Buster** (kind 22, life 16,384). 204 legs from the 68 and 80 starts, all lost:
+**Phase 2 with the Machine Buster** (kind 22, life 16,384). 452 legs from the 68 and 80 starts, all lost:
 - Started 30 passes after area 15 loads, the player is dead in 80 passes (the opening jump). The legs now start at the load
   (53982, 54454).
 - From 68: lane6's base leg and its Machine Buster leg (`r6_58.json`, `sseq` sub-mode 6: R2+TRIANGLE 38) leave 13,234. Eight
@@ -2440,11 +2440,14 @@ state differs after the Machine Buster detour, so segroute80's lineage does not 
 - The Machine Buster in other sub-modes, from 68 (8 legs with `sseq` for 5, 2+3, 2+3+5 or all): 15,002..16,176, worse than
   the buster in every one. Held in sub-mode 5's still window, it takes 16 per tick, while the buster's cycle there takes
   about 540.
-- From 80: r 700 with jy -500 leaves 8,374. Two chained rounds reach **7,744** (r 900 at 57102). Its life: 80 → 56 (sub-mode
-  2, 55860) → 36 (sub-mode 4, 56592) → 20 → 0 (sub-mode 2, 57486, 57514). The boss enters sub-mode 6 (below half life) only
-  at 57590, after the death.
+- From 80: r 700 with jy -500 leaves 8,374. Two chained rounds reach 7,744 (r 900 at 57102): life 80 → 56 (sub-mode 2,
+  55860) → 36 (sub-mode 4, 56592) → 0 (sub-mode 2, 57486, 57514), the boss in sub-mode 6 only at 57590, after the death.
+- The evade and jump keys then help: evade sub-mode 4 at 2,000 from 56532 (7,654); five more chained rounds (evade sub-mode 1
+  at 1,600 from 59098, jy -700 from 58994, evade sub-mode 1 from 59658, evade sub-mode 3 at 2,000 from 60110) reach **5,636**
+  (10,748 damage), better than segroute80's 6,934 from 128. Its life: 40 → 24 at 59098, 24 at 60110,
+  then 8 (60366) and 0 (60446). The boss enters sub-mode 6 at life 5,764 with the player at 24, and the player dies in it.
 
-So the Machine Buster never gets its window: lane6's bench (1,466) held it in sub-mode 6, which its 128-life start reached
+So the Machine Buster gets almost no window. Lane6's bench (1,466) held it in sub-mode 6, which its 128-life start reached
 alive after the buster's damage. Here the boss reaches sub-mode 6 at the death. Phase 2 is not won, and the title is not
 reached. No census row.
 
@@ -2452,7 +2455,8 @@ The next lever is life at phase 2's start:
 - Areas 5 and 4 lose 40 on the sale file's presses (five hits at 24600..24936). A walk there that dodges (DODGE or HUNT on
   the area's foes, not plain waypoints) would start phase 1 at 160. The energy pick-up in area 2 then caps.
 - With that, a phase-1 climb toward segroute80's 128.
-- Phase 2 needs about 128 to reach sub-mode 6 alive, where the `sseq` sub-mode 6 hold pays (lane6's 1,466).
+- The 5,636 leg reaches sub-mode 6 with 24 life left. About 40 more at phase 2's start would keep it alive there, where the
+  `sseq` sub-mode 6 hold pays (lane6's 1,466 from 128).
 
 **Tools.** `tools/pc/livewalk.py` DODGE `sseq` {sub: [...]}: those fire presses in that boss sub-mode (still windows too),
 else `seq` (lane6's bench used it as a scratch patch; `tests/test_livewalk.py::test_dodge_sseq_per_sub_mode`).
