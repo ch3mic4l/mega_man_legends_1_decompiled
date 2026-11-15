@@ -7735,12 +7735,12 @@ milestones:
   cd_timing: cpu
   milestone: seg_ch9_chained_mb_phase1
   start: seg_ch9_chained_stage8_card
-  frames: 53990
+  frames: 54460
   evidence: docs/playthrough/4-maingate-ending.md P-S82 (m7-segroute82-r1), seg_ch9_chained_mb_maingate_card's presses, then the
-    Main Gate (areas 3, 1 and 2 walked live) and phase 1 won with the Machine Buster equipped at life 68, to phase 2's start;
+    Main Gate (areas 3, 1 and 2 walked live) and phase 1 won with the Machine Buster equipped at life 80, to phase 2's start;
     beside the sale entries (kept); no card, no override, no forge of its own
   press_file: config/pc_play_seg_ch9_chained_mb_phase1.press
-  input_sha256: 580dbb98e1c48189ab2d0499965b4a8afc32eab80108f563c8ee734c446564c1
+  input_sha256: 79c1e6a159c75cca8d1e43f2dea2d79aba4531c08c58e3fd511f88eb4c9e583b
   checks:
   - pass: 25920
     facts:
@@ -7769,15 +7769,15 @@ milestones:
       hp: 124
       chapter: 10
     evidence: CPU replay; phase 1's start (areas 14, 10, 13 and an energy pick-up).
-  - pass: 53980
+  - pass: 54452
     facts:
       stage: 26
       area: 15
       x: 0
       z: 0
-      hp: 68
+      hp: 80
       chapter: 10
-    evidence: CPU replay; the boss (kind 19) dead at 51798 at life 68, area 15 again, phase 2's start (its last press before 53980).
+    evidence: CPU replay; the boss (kind 19) dead at 52292 at life 80, area 15 again at 54450, phase 2's start.
 - id: seg_heal_street1_big
   cd_timing: cpu
   milestone: seg_heal_street1_big
