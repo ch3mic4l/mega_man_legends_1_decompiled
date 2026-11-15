@@ -2851,14 +2851,14 @@ Gate's area 3 (the rand at the Main Gate: 14,152 calls against 18,817). Walked l
   1,020); areas 14, 10, 13 and 15 on the old cd presses.
 - Phase 1 (kind 19, life 10,240), from cd 69 + 3,644 (47453): segroute82's DODGE leg `p1_b` loses in every variant, and most
   hits are kind-52 shots, which it does not dodge. With `shot [48, 52]` (`r 900`, `hold 4`, `jy -200`, the canteen below 60),
-  then three P-S84-style branch rounds (each branch 70 or 160 passes before a hit, one key changed: 130, 140 and 90 runs), the
-  boss dies at 54249 (branches at 48337 `hold 6` and 50007 `evade {1: 900}`) with life 8, or 12 with a third branch at 53585
-  `jy -400`.
-- Phase 2 then starts with life 8 (lane3's: 104), and the old phase-2 presses lose it (the game over at 58060).
+  then P-S84-style branch rounds (each branch 70 or 160 passes before a hit, one key changed: 130, 140 and 90 runs), the
+  boss dies at 54249 (branches at 48337 `hold 6` and 50007 `evade {1: 900}`) with life 8; two more rounds (40 and 25 runs) raise
+  it to 48 (branches at 53585 `jy -400` and 52559 `hold 8`: the boss dead at 54167).
+- Phase 2 then starts with life 48 (lane3's: 104), and the old phase-2 presses lose it (the game over at 59140; from life 8: 58060).
 - **The lever:** life at the phase-1 win. More branch rounds aimed at the life at the win, not only the boss's life, and the
   last losses before phase 1 (area 2 costs 16, area 3 costs 16). Then phase 2 live, because its old presses expect 104. None
   of these walks is committed (local captures in `build/pc/segroute90/mg/`, the phase-1 win in
-  `mg/rA/p0_P48337_hold6_P50007_e1900`).
+  `mg/rA/p0_P48337_hold6_P50007_e1900_P53585_jy-400heal0_P52559_hold8heal0`).
 
 **Forges left.** In `seg_ch9_clozer_mb_maingate_card`'s ancestry (18 entries from `new_game`): one, `card-forest-entrance`'s
 `equipment: uptown_nolife`. In `seg_ch9_chained_mb_ending`'s (19 entries): two, the same and `card-clozer-chained-gen-boss-join`'s
