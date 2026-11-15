@@ -10,6 +10,7 @@
 #include "psyq/libgte.h"
 #include "plwork.h"
 #include "actorhelpers.h"
+#include "stage_id.h"
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -725,7 +726,7 @@ s32 func_80042208(void);
 #define HIT_TAB_BYTE9(rec) (PS1_P(u8, *PS1_P(u32, D_8009884C + (rec)->f02 * 4))[(rec)->f03 * 0x10 + 9]) /* PS1-layout: byte +9 of the 16-byte entry (f03) of the table (f02) */
 
 /* Hit step on the sub-record at +0x4E0; dmg is the low 24 bits of its f14. With a bit of mask 0x18000000: fB2 = f6E,
- * f6E -= dmg; at f6E <= 0, f09 = 4 when Game_stage != 0, else f6E stays 0 or 1 by func_80042208. func_8001A050 (0xA0 or
+ * f6E -= dmg; at f6E <= 0, f09 = 4 when Game_stage != STAGE_OPENING_RUIN, else f6E stays 0 or 1 by func_80042208. func_8001A050 (0xA0 or
  * 0xA2) on pos, by dmg and f0A against 4 * byte 9 of the hit table entry; f15E = 0x7FFF and byte 0xE of the objects at
  * f34 and f38 gets mask 0x20. Without those bits: func_8001A050 (0xA3). Returns 1. */
 s32 func_80112918(StgRec *r) {
@@ -744,7 +745,7 @@ s32 func_80112918(StgRec *r) {
             r->f6E -= dmg;
             nhp = r->f6E;
             if (nhp <= 0) {
-                if (Game_stage != 0) {
+                if (Game_stage != STAGE_OPENING_RUIN) {
                     r->f6E = 0;
                     t->f00 = (t->f00 & 0xFFFD) | 4;
                     dmg = HIT_TAB_BYTE9(r);
@@ -1105,7 +1106,7 @@ void func_80113490(StgRec *r) {
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
 void func_801139C4(StgRec *, StgFx *);
-/* Collision response; returns 1 when the record has come to rest. func_8004B414 gives the hit mask. With mask 0x1000: |f46| <= 0xA00 sets the return value 1 and zeroes f44/f46/f48/f4C/f4E/f50; otherwise f46 = |f46 * 0xA0| >> 8 and f44, f48 are halved. Then, when Game_stage == 0xB and pos.y == -1, func_80031930 on the record, sound 0x102, an effect record from func_80031618 gets the block at +0x88 (when it exists) and func_801139C4 is called with it in any case; else sound 0xB3 and an effect record (when it gets one: kind 1, f2 = 0x83, f3 = 0) with the same block. Without mask 0x1000 the same effect record, when it gets one (sound 0xB3 unless the stage 0xB / pos.y == -1 case). Any hit ends with func_8004AC8C on the vector (three halfwords) at +0x44 with the hit mask. */
+/* Collision response; returns 1 when the record has come to rest. func_8004B414 gives the hit mask. With mask 0x1000: |f46| <= 0xA00 sets the return value 1 and zeroes f44/f46/f48/f4C/f4E/f50; otherwise f46 = |f46 * 0xA0| >> 8 and f44, f48 are halved. Then, when Game_stage == STAGE_LAKE_JYUN and pos.y == -1, func_80031930 on the record, sound 0x102, an effect record from func_80031618 gets the block at +0x88 (when it exists) and func_801139C4 is called with it in any case; else sound 0xB3 and an effect record (when it gets one: kind 1, f2 = 0x83, f3 = 0) with the same block. Without mask 0x1000 the same effect record, when it gets one (sound 0xB3 unless the stage 0xB / pos.y == -1 case). Any hit ends with func_8004AC8C on the vector (three halfwords) at +0x44 with the hit mask. */
 s32 func_801135DC(StgRec *rec) {
     s32 ret = 0;
     s32 hit = func_8004B414((u8 *)rec);
@@ -1133,7 +1134,7 @@ s32 func_801135DC(StgRec *rec) {
                 rec->f44 = rec->f44 >> 1;
                 rec->f48 = rec->f48 >> 1;
             }
-            if (Game_stage == 0xB && rec->pos.y == -1) {
+            if (Game_stage == STAGE_LAKE_JYUN && rec->pos.y == -1) {
                 func_80031930((u8 *)rec);
                 func_8001A050(0x102, &rec->pos);
                 fx = (StgFx *)func_80031618();
@@ -1152,7 +1153,7 @@ s32 func_801135DC(StgRec *rec) {
                 }
             }
         } else {
-            if (!(Game_stage == 0xB && rec->pos.y == -1)) {
+            if (!(Game_stage == STAGE_LAKE_JYUN && rec->pos.y == -1)) {
                 func_8001A050(0xB3, &rec->pos);
             }
             fx = (StgFx *)func_80031618();

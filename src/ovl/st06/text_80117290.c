@@ -21,6 +21,7 @@
 #include "psyq/libgpu.h"
 #include "ovl/st06_decls.h"
 #include "gamehelpers.h"
+#include "stage_id.h"
 void func_8003346C(u8 *);
 void func_80033A28(u8 *);
 s32 func_8003B360(s32);
@@ -1365,7 +1366,7 @@ void Stg_stage_slots_create(StgRec *rec) {
     const s8 *game_work = D_800C1B10;
 
     switch (*Game_stage) {
-    case 5:
+    case STAGE_DOWNTOWN:
         if (D_800C1B62[0] == 0) {
             rec->f03 = 0;
         } else if (D_800C1B62[0] == 1) {
@@ -1376,7 +1377,7 @@ void Stg_stage_slots_create(StgRec *rec) {
             rec->f03 = 3;
         }
         break;
-    case 6:
+    case STAGE_CITY_HALL:
         if (D_800C1B62[0] == 0) {
             rec->f03 = 4;
         } else if (D_800C1B62[0] < 6) {
@@ -1387,14 +1388,14 @@ void Stg_stage_slots_create(StgRec *rec) {
             rec->f03 = 7;
         }
         break;
-    case 8:
+    case STAGE_UPTOWN:
         if (D_800C1B62[0] < 8) {
             rec->f03 = 8;
         } else {
             rec->f03 = 9;
         }
         break;
-    case 0x19:
+    case STAGE_OLD_CITY:
         rec->f03 = 0xA;
         break;
     default:
@@ -3074,7 +3075,7 @@ s32 func_8011DC0C(StgRec *rec) {
                 rec->f44 = rec->f44 >> 1;
                 rec->f48 = rec->f48 >> 1;
             }
-            if (Game_stage[0] == 0xB && rec->pos.y == -1) {
+            if (Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1) {
                 func_80031930((u8 *)rec);
                 func_8001A050(0x102, &rec->pos);
                 fx = (StgFx *)func_80031618();
@@ -3093,7 +3094,7 @@ s32 func_8011DC0C(StgRec *rec) {
                 }
             }
         } else {
-            if (!(Game_stage[0] == 0xB && rec->pos.y == -1)) {
+            if (!(Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1)) {
                 func_8001A050(0xB3, &rec->pos);
             }
             fx = (StgFx *)func_80031618();

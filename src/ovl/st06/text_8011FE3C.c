@@ -18,6 +18,7 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 #include "ovl/st06_decls.h"
+#include "stage_id.h"
 void func_8001D648(u32);
 void func_8011FABC(StgRec *);
 extern u8 D_8012B87C[];
@@ -297,7 +298,7 @@ void Stg_facing_check(StgRec *obj) {
     /* codegen: the heading is read through a plain halfword view (not the struct member), so it is loaded after the store to D_800B5334 as in the original */
     s32 flags_lo;
 
-    if (Game_stage[0] == 0x1B) {
+    if (Game_stage[0] == STAGE_CARDON_FOREST_FLUTTER) {
         if (obj->state == 0) {
             if (D_800B5334 == PS1_A(obj)) {
                 D_800B5334 = 0;

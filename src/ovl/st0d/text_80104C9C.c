@@ -17,6 +17,7 @@
 #include "stgreq_ids.h"
 #include "playerpos.h"
 #include "mojislot.h"
+#include "stage_id.h"
 void func_8001DEE4(void);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 extern s32 D_800989FC;
@@ -3482,13 +3483,13 @@ s32 func_8010AF28(StgRec *rec) {
 extern u32 D_801124C0[];
 extern s8 Game_stage[];
 
-/* t = func_80036294(f0C). Calls D_801124C0[f03](rec) unless Game_stage[0] == 0xD and t's f0C
+/* t = func_80036294(f0C). Calls D_801124C0[f03](rec) unless Game_stage[0] == STAGE_BOAT_SHOP and t's f0C
  * == 0. */
 void func_8010AF94(ObjHdr *h) {
     u8 *other;
 
     other = func_80036294(((StgRec *)h)->f0C);
-    if ((Game_stage[0] != 0xD) || (((StgRec *)other)->f0C != 0)) {
+    if ((Game_stage[0] != STAGE_BOAT_SHOP) || (((StgRec *)other)->f0C != 0)) {
         PS1_FN(StgFn, D_801124C0[((StgRec *)h)->f03])((StgRec *)h);
     }
 }

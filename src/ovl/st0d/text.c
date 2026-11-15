@@ -16,6 +16,7 @@
 #include "actorhelpers.h"
 #include "stgreq_ids.h"
 #include "cdqueue.h"
+#include "stage_id.h"
 
 void func_8001DEE4(void);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
@@ -2282,7 +2283,7 @@ void func_80103EDC(StgRec *rec, s32 *sub) {
     u16 *halves = (u16 *)sub; /* the table's StgFn2 passes the record's sub-record as s32 *; its first two halfwords are used here */
 
     rec->f00 |= 6;
-    if (Game_stage[0] == 0xD) {
+    if (Game_stage[0] == STAGE_BOAT_SHOP) {
         func_8002F9EC((u8 *)rec, NULL);
     } else {
         func_8002F9C4((u8 *)rec, NULL);
@@ -2656,14 +2657,14 @@ void func_80104A48(StgRec *obj, s32 *swing) {
 }
 
 extern u8 D_8010DC08[];
-/* Sets mask 0x06 in f00, then calls func_8002F9EC(rec, 0) when Game_stage[0] == 0xD and
+/* Sets mask 0x06 in f00, then calls func_8002F9EC(rec, 0) when Game_stage[0] == STAGE_BOAT_SHOP and
  * func_8002F9C4(rec, 0) otherwise. Sets fB4 = 0x808080, f10 to the PS1 address of D_8010DC08, f0C
  * = 0 and f0E = 1, the halfwords h[0] = 0 and h[1] = pos.y, f44, f46 and f48 = 0 and f09 = 0, and
  * does f08 += 1. */
 void func_80104BE0(StgRec *rec, s32 *h) {
     s16 *halves = (s16 *)h;
     rec->f00 |= 6;
-    if (Game_stage[0] == 0xD) {
+    if (Game_stage[0] == STAGE_BOAT_SHOP) {
         func_8002F9EC((u8 *)rec, 0);
     } else {
         func_8002F9C4((u8 *)rec, NULL);

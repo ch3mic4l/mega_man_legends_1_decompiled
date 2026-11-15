@@ -18,6 +18,7 @@
 #include "psyq/libgpu.h"
 #include "ovl/st0c_decls.h"
 #include "ovl/stgrect.h"
+#include "stage_id.h"
 
 extern u32 D_8010BE80[];
 
@@ -663,7 +664,7 @@ void func_801014BC(u8 *work) {
 }
 
 
-/* On the player work (D_800B51B0). When f10 is 0: if *Game_stage == 0xB, func_80101350(2) and
+/* On the player work (D_800B51B0). When f10 is 0: if *Game_stage == STAGE_LAKE_JYUN, func_80101350(2) and
  * savedFix x and z = 0xFE000000, y = 0xFEFF0000; else func_80101350(0) and savedFix x =
  * 0x0C000000, z = 0x14000000, y = 0xFFFF0000; then in both cases savedRot.y = 0x800. When f10 is 0xA,
  * player f0C = 1 and f0D = 0. */
@@ -672,7 +673,7 @@ void func_8010151C(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (rec->f10 == 0) {
-        if (*Game_stage == 0xB) {
+        if (*Game_stage == STAGE_LAKE_JYUN) {
             func_80101350(2);
             pl->savedFix.x = 0xFE000000;
             pl->savedFix.z = 0xFE000000;
@@ -691,7 +692,7 @@ void func_8010151C(StgHdlRec *h) {
     }
 }
 
-/* By f10 of the record. 0: func_80101350(1) (6 when *Game_stage == 0xB) and mask 0x02 set in f00
+/* By f10 of the record. 0: func_80101350(1) (6 when *Game_stage == STAGE_LAKE_JYUN) and mask 0x02 set in f00
  * of the record at f24. 5: fills a func_80031618() record when it is not NULL (kind 1, f2 5, f0C
  * 5, f0E 2, f0D 0, f1C 0x85, f1E -0x16E, f20 -0xC8). 0x72: f09 = 1 and 0xAC: f09 = 0 in the record
  * at f24. */
@@ -702,7 +703,7 @@ void func_801015E0(StgHdlRec *h) {
 
     if (((StgRec *)h)->f10 == 0) {
         stage_arg = 1;
-        if (Game_stage[0] == 0xB) {
+        if (Game_stage[0] == STAGE_LAKE_JYUN) {
             stage_arg = 6;
         }
         func_80101350(stage_arg);
@@ -738,7 +739,7 @@ void func_801016DC(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (((StgRec *)h)->f10 == 0) {
-        if (Game_stage[0] == 0xB) {
+        if (Game_stage[0] == STAGE_LAKE_JYUN) {
             func_80101350(2);
         } else {
             func_80101350(0);
@@ -756,7 +757,7 @@ void func_801016DC(StgHdlRec *h) {
 }
 
 /* By f10 of the record. 0: mask 0x02 set in f00 of the records at f28 and f2C, func_80101350(7) (2
- * unless *Game_stage == 0xB), player savedFix x, z, y = 0, player f0D = 0 and f0C = 0. 0xF: f09 +=
+ * unless *Game_stage == STAGE_LAKE_JYUN), player savedFix x, z, y = 0, player f0D = 0 and f0C = 0. 0xF: f09 +=
  * 1 in the records at f28 and f2C. 0x46: player f0C = 2, f0D = 0. */
 void func_801017A0(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
@@ -765,7 +766,7 @@ void func_801017A0(StgHdlRec *h) {
     if (rec->f10 == 0) {
         PS1_P(StgRec, rec->f28)->f00 |= 2;
         PS1_P(StgRec, rec->f2C)->f00 |= 2;
-        if (*Game_stage == 0xB) {
+        if (*Game_stage == STAGE_LAKE_JYUN) {
             func_80101350(7);
         } else {
             func_80101350(2);
@@ -792,7 +793,7 @@ extern u8 D_8010CD3C[];
 extern u8 D_8010CE4C[];
 
 /* func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80); D_800BC7F0 = the address of D_8010CD3C when
- * *Game_stage == 0xB, else D_8010CC3C; fA4 = the address of D_8010CE4C; func_8001EAE8 on the ten
+ * *Game_stage == STAGE_LAKE_JYUN, else D_8010CC3C; fA4 = the address of D_8010CE4C; func_8001EAE8 on the ten
  * 0x14-byte entries from D_8010CC00; player kind = 3, f09 = 1, word at +0x0C = 0. */
 void func_8010189C(StgHdlRec *rec) {
     PL_WORK *pl;
@@ -801,7 +802,7 @@ void func_8010189C(StgHdlRec *rec) {
 
     func_8001E6C0(0, 0, 0);
     func_8002EE90(0x56, 0x80);
-    if (*Game_stage == 0xB) {
+    if (*Game_stage == STAGE_LAKE_JYUN) {
         D_800BC7F0 = PS1_A(D_8010CD3C);
     } else {
         D_800BC7F0 = PS1_A(D_8010CC3C);
@@ -842,7 +843,7 @@ void func_801019A8(StgHdlRec *hdl) {
         if (func_80042238((u8 *)D_800B51B0) != 0) {
             func_8001D854(0x10U);
             func_8001B314();
-            if (Game_stage[0] == 0xB) {
+            if (Game_stage[0] == STAGE_LAKE_JYUN) {
                 Cd_enqueue_4_id(0x20010013);
             } else {
                 Cd_enqueue_4_id(0x2000000E);
@@ -889,7 +890,7 @@ void func_801019A8(StgHdlRec *hdl) {
         func_8001EC0C();
         func_8001F070();
         if (((StgRec *)hdl)->f04 == 5 && D_80098A72 == 0 && D_80098788 == 0) {
-            if (Game_stage[0] == 0xB) {
+            if (Game_stage[0] == STAGE_LAKE_JYUN) {
                 *mode = 2;
                 D_800C356E = 0x14;
                 D_800C3560 = 0x100;

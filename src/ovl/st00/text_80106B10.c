@@ -29,6 +29,7 @@
 #include "mojislot.h"
 #include "distbyte.h"
 #include "bearing.h"
+#include "stage_id.h"
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void func_80113EA4(StgRec *);
@@ -866,7 +867,7 @@ void func_80107B48(StgRec *rec) {
     if (fl[0] & 1) {
         if (rec->f6E <= 0) {
             rec->f09 = 0;
-            if (Game_stage[0] == 0) {
+            if (Game_stage[0] == STAGE_OPENING_RUIN) {
                 fv = fl[0];
                 if (!(fv & 0x40)) {
                     fl[0] = fv | 0x40;
@@ -2187,7 +2188,7 @@ s32 func_8010A448(StgRec *rec) {
             rec->f6E -= dmg;
             nhp = rec->f6E;
             if (nhp <= 0) {
-                if (Game_stage[0] != 0) {
+                if (Game_stage[0] != STAGE_OPENING_RUIN) {
                     rec->f6E = 0;
                     t->f00 = (t->f00 & 0xFFFD) | 4;
                     dmg = HIT_TAB_BYTE9(rec);

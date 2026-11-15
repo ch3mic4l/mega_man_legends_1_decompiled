@@ -20,6 +20,7 @@
 #include "actorhelpers.h"
 #include "bearing.h"
 #include "mojislot.h"
+#include "stage_id.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80048E6C(u8 *arg0);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
@@ -580,7 +581,7 @@ void Stg_facing_check(StgRec *obj, u32 unused_arg) { /* unused_arg is unused: th
     /* codegen: the heading is read through a plain halfword view (not the struct member), so it is loaded after the store to D_800B5334 as in the original */
     s32 flags_lo;
 
-    if (*(s8 *)&Game_stage == 0x1B) {
+    if (*(s8 *)&Game_stage == STAGE_CARDON_FOREST_FLUTTER) {
         if (obj->state == 0) {
             if (D_800B5334 == PS1_A(obj)) {
                 D_800B5334 = 0;
@@ -1291,7 +1292,7 @@ void func_8010D260(StgRec *arg0) {
     ORB->f0C = 0;
     ORB->f0F = 0x28;
     ORB->f08 = ORB->f08 + 1;
-    if (Game_stage == 0x105) {
+    if (Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1)) {
         t = (s32)((u32)(s32)ORB->f0D << 2); /* the signed byte sign-extended, shifted unsigned (no left shift of a negative value) */
         if (Sce_flag_test(t + 0x681) != 0) {
             func_80031A4C((u8 *)ORB);
@@ -1769,7 +1770,7 @@ void func_8010DF3C(void) {
 /* In stage 0x105 sets scene flag group * 4 + 0x681 + idx (func_8001DA8C). */
 void func_8010DFE8(u8 group, u8 idx) {
     s32 t;
-    if (Game_stage == 0x105) {
+    if (Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1)) {
         t = group * 4 + 0x681;
         func_8001DA8C(t + idx);
     }
@@ -2321,7 +2322,7 @@ void Stg_stage_slots_create(StgRec *rec) {
     const s8 *game_work = D_800C1B10;
 
     switch (*(s8 *)&Game_stage) {
-    case 5:
+    case STAGE_DOWNTOWN:
         if (D_800C1B62[0] == 0) {
             rec->f03 = 0;
         } else if (D_800C1B62[0] == 1) {
@@ -2332,7 +2333,7 @@ void Stg_stage_slots_create(StgRec *rec) {
             rec->f03 = 3;
         }
         break;
-    case 6:
+    case STAGE_CITY_HALL:
         if (D_800C1B62[0] == 0) {
             rec->f03 = 4;
         } else if (D_800C1B62[0] < 6) {
@@ -2343,14 +2344,14 @@ void Stg_stage_slots_create(StgRec *rec) {
             rec->f03 = 7;
         }
         break;
-    case 8:
+    case STAGE_UPTOWN:
         if (D_800C1B62[0] < 8) {
             rec->f03 = 8;
         } else {
             rec->f03 = 9;
         }
         break;
-    case 0x19:
+    case STAGE_OLD_CITY:
         rec->f03 = 0xA;
         break;
     default:

@@ -19,6 +19,7 @@
 #include "psyq/libgpu.h"
 #include "bearing.h"
 #include "stgreq_ids.h"
+#include "stage_id.h"
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
@@ -1061,7 +1062,7 @@ void func_80108D18(StgRec *rec) {
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             /* rec->f0C is read twice, as the original does: a cached local changes 53 lines */
-            if (*(s8 *)&Game_stage == 0x12 && rec->f0C == 0 && !(D_80098A58 & 0xFF)) {
+            if (*(s8 *)&Game_stage == STAGE_OLD_CITY_SOUTH_GATE && rec->f0C == 0 && !(D_80098A58 & 0xFF)) {
                 rec->f09 = 0x14;
                 break;
             }

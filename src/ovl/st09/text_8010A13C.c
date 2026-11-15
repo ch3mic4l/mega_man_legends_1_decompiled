@@ -19,6 +19,7 @@
 #include "bearing.h"
 #include "gamehelpers.h"
 #include "mojislot.h"
+#include "stage_id.h"
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 typedef struct {
     u8 b[8];
@@ -844,7 +845,7 @@ void func_8010B9B8(u8 *h) {
     void func_800322A8(u8 *rec, s32 arg1, s32 arg2);
 
     p64 = (u8 *)rec + 0x64; /* PS1-layout */
-    if (((u32)rec->f80 <= 0x80000U) || (*(u16 *)&Game_stage == 0x21D)) {
+    if (((u32)rec->f80 <= 0x80000U) || (*(u16 *)&Game_stage == STAGE_AREA(STAGE_SUB_CITY, 2))) {
         rec->f08 = 1;
         rec->f09 = 5;
         rec->state = 0;
@@ -3361,7 +3362,7 @@ void func_80110018(StgRec *r) {
     if (flags_tab->f00 & 1) {
         if (r->f6E <= 0) {
             r->f09 = 0;
-            if (Game_stage == 0) {
+            if (Game_stage == STAGE_OPENING_RUIN) {
                 flags = flags_tab->f00;
                 if (!(flags & 0x40)) {
                     flags_tab->f00 = flags | 0x40;
