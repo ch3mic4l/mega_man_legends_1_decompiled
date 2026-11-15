@@ -3900,12 +3900,17 @@ def test_replay_across_backends_runs_the_compared_logs_schedule_and_prints_the_c
     assert "cross-check: DIFFERENT, first at pass 61 (same to pass 31): x PC 5 vs Redux 100" in out
 
 
-def test_redux_refuses_a_press_list_that_does_not_fit_one_environment_string(tmp_path):
-    long_route = [{"spec": f"pass:{10 + 7 * i}", "button": "CROSS+UP", "hold": 6} for i in range(6000)]
+def test_redux_takes_a_press_list_longer_than_one_environment_string(tmp_path):
+    # m7-pcplay44: the list goes in a file (MML_JEV_PRESS_FILE), so a list over Linux's 131,072-byte environment string is not refused
+    long_route = [{"spec": f"pass:{10 + 7 * i}", "button": "CROSS+UP", "hold": 6} for i in range(12000)]
     assert len(ps.press_env(long_route)) > jev_run.PRESS_ENV_MAX
-    with pytest.raises(jev_run.SetupError, match="too many for Redux.*--backend pc"):
-        jev_run.run_probe("replay", long_route, "build/pc/jev/test-too-many", end_pass=9)
-    assert len(ps.press_env(long_route[:172])) < 10_000                          # the user's 172-press route is far below it
+    path = jev_run.press_file(tmp_path, long_route)
+    assert path.read_text() == ps.press_env(long_route) + "\n"
+    assert path.read_text().count(";") == len(long_route) - 1
+    with pytest.raises(jev_run.SetupError, match="no Redux binary"):
+        jev_run.run_probe("replay", long_route, "build/pc/jev/test-too-many", end_pass=9, redux=tmp_path / "no-redux")
+    probe = (jev_run.ROOT / "redux" / "jev_probe.lua").read_text()
+    assert 'env("MML_JEV_PRESS_FILE", nil)' in probe and "io.open(PRESS_FILE" in probe
 
 
 def test_the_cross_check_of_a_redux_that_crashed_reaches_as_far_as_its_last_state_line():

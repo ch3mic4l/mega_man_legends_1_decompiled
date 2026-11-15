@@ -13,6 +13,7 @@
 #include "gauge.h"
 #include "gamehelpers.h"
 #include "rec16.h"
+#include "stage_id.h"
 
 extern u8 D_800C356E[], D_800C356F[]; /* the request bytes (include/stgreq_ids.h declares them as u8 scalars): unsized here, a scalar goes gp-relative under -G32 and the bytes lie out of the gp window */
 
@@ -952,7 +953,7 @@ void func_800664BC(void) {
     game->b7D = 0;
     game->w62 = 0;
     game->w64 = 0;
-    D_800C3570[0] = ((game->b82 & 0x80) || game->stage == 0) ? 0xFF : 2;
+    D_800C3570[0] = ((game->b82 & 0x80) || game->stage == STAGE_OPENING_RUIN) ? 0xFF : 2;
     rec[0x15] = 1; /* PS1-layout */
 }
 

@@ -16,6 +16,7 @@
 #include "ovl/stganim.h"
 #include "stgreq_ids.h"
 #include "psyq/libgpu.h"
+#include "stage_id.h"
 void func_801134F0(StgRec *);
 void func_8011352C(StgRec *);
 void func_80113410(StgRec *);
@@ -1537,7 +1538,7 @@ void func_801188B4(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (rec->f10 == 0) {
-        if (*Game_stage == 0xB) {
+        if (*Game_stage == STAGE_LAKE_JYUN) {
             func_801186E8(2);
             pl->savedFix.x = 0xFE000000;
             pl->savedFix.z = 0xFE000000;
@@ -1567,7 +1568,7 @@ void func_80118978(StgHdlRec *h) {
 
     if (((StgRec *)h)->f10 == 0) {
         stage_arg = 1;
-        if (Game_stage[0] == 0xB) {
+        if (Game_stage[0] == STAGE_LAKE_JYUN) {
             stage_arg = 6;
         }
         func_801186E8(stage_arg);
@@ -1602,7 +1603,7 @@ void func_80118A74(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (((StgRec *)h)->f10 == 0) {
-        if (Game_stage[0] == 0xB) {
+        if (Game_stage[0] == STAGE_LAKE_JYUN) {
             func_801186E8(2);
         } else {
             func_801186E8(0);
@@ -1630,7 +1631,7 @@ void func_80118B38(StgHdlRec *h) {
     if (rec->f10 == 0) {
         PS1_P(StgRec, rec->f28)->f00 |= 2;
         PS1_P(StgRec, rec->f2C)->f00 |= 2;
-        if (*Game_stage == 0xB) {
+        if (*Game_stage == STAGE_LAKE_JYUN) {
             func_801186E8(7);
         } else {
             func_801186E8(2);
@@ -1666,7 +1667,7 @@ void func_80118C34(StgHdlRec *handler) {
 
     func_8001E6C0(0, 0, 0);
     func_8002EE90(0x56, 0x80);
-    if (*Game_stage == 0xB) {
+    if (*Game_stage == STAGE_LAKE_JYUN) {
         D_800BC7F0 = PS1_A(D_80120214);
     } else {
         D_800BC7F0 = PS1_A(D_80120114);

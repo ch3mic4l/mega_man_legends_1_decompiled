@@ -18,6 +18,7 @@
 #include "psyq/libgpu.h"
 #include "bearing.h"
 #include "ovl/st0e_decls.h"
+#include "stage_id.h"
 s32 func_8003648C(void *, u8 *);
 void func_80109E1C(StgRec *arg0);
 void func_8010F888(StgRec *arg0);
@@ -858,7 +859,7 @@ void func_80109AEC(u8 *rec) {
 extern s8 Game_stage[];
 void func_80032488(void *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-/* When f80 <= 0x80000 (unsigned) or the halfword Game_stage == 0x21D: f08 = 1, f09 = 5, state
+/* When f80 <= 0x80000 (unsigned) or the halfword Game_stage == STAGE_AREA(STAGE_SUB_CITY, 2): f08 = 1, f09 = 5, state
  * = 0, fAC = 6, func_800322A8(rec, 6, 0), fCA |= 0x40; otherwise func_80032488(rec). Then,
  * in both cases, when f03 == 2: the halfword f15E = -0x8000 and bytes +0x64 to +0x66 = 0. */
 void func_80109B0C(u8 *h) {
@@ -866,7 +867,7 @@ void func_80109B0C(u8 *h) {
     u8 *temp_s1;
 
     temp_s1 = (u8 *)rec + 0x64; /* PS1-layout */
-    if (((u32)rec->f80 <= 0x80000U) || (*(u16 *)Game_stage == 0x21D)) {
+    if (((u32)rec->f80 <= 0x80000U) || (*(u16 *)Game_stage == STAGE_AREA(STAGE_SUB_CITY, 2))) {
         rec->f08 = 1;
         rec->f09 = 5;
         rec->state = 0;

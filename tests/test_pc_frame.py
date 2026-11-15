@@ -1696,7 +1696,10 @@ def test_pc_game_logs_the_jev_state_line_every_step_passes_and_ends_at_the_end_p
     states = [l for l in lines if l.startswith("S ")]
     assert [int(l.split()[1].split("=")[1]) for l in states] == [5, 25, 45, 65, 85, 105, 125]
     keys = ("stage win x y z yaw hp gmode mode msg ask sel txt stun lock fire rand_calls chapter pending_chapter "
-            "area step title flag1a flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag21 flag44 flag53 flag534 flag535 flag536 flag49").split()
+            "area step title flag1a flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag21 flag44 flag53 flag534 flag535 flag536 flag49 flag607 flag2a "
+            "flag44b flag563 flag4c8 wsel flag604 flag521 jump "  # flag607/flag2a: lane3 c9712d644; flag521/jump: lane6 aead78411
+            "flag53d flag521 boat_hp boat_max zenny_raw buster_attack buster_energy buster_range buster_rapid "  # the route facts log_line appends (flag521 again)
+            "part0 part1 part2 flag50b flag50d flag50f").split()
     assert [w.split("=")[0] for w in states[0].split()[3:]] == keys, states[0]
     assert lines[-1].startswith("end pass=125 errors=0 midpass=0 reason=end_pass stage=") and "pc_game: jev: ended at pass 125" in out
     parsed = rf_jev_run().parse_probe_log("\n".join(lines) + "\n")                      # the Python reader takes the whole log

@@ -13,6 +13,7 @@
 #include "sndseq.h"
 #include "stgreq_ids.h"
 #include "islandmap.h"
+#include "stage_id.h"
 
 /* Handler types (ObjCall: objhdr.h). Every dispatch table below holds PS1 code addresses: it is a u32[] (the PS1 layout, 4-byte entries) and
  * the selected entry is called through PS1_FN. Native dispatch (a function-address table behind pc_ps1_fn) is risk R4. */
@@ -555,7 +556,7 @@ void Support_screen_state(GameRec *rec) {
     case 0:
         pl->fBD |= 0x40;
         if (D_80098788 == 0) {
-            if (Game_stage == 0x603 || Game_stage == 0xB13 || Game_stage == 0x61B) {
+            if (Game_stage == STAGE_AREA(STAGE_CARDON_FOREST, 6) || Game_stage == STAGE_AREA(STAGE_CLOZER_RUINS, 11) || Game_stage == STAGE_AREA(STAGE_CARDON_FOREST_FLUTTER, 6)) {
                 file = 0xCF;
             } else {
                 file = 0xCE;
@@ -581,9 +582,9 @@ void Support_screen_state(GameRec *rec) {
             Moji_work_stop_all();
             func_80063EF0();
             file = 0xCF;
-            if (Game_stage != 0x603 && Game_stage != 0xB13) {
+            if (Game_stage != STAGE_AREA(STAGE_CARDON_FOREST, 6) && Game_stage != STAGE_AREA(STAGE_CLOZER_RUINS, 11)) {
                 file = 0xCE;
-                if (Game_stage == 0x61B) {
+                if (Game_stage == STAGE_AREA(STAGE_CARDON_FOREST_FLUTTER, 6)) {
                     file = 0xCF;
                 }
             }

@@ -493,6 +493,20 @@ The same holds for `st0e`, `st1a`, `st06` and `st1d` (m7-headers17): `include/ov
 codegen, such as a `char` one, uses `s32`). A byte view the code really takes across a record's fields carries `/* PS1-layout */` or, when
 the stage-record field at that offset has another type, `/* PS1-layout: fNN as <type> */`.
 
+**Stage names** (m7-stageenum1, user 2026-11-14: keep the `stNN` ids, folders and symbols, add the names): the stage index
+(`Game_stage`) has one name per unit in `include/stage_id.h` (`enum StageId`, `STAGE_<NAME> = 0xNN`, 31 units), and
+`STAGE_AREA(stage, area)` names the stage+area halfword a few tests read as one value. Source: `docs/stages.md`, "Verified by
+playthrough (2026-11)": the game's save-location label (`D_8008CE94[stage]`) where it names a place, else the scene the input
+routes identified (`STAGE_TITLE`, `STAGE_ATTRACT_DEMO`, `STAGE_EPILOGUE`, ...; the labels there are `STAGEn` placeholders, and stage
+0 shows the empty-slot label "No data."). Where two units share a label, the name says which one, from that table and its notes:
+Cardon Forest is `STAGE_CARDON_FOREST` (st03, the island arrival) and `STAGE_CARDON_FOREST_FLUTTER` (st1b, where the takeoff scene
+leads; its area 6 holds the Flutter); Clozer Woods is `STAGE_CLOZER_WOODS_SUB_GATE` (st0a, the user's mark) and `STAGE_CLOZER_WOODS`
+(st11); Main Gate is `STAGE_OLD_CITY_SOUTH_GATE` (st12, the user's mark) and `STAGE_MAIN_GATE` (st1a, label and mark agree); City
+Hall is `STAGE_CITY_HALL` (st06) and `STAGE_CITY_HALL_RETURN` (st0f, the return room); Uptown is `STAGE_UPTOWN` (st08) and
+`STAGE_ART_MUSEUM` (st1c, the Kattelox Art Museum). The same names stand as `name:` in `config/overlays.us.yaml` (written by
+`tools/inventory.py` from the header) and on the first line of each stage overlay's `text.c`. Code compares the stage byte
+by these names, never by a raw number.
+
 ## Renaming a symbol (what the build does)
 1. Add the line to the symbols file. `configure.py` re-runs splat when that file's mtime is newer than splat's stamp
    (`splat_inputs`: the yaml, the symbol files, the EXE), so a plain `make` does it, for the main unit and every overlay.
@@ -694,6 +708,7 @@ Three globals named in M5 that are not CD-loader names (their users are other un
 |---|---|---|---|
 | `0x80098B48` | `Sound_voice_priority` | data | behaviour: 0x18 bytes, one per SPU voice (index = voice 0..23, `& 0x1F` of a request byte). `func_8001A744` stores the low nibble of the request's byte +2 at `[voice]` just before `SpuSetKeyOnWithAttr`; `func_8001A834` reads it and, while `SpuGetKeyStatus` says the voice is still keyed on, refuses (returns 0) a request whose nibble is lower. "Priority" is the reading of that compare, not an attested name. It is not a menu variable: the word at 0x80098B5C is voice 20's slot, which a menu sound effect fills with 7 |
 | `0x800C1B60` | `Game_stage` | data | behaviour: signed byte at `Game_work+0x50` (`Game_work` 0x800C1B10). The stage-entry function `func_8001F23C` loads it (`lb`) and uses it as the index into `D_800896D4` (halfwords, by 2) and `D_800893BC` (pointers, by 4); `Game_work+0x51` (0x800C1B61) is the area read beside it; `docs/stages.md` ("$s1 as a stage index"). Values seen on the original disc: 0 before the game's overlay runs, 1 while the title screen shows (the title is stage 1's overlay, `st01`), 0 on the New Game menu and in the first stage's opening. It is the stage index, not a title flag |
+| `0x00..0x1E` (stage index) | `enum StageId` (`STAGE_OPENING_RUIN` .. `STAGE_ENDING`, `include/stage_id.h`) | type | m7-stageenum1: the values of `Game_stage`, from `docs/stages.md` "Verified by playthrough (2026-11)" (save labels; see "Where names live", Stage names) |
 | `0x80098888` | `Frame_vsync_count` | data | behaviour: a word. `func_800123FC` (installed with `VSyncCallback` by `func_80011F04` and `func_80012C80`) adds 1 and returns it, once per vsync; the main loop `func_80011C90` spins until it is >= the byte at `0x1F800001` (scratchpad, the frames-per-update count) and then stores 0 (`0x80011D0C`). So it counts vsyncs since the last game frame ended, and the main loop's zeroing is the game-frame heartbeat. Seen in Redux on the original disc (first stage, 600 vsyncs): a value other than the previous one + 1 (a zeroing) at least every 14 vsyncs, usually every 1-2; with the guest looped on a `j .` the count kept rising by 1 each vsync and no zeroing was seen in 300 vsyncs while the RAM checksum changed every vsync. Name is behavioural, not attested |
 | `0x800B51B0` | `PL_WORK` | type | TCRF's published source excerpts name the player work type `PL_WORK` (CLAUDE.md "Names", `docs/PLAN.md` "Names"); behaviour: the 0x5F4-byte record at `Player_work` shares the actor mover part (pos 0x14, fix 0x1C, rot 0x54) with the stage records. The type is `include/plwork.h`; the symbol keeps `D_800B51B0` (its other members have their own symbols, `D_800B51C4`, `D_800B521E`), no rename |
 | `0x800B521E` | `PL_WORK.life` | field | behaviour + data: the halfword at Player_work + 0x6E climbs by 2 a call towards the maximum at +0xB0 (`PL_WORK.fB0`) in `Player_life_charge`, the START screen's gauge tops it up from the count, and `func_80051A78` leaves it negative when the player is out; the START screen's `func_8005F3D0` / `func_80061E0C` and `func_8001DDE4` (-G0) read it as `((PL_WORK *)D_800B51B0)->life` (m7-userpath47 r2); no symbol of its own in C. The name is ours (Capcom's is not attested) |

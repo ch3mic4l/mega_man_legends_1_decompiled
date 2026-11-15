@@ -1,3 +1,4 @@
+/* st04 (ST04.BIN): STAGE_APPLE_MARKET, the game's save label "Apple Market" (docs/stages.md). */
 /* DATA-OK: decompiled code, not game data. The hex literals are record offsets, flag masks and addresses read from the asm; the 1,024-literal limit is passed only because the file is long and commented. */
 #include "common.h"
 #include "ps1ptr.h"
@@ -13,6 +14,7 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 #include "ovl/stgrect.h"
+#include "stage_id.h"
 
 void func_80101E68(s32 arg0);
 
@@ -2942,7 +2944,7 @@ void func_801058CC(StgRec *obj) {
 extern s8 Game_stage[];
 
 /* Always returns 1. When D_800B5334 equals record_address, sets that record's f09 = 1, zeroes its halfword over state and
- * f0B, clears mask 0x0002 of its halfword at +0x348 and sets D_800B5334 = 0; then if Game_stage[0] == 4 calls
+ * f0B, clears mask 0x0002 of its halfword at +0x348 and sets D_800B5334 = 0; then if Game_stage[0] == STAGE_APPLE_MARKET calls
  * func_8001DDE4(9) and sets SCENE_STATE_BYTE = 1, otherwise calls func_8001DDE4(0x1D) and sets SCENE_STATE_BYTE =
  * 0. */
 s32 func_80105A8C(s32 record_address) {
@@ -2955,7 +2957,7 @@ s32 func_80105A8C(s32 record_address) {
         /* PS1-layout: the flags halfword at +0x348 read through a raw view, not obj->sub.flags: through the named field cc1 hoists the D_800B5334 store above it */
         *(u16 *)((u8 *)obj + 0x348) &= 0xFFFD;
         D_800B5334 = 0;
-        if (Game_stage[0] == 4) {
+        if (Game_stage[0] == STAGE_APPLE_MARKET) {
             func_8001DDE4(9);
             SCENE_STATE_BYTE = 1;
         } else {

@@ -17,6 +17,7 @@
 #include "actorhelpers.h"
 #include "bearing.h"
 #include "stgreq_ids.h"
+#include "stage_id.h"
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 void func_80103AB0(s32);
@@ -443,7 +444,7 @@ void func_8010F060(StgRec *rec) {
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             /* Game_stage is read as a signed byte (lb), the low byte of the u16 */
-            if (*(s8 *)&Game_stage == 0x12 && rec->f0C == 0 && !(D_80098A58 & 0xFF)) {
+            if (*(s8 *)&Game_stage == STAGE_OLD_CITY_SOUTH_GATE && rec->f0C == 0 && !(D_80098A58 & 0xFF)) {
                 rec->f09 = 0x14;
             } else {
                 rec->f09++;

@@ -15,6 +15,7 @@
 #include "plwork.h"
 #include "ovl/stganim.h"
 #include "stgreq_ids.h"
+#include "stage_id.h"
 void func_801134F0(StgRec *);
 void func_8011352C(StgRec *);
 void func_80113410(StgRec *);
@@ -450,7 +451,7 @@ void func_80118D40(StgHdlRec *rec) {
         if (func_80042238((u8 *)D_800B51B0) != 0) {
             func_8001D854(0x10U);
             func_8001B314();
-            if (Game_stage[0] == 0xB) {
+            if (Game_stage[0] == STAGE_LAKE_JYUN) {
                 Cd_enqueue_4_id(0x20010013);
             } else {
                 Cd_enqueue_4_id(0x2000000E);
@@ -494,7 +495,7 @@ void func_80118D40(StgHdlRec *rec) {
         func_8001EC0C();
         func_8001F070();
         if (((StgRec *)rec)->f04 == 5 && D_80098A72 == 0 && D_80098788 == 0) {
-            if (Game_stage[0] == 0xB) {
+            if (Game_stage[0] == STAGE_LAKE_JYUN) {
                 *mode = 2;
                 D_800C356E = 0x14;
                 D_800C3560 = 0x100;

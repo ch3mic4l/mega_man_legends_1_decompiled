@@ -23,6 +23,7 @@
 #include "stgreq_ids.h"
 #include "stgmove.h"
 #include "ovl/titlectl.h"
+#include "stage_id.h"
 s32 func_8003648C(void *, u8 *);
 void func_80109E1C(StgRec *arg0);
 void func_8010F888(StgRec *arg0);
@@ -78,25 +79,25 @@ void func_801011D4(StgRec *rec) {
     *(s8 *)D_80116260 = -1;
     D_80116261 = 0xFF;
     switch (Game_stage[0]) {
-    case 0:
+    case STAGE_OPENING_RUIN:
         func_8001DCD0(0x630);
         break;
-    case 9: /* cases 9 and 14 keep separate identical bodies: grouping the labels changes the switch code and table */
+    case STAGE_RUINS: /* cases 9 and 14 keep separate identical bodies: grouping the labels changes the switch code and table */
         func_8001DCD0(0x610);
         break;
-    case 14:
+    case STAGE_CARDON_RUINS:
         func_8001DCD0(0x610);
         break;
-    case 19:
+    case STAGE_CLOZER_RUINS:
         func_8001DCD0(0x620);
         break;
-    case 20:
+    case STAGE_LAKE_RUINS:
         func_8001DCD0(0x609);
         break;
-    case 26:
+    case STAGE_MAIN_GATE:
         func_8001DCD0(0x605);
         break;
-    case 29:
+    case STAGE_SUB_CITY:
         func_8001DCD0(0x604);
         break;
     }
@@ -567,22 +568,22 @@ void func_80101F2C(StgRec *obj) {
     RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x30) /* PS1-layout */, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
     pl = (PL_WORK *)D_800B51B0;
     p2c = (u8 *)obj + 0x2C; /* PS1-layout: f2C and the halfword at +0x32 */
-    if (Game_stage[0] == 0xE) {
+    if (Game_stage[0] == STAGE_CARDON_RUINS) {
         func_8002F9C4((u8 *)obj, NULL);
     } else {
         func_8002F9C4((u8 *)obj, (u8 *)obj + 0xC); /* PS1-layout */
     }
     obj->f0B = obj->f0D;
-    if (Game_stage[0] == 0xE || Game_stage[0] == 0x14 || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == 0x13) {
+    if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == STAGE_AREA(STAGE_CLOZER_RUINS, 0)) {
         obj->f10 = (s32)PS1_A(D_801154C8);
         if ((obj->f05 & 0xF) != 0 || *(flag = D_800C1CA4) /* matching form: the address stays in a register for the store at the end of the success path */ != 0) {
             obj->f09 = 0;
             obj->state = 0;
-            if (Game_stage[0] == 0xE) {
+            if (Game_stage[0] == STAGE_CARDON_RUINS) {
                 obj->f38.y = -0x181;
-            } else if (Game_stage[0] == 0x14) { /* matching form: the two stages keep separate arms; one test of both folds to a range test */
+            } else if (Game_stage[0] == STAGE_LAKE_RUINS) { /* matching form: the two stages keep separate arms; one test of both folds to a range test */
                 obj->f38.y = -1;
-            } else if (Game_stage[0] == 0x13) {
+            } else if (Game_stage[0] == STAGE_CLOZER_RUINS) {
                 obj->f38.y = -1;
             }
             obj->f0E = 8;
@@ -634,11 +635,11 @@ void func_80101F2C(StgRec *obj) {
             } else {
                 obj->f09 = 0;
                 obj->state = 0;
-                if (Game_stage[0] == 0xE) {
+                if (Game_stage[0] == STAGE_CARDON_RUINS) {
                     obj->f38.y = -0x181;
-                } else if (Game_stage[0] == 0x14) { /* matching form: separate arms, as above */
+                } else if (Game_stage[0] == STAGE_LAKE_RUINS) { /* matching form: separate arms, as above */
                     obj->f38.y = -1;
-                } else if (Game_stage[0] == 0x13) {
+                } else if (Game_stage[0] == STAGE_CLOZER_RUINS) {
                     obj->f38.y = -1;
                 }
                 obj->f0E = 8;
@@ -715,7 +716,7 @@ void func_801023E4(StgRec *obj) {
     s32 dir;
     s32 fix_x;
 
-    if (Game_stage[0] != 0x13 || Sce_flag_test(0x64B) == 0) {
+    if (Game_stage[0] != STAGE_CLOZER_RUINS || Sce_flag_test(0x64B) == 0) {
         if (obj->state == 1 || Sce_flag_test(0x49) == 0) {
             msg_flags = D_80098A58;
         } else {
@@ -727,7 +728,7 @@ void func_801023E4(StgRec *obj) {
                 obj->state = 1;
                 pl->f184 = 0;
                 pl->fBD |= 0x40;
-                if (Game_stage[0] == 0xE || Game_stage[0] == 0x14) {
+                if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS) {
                     func_80053A08(0, 0x13);
                     return;
                 }
@@ -744,7 +745,7 @@ void func_801023E4(StgRec *obj) {
                 if (func_80042238((u8 *)pl) == 0) {
                     return;
                 }
-                if (Game_stage[0] == 0xE || Game_stage[0] == 0x14 || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == 0x13) {
+                if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == STAGE_AREA(STAGE_CLOZER_RUINS, 0)) {
                     obj->f09 = 1;
                     obj->f0D = -0x61;
                     dir = *(s8 *)&obj->f0E; /* matching form: the signed byte loaded into a local (a direct negate of the view loads it unsigned) */
@@ -824,7 +825,7 @@ void func_80102718(StgRec *obj) {
     s16 step; /* s16: the signed step is loaded as lbu + sll/sra 24 only through a halfword temp */
 
     /* PS1-layout: the object's y (f38.y) is read and written as the unsigned halfword at +0x3A, as in func_80106408 */
-    if (Game_stage[0] == 0xE || Game_stage[0] == 0x14 || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == 0x13) {
+    if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == STAGE_AREA(STAGE_CLOZER_RUINS, 0)) {
         if (obj->f0D != 0x30) {
             /* kept as written: cast `(s8)` removed changes 23 lines (448 -> 440 B) */
             *(u16 *)((u8 *)obj + 0x3A) += (s8)obj->f0E; /* PS1-layout */
@@ -886,7 +887,7 @@ void func_801028D8(StgRec *rec) {
     u32 *p2c = &rec->f2C;
     s32 d;
 
-    if (Game_stage[0] == 0xE || Game_stage[0] == 0x14 || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == 0x13) {
+    if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == STAGE_AREA(STAGE_CLOZER_RUINS, 0)) {
         rec->f38.y += (s8)rec->f0E; /* (s8) needed: the step is signed; without it 35 lines differ, 676 -> 668 B */
         *(s32 *)((u8 *)pl + 0x42C) = (*(u16 *)((u8 *)pl + 0x43A) = *(u16 *)((u8 *)pl + 0x43A) + (s8)rec->f0E) << 16; /* PS1-layout */
         if (*(s16 *)((u8 *)rec + 0x3A) >= (s32)*p2c) { /* PS1-layout */
@@ -957,14 +958,14 @@ void func_80102B7C(StgRec *rec) {
 
     D_800C356C = 1;
     func_8001A050(0x179, &rec->f38);
-    if (Game_stage[0] == 0xE) {
+    if (Game_stage[0] == STAGE_CARDON_RUINS) {
         D_800C356E = 0xC;
         D_800C3560[0] = 0xBEC;
         D_800C3562[0] = -1;
         D_800C356F = 0;
         D_800C3564[0] = 0x13FD;
         D_800C356A[0] = 0;
-    } else if (Game_stage[0] == 0x14) {
+    } else if (Game_stage[0] == STAGE_LAKE_RUINS) {
         D_800C356E = 0xB;
         D_800C356F = 2;
         D_800C3560[0] = -0x200;
@@ -1435,7 +1436,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
     obj->f30 = 0;
     obj->f34 = 0;
     obj->f00 |= 6;
-    if (Game_stage[0] == 0xE) {
+    if (Game_stage[0] == STAGE_CARDON_RUINS) {
         func_8002F9C4((u8 *)obj, &obj->f03);
     } else {
         func_8002F9C4((u8 *)obj, &obj->f0C);
@@ -1457,7 +1458,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
         child->f08 = 0;
         child->f09 = 0;
         child->state = 0;
-        if (Game_stage[0] == 0xE) {
+        if (Game_stage[0] == STAGE_CARDON_RUINS) {
             child->f38.x = 0x4FE;
             child->f38.y = -0x256;
             child->f38.z = 0xB00;
@@ -1490,7 +1491,7 @@ void func_80103B10(u8 *rec_raw) {
     func_800341BC((u8 *)&marker_pos, 0x96, 0, 0x8000, rec->f01, (u8 *)rec + 0x30 /* PS1-layout */, 0x04000001, 0, 0x80);
     if (rec->state == 0) {
         scene_flag = 0x605;
-        if (Game_stage[0] == 0xE) {
+        if (Game_stage[0] == STAGE_CARDON_RUINS) {
             scene_flag = 0x608;
         }
         if (Sce_flag_test(scene_flag) != 0) {
@@ -1501,7 +1502,7 @@ void func_80103B10(u8 *rec_raw) {
         }
     }
     scene_flag = 0x608;
-    if (Game_stage[0] == 0xE) {
+    if (Game_stage[0] == STAGE_CARDON_RUINS) {
         scene_flag = 0x60B;
     }
     if (rec->state == 1 && (s32)D_80098A58 >= 0) {
@@ -1517,7 +1518,7 @@ void func_80103B10(u8 *rec_raw) {
                 }
                 rec->f08 = 2;
                 player->fBD &= 0xBF;
-                if (Game_stage[0] == 0xE) {
+                if (Game_stage[0] == STAGE_CARDON_RUINS) {
                     func_8001DA8C(0x1E);
                 } else {
                     func_8001DA8C(0x27);
@@ -1528,17 +1529,17 @@ void func_80103B10(u8 *rec_raw) {
             }
             player->fBD &= 0xBF;
             rec->state = 0;
-            if (Game_stage[0] == 0xE) {
+            if (Game_stage[0] == STAGE_CARDON_RUINS) {
                 func_8001DCD0(0x608);
-            } else if (Game_stage[0] == 0x14) {
+            } else if (Game_stage[0] == STAGE_LAKE_RUINS) {
                 func_8001DCD0(0x605);
             }
         } else {
             player->fBD &= 0xBF;
             rec->state = 0;
-            if (Game_stage[0] == 0xE) {
+            if (Game_stage[0] == STAGE_CARDON_RUINS) {
                 func_8001DCD0(0x608);
-            } else if (Game_stage[0] == 0x14) {
+            } else if (Game_stage[0] == STAGE_LAKE_RUINS) {
                 func_8001DCD0(0x605);
             }
         }
@@ -1573,7 +1574,7 @@ void func_80103DA4(ObjHdr *h) {
     u32 s3;
     u32 s5;
 
-    if (Game_stage[0] == 0xE) {
+    if (Game_stage[0] == STAGE_CARDON_RUINS) {
         a0 = 0x1E;
         s2 = 0x609;
         s3 = 0x60A;
@@ -1581,7 +1582,7 @@ void func_80103DA4(ObjHdr *h) {
         rec->f2C = 0x52E;
         rec->f30 = 0x52F;
         rec->f34 = 0x530;
-    } else if (Game_stage[0] == 0x14) {
+    } else if (Game_stage[0] == STAGE_LAKE_RUINS) {
         a0 = 0x27;
         s2 = 0x606;
         s3 = 0x607;
@@ -1611,7 +1612,7 @@ void func_80103DA4(ObjHdr *h) {
         cnt = n & 0xFF; /* the count is a byte: the mask is kept as the original computes it after the last test */
         if (cnt == 1) {
             func_8001DA8C(s2);
-            if (Game_stage[0] == 0x13) {
+            if (Game_stage[0] == STAGE_CLOZER_RUINS) {
                 if (Sce_flag_test(0x4B) == 0 && !(D_80098A58 & 0x800000)) {
                     func_8001DA8C(0x4B);
                     func_80053A08(4, 0xE);
@@ -1626,15 +1627,15 @@ void func_80103DA4(ObjHdr *h) {
             func_8001DA8C(s3);
             func_8001DA8C(s5);
         }
-        if (Game_stage[0] == 0xE) {
+        if (Game_stage[0] == STAGE_CARDON_RUINS) {
             sel = D_80115678[D_800C1B61[0]];
-        } else if (Game_stage[0] == 0x14) {
+        } else if (Game_stage[0] == STAGE_LAKE_RUINS) {
             sel = D_80115684[D_800C1B61[0]];
         }
-        if (Game_stage[0] == 0xE) {
+        if (Game_stage[0] == STAGE_CARDON_RUINS) {
             func_80104058(rec, sel);
             func_80031A4C((u8 *)rec);
-        } else if (Game_stage[0] == 0x14) {
+        } else if (Game_stage[0] == STAGE_LAKE_RUINS) {
             if (rec->f09 == 0) {
                 func_80104314(rec, sel);
                 rec->f09 = 1;

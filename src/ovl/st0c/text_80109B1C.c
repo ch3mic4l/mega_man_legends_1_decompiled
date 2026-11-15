@@ -17,6 +17,7 @@
 #include "actorhelpers.h"
 #include "psyq/libgpu.h"
 #include "ovl/st0c_decls.h"
+#include "stage_id.h"
 
 /* The behaviour step of a stage object that goes through scripted modes (no twin of it was found in another overlay; which object it is was not seen). The byte at +0xEC is the mode.
  * Mode 2 is a four-step sequence on the state byte f0A: state 0 waits for bit 27 of D_80098A58 to clear, plays sound 0x17 and stops the speed f44; state 1 waits for bit 0 of the
@@ -293,7 +294,7 @@ void Stg_facing_check(StgRec *obj) {
     /* codegen: the heading is read through a plain halfword view (not the struct member), so it is loaded after the store to D_800B5334 as in the original */
     s32 flags_lo;
 
-    if (Game_stage[0] == 0x1B) {
+    if (Game_stage[0] == STAGE_CARDON_FOREST_FLUTTER) {
         if (obj->state == 0) {
             if (D_800B5334 == PS1_A(obj)) {
                 D_800B5334 = 0;

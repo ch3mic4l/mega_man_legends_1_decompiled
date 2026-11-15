@@ -12,6 +12,7 @@
 #include "scene.h"
 #include "psyq/libgpu.h"
 #include "debugtext.h"
+#include "stage_id.h"
 
 /* One kernel-thread slot (PS1-layout, 0x80 bytes, four at THREAD_SLOTS); D_801F8300 holds the address of the running
  * one. state: 0 free, 1 waiting val frames, 2 and 4 ready to run, 0x7F running. The first two fields are also how
@@ -947,10 +948,10 @@ void func_80013420(void) {
 void func_80013578(u8 *task) {
     task[3] ^= 1; /* PS1-layout */
     if (task[3] != 0) { /* PS1-layout */
-        Game_stage[0] = 1;
+        Game_stage[0] = STAGE_TITLE;
         D_800C1B61[0] = 0;
     } else {
-        Game_stage[0] = 7;
+        Game_stage[0] = STAGE_ATTRACT_DEMO;
         D_800C1B61[0] = 0;
     }
     D_800C1B92[0] = -0x80;

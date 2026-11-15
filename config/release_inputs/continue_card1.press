@@ -1,0 +1,8 @@
+# m7-pcplay44: a card's Continue from card 1 and nothing else (a chained card saved again later with only its position forged,
+# as seg_clozer_console_join_card from seg_clozer_boss_card): the title's Continue, card 1's file and its confirmations.
+cd:9+400 START,6
+cd:9+700 DOWN,6
+cd:9+800 CROSS,6
+cd:9+1100 CROSS,6
+cd:9+1300 CROSS,6
+cd:9+1500 CROSS,6

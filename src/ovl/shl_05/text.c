@@ -10,6 +10,7 @@
 #include "mojislot.h"
 #include "psyq/libgte.h"
 #include "psyq/libc.h"
+#include "stage_id.h"
 
 extern u32 Shl05_player_distance;
 u32 func_800D9508(StgPos *pos_a, StgPos *pos_b);
@@ -342,12 +343,12 @@ PS1_LAYOUT(StgCopy34, 0x34);
 /* Returns settled (0 unless set below). Sets f74 = 1, calls Shl05_update_distance_value(rec), contact_mask =
  * func_8004B414(rec); nothing more happens when contact_mask == 0. When contact_mask & 0x1000 is set: if
  * |f46| < 0x1001, settled = 1 and f44, f46, f48, f4C, f4E, f50 are cleared; else f46 = |f46 *
- * 0xA0| >> 8 and f44, f48 are halved (arithmetic shift). Then if Game_stage[0] == 0xB and
+ * 0xA0| >> 8 and f44, f48 are halved (arithmetic shift). Then if Game_stage[0] == STAGE_LAKE_JYUN and
  * pos.y == -1: func_80031930(rec), func_8001A050(0x102, &pos), fx = func_80031618(), copy the
  * 0x34 bytes at +0x88 into fx + 0x14 when fx is non-NULL, then func_800D9574(rec, fx) (even
  * when fx is NULL); otherwise func_8001A050(0x129, &pos), fx = func_80031618() and, when non-
  * NULL, kind = 1, f2 = 0x83, f3 = 0 and the same copy. When contact_mask & 0x1000 is clear:
- * func_8001A050(0x129, &pos) unless (Game_stage[0] == 0xB and pos.y == -1), then the same fx
+ * func_8001A050(0x129, &pos) unless (Game_stage[0] == STAGE_LAKE_JYUN and pos.y == -1), then the same fx
  * fill as above. When contact_mask != 0, func_8004AC8C(rec + 0x44, mask) runs last. */
 /* Tests terrain contact, reflects or stops the shot and returns whether it settled.
  * Emits the contact sound and effect, with a special release at stage 0x0B's floor.
@@ -386,7 +387,7 @@ s32 Shl05_resolve_shot_contact(StgRec *rec) {
                 rec->f44 = (s32)((u32)(u16)rec->f44 << 16) >> 17;
                 rec->f48 = (s32)((u32)(u16)rec->f48 << 16) >> 17;
             }
-            if (Game_stage[0] == 0xB && rec->pos.y == -1) {
+            if (Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1) {
                 func_80031930((u8 *)rec);
                 func_8001A050(0x102, &rec->pos);
                 fx = (StgFx *)func_80031618();
@@ -405,7 +406,7 @@ s32 Shl05_resolve_shot_contact(StgRec *rec) {
                 }
             }
         } else {
-            if (Game_stage[0] != 0xB || rec->pos.y != -1) {
+            if (Game_stage[0] != STAGE_LAKE_JYUN || rec->pos.y != -1) {
                 func_8001A050(0x129, &rec->pos);
             }
             fx = (StgFx *)func_80031618();

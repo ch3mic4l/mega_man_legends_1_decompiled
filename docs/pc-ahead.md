@@ -70,6 +70,7 @@ level-3 damage, from the arena-15 boss).
 ### The `--equipment jump-springs` recipe (forged, m7-segroute10)
 
 `story_card.py --equipment jump-springs` sets ownership flag `0x521` and ORs bit 0 into saved image `+0x1D5`.
+m7-pcplay52: 0x521 and bit 0 are also earned by inputs (`jump-springs-earned`: Roll's Item Development from the Spring Set, then the START screen), so routes from `card-cardon-chapter4` need no springs forge.
 It preserves the other selector bits and equipment, and needs no executable table. This is a **forged test loadout**;
 it does not claim live Spring Set acquisition, Roll development or its inventory consumption.
 
@@ -177,7 +178,8 @@ component for Omni-Unit Omega is gated by opening the Main Gate
 ([Estil's guide](https://gamefaqs.gamespot.com/ps/197896-mega-man-legends/faqs/22673)).
 It cannot be described as equipment earned earlier in this Lake route.
 
-The `lake_boat_jump_nolife` preset (m7-pcplay31) is `lake_boat_jump` without the life item 0x523 (max life 80). Lane1's
+The `lake_boat_jump_nolife` preset (m7-pcplay31) is `lake_boat_jump` without the life item 0x523 (max life 80). Since m7-pcplay50 its Shining Laser is at levels 3/3/2/0, the highest Roll sells (RNG 3 is past the priced steps;
+[the measurement](pc-playthrough.md#special-weapon-development-and-enhancement-sources-and-zenny-m7-pcplay50)). Lane1's
 connected inputs still reach chapter 6 with it; the other items are needed by those inputs
 ([the measurement](pc-playthrough.md#chapter-4--7-from-one-card-lane1s-connected-file-then-lane3s-takeoff-m7-pcplay31)).
 
@@ -197,14 +199,14 @@ Picture comparison uses `redux_frame`/`frame_run` state checks: chapter selectio
 
 ## Targets and results
 
-Targets are ordered Cardon, Lake Jyun, Clozer, then Main Gate. The area names retain the evidence limits of `docs/stages.md`: st0c and st0e both have the Cardon Sub-Gate label, without a proven division between them; st0d is Lake Jyun, without proof that area 0 is its sub-gate interior. No later boss room has a sufficiently established name in that stage table to claim a boss survey here. The Ocean Tower boss is earlier than this task's scope. This survey does not cover a boss kill or the later ending.
+Targets are ordered Cardon, Lake Jyun, Clozer, then Main Gate. Area names follow the game's save-location labels (`docs/stages.md`, "Verified by playthrough"): they separate st0c (South Cardon) from st0e (Cardon Ruins), and name st0d the Boat Shop; the lake itself is st0b (Lake Jyun) and its ruins st14 (Lake Ruins). No later boss room has a sufficiently established name in that stage table to claim a boss survey here. The Ocean Tower boss is earlier than this task's scope. This survey does not cover a boss kill or the later ending.
 
 All four cards use entry 0 and candidate 0 of `stage_spawns.py`, the stage's own player-0 spawn list. Chapter 3/4/6 are valid table selections used as survey hypotheses, not canonical route recipes. Main Gate's controller explicitly distinguishes chapter 8 (`st1a:func_801009E0`). The matching overlay ELF's next symbol bounds each chapter table to 16 rows; its selected area-0 handler is:
 
 | Target | Stage / chapter | Saved position x,y,z,angle | Chapter table → area table → handler |
 | --- | --- | --- | --- |
 | Cardon family | 14 (st0e) / 3 | -3179,-385,2816,0 | 8010FF04 → 8010FEE0 → 80100370 |
-| Lake Jyun | 13 (st0d) / 4 | -1280,-129,1280,0 | 8010C3FC → 8010C33C → 801005B8 |
+| Lake Jyun (the Boat Shop) | 13 (st0d) / 4 | -1280,-129,1280,0 | 8010C3FC → 8010C33C → 801005B8 |
 | Clozer Sub-Gate | 10 (st0a) / 6 | 2783,-1537,6362,0 | 80114B08 → 80114AF4 → 801006F4 |
 | Main Gate | 26 (st1a) / 8 | -4352,-1,4864,0 | 8012E8DC → 8012E854 → 801009E0 |
 

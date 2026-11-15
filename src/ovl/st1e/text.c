@@ -1,3 +1,4 @@
+/* st1e (ST1E.BIN): STAGE_ENDING, the game's save label "STAGE1E" (docs/stages.md). */
 #include "common.h"
 #include "memmap.h"
 #include "ovl/stgrec.h"

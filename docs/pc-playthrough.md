@@ -178,6 +178,27 @@ the "PRESS START BUTTON" title for 900 passes, then the opening intro. Stage 1 /
 sanroute1 pressed START on) is the intro; START skips it back to the title. `config/pc_play_death_continue.press` dies and continues
 from a card on both backends ("Continue after GAME OVER" below).
 
+## Stage names (verified 2026-11)
+
+The [31-unit verification table](stages.md#verified-by-playthrough-2026-11)
+compares the original user marks with live PC reads of the game's save-location
+text, with a milestone, pass and area for each unit. The save table indexes only
+stage: it does not name individual rooms. In the current stage-name list use
+**South Cardon** for 12 (`st0c`), **Boat Shop** for 13 (`st0d`), **Cardon Ruins**
+for 14 (`st0e`), **Yass Plateau** for 16 (`st10`), **Main Gate** for 18 (`st12`),
+**Clozer Ruins** for 19 (`st13`), **Lake Ruins** for 20 (`st14`) and **Sub-City**
+for 29 (`st1d`). Stages 10 and 17 both have the save label **Clozer Woods**;
+stages 18 and 26 both say **Main Gate**. The museum entry (28 / area 1) says
+**Uptown**, a district label that leaves its museum identity intact.
+
+The unnamed 7 is the attract demo, 11 is **Lake Jyun**, and 15 is **City Hall**
+(the City Hall return room). Stages 21/22/23/24/30 are the epilogue / Flutter flight /
+air battle / Flutter takeoff / ending; their save labels remain placeholders.
+These labels clarify the stage names; historical route IDs (including
+`route-uptown`, which reaches Downtown) and end places are unchanged. The table
+also discloses inherited card forges: input entry after a join is not proof of
+earning the join's prerequisites.
+
 ## Milestones
 
 | # | milestone | reached | evidence (under `build/pc/play/`) | problem | suggested fix task |
@@ -214,12 +235,12 @@ from a card on both backends ("Continue after GAME OVER" below).
 | 30 | the sub-gate to stage 9 area 1's west room | Y | m7-pcplay8, `build/pc/play/p8/`: from the card's end (`config/pc_play_flutter2.press`, pass 90850), `w1/walker.log`: stage 3 area 2 door 2 (CIRCLE, slot 2, open since entry 14 of st03 `D_801152EC`) to stage 9 area 0 (pass 91372), area 0 door 1 (a transfer) to area 1 at (-768, -1153, 7040) (92968); `w3/walker.log`: local doors 6 and 7 (CIRCLE, angle 1024) west to the west room, (-4270, -1153, 4673) at pass 94432 (`w3-94430.png`). Area 1's floor from the game's ground probe (`func_8004920C` called by gdb over the collision grid, `map9a1.json`). Redux, the same card (`p8west.mcd`, saved at pass 94430) and the six Continue presses (`westc.press`): stage 9 at cd 12 on both, the room's hits at the same times (hp 80 -> 60 at pass 5240 on Redux, by the PC's 5250 sample; then 44, 28, 12 and 0 at 5858 on Redux, by the PC's 5875 sample; knocked to (-4404, 5264) on both), then hp 0 and standing to the end of both runs (Redux pass 8000, PC 13000; `rxw/probe.log`, `cwb.jev`). Life 0 is not out: the game's own rule (PL_WORK life is negative when out), on Redux too. `config/pc_play_sub9west.press` (6,652 presses, replayed: all down, end (-4270, -1153, 4673) in stage 9, pass 94432) | the way on (P17) | P17 |
 | 31 | death in stage 9, GAME OVER, Continue | Y | `w4/walker.log` (the walker under door 8, P17): hits take hp from 56 to 0 (pass 96640) and to -20 (97031: main state 9, GAME OVER), the attract (stage 7, cd 307) at 98429; then the six Continue presses relative to the attract's CD read (cd:307+400 START, ...) with card 1 = `p8west.mcd`: stage 9 area 1 at pass 99050, the room's hits again (hp 60 at 99300). The same path with and without the card inserted (death at 97031 in both, `go2.log`, `go4.log`). `config/pc_play_sub9death.press` (7,170 presses, replayed with `--card1 p8west.mcd --card1-scratch`: state 9 at 97031, stage 9 at 99050, end (-4129, -1153, 4753), pass 100000). Redux, the same card (`p8west.mcd`) and presses (`dead2.press`: the six Continue presses, w4's presses from pass 96600 to 97200 as cd:12+(P-96600+800), then the six again at cd:16, the first CD read after GAME OVER, as cd:307 in the route; pcplay8 review fix): hp 0 at pass 5875 on both, -20 at 6225 on Redux and by the PC's 6250 sample, main state 9 (GAME OVER) by 6275 on both (PC 6257), cd 16 at 6725 on both, stage 9 again at 8250 (gmode 3, cd 18, by 8400 on both) and the room's hits again (hp 60 at 8525 on both); of 221 samples (25-pass steps, 5000-10500) stage, hp, gmode and cd differ in 3: the load's one-pass CD lag (5100) and two hits a sample apart (5675, 6225; `build/pc/play/p9/d2.jev` against `p9/rxd/probe.log`) | none | none |
 | 32 | stage 12's door 1 to stage 14 (the sub-gate's other way) | N (locked, the game's rule) | `w8/walker.log`: stage 3 area 2 door 0 (walk-in) to area 1 (pass 91222), area 1 south and east (ground-probe maps `map3a2.json`, `map3a1.json`, `map3a0.json`) to area 0, area 0 south along x -1728 to the cave door (CIRCLE) and stage 12 (93352); `w9/walker.log`: across stage 12 (`map12.json`) to door 1 (3072, 0, 5264), slot 2, at pass ~96630: CIRCLE shows the door's message, no transfer. st0c `func_80100DE8` (the area set-up) writes lock slots 1 and 2 (`D_8010CB98`) from `D_8010CBA0[chapter]`: chapters 0 and 1 lock slot 2, chapter 2 opens it; chapter 3's area-0 step `func_80101000` opens both on flag 0x30. Redux, the same card (`p8st12.mcd`, pass 97935) and presses (`st12c.press`: the six, then cd:11+300 CIRCLE, three CROSS, CIRCLE): the message at pass 5354, closed at 5714, again at 6002 (`rx12/probe.log`); the PC's 25-pass samples 5375, 5725, 6025 (`c12b.jev`). `config/pc_play_stage12door.press` (7,002 presses, replayed: end (3086, -1, 5199) in stage 12, pass 97954) | the chapter (P17) | P17 |
-| 33 | the uptown attack: stage 5 area 1, its scene, MISSION START, the robots, the item, the boss and the mission's end | Y (the end from a forged loadout; the New Game loadout loses the boss) | m7-pcplay9, `build/pc/play/p9/`: `rt1/walker.log`, from the card's end (`config/pc_play_flutter2.press`, pass 93220) on gate1's legs: stage 3 area 2 door 1 to the city (93388), north through the north gate (area 0 door 1, CIRCLE) to **stage 5 area 1** at (5632, -1, -1536) (95104; `area=1`). With flag 6 set and 0x2C clear st04's area set-up (`src/ovl/st04/text.c`) writes 1 to `D_8010AABB`, area 0 door 1's destination area (the door records are 24 bytes from `0x8010AA9C`: +7 of door 1); st09's `D_8011D67B` is +7 of stage 9 area 2's door 0 (to stage 5), so both ways in lead to area 1. The scene (messages from 95302) walks the player to (1016, -1, 7587); MISSION START and "Each of the three servbot's robots is unique" (`build/pc/frames/vblank199300.png` of `rt1pic.log`); the first robot's hits take the route's hp 14 to -5 and GAME OVER (main state 9 at 99631). `config/pc_play_attack.press` (7,132 presses, replayed: end (1016, -1, 7587), hp 14, pass 99390). Card `p9att.mcd` from it at pass 95298 (after the load); `config/pc_play_attack_card.press` (395 presses: the six Continue presses, then `att5/walker.log`, one WAIT leg with the walker's FIGHT rule): stage 5 area 1 at 5124 with hp 80, the scene again, a blue Servbot tank (`vblank20100.png`), hp 80 to 30 by 9850, then no enemy in view and no hits to 17000, at (568, -1, 5175). Redux, the same card and presses (`rx/rxatt/probe.log` against `rx/pcatt.jev`): all 485 samples (25-pass steps, 4,900-17,000) equal in stage, position, hp, gmode, cd and rand calls. m7-pcplay11, `build/pc/play/p11/`: the robots are pool `D_8009F108` records of selector 0x1C (`--jev-foe-sel 0x1C`); `k6/walker.log` (one KITE leg, `await`, `far` 350, from the card): the 1856 robot parks at (2458, -1, 8647) and is shot down from (2235, 8752), `fn` 3 to 2 at pass 11232, hp 37; `config/pc_play_attack_robot1.press` (715 presses, replayed to 11400: (2272, -1, 8446), hp 53 after the wreck's life). Redux, the same card and file (`rx/rx-r1/probe.log` against `rx/pc-r1/probe.log`, 25-pass steps from 4,900): equal to 9,925; per pass (`rx/rx-b1` against `rx/pc-b1`) equal to 9,948, at 9,949 z 8731 PC vs 8766 Redux (P20). m7-pcplay13, `build/pc/play/p13/`: robot 0 down at 22254 from (2900, 3100) and robot 1 at 27498 from (-1000, 5200), hp 24, with KITE `ambush` + `rapid` (`config/pc_play_attack_robots.press`, 1,319 presses, replayed: (-966, -1, 5087), hp 24 at 27600); nothing follows in 9,000 passes. Redux, the same card and file: first different at 9,950 (P20) m7-pcplay14, `build/pc/play/p14/`: the attack route re-recorded (94100, hp 30), card `card-attack` from it at 90028; robot 1's item touched at 27709 (flag 0x611), message 0x28 and 0x620 at 27777, scene 6, the area again at 31765 waiting for 0x660 with a new foe (`config/pc_play_attack_item.press`, 1,404 presses, replayed: (1024, -1, 7136), hp 24 at 31800). Redux, the same card and file: first different at 9,950 (P20). m7-pcplay15, `build/pc/play/p15/`: from card `card-attack-boss` (card-attack's save forged with the item route's flags and loadout `uptown`), `config/pc_play_attack_boss.press` (345 presses: the six Continue presses, then `win/walker.log`, one KITE leg, `await`, near 1600, strafe RIGHT): scene 6 at 5150, the boss 4096 at 10934, down (-44) at 12164, flags 0x660 and 0x59, scene 7, the lock flags cleared at 13740; end 14000 at (-512, -1, 6400), hp 31 (release-check `route-attack_boss`). Redux, the same card and file (`rxboss/rx/probe.log` against `rxboss/pc.jev`): all 325 samples (25-pass, 4,900-13,000) equal in stage, window, position, yaw, hp, gmode, mode, message, cd and rand calls (Redux's probe has no area or flag columns). | the boss with the New Game loadout (P18); GAME OVER without `--no-audio` (P19); a press a pass late after a long Redux pass (P20, CPU time) | P18, P19, P20 |
+| 33 | the uptown attack: stage 5 area 1, its scene, MISSION START, the robots, the item, the boss and the mission's end | Y (by inputs since m7-pcplay29, `route-attack_unforged`; the forged `card-attack-boss` and `route-attack_boss` retired in m7-pcplay47) | m7-pcplay9, `build/pc/play/p9/`: `rt1/walker.log`, from the card's end (`config/pc_play_flutter2.press`, pass 93220) on gate1's legs: stage 3 area 2 door 1 to the city (93388), north through the north gate (area 0 door 1, CIRCLE) to **stage 5 area 1** at (5632, -1, -1536) (95104; `area=1`). With flag 6 set and 0x2C clear st04's area set-up (`src/ovl/st04/text.c`) writes 1 to `D_8010AABB`, area 0 door 1's destination area (the door records are 24 bytes from `0x8010AA9C`: +7 of door 1); st09's `D_8011D67B` is +7 of stage 9 area 2's door 0 (to stage 5), so both ways in lead to area 1. The scene (messages from 95302) walks the player to (1016, -1, 7587); MISSION START and "Each of the three servbot's robots is unique" (`build/pc/frames/vblank199300.png` of `rt1pic.log`); the first robot's hits take the route's hp 14 to -5 and GAME OVER (main state 9 at 99631). `config/pc_play_attack.press` (7,132 presses, replayed: end (1016, -1, 7587), hp 14, pass 99390). Card `p9att.mcd` from it at pass 95298 (after the load); `config/pc_play_attack_card.press` (395 presses: the six Continue presses, then `att5/walker.log`, one WAIT leg with the walker's FIGHT rule): stage 5 area 1 at 5124 with hp 80, the scene again, a blue Servbot tank (`vblank20100.png`), hp 80 to 30 by 9850, then no enemy in view and no hits to 17000, at (568, -1, 5175). Redux, the same card and presses (`rx/rxatt/probe.log` against `rx/pcatt.jev`): all 485 samples (25-pass steps, 4,900-17,000) equal in stage, position, hp, gmode, cd and rand calls. m7-pcplay11, `build/pc/play/p11/`: the robots are pool `D_8009F108` records of selector 0x1C (`--jev-foe-sel 0x1C`); `k6/walker.log` (one KITE leg, `await`, `far` 350, from the card): the 1856 robot parks at (2458, -1, 8647) and is shot down from (2235, 8752), `fn` 3 to 2 at pass 11232, hp 37; `config/pc_play_attack_robot1.press` (715 presses, replayed to 11400: (2272, -1, 8446), hp 53 after the wreck's life). Redux, the same card and file (`rx/rx-r1/probe.log` against `rx/pc-r1/probe.log`, 25-pass steps from 4,900): equal to 9,925; per pass (`rx/rx-b1` against `rx/pc-b1`) equal to 9,948, at 9,949 z 8731 PC vs 8766 Redux (P20). m7-pcplay13, `build/pc/play/p13/`: robot 0 down at 22254 from (2900, 3100) and robot 1 at 27498 from (-1000, 5200), hp 24, with KITE `ambush` + `rapid` (`config/pc_play_attack_robots.press`, 1,319 presses, replayed: (-966, -1, 5087), hp 24 at 27600); nothing follows in 9,000 passes. Redux, the same card and file: first different at 9,950 (P20) m7-pcplay14, `build/pc/play/p14/`: the attack route re-recorded (94100, hp 30), card `card-attack` from it at 90028; robot 1's item touched at 27709 (flag 0x611), message 0x28 and 0x620 at 27777, scene 6, the area again at 31765 waiting for 0x660 with a new foe (`config/pc_play_attack_item.press`, 1,404 presses, replayed: (1024, -1, 7136), hp 24 at 31800). Redux, the same card and file: first different at 9,950 (P20). m7-pcplay15, `build/pc/play/p15/`: from card `card-attack-boss` (card-attack's save forged with the item route's flags and loadout `uptown`), `config/pc_play_attack_boss.press` (345 presses: the six Continue presses, then `win/walker.log`, one KITE leg, `await`, near 1600, strafe RIGHT): scene 6 at 5150, the boss 4096 at 10934, down (-44) at 12164, flags 0x660 and 0x59, scene 7, the lock flags cleared at 13740; end 14000 at (-512, -1, 6400), hp 31 (release-check `route-attack_boss`). Redux, the same card and file (`rxboss/rx/probe.log` against `rxboss/pc.jev`): all 325 samples (25-pass, 4,900-13,000) equal in stage, window, position, yaw, hp, gmode, mode, message, cd and rand calls (Redux's probe has no area or flag columns). | the boss with the New Game loadout (P18); GAME OVER without `--no-audio` (P19); a press a pass late after a long Redux pass (P20, CPU time) | P18, P19, P20 |
 | 34 | City Hall's seven raid robots, HUD boss and Mayor scene; chapter 0 to pending 1 | Y (earned attack-win copy; P-S52) | `config/pc_play_cityhall_raid.press`, `route-cityhall_raid`: Continue from `card-attack-unforged-win`, HP80/basic buster24/mines24; seven records down27166 HP60, HUD boss down30422 HP44, Mayor scene complete38006 area4 (-78,-1,-81), yaw4032, HP44, chapter0/pending1. One partial Redux comparison; full PS1 acceptance remains open. [P-S52](pc-playthrough-segroute52.md). |
 | 35 | support-car Energy Charge, then Yass east door to road stage17 | Y (earned attack-win copy; P-S52) | `config/pc_play_car_heal_yass.press`, `route-car_heal_yass`: full earned City Hall prefix, SUPPORT42844 HP36, Energy Charge HP80 by44992, Leave53682; buffered floor route and grounded CIRCLE transfer56328 stage17 (768,-513,11136), yaw0, HP70, chapter1/1. Independent PC replay passes; Redux remains partial. [P-S52](pc-playthrough-segroute52.md). |
-| 36 | road stage17 to stage10 west side and boss intro endpoint | Y (earned attack-win copy; P-S52) | `config/pc_play_road_stage10.press`, `route-road_stage10`: earned Yass prefix, west road door and north/west scene approach; endpoint59070 stage10 (-3328,-1,6656), yaw12, HP50, msg0, chapter1/1. No Woods boss win. P-S53 adds an earned shop detour: Power Raiser beta and Turbo Charger beta bought/equipped by inputs, buster32/maxHP80/mines24, then Data heal, Yass and the road save. Both Woods phase-one files now start from its ordinary `card-road-stage10`: buster gauge0 at10078 HP64, mine gauge0 at7606 HP34. `card-road-stage10-604-recipe` and `card-woods-boss-604` retain the disclosed historical loadout/phase-two gap. [P-S53](pc-playthrough-segroute53.md). |
-| 37 | out of the woods boss's pit to City Hall area 4: the Mayor, flag 0x52B and chapter 1 -> 2 | Y (from row 36's forged card) | m7-pcplay27, `config/pc_play_woods_exit_license.press` (release-check `route-woods_exit_license`, P22): from `card-woods-boss-604`, route-woods_after_boss's presses, then out of the pit by four ledge climbs on its east stairs (top (-3424, -1537, 9248) at 9310); at x -1999 or more st0a `func_801143F8` sends the game to the Bonnes' scene (stage 7 area 5) and then City Hall area 4 (stage 6) with no road or Yass walk; 0x52B at 13409, the chapter increment and 0x39A at 14800 (the CROSS closing the Mayor's dialogue); end 15500, pending chapter 2 ("Out of the woods pit" below). |
-| 38 | chapter 2 by inputs: City Hall to the Forest entrance (chapter 2 current from 16364), then lane3's Forest leg to pending chapter 3 on the chained card | Y (from row 36's forged card) | m7-pcplay28, `config/pc_play_forest_entrance.press` (release-check `card-forest-entrance`, P22): row 37's presses, then City Hall area 4 door 0, the plaza's door 2, Downtown's door 0 and the Market's north gate (arrival 18968, stage 3 area 2, (6144, -1, 24576)); chapter 2 current from the plaza's install at 16364; L1 turns to lane3's yaw 2136; card saved at 19300. Release-check `forest-chained-chapter3`: lane3's unchanged `config/pc_play_seg_forest_chapter3.press` on that card ends at its own endpoint (stage 3 area 0, (-2850, -1, -21279), yaw 2085, pending chapter 3 at 8388), HP 96; same-card Redux equal on every pass from 8494 (first difference 5091, the prefix) ("Chapter 2 to the Forest" below) |
+| 36 | road stage17 to stage10 west side and boss intro endpoint | Y (earned attack-win copy; P-S52) | `config/pc_play_road_stage10.press`, `route-road_stage10`: earned Yass prefix, west road door and north/west scene approach; endpoint59070 stage10 (-3328,-1,6656), yaw12, HP50, msg0, chapter1/1. No Woods boss win. P-S53 adds an earned shop detour: Power Raiser beta and Turbo Charger beta bought/equipped by inputs, buster32/maxHP80/mines24, then Data heal, Yass and the road save. Both Woods phase-one files now start from its ordinary `card-road-stage10`: buster gauge0 at10078 HP64, mine gauge0 at7606 HP34. `card-road-stage10-604-recipe` and `card-woods-boss-604` were retired in m7-pcplay47 ("Retiring card-attack-boss" below). [P-S53](pc-playthrough-segroute53.md). |
+| 37 | out of the woods boss's pit to City Hall area 4: the Mayor, flag 0x52B and chapter 1 -> 2 | Y (since m7-pcplay46 after the boss won by inputs on the earned road card, presses shifted +28216; before, from row 36's forged card) | `config/pc_play_woods_exit_license.press` (release-check `route-woods_exit_license`, P22). Current (m7-pcplay46): from the earned `card-road-stage10`, route-woods_after_boss's presses (the boss won by inputs), then m7-pcplay27's presses after 8490 shifted by +28216: out of the pit by four ledge climbs on its east stairs (top (-3424, -1537, 9248) by 37528); at x -1999 or more st0a `func_801143F8` sends the game to the Bonnes' scene (stage 7 area 5) and then City Hall area 4 (stage 6) with no road or Yass walk; 0x52B at 41625, the chapter increment and 0x39A at 43016 (the CROSS closing the Mayor's dialogue); end 43716, pending chapter 2. Historical (m7-pcplay27, from the forged `card-woods-boss-604`): top at 9310, 0x52B at 13409, 0x39A at 14800, end 15500 ("Out of the woods pit" below). |
+| 38 | chapter 2 by inputs: City Hall to the Forest entrance, then lane3's Forest leg to pending chapter 3 on the chained card | Y (since m7-pcplay47 on the earned chain; since m7-pcplay49 the Life Gauge bought by inputs and the rest of the uptown loadout forged at the save; before, from row 36's forged card) | Current (m7-pcplay49): `config/pc_play_forest_entrance.press` from the earned `card-road-stage10`: row 37's presses to 43716, then the plaza, Downtown (45702), Downtown chest 5 (item 0x55E, 46326), the Market and the Junk Shop (0x55E sold, +1,280z; the Life Gauge bought at 49112, 500z: maximum and HP 96), the Market's north gate and the Forest entrance (50352), yaw 2136 at (6144, -1, 24576), hp 96; card saved at 50684, then `equipment: uptown_nolife` forged onto it (parts 0x502, 0x505, 0x514, the third slot, the damage cut 3/4; no flag); every entry below it passes ("Retiring card-attack-boss" below). Loadout sources (m7-pcplay48 review P1, decoded in m7-pcplay49; "Where the game gives the loadout" below): the Life Gauge 0x523, shop Item entry 3, 500z at maximum 80; parts 0x505 / 0x502, shop Parts entries 5 / 2 at 3,400z / 9,600z, offered only once the Refractor 0x528 is owned (`func_8001DA8C`), so not on this chain; part 0x514 and the third slot 0x526, Roll's development records 15 (0x571..0x573) and 14 (0x570) (`func_801DB43C`, `D_801DBE90`; `STFF_FD.MSG` entries 0x37 / 0x36), not sold first (0x570 in the Lake sub-gate's chest 0x57, 0x571 a trade at the kids' base in stage 16, 0x572 a hole in stage 9, 0x573 a stage-8 gift: m7-pcplay50); the damage cut 0x53A / 0x53B / 0x53C, shop Item entries 0x1A..0x1C at 9,500z / 36,000z / 120,000z, offered in turn from story flag 0x51 (`Moji_cmd_B8_answer_list_build`, prices `D_8008FD3C`). Failed loadout subsets do not establish that the whole loadout is needed. Historical: m7-pcplay28 (release-check `card-forest-entrance`, P22): row 37's presses, then City Hall area 4 door 0, the plaza's door 2, Downtown's door 0 and the Market's north gate (arrival 18968, stage 3 area 2, (6144, -1, 24576)); chapter 2 current from the plaza's install at 16364; L1 turns to lane3's yaw 2136; card saved at 19300. Release-check `forest-chained-chapter3`: lane3's unchanged `config/pc_play_seg_forest_chapter3.press` on that card ends at its own endpoint (stage 3 area 0, (-2850, -1, -21279), yaw 2085, pending chapter 3 at 8388), HP 96; same-card Redux equal on every pass from 8494 (first difference 5091, the prefix) ("Chapter 2 to the Forest" below) |
 | 19 | play with keyboard in a window | Y (old build) | the user played `pc_game --window` to the second door of area 1 on 2026-10-18 (`docs/emulator.md`, "The user's route on both backends") | not repeated on this tree (needs the user) | none |
 
 ## Problems, the most blocking first
@@ -572,6 +593,9 @@ from a card on both backends ("Continue after GAME OVER" below).
    the test now asserts that no lane6 press file is without a milestone and that each card route's card is made by its route.
 
 22. **P22 (m7-pcplay16), historical forged-loadout measurements; the Woods join remains open (size L).**
+   *m7-pcplay46 update:* the Woods boss's second phase is won by inputs from the earned road card (boss life 0 at 35140, flag
+   0x604 at 35152; `route-woods_after_boss`, `card-woods-boss-won`, `docs/playthrough/woods-north-strip.md`), and rows 36-37's legs
+   run on that chain. `card-woods-boss-604` stays only under row 38's `card-forest-entrance` and lane3's chain on it (maximum HP 96).
    *P-S52 update:* City Hall, the support heal, Yass and the road scene now start from the earned attack-win copy (rows34–36).
    The pass numbers and original input filenames in the P22 measurements below describe the earlier forged route.
    Its complete input body is retained as `config/pc_play_road_stage10_recipe.press`; the current raid/car/road files were replaced.
@@ -850,7 +874,7 @@ The Mine Parts Kit is the junk store man's reward for the sub-gate rescue (stage
 a reward", then flag 0x558), and entry 0x1E is Roll's talk at the Flutter that sets 0x46 (row 23). So **Splash Mine is earned on the
 route by inputs**: the card-attack-boss card (and the 60470 card) owns 0x4CB with slot 11 chosen, armed and allowed (image +0x1D8 /
 +0x1DA = 11, +0x1DE = +0x1DF = 1), levels 0/0/0/0 and 24 energy. No forge was needed. The other weapons need parts whose sources
-(chests, drops, shops) are not mapped. Only Bomb Schematic (0x561, `st03_05.msg`) is granted by a message among the parts searched.
+(chests, drops, shops) are not mapped. Only Bomb Schematic (0x561, `st03_05.msg`) is granted by a message among the parts searched. (m7-pcplay50 found more message gifts and every chest: "Special-weapon development and enhancement" below.)
 
 **The boss's two phases.** Stage 10's messages (`ST0A_00.MSG`) are Tron Bonne's lines: "Your little pea shooter won't even…",
 "I told you it was no use", "close the hatch", "AAAAAH!", "WHAT?! But…", and entry 0xA's mission "Showdown with Tron Bonne". The
@@ -1218,6 +1242,553 @@ scene 0x38, stage 19 area 2). No lane6 route reaches chapters 3..7, so no join i
 **Scene 0x1A** is the Mayor's talk (above, row 37).
 
 **Open:** chapters 3..7 on the chained cards (lane3's Cardon and later legs start from forged cards); the woods boss's second phase.
+
+### Retiring card-attack-boss: the loadout moves to the Forest entrance (P22, rows 33-38, m7-pcplay47)
+
+**The flags.** `card-attack-boss` forged eleven flags (0x386 0x38E 0x52D 0x605 0x607 0x608 0x609 0x60B 0x60D 0x610 0x611) and the
+`uptown` loadout onto card-attack's save. All eleven are set by inputs on `route-attack_unforged` (m7-pcplay30's writer census, "The
+uptown attack from the unforged card" above: ten before the boss, 0x386 when scene 6 ends during the fight), and that route wins the
+uptown boss with the earned Splash Mine (no loadout). The won chain (`card-attack-unforged-win` -> `card-cityhall-unforged-heal` ->
+`card-road-stage10` -> the Woods boss won by inputs, m7-pcplay46) carries them on. 0x604 (the Woods boss's defeat) is set by the game
+at 35152 and is clear again by the Forest (the state line: 1 at 37528 in `route-woods_exit_license`, 0 at 47266).
+
+**What the chain below needs.** `card-forest-entrance` was the only entry with dependants left on the forged ancestry
+(`card-attack-boss` -> `card-road-stage10-604-recipe` -> `card-woods-boss-604`), and lane3's Cardon, Lake and Clozer chain under it
+(about 30 entries) was recorded with the `uptown` loadout. Measured on the earned Forest card (m7-pcplay46's walk, saved at 47276) with
+each loadout forged onto it (`story_card.py`'s `equip`, a scratch card only), lane3's unchanged presses:
+
+| Loadout on the earned Forest card | `forest-chained-chapter3` | `card-cardon-chapter4` |
+| --- | --- | --- |
+| none (maximum 80) | hp 80, was 96 | dead in stage 12, the title by 32000 |
+| life item only (96) | PASS | stage 0 at 34876 (dead) |
+| life item and damage cut 3/4 | PASS | stage 0 at 34876 |
+| parts 0x502, 0x505 and the life item (two slots) | - | stage 0 at 34876 |
+| parts 0x502, 0x505, 0x514 and the third slot | - | stage 0 at 34876 |
+| the same and the life item | - | stage 0 at 34876 |
+| the same and the damage cut 3/4 (no life item) | - | stage 0 at 34876 |
+| **`uptown`** (all of them) | PASS | **PASS** (all facts) |
+
+The narrower loadouts in the table lose on that replay; failed subsets do not establish that every item is needed (no measured
+subset short of `uptown` passes `card-cardon-chapter4`, and the subsets tried are not all of them). With `card-forest-entrance`
+re-placed onto the earned chain and
+`equipment: uptown` forged at its save, and the five forged-ancestry entries removed, the all-entry release check passed 250/250
+(`build/pc/release-check/run-yyv8qzgl/results.json`, a scratch manifest identical to the committed one except the Forest card's
+checks).
+
+**Where the game gives the loadout** (m7-pcplay48 review P1, decoded in m7-pcplay49). Prices are `D_8008FD3C`'s words, tens of
+displayed zenny like the money word `D_800C1B2C` (P-S53). The mechanisms, all game code:
+
+- **Shops.** `Moji_cmd_B8_answer_list_build` (`src/main/game_800485E4.c`) builds a shop's list from global flags, the same in every
+  shop: list 0 (the menu's Parts) is item 0x500+i offered by flag 0x580+i (32 entries), list 1 (Item) is 0x520+i offered by
+  0x5A0+i (96 entries). Buying lists an entry that is offered and not owned (list 1 entry 3, the Life Gauge, is listed while the
+  maximum is below 160); selling (flag 0x2EE, set by the Junk Shop's `ST04_01.BIN` `STFF_FF.MSG` entry 0x16) lists one that is
+  offered and owned (list 1 only from entry 0x20, with two excluded ranges). The price is `D_8008FD3C[i + 0x20 * list]`; the Life
+  Gauge's is first rewritten to `D_8008FD3C[0x85 - (160 - max) / 16]`; a sale pays a quarter of the price
+  (`Game_zenny_add(price >> 2)`).
+- **Offers.** `func_8001DA8C` (`src/main/game_80017618.c`, the item give) sets the offers: owning 0x500..0x51F (and 0x540..0x543,
+  0x558..0x57F) sets that item's flag + 0x80; owning the Refractor 0x528 sets 0x582..0x587 (parts 0x502..0x507); owning 0x53A
+  clears 0x5BA and sets 0x5BB, 0x53B moves it on to 0x5BC, 0x53C clears 0x5BC; story flag 0x51 (set at City Hall by st06
+  `func_801153B0`) sets 0x5BA, 0x588 and 0x589. New Game offers 0x58A..0x58F, 0x5A3, 0x5A4 and 0x5C0.
+- **Roll's development.** `func_801DB43C` (`src/ovl/support/text.c`) walks the support overlay's table `D_801DBE90`: records of up to
+  three ingredient items; when all are owned the record's flag 0x2F4 + record is set, and `SUPPORT.BIN`'s `STFF_FD.MSG` turns the flag
+  into the developed item, clearing the ingredients.
+- **Chests.** The stage chest handlers (st05 `func_80128D44` / `func_80128DE8`, st04 `func_801092F8`, st08 `func_8010E340` /
+  `func_8010ED14` and their twins in st09, st0d, st10, st19, st1a, st1d) read a record's byte 0x0C as the chest id (opened flag
+  0x400 + id) and byte 0x0D as its kind: bit 0x80 money (((0x0D & 0x7F) << 8 | byte 0x0E) words), otherwise item byte 0x0E, given by
+  `func_8005C150`. Downtown's five chests, read at the handler on the PC (gdb, m7-pcplay49): id 1 money (1 word, 10z), id 2 item 0x55B,
+  id 3 0x545, id 4 0x548, id 5 0x55E (at (3421, -1, 3528); sells for 1,280z). The Market's handler did not run on this route. The
+  static chest census of every stage (m7-pcplay50, below the table) lists the rest.
+
+| Item | Price | Shop | Other source in the code | On this chain |
+| --- | --- | --- | --- | --- |
+| 0x523 the Life Gauge (+16) | 500z at maximum 80 (1,000 / 3,000 / 5,000 / 10,000z at 96..144) | Item entry 3, while the maximum is below 160 | none found | the Junk Shop (stage 4 area 1); bought by inputs since m7-pcplay49 |
+| 0x505 Power... part | 3,400z (word 340) | Parts entry 5, offered (0x585) once the Refractor 0x528 is owned | none found in the messages or the chests | not offered: 0x528 is not owned (0x527 is). 0x528 is set by the Cardon Forest sub-gate's finish (stage 14, st0e `func_80100870` state 2, with `D_80098A72 == 0`); lane3's earned chain on master owns it at `card-lake-earned-takeoff-survey` |
+| 0x502 Laser... part | 9,600z (960) | Parts entry 2, offered (0x582) with the same Refractor | the same | not offered |
+| 0x514 Omni-Unit... part | 98,400z (9840) | Parts entry 0x14, offered (0x594) only once owned: sold back, not first | Roll's development record 15: 0x571 (Broken Circuits), 0x572 (Main Core Shard) and 0x573 (Sun-light) make flag 0x303, `STFF_FD.MSG` entry 0x37 sets 0x514; 0x573 from `ST08_01.MSG` entry 5 (stage 8: the woman Anna's helper is thanked; tests and sets flag 0x230); 0x571 from the kids' base (stage 16 area 1, `st10_01.msg` 0x2C) and 0x572 from a hole in stage 9 area 6 (`st09_00.msg` 0x1E, the trigger part of parameter 0; area 0's hole is parameter 6, the refractor shard) (m7-pcplay50, below the table) | none of the three owned |
+| 0x526 Adapter... (the third slot) | not sold (word 0) | - | Roll's development record 14: 0x570 (Joint Plug) makes flag 0x302, entry 0x36 sets 0x526; 0x570 is in a Lake Jyun sub-gate chest (stage 20, st14: chest id 0x57, opened flag 0x457, at (256, -769, -3840); m7-pcplay50) | not owned; first reachable in the Lake sub-gate (lane3's earned chain reaches the Lake takeoff, not the sub-gate) |
+| 0x53A Flak... (cut 1/4) | 9,500z (950) | Item entry 0x1A, offered (0x5BA) by story flag 0x51 | none found | offered since `card-cityhall-unforged-heal`; not affordable |
+| 0x53B Kevlar... (cut 2/4) | 36,000z (3600) | Item entry 0x1B, offered (0x5BB) once 0x53A is owned | none found | after 0x53A |
+| 0x53C Kevlar... (cut 3/4) | 120,000z (12000) | Item entry 0x1C, offered (0x5BC) once 0x53B is owned | none found | after 0x53B |
+
+**The chest census and where the parts are given (m7-pcplay50, pcplay49 review P1).** Chest records are 0x14 bytes in the stage
+overlays' spawn lists (`build/us/ovl/stNN.bin`, byte for byte the disc's): byte 2 the kind (0x19 / 0x1C in the city, 0x35 in the
+ruins), byte 8 the chest id (the handler's +0x0C), byte 9 the mode (2 item, bit 0x80 money), byte 10 the item, +0x0C..+0x11 the
+position. Downtown's five above come out of this layout too, at the place gdb read them. Every chest id from 0x01 to 0x66 that a
+stage overlay or a disc archive holds: the city (st04 ids 7..0xD, st05 1..5, st08 0x11, st0d 0x17, st10 0x1B / 0x1C), st00 0x40 /
+0x41, and the ruins 0x42..0x66 in st09, st0e (0x44 Grenade Kit 0x55A, 0x45 Spring Set 0x56C), st13 (0x4B Guidance Unit 0x563,
+0x4C, 0x58..0x5A the ID cards), st14 (0x48, 0x54..0x56 the Starter keys, 0x57 Joint Plug 0x570), st1a (0x4F, 0x50 Blunted Drill
+0x562, 0x66) and st1d (0x63..0x65). The other parts are message gifts: a message entry's flag set (command 0x9A, the flag as its
+argument) after a "You found" / "You got" text naming the item (`{d0}` + item). Message banks are `stNN_AA.msg` (stage NN, area AA;
+several are stored with lower-case names, which m7-pcplay49's search missed). Found this way:
+
+| Item | Source (bank, entry) | Where and how | First reachable on the routes |
+| --- | --- | --- | --- |
+| 0x571 Broken Circuits | `st10_01.msg` 0x2C | stage 16 area 1, the kids' base: the pile of odds and ends, after Jim takes the stag beetle 0x553 (entry 0x28 clears 0x553, sets 0x21F) | no chain reaches stage 16 area 1 (the Yass Plains) by inputs yet |
+| 0x572 Main Core Shard | `st09_00.msg` 0x1E | stage 9 area 6: a hole in the wall (once: flag 0x333), the trigger part of parameter 0 at x -2177..-2047, z -1..257 | stage 9 is open on the earned chain since story flag 0xE (rows 20-21, 30); area 6 was not reached (m7-pcplay50 r1, "Stage 9's holes (r1)" below) |
+| 0x573 Sun-light | `ST08_01.MSG` 5 | stage 8 area 1: a thank-you for helping Anna (once: flag 0x230) | stage 8 is not on an earned chain's walked route (not checked further) |
+| 0x528 Refractor | (code) | stage 14 (the Cardon sub-gate) finish, st0e `func_80100870` state 2 | lane3's chain on master (`card-lake-earned-takeoff-survey` owns it), not this branch's |
+
+Not located: Mystic Orb 0x55C, Broken Propeller 0x55F and Zetsabre 0x564 (no chest, message gift, constant `func_8001DA8C`
+argument in C or asm, or stage event-object table holds them; enemy and boss drops were not searched).
+
+Money alone cannot replace the forge: 0x514 is not sold before it is owned, 0x526 is never sold, and 0x502 / 0x505 are offered only
+after the Refractor. The sold part (the cut's three items, then the two parts once 0x528 is owned) costs 9,500 + 36,000 + 120,000 +
+9,600 + 3,400 = 178,500z (m7-pcplay47's "about 277,000z" added 0x514's shop price, which is not a first source). **Result** (m7-pcplay47):
+the forge left on this part of the story is the loadout alone, at `card-forest-entrance` (no flag, no 0x604); `card-attack-boss`,
+`route-attack_boss`, `recipe-road-stage10`, `card-road-stage10-604-recipe` and `card-woods-boss-604` are retired, with their press
+files (`pc_play_attack_boss.press`, `pc_play_road_stage10_recipe.press`, `pc_play_woods_forge.press`); the retirement of
+`card-woods-boss-604` stays (orchestrator decision 2026-11-14).
+The all-entry release check on the committed tree: `release-check: PASS (250/250 milestones; 877.799s wall)` at 0e07ad730
+(`build/pc/release-check/run-vwxolpqi/results.json`). Same-card Redux comparison of the new `pc_play_forest_entrance.press` (`jev_play.py
+replay`, step 20, to 8000, `build/pc/p47/rpc` against `build/pc/p47/rrx`): first difference at 5120 (x PC -1938 vs Redux -1933), the
+prefix's split m7-pcplay46 found; the file's own presses after 43716 are not reached on Redux.
+
+**The Life Gauge earned by inputs (m7-pcplay49).** The earned chain reaches Downtown with 130z (money word 13). Downtown chest 5
+(item 0x55E, the table above) lies beside the m7-pcplay47 walk, and the Junk Shop buys it for a quarter of its 5,120z price. The
+rewritten `config/pc_play_forest_entrance.press` keeps the presses to Downtown (45870), then a `doorroute.py walk` to the chest's west
+side (CIRCLE at 46326; the north side is blocked by the chest), Downtown door 0 to the Market, the Market's door 2 into the Junk Shop
+(area 1) and the counter (talk at 48006). Menu presses by hand: Sell, Item, 0x55E, Yes (+128 words; the list holds only 0x55E), the
+sold text, Cancel, UP to Buy (the top menu keeps the last choice), Item, the Life Gauge (list entry 0), Yes at 49112 (-50 words; max
+and life 80 -> 96), then Cancel twice (out at 49458). Leaving the shop uses lane3's exit presses (`config/pc_play_road_stage10_shop.press`
+10742..10946 and 11468..11612, shifted; the first CIRCLE misses there too), then a walk to the Market's north gate: the Forest at
+50352, 3408 passes after m7-pcplay47's arrival, with the same 144 passes to gameplay; the L1 tail shifts by 3408. Same end pose,
+HP 96 of 96; saved at 50684 (frames 50685). Measured on the PC with gdb at `Game_zenny_add` and `func_8001DA8C`: +128, then -50;
+the card leaves with 910z. The chest's opened flag 0x405 and 0x55E's offer 0x5DE are new on the card; 0x55E itself is sold.
+
+| Zenny on the earned chain | |
+| --- | --- |
+| at Downtown (card-road-stage10, after P-S53's two parts) | 130z |
+| Downtown chest 5's 0x55E sold at the Junk Shop | +1,280z |
+| the Life Gauge at maximum 80 | -500z |
+| at the save (`card-forest-entrance`) | 910z |
+
+Still in reach and not taken: Downtown chest 1 (10z) and chest 2's 0x55B (sells for 320z). With them the identified Downtown
+sources come to 1,240z, below the cheapest remaining loadout item the shop could offer (0x505, 3,400z, and that only after the
+Refractor 0x528). Other income before the Forest (the Market's and other stages' pickups, enemy drops, repeatable sources) was
+not measured, so 1,240z is not a bound on what can be earned there (m7-pcplay49 review P3). **The forge
+after:** `equipment: uptown_nolife` (`story_card.py`): parts 0x502, 0x505, 0x514, the third slot and the damage cut 3/4, still a
+disclosed forge; the life item is earned. With it the all-entry release check passes 253/253 (`build/pc/release-check/run-u3pc32vl/
+results.json`), so lane3's Cardon, Lake and Clozer chain runs unchanged on the earned life item.
+
+**What lane3's earned HP-80 chain needs.** Lane3's legs from its own chapter-2 Forest card (`seg_forest_chapter2_card`, a
+forged chapter, maximum 80, no loadout item: `seg_forest_chapter3`, `seg_forest_cardon_chapter3`, `seg_cardon_battle_win` and the
+key legs after them) pass by inputs with no part, no life item and no cut, so that chain needs none of the uptown items. The loadout matters only for lane3's downstream press files that were recorded
+on maingate-forged cards (the table above: `card-cardon-chapter4` loses with every subset tried). Moving our chain onto lane3's HP-80
+legs, rather than buying, is the way to drop the rest of the forge.
+
+Same-card Redux comparison of the rewritten `pc_play_forest_entrance.press` (`jev_play.py replay`, step 50, to 50684,
+`build/pc/p49/rpc` against `build/pc/p49/rrx`): first difference at 5150 (x PC -2089 vs Redux -2088; equal to 5100), the prefix's
+split m7-pcplay46 found (m7-pcplay47 saw it at 5120 with step 20); Redux ends in stage 0 (HP 80), so the chest, shop and purchase
+presses are checked on the PC only.
+
+*m7-pcplay47 review (m7-pcplay48).* P1 (keep `card-woods-boss-604`): the orchestrator answered it in m7-pcplay48's brief: the
+retirement stays (fewer forges; the release check passes). P2 (the loadout earned by inputs): **open**. The uptown loadout at
+`card-forest-entrance` stays a disclosed forge, so the earned-equipment route is not complete. Its sources are decoded in the table above (m7-pcplay48 review
+P1, m7-pcplay49): 0x502 / 0x505 are shop parts behind the Refractor 0x528, 0x514 and the third slot come from Roll's development, the
+cut and the Life Gauge from the shops (`4-maingate-ending.md`'s 960 / 340 for 0x502 / 0x505 are the same prices as money words). The narrower loadouts that failed (the table above) show only that
+those subsets lose on that replay. They do not show that every item is needed. A scope decision is asked for in m7-pcplay48's
+report.
+
+### Special-weapon development and enhancement: sources and Zenny (m7-pcplay50)
+
+**Development** (Roll's Item Development; the table "Which special weapon at chapter 1" above): `func_801DB43C`
+(`src/ovl/support/text.c`) walks `D_801DBE90`; records 0..10 make the weapon flags (record r sets 0x2F4 + r, `STFF_FD.MSG` entry
+0x28 + r clears it and the parts and sets 0x4C0 + slot). Development costs no Zenny: the scan has no money test and the entries
+have no `Game_zenny_add`. The parts' sources, from the chest census and message searches of "Where the game gives the loadout":
+
+| Slot | Weapon | Parts | Where each part is given | First reachable on the route |
+| --- | --- | --- | --- | --- |
+| 2 | Machine Buster | Blumebear Parts 0x55B | Downtown chest 2 (st05, at (-3978, -1, 6739)) | Downtown, chapter 2 (passed by `card-forest-entrance`, not taken) |
+| 3 | Powered Buster | Cannon Kit 0x559 | st09 chest 0x5B | st09's ruins (not on an earned chain) |
+| 4 | Drill Arm | Blunted Drill 0x562 | Main Gate (st1a) chest 0x50 | the Main Gate (decomp's chained route) |
+| 5 | Grenade Arm | Grenade Kit 0x55A | Cardon sub-gate (st0e) chest 0x44 | the Cardon sub-gate (lane3's earned chain passes it) |
+| 6 | Spread Buster | Old Launcher 0x566, Ancient Book 0x567, Arm Supporter 0x568 | st09 chests 0x49, 0x4D (stage 9); 0x568 a gift in stage 15 area 0 (`st0f_00.msg` 9) | - |
+| 7 | Vacuum Arm | Broken Motor 0x55E, Broken Propeller 0x55F, Broken Cleaner 0x560 | Downtown chest 5; 0x55F not located; st04 chest 9 | - |
+| 8 | Active Buster | Guidance Unit 0x563 | Clozer sub-gate (st13) chest 0x4B | the Clozer sub-gate (lane6's Clozer chain, m7-pcplay48) |
+| 9 | Blade Arm | Zetsabre 0x564, Pen Light 0x565 | 0x564 not located; st09 chest 0x52 | - |
+| 10 | Grand Grenade | Bomb Schematic 0x561 | a gift in stage 3 area 5 (`st03_05.msg` 7) | - |
+| 11 | Splash Mine | Mine Parts Kit 0x558 | the junk store man's reward (`ST04_00.MSG` 0x30), developed at the Flutter (`STFF_FD.MSG` 0x1E) | earned on the route (row 23) |
+| 12 | Shield Arm | Mystic Orb 0x55C, Marlwolf Shell 0x55D | 0x55C not located; 0x55D the kids' base pile (stage 16 area 1, `st10_01.msg` 0x2D) once their base is finished (entry 0x16 sets 0x237) | - |
+| 13 | **Shining Laser** | **X Buster 0x569, Weapon Plans 0x56A, Prism Crystal 0x56B** | 0x569: stage 16 area 1, the kids' base: Jim takes the Comic Book 0x555 ("the latest issue of Action Man"; `st10_01.msg` 0x21 asks, 0x23 clears 0x555 and sets 0x21E), then the pile gives 0x569 (0x2B). 0x56A: stage 9 area 8, a hole in the wall (`st09_00.msg` 0x27, once: flag 0x33C), the trigger part of parameter 9 on the raised walkway (see "Stage 9's holes" below). 0x56B: stage 28 (the museum), a visitor's crystal figurine (`ST1C_00.MSG` 0x35 asks, Yes: 0x36 sets 0x2F and 0x56B) | 0x56A: stage 9 is reached on the earned chain (rows 20-21, 30) and the hole is located (area 8, parameter 9, below); its raised walkway was not reached (m7-pcplay50; m7-pcplay51: area 7's door 0 lands on its -385 level, the way there is behind local doors 8/9). 0x569: no chain reaches the kids' base; the Comic Book appears in Yass area 0 only after the kids' saw request (flag 0x21A, m7-pcplay51). 0x56B: the museum is opened by inputs at chapter 2 (`museum-open`, m7-pcplay51), but the crystal visitor comes only with seven or eight relics donated (below) |
+
+"Not located" means none of the searches above found it. The Comic Book 0x555 itself is the first entry of an item table of
+the stage event objects of st0c, st10 and st11 (stages 12, 16, 17; `D_8010D8F0`, `D_80114A50`, `D_8010E220`: 0x555, 0x554,
+0x553); its object is traced in "The Shining Laser's ingredients" below (m7-pcplay51). Item names are the executable's item table `D_8008CBA4`.
+
+**Enhancement** (Roll's Special Weapons, Enhance Weapon: `Support_roll_enhance_choice` and `Support_roll_enhance_weapon`): the
+weapon at list position p (slot `D_801DC0C8[p]`: 0, 2, 3, ..., 13) and column c (ATK, ENG, RNG, RPD, SPC: entries 0x99, 0x9A/0x9B,
+0x9C, 0x9D, 0x9E..0xA3) costs halfword L of row 5p + c of `D_8008D8EC` (eight bytes a row) times 10 (`Support_roll_enhance_choice` multiplies it by 10 before the
+balance check) in the balance's units, tens of Zenny (`Game_work` +0x1C counts tens: 460 there is 4,600z on screen), so 100 times the
+halfword in displayed Zenny, L being the slot's level byte
+`D_800B56A4[slot * 8 + c]` (`Player_work` +0x4F4, the slots story_card forges); step 8 adds one to that byte and takes the price
+off (`Game_zenny_add`). A price of 0 ends the priced steps (whether the menu then refuses or sells for nothing was not checked).
+Priced steps from level 0, in the balance's units, tens of Zenny (each figure is the halfword times 10; m7-pcplay54 correction: Roll's
+Enhance screen, reached by inputs, shows the Machine Buster's first ATK step, halfword 34, as "Cost: 3400 zenny", so the displayed
+price is ten times each figure below, 100 times the halfword):
+
+| Slot | Weapon | ATK | ENG | RNG | RPD | SPC | All steps |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2 | Machine Buster | 340 / 1,000 | 300 / 800 / 1,200 | 260 | 500 / 1,000 | 120 / 200 | 5,720 |
+| 3 | Powered Buster | 350 / 1,100 | 500 | 160 / 320 / 640 | - | - | 3,070 |
+| 4 | Drill Arm | 300 / 800 | 500 / 1,200 | - | - | - | 2,800 |
+| 5 | Grenade Arm | 650 | 120 / 400 / 800 | 140 / 500 | 200 / 300 | - | 3,110 |
+| 6 | Spread Buster | 4,500 / 8,900 | 1,800 / 3,000 | 1,200 | - | 2,000 / 3,500 | 24,900 |
+| 7 | Vacuum Arm | - | 100 | 50 / 100 | - | 50 / 250 / 500 | 1,050 |
+| 8 | Active Buster | 3,000 / 8,500 / 20,000 | 500 / 3,500 / 99,000 | 2,000 / 6,000 / 10,000 | 800 / 2,800 / 8,400 | 500 / 3,000 / 6,000 | 174,000 |
+| 9 | Blade Arm | 400 / 800 | 100 / 200 | 300 / 800 / 1,200 | - | - | 3,800 |
+| 10 | Grand Grenade | 10,000 | 5,000 / 15,000 | 1,400 / 3,000 | - | - | 34,400 |
+| 11 | Splash Mine | 300 | 80 / 160 | - | - | - | 540 |
+| 12 | Shield Arm | - | 1,200 / 2,400 / 3,600 | - | - | 2,000 | 9,200 |
+| 13 | Shining Laser | 5,000 / 10,000 / 25,000 | 5,000 / 10,000 / 20,000 | 2,500 / 6,000 | - | - | 83,500 |
+
+The join-card loadout's Shining Laser at levels 3/3/3/0 (`story_card.py` `maingate`, `lake_boat_jump_nolife`) is ATK 3, ENG 3,
+RNG 3: 400,000 + 350,000 + 85,000 zenny for the priced steps, and its RNG 3 is one step past the two priced ones.
+
+**Which levels the late fights need (m7-pcplay50, PC only, scratch manifests; no entry added).** Recorded presses of forged-card
+chains, replayed with only the special weapon of the start card's preset changed (`build/pc/release-check/run-ymydeeyb` and the
+runs after it; the scratch presets were removed again). A FAIL means only that these presses no longer reach their end; a
+re-recorded fight could do better.
+
+| Entry (preset) | No special | Splash Mine 0/0/0 | Active Buster 0/0/0 | Shining Laser 0/0/0 | 1/1/1 | 2/2/2 | 3/3/2 | 3/3/3 (was kept) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `seg_lake_boatwin` (`lake_boat`) | FAIL (6 presses) | PASS | FAIL (3540 presses) | PASS | PASS | PASS | - | PASS |
+| `seg_maingate_win` (`maingate`) | FAIL (area 0) | FAIL (area 0) | - | FAIL (area 2) | FAIL | FAIL | PASS | PASS |
+| `seg_maingate_phase2_win` (`maingate`) | FAIL (stage 1) | FAIL | - | FAIL (stage 1) | FAIL | FAIL | PASS | PASS |
+| `seg_clozer_two_keys` (`lake_boat_jump_nolife`) | FAIL (2755 of 8326 presses) | FAIL (5405) | - | PASS | - | PASS | PASS | PASS |
+| the join card's 29 entries, to `seg_heal_stage8_ending` | - | - | - | 14 PASS; the air battle (`seg_clozer_air_battle_win`, stage 0 at 50979 for 27) and the 14 after it FAIL | - | - | all PASS | all PASS |
+
+With Splash Mine, `seg_clozer_two_keys` leaves the reference in the Lake (stage 11): stage 0 at 36880, where the Shining Laser
+reaches stage 20 at 41000. So on these recordings lane6's older boat win needs a special weapon but not its levels (the earned
+Splash Mine wins it); lane1's connected Lake route (the join card's chain) needs the Shining Laser at any level; the Clozer air
+battle and the Main Gate arena need it at the highest levels Roll sells (ATK 3, ENG 3, RNG 2: 83,500z). The forge's RNG 3 is
+needed nowhere, so **`lake_boat_jump_nolife` now forges 3/3/2** (`tools/pc/story_card.py`; `maingate` and the other presets are
+unchanged).
+
+**What the earned chain holds against `lake_boat_jump_nolife` (m7-pcplay50).** The preset forges parts 0x505, 0x512 and 0x514,
+the third slot, the damage cut 0x53A..0x53C, the Jump Springs and the Shining Laser at 3/3/2. `card-forest-entrance` holds by
+inputs the life item (not in this preset), Splash Mine (row 23; it cannot stand in for the Shining Laser on the connected
+route) and 910z. None of the preset's items is earned: 0x505 needs the Refractor 0x528 and 3,400z, 0x514 the three parts of
+record 15, the third slot the Joint Plug in the Lake sub-gate, the Jump Springs the Cardon sub-gate's chest 0x45, the damage
+cut 165,500z at the shop (the loadout-source table above; the chain holds 910z), and 0x512's source was not searched. All of
+them stay forged.
+
+**Tried by inputs on the earned chain (m7-pcplay50, `build/pc/p50/`, from `card-forest-entrance`).**
+- The museum: Forest entrance door 1 to the Market, its door 1 to Downtown, Downtown's door 1 to stage 8, then stage 8 area 0's
+  door 4 (`m2/walker.log`; stage 8 reached at pass 7592, CIRCLE at the door at 12548). The door shows its own message,
+  `st08_00.msg` 0xF "There's a sign that says: Closed--will be back soon!" (`m2door.png`), and does not open. (m7-pcplay51: its lock flag 0x7E4 is
+  set on the card; pcplay50 read it in the wrong bit order. What opens it is below.) No Redux comparison: nothing new reached.
+- Stage 9's holes: the sub-gate door (stage 3 area 2 door 2) and pcplay6's corridor legs to the husband's room (`w1`..`w3`). Area
+  0's object lists (`D_8011BBD8` and `D_8011BD58`, loaded by the cell boxes of `D_8011CA7C`, the stage-9 entry of the table
+  `D_8011E430` that st09's `func_801178B4` reads) hold the snakes (kind 0x19), platforms and lifts, not the holes.
+
+**Stage 9's holes (r1).** A hole is a collision trigger, not an object. `func_800514FC` finds a part whose halfword +4 is 0x100 or
+more in the cells around the player (scratchpad 0x4C, `tools/pc/stage_collision.py` decodes them from a RAM and scratchpad
+snapshot); bit 15 of its halfword +6 makes the probe the point 0x40 ahead of the player. `func_80050C2C` cases 0x61..0x64 pass
+the gate `func_80051970` and show message `D_8008AA58[type] + (param & 0xF)` with `func_80063BC8(0, 0x10, 0, ...)`. Type 0x64's
+base is 0x1E, so parameter N shows `st09_00.msg` 0x1E + N. ST09.BIN holds ten such parts (type 0x64, parameters 0..9, file
+offset 0x41B90). Each is the only part of one box, and each box sits in one cell. The areas come from the map tables of
+ST09.BIN's rectangle list at 0x25804 (count 9; mx, mz, width, height, map pointer), which cells index:
+
+| Parameter | Message | Area | Box x | Box z | Part y |
+|---|---|---|---|---|---|
+| 0 | 0x1E | 6 | -2177..-2047 | -1..257 | -17 |
+| 1 | 0x1F | 1 | 4479..4609 | 1315..1529 | -1553 |
+| 2 | 0x20 | 5 | 4479..4609 | 4387..4601 | -401 |
+| 3 | 0x21 | 4 | -2177..-2047 | -7901..-7687 | -1553 |
+| 4 | 0x22 | 8 | 3071..3201 | -4353..-4095 | -401 |
+| 5 | 0x23 | 5 | 5119..5249 | -1281..-1023 | -17 |
+| 6 | 0x24 | 0 | 18943..19201 | 9215..9345 | -785 |
+| 7 | 0x25 | 6 | 511..769 | -3585..-3455 | -17 |
+| 8 | 0x26 | 1 | 4899..5113 | 1535..1665 | -1553 |
+| 9 | 0x27 (Weapon Plans) | 8 | -1757..-1543 | -4097..-3967 | -401 |
+
+(Parameters 2, 5 and 8 also appear in a cell outside every area's map.) Area 0 has only parameter 6, so the Main Core Shard (0x1E) is in area 6, not area 0.
+
+- **Area 0's hole, by inputs** (earned `card-forest-entrance`, `fe.mcd`): the sub-gate route to (19101, -769, 9120), then LEFT
+  held 40 passes into the wall west of the red door and CIRCLE (7124). The text reads "There's a hole in the wall...", then "Is
+  there anything inside?", then "You found a refractor shard!" (7360). The walker's own CIRCLE from 9120 missed: the probe
+  (z + 0x40) stops short of the box's z 9215.
+- **Area 8, by inputs** (earned `card-road-stage10`, `road.mcd`, chapter 1): stage 10 door 0 (3104, 6400; CIRCLE facing 3072)
+  to stage 17 (-3456, -513, 1792), then the clozer ruins-entry inputs from 7000 (`seg_clozer_ruins_entry`, which drift here). Then
+  stage 17 door 2 ((96, -512, -8704), facing 3072; list from a RAM snapshot) to stage 9 area 8 (256, -1, -6272) at pass 8626.
+  The arrival room (x 0..1000, z -7903..-6177) opens only by local door 7 (256, -7936, facing 0). The walker's CIRCLE leg
+  missed it: its turn stops after 30 steps at yaw 848. L1 held 380 passes (about 5 yaw units a pass) turns 2048 to 20, and
+  CIRCLE opens it. Door 6 (256, -8960) leads to a closed room (x 0..1000, z -10207..-9150).
+- **Not reached:** parameter 9's box faces the north side of a raised walkway (top y -385, snapshot heights: `func_8004920C`
+  gives -385 at y -1 and -2433 at y -769). The walkway runs from z -9184 to a ledge at x -2048..-640, z -5600..-4128. A ramp
+  (x 2944..3328, z -7136..-5728) climbs to the east platform (x 1408..3840, z -4576..-4128, parameter 4). The floor between
+  x -1000 and 400 separates that platform from the walkway. How the walkway is reached (a lift object, a jump, area 7) was not
+  found. So the Weapon Plans were not taken.
+
+**Result:** the Shining Laser's three parts are located by message, but none is taken on any chain. The Weapon Plans hole is
+located (stage 9 area 8, parameter 9) and area 8 is reached by inputs on the earned road card, but its raised walkway is not. The museum (Prism Crystal) is closed at chapter 2 on the earned chain. The
+kids' base (X Buster, after the Comic Book trade) is reached by no chain. The Shining Laser is not developed by inputs anywhere
+today, and it stays a disclosed forge of the join-card loadouts, now at 3/3/2. (m7-pcplay51 below: the museum now opens by
+inputs; the crystal and the X Buster are late.)
+
+**The Shining Laser's ingredients: when each opens (m7-pcplay51, `build/pc/p51/`, measured on the PC).**
+- **Prism Crystal 0x56B, the museum's opening.** Stage 8's install (st08 `func_80100578`) writes the lock slots `D_80113128`
+  (1, 4, 3, 2, 5, 7) from `D_80113130[chapter]`: every chapter's entry locks slot 4, the museum door (stage 8 door 4), and then
+  `Sce_flag_test(0x37)` clears it (`func_8001E460(4, 0, 0)`). Flag 0x37 is set by the painter girl's scene (st08 `func_80102A24`
+  case 1, which also takes the Lipstick 0x549 and places the player at (-1300, 1682)); her talk handler `func_80108180` plays it
+  when 0x549 is held, else message 0x1A once 0x36 is set. The chain: her talk (`st08_00.msg` 0x19 sets 0x36), the Market's clothes
+  shop (stage 4 area 3; `ST04_03.MSG` entry 1 tests 0x36 and goes to entry 5, the red lipstick offer; entry 7 clears 0x36 and
+  gives 0x549), back to her. No chapter gate: it opens at chapter 2.
+- **By inputs:** release-check `museum-open` (`config/pc_play_museum_open.press`, from the earned `card-forest-entrance`):
+  0x36 at 8900, the shop question at 17468 (Yes), the painter's scene by 27308 (0x37 = 1, lock flag 0x7E4 = 0), the museum
+  (stage 28) at 29204, its area 1 at 30464, end 31370 (stage 28 area 1, (-128, -1, 128), hp 90).
+  Its start card is earned by inputs except its equipment: `card-forest-entrance` applies `uptown_nolife` after its save
+  (parts 0x502, 0x505, 0x514, the third slot, the damage cut 3/4; the life item is earned), so the museum's flags and the
+  Lipstick are input-earned on a card with forged equipment.
+  (pcplay51 review: its P1, the laser not developed, was waived by the orchestrator: the ingredients are late-game, and
+  m7-pcplay52 re-scopes the work to the relic census, stage 9 area 4's door 4 and the kids' saw.)
+  Same-card Redux comparison (`jev_play.py replay`, step 50, to 31370, `build/pc/p51/rpc` against `build/pc/p51/rrx`, Redux
+  `~/MML1/bin/pcsx-redux`): first difference at 8100 (x PC 8512 vs Redux 8544; equal to 8050), on the walk into stage 8 before
+  the painter; Redux ends in stage 8 at (5162, 5636), hp 84, so the talk, shop and museum presses are checked on the PC only.
+- **The crystal's visitor.** st1c `func_80100360` sums `D_80103C8C[i]` (3, 4, ..., 10 for i = 0x38..0x3F) over the set relic
+  flags 0x38+i and gives the visitor level: 3 at 0x2E or more, 2 at 0x19, 1 at 0xA, else 0. The relic flags are set when relic
+  0x54B+i is donated to the receptionist (`func_80103178` state 4, `func_80102DF8`; `ST1C_00.MSG` 0x20 "Thanks for donating
+  those relics"). The area-1 lists `D_80103C5C[level]` (installed by `func_801002B0`; area 0's are `D_80103C3C`) hold the
+  visitor with message 0x35 (the crystal figurine) at (-521, -1, -131) only at level 3. 0x2E of 52 needs seven relics at
+  least, all four of 0x54F..0x552 among them. Sources (by message): 0x54B and 0x54D stage 14 (`ST0E_00.MSG` 0x1E, 0x1F),
+  0x54C stage 16 area 1 (`st10_01.msg` 0x2A), 0x54E stage 19 (`ST13_00.MSG` 0x1F), 0x550 and 0x551 stage 9 (`st09_00.msg`
+  0x20, 0x23), 0x552 stage 26 (`ST1A_00.MSG` 0x1E); 0x54F not located (no message, chest record or `li` literal).
+- **Measured with a forged survey card** (`story_card.py --set-flag 56..63` on the forest-entrance card, `relics.mcd`, never
+  committed; not a route): the `museum-open` inputs plus a talk from (-421, -131) facing 1024 (`vis.json`, `wv/`): the visitor
+  is in area 1, her question comes, and Yes sets 0x2F and gives 0x56B (pass 32108). With no relics area 1 holds the curator only.
+- **X Buster 0x569, the Comic Book's object.** The kids' find-items are kind-0x28 records of 0x14 bytes, the same four in
+  st0c, st10 and st11 (`D_8010D860`, `D_801149C0`, `D_8010E190`): variant 0, the Comic Book 0x555, at (1793, -1025, 5881);
+  variants 1 to 3 (0x554, 0x553, 0x544) at (-5914, -257, -3061), (-1656, -641, -6751) and (-1603, -513, -3607). Stage 16's
+  handler st10 `func_80100ADC` spawns the comic in area 0 when flag 0x21B is set and 0x229 (taken, `D_8010D8B0`) is clear
+  (stage 12's `func_801012D4` and stage 17's `func_80100578` do the same for the beetle, 0x22A, and the stag, 0x22B). Stage 16's
+  entry (st10 `text.c:109`) sets 0x21B once 0x21A is set and Game_work +0x62 (`D_800C1B72`) is 0xB or more (45 at chapter 2 on
+  these cards). 0x21A is set when Jim gets the saw (`st10_01.msg` 0x12; 0xE asks for it), the kids' base requisitions. Then
+  Jim's trade (0x21) and the pile (0x2B) as above. Not played: no chain does the requisitions.
+- **Weapon Plans 0x56A, the walkway.** Area 8's raised level (-385) is three north-south walkways (x about -9100, -6000 and
+  -1900; chests on each, at (-8948, -385, -6400), (-5888, -385, -6400) and (-1792, -385, -4864), RAM snapshot `a8`) and the east
+  platform with its ramp; area 7 (door 0 to area 8's (768, -385, -3712), door 2 back) has no other transfer door (its doors 1 and 2
+  are local), off the east platform's corridor. The walkways start at the south hall (z about -9216 to -10240), which is split into walled cells: the arrival room's
+  door 7 and door 6 lead to the cell x 0..1000 only (`wh/`: the walls at x 0 and 1000 hold the player). The hall's west cell is
+  entered from area 4's door 2 ((9984, -8960) to (-10624, -1, -9984)). **By inputs** on `card-forest-entrance` (scratch,
+  `ws9g/`): lane3's `pc_play_seg_forest_chapter3.press` to stage 3 area 0's north end, then stage 3 area 0 door 2 (slot 4, open
+  from chapter 1: st03 `D_801152EC`) to stage 9 area 1 at 18410, its local doors 11 and 10, the corridor and a squeeze at
+  (540, -2290), west and south, area 1 door 2 to area 4 at 22574 ((8096, -769, 5376), hp 90). Area 4's arrival corridor (x about
+  9200..9700, z 4129..6623) ends at local door 4 (9472, 3840), which a CIRCLE from (9472, 4129) facing 0 does not open
+  (`ws9h/`; the door sits on the -1153 level above that corridor: m7-pcplay52 below), so its ground hall, door 2, the walkway and the Weapon Plans are
+  still not reached.
+- **Development:** none of the three ingredients is held on any earned chain, so the laser is not developed and no card was made;
+  `lake_boat_jump_nolife`'s laser and decomp's phase 2 stay forged. The crystal's relic gate (seven relics from stages 9, 14,
+  16, 19 and 26, and the unlocated 0x54F) puts the earliest chain with all three open late, after those ruins.
+
+### Jump Springs and stage 9 by inputs; relic census, door 4, the saw (m7-pcplay52)
+
+- **Jump Springs by inputs.** Release-check `jump-springs-earned` (`config/pc_play_jump_springs.press`, from the earned
+  `card-cardon-chapter4`, which owns the Spring Set 0x56C; same inherited forge as above: `uptown_nolife` equipment from
+  `card-forest-entrance`, nothing new). Stage 14's lift (CIRCLE facing 2048, answer 0) up to stage 12 at 8590; the support car
+  (pool `D_8009CF88` slot 0, kind 0x11, heading 2048, owner reach box x -48..48, z 96..192): `Actor_seek_target`
+  (`src/main/game_8003BE40.c`) sets Player_work +0x184 from a probe point ahead of the player, then `Stg_facing_check` needs the
+  heading within 0x180 of the car's, and SUPPORT opens at 10192 from (3231, about 3500) facing 2048. Talk to Roll, Item
+  Development (SUPPORT.BIN's submenu, DOWN DOWN), OK: "The Spring Set was used to make: Jump Springs!" sets 0x521 and clears
+  0x56C; START, Special Items, Jump Springs, Yes sets Player_work +0x16B bit 0 (jump velocity -0x320 instead of -0x1C0,
+  `game_8003BE40.c`); field again at 14650. The state line now prints `flag521` and `jump`. This replaces the `lake` preset's
+  forged springs for any route after card-cardon-chapter4.
+- **Stage 9 from stage 14.** The lift back down, stage 14's ledge (a 384 rise; an unsprung jump rises about 160) by a sprung jump
+  near x -4128, stage 14's door at (-5376, -768, 4864) facing 2048 to stage 9 area 1 (6912, -1153, -2560) at 18686; area 1's
+  bridges with two sprung jumps to its door 3 ((-1280, -1536, 256), facing 1024) and area 5 at 23588 ((9088, -1, 768)); end 23700,
+  hp 93 (area 5's enemies hit the player from about 23720, hp 75 at 23750).
+- **Same-card Redux comparison** (`jev_play.py replay`, step 50, 4900 to 23700, `build/pc/p52/rx/pc` against `build/pc/p52/rx/rx`):
+  the same to 18750 (the lift, the car, the development, the equip, stage 14's ledge and stage 9 area 1); first difference at
+  18800 (x PC 6809 vs Redux 6829, z -2560 vs -2528), on the first step in area 1; Redux ends in stage 14 at (-5376, 4608), so
+  area 1's bridges and area 5 are checked on the PC only.
+- **Relic census** (weights `D_80103C8C`, 3..10 for 0x54B..0x552; level 3 needs 46 of 52):
+
+  | relic | weight | where | on a chain |
+  |---|---|---|---|
+  | 0x54B | 3 | stage 14 area 1, a dig hole (`ST0E_00.MSG` 0x1E) | lane3's cardon segments pass area 1 (not dug) |
+  | 0x54C | 4 | stage 16 area 1, the kids' pile (`st10_01.msg` 0x2A; after the requisitions) | no |
+  | 0x54D | 5 | stage 14 area 2, a dig hole (`ST0E_00.MSG` 0x1F) | lane3's `seg_clozer_cardon_area2` passes (not dug) |
+  | 0x54E | 6 | stage 19 area 5 (`ST13_00.MSG` 0x1F) | the Clozer chains pass stage 19 (area 5 not checked) |
+  | 0x54F | 7 | not located: no message, chest record or `li` literal names it in any overlay | no |
+  | 0x550 | 8 | stage 9 area 5, hole at x 4479..4609, z 4387..4601, y -401 (`st09_00.msg` 0x20) | `jump-springs-earned` reaches area 5 (not dug) |
+  | 0x551 | 9 | stage 9 area 5, hole at x 5119..5249, z -1281..-1023, y -17 (`st09_00.msg` 0x23) | as 0x550 |
+  | 0x552 | 10 | stage 26 area 0 (`ST1A_00.MSG` 0x1E) | decomp's Main Gate chain passes stage 26 (not dug) |
+
+  Without 0x54F the most is 45, so level 3 needs 0x54F; the cheapest sets are 0x54F..0x552 (34) plus three of 0x54B..0x54E.
+- **Stage 9 area 4's door 4.** Door 4 is a local entry (flags without 0x8000) at (9472, -1152, 3840), one of the pair 3/4 that
+  bracket a room on the -1153 level; the arrival corridor from area 1's door 2 runs at -769 (x 9200..9700, z 4129..6623), 384
+  below it, so the trigger probe of `func_80050C2C` / `func_800514FC` (a short step ahead of the player) finds no type-3 box there
+  and nothing happens. Opening needs, in `func_80050C2C` (`src/main/game_800485E4.c`): the player on the door's level and side,
+  heading within 0x200 of the entry's angle, the gate `func_80051970`, and the lock test `func_800519E4` clear (flags 0x7E0 and
+  0x7E0 | the entry's low five bits). The input that meets it is not played: the 384 step is the rise a sprung jump climbs (stage
+  14's ledge), so the Jump Springs, now earned, are the candidate.
+- **Area 4 to door 2 and area 8 (planned, not played).** From area 5's door 1 ((3840, -384, -5888), facing 0) the arrival
+  (-768, -1537, 3456) has a planned path (`plan2`, collision of a RAM snapshot) south along x -736, east along z -9120 to door 2
+  (9984, 0, -8960, facing 3072) into area 8's west hall cell. From there the planner reaches the west walkway (-385, x about
+  -8224..-8736) but not the east one holding hole 0x56A (x -1757..-1543, z -4097..-3967, y -401), even with climbs of 420 or 520;
+  so 0x56A is still not reached, and its walkway's entry is not found.
+- **The kids' saw.** The saw (item 0x548) is in Downtown's can 4, which gives it once flag 0x228 is set; a City Hall worker sets
+  0x228 (`st06_00.msg` 0x3C) after Jim's 0x227. Neither is on an earned chain; on the forest card the can says "It's empty.".
+  Jim taking it sets 0x21A (`st10_01.msg` 0x12).
+- **Earliest point with all three.** The Weapon Plans' walkway and the X Buster's requisitions open in chapter 2-4 at the latest,
+  but the crystal needs relic level 3 and so 0x54F, which is not located; the earliest point is therefore unknown, and no chain
+  holds any of the three yet (the chains pass the holes of 0x54B, 0x54D, 0x550, 0x551 and 0x552 without digging them).
+- **Not done (pcplay52 review P1).** m7-pcplay52 did not finish its requirements 1, 2 and 4: 0x54F is unlocated, door 4 is not
+  opened, the Weapon Plans' walkway and hole 0x56A are not reached (the sprung-jump candidate is untried) and the earliest all-three
+  point is unknown. They stay open; m7-pcplay53 (the orchestrator) takes the laser off the critical line and turns to damage before
+  the Main Gate instead.
+
+### Damage before the Main Gate: the census and the phase-2 bench (m7-pcplay53)
+
+Census of everything that adds damage before the Main Gate boss (st1a arena, area 15; life 16,384), and a bench of each on decomp's
+phase-2 best leg (`rh3/s5win23_w35_m2_m3_w6`, the `seg_ch9_chained_phase1` preamble from decomp's stage-8 card). Levels are
+(attack, energy, range, rapid). Damage per shot is the slot table's column 0 at the attack level (`D_80089EAC`, read by
+`func_800375D4` .. `func_80037664` in `src/main/game_80037534.c`); the fire cycle is `D_80089A84` (12-byte rows, byte +1 plus the
+rapid value the repeat threshold, byte +3 auto-repeat; `game_800426F8.c` case 2). Passes per shot are measured in Main Gate area 9
+(1,200 passes of fire, `B53_WEN` scratch logger of the armed slot's energy; not committed). A pass is about 1/29 s (a PC run of
+10,400 passes took 21,259 vblanks at 59.94 Hz). Ownership is flag 0x4C0 + slot; the part flags are the ones in the parts table
+above. Prices are Roll's, in Zenny as her Enhance screen shows them: 100 times the `D_8008D8EC` halfwords (m7-pcplay54, below).
+
+**Forges (m7-pcplay53 review P3).** This census is a measured survey, not an earned upgrade. Each benched weapon was forged onto a
+scratch copy of decomp's stage-8 card (story_card's special-weapon preset under a temporary name, `wforge.py`, not committed), so
+its levels, energy and the armed slot were written into the card, not bought. The chest leg below starts from
+`card-forest-entrance`, which inherits the `uptown_nolife` equipment forge. The upgrade earned by inputs is m7-pcplay54's (next
+section); none of the benches below is one.
+
+| Slot | Weapon | Owned / part flags | Levels benched | Roll's price for them | Damage a shot | Passes a shot | Damage a pass (a second) | Bench boss minimum (death pass) |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Buster (chain: 0x502 + 0x505 + 0x514) | parts 0x502, 0x505, 0x514 | 7/2/2/1 | inapplicable (shop parts, owned) | 90 | (the leg) | 2.5 (74) over the leg | **4,414** (49682), the reference |
+| 2 | Machine Buster | 0x4C2 / 0x55B (Downtown chest 2, (-3978, -1, 6739)) | 2/2/0/2 | 39,400 | 48 | 4.0 | 12 (350) | TRIANGLE only 13,612; alternating 12,218; both at once 7,718 (47504) |
+| 3 | Powered Buster | 0x4C3 / 0x559 (st09 area 7 chest, (-3328, -769, 2304)) | 2/1/0/0 | 19,500 | 256 | 35 | 7.3 (214) | not benched: arming it without a stage load stops the PC build on a forged state |
+| 4 | Drill Arm | 0x4C4 / 0x562 (Main Gate area 0 chest, (256, -1, -1728)) | 2/1/0/0 | 16,000 (the review's 1,600 = 300 + 800 + 500 in the table's tens) | 32 a tick | held (1 energy a pass) | not measured (tick rate) | not benched (as slot 3) |
+| 5 | Grenade Arm | 0x4C5 / 0x55A (Cardon sub-gate chest 0x44) | 1/1/0/0 | 7,700 | 32 | 23 | 1.4 (41) | not benched (as slot 3) |
+| 6 | Spread Buster | 0x4C6 / 0x566, 0x567 (st09 chests 0x49, 0x4D), 0x568 (stage 15 gift) | 2/1/0/0 | 152,000 | 96 | 34.5 | 2.8 (82) | not benched (as slot 3) |
+| 7 | Vacuum Arm | 0x4C7 / 0x55E, 0x55F, 0x560 | - | inapplicable | inapplicable (no damage) | - | - | inapplicable |
+| 8 | Active Buster | 0x4C8 / 0x563 (Clozer sub-gate chest 0x4B) | 0/0/0/0 | 0 (its first ATK step is 30,000) | 32 | 7.75 | 4.1 (121) | 16,256 (45662) |
+| 9 | Blade Arm | 0x4C9 / 0x564 (not located), 0x565 (st09 chest 0x52) | 2/0/0/0 | 12,000 | 96 | 23.5 | 4.1 (120) | not benched (0x564 not located) |
+| 10 | Grand Grenade | 0x4CA / 0x561 (stage 3 area 5 gift) | 0/1/0/0 | 50,000 | 32 | 26 | 1.2 (36) | not benched (as slot 3) |
+| 11 | Splash Mine (chain: owned, armed, 0/0/0/0) | 0x4CB / 0x558 (junk store reward) | 0/0 → 1/2 | 0 → 5,400 | 64 → 96 | 62 | 1.0 → 1.5 (30 → 45) | 15,860 → 15,040; alternating 12,968 |
+| 12 | Shield Arm | 0x4CC / 0x55C, 0x55D | - | inapplicable | inapplicable (no damage) | - | - | inapplicable |
+| 13 | Shining Laser | 0x4CD / 0x569, 0x56A, 0x56B (m7-pcplay51/52, off the critical line) | 0/0/0/0 | 0 | 12 a tick | held | not measured (tick rate) | 15,388 (46328) |
+
+Buster parts (`0x8008FE60` via `func_80061320`, prices `D_8008FD3C`): attack 7 (90 a shot) already comes from 0x502 + 0x505, and
+the third slot's Omni-Unit 0x514 gives the only rapid level; no rapid part is sold. The buster is at its shop maximum on the chain.
+
+- **Result (only the configurations benched).** With the levels and fire presses in the table, on decomp's one leg, none of the
+  benched specials (slots 2, 8, 11, 13) beat the buster alone; slots 3, 4, 5, 6, 9 and 10 were not benched, and other levels or
+  presses were not tried. In those benches, firing a special interrupted the dodges the leg was found with, so the player died
+  1,700 to 4,000 passes sooner. The best benched rate was the Machine Buster at 2/2/0/2 fired with the buster: 8,666 damage in
+  2,544 passes (3.4 a pass, against the buster's 11,970 in 4,722, 2.5 a pass).
+- **Arming before the stage load.** Choosing slot 3 or 4 (`+0x172`) at pass 13500, before stage 26 loads, keeps the preamble until
+  pass 14150 (stage 26 area 9, z 20992 instead of 20736): a heavy weapon changes the walk, so it needs a re-walked preamble as well.
+- **By inputs.** Downtown chest 2 opens by inputs from `card-forest-entrance` (doorroute walk in from the Flutter, the east side at
+  (-3910, 6726), CIRCLE facing 1024; the message at pass 7874). That card carries the `uptown_nolife` forge. m7-pcplay53 did not
+  develop or enhance the weapon (m7-pcplay54 below develops it by inputs). The chain's stage-8 card has 0x55B clear, and its
+  preamble crosses Downtown (stage 5, passes 11500..12200).
+- **For decomp.** Keep loading the stage-8 card unchanged. In these benches a weapon helped only with a re-walked phase-2 leg. The
+  Machine Buster is the first candidate (part on the chain's own path, no heavy-weapon walk). The Powered Buster is second (7.3 a
+  pass on paper, its part behind stage 9 area 8's unreached route, and it changes the walk).
+
+### The Machine Buster by inputs and phase 2 with it (m7-pcplay54)
+
+**Where it was done.** On decomp's chain: its `seg_ch9_chained_stage8_card` and the `seg_ch9_chained_maingate` presses. They are
+on decomp's branch, not on lane6 or master, so this was run in a scratch worktree of decomp's tip (`4c2ec38b7`, PC build only). It is
+not saved as a card and no milestone is added: a lane6 entry cannot start from decomp's ids, and the task forbids a master merge.
+Lane6's own chain cannot earn the weapon at this point. On `seg_heal_stage8_card` the same walk to chest 2 gets "It's empty."
+(0x55B and 0x4C2 clear, 5,250z, slot 13 armed by the inherited forge). Its opened flag 0x402 (0x400 + chest id) is clear on both stage-8 cards, which differ in
+94 scene flags (85 set only on decomp's, 9 only on lane6's), so why the chest is empty on that chain was not traced.
+
+**The part, the development and the arming, all by inputs (PC, `--cd-timing cpu`).**
+- *Chest 2* on the first Downtown crossing (doorroute walk from pass 5650 over the stage-8 card's own presses):
+  - a 20-step wait lets a car pass (at 10 or 30 steps a car pushes the player off the route);
+  - the walk goes to (-3910, 6739) and presses CIRCLE facing 1024 twice: "It's a garbage pail", and 0x55B is set at pass 6226;
+  - then CIRCLE facing 3992 at (780, 8167) opens the door to stage 9 (7774).
+- *Stage 9 and stage 27 area 2*: decomp's own presses.
+- *The support car*:
+  - its place is `Game_work` +0x78..0x7A = (1, 27, 1) from stage 8 to the Main Gate, so it stands in stage 27 area 1;
+  - areas 1 and 2 are one map: walking +x at about x 1,250 moves z by 7,168 with no CD request;
+  - the walk goes to (-3175, 1664) and presses CIRCLE facing 1024. The question (text 0xD2) is answered with the cursor on 0
+    (the walker's `sel`), and SUPPORT opens (main state 5) at pass 9932.
+- *Roll*:
+  - Talk to Roll → Item Development (DOWN, DOWN, CROSS) → OK. After "Ta-da!", 0x4C2 is set at pass 12260.
+  - Special Weapons → Change Weapon → UP to the Machine Buster → CROSS: `Player_work` +0x172 becomes 2 at pass 13710 (it was 11,
+    the Splash Mine).
+  - Enhance Weapon shows the first ATK step as "Cost: 3400 zenny" with 4,600z held. Nothing was bought: the shop's Life Gauge and
+    Energy Canteen need 1,650z, and the cheapest Machine Buster steps are SPC 1,200z and RNG 2,600z.
+- *Back to the Market*: across the area-1/2 seam to door 1 of area 2, CIRCLE facing 2048 at (6144, 24672); stage 4 at pass
+  17782. That is CD request 29 against decomp's 24, so decomp's later `cd:N+K` presses are moved by +5.
+- *The Junk Shop* by decomp's moved presses: life max 112 and the Canteen.
+- *Out of the Market*: the moved presses stop at (-3634, 3545) against a different crowd (`rand()` has moved). A walk to door 1
+  (-3584, 2990), CIRCLE facing 0, reaches Downtown at 20738.
+- *To the Main Gate*: decomp's moved presses again: stage 25 at 21400, stage 18 at 22300, stage 26 (the Main Gate) at 23200.
+  There life is 112, the Machine Buster is armed with 128 energy, and 0x4C2 is set. 0x55B is clear again: Roll's development takes
+  the part (review P1's GDB probe: 0x55B set by pass 6250, clear by 11200, 0x4C2 set by 12300).
+
+Lane6's own `pc_game` replays the whole file (1,538 presses, `jev_play.py replay --backend pc`) to the same end: stage 26 at pass
+23400, hp 112. Redux (`~/MML1/bin/pcsx-redux`, same card, step 50): first difference at pass 5100 (same to 5050; main state PC 3
+vs Redux 2), in stage 8 just after the Continue and before any of this task's presses. Redux stays in Downtown and enters stage 25
+at 17800 with hp 96, so the detour is checked on the PC only.
+
+**Captures (review P1, 2026-11-14).** Retained locally (gitignored, never committed) in `.team/m54/captures/` (its `README.md`
+lists each file), with the screenshots in `build/m54/captures/route/`:
+- *The route*, rerun on lane6's `pc_game` (the code of `e5b3684d9`, `--cd-timing cpu`, the same card and press file): the state line
+  every 10 passes (`route/state.log`) and a read-only GDB probe of the flags every 50 (`route/flags_gdb.out`). The 4,600z (balance
+  460) comes with the card and is the same up to the Junk Shop, which spends it to 75 (18820..19520); chest 2's opened flag 0x402 is
+  set by 6150 and 0x55B by 6250 ("It's a garbage pail..." at 6300); 0x55B is clear by 11200 and 0x4C2 set by 12300 ("Machine
+  Buster special weapon!"); `wsel` (+0x172) goes 11 → 2 at 13710; stage 4 at 17770, 5 at 20730, 25 at 21390, 18 at 22280 and
+  26 at 23200 with hp 112. The Enhance screen (4,600z, "ATK Level 1 ... Cost: 3400 zenny") was captured by adding DOWN/CROSS
+  presses at the idle Roll menu (14100..14350), so it is a probe beside the route, not part of it.
+- *Redux*: the 16:38 comparison's two probe logs and its result (`redux/`).
+- *The bench*, rebuilt in a scratch worktree of decomp `4c2ec38b7` with the two scratch hooks written again from the description
+  below (`bench/scratch-hooks.patch`): the plain buster leg (`.team/m54/base.json`) gives 4,414 (49682) and `.team/m54/r6_58.json`
+  with `M54_MB=44960,0,0,0,0` gives 1,466 again, with the same losses (47858, 48374, 48452, 48530), life 0 at 48866 and the game
+  over at 49340 (`bench/base_plain/`, `bench/r6_58_mb/`).
+
+**The Main Gate.** Decomp's area 6 to 3 waypoint route (segroute66 `mg4/v003`, its leading wait dropped) was walked live from the
+area-6 moment (27620..27720 tried). Area 1 was reached with life 48 at best (27630; decomp's run reached it with 88). The walk
+stopped there: area 1's hunt and area 2 are decomp's open segroute78 work, which this task leaves alone.
+
+**Phase 2 with the Machine Buster: a scratch bench, a RAM poke, not an earned state.** Decomp's phase-1 preamble from its
+stage-8 card was used, with a scratch hook in `pc_jev_state_text` (`M54_MB=pass,a,e,r,p`, not committed). At that pass the hook
+sets 0x4C2, the four level bytes of slot 2, a full energy, and +0x170 / +0x172 = 2, +0x44E / +0x44F = 1. A card forged with the
+weapon cannot be used: the preamble is lost in the Main Gate (stuck at CD request 42), because an armed special changes the walk.
+The walker has a scratch per-sub-mode fire option (`sseq`, `dfire`: TRIANGLE held during the dodge steps), also not committed.
+About 930 runs were made, each to pass 54000.
+- *Firing.* The Machine Buster fires while R2+TRIANGLE is held. Taps of 4 passes fire about once (energy 128 → 126 in 2,000
+  passes). A 20-pass hold spends 44 energy for 6,616 damage at level 0, about five times the buster's rate, but the hold stops the
+  dodges.
+- *Levels.* The weapon was armed at pass 37000, before the arena loads (armed at 44960, any level reads as 0). Only the rapid byte
+  changed the output: held fire did 6,616 / 7,240 / 9,196 damage at RPD 0 / 1 / 2. The ATK and ENG bytes changed nothing; ATK 7
+  equals ATK 0. Whether Roll's own enhancement also updates a value the poke misses was not checked. RPD 1 costs 5,000z, more than
+  the chain holds.
+- *Best boss life with it: 1,466* (life 0 at 48866, game over at 49340), against the buster's 4,414 (49682). No run won.
+  - The leg: decomp's phase-2 buster leg (R2+SQUARE taps, dodge windows sub 2 t 34..54, sub 3 t 22..48), with sub-mode 6 changed
+    to the window t 24..56 and the cycle "R2+TRIANGLE 38, UP+LEFT 4" (Machine Buster held 38 passes, then a 4-pass step). Found by a
+    64-run random search (seed 5454); saved as `.team/m54/r6_58.json` for the orchestrator (scratch walker options).
+  - It loses its life in the same places as the plain hold: 16 in sub-mode 3 (47858), then 16 + 16 + 20 in sub-mode 6 at 48374,
+    48452 and 48530, from the ring of falling shots (kind 50) dropped around the boss at (-569, 336). It uses only 41 energy
+    (128 → 87): sub-mode 6 begins at 48314, late in the fight.
+  - Climbs around it gave nothing better (72 + 96 + 32 + 96 + 144 runs): hold 34..46 and the step's direction, two-step cycles; any Machine Buster fire
+    in sub-modes 1..5 (every such change moves the fight and leaves the boss at 6,400..14,000); a dodge over the whole of
+    sub-mode 6 with fire while moving (1,594; the 48374 hit still lands); other sub-3/sub-2 windows and jump radii.
+  - Before that search: the held Machine Buster in sub-mode 6 alone 4,734 (hold 20), 3,930 (hold 36), 3,546 (window t 20..52),
+    2,822 (a hold then a step);
+  - the Machine Buster in sub-mode 6 while dodging: 4,894;
+  - in sub-mode 1: 6,330;
+  - in sub-mode 5 (the boss stands still): 5,456 at 46790. This one does the most damage, 10,928 in 1,830 passes, then dies.
+- *Where life is lost.*
+  - The buster leg loses 72 in sub-mode 6 and 16 in sub-mode 3.
+  - The sub-mode-5 Machine Buster leg is hit by the first jump (sub-mode 3, 16 + 24 at passes 45758 and 45770) right after its
+    first burst, then in sub-mode 2 (32, then 16).
+  - These did not find a dodge for that jump: grids over the jump radius, the landing height, the hold, running straight away,
+    and the windows of sub-modes 2, 3 and 6 (24 + 32 + 16 runs).
+  - The cause: when that jump starts, the player stands 1,673 from the boss, beyond the leg's 1,500 jump radius, so it runs only
+    in the window t 22..48, and the landing comes at about t 36. With a radius of 2,000..3,000 and the window from t 0 or 8
+    (18 runs), the very first jump hits instead: 72 lost in sub-mode 3, boss minimum 11,464.
+- *The Energy Canteen.* Decomp's START-screen heal presses (segroute70) stall the fight on this chain: the screen does not close,
+  and the boss is barely hurt (14 runs).
+- *Next.* From the 1,466 leg: dodge the sub-6 ring hit at 48374 (it is set by the state when sub-mode 6 begins), or spend the
+  87 unused energy without moving the fight before sub-mode 6. Or keep the sub-mode-5 bursts, which do about 6 damage a pass with no dodge needed, and find a dodge for the jump that
+  follows them. Alternatively, earn RPD 2 (15,000z): a refractor farm leg, or the sale route's Omni-Unit sale of 24,600z.
 
 ## Continue after GAME OVER (m7-gotitle1)
 
@@ -1660,10 +2231,10 @@ chain, rather than a chapter argument to the increment function (there is none).
 | --- | --- | --- |
 | 0 → 1 | City Hall, 6 (`st06`), scene `13`, attack aftermath | `text_80105D20.c`, `func_80105D20`: its three alternative finish arms (states 11, 15, 16), lines 182/268/307, set `2C`, clear `7E0`, then increment. These are three sites for one story step. |
 | 1 → 2 | City Hall, 6, scene `1A`, license scene | `text_80106618.c`, `func_801068BC:176`: state 10 grants `52B`; state 11 resets the player, calls `func_8001E3F0(16)` and increments. |
-| 2 → 3 | Forest, 3 (`st03`), north-end scene `1F` | `text.c`, `func_80104778:2311`, finish handler in `D_801166B4[2]` of scene dispatcher `func_8010489C`. `text_8010B444.c`, `func_8010B7DC` starts `1F` past z=-20819; the finish restores the saved pose near `(-2834,-1,-21129)` and increments. No additional scene flag is set by this caller. |
-| 3 → 4 | Cardon, 14 (`st0e`), scene `19`, yellow refractor reward | `text.c`, `func_80100870:310`, finish handler of `func_80100564` / `D_8010FF44[2]`: grants `528`, calls `func_8001E3F0(D)`, increments. Chapter-3 controller `func_80100370` waits for `1E` before starting `19`. |
-| 4 → 5 | Workshop, 13 (`st0d`), scene `20`, boat repair | `text.c`, `func_80101034:597`, finish handler of `func_80100DB4` / `D_8010C840[2]`: waits for transition phase `D_800C356C==2`, increments. The repair interaction is gated by `1E`; see Lake routes below. |
-| 5 → 6 | Lake boat, 11 (`st0b`), scene `21` finish | `text_80101270.c`, `func_80101524:257`, finish handler of `func_80100808` / `D_80119D08[2]`: sends the player to stage 11 / area 2, clears player `f76` and `Game_work+83`, increments. Chapter-5 area-2 controller `func_801005EC` selects `21` on `1B`; later encounter selection uses `1C`/`1F` and scene `26`. This call alone is not proof of winning that later boat encounter. |
+| 2 → 3 | Cardon Forest, 3 (`st03`), north-end scene `1F` | `text.c`, `func_80104778:2311`, finish handler in `D_801166B4[2]` of scene dispatcher `func_8010489C`. `text_8010B444.c`, `func_8010B7DC` starts `1F` past z=-20819; the finish restores the saved pose near `(-2834,-1,-21129)` and increments. No additional scene flag is set by this caller. |
+| 3 → 4 | Cardon Ruins, 14 (`st0e`), scene `19`, yellow refractor reward | `text.c`, `func_80100870:310`, finish handler of `func_80100564` / `D_8010FF44[2]`: grants `528`, calls `func_8001E3F0(D)`, increments. Chapter-3 controller `func_80100370` waits for `1E` before starting `19`. |
+| 4 → 5 | Boat Shop, 13 (`st0d`), scene `20`, boat repair | `text.c`, `func_80101034:597`, finish handler of `func_80100DB4` / `D_8010C840[2]`: waits for transition phase `D_800C356C==2`, increments. The repair interaction is gated by `1E`; see Lake routes below. |
+| 5 → 6 | Lake Jyun boat, 11 (`st0b`), scene `21` finish | `text_80101270.c`, `func_80101524:257`, finish handler of `func_80100808` / `D_80119D08[2]`: sends the player to stage 11 / area 2, clears player `f76` and `Game_work+83`, increments. Chapter-5 area-2 controller `func_801005EC` selects `21` on `1B`; later encounter selection uses `1C`/`1F` and scene `26`. This call alone is not proof of winning that later boat encounter. |
 | 6 → 7 | Flutter takeoff, 24 (`st18`) / area 0, scene `30` | **Main** `game_envelope.c`, `func_80068DAC:688`: at scene finish sets `55`, selects `2EB` (clearing the other `2E0..2EA` flags), increments and transfers to stage 27 (`st1b`) / area 6 at `(-64,-1,192)`, yaw 2048. Chapter-6 row of st18's `D_801020E8` starts scene `30`. This is the chapter-6 goal. |
 | 7 → 8 | Air battle, 23 (`st17`), scene `37` finish | `text_80119474.c`, `func_8011A574:850`, finish handler of `func_8011A710` / `D_80122A7C[2]`: sets `2A`, increments, transfers to stage 27 / area 8 at `(112,-1,216)`, yaw 3072. Area-3 controller `func_80100778` chains scenes `34→35→36→37` using `605/606/607`. |
 | 8 → 9 | Main Gate, 26 (`st1a`), terminal progression | `text.c`, `func_801009E0:127`: current chapter must be 8; live terminal flag `56` causes the one-shot increment. No numbered scene starts in this caller. |
@@ -1720,3 +2291,10 @@ elsewhere that cites "docs/pc-playthrough.md, <segment section>" means that sect
 - [Chapters 4-7](playthrough/2-lake.md): Lake Jyun, the takeoff and the air-battle joins
 - [Chapters 6-8](playthrough/3-clozer.md): the Clozer woods and sub-gate, the air battle and chapter 8
 - [Chapters 8-11](playthrough/4-maingate-ending.md): the city, the Main Gate, the sub-cities and the ending
+
+P-S69: [earned Lake loadout and damage](pc-playthrough-segroute69.md) records both
+second-battle damage traces, the input-earned shop detours and their replay limits.
+
+P-S71: [Life96, Lake victory and Clozer](pc-playthrough-segroute71.md) records
+the input purchases, retained card legs, gate/refractor, boss victory and Clozer
+key535/generator49, raised Guidance Unit and return to Flutter.

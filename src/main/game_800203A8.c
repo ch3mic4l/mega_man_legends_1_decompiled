@@ -22,6 +22,7 @@
 #include "cdqueue.h"
 #include "stgreq_ids.h"
 #include "stgmodel.h"
+#include "stage_id.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
@@ -4013,7 +4014,7 @@ void func_80028DE0(void) {
     for (i = 3; i >= 0; i--) {
         obj = D_800C3580 + i * 0x5A4;
         if ((obj[0] & obj[6] & 2) != 0) {
-            if (Game_stage[0] == 0x17) {
+            if (Game_stage[0] == STAGE_AIR_BATTLE) {
                 Model_draw_jointed_st17(obj);
             } else {
                 Model_draw_jointed(obj);
@@ -4025,7 +4026,7 @@ void func_80028DE0(void) {
     for (i = 15; i >= 0; i--) {
         obj = D_8009F108 + i * 0x3C0;
         if ((obj[0] & obj[6] & 2) != 0) {
-            if (Game_stage[0] == 0x17) {
+            if (Game_stage[0] == STAGE_AIR_BATTLE) {
                 Model_draw_jointed_st17(obj);
             } else {
                 Model_draw_jointed(obj);

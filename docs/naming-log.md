@@ -6612,3 +6612,11 @@ The remb5f pass restored the original long turn-step summary above `Stg_turn_rel
 ## m7-remh0b r1 row 118 naming (2026-11-11)
 
 `Stg_init_animated_object`: `rec` to `object`, `tail` to `animation_state`. The short behaviour comment and codegen evidence remain; declaration types, field tokens and body forms stay. Actor identity and undecoded global names remain unknown.
+
+## m7-stageenum1 r1 naming (2026-11-14)
+
+`include/stage_id.h`: `enum StageId`, 31 stage names from `docs/stages.md`'s verified save labels, and `STAGE_AREA(stage, area)`
+for the stage+area halfword. The stage byte's literal tests in main, the overlays and `src/pc/selftest` use them (about 300 sites with
+the comments that quote them); `config/overlays.us.yaml` carries each stage unit's `name:`; each stage overlay's `text.c` starts with a
+header line. The names chosen for the shared save labels are listed in `docs/naming.md`, "Where names live". Ids, folders, files and
+symbols are unchanged.

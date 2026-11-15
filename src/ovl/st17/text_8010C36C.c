@@ -19,6 +19,7 @@
 #include "sndseq.h"
 #include "mojislot.h"
 #include "movecheck.h"
+#include "stage_id.h"
 extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
@@ -4371,7 +4372,7 @@ void func_8011475C(StgRec *obj) {
     s32 base;
     u32 key;
 
-    base = -(Game_stage != 2) & 5;
+    base = -(Game_stage != STAGE_OPENING_FLIGHT) & 5;
     for (i = 0; i < 5; i++) {
         fx = (StgFxNode *)func_800316BC();
         if (fx != NULL) {

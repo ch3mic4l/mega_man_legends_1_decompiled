@@ -37,6 +37,9 @@
 #define JEV_REPLY_MAX 4096
 
 extern s8 Game_stage;
+extern u8 D_800B56AC[];          /* attack, energy, range, rapid */
+extern s16 D_800C1B6C;           /* Lake boat life */
+extern u16 D_800C1B6E;           /* Lake boat maximum life */
 extern s8 D_800C1B62[];          /* current chapter, Game_work +0x52 */
 extern u8 D_800C1B63[];         /* pending chapter, Game_work +0x53 */
 extern MojiSlot Moji_work[];      /* the five message-window slots (Moji_work) */
@@ -49,6 +52,20 @@ extern u8 D_800BFB20[];           /* m7-segroute62: the pool of 16 records of 0x
 extern u32 D_800987CC, D_800989F0; /* their in-use bits (bit 31 - n: record n) */
 extern u32 D_80098B20;            /* its in-use bits, as main declares it */
 extern s32 D_80097D08[];          /* the PS1 address of the R2 lock target record (0 for none), as main declares it */
+
+/* m7-pcplay44: the summed life of the live records of the set in a pool (the same tests as jev_foe_pick_in in jev_foe.h) */
+static int jev_foe_life_sum(const u8 *pool, int records, int stride, u32 inuse, const u32 *sel) {
+    int i, sum = 0;
+
+    for (i = 0; i < records; i++) {
+        const JevFoe *r = (const JevFoe *)(pool + i * stride);
+
+        if (((inuse << i) & (1u << 31)) != 0 && (r->flag & r->mask & 1) != 0 && jev_foe_sel_has(sel, r->kind) && r->life > 0) {
+            sum += r->life;
+        }
+    }
+    return sum;
+}
 
 /* A HUD enemy row (src/main/game_800485E4.c, HudRow) and the head of the object it names, as far as --jev-foe reads them. */
 typedef struct {
@@ -98,8 +115,33 @@ static void note_error(const char *what, const char *why) {
     j.nerrors++;
 }
 
+/* Extra route facts belong to PC logs; shared state formatting and controller messages keep their existing contract. */
+static void append_route_facts(char *buf, size_t size) {
+    size_t used;
+
+    if (size == 0) {
+        return;
+    }
+    used = strlen(buf);
+    snprintf(buf + used, size - used,
+             " flag53d=%d flag521=%d boat_hp=%d boat_max=%u zenny_raw=%d"
+             " buster_attack=%u buster_energy=%u buster_range=%u buster_rapid=%u"
+             " part0=%u part1=%u part2=%u flag50b=%d flag50d=%d flag50f=%d",
+             Sce_flag_test(0x53D) != 0, Sce_flag_test(0x521) != 0,
+             (int)D_800C1B6C, (unsigned)D_800C1B6E, (int)D_800C1B2C[0],
+             (unsigned)D_800B56AC[0], (unsigned)D_800B56AC[1], (unsigned)D_800B56AC[2], (unsigned)D_800B56AC[3],
+             (unsigned)D_800B5600[0], (unsigned)D_800B5600[1], (unsigned)D_800B5600[2],
+             Sce_flag_test(0x50B) != 0, Sce_flag_test(0x50D) != 0, Sce_flag_test(0x50F) != 0);
+}
+
 static void log_line(const char *line) {
-    fputs(line, j.log);
+    char text[1536];
+
+    snprintf(text, sizeof(text), "%s", line);
+    if (strncmp(line, "S ", 2) == 0 || strncmp(line, "end ", 4) == 0) {
+        append_route_facts(text, sizeof(text));
+    }
+    fputs(text, j.log);
     fputc('\n', j.log);
     fflush(j.log);
 }
@@ -171,7 +213,8 @@ void pc_jev_state_text(char *buf, size_t size) {
     snprintf(buf, size,
              "stage=%d win=%u x=%d y=%d z=%d yaw=%d hp=%d gmode=%d mode=%d msg=%d ask=%d sel=%d txt=%u stun=%d lock=%d fire=%d rand_calls=%u"
              " chapter=%d pending_chapter=%d area=%d step=%d title=%d flag1a=%d flag0=%d flag4=%d flag605=%d flag606=%d flag608=%d flag609=%d flag7e1=%d"
-             " flag21=%d flag44=%d flag53=%d flag534=%d flag535=%d flag536=%d flag49=%d flag607=%d flag2a=%d",
+             " flag21=%d flag44=%d flag53=%d flag534=%d flag535=%d flag536=%d flag49=%d flag607=%d flag2a=%d flag44b=%d flag563=%d flag4c8=%d wsel=%d flag604=%d"
+             " flag521=%d jump=%d",
              (int)Game_stage, (unsigned)*PS1_P(const u32, PS1_STAGE_WINDOW), (int)pl->pos.x, (int)pl->pos.y, (int)pl->pos.z, (int)pl->rot.y,
              (int)pl->life, (int)(u8)D_800C1B10[0], (int)(s8)D_800B5320[0], msg, ask, sel, (unsigned)txt, (pl->f168 | pl->f169) != 0 ? 1 : 0,
              (pl->f174 & 0x02) != 0 ? 1 : 0, (pl->f174 & 0x80) != 0 ? 1 : 0,
@@ -182,10 +225,20 @@ void pc_jev_state_text(char *buf, size_t size) {
              Sce_flag_test(0x21) != 0, Sce_flag_test(0x44) != 0, Sce_flag_test(0x53) != 0, Sce_flag_test(0x534) != 0,
              Sce_flag_test(0x535) != 0, Sce_flag_test(0x536) != 0,
              /* m7-pcplay38: the sub-gate generator's flag (ST13 MSG entry 0x12), which powers its lifts (st13 func_80105F14) */
-             Sce_flag_test(0x49) != 0, Sce_flag_test(0x607) != 0, Sce_flag_test(0x2A) != 0);
+             Sce_flag_test(0x49) != 0, Sce_flag_test(0x607) != 0, Sce_flag_test(0x2A) != 0,
+             /* m7-pcplay43: area 5's raised west chest (0x44B), the Guidance Unit it holds (0x563) and the Active Buster Roll develops from it (0x4C8) */
+             Sce_flag_test(0x44B) != 0, Sce_flag_test(0x563) != 0, Sce_flag_test(0x4C8) != 0,
+             /* m7-pcplay45: the special weapon chosen at Roll's (Change Weapon writes +0x172; `mode` is +0x170, the armed one, which
+              * takes +0x172 only on an area entry that allows weapons: the Flutter's areas do not) */
+             (int)pl->f172,
+             /* m7-pcplay46: the Woods boss's defeat (st0a func_8010E254 state 3 sets 0x604 only) */
+             Sce_flag_test(0x604) != 0,
+             /* m7-pcplay52: the Jump Springs Roll develops from the Spring Set (0x521) and their START-screen switch, bit 0 of +0x16B
+              * (func_8003DA34: jump velocity -0x320 instead of -0x1C0) */
+             Sce_flag_test(0x521) != 0, pl->f16B & 1);
     if (j.foe && j.foe_records) {
         size_t used = strlen(buf);
-        int n = 0, n3 = 0;
+        int n = 0, n3 = 0, tot, wen = 0;
         long long d = 0, d3 = 0;
         int k = jev_foe_pick_in(D_8009F108, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE, D_800987E8, j.foe_sel, pl->pos.x, pl->pos.z, &n, &d);
         /* m7-pcplay37: and the big-actor pool (st13's boss bodies); the nearer of the two pools' picks */
@@ -196,13 +249,20 @@ void pc_jev_state_text(char *buf, size_t size) {
             picked = D_800C3580 + k3 * JEV_FOE_POOL3_STRIDE;
         }
         n += n3;
+        /* m7-pcplay44: the life of every live record of the set (both pools; st13's boss has three bodies) and the armed special
+         * weapon's energy, the s16 at +6 of the player's slot record +0x4F4 + 8 * slot (docs/pc-ahead.md; 0 with none armed) */
+        tot = jev_foe_life_sum(D_8009F108, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE, D_800987E8, j.foe_sel) +
+              jev_foe_life_sum(D_800C3580, JEV_FOE_POOL3_RECORDS, JEV_FOE_POOL3_STRIDE, D_80098B20, j.foe_sel);
+        if (pl->f170 > 0 && pl->f170 < 16) {
+            wen = *(const s16 *)((const u8 *)pl + 0x4F4 + 8 * pl->f170 + 6);   /* PS1-layout */
+        }
         if (picked) {
             const JevFoe *foe = (const JevFoe *)picked;
 
-            snprintf(buf + used, size - used, " foe=%d fx=%d fy=%d fz=%d fm=%d fk=%d fn=%d", (int)foe->life, (int)foe->x, (int)foe->y,
-                     (int)foe->z, (int)(((u32)foe->mode << 8) | foe->sub), (int)foe->kind, n);
+            snprintf(buf + used, size - used, " foe=%d fx=%d fy=%d fz=%d fm=%d fk=%d fn=%d ftot=%d wen=%d", (int)foe->life, (int)foe->x,
+                     (int)foe->y, (int)foe->z, (int)(((u32)foe->mode << 8) | foe->sub), (int)foe->kind, n, tot, wen);
         } else {
-            snprintf(buf + used, size - used, " foe=-1 fn=0");
+            snprintf(buf + used, size - used, " foe=-1 fn=0 ftot=0 wen=%d", wen);
         }
     } else if (j.foe) {
         const JevHudRow *rows = (const JevHudRow *)D_800BBD78;

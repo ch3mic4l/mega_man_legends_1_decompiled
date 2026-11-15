@@ -1,3 +1,4 @@
+/* st10 (ST10.BIN): STAGE_YASS_PLATEAU, the game's save label "Yass Plateau" (docs/stages.md). */
 #include "common.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
@@ -17,6 +18,7 @@
 #include "ovl/stgrect.h"
 #include "ovl/titlectl.h"
 #include "playerpos.h"
+#include "stage_id.h"
 
 extern s8 Game_stage[];
 typedef struct { u8 b[0x18]; } StgBlob24; /* alignment 1: the copy is a lwl/lwr/swl/swr pair per word */
@@ -2738,7 +2740,7 @@ void func_801051A0(StgRec *obj) {
 
 /* Always returns 1. When the player's f184 holds record's address: f09 = 1, clears the halfword over
  * state and f0B, clears mask 0x0002 of the halfword at +0x348, f184 = 0; then for
- * Game_stage == 4 calls func_8001DDE4(9) and sets SCENE_STATE_BYTE = 1, else func_8001DDE4(0x1D)
+ * Game_stage == STAGE_APPLE_MARKET calls func_8001DDE4(9) and sets SCENE_STATE_BYTE = 1, else func_8001DDE4(0x1D)
  * and SCENE_STATE_BYTE = 0. */
 s32 func_80105360(StgRec *record) {
     StgRec *obj;
@@ -2750,7 +2752,7 @@ s32 func_80105360(StgRec *record) {
         /* PS1-layout: the flags halfword at +0x348 read through a raw view, not obj->sub.flags: through the named field cc1 hoists the player's f184 store above it */
         *(u16 *)((u8 *)obj + 0x348) &= 0xFFFD;
         ((PL_WORK *)D_800B51B0)->f184 = 0;
-        if (Game_stage[0] == 4) {
+        if (Game_stage[0] == STAGE_APPLE_MARKET) {
             func_8001DDE4(9);
             SCENE_STATE_BYTE = 1;
         } else {

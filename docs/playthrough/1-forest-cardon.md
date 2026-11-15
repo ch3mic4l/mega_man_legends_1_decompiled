@@ -1233,3 +1233,129 @@ Reproduce with the freshly generated `card-forest-entrance` card:
 
 No card, RAM snapshot, state, game data or generated assembly is committed.
 Farm testing belongs to the orchestrator on the lane tip.
+
+## P-S57 — exact Woods defeat condition and inherited loadout
+
+[P-S57 setter, carrier conditions, bounded search and ancestry evidence](pc-playthrough-segroute57.md).
+Woods `0x604` remains unearned: 1055 input-only carrier trials observe no
+delivery or boss damage (corrected maximum sampled carrier accumulation 0/30). The exact setter is the stage10 boss death
+handler `func_8010E254`, state3, after the carrier-delivery damage path.
+A disclosed `0x604`-only survey on the earned road card follows the
+unchanged Forest entrance inputs to the same pose and chapter, with
+HP80 rather than96. This does not replace the active survey ancestry;
+the later health and combat differences remain to be routed. No IDs are
+retired and the raised Clozer entrance remains outside this study.
+
+## P-S61 — Woods shot interception and comparison limits
+
+This investigation has not earned `0x604` or replaced `card-woods-boss-604`.
+No release milestone, accepted press file, count or ID changes. The
+inherited-loadout Cardon continuation remains pending after Woods, as in P-S57.
+No game C, PC runtime or CPU timing model changes.
+
+**Same inputs, different combat states.** Ground (P-S57 air-burst trial000)
+and airborne (trial006) inputs were replayed on PC and Redux from the same
+private earned road card, through pass16500 with zero probe errors. Both
+retain boss life1536 during their living arena windows. However, the
+backends already diverge before combat; this does not prove damage
+equivalence. The PC raw-watch reader originally added one to `frame_calls`;
+subtract one from its original ground/air labels to pair with probe passes.
+The corrected early reader uses `frame_calls` directly.
+
+An earlier ground replay to10050, sampled every pass, first differs among
+the shared gameplay keys examined from4500 at CD finish12: PC reaches12
+at5090, Redux at5091. Game mode differs at5091 (3/2), x at5093
+(-1902/-1903). Finish11 agrees at5077; finishes13 and14 agree at5325 and6737.
+Decoded player/actor semantics reconverge by6000, then differ again at7124;
+the first text pointer difference is7043 and message-bit difference7123.
+Player HP first differs at7620 (PC80 / Redux76), before the later combat.
+Finish15 is PC7062/Redux7061, so that later edge cannot explain the earlier
+text difference. The detailed cycle cause is unproved. The frozen 1.0
+CPU timing model remains in force; these observations establish neither
+an independent damage defect nor identical combat windows.
+
+Filtering the original watches to stage10/window29 with positive HP gives
+PC/Redux ground windows of6470/371 samples and air windows of1102/435.
+Only ground PC samples include the actual kind0/selector0 carrier:541
+samples, accumulation0, hit words0 or0x04000000 (zero low24 amount).
+Active shot-record samples are4153/197 ground and307/42 air; these are
+samples, not distinct shots. Empty Redux carrier windows cannot establish
+an equivalence result.
+
+**A measured obstruction.** Passive PC call and hardware-write traces on
+the original ground inputs finish at10345, zero probe errors, HP64.
+At `frame_calls`10331, `func_80051BE4` writes shot slot1's `+0x7C` hit
+word2052 (0x0804); `func_80051BAC` subsequently clears it. The queued
+contact is kind1, part0, object0x800C3B24, value0x01000004. That object is
+the main boss's kind1/selector0 record, not the vulnerable carrier.
+`func_80043A8C` terminates this shot on its nonzero hit word before the
+age check; the separately traced world/actor helper returns were zero.
+This shot hits the main boss before reaching the carrier. Expiry alone
+was an earlier hypothesis and is not the demonstrated cause.
+
+The incomplete ground contact census reached12982 before its timeout:
+89 recorded contacts through12979, all with that boss part0, no carrier
+low24 hit. A bounded airborne trace completes16500 with zero probe errors;
+13 recorded contacts, passes10015..11012, all against the same boss part0
+(12 returns2052, one257). The contact breakpoints were enabled at sampled
+pass tops10000..11000; updates before the next sampled top account for
+records beyond11000. Neither census proves that every possible shot is
+obstructed. Pass-top segment geometry also finds no radius40 carrier
+intersection in241 eligible ground-PC shot/carrier pairs (nearest286.57
+units); the other three watches have no eligible pairs. This is sampled
+geometry, not the exact collision-update geometry.
+
+**Actor identity correction.** Recounting all1055 P-S57 driver files with
+both kind0 and selector0 required gives38584 carrier samples, all with
+`f332=0` and zero low24 hit. The old accumulation16 came from selector1.
+The P-S57 detail and summary now state that correction. A separate
+trial059 replay to16500 has zero probe errors and no nonzero low24 hit
+at `func_8010490C` entry. Neither sampling nor that single call trace
+proves the absence of all transient hits in all trials.
+
+**Bounded input work.** Six completed searches add297 ordinary-input
+trials:48 close-range,60 carrier-side,36 airborne,84 continuous-approach,
+24 mine-request and45 chase-and-fire trials. The last batch fires while
+approaching instead of waiting to reach a moving destination. Every row has zero driver/probe errors, minimum
+boss life1536, maximum sampled actual-carrier accumulation0, no carrier
+return and no604. Mine button requests alone do not prove expenditure or
+an explosion. The invalid two-pass-hold setup trials are excluded.
+These finite failures do not prove impossibility or a runtime defect.
+
+The exact unmet condition remains P-S57's carrier interruption while it
+holds the bomb: nonzero low24 damage with an accepted `0x38000000` class
+and `f328 & 8`, then either class `0x20000000` or accumulated damage at
+least metadata byte+0x29 (30 in this arena). The return handler can release
+the bomb only while `f328 & 0x20` remains set. Boss death state3 later sets
+`0x604`; clearing the phase-one gauge does not do so. No successful
+carrier interruption or delivery has been recorded here.
+
+Private evidence and diagnostic drivers are retained under the ignored
+`build/pc/segroute61/`: `early/first-difference.json`, original `ground/`
+and `air/` replay logs/watches, `hit-writer*`, `hit-object*`,
+`ground-contacts.jsonl`, `air-contacts-short*`, `shot-geometry.json`,
+`carrier-recount.json`, `carrier-hit*`, and each search's `results.jsonl`
+and per-trial inputs/drivers (including `carrier-chase-search/`).
+Cards and raw actor bytes stay private;
+none is committed. No new PS1 route-acceptance claim is made.
+
+## P-S63: accepted Woods attacks, no earned boss flag
+
+[The hit-class study](woods-hit-classes.md) corrects the class-direction
+hypothesis from P-S61: the earned Power Raiser beta buster emits
+`0x08000020`, which the carrier mask accepts and whose damage32 exceeds
+the captured threshold30. The normal-arm kick and owned Splash Mine also
+provide accepted classes. Ordinary inputs reach raised arena shelves, but
+no carrier interrupt or earned `0x604` was recorded. The inherited
+`card-woods-boss-604` forge, downstream identifiers and endpoint contracts
+remain unchanged; this is not a newly earned route or Cardon completion.
+
+## P-S65 — earned HP80 Cardon survey
+
+The separate [earned-loadout continuation](../pc-playthrough-segroute65.md)
+reaches the same chapter-4 handoff by inputs, with HP46. Its four new
+survey IDs reapply only the disclosed Woods `0x604` forge to the earned
+road card; they preserve the historical HP96 cards and route unchanged.
+The new exterior and underground files each have a full PC replay and
+one bounded same-card Redux comparison. Clozer's raised entrance remains
+an open input gap; no Woods completion or Redux completion is claimed.

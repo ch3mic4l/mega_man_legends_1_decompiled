@@ -1,0 +1,94 @@
+# m7-pcplay43: up through the broken panel to area 7's arena floor by inputs. Continues config/pc_play_seg_clozer_down_panel.press
+# from its end (132160, area 6 under tile 278's hole, HP 80, the Active Buster). Pass-absolute presses (PC --cd-timing cpu) from
+# doorroute.Walker runs (routes not committed) and hand-timed legs: after the flyer's swoop (a hit, HP 80 -> 77), walk to (814,-1452)
+# (132238); R1 held 16 (face 0), CROSS held 40 grabs the hole's north edge, UP held 20 climbs: (814,-577,-1537) by 132360; the roof
+# west and south to the gate block, CIRCLE facing 2048 at area 6 door 1 (-256,-576,-768): area 7's ledge (256,-1153,-3392) at
+# 133380; UP 8 at 133530, a standing jump (UP+CROSS 8 at 133570) to (256,-1154,-2335); R1 held 23 (face 3092), CIRCLE: the ledge
+# lift (f05 0x12, 0x49 set) rides down (133944..) and posts entry 0x13; CROSS at 134400 closes it at 134410: area 7's floor at
+# (256,-38,-2335), HP 77, 0x53 clear. The boss is not fought here: Active Buster KITE legs (pulse) died with the bodies at life
+# ~1300 of 1728.
+pass:132190 UP,6
+pass:132196 UP+LEFT,4
+pass:132202 UP+LEFT,4
+pass:132208 RIGHT+DOWN,4
+pass:132214 UP+LEFT,4
+pass:132240 R1,16
+pass:132262 CROSS,40
+pass:132312 UP,20
+pass:132360 UP,6
+pass:132372 RIGHT,6
+pass:132378 RIGHT,6
+pass:132384 RIGHT,6
+pass:132390 RIGHT,6
+pass:132396 RIGHT,6
+pass:132402 RIGHT,6
+pass:132414 DOWN,6
+pass:132420 DOWN,6
+pass:132426 DOWN,6
+pass:132432 DOWN+LEFT,4
+pass:132444 L1,4
+pass:132450 L1,4
+pass:132456 L1,4
+pass:132462 L1,4
+pass:132468 L1,4
+pass:132474 L1,4
+pass:132480 L1,4
+pass:132486 L1,4
+pass:132492 L1,4
+pass:132498 L1,4
+pass:132504 L1,4
+pass:132510 L1,4
+pass:132516 L1,4
+pass:132522 L1,4
+pass:132528 L1,4
+pass:132534 L1,4
+pass:132540 L1,4
+pass:132546 L1,4
+pass:132552 L1,4
+pass:132558 L1,4
+pass:132564 L1,4
+pass:132570 L1,4
+pass:132576 L1,4
+pass:132582 L1,4
+pass:132588 L1,4
+pass:132594 L1,4
+pass:132600 L1,4
+pass:132606 L1,4
+pass:132612 L1,4
+pass:132618 L1,4
+pass:132624 CIRCLE,4
+pass:132630 CIRCLE,4
+pass:132636 CIRCLE,4
+pass:133158 DOWN,6
+pass:133164 UP,4
+pass:133170 UP,4
+pass:133182 L1,4
+pass:133188 L1,4
+pass:133194 L1,4
+pass:133200 L1,4
+pass:133206 L1,4
+pass:133212 L1,4
+pass:133218 L1,4
+pass:133224 L1,4
+pass:133230 L1,4
+pass:133236 L1,4
+pass:133242 L1,4
+pass:133248 L1,4
+pass:133254 L1,4
+pass:133260 L1,4
+pass:133266 L1,4
+pass:133272 L1,4
+pass:133278 L1,4
+pass:133284 L1,4
+pass:133290 L1,4
+pass:133296 CIRCLE,4
+pass:133302 CIRCLE,4
+pass:133308 CIRCLE,4
+pass:133530 UP,8
+pass:133570 UP+CROSS,8
+pass:133578 UP,6
+pass:133610 R1,23
+pass:133650 CIRCLE,4
+pass:133656 CIRCLE,4
+pass:133662 CIRCLE,4
+pass:134400 CROSS,4

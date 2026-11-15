@@ -18,6 +18,7 @@
 #include "psyq/libgpu.h"
 #include "actorhelpers.h"
 #include "gamehelpers.h"
+#include "stage_id.h"
 void func_80103AB0(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8010FB38(StgRec *);
@@ -584,7 +585,7 @@ void Stg_facing_check(StgRec *obj) {
     /* codegen: the heading is read through a plain halfword view (not the struct member), so it is loaded after the store to D_800B5334 as in the original */
     s32 flags_lo;
 
-    if (*(s8 *)&Game_stage == 0x1B) {
+    if (*(s8 *)&Game_stage == STAGE_CARDON_FOREST_FLUTTER) {
         if (obj->state == 0) {
             if (D_800B5334 == PS1_A(obj)) {
                 D_800B5334 = 0;
@@ -1530,7 +1531,7 @@ s32 func_8003B2D4(s32 arg0, s32 arg1);
 /* Returns 0 when Game_stage is 0x13, when Sce_flag_test(0x214) is non-zero, when Sce_flag_test(0x52) is zero or when Sce_flag_test(0x522) is zero, or when
  * func_8003B2D4(6, 0xFC) is not 3; otherwise returns whether func_8003B2D4(6, 0x120) equals 3. */
 s32 func_80113CF8(void) {
-    if (*(s8 *)&Game_stage == 0x13) {
+    if (*(s8 *)&Game_stage == STAGE_CLOZER_RUINS) {
         goto ret_zero;
     }
     if (Sce_flag_test(0x214U) != 0) {

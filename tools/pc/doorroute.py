@@ -40,7 +40,9 @@ m7-pcplay3: `walk` runs pc_game with
 acts: {"act": "FIGHT", "n": N, "seq": [...]} cycles its presses for N steps; {"act": "KITE", "near": D, "turn": T, "n": N} runs away
 from the foe on a circle while it is nearer than D (the away vector turned T units, the side flipping when the run is stuck) and
 fires (R2 + SQUARE) when it is farther, until its life is 0 (the first ruin's area-3 boss); "hold": B holds R2 + B there
-instead (m7-segroute6: TRIANGLE, the special weapon, for st1a's arena-15 boss), and with "aim": E it holds B alone once
+instead (m7-segroute6: TRIANGLE, the special weapon, for st1a's arena-15 boss; with "pulse": true pressed on every other step,
+for a weapon that fires once per press, m7-pcplay43; with "runfire": B, R2 + B on every other step of the run away too, locked on,
+m7-pcplay44), and with "aim": E it holds B alone once
 L1 / R1 have turned the player to within E yaw units of the foe; {"act": "THROUGH", "to": [X, Z],
 "arrive": [X, Z], "n": N} walks on toward a point past a walk-in door (a trigger cell that transfers without CIRCLE) until the
 arrival. FIGHT and KITE end early, as an arrival, when the player is moved more than 1,500 units in one step; the hit burst is off
@@ -535,6 +537,8 @@ class Walker:
                     if abs(err) > leg["aim"]:
                         return "A L1 6" if err < 0 else "A R1 6"
                     return f"A {leg['hold']} 6"
+                if leg.get("pulse"):                    # m7-pcplay43: a weapon that fires once per press (the Active Buster)
+                    return f"A R2+{leg['hold']} 4" if self.k % 2 else "A R2 4"
                 return f"A R2+{leg['hold']} 6"        # a held weapon (a beam fires while its button is down)
             return "A R2+SQUARE 4" if self.k % 2 else "A R2 4"
         if self.klast is not None and abs(s["x"] - self.klast[0]) + abs(s["z"] - self.klast[1]) <= 8:
@@ -547,7 +551,27 @@ class Walker:
         th = self.kside * leg.get("turn", 700) * 2 * math.pi / 4096
         rx = dx * math.cos(th) - dz * math.sin(th)
         rz = dx * math.sin(th) + dz * math.cos(th)
+        if "runfire" in leg:
+            # m7-pcplay44: run locked on (R2: the player keeps facing the foe and the d-pad moves it relative to that facing) and fire
+            # leg['runfire'] ("SQUARE": the buster) on every other step, so the shots go on while it backs away
+            way = steer(rx, rz, d, s["yaw"])
+            return f"A R2+{leg['runfire']}+{way} 6" if self.k % 2 else f"A R2+{way} 6"
         return "A " + steer(rx, rz, d, s["yaw"]) + " 6"
+
+
+def aim_turn(yaw, px, pz, tx, tz, tol):
+    """The held-R2 turn toward (tx, tz) from (px, pz) for a facing yaw, or None within tol: in aim mode (R2 held) RIGHT raises the
+    yaw and LEFT lowers it, the other way round from a walk's turn (m7-pcplay46, the Woods boss's north strip)."""
+    err = yaw_wrap(yaw_to(tx - px, tz - pz) - yaw)
+    if abs(err) <= tol:
+        return None
+    return "R2+RIGHT" if err > 0 else "R2+LEFT"
+
+
+def dodge_point(stance, side, width, dz=0):
+    """An east-west sidestep point from a stance (x, z): width units to -x for side 1 (+x for side -1), dz units along z. On a narrow
+    ledge (the Woods north strip, z 8704..9600) a sidestep across the missile's line keeps the height; the driver flips side on arrival."""
+    return stance[0] - width * side, stance[1] + dz
 
 
 def _flip(side):

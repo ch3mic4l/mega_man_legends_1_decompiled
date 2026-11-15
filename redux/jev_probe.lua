@@ -255,6 +255,17 @@ local function add_press(spec, buttons_text, hold)
 end
 
 local PRESS_TEXT = env("MML_JEV_PRESS", nil)
+-- m7-pcplay44: MML_JEV_PRESS_FILE names a file with the same text (jev_run.py writes one into its scratch directory), so a press list
+-- longer than one environment string can hold (Linux caps one at 131,072 bytes: about 4,200 presses) still reaches the probe
+local PRESS_FILE = env("MML_JEV_PRESS_FILE", nil)
+if PRESS_FILE then
+    assert(PRESS_TEXT == nil, "MML_JEV_PRESS and MML_JEV_PRESS_FILE are both set")
+    local f = assert(io.open(PRESS_FILE, "rb"), "MML_JEV_PRESS_FILE: cannot open " .. PRESS_FILE)
+    PRESS_TEXT = f:read("*a")
+    f:close()
+    PRESS_TEXT = string.gsub(PRESS_TEXT, "%s+$", "")
+    if PRESS_TEXT == "" then PRESS_TEXT = nil end
+end
 if PRESS_TEXT then
     for item in string.gmatch(PRESS_TEXT, "[^;]+") do
         local spec, buttons, hold = string.match(item, "^([^|]+)|([^|]+)|(%d+)$")

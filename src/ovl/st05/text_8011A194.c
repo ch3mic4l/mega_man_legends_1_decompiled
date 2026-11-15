@@ -25,6 +25,7 @@
 #include "stgreq_ids.h"
 #include "actorhelpers.h"
 #include "actorhit.h"
+#include "stage_id.h"
 extern u16 Game_stage;
 void func_80052528(s32 arg0);
 void func_80105C18(s32);
@@ -4964,7 +4965,7 @@ s32 func_801224C8(StgRec *obj) {
                 obj->f44 = obj->f44 >> 1;
                 obj->f48 = obj->f48 >> 1;
             }
-            if (*(s8 *)&Game_stage == 0xB && obj->pos.y == -1) {
+            if (*(s8 *)&Game_stage == STAGE_LAKE_JYUN && obj->pos.y == -1) {
                 func_80031930((u8 *)obj);
                 func_8001A050(0x102, &obj->pos);
                 fx = (StgFx *)func_80031618();
@@ -4983,7 +4984,7 @@ s32 func_801224C8(StgRec *obj) {
                 }
             }
         } else {
-            if (!(*(s8 *)&Game_stage == 0xB && obj->pos.y == -1)) {
+            if (!(*(s8 *)&Game_stage == STAGE_LAKE_JYUN && obj->pos.y == -1)) {
                 func_8001A050(0xB3, &obj->pos);
             }
             fx = (StgFx *)func_80031618();
@@ -5898,7 +5899,7 @@ void Stg_facing_check(StgRec *obj) {
     /* codegen: the heading is read through a plain halfword view (not the struct member), so it is loaded after the store to D_800B5334 as in the original */
     s32 flags_lo;
 
-    if (*(s8 *)&Game_stage == 0x1B) {
+    if (*(s8 *)&Game_stage == STAGE_CARDON_FOREST_FLUTTER) {
         if (obj->state == 0) {
             if (D_800B5334 == PS1_A(obj)) {
                 D_800B5334 = 0;
@@ -7807,7 +7808,7 @@ void func_80127D08(StgRec *obj) {
     ORB->f0C = 0;
     ORB->f0F = 0x28;
     ORB->f08 = ORB->f08 + 1;
-    if (Game_stage == 0x105) {
+    if (Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1)) {
         t = (s32)((u32)(s32)ORB->f0D << 2); /* the signed byte sign-extended, shifted unsigned (no left shift of a negative value) */
         if (Sce_flag_test(t + 0x681) != 0) {
             func_80031A4C((u8 *)ORB);
@@ -8290,7 +8291,7 @@ void func_801289E4(void) {
 /* When Game_stage is 0x105: sets scene flag group * 4 + 0x681 + index (func_8001DA8C). */
 void func_80128A90(u8 group, u8 index) {
     s32 t;
-    if (Game_stage == 0x105) {
+    if (Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1)) {
         t = group * 4 + 0x681;
         func_8001DA8C(t + index);
     }
@@ -8879,7 +8880,7 @@ void Stg_stage_slots_create(StgRec *rec) {
     const s8 *game_work = D_800C1B10;
 
     switch (*(s8 *)&Game_stage) {
-    case 5:
+    case STAGE_DOWNTOWN:
         if (D_800C1B62[0] == 0) {
             rec->f03 = 0;
         } else if (D_800C1B62[0] == 1) {
@@ -8890,7 +8891,7 @@ void Stg_stage_slots_create(StgRec *rec) {
             rec->f03 = 3;
         }
         break;
-    case 6:
+    case STAGE_CITY_HALL:
         if (D_800C1B62[0] == 0) {
             rec->f03 = 4;
         } else if (D_800C1B62[0] < 6) {
@@ -8901,14 +8902,14 @@ void Stg_stage_slots_create(StgRec *rec) {
             rec->f03 = 7;
         }
         break;
-    case 8:
+    case STAGE_UPTOWN:
         if (D_800C1B62[0] < 8) {
             rec->f03 = 8;
         } else {
             rec->f03 = 9;
         }
         break;
-    case 0x19:
+    case STAGE_OLD_CITY:
         rec->f03 = 0xA;
         break;
     default:

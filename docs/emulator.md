@@ -967,7 +967,7 @@ so the run is 4,000 frames past the old limit. A 300-pass replay with `MML_SMOKE
 
 `jev_play.py` also prints the Redux failure and still compares what Redux logged
 (`cross-check ... as far as it got`), exit 1, for any other way Redux dies; the PC backend has no such limit (a 21,274-pass run: 8 minutes of waiting for Jev, 9 s replayed).
-(2) *Long press lists*: one environment string, see `docs/commands.md` (about 4,200 presses; `run_probe` refuses a longer list up front).
+(2) *Long press lists*: since m7-pcplay44 the press list goes to Redux in a scratch file (`MML_JEV_PRESS_FILE`, read by `redux/jev_probe.lua`), not one environment string (Linux caps that at 131,072 bytes, about 4,200 presses), so any length is taken; see `docs/commands.md`.
 
 **What the cross-check found** (all the same scripts replayed on both; Redux `-interpreter -softgpu`):
 

@@ -1,3 +1,4 @@
+/* st15 (ST15.BIN): STAGE_EPILOGUE, the game's save label "STAGE15" (docs/stages.md). */
 #include "common.h"
 #include "ovl/stgrec.h"
 #include "objhdr.h"

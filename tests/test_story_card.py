@@ -233,12 +233,22 @@ def test_lake_boat_jump_adds_only_owned_enabled_springs_to_boat_recipe():
     assert sc.forge(actual, equipment="lake_boat_jump", **kw) == actual
 
 
-def test_lake_boat_jump_nolife_is_lake_boat_jump_without_the_life_item():
-    # m7-pcplay31: the cut forge for the connected Lake route (max life 80)
-    assert sc.EQUIPMENT["lake_boat_jump_nolife"] == {k: v for k, v in sc.EQUIPMENT["lake_boat_jump"].items() if k != "life_item"}
+def test_lake_boat_jump_nolife_is_lake_boat_jump_without_the_life_item_and_rng_3():
+    # m7-pcplay31: the cut forge for the connected Lake route (max life 80); m7-pcplay50: the Shining Laser at 3/3/2
+    base = {k: v for k, v in sc.EQUIPMENT["lake_boat_jump"].items() if k != "life_item"}
+    assert sc.EQUIPMENT["lake_boat_jump"]["special"] == (13, (3, 3, 3, 0))
+    assert sc.EQUIPMENT["lake_boat_jump_nolife"] == {**base, "special": (13, (3, 3, 2, 0))}
     source = sc.forge(card(), chapter=4, sets=(0x1E,))
     im = image_of(sc.forge(source, equipment="lake_boat_jump_nolife", table=synthetic_table(), energy=lambda slot, level: 1234))
     assert not sc.flag_value(im, sc.LIFE_ITEM) and sc.flag_value(im, 0x521)
+    assert list(im[0x22C + 8 * 13:0x22C + 8 * 13 + 4]) == [3, 3, 2, 0]
+
+
+def test_uptown_nolife_keeps_an_earned_life_item_and_forges_the_rest():
+    # m7-pcplay49: card-forest-entrance buys the Life Gauge by inputs, then forges uptown without it
+    assert sc.EQUIPMENT["uptown_nolife"] == {k: v for k, v in sc.EQUIPMENT["uptown"].items() if k != "life_item"}
+    im = image_of(sc.forge(card(), equipment="uptown_nolife", table=synthetic_table()))
+    assert not sc.flag_value(im, sc.LIFE_ITEM) and sc.flag_value(im, 0x514) and sc.flag_value(im, 0x53A)
 
 
 @pytest.mark.parametrize("kw", [{"equipment": "nope", "table": bytes(256)}, {"equipment": "maingate"},

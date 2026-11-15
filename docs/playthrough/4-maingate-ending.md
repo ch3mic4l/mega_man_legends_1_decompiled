@@ -480,7 +480,7 @@ live walks; `t20` made the file), `rp3/`, `rx3/`, `allrp/` (the replays above), 
 ### Main Gate underground, the three keys and chapter 10 live (m7-segroute18-r1)
 
 Chapter steps 9 -> 10 and 10 -> 11 (the decomp lane's 8 -> 11 share of the story order, lane3's "Story order"). The three keys of
-the Main Gate (A7: items 0x37..0x39, flags 0x537..0x539) are won by inputs in st1d (stage 29, "Sub City"), and st1d's
+the Main Gate (A7: items 0x37..0x39, flags 0x537..0x539) are won by inputs in st1d (stage 29, "Sub-City", the save label), and st1d's
 `func_80112D3C` raises the pending chapter 9 to 10 on the third, live. The win and the ending then play from that state.
 
 **Where the keys are.** St1d's entries 0/1/2 are the three sub-cities' streets (their exits lead to st19 area 3, st05 area 0 and

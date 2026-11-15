@@ -1,3 +1,4 @@
+/* st0b (ST0B.BIN): STAGE_LAKE_JYUN, the game's save label "Lake Jyun" (docs/stages.md). */
 #include "common.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
