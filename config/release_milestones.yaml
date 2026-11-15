@@ -7656,6 +7656,204 @@ milestones:
       hp: 11
       chapter: 10
     evidence: CPU replay; street 3's north door to stage 8 (17728), the card saved at 17760.
+- id: seg_clozer_boss_console_card
+  cd_timing: cpu
+  milestone: seg_clozer_boss_console_card
+  start: pcplay_chained_clozer_boss_card
+  frames: 10910
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S90 (m7-segroute90-r1), Clozer''s boss card (lane6''s earned chain) to the area-2 console by inputs: area 5 and areas 3/1/2 walked live, area 4 by the old console-return presses; saved at the console spot; this chain''s own loadout (the Active Buster, no Splash Mine), no override and no forge of its own'
+  press_file: config/pc_play_seg_clozer_boss_console.press
+  input_sha256: c8073bf63bbb82d5665c8da392d525e124c21e65ad5da1cc8ebd20adfbe4c312
+  card:
+    generate: true
+    at: 10900
+    files: 1
+    chain: copy
+  checks:
+  - pass: 8950
+    facts:
+      stage: 19
+      area: 4
+      x: 256
+      z: 1312
+      hp: 36
+      chapter: 7
+      wsel: 8
+    evidence: 'CPU replay; Area 4 reached through door 5/1 after the two crawlers (8936).'
+  - pass: 10890
+    facts:
+      stage: 19
+      area: 2
+      x: 256
+      y: -97
+      z: 96
+      yaw: 2048
+      hp: 36
+      chapter: 7
+      wsel: 8
+    evidence: 'CPU replay; The console spot (10852), the card saved at 10900.'
+- id: seg_ch8_clozer_heal_card
+  cd_timing: cpu
+  milestone: seg_ch8_clozer_heal_card
+  start: seg_clozer_boss_console_card
+  frames: 53010
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S90 (m7-segroute90-r1), the console card to chapter 8 by inputs: lane3''s air-win and car-heal presses, Roll''s take-off answer pressed sooner (her dialogue is one page shorter on this chain), every later moment 12 passes later; Energy Charge HP 46 to 96; this chain''s own loadout (the Active Buster, no Splash Mine), no override and no forge of its own'
+  press_file: config/pc_play_seg_ch8_clozer_heal.press
+  input_sha256: 3b82889f7770668d24ac0ddec02e5aa2762495a44b2eb6d83fee222ba11228be
+  card:
+    generate: true
+    at: 53001
+    files: 1
+    chain: copy
+  checks:
+  - pass: 38204
+    facts:
+      stage: 27
+      area: 8
+      hp: 46
+      chapter: 8
+    evidence: 'CPU replay; The air win and the car, HP 46.'
+  - pass: 53000
+    facts:
+      stage: 25
+      area: 3
+      x: -6144
+      y: -1
+      z: 8192
+      hp: 96
+      chapter: 8
+      wsel: 8
+    evidence: 'CPU replay; Chapter 8 at stage 25 area 3 after Energy Charge; the card saved at 53001.'
+- id: seg_ch9_clozer_subcity1_card
+  cd_timing: cpu
+  milestone: seg_ch9_clozer_subcity1_card
+  start: seg_ch8_clozer_heal_card
+  frames: 31030
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S90 (m7-segroute90-r1), chapter 8 to sub-city 1''s street by inputs: lane3''s sub-city presses, Uptown area 0''s kind-65 record fought live with the buster from pass 20400, then the old presses; this chain''s own loadout (the Active Buster, no Splash Mine), no override and no forge of its own'
+  press_file: config/pc_play_seg_ch9_clozer_subcity1.press
+  input_sha256: 78b630c96cf881100176b039e1c16569b13b821bf3bd9ec6cc9aac3635dc5e3e
+  card:
+    generate: true
+    at: 30982
+    files: 1
+    chain: copy
+  checks:
+  - pass: 22100
+    facts:
+      stage: 25
+      area: 0
+      hp: 36
+      chapter: 9
+    evidence: 'CPU replay; The kind-65 record dead (22050), HP 36.'
+  - pass: 23200
+    facts:
+      stage: 25
+      area: 3
+      x: 0
+      z: 0
+      hp: 36
+      chapter: 9
+    evidence: 'CPU replay; Scene skipped to stage 25 area 3.'
+  - pass: 30970
+    facts:
+      stage: 29
+      area: 0
+      x: 512
+      z: 8960
+      hp: 36
+      chapter: 9
+    evidence: 'CPU replay; Sub-city 1''s street (30948), the card saved at 30982.'
+- id: seg_ch9_clozer_street2_card
+  cd_timing: cpu
+  milestone: seg_ch9_clozer_street2_card
+  start: seg_ch9_clozer_subcity1_card
+  frames: 20370
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S90 (m7-segroute90-r1), street 1 cleared by inputs (the four 0x57 records, the parts and roofs A, C, B walked live), key room 1 by lane3''s presses, out to street 2; this chain''s own loadout (the Active Buster, no Splash Mine), no override and no forge of its own'
+  press_file: config/pc_play_seg_ch9_clozer_street2.press
+  input_sha256: c4f20316b9868e36492a49cf89742bfd2da4ddd5637d38395f980624b76cdd6d
+  card:
+    generate: true
+    at: 20322
+    files: 1
+    chain: copy
+  checks:
+  - pass: 13700
+    facts:
+      stage: 29
+      area: 3
+      hp: 64
+      chapter: 9
+    evidence: 'CPU replay; Key room 1 (13650) with every street-1 record dead.'
+  - pass: 20310
+    facts:
+      stage: 29
+      area: 1
+      x: 512
+      z: 8960
+      hp: 64
+      chapter: 9
+    evidence: 'CPU replay; Street 2 (20288), the card saved at 20322.'
+- id: seg_ch9_clozer_street3_card
+  cd_timing: cpu
+  milestone: seg_ch9_clozer_street3_card
+  start: seg_ch9_clozer_street2_card
+  frames: 13966
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S90 (m7-segroute90-r1), street 2 to street 3 by lane3''s street-3 presses (config/pc_play_seg_ch9_chained_street3.press, unchanged) from this chain''s street-2 card; this chain''s own loadout (the Active Buster, no Splash Mine), no override and no forge of its own'
+  press_file: config/pc_play_seg_ch9_chained_street3.press
+  input_sha256: 3b4b8b70c7adbbd91d9f3392448e7632afdb11ed838334f6421df465f8cd6dfd
+  card:
+    generate: true
+    at: 13926
+    files: 1
+    chain: copy
+  checks:
+  - pass: 11640
+    facts:
+      stage: 29
+      area: 4
+      hp: 39
+      chapter: 9
+    evidence: 'CPU replay; Key room 2.'
+  - pass: 13920
+    facts:
+      stage: 29
+      area: 2
+      x: 512
+      z: 5376
+      hp: 39
+      chapter: 9
+    evidence: 'CPU replay; Street 3, the card saved at 13926.'
+- id: seg_ch9_clozer_stage8_card
+  cd_timing: cpu
+  milestone: seg_ch9_clozer_stage8_card
+  start: seg_ch9_clozer_street3_card
+  frames: 14470
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S90 (m7-segroute90-r1), street 3''s cars, train and records by segroute66''s walker live, key room 3 (chapter 10) and out to stage 8; this chain''s own loadout (the Active Buster, no Splash Mine), no override and no forge of its own'
+  press_file: config/pc_play_seg_ch9_clozer_stage8.press
+  input_sha256: a68969fc850f440ad658f5cd57d25e7840f1f0ccc29e71085cd074097719b3c9
+  card:
+    generate: true
+    at: 14427
+    files: 1
+    chain: copy
+  checks:
+  - pass: 10000
+    facts:
+      stage: 29
+      area: 2
+      hp: 68
+      chapter: 9
+    evidence: 'CPU replay; Both cars, the train (7765) and both record pools (9961) gone.'
+  - pass: 14420
+    facts:
+      stage: 8
+      area: 0
+      x: 6784
+      y: -1
+      z: 768
+      hp: 68
+      chapter: 10
+    evidence: 'CPU replay; Stage 8 (14395), the card saved at 14427.'
 - id: seg_ch9_chained_maingate
   cd_timing: cpu
   milestone: seg_ch9_chained_maingate
