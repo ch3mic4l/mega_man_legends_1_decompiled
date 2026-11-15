@@ -178,6 +178,27 @@ the "PRESS START BUTTON" title for 900 passes, then the opening intro. Stage 1 /
 sanroute1 pressed START on) is the intro; START skips it back to the title. `config/pc_play_death_continue.press` dies and continues
 from a card on both backends ("Continue after GAME OVER" below).
 
+## Stage names (verified 2026-11)
+
+The [31-unit verification table](stages.md#verified-by-playthrough-2026-11)
+compares the original user marks with live PC reads of the game's save-location
+text, with a milestone, pass and area for each unit. The save table indexes only
+stage: it does not name individual rooms. In the current stage-name list use
+**South Cardon** for 12 (`st0c`), **Boat Shop** for 13 (`st0d`), **Cardon Ruins**
+for 14 (`st0e`), **Yass Plateau** for 16 (`st10`), **Main Gate** for 18 (`st12`),
+**Clozer Ruins** for 19 (`st13`), **Lake Ruins** for 20 (`st14`) and **Sub-City**
+for 29 (`st1d`). Stages 10 and 17 both have the save label **Clozer Woods**;
+stages 18 and 26 both say **Main Gate**. The museum entry (28 / area 1) says
+**Uptown**, a district label that leaves its museum identity intact.
+
+The unnamed 7 is the attract demo, 11 is **Lake Jyun**, and 15 is **City Hall**
+(the City Hall return room). Stages 21/22/23/24/30 are the epilogue / Flutter flight /
+air battle / Flutter takeoff / ending; their save labels remain placeholders.
+These labels clarify the stage names; historical route IDs (including
+`route-uptown`, which reaches Downtown) and end places are unchanged. The table
+also discloses inherited card forges: input entry after a join is not proof of
+earning the join's prerequisites.
+
 ## Milestones
 
 | # | milestone | reached | evidence (under `build/pc/play/`) | problem | suggested fix task |
@@ -2192,10 +2213,10 @@ chain, rather than a chapter argument to the increment function (there is none).
 | --- | --- | --- |
 | 0 → 1 | City Hall, 6 (`st06`), scene `13`, attack aftermath | `text_80105D20.c`, `func_80105D20`: its three alternative finish arms (states 11, 15, 16), lines 182/268/307, set `2C`, clear `7E0`, then increment. These are three sites for one story step. |
 | 1 → 2 | City Hall, 6, scene `1A`, license scene | `text_80106618.c`, `func_801068BC:176`: state 10 grants `52B`; state 11 resets the player, calls `func_8001E3F0(16)` and increments. |
-| 2 → 3 | Forest, 3 (`st03`), north-end scene `1F` | `text.c`, `func_80104778:2311`, finish handler in `D_801166B4[2]` of scene dispatcher `func_8010489C`. `text_8010B444.c`, `func_8010B7DC` starts `1F` past z=-20819; the finish restores the saved pose near `(-2834,-1,-21129)` and increments. No additional scene flag is set by this caller. |
-| 3 → 4 | Cardon, 14 (`st0e`), scene `19`, yellow refractor reward | `text.c`, `func_80100870:310`, finish handler of `func_80100564` / `D_8010FF44[2]`: grants `528`, calls `func_8001E3F0(D)`, increments. Chapter-3 controller `func_80100370` waits for `1E` before starting `19`. |
-| 4 → 5 | Workshop, 13 (`st0d`), scene `20`, boat repair | `text.c`, `func_80101034:597`, finish handler of `func_80100DB4` / `D_8010C840[2]`: waits for transition phase `D_800C356C==2`, increments. The repair interaction is gated by `1E`; see Lake routes below. |
-| 5 → 6 | Lake boat, 11 (`st0b`), scene `21` finish | `text_80101270.c`, `func_80101524:257`, finish handler of `func_80100808` / `D_80119D08[2]`: sends the player to stage 11 / area 2, clears player `f76` and `Game_work+83`, increments. Chapter-5 area-2 controller `func_801005EC` selects `21` on `1B`; later encounter selection uses `1C`/`1F` and scene `26`. This call alone is not proof of winning that later boat encounter. |
+| 2 → 3 | Cardon Forest, 3 (`st03`), north-end scene `1F` | `text.c`, `func_80104778:2311`, finish handler in `D_801166B4[2]` of scene dispatcher `func_8010489C`. `text_8010B444.c`, `func_8010B7DC` starts `1F` past z=-20819; the finish restores the saved pose near `(-2834,-1,-21129)` and increments. No additional scene flag is set by this caller. |
+| 3 → 4 | Cardon Ruins, 14 (`st0e`), scene `19`, yellow refractor reward | `text.c`, `func_80100870:310`, finish handler of `func_80100564` / `D_8010FF44[2]`: grants `528`, calls `func_8001E3F0(D)`, increments. Chapter-3 controller `func_80100370` waits for `1E` before starting `19`. |
+| 4 → 5 | Boat Shop, 13 (`st0d`), scene `20`, boat repair | `text.c`, `func_80101034:597`, finish handler of `func_80100DB4` / `D_8010C840[2]`: waits for transition phase `D_800C356C==2`, increments. The repair interaction is gated by `1E`; see Lake routes below. |
+| 5 → 6 | Lake Jyun boat, 11 (`st0b`), scene `21` finish | `text_80101270.c`, `func_80101524:257`, finish handler of `func_80100808` / `D_80119D08[2]`: sends the player to stage 11 / area 2, clears player `f76` and `Game_work+83`, increments. Chapter-5 area-2 controller `func_801005EC` selects `21` on `1B`; later encounter selection uses `1C`/`1F` and scene `26`. This call alone is not proof of winning that later boat encounter. |
 | 6 → 7 | Flutter takeoff, 24 (`st18`) / area 0, scene `30` | **Main** `game_envelope.c`, `func_80068DAC:688`: at scene finish sets `55`, selects `2EB` (clearing the other `2E0..2EA` flags), increments and transfers to stage 27 (`st1b`) / area 6 at `(-64,-1,192)`, yaw 2048. Chapter-6 row of st18's `D_801020E8` starts scene `30`. This is the chapter-6 goal. |
 | 7 → 8 | Air battle, 23 (`st17`), scene `37` finish | `text_80119474.c`, `func_8011A574:850`, finish handler of `func_8011A710` / `D_80122A7C[2]`: sets `2A`, increments, transfers to stage 27 / area 8 at `(112,-1,216)`, yaw 3072. Area-3 controller `func_80100778` chains scenes `34→35→36→37` using `605/606/607`. |
 | 8 → 9 | Main Gate, 26 (`st1a`), terminal progression | `text.c`, `func_801009E0:127`: current chapter must be 8; live terminal flag `56` causes the one-shot increment. No numbered scene starts in this caller. |
@@ -2252,3 +2273,10 @@ elsewhere that cites "docs/pc-playthrough.md, <segment section>" means that sect
 - [Chapters 4-7](playthrough/2-lake.md): Lake Jyun, the takeoff and the air-battle joins
 - [Chapters 6-8](playthrough/3-clozer.md): the Clozer woods and sub-gate, the air battle and chapter 8
 - [Chapters 8-11](playthrough/4-maingate-ending.md): the city, the Main Gate, the sub-cities and the ending
+
+P-S69: [earned Lake loadout and damage](pc-playthrough-segroute69.md) records both
+second-battle damage traces, the input-earned shop detours and their replay limits.
+
+P-S71: [Life96, Lake victory and Clozer](pc-playthrough-segroute71.md) records
+the input purchases, retained card legs, gate/refractor, boss victory and Clozer
+key535/generator49, raised Guidance Unit and return to Flutter.

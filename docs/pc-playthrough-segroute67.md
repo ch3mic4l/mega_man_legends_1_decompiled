@@ -48,13 +48,13 @@ do not mean equal state. Earned versus recipe:
 | Position; yaw | (-1664,-129,1376);3072 | (-1280,-129,1280);0 |
 | Car parked stage/area | 3/1 | 8/0 |
 | Equipped part IDs | 14/16/0 (Power Raiser β / Turbo Charger β) | 6/19/21 |
-| Buster attack/rapid/range/energy | 1/1/0/0 | 7/4/2/3 |
-| Selected special | Splash Mine11 | Powered Buster13, levels3/3/3/0 |
+| Buster attack/energy/range/rapid | 1/1/0/0 | 7/4/2/3 |
+| Selected special | Splash Mine11 | Shining Laser13, levels3/3/3/0 |
 | Jump Springs enabled | yes | yes |
 | Zenny | 380 | 0 |
 | Saved part inventory bytes at0x20C (32 bytes) | all zero | begins6/19/21, remaining zero |
 
-The earned card retains ownership flags0x50D/0x50F; Powered Buster13 is absent.
+The earned card retains ownership flags0x50D/0x50F; Shining Laser13 is absent.
 No shop purchase is claimed. Spring Set0x56C has been consumed during development.
 Inclusive hexadecimal flag ranges below give the complete asymmetric sets:
 
@@ -104,3 +104,12 @@ The all-entry release run at31311e1b3e03ac071c022e455346ccbc41606ca4 passed257/2
 Release PASS asserts the registered PC endpoints, not Redux equivalence or second
 battle completion. `tests/test_release_check.py` has115 passing tests and covers
 the new IDs/facts plus the segroute65 pre-save review correction.
+
+## Segroute69 review follow-up
+
+The final implementation at `552fee700` appends route facts in the log observer;
+the release endpoint asserts earned Support Car (0x53D) and Jump Springs (0x521).
+A same-card Redux retry moved the takeoff comparison before the pause: min_hold1,
+4500..7900, step4, reports SAME through7900 across851 state lines. Evidence:
+`build/pc/segroute69/takeoff-review-redux/comparison.json`. The later takeoff
+endpoint remains a PC assertion; this comparison covers only the stated interval.

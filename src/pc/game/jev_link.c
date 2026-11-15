@@ -36,6 +36,9 @@
 #define JEV_REPLY_MAX 4096
 
 extern s8 Game_stage;
+extern u8 D_800B56AC[];          /* attack, energy, range, rapid */
+extern s16 D_800C1B6C;           /* Lake boat life */
+extern u16 D_800C1B6E;           /* Lake boat maximum life */
 extern s8 D_800C1B62[];          /* current chapter, Game_work +0x52 */
 extern u8 D_800C1B63[];         /* pending chapter, Game_work +0x53 */
 extern MojiSlot Moji_work[];      /* the five message-window slots (Moji_work) */
@@ -106,8 +109,33 @@ static void note_error(const char *what, const char *why) {
     j.nerrors++;
 }
 
+/* Extra route facts belong to PC logs; shared state formatting and controller messages keep their existing contract. */
+static void append_route_facts(char *buf, size_t size) {
+    size_t used;
+
+    if (size == 0) {
+        return;
+    }
+    used = strlen(buf);
+    snprintf(buf + used, size - used,
+             " flag53d=%d flag521=%d boat_hp=%d boat_max=%u zenny_raw=%d"
+             " buster_attack=%u buster_energy=%u buster_range=%u buster_rapid=%u"
+             " part0=%u part1=%u part2=%u flag50b=%d flag50d=%d flag50f=%d",
+             Sce_flag_test(0x53D) != 0, Sce_flag_test(0x521) != 0,
+             (int)D_800C1B6C, (unsigned)D_800C1B6E, (int)D_800C1B2C[0],
+             (unsigned)D_800B56AC[0], (unsigned)D_800B56AC[1], (unsigned)D_800B56AC[2], (unsigned)D_800B56AC[3],
+             (unsigned)D_800B5600[0], (unsigned)D_800B5600[1], (unsigned)D_800B5600[2],
+             Sce_flag_test(0x50B) != 0, Sce_flag_test(0x50D) != 0, Sce_flag_test(0x50F) != 0);
+}
+
 static void log_line(const char *line) {
-    fputs(line, j.log);
+    char text[1536];
+
+    snprintf(text, sizeof(text), "%s", line);
+    if (strncmp(line, "S ", 2) == 0 || strncmp(line, "end ", 4) == 0) {
+        append_route_facts(text, sizeof(text));
+    }
+    fputs(text, j.log);
     fputc('\n', j.log);
     fflush(j.log);
 }
