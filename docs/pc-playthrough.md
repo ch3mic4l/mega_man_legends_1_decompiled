@@ -2064,8 +2064,15 @@ top y -897) leaves C 202 from the south edge and 312 from the north edge. A and 
 near it is y -385 (the mound top; walking at the slab from all four sides climbs nothing, only jumps reach -323), so every straight
 shot from there crosses a side wall below the top. So
 the key-room door stays shut, and key rooms 1..3, streets 2 and 3 and the Main Gate are not reached on this branch. Levers: raised
-ground above y -897 near C, an arcing weapon, an observer field for the flag-2 part records (the
-selector skips them: `jev_foe_pick_in` needs bit 0 of the record flag), or a weapon that reaches over the edge.
+ground above y -897 near C, or the Active Buster's energy (below).
+
+**The Active Buster knocks C down (diagnostic, not a route).** Its homing shots do reach C: with the energy set to 25..32 by gdb at
+16530 (the route holds 2), R2+TRIANGLE pulsed from (-6240, -1, -2901), 1,630 west of C, drops C off its slab (y -897 -> -49) at
+17122, and the shots and then the buster kill it (0x0E pool 1 -> 0); with 24 or less C stays up. With 32, three of the eight ring
+spots (1,600 west, south-west and south) drop it. Street 1 spends 24 of the 32 on the first 0x57 record (5948..6398) and 6 more by
+7082. So the lever for C is a street-1 route that keeps 25 (the first record by the buster), or a refill; leaving to refill is
+shut: the area's exit (door 0, (512, 9232), to stage 25 area 3) does not open from inside on this branch (walked into, and
+pressed with the four directions, CIRCLE and CROSS).
 
 **The Machine Buster on the Uptown boss.** Held TRIANGLE fires it (energy 128 -> 112 in 80 passes after the controls unlock at
 about 19150), but at levels 0/0/0/0 it barely hurts the boss (8128 -> 7998 before death in 14 close-range KITEs, near 150..450,
