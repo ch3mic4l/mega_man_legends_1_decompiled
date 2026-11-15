@@ -7688,6 +7688,96 @@ milestones:
       hp: 128
       chapter: 10
     evidence: CPU replay; area 15 again at 46566, phase 2's start (kind 22, life 16384), HP 128.
+- id: seg_ch9_chained_mb_maingate_card
+  cd_timing: cpu
+  milestone: seg_ch9_chained_mb_maingate_card
+  start: seg_ch9_chained_stage8_card
+  frames: 23300
+  evidence: docs/playthrough/4-maingate-ending.md P-S82 (m7-segroute82-r1), the Machine Buster by inputs (lane6's pcplay54
+    recipe as this lane's own entry; Downtown chest 2's 0x55B, Roll's Item Development 0x4C2, Change Weapon to slot 2) with the
+    sale shop (life max 160), to the Main Gate's entry, saved live there; no override and no forge of its own
+  press_file: config/pc_play_seg_ch9_chained_mb_maingate_card.press
+  input_sha256: 07dcff6f752061d9716dc68a9dbd9308b9cb7f1af50e646e9193bd3058438760
+  card:
+    generate: true
+    at: 23240
+    files: 1
+    chain: copy
+  checks:
+  - pass: 13720
+    facts:
+      stage: 27
+      area: 1
+      x: -3104
+      z: 1664
+      hp: 96
+      chapter: 10
+    evidence: CPU replay; the support car in stage 27 area 1, Change Weapon done (slot 2 at 13710).
+  - pass: 20360
+    facts:
+      stage: 4
+      area: 0
+      x: -4000
+      z: 4216
+      hp: 160
+      chapter: 10
+    evidence: CPU replay; the Junk Shop's door after the sale (life max 160).
+  - pass: 23100
+    facts:
+      stage: 26
+      area: 9
+      x: -768
+      z: 20992
+      hp: 160
+      chapter: 10
+    evidence: CPU replay; the Main Gate's entry (22990), the card saved at 23240.
+- id: seg_ch9_chained_mb_phase1
+  cd_timing: cpu
+  milestone: seg_ch9_chained_mb_phase1
+  start: seg_ch9_chained_stage8_card
+  frames: 53990
+  evidence: docs/playthrough/4-maingate-ending.md P-S82 (m7-segroute82-r1), seg_ch9_chained_mb_maingate_card's presses, then the
+    Main Gate (areas 3, 1 and 2 walked live) and phase 1 won with the Machine Buster equipped at life 68, to phase 2's start;
+    beside the sale entries (kept); no card, no override, no forge of its own
+  press_file: config/pc_play_seg_ch9_chained_mb_phase1.press
+  input_sha256: 580dbb98e1c48189ab2d0499965b4a8afc32eab80108f563c8ee734c446564c1
+  checks:
+  - pass: 25920
+    facts:
+      stage: 26
+      area: 1
+      x: 0
+      z: -3408
+      hp: 120
+      chapter: 10
+    evidence: CPU replay; area 3 passed with no loss, area 1 at 25488.
+  - pass: 38826
+    facts:
+      stage: 26
+      area: 2
+      x: 5888
+      z: -4416
+      hp: 108
+      chapter: 10
+    evidence: CPU replay; the kind-0x57 hunt and the z 7135 gap, area 2 at 38714.
+  - pass: 46176
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      z: 0
+      hp: 124
+      chapter: 10
+    evidence: CPU replay; phase 1's start (areas 14, 10, 13 and an energy pick-up).
+  - pass: 53980
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      z: 0
+      hp: 68
+      chapter: 10
+    evidence: CPU replay; the boss (kind 19) dead at 51798 at life 68, area 15 again, phase 2's start (its last press before 53980).
 - id: seg_heal_street1_big
   cd_timing: cpu
   milestone: seg_heal_street1_big
