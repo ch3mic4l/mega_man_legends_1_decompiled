@@ -2540,8 +2540,9 @@ The buster's damage per sub-mode is 2,070 in sub-mode 1, 1,510 in 3, 1,260 in 4,
 - sub-mode-6 variants branched at 62400 and 62460: flee 2,500 (5,314), flee in two spans (5,186), shot kinds 51 and 130 or
   standing still (5,170, no change). Dropping lane6's `sseq` (the buster fires in sub-mode 6 too) gives **4,954**. The
   Machine Buster hold deals less there than the buster's cycle (192 against 450 in comparable spans);
-- one more round on that leg: **4,684** after 62526 (evade 1 at 2,000). The player still dies in sub-mode 6, at 63202, after
-  a hit at 62558 (28 → 12). In all, 1,220 phase-2 legs were run, and all of them were lost.
+- one more round on that leg: **4,684** after 62526 (evade 1 at 2,000). The player still dies in sub-mode 6: a hit at 62558
+  (28 → 12), then the lethal hit at **62642** (life 0, boss life 4,684). Pass 63202 is only where the capture ends, after the
+  death and its menu (segroute84 review F2). In all, 1,220 phase-2 legs were run, and all of them were lost.
 
 From 112 (54688; the round-D leg), the bases leave 13,864 and 15,124. Four chained rounds (408 legs) stall at 7,744: there,
 sub-mode 6 starts with the player at 4, because sub-modes 2 and 4 cost 52 on that line. The 104 line stays the one to build
@@ -2561,32 +2562,49 @@ the stage-8 card, against a PC capture of the same): `DIFFERENT, first at pass 5
 mode PC 0 vs Redux 11`, 545 of 1,080 lines differ. This is the known difference after the card's Continue (P-S66..P-S82). The
 new route's own part (from pass 24400) is past it.
 
-**Technique per boss sub-mode** (m7-segroute84 item 4; what the best legs press, in livewalk DODGE terms. "Fire" is the
-buster, `R2+SQUARE 4`, while the boss is within `r` and in front; "jump" is a jump with the stick away from the boss).
+**Technique per boss sub-mode** (m7-segroute84 item 4; what the best legs press, in livewalk DODGE terms; rewritten from
+`dodge_leg` in `tools/pc/livewalk.py` after the segroute84 review, F1). The walker's rules, in the order it applies them each step:
+- `jumps {sub: T}`: one jump (CROSS) T passes after the boss entered that sub-mode (a timed jump);
+- `still {sub: [[from, to]]}`: in those passes, stand and fire, no side-step;
+- `jump [subs]` (the boss's hop at the player): while the boss is in one of these sub-modes and comes down (y rising) below
+  `jy`, one jump per hop; and while it is within `jr` (default 1,500), the player side-steps across its line;
+- a threat makes the player side-step across a line (on the side nearer `home`, default (0, 0)): a shot of the kinds `shot`
+  within `r` that came nearer since the last step (its own line of motion), else the boss's line when the boss is in an
+  `evade {sub: R}` sub-mode and within R, or when the pass falls in a `windows {sub: [[from, to]]}` interval (passes after
+  the boss entered that sub-mode). `windows` are threat intervals: the player side-steps during them;
+- with no threat, the player fires the presses `seq` in turn (`R2+SQUARE 4`, the buster) or, in a sub-mode listed in `sseq`,
+  those. There is no range or facing test on firing: `r` only selects which shots count as threats. `hold` is the walking
+  press's length.
 
-Phase 1 (kind 19), the 104 leg (`rA/qp1_b_P48021_jy-400`):
+The parameters below are the final branch's. Each best leg is a hill-climbed chain: its earlier passes were played by
+the parent legs' parameters (the base legs, then one changed key per branch, `build/pc/segroute84`), so the table describes
+the end of the chain, not every pass of it.
+
+Phase 1 (kind 19), the 104 leg (`rA/qp1_b_P48021_jy-400`: `jump [5]`, `jy -400`, `jumps {5: 28}`, `evade {1: 1600}`,
+`shot [48]`, `r 1500`, `hold 4`, the canteen below 80):
 
 | sub-mode | press | measured (committed route) |
 |---|---|---|
-| 1 | evade: run out to 1,600 from the boss, then fire | no hits; the boss takes 2,070 |
-| 2 | fire from range 1,500 | no hits, no damage (the boss is out of reach) |
-| 3 | fire; side-step the kind-48 shots (`shot [48]`) | 2 hits, 24 lost; 1,510 dealt |
-| 4 (charge and land) | fire; side-step; the worst sub-mode | 5 hits, 60 lost; 1,260 dealt |
-| 5 | jump 28 passes in (`jumps {5: 28}`), jy -400, then fire | no hits; 720 dealt |
-| 6 | fire, buster held 4 (`hold 4`) | no hits; 4,680 dealt, the most |
+| 1 | side-step across the boss's line while it is within 1,600 (`evade`), fire when it is farther | no hits; the boss takes 2,070 |
+| 2 | fire, side-stepping only kind-48 shots within 1,500 | no hits, no damage (the boss is out of reach) |
+| 3 | the same: fire; side-step the kind-48 shots | 2 hits, 24 lost; 1,510 dealt |
+| 4 (charge and land) | the same; the worst sub-mode | 5 hits, 60 lost; 1,260 dealt |
+| 5 (the hop) | side-step while the boss is within 1,500 (`jump [5]`, default `jr`); one jump as it comes down below y -400; one timed jump 28 passes in (`jumps {5: 28}`); fire otherwise | no hits; 720 dealt |
+| 6 | fire (no rule of its own) | no hits; 4,680 dealt, the most |
 | any | the canteen (START, the item menu) once, below 80 (round D: below 60, life 112) | +56 |
 
-Phase 2 (kind 22), the 4,684 leg (`r2E1/n_P62400_nosseq_P62526_e12000`):
+Phase 2 (kind 22), the 4,684 leg (`r2E1/n_P62400_nosseq_P62526_e12000`: `jump [3]`, `jr 1200`, `jy -500`, `shot [129, 50]`,
+`r 900`, `hold 8`, `home (0, 0)`):
 
 | sub-mode | press |
 |---|---|
-| 1 | evade to 2,000, then fire |
-| 2 | evade to 2,500; fire only in the window 34..54 passes into the sub-mode |
-| 3 | evade to 1,600; fire only in 22..48 |
-| 4 | evade to 1,600; jump 31 passes in (`jumps {4: 31}`) |
-| 5 | stand still for 60 passes (`still {5: [[0, 60]]}`), then fire; no hits, 450..1,620 dealt in the measured branches |
-| 6 | the buster, not the Machine Buster (no `sseq`), in the window 24..56; 450 dealt, 28 lost to the kind-50 launches |
-| any | side-step kinds 129 and 50 (`shot`), dodge radius 900, buster held 8, jump range 1,200 (jr), jy -500, return home to (0, 0) |
+| 1 | side-step while the boss is within 2,000 (`evade`); fire when it is farther |
+| 2 | side-step while within 2,500, and in passes 34..54 of the sub-mode (`windows`); fire otherwise |
+| 3 (the hop) | side-step while within 1,600 (`evade`) or 1,200 (`jump [3]`, `jr`), and in passes 22..48; one jump as the boss comes down below y -500 |
+| 4 | side-step while within 1,600; one timed jump 31 passes in (`jumps {4: 31}`) |
+| 5 | stand and fire for passes 0..60 (`still`), then fire with the common side-steps; no hits, 450..1,620 dealt in the measured branches |
+| 6 | the buster, not the Machine Buster (no `sseq`); side-step in passes 24..56 (`windows`); 450 dealt, 28 lost to the kind-50 launches |
+| any | side-step kind-129 and kind-50 shots within 900 (`shot`, `r`), toward (0, 0) |
 
 The rule both phases share: dodge, do not trade. Every life lost is a hit taken while firing (phase 1 sub-modes 3 and 4,
 phase 2 sub-mode 6). Phase 2's sub-mode 6 is what kills; no tested press survives its two kind-50 launches with less than
