@@ -1396,10 +1396,12 @@ the stage event objects of st0c, st10 and st11 (stages 12, 16, 17; `D_8010D8F0`,
 
 **Enhancement** (Roll's Special Weapons, Enhance Weapon: `Support_roll_enhance_choice` and `Support_roll_enhance_weapon`): the
 weapon at list position p (slot `D_801DC0C8[p]`: 0, 2, 3, ..., 13) and column c (ATK, ENG, RNG, RPD, SPC: entries 0x99, 0x9A/0x9B,
-0x9C, 0x9D, 0x9E..0xA3) costs ten times halfword L of row 5p + c of `D_8008D8EC` (eight bytes a row), L being the slot's level byte
+0x9C, 0x9D, 0x9E..0xA3) costs halfword L of row 5p + c of `D_8008D8EC` (eight bytes a row) in tens of Zenny (`Game_work` +0x1C counts
+tens: 460 there is 4,600z on screen), L being the slot's level byte
 `D_800B56A4[slot * 8 + c]` (`Player_work` +0x4F4, the slots story_card forges); step 8 adds one to that byte and takes the price
 off (`Game_zenny_add`). A price of 0 ends the priced steps (whether the menu then refuses or sells for nothing was not checked).
-Priced steps, in Zenny, from level 0:
+Priced steps from level 0, in tens of Zenny (ten times the halfword; m7-pcplay54 correction: Roll's Enhance screen, reached by
+inputs, shows the Machine Buster's first ATK step as "Cost: 3400 zenny", so the Zenny price is ten times each figure below):
 
 | Slot | Weapon | ATK | ENG | RNG | RPD | SPC | All steps |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1417,7 +1419,7 @@ Priced steps, in Zenny, from level 0:
 | 13 | Shining Laser | 5,000 / 10,000 / 25,000 | 5,000 / 10,000 / 20,000 | 2,500 / 6,000 | - | - | 83,500 |
 
 The join-card loadout's Shining Laser at levels 3/3/3/0 (`story_card.py` `maingate`, `lake_boat_jump_nolife`) is ATK 3, ENG 3,
-RNG 3: 40,000 + 35,000 + 8,500z for the priced steps, and its RNG 3 is one step past the two priced ones.
+RNG 3: 400,000 + 350,000 + 85,000 zenny for the priced steps, and its RNG 3 is one step past the two priced ones.
 
 **Which levels the late fights need (m7-pcplay50, PC only, scratch manifests; no entry added).** Recorded presses of forged-card
 chains, replayed with only the special weapon of the start card's preset changed (`build/pc/release-check/run-ymydeeyb` and the
@@ -1619,36 +1621,49 @@ phase-2 best leg (`rh3/s5win23_w35_m2_m3_w6`, the `seg_ch9_chained_phase1` pream
 (attack, energy, range, rapid). Damage per shot is the slot table's column 0 at the attack level (`D_80089EAC`, read by
 `func_800375D4` .. `func_80037664` in `src/main/game_80037534.c`); the fire cycle is `D_80089A84` (12-byte rows, byte +1 plus the
 rapid value the repeat threshold, byte +3 auto-repeat; `game_800426F8.c` case 2). Passes per shot are measured in Main Gate area 9
-(1,200 passes of fire, `B53_WEN` scratch logger of the armed slot's energy; not committed). Ownership is flag 0x4C0 + slot.
+(1,200 passes of fire, `B53_WEN` scratch logger of the armed slot's energy; not committed). A pass is about 1/29 s (a PC run of
+10,400 passes took 21,259 vblanks at 59.94 Hz). Ownership is flag 0x4C0 + slot; the part flags are the ones in the parts table
+above. Prices are Roll's, in Zenny as her Enhance screen shows them: 100 times the `D_8008D8EC` halfwords (m7-pcplay54, below).
 
-| Slot | Weapon | Part (where) | Levels benched | Enhancement cost | Damage a shot | Passes a shot | Bench boss minimum (death pass) |
-|---|---|---|---|---|---|---|---|
-| 1 | Buster (chain: 0x502 + 0x505 + 0x514) | shop / third slot | 7/2/2/1 | owned | 90 | (the leg) | **4,414** (49682), the reference |
-| 2 | Machine Buster | 0x55B, Downtown chest 2 (-3978, -1, 6739) | 2/2/0/2 | 3,940 | 48 | 4.0 | TRIANGLE only 13,612; alternating 12,218; both at once 7,718 (47504) |
-| 3 | Powered Buster | 0x559, st09 area 7 chest (-3328, -769, 2304) | 2/1/0/0 | 1,950 | 256 | 35 | not benched: arming it without a stage load stops the PC build on a forged state |
-| 4 | Drill Arm | 0x562, Main Gate area 0 chest (256, -1, -1728) | 2/1/0/0 | 1,100 | 32 a tick | held (1 energy a pass) | not benched (as slot 3) |
-| 5 | Grenade Arm | see m7-pcplay50 | 1/1 | | 32 | 23 | not benched (as slot 3) |
-| 6 | Spread Buster | st09 parts 0x49 / 0x4D | 2/1 | | 96 | 34.5 | |
-| 8 | Active Buster | see m7-pcplay50 | 0 | ATK 3,000 + | 32 | 7.75 | 16,256 (45662) |
-| 9 | Blade Arm | see m7-pcplay50 | 2 | | 96 | 23.5 | |
-| 10 | Grand Grenade | see m7-pcplay50 | 0/1 | ATK 10,000 | 32 | 26 | not benched (as slot 3) |
-| 11 | Splash Mine (chain: owned, armed, 0/0/0/0) | owned | 0/0 → 1/2 | 540 for 1/2 | 64 → 96 | 62 | 15,860 → 15,040; alternating 12,968 |
-| 13 | Shining Laser | m7-pcplay51/52 (off the critical line) | 0 | | 12 a tick | held | 15,388 (46328) |
+**Forges (m7-pcplay53 review P3).** This census is a measured survey, not an earned upgrade. Each benched weapon was forged onto a
+scratch copy of decomp's stage-8 card (story_card's special-weapon preset under a temporary name, `wforge.py`, not committed), so
+its levels, energy and the armed slot were written into the card, not bought. The chest leg below starts from
+`card-forest-entrance`, which inherits the `uptown_nolife` equipment forge. The upgrade earned by inputs is m7-pcplay54's (next
+section); none of the benches below is one.
+
+| Slot | Weapon | Owned / part flags | Levels benched | Roll's price for them | Damage a shot | Passes a shot | Damage a pass (a second) | Bench boss minimum (death pass) |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Buster (chain: 0x502 + 0x505 + 0x514) | parts 0x502, 0x505, 0x514 | 7/2/2/1 | inapplicable (shop parts, owned) | 90 | (the leg) | 2.5 (74) over the leg | **4,414** (49682), the reference |
+| 2 | Machine Buster | 0x4C2 / 0x55B (Downtown chest 2, (-3978, -1, 6739)) | 2/2/0/2 | 39,400 | 48 | 4.0 | 12 (350) | TRIANGLE only 13,612; alternating 12,218; both at once 7,718 (47504) |
+| 3 | Powered Buster | 0x4C3 / 0x559 (st09 area 7 chest, (-3328, -769, 2304)) | 2/1/0/0 | 19,500 | 256 | 35 | 7.3 (214) | not benched: arming it without a stage load stops the PC build on a forged state |
+| 4 | Drill Arm | 0x4C4 / 0x562 (Main Gate area 0 chest, (256, -1, -1728)) | 2/1/0/0 | 16,000 (the review's 1,600 = 300 + 800 + 500 in the table's tens) | 32 a tick | held (1 energy a pass) | not measured (tick rate) | not benched (as slot 3) |
+| 5 | Grenade Arm | 0x4C5 / 0x55A (Cardon sub-gate chest 0x44) | 1/1/0/0 | 7,700 | 32 | 23 | 1.4 (41) | not benched (as slot 3) |
+| 6 | Spread Buster | 0x4C6 / 0x566, 0x567 (st09 chests 0x49, 0x4D), 0x568 (stage 15 gift) | 2/1/0/0 | 152,000 | 96 | 34.5 | 2.8 (82) | not benched (as slot 3) |
+| 7 | Vacuum Arm | 0x4C7 / 0x55E, 0x55F, 0x560 | - | inapplicable | inapplicable (no damage) | - | - | inapplicable |
+| 8 | Active Buster | 0x4C8 / 0x563 (Clozer sub-gate chest 0x4B) | 0/0/0/0 | 0 (its first ATK step is 30,000) | 32 | 7.75 | 4.1 (121) | 16,256 (45662) |
+| 9 | Blade Arm | 0x4C9 / 0x564 (not located), 0x565 (st09 chest 0x52) | 2/0/0/0 | 12,000 | 96 | 23.5 | 4.1 (120) | not benched (0x564 not located) |
+| 10 | Grand Grenade | 0x4CA / 0x561 (stage 3 area 5 gift) | 0/1/0/0 | 50,000 | 32 | 26 | 1.2 (36) | not benched (as slot 3) |
+| 11 | Splash Mine (chain: owned, armed, 0/0/0/0) | 0x4CB / 0x558 (junk store reward) | 0/0 → 1/2 | 0 → 5,400 | 64 → 96 | 62 | 1.0 → 1.5 (30 → 45) | 15,860 → 15,040; alternating 12,968 |
+| 12 | Shield Arm | 0x4CC / 0x55C, 0x55D | - | inapplicable | inapplicable (no damage) | - | - | inapplicable |
+| 13 | Shining Laser | 0x4CD / 0x569, 0x56A, 0x56B (m7-pcplay51/52, off the critical line) | 0/0/0/0 | 0 | 12 a tick | held | not measured (tick rate) | 15,388 (46328) |
 
 Buster parts (`0x8008FE60` via `func_80061320`, prices `D_8008FD3C`): attack 7 (90 a shot) already comes from 0x502 + 0x505, and
 the third slot's Omni-Unit 0x514 gives the only rapid level; no rapid part is sold. The buster is at its shop maximum on the chain.
 
-- **Result.** On decomp's leg no special weapon beats the buster alone. Firing a special interrupts the dodges the leg was found with,
-  so the player dies 1,700 to 4,000 passes sooner. The best damage rate is the Machine Buster fired together with the buster:
-  8,666 damage in 2,544 passes (3.4 a pass, against the buster's 11,970 in 4,722, 2.5 a pass). It needs a re-walked leg, not a new card.
+- **Result (only the configurations benched).** With the levels and fire presses in the table, on decomp's one leg, none of the
+  benched specials (slots 2, 8, 11, 13) beat the buster alone; slots 3, 4, 5, 6, 9 and 10 were not benched, and other levels or
+  presses were not tried. In those benches, firing a special interrupted the dodges the leg was found with, so the player died
+  1,700 to 4,000 passes sooner. The best benched rate was the Machine Buster at 2/2/0/2 fired with the buster: 8,666 damage in
+  2,544 passes (3.4 a pass, against the buster's 11,970 in 4,722, 2.5 a pass).
 - **Arming before the stage load.** Choosing slot 3 or 4 (`+0x172`) at pass 13500, before stage 26 loads, keeps the preamble until
   pass 14150 (stage 26 area 9, z 20992 instead of 20736): a heavy weapon changes the walk, so it needs a re-walked preamble as well.
 - **By inputs.** Downtown chest 2 opens by inputs from `card-forest-entrance` (doorroute walk in from the Flutter, the east side at
-  (-3910, 6726), CIRCLE facing 1024; the message at pass 7874). Development (Roll) and the 3,940 zenny of enhancement were not done.
-  The chain's stage-8 card has 0x55B clear, and its preamble crosses Downtown (stage 5, passes 11500..12200).
-- **For decomp.** Keep loading the stage-8 card unchanged. A weapon helps only with a re-walked phase-2 leg. The Machine Buster is the
-  first candidate (part on the chain's own path, no heavy-weapon walk). The Powered Buster is second (7.3 a pass on paper, its part
-  behind stage 9 area 8's unreached route, and it changes the walk).
+  (-3910, 6726), CIRCLE facing 1024; the message at pass 7874). That card carries the `uptown_nolife` forge. m7-pcplay53 did not
+  develop or enhance the weapon (m7-pcplay54 below develops it by inputs). The chain's stage-8 card has 0x55B clear, and its
+  preamble crosses Downtown (stage 5, passes 11500..12200).
+- **For decomp.** Keep loading the stage-8 card unchanged. In these benches a weapon helped only with a re-walked phase-2 leg. The
+  Machine Buster is the first candidate (part on the chain's own path, no heavy-weapon walk). The Powered Buster is second (7.3 a
+  pass on paper, its part behind stage 9 area 8's unreached route, and it changes the walk).
 
 ## Continue after GAME OVER (m7-gotitle1)
 
