@@ -2027,12 +2027,14 @@ Uptown and sub-city files are lane3's (not rerun); the -machine files were not r
 Continues the pcplay58 section (above) from `card-lake-earned-mb-subcity1` (stage 29 area 0, (512, -1, 8960), life 96, 530z,
 the Active Buster armed, buster 2/1/2/0, parts 0x50A/0x50B).
 
-**The Shining Laser is not reachable on this branch.** Its development (slot 13) needs the X Buster 0x569, the Weapon Plans
-0x56A and the Prism Crystal 0x56B. On every Machine Buster card none of the three, nor their gates, is held: the X Buster comes
-from the kids' base after Jim's saw requisitions and the Comic trade (no chain does them), the Weapon Plans lie on stage 9 area 8's
-walkway (not reached), and the Prism Crystal is the museum visitor's at relic level 3, which needs relic 0x54F (not located:
-m7-pcplay51/52). m7-pcplay45's laser came from a forged loadout (`seg_lake_takeoff_join_card`), and decomp's heal chain uses the
-forged maingate loadout. So the street is fought with the Active Buster's 32 energy and the buster.
+**No input-earned Shining Laser route is established on this branch** (the detour is unfinished). Its development (slot 13)
+needs the X Buster 0x569, the Weapon Plans 0x56A and the Prism Crystal 0x56B. No Machine Buster card checked (mb-clozer-air-win,
+mb-subcity1) holds any of the three or its gate, and the searches for them are unfinished, not barriers shown: the X Buster comes
+from the kids' base after Jim's saw requisitions and the Comic trade (no chain has done them yet), the Weapon Plans lie on stage 9
+area 8's walkway (not reached yet), and the Prism Crystal is the museum visitor's at relic level 3, which needs relic 0x54F (not
+located yet: m7-pcplay51/52). Whether they can be collected by inputs from an earlier branch card is open. m7-pcplay45's laser came
+from a forged loadout (`seg_lake_takeoff_join_card`), and decomp's heal chain uses the forged maingate loadout. The inventory census
+above is not the detour. So the street is fought with the Active Buster's 32 energy and the buster.
 
 **The four 0x57 records** (`config/pc_play_seg_lake_earned_mb_street1_foes.press`, 1,285 presses; release entry
 `card-lake-earned-mb-street1-foes`). Every single closed-loop KITE (40 variants: strafe side, near, far, turn, run-and-fire, an
