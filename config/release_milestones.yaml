@@ -9475,3 +9475,39 @@ milestones:
       flag53d: 1
     evidence: P-S75 full PC replay; saved flag 0x56 set, checksum valid; input-earned Woods ancestry.
     pass: 13148
+- id: seg-earned-ch9-uptown
+  milestone: seg_earned_ch9_uptown
+  start: card-earned-ch9-heal-terminal
+  frames: 13998
+  cd_timing: cpu
+  evidence: docs/pc-playthrough-segroute75.md; ordinary heal-card Continue and city
+    walk on the fully earned chain; Uptown boss arrival, not a victory.
+  press_file: config/pc_play_seg_earned_ch9_uptown.press
+  input_sha256: 786b56cd9c2f1f1bcde3ea9d29a3c492ec73b8c55b27efe29c36d33f4f7f1ecc
+  checks:
+  - facts:
+      stage: 25
+      win: 44
+      area: 0
+      x: -3300
+      y: -1
+      z: -2460
+      yaw: 3072
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 85
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag521: 1
+      flag53d: 1
+    evidence: P-S75 full PC replay; live selector 65 boss at HP8128; input-earned
+      Woods ancestry.
+    pass: 13998

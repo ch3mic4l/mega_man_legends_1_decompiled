@@ -102,6 +102,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
     assert end['start'] == 'seg_heal_stage8_card' and 'card' not in end and end['checks'][-1]['facts']['stage'] == 1
     assert {n for n in represented if isinstance(n, str)} == {
         'seg_earned_ch9_heal_terminal',
+        'seg_earned_ch9_uptown',
         'seg_lake_earned_life_clozer_city_heal',
         'seg_lake_earned_life_clozer_air_win',
         'seg_lake_earned_life_clozer_air_first',
@@ -1251,7 +1252,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 284
+    assert len(doc["milestones"]) == 285
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1280,7 +1281,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 284
+    assert len(doc["milestones"]) == 285
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
@@ -1647,6 +1648,18 @@ def test_earned_ch9_heal_terminal_checks_full_endpoint_without_overrides():
     card = next(e for e in doc["milestones"] if e["id"] == 'card-earned-ch9-heal-terminal')
     assert {k: v for k, v in card.items() if k != '_presses'} == {'id': 'card-earned-ch9-heal-terminal', 'milestone': 'seg_earned_ch9_heal_terminal', 'start': 'card-lake-earned-life-clozer-city-heal-survey', 'frames': 13152, 'cd_timing': 'cpu', 'evidence': 'docs/pc-playthrough-segroute75.md; heal terminal and shutter by inputs on the fully earned chain; ordinary save copy, no forge.', 'press_file': 'config/pc_play_seg_earned_ch9_heal_terminal.press', 'input_sha256': '199d15f4a6eba1a48a103bfb7440c4f8797eb76d1b7966f54f91b5a80ff12af3', 'card': {'generate': True, 'at': 13150, 'files': 1, 'chain': 'copy'}, 'checks': [{'facts': {'stage': 26, 'win': 45, 'area': 0, 'x': -1578, 'y': -1, 'z': 3789, 'yaw': 1944, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 8, 'pending_chapter': 9, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag521': 1, 'flag53d': 1}, 'evidence': 'P-S75 full PC replay; saved flag 0x56 set, checksum valid; input-earned Woods ancestry.', 'pass': 13148}]}
     for check in card["checks"]:
+        for key in check["facts"]:
+            changed = dict(check["facts"])
+            changed[key] += 1
+            line = "S pass=" + str(check["pass"]) + " " + " ".join(f"{k}={v}" for k, v in changed.items())
+            assert key in rc.wrong_fact([check], line)
+
+
+def test_earned_ch9_uptown_checks_arrival_without_overrides():
+    doc, _ = rc.load()
+    leg = next(e for e in doc["milestones"] if e["id"] == "seg-earned-ch9-uptown")
+    assert {k: v for k, v in leg.items() if k != "_presses"} == {'id': 'seg-earned-ch9-uptown', 'milestone': 'seg_earned_ch9_uptown', 'start': 'card-earned-ch9-heal-terminal', 'frames': 13998, 'cd_timing': 'cpu', 'evidence': 'docs/pc-playthrough-segroute75.md; ordinary heal-card Continue and city walk on the fully earned chain; Uptown boss arrival, not a victory.', 'press_file': 'config/pc_play_seg_earned_ch9_uptown.press', 'input_sha256': '786b56cd9c2f1f1bcde3ea9d29a3c492ec73b8c55b27efe29c36d33f4f7f1ecc', 'checks': [{'facts': {'stage': 25, 'win': 44, 'area': 0, 'x': -3300, 'y': -1, 'z': -2460, 'yaw': 3072, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 9, 'pending_chapter': 9, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag521': 1, 'flag53d': 1}, 'evidence': 'P-S75 full PC replay; live selector 65 boss at HP8128; input-earned Woods ancestry.', 'pass': 13998}]}
+    for check in leg["checks"]:
         for key in check["facts"]:
             changed = dict(check["facts"])
             changed[key] += 1
