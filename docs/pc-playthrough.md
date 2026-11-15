@@ -1731,6 +1731,9 @@ About 200 runs were made, each to pass 54000.
     first burst, then in sub-mode 2 (32, then 16).
   - These did not find a dodge for that jump: grids over the jump radius, the landing height, the hold, running straight away,
     and the windows of sub-modes 2, 3 and 6 (24 + 32 + 16 runs).
+  - The cause: when that jump starts, the player stands 1,673 from the boss, beyond the leg's 1,500 jump radius, so it runs only
+    in the window t 22..48, and the landing comes at about t 36. With a radius of 2,000..3,000 and the window from t 0 or 8
+    (18 runs), the very first jump hits instead: 72 lost in sub-mode 3, boss minimum 11,464.
 - *The Energy Canteen.* Decomp's START-screen heal presses (segroute70) stall the fight on this chain: the screen does not close,
   and the boss is barely hurt (14 runs).
 - *Next.* Keep the sub-mode-5 bursts, which do about 6 damage a pass with no dodge needed, and find a dodge for the jump that
