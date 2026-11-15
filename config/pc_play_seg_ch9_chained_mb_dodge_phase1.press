@@ -13,8 +13,10 @@
 # - Areas 14, 10 and 13, then area 15 at 46500; the file's cd:69 presses (7306..7740); phase 1 from 47377 at life 132.
 # - Phase 1 (kind 19): segroute80's DODGE leg (p1_b), hill-climbed: branched at 48021 with jy -400, the canteen at 50903 (72 -> 128):
 #   the boss dead at 52641, life 104. Area 15 again at 54832, phase 2's start (kind 22, life 16384), life 104.
-# No new forge or override. Inherited through the start card's chain (master's docs/pc-forge-census.md): card-attack-boss's forged
-#   loadout, card-woods-boss-604's forged flag 0x604, card-clozer-chained-gen-boss-join's raised boss-entrance position override.
+# No new forge or override. Inherited through the start card's chain (master's docs/pc-forge-census.md):
+#   card-forest-entrance's forged equipment preset (equipment: uptown_nolife) and
+#   card-clozer-chained-gen-boss-join's boss-entrance join (stage 19, entry 8, position -1280,-769,-1344,2048), since m7-segroute88
+#   (master's earned road chain; before it: card-attack-boss's forged loadout and card-woods-boss-604's flag 0x604, both retired).
 # Made live (livewalk on --jev-recs), pass moments kept.
 # m7-segroute88-r1 (master merged; card-forest-entrance from the earned road card): the presses up to the Main Gate (cd < 45 and
 #   pass < 22900) are seg_ch9_chained_mb_maingate_card's re-recorded ones (two more DOWNs in the Junk Shop's sell list, Downtown walked
