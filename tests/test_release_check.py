@@ -131,6 +131,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_earned_mb_city_gauge',   # m7-pcplay58 (replaces m7-pcplay57's seg_lake_earned_mb_clozer_city_heal)
         'seg_lake_earned_mb_uptown_win',   # m7-pcplay58
         'seg_lake_earned_mb_subcity1',   # m7-pcplay58
+        'seg_lake_earned_mb_street1_foes', 'seg_lake_earned_mb_street1_roofa',   # m7-pcplay59
         'seg_lake_earned_mb_city_gauge_machine',   # m7-pcplay58
         'seg_lake_earned_mb_heal_terminal_machine',   # m7-pcplay58
         'seg_lake_earned_mb_heal_terminal',   # m7-pcplay57
@@ -1472,7 +1473,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 312  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1
+    assert len(doc["milestones"]) == 314  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +2
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1501,7 +1502,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 312  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1
+    assert len(doc["milestones"]) == 314  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +2
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
@@ -1952,6 +1953,26 @@ def test_pcplay58_life_gauge_uptown_win_and_subcity1_on_the_machine_buster_branc
     assert [(f['hp_max'], f['flag523']) for f in gauge] == [(80, 0), (96, 1), (96, 1), (96, 1)]
     for n in ('heal-terminal', 'uptown-win', 'subcity1'):
         assert all((c['facts']['hp_max'], c['facts']['flag523']) == (96, 1) for c in by_id[f'card-lake-earned-mb-{n}']['checks'])
+
+
+def test_pcplay59_subcity1_street_foes_and_roof_a_by_inputs_on_the_machine_buster_branch():
+    # m7-pcplay59: sub-city 1's street on the Machine Buster branch without the Shining Laser: the four 0x57 records (Active Buster,
+    # then the buster), then roof A's part and roof A under R2's lock-on; no card (a card saved mid-street reloads emptied)
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    foes, roofa = by_id['card-lake-earned-mb-street1-foes'], by_id['card-lake-earned-mb-street1-roofa']
+    for e in (foes, roofa):
+        assert e['start'] == 'card-lake-earned-mb-subcity1' and e['cd_timing'] == 'cpu' and 'card' not in e
+        for c in e['checks']:
+            f = c['facts']
+            assert (f['stage'], f['area'], f['chapter'], f['wsel'], f['hp_max'], f['flag523'], f['buster_attack']) == (29, 0, 9, 8, 96, 1, 2)
+    assert foes['press_file'] == 'config/pc_play_seg_lake_earned_mb_street1_foes.press' and len(foes['_presses']) == 1285
+    assert roofa['press_files'] == [foes['press_file'], 'config/pc_play_seg_lake_earned_mb_street1_roofa.press']
+    assert len(roofa['_presses']) == 1777 and roofa['_presses'][:1285] == foes['_presses']
+    assert [(c['pass'], c['facts']['hp'], c['facts']['zenny_raw']) for c in foes['checks']] == [
+        (6410, 96, 53), (9602, 64, 53), (11570, 64, 78), (13106, 64, 78)]
+    assert [(c['pass'], c['facts']['x'], c['facts']['z'], c['facts']['hp']) for c in roofa['checks']] == [
+        (13622, -310, 2547, 48), (14822, -310, 2547, 48), (15344, 1719, 1923, 48)]
 
 
 def test_pcplay58_machine_buster_selected_at_the_support_car_by_inputs():

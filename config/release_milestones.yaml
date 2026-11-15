@@ -11455,3 +11455,180 @@ milestones:
       hp_max: 96
       flag523: 1
     evidence: 'm7-pcplay58 PC replay: sub-city 1, stage 29 area 0, chapter 9, life 96'
+- id: card-lake-earned-mb-street1-foes
+  milestone: seg_lake_earned_mb_street1_foes
+  start: card-lake-earned-mb-subcity1
+  cd_timing: cpu
+  frames: 13140
+  evidence: 'docs/pc-playthrough.md (m7-pcplay59): sub-city 1''s street, the four 0x57 records killed by inputs (Active Buster, then
+    the buster) on the Machine Buster branch; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_street1_foes.press
+  input_sha256: 6c0292d9752cba4e6b7909ce580db9f282ccc7cfe89170fec718c0bf8e4c45b7
+  checks:
+  - pass: 6410
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: 1623
+      y: -1
+      z: 7180
+      yaw: 1712
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 53
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+    evidence: 'm7-pcplay59 PC replay: the first 0x57 down at 6404 (probe --jev-foe-sel 0x57), life 96'
+  - pass: 9602
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: -6379
+      y: -1
+      z: 505
+      yaw: 442
+      hp: 64
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 53
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+    evidence: 'm7-pcplay59 PC replay: the second 0x57 down at 9596, one 32 hit at 9170'
+  - pass: 11570
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: -6244
+      y: -1
+      z: -6879
+      yaw: 1541
+      hp: 64
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 78
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+    evidence: 'm7-pcplay59 PC replay: the third 0x57 down at 11564; zenny 530 -> 780 at 10304'
+  - pass: 13106
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: -358
+      y: -1
+      z: -6438
+      yaw: 1251
+      hp: 64
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 78
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+    evidence: 'm7-pcplay59 PC replay: the fourth 0x57 down at 13100, the 0x57 pool empty, life 64/96'
+- id: card-lake-earned-mb-street1-roofa
+  milestone: seg_lake_earned_mb_street1_roofa
+  start: card-lake-earned-mb-subcity1
+  cd_timing: cpu
+  frames: 15400
+  evidence: 'docs/pc-playthrough.md (m7-pcplay59): after the street''s four 0x57 records, roof A''s part and roof A (0x0E) killed by
+    inputs with the buster under R2''s lock-on; roofs B and C left; inherited Woods 0x604 forge via card-lake-earned-machine-buster;
+    no new forge'
+  press_files:
+  - config/pc_play_seg_lake_earned_mb_street1_foes.press
+  - config/pc_play_seg_lake_earned_mb_street1_roofa.press
+  input_sha256: b188b017b8d40e7bdce4f9cd6647a1f6d608e0a2d9a2fb2c1d625e2fcd3cfb92
+  checks:
+  - pass: 13622
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: -310
+      y: -1
+      z: 2547
+      yaw: 1379
+      hp: 48
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 78
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+    evidence: 'm7-pcplay59 PC replay: at (-310, 2547) below roof A after one 16 hit (13148)'
+  - pass: 14822
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: -310
+      y: -1
+      z: 2547
+      yaw: 1717
+      hp: 48
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 78
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+    evidence: 'm7-pcplay59 PC replay: R2+SQUARE under the lock; roof A''s part (record 8) gone by 14820 (gdb)'
+  - pass: 15344
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: 1719
+      y: -1
+      z: 1923
+      yaw: 2650
+      hp: 48
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 78
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+    evidence: 'm7-pcplay59 PC replay: roof A down at 15338 (the 0x0E pool 3 -> 2, probe --jev-foe-sel 0x0E)'
