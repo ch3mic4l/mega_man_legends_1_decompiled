@@ -2147,6 +2147,28 @@ libcapstone, so `~/MML1`'s was run): the buster-only street file is the same to 
 **The street-2 card refills the Active Buster.** Continue from `card-lake-earned-mb-street2` comes back with 32 energy, while the
 continuous run holds 0 at the save. A later leg that fires it would gain from the card, so the street-2 leg uses the buster only.
 
+### Street 3's train by inputs, both cars destroyed (m7-pcplay61)
+
+Continues the pcplay60 section (above) from `card-lake-earned-mb-street3`'s Continue (life 96, 3,030z, the Active Buster at 32, no
+damage cut: this earned chain bought none, unlike decomp's chain, which had a forged 3/4 cut). One release entry, no card:
+`card-lake-earned-mb-street3-train` (`config/pc_play_seg_lake_earned_mb_street3_train.press`, 2,588 presses, 21,600 passes).
+Both cars are destroyed (the rear one before 11700, the front one by 17400); the engine is at 440 of 2560 at the end, life 36.
+**Street 3 is not cleared** (flag 0x68 unset), so key room 3, the third key and the walk to the Main Gate were not reached.
+
+*How:* a beam search (84 candidates of 300 or 600 passes, the best 4 kept, random walker parameters) over decomp's m7-segroute37
+live walker, adapted: guards against a zero distance, a life term in the hunt choice, a leash to the point behind the train, an
+ambush mode at its stops, R2 pulses with the Active Buster, and a focus mode that hunts the weakest small record. The observer
+read both pools (D_8009F108: the cars' life and +0x0E hatch bits; D_800C3580: the train's +0x0C state and its counter at +0x4E
+with the limit at +0x5C) through a local probe build; the `--jev-pools` commit that added this to `jev_link.c` was reverted
+(tools/branchclash.py CONFLICT with branch `decomp` in `src/pc/game/jev_link.c`, `jev_link.h`, `pc_main.c`).
+
+*What blocks the clear:* the train stops (state 3, the hatch open for about 90 passes, hits from about 700 behind the car, 40 each,
+one per 12 passes) only after its counter reaches 60, and the counter rises only while fewer small records (kinds 0x37 and 3) are
+alive than the limit (7, 8 after the rear car, 9 after both). They respawn at once, so the count sits at the limit and windows
+are rare; the 0x37 records' contact (4 to 40 a touch) drains life with no damage cut. *Lever:* more small kills between windows
+(kind 3 from range, 0x37 never at contact), or a damage cut (9,500z, not affordable at 3,030z). *Next approach:* bank this entry
+as the start (no card: replay it), then search the engine alone with the walker parked at the stop spot behind it.
+
 ## Continue after GAME OVER (m7-gotitle1)
 
 The title object `D_80098AA8` (kind byte +0, step +1; `func_80013420` runs its kind's handler) was traced on the PC (gdb, every
