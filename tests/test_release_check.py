@@ -429,7 +429,9 @@ def test_fact_missing_and_wrong_mutants_fail():
 
 
 def args(program):
-    return Namespace(program=program, cue=None, chd=None, cd_timing='off', jobs=2, timeout=1)
+    # 60 s, not 1 s: the fake programs start a Python under `nice -n 19`, which a loaded host can delay past a second, and only
+    # test_timeout_kills_even_forked_descendant is about the timeout (it sets its own); a fake that finishes returns at once (m7-pcplay55)
+    return Namespace(program=program, cue=None, chd=None, cd_timing='off', jobs=2, timeout=60)
 
 
 @pytest.fixture
@@ -548,10 +550,15 @@ def test_timeout_kills_even_forked_descendant(isolated):
                  'while True: time.sleep(.05)\n')
     p.chmod(0o700)
     a = args(p)
-    a.timeout = .2
-    with rc.gr.smoke.terminate_guard() as guard:
-        result = rc.run_one(e, a, work, {}, guard)
-    assert not result['pass'] and 'timed out' in result['detail']
+    # The kill must find a forked child: a loaded host can still be starting the niced Python when a short timeout fires, so the
+    # timeout grows until the child had written its pid file before the kill (m7-pcplay55; each try still proves the timeout)
+    for a.timeout in (.2, .5, 1, 2, 5, 10, 30):
+        (root / 'child.pid').unlink(missing_ok=True)
+        with rc.gr.smoke.terminate_guard() as guard:
+            result = rc.run_one(e, a, work, {}, guard)
+        assert not result['pass'] and 'timed out' in result['detail']
+        if (root / 'child.pid').exists() and (root / 'child.pid').read_text():
+            break
     pid = int((root / 'child.pid').read_text())
     status = Path(f'/proc/{pid}/stat')
     assert not status.exists() or status.read_text().split()[2] == 'Z'

@@ -72,7 +72,10 @@ sp, cp = os.path.join(state, "state.json"), os.path.join(state, "cfg.json")
 st = json.load(open(sp)) if os.path.exists(sp) else {{"jobs": [], "calls": [], "next": 1, "waits": 0, "cancels": []}}
 cfg = json.load(open(cp))
 def save():
-    json.dump(st, open(sp, "w"))
+    # write then rename: a test reading state.json while this runs must never see a half-written file (m7-pcplay55)
+    with open(sp + ".tmp", "w") as f:
+        json.dump(st, f)
+    os.replace(sp + ".tmp", sp)
 NODES = """NODE     CPU            AVX2  DATA  MODE   USERS  ORDER  FREE CPU  FREE MEM  RUNNING
 big-box  Ryzen 9 5900X  yes   ok    nfs    all    1      20/24     50G       0
 """
