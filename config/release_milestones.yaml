@@ -7943,10 +7943,11 @@ milestones:
   evidence: docs/playthrough/4-maingate-ending.md P-S82 (m7-segroute82-r1), the Machine Buster by inputs (lane6's pcplay54
     recipe as this lane's own entry; Downtown chest 2's 0x55B, Roll's Item Development 0x4C2, Change Weapon to slot 2) with the
     sale shop (life max 160), to the Main Gate's entry, saved live there; no override and no forge of its own; inherited from
-    the start card's chain, card-attack-boss's forged loadout, card-woods-boss-604's forged 0x604, card-clozer-chained-gen-boss-join's
+    the start card's chain, card-forest-entrance's forged uptown_nolife equipment (the chain is the earned road card's since the
+    m7-segroute88-r1 merge), card-clozer-chained-gen-boss-join's
     raised boss-entrance position override
   press_file: config/pc_play_seg_ch9_chained_mb_maingate_card.press
-  input_sha256: 07dcff6f752061d9716dc68a9dbd9308b9cb7f1af50e646e9193bd3058438760
+  input_sha256: e31986454316e3cd7b4db8487b778199220877cd2cc82995273da6f6f95d743d
   card:
     generate: true
     at: 23240
@@ -7962,7 +7963,7 @@ milestones:
       hp: 96
       chapter: 10
     evidence: CPU replay; the support car in stage 27 area 1, Change Weapon done (slot 2 at 13710).
-  - pass: 20360
+  - pass: 20400
     facts:
       stage: 4
       area: 0
@@ -7970,7 +7971,7 @@ milestones:
       z: 4216
       hp: 160
       chapter: 10
-    evidence: CPU replay; the Junk Shop's door after the sale (life max 160).
+    evidence: CPU replay; the Junk Shop's door after the sale (life max 160; m7-segroute88-r1 20400, was 20360).
   - pass: 23100
     facts:
       stage: 26
@@ -7979,7 +7980,7 @@ milestones:
       z: 20992
       hp: 160
       chapter: 10
-    evidence: CPU replay; the Main Gate's entry (22990), the card saved at 23240.
+    evidence: CPU replay; the Main Gate's entry (22987, was 22981), the card saved at 23240.
 - id: seg_ch9_chained_mb_phase1
   cd_timing: cpu
   milestone: seg_ch9_chained_mb_phase1
@@ -7988,10 +7989,11 @@ milestones:
   evidence: docs/playthrough/4-maingate-ending.md P-S82 (m7-segroute82-r1), seg_ch9_chained_mb_maingate_card's presses, then the
     Main Gate (areas 3, 1 and 2 walked live) and phase 1 won with the Machine Buster equipped at life 80, to phase 2's start;
     beside the sale entries (kept); no card, no override, no forge of its own; inherited from the start card's chain,
-    card-attack-boss's forged loadout, card-woods-boss-604's forged 0x604, card-clozer-chained-gen-boss-join's raised
+    card-forest-entrance's forged uptown_nolife equipment (the chain is the earned road card's since the m7-segroute88-r1 merge),
+    card-clozer-chained-gen-boss-join's raised
     boss-entrance position override
   press_file: config/pc_play_seg_ch9_chained_mb_phase1.press
-  input_sha256: 79c1e6a159c75cca8d1e43f2dea2d79aba4531c08c58e3fd511f88eb4c9e583b
+  input_sha256: dcebaa21a00bd59df49e77d882efc865317fbf3aeaa79551061d20f67ec08a1d
   checks:
   - pass: 25920
     facts:
@@ -8007,20 +8009,22 @@ milestones:
       stage: 26
       area: 2
       x: 5888
-      z: -4416
+      z: -4544
       hp: 108
       chapter: 10
-    evidence: CPU replay; the kind-0x57 hunt and the z 7135 gap, area 2 at 38714.
+    evidence: CPU replay; the kind-0x57 hunt and the z 7135 gap, area 2 at 38714; on the re-rooted chain
+      (m7-segroute88-r1) z -4544 (was -4416).
   - pass: 46176
     facts:
       stage: 26
       area: 15
       x: 0
-      z: 0
+      z: 2200
       hp: 124
       chapter: 10
-    evidence: CPU replay; phase 1's start (areas 14, 10, 13 and an energy pick-up).
-  - pass: 54452
+    evidence: CPU replay; phase 1's start (areas 14, 10, 13 and an energy pick-up); on the re-rooted chain
+      (m7-segroute88-r1) area 15 from 45310, z 2200 (was 0).
+  - pass: 54456
     facts:
       stage: 26
       area: 15
@@ -8028,7 +8032,8 @@ milestones:
       z: 0
       hp: 80
       chapter: 10
-    evidence: CPU replay; the boss (kind 19) dead at 52292 at life 80, area 15 again at 54450, phase 2's start.
+    evidence: CPU replay; the boss (kind 19) dead at 52292 at life 80, area 15 again at 54450, phase 2's
+      start; on the re-rooted chain (m7-segroute88-r1) area 15 at 54456.
 - id: seg_ch9_chained_mb_dodge_phase1
   cd_timing: cpu
   milestone: seg_ch9_chained_mb_dodge_phase1
@@ -8038,10 +8043,11 @@ milestones:
     then the Main Gate's areas 5, 4, 3 and 1 walked live with no life lost (the kind-67 records passed outside their sub-mode 3),
     area 1's hunt at 144, area 2 at 132, and phase 1 won with the Machine Buster equipped at life 104, to phase 2's start; beside
     seg_ch9_chained_mb_phase1 (kept); no card, no override, no forge of its own; inherited from the start card's chain,
-    card-attack-boss's forged loadout, card-woods-boss-604's forged 0x604, card-clozer-chained-gen-boss-join's raised
+    card-forest-entrance's forged uptown_nolife equipment (the chain is the earned road card's since the m7-segroute88-r1 merge),
+    card-clozer-chained-gen-boss-join's raised
     boss-entrance position override
   press_file: config/pc_play_seg_ch9_chained_mb_dodge_phase1.press
-  input_sha256: 8fe8c246aeb695b488dcae81340c0c4631c41a6257e934b14fda1bd0bcf43706
+  input_sha256: 272489a1d551b10c72df43f11289497f4147847ff92f5204d66999685008a502
   checks:
   - pass: 24836
     facts:
@@ -8074,11 +8080,12 @@ milestones:
     facts:
       stage: 26
       area: 15
-      x: 92
-      z: -148
+      x: 52
+      z: -52
       hp: 132
       chapter: 10
-    evidence: CPU replay; phase 1's start (area 2 at 132, then areas 14, 10 and 13).
+    evidence: CPU replay; phase 1's start (area 2 at 132, then areas 14, 10 and 13); on the re-rooted chain (m7-segroute88-r1) x
+      52, z -52 (was 92, -148).
   - pass: 54840
     facts:
       stage: 26
@@ -8097,10 +8104,12 @@ milestones:
     start (life 104), then phase 2 won live with the buster (livewalk DODGE, hill-climbed from segroute84's best leg; the new mark
     rule runs from sub-mode 6's falling kind-50 missiles), the boss at 0 at 65758 with life 4, chapter 11, stage 27, Roll's
     question, the ending, the epilogue and the title; lane3's chain reaches the title; beside seg_ch9_chained_mb_dodge_phase1
-    (kept); no card, no override, no forge of its own; inherited from the start card's chain, card-attack-boss's forged loadout,
-    card-woods-boss-604's forged 0x604, card-clozer-chained-gen-boss-join's raised boss-entrance position override
+    (kept); no card, no override, no forge of its own; inherited from the start card's chain, card-forest-entrance's forged
+    uptown_nolife equipment (the chain is the earned road card's since the m7-segroute88-r1 merge),
+    card-clozer-chained-gen-boss-join's
+    raised boss-entrance position override
   press_file: config/pc_play_seg_ch9_chained_mb_ending.press
-  input_sha256: 8bcd6f7e81c6026f00e49ff2f4255b5143e8451d8dd09061924de1c3350db691
+  input_sha256: 974488a7f43dc4346fa690915d37adc55f9c027679ef67fbab2beac06311e512
   checks:
   - pass: 54840
     facts:
@@ -8115,20 +8124,22 @@ milestones:
     facts:
       stage: 26
       area: 15
-      x: 76
-      z: -479
-      hp: 12
+      x: 42
+      z: -358
+      hp: 28
       chapter: 10
-    evidence: CPU replay; four hits before sub-mode 6 (104 -> 28), then sub-mode 6's ground wave at 62556 (28 -> 12).
+    evidence: CPU replay; four hits before sub-mode 6 (104 -> 28), then sub-mode 6's ground wave at 62556 (28 -> 12); on the
+      re-rooted chain (m7-segroute88-r1) x 42, z -358, life 28 (was 76, -479, 12).
   - pass: 65760
     facts:
       stage: 26
       area: 15
-      x: -1011
-      z: -384
+      x: -993
+      z: -400
       hp: 4
       chapter: 10
-    evidence: CPU replay; one more hit (a kind-50 missile at 64170, 12 -> 4), the boss's life 0 at 65758.
+    evidence: CPU replay; one more hit (a kind-50 missile at 64170, 12 -> 4), the boss's life 0 at 65758; on the re-rooted chain
+      (m7-segroute88-r1) x -993, z -400 (was -1011, -384); life 4 as before.
   - pass: 74600
     facts:
       stage: 27
