@@ -34,7 +34,7 @@ void func_801108AC(StgRec *obj) {
     *(s8 *)((u8 *)obj + 0x1C) = -1; /* PS1-layout */
     start = PS1_P(u32, D_80114F30[Game_stage[0]])[D_800C1B61[0]];
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0, 0);
-    *(u32 *)((u8 *)obj + 0x14) = start; /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(obj->pos.x, obj->pos.y, start);
     *(s8 *)D_8011A6D8 = -1;
     D_8011A6D9 = 0xFF;
     switch (Game_stage[0]) {
