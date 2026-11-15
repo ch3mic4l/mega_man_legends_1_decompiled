@@ -11711,3 +11711,556 @@ milestones:
       hp_max: 96
       flag523: 1
     evidence: 'm7-pcplay59 PC replay: roof B down at 16490 (the 0x0E pool 2 -> 1, probe --jev-foe-sel 0x0E)'
+- id: card-lake-earned-mb-street1-buster
+  milestone: seg_lake_earned_mb_street1_buster
+  start: card-lake-earned-mb-subcity1
+  cd_timing: cpu
+  frames: 13420
+  evidence: 'docs/pc-playthrough.md (m7-pcplay60): sub-city 1''s street, the four 0x57 records killed by inputs with the buster only on the Machine
+    Buster branch (life 96, the Active Buster''s 32 energy kept); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_street1_buster.press
+  input_sha256: 914eb1b7426bae99eddf1b58b94a5a27a06ad618bf58e5cefdcf480f88ef730c
+  checks:
+  - pass: 7080
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: 1344
+      y: -1
+      z: 7991
+      yaw: 3229
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 53
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 0
+      flag538: 0
+      flag539: 0
+      sp_energy: 32
+    evidence: 'm7-pcplay60 PC replay: the first 0x57 down at 7070 (probe --jev-foe-sel 0x57), life 96, sp_energy 32'
+  - pass: 10730
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: -4375
+      y: -1
+      z: 855
+      yaw: 2411
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 53
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 0
+      flag538: 0
+      flag539: 0
+      sp_energy: 32
+    evidence: 'm7-pcplay60 PC replay: the second 0x57 down at 10722'
+  - pass: 11710
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: -5189
+      y: -1
+      z: 2764
+      yaw: 2277
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 203
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 0
+      flag538: 0
+      flag539: 0
+      sp_energy: 32
+    evidence: 'm7-pcplay60 PC replay: the third 0x57 down at 11706; zenny 2030 (10826)'
+  - pass: 13394
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: 110
+      y: -1
+      z: -4929
+      yaw: 488
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 203
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 0
+      flag538: 0
+      flag539: 0
+      sp_energy: 32
+    evidence: 'm7-pcplay60 PC replay: the fourth 0x57 down at 13386 (the 0x57 pool empty); life 96, sp_energy 32'
+- id: card-lake-earned-mb-street1-buster-roofs-ab
+  milestone: seg_lake_earned_mb_street1_buster_roofs_ab
+  start: card-lake-earned-mb-subcity1
+  cd_timing: cpu
+  frames: 18700
+  evidence: 'docs/pc-playthrough.md (m7-pcplay60): after the buster-only street, roofs A and B (0x0E) and their parts killed by inputs with the
+    buster under R2''s lock-on (life 96, the Active Buster still 32); roof C left; inherited Woods 0x604 forge via card-lake-earned-machine-buster;
+    no new forge'
+  press_files:
+  - config/pc_play_seg_lake_earned_mb_street1_buster.press
+  - config/pc_play_seg_lake_earned_mb_street1_buster_roofs_ab.press
+  input_sha256: cbc8cd74f0c265137ee7201bf4f3c3a0e4d2e79bc3a63b56a8fd813872d3f919
+  checks:
+  - pass: 13700
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: -374
+      y: -1
+      z: 2572
+      yaw: 1203
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 203
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 0
+      flag538: 0
+      flag539: 0
+      sp_energy: 32
+    evidence: 'm7-pcplay60 PC replay: at (-310, 2547) under R2+SQUARE, roof A''s part''s spot'
+  - pass: 15560
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: 1735
+      y: -1
+      z: 1896
+      yaw: 2630
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 203
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 0
+      flag538: 0
+      flag539: 0
+      sp_energy: 32
+    evidence: 'm7-pcplay60 PC replay: roof A down at 15550 (the 0x0E pool 3 -> 2, probe --jev-foe-sel 0x0E)'
+  - pass: 18214
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: 2937
+      y: -405
+      z: -791
+      yaw: 3084
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 203
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 0
+      flag538: 0
+      flag539: 0
+      sp_energy: 32
+    evidence: 'm7-pcplay60 PC replay: on the raised ground (y -405), roof B down at 18208 (the 0x0E pool 2 -> 1); sp_energy 32'
+  - pass: 18676
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: 2937
+      y: -405
+      z: -791
+      yaw: 3084
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 203
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 0
+      flag538: 0
+      flag539: 0
+      sp_energy: 32
+    evidence: 'm7-pcplay60 PC replay: the leg ends; life 96, sp_energy 32'
+- id: card-lake-earned-mb-street1-roofc
+  milestone: seg_lake_earned_mb_street1_roofc
+  start: card-lake-earned-mb-subcity1
+  cd_timing: cpu
+  frames: 20860
+  evidence: 'docs/pc-playthrough.md (m7-pcplay60): roof C knocked off its slab and killed by inputs with the Active Buster''s 32 energy from 1,650
+    west, so both pools empty, the key-room door opens and the player walks through it to key room 1 (area 3); inherited Woods 0x604 forge via
+    card-lake-earned-machine-buster; no new forge'
+  press_files:
+  - config/pc_play_seg_lake_earned_mb_street1_buster.press
+  - config/pc_play_seg_lake_earned_mb_street1_buster_roofs_ab.press
+  - config/pc_play_seg_lake_earned_mb_street1_roofc.press
+  input_sha256: 32aec015606c3efea2e28bbdc716e4ad78c98604efe3eb7ba96359c530abfc25
+  checks:
+  - pass: 19500
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: -6258
+      y: -1
+      z: -2929
+      yaw: 3062
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 203
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 0
+      flag538: 0
+      flag539: 0
+      sp_energy: 21
+    evidence: 'm7-pcplay60 PC replay: R2+TRIANGLE pulses from (-6258, -2929), the Active Buster draining (sp_energy)'
+  - pass: 19670
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: -6258
+      y: -1
+      z: -2929
+      yaw: 2944
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 203
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 0
+      flag538: 0
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-pcplay60 PC replay: roof C off its slab (y -49, 19624) and down at 19666 (the 0x0E pool empty); sp_energy 0'
+  - pass: 20840
+    facts:
+      stage: 29
+      win: 48
+      area: 3
+      x: 0
+      y: -1
+      z: -819
+      yaw: 2048
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 203
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 0
+      flag538: 0
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-pcplay60 PC replay: through the opened key-room door (st1d func_801118E0) to area 3 at 20837, life 96'
+- id: card-lake-earned-mb-street2
+  milestone: seg_lake_earned_mb_street2
+  start: card-lake-earned-mb-subcity1
+  cd_timing: cpu
+  frames: 27700
+  evidence: 'docs/pc-playthrough.md (m7-pcplay60): key room 1''s chest (flag 0x537) by inputs after roof C, then decomp''s m7-segroute58 walk
+    out to street 2 (config/pc_play_seg_heal_key1room_out.press, unchanged), saved live at street 2''s arrival (st1d area 1, entry 1); inherited
+    Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_files:
+  - config/pc_play_seg_lake_earned_mb_street1_buster.press
+  - config/pc_play_seg_lake_earned_mb_street1_buster_roofs_ab.press
+  - config/pc_play_seg_lake_earned_mb_street1_roofc.press
+  - config/pc_play_seg_lake_earned_mb_key1room.press
+  - config/pc_play_seg_heal_key1room_out.press
+  input_sha256: be9093e8691cd2df519ac36cf351b9e9b13bbd439790baa65f724579f6b38c5d
+  card:
+    generate: true
+    at: 27690
+    files: 1
+    chain: copy
+  checks:
+  - pass: 21300
+    facts:
+      stage: 29
+      win: 48
+      area: 3
+      x: 0
+      y: -97
+      z: 141
+      yaw: 2048
+      hp: 96
+      gmode: 3
+      msg: 16
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 203
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 0
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-pcplay60 PC replay: key room 1''s chest taken (flag537 by 21300), at (0, -97, 141)'
+  - pass: 21550
+    facts:
+      stage: 29
+      win: 48
+      area: 0
+      x: 4831
+      y: -1
+      z: 2560
+      yaw: 1024
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 203
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 0
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-pcplay60 PC replay: out of key room 1 to street 1 (4831, 2560)'
+  - pass: 22200
+    facts:
+      stage: 25
+      win: 44
+      area: 3
+      x: -512
+      y: -2
+      z: -3456
+      yaw: 0
+      hp: 96
+      gmode: 1
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 203
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 0
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-pcplay60 PC replay: street 1''s exit to st19''s lot (stage 25 area 3)'
+  - pass: 23220
+    facts:
+      stage: 26
+      win: 45
+      area: 0
+      x: -1024
+      y: -1
+      z: 2304
+      yaw: 1024
+      hp: 96
+      gmode: 1
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 203
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 0
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-pcplay60 PC replay: st09 area 3 to the Main Gate''s entry room (stage 26 area 0)'
+  - pass: 25300
+    facts:
+      stage: 18
+      win: 37
+      area: 0
+      x: 0
+      y: -1
+      z: -640
+      yaw: 0
+      hp: 96
+      gmode: 1
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 203
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 0
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-pcplay60 PC replay: the Main Gate front backwards to st12 (stage 18)'
+  - pass: 26780
+    facts:
+      stage: 5
+      win: 24
+      area: 0
+      x: 7680
+      y: -1
+      z: 3072
+      yaw: 1024
+      hp: 96
+      gmode: 1
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 203
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 0
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-pcplay60 PC replay: st19 to st05 (stage 5)'
+  - pass: 27560
+    facts:
+      stage: 29
+      win: 48
+      area: 1
+      x: 512
+      y: -1
+      z: 8960
+      yaw: 0
+      hp: 96
+      gmode: 1
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 203
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 0
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-pcplay60 PC replay: st05''s door 7 to street 2''s arrival (stage 29 area 1, (512, 8960)) by 27490, life 96; the card saves at
+      27690'
+  - pass: 27680
+    facts:
+      stage: 29
+      win: 48
+      area: 1
+      x: 512
+      y: -1
+      z: 8960
+      yaw: 0
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 203
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 0
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-pcplay60 PC replay: at street 2, before the save'
