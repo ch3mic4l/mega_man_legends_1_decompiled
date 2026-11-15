@@ -2311,10 +2311,12 @@ old presses lost 15 there, the live walk without a dodge 50..94. New release ent
 **Phase 2 from HP 32.** segroute76's s5win23 legs (49, rh3 best + rh4) from 48274, then three hill-climb rounds (56 each;
 the third varied only sub-modes 2 and 4's evade and flee, with no change at all).
 Best: boss life 8,914 of 16,384 (7,470 damage; segroute76's s5win23_w29_m3_m2_f6 with jr 1200, r 600, sub-mode 3 window
-18..40, still 0..80 in sub-mode 5). Its sub-mode costs: 2 — 960 passes, life -12, boss -180; 3 — 1,398, 0, -1,800; 4 — 942,
--20, -270; 5 — 870, 0, -5,040 (the still windows). Sub-mode 6 (below half the boss's life) is never reached, so it is not
-measured again here. At this leg's 233 boss life per point of the player's life, a win needs about 70 at phase 2's start
-(gap: 38 life, x2.2 the 32 there is).
+18..40, still 0..80 in sub-mode 5). Its sub-mode costs: 0 — 18 passes, life 0, boss -90; 1 — 30, 0, -90; 2 — 960, -12,
+-180; 3 — 1,398, 0, -1,800; 4 — 942, -20, -270; 5 — 870, 0, -5,040 (the still windows); 7,470 in all. Sub-mode 6 (below half
+the boss's life) is never reached, so it is not measured again here. The measured gap is the boss's 8,914 life left (the leg
+would need about 2.19 times its damage). A constant-rate hypothesis (233 boss life per point of the player's life, as on this
+leg) would put a win at about 70 life at phase 2's start (38 more than the 32 there is); it is not validated, since sub-mode 6,
+the main loss in P-S76, is never reached here (m7-segroute78 review F2).
 
 **The 1,000z item (review P2 #2).** 0x540 is the **Shield Repair** ("Repairs damaged Life Shield"; the Buy / Item list:
 Extra Pack, Shield Repair 1,000, Hyper Cartridge 3,000, Chameleon Net 5,000, Defense Shield 10,000). Its use clears
