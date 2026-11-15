@@ -2008,7 +2008,7 @@ the next step, `tools/pc/stage_collision.py`). The return to the sub-city would 
 stage 9 area 3, door 6 (-512, -3200) to stage 29); stage 27 (st1b) 0x8010CD7C (area 1 door 1 (1792, 7936) to area 2, area 2 door 1
 (6144, 24768) to stage 4); stage 29 (st1d) 0x80114858, 6 areas; stage 9 (st09) 0x8011DAAC, 8 areas (area 3 links only to stage
 25 and stage 26; area 1 door 5 (9984, 6400) to stage 26 area 0); stage 18 (st12) 0x801081D4, 1 area (door 0 to stage 25 area 3,
-door 1 (0, -320) to stage 26 area 9); stage 26 (st1a) 0x8012E4CC, 10 areas (area 0: door 0 to area 5, door 1 (-5376, 2304) to
+door 1 (0, -320) to stage 26 area 9); stage 26 (st1a) 0x8012E4CC (doors in areas 0..9; area 0: door 0 to area 5, door 1 (-5376, 2304) to
 stage 9 area 1, door 2 (-768, 2304) to stage 9 area 3; areas 9 .. 5 a chain of stairs down from stage 18).
 
 **Redux** (`~/MML1/bin/pcsx-redux`, `jev_play.py replay`, state every 50 passes): the city-gauge file from
