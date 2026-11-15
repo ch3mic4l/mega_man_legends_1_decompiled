@@ -2304,4 +2304,8 @@ key535/generator49, raised Guidance Unit and return to Flutter.
 [The earned chain](pc-playthrough-segroute75.md) replaces lane3's Woods
 `0x604` survey with an input-earned victory and license, replays the downstream
 cards and reaches the chapter-9 heal terminal and Uptown arrival. The Uptown
-fight, sub-cities and chapter10 Main Gate entry remain open.
+fight is now won in P-S77; the sub-city fights and chapter10 Main Gate entry remain open.
+
+### P-S77: earned Uptown victory and sub-city arrival
+
+[The earned continuation](pc-playthrough-segroute77.md) wins Uptown with Active Buster and ordinary buster, saves at HP48, then Continues to sub-city1 at HP96. Both new cards copy their earned parents without a forge. The reference street1 combat dies with this weaker loadout; the remaining keys and final MainGate card are open. The linked table records every earned ancestor and the measured differences from decomp’s MainGate start.
