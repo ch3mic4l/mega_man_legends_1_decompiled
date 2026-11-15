@@ -134,6 +134,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_earned_mb_street1_foes', 'seg_lake_earned_mb_street1_roofa', 'seg_lake_earned_mb_street1_roofb',   # m7-pcplay59
         'seg_lake_earned_mb_street1_buster', 'seg_lake_earned_mb_street1_buster_roofs_ab', 'seg_lake_earned_mb_street1_roofc',   # m7-pcplay60
         'seg_lake_earned_mb_street2', 'seg_lake_earned_mb_street3',   # m7-pcplay60
+        'seg_lake_earned_mb_street3_train',   # m7-pcplay61
         'seg_lake_earned_mb_city_gauge_machine',   # m7-pcplay58
         'seg_lake_earned_mb_heal_terminal_machine',   # m7-pcplay58
         'seg_lake_earned_mb_heal_terminal',   # m7-pcplay57
