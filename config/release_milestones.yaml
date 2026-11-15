@@ -9721,3 +9721,390 @@ milestones:
       flag21: 1
     evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604
       via card-earned-road-604-survey.
+- id: card-lake-earned-mb-ruins
+  milestone: seg_lake_earned_mb_ruins
+  start: card-lake-earned-machine-buster
+  cd_timing: cpu
+  frames: 41700
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57): Junk Shop without the Life Gauge, support-car Change Weapon back to the old special
+    weapon (wsel 11), Lake boat fight won; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_ruins.press
+  input_sha256: c5e230915b8d581deb9dbda605f5cc5dabfefbc81524839d3df1a4ab823786d9
+  card:
+    generate: true
+    at: 41698
+    files: 1
+    chain: copy
+  checks:
+  - pass: 13000
+    facts:
+      area: 0
+      boat_hp: 0
+      boat_max: 0
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      chapter: 5
+      flag521: 1
+      flag53d: 1
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      gmode: 3
+      hp: 80
+      msg: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      pending_chapter: 5
+      stage: 4
+      win: 23
+      x: -4000
+      y: -1
+      yaw: 3020
+      z: 4216
+      zenny_raw: 28
+      wsel: 2
+    evidence: 'm7-pcplay57 PC replay: Junk Shop left, Power Raiser a and Sniper Unit equipped from the START screen, 280z, no Life Gauge'
+  - pass: 23900
+    facts:
+      area: 0
+      boat_hp: 0
+      boat_max: 0
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      chapter: 5
+      flag521: 1
+      flag53d: 1
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      gmode: 3
+      hp: 80
+      msg: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      pending_chapter: 5
+      stage: 8
+      win: 27
+      x: -6368
+      y: -1025
+      yaw: 2048
+      z: 2016
+      zenny_raw: 28
+      wsel: 11
+    evidence: 'm7-pcplay57 PC replay: Uptown support car, Change Weapon back to the old special weapon (wsel 11)'
+  - pass: 41690
+    facts:
+      area: 0
+      boat_hp: 634
+      boat_max: 2048
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      chapter: 6
+      flag521: 1
+      flag53d: 1
+      flag606: 0
+      flag607: 0
+      flag608: 0
+      gmode: 3
+      hp: 80
+      msg: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      pending_chapter: 6
+      stage: 20
+      win: 39
+      x: 256
+      y: -34
+      yaw: 2048
+      z: -29440
+      zenny_raw: 28
+      wsel: 11
+    evidence: 'm7-pcplay57 PC replay: Lake boat fight won, ruins entrance, life 80'
+- id: card-lake-earned-mb-key1
+  press_count: 560
+  milestone: seg_lake_earned_mb_key1
+  start: card-lake-earned-mb-ruins
+  cd_timing: cpu
+  frames: 12622
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s key1 inputs unchanged from the Machine Buster branch (max life 80,
+    wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_life_key1.press
+  input_sha256: 5dab3d34c87caa059eab6f427da82d4df813ad2749b12a72fff92853e3e650a4
+  card:
+    generate: true
+    at: 12620
+    files: 1
+    chain: copy
+  checks:
+  - pass: 12616
+    facts:
+      stage: 20
+      win: 39
+      area: 1
+      x: -5831
+      y: -769
+      z: -15627
+      yaw: 1084
+      hp: 50
+      gmode: 3
+      msg: 1
+      chapter: 6
+      pending_chapter: 6
+      flag606: 1
+      flag607: 0
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 28
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      wsel: 11
+    evidence: m7-pcplay57 PC replay of key1 from card-lake-earned-mb-ruins
+- id: card-lake-earned-mb-key2
+  milestone: seg_lake_earned_mb_key2
+  start: card-lake-earned-mb-key1
+  cd_timing: cpu
+  frames: 11792
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s key2 inputs unchanged from the Machine Buster branch (max life 80,
+    wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_life_key2.press
+  input_sha256: c9d9a9e990394d7e129416837c448fed3b98894954e420556bd46f4e3b228dca
+  card:
+    generate: true
+    at: 11790
+    files: 1
+    chain: copy
+  checks:
+  - pass: 11788
+    facts:
+      stage: 20
+      win: 39
+      area: 2
+      x: -5290
+      y: -769
+      z: -6416
+      yaw: 1048
+      hp: 32
+      gmode: 3
+      msg: 0
+      chapter: 6
+      pending_chapter: 6
+      flag606: 1
+      flag607: 1
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 28
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      wsel: 11
+    evidence: m7-pcplay57 PC replay of key2 from card-lake-earned-mb-key1
+- id: card-lake-earned-mb-key2-home
+  milestone: seg_lake_earned_mb_key2_home
+  start: card-lake-earned-mb-key2
+  cd_timing: cpu
+  frames: 9402
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s key2-home inputs unchanged from the Machine Buster branch (max life
+    80, wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_life_key2_home.press
+  input_sha256: 0e2e00c51dd3d991989adfaa5a18b3426bb48b6ed2fb98780cd4b62a7be1b767
+  card:
+    generate: true
+    at: 9400
+    files: 1
+    chain: copy
+  checks:
+  - pass: 9396
+    facts:
+      stage: 20
+      win: 39
+      area: 1
+      x: 1280
+      y: -769
+      z: -11168
+      yaw: 0
+      hp: 80
+      gmode: 3
+      msg: 0
+      chapter: 6
+      pending_chapter: 6
+      flag606: 1
+      flag607: 1
+      flag608: 0
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 28
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      wsel: 11
+    evidence: m7-pcplay57 PC replay of key2-home from card-lake-earned-mb-key2
+- id: card-lake-earned-mb-key3
+  milestone: seg_lake_earned_mb_key3
+  start: card-lake-earned-mb-key2-home
+  cd_timing: cpu
+  frames: 11902
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s key3 inputs unchanged from the Machine Buster branch (max life 80,
+    wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_life_key3.press
+  input_sha256: 98dc27f96b4d1acb0bd6dfd235579f9d95748a4e07e5de1cd75cc610d295e917
+  card:
+    generate: true
+    at: 11900
+    files: 1
+    chain: copy
+  checks:
+  - pass: 11896
+    facts:
+      stage: 20
+      win: 39
+      area: 2
+      x: 7344
+      y: -769
+      z: -6392
+      yaw: 3048
+      hp: 32
+      gmode: 3
+      msg: 0
+      chapter: 6
+      pending_chapter: 6
+      flag606: 1
+      flag607: 1
+      flag608: 1
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 28
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      wsel: 11
+    evidence: m7-pcplay57 PC replay of key3 from card-lake-earned-mb-key2-home
+- id: card-lake-earned-mb-gate
+  milestone: seg_lake_earned_mb_gate
+  start: card-lake-earned-mb-key3
+  cd_timing: cpu
+  frames: 24116
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s gate inputs unchanged from the Machine Buster branch (max life 80,
+    wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_life_gate.press
+  input_sha256: e780f1c707d75b6e08e791651ebd9ebac6d087a75604df61b690863562a52dc2
+  card:
+    generate: true
+    at: 24114
+    files: 1
+    chain: copy
+  checks:
+  - pass: 24112
+    facts:
+      stage: 20
+      win: 39
+      area: 4
+      x: -223
+      y: -97
+      z: 321
+      yaw: 12
+      hp: 80
+      gmode: 3
+      msg: 0
+      chapter: 6
+      pending_chapter: 6
+      flag605: 1
+      flag606: 1
+      flag607: 1
+      flag608: 1
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 28
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      wsel: 11
+    evidence: m7-pcplay57 PC replay of gate from card-lake-earned-mb-key3
+- id: card-lake-earned-mb-boss-won
+  milestone: seg_lake_earned_mb_boss_won
+  start: card-lake-earned-mb-gate
+  cd_timing: cpu
+  frames: 16000
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s boss-won inputs unchanged from the Machine Buster branch (max life
+    80, wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  press_file: config/pc_play_seg_lake_earned_life_boss_won.press
+  input_sha256: f8c1c3d3d9373d3122fa4d964735a885bc7e5717b26768b110c21f9e44aebcb1
+  card:
+    generate: true
+    at: 15998
+    files: 1
+    chain: copy
+  checks:
+  - pass: 15996
+    facts:
+      stage: 20
+      win: 39
+      area: 4
+      x: -123
+      y: -1
+      z: -8376
+      yaw: 2384
+      hp: 16
+      gmode: 3
+      msg: 0
+      chapter: 6
+      pending_chapter: 6
+      flag605: 1
+      flag606: 1
+      flag607: 1
+      flag608: 1
+      flag521: 1
+      flag53d: 1
+      boat_hp: 0
+      boat_max: 0
+      zenny_raw: 28
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      wsel: 11
+    evidence: m7-pcplay57 PC replay of boss-won from card-lake-earned-mb-gate

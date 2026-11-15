@@ -107,6 +107,13 @@ def test_real_yaml_and_all_lane6_routes_agree():
     assert {n for n in represented if isinstance(n, str)} == {
         'seg_lake_earned_life_clozer_city_heal',
         'seg_lake_earned_machine_buster',   # m7-pcplay56
+        'seg_lake_earned_mb_ruins',   # m7-pcplay57
+        'seg_lake_earned_mb_key1',   # m7-pcplay57
+        'seg_lake_earned_mb_key2',   # m7-pcplay57
+        'seg_lake_earned_mb_key2_home',   # m7-pcplay57
+        'seg_lake_earned_mb_key3',   # m7-pcplay57
+        'seg_lake_earned_mb_gate',   # m7-pcplay57
+        'seg_lake_earned_mb_boss_won',   # m7-pcplay57
         'seg_lake_earned_life_clozer_air_win',
         'seg_lake_earned_life_clozer_air_first',
         'seg_lake_earned_life_clozer_console',
@@ -1445,7 +1452,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 285  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges
+    assert len(doc["milestones"]) == 292  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +7 mb legs
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1474,7 +1481,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 285  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges
+    assert len(doc["milestones"]) == 292  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +7 mb legs
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
@@ -1850,3 +1857,31 @@ def test_pcplay56_machine_buster_from_earned_boat1_card_and_loaderless_forges_re
     assert mb['checks'][-1]['pass'] < mb['card']['at'] < mb['frames']
     # the forges no entry loaded (census rows 8 and 19)
     assert not {'seg_cardon_springs_owned_card', 'seg_cardon_springs_active_card', 'card-clozer-chained-boss-join'} & set(by_id)
+
+
+def test_pcplay57_machine_buster_branch_lake_legs_without_the_life_gauge():
+    # m7-pcplay57: from the Machine Buster card, the Junk Shop without the Life Gauge (max life 80), Roll's Change Weapon back to the
+    # old special weapon at the Uptown car (wsel 11), the boat fight to the ruins, then segroute71's Lake legs unchanged to the boss won
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    legs = ['ruins', 'key1', 'key2', 'key2-home', 'key3', 'gate', 'boss-won']
+    prev = 'card-lake-earned-machine-buster'
+    for n in legs:
+        e = by_id[f'card-lake-earned-mb-{n}']
+        assert e['start'] == prev and e['cd_timing'] == 'cpu' and e['card']['chain'] == 'copy'
+        assert not {'chapter', 'equipment', 'set_flags', 'clear_flags', 'player_bytes'} & set(e['card'])
+        if n != 'ruins':
+            lane3 = by_id[f'card-lake-earned-life-{n}-survey']
+            assert (e['press_file'], e['input_sha256'], e['frames']) == (lane3['press_file'], lane3['input_sha256'], lane3['frames'])
+        for c in e['checks']:
+            f = c['facts']
+            assert f['stage'] == 20 or n == 'ruins'
+            assert (f['buster_attack'], f['buster_energy'], f['buster_range'], f['part0'], f['part1'], f['zenny_raw']) == (2, 1, 2, 10, 11, 28)
+        prev = e['id']
+    ruins = by_id['card-lake-earned-mb-ruins']
+    assert ruins['press_file'] == 'config/pc_play_seg_lake_earned_mb_ruins.press'
+    assert [c['facts']['wsel'] for c in ruins['checks']] == [2, 11, 11]
+    end = ruins['checks'][-1]['facts']
+    assert (end['stage'], end['area'], end['hp'], end['boat_hp']) == (20, 0, 80, 634)
+    won = by_id['card-lake-earned-mb-boss-won']['checks'][-1]['facts']
+    assert (won['stage'], won['area'], won['hp'], won['wsel']) == (20, 4, 16, 11)
