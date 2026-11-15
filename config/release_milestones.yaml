@@ -12601,7 +12601,8 @@ milestones:
   cd_timing: cpu
   frames: 21600
   evidence: 'docs/pc-playthrough.md (m7-pcplay61): street 3''s train fought by inputs from the street-3 card''s Continue
-    (buster, the Active Buster''s one load, no damage cut): both cars destroyed, the engine at 440 of 2560, life 36; not cleared; no card'
+    (buster, the Active Buster''s one load, no damage cut): both cars destroyed, the engine at 440 of 2560, life 36; not cleared; no card;
+    inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_street3_train.press
   input_sha256: 083199c195d3a96b5d8de716847c9a8c4e1a90b803f3762c72fb8264a9051b19
   checks:
