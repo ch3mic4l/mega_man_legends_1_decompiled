@@ -2403,6 +2403,11 @@ sha1 c09c0644). New entry `seg_ch9_chained_mb_maingate_card` (press file `config
 Loadout: with the sale, the chain keeps both the Machine Buster and life max 160 (lane6's route without the sale: 112 at the
 Main Gate). So the sale loadout keeps the most life, and the Machine Buster costs it nothing.
 
+**Provenance.** These entries add no forge or override of their own (the Machine Buster's chest part, 0x4C2 and slot 2 are
+earned by inputs). They inherit, through the start card's chain (`docs/pc-forge-census.md` on master), `card-attack-boss`'s forged
+loadout, `card-woods-boss-604`'s forged flag 0x604 and `card-clozer-chained-gen-boss-join`'s raised boss-entrance position
+override.
+
 **The Main Gate to phase 1.** New entry `seg_ch9_chained_mb_phase1` (its first 1,547 presses are the card entry's):
 - areas 9 to 4: the sale file's presses (cd +5). Life 160 → 144 (two hits in area 5 at 24600) → 120 (three in area 4 at
   24888..24936). Walked live instead (segroute78's `mgA.json`, 9 variants with area 5 and area 4 moved ±250 in z), these

@@ -7,7 +7,9 @@
 #   Gauges to max 160, the canteen and the Extra Pack; the door at 20360 (life 160).
 # - The Market to Downtown walked live (livewalk, lane6's rmk.json route): stage 5 at 20516; then lane6's presses for stage 5,
 #   stage 25 and stage 18: stage 26 (the Main Gate, area 9) at 22990, life 160 of 160, the Machine Buster armed.
-# No forge, no override: every flag, part and item here is earned by these presses. Made live (livewalk), pass moments kept.
+# No new forge or override: the Machine Buster's flags, part and items are earned by these presses. Inherited through the start
+#   card's chain (master's docs/pc-forge-census.md): card-attack-boss's forged loadout, card-woods-boss-604's forged flag 0x604 and
+#   card-clozer-chained-gen-boss-join's raised boss-entrance position override. Made live (livewalk), pass moments kept.
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

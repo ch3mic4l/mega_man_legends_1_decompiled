@@ -7695,7 +7695,9 @@ milestones:
   frames: 23300
   evidence: docs/playthrough/4-maingate-ending.md P-S82 (m7-segroute82-r1), the Machine Buster by inputs (lane6's pcplay54
     recipe as this lane's own entry; Downtown chest 2's 0x55B, Roll's Item Development 0x4C2, Change Weapon to slot 2) with the
-    sale shop (life max 160), to the Main Gate's entry, saved live there; no override and no forge of its own
+    sale shop (life max 160), to the Main Gate's entry, saved live there; no override and no forge of its own; inherited from
+    the start card's chain, card-attack-boss's forged loadout, card-woods-boss-604's forged 0x604, card-clozer-chained-gen-boss-join's
+    raised boss-entrance position override
   press_file: config/pc_play_seg_ch9_chained_mb_maingate_card.press
   input_sha256: 07dcff6f752061d9716dc68a9dbd9308b9cb7f1af50e646e9193bd3058438760
   card:
@@ -7738,7 +7740,9 @@ milestones:
   frames: 54460
   evidence: docs/playthrough/4-maingate-ending.md P-S82 (m7-segroute82-r1), seg_ch9_chained_mb_maingate_card's presses, then the
     Main Gate (areas 3, 1 and 2 walked live) and phase 1 won with the Machine Buster equipped at life 80, to phase 2's start;
-    beside the sale entries (kept); no card, no override, no forge of its own
+    beside the sale entries (kept); no card, no override, no forge of its own; inherited from the start card's chain,
+    card-attack-boss's forged loadout, card-woods-boss-604's forged 0x604, card-clozer-chained-gen-boss-join's raised
+    boss-entrance position override
   press_file: config/pc_play_seg_ch9_chained_mb_phase1.press
   input_sha256: 79c1e6a159c75cca8d1e43f2dea2d79aba4531c08c58e3fd511f88eb4c9e583b
   checks:
