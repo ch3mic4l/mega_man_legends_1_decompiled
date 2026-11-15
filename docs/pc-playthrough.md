@@ -2022,6 +2022,51 @@ stage 9 area 1, door 2 (-768, 2304) to stage 9 area 3; areas 9 .. 5 a chain of s
 turn before the Roll talk); 19 of 454 lines differ, and Redux ends where the PC does: stage 25 (-6144, 8192), life 96. The
 Uptown and sub-city files are lane3's (not rerun); the -machine files were not run on Redux. All are checked on the PC.
 
+### Sub-city 1's street on the Machine Buster branch: the 0x57 records and roof A by inputs (m7-pcplay59)
+
+Continues the pcplay58 section (above) from `card-lake-earned-mb-subcity1` (stage 29 area 0, (512, -1, 8960), life 96, 530z,
+the Active Buster armed, buster 2/1/2/0, parts 0x50A/0x50B).
+
+**The Shining Laser is not reachable on this branch.** Its development (slot 13) needs the X Buster 0x569, the Weapon Plans
+0x56A and the Prism Crystal 0x56B. On every Machine Buster card none of the three, nor their gates, is held: the X Buster comes
+from the kids' base after Jim's saw requisitions and the Comic trade (no chain does them), the Weapon Plans lie on stage 9 area 8's
+walkway (not reached), and the Prism Crystal is the museum visitor's at relic level 3, which needs relic 0x54F (not located:
+m7-pcplay51/52). m7-pcplay45's laser came from a forged loadout (`seg_lake_takeoff_join_card`), and decomp's heal chain uses the
+forged maingate loadout. So the street is fought with the Active Buster's 32 energy and the buster.
+
+**The four 0x57 records** (`config/pc_play_seg_lake_earned_mb_street1_foes.press`, 1,285 presses; release entry
+`card-lake-earned-mb-street1-foes`). Every single closed-loop KITE (40 variants: strafe side, near, far, turn, run-and-fire, an
+Active Buster first leg) dies after at most one kill. A segment search made it live: from pass 5300, every 300 passes each of 28
+KITE legs (strafe LEFT/RIGHT, run-and-fire, Active Buster pulse, plain buster; near 600..1,300, far 1,500..2,300) is played from
+the best prefix with `doorroute.py walk --foe-sel 0x57`, scored by the damage to the 0x57 pool (`ftot`) plus a weight on life,
+and the best kept (from 8900, the best three). Kills at 6404, 9596, 11564 and 13100; one 32 hit at 9170; 530 -> 780z (10304).
+End at 13106, (-358, -1, -6438), life 64/96. The search's scratch script is not committed; its legs are ordinary walk legs.
+
+**Roof A** (`config/pc_play_seg_lake_earned_mb_street1_roofa.press`, after the street file; `card-lake-earned-mb-street1-roofa`).
+At (-310, 2547) R2+SQUARE held: the lock takes roof A's kind-0x02 part (pool record 8, life 480, flag 2; gone between 13626 and
+14820 in two gdb dumps; `--jev-foe-sel 0x02` does not see these flag-2 records). Then from (1719, 1923), 840 west and 640 south of
+A, R2 locks roof A itself and the buster's shots reach it: 448 -> 0 by 15338 (the 0x0E pool 3 -> 2). From (-310, 2547), 2,870
+away, and from eight other spots near A the life stays 448.
+
+**Not done.** Roof C (part already gone): no R2 lock from 21 spots 700..2,400 from it, and the buster with the R2+DOWN pitch
+(2..10 steps) from 1,100..1,700 east of it did no damage. Roof B: its part (record 9, (4862, -1823)) lives; 12 tries (R2+SQUARE
+near the part, then from spots 800..1,700 from B) did no damage. So the key-room door stays shut, and key rooms 1..3, streets 2
+and 3 and the Main Gate are not reached on this branch. Levers: an observer field for the flag-2 part records (so a search can
+score them), B from decomp's ledge (3065, -337, -2330) once its part is dead, and C from higher ground.
+
+**The Machine Buster on the Uptown boss.** Held TRIANGLE fires it (energy 128 -> 112 in 80 passes after the controls unlock at
+about 19150), but at levels 0/0/0/0 it barely hurts the boss (8128 -> 7998 before death in 14 close-range KITEs, near 150..450,
+far 400..1,000, dead by 19580..19670); the buster from the same spot takes 120 in 40 passes. Enhancing costs zenny the branch lacks
+(first ATK step 3,400z; buster parts 0x505 3,400z, 0x502 9,600z; 780z held).
+
+**A card saved inside the street is not a split point.** A `--save-at` card at 7650 (one 0x57 down, life 44) reloads through
+Continue at the save spot with life 96 and no 0x57 record (`fn` 0), which no player can reach (no save point on the street), so
+the street legs carry no card and the roof leg chains the street file instead.
+
+**Redux** (`jev_play.py replay`, every 50 passes, from the card's Continue): the street file is the same to 5600 and first differs
+at 5650 (x PC 116 vs Redux 727, z 8773 vs 9063; the opening walk, the place of decomp's P-S4.4 difference at 5630); 151 of 163
+lines differ and Redux dies at about 10200. The roof file was not run on Redux. Both are checked on the PC.
+
 ## Continue after GAME OVER (m7-gotitle1)
 
 The title object `D_80098AA8` (kind byte +0, step +1; `func_80013420` runs its kind's handler) was traced on the PC (gdb, every
