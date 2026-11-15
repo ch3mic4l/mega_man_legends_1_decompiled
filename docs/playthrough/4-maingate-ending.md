@@ -2330,3 +2330,57 @@ stage 25 and stage 18 hold (stage 26 at 14166, rand 15,256 against 15,260); the 
 5's wait 0..30, its back step), area 5's turrets cost more: the best run that reaches area 1 has HP 78 (126 on the sale walk
 above), the rest stop in areas 4 or 3. So it is not yet measured in phase 2: that needs this shop's own Main Gate walk
 (areas 5 to 15) and phase 1 won from it, then 8+ phase-2 legs that use it after a hit. Still open from segroute74 F3: the empty canteen's refill price and the mine's energy use.
+
+## P-S80 — phase 1 at life 128 by a hill climb; the Shield Repair measured; phase 2 still lost (m7-segroute80-r1)
+
+**Phase 1, cheaper.** Start: P-S78's sale route (`seg_ch9_chained_sale_phase1`'s presses to phase 1 at 38520, HP 130, one
+canteen use +58, each hit 12). Each round branches the best leg a little before one of its hits (the preamble cut there,
+one DODGE key changed: hold, jy, r, jr, evade, jumps, the canteen threshold) and keeps the best life at the boss's death.
+
+| round | runs | won | best life | the step |
+|---|---|---|---|---|
+| A | 8 | 2 | 20 | shot-kind variants from 38530 |
+| B | 29 | 21 | 68 | 42950 hold 4, no canteen change |
+| C | 30 | 23 | 80 | 44380 hold 5 |
+| D, E, F | 60 | 45 | 80 | 41150 jy -200 (won at 44404), 41580 hold 4, 43050 evade 1,500 |
+| G | 128 | 89 | 104 | 41150 jy -200, then 41066 hold 4 (won at 45018) |
+| H | 40 | 30 | **128** | then 43278 jy -200: one hit after 43278, the canteen at 43496, the boss dead at 44378 |
+| I, J | 40 | 34 | 116 | branches before the lineage's hits at 39484, 40312, 42088, 43072 |
+
+In all, 335 runs and 244 wins. Life left at the win across them: 104 (33 runs), 80 (49), 116 (12), 128 (1), the rest 4..92.
+The best is the new release entry `seg_ch9_chained_sale_phase1b` (beside `seg_ch9_chained_sale_phase1`, kept): phase 1 won at
+44378 at life 128, the scenes (area 2 from 45084, area 11), area 15 again at 46566, phase 2's start at HP 128 (against 32).
+No canteen refill was tried: the canteen is used in phase 1 (from 106), so phase 2 starts with it empty.
+
+**The damage cut.** The stage-8 card already owns 0x53A..0x53C, the damage cut's setting 3 (the highest). There is nothing
+to buy, and phase-1 hits still cost 12. The brief's "9,500z" price was not seen.
+
+**The Shield Repair (0x540), measured (segroute78 review F1).** Bought by inputs in f0.6's shop (P-S78), with a 124-pass
+wait in a `rand()`-free shop dialog, the door is passed at the old pass (10716) and `rand()` (12,561). The whole route to 48400
+then replays against `seg_ch9_chained_sale_phase1` with 0 differences in 6,250 common state lines (x, z, hp, rand, stage,
+area). It is used from the START screen (Normal Items) after a hit, below a threshold:
+- **Phase 1:** 9 legs from 42950 (thresholds 86..124, control 68). 7 won, at 44/44/20/20/8/8 plus the control; 2 lost.
+- **Phase 2:** 9 legs on the HP-128 start: thresholds 60..124, used at 48000 (HP 104), 48660 (84), 49068 (64) or 49390 (40),
+  plus a control. Boss life left: 9,814 (110..124), 7,384 (90, 100), 8,194 (70, 80), 8,644 (60). The control has 8,824, the
+  same as the leg without the swapped shop, so the shop is neutral.
+
+Each use shows "Shield is not damaged!", the item stays in the list, and life never rises. With no Defense Shield there is
+no Life Shield to repair, so the item does nothing on this loadout. Leg results differ only because the menu pause moves the
+boss's pattern. Still open: the canteen's refill price and the mine's energy use (segroute74 F3).
+
+**Phase 2 from HP 128.** The legs start at 46576 with P-S78's s5win23 configs (12 legs, best 8,824, from v052: windows
+2 30..50, 3 18..40, still 5 0..80). Hill-climb rounds q2b (60 runs), q2c (12), q2d (18) and q2e (12) branch the best leg before
+its hits. In parallel, q2a (80 runs) climbed from a 104-life start.
+
+The best result is boss life **6,934** of 16,384 (9,450 damage). Life by phase:
+- From 128, four hits in sub-mode 2 (48530, 48712, 50768, 51058): 128 → 32.
+- The boss reaches sub-mode 6 (below half life) at about 52,400; there, 32 → 16 (52428), then death.
+- Most of the boss's damage comes in sub-mode 5's still windows, as in P-S76/P-S78.
+
+From 104 the best is 7,294; from 32 (P-S78) it was 8,914. A start life four times higher cuts the boss's life by only about
+2,000. The 70-life hypothesis of P-S78 is therefore refuted: at 128 the gap is still 6,934. Phase 2 is not won, and the
+title is not reached.
+
+What would close the gap: the Machine Buster. lane6's pcplay54 earned it by inputs on this chain (Downtown chest 2 0x55B,
+Roll's Item Development 0x4C2, Change Weapon slot 2). Its phase-2 bench is a RAM poke, not an earned run: it left the boss
+at 1,466, against 4,414 for the buster on the same bench.
