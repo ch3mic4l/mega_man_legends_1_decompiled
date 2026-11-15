@@ -1999,8 +1999,9 @@ Jacket (9,500z).
 (9728, 6400); from `card-lake-earned-mb-uptown-win`, mb-subcity1's presses to 10800 (26/0 at (-1729, 4013)) and a closed-loop walk
 (waypoints (-1700, 2600), (-4800, 2304), the door with radius 90) reach it at 11022 with life 96 (a walk that lingers in 26/0
 takes 16 and then dies to its robots). Stage 9 area 1 door 0 (3328, -1152, 5184, facing 2048) is the one stage 27 area 0's door 2
-leads to (and 27/0 door 0 leads to the car's area 27/1), but straight walks from (9728, 6400) go down a ramp west to a floor at y
--1152 (x 1248..2079, z 5665..6623) that does not reach z 5184: the door was not reached (9/1 is a walled ruin; its collision map is
+leads to (and 27/0 door 0 leads to the car's area 27/1), but six closed-loop walks from (9728, 6400) (waypoints south of the ramp, east, west and along the
+upper level) all stay in one corridor, z 5665..6623, sloping from x 9935 (y -1) west to x 561 (y -1153), with a step down to y
+-1475 at (1503, 5665); none gets south of z 5665 toward the door at z 5184: the door was not reached (9/1 is a walled ruin; its collision map is
 the next step, `tools/pc/stage_collision.py`). The return to the sub-city would then be mb-subcity1's own path from 26/0.
 
 **Door tables** (decoded with `doorroute.py decode` from each overlay's table at `SCRATCHPAD(0x50)`): stage 25 (st19) 0x80116A88,
