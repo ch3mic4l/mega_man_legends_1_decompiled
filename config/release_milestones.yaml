@@ -7841,6 +7841,72 @@ milestones:
       hp: 104
       chapter: 10
     evidence: CPU replay; the boss (kind 19) dead at 52641 at life 104, area 15 again at 54832, phase 2's start.
+- id: seg_ch9_chained_mb_ending
+  cd_timing: cpu
+  milestone: seg_ch9_chained_mb_ending
+  start: seg_ch9_chained_stage8_card
+  frames: 99500
+  evidence: docs/playthrough/4-maingate-ending.md P-S86 (m7-segroute86-r1), seg_ch9_chained_mb_dodge_phase1's presses to phase 2's
+    start (life 104), then phase 2 won live with the buster (livewalk DODGE, hill-climbed from segroute84's best leg; the new mark
+    rule runs from sub-mode 6's falling kind-50 missiles), the boss at 0 at 65758 with life 4, chapter 11, stage 27, Roll's
+    question, the ending, the epilogue and the title; lane3's chain reaches the title; beside seg_ch9_chained_mb_dodge_phase1
+    (kept); no card, no override, no forge of its own; inherited from the start card's chain, card-attack-boss's forged loadout,
+    card-woods-boss-604's forged 0x604, card-clozer-chained-gen-boss-join's raised boss-entrance position override
+  press_file: config/pc_play_seg_ch9_chained_mb_ending.press
+  input_sha256: 8bcd6f7e81c6026f00e49ff2f4255b5143e8451d8dd09061924de1c3350db691
+  checks:
+  - pass: 54840
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      z: 0
+      hp: 104
+      chapter: 10
+    evidence: CPU replay; phase 2's start (seg_ch9_chained_mb_dodge_phase1's end), life 104.
+  - pass: 62560
+    facts:
+      stage: 26
+      area: 15
+      x: 76
+      z: -479
+      hp: 12
+      chapter: 10
+    evidence: CPU replay; four hits before sub-mode 6 (104 -> 28), then sub-mode 6's ground wave at 62556 (28 -> 12).
+  - pass: 65760
+    facts:
+      stage: 26
+      area: 15
+      x: -1011
+      z: -384
+      hp: 4
+      chapter: 10
+    evidence: CPU replay; one more hit (a kind-50 missile at 64170, 12 -> 4), the boss's life 0 at 65758.
+  - pass: 74600
+    facts:
+      stage: 27
+      area: 1
+      win: 46
+      chapter: 11
+      pending_chapter: 11
+    evidence: CPU replay; the scenes, chapter 11, stage 27 (st1b) area 1 at 74500.
+  - pass: 80000
+    facts:
+      stage: 30
+      area: 0
+      hp: 160
+    evidence: CPU replay; segroute47's stage-27 walk from 78800, Roll's question, first choice, the ending (stage 30) at 79922.
+  - pass: 94000
+    facts:
+      stage: 21
+      area: 0
+    evidence: CPU replay; the epilogue (stage 21).
+  - pass: 99400
+    facts:
+      stage: 1
+      area: 0
+      title: 0
+    evidence: CPU replay; the title.
 - id: seg_heal_street1_big
   cd_timing: cpu
   milestone: seg_heal_street1_big
