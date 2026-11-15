@@ -1,3 +1,6 @@
+# m7-pcplay58: the start is now card-lake-earned-mb-city-gauge (the same place, stage 25 area 3, with the Life Gauge bought on
+# the way: life 96 of 96, 530z); the inputs are unchanged and end at the same terminal with life 96. card-lake-earned-mb-clozer-city-heal
+# (life 80) is retired.
 # m7-pcplay57: the Machine Buster branch to the Main Gate heal terminal (chapter 8, pending 9). Start:
 # card-lake-earned-mb-clozer-city-heal (stage 25 area 3, life 80 of 80, 1,030z, the Active Buster selected, the Machine Buster
 # developed). segroute75's inputs (lane3 config/pc_play_seg_earned_ch9_heal_terminal.press at 5c2409fe7, its 791 presses after its

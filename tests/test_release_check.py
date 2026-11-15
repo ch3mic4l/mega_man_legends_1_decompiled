@@ -128,7 +128,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_earned_mb_clozer_console',   # m7-pcplay57
         'seg_lake_earned_mb_clozer_air_first',   # m7-pcplay57
         'seg_lake_earned_mb_clozer_air_win',   # m7-pcplay57
-        'seg_lake_earned_mb_clozer_city_heal',   # m7-pcplay57
+        'seg_lake_earned_mb_city_gauge',   # m7-pcplay58 (replaces m7-pcplay57's seg_lake_earned_mb_clozer_city_heal)
         'seg_lake_earned_mb_heal_terminal',   # m7-pcplay57
         'seg_lake_earned_life_clozer_air_win',
         'seg_lake_earned_life_clozer_air_first',
@@ -1468,7 +1468,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 308  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs
+    assert len(doc["milestones"]) == 308  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +1, -1
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1497,7 +1497,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 308  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs
+    assert len(doc["milestones"]) == 308  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +1, -1
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
@@ -1881,8 +1881,8 @@ def test_pcplay57_machine_buster_branch_to_the_heal_terminal_without_the_life_ga
     # a jump, a walk or a split), and segroute75's heal terminal: chapter 8, pending 9
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
-    legs = ['ruins', 'key1', 'key2', 'key2-home', 'key3', 'gate', 'boss-won', 'takeoff', 'clozer-area5', 'clozer-area9', 'clozer-key535', 'clozer-generator', 'clozer-guidance-flutter', 'clozer-active-flutter', 'clozer-key534', 'clozer-roof', 'clozer-boss', 'clozer-console-area4', 'clozer-console', 'clozer-air-first', 'clozer-air-win', 'clozer-city-heal', 'heal-terminal']
-    own = {'ruins', 'takeoff', 'clozer-key535', 'clozer-console-area4', 'clozer-console', 'heal-terminal'}
+    legs = ['ruins', 'key1', 'key2', 'key2-home', 'key3', 'gate', 'boss-won', 'takeoff', 'clozer-area5', 'clozer-area9', 'clozer-key535', 'clozer-generator', 'clozer-guidance-flutter', 'clozer-active-flutter', 'clozer-key534', 'clozer-roof', 'clozer-boss', 'clozer-console-area4', 'clozer-console', 'clozer-air-first', 'clozer-air-win']
+    own = {'ruins', 'takeoff', 'clozer-key535', 'clozer-console-area4', 'clozer-console'}
     prev = 'card-lake-earned-machine-buster'
     for n in legs:
         e = by_id[f'card-lake-earned-mb-{n}']
@@ -1913,5 +1913,26 @@ def test_pcplay57_machine_buster_branch_to_the_heal_terminal_without_the_life_ga
     assert split['press_file'] == by_id['card-lake-earned-life-clozer-console-survey']['press_file'] and split['press_count'] == 337
     assert (split['checks'][-1]['facts']['area'], split['checks'][-1]['facts']['hp']) == (4, 8)
     assert by_id['card-lake-earned-mb-clozer-active-flutter']['checks'][-1]['facts']['wsel'] == 8
+    # m7-pcplay58: card-lake-earned-mb-clozer-city-heal (life 80) is retired; the heal terminal starts from the Life Gauge leg
+    assert 'card-lake-earned-mb-clozer-city-heal' not in by_id
+
+
+def test_pcplay58_life_gauge_on_the_machine_buster_branch():
+    # m7-pcplay58: the Life Gauge bought by inputs at the Apple Market Junk Shop on the chapter-8 city walk (max life 96, 530z), then
+    # segroute75's terminal and segroute77's Uptown win and sub-city-1 inputs unchanged (lane3's input hashes, own file names)
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    chain = [('city-gauge', 'clozer-air-win'), ('heal-terminal', 'city-gauge')]
+    for n, start in chain:
+        e = by_id[f'card-lake-earned-mb-{n}']
+        assert e['start'] == f'card-lake-earned-mb-{start}' and e['cd_timing'] == 'cpu' and e['card']['chain'] == 'copy'
+        assert not {'chapter', 'equipment', 'set_flags', 'clear_flags', 'player_bytes'} & set(e['card'])
+        assert e['press_file'].startswith('config/pc_play_seg_lake_earned_mb_')
+        for c in e['checks']:
+            f = c['facts']
+            assert (f['buster_attack'], f['buster_energy'], f['buster_range'], f['part0'], f['part1'], f['wsel']) == (2, 1, 2, 10, 11, 8)
+    gauge = [c['facts'] for c in by_id['card-lake-earned-mb-city-gauge']['checks']]
+    assert [(f['stage'], f['area'], f['hp'], f['zenny_raw']) for f in gauge] == [(4, 0, 80, 103), (4, 1, 96, 53), (4, 0, 96, 53), (25, 3, 96, 53)]
+    assert (gauge[-1]['x'], gauge[-1]['z'], gauge[-1]['yaw']) == (-6144, 8192, 3072)
     heal = by_id['card-lake-earned-mb-heal-terminal']['checks'][-1]['facts']
-    assert (heal['stage'], heal['chapter'], heal['pending_chapter'], heal['hp'], heal['wsel']) == (26, 8, 9, 80, 8)
+    assert (heal['stage'], heal['chapter'], heal['pending_chapter'], heal['hp'], heal['zenny_raw']) == (26, 8, 9, 96, 53)

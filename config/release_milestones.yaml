@@ -10969,44 +10969,36 @@ milestones:
       flag21: 1
       wsel: 8
     evidence: m7-pcplay57 PC replay of clozer-air-win from card-lake-earned-mb-clozer-air-first
-- id: card-lake-earned-mb-clozer-city-heal
-  milestone: seg_lake_earned_mb_clozer_city_heal
+- id: card-lake-earned-mb-city-gauge
+  milestone: seg_lake_earned_mb_city_gauge
   start: card-lake-earned-mb-clozer-air-win
   cd_timing: cpu
-  frames: 20804
-  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-city-heal inputs unchanged from the Machine Buster branch (max
-    life 80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
-  press_file: config/pc_play_seg_lake_earned_life_clozer_city_heal.press
-  input_sha256: 97587b671d5e46b5a449159c980c1a5c52e7325fcb6bcaf5fe7214a468d23db0
+  frames: 22704
+  evidence: 'docs/pc-playthrough.md (m7-pcplay58): segroute73''s clozer-city-heal inputs to Apple Market, then the Junk Shop''s Life Gauge bought
+    by inputs (closed-loop walks, pcplay40''s shop presses) and the walk on to stage 25 area 3; inherited Woods 0x604 forge via card-lake-earned-machine-buster;
+    no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_city_gauge.press
+  input_sha256: 36ab1324cbfa88ef8c5a537fea450537d970405cff4358cc9179c95696cb4f70
   card:
     generate: true
-    at: 20802
+    at: 22700
     files: 1
     chain: copy
   checks:
-  - pass: 20800
+  - pass: 19460
     facts:
-      stage: 25
-      win: 44
-      area: 3
-      x: -6144
+      stage: 4
+      win: 23
+      area: 0
+      x: -3584
       y: -1
-      z: 8192
-      yaw: 3072
+      z: 8608
+      yaw: 0
       hp: 80
       gmode: 3
       msg: 0
       chapter: 8
       pending_chapter: 8
-      flag605: 0
-      flag606: 0
-      flag607: 0
-      flag2a: 1
-      flag608: 0
-      flag521: 1
-      flag53d: 1
-      boat_hp: 0
-      boat_max: 0
       zenny_raw: 103
       buster_attack: 2
       buster_energy: 1
@@ -11015,22 +11007,95 @@ milestones:
       part0: 10
       part1: 11
       part2: 0
-      flag534: 1
-      flag535: 1
-      flag536: 1
-      flag49: 1
-      flag53: 1
-      flag44: 1
-      flag21: 1
+      flag521: 1
+      flag53d: 1
       wsel: 8
-    evidence: m7-pcplay57 PC replay of clozer-city-heal from card-lake-earned-mb-clozer-air-win
+    evidence: 'm7-pcplay58 PC replay: Apple Market (stage 4) at its arrival, life 80 of 80, 1,030z'
+  - pass: 20800
+    facts:
+      stage: 4
+      win: 23
+      area: 1
+      x: -32
+      y: -1
+      z: 304
+      yaw: 0
+      hp: 96
+      gmode: 3
+      msg: 14
+      chapter: 8
+      pending_chapter: 8
+      zenny_raw: 53
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag521: 1
+      flag53d: 1
+      wsel: 8
+    evidence: 'm7-pcplay58 PC replay: the Junk Shop counter, the Life Gauge bought: life 96 (max 96), 530z'
+  - pass: 21400
+    facts:
+      stage: 4
+      win: 23
+      area: 0
+      x: -4000
+      y: -1
+      z: 4216
+      yaw: 3072
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 8
+      pending_chapter: 8
+      zenny_raw: 53
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag521: 1
+      flag53d: 1
+      wsel: 8
+    evidence: 'm7-pcplay58 PC replay: out of the Junk Shop, Apple Market area 0'
+  - pass: 22698
+    facts:
+      stage: 25
+      win: 44
+      area: 3
+      x: -6144
+      y: -1
+      z: 8192
+      yaw: 3072
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 8
+      pending_chapter: 8
+      zenny_raw: 53
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag521: 1
+      flag53d: 1
+      wsel: 8
+    evidence: 'm7-pcplay58 PC replay: stage 25 area 3, where segroute73 saves, life 96/96, 530z'
 - id: card-lake-earned-mb-heal-terminal
   milestone: seg_lake_earned_mb_heal_terminal
-  start: card-lake-earned-mb-clozer-city-heal
+  start: card-lake-earned-mb-city-gauge
   cd_timing: cpu
   frames: 13152
-  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute75''s heal-terminal inputs (lane3 5c2409fe7) unchanged from the Machine Buster
-    branch; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57, m7-pcplay58): segroute75''s heal-terminal inputs (lane3 5c2409fe7) unchanged from the Machine
+    Buster branch with the Life Gauge; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_heal_terminal.press
   input_sha256: 199d15f4a6eba1a48a103bfb7440c4f8797eb76d1b7966f54f91b5a80ff12af3
   card:
@@ -11048,12 +11113,12 @@ milestones:
       y: -1
       z: 3789
       yaw: 1944
-      hp: 80
+      hp: 96
       gmode: 3
       msg: 0
       chapter: 8
       pending_chapter: 9
-      zenny_raw: 103
+      zenny_raw: 53
       buster_attack: 2
       buster_energy: 1
       buster_range: 2
@@ -11064,4 +11129,4 @@ milestones:
       flag521: 1
       flag53d: 1
       wsel: 8
-    evidence: 'm7-pcplay57 PC replay: the Main Gate heal terminal, chapter 8 pending 9, life 80'
+    evidence: 'm7-pcplay58 PC replay: the Main Gate heal terminal, chapter 8 pending 9, life 96'
