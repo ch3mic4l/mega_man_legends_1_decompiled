@@ -1475,7 +1475,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 320  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5
+    assert len(doc["milestones"]) == 321  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; m7-pcplay61: +1
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1504,7 +1504,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 320  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5
+    assert len(doc["milestones"]) == 321  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; m7-pcplay61: +1
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
@@ -2035,3 +2035,15 @@ def test_pcplay58_machine_buster_selected_at_the_support_car_by_inputs():
     assert all((c['facts']['hp_max'], c['facts']['flag523']) == (96, 1) for c in t['checks'])
     h = t['checks'][-1]['facts']
     assert (h['stage'], h['chapter'], h['pending_chapter'], h['hp']) == (26, 8, 9, 96)
+
+
+def test_pcplay61_street3_train_by_inputs_both_cars_destroyed():
+    # m7-pcplay61: street 3's train from the street-3 card's Continue (buster, the Active Buster's one load, no damage cut):
+    # both cars destroyed, the engine left at 440; the street is not cleared, so no card
+    doc, _ = rc.load()
+    tr = {e['id']: e for e in doc['milestones']}['card-lake-earned-mb-street3-train']
+    assert tr['start'] == 'card-lake-earned-mb-street3' and tr['cd_timing'] == 'cpu' and 'card' not in tr
+    assert tr['press_file'] == 'config/pc_play_seg_lake_earned_mb_street3_train.press' and len(tr['_presses']) == 2588
+    assert all((k['facts']['stage'], k['facts']['area'], k['facts']['wsel'], k['facts']['zenny_raw']) == (29, 2, 8, 303) for k in tr['checks'])
+    assert [(k['pass'], k['facts']['hp'], k['facts']['sp_energy']) for k in tr['checks']] == [
+        (6000, 96, 32), (9000, 96, 16), (12000, 48, 2), (14400, 56, 0), (17400, 36, 0), (19200, 36, 0), (21590, 36, 0)]

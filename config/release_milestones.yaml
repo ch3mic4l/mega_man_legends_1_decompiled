@@ -12595,3 +12595,195 @@ milestones:
       flag539: 0
       sp_energy: 32
     evidence: 'm7-pcplay60 PC replay: at street 3, before the save (19210)'
+- id: card-lake-earned-mb-street3-train
+  milestone: seg_lake_earned_mb_street3_train
+  start: card-lake-earned-mb-street3
+  cd_timing: cpu
+  frames: 21600
+  evidence: 'docs/pc-playthrough.md (m7-pcplay61): street 3''s train fought by inputs from the street-3 card''s Continue
+    (buster, the Active Buster''s one load, no damage cut): both cars destroyed, the engine at 440 of 2560, life 36; not cleared; no card'
+  press_file: config/pc_play_seg_lake_earned_mb_street3_train.press
+  input_sha256: 083199c195d3a96b5d8de716847c9a8c4e1a90b803f3762c72fb8264a9051b19
+  checks:
+  - pass: 6000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 363
+      y: -1
+      z: 991
+      yaw: 2451
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 32
+    evidence: 'm7-pcplay61 PC replay: street 3 after the card''s Continue, walking south behind the train'
+  - pass: 9000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 618
+      y: -1
+      z: -5164
+      yaw: 3350
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 16
+    evidence: 'm7-pcplay61 PC replay: the first stop windows, Active Buster energy 16'
+  - pass: 12000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 708
+      y: -1
+      z: 4542
+      yaw: 1022
+      hp: 48
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 2
+    evidence: 'm7-pcplay61 PC replay: the rear car destroyed, life 48'
+  - pass: 14400
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 8727
+      y: -1
+      z: -5934
+      yaw: 1199
+      hp: 56
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-pcplay61 PC replay: the front car under fire, life 56, energy 0'
+  - pass: 17400
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 4943
+      y: -1
+      z: -5605
+      yaw: 2990
+      hp: 36
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-pcplay61 PC replay: both cars destroyed'
+  - pass: 19200
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 1561
+      y: -1
+      z: 4123
+      yaw: 2940
+      hp: 36
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-pcplay61 PC replay: the engine alone, chased at its stops'
+  - pass: 21590
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 10638
+      y: -1
+      z: 4033
+      yaw: 255
+      hp: 36
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+    evidence: 'm7-pcplay61 PC replay: the end: the engine at 440 of 2560, life 36; street 3 not cleared (flag 0x68 unset)'
