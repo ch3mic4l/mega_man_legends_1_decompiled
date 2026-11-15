@@ -1720,12 +1720,28 @@ Lane6's own chain cannot earn the weapon at this point. On `seg_heal_stage8_card
 - *Out of the Market*: the moved presses stop at (-3634, 3545) against a different crowd (`rand()` has moved). A walk to door 1
   (-3584, 2990), CIRCLE facing 0, reaches Downtown at 20738.
 - *To the Main Gate*: decomp's moved presses again: stage 25 at 21400, stage 18 at 22300, stage 26 (the Main Gate) at 23200.
-  There life is 112, the Machine Buster is armed with 128 energy, and 0x4C2 and 0x55B are set.
+  There life is 112, the Machine Buster is armed with 128 energy, and 0x4C2 is set. 0x55B is clear again: Roll's development takes
+  the part (review P1's GDB probe: 0x55B set by pass 6250, clear by 11200, 0x4C2 set by 12300).
 
 Lane6's own `pc_game` replays the whole file (1,538 presses, `jev_play.py replay --backend pc`) to the same end: stage 26 at pass
 23400, hp 112. Redux (`~/MML1/bin/pcsx-redux`, same card, step 50): first difference at pass 5100 (same to 5050; main state PC 3
 vs Redux 2), in stage 8 just after the Continue and before any of this task's presses. Redux stays in Downtown and enters stage 25
 at 17800 with hp 96, so the detour is checked on the PC only.
+
+**Captures (review P1, 2026-11-14).** Retained locally (gitignored, never committed) in `.team/m54/captures/` (its `README.md`
+lists each file), with the screenshots in `build/m54/captures/route/`:
+- *The route*, rerun on lane6's `pc_game` (the code of `e5b3684d9`, `--cd-timing cpu`, the same card and press file): the state line
+  every 10 passes (`route/state.log`) and a read-only GDB probe of the flags every 50 (`route/flags_gdb.out`). The 4,600z (balance
+  460) comes with the card and is the same up to the Junk Shop, which spends it to 75 (18820..19520); chest 2's opened flag 0x402 is
+  set by 6150 and 0x55B by 6250 ("It's a garbage pail..." at 6300); 0x55B is clear by 11200 and 0x4C2 set by 12300 ("Machine
+  Buster special weapon!"); `wsel` (+0x172) goes 11 → 2 at 13710; stage 4 at 17770, 5 at 20730, 25 at 21390, 18 at 22280 and
+  26 at 23200 with hp 112. The Enhance screen (4,600z, "ATK Level 1 ... Cost: 3400 zenny") was captured by adding DOWN/CROSS
+  presses at the idle Roll menu (14100..14350), so it is a probe beside the route, not part of it.
+- *Redux*: the 16:38 comparison's two probe logs and its result (`redux/`).
+- *The bench*, rebuilt in a scratch worktree of decomp `4c2ec38b7` with the two scratch hooks written again from the description
+  below (`bench/scratch-hooks.patch`): the plain buster leg (`.team/m54/base.json`) gives 4,414 (49682) and `.team/m54/r6_58.json`
+  with `M54_MB=44960,0,0,0,0` gives 1,466 again, with the same losses (47858, 48374, 48452, 48530), life 0 at 48866 and the game
+  over at 49340 (`bench/base_plain/`, `bench/r6_58_mb/`).
 
 **The Main Gate.** Decomp's area 6 to 3 waypoint route (segroute66 `mg4/v003`, its leading wait dropped) was walked live from the
 area-6 moment (27620..27720 tried). Area 1 was reached with life 48 at best (27630; decomp's run reached it with 88). The walk
