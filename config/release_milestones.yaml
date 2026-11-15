@@ -7778,24 +7778,26 @@ milestones:
   cd_timing: cpu
   milestone: seg_ch9_chained_sale_maingate
   start: seg_ch9_chained_stage8_card
-  frames: 38520
+  frames: 37400
   evidence: docs/playthrough/4-maingate-ending.md P-S78 (m7-segroute78-r1), stage 8 to the Main Gate's arena by inputs on lane3's
     chain with the sale loadout (segroute76's shop, the Omni-Unit sold, life max 160, the canteen with the Extra Pack, 9,150
-    zenny left), Main Gate areas 9 to 3, area 1's hunt and area 2 walked again live, to the start of phase 1; beside
-    seg_ch9_chained_maingate (kept); no card, no override, no forge of its own
+    zenny left), Main Gate areas 9 to 3, area 1's hunt and area 2 walked again live, to the start of phase 1
+    (m7-segroute88-r1 re-recorded it on the re-rooted chain, the three walks searched again; life 90 at phase 1's start, was 130);
+    beside seg_ch9_chained_maingate (kept); no card, no override, no forge of its own
   press_file: config/pc_play_seg_ch9_chained_sale_maingate.press
-  input_sha256: a30bef9ceb12793d0c978fd773657c25a9e7a48036738452d71977154618e0e5
+  input_sha256: 8301ada07a6f7294b934e73bd1ed33fc2b976ad1c595afd5e94c47b8f46adac7
   checks:
   - pass: 10800
     facts:
       stage: 4
       area: 0
-      x: -3808
+      x: -4000
       z: 4216
       hp: 160
       chapter: 10
-    evidence: CPU replay; out of the shop (10716, rand() 12561 at the door as the route) with life max 160 and the canteen.
-  - pass: 16800
+    evidence: CPU replay; out of the shop with life max 160 and the canteen (m7-segroute88-r1, the sell list's
+      two extra DOWNs; was x -3808).
+  - pass: 17000
     facts:
       stage: 26
       area: 1
@@ -7803,34 +7805,37 @@ milestones:
       z: -3840
       hp: 126
       chapter: 10
-    evidence: CPU replay; areas 9 to 3 walked live (area 5 -16, area 3 -18), area 1 at 16764.
+    evidence: CPU replay; areas 9 to 3 walked live again (m7-segroute88-r1; area 4 -26), area 1 at 16946
+      (was 16800, area 1 at 16764).
   - pass: 31320
     facts:
       stage: 26
       area: 2
-      x: -2871
-      z: -7474
-      hp: 122
+      x: 1783
+      z: -6088
+      hp: 106
       chapter: 10
-    evidence: CPU replay; area 1's hunt (one hit), area 2 at 30342.
-  - pass: 35640
+    evidence: CPU replay; area 1's hunt walked live again (m7-segroute88-r1; 126 -> 106), area 2 at 30614.
+  - pass: 34600
     facts:
       stage: 26
       area: 14
       x: 0
       z: 0
-      hp: 130
+      hp: 90
       chapter: 10
-    evidence: CPU replay; area 2 walked live with a jump dodge of the kind-26 objects, an energy pick-up (122 -> 130).
-  - pass: 38520
+    evidence: CPU replay; area 2 walked live again (m7-segroute88-r1; no pick-up, 106 -> 90), area 14
+      (was 35640, life 130).
+  - pass: 37400
     facts:
       stage: 26
       area: 15
       x: 0
       z: 0
-      hp: 130
+      hp: 90
       chapter: 10
-    evidence: CPU replay; areas 14, 10, 13 by the maingate file's scene presses, area 15 at 37650, phase 1's start.
+    evidence: CPU replay; areas 14, 10, 13 by the walk, area 15 at 36440, phase 1's start at 37310
+      (m7-segroute88-r1; was 38520, life 130).
 - id: seg_ch9_chained_sale_phase1
   cd_timing: cpu
   milestone: seg_ch9_chained_sale_phase1
