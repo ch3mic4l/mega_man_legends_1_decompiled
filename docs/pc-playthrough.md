@@ -1995,11 +1995,21 @@ Buster (the next leg from `card-lake-earned-mb-heal-terminal-machine`), or a car
 (needs a route north out of 25/3's south part: through stage 18 / stage 26, whose door tables are not decoded yet), or the Flak
 Jacket (9,500z).
 
+**A way back to the car after Uptown (probe).** Stage 26 area 0 door 1 (-5376, 2304, CIRCLE facing 1024) leads to stage 9 area 1
+(9728, 6400); from `card-lake-earned-mb-uptown-win`, mb-subcity1's presses to 10800 (26/0 at (-1729, 4013)) and a closed-loop walk
+(waypoints (-1700, 2600), (-4800, 2304), the door with radius 90) reach it at 11022 with life 96 (a walk that lingers in 26/0
+takes 16 and then dies to its robots). Stage 9 area 1 door 0 (3328, -1152, 5184, facing 2048) is the one stage 27 area 0's door 2
+leads to (and 27/0 door 0 leads to the car's area 27/1), but straight walks from (9728, 6400) go down a ramp west to a floor at y
+-1152 (x 1248..2079, z 5665..6623) that does not reach z 5184: the door was not reached (9/1 is a walled ruin; its collision map is
+the next step, `tools/pc/stage_collision.py`). The return to the sub-city would then be mb-subcity1's own path from 26/0.
+
 **Door tables** (decoded with `doorroute.py decode` from each overlay's table at `SCRATCHPAD(0x50)`): stage 25 (st19) 0x80116A88,
 4 areas (areas 0 and 3 share a list: door 0 (-6336, 8192) to stage 5, door 2 (-2048, -5824) to stage 18, door 5 (-3840, -2944) to
 stage 9 area 3, door 6 (-512, -3200) to stage 29); stage 27 (st1b) 0x8010CD7C (area 1 door 1 (1792, 7936) to area 2, area 2 door 1
 (6144, 24768) to stage 4); stage 29 (st1d) 0x80114858, 6 areas; stage 9 (st09) 0x8011DAAC, 8 areas (area 3 links only to stage
-25 and stage 26).
+25 and stage 26; area 1 door 5 (9984, 6400) to stage 26 area 0); stage 18 (st12) 0x801081D4, 1 area (door 0 to stage 25 area 3,
+door 1 (0, -320) to stage 26 area 9); stage 26 (st1a) 0x8012E4CC, 10 areas (area 0: door 0 to area 5, door 1 (-5376, 2304) to
+stage 9 area 1, door 2 (-768, 2304) to stage 9 area 3; areas 9 .. 5 a chain of stairs down from stage 18).
 
 **Redux** (`~/MML1/bin/pcsx-redux`, `jev_play.py replay`, state every 50 passes): the city-gauge file from
 `card-lake-earned-mb-clozer-air-win` is the same to 7550; the first difference is at 7600 (yaw PC 2912 vs Redux 2892, in the L1
