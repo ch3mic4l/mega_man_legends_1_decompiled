@@ -2056,7 +2056,10 @@ the part dead, among them a ring of eight directions at 900 and 1,200; 12 with i
 
 **Not done: roof C.** Its part was already gone before the roofs. With A and B dead, R2's lock reaches C from rings of eight
 directions at 1,200, 1,600, 2,000 and 2,400 (lock 1 while firing), but no buster shot lands, nor jump shots (R2+CROSS then SQUARE in
-the air, 32 runs), nor the buster at the R2+DOWN pitch (2..10 steps) from 1,100..1,700 east. A and B fell only from spots about
+the air, 32 runs), nor the buster at the R2+DOWN pitch (2..10 steps) from 1,100..1,700 east, nor the lock from the top of
+the stepped mound north of it ((-4605, -385, -2079), standing and jumping) or from the alley south of it (z -3810). Its slab (stage
+29's collision, rectangle 0x80164004 in a RAM snapshot: the boxes (-4865..-4351, -3105..-2879) and (-5057..-4159, -2881..-2591),
+top y -897) leaves C 202 from the south edge and 312 from the north edge. A and B fell only from spots about
 1,100 away (B's on raised ground); C sits higher (y -897, 513 inside its building block), so the slab edge is the likely block. So
 the key-room door stays shut, and key rooms 1..3, streets 2 and 3 and the Main Gate are not reached on this branch. Levers: raised
 ground near C (a collision map of its block, `tools/pc/stage_collision.py`), an observer field for the flag-2 part records (the
