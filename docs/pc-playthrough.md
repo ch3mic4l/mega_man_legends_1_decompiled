@@ -2022,7 +2022,7 @@ stage 9 area 1, door 2 (-768, 2304) to stage 9 area 3; areas 9 .. 5 a chain of s
 turn before the Roll talk); 19 of 454 lines differ, and Redux ends where the PC does: stage 25 (-6144, 8192), life 96. The
 Uptown and sub-city files are lane3's (not rerun); the -machine files were not run on Redux. All are checked on the PC.
 
-### Sub-city 1's street on the Machine Buster branch: the 0x57 records and roof A by inputs (m7-pcplay59)
+### Sub-city 1's street on the Machine Buster branch: the 0x57 records and roofs A and B by inputs (m7-pcplay59)
 
 Continues the pcplay58 section (above) from `card-lake-earned-mb-subcity1` (stage 29 area 0, (512, -1, 8960), life 96, 530z,
 the Active Buster armed, buster 2/1/2/0, parts 0x50A/0x50B).
@@ -2048,11 +2048,19 @@ At (-310, 2547) R2+SQUARE held: the lock takes roof A's kind-0x02 part (pool rec
 A, R2 locks roof A itself and the buster's shots reach it: 448 -> 0 by 15338 (the 0x0E pool 3 -> 2). From (-310, 2547), 2,870
 away, and from eight other spots near A the life stays 448.
 
-**Not done.** Roof C (part already gone): no R2 lock from 21 spots 700..2,400 from it, and the buster with the R2+DOWN pitch
-(2..10 steps) from 1,100..1,700 east of it did no damage. Roof B: its part (record 9, (4862, -1823)) lives; 12 tries (R2+SQUARE
-near the part, then from spots 800..1,700 from B) did no damage. So the key-room door stays shut, and key rooms 1..3, streets 2
-and 3 and the Main Gate are not reached on this branch. Levers: an observer field for the flag-2 part records (so a search can
-score them), B from decomp's ledge (3065, -337, -2330) once its part is dead, and C from higher ground.
+**Roof B** (`config/pc_play_seg_lake_earned_mb_street1_roofb.press`, after the roof-A file; `card-lake-earned-mb-street1-roofb`).
+From (4262, -1823), 600 west of B's part (pool record 9, (4862, -1823), life 480), R2+SQUARE for 400 passes: the lock takes the
+part (gone at the end of three such runs, gdb). Then along z -813 from the west to (2948, -395, -796), raised ground 1,150 west of
+B, facing east: R2 locks B and the shots reach it, 448 -> 0 by 16490 (the 0x0E pool 2 -> 1). In 39 other tries around B (27 with
+the part dead, among them a ring of eight directions at 900 and 1,200; 12 with it alive) the life stays 448. End at 16530, life 48.
+
+**Not done: roof C.** Its part was already gone before the roofs. With A and B dead, R2's lock reaches C from rings of eight
+directions at 1,200, 1,600, 2,000 and 2,400 (lock 1 while firing), but no buster shot lands, nor jump shots (R2+CROSS then SQUARE in
+the air, 32 runs), nor the buster at the R2+DOWN pitch (2..10 steps) from 1,100..1,700 east. A and B fell only from spots about
+1,100 away (B's on raised ground); C sits higher (y -897, 513 inside its building block), so the slab edge is the likely block. So
+the key-room door stays shut, and key rooms 1..3, streets 2 and 3 and the Main Gate are not reached on this branch. Levers: raised
+ground near C (a collision map of its block, `tools/pc/stage_collision.py`), an observer field for the flag-2 part records (the
+selector skips them: `jev_foe_pick_in` needs bit 0 of the record flag), or a weapon that reaches over the edge.
 
 **The Machine Buster on the Uptown boss.** Held TRIANGLE fires it (energy 128 -> 112 in 80 passes after the controls unlock at
 about 19150), but at levels 0/0/0/0 it barely hurts the boss (8128 -> 7998 before death in 14 close-range KITEs, near 150..450,
@@ -2065,7 +2073,7 @@ the street legs carry no card and the roof leg chains the street file instead.
 
 **Redux** (`jev_play.py replay`, every 50 passes, from the card's Continue): the street file is the same to 5600 and first differs
 at 5650 (x PC 116 vs Redux 727, z 8773 vs 9063; the opening walk, the place of decomp's P-S4.4 difference at 5630); 151 of 163
-lines differ and Redux dies at about 10200. The roof file was not run on Redux. Both are checked on the PC.
+lines differ and Redux dies at about 10200. The roof files were not run on Redux (Redux already parts from the street file). All three are checked on the PC.
 
 ## Continue after GAME OVER (m7-gotitle1)
 
