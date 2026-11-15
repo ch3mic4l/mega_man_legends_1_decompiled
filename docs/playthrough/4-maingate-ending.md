@@ -2778,13 +2778,14 @@ bought (raw 361 → 61); the second and third were refused, so life max stayed 1
 (cd 28 there), and the same two DOWNs fix it. Its Main Gate part was walked live and does not survive the new state:
 - Stage 18's door retimed to the old `rand()` count (15,260 at the load, found by a sweep), but the old presses still lost area 4.
 - So its three live walks were searched again with segroute78's own routes: areas 9 to 3 (mgA, 400 variants; 160 → 134 → 126,
-  area 1 at 16946); area 1's kind-0x57 hunt (h4, 64 variants; 126 → 106, area 2 at 30614); area 2 (a2, 81 variants; no energy
-  pick-up this time, 106 → 90, area 15 at 36440).
-- Phase 1's start comes at 37310 with life 90 of 160 (the old leg: 130 at 38520). The entry's checks were moved to the new values.
+  area 1 at 16946); area 1's kind-0x57 hunt (h4, 264 variants in two rounds; no hit, 126 → 126, area 2 at 30194); area 2 (a2,
+  135 variants in two rounds; no energy pick-up this time, 126 → 112, area 15 at 36561).
+- Phase 1's start comes at 37432 with life 112 of 160 (the old leg: 130 at 38520). The entry's checks were moved to the new values.
 
 `seg_ch9_chained_sale_phase1` and `seg_ch9_chained_sale_phase1b` **still fail**. They win phase 1 from life 130 (nine hits, 130 →
-32, with the canteen). From life 90, 72 variants of P-S78's phase-1 DODGE leg (start wait, sub-mode 5's jump timing, sub-mode 1's
-evade, the shot radius, the canteen's threshold) were walked from 37314, and all lose. Winning it again needs a new search (P-S78
+32, with the canteen). Variants of P-S78's phase-1 DODGE leg (start wait, sub-mode 5's jump timing, sub-mode 1's evade, the shot
+radius, the canteen's threshold, the hold, the jump's y) were walked from phase 1's start: 72 from life 90 (the first round's
+leg) and 272 from life 112 (two rounds), and all lose. Winning it again needs a new search (P-S78
 took 260 runs) or more life from area 2. The Machine Buster line makes these two legs redundant as a way on: it reaches the title.
 
 **Forges left in `seg_ch9_chained_mb_ending`'s ancestry** (20 entries from `new_game`; every card's forge keys listed):
