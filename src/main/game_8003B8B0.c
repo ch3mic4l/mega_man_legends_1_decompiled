@@ -11,6 +11,7 @@
 #include "actorhelpers.h"
 #include "plwork.h"
 #include "scene.h"
+#include "stage_id.h"
 
 extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[], D_80089F78[]; /* outside the gp window: [] */
 void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
@@ -180,11 +181,11 @@ void func_8003BDC0(u8 *count, s32 tagA, u32 tagB);
  * in stage 6 three words to func_8003BD0C at Game_stage - 0x28, - 0x24, - 0x20 and one to func_8003BDC0 at Game_stage + 0x17. Other stages: nothing. */
 void func_8003BC44(void) {
     if ((u32)((u8)Game_stage[0] - 5) < 2) {
-        if (Game_stage[0] == 5) {
+        if (Game_stage[0] == STAGE_DOWNTOWN) {
             func_8003BD0C((u8 *)Game_stage - 0x1C, D_80089F7C[0]);
             func_8003BDC0((u8 *)Game_stage + 0x16, D_80089F80[0], 0x8FFF0000);
         }
-        if (Game_stage[0] == 6) {
+        if (Game_stage[0] == STAGE_CITY_HALL) {
             func_8003BD0C((u8 *)Game_stage - 0x28, D_80089F84[0]);
             func_8003BD0C((u8 *)Game_stage - 0x24, D_80089F88[0]);
             func_8003BD0C((u8 *)Game_stage - 0x20, D_80089F8C[0]);
