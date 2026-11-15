@@ -7778,14 +7778,14 @@ milestones:
   cd_timing: cpu
   milestone: seg_ch9_chained_sale_maingate
   start: seg_ch9_chained_stage8_card
-  frames: 37400
+  frames: 37500
   evidence: docs/playthrough/4-maingate-ending.md P-S78 (m7-segroute78-r1), stage 8 to the Main Gate's arena by inputs on lane3's
     chain with the sale loadout (segroute76's shop, the Omni-Unit sold, life max 160, the canteen with the Extra Pack, 9,150
     zenny left), Main Gate areas 9 to 3, area 1's hunt and area 2 walked again live, to the start of phase 1
-    (m7-segroute88-r1 re-recorded it on the re-rooted chain, the three walks searched again; life 90 at phase 1's start, was 130);
+    (m7-segroute88-r1 re-recorded it on the re-rooted chain, the three walks searched again; life 112 at phase 1's start, was 130);
     beside seg_ch9_chained_maingate (kept); no card, no override, no forge of its own
   press_file: config/pc_play_seg_ch9_chained_sale_maingate.press
-  input_sha256: 8301ada07a6f7294b934e73bd1ed33fc2b976ad1c595afd5e94c47b8f46adac7
+  input_sha256: 80544bedff943a4618a8ec366fce36e0e937c6f6402a25a7f3d31acb366f92ce
   checks:
   - pass: 10800
     facts:
@@ -7811,30 +7811,30 @@ milestones:
     facts:
       stage: 26
       area: 2
-      x: 1783
-      z: -6088
-      hp: 106
+      x: -2103
+      z: -7201
+      hp: 126
       chapter: 10
-    evidence: CPU replay; area 1's hunt walked live again (m7-segroute88-r1; 126 -> 106), area 2 at 30614.
+    evidence: CPU replay; area 1's hunt walked live again (m7-segroute88-r1; no hit), area 2 at 30194.
   - pass: 34600
     facts:
       stage: 26
       area: 14
       x: 0
       z: 0
-      hp: 90
+      hp: 112
       chapter: 10
-    evidence: CPU replay; area 2 walked live again (m7-segroute88-r1; no pick-up, 106 -> 90), area 14
+    evidence: CPU replay; area 2 walked live again (m7-segroute88-r1; no pick-up, 126 -> 112), area 14
       (was 35640, life 130).
-  - pass: 37400
+  - pass: 37500
     facts:
       stage: 26
       area: 15
       x: 0
       z: 0
-      hp: 90
+      hp: 112
       chapter: 10
-    evidence: CPU replay; areas 14, 10, 13 by the walk, area 15 at 36440, phase 1's start at 37310
+    evidence: CPU replay; areas 14, 10, 13 by the walk, area 15 at 36561, phase 1's start at 37432
       (m7-segroute88-r1; was 38520, life 130).
 - id: seg_ch9_chained_sale_phase1
   cd_timing: cpu
