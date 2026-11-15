@@ -2386,3 +2386,78 @@ title is not reached.
 What would close the gap: the Machine Buster. lane6's pcplay54 earned it by inputs on this chain (Downtown chest 2 0x55B,
 Roll's Item Development 0x4C2, Change Weapon slot 2). Its phase-2 bench is a RAM poke, not an earned run: it left the boss
 at 1,466, against 4,414 for the buster on the same bench.
+
+## P-S82 — the Machine Buster by inputs on the chain; phase 1 won with it at life 80; phase 2 still lost (m7-segroute82-r1)
+
+**The Machine Buster on the chain.** Start: release entry `seg_ch9_chained_stage8_card` (the card lane6's pcplay54 used,
+sha1 c09c0644). New entry `seg_ch9_chained_mb_maingate_card` (press file `config/pc_play_seg_ch9_chained_mb_maingate_card.press`):
+- stage 8 to the Junk Shop: lane6's pcplay54 presses (lane6 d8e450c14, `.team/m54/mbdev_maingate_entry.press`), unchanged.
+  Downtown chest 2 (0x55B, the garbage pail at (-3910, 6739)), the support car in stage 27 area 1, Roll's Item Development
+  (0x4C2), Change Weapon to slot 2 at 13710. The state line equals lane6's capture through pass 19190.
+- The Junk Shop: the sale presses of `seg_ch9_chained_sale_maingate` (cd 24..28, moved +5 for the detour's five CD requests):
+  the Omni-Unit sold, three Life Gauges (life max 160), the canteen and the Extra Pack. The door at 20360, life 160.
+- The Market to Downtown walked live (livewalk, lane6's `rmk.json` route; this lane's old Market presses stalled in stage 4),
+  stage 5 at 20516; then lane6's presses for stages 5, 25 and 18. The Main Gate (stage 26 area 9) at 22990, life 160 of 160.
+- The card is saved live at 23240 (`card: generate, chain: copy`), from the stage-8 card's copy.
+
+Loadout: with the sale, the chain keeps both the Machine Buster and life max 160 (lane6's route without the sale: 112 at the
+Main Gate). So the sale loadout keeps the most life, and the Machine Buster costs it nothing.
+
+**The Main Gate to phase 1.** New entry `seg_ch9_chained_mb_phase1` (its first 1,547 presses are the card entry's):
+- areas 9 to 4: the sale file's presses (cd +5). Life 160 → 144 (two hits in area 5 at 24600) → 120 (three in area 4 at
+  24888..24936). Walked live instead (segroute78's `mgA.json`, 9 variants with area 5 and area 4 moved ±250 in z), these
+  areas cost 74..82, so the presses stay.
+- Area 3 walked live (`mgA.json` from waypoint 36, waypoints 2 and 3 at z +350, past the kind-67 foes): no loss, area 1 at
+  25488.
+- Area 1: the sale file's scene presses, then segroute78's HUNT `h4/d15` on the kind-0x57 from 37590, with a waypoint at
+  (-3760, 6950) for the gap in the z 7135 wall: 120 → 108, area 2 at 38718.
+- Area 2: the old presses to cd:67+908, then segroute78's `x_o0_r500_j250` dodge route from 39710. Areas 14, 10 and 13, an
+  energy pick-up (+16), area 15 at 45306. Phase 1 starts at 46176 with life 124 of 160.
+
+**Phase 1 with the Machine Buster equipped** (kind 19; the legs fire the buster, R2+SQUARE, so the equipped special weapon
+changes nothing there). The legs start from 46182 on segroute80's best DODGE leg. Each round branches a leg a little before
+one of its hits, with one DODGE key changed (a scratch hill climb, `build/pc/segroute82/auto82.py`, not committed). After the
+canteen is used, branches set `heal 0`: a second use opens the START screen on an empty canteen and the leg sticks there.
+
+| round | runs | won | best life | the step |
+|---|---|---|---|---|
+| base | 8 | 3 | 32 | segroute80's leg (`p1_b`), the canteen at 47908 |
+| A, B, C | 70 | 47 | 68 | 49814 hold 6, no second canteen (won at 51796) |
+| D, E | 36 | 9 | 68 | 46942 hold 6 before the canteen (47852, 72 → 128); E: no canteen at all, all 6 lost |
+| F, G, H, I | 156 | 95 | **80** | then 50436 hold 5 (won at 52292) |
+| two chained rounds | 72 | 60 | 80 | ties only |
+
+In all 342 runs and 214 wins. The best, life **80** at phase 2's start (area 15 at 54450), is the release entry
+`seg_ch9_chained_mb_phase1`. segroute80's sale route won at 128 from 130. This route starts phase 1 at 124, and its `rand()`
+state differs after the Machine Buster detour, so segroute80's lineage does not carry over.
+
+**Phase 2 with the Machine Buster** (kind 22, life 16,384). 204 legs from the 68 and 80 starts, all lost:
+- Started 30 passes after area 15 loads, the player is dead in 80 passes (the opening jump). The legs now start at the load
+  (53982, 54454).
+- From 68: lane6's base leg and its Machine Buster leg (`r6_58.json`, `sseq` sub-mode 6: R2+TRIANGLE 38) leave 13,234. Eight
+  one-key variants leave 12,154 at best (r 700). Three rounds of the hill climb reach **9,004** (jy -500 at 54974, jy -700
+  at 55774).
+- The Machine Buster in other sub-modes, from 68 (8 legs with `sseq` for 5, 2+3, 2+3+5 or all): 15,002..16,176, worse than
+  the buster in every one. Held in sub-mode 5's still window, it takes 16 per tick, while the buster's cycle there takes
+  about 540.
+- From 80: r 700 with jy -500 leaves 8,374. Two chained rounds reach **7,744** (r 900 at 57102). Its life: 80 → 56 (sub-mode
+  2, 55860) → 36 (sub-mode 4, 56592) → 20 → 0 (sub-mode 2, 57486, 57514). The boss enters sub-mode 6 (below half life) only
+  at 57590, after the death.
+
+So the Machine Buster never gets its window: lane6's bench (1,466) held it in sub-mode 6, which its 128-life start reached
+alive after the buster's damage. Here the boss reaches sub-mode 6 at the death. Phase 2 is not won, and the title is not
+reached. No census row.
+
+The next lever is life at phase 2's start:
+- Areas 5 and 4 lose 40 on the sale file's presses (five hits at 24600..24936). A walk there that dodges (DODGE or HUNT on
+  the area's foes, not plain waypoints) would start phase 1 at 160. The energy pick-up in area 2 then caps.
+- With that, a phase-1 climb toward segroute80's 128.
+- Phase 2 needs about 128 to reach sub-mode 6 alive, where the `sseq` sub-mode 6 hold pays (lane6's 1,466).
+
+**Tools.** `tools/pc/livewalk.py` DODGE `sseq` {sub: [...]}: those fire presses in that boss sub-mode (still windows too),
+else `seq` (lane6's bench used it as a scratch patch; `tests/test_livewalk.py::test_dodge_sseq_per_sub_mode`).
+
+**Redux** (black box; `jev_play.py replay --backend redux --compare` against the PC capture `build/pc/segroute82/c3/probe.log`,
+to pass 10800, from the stage-8 card): the card file's 1,547 presses and the phase-1 file's first 4,000 presses (the whole
+file is too long for Redux's environment string): `DIFFERENT, first at pass 5100 (same to pass 5090): gmode PC 3 vs Redux 2,
+mode PC 0 vs Redux 11`, 544 of 1,080 lines differ. This is the known difference after the card's Continue (P-S66..P-S80).
