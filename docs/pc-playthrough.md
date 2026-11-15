@@ -1790,6 +1790,39 @@ About 930 runs were made, each to pass 54000.
   87 unused energy without moving the fight before sub-mode 6. Or keep the sub-mode-5 bursts, which do about 6 damage a pass with no dodge needed, and find a dodge for the jump that
   follows them. Alternatively, earn RPD 2 (15,000z): a refractor farm leg, or the sale route's Omni-Unit sale of 24,600z.
 
+### The Machine Buster on the earned chain (m7-pcplay56)
+
+**Why not from the heal terminal.** On lane3's earned chain (`card-earned-ch9-heal-terminal`, lane3 `f5907518c`'s release run)
+Downtown chest 2 is already open (its flag 0x402 set) and 0x55B and 0x4C2 are clear, so the recipe cannot run there. The saved
+cards of that chain show where (`story_card.flag_value` on each card): 0x402 is clear up to `card-lake-earned-boat1-won-survey` and set
+from `card-lake-earned-life-ruins-survey` on. A read-only GDB probe of segroute71's life_ruins replay (every 50 passes) shows
+0x402 set by 17000 and 0x55B by 17050 (the chest), then 0x55B clear at 24650 with the balance 38 → 198: the Junk Shop buys the Motor
+(0x55E, 1,280z) and the Blumebear Parts (320z), which segroute71 needs for its Life Gauge, Power Raiser and Range Booster (wallet
+1,980z, 100z left). So `card-lake-earned-boat1-won-survey` (chapter 5) is the last earned card from which chest 2 still gives the part.
+
+**`card-lake-earned-machine-buster`** (`config/pc_play_seg_lake_earned_machine_buster.press`, PC, `--cd-timing cpu`):
+- Presses to 17248 are segroute71's (Continue, the Lake, Uptown, Downtown, chest 2: "It's a garbage pail...", 0x55B set by 17050).
+- From 17250 (`doorroute.py walk`): south across Downtown and through its Uptown door (CIRCLE facing 1024 at (-6199, 3551)), then
+  west along Uptown's lower road. The support car stands in Uptown area 0 in chapter 5 (`Game_work` +0x78..0x7A = 1, 8, 0): pool
+  `D_8009CF88` slot 0, kind 0x11, at (-6368, -1025, 1664), heading 0. CIRCLE facing 0 from (-6368, 1950) opens SUPPORT (main
+  state 5) at 20484, with no question.
+- Roll, with pcplay54's menu presses moved to that pass: Talk to Roll → Item Development (DOWN, DOWN, CROSS) → OK; 0x55B is clear
+  by 21750 ("The Blumebear Parts were used to make..."), 0x4C2 set by 22850; Special Weapons → Change Weapon → UP → CROSS: `wsel`
+  (`Player_work` +0x172) 11 → 2 by 24300; Leave (DOWN, DOWN, CROSS at the main menu).
+- Back east through Uptown (its Downtown door: CIRCLE facing 3072 from (9283, -518)), across Downtown to its Market door (CIRCLE
+  facing 0 at (5549, -1606)): the Apple Market (stage 4 area 0, (-3584, 3072)) at 27502, the place segroute71's leg reaches at 18600
+  before its Junk Shop. Card at 27698: life 56 of 80, 380z (`zenny_raw` 38, as on the start card: Roll's development is free),
+  chapter 5, the Machine Buster armed, buster 1/1/0/0, parts 14/16. No forge.
+
+**For the release chain.** The card does not join lane3's chain by itself: segroute71's Junk Shop sells the part for 320z of its
+1,980z, so from this card its purchases are 220z short (Life Gauge 500z, Power Raiser 860z, Range Booster 520z against 1,660z);
+one buy has to wait for later money (the Clozer refractors bring 850z by area 9). That choice belongs to lane3's chain.
+
+**Redux** (`~/MML1/bin/pcsx-redux`, lane6's boat1 card, the same press file, state every 50 passes): first difference at pass 5900
+(same to 5850): the `rand()` call count alone (PC 54, Redux 52), in segroute71's inherited presses on the Lake, before any of this
+task's; the first other field at 10150 (yaw PC 2516, Redux 2436). Redux ends in Uptown (stage 8) with life 80 at 27700, so the
+detour is checked on the PC only, like pcplay54's. The PC replays the whole file to stage 4 at (-3584, 3072), life 56.
+
 ## Continue after GAME OVER (m7-gotitle1)
 
 The title object `D_80098AA8` (kind byte +0, step +1; `func_80013420` runs its kind's handler) was traced on the PC (gdb, every
