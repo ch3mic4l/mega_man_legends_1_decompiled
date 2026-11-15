@@ -2470,3 +2470,127 @@ else `seq` (lane6's bench used it as a scratch patch; `tests/test_livewalk.py::t
 to pass 10800, from the stage-8 card): the card file's 1,547 presses and the phase-1 file's first 4,000 presses (the whole
 file is too long for Redux's environment string): `DIFFERENT, first at pass 5100 (same to pass 5090): gmode PC 3 vs Redux 2,
 mode PC 0 vs Redux 11`, 544 of 1,080 lines differ. This is the known difference after the card's Continue (P-S66..P-S80).
+
+## P-S84 — the Main Gate's areas 5, 4, 3 and 1 with no life lost; phase 1 won at life 104; phase 2 still lost (m7-segroute84-r1)
+
+**Areas 5 and 4** (segroute82's lever: five hits, 40 life, at 24600..24936). Start: the presses of `seg_ch9_chained_mb_phase1`
+to area 5's entry (24400, life 160), then walked live. The hits were not shots: each area has stationary kind-67 records (life
+640), two at area 5's ramp top (x -490, z -10875 and -11149) and one on area 4's path (-1097, -13572). The sale file's presses
+walk the north edge past them while they are in sub-mode 3, and the body contact there costs 8 a touch. Measured:
+- killing them costs more than it saves. With the buster (HUNT `kinds [67]`, fire 800) both of area 5's die by 25194, but life
+  is 116. The Machine Buster (R2+TRIANGLE, tapped or held) killed none in 1,200 passes;
+- a south path round them loses 72..132 (they leave their posts in sub-modes 5 and 6 and follow);
+- a wait at the ramp's foot (-1781, -10945), then the north edge (z -10790), needs the right timing. Waits of 0, 10, 20, 30,
+  45 and 60 steps (4 passes each) give 136, **160**, 128, 128, 142 and 152 at area 4. The 10-step wait (40 passes) passes
+  them in sub-mode 2, before their sub-mode 3;
+- area 4: the north edge (z -13372..-13400) with no wait gives 160 at area 3 (24826). Waits of 10..60 steps also give 160.
+  The south path gives 150..160 and is slower.
+
+Area 3: segroute78's waypoints, unchanged, give 160 at area 1 (25246). With waypoints 2 and 3 moved +350 or +500 in z, the
+result is 136.
+
+**Area 1.** The committed file's cd-relative scene presses (its presses 1984..3749) carry over: the walk to area 3's door ends
+240 passes earlier, and every scene press is timed from a CD request. Then segroute78's kind-0x57 HUNT (`a1m15` / `a1m19`)
+goes live. Over 24 start passes (37300..37444), the results run from 10 to **144**; the best is `a1m19` from 37412. Area 2
+is at 38682 with 144 (was 108).
+
+**Area 2.** The same file's cd-relative presses (4251..4614), then segroute82's dodge route. This step was the noisiest:
+- the route alone reaches the panels about 1,100 passes earlier than in segroute82's run, and the passage east does not
+  open yet;
+- a wait in place at the panels lets the kind-26 drones (they home on the player) land four hits;
+- the best is nine dodging back-and-forth walks between (-3421, -3257) and (-2904, -3026) before the panels: 144 → **132**
+  (two drone hits at 40241). 40 more variants (wait place, dodge radius 300/500/800, side, jump, hold, start pass, a seeded
+  jitter of the points) give 68..129, or stay stuck;
+- with dodge radius 800 no hit lands, but the walker never gets past legs 4..8.
+
+Areas 14, 10 and 13 ride on a fixed clock: cd 69 + 730, + 1,870 and + 2,020, then area 15 at + 2,770 (46500). The file's
+cd:69 presses carry over. Phase 1 starts at 47377 with life **132** (was 124).
+
+**Phase 1** (kind 19). The base is segroute80's DODGE leg (`p1_b`), and it wins at 44. Branch rounds follow, each child
+branched 30..200 passes before a hit with one key changed (`build/pc/segroute84/auto84.py`, scratch; a branch after the
+leg's canteen use gets `heal 0` itself):
+
+| round | runs | won | best life | the step |
+|---|---|---|---|---|
+| A | 144 | 99 | **104** | 48021: jy -400 (the canteen at 50903, 72 → 128) |
+| B, C | 165 | 154 | 104 | ties only (hold, jy, r, evade 1, jump 5) |
+| D | 30 | 25 | **112** | 50743: canteen below 60 instead of 80, jy -400 (the canteen at 51969, 48 → 104) |
+| E | 63 | 63 | 112 | ties only |
+
+The release entry `seg_ch9_chained_mb_dodge_phase1` holds round A's 104 leg (the boss dead at 52641, phase 2 loads at
+54832 with 104). On the committed route (5,850 samples), phase 1's life goes:
+- sub-mode 4 (the charge-and-land): 60 in 5 hits;
+- sub-mode 3: 24 in 2;
+- sub-modes 1, 2, 5 and 6: none.
+
+The buster's damage per sub-mode is 2,070 in sub-mode 1, 1,510 in 3, 1,260 in 4, 720 in 5 and 4,680 in 6.
+
+**Phase 2** (kind 22, life 16,384), from 104 at 54832:
+- the base legs are segroute82's best rules (the 5,636 leg's: evade 1/2/3/4, the windows, still 5 and lane6's sub-mode-6
+  `sseq`) and lane6's `r6_58`. They leave 11,974 and 13,594;
+- six chained rounds (`climb2.sh`, 456 legs) bring it to **6,202** (`r2A5`), after branches at 55350 (jr 1200), 60076 (r 500),
+  60296 (jy -300), 60870 (r 900) and 60916 (hold 8);
+- the player dies in sub-mode 6. It is entered at 61052 with life 28. The kind-50 missiles hover round the player and are
+  launched about 60 and 150 passes in, and stepping across their line does not shake them;
+- six branches at 61020 with sub-mode-6 jumps at 50, 58, 100, 120 or 140 passes, or evade 2,500, change nothing (6,664, all
+  dead). With 28 life the second launch kills;
+- three more rounds with the evade radii as keys (`e1`..`e6`) reach **5,228**, after branches at 60846 (evade 4 at 1,600),
+  61326 (evade 2 at 2,500) and 61576 (jy -500). Then 5,170 after 62380 (evade 3 at 1,600). On that leg, sub-mode 6 starts
+  at 62492 with the boss at 5,404 and the player at 28;
+- sub-mode-6 variants branched at 62400 and 62460: flee 2,500 (5,314), flee in two spans (5,186), shot kinds 51 and 130 or
+  standing still (5,170, no change). Dropping lane6's `sseq` (the buster fires in sub-mode 6 too) gives **4,954**. The
+  Machine Buster hold deals less there than the buster's cycle (192 against 450 in comparable spans);
+- one more round on that leg: **4,684** after 62526 (evade 1 at 2,000). The player still dies in sub-mode 6, at 63202, after
+  a hit at 62558 (28 → 12). In all, 1,220 phase-2 legs were run, and all of them were lost.
+
+From 112 (54688; the round-D leg), the bases leave 13,864 and 15,124. Four chained rounds (408 legs) stall at 7,744: there,
+sub-mode 6 starts with the player at 4, because sub-modes 2 and 4 cost 52 on that line. The 104 line stays the one to build
+on.
+
+Phase 2 is not won. The title is not reached, so there is no census row. The best boss life is **4,684** from 104, against
+segroute82's 5,636 from 80.
+
+The next lever:
+- life entering sub-mode 6. Sub-mode 6 costs 28..32 in two launches, so a leg needs about 40 there. The 104 line enters
+  it at 28 (boss 5,404); 12 more life would carry the 4,684 leg past the second launch;
+- the remaining phase-2 hits before it (sub-modes 2, 3 and 4);
+- area 2's 12 and the energy pick-up it can drop (+16, seen in a waiting run).
+
+**Redux** (black box; `jev_play.py replay --backend redux --compare`, the new file's first 4,000 presses to pass 10800, from
+the stage-8 card, against a PC capture of the same): `DIFFERENT, first at pass 5100 (same to pass 5090): gmode PC 3 vs Redux 2,
+mode PC 0 vs Redux 11`, 545 of 1,080 lines differ. This is the known difference after the card's Continue (P-S66..P-S82). The
+new route's own part (from pass 24400) is past it.
+
+**Technique per boss sub-mode** (m7-segroute84 item 4; what the best legs press, in livewalk DODGE terms. "Fire" is the
+buster, `R2+SQUARE 4`, while the boss is within `r` and in front; "jump" is a jump with the stick away from the boss).
+
+Phase 1 (kind 19), the 104 leg (`rA/qp1_b_P48021_jy-400`):
+
+| sub-mode | press | measured (committed route) |
+|---|---|---|
+| 1 | evade: run out to 1,600 from the boss, then fire | no hits; the boss takes 2,070 |
+| 2 | fire from range 1,500 | no hits, no damage (the boss is out of reach) |
+| 3 | fire; side-step the kind-48 shots (`shot [48]`) | 2 hits, 24 lost; 1,510 dealt |
+| 4 (charge and land) | fire; side-step; the worst sub-mode | 5 hits, 60 lost; 1,260 dealt |
+| 5 | jump 28 passes in (`jumps {5: 28}`), jy -400, then fire | no hits; 720 dealt |
+| 6 | fire, buster held 4 (`hold 4`) | no hits; 4,680 dealt, the most |
+| any | the canteen (START, the item menu) once, below 80 (round D: below 60, life 112) | +56 |
+
+Phase 2 (kind 22), the 4,684 leg (`r2E1/n_P62400_nosseq_P62526_e12000`):
+
+| sub-mode | press |
+|---|---|
+| 1 | evade to 2,000, then fire |
+| 2 | evade to 2,500; fire only in the window 34..54 passes into the sub-mode |
+| 3 | evade to 1,600; fire only in 22..48 |
+| 4 | evade to 1,600; jump 31 passes in (`jumps {4: 31}`) |
+| 5 | stand still for 60 passes (`still {5: [[0, 60]]}`), then fire; no hits, 450..1,620 dealt in the measured branches |
+| 6 | the buster, not the Machine Buster (no `sseq`), in the window 24..56; 450 dealt, 28 lost to the kind-50 launches |
+| any | side-step kinds 129 and 50 (`shot`), dodge radius 900, buster held 8, jump range 1,200 (jr), jy -500, return home to (0, 0) |
+
+The rule both phases share: dodge, do not trade. Every life lost is a hit taken while firing (phase 1 sub-modes 3 and 4,
+phase 2 sub-mode 6). Phase 2's sub-mode 6 is what kills; no tested press survives its two kind-50 launches with less than
+about 40 life.
+
+The Machine Buster does not pay in this fight. In phase 1 the legs fire the buster. In phase 2, lane6's sub-mode-6 hold lost
+to the buster on the 104 line (5,170 → 4,954), and segroute82 measured it worse in sub-modes 2, 3 and 5.
