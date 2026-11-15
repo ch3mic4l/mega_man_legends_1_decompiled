@@ -7632,6 +7632,62 @@ milestones:
       hp: 32
       chapter: 10
     evidence: CPU replay; the scenes (areas 2 and 11), area 15 again at 48264, phase 2's start (kind 22, life 16384).
+- id: seg_ch9_chained_sale_phase1b
+  cd_timing: cpu
+  milestone: seg_ch9_chained_sale_phase1b
+  start: seg_ch9_chained_stage8_card
+  frames: 46620
+  evidence: docs/playthrough/4-maingate-ending.md P-S80 (m7-segroute80-r1), seg_ch9_chained_sale_maingate's presses, then the
+    Main Gate's phase 1 won at life 128 (a hill climb over seg_ch9_chained_sale_phase1's leg), to phase 2's start;
+    beside seg_ch9_chained_sale_phase1 (kept); no card, no override, no forge of its own
+  press_file: config/pc_play_seg_ch9_chained_sale_phase1b.press
+  input_sha256: 935fc18ceed1cdd80068898c1a0e62870741f994556ef1c9a4b683c9b3e1be4b
+  checks:
+  - pass: 38520
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      z: 0
+      hp: 130
+      chapter: 10
+    evidence: CPU replay; as seg_ch9_chained_sale_maingate, phase 1's start.
+  - pass: 42000
+    facts:
+      stage: 26
+      area: 15
+      x: -237
+      z: -294
+      hp: 106
+      chapter: 10
+    evidence: CPU replay; two hits (130 -> 106), the canteen not yet used.
+  - pass: 44400
+    facts:
+      stage: 26
+      area: 15
+      x: -947
+      z: 949
+      hp: 128
+      chapter: 10
+    evidence: CPU replay; the canteen used, phase 1's boss (kind 19) dead at 44378 at life 128.
+  - pass: 45606
+    facts:
+      stage: 26
+      area: 11
+      x: 0
+      z: 0
+      hp: 128
+      chapter: 10
+    evidence: CPU replay; the boss's scene (area 2 from 45084, then area 11).
+  - pass: 46566
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      z: 0
+      hp: 128
+      chapter: 10
+    evidence: CPU replay; area 15 again at 46566, phase 2's start (kind 22, life 16384), HP 128.
 - id: seg_heal_street1_big
   cd_timing: cpu
   milestone: seg_heal_street1_big
