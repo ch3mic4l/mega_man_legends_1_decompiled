@@ -1665,6 +1665,77 @@ the third slot's Omni-Unit 0x514 gives the only rapid level; no rapid part is so
   Machine Buster is the first candidate (part on the chain's own path, no heavy-weapon walk). The Powered Buster is second (7.3 a
   pass on paper, its part behind stage 9 area 8's unreached route, and it changes the walk).
 
+### The Machine Buster by inputs and phase 2 with it (m7-pcplay54)
+
+**Where it was done.** On decomp's chain: its `seg_ch9_chained_stage8_card` and the `seg_ch9_chained_maingate` presses. They are
+on decomp's branch, not on lane6 or master, so this was run in a scratch worktree of decomp's tip (`4c2ec38b7`, PC build only). It is
+not saved as a card and no milestone is added: a lane6 entry cannot start from decomp's ids, and the task forbids a master merge.
+Lane6's own chain cannot earn the weapon at this point. On `seg_heal_stage8_card` the same walk to chest 2 gets "It's empty."
+(0x55B and 0x4C2 clear, 5,250z, slot 13 armed by the inherited forge); why the chest is empty on that chain was not traced.
+
+**The part, the development and the arming, all by inputs (PC, `--cd-timing cpu`).**
+- *Chest 2* on the first Downtown crossing (doorroute walk from pass 5650 over the stage-8 card's own presses):
+  - a 20-step wait lets a car pass (at 10 or 30 steps a car pushes the player off the route);
+  - the walk goes to (-3910, 6739) and presses CIRCLE facing 1024 twice: "It's a garbage pail", and 0x55B is set at pass 6226;
+  - then CIRCLE facing 3992 at (780, 8167) opens the door to stage 9 (7774).
+- *Stage 9 and stage 27 area 2*: decomp's own presses.
+- *The support car*:
+  - its place is `Game_work` +0x78..0x7A = (1, 27, 1) from stage 8 to the Main Gate, so it stands in stage 27 area 1;
+  - areas 1 and 2 are one map: walking +x at about x 1,250 moves z by 7,168 with no CD request;
+  - the walk goes to (-3175, 1664) and presses CIRCLE facing 1024. The question (text 0xD2) is answered with the cursor on 0
+    (the walker's `sel`), and SUPPORT opens (main state 5) at pass 9932.
+- *Roll*:
+  - Talk to Roll → Item Development (DOWN, DOWN, CROSS) → OK. After "Ta-da!", 0x4C2 is set at pass 12260.
+  - Special Weapons → Change Weapon → UP to the Machine Buster → CROSS: `Player_work` +0x172 becomes 2 at pass 13710 (it was 11,
+    the Splash Mine).
+  - Enhance Weapon shows the first ATK step as "Cost: 3400 zenny" with 4,600z held. Nothing was bought: the shop's Life Gauge and
+    Energy Canteen need 1,650z, and the cheapest Machine Buster steps are SPC 1,200z and RNG 2,600z.
+- *Back to the Market*: across the area-1/2 seam to door 1 of area 2, CIRCLE facing 2048 at (6144, 24672); stage 4 at pass
+  17782. That is CD request 29 against decomp's 24, so decomp's later `cd:N+K` presses are moved by +5.
+- *The Junk Shop* by decomp's moved presses: life max 112 and the Canteen.
+- *Out of the Market*: the moved presses stop at (-3634, 3545) against a different crowd (`rand()` has moved). A walk to door 1
+  (-3584, 2990), CIRCLE facing 0, reaches Downtown at 20738.
+- *To the Main Gate*: decomp's moved presses again: stage 25 at 21400, stage 18 at 22300, stage 26 (the Main Gate) at 23200.
+  There life is 112, the Machine Buster is armed with 128 energy, and 0x4C2 and 0x55B are set.
+
+Lane6's own `pc_game` replays the whole file (1,538 presses, `jev_play.py replay --backend pc`) to the same end: stage 26 at pass
+23400, hp 112. Redux (`~/MML1/bin/pcsx-redux`, same card, step 50): first difference at pass 5100 (same to 5050; main state PC 3
+vs Redux 2), in stage 8 just after the Continue and before any of this task's presses. Redux stays in Downtown and enters stage 25
+at 17800 with hp 96, so the detour is checked on the PC only.
+
+**The Main Gate.** Decomp's area 6 to 3 waypoint route (segroute66 `mg4/v003`, its leading wait dropped) was walked live from the
+area-6 moment (27620..27720 tried). Area 1 was reached with life 48 at best (27630; decomp's run reached it with 88). The walk
+stopped there: area 1's hunt and area 2 are decomp's open segroute78 work, which this task leaves alone.
+
+**Phase 2 with the Machine Buster: a scratch bench, a RAM poke, not an earned state.** Decomp's phase-1 preamble from its
+stage-8 card was used, with a scratch hook in `pc_jev_state_text` (`M54_MB=pass,a,e,r,p`, not committed). At that pass the hook
+sets 0x4C2, the four level bytes of slot 2, a full energy, and +0x170 / +0x172 = 2, +0x44E / +0x44F = 1. A card forged with the
+weapon cannot be used: the preamble is lost in the Main Gate (stuck at CD request 42), because an armed special changes the walk.
+The walker has a scratch per-sub-mode fire option (`sseq`, `dfire`: TRIANGLE held during the dodge steps), also not committed.
+About 200 runs were made, each to pass 54000.
+- *Firing.* The Machine Buster fires while R2+TRIANGLE is held. Taps of 4 passes fire about once (energy 128 → 126 in 2,000
+  passes). A 20-pass hold spends 44 energy for 6,616 damage at level 0, about five times the buster's rate, but the hold stops the
+  dodges.
+- *Levels.* The weapon was armed at pass 37000, before the arena loads (armed at 44960, any level reads as 0). Only the rapid byte
+  changed the output: held fire did 6,616 / 7,240 / 9,196 damage at RPD 0 / 1 / 2. The ATK and ENG bytes changed nothing; ATK 7
+  equals ATK 0. Whether Roll's own enhancement also updates a value the poke misses was not checked. RPD 1 costs 5,000z, more than
+  the chain holds.
+- *Best boss life with it: 4,734* (pass 49436), from the held Machine Buster in sub-mode 6 only. The buster's 4,414 (49682) is not
+  beaten, and no run won. Others:
+  - the Machine Buster in sub-mode 6 while dodging: 4,894;
+  - in sub-mode 1: 6,330;
+  - in sub-mode 5 (the boss stands still): 5,456 at 46790. This one does the most damage, 10,928 in 1,830 passes, then dies.
+- *Where life is lost.*
+  - The buster leg loses 72 in sub-mode 6 and 16 in sub-mode 3.
+  - The sub-mode-5 Machine Buster leg is hit by the first jump (sub-mode 3, 16 + 24 at passes 45758 and 45770) right after its
+    first burst, then in sub-mode 2 (32, then 16).
+  - These did not find a dodge for that jump: grids over the jump radius, the landing height, the hold, running straight away,
+    and the windows of sub-modes 2, 3 and 6 (24 + 32 + 16 runs).
+- *The Energy Canteen.* Decomp's START-screen heal presses (segroute70) stall the fight on this chain: the screen does not close,
+  and the boss is barely hurt (14 runs).
+- *Next.* Keep the sub-mode-5 bursts, which do about 6 damage a pass with no dodge needed, and find a dodge for the jump that
+  follows them. Alternatively, earn RPD 2 (15,000z): a refractor farm leg, or the sale route's Omni-Unit sale of 24,600z.
+
 ## Continue after GAME OVER (m7-gotitle1)
 
 The title object `D_80098AA8` (kind byte +0, step +1; `func_80013420` runs its kind's handler) was traced on the PC (gdb, every
