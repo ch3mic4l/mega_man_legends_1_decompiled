@@ -131,6 +131,8 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_earned_mb_city_gauge',   # m7-pcplay58 (replaces m7-pcplay57's seg_lake_earned_mb_clozer_city_heal)
         'seg_lake_earned_mb_uptown_win',   # m7-pcplay58
         'seg_lake_earned_mb_subcity1',   # m7-pcplay58
+        'seg_lake_earned_mb_city_gauge_machine',   # m7-pcplay58
+        'seg_lake_earned_mb_heal_terminal_machine',   # m7-pcplay58
         'seg_lake_earned_mb_heal_terminal',   # m7-pcplay57
         'seg_lake_earned_life_clozer_air_win',
         'seg_lake_earned_life_clozer_air_first',
@@ -1470,7 +1472,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 310  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +3, -1
+    assert len(doc["milestones"]) == 312  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1499,7 +1501,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 310  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +3, -1
+    assert len(doc["milestones"]) == 312  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
@@ -1946,3 +1948,25 @@ def test_pcplay58_life_gauge_uptown_win_and_subcity1_on_the_machine_buster_branc
     assert (win['stage'], win['area'], win['x'], win['z'], win['hp'], win['chapter']) == (25, 3, 0, 0, 48, 9)
     sub = by_id['card-lake-earned-mb-subcity1']['checks'][-1]['facts']
     assert (sub['stage'], sub['area'], sub['x'], sub['z'], sub['hp'], sub['chapter']) == (29, 0, 512, 8960, 96, 9)
+
+
+def test_pcplay58_machine_buster_selected_at_the_support_car_by_inputs():
+    # m7-pcplay58: the city-gauge leg with Change Weapon at the support car (the cat moved by shots, Talk to Roll), the Machine
+    # Buster selected (wsel 2) from the car on; the heal-terminal inputs replay unchanged from that card
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    g = by_id['card-lake-earned-mb-city-gauge-machine']
+    t = by_id['card-lake-earned-mb-heal-terminal-machine']
+    assert g['start'] == 'card-lake-earned-mb-clozer-air-win' and t['start'] == g['id']
+    assert t['press_file'] == by_id['card-lake-earned-mb-heal-terminal']['press_file']
+    assert t['input_sha256'] == by_id['card-lake-earned-mb-heal-terminal']['input_sha256']
+    for e in (g, t):
+        assert e['cd_timing'] == 'cpu' and e['card']['chain'] == 'copy'
+        assert not {'chapter', 'equipment', 'set_flags', 'clear_flags', 'player_bytes'} & set(e['card'])
+        assert all(c['facts']['wsel'] == 2 for c in e['checks'])
+    gf = [c['facts'] for c in g['checks']]
+    assert [(f['stage'], f['area'], f['hp'], f['zenny_raw']) for f in gf] == [
+        (27, 1, 80, 103), (4, 0, 80, 103), (4, 1, 96, 53), (4, 0, 96, 53), (25, 3, 96, 53)]
+    assert (gf[-1]['x'], gf[-1]['z']) == (-6144, 8192)
+    h = t['checks'][-1]['facts']
+    assert (h['stage'], h['chapter'], h['pending_chapter'], h['hp']) == (26, 8, 9, 96)

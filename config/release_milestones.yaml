@@ -11130,6 +11130,194 @@ milestones:
       flag53d: 1
       wsel: 8
     evidence: 'm7-pcplay58 PC replay: the Main Gate heal terminal, chapter 8 pending 9, life 96'
+- id: card-lake-earned-mb-city-gauge-machine
+  milestone: seg_lake_earned_mb_city_gauge_machine
+  start: card-lake-earned-mb-clozer-air-win
+  cd_timing: cpu
+  frames: 25704
+  evidence: 'docs/pc-playthrough.md (m7-pcplay58): mb-city-gauge with the Machine Buster selected at the support car by inputs (the cat moved
+    by shots, Talk to Roll, Change Weapon), the Life Gauge bought and the walk to stage 25 area 3; inherited Woods 0x604 forge via card-lake-earned-machine-buster;
+    no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_city_gauge_machine.press
+  input_sha256: fe9970b72d1560c5b62f2dc59455e91fdd8b0445cd43fc64aa37394f57508daf
+  card:
+    generate: true
+    at: 25700
+    files: 1
+    chain: copy
+  checks:
+  - pass: 19700
+    facts:
+      stage: 27
+      win: 46
+      area: 1
+      x: -3104
+      y: -1
+      z: 1664
+      yaw: 3072
+      hp: 80
+      gmode: 3
+      msg: 0
+      chapter: 8
+      pending_chapter: 8
+      zenny_raw: 103
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag521: 1
+      flag53d: 1
+      wsel: 2
+    evidence: 'm7-pcplay58 PC replay: the support car (stage 27 area 1) after Change Weapon: the Machine Buster selected (wsel 2)'
+  - pass: 22460
+    facts:
+      stage: 4
+      win: 23
+      area: 0
+      x: -3584
+      y: -1
+      z: 8608
+      yaw: 0
+      hp: 80
+      gmode: 3
+      msg: 0
+      chapter: 8
+      pending_chapter: 8
+      zenny_raw: 103
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag521: 1
+      flag53d: 1
+      wsel: 2
+    evidence: 'm7-pcplay58 PC replay: Apple Market (stage 4) at its arrival, life 80 of 80, 1,030z, the Machine Buster selected'
+  - pass: 23800
+    facts:
+      stage: 4
+      win: 23
+      area: 1
+      x: -32
+      y: -1
+      z: 304
+      yaw: 0
+      hp: 96
+      gmode: 3
+      msg: 14
+      chapter: 8
+      pending_chapter: 8
+      zenny_raw: 53
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag521: 1
+      flag53d: 1
+      wsel: 2
+    evidence: 'm7-pcplay58 PC replay: the Junk Shop counter, the Life Gauge bought: life 96 (max 96), 530z'
+  - pass: 24400
+    facts:
+      stage: 4
+      win: 23
+      area: 0
+      x: -4000
+      y: -1
+      z: 4216
+      yaw: 3072
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 8
+      pending_chapter: 8
+      zenny_raw: 53
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag521: 1
+      flag53d: 1
+      wsel: 2
+    evidence: 'm7-pcplay58 PC replay: out of the Junk Shop, Apple Market area 0'
+  - pass: 25698
+    facts:
+      stage: 25
+      win: 44
+      area: 3
+      x: -6144
+      y: -1
+      z: 8192
+      yaw: 3072
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 8
+      pending_chapter: 8
+      zenny_raw: 53
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag521: 1
+      flag53d: 1
+      wsel: 2
+    evidence: 'm7-pcplay58 PC replay: stage 25 area 3 at (-6144, 8192), life 96 of 96, 530z, the Machine Buster selected'
+- id: card-lake-earned-mb-heal-terminal-machine
+  milestone: seg_lake_earned_mb_heal_terminal_machine
+  start: card-lake-earned-mb-city-gauge-machine
+  cd_timing: cpu
+  frames: 13152
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57, m7-pcplay58): segroute75''s heal-terminal inputs (lane3 5c2409fe7) unchanged from the Machine
+    Buster branch with the Life Gauge; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge; from card-lake-earned-mb-city-gauge-machine
+    (the Machine Buster selected)'
+  press_file: config/pc_play_seg_lake_earned_mb_heal_terminal.press
+  input_sha256: 199d15f4a6eba1a48a103bfb7440c4f8797eb76d1b7966f54f91b5a80ff12af3
+  card:
+    generate: true
+    at: 13150
+    files: 1
+    chain: copy
+  checks:
+  - pass: 13148
+    facts:
+      stage: 26
+      win: 45
+      area: 0
+      x: -1578
+      y: -1
+      z: 3789
+      yaw: 1944
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 8
+      pending_chapter: 9
+      zenny_raw: 53
+      buster_attack: 2
+      buster_energy: 1
+      buster_range: 2
+      buster_rapid: 0
+      part0: 10
+      part1: 11
+      part2: 0
+      flag521: 1
+      flag53d: 1
+      wsel: 2
+    evidence: 'm7-pcplay58 PC replay: the Main Gate heal terminal, chapter 8 pending 9, life 96, the Machine Buster selected'
 - id: card-lake-earned-mb-uptown-win
   milestone: seg_lake_earned_mb_uptown_win
   start: card-lake-earned-mb-city-gauge
