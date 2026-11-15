@@ -2728,3 +2728,78 @@ P-S84's: the known difference after the card's Continue. The new part (from 5483
 
 **PC fixes.** None in the game or `src/pc`: no PC stop or wrong behaviour was seen. The walker fix above is in
 `tools/pc/livewalk.py`.
+
+## P-S88 — the chain re-rooted on master's earned card-forest-entrance; the Machine Buster line to the title again (m7-segroute88-r1)
+
+**What changed.** The master merge (2dbe5e0d2) replaced `card-attack-boss` → … → `card-woods-boss-604` above
+`card-forest-entrance` with master's earned road: `new_game` → `card-attack` → `card-attack-unforged-win` →
+`card-cityhall-unforged-heal` → `card-road-stage10` → `card-forest-entrance` (which still forges `equipment: uptown_nolife`).
+Everything below it is lane3's chain as before, so the re-rooting came with the merge; no entry's `start` changed. Measured
+on the cards of the local release run (raw zenny is in ten-zenny units):
+
+| Card | zenny_raw (zenny) |
+| --- | --- |
+| `card-forest-entrance` | 91 (910) |
+| `card-cardon-chapter4` | 136 (1,360) |
+| `card-lake-chained-chapter7` | 146 (1,460) |
+| `card-ch8-chained-heal` | 346 (3,460) |
+| `seg_ch9_chained_stage8_card` | 521 (5,210) |
+
+Against the old chain's stage-8 card (run at stage 8 after the Continue, pass 4940), the new one differs in three facts only:
+zenny_raw 521 against 460 (5,210 against 4,600 zenny) and the part flags 0x50D and 0x50F, set on the new chain only (master's road
+owns those parts; 0x50F is the Turbo Charger β, which sells for 30). Life after the Continue is 96 on both; HP, chapter and every
+other flag the legs test are the same.
+
+**The failure.** The farm release check of the merge (293/300) failed only the seven entries that start from
+`seg_ch9_chained_stage8_card`'s shop: the two parts sit above the Omni-Unit Ω in the sell list, so the old presses sold the
+first of them for 50 (raw 356 → 361) in place of the Omni-Unit's 24,600 (one DOWN more sells the next, 30: raw 356 → 359), and of the three Life Gauges only the first was
+bought (raw 361 → 61); the second and third were refused, so life max stayed 128 against the old 160, and the rest of each leg ran on the wrong state.
+
+**The fix, by inputs.**
+- The shop: two more DOWNs (cd:33+877, +893) before the sale's CROSS, the rest of cd 33 and the presses after the shop 32 passes
+  later. The sale brings 24,600 again: three Life Gauges to max 160, the canteen and the Extra Pack; 9,760 zenny left (the old chain
+  had 9,150: 610 more, the new card's extra).
+- Downtown (stage 5, cd 38): walked again live (livewalk: the old capture's waypoints to (7775, 3052), TURN 2928, CIRCLE). The
+  cars move differently on the new rand (16,252 calls at stage 5, old 16,311), and the old presses stopped at x 7661.
+- Stage 18's door: retimed by a sweep (all of cd 44 2 passes later, the door's two presses 32 later), so the Main Gate's load
+  (cd 45) comes at 22987 with 18,814 `rand()` calls (old 22981 / 18,815; a 2-D sweep found no exact pair).
+- From cd 45 on, every Main Gate press is the old one; the pass-absolute ones are 6 passes later.
+
+**Results** (cpu timing, one replay each):
+- `seg_ch9_chained_mb_maingate_card`: the Main Gate's entry at 22987, life 160 of 160, card at 23240.
+- `seg_ch9_chained_mb_dodge_phase1`: phase 2's start at life 104, as before (one position check moved: 47380, x 52, z -52).
+- `seg_ch9_chained_mb_ending`: phase 2 won with life 4 again, chapter 11 at 74500, the ending and the title at 99400 (life 80):
+  all of the entry's checks hold except two mid-phase-2 positions, which have been moved (62560: x 42, z -358, life 28, was 12;
+  65760: x -993, z -400).
+- `seg_ch9_chained_mb_phase1` (the older non-dodge phase 1): only a shift of 6 of 0..16 wins it; area 15 at 54456 (was 54450),
+  life 80.
+
+**The sale line.** `seg_ch9_chained_sale_maingate` (P-S78's sale loadout without the Machine Buster) fails the same way at the shop
+(cd 28 there), and the same two DOWNs fix it. Its Main Gate part was walked live and does not survive the new state:
+- Stage 18's door retimed to the old `rand()` count (15,260 at the load, found by a sweep), but the old presses still lost area 4.
+- So its three live walks were searched again with segroute78's own routes: areas 9 to 3 (mgA, 400 variants; 160 → 134 → 126,
+  area 1 at 16946); area 1's kind-0x57 hunt (h4, 64 variants; 126 → 106, area 2 at 30614); area 2 (a2, 81 variants; no energy
+  pick-up this time, 106 → 90, area 15 at 36440).
+- Phase 1's start comes at 37310 with life 90 of 160 (the old leg: 130 at 38520). The entry's checks were moved to the new values.
+
+`seg_ch9_chained_sale_phase1` and `seg_ch9_chained_sale_phase1b` **still fail**. They win phase 1 from life 130 (nine hits, 130 →
+32, with the canteen). From life 90, 72 variants of P-S78's phase-1 DODGE leg (start wait, sub-mode 5's jump timing, sub-mode 1's
+evade, the shot radius, the canteen's threshold) were walked from 37314, and all lose. Winning it again needs a new search (P-S78
+took 260 runs) or more life from area 2. The Machine Buster line makes these two legs redundant as a way on: it reaches the title.
+
+**Forges left in `seg_ch9_chained_mb_ending`'s ancestry** (20 entries from `new_game`; every card's forge keys listed):
+- `card-forest-entrance`: `equipment: uptown_nolife` (master's).
+- `card-clozer-chained-gen-boss-join`: `stage: 19, entry: 8, pos: -1280,-769,-1344,2048` (the raised boss entrance).
+
+**Item 2b, not done.** Lane6's `pcplay_chained_clozer_raised_walk` / `pcplay_chained_clozer_boss_card` already earn the walk onto
+the raised floor from `card-clozer-chained-keys535-534` (the same position as the forge, then the boss and the right chest). Walked
+live here as a check, it reaches the forged position by inputs. Re-pointing `card-clozer-chained-boss` on it changes the cards
+below (lane6's card has weapon 8, the Active Buster, where ours has 11, the Splash Mine, and sets flags 0x44B
+and 0x4C8), and lane6's own notes
+(3-clozer.md) say `console_return_chained.press` from that card loses in area 5 at 8300. So every leg from the console return to
+`card-ch8-chained-heal` would need recording again. That did not fit this task beside the Main Gate legs, and the forge stays.
+
+**Redux.** No new press file, so no Redux comparison: the five changed files are re-recordings of existing entries, and the PC
+first difference after a card's Continue is P-S84's known one.
+
+**PC fixes.** None: no PC stop or wrong behaviour was seen.
