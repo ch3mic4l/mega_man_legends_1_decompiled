@@ -1713,7 +1713,7 @@ stage-8 card was used, with a scratch hook in `pc_jev_state_text` (`M54_MB=pass,
 sets 0x4C2, the four level bytes of slot 2, a full energy, and +0x170 / +0x172 = 2, +0x44E / +0x44F = 1. A card forged with the
 weapon cannot be used: the preamble is lost in the Main Gate (stuck at CD request 42), because an armed special changes the walk.
 The walker has a scratch per-sub-mode fire option (`sseq`, `dfire`: TRIANGLE held during the dodge steps), also not committed.
-About 780 runs were made, each to pass 54000.
+About 930 runs were made, each to pass 54000.
 - *Firing.* The Machine Buster fires while R2+TRIANGLE is held. Taps of 4 passes fire about once (energy 128 → 126 in 2,000
   passes). A 20-pass hold spends 44 energy for 6,616 damage at level 0, about five times the buster's rate, but the hold stops the
   dodges.
@@ -1728,7 +1728,7 @@ About 780 runs were made, each to pass 54000.
   - It loses its life in the same places as the plain hold: 16 in sub-mode 3 (47858), then 16 + 16 + 20 in sub-mode 6 at 48374,
     48452 and 48530, from the ring of falling shots (kind 50) dropped around the boss at (-569, 336). It uses only 41 energy
     (128 → 87): sub-mode 6 begins at 48314, late in the fight.
-  - Climbs around it gave nothing better (72 + 96 + 32 + 96 runs): hold 34..46 and the step's direction; any Machine Buster fire
+  - Climbs around it gave nothing better (72 + 96 + 32 + 96 + 144 runs): hold 34..46 and the step's direction, two-step cycles; any Machine Buster fire
     in sub-modes 1..5 (every such change moves the fight and leaves the boss at 6,400..14,000); a dodge over the whole of
     sub-mode 6 with fire while moving (1,594; the 48374 hit still lands); other sub-3/sub-2 windows and jump radii.
   - Before that search: the held Machine Buster in sub-mode 6 alone 4,734 (hold 20), 3,930 (hold 36), 3,546 (window t 20..52),
