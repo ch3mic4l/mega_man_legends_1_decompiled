@@ -1,8 +1,9 @@
 # m7-segroute90-r1: lane3's Clozer-to-Main-Gate chain re-rooted by inputs on lane6's earned Clozer boss card
 #   (release entry pcplay_chained_clozer_boss_card, in place of card-clozer-chained-gen-boss-join's forged boss-entrance join).
 #   This chain's loadout: the Active Buster (Player_work+0x172 = 8, where lane3's chain has the Splash Mine, 11), 0x44B and 0x4C8
-#   set (lane3's: 0), 2,000 zenny less (lane6's chain carries 146 where lane3's console card has 346). No override, no forge,
-#   no join card in this file. Made live with tools/pc/livewalk.py (local route files in build/pc/segroute90/), every pass moment
+#   set (lane3's: 0), 2,000 zenny less (lane6's chain carries 146 where lane3's console card has 346). No override, no new forge,
+#   no join card in this file. Inherited forge: the ancestry still holds master's card-forest-entrance
+#   (release_milestones.yaml, equipment: uptown_nolife, a story_card.py equipment preset); this chain adds none. Made live with tools/pc/livewalk.py (local route files in build/pc/segroute90/), every pass moment
 #   rewritten as its cd:N+K moment (livewalk.py cdfy); the cd-form file saves the same card byte for byte.
 # Leg: street 1 to street 2 (stage 29 area 1, (512, 8960)). From the Continue the rand differs (50 calls at 5081 against 60,
 #   whatever pass the sub-city card is saved at), so street 1 is walked live: the four 0x57 records (HUNT all, R2+SQUARE 10, fire

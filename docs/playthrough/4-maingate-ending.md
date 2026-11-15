@@ -2819,7 +2819,8 @@ run passes 298/298 (`build/pc/release-check/farm-0bm9xlqb/results.json`, revisio
 `card-clozer-chained-gen-boss-join`'s forged boss-entrance join. Lane3's entries are not changed; the new ones carry their own ids.
 Lane6's card differs from lane3's in the loadout: weapon slot 8, the Active Buster (`Player_work`+0x172; lane3's: 11, the Splash
 Mine), flags 0x44B and 0x4C8 set (lane3's: clear), and zenny_raw 146 at the console where lane3's has 346 (196 against 356 later).
-The buster levels are 7/4/2/3 (lane3's 7/2/2/1). The Change Weapon menu never moved slot 8 in probes, so the chain keeps the Active
+The live buster levels are the same as lane3's, 7/2/2/1 (attack/energy/range/rapid, `jev` capture of
+`seg_clozer_boss_console_card`, passes 8950 and 10890; corrected in m7-segroute92-r1 from a wrong 7/4/2/3). The Change Weapon menu never moved slot 8 in probes, so the chain keeps the Active
 Buster until the Machine Buster leg. The rand after each Continue differs because the cards differ (a sweep of the save pass
 changes nothing), so most legs are walked live (`tools/pc/livewalk.py`) and every pass moment is rewritten as a cd moment
 (`livewalk.py cdfy`; each cd-form file saves the same card byte for byte as its pass-form capture).
