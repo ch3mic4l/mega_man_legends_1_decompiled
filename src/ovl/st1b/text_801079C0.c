@@ -16,6 +16,7 @@
 #include "psyq/libgpu.h"
 #include "actorhelpers.h"
 #include "ovl/st1b_decls.h"
+#include "stage_id.h"
 
 /* The per-frame step of a walking stage object (the same handler in six overlays; the object is unknown). It sends the object to state 6 when bit 0x20000000
  * of its flag word (sub->fC) is set and to state 4 when the hit check says so; otherwise it stores the distance to the player (sub->dist) and runs the sub-state f09:
@@ -187,7 +188,7 @@ void func_80107DCC(StgRec *rec) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            if (Game_stage[0] == 0x12 && rec->f0C == 0 && !(D_80098A58 & 0xFF)) {
+            if (Game_stage[0] == STAGE_OLD_CITY_SOUTH_GATE && rec->f0C == 0 && !(D_80098A58 & 0xFF)) {
                 rec->f09 = 0x14;
             } else {
                 rec->f09++;

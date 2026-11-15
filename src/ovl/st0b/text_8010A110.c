@@ -18,6 +18,7 @@
 #include "ovl/stganim.h"
 #include "bearing.h"
 #include "stgreq_ids.h"
+#include "stage_id.h"
 void func_801134F0(StgRec *);
 void func_8011352C(StgRec *arg0);
 void func_80113410(StgRec *);
@@ -3779,7 +3780,7 @@ extern s8 Game_stage[];
 void func_801116A4(StgRec *, StgFx *);
 /* Returns 1 only in the first case below, else 0; does nothing when func_8004B414(rec) gives 0
  * (hit). Hit mask 0x1000: when |f46| <= 0xA00, ret = 1 and f44, f46, f48, f4C, f4E, f50 = 0;
- * otherwise f46 = |f46 * 0xA0| >> 8 and f44, f48 are halved. Then, when Game_stage[0] == 0xB and
+ * otherwise f46 = |f46 * 0xA0| >> 8 and f44, f48 are halved. Then, when Game_stage[0] == STAGE_LAKE_JYUN and
  * pos.y == -1: func_80031930(rec), func_8001A050(0x102, &pos), a func_80031618() record gets the
  * StgBlk52 block at rec + 0x88 copied to +0x14 when non-NULL, and func_801116A4(rec, it) is
  * called even when it is NULL; otherwise func_8001A050(0xB3, &pos) and a new record (when non-
@@ -3813,7 +3814,7 @@ s32 func_801112BC(StgRec *rec) {
                 rec->f44 = rec->f44 >> 1;
                 rec->f48 = rec->f48 >> 1;
             }
-            if (Game_stage[0] == 0xB && rec->pos.y == -1) {
+            if (Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1) {
                 func_80031930((u8 *)rec);
                 func_8001A050(0x102, &rec->pos);
                 fx = (StgFx *)func_80031618();
@@ -3832,7 +3833,7 @@ s32 func_801112BC(StgRec *rec) {
                 }
             }
         } else {
-            if (!(Game_stage[0] == 0xB && rec->pos.y == -1)) {
+            if (!(Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1)) {
                 func_8001A050(0xB3, &rec->pos);
             }
             fx = (StgFx *)func_80031618();
@@ -3999,7 +4000,7 @@ void func_80111970(StgRec *rec, s32 *sub) {
     func_80051B68((u8 *)rec, 1, -1, 0);
 }
 
-/* f00 |= 6; func_8002F9EC(rec, 0) when Game_stage[0] == 0xD, else func_8002F9C4(rec, NULL); fB4
+/* f00 |= 6; func_8002F9EC(rec, 0) when Game_stage[0] == STAGE_BOAT_SHOP, else func_8002F9C4(rec, NULL); fB4
  * = 0x808080, f10 = 0; state_data's halfword 0 = 0, halfword 1 = pos.y; f44, f46, f48 = 0. Then two
  * func_80031618() records, each when non-NULL: kind = 1, f2 = 0x15, f3 = 0 (first) or 1
  * (second), f0C = f01, f06 |= 0x20 (the first also f0D = 0). f08++. */
@@ -4008,7 +4009,7 @@ void func_80111A9C(StgRec *rec, s32 *state_data) {
     u16 *halves = (u16 *)state_data; /* the table's StgFn2 passes the record's sub-record as s32 *; its first two halfwords are used here */
 
     rec->f00 |= 6;
-    if (Game_stage[0] == 0xD) {
+    if (Game_stage[0] == STAGE_BOAT_SHOP) {
         func_8002F9EC((u8 *)rec, 0);
     } else {
         func_8002F9C4((u8 *)rec, NULL);
@@ -4374,12 +4375,12 @@ void func_80112608(StgRec *rec, s32 *state_data) {
 
 extern u8 D_8011BBC0[];
 
-/* f00 |= 6; func_8002F9EC(rec, 0) when Game_stage[0] == 0xD, else func_8002F9C4(rec, NULL); fB4
+/* f00 |= 6; func_8002F9EC(rec, 0) when Game_stage[0] == STAGE_BOAT_SHOP, else func_8002F9C4(rec, NULL); fB4
  * = 0x808080; f10 = the address of D_8011BBC0; f0C = 0, f0E = 1; state_data[0] = 0, state_data[1] = pos.y;
  * f44, f46, f48 = 0; f09 = 0; f08++. */
 void func_801127A0(StgRec *rec, s16 *state_data) {
     rec->f00 |= 6;
-    if (Game_stage[0] == 0xD) {
+    if (Game_stage[0] == STAGE_BOAT_SHOP) {
         func_8002F9EC((u8 *)rec, 0);
     } else {
         func_8002F9C4((u8 *)rec, NULL);
@@ -5898,12 +5899,12 @@ void func_80115270(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s32 end) {
 
 extern u32 D_8011BE48[];
 
-/* Looks up func_80036294(f0C). Calls D_8011BE48[f03](rec) unless Game_stage[0] == 0xD and the
+/* Looks up func_80036294(f0C). Calls D_8011BE48[f03](rec) unless Game_stage[0] == STAGE_BOAT_SHOP and the
  * signed byte at +0xC of that record is 0. */
 void func_80115478(ObjHdr *h) {
     u8 *near = func_80036294(((StgRec *)h)->f0C);
 
-    if (Game_stage[0] != 0xD || *(s8 *)(near + 0xC) /* PS1-layout */ != 0) {
+    if (Game_stage[0] != STAGE_BOAT_SHOP || *(s8 *)(near + 0xC) /* PS1-layout */ != 0) {
         PS1_FN(StgFn, D_8011BE48[((StgRec *)h)->f03])((StgRec *)h);
     }
 }

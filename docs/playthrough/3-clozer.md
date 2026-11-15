@@ -630,6 +630,431 @@ It stays 85 to sub-city 1 (stage 29 at 29190; was 69). Decomp's release entries 
 (`seg_ch8_heal_terminal`, `seg_ch9_heal_uptown`, `seg_ch9_heal_uptown_win`, `seg_ch9_heal_subcity1`, `seg_ch9_heal_subcity1_card`)
 need their `hp` facts raised by 16 when this card reaches them (79 -> 95, 69 -> 85). Their routes need no change.
 
+#### PS1 and PC agree in areas 6-8; the false panel and the ledge grab (m7-pcplay41)
+
+**PS1 vs PC from the same cards.** On the boss join card (Redux `--watch`, PC gdb dumps of the same ranges) I compared the contents of
+the six actor pools `D_8009F108`, `D_800C3580`, `D_800BFB20`, `D_8009CF88`, `D_800A3B40` and `D_800BF118` at 5400 (area 8's walk) and
+5600 (area 7's ground). That watch did not keep their in-use words, so on this card only the pool contents are compared. On a
+diagnostic card forged at area 6's entry 6, the state lines are SAME through 5700 (106 lines), and there the in-use words
+(`D_800987E8`, `D_80098B20`, `D_800989F0`, `D_800987CC`, `D_80098838`, `D_800989CC`) are equal at 5400 and 5600 too. Every byte that
+differs (m7-pcplay42 r1, every offset listed) falls in one of two stack-residue fields:
+- +0x174..+0x17F of `D_800C3580` records (bytes from all twelve differ) and of `D_8009F108` records 0/1 (+0x17A and +0x17C..+0x17F
+  differ; the others are equal by chance): the translation `t` of the root MATRIX that `Actor_joint_pose_build` stores at +0x160. Its callers build that matrix with
+  `RotMatrix`/`RotMatrixYXZ`, which never set `t`, so `t` is the caller's stack. On PS1 it holds old saved registers (Redux write watch:
+  pc 0x8003362C, ra 0x800335D4) and on PC other stack bytes.
+- `D_8009F108` records 0 and 1 (kinds 0x20/0x21, boss card) +0x316..+0x317: the `w` halfword of the `StgPos` at +0x310 that st13
+  `func_8010B9F0` copies from `func_8010C56C`'s result. `ApplyMatrixSV` sets only x, y and z, so `w` is stack residue (Redux write
+  watch at 5094: word store pc 0x8010BB10, new 0x800B0000, then the z halfword 0x0300 at pc 0x8010BB48; PC 0). `func_8010BFC4` passes
+  those 8 bytes to `func_800341BC` (the near-object table); I did not trace which readers use `w`.
+The comparison shows no difference outside these fields, and the state lines agree, so it gives no sign of a PC bug. It does not
+prove that nothing reads the residue. Area 6's live set is the three flyers (`D_800C3580`, kind 0x04, y -542), the key counter (kind 0x2C, flags 0x534..0x536), kind 0x2B and eight door halves (0x2F).
+The held Springs jump on area 7's ground is the same frame by frame, peaking at 492 (y -1, -51, -148, ... -491, -492 at 5722).
+
+**The game's way up: the false panel and the ledge grab.** pcplay40's list missed one move. `func_80040818` (`game_8003BE40.c`,
+from the jump states 7/8 via `D_80089FF8`) grabs a ledge when the player is falling (+0x46 > 0) with a wall within 0x40 ahead whose
+top is 0x68..0x98 above the feet. It sets state 13 (`func_8003EB08`), where UP (+0x124 0x10) climbs and DOWN (+0x126 0x40) lets go.
+Area 6's roof slab (-577..-543) has one breakable tile, 278 (x 512..1024, z -1536..-1024, IDX hit points 1, shift 0): the "false
+wall" of Roll's hint (MSG 0x10). With that tile's cell flags cleared (gdb, diagnostic only) and the player at (768,-1,-1490) facing 0,
+CROSS held 40 peaks at -493 (5421), grabs the hole's north edge at 5427 (state 13, feet -425), and UP held 20 from 5450 climbs. The
+player stands at (768,-577,-1573) by 5475 and walks on the upper level, which leads to door 1 and area 7's ledge.
+
+**Why the panel is the only way.** Area 6's hall (floor -1, under the roof slab, z -2049..-1023) is closed on the south by full
+walls (z -1025..-511) and by the gate block (x -513..1, solid -577..513, door 1's alcove). The gate block's top and the bridge
+south of it (-577..-63, between walls that hang down to -63) are flush with the roof slab's top, so the only floor-side face
+whose top is -577 with no roof over it is the rim of the hole left by tile 278.
+
+**The exact condition: a damaging special weapon, locked on.** The panel breaks only through `Stage_idx_damage` with damage of
+1 or more (`func_80037694(rec, damage)` or `func_80037738`). In every caller, the ones that pass damage are the special-weapon
+overlays shl_03 (0x20), shl_04 (0x80), shl_06 (0x20), shl_08 (0x20) and shl_0a (0x40). Overlay shl_0k serves slot k, as slot 13 is
+shl_0d and the Splash Mine (slot 11) is shl_0b. These cannot break it:
+- the buster (`func_80043A8C` and `func_800434F0`: damage 0);
+- the Splash Mine (shl_0b: 0);
+- this chain's beam (slot 13, shl_0d: `Shl_probe_beam_path` does no cell damage);
+- st13's enemy shots (`func_80049C24` alone; no st13 code calls the damage helpers).
+
+The shot must also get up to the slab:
+- Special weapons don't fire in the air (TRIANGLE in a jump leaves the energy unchanged).
+- A level shot from the ground stays far below the slab (a slot-10 shell peaks near -220).
+- With R2 held, the lock-on (`D_800A3960` = 3) aims at a flyer (pitch `D_800A396C` -448), and the shots climb.
+
+Shown on a diagnostic survey card (`story_card` with slot 6 at levels 3/3/3/0 forged on the area-6 card at (768,-1,-1490); not kept,
+not a route). The presses run from the Continue presses:
+1. R2 held 40 from 5390, TRIANGLE at 5400 and 5416: the spread shots break tile 278 at 5416.
+2. UP 6 at 5440 walks east to x 957.
+3. CROSS held 40 at 5470 grabs the hole's east rim at 5500 (state 13).
+4. UP 20 at 5520 climbs: (1042,-577,-1458) at 5548, standing on the upper level.
+
+Slot 10 breaks the panel the same way. On Redux the same card and presses clear the cell flags (`0x8015CD0E`, write watch) at 5416, and the
+cross-check is **SAME** on all 91 state lines from 5380 to 5560. So PS1 and PC agree on the break and on the climb. This chain
+owns only slot 13, and the brief rules out a loadout change, so the condition is not met on it. The boss join cards
+(`seg_clozer_boss_join_card`, `seg_clozer_gen_boss_join_card`) stay DISCLOSED (position only), and no milestone is retired.
+What would retire them: one of slots 3, 4, 6, 8 or 10 earned on the chain before area 6 (Roll's development or a shop), then the four steps above.
+Area 6's door 1 (-256,-576,-768), area 7's ledge and its lift (which answers only with 0x49, earned at area 8's generator) lead on to the boss.
+
+**HP at the terminal: where decomp's legs lose 11.** From the 96-HP heal card, decomp's segroute55 legs lose 1 HP at 6290 (stage 25 /
+area 3, (-2115,-135,2636)): the jump at 6260 (RIGHT+CROSS) touches a kind-0x63 actor (`D_8009F108` records 4/5 at (-2441/-2407,-1,2593)).
+They lose 10 at 10580 (stage 26 / area 5, (-2748,-577,-11138), during the R1 turns from 10562): a kind-0x09 projectile of the
+`D_8009CF88` pool fired by the two kind-0x43 actors near (-490,-455,-10875/-11149). That leaves 85 at the terminal (10810). Both
+hits are in lane decomp's walks. Dodging them gives 96 at the terminal with no loadout change. The canteen (65 Zenny) still needs 55
+more than the card's 10.
+
+#### The Active Buster opens the panel; the tested walks do not reach Roll before area 6 (m7-pcplay42)
+
+**The weapon: the Active Buster (slot 8), 0 Zenny.** Of the damaging slots 3, 4, 6, 8 and 10, only slot 8's part lies on this
+chain's reach. The Guidance Unit (0x563) is the item byte 0x63 of area 5's raised west chest (flag 0x44B, (-5376,-769,-256)),
+beside area 3 door 4's arrival, where `seg_clozer_area3_door` ends (107022). st13's chests hold no other weapon part. The Cannon Kit
+(0x559), the Blunted Drill (0x562) and 0x566..0x568 are in none of them, and the Bomb Schematic (0x561) comes from a st03 message.
+The chain owns none of these parts and has 10 Zenny (60 on the heal card). Roll develops the weapon in the landed Flutter (area 11)
+for 0 Zenny: Zenny stays 10, but the development consumes the Guidance Unit (`func_801DB43C` clears each required part flag through
+`func_8001DCD0`, which clears scenario bit 0x563). The part flag was not recorded before and after on the captures.
+
+These presses were shown on a diagnostic card, not a route: the landed-Flutter survey card with the part 0x563 **forged**. Its
+presses, from the Continue presses:
+1. CIRCLE at 5200 facing 2048 at (-64,192), then CROSS ×7 every 12 passes.
+2. DOWN, CROSS: the SUPPORT screen (gmode 5).
+3. CROSS at 5500: "Talk to Roll", the first of "Talk to Roll / Talk to Data / Leave". `Support_leave` is the third.
+4. Roll's menu: DOWN, DOWN, CROSS (Item Development), CROSS on "OK, I'll take a look". CROSS every 30 passes to about 6330 sets
+   0x4C8.
+5. DOWN, CROSS (Special Weapons), CROSS (Change Weapon), UP to slot 8, CROSS (take it). This sets the chosen byte +0x172 to 8.
+6. TRIANGLE; DOWN, DOWN, CROSS; UP, CROSS; UP, CROSS ("Leave"): the field at 7016.
+
+The Flutter allows no weapons (`D_800B55FE` 0), so `func_801D952C` does not copy the weapon to +0x170 there. Area 6's entry does
+(trace `mode=8`). On Redux, the same card and presses set the weapon byte `0x800B5322` from 0x0D to 0x08 at 6648. The
+cross-check from 5180 to 7400 differs on 1 of 556 state lines, in the rand() call count alone. `func_801D952C` takes only an owned
+weapon, so 0x4C8 is set on PS1 as well. The support car's Roll is at stage 27 / area 1 on this chain, so it is not on the way.
+
+**The panel with slot 8.** The Active Buster homes (shl_08 `func_800D8AE0` steers each shot to its stored target). So
+pcplay41's presses (R2 40 from 5390, TRIANGLE at 5400 and 5416) miss tile 278: the cell stays 0x0100 on the PC and on Redux
+(SAME, 91 state lines, write watch `0x8015CD0E`). A sweep of shot times with R2 held finds one that hits:
+1. R2 held from 5390 to 5656.
+2. TRIANGLE 6 at 5640, TRIANGLE 4 at 5652: the cell clears at 5668.
+3. UP 6 at 5696.
+4. CROSS held 40 at 5726: the rim grab.
+5. UP 20 at 5776: (971,-578,-1432) at 5788, then (1036,-577,-1432) at 5880, on the upper level.
+
+This 141-line comparison is a **diagnostic** with two disclosed forges (the part 0x563 above, and the position): the card saved after
+step 6 above, with its position forged to
+(768,-1,-1490) in area 6, levels 0/0/0/0, as developed. Redux on the same card and presses clears the cell at 5668, and the
+cross-check is **SAME** on all 141 state lines from 5600 to 5880. Levels 3/3/3/0 give the same result. Slot 6 at levels 0/0/0/0
+breaks the panel with pcplay41's presses.
+
+**Why the join cards stay (the exact condition).** Roll is reachable from the sub-gate only through area 1's lift, and the lift
+runs only with 0x49, which the chain earns at area 8's generator (114800, HP 21). From there the way back to the Flutter, with the
+chest, goes:
+- area 8 door 1 to area 9: walked here, arriving at 115242 with HP 21;
+- area 9's ramp and its guarded top landing;
+- area 9 door 0 to area 5, area 5 door 1 to area 4, area 4's lift, door 0 to area 3;
+- area 3 door 4 to area 5's raised west and the chest, then area 5 door 0 back to area 3;
+- area 3 door 2 to area 1, area 1's lift, area 0, area 12, area 11.
+
+What is known of that way's cost:
+- `seg_clozer_way_back` (pcplay39) walked it as far as area 1, from the boss's end. It went from HP 40 to 32 on area 9's ramp and
+  to 16 by area 4.
+- pcplay38's walk from the generator reached area 5 with HP 11 and died there (HP 0 by 119500).
+- `seg_clozer_way_back`'s area-9 presses (from its arrival at 9294), replayed from this chain's arrival (115242, offset +105948).
+  HP 21 drops to 11 on the ramp (115900) and to 0 at the guarded top landing (117340), and the title follows at 119020.
+
+Nothing on the way heals: Data is in the Flutter, the car is in the city, and the chain has no item and 10 Zenny. So the Active
+Buster was not earned before area 6 by any tested walk; this is not a proof of a minimum damage cost, and no connected weapon route
+was completed. `seg_clozer_boss_join_card` and
+`seg_clozer_gen_boss_join_card` stay DISCLOSED (position only), and no milestone changes.
+
+What would retire them:
+1. A walk from the generator to the Flutter that keeps HP above 0, through the chest. It needs a better-guarded area 9 and
+   area 5, or more HP from the two-key legs.
+2. The development presses above.
+3. The way down after Data's heal: 11, 12, 0, 1, 3, 4 raised and the lift, 5, 6.
+4. The panel presses, refit to the arrival (the hit depends on the flyer's place), then the climb.
+5. Area 6 door 1 to area 7's ledge (256,-1153,-3392) and the ledge lift (0x49) to the arena.
+6. A boss leg re-recorded with slot 8: `seg_clozer_boss`'s KITE leg fires slot 13, the Shining Laser.
+
+The heal card's state does not change, so decomp's heal-chain legs are not replayed.
+
+#### The generator chain walks on to the Flutter, the Active Buster, the panel and the arena floor; the boss still wins (m7-pcplay43)
+
+**HP at the generator: 31.** `seg_clozer_two_keys` lost 10 HP at 112062 while 48 R1 taps and 7 L1 taps turned the player at area 9
+door 1. A held R1 accelerates to about 72 yaw a pass: R1 held 35 from 111774 turns 128 to 2036, CIRCLE at 111816, area 8 at
+111898, no HP lost. Every later press of the two-key and generator files moves 294 passes earlier; the ends keep their places:
+two keys 112536 (was 112830), generator 114506 (was 114800), both HP 31, 0x49 set by 114006. Both entries keep their ids; the two
+boss join cards are saved at the new ends (112536, 114506) with the same forged position.
+
+**The walk to Roll and the development (`seg_clozer_gen_flutter`, `seg_clozer_flutter_buster`).** From the generator: area 9 by
+pcplay42's area-8 walk; a buster KITE leg (selector 0x43) kills three hover guards with no HP lost; area 9 door 0 to area 5
+(119690); R1 held 37, area 5 door 1, area 4's lift, area 3 (122072); area 3's west door (door 0, CIRCLE facing 1024 from the
+east, 3072 from the west: it closes again), door 4 to area 5's raised west (122844); the chest: 0x44B and the Guidance Unit 0x563
+set (122950, 122968); back through area 3 to area 1 (123684), a forward jump onto area 1's lift slab, then pcplay38's presses to
+area 0, area 12 and the landed Flutter (125088), HP 31. pcplay42's development presses (+120000): 0x563 cleared at 125730 (the
+part is used up), 0x4C8 set at 125880, slot 8 equipped; Data's Energy Charge: HP 31 -> 80 by 127000; the field at 127272.
+
+**The panel and the climb (`seg_clozer_down_panel`, `seg_clozer_ledge_lift`).** Down by the forward chain's presses (11, 12, 0, 1)
+with mode 8, walker runs through areas 3 and 4 and the forward chain's area-4 presses to area 5 (131132), area 6 at 131528, HP 80.
+From (712,-1,-1504) facing 0, R2 held 400 from 131700: TRIANGLE pairs at T and T+12 break tile 278 only for T = 132084..132092
+(gdb: the cell 0x8015CD0E reads 0 at 132160; T = 131720..132080 miss), when the flyer (kind 0x04) passes over the player. The swoop
+then pushes the player (HP 77). At (814,-1452), R1 held 16 (face 0), CROSS held 40, UP held 20: (814,-577,-1537) by 132360. The
+roof west and south to the gate block, CIRCLE facing 2048 at area 6 door 1: area 7's ledge at 133380. A standing jump (UP+CROSS 8)
+to (256,-1154,-2335), R1 held 23 (yaw 3092), CIRCLE: the ledge lift rides down; CROSS closes entry 0x13 at 134410 on the arena
+floor (256,-38,-2335), HP 77, 0x53 clear. This is the arena the join cards forged a way into; it is now reached by inputs.
+
+**The boss: lost with slot 8 (the exact condition).** A held TRIANGLE fires the Active Buster once, so doorroute's KITE leg gained
+`"pulse": true` (R2 + TRIANGLE on every other step). Three KITE legs from 134414 (selector 0x11; near/turn 700/600, 1100/800,
+1500/900) all die: the nearest body's life falls from 1728 to about 1300 while the boss takes HP 77 (61 after the first approach)
+to 0. `seg_clozer_boss` won with slot 13, the Shining Laser, from HP 80. **Both boss join cards stay** (`seg_clozer_boss_join_card`,
+`seg_clozer_gen_boss_join_card`): their retirement needs a boss win on this chain. Slot 13 does not open the panel: the
+same chain without the weapon swap (CROSS at 126640 dropped) reaches area 6 with mode 13 and HP 80, but neither the slot-8 shot
+presses nor R2 + TRIANGLE held 24 at six times (131850..132090) clear the cell (gdb, 132160). Weapons change only at Roll's, and
+`Stage_idx_hed_init` sets the cell's hit points at load; whether a trip back to the Flutter after the climb keeps the panel open
+(a stage or only an area load) is not tested.
+Leads: a slot-8 kiting line that avoids the first approach's 16 HP (the boss reaches the lift's foot at once), or another
+weapon on the chain's reach that both breaks the cell and kills the boss.
+
+**The heal card.** `seg_ch8_heal_card` starts from `seg_clozer_gen_boss_join_card`, which is now saved at 114506 with HP 31 (the
+Continue refills it). The full release check passes 255/255 with it, so every check of decomp's heal-chain legs holds unchanged:
+no differing fact.
+
+**Redux.** Not compared: the chain from `seg_lake_takeoff_join_card` holds 10,251 presses, and jev_play's Redux backend carries the
+press list in one environment string (Linux caps it at 131,072 bytes, about 4,200 presses). A Redux comparison needs a card nearer
+the new legs (a save on the chain, not a forged one) or a longer-list transport.
+
+#### The boss won by inputs on the walked chain; the boss join card retired; the way back from the boss card (m7-pcplay44)
+
+**The boss (`seg_clozer_boss`, now on the walked chain).** From the arena floor (134414, HP 77, slot 8 armed, the parts the save
+has: 06/13/15 equipped, buster levels 07/04/02/03) the main buster kills it. The boss is three bodies of 1728 life (5184 in all;
+the state line's new `ftot` sums the selector set's life, `wen` is the armed special weapon's energy). A held R2 + SQUARE
+autofires, 90 a hit. doorroute's KITE leg gained `"runfire": B`: while it runs away from a near body it stays locked on (R2) and
+fires B on every other step. One walker run, selector 0x11: KITE near 700, turn 600, runfire SQUARE, hold SQUARE, 1200 steps.
+0x53 is set at 134966 with HP 57. Area 7 door 1 from (270,3200), area 8's raised walk at 135914 (-1280,-769,-1344), then
+waypoints to the right chest (3741,-769,736): 0x536 at 136484, HP 53. All six further KITE variants won too. Lost: pcplay43's
+`pulse` TRIANGLE leg (the Active Buster, 30 energy: life 5184 -> 4368) and a plain R2 + SQUARE / R2 alternation (-> 3834).
+`seg_clozer_boss` keeps its id and end place (area 8 at the right chest), starts from `seg_lake_takeoff_join_card` with the
+ledge lift's files plus `pc_play_seg_clozer_chain_boss.press`, end 136600. New `seg_clozer_boss_card`: the same inputs, saved at
+136600 as the chain's own card (`chain: copy`, no stage, entry or position forged). Its Continue resumes at the chest, HP 80.
+
+**`seg_clozer_boss_join_card` retired.** Nothing starts from it now: `seg_clozer_console_join_card` is the boss card Continued
+(`config/release_inputs/continue_card1.press`) and saved at 8300 with the same forged position (area 2 in front of the console);
+its check reads HP 80 (was 40); `seg_clozer_console_keys` replays unchanged on it.
+
+**The way back (`seg_clozer_way_back`, now from `seg_clozer_boss_card`).** pcplay39's presses from the old card do not replay on
+the new card past area 9 (the rand state differs: the hover guards move otherwise). Re-recorded,
+`pc_play_seg_clozer_chain_way_back.press`: the Continue, pcplay39's area 9 descent (it replays unchanged to the top landing at
+10084), a buster KITE leg with aim 60 (selector 0x43) on the hover guards, area 9 door 0 (14474); area 5's guards by a second aim
+KITE leg standing at (256,1120) (HP 80 -> 70), area 5 door 1 (19274); pcplay39's area 4 presses (+1536); area 3's four rammers
+(kind 0x37, life 672 each, they charge at once after the arrival; pcplay39's 300-pass stand there dies) by a strafing
+KITE leg (near 0, strafe LEFT, 110 steps: three killed, the fourth stays away), HP 70 -> 43, area 3 door 1 (22206); pcplay39's
+presses (+1852) through area 1 and area 2 to the console: 0x44 at 23720, 0x21 at 24444, back at (256,-97,128) by 26188. End
+27178, HP 43 (pcplay39: 16). Same id and end place.
+
+**`seg_clozer_gen_boss_join_card` stays (the exact condition).** Its entries (`seg_clozer_gen_console_join_card` and with it
+`seg_clozer_flutter_return` / `seg_clozer_air_battle_win`, `seg_clozer_way_back_air_win`, `seg_ch8_city_walk`,
+`seg_ch8_heal_card` and decomp's heal chain) are unchanged, so decomp's legs have no differing fact. On the new way back:
+- Roll's talk at (-113,221) is shorter (the question opens at 28782, not 28856), so pcplay39's CROSS presses take option 0;
+  DOWN, DOWN, CROSS there take option 2 (the flight): stage 22 at 28930, the air battle (stage 23) 82 passes earlier than pcplay39.
+  `seg_clozer_flutter_return` fails the same way from a console card rebased on the boss card (stage 19 at 14000).
+- pcplay39's battle presses (moved by -82, and with 12..180 passes of idle before the console) lose: the Flutter is lost.
+- The chain carries slot 8 (the Active Buster; the panel needed it), not pcplay39's Shining Laser. Walker legs with TRIANGLE
+  never end the flyer phase (game mode 10 at 38522). Buster legs win the flyers (39008, 40676) and the large ship (an aim-160 KITE
+  leg, hold SQUARE) and the middle leg (48590), HP 43. The last foe (life 2048, circling ~3,500 units off) is lost in all 12
+  variants (KITE aim 40/80/120/160/240, strafing, running, FIGHT strafes, a pulsed TRIANGLE): best 2048 -> 1328 (aim 80) before HP
+  43 is spent (game mode 9, ~2,800 passes).
+- Lead: the Shining Laser equipped at Roll's before the flight (Roll's option 1 opens the SUPPORT screen, game mode 5; Talk to Roll;
+  its option 1, Special Weapons, then Change Weapon; option 3 goes back). The swap was not confirmed (`wen` reads 0 throughout),
+  then the flight (Roll's option 2) and pcplay39's TRIANGLE legs.
+
+**Redux.** The press list now reaches Redux in a file (`MML_JEV_PRESS_FILE`; it was one environment string, about 4,200
+presses). The whole chain from `seg_lake_takeoff_join_card` (10,516 presses to 136600) was run on Redux against the PC from
+114500: Redux fired 5,558 presses, then stalled: its last press release is at pass 40945 in
+`pc_play_seg_lake_takeoff_join.press` (pcplay31). After the CIRCLE presses at `cd:169+4` / `+10` the PC makes its 170th CD load
+and Redux does not, so press 5,559 (`cd:170+331`) waits for good (the run went on to pass 65843). This is an observed input /
+CD-load stall, not a measured first state difference: the PC reference had no state lines before 114500, so no earlier paired
+capture exists (m7-pcplay44 review). Redux never reached pcplay43's four legs (gen_flutter, flutter_buster, down_panel,
+ledge_lift) or the boss leg on that run. `pc_play_seg_clozer_chain_way_back.press` from `seg_clozer_boss_card`: SAME to 27178
+(182 state lines, step 100, HP 43 at the end on both).
+
+**The five legs on Redux from cards (m7-pcplay45).** One PC card per leg, saved by `pc_game --save-at` on the walked chain
+(`chain: copy` from `seg_lake_takeoff_join_card`, no stage, entry or position) just before the leg's first press: gen_flutter
+114500, flutter_buster 125196, down_panel 127600, ledge_lift 132180, chain_boss 134408. Each card is Continued
+(`config/release_inputs/continue_card1.press`; the field by pass ~5114) and the leg's presses replayed moved to 5200 + their
+offset from the save, on the PC (CPU CD timing) and on Redux (`replay --backend redux --card1 ... --compare`), state lines from
+5100 every 50 passes. The Continue sets HP 80 and reloads the area, so a leg does not repeat its chain outcome (the boss leg
+dies at HP -12, the ledge lift ends with HP 2); the comparison is PC against PS1 on the same card and presses.
+
+| Leg (press file) | Card at | End pass | Result |
+| --- | --- | --- | --- |
+| `pc_play_seg_clozer_gen_flutter.press` | 114500 | 16092 | DIFFERENT, first at 15858 (step 2): the `rand()` count alone (PC 16552, Redux 16550); area 11's load (the card's 15th CD load) completes at 15856 on the PC and 15858 on Redux, so the UP+RIGHT+CROSS at 15858 jumps on the PC only; positions differ from 15860; 210 lines before it SAME |
+| `pc_play_seg_clozer_flutter_buster.press` | 125196 | 7398 | SAME (46 state lines, HP 80 on both) |
+| `pc_play_seg_clozer_down_panel.press` | 127600 | 9904 | SAME (97 state lines, HP 68 on both) |
+| `pc_play_seg_clozer_ledge_lift.press` | 132180 | 7624 | SAME (51 state lines, HP 2 on both) |
+| `pc_play_seg_clozer_chain_boss.press` | 134408 | 7498 | DIFFERENT, first at 5774 (step 2, SAME to 5772; `rand()` count equal): the CROSS at 5770 lifts the player at 5774 on the PC (y -51) and at 5776 on Redux (y -101 there); both take the hit at 5784 (HP 56 -> 52), then the knock-back differs (PC x +127 in 4 passes, Redux +22 in 16); not explained (the boss bodies are not on this state line) |
+
+Evidence (gitignored): `build/pc/p45/{pc,rx}_<leg>/probe.log`, step 2 windows `build/pc/p45/{pc,rx}_{gf2,cb2}/`.
+
+#### The Shining Laser at Roll's; the air battle won on the walked chain; the generator's join card retired (m7-pcplay45)
+
+**The swap.** The special weapon Change Weapon chooses is `Player_work` +0x172 (`0x800B5322`); +0x170 (the state line's `mode`)
+is the armed one and takes +0x172 only on an area entry that allows weapons (the Flutter's areas do not: `mode` is 0 there).
+pcplay44's `wen` is the energy of the armed slot (+0x170), so it read 0 in the Flutter whatever was chosen. The state line now
+has `wsel=` (+0x172; a release fact and an optional cross-check field). The walked chain owns the Shining Laser (slot 13, from
+`seg_lake_takeoff_join_card`'s disclosed loadout). From the way back's end at the console (27178, HP 43):
+1. `seg_clozer_flutter_return`'s presses moved by +18178 (the console's keys end at 9000 there): area 0's lift (30178 area 12),
+   the landed Flutter (area 11, 30448) and Roll's question (30634).
+2. DOWN, CROSS: the SUPPORT screen (game mode 5). Talk to Roll; Roll's menu is Talk / Special Weapons / Item Development /
+   Never Mind: DOWN, CROSS; then Change Weapon / Enhance Weapon / Never Mind: CROSS; the chooser opens on the Active Buster;
+   DOWN shows the Shining Laser (energy Infinity), CROSS: `wsel` 8 -> 13 at 31404 ("OK, here you go!").
+3. CROSS, DOWN, DOWN, CROSS (Never Mind), UP, CROSS (Roll's Never Mind); Talk to Data (DOWN, CROSS), Energy Charge (CROSS, CROSS):
+   HP 43 -> 80 at 32168; Data's last entry (UP, CROSS); the SUPPORT screen's Leave (UP, CROSS): the field at 32411.
+4. CIRCLE at Roll, her question again, DOWN, DOWN, CROSS: the flight (stage 22 at 32628), stage 23 at 33700. `mode` is 13 there.
+
+**The air battle.** pcplay39's laser route driven live by `doorroute.py walk` from 33955 (the battle's start + 253, as pcplay39):
+two FIGHT legs (R2+TRIANGLE x5, CROSS), a KITE leg on the large ship (aim 160, hold SQUARE: the buster), a FIGHT leg
+(R2+TRIANGLE, L1+R2+TRIANGLE, CROSS) and a FIGHT leg on the last phase (R2+DOWN+RIGHT+TRIANGLE 12, CROSS). Phases end at 39229,
+40897, 47533, 50329; the Flutter is sent to stage 27 / area 8 at 50954, chapter 8, HP 80 -> 44 (all lost in the last-phase
+leg, 48979). Without Data's charge the same legs win with HP 43 -> 7. pcplay39's recorded presses moved onto the same start lose
+(game mode 10 at 46030, the title). File: `config/pc_play_seg_clozer_chain_air_win.press` (2,825 presses, 27178 to 50323).
+
+**`seg_clozer_gen_boss_join_card` retired.** Its users now follow the way back from `seg_clozer_boss_card` (no card, no forge):
+- `seg_clozer_flutter_return`: `chain_way_back` + `chain_air_win` (the first 2,473 presses, `press_count`), end 33953 (stage 23
+  / area 3, HP 80; HP 43 to the Flutter).
+- `seg_clozer_air_battle_win`, `seg_clozer_way_back_air_win`: the same two files, end 51579 (stage 27 / area 8, chapter 8, HP 44).
+- `seg_ch8_city_walk`: plus `config/pc_play_seg_ch8_chain_city_walk.press` (pcplay39's file +4098, its stage-4 walk 150
+  earlier: pcplay39's extra idle stops it at a passer-by, z 3192; offsets -60/-90/-150 pass, -30 and +30..+150 do not), end
+  58129 (stage 25 / area 3, HP 44).
+- `seg_ch8_heal_card`: plus `config/pc_play_seg_ch8_chain_car_heal.press` (pcplay38/40's file +4098, stage 5's walk +6 more:
+  only +6 of -12..+90 reaches stage 25), card at 68912 (`chain: copy`, no stage, entry or position), end 68922, HP 96.
+- `seg_clozer_gen_console_join_card` keeps its id and end place: now `seg_clozer_boss_card`'s Continue saved at 8300 with the
+  console card's forged position (the same card as `seg_clozer_console_join_card`); no entry starts from it.
+- No longer used by any entry (kept for the notes): `pc_play_seg_clozer_boss.press`, `pc_play_seg_clozer_way_back.press`,
+  `pc_play_seg_clozer_way_back_air.press`, `pc_play_seg_clozer_air_battle_win.press`, `pc_play_seg_ch8_city_walk.press`,
+  `pc_play_seg_ch8_car_heal.press`.
+
+The whole Clozer chain from `seg_lake_takeoff_join_card` to chapter 8 and the heal card is now inputs only; the takeoff card is
+the one join card left on it.
+
+**Decomp's heal chain on the new heal card** (release run `run-oque975p`, revision `fd1c29e9f`; decomp's entries not edited):
+`seg_ch8_heal_terminal`, `seg_ch9_heal_uptown`, `seg_ch9_heal_uptown_win`, `seg_ch9_heal_subcity1`, `seg_ch9_heal_subcity1_card`,
+`seg_heal_street1_big`, `seg_heal_street1_roofs`, `seg_heal_street2_card`, `seg_heal_street3_card` and `seg_heal_stage8_card`
+replay with no differing fact. `seg_heal_stage8_ending` fails (1,048 of 5,083 presses go down): from the stage-8 card it passes
+stages 4 and 5 as before, enters stage 25 / area 3 at 11750 and stays there to its end (82100, at (-3996, 991), HP 87). Ten of
+its 11 checks differ (8800 agrees), expected -> observed:
+
+| Pass | Differences |
+| --- | --- |
+| 13640 | stage 18 -> 25; area 0 -> 3; hp 107 -> 118 |
+| 22000 | stage 26 -> 25; hp 102 -> 87 |
+| 36280 | stage 26 -> 25; area 2 -> 3; x 5888 -> -3996; z -4480 -> 991; hp 98 -> 87 |
+| 43820 | stage 26 -> 25; area 15 -> 3; x/z 0,0 -> -3996,991; hp 112 -> 87 |
+| 46510 | stage 26 -> 25; area 15 -> 3; x/z 0,0 -> -3996,991; hp 52 -> 87 |
+| 47600 | stage 26 -> 25; area 13 -> 3; hp 52 -> 87 |
+| 55470 | stage 27 -> 25; area 1 -> 3; win 46 -> 44; chapter 11 -> 10; pending_chapter 11 -> 10 |
+| 60890 | stage 30 -> 25; area 0 -> 3; hp 112 -> 87 |
+| 74950 | stage 21 -> 25; area 0 -> 3 |
+| 80040 | stage 1 -> 25; area 0 -> 3; win 40 -> 44 |
+
+**The cause (m7-pcplay46):** Zenny. The walked chain's heal card holds 215 Zenny where the old card held 10, so the chain reaches
+stage 8 with 525 instead of 320. The entry's Junk Shop presses include a second Life Gauge (price 100, refused by `func_8005721C`
+on the old card). On the new card it is affordable: max life goes 112 -> 128 and the walk desyncs at once. The card's checked facts
+agree because none of them is the Zenny count. **Fix:** the entry's two presses that buy that gauge (`cd:28+429 CROSS`,
+`cd:28+441 CROSS`) are dropped; its id, start and end place are unchanged, and the release check passes on all 254 entries
+(`run-s5ffoaq6`, revision `0df571261`).
+
+**The new files on Redux** (one comparison each, from a PC card saved on the walked chain at the file's start and Continued
+with `continue_card1.press`, presses moved to the Continue; `build/pc/p45/{pc,rx}_n_{air,city,heal}/`):
+
+| File | Card at | Result |
+| --- | --- | --- |
+| `pc_play_seg_clozer_chain_air_win.press` | 27170 | SAME to its end (470 state lines). From the Continue the swap (`wsel` 8 -> 13) and the flight replay, but the battle is lost on both (game mode 10 at 24950, the title after): the Continue's HP 80 and timing are not the chained run's, so this checks the emulators, not the win |
+| `pc_play_seg_ch8_chain_city_walk.press` | 51570 | DIFFERENT, first at 6500 (SAME to 6450): x -3805 on the PC vs -3788 on Redux, in stage 4; both stop at the passer-by (z 3192) |
+| `pc_play_seg_ch8_chain_car_heal.press` | 51570 | DIFFERENT, first at 6850 (SAME to 6800): yaw 2632 on the PC vs 2612 on Redux |
+
+**`seg_lake_takeoff_join_card` (facts only).** A New Game save at pass 8000 with, forged: stage 13 entry 0 at (-1280,-129,1280)
+yaw 0 (the Lake), chapter 4, the car parked at 8/0, flags 0x1E, 0x528 (the yellow refractor) and 0x53D, and the loadout
+`lake_boat_jump_nolife` (`tools/pc/story_card.py`): parts 0x505, 0x512, 0x514 with the third slot (0x526), the damage cut
+(0x53A..0x53C), special weapon slot 13 (the Shining Laser) at levels 3/3/3/0 armed, and the Jump Springs (0x521, +0x16B bit 0);
+max HP 80 (no life item). No key, victory or chapter-6 flag is forged. Replacing it by inputs needs a real save at the Lake
+from an input chain. The nearest is lane1's `card-lake-chained-chapter7`: it is input-earned from `card-cardon-chapter4`, but
+upstream of it `card-attack-boss` forges the uptown loadout and 11 flags and `card-woods-boss-604` forges 0x604. That chain
+earns 0x528, 0x53D, the Springs and the Splash Mine (slot 11), but not 0x512 or the Shining Laser (`2-lake.md`, the chained
+Lake continuation). So the walked Clozer chain would need, from such a card: the boat battles and takeoff without 0x512, the
+Active Buster route as now (pcplay43/44), and the air battle without the laser (lane1's `seg_clozer_chained_air_buster_win`
+wins it with the buster, max HP 96 and no laser, from that chain's console card, which has no overrides; its evidence lists
+inherited 0x604 and raised-boss-entry joins), or the laser developed by inputs (not done anywhere yet). The Redux
+stall at 40945 is in this card's own presses (`pc_play_seg_lake_takeoff_join.press`, the 170th CD load), so a card made from
+an input chain would also change that comparison.
+
+#### Lane3's chained route onto the raised walk and the boss won by inputs; lane3's join card left in place (m7-pcplay48)
+
+**How the walked chain gets onto the raised walk (exactly).** Area 8's raised walk has one way in, from the arena: area 7 door 1
+(CIRCLE facing 2048 near (270,3200)) after the boss. Area 7 is entered only from area 6's raised door 1 (the bridge at y -577)
+onto area 7's ledge (256,-1153,-3392), and the ledge lift (it runs with 0x49) carries the player down to the arena floor
+(256,-38,-2335). Area 6's upper level is reached only through the hole of tile 278 (the cell at `0x8015CD0E`), by the rim grab.
+The cell breaks only for a damaging special weapon, and on this reach that is the Active Buster (slot 8). Roll develops it in the
+landed Flutter (area 11) from the Guidance Unit (0x563), the item of area 5's raised west chest (0x44B, CIRCLE facing 2048 at
+(-5312,-416)). Area 1's lift is the way to Roll, and it runs only with 0x49. The inputs on the walked chain (m7-pcplay43/44):
+- the generator 0x49 in area 8, then area 8 door 1, area 9's ramp, a buster KITE leg on the hover guards (selector 0x43), area 9
+  door 0 to area 5, area 5 door 1, area 4's lift, area 3, its west door, door 4 to area 5's raised west;
+- the chest: 0x44B and 0x563. Area 5 door 0, area 3 door 2, area 1's lift, area 0's slab ("Yes"), area 12 door 2: the Flutter;
+- Roll: Item Development (0x563 used up, 0x4C8 set), Special Weapons, Change Weapon, slot 8;
+- back down through 11, 12, 0, 1, 3, 4, 5 to area 6. From (712,-1504) facing 0, R2 held 400, TRIANGLE pairs at T and T+12 only
+  while the flyer (kind 0x04) passes over the player; then the rim grab (R1, CROSS held 40, UP held 20);
+- the roof to area 6 door 1 (CIRCLE facing 2048), area 7's ledge, the ledge lift, the boss (main buster, selector 0x11 KITE with
+  runfire), area 7 door 1: the raised walk.
+
+The loadout it uses is the main buster with whatever parts the chain owns (here the Lake card's 0x505/0x512/0x514), slot 8 for the
+panel and the Jump Springs. The Springs are not used: lane3's segroute65 trials put a spring jump at the gate's underside
+(y -383), and the door needs y -577.
+
+**The same on lane3's chain (`pcplay_chained_clozer_raised_walk`, `pcplay_chained_clozer_boss`, `pcplay_chained_clozer_boss_card`).**
+Start: lane3's `card-clozer-chained-keys535-534` (its last card before the join: area 5, keys 0x534/0x535, HP 96, slot 11, the
+Splash Mine). The press files are lane3's own `pc_play_seg_clozer_generator_chained.press` (unchanged: the generator at 7360,
+area 8 (-33,-1,822), HP 96) and the new `config/pc_play_pcplay_chained_clozer.press`. The walked chain's legs were moved onto it
+and replayed, and four live doorroute.Walker runs replaced the parts where foes or the flyer move otherwise (the rand state differs):
+
+| Part | How | Result (pass, place, HP) |
+| --- | --- | --- |
+| area 8 to area 9's top landing | `pc_play_seg_clozer_gen_flutter.press` -107146: same places as the walked chain to 116300 (its clock) | 8554, (-4549,-1153,-1368), 96 |
+| area 9's hover guards, door 0 | walker: KITE selector 0x43 (near 600, turn 600, hold SQUARE, aim 60), CIRCLE facing 2048 from (-4368,-852) | area 5 at 11542, HP 96 (the walked chain's presses: the guards move otherwise from 116300 on its clock, HP 0 at 10150) |
+| area 5 east, area 4, area 3, area 5's raised west | the same file -108148 | 14702 |
+| the chest, area 5 door 0 | walker: (-5312,-416), CIRCLE facing 2048; door 0 (CIRCLE facing 0 from (-4864,-1216)) (the walked chain's presses: a hit at 122910 on its clock, no chest) | 0x44B and 0x563 at 14960; area 3 at 16118, HP 96 |
+| area 1, the Flutter, Roll, down to area 6 | the same file, `pc_play_seg_clozer_flutter_buster.press`, `pc_play_seg_clozer_down_panel.press` -107052 | slot 8, 0x4C8 by 19600, HP 96 (no heal needed); area 6 at 24500 |
+| tile 278 | R2 held 400 from 24648; a sweep of TRIANGLE pairs at T = 24660..25080 step 6 (71 runs, the cell read by gdb at T+100): only 25032 and 25044 clear it; 25032 kept | the cell 0 |
+| the rim grab | walker to (814,-1452) (to (828,-1457), yaw 3897), then R1 10, CROSS 40, UP 20 (R1 6, 8, 10 and 12 all grab) | (828,-577,-1542) at 25340, HP 75 |
+| the roof, area 6 door 1, the ledge lift | `pc_play_seg_clozer_ledge_lift.press` -107004 | area 7's ledge at 26400; the arena floor at 27406, HP 75 |
+| the boss, area 7 door 1 | walker (--no-fight, selector 0x11): KITE near 700, turn 600, runfire SQUARE, hold SQUARE; door 1 approach radius 110 (a 30-unit radius oscillates at (338,3201)) | 0x53 by 28400, HP 31; the raised walk (-1280,-769,-1344) at 28784 |
+| the right chest | `pc_play_seg_clozer_chain_boss.press` -107130 | 0x536 at 29350; end 29400 at (3741,-769,736), yaw 2968, HP 31 |
+
+Nothing is forged after the start card (no stage, entry, position, item or flag). The three new entries start from
+`card-clozer-chained-keys535-534`: the raised walk (frames 28790, its first 2,124 presses), the boss and chest (29400), and the
+chain's own card saved at 29400 (`chain: copy`; its Continue resumes at the right chest with HP 96). The end matches lane3's
+`seg_clozer_chained_boss` end place (area 8, (3741,-769,736), yaw 2968).
+
+**Lane3's entries on the join (not edited; lane3 re-places them).** Two entries start from `card-clozer-chained-gen-boss-join`:
+`seg_clozer_chained_boss` and `card-clozer-chained-boss`. The boss leg's presses become redundant from the new card, which already
+holds their end. Below `card-clozer-chained-boss` come `card-clozer-chained-console-join` (then `seg_clozer_chained_console_keys`)
+and `card-clozer-chained-gen-console-join` (then `seg_clozer_chained_flutter_return`, `seg_clozer_air_buster_boundary`,
+`seg_clozer_chained_air_battle`, `seg_clozer_chained_air_buster_win`, `card-ch8-chained`, `seg_ch8_chained_city_walk`,
+`card-ch8-chained-heal`). Facts that differ when they start from `pcplay_chained_clozer_boss_card` instead of `card-clozer-chained-boss`:
+- at the save: HP 31 (lane3: 1), `wsel` 8 (lane3: 11, the Splash Mine), `flag44b` 1 and `flag4c8` 1 (lane3: 0), 0x563 0 on both;
+  `rand_calls` 32883 at 29390;
+- after the Continue (5200): the same place and HP 96 on both; `wsel` 8 against 11;
+- `pc_play_seg_clozer_console_return_chained.press` (the two console cards' file) from the new card: the same places and HP
+  through area 9 (HP 96 -> 36 on both, area 5 at 8200), then the first difference at 8300 in area 5: the player is hit (HP 36 -> 26;
+  lane3's run stands at (256,1120) with HP 36). HP 0 by 8700, the title after. That file's area-5 part needs re-recording on the
+  new card, like `seg_clozer_way_back`'s area-5 KITE leg (m7-pcplay44). The later entries were not run from the new card.
+
+**What lane3's chain lacked, and where it gets it.** One item: the Active Buster, that is the Guidance Unit from area 5's raised
+west chest (0x44B, (-5312,-416), CIRCLE facing 2048) and Roll's Item Development in the landed Flutter (area 11). The chain reaches
+both only after the generator (area 1's lift needs 0x49). Lane3's chain has more life than the walked chain (maximum HP 96
+against 80), so it needs no heal at Data's. It has the Springs (not needed) and the Splash Mine (it cannot break the panel: shl_0b
+does no cell damage). Both chains fight the boss with the main buster.
+
+**Redux.** The whole chain from `card-clozer-chained-keys535-534` (`jev_play.py replay`, step 50, to 29400) parts at
+5700 on Redux (x PC -5488 vs Redux -5544; the rand count alone differs from 5100). That is inside lane3's generator file, before
+the new file's first press (7370), and Redux is at the title by 7350. So the new file was compared from a PC card saved at its
+start (`pc_game --save-at`, 7361, `chain: copy`, no forge), Continued (`config/release_inputs/continue_card1.press`), with its
+presses moved by -2161, PC (CPU CD timing) against Redux: **SAME to 15900** (area 9, area 5's raised west, area 1's lift, area 0,
+area 12, area 11; the rand count equal), then DIFFERENT from 15950, positions only (x PC -418 vs Redux -344), just after area 11's
+load (the 15th CD load on both). That is the same place pcplay45 found on `pc_play_seg_clozer_gen_flutter.press`. On this card
+the Continue changes the rand state, so the run is not the chain's outcome (no chest, HP 86; it dies in area 6 at 25250). Redux does
+not reach the panel, the boss or the raised walk on this comparison. Evidence (gitignored): `build/pc/p48/{rpc,rrx,cpc,crx}/`.
+
 ### Clozer Woods start, stage 10 / chapter 6 (m7-segroute2-r1)
 
 | Segment | Start | Verified end | Redux | Blockers |

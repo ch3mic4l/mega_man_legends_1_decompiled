@@ -12,6 +12,7 @@
 #include "psyq/libgte.h"
 #include "ovl/stganim.h"
 #include "actorhelpers.h"
+#include "stage_id.h"
 void func_80105250(StgRec *);
 void func_80104F9C(StgRec *);
 void func_80104F1C(StgRec *);
@@ -670,7 +671,7 @@ extern s8 Game_stage;
 void func_80104A4C(StgFx *fx) {
     fx->f0E = 0;
     fx->kind |= 2;
-    if (Game_stage == 0x16) {
+    if (Game_stage == STAGE_FLUTTER_FLIGHT) {
         fx->f14 = 0x3CC80027;
     } else {
         fx->f14 = 0x3C880026;
@@ -768,7 +769,7 @@ void func_80104CCC(StgRec *rec) {
  * Proposed name: Stg_fx_parent_sprite_init (copies outside pool). */
 void func_80104D30(StgFx *fx) {
     fx->kind |= 2;
-    if (Game_stage == 0x16) {
+    if (Game_stage == STAGE_FLUTTER_FLIGHT) {
         fx->f14 = 0x3CC80027;
     } else {
         fx->f14 = 0x3C880026;
@@ -911,7 +912,7 @@ void func_80104FF8(StgRec *rec) {
         fx->f0D = 1;
         fx->f0E = 0;
         fx->f0F = 0;
-        if (Game_stage == 0x16) {
+        if (Game_stage == STAGE_FLUTTER_FLIGHT) {
             fx->f14 = 0x3CC80027;
         } else {
             fx->f14 = 0x3C880026;
@@ -933,7 +934,7 @@ void func_80104FF8(StgRec *rec) {
         fx->f0D = 1;
         fx->f0E = 1;
         fx->f0F = 0;
-        if (Game_stage == 0x16) {
+        if (Game_stage == STAGE_FLUTTER_FLIGHT) {
             fx->f14 = 0x3CC80027;
         } else {
             fx->f14 = 0x3C880026;
@@ -1469,7 +1470,7 @@ void func_80106108(StgRec *rec) {
     s32 stage_base;
     u32 resource_key;
 
-    stage_base = -(Game_stage != 2) & 5;
+    stage_base = -(Game_stage != STAGE_OPENING_FLIGHT) & 5;
     for (i = 0; i < 5; i++) {
         fx = (StgFxNode *)func_800316BC();
         if (fx != NULL) {

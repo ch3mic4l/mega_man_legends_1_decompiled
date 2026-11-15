@@ -478,3 +478,30 @@ def test_render_markdown_notes_a_mismatch_against_expected(tmp_path):
     report = inventory.build_report(tmp_path)
     md = inventory.render_markdown(report)
     assert "does NOT match CLAUDE.md" in md
+
+
+# --- stage names (m7-stageenum1) ---------------------------------------------------------------------
+
+def test_stage_names_come_from_the_header_one_per_stage_index():
+    names = inventory.stage_names()
+    assert sorted(names) == list(range(0x1F))        # 31 stage units, STAGE_COUNT left out
+    assert names[0x0D] == "STAGE_BOAT_SHOP" and names[0x1C] == "STAGE_ART_MUSEUM"
+    assert len(set(names.values())) == 31             # the shared save labels get distinct names
+
+
+def test_stage_name_is_for_stage_units_only():
+    names = {0x0D: "STAGE_BOAT_SHOP"}
+    assert inventory.stage_name("st0d", "stage", names) == "STAGE_BOAT_SHOP"
+    assert inventory.stage_name("st0e", "stage", names) is None
+    assert inventory.stage_name("shl_0d", "shl", names) is None
+    assert inventory.stage_name("support", "support", names) is None
+
+
+def test_the_committed_overlay_config_names_every_stage_unit_from_the_header():
+    doc = __import__("yaml").safe_load((inventory.ROOT / "config" / "overlays.us.yaml").read_text())
+    names = inventory.stage_names()
+    for u in doc["units"]:
+        if u["kind"] == "stage":
+            assert u["name"] == names[int(u["id"][2:], 16)], u["id"]
+        else:
+            assert "name" not in u, u["id"]

@@ -1,3 +1,4 @@
+/* st14 (ST14.BIN): STAGE_LAKE_RUINS, the game's save label "Lake Ruins" (docs/stages.md). */
 #include "common.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"

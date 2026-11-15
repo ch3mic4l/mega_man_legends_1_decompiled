@@ -12,6 +12,7 @@
 #include "plwork.h"
 #include "scene.h"
 #include "ovl/stgrec.h"
+#include "stage_id.h"
 
 /* One of the player's 16 eight-byte slots at +0x4F4 (PS1-layout); idx selects an eight-byte entry of the s16 array that
  * D_80089EAC[slot] points at, and val is that entry's second halfword. */
@@ -1886,7 +1887,7 @@ void func_8003AD14(void) {
             }
         }
     }
-    if (Game_stage[0] == 6) {
+    if (Game_stage[0] == STAGE_CITY_HALL) {
         if ((u32)(func_8003B2D4(6, 0x1C7) - 1) < 2) {
             D_8015D554[0] = -0x1200;
             D_8015D554[1] = -0x300;

@@ -17,6 +17,7 @@
 #include "psyq/libgpu.h"
 #include "movecheck.h"
 #include "ovl/st0a_decls.h"
+#include "stage_id.h"
 void func_80113A68(StgRec *);
 void func_80113AA4(StgRec *arg0);
 void func_80113988(StgRec *);
@@ -1760,7 +1761,7 @@ s32 func_8011239C(StgRec *rec) {
                 rec->f44 = rec->f44 >> 1;
                 rec->f48 = rec->f48 >> 1;
             }
-            if (Game_stage[0] == 0xB && rec->pos.y == -1) {
+            if (Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1) {
                 func_80031930((u8 *)rec);
                 func_8001A050(0x102, &rec->pos);
                 fx = (StgFx *)func_80031618();
@@ -1779,7 +1780,7 @@ s32 func_8011239C(StgRec *rec) {
                 }
             }
         } else {
-            if (!(Game_stage[0] == 0xB && rec->pos.y == -1)) {
+            if (!(Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1)) {
                 func_8001A050(0xB3, &rec->pos);
             }
             fx = (StgFx *)func_80031618();

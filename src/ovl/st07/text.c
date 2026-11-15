@@ -1,3 +1,4 @@
+/* st07 (ST07.BIN): STAGE_ATTRACT_DEMO, the game's save label "STAGE7" (docs/stages.md). */
 #include "common.h"
 #include "stgmove.h"
 #include "memmap.h"

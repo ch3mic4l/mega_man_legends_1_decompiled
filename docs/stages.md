@@ -160,6 +160,12 @@ and its notes remain unchanged immediately below this section.
 | 29 | st1d | 0 | `seg_ch9_heal_subcity1` @ 28144 | Sub-City | Sub City (unspecified) | corrected: save spelling Sub-City |
 | 30 | st1e | 0 | `seg_heal_stage8_ending` @ 60890 | STAGE1E | unidentified cutscene | verified: ending; placeholder |
 
+**Names in the code** (m7-stageenum1): these labels give each unit a name, `enum StageId` in `include/stage_id.h`
+(`STAGE_BOAT_SHOP = 0x0D`, ...); code compares `Game_stage` with those names, `config/overlays.us.yaml` lists each stage unit's
+`name:`, and each stage overlay's `text.c` opens with a line naming it and its save label. The units keep their `stNN` ids. A label
+two units share gets a distinct name from the user mark or the identified scene (st03/st1b, st0a/st11, st12/st1a, st06/st0f,
+st08/st1c; `docs/naming.md`, "Where names live").
+
 These are input-reached observations, with the existing prerequisites preserved:
 
 - The New Game routes through City Hall/Yass/Clozer Woods have no forged story

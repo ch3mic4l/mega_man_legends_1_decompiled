@@ -22,6 +22,7 @@
 #include "rec16.h"
 #include "bearing.h"
 #include "hud.h"
+#include "stage_id.h"
 
 extern s8 Game_stage[]; /* the stage number and its sub-number, two bytes */
 
@@ -3602,7 +3603,7 @@ u16 func_80050C2C(u8 *rec) {
         if (func_80051970(gate) != 0) {
             if ((par & 0xFF) == 0) {
                 func_80063BC8(0, 0, 0, 6);
-            } else if (Game_stage[0] == 0xE) {
+            } else if (Game_stage[0] == STAGE_CARDON_RUINS) {
                 if (Sce_flag_test(0x1E) == 0) {
                     func_8001DA8C(0x608);
                 }

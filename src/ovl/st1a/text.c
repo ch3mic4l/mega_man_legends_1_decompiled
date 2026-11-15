@@ -1,3 +1,4 @@
+/* st1a (ST1A.BIN): STAGE_MAIN_GATE, the game's save label "Main Gate" (docs/stages.md). */
 #include "common.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"

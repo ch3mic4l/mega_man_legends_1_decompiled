@@ -25,6 +25,7 @@
 #include "actorhelpers.h"
 #include "plwork.h"
 #include "stgreq_ids.h"
+#include "stage_id.h"
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void func_80113EA4(StgRec *);
@@ -312,7 +313,7 @@ void func_8010A9C8(StgRec *obj) {
     if ((sub->flags & 2) && ((obj->f03 & 0x80) || Sce_flag_test((u32)sub->f3C) != 0)) {
         func_8010C35C(obj);
     }
-    if (Game_stage[0] == 0) {
+    if (Game_stage[0] == STAGE_OPENING_RUIN) {
         u32 dx = obj->pos.x - D_8011C1C0;
         u32 dz = obj->pos.z - D_8011C1C2;
         /* `obj->f6E` is read 2 times: cached in a local it gives 29 differing lines (800 -> 792 B) (formlint) */
@@ -2854,7 +2855,7 @@ s32 func_8010FDD4(StgRec *rec) {
                 rec->f44 = rec->f44 >> 1;
                 rec->f48 = rec->f48 >> 1;
             }
-            if (Game_stage[0] == 0xB && rec->pos.y == -1) {
+            if (Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1) {
                 func_80031930((u8 *)rec);
                 func_8001A050(0x102, &rec->pos);
                 fx = (StgFx *)func_80031618();
@@ -2873,7 +2874,7 @@ s32 func_8010FDD4(StgRec *rec) {
                 }
             }
         } else {
-            if (!(Game_stage[0] == 0xB && rec->pos.y == -1)) {
+            if (!(Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1)) {
                 func_8001A050(0xB3, &rec->pos);
             }
             fx = (StgFx *)func_80031618();

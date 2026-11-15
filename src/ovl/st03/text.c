@@ -1,3 +1,4 @@
+/* st03 (ST03.BIN): STAGE_CARDON_FOREST, the game's save label "Cardon Forest" (docs/stages.md). */
 #include "common.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"

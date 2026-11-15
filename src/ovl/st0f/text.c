@@ -1,3 +1,4 @@
+/* st0f (ST0F.BIN): STAGE_CITY_HALL_RETURN, the game's save label "City Hall" (docs/stages.md). */
 #include "common.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"

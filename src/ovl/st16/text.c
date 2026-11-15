@@ -1,3 +1,4 @@
+/* st16 (ST16.BIN): STAGE_FLUTTER_FLIGHT, the game's save label "STAGE16" (docs/stages.md). */
 #include "common.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"

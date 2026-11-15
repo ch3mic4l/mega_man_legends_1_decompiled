@@ -19,6 +19,7 @@
 #include "psyq/libgpu.h"
 #include "actorhelpers.h"
 #include "bearing.h"
+#include "stage_id.h"
 extern u16 Game_stage;
 void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
@@ -588,7 +589,7 @@ void Stg_facing_check(StgRec *obj) {
     /* codegen: the heading is read through a plain halfword view (not the struct member), so it is loaded after the store to D_800B5334 as in the original */
     s32 flags_lo;
 
-    if (*(s8 *)&Game_stage == 0x1B) {
+    if (*(s8 *)&Game_stage == STAGE_CARDON_FOREST_FLUTTER) {
         if (obj->state == 0) {
             if (D_800B5334 == PS1_A(obj)) {
                 D_800B5334 = 0;
@@ -901,7 +902,7 @@ extern u8 D_80118274[];
 void func_80031A4C(u8 *arg0);
 /* Init: f00 |= 6, func_8002F9C4(rec, rec + 3), matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0,
  * RotMatrixY((f03 & 3) << 10, m), f40 = 0x808080, f10 = D_80118274, f48 = f4C = f09 = f0A = f0C = 0, f0F = 0x28,
- * f08++. If Game_stage == 0x105, with t = f0D * 4: if Sce_flag_test(t + 0x681), func_80031A4C(rec) and return;
+ * f08++. If Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1), with t = f0D * 4: if Sce_flag_test(t + 0x681), func_80031A4C(rec) and return;
  * else if Sce_flag_test(t + 0x682), f0C |= 2, f03 += 4 and func_8002F9C4(rec, rec + 3); else if
  * Sce_flag_test(t + 0x683), f0C |= 1. */
 void func_8010C950(StgRec *rec) {
@@ -929,7 +930,7 @@ void func_8010C950(StgRec *rec) {
     ORB->f0C = 0;
     ORB->f0F = 0x28;
     ORB->f08 = ORB->f08 + 1;
-    if (Game_stage == 0x105) {
+    if (Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1)) {
         t = (s32)((u32)(s32)ORB->f0D << 2); /* the signed byte sign-extended, shifted unsigned (no left shift of a negative value) */
         if (Sce_flag_test(t + 0x681) != 0) {
             func_80031A4C((u8 *)ORB);
@@ -1438,10 +1439,10 @@ void func_8010D62C(void) {
     func_8001DA8C(0x220U);
 }
 
-/* If Game_stage == 0x105, func_8001DA8C(idx * 4 + 0x681 + off). */
+/* If Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1), func_8001DA8C(idx * 4 + 0x681 + off). */
 void func_8010D6D8(u8 idx, u8 off) {
     s32 t;
-    if (Game_stage == 0x105) {
+    if (Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1)) {
         t = idx * 4 + 0x681;
         func_8001DA8C(t + off);
     }

@@ -17,6 +17,7 @@
 #include "psyq/libgpu.h"
 #include "bearing.h"
 #include "ovl/st1d_decls.h"
+#include "stage_id.h"
 /* State machine on the group at +0x328 (s): s->f08 = 0 first when s->f14 & 0x02000000. Case 0:
  * state 1, fAC = 2, f64 = 0, s->f04 = 5, s->f08 = byte [s->f06 * 16 + 0xA] of the table
  * D_80098844[f02]; case 1 counts s->f04 down (s16 < 0: state 2, f04 = 5, else return); case 2
@@ -1448,7 +1449,7 @@ void func_8010913C(StgRec *rec) {
     void func_800322A8(u8 *rec, s32 animation_index, s32 frame_index);
 
     channels = (u8 *)rec + 0x64; /* PS1-layout */
-    if (((u32)rec->f80 <= 0x80000U) || (*(u16 *)Game_stage == 0x21D)) {
+    if (((u32)rec->f80 <= 0x80000U) || (*(u16 *)Game_stage == STAGE_AREA(STAGE_SUB_CITY, 2))) {
         rec->f08 = 1;
         rec->f09 = 5;
         rec->state = 0;

@@ -1,3 +1,4 @@
+/* st11 (ST11.BIN): STAGE_CLOZER_WOODS, the game's save label "Clozer Woods" (docs/stages.md). */
 #include "common.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"

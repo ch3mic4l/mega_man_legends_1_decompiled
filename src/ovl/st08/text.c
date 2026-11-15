@@ -1,3 +1,4 @@
+/* st08 (ST08.BIN): STAGE_UPTOWN, the game's save label "Uptown" (docs/stages.md). */
 #include "common.h"
 #include "nearobj.h"
 #include "sndseq.h"

@@ -15,6 +15,7 @@
 #include <sys/resource.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include "stage_id.h"
 
 /* two data symbols from tools/pc/gen_syms.py (names and addresses of the matching build's main.elf; none is defined
  * by C yet): the names are real, the offsets are their PS1 RAM addresses minus PS1_KSEG0_BASE */
@@ -268,9 +269,9 @@ static void test_symbols(void) {
     CHECK((u8 *)&Game_stage == ps1ram + GAME_STAGE_OFF);
     CHECK(ps1_from_host(&Game_stage) == PS1_KSEG0_BASE + GAME_STAGE_OFF);
     CHECK((u8 *)D_800C3560 == ps1_to_host(PS1_KSEG0_BASE + D_800C3560_OFF));
-    Game_stage = 7;
+    Game_stage = STAGE_ATTRACT_DEMO;
     CHECK(*(u8 *)MEMMAP_PTR(PS1_KSEG0_BASE + GAME_STAGE_OFF) == 7);
-    Game_stage = 0;
+    Game_stage = STAGE_OPENING_RUIN;
 }
 
 static void test_arena(void) {

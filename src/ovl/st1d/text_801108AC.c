@@ -17,6 +17,7 @@
 #include "ovl/st1d_decls.h"
 #include "ovl/stgspawnpass.h"
 #include "ovl/stgwatch.h"
+#include "stage_id.h"
 extern u32 D_80114F30[];
 extern u8 D_8011A6D8[];
 extern u8 D_8011A6D9;
@@ -37,25 +38,25 @@ void func_801108AC(StgRec *obj) {
     *(s8 *)D_8011A6D8 = -1;
     D_8011A6D9 = 0xFF;
     switch (Game_stage[0]) {
-    case 0:
+    case STAGE_OPENING_RUIN:
         func_8001DCD0(0x630);
         break;
-    case 9:
+    case STAGE_RUINS:
         func_8001DCD0(0x610);
         break;
-    case 14:
+    case STAGE_CARDON_RUINS:
         func_8001DCD0(0x610);
         break;
-    case 19:
+    case STAGE_CLOZER_RUINS:
         func_8001DCD0(0x620);
         break;
-    case 20:
+    case STAGE_LAKE_RUINS:
         func_8001DCD0(0x609);
         break;
-    case 26:
+    case STAGE_MAIN_GATE:
         func_8001DCD0(0x605);
         break;
-    case 29:
+    case STAGE_SUB_CITY:
         func_8001DCD0(0x604);
         break;
     }

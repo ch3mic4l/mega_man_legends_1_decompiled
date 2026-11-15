@@ -16,6 +16,7 @@
 #include "stgmove.h"
 #include "playerpos.h"
 #include "ovl/st1d_decls.h"
+#include "stage_id.h"
 /* Per frame. When f03 == 2, builds f15E from the 5-bit fields of the bytes at +0x64..+0x66; the
  * third byte counts up to 0x10, then the first two rise by 4 until the first is 0x10. Switch on
  * state. Cases 0 and 1 call func_8002FFC4 (then f46 += f4E); case 2 and cases 3/4 act when fA7 ==
@@ -1782,7 +1783,7 @@ void func_8010DD58(u8 *h) {
     void func_800322A8(u8 *rec, s32 animation_index, s32 frame_index);
 
     channels = (u8 *)rec + 0x64; /* PS1-layout */
-    if (((u32)rec->f80 <= 0x120000U) || (*(u16 *)Game_stage == 0x21D)) {
+    if (((u32)rec->f80 <= 0x120000U) || (*(u16 *)Game_stage == STAGE_AREA(STAGE_SUB_CITY, 2))) {
         rec->f08 = 1;
         rec->f09 = 5;
         rec->state = 0;
