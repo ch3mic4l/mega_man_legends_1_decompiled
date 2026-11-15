@@ -120,6 +120,8 @@ def test_real_yaml_and_all_lane6_routes_agree():
     assert mg['checks'][-1]['facts']['stage'] == 26 and mg['checks'][-1]['facts']['area'] == 15 and mg['checks'][-1]['pass'] <= mg['frames']
     # m7-segroute68: the same chain's phase 1 won (maingate's presses first), to phase 2's start, no card
     p1 = by_id['seg_ch9_chained_phase1']
+    # m7-segroute90: the sale line's phase-1 legs are retired (they lost from life 112); the mb line reaches the title
+    assert not {'seg_ch9_chained_sale_phase1', 'seg_ch9_chained_sale_phase1b'} & set(by_id)
     assert p1['start'] == 'seg_ch9_chained_stage8_card' and 'card' not in p1
     assert p1['_presses'][:len(mg['_presses'])] == mg['_presses'] and len(p1['_presses']) > len(mg['_presses'])
     assert p1['checks'][-1]['facts']['area'] == 15 and p1['checks'][-1]['pass'] < p1['frames']
@@ -160,7 +162,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
-        'seg_ch9_chained_subcity1_card', 'seg_ch9_chained_street2_card', 'seg_ch9_chained_street3_card', 'seg_ch9_chained_stage8_card', 'seg_ch9_chained_maingate', 'seg_ch9_chained_phase1', 'seg_ch9_chained_sale_maingate', 'seg_ch9_chained_sale_phase1', 'seg_ch9_chained_sale_phase1b', 'seg_ch9_chained_mb_maingate_card', 'seg_ch9_chained_mb_phase1', 'seg_ch9_chained_mb_dodge_phase1', 'seg_ch9_chained_mb_ending',
+        'seg_ch9_chained_subcity1_card', 'seg_ch9_chained_street2_card', 'seg_ch9_chained_street3_card', 'seg_ch9_chained_stage8_card', 'seg_ch9_chained_maingate', 'seg_ch9_chained_phase1', 'seg_ch9_chained_sale_maingate', 'seg_ch9_chained_mb_maingate_card', 'seg_ch9_chained_mb_phase1', 'seg_ch9_chained_mb_dodge_phase1', 'seg_ch9_chained_mb_ending',
         'seg_ch8_heal_terminal', 'seg_ch9_heal_uptown', 'seg_ch9_heal_uptown_win', 'seg_ch9_heal_subcity1', 'seg_ch9_heal_subcity1_card', 'seg_heal_street1_big', 'seg_heal_street1_roofs', 'seg_heal_street2_card', 'seg_heal_street3_card', 'seg_heal_stage8_card', 'seg_heal_stage8_ending',
         'seg_cardon_healthy_entry', 'seg_cardon_console_intro', 'seg_cardon_area1_entry', 'seg_cardon_area2_entry', 'seg_cardon_area2_health', 'seg_cardon_healthy_ramp', 'seg_cardon_switch1', 'seg_cardon_middle_gap', 'seg_cardon_north_stairs', 'seg_cardon_spring_set', 'seg_cardon_key1', 'seg_cardon_key2', 'seg_cardon_key3', 'seg_cardon_chained', 'seg_cardon_earned_arrival', 'seg_cardon_earned_keys',
         'seg_cardon_springs_owned_card', 'seg_cardon_springs_active_card',
@@ -1464,7 +1466,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 300
+    assert len(doc["milestones"]) == 298
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1493,7 +1495,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 300
+    assert len(doc["milestones"]) == 298
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'

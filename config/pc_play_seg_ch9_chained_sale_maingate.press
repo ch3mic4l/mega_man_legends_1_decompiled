@@ -13,7 +13,9 @@
 # - Area 2: the maingate file's presses to cd:62+910, then segroute66's ar5/v001 waypoint route walked live from 31340 with a
 #   dodge of the kind-26 objects (r 300, jump within 150): an energy pick-up, 122 -> 130; area 14 at 35610; then the maingate
 #   file's scene presses from cd:64+739 (areas 14, 10, 13, 15).
-# End: stage 26 area 15, phase 1's start (38520), HP 130 of 160. seg_ch9_chained_sale_phase1 goes on from here.
+# End: stage 26 area 15, phase 1's start (37432 since m7-segroute88; was 38520), HP 112 of 160 (was 130). The phase-1 legs that went
+# on from here (seg_ch9_chained_sale_phase1, _phase1b) are retired (m7-segroute90): they lost from life 112, and the Machine
+# Buster line (seg_ch9_chained_mb_*) is the way on to the title.
 # Made live (livewalk on --jev-recs), each pass moment rewritten as its cd:N+K moment (livewalk cdfy).
 # m7-segroute88-r1 (master merged; card-forest-entrance from the earned road card): re-recorded on the re-rooted chain.
 # - The shop: two more DOWNs in the sell list (cd:28+877, +893; the new card owns parts 0x50D and 0x50F, listed above the
