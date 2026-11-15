@@ -1713,7 +1713,7 @@ stage-8 card was used, with a scratch hook in `pc_jev_state_text` (`M54_MB=pass,
 sets 0x4C2, the four level bytes of slot 2, a full energy, and +0x170 / +0x172 = 2, +0x44E / +0x44F = 1. A card forged with the
 weapon cannot be used: the preamble is lost in the Main Gate (stuck at CD request 42), because an armed special changes the walk.
 The walker has a scratch per-sub-mode fire option (`sseq`, `dfire`: TRIANGLE held during the dodge steps), also not committed.
-About 200 runs were made, each to pass 54000.
+About 780 runs were made, each to pass 54000.
 - *Firing.* The Machine Buster fires while R2+TRIANGLE is held. Taps of 4 passes fire about once (energy 128 → 126 in 2,000
   passes). A 20-pass hold spends 44 energy for 6,616 damage at level 0, about five times the buster's rate, but the hold stops the
   dodges.
