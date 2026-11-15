@@ -2677,7 +2677,9 @@ last branch's; the earlier passes were played by the parents' parameters.
 **Chapter 11 and the ending.** No presses from 65760 to 78800. The scenes (areas 13, 12, 15, 13, 12, 14, 15, 16, 2, 16, 2, as
 P-S47) and stage 27 (st1b) area 1 at 74500, chapter 11. Then segroute47's stage-27 walk (`end.json`: CIRCLE facing 2303 at
 (-3400, 466), Roll's question, first choice), doorroute live from 78800: stage 30 (st1e, the ending) at 79922, stage 21 (the
-epilogue) by 94000 and the title (stage 1) by 99200. Life is 160 from stage 27's reload on.
+epilogue) by 94000 and the title (stage 1) by 99200. Life is measured, not assumed: stage 27 keeps the boss fight's 4 after its
+load (4 at 74600 and still at 76720), becomes 160 between the samples at 76720 and 76760 (before the ending walk; the cause is not
+measured), and the title resets it to 80 (99400).
 
 **Census.** Lane3's chain (`card-attack` … `seg_ch9_chained_stage8_card` → `seg_ch9_chained_mb_dodge_phase1` →
 `seg_ch9_chained_mb_ending`) now reaches the title, so the heal chain is no longer the only chain that does
