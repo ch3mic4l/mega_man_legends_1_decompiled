@@ -7854,6 +7854,48 @@ milestones:
       hp: 68
       chapter: 10
     evidence: 'CPU replay; Stage 8 (14395), the card saved at 14427.'
+- id: seg_ch9_clozer_mb_maingate_card
+  cd_timing: cpu
+  milestone: seg_ch9_clozer_mb_maingate_card
+  start: seg_ch9_clozer_stage8_card
+  frames: 23100
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S90 (m7-segroute90-r1), stage 8 to the Main Gate''s entry with the Machine Buster (Change Weapon to slot 2) and the sale shop (life max 160) by inputs: stage 9 area 0 and Downtown walked live, the rest seg_ch9_chained_mb_maingate_card''s cd-relative presses; this chain''s own loadout (the Active Buster, no Splash Mine), no override and no forge of its own'
+  press_file: config/pc_play_seg_ch9_clozer_mb_maingate_card.press
+  input_sha256: 98e02a07cb150d36074b9f91d92e15833b0be1ad15d503b31f12a6332cef7f8f
+  card:
+    generate: true
+    at: 23040
+    files: 1
+    chain: copy
+  checks:
+  - pass: 13800
+    facts:
+      stage: 27
+      area: 1
+      x: -3104
+      z: 1664
+      hp: 96
+      chapter: 10
+      wsel: 2
+    evidence: 'CPU replay; The support car in stage 27 area 1, Change Weapon done (slot 2 at 13411).'
+  - pass: 20150
+    facts:
+      stage: 4
+      area: 0
+      x: -4000
+      z: 4216
+      hp: 160
+    evidence: 'CPU replay; The Junk Shop''s door after the sale (life max 160).'
+  - pass: 22900
+    facts:
+      stage: 26
+      area: 9
+      x: -768
+      z: 20992
+      hp: 160
+      chapter: 10
+      wsel: 2
+    evidence: 'CPU replay; The Main Gate''s entry (22760), the card saved at 23040.'
 - id: seg_ch9_chained_maingate
   cd_timing: cpu
   milestone: seg_ch9_chained_maingate

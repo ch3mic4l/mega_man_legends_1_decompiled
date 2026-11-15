@@ -128,13 +128,15 @@ def test_real_yaml_and_all_lane6_routes_agree():
     # m7-segroute90: the same chain re-rooted on lane6's earned Clozer boss card, every card a live `chain: copy` save
     prev = 'pcplay_chained_clozer_boss_card'
     for n, stage in (('seg_clozer_boss_console_card', 19), ('seg_ch8_clozer_heal_card', 25), ('seg_ch9_clozer_subcity1_card', 29),
-                     ('seg_ch9_clozer_street2_card', 29), ('seg_ch9_clozer_street3_card', 29), ('seg_ch9_clozer_stage8_card', 8)):
+                     ('seg_ch9_clozer_street2_card', 29), ('seg_ch9_clozer_street3_card', 29), ('seg_ch9_clozer_stage8_card', 8),
+                     ('seg_ch9_clozer_mb_maingate_card', 26)):
         e = by_id[n]
         assert e['start'] == prev and e['card']['chain'] == 'copy', n
         assert not {'stage', 'entry', 'pos', 'car', 'chapter', 'equipment', 'set_flags', 'clear_flags', 'player_bytes'} & set(e['card']), n
         assert e['checks'][-1]['facts']['stage'] == stage and e['card']['at'] > e['checks'][-1]['pass'], n
         prev = n
     assert by_id['seg_ch9_clozer_stage8_card']['checks'][-1]['facts']['chapter'] == 10
+    assert by_id['seg_ch9_clozer_mb_maingate_card']['checks'][-1]['facts']['wsel'] == 2
     assert by_id['seg_ch9_clozer_street3_card']['press_file'] == by_id['seg_ch9_chained_street3_card']['press_file']
     # m7-segroute64: the heal chain's cards after chapter 8 save live, with no stage, entry or position override
     for n in ('seg_ch8_heal_card', 'seg_ch9_heal_subcity1_card', 'seg_heal_street2_card', 'seg_heal_street3_card', 'seg_heal_stage8_card'):
@@ -174,7 +176,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
         'seg_clozer_boss_console_card', 'seg_ch8_clozer_heal_card', 'seg_ch9_clozer_subcity1_card', 'seg_ch9_clozer_street2_card',
-        'seg_ch9_clozer_street3_card', 'seg_ch9_clozer_stage8_card',
+        'seg_ch9_clozer_street3_card', 'seg_ch9_clozer_stage8_card', 'seg_ch9_clozer_mb_maingate_card',
         'seg_ch9_chained_subcity1_card', 'seg_ch9_chained_street2_card', 'seg_ch9_chained_street3_card', 'seg_ch9_chained_stage8_card', 'seg_ch9_chained_maingate', 'seg_ch9_chained_phase1', 'seg_ch9_chained_sale_maingate', 'seg_ch9_chained_mb_maingate_card', 'seg_ch9_chained_mb_phase1', 'seg_ch9_chained_mb_dodge_phase1', 'seg_ch9_chained_mb_ending',
         'seg_ch8_heal_terminal', 'seg_ch9_heal_uptown', 'seg_ch9_heal_uptown_win', 'seg_ch9_heal_subcity1', 'seg_ch9_heal_subcity1_card', 'seg_heal_street1_big', 'seg_heal_street1_roofs', 'seg_heal_street2_card', 'seg_heal_street3_card', 'seg_heal_stage8_card', 'seg_heal_stage8_ending',
         'seg_cardon_healthy_entry', 'seg_cardon_console_intro', 'seg_cardon_area1_entry', 'seg_cardon_area2_entry', 'seg_cardon_area2_health', 'seg_cardon_healthy_ramp', 'seg_cardon_switch1', 'seg_cardon_middle_gap', 'seg_cardon_north_stairs', 'seg_cardon_spring_set', 'seg_cardon_key1', 'seg_cardon_key2', 'seg_cardon_key3', 'seg_cardon_chained', 'seg_cardon_earned_arrival', 'seg_cardon_earned_keys',
@@ -1479,7 +1481,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 304
+    assert len(doc["milestones"]) == 305
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1508,7 +1510,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 304
+    assert len(doc["milestones"]) == 305
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
