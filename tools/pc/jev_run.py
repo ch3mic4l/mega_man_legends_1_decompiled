@@ -106,7 +106,7 @@ def parse_probe_log(text):
 STATE_KEYS = ("stage", "win", "x", "y", "z", "yaw", "hp", "gmode", "mode", "msg", "ask", "sel", "txt", "stun", "lock", "fire", "rand_calls", "chapter", "pending_chapter")
 # Compare newer observer fields only when both logs contain them (Redux and old PC logs omit them).
 OPTIONAL_KEYS = ("chapter", "pending_chapter", "rand_calls", "area", "step", "title", "flag1a", "flag0", "flag4",
-                 "flag605", "flag606", "flag608", "flag609", "flag7e1", "flag21", "flag44", "flag53", "flag534", "flag535", "flag536", "flag49", "flag607", "flag2a")
+                 "flag605", "flag606", "flag608", "flag609", "flag7e1", "flag21", "flag44", "flag53", "flag534", "flag535", "flag536", "flag49", "flag607", "flag2a", "flag53d", "flag521", "boat_hp", "boat_max", "zenny_raw", "buster_attack", "buster_energy", "buster_range", "buster_rapid", "part0", "part1", "part2", "flag50b", "flag50d", "flag50f")
 
 
 def rand_symbol(symbols):
