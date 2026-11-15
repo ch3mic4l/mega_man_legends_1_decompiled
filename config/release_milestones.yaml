@@ -7782,6 +7782,65 @@ milestones:
       hp: 80
       chapter: 10
     evidence: CPU replay; the boss (kind 19) dead at 52292 at life 80, area 15 again at 54450, phase 2's start.
+- id: seg_ch9_chained_mb_dodge_phase1
+  cd_timing: cpu
+  milestone: seg_ch9_chained_mb_dodge_phase1
+  start: seg_ch9_chained_stage8_card
+  frames: 54850
+  evidence: docs/playthrough/4-maingate-ending.md P-S84 (m7-segroute84-r1), seg_ch9_chained_mb_phase1's presses to area 5's entry,
+    then the Main Gate's areas 5, 4, 3 and 1 walked live with no life lost (the kind-67 records passed outside their sub-mode 3),
+    area 1's hunt at 144, area 2 at 132, and phase 1 won with the Machine Buster equipped at life 104, to phase 2's start; beside
+    seg_ch9_chained_mb_phase1 (kept); no card, no override, no forge of its own; inherited from the start card's chain,
+    card-attack-boss's forged loadout, card-woods-boss-604's forged 0x604, card-clozer-chained-gen-boss-join's raised
+    boss-entrance position override
+  press_file: config/pc_play_seg_ch9_chained_mb_dodge_phase1.press
+  input_sha256: 8fe8c246aeb695b488dcae81340c0c4631c41a6257e934b14fda1bd0bcf43706
+  checks:
+  - pass: 24836
+    facts:
+      stage: 26
+      area: 3
+      x: -2315
+      z: -21132
+      hp: 160
+      chapter: 10
+    evidence: CPU replay; areas 5 and 4 passed with no loss, area 3 at 24826.
+  - pass: 25260
+    facts:
+      stage: 26
+      area: 1
+      x: 896
+      z: -3840
+      hp: 160
+      chapter: 10
+    evidence: CPU replay; area 3 passed with no loss, area 1 at 25246.
+  - pass: 38700
+    facts:
+      stage: 26
+      area: 2
+      x: 5888
+      z: -4480
+      hp: 144
+      chapter: 10
+    evidence: CPU replay; the kind-0x57 hunt (160 -> 144), area 2 at 38682.
+  - pass: 47380
+    facts:
+      stage: 26
+      area: 15
+      x: 92
+      z: -148
+      hp: 132
+      chapter: 10
+    evidence: CPU replay; phase 1's start (area 2 at 132, then areas 14, 10 and 13).
+  - pass: 54840
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      z: 0
+      hp: 104
+      chapter: 10
+    evidence: CPU replay; the boss (kind 19) dead at 52641 at life 104, area 15 again at 54832, phase 2's start.
 - id: seg_heal_street1_big
   cd_timing: cpu
   milestone: seg_heal_street1_big
