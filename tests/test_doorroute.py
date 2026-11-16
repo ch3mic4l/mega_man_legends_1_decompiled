@@ -232,6 +232,19 @@ def test_walker_answers_the_legs_choice():
     assert w(st(1, msg=1, ask=1, sel=0)) == "A RIGHT 4"   # the default: 1, as before
 
 
+def test_walker_question_on_its_choice_releases_cross():
+    """A question whose cursor already sits on the leg's choice: CROSS on every other tap, so a 2-pass step (livewalk) lets it go
+    between presses (m7-segroute66: at every tap the CROSS 4 overlapped the next and the question never closed)."""
+    w = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 50, "sel": 0}], fight=False)
+    got = [w(st(k, msg=1, ask=1, sel=0)) for k in range(1, 10)]
+    assert got == ["A CROSS 4", "A - 4", "A - 4", "A - 4", "A CROSS 4", "A - 4", "A - 4", "A - 4", "A CROSS 4"]
+    assert w(st(10, msg=1)) == "A - 4"                   # a plain message: every other step, as before
+    assert w(st(11, msg=1)) == "A CROSS 4"
+    w = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 50}], fight=False)
+    got = [w(st(k, msg=1, ask=1, sel=1)) for k in range(1, 5)]
+    assert got == ["A CROSS 4", "A - 4", "A CROSS 4", "A - 4"]  # no "sel" on the leg: the old taps
+
+
 def test_walker_vertical_menu():
     """Roll's menu (m7-pcplay6): RIGHT leaves the cursor at 0, so the walker goes on with DOWN to the leg's sel (4: Leave)."""
     w = dr.Walker([{"x": 0, "z": 0, "r": 100000, "act": "WAIT", "n": 50, "sel": 4}], fight=False)

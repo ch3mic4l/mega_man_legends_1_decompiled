@@ -101,6 +101,46 @@ def test_real_yaml_and_all_lane6_routes_agree():
     for n, prev in (('seg_heal_street2_card', 'seg_ch9_heal_subcity1_card'), ('seg_heal_street3_card', 'seg_heal_street2_card'),
                     ('seg_heal_stage8_card', 'seg_heal_street3_card')):
         assert by_id[n]['start'] == prev and by_id[n]['card']['chain'] == 'copy'
+    # m7-segroute64: chapter 9 to sub-city 1 by inputs on lane3's chain (no forged Lake start), a live save there
+    chained = by_id['seg_ch9_chained_subcity1_card']
+    assert chained['start'] == 'card-ch8-chained-heal' and chained['card']['chain'] == 'copy'
+    assert not {'stage', 'entry', 'pos', 'car', 'chapter', 'equipment', 'set_flags', 'clear_flags', 'player_bytes'} & set(chained['card'])
+    assert chained['checks'][-1]['facts']['stage'] == 29 and chained['card']['at'] > chained['checks'][-1]['pass']
+    # m7-segroute66: sub-city 1's streets, key rooms and stage 8 by inputs on the same chain, each card saved live
+    prev = 'seg_ch9_chained_subcity1_card'
+    for n, stage in (('seg_ch9_chained_street2_card', 29), ('seg_ch9_chained_street3_card', 29), ('seg_ch9_chained_stage8_card', 8)):
+        e = by_id[n]
+        assert e['start'] == prev and e['card']['chain'] == 'copy', n
+        assert not {'stage', 'entry', 'pos', 'car', 'chapter', 'equipment', 'set_flags', 'clear_flags', 'player_bytes'} & set(e['card']), n
+        assert e['checks'][-1]['facts']['stage'] == stage and e['card']['at'] > e['checks'][-1]['pass'], n
+        prev = n
+    assert by_id['seg_ch9_chained_stage8_card']['checks'][-1]['facts']['chapter'] == 10
+    mg = by_id['seg_ch9_chained_maingate']   # and on to the Main Gate's phase 1, no card (the fight is not won on this chain)
+    assert mg['start'] == 'seg_ch9_chained_stage8_card' and 'card' not in mg
+    assert mg['checks'][-1]['facts']['stage'] == 26 and mg['checks'][-1]['facts']['area'] == 15 and mg['checks'][-1]['pass'] <= mg['frames']
+    # m7-segroute68: the same chain's phase 1 won (maingate's presses first), to phase 2's start, no card
+    p1 = by_id['seg_ch9_chained_phase1']
+    # m7-segroute90: the sale line's phase-1 legs are retired (they lost from life 112); the mb line reaches the title
+    assert not {'seg_ch9_chained_sale_phase1', 'seg_ch9_chained_sale_phase1b'} & set(by_id)
+    assert p1['start'] == 'seg_ch9_chained_stage8_card' and 'card' not in p1
+    assert p1['_presses'][:len(mg['_presses'])] == mg['_presses'] and len(p1['_presses']) > len(mg['_presses'])
+    assert p1['checks'][-1]['facts']['area'] == 15 and p1['checks'][-1]['pass'] < p1['frames']
+    # m7-segroute90: the same chain re-rooted on lane6's earned Clozer boss card, every card a live `chain: copy` save
+    prev = 'pcplay_chained_clozer_boss_card'
+    for n, stage in (('seg_clozer_boss_console_card', 19), ('seg_ch8_clozer_heal_card', 25), ('seg_ch9_clozer_subcity1_card', 29),
+                     ('seg_ch9_clozer_street2_card', 29), ('seg_ch9_clozer_street3_card', 29), ('seg_ch9_clozer_stage8_card', 8),
+                     ('seg_ch9_clozer_mb_maingate_card', 26)):
+        e = by_id[n]
+        assert e['start'] == prev and e['card']['chain'] == 'copy', n
+        assert not {'stage', 'entry', 'pos', 'car', 'chapter', 'equipment', 'set_flags', 'clear_flags', 'player_bytes'} & set(e['card']), n
+        assert e['checks'][-1]['facts']['stage'] == stage and e['card']['at'] > e['checks'][-1]['pass'], n
+        prev = n
+    assert by_id['seg_ch9_clozer_stage8_card']['checks'][-1]['facts']['chapter'] == 10
+    assert by_id['seg_ch9_clozer_mb_maingate_card']['checks'][-1]['facts']['wsel'] == 2
+    assert by_id['seg_ch9_clozer_street3_card']['press_file'] == by_id['seg_ch9_chained_street3_card']['press_file']
+    # m7-segroute64: the heal chain's cards after chapter 8 save live, with no stage, entry or position override
+    for n in ('seg_ch8_heal_card', 'seg_ch9_heal_subcity1_card', 'seg_heal_street2_card', 'seg_heal_street3_card', 'seg_heal_stage8_card'):
+        assert not {'stage', 'entry', 'pos', 'car'} & set(by_id[n]['card']), n
     # m7-segroute55: from the heal chain's stage 8 card to the title by inputs, checked at the title
     end = by_id['seg_heal_stage8_ending']
     assert end['start'] == 'seg_heal_stage8_card' and 'card' not in end and end['checks'][-1]['facts']['stage'] == 1
@@ -168,6 +208,9 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
+        'seg_clozer_boss_console_card', 'seg_ch8_clozer_heal_card', 'seg_ch9_clozer_subcity1_card', 'seg_ch9_clozer_street2_card',
+        'seg_ch9_clozer_street3_card', 'seg_ch9_clozer_stage8_card', 'seg_ch9_clozer_mb_maingate_card', 'seg_ch9_clozer_mb_dodge_phase1',
+        'seg_ch9_chained_subcity1_card', 'seg_ch9_chained_street2_card', 'seg_ch9_chained_street3_card', 'seg_ch9_chained_stage8_card', 'seg_ch9_chained_maingate', 'seg_ch9_chained_phase1', 'seg_ch9_chained_sale_maingate', 'seg_ch9_chained_mb_maingate_card', 'seg_ch9_chained_mb_phase1', 'seg_ch9_chained_mb_dodge_phase1', 'seg_ch9_chained_mb_ending',
         'seg_ch8_heal_terminal', 'seg_ch9_heal_uptown', 'seg_ch9_heal_uptown_win', 'seg_ch9_heal_subcity1', 'seg_ch9_heal_subcity1_card', 'seg_heal_street1_big', 'seg_heal_street1_roofs', 'seg_heal_street2_card', 'seg_heal_street3_card', 'seg_heal_stage8_card', 'seg_heal_stage8_ending',
         'seg_cardon_healthy_entry', 'seg_cardon_console_intro', 'seg_cardon_area1_entry', 'seg_cardon_area2_entry', 'seg_cardon_area2_health', 'seg_cardon_healthy_ramp', 'seg_cardon_switch1', 'seg_cardon_middle_gap', 'seg_cardon_north_stairs', 'seg_cardon_spring_set', 'seg_cardon_key1', 'seg_cardon_key2', 'seg_cardon_key3', 'seg_cardon_chained', 'seg_cardon_earned_arrival', 'seg_cardon_earned_keys',
         'seg_lake_pickup1_card', 'seg_lake_pickup1',
@@ -1477,7 +1520,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 323  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; m7-pcplay61: +1; m7-pcplay62: +2
+    assert len(doc["milestones"]) == 342  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; m7-pcplay61: +1; m7-pcplay62: +2
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1506,7 +1549,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 323  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; m7-pcplay61: +1; m7-pcplay62: +2
+    assert len(doc["milestones"]) == 342  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; m7-pcplay61: +1; m7-pcplay62: +2
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
