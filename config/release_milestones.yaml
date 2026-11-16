@@ -14971,3 +14971,301 @@ milestones:
       flag68: 1
       flag618: 1
     evidence: 'm7-pcplay63 PC replay: out of sub-city 1: stage 8 area 0 at (6784, 768) (decomp''s m7-segroute38 destination), life 36, 3,180z'
+- id: card-lake-earned-mb-junkshop
+  milestone: seg_lake_earned_mb_junkshop
+  start: card-lake-earned-mb-street3-out
+  cd_timing: cpu
+  frames: 10780
+  evidence: 'docs/pc-playthrough.md (m7-pcplay64): stage 8 to the Junk Shop by inputs on decomps m7-segroute74 presses (its Turbo Charger buy dropped): Continue refills life 36 -> 96; one Life Gauge (1,000z, max 96 -> 112, refilled) and the Energy Canteen (650z, 3/3); out to the Market, 1,530z; saved live at 10750; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge; no damage cut'
+  press_file: config/pc_play_seg_lake_earned_mb_junkshop.press
+  input_sha256: c1ad0014e1cc223827d4b0f5538a531b816628084d068eb9b70b232d0691e9ac
+  card:
+    generate: true
+    at: 10750
+    files: 1
+    chain: copy
+  checks:
+  - pass: 5050
+    facts:
+      stage: 8
+      win: 27
+      area: 0
+      x: 6784
+      y: -1
+      z: 768
+      yaw: 3072
+      hp: 96
+      gmode: 1
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 318
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 0
+    evidence: 'm7-pcplay64 PC replay: stage 8 after the Continue, life refilled to 96'
+  - pass: 9300
+    facts:
+      stage: 4
+      win: 23
+      area: 1
+      x: -32
+      y: -1
+      z: 304
+      yaw: 0
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 218
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 0
+    evidence: 'm7-pcplay64 PC replay: the Life Gauge bought, max 112, life 112, 2,180z'
+  - pass: 9450
+    facts:
+      stage: 4
+      win: 23
+      area: 1
+      x: -32
+      y: -1
+      z: 304
+      yaw: 0
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 153
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-pcplay64 PC replay: the Energy Canteen bought, 3/3, 1,530z'
+  - pass: 10740
+    facts:
+      stage: 4
+      win: 23
+      area: 0
+      x: -3968
+      y: -1
+      z: 4216
+      yaw: 3072
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 153
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-pcplay64 PC replay: the Market (stage 4 area 0), the saved state'
+- id: card-lake-earned-mb-maingate-entry
+  milestone: seg_lake_earned_mb_maingate_entry
+  start: card-lake-earned-mb-street3-out
+  cd_timing: cpu
+  frames: 13880
+  evidence: 'docs/pc-playthrough.md (m7-pcplay64): stage 8 to the Main Gates entry by inputs on the Junk Shop run: the Market walked live to door 1, then decomps m7-segroute74 cd-relative presses through Downtown, stage 25 and stage 18 to stage 26 area 9 (-768, 20992) at 13525; life 112 of 112, canteen 3/3, 1,530z, buster; saved live at 13850; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge; no damage cut'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_entry.press
+  input_sha256: 35b562f1eb395b71550bc80b7abd246d0a22a99a23877af144c79803620218fa
+  card:
+    generate: true
+    at: 13850
+    files: 1
+    chain: copy
+  checks:
+  - pass: 9450
+    facts:
+      stage: 4
+      win: 23
+      area: 1
+      x: -32
+      y: -1
+      z: 304
+      yaw: 0
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 153
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-pcplay64 PC replay: the Energy Canteen bought, as in card-lake-earned-mb-junkshop'
+  - pass: 11050
+    facts:
+      stage: 5
+      win: 23
+      area: 0
+      x: 5632
+      y: -1
+      z: -1536
+      yaw: 2048
+      hp: 112
+      gmode: 1
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 153
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-pcplay64 PC replay: Downtown (stage 5) by the Markets door 1, walked live'
+  - pass: 12000
+    facts:
+      stage: 25
+      win: 44
+      area: 3
+      x: -3040
+      y: -1
+      z: 4500
+      yaw: 3072
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 153
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-pcplay64 PC replay: stage 25'
+  - pass: 13000
+    facts:
+      stage: 18
+      win: 37
+      area: 0
+      x: 2048
+      y: -1
+      z: -3617
+      yaw: 0
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 153
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-pcplay64 PC replay: stage 18'
+  - pass: 13530
+    facts:
+      stage: 26
+      win: 45
+      area: 9
+      x: -768
+      y: -1345
+      z: 20992
+      yaw: 0
+      hp: 112
+      gmode: 1
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 153
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-pcplay64 PC replay: the Main Gates entry, stage 26 area 9 (-768, 20992)'
+  - pass: 13840
+    facts:
+      stage: 26
+      win: 45
+      area: 9
+      x: -768
+      y: -1345
+      z: 20960
+      yaw: 0
+      hp: 112
+      gmode: 3
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 153
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 32
+      canteen: 3
+      canteen_max: 3
+    evidence: 'm7-pcplay64 PC replay: standing at the entry before the save, life 112 of 112'

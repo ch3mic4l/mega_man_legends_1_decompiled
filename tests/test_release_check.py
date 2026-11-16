@@ -177,6 +177,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_earned_mb_street3_train',   # m7-pcplay61
         'seg_lake_earned_mb_street3_engine', 'seg_lake_earned_mb_street3_engine0',   # m7-pcplay62
         'seg_lake_earned_mb_street3_clear', 'seg_lake_earned_mb_key3room', 'seg_lake_earned_mb_street3_out',   # m7-pcplay63
+        'seg_lake_earned_mb_junkshop', 'seg_lake_earned_mb_maingate_entry',   # m7-pcplay64
         'seg_lake_earned_mb_city_gauge_machine',   # m7-pcplay58
         'seg_lake_earned_mb_heal_terminal_machine',   # m7-pcplay58
         'seg_lake_earned_mb_heal_terminal',   # m7-pcplay57
@@ -1521,7 +1522,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 346  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; m7-pcplay61: +1; m7-pcplay62: +2; m7-pcplay63: +3; merge of decomp segroute94: +1 = 346
+    assert len(doc["milestones"]) == 348  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; m7-pcplay61: +1; m7-pcplay62: +2; m7-pcplay63: +3; merge of decomp segroute94: +1 = 346; m7-pcplay64: +2 = 348
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1550,7 +1551,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 346  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; m7-pcplay61: +1; m7-pcplay62: +2; m7-pcplay63: +3; merge of decomp segroute94: +1 = 346
+    assert len(doc["milestones"]) == 348  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; m7-pcplay61: +1; m7-pcplay62: +2; m7-pcplay63: +3; merge of decomp segroute94: +1 = 346; m7-pcplay64: +2 = 348
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
@@ -2098,6 +2099,29 @@ def test_pcplay63_street3_cleared_by_inputs():
     for key in ('flag68', 'flag618'):
         line = 'S pass=28820 ' + ' '.join(f'{k}={v + (k == key)}' for k, v in e['checks'][-2]['facts'].items())
         assert key in rc.wrong_fact([e['checks'][-2]], line)
+
+
+def test_pcplay64_junk_shop_by_inputs():
+    # m7-pcplay64: from the stage-8 card (Continue: life 36 -> 96) to the Junk Shop: a Life Gauge (max 112, refilled) and the canteen
+    doc, _ = rc.load()
+    e = {x['id']: x for x in doc['milestones']}['card-lake-earned-mb-junkshop']
+    assert e['start'] == 'card-lake-earned-mb-street3-out' and e['frames'] == 10780 and e['card']['at'] == 10750 and len(e['_presses']) == 584
+    assert [(k['pass'], k['facts']['stage'], k['facts']['hp'], k['facts']['hp_max'], k['facts']['zenny_raw'], k['facts']['canteen']) for k in e['checks']] == [
+        (5050, 8, 96, 96, 318, 0), (9300, 4, 112, 112, 218, 0), (9450, 4, 112, 112, 153, 3), (10740, 4, 112, 112, 153, 3)]
+    assert e['checks'][-1]['pass'] < e['card']['at'] and 'Woods 0x604' in e['evidence'] and 'no new forge' in e['evidence']
+    line = 'S pass=9450 ' + ' '.join(f'{k}={v - (k == "canteen")}' for k, v in e['checks'][2]['facts'].items())
+    assert 'canteen' in rc.wrong_fact([e['checks'][2]], line)
+
+
+def test_pcplay64_main_gate_entry_by_inputs():
+    # m7-pcplay64: the Junk Shop run goes on: the Market's door 1, Downtown, stages 25 and 18, the Main Gate's entry (stage 26 area 9)
+    doc, _ = rc.load()
+    e = {x['id']: x for x in doc['milestones']}['card-lake-earned-mb-maingate-entry']
+    assert e['start'] == 'card-lake-earned-mb-street3-out' and e['frames'] == 13880 and e['card']['at'] == 13850 and len(e['_presses']) == 1512
+    assert [(k['pass'], k['facts']['stage'], k['facts']['area'], k['facts']['hp']) for k in e['checks']] == [
+        (9450, 4, 1, 112), (11050, 5, 0, 112), (12000, 25, 3, 112), (13000, 18, 0, 112), (13530, 26, 9, 112), (13840, 26, 9, 112)]
+    assert [(k['facts']['x'], k['facts']['z']) for k in e['checks'][-2:]] == [(-768, 20992), (-768, 20960)]
+    assert e['checks'][-1]['facts']['canteen'] == 3 and e['checks'][-1]['facts']['zenny_raw'] == 153 and e['checks'][-1]['pass'] < e['card']['at']
 
 
 def test_pcplay63_out_of_sub_city_1_by_inputs():
