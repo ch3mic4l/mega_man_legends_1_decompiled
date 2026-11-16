@@ -30,6 +30,7 @@
 # - Area 2: the old cd 61 presses and cd 62's to +748, then segroute78's a2 route x_o0_r500_j250 walked live from 31070
 #   (a 135-variant search in two rounds): 126 -> 112, no pick-up; areas 14, 10 and 13 by the walk, area 15 at 36561.
 # End: phase 1's start at 37432 (area 15 at 0, 0), life 112 of 160 (the old chain's leg: 130 at 38520).
+# Inherited forges: card-clozer-chained-gen-boss-join (stage, entry, pos); card-forest-entrance (equipment)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

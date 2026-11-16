@@ -9,6 +9,7 @@
 # pass moment rewritten as its cd:N+K moment.
 # m7-segroute60-r1: roofs1 now reaches area 3 512 passes earlier after CD request 18 (cd:18+379, not +891), so this file's
 # cd:18+N moments moved 512 earlier (the walk is otherwise unchanged; all passes in the lines above are 1,430 later than now).
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 cd:18+707 UP,6
 cd:18+713 UP,6
 cd:18+719 UP,6

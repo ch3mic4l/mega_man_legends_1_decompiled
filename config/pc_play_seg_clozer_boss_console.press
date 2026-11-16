@@ -9,6 +9,7 @@
 #   to (768, -3700), two kind-19 crawlers hunted by their shots (HUNT "shots": true), door 5/1: area 4 at 8936, HP 36. Area 4 by the
 #   old console-return presses 1,922 passes earlier; areas 3, 1 and 2 walked live (the area-3 kind-55 foes stop the old presses):
 #   the console spot (256, -97, 96) at 10852, HP 36, saved at 10900 (old card: 18665, HP 33).
+# Inherited forges: card-forest-entrance (equipment)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

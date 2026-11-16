@@ -11,6 +11,7 @@
 #   13411, the sale: life max 160 at 20100); Downtown (stage 5) walked live again (its waypoints, (7700, 3072), TURN 2928, CIRCLE),
 #   stage 25 at 20920; then that file's presses from cd 39: stage 18 at 21800, the Main Gate's entry at 22760 (cd 45 at 22743;
 #   lane3's chain: 22987), life 160, slot 2, 651 zenny raw (lane3's chain: 976); saved at 23040.
+# Inherited forges: card-forest-entrance (equipment)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

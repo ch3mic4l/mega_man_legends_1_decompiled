@@ -9,6 +9,7 @@
 #   danger 600, close 400, haim 40, wr 800, segroute66's six waypoints): the rear car by 6211, the front car by 6859, the train by
 #   7765 (HP 86 -> 66), both record pools empty by 9961 (HP 68); then segroute66's door route (w4/v000.json) from 9967: key room 3,
 #   the third key (chapter 9 -> 10), street 3 and stage 8 at 14395, HP 68 (old: 17728, HP 11); saved at 14427.
+# Inherited forges: card-forest-entrance (equipment)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

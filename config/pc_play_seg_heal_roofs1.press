@@ -12,6 +12,7 @@
 #     both pools empty at 10392; east to the open door, CIRCLE facing east: area 3 at 10982 (cd:18+379);
 #   in area 3, segroute55's own presses after its arrival (cd:18+895 ... +961), moved 512 earlier with the arrival.
 # End at pass 11690: stage 29 / area 3, (0, -1, -435), yaw 2048, HP 96.
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

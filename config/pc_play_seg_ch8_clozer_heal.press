@@ -9,6 +9,7 @@
 #   config/pc_play_seg_ch8_car_heal_chained.press, unchanged up to Roll's dialogue in the Flutter (her question comes at 12456, one page
 #   sooner on this chain): option 2 (DOWN 12462, DOWN 12474, CROSS) takes off; every later moment 12 passes later (a shift at which the rand
 #   at stage 23 matches the old run's, 735 calls). The air win, the car, Energy Charge (HP 46 -> 96) as before; stage 25 area 3 at 53000, HP 96.
+# Inherited forges: card-forest-entrance (equipment)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
