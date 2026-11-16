@@ -13616,3 +13616,55 @@ milestones:
       flag539: 0
       sp_energy: 32
     evidence: 'm7-pcplay60 PC replay: at street 3, before the save (19210)'
+- id: seg_ch9_mb_detour
+  milestone: seg_ch9_mb_detour
+  start: card-lake-earned-mb-street2
+  cd_timing: cpu
+  frames: 27400
+  evidence: 'docs/playthrough/4-maingate-ending.md (m7-segroute96-r2): street 2 and key room 2 as card-lake-earned-mb-street3, then
+    from st05 a walk to the Downtown support car (stage 27 area 1), the Machine Buster put in the special slot by its menu (wsel 8 -> 2),
+    and back by the decoded door lists to street 3''s arrival (st1d area 2); no card (it is not a game save); no inherited forge, no
+    new forge'
+  press_files:
+  - config/pc_play_seg_lake_earned_mb_street2.press
+  - config/pc_play_seg_lake_earned_mb_key2room.press
+  - config/pc_play_seg_ch9_mb_detour.press
+  input_sha256: 859b9cb1abb3aaa2848720f1c7533916186adb86c2ce50195b62580619884314
+  checks:
+  - pass: 22700
+    facts:
+      stage: 27
+      win: 46
+      area: 1
+      x: -3104
+      y: -1
+      z: 1664
+      yaw: 3072
+      hp: 96
+      gmode: 5
+      chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      wsel: 2
+      sp_energy: 128
+    evidence: 'm7-segroute96-r2 PC replay: in the support car''s menu after Change Weapon, the Machine Buster selected'
+  - pass: 27200
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 512
+      y: -1
+      z: 5376
+      yaw: 0
+      hp: 88
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      wsel: 2
+      hp_max: 96
+      sp_energy: 128
+    evidence: 'm7-segroute96-r2 PC replay: street 3''s arrival with the Machine Buster selected, life 88'
