@@ -3,7 +3,9 @@
 ## Current setup (moved from CLAUDE.md, 2026-10-10; it overrides older text below where they differ)
 
 **Workers read `docs/lane-rules.md`, not this file** (user 2026-10-24, lower token use): the dispatch prompt names its "Coder rules" or
-"Reviewer rules" section, and briefs cite it instead of the sections below. A rule change goes into both.
+"Reviewer rules" section, and briefs cite it instead of the sections below. A rule change goes into both. Since 2026-11-15 the function
+rules (refused forms, MATCHING rulings, naming pass, lints) are a second sheet, `docs/lane-rules-functions.md`: "Coder rules" sends
+only the tasks that touch game C there, so a decompiling or matching brief names it in its first line.
 
 **Model profiles (user 2026-10-29).** `config/team-profiles.yaml` records each pane group's agent, model and effort
 for four setups, and `active:` names the one the team runs: **mixed** (user 2026-11-10, active: mml-coder, mml-coder3 and
