@@ -63,7 +63,37 @@ def parse_state_line(line):
     """{pass, cd, stage, win, x, ...} of an `S ...` line (all integers)."""
     if not line.startswith("S "):
         raise ValueError(f"not a state line: {line!r}")
-    return {k: int(v) for k, v in KV_RE.findall(line)}
+    out = {k: int(v) for k, v in KV_RE.findall(line)}
+    m = RECS_RE.search(line)
+    if m:
+        # pc_game --jev-recs (m7-segroute60): the lock target and every in-use pool record (src/pc/game/jev_link.h)
+        out["lk"] = m.group(1)
+        out["recs"] = parse_recs(m.group(2))
+    m = SHOTS_RE.search(line)
+    if m:
+        # m7-segroute62: every in-use record of the two 0x10C pools (the arena boss's shots; src/pc/game/jev_link.c)
+        out["shots"] = parse_recs(m.group(1))
+    return out
+
+
+RECS_RE = re.compile(r" lk=(\S+) recs=(\S+)")
+SHOTS_RE = re.compile(r" shots=(\S+)")
+RECS_KEYS = ("kind", "life", "x", "y", "z", "mode", "sub", "run")
+
+
+def parse_recs(text):
+    """The items of a `recs=` or `shots=` value: [{pool: 'f'|'b'|'s'|'t', index, kind, life, x, y, z, mode, sub, run}] ('-': none)."""
+    if text == "-":
+        return []
+    out = []
+    for item in text.split(","):
+        m = re.fullmatch(r"([fbst])(\d+):(-?\d+(?::-?\d+){7})", item)
+        if not m:
+            raise ValueError(f"bad recs item {item!r}")
+        rec = dict(zip(RECS_KEYS, (int(v) for v in m.group(3).split(":"))))
+        rec.update(pool=m.group(1), index=int(m.group(2)))
+        out.append(rec)
+    return out
 
 
 def parse_probe_log(text):

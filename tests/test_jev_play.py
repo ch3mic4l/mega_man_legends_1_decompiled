@@ -4128,3 +4128,15 @@ def test_chapter_facts_compare_when_both_probes_have_them():
     assert jev_run.field_diffs(a, b) == [("pending_chapter", 2, 3)]
     assert jev_run.field_diffs(a, {"chapter": 3, "pending_chapter": 2}) == [("chapter", 2, 3)]
     assert jev_run.field_diffs(a, {}) == []  # historical probes lack these fields
+
+
+def test_replay_min_hold(tmp_path):
+    # m7-segroute62: a PC-made press file's 1-pass holds replay on Redux with --min-hold 1 (redux/jev_probe.lua MML_JEV_MIN_HOLD)
+    f = tmp_path / "short.press"
+    f.write_text("pass:10 UP,1\npass:20 CROSS,3\n")
+    with pytest.raises(jev_play.SetupError, match="hold must be 4"):
+        jev_play.load_script_file(f)
+    assert [p["hold"] for p in jev_play.load_script_file(f, min_hold=1)] == [1, 3]
+    for bad in ("0", "5"):
+        with pytest.raises(SystemExit):
+            jev_play.main(["replay", str(f), "--min-hold", bad])

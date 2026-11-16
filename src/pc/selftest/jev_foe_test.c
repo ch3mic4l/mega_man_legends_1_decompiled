@@ -4,6 +4,7 @@
 #include "selftest_cases.h"
 
 #include "../game/jev_foe.h"
+#include "../game/jev_shots.h"
 
 #include <string.h>
 
@@ -98,5 +99,48 @@ void selftest_jev_foe(SelftestCheckFn check) {
         CHECK(jev_foe_pick_in(big, JEV_FOE_POOL3_RECORDS, JEV_FOE_POOL3_STRIDE, used, sel, 0, 2000, &n, 0) == 2 && n == 2);
         CHECK(jev_foe_pick_in(big, JEV_FOE_POOL3_RECORDS, JEV_FOE_POOL3_STRIDE, used & ~((1u << 31) >> 2), sel, 0, 2000, &n, 0) == 1 && n == 1);
         CHECK(jev_foe_pick(pool, inuse, sel, 1016, 7587, &n) == -1 && n == 0);       /* the 0x1C records are not of the set */
+    }
+    /* m7-segroute60, --jev-recs: every in-use record, sleeping (run bit 0) or not, in index order; a full buffer keeps whole items */
+    {
+        char buf[96];
+        u32 used;
+        JevFoe *r;
+
+        memset(pool, 0, sizeof(pool));
+        used = put(0, 3, 0x0E, 448, 2560, -523, 2560);
+        used = put(used, 9, 0x02, 480, -3200, 0, -2300);
+        r = rec(9);
+        r->flag = 2;                                    /* asleep: flag & mask & 1 is 0 */
+        r->mode = 4;
+        r->sub = 1;
+        put(0, 5, 0x57, 2560, 1, 2, 3);                 /* not in use: left out */
+        strcpy(buf, "recs=");
+        CHECK(jev_recs_text(buf, sizeof(buf), 'f', pool, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE, used) == 2);
+        CHECK(strcmp(buf, "recs=f3:14:448:2560:-523:2560:0:0:1,f9:2:480:-3200:0:-2300:4:1:0") == 0);
+        CHECK(jev_recs_text(buf, sizeof(buf), 'b', pool, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE, 0) == 0);
+        CHECK(strlen(buf) == strlen("recs=f3:14:448:2560:-523:2560:0:0:1,f9:2:480:-3200:0:-2300:4:1:0"));
+        strcpy(buf, "recs=");
+        CHECK(jev_recs_text(buf, 48, 'f', pool, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE, used) == 1);
+        CHECK(strcmp(buf, "recs=f3:14:448:2560:-523:2560:0:0:1") == 0);
+    }
+    /* m7-segroute62, --jev-recs' shots=: the same items over a pool of 0x10C records (D_8009CF88's geometry; the arena boss's kind-0x30
+     * shot in record 4, the head read at the same offsets) */
+    {
+        static u8 shots[JEV_SHOT_POOL_RECORDS * JEV_SHOT_POOL_STRIDE];
+        char buf[96];
+        JevFoe *r = (JevFoe *)(shots + 4 * JEV_SHOT_POOL_STRIDE);
+
+        memset(shots, 0, sizeof(shots));
+        r->flag = 1;
+        r->mask = 1;
+        r->kind = 0x30;
+        r->x = -189;
+        r->y = -200;
+        r->z = -289;
+        r->mode = 1;
+        strcpy(buf, "shots=");
+        CHECK(jev_recs_text(buf, sizeof(buf), 's', shots, JEV_SHOT_POOL_RECORDS, JEV_SHOT_POOL_STRIDE, (1u << 31) >> 4) == 1);
+        CHECK(strcmp(buf, "shots=s4:48:0:-189:-200:-289:1:0:1") == 0);
+        CHECK(jev_recs_text(buf, sizeof(buf), 't', shots, JEV_SHOT_POOL2_RECORDS, JEV_SHOT_POOL_STRIDE, 0) == 0);
     }
 }

@@ -1,0 +1,78 @@
+# The PC playthrough: forge census
+
+The release chain is the chain of `config/release_milestones.yaml` entries that `tools/pc/release_check.py` replays from New
+Game to the title. Each entry's `start` names the card it Continues from. This page lists every forge, join card, position
+override and forced flag that chain still uses (m7-segroute64, 2026-11-14). It is built from the YAML's `card:` keys and the
+press files' headers, and gives facts only. The chapter files hold the routes: [1 Forest and Cardon](1-forest-cardon.md),
+[2 the Lake](2-lake.md), [3 Clozer](3-clozer.md), [4 Main Gate to the ending](4-maingate-ending.md).
+
+How a card forges (`tools/pc/release_check.py`, `command()`; `src/pc/game/pc_main.c`):
+- A generated card is a save at an arbitrary pass (`card.at`).
+- Any `stage`, `entry`, `pos` or `car` key is passed to pc_game as `--save-*` and written over the live value just before the
+  packer runs. Without the key, the save holds the live value.
+- `chapter`, `set_flags`, `clear_flags`, `equipment` and `player_bytes` are written into the saved card afterwards by
+  `tools/pc/story_card.py`. The presets are its `EQUIPMENT` table.
+- The next leg Continues from the card, and Continue sets life from life_max.
+
+## The chain that reaches the title
+
+The heal chain, start links in order:
+
+`new_game` → `seg_lake_takeoff_join_card` → `seg_clozer_gen_boss_join_card` → `seg_ch8_heal_card` → `seg_ch9_heal_subcity1_card` →
+`seg_heal_street2_card` → `seg_heal_street3_card` → `seg_heal_stage8_card` → `seg_heal_stage8_ending` (the title, checked at pass
+76664).
+
+| # | Milestone id | What is forged | Chapter file | Owner | What retiring it needs |
+|---|---|---|---|---|---|
+| 1 | `seg_lake_takeoff_join_card` | Chapter 4, and flags 0x1E, 0x528 and 0x53D (`set_flags` 30, 1320, 1341). 0x528 is the yellow refractor (Cardon's reward); Roll's SUPPORT branch needs 0x53D. | [2](2-lake.md) | nobody (lane1's chapter-4 Lake recipe plus lane3's takeoff prerequisites; lane1 paused 2026-11-11) | A start card made by inputs. Lane3's chain below reaches chapter 4 by inputs (`card-cardon-chapter4`: 0x1E and 0x528 set live) and runs on through the Lake (`card-lake-chained-chapter7`) to chapter 8 (`card-ch8-chained-heal`). |
+| 2 | `seg_lake_takeoff_join_card` | Items: `equipment: lake_boat_jump_nolife`. That preset inherits `lake_boat_jump` → `lake_boat` → `maingate` (`tools/pc/story_card.py`, `EQUIPMENT`): `lake_boat` replaces the `maingate` parts with 0x505, 0x512, 0x514; the rest is the `maingate` loadout (third slot, damage cut 0x53A..0x53C, **special weapon slot 13 (Shining Laser) at levels 3/3/3/0, armed**) plus jump springs (`lake_boat_jump`), with no life-gauge item (`_nolife` drops it). Every later fight on this chain uses it: the arena's sequences fire TRIANGLE. | [2](2-lake.md) | nobody (as row 1) | The same start by inputs. Lane3's chapter-8 card holds the Splash Mine (slot 11, owned since `card-attack`) in place of the laser (card image byte +0x1DA: 11, not 13). From that card, `config/pc_play_seg_ch9_heal_subcity1.press` follows the heal run area by area to Uptown's area 0 (pass 18600, HP 96), then loses the life-8128 fight with the mine (HP 0 at 21120). Every fight from chapter 9 to the title would be walked again with that loadout. m7-segroute64 did Uptown with the buster (`seg_ch9_chained_subcity1_card`, sub-city 1 at 30920, HP 36). m7-segroute66 walked sub-city 1 and stage 8 with the buster (roof C by jump shots from the raised strip) and the Main Gate to the arena: `seg_ch9_chained_maingate`, phase 1's start at 37982, HP 65. m7-segroute68 bought the Junk Shop's Life Gauge (max 112) and Energy Canteen on the way (`seg_ch9_chained_maingate` re-recorded: phase 1's start at 38146, HP 108) and won phase 1 with the buster and the canteen (`seg_ch9_chained_phase1`: phase 2's start at 44950, HP 72). The stop: phase 2 (life 16384) is not won with the buster (the boss keeps 10354 or more in 84 variants). The chain does not reach the title, so no join-card entry is made redundant yet ([4](4-maingate-ending.md), P-S66, P-S68). |
+| 3 | `seg_lake_takeoff_join_card` | Position: stage 13, entry 0, (-1280, -129, 1280), angle 0; the support car parked at stage 8 area 0 (`car: 8,0`). The card is saved at pass 8000 of an inline New Game press run. | [2](2-lake.md) | nobody (as row 1) | Retired along with rows 1 and 2. |
+| 4 | `seg_clozer_gen_boss_join_card` | Position: stage 19, entry 8, (-1280, -769, -1344), angle 2048, area 8's raised boss walk (m7-pcplay38). A disclosed join: the walk is not reached by inputs. No stage flag or item is written. | [3](3-clozer.md) | lane6 Clozer | An input route onto area 8's raised walk. The springs do not bridge the measured height and no lift has been found (m7-pcplay38, segroute53). Lane3's chain has the same position join (`card-clozer-chained-gen-boss-join`). |
+| 4a | `seg_clozer_gen_boss_join_card` | HP: the card is a save at pass 114800 of a press run, Continued by the next leg, so Continue sets life from life_max. The YAML's check reads HP 21 at 114700 and the release run's capture HP 21 at 114799, just before the save; life_max is 80 on this loadout (no life item), so the Continue adds 59. | [3](3-clozer.md) | lane6 Clozer | One continuous press run across the save (no Continue), or the boss fight walked with HP 21 at its start. Reaching the raised walk by inputs (row 4) alone does not retire it. |
+| 5 | `seg_ch8_heal_card`, `seg_ch9_heal_subcity1_card`, `seg_heal_street2_card`, `seg_heal_street3_card`, `seg_heal_stage8_card` | Join cards: each is a save at a pass the route picks (64814, 28164, 17830, 9870, 10260), Continued by the next leg. HP: Continue sets life from life_max. No stage, entry, position, flag or item is written. | [3](3-clozer.md), [4](4-maingate-ending.md) | decomp heal chain | For the HP: no life lost before the two short joins. The last checks before each save show HP 96 at chapter 8, sub-city 1 and street 2 (life_max 96, so the refill adds nothing), but **52 at street 3's card** (pass 9864) and **66 at stage 8's card** (10250); Continue raises both to 96. For the joins themselves: one continuous press run across them, or saves only where the game saves. |
+| — | `seg_ch9_heal_subcity1_card`, `seg_heal_stage8_card` | **Retired by m7-segroute64:** the stage 29 / entry 0 / (512, -1, 8960, 0) and stage 8 / entry 0 / (6784, -1, 768, 3072) overrides. | [4](4-maingate-ending.md) | decomp heal chain | Done: generated without them, both cards are byte-identical to the release run's cards. |
+
+Rows: 6 live (3 on the first card, 2 on the Clozer card), plus 1 retired. Owned: 3 (rows 4, 4a and 5). Unowned: 3 (rows 1 to 3, all on the first card).
+
+## The other chain (lane3's and lane6's; to the title since m7-segroute86)
+
+Lane3's and lane6's chain reaches the title since m7-segroute86 (2026-11-15). It is listed because it is what would replace rows 1 to 3 above:
+
+`new_game` → `card-attack` → `card-attack-unforged-win` → `card-cityhall-unforged-heal` → `card-road-stage10` → `card-forest-entrance` → `card-cardon-chapter4` →
+`card-lake-chained-chapter7` → … → `card-clozer-chained-gen-boss-join` → … → `card-ch8-chained-heal` → `seg_ch9_chained_subcity1_card` → `seg_ch9_chained_street2_card` → `seg_ch9_chained_street3_card` → `seg_ch9_chained_stage8_card` → `seg_ch9_chained_maingate` (the Main Gate arena, phase 1's start; m7-segroute66, re-recorded m7-segroute68) → `seg_ch9_chained_phase1` (phase 1 won, phase 2's start; m7-segroute68); beside them, with the sale loadout (life max 160): `seg_ch9_chained_sale_maingate` → `seg_ch9_chained_sale_phase1` (phase 2's start at HP 32; m7-segroute78); with the Machine Buster by inputs, from `seg_ch9_chained_stage8_card`: `seg_ch9_chained_mb_dodge_phase1` (phase 2's start at life 104; m7-segroute84) and `seg_ch9_chained_mb_ending` (phase 2 won, chapter 11, the ending and the title at pass 99400; m7-segroute86). Since m7-segroute88 the chain starts on master's earned road (above), not on `card-attack-boss` and `card-woods-boss-604`; the Machine Buster line and `seg_ch9_chained_sale_maingate` were recorded again on it, `seg_ch9_chained_sale_phase1` and `seg_ch9_chained_sale_phase1b` fail on it (P-S88).
+
+Until m7-segroute86 it stopped at the arena's phase 2 (phase 1 won, m7-segroute68; the Shining Laser at 3/3 that wins it is out of the chain's reach, m7-segroute70; the buster parts surveyed in phase 2 from forged-ownership cards (m7-segroute72) all lost; that bounds those loadouts and legs only; m7-segroute74 bought the Turbo Charger by inputs too, and a jump over the boss's landing ring brought the best leg to the boss at 5,494 of 16,384; m7-segroute76 stood still in its sub-mode 5 and fired in windows: 4,504, the rest lost in sub-mode 6 below half life; the sale loadout (life max 160) needs the Main Gate walked again from area 5), so it did not reach the title. m7-segroute86 won phase 2 with the buster (P-S86: livewalk's `mark` rule against sub-mode 6's falling missiles, a hill climb from segroute84's best leg) and walked on to the title.
+
+**Census row (m7-segroute86): heal-chain entries made redundant, none retired.** As a way to the title, `seg_ch9_chained_mb_ending` makes these redundant: `seg_lake_takeoff_join_card` (rows 1 to 3), the join cards `seg_ch8_heal_card`, `seg_ch9_heal_subcity1_card`, `seg_heal_street2_card`, `seg_heal_street3_card`, `seg_heal_stage8_card` (row 5) and `seg_heal_stage8_ending`. It does not lower the forge count by itself: in rows 1 to 3's place it carries `card-attack-boss` and `card-woods-boss-604` (table below). `card-clozer-chained-gen-boss-join` is row 4's position again, so row 4 is on both chains.
+
+| Milestone id | What is forged | Chapter file | Owner | What retiring it needs |
+|---|---|---|---|---|
+| `card-attack-boss` | Flags 0x386, 0x38E, 0x52D, 0x605, 0x607..0x609, 0x60B, 0x60D, 0x610, 0x611 (the item route's flags at its boss start, except 9, 0x620 and 0x621). Items: `equipment: uptown` (the `maingate` parts, life item and damage cut, no special weapon). | [1](1-forest-cardon.md) | nobody | That item route by inputs to the uptown attack's boss. With the New Game loadout the boss is reached with HP 24 and lost (m7-pcplay15). |
+| `card-woods-boss-604` | Flag 0x604, the woods boss's defeat (st0a `func_8010E254` state 3 sets only 0x604). | [1](1-forest-cardon.md) | lane3 Woods/Cardon | The woods boss won by inputs. Lane3's segroute53 reports "0x604 gap remains". |
+| `card-clozer-chained-gen-boss-join` | Position only, as row 4 above. | [3](3-clozer.md) | lane6 Clozer / lane3 | As row 4. |
+| `seg_ch9_chained_subcity1_card`, `seg_ch9_chained_street2_card`, `seg_ch9_chained_street3_card`, `seg_ch9_chained_stage8_card` | Join cards, as row 5: each is a save at a pass the route picks (30954, 17512, 13926, 17760), Continued by the next leg, so life is set from life_max (36, 88, 39 and 11 -> 96). No stage, entry, position, flag or item is written (`chain: copy`). | [4](4-maingate-ending.md) | decomp (m7-segroute64/66) | One press run from chapter 8 to the end of the chain, with no save between. |
+
+**Census row (m7-segroute88): re-rooted, two forges left.** The master merge put `seg_ch9_chained_mb_ending`'s ancestry on master's earned `card-forest-entrance` chain, so the m7-segroute86 row's `card-attack-boss` and `card-woods-boss-604` are gone from it. Its 20 entries have two forges: `card-forest-entrance`'s `equipment: uptown_nolife` and `card-clozer-chained-gen-boss-join`'s raised boss-entrance position (row 4). Lane6's earned raised walk (`pcplay_chained_clozer_boss_card`) would retire row 4 from this chain, but only with the legs below it recorded again (P-S88). None retired here.
+
+**Census row (m7-segroute90): a second road to the Main Gate with one forge.** Seven new entries re-root lane3's
+Clozer-to-Main-Gate chain on lane6's earned `pcplay_chained_clozer_boss_card` by inputs (P-S90): `seg_clozer_boss_console_card` →
+`seg_ch8_clozer_heal_card` → `seg_ch9_clozer_subcity1_card` → `seg_ch9_clozer_street2_card` → `seg_ch9_clozer_street3_card` →
+`seg_ch9_clozer_stage8_card` → `seg_ch9_clozer_mb_maingate_card` (the Main Gate's entry, HP 160). Its 18 entries have one forge,
+`card-forest-entrance`'s `equipment: uptown_nolife`. `seg_ch9_chained_mb_ending` is still on lane3's chain with two (row 4 stays)
+until the new chain's ending is recorded. `seg_ch9_chained_sale_phase1` and `_phase1b` retired.
+
+**Census row (m7-segroute92): the new chain to phase 1 won, no new forge.** `seg_ch9_clozer_mb_dodge_phase1` (start
+`seg_ch9_clozer_stage8_card`, one continuous run through the Main Gate, no card) wins phase 1 at life 64 (P-S92). Its 19 entries
+have the same one forge, `card-forest-entrance`'s `equipment: uptown_nolife`. Phase 2 is not won on it yet (best: the boss at
+5,314), so `seg_ch9_chained_mb_ending` (two forges) stays the road to the title. The Main Gate's areas were not carded: a card
+saved below full life and Continued would be a new HP-join row (rows 4a and 5).
+
+## Stale press headers
+
+These headers still name forged starts that later work replaced. The YAML is right; only the comments are old:
+- `config/pc_play_seg_ch9_heal_subcity1.press` and `config/pc_play_seg_ch8_car_heal.press` name `seg_clozer_air_join_card`. That
+  entry no longer exists; `seg_clozer_gen_boss_join_card` replaced it.
+- `config/pc_play_seg_subcity_street2.press` and `config/pc_play_seg_subcity_key2room.press` name older forged starts
+  (`seg_street1_card`, the Main Gate recipe).
+- `config/pc_play_seg_heal_key1room.press` and `config/pc_play_seg_heal_street3.press` name the forged street joins that
+  m7-segroute58 retired.

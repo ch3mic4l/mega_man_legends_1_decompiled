@@ -4,6 +4,9 @@
 #include "common.h"
 #include "ps1ptr.h"
 
+#include <stdio.h>
+#include <string.h>
+
 /* --jev-foe-sel (jev_link.h; m7-pcplay11, P18): the enemy the route walker hunts when no HUD row names one. The robots of st05 area 1's
  * attack (selector 0x1C) are records of the pool D_8009F108 (16 records of 0x3C0 bytes, the spawn list's kind-0x20 entries; in-use bits
  * D_800987E8, bit 31 - n for record n; src/main/pool_alloc.c) with no HUD life bar. This picks, among the records of that pool that are
@@ -71,6 +74,34 @@ static inline int jev_foe_pick_in(const u8 *pool, int records, int stride, u32 i
 /* jev_foe_pick_in on the pool D_8009F108's geometry (16 records of 0x3C0) */
 static inline int jev_foe_pick(const u8 *pool, u32 inuse, const u32 *sel, s32 px, s32 pz, int *count) {
     return jev_foe_pick_in(pool, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE, inuse, sel, px, pz, count, 0);
+}
+
+/* --jev-recs (m7-segroute60): every record of a pool whose in-use bit is set, whatever its flag, selector or life, appended to buf as
+ * `<tag><index>:<selector>:<life>:<x>:<y>:<z>:<mode>:<sub>:<run>` items separated by ',' (run = flag & mask & 1, the bit func_80016FD4
+ * runs a record by). The route walker's live legs (tools/pc/livewalk.py) read them: st1d street 1's roof records 0x0E and their 0x02
+ * parts, which the picker above leaves out while they sleep. Returns the number of items written; stops at the first one that does not
+ * fit (buf stays a terminated string). */
+static inline int jev_recs_text(char *buf, size_t size, char tag, const u8 *pool, int records, int stride, u32 inuse) {
+    int i, n = 0;
+    size_t used = strlen(buf);
+
+    for (i = 0; i < records; i++) {
+        const JevFoe *r = (const JevFoe *)(pool + i * stride);
+        int w;
+
+        if (((inuse << i) & (1u << 31)) == 0) {
+            continue;
+        }
+        w = snprintf(buf + used, size - used, "%s%c%d:%d:%d:%d:%d:%d:%d:%d:%d", used > 0 && buf[used - 1] != '=' ? "," : "", tag, i,
+                     (int)r->kind, (int)r->life, (int)r->x, (int)r->y, (int)r->z, (int)r->mode, (int)r->sub, (r->flag & r->mask & 1) != 0);
+        if (w < 0 || (size_t)w >= size - used) {
+            buf[used] = 0;
+            break;
+        }
+        used += (size_t)w;
+        n++;
+    }
+    return n;
 }
 
 #endif

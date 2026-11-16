@@ -24,7 +24,8 @@ walker.log (and `--press-out`, the same presses with a header). Its exit status 
 
 The walker (from m7-pcplay1's local helper): message windows alternate nothing / CROSS (on a question the cursor first goes to the leg's "sel", default 1: RIGHT once;
 a list whose cursor the first RIGHT / LEFT leaves where it was is walked with DOWN / UP, and a cursor that moved and then
-stops takes the choice it stopped at); a hit starts
+stops takes the choice it stopped at; under a leg that names its "sel", a question on that choice gets CROSS on every other tap,
+so a 2-pass step releases it between presses); a hit starts
 an R2 + SQUARE burst (not with --no-fight); a walking leg steers with the d-pad toward its point. Wall contact (m7-pcplay5, P13):
 a walking press that gains no more than 8 units along its own direction (a stop, or a slide along a wall) 3 steps running, or 8 steps
 with no gain toward the point, is a stuck event. Odd events jump toward the blocked direction (the first ruin's platforms need it);
@@ -195,6 +196,7 @@ class Walker:
         self.plan = []           # a detour's moves: [ux, uz, steps, done], steered from the current yaw at each step
         self.dside = 0           # the detour's side-step side on this leg (0: not chosen yet)
         self.tapped = False
+        self.atap = False        # a question already on the wanted choice: CROSS on every other tap only (see decide)
         self.vmenu = False       # this question's list moves with DOWN / UP (its first RIGHT / LEFT press left sel unchanged)
         self.csel = None         # sel when the last cursor press went out
         self.moved = False       # a cursor press of this question moved sel
@@ -227,7 +229,7 @@ class Walker:
         hit = s["stun"] or (self.hp is not None and s["hp"] < self.hp)
         self.hp = s["hp"]
         if not (s["msg"] and s["ask"]):
-            self.vmenu, self.csel, self.moved = False, None, False
+            self.vmenu, self.csel, self.moved, self.atap = False, None, False, False
         if s["msg"]:
             self.queue = []
             self.tapped = not self.tapped
@@ -250,6 +252,13 @@ class Walker:
                     return "A DOWN 4" if s["sel"] < want else "A UP 4"
                 return "A RIGHT 4" if s["sel"] < want else "A LEFT 4"
             self.csel = None
+            if s["ask"] and self.i < len(self.route) and "sel" in self.route[self.i]:
+                # a leg that names its choice: a question takes a fresh CROSS (at a 2-pass step a CROSS 4 on every other step is
+                # never released, so a question whose cursor already sat on the choice was never confirmed: Main Gate area 1,
+                # m7-segroute66); a leg without "sel" keeps the old taps (the Main Gate shop's exit relies on them)
+                self.atap = not self.atap
+                if not self.atap:
+                    return "A - 4"
             return "A CROSS 4"
         own = self.i < len(self.route) and self.route[self.i].get("act") in ("FIGHT", "KITE")   # a fight leg does its own fighting
         if hit and self.fight <= 0 and self.fight_on and not own:

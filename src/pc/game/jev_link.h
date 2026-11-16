@@ -31,6 +31,8 @@
  * ` foe=<life> fx=.. fy=.. fz=.. fm=.. fk=<selector> fn=<live records of LIST>`, or ` foe=-1 fn=0` when none is left (enemies with no life bar:
  * st05 area 1's robots, selector 0x1C). m7-pcplay37: the big-actor pool D_800C3580 is scanned with the same rules and the nearer pick wins
  * (st13's boss: three bodies of selector 0x11 there); fn counts both pools.
+ * --jev-recs (m7-segroute60) adds ` lk=<f|b><index>|-|?` (the R2 lock target D_80097D08 as a pool record) and ` recs=<items>|-`: every in-use
+ * record of D_8009F108 (`f`) and D_800C3580 (`b`), `<tag><index>:<selector>:<life>:<x>:<y>:<z>:<mode>:<sub>:<run>` comma-separated (jev_foe.h).
  *
  * --jev-record (mode=record, also with --window; not with --jev-live): the recorder of redux/jev_probe.lua on the PC build. At the first pad
  * refresh (vertical blank) after each top of the frame loop it reads the mask the game is shown and logs `pad <pass> 0x<mask>` when it differs from
@@ -53,6 +55,7 @@ typedef struct {
                                  * no HUD enemy row is taken); the route walker's fights (tools/pc/doorroute.py, FIGHT legs). Not in Redux's probe. */
     int foe_records;            /* --jev-foe-sel given: the foe is the nearest live pool record of foe_sel (jev_foe.h) */
     u32 foe_sel[8];             /* --jev-foe-sel: the selector set, bit k & 31 of word k >> 5 */
+    int recs;                   /* --jev-recs: the lock target and every in-use pool record on each state line (jev_link.c, append_recs) */
 } PcJevOptions;
 
 void pc_jev_options_init(PcJevOptions *o);
