@@ -3138,9 +3138,13 @@ street-2 and key-room-2 files, from `card-lake-earned-mb-street2`):
   records, scored on `foe_dmg(55, 3, 72, 20) + 30 * hp + 3 * sp_energy`) holds life 88 but lands nothing after 28,100. Its energy
   falls from 128 to 48 by 28,900.
 - Segroute66's street-3 decider (`build/pc/segroute66/live3b.py`) with r1's best parameters (`r23`) and the Machine Buster on the
-  small records ran 8 sets (R2+TRIANGLE or TRIANGLE, back 730 / 1,400, danger 600 / 800). All die (life 88 -> 0 by about 30,000;
-  game over about 31,200). No car or train damage.
-- **The wall is the earned damage.** Street 3 holds about 7,400 life: two cars of 768, a train of 2,560, four 0x37 records of 672
+  small records ran 8 sets (R2+TRIANGLE or TRIANGLE, back 730 / 1,400, danger 600 / 800). All die (life 88 -> 0 at passes
+  28,932..29,982; o4 also ends at 30,708 on a decider ZeroDivisionError). Corrected in segroute97 (review P2) from the record-life
+  transitions in the retained `build/pc/segroute96/r2/l3/o*/probe.log`: per attempt the damage dealt is 1,480 / 400 / 256 / 616 /
+  1,448 / 400 / 760 / 1,016. Six of the eight hit the train (`b0`, 2,560 -> 2,520 four times, -> 2,360 in o0 and o4) and the second
+  car (`f2`, 768 -> 728, -> 568 in o0 and o4); the rest goes to the 0x37 and kind-3 records. The best (o0) still leaves about 6,600
+  of the listed life below.
+- **The wall is the earned damage.** The listed set holds 8,128 life: two cars of 768, a train of 2,560, four 0x37 records of 672
   and three kind-3 records of 448, and the cars add small records at every window. The earned buster is attack 2; the forged chain
   had attack 7 (90 a shot). The Machine Buster does about 15 damage per energy point, and its 128 points (about 1,900 damage) refill
   only at the support car. Street 3's north door is shut during the fight, so the car cannot be reached mid-fight.
