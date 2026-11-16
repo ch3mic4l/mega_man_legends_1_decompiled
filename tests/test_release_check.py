@@ -1938,11 +1938,13 @@ def test_pcplay57_machine_buster_branch_to_the_heal_terminal_without_the_life_ga
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
     legs = ['ruins', 'key1', 'key2', 'key2-home', 'key3', 'gate', 'boss-won', 'takeoff', 'clozer-area5', 'clozer-area9', 'clozer-key535', 'clozer-generator', 'clozer-guidance-flutter', 'clozer-active-flutter', 'clozer-key534', 'clozer-roof', 'clozer-boss', 'clozer-console-area4', 'clozer-console', 'clozer-air-first', 'clozer-air-win']
-    own = {'ruins', 'takeoff', 'clozer-key535', 'clozer-console-area4', 'clozer-console'}
+    own = {'ruins', 'takeoff', 'clozer-key535', 'clozer-console-area4', 'clozer-console', 'clozer-active-flutter'}
     prev = 'card-lake-earned-machine-buster'
     for n in legs:
         e = by_id[f'card-lake-earned-mb-{n}']
-        assert e['start'] == prev and e['cd_timing'] == 'cpu' and e['card']['chain'] == 'copy'
+        # m7-pcplay66: the Active Buster leg runs on from the generator's card in one press run (guidance-flutter off the chain)
+        want = 'card-lake-earned-mb-clozer-generator' if n == 'clozer-active-flutter' else prev
+        assert e['start'] == want and e['cd_timing'] == 'cpu' and e['card']['chain'] == 'copy'
         assert not {'chapter', 'equipment', 'set_flags', 'clear_flags', 'player_bytes'} & set(e['card'])
         if n not in own:
             lane3 = by_id[f'card-lake-earned-life-{n}-survey']
@@ -1969,6 +1971,7 @@ def test_pcplay57_machine_buster_branch_to_the_heal_terminal_without_the_life_ga
     assert split['press_file'] == by_id['card-lake-earned-life-clozer-console-survey']['press_file'] and split['press_count'] == 337
     assert (split['checks'][-1]['facts']['area'], split['checks'][-1]['facts']['hp']) == (4, 8)
     assert by_id['card-lake-earned-mb-clozer-active-flutter']['checks'][-1]['facts']['wsel'] == 8
+    assert [c['facts']['hp'] for c in by_id['card-lake-earned-mb-clozer-active-flutter']['checks']] == [48, 80, 80]   # m7-pcplay66: the talk's refill
     # m7-pcplay58: card-lake-earned-mb-clozer-city-heal (life 80) is retired; the heal terminal starts from the Life Gauge leg
     assert 'card-lake-earned-mb-clozer-city-heal' not in by_id
 
