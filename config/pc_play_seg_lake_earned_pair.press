@@ -1,7 +1,8 @@
-# P-S69: inherited Woods 0x604 survey ancestry; no new override.
+# P-S69: historical (before m7-segroute96) Woods 0x604 survey ancestry, now none (seg_forest_earned80_card); no new override.
 # Continue the earned first-Lake-victory card; obtain Old City Motor, sell it,
 # buy Sniper Unit and Power Raiser alpha, equip both and return to Lake.
 # 280z remain; this checkpoint does not claim a second-battle victory.
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

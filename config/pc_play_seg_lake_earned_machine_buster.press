@@ -1,5 +1,5 @@
 # m7-pcplay56: the Machine Buster by inputs on the earned chain (pcplay54's recipe, chapter 5). Start: card-lake-earned-boat1-won-survey
-# (lane3's chain; on lane3 it descends from card-earned-woods-license with no forge, on master/lane6 still from the 0x604 survey, census
+# (lane3's chain; on lane3 it descends from card-earned-woods-license with no forge, on master/lane6 from the 0x604 survey until m7-segroute96 (historical; now seg_forest_earned80_card, no forge), census
 # row 5). Why this card: on lane3's chain Downtown chest 2 (opened flag 0x402) is opened and its Blumebear Parts 0x55B sold at the
 # Junk Shop in the next leg (segroute71's life_ruins, passes ~17000 and ~24650), so from card-earned-ch9-heal-terminal the chest is
 # empty and the part gone; boat1-won is the last card of that chain with 0x402 and 0x55B clear.
@@ -8,6 +8,7 @@
 # facing 0: SUPPORT at 20484; Talk to Roll, Item Development (DOWN, DOWN, CROSS), OK: 0x55B used, 0x4C2 set by 22850; Special Weapons,
 # Change Weapon, UP, CROSS: wsel (Player_work +0x172) 11 -> 2 by 24300; Leave; back through Uptown and Downtown to the Apple Market
 # (stage 4 area 0) at 27502, where segroute71's leg goes next (the Junk Shop). No forge: life 56/80, 380z (zenny_raw 38) unchanged.
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

@@ -1,5 +1,6 @@
 # P-S67: earned Cardon chapter4 survey to Lake shore, CPU CD timing.
-# Inherited Woods 0x604 survey only; ordinary inputs and chain-copy save.
+# Historical (before m7-segroute96): inherited Woods 0x604 survey only, now none (seg_forest_earned80_card); ordinary inputs and chain-copy save.
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

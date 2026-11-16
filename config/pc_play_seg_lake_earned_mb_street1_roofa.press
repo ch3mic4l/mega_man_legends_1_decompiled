@@ -6,8 +6,9 @@
 #   walk to (1719, 1923), 840 west and 640 south of A, and R2+SQUARE held: R2 now locks A and the shots reach it
 #   (448 -> 0 by 15338; the 0x0E pool 3 -> 2). From (-310, 2547), 2,870 away, and from nine other spots the life stays 448.
 # Roofs B and C are left (no lock on C from 21 spots; B's part still alive), so the key-room door stays shut. End at pass 15380.
-# Inherited forge: the Woods 0x604 forge stays in this card's ancestry (via card-lake-earned-machine-buster: not by inputs); this
+# Historical, before m7-segroute96 (now re-rooted on seg_forest_earned80_card, no forge): the Woods 0x604 forge stood in this card's ancestry (via card-lake-earned-machine-buster: not by inputs); this
 # leg's own progress (the kills above) is inputs only.
+# Inherited forges: none
 pass:13106 UP+RIGHT,6
 pass:13112 UP+RIGHT,6
 pass:13118 UP+RIGHT,6

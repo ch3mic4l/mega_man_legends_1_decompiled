@@ -9086,8 +9086,7 @@ milestones:
   start: card-earned-cardon-arrival-survey
   cd_timing: cpu
   frames: 32636
-  evidence: docs/pc-playthrough-segroute65.md; earned loadout and inherited 0x604-only
-    forge disclosed; three keys and chapter-4 finish by inputs
+  evidence: docs/pc-playthrough-segroute65.md; earned loadout and no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the 0x604-only survey forge); three keys and chapter-4 finish by inputs
   press_file: config/pc_play_seg_cardon_earned_keys.press
   input_sha256: d22097b7e20682ad0f092e5c6e3f53e870a0126d1173d73347ff9c2142ca31c8
   card:
@@ -9176,8 +9175,7 @@ milestones:
   start: card-earned-cardon-chapter4-survey
   cd_timing: cpu
   frames: 34004
-  evidence: docs/pc-playthrough-segroute67.md; earned Cardon and Roll prerequisites, inherited Woods 0x604
-    survey only; no new card override
+  evidence: docs/pc-playthrough-segroute67.md; earned Cardon and Roll prerequisites, no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new card override
   press_file: config/pc_play_seg_lake_earned_takeoff.press
   input_sha256: 545eee74d6fd6afefe40ce82e833d13f382e659106930e5a2783dd51c05bf446
   card:
@@ -9254,7 +9252,7 @@ milestones:
   cd_timing: cpu
   frames: 43812
   evidence: docs/pc-playthrough-segroute67.md; first Lake win with the earned takeoff
-    card; inherited Woods 0x604 survey only
+    card; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey)
   press_file: config/pc_play_seg_lake_earned_boat1.press
   input_sha256: 123d09e20ffef9490fe19af63e124300b345523baa2f330c70fac8ae46ee20f4
   checks:
@@ -9293,7 +9291,7 @@ milestones:
   start: card-earned-cardon-chapter4-survey
   cd_timing: cpu
   frames: 42604
-  evidence: docs/pc-playthrough-segroute69.md; shop purchase by inputs; inherited Woods 0x604 survey only;
+  evidence: docs/pc-playthrough-segroute69.md; shop purchase by inputs; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey);
     no new override
   press_file: config/pc_play_seg_lake_earned_range.press
   input_sha256: f23bdc8c7b5de756b7dc4c56a359b195e864ad8c12a008cdb131f912bef7a301
@@ -9337,7 +9335,7 @@ milestones:
   cd_timing: cpu
   frames: 43812
   evidence: docs/pc-playthrough-segroute69.md; input-earned first Lake win saved by
-    copy; inherited Woods 0x604 survey only
+    copy; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey)
   press_file: config/pc_play_seg_lake_earned_boat1.press
   input_sha256: 123d09e20ffef9490fe19af63e124300b345523baa2f330c70fac8ae46ee20f4
   checks:
@@ -9419,7 +9417,7 @@ milestones:
   cd_timing: cpu
   frames: 26390
   evidence: docs/pc-playthrough-segroute69.md; Motor sold and parts bought by inputs;
-    inherited Woods 0x604 survey only; no new override
+    no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new override
   press_file: config/pc_play_seg_lake_earned_pair.press
   input_sha256: 895ac190631c77e6110722625aa7f9aa14fe3d30d036f237120f397e7c531476
   card:
@@ -9458,8 +9456,7 @@ milestones:
   start: card-lake-earned-boat1-won-survey
   cd_timing: cpu
   frames: 41840
-  evidence: docs/pc-playthrough-segroute69.md; both boat wins and sub-gate entry earned by inputs; inherited
-    Woods 0x604 survey only
+  evidence: docs/pc-playthrough-segroute69.md; both boat wins and sub-gate entry earned by inputs; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey)
   press_file: config/pc_play_seg_lake_earned_intercept.press
   input_sha256: 7e4fc51cbd2ceb357ced51f70b1912c0da5e08110d170a699717a479ef38648c
   press_count: 4309
@@ -9502,8 +9499,7 @@ milestones:
   start: card-lake-earned-boat1-won-survey
   cd_timing: cpu
   frames: 45000
-  evidence: docs/pc-playthrough-segroute69.md; both boat wins and sub-gate entry earned by inputs; inherited
-    Woods 0x604 survey only
+  evidence: docs/pc-playthrough-segroute69.md; both boat wins and sub-gate entry earned by inputs; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey)
   press_file: config/pc_play_seg_lake_earned_intercept.press
   input_sha256: 7e4fc51cbd2ceb357ced51f70b1912c0da5e08110d170a699717a479ef38648c
   card:
@@ -9545,7 +9541,7 @@ milestones:
   start: card-lake-earned-boat1-won-survey
   cd_timing: cpu
   frames: 52500
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_ruins.press
   input_sha256: 4328248387fed417e9507ae09a520440b2cfcb16c1b521342110b51589b664cf
@@ -9704,14 +9700,14 @@ milestones:
       part0: 10
       part1: 11
       part2: 0
-    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; inherited Woods 0x604 via card-earned-road-604-survey.
+    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey).
 - id: card-lake-earned-life-key1-survey
   press_count: 560
   milestone: seg_lake_earned_life_key1
   start: card-lake-earned-life-ruins-survey
   cd_timing: cpu
   frames: 12622
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_key1.press
   input_sha256: 5dab3d34c87caa059eab6f427da82d4df813ad2749b12a72fff92853e3e650a4
@@ -9750,13 +9746,13 @@ milestones:
       part0: 10
       part1: 11
       part2: 0
-    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; inherited Woods 0x604 via card-earned-road-604-survey.
+    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey).
 - id: card-lake-earned-life-key2-survey
   milestone: seg_lake_earned_life_key2
   start: card-lake-earned-life-key1-survey
   cd_timing: cpu
   frames: 11792
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_key2.press
   input_sha256: c9d9a9e990394d7e129416837c448fed3b98894954e420556bd46f4e3b228dca
@@ -9795,13 +9791,13 @@ milestones:
       part0: 10
       part1: 11
       part2: 0
-    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; inherited Woods 0x604 via card-earned-road-604-survey.
+    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey).
 - id: card-lake-earned-life-key2-home-survey
   milestone: seg_lake_earned_life_key2_home
   start: card-lake-earned-life-key2-survey
   cd_timing: cpu
   frames: 9402
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_key2_home.press
   input_sha256: 0e2e00c51dd3d991989adfaa5a18b3426bb48b6ed2fb98780cd4b62a7be1b767
@@ -9840,13 +9836,13 @@ milestones:
       part0: 10
       part1: 11
       part2: 0
-    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; inherited Woods 0x604 via card-earned-road-604-survey.
+    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey).
 - id: card-lake-earned-life-key3-survey
   milestone: seg_lake_earned_life_key3
   start: card-lake-earned-life-key2-home-survey
   cd_timing: cpu
   frames: 11902
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_key3.press
   input_sha256: 98dc27f96b4d1acb0bd6dfd235579f9d95748a4e07e5de1cd75cc610d295e917
@@ -9885,13 +9881,13 @@ milestones:
       part0: 10
       part1: 11
       part2: 0
-    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; inherited Woods 0x604 via card-earned-road-604-survey.
+    evidence: Full PC replay; input-earned Life96, purchases, keys and transfers; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey).
 - id: card-lake-earned-life-gate-survey
   milestone: seg_lake_earned_life_gate
   start: card-lake-earned-life-key3-survey
   cd_timing: cpu
   frames: 24116
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_gate.press
   input_sha256: e780f1c707d75b6e08e791651ebd9ebac6d087a75604df61b690863562a52dc2
@@ -9931,14 +9927,13 @@ milestones:
       part0: 10
       part1: 11
       part2: 0
-    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey).
 - id: card-lake-earned-life-boss-won-survey
   milestone: seg_lake_earned_life_boss_won
   start: card-lake-earned-life-gate-survey
   cd_timing: cpu
   frames: 16000
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_boss_won.press
   input_sha256: f8c1c3d3d9373d3122fa4d964735a885bc7e5717b26768b110c21f9e44aebcb1
@@ -9978,14 +9973,13 @@ milestones:
       part0: 10
       part1: 11
       part2: 0
-    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey).
 - id: card-lake-earned-life-takeoff-survey
   milestone: seg_lake_earned_life_takeoff
   start: card-lake-earned-life-boss-won-survey
   cd_timing: cpu
   frames: 41000
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_takeoff.press
   input_sha256: a785c5c6fdc1a6b29d95ee906d12771b766570e9a5d3ffba375b335d575d5aa2
@@ -10025,14 +10019,13 @@ milestones:
       part0: 10
       part1: 11
       part2: 0
-    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey).
 - id: card-lake-earned-life-clozer-area5-survey
   milestone: seg_lake_earned_life_clozer_area5
   start: card-lake-earned-life-takeoff-survey
   cd_timing: cpu
   frames: 26736
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_area5.press
   input_sha256: 7b89bf75a7f769cb9afb93278b59f72d232ddb8791b56bb1494550ecafc1fb6e
@@ -10079,14 +10072,13 @@ milestones:
       flag53: 0
       flag44: 0
       flag21: 0
-    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey).
 - id: card-lake-earned-life-clozer-area9-survey
   milestone: seg_lake_earned_life_clozer_area9
   start: card-lake-earned-life-clozer-area5-survey
   cd_timing: cpu
   frames: 8280
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_area9.press
   input_sha256: bfe9e7d09d2f1cbe1ccdb0f2f2e18da92ed58c2f7bb0b4448f88e0666791896d
@@ -10133,14 +10125,13 @@ milestones:
       flag53: 0
       flag44: 0
       flag21: 0
-    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey).
 - id: card-lake-earned-life-clozer-key535-survey
   milestone: seg_lake_earned_life_clozer_key535
   start: card-lake-earned-life-clozer-area9-survey
   cd_timing: cpu
   frames: 8870
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_key535.press
   input_sha256: 0e702241f0e19c2aec2d50ba5a3ed57ccdd1ce41e912d2c478fc197c40beb599
@@ -10187,14 +10178,13 @@ milestones:
       flag53: 0
       flag44: 0
       flag21: 0
-    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey).
 - id: card-lake-earned-life-clozer-generator-survey
   milestone: seg_lake_earned_life_clozer_generator
   start: card-lake-earned-life-clozer-key535-survey
   cd_timing: cpu
   frames: 7334
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_generator.press
   input_sha256: 7fb65e5746caf3e18055452ad45e014d5391584cc2bfcd6b09e8907bdfb3ae1d
@@ -10241,14 +10231,13 @@ milestones:
       flag53: 0
       flag44: 0
       flag21: 0
-    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey).
 - id: card-lake-earned-life-clozer-guidance-flutter-survey
   milestone: seg_lake_earned_life_clozer_guidance_flutter
   start: card-lake-earned-life-clozer-generator-survey
   cd_timing: cpu
   frames: 14800
-  evidence: docs/pc-playthrough-segroute71.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute71.md; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_guidance_flutter.press
   input_sha256: 5156efb66943ba7638940305b9230db0b14ded7689f21c00f8549e8322c6f4b8
@@ -10295,14 +10284,13 @@ milestones:
       flag53: 0
       flag44: 0
       flag21: 0
-    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive end-state mechanism read; input-earned continuation, no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey).
 - id: card-lake-earned-life-clozer-active-flutter-survey
   milestone: seg_lake_earned_life_clozer_active_flutter
   start: card-lake-earned-life-clozer-guidance-flutter-survey
   cd_timing: cpu
   frames: 7500
-  evidence: docs/pc-playthrough-segroute73.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute73.md; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_active_flutter.press
   input_sha256: 56a3a5dd7e56b94ff40500afbe61c81ea484521a8257f2ab5d2c8d5a3996e232
@@ -10349,14 +10337,13 @@ milestones:
       flag53: 0
       flag44: 0
       flag21: 0
-    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey).
 - id: card-lake-earned-life-clozer-key534-survey
   milestone: seg_lake_earned_life_clozer_key534
   start: card-lake-earned-life-clozer-active-flutter-survey
   cd_timing: cpu
   frames: 9804
-  evidence: docs/pc-playthrough-segroute73.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute73.md; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_key534.press
   input_sha256: 53c820bb81fd855cb11c0e673e5676d1bf53402cea7a34d0a09bfab301d2d8b5
@@ -10403,14 +10390,13 @@ milestones:
       flag53: 0
       flag44: 0
       flag21: 0
-    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey).
 - id: card-lake-earned-life-clozer-roof-survey
   milestone: seg_lake_earned_life_clozer_roof
   start: card-lake-earned-life-clozer-key534-survey
   cd_timing: cpu
   frames: 6478
-  evidence: docs/pc-playthrough-segroute73.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute73.md; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_roof.press
   input_sha256: fb665c642406144870b1811dc5d7f1c0021768e092993b547c192e1c822a9888
@@ -10457,14 +10443,13 @@ milestones:
       flag53: 0
       flag44: 0
       flag21: 0
-    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey).
 - id: card-lake-earned-life-clozer-boss-survey
   milestone: seg_lake_earned_life_clozer_boss
   start: card-lake-earned-life-clozer-roof-survey
   cd_timing: cpu
   frames: 11826
-  evidence: docs/pc-playthrough-segroute73.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute73.md; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_boss.press
   input_sha256: e347861b6c799c41e7d56d5f767ebf79dd1e21c6c838d96be1c33817999a837d
@@ -10511,14 +10496,13 @@ milestones:
       flag53: 1
       flag44: 0
       flag21: 0
-    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey).
 - id: card-lake-earned-life-clozer-console-survey
   milestone: seg_lake_earned_life_clozer_console
   start: card-lake-earned-life-clozer-boss-survey
   cd_timing: cpu
   frames: 9426
-  evidence: docs/pc-playthrough-segroute73.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute73.md; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_console.press
   input_sha256: 7f894b7e59f96f5d851730bed179fd316b69e70f6d94dba514825c98c518ba7e
@@ -10565,14 +10549,13 @@ milestones:
       flag53: 1
       flag44: 0
       flag21: 0
-    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey).
 - id: card-lake-earned-life-clozer-air-first-survey
   milestone: seg_lake_earned_life_clozer_air_first
   start: card-lake-earned-life-clozer-console-survey
   cd_timing: cpu
   frames: 23376
-  evidence: docs/pc-playthrough-segroute73.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute73.md; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_air_first.press
   input_sha256: 1b7994ae46ba0328454f1cdf5c06be76872b11eabd48a120feaa1554fbe899c1
@@ -10619,14 +10602,13 @@ milestones:
       flag53: 1
       flag44: 1
       flag21: 1
-    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey).
 - id: card-lake-earned-life-clozer-air-win-survey
   milestone: seg_lake_earned_life_clozer_air_win
   start: card-lake-earned-life-clozer-air-first-survey
   cd_timing: cpu
   frames: 26004
-  evidence: docs/pc-playthrough-segroute73.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute73.md; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_air_win.press
   input_sha256: 56fcc421adb1b5d608e19f9f2cb512afe23977633b7b02e0cf18f09737813a98
@@ -10674,14 +10656,13 @@ milestones:
       flag53: 1
       flag44: 1
       flag21: 1
-    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey).
 - id: card-lake-earned-life-clozer-city-heal-survey
   milestone: seg_lake_earned_life_clozer_city_heal
   start: card-lake-earned-life-clozer-air-win-survey
   cd_timing: cpu
   frames: 20804
-  evidence: docs/pc-playthrough-segroute73.md; inherited Woods 0x604 forge via card-earned-road-604-survey; no new
+  evidence: docs/pc-playthrough-segroute73.md; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new
     forge
   press_file: config/pc_play_seg_lake_earned_life_clozer_city_heal.press
   input_sha256: 97587b671d5e46b5a449159c980c1a5c52e7325fcb6bcaf5fe7214a468d23db0
@@ -10729,8 +10710,7 @@ milestones:
       flag53: 1
       flag44: 1
       flag21: 1
-    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604
-      via card-earned-road-604-survey.
+    evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey).
 - id: seg_ch9_earned_uptown
   milestone: seg_ch9_earned_uptown
   start: card-lake-earned-life-clozer-city-heal-survey
@@ -10772,7 +10752,7 @@ milestones:
   cd_timing: cpu
   frames: 41700
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): Junk Shop without the Life Gauge, support-car Change Weapon back to the old special
-    weapon (wsel 11), Lake boat fight won; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    weapon (wsel 11), Lake boat fight won; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_ruins.press
   input_sha256: c5e230915b8d581deb9dbda605f5cc5dabfefbc81524839d3df1a4ab823786d9
   card:
@@ -10881,7 +10861,7 @@ milestones:
   cd_timing: cpu
   frames: 12622
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s key1 inputs unchanged from the Machine Buster branch (max life 80,
-    wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    wsel 11); no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_key1.press
   input_sha256: 5dab3d34c87caa059eab6f427da82d4df813ad2749b12a72fff92853e3e650a4
   card:
@@ -10927,7 +10907,7 @@ milestones:
   cd_timing: cpu
   frames: 11792
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s key2 inputs unchanged from the Machine Buster branch (max life 80,
-    wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    wsel 11); no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_key2.press
   input_sha256: c9d9a9e990394d7e129416837c448fed3b98894954e420556bd46f4e3b228dca
   card:
@@ -10973,7 +10953,7 @@ milestones:
   cd_timing: cpu
   frames: 9402
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s key2-home inputs unchanged from the Machine Buster branch (max life
-    80, wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    80, wsel 11); no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_key2_home.press
   input_sha256: 0e2e00c51dd3d991989adfaa5a18b3426bb48b6ed2fb98780cd4b62a7be1b767
   card:
@@ -11019,7 +10999,7 @@ milestones:
   cd_timing: cpu
   frames: 11902
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s key3 inputs unchanged from the Machine Buster branch (max life 80,
-    wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    wsel 11); no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_key3.press
   input_sha256: 98dc27f96b4d1acb0bd6dfd235579f9d95748a4e07e5de1cd75cc610d295e917
   card:
@@ -11065,7 +11045,7 @@ milestones:
   cd_timing: cpu
   frames: 24116
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s gate inputs unchanged from the Machine Buster branch (max life 80,
-    wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    wsel 11); no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_gate.press
   input_sha256: e780f1c707d75b6e08e791651ebd9ebac6d087a75604df61b690863562a52dc2
   card:
@@ -11112,7 +11092,7 @@ milestones:
   cd_timing: cpu
   frames: 16000
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s boss-won inputs unchanged from the Machine Buster branch (max life
-    80, wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    80, wsel 11); no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_boss_won.press
   input_sha256: f8c1c3d3d9373d3122fa4d964735a885bc7e5717b26768b110c21f9e44aebcb1
   card:
@@ -11159,7 +11139,7 @@ milestones:
   cd_timing: cpu
   frames: 40958
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s takeoff with a jump at 10118 and a closed-loop walk through area 0
-    for max life 80; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    for max life 80; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_takeoff.press
   input_sha256: efde55573c1e157891bab874992bcc0631a896ddd8bbeff02b0813fdf351b072
   card:
@@ -11238,7 +11218,7 @@ milestones:
   cd_timing: cpu
   frames: 26736
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-area5 inputs unchanged from the Machine Buster branch (max life
-    80, wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    80, wsel 11); no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_clozer_area5.press
   input_sha256: 7b89bf75a7f769cb9afb93278b59f72d232ddb8791b56bb1494550ecafc1fb6e
   card:
@@ -11292,7 +11272,7 @@ milestones:
   cd_timing: cpu
   frames: 8280
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-area9 inputs unchanged from the Machine Buster branch (max life
-    80, wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    80, wsel 11); no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_clozer_area9.press
   input_sha256: bfe9e7d09d2f1cbe1ccdb0f2f2e18da92ed58c2f7bb0b4448f88e0666791896d
   card:
@@ -11345,8 +11325,7 @@ milestones:
   start: card-lake-earned-mb-clozer-area9
   cd_timing: cpu
   frames: 7874
-  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s key535 with a closed-loop walk through area 9 for max life 80; inherited
-    Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s key535 with a closed-loop walk through area 9 for max life 80; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_clozer_key535.press
   input_sha256: 5d75cffb752e4f4aafc4e65c21bac523c9b5fa30a07c0ccdfb0279e7666221aa
   card:
@@ -11439,7 +11418,7 @@ milestones:
   cd_timing: cpu
   frames: 7334
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-generator inputs unchanged from the Machine Buster branch (max
-    life 80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    life 80); no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_clozer_generator.press
   input_sha256: 7fb65e5746caf3e18055452ad45e014d5391584cc2bfcd6b09e8907bdfb3ae1d
   card:
@@ -11493,7 +11472,7 @@ milestones:
   cd_timing: cpu
   frames: 14800
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-guidance-flutter inputs unchanged from the Machine Buster branch
-    (max life 80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    (max life 80); no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_clozer_guidance_flutter.press
   input_sha256: 5156efb66943ba7638940305b9230db0b14ded7689f21c00f8549e8322c6f4b8
   card:
@@ -11547,7 +11526,7 @@ milestones:
   cd_timing: cpu
   frames: 7500
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-active-flutter inputs unchanged from the Machine Buster branch
-    (max life 80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    (max life 80); no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_clozer_active_flutter.press
   input_sha256: 56a3a5dd7e56b94ff40500afbe61c81ea484521a8257f2ab5d2c8d5a3996e232
   card:
@@ -11601,7 +11580,7 @@ milestones:
   cd_timing: cpu
   frames: 9804
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-key534 inputs unchanged from the Machine Buster branch (max
-    life 80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    life 80); no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_clozer_key534.press
   input_sha256: 53c820bb81fd855cb11c0e673e5676d1bf53402cea7a34d0a09bfab301d2d8b5
   card:
@@ -11655,7 +11634,7 @@ milestones:
   cd_timing: cpu
   frames: 6478
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-roof inputs unchanged from the Machine Buster branch (max life
-    80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    80); no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_clozer_roof.press
   input_sha256: fb665c642406144870b1811dc5d7f1c0021768e092993b547c192e1c822a9888
   card:
@@ -11709,7 +11688,7 @@ milestones:
   cd_timing: cpu
   frames: 11826
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-boss inputs unchanged from the Machine Buster branch (max life
-    80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    80); no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_clozer_boss.press
   input_sha256: e347861b6c799c41e7d56d5f767ebf79dd1e21c6c838d96be1c33817999a837d
   card:
@@ -11764,7 +11743,7 @@ milestones:
   cd_timing: cpu
   frames: 7874
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s console presses to the area-4 entry, a split card for max life 80;
-    inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_clozer_console.press
   input_sha256: 7f894b7e59f96f5d851730bed179fd316b69e70f6d94dba514825c98c518ba7e
   card:
@@ -11818,7 +11797,7 @@ milestones:
   cd_timing: cpu
   frames: 6536
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): the console''s second half from the area-4 card: segroute71''s presses, a closed-loop
-    walk through area 3; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    walk through area 3; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_clozer_console.press
   input_sha256: a1fc3e080fcd1b85a3aed054736b64eb2f45f4dbce78d61e361f47f266cfc16c
   card:
@@ -11911,7 +11890,7 @@ milestones:
   cd_timing: cpu
   frames: 23376
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-air-first inputs unchanged from the Machine Buster branch (max
-    life 80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    life 80); no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_clozer_air_first.press
   input_sha256: 1b7994ae46ba0328454f1cdf5c06be76872b11eabd48a120feaa1554fbe899c1
   card:
@@ -11965,7 +11944,7 @@ milestones:
   cd_timing: cpu
   frames: 26004
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-air-win inputs unchanged from the Machine Buster branch (max
-    life 80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    life 80); no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_clozer_air_win.press
   input_sha256: 56fcc421adb1b5d608e19f9f2cb512afe23977633b7b02e0cf18f09737813a98
   card:
@@ -12020,7 +11999,7 @@ milestones:
   cd_timing: cpu
   frames: 22704
   evidence: 'docs/pc-playthrough.md (m7-pcplay58): segroute73''s clozer-city-heal inputs to Apple Market, then the Junk Shop''s Life Gauge bought
-    by inputs (closed-loop walks, pcplay40''s shop presses) and the walk on to stage 25 area 3; inherited Woods 0x604 forge via card-lake-earned-machine-buster;
+    by inputs (closed-loop walks, pcplay40''s shop presses) and the walk on to stage 25 area 3; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey);
     no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_city_gauge.press
   input_sha256: 36ab1324cbfa88ef8c5a537fea450537d970405cff4358cc9179c95696cb4f70
@@ -12148,7 +12127,7 @@ milestones:
   cd_timing: cpu
   frames: 13152
   evidence: 'docs/pc-playthrough.md (m7-pcplay57, m7-pcplay58): segroute75''s heal-terminal inputs (lane3 5c2409fe7) unchanged from the Machine
-    Buster branch with the Life Gauge; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    Buster branch with the Life Gauge; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_heal_terminal.press
   input_sha256: 199d15f4a6eba1a48a103bfb7440c4f8797eb76d1b7966f54f91b5a80ff12af3
   card:
@@ -12191,7 +12170,7 @@ milestones:
   cd_timing: cpu
   frames: 25704
   evidence: 'docs/pc-playthrough.md (m7-pcplay58): mb-city-gauge with the Machine Buster selected at the support car by inputs (the cat moved
-    by shots, Talk to Roll, Change Weapon), the Life Gauge bought and the walk to stage 25 area 3; inherited Woods 0x604 forge via card-lake-earned-machine-buster;
+    by shots, Talk to Roll, Change Weapon), the Life Gauge bought and the walk to stage 25 area 3; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey);
     no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_city_gauge_machine.press
   input_sha256: fe9970b72d1560c5b62f2dc59455e91fdd8b0445cd43fc64aa37394f57508daf
@@ -12347,7 +12326,7 @@ milestones:
   cd_timing: cpu
   frames: 13152
   evidence: 'docs/pc-playthrough.md (m7-pcplay57, m7-pcplay58): segroute75''s heal-terminal inputs (lane3 5c2409fe7) unchanged from the Machine
-    Buster branch with the Life Gauge; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge; from card-lake-earned-mb-city-gauge-machine
+    Buster branch with the Life Gauge; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge; from card-lake-earned-mb-city-gauge-machine
     (the Machine Buster selected)'
   press_file: config/pc_play_seg_lake_earned_mb_heal_terminal.press
   input_sha256: 199d15f4a6eba1a48a103bfb7440c4f8797eb76d1b7966f54f91b5a80ff12af3
@@ -12391,7 +12370,7 @@ milestones:
   cd_timing: cpu
   frames: 26920
   evidence: 'docs/pc-playthrough.md (m7-pcplay58): segroute77''s Uptown-win inputs (lane3 5c2409fe7) unchanged on the Machine Buster branch with
-    the Life Gauge: the terminal, Uptown, the life-8128 record won, flag 0x52; inherited Woods 0x604 forge via card-lake-earned-machine-buster;
+    the Life Gauge: the terminal, Uptown, the life-8128 record won, flag 0x52; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey);
     no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_uptown_win.press
   input_sha256: 9c32bf6ca7776d0335b8f58948de48547b7568a57655f9a12526b6a8647381e6
@@ -12462,8 +12441,7 @@ milestones:
   start: card-lake-earned-mb-uptown-win
   cd_timing: cpu
   frames: 13040
-  evidence: 'docs/pc-playthrough.md (m7-pcplay58): segroute77''s sub-city-1 inputs (lane3 5c2409fe7) unchanged on the Machine Buster branch; inherited
-    Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay58): segroute77''s sub-city-1 inputs (lane3 5c2409fe7) unchanged on the Machine Buster branch; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_subcity1.press
   input_sha256: 7caff01349f48784ba8c8a7ed082ee0a0db92dcff60ec738638edacf078f8e78
   card:
@@ -12506,7 +12484,7 @@ milestones:
   cd_timing: cpu
   frames: 13140
   evidence: 'docs/pc-playthrough.md (m7-pcplay59): sub-city 1''s street, the four 0x57 records killed by inputs (Active Buster, then
-    the buster) on the Machine Buster branch; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    the buster) on the Machine Buster branch; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_street1_foes.press
   input_sha256: 6c0292d9752cba4e6b7909ce580db9f282ccc7cfe89170fec718c0bf8e4c45b7
   checks:
@@ -12604,7 +12582,7 @@ milestones:
   cd_timing: cpu
   frames: 15400
   evidence: 'docs/pc-playthrough.md (m7-pcplay59): after the street''s four 0x57 records, roof A''s part and roof A (0x0E) killed by
-    inputs with the buster under R2''s lock-on; roofs B and C left; inherited Woods 0x604 forge via card-lake-earned-machine-buster;
+    inputs with the buster under R2''s lock-on; roofs B and C left; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey);
     no new forge'
   press_files:
   - config/pc_play_seg_lake_earned_mb_street1_foes.press
@@ -12683,7 +12661,7 @@ milestones:
   cd_timing: cpu
   frames: 16550
   evidence: 'docs/pc-playthrough.md (m7-pcplay59): after roof A, roof B''s part and roof B (0x0E) killed by inputs with the buster
-    under R2''s lock-on from raised ground; roof C left; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    under R2''s lock-on from raised ground; roof C left; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_files:
   - config/pc_play_seg_lake_earned_mb_street1_foes.press
   - config/pc_play_seg_lake_earned_mb_street1_roofa.press
@@ -12762,7 +12740,7 @@ milestones:
   cd_timing: cpu
   frames: 13420
   evidence: 'docs/pc-playthrough.md (m7-pcplay60): sub-city 1''s street, the four 0x57 records killed by inputs with the buster only on the Machine
-    Buster branch (life 96, the Active Buster''s 32 energy kept); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    Buster branch (life 96, the Active Buster''s 32 energy kept); no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_street1_buster.press
   input_sha256: 914eb1b7426bae99eddf1b58b94a5a27a06ad618bf58e5cefdcf480f88ef730c
   checks:
@@ -12876,7 +12854,7 @@ milestones:
   cd_timing: cpu
   frames: 18700
   evidence: 'docs/pc-playthrough.md (m7-pcplay60): after the buster-only street, roofs A and B (0x0E) and their parts killed by inputs with the
-    buster under R2''s lock-on (life 96, the Active Buster still 32); roof C left; inherited Woods 0x604 forge via card-lake-earned-machine-buster;
+    buster under R2''s lock-on (life 96, the Active Buster still 32); roof C left; no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey);
     no new forge'
   press_files:
   - config/pc_play_seg_lake_earned_mb_street1_buster.press
@@ -12993,8 +12971,7 @@ milestones:
   cd_timing: cpu
   frames: 20860
   evidence: 'docs/pc-playthrough.md (m7-pcplay60): roof C knocked off its slab and killed by inputs with the Active Buster''s 32 energy from 1,650
-    west, so both pools empty, the key-room door opens and the player walks through it to key room 1 (area 3); inherited Woods 0x604 forge via
-    card-lake-earned-machine-buster; no new forge'
+    west, so both pools empty, the key-room door opens and the player walks through it to key room 1 (area 3); no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_files:
   - config/pc_play_seg_lake_earned_mb_street1_buster.press
   - config/pc_play_seg_lake_earned_mb_street1_buster_roofs_ab.press
@@ -13085,8 +13062,7 @@ milestones:
   cd_timing: cpu
   frames: 27700
   evidence: 'docs/pc-playthrough.md (m7-pcplay60): key room 1''s chest (flag 0x537) by inputs after roof C, then decomp''s m7-segroute58 walk
-    out to street 2 (config/pc_play_seg_heal_key1room_out.press, unchanged), saved live at street 2''s arrival (st1d area 1, entry 1); inherited
-    Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    out to street 2 (config/pc_play_seg_heal_key1room_out.press, unchanged), saved live at street 2''s arrival (st1d area 1, entry 1); no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_files:
   - config/pc_play_seg_lake_earned_mb_street1_buster.press
   - config/pc_play_seg_lake_earned_mb_street1_buster_roofs_ab.press
@@ -13316,7 +13292,7 @@ milestones:
   frames: 19230
   evidence: 'docs/pc-playthrough.md (m7-pcplay60): street 2''s 0x57 and 0x67 records killed by inputs with the buster only (life 96), key room
     2''s chest (flag 0x538), then decomp''s m7-segroute58 walk to street 3 (config/pc_play_seg_heal_key2room_out.press, unchanged), saved live
-    at street 3''s arrival (st1d area 2, entry 2); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    at street 3''s arrival (st1d area 2, entry 2); no inherited forge since m7-segroute96 (re-rooted on seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey); no new forge'
   press_files:
   - config/pc_play_seg_lake_earned_mb_street2.press
   - config/pc_play_seg_lake_earned_mb_key2room.press

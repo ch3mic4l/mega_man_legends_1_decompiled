@@ -4,8 +4,9 @@
 # config/pc_play_seg_subcity_key2room.press presses (m7-segroute38) moved 536 passes earlier on their cd:15 moments: this run enters
 # area 4 at cd:15+126, segroute38's at cd:15+662. South up the steps to (0, -97, -157), CIRCLE at the chest: flag 0x538 by 17070
 # (flag538); CD requests 16 and 17 follow as on the heal chain, so key2room_out's cd:17 moments hold.
-# Inherited forge: the Woods 0x604 forge stays in this card's ancestry (via card-lake-earned-machine-buster: not by inputs); this
+# Historical, before m7-segroute96 (now re-rooted on seg_forest_earned80_card, no forge): the Woods 0x604 forge stood in this card's ancestry (via card-lake-earned-machine-buster: not by inputs); this
 # leg's own progress (the chest) is inputs only.
+# Inherited forges: none
 cd:15+143 UP,6
 cd:15+149 UP,6
 cd:15+155 UP+CROSS,6

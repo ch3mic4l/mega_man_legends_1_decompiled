@@ -5,6 +5,7 @@
 # way: life 48), facing 48 at 12190, then L1 4 at 12196 and 12210 (yaw 4064, its 4056), then segroute71's presses from 12272 on, each
 # 42 passes earlier: north through the room to (268, -29711) at 13762 (its (278, -29710) at 13800), the takeoff and the flight to
 # Clozer as segroute71: stage 27 area 6 (-64, 192), life 48, at 40958.
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
