@@ -2715,3 +2715,43 @@ second-battle damage traces, the input-earned shop detours and their replay limi
 P-S71: [Life96, Lake victory and Clozer](pc-playthrough-segroute71.md) records
 the input purchases, retained card legs, gate/refractor, boss victory and Clozer
 key535/generator49, raised Guidance Unit and return to Flutter.
+
+### Street 3 cleared by inputs, life 36 (m7-pcplay63)
+
+Continues the pcplay62 section (above). One release entry with a card: `card-lake-earned-mb-street3-clear`
+(`config/pc_play_seg_lake_earned_mb_street3_clear.press`, 3,920 presses, 29,020 passes, saved live at 29000). It is pcplay62's
+engine0 line to pass 24800, then a one-press change at 24864 (L1+SQUARE in place of RIGHT+SQUARE), which dodges the kind-3 contact
+that cost engine0 32 life at 24918 (life stays 36). The window walker then took the engine below 0 (destroyed: its record leaves the
+lists, about 26700-27000) and killed the last eight small records (four 0x37 at 552-632, four kind 3 at 8-328). **Flags 0x68 and
+0x618 are set at 28820, life 36**, 3,180z (318 raw: the small records drop 150z), buster (wsel 8, the Active Buster at 0). A
+message (msg 16) is open from about 28830 to the card. The Woods 0x604 forge is inherited through card-lake-earned-machine-buster;
+there is no new forge and no damage cut.
+
+*What was missing in pcplay62:* the engine at life 0 is not destroyed. It needs one more hit in the same window (0 -> -40, then its
+record goes about 100 passes later). In engine0 that last shot came 12 passes too late; replacing pcplay62's 25200-25212 presses
+with SQUARE destroys it at life 4. After that the leftover small records still have to die, and at life 4 every touch kills, so
+life is the lever: the dodge keeps 36, which leaves room for the mop-up's 4-16 hits from 0x37.
+
+*How it was searched* (`tools/pc/routesearch.py` throughout, specs and runners in the local `build/pc/p63/`): splice sweeps with
+a `cmd` runner, which replays the parent press file with the presses in one window replaced, so the rest of the line is kept;
+sweeps and beams with pcplay62's window walker as the `cmd` decider; and score expressions over the probe build's engine (`R0l`),
+`f68`, life and the small records' summed life. routesearch was fixed on the way: a run from a card starts at hp 0 (the title, the
+Continue, a load), and its `hits` / `hp` / foe names used to treat that start as a death, so no climb from a card found a hit to
+branch before. The state line now carries `flag68` and `flag618` (the street-3 clear), as release-check facts.
+
+### Key room 3 and out of sub-city 1 by inputs, life 36 (m7-pcplay63)
+
+The same run walks on from the clear point. Two more release entries with cards, both from `card-lake-earned-mb-street3`'s chain and
+walked by pcplay62's waypoint decider (`build/pc/p62/walk.py`, local) on decomp's m7-segroute38 route:
+- `card-lake-earned-mb-key3room` (`config/pc_play_seg_lake_earned_mb_key3room.press`, carded at 30150): the east door at
+  (5120, -640 / -384), the inner door at (5343, -536) with CIRCLE (area 5), the chest at (256, -97, 0): **the third key, flag 0x539**,
+  pending chapter 10; back out to street 3 (5343, -512) by 30140. Life 36, 3,180z, buster (wsel 8), special energy 0.
+- `card-lake-earned-mb-street3-out` (`config/pc_play_seg_lake_earned_mb_street3_out.press`, 4,099 presses, carded at 30790): the
+  same presses to 30100, then east-west along z ~-360 past the wall at x ~3553 and north along x ~450 to street 3's north door
+  (512, 0, 5648), CIRCLE: **stage 8 area 0** at (6784, 768) by 30500 (decomp's m7-segroute38 destination). Life 36, 3,180z, buster,
+  special energy 0.
+
+No new forge (the Woods 0x604 forge is inherited, as the press files' `Inherited forges` headers say) and no damage cut.
+
+*Next:* from stage 8 area 0 the walk to the Main Gate entry; life 36 of 96 with no pickup so far, so a heal (canteen or item) or the
+9,500z damage cut (3,180z now) is the lever before the next fight.
