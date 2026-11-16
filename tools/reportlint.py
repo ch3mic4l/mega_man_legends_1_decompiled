@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""Report lint: what reviews kept finding by reading in a coder's report, checked against the tree and the brief instead.
+
+  .venv/bin/python tools/reportlint.py REPORT [--brief BRIEF] [--tree DIR]
+
+REPORT is the task's report (`.team/<task>-report.md`); the tree is the worktree it lies in unless --tree names one. One line per
+finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exit 0 clean, 1 findings, 2 usage.
+
+  [S1] status line      The last line is exactly `STATUS: DONE` or `STATUS: BLOCKED`.
+  [T1] tested revision  A line `Tested: <sha> (...)` whose sha is the tree's HEAD. A sha that is an ancestor of HEAD gets the commits made
+                        after it listed: what was tested is not what is handed in.
+  [R1] release evidence Every `.../release-check/<run>/results.json` the report cites must exist, record the tested revision as its
+                        `revision`, list no uncommitted files (`dirty`, written by tools/pc/release_check.py since 2026-11-15) and hold
+                        the count the report claims beside "release check". A report that claims a release check and cites no
+                        results.json is a finding too. (Ten reviews in five days: segroute28, 50, 59, 88, 90; pcplay38, 43, 46, 49, 58.)
+  [C1] checks named     With --brief: every command in backticks on the brief's `Checks:` and `Also:` lines appears in the report
+                        (segroute7, segroute82 and rul111b reviews: a required check with no result line).
+  [D1] done or not      `STATUS: DONE` while the summary says something was not done, reached, cleared, won or attempted: inside the
+                        time box, more work; after it, the item named as not done with its best result and lever (BLOCKED, which
+                        fails the task and dispatches no review, only when the task cannot go on). With --brief and
+                        start/end times in the report, it says how much of the brief's time box was used. This one is a prompt to look,
+                        not a proof (pcplay13, 14, 44, 50, 51, 52, 62; segroute50, 54, 58, 59 reviews).
+
+Tests: tests/test_reportlint.py. The coder runs it last, before the STATUS line stays; reviewers take its output as findings.
+"""
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+STATUS_RE = re.compile(r"^STATUS: (DONE|BLOCKED)$")
+TESTED_RE = re.compile(r"^Tested:\s*`?([0-9a-f]{7,40})`?\b")
+RESULTS_RE = re.compile(r"([\w./~-]*release-check/[\w.-]+)(?:/results\.json)?")
+COUNT_RE = re.compile(r"release[- ]check[^\n]{0,60}?\b(\d+)/(\d+)\b", re.I)
+UNDONE_RE = re.compile(r"\b(?:not|never|nothing) (?:\w+ ){0,2}?(?:done|reached|cleared|won|attempted|achieved|earned|destroyed|finished|completed|played)\b"
+                       r"|\bunfinished\b|\bno attempt\b|\bnot attempted\b|\bnothing new\b", re.I)
+TIME_RE = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b")
+BOX_RE = re.compile(r"\*\*Time box:\*\*\s*(\d+(?:\.\d+)?)\s*h", re.I)
+
+
+def git(tree, *args):
+    r = subprocess.run(["git", *args], cwd=tree, capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def find_tree(report):
+    for d in Path(report).resolve().parents:
+        if (d / ".git").exists():
+            return d
+    return None
+
+
+def summary_lines(lines):
+    """[(line number, text)] of the summary: under a `Summary` heading up to the next heading, else the first 8 non-empty lines."""
+    start = next((i for i, x in enumerate(lines) if re.match(r"#+\s*Summary\b", x)), None)
+    if start is None:
+        return [(i + 1, x) for i, x in enumerate(lines) if x.strip() and not x.startswith("#")][:8]
+    out = []
+    for i in range(start + 1, len(lines)):
+        if lines[i].startswith("#"):
+            break
+        if lines[i].strip():
+            out.append((i + 1, lines[i]))
+    return out
+
+
+def brief_checks(brief_text):
+    """The commands in backticks on the brief's `Checks:` and `Also:` lines, each as the words a report line must hold."""
+    out = []
+    for line in brief_text.splitlines():
+        if not re.match(r"(Checks|Also):", line):
+            continue
+        for cmd in re.findall(r"`([^`]+)`", line):
+            words = [w for w in cmd.split() if w not in (".venv/bin/python", "python3", "-m", "-q", "nice") and not w.startswith("--range")]
+            words = [w for w in words if not re.fullmatch(r"BASE|HEAD|TIP|\.\.\.|[A-Z_]+", w)]
+            if words and re.search(r"[a-z]", words[0]):
+                key = words[:2] if words[0] in ("make", "git") else [Path(words[0]).name]      # a script is known by its file name
+                out.append((cmd, key))
+    return out
+
+
+def elapsed_hours(lines):
+    """Hours between the first two clock times of the `Times` section (or of the first 12 lines); None when there are not two."""
+    start = next((i for i, x in enumerate(lines) if re.match(r"#+\s*Times?\b", x)), None)
+    span = lines[start:start + 6] if start is not None else lines[:12]
+    found = [int(h) * 60 + int(m) for h, m in TIME_RE.findall("\n".join(span))]
+    return ((found[1] - found[0]) % (24 * 60)) / 60 if len(found) >= 2 else None
+
+
+def lint(report_path, brief_path=None, tree=None):
+    """-> [(rule, line number, text)]."""
+    text = Path(report_path).read_text(errors="replace")
+    lines = text.splitlines()
+    out = []
+    body = [(i + 1, x) for i, x in enumerate(lines) if x.strip()]
+    status = STATUS_RE.match(body[-1][1]) if body else None
+    if not status:
+        out.append(("S1", body[-1][0] if body else 1, "the last line is not exactly `STATUS: DONE` or `STATUS: BLOCKED`"))
+    tested = [(i + 1, m.group(1)) for i, x in enumerate(lines) if (m := TESTED_RE.match(x))]
+    head = git(tree, "rev-parse", "HEAD") if tree else None
+    full = None
+    if not tested:
+        out.append(("T1", len(lines) or 1, "no line `Tested: <full sha of HEAD> (...)`"))
+    elif tree:
+        line, sha = tested[-1]
+        full = git(tree, "rev-parse", "--verify", "--quiet", sha + "^{commit}")
+        if full is None:
+            out.append(("T1", line, f"`Tested: {sha}` names no commit of {tree}"))
+        elif head and full != head:
+            later = (git(tree, "log", "--oneline", f"{full}..{head}") or "").splitlines()
+            what = f"{len(later)} commit(s) follow it ({'; '.join(x[:70] for x in later[:3])}{'; ...' if len(later) > 3 else ''})" if later \
+                else "it is not an ancestor of HEAD"
+            out.append(("T1", line, f"`Tested: {sha}` is not the tree's HEAD {head[:9]}: {what}. Run the checks on the tip and name it"))
+    cited = {}
+    for i, x in enumerate(lines, 1):
+        for m in RESULTS_RE.finditer(x):
+            cited.setdefault(m.group(1).rstrip("/."), i)
+    claims = [(i, int(m.group(1)), int(m.group(2))) for i, x in enumerate(lines, 1) for m in COUNT_RE.finditer(x)]
+    if claims and not cited:
+        out.append(("R1", claims[0][0], f"a release check ({claims[0][1]}/{claims[0][2]}) is claimed and no `.../release-check/<run>/results.json` is cited: "
+                    "name the run, so the revision it records can be read"))
+    for run, line in cited.items():
+        if not tree:
+            break
+        path = (Path(run).expanduser() if run.startswith(("/", "~")) else Path(tree) / run) / "results.json"
+        try:
+            res = json.loads(path.read_text())
+        except (OSError, ValueError):
+            out.append(("R1", line, f"{run}/results.json is not there (or not JSON): the cited evidence must be kept"))
+            continue
+        rev, n = res.get("revision") or "", len(res.get("results") or [])
+        if full and rev != full:
+            between = (git(tree, "diff", "--name-only", rev, full) or "").splitlines() if rev else []
+            out.append(("R1", line, f"{run}/results.json records revision {rev[:9] or '?'}, not the tested {full[:9]}"
+                        + (f" ({len(between)} file(s) differ: {', '.join(between[:4])}{', ...' if len(between) > 4 else ''})" if between else "")
+                        + ": run the release check on the committed tip, or say exactly which revision this run proves"))
+        if res.get("dirty"):
+            d = res["dirty"]
+            out.append(("R1", line, f"{run}/results.json was made with uncommitted changes ({', '.join(d[:4])}{', ...' if len(d) > 4 else ''}): "
+                        "it is evidence for no commit; commit, then run again"))
+        for cl, a, b in claims:
+            if n and b != n and abs(cl - line) <= 3:
+                out.append(("R1", cl, f"the report says {a}/{b}, {run}/results.json holds {n} results"))
+    if brief_path:
+        brief = Path(brief_path).read_text(errors="replace")
+        low = text.lower()
+        for cmd, words in brief_checks(brief):
+            if not all(w.lower() in low for w in words):
+                out.append(("C1", len(lines) or 1, f"the brief's checks name `{cmd}`; the report has no line for it (run it and give its result, or say why not)"))
+        if status and status.group(1) == "DONE":
+            box, used = BOX_RE.search(brief), elapsed_hours(lines)
+            for line, x in summary_lines(lines):
+                m = UNDONE_RE.search(x)
+                if m:
+                    left = f"; {used:.1f} h of the brief's {box.group(1)} h time box were used" if box and used is not None and used < float(box.group(1)) - 0.3 else ""
+                    out.append(("D1", line, f'`STATUS: DONE`, but the summary says "{x.strip()[:110]}"{left}. Inside the time box, keep going; '
+                                "after it, name the item as not done with its best result and lever (BLOCKED only if the task cannot go on)"))
+                    break
+    elif status and status.group(1) == "DONE":
+        for line, x in summary_lines(lines):
+            if UNDONE_RE.search(x):
+                out.append(("D1", line, f'`STATUS: DONE`, but the summary says "{x.strip()[:110]}". Check the item is named as not done, '
+                            "with its best result and lever (BLOCKED only if the task cannot go on)"))
+                break
+    return sorted(out, key=lambda f: (f[1], f[0]))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("report")
+    ap.add_argument("--brief")
+    ap.add_argument("--tree", help="the worktree the report speaks of (default: the one the report lies in)")
+    a = ap.parse_args(argv)
+    for p in (a.report, a.brief):
+        if p and not Path(p).is_file():
+            print(f"reportlint: no such file: {p}", file=sys.stderr)
+            return 2
+    tree = Path(a.tree) if a.tree else find_tree(a.report)
+    if tree is None or git(tree, "rev-parse", "HEAD") is None:
+        print(f"reportlint: no git tree for {a.report} (give --tree DIR)", file=sys.stderr)
+        return 2
+    found = lint(a.report, a.brief, tree)
+    for rule, line, text in found:
+        print(f"reportlint: [{rule}] {a.report}:{line}: {text}")
+    print(f"reportlint: {len(found)} finding{'s' if len(found) != 1 else ''}")
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -7867,6 +7867,96 @@ milestones:
       hp: 64
       chapter: 10
     evidence: CPU replay; the boss (kind 19) dead at 53422 at life 64, area 15 again at 55606, phase 2's start.
+- id: seg_ch9_clozer_mb_ending
+  cd_timing: cpu
+  milestone: seg_ch9_clozer_mb_ending
+  start: seg_ch9_clozer_stage8_card
+  frames: 104800
+  evidence: docs/playthrough/4-maingate-ending.md P-S94 (m7-segroute94-r1), seg_ch9_clozer_mb_maingate_card's presses to the
+    Main Gate's entry (no save there), then areas 3, 1 and 2 walked live again with no life lost (160 at phase 1's arena), phase 1
+    won at life 64 and phase 2 won at life 4 by hill-climbed livewalk DODGE legs (the boss at 0 at 70962), then
+    seg_ch9_chained_mb_ending's stage-27 presses moved +5,204 (chapter 11, the ending, the epilogue and the title); the re-rooted
+    chain reaches the title; beside seg_ch9_clozer_mb_dodge_phase1 (kept); no card, no override, no save, no forge of its own;
+    inherited from the start card's chain, card-forest-entrance's forged uptown_nolife equipment
+  press_file: config/pc_play_seg_ch9_clozer_mb_ending.press
+  input_sha256: bb38067a3a1b7874fa233f0272d7210aaca0fa83e533eefd911e16a11dcf6fb0
+  checks:
+  - pass: 22900
+    facts:
+      stage: 26
+      area: 9
+      x: -768
+      z: 20992
+      hp: 160
+      chapter: 10
+      wsel: 2
+    evidence: CPU replay; the Main Gate's entry with the Machine Buster (slot 2) at life 160, as seg_ch9_clozer_mb_maingate_card.
+  - pass: 25020
+    facts:
+      stage: 26
+      area: 1
+      x: 896
+      z: -3840
+      hp: 160
+      chapter: 10
+    evidence: CPU replay; area 3 walked live past the kind-67 records with no loss, area 1 at 25006.
+  - pass: 38480
+    facts:
+      stage: 26
+      area: 2
+      x: 5888
+      z: -4480
+      hp: 160
+      chapter: 10
+    evidence: CPU replay; area 1's kind-0x57 and kind-61 records and the door with no loss, area 2 at 38464.
+  - pass: 46200
+    facts:
+      stage: 26
+      area: 15
+      x: 0
+      z: 2200
+      hp: 160
+      chapter: 10
+    evidence: CPU replay; area 2 with no loss, then areas 14, 10 and 13; phase 1's arena at 46164 at life 160 of 160.
+  - pass: 55800
+    facts:
+      stage: 26
+      area: 15
+      x: 560
+      z: 128
+      hp: 64
+      chapter: 10
+    evidence: CPU replay; phase 1's boss (kind 19) dead by 53552 at life 64 (the canteen used at 49952), phase 2's boss has life
+      from 55746.
+  - pass: 71000
+    facts:
+      stage: 26
+      area: 15
+      x: -510
+      z: 1276
+      hp: 4
+      chapter: 10
+    evidence: CPU replay; phase 2 won, the boss (kind 22) at 0 at 70962, life 4.
+  - pass: 79700
+    facts:
+      stage: 27
+      area: 1
+      hp: 4
+      chapter: 11
+    evidence: CPU replay; chapter 11, stage 27 area 1 at 79654.
+  - pass: 85200
+    facts:
+      stage: 30
+      chapter: 11
+    evidence: CPU replay; the stage-27 walk, Roll's question, first choice, the ending (stage 30) at 85132.
+  - pass: 99300
+    facts:
+      stage: 21
+    evidence: CPU replay; the epilogue (stage 21) at 99194.
+  - pass: 104400
+    facts:
+      stage: 1
+    evidence: CPU replay; the title at 104292.
 - id: seg_ch9_chained_maingate
   cd_timing: cpu
   milestone: seg_ch9_chained_maingate

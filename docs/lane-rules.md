@@ -45,6 +45,14 @@ rulings, FUNCTIONAL tests, the naming pass, the time box, the lints before each 
 **Before the report (a task the function sheet does not cover).** `git diff --check BASE HEAD`, `make check`, `make pc-check` and
 `make hygiene`, plus what your brief's `Checks:` line names; each result goes in the report. A task under the function sheet runs that
 sheet's longer "Before the report" list instead (it contains these four).
+- **A range that adds or changes a release entry or a press file:** `.venv/bin/python tools/routelint.py --range BASE HEAD` until it
+  prints no finding (`--fix` writes the `# Inherited forges:` header lines; the end check and the frames bound are yours to fix).
+- **Every report, last:** `.venv/bin/python tools/reportlint.py REPORT --brief BRIEF`. It checks what reviews kept sending back: the
+  `Tested:` sha is your HEAD, each cited release-check `results.json` records that revision and no uncommitted files (so commit first,
+  then run the release check), every check the brief names has a line, and `STATUS: DONE` does not stand over a summary that hides
+  an item not done. An item still open after the full time box (a fight lost, a route not reached) stays `STATUS: DONE`, with the
+  item named as not done in the summary, its best result and its lever; `STATUS: BLOCKED` only when the task cannot go on at all
+  (a BLOCKED report fails the task and no review is dispatched). Settle each line it prints, or say in the report why it is wrong.
 
 **Keep your context small.** Every turn re-reads the whole session, so a big context costs on every step after it.
 - Pipe build and tool output through `| tail -n 20` or `| grep`. Never page through logs.
@@ -113,6 +121,10 @@ Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the 
 - For a finding that needs evidence, run that one test (`build/pc/pc_functest --only NAME`) and nothing more.
 - In the review tree you may run `make expected` and `make pc` for one probe. No source mutants: say what one would show.
 - Lints: `.venv/bin/python tools/extentlint.py`, `tools/xdeclcheck.py`, `tools/devicelint.py --range BASE HEAD` and `git diff --check` over the range, plus `tools/tablecheck.py --range BASE HEAD`. A `LINT`, `XDECL` or devicelint `[Dn ...]` line is a finding.
+- Route and report lints (2026-11-15): `.venv/bin/python tools/routelint.py --range BASE HEAD` and `tools/reportlint.py REPORT --brief BRIEF`
+  in the coder's tree. Each line they print is a finding as it stands; do not spend reading on what they check (forge disclosure in press
+  headers, a route's end check, presses past the frames, the tested revision, release evidence's recorded revision, checks without a
+  result line). A `[D1]` line is a prompt: judge it against the brief.
 - MATCHING forms are judged by the rulings in `/home/chris/MML1/docs/lane-rules-functions.md` (moved out of "Coder rules" on 2026-11-15).
   A range that promotes or changes game functions: read that file first. Any other range: skip it.
 - `nice -n 19`, at most 4 jobs, output through `| tail`. Reply in the pane with the review path and one line.

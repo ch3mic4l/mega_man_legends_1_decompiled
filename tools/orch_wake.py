@@ -23,8 +23,13 @@ Handled here, with no wake (each one a line in `.team/orch/wake-events.log`, pri
     that review and its brief sends the coder to the review (it names the review file, or has a line `0. Review findings`): the
     findings' titles are folded into that brief as line `0b.`, and the lane's `held-tips.txt` line changes from
     `HELD: waiting for X review + jN` to `HELD: X review CHANGES REQUESTED (...) fix in Y; jN pending|PASS`.
-  Anything else about a review wakes the orchestrator: APPROVE (a merge decision), a P0/P1 finding, no parsed finding, no follow-up
-  task, no matching held line, a failed lane-tip test.
+  * with lane tips in Servbot (`servbot tip add`, 2026-11-15; `held-tips.txt` and `pending-merges.txt` are then not needed): a passed
+    test and an APPROVE of a task that an open tip names change nothing here, because the tip's status is read off the queue; a tip
+    that becomes `ready` is merged by tools/orch_automerge.py, whose AUTOMERGE event wakes the orchestrator. A requested-changes
+    review needs no held line then: the tip is `held` by itself.
+  Anything else about a review wakes the orchestrator: APPROVE of a task no tip names (a merge decision), a P0/P1 finding, no parsed
+  finding, no follow-up task, neither a tip nor a held line, a failed lane-tip test.
+  TIP READY      a tip has been `ready` for 5 polls and no automerge runs to take it
 
 State: `.team/orch/wake-state.json` keeps the live task and open job sets between runs, so an event that happens while the
 orchestrator is busy with another one is still reported by the next run (wake2.sh kept the tasks only; its `wake2.state` is read
@@ -45,6 +50,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STALL_POLLS = 15
+READY_POLLS = 5       # a ready tip nobody merges for this many polls wakes the orchestrator
 FINDING_RE = re.compile(r"^\s*(?:\d+\.|[-*])\s*(?:\*\*)?\s*[\[(]?(P[0-3])\b[\]),:]?\s*(?:[—–:-]\s*)?(.*)$")
 REF_RE = re.compile(r"`([\w./-]+:\d+(?:-\d+)?)`")
 VERDICT_RE = re.compile(r"^VERDICT:\s*(APPROVE|CHANGES REQUESTED)\s*$")
@@ -165,11 +171,17 @@ class Shell:
     def agent_visible(self, pane):
         return self._herdr("agent", "read", pane, "--source", "visible")
 
-    def merge_running(self):
+    def _pgrep(self, pattern):
         try:
-            return subprocess.run(["pgrep", "-f", "[m]ergetip.sh"], capture_output=True, timeout=10).returncode == 0
+            return subprocess.run(["pgrep", "-f", pattern], capture_output=True, timeout=10).returncode == 0
         except (OSError, subprocess.SubprocessError):
             return False
+
+    def merge_running(self):
+        return self._pgrep("[m]ergetip.sh")
+
+    def automerge_running(self):
+        return self._pgrep("[o]rch_automerge.py|[a]utomerge.sh")
 
 
 def write_atomic(path, text):
@@ -185,8 +197,8 @@ class Watcher:
         self.orch = self.root / ".team/orch"
         self.held, self.pending = self.orch / "held-tips.txt", self.orch / "pending-merges.txt"
         self.state_path, self.events_path = self.orch / "wake-state.json", self.orch / "wake-events.log"
-        self.am_glob = am_glob or str(self.orch / "scratch-1110/am-*.log")
-        self.idle = {}
+        self.am_globs = [am_glob] if am_glob else [str(self.orch / "am-*.log"), str(self.orch / "scratch-1110/am-*.log")]
+        self.idle, self.ready_polls = {}, {}
         self.start = self.now()
         st = self._load_state()
         self.tasks, self.jobs = set(st.get("tasks", [])), set(st.get("jobs", []))
@@ -256,9 +268,16 @@ class Watcher:
 
     def _job_status(self, job):
         j = self.sh.servbot_json("job", "show", job) or {}
-        if j.get("state") != "done":
+        if j.get("state") in (None, "open"):
             return "pending"
-        return "PASS" if ": PASS" in (j.get("result") or "") else "FAIL"
+        return "PASS" if j["state"] == "done" and ": PASS" in (j.get("result") or "") else "FAIL"
+
+    def _tips(self):
+        """The open lane tips with their status, [] when there are none or this Servbot has no tips."""
+        return self.sh.servbot_json("tip", "ls", "--queue", self.queue) or []
+
+    def _am_logs(self):
+        return sorted((f for g in self.am_globs for f in glob.glob(g)), key=os.path.getmtime)
 
     # ---- the two mechanical events
     def job_finished(self, job):
@@ -266,6 +285,10 @@ class Watcher:
         j = self.sh.servbot_json("job", "show", job) or {"id": job}
         result = j.get("result") or ""
         rev = ((j.get("handle") or {}).get("args") or {}).get("rev", "")
+        tip = next((t for t in self._tips() if t.get("job") == job), None)
+        if tip and tip.get("test") == "passed":
+            self._log(f"{job} PASS ({rev[:9]}): tip {tip['id']} of {tip['lane']} is {tip['status']}" + (f" ({tip['why']})" if tip.get("why") else ""))
+            return []
         if j.get("state") == "done" and ": PASS" in result:
             text, hit = mark_job_pass(self._read(self.held), job)
             if hit:
@@ -278,7 +301,7 @@ class Watcher:
                 return []
             why = "PASS, but neither held-tips.txt nor pending-merges.txt names it"
         else:
-            why = "did not PASS"
+            why = "did not PASS" + (f" (tip {tip['id']} of {tip['lane']})" if tip else "")
         return [f"{job}: {why}", f"  state {j.get('state')} rev {rev}", f"  result {result[:300]}"]
 
     def review_finished(self, t, live):
@@ -289,6 +312,9 @@ class Watcher:
         head = [f"{rid} ({t.get('state')}): VERDICT {verdict or 'missing'}{'' if done else ' (no REVIEW: DONE line)'}", f"  review {path}"]
         head += [f"  {p}: {title[:300]}" + (f" ({ref})" if ref else "") for p, title, ref in findings]
         lane = self._task(of).get("lane") if of else None
+        tip = next((x for x in self._tips() if of and of in (x.get("tasks") or [])), None)
+        if tip:
+            head.append(f"  tip: {tip['id']} {tip['lane']} {tip['rev'][:9]} {tip['status']}" + (f" ({tip['why'][:300]})" if tip.get("why") else ""))
         held_line = next((r for r in self._read(self.held).splitlines() if lane and r.startswith(lane + " ")), None)
         if held_line:
             head.append(f"  held: {held_line[:400]}")
@@ -298,7 +324,12 @@ class Watcher:
         if t.get("state") != "done" or verdict is None or not done:
             return wake("the review did not finish with a verdict")
         if verdict == "APPROVE":
-            return wake("APPROVE is a merge decision")
+            if not tip:
+                return wake("APPROVE is a merge decision (no open tip names the task: `servbot tip add --lane L --rev SHA --task ID`)")
+            notes = "; ".join(f"{p} {title[:80]}" for p, title, _ in findings)
+            self._log(f"{short} review APPROVE: tip {tip['id']} of {tip['lane']} is {tip['status']}" + (f" ({tip['why']})" if tip.get("why") else "")
+                      + (f"; the review's notes: {notes}" if notes else ""))
+            return []
         if not findings:
             return wake("no finding line parsed (a list item that starts with P0-P3)")
         if any(p in ("P0", "P1") for p, _, _ in findings):
@@ -311,14 +342,15 @@ class Watcher:
         if how is None:
             return wake(f"{succ['id']}'s brief neither names the review file nor has a `0. Review findings` line")
         held, hit = hold_review(self._read(self.held), lane, short, findings, succ_short, self._job_status)
-        if not hit:
-            return wake(f"no `{lane} ... HELD: waiting for {short} review` line in held-tips.txt")
-        if re.search(rf"fix in {re.escape(succ_short)}; j\d+ FAIL", held):
+        if not hit and not tip:
+            return wake(f"no open tip names {of}, and held-tips.txt has no `{lane} ... HELD: waiting for {short} review` line")
+        if (hit and re.search(rf"fix in {re.escape(succ_short)}; j\d+ FAIL", held)) or (tip and tip.get("test") == "failed"):
             return wake("the lane-tip farm test of the held tip failed")
         if not self.dry:
             if how == "folded":
                 write_atomic(succ["brief"], brief)
-            write_atomic(self.held, held)
+            if hit:
+                write_atomic(self.held, held)
         titles = "; ".join(f"{p} {title[:80]}" for p, title, _ in findings)
         self._log(f"{short} review CHANGES REQUESTED ({titles}): {'folded into' if how == 'folded' else 'already in'} {succ['id']}'s brief, "
                   f"{lane}'s tip stays held")
@@ -330,7 +362,7 @@ class Watcher:
         hm = time.strftime("%H:%M", time.localtime(self.now()))
         if (self.root / ".git/MERGE_HEAD").exists() and not self.sh.merge_running():
             return self._wake([f"MERGE OPEN {hm} (automerge conflict left on master)"] + self._am_tail(newest=True))
-        for f in sorted(glob.glob(self.am_glob), key=os.path.getmtime):
+        for f in self._am_logs():
             if os.path.getmtime(f) > self.am_since and "AUTOMERGE" in self._read(f):
                 return self._wake([f"AUTOMERGE {hm}"] + self._read(f).splitlines()[-2:])
         out = []
@@ -347,6 +379,11 @@ class Watcher:
                 else:
                     woke += [f"{tid} ({t.get('state')}, {t.get('lane')}){': ' + t['note'] if t.get('note') else ''}"]
                     woke += report_head(t["report"]) if t.get("report") else []
+                    if t.get("lane") and t.get("role") == "code":
+                        tips = [x for x in self._tips() if x.get("lane") == t["lane"]]
+                        woke += [f"  tip: {x['id']} {x['rev'][:9]} {x['status']} ({', '.join(x.get('tasks') or [])})" for x in tips]
+                        if not any(tid in (x.get("tasks") or []) for x in tips):
+                            woke.append(f"  no tip names it yet: servbot tip add --lane {t['lane']} --rev SHA --task {tid} --test --title TEXT")
             if woke:
                 out += [f"FINISHED {hm}"] + woke
         jobs = self._open_jobs()
@@ -370,6 +407,13 @@ class Watcher:
             if self.idle[pane] >= STALL_POLLS:
                 last = [x[:160] for x in visible.splitlines() if x.strip()][-6:]
                 return self._wake([f"STALLED {hm}: {r['id']} on {pane} is {s} for {STALL_POLLS} polls"] + last)
+        ready = {x["id"]: x for x in self._tips() if x.get("status") == "ready"}
+        self.ready_polls = {i: self.ready_polls.get(i, 0) + 1 for i in ready}
+        stuck = [x for i, x in ready.items() if self.ready_polls[i] >= READY_POLLS]
+        if stuck and not self.sh.automerge_running() and not self.sh.merge_running() and not (self.root / ".git/MERGE_HEAD").exists():
+            self.ready_polls = {}
+            return self._wake([f"TIP READY {hm}: no automerge runs (start `.venv/bin/python tools/orch_automerge.py`)"]
+                              + [f"  {x['id']} {x['lane']} {x['rev'][:9]} {x.get('title') or '(no title)'}"[:200] for x in stuck])
         if self.now() - self.start >= self.max_s:              # from the start, whatever was handled here: the stuck-worker check stays periodic
             busy = [f"{r['id']} {r['state']}" for r in (live or {}).values() if r.get("state") in ("running", "parked")]
             return self._wake([f"TIMEOUT {hm}: nothing woke you in {self.max_s} s"] + busy)
@@ -377,7 +421,7 @@ class Watcher:
         return None
 
     def _am_tail(self, newest=False):
-        logs = sorted(glob.glob(self.am_glob), key=os.path.getmtime)
+        logs = self._am_logs()
         return self._read(logs[-1]).splitlines()[-2:] if logs and newest else []
 
     def _wake(self, lines):
