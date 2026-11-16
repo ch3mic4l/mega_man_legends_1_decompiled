@@ -4,6 +4,7 @@
 # Replaces segroute55's fight (HP 96 -> 68): m7-segroute59-r1's KITE walker (doorroute.Walker, near 700 / far 1600, TRIANGLE, aim 60,
 # backing off 8 steps from a dying record; build/pc/segroute59, local) from pass 5300, each pass moment rewritten as its cd:N+K moment.
 # The 0x57 records leave the pool at passes 6102, 6432, 6602, 7042. End at pass 7090: stage 29 / area 0, (-397, -1, -3990), HP 96.
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

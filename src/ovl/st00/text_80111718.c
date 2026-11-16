@@ -402,7 +402,7 @@ void func_80111718(StgRec *obj) {
     *((s8 *)obj + 0x1D) = -1;
     *((s8 *)obj + 0x1C) = -1;
     *(u32 *)&obj->pos = PS1_P(u32, D_8011C898[Game_stage[0]])[D_800C1B61[0]];
-    *(u32 *)((u8 *)obj + 0x18) = 0; /* PS1-layout: the word 0x18..0x1B */
+    STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0, 0);
     *(s8 *)D_801224EC = -1;
     D_801224ED[0] = 0xFF;
     switch (Game_stage[0]) {
@@ -3805,7 +3805,7 @@ void func_80117D14(StgFx *fx) {
     *(u32 *)&fx->f38 = 0xA0000; /* PS1-layout: the word at 0x38 of the StgPos */
     fx->f26 = 0;
     fx->f34 = 0;
-    *(u32 *)((u8 *)fx + 0x3C) = 0xFFFF0000; /* PS1-layout: the word at 0x3C, the second half of f38 */
+    STG_SET_HALF_PAIR(fx->f38.z, fx->f38.w, 0, 0xFFFF);
     fx->f08++;
 }
 

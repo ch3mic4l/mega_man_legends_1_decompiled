@@ -72,7 +72,10 @@ sp, cp = os.path.join(state, "state.json"), os.path.join(state, "cfg.json")
 st = json.load(open(sp)) if os.path.exists(sp) else {{"jobs": [], "calls": [], "next": 1, "waits": 0, "cancels": []}}
 cfg = json.load(open(cp))
 def save():
-    json.dump(st, open(sp, "w"))
+    # write then rename: a test reading state.json while this runs must never see a half-written file (m7-pcplay55)
+    with open(sp + ".tmp", "w") as f:
+        json.dump(st, f)
+    os.replace(sp + ".tmp", sp)
 NODES = """NODE     CPU            AVX2  DATA  MODE   USERS  ORDER  FREE CPU  FREE MEM  RUNNING
 big-box  Ryzen 9 5900X  yes   ok    nfs    all    1      20/24     50G       0
 """
@@ -1271,9 +1274,11 @@ def test_the_window_closing_during_the_cleanup_means_no_local_run(env, capsys, m
 
 def test_queued_jobs_outside_the_window_wait_on_until_the_deadline(env, capsys, monkeypatch):
     monkeypatch.setenv("LOCAL_WINDOW_NOW", OUTSIDE)
-    monkeypatch.setenv("FUNCTEST_FARM_TEST_CLOCK", "1800")
+    # one injected 2 h step, so the second look is past the farm wait, and an 8 s deadline: under load the upload, the submit and
+    # four 30-min looks (each a farm call) did not fit in 1 s, and the run ended on its deadline before the line (m7-pcplay55)
+    monkeypatch.setenv("FUNCTEST_FARM_TEST_CLOCK", "7200")
     env.cfg(queue=True)
-    assert env.run("--local-in-window", "--deadline", "1") == 2
+    assert env.run("--local-in-window", "--deadline", "8") == 2
     cap = capsys.readouterr()
     assert "staying on the farm" in cap.err and "deadline" in cap.err and "running locally" not in cap.err and "pc-functest" not in cap.out
     assert "no local run, retry the farm later" in cap.err

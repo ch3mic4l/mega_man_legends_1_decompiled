@@ -435,7 +435,7 @@ void func_80105178(StgRec *rec) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
-    *(u16 *)&rec->sub.f2 = rand();
+    STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand());
     PS1_FN(StgFn, D_80116864[rec->f08])(rec);
     cur = rec->fAC;
     sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub and the tail (+0xC position, +0x14 flags/link) from the record base */

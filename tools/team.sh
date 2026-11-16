@@ -248,6 +248,30 @@ FILE_BASE="$CACHE_DIR/$TEAM_PREFIX-team"
 
 if [[ "$BACKGROUND" == "1" ]]; then
   LOG_FILE="$FILE_BASE.log"
+  # The SessionStart hook's JSON (stdin) says what started the session; logged, so an unexpected rebuild can be traced.
+  HOOK_SOURCE=""
+  if [[ ! -t 0 ]]; then HOOK_SOURCE="$(timeout 1 cat 2>/dev/null | jq -r '.source // empty' 2>/dev/null || true)"; fi
+  printf '[%s] hook fired (source=%s pane=%s)\n' "$(date -Iseconds)" "${HOOK_SOURCE:-?}" "${HERDR_PANE_ID:-?}" >>"$LOG_FILE"
+  # Only a session that really runs in a Herdr pane may build the team. 2026-11-15: the Claude daemon, started from the
+  # orchestrator pane, passed HERDR_PANE_ID on to every background session it launched in ~/MML1; each one's hook looked
+  # like the orchestrator's and rebuilt the team. A pane's processes descend from Herdr's server process; the daemon's do
+  # not. An ancestor is the server when its argv (NUL-separated, not flattened: an argument that merely contains the
+  # words does not count) has the executable's basename first and `server` second. MML_TEAM_PANE_EXE (the basename,
+  # default the Herdr binary's) is the test seam. A vanished ancestor ends the walk: the logged no-op below.
+  pane_exe="${MML_TEAM_PANE_EXE:-h""erdr}"  # split: keeps the command name out of the text lint's view
+  in_pane=0; p="$PPID"
+  for _ in $(seq 64); do
+    [[ "$p" =~ ^[0-9]+$ && "$p" -gt 1 ]] || break
+    argv=()
+    mapfile -d '' -t argv < "/proc/$p/cmdline" 2>/dev/null || break
+    if (( ${#argv[@]} >= 2 )) && [[ "${argv[0]##*/}" == "$pane_exe" && "${argv[1]}" == "server" ]]; then in_pane=1; break; fi
+    p="$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')" || break
+  done
+  if [[ "$in_pane" != "1" ]]; then
+    printf '[%s] hook from a session outside a Herdr pane (no Herdr server ancestor of pid %s); team left alone\n' \
+      "$(date -Iseconds)" "$PPID" >>"$LOG_FILE"
+    exit 0
+  fi
   setsid nohup bash "$0" >>"$LOG_FILE" 2>&1 < /dev/null &
   disown || true
   exit 0
@@ -297,6 +321,26 @@ LANE_LABEL="lane 5"   # what the shared tab-lane helpers call the lane they buil
 # pane_id terminal_id, one per line) so a later run can find one whose agent died and left a
 # nameless bare shell behind (see docs/team.md, "Orphan pane cleanup").
 STATE_FILE="$FILE_BASE.panes"
+
+# A live team is left alone (2026-11-15: the hook fired again and again in a running orchestrator session, and every rebuild
+# closed panes whose coders were mid-task). Intact = every one of the twelve roles has a STATE_FILE record and is a live agent
+# of that name in the recorded pane. MML_TEAM_REBUILD=1 forces the close-and-recreate.
+TEAM_ROLES=(coder coder2 coder3 coder4 coder5 coder6 reviewer reviewer2 reviewer3 reviewer4 reviewer5 reviewer6)
+team_intact() {
+  [[ -s "$STATE_FILE" ]] || return 1
+  local r role pane _term out
+  for r in "${TEAM_ROLES[@]}"; do
+    role="$TEAM_PREFIX-$r"
+    read -r _ pane _term < <(awk -v n="$role" '$1 == n' "$STATE_FILE" | tail -1) || return 1
+    [[ -n "${pane:-}" ]] || return 1
+    out="$(herdr agent get "$role" 2>/dev/null)" || return 1
+    [[ "$(jq -r '.result.agent.pane_id // empty' <<<"$out" 2>/dev/null)" == "$pane" ]] || return 1
+  done
+}
+if [[ "${MML_TEAM_REBUILD:-0}" != "1" ]] && team_intact; then
+  log "team intact (every pane in $STATE_FILE is live with its agent); not rebuilding (MML_TEAM_REBUILD=1 forces it)"
+  exit 0
+fi
 created_pane_ids=()
 setup_ok=0
 

@@ -33,7 +33,7 @@ CONFIG = 'config/release_milestones.yaml'
 # The manifest's scripts are played by pc_game only, whose --press-file takes a 1-pass hold (m7-pcplay7's hand-placed `UP,3` is in the
 # routes after flutter2); the Redux pad's 4-pass minimum is the cross-checks' rule, not this tool's (m7-pcplay12).
 MIN_HOLD = 1
-FACTS = set('chapter pending_chapter stage win x y z yaw hp gmode mode msg ask sel txt stun lock fire rand_calls area step flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag1a title flag21 flag44 flag53 flag534 flag535 flag536 flag49 flag607 flag2a flag44b flag563 flag4c8 wsel flag604 flag521 jump flag53d boat_hp boat_max zenny_raw buster_attack buster_energy buster_range buster_rapid part0 part1 part2 flag50b flag50d flag50f'.split())
+FACTS = set('chapter pending_chapter stage win x y z yaw hp gmode mode msg ask sel txt stun lock fire rand_calls area step flag0 flag4 flag605 flag606 flag608 flag609 flag7e1 flag1a title flag21 flag44 flag53 flag534 flag535 flag536 flag49 flag607 flag2a flag44b flag563 flag4c8 wsel flag604 flag521 jump flag53d boat_hp boat_max zenny_raw buster_attack buster_energy buster_range buster_rapid part0 part1 part2 flag50b flag50d flag50f hp_max flag523 flag537 flag538 flag539 sp_energy'.split())
 SAMPLE = re.compile(r'^S (.*)$', re.M)
 
 
@@ -292,6 +292,15 @@ def revision():
     return subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
 
 
+def dirty():
+    """The tracked files with uncommitted changes, or None for a packed run (the packer knows, not this tree). With any, `revision` does not
+    name the tree that ran: ten reviews in five days found release evidence cited for a commit it was not run on (tools/reportlint.py [R1])."""
+    if re.fullmatch(r'[0-9a-f]{40}', os.environ.get('MML_RELEASE_REVISION', '')):
+        return None
+    out = subprocess.run(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=ROOT, capture_output=True, text=True).stdout
+    return sorted(line[3:] for line in out.splitlines() if line.strip())
+
+
 def run_local(doc, a):
     workbase = ROOT / 'build/pc/release-check'
     workbase.mkdir(parents=True, exist_ok=True)
@@ -335,9 +344,12 @@ def run_local(doc, a):
     rows = [results[e['id']] for e in doc['milestones']]
     passed = sum(r['pass'] for r in rows)
     summary = f'release-check: {"PASS" if passed == len(rows) else "FAIL"} ({passed}/{len(rows)} milestones; {wall:.3f}s wall; default cd-timing={a.cd_timing})'
-    report = {'results': rows, 'seconds': round(wall, 3), 'summary': summary, 'revision': revision(), 'cd_timing': a.cd_timing}
+    report = {'results': rows, 'seconds': round(wall, 3), 'summary': summary, 'revision': revision(), 'dirty': dirty(), 'cd_timing': a.cd_timing}
     (work / 'results.json').write_text(json.dumps(report, indent=2) + '\n')
     print(summary, flush=True)
+    if report['dirty']:
+        print(f'release-check: NOTE {len(report["dirty"])} tracked file(s) had uncommitted changes ({", ".join(report["dirty"][:4])}'
+              f'{", ..." if len(report["dirty"]) > 4 else ""}): this run is evidence for no commit; commit, then run it again', flush=True)
     print(f'release-check: evidence {work.relative_to(ROOT)}/results.json', flush=True)
     return 0 if passed == len(rows) else 1
 

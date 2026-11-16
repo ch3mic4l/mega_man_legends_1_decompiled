@@ -124,8 +124,8 @@ void func_80104F90(StgRec *rec) {
     *(s8 *)((u8 *)rec + 0x1C) = -1; /* PS1-layout */
     /* the table word is read before the +0x18 store, as the original does (a temporary kept for the match) */
     first = PS1_P(u32, D_8011767C[Game_stage[0]])[D_800C1B61[0]];
-    *(u32 *)((u8 *)rec + 0x18) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x14) = first; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0, 0);
+    STG_SET_HALF_PAIR_WORD(rec->pos.x, rec->pos.y, first);
     *(s8 *)D_80118C9C = -1;
     D_80118C9D = 0xFF;
     switch (Game_stage[0]) {
@@ -503,7 +503,7 @@ void func_80105A5C(StgRec *obj) {
     u8 *pos;
 
     /* matching form: the matrix at 0x18 is set through words; equivalent named matrix-component stores change 43 listing lines and grow the function by 20 bytes */
-    *(u32 *)((u8 *)obj + 0x18) /* PS1-layout */ = 0x1000;
+    STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
     obj->f20 = 0x1000;
     obj->f28 = 0x1000;
     obj->f1C = 0;

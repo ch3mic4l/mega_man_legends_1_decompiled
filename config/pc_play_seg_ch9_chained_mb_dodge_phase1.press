@@ -22,6 +22,7 @@
 #   pass < 22900) are seg_ch9_chained_mb_maingate_card's re-recorded ones (two more DOWNs in the Junk Shop's sell list, Downtown walked
 #   live again, stage 18 retimed: cd 45 at 22987, was 22981); the pass-absolute presses from 22900 on 6 passes later; the cd-relative
 #   ones from cd 45 on unchanged.
+# Inherited forges: card-clozer-chained-gen-boss-join (stage, entry, pos); card-forest-entrance (equipment)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
