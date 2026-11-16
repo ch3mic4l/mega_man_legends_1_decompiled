@@ -73,6 +73,15 @@ and phase 2 at life 4, then reaches chapter 11, the ending, the epilogue and the
 `card-forest-entrance`'s `equipment: uptown_nolife`, so the title is now reached with one forge (lane3's `seg_ch9_chained_mb_ending`
 has two).
 
+**Census row (m7-segroute96): an earned chain to chapter 9 with no forge; the title still needs one.** `seg_forest_earned80_card`
+(m7-pcplay47's earned walk, saved with no override) re-roots lane3's earned chain (`card-earned-cardon-arrival-survey` and its 34
+dependants): its 0x604 forge (`card-earned-road-604-survey`) is out of that ancestry, and every entry passes unchanged. The chain from
+New Game to chapter 8 (`card-lake-earned-life-clozer-city-heal-survey`) and on to Uptown's life-8128 fight (`seg_ch9_earned_uptown`)
+has **no forge**. It does not reach the title: that fight is lost on the earned loadout (best: the record at 7,516, P-S96). Master's
+Machine Buster branch (lane6's `card-lake-earned-machine-buster` .. `card-lake-earned-mb-street3`, which wins Uptown) passes every fact
+on this re-root (45/45), so after the merge it runs from New Game to street 3 of sub-city 1 with no forge; street 3 is the next wall.
+`seg_ch9_clozer_mb_ending` stays the road to the title with one forge, `card-forest-entrance`'s `equipment: uptown_nolife`.
+
 ## Stale press headers
 
 These headers still name forged starts that later work replaced. The YAML is right; only the comments are old:

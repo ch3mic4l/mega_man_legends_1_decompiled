@@ -1359,3 +1359,7 @@ road card; they preserve the historical HP96 cards and route unchanged.
 The new exterior and underground files each have a full PC replay and
 one bounded same-card Redux comparison. Clozer's raised entrance remains
 an open input gap; no Woods completion or Redux completion is claimed.
+
+Since m7-segroute96 (P-S96, [4](4-maingate-ending.md)) that chain starts from `seg_forest_earned80_card`, an earned
+Forest card with no forge (flag 0x604 clear, as the game leaves it): every entry passes unchanged, so the 0x604 survey forge is
+out of its ancestry.

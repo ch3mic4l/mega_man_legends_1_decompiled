@@ -3010,3 +3010,104 @@ validate this file's new legs.
 
 **PC fixes.** None: no PC stop or wrong behaviour was seen. No tool changed (the climb scripts are scratch,
 `build/pc/segroute94/`).
+
+## P-S96 — the last forge: an earned chain to chapter 9 with no forge; Uptown's life-8128 fight is the wall (m7-segroute96-r1)
+
+**The choice (measured first).** `card-forest-entrance`'s `equipment: uptown_nolife` forges parts 0x502, 0x505, 0x514, the third
+slot 0x526 and the damage cut 0x53A..0x53C. (a) Earning them at the Uptown attack is ruled out by the game's own rules
+(docs/pc-playthrough.md, the loadout-source table): 0x505 / 0x502 (3,400z / 9,600z) are offered only once the Refractor 0x528 is
+owned (Cardon's reward, after the Forest card); 0x514 and 0x526 come from Roll's development of 0x570..0x573 (the Lake sub-gate,
+stages 16, 9 and 8); the cut costs 9,500z + 36,000z + 120,000z. (b) Re-rooting below the Forest card:
+- The forged chain on the unforged Forest card (scratch manifest, `card-forest-entrance` without `equipment`): `card-cardon-chapter4`
+  dies (stage 0 at 34876, as m7-pcplay47's subsets), so all 13 legs from Cardon to `seg_ch9_clozer_mb_ending` would need walking
+  again (`build/pc/release-check/run-4m0p04_8/results.json`, 5/18).
+- Lane3's `card-earned-forest-604-survey` is not forge-free (its parent `card-earned-road-604-survey` sets 0x604).
+- **Taken:** lane3's whole earned chain (`card-earned-cardon-arrival-survey` and its 34 dependants, Cardon to chapter 8, recorded
+  with the earned loadout) on an earned Forest card with no forge. Leg count: one new card, 35 legs unchanged, then the chapter-9
+  legs (sub-city 1, streets 2 and 3, stage 8, the Main Gate, both phases, the ending: 7) to walk again on the earned loadout.
+
+**The new root.** `seg_forest_earned80_card` (start `card-road-stage10`): `config/pc_play_forest_entrance_earned80.press`, m7-pcplay47's
+earned walk (the 0e07ad730 version of `pc_play_forest_entrance.press`, before m7-pcplay49 added the Downtown chest, the sale and the
+Life Gauge): the Woods boss won by inputs, City Hall, Downtown, the Market, the Forest entrance at (6144, -1, 24576), yaw 2136, HP 33
+of 80; saved at 47276 (`chain: copy`, no override). Flag 0x604 is clear there (the game clears it by the Forest; lane3's survey card
+had it forged set). `card-earned-cardon-arrival-survey` now starts from it. Every entry of lane3's chain passes all its facts unchanged
+(35/35, `build/pc/release-check/run-iks_9b5k/results.json`, scratch manifest of that ancestry), so **the chain from New Game to
+chapter 8 (`card-lake-earned-life-clozer-city-heal-survey`, stage 25 area 3, HP 96) has no forge**. `card-earned-road-604-survey`
+and `card-earned-forest-604-survey` stay as leaves (ids and checks unchanged).
+
+**Into chapter 9.** `seg_ch9_earned_uptown` (start the city-heal card, no card): the first 981 presses of
+`config/pc_play_seg_ch9_clozer_subcity1.press` (the forged chain's chapter-8 heal, the Main Gate visit, stage 9, Uptown, to the
+R2 + DOWN pitch presses at cd 41) replay on the earned card: chapter 9 at stage 9 (13441), Uptown area 0 and its life-8128 record
+(kind 65) at 19141, HP 96 of 96. The forged chain's later presses fail there (1,944 of 2,913 presses fire: dead at 19761).
+
+**The wall: the life-8128 record on the earned loadout.** Loadout at chapter 8: buster 2/1/2/0 (parts 0x509, 0x50A), the Active
+Buster armed (slot 8), life max 96, no damage cut, 850z.
+- Its hits are 48 (12 after cut 3 on the forged chain): HP 96 survives one.
+- Searched with `tools/pc/routesearch.py` (livewalk HUNT on kind 65 from 19160, after the file's pitch presses): 12 fixed variants
+  (fire distance 500 / 900 / 1400, buster, R2 + buster, the special, R2 + the special), 64 random ones (fire 250..2200, aim, back,
+  dodge radius and side, five fire sequences), then a climb (branches 40 / 120 / 300 passes before each of the first 3 hits, 6 draws
+  each): the best (`fire 2118, aim 80, back 314, dodge r 452, side 0`, buster and special alternated) takes the record to **7,516**
+  (612 of 8,128) and dies at 20720; the climb found no better child. Buster shots do 40, the Active Buster's 16 (in bursts).
+- Bench (scratch card only, never committed): parts 0x502 + 0x505 forged onto a copy of the city-heal card (attack 7, range 0
+  without 0x514) land nothing at 900..1900 (the shots expire short of the record); the forged chain's card (attack 7, range 2) lands
+  90 a shot with the same leg. Range matters as much as attack here.
+- For scale: the forged chain killed it in about 1,650 passes at 90 a shot with the cut; the earned rate is about 1 a pass.
+
+**The levers measured on the way.**
+- *The Machine Buster* (48 a shot every 4 passes at 2/2/0/2, Roll's development free): its part 0x55B (Downtown chest 2) is gone on
+  this chain: lane3's P-S71 sold it at the Junk Shop for 320z (chest flag 0x402 set, 0x55B clear on the city-heal card; read
+  from a scratch save). Keeping it means walking lane3's `life_ruins` shop leg again (then 1,660z cannot buy both 0x509 and 0x50A after
+  the gauge) and the legs below it.
+- *The detour itself works by inputs* (livewalk, scratch routes `build/pc/segroute96/mb/`): from the card's spot, Uptown area 3
+  door 0 ((-6336, 8192), facing 1024) to Downtown (7680, 3072); Downtown by (6500, 3072), (4500, 6000), (800, 7900), (-1473, 7195),
+  (-3073, 7135), (-3105, 6739) to chest 2 at (-3910, 6739) (pass 6556); back by (6500, 3072), (6000, 0) to the Market door
+  ((5632, -1632), facing 0); the Market's north door ((-3584, 8800), facing 2048) to stage 27 area 2 (6144, 24576); the area 2/1
+  seam walking west at z 14881 (arrival (1000, 7713)); area 1 by z 8225 ((319, 8225), (-961, 8225), (-1953, 7912), (-1569, 7368),
+  (-2144, 6920), (-2144, 5800), (-2336, 4624), (-2336, 2224), (-2624, 1544)) to the support car at (-3104, 1664), CIRCLE facing 1024:
+  SUPPORT opens at 14354. These are lane3's city-heal leg's own points reversed (its walk car → Market → Downtown → Uptown).
+- *Money:* 850z. The Life Gauge at 96 costs 1,000z, the canteen 650z, 0x505 3,400z, 0x502 9,600z, the first cut 9,500z.
+- *Other weapons:* the Powered Buster (256 a shot, 35 passes; part 0x559 in stage 9 area 7, not reached by any route yet), the
+  Splash Mine (owned, 64 a shot, 62 passes).
+
+**The Machine Buster branch is lever (1), and it is on master already.** Master's m7-pcplay56..60 (lane6) walked lane3's chain again
+from `card-lake-earned-boat1-won-survey` with the Blumebear Parts kept (`card-lake-earned-machine-buster`, then `card-lake-earned-mb-ruins`
+.. `card-lake-earned-mb-street3`: 35 entries): Uptown won (`mb-uptown-win`), sub-city 1, streets 1 and 2 and key rooms 1 and 2 by
+inputs, to street 3's arrival at life 96. Their headers name one inherited forge, `card-earned-road-604-survey`'s 0x604, which reaches
+them only through `card-earned-cardon-arrival-survey`'s old start. On this branch's re-root those 35 entries (master's manifest text and
+press files, unchanged, in a scratch manifest beside this branch's ancestry: 45 entries) **pass every fact**:
+`release-check: PASS (45/45 milestones)`, `build/pc/release-check/run-lhxhnd8o/results.json` (revision 28a2f24fa plus that scratch
+manifest; the copies are not committed, they are master's). So once this branch is merged, master's chain **from New Game to street 3
+of sub-city 1 (chapter 9) has no forge**: nothing to re-record, the re-root does it.
+
+**Street 3 on that loadout (the next wall).** The card at street 3's arrival (stage 29 area 2, (512, 5376), life 96 of 96, the Active
+Buster, buster 2/1/2/0, no damage cut) meets two cars (kind 0x48, life 768 each), the train (pool b, kind 20, life 2,560) and seven
+records (four kind 0x37 at 672, three kind 3 at 448): about 7,500 life in all. The forged chain's street-3-to-stage-8 file
+(`config/pc_play_seg_ch9_clozer_stage8.press`) dies on it (96 → 24 by 6381, a game over later; every hit 40 here). Searched:
+- segroute66's street-3 walker (`build/pc/segroute66/live3b.py`, the forged chain's own decider) live on that card, 8 fixed and 48
+  random parameter sets (danger 500..1,000, close 350..800, waypoint radius 600..1,500, back 500..1,800, the 0x37 fight on or off,
+  buster or special): every run dies or survives without a kill; the best (`r23`: danger 800, close 600, haim 60, wr 1,100,
+  hfar 900, back 1,400, z1 3,000) lives to 10,500 at life 16 with all seven records up (about 2,300 of their life taken).
+- `tools/pc/routesearch.py beam` (lane6's street-2 method; this task adds `foe_dmg(kind, ...)`, the damage summed over every record of
+  those kinds, to its score names): a HUNT leg redrawn every 300 passes (targets 0x37 + 3, the cars, the train or all; fire distance
+  400..2,200; aim; buster, special or both; a back step; three shot dodges), 24 draws a slice, the best 4 kept, scored
+  `foe_dmg(55, 3, 72, 20) + 30 * hp` (run b1, 792 candidates, passes 5,100..15,000), then a second run on the cars and the train
+  (b2, 672 candidates, `3 * foe_dmg(72) + 2 * foe_dmg(20) + foe_dmg(55, 3) + 12 * hp`, to 13,500). b1 stays alive at life 96 and
+  takes 300..1,000 from the records every slice, but **kills nothing**: at 15,000 the lists hold nine records (four kind 3), all
+  near full life, so they come back faster than 40 a shot takes them. b2 lands nothing on the cars or the train (score 1,152 = life
+  96 every slice). The wall is the weapon, not the route: street 3 needs the Machine Buster (or attack parts) selected.
+
+**Forges left.** On the title-reaching entry `seg_ch9_clozer_mb_ending`: one, `card-forest-entrance`'s `equipment: uptown_nolife`
+(unchanged). On the new earned chain to chapter 9 (`seg_ch9_earned_uptown`), and, after the merge, on master's Machine Buster branch
+to street 3 (`card-lake-earned-mb-street3`): none.
+
+**Next approach.** Street 3 to stage 8 on the earned Machine Buster card, then stage 8 to the Main Gate (the Life Gauge and the
+sale, as `seg_ch9_clozer_mb_maingate_card`), the Main Gate's areas and both phases, all without the damage cut (the forged chain's
+phase 2 was won at life 4 *with* cut 3). Levers: the Machine Buster selected at the support car before sub-city 1
+(`card-lake-earned-mb-heal-terminal-machine` exists on master; the Uptown win and streets 1-2 would need walking again with it), or
+refractor money for the cut (9,500z for the first) and attack parts.
+
+**Redux** (black box; `jev_play.py replay --backend redux --compare`, the new file's presses to pass 10000 from the
+`card-road-stage10` card, step 50; local capture `build/pc/segroute96/redux/`): `DIFFERENT, first at pass 5150 (same to pass 5100):
+x PC -2089 vs Redux -2088`, 63 of 200 lines differ; the same prefix as `card-forest-entrance`'s (row 37's presses, m7-pcplay47).
+
+**PC fixes.** None: no PC stop or wrong behaviour was seen. `tools/pc/routesearch.py` and its test are master's, unchanged.
