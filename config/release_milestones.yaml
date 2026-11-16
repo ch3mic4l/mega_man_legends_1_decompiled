@@ -15095,19 +15095,47 @@ milestones:
     evidence: 'm7-pcplay64 PC replay: the Market (stage 4 area 0), the saved state'
 - id: card-lake-earned-mb-maingate-entry
   milestone: seg_lake_earned_mb_maingate_entry
-  start: card-lake-earned-mb-street3-out
+  start: card-lake-earned-mb-street3
   cd_timing: cpu
-  frames: 13880
-  evidence: 'docs/pc-playthrough.md (m7-pcplay64): stage 8 to the Main Gates entry by inputs on the Junk Shop run: the Market walked live to door 1, then decomps m7-segroute74 cd-relative presses through Downtown, stage 25 and stage 18 to stage 26 area 9 (-768, 20992) at 13525; life 112 of 112, canteen 3/3, 1,530z, buster; saved live at 13850; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge; no damage cut'
+  frames: 39622
+  evidence: 'docs/pc-playthrough.md (m7-pcplay66): street 3s north door to the Main Gates entry in one press run from card-lake-earned-mb-street3 (no save at stage 8: card-lake-earned-mb-street3-out leaves the chain): street3-out presses, then m7-pcplay64s maingate-entry presses moved onto the run (routesearch splice), the Junk Shop gauge buy refilling life 36 to 112, stage 18 walked live; the same end place, life 112 of 112, canteen 3/3; no damage cut, no new forge (the Woods 0x604 forge is inherited)'
   press_file: config/pc_play_seg_lake_earned_mb_maingate_entry.press
-  input_sha256: aadfe10fe2eeb6086bf477a0560c14cca5fb0c0a312100748b088c7db0502751
+  input_sha256: d1f2d18fbdcd45036631b03eaa69c35a88bab59ef1f5da00d88c10bbdfffb9f4
   card:
     generate: true
-    at: 13850
+    at: 39592
     files: 1
     chain: copy
   checks:
-  - pass: 9450
+  - pass: 30500
+    facts:
+      stage: 8
+      win: 27
+      area: 0
+      x: 6784
+      y: -1
+      z: 768
+      yaw: 3072
+      hp: 36
+      gmode: 1
+      msg: 0
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 318
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-pcplay66 PC replay: stage 8 area 0 out of street 3, life 36 of 96 (no save here)'
+  - pass: 35140
     facts:
       stage: 4
       win: 23
@@ -15133,11 +15161,11 @@ milestones:
       sp_energy: 0
       canteen: 3
       canteen_max: 3
-    evidence: 'm7-pcplay64 PC replay: the Energy Canteen bought, as in card-lake-earned-mb-junkshop'
-  - pass: 11050
+    evidence: 'm7-pcplay66 PC replay: the Energy Canteen bought, as in card-lake-earned-mb-junkshop (the same run on, no card)'
+  - pass: 36740
     facts:
       stage: 5
-      win: 23
+      win: 24
       area: 0
       x: 5632
       y: -1
@@ -15160,15 +15188,15 @@ milestones:
       sp_energy: 0
       canteen: 3
       canteen_max: 3
-    evidence: 'm7-pcplay64 PC replay: Downtown (stage 5) by the Markets door 1, walked live'
-  - pass: 12000
+    evidence: 'm7-pcplay66 PC replay: Downtown (stage 5) by the Markets door 1, walked live (the same run on, no card)'
+  - pass: 37690
     facts:
       stage: 25
       win: 44
       area: 3
       x: -3040
       y: -1
-      z: 4500
+      z: 4468
       yaw: 3072
       hp: 112
       gmode: 3
@@ -15187,8 +15215,8 @@ milestones:
       sp_energy: 0
       canteen: 3
       canteen_max: 3
-    evidence: 'm7-pcplay64 PC replay: stage 25'
-  - pass: 13000
+    evidence: 'm7-pcplay66 PC replay: stage 25 (the same run on, no card)'
+  - pass: 38690
     facts:
       stage: 18
       win: 37
@@ -15214,8 +15242,8 @@ milestones:
       sp_energy: 0
       canteen: 3
       canteen_max: 3
-    evidence: 'm7-pcplay64 PC replay: stage 18'
-  - pass: 13530
+    evidence: 'm7-pcplay66 PC replay: stage 18 (the same run on, no card)'
+  - pass: 39272
     facts:
       stage: 26
       win: 45
@@ -15241,8 +15269,8 @@ milestones:
       sp_energy: 0
       canteen: 3
       canteen_max: 3
-    evidence: 'm7-pcplay64 PC replay: the Main Gates entry, stage 26 area 9 (-768, 20992)'
-  - pass: 13840
+    evidence: 'm7-pcplay66 PC replay: the Main Gates entry, stage 26 area 9 (-768, 20992), stage 18 walked live'
+  - pass: 39582
     facts:
       stage: 26
       win: 45
@@ -15265,10 +15293,10 @@ milestones:
       flag537: 1
       flag538: 1
       flag539: 1
-      sp_energy: 32
+      sp_energy: 0
       canteen: 3
       canteen_max: 3
-    evidence: 'm7-pcplay64 PC replay: standing at the entry before the save, life 112 of 112'
+    evidence: 'm7-pcplay66 PC replay: standing at the entry before the save, life 112 of 112'
 - id: card-lake-earned-mb-maingate-area1
   milestone: seg_lake_earned_mb_maingate_area1
   start: card-lake-earned-mb-maingate-entry

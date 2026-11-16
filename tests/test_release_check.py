@@ -2116,12 +2116,15 @@ def test_pcplay64_junk_shop_by_inputs():
 
 
 def test_pcplay64_main_gate_entry_by_inputs():
-    # m7-pcplay64: the Junk Shop run goes on: the Market's door 1, Downtown, stages 25 and 18, the Main Gate's entry (stage 26 area 9)
+    # m7-pcplay64: the Junk Shop run goes on: the Market's door 1, Downtown, stages 25 and 18, the Main Gate's entry (stage 26 area 9).
+    # m7-pcplay66: one run from card-lake-earned-mb-street3 (street3-out's presses, then these moved by routesearch splice), no save
+    # at stage 8: life 36 there, 112 from the gauge buy
     doc, _ = rc.load()
     e = {x['id']: x for x in doc['milestones']}['card-lake-earned-mb-maingate-entry']
-    assert e['start'] == 'card-lake-earned-mb-street3-out' and e['frames'] == 13880 and e['card']['at'] == 13850 and len(e['_presses']) == 1080
+    assert e['start'] == 'card-lake-earned-mb-street3' and e['frames'] == 39622 and e['card']['at'] == 39592 and len(e['_presses']) == 5250
     assert [(k['pass'], k['facts']['stage'], k['facts']['area'], k['facts']['hp']) for k in e['checks']] == [
-        (9450, 4, 1, 112), (11050, 5, 0, 112), (12000, 25, 3, 112), (13000, 18, 0, 112), (13530, 26, 9, 112), (13840, 26, 9, 112)]
+        (30500, 8, 0, 36), (35140, 4, 1, 112), (36740, 5, 0, 112), (37690, 25, 3, 112), (38690, 18, 0, 112), (39272, 26, 9, 112),
+        (39582, 26, 9, 112)]
     assert [(k['facts']['x'], k['facts']['z']) for k in e['checks'][-2:]] == [(-768, 20992), (-768, 20960)]
     assert e['checks'][-1]['facts']['canteen'] == 3 and e['checks'][-1]['facts']['zenny_raw'] == 153 and e['checks'][-1]['pass'] < e['card']['at']
 
