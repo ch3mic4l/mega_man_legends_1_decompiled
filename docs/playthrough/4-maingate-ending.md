@@ -2897,8 +2897,8 @@ entry (no save and no Continue there), then P-S90's live area legs (area 3, area
 
 **Life, area by area** (a replay of the committed file, life read every 2 passes): the Main Gate's entry 160 (22746); area 3
 160 → 144 (a hit at 24738, two steps of 8); area 1 144 → 124 (37830..37834); area 2 124 → 108 (three hits 40270..40426, a
-pick-up +8 at 41874, one more at 42026); areas 14, 10 and 13 no loss; phase 1 108 → 64: four hits of 12 (48528..50548), the
-canteen at 51152 (48 → 112), four more of 12 (51662..52884), the boss gone at 53422.
+pick-up +8 at 41874, one more at 42026); areas 14, 10 and 13 no loss; phase 1 108 → 64: five hits of 12 (48528..51152, the fifth
+60 → 48), the canteen at 51302 (48 → 112), four more of 12 (51662..52884), the boss gone at 53422 (108 - 9 × 12 + 64 = 64).
 
 **Each area leg carded? Not done, and why.** A Continue sets life from life_max (measured here: a card saved by `--save-at` at
 pass 39000 in area 1 with life 124 Continues at 160 in area 1, (-1266, 9905)). Carding each area would therefore put 160 into
@@ -2913,7 +2913,7 @@ a hit with one DODGE key changed, scored by life at the boss's death plus 52 whe
   (`r 1100` at 48612), 48;
 - round 2 (170 legs, from the 64 leg, branches after 50996): nothing above 64;
 - round 3 (other keys and branch distances 20/60/150, stopped after 61 of 289 legs for phase 2's CPU): best 40.
-No winning leg kept the canteen. Each phase-1 hit costs 12; the 64 line takes eight.
+No winning leg kept the canteen. Each phase-1 hit costs 12; the 64 line takes nine.
 
 **Phase 2 on the 64 line, not won.** The boss (kind 22, life 16,384) has life from 55606; with nothing pressed its opening charge
 costs 24 at once. Legs with segroute86's final DODGE parameters (`shot [129, 50, 51]`, `mark {shot [50], r 600}`, `jumps {4: 31,
@@ -2937,7 +2937,7 @@ road to the title.
 
 **The lever.** Life into phase 2: 64 here against lane3's 104, and phase 2's hits cost 20..40 each (phase 1's cost 12). In order:
 (1) the areas' 52 (area 3's 16 and area 1's 20 are single contacts the live legs could miss: segroute84's lane3 legs lost
-nothing there); (2) phase 1's eight hits (branches before its first four hits won at most 52 here: an early change makes a
+nothing there); (2) phase 1's nine hits (branches before its first four hits won at most 52 here: an early change makes a
 different fight); (3) phase 2 with a canteen kept from phase 1 (+52..64 when used at
 life below 30). The HP join above would give phase 1 160, at the cost of a census row.
 
