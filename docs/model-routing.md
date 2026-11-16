@@ -117,3 +117,42 @@ or same-provider trials.
 9. Batch lookups (several questions per call) and hand any hunt of more than about five searches to a subagent or one script.
 10. Give recurring search work one tracked tool (`tools/pc/routesearch.py`) instead of a new scratch script per task: it keeps
     output short and the knowledge shared.
+11. Keep orchestration state as objects in the queue, not as text files the model edits: a lane tip (`servbot tip`, 2026-11-15)
+    derives waiting, held, failed or ready from its test job and its tasks' latest reviews, so a passed test, a folded finding
+    and an APPROVE need no model turn at all; the merge runs itself (`tools/orch_automerge.py`) and the model wakes at the result.
+    APPROVE had been the largest wake class (139 reviews in five days).
+12. Turn review findings that recur into lints the coder runs last (`tools/routelint.py`, `tools/reportlint.py`, 2026-11-15). A tally
+    of 184 findings in 106 changes-requested reviews: about 100 needed judgment (claims wider than their evidence, wrong figures),
+    but the mechanical ones (a stale `Tested:` revision, release evidence from another or a dirty tree, a named check with no
+    result line, an undisclosed inherited forge, DONE over an undone item) came back again and again, each costing a fix round.
+    Let reviewers take the lint lines as findings and spend their reading on what needs judgment.
+13. Put the fixed parts of a brief in a template (`servbot add --template route-step --set ...`) and write only what changes.
+14. Word a rule by what the queue does with it: a new rule asked for `STATUS: BLOCKED` on any undone item, but BLOCKED fails the
+    task and dispatches no review, so every lost fight would have stalled a lane. An item open after the full time box stays
+    DONE, named as not done with its best result and lever.
+15. Track the scripts the team runs on: the orchestrator's merge and gate scripts and the swarm tooling lived untracked in
+    `.team/` (one hand-edited gate copy per gate) until 2026-11-15 (`tools/orch/`, `tools/swarm/`). Land rules that lanes read
+    live in the same commit as the tools they name.
+11. Keep orchestration state in the queue, not in text files the model edits. Since 2026-11-15 a lane tip is a Servbot object
+    (`servbot tip add --lane L --rev SHA --task T --test --title TEXT`): its status (waiting, held, failed, ready) is read off its
+    farm test and its tasks' latest reviews, so `held-tips.txt` and `pending-merges.txt` and the hand edits that kept them right are
+    gone. With `tools/orch_automerge.py` running, an APPROVE (139 reviews in five days, the largest wake class left) no longer wakes
+    the orchestrator: a ready tip merges with `make check` + `make pc-check`, and the model wakes once, at the AUTOMERGE line. The
+    twice-daily gate still stands between a merge and a push.
+12. Turn findings that reviews keep sending back into lints the coder runs before the report. Of 184 findings in 106
+    changes-requested reviews (2026-11-10..15), about 100 needed judgment (claims wider than their evidence, wrong figures); the
+    mechanical rest became `tools/reportlint.py` (tested revision is HEAD, cited release-check results record that revision and no
+    uncommitted files, every check the brief names has a result line, DONE over an item the summary says was not done) and
+    `tools/routelint.py` (each press header names its inherited forges, the last check after the last press, no press past the
+    frames). Ten reviews alone asked for a release-check rerun on the committed tip. A lint line costs the coder seconds; the same
+    finding costs a review round and a fix task.
+13. Check a new rule against how the queue reads it before adopting it. The lint's first wording said an item left undone is
+    `STATUS: BLOCKED`, but a BLOCKED report fails the task and dispatches no review, so every lost boss fight would have stalled
+    its lane. The rule became: an item open after the full time box stays DONE, named as not done with its best result and lever;
+    BLOCKED only when the task cannot go on.
+14. Track the scripts the orchestration depends on, and make recurring conflicts a resolver's job. The merge and gate scripts
+    lived untracked in `.team/orch/` (a new `gateN.sh` copy per gate); they are `tools/orch/` since 2026-11-15, with state left in
+    `.team/orch/`. Two decomp merges in one day stopped on the release test's milestone-count asserts, each a by-hand resolve plus a
+    6-minute pytest run; `tools/orch/relmerge.py` now sets those counts from the merged config.
+15. A patch from another session that touches a file with the user's uncommitted edits is staged hunk by hand (only its own
+    block of `config/servbot.yaml` went in), never with `git add` on the whole file.
