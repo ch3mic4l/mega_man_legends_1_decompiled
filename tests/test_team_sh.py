@@ -665,6 +665,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         "STUB_STATE": str(state),
         "MML_TEAM_TITLE_SLEEP": "0",
         "MML_TEAM_PANE_SLEEP": "0",
+        "MML_TEAM_REBUILD": "1",  # the cases below test the rebuild; the intact-team skip has its own tests at the end
     }
     if not reviewer2:
         env["MML_REVIEWER2"] = "0"
@@ -4646,3 +4647,28 @@ def test_team_profile_helper_show_lists_every_pane(tmp_path):
     missing = subprocess.run([sys.executable, str(REPO / "tools" / "team_profile.py"), "--file", str(tmp_path / "none.yaml")],
                              capture_output=True, text=True)
     assert missing.returncode == 3
+
+
+
+ALL_ROLES = ["mml-coder", "mml-coder2", "mml-coder3", "mml-coder4", "mml-coder5", "mml-coder6",
+             "mml-reviewer", "mml-reviewer2", "mml-reviewer3", "mml-reviewer4", "mml-reviewer5", "mml-reviewer6"]
+
+
+def _intact_team(tmp_path, drop=None):
+    """The state file records all twelve roles and the stub has each one live in its recorded pane, but `drop`."""
+    recs = [(name, f"w9:p{200 + i}", f"term_{200 + i}") for i, name in enumerate(ALL_ROLES)]
+    agents = [(name, pane) for name, pane, _ in recs if name != drop]
+    return run_team(tmp_path, extra_agents=agents, orphans=recs, env_extra={"MML_TEAM_REBUILD": "0"})
+
+
+def test_an_intact_team_is_not_rebuilt_without_MML_TEAM_REBUILD(tmp_path):
+    proc, st = _intact_team(tmp_path)
+    assert proc.returncode == 0, proc.stderr
+    assert "team intact" in proc.stderr
+    assert "closed" not in proc.stderr and "starting mml-" not in proc.stderr
+
+
+def test_a_team_missing_one_live_role_is_rebuilt(tmp_path):
+    proc, st = _intact_team(tmp_path, drop="mml-reviewer6")
+    assert proc.returncode == 0, proc.stderr
+    assert "team intact" not in proc.stderr
