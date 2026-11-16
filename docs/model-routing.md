@@ -59,6 +59,12 @@ higher than a first-try rate. That is why the < 128 B row reads 64 % here and 84
   (peak context under ~100k) is what made Haiku pay off.
 - Opus costs much more per token. While the pool still held Sonnet-sized work, Opus lanes got only the
   hardest tasks and were allowed to sit idle.
+- **Token use, measured 2026-11-11..16** (usage review of the session logs; changes committed 49958e8f5, df8cd60c7): 71 % of
+  Claude usage was cache reads, so cost is roughly requests x context size, not output. The orchestrator spent 86 % of its tokens
+  on wake turns (a turn to note a passed farm test or fold a P2 finding re-reads the whole context). One lane6 session opened
+  with about 60 single greps, each re-reading 100-145k of context, and the lanes had written about 190 one-off search scripts
+  under `build/pc`. The fixed context loaded into every turn was also large: the coder rules sheet 44 KB (38 KB of it
+  per-function rules a route task never needs), `MEMORY.md` 23 KB, the skill listing 21 KB.
 
 ## What changed by the end
 
@@ -103,3 +109,11 @@ or same-provider trials.
 5. Track the hit rate per wave, and stop a tier once it falls below ~15-20 %.
 6. Review every wave with a model from another provider; byte matching does not catch PC-safety or
    naming problems.
+7. Count requests x context, not output: keep the fixed context small (split rules sheets by task kind so a task loads
+   only its own, keep the memory index to one short line per entry, hide unused skills per worktree).
+8. Let the waiter, not the model, handle routine events: a passed farm test or a minor review finding folded into the next
+   brief costs a full-context turn if the orchestrator wakes for it (`tools/orch_wake.py` since 2026-11-15). Wake the model only
+   for decisions, failures and serious findings, and log what was handled so it can still be reported.
+9. Batch lookups (several questions per call) and hand any hunt of more than about five searches to a subagent or one script.
+10. Give recurring search work one tracked tool (`tools/pc/routesearch.py`) instead of a new scratch script per task: it keeps
+    output short and the knowledge shared.
