@@ -1,0 +1,63 @@
+"""tools/orch_automerge.py: one look at Servbot's ready lane tips: the oldest is merged with the merge command and closed, a failure is said,
+an untitled tip and an open merge are left alone."""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import orch_automerge as am  # noqa: E402
+
+
+class Fake:
+    def __init__(self, tips, rc=0, output="merged lane6 as abc1234\n", open_merge=False, mark=(True, "")):
+        self.tips, self.rc, self.output, self.open_merge, self.mark = tips, rc, output, open_merge, mark
+        self.ran, self.marked = [], []
+
+    def ready_tips(self, queue):
+        return self.tips
+
+    def merge(self, argv):
+        self.ran.append(argv)
+        return self.rc, self.output
+
+    def mark_merged(self, tip, sha):
+        self.marked.append((tip, sha))
+        return self.mark
+
+    def head(self):
+        return "abc1234"
+
+    def merge_open(self):
+        return self.open_merge
+
+
+TIPS = [{"id": "t8", "lane": "decomp", "rev": "2" * 40, "title": "segroute96", "created": 20.0},
+        {"id": "t7", "lane": "lane6", "rev": "1" * 40, "title": "pcplay61-62 (street 3's train)", "created": 10.0}]
+
+
+def test_the_oldest_ready_tip_is_merged_and_closed():
+    sh = Fake(TIPS)
+    event, tail = am.step(sh, "mml", "bash .team/orch/mergetip.sh")
+    assert event == f"AUTOMERGE merged lane6 {'1' * 40} (tip t7) as abc1234" and tail == ["merged lane6 as abc1234"]
+    assert sh.ran == [["bash", ".team/orch/mergetip.sh", "lane6", "1" * 40, "pcplay61-62 (street 3's train)"]] and sh.marked == [("t7", "abc1234")]
+
+
+def test_a_failed_merge_is_said_and_the_tip_stays_open():
+    sh = Fake(TIPS, rc=1, output="x\n\nMERGE CONFLICT in lane6: docs/commands.md (merge left open for the orchestrator)\n")
+    event, tail = am.step(sh, "mml", "bash m.sh")
+    assert event == f"AUTOMERGE merge FAILED lane6 {'1' * 40} (tip t7): MERGE CONFLICT in lane6: docs/commands.md (merge left open for the orchestrator)"
+    assert sh.marked == [] and tail[0] == "x"
+    assert am.step(Fake(TIPS, rc=2, output=""), "mml", "bash m.sh")[0].endswith("(tip t7): exit 2")
+
+
+def test_nothing_ready_an_open_merge_an_untitled_tip_a_dry_run_and_a_servbot_error():
+    assert am.step(Fake([]), "mml", "m") is None and am.step(Fake(None), "mml", "m") is None
+    sh = Fake(TIPS, open_merge=True)
+    assert am.step(sh, "mml", "m") is None and sh.ran == []
+    sh = Fake([dict(TIPS[1], title=" ")])
+    assert am.step(sh, "mml", "m")[0] == "AUTOMERGE tip t7 (lane6 111111111) is ready but has no title: servbot tip edit t7 --title TEXT" and sh.ran == []
+    sh = Fake(TIPS)
+    assert am.step(sh, "mml", "bash m.sh", dry_run=True)[0].startswith(f"AUTOMERGE dry run: would merge lane6 {'1' * 40} (tip t7) with: bash m.sh lane6")
+    assert sh.ran == [] and sh.marked == []
+    sh = Fake(TIPS, mark=(False, "servbot: tip t7 is merged"))
+    assert am.step(sh, "mml", "m")[0].endswith("as abc1234; but `servbot tip merged t7` failed: servbot: tip t7 is merged")

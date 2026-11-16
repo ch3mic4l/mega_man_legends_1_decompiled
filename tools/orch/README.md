@@ -15,3 +15,7 @@ Their state and logs stay in `.team/orch/` (gitignored): `pending-merges.txt`, `
 | `gate.sh N` | The full gate on master (twice a day): build, `make check`, `make pc-check`, `make pc`, `gate_pytest.sh`, `make pc-test-farm` (local quick tier only in the local window), `make pc-san-test-farm`. Last line of `.team/orch/gateN.log`: `GATE60 GREEN <sha>` or `GATE60 FAILED`. Stop `automerge.sh` first. |
 | `gate_pytest.sh [LOG]` | The gate's Python tests (every `tests/test_*.py` but the orchestration-script suites), with timings. |
 | `jevloop.py` | Keep the Jev player playing the PC build in `~/MML1-jev` (paid API: `--max-dollars`; run under `bash -ic`, the token is never printed). |
+
+Since 2026-11-15 the lists can live in Servbot instead: `servbot tip add --lane L --rev SHA --task T --test --title TEXT` records a lane tip, whose
+status (waiting, held, failed, ready) is read off its test job and its tasks' reviews; `tools/orch_automerge.py` merges the ready ones with
+`mergetip.sh` (in place of `automerge.sh` and `pending-merges.txt`), and `tools/orch_wake.py` is the wait that reads them (in place of `held-tips.txt`).

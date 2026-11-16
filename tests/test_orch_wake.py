@@ -116,14 +116,17 @@ class FakeShell:
 
     def __init__(self):
         self.tasks, self.jobs, self.shown, self.status, self.visible, self.merging = {}, {}, {}, {}, {}, False
+        self.tips, self.automerging = [], False
 
     def servbot_json(self, *args):
         if args[:1] == ("ls",):
             return [t for t in self.tasks.values() if t["state"] not in ("done", "cancelled")]
         if args[:2] == ("job", "ls"):
-            return [j for j in self.jobs.values() if j["state"] != "done"]
+            return [j for j in self.jobs.values() if j["state"] == "open"]
         if args[:2] == ("job", "show"):
             return self.jobs.get(args[2])
+        if args[:2] == ("tip", "ls"):
+            return self.tips
         if args[:1] == ("show",):
             t = self.tasks.get(args[1])
             return {"task": t} if t else None
@@ -137,6 +140,9 @@ class FakeShell:
 
     def merge_running(self):
         return self.merging
+
+    def automerge_running(self):
+        return self.automerging
 
 
 def task(tid, state="running", role="code", lane="lane6", **kw):
@@ -159,7 +165,7 @@ def world(tmp_path):
                                            deps=["mml-m7-pcplay61-r1"]),
         "mml-m7-pcplay62-r1": task("mml-m7-pcplay62-r1", state="queued", deps=["mml-m7-pcplay61-r1-review"], brief=str(brief)),
     }
-    sh.jobs = {"j1328": {"id": "j1328", "state": "running", "task": None, "result": None, "handle": {"args": {"rev": "131961073abcdef"}}}}
+    sh.jobs = {"j1328": {"id": "j1328", "state": "open", "task": None, "result": None, "handle": {"args": {"rev": "131961073abcdef"}}}}
     clock = [1_000_000.0]
     w = ow.Watcher(sh, root=tmp_path, now=lambda: clock[0])
     return sh, w, tmp_path, clock, review, brief
@@ -200,7 +206,7 @@ def test_passed_test_of_a_pending_merge_is_left_to_automerge_and_an_unknown_one_
     (root / ".team/orch/pending-merges.txt").write_text("lane6 131961073abcdef j1328 Merge lane6: pcplay61\n")
     sh.jobs["j1328"].update(state="done", result="farmtest 131961073abcdef: PASS")
     assert w.poll() is None and "automerge.sh takes it" in (root / ".team/orch/wake-events.log").read_text()
-    sh.jobs["j9"] = {"id": "j9", "state": "running", "task": None, "result": None, "handle": {}}
+    sh.jobs["j9"] = {"id": "j9", "state": "open", "task": None, "result": None, "handle": {}}
     assert w.poll() is None
     sh.jobs["j9"].update(state="done", result="farmtest 0: PASS")
     assert "j9: PASS, but neither held-tips.txt nor pending-merges.txt names it" in w.poll()
@@ -232,7 +238,7 @@ def test_p2_p3_review_is_folded_into_the_follow_up_without_a_wake(world):
     (lambda sh, review, brief, root: finish_review(sh, review, REVIEW.replace("REVIEW: DONE\n", "")), "the review did not finish with a verdict"),
     (lambda sh, review, brief, root: (finish_review(sh, review), sh.tasks.pop("mml-m7-pcplay62-r1")), "0 live coder tasks on lane lane6"),
     (lambda sh, review, brief, root: (finish_review(sh, review), brief.write_text("# nothing about it\n")), "mml-m7-pcplay62-r1's brief neither names the review file"),
-    (lambda sh, review, brief, root: (finish_review(sh, review), (root / ".team/orch/held-tips.txt").write_text("")), "no `lane6 ... HELD: waiting for"),
+    (lambda sh, review, brief, root: (finish_review(sh, review), (root / ".team/orch/held-tips.txt").write_text("")), "no open tip names mml-m7-pcplay61-r1, and held-tips.txt has no"),
     (lambda sh, review, brief, root: (finish_review(sh, review), sh.jobs["j1328"].update(state="done", result="x: FAIL")),
      "the lane-tip farm test of the held tip failed"),
 ])
@@ -310,3 +316,67 @@ def test_dry_run_changes_no_file(world, capsys):
     assert (root / ".team/orch/held-tips.txt").read_text() == HELD and brief.read_text() == BRIEF
     assert not (root / ".team/orch/wake-state.json").exists() and not (root / ".team/orch/wake-events.log").exists()
     assert "dry-run, would log:" in capsys.readouterr().out
+
+
+def a_tip(**kw):
+    return dict({"id": "t7", "lane": "lane6", "rev": "131961073abcdef", "job": "j1328", "tasks": ["mml-m7-pcplay61-r1"], "fixes": [], "title": "street 3",
+                 "status": "waiting", "test": "pending", "why": "test j1328 is running"}, **kw)
+
+
+def test_with_a_tip_a_passed_test_and_an_approve_need_no_wake_and_no_text_file(world):
+    sh, w, root, clock, review, brief = world
+    (root / ".team/orch/held-tips.txt").write_text("")
+    sh.tips = [a_tip(test="passed", why="mml-m7-pcplay61-r1-review (the review of mml-m7-pcplay61-r1) is not finished")]
+    sh.jobs["j1328"].update(state="done", result="farmtest 131961073abcdef: PASS")
+    assert w.poll() is None
+    assert "j1328 PASS (131961073): tip t7 of lane6 is waiting" in (root / ".team/orch/wake-events.log").read_text()
+    sh.tips = [a_tip(status="ready", test="passed", why="")]
+    finish_review(sh, review, "1. **P3 — A header typo.** `config/a.press:1`\n\nVERDICT: APPROVE\nREVIEW: DONE\n")
+    sh.automerging = True
+    assert w.poll() is None
+    log = (root / ".team/orch/wake-events.log").read_text()
+    assert "pcplay61 review APPROVE: tip t7 of lane6 is ready; the review's notes: P3 A header typo." in log
+    assert (root / ".team/orch/held-tips.txt").read_text() == ""
+
+
+def test_with_a_tip_a_p2_review_is_folded_without_a_held_line_and_a_failed_test_wakes(world):
+    sh, w, root, clock, review, brief = world
+    (root / ".team/orch/held-tips.txt").write_text("")
+    sh.tips = [a_tip(status="held", why="the review asked for changes")]
+    finish_review(sh, review)
+    assert w.poll() is None and "0b. **pcplay61 review (CHANGES REQUESTED)" in brief.read_text()
+    assert (root / ".team/orch/held-tips.txt").read_text() == ""
+    sh.tips = [a_tip(status="failed", test="failed", why="test j1328 failed")]
+    sh.jobs["j1328"].update(state="failed", result="farmtest 131961073abcdef exit 1: FAIL")
+    text = w.poll()
+    assert text.startswith("JOB FINISHED ") and "j1328: did not PASS (tip t7 of lane6)" in text
+
+
+def test_a_ready_tip_nobody_merges_wakes_after_five_polls(world):
+    sh, w, root, *_ = world
+    sh.tips = [a_tip(status="ready", test="passed", why="")]
+    sh.automerging = True
+    assert all(w.poll() is None for _ in range(8))                               # an automerge is there to take it
+    sh.automerging = False
+    text = w.poll()
+    assert text.startswith("TIP READY ") and "no automerge runs" in text and "t7 lane6 131961073 street 3" in text
+    assert all(w.poll() is None for _ in range(4)) and w.poll().startswith("TIP READY ")   # and again five polls later, not every minute
+
+
+def test_a_finished_coder_task_shows_the_lanes_tip_or_how_to_add_one(world):
+    sh, w, root, *_ = world
+    sh.tasks["mml-m7-pcplay62-r1"].update(state="running")
+    assert w.poll() is None
+    sh.tasks["mml-m7-pcplay62-r1"]["state"] = "done"
+    sh.tips = [a_tip()]
+    text = w.poll()
+    assert "  tip: t7 131961073 waiting (mml-m7-pcplay61-r1)" in text
+    assert "  no tip names it yet: servbot tip add --lane lane6 --rev SHA --task mml-m7-pcplay62-r1 --test --title TEXT" in text
+
+
+def test_an_automerge_log_beside_the_state_files_is_seen(world):
+    sh, w, root, clock, *_ = world
+    am = root / ".team/orch/am-1115-2100.log"
+    am.write_text("AUTOMERGE merged lane6 131961073 (tip t7) as abc1234\n")
+    os.utime(am, (clock[0] + 5, clock[0] + 5))
+    assert w.poll().splitlines()[1] == "AUTOMERGE merged lane6 131961073 (tip t7) as abc1234"
