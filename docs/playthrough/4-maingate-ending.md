@@ -2882,3 +2882,69 @@ sides. They show up in position, facing or lock, not in gmode as P-S84's known d
 so whether they are the same difference is not settled. Not chased here.
 
 **PC fixes.** None in the game or `src/pc`. The walker change (HUNT `"shots": true`) is in `tools/pc/livewalk.py`.
+
+## P-S92 — the re-rooted chain's phase 1 won at life 64; phase 2 climbed to 5,854, not won (m7-segroute92-r1)
+
+| Segment | Start | Verified end |
+| --- | --- | --- |
+| `config/pc_play_seg_ch9_clozer_mb_dodge_phase1.press` (8,181 presses; release entry `seg_ch9_clozer_mb_dodge_phase1`) | `seg_ch9_clozer_stage8_card` | Pass 55640, area 15 at life 64: phase 1 won (the boss, kind 19, gone at 53422), phase 2's start (its boss, kind 22, has life from 55606) |
+
+The file is one continuous run from the stage-8 card: `seg_ch9_clozer_mb_maingate_card`'s presses to the Main Gate's
+entry (no save and no Continue there), then P-S90's live area legs (area 3, area 1 with the kind-0x57 jump rhythm, area 2's
+`a2p6` dodges) and phase 1. No new forge or override; the inherited one is `card-forest-entrance`'s `equipment: uptown_nolife`
+(in the press header). Every press fires (8,181 of 8,181 in a replay); the start card is byte-identical to the release run's
+`seg_ch9_clozer_stage8_card`.
+
+**Life, area by area** (a replay of the committed file, life read every 2 passes): the Main Gate's entry 160 (22746); area 3
+160 → 144 (a hit at 24738, two steps of 8); area 1 144 → 124 (37830..37834); area 2 124 → 108 (three hits 40270..40426, a
+pick-up +8 at 41874, one more at 42026); areas 14, 10 and 13 no loss; phase 1 108 → 64: four hits of 12 (48528..50548), the
+canteen at 51152 (48 → 112), four more of 12 (51662..52884), the boss gone at 53422.
+
+**Each area leg carded? Not done, and why.** A Continue sets life from life_max (measured here: a card saved by `--save-at` at
+pass 39000 in area 1 with life 124 Continues at 160 in area 1, (-1266, 9905)). Carding each area would therefore put 160 into
+phase 1, but each such card is an HP join of the census kind (README rows 4a and 5: a save below full life, Continued). That is a
+forge the forge-free goal does not want, so the area legs stay in one continuous run and are checked by facts (22900, 25270,
+39190, 46600, 55640) instead of cards. A card at full life is honest (the Main Gate card is one); none of the areas ends at 160.
+
+**Phase 1, climbed for life** (`build/pc/segroute92/p1`, scratch: branch rounds as P-S84/86, each branch 40 or 100 passes before
+a hit with one DODGE key changed, scored by life at the boss's death plus 52 when the canteen is left for phase 2):
+- base: P-S90's line, the boss dead at 54167 with life 48;
+- round 1 (306 legs): `hold 4` branched at 50996 (before the canteen) wins at **64**, the boss dead at 53422; the runners-up 52
+  (`r 1100` at 48612), 48;
+- round 2 (170 legs, from the 64 leg, branches after 50996): nothing above 64;
+- round 3 (other keys and branch distances 20/60/150, stopped after 61 of 289 legs for phase 2's CPU): best 40.
+No winning leg kept the canteen. Each phase-1 hit costs 12; the 64 line takes eight.
+
+**Phase 2 on the 64 line, not won.** The boss (kind 22, life 16,384) has life from 55606; with nothing pressed its opening charge
+costs 24 at once. Legs with segroute86's final DODGE parameters (`shot [129, 50, 51]`, `mark {shot [50], r 600}`, `jumps {4: 31,
+6: 52}`, the evade radii, `still {5: [[0, 60]]}`), then chained climbs (`build/pc/segroute92/p2`, scored by the boss's lowest life
+while the player lives):
+
+| line | rounds | best boss life | player |
+| --- | --- | --- | --- |
+| base (segroute86's parameters from 55606) | — | 14,944 | 64 → 24 at 56010, → 4 at 57262, dead at 57620 |
+| c (from the base) | 6, then wider searches (branches 10..400 passes back, 14..22 keys) | **5,764** (`hold 8` at 64886, on `r 600` at 63708, c5's `jumps {6: 56}` at 63462) | hits at 57822, 59636, 60682; dead at 65324 |
+| d (from c1's runner-up, `r 700` at 57182) | 4 + a 110-leg wider search | 7,564 | life 4 from 57262 to 63706 |
+| c, branched before its early hits (57822..60682) | 1 (60 legs) | 9,094 | every early change made a worse fight |
+
+About 900 phase-2 legs. Gains came only from branches after the line's last hit; on line c the boss went 14,944 → 10,984 →
+8,644 → … → 6,844 in six rounds, then 5,854 and 5,764 by the wider searches, and each later round stopped with no gain. The
+player enters phase 2 at 64, and its hits cost 20..40 (the opening charge 40), so a line lives two or three hits.
+
+**Forges left.** In `seg_ch9_clozer_mb_dodge_phase1`'s ancestry (19 entries from `new_game`): one, `card-forest-entrance`'s
+`equipment: uptown_nolife`. The new chain still has no ending entry; lane3's `seg_ch9_chained_mb_ending` (two forges) stays the
+road to the title.
+
+**The lever.** Life into phase 2: 64 here against lane3's 104, and phase 2's hits cost 20..40 each (phase 1's cost 12). In order:
+(1) the areas' 52 (area 3's 16 and area 1's 20 are single contacts the live legs could miss: segroute84's lane3 legs lost
+nothing there); (2) phase 1's eight hits (branches before its first four hits won at most 52 here: an early change makes a
+different fight); (3) phase 2 with a canteen kept from phase 1 (+52..64 when used at
+life below 30). The HP join above would give phase 1 160, at the cost of a census row.
+
+**Redux** (black box; `jev_play.py replay --backend redux --compare`, the file's first 4,000 presses to pass 10800 from the
+stage-8 card, against a PC capture of the same; local capture `build/pc/segroute92/redux/dodge_phase1/`): `DIFFERENT, first
+at pass 5110 (same to pass 5100): x PC 7040 vs Redux 7008, z PC 608 vs Redux 628`, 510 of 1,080 lines differ. These presses
+are `seg_ch9_clozer_mb_maingate_card`'s, and the result is P-S90's for that file (the first live-walked part after the
+card's Continue). The Main Gate part (from 22746) is past it.
+
+**PC fixes.** None: no PC stop or wrong behaviour was seen. No tool changed.
