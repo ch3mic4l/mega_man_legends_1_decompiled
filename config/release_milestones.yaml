@@ -14279,3 +14279,297 @@ milestones:
       flag539: 0
       sp_energy: 0
     evidence: 'm7-pcplay62 PC replay: the end: the engine at 0, not destroyed (moving on), life 4; flag 0x68 unset'
+- id: card-lake-earned-mb-street3-clear
+  milestone: seg_lake_earned_mb_street3_clear
+  start: card-lake-earned-mb-street3
+  cd_timing: cpu
+  frames: 29020
+  evidence: 'docs/pc-playthrough.md (m7-pcplay63): street 3 cleared by inputs: pcplay62''s engine0 line to 24800, a one-press dodge of its 24918 hit, then the window walker destroys the engine and kills the last eight small records; flags 0x68/0x618 at 28820, life 36, 3,180z, buster (the Active Buster spent); saved live at 29000; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge; no damage cut'
+  press_file: config/pc_play_seg_lake_earned_mb_street3_clear.press
+  input_sha256: 3583950ccae16306312c930221d750fc452a66d7434674106d04a9032ca56e59
+  card:
+    generate: true
+    at: 29000
+    files: 1
+    chain: copy
+  checks:
+  - pass: 6000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 363
+      y: -1
+      z: 991
+      yaw: 2451
+      hp: 96
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 32
+      flag68: 0
+      flag618: 0
+    evidence: 'm7-pcplay63 PC replay: pcplay62s line (the Continue and the walk), life 96'
+  - pass: 12000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 708
+      y: -1
+      z: 4542
+      yaw: 1022
+      hp: 48
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 2
+      flag68: 0
+      flag618: 0
+    evidence: 'm7-pcplay63 PC replay: the cars fight, life 48'
+  - pass: 14400
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 8727
+      y: -1
+      z: -5934
+      yaw: 1199
+      hp: 56
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 0
+      flag618: 0
+    evidence: 'm7-pcplay63 PC replay: life 56 after the pickup at 13086'
+  - pass: 21000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 10892
+      y: -1
+      z: -1055
+      yaw: 158
+      hp: 36
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 0
+      flag618: 0
+    evidence: 'm7-pcplay63 PC replay: both cars destroyed, the engine at 640, life 36'
+  - pass: 24900
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 6908
+      y: -1
+      z: 4739
+      yaw: 1395
+      hp: 36
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 0
+      flag618: 0
+    evidence: 'm7-pcplay63 PC replay: the dodge at 24864 kept life 36 (pcplay62s engine0 line took a 32 hit at 24918)'
+  - pass: 26000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 5060
+      y: -1
+      z: 333
+      yaw: 2331
+      hp: 36
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 0
+      flag618: 0
+    evidence: 'm7-pcplay63 PC replay: the window walkers line, life 36'
+  - pass: 27000
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: -4310
+      y: -1
+      z: -3665
+      yaw: 713
+      hp: 36
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 303
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 0
+      flag618: 0
+    evidence: 'm7-pcplay63 PC replay: the engine destroyed (life below 0, its record gone), eight small records left, life 36'
+  - pass: 28800
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 5188
+      y: -1
+      z: -1787
+      yaw: 3894
+      hp: 36
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 318
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 0
+      flag618: 0
+    evidence: 'm7-pcplay63 PC replay: the last small record dying, life 36'
+  - pass: 28820
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 5188
+      y: -1
+      z: -1787
+      yaw: 3894
+      hp: 36
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 318
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-pcplay63 PC replay: street 3 cleared: flags 0x68 and 0x618 set, life 36'
+  - pass: 28990
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 5188
+      y: -1
+      z: -1787
+      yaw: 3894
+      hp: 36
+      gmode: 3
+      msg: 16
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 318
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-pcplay63 PC replay: just before the card moment (saved live at 29000; a message, msg 16, open since about 28830), life 36, 3,180z'
