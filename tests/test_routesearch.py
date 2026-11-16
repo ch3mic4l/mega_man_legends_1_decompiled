@@ -72,6 +72,7 @@ def test_hit_passes_and_names():
     assert env["foe_min"](19) == 0 and env["foe_min"](7) == 30 and env["foe_min"](52) == 9 and env["foe_min"](99) is None
     assert env["foe_dead"](19) == 30 and env["foe_dead"](7) is None             # the -5 at pass 50 came after the player died
     assert env["foe_gone"](7) == 20 and env["foe_gone"](19) is None and env["foe_gone"](99) is None
+    assert env["foe_dmg"](19) == 500 and env["foe_dmg"](7) == 30 and env["foe_dmg"](19, 7) == 530 and env["foe_dmg"](99) == 0   # 7 left: all of it
     assert env["last"]("flag604") == 1 and env["last"]("nope", 7) == 7 and env["first_pass"]("flag604", 1) == 20
     assert env["min_of"]("hp") == 0 and env["max_of"]("area") == 3 and env["min_of"]("nope") is None
     assert env["presses_after"]("START", 20) == 1 and env["presses_after"]("START", 0) == 2 and env["p"]("jy") == -100 and env["p"]("x", 3) == 3
