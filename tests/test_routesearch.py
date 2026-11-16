@@ -126,6 +126,9 @@ def test_grid_draw_and_patch():
     route = [{"act": "SEQ", "seq": []}, {"act": "DODGE", "jy": -100, "evade": {"1": 600}}]
     out = rs.patch_leg(route, -1, {"evade.1": 900, "evade.6": 3000, "jy": None, "n": 3000, "_note": "label only"})
     assert out == [{"act": "SEQ", "seq": []}, {"act": "DODGE", "evade": {"1": 900, "6": 3000}, "n": 3000}] and route[1]["jy"] == -100
+    walk = [{"x": 1, "dodge": {"r": 500}}, {"act": "TURN"}, {"x": 2, "dodge": {"r": 500, "hold": 4}}]
+    assert rs.patch_leg(walk, "*", {"dodge.r": 800}) == [{"x": 1, "dodge": {"r": 800}}, {"act": "TURN"}, {"x": 2, "dodge": {"r": 800, "hold": 4}}]
+    assert rs.patch_leg(walk, [0, 1], {"n": 5}) == [{"x": 1, "dodge": {"r": 500}, "n": 5}, {"act": "TURN", "n": 5}, walk[2]]
 
 
 def test_livewalk_command_patches_the_route_and_names_the_card(tmp_path, monkeypatch):

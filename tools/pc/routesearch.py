@@ -18,6 +18,8 @@ parent) and `OUT/LABEL/cand.json` (parameters, score, the columns). OUT must be 
 SPEC.json (what stays the same over a search):
   runner   "livewalk" (default): `tools/pc/livewalk.py walk` on `route` (a list of legs, or a file of one) with the parameters patched
            into leg `leg` (default -1, the last): key `evade.1` sets leg["evade"]["1"], a null value deletes the key. Needs `card1`.
+           `leg` may also be a list of indices, or "*": every leg that already has the key's first part (m7-pcplay65: one
+           "dodge.r" for all of a route's dodging legs).
            or {"cmd": [...]}: any program that takes a candidate, for a decider of your own. Each word is formatted with {params} (the
            parameters as JSON), {out}, {pre}, {from}, {end}, {label}, {py} (this Python) and {root}; it must write {out}/probe.log and
            {out}/script.txt (as livewalk.py and a jev_pcrun.run_pc live run do).
@@ -235,18 +237,25 @@ def draw(rng, space):
 
 
 def patch_leg(route, leg, params):
-    """A copy of the route with the parameters set in one leg (`a.b` reaches into a dict; None deletes; a `_name` key is a label only)."""
+    """A copy of the route with the parameters set in one leg (`a.b` reaches into a dict; None deletes; a `_name` key is a label only).
+    `leg` is an index, a list of indices, or "*" (every leg that already holds the key's first part)."""
     route = json.loads(json.dumps(route))
     for key, value in params.items():
         if key.startswith("_"):
             continue
-        d, parts = route[leg], key.split(".")
-        for part in parts[:-1]:
-            d = d.setdefault(part, {})
-        if value is None:
-            d.pop(parts[-1], None)
+        parts = key.split(".")
+        if leg == "*":
+            legs = [i for i, l in enumerate(route) if parts[0] in l]
         else:
-            d[parts[-1]] = value
+            legs = leg if isinstance(leg, list) else [leg]
+        for i in legs:
+            d = route[i]
+            for part in parts[:-1]:
+                d = d.setdefault(part, {})
+            if value is None:
+                d.pop(parts[-1], None)
+            else:
+                d[parts[-1]] = value
     return route
 
 
