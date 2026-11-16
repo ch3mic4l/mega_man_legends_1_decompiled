@@ -22,6 +22,23 @@ elif f == 'docs/commands.md':
     open(f, 'w').write(out)
 elif f == 'tests/test_release_check.py':
     q = lambda t: re.findall(r"'([A-Za-z0-9_\-]+)'", t)
+    # The whole-config milestone-count asserts (both sides bump them; 2026-11-15): blanked here so they never count as a lane
+    # change, then set to the merged config's count in our side. Only asserts whose number is a real config's count are touched
+    # (a fixture's `== 1` is not).
+    CNT = re.compile(r'''^(\s*assert len\(doc\[["']milestones["']\]\) == )(\d+)(.*)$''', re.M)
+    def rev_count(rev):
+        r = subprocess.run(['git', 'show', f'{rev}:config/release_milestones.yaml'], capture_output=True, text=True)
+        return len(yaml.safe_load(r.stdout)['milestones']) if r.returncode == 0 else None
+    mb = subprocess.run(['git', 'merge-base', 'HEAD', 'MERGE_HEAD'], capture_output=True, text=True).stdout.strip()
+    real = {c for c in (rev_count('HEAD'), rev_count('MERGE_HEAD'), rev_count(mb) if mb else None) if c}
+    def blank(t):
+        return '\n'.join(CNT.sub(r'\1N', ln) if (m := CNT.match(ln)) and int(m.group(2)) in real else ln
+                         for ln in t.split('\n'))
+    if CNT.search(ours) or CNT.search(theirs):
+        base, theirs = blank(base), blank(theirs)
+        n = count()
+        ours = '\n'.join(CNT.sub(lambda m: f'{m.group(1)}{n}{m.group(3)}', ln) if (m := CNT.match(ln)) and int(m.group(2)) in real
+                          else ln for ln in ours.split('\n'))
     bl, tl = base.split('\n'), theirs.split('\n')
     import difflib
     new = []
