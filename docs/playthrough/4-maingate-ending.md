@@ -3094,7 +3094,9 @@ records (four kind 0x37 at 672, three kind 3 at 448): about 7,500 life in all. T
   (b2, 672 candidates, `3 * foe_dmg(72) + 2 * foe_dmg(20) + foe_dmg(55, 3) + 12 * hp`, to 13,500). b1 stays alive at life 96 and
   takes 300..1,000 from the records every slice, but **kills nothing**: at 15,000 the lists hold nine records (four kind 3), all
   near full life, so they come back faster than 40 a shot takes them. b2 lands nothing on the cars or the train (score 1,152 = life
-  96 every slice). The wall is the weapon, not the route: street 3 needs the Machine Buster (or attack parts) selected.
+  96 every slice). A third run focused one record (b3, from b1's best at 15,000, 600-pass slices, scored on the lowest kind-3
+  life plus a kill bonus): it kills one kind-3 record at 15,598 but at life 16 (80 lost), and by 18,000 two lines of 24 live at life 4
+  with no second kill. The wall is the weapon, not the route: street 3 needs the Machine Buster (or attack parts) selected.
 
 **Forges left.** On the title-reaching entry `seg_ch9_clozer_mb_ending`: one, `card-forest-entrance`'s `equipment: uptown_nolife`
 (unchanged). On the new earned chain to chapter 9 (`seg_ch9_earned_uptown`), and, after the merge, on master's Machine Buster branch
