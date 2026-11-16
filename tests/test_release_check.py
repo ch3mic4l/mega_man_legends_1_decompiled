@@ -2127,22 +2127,23 @@ def test_pcplay64_main_gate_entry_by_inputs():
 
 
 def test_pcplay65_main_gate_to_the_door_by_inputs():
-    # m7-pcplay65: from the Main Gate's entry card, one run: area 1 (7206), area 2 (22330), the boss door (477, -817); three cards
+    # m7-pcplay65: from the Main Gate's entry card, one run: area 1 (7206), area 2, the boss door; three cards. m7-pcplay66: the guard
+    # and area 2 searched again with no hit: area 2 at 21174 and the door (479, -817) at 26352, both at life 112 of 112
     doc, _ = rc.load()
     e = {x['id']: x for x in doc['milestones']}
     legs = [e['card-lake-earned-mb-maingate-area1'], e['card-lake-earned-mb-maingate-area2'], e['card-lake-earned-mb-maingate-door']]
     assert [(x['start'], x['frames'], x['card']['at'], len(x['_presses'])) for x in legs] == [
-        ('card-lake-earned-mb-maingate-entry', 7330, 7300, 537), ('card-lake-earned-mb-maingate-entry', 22530, 22500, 3744),
-        ('card-lake-earned-mb-maingate-entry', 29710, 29680, 7197)]
+        ('card-lake-earned-mb-maingate-entry', 7330, 7300, 537), ('card-lake-earned-mb-maingate-entry', 21376, 21346, 3210),
+        ('card-lake-earned-mb-maingate-entry', 26386, 26356, 5535)]
     assert [[(k['pass'], k['facts']['area'], k['facts']['hp']) for k in x['checks']] for x in legs] == [
         [(5200, 9, 112), (6650, 4, 112), (6900, 3, 112), (7250, 1, 112)],
-        [(7250, 1, 112), (19300, 1, 112), (21400, 1, 64), (22450, 2, 64)],
-        [(22450, 2, 64), (27400, 2, 80), (29650, 2, 80)]]
+        [(7250, 1, 112), (19300, 1, 112), (20150, 1, 112), (21296, 2, 112)],
+        [(21296, 2, 112), (24000, 2, 112), (26330, 2, 112)]]
     for x in legs:   # each later leg repeats the earlier one's presses
         assert x['checks'][-1]['pass'] < x['card']['at'] and 'Woods 0x604' in x['evidence'] and 'no new forge' in x['evidence']
-    assert legs[1]['_presses'][:537] == legs[0]['_presses'] and legs[2]['_presses'][:3744] == legs[1]['_presses']
+    assert legs[1]['_presses'][:537] == legs[0]['_presses'] and legs[2]['_presses'][:3210] == legs[1]['_presses']
     last = legs[2]['checks'][-1]['facts']
-    assert (last['canteen'], last['zenny_raw'], last['wsel'], last['hp_max']) == (3, 298, 8, 112)
+    assert (last['canteen'], last['zenny_raw'], last['wsel'], last['hp_max'], last['hp']) == (3, 298, 8, 112, 112)
 
 
 def test_pcplay65_door_card_to_the_arena():
@@ -2151,7 +2152,7 @@ def test_pcplay65_door_card_to_the_arena():
     e = {x['id']: x for x in doc['milestones']}['seg_lake_earned_mb_maingate_arena']
     assert e['start'] == 'card-lake-earned-mb-maingate-door' and e['frames'] == 8350 and 'card' not in e and len(e['_presses']) == 1521
     assert [(k['pass'], k['facts']['area'], k['facts']['x'], k['facts']['z'], k['facts']['hp']) for k in e['checks']] == [
-        (5200, 2, 477, -817, 112), (6250, 14, 0, 0, 112), (8300, 15, 0, 2200, 112)]
+        (5200, 2, 479, -817, 112), (6250, 14, 0, 0, 112), (8300, 15, 0, 2200, 112)]
 
 
 def test_pcplay63_out_of_sub_city_1_by_inputs():
