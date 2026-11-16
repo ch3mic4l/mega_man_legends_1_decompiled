@@ -292,6 +292,15 @@ def revision():
     return subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
 
 
+def dirty():
+    """The tracked files with uncommitted changes, or None for a packed run (the packer knows, not this tree). With any, `revision` does not
+    name the tree that ran: ten reviews in five days found release evidence cited for a commit it was not run on (tools/reportlint.py [R1])."""
+    if re.fullmatch(r'[0-9a-f]{40}', os.environ.get('MML_RELEASE_REVISION', '')):
+        return None
+    out = subprocess.run(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=ROOT, capture_output=True, text=True).stdout
+    return sorted(line[3:] for line in out.splitlines() if line.strip())
+
+
 def run_local(doc, a):
     workbase = ROOT / 'build/pc/release-check'
     workbase.mkdir(parents=True, exist_ok=True)
@@ -335,9 +344,12 @@ def run_local(doc, a):
     rows = [results[e['id']] for e in doc['milestones']]
     passed = sum(r['pass'] for r in rows)
     summary = f'release-check: {"PASS" if passed == len(rows) else "FAIL"} ({passed}/{len(rows)} milestones; {wall:.3f}s wall; default cd-timing={a.cd_timing})'
-    report = {'results': rows, 'seconds': round(wall, 3), 'summary': summary, 'revision': revision(), 'cd_timing': a.cd_timing}
+    report = {'results': rows, 'seconds': round(wall, 3), 'summary': summary, 'revision': revision(), 'dirty': dirty(), 'cd_timing': a.cd_timing}
     (work / 'results.json').write_text(json.dumps(report, indent=2) + '\n')
     print(summary, flush=True)
+    if report['dirty']:
+        print(f'release-check: NOTE {len(report["dirty"])} tracked file(s) had uncommitted changes ({", ".join(report["dirty"][:4])}'
+              f'{", ..." if len(report["dirty"]) > 4 else ""}): this run is evidence for no commit; commit, then run it again', flush=True)
     print(f'release-check: evidence {work.relative_to(ROOT)}/results.json', flush=True)
     return 0 if passed == len(rows) else 1
 
