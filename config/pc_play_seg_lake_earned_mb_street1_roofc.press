@@ -9,6 +9,7 @@
 # End at pass 20837, life 96/96. The rest of this run's presses were cut at the door.
 # Inherited forge: the Woods 0x604 forge stays in this card's ancestry (via card-lake-earned-machine-buster: not by inputs); this
 # leg's own progress (the kill and the door above) is inputs only.
+# Inherited forges: card-earned-road-604-survey (set_flags)
 pass:18677 DOWN,6
 pass:18683 DOWN,6
 pass:18689 DOWN,6
