@@ -3113,3 +3113,56 @@ refractor money for the cut (9,500z for the first) and attack parts.
 x PC -2089 vs Redux -2088`, 63 of 200 lines differ; the same prefix as `card-forest-entrance`'s (row 37's presses, m7-pcplay47).
 
 **PC fixes.** None: no PC stop or wrong behaviour was seen. `tools/pc/routesearch.py` and its test are master's, unchanged.
+
+## P-S96 r2 — the Machine Buster selected by inputs in chapter 9; street 3 is still the wall on the earned loadout (m7-segroute96-r2)
+
+**Review P2 (the re-rooted chain's descendants).** Since r1, `card-earned-cardon-arrival-survey` roots on `seg_forest_earned80_card`.
+The descendants' check evidence in `config/release_milestones.yaml` now reads "no inherited forge since m7-segroute96 (re-rooted on
+seg_forest_earned80_card; historical, the Woods 0x604 forge via card-earned-road-604-survey)" (or "... the 0x604-only survey forge").
+Their press headers keep the old lines, marked "Historical, before m7-segroute96". `routelint --fix` wrote `# Inherited forges: none`
+on 46 files. The three shared files (`key2room_out`, `subcity_street2`, `subcity_key2room`) name `seg_lake_takeoff_join_card`'s forge,
+because a forged chain also uses them. The 0x604 survey leaves keep their disclosures. `routelint --range`: 0 findings.
+
+**The Machine Buster before street 3 (new leg).** `seg_ch9_mb_detour` (`config/pc_play_seg_ch9_mb_detour.press`, after lane6's
+street-2 and key-room-2 files, from `card-lake-earned-mb-street2`):
+- It leaves the street-3 walk in st05 and goes on to the Downtown support car (stage 27 area 1, (-3168, 1655), yaw 1024).
+- Change Weapon puts the Machine Buster in the special slot (wsel 8 -> 2 at 22621).
+- It comes back by the decoded door lists (`build/pc/segroute20/st1b-doors.json`, `st09-doors.json`; local) to street 3's arrival
+  at 27001, at life 88 (8 lost in stage 9 area 0), with 303z and Machine Buster energy 128.
+- No card: the leg ends at no game save. No forge.
+
+**Street 3 on that state (not cleared).**
+- Plain hunts (`routesearch.py sweep`, HUNT on kinds 0x37/3 with R2+TRIANGLE or TRIANGLE, fire 250..700, with and without a dodge)
+  all die by about 28,600. The best does 432 damage and uses about 30 of the 128 energy.
+- A beam (`routesearch.py beam`, 400-pass slices, 16 draws, best 4, buster / Machine Buster / both, the cars, the train or the
+  records, scored on `foe_dmg(55, 3, 72, 20) + 30 * hp + 3 * sp_energy`) holds life 88 but lands nothing after 28,100. Its energy
+  falls from 128 to 48 by 28,900.
+- Segroute66's street-3 decider (`build/pc/segroute66/live3b.py`) with r1's best parameters (`r23`) and the Machine Buster on the
+  small records ran 8 sets (R2+TRIANGLE or TRIANGLE, back 730 / 1,400, danger 600 / 800). All die (life 88 -> 0 by about 30,000;
+  game over about 31,200). No car or train damage.
+- **The wall is the earned damage.** Street 3 holds about 7,400 life: two cars of 768, a train of 2,560, four 0x37 records of 672
+  and three kind-3 records of 448, and the cars add small records at every window. The earned buster is attack 2; the forged chain
+  had attack 7 (90 a shot). The Machine Buster does about 15 damage per energy point, and its 128 points (about 1,900 damage) refill
+  only at the support car. Street 3's north door is shut during the fight, so the car cannot be reached mid-fight.
+- Zenny for attack parts is far off. Six kind-3 kills in stage 9 area 0 on the car route pay 15z (303 -> 318), against the 3,400z
+  for 0x505.
+
+**Forges left.** None on the earned chain to street 3 (`seg_ch9_mb_detour`, `card-lake-earned-mb-street3`). On the
+title-reaching entry `seg_ch9_clozer_mb_ending`: one, `card-forest-entrance`'s `equipment: uptown_nolife`, unchanged.
+
+**Levers (next).**
+1. Attack parts or a damage cut earned before chapter 9: money from sales (the census in `docs/pc-playthrough.md` stops at the
+   Forest) or a part found in a stage.
+2. Machine Buster energy: if its development level raises the energy, develop it further at the car.
+3. Street 3 split around the car: not possible while the north door is shut.
+
+**Redux** (black box; `jev_play.py replay --backend redux --compare`, the leg's three files to pass 27400 from
+`card-lake-earned-mb-street2`, step 50; local capture `build/pc/segroute96/r2/redux/`): `DIFFERENT, first at pass 5200 (same to pass 5150): z PC 6304
+vs Redux 6272, yaw PC 3890 vs Redux 3886, rand_calls PC 820 vs Redux 819`, 446 of 548 lines differ. Redux is in stage 0 at 27400:
+its run leaves the route after the first difference. The first difference is in lane6's street-2 file (the inherited prefix), long
+before the new file's presses (from about 18,100), so the new file is not compared on its own.
+
+**PC fixes.** None.
+
+**Release check.** All entries PASS 343/343 on e917a626c (farm; `build/pc/release-check/farm-69dh3es8/results.json`, local
+`run-uk9bgx37/results.json`).
