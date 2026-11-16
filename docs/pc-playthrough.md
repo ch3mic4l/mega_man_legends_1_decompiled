@@ -2745,7 +2745,8 @@ The same run walks on from the clear point. Two more release entries with cards,
 walked by pcplay62's waypoint decider (`build/pc/p62/walk.py`, local) on decomp's m7-segroute38 route:
 - `card-lake-earned-mb-key3room` (`config/pc_play_seg_lake_earned_mb_key3room.press`, carded at 30150): the east door at
   (5120, -640 / -384), the inner door at (5343, -536) with CIRCLE (area 5), the chest at (256, -97, 0): **the third key, flag 0x539**,
-  pending chapter 10; back out to street 3 (5343, -512) by 30140. Life 36, 3,180z, buster (wsel 8), special energy 0.
+  pending chapter 10; back out to street 3 at the door (4895, -512) by 30100 (a checkpoint), then west to the saved endpoint (3615, -512)
+  by 30140 (the presses end at 30134; the card at 30150 holds (3615, -512)). Life 36, 3,180z, buster (wsel 8), special energy 0.
 - `card-lake-earned-mb-street3-out` (`config/pc_play_seg_lake_earned_mb_street3_out.press`, 4,099 presses, carded at 30790): the
   same presses to 30100, then east-west along z ~-360 past the wall at x ~3553 and north along x ~450 to street 3's north door
   (512, 0, 5648), CIRCLE: **stage 8 area 0** at (6784, 768) by 30500 (decomp's m7-segroute38 destination). Life 36, 3,180z, buster,
