@@ -2756,3 +2756,48 @@ No new forge (the Woods 0x604 forge is inherited, as the press files' `Inherited
 
 *Next:* from stage 8 area 0 the walk to the Main Gate entry; life 36 of 96 with no pickup so far, so a heal (canteen or item) or the
 9,500z damage cut (3,180z now) is the lever before the next fight.
+
+### Stage 8 to the Main Gate's entry by inputs: the Junk Shop's Life Gauge and canteen (m7-pcplay64)
+
+**The life lever: the Junk Shop (st04), 1,650z of the chain's 3,180z.** The stage-8 card's Continue already refills life (36 -> 96,
+as decomp's stage-8 card does: 11 -> 96). On top of that, the shop sells (`docs/playthrough/4-maingate-ending.md`, P-S68):
+- a Life Gauge for 1,000z at max 96: max 112, and life refilled to it;
+- the Energy Canteen for 650z: 3 units of 16 (48 life), full when bought, used from the START screen.
+Both fit; 1,530z are left. The 9,500z damage cut does not: it is 6,320z short, with no known farming leg. So the shop is the lever:
+it is on decomp's way from stage 8 to the Main Gate, and it raises max life. Its Turbo Charger (2,200z, decomp's m7-segroute74 buy)
+does not fit after the two.
+
+**The legs** (both one run from `card-lake-earned-mb-street3-out`; the second file repeats the first's presses, then goes on):
+
+| id | start card | end place | life | Zenny | weapon | special energy | canteen | card |
+|---|---|---|---|---|---|---|---|---|
+| card-lake-earned-mb-junkshop | card-lake-earned-mb-street3-out | the Market (stage 4 area 0), (-3968, 4216) | 112 (112) | 1,530z | buster (wsel 8) | 0 | 3/3 | 10750 |
+| card-lake-earned-mb-maingate-entry | card-lake-earned-mb-street3-out | the Main Gate's entry, stage 26 area 9, (-768, 20960) | 112 (112) | 1,530z | buster (wsel 8) | 32 (0 until area 9's load ends, about 13690) | 3/3 | 13850 |
+
+- *To the shop*: decomp's `config/pc_play_seg_ch9_chained_maingate.press` presses, cd-relative, replay unchanged on this card:
+  stage 8, Downtown, stage 9, stage 27, the Market, the shop. The gauge is bought by 9300 (2,180z) and the canteen by 9450 (1,530z).
+  Decomp's Turbo Charger presses (cd:28+843..1223) are dropped; the shop's leave entry (cd:28+1273..1333) is kept.
+- *The Market*: decomp's walk to door 1 goes astray here (another crowd: the shop's dialogs stopped `rand()` for a different time).
+  So it is walked live from pass 10600: `tools/pc/livewalk.py walk` on m7-pcplay54's route (`.team/m54/rmk.json`) to door 1
+  (-3584, 2990), CIRCLE facing 0. Downtown (stage 5) at 11044.
+- *To the Main Gate*: decomp's cd-relative presses from CD request 31 on, unchanged: stage 25 by 12000, stage 18 by 13000. Stage 26
+  area 9, the Main Gate's entry (-768, 20992), at 13525. The file ends there (decomp's presses from CD request 42, inside area 9,
+  are dropped), and the player stands at (-768, 20960).
+- Not part of the routes: decomp's presses past the entry (CD request 42 on) lose all 112 life in areas 9 to 7 on this chain (life 0
+  by 16500). The canteen is not used on them.
+
+No new forge (the Woods 0x604 forge is inherited, as the press files' `Inherited forges` headers say), and no damage cut. The state
+line now carries `canteen` / `canteen_max` (Game_work +0x7C/+0x7D), and the release check takes them as facts.
+
+**Redux** (`~/MML1/bin/pcsx-redux`, `jev_play.py replay --backend redux --compare`, the same card and the
+`card-lake-earned-mb-maingate-entry` presses to 13880, step 50): past the title and the card's Continue, the same to pass 5100 (stage 8,
+life 96; the CD request count already differs there, 11 on Redux against 12 on the PC). The first difference is at 5150, in the first
+Downtown steps: x 8320 / z -72 on the PC, 8288 / -52 on Redux. 170 of 277 state lines differ, mostly by tens of units. The route
+holds on Redux: stage 5, stage 9, stage 27, the Market and the shop at the same passes, and the Life Gauge bought (life 112 by 9300).
+Redux's state line has no Zenny or canteen fields, so those two buys are checked on the PC only. Redux's walk reaches the Market's
+door 1 later (it is in stage 4 at 11050, when the PC is already in stage 5). Its cd-relative presses carry it on through stage 5
+(12000) and stage 25 (13000), and at the end pass it is in stage 18 (43, -385), three CD loads behind the PC, not yet at the Main
+Gate. The live-walked Market presses (pass: moments) are the part that does not carry over.
+
+*Next:* the Main Gate itself from `card-lake-earned-mb-maingate-entry`: decomp's waypoint routes for areas 9 to 3 (segroute66,
+`mg4/v003`) walked live, then area 1's hunt and area 2. The canteen (48) and 1,530z are in hand.
