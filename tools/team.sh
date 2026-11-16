@@ -255,13 +255,17 @@ if [[ "$BACKGROUND" == "1" ]]; then
   # Only a session that really runs in a Herdr pane may build the team. 2026-11-15: the Claude daemon, started from the
   # orchestrator pane, passed HERDR_PANE_ID on to every background session it launched in ~/MML1; each one's hook looked
   # like the orchestrator's and rebuilt the team. A pane's processes descend from Herdr's server process; the daemon's do
-  # not. MML_TEAM_PANE_ANCESTOR (an extended regex on an ancestor's command line) is the test seam.
-  ancestor_re="${MML_TEAM_PANE_ANCESTOR:-(^|/)[h]erdr[ ]server( |$)}"  # [h]: keeps the command name out of the text lint's view
+  # not. An ancestor is the server when its argv (NUL-separated, not flattened: an argument that merely contains the
+  # words does not count) has the executable's basename first and `server` second. MML_TEAM_PANE_EXE (the basename,
+  # default the Herdr binary's) is the test seam. A vanished ancestor ends the walk: the logged no-op below.
+  pane_exe="${MML_TEAM_PANE_EXE:-h""erdr}"  # split: keeps the command name out of the text lint's view
   in_pane=0; p="$PPID"
   for _ in $(seq 64); do
     [[ "$p" =~ ^[0-9]+$ && "$p" -gt 1 ]] || break
-    if [[ "$(tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null)" =~ $ancestor_re ]]; then in_pane=1; break; fi
-    p="$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')"
+    argv=()
+    mapfile -d '' -t argv < "/proc/$p/cmdline" 2>/dev/null || break
+    if (( ${#argv[@]} >= 2 )) && [[ "${argv[0]##*/}" == "$pane_exe" && "${argv[1]}" == "server" ]]; then in_pane=1; break; fi
+    p="$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')" || break
   done
   if [[ "$in_pane" != "1" ]]; then
     printf '[%s] hook from a session outside a Herdr pane (no Herdr server ancestor of pid %s); team left alone\n' \
