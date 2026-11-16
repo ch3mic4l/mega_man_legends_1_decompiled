@@ -14573,3 +14573,185 @@ milestones:
       flag68: 1
       flag618: 1
     evidence: 'm7-pcplay63 PC replay: just before the card moment (saved live at 29000; a message, msg 16, open since about 28830), life 36, 3,180z'
+- id: card-lake-earned-mb-key3room
+  milestone: seg_lake_earned_mb_key3room
+  start: card-lake-earned-mb-street3
+  cd_timing: cpu
+  frames: 30160
+  evidence: 'docs/pc-playthrough.md (m7-pcplay63): key room 3 by inputs on the street-clear run: the third key (flag 0x539) and pending chapter 10, back on street 3 at 30100, life 36, 3,180z, buster; saved live at 30150; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge; no damage cut'
+  press_file: config/pc_play_seg_lake_earned_mb_key3room.press
+  input_sha256: 7f55dd6b1593e89a6b718e4e23478d786cc6d4e4bb6edf4d6f66ccee3549bbb0
+  card:
+    generate: true
+    at: 30150
+    files: 1
+    chain: copy
+  checks:
+  - pass: 28990
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 5188
+      y: -1
+      z: -1787
+      yaw: 3894
+      hp: 36
+      gmode: 3
+      msg: 16
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 318
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-pcplay63 PC replay: the street-clear files line, street 3 cleared (flags 0x68/0x618), life 36'
+  - pass: 29400
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 4109
+      y: -1
+      z: -352
+      yaw: 3894
+      hp: 36
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 318
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-pcplay63 PC replay: walking east at z ~-350 to the key rooms door, life 36'
+  - pass: 29600
+    facts:
+      stage: 29
+      win: 48
+      area: 5
+      x: -243
+      y: -1
+      z: 0
+      yaw: 3072
+      hp: 36
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 318
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 0
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-pcplay63 PC replay: key room 3 (area 5)'
+  - pass: 29700
+    facts:
+      stage: 29
+      win: 48
+      area: 5
+      x: 141
+      y: -97
+      z: 0
+      yaw: 3072
+      hp: 36
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 9
+      zenny_raw: 318
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-pcplay63 PC replay: the chest: the third key (flag 0x539), life 36'
+  - pass: 29900
+    facts:
+      stage: 29
+      win: 48
+      area: 5
+      x: 141
+      y: -97
+      z: 0
+      yaw: 3072
+      hp: 36
+      gmode: 3
+      msg: 0
+      chapter: 9
+      pending_chapter: 10
+      zenny_raw: 318
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-pcplay63 PC replay: the pending chapter raised to 10 (the three keys)'
+  - pass: 30100
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 4895
+      y: -1
+      z: -512
+      yaw: 1024
+      hp: 36
+      gmode: 3
+      msg: 0
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 318
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-pcplay63 PC replay: back on street 3 (area 2), life 36, 3,180z'
