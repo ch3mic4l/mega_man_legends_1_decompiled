@@ -14755,3 +14755,129 @@ milestones:
       flag68: 1
       flag618: 1
     evidence: 'm7-pcplay63 PC replay: back on street 3 (area 2), life 36, 3,180z'
+- id: card-lake-earned-mb-street3-out
+  milestone: seg_lake_earned_mb_street3_out
+  start: card-lake-earned-mb-street3
+  cd_timing: cpu
+  frames: 30820
+  evidence: 'docs/pc-playthrough.md (m7-pcplay63): out of sub-city 1 by inputs on the key-room-3 run: north along x ~450 to street 3''s north door, CIRCLE, stage 8 area 0 at (6784, 768) by 30500, life 36, 3,180z, buster; saved live at 30790; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge; no damage cut'
+  press_file: config/pc_play_seg_lake_earned_mb_street3_out.press
+  input_sha256: 6a98325632eb8a2f43a333dba023af06a091e2ca54f03d72e5742f38288ddae0
+  card:
+    generate: true
+    at: 30790
+    files: 1
+    chain: copy
+  checks:
+  - pass: 30090
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 5215
+      y: -1
+      z: -512
+      yaw: 1024
+      hp: 36
+      gmode: 3
+      msg: 0
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 318
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-pcplay63 PC replay: back on street 3 (area 2) with the third key (flag 0x539), pending chapter 10, life 36'
+  - pass: 30300
+    facts:
+      stage: 29
+      win: 48
+      area: 2
+      x: 479
+      y: -1
+      z: 1680
+      yaw: 1024
+      hp: 36
+      gmode: 3
+      msg: 0
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 318
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-pcplay63 PC replay: walking north along x ~450 to street 3''s north door, life 36'
+  - pass: 30500
+    facts:
+      stage: 8
+      win: 27
+      area: 0
+      x: 6784
+      y: -1
+      z: 768
+      yaw: 3072
+      hp: 36
+      gmode: 1
+      msg: 0
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 318
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      flag68: 1
+      flag618: 1
+    evidence: 'm7-pcplay63 PC replay: out of sub-city 1: stage 8 area 0 at (6784, 768) (decomp''s m7-segroute38 destination), life 36, 3,180z'
+  - pass: 30790
+    facts:
+      stage: 8
+      win: 27
+      area: 0
+      x: 6784
+      y: -1
+      z: 768
+      yaw: 3072
+      hp: 36
+      gmode: 3
+      msg: 0
+      chapter: 10
+      pending_chapter: 10
+      zenny_raw: 318
+      buster_attack: 2
+      part0: 10
+      part1: 11
+      wsel: 8
+      hp_max: 96
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      flag68: 1
+      flag618: 0
+    evidence: 'm7-pcplay63 PC replay: stage 8 area 0 in play just before the card moment, life 36'

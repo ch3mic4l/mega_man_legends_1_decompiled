@@ -3,6 +3,7 @@
 # key room's inner door (5343, -536), CIRCLE: area 5; the chest at (256, -97, 0): the third key (flag 0x539); back out to street 3
 # (5343, -512) by 30140. Walked by build/pc/p62/walk.py's waypoint decider (pcplay62's k3.json from decomp's m7-segroute38 route,
 # with the west-side start). Buster, no damage cut; the inherited Woods 0x604 forge as in the street-clear file; no new forge.
+# Inherited forges: card-earned-road-604-survey (set_flags)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
