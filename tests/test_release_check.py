@@ -997,7 +997,12 @@ def test_earned_604_survey_preserves_the_historical_woods_and_forest_chain():
     assert historic['checks'][-1]['facts']['hp'] == 96
     assert by_id['card-cardon-chapter4']['start'] == historic['id']
     arrival = by_id['card-earned-cardon-arrival-survey']
-    assert arrival['start'] == forest['id']
+    # m7-segroute96: re-rooted onto the earned Forest card (no 0x604 forge); the 604 survey cards stay as leaves.
+    root = by_id['seg_forest_earned80_card']
+    assert arrival['start'] == root['id'] and root['start'] == 'card-road-stage10'
+    assert root['card'] == {'generate': True, 'at': 47276, 'files': 1, 'chain': 'copy'}
+    assert root['press_file'] == 'config/pc_play_forest_entrance_earned80.press'
+    assert root['checks'][-1]['facts']['flag604'] == 0
     assert arrival['frames'] == 25120
     assert arrival['card'] == {'generate': True, 'at': 25119, 'files': 1, 'chain': 'copy'}
     assert arrival['press_file'] == 'config/pc_play_seg_cardon_earned_arrival.press'
@@ -1481,7 +1486,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 307
+    assert len(doc["milestones"]) == 308
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1510,7 +1515,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 307
+    assert len(doc["milestones"]) == 308
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'

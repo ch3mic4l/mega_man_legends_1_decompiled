@@ -9008,6 +9008,50 @@ milestones:
     evidence: 'stage 9 area 5 after area 1''s door 3 (st09 0x8011D584, arrival (9088, -1, 768) at 23588), the end of the file'
 
 # P-S65: earned loadout survey branch; historical release ids stay unchanged.
+- id: seg_forest_earned80_card
+  milestone: 38
+  start: card-road-stage10
+  frames: 47277
+  cd_timing: cpu
+  evidence: 'docs/playthrough/1-forest-cardon.md P-S96 (m7-segroute96-r1): the forge-free root of lane3''s earned chain. m7-pcplay47''s
+    earned walk from card-road-stage10 (config/pc_play_forest_entrance_earned80.press, the 0e07ad730 version of
+    pc_play_forest_entrance.press): the Woods boss won by inputs (0x604 set by the game, clear again by the Forest), City Hall,
+    Downtown and the Market to the Forest entrance, yaw 2136 at (6144, -1, 24576); saved at 47276, chain copy, no forge. It stands in
+    for card-earned-road-604-survey -> card-earned-forest-604-survey (the 0x604 forge): lane3''s earned Cardon, Lake and Clozer chain
+    (card-earned-cardon-arrival-survey and its 34 dependants) passes unchanged on it'
+  press_file: config/pc_play_forest_entrance_earned80.press
+  input_sha256: 0aa25a035f540491f83ee199debca7c9de9aef5946dcbfc8e096e2188cfcd0c9
+  card:
+    generate: true
+    at: 47276
+    files: 1
+    chain: copy
+  checks:
+  - facts:
+      stage: 5
+      area: 0
+      hp: 33
+      msg: 0
+      chapter: 2
+      pending_chapter: 2
+    evidence: 'Downtown after City Hall area 4 door 0 and the plaza''s door 2 (arrival 45702), hp 33 from the Woods fight (m7-pcplay47''s check)'
+    pass: 45800
+  - facts:
+      stage: 3
+      win: 22
+      area: 2
+      hp: 33
+      msg: 0
+      gmode: 3
+      chapter: 2
+      pending_chapter: 2
+      x: 6144
+      y: -1
+      z: 24576
+      yaw: 2136
+      flag604: 0
+    evidence: 'the Forest entrance, turned to yaw 2136, before the save (m7-pcplay47''s check); flag 0x604 clear, as the game leaves it'
+    pass: 47266
 - id: card-earned-road-604-survey
   milestone: 36
   start: card-road-stage10
@@ -9078,11 +9122,12 @@ milestones:
   input_sha256: ee839968cfa864ad024fe688a83764437b7819e691c277941f6892ad819bba90
 - id: card-earned-cardon-arrival-survey
   milestone: seg_cardon_earned_arrival
-  start: card-earned-forest-604-survey
+  start: seg_forest_earned80_card
   cd_timing: cpu
   frames: 25120
-  evidence: docs/pc-playthrough-segroute65.md; earned HP80 loadout, inherited 0x604-only
-    forge disclosed; guards defeated and underground reached by inputs
+  evidence: docs/pc-playthrough-segroute65.md; earned HP80 loadout, guards defeated and underground reached by inputs.
+    m7-segroute96-r1, P-S96, re-rooted from card-earned-forest-604-survey (the 0x604 forge) onto the earned
+    seg_forest_earned80_card; the same presses pass every fact, so this chain has no forge
   press_file: config/pc_play_seg_cardon_earned_arrival.press
   input_sha256: dbab6742ae0775519394f4ca41aede210917958c82be6dfdc9338411590de966
   card:
