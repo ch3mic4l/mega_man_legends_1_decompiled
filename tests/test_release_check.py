@@ -178,6 +178,8 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_earned_mb_street3_engine', 'seg_lake_earned_mb_street3_engine0',   # m7-pcplay62
         'seg_lake_earned_mb_street3_clear', 'seg_lake_earned_mb_key3room', 'seg_lake_earned_mb_street3_out',   # m7-pcplay63
         'seg_lake_earned_mb_junkshop', 'seg_lake_earned_mb_maingate_entry',   # m7-pcplay64
+        'seg_lake_earned_mb_maingate_area1', 'seg_lake_earned_mb_maingate_area2', 'seg_lake_earned_mb_maingate_door',   # m7-pcplay65
+        'seg_lake_earned_mb_maingate_arena',   # m7-pcplay65
         'seg_lake_earned_mb_city_gauge_machine',   # m7-pcplay58
         'seg_lake_earned_mb_heal_terminal_machine',   # m7-pcplay58
         'seg_lake_earned_mb_heal_terminal',   # m7-pcplay57
@@ -1522,7 +1524,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 348  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; m7-pcplay61: +1; m7-pcplay62: +2; m7-pcplay63: +3; merge of decomp segroute94: +1 = 346; m7-pcplay64: +2 = 348
+    assert len(doc["milestones"]) == 352  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; m7-pcplay61: +1; m7-pcplay62: +2; m7-pcplay63: +3; merge of decomp segroute94: +1 = 346; m7-pcplay64: +2 = 348; m7-pcplay65: +4 = 352
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1551,7 +1553,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 348  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; m7-pcplay61: +1; m7-pcplay62: +2; m7-pcplay63: +3; merge of decomp segroute94: +1 = 346; m7-pcplay64: +2 = 348
+    assert len(doc["milestones"]) == 352  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; m7-pcplay61: +1; m7-pcplay62: +2; m7-pcplay63: +3; merge of decomp segroute94: +1 = 346; m7-pcplay64: +2 = 348; m7-pcplay65: +4 = 352
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
@@ -2122,6 +2124,34 @@ def test_pcplay64_main_gate_entry_by_inputs():
         (9450, 4, 1, 112), (11050, 5, 0, 112), (12000, 25, 3, 112), (13000, 18, 0, 112), (13530, 26, 9, 112), (13840, 26, 9, 112)]
     assert [(k['facts']['x'], k['facts']['z']) for k in e['checks'][-2:]] == [(-768, 20992), (-768, 20960)]
     assert e['checks'][-1]['facts']['canteen'] == 3 and e['checks'][-1]['facts']['zenny_raw'] == 153 and e['checks'][-1]['pass'] < e['card']['at']
+
+
+def test_pcplay65_main_gate_to_the_door_by_inputs():
+    # m7-pcplay65: from the Main Gate's entry card, one run: area 1 (7206), area 2 (22330), the boss door (477, -817); three cards
+    doc, _ = rc.load()
+    e = {x['id']: x for x in doc['milestones']}
+    legs = [e['card-lake-earned-mb-maingate-area1'], e['card-lake-earned-mb-maingate-area2'], e['card-lake-earned-mb-maingate-door']]
+    assert [(x['start'], x['frames'], x['card']['at'], len(x['_presses'])) for x in legs] == [
+        ('card-lake-earned-mb-maingate-entry', 7330, 7300, 537), ('card-lake-earned-mb-maingate-entry', 22530, 22500, 3744),
+        ('card-lake-earned-mb-maingate-entry', 29710, 29680, 7197)]
+    assert [[(k['pass'], k['facts']['area'], k['facts']['hp']) for k in x['checks']] for x in legs] == [
+        [(5200, 9, 112), (6650, 4, 112), (6900, 3, 112), (7250, 1, 112)],
+        [(7250, 1, 112), (19300, 1, 112), (21400, 1, 64), (22450, 2, 64)],
+        [(22450, 2, 64), (27400, 2, 80), (29650, 2, 80)]]
+    for x in legs:   # each later leg repeats the earlier one's presses
+        assert x['checks'][-1]['pass'] < x['card']['at'] and 'Woods 0x604' in x['evidence'] and 'no new forge' in x['evidence']
+    assert legs[1]['_presses'][:537] == legs[0]['_presses'] and legs[2]['_presses'][:3744] == legs[1]['_presses']
+    last = legs[2]['checks'][-1]['facts']
+    assert (last['canteen'], last['zenny_raw'], last['wsel'], last['hp_max']) == (3, 298, 8, 112)
+
+
+def test_pcplay65_door_card_to_the_arena():
+    # m7-pcplay65: the door card's Continue refills life to 112; turn, CIRCLE at the intro object, areas 14, 10, 13, the arena (15)
+    doc, _ = rc.load()
+    e = {x['id']: x for x in doc['milestones']}['seg_lake_earned_mb_maingate_arena']
+    assert e['start'] == 'card-lake-earned-mb-maingate-door' and e['frames'] == 8350 and 'card' not in e and len(e['_presses']) == 1521
+    assert [(k['pass'], k['facts']['area'], k['facts']['x'], k['facts']['z'], k['facts']['hp']) for k in e['checks']] == [
+        (5200, 2, 477, -817, 112), (6250, 14, 0, 0, 112), (8300, 15, 0, 2200, 112)]
 
 
 def test_pcplay63_out_of_sub_city_1_by_inputs():
