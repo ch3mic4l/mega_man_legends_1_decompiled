@@ -13004,7 +13004,7 @@ milestones:
       flag538: 1
       flag539: 0
       sp_energy: 0
-    evidence: 'm7-pcplay62 PC replay: the engine at 320 (8 hits from 22308), life 36'
+    evidence: 'm7-pcplay62 PC replay: the engine at 360 (7 hits from 22308; the eighth, to 320, at 22818), life 36'
   - pass: 24000
     facts:
       stage: 29
@@ -13325,7 +13325,7 @@ milestones:
       flag538: 1
       flag539: 0
       sp_energy: 0
-    evidence: 'm7-pcplay62 PC replay: the engine at 320 (8 hits from 22308), life 36'
+    evidence: 'm7-pcplay62 PC replay: the engine at 360 (7 hits from 22308; the eighth, to 320, at 22818), life 36'
   - pass: 24000
     facts:
       stage: 29
