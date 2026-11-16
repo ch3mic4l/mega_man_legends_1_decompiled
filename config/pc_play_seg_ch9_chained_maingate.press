@@ -19,6 +19,7 @@
 #   arena (cd 63) and its scenes to area 15 (37274) and cd 65, phase 1's start at 38146, HP 108.
 # End: stage 26 area 15, HP 108 of 112 (nothing pressed after phase 1's start). seg_ch9_chained_phase1 goes on from here.
 # Made live (livewalk on --jev-recs), each pass moment rewritten as its cd:N+K moment (livewalk cdfy), cut before cd 65.
+# Inherited forges: card-clozer-chained-gen-boss-join (stage, entry, pos); card-forest-entrance (equipment)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

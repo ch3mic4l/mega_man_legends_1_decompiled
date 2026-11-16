@@ -66,6 +66,7 @@ import bisect
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import textwrap
@@ -665,6 +666,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         "STUB_STATE": str(state),
         "MML_TEAM_TITLE_SLEEP": "0",
         "MML_TEAM_PANE_SLEEP": "0",
+        "MML_TEAM_REBUILD": "1",  # the cases below test the rebuild; the intact-team skip has its own tests at the end
     }
     if not reviewer2:
         env["MML_REVIEWER2"] = "0"
@@ -4646,3 +4648,95 @@ def test_team_profile_helper_show_lists_every_pane(tmp_path):
     missing = subprocess.run([sys.executable, str(REPO / "tools" / "team_profile.py"), "--file", str(tmp_path / "none.yaml")],
                              capture_output=True, text=True)
     assert missing.returncode == 3
+
+
+
+ALL_ROLES = ["mml-coder", "mml-coder2", "mml-coder3", "mml-coder4", "mml-coder5", "mml-coder6",
+             "mml-reviewer", "mml-reviewer2", "mml-reviewer3", "mml-reviewer4", "mml-reviewer5", "mml-reviewer6"]
+
+
+def _intact_team(tmp_path, drop=None, move=None, rebuild="0"):
+    """The state file records all twelve roles and the stub has each one live in its recorded pane, except `drop` (not
+    live at all) and `move` (live in another pane than the recorded one)."""
+    recs = [(name, f"w9:p{200 + i}", f"term_{200 + i}") for i, name in enumerate(ALL_ROLES)]
+    agents = [(name, "w9:p299" if name == move else pane) for name, pane, _ in recs if name != drop]
+    return run_team(tmp_path, extra_agents=agents, orphans=recs, env_extra={"MML_TEAM_REBUILD": rebuild})
+
+
+def test_an_intact_team_is_not_rebuilt_without_MML_TEAM_REBUILD(tmp_path):
+    proc, st = _intact_team(tmp_path)
+    assert proc.returncode == 0, proc.stderr
+    assert "team intact" in proc.stderr
+    assert "closed" not in proc.stderr and "starting mml-" not in proc.stderr
+    assert not starts(st) and not [c for c in st["calls"] if c[:2] == ["pane", "close"]]
+
+
+@pytest.mark.parametrize("change", [{"drop": "mml-reviewer"}, {"move": "mml-reviewer"}, {"rebuild": "1"}],
+                         ids=["a-role-not-live", "a-role-in-another-pane", "MML_TEAM_REBUILD=1"])
+def test_a_team_with_a_role_gone_or_moved_or_a_forced_rebuild_is_rebuilt(tmp_path, change):
+    # mml-reviewer is built in every run_team case (reviewer6 is not), so its replacement is observable
+    proc, st = _intact_team(tmp_path, **change)
+    assert proc.returncode == 0, proc.stderr
+    assert "team intact" not in proc.stderr
+    assert "closing existing" in proc.stderr          # the old panes are closed ...
+    assert starts(st)                                 # ... and mml-reviewer is started again
+
+
+def _hook_env(tmp_path, exe):
+    env = json.loads((tmp_path / "env.json").read_text())
+    env.update({"MML_TEAM_PANE_EXE": exe, "MML_TEAM_REBUILD": "0"})
+    return env
+
+
+def _hook_log_tail(tmp_path):
+    return (tmp_path / "cache" / "mml-team.log").read_text().split("hook fired")[-1]
+
+
+def _assert_left_alone(tmp_path, proc, calls):
+    assert proc.returncode == 0, proc.stderr
+    assert "outside a Herdr pane" in _hook_log_tail(tmp_path)
+    time.sleep(1)  # nothing may have been forked: the stub sees only should_run's own identity lookups, no change
+    new = json.loads((tmp_path / "state.json").read_text())["calls"][calls:]
+    assert all(c[:2] in (["agent", "get"], ["pane", "get"]) for c in new), new
+
+
+def _calls(tmp_path):
+    return len(json.loads((tmp_path / "state.json").read_text())["calls"])
+
+
+def test_a_hook_from_outside_a_herdr_pane_leaves_the_team_alone(tmp_path):
+    run_team(tmp_path)
+    calls = _calls(tmp_path)
+    proc = subprocess.run(["bash", str(TEAM_SH), "--background"], env=_hook_env(tmp_path, "fakeserv"),
+                          input='{"source":"startup"}', capture_output=True, text=True, timeout=60)
+    assert "hook fired (source=startup" in (tmp_path / "cache" / "mml-team.log").read_text()
+    _assert_left_alone(tmp_path, proc, calls)
+
+
+def test_an_ancestor_whose_arguments_only_name_the_server_does_not_count(tmp_path):
+    # argv: python3 -c CODE bash team.sh --background /x/fakeserv server -- the words are arguments, not the executable
+    run_team(tmp_path)
+    calls = _calls(tmp_path)
+    code = "import subprocess, sys; sys.exit(subprocess.run(sys.argv[1:4]).returncode)"
+    proc = subprocess.run([sys.executable, "-c", code, "bash", str(TEAM_SH), "--background", "/x/fakeserv", "server"],
+                          env=_hook_env(tmp_path, "fakeserv"), input='{"source":"startup"}',
+                          capture_output=True, text=True, timeout=60)
+    _assert_left_alone(tmp_path, proc, calls)
+
+
+def test_a_hook_below_the_server_process_runs_team_sh(tmp_path):
+    # a stand-in server: bash linked as `fakeserv`, run as `fakeserv server`, where `server` is a script in its cwd that
+    # starts the hook as a child, so the hook's ancestry has argv [.../fakeserv, server]
+    run_team(tmp_path)
+    srv = tmp_path / "srv"
+    srv.mkdir()
+    (srv / "fakeserv").symlink_to(shutil.which("bash"))
+    (srv / "server").write_text(f'bash "{TEAM_SH}" --background\n')
+    proc = subprocess.run([str(srv / "fakeserv"), "server"], cwd=srv, env=_hook_env(tmp_path, "fakeserv"),
+                          input='{"source":"startup"}', capture_output=True, text=True, timeout=60)
+    assert proc.returncode == 0, proc.stderr
+    deadline = time.time() + 30
+    while time.time() < deadline and "team setup starting" not in _hook_log_tail(tmp_path):
+        time.sleep(0.2)
+    tail = _hook_log_tail(tmp_path)
+    assert "outside a Herdr pane" not in tail and "team setup starting" in tail

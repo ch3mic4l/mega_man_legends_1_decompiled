@@ -12,6 +12,7 @@
 #   (CROSS 6, CROSS 6, SQUARE 4, then 7 still steps; j3's later fire missed it on this chain) and roof B from (2496, -813) (R2 held);
 #   the key-room door (4831, 2503) by UP steps facing 3072 and CIRCLE: area 3 at 13650; the old key-room presses (cd:18+K, K >= 196)
 #   88 passes later and the rest unchanged: street 2 at 20288, HP 64, saved at 20322.
+# Inherited forges: card-forest-entrance (equipment)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

@@ -21,6 +21,7 @@
 #   stage 26 area 9 at 22960 (was 22990), life 160 of 160.
 #   Stage 18 (cd 44) 2 passes later and its door (+796, +802) 32 passes later than before: the Main Gate's load (cd 45) at 22987
 #   with 18,814 rand calls (old chain 22981 / 18,815; no exact pair found), so the Main Gate legs' presses run on near the old state.
+# Inherited forges: card-clozer-chained-gen-boss-join (stage, entry, pos); card-forest-entrance (equipment)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

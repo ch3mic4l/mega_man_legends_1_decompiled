@@ -9,6 +9,7 @@
 # west at z -417 to x 543, north to (447, -1, 5583), facing yaw 2128, CIRCLE: stage 8 area 0 at (6784, -1, 768), yaw 3072 (pass 10092).
 # Flags 0x539 and 0x2B by 10080 (gdb). Made live (segroute38's waypoint walker, build/pc/segroute38/live4.py, local), each pass moment
 # rewritten as its cd:N+K moment. End: stage 8 area 0, (6784, -1, 768), HP 66.
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 cd:13+10 RIGHT+DOWN,6
 cd:13+16 RIGHT+DOWN,6
 cd:13+22 RIGHT+DOWN,6

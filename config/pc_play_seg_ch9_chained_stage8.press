@@ -14,6 +14,7 @@
 # Each pass moment rewritten as its cd:N+K moment (livewalk.py cdfy) and replayed. The card is saved live at pass 17760 in stage 8.
 # livewalk.py walk w4/v000.json from pass 15722 (preamble pre15720.press)
 # end pass=17914 stage=8 area=0 x=6784 y=-1 z=768 hp=11 reason=player_quit:_route_done
+# Inherited forges: card-clozer-chained-gen-boss-join (stage, entry, pos); card-forest-entrance (equipment)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

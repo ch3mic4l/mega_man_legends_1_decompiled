@@ -9,6 +9,7 @@
 # Made live with segroute37's walker (build/pc/segroute37/live3.py, local) at its defaults, the car and train records read from a local
 # probe build (not committed); each pass moment rewritten as its cd:N+K moment.
 # Both pools empty and flags 0x68/0x618 at pass 8664; end of this file pass 8652 at (2283, -1, -3764), HP 66.
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

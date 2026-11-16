@@ -15,6 +15,7 @@
 # Release entry seg_ch9_chained_subcity1_card (a card saved at 30954, 34 passes after the arrival as on the heal chain). From that
 # card the heal chain's street-2 leg (roofs1, key1room, key1room_out) loses 32 life to the roofs by pass 6180 and ends (17870)
 # in street 1 at (5444, -3175), HP 64, not in street 2: its fights use the laser too.
+# Inherited forges: card-clozer-chained-gen-boss-join (stage, entry, pos); card-forest-entrance (equipment)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

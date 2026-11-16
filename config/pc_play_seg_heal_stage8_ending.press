@@ -59,6 +59,7 @@
 #     the boss enters sub-mode 5 (its landing's shock), a run across its line 128..150 passes into sub-mode 4}: dead at 40878, 112;
 #   - phase 2 and on: the old presses from cd:70 unchanged (phase 2 won with no life lost, 64 passes earlier). No life lost from
 #     the Junk Shop to the title (life 112 to 76662; the title at 76664 sets its own 80).
+# Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
