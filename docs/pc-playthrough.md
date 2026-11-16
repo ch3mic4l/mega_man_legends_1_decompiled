@@ -2147,6 +2147,66 @@ libcapstone, so `~/MML1`'s was run): the buster-only street file is the same to 
 **The street-2 card refills the Active Buster.** Continue from `card-lake-earned-mb-street2` comes back with 32 energy, while the
 continuous run holds 0 at the save. A later leg that fires it would gain from the card, so the street-2 leg uses the buster only.
 
+### Street 3's train by inputs, both cars destroyed (m7-pcplay61)
+
+Continues the pcplay60 section (above) from `card-lake-earned-mb-street3`'s Continue (life 96, 3,030z, the Active Buster at 32, no
+damage cut: this earned chain bought none, unlike decomp's chain, which had a forged 3/4 cut). One release entry, no card:
+`card-lake-earned-mb-street3-train` (`config/pc_play_seg_lake_earned_mb_street3_train.press`, 2,588 presses, 21,600 passes).
+Both cars are destroyed (the rear one before 11700, the front one by 17400); the engine is at 440 of 2560 at the end, life 36.
+**Street 3 is not cleared** (flag 0x68 unset), so key room 3, the third key and the walk to the Main Gate were not reached.
+
+*How:* a beam search (84 candidates of 300 or 600 passes, the best 4 kept, random walker parameters) over decomp's m7-segroute37
+live walker, adapted: guards against a zero distance, a life term in the hunt choice, a leash to the point behind the train, an
+ambush mode at its stops, R2 pulses with the Active Buster, and a focus mode that hunts the weakest small record. The observer
+read both pools (D_8009F108: the cars' life and +0x0E hatch bits; D_800C3580: the train's +0x0C state and its counter at +0x4E
+with the limit at +0x5C) through a local probe build; the `--jev-pools` commit that added this to `jev_link.c` was reverted
+(tools/branchclash.py CONFLICT with branch `decomp` in `src/pc/game/jev_link.c`, `jev_link.h`, `pc_main.c`).
+
+*What blocks the clear:* the train stops (state 3, the hatch open for about 90 passes, hits from about 700 behind the car, 40 each,
+one per 12 passes) only after its counter reaches 60, and the counter rises only while fewer small records (kinds 0x37 and 3) are
+alive than the limit (7, 8 after the rear car, 9 after both). They respawn at once, so the count sits at the limit and windows
+are rare; the 0x37 records' contact (4 to 40 a touch) drains life with no damage cut. *Lever:* more small kills between windows
+(kind 3 from range, 0x37 never at contact), or a damage cut (9,500z, not affordable at 3,030z). *Next approach:* not from this
+entry's end: a hit already on its way there takes life 36 to 0 at pass 21612 in every continuation tried (504 runs). Restart the
+engine search from an earlier pass of this file (21000, the engine at 640, life 36, or before), with the walker parked at the stop
+spot behind the engine, and score life higher near the end.
+
+### Street 3's engine by inputs, 640 -> 160 at life 36 and a branch to 0 (m7-pcplay62)
+
+Continues the pcplay61 section (above). Not from that entry's end (a hit in flight there kills every continuation at 21612) but from
+pass 21000 of its file (both cars destroyed, the engine at 640 of 2560, life 36). Two release entries, no card:
+`card-lake-earned-mb-street3-engine` (`config/pc_play_seg_lake_earned_mb_street3_engine.press`, 3,471 presses, 27,000 passes: the
+engine 640 -> 160 in 12 hits, 22308-26910, life 36 throughout) and `card-lake-earned-mb-street3-engine0`
+(`config/pc_play_seg_lake_earned_mb_street3_engine0.press`, 3,211 presses, 25,500 passes: the same line to 24600, then the engine to
+0 in 24708-25218 at the cost of a 32 hit, life 36 -> 4). **Street 3 is not cleared** (flag 0x68 unset): the engine at life 0 is not
+destroyed (it starts moving again at 25266; one more hit is needed), so key room 3, the third key and the Main Gate were not reached.
+Both entries inherit the Woods 0x604 forge through card-lake-earned-machine-buster; no new forge, no damage cut.
+
+*How the engine is hit* (st1d `func_80100E58` and the pools' observer; measured on the PC probe build): the counter (+0x3E0 + 0x4E)
+rises by one per frame while fewer small records (kinds 0x37 and 3) are alive than the limit (9 once both cars are gone), and the
+spawners take about 150 passes to replace one, so **one kill gives one window**: the counter reaches 60 about 60 passes after the
+kill, the train stops (state 3, about 36 passes), then stays open (state 1, about 100 passes) and moves on (states 0x43 / 0xC2, then
+2). Hits land only in state 1 and only from **directly behind the engine** (bearing 175-180 degrees from its heading, 900 to 2,000
+away); standing 400-800 away at its side does nothing. The same line is the **rear gun's**: while the train moves (state 2), every
+36/40 hit lands within about 35 degrees of its rear axis, 1,200 to 5,700 away. Near the engine, a 32 hit lands at about 500 while it
+is stopped and kind 3's contact does 32 (kind 0x37's 4-16).
+
+*The walker* (decomp's m7-segroute37 walker as adapted by pcplay61, local, `build/pc/p62/live.py`): a window mode that, once the
+counter starts rising, runs (strafing, turning while running) to a waiting spot 50-85 degrees off the rear axis (outside the gun's
+cone), slides to the spot directly behind the engine when it stops, faces it and fires; a lane rule that steps out of the rear cone
+while the train moves; a keep-out radius around the engine; hunting biased toward small records near the engine. A beam search
+(32-48 candidates per 300 or 600 passes, the best 4 kept) scored engine damage, life, the counter, kills and, with a light weight,
+ending a segment in the gun's cone (a hit then often lands in the next segment).
+
+*Where it stops:* life. With no damage cut and no pickups seen after 14400, one mistake costs 32-40 of 36. The engine0 branch is
+one hit from the kill at life 4, and no continuation of it found that hit in 3,000 passes (beams Q1/R1, life 4, the train far away at
+its windows). The engine entry's end also carries a hit in flight (a kind-3 record 196 away hits for 32 at 27012 in all 40
+continuations tried); its pass 26400 (the engine at 240, life 36) is the safe restart. *Lever:* the damage cut (9,500z; the chain
+has 3,030z, so 6,470z more: no source on street 3, where kills drop no Zenny (303 raw throughout); it would mean leaving the
+sub-city for the Junk Shop and back, several legs), or a restart before 24600 with the window mode from the start and life weighted
+higher near the end. *Next approach:* from the engine entry's pass 26400 (or 24600), the window walker with the keep-out on, scored
+on life first; five more hits at life 36 (four to 0, one more to destroy it) clear the street.
+
 ## Continue after GAME OVER (m7-gotitle1)
 
 The title object `D_80098AA8` (kind byte +0, step +1; `func_80013420` runs its kind's handler) was traced on the PC (gdb, every
@@ -2655,3 +2715,89 @@ second-battle damage traces, the input-earned shop detours and their replay limi
 P-S71: [Life96, Lake victory and Clozer](pc-playthrough-segroute71.md) records
 the input purchases, retained card legs, gate/refractor, boss victory and Clozer
 key535/generator49, raised Guidance Unit and return to Flutter.
+
+### Street 3 cleared by inputs, life 36 (m7-pcplay63)
+
+Continues the pcplay62 section (above). One release entry with a card: `card-lake-earned-mb-street3-clear`
+(`config/pc_play_seg_lake_earned_mb_street3_clear.press`, 3,920 presses, 29,020 passes, saved live at 29000). It is pcplay62's
+engine0 line to pass 24800, then a one-press change at 24864 (L1+SQUARE in place of RIGHT+SQUARE), which dodges the kind-3 contact
+that cost engine0 32 life at 24918 (life stays 36). The window walker then took the engine below 0 (destroyed: its record leaves the
+lists, about 26700-27000) and killed the last eight small records (four 0x37 at 552-632, four kind 3 at 8-328). **Flags 0x68 and
+0x618 are set at 28820, life 36**, 3,180z (318 raw: the small records drop 150z), buster (wsel 8, the Active Buster at 0). A
+message (msg 16) is open from about 28830 to the card. The Woods 0x604 forge is inherited through card-lake-earned-machine-buster;
+there is no new forge and no damage cut.
+
+*What was missing in pcplay62:* the engine at life 0 is not destroyed. It needs one more hit in the same window (0 -> -40, then its
+record goes about 100 passes later). In engine0 that last shot came 12 passes too late; replacing pcplay62's 25200-25212 presses
+with SQUARE destroys it at life 4. After that the leftover small records still have to die, and at life 4 every touch kills, so
+life is the lever: the dodge keeps 36, which leaves room for the mop-up's 4-16 hits from 0x37.
+
+*How it was searched* (`tools/pc/routesearch.py` throughout, specs and runners in the local `build/pc/p63/`): splice sweeps with
+a `cmd` runner, which replays the parent press file with the presses in one window replaced, so the rest of the line is kept;
+sweeps and beams with pcplay62's window walker as the `cmd` decider; and score expressions over the probe build's engine (`R0l`),
+`f68`, life and the small records' summed life. routesearch was fixed on the way: a run from a card starts at hp 0 (the title, the
+Continue, a load), and its `hits` / `hp` / foe names used to treat that start as a death, so no climb from a card found a hit to
+branch before. The state line now carries `flag68` and `flag618` (the street-3 clear), as release-check facts.
+
+### Key room 3 and out of sub-city 1 by inputs, life 36 (m7-pcplay63)
+
+The same run walks on from the clear point. Two more release entries with cards, both from `card-lake-earned-mb-street3`'s chain and
+walked by pcplay62's waypoint decider (`build/pc/p62/walk.py`, local) on decomp's m7-segroute38 route:
+- `card-lake-earned-mb-key3room` (`config/pc_play_seg_lake_earned_mb_key3room.press`, carded at 30150): the east door at
+  (5120, -640 / -384), the inner door at (5343, -536) with CIRCLE (area 5), the chest at (256, -97, 0): **the third key, flag 0x539**,
+  pending chapter 10; back out to street 3 at the door (4895, -512) by 30100 (a checkpoint), then west to the saved endpoint (3615, -512)
+  by 30140 (the presses end at 30134; the card at 30150 holds (3615, -512)). Life 36, 3,180z, buster (wsel 8), special energy 0.
+- `card-lake-earned-mb-street3-out` (`config/pc_play_seg_lake_earned_mb_street3_out.press`, 4,099 presses, carded at 30790): the
+  same presses to 30100, then east-west along z ~-360 past the wall at x ~3553 and north along x ~450 to street 3's north door
+  (512, 0, 5648), CIRCLE: **stage 8 area 0** at (6784, 768) by 30500 (decomp's m7-segroute38 destination). Life 36, 3,180z, buster,
+  special energy 0.
+
+No new forge (the Woods 0x604 forge is inherited, as the press files' `Inherited forges` headers say) and no damage cut.
+
+*Next:* from stage 8 area 0 the walk to the Main Gate entry; life 36 of 96 with no pickup so far, so a heal (canteen or item) or the
+9,500z damage cut (3,180z now) is the lever before the next fight.
+
+### Stage 8 to the Main Gate's entry by inputs: the Junk Shop's Life Gauge and canteen (m7-pcplay64)
+
+**The life lever: the Junk Shop (st04), 1,650z of the chain's 3,180z.** The stage-8 card's Continue already refills life (36 -> 96,
+as decomp's stage-8 card does: 11 -> 96). On top of that, the shop sells (`docs/playthrough/4-maingate-ending.md`, P-S68):
+- a Life Gauge for 1,000z at max 96: max 112, and life refilled to it;
+- the Energy Canteen for 650z: 3 units of 16 (48 life), full when bought, used from the START screen.
+Both fit; 1,530z are left. The 9,500z damage cut does not: it is 6,320z short, with no known farming leg. So the shop is the lever:
+it is on decomp's way from stage 8 to the Main Gate, and it raises max life. Its Turbo Charger (2,200z, decomp's m7-segroute74 buy)
+does not fit after the two.
+
+**The legs** (both one run from `card-lake-earned-mb-street3-out`; the second file repeats the first's presses, then goes on):
+
+| id | start card | end place | life | Zenny | weapon | special energy | canteen | card |
+|---|---|---|---|---|---|---|---|---|
+| card-lake-earned-mb-junkshop | card-lake-earned-mb-street3-out | the Market (stage 4 area 0), (-3968, 4216) | 112 (112) | 1,530z | buster (wsel 8) | 0 | 3/3 | 10750 |
+| card-lake-earned-mb-maingate-entry | card-lake-earned-mb-street3-out | the Main Gate's entry, stage 26 area 9, (-768, 20960) | 112 (112) | 1,530z | buster (wsel 8) | 32 (0 until area 9's load ends, about 13690) | 3/3 | 13850 |
+
+- *To the shop*: decomp's `config/pc_play_seg_ch9_chained_maingate.press` presses, cd-relative, replay unchanged on this card:
+  stage 8, Downtown, stage 9, stage 27, the Market, the shop. The gauge is bought by 9300 (2,180z) and the canteen by 9450 (1,530z).
+  Decomp's Turbo Charger presses (cd:28+843..1223) are dropped; the shop's leave entry (cd:28+1273..1333) is kept.
+- *The Market*: decomp's walk to door 1 goes astray here (another crowd: the shop's dialogs stopped `rand()` for a different time).
+  So it is walked live from pass 10600: `tools/pc/livewalk.py walk` on m7-pcplay54's route (`.team/m54/rmk.json`) to door 1
+  (-3584, 2990), CIRCLE facing 0. Downtown (stage 5) at 11044.
+- *To the Main Gate*: decomp's cd-relative presses from CD request 31 on, unchanged: stage 25 by 12000, stage 18 by 13000. Stage 26
+  area 9, the Main Gate's entry (-768, 20992), at 13525. The file ends there (decomp's presses from CD request 42, inside area 9,
+  are dropped), and the player stands at (-768, 20960).
+- Not part of the routes: decomp's presses past the entry (CD request 42 on) lose all 112 life in areas 9 to 7 on this chain (life 0
+  by 16500). The canteen is not used on them.
+
+No new forge (the Woods 0x604 forge is inherited, as the press files' `Inherited forges` headers say), and no damage cut. The state
+line now carries `canteen` / `canteen_max` (Game_work +0x7C/+0x7D), and the release check takes them as facts.
+
+**Redux** (`~/MML1/bin/pcsx-redux`, `jev_play.py replay --backend redux --compare`, the same card and the
+`card-lake-earned-mb-maingate-entry` presses to 13880, step 50): past the title and the card's Continue, the same to pass 5100 (stage 8,
+life 96; the CD request count already differs there, 11 on Redux against 12 on the PC). The first difference is at 5150, in the first
+Downtown steps: x 8320 / z -72 on the PC, 8288 / -52 on Redux. 170 of 277 state lines differ, mostly by tens of units. The route
+holds on Redux: stage 5, stage 9, stage 27, the Market and the shop at the same passes, and the Life Gauge bought (life 112 by 9300).
+Redux's state line has no Zenny or canteen fields, so those two buys are checked on the PC only. Redux's walk reaches the Market's
+door 1 later (it is in stage 4 at 11050, when the PC is already in stage 5). Its cd-relative presses carry it on through stage 5
+(12000) and stage 25 (13000), and at the end pass it is in stage 18 (43, -385), three CD loads behind the PC, not yet at the Main
+Gate. The live-walked Market presses (pass: moments) are the part that does not carry over.
+
+*Next:* the Main Gate itself from `card-lake-earned-mb-maingate-entry`: decomp's waypoint routes for areas 9 to 3 (segroute66,
+`mg4/v003`) walked live, then area 1's hunt and area 2. The canteen (48) and 1,530z are in hand.

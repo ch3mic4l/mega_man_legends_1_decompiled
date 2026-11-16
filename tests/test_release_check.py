@@ -174,6 +174,10 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_earned_mb_street1_foes', 'seg_lake_earned_mb_street1_roofa', 'seg_lake_earned_mb_street1_roofb',   # m7-pcplay59
         'seg_lake_earned_mb_street1_buster', 'seg_lake_earned_mb_street1_buster_roofs_ab', 'seg_lake_earned_mb_street1_roofc',   # m7-pcplay60
         'seg_lake_earned_mb_street2', 'seg_lake_earned_mb_street3',   # m7-pcplay60
+        'seg_lake_earned_mb_street3_train',   # m7-pcplay61
+        'seg_lake_earned_mb_street3_engine', 'seg_lake_earned_mb_street3_engine0',   # m7-pcplay62
+        'seg_lake_earned_mb_street3_clear', 'seg_lake_earned_mb_key3room', 'seg_lake_earned_mb_street3_out',   # m7-pcplay63
+        'seg_lake_earned_mb_junkshop', 'seg_lake_earned_mb_maingate_entry',   # m7-pcplay64
         'seg_lake_earned_mb_city_gauge_machine',   # m7-pcplay58
         'seg_lake_earned_mb_heal_terminal_machine',   # m7-pcplay58
         'seg_lake_earned_mb_heal_terminal',   # m7-pcplay57
@@ -1523,7 +1527,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 343  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; merge of decomp segroute94: +1 = 340; m7-segroute96: +2 (seg_forest_earned80_card, seg_ch9_earned_uptown) = 342; m7-segroute96-r2: +1 (seg_ch9_mb_detour) = 343
+    assert len(doc["milestones"]) == 351  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; m7-pcplay61: +1; m7-pcplay62: +2; m7-pcplay63: +3; merge of decomp segroute94: +1 = 346; m7-pcplay64: +2 = 348; merge of decomp segroute96 r1-r2: +3 (seg_forest_earned80_card, seg_ch9_earned_uptown, seg_ch9_mb_detour) = 351
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1552,7 +1556,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 343  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; merge of decomp segroute94: +1 = 340; m7-segroute96: +2 (seg_forest_earned80_card, seg_ch9_earned_uptown) = 342; m7-segroute96-r2: +1 (seg_ch9_mb_detour) = 343
+    assert len(doc["milestones"]) == 351  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; m7-pcplay61: +1; m7-pcplay62: +2; m7-pcplay63: +3; merge of decomp segroute94: +1 = 346; m7-pcplay64: +2 = 348; merge of decomp segroute96 r1-r2: +3 (seg_forest_earned80_card, seg_ch9_earned_uptown, seg_ch9_mb_detour) = 351
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
@@ -2083,3 +2087,91 @@ def test_pcplay58_machine_buster_selected_at_the_support_car_by_inputs():
     assert all((c['facts']['hp_max'], c['facts']['flag523']) == (96, 1) for c in t['checks'])
     h = t['checks'][-1]['facts']
     assert (h['stage'], h['chapter'], h['pending_chapter'], h['hp']) == (26, 8, 9, 96)
+
+
+def test_pcplay63_street3_cleared_by_inputs():
+    # m7-pcplay63: pcplay62's engine0 line to 24800, a one-press dodge of its 24918 hit (life kept at 36), the engine destroyed and the
+    # last eight small records killed by inputs: flags 0x68 / 0x618 at 28820, life 36; the card saved live at 29000
+    doc, _ = rc.load()
+    e = {x['id']: x for x in doc['milestones']}['card-lake-earned-mb-street3-clear']
+    assert e['start'] == 'card-lake-earned-mb-street3' and e['cd_timing'] == 'cpu' and e['frames'] == 29020
+    assert e['card'] == {'generate': True, 'at': 29000, 'files': 1, 'chain': 'copy'} and all(k['pass'] < 29000 for k in e['checks'])
+    assert e['press_file'] == 'config/pc_play_seg_lake_earned_mb_street3_clear.press' and len(e['_presses']) == 3920
+    assert all((k['facts']['stage'], k['facts']['area'], k['facts']['wsel']) == (29, 2, 8) for k in e['checks'])
+    assert [(k['pass'], k['facts']['flag68'], k['facts']['flag618']) for k in e['checks']][-3:] == [(28800, 0, 0), (28820, 1, 1), (28990, 1, 1)]
+    assert [(k['pass'], k['facts']['hp']) for k in e['checks']][-6:] == [(24900, 36), (26000, 36), (27000, 36), (28800, 36), (28820, 36), (28990, 36)]
+    assert e['checks'][-1]['facts']['zenny_raw'] == 318 and 'Woods 0x604' in e['evidence'] and 'no new forge' in e['evidence']
+    for key in ('flag68', 'flag618'):
+        line = 'S pass=28820 ' + ' '.join(f'{k}={v + (k == key)}' for k, v in e['checks'][-2]['facts'].items())
+        assert key in rc.wrong_fact([e['checks'][-2]], line)
+
+
+def test_pcplay64_junk_shop_by_inputs():
+    # m7-pcplay64: from the stage-8 card (Continue: life 36 -> 96) to the Junk Shop: a Life Gauge (max 112, refilled) and the canteen
+    doc, _ = rc.load()
+    e = {x['id']: x for x in doc['milestones']}['card-lake-earned-mb-junkshop']
+    assert e['start'] == 'card-lake-earned-mb-street3-out' and e['frames'] == 10780 and e['card']['at'] == 10750 and len(e['_presses']) == 584
+    assert [(k['pass'], k['facts']['stage'], k['facts']['hp'], k['facts']['hp_max'], k['facts']['zenny_raw'], k['facts']['canteen']) for k in e['checks']] == [
+        (5050, 8, 96, 96, 318, 0), (9300, 4, 112, 112, 218, 0), (9450, 4, 112, 112, 153, 3), (10740, 4, 112, 112, 153, 3)]
+    assert e['checks'][-1]['pass'] < e['card']['at'] and 'Woods 0x604' in e['evidence'] and 'no new forge' in e['evidence']
+    line = 'S pass=9450 ' + ' '.join(f'{k}={v - (k == "canteen")}' for k, v in e['checks'][2]['facts'].items())
+    assert 'canteen' in rc.wrong_fact([e['checks'][2]], line)
+
+
+def test_pcplay64_main_gate_entry_by_inputs():
+    # m7-pcplay64: the Junk Shop run goes on: the Market's door 1, Downtown, stages 25 and 18, the Main Gate's entry (stage 26 area 9)
+    doc, _ = rc.load()
+    e = {x['id']: x for x in doc['milestones']}['card-lake-earned-mb-maingate-entry']
+    assert e['start'] == 'card-lake-earned-mb-street3-out' and e['frames'] == 13880 and e['card']['at'] == 13850 and len(e['_presses']) == 1080
+    assert [(k['pass'], k['facts']['stage'], k['facts']['area'], k['facts']['hp']) for k in e['checks']] == [
+        (9450, 4, 1, 112), (11050, 5, 0, 112), (12000, 25, 3, 112), (13000, 18, 0, 112), (13530, 26, 9, 112), (13840, 26, 9, 112)]
+    assert [(k['facts']['x'], k['facts']['z']) for k in e['checks'][-2:]] == [(-768, 20992), (-768, 20960)]
+    assert e['checks'][-1]['facts']['canteen'] == 3 and e['checks'][-1]['facts']['zenny_raw'] == 153 and e['checks'][-1]['pass'] < e['card']['at']
+
+
+def test_pcplay63_out_of_sub_city_1_by_inputs():
+    # m7-pcplay63: the key-room-3 run walks on, north along x ~450 to street 3's north door and out to stage 8 area 0
+    doc, _ = rc.load()
+    e = {x['id']: x for x in doc['milestones']}['card-lake-earned-mb-street3-out']
+    assert e['start'] == 'card-lake-earned-mb-street3' and e['frames'] == 30820 and e['card']['at'] == 30790 and len(e['_presses']) == 4099
+    assert [(k['pass'], k['facts']['stage'], k['facts']['area'], k['facts']['flag539'], k['facts']['chapter'], k['facts']['hp']) for k in e['checks']] == [
+        (30090, 29, 2, 1, 10, 36), (30300, 29, 2, 1, 10, 36), (30500, 8, 0, 1, 10, 36)]
+    assert 'Woods 0x604' in e['evidence'] and 'no new forge' in e['evidence']
+
+
+def test_pcplay63_key_room_3_by_inputs():
+    # m7-pcplay63: the street-clear run walks on: key room 3's chest (the third key, flag 0x539, pending chapter 10) and back to street 3
+    doc, _ = rc.load()
+    e = {x['id']: x for x in doc['milestones']}['card-lake-earned-mb-key3room']
+    assert e['start'] == 'card-lake-earned-mb-street3' and e['frames'] == 30160 and e['card']['at'] == 30150 and len(e['_presses']) == 4034
+    assert [(k['pass'], k['facts']['area'], k['facts']['flag539'], k['facts']['pending_chapter'], k['facts']['hp']) for k in e['checks']] == [
+        (28990, 2, 0, 9, 36), (29400, 2, 0, 9, 36), (29600, 5, 0, 9, 36), (29700, 5, 1, 9, 36), (29900, 5, 1, 10, 36), (30100, 2, 1, 10, 36), (30140, 2, 1, 10, 36)]
+    assert e['checks'][0]['facts']['flag68'] == 1 and 'Woods 0x604' in e['evidence'] and 'no new forge' in e['evidence']
+    assert [(k['facts']['x'], k['facts']['z']) for k in e['checks'][-2:]] == [(4895, -512), (3615, -512)] and e['checks'][-1]['pass'] < e['card']['at']
+
+
+def test_pcplay62_street3_engine_by_inputs():
+    # m7-pcplay62: pcplay61's line to 21000, then the engine alone: 640 -> 160 at life 36 (engine), and a branch from 24600 that takes
+    # the engine to 0 at life 4 (engine0, not destroyed); the street is not cleared, so no card
+    doc, _ = rc.load()
+    ms = {e['id']: e for e in doc['milestones']}
+    en, e0 = ms['card-lake-earned-mb-street3-engine'], ms['card-lake-earned-mb-street3-engine0']
+    for e, f, n, fr in ((en, 'engine', 3471, 27000), (e0, 'engine0', 3211, 25500)):
+        assert e['start'] == 'card-lake-earned-mb-street3' and e['cd_timing'] == 'cpu' and 'card' not in e and e['frames'] == fr
+        assert e['press_file'] == f'config/pc_play_seg_lake_earned_mb_street3_{f}.press' and len(e['_presses']) == n
+        assert all((k['facts']['stage'], k['facts']['area'], k['facts']['wsel'], k['facts']['zenny_raw']) == (29, 2, 8, 303) for k in e['checks'])
+        assert 'Woods 0x604' in e['evidence'] and 'no new forge' in e['evidence']
+    assert [(k['pass'], k['facts']['hp']) for k in en['checks']][-6:] == [(21000, 36), (22800, 36), (24000, 36), (25200, 36), (26400, 36), (26990, 36)]
+    assert [(k['pass'], k['facts']['hp']) for k in e0['checks']][-2:] == [(25200, 4), (25490, 4)]
+
+
+def test_pcplay61_street3_train_by_inputs_both_cars_destroyed():
+    # m7-pcplay61: street 3's train from the street-3 card's Continue (buster, the Active Buster's one load, no damage cut):
+    # both cars destroyed, the engine left at 440; the street is not cleared, so no card
+    doc, _ = rc.load()
+    tr = {e['id']: e for e in doc['milestones']}['card-lake-earned-mb-street3-train']
+    assert tr['start'] == 'card-lake-earned-mb-street3' and tr['cd_timing'] == 'cpu' and 'card' not in tr
+    assert tr['press_file'] == 'config/pc_play_seg_lake_earned_mb_street3_train.press' and len(tr['_presses']) == 2588
+    assert all((k['facts']['stage'], k['facts']['area'], k['facts']['wsel'], k['facts']['zenny_raw']) == (29, 2, 8, 303) for k in tr['checks'])
+    assert [(k['pass'], k['facts']['hp'], k['facts']['sp_energy']) for k in tr['checks']] == [
+        (6000, 96, 32), (9000, 96, 16), (12000, 48, 2), (14400, 56, 0), (17400, 36, 0), (19200, 36, 0), (21590, 36, 0)]

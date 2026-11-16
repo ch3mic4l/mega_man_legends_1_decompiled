@@ -78,6 +78,23 @@ def test_hit_passes_and_names():
     assert env["presses_after"]("START", 20) == 1 and env["presses_after"]("START", 0) == 2 and env["p"]("jy") == -100 and env["p"]("x", 3) == 3
 
 
+def test_a_run_from_a_card_starts_at_hp_0_which_is_no_death():
+    # m7-pcplay63: a replay from a memory card has hp 0 on the title and the Continue; that start is not a death, the hits come after
+    st = states("S pass=6 hp=0 stage=0 area=0", "S pass=12 hp=80 stage=1 area=0", "S pass=20 hp=0 stage=1 area=0",
+                "S pass=138 hp=36 stage=29 area=2 R0l=40",
+                "S pass=200 hp=36 stage=29 area=2 R0l=0", "S pass=260 hp=4 stage=29 area=2 R0l=0")
+    assert rs.hit_passes(st) == [260] and rs.hit_passes(st, after=260) == []
+    env = rs.names(st)
+    assert (env["hp"], env["hp_min"], env["hits"], env["died_at"]) == (4, 4, 1, None)
+    assert env["min_of"]("R0l") == 0 and env["first_pass"]("stage", 29) == 138
+    never = rs.names(states("S pass=6 hp=0 stage=0", "S pass=12 hp=0 stage=0"))
+    assert (never["hp"], never["hits"], never["died_at"], never["last_pass"]) == (0, 0, None, 12)
+    dead = states("S pass=6 hp=0 stage=0", "S pass=138 hp=36 stage=29", "S pass=300 hp=36 stage=29", "S pass=400 hp=0 stage=29",
+                  "S pass=600 hp=80 stage=7")
+    assert rs.hit_passes(dead, start=300) == [400] and rs.names(dead, start=300)["died_at"] == 400
+    assert rs.hit_passes(dead) == []                                  # without a start, the title's life after the death looks like play
+
+
 def test_evaluate():
     env = rs.names(states("S pass=10 hp=60 stage=1 area=2"), {"evade": {"1": 600}})
     assert rs.evaluate("20000 + hp if hp > 0 else -1", env) == (20060, None)

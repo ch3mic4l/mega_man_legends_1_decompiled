@@ -88,10 +88,28 @@ def read_states(path):
         return []
 
 
-def hit_passes(states, after=0):
+def playing(states, start=None):
+    """The states from the start of play on. A run from a card begins at hp 0 (the title, the Continue, a load; a title demo may show a
+    life before it), which is not a death. With `start` (a candidate's from-pass: the parent was alive there), play begins at the last
+    rise of hp from 0 at or before it, so a later death stays a death; without it, at the last rise of hp from 0 in the log (a run that
+    died and went back to the title then looks alive: give such a search an `alive` that names the stage)."""
+    i, low = None, True
+    for k, s in enumerate(states):
+        hp = s.get("hp")
+        if hp is None:
+            continue
+        if start is not None and s.get("pass", 0) > start and i is not None:
+            break
+        if hp > 0 and low:
+            i = k
+        low = hp <= 0
+    return states[i:] if i is not None else []
+
+
+def hit_passes(states, after=0, start=None):
     """The passes where hp dropped (the one that takes it to 0 is the last)."""
     out, prev = [], None
-    for s in states:
+    for s in playing(states, start):
         hp = s.get("hp")
         if hp is None:
             continue
@@ -103,10 +121,11 @@ def hit_passes(states, after=0):
     return out
 
 
-def names(states, params=None, press_text="", done=False, rc=None):
+def names(states, params=None, press_text="", done=False, rc=None, start=None):
     """The names an expression may use, for one candidate."""
     last_s = states[-1] if states else {}
-    hps = [s["hp"] for s in states if "hp" in s]
+    states = playing(states, start)
+    hps = [s["hp"] for s in states if "hp" in s] or ([last_s["hp"]] if "hp" in last_s else [])
 
     def recs(s):
         return s.get("recs", []) + s.get("shots", [])
@@ -156,7 +175,7 @@ def names(states, params=None, press_text="", done=False, rc=None):
 
     env = dict(SAFE)
     env.update(hp=hps[-1] if hps else 0, hp_min=min(hps) if hps else 0, last_pass=last_s.get("pass", 0), stage=last_s.get("stage"),
-               area=last_s.get("area"), hits=len(hit_passes(states)), died_at=next((s["pass"] for s in states if s.get("hp", 1) <= 0), None),
+               area=last_s.get("area"), hits=len(hit_passes(states, 0, start)), died_at=next((s["pass"] for s in states if s.get("hp", 1) <= 0), None),
                done=done, rc=rc, params=params or {}, foe_min=foe_min, foe_dead=foe_dead, foe_gone=foe_gone, foe_dmg=foe_dmg, presses_after=presses_after,
                last=lambda f, d=None: last_s.get(f, d), p=lambda n, d=None: (params or {}).get(n, d),
                first_pass=lambda f, v: next((s["pass"] for s in states if s.get(f) == v), None),
@@ -364,13 +383,13 @@ class Runner:
             except (OSError, IndexError):
                 said = "nothing in its .log"
             return dict(c, score=None, alive=False, goal=False, cols=[], note=c.get("note") or f"no state lines; its .log ends: {said}")
-        env = names(states, c.get("params"), press, done, c.get("rc"))
+        env = names(states, c.get("params"), press, done, c.get("rc"), c.get("from"))
         score, err = evaluate(self.spec["score"], env)
         alive, err2 = evaluate(self.spec.get("alive", "hp > 0"), env)
         goal, err3 = evaluate(self.spec["goal"], env) if self.spec.get("goal") else (False, None)
         cols = [evaluate(x, env)[0] for x in self.spec.get("columns", ["hp", "last_pass"])]
         c.update(score=score if isinstance(score, (int, float)) and not isinstance(score, bool) else None, alive=bool(alive), goal=bool(goal),
-                 cols=cols, last_pass=env["last_pass"], hit_passes=hit_passes(states), note=c.get("note") or err or err2 or err3 or "")
+                 cols=cols, last_pass=env["last_pass"], hit_passes=hit_passes(states, 0, c.get("from")), note=c.get("note") or err or err2 or err3 or "")
         if "label" in c and (d / "probe.log").exists():
             (d / "cand.json").write_text(json.dumps({k: v for k, v in c.items()}, default=str))
         return c
