@@ -10776,3 +10776,38 @@ milestones:
       flag21: 1
     evidence: Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604
       via card-earned-road-604-survey.
+- id: seg_ch9_earned_uptown
+  milestone: seg_ch9_earned_uptown
+  start: card-lake-earned-life-clozer-city-heal-survey
+  frames: 19160
+  cd_timing: cpu
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S96 (m7-segroute96-r1): the forge-free chain into chapter 9. From lane3''s earned
+    city-heal card (re-rooted on seg_forest_earned80_card, no forge in the ancestry), the first 981 presses of
+    config/pc_play_seg_ch9_clozer_subcity1.press (the forged chain''s chapter-8 heal, the Main Gate visit, stage 9 and Uptown, up to
+    the R2 + DOWN pitch presses at cd:41) reach Uptown area 0 and its life-8128 fight with HP 96 of 96. The fight is not won on this
+    loadout (buster 2/1/2/0, no damage cut: the record''s hits are 48), so no card is made'
+  press_file: config/pc_play_seg_ch9_clozer_subcity1.press
+  press_count: 981
+  checks:
+  - pass: 13441
+    facts:
+      stage: 9
+      area: 3
+      hp: 96
+      chapter: 9
+      pending_chapter: 9
+    evidence: 'stage 9 area 3 after the Main Gate visit: chapter 9 current, HP 96 (m7-segroute96 replay, --cd-timing cpu)'
+  - pass: 19141
+    facts:
+      stage: 25
+      area: 0
+      hp: 96
+      chapter: 9
+      x: -3105
+      z: -2560
+      yaw: 3072
+      buster_attack: 2
+      part0: 10
+      part1: 11
+    evidence: 'Uptown area 0 at the life-8128 fight''s start (cd 41), HP 96 of 96, the earned buster parts 0x509/0x50A (state line part0/part1
+      10/11) (m7-segroute96 replay)'
