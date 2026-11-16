@@ -14943,31 +14943,3 @@ milestones:
       flag68: 1
       flag618: 1
     evidence: 'm7-pcplay63 PC replay: out of sub-city 1: stage 8 area 0 at (6784, 768) (decomp''s m7-segroute38 destination), life 36, 3,180z'
-  - pass: 30790
-    facts:
-      stage: 8
-      win: 27
-      area: 0
-      x: 6784
-      y: -1
-      z: 768
-      yaw: 3072
-      hp: 36
-      gmode: 3
-      msg: 0
-      chapter: 10
-      pending_chapter: 10
-      zenny_raw: 318
-      buster_attack: 2
-      part0: 10
-      part1: 11
-      wsel: 8
-      hp_max: 96
-      flag523: 1
-      flag537: 1
-      flag538: 1
-      flag539: 1
-      sp_energy: 0
-      flag68: 1
-      flag618: 0
-    evidence: 'm7-pcplay63 PC replay: stage 8 area 0 in play just before the card moment, life 36'

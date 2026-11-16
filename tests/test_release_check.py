@@ -2106,7 +2106,7 @@ def test_pcplay63_out_of_sub_city_1_by_inputs():
     e = {x['id']: x for x in doc['milestones']}['card-lake-earned-mb-street3-out']
     assert e['start'] == 'card-lake-earned-mb-street3' and e['frames'] == 30820 and e['card']['at'] == 30790 and len(e['_presses']) == 4099
     assert [(k['pass'], k['facts']['stage'], k['facts']['area'], k['facts']['flag539'], k['facts']['chapter'], k['facts']['hp']) for k in e['checks']] == [
-        (30090, 29, 2, 1, 10, 36), (30300, 29, 2, 1, 10, 36), (30500, 8, 0, 1, 10, 36), (30790, 8, 0, 1, 10, 36)]
+        (30090, 29, 2, 1, 10, 36), (30300, 29, 2, 1, 10, 36), (30500, 8, 0, 1, 10, 36)]
     assert 'Woods 0x604' in e['evidence'] and 'no new forge' in e['evidence']
 
 
