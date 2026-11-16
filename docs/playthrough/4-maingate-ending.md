@@ -2923,12 +2923,12 @@ while the player lives):
 | line | rounds | best boss life | player |
 | --- | --- | --- | --- |
 | base (segroute86's parameters from 55606) | — | 14,944 | 64 → 24 at 56010, → 4 at 57262, dead at 57620 |
-| c (from the base) | 6, then wider searches (branches 10..400 passes back, 14..22 keys) | **5,764** (`hold 8` at 64886, on `r 600` at 63708, c5's `jumps {6: 56}` at 63462) | hits at 57822, 59636, 60682; dead at 65324 |
+| c (from the base) | 6, then wider searches (branches 10..400 passes back, 14..22 keys) | **5,314** (`still {5: [[0, 60]]}` at 65234, on `hold 8` at 64886, `r 600` at 63708, c5's `jumps {6: 56}` at 63462) | hits at 57822, 59636, 60682 and later; dead at 66330 |
 | d (from c1's runner-up, `r 700` at 57182) | 4 + a 110-leg wider search | 7,564 | life 4 from 57262 to 63706 |
 | c, branched before its early hits (57822..60682) | 1 (60 legs) | 9,094 | every early change made a worse fight |
 
-About 900 phase-2 legs. Gains came only from branches after the line's last hit; on line c the boss went 14,944 → 10,984 →
-8,644 → … → 6,844 in six rounds, then 5,854 and 5,764 by the wider searches, and each later round stopped with no gain. The
+About 980 phase-2 legs. Gains came only from branches after the line's last hit; on line c the boss went 14,944 → 10,984 →
+8,644 → … → 6,844 in six rounds, then 5,854, 5,764 and 5,314 by wider searches and two last rounds; the last round (from 65234) stopped at 5,314. The
 player enters phase 2 at 64, and its hits cost 20..40 (the opening charge 40), so a line lives two or three hits.
 
 **Forges left.** In `seg_ch9_clozer_mb_dodge_phase1`'s ancestry (19 entries from `new_game`): one, `card-forest-entrance`'s

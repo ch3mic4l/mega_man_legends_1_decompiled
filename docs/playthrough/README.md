@@ -64,7 +64,7 @@ until the new chain's ending is recorded. `seg_ch9_chained_sale_phase1` and `_ph
 **Census row (m7-segroute92): the new chain to phase 1 won, no new forge.** `seg_ch9_clozer_mb_dodge_phase1` (start
 `seg_ch9_clozer_stage8_card`, one continuous run through the Main Gate, no card) wins phase 1 at life 64 (P-S92). Its 19 entries
 have the same one forge, `card-forest-entrance`'s `equipment: uptown_nolife`. Phase 2 is not won on it yet (best: the boss at
-5,764), so `seg_ch9_chained_mb_ending` (two forges) stays the road to the title. The Main Gate's areas were not carded: a card
+5,314), so `seg_ch9_chained_mb_ending` (two forges) stays the road to the title. The Main Gate's areas were not carded: a card
 saved below full life and Continued would be a new HP-join row (rows 4a and 5).
 
 ## Stale press headers
