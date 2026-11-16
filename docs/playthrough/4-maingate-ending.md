@@ -2948,3 +2948,65 @@ are `seg_ch9_clozer_mb_maingate_card`'s, and the result is P-S90's for that file
 card's Continue). The Main Gate part (from 22746) is past it.
 
 **PC fixes.** None: no PC stop or wrong behaviour was seen. No tool changed.
+
+## P-S94 — the re-rooted chain to the title: the Main Gate with no life lost, phase 2 won at life 4 (m7-segroute94-r1)
+
+| Segment | Start | Verified end |
+| --- | --- | --- |
+| `config/pc_play_seg_ch9_clozer_mb_ending.press` (18,920 presses; release entry `seg_ch9_clozer_mb_ending`, beside `seg_ch9_clozer_mb_dodge_phase1`) | `seg_ch9_clozer_stage8_card` | Pass 104400, stage 1 (the title), after phase 2 won (the boss at 0 at 70962, life 4), chapter 11, stage 27, the ending (stage 30) and the epilogue (stage 21) |
+
+One continuous run from the stage-8 card: `seg_ch9_clozer_mb_maingate_card`'s presses to the Main Gate's entry (the file's
+first 1,894 presses, as `seg_ch9_clozer_mb_dodge_phase1`'s), then every area, both phases and the ending by inputs. No card,
+no save, no Continue, no override and no new forge. Every press fires (18,920 of 18,920 in a replay).
+
+**The lever was the areas, not the fight.** P-S92 entered phase 1 at 108 (52 lost in areas 3, 1 and 2). Walked live again:
+
+| leg | change | life | end |
+| --- | --- | --- | --- |
+| area 3 | P-S90's waypoints with the middle line at z -22400 / -22460 (was -22480 / -22495; lower lines meet a wall), past the two kind-67 records at (-455, -22405) and (-445, -22149) that cost 16 at 24738 (37 variants: heights, start waits) | 160 → 160 | area 1 at 25006 (was 25252) |
+| area 1 | the old cd presses to cd 58 + 852; then P-S90's kind-0x57 leg (AIMAT, `R2+SQUARE 6` three times and `CROSS 4`) from (-300, 1513) at 37103 (cd 65 now comes 247 passes earlier), the path north (P-S90's `n0`), and the door's kind-61 record aimed at (-1445, 9223), where it stands on this rand (the old aim point (-1257, 9556) never hit it) | 160 → 160 | area 2 at 38464 (was 39178) |
+| area 2 | the old cd presses to cd 67 + 881 (the later ones walked into kind-26 contacts on this rand), segroute84's `a2p6` live from cd 67 + 882, branched at 42401 with `dodge` r 800 / hold 8 (one kind-26 contact at 42473 cost 15 on the unbranched walk); then the old cd 68 / 69 presses for areas 14, 10 and 13 | 160 → 160 | phase 1's arena at 46164 |
+
+**Phase 1** (kind 19) from 47041 (cd 69 + 3,643 comes 418 passes earlier than in P-S92): segroute92's base DODGE leg (`shot [48,
+52]`, `r 900`, `hold 8`, the canteen below 60) and 11 variants all lose (the boss at 1,600 at best); chained branch rounds
+(each branch 40 or 100 passes before a hit, one key changed: 288, 248, 20 legs, then a 168-leg wider round that found nothing
+better) win it: round 1 `hold 4` at 47751 (life 12), round 2 `r 1300` at 51179 (40), round 3 `evade {1: 1600}` at 52785 (**64**).
+Twelve hits of 12..16 and the canteen at 49952 (56 → 112); the boss dead by 53552. More life in did not give more life out:
+the 160 line takes more hits (the fight is a new one on the new rand).
+
+**Phase 2 won** (kind 22, life from 55746), from life 64. Base legs: segroute86's final parameters and segroute92's 5,314 leg's
+(`j86`, `j92`, each with `r 600`, `hold 4`, `mark` 600): the boss at 12,334 at best. Chained rounds, scored by the boss's lowest
+life while the player lives (about 830 legs):
+
+| round | branch | the change | boss life | player |
+| --- | --- | --- | --- | --- |
+| c1 | 58198 | `hold` 4 | 8,194 | |
+| c2 | 60696 | `r` 1300 | 6,574 | |
+| w1 | 63552 | `hold` 6 | 4,684 | dies at 65756 |
+| x1 | 65506 | `hold` 8 | 4,234 | |
+| x2 | 66148 | `evade {6: 1400}` | 3,064 | |
+| x3 | 67732 | `hold` 4 | 1,894 | dies at 68840 |
+| y1 | 68800 | `jy` -700 | **0** at 70962 | lives, at 4 |
+
+The wider rounds (w, x, y) branch 10..250 passes before each hit with 19..20 keys (`r`, `hold`, `mark` radius, the sub-mode 6
+jump time, `still` on sub-mode 5, the evade radii, `jy`, kind 52 in `shot`). The winning line's hits: 64 → 40 at 57614, → 24 at
+63242, → 4 at 63416; then 7,500 passes at life 4.
+
+**Chapter 11 to the title.** No presses from 70964 to 84010. Then `seg_ch9_chained_mb_ending`'s last 18 presses (segroute47's
+stage-27 walk, Roll's question, first choice), moved by +5,204 passes (its boss died at 65758, this one at 70962): stage 27 area 1
+at 79654 (chapter 11), the ending (stage 30) at 85132, the epilogue (stage 21) at 99194, the title (stage 1) at 104292.
+
+**Forges left.** In `seg_ch9_clozer_mb_ending`'s ancestry: one, `card-forest-entrance`'s `equipment: uptown_nolife`. Lane3's
+`seg_ch9_chained_mb_ending` (two forges) is no longer the only road to the title.
+
+**Redux** (black box; `jev_play.py replay --backend redux --compare`, the file's presses to pass 25100 from the stage-8 card,
+against a PC capture of the same; local capture `build/pc/segroute94/redux/ending/`): `DIFFERENT, first at pass 5110 (same to pass 5100): x PC 7040 vs Redux 7008, z PC 608 vs Redux 628`, 1,940 of 2,510 lines
+differ; Redux is in stage 0 at 25100 (its run left the route after the first difference). The first difference is P-S90's (the first live-walked part after the card's
+Continue, the same presses as `seg_ch9_clozer_mb_dodge_phase1`'s); the Main Gate part (from 22746) is past it, so Redux does not
+validate this file's new legs.
+
+**Release check.** 307/307 with the new entry (`build/pc/release-check/farm-1v2raojz/results.json`, revision
+24a7eb6eec218cc333c56eb5e312993322880222, job ir03bbto); `seg_ch9_clozer_mb_ending` PASS, all facts.
+
+**PC fixes.** None: no PC stop or wrong behaviour was seen. No tool changed (the climb scripts are scratch,
+`build/pc/segroute94/`).

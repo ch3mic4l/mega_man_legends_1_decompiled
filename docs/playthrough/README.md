@@ -67,6 +67,12 @@ have the same one forge, `card-forest-entrance`'s `equipment: uptown_nolife`. Ph
 5,314), so `seg_ch9_chained_mb_ending` (two forges) stays the road to the title. The Main Gate's areas were not carded: a card
 saved below full life and Continued would be a new HP-join row (rows 4a and 5).
 
+**Census row (m7-segroute94): the re-rooted chain to the title, no new forge.** `seg_ch9_clozer_mb_ending` (start
+`seg_ch9_clozer_stage8_card`, one continuous run, no card, no save) crosses the Main Gate with no life lost, wins phase 1 at life 64
+and phase 2 at life 4, then reaches chapter 11, the ending, the epilogue and the title (P-S94). Its ancestry has the same one forge,
+`card-forest-entrance`'s `equipment: uptown_nolife`, so the title is now reached with one forge (lane3's `seg_ch9_chained_mb_ending`
+has two).
+
 ## Stale press headers
 
 These headers still name forged starts that later work replaced. The YAML is right; only the comments are old:
