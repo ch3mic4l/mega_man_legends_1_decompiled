@@ -2116,8 +2116,9 @@ def test_pcplay63_key_room_3_by_inputs():
     e = {x['id']: x for x in doc['milestones']}['card-lake-earned-mb-key3room']
     assert e['start'] == 'card-lake-earned-mb-street3' and e['frames'] == 30160 and e['card']['at'] == 30150 and len(e['_presses']) == 4034
     assert [(k['pass'], k['facts']['area'], k['facts']['flag539'], k['facts']['pending_chapter'], k['facts']['hp']) for k in e['checks']] == [
-        (28990, 2, 0, 9, 36), (29400, 2, 0, 9, 36), (29600, 5, 0, 9, 36), (29700, 5, 1, 9, 36), (29900, 5, 1, 10, 36), (30100, 2, 1, 10, 36)]
+        (28990, 2, 0, 9, 36), (29400, 2, 0, 9, 36), (29600, 5, 0, 9, 36), (29700, 5, 1, 9, 36), (29900, 5, 1, 10, 36), (30100, 2, 1, 10, 36), (30140, 2, 1, 10, 36)]
     assert e['checks'][0]['facts']['flag68'] == 1 and 'Woods 0x604' in e['evidence'] and 'no new forge' in e['evidence']
+    assert [(k['facts']['x'], k['facts']['z']) for k in e['checks'][-2:]] == [(4895, -512), (3615, -512)] and e['checks'][-1]['pass'] < e['card']['at']
 
 
 def test_pcplay62_street3_engine_by_inputs():
