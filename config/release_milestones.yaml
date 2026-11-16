@@ -15100,7 +15100,7 @@ milestones:
   frames: 13880
   evidence: 'docs/pc-playthrough.md (m7-pcplay64): stage 8 to the Main Gates entry by inputs on the Junk Shop run: the Market walked live to door 1, then decomps m7-segroute74 cd-relative presses through Downtown, stage 25 and stage 18 to stage 26 area 9 (-768, 20992) at 13525; life 112 of 112, canteen 3/3, 1,530z, buster; saved live at 13850; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge; no damage cut'
   press_file: config/pc_play_seg_lake_earned_mb_maingate_entry.press
-  input_sha256: 35b562f1eb395b71550bc80b7abd246d0a22a99a23877af144c79803620218fa
+  input_sha256: aadfe10fe2eeb6086bf477a0560c14cca5fb0c0a312100748b088c7db0502751
   card:
     generate: true
     at: 13850
