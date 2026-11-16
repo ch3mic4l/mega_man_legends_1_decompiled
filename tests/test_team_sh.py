@@ -4672,3 +4672,36 @@ def test_a_team_missing_one_live_role_is_rebuilt(tmp_path):
     proc, st = _intact_team(tmp_path, drop="mml-reviewer6")
     assert proc.returncode == 0, proc.stderr
     assert "team intact" not in proc.stderr
+
+
+def _hook_run(tmp_path, ancestor_re):
+    """The SessionStart hook's `--background` run, in the world a first run_team left, with MML_TEAM_PANE_ANCESTOR set."""
+    env = json.loads((tmp_path / "env.json").read_text())
+    env.update({"MML_TEAM_PANE_ANCESTOR": ancestor_re, "MML_TEAM_REBUILD": "0"})
+    proc = subprocess.run(["bash", str(TEAM_SH), "--background"], env=env, input='{"source":"startup"}',
+                          capture_output=True, text=True, timeout=60)
+    return proc, tmp_path / "cache" / "mml-team.log"
+
+
+def test_a_hook_from_outside_a_herdr_pane_leaves_the_team_alone(tmp_path):
+    run_team(tmp_path)
+    calls = len(json.loads((tmp_path / "state.json").read_text())["calls"])
+    proc, log = _hook_run(tmp_path, "^no such ancestor$")
+    assert proc.returncode == 0, proc.stderr
+    text = log.read_text()
+    assert "hook fired (source=startup" in text and "outside a Herdr pane" in text
+    time.sleep(1)  # nothing may have been forked: the stub sees only should_run's own identity lookups, no change
+    new = json.loads((tmp_path / "state.json").read_text())["calls"][calls:]
+    assert all(c[:2] in (["agent", "get"], ["pane", "get"]) for c in new), new
+
+
+def test_a_hook_from_inside_a_herdr_pane_runs_team_sh(tmp_path):
+    run_team(tmp_path)
+    # pytest's own interpreter stands in for `herdr server`: an ancestor of the hook's shell
+    proc, log = _hook_run(tmp_path, re.escape(os.path.basename(sys.executable)))
+    assert proc.returncode == 0, proc.stderr
+    deadline = time.time() + 30
+    while time.time() < deadline and "team setup starting" not in log.read_text().split("hook fired")[-1]:
+        time.sleep(0.2)
+    tail = log.read_text().split("hook fired")[-1]
+    assert "outside a Herdr pane" not in tail and "team setup starting" in tail
