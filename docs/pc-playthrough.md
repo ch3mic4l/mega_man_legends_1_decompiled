@@ -2171,6 +2171,42 @@ entry's end: a hit already on its way there takes life 36 to 0 at pass 21612 in 
 engine search from an earlier pass of this file (21000, the engine at 640, life 36, or before), with the walker parked at the stop
 spot behind the engine, and score life higher near the end.
 
+### Street 3's engine by inputs, 640 -> 160 at life 36 and a branch to 0 (m7-pcplay62)
+
+Continues the pcplay61 section (above). Not from that entry's end (a hit in flight there kills every continuation at 21612) but from
+pass 21000 of its file (both cars destroyed, the engine at 640 of 2560, life 36). Two release entries, no card:
+`card-lake-earned-mb-street3-engine` (`config/pc_play_seg_lake_earned_mb_street3_engine.press`, 3,471 presses, 27,000 passes: the
+engine 640 -> 160 in 12 hits, 22308-26910, life 36 throughout) and `card-lake-earned-mb-street3-engine0`
+(`config/pc_play_seg_lake_earned_mb_street3_engine0.press`, 3,211 presses, 25,500 passes: the same line to 24600, then the engine to
+0 in 24708-25218 at the cost of a 32 hit, life 36 -> 4). **Street 3 is not cleared** (flag 0x68 unset): the engine at life 0 is not
+destroyed (it starts moving again at 25266; one more hit is needed), so key room 3, the third key and the Main Gate were not reached.
+Both entries inherit the Woods 0x604 forge through card-lake-earned-machine-buster; no new forge, no damage cut.
+
+*How the engine is hit* (st1d `func_80100E58` and the pools' observer; measured on the PC probe build): the counter (+0x3E0 + 0x4E)
+rises by one per frame while fewer small records (kinds 0x37 and 3) are alive than the limit (9 once both cars are gone), and the
+spawners take about 150 passes to replace one, so **one kill gives one window**: the counter reaches 60 about 60 passes after the
+kill, the train stops (state 3, about 36 passes), then stays open (state 1, about 100 passes) and moves on (states 0x43 / 0xC2, then
+2). Hits land only in state 1 and only from **directly behind the engine** (bearing 175-180 degrees from its heading, 900 to 2,000
+away); standing 400-800 away at its side does nothing. The same line is the **rear gun's**: while the train moves (state 2), every
+36/40 hit lands within about 35 degrees of its rear axis, 1,200 to 5,700 away. Near the engine, a 32 hit lands at about 500 while it
+is stopped and kind 3's contact does 32 (kind 0x37's 4-16).
+
+*The walker* (decomp's m7-segroute37 walker as adapted by pcplay61, local, `build/pc/p62/live.py`): a window mode that, once the
+counter starts rising, runs (strafing, turning while running) to a waiting spot 50-85 degrees off the rear axis (outside the gun's
+cone), slides to the spot directly behind the engine when it stops, faces it and fires; a lane rule that steps out of the rear cone
+while the train moves; a keep-out radius around the engine; hunting biased toward small records near the engine. A beam search
+(32-48 candidates per 300 or 600 passes, the best 4 kept) scored engine damage, life, the counter, kills and, with a light weight,
+ending a segment in the gun's cone (a hit then often lands in the next segment).
+
+*Where it stops:* life. With no damage cut and no pickups seen after 14400, one mistake costs 32-40 of 36. The engine0 branch is
+one hit from the kill at life 4, and no continuation of it found that hit in 3,000 passes (beams Q1/R1, life 4, the train far away at
+its windows). The engine entry's end also carries a hit in flight (a kind-3 record 196 away hits for 32 at 27012 in all 40
+continuations tried); its pass 26400 (the engine at 240, life 36) is the safe restart. *Lever:* the damage cut (9,500z; the chain
+has 3,030z, so 6,470z more: no source on street 3, where kills drop no Zenny (303 raw throughout); it would mean leaving the
+sub-city for the Junk Shop and back, several legs), or a restart before 24600 with the window mode from the start and life weighted
+higher near the end. *Next approach:* from the engine entry's pass 26400 (or 24600), the window walker with the keep-out on, scored
+on life first; five more hits at life 36 (four to 0, one more to destroy it) clear the street.
+
 ## Continue after GAME OVER (m7-gotitle1)
 
 The title object `D_80098AA8` (kind byte +0, step +1; `func_80013420` runs its kind's handler) was traced on the PC (gdb, every
