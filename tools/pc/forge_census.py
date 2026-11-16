@@ -7,8 +7,14 @@ entry whose card forges state on any of them (a `stage`/`entry`/`pos`/`car` over
 per revision, the direct loaders (entries whose `start` is it) and every descendant (direct or through other
 entries), with counts. The output is the Markdown listing `docs/pc-forge-loaders.md` (the census's migration surface).
 Reads git objects only; touches no working tree.
+
+`--chain ID` (m7-pcplay66) walks one entry's `start` links back to New Game instead and prints one Markdown table row per card,
+New Game first: the forged keys, the join (the card is a save at `card.at`, Continued by the next leg) and the life Continue gives
+(Continue sets life from life_max: the last checked `hp` at or before `card.at` and the `hp_max` checked there or earlier, on the
+entry or its ancestors, else `--life-max`). Reads the working tree's manifest, or `--rev`'s first revision.
 """
 import argparse
+from pathlib import Path
 import subprocess
 import sys
 
@@ -92,6 +98,61 @@ def markdown(manifests, revs):
     return '\n'.join(lines).rstrip() + '\n'
 
 
+def chain(entries, tip):
+    """The `start` chain from New Game to `tip`, New Game's child first: [entry]. A missing or looping start ends it."""
+    by = {e['id']: e for e in entries}
+    out, seen, cur = [], set(), tip
+    while cur in by and cur not in seen:
+        seen.add(cur)
+        out.append(by[cur])
+        cur = by[cur].get('start', 'new_game')
+    return out[::-1]
+
+
+def life_at(entry, at, hp_max=None):
+    """(pass, hp, hp_max) of the last check at or before `at` that reads hp; hp_max from that check or an earlier one (else the
+    one given, the ancestors'). (None, None, hp_max) when no check reads hp."""
+    best = (None, None, hp_max)
+    for c in sorted(entry.get('checks') or [], key=lambda c: c.get('pass', 0)):
+        p, f = c.get('pass', 0), c.get('facts') or {}
+        if at is not None and p > at:
+            break
+        hp_max = f.get('hp_max', hp_max)
+        if 'hp' in f:
+            best = (p, f['hp'], hp_max)
+    return best[0], best[1], hp_max if best[1] is not None else best[2]
+
+
+def chain_rows(entries, tip, life_max=None):
+    """[(depth, id, forge, join, life)] for `chain(entries, tip)`: join (at, chain) or None, life (pass, hp, hp_max). `life_max`: the
+    max life before any check reads hp_max (New Game's, when no check says)."""
+    rows, hp_max = [], life_max
+    for d, e in enumerate(chain(entries, tip), 1):
+        card = e.get('card') or {}
+        at = card.get('at')
+        life = life_at(e, at, hp_max)
+        hp_max = life[2]
+        rows.append((d, e['id'], forged(e), (at, card.get('chain')) if card else None, life))
+    return rows
+
+
+def chain_markdown(entries, tip, life_max=None):
+    rows = chain_rows(entries, tip, life_max)
+    lines = ['| # | Milestone id | Forged keys | Join | Life at the save -> Continue |', '|---|---|---|---|---|']
+    for d, i, f, join, (p, hp, mx) in rows:
+        jtxt = 'no card' if join is None else f'save at pass {join[0]}' + (f', `chain: {join[1]}`' if join[1] else '')
+        if hp is None:
+            ltxt = 'not checked'
+        elif mx is None:
+            ltxt = f'{hp} (pass {p}); life_max not checked'
+        else:
+            ltxt = f'{hp} (pass {p}) -> {mx}' + (f' (+{mx - hp})' if mx > hp else ' (+0)')
+        lines.append(f'| {d} | `{i}` | {fmt_forge(f) if f else "none"} | {jtxt} | {ltxt} |')
+    forging = [i for _, i, f, _, _ in rows if f]
+    lines += ['', f'{len(rows)} entries; {len(forging)} forge' + (': ' + ', '.join(f'`{i}`' for i in forging) if forging else '') + '.']
+    return '\n'.join(lines) + '\n'
+
+
 def read_rev(rev):
     text = subprocess.run(['git', 'show', f'{rev}:config/release_milestones.yaml'], check=True,
                           capture_output=True, text=True).stdout
@@ -100,17 +161,31 @@ def read_rev(rev):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('--rev', action='append', required=True, metavar='NAME=REV',
+    ap.add_argument('--chain', metavar='ID', help='one entry\'s start chain as a table (see the docstring)')
+    ap.add_argument('--life-max', type=int, metavar='N', help='with --chain: the max life before a check reads hp_max')
+    ap.add_argument('--rev', action='append', metavar='NAME=REV',
                     help='a branch label and a git revision (repeat; listing order)')
     ap.add_argument('-o', '--output', help='write here instead of stdout')
     a = ap.parse_args(argv)
+    if not a.rev and not a.chain:
+        ap.error('--rev is required without --chain')
     revs = []
-    for item in a.rev:
+    for item in a.rev or []:
         name, sep, rev = item.partition('=')
         if not sep or not name or not rev:
             ap.error(f'--rev wants NAME=REV, got {item!r}')
         revs.append((name, rev))
-    text = markdown([(n, read_rev(r)) for n, r in revs], revs)
+    if a.chain:
+        if revs:
+            entries = read_rev(revs[0][1])
+        else:
+            with open(Path(__file__).resolve().parents[2] / 'config/release_milestones.yaml') as f:
+                entries = yaml.safe_load(f)['milestones']
+        if a.chain not in {e['id'] for e in entries}:
+            ap.error(f'--chain: no entry {a.chain!r}')
+        text = chain_markdown(entries, a.chain, a.life_max)
+    else:
+        text = markdown([(n, read_rev(r)) for n, r in revs], revs)
     if a.output:
         with open(a.output, 'w') as f:
             f.write(text)
