@@ -5,6 +5,7 @@
 # door 0 to the plaza (chapter 2 current), the plaza's door 2 to Downtown (45702), Downtown door 0 to the Market (46584), the Market's
 # north gate to the Forest (stage 3 area 2) at 46943, then L1 to yaw 2136 at (6144, -1, 24576). HP 33 of max 80 (Continue refills 80).
 # Card: saved at pass 47276, chain copy, no forge. Button timings only; no game data.
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

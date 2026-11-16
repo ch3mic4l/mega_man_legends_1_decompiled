@@ -9,6 +9,8 @@
 #   area 0 (pass 20400, one pass behind from the Continue's load, so the kind-65 record, life 8128, wins on the old presses), then a
 #   live HUNT from 20400 (R2+SQUARE 8, fire 1400, aim 60, back 700, shot dodge on kinds 0/1/2/129, r 700, hold 8, side 1; picked from
 #   24): the record dead at 22050, HP 36. The old presses from cd:43+666 then reach stage 29 at 30948 (old: 30920); saved at 30982.
+# Inherited forges: card-forest-entrance (equipment)
+# (That is seg_ch9_clozer_subcity1_card's; seg_ch9_earned_uptown replays the first 981 presses from the earned city-heal card: none.)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
