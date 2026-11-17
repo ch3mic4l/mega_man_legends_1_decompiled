@@ -1,0 +1,24 @@
+# Thresholds and options for tools/flowreport.py (the zero-token flow report). Every key is optional: a missing key takes the default shown.
+# An alert is one line `ALERT <key> <subject>: <text>`; see tools/orch/README.md "Flow report".
+
+thresholds:
+  lane_unmerged_hours: 12        # an open tip's oldest unmerged commit is older than this (hours)
+  lane_changes_in_a_row: 3       # this many reviews in a row asked for changes on one lane
+  lane_idle_minutes: 20          # an active lane has had no running coder task for longer than this (minutes)
+  changes_rate_last10: 0.6       # the changes-requested rate over the last 10 finished reviews is above this
+  unprocessed_event_minutes: 30  # the oldest task or job that finished after wake-state last_poll is older than this (minutes)
+  tip_ready_minutes: 30          # a tip has been `ready` (tested, approved) and unmerged for longer than this (minutes)
+  origin_behind_hours: 8         # master is ahead of origin/master and the last push is older than this (hours)
+  gates_failed_in_a_row: 2       # this many gates in a row ended GATE60 FAILED
+
+# A new alert is reported at once; one that keeps holding is reported again after this many hours.
+realert_hours: 6
+
+# The database (ORCH/flow.db) keeps every run for this many days; older runs are thinned to the last run of each local day (with its
+# metrics). Alert episodes and events are never thinned.
+history_full_days: 30
+
+# Lane -> git branch, for a lane whose pane in config/servbot.yaml has no `branch:` (a `worktree: task` pane). Without an entry here the
+# branch is the basename of the lane's newest task's worktree minus the `MML1-` prefix, looked up in `git worktree list`.
+branches:
+  lane1: farmhits

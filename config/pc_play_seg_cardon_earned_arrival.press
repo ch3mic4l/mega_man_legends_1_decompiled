@@ -3,7 +3,7 @@
 # No equipment, HP, position, chapter or flag override. Existing HP96 routes unchanged.
 # CPU timing, min hold 1. Jumping mine approach defeats guards; east detour avoids truck at entrance.
 # Save at 25119 (chain: copy); endpoint stage14/area0 (-3179,-418,2816), yaw2048, HP42.
-# Inherited forges: card-earned-road-604-survey (set_flags)
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

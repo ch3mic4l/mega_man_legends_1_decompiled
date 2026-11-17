@@ -268,3 +268,13 @@ def test_score_hits_and_cut_commands(toy, capsys):
     assert capsys.readouterr().out == "cut at pass 100: kept 2, dropped 1, 1 cd: presses kept without a pc_game.log line\n"
     assert (tmp / "cut.press").read_text() == "cd:9+400 START,6\npass:50 UP,6\n"
     assert rs.main(["hits", str(tmp / "none.log")]) == 2 and rs.main(["sweep", str(tmp / "nospec.json"), str(tmp / "x"), "--pre", pre, "--from", "1", "--end", "2"]) == 2
+
+
+def test_livewalk_spec_refuses_a_hold_below_four(tmp_path, monkeypatch):
+    # m7-pcplay69: a DODGE `seq` press held under 4 passes made the live probe answer `bad reply` mid-run; the spec check refuses it
+    monkeypatch.setenv("ROUTESEARCH_SLOTS", str(tmp_path / "slots"))
+    spec = {"card1": "build/pc/cards/a.mcd", "route": [{"act": "DODGE", "seq": ["R2+TRIANGLE 4", "R2 2"]}], "score": "hp"}
+    with pytest.raises(rs.SpecError, match=r"leg 0 \(DODGE\) seq\[1\] 'R2 2': hold 2 is below 4"):
+        rs.Runner(spec, tmp_path / "o", 1)
+    spec["route"][0]["seq"][1] = "R2 4"
+    rs.Runner(spec, tmp_path / "o", 1)

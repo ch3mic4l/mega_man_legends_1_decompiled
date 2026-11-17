@@ -329,8 +329,8 @@ def test_totals_add_functions_and_bytes_per_category_and_tier():
     t = progress.totals(units)
     assert t["main"]["asm"] == [1, 8] and t["main"]["matching"] == [1, 4]
     assert t["logo"]["functional"] == [1, 16] and t["logo"]["asm"] == [1, 4]
-    assert t["total"] == {"asm": [2, 12], "functional": [1, 16], "matching": [1, 4]}
-    assert t["ovl-sup"] == {"asm": [0, 0], "functional": [0, 0], "matching": [0, 0]}
+    assert t["total"] == {"asm": [2, 12], "functional": [1, 16], "matching": [1, 4], "fakematch": [0, 0]}
+    assert t["ovl-sup"] == {"asm": [0, 0], "functional": [0, 0], "matching": [0, 0], "fakematch": [0, 0]}
     table = progress.format_table(t)
     assert "total" in table.splitlines()[-1] and "25.00" in table
 
@@ -352,8 +352,36 @@ def zero_totals():
 def test_csv_header_and_row_agree_and_cover_every_category_and_tier():
     header = progress.csv_header()
     row = progress.csv_row(zero_totals(), "2026-09-28", "abc1234")
-    assert list(row) == header and len(header) == 2 + 6 * 2 * 3
+    assert list(row) == header and len(header) == 2 + 6 * 2 * 4
     assert "ovl-sup_bytes_functional" in header and "total_funcs_matching" in header
+    # the fakematch columns come after every old column (old rows keep their meaning)
+    assert header[:2 + 6 * 2 * 3] == progress.old_csv_header()
+    assert header[2 + 6 * 2 * 3:2 + 6 * 2 * 3 + 2] == ["total_funcs_fakematch", "total_bytes_fakematch"]
+
+
+def test_fakematch_is_credited_in_the_percentage_and_counted_apart():
+    units = [({"category": "main"}, {"a": ("asm", 8), "b": ("matching", 4), "c": ("fakematch", 4), "d": ("functional", 4)})]
+    t = progress.totals(units)
+    assert t["main"]["fakematch"] == [1, 4] and t["main"]["matching"] == [1, 4]
+    line = [ln for ln in progress.format_table(t).splitlines() if ln.startswith("main")][0]
+    assert " 50.00" in line                      # (1 matching + 1 fakematch) of 4 functions, (4 + 4) of 20 bytes is 40.00
+    assert "40.00" in line
+
+
+def test_an_old_header_gets_the_new_columns_and_its_rows_read_as_zero(tmp_path):
+    path = tmp_path / "progress.csv"
+    old = progress.old_csv_header()
+    old_row = ",".join(["2026-09-28", "a"] + ["0"] * (len(old) - 2))
+    path.write_text(",".join(old) + "\n" + old_row + "\n")
+    t = zero_totals()
+    assert progress.append_row(path, progress.csv_row(t, "2026-09-29", "b")) is False    # same numbers: fakematch reads 0
+    lines = path.read_text().splitlines()
+    assert lines[0].split(",") == progress.csv_header() and lines[1] == old_row          # header migrated, old row untouched
+    t["total"]["fakematch"] = [2, 16]
+    assert progress.append_row(path, progress.csv_row(t, "2026-09-30", "c")) is True
+    _, rows = progress.read_rows(path)
+    assert rows[0]["total_funcs_fakematch"] == "0" and rows[1]["total_funcs_fakematch"] == "2"
+    assert path.read_text().splitlines()[1] == old_row
 
 
 def test_append_row_creates_the_file_and_skips_an_unchanged_state(tmp_path):
@@ -451,6 +479,22 @@ def test_a_healthy_unit_is_measured_whatever_is_out_of_date(tmp_path, monkeypatc
 
 
 # --- objdiff cross-check -----------------------------------------------------------------------------
+
+@needs_as
+def test_a_marked_function_is_fakematch_in_main_only(tmp_path, capsys):
+    project(tmp_path, 'INCLUDE_ASM("d", f_a);\n/* FAKEMATCH(D7): a pointer across a call (refused 2026-11-02) */\nvoid f_b(void) {}\n')
+    unit = progress.load_units(tmp_path)[0]
+    assert progress.measure_unit(tmp_path, unit)["f_b"][0] == "matching"
+    assert progress.measure_unit(tmp_path, unit, fakematch_tier=True)["f_b"][0] == "fakematch"
+    assert progress.main(["--project", str(tmp_path)]) == 0
+    assert "fakematch" in capsys.readouterr().out
+
+
+def test_check_objdiff_counts_fakematch_as_matched():
+    per_unit = [({"name": "u1", "category": "main"}, {"a": ("fakematch", 4), "b": ("matching", 4)})]
+    good = {"units": [{"name": "u1", "measures": {"total_functions": 2, "matched_functions": 2}}]}
+    assert progress.check_objdiff(per_unit, good) == []
+
 
 def test_check_objdiff_compares_function_counts_per_unit():
     per_unit = [({"name": "u1", "category": "main"}, {"a": ("asm", 4), "b": ("matching", 4)}),

@@ -43,7 +43,7 @@ help:
 	@echo "               disc, smoke); same exit codes and one summary line"
 	@echo "make expected  build the objdiff targets: expected/$(VERSION)/**.o (original code per C file) + objdiff.json"
 	@echo "make report    objdiff-cli progress report over objdiff.json -> build/$(VERSION)/report.json"
-	@echo "make progress  functions and bytes per category and tier (ASM / FUNCTIONAL / MATCHING); prints only"
+	@echo "make progress  functions and bytes per category and tier (ASM / FUNCTIONAL / MATCHING / FAKEMATCH); prints only"
 	@echo "make progress-record  the same, and appends a dated row to docs/progress.csv"
 	@echo "make clean     remove build/$(VERSION), expected/, build.ninja and the ninja logs (keeps asm/)"
 	@echo "make setup     git hooks, submodules (+ maspsx patches), Python venv with pinned tools"
@@ -129,7 +129,7 @@ expected: configure
 report: all expected
 	bin/objdiff-cli report generate -p . -f json-pretty -o build/$(VERSION)/report.json
 
-# tier (ASM/FUNCTIONAL/MATCHING) counts per category (tools/progress.py); progress-record also appends
+# tier (ASM/FUNCTIONAL/MATCHING/FAKEMATCH) counts per category (tools/progress.py); progress-record also appends
 # a dated row to docs/progress.csv
 progress: expected
 	$(PYTHON) tools/progress.py --version $(VERSION)
@@ -245,6 +245,7 @@ verify:
 hygiene:
 	python3 tools/check_hygiene.py --all
 	python3 tools/claimslint.py
+	python3 tools/fakematch.py --check
 	@if [ -x $(PYTHON) ]; then $(PYTHON) -m pytest tests/test_ramhash_mask.py -q; else echo "make hygiene: no $(PYTHON), tests/test_ramhash_mask.py skipped"; fi
 
 # the PC side must compile and keep the portability rules (tools/pc/pc_check.py), and every function declaration of the game

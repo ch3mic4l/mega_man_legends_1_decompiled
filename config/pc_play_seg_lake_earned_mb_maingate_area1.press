@@ -4,7 +4,7 @@
 #   tools/pc/livewalk.py: area 4 on the forged chain's line (z -13410 past the turret), then decomp's segroute94 area-3 route
 #   (a22400_22300_w0: the middle line at z -22400/-22300). Area 1 at 7206, life 112; the card saved at 7300.
 # Nothing from the disc: button timings only. No damage cut, no override, no new forge.
-# Inherited forges: card-earned-road-604-survey (set_flags)
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
