@@ -777,6 +777,10 @@ void functest_st1d_func_8010253C(void);
 void functest_st14_func_8010BCD8(void);
 
 void functest_st1d_func_8010E278(void);
+void functest_st09_func_8010BED8(void);
+void functest_st0e_func_80103710(void);
+void functest_st14_func_8010A02C(void);
+void functest_st1d_func_8010965C(void);
 
 void functest_st14_func_8010E0B0(void);
 
