@@ -52,5 +52,5 @@ s16 func_8001DDC0(u8 *src) {
     /* PS1-layout: bytes 0 and 1 of the pair */
     D_80098198[0] = src[0];
     D_80098199 = src[1];
-    return (s16)PS1_GET_BYTE_PAIR_HALF(D_80098198[0], D_80098199); /* one lh over the pair */
+    return PS1_GET_BYTE_PAIR_HALF(D_80098198[0], D_80098199); /* one lh over the pair (the s16 return converts it) */
 }
