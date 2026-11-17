@@ -147,7 +147,7 @@ so phase 2 starts at life 16 with the canteen empty, and phase 2's 16,384 life i
 (48 a shot; the best climb left 7,984: 167 more shots) with no hit of 16 or more (decomp's phase-2 win, below, took one of 8).
 Levers, in order:
 1. **Keep Power Raiser Ω equipped.** Drop the Buster Parts menu presses (5320 to 5660) from the fight preamble, or fix them to leave
-   part0 at 6, and check `buster_attack=5 part0=6` in the arena before searching. A third fewer shots for both phases (phase 1 160,
+   part0 at 6, and check `buster_attack=5 part0=6` in the arena before searching. About a quarter fewer shots for both phases (phase 1 160,
    phase 2 256; 7,984 is 125 shots, not 167), so less time under fire for the same life. Not yet played: segroute102 does the fight.
 2. **A refill.** The canteen is "Can be refilled at junk shop". The Main Gate's other kind-67 foes (areas 6, 5, 4, 3: eight more,
    segroute100 took only areas 9 and 8) drop Zenny; a refill or a second canteen before the door gives phase 2 a hit, and a
