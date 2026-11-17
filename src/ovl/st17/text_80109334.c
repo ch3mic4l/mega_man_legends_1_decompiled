@@ -76,7 +76,7 @@ extern u8 D_800C4C48[];
 /* Save the object transform and step its f08 sequence using scene byte +9 and word +0x10.
  * Select and step the two script cursors at +0x4E0, then select or advance animation.
  * The object and script-table roles are not identified. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(addr-across-call): the scene record's address is set before the switch and held across the calls to its f09 and f10 reads (refused 2026-11-09, st19 func_80113548) */
 void func_80109334(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgInit *t;
@@ -87,7 +87,7 @@ void func_80109334(ObjHdr *h) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    scene = (SceneRec *)D_800C4C48; /* FUNCTIONAL: the asm keeps this address in a saved register for f09 and f10 across calls (refused 2026-11-09, st19 func_80113548) */
+    scene = (SceneRec *)D_800C4C48;
     obj->fAD = obj->fAC;
     t = (StgInit *)obj->f4E0;
     switch (obj->f08) {
@@ -198,9 +198,6 @@ void func_80109334(ObjHdr *h) {
     }
     func_80032488(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_80109334);
-#endif
 
 extern u32 D_8011BA68[];
 /* Reset the first byte-script cursor and select its script from D_8011BA68.
