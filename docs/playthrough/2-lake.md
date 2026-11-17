@@ -936,7 +936,11 @@ hits are kind-4 traffic cars on the stage-8 road (the old walk runs along z -512
 just after the stage-8 arrival, and walks it with livewalk along z -150, then by (-3062, -461), (-4215, 15), (-5298, 743) and
 (-6128, 1583) to the door spot (-7135, 2276), TURN to yaw 1064: there at 32884 (a new check) with no hit. The old presses from the
 door CIRCLE (33394) follow, shifted -506. Same end place (stage 13, (-1664, -129, 1376), yaw 3072), saved at 33497 at 80 of 80.
-After the door, 604 of 610 samples equal the old run's in every field but life and rand_calls; the other 6 differ only in z
-(2263 against 2276) and yaw (1080 against 1064) before the transition. The card differs only in life (+0x1CC, 48 → 80), play time
-and the save seal. The child (`seg_lake_earned_boat1`, `card-lake-earned-boat1-won-survey`) replays all 43,812 state lines
+State lines from the door CIRCLE to the save (610 aligned samples, old 33394-34003 against new 32888-33497, pass, life and
+rand_calls set aside): 522 differ, all in live-only fields. `recs` (actor records) differ in 522 (6 in stage 8, 516 in stage 13),
+at the save too: f0 x 902 against 905, f3 x -180 against -306. `shots` differ in 125 (old 33394-33518). z (2263 against 2276) and
+yaw (1080 against 1064) differ in 6, before the transition. Evidence: ignored `build/pc/p71/ts-base1/probe.log` (old) and
+`build/pc/p71/tsd-506/probe.log` (new). None of these is in the saved card: it differs only in life (+0x1CC, 48 → 80), play time
+and the save seal. They stand by the orchestrator's ruling of 2026-11-17 (live-only fields may differ when the card differs only in
+the allowed bytes and every child replays identically). The child (`seg_lake_earned_boat1`, `card-lake-earned-boat1-won-survey`) replays all 43,812 state lines
 identically from it.

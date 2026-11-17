@@ -1389,10 +1389,15 @@ gave +38. m7-pcplay71 puts a detour into the leg in stage 12, before the door to
   R2+TRIANGLE presses 60 passes apart (31310 on) spend it back to the old 12.
 - The old presses from 22752 follow, shifted +9548. Same end place, saved at 34667 at 80 of 80 (the old 25116 check is now 34664,
   with `sp_energy: 12`).
-- After the door to stage 14 every state sample equals the old run's but life and rand_calls. Before the door's auto-walk, 27
-  samples differ in x (3096 against 3100) and yaw (2050 against 2056).
-- The card differs from the old one only in life (+0x1CC, 42 → 80), play time and the save seal (the rand-seeded words). The child
-  `card-earned-cardon-chapter4-survey` replays all 32,636 state lines identically (rand too) from the new card.
+- State lines from 22752 to the save (2,368 aligned samples, old 22752-25119 against new 32300-34667, pass, life and rand_calls
+  set aside): all 2,368 differ in the `cd` counter, 4 higher on the new run (34 against 38 at the start, 37 against 41 at the save;
+  the detour's extra CD reads). `shots` differ in 227 (stage 12, old 22752-22978), x (3096 against 3100) and yaw (2050 against
+  2056) in 27 (stage 12, before the door's auto-walk). `recs` and every other field match. Evidence: ignored
+  `build/pc/p71/ca-base1/probe.log` (old) and `build/pc/p71/sp9548/probe.log` (new).
+- None of these is in the saved card: it differs from the old one only in life (+0x1CC, 42 → 80), play time and the save seal (the
+  rand-seeded words). The child `card-earned-cardon-chapter4-survey` replays all 32,636 state lines identically (rand too) from the
+  new card. The live-only differences stand by the orchestrator's ruling of 2026-11-17 (they may differ when the card differs only
+  in the allowed bytes and every child replays identically).
 
 ## P-71: the chapter-4 survey card stays at life 46 (m7-pcplay71)
 
