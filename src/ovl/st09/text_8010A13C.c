@@ -2264,7 +2264,7 @@ void func_8010E33C(StgRec *arg0);
  * Functest: src/pc/functest/st09_func_8010E248.c. Without the block below it is 7 differing lines, 124 vs 128 B. */
 /* FAKEMATCH(reload-block): f46 and f4E are stored in a `do { } while (0)` block, the permuter's zero form (farmhits12), which puts the state byte's load after the f4E store (refused 2026-11-03) */
 void func_8010E248(StgRec *r) {
-    s16 y;
+    s32 y;
 
     func_8010E33C(r);
     if ((s8) r->f74 == 0) {
