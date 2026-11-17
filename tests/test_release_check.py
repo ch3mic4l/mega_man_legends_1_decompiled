@@ -1923,9 +1923,9 @@ def test_pcplay56_machine_buster_from_earned_boat1_card_and_loaderless_forges_re
     mb = by_id['card-lake-earned-machine-buster']
     assert mb['start'] == 'card-lake-earned-boat1-won-survey' and mb['cd_timing'] == 'cpu'
     assert mb['press_file'] == 'config/pc_play_seg_lake_earned_machine_buster.press'
-    assert mb['card'] == dict(generate=True, at=27698, files=1, chain='copy')
+    assert mb['card'] == dict(generate=True, at=24900, files=1, chain='copy')
     facts = mb['checks'][-1]['facts']
-    assert (facts['stage'], facts['area'], facts['wsel'], facts['hp'], facts['zenny_raw'], facts['chapter']) == (4, 0, 2, 56, 38, 5)
+    assert (facts['stage'], facts['area'], facts['wsel'], facts['hp'], facts['zenny_raw'], facts['chapter']) == (4, 0, 2, 80, 38, 5)  # m7-pcplay68: its three car hits walked round (was life 56)
     assert mb['checks'][-1]['pass'] < mb['card']['at'] < mb['frames']
     # the forges no entry loaded (census rows 8 and 19)
     assert not {'seg_cardon_springs_owned_card', 'seg_cardon_springs_active_card', 'card-clozer-chained-boss-join'} & set(by_id)
@@ -1937,7 +1937,7 @@ def test_pcplay68_key2_and_key3_with_no_hit():
     # Continue of key2-home and gate adds no life
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
-    for n, press, at, flags, where in (('key2', 'config/pc_play_seg_lake_earned_mb_key2.press', 11482, (1, 1, 0), (-5290, -6416)),
+    for n, press, at, flags, where in (('key2', 'config/pc_play_seg_lake_earned_mb_key2.press', 11536, (1, 1, 0), (-5290, -6416)),
                                         ('key3', 'config/pc_play_seg_lake_earned_mb_key3.press', 11964, (1, 1, 1), (7344, -6392))):
         e = by_id[f'card-lake-earned-mb-{n}']
         assert e['press_file'] == press and e['card'] == dict(generate=True, at=at, files=1, chain='copy') and e['frames'] == at + 2
