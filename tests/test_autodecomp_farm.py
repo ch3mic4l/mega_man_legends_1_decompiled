@@ -310,6 +310,19 @@ def test_a_lost_job_is_resubmitted_once_and_its_drafts_come_back(env):
     assert len(env.calls("map")) == 2 and not list(env.runs.glob("*"))
 
 
+def test_a_lost_and_an_oom_job_retry_once_together_within_max_jobs(env):
+    """gate130 (review P2): functest_farm's retry_batches plans `again`, `slow` and `lost` under --max-jobs each; autodecomp plans their
+    drafts again together, so its one retry map holds at most --max-jobs jobs (here 2 of the 4 single-draft batches they could give)."""
+    ds = drafts_for(env.tool, [("func_ok", "int a;"), ("func_far", "int c;"), ("func_zero", "int z;"), ("func_rep", "int r;")])
+    env.cfg(lost=["b001"], oom=["b002"])
+    code, results, njobs, wall = ad.run_farm(run_args(env, "--max-jobs", "2"), ds, lambda m: None)
+    assert code == 0 and set(results) == set(ds) and all(r["compiled"] for r in results.values())
+    maps = env.calls("map")
+    assert len(maps) == 2
+    retry = maps[1]
+    assert len(retry[retry.index(":::") + 1:]) <= 2 and njobs <= 4
+
+
 def test_the_resubmit_waits_against_the_one_deadline_of_the_run_not_a_fresh_one(env, monkeypatch):
     """One absolute deadline per run: the first wait and the retry's wait get the same `deadline_at`, so the retry only has what is left."""
     ds = drafts_for(env.tool, [("func_ok", "int a;"), ("func_far", "int c;"), ("func_zero", "int z;"), ("func_rep", "int r;")])
