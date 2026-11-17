@@ -379,7 +379,6 @@ void func_80110E1C(StgRec *rec) {
     PL_WORK *pl;
     s16 turn = 0; /* the original keeps this zero in a saved register (cc1 does not fold it across the switch): the turn added to f56 and the test before the wait; plain constants change the code */
     s32 mode = rec->f09;
-    u8 next; /* narrow u8 kept for the match: widening it changes 4 lines (the state read and the flags read swap registers) */
 
     pl = (PL_WORK *)D_800B51B0;
     switch (mode) {
@@ -418,9 +417,8 @@ void func_80110E1C(StgRec *rec) {
         }
         break;
     case 20:
-        next = rec->f09 + 1;
         rec->f00 &= 0xFD;
-        rec->f09 = next;
+        rec->f09++; /* the increment form: `rec->f09 = rec->f09 + 1` here changes 4 lines */
         break;
     case 3:
     case 21:

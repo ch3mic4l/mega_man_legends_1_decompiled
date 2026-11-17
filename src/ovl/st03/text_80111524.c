@@ -858,7 +858,7 @@ s32 func_8004AE88(u16 *angle, s32 flags);
  * func_8004B414, approaches the height returned by func_80048E6C; otherwise adjusts f66 via func_8004AE88.
  * Equivalence test: src/pc/functest/st03_func_801125F8.c. */
 /* The same function in st05 (func_8012478C), st0e (func_8010714C), st14 (func_801115E0) and st1a (func_80120950) is in other files (refused as a frame sibling 2026-11-07). */
-/* FAKEMATCH(frame-pad): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x20..0x2F */
+/* FAKEMATCH(frame-pad): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x20..0x2F (unused pad locals, refused 2026-11-03; no same-file frame sibling covers the gap, refused 2026-11-07) */
 void func_801125F8(StgRec *r) {
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
     u16 h; /* the floor height as a halfword: the asm compares and stores its low 16 bits */
