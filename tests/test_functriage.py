@@ -105,3 +105,33 @@ def test_main_writes_tsv(tmp_path, capsys):
     assert lines[0].startswith("unit\tfile\tfunction\tasm_bytes") and len(lines) == 3
     assert "2 FUNCTIONAL" in capsys.readouterr().out
     assert functriage.main(["--root", str(tmp_path / "nowhere")]) == 2
+
+
+MAIN_SRC = """#include "common.h"
+
+INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80020000);
+
+s32 func_80020100(s32 *p) {
+    return p[2];
+}
+"""
+
+
+def test_main_sibling_needs_plain_c(tmp_path):
+    """families.py tags every main/LOGO member MAIN: an ASM-only one is no MATCHING sibling, a plain C one is."""
+    import json
+    root = make_tree(tmp_path)
+    (root / "src/main").mkdir(parents=True)
+    (root / "src/main/game.c").write_text(MAIN_SRC)
+    fams = [
+        {"members": [{"unit": "st99", "name": "func_80100010", "state": "FUNCTIONAL"},
+                     {"unit": "main", "name": "func_80020000", "state": "MAIN"}]},
+        {"members": [{"unit": "st99", "name": "func_80100040", "state": "FUNCTIONAL"},
+                     {"unit": "main", "name": "func_80020000", "state": "MAIN"},
+                     {"unit": "main", "name": "func_80020100", "state": "MAIN"}]},
+    ]
+    fp = root / "fams.json"
+    fp.write_text(json.dumps(fams))
+    rows = {r["function"]: r for r in functriage.census(root, fam_path=str(fp))}
+    assert rows["func_80100010"]["family"] == "x2" and rows["func_80100010"]["matching_sibling"] == ""
+    assert rows["func_80100040"]["matching_sibling"] == "main:func_80020100"

@@ -205,6 +205,26 @@ def load_skip(path):
     return out
 
 
+def plain_c(root, units=('main', 'logo')):
+    """(unit, function) of each function defined as plain C (no INCLUDE_ASM of that name anywhere in the unit) under `src/<unit>/`.
+    The families export calls every main/LOGO member `MAIN` whatever its tier; this resolves it (an ASM-only or FUNCTIONAL member is
+    not a MATCHING sibling)."""
+    out = set()
+    for unit in units:
+        asm, defs = set(), set()
+        for p in sorted((Path(root) / 'src' / unit).rglob('*.c')):
+            for line in p.read_text(errors='replace').splitlines():
+                m = re.match(r'\s*INCLUDE_ASM\("[^"]+",\s*(\w+)\)', line)
+                if m:
+                    asm.add(m.group(1))
+                    continue
+                m = re.match(r'(?:static\s+)?[A-Za-z_][\w\s\*]*?\b(\w+)\s*\([^;]*$', line)
+                if m and not line.startswith((' ', '\t', '#')) and m.group(1) not in ('if', 'while', 'for', 'switch', 'return'):
+                    defs.add(m.group(1))
+        out |= {(unit, n) for n in defs - asm}
+    return out
+
+
 def families(path):
     if not path:
         return {}
@@ -220,6 +240,7 @@ def census(root, since='', skip=(), fam_path='', only=None, do_measure=False, jo
     fset = {(unit_of(p), n) for p, _, n, _ in fl} if not only else {(unit_of(p), n) for p, _, n, _ in functional(root)}
     docs = index_rows(hard_rows(root))
     famof = families(fam_path)
+    mainc = plain_c(root) if famof else set()
     rows = []
     for rel, asmdir, name, _ in fl:
         unit = unit_of(rel)
@@ -240,7 +261,10 @@ def census(root, since='', skip=(), fam_path='', only=None, do_measure=False, jo
         if f:
             fam = 'x%d' % len(f['members'])
             for m in f['members']:
-                if (m['unit'], m['name']) not in fset and m['state'] in ('MAIN', 'MATCHING', 'FUNCTIONAL'):
+                key = (m['unit'], m['name'])
+                if m['state'] == 'MAIN' and key not in mainc:
+                    continue                                  # main/LOGO: only a plain C body counts (families.py tags every one MAIN)
+                if key not in fset and m['state'] in ('MAIN', 'MATCHING', 'FUNCTIONAL'):
                     sib = '%s:%s' % (m['unit'], m['name'])
                     break
         rows.append(dict(unit=unit, file=rel, function=name, asm_bytes=asm_size(root, asmdir, name),
