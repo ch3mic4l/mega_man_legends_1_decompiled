@@ -3,7 +3,6 @@
 # usage: bash tools/orch/mergetip.sh LANE SHA "what it contains"
 # exit 3: a gate holds .team/orch/gate.lock (nothing touched); 2: usage; 1: a conflict left open or a failed check
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
-S=/tmp/claude-1000/-home-chris-MML1/c1498b7e-3557-4155-82d1-daaca5f1a4c7/scratchpad
 L=$PWD/.team/orch/mergetip.log
 LANE=$1; SHA=$2; MSG=$3
 [ -n "$MSG" ] || { echo "usage: mergetip.sh LANE SHA MSG"; exit 2; }
@@ -12,6 +11,11 @@ LANE=$1; SHA=$2; MSG=$3
 GK=$PWD/.team/orch/gate.lock
 if [ -e "$GK" ]; then exec 9<"$GK"; else mkdir -p .team/orch && exec 9>>"$GK"; fi
 flock -n -s 9 || { echo "mergetip.sh: gate $(awk '{print $1; exit}' "$GK") is running (.team/orch/gate.lock); not merging $LANE $SHA"; exit 3; }
+# one commit (m7-retrolint3): SHA is resolved once, so a branch name that moves during the checks cannot change what the later steps
+# (merge base, release block merge, commit message) read; the conflict scratch files go to a temporary folder of this run (they went to a
+# fixed scratchpad of an old orchestrator session, which a reboot or cleanup deletes)
+SHA=$(git rev-parse --verify -q "$SHA^{commit}") || { echo "mergetip.sh: $2 names no commit"; exit 2; }
+S=$(mktemp -d); trap 'rm -rf "$S"' EXIT
 TR="
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

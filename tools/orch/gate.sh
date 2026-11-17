@@ -12,6 +12,10 @@ if ! flock -n 9; then
 fi
 echo "$N pid $$ started $(date '+%F %T')" > "$GK"
 L=$PWD/.team/orch/gate$N.log; : > $L
+# one revision (m7-retrolint3): the gate tests the HEAD it started on; GREEN names that commit, and a HEAD that moved during the run
+# (a commit landed under the gate) fails it, since the builds and the farm saw different trees
+REV=$(git rev-parse --verify -q HEAD); echo "GATE: revision $REV" >> $L
+same_head() { [ "$(git rev-parse --verify -q HEAD)" = "$REV" ] || { echo "GATE: HEAD moved during the gate ($REV -> $(git rev-parse --short HEAD)): not green"; return 1; }; }
 # farm first (user 2026-11-01): function tests run on the farm. Local only inside the local window (every day 23:00-24:00,
 # Mon-Fri 00:00-06:00, Sat-Sun 00:00-07:00) and only when the farm can't give a verdict; outside it, retry the farm.
 in_window() { h=$(date +%-H); d=$(date +%u); [ $h -ge 23 ] && return 0; [ $d -le 5 ] && [ $h -lt 6 ] && return 0; [ $d -ge 6 ] && [ $h -lt 7 ] && return 0; return 1; }
@@ -26,4 +30,4 @@ farm_tests() {
 }
 # Python tests (user 2026-11-13): gate_pytest.sh runs beside the farm steps; GREEN needs it too. Its farm-safe files go to the farm
 # (user 2026-11-16, config/gate_pytest.tsv), the local-only ones run here
-{ nice .venv/bin/python configure.py --version us && nice ninja -j16 && nice make check && nice make pc-check && nice make pc -j16 && { bash tools/orch/gate_pytest.sh $L & PYT=$!; true; } && farm_tests && nice make pc-san-test-farm && wait $PYT; } >> $L 2>&1 && echo "GATE60 GREEN $(git rev-parse --short HEAD)" >> $L || echo "GATE60 FAILED" >> $L
+{ nice .venv/bin/python configure.py --version us && nice ninja -j16 && nice make check && nice make pc-check && nice make pc -j16 && { GATE_PYTEST_REV=$REV bash tools/orch/gate_pytest.sh $L & PYT=$!; true; } && farm_tests && nice make pc-san-test-farm && wait $PYT && same_head; } >> $L 2>&1 && echo "GATE60 GREEN $(git rev-parse --short $REV)" >> $L || echo "GATE60 FAILED" >> $L
