@@ -6632,3 +6632,9 @@ symbols are unchanged.
 | function | file | name | locals / parameters | globals / fields |
 |---|---|---|---|---|
 | `func_8005C9BC` | `main/game_800485E4.c` | none (the HUD life gauge draw; the HUD record kinds are not all read, so the `func_` name stays) | `blk` -> `block`, `lo` -> `low_y`, `rest` -> `remainder` | none |
+
+## m7-retry31a r1
+
+| function | file | name | locals / parameters | globals / fields |
+|---|---|---|---|---|
+| `func_8001A968` | `main/game_80017618.c` | `Sound_command_start_voices` (entry 2 of the handler table `D_80082C64`, kind-2 sound commands) | `n` -> `extra` (the count of further voices); `sreq`, `cmd`, `slot`, `tone`, `voice`, `vab` kept | none renamed: `D_8008241C` (the command table), `D_800C1CC8` (bank slots) and `D_80082C64` have other users whose meaning is not settled |
