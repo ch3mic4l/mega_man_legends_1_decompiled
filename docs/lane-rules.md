@@ -96,6 +96,11 @@ or the work can be done only by breaking one), do not commit that part: leave it
 the report's summary (which rule, what blocks it, the choices you see). `STATUS:` stays honest: the part is named as not done, never committed
 "for now" against the rule.
 
+**Route rules: state identity (user 2026-11-17).** A re-rooted card's state line may differ from the card it replaces in **life, the save pass
+and `rand_calls`** (a per-process counter of `psyq_rand` calls, never saved: `src/pc/psyq/libkernel.c`; each leg is a new process), provided
+every child leg replays identically (the release check green at the tested tip). Every other field (place, Zenny, items, weapon, flags,
+chapter, ...) must match; a difference there is restored or asked about, never accepted in the report.
+
 **Finishing a task: one farm test per lane tip (user 2026-11-10).** A task no longer runs its own farm test and no longer parks on one.
 Your lane's branch stacks its tasks, so the orchestrator runs one farm test (`pc-check,pc-test-farm`) on the lane's tip, which covers
 every task under it, while the reviews run. When every commit is in and the checks above have results:
@@ -134,5 +139,5 @@ Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the 
   A range that promotes or changes game functions: read that file first. Any other range: skip it.
 - **The time box is a note (user 2026-11-17, speedup item 7).** A coder who closes a few minutes inside the brief's time box is recorded in
   the review (one line), not a finding by itself and never the reason for CHANGES REQUESTED. A required item left unfinished still is a
-  finding.
+  finding. The state-identity rule above ("Route rules") binds reviews too: life, the save pass and `rand_calls` alone are not a finding.
 - `nice -n 19`, at most 4 jobs, output through `| tail`. Reply in the pane with the review path and one line.
