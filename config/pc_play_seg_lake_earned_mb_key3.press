@@ -1,7 +1,7 @@
 # Chapter step: 6 -> 6.
 # m7-segroute71-r1 presses; start card-lake-earned-mb-key2-home (m7-pcplay68).
 # m7-pcplay68: area 1 walked live from pass 8040 (livewalk, a dodge of the charging kind-61 records) to (1964, -13572) facing 104, then segroute71's presses from 8192 moved by +64: no hit, life 80 at the key.
-# Inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge.
+# No forge inherited: the start chain reaches new_game through generated cards only (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge.
 # Normal Continue/save-copy chain; docs/pc-playthrough-segroute71.md.
 # Inherited forges: none
 cd:9+400 START,6
