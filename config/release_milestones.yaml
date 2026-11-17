@@ -9407,13 +9407,31 @@ milestones:
   milestone: seg_lake_earned_machine_buster
   start: card-lake-earned-boat1-won-survey
   cd_timing: cpu
-  frames: 27700
+  frames: 28348
   evidence: docs/pc-playthrough.md (m7-pcplay56); Downtown chest 2's Blumebear Parts, Roll's Item Development and Change Weapon
-    by inputs from the earned boat1 card (pcplay54's recipe, chapter 5); ends at the Apple Market arrival; no forge
+    by inputs from the earned boat1 card (pcplay54's recipe, chapter 5); ends at the Apple Market arrival; no forge. m7-pcplay70
+    (docs/playthrough/2-lake.md, P-70) Data's Energy Charge at the same support-car visit before Leave, the rest shifted +648;
+    same end place, life 80 of 80 (was 56).
   press_file: config/pc_play_seg_lake_earned_machine_buster.press
-  input_sha256: 2513277ecf032163c273dfebd165a727a1aa23a88270c67dd65d2371e4fe7c41
+  input_sha256: 0f2cb542d9610baeaefb8bfabd080a2fac361a9c6e977524fdca8593e30b969b
   checks:
-  - pass: 27696
+  - pass: 26290
+    facts:
+      stage: 8
+      win: 27
+      area: 0
+      x: -6368
+      y: -1025
+      z: 2016
+      yaw: 2048
+      hp: 80
+      gmode: 3
+      msg: 0
+      chapter: 5
+      pending_chapter: 5
+      zenny_raw: 38
+    evidence: m7-pcplay70 replay from card-lake-earned-boat1-won-survey; Data's Energy Charge at the support car (life 80 at 25672), control back after Leave.
+  - pass: 28344
     facts:
       stage: 4
       area: 0
@@ -9422,7 +9440,7 @@ milestones:
       y: -1
       z: 3072
       yaw: 2048
-      hp: 56
+      hp: 80
       gmode: 3
       msg: 0
       chapter: 5
@@ -9442,7 +9460,7 @@ milestones:
       passes, shows 0x55B set by 17050 and clear by 21750, 0x4C2 set by 22850, wsel 11 -> 2 by 24300).
   card:
     generate: true
-    at: 27698
+    at: 28346
     files: 1
     chain: copy
 - id: card-lake-earned-pair-takeoff-survey

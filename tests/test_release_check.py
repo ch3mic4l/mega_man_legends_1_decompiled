@@ -1977,9 +1977,9 @@ def test_pcplay56_machine_buster_from_earned_boat1_card_and_loaderless_forges_re
     mb = by_id['card-lake-earned-machine-buster']
     assert mb['start'] == 'card-lake-earned-boat1-won-survey' and mb['cd_timing'] == 'cpu'
     assert mb['press_file'] == 'config/pc_play_seg_lake_earned_machine_buster.press'
-    assert mb['card'] == dict(generate=True, at=27698, files=1, chain='copy')
+    assert mb['card'] == dict(generate=True, at=28346, files=1, chain='copy')  # m7-pcplay70: +648 (Energy Charge)
     facts = mb['checks'][-1]['facts']
-    assert (facts['stage'], facts['area'], facts['wsel'], facts['hp'], facts['zenny_raw'], facts['chapter']) == (4, 0, 2, 56, 38, 5)
+    assert (facts['stage'], facts['area'], facts['wsel'], facts['hp'], facts['zenny_raw'], facts['chapter']) == (4, 0, 2, 80, 38, 5)  # life 80 since m7-pcplay70
     assert mb['checks'][-1]['pass'] < mb['card']['at'] < mb['frames']
     # the forges no entry loaded (census rows 8 and 19)
     assert not {'seg_cardon_springs_owned_card', 'seg_cardon_springs_active_card', 'card-clozer-chained-boss-join'} & set(by_id)
