@@ -98,6 +98,8 @@ s32 func_8010AA1C(StgRec *);
  * Ends with func_80051B68 and one func_800341BC call. What the object is is not known.
  * MATCHING since m7-stagerule1 (F268): the C of st00 func_80106B10 (identical asm), measured in place with tools/diff.py; no functest (the old
  * FUNCTIONAL body was proven by byte identity). */
+/* FUNCTIONAL: the player word +0xC is cleared by a cast word store over the u8 fields f0C..f0F (refused 2026-11-04, a UB-class cast store; re-tiered m7-fakematch3, as st00 func_80106B10); equivalence test src/pc/functest/st09_func_8010A13C.c. */
+#ifdef NON_MATCHING
 void func_8010A13C(StgRec *rec, s32 unused) {
     u8 *grp = (u8 *)rec + 0x308; /* PS1-layout: the group, flags at +0 and the effect word at +0x18 */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -216,6 +218,9 @@ void func_8010A13C(StgRec *rec, s32 unused) {
     func_800341BC((u8 *)&rec->pos, 0x28, 0, 0x8000, rec->f01, grp + 0x18, 0x04000000, 0, 0x80); /* PS1-layout */
     *(u32 *)(grp + 0x18) = 0; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010A13C);
+#endif
 
 s32 func_8003648C(void *arg0, u8 *arg1);
 extern u32 D_8011DFC4[];
@@ -1041,6 +1046,8 @@ void func_8010BE3C(StgRec *h) {
  * func_80031BEC(pos, D_800B51C4, f56, f382) to f56 (mask 0xFFF), moves the record by f44 (func_8002FEA4) and counts up; at 0xB4
  * it clears the counter, sets f09 = 1 and state 0 and clears fCA bit 7 (mask 0x80). Otherwise it turns f56 the same way with
  * the halfword at +0x382 and moves by f44. */
+/* FUNCTIONAL: the mode test reads f08..f0B as one word through a cast (a cast word read over byte fields, refused 2026-11-03; re-tiered m7-fakematch3); equivalence test src/pc/functest/st09_func_8010BED8.c. */
+#ifdef NON_MATCHING
 void func_8010BED8(StgRec *r) {
     StgTail348 *tail = (StgTail348 *)((u8 *)r + 0x348); /* PS1-layout; D7 R1 (2026-11-11): one use, the f382 step of the last turn; the asm forms the base once at the top (addiu a1, s0, 0x348 in the delay slot of the f03 test) and reads +0x3A through it, with no call on that path */
 
@@ -1060,6 +1067,9 @@ void func_8010BED8(StgRec *r) {
     r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, tail->u38.h.f382)) & 0xFFF;
     func_8002FEA4((u8 *)r, (s32)r->f44, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010BED8);
+#endif
 
 extern u32 D_8011E04C[];
 /* An object-loop step: runs the record's per-state handler D_8011E04C[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
@@ -1679,8 +1689,7 @@ void func_8010D148(StgRec *rec) {
 
 /* Chooses animation D/E from the hit flag, saves the heading and enters state 1.
  * Sets the reaction flag and starts all three tint channels at 0x10. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
+/* FAKEMATCH(D7): the +0x348 reaction pointer is formed before func_800322A8 and used once after it (D7, refused 2026-11-02; R2 is for real members only, 2026-11-11) */
 void Stg_actor_reaction_begin(u8 *obj) {
     StgRec *actor = (StgRec *)obj; /* the table passes the record as u8 * */
     u8 *tint;
@@ -1705,9 +1714,6 @@ void Stg_actor_reaction_begin(u8 *obj) {
     tint[1] = 0x10; /* PS1-layout */
     tint[2] = 0x10; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_actor_reaction_begin);
-#endif
 
 /* func_8010BCC8(record), then stores the bytes 1 at +0x387 and 0x10 at +0x64, +0x65 and +0x66. */
 void func_8010D2FC(u8 *rec) {

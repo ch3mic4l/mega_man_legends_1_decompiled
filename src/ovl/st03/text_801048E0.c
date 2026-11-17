@@ -1927,7 +1927,6 @@ STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
  * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
  * of the table whose handler is Stg_near_actor_step), state = 0, f0B = 0 and f09 = f0D & 7 (the mode), starts animation 0 (func_800322A8) and runs
  * Stg_near_actor_step once. Argument: the actor record. Returns nothing. */
-#ifdef NON_MATCHING
 void Stg_near_actor_init(StgRec *actor) {
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;
@@ -1981,9 +1980,6 @@ void Stg_near_actor_init(StgRec *actor) {
     func_800322A8((u8 *)actor, 0, 0);
     Stg_near_actor_step(actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", Stg_near_actor_init);
-#endif
 
 extern u32 D_801168CC[];
 extern u32 D_80116E34[];
@@ -2354,8 +2350,7 @@ PS1_LAYOUT(StgChoiceTail, 0x1E);
  * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
  * A second random draw from the selected D_80116F70 row sets the countdown.
  * The actor and table meanings are unknown, so their address names remain. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the one-use countdowns table pointer is formed before rand() and read once after it (D7, refused); the integer row form does not match. */
+/* FAKEMATCH(countdown-row): the countdowns row pointer is formed before rand() and read once after it (refused 2026-11-07) */
 void func_8010885C(StgRec *rec) {
     StgChoiceTail *tail;
     u8 *countdowns = D_80116F70[0];
@@ -2392,9 +2387,6 @@ void func_8010885C(StgRec *rec) {
     }
     tail->countdown = countdowns[rand() & 0xF];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_8010885C);
-#endif
 
 /* Per frame: when f362 is 0 and f35C is 0 and f360 == f366, loads f56 from f352 and pos from
  * f354; when f362 is nonzero, tail f14 is 0 and tail f18 is 1, loads f56 = (tail fA + 0x800) &

@@ -2725,8 +2725,7 @@ extern u8 D_80118340[];
  * func_8010B7DC(f02) and adds 3 to the state. Case 2 sets fAC = func_8010B7EC(f02), f364 = (f56 + 0x800) & 0xFFF and adds 4 to the state.
  * Cases 0, 1 and 2 use row 0, 1 and 2 of D_80118350 (any other sel row 0); the byte at a random index (rand() & 0xF) of that row is stored
  * in f8 of the tail at +0x348. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(countdown-row): the countdowns row pointer is formed before rand() and read once after it (refused 2026-11-07) */
 void func_80109BEC(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_80118350[0];
@@ -2763,9 +2762,6 @@ void func_80109BEC(StgRec *rec) {
     }
     t->f8 = row[rand() & 0xF];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80109BEC);
-#endif
 
 /* With f362 == 0, the snap (f56 = f352, pos = f354, f1C/f20/f24 = pos << 16) runs only when f35C is
  * 0 and f360 == f366; with f362 != 0 it runs when f35C is 0 and f360 == 1, with f56 = (f352 +

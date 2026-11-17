@@ -403,6 +403,22 @@ def test_functional_function_is_skipped_with_a_note(tmp_path, capsys):
 
 
 @needs_pipeline
+@pytest.mark.parametrize("cls", ["D16", "scalar-extern", "style"])
+def test_an_excluded_or_unknown_fakematch_marker_is_an_error(tmp_path, capsys, cls):
+    root = make_root(tmp_path, TYPES + f'/* FAKEMATCH({cls}): test (refused 2026-11-04) */\nvoid fn(s16 *p) {{ s16 h = *p; *p = h; }}\n')
+    rc, out, _ = run(root, capsys, "fn")
+    assert rc != 0 and "FAKEMATCH marker" in out and cls in out
+
+
+@needs_pipeline
+def test_an_allowed_fakematch_marker_is_linted_as_plain_c(tmp_path):
+    root = make_root(tmp_path, TYPES + '/* FAKEMATCH(D7): test (refused 2026-11-02) */\nvoid fn(s16 *p) { s16 h = *p; *p = h; }\n')
+    unit = formlint.unit_for(root, "fn", None)
+    job = formlint.prepare_job(root, unit, "fn")
+    assert job.fakematch == ["D7"] and not job.error and job.variants
+
+
+@needs_pipeline
 def test_json_output(syn_root, capsys):
     rc, out, _ = run(syn_root, capsys, "needed_u8", "--json")
     data = json.loads(out)
@@ -497,6 +513,23 @@ def test_range_lists_only_changed_matching_functions(tmp_path, capsys):
     funcs = json.loads(out)["functions"]
     assert [f["function"] for f in funcs] == ["other"]
     assert rc == 1 and funcs[0]["variants"][0]["what"].startswith("local `x`: u8")
+
+
+@needs_pipeline
+def test_range_lists_a_promotion_whose_body_is_unchanged(tmp_path):
+    body = "s32 keep(s16 *p) {\n    s16 h = *p;\n    return h;\n}\n"
+    base = TYPES + '#include "include_asm.h"\n#ifdef NON_MATCHING\n' + body + '#else\nINCLUDE_ASM("asm/us/main/nonmatchings/syn", keep);\n#endif\n'
+    root = make_root(tmp_path, base)
+    git = lambda *a: subprocess.run(["git", *a], cwd=root, check=True, capture_output=True, text=True)  # noqa: E731
+    git("init", "-q")
+    git("config", "user.email", "t@example.com")
+    git("config", "user.name", "t")
+    git("add", "src")
+    git("commit", "-q", "-m", "base")
+    rev = git("rev-parse", "HEAD").stdout.strip()
+    (root / "src/main/syn.c").write_text(TYPES + '#include "include_asm.h"\n/* FAKEMATCH(D7): test (refused 2026-11-02) */\n' + body)
+    found, _ = formlint.functions_changed(root, rev, None)
+    assert [f for _, f in found] == ["keep"]
 
 
 # --- real functions of the swarm commit d48e5653 (reviewers' hand measurements) ------------------------------------

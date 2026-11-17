@@ -670,6 +670,29 @@ queue (`--tier codex`) once their build verdict is in.
 **What a coder runs at the end of its task:** the checks its brief lists, then its report, then `servbot done ID --report PATH` (or `park`), then one
 line in the pane with the report path. It never adds tasks; if it finds more work it says so in the report and the orchestrator adds the task.
 
+## Flow report, daily retro, and who may change what
+
+Two timers keep the improvement loop running by itself (user 2026-11-17: "so I don't have to keep asking"; task retro1). Files in
+`tools/orch/systemd/`, installed by the user with `tools/orch/install_flow_units.sh` (never by an agent):
+- **`mml-flowreport.timer`**, every 15 minutes: `tools/flowreport.py --notify-agent mml-orchestrator` (figures and alerts: `tools/orch/README.md`,
+  "Flow report"). A new alert prompts the orchestrator once.
+- **`mml-retro.timer`**, daily 08:00 local: `tools/orch/retro_queue.py` adds one Codex task `mml-retro-DATE` from `config/servbot-templates/retro.md`
+  (idempotent per date). The reader is a Codex reviewer pane, not the orchestrator: it reads the fresh flow figures, the day's changes-requested reviews and
+  yesterday's retro, and writes `.team/retro-DATE.md` with one bottleneck and at most three proposals, each marked Tier A or B. Every finding carries
+  one class (`docs`, `lint`, `rule`, `code`, `process`; one per finding, `lint` first: `docs/lane-rules.md`, "Reviewer rules"); a class whose seven-day count is three or more gets a lint or a rule line.
+  The seven-day count is today's tally plus the `CLASSES: docs=N lint=N rule=N code=N process=N` line (directly above `STATUS: DONE`) of each retro report of the six days before; `retro_queue.py` lists those lines in the task.
+
+**Tier A: the orchestrator applies it, then reports it.** A change inside the existing rules: dispatch order, a fix task first, a new or stricter lint,
+a service or script repair, a brief wording that restates an existing rule. It goes through the normal task and review. The orchestrator adds one line
+to `.team/orch/retro-log.md`: date, the proposal, the task id, the figure it should move.
+
+**Tier B: the user decides.** Anything that changes a review rule, a ruling of the user, the merge gate, the golden rules, model or usage settings, or
+what is pushed. The orchestrator sends the retro's `## For the user` section to the user as one digest a day and applies nothing from it until the user
+answers. A proposal with no tier, or one the orchestrator is unsure about, is Tier B.
+
+**The orchestrator's own part.** On a new flow alert: act on it, or say in `.team/orch/retro-log.md` why not. When the retro task finishes: read the
+retro once, do its Tier A items, send the digest. It never edits the retro (the next retro reads the log to judge whether a figure moved).
+
 ## Reviewer brief
 
 Read `CLAUDE.md` and `docs/legal.md` first. Review the diff the orchestrator points you to. Report

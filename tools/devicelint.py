@@ -40,6 +40,9 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fakematch  # noqa: E402  (the FAKEMATCH marker classes, user ruling 2026-11-16)
+
 NEAR = 2                    # a justifying comment within this many lines of the site counts
 
 KEYWORDS = {"if", "else", "while", "for", "do", "switch", "case", "default", "return", "break", "continue", "goto", "sizeof", "typedef", "extern",
@@ -137,6 +140,12 @@ RULES = [
      "hand-written cast store over two typed fields, refused 2026-11-08 (retry18 / pairstudy1 / retry20c rulings; named macros allowed; "
      "four-field constant and computed-pair macros allowed 2026-11-10; the three-field computed word PS1_SET_HALF_BYTE_BYTE_WORD 2026-11-10, question 21; "
      "the byte-pair read PS1_GET_BYTE_PAIR_HALF and SVECTOR.pad as a pair field 2026-11-10, questions 31 and 33)", None),
+    ("D17", "fakematch-marker",
+     "a `/* FAKEMATCH(<class>): ... */` marker (tools/fakematch.py) that names an excluded class (UB: D14, D16, cast-read, f15C-union, "
+     "scalar-extern, unset-local, bound-overrun, unprototyped-args, narrow-param), an unknown class or none; a marker with allowed classes "
+     "accepts its classes' own rules in that function (D7 for D7/countdown-row/addr-across-call, D5/D6 frame-pad, D1 reload-block, "
+     "D15 carry-temp, D4 parked-const, D13 F354, D3 volatile) and nothing else",
+     "the FAKEMATCH tier (user 2026-11-16): byte-identical C through a marked style device; never a form a ruling calls UB", None),
 ]
 RULE = {r[0]: r for r in RULES}
 
@@ -2264,6 +2273,8 @@ def lint_source(old, new, include_dir=None, only=None):
     old_src = Src(old) if old else None
     cbl = src.comment_lines()
     out, checked = [], []
+    marks = {ln: (name, classes) for ln, name, classes, _ in fakematch.markers(new)}
+    by_func = {name: (ln, classes) for ln, (name, classes) in marks.items() if name}
     for name in src.funcs:
         if only is not None and name not in only:
             continue
@@ -2271,8 +2282,24 @@ def lint_source(old, new, include_dir=None, only=None):
             continue
         checked.append(name)
         fn = Fn(src, name, cbl)
+        hits = []
         for rule in FUNC_RULES:
-            rule(fn, out)
+            rule(fn, hits)
+        if name in by_func:
+            # FAKEMATCH (user 2026-11-16): the marker's classes accept their own devices; an excluded (UB) class or an
+            # unknown one is a finding, and every other device stays flagged.
+            ln, classes = by_func[name]
+            ok = fakematch.accepted_rules(classes)
+            hits = [h for h in hits if h[2] not in ok]
+            for c in classes:
+                if c in fakematch.EXCLUDED:
+                    hits.append((ln, name, "D17", f"FAKEMATCH({c}) names an excluded class ({fakematch.EXCLUDED[c]}: UB): "
+                                                  "the function stays FUNCTIONAL"))
+                elif c not in fakematch.ALLOWED:
+                    hits.append((ln, name, "D17", f"FAKEMATCH({c}): unknown device class"))
+            if not classes:
+                hits.append((ln, name, "D17", "FAKEMATCH marker names no device class"))
+        out += hits
     if checked and re.search(r"^extern\b", src.lit, re.M):
         old_lines = {l.strip() for l in (old or "").split("\n")}
         new_lines = {i + 1 for i, l in enumerate(new.split("\n")) if l.strip() and l.strip() not in old_lines}

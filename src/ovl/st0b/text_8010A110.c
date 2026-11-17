@@ -2234,39 +2234,18 @@ void func_8010DA20(StgRec *rec, u8 *blk) {
 }
 
 /* Returns 1 when f56 is within 0x50 of func_800310CC(rec + 0x1C, player fix) (difference tested
- * in either direction, no wrap), else 0. The call is made again in each arm.
- * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
-#ifdef NON_MATCHING
+ * in either direction, no wrap), else 0. The call is made again in each arm (the st05 copy func_80119D90's form). */
 s32 func_8010DB7C(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     VECTOR *pos = (VECTOR *)((u8 *)rec + 0x1C); /* PS1-layout */
-    u8 *target;
 
-    /* the bearing is recomputed with a fresh call in each arm: the original calls func_800310CC three times */
-    if (rec->f56 - func_800310CC(pos, (VECTOR *)&pl->fix) < 0) {
-        if (func_800310CC(pos, (VECTOR *)&pl->fix) - rec->f56 >= 0x50) {
-            /* unused store, required for matching: removing it changes 5 differing lines and shrinks the function from 172 to 160 bytes */
-            target = (u8 *)&pl->fix;
-            return 0;
-        }
+    if ((rec->f56 - func_800310CC(pos, (VECTOR *)&pl->fix) < 0
+             ? func_800310CC(pos, (VECTOR *)&pl->fix) - rec->f56
+             : rec->f56 - func_800310CC(pos, (VECTOR *)&pl->fix)) < 0x50) {
         return 1;
     }
-    target = (u8 *)&pl->fix;
-    if (rec->f56 - func_800310CC(pos, (VECTOR *)target) >= 0x50) {
-        /* identical arms kept apart so cc1 leaves the two return 0 tails as the original has them */
-        /* device: identical if/else arms (D12), refused 2026-11-02 */
-        if (target) {
-            return 0;
-        } else {
-            return 0;
-        }
-    }
-    return 1;
+    return 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010DB7C);
-#endif
 
 /* When state is 0: the halfword at blk +0x18 = (halfword at +0x16) % 40 + 0x5A, state++. Then r
  * = func_8003648C(blk + 0x40, rec), func_8002FEA4(rec, 0x300, 0, 0), and the halfword at
