@@ -8945,13 +8945,15 @@ milestones:
 - id: card-earned-woods-license
   milestone: 36
   start: card-road-stage10
-  frames: 47518
+  frames: 55526
   cd_timing: cpu
-  evidence: docs/pc-playthrough-segroute75.md; Woods boss victory, license and Downtown by inputs; no forge.
+  evidence: 'docs/pc-playthrough-segroute75.md; Woods boss victory, license and Downtown by inputs; no forge. m7-pcplay70
+    (docs/playthrough/1-forest-cardon.md, P-70): Data''s heal at the support car before the save (Energy Charge, life 33 -> 80),
+    then the old presses shifted +8008 from the stage-5 door: same end place, life 80 of 80 (was 33).'
   press_file: config/pc_play_seg_woods_earned_license.press
   card:
     generate: true
-    at: 47516
+    at: 55524
     files: 1
     chain: copy
   checks:
@@ -8968,12 +8970,27 @@ milestones:
       chapter: 1
       pending_chapter: 1
     evidence: P-S75 full replay of input-earned Woods ancestry; ordinary Continue/save copy, no override.
-  - pass: 47510
+  - pass: 52900
+    facts:
+      stage: 6
+      win: 25
+      area: 0
+      hp: 80
+      gmode: 3
+      msg: 0
+      x: 544
+      y: -769
+      z: 1408
+      yaw: 1024
+      chapter: 2
+      pending_chapter: 2
+    evidence: m7-pcplay70 replay from card-road-stage10; Data's Energy Charge done (life 80 at 47124), control back after Leave.
+  - pass: 55518
     facts:
       stage: 5
       win: 24
       area: 0
-      hp: 33
+      hp: 80
       msg: 0
       x: 6177
       y: -1
@@ -8981,8 +8998,8 @@ milestones:
       yaw: 2136
       chapter: 2
       pending_chapter: 2
-    evidence: P-S75 full replay of input-earned Woods ancestry; ordinary Continue/save copy, no override.
-  input_sha256: 7781a78227dc8f27b917005d6f84b94383da171b193fa3d1e08d089cd3614abb
+    evidence: m7-pcplay70 replay from card-road-stage10 (the P-S75 end place, old pass 47510 + 8008); life 80 (was 33).
+  input_sha256: 95569f27e2015765ebe475c845b2a72e363980e31ae7cda852da1e2964b7e87a
 - id: card-earned-road-604-survey
   milestone: 36
   start: card-road-stage10

@@ -1024,11 +1024,11 @@ def test_input_earned_woods_replaces_only_own_survey_and_preserves_history():
     assert by_id['card-earned-road-604-survey']['press_file'] == 'config/pc_play_woods_forge.press'
     woods = by_id['card-earned-woods-license']
     assert woods['start'] == 'card-road-stage10'
-    assert woods['frames'] == 47518
-    assert woods['card'] == {'generate': True, 'at': 47516, 'files': 1, 'chain': 'copy'}
+    assert woods['frames'] == 55526  # m7-pcplay70: Data's heal before the save (+8008)
+    assert woods['card'] == {'generate': True, 'at': 55524, 'files': 1, 'chain': 'copy'}
     assert woods['press_file'] == 'config/pc_play_seg_woods_earned_license.press'
-    assert woods['input_sha256'] == '7781a78227dc8f27b917005d6f84b94383da171b193fa3d1e08d089cd3614abb'
-    assert woods['checks'] == [{'pass': 36910, 'facts': {'stage': 10, 'win': 29, 'area': 0, 'hp': 33, 'msg': 0, 'x': -4736, 'y': -1, 'z': 7808, 'chapter': 1, 'pending_chapter': 1}, 'evidence': 'P-S75 full replay of input-earned Woods ancestry; ordinary Continue/save copy, no override.'}, {'pass': 47510, 'facts': {'stage': 5, 'win': 24, 'area': 0, 'hp': 33, 'msg': 0, 'x': 6177, 'y': -1, 'z': -1503, 'yaw': 2136, 'chapter': 2, 'pending_chapter': 2}, 'evidence': 'P-S75 full replay of input-earned Woods ancestry; ordinary Continue/save copy, no override.'}]
+    assert woods['input_sha256'] == '95569f27e2015765ebe475c845b2a72e363980e31ae7cda852da1e2964b7e87a'
+    assert woods['checks'] == [{'pass': 36910, 'facts': {'stage': 10, 'win': 29, 'area': 0, 'hp': 33, 'msg': 0, 'x': -4736, 'y': -1, 'z': 7808, 'chapter': 1, 'pending_chapter': 1}, 'evidence': 'P-S75 full replay of input-earned Woods ancestry; ordinary Continue/save copy, no override.'}, {'pass': 52900, 'facts': {'stage': 6, 'win': 25, 'area': 0, 'hp': 80, 'gmode': 3, 'msg': 0, 'x': 544, 'y': -769, 'z': 1408, 'yaw': 1024, 'chapter': 2, 'pending_chapter': 2}, 'evidence': "m7-pcplay70 replay from card-road-stage10; Data's Energy Charge done (life 80 at 47124), control back after Leave."}, {'pass': 55518, 'facts': {'stage': 5, 'win': 24, 'area': 0, 'hp': 80, 'msg': 0, 'x': 6177, 'y': -1, 'z': -1503, 'yaw': 2136, 'chapter': 2, 'pending_chapter': 2}, 'evidence': 'm7-pcplay70 replay from card-road-stage10 (the P-S75 end place, old pass 47510 + 8008); life 80 (was 33).'}]
     forest = by_id['card-earned-forest-604-survey']
     assert forest['start'] == 'card-earned-woods-license'
     assert forest['frames'] == 6190
