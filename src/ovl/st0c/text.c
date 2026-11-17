@@ -364,14 +364,12 @@ extern s8 D_800B55FE[];
 /* Draw set-up of the title entry D_800C1B61 selects (st0c's copy of the family in the st0b..st1e overlays): the list func_80022FD4 gets from D_8010C3A4, the entry's rectangle
  * (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50. In scene D_800C1B62 = 0 D_800B55FE becomes 1 when
  * flag 0x1A is set, else 0; in any other scene D_8010C47E becomes 3 (below scene 7) or 0x1B and the player's byte f44E 1. Then the spawn list (func_8002EA50), the block and record
- * (func_800371A0), func_8005DC10(0) and the controller's next step func_80100DE8. The player pointer is taken after the 0x48 store (matching form: it then stays out of a saved register). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the reused rectangle offset/word is a scheduling device. The PS1
- * build retains assembly. Test: src/pc/functest/st0c_Stg_entry_setup.c. */
+ * (func_800371A0), func_8005DC10(0) and the controller's next step func_80100DE8. rect_off is reused for the entry's word once the corners are read. Test: src/pc/functest/st0c_Stg_entry_setup.c. */
+/* FAKEMATCH(F354): the player pointer is taken after the 0x48 store, ahead of the unrelated 0x4C and flag stores, and read once at f44E (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
-    s32 entry, rec;
+    s32 rec;
     PL_WORK *pl;
 
     func_80022FD4(PS1_P(u32, D_8010C3A4[D_800C1B61[0]]));
@@ -411,9 +409,6 @@ void Stg_entry_setup(void) {
     func_8005DC10(0);
     func_80100DE8();
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", Stg_entry_setup);
-#endif
 
 /* func_8001DEE4(), then func_8001E4C4(D_8010CB98, &D_8010CBA0[D_800C1B62[0]]), then D_800989FC =
  * 0. */
