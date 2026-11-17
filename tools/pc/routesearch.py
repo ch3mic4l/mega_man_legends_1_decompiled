@@ -42,7 +42,7 @@ sweep runs every variant once and ranks them. climb is branch-before-each-hit hi
 parent's hp dropped (after --after), cuts the parent's presses `back` passes before each hit, plays every variant from there, and makes
 the best child the next parent; it stops when no child beats the parent, when the parent takes no more hits, or after --rounds. beam plays [start, stop) in --seg slices: every
 beam member gets k/width random draws of `params`, the --width best that live to the slice's end go on; when all die it redraws (3
-times), then steps back one slice. score ranks runs that already exist. hits prints the passes where hp dropped. cut drops the presses
+times), then steps back one slice (m7-uptown2: n slices when that slice has failed n times). score ranks runs that already exist. hits prints the passes where hp dropped. cut drops the presses
 from pass P on (with --game-log, by the pass each press really went down at, which a `cd:N+K` press needs). splice (m7-pcplay66) makes
 one run across a card: the parent's presses before its save, then the child leg's presses moved onto that run (see splice_press).
 
@@ -575,6 +575,7 @@ def cmd_beam(a, spec, rng):
     out.mkdir(parents=True, exist_ok=True)
     slack = max(12, 2 * spec.get("step", 2))
     beam, frm, stack, everything, backs, best = [{"label": "root", "press": a.pre, "score": 0}], a.start, [], [], 0, None
+    fails = {}   # m7-uptown2: slice start -> times no draw lived; a slice that fails again backs off one slice further each time
     while frm < a.stop:
         end, alive = min(frm + a.seg, a.stop), []
         for attempt in range(4):
@@ -592,7 +593,9 @@ def cmd_beam(a, spec, rng):
             if not stack or backs >= a.max_back:
                 print(line + "; no earlier slice to go back to, stopping" if not stack else line + f"; went back {backs} times, stopping")
                 break
-            beam, frm = stack.pop()
+            fails[frm] = fails.get(frm, 0) + 1
+            for _ in range(min(fails[frm], len(stack))):
+                beam, frm = stack.pop()
             backs += 1
             print(line + f" after 4 draws; back to the slice at {frm}")
             continue

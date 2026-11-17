@@ -262,6 +262,16 @@ def test_beam_with_nothing_alive_says_so(toy, capsys):
     assert rc == 1 and out[0] == "100-300: 0/2 alive; no earlier slice to go back to, stopping" and out[1] == "routesearch beam: nothing lived through the first slice"
 
 
+def test_beam_backs_off_further_when_a_slice_fails_again(toy, capsys):
+    # m7-uptown2: a lineage that always lives through 300-500 and always dies in 500-700 is left: the second failure at 500 backs off
+    # two slices, to 100, not back to 300 forever
+    tmp, write, pre = toy
+    rc = rs.main(["beam", write(params={"dodge": [1], "dmg": 100}, alive="last_pass <= 500"), str(tmp / "b"), "--pre", pre, "--start", "100",
+                  "--stop", "700", "--seg", "200", "--k", "1", "--width", "1", "--max-back", "2", "--jobs", "1"])
+    backs = [x.split("; ")[1] for x in capsys.readouterr().out.splitlines() if x.startswith("500-700")]
+    assert rc == 0 and backs == ["back to the slice at 300", "back to the slice at 100", "went back 2 times, stopping"]
+
+
 def test_score_hits_and_cut_commands(toy, capsys):
     tmp, write, pre = toy
     rs.main(["sweep", write(), str(tmp / "o"), "--pre", pre, "--from", "100", "--end", "700", "--grid", "dodge=0,1", "--keep", "all"])
