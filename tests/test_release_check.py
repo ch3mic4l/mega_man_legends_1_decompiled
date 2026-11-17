@@ -1022,17 +1022,16 @@ def test_earned_604_survey_preserves_the_historical_woods_and_forest_chain():
         'stage': 10, 'win': 29, 'area': 0, 'hp': 80, 'flag7e1': 0,
         'x': [-2077, -2045], 'y': [-1553, -1521], 'z': [9679, 9711]})]
     forest = by_id['card-earned-forest-604-survey']
-    assert forest['start'] == survey['id']
-    assert forest['card'] == {'generate': True, 'at': 19300, 'files': 1, 'chain': 'copy'}
-    # m7-pcplay53 merge: lane6's pcplay47/49 rewrote card-forest-entrance (press and checks), so the survey keeps master's
-    # old forest presses as their own file and the historic checks it was recorded against (hp 96 -> 80) are written here.
-    assert forest['press_file'] == 'config/pc_play_forest_entrance_s65.press'
+    # m7-pcplay69: the forest card is earned from card-road-stage10 (the Woods boss won by inputs, then the P-S65 walk), so the
+    # forged survey is off the chain; same end place and state as the P-S65 card (pcplay53's 96 -> 80 checks), but hp 33
+    assert forest['start'] == 'card-road-stage10' and forest['start'] == survey['start']
+    assert not [e['id'] for e in doc['milestones'] if e.get('start') == survey['id']]
+    assert forest['card'] == {'generate': True, 'at': 47124, 'files': 1, 'chain': 'copy'}
+    assert forest['press_file'] == 'config/pc_play_forest_entrance_earned.press'
     expected = [
-        (17600, {'stage': 5, 'area': 0, 'hp': 96, 'msg': 0, 'chapter': 2, 'pending_chapter': 2}),
-        (19290, {'stage': 3, 'win': 22, 'area': 2, 'hp': 96, 'msg': 0, 'gmode': 3, 'chapter': 2,
+        (45816, {'stage': 5, 'area': 0, 'hp': 33, 'msg': 0, 'chapter': 2, 'pending_chapter': 2}),
+        (47114, {'stage': 3, 'win': 22, 'area': 2, 'hp': 33, 'msg': 0, 'gmode': 3, 'chapter': 2,
                  'pending_chapter': 2, 'x': 6144, 'y': -1, 'z': 24576, 'yaw': 2136})]
-    for _, facts in expected:
-        facts['hp'] = 80
     assert [(c['pass'], c['facts']) for c in forest['checks']] == expected
     historic = by_id['card-forest-entrance']                # lane6 m7-pcplay47: from the earned road card, the forge retired
     assert historic['start'] == 'card-road-stage10'
