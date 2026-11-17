@@ -1,5 +1,5 @@
 # The gate Python tests: where each runs (tools/orch/gate_pytest.sh; task m7-gatefarm1, 2026-11-16). farm = needs only the tracked files
-# and the venv (it passed with no failure and no extra skip in a game-free `git archive` copy); local = reads game data, build/, bin/ or a
+# and the venv (it passed with no failure and no extra skip in a game-free `git archive` copy, and on the farm 2026-11-17); local = reads game data, build/, bin/ or a
 # submodule. A test file not listed runs locally. seconds = the gate time when classified (.team/orch/pytest-times.tsv).
 file	class	reason	seconds
 tests/test_absrefs.py	farm	passes in a game-free git-archive copy, no skips	3.3
@@ -116,7 +116,7 @@ tests/test_redux_kernel.py	farm	passes in a game-free git-archive copy, no skips
 tests/test_redux_libcard.py	farm	its 56 capture cases skip here too unless MML_LIBCARD_REAL_LOGS is set (the gate does not set it)	211.5
 tests/test_redux_libcd.py	farm	its capture cases skip here too unless MML_LIBCD_REAL_LOG is set (the gate does not set it)	32.6
 tests/test_redux_libgpu.py	farm	passes in a game-free git-archive copy, no skips	1.6
-tests/test_redux_libsnd.py	farm	passes in a game-free git-archive copy, no skips	0.6
+tests/test_redux_libsnd.py	local	skips 4 cases on the farm (no Lua 5.4 library in the image; they run here)	0.6
 tests/test_redux_libsnd_fixtures.py	farm	passes in a game-free git-archive copy, no skips	0.6
 tests/test_redux_otmap.py	farm	passes in a game-free git-archive copy, no skips	0.3
 tests/test_redux_ramhash.py	local	host-dependent skips (libluajit)	6.9
@@ -133,7 +133,7 @@ tests/test_routesearch.py	farm	passes in a game-free git-archive copy, no skips
 tests/test_san_test.py	farm	passes in a game-free git-archive copy, no skips	19.1
 tests/test_savesum_check.py	farm	passes in a game-free git-archive copy, no skips	6.1
 tests/test_seq_build.py	farm	passes in a game-free git-archive copy, no skips	0.2
-tests/test_servbot_config.py	farm	passes in a game-free git-archive copy, no skips	0.7
+tests/test_servbot_config.py	local	skips 5 cases on the farm (no Servbot source there; they run here)	0.7
 tests/test_shift.py	local	skips 5 of 421 tests without game data or build/ (here 1): make has not run	4.6
 tests/test_signidx.py	farm	passes in a game-free git-archive copy, no skips	0.2
 tests/test_smoke.py	local	needs the disc image and build/pc	8.9

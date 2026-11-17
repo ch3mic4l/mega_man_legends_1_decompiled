@@ -14,7 +14,7 @@ What it does, every farm command from inside /farm/home/chris:
    over `farm ls -a` plus the folder's recorded job ids) are swept;
 3. a setup job (`farm run -d --key mml-gpt-<token>-setup-a1[@TASK] --where nfs --no-venv`) makes ONE venv in the run folder with uv: this
    host's Python major.minor and requirements.txt's pins (the farm's NFS path is the same on every node);
-4. then one job per shard (`...-sNN-a1`): unpack the archive into the shard's own folder, `git init` + one commit there (tools that ask
+4. then one job per shard (`...-farmNN-a1`): unpack the archive into the job's own /scratch (wiped when it ends), `git init` + one commit there (tools that ask
    git for the tree's top), link the venv, `pytest -q -p no:cacheprovider -rs --junitxml` on the shard's files under `timeout`;
 5. `farm wait` on every job (300 s steps; a doubtful submit reply is settled by the identical command, same key, then by the farm's
    records); a job the farm reports `lost` (an agent restart: exit 143, "please resubmit") is resubmitted ONCE with its next key
@@ -80,7 +80,7 @@ if [ "$MODE" = setup ]; then
   st ok; echo "setup ok" >&3; exit 0
 fi
 TMO=$3
-mkdir "$W/tree" && cd "$W/tree" || fail "mkdir tree"
+TREE=$(mktemp -d /scratch/gpt-tree.XXXXXX 2>/dev/null || mktemp -d) && cd "$TREE" || fail "mkdir tree"   # the job's /scratch: NFS made unpack + git init ~2 min
 zstd -dc "$D/src.tar.zst" | tar --no-same-owner -xf - || fail "unpack"
 git init -q && git add -A && git -c user.name=gate -c user.email=gate@localhost commit -q -m tree || fail "git init"
 ln -s "$D/.venv" .venv || fail "venv link"
@@ -89,7 +89,7 @@ timeout "$TMO" nice .venv/bin/python -m pytest -q -p no:cacheprovider -rs --juni
 rc=$?
 echo $rc > "$W/rc"
 peak=$(cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0)
-cd "$D" && rm -rf "$W/tree"
+cd "$D" && rm -rf "$TREE"
 st ok "$rc" "$(( $(date +%s) - t0 ))" "$peak"
 echo "$S rc $rc: $(tail -n 1 "$W/pytest.log")" >&3
 """
