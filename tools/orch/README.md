@@ -26,17 +26,21 @@ status (waiting, held, failed, ready) is read off its test job and its tasks' re
 `tools/flowreport.py` (task flowreport1, 2026-11-17) measures how work flows through the team on a timer with no model: the figures the user
 once had to collect by hand from Servbot, git and these logs. It is read-only (no `git fetch`, no network) and writes four files here, each
 atomically: `flow-report.md` (the report, about 70 lines), `flow-report.json` (the same figures as numbers, plus the alerts), `flow-alerts.log`
-(new alerts, appended, one line each with a local timestamp) and `flow-state.json` (the alerts in force and when each was last reported).
-Run `.venv/bin/python tools/flowreport.py --dry-run` to see the report without writing. Exit 0 no new alert, 1 a new alert, 2 collection error.
+(new alerts, one line each with a local timestamp, the old lines kept and the whole file replaced) and `flow-state.json` (the alerts in force
+and when each was last reported). `flow-state.json` is written last: if any write fails the run exits 2 and the next run reports the same alerts
+again. A damaged state file (a timestamp that is not a finite number) only loses those entries; they are reported again.
+Run `.venv/bin/python tools/flowreport.py --dry-run` to see the report without writing. Exit 0 no new alert, 1 a new alert, 2 an error with a
+one-line message: a missing or failing `servbot` / `git`, an unreadable input, a malformed `config/flowreport.yaml` (an unknown key, a threshold or
+`realert_hours` that is not a finite number >= 0, `branches` that is not a lane -> branch map), a write failure.
 
 | figure | what it is |
 |---|---|
 | 1. Lanes | per coder lane (the `lane:` panes of `config/servbot.yaml`): age of its last merge into `master` (a first-parent `Merge <lane or branch> at ...`; lane1's merges read `farmhits`), its open tip (status, revision), that revision's commits not yet in `master` and the age of the oldest, and how many reviews in a row asked for changes (ended by an approval) |
 | 2. Reviews | approve / changes counts and the changes rate for the last 10 finished reviews, for the window and per day for the last 3 days; findings by severity (`P0`..`P3`) and by `class=` tag (`untagged` without one) read from the window's review files; a missing file is counted, never an error |
 | 3. Latency | for each tip merged in the window, from the finish of its last coder task (its `tasks` and `fixes`) to the merge commit; median and worst |
-| 4. Idle lanes | for a lane that started a coder task in the window: gaps between one coder task's finish and the next one's start (clipped to the window), and the current gap when nothing runs on it; a lane with no task in the window is `inactive` and never alerted |
+| 4. Idle lanes | for a lane that started a coder task in the window, one line, the current state first (`a task is running`, or `nothing running for N` with the queued count), then the window's gaps between one coder task's finish and the next one's start (clipped to the window): their count, total and worst, labelled `(include paused time)` because a lane the user paused shows the pause as a gap; a lane with no task in the window is `inactive` and never alerted |
 | 5. Unprocessed events | tasks (not cancelled ones) and jobs that finished after `wake-state.json`'s `last_poll`: the count and the oldest, with its age; also the tips that are ready |
-| 6. Push and gate | commits `master` is ahead of `origin/master`, hours since the last push (`git reflog show origin/master`, the newest "update by push"), the newest `gateN.log` (highest N; last line `GATE60 GREEN <sha>` or `GATE60 FAILED`, none yet = running) and how many gates in a row failed |
+| 6. Push and gate | commits `master` is ahead of `origin/master`, hours since the last push (`git reflog show origin/master`, the newest "update by push"), the newest `gateN.log` (highest N; last line `GATE60 GREEN <sha>` or `GATE60 FAILED`, none yet = running) and how many gates in a row failed (counted back to the first GREEN, with no cap; a log still running is skipped) |
 
 Alerts: each is one line `ALERT <key> <subject>: <text>`; thresholds are in `config/flowreport.yaml` (a missing key takes the default).
 
@@ -50,6 +54,9 @@ Alerts: each is one line `ALERT <key> <subject>: <text>`; thresholds are in `con
 | `tip_ready_minutes` | 30 | a tip has been `ready` and unmerged for longer (since its test job or newest review finished, whichever is later) |
 | `origin_behind_hours` | 8 | `master` is ahead of `origin/master` and the last push is older |
 | `gates_failed_in_a_row` | 2 | that many gates in a row failed |
+
+The duration and rate limits trip only when the value is strictly above the limit (equal does not trip); the two count limits (`lane_changes_in_a_row`,
+`gates_failed_in_a_row`) trip at the limit.
 
 An alert is **new** when it was not in force at the last run, or was last reported more than `realert_hours` (default 6) ago; an alert that stops
 holding is dropped from `flow-state.json` and is reported again if it returns. `--notify-agent NAME` sends the new ones (at most 6 lines and the
