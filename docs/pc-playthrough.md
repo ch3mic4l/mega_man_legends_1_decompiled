@@ -1820,6 +1820,19 @@ from `card-lake-earned-life-ruins-survey` on. A read-only GDB probe of segroute7
   then pcplay56's presses from 20484 moved by -2798. A pause after the Uptown entry alone does not do: the old Uptown presses were
   tuned after hit 3's knockback. Card at 24900: life 80, every other checked fact (place, 380z, wsel 2, parts, flags, chapter) and
   the saved flag region the same as at 27698.
+- **m7-pcplay68fix: the three cards against BASE's (6b0332792's routes, not the first pcplay68 candidate).** Both chains replayed from
+  one boat1-won-survey card (`build/pc/p68fix/`). State line at the last pass before the save (74 fields): machine-buster 27697
+  against 24899, key2 11789 against 11535, key3 11899 against 11963 differ in `hp` (56/32/32 to 80), `pass` and `rand_calls` only
+  (2291/1971, 8846/8829, 7189/7188). `rand_calls` is pc_game's count of `psyq_rand` calls since the process started
+  (`src/pc/psyq/libkernel.c`); it is not saved, every leg starts a new process, and the game calls no `srand`
+  (`src/pc/runtime/kernel.h`). On the card it shows only as the six seal seed words (`rand()` outputs, P16) and the result words.
+  The children replayed from the old and the new card (ruins and key1 under machine-buster, key2-home under key2) give
+  byte-identical state logs, `rand_calls` included. Save images, word by word outside the seal: play time (+0x30..+0x37 glyphs,
+  +0x104, +0x108, +0x180) and life (+0x1CC) on all three; key2's card also differs in five words at +0x16F8..+0x171B of the
+  0xA00-byte block `D_800BC9B8` saved at +0x1280 (one bit column set where BASE's walk cleared it, one bit cleared where BASE's was
+  set), carried unchanged into key2-home and key3. The leg clears bits of that block cell by cell as it walks Lake area 1, so it is
+  most likely the area map's visited cells (not confirmed); key2-home's state log is the same from either card. The rest of each
+  128 KiB card is identical.
 
 **For the release chain.** The card does not join lane3's chain by itself: segroute71's Junk Shop sells the part for 320z of its
 1,980z, so from this card its purchases are 220z short (Life Gauge 500z, Power Raiser 860z, Range Booster 520z against 1,660z);
