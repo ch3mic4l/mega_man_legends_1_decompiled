@@ -120,6 +120,8 @@ if cmd == "map":
     for job in jobs:
         arg = job["argv"][-1]
         lost = cfg.get("lost", [])
+        if arg in cfg.get("batch_node", {{}}) and not opts.get("--node") and attempt == 1:
+            job["node"] = cfg["batch_node"][arg]        # m7-ftslow2: the first attempt's machine, per batch (default fake-node)
         if arg in lost and (attempt == 1 or cfg.get("lost_always")):
             job.update(state="lost", active=False, reason="lost: node went offline")
         elif arg in cfg.get("oom", []) and attempt == 1:
@@ -136,6 +138,8 @@ if cmd == "map":
             env = dict(os.environ, FARM_NODE="fake-node", FARM_CPUS="1")
             if opts.get("--avx2"):      # the Ryzen lab machines only
                 job["node"] = env["FARM_NODE"] = "fake-ryzen"
+            if job["node"] != "fake-node":                  # batch_node
+                env["FARM_NODE"] = job["node"]
             if opts.get("--node"):      # pinned (m7-ftslow1: the retries go to big-box / white-box)
                 job["node"] = env["FARM_NODE"] = opts["--node"]
             run_cwd = os.getcwd()
@@ -446,12 +450,56 @@ def test_a_timeout_twice_is_still_that_functions_failure(env, capsys):
     assert len(env.calls("map")) == 2
 
 
+SPREAD = {f"b{i:03d}": ("dl360", "aramis-farm")[i % 2] for i in range(1, 7)}      # one function per batch: f_d in b004, f_e in b005
+
+
 def test_more_timeouts_than_the_rerun_limit_are_not_rerun(env, capsys, monkeypatch):
+    # m7-ftslow2: spread over several nodes, more than RETRY_TIMEOUTS_MAX timeouts are the code's, as before: no rerun, FAIL
     monkeypatch.setattr(ff, "RETRY_TIMEOUTS_MAX", 1)
-    env.cfg(behaviour={"f_d": "hang_off_ryzen", "f_e": "hang_off_ryzen"})
+    env.cfg(behaviour={"f_d": "hang_off_ryzen", "f_e": "hang_off_ryzen"}, batch_node=SPREAD)
     assert env.run("--no-avx2", "--timeout", "1", "--deadline", "600") == 1
     cap = capsys.readouterr()
-    assert "2 functions timed out, more than 1: none is rerun" in cap.err and "failed: f_d (timeout after 1 s), f_e (timeout after 1 s)" in cap.out, cap
+    assert "2 functions timed out, more than 1: none is rerun (on 2 node(s): aramis-farm, dl360)" in cap.err, cap.err
+    assert "failed: f_d (timeout after 1 s), f_e (timeout after 1 s)" in cap.out, cap
+    assert len(env.calls("map")) == 1
+
+
+def test_timeouts_all_on_one_node_rerun_past_the_spread_limit(env, capsys):
+    """m7-ftslow2: j1362 lost 8 functions to the 1800 s cap, all on newfarm, and the >4 rule reran none. All on one node is that node: each reruns
+    once, alone, pinned to the Ryzens, and their results are the verdict (PASS); the output names the node."""
+    hang = {n: "hang_off_ryzen" for n in ("f_a", "f_b", "f_c", "f_d", "f_e")}
+    env.cfg(behaviour=hang, batch_node={f"b{i:03d}": "newfarm" for i in range(1, 7)})
+    assert ff.RETRY_TIMEOUTS_MAX == 4 and ff.RETRY_TIMEOUTS_ONE_NODE_MAX == 24 and "newfarm" in ff.SLOW_NODES
+    assert env.run("--no-avx2", "--timeout", "1", "--deadline", "600") == 0
+    cap = capsys.readouterr()
+    last = cap.out.strip().splitlines()[-1]
+    assert PASS_RE.match(last.split("; timed out: ")[0]) and last.count(" on newfarm") == 5, last
+    assert "5 functions timed out, all on newfarm: a node problem, not the code; each reruns once off it" in cap.err, cap.err
+    assert len(re.findall(r"rerun of f_[a-e]: PASS \(\d+ s on (?:big-box|white-box)\)", cap.err)) == 5, cap.err
+    reruns = env.calls("map")[1:]
+    assert reruns and all(m[m.index("--node") + 1] in ("big-box", "white-box") and "--avx2" not in m for m in reruns)
+    assert sum(len(m[m.index(":::") + 1:]) for m in reruns) == 5
+    assert runs_left(env) == []
+
+
+def test_timeouts_spread_over_slow_set_nodes_rerun(env, capsys, monkeypatch):
+    # nodes of the slow set count as one: newfarm and another slow machine
+    monkeypatch.setattr(ff, "RETRY_TIMEOUTS_MAX", 1)
+    monkeypatch.setattr(ff, "SLOW_NODES", ("newfarm", "slowbox"))
+    env.cfg(behaviour={"f_d": "hang_off_ryzen", "f_e": "hang_off_ryzen"}, batch_node={"b004": "newfarm", "b005": "slowbox"})
+    assert env.run("--no-avx2", "--timeout", "1", "--deadline", "600") == 0
+    err = capsys.readouterr().err
+    assert "2 functions timed out, all on newfarm, slowbox: a node problem" in err and "rerun of f_e: PASS" in err, err
+
+
+def test_timeouts_on_one_node_over_the_higher_cap_are_not_rerun(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "RETRY_TIMEOUTS_MAX", 1)
+    monkeypatch.setattr(ff, "RETRY_TIMEOUTS_ONE_NODE_MAX", 2)
+    env.cfg(behaviour={n: "hang_off_ryzen" for n in ("f_c", "f_d", "f_e")}, batch_node={f"b{i:03d}": "newfarm" for i in range(1, 7)})
+    assert env.run("--no-avx2", "--timeout", "1", "--deadline", "600") == 1
+    cap = capsys.readouterr()
+    assert "3 functions timed out, all on newfarm, more than 2: none is rerun" in cap.err, cap.err
+    assert "failed: f_c (timeout after 1 s), f_d (timeout after 1 s), f_e (timeout after 1 s)" in cap.out
     assert len(env.calls("map")) == 1
 
 
@@ -618,7 +666,9 @@ def test_a_resubmitted_lost_job_has_the_next_attempt_and_the_same_tag(env, capsy
     env.cfg(lost=["b001"])
     assert env.run("--max-jobs", "3") == 0
     keys = [m[m.index("--key") + 1] for m in env.calls("map")]
-    assert len(keys) == 2 and keys[0].endswith("-a1@t1") and keys[1].endswith("-a2@t1") and keys[0][:-6] == keys[1][:-6]
+    # m7-ftslow2: the lost batch's two functions go pinned, one job per Ryzen machine, each its own attempt key
+    assert len(keys) == 3 and keys[0].endswith("-a1@t1") and keys[1].endswith("-a2@t1") and keys[2].endswith("-a3@t1")
+    assert keys[0][:-6] == keys[1][:-6] == keys[2][:-6]
 
 
 def test_a_long_tag_cuts_the_token_never_the_tag():
@@ -656,20 +706,50 @@ def test_servbot_tag_reads_the_current_task_and_refuses_odd_answers(tmp_path, mo
 
 
 def test_lost_job_resubmitted_once(env, capsys):
-    env.cfg(lost=["b001"])
+    # m7-ftslow2: a job lost because its node went offline (j1361 on newfarm) is resubmitted once, pinned to the Ryzens, the output naming the node
+    env.cfg(lost=["b001"], batch_node={"b001": "newfarm"})
     assert env.run("--max-jobs", "3") == 0
     maps = env.calls("map")
-    assert len(maps) == 2
+    assert len(maps) == 3                                                       # b001's two functions: one job on each Ryzen
     keys = [m[m.index("--key") + 1] for m in maps]
     assert keys[0].endswith("-a1") and keys[1].endswith("-a2") and keys[0][:-3] == keys[1][:-3]
-    assert PASS_RE.match(last_line(capsys))
+    assert sorted(m[m.index("--node") + 1] for m in maps[1:]) == ["big-box", "white-box"] and not any("--avx2" in m for m in maps[1:])
+    cap = capsys.readouterr()
+    assert PASS_RE.match(cap.out.strip().splitlines()[-1])
+    assert "lost: job b001 on newfarm (lost: node went offline)" in cap.err and "resubmitted the lost jobs'" in cap.err, cap.err
     assert runs_left(env) == []
+
+
+def test_a_batch_with_no_record_is_resubmitted_unpinned(env, capsys, monkeypatch):
+    # a batch the farm has no record of is not a node loss: resubmitted once as it was (no --node)
+    real = ff.Run.job_records
+    first = {"done": False}
+    def drop_b001(self):
+        recs = real(self)
+        if not first["done"]:
+            first["done"] = True
+            recs.pop("b001", None)
+        return recs
+    monkeypatch.setattr(ff.Run, "job_records", drop_b001)
+    real_fetch = ff.Run.fetch
+    def fetch(self):
+        res = real_fetch(self)
+        if not first.get("fetched"):
+            first["fetched"] = True
+            for n, b in self.fn_batch.items():
+                if b == "b001":
+                    res.pop(n, None)
+        return res
+    monkeypatch.setattr(ff.Run, "fetch", fetch)
+    assert env.run("--max-jobs", "3") == 0
+    maps = env.calls("map")
+    assert len(maps) == 2 and "--node" not in maps[1], maps
 
 
 def test_lost_twice_is_an_error_not_a_third_submit(env, capsys):
     env.cfg(lost=["b001", "b004", "b005"], lost_always=True)
     assert env.run("--max-jobs", "3") == 2
-    assert len(env.calls("map")) == 2
+    assert len(env.calls("map")) == 3                                           # the pinned resubmit (one map per Ryzen), no third round
     cap = capsys.readouterr()
     assert "no result for" in cap.err and "pc-functest FARM" not in cap.out
     assert runs_left(env) == []
