@@ -336,3 +336,9 @@ def test_a_kill_leg_walks_to_the_last_hunt_kill_plus_its_offset():
     assert w(state()) == "A UP+RIGHT 6"                                             # a walking press toward (-1334, -850)
     w2 = lw.LiveWalker([{"kill": [0, 0], "r": 40, "x": 5, "z": 6}])                 # no kill yet: the leg keeps its own point
     assert (w2.route[0]["x"], w2.route[0]["z"]) == (5, 6) and w2.kill_at is None
+
+
+def test_a_legs_yawoff_turns_the_yaw_it_steers_from():
+    # m7-segroute100: the Main Gate's area 8 moved the player as if he faced yaw + 0x800; "yawoff" steers from that yaw
+    assert lw.LiveWalker([{"x": 0, "z": -1000, "r": 40}])(state(yaw=0)) == "A UP 6"             # yaw 0 faces -z
+    assert lw.LiveWalker([{"x": 0, "z": -1000, "r": 40, "yawoff": 0x800}])(state(yaw=0)) == "A DOWN 6"

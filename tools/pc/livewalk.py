@@ -25,6 +25,8 @@ Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THRO
   M7-segroute90: "shots": true hunts the `shots=` items of those selectors instead (life is not read; killed = gone from the list).
 - {"kill": [DX, DZ], "r": R, ...}: a walking leg whose point is the last HUNT kill's point plus (DX, DZ), set when the leg starts
   (m7-segroute100: walking over a killed foe's zenny drops); with no kill yet it keeps its own "x" / "z".
+- any leg's "yawoff": N (m7-segroute100): N is added to the yaw the leg steers from, for a room where the d-pad moves the player as
+  if it faced elsewhere (the Main Gate's area 8: 0x800, the camera in front of him).
 - {"act": "AIMAT", "at": [X, Z], "aim": E, "seq": [...], "once": true, "until": {"kinds": [14], "near": [X, Z], "r": R}, "n": N}
   turns to the point with 4-pass L1 / R1 presses to within E (default 20) and then plays `seq` once ("once") or in a cycle. With
   "until" the leg ends when the record of those selectors nearest that point (within R, default 400; chosen at the leg's start) is
@@ -119,7 +121,12 @@ class LiveWalker(doorroute.Walker):
 
     def __call__(self, s):
         r = None
-        dg = self.route[self.i].get("dodge") if self.i < len(self.route) and self.route[self.i].get("act") != "HUNT" else None
+        off = self.route[self.i].get("yawoff") if self.i < len(self.route) else None
+        if off:
+            # m7-segroute100: a leg's "yawoff" is added to the yaw it steers from (the Main Gate's area 8, after its foe: the d-pad
+            # moved the player as if facing yaw + 0x800, the camera in front of him); the log shows the offset yaw
+            s = dict(s, yaw=(s["yaw"] + off) & 0xFFF)
+        dg =self.route[self.i].get("dodge") if self.i < len(self.route) and self.route[self.i].get("act") != "HUNT" else None
         if dg:
             # m7-segroute62: any leg with "dodge" ({"shot": [kinds], "r": R, "side": 0|1|-1, "hold": H}, as HUNT's) steps out of a shot
             # of those selectors coming at the player within R first, and goes on with the leg afterwards
