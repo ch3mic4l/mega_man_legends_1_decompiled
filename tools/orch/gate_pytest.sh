@@ -12,6 +12,7 @@
 # line>`. A failing shard's whole log is kept as .team/orch/gate-pytest-SHARD-DATE.log.
 # Test hooks: GATE_PYTEST_FARM (the farm command, default the runner), GATE_PYTEST_PYTEST (default `.venv/bin/python -m pytest`),
 # GATE_PYTEST_RETRY_SECS (default 1800), GATE_PYTEST_TRIES (default 6); tools/local_window.py reads $LOCAL_WINDOW_NOW.
+# A runner exit 0/1 counts only when farm_complete() accepts its results (else: no verdict).
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 LOG=${1:-/dev/stdout}; T=.team/orch/pytest-times.tsv; C=config/gate_pytest.tsv; D=$(mktemp -d)
 PYTEST=${GATE_PYTEST_PYTEST:-.venv/bin/python -m pytest}
@@ -26,6 +27,22 @@ shard() {  # shard LIST N PREFIX: LIST's files into N shards $D/PREFIX0..N-1, lo
 runlocal() {  # runlocal SHARDFILE: the shard's files here (SHARDFILE.log, SHARDFILE.rc)
   timeout 2400 nice $PYTEST -q -p no:cacheprovider $(cat $1) > $1.log 2>&1; echo $? > $1.rc
 }
+farm_complete() {  # farm_complete EXIT: $D/farm holds farmNN lists covering every farm file exactly once, each with a log and a numeric
+  # rc, and the runner's exit and stdout agree with those rcs (0 = all 0 and PASS, 1 = one not 0 and FAIL); else prints why, returns 1
+  local n=0 nz=0 s c lists=
+  for s in $D/farm/farm*; do [ -e $s ] || continue; case ${s##*/} in *.*) continue;; esac
+    n=$((n+1)); lists="$lists $s"; [ -f $s.log ] || { echo "${s##*/}: no log"; return 1; }
+    c=$(cat $s.rc 2>/dev/null); [[ $c =~ ^[0-9]+$ ]] || { echo "${s##*/}: no exit code"; return 1; }
+    [ "$c" = 0 ] || nz=$((nz+1)); done
+  [ $n -gt 0 ] || { echo "no shard results"; return 1; }
+  cat $lists | tr -s ' \t' '\n\n' | grep -v '^$' | sort > $D/farm.got
+  sort $D/farmfiles | cmp -s - $D/farm.got || { echo "the shard lists do not cover the farm files exactly once ($(wc -l < $D/farm.got) of $(wc -l < $D/farmfiles))"; return 1; }
+  case "$1:$nz:$(tail -n 1 $D/farm.out)" in
+    0:0:"gate-pytest-farm: PASS"*) return 0;;
+    1:[1-9]*:"gate-pytest-farm: FAIL"*) return 0;;
+  esac
+  echo "runner exit $1, $nz failing shard(s) and its last line disagree"; return 1
+}
 farm_part() {
   mkdir -p $D/farm
   [ -s $D/farmfiles ] || return 0
@@ -34,7 +51,10 @@ farm_part() {
     rm -rf $D/farm; mkdir -p $D/farm
     $FARM --out $D/farm --rev HEAD --times $T $(cat $D/farmfiles) > $D/farm.out 2> $D/farm.err; r=$?
     echo "gate-pytest: farm try $try: $(tail -n 1 $D/farm.out)" >> $LOG
-    [ $r -le 1 ] && return 0      # a verdict (each shard's rc is in $D/farm)
+    if [ $r -le 1 ]; then         # a verdict only when every shard's results are there (review m7-gatefarm1 P1: a crash exits 1 too)
+      bad=$(farm_complete $r) && return 0
+      echo "gate-pytest: farm try $try: exit $r but incomplete results ($bad): no verdict" >> $LOG
+    fi
     tail -n 5 $D/farm.err >> $LOG
     rm -rf $D/farm; mkdir -p $D/farm
     if why=$(.venv/bin/python tools/local_window.py); then

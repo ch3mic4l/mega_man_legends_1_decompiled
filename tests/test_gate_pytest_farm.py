@@ -271,12 +271,16 @@ for a in "$@"; do case $a in tests/*) grep -q FAIL "$a" && { echo "FAILED $a::t"
 echo "$# passed in 0.1s"
 """
 FAKE_FARM = r"""#!/bin/bash
-# fake gate_pytest_farm.py: --out DIR --rev R --times T FILE...; $GP_FARM_RC: 0 pass, 1 one failing shard, 2 no verdict
+# fake gate_pytest_farm.py: --out DIR --rev R --times T FILE...; $GP_FARM_RC: 0 pass, 1 one failing shard, 2 no verdict,
+# crash (a traceback, exit 1, no results), partial (exit 0 but only the first file's shard fetched), norc (exit 1, a shard without rc)
 echo try >> "$GP_FARM_CALLS"
 out=$2; shift 6
 [ "$GP_FARM_RC" = 2 ] && { echo "gate_pytest_farm: error: farm unreachable" >&2; echo "gate-pytest-farm: no verdict (farm unreachable)"; exit 2; }
+[ "$GP_FARM_RC" = crash ] && { echo "FileNotFoundError: [Errno 2] No such file or directory: 'zstd'" >&2; exit 1; }
+[ "$GP_FARM_RC" = partial ] && { echo "$1" > $out/farm00; echo "1 passed" > $out/farm00.log; echo 0 > $out/farm00.rc; echo "gate-pytest-farm: PASS (fake)"; exit 0; }
+[ "$GP_FARM_RC" = norc ] && { printf '%s\n' "$@" > $out/farm00; echo "1 failed" > $out/farm00.log; echo "gate-pytest-farm: FAIL (fake)"; exit 1; }
 printf '%s\n' "$@" > $out/farm00; echo "$# passed in 1.0s" > $out/farm00.log; echo 0 > $out/farm00.rc
-[ "$GP_FARM_RC" = 1 ] && { echo "1 failed in 1.0s" > $out/farm00.log; echo 1 > $out/farm00.rc; }
+[ "$GP_FARM_RC" = 1 ] && { echo "1 failed in 1.0s" > $out/farm00.log; echo 1 > $out/farm00.rc; echo "gate-pytest-farm: FAIL (fake)"; exit 1; }
 echo "gate-pytest-farm: PASS (fake)"; exit $GP_FARM_RC
 """
 
@@ -336,3 +340,26 @@ def test_gate_pytest_sh_no_verdict_outside_the_window_retries_the_farm_then_fail
     assert rc == 1 and calls == 2 and "retry the farm in 0 min (try 1)" in log
     assert "the farm gave no verdict after 2 tries" in log and "gate-pytest none (2 files): rc 2: no farm verdict" in log
     assert "tests/test_a.py" not in ran
+
+
+@pytest.mark.parametrize("mode", ["crash", "partial", "norc"])
+def test_gate_pytest_sh_a_runner_crash_or_partial_results_is_no_verdict(shenv, mode):
+    # review m7-gatefarm1 P1: a runner that exits 0/1 without a complete set of shard results must never give a green gate
+    rc, log, ran, calls = shenv["run"](GP_FARM_RC=mode)
+    assert rc == 1 and calls == 2 and "incomplete results" in log
+    assert "the farm gave no verdict after 2 tries" in log and "gate-pytest none (2 files): rc 2: no farm verdict" in log
+    assert "tests/test_a.py" not in ran and "tests/test_b.py" not in ran
+
+
+def test_gate_pytest_sh_a_runner_crash_inside_the_window_runs_the_farm_files_here(shenv):
+    rc, log, ran, calls = shenv["run"](GP_FARM_RC="crash", LOCAL_WINDOW_NOW="2026-11-02T05:30")
+    assert rc == 0 and calls == 1 and "incomplete results (no shard results)" in log
+    assert ran == ["tests/test_a.py", "tests/test_b.py", "tests/test_c.py", "tests/test_pc_shutdown.py"]
+
+
+@needs_zstd
+def test_an_uncaught_runner_exception_exits_2(env, capsys, monkeypatch):
+    monkeypatch.setattr(gpf.shutil, "which", lambda n: "/nonexistent/zstd")
+    assert env["main"]() == 2
+    out, err = capsys.readouterr()
+    assert "gate-pytest-farm: no verdict (crashed: FileNotFoundError" in out and run_dirs(env) == []

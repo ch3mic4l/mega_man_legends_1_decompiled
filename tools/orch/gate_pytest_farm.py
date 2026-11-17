@@ -27,7 +27,7 @@ What it does, every farm command from inside /farm/home/chris:
 
 Output (stdout, one line): `gate-pytest-farm: PASS|FAIL (<rev12>: N shards, jobs ..., W s wall)` or `gate-pytest-farm: no verdict (why)`.
 Exit 0 every shard passed, 1 a shard failed (a verdict), 2 no verdict (farm unreachable or broken, setup failed, lost twice, cleanup
-error: the caller retries the farm or, inside the local window, runs the files here), 130 cancelled.
+error, a crash: the caller retries the farm or, inside the local window, runs the files here), 130 cancelled.
 Test hook: GATE_PYTEST_FARM_FAST=1 skips the pauses.
 """
 import argparse
@@ -434,6 +434,10 @@ def main(argv=None, root=ROOT):
         except (NoVerdict, ff.FarmError, ff.FarmFull) as e:
             say(f"error: {e}")
             print(f"gate-pytest-farm: no verdict ({str(e)[:200]})", flush=True)
+            return 2
+        except Exception as e:      # an uncaught crash would exit 1, which reads as a verdict (review m7-gatefarm1 P1)
+            say(f"error: crashed: {type(e).__name__}: {e}")
+            print(f"gate-pytest-farm: no verdict (crashed: {type(e).__name__}: {str(e)[:160]})", flush=True)
             return 2
 
 
