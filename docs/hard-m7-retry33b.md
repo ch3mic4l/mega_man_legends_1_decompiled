@@ -9,7 +9,8 @@ FAKEMATCH (all with their functests kept):
 - main `func_8002786C` (frame-pad)
 - st13 `func_80110E1C` (parked-const)
 - main `func_80035C90` (frame-pad)
-- the clip family, main `func_8004E750`, `func_8004E490`, `func_8004ECD0` and `func_8004EA10` (D7)
+- the clip family, main `func_8004E750` and `func_8004ECD0` (D7). Their off-list mirrors `func_8004E490` and `func_8004EA10` were
+  promoted too and are back to their base FUNCTIONAL forms (m7-retry33bfix, review finding 2: not on retry33a's list).
 - the 772 B family (frame-pad): st03 `func_801125F8`, st05 `func_8012478C`, st0e `func_8010714C`, st14 `func_801115E0` and st1a
   `func_80120950`. It needed three changes:
   - the player's `fix.y` for the height test;
@@ -48,6 +49,9 @@ Skipped without a try (measured where it builds):
 - the 668 B family (st17 `func_801114E4`, st19 `func_8010A924`, st0a `func_80110AC4`, st0b `func_801102A4`): 94 lines, 676 / 668. Besides the
   0x8 frame gap (a reload spill slot, cgen1g) the packet stores and the colour registers differ throughout.
 - main `func_80033F04`: the maspsx `%gp_rel` with a nonzero offset (a toolchain gap, cgen1b).
+- main `func_8004F150`: measured only, 138 lines / 5965, 700 / 764 (m7-retry33bfix; the row the r1 inventory missed): the
+  register allocation and hoisting dead end of `docs/hard-m7-mainrule1.md` (excluded there; mainretry4/5, mainclip1, retry11b), no
+  fresh form.
 - main `func_80046F38`: 80 lines; the hand forms and a 25 min permuter run (frc4) found no zero; no fresh form.
 - main `func_8002AEE4`: 151 lines; the GTE face loop, no fresh form (solsw94).
 - main `func_800329D4`: its `Pose_slot` helper group is outside the authorized edit (solsw99).
