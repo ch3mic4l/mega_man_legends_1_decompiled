@@ -3,6 +3,7 @@
 # Recorded against 7597abeee; start card-attack-unforged-win, CPU timing.
 # End 53682: stage6 area0 (544,-769,1408), yaw1024, HP80, chapter1/1, msg0.
 # Bounded heal milestone; Yass and the road continue in route-car_heal_yass / route-road_stage10 (P-S52).
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

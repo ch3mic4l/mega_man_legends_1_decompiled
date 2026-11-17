@@ -6,6 +6,7 @@
 # (door 0) to the Forest (stage 3 area 2) at 18968, playable from 19111. No message on the way. Then L1 34 + 4 + 6 passes (the turn ramps 4 units a pass to 72)
 # turn the player from yaw 0 to 2136 at (6144, -1, 24576): lane3's forged seg_forest_chapter2_card pose. Card: saved at pass 19300.
 # Button timings only; no game data.
+# Inherited forges: card-earned-road-604-survey (set_flags)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

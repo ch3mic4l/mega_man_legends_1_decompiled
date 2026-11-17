@@ -2,6 +2,7 @@
 # m7-segroute73-r1; start card-lake-earned-life-clozer-key534-survey.
 # Inherited Woods 0x604 forge via card-earned-road-604-survey; no new forge.
 # Normal Continue/save-copy chain; docs/pc-playthrough-segroute73.md.
+# Inherited forges: card-earned-road-604-survey (set_flags)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

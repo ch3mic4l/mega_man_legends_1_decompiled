@@ -6,6 +6,7 @@
 # (flag538); CD requests 16 and 17 follow as on the heal chain, so key2room_out's cd:17 moments hold.
 # Inherited forge: the Woods 0x604 forge stays in this card's ancestry (via card-lake-earned-machine-buster: not by inputs); this
 # leg's own progress (the chest) is inputs only.
+# Inherited forges: card-earned-road-604-survey (set_flags)
 cd:15+143 UP,6
 cd:15+149 UP,6
 cd:15+155 UP+CROSS,6

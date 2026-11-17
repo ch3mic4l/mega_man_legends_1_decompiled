@@ -8,6 +8,7 @@
 # facing 0: SUPPORT at 20484; Talk to Roll, Item Development (DOWN, DOWN, CROSS), OK: 0x55B used, 0x4C2 set by 22850; Special Weapons,
 # Change Weapon, UP, CROSS: wsel (Player_work +0x172) 11 -> 2 by 24300; Leave; back through Uptown and Downtown to the Apple Market
 # (stage 4 area 0) at 27502, where segroute71's leg goes next (the Junk Shop). No forge: life 56/80, 380z (zenny_raw 38) unchanged.
+# Inherited forges: card-earned-road-604-survey (set_flags)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

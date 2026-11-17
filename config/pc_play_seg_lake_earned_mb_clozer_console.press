@@ -4,6 +4,7 @@
 # 7878 on, each 2692 passes earlier, to the area-3 entry (5850); then a closed-loop walk (tools/pc/doorroute.py, no fighting) from
 # 5862 north through area 3 to its door (-288, 2255), untouched; CIRCLE at 5996, 6008 and 6020: area 1 at 6078, its 8968; then its
 # presses from 8976 on, each 2890 passes earlier: the console, area 2 (256, 128), life 80, its flags; card at 6534.
+# Inherited forges: card-earned-road-604-survey (set_flags)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

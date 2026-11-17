@@ -1,5 +1,6 @@
 # P-S67: earned Cardon chapter4 survey to Lake shore, CPU CD timing.
 # Inherited Woods 0x604 survey only; ordinary inputs and chain-copy save.
+# Inherited forges: card-earned-road-604-survey (set_flags)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

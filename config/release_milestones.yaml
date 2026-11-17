@@ -774,6 +774,16 @@ milestones:
       - -1392
     evidence: 'uptown''s end, the prefix of this route; m7-pcplay14 replay on the lane6 tree after 5785c71dd (--cd-timing cpu, state line at loop top)'
     pass: 68355
+  - pass: 90026
+    facts:
+      stage: 5
+      win: 24
+      area: 1
+      hp: 30
+      x: 5634
+      y: -1
+      z: -1599
+    evidence: 'm7-pcplay66 PC replay: the route end before the save at 90028 (stage 5 area 1, life 30)'
 - id: route-sub9death
   milestone: 31
   start: card-sub9west
@@ -1230,6 +1240,17 @@ milestones:
     at: 53683
     files: 1
     chain: copy
+  checks:
+  - pass: 53682
+    facts:
+      stage: 6
+      win: 25
+      area: 0
+      hp: 80
+      x: 544
+      y: -769
+      z: 1408
+    evidence: 'm7-pcplay66 PC replay: the route end before the save at 53683 (stage 6 area 0, life 80 after the City Hall heal)'
 
 - id: card-road-stage10
   milestone: 36
