@@ -1047,7 +1047,7 @@ void func_80102600(StgRec *rec) {
             }
             break;
         }
-        *(u16 *)&rec->state = 0;
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         rec->f03 &= 0xBF;
         *(u16 *)s &= 0xFFFE;
     }
