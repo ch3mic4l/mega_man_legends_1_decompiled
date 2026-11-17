@@ -45,6 +45,8 @@ class FakeFarm:
         self.setup_fails = False
         self.cancel_on_wait = False
         self.uploads = []               # the archive's member names
+        self.ls_hide = set()            # job ids `farm ls -a` no longer shows (pushed past its 2,001-record cap)
+        self.ls_filler = 0              # other lanes' records `farm ls -a` shows first
 
     def farm(self, cwd, argv):
         self.calls.append(argv)
@@ -87,7 +89,9 @@ class FakeFarm:
                 raise ff.Cancelled()
             return 0, b"", ""
         if cmd == "ls":
-            recs = list(self.jobs.values())
+            recs = [{"id": f"other{i}", "key": f"x-{i}", "cwd": "/elsewhere", "state": "done"} for i in range(self.ls_filler)]
+            recs += [r for r in self.jobs.values() if r["id"] not in self.ls_hide]
+            recs = recs[:ff.LS_ALL_CAP]
             if "--active" in argv:
                 recs = [r for r in recs if r["state"] in ("queued", "running")]
             return 0, json.dumps(recs).encode(), ""
@@ -355,6 +359,62 @@ def test_gate_pytest_sh_a_runner_crash_inside_the_window_runs_the_farm_files_her
     rc, log, ran, calls = shenv["run"](GP_FARM_RC="crash", LOCAL_WINDOW_NOW="2026-11-02T05:30")
     assert rc == 0 and calls == 1 and "incomplete results (no shard results)" in log
     assert ran == ["tests/test_a.py", "tests/test_b.py", "tests/test_c.py", "tests/test_pc_shutdown.py"]
+
+
+def running_on_submit(env, hide=False):
+    orig = env["fake"].farm
+
+    def farm(cwd, argv):                # the setup job still runs when Ctrl-C arrives
+        r = orig(cwd, argv)
+        if argv[0] == "run":
+            jid = r[1].decode().strip()
+            env["fake"].jobs[jid]["state"] = "running"
+            if hide:
+                env["fake"].ls_hide.add(jid)
+        return r
+    env["fake"].farm = farm
+
+
+@needs_zstd
+def test_cleanup_cancels_an_own_running_job_beyond_the_listing_cap(env, capsys):
+    # review m7-gatefarm1 P1: `farm ls -a --active` caps before it filters; an own running job pushed past the cap must still be
+    # cancelled (asked for by id) before the run folder (its upload) is deleted
+    env["fake"].cancel_on_wait = True
+    env["fake"].ls_filler = ff.LS_ALL_CAP
+    running_on_submit(env, hide=True)
+    assert env["main"]() == 130
+    assert env["fake"].jobs["job0001"]["state"] == "cancelled"
+    assert ["cancel", "--wait", "--timeout", "60", "job0001"] in env["fake"].calls and run_dirs(env) == []
+
+
+@needs_zstd
+def test_cleanup_keeps_the_folder_when_a_job_is_not_confirmed_ended(env, capsys):
+    env["fake"].cancel_on_wait = True
+    running_on_submit(env, hide=True)
+    orig = env["fake"].farm
+    env["fake"].farm = lambda cwd, argv: (0, b"", "") if argv[0] == "cancel" else orig(cwd, argv)     # cancel "succeeds", job runs on
+    assert env["main"]() == 2
+    out, err = capsys.readouterr()
+    assert "jobs still active: job0001" in err and len(run_dirs(env)) == 1
+
+
+@needs_zstd
+def test_cleanup_keeps_the_folder_after_an_unanswered_submit_on_a_capped_listing(env, capsys):
+    env["fake"].ls_filler = ff.LS_ALL_CAP
+    orig = env["fake"].farm
+
+    def farm(cwd, argv):                # the job starts but every reply is lost; the capped listing cannot show it
+        r = orig(cwd, argv)
+        if argv[0] == "run":
+            jid = r[1].decode().strip()
+            env["fake"].jobs[jid]["state"] = "running"
+            env["fake"].ls_hide.add(jid)
+            return 255, b"", "ssh: connection reset"
+        return r
+    env["fake"].farm = farm
+    assert env["main"]() == 2
+    out, err = capsys.readouterr()
+    assert "cannot rule out a running job" in err and len(run_dirs(env)) == 1
 
 
 @needs_zstd

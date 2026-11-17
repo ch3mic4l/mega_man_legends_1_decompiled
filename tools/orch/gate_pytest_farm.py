@@ -22,8 +22,9 @@ What it does, every farm command from inside /farm/home/chris:
 6. fetches each shard's rc, pytest.log and junit.xml into --out as `farmNN` (its file list), `farmNN.rc`, `farmNN.log`, `farmNN.xml`
    (gate_pytest.sh prints the `gate-pytest farmNN (...): rc N: ...` lines and keeps a failing shard's log); a shard job that ended
    without an rc (time limit, out of memory, exit) is a failing shard (rc 1) whose log says why;
-7. on every exit path (verdict, error, Ctrl-C/SIGTERM) cancels only this run's own jobs (its key prefix and exact cwd; `farm cancel
-   --wait`) and deletes the run folder; a delete that fails is an error (exit 2, the folder named).
+7. on every exit path (verdict, error, Ctrl-C/SIGTERM) cancels only this run's own jobs (each id it submitted asked for by `farm status`,
+   plus its key prefix and exact cwd in `farm ls -a`; `farm cancel --wait`, then every one confirmed ended) and deletes the run folder (kept
+   when a job is not confirmed ended or a submit is ambiguous); a delete that fails is an error (exit 2, the folder named).
 
 Output (stdout, one line): `gate-pytest-farm: PASS|FAIL (<rev12>: N shards, jobs ..., W s wall)` or `gate-pytest-farm: no verdict (why)`.
 Exit 0 every shard passed, 1 a shard failed (a verdict), 2 no verdict (farm unreachable or broken, setup failed, lost twice, cleanup
@@ -149,6 +150,7 @@ class Run:
         self.name = f"{RUN_PREFIX}{self.rev[:12]}-{self.token}"
         self.dir = f"{a.runs_dir}/{self.name}"
         self.creating = self.created = self.submitting = False
+        self.pending = None             # the key of a `farm run` sent but not yet answered with an id
         self.jobs = {}                  # item -> [job ids, oldest first]
         self.attempts = {}              # item -> attempt number
 
@@ -210,6 +212,7 @@ class Run:
         cmd = (f"run -d --key {ff.q(key)} -c {cpus} -m {mem} -t {tmo} --where nfs --no-venv -n mml-gpt"
                f" bash job.sh {' '.join(ff.q(x) for x in args)}")
         self.submitting = True
+        self.pending = key
         jid = None
         for k in range(4):
             rc, out, err = self.rem.farm(self.dir, cmd, timeout=120)
@@ -227,6 +230,7 @@ class Run:
                 raise ff.FarmError(f"submit not confirmed (the farm's records show {len(recs)} job(s) for key {key})")
             jid = recs[0]["id"]
         self.jobs.setdefault(item, []).append(jid)
+        self.pending = None
         rc, out, err = self.rem.text(f"cd -- {ff.q(self.dir)} && printf '%s\\n' {ff.q(jid)} >> {JOBS_FILE}", timeout=60)
         if rc != 0:
             say(f"cannot record job {jid} in {self.dir}/{JOBS_FILE} (exit {rc}): a later sweep may keep the folder")
@@ -319,6 +323,37 @@ class Run:
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def own_active(self):
+        """This run's active jobs -> ({id: record}, problems). Every id it submitted is asked for by `farm status ID` (review m7-gatefarm1
+        P1 #2: `farm ls -a --active` filters after its 2,001-record cap, so a busy farm can hide a running job of ours); the listing adds
+        any job of our key prefix and exact cwd it shows. A submit still unanswered (`self.pending`) whose key the full listing does not
+        show, while that listing is at its cap, is ambiguous: a problem (the folder is kept, the stale sweep removes it later)."""
+        own = [j for ids in self.jobs.values() for j in ids]
+        recs = self.rem.statuses(self.dir, own)
+        problems = []                   # a job the farm has forgotten (None) ended long ago: not active
+        act = {j: r for j, r in recs.items() if isinstance(r, dict) and ff.job_active(r)}
+        listed = self.rem.ls_all(self.dir)
+        for r in listed:
+            if r.get("cwd") == self.dir and str(r.get("key") or "").startswith(self.prefix) and ff.job_active(r) and r.get("id"):
+                act.setdefault(r["id"], r)
+        if self.pending and not any(r.get("key") == self.pending and r.get("cwd") == self.dir for r in listed) and len(listed) >= ff.LS_ALL_CAP:
+            problems.append(f"submit of key {self.pending} unanswered and not in the farm's capped listing: cannot rule out a running job")
+        return act, problems
+
+    def cancel_own(self):
+        """Cancel this run's active jobs, then confirm every one of them ended -> problems (any = keep the run folder)."""
+        act, problems = self.own_active()
+        for j in sorted(act):
+            rc, out, err = self.rem.farm(self.dir, f"cancel --wait --timeout 60 {ff.q(j)}", timeout=100)
+            if rc != 0:
+                problems.append(f"job not confirmed cancelled: {j} (exit {rc})")
+        if act:
+            left, more = self.own_active()
+            problems += [p for p in more if p not in problems]
+            if left:
+                problems.append("jobs still active: " + " ".join(sorted(left)))
+        return problems
+
     def cleanup(self):
         """Every exit path: cancel this run's own active jobs (key prefix + exact cwd), delete the run folder (only when .owner holds our
         nonce). -> problems."""
@@ -327,13 +362,7 @@ class Run:
         try:
             if self.submitting:
                 try:
-                    for r in self.rem.records(self.dir, self.prefix, active=True):
-                        rc, out, err = self.rem.farm(self.dir, f"cancel --wait --timeout 60 {ff.q(r['id'])}", timeout=100)
-                        if rc != 0:
-                            problems.append(f"job not confirmed cancelled: {r['id']} (exit {rc})")
-                    left = self.rem.records(self.dir, self.prefix, active=True)
-                    if left:
-                        problems.append("jobs still active: " + " ".join(r["id"] for r in left))
+                    problems += self.cancel_own()
                 except ff.FarmError as e:
                     problems.append(f"cannot list or cancel this run's jobs: {e}")
             if self.creating and not problems:
