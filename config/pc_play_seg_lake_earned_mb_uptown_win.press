@@ -4,7 +4,7 @@
 # terminal (pending chapter 9), the city walk to Uptown, the Active Buster then the buster on the life-8128 record (selector 65),
 # flag 0x52, scene 0x42 skipped (cd:43+666 START). End: stage 25 area 3 (0, -1, 0), yaw 0, life 48, chapter 9, the same as
 # segroute77's. Card at 26900. No forge on this leg.
-# Inherited forge (pcplay58 review): the Woods 0x604 forge stays in this card's ancestry (via card-lake-earned-machine-buster);
+# No forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry);
 # this leg's own progress is earned by inputs.
 # Inherited forges: none
 cd:9+400 START,6

@@ -490,3 +490,36 @@ def test_log_facts_fills_the_route_facts_of_the_live_line_from_the_probe_log(tmp
     assert (s["canteen"], s["canteen_max"], s["hp_max"]) == (0, 3, 112)
     assert "canteen" not in lw.log_facts(log, state(pas=104, hp=16))         # no line of that pass yet: unchanged
     assert lw.log_facts(tmp_path / "none.log", state(pas=102))["pass"] == 102  # no log: unchanged
+
+
+def test_a_kill_leg_after_a_hunt_dodge_or_steer_back_uses_the_targets_real_last_point():
+    # m7-segroute96mergefix: the HUNT records its target's point before the dodge and steer-back returns; a target first acquired on a
+    # dodge sample, moving on another dodge sample and then leaving the pool, puts the "kill" leg at its last seen point
+    leg = {"act": "HUNT", "kinds": [67], "fire": 3000, "aim": 0, "seq": ["TRIANGLE 6"], "dodge": {"shot": [9], "r": 600}}
+    w = lw.LiveWalker([leg, {"kill": [0, 0], "r": 40, "x": 9999, "z": 9999}])
+    w.last_t[("f", 0, 67)] = (5, 5)                                                 # a stale point left by an earlier hunt
+    assert w(sline(100, z=50, shots="s1:9:0:600:-200:0:0:0:1")) == "A - 4"         # no foe yet: the hunt ends at once
+    # m7-segroute96mergefix2: the walker's shot history is seeded (the shot's previous point), so the FIRST sample that has the
+    # target is already a dodge sample: the target is acquired and its point recorded on the dodge return itself
+    def seeded():
+        w = lw.LiveWalker([leg, {"kill": [0, 0], "r": 40, "x": 9999, "z": 9999}])
+        w.last_t[("f", 0, 67)] = (5, 5)
+        w.shotprev = {("s", "s", 1): (600, 0)}                                      # the shot one sample earlier, 602 away
+        assert w(sline(100, z=50, recs=rec(0, 67, 640, 2000, 0), shots="s1:9:0:528:-200:0:0:0:1")).startswith(way(0, 1) + " ")
+        assert w.target == ("f", 0, 67) and w.last_t[w.target] == (2000, 0)           # acquired on the dodge sample
+        return w
+    w = seeded()                                                                    # acquired on a dodge sample, then gone
+    assert w(sline(102, z=50, shots="s1:9:0:456:-200:0:0:0:1")) == "A - 4"
+    assert w.kill_at == (2000, 0) and (w.route[1]["x"], w.route[1]["z"]) == (2000, 0) and w.last_t == {}
+    w = seeded()                                                                    # acquired, moved on a second dodge sample, gone
+    assert w(sline(102, z=60, recs=rec(0, 67, 640, 1800, 40), shots="s1:9:0:456:-200:0:0:0:1")).startswith(way(0, 1) + " ")  # stepped +z
+    assert w.last_t[w.target] == (1800, 40)                                         # moved on the dodge sample: recorded
+    assert w(sline(104, z=70, shots="s1:9:0:384:-200:0:0:0:1")) == "A - 4"          # gone from the pool: killed
+    assert w.kill_at == (1800, 40) and (w.route[1]["x"], w.route[1]["z"]) == (1800, 40) and w.last_t == {}
+    # the steer-back return: off the spot, the target's point is still recorded
+    w = lw.LiveWalker([{"act": "HUNT", "kinds": [61], "fire": 1500, "aim": 0, "seq": ["TRIANGLE 6"], "spot": {"x": 0, "z": 0, "r": 60}},
+                       {"kill": [10, 0], "r": 40, "x": 9999, "z": 9999}])
+    assert w(sline(100, x=0, z=300, recs=rec(2, 61, 512, 0, -1000))) == way(0, -1) + " 4"
+    assert w(sline(102, x=0, z=200, recs=rec(2, 61, 512, 70, -900))) == way(0, -1) + " 4"
+    assert w(sline(104, x=0, z=100)) == "A - 4"
+    assert w.kill_at == (70, -900) and (w.route[1]["x"], w.route[1]["z"]) == (80, -900)

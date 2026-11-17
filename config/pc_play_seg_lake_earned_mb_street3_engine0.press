@@ -1,7 +1,7 @@
 # m7-pcplay62: street 3's train from card-lake-earned-mb-street3 (Continue): the same line as pc_play_seg_lake_earned_mb_street3_engine
 # to pass 24600, then a branch that takes the engine to life 0 (24708-25218) at the cost of life 36 -> 4 (a 32 hit at 24918). The engine
 # at 0 is not destroyed (it moves on; one more hit is needed, flag 0x68 unset). Replayed on pc_game to 25500.
-# Inherited forge: the Woods 0x604 forge stays in this card's ancestry (via card-lake-earned-machine-buster: not by inputs); this
+# No forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); this
 # leg's own progress (the cars and the engine's damage) is inputs only; no new forge. No damage cut.
 # Inherited forges: none
 cd:9+400 START,6
