@@ -50,7 +50,10 @@ def test_real_yaml_and_all_lane6_routes_agree():
     # (death_continue: swfix; town: m7-cardframe2; seg_*: lane1).
     foreign = {'config/pc_play_death_continue.press', 'config/pc_play_town.press'} | {f'config/{q.name}' for q in (ROOT / 'config').glob('pc_play_seg_*.press')}
     unrepresented = {w[len('route '):-len(' has no milestone')] for w in warnings}
-    assert unrepresented - foreign == set()
+    # Retained input files for retired recipes are history; neither is a live milestone.
+    # pc_play_woods_forge.press is live again: master's lane6 chain still inherits card-earned-road-604-survey (merge, m7-segroute99).
+    retired = {'config/pc_play_forest_entrance_s65.press'}
+    assert unrepresented - foreign == retired
     # the card routes continue from cards their New Game routes make on this tree, not from forged or kept cards
     # (m7-pcplay13 review P1): each card entry runs a route's own press file and saves before that route's end
     by_id = {e['id']: e for e in doc['milestones']}
@@ -145,6 +148,8 @@ def test_real_yaml_and_all_lane6_routes_agree():
     end = by_id['seg_heal_stage8_ending']
     assert end['start'] == 'seg_heal_stage8_card' and 'card' not in end and end['checks'][-1]['facts']['stage'] == 1
     assert {n for n in represented if isinstance(n, str)} == {
+        'seg_earned_ch9_heal_terminal',
+        'seg_earned_ch9_uptown',
         'seg_lake_earned_life_clozer_city_heal',
         'seg_lake_earned_machine_buster',   # m7-pcplay56
         'seg_lake_earned_mb_ruins',   # m7-pcplay57
@@ -179,6 +184,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_lake_earned_mb_street3_clear', 'seg_lake_earned_mb_key3room', 'seg_lake_earned_mb_street3_out',   # m7-pcplay63
         'seg_lake_earned_mb_junkshop', 'seg_lake_earned_mb_maingate_entry',   # m7-pcplay64
         'seg_lake_earned_mb_maingate_area1', 'seg_lake_earned_mb_maingate_area2', 'seg_lake_earned_mb_maingate_door',   # m7-pcplay65
+        'seg_lake_earned_mb_maingate_entry_blaster', 'seg_lake_earned_mb_maingate_door_blaster',  # m7-segroute99
         'seg_lake_earned_mb_maingate_arena',   # m7-pcplay65
         'seg_lake_earned_mb_city_gauge_machine',   # m7-pcplay58
         'seg_lake_earned_mb_heal_terminal_machine',   # m7-pcplay58
@@ -212,6 +218,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
         'seg_cardon_yellow_card', 'seg_cardon_yellow_finish',
         'seg_forest_chapter2_card', 'seg_forest_chapter3', 'seg_forest_cardon_chapter3', 'seg_cardon_battle_first', 'seg_cardon_battle_win',
         'seg_cardon_underground_entry', 'seg_cardon_key1_approach',
+        'card_earned_ch9_uptown_win', 'card_earned_ch9_subcity1',
         'seg_clozer_boss_console_card', 'seg_ch8_clozer_heal_card', 'seg_ch9_clozer_subcity1_card', 'seg_ch9_clozer_street2_card',
         'seg_ch9_clozer_street3_card', 'seg_ch9_clozer_stage8_card', 'seg_ch9_clozer_mb_maingate_card', 'seg_ch9_clozer_mb_dodge_phase1', 'seg_ch9_clozer_mb_ending',
         'seg_ch9_chained_subcity1_card', 'seg_ch9_chained_street2_card', 'seg_ch9_chained_street3_card', 'seg_ch9_chained_stage8_card', 'seg_ch9_chained_maingate', 'seg_ch9_chained_phase1', 'seg_ch9_chained_sale_maingate', 'seg_ch9_chained_mb_maingate_card', 'seg_ch9_chained_mb_phase1', 'seg_ch9_chained_mb_dodge_phase1', 'seg_ch9_chained_mb_ending',
@@ -1010,30 +1017,32 @@ def test_unforged_support_heal_yass_and_road_and_the_earned_woods_chain():
     assert [c['pass'] for c in forest['checks']] == [45800, 49460, 50674] and forest['checks'][-1]['facts']['yaw'] == 2136
 
 
-def test_earned_604_survey_preserves_the_historical_woods_and_forest_chain():
+def test_input_earned_woods_replaces_only_own_survey_and_preserves_history():
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
-    survey = by_id['card-earned-road-604-survey']
-    assert survey['start'] == 'card-road-stage10'
-    assert survey['card'] == {
-        'generate': True, 'at': 5150, 'files': 1, 'chain': 'copy', 'set_flags': [0x604]}
-    assert survey['press_file'] == 'config/pc_play_woods_forge.press'
-    assert [(c['pass'], c['facts']) for c in survey['checks']] == [(5140, {
-        'stage': 10, 'win': 29, 'area': 0, 'hp': 80, 'flag7e1': 0,
-        'x': [-2077, -2045], 'y': [-1553, -1521], 'z': [9679, 9711]})]
+    # Kept since the m7-segroute99 master merge: lane6's earned Machine Buster chain still inherits it (its press headers).
+    assert by_id['card-earned-road-604-survey']['press_file'] == 'config/pc_play_woods_forge.press'
+    woods = by_id['card-earned-woods-license']
+    assert woods['start'] == 'card-road-stage10'
+    assert woods['frames'] == 47518
+    assert woods['card'] == {'generate': True, 'at': 47516, 'files': 1, 'chain': 'copy'}
+    assert woods['press_file'] == 'config/pc_play_seg_woods_earned_license.press'
+    assert woods['input_sha256'] == '7781a78227dc8f27b917005d6f84b94383da171b193fa3d1e08d089cd3614abb'
+    assert woods['checks'] == [{'pass': 36910, 'facts': {'stage': 10, 'win': 29, 'area': 0, 'hp': 33, 'msg': 0, 'x': -4736, 'y': -1, 'z': 7808, 'chapter': 1, 'pending_chapter': 1}, 'evidence': 'P-S75 full replay of input-earned Woods ancestry; ordinary Continue/save copy, no override.'}, {'pass': 47510, 'facts': {'stage': 5, 'win': 24, 'area': 0, 'hp': 33, 'msg': 0, 'x': 6177, 'y': -1, 'z': -1503, 'yaw': 2136, 'chapter': 2, 'pending_chapter': 2}, 'evidence': 'P-S75 full replay of input-earned Woods ancestry; ordinary Continue/save copy, no override.'}]
     forest = by_id['card-earned-forest-604-survey']
-    assert forest['start'] == survey['id']
-    assert forest['card'] == {'generate': True, 'at': 19300, 'files': 1, 'chain': 'copy'}
-    # m7-pcplay53 merge: lane6's pcplay47/49 rewrote card-forest-entrance (press and checks), so the survey keeps master's
-    # old forest presses as their own file and the historic checks it was recorded against (hp 96 -> 80) are written here.
-    assert forest['press_file'] == 'config/pc_play_forest_entrance_s65.press'
-    expected = [
-        (17600, {'stage': 5, 'area': 0, 'hp': 96, 'msg': 0, 'chapter': 2, 'pending_chapter': 2}),
-        (19290, {'stage': 3, 'win': 22, 'area': 2, 'hp': 96, 'msg': 0, 'gmode': 3, 'chapter': 2,
-                 'pending_chapter': 2, 'x': 6144, 'y': -1, 'z': 24576, 'yaw': 2136})]
-    for _, facts in expected:
-        facts['hp'] = 80
-    assert [(c['pass'], c['facts']) for c in forest['checks']] == expected
+    assert forest['start'] == 'card-earned-woods-license'
+    assert forest['frames'] == 6190
+    assert forest['card'] == {'generate': True, 'at': 6188, 'files': 1, 'chain': 'copy'}
+    assert forest['press_file'] == 'config/pc_play_seg_forest_earned_entrance.press'
+    assert forest['input_sha256'] == '0bdf371d0ccf721ccfbe3361c0ad3815df290c8db9b49d7aaa043d3e727c8d77'
+    assert forest['checks'] == [{'pass': 5200, 'facts': {'stage': 5, 'area': 0, 'hp': 80, 'msg': 0, 'chapter': 2, 'pending_chapter': 2}, 'evidence': 'P-S75 full replay of input-earned Woods ancestry; ordinary Continue/save copy, no override.'}, {'pass': 6184, 'facts': {'stage': 3, 'win': 22, 'area': 2, 'hp': 80, 'msg': 0, 'gmode': 3, 'chapter': 2, 'pending_chapter': 2, 'x': 6144, 'y': -1, 'z': 24576, 'yaw': 2136}, 'evidence': 'P-S75 full replay of input-earned Woods ancestry; ordinary Continue/save copy, no override.'}]
+    for card in (woods, forest):
+        for check in card['checks']:
+            for key in check['facts']:
+                changed = dict(check['facts'])
+                changed[key] += 1
+                line = 'S pass=' + str(check['pass']) + ' ' + ' '.join(f'{k}={v}' for k, v in changed.items())
+                assert key in rc.wrong_fact([check], line)
     historic = by_id['card-forest-entrance']                # lane6 m7-pcplay47: from the earned road card, the forge retired
     assert historic['start'] == 'card-road-stage10'
     assert 'card-woods-boss-604' not in by_id and 'card-road-stage10-604-recipe' not in by_id
@@ -1524,7 +1533,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 352  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; m7-pcplay61: +1; m7-pcplay62: +2; m7-pcplay63: +3; merge of decomp segroute94: +1 = 346; m7-pcplay64: +2 = 348; m7-pcplay65: +4 = 352
+    assert len(doc["milestones"]) == 359  # m7-segroute99: +2 Power Raiser Ω legs (entry, door); merge of lane3 segroute77/99 (5 lane3 entries: woods-license, ch9-uptown, heal-terminal, uptown-win, subcity1) onto 352; m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; m7-pcplay61: +1; m7-pcplay62: +2; m7-pcplay63: +3; merge of decomp segroute94: +1 = 346; m7-pcplay64: +2 = 348; m7-pcplay65: +4 = 352
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1553,7 +1562,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 352  # m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; m7-pcplay61: +1; m7-pcplay62: +2; m7-pcplay63: +3; merge of decomp segroute94: +1 = 346; m7-pcplay64: +2 = 348; m7-pcplay65: +4 = 352
+    assert len(doc["milestones"]) == 359  # m7-segroute99: +2 Power Raiser Ω legs (entry, door); merge of lane3 segroute77/99 (5 lane3 entries: woods-license, ch9-uptown, heal-terminal, uptown-win, subcity1) onto 352; m7-pcplay56: +1 Machine Buster card, -3 loaderless forges; m7-pcplay57: +23 mb legs; m7-pcplay58: +5, -1; m7-pcplay59: +3; m7-pcplay60: +5; merge of decomp segroute60-92: 320 on master + 19 = 339; m7-pcplay61: +1; m7-pcplay62: +2; m7-pcplay63: +3; merge of decomp segroute94: +1 = 346; m7-pcplay64: +2 = 348; m7-pcplay65: +4 = 352
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
@@ -1636,7 +1645,7 @@ def test_seg_lake_earned_life_gate_checks_every_recorded_fact_without_overrides(
     assert card['press_file'] == 'config/pc_play_seg_lake_earned_life_gate.press'
     assert card['input_sha256'] == 'e780f1c707d75b6e08e791651ebd9ebac6d087a75604df61b690863562a52dc2'
     assert card['card'] == {'generate': True, 'at': 24114, 'files': 1, 'chain': 'copy'}
-    assert card['checks'] == [{'pass': 24112, 'facts': {'stage': 20, 'win': 39, 'area': 4, 'x': -223, 'y': -97, 'z': 321, 'yaw': 12, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 6, 'pending_chapter': 6, 'flag605': 1, 'flag606': 1, 'flag607': 1, 'flag608': 1, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 10, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0}, 'evidence': 'Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604 via card-earned-road-604-survey.'}]
+    assert card['checks'] == [{'pass': 24112, 'facts': {'stage': 20, 'win': 39, 'area': 4, 'x': -223, 'y': -97, 'z': 321, 'yaw': 12, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 6, 'pending_chapter': 6, 'flag605': 1, 'flag606': 1, 'flag607': 1, 'flag608': 1, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 10, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0}, 'evidence': 'Full PC replay and passive end-state mechanism read; input-earned continuation, input-earned Woods via card-earned-woods-license (P-S75).'}]
     for check in card["checks"]:
         for key in check["facts"]:
             changed = dict(check["facts"])
@@ -1654,7 +1663,7 @@ def test_seg_lake_earned_life_boss_won_checks_every_recorded_fact_without_overri
     assert card['press_file'] == 'config/pc_play_seg_lake_earned_life_boss_won.press'
     assert card['input_sha256'] == 'f8c1c3d3d9373d3122fa4d964735a885bc7e5717b26768b110c21f9e44aebcb1'
     assert card['card'] == {'generate': True, 'at': 15998, 'files': 1, 'chain': 'copy'}
-    assert card['checks'] == [{'pass': 15996, 'facts': {'stage': 20, 'win': 39, 'area': 4, 'x': -123, 'y': -1, 'z': -8376, 'yaw': 2384, 'hp': 32, 'gmode': 3, 'msg': 0, 'chapter': 6, 'pending_chapter': 6, 'flag605': 1, 'flag606': 1, 'flag607': 1, 'flag608': 1, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 10, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0}, 'evidence': 'Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604 via card-earned-road-604-survey.'}]
+    assert card['checks'] == [{'pass': 15996, 'facts': {'stage': 20, 'win': 39, 'area': 4, 'x': -123, 'y': -1, 'z': -8376, 'yaw': 2384, 'hp': 32, 'gmode': 3, 'msg': 0, 'chapter': 6, 'pending_chapter': 6, 'flag605': 1, 'flag606': 1, 'flag607': 1, 'flag608': 1, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 10, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0}, 'evidence': 'Full PC replay and passive end-state mechanism read; input-earned continuation, input-earned Woods via card-earned-woods-license (P-S75).'}]
     for check in card["checks"]:
         for key in check["facts"]:
             changed = dict(check["facts"])
@@ -1672,7 +1681,7 @@ def test_seg_lake_earned_life_takeoff_checks_every_recorded_fact_without_overrid
     assert card['press_file'] == 'config/pc_play_seg_lake_earned_life_takeoff.press'
     assert card['input_sha256'] == 'a785c5c6fdc1a6b29d95ee906d12771b766570e9a5d3ffba375b335d575d5aa2'
     assert card['card'] == {'generate': True, 'at': 40998, 'files': 1, 'chain': 'copy'}
-    assert card['checks'] == [{'pass': 40996, 'facts': {'stage': 27, 'win': 46, 'area': 6, 'x': -64, 'y': -1, 'z': 192, 'yaw': 2048, 'hp': 16, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 10, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0}, 'evidence': 'Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604 via card-earned-road-604-survey.'}]
+    assert card['checks'] == [{'pass': 40996, 'facts': {'stage': 27, 'win': 46, 'area': 6, 'x': -64, 'y': -1, 'z': 192, 'yaw': 2048, 'hp': 16, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 10, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0}, 'evidence': 'Full PC replay and passive end-state mechanism read; input-earned continuation, input-earned Woods via card-earned-woods-license (P-S75).'}]
     for check in card["checks"]:
         for key in check["facts"]:
             changed = dict(check["facts"])
@@ -1690,7 +1699,7 @@ def test_seg_lake_earned_life_clozer_area5_checks_every_recorded_fact_without_ov
     assert card['press_file'] == 'config/pc_play_seg_lake_earned_life_clozer_area5.press'
     assert card['input_sha256'] == '7b89bf75a7f769cb9afb93278b59f72d232ddb8791b56bb1494550ecafc1fb6e'
     assert card['card'] == {'generate': True, 'at': 26735, 'files': 1, 'chain': 'copy'}
-    assert card['checks'] == [{'pass': 26732, 'facts': {'stage': 19, 'win': 38, 'area': 5, 'x': -4864, 'y': -769, 'z': -1312, 'yaw': 2048, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 10, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 0, 'flag535': 0, 'flag536': 0, 'flag49': 0, 'flag53': 0, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604 via card-earned-road-604-survey.'}]
+    assert card['checks'] == [{'pass': 26732, 'facts': {'stage': 19, 'win': 38, 'area': 5, 'x': -4864, 'y': -769, 'z': -1312, 'yaw': 2048, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 10, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 0, 'flag535': 0, 'flag536': 0, 'flag49': 0, 'flag53': 0, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive end-state mechanism read; input-earned continuation, input-earned Woods via card-earned-woods-license (P-S75).'}]
     for check in card["checks"]:
         for key in check["facts"]:
             changed = dict(check["facts"])
@@ -1708,7 +1717,7 @@ def test_seg_lake_earned_life_clozer_area9_checks_every_recorded_fact_without_ov
     assert card['press_file'] == 'config/pc_play_seg_lake_earned_life_clozer_area9.press'
     assert card['input_sha256'] == 'bfe9e7d09d2f1cbe1ccdb0f2f2e18da92ed58c2f7bb0b4448f88e0666791896d'
     assert card['card'] == {'generate': True, 'at': 8279, 'files': 1, 'chain': 'copy'}
-    assert card['checks'] == [{'pass': 8276, 'facts': {'stage': 19, 'win': 38, 'area': 9, 'x': -4352, 'y': -1153, 'z': -672, 'yaw': 0, 'hp': 56, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 0, 'flag535': 0, 'flag536': 0, 'flag49': 0, 'flag53': 0, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604 via card-earned-road-604-survey.'}]
+    assert card['checks'] == [{'pass': 8276, 'facts': {'stage': 19, 'win': 38, 'area': 9, 'x': -4352, 'y': -1153, 'z': -672, 'yaw': 0, 'hp': 56, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 0, 'flag535': 0, 'flag536': 0, 'flag49': 0, 'flag53': 0, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive end-state mechanism read; input-earned continuation, input-earned Woods via card-earned-woods-license (P-S75).'}]
     for check in card["checks"]:
         for key in check["facts"]:
             changed = dict(check["facts"])
@@ -1726,7 +1735,7 @@ def test_seg_lake_earned_life_clozer_key535_checks_every_recorded_fact_without_o
     assert card['press_file'] == 'config/pc_play_seg_lake_earned_life_clozer_key535.press'
     assert card['input_sha256'] == '0e702241f0e19c2aec2d50ba5a3ed57ccdd1ce41e912d2c478fc197c40beb599'
     assert card['card'] == {'generate': True, 'at': 8868, 'files': 1, 'chain': 'copy'}
-    assert card['checks'] == [{'pass': 8864, 'facts': {'stage': 19, 'win': 38, 'area': 8, 'x': -6200, 'y': -1, 'z': 781, 'yaw': 1048, 'hp': 16, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 0, 'flag535': 1, 'flag536': 0, 'flag49': 0, 'flag53': 0, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604 via card-earned-road-604-survey.'}]
+    assert card['checks'] == [{'pass': 8864, 'facts': {'stage': 19, 'win': 38, 'area': 8, 'x': -6200, 'y': -1, 'z': 781, 'yaw': 1048, 'hp': 16, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 0, 'flag535': 1, 'flag536': 0, 'flag49': 0, 'flag53': 0, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive end-state mechanism read; input-earned continuation, input-earned Woods via card-earned-woods-license (P-S75).'}]
     for check in card["checks"]:
         for key in check["facts"]:
             changed = dict(check["facts"])
@@ -1744,7 +1753,7 @@ def test_seg_lake_earned_life_clozer_generator_checks_every_recorded_fact_withou
     assert card['press_file'] == 'config/pc_play_seg_lake_earned_life_clozer_generator.press'
     assert card['input_sha256'] == '7fb65e5746caf3e18055452ad45e014d5391584cc2bfcd6b09e8907bdfb3ae1d'
     assert card['card'] == {'generate': True, 'at': 7332, 'files': 1, 'chain': 'copy'}
-    assert card['checks'] == [{'pass': 7328, 'facts': {'stage': 19, 'win': 38, 'area': 8, 'x': -41, 'y': -1, 'z': 833, 'yaw': 3048, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 0, 'flag535': 1, 'flag536': 0, 'flag49': 1, 'flag53': 0, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604 via card-earned-road-604-survey.'}]
+    assert card['checks'] == [{'pass': 7328, 'facts': {'stage': 19, 'win': 38, 'area': 8, 'x': -41, 'y': -1, 'z': 833, 'yaw': 3048, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 0, 'flag535': 1, 'flag536': 0, 'flag49': 1, 'flag53': 0, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive end-state mechanism read; input-earned continuation, input-earned Woods via card-earned-woods-license (P-S75).'}]
     for check in card["checks"]:
         for key in check["facts"]:
             changed = dict(check["facts"])
@@ -1762,7 +1771,7 @@ def test_seg_lake_earned_life_clozer_guidance_flutter_checks_every_recorded_fact
     assert card['press_file'] == 'config/pc_play_seg_lake_earned_life_clozer_guidance_flutter.press'
     assert card['input_sha256'] == '5156efb66943ba7638940305b9230db0b14ded7689f21c00f8549e8322c6f4b8'
     assert card['card'] == {'generate': True, 'at': 14798, 'files': 1, 'chain': 'copy'}
-    assert card['checks'] == [{'pass': 14796, 'facts': {'stage': 19, 'win': 38, 'area': 11, 'x': -424, 'y': -1, 'z': -192, 'yaw': 2048, 'hp': 64, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 0, 'flag535': 1, 'flag536': 0, 'flag49': 1, 'flag53': 0, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive end-state mechanism read; input-earned continuation, inherited Woods 0x604 via card-earned-road-604-survey.'}]
+    assert card['checks'] == [{'pass': 14796, 'facts': {'stage': 19, 'win': 38, 'area': 11, 'x': -424, 'y': -1, 'z': -192, 'yaw': 2048, 'hp': 64, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 0, 'flag535': 1, 'flag536': 0, 'flag49': 1, 'flag53': 0, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive end-state mechanism read; input-earned continuation, input-earned Woods via card-earned-woods-license (P-S75).'}]
     for check in card["checks"]:
         for key in check["facts"]:
             changed = dict(check["facts"])
@@ -1780,7 +1789,7 @@ def test_seg_lake_earned_life_clozer_active_flutter_checks_every_recorded_fact_w
     assert card['press_file'] == 'config/pc_play_seg_lake_earned_life_clozer_active_flutter.press'
     assert card['input_sha256'] == '56a3a5dd7e56b94ff40500afbe61c81ea484521a8257f2ab5d2c8d5a3996e232'
     assert card['card'] == {'generate': True, 'at': 7498, 'files': 1, 'chain': 'copy'}
-    assert card['checks'] == [{'pass': 7496, 'facts': {'stage': 19, 'win': 38, 'area': 11, 'x': -64, 'y': -1, 'z': 192, 'yaw': 2048, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 0, 'flag535': 1, 'flag536': 0, 'flag49': 1, 'flag53': 0, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604 via card-earned-road-604-survey.'}]
+    assert card['checks'] == [{'pass': 7496, 'facts': {'stage': 19, 'win': 38, 'area': 11, 'x': -64, 'y': -1, 'z': 192, 'yaw': 2048, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 0, 'flag535': 1, 'flag536': 0, 'flag49': 1, 'flag53': 0, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive mechanism reads; input-earned Clozer continuation, input-earned Woods via card-earned-woods-license (P-S75).'}]
     for check in card["checks"]:
         for key in check["facts"]:
             changed = dict(check["facts"])
@@ -1798,7 +1807,7 @@ def test_seg_lake_earned_life_clozer_key534_checks_every_recorded_fact_without_o
     assert card['press_file'] == 'config/pc_play_seg_lake_earned_life_clozer_key534.press'
     assert card['input_sha256'] == '53c820bb81fd855cb11c0e673e5676d1bf53402cea7a34d0a09bfab301d2d8b5'
     assert card['card'] == {'generate': True, 'at': 9802, 'files': 1, 'chain': 'copy'}
-    assert card['checks'] == [{'pass': 9800, 'facts': {'stage': 19, 'win': 38, 'area': 5, 'x': 5725, 'y': -769, 'z': -257, 'yaw': 3064, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 1, 'flag535': 1, 'flag536': 0, 'flag49': 1, 'flag53': 0, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604 via card-earned-road-604-survey.'}]
+    assert card['checks'] == [{'pass': 9800, 'facts': {'stage': 19, 'win': 38, 'area': 5, 'x': 5725, 'y': -769, 'z': -257, 'yaw': 3064, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 1, 'flag535': 1, 'flag536': 0, 'flag49': 1, 'flag53': 0, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive mechanism reads; input-earned Clozer continuation, input-earned Woods via card-earned-woods-license (P-S75).'}]
     for check in card["checks"]:
         for key in check["facts"]:
             changed = dict(check["facts"])
@@ -1816,7 +1825,7 @@ def test_seg_lake_earned_life_clozer_roof_checks_every_recorded_fact_without_ove
     assert card['press_file'] == 'config/pc_play_seg_lake_earned_life_clozer_roof.press'
     assert card['input_sha256'] == 'fb665c642406144870b1811dc5d7f1c0021768e092993b547c192e1c822a9888'
     assert card['card'] == {'generate': True, 'at': 6476, 'files': 1, 'chain': 'copy'}
-    assert card['checks'] == [{'pass': 6474, 'facts': {'stage': 19, 'win': 38, 'area': 6, 'x': 797, 'y': -577, 'z': -1538, 'yaw': 0, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 1, 'flag535': 1, 'flag536': 0, 'flag49': 1, 'flag53': 0, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604 via card-earned-road-604-survey.'}]
+    assert card['checks'] == [{'pass': 6474, 'facts': {'stage': 19, 'win': 38, 'area': 6, 'x': 797, 'y': -577, 'z': -1538, 'yaw': 0, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 1, 'flag535': 1, 'flag536': 0, 'flag49': 1, 'flag53': 0, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive mechanism reads; input-earned Clozer continuation, input-earned Woods via card-earned-woods-license (P-S75).'}]
     for check in card["checks"]:
         for key in check["facts"]:
             changed = dict(check["facts"])
@@ -1834,7 +1843,7 @@ def test_seg_lake_earned_life_clozer_boss_checks_every_recorded_fact_without_ove
     assert card['press_file'] == 'config/pc_play_seg_lake_earned_life_clozer_boss.press'
     assert card['input_sha256'] == 'e347861b6c799c41e7d56d5f767ebf79dd1e21c6c838d96be1c33817999a837d'
     assert card['card'] == {'generate': True, 'at': 11824, 'files': 1, 'chain': 'copy'}
-    assert card['checks'] == [{'pass': 11820, 'facts': {'stage': 19, 'win': 38, 'area': 8, 'x': 3741, 'y': -769, 'z': 758, 'yaw': 2968, 'hp': 0, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 1, 'flag535': 1, 'flag536': 1, 'flag49': 1, 'flag53': 1, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604 via card-earned-road-604-survey.'}]
+    assert card['checks'] == [{'pass': 11820, 'facts': {'stage': 19, 'win': 38, 'area': 8, 'x': 3741, 'y': -769, 'z': 758, 'yaw': 2968, 'hp': 0, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 1, 'flag535': 1, 'flag536': 1, 'flag49': 1, 'flag53': 1, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive mechanism reads; input-earned Clozer continuation, input-earned Woods via card-earned-woods-license (P-S75).'}]
     for check in card["checks"]:
         for key in check["facts"]:
             changed = dict(check["facts"])
@@ -1852,7 +1861,7 @@ def test_seg_lake_earned_life_clozer_console_checks_every_recorded_fact_without_
     assert card['press_file'] == 'config/pc_play_seg_lake_earned_life_clozer_console.press'
     assert card['input_sha256'] == '7f894b7e59f96f5d851730bed179fd316b69e70f6d94dba514825c98c518ba7e'
     assert card['card'] == {'generate': True, 'at': 9424, 'files': 1, 'chain': 'copy'}
-    assert card['checks'] == [{'pass': 9420, 'facts': {'stage': 19, 'win': 38, 'area': 2, 'x': 256, 'y': -97, 'z': 128, 'yaw': 2048, 'hp': 4, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 1, 'flag535': 1, 'flag536': 1, 'flag49': 1, 'flag53': 1, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604 via card-earned-road-604-survey.'}]
+    assert card['checks'] == [{'pass': 9420, 'facts': {'stage': 19, 'win': 38, 'area': 2, 'x': 256, 'y': -97, 'z': 128, 'yaw': 2048, 'hp': 4, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 1, 'flag535': 1, 'flag536': 1, 'flag49': 1, 'flag53': 1, 'flag44': 0, 'flag21': 0}, 'evidence': 'Full PC replay and passive mechanism reads; input-earned Clozer continuation, input-earned Woods via card-earned-woods-license (P-S75).'}]
     for check in card["checks"]:
         for key in check["facts"]:
             changed = dict(check["facts"])
@@ -1870,7 +1879,7 @@ def test_seg_lake_earned_life_clozer_air_first_checks_every_recorded_fact_withou
     assert card['press_file'] == 'config/pc_play_seg_lake_earned_life_clozer_air_first.press'
     assert card['input_sha256'] == '1b7994ae46ba0328454f1cdf5c06be76872b11eabd48a120feaa1554fbe899c1'
     assert card['card'] == {'generate': True, 'at': 23374, 'files': 1, 'chain': 'copy'}
-    assert card['checks'] == [{'pass': 23372, 'facts': {'stage': 23, 'win': 42, 'area': 3, 'x': 0, 'y': -1473, 'z': -256, 'yaw': 1024, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 1, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 2848, 'boat_max': 6400, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 1, 'flag535': 1, 'flag536': 1, 'flag49': 1, 'flag53': 1, 'flag44': 1, 'flag21': 1}, 'evidence': 'Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604 via card-earned-road-604-survey.'}]
+    assert card['checks'] == [{'pass': 23372, 'facts': {'stage': 23, 'win': 42, 'area': 3, 'x': 0, 'y': -1473, 'z': -256, 'yaw': 1024, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 7, 'pending_chapter': 7, 'flag605': 1, 'flag606': 0, 'flag607': 0, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 2848, 'boat_max': 6400, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 1, 'flag535': 1, 'flag536': 1, 'flag49': 1, 'flag53': 1, 'flag44': 1, 'flag21': 1}, 'evidence': 'Full PC replay and passive mechanism reads; input-earned Clozer continuation, input-earned Woods via card-earned-woods-license (P-S75).'}]
     for check in card["checks"]:
         for key in check["facts"]:
             changed = dict(check["facts"])
@@ -1888,7 +1897,7 @@ def test_seg_lake_earned_life_clozer_air_win_checks_every_recorded_fact_without_
     assert card['press_file'] == 'config/pc_play_seg_lake_earned_life_clozer_air_win.press'
     assert card['input_sha256'] == '56fcc421adb1b5d608e19f9f2cb512afe23977633b7b02e0cf18f09737813a98'
     assert card['card'] == {'generate': True, 'at': 26002, 'files': 1, 'chain': 'copy'}
-    assert card['checks'] == [{'pass': 26000, 'facts': {'stage': 27, 'win': 46, 'area': 8, 'x': 112, 'y': -1, 'z': 216, 'yaw': 3072, 'hp': 67, 'gmode': 3, 'msg': 0, 'chapter': 8, 'pending_chapter': 8, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag2a': 1, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 1755, 'boat_max': 6400, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 1, 'flag535': 1, 'flag536': 1, 'flag49': 1, 'flag53': 1, 'flag44': 1, 'flag21': 1}, 'evidence': 'Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604 via card-earned-road-604-survey.'}]
+    assert card['checks'] == [{'pass': 26000, 'facts': {'stage': 27, 'win': 46, 'area': 8, 'x': 112, 'y': -1, 'z': 216, 'yaw': 3072, 'hp': 67, 'gmode': 3, 'msg': 0, 'chapter': 8, 'pending_chapter': 8, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag2a': 1, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 1755, 'boat_max': 6400, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 1, 'flag535': 1, 'flag536': 1, 'flag49': 1, 'flag53': 1, 'flag44': 1, 'flag21': 1}, 'evidence': 'Full PC replay and passive mechanism reads; input-earned Clozer continuation, input-earned Woods via card-earned-woods-license (P-S75).'}]
     for check in card["checks"]:
         for key in check["facts"]:
             changed = dict(check["facts"])
@@ -1906,7 +1915,52 @@ def test_seg_lake_earned_life_clozer_city_heal_checks_every_recorded_fact_withou
     assert card['press_file'] == 'config/pc_play_seg_lake_earned_life_clozer_city_heal.press'
     assert card['input_sha256'] == '97587b671d5e46b5a449159c980c1a5c52e7325fcb6bcaf5fe7214a468d23db0'
     assert card['card'] == {'generate': True, 'at': 20802, 'files': 1, 'chain': 'copy'}
-    assert card['checks'] == [{'pass': 20800, 'facts': {'stage': 25, 'win': 44, 'area': 3, 'x': -6144, 'y': -1, 'z': 8192, 'yaw': 3072, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 8, 'pending_chapter': 8, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag2a': 1, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 1, 'flag535': 1, 'flag536': 1, 'flag49': 1, 'flag53': 1, 'flag44': 1, 'flag21': 1}, 'evidence': 'Full PC replay and passive mechanism reads; input-earned Clozer continuation, inherited Woods 0x604 via card-earned-road-604-survey.'}]
+    assert card['checks'] == [{'pass': 20800, 'facts': {'stage': 25, 'win': 44, 'area': 3, 'x': -6144, 'y': -1, 'z': 8192, 'yaw': 3072, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 8, 'pending_chapter': 8, 'flag605': 0, 'flag606': 0, 'flag607': 0, 'flag2a': 1, 'flag608': 0, 'flag521': 1, 'flag53d': 1, 'boat_hp': 0, 'boat_max': 0, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag534': 1, 'flag535': 1, 'flag536': 1, 'flag49': 1, 'flag53': 1, 'flag44': 1, 'flag21': 1}, 'evidence': 'Full PC replay and passive mechanism reads; input-earned Clozer continuation, input-earned Woods via card-earned-woods-license (P-S75).'}]
+    for check in card["checks"]:
+        for key in check["facts"]:
+            changed = dict(check["facts"])
+            changed[key] += 1
+            line = "S pass=" + str(check["pass"]) + " " + " ".join(f"{k}={v}" for k, v in changed.items())
+            assert key in rc.wrong_fact([check], line)
+
+
+def test_earned_ch9_heal_terminal_checks_full_endpoint_without_overrides():
+    doc, _ = rc.load()
+    card = next(e for e in doc["milestones"] if e["id"] == 'card-earned-ch9-heal-terminal')
+    assert {k: v for k, v in card.items() if k != '_presses'} == {'id': 'card-earned-ch9-heal-terminal', 'milestone': 'seg_earned_ch9_heal_terminal', 'start': 'card-lake-earned-life-clozer-city-heal-survey', 'frames': 13152, 'cd_timing': 'cpu', 'evidence': 'docs/pc-playthrough-segroute75.md; heal terminal and shutter by inputs on the fully earned chain; ordinary save copy, no forge.', 'press_file': 'config/pc_play_seg_earned_ch9_heal_terminal.press', 'input_sha256': '199d15f4a6eba1a48a103bfb7440c4f8797eb76d1b7966f54f91b5a80ff12af3', 'card': {'generate': True, 'at': 13150, 'files': 1, 'chain': 'copy'}, 'checks': [{'facts': {'stage': 26, 'win': 45, 'area': 0, 'x': -1578, 'y': -1, 'z': 3789, 'yaw': 1944, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 8, 'pending_chapter': 9, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag521': 1, 'flag53d': 1}, 'evidence': 'P-S75 full PC replay; saved flag 0x56 set, checksum valid; input-earned Woods ancestry.', 'pass': 13148}]}
+    for check in card["checks"]:
+        for key in check["facts"]:
+            changed = dict(check["facts"])
+            changed[key] += 1
+            line = "S pass=" + str(check["pass"]) + " " + " ".join(f"{k}={v}" for k, v in changed.items())
+            assert key in rc.wrong_fact([check], line)
+
+
+def test_earned_ch9_uptown_checks_arrival_without_overrides():
+    doc, _ = rc.load()
+    leg = next(e for e in doc["milestones"] if e["id"] == "seg-earned-ch9-uptown")
+    assert {k: v for k, v in leg.items() if k != "_presses"} == {'id': 'seg-earned-ch9-uptown', 'milestone': 'seg_earned_ch9_uptown', 'start': 'card-earned-ch9-heal-terminal', 'frames': 13998, 'cd_timing': 'cpu', 'evidence': 'docs/pc-playthrough-segroute75.md; ordinary heal-card Continue and city walk on the fully earned chain; Uptown boss arrival, not a victory.', 'press_file': 'config/pc_play_seg_earned_ch9_uptown.press', 'input_sha256': '786b56cd9c2f1f1bcde3ea9d29a3c492ec73b8c55b27efe29c36d33f4f7f1ecc', 'checks': [{'facts': {'stage': 25, 'win': 44, 'area': 0, 'x': -3300, 'y': -1, 'z': -2460, 'yaw': 3072, 'hp': 96, 'gmode': 3, 'msg': 0, 'chapter': 9, 'pending_chapter': 9, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag521': 1, 'flag53d': 1}, 'evidence': 'P-S75 full PC replay; live selector 65 boss at HP8128; input-earned Woods ancestry.', 'pass': 13998}]}
+    for check in leg["checks"]:
+        for key in check["facts"]:
+            changed = dict(check["facts"])
+            changed[key] += 1
+            line = "S pass=" + str(check["pass"]) + " " + " ".join(f"{k}={v}" for k, v in changed.items())
+            assert key in rc.wrong_fact([check], line)
+
+
+def test_earned_uptown_win_and_subcity1_copy_contracts():
+    doc, _ = rc.load()
+    by_id = {e["id"]: e for e in doc["milestones"]}
+    card = by_id['card-earned-ch9-uptown-win']
+    assert {k: v for k, v in card.items() if k != "_presses"} == {'id': 'card-earned-ch9-uptown-win', 'milestone': 'card_earned_ch9_uptown_win', 'start': 'card-lake-earned-life-clozer-city-heal-survey', 'frames': 26920, 'cd_timing': 'cpu', 'evidence': 'docs/pc-playthrough-segroute77.md; full input-earned chain, no forge; live copied card after Uptown victory and scene0x42.', 'press_file': 'config/pc_play_seg_earned_ch9_uptown_win.press', 'input_sha256': '9c32bf6ca7776d0335b8f58948de48547b7568a57655f9a12526b6a8647381e6', 'card': {'generate': True, 'at': 26900, 'files': 1, 'chain': 'copy'}, 'checks': [{'facts': {'stage': 25, 'area': 3, 'x': 0, 'y': -1, 'z': 0, 'yaw': 0, 'hp': 48, 'gmode': 3, 'chapter': 9, 'pending_chapter': 9, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag521': 1, 'flag53d': 1, 'msg': 0}, 'evidence': 'P-S77 native replay; checksum-valid copied card; flag0x52 set in saved image.', 'pass': 26880}]}
+    for check in card["checks"]:
+        for key in check["facts"]:
+            changed = dict(check["facts"])
+            changed[key] += 1
+            line = "S pass=" + str(check["pass"]) + " " + " ".join(f"{k}={v}" for k, v in changed.items())
+            assert key in rc.wrong_fact([check], line)
+    card = by_id['card-earned-ch9-subcity1']
+    assert {k: v for k, v in card.items() if k != "_presses"} == {'id': 'card-earned-ch9-subcity1', 'milestone': 'card_earned_ch9_subcity1', 'start': 'card-earned-ch9-uptown-win', 'frames': 13040, 'cd_timing': 'cpu', 'evidence': 'docs/pc-playthrough-segroute77.md; full input-earned chain, no forge; live copied card after sub-city1 arrival after installation.', 'press_file': 'config/pc_play_seg_earned_ch9_subcity1.press', 'input_sha256': '7caff01349f48784ba8c8a7ed082ee0a0db92dcff60ec738638edacf078f8e78', 'card': {'generate': True, 'at': 13020, 'files': 1, 'chain': 'copy'}, 'checks': [{'facts': {'stage': 29, 'area': 0, 'x': 512, 'y': -1, 'z': 8960, 'yaw': 0, 'hp': 96, 'gmode': 3, 'chapter': 9, 'pending_chapter': 9, 'zenny_raw': 85, 'buster_attack': 2, 'buster_energy': 1, 'buster_range': 2, 'buster_rapid': 0, 'part0': 10, 'part1': 11, 'part2': 0, 'flag521': 1, 'flag53d': 1}, 'evidence': 'P-S77 native replay; checksum-valid copied card; flag0x52 set in saved image.', 'pass': 13000}]}
     for check in card["checks"]:
         for key in check["facts"]:
             changed = dict(check["facts"])
@@ -2209,3 +2263,26 @@ def test_pcplay61_street3_train_by_inputs_both_cars_destroyed():
     assert all((k['facts']['stage'], k['facts']['area'], k['facts']['wsel'], k['facts']['zenny_raw']) == (29, 2, 8, 303) for k in tr['checks'])
     assert [(k['pass'], k['facts']['hp'], k['facts']['sp_energy']) for k in tr['checks']] == [
         (6000, 96, 32), (9000, 96, 16), (12000, 48, 2), (14400, 56, 0), (17400, 36, 0), (19200, 36, 0), (21590, 36, 0)]
+
+
+def test_segroute99_power_raiser_omega_legs_to_the_machine_buster_door():
+    # m7-segroute99: Sniper Unit and Turbo Charger sold, Power Raiser Ω (0x505) bought and equipped (attack 5), the Main Gate to the
+    # Machine Buster's door by inputs; life 96 of 96, no canteen (no Life Gauge, no Energy Canteen); no new forge
+    doc, _ = rc.load()
+    by_id = {e['id']: e for e in doc['milestones']}
+    card = by_id['card-lake-earned-mb-maingate-entry-blaster']
+    assert {k: v for k, v in card.items() if k != '_presses'} == {'id': 'card-lake-earned-mb-maingate-entry-blaster', 'milestone': 'seg_lake_earned_mb_maingate_entry_blaster', 'start': 'card-lake-earned-mb-street3-out', 'cd_timing': 'cpu', 'frames': 14180, 'evidence': 'docs/pc-playthrough-segroute99.md (m7-segroute99): m7-pcplay64 maingate-entry presses with the Junk Shop menu replaced: Sniper Unit and Turbo Charger sold (240z), Power Raiser Ω 0x505 bought (3,400z; 20z left), no Life Gauge or Energy Canteen; Ω equipped in the START menu at the entry (attack 5); no new forge', 'press_file': 'config/pc_play_seg_lake_earned_mb_maingate_entry_blaster.press', 'input_sha256': '763a7c6032893be6942c9a1dace96a20c49b2f630914048fc07696b7b1f81984', 'card': {'generate': True, 'at': 14150, 'files': 1, 'chain': 'copy'}, 'checks': [{'pass': 10740, 'facts': {'stage': 4, 'win': 23, 'area': 0, 'x': -3586, 'y': -1, 'z': 2977, 'yaw': 3072, 'hp': 96, 'gmode': 3, 'chapter': 10, 'pending_chapter': 10, 'zenny_raw': 2, 'buster_attack': 2, 'buster_energy': 0, 'buster_range': 0, 'part0': 0, 'part1': 11, 'part2': 0, 'wsel': 8, 'hp_max': 96, 'flag523': 1, 'flag537': 1, 'flag538': 1, 'flag539': 1, 'sp_energy': 0, 'canteen': 0, 'canteen_max': 0}, 'evidence': 'm7-segroute99 PC replay: out of the Junk Shop to the Market, 20z, life 96 of 96, no canteen, slot 0 empty after the sale'}, {'pass': 13530, 'facts': {'stage': 26, 'win': 45, 'area': 9, 'x': -768, 'y': -1345, 'z': 20992, 'yaw': 0, 'hp': 96, 'gmode': 1, 'chapter': 10, 'pending_chapter': 10, 'zenny_raw': 2, 'buster_attack': 2, 'buster_energy': 0, 'buster_range': 0, 'part0': 0, 'part1': 11, 'part2': 0, 'wsel': 8, 'hp_max': 96, 'flag523': 1, 'flag537': 1, 'flag538': 1, 'flag539': 1, 'sp_energy': 0, 'canteen': 0, 'canteen_max': 0}, 'evidence': 'm7-segroute99 PC replay: the Main Gate entry (area 9), as lane6s maingate-entry'}, {'pass': 14140, 'facts': {'stage': 26, 'win': 45, 'area': 9, 'x': -768, 'y': -1345, 'z': 20960, 'yaw': 0, 'hp': 96, 'gmode': 3, 'chapter': 10, 'pending_chapter': 10, 'zenny_raw': 2, 'buster_attack': 5, 'buster_energy': 0, 'buster_range': 0, 'part0': 6, 'part1': 11, 'part2': 0, 'wsel': 8, 'hp_max': 96, 'flag523': 1, 'flag537': 1, 'flag538': 1, 'flag539': 1, 'sp_energy': 32, 'canteen': 0, 'canteen_max': 0}, 'evidence': 'm7-segroute99 PC replay: Power Raiser Ω equipped in slot 0 beside Power Raiser α: attack 5'}]}
+    for check in card['checks']:
+        for key in check['facts']:
+            changed = dict(check['facts'])
+            changed[key] += 1
+            line = 'S pass=' + str(check['pass']) + ' ' + ' '.join(f'{k}={v}' for k, v in changed.items())
+            assert key in rc.wrong_fact([check], line)
+    card = by_id['card-lake-earned-mb-maingate-door-blaster']
+    assert {k: v for k, v in card.items() if k != '_presses'} == {'id': 'card-lake-earned-mb-maingate-door-blaster', 'milestone': 'seg_lake_earned_mb_maingate_door_blaster', 'start': 'card-lake-earned-mb-maingate-entry-blaster', 'cd_timing': 'cpu', 'frames': 29896, 'evidence': 'docs/pc-playthrough-segroute99.md (m7-segroute99): pcplay65 Main Gate presses to area 1, its guard HUNT and the segroute84 a2p6 area-2 route re-searched live for the Power Raiser Ω buster; the Machine Buster door at 29861, life 96 of 96, 320z, attack 5, no canteen; no new forge', 'press_file': 'config/pc_play_seg_lake_earned_mb_maingate_door_blaster.press', 'input_sha256': '5d1267b2e04e5b875eb071849ab0e2084a17ab0337100708e1a1f3880ba046c7', 'card': {'generate': True, 'at': 29866, 'files': 1, 'chain': 'copy'}, 'checks': [{'pass': 19300, 'facts': {'stage': 26, 'win': 45, 'area': 1, 'x': 0, 'y': -1, 'z': 2048, 'yaw': 2048, 'hp': 96, 'gmode': 3, 'chapter': 10, 'pending_chapter': 10, 'zenny_raw': 2, 'buster_attack': 5, 'buster_energy': 0, 'buster_range': 0, 'part0': 6, 'part1': 11, 'part2': 0, 'wsel': 8, 'hp_max': 96, 'flag523': 1, 'flag537': 1, 'flag538': 1, 'flag539': 1, 'sp_energy': 32, 'canteen': 0, 'canteen_max': 0}, 'evidence': 'm7-segroute99 PC replay: area 1 after the key shutters, life 96'}, {'pass': 23110, 'facts': {'stage': 26, 'win': 45, 'area': 2, 'x': 5888, 'y': -1, 'z': -4480, 'yaw': 2048, 'hp': 72, 'gmode': 2, 'chapter': 10, 'pending_chapter': 10, 'zenny_raw': 27, 'buster_attack': 5, 'buster_energy': 0, 'buster_range': 0, 'part0': 6, 'part1': 11, 'part2': 0, 'wsel': 8, 'hp_max': 96, 'flag523': 1, 'flag537': 1, 'flag538': 1, 'flag539': 1, 'sp_energy': 32, 'canteen': 0, 'canteen_max': 0}, 'evidence': 'm7-segroute99 PC replay: area 2 after the guard (gone at 21042), life 72, 270z'}, {'pass': 29864, 'facts': {'stage': 26, 'win': 45, 'area': 2, 'x': 477, 'y': -193, 'z': -817, 'yaw': 3052, 'hp': 96, 'gmode': 3, 'chapter': 10, 'pending_chapter': 10, 'zenny_raw': 32, 'buster_attack': 5, 'buster_energy': 0, 'buster_range': 0, 'part0': 6, 'part1': 11, 'part2': 0, 'wsel': 8, 'hp_max': 96, 'flag523': 1, 'flag537': 1, 'flag538': 1, 'flag539': 1, 'sp_energy': 32, 'canteen': 0, 'canteen_max': 0}, 'evidence': 'm7-segroute99 PC replay: the Machine Buster door intro object, life 96 of 96, 320z, attack 5'}]}
+    for check in card['checks']:
+        for key in check['facts']:
+            changed = dict(check['facts'])
+            changed[key] += 1
+            line = 'S pass=' + str(check['pass']) + ' ' + ' '.join(f'{k}={v}' for k, v in changed.items())
+            assert key in rc.wrong_fact([check], line)
