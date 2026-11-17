@@ -36,7 +36,9 @@ Moved from `CLAUDE.md` (2026-10-10). These come from exploration. M1 scripts mus
   halfword d (stage index `0x8015C000` + n * 12 + 6, low 12 bits) is its strength, worn by shots; `func_8003B140` (callers not traced; one
   write each in the two Uptown fights) writes state 3 for a piece whose flag word's top nibble is 0 and clears the state of one whose d reached 0. Of the
   Uptown fight's group 3, sub-city 1's replay reads only record 59 (byte +0x60E bits 6-7; d 80 at the fight's start): resealed cards
-  that restore only it replay 6,510 of 6,510; records 20, 22, 36, 44, 65 do not matter there (m7-uptown2; pc_game `--jev-wrec`).
+  that restore only it replay 6,510 of 6,510; records 20, 22, 36, 44, 65 do not matter there (m7-uptown2; pc_game `--jev-wrec`). Record 59 stands near (-1500, z 1200..1700),
+  by the boss: its d is worn by the boss's own lobbed kind-2 shots (16 or 20 a landing), aimed by where the player stands; it is at 20 by
+  pass 20424 on every route from m7-pcplay58's presses.
 - Save image +0x180 (u32) = `Game_work` +0xC (`D_800C1B1C`), the play-time frame counter (`Save_image_build`, `SV(u32, 0x180) =
   GW(u32, 0xC)`), which counts every frame up to 0xA4CB7F; with the title text (+0x2F..+0x37) and +0x104..+0x108 it is the play
   time, so two saves of one route made at different passes differ there (m7-pcplay70).
