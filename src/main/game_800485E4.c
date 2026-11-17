@@ -2509,16 +2509,17 @@ s32 func_8004EA10(s16 *box, s32 type) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004EA10);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004ECD0.c (pc_functest: the box test of type nibble 5 on every box position, both signs, the scratchpad offsets and the 32-bit products); the title-rung RAM compare (M7) is pending. */
+/* Equivalence test: src/pc/functest/func_8004ECD0.c (pc_functest: the box test of type nibble 5 on every box position, both signs, the scratchpad offsets and the 32-bit products). */
 /* The box test of the types 0x50..0x5F (type == 0x55 flips the sign of the offsets): the mirror of func_8004EA10, a left-leaning wall with the left edge and
  * the bottom edge trimmed: moves the box by the scratchpad offsets, trims left edge and bottom edge to the line through the point (0xC0, 0xC4), stores the
  * trimmed box in 0xF0, 0xF8, 0xF4, 0xFC, and returns 0 when the point is outside it, 1 when the second point (0xC8, 0xCC) lies beyond the slanted edge in
  * either axis, else 2. */
+/* FAKEMATCH(D7): the point's x is read through a one-use pointer to scratchpad 0xC0 set before the left-edge clamp (a one-use pointer not at the top, refused 2026-11-02 / 11-11 R1) */
 s32 func_8004ECD0(s16 *box, s32 type) {
     s32 x0, x1, y0, y1, px, py, qx, qy;
     s16 *sp = MEMMAP_PTR(SCRATCHPAD(0));
-    s32 dx, dy, xl, yb, ta, tb; /* the interpolated edges stay 32-bit until the stores to scratchpad */
+    s16 *point_x; /* the point's x at scratchpad 0xC0: its address is formed before the clamp below (lui/ori) */
+    s32 dx, dy, edge_x, edge_y, ta, tb; /* the interpolated edges stay 32-bit until the stores to scratchpad; edge_x/edge_y are reused for the far edges once stored */
 
     if (type != 0x55) {
         x0 = box[0] -= sp[0x126 / 2];
@@ -2534,34 +2535,34 @@ s32 func_8004ECD0(s16 *box, s32 type) {
     py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
     dx = x1 - x0;
     dy = y1 - y0;
-    xl = (x0 + ((py - y0) * dx) / dy) - 4;
-    if (xl < x0) {
-        xl = x0;
+    edge_x = (x0 + ((py - y0) * dx) / dy) - 4;
+    point_x = MEMMAP_PTR(SCRATCHPAD(0xC0));
+    if (edge_x < x0) {
+        edge_x = x0;
     }
-    px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
-    yb = (y0 + ((px - x0) * dy) / dx) + 4;
-    if (y1 < yb) {
-        yb = y1;
+    px = *point_x;
+    edge_y = (y0 + ((px - x0) * dy) / dx) + 4;
+    if (y1 < edge_y) {
+        edge_y = y1;
     }
-    if (xl < px && px < x1 && y0 < py && py < yb) {
+    if (edge_x < px && px < x1 && y0 < py && py < edge_y) {
         qy = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xCC));
         ta = ((qy - y0) * dx) / dy;
         qx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC8));
         tb = ((qx - x0) * dy) / dx;
-        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = xl;
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = edge_x;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = x1;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = y0;
-        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = yb;
-        if (x0 + ta < qx || qy < y0 + tb) {
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = edge_y;
+        edge_x = x0 + ta;
+        edge_y = y0 + tb;
+        if (edge_x < qx || qy < edge_y) {
             return 1;
         }
         return 2;
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004ECD0);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004EF90.c (pc_functest: the diamond box test of type nibble 6 on every box position, the scratchpad offsets and the 32-bit products); the title-rung RAM compare (M7) is pending. */
