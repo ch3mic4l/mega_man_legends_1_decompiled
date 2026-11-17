@@ -1421,3 +1421,29 @@ unchanged Forest entrance inputs to the same pose and chapter, with
 HP80 rather than96. This does not replace the active survey ancestry;
 the later health and combat differences remain to be routed. No IDs are
 retired and the raised Clozer entrance remains outside this study.
+
+## P-67: the Clozer boss and the console's area-4 split with no hit (m7-pcplay67)
+
+Two joins on lane6's earned chain (`docs/playthrough/README.md`, "Earned chain") retired for life. Both cards keep their place
+and every state fact but life and the rand count, and the next leg replays state for state from the old and the new card.
+
+**The boss** (`card-lake-earned-mb-clozer-boss`, `config/pc_play_seg_lake_earned_mb_clozer_boss.press`). segroute73's fight
+took two hits (6771: a body's charge, 64; 6859: 16) and then lived at life 0; any change to its presses makes the bodies charge
+elsewhere, and the run dies later. Five presses put in before the hits, found by `routesearch.py sweep` and then `climb` (each
+round branches before the first hit; score: the later the first hit the better, a win first): DOWN 24 at 6760, DOWN+LEFT 12 at
+6938, DOWN+RIGHT 12 at 7738, UP+RIGHT+CROSS 24 at 7764, RIGHT+CROSS 24 at 8902. 0x53 at 9055 with no hit, life 80 of 80. A
+livewalk walk takes area 7's door (CIRCLE at (256, 3392), yaw 2048; area 8 at 10020, the base at 10019), and segroute73's
+area-8 presses from 10128 on, unchanged, open the right chest (0x536 at 11672) at (3741, -769, 758), yaw 2968. Card at 11824 as
+before.
+- Search facts: the three type-0x11 bodies charge in sub-mode 5; a charge hits for 64. With life 0 the player is still alive, and
+  the next hit is a game over (the record's life goes below 0).
+- The search runner is a press editor of the parent's presses (scratch); `routesearch.py climb` takes it as a `cmd` runner. The
+  climb's parent is read after its last Continue, so a parent that died later needs its log cut before the game over.
+
+**console-area4** (`card-lake-earned-mb-clozer-console-area4`, `config/pc_play_seg_lake_earned_mb_clozer_console_area4.press`).
+The old split kept 8 of 80: area 9's kind-0x43 body hit for 32 at 6809 (the walk ran into its lunge), area 5's kind-0x43 for 40 at
+7257. A side-step and back (RIGHT 8, LEFT 8 at 6774, the later presses 16 passes on) passes area 9's body. The rest of the old
+presses then miss (the old path held the knockback), so a livewalk walk from 6830 follows the old run's points: area 9's door 0
+by CIRCLE at (-4352, -320), yaw 2048; area 5 by its points (this path takes no hit), its door by CIRCLE at (779, -3791), yaw 0.
+Area 4 at 8358, life 80; card at 8360. The walker's overlapping presses (114 that never go down) are dropped, with the same state
+line on every pass.
