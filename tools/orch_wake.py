@@ -10,6 +10,12 @@ usage review, where 86% of the orchestrator's tokens went to wake turns and abou
 Wakes (exit 0, the event on stdout, the same first words as wake2.sh):
   MERGE OPEN     `.git/MERGE_HEAD` exists and no mergetip.sh runs (an automerge conflict left on master)
   AUTOMERGE      an automerge log newer than the last poll says AUTOMERGE (merged, merge FAILED, tip test FAILED)
+  GATE           a gate ended (m7-gatelock1, 2026-11-17): `.team/orch/gate.lock` is free and a `gateN.log` not yet reported
+                 ends in its verdict: `GATE N GREEN <sha>` or `GATE N FAILED` (with the log's last lines), or `GATE N ENDED without
+                 its last line` (the gate died); no separate gate watcher is needed. Gate completions are tracked per gate log in
+                 the state (`gates_reported`, from the cursor `gates_since`; m7-gatelock1fix), never by the last poll: every wake, for
+                 whatever event, carries every gate completion not yet reported, so none is lost to another event or a restart, and
+                 each is said once
   FINISHED       a task left the queue's live set (done, failed, cancelled). A coder task comes with the head of its report and its
                  `Tested:`/`STATUS:` lines; a review comes with its verdict, its findings' titles and why it was not handled here.
   JOB FINISHED   a taskless job (a lane-tip farm test) ended and did not PASS, or passed for a tip no list knows
@@ -47,11 +53,15 @@ import tempfile
 import time
 from pathlib import Path
 
+from orch_gatelock import gate_running
+
 ROOT = Path(__file__).resolve().parents[1]
 STALL_POLLS = 15
 READY_POLLS = 5       # a ready tip nobody merges for this many polls wakes the orchestrator
 FINDING_RE = re.compile(r"^\s*(?:\d+\.|[-*])\s*(?:\*\*)?\s*[\[(]?(P[0-3])\b[\]),:]?\s*(?:[—–:-]\s*)?(.*)$")
 REF_RE = re.compile(r"`([\w./-]+:\d+(?:-\d+)?)`")
+GATE_LOG_RE = re.compile(r"gate(\d+)\.log")
+GATE_END_RE = re.compile(r"GATE\d*\s+(?:(GREEN)\s+(\S+)|(FAILED))\s*$")
 VERDICT_RE = re.compile(r"^VERDICT:\s*(APPROVE|CHANGES REQUESTED)\s*$")
 WAITING_RE = re.compile(r"still running|shell.*monitor|monitor.*running")
 
@@ -167,6 +177,9 @@ class Watcher:
         st = self._load_state()
         self.tasks, self.jobs = set(st.get("tasks", [])), set(st.get("jobs", []))
         self.am_since = st.get("last_poll", self.start)
+        # gate completions: durable per gate log (name -> the mtime reported), from a cursor that only moves past reported logs
+        self.gates_since = st.get("gates_since", self.am_since)
+        self.gates_reported = dict(st.get("gates_reported", {}))
         self.events_seen = st.get("events_seen", self._event_count())
         # A set saved by the last run still holds what finished since; what is live now joins it, and the first poll reports the rest
         for cur, mine in ((self._live_tasks(), self.tasks), (self._open_jobs(), self.jobs)):
@@ -187,7 +200,8 @@ class Watcher:
     def _save_state(self):
         if not self.dry:
             write_atomic(self.state_path, json.dumps({"tasks": sorted(self.tasks), "jobs": sorted(self.jobs), "last_poll": self.now(),
-                                                      "events_seen": self.events_seen}))
+                                                      "events_seen": self.events_seen, "gates_since": self.gates_since,
+                                                      "gates_reported": self.gates_reported}))
 
     def _event_count(self):
         try:
@@ -307,6 +321,8 @@ class Watcher:
         for f in self._am_logs():
             if os.path.getmtime(f) > self.am_since and "AUTOMERGE" in self._read(f):
                 return self._wake([f"AUTOMERGE {hm}"] + self._read(f).splitlines()[-2:])
+        if self._gates_pending():
+            return self._wake([])                              # _wake adds the gate lines
         out = []
         live = self._live_tasks()
         if live is not None:
@@ -362,12 +378,49 @@ class Watcher:
         self._save_state()
         return None
 
+    def _gates_pending(self):
+        """-> the gate logs whose end is not reported yet (oldest first): none while a gate holds the lock; else each `gateN.log`
+        newer than the cursor whose current mtime `gates_reported` does not hold."""
+        if gate_running(self.root) is not None:
+            return []
+        logs = []
+        for f in self.orch.glob("gate*.log"):
+            if not GATE_LOG_RE.fullmatch(f.name):
+                continue
+            try:
+                mt = os.path.getmtime(f)
+            except OSError:
+                continue
+            if mt > self.gates_since and self.gates_reported.get(f.name) != mt:
+                logs.append((mt, f))
+        return [f for _, f in sorted(logs, key=lambda x: (x[0], x[1].name))]
+
+    def gate_ended(self, hm):
+        """-> the lines of every gate that ended and is not reported yet, or []; marks them reported (saved with the state) and moves
+        the cursor past them, so each is said once."""
+        out = []
+        for f in self._gates_pending():
+            n = GATE_LOG_RE.fullmatch(f.name).group(1)
+            lines = [x for x in self._read(f).splitlines() if x.strip()]
+            m = GATE_END_RE.fullmatch(lines[-1].strip()) if lines else None
+            if m and m.group(1):
+                out += [f"GATE {n} GREEN {m.group(2)}", f"  {hm}, .team/orch/{f.name}"]
+            else:
+                tail = [f"  {x[:200]}" for x in lines[-5:-1 if m else None]]
+                out += [f"GATE {n} FAILED" if m else f"GATE {n} ENDED without its last line (the gate died?)", f"  {hm}, .team/orch/{f.name}:"] + tail
+            self.gates_reported[f.name] = os.path.getmtime(f)
+        if out:                                                # nothing older is pending now: the cursor moves to the newest reported
+            self.gates_since = max([self.gates_since] + list(self.gates_reported.values()))
+            self.gates_reported = {k: v for k, v in self.gates_reported.items() if v > self.gates_since}
+        return out
+
     def _am_tail(self, newest=False):
         logs = self._am_logs()
         return self._read(logs[-1]).splitlines()[-2:] if logs and newest else []
 
     def _wake(self, lines):
-        lines = lines + self._unreported()
+        hm = time.strftime("%H:%M", time.localtime(self.now()))
+        lines = lines + self.gate_ended(hm) + self._unreported()
         self._save_state()
         return "\n".join(lines)
 

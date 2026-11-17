@@ -324,6 +324,34 @@ def test_hunt_shots_hunts_shot_items_by_presence():
     assert w(st(7044, crawler)) == "A - 4" and w.i == 1
 
 
+def test_walking_dodge_rec_steps_out_of_a_charging_record():
+    # m7-pcplay68: Lake area 1's kind-61 records charge the player; a walking leg's dodge with "rec": [61] steps out of one like a shot
+    # (records of other kinds, and shots of kinds not in "shot", are not threats)
+    leg = {"x": 0, "z": -3000, "r": 50, "dodge": {"shot": [], "rec": [61], "r": 500, "side": -1}}
+    w = lw.LiveWalker([dict(leg)])
+    assert w(sline(100, recs=rec(3, 61, 512, 0, -500))) == "A UP 6"                         # first sight: no motion known yet
+    assert w(sline(102, recs=rec(3, 61, 512, 0, -430))).startswith(way(1, 0) + " ")         # coming along +z: side -1 = +x
+    w = lw.LiveWalker([dict(leg)])
+    assert w(sline(100, recs=rec(3, 53, 160, 0, -500))) == "A UP 6"
+    assert w(sline(102, recs=rec(3, 53, 160, 0, -430))) == "A UP 6"                         # kind 53 is not in "rec"
+    w = lw.LiveWalker([dict(leg)])
+    assert w(sline(100, shots="s0:61:0:0:-200:-500:0:0:1")) == "A UP 6"
+    assert w(sline(102, shots="s0:61:0:0:-200:-430:0:0:1")) == "A UP 6"                     # a shot of kind 61 is not in "shot"
+
+
+def test_turn_hold_and_settle():
+    # m7-pcplay68: TURN's "hold" sets the press length and "settle" a wait after each press; "n" bounds the steps
+    w = lw.LiveWalker([{"act": "TURN", "yaw": 3104, "tol": 4, "hold": 6, "settle": 10, "n": 5}])
+    assert w(state(yaw=3000)) == "A R1 6"
+    assert w(state(yaw=3040)) == "A - 10"
+    assert w(state(yaw=3200)) == "A L1 6"
+    assert w(state(yaw=3150)) == "A - 10"
+    assert w(state(yaw=3150)) == "A L1 6"
+    assert w(state(yaw=3150)).startswith("Q the turn")
+    w = lw.LiveWalker([{"act": "TURN", "yaw": 3104, "tol": 4}, {"act": "UNTIL", "n": 1}])
+    assert w(state(yaw=3000)) == "A R1 4" and w(state(yaw=3102)) == "A - 4" and w.i == 1
+
+
 def test_check_route_refuses_a_live_hold_below_four():
     # m7-pcplay69: src/pc/game/jev_link.c refuses a live hold under JEV_MIN_HOLD (4) with `bad reply`; walk refuses the route first
     lw.check_route([{"act": "SEQ", "seq": ["CROSS 4"]}, {"act": "DODGE", "seq": ["R2 12"], "sseq": {"6": ["- 6"]},

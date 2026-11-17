@@ -915,36 +915,34 @@ typedef struct {
 PS1_LAYOUT(StgSpawnCfg, 0x5E);
 
 /* Entry step for the object-waiting step func_80101F08. Neither f0D nor f0E names an object: fAC = 5 (func_800322A8) and the id byte at +0x43A = 0xFF.
- * Otherwise animation 0; the id (f0E when positive, else f0D) goes to the id byte at +0x43A and the named object gets mask 0x08
+ * Otherwise animation 0; the id (f0E when positive, else f0D) goes to the id byte st1dFx.f5A (+0x43A) and the named object gets mask 0x08
  * (f0E case also mask 0x04 on the f0D object) in its flag byte at +0xE. Then the byte at +0xA is incremented. */
-#ifdef NON_MATCHING /* device-free body (14 lines differ, 248 B vs 268 B); the matching form needs an early pointer to +0x3E0 kept only for scheduling */
+/* FAKEMATCH(D7): &rec->st1dFx is formed at entry and held across func_800322A8 for one store of its f5A on each path (D7, refused 2026-10-29 review; R1/R2 2026-11-11 name one use) */
 void func_80101DFC(StgRec *rec) {
+    St1dFx3E0 *fx = &rec->st1dFx;
     StgRec *other;
 
     if ((rec->f0D < 0) && ((s8)rec->f0E < 0)) {
         rec->fAC = 5;
-        ((u8 *)rec)[0x43A] = 0xFF; /* PS1-layout: past the end of StgRec */
+        fx->f5A = 0xFF;
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
     } else {
         rec->fAC = 0;
         func_800322A8((u8 *)rec, 0, 0);
         if ((s8)rec->f0E > 0) {
-            ((u8 *)rec)[0x43A] = rec->f0E; /* PS1-layout: past the end of StgRec */
+            fx->f5A = rec->f0E;
             other = (StgRec *)func_80036294((s8)rec->f0E);
             other->f0E |= 8;
             other = (StgRec *)func_80036294(rec->f0D);
             other->f0E |= 4;
         } else {
-            ((u8 *)rec)[0x43A] = rec->f0D; /* PS1-layout: past the end of StgRec */
+            fx->f5A = rec->f0D;
             other = (StgRec *)func_80036294(rec->f0D);
             other->f0E |= 8;
         }
     }
     ((u8 *)rec)[0xA] += 1; /* PS1-layout: byte view of f0A */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80101DFC);
-#endif
 
 /* A step of an st1d stage record (rec): the byte at +0x43A names the object the step is waiting on. Without one (0xFF) the record's own touch flags
  * (fA6 bit 2: func_8001A050 sound 0x1C4 at its position; bit 1: clears bit 1 of f0C) are handled and, once fA7 is -1, it starts animation 6

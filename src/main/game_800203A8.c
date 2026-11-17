@@ -1651,7 +1651,8 @@ PS1_LAYOUT(SplitWork, 0x9C);
  * score 34,859, 2,016 B to 185 lines, score 6,796, 1,992 B against 1,988 (tools/diff.py --nonmatching) in func_80025900's form (see there): that body without
  * the back-face darkening and the tint, with func_80024F30's back face. m7-lane6big9: the six LWC2 before RTPT through gte_lwc2_m, as there (6,796 -> 6,694,
  * 188 lines, 1,980 B). m7-mainfifteenth1: `wk` declared first (185 lines, score 5,921, 1,980 B). The residue is func_80025900's, and the PC guard on a chained
- * first face. */
+ * first face. m7-retry32afix: SZ0..SZ3 stored by one gte_swc2_sz4 (four address registers first, as the asm): 188 -> 183 lines,
+ * score 5,856 -> 5,231. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
@@ -1748,10 +1749,7 @@ void func_80023EA8(u8 *pair) {
         wk->code = (fl & 0x2FFFFFF) | 0x2C000000;
         gte_swc2(14, p + 8, 0);
         gte_swc2(14, wk->sxy[3], 0);
-        gte_swc2(16, &z0, 0);
-        gte_swc2(17, &z1, 0);
-        gte_swc2(18, &z2, 0);
-        gte_swc2(19, &z3, 0);
+        gte_swc2_sz4(&z0, &z1, &z2, &z3);
         if ((*(u16 *)SPAD(0x160) < 0x140 && *(u16 *)SPAD(0x162) < 0xF0) ||
             (*(u16 *)SPAD(0x164) < 0x140 && *(u16 *)SPAD(0x166) < 0xF0) ||
             (*(u16 *)SPAD(0x168) < 0x140 && *(u16 *)SPAD(0x16A) < 0xF0) ||
@@ -2177,7 +2175,8 @@ void func_80024E94(u8 *data, s32 depth) {
  * against 2,072 (tools/diff.py --nonmatching) in func_80025900's form (see there), with the asm's links: a chained face's tag stored as 9 << 24 before the
  * head's 24-bit link goes in, a slot face's tag as 9 << 24 | the slot word before the bit-24 test. m7-lane6big9: the six LWC2 before RTPT through
  * gte_lwc2_m, as there (5,840 -> 5,598, 176 lines, 2,056 B). The residue is func_80025900's (the SZ stores, the masks in registers: t3 and s6 here) and the PC
- * guards at a chained first face's draw/split boundary. */
+ * guards at a chained first face's draw/split boundary. m7-retry32afix: SZ0..SZ3 stored by one gte_swc2_sz4: 176 -> 171 lines,
+ * score 5,698 -> 5,073. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
@@ -2273,10 +2272,7 @@ void func_80024F30(u32 *pair) {
         wk->code = (fl & 0x2FFFFFF) | 0x2C000000;
         gte_swc2(14, p + 8, 0);
         gte_swc2(14, wk->sxy[3], 0);
-        gte_swc2(16, &z0, 0);
-        gte_swc2(17, &z1, 0);
-        gte_swc2(18, &z2, 0);
-        gte_swc2(19, &z3, 0);
+        gte_swc2_sz4(&z0, &z1, &z2, &z3);
         if (z0 < z1) {
             n2 = z0;
             f2 = z1;
@@ -2511,8 +2507,8 @@ void func_80025874(u8 *block, s32 depth) {
  * flag word, the size test's two skews computed before the test, the tag 9 << 24 in a local (the asm keeps it in s7). It also fixed the back-face test, which
  * read bit 25 where the asm reads bit 24. The asm keeps the corner word in a register across the six LWC2 before RTPT, so those loads had no memory clobber:
  * m7-lane6big9 writes them with gte_lwc2_m (6,735 -> 6,633, 177 lines, 2,404 B; the two before RTPS and the one before DPCS keep gte_lwc2: as gte_lwc2_m
- * they cost 120 / 80 more, all nine 6,833). The residue, measured: it stores SZ0..SZ3 from four address registers built first (a four-store
- * form gave 6,816 -> 6,191), and the 0xFFFFFF link mask in s6 (a mask local, against C6 on the PC, gave 3,808 at 2,420 B); docs/hard-m7-lane6.md. */
+ * they cost 120 / 80 more, all nine 6,833). m7-retry32afix: SZ0..SZ3 stored by one gte_swc2_sz4,
+ * the four address registers built first as in the asm (181 -> 176 lines, score 6,428 -> 5,803). The residue, measured: the 0xFFFFFF link mask in s6 (a mask local, against C6 on the PC, gave 3,808 at 2,420 B); docs/hard-m7-lane6.md. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
@@ -2609,10 +2605,7 @@ void func_80025900(u8 *pair) {
         wk->code = (fl & 0x2FFFFFF) | 0x2C000000;
         gte_swc2(14, p + 8, 0);
         gte_swc2(14, wk->sxy[3], 0);
-        gte_swc2(16, &z0, 0);
-        gte_swc2(17, &z1, 0);
-        gte_swc2(18, &z2, 0);
-        gte_swc2(19, &z3, 0);
+        gte_swc2_sz4(&z0, &z1, &z2, &z3);
         if ((*(u16 *)SPAD(0x160) < 0x140 && *(u16 *)SPAD(0x162) < 0xF0) ||
             (*(u16 *)SPAD(0x164) < 0x140 && *(u16 *)SPAD(0x166) < 0xF0) ||
             (*(u16 *)SPAD(0x168) < 0x140 && *(u16 *)SPAD(0x16A) < 0xF0) ||

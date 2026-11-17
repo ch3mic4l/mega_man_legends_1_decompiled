@@ -1,5 +1,6 @@
 """tools/orch_wake.py: the orchestrator's zero-token wait, which handles a passed lane-tip test and a tipped APPROVE itself;
 every CHANGES REQUESTED review wakes it (no folding into a follow-up, user 2026-11-17)."""
+import fcntl
 import json
 import os
 import sys
@@ -356,3 +357,103 @@ def test_an_automerge_log_beside_the_state_files_is_seen(world):
     am.write_text("AUTOMERGE merged lane6 131961073 (tip t7) as abc1234\n")
     os.utime(am, (clock[0] + 5, clock[0] + 5))
     assert w.poll().splitlines()[1] == "AUTOMERGE merged lane6 131961073 (tip t7) as abc1234"
+
+
+def test_a_gate_that_ends_wakes_with_its_verdict_only_once_the_lock_is_free(world):
+    sh, w, root, clock, *_ = world
+    log, lockf = root / ".team/orch/gate127.log", root / ".team/orch/gate.lock"
+    gate = open(lockf, "w")
+    gate.write("127 pid 1 started\n")
+    gate.flush()
+    fcntl.flock(gate, fcntl.LOCK_EX)                                             # gate.sh runs
+    log.write_text("building\n")
+    os.utime(log, (clock[0] + 5, clock[0] + 5))
+    assert w.poll() is None                                                      # still running
+    log.write_text("building\nGATE60 GREEN 3a137ee\n")
+    os.utime(log, (clock[0] + 6, clock[0] + 6))
+    assert w.poll() is None                                                      # the verdict line is there, the lock not yet free
+    fcntl.flock(gate, fcntl.LOCK_UN)
+    gate.close()
+    assert w.poll().splitlines()[0] == "GATE 127 GREEN 3a137ee"
+
+
+@pytest.mark.parametrize("text, first, last", [
+    ("make: *** [check] Error 1\nGATE60 FAILED\n", "GATE 127 FAILED", "  make: *** [check] Error 1"),
+    ("building\nninja: build stopped\n", "GATE 127 ENDED without its last line (the gate died?)", "  ninja: build stopped"),
+])
+def test_a_failed_or_dead_gate_wakes_with_its_last_lines(world, text, first, last):
+    sh, w, root, clock, *_ = world
+    log = root / ".team/orch/gate127.log"
+    log.write_text(text)
+    os.utime(log, (clock[0] + 5, clock[0] + 5))
+    lines = w.poll().splitlines()
+    assert lines[0] == first and lines[-1] == last and "GATE60" not in lines
+    assert w.poll() is None                                                      # said once (the old code said it again)
+
+
+def test_an_old_gate_log_and_other_gate_files_wake_nobody(world):
+    sh, w, root, clock, *_ = world
+    old, other = root / ".team/orch/gate126.log", root / ".team/orch/gate.lock"
+    old.write_text("GATE60 GREEN 1bef1fb\n")
+    os.utime(old, (clock[0] - 10, clock[0] - 10))                                # before this run: reported by an earlier one
+    other.write_text("126 pid 1\n")
+    os.utime(other, (clock[0] + 5, clock[0] + 5))
+    assert w.poll() is None
+
+
+def gate_log(root, n, text, mtime):
+    log = root / f".team/orch/gate{n}.log"
+    log.write_text(text)
+    os.utime(log, (mtime, mtime))
+    return log
+
+
+def test_a_gate_ending_while_automerge_also_completes_survives_a_restart_and_is_said_once(world):
+    sh, w, root, clock, *_ = world
+    gate_log(root, 127, "building\nGATE60 GREEN 3a137ee\n", clock[0] + 5)        # the gate ended ...
+    am = root / ".team/orch/am-1117-0400.log"
+    am.write_text("AUTOMERGE merged lane6 131961073 (tip t7) as abc1234\n")
+    os.utime(am, (clock[0] + 8, clock[0] + 8))                                   # ... and an automerge finished before the next poll
+    clock[0] += 10
+    lines = w.poll().splitlines()
+    assert lines[0].startswith("AUTOMERGE") and "GATE 127 GREEN 3a137ee" in lines   # one wake carries both
+    clock[0] += 10
+    w2 = ow.Watcher(sh, root=root, now=lambda: clock[0])                         # the watcher restarts
+    again = w2.poll()
+    assert again is None or "GATE 127" not in again                              # not said twice
+
+
+def test_a_gate_after_a_wake_for_another_event_is_not_lost_on_restart(world):
+    sh, w, root, clock, *_ = world
+    gate_log(root, 128, "building\nGATE60 FAILED\n", clock[0] + 5)
+    lockf = root / ".team/orch/gate.lock"
+    held = open(lockf, "w")
+    held.write("128 pid 1\n")
+    held.flush()
+    fcntl.flock(held, fcntl.LOCK_EX)                                             # a child of the finished gate still holds the lock
+    am = root / ".team/orch/am-1117-0410.log"
+    am.write_text("AUTOMERGE merge FAILED lane6 131961073 (tip t7): conflict\n")
+    os.utime(am, (clock[0] + 8, clock[0] + 8))
+    clock[0] += 10
+    first = w.poll().splitlines()
+    assert first[0].startswith("AUTOMERGE") and not any(x.startswith("GATE") for x in first)   # the lock is held: not yet
+    clock[0] += 10                                                               # the wake saved last_poll past the gate log
+    fcntl.flock(held, fcntl.LOCK_UN)
+    held.close()
+    w2 = ow.Watcher(sh, root=root, now=lambda: clock[0])                         # restart
+    lines = w2.poll().splitlines()
+    assert lines[0] == "GATE 128 FAILED" and sum(x.startswith("GATE 128") for x in lines) == 1
+    clock[0] += 10
+    w3 = ow.Watcher(sh, root=root, now=lambda: clock[0])
+    again = w3.poll()
+    assert again is None or "GATE 128" not in again                              # once, not twice
+
+
+def test_two_gates_pending_are_both_said_in_one_wake(world):
+    sh, w, root, clock, *_ = world
+    gate_log(root, 127, "GATE60 GREEN 1111111\n", clock[0] + 5)
+    gate_log(root, 128, "GATE60 GREEN 2222222\n", clock[0] + 7)
+    clock[0] += 10
+    lines = w.poll().splitlines()
+    assert [x for x in lines if x.startswith("GATE")] == ["GATE 127 GREEN 1111111", "GATE 128 GREEN 2222222"]
+    assert w.poll() is None

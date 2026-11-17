@@ -9073,13 +9073,13 @@ milestones:
   milestone: seg_cardon_earned_arrival
   start: card-earned-forest-604-survey
   cd_timing: cpu
-  frames: 25120
-  evidence: docs/pc-playthrough-segroute65.md; earned HP80 loadout, input-earned Woods via card-earned-woods-license (P-S75); no forge; guards defeated and underground reached by inputs
+  frames: 34668
+  evidence: docs/pc-playthrough-segroute65.md; earned HP80 loadout, input-earned Woods via card-earned-woods-license (P-S75); no forge; guards defeated and underground reached by inputs; m7-pcplay71 adds Data's Energy Charge at the stage-12 support car before the save (life 80 of 80, special energy spent back to 12)
   press_file: config/pc_play_seg_cardon_earned_arrival.press
-  input_sha256: dbab6742ae0775519394f4ca41aede210917958c82be6dfdc9338411590de966
+  input_sha256: 7dca93c1f8015af546cef2f411f1644a49e830310d160b1348a9628bfd106506
   card:
     generate: true
-    at: 25119
+    at: 34667
     files: 1
     chain: copy
   checks:
@@ -9099,8 +9099,24 @@ milestones:
       chapter: 3
       pending_chapter: 3
       msg: 0
-  - pass: 25116
-    evidence: P-S65 PC full replay; settled underground handoff before ordinary copy save.
+  - pass: 30924
+    evidence: m7-pcplay71; Data's Energy Charge at the stage-12 support car (life 42 -> 80 at 25148), control back after Leave.
+    facts:
+      stage: 12
+      area: 0
+      win: 31
+      x: 3232
+      y: -1
+      z: 3424
+      yaw: 0
+      hp: 80
+      gmode: 3
+      mode: 11
+      chapter: 3
+      pending_chapter: 3
+      msg: 0
+  - pass: 34664
+    evidence: P-S65 PC full replay (m7-pcplay71 shifted it +9548, life 80, special energy 12); settled underground handoff before ordinary copy save.
     facts:
       stage: 14
       area: 0
@@ -9109,7 +9125,8 @@ milestones:
       y: -418
       z: 2816
       yaw: 2048
-      hp: 42
+      hp: 80
+      sp_energy: 12
       gmode: 3
       mode: 11
       chapter: 3
@@ -9208,14 +9225,14 @@ milestones:
   milestone: seg_lake_earned_takeoff
   start: card-earned-cardon-chapter4-survey
   cd_timing: cpu
-  frames: 34004
+  frames: 33498
   evidence: docs/pc-playthrough-segroute67.md; earned Cardon and Roll prerequisites, input-earned Woods via card-earned-woods-license
     (P-S75); no new card override
   press_file: config/pc_play_seg_lake_earned_takeoff.press
-  input_sha256: 545eee74d6fd6afefe40ce82e833d13f382e659106930e5a2783dd51c05bf446
+  input_sha256: 6797212581fbf860908ffa29af7cbc9ffa0a7b0102b28254af4c43554a0db62a
   card:
     generate: true
-    at: 34003
+    at: 33497
     files: 1
     chain: copy
   checks:
@@ -9265,10 +9282,25 @@ milestones:
     evidence: P-S67 full earned-card PC replay; ordinary input continuation.
     pass: 23000
   - facts:
+      stage: 8
+      win: 27
+      area: 0
+      hp: 80
+      x: -7135
+      y: -1025
+      z: 2276
+      yaw: 1064
+      gmode: 3
+      msg: 0
+      chapter: 4
+      pending_chapter: 4
+    evidence: m7-pcplay71 livewalk walk of the Uptown road along z -150; no traffic-car hit, at the door spot.
+    pass: 32884
+  - facts:
       stage: 13
       win: 32
       area: 0
-      hp: 48
+      hp: 80
       x: -1664
       y: -129
       z: 1376
@@ -9279,8 +9311,8 @@ milestones:
       pending_chapter: 4
       flag53d: 1
       flag521: 1
-    evidence: P-S67 earned Roll SUPPORT and developed Jump Springs; no override.
-    pass: 34000
+    evidence: P-S67 earned Roll SUPPORT and developed Jump Springs; no override (m7-pcplay71 shifted it -506, life 80, no Uptown car hit).
+    pass: 33494
 - id: seg_lake_earned_boat1
   milestone: seg_lake_earned_boat1
   start: card-lake-earned-takeoff-survey
@@ -10981,7 +11013,7 @@ milestones:
   cd_timing: cpu
   frames: 41700
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): Junk Shop without the Life Gauge, support-car Change Weapon back to the old special
-    weapon (wsel 11), Lake boat fight won; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    weapon (wsel 11), Lake boat fight won; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_ruins.press
   input_sha256: c5e230915b8d581deb9dbda605f5cc5dabfefbc81524839d3df1a4ab823786d9
   card:
@@ -11090,7 +11122,7 @@ milestones:
   cd_timing: cpu
   frames: 12622
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s key1 inputs unchanged from the Machine Buster branch (max life 80,
-    wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    wsel 11); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_key1.press
   input_sha256: 5dab3d34c87caa059eab6f427da82d4df813ad2749b12a72fff92853e3e650a4
   card:
@@ -11134,18 +11166,18 @@ milestones:
   milestone: seg_lake_earned_mb_key2
   start: card-lake-earned-mb-key1
   cd_timing: cpu
-  frames: 11792
-  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s key2 inputs unchanged from the Machine Buster branch (max life 80,
-    wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
-  press_file: config/pc_play_seg_lake_earned_life_key2.press
-  input_sha256: c9d9a9e990394d7e129416837c448fed3b98894954e420556bd46f4e3b228dca
+  frames: 11538
+  evidence: 'docs/pc-playthrough.md (m7-pcplay68): segroute71''s key2 inputs on the Machine Buster branch (max life 80,
+    wsel 11), area 1 walked live past the charging kind-61 records (no hit, life 80), crossing the spot that sets saved flag 0x61A as segroute71 did; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_key2.press
+  input_sha256: 80dc2cf1fb618c8d9f18d076668142930a38e39ceaaa6ff1a3612ff64f413dde
   card:
     generate: true
-    at: 11790
+    at: 11536
     files: 1
     chain: copy
   checks:
-  - pass: 11788
+  - pass: 11534
     facts:
       stage: 20
       win: 39
@@ -11154,7 +11186,7 @@ milestones:
       y: -769
       z: -6416
       yaw: 1048
-      hp: 32
+      hp: 80
       gmode: 3
       msg: 0
       chapter: 6
@@ -11175,14 +11207,14 @@ milestones:
       part1: 11
       part2: 0
       wsel: 11
-    evidence: m7-pcplay57 PC replay of key2 from card-lake-earned-mb-key1
+    evidence: m7-pcplay68 PC replay of key2 from card-lake-earned-mb-key1, no hit (life 80), every other fact as in pcplay57
 - id: card-lake-earned-mb-key2-home
   milestone: seg_lake_earned_mb_key2_home
   start: card-lake-earned-mb-key2
   cd_timing: cpu
   frames: 9402
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s key2-home inputs unchanged from the Machine Buster branch (max life
-    80, wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    80, wsel 11); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_key2_home.press
   input_sha256: 0e2e00c51dd3d991989adfaa5a18b3426bb48b6ed2fb98780cd4b62a7be1b767
   card:
@@ -11226,18 +11258,18 @@ milestones:
   milestone: seg_lake_earned_mb_key3
   start: card-lake-earned-mb-key2-home
   cd_timing: cpu
-  frames: 11902
-  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s key3 inputs unchanged from the Machine Buster branch (max life 80,
-    wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
-  press_file: config/pc_play_seg_lake_earned_life_key3.press
-  input_sha256: 98dc27f96b4d1acb0bd6dfd235579f9d95748a4e07e5de1cd75cc610d295e917
+  frames: 11966
+  evidence: 'docs/pc-playthrough.md (m7-pcplay68): segroute71''s key3 inputs on the Machine Buster branch (max life 80,
+    wsel 11), area 1 walked live past the charging kind-61 records (no hit, life 80); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
+  press_file: config/pc_play_seg_lake_earned_mb_key3.press
+  input_sha256: a3e9c4854bc7ee2fbb2fa4e370eb1567573a86f910297065781b7865bfbc66f0
   card:
     generate: true
-    at: 11900
+    at: 11964
     files: 1
     chain: copy
   checks:
-  - pass: 11896
+  - pass: 11960
     facts:
       stage: 20
       win: 39
@@ -11246,7 +11278,7 @@ milestones:
       y: -769
       z: -6392
       yaw: 3048
-      hp: 32
+      hp: 80
       gmode: 3
       msg: 0
       chapter: 6
@@ -11267,14 +11299,14 @@ milestones:
       part1: 11
       part2: 0
       wsel: 11
-    evidence: m7-pcplay57 PC replay of key3 from card-lake-earned-mb-key2-home
+    evidence: m7-pcplay68 PC replay of key3 from card-lake-earned-mb-key2-home, no hit (life 80), every other fact as in pcplay57
 - id: card-lake-earned-mb-gate
   milestone: seg_lake_earned_mb_gate
   start: card-lake-earned-mb-key3
   cd_timing: cpu
   frames: 24116
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s gate inputs unchanged from the Machine Buster branch (max life 80,
-    wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    wsel 11); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_gate.press
   input_sha256: e780f1c707d75b6e08e791651ebd9ebac6d087a75604df61b690863562a52dc2
   card:
@@ -11321,7 +11353,7 @@ milestones:
   cd_timing: cpu
   frames: 16000
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s boss-won inputs unchanged from the Machine Buster branch (max life
-    80, wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    80, wsel 11); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_boss_won.press
   input_sha256: f8c1c3d3d9373d3122fa4d964735a885bc7e5717b26768b110c21f9e44aebcb1
   card:
@@ -11448,7 +11480,7 @@ milestones:
   cd_timing: cpu
   frames: 26736
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-area5 inputs unchanged from the Machine Buster branch (max life
-    80, wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    80, wsel 11); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_clozer_area5.press
   input_sha256: 7b89bf75a7f769cb9afb93278b59f72d232ddb8791b56bb1494550ecafc1fb6e
   card:
@@ -11502,7 +11534,7 @@ milestones:
   cd_timing: cpu
   frames: 8280
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-area9 inputs unchanged from the Machine Buster branch (max life
-    80, wsel 11); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    80, wsel 11); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_clozer_area9.press
   input_sha256: bfe9e7d09d2f1cbe1ccdb0f2f2e18da92ed58c2f7bb0b4448f88e0666791896d
   card:
@@ -11555,8 +11587,7 @@ milestones:
   start: card-lake-earned-mb-clozer-area9
   cd_timing: cpu
   frames: 7874
-  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s key535 with a closed-loop walk through area 9 for max life 80; inherited
-    Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s key535 with a closed-loop walk through area 9 for max life 80; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_clozer_key535.press
   input_sha256: 5d75cffb752e4f4aafc4e65c21bac523c9b5fa30a07c0ccdfb0279e7666221aa
   card:
@@ -11649,7 +11680,7 @@ milestones:
   cd_timing: cpu
   frames: 7334
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-generator inputs unchanged from the Machine Buster branch (max
-    life 80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    life 80); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_clozer_generator.press
   input_sha256: 7fb65e5746caf3e18055452ad45e014d5391584cc2bfcd6b09e8907bdfb3ae1d
   card:
@@ -11703,7 +11734,7 @@ milestones:
   cd_timing: cpu
   frames: 14800
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-guidance-flutter inputs unchanged from the Machine Buster branch
-    (max life 80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    (max life 80); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_clozer_guidance_flutter.press
   input_sha256: 5156efb66943ba7638940305b9230db0b14ded7689f21c00f8549e8322c6f4b8
   card:
@@ -11756,7 +11787,7 @@ milestones:
   start: card-lake-earned-mb-clozer-generator
   cd_timing: cpu
   frames: 17237
-  evidence: 'docs/pc-playthrough.md (m7-pcplay66): the generator to the Active Buster in one press run from card-lake-earned-mb-clozer-generator (no save after the guidance leg: card-lake-earned-mb-clozer-guidance-flutter leaves the chain): the guidance-flutter presses, then the active-flutter presses moved onto the run (routesearch splice), the talk refilling life 48 to 80; the same end place; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay66): the generator to the Active Buster in one press run from card-lake-earned-mb-clozer-generator (no save after the guidance leg: card-lake-earned-mb-clozer-guidance-flutter leaves the chain): the guidance-flutter presses, then the active-flutter presses moved onto the run (routesearch splice), the talk refilling life 48 to 80; the same end place; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_clozer_generator_active_flutter.press
   input_sha256: 8bc6af789d24d91e62f340a6e7a0c1dc3c4b9249f8b9225a79341bd35a4bf759
   card:
@@ -11888,7 +11919,7 @@ milestones:
   cd_timing: cpu
   frames: 9804
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-key534 inputs unchanged from the Machine Buster branch (max
-    life 80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    life 80); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_clozer_key534.press
   input_sha256: 53c820bb81fd855cb11c0e673e5676d1bf53402cea7a34d0a09bfab301d2d8b5
   card:
@@ -11942,7 +11973,7 @@ milestones:
   cd_timing: cpu
   frames: 6478
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-roof inputs unchanged from the Machine Buster branch (max life
-    80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    80); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_clozer_roof.press
   input_sha256: fb665c642406144870b1811dc5d7f1c0021768e092993b547c192e1c822a9888
   card:
@@ -11997,7 +12028,7 @@ milestones:
   frames: 11826
   evidence: 'docs/playthrough/3-clozer.md (m7-pcplay67): segroute73''s clozer-boss presses with five dodges put in before
     the hits (routesearch climb): the boss won with no hit at life 80 of 80, then the walk to area 7''s door and segroute73''s area-8
-    presses to the right chest at the same place; inherited Woods 0x604 forge via card-earned-road-604-survey; no new forge'
+    presses to the right chest at the same place; no forge inherited (the Woods 0x604 forge via card-earned-road-604-survey is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_clozer_boss.press
   input_sha256: edb1c63064e589ad3aad5cb449f37028383b1e57a375a872fd034e09284dc456
   card:
@@ -12052,7 +12083,7 @@ milestones:
   frames: 8362
   evidence: 'docs/playthrough/3-clozer.md (m7-pcplay67): segroute73''s console presses to area 9, a side-step past the kind-0x43
     body, then a livewalk walk by the old run''s points to the area-4 entry with no life lost (the old leg kept 8); a split card for
-    max life 80; inherited Woods 0x604 forge via card-earned-road-604-survey; no new forge'
+    max life 80; no forge inherited (the Woods 0x604 forge via card-earned-road-604-survey is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_clozer_console_area4.press
   input_sha256: 2474d880cbef40c36389f9a8f2aad9a58b79fedf4988cee565204f0454321fa7
   card:
@@ -12106,7 +12137,7 @@ milestones:
   cd_timing: cpu
   frames: 6536
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): the console''s second half from the area-4 card: segroute71''s presses, a closed-loop
-    walk through area 3; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    walk through area 3; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_clozer_console.press
   input_sha256: a1fc3e080fcd1b85a3aed054736b64eb2f45f4dbce78d61e361f47f266cfc16c
   card:
@@ -12199,7 +12230,7 @@ milestones:
   cd_timing: cpu
   frames: 23376
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-air-first inputs unchanged from the Machine Buster branch (max
-    life 80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    life 80); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_clozer_air_first.press
   input_sha256: 1b7994ae46ba0328454f1cdf5c06be76872b11eabd48a120feaa1554fbe899c1
   card:
@@ -12253,7 +12284,7 @@ milestones:
   cd_timing: cpu
   frames: 26004
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s clozer-air-win inputs unchanged from the Machine Buster branch (max
-    life 80); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    life 80); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_life_clozer_air_win.press
   input_sha256: 56fcc421adb1b5d608e19f9f2cb512afe23977633b7b02e0cf18f09737813a98
   card:
@@ -12307,7 +12338,7 @@ milestones:
   start: card-lake-earned-mb-clozer-air-first
   cd_timing: cpu
   frames: 43533
-  evidence: 'docs/pc-playthrough.md (m7-pcplay66): the air base to stage 25 area 3 in one press run from card-lake-earned-mb-clozer-air-first (no save at stage 27: card-lake-earned-mb-clozer-air-win leaves the chain): air-win presses, then m7-pcplay58s city-gauge presses moved onto the run (routesearch splice), Roll refilling life 51 to 80, the Junk Shop Life Gauge to 96, stage 5s door walked live; the same end place; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay66): the air base to stage 25 area 3 in one press run from card-lake-earned-mb-clozer-air-first (no save at stage 27: card-lake-earned-mb-clozer-air-win leaves the chain): air-win presses, then m7-pcplay58s city-gauge presses moved onto the run (routesearch splice), Roll refilling life 51 to 80, the Junk Shop Life Gauge to 96, stage 5s door walked live; the same end place; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_airbase_city_gauge.press
   input_sha256: 2194be6c3f839d271ceead17fcc393b16243d9d493f999264f68d6f666e2941c
   card:
@@ -12490,7 +12521,7 @@ milestones:
   cd_timing: cpu
   frames: 13152
   evidence: 'docs/pc-playthrough.md (m7-pcplay57, m7-pcplay58): segroute75''s heal-terminal inputs (lane3 5c2409fe7) unchanged from the Machine
-    Buster branch with the Life Gauge; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    Buster branch with the Life Gauge; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_heal_terminal.press
   input_sha256: 199d15f4a6eba1a48a103bfb7440c4f8797eb76d1b7966f54f91b5a80ff12af3
   card:
@@ -12689,7 +12720,7 @@ milestones:
   cd_timing: cpu
   frames: 13152
   evidence: 'docs/pc-playthrough.md (m7-pcplay57, m7-pcplay58): segroute75''s heal-terminal inputs (lane3 5c2409fe7) unchanged from the Machine
-    Buster branch with the Life Gauge; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge; from card-lake-earned-mb-city-gauge-machine
+    Buster branch with the Life Gauge; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge; from card-lake-earned-mb-city-gauge-machine
     (the Machine Buster selected)'
   press_file: config/pc_play_seg_lake_earned_mb_heal_terminal.press
   input_sha256: 199d15f4a6eba1a48a103bfb7440c4f8797eb76d1b7966f54f91b5a80ff12af3
@@ -15139,7 +15170,7 @@ milestones:
   start: card-lake-earned-mb-street3
   cd_timing: cpu
   frames: 30160
-  evidence: 'docs/pc-playthrough.md (m7-pcplay63): key room 3 by inputs on the street-clear run: the third key (flag 0x539) and pending chapter 10, back on street 3 at the door (4895, -512) by 30100, then west to (3615, -512) by 30140, life 36, 3,180z, buster; saved live at 30150 at (3615, -512); inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge; no damage cut'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay63): key room 3 by inputs on the street-clear run: the third key (flag 0x539) and pending chapter 10, back on street 3 at the door (4895, -512) by 30100, then west to (3615, -512) by 30140, life 36, 3,180z, buster; saved live at 30150 at (3615, -512); no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge; no damage cut'
   press_file: config/pc_play_seg_lake_earned_mb_key3room.press
   input_sha256: 7f55dd6b1593e89a6b718e4e23478d786cc6d4e4bb6edf4d6f66ccee3549bbb0
   card:
@@ -15349,7 +15380,7 @@ milestones:
   start: card-lake-earned-mb-street3
   cd_timing: cpu
   frames: 30820
-  evidence: 'docs/pc-playthrough.md (m7-pcplay63): out of sub-city 1 by inputs on the key-room-3 run: north along x ~450 to street 3''s north door, CIRCLE, stage 8 area 0 at (6784, 768) by 30500, life 36, 3,180z, buster; saved live at 30790; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge; no damage cut'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay63): out of sub-city 1 by inputs on the key-room-3 run: north along x ~450 to street 3''s north door, CIRCLE, stage 8 area 0 at (6784, 768) by 30500, life 36, 3,180z, buster; saved live at 30790; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge; no damage cut'
   press_file: config/pc_play_seg_lake_earned_mb_street3_out.press
   input_sha256: 6a98325632eb8a2f43a333dba023af06a091e2ca54f03d72e5742f38288ddae0
   card:
@@ -15447,7 +15478,7 @@ milestones:
   start: card-lake-earned-mb-street3-out
   cd_timing: cpu
   frames: 10780
-  evidence: 'docs/pc-playthrough.md (m7-pcplay64): stage 8 to the Junk Shop by inputs on decomps m7-segroute74 presses (its Turbo Charger buy dropped): Continue refills life 36 -> 96; one Life Gauge (1,000z, max 96 -> 112, refilled) and the Energy Canteen (650z, 3/3); out to the Market, 1,530z; saved live at 10750; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge; no damage cut'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay64): stage 8 to the Junk Shop by inputs on decomps m7-segroute74 presses (its Turbo Charger buy dropped): Continue refills life 36 -> 96; one Life Gauge (1,000z, max 96 -> 112, refilled) and the Energy Canteen (650z, 3/3); out to the Market, 1,530z; saved live at 10750; no forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); no new forge; no damage cut'
   press_file: config/pc_play_seg_lake_earned_mb_junkshop.press
   input_sha256: c1ad0014e1cc223827d4b0f5538a531b816628084d068eb9b70b232d0691e9ac
   card:
@@ -15569,7 +15600,7 @@ milestones:
   start: card-lake-earned-mb-street3
   cd_timing: cpu
   frames: 39622
-  evidence: 'docs/pc-playthrough.md (m7-pcplay66): street 3s north door to the Main Gates entry in one press run from card-lake-earned-mb-street3 (no save at stage 8: card-lake-earned-mb-street3-out leaves the chain): street3-out presses, then m7-pcplay64s maingate-entry presses moved onto the run (routesearch splice), the Junk Shop gauge buy refilling life 36 to 112, stage 18 walked live; the same end place, life 112 of 112, canteen 3/3; no damage cut, no new forge (the Woods 0x604 forge is inherited)'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay66): street 3s north door to the Main Gates entry in one press run from card-lake-earned-mb-street3 (no save at stage 8: card-lake-earned-mb-street3-out leaves the chain): street3-out presses, then m7-pcplay64s maingate-entry presses moved onto the run (routesearch splice), the Junk Shop gauge buy refilling life 36 to 112, stage 18 walked live; the same end place, life 112 of 112, canteen 3/3; no damage cut, no new forge (no forge inherited: the Woods 0x604 forge is history, no longer in this ancestry)'
   press_file: config/pc_play_seg_lake_earned_mb_maingate_entry.press
   input_sha256: d1f2d18fbdcd45036631b03eaa69c35a88bab59ef1f5da00d88c10bbdfffb9f4
   card:
@@ -15773,7 +15804,7 @@ milestones:
   start: card-lake-earned-mb-maingate-entry
   cd_timing: cpu
   frames: 7330
-  evidence: 'docs/pc-playthrough.md (m7-pcplay65): the Main Gate from its entry to area 1 by inputs: areas 9 to 5 by seg_ch9_clozer_mb_ending cd-relative presses (moved -35 CD requests), areas 4 and 3 past their kind-67 turrets walked live; area 1 at 7206, life 112 of 112, canteen 3/3, 1,530z, buster; no damage cut, no new forge (the Woods 0x604 forge is inherited)'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay65): the Main Gate from its entry to area 1 by inputs: areas 9 to 5 by seg_ch9_clozer_mb_ending cd-relative presses (moved -35 CD requests), areas 4 and 3 past their kind-67 turrets walked live; area 1 at 7206, life 112 of 112, canteen 3/3, 1,530z, buster; no damage cut, no new forge (no forge inherited: the Woods 0x604 forge is history, no longer in this ancestry)'
   press_file: config/pc_play_seg_lake_earned_mb_maingate_area1.press
   input_sha256: 5e41fd47b4c9ccf0c7e0d0a49d70f1b431b408c457d6c33bfa90788ab225a17b
   card:
@@ -15895,7 +15926,7 @@ milestones:
   start: card-lake-earned-mb-maingate-entry
   cd_timing: cpu
   frames: 21376
-  evidence: 'docs/pc-playthrough.md (m7-pcplay66): the Main Gate from its entry to area 2 by inputs with no life lost: the area-1 leg, then area 1s key shutters and scene by seg_ch9_clozer_mb_ending cd-relative presses, its kind-0x57 guard (life 2560) killed with the buster by a dodging livewalk HUNT searched again (no hit; pcplay65 took two), door 0 (0x8002); area 2 at 21174, life 112 of 112, canteen 3/3; no damage cut, no new forge (the Woods 0x604 forge is inherited)'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay66): the Main Gate from its entry to area 2 by inputs with no life lost: the area-1 leg, then area 1s key shutters and scene by seg_ch9_clozer_mb_ending cd-relative presses, its kind-0x57 guard (life 2560) killed with the buster by a dodging livewalk HUNT searched again (no hit; pcplay65 took two), door 0 (0x8002); area 2 at 21174, life 112 of 112, canteen 3/3; no damage cut, no new forge (no forge inherited: the Woods 0x604 forge is history, no longer in this ancestry)'
   press_file: config/pc_play_seg_lake_earned_mb_maingate_area2.press
   input_sha256: d9c7cd1a360aec07875c063e3653d56b59f252d7c33b5a55f96984aefae22a30
   card:
@@ -16017,7 +16048,7 @@ milestones:
   start: card-lake-earned-mb-maingate-entry
   cd_timing: cpu
   frames: 26386
-  evidence: 'docs/pc-playthrough.md (m7-pcplay66): the Main Gate from its entry to the Machine Busters door by inputs with no life lost: the area-2 leg (the guard with no hit), then area 2 by decomps segroute84 a2p6 route walked live with one dodge on every leg (no hit), to the intro object (479, -817) at 26352; the card at 26356 with life 112 of 112, the canteen 3/3, so its Continue gives no life; no damage cut, no new forge (the Woods 0x604 forge is inherited)'
+  evidence: 'docs/pc-playthrough.md (m7-pcplay66): the Main Gate from its entry to the Machine Busters door by inputs with no life lost: the area-2 leg (the guard with no hit), then area 2 by decomps segroute84 a2p6 route walked live with one dodge on every leg (no hit), to the intro object (479, -817) at 26352; the card at 26356 with life 112 of 112, the canteen 3/3, so its Continue gives no life; no damage cut, no new forge (no forge inherited: the Woods 0x604 forge is history, no longer in this ancestry)'
   press_file: config/pc_play_seg_lake_earned_mb_maingate_door.press
   input_sha256: 1ca5971a2d7e56cbf62a183f2ca84ae8bf9265f97b93fb211bbc2804feffc602
   card:
@@ -16561,6 +16592,11 @@ milestones:
   evidence: 'docs/pc-playthrough-segroute102.md (m7-segroute102): the Machine Buster won at attack 5 from the door-omega card by inputs: the door card''s Continue and decomp''s m7-segroute97 walk into the arena without its Buster Parts menu presses (Omega kept), phase 1 won at life 64 (two hits, 112 -> 64 at 9772 and 64 -> 16 at 19336, then the canteen 16 -> 64 at 19486), phase 2 won at life 56 (the record at 0 hit again until it leaves), the scenes to stage 27 area 1 and chapter 11; no card, no override, no forge of its own'
   press_file: config/pc_play_seg_lake_earned_mb_maingate_omega_mb_won.press
   input_sha256: 330e44d166bb227e27bfdd94d4466b17346b024aa71522264b4349aac7b63556
+  card:
+    generate: true
+    at: 49390
+    files: 1
+    chain: copy
   checks:
   - pass: 9666
     facts:
@@ -16712,6 +16748,165 @@ milestones:
       canteen: 0
       canteen_max: 3
     evidence: 'm7-segroute102 PC replay: stage 27 area 1, chapter 11, life 56 (from 49012)'
+- id: seg_lake_earned_mb_maingate_omega_ending
+  milestone: seg_lake_earned_mb_maingate_omega_ending
+  start: seg_lake_earned_mb_maingate_omega_mb_won
+  cd_timing: cpu
+  frames: 25800
+  evidence: 'docs/pc-playthrough-segroute104.md (m7-segroute104): chapter 11 to the title by inputs from the Machine Buster win''s card (saved at 49390 in stage 27 area 1, life 56): the Continue (life 112), decomp''s m7-segroute47 walk to Roll and her question''s first choice, the ending (stage 30) at 6540, the epilogue (stage 21) at 20600, the title at 25700; no override, no forge of its own'
+  press_file: config/pc_play_seg_lake_earned_mb_maingate_omega_ending.press
+  input_sha256: 665d3d449cd03165f31d47ad8f5467defa1a5918048078a4eb5f0a7b43a89ee6
+  checks:
+  - pass: 5100
+    facts:
+      stage: 27
+      win: 46
+      area: 1
+      x: -3648
+      y: -1
+      z: -135
+      yaw: 2048
+      hp: 112
+      gmode: 3
+      chapter: 11
+      pending_chapter: 11
+      zenny_raw: 92
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute104 PC replay: the card''s Continue, stage 27 area 1 at the scene''s hand-over point, chapter 11, life 112 of 112 (the card holds 56), 920z, attack 5'
+  - pass: 5420
+    facts:
+      stage: 27
+      win: 46
+      area: 1
+      x: -3408
+      y: -1
+      z: 441
+      yaw: 2116
+      hp: 112
+      gmode: 3
+      chapter: 11
+      pending_chapter: 11
+      zenny_raw: 92
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute104 PC replay: in front of Roll (slot 0), life 112, just before the talk (message at 5428)'
+  - pass: 6640
+    facts:
+      stage: 30
+      win: 49
+      area: 0
+      x: 0
+      y: -1
+      z: 0
+      yaw: 0
+      hp: 112
+      gmode: 3
+      chapter: 11
+      pending_chapter: 11
+      zenny_raw: 92
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute104 PC replay: stage 30 (the ending, from 6540) in play, chapter 11'
+  - pass: 20680
+    facts:
+      stage: 21
+      win: 40
+      area: 1
+      x: 0
+      y: 0
+      z: 0
+      yaw: 0
+      hp: 112
+      gmode: 3
+      chapter: 11
+      pending_chapter: 11
+      zenny_raw: 92
+      buster_attack: 5
+      buster_energy: 0
+      buster_range: 0
+      part0: 6
+      part1: 11
+      part2: 0
+      wsel: 8
+      hp_max: 112
+      flag523: 1
+      flag537: 1
+      flag538: 1
+      flag539: 1
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 3
+    evidence: 'm7-segroute104 PC replay: stage 21 (the epilogue, from 20600), chapter 11'
+  - pass: 25750
+    facts:
+      stage: 1
+      win: 20
+      area: 0
+      x: 0
+      y: 0
+      z: 0
+      yaw: 0
+      hp: 80
+      gmode: 3
+      chapter: 0
+      pending_chapter: 0
+      zenny_raw: 0
+      buster_attack: 0
+      buster_energy: 0
+      buster_range: 0
+      part0: 0
+      part1: 0
+      part2: 0
+      wsel: 0
+      hp_max: 80
+      flag523: 0
+      flag537: 0
+      flag538: 0
+      flag539: 0
+      sp_energy: 0
+      canteen: 0
+      canteen_max: 0
+    evidence: 'm7-segroute104 PC replay: the title (stage 1, from 25700; chapter 0, life 80 as the title sets it)'
 - id: seg_lake_earned_mb_maingate_arena
   milestone: seg_lake_earned_mb_maingate_arena
   start: card-lake-earned-mb-maingate-door

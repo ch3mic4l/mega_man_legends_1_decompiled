@@ -107,14 +107,10 @@ extern u32 D_80098158; /* a code address (the callback func_80012C80 runs); PS1-
  * interrupt writes it; reached by lui/%lo: `absolute_externs` in config/compilers.yaml (D1 amendment, user 2026-11-11 small Q1). */
 extern volatile s32 Frame_vsync_count;
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: user 2026-11-11 11:25 Q-F1/Q-F2 applied; Q-F3 keeps this body
- * FUNCTIONAL for the DrawSync result-store delay slot (15 differing lines,
- * 9 by name; 624 vs 628 bytes). A scheduling-only volatile is refused; docs/hard-m7-frloop1.md. */
 /* The objects below lie outside the gp window or are read as full addresses by the original; unsized arrays keep that
- * addressing for the NON_MATCHING link only, no layout claim. */
+ * addressing, no layout claim. */
 extern s32 D_800D9BCC[], D_800D9BD0[];   /* both set from VSync(1) each frame */
-extern s32 D_80098A90;                   /* the last DrawSync(1) result */
+extern volatile s32 D_80098A90; /* the last DrawSync(1) result; volatile only to order its store in func_80011C90 (see the marker there) */
 extern s32 D_80098810[];                 /* nonzero: skip DrawOTag */
 extern s32 D_80098864[];                 /* the scene number */
 extern u32 D_800806EC[];                 /* per-scene word table, rows of 8 bytes, two words each */
@@ -135,6 +131,7 @@ void func_800178FC(void);
 void Game_system_init(void);
 void Pads_update(void);
 
+/* FAKEMATCH(volatile): D_80098A90 is declared volatile only to order its DrawSync(1) store after the move of a0 (it is written only here and never read; refused 2026-11-11 11:25 Q-F3) */
 void func_80011C90(void) {
     GameDB *db;
     u32 *row;
@@ -201,9 +198,6 @@ void func_80011C90(void) {
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) += 1;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80011C90);
-#endif
 
 extern u8 D_800C0FC0[]; /* the third pad-sized block (cleared with the two pad states) */
 extern u32 D_800C0C34[], D_800C0D9C[]; /* a pad state's word at +0x34 */
@@ -378,7 +372,7 @@ extern s8 D_800987D4[];
 extern u32 D_80010000[];      /* 16 PS1 addresses of the exception-code names */
 void func_80020A40(void);
 void func_80012988(u32 *cursor);
-void func_80012A5C(u32 addr, s32 mode);
+void func_80012A5C(u32 addr, u32 mode);
 
 #define CRASH_POS(r) (((u32)(r).x << 3) | ((u32)(r).y << 12) | ((u32)(r).z << 17))
 
@@ -527,33 +521,32 @@ extern u8 D_800979BC[]; /* the halfword-row format */
 /* Memory-viewer dump: clears D_800987D4, then prints 16 rows of 8 bytes from the PS1 address addr at positions 0x5010, 0x6010, ...
  * (one text line per row): mode 0 as two words (D_800979AC), mode 1 as four halfwords (D_800979BC), mode 2 as eight bytes; any
  * other mode prints nothing. Only func_8001246C (the 0xF0000010 event handler, FUNCTIONAL) calls it.
- * FUNCTIONAL; equivalence test: src/pc/functest/func_80012A5C.c. The original keeps the row in a register and passes it to the
- * formatter as the address; here the address stays a u32 (C1) and each row is read through PS1_P. Its byte format D_80010040 is a
- * literal (as C its .rodata would land ahead of the D_80010000 blob: docs/hard-m7-lane4h.md). */
-void func_80012A5C(u32 addr, s32 mode) {
+ * FUNCTIONAL; equivalence test: src/pc/functest/func_80012A5C.c. The address stays a u32 (C1), each row read through PS1_P.
+ * This body builds the original's code exactly except the byte format's address: as a literal its .rodata lands ahead of
+ * the D_80010000 blob (func_8001246C's name-table initializer, still asm), so it stays FUNCTIONAL (docs/hard-m7-retry32a.md). */
+void func_80012A5C(u32 addr, u32 mode) {
     u32 i;
-    u32 pos = 0x5000;
 
     D_800987D4[0] = 0;
     switch (mode) {
     case 0:
-        for (i = 0; i < 16; i++, pos += 0x1000, addr += 8) {
-            u32 *w = PS1_P(u32, addr);
-            func_8001FE38(pos | 0x10, D_800979AC, addr, w[0], w[1]);
+        for (i = 0; i < 16; i++) {
+            u32 *w = PS1_P(u32, addr + i * 8);
+            func_8001FE38((0x5000 + i * 0x1000) | 0x10, D_800979AC, addr + i * 8, w[0], w[1]);
         }
         break;
     case 1:
-        for (i = 0; i < 16; i++, pos += 0x1000, addr += 8) {
-            u16 *h = PS1_P(u16, addr);
-            func_8001FE38(pos | 0x10, D_800979BC, addr, h[0], h[1], h[2], h[3]);
+        for (i = 0; i < 16; i++) {
+            u16 *h = PS1_P(u16, addr + i * 8);
+            func_8001FE38((0x5000 + i * 0x1000) | 0x10, D_800979BC, addr + i * 8, h[0], h[1], h[2], h[3]);
         }
         break;
     case 2:
-        for (i = 0; i < 16; i++, pos += 0x1000, addr += 8) {
-            u8 *b = PS1_P(u8, addr);
+        for (i = 0; i < 16; i++) {
+            u8 *b = PS1_P(u8, addr + i * 8);
             /* PS1-layout: the row's bytes 0..7 */
-            func_8001FE38(pos | 0x10, (const u8 *)"%08x %02x %02x %02x %02x %02x %02x %02x %02x", addr, b[0], b[1], b[2], b[3], b[4], b[5],
-                          b[6], b[7]);
+            func_8001FE38((0x5000 + i * 0x1000) | 0x10, (const u8 *)"%08x %02x %02x %02x %02x %02x %02x %02x %02x", addr + i * 8, b[0],
+                          b[1], b[2], b[3], b[4], b[5], b[6], b[7]);
         }
         break;
     }

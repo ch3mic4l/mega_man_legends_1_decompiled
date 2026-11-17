@@ -431,16 +431,14 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80117518[];
 
 /* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls func_80100DDC, stores 1 (f0C == 0) or
- * func_8003648C(sub-record at +0x4E0) in the word at +0x4F0, then runs the state handler D_80117518[f09];
+ * func_8003648C(the StgTabRec sub-record at +0x4E0) in its word f10 (+0x4F0), then runs the state handler D_80117518[f09];
  * unless f08 == 2 it also calls func_8010103C and func_80100FA4, and func_8002C8CC(0x118, 0x200) when f00 & 2.
  * The same function as st1a func_80116874 (identical asm, F789). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL (m7-rul111c r2): the asm forms the +0x4E0 address in s1 only after func_80100DDC; cc1 puts it in s1 only when the
- * C sets it before that call (D7 R1 forbids a call between the set and the use). Set after the call it lands in a0: 16 lines
- * off, 304 B against 316 B (docs/hard-m7-rul111c.md). Device-free PC body; the PS1 build is INCLUDE_ASM. Tested by src/pc/functest/st13_func_80100CA0.c. */
+/* Functest: src/pc/functest/st13_func_80100CA0.c. With tab set after func_80100DDC it is 16 lines off, 304 vs 316 B (docs/hard-m7-rul111c.md). */
+/* FAKEMATCH(addr-across-call): the sub-record's address tab is formed at entry and held across func_80100DDC for the call and the f10 stores (D7 R1, refused 2026-11-09) */
 void func_80100CA0(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
-    s32 res;
+    StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
     m->pos2 = m->pos;
     m->fix2 = m->fix;
@@ -450,11 +448,10 @@ void func_80100CA0(StgRec *rec) {
     *((u8 *)rec + 0x75) /* PS1-layout */ = rec->f74;
     func_80100DDC(rec);
     if (rec->f0C == 0) {
-        res = 1;
+        tab->f10 = 1;
     } else {
-        res = func_8003648C((u8 *)rec + 0x4E0 /* PS1-layout */, (u8 *)rec);
+        tab->f10 = func_8003648C(tab, (u8 *)rec);
     }
-    *(s32 *)((u8 *)rec + 0x4F0) /* PS1-layout */ = res;
     PS1_FN(StgFn, D_80117518[rec->f09])(rec);
     if (rec->f08 != 2) {
         func_8010103C(rec);
@@ -464,9 +461,6 @@ void func_80100CA0(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80100CA0);
-#endif
 
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
@@ -1195,8 +1189,7 @@ void Stg_integrate_clamped_velocity(StgRec *arg0);
  * the player's yaw or release it with an optional hit effect. Otherwise saves
  * and advances its motion, selects frame-table bytes and updates the screen
  * position; collision or age selects state 3. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: shared_frame[6] pads the frame only by the cross-overlay sibling st00 func_8010F674 (refused 11-04); no st13 sibling. */
+/* FAKEMATCH(frame-pad): shared_frame[6] pads sp+0x10..0x27, covered only by the cross-overlay sibling st00 func_8010F674 (refused 2026-11-04 / 11-07) */
 void func_80102280(StgRec *rec) {
     StgFx *hit_effect;
     s32 player_yaw;
@@ -1274,9 +1267,6 @@ hit:
     rec->f76 = 0;
     *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80102280);
-#endif
 
 
 /* Sets f88 = 0x3D48000E and f8C = 0x2C808080; copies the halfwords at +0x1E, +0x22, +0x26 into pos and into the

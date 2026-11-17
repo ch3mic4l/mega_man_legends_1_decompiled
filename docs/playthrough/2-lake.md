@@ -928,3 +928,19 @@ last "who to talk to" (25466) DOWN to Data, Energy Charge (life 80 at 25672), ba
 The 1,028 samples after the car match the old run in every field but life; same end place (stage 4, (-3584, -1, 3072), yaw 2048)
 at 28344. The card differs only in life (56 → 80) and play time. The child `card-lake-earned-mb-ruins` replays 20,848 of 20,848
 state lines identically; its card differs only in play time. The heal adds no CD read (the cd counter moves only on the Leave).
+
+### P-71: takeoff-survey walks the stage-8 road clear of the traffic cars (m7-pcplay71)
+
+`card-lake-earned-takeoff-survey` (`config/pc_play_seg_lake_earned_takeoff.press`) saved at life 48 of 80 (Continue +32). The four
+hits are kind-4 traffic cars on the stage-8 road (the old walk runs along z -512), 8 each. m7-pcplay71 cuts the leg at 32176,
+just after the stage-8 arrival, and walks it with livewalk along z -150, then by (-3062, -461), (-4215, 15), (-5298, 743) and
+(-6128, 1583) to the door spot (-7135, 2276), TURN to yaw 1064: there at 32884 (a new check) with no hit. The old presses from the
+door CIRCLE (33394) follow, shifted -506. Same end place (stage 13, (-1664, -129, 1376), yaw 3072), saved at 33497 at 80 of 80.
+State lines from the door CIRCLE to the save (610 aligned samples, old 33394-34003 against new 32888-33497, pass, life and
+rand_calls set aside): 522 differ, all in live-only fields. `recs` (actor records) differ in 522 (6 in stage 8, 516 in stage 13),
+at the save too: f0 x 902 against 905, f3 x -180 against -306. `shots` differ in 125 (old 33394-33518). z (2263 against 2276) and
+yaw (1080 against 1064) differ in 6, before the transition. Evidence: ignored `build/pc/p71/ts-base1/probe.log` (old) and
+`build/pc/p71/tsd-506/probe.log` (new). None of these is in the saved card: it differs only in life (+0x1CC, 48 → 80), play time
+and the save seal. They stand by the orchestrator's ruling of 2026-11-17 (live-only fields may differ when the card differs only in
+the allowed bytes and every child replays identically). The child (`seg_lake_earned_boat1`, `card-lake-earned-boat1-won-survey`) replays all 43,812 state lines
+identically from it.

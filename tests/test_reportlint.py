@@ -135,3 +135,45 @@ def test_release_check_lists_uncommitted_tracked_files(tree, monkeypatch):
     assert rc.dirty() == ["a.txt"]
     monkeypatch.setenv("MML_RELEASE_REVISION", "a" * 40)
     assert rc.dirty() is None                                                     # a packed run: this tree cannot say
+
+
+def probe(tree, rows, end="end pass=30000 hp=64 buster_attack=3\n"):
+    d = tree / "build/pc/fight"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "probe.log").write_text("jev 1 mode=replay backend=pc\n" + "".join(
+        f"S pass={p} " + " ".join(f"{k}={v}" for k, v in kv.items()) + "\n" for p, kv in rows) + end)
+
+
+def test_v1_report_figures_against_the_named_probe_log(tree):
+    head = git(tree, "rev-parse", "HEAD")
+    # segroute100's review: the door card has attack 5 / part0 6, the fight script's menu inputs leave attack 3 / part0 14 / part1 11
+    probe(tree, [(4940, dict(hp=112, buster_attack=5, part0=6)), (5540, dict(hp=112, buster_attack=3, part0=14)),
+                 (9600, dict(hp=112, buster_attack=3, part0=14, part1=11)), (19164, dict(hp=64, buster_attack=3, part0=14, part1=11))])
+    ok = "- make check: OK\n- Evidence: build/pc/fight/probe.log passes 9600-19164: buster_attack=3 part0=14 part1=11 hits=1 hp@end=64\n"
+    assert "V1" not in rules(rp.lint(report(tree, head, checks=ok), None, tree))
+    bad = "- make check: OK\n- Evidence: build/pc/fight/probe.log passes 9600-19164: buster_attack=5 part0=6\n"
+    found = [f for f in rp.lint(report(tree, head, checks=bad), None, tree) if f[0] == "V1"]
+    assert [x for _, _, x in found] == ["`buster_attack=5`: build/pc/fight/probe.log has buster_attack=3 in passes 9600-19164",
+                                        "`part0=6`: build/pc/fight/probe.log has part0=14 in passes 9600-19164"]
+    gone = "- Evidence: build/pc/nope/probe.log: hits=0\n"
+    assert "is not there" in [f for f in rp.lint(report(tree, head, checks=gone), None, tree) if f[0] == "V1"][0][2]
+    assert "V1" not in rules(rp.lint(report(tree, head, checks="- Evidence: build/pc/nope/probe.log (the walk)\n"), None, tree))   # no figure: not read
+
+
+def test_t2_and_v1_over_the_whole_review_range(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    probe(tree, [(9600, dict(hp=112)), (9772, dict(hp=64)), (19336, dict(hp=16)), (19486, dict(hp=64))])
+    (tree / "docs").mkdir()
+    # segroute102's review: the doc said phase 1's only hit was 19336; the retained log has two (9772 and 19336)
+    (tree / "docs/route.md").write_text("Phase 1's only hit at 19336.\nEvidence: build/pc/fight/probe.log passes 9600-19400: hits=1 hp@19336=16\n")
+    git(tree, "add", "docs/route.md")
+    git(tree, "commit", "-qm", "[docs] route")
+    head = git(tree, "rev-parse", "HEAD")
+    p = report(tree, head, checks=f"- make check: OK\n\nReview range: `{base}..{head}`.\n")
+    found = [f for f in rp.lint(p, None, tree) if f[0] in ("V1", "T2")]
+    assert [(r, x) for r, _, x in found] == [("V1", "docs/route.md:2: `hits=1`: build/pc/fight/probe.log has 2 hits in passes 9600-19400")]
+    (tree / "docs/route.md").write_text("Evidence: build/pc/fight/probe.log passes 9600-19400: hits=2\n")   # uncommitted: HEAD's text is read
+    assert [f[0] for f in rp.lint(p, None, tree) if f[0] == "V1"] == ["V1"]
+    git(tree, "commit", "-qam", "[docs] two hits")
+    found = [f for f in rp.lint(p, None, tree) if f[0] in ("V1", "T2")]
+    assert [r for r, _, _ in found] == ["T2"] and f"the review range ends at {head}" in found[0][2]
