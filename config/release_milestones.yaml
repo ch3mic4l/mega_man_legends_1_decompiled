@@ -1251,7 +1251,6 @@ milestones:
       y: -769
       z: 1408
     evidence: 'm7-pcplay66 PC replay: the route end before the save at 53683 (stage 6 area 0, life 80 after the City Hall heal)'
-
 - id: card-road-stage10
   milestone: 36
   start: card-cityhall-unforged-heal

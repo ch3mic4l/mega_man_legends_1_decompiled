@@ -12,10 +12,30 @@ Their state and logs stay in `.team/orch/` (gitignored): `pending-merges.txt`, `
 | `yamlunion.py` | The milestone YAML union for `relmerge.py`. |
 | `relblock.py` | Block merge of the milestone YAML: HEAD's entries minus the ones the lane retired, plus the lane's. |
 | `regmerge.py` | Resolve a conflicted function-test registry (`src/pc/functest/functest.h`, `main.c`, `wraps.c`). |
+| `msmerge.py report\|resolve` | Merge `config/release_milestones.yaml` entry by entry during an open merge: list the entries each side changed (both sides differently = the real conflicts), then write the file from whole entries. See "Merging the milestone YAML" below. |
 | `gate.sh N` | The full gate on master (twice a day): build, `make check`, `make pc-check`, `make pc`, `gate_pytest.sh`, `make pc-test-farm` (local quick tier only in the local window), `make pc-san-test-farm`. Last line of `.team/orch/gateN.log`: `GATE60 GREEN <sha>` or `GATE60 FAILED`. Stop `automerge.sh` first. |
 | `gate_pytest.sh [LOG]` | The gate's Python tests (every `tests/test_*.py` but the orchestration-script suites), with timings. 2026-11-16 (user: "load up the farm with tests first", task m7-gatefarm1): the files of class `farm` in `config/gate_pytest.tsv` run on the compute farm (`gate_pytest_farm.py`, shards `farmNN`); the `local` ones (game data, `build/`, `bin/` or submodules) and unclassified new files run here as before; no farm verdict: here inside the local window, else the farm retried every 30 min (6 tries). A failing shard (2026-11-17, m7-loopfix1) keeps its log and runs once more where it ran: `FLAKY: SHARD IDS failed once, passed on retry` (gate passes, the flaky test stays named) or `FLAKY: SHARD IDS FAILED twice (...)` (gate fails, the retry's log kept too). |
 | `gate_pytest_farm.py --out DIR FILE...` | Uploads only a `git archive` of HEAD (tracked files: no game data), builds one venv in a setup job, runs the files in shards (`farm run --key`, `--where nfs`), resubmits a `lost` job once, fetches each shard's rc/log/junit and deletes its run folder on every exit path. Exit 0/1 a verdict, 2 none. |
 | `jevloop.py` | Keep the Jev player playing the PC build in `~/MML1-jev` (paid API: `--max-dollars`; run under `bash -ic`, the token is never printed). |
+
+### Merging the milestone YAML
+
+Use `msmerge.py` when `config/release_milestones.yaml` conflicts in a way `relmerge.py` refuses, above all when both sides changed
+the same entry. Git cuts its hunks across entries: on 2026-11-17 (master `2f41fecd6`) one entry got three conflict hunks plus a
+line git merged in silently from the other side, so taking one side per hunk gave an entry that was neither side's. Run it in the
+checkout with the open merge (it reads `HEAD`, `MERGE_HEAD` and their merge base; `--base`/`--ours`/`--theirs` for a past merge):
+
+    .venv/bin/python tools/orch/msmerge.py report      # one-sided, identical, CHANGED ON BOTH SIDES DIFFERENTLY, added, removed, moved, press files
+    .venv/bin/python tools/orch/msmerge.py resolve --take theirs ID1 ID2 --take ours ID3
+    .venv/bin/python tools/routelint.py --range HEAD && git add config/release_milestones.yaml
+
+`resolve` takes one-sided changes, additions and removals as they are and each both-sided entry whole from the side `--take`
+names (`@header` for the lines before the first entry); it writes nothing while one is undecided.
+There is no default for both-sided entries, on purpose: each one needs its own `--take`. Entries keep their text byte for
+byte, in the order of the side that is in `master` (`--order` overrides), the other side's additions after their nearest
+preceding entry; an entry that lacks its final newline but must be followed by another is refused (add the newline on that
+side first), never changed. `report` also names press files one side added or deleted that the other side's entries still use: settle
+those files by hand. Exit codes: `report` 0 no conflict, 1 conflicts; `resolve` 0 written, 1 undecided; 2 an error.
 
 Since 2026-11-15 the lists can live in Servbot instead: `servbot tip add --lane L --rev SHA --task T --test --title TEXT` records a lane tip, whose
 status (waiting, held, failed, ready) is read off its test job and its tasks' reviews; `tools/orch_automerge.py` merges the ready ones with
