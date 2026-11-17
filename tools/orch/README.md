@@ -19,3 +19,39 @@ Their state and logs stay in `.team/orch/` (gitignored): `pending-merges.txt`, `
 Since 2026-11-15 the lists can live in Servbot instead: `servbot tip add --lane L --rev SHA --task T --test --title TEXT` records a lane tip, whose
 status (waiting, held, failed, ready) is read off its test job and its tasks' reviews; `tools/orch_automerge.py` merges the ready ones with
 `mergetip.sh` (in place of `automerge.sh` and `pending-merges.txt`), and `tools/orch_wake.py` is the wait that reads them (in place of `held-tips.txt`).
+
+
+## Flow report
+
+`tools/flowreport.py` (task flowreport1, 2026-11-17) measures how work flows through the team on a timer with no model: the figures the user
+once had to collect by hand from Servbot, git and these logs. It is read-only (no `git fetch`, no network) and writes four files here, each
+atomically: `flow-report.md` (the report, about 70 lines), `flow-report.json` (the same figures as numbers, plus the alerts), `flow-alerts.log`
+(new alerts, appended, one line each with a local timestamp) and `flow-state.json` (the alerts in force and when each was last reported).
+Run `.venv/bin/python tools/flowreport.py --dry-run` to see the report without writing. Exit 0 no new alert, 1 a new alert, 2 collection error.
+
+| figure | what it is |
+|---|---|
+| 1. Lanes | per coder lane (the `lane:` panes of `config/servbot.yaml`): age of its last merge into `master` (a first-parent `Merge <lane or branch> at ...`; lane1's merges read `farmhits`), its open tip (status, revision), that revision's commits not yet in `master` and the age of the oldest, and how many reviews in a row asked for changes (ended by an approval) |
+| 2. Reviews | approve / changes counts and the changes rate for the last 10 finished reviews, for the window and per day for the last 3 days; findings by severity (`P0`..`P3`) and by `class=` tag (`untagged` without one) read from the window's review files; a missing file is counted, never an error |
+| 3. Latency | for each tip merged in the window, from the finish of its last coder task (its `tasks` and `fixes`) to the merge commit; median and worst |
+| 4. Idle lanes | for a lane that started a coder task in the window: gaps between one coder task's finish and the next one's start (clipped to the window), and the current gap when nothing runs on it; a lane with no task in the window is `inactive` and never alerted |
+| 5. Unprocessed events | tasks (not cancelled ones) and jobs that finished after `wake-state.json`'s `last_poll`: the count and the oldest, with its age; also the tips that are ready |
+| 6. Push and gate | commits `master` is ahead of `origin/master`, hours since the last push (`git reflog show origin/master`, the newest "update by push"), the newest `gateN.log` (highest N; last line `GATE60 GREEN <sha>` or `GATE60 FAILED`, none yet = running) and how many gates in a row failed |
+
+Alerts: each is one line `ALERT <key> <subject>: <text>`; thresholds are in `config/flowreport.yaml` (a missing key takes the default).
+
+| key | default | trips when |
+|---|---|---|
+| `lane_unmerged_hours` | 12 | an open tip's oldest unmerged commit is older |
+| `lane_changes_in_a_row` | 3 | that many reviews in a row asked for changes on one lane |
+| `lane_idle_minutes` | 20 | an active lane has had no running coder task for longer |
+| `changes_rate_last10` | 0.6 | the rate over the last 10 reviews is above it (needs 10 reviews) |
+| `unprocessed_event_minutes` | 30 | the oldest unprocessed event is older |
+| `tip_ready_minutes` | 30 | a tip has been `ready` and unmerged for longer (since its test job or newest review finished, whichever is later) |
+| `origin_behind_hours` | 8 | `master` is ahead of `origin/master` and the last push is older |
+| `gates_failed_in_a_row` | 2 | that many gates in a row failed |
+
+An alert is **new** when it was not in force at the last run, or was last reported more than `realert_hours` (default 6) ago; an alert that stops
+holding is dropped from `flow-state.json` and is reported again if it returns. `--notify-agent NAME` sends the new ones (at most 6 lines and the
+report path) with one `herdr agent prompt`; without it nothing is sent. `--now EPOCH` replaces the clock, for tests and replays. Tests:
+`tests/test_flowreport.py` (synthetic data; no Servbot or git).
