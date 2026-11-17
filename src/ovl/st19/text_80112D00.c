@@ -562,7 +562,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_801139E4(void *, St19Rec14 *, s32);
 
 /* If state == 0: f54, f56, f58 = 0; f158 = 0x02000200; the word at +0x15C = 0x42100200; f00 |= 2; func_8002F9C4(rec, &f03); func_800322A8(rec, 2, 0); func_801139E4(rec, f4E0, 0); f0D = 0; f0E++, f09++, state++. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7): the f4E0 sub-record address is read at the top and passed once to func_801139E4 after func_8002F9C4 and func_800322A8 (D7 one-use pointer, refused 2026-11-02; R2 covers one call, 2026-11-11) */
 void func_80113134(StgRec *r) {
     u8 *sub = r->f4E0;
 
@@ -582,9 +582,6 @@ void func_80113134(StgRec *r) {
         r->state++;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_80113134);
-#endif
 
 extern s32 D_800C4C58;
 
@@ -608,12 +605,9 @@ void func_801131F0(StgRec *h) {
     }
 }
 
-/* If state == 0: func_800322A8(rec, 4, 0); func_801139E4(rec, rec + 0x4E0, 4); f108 = 0x13; pos.x = -100; the halfword at +0x18 = 100; f56 = 0x400; f0D = 0; state++. Then if D_800C4C58 == 0xA: func_801139E4(rec, rec + 0x4E0, 8); if it == 0x16: func_801139E4(rec, rec + 0x4E0, 7).
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
-#ifdef NON_MATCHING
+/* If state == 0: func_800322A8(rec, 4, 0); func_801139E4(rec, rec + 0x4E0, 4); f108 = 0x13; pos.x = -100; the halfword at +0x18 = 100; f56 = 0x400; f0D = 0; state++. Then if D_800C4C58 == 0xA: func_801139E4(rec, rec + 0x4E0, 8); if it == 0x16: func_801139E4(rec, rec + 0x4E0, 7). */
+/* FAKEMATCH(D7, addr-across-call): the raw +0x4E0 address is formed at the top and held across the calls (D7, refused 2026-11-02), and the D_800C4C58 address is held in a pointer local for two reads across a call (refused 2026-11-09) */
 void func_8011327C(StgRec *r) {
-    /* device: early address held across calls (D7), refused */
     s32 *mode;
     u8 *s1 = (u8 *)r + 0x4E0; /* PS1-layout */
 
@@ -635,9 +629,6 @@ void func_8011327C(StgRec *r) {
         func_801139E4(r, (St19Rec14 *)s1, 7);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_8011327C);
-#endif
 
 /* If state == 0: func_800322A8(rec, 5, 0); f108 = 4; func_801139E4(rec, rec + 0x4E0, 7); f0D = 0; state++. Then if D_800C4C58 == 0xA: func_801139E4(rec, rec + 0x4E0, 8). */
 void func_80113350(StgRec *rec) {
@@ -841,8 +832,7 @@ void func_80113874(StgRec *rec) {
 /* First call (state 0): sets pos to (0x3C, 0, 0x96) and f56 to 0, calls func_800322A8(rec, 1, 0), sets f114 to 7, calls func_801139E4
  * (argument 0x1F) on the block at +0x4E0, clears f0D and advances f0E and the state. Afterwards, while f0E is nonzero, subtracts 8 from
  * pos.z. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(D7): the raw +0x4E0 address is formed at the top and passed once to func_801139E4 after func_800322A8 (D7 one-use pointer, refused 2026-11-02; R1 covers only a typed sub-area, 2026-11-11) */
 void func_80113930(StgRec *rec) {
     u8 *sub_rec;
 
@@ -863,9 +853,6 @@ void func_80113930(StgRec *rec) {
         rec->pos.z = (s16) (rec->pos.z - 8);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_80113930);
-#endif
 
 extern s32 D_80119AE0[];
 extern s32 D_80119B60[];
