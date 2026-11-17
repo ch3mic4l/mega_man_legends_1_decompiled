@@ -58,6 +58,12 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
   still runs, and `tools/fakematch.py --check --range BASE` (also in `make hygiene` without the range) checks the markers and that each
   FAKEMATCH function keeps its functest. `make progress` counts the tier apart and credits it in the %.
 
+**Unwritten pad (user 2026-11-16).** Allowed narrowly in MATCHING C: a local aggregate passed by address to a callee that copies it as
+a block, with one member never written, **only when no code ever reads that member's value** (the callee copies it, and nothing reads
+the copy's slot, in C or in the asm still `INCLUDE_ASM`). A comment at the site names the callee, the copy, and why the slot is never
+read. It is not the refused unset-local read: that refusal stands for any value that is used. First cases: st05 `func_80121770`,
+st08 `func_8010A418` (`probe[3]`; `func_8004920C` copies the 8 bytes to scratchpad 0xC0, and nothing reads 0xC6..0xC7 back).
+
 **Before the report (a task the function sheet does not cover).** `git diff --check BASE HEAD`, `make check`, `make pc-check` and
 `make hygiene`, plus what your brief's `Checks:` line names; each result goes in the report. A task under the function sheet runs that
 sheet's longer "Before the report" list instead (it contains these four).

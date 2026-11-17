@@ -436,8 +436,6 @@ void functest_st05_orb_shift(void);
 void functest_st05_near_obj_register(void);
 void functest_st08_func_80105F1C(void);
 void functest_st08_func_801082F0(void);
-void functest_st08_func_8010A418(void);
-void functest_st05_func_80121770(void);
 void functest_st05_func_80101A70(void);
 void functest_st05_func_801188C0(void);
 void functest_st08_func_80108F00(void);
