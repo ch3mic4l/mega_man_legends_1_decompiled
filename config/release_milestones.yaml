@@ -16020,7 +16020,7 @@ milestones:
   frames: 18980
   evidence: 'docs/pc-playthrough-segroute100.md (m7-segroute100): the Main Gate area-9 and area-8 foes HUNTed live for their Zenny (2,270z), back to the Junk Shop for the Life Gauge (1,000z) and an Energy Canteen (650z), and back to the Main Gate entry: life 112 of 112, canteen 3 of 3, 620z, attack 5'
   press_file: config/pc_play_seg_lake_earned_mb_maingate_omega_gauge.press
-  input_sha256: c24d01ac71f9df627d3489fb3887c80e8b8291910253b28ec063f489fe5d5265
+  input_sha256: 0787680d1e58c4152acefb7904216d7ea6420a7596018634374950bf4a5302f3
   card:
     generate: true
     at: 18950
