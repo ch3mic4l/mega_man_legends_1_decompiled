@@ -1141,93 +1141,102 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004A060);
  * sign is turned negative), the z group 0xC00 (0x400), the y group 0x3000 (0x1000); each group sets x/z/y to its absolute value, negated when its bit says so; with the x and z groups
  * together the two speeds are exchanged (x from |z|, z from |x|, both from the copy of the vector). Returns 1 when any group was set. */
 #ifdef NON_MATCHING
+/* FUNCTIONAL: not matched (docs/hard-m7-retry31a.md): 5 differing lines, 488 / 508 B: the target keeps a `negu` per arm where cc1 shares the
+ * negate-and-store tails; the both-groups case is its own branch and the x and z groups follow in its else (the asm's layout). */
 s32 func_8004AC8C(SVECTOR *spd, s32 mask) {
     SVECTOR v;
     s32 hit = 0;
     s32 x;
 
-    if (mask & 0x300) {
-        if (mask & 0xC00) {
-            hit = 1;
-            v = *spd;
-            if (mask & 0x100) {
-                if (mask & 0x400) {
-                    x = v.vz;
-                    if (x < 0) {
-                        x = -x;
-                    }
-                    spd->vx = -x;
-                    x = v.vx;
-                    if (x < 0) {
-                        x = -x;
-                    }
-                    x = -x;
-                } else {
-                    x = v.vz;
-                    if (x < 0) {
-                        x = -x;
-                    }
-                    spd->vx = -x;
-                    x = v.vx;
-                    if (x < 0) {
-                        x = -x;
-                    }
-                }
-            } else if (mask & 0x400) {
+    if ((mask & 0x300) && (mask & 0xC00)) {
+        hit = 1;
+        v = *spd;
+        if (mask & 0x100) {
+            if (mask & 0x400) {
                 x = v.vz;
                 if (x < 0) {
                     x = -x;
                 }
+                x = -x;
                 spd->vx = x;
                 x = v.vx;
                 if (x < 0) {
                     x = -x;
                 }
                 x = -x;
+                spd->vz = x;
             } else {
                 x = v.vz;
                 if (x < 0) {
                     x = -x;
                 }
+                x = -x;
                 spd->vx = x;
                 x = v.vx;
                 if (x < 0) {
                     x = -x;
                 }
+                spd->vz = x;
             }
-            spd->vz = x;
-        } else {
-            hit = 1;
-            if (mask & 0x100) {
-                x = spd->vx;
-                if (x < 0) {
-                    x = -x;
-                }
+        } else if (mask & 0x400) {
+            x = v.vz;
+            if (x < 0) {
                 x = -x;
-            } else {
-                x = spd->vx;
-                if (x < 0) {
-                    x = -x;
-                }
             }
             spd->vx = x;
-        }
-    }
-    if ((mask & 0xC00) && !(mask & 0x300)) {
-        hit = 1;
-        if (mask & 0x400) {
-            x = spd->vz;
+            x = v.vx;
             if (x < 0) {
                 x = -x;
             }
             x = -x;
+            spd->vz = x;
         } else {
-            x = spd->vz;
+            x = v.vz;
             if (x < 0) {
                 x = -x;
             }
+            spd->vx = x;
+            x = v.vx;
+            if (x < 0) {
+                x = -x;
+            }
+            spd->vz = x;
         }
-        spd->vz = x;
+    } else {
+        if (mask & 0x300) {
+            hit = 1;
+            if (mask & 0x100) {
+                x = spd->vx;
+                if (x < 0) {
+                    x = -x;
+                }
+                x = -x;
+                spd->vx = x;
+            } else {
+                x = spd->vx;
+                if (x < 0) {
+                    x = -x;
+                }
+                spd->vx = x;
+            }
+        }
+        if (mask & 0xC00) {
+            hit = 1;
+            if (mask & 0x400) {
+                x = spd->vz;
+                if (x < 0) {
+                    x = -x;
+                }
+                x = -x;
+                spd->vz = x;
+            } else {
+                x = spd->vz;
+                if (x < 0) {
+                    x = -x;
+                }
+                spd->vz = x;
+            }
+        }
     }
     if (mask & 0x3000) {
         hit = 1;
@@ -1237,13 +1246,14 @@ s32 func_8004AC8C(SVECTOR *spd, s32 mask) {
                 x = -x;
             }
             x = -x;
+            spd->vy = x;
         } else {
             x = spd->vy;
             if (x < 0) {
                 x = -x;
             }
+            spd->vy = x;
         }
-        spd->vy = x;
     }
     return hit;
 }
@@ -1286,8 +1296,9 @@ s32 func_8004AE88(u16 *angle, s32 flags) {
 extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard-m7-cgen1a.md: 54 differing lines, 728 / 696 bytes; the point goes through a snapshot because pos may overlap
- * 0xC0, which a direct struct copy does not allow in C: that copy gives 12 lines, only s1/s2 swapped); equivalence test: src/pc/functest/func_8004AF28.c. */
+/* FUNCTIONAL: not matched (docs/hard-m7-retry31a.md): 12 differing lines, all the box cursor and the part pointer in s2/s1 where the asm has
+ * s1/s2 (cgen1a: 54 lines through a snapshot of the point; the only caller passes the player record's position, so the direct copy is safe).
+ * The farm permuter's only match wraps the box loop in `do {} while (0)` (refused); equivalence test: src/pc/functest/func_8004AF28.c. */
 /* The collision probe of a point (8 bytes at pos, copied to scratchpad 0xC0): clears the scratchpad words 0x124, 0x128, 0x12C, then walks the cells
  * Map_cells_around_point lists (the halfwords from 0x118, last to first). A cell with a tile at or below 0 is a flat floor: when it is the cell of the point
  * and the point's y (0xC2) equals the floor height ~((tile & 0x1F00) >> 1) minus the offset at 0x12E, the result is 0. A tile above 0 selects a record of the
@@ -1307,12 +1318,9 @@ s32 func_8004AF28(SVECTOR *pos) {
     s16 box[6];
     u16 org[3];
     s32 n;
-    Bytes8 point;
 
-    /* both words are read before either is stored: pos may overlap 0xC0 (the asm's two loads, then two stores) */
-    point = *(Bytes8 *)pos;
-    PS1_ORDER();
-    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
+    /* the only caller (func_8003C88C) passes the player record's position, which never overlaps scratchpad 0xC0 */
+    *(SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *pos;
     n = Map_cells_around_point((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x124)) = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = 0;
