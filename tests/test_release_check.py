@@ -2018,7 +2018,7 @@ def test_pcplay57_machine_buster_branch_to_the_heal_terminal_without_the_life_ga
     won = by_id['card-lake-earned-mb-boss-won']['checks'][-1]['facts']
     assert (won['stage'], won['area'], won['hp'], won['wsel']) == (20, 4, 16, 11)
     tk = by_id['card-lake-earned-mb-takeoff']
-    assert [(c['facts']['stage'], c['facts']['hp']) for c in tk['checks']] == [(20, 48), (27, 48)]
+    assert [(c['facts']['stage'], c['facts']['hp']) for c in tk['checks']] == [(20, 48), (27, 80)]   # m7-pcplay70: Data's Energy Charge
     key = by_id['card-lake-earned-mb-clozer-key535']['checks'][-1]['facts']
     assert (key['area'], key['hp'], key['flag535']) == (8, 80, 1)
     # m7-pcplay67: the boss won with no hit (own file, five dodges), the chest at the same place, life 80 (pcplay57: 0)

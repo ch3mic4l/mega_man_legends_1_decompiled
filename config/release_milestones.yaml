@@ -11330,14 +11330,15 @@ milestones:
   milestone: seg_lake_earned_mb_takeoff
   start: card-lake-earned-mb-boss-won
   cd_timing: cpu
-  frames: 40958
+  frames: 41610
   evidence: 'docs/pc-playthrough.md (m7-pcplay57): segroute71''s takeoff with a jump at 10118 and a closed-loop walk through area 0
-    for max life 80; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge'
+    for max life 80; inherited Woods 0x604 forge via card-lake-earned-machine-buster; no new forge. m7-pcplay70 (docs/playthrough/3-clozer.md, P-70) Data''s Energy Charge at the Uptown support car before the Roll
+    talk, the rest shifted +652; same end place, life 80 of 80 (was 48)'
   press_file: config/pc_play_seg_lake_earned_mb_takeoff.press
-  input_sha256: efde55573c1e157891bab874992bcc0631a896ddd8bbeff02b0813fdf351b072
+  input_sha256: 6b89228fa2a4c78ca934e9d3e446f9bfd8fe2683a5e54a3042822c2cc1e9b6f3
   card:
     generate: true
-    at: 40956
+    at: 41608
     files: 1
     chain: copy
   checks:
@@ -11373,7 +11374,7 @@ milestones:
       part2: 0
       wsel: 11
     evidence: 'm7-pcplay57 PC replay: ruins area 0 crossed by the walk, life 48'
-  - pass: 40950
+  - pass: 41602
     facts:
       stage: 27
       win: 46
@@ -11382,7 +11383,7 @@ milestones:
       y: -1
       z: 192
       yaw: 2048
-      hp: 48
+      hp: 80
       gmode: 3
       msg: 0
       chapter: 7
