@@ -59,6 +59,7 @@ class FakeFarm:
         self.ls_all_cap = None          # None: uncapped
         self.gcc = "13.3.0"             # what job.sh's `gcc -dumpfullversion` leaves in the run folder (None: no gcc file)
         self.job_files = []             # the run folder's job file at each `farm wait` (record_job() ran before it)
+        self.time_limit = 0             # the next N jobs end by the farm's time limit (on newfarm, or on their --node)
 
     def record(self, jid):
         return self.jobs[jid]
@@ -77,6 +78,11 @@ class FakeFarm:
                 self.jobs[jid] = {"id": jid, "key": key, "cwd": cwd, "state": "queued", "exit": None, "node": "big-box", "reason": None,
                                   "argv": job, "polls": 0, "submitted": time.time()}
                 self.run_job(cwd, job[3] == "1")
+                if "--node" in argv:
+                    self.jobs[jid]["node"] = argv[argv.index("--node") + 1]
+                if self.time_limit:
+                    self.time_limit -= 1
+                    self.jobs[jid].update(state="failed", reason="time limit (45m0s) reached", node=self.jobs[jid]["node"] if "--node" in argv else "newfarm")
             if self.lose_run_reply:
                 self.lose_run_reply -= 1
                 return 255, b"", "ssh: connection reset\n"
@@ -735,3 +741,29 @@ def test_a_window_that_closed_during_the_cleanup_builds_nothing_here(env, capsys
     assert "but the window closed before the local build (outside the local window" in cap.err and "no local build" in cap.err
     assert "pc-farm-build: no verdict (nothing was built here; retry the farm)" in cap.out
     assert env["fake"].jobs["job0001"]["state"] == "cancelled" and run_dirs(env) == []
+
+
+@needs_zstd
+def test_a_time_limit_is_resubmitted_once_pinned_to_big_box(env, capsys):
+    """m7-ftslow1: j1351's build job hit its 45 min limit on newfarm; it runs once more on big-box with the next key."""
+    env["fake"].time_limit = 1
+    assert env["main"]() == 0
+    cap = capsys.readouterr()
+    assert re.search(r"^pc-farm-build: PASS \(000000000000: job job0002 on big-box,", cap.out, re.M), cap.out
+    assert "hit the farm's time limit (45m) on newfarm" in cap.err and "resubmitting once with --node big-box (attempt 2" in cap.err
+    run = [c for c in env["fake"].calls if c[0] == "run"]
+    assert len(run) == 2 and "--node" not in run[0] and run[1][run[1].index("--node") + 1] == "big-box"
+    keys = [r[r.index("--key") + 1] for r in run]
+    assert keys[0].endswith("-a1") and keys[1].endswith("-a2")
+    assert run_dirs(env) == []
+
+
+@needs_zstd
+def test_a_second_time_limit_fails_the_run(env, capsys):
+    env["fake"].time_limit = 2
+    assert env["main"]() == 1
+    cap = capsys.readouterr()
+    assert "the second time (pinned to big-box), no more resubmits" in cap.err
+    assert "pc-farm-build: FAIL" in cap.out and "on big-box" in cap.out
+    assert len([c for c in env["fake"].calls if c[0] == "run"]) == 2
+    assert run_dirs(env) == []

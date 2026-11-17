@@ -20,6 +20,10 @@ What it does, in this order (every farm command runs from inside /farm/home/chri
    build/pc-san (pc-san reuses build/pc's SDL3), records memory.peak and packs the top-level programs (build/pc/pc_*, build/pc-san/pc_*) and each tree's syms.ld into out.tar.zst with its sha256;
 5. waits (`farm wait ID` in 300 s steps), judges the job by `farm status --json` and job.sh's status file, fetches out.tar.zst,
    checks its sha256 and unpacks it here;
+5b. a job the farm ended by its time limit (`failed`, reason `time limit (...) reached`) is resubmitted ONCE, pinned with `--node big-box`
+   (SLOW_PIN: `farm` has no exclude option; since 2026-11-16 newfarm takes jobs first and crawls on them, j1351's build hit its 45 min
+   limit there, m7-ftslow1), with the next attempt's key (`...-a2[@TASK]`) after the run folder's job outputs are deleted (the upload is
+   kept); a second time limit fails the run like any failed build;
 6. on every exit path (PASS, FAIL, Ctrl-C/SIGTERM, deadline, a farm error) cancels only this run's own job and deletes the run folder
    and its lock; the intent to create it is recorded before the creation, so a lost or cancelled reply is reconciled under the same lock
    (waiting up to 120 s for a creation command still running there): an empty lock gets `closed` (a creation arriving later refuses),
@@ -86,6 +90,8 @@ LOG_TAIL = 60
 GCC_SEP = "--pcb-gcc--"                          # judge()'s one read: the status line, this, the job's gcc -dumpfullversion
 # the disc checks' programs outside build/pc's default target `pc` (configure_pc.py builds them only on demand); the farm builds them
 # too, so tools/ci_local.sh can run tools/pc/{cd,xa,data}_check.py --no-build on the fetched programs (pc_libgtetest is in `pc`)
+JOB_OUTPUTS = ("tree", "status", "status.tmp", "build.log", "gcc", "time.pc", "time.san", "out.tar.zst", "out.sha256")   # what job.sh writes
+SLOW_PIN = "big-box"                # a time-limit resubmit goes here (the fastest lab machine, 16 cores: a 16-cpu build fits nowhere else as well; m7-ftslow1)
 JOB_FILE = "job"                    # in the run folder: the farm job id, written after the submit (expire_stale() asks the farm about it)
 OWNER = ".owner"                    # in the run folder: this invocation's nonce (cleanup deletes a folder of a lost mkdir reply only when it matches)
 DISC_PROGRAMS = ("build/pc/pc_cdcheck", "build/pc/pc_xacheck", "build/pc/pc_datacheck")
@@ -228,7 +234,9 @@ class Build:
         self.nonce = secrets.token_hex(16)              # OWNER's content: this invocation's own, independent of the folder name's token
         self.tag = ff.servbot_tag() if a.tag is None else a.tag
         self.prefix = ff.run_prefix(KEY_PREFIX, self.token, self.tag)
+        self.attempt = 1
         self.key = ff.tagged_key(self.prefix, 1, self.tag)
+        self.pin = None                                 # --node of a time-limit resubmit (SLOW_PIN), None for the first attempt
         self.rev = self.git_rev()
         self.name = f"{RUN_PREFIX}{self.rev[:12]}-{self.token}"
         self.dir = f"{self.runs}/{self.name}"
@@ -313,7 +321,8 @@ class Build:
 
     def submit(self):
         force = "1" if os.environ.get("PC_FARM_BUILD_FORCE_FAIL") == "1" else "0"
-        cmd = (f"run -d --key {ff.q(self.key)} -c {self.a.cpus} -m {self.a.mem} -t {self.a.time} --where nfs --no-venv -n mml-pcb"
+        pin = f" --node {ff.q(self.pin)}" if self.pin else ""
+        cmd = (f"run -d --key {ff.q(self.key)} -c {self.a.cpus} -m {self.a.mem} -t {self.a.time} --where nfs{pin} --no-venv -n mml-pcb"
                f" bash job.sh {ff.q(self.a.repo_root)} {force} {self.a.cpus}")
         self.submitting = True
         for k in range(4):
@@ -350,6 +359,28 @@ class Build:
         except ValueError as e:
             raise ff.FarmError(f"`farm status --json` gave unparsable output: {e}") from e
         return rec[0] if isinstance(rec, list) and rec else rec
+
+    def resubmit_slow(self):
+        """After the wait: a job the farm ended by its time limit (a slow or crowded machine, not the build: newfarm since 2026-11-16) gets one
+        more attempt pinned to SLOW_PIN. Its outputs in the run folder are deleted first (the upload stays) and the key moves to the next
+        attempt. -> True when it resubmits; a second time limit (or any other end) returns False and judge() fails the run."""
+        rec = self.status()
+        if rec.get("state") != "failed" or "time limit" not in str(rec.get("reason") or ""):
+            return False
+        why = f"job {self.job} hit the farm's time limit ({self.a.time}) on {rec.get('node') or '?'} (reason {rec.get('reason')!r})"
+        if self.pin:
+            say(f"{why}: the second time (pinned to {self.pin}), no more resubmits")
+            return False
+        names = " ".join(JOB_OUTPUTS)
+        rc, out, err = self.rem.text(f"cd -- {ff.q(self.dir)} && rm -rf -- {names} && for f in {names}; do [ ! -e \"$f\" ] || exit 1; done",
+                                     timeout=300)
+        if rc != 0:
+            raise ff.FarmError(f"{why}; cannot clear its outputs for the resubmit (exit {rc}: {(err or out).strip()[:120]})")
+        self.attempt += 1
+        self.key = ff.tagged_key(self.prefix, self.attempt, self.tag)
+        self.pin = SLOW_PIN
+        say(f"{why}: resubmitting once with --node {self.pin} (attempt {self.attempt}, key {self.key})")
+        return True
 
     def wait_started(self, deadline_at):
         """--local-in-window: functest_farm's wait_queued on this job (PC_FARM_BUILD_TEST_FORCE_FULL / _TEST_CLOCK, TEST ONLY). Past the deadline
@@ -532,10 +563,14 @@ class Build:
             self.expire_stale()
             self.stage(pack, jobsh)
             pack.unlink()
-            say(f"job {self.submit()} submitted (key {self.key}, -c {self.a.cpus} -m {self.a.mem} -t {self.a.time}); waiting")
-            if self.a.local_in_window:
-                self.wait_started(deadline_at)
-            self.wait(deadline_at)
+            while True:
+                say(f"job {self.submit()} submitted (key {self.key}, -c {self.a.cpus} -m {self.a.mem} -t {self.a.time}"
+                    f"{', --node ' + self.pin if self.pin else ''}); waiting")
+                if self.a.local_in_window:
+                    self.wait_started(deadline_at)
+                self.wait(deadline_at)
+                if not self.resubmit_slow():
+                    break
             st, rec = self.judge()
             fetched = self.fetch(zstd)
             nprog, wall, peak = st[1], st[2], int(st[3]) // (1 << 20)
