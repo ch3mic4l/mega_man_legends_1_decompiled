@@ -3,7 +3,7 @@
 #   hand-over point (-3648, -135); lane3's m7-segroute104 presses unchanged (shift 0: the Continue's timings match): the six title presses,
 #   then decomp's m7-segroute47 stage-27 presses (walk to Roll, R1, CIRCLE, CROSS through the text, CIRCLE) from pass 5400: Roll's message
 #   at 5428, her question at 5538 (step-2 log), its first choice, stage 30 (the ending) at 6540, stage 21 (the epilogue) at 20600, the title
-#   (stage 1, life 80) at 25700, with no input after 5562; life 112 throughout before the title. No card, no override.
+#   (stage 1, life 80) at 25700, with no input after 5562; life 112 from the chapter-11 Continue (4940) through the epilogue, before the title. No card, no override.
 # Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6

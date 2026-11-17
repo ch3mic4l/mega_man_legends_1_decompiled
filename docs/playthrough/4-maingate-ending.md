@@ -3297,7 +3297,7 @@ shortens the fight by a quarter.
 
 | Segment | Start | Verified end |
 | --- | --- | --- |
-| `config/pc_play_seg_lake_earned_mb_maingate_mb_won.press` (16,759 presses; release entry `seg_lake_earned_mb_maingate_mb_won`, no card) | `card-lake-earned-mb-maingate-door` | Pass 54580: stage 27 area 1 (from 54180), chapter 11, life 56 of 112, attack 3 |
+| `config/pc_play_seg_lake_earned_mb_maingate_mb_won.press` (16,759 presses; release entry `seg_lake_earned_mb_maingate_mb_won`; an unmodified generated card at 54590, added in m7-segroute108) | `card-lake-earned-mb-maingate-door` | Pass 54580: stage 27 area 1 (from 54180), chapter 11, life 56 of 112, attack 3 |
 
 **The leg.** P-S101's file (`seg_lake_earned_mb_maingate_phase1_life64`, phase 1 won at 17980 with life 64, the canteen used) to its
 last press, then phase 2 (kind 22, life 16,384, the live record from 20158). One hit in phase 2: 64 → 56 at 34800. The boss reaches 0 at
@@ -3321,8 +3321,8 @@ phase-1 entry passes with every fact (release check at the merge, 364/364).
 At attack 5 phase 2 is 256 shots instead of 512 at attack 3, so a leg from it is about half as long in both phases. Lane3 won both
 phases at attack 5 in m7-segroute102 (not yet on master, from its door-omega card), so it was not repeated here.
 
-**Forges.** None: lane6's forge-free chain to the door card (`# Inherited forges: none`). The release entry has no children (the
-ending legs from chapter 11 are the next step; done in P-S108, m7-segroute108, which adds a card at 54590); the title entries are unchanged.
+**Forges.** None: lane6's forge-free chain to the door card (`# Inherited forges: none`). The release entry saves an unmodified generated card at
+54590 (added in m7-segroute108); its one child is P-S108's ending (`seg_lake_earned_mb_maingate_ending`). The title entries are unchanged.
 
 ## P-S108 — chapter 11 to the title by inputs from decomp's Machine Buster win (m7-segroute108-r1)
 
@@ -3357,8 +3357,10 @@ UP+RIGHT, R1, CIRCLE, eleven CROSS, two CIRCLE; the last at 5562). No new presse
 
 All 24 presses went down (`build/pc/segroute108/try1/pc_game.log`). Life is 112 from 4940 to 25610: no hit is taken in chapter 11.
 
-**State identity.** The new leg starts from a card saved on this branch (not a re-rooted card). Against the win leg's end (54580/54589)
-the Continue changes only life (56 -> 112 at 4940); place, Zenny, weapon, parts, canteen and chapter are those of 54590.
+**State identity.** The new leg starts from a card saved on this branch (not a re-rooted card). Saved gameplay state against the win
+leg's end (54580/54589): place (stage 27 area 1, (-3648, -135)), Zenny, weapon, parts, canteen and chapter agree across the
+Continue; of the saved fields only life changes (56 -> 112 at 4940). Scene-load fields, not saved state, differ while the Continue
+loads: `win` 46 -> 20, `gmode` 3 -> 1, `step` 2 -> 0 at 4940; at 5100 `win` and `gmode` agree with 54589 again and `step` stays 0.
 
 **Forges.** None. `tools/pc/forge_census.py --chain seg_lake_earned_mb_maingate_ending`: 39 entries, 0 forge, no override; the joins
 are the chain's saves (`chain: copy`), the new one `seg_lake_earned_mb_maingate_mb_won` at 54590 (56 -> 112 at the Continue).

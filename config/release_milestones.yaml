@@ -17134,7 +17134,7 @@ milestones:
   start: card-lake-earned-mb-maingate-door
   cd_timing: cpu
   frames: 54600
-  evidence: 'docs/playthrough/4-maingate-ending.md P-S103 (m7-segroute103): seg_lake_earned_mb_maingate_phase1_life64''s presses (phase 1 won at life 64), then phase 2 of the Machine Buster won by inputs at attack 3: one hit (64 -> 56 at 34800), the boss (kind 22) at 0 at 45486 with life 56, shots until the record leaves, the scenes to stage 27 area 1, chapter 11 at 54180; no card, no override, no new forge'
+  evidence: 'docs/playthrough/4-maingate-ending.md P-S103 (m7-segroute103): seg_lake_earned_mb_maingate_phase1_life64''s presses (phase 1 won at life 64), then phase 2 of the Machine Buster won by inputs at attack 3: one hit (64 -> 56 at 34800), the boss (kind 22) at 0 at 45486 with life 56, shots until the record leaves, the scenes to stage 27 area 1, chapter 11 at 54180; saves an unmodified generated card at 54590 (card.generate, chain: copy), whose child is P-S108''s ending (seg_lake_earned_mb_maingate_ending, m7-segroute108); no override, no new forge'
   press_file: config/pc_play_seg_lake_earned_mb_maingate_mb_won.press
   input_sha256: 0b2cf310d96bc31d3305d74935c422258310e59568da731c4a979a9c86def383
   card:
