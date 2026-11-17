@@ -1055,12 +1055,13 @@ def test_input_earned_woods_replaces_only_own_survey_and_preserves_history():
     assert by_id['card-cardon-chapter4']['start'] == historic['id']
     arrival = by_id['card-earned-cardon-arrival-survey']
     assert arrival['start'] == forest['id']
-    assert arrival['frames'] == 25120
-    assert arrival['card'] == {'generate': True, 'at': 25119, 'files': 1, 'chain': 'copy'}
+    assert arrival['frames'] == 34668  # m7-pcplay71: Data's heal before the save (+9548)
+    assert arrival['card'] == {'generate': True, 'at': 34667, 'files': 1, 'chain': 'copy'}
     assert arrival['press_file'] == 'config/pc_play_seg_cardon_earned_arrival.press'
     assert [(c['pass'], c['facts']['stage'], c['facts']['hp']) for c in arrival['checks']] == [
-        (21172, 12, 60), (25116, 14, 42)]
+        (21172, 12, 60), (30924, 12, 80), (34664, 14, 80)]
     end = arrival['checks'][-1]['facts']
+    assert end['sp_energy'] == 12  # the charge's special-energy refill spent back (state identity)
     assert (end['area'], end['x'], end['y'], end['z'], end['yaw']) == (0, -3179, -418, 2816, 2048)
     assert end['chapter'] == end['pending_chapter'] == 3
 
@@ -1435,8 +1436,8 @@ def test_earned_lake_takeoff_preserves_recipe_and_checks_every_checkpoint():
     by_id = {e['id']: e for e in doc['milestones']}
     card = by_id['card-lake-earned-takeoff-survey']
     assert card['start'] == 'card-earned-cardon-chapter4-survey'
-    assert card['frames'] == 34004
-    assert card['card'] == {'generate': True, 'at': 34003, 'files': 1, 'chain': 'copy'}
+    assert card['frames'] == 33498  # m7-pcplay71: the Uptown road walked clear of the traffic cars (-506)
+    assert card['card'] == {'generate': True, 'at': 33497, 'files': 1, 'chain': 'copy'}
     assert card['press_file'] == 'config/pc_play_seg_lake_earned_takeoff.press'
     assert [(c['pass'], c['facts']) for c in card['checks']] == [
         (8000, dict(stage=14, win=33, area=0, hp=80, x=656, y=-481, z=2848, yaw=3052,
@@ -1445,7 +1446,9 @@ def test_earned_lake_takeoff_preserves_recipe_and_checks_every_checkpoint():
                      gmode=3, msg=0, chapter=4, pending_chapter=4)),
         (23000, dict(stage=12, win=31, area=0, hp=80, x=-6916, y=-1, z=8613, yaw=3296,
                      gmode=3, msg=0, chapter=4, pending_chapter=4)),
-        (34000, dict(stage=13, win=32, area=0, hp=48, x=-1664, y=-129, z=1376, yaw=3072,
+        (32884, dict(stage=8, win=27, area=0, hp=80, x=-7135, y=-1025, z=2276, yaw=1064,
+                     gmode=3, msg=0, chapter=4, pending_chapter=4)),
+        (33494, dict(stage=13, win=32, area=0, hp=80, x=-1664, y=-129, z=1376, yaw=3072,
                      gmode=3, msg=0, chapter=4, pending_chapter=4, flag53d=1, flag521=1))]
     recipe = by_id['seg_lake_takeoff_join_card']
     assert recipe['card']['pos'] == '-1280,-129,1280,0'
@@ -1475,7 +1478,7 @@ def test_earned_takeoff_requires_support_and_springs(field):
     card = next(e for e in doc['milestones'] if e['id'] == 'card-lake-earned-takeoff-survey')
     check = card['checks'][-1]
     facts = check['facts']
-    good = 'S pass=34000 ' + ' '.join(f'{k}={v}' for k, v in facts.items())
+    good = f"S pass={check['pass']} " + ' '.join(f'{k}={v}' for k, v in facts.items())
     assert rc.wrong_fact([check], good) is None
     for value in (0, None):
         changed = dict(facts)
@@ -1483,7 +1486,7 @@ def test_earned_takeoff_requires_support_and_springs(field):
             del changed[field]
         else:
             changed[field] = value
-        log = 'S pass=34000 ' + ' '.join(f'{k}={v}' for k, v in changed.items())
+        log = f"S pass={check['pass']} " + ' '.join(f'{k}={v}' for k, v in changed.items())
         assert field in rc.wrong_fact([check], log)
 
 
