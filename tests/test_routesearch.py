@@ -72,8 +72,15 @@ def test_hit_passes_and_names():
     assert env["foe_min"](19) == 0 and env["foe_min"](7) == 30 and env["foe_min"](52) == 9 and env["foe_min"](99) is None
     assert env["foe_dead"](19) == 30 and env["foe_dead"](7) is None             # the -5 at pass 50 came after the player died
     assert env["foe_gone"](7) == 20 and env["foe_gone"](19) is None and env["foe_gone"](99) is None
+    assert env["foe_dmg"](19) == 500 and env["foe_dmg"](7) == 30 and env["foe_dmg"](19, 7) == 530 and env["foe_dmg"](99) == 0   # 7 left: all of it
     assert env["last"]("flag604") == 1 and env["last"]("nope", 7) == 7 and env["first_pass"]("flag604", 1) == 20
     assert env["min_of"]("hp") == 0 and env["max_of"]("area") == 3 and env["min_of"]("nope") is None
+    assert env["at"]("hp", 25) == 80 and env["at"]("hp", 40) == 0 and env["at"]("hp", 5, -1) == -1 and env["at"]("hp", None, 9) == 9
+    assert env["at"]("hp", env["foe_dead"](19)) == 80 and env["at"]("nope", 30) is None
+    assert env["hit_list"] == [20, 40] and env["foe_min"](19, 20) == 500 and env["foe_min"](19, 21) == 200 and env["foe_min"](19, 10) is None
+    assert env["foe_min"](19, next((h for h in env["hit_list"] if env["at"]("hp", h) < 50), None)) == 0
+    assert env["first_below"]("hp", 90) == 20 and env["first_below"]("hp", 100) == 20 and env["first_below"]("hp", 0) is None
+    assert rs.evaluate("foe_min(19, next((h for h in hit_list if at('hp', h) < 50), None))", env) == (0, None)   # next in a spec
     assert env["presses_after"]("START", 20) == 1 and env["presses_after"]("START", 0) == 2 and env["p"]("jy") == -100 and env["p"]("x", 3) == 3
 
 
@@ -145,6 +152,16 @@ def test_grid_draw_and_patch():
     walk = [{"x": 1, "dodge": {"r": 500}}, {"act": "TURN"}, {"x": 2, "dodge": {"r": 500, "hold": 4}}]
     assert rs.patch_leg(walk, "*", {"dodge.r": 800}) == [{"x": 1, "dodge": {"r": 800}}, {"act": "TURN"}, {"x": 2, "dodge": {"r": 800, "hold": 4}}]
     assert rs.patch_leg(walk, [0, 1], {"n": 5}) == [{"x": 1, "dodge": {"r": 500}, "n": 5}, {"act": "TURN", "n": 5}, walk[2]]
+
+
+def test_a_hold_below_the_games_minimum_is_refused():
+    assert rs.check_holds(rs.parse_grid(["hold=4,8", "dodge.hold=5"]), "--grid")
+    for bad in (["hold=3,4"], ["dodge.hold=2"]):
+        with pytest.raises(rs.SpecError):
+            rs.check_holds(rs.parse_grid(bad), "--grid")
+    with pytest.raises(rs.SpecError):
+        rs.check_holds([{"hold": {"int": [2, 8]}}], "params")
+    assert rs.check_holds([{"hold": [4, 6], "r": [1, 2]}], "params")
 
 
 def test_livewalk_command_patches_the_route_and_names_the_card(tmp_path, monkeypatch):

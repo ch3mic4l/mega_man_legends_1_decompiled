@@ -2260,12 +2260,11 @@ void func_8010E208(StgRec *r) {
 
 void func_8010E33C(StgRec *arg0);
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_func_8010E248.c). Every plain form is 124 B against 128 B and 7 differing lines (docs/hard-m7-stageasm13.md):
- * cc1 loads the state byte above the store of f4E, the target loads it after it.
- * After func_8010E33C, when the byte f74 is 0: the motion halfwords f44 = 0x40 and f46 = -0xE0 (f09 == 6) or -0xA0, f4E = 0x20, state += 1. Then func_8010E360. */
-#ifdef NON_MATCHING
+/* After func_8010E33C, when the byte f74 is 0: the motion halfwords f44 = 0x40 and f46 = -0xE0 (f09 == 6) or -0xA0, f4E = 0x20, state += 1. Then func_8010E360.
+ * Functest: src/pc/functest/st09_func_8010E248.c. Without the block below it is 7 differing lines, 124 vs 128 B. */
+/* FAKEMATCH(reload-block): f46 and f4E are stored in a `do { } while (0)` block, the permuter's zero form (farmhits12), which puts the state byte's load after the f4E store (refused 2026-11-03) */
 void func_8010E248(StgRec *r) {
-    s16 y;
+    s32 y;
 
     func_8010E33C(r);
     if ((s8) r->f74 == 0) {
@@ -2276,15 +2275,14 @@ void func_8010E248(StgRec *r) {
             r->f44 = 0x40;
             y = -0xA0;
         }
-        r->f46 = y;
-        r->f4E = 0x20;
+        do {
+            r->f46 = y;
+            r->f4E = 0x20;
+        } while (0);
         r->state += 1;
     }
     func_8010E360(r);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010E248);
-#endif
 
 /* func_8010E33C; when the byte f74 is 0: f09 == 6 gives fAC = 4, f09 = 7, state = 0, otherwise func_8010E3FC; when f74 is nonzero, func_8010E360. */
 void func_8010E2C8(StgRec *r) {
@@ -2507,9 +2505,7 @@ s32 func_8010F8E8(StgRec *);
  * func_8010F8E8: a negative result sets f08 = 5 and f09 = 0, a positive one f08 = 2, f09 = 0 and fAC = 0, and both return. With a result of
  * 0 and bit 5 of the sub-record's flags set, it adds the step from func_80031BEC(pos, player's pos, f56, 0x34) to the heading f56 and, when
  * fA7 is negative, sets fAC = 0 and advances f08. */
-/* FUNCTIONAL: D7 R2 (user 2026-11-11 11:25) allows exactly one intervening call;
- * the saved member address crosses 1 or 2 calls before its use here. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7): the real member &rec->sub is formed before func_800302E4 and read once (flags) after two calls; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
 void func_8010E94C(StgRec *rec) {
     StgSub *sub = &rec->sub; /* D7 R2 (2026-11-11): a real member of its own type, set here and used once (flags) after the calls; the asm forms this address before func_800302E4 (addiu s1, s0, 0x348) */
     s8 res; /* matching: res stays a signed byte, the conversion of the call result (an uncast s32 result changes six listing lines and shrinks the function by 8 bytes) */
@@ -2543,9 +2539,6 @@ set_state:
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010E94C);
-#endif
 
 extern u32 D_8011E110[];
 

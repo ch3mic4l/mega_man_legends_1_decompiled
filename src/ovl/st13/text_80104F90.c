@@ -696,7 +696,7 @@ void func_80105F14(StgRec *obj) {
                 if (func_80042238((u8 *)pl) == 0) {
                     return;
                 }
-                if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == STAGE_AREA(STAGE_CLOZER_RUINS, 0)) {
+                if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS || PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) /* one lhu over the stage and the area */ == STAGE_AREA(STAGE_CLOZER_RUINS, 0)) {
                     obj->f09 = 1;
                     obj->f0D = -0x61;
                     dir = *(s8 *)&obj->f0E; /* matching form: the signed byte loaded into a local (a direct negate of the view loads it unsigned) */
@@ -5682,9 +5682,7 @@ s32 func_8011043C(StgRec *);
  * sets f56 = (f56 + func_80031BEC(pos, player pos, f56, 0x34)) & 0xFFF and, when fA7 is negative, fAC = 0 and f08 += 1. */
 /* Advances the motion action and chooses the next state from its collision result and flags.
  * The object kind is unidentified, so its offset name stays. */
-/* FUNCTIONAL: D7 R2 (user 2026-11-11 11:25) allows exactly one intervening call;
- * the saved member address crosses 1 or 2 calls before its use here. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7): the real member &rec->sub is formed before func_800302E4 and read once (flags) after two calls; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
 void func_8010F4A0(StgRec *rec) {
     StgSub *sub = &rec->sub; /* D7 R2 (2026-11-11): addiu s1,s0,0x348 before func_800302E4 / func_8011043C; real member, one flags read. */
     s8 result; /* matching: result stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
@@ -5716,9 +5714,6 @@ void func_8010F4A0(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010F4A0);
-#endif
 
 extern u32 D_8011854C[];
 

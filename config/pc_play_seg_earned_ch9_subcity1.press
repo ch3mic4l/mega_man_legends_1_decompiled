@@ -4,6 +4,7 @@
 # Continue heals48 to96. Via st18, Main Gate areas9..0, st09 and Uptown to stage29 area0.
 # End (512,-1,8960), yaw0, HP96, chapter9; copy13020 after stage installation.
 # Continue presses adapted from m7-pcplay44 (the title's Continue, card 1's file, its confirmations); this file forges nothing.
+# Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

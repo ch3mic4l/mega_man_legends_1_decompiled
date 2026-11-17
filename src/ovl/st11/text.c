@@ -70,13 +70,13 @@ extern u32 D_801098E4[];
 extern u8 D_8010984C[];
 void func_80100284(void);
 /* Copies the selected entry's rectangle and table words to scratchpad 0x40..0x53,
- * enables player entry, then starts its spawn list, block, record and controller.
- * FUNCTIONAL: reads the extra table word at its scratchpad 0x50 store. */
-#ifdef NON_MATCHING
+ * enables player entry, then starts its spawn list, block, record and controller. */
+/* FAKEMATCH(F354): the table word's address is taken before the 0x48 store and read at the 0x50 store (the F354 early pointer, refused 2026-11-03) */
 void func_8010011C(void) {
     s32 off;
     s32 x, y, w, h;
     s32 entry;
+    u32 *extra;
 
     func_80022FD4(PS1_P(u32, D_80109768[D_800C1B61[0]]));
     off = D_800C1B61[0] * 8;
@@ -93,17 +93,15 @@ void func_8010011C(void) {
     off = STAGE_RECT_WORD(off);
     D_800B55FE[0] = 1;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    extra = &D_80109820[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80109820[D_800C1B61[0]];
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, D_801097BC[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_8010984C[D_801098E4[entry] * 8], &D_80109824[entry * 40]);
     func_8005DC10(0);
     func_80100284();
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_8010011C);
-#endif
 
 /* Calls func_8001DEE4(), then func_8001E4C4(&D_80109BB4, &D_80109BBC[D_800C1B62[0]]), and sets the
  * word D_800989FC to 0. */
@@ -1236,8 +1234,7 @@ PS1_LAYOUT(StgChoiceTail, 0x1E);
  * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
  * A second random draw from the selected D_8010A304 row sets the countdown.
  * The actor and table meanings are unknown, so their address names remain. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the one-use countdowns table pointer is formed before rand() and read once after it (D7, refused); the integer row form does not match. */
+/* FAKEMATCH(countdown-row): the countdowns row pointer is formed before rand() and read once after it (refused 2026-11-07) */
 void func_801022CC(StgRec *rec) {
     StgChoiceTail *tail;
     u8 *countdowns = D_8010A304[0];
@@ -1274,9 +1271,6 @@ void func_801022CC(StgRec *rec) {
     }
     tail->countdown = countdowns[rand() & 0xF];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_801022CC);
-#endif
 
 /* Works on the +0x348 tail. When f362 is 0 and f35C is 0 and f360 equals f366, it sets f56 to f352
  * and pos to f354 and rewrites f1C, f20 and f24 as pos x, y, z shifted left by 16; when f362 is 0

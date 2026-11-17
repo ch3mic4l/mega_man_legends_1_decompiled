@@ -16,6 +16,8 @@ Nothing from the disc is kept: the route (JSON) holds points, selectors and butt
 Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THROUGH / SHOOT / FIGHT / KITE / WAIT work as there):
 - {"act": "HUNT", "kinds": [2], "fire": D, "aim": E, "seq": [...], "n": N, "all": true, "near": [X, Z], "wake": true,
   "dodge": {"shot": [9], "r": R, "side": 0, "jump": D}, "spot": {"x": X, "z": Z, "r": R}, "back": B}
+  (a "dodge" on HUNT or on any walking leg: with "rec": [kinds], m7-pcplay68, `recs=` records of those selectors that come nearer are
+  stepped out of like shots)
   picks the nearest live record (life > 0) of those selectors (to "near" when given, else to the player; with "within": R only records
   within R of that point count), walks toward it until it is
   within D units (default 1200), turns to it with L1 / R1 to within E yaw units (default 60; 0: no turn, R2's lock turns the player),
@@ -23,6 +25,10 @@ Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THRO
   picks the next one until none is left. Records whose run bit is 0 (asleep, the picker of --jev-foe-sel skips them) count unless
   "wake" is false. Ends the run with `Q` after N steps (default 1500) unless "soft" is true (then it goes on to the next leg).
   M7-segroute90: "shots": true hunts the `shots=` items of those selectors instead (life is not read; killed = gone from the list).
+- {"kill": [DX, DZ], "r": R, ...}: a walking leg whose point is the last HUNT kill's point plus (DX, DZ), set when the leg starts
+  (m7-segroute100: walking over a killed foe's zenny drops); with no kill yet it keeps its own "x" / "z".
+- any leg's "yawoff": N (m7-segroute100): N is added to the yaw the leg steers from, for a room where the d-pad moves the player as
+  if it faced elsewhere (the Main Gate's area 8: 0x800, the camera in front of him).
 - {"act": "AIMAT", "at": [X, Z], "aim": E, "seq": [...], "once": true, "until": {"kinds": [14], "near": [X, Z], "r": R}, "n": N}
   turns to the point with 4-pass L1 / R1 presses to within E (default 20) and then plays `seq` once ("once") or in a cycle. With
   "until" the leg ends when the record of those selectors nearest that point (within R, default 400; chosen at the leg's start) is
@@ -30,7 +36,9 @@ Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THRO
   it ends the run with `Q` when that is not so after N steps (default 400) or after a "once" sequence.
 - {"act": "SEQ", "seq": [...]}: the presses in turn, once.
 - {"act": "UNTIL", "empty": true, "n": N}: waits (nothing pressed) until both pools are empty, or `Q` after N steps (default 300).
-- {"act": "TURN", "yaw": Y, "tol": T}: L1 / R1 4-pass presses until the yaw is within T (default 40) of Y.
+- {"act": "TURN", "yaw": Y, "tol": T, "hold": H, "settle": W, "n": N}: L1 / R1 H-pass presses (default 4), each followed by W passes
+  of nothing when W is given (m7-pcplay68: 1-pass taps with a settle land a facing exactly), until the yaw is within T (default 40)
+  of Y; `Q` after N steps (default 200).
 - {"act": "ORBIT", "boss": [65], "far": F, "close": C, "side": 1, "fire": "SQUARE", "lob": {...}, "n": N} (m7-pcplay69): circles the
   boss at a standoff distance and fires on the move, no R2, and steps across a thrown shot's path; "lock": K (m7-pcplay70) makes
   every K-th step an R2+fire press (see LiveWalker.orbit_leg).
@@ -40,7 +48,7 @@ Legs (each a JSON object; doorroute.Walker's walking legs and acts CIRCLE / THRO
   passes since the boss entered its sub-mode: "jumps" {sub: T} jumps once T passes in, "still" {sub: [[from, to], ...]} fires
   without dodging, "flee" {sub: [[from, to, R], ...]} runs straight away from the boss until R from it. M7-segroute68: "heal"
   {"below": H, "seq": [...]}: once life is below H, plays those presses in turn, once (the START screen's Energy Canteen; the
-  message taps are held off while they play), then fights on. M7-segroute82: "sseq" {sub: [...]} fires those presses instead of
+  message taps are held off while they play), then fights on; m7-segroute100: not while the state line says canteen 0. M7-segroute82: "sseq" {sub: [...]} fires those presses instead of
   `seq` while the boss is in that sub-mode. M7-segroute86: "mark" {"shot": [kinds], "r": R}: a shot of those kinds within R,
   moving or not, makes the player run straight away from it, before every other rule. M7-pcplay69: "lob" {"shot": [kinds], "miss": M,
   "t": T, "speed": V, "hold": H, "lock": true, "fire": "SQUARE"}: a shot of those kinds moving faster than V units a pass whose
@@ -150,15 +158,22 @@ class LiveWalker(doorroute.Walker):
         self.aimed = False       # an AIMAT leg finished turning
         self.dg_heal = None      # m7-segroute68: a DODGE leg's heal presses played so far (None: not started)
         self.kills = []          # (pass, key, leg) of each target that left the pool
-        self.shotprev = {}       # a DODGE leg's shots on the previous step: (pool, index) -> (x, z)
+        self.last_t = {}         # m7-segroute100: a HUNT target's last seen point, by its key
+        self.kill_at = None      # m7-segroute100: the point of the last HUNT kill (a "kill" leg walks to it)
+        self.shotprev = {}       # a DODGE leg's shots on the previous step: (src, pool, index) -> (x, z), src "s" a shot, "r" a record (m7-pcplay68)
 
     def __call__(self, s):
         r = None
-        dg = self.route[self.i].get("dodge") if self.i < len(self.route) and self.route[self.i].get("act") != "HUNT" else None
+        off = self.route[self.i].get("yawoff") if self.i < len(self.route) else None
+        if off:
+            # m7-segroute100: a leg's "yawoff" is added to the yaw it steers from (the Main Gate's area 8, after its foe: the d-pad
+            # moved the player as if facing yaw + 0x800, the camera in front of him); the log shows the offset yaw
+            s = dict(s, yaw=(s["yaw"] + off) & 0xFFF)
+        dg =self.route[self.i].get("dodge") if self.i < len(self.route) and self.route[self.i].get("act") != "HUNT" else None
         if dg:
             # m7-segroute62: any leg with "dodge" ({"shot": [kinds], "r": R, "side": 0|1|-1, "hold": H}, as HUNT's) steps out of a shot
             # of those selectors coming at the player within R first, and goes on with the leg afterwards
-            th = self.shot_threat(s, dg.get("shot", []), dg.get("r", 700))
+            th = self.shot_threat(s, dg.get("shot", []), dg.get("r", 700), dg.get("rec", ()))
             if th is not None:
                 r = self.dodge_press(s, th, dg)
         if r is None:
@@ -182,6 +197,10 @@ class LiveWalker(doorroute.Walker):
                   "lobprev", "lob_sides", "lob_n", "orb_side", "orb_last", "orb_stuck", "orb_n"):
             self.__dict__.pop(k, None)
         r = super().next_leg()
+        if self.i < len(self.route) and "kill" in self.route[self.i] and self.kill_at is not None:
+            # m7-segroute100: a walking leg {"kill": [DX, DZ], "r": R} walks to the last HUNT kill's point plus (DX, DZ) (its drops)
+            leg = self.route[self.i]
+            leg["x"], leg["z"] = self.kill_at[0] + leg["kill"][0], self.kill_at[1] + leg["kill"][1]
         self.here_phase()
         return r
 
@@ -227,7 +246,13 @@ class LiveWalker(doorroute.Walker):
             if abs(err) <= leg.get("tol", 40):
                 return self.next_leg()
             self.k += 1
-            return f"A {'R1' if err > 0 else 'L1'} 4" if self.k <= 200 else "Q the turn did not end"
+            if self.k > leg.get("n", 200):
+                return "Q the turn did not end"
+            # m7-pcplay68: "hold" H (default 4) and "settle" W (default 0): H-pass presses, each followed by W passes of nothing, so
+            # short taps can land a facing exactly (the turn lags its press by about 4 passes and speeds up while held)
+            if leg.get("settle") and self.k % 2 == 0:
+                return f"A - {leg['settle']}"
+            return f"A {'R1' if err > 0 else 'L1'} {leg.get('hold', 4)}"
         return super().act(s, leg)
 
     def seq_leg(self, s, leg):
@@ -249,6 +274,9 @@ class LiveWalker(doorroute.Walker):
             find_t = find
             pick = lambda s: live_records(s, kinds, wake)
         if self.target is not None and find_t(s, self.target) is None:
+            last = self.last_t.pop(self.target, None)
+            if last is not None:
+                self.kill_at = last
             self.kills.append((s["pass"], self.target, self.i))
             self.target, self.si = None, 0
             if not leg.get("all"):
@@ -259,6 +287,12 @@ class LiveWalker(doorroute.Walker):
             if not cand:
                 return self.next_leg()
             self.target = key_of(nearest(cand, px, pz))
+            self.last_t.pop(self.target, None)      # m7-segroute96mergefix: never a point left by an earlier hunt of this slot
+        # m7-segroute96mergefix: the target's point is recorded on every sample it is seen, before the dodge and steer-back returns
+        # below, so a "kill" leg after it walks to where it really died
+        cur = find_t(s, self.target)
+        if cur is not None:
+            self.last_t[self.target] = (cur["x"], cur["z"])
         self.k += 1
         if self.k > leg.get("n", 1500):
             return self.next_leg() if leg.get("soft") else f"Q hunt {self.target} not done"
@@ -267,7 +301,7 @@ class LiveWalker(doorroute.Walker):
             # m7-segroute62: {"shot": [kinds], "r": R, "side": 0|1|-1, "hold": H}: a shot of those selectors coming at the player within
             # R (Main Gate area 5's turret shots, kind 9) is stepped out of, across its motion (side 0, the default: away from its
             # line), before the hunt goes on
-            th = self.shot_threat(s, dg.get("shot", []), dg.get("r", 700))
+            th = self.shot_threat(s, dg.get("shot", []), dg.get("r", 700), dg.get("rec", ()))
             if th is not None:
                 self.si = 0
                 return self.dodge_press(s, th, dg)
@@ -300,14 +334,16 @@ class LiveWalker(doorroute.Walker):
         self.si += 1
         return "A " + seq[(self.si - 1) % len(seq)]
 
-    def shot_threat(self, s, kinds, radius):
+    def shot_threat(self, s, kinds, radius, rec_kinds=()):
         """(distance, vx, vz, x, z) of the nearest shot (`shots=` items of the selectors `kinds`) within `radius` of the player that came
-        nearer since the previous state line (its motion is (vx, vz)), or None; remembers this line's shots for the next call."""
+        nearer since the previous state line (its motion is (vx, vz)), or None; remembers this line's shots for the next call.
+        `rec_kinds` (a dodge's "rec", m7-pcplay68): `recs=` records of those selectors count as shots too (Lake area 1's charging
+        kind-0x61 records, which a walking leg steps out of like a shot)."""
         prev, now, threat = self.shotprev, {}, None
-        for r in s.get("shots", []):
-            if r["kind"] not in kinds:
-                continue
-            k = (r["pool"], r["index"])
+        items = [("s", r) for r in s.get("shots", []) if r["kind"] in kinds]
+        items += [("r", r) for r in s.get("recs", []) if r["kind"] in rec_kinds]
+        for src, r in items:
+            k = (src, r["pool"], r["index"])
             now[k] = (r["x"], r["z"])
             d = math.hypot(r["x"] - s["x"], r["z"] - s["z"])
             if k in prev and d <= radius:
@@ -481,7 +517,9 @@ class LiveWalker(doorroute.Walker):
         # m7-segroute68: leg['heal'] {"below": H, "seq": [...]}: once life is below H, play those presses in turn, once (the START
         # screen's Energy Canteen), then fight on
         hl = leg.get("heal")
-        if hl and self.dg_heal is None and s["hp"] < hl["below"]:
+        # m7-segroute100: not with an empty canteen (a state line's `canteen` 0): START then opens a menu the presses do not close,
+        # and the game stays paused (a walker started after the canteen was used, as a search's branch is)
+        if hl and self.dg_heal is None and s["hp"] < hl["below"] and s.get("canteen", 1) != 0:
             self.dg_heal = 0
             return self.heal_press(leg)
         threat = self.shot_threat(s, leg.get("shot", []), leg.get("r", 700))
@@ -680,6 +718,28 @@ def cd_moments(script_text, log_text):
 
 # ---- the commands ------------------------------------------------------------------------------------------------------------
 
+def log_facts(path, s, keys=("canteen", "canteen_max", "hp_max", "zenny_raw")):
+    """m7-segroute100: the state `s` plus the PC route facts (`keys`) of its pass's `S` line in the run's probe log. jev_link.c appends
+    them to the log line only (the live FIFO line keeps the shared fields) and writes and flushes that line before it sends the same
+    pass down the FIFO, so the log's tail holds it. `s` unchanged when the facts are there already or the line is not found."""
+    if all(k in s for k in keys):
+        return s
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 16384))
+            tail = f.read().decode("ascii", "replace").splitlines()
+    except OSError:
+        return s
+    want = f"S pass={s['pass']} "
+    for line in reversed(tail):
+        if line.startswith(want):
+            facts = dict(kv.split("=", 1) for kv in line.split()[1:] if "=" in kv)
+            add = {k: int(facts[k]) for k in keys if k not in s and k in facts and facts[k].lstrip("-").isdigit()}
+            return dict(s, **add) if add else s
+    return s
+
+
 def cmd_walk(a):
     import jev_pcrun  # noqa: E402  (the PC backend; imported here so the tests need no build)
     import jev_play  # noqa: E402
@@ -691,7 +751,8 @@ def cmd_walk(a):
     pre = jev_play.load_script_file(a.preamble, min_hold=1)
     with open(out / "walker.log", "w") as log:
         w = LiveWalker(route, fight=a.fight, log=log)
-        res = jev_pcrun.run_pc("live", pre, out, end_pass=a.end_pass, from_pass=a.from_pass, step=a.step, decide=w, timeout=a.timeout,
+        res = jev_pcrun.run_pc("live", pre, out, end_pass=a.end_pass, from_pass=a.from_pass, step=a.step,
+                               decide=lambda s, probe: w(log_facts(probe, s)), decide_log=True, timeout=a.timeout,
                                foe=True, card1=a.card1, cd_timing="cpu", recs=True, wrec=a.wrec)
     end = res.log["end"] or {}
     acts = [(p, b, h) for p, b, h in res.log["acts"] if b != "-"]

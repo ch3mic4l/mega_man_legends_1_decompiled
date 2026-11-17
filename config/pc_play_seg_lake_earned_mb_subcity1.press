@@ -3,7 +3,8 @@
 # 1,042 presses, adapted there from decomp's segroute64 sub-city-1 suffix) unchanged: via stage 18, the Main Gate front, stage 9
 # area 3 and stage 25 to stage 29 area 0, sub-city 1's street (512, -1, 8960), yaw 0, life 96, chapter 9. Card at 13020. No forge
 # on this leg.
-# No forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); this leg is inputs only.
+# No forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry);
+# this leg's own progress is earned by inputs.
 # Inherited forges: none
 cd:9+400 START,6
 cd:9+700 DOWN,6

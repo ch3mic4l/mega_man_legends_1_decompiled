@@ -324,6 +324,34 @@ def test_hunt_shots_hunts_shot_items_by_presence():
     assert w(st(7044, crawler)) == "A - 4" and w.i == 1
 
 
+def test_walking_dodge_rec_steps_out_of_a_charging_record():
+    # m7-pcplay68: Lake area 1's kind-61 records charge the player; a walking leg's dodge with "rec": [61] steps out of one like a shot
+    # (records of other kinds, and shots of kinds not in "shot", are not threats)
+    leg = {"x": 0, "z": -3000, "r": 50, "dodge": {"shot": [], "rec": [61], "r": 500, "side": -1}}
+    w = lw.LiveWalker([dict(leg)])
+    assert w(sline(100, recs=rec(3, 61, 512, 0, -500))) == "A UP 6"                         # first sight: no motion known yet
+    assert w(sline(102, recs=rec(3, 61, 512, 0, -430))).startswith(way(1, 0) + " ")         # coming along +z: side -1 = +x
+    w = lw.LiveWalker([dict(leg)])
+    assert w(sline(100, recs=rec(3, 53, 160, 0, -500))) == "A UP 6"
+    assert w(sline(102, recs=rec(3, 53, 160, 0, -430))) == "A UP 6"                         # kind 53 is not in "rec"
+    w = lw.LiveWalker([dict(leg)])
+    assert w(sline(100, shots="s0:61:0:0:-200:-500:0:0:1")) == "A UP 6"
+    assert w(sline(102, shots="s0:61:0:0:-200:-430:0:0:1")) == "A UP 6"                     # a shot of kind 61 is not in "shot"
+
+
+def test_turn_hold_and_settle():
+    # m7-pcplay68: TURN's "hold" sets the press length and "settle" a wait after each press; "n" bounds the steps
+    w = lw.LiveWalker([{"act": "TURN", "yaw": 3104, "tol": 4, "hold": 6, "settle": 10, "n": 5}])
+    assert w(state(yaw=3000)) == "A R1 6"
+    assert w(state(yaw=3040)) == "A - 10"
+    assert w(state(yaw=3200)) == "A L1 6"
+    assert w(state(yaw=3150)) == "A - 10"
+    assert w(state(yaw=3150)) == "A L1 6"
+    assert w(state(yaw=3150)).startswith("Q the turn")
+    w = lw.LiveWalker([{"act": "TURN", "yaw": 3104, "tol": 4}, {"act": "UNTIL", "n": 1}])
+    assert w(state(yaw=3000)) == "A R1 4" and w(state(yaw=3102)) == "A - 4" and w.i == 1
+
+
 def test_check_route_refuses_a_live_hold_below_four():
     # m7-pcplay69: src/pc/game/jev_link.c refuses a live hold under JEV_MIN_HOLD (4) with `bad reply`; walk refuses the route first
     lw.check_route([{"act": "SEQ", "seq": ["CROSS 4"]}, {"act": "DODGE", "seq": ["R2 12"], "sseq": {"6": ["- 6"]},
@@ -425,3 +453,73 @@ def test_orbit_lock_makes_every_kth_step_an_r2_shot():
     assert [g for g in got if "R2" in g] == ["A R2+SQUARE 4", "A R2+SQUARE 4"] and "R2" not in got[0] + got[1] + got[3]
     w0 = lw.LiveWalker([{"act": "ORBIT", "boss": [19], "fire": "SQUARE", "lock": 0}])
     assert not any("R2" in w0(dline(100 + 2 * k, x=60 * k, boss=(0, -1, 1200, 0))) for k in range(6))
+
+
+
+def test_a_kill_leg_walks_to_the_last_hunt_kill_plus_its_offset():
+    # m7-segroute100: the "kill" leg's point is the last HUNT target's last seen point plus its offset (its zenny drops)
+    w = lw.LiveWalker([{"act": "HUNT", "kinds": [87], "fire": 2000, "aim": 0, "seq": ["R2+SQUARE 6"]},
+                       {"kill": [100, -50], "r": 40, "x": 9999, "z": 9999}])
+    assert w(state(recs=rec(3, 87, 40, -1434, -800))) == "A R2+SQUARE 6"
+    assert w(state(pas=7050, recs=rec(3, 87, 0, -1434, -800))) == "A - 4"         # life 0: killed (find() needs life > 0)
+    assert w.i == 1 and w.kills == [(7050, ("f", 3, 87), 0)] and w.kill_at == (-1434, -800)
+    assert (w.route[1]["x"], w.route[1]["z"]) == (-1334, -850)
+    assert w(state()) == "A UP+RIGHT 6"                                             # a walking press toward (-1334, -850)
+    w2 = lw.LiveWalker([{"kill": [0, 0], "r": 40, "x": 5, "z": 6}])                 # no kill yet: the leg keeps its own point
+    assert (w2.route[0]["x"], w2.route[0]["z"]) == (5, 6) and w2.kill_at is None
+
+
+def test_a_legs_yawoff_turns_the_yaw_it_steers_from():
+    # m7-segroute100: the Main Gate's area 8 moved the player as if he faced yaw + 0x800; "yawoff" steers from that yaw
+    assert lw.LiveWalker([{"x": 0, "z": -1000, "r": 40}])(state(yaw=0)) == "A UP 6"             # yaw 0 faces -z
+    assert lw.LiveWalker([{"x": 0, "z": -1000, "r": 40, "yawoff": 0x800}])(state(yaw=0)) == "A DOWN 6"
+
+
+def test_dodge_heal_waits_for_a_canteen():
+    # m7-segroute100: with an empty canteen (canteen=0 on the state line) the heal is not played: the START menu would stay open
+    w = lw.LiveWalker([{"act": "DODGE", "boss": [19], "heal": {"below": 40, "seq": ["START 6", "- 2", "DOWN 4", "CROSS 4"]}}])
+    assert w(dict(dline(102, hp=36), canteen=0)) == "A R2+TRIANGLE 4"
+    assert w(dict(dline(104, hp=36), canteen=3)) == "A START 6"
+
+
+def test_log_facts_fills_the_route_facts_of_the_live_line_from_the_probe_log(tmp_path):
+    # m7-segroute100: the live FIFO line has no `canteen`; the probe log's line of the same pass has it (written first)
+    log = tmp_path / "probe.log"
+    log.write_text(line(pas=100, hp=16) + " canteen=3 canteen_max=3\n" + line(pas=102, hp=16) + " canteen=0 canteen_max=3 hp_max=112\n")
+    s = lw.log_facts(log, state(pas=102, hp=16))
+    assert (s["canteen"], s["canteen_max"], s["hp_max"]) == (0, 3, 112)
+    assert "canteen" not in lw.log_facts(log, state(pas=104, hp=16))         # no line of that pass yet: unchanged
+    assert lw.log_facts(tmp_path / "none.log", state(pas=102))["pass"] == 102  # no log: unchanged
+
+
+def test_a_kill_leg_after_a_hunt_dodge_or_steer_back_uses_the_targets_real_last_point():
+    # m7-segroute96mergefix: the HUNT records its target's point before the dodge and steer-back returns; a target first acquired on a
+    # dodge sample, moving on another dodge sample and then leaving the pool, puts the "kill" leg at its last seen point
+    leg = {"act": "HUNT", "kinds": [67], "fire": 3000, "aim": 0, "seq": ["TRIANGLE 6"], "dodge": {"shot": [9], "r": 600}}
+    w = lw.LiveWalker([leg, {"kill": [0, 0], "r": 40, "x": 9999, "z": 9999}])
+    w.last_t[("f", 0, 67)] = (5, 5)                                                 # a stale point left by an earlier hunt
+    assert w(sline(100, z=50, shots="s1:9:0:600:-200:0:0:0:1")) == "A - 4"         # no foe yet: the hunt ends at once
+    # m7-segroute96mergefix2: the walker's shot history is seeded (the shot's previous point), so the FIRST sample that has the
+    # target is already a dodge sample: the target is acquired and its point recorded on the dodge return itself
+    def seeded():
+        w = lw.LiveWalker([leg, {"kill": [0, 0], "r": 40, "x": 9999, "z": 9999}])
+        w.last_t[("f", 0, 67)] = (5, 5)
+        w.shotprev = {("s", "s", 1): (600, 0)}                                      # the shot one sample earlier, 602 away
+        assert w(sline(100, z=50, recs=rec(0, 67, 640, 2000, 0), shots="s1:9:0:528:-200:0:0:0:1")).startswith(way(0, 1) + " ")
+        assert w.target == ("f", 0, 67) and w.last_t[w.target] == (2000, 0)           # acquired on the dodge sample
+        return w
+    w = seeded()                                                                    # acquired on a dodge sample, then gone
+    assert w(sline(102, z=50, shots="s1:9:0:456:-200:0:0:0:1")) == "A - 4"
+    assert w.kill_at == (2000, 0) and (w.route[1]["x"], w.route[1]["z"]) == (2000, 0) and w.last_t == {}
+    w = seeded()                                                                    # acquired, moved on a second dodge sample, gone
+    assert w(sline(102, z=60, recs=rec(0, 67, 640, 1800, 40), shots="s1:9:0:456:-200:0:0:0:1")).startswith(way(0, 1) + " ")  # stepped +z
+    assert w.last_t[w.target] == (1800, 40)                                         # moved on the dodge sample: recorded
+    assert w(sline(104, z=70, shots="s1:9:0:384:-200:0:0:0:1")) == "A - 4"          # gone from the pool: killed
+    assert w.kill_at == (1800, 40) and (w.route[1]["x"], w.route[1]["z"]) == (1800, 40) and w.last_t == {}
+    # the steer-back return: off the spot, the target's point is still recorded
+    w = lw.LiveWalker([{"act": "HUNT", "kinds": [61], "fire": 1500, "aim": 0, "seq": ["TRIANGLE 6"], "spot": {"x": 0, "z": 0, "r": 60}},
+                       {"kill": [10, 0], "r": 40, "x": 9999, "z": 9999}])
+    assert w(sline(100, x=0, z=300, recs=rec(2, 61, 512, 0, -1000))) == way(0, -1) + " 4"
+    assert w(sline(102, x=0, z=200, recs=rec(2, 61, 512, 70, -900))) == way(0, -1) + " 4"
+    assert w(sline(104, x=0, z=100)) == "A - 4"
+    assert w.kill_at == (70, -900) and (w.route[1]["x"], w.route[1]["z"]) == (80, -900)

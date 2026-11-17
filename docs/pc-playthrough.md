@@ -1813,6 +1813,47 @@ from `card-lake-earned-life-ruins-survey` on. A read-only GDB probe of segroute7
   facing 0 at (5549, -1606)): the Apple Market (stage 4 area 0, (-3584, 3072)) at 27502, the place segroute71's leg reaches at 18600
   before its Junk Shop. Card at 27698: life 56 of 80, 380z (`zenny_raw` 38, as on the start card: Roll's development is free),
   chapter 5, the Machine Buster armed, buster 1/1/0/0, parts 14/16. No forge.
+- **m7-pcplay68 (no hit, life 80):** pcplay56's three car hits (11600 and 15922 in Downtown, 19726 in Uptown) are walked round
+  (`livewalk.py`, the kind-4 car-shot dodge). Downtown live from 11546 to the chest-2 spot, three replay R1 taps for the facing,
+  pcplay56's presses from 12582 moved by -372; live again from 14816 to the Uptown door, a 1-pass nudge, the 18-press turn and
+  CIRCLE; Uptown live to (-6382, 1941), 24 L1 and CIRCLE into the SUPPORT scene (the player snaps to (-6368, 2016) facing 2048),
+  then pcplay56's presses from 20484 moved by -2798. A pause after the Uptown entry alone does not do: the old Uptown presses were
+  tuned after hit 3's knockback. Card at 24900: life 80, every other checked fact (place, 380z, wsel 2, parts, flags, chapter) and
+  the saved flag region the same as at 27698.
+- **m7-pcplay68fix: the three cards against BASE's (6b0332792's routes, not the first pcplay68 candidate).** Both chains replayed from
+  one boat1-won-survey card (`build/pc/p68fix/`). State line at the last pass before the save (74 fields): machine-buster 27697
+  against 24899, key2 11789 against 11535, key3 11899 against 11963 differ in `hp` (56/32/32 to 80), `pass` and `rand_calls` only
+  (2291/1971, 8846/8829, 7189/7188). `rand_calls` is pc_game's count of `psyq_rand` calls since the process started
+  (`src/pc/psyq/libkernel.c`); it is not saved, every leg starts a new process, and the game calls no `srand`
+  (`src/pc/runtime/kernel.h`). On the card it shows only as the six seal seed words (`rand()` outputs, P16) and the result words.
+  The children replayed from the old and the new card (ruins and key1 under machine-buster, key2-home under key2) give
+  byte-identical state logs, `rand_calls` included. Save images, word by word outside the seal: play time (+0x30..+0x37 glyphs,
+  +0x104, +0x108, +0x180) and life (+0x1CC) on all three; key2's card also differs in five words at +0x16F8..+0x171B of the
+  0xA00-byte block `D_800BC9B8` saved at +0x1280 (one bit column set where BASE's walk cleared it, one bit cleared where BASE's was
+  set). Measured per descendant (m7-pcplay68fix2 corrects the first note, which had all five carried into key3): key2-home has the
+  same five words; key3 has three, +0x1710 and +0x1714 XOR 0x10000000 and +0x1718 XOR 0x10010000 (the key3 leg left the words at
+  +0x16F8 and +0x1708 equal on both chains); its child gate (`card-lake-earned-mb-gate`, replayed from both key3 cards, `build/pc/p68fix2/`)
+  has the same three, and its other differing words are play time and seal words only (life the same, 80), its state log
+  byte-identical. Key2-home's state log is the same from either card. The rest of each
+  128 KiB card is identical.
+- **m7-pcplay68fix2: the block is the map's visited-cell record, so the three cards are kept (user ruling 2026-11-17).** The ruling:
+  those words may differ from BASE's only if `D_800BC9B8` is the area map's visited-cell record; if it could change play, the cards
+  are restored. Lane6's m7-pcplay69fix (c1cc30957, `docs/key-facts.md` on its branch) identified the block from the code, and this
+  tree agrees: the only code that names it, or any address in 0x800BC9B8..0x800BD3B7, is `func_8005DBB4` (mode 0 fills it with -1, so
+  every cell starts unvisited; mode 1 copies the loaded image's +0x1280 in), `Save_image_build` (copies it out to +0x1280), and, through
+  the row pointer `D_8009882C` that `func_8005DC10` picks from the 12-byte stage/area table `D_8008D19C`, the per-frame writer
+  `Map_clear_near_bits` (`func_8005DCDC`, clears the bits of the 3x3 cells round the player) and the SELECT map screen `func_8005E144`
+  (draws the cells whose bit is clear). No overlay, enemy, pickup, door or event code reads it. Key2's words +0x16F8..+0x171B are
+  block offsets 0x478..0x49B, inside the bitmap of stage 0x14 area 1 (Lake area 1, 32x19 cells, image +0x16D9..+0x1724). So they
+  only change which Lake area 1 cells the map screen shades.
+- **m7-pcplay68merge: master's pcplay70 machine-buster card kept, key2 and key3 kept on it.** Master's m7-pcplay70 brings
+  `card-lake-earned-machine-buster` to 80 of 80 by Data's Energy Charge at the Uptown support car (card at 28346); pcplay68's
+  walk round the car hits (card at 24900, above) is dropped in the merge (press file and entry are master's). key2 and key3 were
+  replayed on master's chain (`release_check.run_one` from New Game to key1 on the merged manifest, then master's and this
+  branch's key2, key2-home, key3 and gate from that one key1 card; `build/pc/p68merge/`). Both of this branch's legs end at the
+  same place with life 80; against master's (life 32) the state line at the last pass (72 fields) differs only in `hp`, `pass`
+  (11789/11535, 11899/11963) and `rand_calls` (8828/8811, 7171/7170). The children key2-home and gate give byte-identical state
+  logs from master's and this branch's cards, so both cards are kept (state-identity ruling 2026-11-17).
 
 **For the release chain.** The card does not join lane3's chain by itself: segroute71's Junk Shop sells the part for 320z of its
 1,980z, so from this card its purchases are 220z short (Life Gauge 500z, Power Raiser 860z, Range Booster 520z against 1,660z);
@@ -1873,9 +1914,9 @@ below). Life is the leg's end with max life 80; segroute71's life (max 96) in br
 |---|---|---|---|---|---|
 | mb-ruins (own file) | card-lake-earned-machine-buster | stage 20 area 0, ruins entrance | 80 | 280 | 11 |
 | mb-key1 | mb-ruins | area 1 | 50 (66) | 280 | 11 |
-| mb-key2 | mb-key1 | area 2 | 32 (48) | 280 | 11 |
+| mb-key2 | mb-key1 | area 2 | 80 (48; pcplay68, was 32) | 280 | 11 |
 | mb-key2-home | mb-key2 | area 1 | 80 | 280 | 11 |
-| mb-key3 | mb-key2-home | area 2 | 32 (48) | 280 | 11 |
+| mb-key3 | mb-key2-home | area 2 | 80 (48; pcplay68, was 32) | 280 | 11 |
 | mb-gate | mb-key3 | area 4 | 80 | 280 | 11 |
 | mb-boss-won | mb-gate | area 4, the Lake boss won | 16 (32) | 280 | 11 |
 | mb-takeoff (own file) | mb-boss-won | Clozer, stage 27 area 6 | 48 (16) | 280 | 11 |
@@ -2734,7 +2775,7 @@ engine0 line to pass 24800, then a one-press change at 24864 (L1+SQUARE in place
 that cost engine0 32 life at 24918 (life stays 36). The window walker then took the engine below 0 (destroyed: its record leaves the
 lists, about 26700-27000) and killed the last eight small records (four 0x37 at 552-632, four kind 3 at 8-328). **Flags 0x68 and
 0x618 are set at 28820, life 36**, 3,180z (318 raw: the small records drop 150z), buster (wsel 8, the Active Buster at 0). A
-message (msg 16) is open from about 28830 to the card. The Woods 0x604 forge is inherited through card-lake-earned-machine-buster;
+message (msg 16) is open from about 28830 to the card. In lane6's tree the Woods 0x604 forge was inherited through card-lake-earned-machine-buster (historical: since m7-segroute97 this tree's ancestry has no inherited forge);
 there is no new forge and no damage cut.
 
 *What was missing in pcplay62:* the engine at life 0 is not destroyed. It needs one more hit in the same window (0 -> -40, then its
@@ -2762,7 +2803,7 @@ walked by pcplay62's waypoint decider (`build/pc/p62/walk.py`, local) on decomp'
   (512, 0, 5648), CIRCLE: **stage 8 area 0** at (6784, 768) by 30500 (decomp's m7-segroute38 destination). Life 36, 3,180z, buster,
   special energy 0.
 
-No new forge (the Woods 0x604 forge is inherited, as the press files' `Inherited forges` headers say) and no damage cut.
+No new forge (in lane6's tree the Woods 0x604 forge was inherited, as its press files' `Inherited forges` headers said; since m7-segroute97, on the forge-free root (now master's `card-earned-forest-604-survey`, P-S75), there is no inherited forge and the headers say so) and no damage cut.
 
 *Next:* from stage 8 area 0 the walk to the Main Gate entry; life 36 of 96 with no pickup so far, so a heal (canteen or item) or the
 9,500z damage cut (3,180z now) is the lever before the next fight.
@@ -2796,7 +2837,7 @@ does not fit after the two.
 - Not part of the routes: decomp's presses past the entry (CD request 42 on) lose all 112 life in areas 9 to 7 on this chain (life 0
   by 16500). The canteen is not used on them.
 
-No new forge (the Woods 0x604 forge is inherited, as the press files' `Inherited forges` headers say), and no damage cut. The state
+No new forge (in lane6's tree the Woods 0x604 forge was inherited, as its press files' `Inherited forges` headers said; since m7-segroute97, on the forge-free root (now master's `card-earned-forest-604-survey`, P-S75), there is no inherited forge and the headers say so), and no damage cut. The state
 line now carries `canteen` / `canteen_max` (Game_work +0x7C/+0x7D), and the release check takes them as facts.
 
 **Redux** (`~/MML1/bin/pcsx-redux`, `jev_play.py replay --backend redux --compare`, the same card and the
@@ -2826,6 +2867,7 @@ with `tools/pc/livewalk.py` on its routes, searched with `tools/pc/routesearch.p
 | card-lake-earned-mb-maingate-area2 | card-lake-earned-mb-maingate-entry | area 2's arrival (5888, -4480), at 22330 | 64 (112) | 2,780z | buster (wsel 8) | 32 | 3/3 | 22500 |
 | card-lake-earned-mb-maingate-door | card-lake-earned-mb-maingate-entry | the boss door: area 2's intro object (477, -817), at 29676 | 80 (112); 112 after its Continue | 2,980z | buster (wsel 8) | 32 | 3/3 | 29680 |
 | seg_lake_earned_mb_maingate_arena | card-lake-earned-mb-maingate-door | the arena, area 15 (0, 2200), at 8250 | 112 (112) | 2,980z | buster (wsel 8) | 0 in the arena | 3/3 | none |
+| seg_lake_earned_mb_maingate_phase1 (m7-segroute98) | card-lake-earned-mb-maingate-door | phase 1 won: the boss (kind 19) at 0 at 18760, the player at (680, -278); attack 3 by the START menu | 16 (112) | 2,980z | buster (wsel 8) | 0 in the arena | 0/3 (used at 12554) | none |
 
 - *Areas 9 to 5*: the forged chain's presses (its CD request 47, here 12), unchanged. No foe touches them.
 - *Area 4*: the same presses walk into the kind-67 turret at (-1097, -13572) (stuck against it at z -13345, one 40-point hit),
@@ -2846,7 +2888,7 @@ with `tools/pc/livewalk.py` on its routes, searched with `tools/pc/routesearch.p
   and area-2 cards' Continues give 112 too) and puts the player at (477, -817), yaw 3012. `seg_lake_earned_mb_maingate_arena`
   replays that: turn, CIRCLE, the arena at 8250 with life 112.
 
-No new forge (the Woods 0x604 forge is inherited, as the press files' `Inherited forges` headers say), no damage cut, no override.
+No new forge (in lane6's tree the Woods 0x604 forge was inherited, as its press files' `Inherited forges` headers said; since m7-segroute97, on the forge-free root (now master's `card-earned-forest-604-survey`, P-S75), there is no inherited forge and the headers say so), no damage cut, no override.
 
 **Redux** (`~/MML1/bin/pcsx-redux`, `jev_play.py replay --backend redux --compare`, step 25, the same entry card and
 `card-lake-earned-mb-maingate-area1`'s presses to 7330): past the title and the card's Continue, `cross-check: SAME to pass 7330

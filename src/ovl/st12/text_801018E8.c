@@ -125,10 +125,10 @@ PS1_LAYOUT(St12Model, 0x44);
 /* Initializes the model's display state, then updates its matrix while active.
  * Combines the record's pitch with its kind's yaw and calls the selected
  * object handler. Other states leave the object alone. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the target frame is 0x10 bytes larger (sp+0x10..0x1F unused); full matrix padding is initialized. */
+/* FAKEMATCH(frame-pad, carry-temp): the unused pad[16] gives the original's 0x60-byte frame (sp+0x10..0x1F holds nothing; no same-file sibling, refused 2026-11-07, hard-m7-stagesingle2 row 21); the yaw is read into angle_y before the unrelated matrix stores and used after them (refused 2026-11-02) */
 void func_801019EC(ObjHdr *header) {
     St12Model *model = (St12Model *)(StgRec *)header;
+    u8 pad[16]; /* unused: the original's sp+0x10..0x1F */
     SVECTOR rotation;
     St12Matrix rotation_matrix;
     u8 kind;
@@ -173,9 +173,6 @@ void func_801019EC(ObjHdr *header) {
     MulMatrix(&model->m.matrix, &rotation_matrix.matrix);
     PS1_FN(StgFn, D_80108B94[model->f09])((StgRec *)header);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_801019EC);
-#endif
 
 extern u32 D_80109140[];
 
