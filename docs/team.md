@@ -639,6 +639,14 @@ report (the review's brief names the commit range).
    review format unchanged; a review with its verdict but not yet `REVIEW: DONE` is still being written) and the pane is idle. The orchestrator then reads the report, merges (only the orchestrator merges and
    pushes) and adds the next task.
 
+**Follow-ups and fix rounds (user 2026-11-17, speedup items 3-4; Servbot a3e5df6).** A follow-up on the same lane is queued at once (queue
+everything) but `--after` the previous task's **review**, never just the task: it cannot start before the verdict is in. While that review asks
+for changes, Servbot holds the follow-up even though the review task is done (`servbot show FOLLOWUP` lists the blocker: "dependency R asked for
+changes (a fix task first, ...)"). The orchestrator then queues the **fix round as its own small task** (`--after` that review, the findings as
+its brief's items) with **its own review**, and re-points the follow-up at that review: `servbot after FOLLOWUP --drop R --add FIX-REVIEW`.
+A fix round is never folded into the next large task, and `tools/orch_wake.py` no longer writes findings into a follow-up's brief or
+`held-tips.txt`: every CHANGES REQUESTED review wakes the orchestrator with its findings and the follow-up Servbot holds.
+
 **Running it (orchestrator).**
 - `servbot dispatch` is a **dry run** unless `--live` is given: it prints what it would send and changes nothing. Start with
   `servbot dispatch --loop`, read what it plans, then `--live --loop` (in a pane of its own or `setsid nohup`). `touch ~/.local/share/servbot/STOP`
