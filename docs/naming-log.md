@@ -6632,3 +6632,10 @@ symbols are unchanged.
 | function | file | name | locals / parameters | globals / fields |
 |---|---|---|---|---|
 | `func_8005C9BC` | `main/game_800485E4.c` | none (the HUD life gauge draw; the HUD record kinds are not all read, so the `func_` name stays) | `blk` -> `block`, `lo` -> `low_y`, `rest` -> `remainder` | none |
+
+## m7-fakematch3 r1
+
+| function | file | name | locals / parameters | globals / fields |
+|---|---|---|---|---|
+| `func_80121770` | `ovl/st05/text_8011A194.c` | none (the ground-slope pitch tilt; the object kind is not known, so the `func_` name stays) | kept (`rec`, `step`, `probe`, `dir_bits`, `h_back`, `h_fwd`, `speed`); the s16 widths of `dir_bits` / `h_back` / `h_fwd` get their formlint figures; `probe[3]` gets the unwritten-pad comment | none |
+| `func_8010A418` | `ovl/st08/text_801077AC.c` | none (st08 copy of the above) | as st05 | none |

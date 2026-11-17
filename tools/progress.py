@@ -5,6 +5,8 @@ Tiers, from how the function appears in the unit's C source:
   ASM         `INCLUDE_ASM(..., name);`
   FUNCTIONAL  `#ifdef NON_MATCHING` C body `#else` `INCLUDE_ASM(..., name);` `#endif`: the C only
               compiles in the PC/test build, the matching build still splices the asm
+  FAKEMATCH   plain C with a `/* FAKEMATCH(<class>): ... */` marker directly above it (tools/fakematch.py): byte-identical
+              through a marked style device (user ruling 2026-11-16); credited in the % like MATCHING, counted apart
   MATCHING    plain C: the matching build compiles it (whether it is byte-identical is `make check`'s job)
 
 The function set is not read from the C: it is every function symbol of the unit's expected object
@@ -38,8 +40,11 @@ from elftools.elf.elffile import ELFFile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import configure  # noqa: E402  (puts tools/ on the path)
+import fakematch  # noqa: E402
 CSV_PATH = ROOT / "docs" / "progress.csv"
-TIERS = ("asm", "functional", "matching")
+TIERS = ("asm", "functional", "matching", "fakematch")
+OLD_TIERS = ("asm", "functional", "matching")      # the CSV's first columns; the fakematch columns follow them all (2026-11-16)
+DONE_TIERS = ("matching", "fakematch")             # byte-identical C: what the % credits and objdiff counts as matched
 CATEGORIES = ("main", "logo", "ovl-stage", "ovl-shl", "ovl-sup")
 LINEMARKER_RE = re.compile(r'# \d+ "([^"]*)"')
 ADJACENT_STRINGS_RE = re.compile(r'"\s+"')
@@ -270,11 +275,12 @@ def load_units(project):
     return out
 
 
-def measure_unit(project, unit, warn=None, cpp_flags=None):
+def measure_unit(project, unit, warn=None, cpp_flags=None, fakematch_tier=False):
     """{name: (tier, size)} for a unit; raises if an original function is missing from the C source.
 
     C functions that are not among the original's (an inlined `static` helper, say) are passed to `warn`.
-    `cpp_flags` default to the unit's build flags."""
+    `cpp_flags` default to the unit's build flags. With `fakematch_tier`, a MATCHING function with a FAKEMATCH marker
+    (tools/fakematch.py) is `fakematch`; other callers keep seeing it as `matching` (it is plain C either way)."""
     project = Path(project)
     funcs = object_functions(project / unit["target"])
     if cpp_flags is None:
@@ -287,6 +293,11 @@ def measure_unit(project, unit, warn=None, cpp_flags=None):
     extra = sorted(set(tiers) - set(funcs))
     if extra and warn:
         warn(f"{unit['source']}: {len(extra)} function(s) not among the original's, e.g. {extra[0]}")
+    if fakematch_tier:
+        marked = fakematch.marked((project / unit["source"]).read_text(errors="replace"))
+        for name in marked:
+            if tiers.get(name) == "matching":
+                tiers[name] = "fakematch"
     return {name: (tiers[name], size) for name, size in funcs.items()}
 
 
@@ -308,45 +319,63 @@ def pct(part, whole):
 
 
 def format_table(t):
-    head = f"{'':10} {'asm':>7} {'functional':>10} {'matching':>8} {'total':>7} {'%':>6}  |" \
-           f" {'asm B':>9} {'functional B':>12} {'matching B':>10} {'total B':>9} {'%':>6}"
+    """The table: functions and bytes per tier; the % credits MATCHING and FAKEMATCH (both byte-identical)."""
+    head = f"{'':10} {'asm':>7} {'functional':>10} {'matching':>8} {'fakematch':>9} {'total':>7} {'%':>6}  |" \
+           f" {'asm B':>9} {'functional B':>12} {'matching B':>10} {'fakematch B':>11} {'total B':>9} {'%':>6}"
     lines = [head]
     for cat in (*CATEGORIES, "total"):
         f = [t[cat][k][0] for k in TIERS]
         b = [t[cat][k][1] for k in TIERS]
-        lines.append(f"{cat:10} {f[0]:7d} {f[1]:10d} {f[2]:8d} {sum(f):7d} {pct(f[2], sum(f)):6.2f}  |"
-                     f" {b[0]:9d} {b[1]:12d} {b[2]:10d} {sum(b):9d} {pct(b[2], sum(b)):6.2f}")
+        lines.append(f"{cat:10} {f[0]:7d} {f[1]:10d} {f[2]:8d} {f[3]:9d} {sum(f):7d} {pct(f[2] + f[3], sum(f)):6.2f}  |"
+                     f" {b[0]:9d} {b[1]:12d} {b[2]:10d} {b[3]:11d} {sum(b):9d} {pct(b[2] + b[3], sum(b)):6.2f}")
     return "\n".join(lines)
 
 
 def csv_header():
+    """The columns: date, commit, then per category funcs/bytes of the three old tiers, then (added 2026-11-16, at the end so
+    that the old rows stay as they are) per category `<cat>_funcs_fakematch`, `<cat>_bytes_fakematch`."""
     cols = ["date", "commit"]
     for cat in ("total", *CATEGORIES):
-        cols += [f"{cat}_{unit}_{tier}" for unit in ("funcs", "bytes") for tier in TIERS]
+        cols += [f"{cat}_{unit}_{tier}" for unit in ("funcs", "bytes") for tier in OLD_TIERS]
+    for cat in ("total", *CATEGORIES):
+        cols += [f"{cat}_{unit}_fakematch" for unit in ("funcs", "bytes")]
     return cols
+
+
+def old_csv_header():
+    """The header before the fakematch columns (rows written under it read those columns as 0)."""
+    return [c for c in csv_header() if not c.endswith("_fakematch")]
+
+
+def read_rows(path):
+    """(header, rows) of a progress CSV; a row shorter than the header (written before the fakematch columns) reads them as "0"."""
+    with open(path, newline="") as f:
+        reader = csv.DictReader(f, restval="0")
+        return reader.fieldnames, list(reader)
 
 
 def csv_row(t, date, commit):
     row = {"date": date, "commit": commit}
-    for cat in ("total", *CATEGORIES):
-        for unit, idx in (("funcs", 0), ("bytes", 1)):
-            for tier in TIERS:
-                row[f"{cat}_{unit}_{tier}"] = t[cat][tier][idx]
+    for col in csv_header()[2:]:
+        cat, unit, tier = col.rsplit("_", 2)
+        row[col] = t[cat][tier][0 if unit == "funcs" else 1]
     return row
 
 
 def append_row(path, row):
-    """Append `row` to the CSV at `path` (created with a header); returns False if the numbers are those of the last row."""
+    """Append `row` to the CSV at `path` (created with a header); returns False if the numbers are those of the last row.
+    A file with the old header (no fakematch columns) gets the new header line; its old rows are not rewritten."""
     path = Path(path)
     header = csv_header()
     rows = []
     if path.exists() and path.read_text().strip():
-        with open(path, newline="") as f:
-            reader = csv.DictReader(f)
-            if reader.fieldnames != header:
-                raise SystemExit(f"{path}: header differs from this script's columns; migrate the file first")
-            rows = list(reader)
-    same = rows and all(str(row[c]) == rows[-1][c] for c in header if c not in ("date", "commit"))
+        fields, rows = read_rows(path)
+        if fields == old_csv_header():
+            text = path.read_text()
+            path.write_text(",".join(header) + text[text.index("\n"):])
+        elif fields != header:
+            raise SystemExit(f"{path}: header differs from this script's columns; migrate the file first")
+    same = rows and all(str(row[c]) == rows[-1].get(c, "0") for c in header if c not in ("date", "commit"))
     if same:
         return False
     with open(path, "a" if rows else "w", newline="") as f:
@@ -381,11 +410,11 @@ def check_objdiff(per_unit, report):
         m = ru["measures"]
         total = int(m.get("total_functions", 0))
         matched = int(m.get("matched_functions", 0))
-        mine = sum(1 for tier, _ in ours[name].values() if tier == "matching")
+        mine = sum(1 for tier, _ in ours[name].values() if tier in DONE_TIERS)
         if total != len(ours[name]):
             problems.append(f"{name}: objdiff counts {total} functions, we count {len(ours[name])}")
         if matched != mine:
-            problems.append(f"{name}: objdiff matched {matched} functions, we count {mine} MATCHING")
+            problems.append(f"{name}: objdiff matched {matched} functions, we count {mine} MATCHING + FAKEMATCH")
     problems += [f"{n}: missing from the report" for n in ours if n not in seen]
     return problems
 
@@ -404,7 +433,8 @@ def main(argv=None):
     per_unit = []
     for unit in load_units(args.project):
         try:
-            per_unit.append((unit, measure_unit(args.project, unit, lambda m: print(f"progress: warning: {m}", file=sys.stderr))))
+            per_unit.append((unit, measure_unit(args.project, unit, lambda m: print(f"progress: warning: {m}", file=sys.stderr),
+                                                  fakematch_tier=True)))
         except FileNotFoundError as e:
             print(f"progress: {e.filename} is missing (run `make expected`)", file=sys.stderr)
             return 1
@@ -418,7 +448,7 @@ def main(argv=None):
         for unit, funcs in per_unit:
             counts = [sum(1 for tier, _ in funcs.values() if tier == k) for k in TIERS]
             print(f"{unit['name']:24} {unit['category']:10} asm {counts[0]:5d}  functional {counts[1]:4d}  "
-                  f"matching {counts[2]:4d}")
+                  f"matching {counts[2]:4d}  fakematch {counts[3]:3d}")
     rc = 0
     if args.objdiff_report:
         problems = check_objdiff(per_unit, json.loads(Path(args.objdiff_report).read_text()))

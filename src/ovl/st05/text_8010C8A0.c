@@ -1106,8 +1106,7 @@ extern u8 D_80131220[];
 /* Chooses a random row, advances the actor state and selects its animation/speed.
  * The row supplies a second random value for the tail countdown; mask 0x08
  * selects the fixed animation. Actor identity and row meanings remain unknown. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: one-use row pointer formed before rand() and held across calls (D7 ruling); the integer row selector does not match. */
+/* FAKEMATCH(countdown-row): the countdowns row pointer is formed before rand() and read once after it (refused 2026-11-07) */
 void func_8010E0D8(StgRec *rec) {
     /* Two distinct tail fields: f16 selects the state step; f8 receives the delay.
      * The typed pointer therefore has two honest uses across calls (D7 ruling). */
@@ -1146,9 +1145,6 @@ void func_8010E0D8(StgRec *rec) {
     }
     tail->f8 = delay_row[rand() & 0xF];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010E0D8);
-#endif
 
 /* Steps movement and two countdowns, snapping the record position at the turn gates.
  * Calls movement, player-front and animation helpers; updates heading and state.

@@ -91,6 +91,7 @@ import gprobe  # noqa: E402  (compile_c: the unit's pipeline into a scratch obje
 import jobs  # noqa: E402
 import m2ctx  # noqa: E402
 import progress  # noqa: E402  (the tiers)
+import fakematch  # noqa: E402  (the FAKEMATCH marker, user 2026-11-16)
 
 DEFAULT_JOBS = 4
 NICE = 10
@@ -740,6 +741,7 @@ class Job:
     """One function to lint: its unit, source text and the variants found."""
 
     whole_error = None                                # the message of a compile error in the first, whole-set probe
+    fakematch = None                                  # the FAKEMATCH marker's classes, when the function has one
 
     def __init__(self, root, unit, func):
         self.root, self.unit, self.func = root, unit, func
@@ -770,6 +772,14 @@ def _prepare_job(job, root, unit, func):
         job.note = f"{func} is {what}: skipped"
         return job
     text = (Path(root) / unit["source"]).read_text(**decompile_text_kw())
+    classes = fakematch.marked(text).get(func)
+    if classes is not None:
+        # FAKEMATCH: plain C with a marked style device; the plain-form checks still apply, an invalid marker is an error.
+        bad = [c for c in classes if c not in fakematch.ALLOWED] or (["(none)"] if not classes else [])
+        if bad:
+            job.fail(f"FAKEMATCH marker with an excluded or unknown class {', '.join(bad)} (tools/fakematch.py): the function stays FUNCTIONAL")
+            return job
+        job.fakematch = classes
     job.src = Source(text, func)
     job.variants = variants_for(job.src, job.comp.get("char") == "unsigned")
     return job
@@ -1032,8 +1042,8 @@ def render(job, all_contexts):
             out.append(f"  NOT TESTED     {where}  {v.desc}: {res['message']}")
     if job.whole_error:
         out.append(f"  NOT TESTED     (all the matching variants together): {job.whole_error}")
-    head = (f"formlint: {job.func} ({uname}): {len(job.variants)} variants, {plain} PLAIN MATCHES, "
-            f"{needed_nocomment} NEEDED without a comment")
+    head = (f"formlint: {job.func} ({uname}){' FAKEMATCH(' + ', '.join(job.fakematch) + ')' if job.fakematch else ''}: "
+            f"{len(job.variants)} variants, {plain} PLAIN MATCHES, {needed_nocomment} NEEDED without a comment")
     return [head] + out, plain + needed_nocomment
 
 
@@ -1067,7 +1077,8 @@ def git(root, *args):
 
 def functions_changed(root, base, head):
     """[(source path, function)] of the MATCHING functions of the C files changed between `base` and `head` (None: the
-    working tree) whose definition is new or differs from the one at `base`."""
+    working tree) whose definition is new or differs from the one at `base`, or whose `INCLUDE_ASM` at `base` is gone (a promotion
+    with the body unchanged)."""
     names = git(root, "diff", "--name-only", base, *( [head] if head else [] ), "--", "src").split()
     units = {u["source"]: u for u in diff.load_units(root) if u["source"]}
     found = []
@@ -1098,7 +1109,9 @@ def functions_changed(root, base, head):
                 continue
             if new_def is None:
                 continue
-            if old_def is None or before[old_def[0]:old_def[2] + 1] != now[new_def[0]:new_def[2] + 1]:
+            # a function whose INCLUDE_ASM went away is promoted even with its body unchanged (a FAKEMATCH, user 2026-11-16)
+            promoted = re.search(r"INCLUDE_ASM\([^;]*,\s*%s\s*\)" % re.escape(func), before) is not None
+            if old_def is None or promoted or before[old_def[0]:old_def[2] + 1] != now[new_def[0]:new_def[2] + 1]:
                 found.append((path, func))
     return found, units
 

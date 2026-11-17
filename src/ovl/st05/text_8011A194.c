@@ -4483,17 +4483,14 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801214A0);
 /* Tilts a stage object to the ground slope: samples the ground height (func_8004920C) at two points step apart along x (f56 bit 10 set) or z, centred on the
  * position and 0x80 above it, and adds three times the height difference, signed by f56 bit 11, to the pitch halfword f54. Then subtracts from f54 the
  * speed-like halfword f4C halved (f4C > 0) or doubled. Called with step 0x100 by func_80120D34; step 0 does nothing. */
-/* FUNCTIONAL: equivalence test src/pc/functest/st05_func_80121770.c. */
-#ifdef NON_MATCHING
 void func_80121770(StgRec *rec, s32 step) {
-    s16 probe[4];
-    s16 dir_bits;
-    s16 h_back;
-    s16 h_fwd;
+    s16 probe[4]; /* probe[3] is never written: func_8004920C copies all 8 bytes to scratchpad 0xC0, and nothing reads 0xC6 (user 2026-11-16) */
+    s16 dir_bits; /* NEEDED s16 (f56 >> 10 kept narrow): s32 costs 17 lines, 308 -> 304 B */
+    s16 h_back;   /* NEEDED s16 (heights truncated to halfwords): s32 costs 16 lines, 308 -> 300 B */
+    s16 h_fwd;    /* NEEDED s16 likewise: s32 costs 17 lines, 308 -> 304 B */
     s32 speed;
     if ((s16)step) {
         dir_bits = rec->f56 >> 10;
-        probe[3] = 0;
         probe[0] = rec->pos.x;
         probe[1] = rec->pos.y - 0x80;
         probe[2] = rec->pos.z;
@@ -4517,10 +4514,6 @@ void func_80121770(StgRec *rec, s32 step) {
         }
     }
 }
-
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80121770);
-#endif
 
 extern s16 D_80131CEC[][4];
 

@@ -822,7 +822,7 @@ void func_80114FC4(u8 *arg0, St19Ent *arg1, s32 arg2);
 /* When state is 0: f54 = 0, f56 = 0x400, f58 = 0, f158 = 0x02000200, the word at 0x15C =
  * 0x42100200, f00 |= 2, func_8002F9C4, func_800322A8(rec, 1, 0), func_80114FC4 on the sub-record
  * at f4E0 with index 1, f0D = 0, f09++, state++. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7): the f4E0 sub-record address is read at the top and passed once after func_8002F9C4 and func_800322A8 (D7 one-use pointer, refused 2026-11-02; R2 covers one call, 2026-11-11) */
 void func_80114DAC(StgRec *r) {
     u8 *sub = r->f4E0;
 
@@ -841,9 +841,6 @@ void func_80114DAC(StgRec *r) {
         r->state++;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_80114DAC);
-#endif
 
 void func_800322A8(u8 *, s32, s32);
 
