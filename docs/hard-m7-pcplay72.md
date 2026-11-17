@@ -17,7 +17,26 @@ area9 (+40; `docs/playthrough/3-clozer.md`, P-72). The orchestrator moved E7 (`c
   loads more (14 → 12 → 14). That field is not in the brief's may-differ set and is the open question at P-70's end
   (`docs/playthrough/3-clozer.md`), so the change is not committed. The press file and manifest change are kept in
   `build/pc/p72/ch4-new.press` and `build/pc/p72/ch4-press.patch` (input_sha256 6c38f8be2aabde49321dda2cade97e58c10da6835b255082d9a2b01055bd2469).
-  Question: may +0x1D2 differ when every other field matches and the children replay identically?
+  The live state lines agree outside pass, life, `cd` and `rand_calls`, but the saved images do not (m7-pcplay72fix, the
+  review's P2; `build/pc/p72fix/savediff.py` on the chapter-4 cards of `1jkfqblf`, old, and `xk25822d`, the heal trial, 302
+  bytes, `build/pc/p72fix/ch4-diff.txt`):
+  - **`Sce_flag` (image +0x380..+0x47F): eleven bits set on the old card and clear on the trial card:** 0x60C, 0x60F, 0x611,
+    0x612, 0x622, 0x624, 0x625, 0x626, 0x627, 0x628, 0x629 (bytes +0x441, +0x442, +0x444, +0x445). Their meaning is not named
+    here; the trip to the car and back (stages 14 → 12 → 14) is the only route change, so its stage loads are the likely cause.
+  - The Continue/load counter +0x1D2: 0x29 → 0x2B (+2).
+  - The map visit record (2026-11-17 ruling: may differ): +0x1600 (0xE1 → 0xC3) and +0x1610 (0xFF → 0xC3), stage 14 area 0's map.
+  - May differ by the state-identity rule: life +0x1CC (0x2E → 0x50); the play time (+0x2F..+0x37, +0x104..+0x108,
+    +0x180/+0x181); the seal words (111 bytes).
+  - Bytes `Save_image_build` never writes (stale CD-ring content): +0x1D24..+0x1D2F (11 bytes) and +0x1E30..+0x1EDF (162).
+  - Carried down: the two cards' area 5 descendants still differ in +0x1D2 (0x4E / 0x50) and +0x1600/+0x1610, but not in
+    `Sce_flag`: both area 5 cards hold the same bytes there (+0x441, +0x442, +0x444, +0x445 = 00 00 70 00 on both; the old
+    route's bits were cleared on the way).
+  - Children: `card-lake-earned-takeoff-survey` (16,749 state lines) and `card-lake-earned-range-takeoff-survey` (21,302), the
+    chapter-4 card's two direct children, each replay with 0 differing state lines from the old and the trial card (m7-pcplay72,
+    `build/pc/p72/cc`).
+  Question (for the user): may a re-rooted chapter-4 card differ in those eleven `Sce_flag` bits and in +0x1D2 (+2) when every
+  other field matches or is allowed, the flag bytes agree again by area 5, and both children replay identically? Until then the
+  trial stays held.
 
 ## `card-lake-earned-mb-key1` (+30, life 50)
 - Three hits: 11217 and 11219 (80 → 60) walking LEFT near (-2015, -14369) among kind-61 records, and 11815 (60 → 50) at the chest

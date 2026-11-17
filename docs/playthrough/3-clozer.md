@@ -1492,9 +1492,19 @@ the leg its own file, `config/pc_play_seg_lake_earned_mb_clozer_area9.press` (th
 - Evidence: build/pc/p72/ev/area9/probe.log passes 1-8294: hits=0 hp@8293=80 zenny_raw@8293=103 area@8293=9
 - The state line at the save against the old one (`build/pc/p71/a9-base/probe.log`, pass 8279, against 8293): only life
   (40 → 80) and `rand_calls` (10050 → 9534) differ; `recs`, `shots`, place, flags and every other field match.
-- The card against the old one (release runs `1jkfqblf`, old, and `xk25822d`, new): life (+0x1CC), play time (+0x2F to +0x37,
-  +0x102 to +0x108, +0x180/+0x181), the seal and the unwritten gaps of the image (+0x170 to +0x17F, +0x1B0 to +0x1BF, +0x1F0 to
-  +0x1FF; the image is built in the CD sector ring, `Save_image_build`) and the Continue/load counter +0x1D2. That counter goes
-  +1 over the leg on both cards (area 5 0x4E → 0x4F old, 0x50 → 0x51 new): the two runs' area 5 cards already differ there by 2,
-  with no route change above it (the open question at P-70's end), so the leg itself adds nothing.
-- The child `card-lake-earned-mb-clozer-key535` replays all 3,937 state lines identically (rand too) from either card.
+- **Same-parent comparison (m7-pcplay72fix, the review's P2).** The card pair above came from two different area 5 parents:
+  `xk25822d` ran the held chapter-4 heal trial, so its area 5 card already differs from `1jkfqblf`'s (load counter +0x1D2 0x4E
+  against 0x50, map visit bytes +0x1600 and +0x1610 in stage 14 area 0's map, play time and seal). m7-pcplay72fix ran the old
+  (c4064c2b8) and the new area 9 entries, through the release check's own `command`/`run_one`, from **one** area 5 card
+  (`1jkfqblf`'s, sha256 c4cbb019…, made at c4064c2b8, whose 20 ancestor entries equal HEAD's), then key535 from each output
+  (`build/pc/p72fix/ctl.py`; all four passed their facts). Every differing byte of the two area 9 save images
+  (`build/pc/p72fix/a9-diff.txt`, 112 bytes): life +0x1CC (0x28 → 0x50), the play-time counter +0x180, 109 seal bytes (the seed
+  and result words of `savesum_check.BLOCKS`: +0x170..+0x17F, +0x1B0..+0x1BF, +0x1F0..+0x1FF, +0x370..+0x37F, +0x1D30..+0x1D3F,
+  +0x1EE0..+0x1EFF) and one map visit byte, **+0x18A8** (0x1F → 0x7F: two more visited cells, row 14 of stage 19 area 5's map,
+  stage-table row 24 of `D_8008D19C`; the new route walks the shards). No `Sce_flag` bit, no load counter, no other field differs.
+  The end-check probe lines (passes 8278 and 8292, 74 fields) differ only in `pass`, `hp` (40 → 80) and `rand_calls`
+  (10062 → 9546). So by the state-identity rule and the 2026-11-17 map-visit ruling the re-root stands.
+- key535, area 9's only direct child (the `start` links), replays identically from both outputs: its release log (1,013 lines) and
+  probe file are byte-identical, and a per-pass replay gives 7,874 state lines with 0 differing (`build/pc/p72fix/k535s-old`,
+  `-new`). Its two cards differ only in play time, seal and the inherited +0x18A8.
+- The earlier cross-run figure: key535 replayed all 3,937 state lines identically (rand too) from either card.
