@@ -95,15 +95,15 @@ void func_800D8988(StgRec *rec) {
     s32 new_level;
 
     pair = (u8 *)rec + 0xBC; /* PS1-layout */
-    level = pair[1];
-    pair[1] = (level < 0x40) ? level + 8 : 0x40;
+    level = pair[1]; /* PS1-layout */
+    pair[1] = (level < 0x40) ? level + 8 : 0x40; /* PS1-layout */
     if ((func_800D8A6C(rec) & 0xFF) != 0) { /* the result is tested as a byte: without the mask 8 lines differ and the function shrinks from 228 to 224 bytes */
         func_8001A050(0x137, &rec->pos);
         func_80031930((u8 *)rec);
     } else {
         new_level = Shl_probe_beam_path(rec);
         if (new_level != 0) {
-            pair[1] = new_level;
+            pair[1] = new_level; /* PS1-layout */
         }
         if (Shl_test_beam_contact(rec) != 0) {
             rec->fB4 = 0x02808080;
