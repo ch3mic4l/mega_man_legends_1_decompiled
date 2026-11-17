@@ -5,9 +5,13 @@ One file, ORCH/flow.db, holds the runs of tools/flowreport.py, every numeric fig
 `OverflowError` (a lone surrogate, a number SQLite cannot hold) a method can meet is one `StoreError`, which flowreport reports as
 `flowreport: error: ...` and exit 2. Docs: tools/orch/README.md "Flow report".
 
-Schema version 1 (`PRAGMA user_version`): meta, runs, metrics, alert_episodes, alert_events. Journal mode is SQLite's default (not WAL), so a
-reader needs no write access. A version this code does not know is an error and the file is never rewritten."""
+Schema version 2 (`PRAGMA user_version`): meta, runs, metrics, alert_episodes, alert_events (version 1) and retro_log, retro_classes (added by
+task flowdb2: the orchestrator's retro log and the daily class tally). A writer upgrades a version-1 file in one transaction (new tables only,
+the version set last; `ensure_schema`); a reader of version 1 still reads everything version 1 holds and gets one error line from a command that
+needs the new tables (`require_v2`). A version above 2 is an error and the file is never rewritten. Journal mode is SQLite's default (not WAL), so
+a reader needs no write access."""
 import contextlib
+import difflib
 import functools
 import os
 import re
@@ -16,12 +20,16 @@ import time
 import urllib.parse
 from pathlib import Path
 
-VERSION = 1
+VERSION = 2
 BUSY_TIMEOUT = 30.0  # seconds; a test replaces it with a short one
-TABLES = ("meta", "runs", "metrics", "alert_episodes", "alert_events")
+TABLES_V1 = ("meta", "runs", "metrics", "alert_episodes", "alert_events")
+TABLES = TABLES_V1 + ("retro_log", "retro_classes")
 DAY = 86400.0
+DB_NAME = "flow.db"
+RETRO_KINDS = ("applied", "declined", "reverted", "alert", "note")
+CLASS_NAMES = ("docs", "lint", "rule", "code", "process")
 
-SCHEMA = (
+SCHEMA_V1 = (
     "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
     "CREATE TABLE runs (id INTEGER PRIMARY KEY, time REAL NOT NULL, window_hours REAL NOT NULL, figures TEXT NOT NULL)",
     "CREATE INDEX runs_time ON runs (time)",
@@ -34,6 +42,17 @@ SCHEMA = (
     " kind TEXT NOT NULL CHECK (kind IN ('new', 'repeat', 'cleared')), text TEXT NOT NULL)",
     "CREATE INDEX alert_events_time ON alert_events (time)",
 )
+# Added by version 2. `retro_date` is the date of the retro the line is about (YYYY-MM-DD); `proposal` is NULL exactly for alert and note.
+SCHEMA_V2 = (
+    "CREATE TABLE retro_log (id INTEGER PRIMARY KEY, time REAL NOT NULL, retro_date TEXT NOT NULL,"
+    " kind TEXT NOT NULL CHECK (kind IN ('applied', 'declined', 'reverted', 'alert', 'note')), proposal INTEGER,"
+    " tier TEXT NOT NULL CHECK (tier IN ('', 'A', 'B')), metric TEXT NOT NULL, task TEXT NOT NULL, text TEXT NOT NULL,"
+    " CHECK ((kind IN ('alert', 'note')) = (proposal IS NULL)))",
+    "CREATE INDEX retro_log_time ON retro_log (time)",
+    "CREATE TABLE retro_classes (day TEXT PRIMARY KEY, docs INTEGER NOT NULL, lint INTEGER NOT NULL, rule INTEGER NOT NULL,"
+    " code INTEGER NOT NULL, process INTEGER NOT NULL)",
+)
+SCHEMA = SCHEMA_V1 + SCHEMA_V2
 CAUGHT = (sqlite3.Error, OSError, ValueError, OverflowError)
 
 
@@ -43,6 +62,17 @@ class StoreError(Exception):
 
 def local_day(ts):
     return time.strftime("%Y-%m-%d", time.localtime(ts))
+
+
+def fmt_value(v):
+    return str(int(v)) if v == int(v) and abs(v) < 1e15 else repr(v)
+
+
+def unknown_key_message(key, known):
+    """The one line for a metric key the database has never seen: the nearest known keys, or where the keys are listed."""
+    near = difflib.get_close_matches(key, known, n=6, cutoff=0.5)
+    return f"unknown metric key {key!r}; " + ("nearest known keys: " + ", ".join(near) if near
+                                              else "no known key resembles it (see tools/orch/README.md \"Flow report\")")
 
 
 def _guard(fn):
@@ -94,9 +124,9 @@ class FlowStore:
                 return store  # an empty file: no schema yet
             if version == 0:
                 raise StoreError(f"database {path}: not a flow database (a schema with no version)")
-            if version != VERSION:
-                raise StoreError(f"database {path}: schema version {version}, this code knows only version {VERSION}; not touched")
-            missing = [t for t in TABLES if t not in tables]
+            if version not in (1, VERSION):
+                raise StoreError(f"database {path}: schema version {version}, this code knows only versions 1 and {VERSION}; not touched")
+            missing = [t for t in (TABLES_V1 if version == 1 else TABLES) if t not in tables]
             if missing:
                 raise StoreError(f"database {path}: schema version {version} but table {', '.join(missing)} is missing; not touched")
         except StoreError:
@@ -129,6 +159,26 @@ class FlowStore:
         if store.is_new:
             store.close()
             return None
+        return store
+
+    @classmethod
+    def open_existing_rw(cls, path):
+        """Open for writing a database that a run of tools/flowreport.py has already made; never creates one (it would pre-empt the import
+        of the old files). A missing or empty file is a StoreError."""
+        p = Path(path)
+        none = StoreError(f"database {path} does not exist or is empty: no run recorded yet")
+        try:
+            size = p.stat().st_size
+        except FileNotFoundError:
+            raise none
+        except OSError as e:
+            raise StoreError(f"database {path}: {e.strerror or e}") from e
+        if not size:
+            raise none
+        store = cls._open(p, "rw")
+        if store.is_new:
+            store.close()
+            raise none
         return store
 
     @property
@@ -179,16 +229,9 @@ class FlowStore:
         `planner(in_force)` -> (new, kinds), record the run, its metrics, the alert changes and thin the history. Returns (new, imported)."""
         con = self.con
         imported = False
-        if con.execute("PRAGMA user_version").fetchone()[0] == 0:  # re-read under the lock: another run may have created it meanwhile
-            if con.execute("SELECT count(*) FROM sqlite_master").fetchone()[0]:
-                raise StoreError(f"database {self.path}: not a flow database (a schema with no version)")
-            for stmt in SCHEMA:
-                con.execute(stmt)
-            con.execute(f"PRAGMA user_version = {VERSION}")
-            self.version = VERSION
-            if old:
-                self._import_old(old)
-                imported = True
+        if self.ensure_schema() and old:  # a file with no schema yet: the first run imports the old files
+            self._import_old(old)
+            imported = True
         in_force = {(k, s): last for k, s, last in con.execute("SELECT key, subject, last_reported FROM alert_episodes WHERE cleared IS NULL")}
         new, kinds = planner(in_force)
         current = set()
@@ -214,6 +257,37 @@ class FlowStore:
                         [(run_id, now, k, v) for k, v in metrics.items()])
         self._thin(now, history_full_days)
         return new, imported
+
+    @_guard
+    def ensure_schema(self):
+        """Inside `transaction()`: make the schema current under the write lock and return True when this call created it from an empty file.
+        The version is re-read here (another run may have created or upgraded the file since it was opened). Version 1 gets the version-2
+        tables and then the new version number, in this one transaction: a failure rolls back and leaves version 1 as it was."""
+        con = self.con
+        version = con.execute("PRAGMA user_version").fetchone()[0]
+        if version == 0:
+            if con.execute("SELECT count(*) FROM sqlite_master").fetchone()[0]:
+                raise StoreError(f"database {self.path}: not a flow database (a schema with no version)")
+            for stmt in SCHEMA:
+                con.execute(stmt)
+            con.execute(f"PRAGMA user_version = {VERSION}")
+            self.version = VERSION
+            return True
+        if version == 1:
+            for stmt in SCHEMA_V2:
+                con.execute(stmt)
+            con.execute(f"PRAGMA user_version = {VERSION}")  # last
+            self.version = VERSION
+            return False
+        if version != VERSION:
+            raise StoreError(f"database {self.path}: schema version {version}, this code knows only versions 1 and {VERSION}; not touched")
+        self.version = version
+        return False
+
+    def require_v2(self):
+        """A command that needs the version-2 tables on a version-1 file: one line, nothing is changed."""
+        if self.version < 2:
+            raise StoreError(f"database {self.path} is schema version 1; a writing run (tools/flowreport.py) upgrades it")
 
     def _import_old(self, old):
         """The first run on the old files: `old` = {"alerts": {"KEY SUBJECT": last reported epoch}, "events": [(time, key, subject, text)]}.
@@ -316,7 +390,83 @@ class FlowStore:
         """Row count per table (the hand run reports them)."""
         if self.is_new:
             return {t: 0 for t in TABLES}
-        return {t: self.con.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in TABLES}
+        return {t: self.con.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in (TABLES_V1 if self.version < 2 else TABLES)}
+
+    # ---- the retro's records (version 2) ----------------------------------------------------------------------------------------
+    @_guard
+    def meta_get(self, key):
+        row = self.con.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
+        return row[0] if row else None
+
+    @_guard
+    def meta_set(self, key, value):
+        self.con.execute("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)", (key, value))
+
+    @_guard
+    def add_retro_row(self, now, day, kind, proposal, tier, metric, task, text):
+        """Inside `transaction()`. `proposal` is None for alert and note; `tier`, `metric` and `task` are '' when there is none; the text is
+        already `safe_text`."""
+        self.con.execute("INSERT INTO retro_log (time, retro_date, kind, proposal, tier, metric, task, text) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                         (now, day, kind, proposal, tier, metric, task, text))
+
+    @_guard
+    def import_notes(self, lines, mtime):
+        """Inside `transaction()`: the old retro-log.md's lines (already `safe_text`) as `note` rows stamped with the file's time, and the
+        meta row that says it was done (so a rename that failed cannot make the next run import it twice)."""
+        day = local_day(mtime)
+        self.con.executemany("INSERT INTO retro_log (time, retro_date, kind, proposal, tier, metric, task, text) VALUES (?, ?, 'note', NULL, '', '', '', ?)",
+                             [(mtime, day, ln) for ln in lines])
+        self.meta_set("retro_log_imported", "1")
+
+    @_guard
+    def retro_rows(self, since=None, kind=None):
+        """[(time, retro_date, kind, proposal or None, tier, metric, task, text)] oldest first."""
+        self.require_v2()
+        sql = "SELECT time, retro_date, kind, proposal, tier, metric, task, text FROM retro_log WHERE time >= ?"
+        args = [-1e300 if since is None else since]
+        if kind is not None:
+            sql += " AND kind = ?"
+            args.append(kind)
+        return self.con.execute(sql + " ORDER BY time, id", args).fetchall()
+
+    @_guard
+    def applied_figures(self, first_day, before_day):
+        """For each `applied` row whose retro date is in [first_day, before_day) (YYYY-MM-DD), oldest first: (retro_date, proposal, text,
+        metric, value in the last run before the row's time, value in the newest run). A value is None when that run has no such key or there is
+        no such run."""
+        self.require_v2()
+        con = self.con
+        newest = con.execute("SELECT id FROM runs ORDER BY time DESC, id DESC LIMIT 1").fetchone()
+        out = []
+        for t, day, proposal, metric, text in con.execute(
+                "SELECT time, retro_date, proposal, metric, text FROM retro_log WHERE kind = 'applied' AND retro_date >= ? AND retro_date < ?"
+                " ORDER BY retro_date, proposal, id", (first_day, before_day)).fetchall():
+            before = now = None
+            if metric:
+                prior = con.execute("SELECT id FROM runs WHERE time < ? ORDER BY time DESC, id DESC LIMIT 1", (t,)).fetchone()
+                for run, slot in ((prior, "before"), (newest, "now")):
+                    if run:
+                        r = con.execute("SELECT value FROM metrics WHERE run_id = ? AND key = ?", (run[0], metric)).fetchone()
+                        if r:
+                            if slot == "before":
+                                before = r[0]
+                            else:
+                                now = r[0]
+            out.append((day, proposal, text, metric, before, now))
+        return out
+
+    @_guard
+    def store_classes(self, day, counts):
+        """Inside `transaction()`: insert or replace the class tally of one retro date; COUNTS in CLASS_NAMES order."""
+        self.con.execute("INSERT OR REPLACE INTO retro_classes (day, docs, lint, rule, code, process) VALUES (?, ?, ?, ?, ?, ?)", (day, *counts))
+
+    @_guard
+    def classes_rows(self, days):
+        """{day: counts tuple} for those of DAYS that have a row."""
+        self.require_v2()
+        marks = ",".join("?" * len(days))
+        return {d: tuple(c) for d, *c in self.con.execute(
+            f"SELECT day, docs, lint, rule, code, process FROM retro_classes WHERE day IN ({marks})", tuple(days))}
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------

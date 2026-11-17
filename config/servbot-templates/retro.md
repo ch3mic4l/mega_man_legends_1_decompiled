@@ -24,7 +24,9 @@ These rows are the one earlier summary you may use: each was tallied from the or
 sentences; **Tier A or B** (`docs/team.md`, "Flow report, daily retro, and who may change what": A = inside the existing rules, B = anything that changes a review rule,
 a ruling of the user, the merge gate, the golden rules, model or usage settings or what is pushed; no tier or unsure is B); the metric key (as `--history` lists it) it
 should move and which way; the evidence (`file:line`). A finding class whose seven-day count is three or more gets a proposal for a lint or a rule line, not a reminder.
-For each proposal of the previous retro that `.team/orch/retro-log.md` marks applied: did its figure move? Say keep, revert or too early.
+**Applied proposals.** What the orchestrator applied from retros of the last 14 days (retro date and proposal number, what was done, the metric key, and the metric's value in the last run before it was applied and in the newest run; `n/a`: that run has no such key):
+{{applied}}
+For each line: did its figure move the way the proposal said? Judge keep, revert or too early from these figures and the Trend section, and say which in `## Earlier proposals`.
 
 **Report form** (under 80 lines): `## Bottleneck`, `## Proposals` (numbered, the fields above), `## Earlier proposals`, `## For the user` (the Tier B proposals as
 yes/no questions, each with the recommended answer first), then, directly above the last line, the tally as `CLASSES: docs=N lint=N rule=N code=N process=N` (today's findings by class: the tagged ones plus your classification of the untagged ones, the five names in this order, a number for each) and the last line `STATUS: DONE`.

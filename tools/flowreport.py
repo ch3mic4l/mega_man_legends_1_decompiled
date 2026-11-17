@@ -9,7 +9,6 @@ flow-report.json, flow-alerts.log and flow-state.json). No network. Exit: 0 no n
 error. `--history KEY`, `--alerts` and `--json` read the database back. Docs: tools/orch/README.md "Flow report"; thresholds and
 `history_full_days`: config/flowreport.yaml."""
 import argparse
-import difflib
 import json
 import math
 import os
@@ -38,7 +37,7 @@ DEFAULTS = {
 }
 DEFAULT_REALERT_HOURS = 6
 DEFAULT_HISTORY_FULL_DAYS = 30
-DB_NAME = "flow.db"
+DB_NAME = flowstore.DB_NAME
 OLD_FILES = ("flow-report.json", "flow-alerts.log", "flow-state.json")
 TREND = (("changes rate, last 10 reviews", "reviews.last10.rate", "pct"),
          ("median merge latency", "latency.median", "age"),
@@ -811,8 +810,7 @@ def main(argv=None):
         return 2
 
 
-def _fmt_value(v):
-    return str(int(v)) if v == int(v) and abs(v) < 1e15 else repr(v)
+_fmt_value = flowstore.fmt_value
 
 
 def read_back(args, db_path, now):
@@ -825,9 +823,7 @@ def read_back(args, db_path, now):
         if args.history is not None:
             rows = store.history(args.history, since)
             if not rows and not store.history(args.history):
-                near = difflib.get_close_matches(args.history, store.known_keys(), n=6, cutoff=0.5)
-                raise StoreError(f"unknown metric key {args.history!r}; " + ("nearest known keys: " + ", ".join(near) if near
-                                 else "no known key resembles it (see tools/orch/README.md \"Flow report\")"))
+                raise StoreError(flowstore.unknown_key_message(args.history, store.known_keys()))
             for t, v in rows:
                 print(f"{time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(t))} {_fmt_value(v)}")
         elif args.alerts:

@@ -441,7 +441,7 @@ def test_exit_0_report_and_database_only(env, capsys):
     assert fr.main(env["argv"]) == 0
     assert tree(env) == ["flow-report.md", "flow.db"]  # no flow-report.json, flow-alerts.log, flow-state.json, no journal left
     assert "no alerts" in (env["orch"] / "flow-report.md").read_text().splitlines()[0]
-    assert rows(env, "PRAGMA user_version") == [(1,)]
+    assert rows(env, "PRAGMA user_version") == [(2,)]
     assert rows(env, "SELECT count(*) FROM runs") == [(1,)] and rows(env, "SELECT count(*) FROM metrics")[0][0] > 20
     assert rows(env, "SELECT count(*) FROM alert_episodes") == [(0,)] and rows(env, "SELECT count(*) FROM alert_events") == [(0,)]
     assert (env["orch"] / "flow.db").stat().st_mode & 0o777 == 0o600
@@ -1037,8 +1037,8 @@ def test_a_schema_without_a_version_is_not_ours(env, capsys):
     assert rows(env, "SELECT name FROM sqlite_master") == [("other",)]
 
 
-@pytest.mark.parametrize("table", ["runs", "metrics", "alert_episodes", "alert_events", "meta"])
-def test_a_table_missing_from_a_version_1_database(env, table, capsys):
+@pytest.mark.parametrize("table", ["runs", "metrics", "alert_episodes", "alert_events", "meta", "retro_log", "retro_classes"])
+def test_a_table_missing_from_a_version_2_database(env, table, capsys):
     fr.main(env["argv"])
     con = sqlite3.connect(str(env["orch"] / "flow.db"))
     con.execute(f"DROP TABLE {table}")
@@ -1047,7 +1047,7 @@ def test_a_table_missing_from_a_version_1_database(env, table, capsys):
     for argv in (at(env, NOW + H), at(env, NOW + H) + ["--dry-run"], ["--orch-dir", str(env["orch"]), "--json"]):
         assert fr.main(argv) == 2
         assert f"table {table} is missing" in one_line_error(capsys)
-    assert rows(env, "PRAGMA user_version") == [(1,)]  # not repaired, not rewritten
+    assert rows(env, "PRAGMA user_version") == [(2,)]  # not repaired, not rewritten
 
 
 def test_a_table_with_the_wrong_columns_is_an_error_not_a_traceback(env, capsys):
