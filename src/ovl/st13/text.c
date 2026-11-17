@@ -1195,8 +1195,7 @@ void Stg_integrate_clamped_velocity(StgRec *arg0);
  * the player's yaw or release it with an optional hit effect. Otherwise saves
  * and advances its motion, selects frame-table bytes and updates the screen
  * position; collision or age selects state 3. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: shared_frame[6] pads the frame only by the cross-overlay sibling st00 func_8010F674 (refused 11-04); no st13 sibling. */
+/* FAKEMATCH(frame-pad): shared_frame[6] pads sp+0x10..0x27, covered only by the cross-overlay sibling st00 func_8010F674 (refused 2026-11-04 / 11-07) */
 void func_80102280(StgRec *rec) {
     StgFx *hit_effect;
     s32 player_yaw;
@@ -1274,9 +1273,6 @@ hit:
     rec->f76 = 0;
     *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80102280);
-#endif
 
 
 /* Sets f88 = 0x3D48000E and f8C = 0x2C808080; copies the halfwords at +0x1E, +0x22, +0x26 into pos and into the
